@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>閃刃 -SENJIN-</title>
+<link rel="stylesheet" href="/src/ui/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gl"></canvas>
+
+    <!-- ===== 画面効果レイヤ ===== -->
+    <div id="vignette"></div>
+    <div id="damage-flash"></div>
+    <div id="heal-flash"></div>
+    <div id="rage-overlay"></div>
+    <div id="speedlines"></div>
+    <div id="letterbox"><div class="bar top"></div><div class="bar bottom"></div></div>
+
+    <!-- ===== HUD ===== -->
+    <div id="hud" class="hidden">
+      <div id="hud-left">
+        <div class="portrait">
+          <div class="portrait-frame"><canvas id="portrait-canvas" width="112" height="112"></canvas></div>
+          <div class="lv-badge">Lv<span id="hud-lv">1</span></div>
+        </div>
+        <div class="bars">
+          <div class="bar-row hp">
+            <div class="bar-track">
+              <div class="bar-lag" id="hp-lag"></div>
+              <div class="bar-fill" id="hp-fill"></div>
+              <div class="bar-gloss"></div>
+            </div>
+            <div class="bar-label"><span class="tag">氣</span><span id="hp-text">100/100</span></div>
+          </div>
+          <div class="bar-row sp">
+            <div class="bar-track">
+              <div class="bar-fill" id="sp-fill"></div>
+              <div class="bar-gloss"></div>
+            </div>
+            <div class="bar-label"><span class="tag">息</span><span id="sp-text">100/100</span></div>
+          </div>
+          <div class="bar-row focus">
+            <div class="bar-track">
+              <div class="bar-fill" id="focus-fill"></div>
+              <div class="bar-notch" style="left:33.33%"></div>
+              <div class="bar-notch" style="left:66.66%"></div>
+              <div class="bar-gloss"></div>
+            </div>
+            <div class="bar-label"><span class="tag">閃</span><span id="focus-text">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-top">
+        <div id="objective-chip"><span class="dot"></span><span id="objective-text">—</span></div>
+      </div>
+
+      <div id="boss-hud" class="hidden">
+        <div class="boss-name"><span id="boss-name-jp">—</span><small id="boss-title">—</small></div>
+        <div class="boss-bar">
+          <div class="boss-lag" id="boss-lag"></div>
+          <div class="boss-fill" id="boss-fill"></div>
+          <div class="boss-seg" id="boss-seg"></div>
+        </div>
+        <div class="boss-phase" id="boss-phase"></div>
+      </div>
+
+      <div id="combo-display">
+        <div class="combo-count"><span id="combo-num">0</span><small>HITS</small></div>
+        <div class="combo-rank" id="combo-rank">D</div>
+        <div class="combo-meter"><div id="combo-meter-fill"></div></div>
+      </div>
+
+      <div id="skill-bar"></div>
+
+      <div id="notice-stack"></div>
+      <div id="damage-layer"></div>
+      <div id="center-cue"></div>
+    </div>
+
+    <!-- ===== タイトル ===== -->
+    <div id="title-screen">
+      <div class="title-bg-ink"></div>
+      <div class="title-inner">
+        <div class="title-mark">
+          <div class="kanji">閃刃</div>
+          <div class="romaji">S E N J I N</div>
+          <div class="tagline">— 抜けば、そこに斬撃は既に在る —</div>
+        </div>
+        <div class="title-menu">
+          <button class="tbtn" data-act="new">物語をはじめる</button>
+          <button class="tbtn" data-act="continue">つづきから</button>
+          <button class="tbtn" data-act="training">修練場</button>
+          <button class="tbtn" data-act="controls">操作説明</button>
+        </div>
+        <div class="title-foot">WASD 移動 / マウス 視点 / 左クリック 斬 / 右クリック 見切り</div>
+      </div>
+    </div>
+
+    <!-- ===== ローディング ===== -->
+    <div id="loading">
+      <div class="load-inner">
+        <div class="load-kanji">閃</div>
+        <div class="load-track"><div class="load-fill" id="load-fill"></div></div>
+        <div class="load-text" id="load-text">刀を研いでいます…</div>
+      </div>
+    </div>
+
+    <!-- ===== 操作説明 ===== -->
+    <div id="controls-screen" class="overlay-screen hidden">
+      <div class="panel">
+        <h2>操作</h2>
+        <div class="ctrl-grid" id="ctrl-grid"></div>
+        <button class="tbtn close-btn" data-close="controls-screen">閉じる</button>
+      </div>
+    </div>
+
+    <!-- ===== ストーリー / 会話 ===== -->
+    <div id="story-screen" class="hidden">
+      <div class="chapter-card" id="chapter-card">
+        <div class="ch-no" id="ch-no">第一話</div>
+        <div class="ch-title" id="ch-title">—</div>
+        <div class="ch-sub" id="ch-sub">—</div>
+      </div>
+      <div class="dialogue" id="dialogue">
+        <div class="speaker" id="dlg-speaker">—</div>
+        <div class="line" id="dlg-line">—</div>
+        <div class="next">▼ クリック / Space</div>
+      </div>
+    </div>
+
+    <!-- ===== 技能樹 ===== -->
+    <div id="skilltree-screen" class="overlay-screen hidden">
+      <div class="panel wide">
+        <h2>心・技・体 <small id="sp-points">技量点 0</small></h2>
+        <div id="tree-body"></div>
+        <button class="tbtn close-btn" data-close="skilltree-screen">閉じる (Tab)</button>
+      </div>
+    </div>
+
+    <!-- ===== 結果 ===== -->
+    <div id="result-screen" class="overlay-screen hidden">
+      <div class="panel">
+        <h2 id="result-title">討伐完了</h2>
+        <div id="result-body"></div>
+        <button class="tbtn" id="result-next">次へ</button>
+      </div>
+    </div>
+
+    <!-- ===== 死亡 ===== -->
+    <div id="death-screen" class="hidden">
+      <div class="death-kanji">終</div>
+      <div class="death-sub">刃は届かなかった</div>
+      <div class="death-menu">
+        <button class="tbtn" id="btn-retry">再挑戦</button>
+        <button class="tbtn ghost" id="btn-title">タイトルへ</button>
+      </div>
+    </div>
+
+    <!-- ===== 一時停止 ===== -->
+    <div id="pause-screen" class="overlay-screen hidden">
+      <div class="panel">
+        <h2>休息</h2>
+        <div class="pause-menu">
+          <button class="tbtn" id="pz-resume">再開</button>
+          <button class="tbtn" id="pz-tree">心・技・体</button>
+          <button class="tbtn" id="pz-ctrl">操作</button>
+          <button class="tbtn ghost" id="pz-title">タイトルへ</button>
+        </div>
+        <div class="settings">
+          <label>画質 <select id="set-quality"><option value="high">高</option><option value="mid" selected>中</option><option value="low">低</option></select></label>
+          <label>感度 <input id="set-sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+          <label>音量 <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+          <label>画面揺れ <input id="set-shake" type="range" min="0" max="1.5" step="0.1" value="1"></label>
+        </div>
+      </div>
+    </div>
+
+    <div id="click-to-play" class="hidden">クリックして操作開始</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><title>char preview</title>
+<style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three';
+import { createCharacter, applyEnv, CHAR_PRESETS } from '/src/character/CharacterFactory.js';
+import { createKatana } from '/src/character/Katana.js';
+import { makeEnvTexture } from '/src/gfx/Textures.js';
+
+const W = innerWidth, H = innerHeight;
+const canvas = document.getElementById('c');
+const gl = new THREE.WebGLRenderer({ canvas, antialias: true });
+gl.setSize(W, H); gl.setPixelRatio(1);
+gl.outputColorSpace = THREE.SRGBColorSpace;
+gl.toneMapping = THREE.ACESFilmicToneMapping;
+gl.toneMappingExposure = 1.05;
+gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+gl.setScissorTest(true);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14161c);
+const env = makeEnvTexture(gl, { top:'#2a3450', horizon:'#4a4e60', bottom:'#14151a', sunIntensity: 2.0 });
+scene.environment = env;
+
+const key = new THREE.DirectionalLight(0xfff0dd, 3.2);
+key.position.set(2.5, 4.0, 3.2); key.castShadow = true;
+key.shadow.mapSize.set(2048,2048); key.shadow.camera.left=-2; key.shadow.camera.right=2;
+key.shadow.camera.top=3; key.shadow.camera.bottom=-0.5; key.shadow.bias=-0.0009;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 2.2); rim.position.set(-2.8, 2.4, -3.4); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffd0a0, 0.7); fill.position.set(-2, 1.0, 2.5); scene.add(fill);
+scene.add(new THREE.AmbientLight(0x404858, 0.9));
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshStandardMaterial({ color: 0x22242a, roughness: .9 }));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+let ch, kat;
+try {
+  const t0 = performance.now();
+  ch = createCharacter({ ...CHAR_PRESETS.gen, name: 'gen' }, { envIntensity: 1.0 });
+  applyEnv(ch, env);
+  scene.add(ch.root);
+  kat = createKatana(CHAR_PRESETS.gen.katana);
+  ch.weaponSocket.add(kat.sword);
+  kat.sword.position.set(0, -0.06, 0.01);
+  kat.sword.rotation.set(-Math.PI*0.5, 0, 0);
+  ch.sayaSocket.add(kat.saya);
+  kat.saya.rotation.set(Math.PI*0.5 - 0.18, 0, 0.08);
+  kat.saya.position.set(0, 0, -0.02);
+  console.log('BUILD_MS', (performance.now()-t0).toFixed(0));
+  let tris = 0; ch.root.traverse(o=>{ if(o.geometry?.index) tris += o.geometry.index.count/3; });
+  console.log('CHAR_TRIS', tris|0);
+} catch(e) { console.error('BUILDFAIL', e.message, e.stack); }
+
+function view(cam, x, y, w, h) {
+  gl.setViewport(x, y, w, h); gl.setScissor(x, y, w, h);
+  cam.aspect = w/h; cam.updateProjectionMatrix();
+  gl.render(scene, cam);
+}
+const mk = (pos, look, fov=32) => { const c = new THREE.PerspectiveCamera(fov,1,0.01,50); c.position.set(...pos); c.lookAt(...look); return c; };
+const camFront = mk([0, 1.0, 3.4], [0, 0.95, 0]);
+const camSide  = mk([3.2, 1.0, 0.4], [0, 0.95, 0]);
+const camBack  = mk([0, 1.0, -3.4], [0, 0.95, 0]);
+const camFace  = mk([0.10, 1.70, 0.62], [0, 1.655, 0], 26);
+const camTQ    = mk([1.6, 1.35, 2.4], [0, 1.05, 0], 30);
+const camHands = mk([-0.75, 0.98, 0.85], [-0.20, 0.92, 0.03], 26);
+
+function render() {
+  const hw = W/3|0, hh = H/2|0;
+  view(camFront, 0, hh, hw, hh);
+  view(camTQ, hw, hh, hw, hh);
+  view(camSide, hw*2, hh, hw, hh);
+  view(camFace, 0, 0, hw, hh);
+  view(camBack, hw, 0, hw, hh);
+  view(camHands, hw*2, 0, hw, hh);
+}
+render();
+window.__ready = true;
+</script></body></html>

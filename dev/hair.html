@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>hair</title>
+<style>body{background:#222;color:#ccc;font:11px monospace;margin:0;padding:6px;display:flex;gap:6px;flex-wrap:wrap}
+canvas{border:1px solid #444}</style></head><body><script type="module">
+import { hairMaps } from '/src/gfx/Textures.js';
+const m = hairMaps({});
+for (const [k, tex] of Object.entries(m)) {
+  const f = document.createElement('figure'); f.style.margin='0';
+  const c = document.createElement('canvas'); c.width=c.height=256;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#f0f'; ctx.fillRect(0,0,256,256);
+  ctx.drawImage(tex.image,0,0,256,256);
+  const cap=document.createElement('figcaption'); cap.textContent=k; cap.style.textAlign='center';
+  f.append(c,cap); document.body.append(f);
+}
+console.log('HAIR OK');
+</script></body></html>

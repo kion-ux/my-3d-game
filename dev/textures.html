@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><title>tex preview</title>
+<style>body{background:#111;color:#ccc;font:11px monospace;margin:0;padding:8px;display:flex;flex-wrap:wrap;gap:6px}
+figure{margin:0}img,canvas{width:150px;height:150px;image-rendering:pixelated;display:block;border:1px solid #333}
+figcaption{font-size:9px;text-align:center;padding:2px}</style></head>
+<body><script type="module">
+import * as T from '/src/gfx/Textures.js';
+const show = (canvas, label) => {
+  const f = document.createElement('figure');
+  const c = document.createElement('canvas');
+  c.width = 150; c.height = 150;
+  c.getContext('2d').drawImage(canvas, 0, 0, 150, 150);
+  const cap = document.createElement('figcaption'); cap.textContent = label;
+  f.append(c, cap); document.body.append(f);
+};
+const grab = (maps, name) => { for (const [k, tex] of Object.entries(maps)) if (tex?.image) show(tex.image, name + '.' + k); };
+try {
+  grab(T.skinMaps(), 'skin');
+  grab(T.hairMaps(), 'hair');
+  grab(T.silkMaps({ color:'#171a22', pattern:'asanoha' }), 'silk-asanoha');
+  grab(T.silkMaps({ color:'#3a1418', accent:'rgba(220,200,150,0.3)', pattern:'seigaiha' }), 'silk-seigaiha');
+  grab(T.twillMaps(), 'twill');
+  grab(T.leatherMaps(), 'leather');
+  grab(T.tsukaitoMaps(), 'tsukaito');
+  grab(T.bladeMaps(), 'blade');
+  grab(T.lacquerMaps({flecks:400}), 'lacquer');
+  grab(T.metalMaps(), 'metal');
+  grab(T.stoneMaps({mossy:0.4}), 'stone');
+  grab(T.woodMaps(), 'wood');
+  grab(T.tatamiMaps(), 'tatami');
+  grab(T.dirtMaps(), 'dirt');
+  grab(T.roofTileMaps(), 'roof');
+  grab(T.paperMaps(), 'paper');
+  for (const k of ['glow','spark','smoke','ring','slash','petal','leaf','blood','dust','shard'])
+    show(T.sprite(k).image, 'sp.' + k);
+  console.log('ALL TEXTURES OK');
+} catch (e) { console.error('TEXFAIL', e.message, e.stack); document.body.textContent = 'ERR: '+e.message; }
+</script></body></html>

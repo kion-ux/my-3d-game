@@ -279,7 +279,7 @@ export function shapeAxes(shape) {
     const vx = pts[c] - pts[a], vy = pts[c + 1] - pts[a + 1], vz = pts[c + 2] - pts[a + 2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    if (l < 1e-9) continue;
+    if (l < 2e-6) continue;                         // sliver triangle: its normal is numerically meaningless
     nx /= l; ny /= l; nz /= l;
     let dup = false;
     for (let j = 0; j < tmp.length; j += 3) if (Math.abs(tmp[j] * nx + tmp[j + 1] * ny + tmp[j + 2] * nz) > 0.9995) { dup = true; break; }

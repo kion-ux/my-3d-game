@@ -102,3 +102,23 @@ Projectiles speed: fireball 24 m/s (+throw), ice shard 40 m/s, enemy fireball 16
 Debris impact damage = clamp((impulse − 60) × 0.12, 0, 45) where impulse = |Δv|·m (kg·m/s).
 Piece break threshold: material.strength (impulse) — stone 900, brick 700, wood 450, plank 250, thatch 120,
 plaster 300, ice 200, crystal 350, leaves 60, earth 300.
+
+## Arsenal — 150 kinds (魔導書・武具庫)
+User requirement: **150 kinds of spells, weapons, items and tools** (10 core spells + 50 spells + 40 weapons + 25 items +
+25 tools). All are entries in one generic equipment registry (CONTRACTS 10.1) so any of them can be equipped in either hand.
+- Spells (60): 11 elements (fire, frost, storm, wind, earth, void, light, rift, water, nature, arcane); mana costs.
+- Weapons (40): blades that physically slice the world along the swing, blunt weapons that smash, polearms (throw + recall),
+  two-handed bows (draw the string with the other hand), wands, returning throwing blades, shields (bash / parry), magic guns.
+- Items (25): potions (drink: bring to mouth), bombs (conjure + throw), scrolls (unroll with both hands), runes (place traps),
+  charms (buffs). Cooldowns instead of inventory counts.
+- Tools (25): building (ghost preview, place blocks / ramps / bridges, copy-paste), movement (grapple, blink, glide, comfort-safe),
+  terrain shaping, utility (physics gun, magnet, tether, time-freeze field, resize, weather).
+Selection: per-hand favourites on the spell wheel (8 + すべて…) and the browser panel 「魔導書・武具庫」 (tabs by kind, category
+filter, paged cards, equip right/left, favourites). Full catalogue: `docs/ARSENAL.md` / `src/arsenal/catalogue.js`.
+
+## Graphics quality goals (user requirement: high quality)
+- Quality tiers `low / quest / high` (settings 画質: 自動 / 軽量 / 標準 / 高画質, applied on reload). Quest 3S default 'quest' must
+  hold 72 fps; 'high' raises framebuffer scale (1.2), grass density, particles, debris and shader detail (for Quest 3 / PC).
+- Premium stylised look: graded sky + fog, shaded water with foam, dense flowered grass, faux-AO edge darkening and procedural
+  surface detail on pieces, crisp lighter cut faces, layered explosions with soft glow, polished hand models and weapons,
+  readable crisp UI panels. Visual QA via screenshots in every subsystem test.

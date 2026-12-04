@@ -196,6 +196,25 @@ projectiles.spawn(type, pos, vel, owner, opts) -> projectile   projectiles.defle
 projectiles.reflect(projectile, newOwner)  projectiles.list  projectiles.clear()
 telekinesis.grab(hand, target) telekinesis.release(hand, throwVel)  telekinesis.releaseAll()  telekinesis.holds
 ```
+### 10.1 Arsenal — generic equipment registry (~150 entries: spells, weapons, items, tools)
+```
+spells.register(def)  spells.defs (Map)  spells.list (all, ordered)  spells.byKind(kind)  spells.byCategory(cat)
+spells.favorites = { left: [8 ids], right: [8 ids] } (persisted in settings.favorites)
+def: { id, kind: 'spell'|'weapon'|'item'|'tool', category, name (ja), glyph (1 kanji), color (css), cost (mana), cooldown (s),
+       ult?, rarity 1..5, description (ja), twoHanded?,
+       // hooks (all optional) — ctx = { game, caster, owner, side, hand, otherHand, def, state (per-hand scratch) }
+       equip(ctx) unequip(ctx) press(ctx) hold(ctx, dt) release(ctx) update(ctx, dt)
+       model(THREE, def) -> Object3D (procedural held model, cached; HandView attaches it to the hand)
+       remote(owner, payload) (network replay) }
+categories: spell elements fire frost storm wind earth void light rift water nature arcane |
+  weapon blade blunt polearm bow wand throwing shield gun | item potion bomb scroll rune charm | tool build move terrain utility
+SpellCaster wraps hooks with mana/cooldown/ult checks, haptics, 'spell:cast' events and net.broadcastCast.
+Helper kit (src/magic/kit.js): shootProjectile, beam, cone, area, meleeBlade (swept blade → hits + optional worldFX.cut), aimGround …
+projectiles.spawn('custom', pos, vel, owner, { radius, color, emissive, style: orb|shard|arrow|bolt|disc|rock, size, gravity,
+  drag, homing, bounce, pierce, life, trail, light, onHit(p, hit) | explode {...}, damage, dmgType, sound })
+```
+Content files live in `src/arsenal/<kind>/*.js`, each exporting an array of defs that `src/arsenal/index.js` registers.
+The full catalogue (names, behaviour specs) is `docs/ARSENAL.md`.
 
 ## 11. Actors (`src/actors/`)
 ```

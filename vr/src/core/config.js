@@ -59,12 +59,16 @@ export const PLAYER = {
 export const QUALITY = {
   low: { framebufferScale: 0.85, foveation: 1.0, grassDensity: 0.45, maxDynamicPieces: 140, maxDebrisSlots: 220, maxParticles: 900, maxFlames: 160, msaa: false },
   quest: { framebufferScale: 1.0, foveation: 0.8, grassDensity: 0.7, maxDynamicPieces: 220, maxDebrisSlots: 340, maxParticles: 1400, maxFlames: 240, msaa: true },
-  high: { framebufferScale: 1.0, foveation: 0.5, grassDensity: 1.0, maxDynamicPieces: 320, maxDebrisSlots: 480, maxParticles: 2400, maxFlames: 360, msaa: true },
+  high: { framebufferScale: 1.2, foveation: 0.5, grassDensity: 1.0, maxDynamicPieces: 320, maxDebrisSlots: 480, maxParticles: 2400, maxFlames: 360, msaa: true },
 };
+/** Japanese labels for the settings menu (settings.quality: 'auto' | 'low' | 'quest' | 'high'). Changing it needs a reload. */
+export const QUALITY_LABELS = { auto: '自動', low: '軽量', quest: '標準', high: '高画質' };
 
-export function detectQuality(params) {
+export function detectQuality(params, settings = null) {
   const q = params.get('quality');
   if (q && QUALITY[q]) return q;
+  const s = settings && settings.quality;
+  if (s && s !== 'auto' && QUALITY[s]) return s;
   const ua = navigator.userAgent || '';
   if (/OculusBrowser|Quest|Android/i.test(ua)) return 'quest';
   return 'high';
@@ -76,9 +80,11 @@ export const DEFAULT_SETTINGS = {
   snapDeg: 30,
   smoothTurnSpeed: 120,    // deg/s
   vignette: true,
+  quality: 'auto',         // 'auto' | 'low' | 'quest' | 'high' (applied on reload)
   dominant: 'right',
   volume: 0.8,
   playerName: '',
   seated: false,
   heightOffset: 0,
+  favorites: null,         // { left: [ids], right: [ids] } spell-wheel favourites (set by the UI / spells)
 };

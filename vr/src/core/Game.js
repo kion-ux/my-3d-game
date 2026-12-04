@@ -74,9 +74,9 @@ export class Game {
     this.params = params;
     this.version = VERSION;
     this.errors = [];
-    this.qualityName = detectQuality(params);
-    this.quality = QUALITY[this.qualityName];
     this.settings = loadSettings();
+    this.qualityName = detectQuality(params, this.settings);
+    this.quality = QUALITY[this.qualityName];
     this.seed = params.has('seed') ? (+params.get('seed') >>> 0) : 20261204;
     this.rng = makeRng(this.seed);
     this.time = { now: 0, dt: 0, real: 0, frame: 0, scale: 1, paused: false };

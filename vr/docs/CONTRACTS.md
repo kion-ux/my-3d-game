@@ -188,6 +188,24 @@ audio.unlock() (call from a user gesture)  audio.play(name, pos|null, {volume, p
 audio.setMasterVolume(v)   names: see src/fx/Audio.js header (all procedural)
 ```
 
+### 9.1 FX additions (implemented)
+```
+particles.emit extra opts: colorEnd, alpha, radius, vel, wind, stretch, sizeEnd, shape, mode ('cone'|'ring'|'swirl'|'column'),
+  ringRadius, axial, height, swirl; extra types: flash glow mist splinter leaf shard
+particles.burst(preset, pos, scale=1, dir=null, {color, color2, count})  — color = energy colour, color2 = smoke/dust/debris
+  recolourable generic presets: impactRing swirl pillar sparkleTrail shardBurst healAura smokeRing muzzle
+particles.flash(pos, color, radius, life)  particles.clear()  particles.stats()  exports PARTICLE_TYPES, BURST_PRESETS
+vfx.runeCircle(...) -> {kill, alive, setPosition}; vfx.stats()
+audio.play(name, pos, {volume, pitch, loop, filter (Hz | {type,freq,q,gain}), ref, priority}) -> {stop(fade), setPosition,
+  setVolume, setPitch, setFilter, playing};  audio.ctx, audio.musicBus, audio.unlocked, audio.duck(amount, seconds), event 'audio:unlock'
+sound names (62): fireball_cast fireball_fly explosion_small explosion_big lightning frost_loop ice_crack gust slash rift_whoosh
+  earth_rumble meteor_fall gravity_hum ward_block parry charge_loop summon magic_generic fizzle freeze fusion_charge | stone_hit
+  wood_hit stone_break wood_break glass_break fire_loop splash | ui_click ui_hover ui_open | hurt death spawn whoosh tk_grab tk_throw
+  heartbeat footstep jump land punch | boss_roar boss_stomp golem_step wisp_hum | victory defeat wave_start | sword_swing sword_hit
+  bow_draw bow_release arrow_hit hammer_hit gun_shot potion_drink heal pickup equip build_place teleport
+  (vary shared sounds with opts.pitch / opts.filter instead of adding new ones)
+```
+
 ## 10. Magic (`src/magic/`)
 ```
 spells.defs: Map id -> def { id, name, glyph, color (css), cost, ult?, description }   spells.list (wheel order)

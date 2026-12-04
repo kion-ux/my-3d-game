@@ -77,7 +77,12 @@ export class FlatUI {
     }
     hud.appendChild(hands);
     // key hints
-    this.hints = h('div', 'mf-hints', S.keyHints); hud.appendChild(this.hints);
+    this.hints = h('div', 'mf-hints');
+    S.keyHints.split(' ・ ').forEach((part, i) => {
+      if (i) this.hints.appendChild(document.createTextNode(' ・ '));
+      this.hints.appendChild(h('span', 'mf-hint', part));
+    });
+    hud.appendChild(this.hints);
     root.appendChild(hud);
     // menu layer
     const layer = this.layer = h('div', 'mf-menu-layer');

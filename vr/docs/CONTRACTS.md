@@ -166,6 +166,9 @@ water.isWater(x,z) water.levelAt(x,z) water.freeze(pos, r, owner) (spawns ice-sh
   pieces.spawnBox material 'ice', walkable, breakable) water.melt(pos, r) water.splash(pos, size) water.disturb(pos, r)
 sky.setMood('day'|'dusk'|'storm'|'ember'|'crimson'|'night', seconds)  sky.flash(color, intensity)  sky.sun (DirectionalLight)
   sky.hemi (HemisphereLight). Owns scene.background/fog colour. Lights are created once (no add/remove later).
+additions: sky.color(key, out), SKY_MOODS export; water.isFrozen(x,z), water.clear(), water.tiles (ice tiles are dropped
+  when piece.alive === false / piece.removed / body === null); grass.rebuild(), grass.stats;
+  fire.fan(pos, r, dir, strength) (gusts fan flames; called by worldFX.impulse), fire.stats, fire.activeCount, fire.smoulderCount
 ```
 
 ## 9. FX (`src/fx/`)

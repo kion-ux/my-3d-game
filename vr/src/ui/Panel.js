@@ -659,11 +659,14 @@ export class Panel extends CanvasPlane {
     ctx.font = font(22, '600'); ctx.fillStyle = C.inkDim;
     ctx.fillText(fit(ctx, it.tags || '', w - 190), x + 168, y + 132);
     ctx.font = font(25, '500'); ctx.fillStyle = C.ink;
-    const lines = wrap(ctx, d.description || '', w - 48, 4);
-    lines.forEach((ln, i) => ctx.fillText(ln, x + 24, y + 186 + i * 36));
+    // as many description lines as fit above the stats line; mark truncation with an ellipsis
+    const LH = 34, top = y + 180, maxL = Math.max(1, Math.floor((h - 26 - 30 - 180) / LH) + 1);
+    const lines = wrap(ctx, d.description || '', w - 48);
+    if (lines.length > maxL) { lines.length = maxL; lines[maxL - 1] = fit(ctx, lines[maxL - 1] + '…', w - 48); }
+    for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + 24, top + i * LH);
     // stats line
     ctx.font = font(24, '700');
-    const sy = y + h - 30;
+    const sy = y + h - 26;
     ctx.fillStyle = '#8fd0ff';
     ctx.fillText(d.ult ? '奥義（充填 100% で使用）' : `消費 ${d.cost ?? 0}`, x + 24, sy);
     if (!d.ult) { ctx.fillStyle = '#ffd27a'; ctx.fillText(`再使用 ${(d.cooldown ?? 0).toFixed(1)}秒`, x + 24 + w * 0.42, sy); }

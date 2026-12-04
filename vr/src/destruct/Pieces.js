@@ -24,6 +24,7 @@ import { PieceRenderer } from './PieceRenderer.js';
 const TUNE = {
   convBudget: 50,          // static -> dynamic conversions per frame
   sliceBudget: 40,         // piece cuts per frame (quest: 24)
+  sliceMs: 4,              // ms of slicing per frame (quest: 3): blade spam can never stall a frame
   supportGap: 0.045,       // m: max gap for two pieces to count as touching
   minContactArea: 0.003,   // m^2: smaller contacts (edges / corners) do not support
   groundTol: 0.15,         // m: bottom this close to terrain = grounded
@@ -88,7 +89,7 @@ class Piece {
     this.gx0 = 0; this.gz0 = 0; this.gx1 = -1; this.gz1 = -1;
     // bookkeeping
     this.listIndex = -1; this.dynIndex = -1;
-    this.bornAt = 0; this.sleepT = 0; this.fade = 0; this.queued = false; this.small = false; this.rubble = false;
+    this.bornAt = 0; this.sleepT = 0; this.fade = 0; this.fading = false; this.queued = false; this.small = false; this.rubble = false;
     this.lastImpactT = -9; this.lastImpact = 0; this.lastHitT = -9; this.lastHitTarget = null;
     this.qstamp = 0; this.bstamp = 0; this.cutStamp = 0; this.madeStamp = 0; this.madeSide = 0; this.sliverStamp = 0; this.sliverSide = 0;
     this.supportA = 0; this.colorQueued = false; this._sd = 0;
@@ -117,6 +118,7 @@ export class Pieces {
     this._dirtyStructs = new Set();
     this._budget = TUNE.convBudget;
     this._sliceBudget = TUNE.sliceBudget;
+    this._sliceMs = TUNE.sliceMs;
     this._fxLeft = TUNE.fxPerFrame;
     this._fading = 0;
     this._gatherStack = [];        // reusable result arrays for nested gathers
@@ -133,8 +135,8 @@ export class Pieces {
     const name = g.qualityName;
     this.maxDynamic = q.maxDynamicPieces || 220;
     this.hq = name === 'high';
-    if (name !== 'high') { TUNE.sliceBudget = name === 'low' ? 16 : 24; TUNE.burnCap = name === 'low' ? 60 : 90; }
-    this._sliceBudget = TUNE.sliceBudget;
+    if (name !== 'high') { TUNE.sliceBudget = name === 'low' ? 16 : 24; TUNE.sliceMs = name === 'low' ? 2 : 3; TUNE.burnCap = name === 'low' ? 60 : 90; }
+    this._sliceBudget = TUNE.sliceBudget; this._sliceMs = TUNE.sliceMs;
     this.renderer.init(scene, {
       staticInstances: name === 'low' ? 3072 : 4096,
       staticSlots: name === 'high' ? 1024 : name === 'low' ? 512 : 768,
@@ -221,7 +223,8 @@ export class Pieces {
     let cd;
     if (isHull) cd = RAPIER.ColliderDesc.convexHull(shape.pts);
     else cd = RAPIER.ColliderDesc.cuboid(p.size.x / 2, p.size.y / 2, p.size.z / 2);
-    cd.setDensity(mat.density).setFriction(mat.friction).setRestitution(mat.restitution)
+    p.friction = opts.friction ?? mat.friction;
+    cd.setDensity(mat.density).setFriction(p.friction).setRestitution(mat.restitution)
       .setCollisionGroups(isStatic ? COLLIDE.staticPiece : p.small ? COLLIDE.small : COLLIDE.debris);
     if (!isStatic) this._setEvents(cd, p.mass, true);
     let col = null;
@@ -258,7 +261,7 @@ export class Pieces {
     p.alive = false;
     if (p.static) this._leaveStatic(p);
     else this._dynRemove(p);
-    if (p.fade > 0) { this._fading--; p.fade = 0; }
+    if (p.fading) { this._fading--; p.fading = false; p.fade = 0; }
     this.burning.delete(p); this._warm.delete(p); this._frosty.delete(p);
     if (p.body) this.game.physics.removeBody(p.body);
     p.body = null; p.collider = null;
@@ -485,11 +488,11 @@ export class Pieces {
       if (dx * dx + dy * dy + dz * dz <= r * r && p.alive) arr[n++] = p;
     }
     arr.length = n;
-    const dyn = this.dyn;
+    const dyn = this.dyn, cx = c.x, cy = c.y, cz = c.z;
     for (let i = 0; i < dyn.length; i++) {
-      const p = dyn[i];
-      const d = p.position.distanceTo(c);
-      if (d - p.radius <= r && p.fade <= 0) arr.push(p);
+      const p = dyn[i], q = p.position;
+      const dx = q.x - cx, dy = q.y - cy, dz = q.z - cz, rr = r + p.radius;
+      if (dx * dx + dy * dy + dz * dz <= rr * rr && !p.fading) arr.push(p);
     }
     return arr;
   }
@@ -497,9 +500,9 @@ export class Pieces {
   /** cb(piece, dist) for every piece intersecting the sphere (dist = centre distance). Safe to mutate inside. */
   forEachInSphere(center, radius, cb) {
     const arr = this._gather(center, radius);
-    const copy = arr.slice();
-    this._gatherEnd();
-    for (const p of copy) if (p.alive) cb(p, p.position.distanceTo(center));
+    try {
+      for (let i = 0; i < arr.length; i++) { const p = arr[i]; if (p.alive) cb(p, p.position.distanceTo(center)); }
+    } finally { this._gatherEnd(); }
   }
 
   // ================================================================== geometry helpers
@@ -686,10 +689,17 @@ export class Pieces {
     let baseY = Infinity;
     const loose = this._gatherArr();
     for (const p of s.pieces) if (p.alive && p.static && p.bstamp !== st && !p.queued) { loose.push(p); baseY = Math.min(baseY, p.aabb[1]); }
+    // freshly severed by a cut: drift away from the cut plane (the section lifts off, then slides / topples)
+    const lc = s.lastCut && this.game.time.now - s.lastCut.t < 0.6 ? s.lastCut : null;
     for (let i = 0; i < loose.length; i++) {
       const p = loose[i];
       const delay = immediate ? 0 : (p.aabb[1] - baseY) * TUNE.collapseDelay + Math.random() * 0.03;
-      this._enqueue(p, null, null, delay, p.aabb[1]);
+      let imp = null;
+      if (lc) {
+        const sd = lc.n.dot(p.position) + lc.d;
+        imp = _imp.copy(lc.n).multiplyScalar((sd >= 0 ? 1 : -1) * Math.min(1, lc.sep * 0.35) * p.mass);
+      }
+      this._enqueue(p, imp, null, delay, p.aabb[1]);
     }
     this._gatherEnd();
   }
@@ -750,14 +760,13 @@ export class Pieces {
     const dir = opts.dir || null, coneCos = opts.coneCos ?? 0.5, up = opts.up ?? 0.15, owner = opts.owner ?? null;
     const damage = opts.damage || 0, breakStatic = opts.breakStatic !== false;
     const mCap = Math.max(25, 600 * radius * radius);
-    const arr = this._gather(center, radius);
     // nearest first so the conversion budget goes to the pieces closest to the cause
-    const list = this._sortByDistance(arr, center);
-    this._gatherEnd();
+    const list = this._sortByDistance(this._gather(center, radius), center);
     let count = 0;
+    try {
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
-      if (!p.alive || p.heldBy || (p.combatant && p.combatant.alive) || p.fade > 0) continue;
+      if (!p.alive || p.heldBy || (p.combatant && p.combatant.alive) || p.fading) continue;
       _v.copy(p.position).sub(center);
       const d = _v.length();
       const dd = Math.max(0, d - p.radius * 0.6);
@@ -786,16 +795,17 @@ export class Pieces {
       }
       count++;
     }
+    } finally { this._gatherEnd(); }
     return count;
   }
 
+  /** Sort a gathered array in place, nearest first. */
   _sortByDistance(arr, c) {
-    const out = arr.slice();
-    if (out.length > 1) {
-      for (const p of out) p._sd = p.position.distanceToSquared(c);
-      out.sort(byDist);
+    if (arr.length > 1) {
+      for (let i = 0; i < arr.length; i++) arr[i]._sd = arr[i].position.distanceToSquared(c);
+      arr.sort(byDist);
     }
-    return out;
+    return arr;
   }
 
   _knockLoose(p, imp, point, key = 0) {
@@ -900,25 +910,27 @@ export class Pieces {
    * work is capped per frame and near-identical repeated cuts are rejected as slivers.
    */
   slice(plane, center, radius, opts = {}) {
-    if (this._sliceBudget <= 0) return 0;
-    const arr = this._gather(center, radius);
-    const cand = this._sortByDistance(arr, center);
-    this._gatherEnd();
+    if (this._sliceBudget <= 0 || this._sliceMs <= 0 || !(radius > 0)) return 0;
+    const t0 = performance.now();
+    const cand = this._sortByDistance(this._gather(center, radius), center);
     const stamp = ++this._cutStamp;
-    const maxPieces = opts.maxPieces ?? 24;
+    const maxPieces = opts.maxPieces ?? (radius < 2 ? 8 : 24);
     let n = 0;
-    for (let i = 0; i < cand.length; i++) {
-      const p = cand[i];
-      if (!p.alive || p.heldBy || p.fade > 0) { cand[i] = null; continue; }
-      if (p.combatant && p.combatant.alive && !opts.includeCombatants) { cand[i] = null; continue; }
-      if (Math.abs(plane.distanceToPoint(p.position)) > p.radius) { cand[i] = null; continue; }
-      p.cutStamp = stamp;
-    }
-    for (let i = 0; i < cand.length && n < maxPieces && this._sliceBudget > 0; i++) {
-      const p = cand[i];
-      if (!p || !p.alive) continue;
-      if (this._slicePiece(p, plane, opts, stamp)) { n++; this._sliceBudget--; }
-    }
+    try {
+      for (let i = 0; i < cand.length; i++) {
+        const p = cand[i];
+        if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive && !opts.includeCombatants)
+          || Math.abs(plane.distanceToPoint(p.position)) > p.radius) { cand[i] = null; continue; }
+        p.cutStamp = stamp;
+      }
+      for (let i = 0; i < cand.length && n < maxPieces && this._sliceBudget > 0; i++) {
+        const p = cand[i];
+        if (!p || !p.alive) continue;
+        if (this._slicePiece(p, plane, opts, stamp)) { n++; this._sliceBudget--; }
+        if (performance.now() - t0 > this._sliceMs) break;          // stall guard: the rest of the blade passes
+      }
+    } finally { this._gatherEnd(); }
+    this._sliceMs -= performance.now() - t0;
     return n;
   }
 
@@ -976,7 +988,7 @@ export class Pieces {
     const anchors = wasStatic && p.anchors ? p.anchors.slice() : null;
     const grounded = p.grounded, structure = p.structure;
     const inherit = { thrower: opts.owner || p.thrower, heat: p.heat, burning: p.burning, frozen: p.frozen, char: p.char, wet: p.wet };
-    const hpShare = p.hp / p.maxHp;
+    const hpShare = p.hp / p.maxHp, fric = p.material.friction;
     const color = p.color.clone();
     this._destroy(p);
     const sep = opts.separation ?? 1.5;
@@ -994,7 +1006,7 @@ export class Pieces {
         lin = new THREE.Vector3(vx + (wy * rz - wz * ry), vy + (wz * rx - wx * rz), vz + (wx * ry - wy * rx)).addScaledVector(plane.normal, sgn * sep * 0.5);
         ang = { x: wx, y: wy, z: wz };
       }
-      const np = this._spawn({ material: m, color, structure: wasStatic ? structure : null, linvel: lin, angvel: ang }, 'hull', sh, wp, Q0, wasStatic);
+      const np = this._spawn({ material: m, color, structure: wasStatic ? structure : null, linvel: lin, angvel: ang, friction: Math.max(0.25, fric * 0.6) }, 'hull', sh, wp, Q0, wasStatic);
       if (!np) continue;
       np.madeStamp = stamp; np.madeSide = h;
       np.thrower = inherit.thrower; np.heat = inherit.heat; np.frozen = inherit.frozen; np.char = inherit.char; np.wet = inherit.wet;
@@ -1044,7 +1056,11 @@ export class Pieces {
         _rv.x = (Math.random() - 0.5) * 0.4; _rv.y = (Math.random() - 0.5) * 0.4; _rv.z = (Math.random() - 0.5) * 0.4;
         np.body.setAngvel(_rv, true);
       }
-      if (structure && structure.finalized) { structure.dirty = true; this._dirtyStructs.add(structure); }
+      if (structure && structure.finalized) {
+        structure.dirty = true; this._dirtyStructs.add(structure);
+        const lc = structure.lastCut || (structure.lastCut = { n: new THREE.Vector3(), d: 0, t: 0, sep: 0 });
+        lc.n.copy(plane.normal); lc.d = plane.constant; lc.t = this.game.time.now; lc.sep = sep;
+      }
     }
     this._fx(m.fx.burst, m.fx.brk, cutPt, Math.min(1.2, 0.35 + p.radius * 0.4), 0.45);
     return true;
@@ -1133,7 +1149,7 @@ export class Pieces {
     const dyn = this.dyn;
     for (let i = 0; i < dyn.length; i++) {
       const p = dyn[i];
-      if (p.heldBy || p.fade > 0 || (p.combatant && p.combatant.alive)) continue;
+      if (p.heldBy || p.fading || (p.combatant && p.combatant.alive)) continue;
       _v.copy(center).sub(p.position);
       const d = _v.length();
       if (d > radius || d < 0.3) continue;
@@ -1268,7 +1284,7 @@ export class Pieces {
   _evictScore(p, pp, now) {
     const age = now - p.bornAt;
     const dist = pp ? p.position.distanceTo(pp) : 0;
-    return age + dist * 0.35 + (p.small ? 25 : 0) + 6 / (1 + p.volume * 40) + (p.fade > 0 ? -1000 : 0);
+    return age + dist * 0.35 + (p.small ? 25 : 0) + 6 / (1 + p.volume * 40) + (p.fading ? -1000 : 0);
   }
 
   _enforceCaps() {
@@ -1279,7 +1295,7 @@ export class Pieces {
     // 1) settle sleeping big debris into rubble (invisible)
     for (let i = this.dyn.length - 1; i >= 0 && left > 0; i--) {
       const p = this.dyn[i];
-      if (p.fade > 0 || p.heldBy || p.small || p.burning > 0 || (p.combatant && p.combatant.alive)) continue;
+      if (p.fading || p.heldBy || p.small || p.burning > 0 || (p.combatant && p.combatant.alive)) continue;
       if (p.volume >= TUNE.rubbleMinVolume && p.body.isSleeping() && this.renderer.canHold(0, p.shapeKind === 'hull')) { this._toRubble(p); left--; }
     }
     // 2) shrink-out the worst-scored debris
@@ -1287,7 +1303,7 @@ export class Pieces {
       let best = null, bs = -Infinity;
       for (let i = 0; i < this.dyn.length; i++) {
         const p = this.dyn[i];
-        if (p.fade > 0 || p.heldBy || (p.combatant && p.combatant.alive)) continue;
+        if (p.fading || p.heldBy || (p.combatant && p.combatant.alive)) continue;
         const s = this._evictScore(p, pp, now);
         if (s > bs) { bs = s; best = p; }
       }
@@ -1298,8 +1314,8 @@ export class Pieces {
   }
 
   _startFade(p) {
-    if (p.fade > 0) return;
-    p.fade = TUNE.fadeTime;
+    if (p.fading) return;
+    p.fade = TUNE.fadeTime; p.fading = true;
     this._fading++;
     p.collider?.setCollisionGroups(COLLIDE.small);
     p.collider?.setActiveEvents(RAPIER.ActiveEvents.NONE);
@@ -1327,7 +1343,7 @@ export class Pieces {
     for (let i = dyn.length - 1; i >= 0; i--) {
       const p = dyn[i];
       const b = p.body;
-      if (p.fade > 0) {
+      if (p.fading) {
         p.fade -= dt;
         if (p.fade <= 0) { this._destroy(p); continue; }
         p.vis = Math.max(0.02, p.fade / TUNE.fadeTime);
@@ -1355,6 +1371,7 @@ export class Pieces {
     // budgets for the next frame
     this._budget = TUNE.convBudget;
     this._sliceBudget = TUNE.sliceBudget;
+    this._sliceMs = TUNE.sliceMs;
     this._fxLeft = TUNE.fxPerFrame;
   }
 

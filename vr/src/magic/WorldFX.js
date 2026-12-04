@@ -105,6 +105,7 @@ export class WorldFX {
     g.pieces?.applyImpulseSphere?.(pos, radius, strength, { dir, coneCos, up, owner, damage: opts.damage || 0, breakStatic: opts.breakStatic !== false });
     g.projectiles?.deflect?.(pos, radius, dir, strength, owner);
     g.grass?.push?.(pos, radius, 0.7);
+    if (dir) g.fire?.fan?.(pos, radius, dir, strength * 0.1);   // gusts fan grass fires downwind
   }
 
   /** Heat: ignites grass and flammable pieces, melts ice/frost, burns combatants. amount 0..1. */

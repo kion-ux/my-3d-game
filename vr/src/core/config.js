@@ -88,4 +88,8 @@ export const DEFAULT_SETTINGS = {
   seated: false,
   heightOffset: 0,
   favorites: null,         // { left: [ids], right: [ids] } spell-wheel favourites (set by the UI / spells)
+  favoriteStamps: null,    // per-slot timestamps used by the UI to replace the oldest favourite
+  skinTone: 2,             // 0..5 hand/face skin tone of the local player's arms and avatar
+  showBody: true,          // draw the local player's own body (robe) in VR
+  avatar: null,            // avatar customisation { preset, colors } (null = default)
 };

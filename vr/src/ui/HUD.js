@@ -25,7 +25,7 @@ export class WristHUD {
   constructor(ui) {
     this.ui = ui;
     const dpr = ui.highDpr ? 2 : 1.5;
-    this.plane = new CanvasPlane(ui.game.renderer, { w: 560, h: 300, mpp: 0.00028, dpr, renderOrder: 22, name: 'ui-wrist' });
+    this.plane = new CanvasPlane(ui.game.renderer, { w: 560, h: 300, mpp: 0.00028, dpr, renderOrder: 27, name: 'ui-wrist' });
     this.plane.popScale = 0.94;
     this.vis = 0;
     this.sig = '';

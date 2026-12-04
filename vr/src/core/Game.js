@@ -28,6 +28,8 @@ const SYSTEMS = [
   ['projectiles', '../magic/Projectiles.js', 'Projectiles'],
   ['spells', '../magic/Spells.js', 'Spells'],
   ['telekinesis', '../magic/Telekinesis.js', 'Telekinesis'],
+  ['avatars', '../char/Avatars.js', 'Avatars'],
+  ['arms', '../char/Arms.js', 'Arms'],
   ['actors', '../actors/Actors.js', 'Actors'],
   ['arsenal', '../arsenal/index.js', 'Arsenal'],
   ['music', '../fx/Music.js', 'Music'],
@@ -50,6 +52,8 @@ const LOADERS = {
   '../magic/Projectiles.js': () => import('../magic/Projectiles.js'),
   '../magic/Spells.js': () => import('../magic/Spells.js'),
   '../magic/Telekinesis.js': () => import('../magic/Telekinesis.js'),
+  '../char/Avatars.js': () => import('../char/Avatars.js'),
+  '../char/Arms.js': () => import('../char/Arms.js'),
   '../actors/Actors.js': () => import('../actors/Actors.js'),
   '../arsenal/index.js': () => import('../arsenal/index.js'),
   '../fx/Music.js': () => import('../fx/Music.js'),
@@ -245,6 +249,8 @@ export class Game {
     run('audio', () => this.audio.update(dt));
     run('music', () => this.music.update(dt));
     run('ui.lateUpdate', () => this.ui.lateUpdate(dt));
+    run('avatars', () => this.avatars.update(dt, gdt));
+    run('arms', () => this.arms.update(dt));
     this.render();
     this.rig.endFrame();
     this.frameMs = performance.now() - t0;

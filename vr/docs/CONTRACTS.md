@@ -257,3 +257,22 @@ Frame order additions: progress.update after modes.update; music.update after au
 - Pure logic can be tested in Node directly (`node tests/unit/xxx.test.mjs`; Rapier and three import fine in Node).
 - Wrap every command in `timeout`; never leave servers/browsers running; the machine has 4 cores shared with other agents.
 - `npm run build` must succeed. Existing tests `tests/smoke.cjs` and `tests/xr-smoke.cjs` must keep passing.
+
+## 14. Characters (`src/char/`) — realistic arms and humanoid avatars (user requirement)
+```
+game.arms (first-person arms of the local player: realistic rigged hands from public/models/hand-{left,right}.glb (MIT) +
+  robe sleeves / bracers on IK arms, in XR and in flat mode)
+  arms.active (bool: when true, other systems must NOT draw their own hand geometry)  arms.visible
+  arms.setPose(side, 'relax'|'fist'|'grip'|'point'|'cast'|'pinch'|'draw', weight)  (finger pose hint; default from trigger/grip)
+  arms.attachPoint(side) -> Object3D in the palm for held models (handle along local −Z through the fist, like XR grip space)
+  arms.update(dt)
+game.avatars (realistic-proportioned procedural skinned mage characters: rivals, remote players, NPCs)
+  avatars.create({ preset | seed, height, colors, name }) -> Avatar | null     avatars.presets (ids)   avatars.update(dt, gdt)
+  Avatar: root, setTransform(pos, yaw), setVelocity(vec3), lookAt(point), setHandTargets(left|null, right|null) ({pos, quat} world),
+    setHead(pos, quat) (tracked VR head for remote players), setFingerPose(side, name, w), attach(side, object3D),
+    gesture(name, {dir, power}) (procedural cast/swing/ward motions for AI), handWorld(side, outPos, outQuat),
+    hit(dir, strength), die() (collapse + dissolve into embers, no gore), setTint(color, amount), setVisible(b), dispose()
+```
+Frame order additions: avatars.update and arms.update run after ui.lateUpdate, right before render.
+Art direction for characters: "stylised realism" — real human proportions, smooth shading, detailed cloth/leather/stone
+materials; enemies are sculpted from irregular rock chunks (still physically destructible), not boxes.

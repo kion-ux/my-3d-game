@@ -172,7 +172,7 @@ H.run('magic', async () => {
       G.mouse(0, false); G.step(1);
       const blades = g.spells.effects.list.filter((e) => e.constructor.name === 'RiftBlade');
       G.step(7);
-      return { blades: blades.length, n: blades[0] ? blades[0].n.toArray().map((v) => +v.toFixed(2)) : null, traveled: blades[0] ? blades[0].traveled : 0 };
+      return { blades: blades.length, n: blades[0] ? blades[0].n.toArray().map((v) => +v.toFixed(2)) : null, traveled: blades[0] ? blades[0].traveled : 0, casts: W.casts.slice(-2), fizzles: W.fizzles.slice(-2), errors: g.errors.slice(-3), eff: g.spells.effects.list.map((e) => e.constructor.name) };
     });
     await t.shot('magic-rift');
     const ri2 = await t.eval(() => {

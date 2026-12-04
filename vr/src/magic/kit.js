@@ -211,6 +211,12 @@ export function explodeAs(game, owner, authority, pos, opts) {
 }
 export function explode(ctx, pos, opts) { explodeAs(ctx.game, ctx.owner, ctx.authority, pos, opts); }
 
+/** Short shock status (stagger) on a combatant, authority aware. */
+export function stun(ctx, c, seconds) {
+  if (!c || !c.status || (ctx.authority === false && c !== ctx.game.player)) return;
+  c.status.shock = Math.max(c.status.shock || 0, seconds);
+}
+
 /** worldFX.shock with the authority rule. Returns the hit list (worldFX's array). */
 export function shockAs(game, owner, authority, pos, radius, damage) {
   const wfx = game.worldFX;
@@ -339,8 +345,8 @@ export function beam(ctx, opts = {}) {
   // effects
   const dmg = opts.damage ?? 20, type = opts.dmgType ?? 'shock';
   if (res.target) {
-    if (type === 'shock') shockAs(g, owner, ctx.authority, res.point, 0.5, dmg);
-    else hurt(ctx, res.target, dmg, type, res.point, _dir);
+    hurt(ctx, res.target, dmg, type, res.point, _dir);
+    if (type === 'shock') stun(ctx, res.target, 0.5);
     if (opts.impulse) { _a.copy(_dir).multiplyScalar(opts.impulse * (res.target.mass || 80)); res.target.applyImpulse?.(_a); }
     g.particles?.burst?.('shockHit', res.point, 0.6);
     if (opts.chain) chain(ctx, res.target, opts.chain, opts.chainRadius ?? 7, dmg * (opts.chainFalloff ?? 0.7), _col, opts.width ?? 0.05, type);
@@ -375,7 +381,8 @@ export function chain(ctx, first, count, radius, damage, color, width = 0.04, ty
     if (!best) break;
     aimPointOf(best, _t);
     spells?.effects?.bolt(_a, _t, color, width * 0.8, 0.18, 1);
-    if (type === 'shock') shockAs(g, owner, ctx.authority, _t, 0.4, damage); else hurt(ctx, best, damage, type, _t, null);
+    hurt(ctx, best, damage, type, _t, null);
+    if (type === 'shock') stun(ctx, best, 0.4);
     _chainHit.push(best);
     cur = best;
     damage *= 0.85;

@@ -184,6 +184,7 @@ export class SpellCaster {
   update(dt) {
     const g = this.game, hands = this.provider.hands;
     const blocked = !this.enabled || !this.owner.alive || (this.isLocal && !!g.ui?.isMenuOpen?.());
+    if (!blocked && !this.fusion) this._detectFusion(hands);
     for (let s = 0; s < 2; s++) {
       const side = SIDES[s], ctx = this.ctx[side];
       const hand = hands[side];
@@ -215,9 +216,10 @@ export class SpellCaster {
       if (!ctx.active) {
         if (trig.fresh) {
           const other = this.ctx[OTHER[side]];
-          if (this._fusionPair(ctx, other)) {
+          // XR: with the hands together, wait a moment for the other trigger (fusion gesture)
+          if (g.rig?.isXR && this._fusionPair(ctx, other)) {
             if (other.pending > 0) this._armFusion();
-            else if (this._handsTogether()) ctx.pending = g.rig?.isXR ? 0.18 : 0.12;
+            else if (this._handsTogether()) ctx.pending = 0.18;
             else this._press(ctx);
           } else this._press(ctx);
         }
@@ -327,6 +329,31 @@ export class SpellCaster {
   // ------------------------------------------------------------------ fusion (local caster)
   _fusionPair(a, b) {
     return this.fusionEnabled && a.def && b.def && a.def.kind === 'spell' && b.def.kind === 'spell' && !b.active && !b.inFusion;
+  }
+  /**
+   * Fusion start without input delay: both triggers pressed on the same frame (hands together in XR), or
+   * (flat) the second trigger pressed within 0.25 s while the first hand has not cast yet (it is cancelled).
+   */
+  _detectFusion(hands) {
+    if (!this.fusionEnabled) return;
+    const R = this.ctx.right, L = this.ctx.left;
+    if (!R.def || !L.def || R.def.kind !== 'spell' || L.def.kind !== 'spell' || R.inFusion || L.inFusion) return;
+    const tr = hands.right?.buttons?.trigger, tl = hands.left?.buttons?.trigger;
+    if (!tr || !tl || !this._handsTogether()) return;
+    const g = this.game, now = g.time.now;
+    if (tr.fresh && tl.fresh) {
+      if (R.active) this._cancel(R);
+      if (L.active) this._cancel(L);
+      this._armFusion();
+      return;
+    }
+    if (g.rig?.isXR) return;
+    const late = (first, fresh) => fresh && first.active && now - first.pressAt < 0.25 && first.castAt < first.pressAt;
+    if (late(L, tr.fresh) || late(R, tl.fresh)) {
+      if (R.active) this._cancel(R);
+      if (L.active) this._cancel(L);
+      this._armFusion();
+    }
   }
   _handsTogether() {
     const g = this.game, h = this.provider.hands;

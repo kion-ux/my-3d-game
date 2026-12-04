@@ -91,7 +91,7 @@ class Piece {
     this.listIndex = -1; this.dynIndex = -1;
     this.bornAt = 0; this.sleepT = 0; this.fade = 0; this.fading = false; this.queued = false; this.small = false; this.rubble = false;
     this.lastImpactT = -9; this.lastImpact = 0; this.lastHitT = -9; this.lastHitTarget = null;
-    this.qstamp = 0; this.bstamp = 0; this.cutStamp = 0; this.madeStamp = 0; this.madeSide = 0; this.sliverStamp = 0; this.sliverSide = 0;
+    this.qstamp = 0; this.bstamp = 0; this.cutStamp = 0; this.madeStamp = 0; this.madeSide = 0;
     this.supportA = 0; this.colorQueued = false; this._sd = 0;
     this.colorT = 0; this.spreadT = 0; this.frostQ = 0; this.charQ = 0;
   }
@@ -115,6 +115,8 @@ export class Pieces {
     this._nextStruct = 0;
     this._qstamp = 1; this._bstamp = 1; this._cutStamp = 1;
     this._queue = []; this._queuePool = []; this._queueDirty = false;
+    this._pendingCuts = [];
+    this._silent = false;            // pre-warm: no events / effects
     this._dirtyStructs = new Set();
     this._budget = TUNE.convBudget;
     this._sliceBudget = TUNE.sliceBudget;
@@ -144,6 +146,34 @@ export class Pieces {
       dynamicSlots: q.maxDebrisSlots || 340,
     });
     g.terrain?.onChange?.((x0, z0, x1, z1) => this._onTerrainChange(x0, z0, x1, z1));
+    this._prewarm();
+  }
+
+  /** Run the slice / spawn / contact / shatter paths once far below the world so the first real cut is warm. */
+  _prewarm() {
+    if (!this.game.physics?.world) return;
+    this._silent = true;
+    try {
+      const pos = new THREE.Vector3(0, -900, 0), size = new THREE.Vector3(0.8, 0.6, 0.5);
+      const st = this.createStructure('prewarm');
+      for (let k = 0; k < 3; k++) {
+        const a = this.spawnBox({ pos, size, material: 'stone', structure: st });
+        const b = this.spawnBox({ pos: _v.set(0.8, -900, 0), size, material: 'stone', structure: st });
+        this.finalizeStructure(st);
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(_v2.set(0.6, 1, 0.2).normalize(), pos);
+        this.slice(plane, pos, 2);
+        for (const p of this.list.slice()) if (p.alive && p.position.y < -800 && p.shapeKind === 'hull' && p.volume > 0.02) { this.shatter(p, null, 50); break; }
+        for (const p of this.list.slice()) if (p.position.y < -800) this._destroy(p);
+        if (a) this._destroy(a); if (b) this._destroy(b);
+      }
+      this.structures.delete(st);
+      this._dirtyStructs.clear();
+      this._pendingCuts.length = 0;
+      for (const e of this._queue) { e.p = null; this._queuePool.push(e); }
+      this._queue.length = 0;
+    } catch (e) { this.game.reportError?.('pieces prewarm', e); }
+    this._silent = false;
+    this._budget = TUNE.convBudget; this._sliceBudget = TUNE.sliceBudget; this._sliceMs = TUNE.sliceMs; this._fxLeft = TUNE.fxPerFrame;
   }
 
   // ================================================================== creation
@@ -706,7 +736,8 @@ export class Pieces {
 
   _onTerrainChange(x0, z0, x1, z1) {
     const t = this.game.terrain;
-    if (!t || !this.list.length) return;
+    if (!t || !this.list.length || t.version === this._terrainVersion) return;     // paint-only changes: nothing to do
+    this._terrainVersion = t.version;
     const wx0 = t.xOf(x0) - 0.5, wx1 = t.xOf(x1) + 0.5, wz0 = t.zOf(z0) - 0.5, wz1 = t.zOf(z1) + 0.5;
     const arr = this._gatherBox(wx0, wz0, wx1, wz1);
     const list = arr.slice();
@@ -810,7 +841,7 @@ export class Pieces {
 
   _knockLoose(p, imp, point, key = 0) {
     if (!p.alive || !p.static) return;
-    this.game.events?.emit?.('piece:break', { piece: p, point: point ? point.clone() : p.position.clone() });
+    this._emitBreak({ piece: p, point: point ? point.clone() : p.position.clone() });
     this._fx(p.material.fx.burst, p.material.fx.brk, p.position, Math.min(1.5, 0.4 + p.radius * 0.5), 0.6);
     this.makeDynamic(p, imp, null, { key });
   }
@@ -847,7 +878,7 @@ export class Pieces {
   /** Remove with a particle burst (too small to fragment). */
   _crumble(p, point) {
     const pos = point || p.position;
-    if (p.static) this.game.events?.emit?.('piece:break', { piece: p, point: pos.clone() });
+    if (p.static) this._emitBreak({ piece: p, point: pos.clone() });
     this._fx(p.material.fx.burst, p.material.fx.brk, pos, Math.min(1.6, 0.5 + p.radius), 0.7, true);
     this._destroy(p);
   }
@@ -879,7 +910,7 @@ export class Pieces {
     const origin = point ? point.clone() : P0.clone();
     const wasStatic = p.static, structure = p.structure, thrower = p.thrower, char = p.char, frozen = p.frozen, color = p.color.clone();
     const speed = clamp(energy / Math.max(p.mass, 1) * 0.6, 1.2, 7);
-    if (wasStatic) this.game.events?.emit?.('piece:break', { piece: p, point: origin.clone() });
+    if (wasStatic) this._emitBreak({ piece: p, point: origin.clone() });
     this._destroy(p);
     const out = [];
     const lin = new THREE.Vector3(), ang = { x: 0, y: 0, z: 0 };
@@ -910,28 +941,54 @@ export class Pieces {
    * work is capped per frame and near-identical repeated cuts are rejected as slivers.
    */
   slice(plane, center, radius, opts = {}) {
-    if (this._sliceBudget <= 0 || this._sliceMs <= 0 || !(radius > 0)) return 0;
+    if (!(radius > 0) || !plane) return 0;
     const t0 = performance.now();
     const cand = this._sortByDistance(this._gather(center, radius), center);
     const stamp = ++this._cutStamp;
-    const maxPieces = opts.maxPieces ?? (radius < 2 ? 8 : 24);
-    let n = 0;
+    const maxPieces = opts.maxPieces ?? (radius < 2 ? 8 : 96);
+    let n = 0, deferred = null;
     try {
+      let m = 0;
       for (let i = 0; i < cand.length; i++) {
         const p = cand[i];
         if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive && !opts.includeCombatants)
-          || Math.abs(plane.distanceToPoint(p.position)) > p.radius) { cand[i] = null; continue; }
+          || Math.abs(plane.distanceToPoint(p.position)) > p.radius) continue;
         p.cutStamp = stamp;
+        cand[m++] = p;
       }
-      for (let i = 0; i < cand.length && n < maxPieces && this._sliceBudget > 0; i++) {
+      cand.length = Math.min(m, maxPieces);
+      for (let i = 0; i < cand.length; i++) {
         const p = cand[i];
-        if (!p || !p.alive) continue;
+        if (!p.alive) continue;
+        if (this._sliceBudget <= 0 || performance.now() - t0 > this._sliceMs) {
+          // stall guard: finish this cut over the next frames (melee spam is dropped when the queue is full)
+          if (this._pendingCuts.length < (radius < 2 ? 6 : 16)) {
+            deferred = { plane: plane.clone(), opts: { owner: opts.owner ?? null, separation: opts.separation }, stamp, list: cand.slice(i) };
+            this._pendingCuts.push(deferred);
+          }
+          break;
+        }
         if (this._slicePiece(p, plane, opts, stamp)) { n++; this._sliceBudget--; }
-        if (performance.now() - t0 > this._sliceMs) break;          // stall guard: the rest of the blade passes
       }
     } finally { this._gatherEnd(); }
     this._sliceMs -= performance.now() - t0;
-    return n;
+    return n + (deferred ? deferred.list.length : 0);
+  }
+
+  /** Continue deferred cuts (postStep, own time budget). */
+  _processPendingCuts() {
+    const q = this._pendingCuts;
+    const t0 = performance.now(), limit = TUNE.sliceMs * 1.5;
+    while (q.length) {
+      const e = q[0];
+      while (e.list.length) {
+        if (performance.now() - t0 > limit) return;
+        const p = e.list.pop();
+        if (!p.alive || p.heldBy || p.fading || Math.abs(e.plane.distanceToPoint(p.position)) > p.radius) continue;
+        this._slicePiece(p, e.plane, e.opts, e.stamp);
+      }
+      q.shift();
+    }
   }
 
   /** Slice one piece (also usable directly, e.g. by actors). Returns true when the piece was cut. */
@@ -955,26 +1012,11 @@ export class Pieces {
     const cutPt = _v3.copy(p.position).addScaledVector(plane.normal, -plane.distanceToPoint(p.position)).clone();
     if (!res.pos && !res.neg) { this._crumble(p, cutPt); return true; }
     if (!res.pos || !res.neg) {
-      // one side is a sliver: the piece stays whole on its bulk side; drop support links to halves of this
-      // same cut on the other side (they only touch across the cut)
-      const bulk = res.pos ? 0 : 1;
-      p.sliverStamp = stamp; p.sliverSide = bulk;
-      if (p.static && p.links.length) {
-        let pruned = false;
-        for (let i = p.links.length - 1; i >= 0; i--) {
-          const q = p.links[i];
-          if (q.madeStamp !== stamp || q.madeSide === bulk) continue;
-          p.links[i] = p.links[p.links.length - 1]; p.links.pop();
-          const j = q.links.indexOf(p);
-          if (j >= 0) { q.links[j] = q.links[q.links.length - 1]; q.links.pop(); }
-          pruned = true;
-        }
-        if (pruned && p.structure && p.structure.finalized) { p.structure.dirty = true; this._dirtyStructs.add(p.structure); }
-      }
-      if (this._fxLeft > 0 && Math.random() < 0.3) this._fx(m.fx.burst, null, cutPt, 0.3, 0);
-      return false;
+      // one side is a sliver: shave it off as dust and keep the bulk side (no corner may poke across the cut,
+      // it would key the severed part in place)
+      this._fx(m.fx.burst, null, cutPt, 0.3, 0);
     }
-    this._makeRoom(true, 2);
+    this._makeRoom(true, res.pos && res.neg ? 2 : 1);
     const wasStatic = p.static;
     const P0 = p.position.clone(), Q0 = p.quaternion.clone();
     const pMinY = p.aabb[1];
@@ -996,6 +1038,7 @@ export class Pieces {
     const made = [null, null];
     for (let h = 0; h < 2; h++) {
       const sh = halves[h];
+      if (!sh) continue;
       rotInto(Q0, sh.ox, sh.oy, sh.oz, _off, 0);
       const wp = new THREE.Vector3(P0.x + _off[0], P0.y + _off[1], P0.z + _off[2]);
       let lin = null, ang = null;
@@ -1026,7 +1069,7 @@ export class Pieces {
         if (!np || !np.static) continue;
         const sg = h === 0 ? 1 : -1;
         if (nbs) for (const nb of nbs) {
-          if (!nb.alive || !nb.static || (nb.sliverStamp === stamp && nb.sliverSide !== h)) continue;
+          if (!nb.alive || !nb.static) continue;
           if (this._extentAlong(nb, nx * sg, ny * sg, nz * sg, pd * sg) < 0.01) continue;
           if (this._touchArea(np, nb) > TUNE.minContactArea) { np.links.push(nb); nb.links.push(np); }
         }
@@ -1111,7 +1154,7 @@ export class Pieces {
   _melt(p) {
     this.game.particles?.burst?.('splash', p.position, Math.min(1.5, 0.4 + p.radius));
     this.game.particles?.emit?.('water', p.position, 6, { speed: [0.5, 2], life: [0.4, 0.9] });
-    if (p.static) this.game.events?.emit?.('piece:break', { piece: p, point: p.position.clone() });
+    if (p.static) this._emitBreak({ piece: p, point: p.position.clone() });
     this._destroy(p);
   }
 
@@ -1239,12 +1282,14 @@ export class Pieces {
 
   /** Rate-limited break feedback. */
   _fx(burst, sound, pos, scale = 1, volume = 0.6, force = false) {
-    if (this._fxLeft <= 0 && !force) return;
+    if ((this._fxLeft <= 0 && !force) || this._silent) return;
     this._fxLeft--;
     const g = this.game;
     if (burst) g.particles?.burst?.(burst, pos, scale);
     if (sound && volume > 0) g.audio?.play?.(sound, pos, { volume, pitch: 0.9 + Math.random() * 0.2 });
   }
+
+  _emitBreak(ev) { if (!this._silent) this.game.events?.emit?.('piece:break', ev); }
 
   _markColor(p) {
     if (p.colorQueued) return;
@@ -1326,9 +1371,10 @@ export class Pieces {
     const g = this.game, now = g.time.now;
     this.renderer.uTime.value = now;
     if (this._cN) this._processContacts();
+    if (this._pendingCuts.length) this._processPendingCuts();
     this._processQueue();
-    // support re-checks (a few structures per frame)
-    if (this._dirtyStructs.size) {
+    // support re-checks (a few structures per frame; wait until deferred cuts are complete)
+    if (this._dirtyStructs.size && !this._pendingCuts.length) {
       let k = 0;
       for (const s of this._dirtyStructs) {
         this._dirtyStructs.delete(s);
@@ -1440,7 +1486,7 @@ export class Pieces {
     p.burning = 0;
     g.particles?.burst?.('smokePlume', pos, Math.min(1.6, 0.5 + p.radius));
     g.particles?.burst?.('emberShower', pos, Math.min(1.2, 0.4 + p.radius * 0.5));
-    if (p.static) g.events?.emit?.('piece:break', { piece: p, point: pos });
+    if (p.static) this._emitBreak({ piece: p, point: pos });
     if (p.volume > 0.02 && p.material.sound !== 'leaf') {
       const frags = this.shatter(p, pos, 20);
       for (const f of frags) { f.char = 1; f.hp = Math.min(f.hp, 20); this._markColor(f); }
@@ -1462,6 +1508,7 @@ export class Pieces {
     for (const e of this._queue) { e.p = null; this._queuePool.push(e); }
     this._queue.length = 0;
     this._dirtyStructs.clear();
+    this._pendingCuts.length = 0;
     for (const s of this.structures) s.pieces.clear();
     this.structures.clear();
     for (let i = 0; i < this._cN; i++) { this._cP[i] = null; this._cO[i] = null; }

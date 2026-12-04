@@ -76,7 +76,7 @@ deal impact damage = impulse based (see Pieces contract). Two grips on the same 
 | rift + rift | 十字断 cross cut: two perpendicular blades |
 | any other | doubled version of the right-hand spell (cost ×1.5) |
 
-## Enemies (PvE) — all built from blocks so they break physically
+## Enemies (PvE) — sculpted from irregular rock/wood/metal chunks (realistic look) that break apart physically
 | id | name | HP | Behaviour |
 |---|---|---|---|
 | `golem` | 石兵 (stone soldier, 1.9 m) | 60 | Walks to nearest hostile, punches (12 dmg, knockback). Dies → its blocks become debris. Slicing splits it in two halves. |
@@ -178,3 +178,12 @@ gesture; steps advance on success; never blocks the player.
 ### Finish
 No placeholder anywhere: every menu animated, every sound designed, every spell with its own look, consistent art direction,
 loading screen with tips, credits, version. Zero console errors, graceful WebXR session loss handling, 72 fps on Quest 3S at 標準.
+
+## Realistic arms and characters (user requirement)
+- First-person arms: realistic rigged hands (public/models/hand-*.glb, MIT) with finger poses driven by trigger/grip, on IK arms
+  with a mage robe sleeve and bracer (`game.arms`). Skin tone setting.
+- Humans (rival mages, remote players): procedurally generated, realistically proportioned skinned mage avatars with robes,
+  hoods, cloaks, faces/masks, spring-bone cloth, procedural locomotion with foot planting, and hands driven by IK (`game.avatars`).
+- Creatures: sculpted chunk bodies with natural anatomy and a realistic stone shader; every chunk becomes a physical piece on death.
+- Style: "stylised realism" — real proportions, smooth shading, detailed materials — inside the storybook world. No gore: mages
+  dissolve into embers.

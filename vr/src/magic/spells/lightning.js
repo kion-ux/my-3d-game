@@ -14,7 +14,7 @@ export default {
   press(ctx) {
     palm(ctx, _o, 0.12);
     ctx.aim(_d, 6, 40);
-    ctx.state.pulse = 0.32; ctx.state.charge = 0.4;
+    ctx.state.pulse = 0; ctx.state.charge = 0.4;
     ctx.haptic(0.9, 60);
     ctx.cast(_o, _d, 1, null);
   },

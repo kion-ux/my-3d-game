@@ -29,6 +29,9 @@ const SYSTEMS = [
   ['spells', '../magic/Spells.js', 'Spells'],
   ['telekinesis', '../magic/Telekinesis.js', 'Telekinesis'],
   ['actors', '../actors/Actors.js', 'Actors'],
+  ['arsenal', '../arsenal/index.js', 'Arsenal'],
+  ['music', '../fx/Music.js', 'Music'],
+  ['progress', '../meta/Progress.js', 'Progress'],
   ['net', '../net/Net.js', 'Net'],
   ['modes', '../modes/Modes.js', 'Modes'],
   ['ui', '../ui/UI.js', 'UI'],
@@ -48,6 +51,9 @@ const LOADERS = {
   '../magic/Spells.js': () => import('../magic/Spells.js'),
   '../magic/Telekinesis.js': () => import('../magic/Telekinesis.js'),
   '../actors/Actors.js': () => import('../actors/Actors.js'),
+  '../arsenal/index.js': () => import('../arsenal/index.js'),
+  '../fx/Music.js': () => import('../fx/Music.js'),
+  '../meta/Progress.js': () => import('../meta/Progress.js'),
   '../net/Net.js': () => import('../net/Net.js'),
   '../modes/Modes.js': () => import('../modes/Modes.js'),
   '../ui/UI.js': () => import('../ui/UI.js'),
@@ -88,6 +94,19 @@ export class Game {
     this.frameMs = 0;
     this._combatants = [];
     this._fpsAcc = 0; this._fpsFrames = 0; this.fps = 0;
+    this._slow = { t: 0, dur: 0, scale: 1 };   // decisive-moment slow motion (see slowMo)
+  }
+
+  /**
+   * Decisive-moment slow motion: the simulation runs at `scale` for `seconds` (real time) and eases back to normal.
+   * Head and hands stay real-time (only the simulation dt is scaled). Ignored in online matches.
+   */
+  slowMo(seconds = 1, scale = 0.25) {
+    if (this.modes?.current?.id === 'online') return;
+    const s = this._slow;
+    if (s.t > 0 && s.scale <= scale) { s.t = Math.max(s.t, seconds); s.dur = Math.max(s.dur, seconds); return; }
+    s.t = s.dur = seconds; s.scale = scale;
+    try { this.music?.stinger?.('slowmo'); } catch (e) { /* ignore */ }
   }
 
   reportError(where, e) {
@@ -183,7 +202,16 @@ export class Game {
     const t0 = performance.now();
     const time = this.time;
     time.real += dt;
-    const gdt = time.paused ? 0 : dt * time.scale;
+    let slow = 1;
+    if (this._slow.t > 0) {
+      const s = this._slow;
+      s.t -= dt;
+      // hold the slow scale, then ease back to 1 over the last 35 % of the duration
+      const k = Math.max(0, s.t) / (s.dur || 1);
+      slow = k > 0.35 ? s.scale : s.scale + (1 - s.scale) * (1 - k / 0.35);
+    }
+    time.slow = slow;
+    const gdt = time.paused ? 0 : dt * time.scale * slow;
     time.dt = gdt;
     time.now += gdt;
     time.frame++;
@@ -197,6 +225,7 @@ export class Game {
       run('actors', () => this.actors.update(gdt));
       run('projectiles', () => this.projectiles.update(gdt));
       run('modes', () => this.modes.update(gdt));
+      run('progress', () => this.progress.update(gdt));
       run('worldFX', () => this.worldFX.update(gdt));
     }
     run('net', () => this.net.update(dt));
@@ -214,6 +243,7 @@ export class Game {
     run('vfx', () => this.vfx.update(gdt, dt));
     run('sky', () => this.sky.update(dt));
     run('audio', () => this.audio.update(dt));
+    run('music', () => this.music.update(dt));
     run('ui.lateUpdate', () => this.ui.lateUpdate(dt));
     this.render();
     this.rig.endFrame();

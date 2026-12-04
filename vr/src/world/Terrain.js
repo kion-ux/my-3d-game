@@ -6,11 +6,13 @@ import * as THREE from 'three';
 import { WORLD, COLLIDE } from '../core/config.js';
 import { clamp, clamp01, fbm2, lerp, smoothstep, hash2 } from '../core/math.js';
 import { RAPIER } from '../physics/Physics.js';
+import { patchTerrainMaterial, visualTier } from './skyShared.js';
 
 export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
-const SOIL_COLORS = [0x5d8f3a, 0x6b4a2f, 0x77736b, 0xc9b37e, 0x9b7a52, 0x4e5a52].map((c) => new THREE.Color(c));
-const GRASS_COL = new THREE.Color(0x5f9c35), GRASS_DRY = new THREE.Color(0x9aa646);
-const SCORCH = new THREE.Color(0x231c18), SNOW = new THREE.Color(0xdfeef5), MUD = new THREE.Color(0x3d3024);
+// "Ember-dusk storybook" palette (sRGB hex). Visual-only constants owned by the world-visuals system.
+const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xd9c48e, 0xae8d5f, 0x5a6656].map((c) => new THREE.Color(c));
+const GRASS_COL = new THREE.Color(0x4f8a34), GRASS_DRY = new THREE.Color(0xb3a447), GRASS_LUSH = new THREE.Color(0x3f7a3a);
+const SCORCH = new THREE.Color(0x1d1613), ASH = new THREE.Color(0x4a4440), SNOW = new THREE.Color(0xe4f1f8), MUD = new THREE.Color(0x3d3024);
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 
 export class Terrain {
@@ -286,7 +288,7 @@ export class Terrain {
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.size);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-this.half, -50, -this.half), new THREE.Vector3(this.half, 60, this.half));
-    this.material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.material = patchTerrainMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), visualTier(this.game));
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.name = 'terrain';
     this.mesh.frustumCulled = false;
@@ -320,11 +322,18 @@ export class Terrain {
     const slope = 1 - ny;
     if (slope > 0.35 && soil === SOIL.GRASS) _c.lerp(SOIL_COLORS[SOIL.ROCK], smoothstep(0.35, 0.6, slope));
     const g = this.grass[i];
-    if (g > 0) { _c2.copy(GRASS_COL).lerp(GRASS_DRY, clamp01(this.tint[i] * 0.8)); _c.lerp(_c2, g * 0.9); }
+    if (g > 0) {
+      // lush deep green in hollows / near water, sun-dried ochre on crests (tint = static variation)
+      const h = this.h[i];
+      _c2.copy(GRASS_COL).lerp(GRASS_DRY, clamp01(this.tint[i] * 0.9 - 0.1 + smoothstep(2, 9, h) * 0.35));
+      _c2.lerp(GRASS_LUSH, (1 - smoothstep(-0.2, 1.2, h)) * 0.6);
+      _c.lerp(_c2, g * 0.92);
+    }
     const t = this.tint[i] - 0.5;
-    _c.multiplyScalar(1 + t * 0.25);
+    _c.multiplyScalar(1 + t * 0.22);
     if (this.wet[i] > 0) _c.lerp(MUD, this.wet[i] * 0.35);
-    if (this.scorch[i] > 0) _c.lerp(SCORCH, this.scorch[i] * 0.92);
+    const sc = this.scorch[i];
+    if (sc > 0) { _c2.copy(ASH).lerp(SCORCH, smoothstep(0.2, 0.7, sc)); _c.lerp(_c2, Math.min(1, sc * 1.4) * 0.94); }
     if (this.frozen[i] > 0) _c.lerp(SNOW, this.frozen[i] * 0.85);
   }
 

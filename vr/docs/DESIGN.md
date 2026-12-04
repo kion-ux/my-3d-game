@@ -122,3 +122,59 @@ filter, paged cards, equip right/left, favourites). Full catalogue: `docs/ARSENA
 - Premium stylised look: graded sky + fog, shaded water with foam, dense flowered grass, faux-AO edge darkening and procedural
   surface detail on pieces, crisp lighter cut faces, layered explosions with soft glow, polished hand models and weapons,
   readable crisp UI panels. Visual QA via screenshots in every subsystem test.
+
+## Depth & quality bar (user requirement: an overwhelmingly high-quality game)
+The bar: a stranger putting on the headset must say "wow" within 10 seconds, understand what to do within 60 seconds, and
+still be finding new things after 10 hours.
+
+### Game feel (every action answers back)
+- Each cast = build-up (glow, rising pitch, haptic ramp) → release (punch, flash, recoil haptic) → world reaction (debris,
+  craters, fire, rings in the grass) → aftermath (smoke, embers, settling rubble, ringing tail in the audio).
+- Decisive moments: last enemy of a wave, boss limb severed, duel-winning hit → 1.0 s of slow motion (`time.scale` 0.25; head
+  and hands stay real-time), a low boom, music stinger, banner. Never screen shake, never full-screen flashes.
+- Damage numbers, hit sparks, kill pings, combo counter ("連鎖 ×5" when several enemies/pieces are destroyed within 2 s).
+- Enemies telegraph every attack (ground markers, wind-up poses, audio cue) — deaths are never the game's fault.
+
+### Adaptive music (`game.music`, `src/fx/Music.js`, fully procedural WebAudio)
+Scenes: `title` (calm, wide pads + slow bell motif), `explore` (sandbox: gentle ambient that follows the time of day),
+`combat` (layers added with `music.setIntensity(0..1)`: pulse → drums → bass ostinato → lead), `boss` (heavy, odd metre, choir-like
+pads; phase 2 key change), `duel` (tense, sparse → frantic), `victory` / `defeat` stingers, `tutorial`. Crossfades on bar lines.
+`music.setScene(name, {fade})`, `music.setIntensity(v)`, `music.stinger('wave'|'kill'|'victory'|'defeat'|'unlock'|'slowmo')`,
+volume from `settings.musicVolume` (default 0.6).
+
+### Long-term goals without locking freedom (`game.progress`, `src/meta/Progress.js`)
+Everything in the arsenal is usable from the start (freedom first). Long-term goals come from:
+- **魔導位階 (rank 1–50)**: XP from damage, kills, destruction, wave clears, duel wins, challenges. Each rank shows a title
+  (見習い → … → 大魔導 → 界砕き) and unlocks cosmetics (focus crystal colours, cast trail styles, name-plate frames).
+- **熟練度 (mastery, per arsenal entry, ★0–5)**: uses / kills / pieces destroyed with that entry. ★ shown in the browser;
+  the browser also shows 「NEW」 until an entry has been tried and a counter 「使用済み N/150」.
+- **実績 (achievements, ~60)**: skill, discovery and silly physics feats (cut a tower in one stroke, parry a boulder,
+  burn 500 grass cells at once, kill a wisp with a thrown golem, cross the river on ice you froze, win a duel using only tools…).
+- **記録 (records)**: best PvE score/rank per difficulty, best wave in endless, challenge medals, duel win streak.
+- Save: localStorage `magia-save-v1` (versioned, corruption-safe); settings panel has データ消去 with confirmation.
+`progress.addXp(n, reason)`, `progress.note(eventName, data)` (feeds achievements), `progress.mastery(id)`, `progress.rank`,
+`progress.achievements`, `progress.records`, events `progress:rankup`, `progress:achievement`, `progress:mastery` (UI toasts).
+
+### Onboarding — 修練場 (`tutorial` mode)
+Guided, skippable, ~3 minutes: look/move/turn → fireball at dummies → rift: slice a practice tower → telekinesis: throw the rubble
+→ ward: parry a slow projectile → spell wheel and 魔導書・武具庫 → "free play, then choose a mode". Ghost-hand hints show each
+gesture; steps advance on success; never blocks the player.
+
+### More to play
+- **試練 (challenges)**: 壊し屋 (90 s destruction score attack in a fresh village), 的当て (moving targets, accuracy + speed),
+  無限迎撃 (endless waves with elite modifiers), 巨像討伐 (boss time attack), 禁術縛り (preset loadout puzzles: e.g. clear a wave
+  using only gust + telekinesis). Medals 銅/銀/金/極.
+- **PvE difficulty** 易 / 普 / 難 / 極; elite modifiers on enemies from wave 3 (炎纏い burning aura, 氷纏い freezing aura,
+  雷纏い shock on hit, 鋼体 armoured: only cut/impact hurt, 分裂 splits on death).
+- **Enemy roster** (all block-built, all physically destructible): golem 石兵, wisp 火霊, brute 岩投げ, archer 石弓兵 (ranged,
+  keeps distance, leads its shots), bomber 爆ぜ蟲 (rushes and explodes; can be thrown back with telekinesis), shield knight 盾騎士
+  (blocks the front: flank it, break or steal the shield), shaman 祈祷師 (heals / shields others, summons wisps — priority
+  target). Bosses: colossus 巨像ガルム and sky serpent 天蛇ヴァルナ (segmented flying body that dives through buildings; segments
+  can be cut off; rides thunderclouds in phase 2).
+- **Duel ranks**: rival AI ladder of 8 named mages with distinct loadouts and personalities (aggressive fire, defensive ward +
+  earth, trickster with tools…).
+- **Sandbox toys**: everything spawnable, time/gravity/weather control, destruction stats (破壊率), photo mode (hide HUD + slow time).
+
+### Finish
+No placeholder anywhere: every menu animated, every sound designed, every spell with its own look, consistent art direction,
+loading screen with tips, credits, version. Zero console errors, graceful WebXR session loss handling, 72 fps on Quest 3S at 標準.

@@ -234,6 +234,19 @@ worldgen.build(seed) worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure 
 worldgen.spawnPoints {player, duel:[a,b], pveEnemy:[...], online:[...]}  worldgen.arenaCenter
 ```
 
+## 12.1 Music, Progress, Arsenal loader (added systems)
+```
+music.setScene('title'|'explore'|'combat'|'boss'|'duel'|'tutorial'|'silence', {fade})  music.setIntensity(0..1)
+music.stinger('wave'|'kill'|'victory'|'defeat'|'unlock'|'slowmo'|'rankup')  music.update(dt)   (settings.musicVolume)
+progress.addXp(n, reason)  progress.note(eventName, data)  progress.rank {level, xp, next, title}
+progress.mastery(id) -> {uses, kills, stars}  progress.tried(id) -> bool  progress.achievements (list with done flags)
+progress.records  progress.setRecord(key, value, higherIsBetter=true) -> isNew   progress.reset()
+events: 'progress:rankup' {level,title}  'progress:achievement' {id,name}  'progress:mastery' {id,stars}
+arsenal (src/arsenal/index.js): init() registers all content defs into game.spells; arsenal.count
+game.slowMo(seconds, scale=0.25) (lead: Game.js) — decisive-moment slow motion; ignored in online mode
+```
+Frame order additions: progress.update after modes.update; music.update after audio.update.
+
 ## 13. Testing
 - Harness: `tests/lib/harness.cjs` (Vite dev server + headless Chromium SwiftShader). `?test` skips the boot screen,
   `&mode=sandbox` starts a mode, `&emu=1` installs IWER (Quest 3 emulation) — see `tests/xr-smoke.cjs`.

@@ -83,6 +83,7 @@ export const DEFAULT_SETTINGS = {
   quality: 'auto',         // 'auto' | 'low' | 'quest' | 'high' (applied on reload)
   dominant: 'right',
   volume: 0.8,
+  musicVolume: 0.6,
   playerName: '',
   seated: false,
   heightOffset: 0,

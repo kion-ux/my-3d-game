@@ -17,6 +17,7 @@ export class WorldFX {
   constructor(game) {
     this.game = game;
     this.wells = [];        // active gravity wells {pos, radius, strength, life, owner}
+    this.cutWorldOnly = true; // cut() supports opts.combatants === false (world-only cuts, used by kit.cutWorld)
     this.wind = new THREE.Vector3(1.2, 0, 0.4);   // world wind (m/s), used by fire/grass/particles
   }
 
@@ -181,14 +182,16 @@ export class WorldFX {
   cut(plane, center, radius, opts = {}) {
     const g = this.game, owner = opts.owner ?? null;
     const n = g.pieces?.slice?.(plane, center, radius, { owner, separation: opts.pushApart ?? 2 }) || 0;
-    for (const c of g.combatants()) {
-      if (c === owner) continue;
-      _p.copy(c.center || c.position);
-      if (_p.distanceTo(center) > radius + (c.radius || 0.5)) continue;
-      const sd = plane.distanceToPoint(_p);
-      if (Math.abs(sd) < (c.radius || 0.4) + (c.height || 1.7) * 0.5) {
-        this.damage(c, opts.damage ?? 45, 'cut', owner, _p, plane.normal);
-        c.onCut?.(plane, owner);
+    if (opts.combatants !== false) {
+      for (const c of g.combatants()) {
+        if (c === owner) continue;
+        _p.copy(c.center || c.position);
+        if (_p.distanceTo(center) > radius + (c.radius || 0.5)) continue;
+        const sd = plane.distanceToPoint(_p);
+        if (Math.abs(sd) < (c.radius || 0.4) + (c.height || 1.7) * 0.5) {
+          const applied = this.damage(c, opts.damage ?? 45, 'cut', owner, _p, plane.normal);
+          if (applied > 0) c.onCut?.(plane, owner);
+        }
       }
     }
     const depth = opts.trenchDepth ?? 0.5;
@@ -242,6 +245,9 @@ export class WorldFX {
   }
 
   /** Persistent gravity well (pull, then optional outward burst when it ends). */
+  /** Remove transient world effects (mode transitions / tests). */
+  clear() { this.wells.length = 0; }
+
   gravityWell(pos, radius, strength, life, owner = null, burst = 12) {
     this.wells.push({ pos: pos.clone(), radius, strength, life, owner, burst, age: 0 });
   }

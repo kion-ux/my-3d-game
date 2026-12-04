@@ -29,13 +29,13 @@ export function drawChargeOrb(ctx, pos, charge, col, opts = {}) {
   const size = (opts.size ?? 0.06) + (opts.grow ?? 0.1) * charge;
   const flick = 1 + 0.08 * Math.sin(t * 37) + 0.05 * Math.sin(t * 23.7);
   const dark = !!opts.dark;
-  gl.add(pos.x, pos.y, pos.z, size * 1.4 * flick, col.r * 1.3, col.g * 1.2, col.b * 1.1, dark ? 0.45 : 0.95, dark ? 0 : 0.35 + 0.65 * charge);
-  gl.add(pos.x, pos.y, pos.z, size * 3.4, col.r, col.g, col.b, (dark ? 0.3 : 0.32) * (0.4 + 0.6 * charge), 0);
+  gl.add(pos.x, pos.y, pos.z, size * 1.15 * flick, col.r * 1.3, col.g * 1.2, col.b * 1.1, dark ? 0.45 : 0.95, dark ? 0 : 0.35 + 0.65 * charge);
+  gl.add(pos.x, pos.y, pos.z, size * 2.3, col.r, col.g, col.b, (dark ? 0.3 : 0.24) * (0.4 + 0.6 * charge), 0);
   const motes = opts.motes ?? 3 + Math.round(charge * 3);
   const h = ctx.hand;
   _a.set(0, 1, 0); if (Math.abs(h.aimDir.y) > 0.9) _a.set(1, 0, 0);
   _b.crossVectors(h.aimDir, _a).normalize(); _a.crossVectors(_b, h.aimDir).normalize();
-  const R = size * (2.2 - charge * 0.6), spin = (opts.spin ?? 6) + charge * 8;
+  const R = size * (1.5 - charge * 0.35), spin = (opts.spin ?? 6) + charge * 8;
   for (let i = 0; i < motes; i++) {
     const ang = t * spin * (i % 2 ? -1 : 1) + i * 2.399;
     const tilt = Math.sin(t * 3 + i) * 0.6;
@@ -45,11 +45,11 @@ export function drawChargeOrb(ctx, pos, charge, col, opts = {}) {
   if (opts.spiral !== false && charge > 0.05) {
     // inward spiral of light feeding the orb
     rib.start();
-    const turns = 1.6, n = 14, base = t * 5;
+    const turns = 1.6, n = 22, base = t * 5;
     for (let i = 0; i <= n; i++) {
-      const k = i / n, ang = base + k * turns * Math.PI * 2, r = R * 1.9 * (1 - k) + size * 0.4;
+      const k = i / n, ang = base + k * turns * Math.PI * 2, r = R * 1.15 * (1 - k) + size * 0.35;
       _p.copy(pos).addScaledVector(_a, Math.cos(ang) * r).addScaledVector(_b, Math.sin(ang) * r);
-      rib.point(_p.x, _p.y, _p.z, 0.006 + 0.01 * k, col.r, col.g, col.b, k * charge * 0.8, 0.4 * k);
+      rib.point(_p.x, _p.y, _p.z, 0.003 + 0.006 * k, col.r, col.g, col.b, k * charge * 0.7, 0.4 * k);
     }
     rib.end();
   }

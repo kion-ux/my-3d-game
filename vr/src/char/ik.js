@@ -74,3 +74,17 @@ export function springTo(state, target, freq, dt) {
   state.x = x; state.v = v;
   return x;
 }
+
+/**
+ * Quaternion whose local +Z axis points along `zDir` and whose local +Y axis is as close as possible to `yHint`
+ * (limb frames: Z runs along the bone toward its parent joint, Y is the "dorsal" side; X = Y x Z).
+ */
+export function frameZY(zDir, yHint, out) {
+  _z.copy(zDir).normalize();
+  _y.copy(yHint).addScaledVector(_z, -yHint.dot(_z));
+  if (_y.lengthSq() < 1e-10) { _y.set(0, 1, 0).addScaledVector(_z, -_z.y); if (_y.lengthSq() < 1e-10) _y.set(1, 0, 0); }
+  _y.normalize();
+  _x.crossVectors(_y, _z);
+  _m.makeBasis(_x, _y, _z);
+  return out.setFromRotationMatrix(_m);
+}

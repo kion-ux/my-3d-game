@@ -7,6 +7,13 @@ H.run('magic', async () => {
   const t = await H.start({ query: 'test&mode=sandbox' });
   try {
     await t.step(20);
+    const path = require('node:path'), fs = require('node:fs');
+    const shot = async (name) => {
+      await t.eval(() => { const W = window.__mt; W.game.render = W.render0; window.__game.step(1); });
+      fs.mkdirSync(H.SHOTS, { recursive: true });
+      await t.page.screenshot({ path: path.join(H.SHOTS, `${name}.png`), timeout: 120000 });
+      await t.eval(() => { const W = window.__mt; W.game.render = () => {}; });
+    };
     // ---------------------------------------------------------------- setup helpers in the page
     await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE;
@@ -36,6 +43,8 @@ H.run('magic', async () => {
         equip(side, id) { return g.spells.localCaster.setSpell(side, id); },
         click(button, frames) { G.mouse(button, true); G.step(frames); G.mouse(button, false); G.step(1); },
       };
+      // stepping renders every frame; SwiftShader queues all of it -> render only for screenshots / perf
+      W.game = g; W.render0 = g.render; g.render = () => {};
       g.events.on('spell:cast', (p) => W.casts.push(p.spellId + (p.remote ? ':remote' : '')));
       g.events.on('spell:fizzle', (p) => W.fizzles.push(`${p.spellId}:${p.reason}`));
       // stand still, look north (-Z)
@@ -77,7 +86,7 @@ H.run('magic', async () => {
 
     // ---------------------------------------------------------------- hands (idle) screenshot
     await t.step(30);
-    await t.shot('magic-hands');
+    await shot('magic-hands');
 
     // ---------------------------------------------------------------- fireball
     const fb = await t.eval(() => {
@@ -89,7 +98,7 @@ H.run('magic', async () => {
       const charge = g.spells.localCaster.ctx.right.state.charge;
       return { charge, hp: d.hp };
     });
-    await t.shot('magic-fireball-charge');
+    await shot('magic-fireball-charge');
     const fb2 = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt;
       G.mouse(0, false); G.step(2);
@@ -112,7 +121,7 @@ H.run('magic', async () => {
       const bolts = g.spells.effects.bolts.filter((b) => b.alive).length;
       return { hit: hp0 - d.hp, chain: 5000 - d2.hp, bolts };
     });
-    await t.shot('magic-lightning');
+    await shot('magic-lightning');
     console.log('lightning', JSON.stringify(li));
     H.assert(li.hit > 0 && li.bolts >= 2, 'lightning hit + chained bolt visuals');
     await t.step(30);
@@ -174,7 +183,7 @@ H.run('magic', async () => {
       G.step(7);
       return { blades: blades.length, n: blades[0] ? blades[0].n.toArray().map((v) => +v.toFixed(2)) : null, traveled: blades[0] ? blades[0].traveled : 0, casts: W.casts.slice(-2), fizzles: W.fizzles.slice(-2), errors: g.errors.slice(-3), eff: g.spells.effects.list.map((e) => e.constructor.name) };
     });
-    await t.shot('magic-rift');
+    await shot('magic-rift');
     const ri2 = await t.eval(() => {
       const G = window.__game, W = window.__mt;
       G.step(60);
@@ -188,15 +197,16 @@ H.run('magic', async () => {
     const ea = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt;
       W.equip('right', 'earth');
-      G.look(0, -0.45); G.step(2);
+      G.look(1.4, -0.45); G.step(2);                     // to the left: the stones stay (real pieces)
       const bodies0 = g.physics.world.bodies.len();
       W.click(0, 3);
       const pillars = g.spells.effects.list.filter((e) => e.constructor.name === 'EarthPillar').length;
       G.step(30);
-      return { pillars, bodies: g.physics.world.bodies.len() - bodies0, fizzles: W.fizzles.slice(-3) };
+      const r = { pillars, pieces: g.pieces.stats?.(), fizzles: W.fizzles.slice(-3) };
+      return r;
     });
     console.log('earth', JSON.stringify(ea));
-    await t.shot('magic-earth');
+    await shot('magic-earth');
     H.assert(ea.pillars === 1, 'earth pillar erupts');
 
     // ---------------------------------------------------------------- gravity well
@@ -213,14 +223,14 @@ H.run('magic', async () => {
       return { core, wells, vis };
     });
     console.log('gravity', JSON.stringify(gr));
-    await t.shot('magic-gravity');
+    await shot('magic-gravity');
     H.assert(gr.core && gr.wells === 1 && gr.vis === 1, 'void core -> gravity well');
-    await t.step(300);
+    await t.eval(() => { const g = window.__game.game; g.spells.clear(); g.projectiles.clear(); g.worldFX.wells.length = 0; window.__game.step(5); });
 
     // ---------------------------------------------------------------- ward block + parry
     const wa = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt, T = G.THREE;
-      g.spells.clear(); g.projectiles.clear();          // remove earth pillars etc. from the line of fire
+      g.spells.clear(); g.projectiles.clear(); g.worldFX.wells.length = 0;          // remove earth pillars etc. from the line of fire
       G.look(0, -0.05); G.step(2);
       W.equip('left', 'ward');
       const enemy = W.dummy(g.player.position.x, g.player.position.z - 20);
@@ -277,19 +287,19 @@ H.run('magic', async () => {
       G.step(58);
       return { noUlt, ult: g.player.ult, strikes: g.spells.effects.list.filter((e) => e.constructor.name === 'MeteorStrike').length, mood: g.sky.mood };
     });
-    await t.shot('magic-meteor');
+    await shot('magic-meteor');
     const me2 = await t.eval(() => {
       const G = window.__game, g = G.game;
       const meteor0 = g.projectiles.list.some((p) => p.alive && p.type === 'meteor');
       G.step(80);
       return { meteor0, meteor1: g.projectiles.list.some((p) => p.alive && p.type === 'meteor') };
     });
-    await t.shot('magic-meteor-impact');
+    await shot('magic-meteor-impact');
     console.log('meteor', JSON.stringify(me), JSON.stringify(me2));
     H.assert(me.noUlt === 'meteor:ult', 'meteor needs a full ult');
     H.assert(me.strikes === 1 && me.ult < 0.01, 'meteor consumes the ult');
     H.assert(me2.meteor0 && !me2.meteor1, 'meteor falls and impacts');
-    await t.step(250);
+    await t.eval(() => { const g = window.__game.game; g.spells.clear(); g.projectiles.clear(); g.worldFX.wells.length = 0; window.__game.step(5); });
 
     // ---------------------------------------------------------------- fusions (flat: both buttons together)
     const fu = await t.eval(() => {
@@ -312,9 +322,9 @@ H.run('magic', async () => {
       };
     });
     console.log('fusions', JSON.stringify(fu));
-    await t.shot('magic-fusion');
+    await shot('magic-fusion');
     H.assert(fu.firestorm === 'firestorm' && fu.stormshards === 'stormshards' && fu.boulder === 'boulderhurl' && fu.crosscut === 'crosscut' && fu.amplify === 'amplify', 'fusions resolve');
-    await t.step(200);
+    await t.eval(() => { const g = window.__game.game; g.spells.clear(); g.projectiles.clear(); g.worldFX.wells.length = 0; window.__game.step(5); });
 
     // ---------------------------------------------------------------- remote replay authority + AI caster
     const net = await t.eval(() => {
@@ -361,11 +371,12 @@ H.run('magic', async () => {
         getAimPoint(o) { return o.copy(this.center); }, tkGrab() { return true; }, tkMove(p, v, dt) { this.center.addScaledVector(v, dt); moved.push(1); }, tkRelease(v) { this.thrown = v ? v.length() : 0; }, applyImpulse() {} };
       g.actors.list.push(fake);
       const picked = tkp.pickTarget(hand);
-      const h = tkp.grab(hand, fake);
+      G.press('KeyE', true); G.step(2);                     // flat: E = right grip
+      const h = tkp.holdOf(hand);
       G.step(40);
       const dist = fake.center.distanceTo(hand.aimPos);
       const holding = tkp.isHolding(hand);
-      tkp.release(hand, new T.Vector3(0, 0, -20));
+      G.press('KeyE', false); G.step(2);                    // release after > 0.12 s = throw at the crosshair
       g.actors.list.splice(g.actors.list.indexOf(fake), 1);
       return { picked: !!picked && picked.target === fake, grabbed: !!h, holding, moved: moved.length, dist: +dist.toFixed(2), thrown: fake.thrown, after: tkp.holds.length, pieces: !!g.pieces.pick };
     });
@@ -375,6 +386,7 @@ H.run('magic', async () => {
     // ---------------------------------------------------------------- perf
     const perf = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt;
+      g.render = W.render0;
       W.equip('right', 'fireball'); W.equip('left', 'ward');
       G.look(0, -0.05);
       G.step(60);
@@ -387,7 +399,7 @@ H.run('magic', async () => {
       G.mouse(0, true); G.step(10);
       const busy = G.state().draw.calls;
       const t0 = performance.now(); G.step(30); const frame = (performance.now() - t0) / 30;
-      const r = { idle, busy, spellsMs: g.spells.stats().ms, projMs: g.projectiles.stats?.().ms, tkMs: g.telekinesis.stats().ms, frameMs: frame, fx: g.spells.fx.stats() };
+      const r = { idle, busy, spellsMs: g.spells.stats().ms, projMs: g.projectiles.stats.ms, tkMs: g.telekinesis.stats().ms, frameMs: frame, fx: g.spells.fx.stats() };
       G.mouse(0, false); G.mouse(2, false); G.step(5);
       return r;
     });

@@ -229,6 +229,30 @@ projectiles.spawn(type, pos, vel, owner, opts) -> projectile   projectiles.defle
 projectiles.reflect(projectile, newOwner)  projectiles.list  projectiles.clear()
 telekinesis.grab(hand, target) telekinesis.release(hand, throwVel)  telekinesis.releaseAll()  telekinesis.holds
 ```
+### 10.2 Magic — implemented API (authoritative reference: header comments of src/magic/Spells.js, kit.js, Projectiles.js)
+```
+spells.register(def) / registerAll([]) / get(id) / fusions / findFusion(r, l) / saveFavorites() / removeCaster(c)
+spells.createCaster(owner, {hands}, {local, fusion})  spells.remoteCast(owner, payload)  spells.getModel(id) / modelInstance(id)
+def extras: costMode 'press' (pay on press, default) | 'cast' (entry calls ctx.commit() itself) | 'channel' (cost per second while held),
+  aimsGround?, hidden?, usesGrip? (telekinesis ignores that hand), handle? (false = no grip pose), modelOffset {pos, rot}, mirrorLeft?
+hooks: equip unequip press hold(ctx,dt) update(ctx,dt) release (check ctx.cancelled) cancel execute(ctx, payload) (deterministic effect,
+  reached through ctx.cast(...): runs locally AND on remote peers) model(THREE, def) (grip space, −Z forward) remote(owner, payload, ctx)
+ctx: game spells caster owner side hand otherHand def state (state.charge 0..1 drives crystal/HUD; state.pose/poseWeight → arms)
+  t active cancelled starved authority local kit;  commit(cost?) -> bool, drain(n) -> bool, fizzle(reason), finish(),
+  cast(origin, dir, power=1, extra=null), haptic(i, ms), sound(name, pos?, opts), origin(out, fwd=.12), aim(out, assistDeg=6, range=60)
+authority: when ctx.authority === false (network replay) effects are visual/physical only; damage only hits the local player.
+kit: shootProjectile beam cone area meleeBlade aimGround aimDir assistDir originOf raycast lineOfSight sweepCombatant hurt explode
+  chain stun cutWorld(game, plane, center, r, {owner, pushApart, trenchDepth, trenchWidth}) combatantsCopy aimPointOf colorOf Q
+events: 'spell:cast' {spellId, side, origin, dir, power, extra, owner, caster, remote} (reused object) 'spell:equip' 'spell:fizzle'
+  'ward:block' 'ward:parry'
+projectiles 'custom' opts: radius size style(orb|shard|arrow|bolt|disc|rock) color haloColor emissive mode(0 void|1 hot|2 crystal|3 plain)
+  heat spin trail{color,width,core} light particles{type,rate,size,color} gravity drag homing bounce pierce life maxDist stick damage
+  dmgType explode{radius,damage,force,fire,cold,shock,crater,vfx} onHit(p, hit) status{frozen,burn,wet,shock} power debris
+  well{radius,strength,life,burst} sound hitSound data;  named presets: fireball enemyFireball iceShard boulder voidCore meteor arrow
+telekinesis: grab release releaseAll holds isHolding holdOf pickTarget; actor hooks: grabbable, tkGrab, tkMove, tkRelease
+worldFX.cut(plane, center, r, {…, combatants: false}) = world-only cut; worldFX.clear()
+```
+
 ### 10.1 Arsenal — generic equipment registry (~150 entries: spells, weapons, items, tools)
 ```
 spells.register(def)  spells.defs (Map)  spells.list (all, ordered)  spells.byKind(kind)  spells.byCategory(cat)

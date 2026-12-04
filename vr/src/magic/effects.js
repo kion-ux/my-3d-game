@@ -123,9 +123,10 @@ export class Effects {
     const c = b.color;
     // outer glow, then hot core
     for (let pass = 0; pass < 2; pass++) {
-      const w = pass === 0 ? b.width * 5 : b.width, al = pass === 0 ? a * 0.32 : a, core = pass === 0 ? 0 : 1;
+      const w = pass === 0 ? b.width * 3.5 : b.width, al = pass === 0 ? a * 0.25 : a, core = pass === 0 ? 0 : 1;
       rib.start();
-      for (let i = 0; i <= n; i++) rib.point(_pts[i * 3], _pts[i * 3 + 1], _pts[i * 3 + 2], w, c.r, c.g, c.b, al, core);
+      // taper near the origin (usually the caster's hand, right in front of the eyes) to avoid a white-out
+      for (let i = 0; i <= n; i++) { const taper = Math.max(0.2, Math.min(1, (len * i / n) / 1.5)); rib.point(_pts[i * 3], _pts[i * 3 + 1], _pts[i * 3 + 2], w * taper, c.r, c.g, c.b, al * (0.5 + 0.5 * taper), core); }
       rib.end();
     }
     // forks
@@ -146,7 +147,7 @@ export class Effects {
       rib.end();
     }
     gl.add(b.to.x, b.to.y, b.to.z, 0.55 + 0.25 * Math.random(), c.r, c.g, c.b, a * 0.9, 0.9);
-    gl.add(b.from.x, b.from.y, b.from.z, 0.22, c.r, c.g, c.b, a * 0.8, 0.7);
+    gl.add(b.from.x, b.from.y, b.from.z, 0.09, c.r, c.g, c.b, a * 0.7, 0.6);
   }
 
   _drawMarker(m, rib, gl) {

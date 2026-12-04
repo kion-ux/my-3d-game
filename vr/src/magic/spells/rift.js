@@ -124,8 +124,13 @@ export class RiftBlade {
       const al = a * (k === 0 ? 1 : 0.42 / k);
       fx.blades.add(_m, c.r * (k ? 0.8 : 1), c.g, c.b, al);
     }
-    // glowing leading edge and tips
+    // glowing leading edge and tips (camera-facing glows along the arc: readable even edge-on)
     const gl = fx.glows;
+    for (let i = 0; i <= 8; i++) {
+      const th = (-70 + 140 * i / 8) * Math.PI / 180;
+      _d.copy(this.pos).addScaledVector(this.S, Math.sin(th) * hw).addScaledVector(this.F, Math.cos(th) * hw * 0.55);
+      gl.add(_d.x, _d.y, _d.z, 0.22 + 0.12 * Math.cos(th), 1, 0.45 + 0.3 * Math.cos(th), 0.45, 0.55 * a, 0.5);
+    }
     _p.copy(this.pos).addScaledVector(this.F, hw * 0.55);
     gl.add(_p.x, _p.y, _p.z, hw * 0.9, c.r, c.g * 0.6, c.b * 0.6, 0.35 * a, 0);
     for (let s = -1; s <= 1; s += 2) {
@@ -222,6 +227,5 @@ export default {
     });
     ctx.spells.effects.add(blade);
     ctx.game.audio?.play?.('rift_whoosh', pl.origin, { volume: 1 });
-    ctx.game.vfx?.ring?.(pl.origin, pl.dir, { color: 0xff4a5a, radius: 1.2, life: 0.22, width: 0.12 });
   },
 };

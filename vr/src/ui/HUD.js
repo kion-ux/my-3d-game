@@ -15,6 +15,7 @@ const _v2 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _qi = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
+const _tv = new THREE.Vector3();
 const _up = new THREE.Vector3();
 const _side = new THREE.Vector3();
 const X = new THREE.Vector3(1, 0, 0);
@@ -156,7 +157,7 @@ export class Banner {
   constructor(ui) {
     this.ui = ui;
     this.plane = new CanvasPlane(ui.game.renderer, { w: 1200, h: 340, mpp: 0.0016, dpr: ui.highDpr ? 1.25 : 1, renderOrder: 24, depthTest: false, name: 'ui-banner' });
-    this.t = 0; this.life = 0;
+    this.t = 0; this.life = 0; this.sup = 0;
   }
 
   init(root) { root.add(this.plane.group); }
@@ -200,7 +201,10 @@ export class Banner {
     if (!this.ui.game.rig.isXR) { pl.group.visible = false; return; }
     this.t += dt;
     const fin = clamp(this.t / 0.3, 0, 1), fout = clamp((this.life - this.t) / 0.7, 0, 1);
-    const a = Math.min(fin, fout);
+    // fade out while a menu panel is up (the banner draws without depth test and would cover it)
+    const menuUp = this.ui.menuPanel.group.visible ? 1 : 0;
+    this.sup += (menuUp - this.sup) * Math.min(1, dt * 10);
+    const a = Math.min(fin, fout) * (1 - this.sup);
     pl.material.opacity = a;
     const e = 1 - Math.pow(1 - fin, 3);
     pl.group.scale.setScalar(0.8 + 0.2 * e + 0.03 * (1 - fout));
@@ -248,10 +252,19 @@ export class Toast {
     let dy = rig.headYaw - this.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     this.yaw += dy * Math.min(1, dt * (Math.abs(dy) > 0.5 ? 6 : 2.5));
-    const d = 1.4, h = rig.head;
-    pl.group.position.set(h.x - Math.sin(this.yaw) * d, h.y - 0.42, h.z - Math.cos(this.yaw) * d);
-    pl.group.rotation.set(0.26, this.yaw, 0, 'YXZ');
     const fin = clamp(this.t / 0.2, 0, 1), fout = clamp((this.life - this.t) / 0.4, 0, 1);
+    const menu = this.ui.menuPanel;
+    if (menu.group.visible) {
+      // a menu is up: dock just below its bottom edge, slightly in front, so it never covers buttons
+      _tv.set(0, -(menu.heightM * 0.5 + 0.06), 0.03).applyQuaternion(menu.group.quaternion).add(menu.group.position);
+      pl.group.position.copy(_tv);
+      pl.group.quaternion.copy(menu.group.quaternion);
+      this.yaw = rig.headYaw;
+    } else {
+      const d = 1.4, h = rig.head;
+      pl.group.position.set(h.x - Math.sin(this.yaw) * d, h.y - 0.42, h.z - Math.cos(this.yaw) * d);
+      pl.group.rotation.set(0.26, this.yaw, 0, 'YXZ');
+    }
     pl.material.opacity = Math.min(fin, fout);
     pl.group.position.y -= (1 - fin) * 0.03;
     if (this.t >= this.life) pl.group.visible = false;

@@ -341,8 +341,9 @@ export class SpellCaster {
     const cost = typeof fdef.costFor === 'function' ? fdef.costFor(R.def, L.def) : (fdef.cost || 0);
     const o = this.owner;
     const can = cost <= 0 || o.infiniteMana || o.mana === undefined || o.mana >= cost;
+    if (fdef.available && fdef.available(R.def, L.def) === false) { this._press(R); this._press(L); return; }   // not fusable: cast both normally
     R.inFusion = L.inFusion = true;
-    if (!can || fdef.available?.(R.def, L.def) === false) { this._fizzle(R, 'mana'); this._fizzle(L, 'mana'); R.inFusion = L.inFusion = true; return; }
+    if (!can) { this._fizzle(R, 'mana'); this._fizzle(L, 'mana'); R.inFusion = L.inFusion = true; return; }
     this.fusion = { def: fdef, t: 0, cost, right: R.def, left: L.def };
     const hr = this.provider.hands.right, hl = this.provider.hands.left;
     hr?.haptic?.(0.5, 40); hl?.haptic?.(0.5, 40);
@@ -373,6 +374,8 @@ export class SpellCaster {
     dir.normalize();
     kit.assistDir(g, this.owner, origin, dir, 6, 60, dir);
     R.haptic?.(0.9, 90); L.haptic?.(0.9, 90);
-    this._cast(fc, origin, dir, 1, { right: f.right.id, left: f.left.id });
+    const extra = { right: f.right.id, left: f.left.id };
+    if (f.def.prepare) { try { f.def.prepare(fc, extra); } catch (e) { g.reportError(`fusion ${f.def.id}.prepare`, e); } }
+    this._cast(fc, origin, dir, 1, extra);
   }
 }

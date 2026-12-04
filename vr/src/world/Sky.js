@@ -14,34 +14,34 @@ const MOODS = {
   dusk: {
     zenith: 0x2a6681, mid: 0x86aaa6, horizon: 0xf8c79c, fog: 0xd9b49a, sunDisc: 0xfff3dc, sunGlow: 0xffa058,
     sunLight: 0xffc48a, hemiSky: 0xf2dcc4, hemiGround: 0x5e4a33, cloudLit: 0xffe0c2, cloudShade: 0x9f8398,
-    mountain: 0x46506e, waterDeep: 0x174a58, waterShallow: 0x3f8a84, foam: 0xfff0e0,
+    mountain: 0x3a4466, waterDeep: 0x174a58, waterShallow: 0x3f8a84, foam: 0xfff0e0,
     sunIntensity: 2.5, hemiIntensity: 2.15, fogNear: 18, fogFar: 190, cloudCover: 0.5, stars: 0,
     sunSize: 0.99935, glow: 1.0, sunElev: 15, sunAz: -38,
   },
   day: {
     zenith: 0x347fc0, mid: 0x86bde0, horizon: 0xd8ecf0, fog: 0xc4dce4, sunDisc: 0xffffff, sunGlow: 0xfff0c8,
     sunLight: 0xfff1dc, hemiSky: 0xd6e8ff, hemiGround: 0x5f5a3c, cloudLit: 0xffffff, cloudShade: 0xa9b8c9,
-    mountain: 0x7090a8, waterDeep: 0x1a5c74, waterShallow: 0x4cb0ac, foam: 0xffffff,
+    mountain: 0x5a7a98, waterDeep: 0x1a5c74, waterShallow: 0x4cb0ac, foam: 0xffffff,
     sunIntensity: 2.7, hemiIntensity: 1.8, fogNear: 30, fogFar: 260, cloudCover: 0.45, stars: 0,
     sunSize: 0.99955, glow: 0.55, sunElev: 52, sunAz: 28,
   },
   storm: {
-    zenith: 0x1c1926, mid: 0x373345, horizon: 0x605a6c, fog: 0x4c4858, sunDisc: 0x9d97b0, sunGlow: 0x6a6080,
-    sunLight: 0xaaa4c6, hemiSky: 0x9894b4, hemiGround: 0x2e2a2a, cloudLit: 0x6c6682, cloudShade: 0x201d2a,
+    zenith: 0x221f2d, mid: 0x3b3747, horizon: 0x5d5769, fog: 0x4c4858, sunDisc: 0x9d97b0, sunGlow: 0x6a6080,
+    sunLight: 0xaaa4c6, hemiSky: 0x9894b4, hemiGround: 0x2e2a2a, cloudLit: 0x67617c, cloudShade: 0x2b2737,
     mountain: 0x2a2836, waterDeep: 0x141e28, waterShallow: 0x33454e, foam: 0xa8a8b8,
-    sunIntensity: 0.7, hemiIntensity: 1.6, fogNear: 18, fogFar: 170, cloudCover: 0.86, stars: 0,
+    sunIntensity: 0.7, hemiIntensity: 1.6, fogNear: 16, fogFar: 160, cloudCover: 0.78, stars: 0,
     sunSize: 0.99965, glow: 0.25, sunElev: 30, sunAz: 0,
   },
   ember: {
     zenith: 0x1c0b0a, mid: 0x521f18, horizon: 0xbc532c, fog: 0x6e2f20, sunDisc: 0xffb878, sunGlow: 0xff5a20,
-    sunLight: 0xff8a4a, hemiSky: 0xd07a52, hemiGround: 0x3a1a10, cloudLit: 0xff7a40, cloudShade: 0x2a0e0b,
+    sunLight: 0xff8a4a, hemiSky: 0xe08a5e, hemiGround: 0x3a1a10, cloudLit: 0xff8448, cloudShade: 0x431812,
     mountain: 0x2c1514, waterDeep: 0x1e0f0c, waterShallow: 0x6a2c1c, foam: 0xffc090,
     sunIntensity: 1.7, hemiIntensity: 1.5, fogNear: 16, fogFar: 190, cloudCover: 0.72, stars: 0,
     sunSize: 0.9984, glow: 1.4, sunElev: 7, sunAz: -38,
   },
   crimson: {
     zenith: 0x15030a, mid: 0x440a16, horizon: 0xa41c2a, fog: 0x4e101a, sunDisc: 0xffd8c8, sunGlow: 0xff2a30,
-    sunLight: 0xff6a60, hemiSky: 0xc85e66, hemiGround: 0x2a0c10, cloudLit: 0xd23848, cloudShade: 0x20050a,
+    sunLight: 0xff6a60, hemiSky: 0xc85e66, hemiGround: 0x2a0c10, cloudLit: 0xd8404e, cloudShade: 0x3a0a12,
     mountain: 0x22070f, waterDeep: 0x1a0508, waterShallow: 0x5a1420, foam: 0xff9a9a,
     sunIntensity: 1.5, hemiIntensity: 1.4, fogNear: 16, fogFar: 180, cloudCover: 0.62, stars: 0,
     sunSize: 0.9987, glow: 1.2, sunElev: 14, sunAz: -20,
@@ -131,7 +131,7 @@ void main() {
     vec2 uv = p * 0.075 + drift;
     float n = cloudField(uv);
     float edge = 1.0 - uCloudCover;
-    float cov = smoothstep(edge, edge + 0.13, n);
+    float cov = smoothstep(edge, edge + 0.09, n);
 #ifdef HIGH
     // second, higher wispy layer
     vec2 uv2 = p * 0.034 - drift * 1.7 + vec2(0.5, 0.2);
@@ -185,6 +185,7 @@ void main() {
   vec3 base = uMountain * (0.72 + 0.55 * sunK);
   // atmospheric perspective: further layers and lower parts are hazier
   float haze = clamp(vHaze + (1.0 - smoothstep(-8.0, 55.0, vWorld.y)) * 0.3, 0.0, 1.0);
+  haze = pow(haze, 1.7);                                   // linear-space mix: keep silhouettes readable
   vec3 dir = normalize(vWorld - cameraPosition);
   vec3 hz = mix(uGround, mix(uHorizon, uMid, 0.25), smoothstep(0.0, 0.22, dir.y));
   hz += uSunGlow * pow(max(dot(dir, uSunDir), 0.0), 3.0) * 0.3 * uGlow;

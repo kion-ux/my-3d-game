@@ -12,7 +12,9 @@
 //   particles.burst(preset, pos, scale = 1, dir = null, {color, color2, count} = null)
 //   particles.flash(pos, color, radius, life)   (addition: soft additive glow used by vfx.flash)
 //   particles.clear()  particles.update(dt)  particles.stats() -> {add, alpha, solid, total, capacity}
-// Types:   spark ember fire smoke dust magic frost water chip clod  (+ internal: flash mist splinter leaf shard)
+// Types:   spark ember fire smoke dust magic frost water chip clod  (+ extra: flash glow mist splinter leaf shard)
+// Blending: the "additive" batch is premultiplied (One, OneMinusSrcAlpha); flames occlude ~80 % of what is
+// behind them so dense fire keeps its colour instead of burning to white, everything else is purely additive.
 // Presets: explosion fireHit iceHit shockHit dustPuff dirtSpray woodSplinters stoneChips glassShards splash
 //          smokePlume magicSparkle emberShower leafBurst bloodless
 //          (+ recolourable generics: impactRing swirl pillar sparkleTrail shardBurst healAura smokeRing muzzle)
@@ -39,13 +41,14 @@ const QUALITY_MUL = { low: 0.6, quest: 1, high: 1.45 };            // preset cou
 const TYPE_DEFS = {
   spark: { sys: SYS_ADD, shape: SHAPE.GLOW, color: 0xffe6a8, colorEnd: 0xff5a14, size: [0.035, 0.065], sizeEnd: 0.45, life: [0.25, 0.6], speed: [4, 10], gravity: 1, drag: 0.6, stretch: 0.045, ground: GR_BOUNCE, fadeOut: 0.55, colorPow: 0.6, intensity: 1.6 },
   ember: { sys: SYS_ADD, shape: SHAPE.GLOW, color: 0xffb54a, colorEnd: 0xff2a00, size: [0.035, 0.07], sizeEnd: 0.35, life: [1.0, 2.2], speed: [1, 3.5], gravity: -0.05, drag: 1.4, wind: 1, stretch: 0.015, ground: GR_DIE, flags: FL_FLICKER, fadeOut: 0.6, up: true, spread: 0.45, intensity: 1.4 },
-  fire: { sys: SYS_ADD, shape: SHAPE.FLAME, color: 0xfff0b4, colorEnd: 0xc82a08, size: [0.3, 0.55], sizeEnd: 0.3, curve: CV_BELL, life: [0.35, 0.7], speed: [0.4, 1.4], gravity: -0.55, drag: 2.4, wind: 0.6, fadeIn: 0.06, fadeOut: 0.5, colorPow: 0.75, up: true, spread: 0.3, rotSpeed: 0.6, intensity: 1.1 },
+  fire: { sys: SYS_ADD, shape: SHAPE.FLAME, color: 0xffcf78, colorEnd: 0xc0300c, size: [0.3, 0.55], sizeEnd: 0.3, curve: CV_BELL, life: [0.35, 0.7], speed: [0.4, 1.4], gravity: -0.55, drag: 2.4, wind: 0.6, fadeIn: 0.06, fadeOut: 0.5, colorPow: 0.75, up: true, spread: 0.3, rotSpeed: 0.6, intensity: 1.0 },
   magic: { sys: SYS_ADD, shape: SHAPE.STAR, color: 0xd8bcff, colorEnd: 0x6f45ff, size: [0.08, 0.16], sizeEnd: 0.25, life: [0.5, 1.1], speed: [0.5, 2.5], gravity: 0, drag: 2.2, flags: FL_TWINKLE, fadeIn: 0.08, fadeOut: 0.5, rotSpeed: 2, intensity: 1.5 },
   frost: { sys: SYS_ADD, shape: SHAPE.STAR, color: 0xf2feff, colorEnd: 0x6cd2ff, size: [0.06, 0.13], sizeEnd: 0.3, life: [0.4, 1.0], speed: [0.5, 3], gravity: 0.12, drag: 2.0, flags: FL_TWINKLE, fadeOut: 0.5, rotSpeed: 1.5, intensity: 1.4 },
   flash: { sys: SYS_ADD, shape: SHAPE.FLASH, color: 0xfff1d8, colorEnd: 0xff8a3a, size: [1, 1], sizeEnd: 1.35, life: [0.2, 0.2], speed: [0, 0], gravity: 0, drag: 0, fadeIn: 0.06, fadeOut: 0.12, colorPow: 0.7, intensity: 1.3 },
-  smoke: { sys: SYS_ALPHA, shape: SHAPE.SMOKE, color: 0x55504c, colorEnd: 0x948f8a, size: [0.5, 0.9], sizeEnd: 2.6, curve: CV_GROW, life: [1.6, 3.0], speed: [0.3, 1.0], gravity: -0.16, drag: 1.1, wind: 1, alpha: 0.62, fadeIn: 0.1, fadeOut: 0.45, ground: GR_SETTLE, up: true, spread: 0.35, rotSpeed: 0.4 },
+  glow: { sys: SYS_ADD, shape: SHAPE.FLASH, color: 0xfff1d8, colorEnd: 0xffb070, size: [0.3, 0.6], sizeEnd: 1.2, life: [0.5, 1.0], speed: [0.2, 1], gravity: 0, drag: 1.5, wind: 0.3, alpha: 0.35, fadeIn: 0.2, fadeOut: 0.55, intensity: 1.0 },
+  smoke: { sys: SYS_ALPHA, shape: SHAPE.SMOKE, color: 0x625c57, colorEnd: 0xa29c96, size: [0.5, 0.9], sizeEnd: 2.6, curve: CV_GROW, life: [1.6, 3.0], speed: [0.3, 1.0], gravity: -0.16, drag: 1.1, wind: 1, alpha: 0.62, fadeIn: 0.1, fadeOut: 0.45, ground: GR_SETTLE, up: true, spread: 0.35, rotSpeed: 0.4 },
   dust: { sys: SYS_ALPHA, shape: SHAPE.DUST, color: 0xa8916d, colorEnd: 0xc9b896, size: [0.35, 0.7], sizeEnd: 2.4, curve: CV_GROW, life: [0.9, 1.8], speed: [0.5, 2], gravity: 0.04, drag: 2.4, wind: 0.5, alpha: 0.5, fadeIn: 0.06, fadeOut: 0.35, ground: GR_SETTLE, rotSpeed: 0.3 },
-  water: { sys: SYS_ALPHA, shape: SHAPE.DROP, color: 0xe6f6ff, colorEnd: 0xb4e0ff, size: [0.05, 0.1], sizeEnd: 0.7, life: [0.5, 1.1], speed: [2, 6], gravity: 1, drag: 0.25, stretch: 0.04, ground: GR_DIE, alpha: 0.9, fadeOut: 0.7 },
+  water: { sys: SYS_ALPHA, shape: SHAPE.DROP, color: 0xd2ecfa, colorEnd: 0xa6d2ee, size: [0.06, 0.12], sizeEnd: 0.7, life: [0.5, 1.1], speed: [2, 6], gravity: 1, drag: 0.25, stretch: 0.04, ground: GR_DIE, alpha: 0.9, fadeOut: 0.7 },
   mist: { sys: SYS_ALPHA, shape: SHAPE.MIST, color: 0xeaf8ff, colorEnd: 0xcfeeff, size: [0.5, 0.9], sizeEnd: 2.2, curve: CV_GROW, life: [0.8, 1.5], speed: [0.2, 1.2], gravity: -0.02, drag: 2.2, wind: 0.6, alpha: 0.35, fadeIn: 0.15, fadeOut: 0.4, rotSpeed: 0.3 },
   chip: { sys: SYS_SOLID, color: 0x8d8780, size: [0.05, 0.11], life: [1.8, 3.0], speed: [3, 7], gravity: 1, drag: 0.1, bounce: 0.35, scale: [1, 0.75, 0.9] },
   clod: { sys: SYS_SOLID, color: 0x5e4330, size: [0.08, 0.17], life: [1.8, 3.0], speed: [3, 7], gravity: 1, drag: 0.1, bounce: 0.12, scale: [1, 0.85, 1] },
@@ -109,8 +112,11 @@ void main() {
     }
   }
   if (aMisc.y > 2.5 && aMisc.y < 3.5) {
-    float pull = min(size * 0.45, max(-mvPosition.z - 0.4, 0.0));
+    // pull big flashes toward the camera (less clipping by the ground) and shrink to keep the same angular size
+    float dist = length(mvPosition.xyz);
+    float pull = min(size * 0.5, max(dist - 0.4, 0.0));
     mvPosition.xyz += normalize(-mvPosition.xyz) * pull;
+    corner *= (dist - pull) / max(dist, 1e-3);
   }
   mvPosition.xy += corner;
   gl_Position = projectionMatrix * mvPosition;
@@ -144,8 +150,9 @@ void main() {
     float dy = yc * (yc > 0.0 ? 0.77 : 1.43);
     float fd = length(vec2(q.x * wx, dy));
     a = smoothstep(1.0, 0.2, fd);
-    float hot = smoothstep(0.7, 0.0, fd);
-    col = mix(col, vec3(1.0, 0.93, 0.7) * 1.15, hot * hot * (1.0 - vMisc.z * 0.8));
+    col = mix(col * vec3(1.0, 0.58, 0.34), col, smoothstep(0.95, 0.3, fd));   // deeper orange/red rim
+    float hot = smoothstep(0.65, 0.0, fd);
+    col = mix(col, vec3(1.0, 0.92, 0.68) * 1.12, hot * hot * hot * (1.0 - vMisc.z * 0.85));
   } else if (shape < 2.5) {                // STAR: four-point glint (frost, magic)
     vec2 q = abs(p);
     float arms = max(exp(-q.x * 14.0) * (1.0 - q.y), exp(-q.y * 14.0) * (1.0 - q.x));
@@ -153,12 +160,17 @@ void main() {
     a = arms * 0.85 + core;
     col = mix(col, vec3(1.0), core * 0.6);
   } else {                                 // FLASH: big soft glow (fake bloom)
-    float core = exp(-d2 * 14.0);
-    a = exp(-d2 * 3.2) * (1.0 - d) * 0.9 + core * 0.6;
-    col = mix(col, vec3(1.0, 0.98, 0.92), core * 0.75);
+    float core = exp(-d2 * 16.0);
+    a = exp(-d2 * 4.5) * (1.0 - d) * 0.9 + core * 0.55;
+    col = mix(col, vec3(1.0, 0.98, 0.92), core * 0.7);
   }
-  gl_FragColor = vec4(col, a * vColor.a);
+  // Premultiplied "partly additive" blend (One, OneMinusSrcAlpha): flames occlude part of what is behind them,
+  // so a dense fireball converges to its own colour instead of saturating to white; glows/sparks stay additive.
+  float occl = (shape > 0.5 && shape < 1.5) ? 0.82 : 0.0;
+  a *= vColor.a;
+  gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a * occl);
 }`;
 
 const ALPHA_FS = /* glsl */`
@@ -178,10 +190,14 @@ void main() {
   vec3 col = vColor.rgb;
   float a;
   if (shape < 4.5) {                       // SMOKE: billowy noisy puff, lit from above
-    float n = vnoise(p * 2.2 + seed * 17.0 + t * 1.4) * 0.62 + vnoise(p * 4.6 - seed * 9.0 - t * 0.9) * 0.38;
+    float n1 = vnoise(p * 2.2 + seed * 17.0 + t * 1.4), n2 = vnoise(p * 4.6 - seed * 9.0 - t * 0.9);
+    float n = n1 * 0.62 + n2 * 0.38;
     float dd = d + (n - 0.5) * 0.6;
     a = smoothstep(1.0, 0.25, dd);
-    col *= (0.72 + 0.42 * clamp(vView.y * 0.5 + 0.5, 0.0, 1.0)) * (0.82 + 0.36 * n);
+    // fake volumetric shading: sphere normal in view space bent by the billow noise, half-lambert from above
+    vec3 nrm = normalize(vec3(vView + vec2(n1 - 0.5, n2 - 0.5) * 1.1, max(0.25, sqrt(max(0.0, 1.0 - d2)))));
+    float lit = dot(nrm, vec3(0.27, 0.84, 0.47)) * 0.5 + 0.5;
+    col *= (0.46 + 0.74 * lit) * (0.86 + 0.28 * n);
   } else if (shape < 5.5) {                // DUST: soft grainy cloud
     float n = vnoise(p * 3.1 + seed * 13.0 + t * 1.1);
     a = smoothstep(1.0, 0.05, d + (n - 0.5) * 0.45) * 0.85;
@@ -448,9 +464,14 @@ class SpawnParams {
     const d = this.def;
     if (d.sys !== SYS_SOLID) this.c0.multiplyScalar(d.intensity ?? 1);
     this.c1.copy(this.c0).multiplyScalar(endMul ?? (d.sys === SYS_ADD ? 0.45 : d.sys === SYS_ALPHA ? 1.25 : 1));
+    if (d.sys === SYS_ALPHA) { const c = this.c1; c.r = Math.min(c.r, 1); c.g = Math.min(c.g, 1); c.b = Math.min(c.b, 1); }   // no HDR in alpha batch
     return this;
   }
 }
+
+/** Option ranges accept [a, b] or a plain number. */
+const lo = (v) => (typeof v === 'number' ? v : +v[0] || 0);
+const hi = (v) => (typeof v === 'number' ? v : +(v[1] ?? v[0]) || 0);
 
 function setColor(out, c) {
   if (c && c.isColor) return out.copy(c);
@@ -492,7 +513,8 @@ export class Particles {
       name: 'fx-particles-add',
       uniforms: { uTime: this.uTime },
       vertexShader: BILLBOARD_VS, fragmentShader: ADD_FS,
-      blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, fog: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false, depthTest: true, fog: false,
     });
     this.alphaMaterial = new THREE.ShaderMaterial({
       name: 'fx-particles-alpha',
@@ -545,9 +567,9 @@ export class Particles {
     if (opts) {
       if (opts.dir) { P.dir.copy(opts.dir); if (P.dir.lengthSq() > 1e-8) { P.dir.normalize(); P.hasDir = true; } }
       if (opts.spread !== undefined) P.spread = opts.spread;
-      if (opts.speed) { P.spMin = opts.speed[0]; P.spMax = opts.speed[1] ?? opts.speed[0]; }
-      if (opts.size) { P.szMin = opts.size[0]; P.szMax = opts.size[1] ?? opts.size[0]; }
-      if (opts.life) { P.lfMin = opts.life[0]; P.lfMax = opts.life[1] ?? opts.life[0]; }
+      if (opts.speed !== undefined && opts.speed !== null) { P.spMin = lo(opts.speed); P.spMax = hi(opts.speed); }
+      if (opts.size !== undefined && opts.size !== null) { P.szMin = lo(opts.size); P.szMax = hi(opts.size); }
+      if (opts.life !== undefined && opts.life !== null) { P.lfMin = Math.max(0.01, lo(opts.life)); P.lfMax = Math.max(0.01, hi(opts.life)); }
       if (opts.color !== undefined && opts.color !== null) P.tint(opts.color);
       if (opts.colorEnd !== undefined && opts.colorEnd !== null) { setColor(P.c1, opts.colorEnd); if (def.sys !== SYS_SOLID) P.c1.multiplyScalar(def.intensity ?? 1); }
       if (opts.gravity !== undefined) P.gravity = opts.gravity;
@@ -573,6 +595,7 @@ export class Particles {
     if (!this.add || !pos) return;
     const P = _P.reset(TYPE_DEFS.flash).tint(color, 0.55);
     P.szMin = P.szMax = radius * 2; P.lfMin = P.lfMax = life;
+    P.alpha = Math.min(1, Math.max(0.45, 1.2 / Math.sqrt(Math.max(radius, 0.01))));   // huge flashes: same energy, less burn-out
     this._spawn(pos, 1);
   }
 
@@ -700,8 +723,8 @@ const range = (P, key, a, b) => { P[key + 'Min'] = a; P[key + 'Max'] = b; return
 const PRESETS = {
   explosion(ps, c, pos) {
     const z = c.z;
-    let P = ps._t('flash').tint(c.col ?? 0xffe2b0, 0.5);
-    P.szMin = P.szMax = 2.4 * z; P.lfMin = P.lfMax = 0.14; ps._spawn(pos, 1);
+    let P = ps._t('flash').tint(c.col ?? 0xffd49a, 0.5);
+    P.szMin = P.szMax = 1.9 * z; P.lfMin = P.lfMax = 0.14; ps._spawn(pos, 1);
     P = ps._t('fire').tint(c.col); P.hasDir = false; P.radius = 0.35 * z; P.sizeEnd = 0.35;
     range(P, 'sz', 0.75 * z, 1.35 * z); range(P, 'sp', 1.5 * z, 5 * z); range(P, 'lf', 0.3, 0.58); P.gravity = -0.35; P.drag = 3.2;
     ps._spawn(pos, 10 * c.c);
@@ -712,7 +735,8 @@ const PRESETS = {
     ps._spawn(pos, 26 * c.c);
     P = ps._t('ember').tint(c.col); aim(P, c, 0.5); range(P, 'sp', 2 * z, 7 * z); range(P, 'lf', 1.2, 2.6); P.radius = 0.3 * z;
     ps._spawn(pos, 14 * c.c);
-    P = ps._t('smoke').tint(c.col2 ?? 0x48423e, 1.9); aim(P, c, 0.55); P.radius = 0.5 * z;
+    P = ps._t('smoke').tint(c.col2 ?? 0x57504a, 1.8); aim(P, c, 0.55); P.radius = 0.5 * z;
+    if (c.col2 === undefined || c.col2 === null) P.c0.setHex(0x6e4630);   // fire-lit at birth, cools to grey
     range(P, 'sz', 0.9 * z, 1.5 * z); range(P, 'sp', 0.6 * z, 2.4 * z); range(P, 'lf', 2.0, 3.6); P.alpha = 0.68;
     ps._spawn(pos, 9 * c.c);
     if (pos.y - c.groundY < 1.6 * z + 0.5) {        // near the ground: dust ring + clods
@@ -742,10 +766,14 @@ const PRESETS = {
   },
   shockHit(ps, c, pos) {
     const z = c.z;
-    let P = ps._t('flash').tint(c.col ?? 0xd8c8ff, 0.5); P.szMin = P.szMax = 1.2 * z; P.lfMin = P.lfMax = 0.1; ps._spawn(pos, 1);
-    P = ps._t('spark').tint(c.col ?? 0xf4eeff, 0.0); P.c1.setHex(0x8a6bff).multiplyScalar(1.5);
-    P.hasDir = false; range(P, 'sp', 6 * z, 15 * z); range(P, 'lf', 0.12, 0.38); P.stretch = 0.06; P.gravity = 0.3; ps._spawn(pos, 22 * c.c);
-    P = ps._t('magic').tint(c.col ?? 0xcab8ff); P.hasDir = false; range(P, 'sz', 0.15 * z, 0.3 * z); range(P, 'lf', 0.15, 0.35); ps._spawn(pos, 5 * c.c);
+    let P = ps._t('flash').tint(c.col ?? 0xd8c8ff, 0.5); P.szMin = P.szMax = 1.6 * z; P.lfMin = P.lfMax = 0.16; ps._spawn(pos, 1);
+    P = ps._t('spark').tint(c.col ?? 0xf4eeff, 0.0); P.c1.setHex(0x8a6bff).multiplyScalar(1.6);
+    P.hasDir = false; range(P, 'sz', 0.05, 0.09); range(P, 'sp', 7 * z, 17 * z); range(P, 'lf', 0.16, 0.5); P.stretch = 0.08; P.gravity = 0.3;
+    ps._spawn(pos, 26 * c.c);
+    P = ps._t('magic').tint(c.col ?? 0xcab8ff); P.hasDir = false; range(P, 'sz', 0.22 * z, 0.42 * z); range(P, 'sp', 0.5 * z, 2 * z);
+    range(P, 'lf', 0.2, 0.45); ps._spawn(pos, 7 * c.c);
+    P = ps._t('magic').tint(c.col ?? 0xe6dcff); P.shape = SHAPE.GLOW; P.flags = 0; P.hasDir = false; range(P, 'sz', 0.12 * z, 0.2 * z);
+    range(P, 'sp', 3 * z, 6 * z); range(P, 'lf', 0.3, 0.6); P.drag = 3; ps._spawn(pos, 8 * c.c);
   },
   dustPuff(ps, c, pos) {
     const z = c.z;
@@ -782,11 +810,11 @@ const PRESETS = {
     const z = c.z;
     let P = ps._t('water').tint(c.col); aim(P, c, 0.3); range(P, 'sp', 3 * z, 7 * z); P.radius = 0.2 * z; ps._spawn(pos, 26 * c.c);
     P = ps._t('water').tint(c.col); P.mode = M_RING; P.ringR = 0.25 * z; range(P, 'sp', 1.5 * z, 3 * z); range(P, 'ax', 1.5 * z, 3 * z); ps._spawn(pos, 12 * c.c);
-    P = ps._t('mist').tint(c.col2); P.radius = 0.3 * z; range(P, 'sz', 0.5 * z, 0.9 * z); ps._spawn(pos, 6 * c.c);
+    P = ps._t('mist').tint(c.col2); P.radius = 0.3 * z; range(P, 'sz', 0.4 * z, 0.7 * z); P.alpha = 0.2; ps._spawn(pos, 5 * c.c);
   },
   smokePlume(ps, c, pos) {
     const z = c.z;
-    const P = ps._t('smoke').tint(c.col2 ?? c.col ?? 0x3c3836, 1.9); aim(P, c, 0.22); P.radius = 0.4 * z;
+    const P = ps._t('smoke').tint(c.col2 ?? c.col ?? 0x58524e, 1.8); aim(P, c, 0.22); P.radius = 0.4 * z;
     range(P, 'sz', 0.8 * z, 1.4 * z); range(P, 'sp', 0.5 * z, 1.6 * z); range(P, 'lf', 2.5, 4.5); P.alpha = 0.6; ps._spawn(pos, 10 * c.c);
   },
   magicSparkle(ps, c, pos) {
@@ -825,7 +853,11 @@ const PRESETS = {
   swirl(ps, c, pos) {
     const z = c.z;
     let P = ps._t('magic').tint(c.col); P.hasDir = true; P.dir.copy(c.dir); P.mode = M_SWIRL; P.ringR = 0.6 * z;
-    range(P, 'sp', 1.6 * z, 2.6 * z); range(P, 'ax', 0.8 * z, 2.4 * z); P.drag = 0; range(P, 'lf', 0.8, 1.4); ps._spawn(pos, 22 * c.c);
+    range(P, 'sp', 1.6 * z, 2.6 * z); range(P, 'ax', 0.8 * z, 2.4 * z); P.drag = 0; range(P, 'lf', 0.8, 1.4); range(P, 'sz', 0.1 * z, 0.2 * z);
+    ps._spawn(pos, 22 * c.c);
+    P = ps._t('glow').tint(c.col ?? 0xc8a8ff, 0.5); P.hasDir = true; P.dir.copy(c.dir); P.mode = M_SWIRL; P.ringR = 0.55 * z;
+    range(P, 'sp', 1.6 * z, 2.4 * z); range(P, 'ax', 0.6 * z, 1.8 * z); range(P, 'sz', 0.35 * z, 0.6 * z); range(P, 'lf', 0.6, 1.1); P.drag = 0;
+    ps._spawn(pos, 7 * c.c);
     P = ps._t('magic').tint(c.col2 ?? c.col); P.shape = SHAPE.GLOW; P.flags = 0; P.hasDir = true; P.dir.copy(c.dir); P.mode = M_SWIRL;
     P.ringR = 0.45 * z; range(P, 'sp', 2 * z, 3 * z); range(P, 'ax', 1 * z, 2 * z); P.drag = 0; range(P, 'sz', 0.05, 0.09); P.stretch = 0.05;
     ps._spawn(pos, 10 * c.c);
@@ -838,6 +870,9 @@ const PRESETS = {
     P = ps._t('magic').tint(c.col2 ?? c.col ?? 0xffe9a8); P.hasDir = true; P.dir.copy(c.dir); P.mode = M_COLUMN; P.ringR = 0.6 * z; P.height = 2 * z;
     range(P, 'sp', 0.5, 1.5); ps._spawn(pos, 10 * c.c);
     P = ps._t('flash').tint(c.col ?? 0xffe9a8, 0.6); P.szMin = P.szMax = 1.6 * z; P.lfMin = P.lfMax = 0.3; ps._spawn(pos, 1);
+    P = ps._t('glow').tint(c.col ?? 0xffe9a8, 0.5); P.hasDir = true; P.dir.copy(c.dir); P.mode = M_COLUMN; P.ringR = 0.12 * z; P.height = 3 * z;
+    range(P, 'sp', 0.6 * z, 2 * z); range(P, 'sz', 0.6 * z, 1.0 * z); range(P, 'lf', 0.45, 0.85); P.sizeEnd = 0.6; P.drag = 0.5; P.alpha = 0.28;
+    ps._spawn(pos, 20 * c.c);
   },
   sparkleTrail(ps, c, pos) {
     let P = ps._t('magic').tint(c.col ?? 0xfff0ff); P.hasDir = false; range(P, 'sz', 0.04 * c.z, 0.08 * c.z); range(P, 'sp', 0, 0.4); range(P, 'lf', 0.3, 0.6);
@@ -859,6 +894,9 @@ const PRESETS = {
     P = ps._t('magic').tint(c.col2 ?? 0xe8ffb0); P.hasDir = true; P.dir.copy(c.dir); P.mode = M_COLUMN; P.ringR = 0.4 * z; P.height = 1.2 * z;
     range(P, 'sp', 0.3, 0.9); range(P, 'lf', 0.8, 1.4); ps._spawn(pos, 6 * c.c);
     P = ps._t('mist').tint(c.col ?? 0xc8ffd8); P.radius = 0.3 * z; P.alpha = 0.18; range(P, 'sz', 0.5 * z, 0.8 * z); ps._spawn(pos, 2 * c.c);
+    P = ps._t('glow').tint(c.col ?? 0x9dffb5, 0.5); P.hasDir = true; P.dir.copy(c.dir); P.mode = M_RING; P.ringR = 0.45 * z;
+    range(P, 'sp', 0, 0.2); range(P, 'ax', 0.4, 1.0); range(P, 'sz', 0.35 * z, 0.6 * z); range(P, 'lf', 0.7, 1.2); P.drag = 1;
+    ps._spawn(pos, 8 * c.c);
   },
   smokeRing(ps, c, pos) {
     const z = c.z;

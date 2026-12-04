@@ -69,21 +69,21 @@ void main() {
   float ndv = max(dot(N, V), 0.0);
   float fres = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-V, N);
-  vec3 sky = mix(uHorizon * 0.82, uZenith, smoothstep(0.0, 0.5, R.y));
+  vec3 sky = mix(uHorizon * 0.75, uZenith * 1.1, smoothstep(-0.02, 0.3, R.y));
   // ---- body colour: shallow turquoise over the bed, deep teal
   float shallow = 1.0 - smoothstep(0.0, 1.8, depth);
   vec3 body = mix(uDeep, uShallow, shallow);
   body *= 0.85 + 0.3 * n1.r;                                  // gentle colour shift
-  vec3 col = mix(body, sky, clamp(fres, 0.0, 0.62));
+  vec3 col = mix(body, sky, clamp(fres, 0.0, 0.55));
   // ---- sun glints / sparkles
   float spec = pow(max(dot(R, uSunDir), 0.0), 220.0);
   float spark = smoothstep(0.72, 0.95, n2.a) * pow(max(dot(R, uSunDir), 0.0), 18.0);
   col += uSunColor * (spec * 0.55 + spark * 0.35) * (1.0 - frost);
   // ---- shoreline foam (noisy, animated) + ripple foam
   float fn = texture2D(uNoise, xz * 0.33 + vec2(uTime * 0.025, -uTime * 0.018)).a;
-  float shore = 1.0 - smoothstep(0.0, 0.32, depth + (fn - 0.5) * 0.28);
-  float band = smoothstep(0.42, 0.58, fract(depth * 2.2 - uTime * 0.18 + fn * 0.6)) * (1.0 - smoothstep(0.1, 0.6, depth));
-  float foam = clamp(shore * 0.9 + band * 0.35 + ring * 0.45, 0.0, 1.0) * inside;
+  float shore = 1.0 - smoothstep(0.0, 0.13, depth + (fn - 0.5) * 0.12);
+  float band = smoothstep(0.45, 0.55, fract(depth * 3.0 - uTime * 0.18 + fn * 0.6)) * smoothstep(0.08, 0.16, depth) * (1.0 - smoothstep(0.22, 0.45, depth));
+  float foam = clamp(shore * 0.85 + band * 0.25 + ring * 0.45, 0.0, 1.0) * inside;
   col = mix(col, uFoam * (0.55 + 0.25 * uHemiSky), foam * 0.85);
   // ---- frost / ice sheet (pieces draw the real ice; this shows at the borders and without pieces)
   if (frost > 0.01) {

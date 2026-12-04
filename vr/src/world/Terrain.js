@@ -10,9 +10,9 @@ import { patchTerrainMaterial, visualTier } from './skyShared.js';
 
 export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
 // "Ember-dusk storybook" palette (sRGB hex). Visual-only constants owned by the world-visuals system.
-const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xd9c48e, 0xae8d5f, 0x5a6656].map((c) => new THREE.Color(c));
+const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xc8b27f, 0xae8d5f, 0x5a6656].map((c) => new THREE.Color(c));
 const GRASS_COL = new THREE.Color(0x58893a), GRASS_DRY = new THREE.Color(0xb5a24b), GRASS_LUSH = new THREE.Color(0x44773b);
-const SCORCH = new THREE.Color(0x1d1613), ASH = new THREE.Color(0x4a4440), SNOW = new THREE.Color(0xe4f1f8), MUD = new THREE.Color(0x3d3024);
+const SCORCH = new THREE.Color(0x272019), ASH = new THREE.Color(0x585049), SNOW = new THREE.Color(0xe4f1f8), MUD = new THREE.Color(0x3d3024);
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 
 export class Terrain {
@@ -333,7 +333,7 @@ export class Terrain {
     _c.multiplyScalar(1 + t * 0.22);
     if (this.wet[i] > 0) _c.lerp(MUD, this.wet[i] * 0.35);
     const sc = this.scorch[i];
-    if (sc > 0) { _c2.copy(ASH).lerp(SCORCH, smoothstep(0.2, 0.7, sc)); _c.lerp(_c2, Math.min(1, sc * 1.4) * 0.94); }
+    if (sc > 0) { _c2.copy(ASH).lerp(SCORCH, smoothstep(0.2, 0.7, sc)); _c.lerp(_c2, Math.min(1, sc * 1.4) * 0.9); }
     if (this.frozen[i] > 0) _c.lerp(SNOW, this.frozen[i] * 0.85);
   }
 

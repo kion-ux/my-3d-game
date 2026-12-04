@@ -26,7 +26,7 @@ const MAX_PUSH = 4;
 /** Per-tier tunables (density additionally scales with game.quality.grassDensity). */
 const TIERS = {
   high: { perCellK: 1.1, near: 14, far: 54, fade: 46, minFrac: 0.2, nearBlades: 8, farBlades: 5, flowerRate: 0.07, flowerFar: 36, capK: 1.25 },
-  quest: { perCellK: 1.0, near: 12, far: 44, fade: 37, minFrac: 0.18, nearBlades: 7, farBlades: 4, flowerRate: 0.05, flowerFar: 28, capK: 1.0 },
+  quest: { perCellK: 1.2, near: 12, far: 44, fade: 37, minFrac: 0.18, nearBlades: 7, farBlades: 4, flowerRate: 0.05, flowerFar: 28, capK: 1.0 },
   low: { perCellK: 1.0, near: 9, far: 34, fade: 28, minFrac: 0.15, nearBlades: 5, farBlades: 3, flowerRate: 0.03, flowerFar: 20, capK: 0.7 },
 };
 
@@ -73,7 +73,7 @@ function buildClump(blades, segs, seed) {
 /** Flower: thin stem (2 tris) + 5-petal star head (10 tris). aBlade = (height fraction, part). */
 function buildFlower() {
   const pos = [], bl = [], idx = [];
-  const w = 0.012, lean = 0.05;
+  const w = 0.014, lean = 0.05;
   pos.push(-w, 0, 0, w, 0, 0, -w * 0.6 + lean, 1, 0, w * 0.6 + lean, 1, 0);
   bl.push(0, 0, 0, 0, 1, 0, 1, 0);
   idx.push(0, 1, 2, 1, 3, 2);
@@ -81,8 +81,8 @@ function buildFlower() {
   pos.push(lean, 1.04, 0);
   bl.push(1, 2);                                     // part 2 = centre
   for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2, r = k % 2 === 0 ? 0.075 : 0.03;
-    pos.push(lean + Math.cos(a) * r, 1.0 + (k % 2 === 0 ? 0.02 : 0), Math.sin(a) * r);
+    const a = (k / 10) * Math.PI * 2, r = k % 2 === 0 ? 0.11 : 0.045;
+    pos.push(lean + Math.cos(a) * r, 1.0 + (k % 2 === 0 ? 0.06 : 0.01), Math.sin(a) * r);
     bl.push(1, 1);                                   // part 1 = petals
   }
   for (let k = 0; k < 10; k++) idx.push(c0, c0 + 1 + k, c0 + 1 + ((k + 1) % 10));
@@ -167,7 +167,7 @@ void main() {
   // ---- colour (ground colour at the root -> brighter, warmer tips) and per-vertex lighting
   vec3 baseCol = aColor.rgb;
 #ifdef FLOWER
-  vec3 col = aBlade.y < 0.5 ? mix(vec3(0.03, 0.08, 0.02), vec3(0.12, 0.25, 0.05), t)
+  vec3 col = aBlade.y < 0.5 ? mix(vec3(0.05, 0.12, 0.03), vec3(0.16, 0.32, 0.07), t)
            : (aBlade.y < 1.5 ? baseCol : vec3(0.85, 0.55, 0.1));
 #else
   float shade = fract(seed * 13.7 + aBlade.y * 7.1);
@@ -378,7 +378,7 @@ export class Grass {
               const ck = (Math.floor((fbm2(x0 * 0.03, z0 * 0.03, 1, 21) * 0.5 + 0.5) * FLOWER_COLS.length * 1.6 + rng() * 1.2)) % FLOWER_COLS.length;
               flowers.push(X.length);
               X.push(x); Z.push(z); CELL.push(i); KIND.push(1 + ck); RANK.push(rng());
-              HB.push(0.42 + 0.26 * rng());
+              HB.push(0.34 + 0.2 * rng());
             }
           }
         }

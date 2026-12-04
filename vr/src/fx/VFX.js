@@ -281,7 +281,7 @@ void main() {
 
 // ===================================================================================== floating text
 const MAX_TEXTS = 12, MAX_CHARS = 10, MAX_GLYPHS = MAX_TEXTS * MAX_CHARS;
-const ATLAS = 512, CELL = 64;
+const ATLAS_W = 1024, ATLAS_H = 512, CELL = 64;
 const TEXT_VS = /* glsl */`
 attribute vec4 aAnchor;   // world xyz, height (m)
 attribute vec4 aGlyph;    // u0, v0, du, dv
@@ -311,7 +311,7 @@ const PREWARM_TEXT = '0123456789+-×!?.%弱点凍結感電炎上会心撃破回�
 class GlyphAtlas {
   constructor() {
     const c = document.createElement('canvas');
-    c.width = c.height = ATLAS;
+    c.width = ATLAS_W; c.height = ATLAS_H;
     this.canvas = c;
     this.ctx = c.getContext('2d');
     this.tex = new THREE.CanvasTexture(c);
@@ -319,8 +319,8 @@ class GlyphAtlas {
     this.tex.anisotropy = 4;
     this.map = new Map();
     this.next = 0;
-    this.cols = ATLAS / CELL;
-    this.capacity = this.cols * this.cols;
+    this.cols = ATLAS_W / CELL;
+    this.capacity = this.cols * (ATLAS_H / CELL);
     this.font = `900 46px "Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",system-ui,sans-serif`;
   }
 
@@ -340,7 +340,7 @@ class GlyphAtlas {
     ctx.fillStyle = '#ffffff';
     ctx.fillText(ch, x + CELL / 2, y + CELL / 2 + 2);
     const w = ctx.measureText(ch).width;
-    g = { u0: x / ATLAS, v0: 1 - (y + CELL) / ATLAS, du: CELL / ATLAS, dv: CELL / ATLAS, adv: Math.min(1, Math.max(0.3, (w + 4) / CELL)) };
+    g = { u0: x / ATLAS_W, v0: 1 - (y + CELL) / ATLAS_H, du: CELL / ATLAS_W, dv: CELL / ATLAS_H, adv: Math.min(1, Math.max(0.3, (w + 4) / CELL)) };
     this.map.set(ch, g);
     this.tex.needsUpdate = true;
     return g;
@@ -575,7 +575,9 @@ export class VFX {
     b.life = Math.max(0.03, opts.life ?? 0.22);
     b.jagged = opts.jagged !== false;
     const len = b.from.distanceTo(b.to);
-    b.segments = Math.min(MP - 1, Math.max(4, opts.segments ?? Math.round(len / 0.9)));
+    // midpoint displacement works on power-of-two segment counts (4, 8 or 16)
+    const want = Math.min(MP - 1, Math.max(4, opts.segments ?? Math.round(len / 0.9)));
+    b.segments = want >= 12 ? 16 : want >= 6 ? 8 : 4;
     b.branches = b.jagged ? (opts.branches ?? (len > 3 ? 2 : len > 1.2 ? 1 : 0)) : 0;
     b.core = opts.core ?? (b.jagged ? 1 : 0.9);
     b.age = 0; b.regen = 0; b.active = true; b.spawnOrder = this._order++;
@@ -633,13 +635,12 @@ export class VFX {
     }
     if (amp <= 0 || segs < 2) return;
     // perpendicular basis for this segment
-    _q.set(0, 0, 0, 1);
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1;
     _side.set(dx / l, dy / l, dz / l);
     _prevSide.set(Math.abs(_side.y) < 0.9 ? 0 : 1, Math.abs(_side.y) < 0.9 ? 1 : 0, 0).cross(_side).normalize();
     const px = _prevSide.x, py = _prevSide.y, pz = _prevSide.z;
     const qx = _side.y * pz - _side.z * py, qy = _side.z * px - _side.x * pz, qz = _side.x * py - _side.y * px;
-    // recursive-style midpoint displacement over an implicit binary subdivision (works for any segs count)
+    // midpoint displacement over an implicit binary subdivision (segs must be a power of two)
     let step = segs, disp = amp;
     while (step > 1) {
       const half = step >> 1;
@@ -649,14 +650,8 @@ export class VFX {
         out[m * 3] = (out[i * 3] + out[(i + step) * 3]) * 0.5 + px * r1 + qx * r2;
         out[m * 3 + 1] = (out[i * 3 + 1] + out[(i + step) * 3 + 1]) * 0.5 + py * r1 + qy * r2;
         out[m * 3 + 2] = (out[i * 3 + 2] + out[(i + step) * 3 + 2]) * 0.5 + pz * r1 + qz * r2;
-        // points between i and m / m and step that are not on the binary grid get linear interpolation later
       }
       step = half; disp *= 0.58;
-    }
-    // non power-of-two counts leave some points on the straight line: jitter them lightly
-    for (let j = 1; j < segs; j++) {
-      const r1 = (Math.random() * 2 - 1) * amp * 0.25, r2 = (Math.random() * 2 - 1) * amp * 0.25;
-      out[j * 3] += px * r1 + qx * r2; out[j * 3 + 1] += py * r1 + qy * r2; out[j * 3 + 2] += pz * r1 + qz * r2;
     }
   }
 

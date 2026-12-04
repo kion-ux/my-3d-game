@@ -47,13 +47,13 @@ export const PRESETS = {
     style: 'orb', radius: 0.18, size: 0.17, color: '#ff7a2a', emissive: 1, gravity: 0, life: 3.2, damage: 0,
     explode: { radius: 3.2, damage: 28, force: 9, crater: 0.4, fire: 1, vfx: 'fire' },
     trail: { color: '#ff6a1a', width: 0.12, core: 0.5 }, particles: { type: 'fire', rate: 38, size: [0.18, 0.34] },
-    sound: 'fireball_loop', hitSound: null, light: true, mode: 1,
+    sound: 'fireball_fly', hitSound: null, light: true, mode: 1,
   },
   enemyFireball: {
     style: 'orb', radius: 0.15, size: 0.13, color: '#ff5a1e', emissive: 0.9, gravity: 0, life: 4,
     explode: { radius: 1.6, damage: 8, force: 4, fire: 0.6, crater: 0, vfx: 'fire' },
     trail: { color: '#ff5014', width: 0.08, core: 0.35 }, particles: { type: 'fire', rate: 22, size: [0.12, 0.24] },
-    sound: 'fireball_loop', mode: 1,
+    sound: 'fireball_fly', mode: 1,
   },
   iceShard: {
     style: 'shard', radius: 0.08, size: 0.1, color: '#9fe8ff', emissive: 0.6, gravity: 0.12, life: 2.5,
@@ -64,12 +64,12 @@ export const PRESETS = {
   boulder: {
     style: 'rock', radius: 0.55, size: 0.55, color: '#8a7f72', emissive: 0, gravity: 1, life: 6,
     explode: { radius: 2.6, damage: 25, force: 10, crater: 0.5, vfx: 'earth' }, debris: 3,
-    trail: null, particles: { type: 'dust', rate: 10, size: [0.3, 0.6] }, spin: 3, sound: 'boulder_loop',
+    trail: null, particles: { type: 'dust', rate: 10, size: [0.3, 0.6] }, spin: 3, sound: null,
   },
   voidCore: {
     style: 'orb', radius: 0.2, size: 0.2, color: '#8a6bff', emissive: 0.9, gravity: 0.35, life: 3, maxDist: 14,
     trail: { color: '#6a4bff', width: 0.07, core: 0.2 }, particles: { type: 'magic', rate: 30, size: [0.08, 0.16], color: '#a080ff' },
-    sound: 'void_loop', mode: 0, well: { radius: 7, strength: 9, life: 3.5, burst: 12 },
+    sound: 'gravity_hum', mode: 0, well: { radius: 7, strength: 9, life: 3.5, burst: 12 },
   },
   meteor: {
     style: 'rock', radius: 1.1, size: 1.25, color: '#5a4436', emissive: 1, heat: 1, gravity: 0, life: 6,
@@ -513,7 +513,7 @@ export class Projectiles {
       p.vel.addScaledVector(hit.normal, -2 * vn).multiplyScalar(0.7);
       p.pos.copy(hit.point).addScaledVector(hit.normal, p.radius + 0.02);
       g.particles?.burst?.('magicSparkle', hit.point, 0.3);
-      g.audio?.play?.('bounce', hit.point, { volume: 0.5 });
+      g.audio?.play?.('stone_hit', hit.point, { volume: 0.35, pitch: 1.4 });
       return false;
     }
     if (p.onHit && this._callHit(p, hit) === 'continue') return false;
@@ -528,7 +528,7 @@ export class Projectiles {
       o.crater = water ? 0 : (e.crater ?? 0) * Math.min(1.6, s); o.fire = water ? 0 : (e.fire ?? 0);
       o.cold = e.cold ?? 0; o.shock = e.shock ?? 0; o.vfx = water ? 'none' : (e.vfx ?? 'magic'); o.type = e.type; o.sound = e.sound;
       kit.explodeAs(g, p.owner, p.authority, _t, o);
-      if (water) { g.particles?.burst?.('splash', _t, o.radius * 0.6); g.particles?.burst?.('smokePlume', _t, 0.6, null, { color2: 0xd8e4ea }); g.audio?.play?.('steam', _t, { volume: 0.8 }); }
+      if (water) { g.particles?.burst?.('splash', _t, o.radius * 0.6); g.particles?.burst?.('smokePlume', _t, 0.6, null, { color2: 0xd8e4ea }); g.audio?.play?.('splash', _t, { volume: 0.8, pitch: 0.7 }); }
       if (p.type === 'meteor') this._meteorExtras(_t, o.radius);
       if (p.debris && !water) this._debris(p, _t);
     } else if (hit.kind === 'world' || water) {

@@ -64,8 +64,10 @@ export function noise(out, sr, o) {
   const f = new SVF();
   let b0 = 0, b1 = 0, b2 = 0, br = 0;
   const amPh = rng() * TAU;
+  const tEnd = d > 0 ? a + d * 8 : 1e9;
   for (let i = 0; i < n; i++) {
     const t = i / sr;
+    if (t > tEnd) break;
     if ((i & 15) === 0 && mode !== 'none') f.set(sweep(f0, f1, fmid, t / dur), q, sr);
     const w = rng() * 2 - 1;
     let x;
@@ -101,8 +103,10 @@ export function tone(out, sr, o) {
     if (wave === 'saw') return 2 * x - 1;
     return x < 0.5 ? 1 : -1;
   };
+  const tEnd = d > 0 ? a + d * 8 : 1e9;
   for (let i = 0; i < n; i++) {
     const t = i / sr;
+    if (t > tEnd) break;
     let f = sweep(f0, f1, fmid, t / dur);
     if (vib) f *= 1 + vibD * Math.sin(TAU * vib * t);
     if (jit) { if ((i & 63) === 0) jv = (rng() * 2 - 1) * jit; f *= 1 + jv; }
@@ -134,8 +138,11 @@ export function crackle(out, sr, o) {
   const i0 = Math.floor(t0 * sr), n = Math.min(out.length - i0, Math.floor(dur * sr));
   const f = f0 ? new SVF() : null;
   let e = 0;
+  const tEnd = d > 0 ? a + d * 8 + 0.05 : 1e9;
   for (let i = 0; i < n; i++) {
-    const t = i / sr, ev = env(t, dur, a, d, ap);
+    const t = i / sr;
+    if (t > tEnd) break;
+    const ev = env(t, dur, a, d, ap);
     if (rng() < rate / sr * ev) e += (0.3 + 0.7 * rng()) * (rng() < 0.5 ? -1 : 1);
     let x = (rng() * 2 - 1) * e;
     e *= kd;

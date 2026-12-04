@@ -82,18 +82,19 @@ void main() {
     col = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.62, 0.2), 1.0 - d);
   } else {
     float y = vUv.y;
-    float n = texture2D(uNoise, vec2(vUv.x * 0.55 + seed * 7.0, y * 0.5 - uTime * 0.85 - seed)).r;
-    float n2 = texture2D(uNoise, vec2(vUv.x * 1.2 + seed * 3.0, y * 0.9 - uTime * 1.6)).a;
-    float x = (vUv.x - 0.5) * 2.0 + (n - 0.5) * 0.9 * y + (n2 - 0.5) * 0.25 * y;
-    // teardrop: round wide base, licking pointed top
-    float w = pow(max(1.0 - y, 0.0), 0.75) * (0.62 + 0.38 * smoothstep(0.0, 0.3, y));
-    float body = 1.0 - smoothstep(w * 0.45, w, abs(x));
-    body *= smoothstep(0.0, 0.14, y);
-    body *= 1.0 - smoothstep(0.45 + n2 * 0.4, 1.0, y + (n - 0.5) * 0.35);
-    float core = (1.0 - smoothstep(0.0, w * 0.55, abs(x))) * (1.0 - smoothstep(0.1, 0.62, y + (n2 - 0.5) * 0.2));
-    col = mix(vec3(0.85, 0.12, 0.02), vec3(1.0, 0.48, 0.08), smoothstep(0.0, 0.7, body));
-    col = mix(col, vec3(1.0, 0.86, 0.5), core);
-    a = clamp(body * (0.75 + 0.5 * core), 0.0, 1.0) * inten;
+    // two noise layers scrolling upward make licking tongues
+    float n = texture2D(uNoise, vec2(vUv.x * 0.7 + seed * 7.0, y * 0.42 - uTime * 1.05 - seed)).r;
+    float n2 = texture2D(uNoise, vec2(vUv.x * 1.7 + seed * 3.0, y * 0.95 - uTime * 2.1)).a;
+    float x = (vUv.x - 0.5) * 2.0 + (n - 0.5) * 1.15 * y + (n2 - 0.5) * 0.45 * y;
+    // pointed flame: wide soft base, linear taper, noisy tongue tips
+    float w = (1.0 - y) * (0.5 + 0.5 * smoothstep(0.0, 0.3, y));
+    float top = 0.5 + 0.5 * n2;
+    float body = (1.0 - smoothstep(w * 0.3, w, abs(x))) * smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(top - 0.3, top, y));
+    float core = (1.0 - smoothstep(0.0, w * 0.5, abs(x))) * (1.0 - smoothstep(0.05, 0.5, y + (n2 - 0.5) * 0.25));
+    float heatC = clamp(body * 1.2 - y * 0.35, 0.0, 1.0);
+    col = mix(vec3(0.75, 0.10, 0.015), vec3(1.0, 0.36, 0.04), smoothstep(0.0, 0.6, heatC));
+    col = mix(col, vec3(1.0, 0.74, 0.3), smoothstep(0.6, 1.0, heatC) * 0.5 + core * 0.4);
+    a = clamp(body * (0.55 + 0.45 * core), 0.0, 1.0) * inten * 0.72;
   }
   gl_FragColor = vec4(col * a, a);
   #include <colorspace_fragment>
@@ -194,7 +195,7 @@ export class Fire {
       this.tex.needsUpdate = true;
       _p.set(pos.x, t.heightAt(pos.x, pos.z) + 0.3, pos.z);
       this.game.particles?.emit?.('smoke', _p, Math.min(10, 2 + (this._extCount >> 2)), { dir: UP, spread: 0.5, speed: [0.6, 1.6], life: [1.0, 2.0], size: [0.4, 0.9], color: 0xdfe6ea });
-      this.game.audio?.play?.('steam', _p, { volume: Math.min(1, 0.3 + this._extCount * 0.02) });
+      this.game.audio?.play?.('fizzle', _p, { volume: Math.min(1, 0.3 + this._extCount * 0.02) });
     }
     return this._extCount;
   }
@@ -481,8 +482,8 @@ export class Fire {
           const x = t.xOf(ix) + (h1 - 0.5) * 0.9, z = t.zOf(iz) + (h2 - 0.5) * 0.9;
           const o = k * 4;
           f0[o] = x; f0[o + 1] = t.heightAt(x, z) - 0.08; f0[o + 2] = z;
-          f0[o + 3] = (0.4 + 0.7 * hv) * boost * (m ? 0.7 : 1) * (0.85 + 0.3 * h1);
-          f1[o] = hq * 7.31 + m; f1[o + 1] = Math.min(1, 0.45 + hv * 0.55); f1[o + 2] = 0; f1[o + 3] = 1.35 + h2 * 0.6;
+          f0[o + 3] = (0.38 + 0.62 * hv) * boost * (m ? 0.7 : 1) * (0.85 + 0.3 * h1);
+          f1[o] = hq * 7.31 + m; f1[o + 1] = Math.min(1, 0.45 + hv * 0.55); f1[o + 2] = 0; f1[o + 3] = 1.7 + h2 * 0.8;
           k++;
         }
       } else {

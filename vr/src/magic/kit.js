@@ -221,6 +221,26 @@ export function shockAs(game, owner, authority, pos, radius, damage) {
   return hit;
 }
 
+// ------------------------------------------------------------------------------------ world cut
+/**
+ * Slice pieces / trench the terrain / cut grass along a plane WITHOUT touching combatants
+ * (worldFX.cut also damages + onCut()s every combatant in the region, which is wrong for network
+ * replays and for blades that do their own per-target damage). Returns the number of pieces cut.
+ * opts: owner, pushApart=2, trenchDepth=0 (m), trenchWidth=0.45
+ */
+export function cutWorld(game, plane, center, radius, opts = {}) {
+  const wfx = game.worldFX;
+  if (wfx && wfx.cutWorldOnly) return wfx.cut(plane, center, radius, { ...opts, combatants: false, damage: 0 });
+  const n = game.pieces?.slice?.(plane, center, radius, { owner: opts.owner ?? null, separation: opts.pushApart ?? 2 }) || 0;
+  const depth = opts.trenchDepth ?? 0;
+  if (depth > 0 && game.terrain && wfx) {
+    const fn = wfx.trench || wfx._trenchAlongPlane;
+    if (fn) fn.call(wfx, plane, center, radius, depth, opts.trenchWidth ?? 0.45);
+  }
+  game.grass?.cut?.(plane, center, radius);
+  return n;
+}
+
 // ------------------------------------------------------------------------------------ broadcast helper
 /** JSON-safe shallow copy of kit options (functions dropped, vectors -> arrays). */
 export function sanitize(opts) {
@@ -367,7 +387,8 @@ export function chain(ctx, first, count, radius, damage, color, width = 0.04, ty
 /**
  * Cone effect from the hand (frost breath, gust, flamethrower...). opts: origin?, dir?, range=8,
  * angle=30 (deg, half angle), samples=3, cold=0, heat=0, wet=false, impulse=0, up=0.15, damage=0,
- * dmgType='magic', status:{frozen, burn, wet, shock} (seconds/amount, max-merged), particles (type),
+ * dmgType='magic', status:{frozen, burn, wet, shock} (seconds/amount, max-merged; frozenAdd+frozenMax
+ * accumulate per call), particles (type),
  * particleCount=6, color, pull=false. Returns the number of combatants affected.
  */
 export function cone(ctx, opts = {}) {
@@ -408,6 +429,7 @@ export function cone(ctx, opts = {}) {
     if (opts.status && c.status && (ctx.authority !== false || c === g.player)) {
       const st = opts.status;
       if (st.frozen) { c.status.burn = 0; c.status.frozen = Math.max(c.status.frozen || 0, st.frozen * k); }
+      if (st.frozenAdd) { c.status.burn = 0; c.status.frozen = Math.min(st.frozenMax ?? 4, (c.status.frozen || 0) + st.frozenAdd * k); }
       if (st.burn) { c.status.burn = Math.max(c.status.burn || 0, st.burn * k); c.status.burnSource = owner; }
       if (st.wet) c.status.wet = Math.max(c.status.wet || 0, st.wet);
       if (st.shock) c.status.shock = Math.max(c.status.shock || 0, st.shock);
@@ -510,7 +532,7 @@ export function meleeBlade(ctx, opts = {}) {
           st.lastCut = now;
           _n.crossVectors(_axis, swing).normalize();
           _plane.setFromNormalAndCoplanarPoint(_n, _t);
-          g.worldFX?.cut?.(_plane, _t, Math.max(0.6, len * 0.8), { owner: ctx.owner, damage: 0, trenchDepth: 0, pushApart: 1 });
+          cutWorld(g, _plane, _t, Math.max(0.6, len * 0.8), { owner: ctx.owner, trenchDepth: 0, pushApart: 1 });
           g.audio?.play?.('slash', _t, { volume: 0.7 });
           h.haptic?.(0.6, 40);
           hits++;

@@ -10,10 +10,11 @@ import { S, RARITY } from './strings.js';
 import { FAV_SLOTS } from './Registry.js';
 import { clamp, TAU } from '../core/math.js';
 
-const RADIUS = 0.2;                 // wheel radius (m)
+const RADIUS = 0.155;               // wheel radius (m)
 const PX = 1024;                    // ring canvas (logical px)
 const MPP = (RADIUS * 2) / PX;
-const R_IN = 150, R_OUT = 500, R_GLYPH = 312, R_NAME = 412, R_SUB = 452;   // px radii
+const R_IN = 150, R_OUT = 500, R_MID = 330;   // px radii (sector content is centred on R_MID)
+const NAME_W = 200;                 // max name width (px)
 const N = FAV_SLOTS + 1;            // 8 favourites + すべて
 const SECTOR = TAU / N;
 const DEAD_XR = 0.035, DEAD_FLAT = 0.028;
@@ -92,7 +93,7 @@ export class SpellWheel {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
     });
     this.dot = new THREE.Mesh(new THREE.CircleGeometry(1, 20), this.dotMat);
-    this.dot.scale.setScalar(0.016);
+    this.dot.scale.setScalar(0.013);
     this.dot.renderOrder = 29;
     this.dot.frustumCulled = false;
     this.group.add(this.dot);
@@ -151,40 +152,37 @@ export class SpellWheel {
       // divider
       ctx.strokeStyle = 'rgba(242,196,109,0.28)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(c + Math.cos(ca0) * (R_IN + 8), c + Math.sin(ca0) * (R_IN + 8)); ctx.lineTo(c + Math.cos(ca0) * (R_OUT - 22), c + Math.sin(ca0) * (R_OUT - 22)); ctx.stroke();
-      // glyph
+      // glyph / name / sub stacked vertically around the sector centre (never overlaps across sectors)
       const dx = Math.sin(a), dy = -Math.cos(a);
-      const gx = c + dx * R_GLYPH, gy = c + dy * R_GLYPH;
+      const sx0 = c + dx * R_MID, sy0 = c + dy * R_MID;
+      const gy = sy0 - 34, ny = sy0 + 42, suby = sy0 + 76;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (e.empty) {
         ctx.font = font(84, '700'); ctx.fillStyle = 'rgba(244,236,220,0.18)';
-        ctx.fillText('空', gx, gy);
+        ctx.fillText('空', sx0, gy);
       } else {
         const glyph = e.all ? '書' : e.def.glyph || '？';
-        ctx.font = font(122, '900');
-        ctx.shadowColor = rgba(col, 0.95); ctx.shadowBlur = 34;
+        ctx.font = font(100, '900');
+        ctx.shadowColor = rgba(col, 0.95); ctx.shadowBlur = 30;
         ctx.fillStyle = shade(col, 0.2);
-        ctx.fillText(glyph, gx, gy + 4);
+        ctx.fillText(glyph, sx0, gy + 4);
         ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(0,0,0,0.6)';
-        ctx.fillText(glyph, gx, gy + 4);
+        ctx.fillText(glyph, sx0, gy + 4);
         ctx.shadowBlur = 0;
       }
-      // name + sub line
-      const nx = c + dx * R_NAME, ny = c + dy * R_NAME;
-      const arcW = R_NAME * SECTOR * 0.92;
-      ctx.font = font(30, '800'); ctx.fillStyle = e.empty ? C.inkFaint : C.ink;
+      ctx.font = font(34, '800'); ctx.fillStyle = e.empty ? C.inkFaint : C.ink;
       ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 6;
-      ctx.fillText(fit(ctx, e.all ? S.allMore : e.empty ? '未登録' : e.def.name, arcW), nx, ny);
-      const sx = c + dx * R_SUB, sy = c + dy * R_SUB;
-      ctx.font = font(22, '700');
+      ctx.fillText(fit(ctx, e.all ? S.allMore : e.empty ? '未登録' : e.def.name, NAME_W), sx0, ny);
+      ctx.font = font(25, '700');
       if (e.def && e.def.ult) {
         const pct = Math.floor((p?.ult || 0) * 100);
         ctx.fillStyle = pct >= 100 ? '#fff0a0' : '#e0a030';
-        ctx.fillText(`${S.charge} ${pct}%`, sx, sy);
+        ctx.fillText(`${S.charge} ${pct}%`, sx0, suby);
       } else if (e.def) {
         ctx.fillStyle = '#8fd0ff';
-        ctx.fillText(e.def.cost ? `魔力 ${e.def.cost}` : '―', sx, sy);
+        ctx.fillText(e.def.cost ? `魔力 ${e.def.cost}` : '―', sx0, suby);
       } else if (e.all) {
-        ctx.fillStyle = C.inkDim; ctx.fillText('魔導書・武具庫', sx, sy);
+        ctx.fillStyle = C.inkDim; ctx.fillText(fit(ctx, '魔導書・武具庫', NAME_W), sx0, suby);
       }
       ctx.shadowBlur = 0;
       // equipped marker
@@ -257,8 +255,11 @@ export class SpellWheel {
       this._placeFlat();
     } else {
       // centred on the hand, pushed slightly away from the head so the hand stays in front of it
-      _v.copy(hand.pos).sub(rig.head).normalize();
-      this.center.copy(hand.pos).addScaledVector(_v, 0.04);
+      // (at least 0.45 m from the eyes so the whole ring fits comfortably in view)
+      _v.copy(hand.pos).sub(rig.head);
+      const dist = _v.length();
+      _v.multiplyScalar(1 / Math.max(1e-4, dist));
+      this.center.copy(rig.head).addScaledVector(_v, Math.max(0.45, dist + 0.04));
       _up.set(0, 1, 0).applyQuaternion(rig.headQuat);
       _m.lookAt(rig.head, this.center, _up);
       this.group.quaternion.setFromRotationMatrix(_m);

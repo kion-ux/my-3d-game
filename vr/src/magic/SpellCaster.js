@@ -139,6 +139,7 @@ export class SpellCaster {
     this.loadout = { left: null, right: null };
     this.cooldowns = { left: 0, right: 0 };         // seconds remaining, per hand
     this.cooldownMax = { left: 1, right: 1 };
+    this._cdEnd = new Map();                        // def id -> {end, max} of entries swapped out mid-cooldown
     this.ctx = { left: new HandCtx(this, 'left'), right: new HandCtx(this, 'right') };
     this.ctx.left.local = this.ctx.right.local = this.isLocal;
     this.fusionCtx = new HandCtx(this, 'both');
@@ -157,6 +158,12 @@ export class SpellCaster {
     if (ctx.def === def) return true;
     if (ctx.active) this._cancel(ctx);
     if (ctx.def && ctx.def.unequip) this._call(ctx.def.unequip, ctx);
+    // cooldowns belong to the entry: remember the old one's remaining time, restore the new one's
+    const now = this.game.time.now;
+    if (ctx.def && this.cooldowns[side] > 0) this._cdEnd.set(ctx.def.id, { end: now + this.cooldowns[side], max: this.cooldownMax[side] });
+    const cd = this._cdEnd.get(id);
+    this.cooldowns[side] = cd ? Math.max(0, cd.end - now) : 0;
+    this.cooldownMax[side] = cd ? cd.max : 1;
     ctx.def = def; ctx.state = {}; ctx.pending = 0; ctx.inFusion = false;
     this.loadout[side] = id;
     ctx.hand = this.provider.hands[side] || null; ctx.otherHand = this.provider.hands[OTHER[side]] || null;

@@ -726,8 +726,14 @@ export class Pieces {
       const delay = immediate ? 0 : (p.aabb[1] - baseY) * TUNE.collapseDelay + Math.random() * 0.03;
       let imp = null;
       if (lc) {
-        const sd = lc.n.dot(p.position) + lc.d;
-        imp = _imp.copy(lc.n).multiplyScalar((sd >= 0 ? 1 : -1) * Math.min(1, lc.sep * 0.35) * p.mass);
+        // lift off the cut, then slide down along it (the severed part visibly leaves; gravity does the rest)
+        const sd = lc.n.dot(p.position) + lc.d, sg = sd >= 0 ? 1 : -1;
+        imp = _imp.copy(lc.n).multiplyScalar(sg * Math.min(1, lc.sep * 0.35));
+        if (lc.n.y * sg > 0.05 && lc.n.y * sg < 0.97) {
+          _v2.set(0, -1, 0).addScaledVector(lc.n, lc.n.y).normalize();      // down-slope direction in the plane
+          imp.addScaledVector(_v2, Math.min(2.5, lc.sep * 0.8));
+        }
+        imp.multiplyScalar(p.mass);
       }
       this._enqueue(p, imp, null, delay, p.aabb[1]);
     }

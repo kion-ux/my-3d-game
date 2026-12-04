@@ -168,7 +168,7 @@ H.run('magic', async () => {
       W.ri = [a, b];
       W.equip('right', 'rift');
       G.mouse(0, true); G.step(8);
-      for (let i = 0; i < 6; i++) { G.swing(-60, 25); G.step(1); }        // diagonal mouse swing
+      for (let i = 0; i < 6; i++) { G.swing(-10, 4); G.step(1); }         // small diagonal mouse swing (hands lag the view)
       G.mouse(0, false); G.step(1);
       const blades = g.spells.effects.list.filter((e) => e.constructor.name === 'RiftBlade');
       G.step(7);

@@ -21,7 +21,7 @@ const GLYPH_POS = new THREE.Vector3(0.008, 0.145, 0.004);
 const ARMS_CRYSTAL = new THREE.Vector3(0, 0.07, -0.015), ARMS_GLYPH = new THREE.Vector3(0, 0.122, -0.015);   // relative to arms.attachPoint
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _c = new THREE.Color(), _red = new THREE.Color(1, 0.12, 0.08), _white = new THREE.Color(1, 1, 1);
-const _m4 = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+const _wp = new THREE.Vector3(), _wq = new THREE.Quaternion(), _ws = new THREE.Vector3();
 
 // ------------------------------------------------------------------------------------ geometry
 /** Collects non-indexed triangles with a part id and a base colour. */
@@ -245,11 +245,10 @@ export class HandView {
     const id = def ? def.id : null;
     if (h.shownId === id) return;
     h.shownId = id; h.equipT = 0;
-    if (h.model) { h.group.remove(h.model); h.model = null; }
+    if (h.model) { h.model.parent?.remove(h.model); h.model = null; }
     h.color.set(def ? def.color : '#ffffff');
     if (def) drawGlyph(h.glyph, def.glyph || '?', def.color || '#ffffff');
-    const model = def && def.model ? this._model(h, def) : null;
-    if (model) { h.group.add(model); h.model = model; }
+    h.model = def && def.model ? this._model(h, def) : null;
   }
   _model(h, def) {
     if (h.models.has(def.id)) return h.models.get(def.id);
@@ -265,6 +264,33 @@ export class HandView {
     return m || null;
   }
 
+  /** Arms attach point of a hand (Object3D) or null. */
+  _attach(side) {
+    const arms = this.game.arms;
+    if (!arms || arms.__null || typeof arms.attachPoint !== 'function') return null;
+    let ap = null;
+    try { ap = arms.attachPoint(side); } catch (e) { ap = null; }
+    return ap && ap.isObject3D ? ap : null;
+  }
+
+  /** Finger pose hint for the realistic arms (null-safe). */
+  _pose(side, ctx, h, def, holding) {
+    const arms = this.game.arms;
+    if (!arms || arms.__null || arms.active !== true || typeof arms.setPose !== 'function') return;
+    const st = ctx.state || {};
+    let name = null, w = 0;
+    if (st.pose) { name = st.pose; w = st.poseWeight ?? 1; }
+    else if (h.model && def && def.handle !== false) { name = 'grip'; w = 1; }
+    else if (holding) { name = 'cast'; w = 0.7; }
+    else {
+      const other = this.spells.localCaster.ctx[side === 'left' ? 'right' : 'left'];
+      const od = other.def;
+      if (od && od.twoHanded && od.category === 'bow' && !(def && def.twoHanded)) { name = 'draw'; w = other.state?.draw ?? (other.active ? 1 : 0); }
+      else if (def && def.kind === 'spell' && (ctx.active || h.charge > 0.02)) { name = 'cast'; w = Math.max(0.15, Math.min(1, h.charge)); }
+    }
+    if (name) { try { arms.setPose(side, name, w); } catch (e) { /* arms in progress */ } }
+  }
+
   update(dt) {
     const g = this.game, caster = this.spells.localCaster, rig = g.rig;
     if (!caster || !rig || !this.hands.right) return;
@@ -272,13 +298,22 @@ export class HandView {
     const menu = !!g.ui?.isMenuOpen?.();
     const fx = this.spells.fx, now = g.time.now;
     const xr = !!rig.isXR;
+    const armsOn = g.arms?.active === true && !g.arms.__null;
     for (const side of ['left', 'right']) {
       const h = this.hands[side], hand = rig.hands[side], ctx = caster.ctx[side];
       const show = this.visible && hand.connected !== false && g.player?.alive !== false;
-      h.group.visible = show;
-      if (!show) continue;
       const def = ctx.def;
       this._sync(h, def);
+      // parenting: the focus group follows the realistic hand when arms are active, held models follow the
+      // arms attach point whenever there is one (re-attached if it changes)
+      const ap = this._attach(side);
+      const groupParent = armsOn && ap ? ap : hand.root;
+      if (h.group.parent !== groupParent) groupParent.add(h.group);
+      if (h.model) { const mp = ap || hand.root; if (h.model.parent !== mp) mp.add(h.model); h.model.visible = show; }
+      h.group.visible = show;
+      if (!show) continue;
+      const onArms = groupParent !== hand.root;
+      h.u.uBodyVis.value = armsOn ? 0 : 1;
       const otherDef = caster.ctx[side === 'left' ? 'right' : 'left'].def;
       const crystalOn = !h.model && !(otherDef && otherDef.twoHanded && !(def && def.twoHanded));
       // state
@@ -286,6 +321,8 @@ export class HandView {
       h.charge += (target - h.charge) * (1 - Math.exp(-dt * (target > h.charge ? 14 : 6)));
       h.flash = Math.max(0, h.flash - dt * 5);
       h.equipT += dt;
+      const holding = !!g.telekinesis?.isHolding?.(hand);
+      this._pose(side, ctx, h, def, holding);
       const fizz = now - ctx.fizzleAt < 0.35 ? 1 - (now - ctx.fizzleAt) / 0.35 : 0;
       const cdFrac = caster.cooldownFrac(side);
       const afford = def ? caster.canAfford(def) : true;
@@ -301,32 +338,36 @@ export class HandView {
       h.spin += dt * (1.2 + 9 * h.charge + 14 * h.flash);
       u.uSpin.value = h.spin;
       const pop = h.equipT < 0.3 ? 0.6 + 0.4 * Math.sin(Math.min(1, h.equipT / 0.3) * Math.PI * 0.5) + 0.25 * Math.sin(h.equipT / 0.3 * Math.PI) : 1;
-      u.uCrystalScale.value = crystalOn ? (1 + 0.35 * h.charge + 0.3 * h.flash) * pop * (def && def.ult ? 1.15 : 1) : 0;
+      u.uCrystalScale.value = crystalOn ? (1 + 0.35 * h.charge + 0.3 * h.flash) * pop * (def && def.ult ? 1.15 : 1) * (onArms ? 0.85 : 1) : 0;
       const cp = u.uCrystalPos.value;
-      cp.copy(CRYSTAL_POS); if (side === 'left') cp.x = -cp.x;
-      cp.y += Math.sin(g.time.real * 2.1 + (side === 'left' ? 1.3 : 0)) * 0.004;
+      cp.copy(onArms ? ARMS_CRYSTAL : CRYSTAL_POS); if (side === 'left' && !onArms) cp.x = -cp.x;
+      cp.y += Math.sin(g.time.real * 2.1 + (side === 'left' ? 1.3 : 0)) * 0.004 + (onArms ? 0.02 * h.charge : 0);
       if (fizz > 0) { cp.x += (Math.random() - 0.5) * 0.008 * fizz; cp.z += (Math.random() - 0.5) * 0.008 * fizz; }
+      // world pose of the group's parent (hand grip or arms attach point)
+      if (onArms) { groupParent.updateWorldMatrix(true, false); groupParent.matrixWorld.decompose(_wp, _wq, _ws); }
+      else { _wp.copy(hand.pos); _wq.copy(hand.quat); }
       // glyph billboard (faces the head)
       const gm = h.glyph.mesh;
       gm.visible = crystalOn && !!def;
       if (gm.visible) {
-        _q.copy(hand.quat).invert();
+        gm.position.copy(onArms ? ARMS_GLYPH : GLYPH_POS); if (side === 'left' && !onArms) gm.position.x *= -1;
+        _q.copy(_wq).invert();
         gm.quaternion.copy(_q).multiply(rig.headQuat);
         const k = h.equipT < 1.5 ? 1 : 0.55;
         gm.material.opacity = (menu ? 0.25 : k) * (afford ? 1 : 0.5);
         const s = h.equipT < 0.25 ? 0.5 + 2 * h.equipT : 1;
-        gm.scale.setScalar(s * (xr ? 1 : 0.9));
+        gm.scale.setScalar(s * (xr ? 1 : 0.9) * (onArms ? 0.85 : 1));
       }
       // halo + charge motes (shared glow batch), hidden while a menu is open
       if (menu || !crystalOn) continue;
-      _p.copy(cp).applyQuaternion(hand.quat).add(hand.pos);
+      _p.copy(cp).applyQuaternion(_wq).add(_wp);
       const c = u.uColor.value, lit = (afford ? 1 : 0.35) * (0.35 + 0.65 * (1 - cdFrac));
       fx.glows.add(_p.x, _p.y, _p.z, 0.05 + 0.09 * h.charge + 0.12 * h.flash, c.r, c.g, c.b, (0.4 + 0.6 * h.charge) * lit, 0.2 + 0.6 * h.charge);
       if (h.charge > 0.05) {
         const n = 2 + Math.round(h.charge * 4), t = g.time.real;
         for (let i = 0; i < n; i++) {
           const a = t * (4 + 6 * h.charge) + i * 6.283 / n, r = 0.03 + 0.012 * Math.sin(t * 5 + i);
-          _v.set(Math.cos(a) * r, Math.sin(a * 2 + i) * 0.012, Math.sin(a) * r).applyQuaternion(hand.quat).add(_p);
+          _v.set(Math.cos(a) * r, Math.sin(a * 2 + i) * 0.012, Math.sin(a) * r).applyQuaternion(_wq).add(_p);
           fx.glows.add(_v.x, _v.y, _v.z, 0.012, c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.9 * h.charge, 0.9);
         }
       }

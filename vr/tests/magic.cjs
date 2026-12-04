@@ -220,12 +220,13 @@ H.run('magic', async () => {
     // ---------------------------------------------------------------- ward block + parry
     const wa = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt, T = G.THREE;
+      g.spells.clear(); g.projectiles.clear();          // remove earth pillars etc. from the line of fire
       G.look(0, -0.05); G.step(2);
       W.equip('left', 'ward');
       const enemy = W.dummy(g.player.position.x, g.player.position.z - 20);
       const shoot = () => {
         const h = g.rig.hands.left;
-        const from = h.pos.clone().addScaledVector(h.aimDir, 12);
+        const from = h.pos.clone().addScaledVector(h.aimDir, 9);
         const vel = h.aimDir.clone().multiplyScalar(-30);
         return g.projectiles.spawn('enemyFireball', from, vel, enemy, {});
       };
@@ -238,7 +239,7 @@ H.run('magic', async () => {
       const hp1 = g.player.hp;
       G.mouse(2, false); G.step(10);
       // parry: projectile in flight, raise the ward just before impact
-      const p2 = shoot(); G.step(18);
+      const p2 = shoot(); G.step(12);
       G.mouse(2, true); G.step(12);
       const reflected = p2.owner === g.player;
       G.mouse(2, false); G.step(30);

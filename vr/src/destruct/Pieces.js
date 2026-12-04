@@ -269,6 +269,7 @@ export class Pieces {
       this._gridInsert(p);
       if (opts.structure) { p.structure = opts.structure; opts.structure.pieces.add(p); }
     } else {
+      this._capOne();
       p.dynIndex = this.dyn.length; this.dyn.push(p);
       p.structure = opts.structure || null;
     }
@@ -375,6 +376,7 @@ export class Pieces {
     p.body.setLinearDamping(0.02); p.body.setAngularDamping(0.12);
     p.collider.setCollisionGroups(p.small ? COLLIDE.small : COLLIDE.debris);
     this._setEvents(p.collider, p.mass, false);
+    this._capOne();
     p.dynIndex = this.dyn.length; this.dyn.push(p);
     p.sleepT = 0; p.bornAt = this.game.time.now;
     this.renderer.transfer(p, 1);
@@ -1362,6 +1364,15 @@ export class Pieces {
       this._startFade(best);
       left--;
     }
+  }
+
+  /** Keep awake debris at the cap: a new dynamic piece shrinks out the worst one (settles it if asleep). */
+  _capOne() {
+    if (this.dyn.length - this._fading < this.maxDynamic) return;
+    const v = this._worstDebris(false);
+    if (!v || v.fading) return;
+    if (v.body.isSleeping() && !v.small && v.volume >= TUNE.rubbleMinVolume && this.renderer.canHold(0, v.shapeKind === 'hull')) this._toRubble(v);
+    else this._startFade(v);
   }
 
   _startFade(p) {

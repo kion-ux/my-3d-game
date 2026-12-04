@@ -6,6 +6,10 @@ const H = require('./lib/harness.cjs');
 
 H.run('pieces', async () => {
   const t = await H.start({ query: `test${process.env.QUALITY ? '&quality=' + process.env.QUALITY : ''}` });
+  // screenshots are diagnostics: long timeout (software GL under load), never fail the test on a timeout
+  const shot = async (name) => {
+    try { await t.page.screenshot({ path: require('path').join(H.SHOTS, `${name}.png`), timeout: 90000 }); } catch (e) { console.log(`WARN screenshot ${name}: ${e.message.split('\n')[0]}`); }
+  };
   try {
     await t.eval(() => { for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.display = 'none'; });
     await t.step(10);
@@ -159,7 +163,7 @@ H.run('pieces', async () => {
     H.assert(s1.stats.static === built.count, 'all pieces alive');
     if (s1.multiDraw) H.assert(s1.calls - built.callsBefore <= 3, `pieces add <= 3 draw calls (${built.callsBefore} -> ${s1.calls})`);
     else console.log('NOTE: WEBGL_multi_draw unavailable here: draw-call check skipped');
-    await t.shot('pieces-house');
+    await shot('pieces-house');
 
     // ------------------------------------------------------------ diagonal rift cut
     const cut = await t.eval(() => {
@@ -178,7 +182,7 @@ H.run('pieces', async () => {
     console.log('cut', JSON.stringify(cut));
     H.assert(cut.cut >= 10, `diagonal cut sliced many pieces (${cut.cut})`);
     await t.step(12);
-    await t.shot('pieces-cut');
+    await shot('pieces-cut');
     await t.step(132);
     const fell = await t.eval(() => {
       const P = window.__game.game.pieces, S = window.__pt;
@@ -189,7 +193,7 @@ H.run('pieces', async () => {
     console.log('after cut 2s', JSON.stringify(fell));
     H.assert(fell.dynamic >= fell.above * 0.8, `upper part severed (${fell.dynamic}/${fell.above} dynamic)`);
     H.assert(fell.avgDrop > 0.4, `upper part fell (avg drop ${fell.avgDrop.toFixed(2)} m)`);
-    await t.shot('pieces-cut-2s');
+    await shot('pieces-cut-2s');
 
     // ------------------------------------------------------------ explosion at the base
     const ex = await t.eval(() => {
@@ -210,9 +214,9 @@ H.run('pieces', async () => {
     console.log('explosion', JSON.stringify(ex), JSON.stringify(ex2));
     H.assert(ex2.fast >= 8, `explosion throws pieces (${ex2.fast} fast)`);
     await t.step(14);
-    await t.shot('pieces-explosion');
+    await shot('pieces-explosion');
     await t.step(150);
-    await t.shot('pieces-explosion-2s');
+    await shot('pieces-explosion-2s');
 
     // ------------------------------------------------------------ debris load: 320 rocks
     const load = await t.eval(() => {
@@ -242,7 +246,7 @@ H.run('pieces', async () => {
     console.log('debris perf', JSON.stringify(perf));
     H.assert(perf.peakDyn <= perf.caps.maxDynamic + 24, `dynamic cap respected (${perf.peakDyn} <= ${perf.caps.maxDynamic})`);
     H.assert(perf.stats.slots <= perf.caps.slots, `debris slot cap respected (${perf.stats.slots} <= ${perf.caps.slots})`);
-    await t.shot('pieces-debris');
+    await shot('pieces-debris');
 
     // ------------------------------------------------------------ tree A: cut the trunk -> top falls
     const tree = await t.eval(() => {
@@ -270,7 +274,7 @@ H.run('pieces', async () => {
     console.log('tree cut', JSON.stringify(tree), JSON.stringify(tree2));
     H.assert(tree.cut >= 1, 'trunk sliced');
     H.assert(tree2.dynamic >= tree2.n - 1 && tree2.avgDrop > 0.8, `tree top fell (${tree2.dynamic}/${tree2.n}, drop ${tree2.avgDrop.toFixed(2)})`);
-    await t.shot('pieces-tree');
+    await shot('pieces-tree');
 
     // ------------------------------------------------------------ tree B: fire + charring
     const fire = await t.eval(() => {
@@ -293,7 +297,7 @@ H.run('pieces', async () => {
     console.log('fire', JSON.stringify(fire), JSON.stringify(fire2));
     H.assert(fire.burning > 0, 'heatSphere ignites wood');
     H.assert(fire2.maxChar > 0.1, `charring progresses (${fire2.maxChar.toFixed(2)})`);
-    await t.shot('pieces-fire');
+    await shot('pieces-fire');
 
     // ------------------------------------------------------------ misc API
     const misc = await t.eval(() => {

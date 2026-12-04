@@ -153,6 +153,18 @@ flammable pieces (flame visuals are drawn by Fire using `pieces.burning`), froze
 `WORLD.killY`, **impact damage**: a dynamic piece hitting a combatant with impulse > 60 N·s deals
 `clamp((impulse-60)*0.12, 0, 45)` 'impact' damage via worldFX.damage credited to `piece.thrower`; impact sounds/particles.
 
+### 7.1 Pieces additions (implemented)
+```
+pieces.makeDynamic(piece, impulse, point, {immediate, key})   (immediate skips the per-frame budget, e.g. telekinesis)
+pieces.slicePiece(piece, plane, opts)   pieces.slice(..., {maxPieces (default 8 when radius < 2, else 96), includeCombatants})
+   big cuts are time-capped per frame (3–4 ms): the rest finishes over the next frames; the returned count includes it
+pieces.damagePiece(piece, amount, type, point, owner?)   pieces.structures (Set)   stats() adds queued, fading, structures
+piece extra fields: maxHp, volume, char, wet, friction, shapeKind, shape, alive
+applyImpulseSphere(center, radius, impulse, …): `impulse` is a velocity change in m/s; small spheres act locally (pushed mass is
+   capped at 600·r² kg), so a melee hit (impulse 60, r 0.35) knocks out bricks/planks but only dents a 1-ton block
+Sleeping debris becomes static rubble after 3 s. Rendering: two BatchedMeshes (static + dynamic), ~1 draw call per batch.
+```
+
 ## 8. Fire, Grass, Water, Sky (`src/world/`)
 ```
 fire.ignite(pos, r, intensity 0..1, owner)  fire.extinguish(pos, r)  fire.intensityAt(x,z)  fire.enabled  fire.clear()

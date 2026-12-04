@@ -32,7 +32,7 @@ import { clamp, clamp01 } from '../core/math.js';
 const MAX = 160;
 const TRAIL_N = 12;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _p1 = new THREE.Vector3();
-const _t = new THREE.Vector3(), _n = new THREE.Vector3();
+const _t = new THREE.Vector3(), _n = new THREE.Vector3(), _rt = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 const Z_NEG = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
@@ -341,8 +341,8 @@ export class Projectiles {
     if (!p || !p.alive) return;
     const prevOwner = p.owner, speed = Math.max(p.vel.length(), 18) * 1.15;
     if (prevOwner && prevOwner.alive) {
-      kit.aimPointOf(prevOwner, _t);
-      p.vel.subVectors(_t, p.pos).normalize().multiplyScalar(speed);
+      kit.aimPointOf(prevOwner, _rt);                  // own temp: callers hold the hit point in _t
+      p.vel.subVectors(_rt, p.pos).normalize().multiplyScalar(speed);
     } else p.vel.multiplyScalar(-1.15);
     p.owner = newOwner || null; p.authority = !newOwner || newOwner.kind !== 'remote';
     p.age = 0; p.travelled = 0; p.hits.length = 0; p.homingTarget = prevOwner || null;

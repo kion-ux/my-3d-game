@@ -3,12 +3,22 @@
 // with its glyph. The crystal charges up (glow, size, orbiting motes), dims + refills during cooldown,
 // shakes red on a fizzle and flares on every cast. Entries with def.model() get their held model attached
 // to the grip instead of the crystal. 2 draw calls per hand (body+crystal mesh, glyph) + shared glows.
+// Realistic arms (game.arms, src/char/Arms.js): while game.arms.active === true the gauntlet geometry is
+// hidden (only the focus crystal, glyph, glows and held models remain), the focus floats above the palm of
+// game.arms.attachPoint(side), held models attach to that point (handle along local -Z, XR grip convention;
+// re-parented whenever it changes), and finger pose hints are sent every frame:
+//   arms.setPose(side, 'grip', 1)       a held model with a handle (def.model, def.handle !== false)
+//   arms.setPose(side, 'cast', 0..1)    charging / holding a spell (weight = charge), telekinesis hold (0.7)
+//   arms.setPose(side, 'draw', 0..1)    the string hand of a two-handed bow (ctx.state.draw of the bow hand)
+//   ctx.state.pose = name, ctx.state.poseWeight = w   explicit override from an entry's hooks
+// Without game.arms (stub / load failure) the procedural gauntlets are the fallback.
 import * as THREE from 'three';
 import { colorOf } from './spells/common.js';
 
 const PART = { LEATHER: 0, GOLD: 1, STEEL: 2, RUNE: 3, CRYSTAL: 4 };
 const CRYSTAL_POS = new THREE.Vector3(0.008, 0.088, 0.004);
 const GLYPH_POS = new THREE.Vector3(0.008, 0.145, 0.004);
+const ARMS_CRYSTAL = new THREE.Vector3(0, 0.07, -0.015), ARMS_GLYPH = new THREE.Vector3(0, 0.122, -0.015);   // relative to arms.attachPoint
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _c = new THREE.Color(), _red = new THREE.Color(1, 0.12, 0.08), _white = new THREE.Color(1, 1, 1);
 const _m4 = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -126,14 +136,15 @@ function makeMaterial(u) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aPart;
-uniform float uSpin; uniform vec3 uCrystalPos; uniform float uCrystalScale;
+uniform float uSpin; uniform vec3 uCrystalPos; uniform float uCrystalScale; uniform float uBodyVis;
 varying float vPart; varying vec3 vLocal;
 vec3 spinY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 if (aPart > 3.5) objectNormal = spinY(objectNormal, uSpin);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vPart = aPart; vLocal = position;
-if (aPart > 3.5) transformed = spinY(transformed, uSpin) * uCrystalScale + uCrystalPos;`);
+if (aPart > 3.5) transformed = spinY(transformed, uSpin) * uCrystalScale + uCrystalPos;
+else transformed *= uBodyVis;   // realistic arms active: collapse the gauntlet (degenerate triangles)`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uColor; uniform float uGlow; uniform float uDim; uniform float uFill; uniform float uFlash; uniform float uTime;
@@ -207,7 +218,7 @@ export class HandView {
     for (const side of ['left', 'right']) {
       const u = {
         uColor: { value: new THREE.Color(1, 1, 1) }, uGlow: { value: 0 }, uDim: { value: 0 }, uFill: { value: 1 }, uFlash: { value: 0 },
-        uTime: time, uSpin: { value: 0 }, uCrystalPos: { value: CRYSTAL_POS.clone() }, uCrystalScale: { value: 1 },
+        uTime: time, uSpin: { value: 0 }, uCrystalPos: { value: CRYSTAL_POS.clone() }, uCrystalScale: { value: 1 }, uBodyVis: { value: 1 },
       };
       const body = new THREE.Mesh(buildHand(side === 'left'), makeMaterial(u));
       body.name = `magic-hand-${side}`; body.frustumCulled = false;

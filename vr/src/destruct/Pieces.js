@@ -938,7 +938,7 @@ export class Pieces {
    * Slice every piece crossed by `plane` within `radius` of `center`.
    * opts: { owner, separation (m/s, default 1.5), maxPieces (default 24), includeCombatants=false }
    * Returns the number of pieces cut. Cheap enough for melee blades (small radius, several calls per second):
-   * work is capped per frame and near-identical repeated cuts are rejected as slivers.
+   * work is time-capped per frame (the rest of a big cut completes over the next frames) and slivers are shaved off as dust.
    */
   slice(plane, center, radius, opts = {}) {
     if (!(radius > 0) || !plane) return 0;
@@ -1033,7 +1033,7 @@ export class Pieces {
     const hpShare = p.hp / p.maxHp, fric = p.material.friction;
     const color = p.color.clone();
     this._destroy(p);
-    const sep = opts.separation ?? 1.5;
+    const sep = res.pos && res.neg ? opts.separation ?? 1.5 : 0;
     const halves = [res.pos, res.neg];
     const made = [null, null];
     for (let h = 0; h < 2; h++) {

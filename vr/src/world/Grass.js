@@ -25,8 +25,8 @@ const MAX_PUSH = 4;
 
 /** Per-tier tunables (density additionally scales with game.quality.grassDensity). */
 const TIERS = {
-  high: { perCellK: 1.1, near: 14, far: 54, fade: 46, minFrac: 0.2, nearBlades: 7, farBlades: 5, flowerRate: 0.07, flowerFar: 36, capK: 1.25 },
-  quest: { perCellK: 1.0, near: 12, far: 44, fade: 37, minFrac: 0.18, nearBlades: 6, farBlades: 4, flowerRate: 0.05, flowerFar: 28, capK: 1.0 },
+  high: { perCellK: 1.1, near: 14, far: 54, fade: 46, minFrac: 0.2, nearBlades: 8, farBlades: 5, flowerRate: 0.07, flowerFar: 36, capK: 1.25 },
+  quest: { perCellK: 1.0, near: 12, far: 44, fade: 37, minFrac: 0.18, nearBlades: 7, farBlades: 4, flowerRate: 0.05, flowerFar: 28, capK: 1.0 },
   low: { perCellK: 1.0, near: 9, far: 34, fade: 28, minFrac: 0.15, nearBlades: 5, farBlades: 3, flowerRate: 0.03, flowerFar: 20, capK: 0.7 },
 };
 
@@ -41,11 +41,11 @@ function buildClump(blades, segs, seed) {
   const pos = [], bl = [], idx = [];
   for (let b = 0; b < blades; b++) {
     const a = (b / blades) * Math.PI * 2 + rng() * 0.9;
-    const r = 0.03 + 0.16 * Math.sqrt(rng());
+    const r = 0.04 + 0.26 * Math.sqrt(rng());
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
     const yaw = rng() * Math.PI * 2, sx = Math.cos(yaw), sz = Math.sin(yaw);
     const hb = 0.62 + 0.5 * rng();
-    const w = (segs === 2 ? 0.05 : 0.075) + 0.03 * rng();
+    const w = (segs === 2 ? 0.038 : 0.06) + 0.025 * rng();
     let lx = Math.cos(a) + (rng() - 0.5) * 0.9, lz = Math.sin(a) + (rng() - 0.5) * 0.9;
     const ll = Math.hypot(lx, lz) || 1, lean = 0.1 + 0.22 * rng();
     lx = (lx / ll) * lean; lz = (lz / ll) * lean;
@@ -171,14 +171,14 @@ void main() {
            : (aBlade.y < 1.5 ? baseCol : vec3(0.85, 0.55, 0.1));
 #else
   float shade = fract(seed * 13.7 + aBlade.y * 7.1);
-  vec3 col = mix(baseCol * 0.52, baseCol * (1.36 + 0.24 * shade) + vec3(0.025, 0.03, 0.0), t);
+  vec3 col = mix(baseCol * 0.8, baseCol * (1.4 + 0.3 * shade) + vec3(0.05, 0.045, 0.0), t * t * (3.0 - 2.0 * t));
 #endif
   vec3 N = normalize(vec3(bend.x * 0.5, 1.0, bend.y * 0.5));
   vec3 irr = worldIrradiance(N);
   col *= irr * RECIPROCAL_PI;
   vec3 V = normalize(cameraPosition - wp);
-  float back = pow(max(dot(-V, uSunDir), 0.0), 4.0);
-  col += baseCol * uSunColor * back * t * 0.3;            // translucent tips against a low sun
+  float back = pow(max(dot(-V, uSunDir), 0.0), 3.0);
+  col += (baseCol + vec3(0.03, 0.03, 0.0)) * uSunColor * back * t * 0.6;   // translucent tips against a low sun
   col += vec3(1.0, 0.33, 0.06) * fire * (0.25 + t) * 1.3;  // burning blades glow
   vCol = col;
   #include <fog_vertex>

@@ -11,7 +11,7 @@ import { patchTerrainMaterial, visualTier } from './skyShared.js';
 export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
 // "Ember-dusk storybook" palette (sRGB hex). Visual-only constants owned by the world-visuals system.
 const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xd9c48e, 0xae8d5f, 0x5a6656].map((c) => new THREE.Color(c));
-const GRASS_COL = new THREE.Color(0x4f8a34), GRASS_DRY = new THREE.Color(0xb3a447), GRASS_LUSH = new THREE.Color(0x3f7a3a);
+const GRASS_COL = new THREE.Color(0x58893a), GRASS_DRY = new THREE.Color(0xb5a24b), GRASS_LUSH = new THREE.Color(0x44773b);
 const SCORCH = new THREE.Color(0x1d1613), ASH = new THREE.Color(0x4a4440), SNOW = new THREE.Color(0xe4f1f8), MUD = new THREE.Color(0x3d3024);
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 

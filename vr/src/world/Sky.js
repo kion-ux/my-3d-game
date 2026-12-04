@@ -14,15 +14,15 @@ const MOODS = {
   dusk: {
     zenith: 0x2a6681, mid: 0x86aaa6, horizon: 0xf8c79c, fog: 0xd9b49a, sunDisc: 0xfff3dc, sunGlow: 0xffa058,
     sunLight: 0xffc48a, hemiSky: 0xf2dcc4, hemiGround: 0x5e4a33, cloudLit: 0xffe0c2, cloudShade: 0x9f8398,
-    mountain: 0x5a6987, waterDeep: 0x1b4d5c, waterShallow: 0x4c968d, foam: 0xfff0e0,
-    sunIntensity: 2.5, hemiIntensity: 2.15, fogNear: 30, fogFar: 250, cloudCover: 0.46, stars: 0,
-    sunSize: 0.99935, glow: 1.0, sunElev: 11, sunAz: -38,
+    mountain: 0x46506e, waterDeep: 0x174a58, waterShallow: 0x3f8a84, foam: 0xfff0e0,
+    sunIntensity: 2.5, hemiIntensity: 2.15, fogNear: 18, fogFar: 190, cloudCover: 0.5, stars: 0,
+    sunSize: 0.99935, glow: 1.0, sunElev: 15, sunAz: -38,
   },
   day: {
     zenith: 0x347fc0, mid: 0x86bde0, horizon: 0xd8ecf0, fog: 0xc4dce4, sunDisc: 0xffffff, sunGlow: 0xfff0c8,
     sunLight: 0xfff1dc, hemiSky: 0xd6e8ff, hemiGround: 0x5f5a3c, cloudLit: 0xffffff, cloudShade: 0xa9b8c9,
     mountain: 0x7090a8, waterDeep: 0x1a5c74, waterShallow: 0x4cb0ac, foam: 0xffffff,
-    sunIntensity: 2.7, hemiIntensity: 1.8, fogNear: 45, fogFar: 300, cloudCover: 0.4, stars: 0,
+    sunIntensity: 2.7, hemiIntensity: 1.8, fogNear: 30, fogFar: 260, cloudCover: 0.45, stars: 0,
     sunSize: 0.99955, glow: 0.55, sunElev: 52, sunAz: 28,
   },
   storm: {
@@ -184,7 +184,7 @@ void main() {
   float sunK = max(dot(n, uSunDir), 0.0);
   vec3 base = uMountain * (0.72 + 0.55 * sunK);
   // atmospheric perspective: further layers and lower parts are hazier
-  float haze = clamp(vHaze + (1.0 - smoothstep(-8.0, 70.0, vWorld.y)) * 0.38, 0.0, 1.0);
+  float haze = clamp(vHaze + (1.0 - smoothstep(-8.0, 55.0, vWorld.y)) * 0.3, 0.0, 1.0);
   vec3 dir = normalize(vWorld - cameraPosition);
   vec3 hz = mix(uGround, mix(uHorizon, uMid, 0.25), smoothstep(0.0, 0.22, dir.y));
   hz += uSunGlow * pow(max(dot(dir, uSunDir), 0.0), 3.0) * 0.3 * uGlow;
@@ -197,9 +197,9 @@ void main() {
 function buildMountains(seed) {
   const rng = makeRng(seed ^ 0x5a17);
   const layers = [
-    { R: 150, n: 72, hMin: 26, hMax: 58, haze: 0.30 },
-    { R: 205, n: 64, hMin: 38, hMax: 84, haze: 0.52 },
-    { R: 268, n: 56, hMin: 56, hMax: 122, haze: 0.70 },
+    { R: 150, n: 72, hMin: 18, hMax: 44, haze: 0.16 },
+    { R: 205, n: 64, hMin: 28, hMax: 64, haze: 0.36 },
+    { R: 268, n: 56, hMin: 40, hMax: 92, haze: 0.55 },
   ];
   const pos = [], haze = [];
   const tri = (a, b, c, hz) => { pos.push(...a, ...b, ...c); haze.push(hz, hz, hz); };

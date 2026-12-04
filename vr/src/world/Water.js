@@ -69,12 +69,12 @@ void main() {
   float ndv = max(dot(N, V), 0.0);
   float fres = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-V, N);
-  vec3 sky = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, R.y));
+  vec3 sky = mix(uHorizon * 0.82, uZenith, smoothstep(0.0, 0.5, R.y));
   // ---- body colour: shallow turquoise over the bed, deep teal
   float shallow = 1.0 - smoothstep(0.0, 1.8, depth);
   vec3 body = mix(uDeep, uShallow, shallow);
   body *= 0.85 + 0.3 * n1.r;                                  // gentle colour shift
-  vec3 col = mix(body, sky, clamp(fres * 0.85, 0.0, 0.85));
+  vec3 col = mix(body, sky, clamp(fres, 0.0, 0.62));
   // ---- sun glints / sparkles
   float spec = pow(max(dot(R, uSunDir), 0.0), 220.0);
   float spark = smoothstep(0.72, 0.95, n2.a) * pow(max(dot(R, uSunDir), 0.0), 18.0);

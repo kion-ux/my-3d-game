@@ -6,8 +6,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = process.argv[2];
-if (!src) { console.error('usage: node tools/build-catalogue.mjs <journal.jsonl|arsenal.json>'); process.exit(1); }
+// args: one or more sources (journal.jsonl or arsenal.json; later sources win per kind), optional `--fixes fixes.json`
+// (array of { id, fix: { field: value } } patches applied after loading, e.g. from a design review).
+const argv = process.argv.slice(2);
+const fixIdx = argv.indexOf('--fixes');
+const fixesFile = fixIdx >= 0 ? argv.splice(fixIdx, 2)[1] : null;
+const sources = argv;
+if (!sources.length) { console.error('usage: node tools/build-catalogue.mjs <journal.jsonl|arsenal.json>... [--fixes fixes.json]'); process.exit(1); }
 
 const KINDS = ['spell', 'weapon', 'item', 'tool'];
 const CATEGORIES = {
@@ -33,12 +38,16 @@ const CORE = [
   { id: 'meteor', category: 'fire', name: '隕星', glyph: '星', color: '#ffb347', cost: 0, cooldown: 1, rarity: 5, ult: true, description: '必殺。魔法陣の地点へ隕石を落とす' },
 ].map((e) => ({ kind: 'spell', core: true, gesture: 'see docs/DESIGN.md', behaviour: 'core spell implemented in src/magic/spells', visuals: '', fun: '', ...e }));
 
-function loadLists(file) {
-  const text = fs.readFileSync(file, 'utf8');
-  if (file.endsWith('.json')) return JSON.parse(text).filter((e) => !e.core);
+function loadLists(files) {
   const labels = new Map(); // key/agentId -> label
   const results = new Map(); // label -> entries
-  for (const line of text.split('\n')) {
+  for (const file of files) {
+   const text = fs.readFileSync(file, 'utf8');
+   if (file.endsWith('.json')) {
+     for (const kind of KINDS) { const l = JSON.parse(text).filter((e) => !e.core && e.kind === kind); if (l.length) results.set(`design:${kind}`, l); }
+     continue;
+   }
+   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
     let o; try { o = JSON.parse(line); } catch { continue; }
     if (o.type === 'started') { if (o.key) labels.set(o.key, o.label); if (o.agentId) labels.set(o.agentId, o.label); }
@@ -49,6 +58,7 @@ function loadLists(file) {
       const entries = v && v.entries;
       if (label && Array.isArray(entries) && entries.length) results.set(label, entries);
     }
+   }
   }
   const out = [];
   for (const kind of KINDS) {
@@ -63,8 +73,11 @@ const snake = (s) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g,
 const problems = [];
 const seen = new Set(CORE.map((e) => e.id));
 const entries = [...CORE];
-for (const raw of loadLists(src)) {
-  const e = { ...raw };
+const fixes = new Map();
+if (fixesFile) for (const f of JSON.parse(fs.readFileSync(fixesFile, 'utf8'))) if (f && f.id && f.fix) fixes.set(f.id, { ...(fixes.get(f.id) || {}), ...f.fix });
+for (const raw of loadLists(sources)) {
+  const e = { ...raw, ...(fixes.get(raw.id) || {}) };
+  if (fixes.has(raw.id)) problems.push(`review fix applied: ${raw.id} (${Object.keys(fixes.get(raw.id)).join(', ')})`);
   e.id = snake(e.id) || snake(e.name);
   if (!KINDS.includes(e.kind)) { problems.push(`bad kind ${e.id}`); continue; }
   if (!CATEGORIES[e.kind].includes(e.category)) {

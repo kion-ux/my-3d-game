@@ -164,8 +164,8 @@ H.run('pieces', async () => {
     // ------------------------------------------------------------ diagonal rift cut
     const cut = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, P = g.pieces, S = window.__pt;
-      const n = new T.Vector3(0.75, 1, 0.15).normalize().applyQuaternion(S.q);
-      const c = new T.Vector3(0, 2.6, 0).applyQuaternion(S.q).add(S.C);
+      const n = new T.Vector3(0.75, 1, 0.1).normalize().applyQuaternion(S.q);   // stays above ground over the footprint
+      const c = new T.Vector3(0, 2.95, 0).applyQuaternion(S.q).add(S.C);
       const plane = new T.Plane().setFromNormalAndCoplanarPoint(n, c);
       S.plane = plane;
       // remember uncut static pieces clearly above the plane

@@ -1,0 +1,350 @@
+// Player rig: dolly (play-space origin), camera (head), two hands with unified button state.
+// Works in immersive-vr (Quest Touch controllers via xr-standard gamepads) and in flat desktop mode
+// (mouse + keyboard drive the same Hand objects). Gameplay code ONLY reads Hand / Rig fields.
+import * as THREE from 'three';
+import { clamp, damp } from './math.js';
+
+const HIST = 32;            // hand position history samples
+const _m = new THREE.Matrix4();
+const _v = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _qInv = new THREE.Quaternion();
+const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const AIM_OFFSET_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55, 0, 0)); // flat-mode aim tilt
+
+export class Button {
+  constructor() { this.value = 0; this.pressed = false; this.down = false; this.up = false; this.held = 0; this.consumed = false; }
+  set(pressed, value, dt) {
+    const was = this.pressed;
+    this.value = value; this.pressed = pressed;
+    this.down = pressed && !was; this.up = !pressed && was;
+    this.held = pressed ? this.held + dt : 0;
+    if (!pressed) this.consumed = false;
+  }
+  /** Mark as used (e.g. by the UI) so gameplay ignores it until released. */
+  consume() { this.consumed = true; this.down = false; }
+  get active() { return this.pressed && !this.consumed; }
+  get fresh() { return this.down && !this.consumed; }
+}
+
+export class Hand {
+  constructor(rig, side) {
+    this.rig = rig;
+    this.side = side;                    // 'left' | 'right'
+    this.connected = false;
+    this.pos = new THREE.Vector3();      // world grip position
+    this.quat = new THREE.Quaternion();  // world grip orientation
+    this.aimPos = new THREE.Vector3();   // world target-ray origin
+    this.aimDir = new THREE.Vector3(0, 0, -1); // world target-ray direction (unit)
+    this.aimQuat = new THREE.Quaternion();
+    this.vel = new THREE.Vector3();      // world-axis velocity relative to the rig (m/s), smoothed
+    this.speed = 0;
+    this.localPos = new THREE.Vector3(); // position in rig (dolly) space
+    this.buttons = {
+      trigger: new Button(), grip: new Button(), primary: new Button(), secondary: new Button(),
+      stick: new Button(), thumbrest: new Button(),
+    };
+    this.stick = new THREE.Vector2();
+    /** Root object placed at the grip pose every frame: attach hand/wand visuals here. */
+    this.root = new THREE.Group();
+    this.root.name = `hand-${side}`;
+    this.aimRoot = new THREE.Group();
+    this.source = null;
+    this.gamepad = null;
+    this._hist = new Float32Array(HIST * 4);   // local x,y,z,t
+    this._histHead = 0;
+    this._histCount = 0;
+    this._prevLocal = new THREE.Vector3();
+    this._hasPrev = false;
+    this.hapticEnabled = true;
+  }
+
+  /** Pulse haptics (0..1, ms). No-op in flat mode or when unsupported. */
+  haptic(intensity = 0.5, ms = 40) {
+    if (!this.hapticEnabled) return;
+    const gp = this.gamepad;
+    if (!gp) return;
+    try {
+      const a = gp.hapticActuators && gp.hapticActuators[0];
+      if (a && a.pulse) { a.pulse(clamp(intensity, 0, 1), ms); return; }
+      if (gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+        gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: intensity, weakMagnitude: intensity });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  _pushHistory(t) {
+    const i = this._histHead * 4, h = this._hist;
+    h[i] = this.localPos.x; h[i + 1] = this.localPos.y; h[i + 2] = this.localPos.z; h[i + 3] = t;
+    this._histHead = (this._histHead + 1) % HIST;
+    if (this._histCount < HIST) this._histCount++;
+  }
+
+  /** World position the hand had `secondsAgo` ago (expressed in the CURRENT rig frame). */
+  pastPosition(secondsAgo, out) {
+    const h = this._hist, now = this.rig.time;
+    let best = -1;
+    for (let k = 1; k <= this._histCount; k++) {
+      const idx = ((this._histHead - k) % HIST + HIST) % HIST;
+      best = idx;
+      if (now - h[idx * 4 + 3] >= secondsAgo) break;
+    }
+    if (best < 0) return out.copy(this.pos);
+    out.set(h[best * 4], h[best * 4 + 1], h[best * 4 + 2]);
+    return out.applyMatrix4(this.rig.dolly.matrixWorld);
+  }
+
+  resetHistory() { this._histCount = 0; this._hasPrev = false; this.vel.set(0, 0, 0); this.speed = 0; }
+
+  _updateKinematics(dt, t) {
+    // local position relative to the rig
+    _qInv.copy(this.rig.dolly.quaternion).invert();
+    this.localPos.copy(this.pos).sub(this.rig.dolly.position).applyQuaternion(_qInv);
+    if (this._hasPrev && dt > 0) {
+      _v.copy(this.localPos).sub(this._prevLocal).divideScalar(dt).applyQuaternion(this.rig.dolly.quaternion);
+      if (_v.lengthSq() > 40 * 40) _v.setLength(40);   // tracking glitch guard
+      this.vel.lerp(_v, 1 - Math.exp(-dt * 30));
+    }
+    this.speed = this.vel.length();
+    this._prevLocal.copy(this.localPos);
+    this._hasPrev = true;
+    this._pushHistory(t);
+    this.root.position.copy(this.pos);
+    this.root.quaternion.copy(this.quat);
+    this.aimRoot.position.copy(this.aimPos);
+    this.aimRoot.quaternion.copy(this.aimQuat);
+  }
+}
+
+export class Rig {
+  constructor(game) {
+    this.game = game;
+    this.renderer = game.renderer;
+    this.dolly = new THREE.Group();
+    this.dolly.name = 'dolly';
+    this.camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 400);
+    this.dolly.add(this.camera);
+    this.head = new THREE.Vector3();        // world head (eye centre) position
+    this.headQuat = new THREE.Quaternion(); // world head orientation
+    this.headForward = new THREE.Vector3(0, 0, -1);
+    this.headYaw = 0;
+    this.time = 0;
+    this.hands = { left: new Hand(this, 'left'), right: new Hand(this, 'right') };
+    this.xrControllers = [];
+    this.mode = 'flat';                     // 'flat' | 'xr'
+    // global actions (rebuilt every frame)
+    this.move = new THREE.Vector2();        // x = right, y = forward
+    this.turnSnap = 0;                      // -1 / 0 / +1 this frame (positive = turn right)
+    this.turnSmooth = 0;                    // -1..1 stick value
+    this.jump = new Button();
+    this.sprint = false;
+    this.menu = new Button();
+    this.slotKey = 0;                       // flat: digit pressed this frame (1..9), 0 = none
+    this.slotShift = false;
+    this._stickTurnLatch = false;
+    // flat-mode state
+    this.flat = { yaw: 0, pitch: 0, keys: new Set(), mouse: [false, false, false], wheel: 0, locked: false, lagL: new THREE.Vector3(), lagR: new THREE.Vector3(), mdx: 0, mdy: 0 };
+    this.eyeHeight = 1.62;
+    this.inputBlocked = false;              // set by UI when a modal menu owns the input
+  }
+
+  init(scene) {
+    scene.add(this.dolly);
+    scene.add(this.hands.left.root, this.hands.right.root, this.hands.left.aimRoot, this.hands.right.aimRoot);
+    this.camera.position.set(0, this.eyeHeight, 0);
+    const xr = this.renderer.xr;
+    for (let i = 0; i < 2; i++) {             // always create 0 AND 1 (three quirk)
+      const ray = xr.getController(i), grip = xr.getControllerGrip(i);
+      this.dolly.add(ray, grip);
+      const c = { ray, grip, hand: null };
+      ray.addEventListener('connected', (e) => {
+        const side = e.data.handedness === 'left' ? 'left' : 'right';
+        c.hand = this.hands[side];
+        c.hand.source = e.data; c.hand.gamepad = e.data.gamepad || null; c.hand.connected = true;
+        c.hand.resetHistory();
+      });
+      ray.addEventListener('disconnected', () => {
+        if (c.hand) { c.hand.connected = false; c.hand.source = null; c.hand.gamepad = null; }
+        c.hand = null;
+      });
+      this.xrControllers.push(c);
+    }
+    xr.addEventListener('sessionstart', () => { this.mode = 'xr'; this.camera.position.set(0, 0, 0); });
+    xr.addEventListener('sessionend', () => { this.mode = 'flat'; this.camera.position.set(0, this.eyeHeight, 0); this.camera.quaternion.identity(); });
+    this._bindFlat();
+  }
+
+  _bindFlat() {
+    const f = this.flat, el = this.renderer.domElement;
+    addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      f.keys.add(e.code);
+      if (e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1 && n <= 9) { this.slotKey = n; this.slotShift = e.shiftKey; } }
+      if (e.code === 'Tab') e.preventDefault();
+    });
+    addEventListener('keyup', (e) => f.keys.delete(e.code));
+    addEventListener('blur', () => { f.keys.clear(); f.mouse[0] = f.mouse[1] = f.mouse[2] = false; });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('mousedown', (e) => {
+      if (this.mode !== 'flat') return;
+      if (!f.locked && this.game.wantsPointerLock && this.game.wantsPointerLock()) { el.requestPointerLock?.(); }
+      f.mouse[e.button] = true;
+    });
+    addEventListener('mouseup', (e) => { f.mouse[e.button] = false; });
+    addEventListener('wheel', (e) => { f.wheel += Math.sign(e.deltaY); }, { passive: true });
+    document.addEventListener('pointerlockchange', () => { f.locked = document.pointerLockElement === el; });
+    addEventListener('mousemove', (e) => {
+      if (!f.locked) return;
+      f.mdx += e.movementX; f.mdy += e.movementY;
+    });
+  }
+
+  get isXR() { return this.mode === 'xr'; }
+
+  /** Called at the top of the frame (before any gameplay). */
+  update(dt, frame) {
+    this.time += dt;
+    this.dolly.updateMatrixWorld(true);
+    if (this.isXR) this._updateXR(dt);
+    else this._updateFlat(dt);
+    this.headForward.set(0, 0, -1).applyQuaternion(this.headQuat);
+    this.headYaw = Math.atan2(-this.headForward.x, -this.headForward.z);
+    for (const side of ['left', 'right']) this.hands[side]._updateKinematics(dt, this.time);
+  }
+
+  _updateXR(dt) {
+    const xr = this.renderer.xr;
+    xr.updateCamera(this.camera);
+    const cams = xr.getCamera().cameras;
+    if (cams.length >= 2) {
+      _v.setFromMatrixPosition(cams[0].matrixWorld);
+      _v2.setFromMatrixPosition(cams[1].matrixWorld);
+      this.head.addVectors(_v, _v2).multiplyScalar(0.5);
+      this.headQuat.setFromRotationMatrix(cams[0].matrixWorld);
+    } else {
+      this.camera.getWorldPosition(this.head);
+      this.camera.getWorldQuaternion(this.headQuat);
+    }
+    for (const c of this.xrControllers) {
+      const hand = c.hand;
+      if (!hand) continue;
+      c.grip.matrixWorld.decompose(hand.pos, hand.quat, _v);
+      c.ray.matrixWorld.decompose(hand.aimPos, hand.aimQuat, _v);
+      hand.aimDir.set(0, 0, -1).applyQuaternion(hand.aimQuat);
+      const gp = hand.gamepad;
+      const b = hand.buttons;
+      if (gp) {
+        const B = gp.buttons;
+        const bt = (i) => (B[i] ? B[i] : NULL_BTN);
+        b.trigger.set(bt(0).value > 0.55 || (bt(0).pressed && bt(0).value === 0), bt(0).value, dt);
+        b.grip.set(bt(1).value > 0.5 || (bt(1).pressed && bt(1).value === 0), bt(1).value, dt);
+        b.stick.set(bt(3).pressed, bt(3).value, dt);
+        b.primary.set(bt(4).pressed, bt(4).value, dt);
+        b.secondary.set(bt(5).pressed, bt(5).value, dt);
+        b.thumbrest.set(bt(6).touched || bt(6).pressed, 0, dt);
+        const ax = gp.axes;
+        const sx = ax.length >= 4 ? (ax[2] || 0) : (ax[0] || 0);
+        const sy = ax.length >= 4 ? (ax[3] || 0) : (ax[1] || 0);
+        hand.stick.set(Math.abs(sx) > 0.12 ? sx : 0, Math.abs(sy) > 0.12 ? -sy : 0); // y: forward = +
+      }
+    }
+    const L = this.hands.left, R = this.hands.right;
+    this.move.copy(L.stick);
+    if (this.move.lengthSq() > 1) this.move.normalize();
+    this.sprint = L.buttons.stick.pressed || this.move.length() > 0.97 && L.buttons.stick.held > 0;
+    // turn
+    const rx = R.stick.x;
+    this.turnSnap = 0;
+    if (!this._stickTurnLatch && Math.abs(rx) > 0.7) { this.turnSnap = Math.sign(rx); this._stickTurnLatch = true; }
+    if (Math.abs(rx) < 0.35) this._stickTurnLatch = false;
+    this.turnSmooth = Math.abs(rx) > 0.2 ? rx : 0;
+    this.jump.set(R.buttons.secondary.pressed, 0, dt);
+    this.menu.set(L.buttons.secondary.pressed, 0, dt);
+    if (this.inputBlocked) { this.move.set(0, 0); this.turnSnap = 0; this.turnSmooth = 0; }
+  }
+
+  _updateFlat(dt) {
+    const f = this.flat, k = f.keys;
+    // look
+    const sens = 0.0022;
+    f.yaw -= f.mdx * sens; f.pitch -= f.mdy * sens;
+    f.pitch = clamp(f.pitch, -1.45, 1.45);
+    const lookDX = f.mdx, lookDY = f.mdy;
+    f.mdx = 0; f.mdy = 0;
+    if (k.has('ArrowLeft')) f.yaw += 2.2 * dt;
+    if (k.has('ArrowRight')) f.yaw -= 2.2 * dt;
+    _e.set(f.pitch, f.yaw, 0, 'YXZ');
+    this.camera.quaternion.setFromEuler(_e);
+    this.camera.position.set(0, this.eyeHeight, 0);
+    this.camera.updateMatrixWorld(true);
+    this.camera.getWorldPosition(this.head);
+    this.camera.getWorldQuaternion(this.headQuat);
+    // move
+    let mx = 0, my = 0;
+    if (k.has('KeyW') || k.has('ArrowUp')) my += 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) my -= 1;
+    if (k.has('KeyD')) mx += 1;
+    if (k.has('KeyA')) mx -= 1;
+    this.move.set(mx, my);
+    if (this.move.lengthSq() > 1) this.move.normalize();
+    this.sprint = k.has('ShiftLeft') || k.has('ShiftRight');
+    this.turnSnap = 0; this.turnSmooth = 0;
+    this.jump.set(k.has('Space'), 0, dt);
+    this.menu.set(k.has('Tab') || k.has('KeyM') || k.has('Escape') && !f.locked, 0, dt);
+    // hands: offsets in head space, lagging behind fast look motion so swings produce velocity
+    const L = this.hands.left, R = this.hands.right;
+    L.connected = R.connected = true;
+    const swingX = clamp(-lookDX * 0.004, -0.5, 0.5), swingY = clamp(lookDY * 0.004, -0.4, 0.4);
+    for (const hand of [L, R]) {
+      const sx = hand.side === 'left' ? -1 : 1;
+      const lag = hand.side === 'left' ? f.lagL : f.lagR;
+      lag.x = damp(lag.x, swingX, 6, dt); lag.y = damp(lag.y, swingY, 6, dt);
+      _v.set(0.22 * sx + lag.x, -0.28 + lag.y, -0.42).applyQuaternion(this.headQuat).add(this.head);
+      hand.pos.copy(_v);
+      hand.quat.copy(this.headQuat).multiply(AIM_OFFSET_Q);
+      hand.aimPos.copy(hand.pos);
+      // aim at the crosshair point 30 m ahead so both hands converge on the screen centre
+      _v2.set(0, 0, -30).applyQuaternion(this.headQuat).add(this.head);
+      hand.aimDir.copy(_v2).sub(hand.pos).normalize();
+      _m.lookAt(hand.aimPos, _v2, _v.set(0, 1, 0));
+      hand.aimQuat.setFromRotationMatrix(_m);
+    }
+    const b = R.buttons, a = L.buttons;
+    b.trigger.set(f.mouse[0], f.mouse[0] ? 1 : 0, dt);
+    a.trigger.set(f.mouse[2], f.mouse[2] ? 1 : 0, dt);
+    b.grip.set(k.has('KeyE'), k.has('KeyE') ? 1 : 0, dt);
+    a.grip.set(k.has('KeyQ'), k.has('KeyQ') ? 1 : 0, dt);
+    b.primary.set(k.has('KeyF'), 0, dt);
+    a.primary.set(k.has('KeyG'), 0, dt);
+    b.secondary.set(false, 0, dt); a.secondary.set(false, 0, dt);
+    b.stick.set(f.mouse[1], 0, dt); a.stick.set(false, 0, dt);
+    // mouse wheel acts like the right stick horizontally (spell wheel scrolling)
+    R.stick.set(f.wheel > 0 ? 1 : f.wheel < 0 ? -1 : 0, 0); L.stick.set(0, 0);
+    f.wheel = 0;
+    if (this.inputBlocked) this.move.set(0, 0);
+  }
+
+  /** Clear per-frame one-shot inputs (call at the very end of the frame). */
+  endFrame() { this.slotKey = 0; this.slotShift = false; }
+
+  /** Rotate the play space around the head by `angle` radians (positive = turn right). */
+  turn(angle) {
+    const p = this.dolly.position, h = this.head;
+    const a = -angle, c = Math.cos(a), s = Math.sin(a);
+    const dx = p.x - h.x, dz = p.z - h.z;
+    p.x = h.x + dx * c + dz * s; p.z = h.z - dx * s + dz * c;
+    this.dolly.rotation.y += a;
+    this.dolly.updateMatrixWorld(true);
+    if (!this.isXR) this.flat.yaw += 0; // flat yaw is independent of dolly
+    this.hands.left.resetHistory(); this.hands.right.resetHistory();
+  }
+
+  /** Head position relative to the dolly, in dolly-local XZ (for the body capsule). */
+  headLocal(out) {
+    _q.copy(this.dolly.quaternion).invert();
+    return out.copy(this.head).sub(this.dolly.position).applyQuaternion(_q);
+  }
+}
+
+const NULL_BTN = { pressed: false, touched: false, value: 0 };

@@ -1,0 +1,104 @@
+# MAGIA FRACTA（マギア・フラクタ）— Game Design
+
+Original WebXR VR game for Meta Quest 3S (Meta Quest Browser). Physics-driven magic: every spell physically
+changes the world. Modes: **Sandbox**, **PvE (迎撃戦 / wave defence + colossus boss)**, **PvP vs AI (決闘)**,
+**Online PvP (2–4 players, room code)**. UI in Japanese. All assets procedural (geometry, canvas textures, WebAudio synthesis).
+
+Originality rule: never use names/visuals from other games or anime (forbidden examples: "Small Magic", "Domain
+Expansion", "Malevolent Shrine", "Mahoraga", "Compline"). Our names below are original.
+
+## Pillars
+1. **The world is the weapon** — houses, towers, trees and the ground itself break, slice, burn, freeze and fly.
+   Debris is grabbable (telekinesis) and thrown back as ammunition.
+2. **Hands-first casting** — each hand holds its own spell; casting uses real motion (throw, swing, push, raise).
+3. **Systemic elements** — fire spreads through grass and wood (wind pushes it), water/wet conducts lightning,
+   frost freezes water into walkable ice and makes things brittle, gusts fan flames and deflect projectiles.
+4. **Readable, comfortable VR** — world-space effects, haptics, audio; no screen shake, no full-screen flashes,
+   no forced camera motion; snap turn + optional comfort vignette.
+
+## Art direction (original)
+"Ember-dusk storybook": soft low-poly meadow island at late afternoon — warm peach sky gradient to teal zenith,
+long hazy fog, ochre/green rolling hills, a winding river, a small village of plaster-and-timber houses with
+terracotta and slate roofs, a stone watchtower, a windmill, broken ruins of pale stone, round deciduous trees
+and dark pines. Magic palette: each element has a signature colour (fire amber, frost cyan, storm violet-white,
+earth ochre, void indigo, rift crimson-gold). Fresh cut faces show a lighter "inner" colour so slices read clearly.
+
+## Controls
+### Quest (Touch Plus)
+| Input | Action |
+|---|---|
+| Left stick | Move (head-relative). Click = sprint |
+| Right stick L/R | Snap turn 30° (smooth turn option) |
+| B (right) | Jump |
+| Trigger (each hand) | Cast that hand's spell (hold / release / swing depending on spell) |
+| Grip (each hand) | Telekinesis: point at debris/small enemy, grab, swing + release to throw |
+| A / X (hold) | Spell wheel for that hand: move the hand (or stick) toward a spell, release to equip |
+| Y (left) | Pause / wrist menu |
+| Both triggers with hands together, then pull apart | Fusion cast (combines both hands' spells) |
+| Point at UI + trigger | Menu interaction (laser) |
+### Desktop (flat fallback)
+WASD move, mouse look (pointer lock), Space jump, Shift sprint, LMB = right-hand cast, RMB = left-hand cast,
+E / Q = right / left telekinesis, 1–9 = equip spell on right hand (Shift+1–9 = left hand), F / G = spell wheel
+right / left, mouse wheel cycles right-hand spell, Tab / M = menu. Mouse motion while holding a cast swings the hand
+(the flat rig lets hands lag behind fast look motion, producing hand velocity for swing gestures).
+
+## Resources
+- HP 100 (regen 2/s after 6 s without damage), Mana 100 (regen 14/s after 0.6 s), Ultimate charge 0–1
+  (gained by dealing damage: +1 per 400 damage dealt, see WorldFX.damage).
+- Status effects (seconds): burn (6 dps, removed by water/wet/cold), frozen (move ×0.45; brittle: impact/blast ×1.5),
+  wet (shock ×1.6, cannot ignite), shock (brief).
+
+## Spells (each hand equips one; ids are stable API names)
+| id | Name | Glyph | Colour | Cost | Gesture / behaviour |
+|---|---|---|---|---|---|
+| `fireball` | 火球 | 火 | #ff7a2a | 12 | Hold trigger: orb grows (0.6 s). Release: thrown with hand velocity if the hand moves > 1.5 m/s (throw), otherwise launched along aim. Explodes: r 3.2, 28 dmg, impulse, ignites, small crater 0.4 m. |
+| `lightning` | 雷撃 | 雷 | #c9b8ff | 15 | Tap: instant bolt along aim (40 m) to first hit; chains to up to 3 hostiles within 7 m; ×1.6 vs wet; water conducts. 20 dmg. Holding = continuous arc 25 mana/s. |
+| `frost` | 氷霜 | 氷 | #8fe3ff | 10 /s | Hold: cone (8 m, 30°) of frost: freezes water into ice sheets (walkable, breakable pieces), extinguishes fire, frosts ground, slows → freezes enemies. Quick tap: ice shard projectile (pierces, 14 dmg). |
+| `gust` | 突風 | 風 | #d8f5e6 | 10 | Push palm (trigger) — cone impulse 10 m: knocks debris/enemies/players, deflects projectiles, fans fire downwind. Pull hand back toward body while holding = pull variant. |
+| `rift` | 断界 | 断 | #ff3b4e | 25 | Hold trigger and SWING the hand (> 2.2 m/s). Release (or at swing end) spawns a crescent blade on the swing plane that flies forward 45 m at 38 m/s, slicing every piece it passes (houses, trees, enemies) along that plane and cutting a trench in the ground. 45 dmg. The signature spell. |
+| `earth` | 隆起 | 岩 | #d0a060 | 15 | Point at ground, trigger: a stone pillar erupts (raises terrain + spawns stone blocks), launching anything above it. Hold and drag sideways to raise a wall (up to 6 segments). |
+| `gravity` | 重力核 | 重 | #8a6bff | 30 | Throw a void core: it stops where it lands/after 14 m and pulls debris, enemies and projectiles for 3.5 s, then bursts outward (30 dmg). |
+| `ward` | 結界 | 盾 | #ffe9a8 | 4 /s | Hold: hexagonal barrier in front of the hand blocks projectiles and debris. Block within 0.2 s of raising = **parry**: projectile is reflected back at its caster. |
+| `meteor` | 隕星 | 星 | #ffb347 | Ultimate (needs charge 1.0) | Point at ground and trigger: rune circle appears, sky darkens to an ember dusk, after 1.6 s a meteor strikes: r 9 explosion, 90 dmg centre, big crater, wide fire. |
+| `summon` | 召喚：石守 | 召 | #9ad07a | 45 | Raise a stone guardian ally (golem, 40 s) at the pointed spot; it fights hostiles. Max 2. |
+
+Telekinesis (both grips, always available, 0 mana): grab any dynamic piece (or knock a static piece loose if
+its mass < 600 kg), small enemies (wisps, soldiers when frozen) — hold it floating 1.2 m in front of the hand,
+it follows hand motion; release while swinging = throw with hand velocity × 2.4 (+ aim assist). Thrown objects
+deal impact damage = impulse based (see Pieces contract). Two grips on the same object = heavier objects (up to 2500 kg).
+
+### Fusions (both hands together, both triggers, pull apart)
+| pair | fusion |
+|---|---|
+| fireball + gust | 炎嵐 firestorm: moving fire tornado for 5 s, pulls debris, ignites path |
+| frost + lightning | 雷氷 storm shards: fan of 7 ice shards that chain lightning on hit |
+| earth + gravity | 岩核 meteor-lite: rips 6 boulders from the ground and hurls them along aim |
+| rift + rift | 十字断 cross cut: two perpendicular blades |
+| any other | doubled version of the right-hand spell (cost ×1.5) |
+
+## Enemies (PvE) — all built from blocks so they break physically
+| id | name | HP | Behaviour |
+|---|---|---|---|
+| `golem` | 石兵 (stone soldier, 1.9 m) | 60 | Walks to nearest hostile, punches (12 dmg, knockback). Dies → its blocks become debris. Slicing splits it in two halves. |
+| `wisp` | 火霊 (ember wisp, flying) | 30 | Hovers 3–6 m up, strafes, shoots small fireballs (8 dmg, ignites). Telekinesis-grabbable. Water/frost kills fast. |
+| `brute` | 岩投げ (boulder thrower, 3 m) | 160 | Rips a boulder from the ground (crater), throws it in an arc (25 dmg + debris). Slow. |
+| `colossus` | 巨像ガルム (boss, ~11 m) | 4 cores × 300 | Built from ~120 blocks. Attacks: stomp (telegraphed ring → crater + shockwave), arm sweep, boulder throw, summons golems. Each arm/leg has a glowing core: destroying it detaches the limb as physical debris. Rift through a weakened limb severs it. Phase 2 at 50%: sky turns crimson, faster. |
+| `rival` | 魔導士 (AI mage, same spell system as the player) | 100 | Duel AI: keeps 12–25 m, strafes, uses cover, wards incoming projectiles, throws debris with telekinesis, raises earth walls. |
+| `dummy` | 木人 (training dummy) | ∞ (resets) | Sandbox target showing damage numbers. |
+
+## Modes
+- **Title** (`title`): calm village at dusk, floating main menu panel; light ambient magic.
+- **Sandbox** (`sandbox`): all spells, infinite mana toggle, god mode toggle, spawn menu (enemies, dummies,
+  structures: house / tower / wall / ruins / windmill / tree / pine / crate stack / boulder), world toggles
+  (gravity 1 / 0.4 / 0, time 1 / 0.5 / 0.2, fire spread on/off, sky mood), "reset world".
+- **PvE 迎撃戦** (`pve`): defend the village. Waves 1–5 escalate (golems → wisps → brutes), wave 6 = Colossus.
+  Between waves 8 s rest + HP refill 50%. Score = damage + kills; result panel with rank.
+- **Duel 決闘** (`duel`): vs AI rival mage, best of 3 rounds, arena = village plaza; round reset rebuilds nearby structures.
+- **Online 対戦** (`online`): host creates room (6-char code), 1–3 friends join. Free-for-all, first to 5 kills
+  (or 6 min). Same world seed; spells and world edits replicated; debris simulated locally.
+
+## Numbers (balance starting point)
+Projectiles speed: fireball 24 m/s (+throw), ice shard 40 m/s, enemy fireball 16 m/s, boulder arc 18 m/s.
+Debris impact damage = clamp((impulse − 60) × 0.12, 0, 45) where impulse = |Δv|·m (kg·m/s).
+Piece break threshold: material.strength (impulse) — stone 900, brick 700, wood 450, plank 250, thatch 120,
+plaster 300, ice 200, crystal 350, leaves 60, earth 300.

@@ -1,0 +1,29 @@
+/* Boot overlay + flat-mode DOM HUD. The UI system (ui/*.js) owns #hud-root contents. */
+:root { --ink: #f4ecdc; --gold: #f2c46d; --ember: #ff7a35; --bg: #0d0b14; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; color: var(--ink);
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif; }
+canvas { display: block; }
+#boot { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50;
+  background: radial-gradient(ellipse at 50% 35%, rgba(60, 30, 80, .85), rgba(8, 6, 14, .96) 70%); transition: opacity .4s; }
+#boot.hidden { opacity: 0; pointer-events: none; }
+.boot-card { text-align: center; max-width: 560px; padding: 32px; }
+.boot-sigil { width: 120px; height: 120px; margin: 0 auto 8px; border-radius: 50%;
+  border: 2px solid var(--gold); box-shadow: 0 0 30px rgba(255, 160, 70, .5), inset 0 0 24px rgba(255, 160, 70, .4);
+  background: conic-gradient(from 0deg, transparent 0 20deg, rgba(242,196,109,.5) 20deg 22deg, transparent 22deg 60deg, rgba(242,196,109,.5) 60deg 62deg, transparent 62deg 100deg);
+  animation: spin 18s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+h1 { font-family: Georgia, "Times New Roman", serif; letter-spacing: .18em; font-size: 44px; margin: 8px 0 0; color: var(--gold);
+  text-shadow: 0 0 18px rgba(255, 140, 60, .6); }
+.boot-sub { opacity: .85; margin: 6px 0 24px; }
+#boot-progress { height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+#boot-progress.done { display: none; }
+#boot-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--ember), var(--gold)); transition: width .2s; }
+#boot-label { font-size: 13px; opacity: .7; min-height: 1.2em; }
+.boot-buttons { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.boot-buttons button { font: inherit; font-size: 20px; padding: 14px 20px; border-radius: 10px; border: 1px solid var(--gold);
+  background: linear-gradient(180deg, #ff9a4a, #d9581f); color: #fff; cursor: pointer; font-weight: 700; letter-spacing: .05em; }
+.boot-buttons button.secondary { background: rgba(255,255,255,.06); color: var(--ink); font-size: 16px; }
+.boot-buttons button:disabled { opacity: .35; cursor: not-allowed; }
+#boot-note { font-size: 13px; opacity: .75; margin-top: 14px; line-height: 1.6; }
+#hud-root { position: fixed; inset: 0; pointer-events: none; z-index: 10; }

@@ -1,0 +1,224 @@
+# MAGIA FRACTA — System Contracts (the API every module must implement / may rely on)
+
+Project root: `/home/user/my-3d-game/vr` (Vite, ES modules, plain JS). Read `docs/DESIGN.md` for the game design.
+Library cheat sheets (verified): `/tmp/claude-0/s/896674506612/scratchpad/kb/three-r187.md`, `.../kb/rapier-0.21.md`.
+
+## 0. Ground rules (all modules)
+- **File ownership.** Each agent edits ONLY the files its brief assigns (plus new files in its own folders and its
+  own tests). Shared core files (`src/core/*`, `src/physics/*`, `src/player/*`, `src/magic/WorldFX.js`,
+  `src/main.js`, `index.html`, `package.json`, `docs/*`) are owned by the lead: if you need a change there, describe it
+  precisely in your final report (exact code) instead of editing. No new npm dependencies.
+- Every system is a class `export class X { constructor(game) {...}; init(scene) {...}; update(dt) {...} }` loaded by
+  `src/core/Game.js` (see `SYSTEMS` there). `init` may be async. A system that throws during load/init is replaced by
+  a null proxy, so **always call other systems defensively** (`game.fire?.ignite?.(...)`) and never assume optional
+  systems exist at construction time (they exist by `init`).
+- **No per-frame allocations in hot paths** (reuse module-level `THREE.Vector3` temporaries; pools; typed arrays).
+- **Draw-call discipline** (no multiview in three r187 WebGLRenderer: every draw call is paid twice in VR):
+  one InstancedMesh / BatchedMesh / merged mesh per material family; `frustumCulled = false` on pooled
+  instanced/batched meshes; target < 80 draw calls per eye for the whole frame.
+- No post-processing, no shadow maps, no `scene.environment`. Lambert for lit world, Basic/ShaderMaterial for FX.
+  `transparent: true, depthWrite: false` + explicit `renderOrder` for every FX material. Create all materials at
+  init and never dispose them during play. `CanvasTexture.colorSpace = THREE.SRGBColorSpace`.
+- Use `game.rng` (seeded) for gameplay randomness that must agree between network peers (world generation);
+  `Math.random()` is fine for cosmetic effects.
+- Comments and identifiers in English; player-facing strings in Japanese (`src/ui/strings.js` holds shared ones).
+- VR comfort: never move/rotate the camera or dolly except via `player.teleport` / locomotion; no screen shake;
+  no full-screen flashes; use haptics (`hand.haptic(intensity, ms)`), audio and world-space VFX for feedback.
+- Rapier rules (see kb): never mutate the world inside query callbacks; never use a removed body/collider (only
+  through `game.physics.removeBody/removeCollider`); scene queries see the world as of the last step.
+
+## 1. Game object (`src/core/Game.js`)
+```
+game.params (URLSearchParams) game.seed game.rng() game.settings game.saveSettings() game.quality game.qualityName
+game.time = { now (game seconds, scaled), dt, real, frame, scale (time scale, sandbox), paused }
+game.renderer (THREE.WebGLRenderer, xr.enabled) game.scene game.camera (= rig.camera) game.rig
+game.physics game.events game.terrain game.player game.worldFX
+game.sky game.water game.grass game.fire game.particles game.vfx game.audio game.pieces game.worldgen
+game.projectiles game.spells game.telekinesis game.actors game.net game.modes game.ui
+game.combatants() -> reused array of living combatants (player, actors.list alive, net.remotes alive)
+game.isHostile(a, b) -> bool (teams differ, or friendlyFire)
+game.reportError(where, err)
+window.__game (debug/test): step(n, dt), resume(), state(), look(yaw, pitch), teleport(x,y,z,yaw), press(code, down),
+  mouse(button, down), swing(dx, dy), game, THREE, errors
+```
+Frame order (`Game.frame`): rig.update → ui.update → [if not paused] player.update → spells.update →
+telekinesis.update → actors.update → projectiles.update → modes.update → worldFX.update → net.update →
+physics.step → pieces.postStep → actors.postStep → projectiles.postStep → terrain.update → fire.update(gdt) →
+grass.update → water.update → particles.update(gdt) → vfx.update(gdt, realDt) → sky.update → audio.update →
+ui.lateUpdate → render → rig.endFrame. (`gdt` = dt × time.scale; ui/rig/net/visual systems use real dt.)
+
+Events (`game.events.on/emit`): see `src/core/Events.js` catalogue: `spell:cast`, `damage`, `kill`, `piece:break`,
+`explosion`, `mode:start`, `mode:end`, `player:respawn`, `ui:toast`, `net:status`, `xr:start`, `flat:start`.
+
+## 2. Rig & hands (`src/core/Rig.js`) — read-only for gameplay
+```
+rig.isXR  rig.head (Vector3 world eye centre)  rig.headQuat  rig.headForward (unit)  rig.headYaw
+rig.dolly (Group, play-space origin)  rig.camera
+rig.move (Vector2: x right, y forward)  rig.turnSnap  rig.jump (Button)  rig.sprint  rig.menu (Button)
+rig.slotKey (flat: digit 1..9 pressed this frame, else 0)  rig.slotShift  rig.inputBlocked (UI sets to block locomotion)
+rig.hands.left / rig.hands.right : Hand
+Hand: side, connected, pos (world grip), quat, aimPos, aimDir (unit), aimQuat, vel (world m/s relative to rig,
+  smoothed), speed, localPos, stick (Vector2, y forward +), root (Group at grip: attach visuals),
+  aimRoot (Group at aim pose), haptic(intensity 0..1, ms), pastPosition(secondsAgo, out), resetHistory()
+Hand.buttons.{trigger, grip, primary (A/X), secondary (B/Y), stick, thumbrest}: Button
+Button: value, pressed, down (this frame), up (this frame), held (s), consume(), active (pressed && !consumed), fresh (down && !consumed)
+```
+UI must `consume()` buttons it uses so gameplay ignores them. Gameplay should use `active`/`fresh`.
+Flat mode maps: LMB→right.trigger, RMB→left.trigger, E→right.grip, Q→left.grip, F→right.primary, G→left.primary,
+mouse wheel→right.stick.x (±1 for one frame), Space→rig.jump, Tab/M→rig.menu.
+
+## 3. Combatant interface (player, actors, remote players)
+```
+kind: 'player' | 'actor' | 'remote'    id: string    name: string    team: string
+alive: bool  hp  maxHp  position (Vector3 feet)  center (Vector3 torso)  radius  height  mass (kg)
+status: { burn, frozen, shock (seconds), wet (0..1), burnSource }
+damage(amount, type, source, point?, dir?, quiet?) -> applied   (types: magic fire cold shock impact cut blast fall)
+applyImpulse(vec3 kg·m/s)   getAimPoint(out) -> out   onCut?(plane, owner)
+```
+Always deal damage through `game.worldFX.damage(target, amount, type, owner, point, dir)` (team check, elemental
+multipliers, ult charge, net replication). Teams: local player `'player'`; PvE enemies `'enemy'`; duel rival `'rival'`;
+summoned allies take their summoner's team; online players use their peer id.
+
+## 4. Physics (`src/physics/Physics.js`)
+```
+physics.world (RAPIER.World)  physics.RAPIER  import { RAPIER } from '../physics/Physics.js'
+physics.createBody(desc)  physics.createCollider(desc, body?, owner?)  physics.register(collider, owner)
+physics.removeBody(body) (fast; safe twice; unregisters owners)  physics.removeCollider(collider)
+physics.ownerOf(colliderOrHandle)
+physics.raycast(origin, dir(unit), maxDist, {groups, excludeCollider, excludeBody, solid, flags, predicate}) -> reused hit
+   {collider, owner, point, normal, distance} | null  (COPY what you keep)
+physics.overlapSphere(center, r, groups) -> reused collider array ; physics.ownersInSphere(center, r, groups) -> Set
+physics.sphereCast(origin, dir, r, maxDist, groups, excludeBody) -> {collider, owner, distance, point, normal} | null
+physics.createCharacterController(offset)  physics.setGravityScale(s)  physics.stats()
+```
+Owner callbacks (called after the step, outside Rapier callbacks — mutation allowed):
+`owner.onContactForce(impulse /*N·s*/, otherOwner, otherHandle)` needs `ActiveEvents.CONTACT_FORCE_EVENTS` and a
+threshold on one collider (`setContactForceEventThreshold(impulse / (1/72))`); `owner.onCollision(otherOwner, started, otherHandle)`
+needs `ActiveEvents.COLLISION_EVENTS`. Owner objects have `kind` ('terrain','bounds','piece','player','actor','actorPart',
+'projectile','ward','held') and optionally `combatant` (the Combatant they belong to).
+Collision groups: `GROUP` / `COLLIDE` in `src/core/config.js` (use `COLLIDE.debris`, `COLLIDE.proj`, ...).
+
+## 5. Terrain (`src/world/Terrain.js`)
+Grid N×N vertices (N = 129) over 128 m, 1 m spacing, index `iz*N+ix`, world x = -64 + ix.
+```
+terrain.heightAt(x,z)  terrain.normalAt(x,z,out)  terrain.isWater(x,z)  terrain.waterLevel  terrain.inside(x,z)
+terrain.indexAt(x,z) -> i | -1   terrain.posOf(i, out)   terrain.forEachInRadius(x,z,r, cb(i, ix, iz, dist))
+state arrays (Float32Array, length N*N): terrain.h, grass (0..1), scorch, wet, frozen, soil (Uint8: SOIL.*), tint
+terrain.crater(x,z,r,depth,{rim,scorch,soil}) terrain.raise(x,z,r,height) terrain.trench(ax,az,bx,bz,width,depth)
+terrain.paint(x,z,r, field, value, mode 'max'|'min'|'add'|'set')  terrain.touchIndex(i) (after writing arrays directly)
+terrain.generate(fn(x,z,out{h,soil,grass}))  terrain.restore()  terrain.onChange(fn(x0,z0,x1,z1))  (vertex-index rect)
+terrain.version (heights changed) terrain.stateVersion (state changed)  terrain.mesh  terrain.material
+```
+
+## 6. WorldFX (`src/magic/WorldFX.js`) — the systemic layer (use it instead of poking systems one by one)
+```
+worldFX.damage(target, amount, type, owner, point, dir) -> applied
+worldFX.explode(pos, {radius, force, damage, owner, crater, fire, cold, shock, type, vfx:'fire'|'ice'|'earth'|'void'|'shock'|'magic'|'none', sound, selfDamage, selfKnock})
+worldFX.impulse(pos, radius, strength, {dir, coneCos, up, owner, affectPlayer, damage, breakStatic})
+worldFX.heat(pos, r, amount, owner)  worldFX.cold(pos, r, amount, owner)  worldFX.shock(pos, r, damage, owner) -> hit[]
+worldFX.wet(pos, r, owner)  worldFX.cut(plane: THREE.Plane, center, radius, {owner, damage, trenchDepth, trenchWidth, pushApart}) -> pieces cut
+worldFX.crater(pos, r, depth, {scorch, clods})  worldFX.gravityWell(pos, r, strength, life, owner, burst)
+worldFX.combatantOf(physicsOwner)  worldFX.wind (Vector3 m/s)
+```
+WorldFX calls (all optional, null-safe): `pieces.applyImpulseSphere/heatSphere/coldSphere/slice/pullSphere`,
+`fire.ignite/extinguish`, `water.freeze/melt/disturb`, `grass.push/cut/refresh`, `projectiles.deflect`,
+`particles.burst`, `vfx.flash/ring/light`, `audio.play`, `net.onLocalDamage`.
+
+## 7. Pieces — destructible world (`src/destruct/Pieces.js`, `Convex.js`, `materials.js`)
+```
+pieces.materials: { [name]: { name, color:THREE.Color, cutColor, density, strength (impulse to knock loose, N·s),
+   hp, flammable (0..1), friction, restitution, brittle (bool), sound ('stone'|'wood'|'glass'|'earth'|'leaf') } }
+   names: stone, brick, wood, plank, thatch, plaster, slate, ice, crystal, leaves, earth, bone, iron
+pieces.createStructure(name) -> structure { id, name, pieces:Set }
+pieces.spawnBox({ pos, quat?, size (Vector3 full extents), material, static=true, structure?, color?, hp? }) -> piece | null
+pieces.spawnConvex({ points (Float32Array xyz, any frame), pos, quat?, material, static=false, linvel?, angvel?, color? }) -> piece | null
+pieces.finalizeStructure(structure)     // builds the support graph (contacts between pieces / ground)
+pieces.makeDynamic(piece, impulse?: Vector3, point?: Vector3)   // budgeted; queued if over the per-frame budget
+pieces.applyImpulseSphere(center, radius, impulse, {dir, coneCos, up, owner, damage, breakStatic=true}) -> count
+pieces.pullSphere(center, radius, strength, dt)   // gravity well pull on dynamic pieces (and loosens light statics)
+pieces.slice(plane: THREE.Plane, center, radius, {owner, separation (m/s), maxPieces}) -> number of pieces cut
+pieces.shatter(piece, point, energy) -> fragments[]
+pieces.damagePiece(piece, amount, type, point)  pieces.heatSphere(center, r, amount)  pieces.coldSphere(center, r, amount)
+pieces.forEachInSphere(center, r, cb(piece, dist))  pieces.pick(origin, dir, maxDist) -> piece | null
+pieces.remove(piece)  pieces.clearAll()  pieces.postStep(dt)  pieces.stats() -> {total, dynamic, static, slots, burning}
+pieces.burning (Set of burning pieces)  pieces.list (array of live pieces)
+piece: { id, kind:'piece', material (def), static, body, collider, structure, hp, mass, size? (box), radius (bounding),
+  position (Vector3 world, kept in sync), quaternion, heat (0..1+), burning (0..1), frozen (0..1),
+  thrower (combatant that last threw/launched it, for damage credit), heldBy (telekinesis hold or null), combatant? }
+```
+Responsibilities: rendering all pieces (BatchedMesh slots with fallback), static→dynamic conversion with budget,
+support graph collapse, slicing convex polyhedra by planes (cut faces use `cutColor`), shattering, burning/charring of
+flammable pieces (flame visuals are drawn by Fire using `pieces.burning`), frozen tint + brittleness, recycling/caps
+(`game.quality.maxDynamicPieces`, `maxDebrisSlots`): oldest/farthest small debris is removed first, removal below
+`WORLD.killY`, **impact damage**: a dynamic piece hitting a combatant with impulse > 60 N·s deals
+`clamp((impulse-60)*0.12, 0, 45)` 'impact' damage via worldFX.damage credited to `piece.thrower`; impact sounds/particles.
+
+## 8. Fire, Grass, Water, Sky (`src/world/`)
+```
+fire.ignite(pos, r, intensity 0..1, owner)  fire.extinguish(pos, r)  fire.intensityAt(x,z)  fire.enabled  fire.clear()
+  Cellular automaton on the terrain vertex grid: fuel = terrain.grass; burning consumes fuel → terrain.scorch;
+  spreads to neighbours (wind = game.worldFX.wind); ignites flammable pieces (pieces.heatSphere), renders flames on
+  burning cells AND burning pieces (instanced billboards), smoke/embers via particles, crackle loop audio; standing
+  in fire sets combatant status.burn (credited to the igniting owner).
+grass.push(pos, r, strength) (shockwave bend)  grass.cut(plane, center, r)  grass.refresh(pos, r)  grass.update(dt)
+  Instanced blades following terrain heights/state (burnt = black stubble, frozen = white, removed where grass=0).
+water.isWater(x,z) water.levelAt(x,z) water.freeze(pos, r, owner) (spawns ice-sheet pieces at the surface via
+  pieces.spawnBox material 'ice', walkable, breakable) water.melt(pos, r) water.splash(pos, size) water.disturb(pos, r)
+sky.setMood('day'|'dusk'|'storm'|'ember'|'crimson'|'night', seconds)  sky.flash(color, intensity)  sky.sun (DirectionalLight)
+  sky.hemi (HemisphereLight). Owns scene.background/fog colour. Lights are created once (no add/remove later).
+```
+
+## 9. FX (`src/fx/`)
+```
+particles.emit(type, pos, count, {dir, spread, speed:[a,b], size:[a,b], life:[a,b], color, gravity, drag})
+   types: 'spark' 'ember' 'fire' 'smoke' 'dust' 'magic' 'frost' 'water' 'chip' (solid tiny cube) 'clod' (solid dirt)
+particles.burst(preset, pos, scale=1, dir=null) presets: 'explosion' 'fireHit' 'iceHit' 'shockHit' 'dustPuff' 'dirtSpray'
+   'woodSplinters' 'stoneChips' 'glassShards' 'splash' 'smokePlume' 'magicSparkle' 'emberShower' 'leafBurst' 'bloodless' (generic hit)
+vfx.beam(from, to, {color, width, life, jagged, segments}) (lightning/laser)
+vfx.trail({color, width, life}) -> { push(pos), end(), alive }   (ribbon trail for projectiles/blades)
+vfx.ring(pos, normal|null, {color, radius, life, width})  (expanding shockwave ring; normal null = horizontal)
+vfx.runeCircle(pos, normal, radius, life, color) -> { kill() }   (rotating rune circle canvas texture)
+vfx.flash(pos, color, radius, life) (additive glow sphere/billboard)  vfx.light(pos, color, intensity, life) (pooled point lights, max 3)
+vfx.telegraph(pos, radius, life, color) -> { kill() } (ground danger marker)  vfx.floatText(pos, text, color, size) (damage numbers)
+vfx.clear()
+audio.unlock() (call from a user gesture)  audio.play(name, pos|null, {volume, pitch, loop}) -> handle {stop, setPosition, setVolume, setPitch}
+audio.setMasterVolume(v)   names: see src/fx/Audio.js header (all procedural)
+```
+
+## 10. Magic (`src/magic/`)
+```
+spells.defs: Map id -> def { id, name, glyph, color (css), cost, ult?, description }   spells.list (wheel order)
+spells.createCaster(combatant, handsProvider) -> SpellCaster   spells.localCaster (player's)
+SpellCaster: { owner, loadout:{left, right}, setSpell(side, id), update(dt), cooldowns }
+handsProvider: { hands: {left: HandLike, right: HandLike} } — HandLike has pos, quat, aimPos, aimDir, vel, speed,
+   buttons.trigger/grip (Button-like), haptic()  (AI casters provide virtual hands with the same fields)
+projectiles.spawn(type, pos, vel, owner, opts) -> projectile   projectiles.deflect(pos, r, dir, strength, owner)
+projectiles.reflect(projectile, newOwner)  projectiles.list  projectiles.clear()
+telekinesis.grab(hand, target) telekinesis.release(hand, throwVel)  telekinesis.releaseAll()  telekinesis.holds
+```
+
+## 11. Actors (`src/actors/`)
+```
+actors.spawn(type, pos, {team, yaw, summoner, ...}) -> actor (Combatant)   types: golem wisp brute colossus rival dummy guardian
+actors.list  actors.clear()  actors.update(dt)  actors.postStep(dt)  actors.count(team?)
+```
+
+## 12. Modes, UI, Net, WorldGen
+```
+modes.start(id, opts) ids: 'title' 'sandbox' 'pve' 'duel' 'online'   modes.current {id, ...}  modes.update(dt)
+modes.allowsAutoRespawn() modes.spawnPointFor(combatant) -> Vector3|null
+ui.isMenuOpen() ui.toast(text, s) ui.banner(title, subtitle, s) ui.setObjective(text) ui.showMainMenu() ui.hideMenu()
+ui.showResult({title, lines[], buttons[]}) ui.update(dt) ui.lateUpdate(dt)
+net.remotes (array of remote Combatants)  net.state ('offline'|'hosting'|'joining'|'connected')  net.host() net.join(code)
+net.leave()  net.onLocalDamage(target, amount, type, owner)  net.broadcastCast(...)  net.broadcastEdit(...)
+worldgen.build(seed) worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure  worldgen.reset()
+worldgen.spawnPoints {player, duel:[a,b], pveEnemy:[...], online:[...]}  worldgen.arenaCenter
+```
+
+## 13. Testing
+- Harness: `tests/lib/harness.cjs` (Vite dev server + headless Chromium SwiftShader). `?test` skips the boot screen,
+  `&mode=sandbox` starts a mode, `&emu=1` installs IWER (Quest 3 emulation) — see `tests/xr-smoke.cjs`.
+  Drive deterministic frames with `t.step(n)` (calls `window.__game.step`). Screenshots go to `tests/shots/`.
+- Pure logic can be tested in Node directly (`node tests/unit/xxx.test.mjs`; Rapier and three import fine in Node).
+- Wrap every command in `timeout`; never leave servers/browsers running; the machine has 4 cores shared with other agents.
+- `npm run build` must succeed. Existing tests `tests/smoke.cjs` and `tests/xr-smoke.cjs` must keep passing.

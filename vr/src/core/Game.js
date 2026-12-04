@@ -1,0 +1,286 @@
+// Central orchestrator: owns renderer/scene/rig, loads every system, runs the frame in a fixed
+// order, exposes the debug/test API (window.__game). See docs/CONTRACTS.md for system APIs.
+import * as THREE from 'three';
+import { Events } from './Events.js';
+import { Rig } from './Rig.js';
+import { makeRng } from './math.js';
+import { QUALITY, detectQuality, DEFAULT_SETTINGS, VERSION } from './config.js';
+import { Physics } from '../physics/Physics.js';
+import { Terrain } from '../world/Terrain.js';
+import { Player } from '../player/Player.js';
+import { WorldFX } from '../magic/WorldFX.js';
+
+/**
+ * Systems loaded dynamically (fault tolerant: a broken module is reported and replaced by a no-op
+ * so the rest of the game still runs). [property, module path, export name]
+ * Order here = construction/init order.
+ */
+const SYSTEMS = [
+  ['sky', '../world/Sky.js', 'Sky'],
+  ['water', '../world/Water.js', 'Water'],
+  ['grass', '../world/Grass.js', 'Grass'],
+  ['particles', '../fx/Particles.js', 'Particles'],
+  ['vfx', '../fx/VFX.js', 'VFX'],
+  ['audio', '../fx/Audio.js', 'Audio'],
+  ['pieces', '../destruct/Pieces.js', 'Pieces'],
+  ['fire', '../world/Fire.js', 'Fire'],
+  ['worldgen', '../world/WorldGen.js', 'WorldGen'],
+  ['projectiles', '../magic/Projectiles.js', 'Projectiles'],
+  ['spells', '../magic/Spells.js', 'Spells'],
+  ['telekinesis', '../magic/Telekinesis.js', 'Telekinesis'],
+  ['actors', '../actors/Actors.js', 'Actors'],
+  ['net', '../net/Net.js', 'Net'],
+  ['modes', '../modes/Modes.js', 'Modes'],
+  ['ui', '../ui/UI.js', 'UI'],
+];
+// Explicit import map so Vite can bundle every system (dynamic imports with variable paths are not bundled).
+const LOADERS = {
+  '../world/Sky.js': () => import('../world/Sky.js'),
+  '../world/Water.js': () => import('../world/Water.js'),
+  '../world/Grass.js': () => import('../world/Grass.js'),
+  '../fx/Particles.js': () => import('../fx/Particles.js'),
+  '../fx/VFX.js': () => import('../fx/VFX.js'),
+  '../fx/Audio.js': () => import('../fx/Audio.js'),
+  '../destruct/Pieces.js': () => import('../destruct/Pieces.js'),
+  '../world/Fire.js': () => import('../world/Fire.js'),
+  '../world/WorldGen.js': () => import('../world/WorldGen.js'),
+  '../magic/Projectiles.js': () => import('../magic/Projectiles.js'),
+  '../magic/Spells.js': () => import('../magic/Spells.js'),
+  '../magic/Telekinesis.js': () => import('../magic/Telekinesis.js'),
+  '../actors/Actors.js': () => import('../actors/Actors.js'),
+  '../net/Net.js': () => import('../net/Net.js'),
+  '../modes/Modes.js': () => import('../modes/Modes.js'),
+  '../ui/UI.js': () => import('../ui/UI.js'),
+};
+
+/** Proxy that swallows any call/property access: stands in for a system that failed to load. */
+function makeNullSystem(name) {
+  const handler = {
+    get(target, prop) {
+      if (prop === '__null') return true;
+      if (prop === 'name') return name;
+      if (prop === Symbol.toPrimitive) return () => `[null ${name}]`;
+      if (prop === 'then') return undefined;
+      return proxy;
+    },
+    apply() { return undefined; },
+  };
+  const proxy = new Proxy(function () {}, handler);
+  return proxy;
+}
+
+export class Game {
+  constructor(params) {
+    this.params = params;
+    this.version = VERSION;
+    this.errors = [];
+    this.qualityName = detectQuality(params);
+    this.quality = QUALITY[this.qualityName];
+    this.settings = loadSettings();
+    this.seed = params.has('seed') ? (+params.get('seed') >>> 0) : 20261204;
+    this.rng = makeRng(this.seed);
+    this.time = { now: 0, dt: 0, real: 0, frame: 0, scale: 1, paused: false };
+    this.events = new Events(this);
+    this.friendlyFire = false;
+    this.testMode = params.has('test');
+    this.manualStep = false;           // tests can drive frames with __game.step()
+    this.systems = {};
+    this.frameMs = 0;
+    this._combatants = [];
+    this._fpsAcc = 0; this._fpsFrames = 0; this.fps = 0;
+  }
+
+  reportError(where, e) {
+    const msg = `${where}: ${e && e.message ? e.message : e}`;
+    if (this.errors.length < 200) this.errors.push(msg);
+    console.error('[MAGIA]', msg, e && e.stack ? e.stack.split('\n').slice(0, 4).join('\n') : '');
+  }
+
+  async init(onProgress = () => {}) {
+    // ---------------------------------------------------------------- renderer
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: this.quality.msaa, powerPreference: 'high-performance', stencil: false });
+    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    r.setSize(innerWidth, innerHeight);
+    r.xr.enabled = true;
+    r.xr.setReferenceSpaceType('local-floor');
+    r.xr.setFramebufferScaleFactor(this.quality.framebufferScale);
+    r.toneMapping = THREE.NoToneMapping;
+    document.body.appendChild(r.domElement);
+    addEventListener('resize', () => {
+      if (r.xr.isPresenting) return;
+      r.setSize(innerWidth, innerHeight);
+      this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
+    });
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x9cc7e8);
+    this.scene.fog = new THREE.Fog(0x9cc7e8, 40, 150);
+    this.rig = new Rig(this);
+    this.camera = this.rig.camera;
+    this.rig.init(this.scene);
+    onProgress(0.1, '物理エンジン');
+    // ---------------------------------------------------------------- core systems
+    this.physics = new Physics(this);
+    await this.physics.init();
+    this.terrain = new Terrain(this);
+    this.terrain.init(this.scene);
+    this.player = new Player(this);
+    this.worldFX = new WorldFX(this);
+    // ---------------------------------------------------------------- pluggable systems
+    let k = 0;
+    for (const [prop, path, exportName] of SYSTEMS) {
+      onProgress(0.15 + 0.55 * (k++ / SYSTEMS.length), prop);
+      let sys;
+      try {
+        const mod = await LOADERS[path]();
+        const Cls = mod[exportName];
+        if (!Cls) throw new Error(`export ${exportName} missing`);
+        sys = new Cls(this);
+      } catch (e) {
+        this.reportError(`load ${path}`, e);
+        sys = makeNullSystem(prop);
+      }
+      this[prop] = sys;
+      this.systems[prop] = sys;
+    }
+    // init in order (each init may rely on earlier systems existing)
+    for (const [prop] of SYSTEMS) {
+      const sys = this[prop];
+      if (sys.__null || typeof sys.init !== 'function') continue;
+      try { await sys.init(this.scene); } catch (e) { this.reportError(`init ${prop}`, e); this[prop] = makeNullSystem(prop); }
+    }
+    onProgress(0.75, '世界生成');
+    // ---------------------------------------------------------------- world
+    try {
+      if (this.worldgen.__null) this.terrain.generate(this.terrain.defaultGenerator(this.seed));
+      else await this.worldgen.build(this.seed);
+    } catch (e) {
+      this.reportError('worldgen.build', e);
+      this.terrain.generate(this.terrain.defaultGenerator(this.seed));
+    }
+    this.terrain.update();
+    this.player.init();
+    onProgress(0.9, 'シェーダー準備');
+    try { this.renderer.compile(this.scene, this.camera); } catch (e) { this.reportError('compile', e); }
+    // first mode
+    try { this.modes.start(this.params.get('mode') || 'title'); } catch (e) { this.reportError('modes.start', e); }
+    onProgress(1, '');
+    this._installDebug();
+    this.timer = new THREE.Timer();
+    this.renderer.setAnimationLoop((t, frame) => this._loop(t, frame));
+  }
+
+  wantsPointerLock() { return !this.ui?.isMenuOpen?.(); }
+
+  _loop(t, frame) {
+    if (this.manualStep) { this.render(); return; }
+    this.timer.update(t);
+    const dt = Math.min(this.timer.getDelta(), 1 / 25);
+    this.frame(dt, frame);
+  }
+
+  /** One full game frame. dt = real seconds. */
+  frame(dt, xrFrame) {
+    const t0 = performance.now();
+    const time = this.time;
+    time.real += dt;
+    const gdt = time.paused ? 0 : dt * time.scale;
+    time.dt = gdt;
+    time.now += gdt;
+    time.frame++;
+    const run = (name, fn) => { try { fn(); } catch (e) { this.reportError(`${name}`, e); } };
+    run('rig', () => this.rig.update(dt, xrFrame));
+    run('ui.update', () => this.ui.update(dt));
+    if (gdt > 0) {
+      run('player', () => this.player.update(gdt));
+      run('spells', () => this.spells.update(gdt));
+      run('telekinesis', () => this.telekinesis.update(gdt));
+      run('actors', () => this.actors.update(gdt));
+      run('projectiles', () => this.projectiles.update(gdt));
+      run('modes', () => this.modes.update(gdt));
+      run('worldFX', () => this.worldFX.update(gdt));
+    }
+    run('net', () => this.net.update(dt));
+    if (gdt > 0) {
+      this.physics.step(gdt);
+      run('pieces.postStep', () => this.pieces.postStep(gdt));
+      run('actors.postStep', () => this.actors.postStep(gdt));
+      run('projectiles.postStep', () => this.projectiles.postStep(gdt));
+    }
+    run('terrain', () => this.terrain.update());
+    run('fire', () => this.fire.update(gdt));
+    run('grass', () => this.grass.update(dt));
+    run('water', () => this.water.update(dt));
+    run('particles', () => this.particles.update(gdt));
+    run('vfx', () => this.vfx.update(gdt, dt));
+    run('sky', () => this.sky.update(dt));
+    run('audio', () => this.audio.update(dt));
+    run('ui.lateUpdate', () => this.ui.lateUpdate(dt));
+    this.render();
+    this.rig.endFrame();
+    this.frameMs = performance.now() - t0;
+    this._fpsAcc += dt; this._fpsFrames++;
+    if (this._fpsAcc >= 1) { this.fps = this._fpsFrames / this._fpsAcc; this._fpsAcc = 0; this._fpsFrames = 0; }
+  }
+
+  render() {
+    try { this.renderer.render(this.scene, this.camera); } catch (e) { this.reportError('render', e); }
+  }
+
+  /** All living combatants (player, actors, remote players). Reused array: do not keep. */
+  combatants() {
+    const out = this._combatants; out.length = 0;
+    if (this.player && this.player.alive) out.push(this.player);
+    const list = this.actors?.list;
+    if (Array.isArray(list)) for (const a of list) if (a.alive) out.push(a);
+    const remotes = this.net?.remotes;
+    if (Array.isArray(remotes)) for (const r of remotes) if (r.alive) out.push(r);
+    return out;
+  }
+
+  isHostile(a, b) {
+    if (!a || !b || a === b) return false;
+    if (this.friendlyFire) return true;
+    return a.team !== b.team;
+  }
+
+  saveSettings() { try { localStorage.setItem('magia-settings', JSON.stringify(this.settings)); } catch (e) { /* ignore */ } }
+
+  // ------------------------------------------------------------------ debug / test API
+  _installDebug() {
+    const g = this;
+    window.__game = {
+      game: g,
+      THREE,
+      errors: g.errors,
+      /** Run n frames synchronously with fixed dt (tests). Stops the realtime loop while active. */
+      step(n = 1, dt = 1 / 72) { g.manualStep = true; for (let i = 0; i < n; i++) g.frame(dt); return g.time.frame; },
+      resume() { g.manualStep = false; },
+      state() {
+        const p = g.player;
+        return {
+          frame: g.time.frame, now: g.time.now, fps: g.fps, frameMs: g.frameMs, errors: g.errors.length,
+          mode: g.modes?.current?.id ?? null,
+          player: { pos: p.position.toArray(), hp: p.hp, mana: p.mana, ult: p.ult, alive: p.alive, grounded: p.grounded },
+          physics: g.physics.stats(),
+          pieces: g.pieces?.stats?.() ?? null,
+          actors: Array.isArray(g.actors?.list) ? g.actors.list.length : null,
+          draw: { calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, programs: g.renderer.info.programs?.length },
+          xr: g.renderer.xr.isPresenting,
+        };
+      },
+      /** Point the (flat) camera: yaw/pitch radians. */
+      look(yaw, pitch = 0) { g.rig.flat.yaw = yaw; g.rig.flat.pitch = pitch; },
+      teleport(x, y, z, yaw) { g.player.teleport(new THREE.Vector3(x, y, z), yaw); },
+      /** Simulate flat input: keys = Set codes, mouse = [l, m, r]. */
+      press(code, down = true) { if (down) g.rig.flat.keys.add(code); else g.rig.flat.keys.delete(code); },
+      mouse(button, down = true) { g.rig.flat.mouse[button] = down; },
+      swing(dx, dy) { g.rig.flat.mdx += dx; g.rig.flat.mdy += dy; },
+    };
+  }
+}
+
+function loadSettings() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('magia-settings') || '{}'); } catch (e) { s = {}; }
+  return Object.assign({}, DEFAULT_SETTINGS, s);
+}

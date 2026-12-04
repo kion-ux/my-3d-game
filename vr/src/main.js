@@ -1,54 +1,73 @@
-import * as THREE from 'three';
-import RAPIER from '@dimforge/rapier3d-simd-compat';
+// Boot: loading screen, optional XR emulation (?emu=1), "Enter VR" / "Play in browser".
+import { Game } from './core/Game.js';
 
 const params = new URLSearchParams(location.search);
-window.__probe = { stage: 'boot' };
+const $ = (id) => document.getElementById(id);
 
 async function boot() {
   if (params.has('emu')) {
     const { XRDevice, metaQuest3 } = await import('iwer');
-    const dev = new XRDevice(metaQuest3, { stereoEnabled: true });
+    const dev = new XRDevice(metaQuest3, { stereoEnabled: params.get('emu') !== 'mono' });
     dev.installRuntime({ forceInstall: true });
     window.__xrDevice = dev;
   }
-  await RAPIER.init();
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.1, 20).setTranslation(0, -0.1, 0));
-  const rb = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 3, -3));
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5), rb);
-
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.xr.enabled = true;
-  document.body.appendChild(renderer.domElement);
-  const gl = renderer.getContext();
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x88bbee);
-  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 500);
-  camera.position.set(0, 1.6, 2);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x446633, 1.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 6, 2); scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ color: 0x55aa44 }));
-  ground.rotation.x = -Math.PI / 2; scene.add(ground);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xcc4433 }));
-  scene.add(box);
-  const hands = [0, 1].map((i) => {
-    const g = renderer.xr.getControllerGrip(i);
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshLambertMaterial({ color: 0x3366ff })));
-    scene.add(g); return g;
+  const game = new Game(params);
+  window.__magia = game;
+  const bar = $('boot-bar'), label = $('boot-label');
+  await game.init((p, what) => {
+    if (bar) bar.style.width = `${Math.round(p * 100)}%`;
+    if (label) label.textContent = what ? `${what}…` : '';
   });
-  let frames = 0;
-  renderer.setAnimationLoop(() => {
-    world.step();
-    const t = rb.translation(); const r = rb.rotation();
-    box.position.set(t.x, t.y, t.z); box.quaternion.set(r.x, r.y, r.z, r.w);
-    renderer.render(scene, camera);
-    frames++;
-    window.__probe = { stage: 'running', frames, boxY: t.y, presenting: renderer.xr.isPresenting, rapier: RAPIER.version(), webgl2: gl instanceof WebGL2RenderingContext, renderer: gl.getParameter(gl.RENDERER) };
-  });
-  if (params.has('emu')) {
-    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
-    await renderer.xr.setSession(session);
-  }
+  const overlay = $('boot');
+  if (params.has('test')) { overlay?.remove(); return; }
+  $('boot-progress')?.classList.add('done');
+  const vrBtn = $('btn-vr'), flatBtn = $('btn-flat'), note = $('boot-note');
+  let vrOk = false;
+  try { vrOk = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')); } catch (e) { vrOk = false; }
+  vrBtn.hidden = false; flatBtn.hidden = false;
+  if (!vrOk) { vrBtn.disabled = true; note.textContent = 'この端末ではVRを開始できません（Meta Quest のブラウザで開いてください）。ブラウザ版はマウスとキーボードで遊べます。'; }
+  vrBtn.onclick = async () => {
+    try {
+      game.audio?.unlock?.();
+      await enterVR(game);
+      overlay.classList.add('hidden');
+    } catch (e) {
+      note.textContent = `VRを開始できませんでした: ${e.message || e}`;
+    }
+  };
+  flatBtn.onclick = () => {
+    game.audio?.unlock?.();
+    overlay.classList.add('hidden');
+    game.renderer.domElement.requestPointerLock?.();
+    game.events.emit('flat:start', {});
+  };
+  game.renderer.xr.addEventListener('sessionend', () => overlay.classList.remove('hidden'));
+  if (params.has('emu') && params.has('autovr')) await enterVR(game).then(() => overlay.classList.add('hidden'));
 }
-boot().catch((e) => { window.__probe = { stage: 'error', error: String(e && e.stack || e) }; });
+
+export async function enterVR(game) {
+  const session = await navigator.xr.requestSession('immersive-vr', {
+    optionalFeatures: ['local-floor', 'bounded-floor', 'layers', 'hand-tracking'],
+  });
+  await game.renderer.xr.setSession(session);
+  try { game.renderer.xr.setFoveation(game.quality.foveation); } catch (e) { /* ignore */ }
+  try {
+    if (session.supportedFrameRates && session.updateTargetFrameRate) {
+      const rates = Array.from(session.supportedFrameRates);
+      const want = rates.includes(72) ? 72 : rates[0];
+      if (want) await session.updateTargetFrameRate(want);
+    }
+  } catch (e) { /* ignore */ }
+  session.addEventListener('visibilitychange', () => {
+    game.time.paused = session.visibilityState !== 'visible';
+  });
+  game.events.emit('xr:start', { session });
+  return session;
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const label = $('boot-label');
+  if (label) label.textContent = `起動エラー: ${e.message || e}`;
+  window.__bootError = String(e && e.stack || e);
+});

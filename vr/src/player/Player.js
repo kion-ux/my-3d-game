@@ -1,0 +1,229 @@
+// Local player: kinematic capsule driven by a character controller under the head,
+// locomotion (smooth move + snap/smooth turn + jump), health / mana / ultimate charge,
+// knockback and status effects. Implements the Combatant interface (docs/CONTRACTS.md).
+import * as THREE from 'three';
+import { PLAYER, WORLD, COLLIDE, GROUP } from '../core/config.js';
+import { clamp, damp } from '../core/math.js';
+import { RAPIER } from '../physics/Physics.js';
+
+const _v = new THREE.Vector3();
+const _head = new THREE.Vector3();
+const _mv = { x: 0, y: 0, z: 0 };
+const _next = { x: 0, y: 0, z: 0 };
+const _out = { x: 0, y: 0, z: 0 };
+
+export class Player {
+  constructor(game) {
+    this.game = game;
+    this.kind = 'player';
+    this.id = 'local';
+    this.name = 'あなた';
+    this.team = 'player';
+    this.isLocal = true;
+    this.position = new THREE.Vector3();   // feet (capsule bottom)
+    this.center = new THREE.Vector3();     // chest
+    this.velocity = new THREE.Vector3();   // last applied world velocity (m/s)
+    this.extVel = new THREE.Vector3();     // knockback velocity, decays
+    this.vy = 0;
+    this.grounded = false;
+    this.radius = PLAYER.radius;
+    this.height = PLAYER.height;
+    this.mass = 80;
+    this.maxHp = PLAYER.maxHp; this.hp = this.maxHp;
+    this.maxMana = PLAYER.maxMana; this.mana = this.maxMana;
+    this.ult = 0;                           // 0..1 ultimate charge
+    this.alive = true;
+    this.invulnerable = false;
+    this.infiniteMana = false;
+    this.status = { burn: 0, frozen: 0, wet: 0, shock: 0 };
+    this.lastDamageTime = -99;
+    this.lastManaSpend = -99;
+    this.deathTime = 0;
+    this.spawnPoint = new THREE.Vector3(0, 0, 8);
+    this.spawnYaw = 0;
+    this.moveSpeed = 0;                     // for comfort vignette
+    this.vignette = 0;                      // 0..1 requested comfort vignette strength
+    this.kills = 0; this.deaths = 0;
+    this.body = null; this.collider = null; this.cc = null;
+    this.owner = this;                      // physics owner object
+  }
+
+  init() {
+    const ph = this.game.physics;
+    const halfH = (this.height - 2 * this.radius) / 2;
+    this.capHalf = halfH;
+    this.body = ph.createBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 5, 0));
+    this.collider = ph.createCollider(
+      RAPIER.ColliderDesc.capsule(halfH, this.radius).setCollisionGroups(COLLIDE.player)
+        .setActiveCollisionTypes(RAPIER.ActiveCollisionTypes.DEFAULT | RAPIER.ActiveCollisionTypes.KINEMATIC_FIXED),
+      this.body, this);
+    this.cc = ph.createCharacterController(0.02);
+    // the controller should ignore small debris and held objects (it would otherwise climb on pebbles)
+    this.ccGroups = (((GROUP.PLAYER) << 16) | (GROUP.TERRAIN | GROUP.STATIC | GROUP.DEBRIS | GROUP.ACTOR)) >>> 0;
+    this.respawn(this.spawnPoint, this.spawnYaw);
+  }
+
+  /** Teleport feet to pos and face yaw (radians). Resets velocities. */
+  teleport(pos, yaw) {
+    const rig = this.game.rig;
+    this.position.copy(pos);
+    const y = this.game.terrain ? Math.max(pos.y, this.game.terrain.heightAt(pos.x, pos.z)) : pos.y;
+    this.position.y = y + 0.05;
+    this.vy = 0; this.extVel.set(0, 0, 0);
+    if (yaw !== undefined) {
+      // rotate dolly so the head faces yaw
+      const cur = rig.headYaw - rig.dolly.rotation.y;
+      rig.dolly.rotation.y = yaw - cur;
+    }
+    rig.dolly.updateMatrixWorld(true);
+    rig.headLocal(_head);
+    _v.set(_head.x, 0, _head.z).applyQuaternion(rig.dolly.quaternion);
+    rig.dolly.position.set(this.position.x - _v.x, this.position.y, this.position.z - _v.z);
+    rig.dolly.updateMatrixWorld(true);
+    this._placeBody(true);
+    rig.hands.left.resetHistory(); rig.hands.right.resetHistory();
+  }
+
+  respawn(pos = this.spawnPoint, yaw = this.spawnYaw) {
+    this.hp = this.maxHp; this.mana = this.maxMana; this.alive = true;
+    this.status.burn = this.status.frozen = this.status.wet = this.status.shock = 0;
+    this.teleport(pos, yaw);
+    this.game.events.emit('player:respawn', { player: this });
+  }
+
+  _placeBody(teleport) {
+    _next.x = this.position.x; _next.y = this.position.y + this.capHalf + this.radius + 0.02; _next.z = this.position.z;
+    if (teleport) this.body.setTranslation(_next, true);
+    else this.body.setNextKinematicTranslation(_next);
+  }
+
+  /** Locomotion; call BEFORE the physics step. */
+  update(dt) {
+    const g = this.game, rig = g.rig, s = g.settings;
+    // regen
+    const now = g.time.now;
+    if (this.alive) {
+      if (this.infiniteMana) this.mana = this.maxMana;
+      else if (now - this.lastManaSpend > PLAYER.manaRegenDelay) this.mana = Math.min(this.maxMana, this.mana + PLAYER.manaRegen * dt);
+      if (now - this.lastDamageTime > PLAYER.hpRegenDelay) this.hp = Math.min(this.maxHp, this.hp + PLAYER.hpRegen * dt);
+      this._updateStatus(dt);
+    } else if (g.modes?.allowsAutoRespawn?.() !== false && now - this.deathTime > PLAYER.respawnTime) {
+      this.respawn(g.modes?.spawnPointFor?.(this) || this.spawnPoint);
+    }
+    // turning
+    if (rig.turnSnap) rig.turn(rig.turnSnap * (s.snapDeg || PLAYER.snapTurnDeg) * Math.PI / 180);
+    else if (s.turnMode === 'smooth' && rig.turnSmooth) rig.turn(rig.turnSmooth * (s.smoothTurnSpeed * Math.PI / 180) * dt);
+    if (!rig.isXR) {
+      // flat mode: the camera yaw lives in rig.flat.yaw; keep dolly unrotated
+    }
+    // desired horizontal velocity from the stick, relative to head yaw
+    const slow = this.status.frozen > 0 ? 0.45 : 1;
+    const speed = (rig.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed) * slow * (this.alive ? 1 : 0);
+    const yaw = rig.headYaw;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);       // forward
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);        // right
+    let vx = (fx * rig.move.y + rx * rig.move.x) * speed;
+    let vz = (fz * rig.move.y + rz * rig.move.x) * speed;
+    if (!this.grounded) { vx = damp(this.velocity.x, vx, 3 * PLAYER.airControl, dt); vz = damp(this.velocity.z, vz, 3 * PLAYER.airControl, dt); }
+    // jump & gravity
+    if (this.grounded && this.vy < 0) this.vy = -0.5;
+    if (rig.jump.fresh && this.grounded && this.alive) { this.vy = PLAYER.jumpSpeed; this.grounded = false; }
+    this.vy += g.physics.world.gravity.y * dt;
+    if (this.vy < -40) this.vy = -40;
+    // knockback
+    vx += this.extVel.x; vz += this.extVel.z;
+    if (this.extVel.y > 0) { this.vy = Math.max(this.vy, this.extVel.y); this.extVel.y = 0; }
+    const kd = this.grounded ? 8 : 1.5;
+    this.extVel.x = damp(this.extVel.x, 0, kd, dt); this.extVel.z = damp(this.extVel.z, 0, kd, dt);
+    // follow the physical head (room-scale): move the capsule under the head
+    rig.headLocal(_head);
+    _v.set(_head.x, 0, _head.z).applyQuaternion(rig.dolly.quaternion);
+    const headWX = rig.dolly.position.x + _v.x, headWZ = rig.dolly.position.z + _v.z;
+    _mv.x = vx * dt + (headWX - this.position.x);
+    _mv.y = this.vy * dt;
+    _mv.z = vz * dt + (headWZ - this.position.z);
+    // run the controller from the current capsule pose
+    this.cc.computeColliderMovement(this.collider, _mv, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, this.ccGroups);
+    const m = this.cc.computedMovement(_out);
+    const wasGrounded = this.grounded;
+    this.grounded = this.cc.computedGrounded();
+    if (this.grounded && !wasGrounded && this.vy < -7) this._landingImpact(-this.vy);
+    if (this.grounded && this.vy < 0) this.vy = 0;
+    if (!this.grounded && m.y > _mv.y + 1e-4 && this.vy > 0) this.vy = 0;  // bonked head
+    this.position.x += m.x; this.position.y += m.y; this.position.z += m.z;
+    this.velocity.set(m.x / dt, m.y / dt, m.z / dt);
+    this.moveSpeed = Math.hypot(vx, vz);
+    this.vignette = s.vignette && rig.isXR ? clamp((this.moveSpeed - 0.5) / 4, 0, 0.75) : 0;
+    // keep the dolly so that the head sits above the capsule
+    rig.dolly.position.set(this.position.x - _v.x, this.position.y, this.position.z - _v.z);
+    rig.dolly.updateMatrixWorld(true);
+    this._placeBody(false);
+    this.center.set(this.position.x, this.position.y + this.height * 0.62, this.position.z);
+    if (this.position.y < WORLD.killY) this._die(null, 'fall');
+  }
+
+  _landingImpact(speed) {
+    if (speed > 13) this.damage((speed - 13) * 6, 'fall', null);
+  }
+
+  _updateStatus(dt) {
+    const st = this.status, g = this.game;
+    if (st.burn > 0) { st.burn = Math.max(0, st.burn - dt); this.damage(6 * dt, 'fire', st.burnSource || null, null, null, true); }
+    if (st.frozen > 0) st.frozen = Math.max(0, st.frozen - dt);
+    if (st.shock > 0) st.shock = Math.max(0, st.shock - dt);
+    if (st.wet > 0) st.wet = Math.max(0, st.wet - dt * 0.1);
+    const t = g.terrain;
+    if (t && t.isWater(this.position.x, this.position.z) && this.position.y < t.waterLevel + 0.2) { st.wet = 1; st.burn = 0; }
+  }
+
+  // ------------------------------------------------------------------ Combatant interface
+  getAimPoint(out) { return out.copy(this.game.rig.head).setY(this.game.rig.head.y - 0.25); }
+
+  /** Apply damage. Returns the amount applied. quiet = no hit feedback (damage over time). */
+  damage(amount, type = 'magic', source = null, point = null, dir = null, quiet = false) {
+    if (!this.alive || this.invulnerable || amount <= 0) return 0;
+    if (source && source.team && source.team === this.team && source !== this && !this.game.friendlyFire) return 0;
+    const g = this.game;
+    this.hp -= amount;
+    this.lastDamageTime = g.time.now;
+    if (type === 'fire') { this.status.burn = Math.max(this.status.burn, quiet ? this.status.burn : 2.5); this.status.burnSource = source; }
+    if (type === 'cold') this.status.frozen = Math.max(this.status.frozen, 1.5);
+    if (type === 'shock') this.status.shock = Math.max(this.status.shock, 0.6);
+    if (!quiet) {
+      g.rig.hands.left.haptic(0.8, 80); g.rig.hands.right.haptic(0.8, 80);
+      g.events.emit('damage', { target: this, amount, type, source, point });
+    }
+    if (this.hp <= 0) this._die(source, type);
+    return amount;
+  }
+
+  heal(amount) { if (this.alive) this.hp = Math.min(this.maxHp, this.hp + amount); }
+
+  /** Knockback impulse in kg*m/s. */
+  applyImpulse(imp) {
+    if (!this.alive) return;
+    const inv = 1 / this.mass;
+    this.extVel.x += imp.x * inv; this.extVel.z += imp.z * inv;
+    const up = imp.y * inv;
+    if (up > 0.5) { this.extVel.y = Math.min(12, Math.max(this.extVel.y, up)); this.grounded = false; }
+    const cap = 18, l = Math.hypot(this.extVel.x, this.extVel.z);
+    if (l > cap) { this.extVel.x *= cap / l; this.extVel.z *= cap / l; }
+  }
+
+  spendMana(cost) {
+    if (this.infiniteMana) return true;
+    if (this.mana < cost) return false;
+    this.mana -= cost; this.lastManaSpend = this.game.time.now;
+    return true;
+  }
+
+  addUlt(v) { this.ult = clamp(this.ult + v, 0, 1); }
+
+  _die(source, type) {
+    if (!this.alive) return;
+    this.alive = false; this.hp = 0; this.deaths++;
+    this.deathTime = this.game.time.now;
+    this.game.events.emit('kill', { target: this, source, type });
+    if (this.position.y < WORLD.killY) this.respawn(this.game.modes?.spawnPointFor?.(this) || this.spawnPoint);
+  }
+}

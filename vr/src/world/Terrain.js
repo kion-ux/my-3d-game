@@ -1,0 +1,340 @@
+// Deformable heightfield terrain: one render mesh (vertex colours from per-vertex state),
+// one Rapier heightfield collider (rebuilt on change), per-vertex gameplay state
+// (grass fuel, scorch, wet, frozen, soil type). All state arrays share the vertex grid:
+// index = iz * N + ix, N = res + 1, world x = -size/2 + ix * cell, z = -size/2 + iz * cell.
+import * as THREE from 'three';
+import { WORLD, COLLIDE } from '../core/config.js';
+import { clamp, clamp01, fbm2, lerp, smoothstep, hash2 } from '../core/math.js';
+import { RAPIER } from '../physics/Physics.js';
+
+export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
+const SOIL_COLORS = [0x5d8f3a, 0x6b4a2f, 0x77736b, 0xc9b37e, 0x9b7a52, 0x4e5a52].map((c) => new THREE.Color(c));
+const GRASS_COL = new THREE.Color(0x5f9c35), GRASS_DRY = new THREE.Color(0x9aa646);
+const SCORCH = new THREE.Color(0x231c18), SNOW = new THREE.Color(0xdfeef5), MUD = new THREE.Color(0x3d3024);
+const _c = new THREE.Color(), _c2 = new THREE.Color();
+
+export class Terrain {
+  constructor(game) {
+    this.game = game;
+    this.size = WORLD.size;
+    this.res = WORLD.res;
+    this.N = this.res + 1;
+    this.cell = this.size / this.res;
+    this.half = this.size / 2;
+    this.waterLevel = WORLD.waterLevel;
+    const n = this.N * this.N;
+    this.h = new Float32Array(n);          // heights (m)
+    this.base = new Float32Array(n);       // original heights (for "repair" / sandbox reset)
+    this.grass = new Float32Array(n);      // 0..1 grass coverage / fuel
+    this.scorch = new Float32Array(n);     // 0..1 burnt
+    this.wet = new Float32Array(n);        // 0..1
+    this.frozen = new Float32Array(n);     // 0..1 frost / snow
+    this.soil = new Uint8Array(n);
+    this.tint = new Float32Array(n);       // per-vertex colour variation (static)
+    this.mesh = null;
+    this.collider = null;
+    this._dirty = { x0: 1e9, z0: 1e9, x1: -1, z1: -1 };
+    this._colliderDirty = false;
+    this.version = 0;                      // increments when heights change (grass etc. can follow)
+    this.stateVersion = 0;                 // increments when per-vertex state changes
+    this.owner = { kind: 'terrain', terrain: this };
+    this.listeners = [];                   // fn(x0,z0,x1,z1) called after a region changed
+  }
+
+  init(scene) {
+    this._buildMesh();
+    scene.add(this.mesh);
+    this._addBounds();
+  }
+
+  // ------------------------------------------------------------------ coordinates
+  ix(x) { return (x + this.half) / this.cell; }
+  iz(z) { return (z + this.half) / this.cell; }
+  xOf(ix) { return -this.half + ix * this.cell; }
+  zOf(iz) { return -this.half + iz * this.cell; }
+  inside(x, z) { return x > -this.half && x < this.half && z > -this.half && z < this.half; }
+  /** Nearest vertex index for world (x, z) or -1 if outside. */
+  indexAt(x, z) {
+    const ix = Math.round(this.ix(x)), iz = Math.round(this.iz(z));
+    if (ix < 0 || iz < 0 || ix >= this.N || iz >= this.N) return -1;
+    return iz * this.N + ix;
+  }
+  posOf(index, out) {
+    const ix = index % this.N, iz = (index / this.N) | 0;
+    return out.set(this.xOf(ix), this.h[index], this.zOf(iz));
+  }
+
+  /** Exact surface height matching the physics heightfield triangulation. */
+  heightAt(x, z) {
+    const N = this.N, h = this.h;
+    let fx = this.ix(x), fz = this.iz(z);
+    fx = clamp(fx, 0, this.res - 1e-4); fz = clamp(fz, 0, this.res - 1e-4);
+    const j = Math.floor(fx), i = Math.floor(fz);
+    const u = fx - j, v = fz - i;
+    const h00 = h[i * N + j], h10 = h[(i + 1) * N + j], h01 = h[i * N + j + 1], h11 = h[(i + 1) * N + j + 1];
+    // diagonal from (i, j+1) to (i+1, j) — same as Rapier
+    return (u + v <= 1) ? h00 + u * (h01 - h00) + v * (h10 - h00) : h11 + (1 - u) * (h10 - h11) + (1 - v) * (h01 - h11);
+  }
+
+  normalAt(x, z, out) {
+    const e = this.cell;
+    const hl = this.heightAt(x - e, z), hr = this.heightAt(x + e, z), hd = this.heightAt(x, z - e), hu = this.heightAt(x, z + e);
+    return out.set(hl - hr, 2 * e, hd - hu).normalize();
+  }
+
+  isWater(x, z) { return this.heightAt(x, z) < this.waterLevel - 0.05; }
+
+  /** Calls cb(index, ix, iz, dist) for every vertex within radius of (x, z). */
+  forEachInRadius(x, z, r, cb) {
+    const N = this.N;
+    const x0 = Math.max(0, Math.floor(this.ix(x - r))), x1 = Math.min(N - 1, Math.ceil(this.ix(x + r)));
+    const z0 = Math.max(0, Math.floor(this.iz(z - r))), z1 = Math.min(N - 1, Math.ceil(this.iz(z + r)));
+    const r2 = r * r;
+    for (let iz = z0; iz <= z1; iz++) {
+      const dz = this.zOf(iz) - z;
+      for (let ix = x0; ix <= x1; ix++) {
+        const dx = this.xOf(ix) - x, d2 = dx * dx + dz * dz;
+        if (d2 <= r2) cb(iz * N + ix, ix, iz, Math.sqrt(d2));
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ generation
+  /**
+   * Fill heights/soil from fn(x, z) -> { h, soil?, grass? }. Rebuilds everything.
+   * WorldGen calls this once; a default generator is used if nobody does.
+   */
+  generate(fn) {
+    const N = this.N;
+    const out = { h: 0, soil: SOIL.GRASS, grass: 1 };
+    for (let iz = 0; iz < N; iz++) {
+      for (let ix = 0; ix < N; ix++) {
+        const i = iz * N + ix;
+        out.h = 0; out.soil = SOIL.GRASS; out.grass = 1;
+        fn(this.xOf(ix), this.zOf(iz), out);
+        this.h[i] = out.h; this.base[i] = out.h;
+        this.soil[i] = out.soil;
+        this.grass[i] = out.h < this.waterLevel ? 0 : clamp01(out.grass);
+        this.scorch[i] = 0; this.wet[i] = out.h < this.waterLevel + 0.15 ? 1 : 0; this.frozen[i] = 0;
+        this.tint[i] = hash2(ix, iz, 7) * 0.5 + fbm2(ix * 0.08, iz * 0.08, 3, 11) * 0.5;
+      }
+    }
+    this.markDirty(0, 0, N - 1, N - 1, true);
+  }
+
+  defaultGenerator(seed = 1) {
+    return (x, z, out) => {
+      const r = Math.hypot(x, z);
+      let h = fbm2(x * 0.025, z * 0.025, 4, seed) * 3.0 + fbm2(x * 0.09, z * 0.09, 2, seed + 5) * 0.4;
+      h *= smoothstep(10, 34, r);                                   // flat plaza in the middle
+      h += smoothstep(46, 62, Math.max(Math.abs(x), Math.abs(z))) * 14;   // rim hills
+      // river crossing on the east side
+      const rx = x - (28 + Math.sin(z * 0.06) * 6);
+      const river = 1 - smoothstep(2.5, 6.5, Math.abs(rx));
+      h = lerp(h, -1.8, river);
+      out.h = h;
+      out.soil = river > 0.6 ? SOIL.RIVERBED : river > 0.25 ? SOIL.SAND : h > 8 ? SOIL.ROCK : SOIL.GRASS;
+      out.grass = out.soil === SOIL.GRASS ? 0.75 + 0.25 * fbm2(x * 0.2, z * 0.2, 2, seed + 9) : 0;
+    };
+  }
+
+  // ------------------------------------------------------------------ deformation API
+  /**
+   * Bowl-shaped crater with a raised rim. Returns the removed volume (m^3, approx).
+   * opts: { rim = 0.25 (fraction of depth), scorch = 0 (0..1), soil = SOIL.DIRT }
+   */
+  crater(x, z, radius, depth, opts = {}) {
+    const rim = opts.rim ?? 0.25, scorch = opts.scorch ?? 0, soil = opts.soil ?? SOIL.DIRT;
+    let vol = 0;
+    const R = radius * 1.45;
+    this.forEachInRadius(x, z, R, (i, ix, iz, d) => {
+      const t = d / radius;
+      let dh;
+      if (t < 1) dh = -depth * (0.5 + 0.5 * Math.cos(Math.PI * t)) + depth * rim * smoothstep(0.55, 1.0, t);
+      else dh = depth * rim * (1 - smoothstep(1.0, 1.45, t));
+      const nh = Math.max(this.h[i] + dh, WORLD.killY + 5);
+      vol -= Math.min(0, nh - this.h[i]);
+      this.h[i] = nh;
+      if (t < 1.15) {
+        this.grass[i] = 0;
+        if (this.soil[i] === SOIL.GRASS || this.soil[i] === SOIL.PATH) this.soil[i] = soil;
+        this.frozen[i] *= 0.3;
+      }
+      if (scorch > 0 && t < 1.3) this.scorch[i] = Math.max(this.scorch[i], scorch * (1 - smoothstep(0.6, 1.3, t)));
+      this._touch(ix, iz);
+    });
+    this._colliderDirty = true; this.version++; this.stateVersion++;
+    return vol * this.cell * this.cell;
+  }
+
+  /** Smooth raise (positive) or lower (negative) bump. */
+  raise(x, z, radius, height) {
+    this.forEachInRadius(x, z, radius, (i, ix, iz, d) => {
+      const t = d / radius;
+      this.h[i] += height * (0.5 + 0.5 * Math.cos(Math.PI * t));
+      if (height > 0 && t < 0.8) { this.grass[i] *= 0.3; if (this.soil[i] === SOIL.GRASS) this.soil[i] = SOIL.DIRT; }
+      this._touch(ix, iz);
+    });
+    this._colliderDirty = true; this.version++; this.stateVersion++;
+  }
+
+  /** Narrow trench along segment a->b (world xz). */
+  trench(ax, az, bx, bz, width, depth) {
+    const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+    const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+    const R = Math.sqrt(len2) / 2 + width * 2;
+    this.forEachInRadius(cx, cz, R, (i, ix, iz) => {
+      const px = this.xOf(ix) - ax, pz = this.zOf(iz) - az;
+      let t = len2 > 0 ? (px * dx + pz * dz) / len2 : 0;
+      t = clamp01(t);
+      const ex = px - dx * t, ez = pz - dz * t, d = Math.sqrt(ex * ex + ez * ez);
+      if (d > width * 1.6) return;
+      const k = 1 - smoothstep(width * 0.5, width * 1.6, d);
+      this.h[i] -= depth * k;
+      if (k > 0.3) { this.grass[i] = 0; if (this.soil[i] === SOIL.GRASS || this.soil[i] === SOIL.PATH) this.soil[i] = SOIL.DIRT; }
+      this._touch(ix, iz);
+    });
+    this._colliderDirty = true; this.version++; this.stateVersion++;
+  }
+
+  /**
+   * Paint a state field ('grass' | 'scorch' | 'wet' | 'frozen') in a radius with smooth falloff.
+   * mode: 'max' (default), 'min', 'add', 'set'.
+   */
+  paint(x, z, radius, field, value, mode = 'max') {
+    const arr = this[field];
+    if (!arr) return;
+    this.forEachInRadius(x, z, radius, (i, ix, iz, d) => {
+      const k = 1 - smoothstep(radius * 0.5, radius, d);
+      const v = value * k;
+      if (mode === 'max') arr[i] = Math.max(arr[i], v);
+      else if (mode === 'min') arr[i] = Math.min(arr[i], lerp(arr[i], value, k));
+      else if (mode === 'add') arr[i] = clamp01(arr[i] + v);
+      else arr[i] = lerp(arr[i], value, k);
+      this._touch(ix, iz);
+    });
+    this.stateVersion++;
+  }
+
+  /** Mark one vertex as changed (heights or state). Use after writing arrays directly. */
+  touchIndex(i) { this._touch(i % this.N, (i / this.N) | 0); this.stateVersion++; }
+
+  _touch(ix, iz) {
+    const d = this._dirty;
+    if (ix < d.x0) d.x0 = ix; if (iz < d.z0) d.z0 = iz;
+    if (ix > d.x1) d.x1 = ix; if (iz > d.z1) d.z1 = iz;
+  }
+
+  markDirty(x0, z0, x1, z1, collider = false) {
+    this._touch(x0, z0); this._touch(x1, z1);
+    if (collider) { this._colliderDirty = true; this.version++; }
+    this.stateVersion++;
+  }
+
+  /** Restore the original landscape (sandbox reset). */
+  restore() {
+    this.h.set(this.base);
+    this.scorch.fill(0); this.frozen.fill(0);
+    this.markDirty(0, 0, this.N - 1, this.N - 1, true);
+  }
+
+  // ------------------------------------------------------------------ update / rebuild
+  update() {
+    if (this._colliderDirty) this._rebuildCollider();
+    const d = this._dirty;
+    if (d.x1 >= 0) {
+      const x0 = Math.max(0, d.x0 - 1), z0 = Math.max(0, d.z0 - 1), x1 = Math.min(this.N - 1, d.x1 + 1), z1 = Math.min(this.N - 1, d.z1 + 1);
+      this._refreshRegion(x0, z0, x1, z1);
+      for (const fn of this.listeners) { try { fn(x0, z0, x1, z1); } catch (e) { this.game.reportError('terrain listener', e); } }
+      d.x0 = d.z0 = 1e9; d.x1 = d.z1 = -1;
+    }
+  }
+
+  onChange(fn) { this.listeners.push(fn); }
+
+  _rebuildCollider() {
+    this._colliderDirty = false;
+    const ph = this.game.physics, N = this.N;
+    const hf = new Float32Array(N * N);
+    for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) hf[ix * N + iz] = this.h[iz * N + ix];   // column-major
+    if (this.collider) ph.removeCollider(this.collider, true);
+    const desc = RAPIER.ColliderDesc.heightfield(this.res, this.res, hf, { x: this.size, y: 1, z: this.size })
+      .setTranslation(0, 0, 0).setFriction(0.9).setCollisionGroups(COLLIDE.terrain);
+    this.collider = ph.createCollider(desc, undefined, this.owner);
+  }
+
+  _buildMesh() {
+    const N = this.N, n = N * N;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
+      const i = iz * N + ix;
+      pos[i * 3] = this.xOf(ix); pos[i * 3 + 1] = 0; pos[i * 3 + 2] = this.zOf(iz);
+      nor[i * 3 + 1] = 1;
+    }
+    const idx = new Uint32Array(this.res * this.res * 6);
+    let k = 0;
+    for (let i = 0; i < this.res; i++) for (let j = 0; j < this.res; j++) {
+      const v00 = i * N + j, v10 = (i + 1) * N + j, v01 = i * N + j + 1, v11 = (i + 1) * N + j + 1;
+      idx[k++] = v00; idx[k++] = v10; idx[k++] = v01;   // matches Rapier's diagonal
+      idx[k++] = v11; idx[k++] = v01; idx[k++] = v10;
+    }
+    const g = new THREE.BufferGeometry();
+    this.aPos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+    this.aNor = new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage);
+    this.aCol = new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', this.aPos); g.setAttribute('normal', this.aNor); g.setAttribute('color', this.aCol);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.size);
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(-this.half, -50, -this.half), new THREE.Vector3(this.half, 60, this.half));
+    this.material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.mesh = new THREE.Mesh(g, this.material);
+    this.mesh.name = 'terrain';
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.updateMatrix();
+  }
+
+  _refreshRegion(x0, z0, x1, z1) {
+    const N = this.N, h = this.h, pos = this.aPos.array, nor = this.aNor.array, col = this.aCol.array, e = this.cell;
+    for (let iz = z0; iz <= z1; iz++) {
+      for (let ix = x0; ix <= x1; ix++) {
+        const i = iz * N + ix;
+        pos[i * 3 + 1] = h[i];
+        const hl = h[iz * N + Math.max(0, ix - 1)], hr = h[iz * N + Math.min(N - 1, ix + 1)];
+        const hd = h[Math.max(0, iz - 1) * N + ix], hu = h[Math.min(N - 1, iz + 1) * N + ix];
+        let nx = hl - hr, ny = 2 * e, nz = hd - hu;
+        const inv = 1 / Math.hypot(nx, ny, nz);
+        nor[i * 3] = nx * inv; nor[i * 3 + 1] = ny * inv; nor[i * 3 + 2] = nz * inv;
+        this._vertexColor(i, ny * inv);
+        col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
+      }
+    }
+    const start = z0 * N * 3, count = (z1 - z0 + 1) * N * 3;
+    this.aPos.addUpdateRange(start, count); this.aNor.addUpdateRange(start, count); this.aCol.addUpdateRange(start, count);
+    this.aPos.needsUpdate = this.aNor.needsUpdate = this.aCol.needsUpdate = true;
+  }
+
+  _vertexColor(i, ny) {
+    const soil = this.soil[i];
+    _c.copy(SOIL_COLORS[soil] || SOIL_COLORS[1]);
+    const slope = 1 - ny;
+    if (slope > 0.35 && soil === SOIL.GRASS) _c.lerp(SOIL_COLORS[SOIL.ROCK], smoothstep(0.35, 0.6, slope));
+    const g = this.grass[i];
+    if (g > 0) { _c2.copy(GRASS_COL).lerp(GRASS_DRY, clamp01(this.tint[i] * 0.8)); _c.lerp(_c2, g * 0.9); }
+    const t = this.tint[i] - 0.5;
+    _c.multiplyScalar(1 + t * 0.25);
+    if (this.wet[i] > 0) _c.lerp(MUD, this.wet[i] * 0.35);
+    if (this.scorch[i] > 0) _c.lerp(SCORCH, this.scorch[i] * 0.92);
+    if (this.frozen[i] > 0) _c.lerp(SNOW, this.frozen[i] * 0.85);
+  }
+
+  _addBounds() {
+    // invisible walls keep players/actors inside the map; debris may fly out and gets culled by killY
+    const ph = this.game.physics, h = this.half, t = 1, H = 60;
+    const walls = [[h + t, 0, 0, t, H, h + t], [-h - t, 0, 0, t, H, h + t], [0, 0, h + t, h + t, H, t], [0, 0, -h - t, h + t, H, t]];
+    const g = ((1 << 4 | 1 << 5) << 16) | (1 << 4 | 1 << 5);   // player+actor only
+    for (const [x, y, z, hx, hy, hz] of walls) {
+      ph.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setCollisionGroups(g >>> 0), undefined, { kind: 'bounds' });
+    }
+  }
+}

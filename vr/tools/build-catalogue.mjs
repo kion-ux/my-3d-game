@@ -30,7 +30,7 @@ const CORE = [
   { id: 'lightning', category: 'storm', name: '雷撃', glyph: '雷', color: '#c9b8ff', cost: 15, cooldown: 0.4, rarity: 1, description: '稲妻を放つ。敵へ連鎖し、濡れた相手に特効' },
   { id: 'frost', category: 'frost', name: '氷霜', glyph: '氷', color: '#8fe3ff', cost: 10, cooldown: 0.1, rarity: 1, description: '冷気の円錐。水を凍らせ、敵を凍結させる' },
   { id: 'gust', category: 'wind', name: '突風', glyph: '風', color: '#d8f5e6', cost: 10, cooldown: 0.5, rarity: 1, description: '衝撃波で吹き飛ばす。引けば引き寄せる' },
-  { id: 'rift', category: 'rift', name: '断界', glyph: '断', color: '#ff3b4e', cost: 25, cooldown: 0.8, rarity: 3, description: '振った軌道の刃が飛び、万物を両断する' },
+  { id: 'rift', category: 'rift', name: '断弧', glyph: '断', color: '#ff3b4e', cost: 25, cooldown: 0.8, rarity: 3, description: '振った軌道の刃が飛び、万物を両断する' },
   { id: 'earth', category: 'earth', name: '隆起', glyph: '岩', color: '#d0a060', cost: 15, cooldown: 0.5, rarity: 1, description: '地面から石柱を突き上げる。引けば壁になる' },
   { id: 'gravity', category: 'void', name: '重力核', glyph: '重', color: '#8a6bff', cost: 30, cooldown: 2, rarity: 3, description: '全てを吸い寄せる核を投げ、最後に炸裂させる' },
   { id: 'ward', category: 'arcane', name: '結界', glyph: '盾', color: '#ffe9a8', cost: 4, cooldown: 0, rarity: 1, description: '障壁を張る。出した直後に受ければ跳ね返す' },

@@ -26,15 +26,14 @@ export const POSES = {
   relax: P(0.2, 0.12, 0.15, 0.22, 0.32, 0.42, 0.24, 0, 0.42, 0.52, 0.3, 0, 0.48, 0.58, 0.32, 0, 0.55, 0.6, 0.32, 0.03),
   fist: P(0.62, 0.5, 0.55, 0.95, 1.42, 1.72, 1.12, 0, 1.46, 1.74, 1.14, 0, 1.5, 1.74, 1.12, 0, 1.54, 1.72, 1.1, 0),
   grip: P(0.55, 0.42, 0.35, 0.6, 1.02, 1.36, 0.8, 0, 1.12, 1.42, 0.85, 0, 1.18, 1.45, 0.86, 0, 1.24, 1.46, 0.86, 0),
-  hold: P(0.38, 0.2, 0.18, 0.28, 0.42, 0.72, 0.4, -0.04, 1.0, 1.3, 0.76, 0, 1.06, 1.34, 0.78, 0, 1.12, 1.36, 0.8, 0),
+  hold: P(0.4, 0.22, 0.2, 0.3, 0.55, 0.85, 0.45, -0.03, 1.02, 1.32, 0.78, 0, 1.08, 1.36, 0.8, 0, 1.14, 1.38, 0.82, 0),
   point: P(0.62, 0.48, 0.5, 0.8, 0.04, 0.05, 0.03, 0, 1.44, 1.72, 1.12, 0, 1.5, 1.74, 1.12, 0, 1.54, 1.72, 1.1, 0),
   cast: P(-0.1, -0.42, -0.08, -0.05, -0.14, 0.22, 0.15, 0.26, -0.12, 0.25, 0.18, 0.02, -0.1, 0.3, 0.2, 0.2, -0.08, 0.32, 0.22, 0.4),
   pinch: P(0.6, 0.22, 0.3, 0.38, 0.86, 0.86, 0.46, 0, 0.55, 0.65, 0.35, 0, 0.6, 0.7, 0.38, 0, 0.66, 0.7, 0.4, 0),
   draw: P(0.55, 0.42, 0.4, 0.62, 0.35, 1.26, 0.86, 0, 0.36, 1.3, 0.9, 0, 0.4, 1.3, 0.9, 0, 1.2, 1.5, 0.9, 0),
 };
 /** Index finger pulling the trigger / remaining fingers squeezing the grip (controller driven pose). */
-const TRIGGER_INDEX = [0.72, 1.22, 0.7, 0];
-const _poseTmp = new Float32Array(20);
+const TRIGGER_INDEX = [0.82, 1.28, 0.72, 0];
 /** out = lerp(a, b, t) for pose arrays. */
 export function mixPose(out, a, b, t) { for (let i = 0; i < 20; i++) out[i] = a[i] + (b[i] - a[i]) * t; return out; }
 /** Controller pose: trigger curls the index, grip curls the other fingers, thumb moves to the pressed control. */
@@ -155,13 +154,21 @@ export function makeHandData(side, rest, geo) {
   [2, 3, 4].forEach((i) => { chainOf[i] = 0; });
   FINGERS.forEach((f, k) => f.slice(1).forEach((i) => { chainOf[i] = k + 1; }));
   const tipInv = [4, 9, 14, 19, 24].map((i) => rest[i].clone().invert());
-  const NAIL = [[0.0072, 0.0125], [0.0056, 0.0105], [0.0058, 0.011], [0.0055, 0.0102], [0.0046, 0.009]];   // half width, length
+  const NAIL = [[0.0074, 0.0125], [0.0058, 0.0105], [0.006, 0.011], [0.0056, 0.0102], [0.0047, 0.009]];   // half width, length
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const p = new THREE.Vector3(), n = new THREE.Vector3(), by = new THREE.Vector3();
+  // the tip joints sit inside the finger pads: find how far each fingertip really extends beyond its tip joint
+  const dom = new Uint8Array(nv), domW = new Float32Array(nv), zEnd = [0, 0, 0, 0, 0];
   for (let i = 0; i < nv; i++) {
-    p.fromArray(d.pos, i * 3); n.fromArray(d.nrm, i * 3);
     let best = 0, bw = -1;
     for (let k = 0; k < 4; k++) if (d.sw[i * 4 + k] > bw) { bw = d.sw[i * 4 + k]; best = d.si[i * 4 + k]; }
+    dom[i] = best; domW[i] = bw;
+    const ch = chainOf[best];
+    if (ch >= 0) zEnd[ch] = Math.min(zEnd[ch], p.fromArray(d.pos, i * 3).applyMatrix4(tipInv[ch]).z);
+  }
+  for (let i = 0; i < nv; i++) {
+    p.fromArray(d.pos, i * 3); n.fromArray(d.nrm, i * 3);
+    const best = dom[i], bw = domW[i];
     const ch = chainOf[best];
     by.set(0, 1, 0).applyQuaternion(Qj[ch < 0 ? 0 : best]);
     const dors = n.dot(by);                                             // +1 back of the hand, -1 palm side
@@ -180,8 +187,8 @@ export function makeHandData(side, rest, geo) {
       glove = (ch === 0 ? 0.42 : 0.5) - t;
       const l = _v2.copy(p).applyMatrix4(tipInv[ch]);                   // tip frame: x lateral, y dorsal, z toward the base
       const [hw, nl] = NAIL[ch];
-      nx = l.x / hw; ny = (nl + 0.0018 - l.z) / nl; nz = l.y / 0.004 + 0.1;
-      const pad = ss(0.006, -0.004, l.z - 0.014) * ss(0.0, -0.6, dors);
+      nx = l.x / hw; ny = (zEnd[ch] + 0.0016 + nl - l.z) / nl; nz = l.y / 0.004 + 0.1;
+      const pad = ss(0.012, 0.0, l.z - zEnd[ch] - 0.012) * ss(0.0, -0.6, dors);
       r += 0.05 * pad; g -= 0.07 * pad; b -= 0.06 * pad;                // rosy finger pads
     }
     d.col[i * 3] = r; d.col[i * 3 + 1] = g; d.col[i * 3 + 2] = b;

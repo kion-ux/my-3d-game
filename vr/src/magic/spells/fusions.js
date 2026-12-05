@@ -172,7 +172,7 @@ export const FUSIONS = [
   {
     id: 'crosscut', kind: 'fusion', pair: ['rift', 'rift'], name: '十字断', glyph: '十', color: '#ff2a40',
     cost: 45, cooldown: 1.5, rarity: 5,
-    description: '断界＋断界：十字に交差する二枚の斬撃。前方の全てを四つに断つ。',
+    description: '断弧＋断弧：十字に交差する二枚の斬撃。前方の全てを四つに断つ。',
     execute(ctx, pl) {
       _a.crossVectors(pl.dir, _up); if (_a.lengthSq() < 1e-4) _a.set(1, 0, 0); _a.normalize();
       for (let k = 0; k < 2; k++) {

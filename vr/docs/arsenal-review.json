@@ -1,0 +1,372 @@
+[
+ {
+  "id": "tide_orb",
+  "severity": "high",
+  "problem": "Systemic unit error surfaced here (it affects roughly 90 entries): every worldFX.impulse strength, explode force, pieces.applyImpulseSphere impulse and gravityWell strength in the catalogue is written on an N·s scale (60-2200; wells 55/400/900), but the engine (src/destruct/Pieces.js applyImpulseSphere, src/magic/WorldFX.js) treats the value as a velocity change in m/s (stone knocks loose at about 4, core blasts use 10-12, clamp 28, core gravity well 9) and multiplies it by mass for combatants, so taken literally this 8-mana water orb (300×R³) rips every static piece in range loose and launches every combatant at the velocity cap; rescale all such numbers by about ÷100 (shove 2-4, knock-loose 6-10, big blast 12-20, wells 6-14), and note its 2 m charge orb also swallows the caster's head.",
+  "fix": {
+   "behaviour": "Charge radius R 0.3→1.0 m over 1.2 s; if the hand points at water within 10 m (terrain.isWater) it reaches 2 m in 0.8 s with water.disturb there. Above R 0.6 the orb floats 0.3 m + R above the palm, never around the head. Thrown custom 'orb' (gravity 1, 14–24 m/s). Impact: worldFX.wet(pos,2+3R), fire.extinguish same radius, worldFX.impulse(pos,1.5+2R, 2+4R, {breakStatic: R>1.2}) (strength is a velocity change in m/s, not N·s: 3 for a small orb, 10 for a river-sized one), 6+12R impact dmg, terrain.paint wet (a puddle that conducts shock), water.splash. Clears burn on allies."
+  }
+ },
+ {
+  "id": "cloudstep_tonic",
+  "severity": "high",
+  "problem": "Cannot work with the real player API: Player.applyImpulse ignores upward impulses below 0.5 m/s and takes max(vy, up) instead of adding, so the per-frame 'cancel 75% of gravity' push (about 0.1 m/s per frame) does nothing on Quest (the same defect breaks rising_gale's lift and torrent_jet's hover, and turns blast_leap's fall cushion into an upward re-launch), and its glyph 浮 duplicates float_gaol.",
+  "fix": {
+   "glyph": "綿",
+   "description": "宙に綿雲の足場が湧く。空中で三度まで跳び直し屋根へ届く。",
+   "gesture": "Drink at the mouth (desktop: hold LMB 0.5 s). Then jump (B / Space) and press jump again in mid-air up to three times: each press kicks off a cloud puff under your feet.",
+   "behaviour": "12 s. Uses only discrete kicks (Player.applyImpulse ignores upward pushes below 0.5 m/s and takes the max, so no per-frame anti-gravity). While airborne (owner.grounded === false; for non-player owners |velocity.y| > 0.5), rig.jump.fresh triggers an air-jump: owner.applyImpulse(up × mass × 6.5 + moveDir × mass × 2), max 3 per flight, reset on landing. Each kick: pieces.applyImpulseSphere(feet, 2.5, 5, {dir: down, breakStatic:false}) (5 m/s shove on rubble below). Fall damage is refunded via the 'damage' event (type 'fall') during the effect and for 3 s after. All motion is player-initiated; nothing moves the camera on its own.",
+   "visuals": "Pear-shaped flask full of white mist. Each air-jump leaves a flattened white cloud puff (pooled billboard, 0.8 s) with 'frost' wisps and a pale vfx.ring; soft wisps trail from the feet while active. Sounds: 'gulp', pillowy 'poof' per jump."
+  }
+ },
+ {
+  "id": "reverse_sky_wand",
+  "severity": "high",
+  "problem": "Near-duplicate: float_gaol (spell), this wand and skyfall_scroll all do 'lift everything in a zone, then swing down to slam' with almost word-for-word descriptions; the spell does it best (hand-height puppeteering), so the wand needs its own identity.",
+  "fix": {
+   "name": "導きの杖",
+   "glyph": "導",
+   "rarity": 4,
+   "cooldown": 5,
+   "description": "印を刻んだ敵へ、自分の弾も投げた瓦礫も吸い寄せられる。",
+   "gesture": "Point at an enemy and tap trigger to brand it (up to 2 brands). Then fight with the other hand: your shots and telekinesis throws bend toward the brand. Desktop: aim and click LMB.",
+   "behaviour": "Tap: kit.aimDir assist 6°, 45 m; the hostile on the ray gets a brand for 9 s (max 2, the newest replaces the oldest; 5 s cooldown per brand). No damage by itself. Per frame while a brand lives: (a) the owner's projectiles within 30 m of it and heading within 60° of it get p.homingTarget = target, p.homing = max(p.homing, 0.35), p.homingT = 1 (blocks the auto-retarget); (b) up to 12 dynamic pieces with piece.thrower === owner, speed > 6 m/s, within 25 m get piece.body.applyImpulse(mass × steer × dt), steer = (dirToTarget × speed − vel) × 2.5 clamped to 30 m/s² (a curve, not a guided missile; velocity from position deltas). The brand ends when the target dies. No lifting, no slam.",
+   "visuals": "Slim silver wand with a small armillary (two crossed thin torus rings) around a violet star at the tip. Brand: violet diamond reticle billboard over the target and a slow vfx.runeCircle under it; each steered shot or rock gets a brief thin violet vfx.beam thread to the target (max 4 per frame). Sounds: lock chime, soft whirr when something bends."
+  }
+ },
+ {
+  "id": "skyfall_scroll",
+  "severity": "high",
+  "problem": "Third copy of the 'lift a zone, swing both hands down to slam' mechanic (float_gaol, reverse_sky_wand) and it shares glyph 逆 with the wand; redesigned as a world-rule scroll instead of another zone lift.",
+  "fix": {
+   "name": "浮世の巻",
+   "glyph": "世",
+   "description": "世界の重さがしばし緩む。敵も瓦礫も自分も、ふわりと高く舞う。",
+   "gesture": "Unroll vertically (one hand above the other) and lift both hands overhead to release. Then jump, gust, hammer and throw: everything flies about four times as far. Desktop: hold LMB 0.8 s.",
+   "behaviour": "World rule change for 8 s: physics.setGravityScale(0.25) (the previous scale is stored and restored with a 0.5 s blend; replicated to peers through the def's remote hook; refused with a fizzle while the sandbox gravity toggle is not 1). On cast: worldFX.impulse(owner.position, 14, 4, {up:1, affectPlayer:false, breakStatic:false}) (4 m/s) so loose rubble and hostiles visibly lift off. No direct damage and no forced player motion: the caster only floats when jumping or being knocked. Fall damage to the owner is refunded via the 'damage' event (type 'fall') until 2 s after the end. When gravity returns, airborne debris and enemies drop and take normal impact damage.",
+   "visuals": "Indigo scroll with silver star runes; on release a slow violet vfx.ring rolls out across the ground and 'magic' motes drift upward within 20 m for the duration; dust and clods hang in the air. Sounds: 'paperUnroll', a held 'liftTone' drone, a soft thud when weight returns."
+  }
+ },
+ {
+  "id": "sprouting_wand",
+  "severity": "high",
+  "problem": "Near-duplicate of the spell sudden_grove (same worldgen.spawnBlueprint tree with an up-impulse, same max 6, same regrow/extinguish) with an almost identical name (芽吹き vs 芽吹きの杖, plus potion 芽吹きの雫) and the same glyph 芽; 'trees scale up over 0.5 s' is also impossible for physics pieces.",
+  "fix": {
+   "name": "千草の杖",
+   "glyph": "草",
+   "cooldown": 1.5,
+   "description": "草を茂らせ、振り上げれば葉が刃となって足元から敵を刺す。",
+   "gesture": "Point at the ground and hold trigger to paint lush grass. Flick the tip upward to make the grass there stab up as blades: the thicker the grass, the harder it hits. Desktop: hold LMB paints; double-tap LMB bursts.",
+   "behaviour": "Hold: at kit.aimGround (≤25 m) every 0.1 s terrain.paint(x, z, 2.5, 'grass', 0.08, 'add'), terrain.paint(x, z, 2.5, 'scorch', -0.3, 'add'), fire.extinguish(p, 1.2), grass.refresh(p, 2.5). Flick up >2 m/s (1.5 s cooldown): g = mean terrain.grass over r 3.5 at the aim point (terrain.forEachInRadius). Hostiles standing in the disc within 1 m of the ground take (6 + 20×g) cut dmg and applyImpulse(up × mass × (2 + 4g)); pieces.applyImpulseSphere(p, 3.5, 4×g, {up:1, breakStatic:false}); then terrain.paint(x, z, 3.5, 'grass', 0.3, 'min') and grass.refresh (the blades are spent, repaint to reload). g < 0.1 (scorched, frozen, bare): only a dust puff. No trees.",
+   "visuals": "Gnarled twig wand (two thin bent cylinders) with one glowing leaf and a green bud sphere at the tip. Painting: green 'magic' motes and grass visibly thickening. Burst: a few hundred green 'chip' blades shooting 2 m up with 'leafBurst', a green vfx.ring on the ground; sounds: growth rustle, sharp 'shing'."
+  }
+ },
+ {
+  "id": "heat_haze_wand",
+  "severity": "high",
+  "problem": "Near-duplicate of the spell sun_thread: both are a held sunbeam that burns a dwell point, ignites after about a second and reflects once off ice or water, with the same glyph 陽 and the same gold colour.",
+  "fix": {
+   "name": "日溜まりの杖",
+   "glyph": "日",
+   "description": "杖を陽にかざして光を溜め、光弾や一条の光槍として撃ち出す。",
+   "gesture": "Raise the wand so its lens has a clear line to the sun: up to 5 light motes gather. Tap trigger to fire one dart; hold 0.5 s and release to spend them all as one lance. Desktop: charges while the sky is visible from the camera; tap or hold LMB.",
+   "behaviour": "No continuous beam. Every 0.1 s: lit = physics.raycast(tip, sunDir, 60) returns null, with sunDir = normalised sky.sun.position. Lit: +1 mote per 0.9 s (per 0.6 s with the hand above head height; ×0.4 while sky.mood is 'storm' or 'night'); in shade (indoors, behind walls, under trees or domes) nothing. Tap: one mote → custom 'bolt', 80 m/s, no gravity, 12 dmg 'fire', worldFX.heat(point, 0.8, 0.5), pieces.damagePiece(piece, 8, 'fire'); 0.18 s between darts. Hold-release with ≥2 motes: kit.beam 45 m, damage 10×motes 'fire', worldFX.heat(hit, 1.5, 1), fire.ignite(hit, 1.2, 0.8), water.melt(hit, 2); then the 2.5 s cooldown. No reflection.",
+   "visuals": "Brass wand with a faceted amber lens disc held in a ring at the tip. Charging: a faint gold vfx.beam flicker from the lens toward the sun and up to 5 small gold motes orbiting the lens. Darts are short gold streaks with 'spark' hits; the lance is one bright vfx.beam (width 0.12) with a local vfx.flash at the hit. Sounds: glass chime per mote, sizzle, lance crack."
+  }
+ },
+ {
+  "id": "thunder_thread_bow",
+  "severity": "high",
+  "problem": "Near-duplicate of the rune storm_fence down to the numbers (max 4 nodes, 16 m links, 7 shock per tick ×1.6 wet, worldFX.shock(…,4,6) on water), while thunder_stake and severing_thread already cover 'a damaging line between two anchors'; a rarity-5 bow needs its own mechanic and glyph (糸 is taken by severing_thread).",
+  "fix": {
+   "name": "轟雷の弓",
+   "glyph": "轟",
+   "description": "矢の通り道に雷鳴が轟き、傍の敵を痺れさせ凍った物を砕く。",
+   "gesture": "Draw fully and loose so the arrow skims past a row of enemies: the thunderclap of its wake hits everything beside its path. Short draws fire plain shock arrows. Desktop: hold LMB 0.7 s, release.",
+   "behaviour": "Arrow (d = draw 0..1): custom 'bolt', speed 35+65d, gravity 0.3, damage 8+10d 'shock', pierce 2, sticks. At d ≥ 0.8 it is supersonic: update() samples the live arrow every 3 m travelled (p.travelled, max 16 samples); at each sample point: worldFX.impulse(p, 2.6, 6, {owner, breakStatic:false}) (6 m/s), hostiles within 2.6 m take 9 shock dmg and status.shock 0.8 s (once per arrow), projectiles.deflect(p, 2.6, null, 1, owner), grass.push(p, 2.6, 1), and up to 2 pieces found by pieces.forEachInSphere with piece.frozen > 0.5 or material.brittle get pieces.shatter(piece, p, 150). Impact: worldFX.shock(point, 3, 10, owner). No rods, no wires.",
+   "visuals": "Slim violet-white metal bow with forked prong tips (two cones each); the string is a faint jagged vfx.beam. Arrow: white-violet 'bolt' with a thin trail; each wake sample is a pale vfx.ring (radius 2.6, life 0.25) facing along the flight plus 'shockHit' specks; frozen things burst in 'glassShards'. Sounds: twang, then a rolling thunder_crack travelling down the path."
+  }
+ },
+ {
+  "id": "torrent_scroll",
+  "severity": "high",
+  "problem": "Near-duplicate of the spell breaker_wave (a 10-12 m wide wave front at 13 m/s with worldFX.impulse at 5 points every 0.1 s plus wet), while its name 奔流の巻 and glyph 奔 point at the unrelated jet spell 奔流.",
+  "fix": {
+   "name": "水底の巻",
+   "glyph": "底",
+   "rarity": 4,
+   "description": "水底の帳を下ろす。中では弾も瓦礫も敵も、沈むように鈍る。",
+   "gesture": "Unroll vertically like pulling a curtain down (hands 0.5 m apart, one above the other) while looking at the spot: the dome drops on the aimed ground point within 25 m. Desktop: hold LMB 0.8 s, aim with view.",
+   "behaviour": "Water dome: centre c = kit.aimGround (≤25 m), radius 8, 8 s, max 1. Start: worldFX.wet(c, 8), fire.extinguish(c, 9), water.splash(c, 3). Every 0.2 s: dynamic pieces found by pieces.forEachInSphere(c, 8) are tagged once with body.setLinearDamping(3) and body.setGravityScale(0.35, true) (restored on leaving or expiry, max 60); hostile combatants inside get status.wet = 1, status.burn = 0 and applyImpulse(−velocity × mass × 0.5) (velocity from position deltas) so they wade at about half speed; fire.extinguish(c, 9). Every frame: any projectile inside faster than 8 m/s has vel ×(1 − 4dt). Via the 'damage' event, shock damage dealt to a target inside calls worldFX.shock(c, 8, amount × 0.5, source) at most once per 0.5 s: the whole dome conducts. No direct damage, no wave.",
+   "visuals": "Sea-blue scroll with wave-line runes. Dome: one translucent blue fresnel hemisphere (additive, depthWrite off) with a slow caustic scroll, 'water' bubbles rising inside, slowed projectiles trailing bubbles, a foam vfx.ring at the rim on the ground; ends in a ring of 'splash'. Sounds: 'paperUnroll', muffled underwater drone, splash."
+  }
+ },
+ {
+  "id": "rubble_halo",
+  "severity": "high",
+  "problem": "Near-duplicate of the spell orbit_stones (debris orbits the caster at chest height as a projectile shield, a second trigger launches it), and heavy orbiting pieces would also trip the 45-damage debris impact rule on every pass.",
+  "fix": {
+   "name": "瓦解の符",
+   "glyph": "瓦",
+   "description": "周りで砕けた瓦礫が光の粒となり、魔力として手に戻る。",
+   "gesture": "Raise the charm above your head and pull trigger, then wreck things with the other hand: every piece that breaks near you flies back as mana. Desktop: LMB to start.",
+   "behaviour": "18 s buff; the 30 s cooldown starts at expiry. Listens to 'piece:break' {piece, point}: each break within 16 m of the owner launches a mote from the point to the charm hand (0.4 s flight, max 8 in flight; extra breaks merge into them). Each arriving mote: owner.mana = min(maxMana, mana + 4), capped at 40 mana per second, haptic 0.3 for 20 ms; every 10th mote heals 5 HP. Nothing breaks, nothing is gained: useless in an open field, a fountain inside a collapsing village. No orbiting debris, no projectile.",
+   "visuals": "Held model: stone ring pendant on a cord whose centre fills with ochre light as motes arrive. Motes: small ochre 'magic' sparks on curved paths with thin vfx.trail ribbons; a soft ochre vfx.ring at the feet while active. Sounds: pebble 'tick' per mote rising in pitch with the streak, low 'stoneWhirl' loop."
+  }
+ },
+ {
+  "id": "ember_liquor",
+  "severity": "high",
+  "problem": "Near-duplicate of the spell ember_breath (a 7 m, 14-18 dps fire cone from rig.head along headForward), and a fire stream spawned at the eyes floods the whole view with additive particles.",
+  "fix": {
+   "name": "灰還りの酒",
+   "glyph": "灰",
+   "cooldown": 45,
+   "description": "飲んで倒れれば一度だけ、爆炎とともに灰の中から蘇る。",
+   "gesture": "Drink at the mouth (hand within 0.2 m of the head) before a risky fight; nothing else to do. Desktop: hold LMB 0.5 s.",
+   "behaviour": "Arms a rebirth for 20 s (embers circle the drinker, so enemies can read it). In the 'damage' event, if the owner's hp ≤ 0 (Player.damage emits the event before its death check), or in update() if hp ≤ 12 (covers quiet burn ticks): set hp = 45, status.burn = 0, then worldFX.explode(owner.center, {radius 6, damage 35, force 12, fire:true, owner, selfDamage:false, selfKnock:false, vfx:'none'}) and fire.ignite(feet, 3, 0.8). Fire damage to the owner is refunded for 3 s afterwards. Triggers once; unused, it just expires. The 45 s cooldown starts when it triggers or expires. No fire breath.",
+   "visuals": "Squat amber bottle with a smouldering cork. Armed: 6 'ember' specks orbiting the waist. Rebirth: nothing is drawn at the head; an amber vfx.ring races outward along the ground, a ring of 'fire' and 'emberShower' columns stands 1.5–6 m away from the player, grey 'smoke' ash falls for 2 s. Sounds: 'gulp', deep 'whoomp', rising chime."
+  }
+ },
+ {
+  "id": "petal_scatter_blaster",
+  "severity": "medium",
+  "problem": "VR comfort: every normal shot calls player.applyImpulse(−aim × mass × 4.5), an involuntary half-metre backward slide of the camera per trigger pull, which breaks the 'no forced camera motion' pillar for an ordinary attack (its impulse 1300 is also on the wrong scale).",
+  "fix": {
+   "gesture": "Point and fire; steady the barrels with the other hand to tighten spread. Aim steeply at the ground and fire to blast-jump (from the ground or in mid-air). Desktop: LMB fires; look down and fire to blast-jump.",
+   "behaviour": "2 shells, auto-reload 1.6 s. Shot: 9 custom 'orb' pellets, 13° spread (7° braced by the other hand within 0.3 m), 60 m/s, life 0.35 s, 5 dmg each, plus worldFX.impulse(muzzle, 5, 14, {dir, coneCos 0.9, breakStatic}) (14 m/s) blowing planks and doors apart. A normal shot never moves the player: recoil is a model kick plus haptic 0.9 for 60 ms. Blast-jump is opt-in: only when the muzzle points more than 55° below the horizon does the shot add one discrete owner.applyImpulse(up × mass × 7); fall damage refunded for 3 s. 0.35 s between barrels."
+  }
+ },
+ {
+  "id": "ricochet_shortbow",
+  "severity": "medium",
+  "problem": "Near-duplicate of the spell ricochet_ray: a bouncing shot that gains +30% damage per bounce and bends toward the nearest hostile, with the same glyph 跳; redesigned around a mechanic nothing else has (rhythm), which the bow's two bell charms already suggest.",
+  "fix": {
+   "name": "拍子の短弓",
+   "glyph": "拍",
+   "description": "拍を刻んで弾くほど矢が鋭くなる短弓。拍子を外すと元に戻る。",
+   "gesture": "Pluck the string in a steady rhythm with the other hand's trigger: your first two shots set the beat, every shot on the beat sharpens the next. Desktop: tap LMB in rhythm.",
+   "behaviour": "Short draw d=0..1 (hand separation 0.1–0.45 m). Arrow: custom 'arrow', speed 30+25d, gravity 0.3, damage (7+5d) × (1 + 0.08×streak), no bounce. The interval between the first two releases sets the beat T (clamped 0.45–1.0 s). Each later release within ±18% of T after the previous one adds 1 streak (max 8) with a rising bell note and a haptic tick; an off-beat release or 1.6×T of silence resets the streak and the next two shots set a new T. Streak ≥ 5: pierce 1 and pieces.applyImpulseSphere(point, 0.5, 6, {dir}). Streak 8: each arrow also pops, explode {radius 1.6, damage 5, force 4}. 0.2 s cooldown.",
+   "visuals": "Compact double-curve bow in orange lacquer with two brass bell charms, stubby arrows with glowing orange tips. A thin ring on the grip pulses once per beat; the bells glow brighter per streak and the arrow trail thickens. Sounds: twang plus a bell note climbing a pentatonic scale on each on-beat shot, a dull clack on a miss."
+  }
+ },
+ {
+  "id": "soot_veil",
+  "severity": "medium",
+  "problem": "Its signature (a wind-drifting r≈5 cloud that detonates for 34 over r6 when fire touches it) copies the spell puffball_haze, while 'hide in it' puts the headset inside large dark particles (overdraw and a blacked-out view) and the dodge relies on monkey-patching owner.getAimPoint.",
+  "fix": {
+   "description": "煤の雲が火を窒息させ、中の敵は咳き込み狙いが乱れる。",
+   "gesture": "Conjure with trigger and throw it into a group of enemies or onto a fire (not at your own feet). Desktop: hold LMB, release.",
+   "behaviour": "Soot cloud r5.5 at the impact point, 9 s, drifting at worldFX.wind ×0.5. It never explodes: it is the opposite of the spore haze. Every 0.3 s: fire.extinguish(c, 5.5) (nothing ignites inside); hostiles inside cough: status.shock 0.4 s every 1.2 s (interrupts wind-ups) and 2 magic dps. Every frame: any projectile (any owner, the thrower's too) with p.age < 0.1 s that was launched inside the cloud gets its velocity rotated by a random 0–12°, so shots fired from the soot go wide; no getAimPoint patching. Projectiles merely passing through are untouched.",
+   "visuals": "Black lacquered ball with grey ribbon. Cloud: at most 3 large dark 'smoke' puffs per 0.25 s (≤24 alive) with a few grey ember specks, emitted on the cloud shell and never within 2.5 m of the local rig.head (no overdraw wall in the headset); a grey vfx.ring on the ground marks its edge. Sounds: 'poof', a muffled hiss when fire dies."
+  }
+ },
+ {
+  "id": "grove_scroll",
+  "severity": "medium",
+  "problem": "Third tree-maker after sudden_grove and sprouting_wand: the same worldgen.spawnBlueprint trees with an up-impulse and grass regrowth, only five at once.",
+  "fix": {
+   "name": "蝕みの巻",
+   "glyph": "蝕",
+   "description": "光る羽虫の群れが木と藁と葉だけを喰い荒らし、家を骨抜きにする。",
+   "gesture": "Unroll while pointing the scroll hand at a building, fence or grove within 30 m; the swarm pours out of the page toward the aim point. Desktop: hold LMB 0.8 s, aim with view.",
+   "behaviour": "Swarm cloud radius 8 at the aimed point for 7 s, drifting with worldFX.wind ×0.4. Every 0.4 s: pieces.forEachInSphere(c, 8): up to 20 pieces whose material.flammable ≥ 0.3 (wood, plank, thatch, leaves) take pieces.damagePiece(piece, 30, 'cut', piece.position). Timber frames, roofs, fences and trees crumble to splinters while stone, brick and iron are untouched, so the support graph drops whatever the wood was holding up. Hostiles inside: 5 cut dps. Grass in the disc is chewed to stubble (terrain.paint(x, z, 8, 'grass', 0.3, 'min'), grass.refresh): a firebreak. If fire.intensityAt(c) > 0.3 the swarm burns up early. No trees are spawned.",
+   "visuals": "Moss-green scroll with vine runes. Swarm: a swirling cloud of small glowing green-amber 'chip' motes (stylised, not realistic insects) with a soft buzzing loop; eaten pieces flash pale and fall apart in 'woodSplinters' and 'leafBurst'; a burning swarm ends in 'emberShower'. Sounds: 'paperUnroll', buzz, dry crunching."
+  }
+ },
+ {
+  "id": "torrent_jet",
+  "severity": "medium",
+  "problem": "The hover cannot work (a per-frame upward impulse of about 0.15 m/s is below Player.applyImpulse's 0.5 m/s threshold), the horizontal recoil drags the player backwards for as long as the jet is held (about 1.4 m/s on the ground, up to 7 m/s airborne: forced camera motion), and terrain.crater every 0.1 s rebuilds the whole heightfield collider (a 16 641-float allocation) nearly every frame.",
+  "fix": {
+   "behaviour": "Ballistic stream 16 m (8 samples on a parabola, 22 m/s). Every 0.1 s at the first hit p: worldFX.impulse(p, 1.2, 2, {dir}) (2 m/s per tick: planks and thatch pop, stone holds), 9 impact dps, worldFX.wet(p, 1.5), fire.extinguish(p, 1.8). Erosion is throttled: on soil at most one terrain.crater(x, z, 0.8, 0.12) per 0.5 s (every edit rebuilds the heightfield collider). No horizontal recoil on the player. Hover is opt-in and pulsed, because Player.applyImpulse ignores upward pushes below 0.5 m/s: while the aim points more than 60° below the horizon, every 0.2 s owner.applyImpulse(up × mass × 2.4) (×1.4 braced) for a gentle climb of about 1.4 m/s; fall damage refunded for 3 s after. Braced: push ×1.4. 12 mana/s."
+  }
+ },
+ {
+  "id": "rising_gale",
+  "severity": "medium",
+  "problem": "The 'elevator' uses per-frame upward impulses of about 0.36 m/s, which Player.applyImpulse discards (threshold 0.5 m/s), so the caster is never lifted at 72 fps, and when a rival or online opponent casts it a human player would be carried 14 m up against their will.",
+  "fix": {
+   "behaviour": "Column radius 2.6, height 14 m, 12 s, max 2. Lift uses discrete kicks (Player.applyImpulse ignores upward pushes under 0.5 m/s and takes the max): every 0.1 s a combatant inside and below the top gets applyImpulse(up × mass × 5), riding up at about 4.5 m/s; the owner keeps a fall-damage refund for 4 s after leaving. Only the owner, allies and AI actors are carried: a hostile human (kind 'player' or 'remote') standing in an enemy column is not lifted, only pushed out sideways once (4 m/s). Every 0.1 s pieces.applyImpulseSphere(base, 2.6, 1.2, {up:1, breakStatic:false}) and grass.push. If fire.intensityAt(x, z) > 0.3 at the base: every 0.5 s fire.ignite(random point within 7 m, 1, 0.6) as sprayed embers."
+  }
+ },
+ {
+  "id": "float_gaol",
+  "severity": "medium",
+  "problem": "VR comfort in duel and online play: hostile combatants are steered up to 8 m for up to 6 s and then slammed, which is sustained forced vertical camera motion on a human player, and one crater per landed body spams terrain edits.",
+  "fix": {
+   "behaviour": "Zone radius 5 fixed at press. Lift height H = clamp((hand.y−startY)×8, 0, 8). Per frame, dynamic pieces (≤800 kg) and non-boss AI actors in the cylinder are steered to base+H with impulses mass×(targetVy−vy)×0.5. Human players (kind 'player' or 'remote') are never lifted or slammed: a human inside only takes the slam's ground ring (15 impact dmg and a 4 m/s outward push). Release with hand.vel.y < −1.5: every lifted thing gets impulse down mass×18 and lifted actors take 25 impact dmg on landing, with one worldFX.crater(centre, 3, 0.3) for the whole zone (not one per body); otherwise they simply drop. 14 mana/s, max 6 s."
+  }
+ },
+ {
+  "id": "maw_glyph",
+  "severity": "medium",
+  "problem": "terrain.raise closes the pit while victims are still 2.6 m below the surface, leaving bodies under the one-sided heightfield (they fall through the world), and it swallows and spits human players 8 m into the air.",
+  "fix": {
+   "behaviour": "Ground only (normal.y > 0.7); faint glyph r2.2, max 2, 120 s. Triggers when a hostile AI actor is within 1.8 m (human players never trigger it; one caught at the rim is pushed out, not swallowed): terrain.crater(x, z, 2.6, 2.6, {rim:0}) opens a pit; victims take 8 fall dmg and a downward impulse. After 6 s the jaws shut in this order so nothing is buried under the one-sided heightfield: (1) worldFX.impulse(pitFloor, 3, 12, {up:1}) (12 m/s) spits everything about 7 m up, 18 impact dmg, 'dirtSpray'; (2) wait until no combatant is below rim level (re-kick every 0.25 s, max 1 s) and lift pieces still inside to the rim with body.setTranslation; (3) terrain.raise(x, z, 2.6, 2.6) in 4 steps of 0.65 m over 0.2 s."
+  }
+ },
+ {
+  "id": "void_swap",
+  "severity": "medium",
+  "problem": "player.teleport(target's old position) has no free-space check, so swapping with a chunk in a rubble pile or a small room puts the 1.7 m player capsule inside colliders, and moving an enemy with body.setTranslation is not an available actor API (actors expose no teleport).",
+  "fix": {
+   "description": "撃ち抜いた瓦礫と位置を入れ替え、敵なら背後へ跳ぶ。",
+   "behaviour": "Custom 'shard' bolt, 45 m/s, 35 m, no gravity. onHit a dynamic piece (60–1500 kg): validate first: physics.overlapSphere at oldPos+up×0.5 and oldPos+up×1.3 (r 0.35) must contain nothing but the target; if blocked, no swap (void pop, 60% of the mana refunded). Valid: piece.body.setTranslation(owner.position + up×0.6) keeping its velocity, then player.teleport(oldPos) (instant, comfort-safe). onHit a non-boss AI actor: the actor is not moved; the caster blinks to a free, standable spot 1.5 m behind it via player.teleport (cancelled if none) and the actor takes 6 magic dmg and status.shock 0.8 s. Terrain or static hit: void pop radius 1.5, 10 dmg. Works on your own debris in mid-flight."
+  }
+ },
+ {
+  "id": "sinking_sand",
+  "severity": "medium",
+  "problem": "It digs a crater under every victim every 0.25 s for 10 s (the heightfield collider is rebuilt and re-allocated almost every frame) and leaves permanent 2.2 m pits that AI cannot climb, while the '3 s to climb out' behaviour does not exist anywhere.",
+  "fix": {
+   "behaviour": "Zone radius 5, 10 s: sand tint, grass 0. Exactly one terrain edit: terrain.crater(x, z, 5, 0.6, {rim:0}) at cast leaves a shallow, walkable bowl (no per-victim pits). Every 0.25 s each grounded hostile inside gets applyImpulse(−horizontal velocity × mass × 0.7) (velocity from position deltas), so it wades at roughly a third of its speed; after 2 s inside it is 'sunk': status.shock 0.5 s refreshed each tick (cannot attack) until it leaves or the zone ends. Loose pieces inside get body.setLinearDamping(4) while inside (restored after). The sinking look is faked: 'clod' grains stream inward and a dust ring rises to the victims' knees. Flyers and frozen ground are unaffected."
+  }
+ },
+ {
+  "id": "titan_palm",
+  "severity": "medium",
+  "problem": "Balance outlier: min(45, 4v) impact every 0.4 s with a ×5 hand mapping means a lazy 4.4 m/s wrist flick deals rift-level damage in a 1.8 m radius about 2.5 times per second for 12 mana/s (less than the 14/s regen), roughly four times fireball's damage rate plus wall breaking.",
+  "fix": {
+   "cost": 22,
+   "behaviour": "Kinematic body (cuboid 1.4×1.2×1.6 m) targets head+(hand−head)×4+forward×2, moved with setNextKinematicTranslation at max 16 m/s. When its speed v > 4: worldFX.impulse(pos,1.8,0.8×v,{dir:vel,coneCos:0.2,breakStatic:true}) (up to 13 m/s); overlapped hostiles take min(30, 2×v) impact dmg, at most once per 0.7 s per target. Downward slam (vy < −8) on ground: worldFX.crater r2 depth 0.5 and a 14 dmg ring, 1.5 s between slams. 22 mana/s (cost is per second): about 4.5 s from a full bar."
+  }
+ },
+ {
+  "id": "glass_tachi",
+  "severity": "medium",
+  "problem": "Balance outlier: three 38-damage cuts with a 7 m radius centred 3 m ahead plus 10×9 shards is about 200 damage out to 10 m in about 1.5 s at zero mana, enough to delete a 100-HP player or a brute from outside melee range (rift: 45 for 25 mana).",
+  "fix": {
+   "cooldown": 8,
+   "behaviour": "3 charges, 0.45 s between swings. Swing >2.5 m/s: worldFX.cut(plane, 2.5 m ahead, 5, {damage 24, pushApart 0.4, trenchDepth 0.15}): cut pieces barely part until disturbed. The third swing also bursts 8 'shard' projectiles along the stroke (45 m/s, 5 dmg, pierce 1). Then hilt only for 8 s while the blade regrows. Blocking a hit with the blade costs a charge."
+  }
+ },
+ {
+  "id": "bursting_shuriken",
+  "severity": "medium",
+  "problem": "Balance outlier: '+15% per extra star on the same target' with 12 stuck stars gives 12 × 26.5 ≈ 320 detonation damage (plus 60 on contact) for free within about 3 s, and a single hard five-star flick plus a clench deals about 105 to one player.",
+  "fix": {
+   "behaviour": "Trigger tap at hand speed >1.8 m/s: 3 custom 'disc' stars (5 above 4 m/s) in a 14° fan, 30 m/s, gravity 0.3, 4 dmg 'cut'; they stick to pieces, ground and enemies (max 12 in the world, max 4 on one combatant, 20 s). Detonate: stars pop 0.06 s apart: worldFX.explode(p, {radius 1.6, force 6, damage 9, crater 0.15, vfx 'magic'}); stars on the same combatant get no stacking bonus and deal at most 36 to it in total. 0.5 s throw cooldown, 1.5 s after a detonation."
+  }
+ },
+ {
+  "id": "orbit_stones",
+  "severity": "medium",
+  "problem": "Balance outlier through the debris rule: four 220 kg rocks orbiting at 6.7 m/s exceed the clamp((impulse−60)×0.12, 0, 45) cap on every touch, so the 'shield' is a 45-damage-per-bump aura for 25 s plus four 45-damage shots for 20 mana, and it wrecks the caster's own cover.",
+  "fix": {
+   "cost": 28,
+   "description": "三つの岩が身を巡り弾を防ぐ。引き金で一つずつ射出。",
+   "behaviour": "Press: terrain.crater(feet+aim×1.5,1,0.3) and 3 dynamic 'stone' pieces (spawnConvex ~0.28 m, ~35 kg: light on purpose, because 220 kg orbiters would hit the 45-damage cap of the debris impact rule on every pass). update(): each is spring-driven with setLinvel((target−pos)×10) on an orbit r 1.7 at chest height, one turn per 2.6 s (about 4 m/s, roughly 10 dmg per bump by the normal impact rule); their real colliders block projectiles. Tap: nearest-to-aim rock setLinvel(aim×32), thrower = owner (35 kg at 32 m/s still reaches the 45 cap). Lasts 20 s; cooldown starts when spent."
+  }
+ },
+ {
+  "id": "heaven_sunder",
+  "severity": "medium",
+  "problem": "Even for an ultimate it out-classes meteor: 110 damage per worldFX.cut call with 12 m spheres every 10 m hits the same target twice, one-shots any player along a 110 m line travelling at 120 m/s with no ground telegraph, and severs Colossus limbs unconditionally, skipping the boss's 'weakened limb' rule.",
+  "fix": {
+   "behaviour": "Needs full ult. While both hands are raised a crimson vfx.telegraph line is drawn on the ground along the aim; the cleave is accepted only after it has shown for 0.8 s (dodgeable sideways). Cut plane = vertical plane through the head along horizontal aim, tilted up to ±20° by the swing. A front travels 110 m at 80 m/s; every 10 m: kit.cutWorld(plane, centre 8 m above ground, 12, {owner, trenchDepth:2.2, trenchWidth:1.2, pushApart:3}) and grass.cut (pieces, terrain and grass only). Combatants are handled separately so nobody is hit twice: each hostile within 1.2 m of the plane takes 75 cut dmg once as the front passes (meteor's centre is 90) and onCut; a Colossus limb is severed only if its core is below 50% HP, otherwise it just takes the 75. sky.setMood('crimson',4)."
+  }
+ },
+ {
+  "id": "white_zero_hour",
+  "severity": "medium",
+  "problem": "Eight samples per frame leave gaps (8 × r4 covers 64 m of the 163 m front at 26 m) while still issuing about 1 260 water.freeze/cold calls in 2.2 s, and 20 + 60 damage with an 8 s freeze over a 26 m radius dwarfs meteor (r9, 90 only at the centre).",
+  "fix": {
+   "behaviour": "Needs full ult. A ring expands from the caster 0→26 m in 2.2 s. Stepped, not per frame: every 0.1 s (22 steps) at n = ceil(2πR/6) points on the front with a random phase: worldFX.cold(p,4,1), water.freeze(p,4.5), terrain.paint frozen, fire.extinguish (about 300 calls in total, no gaps). Hostiles passed: 15 cold dmg, status.frozen 5 s. sky.setMood('night',2). Second press (or at 8 s): each still-frozen hostile takes 30 blast dmg (brittle ×1.5 = 45, so 60 in total against meteor's 90), and up to 24 frozen pieces within 26 m get pieces.shatter()."
+  }
+ },
+ {
+  "id": "ember_breath",
+  "severity": "medium",
+  "problem": "VR comfort: the head-aimed mode spawns the fire cone, additive particles and a point light at rig.head, filling the whole view with flame (a de-facto full-screen flash and heavy overdraw in both eyes).",
+  "fix": {
+   "behaviour": "If the hand is within 0.25 m of rig.head the breath is head-aimed (+25% range) but never starts at the eyes: origin = rig.head + headForward×0.55 − up×0.15, and no particle or light is spawned within 0.5 m of the head; otherwise it leaves the palm. kit.cone 7 m, 32°, tick 0.1 s: 18 fire dps, burn 3 s, worldFX.heat(samples,1.6,0.35), fire.ignite on ground hits, water.melt, a 1.5 m/s push per tick. Wet targets take half and dry out. Drains 14 mana/s (cost is per second).",
+   "visuals": "Stream of 'fire' and 'ember' particles starting 0.55 m ahead of and slightly below the face (small sprites for the first metre, never a wall of additive flame across the view), a 'smoke' tail only beyond 3 m, and the pooled amber vfx.light placed 1.5 m down the stream, not at the head. Looping flame_roar whose pitch rises with hold time."
+  }
+ },
+ {
+  "id": "devour_orb",
+  "severity": "low",
+  "problem": "Name 虚喰玉, glyph 喰 and colour #5b3dd6 are virtually identical to the spell 虚喰 (喰, #5b3fd6), which also erases pieces, so the two cards and wheel icons cannot be told apart, and its gravityWell strength is given only as 'strong'.",
+  "fix": {
+   "name": "鋳潰し玉",
+   "glyph": "鋳",
+   "description": "瓦礫を吸い寄せて鋳潰し、一つの鉄塊にして吐き出す玉。",
+   "behaviour": "Floaty custom orb (gravity 0.25, drag), anchors on contact or after 1.6 s. For 4 s: worldFX.gravityWell(pos, 9, 12, 4, owner, 0) (strength on the core gravity-well scale, where 重力核 uses 9; burst 0 = none); every 0.1 s dynamic pieces under 400 kg within 1.3 m are pieces.remove()d (eaten++, max 40); combatants within 1.5 m take 3 magic dmg per tick. End: terrain.crater(r2.4, depth 1.6), then one 'iron' cube (side 0.3+eaten×0.03 m) is spat upward at 9 m/s."
+  }
+ },
+ {
+  "id": "echo_ring",
+  "severity": "low",
+  "problem": "Originality: 写環 (a 'copy ring' that copies projectiles) reads as a one-character variation of Naruto's 写輪眼 (Sharingan, the 'copy-wheel eye'), which Japanese players will notice immediately.",
+  "fix": {
+   "name": "分光環",
+   "glyph": "分",
+   "description": "宙に据えた環。くぐった弾は三つに分かれて飛んでいく。"
+  }
+ },
+ {
+  "id": "rift",
+  "severity": "low",
+  "problem": "Originality: the signature spell's name 断界 is letter-for-letter the Bleach term 断界 (Dangai, the Precipice World) and it is attached to a flying crescent slash, which undercuts DESIGN.md's 'our names are original' rule; if the lead accepts a rename, DESIGN.md, src/magic/spells/rift.js and the tutorial strings must change together (glyph 断 can stay).",
+  "fix": {
+   "name": "断弧"
+  }
+ },
+ {
+  "id": "flame_feather_bow",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "羽"
+  }
+ },
+ {
+  "id": "frost_pillar_bow",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "柱"
+  }
+ },
+ {
+  "id": "rime_blossom",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "咲"
+  }
+ },
+ {
+  "id": "piercing_stakes",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "棘"
+  }
+ },
+ {
+  "id": "wind_beckon",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "寄"
+  }
+ },
+ {
+  "id": "spring_glyph",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "弾"
+  }
+ },
+ {
+  "id": "grass_comb",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "梳"
+  }
+ },
+ {
+  "id": "palisade_line",
+  "problem": "duplicate glyph (lead de-duplication)",
+  "fix": {
+   "glyph": "並"
+  }
+ }
+]

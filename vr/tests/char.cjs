@@ -2,7 +2,7 @@
 // Usage: node tests/char.cjs [arms] [flat] [gallery] [anim] [moods] [perf]   (no args = everything)
 const H = require('./lib/harness.cjs');
 const want = process.argv.slice(2);
-const on = (k) => want.length === 0 || want.includes(k);
+const on = (k) => (want.length === 0 && k !== 'studio') || want.includes(k);
 
 /** In-page helpers (stringified into the page). */
 const HELPERS = () => {
@@ -67,6 +67,64 @@ H.run('char', async () => {
       const info = await t.eval(() => __ch.info());
       console.log('xr arms info', JSON.stringify(info));
       H.assert(info.errors.length === 0, `no runtime errors: ${info.errors.join(' | ')}`);
+    } finally { await t.close(); }
+  }
+
+  // ---------------------------------------------------------------- (1b) hand / arm studio: close-ups with a free camera
+  if (on('studio')) {
+    const t = await H.start({ query: 'test&mode=sandbox' });
+    try {
+      await t.eval(HELPERS);
+      await t.eval(() => {
+        const g = window.__magia, T = window.__game.THREE;
+        const cam = new T.PerspectiveCamera(40, innerWidth / innerHeight, 0.01, 200);
+        g.scene.add(cam);
+        window.__studio = {
+          pose: { left: null, right: null },
+          /** Look at a hand from an offset given in head space (metres). */
+          view(side, ox, oy, oz, fov = 40, tx = 0, ty = 0, tz = 0) {
+            const hq = g.rig.headQuat, at = g.arms.attachPoint(side).position.clone().add(new T.Vector3(tx, ty, tz).applyQuaternion(hq));
+            cam.fov = fov; cam.updateProjectionMatrix();
+            cam.position.copy(new T.Vector3(ox, oy, oz).applyQuaternion(hq)).add(at);
+            cam.up.set(0, 1, 0); cam.lookAt(at); g.camera = cam;
+          },
+          eye() { g.camera = g.rig.camera; },
+        };
+        const orig = g.arms.update.bind(g.arms);
+        g.arms.update = (dt) => { for (const s of ['left', 'right']) { const p = window.__studio.pose[s]; if (p) g.arms.setPose(s, p, 1); } orig(dt); };
+        try { g.ui?.hideMenu?.(); } catch (e) {}
+      });
+      const shots = [
+        ['eye-hold', null, () => __studio.view('right', -0.22, 0.28, 0.42, 24)],
+        ['eye-fist', 'fist', () => __studio.view('right', -0.22, 0.28, 0.42, 24)],
+        ['eye-left', null, () => __studio.view('left', 0.22, 0.28, 0.42, 24)],
+        ['hold-back', null, () => __studio.view('right', 0.16, 0.1, 0.12, 38)],
+        ['hold-palm', null, () => __studio.view('right', -0.2, 0.02, -0.1, 38)],
+        ['hold-front', null, () => __studio.view('right', 0.0, 0.05, -0.24, 38)],
+        ['arm-side', null, () => __studio.view('right', 0.9, 0.15, 0.25, 40, 0, 0, 0.25)],
+        ['arm-back', null, () => __studio.view('right', 0.25, 0.35, 0.95, 40, -0.2, 0, 0.2)],
+        ['fist', 'fist', () => __studio.view('right', 0.15, 0.1, -0.12, 38)],
+        ['grip', 'grip', () => { __ch.rod('right', true); __studio.view('right', 0.14, 0.12, 0.14, 44); }],
+        ['grip-palm', 'grip', () => __studio.view('right', -0.2, 0.0, -0.06, 44)],
+        ['point', 'point', () => { __ch.rod('right', false); __studio.view('right', 0.16, 0.12, 0.1, 38); }],
+        ['cast', 'cast', () => __studio.view('right', 0.02, 0.14, 0.22, 38)],
+        ['cast-palm', 'cast', () => __studio.view('right', -0.16, 0.02, -0.18, 38)],
+        ['pinch', 'pinch', () => __studio.view('right', -0.1, 0.12, -0.16, 38)],
+        ['draw', 'draw', () => __studio.view('right', -0.18, 0.06, 0.02, 38)],
+        ['relax-left', 'relax', () => __studio.view('left', -0.16, 0.1, 0.12, 38)],
+        ['flat-nails', 'flat', () => __studio.view('right', 0.1, 0.16, -0.02, 30)],
+      ];
+      const only = process.env.STUDIO ? process.env.STUDIO.split(',') : null;
+      for (const [name, pose, fn] of shots) {
+        if (only && !only.includes(name)) continue;
+        await t.eval(([p]) => { window.__studio.pose.right = p; window.__studio.pose.left = p; }, [pose]);
+        await t.step(30);
+        await t.eval(`(${fn.toString()})()`);
+        await t.step(2);
+        await t.shot(`char-studio-${name}`);
+      }
+      const errs = await t.errors();
+      H.assert(errs.length === 0, `no runtime errors: ${errs.join(' | ')}`);
     } finally { await t.close(); }
   }
   // ---------------------------------------------------------------- (2) flat arms

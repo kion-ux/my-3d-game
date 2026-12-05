@@ -1,4 +1,4 @@
-// 断界 RIFT — the signature spell. Hold the trigger and SWING: the swing plane (from the hand's path over
+// 断弧 RIFT — the signature spell. Hold the trigger and SWING: the swing plane (from the hand's path over
 // the last ~0.2 s) becomes a crescent blade of severed space that flies 45 m at 38 m/s, slicing pieces,
 // trenching the ground and cutting every hostile it passes. Flat mode: drag the mouse while holding
 // to choose the angle (no drag = horizontal blade).
@@ -152,7 +152,7 @@ export class RiftBlade {
 }
 
 export default {
-  id: 'rift', kind: 'spell', category: 'rift', name: '断界', glyph: '断', color: '#ff3b4e',
+  id: 'rift', kind: 'spell', category: 'rift', name: '断弧', glyph: '断', color: '#ff3b4e',
   cost: 25, cooldown: 0.7, rarity: 3, costMode: 'cast',
   description: '腕を振った軌道で空間を断つ斬撃を飛ばす。大地に裂け目を刻み、建物も敵もまとめて両断する。',
   press(ctx) {

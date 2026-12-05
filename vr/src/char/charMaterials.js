@@ -151,8 +151,8 @@ const FRAG_LIGHT = `#include <lights_fragment_end>
     vec3 R = reflect(-chV, chN);
     float up = dot(R, chUp) * 0.5 + 0.5;
     vec3 env = mix(chGnd * 0.6, chSky, smoothstep(0.25, 0.75, up)) + chLc * 0.25 * pow(max(dot(R, chL), 0.0), 8.0);
-    extra += chMetal * alb * env * 1.3;
-    reflectedLight.directDiffuse *= 1.0 - 0.6 * chMetal; reflectedLight.indirectDiffuse *= 1.0 - 0.6 * chMetal;
+    extra += chMetal * alb * env * (0.35 + 0.5 * fr);
+    reflectedLight.directDiffuse *= 1.0 - 0.55 * chMetal; reflectedLight.indirectDiffuse *= 1.0 - 0.7 * chMetal;
   }
   totalEmissiveRadiance += extra + chEmis;
 }`;

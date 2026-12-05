@@ -44,6 +44,12 @@ export class Player {
     this.moveSpeed = 0;                     // for comfort vignette
     this.vignette = 0;                      // 0..1 requested comfort vignette strength
     this.kills = 0; this.deaths = 0;
+    // Per-frame movement modifiers for spells/tools (glide, levitation, haste, air jumps ...). Effects write the
+    // fields EVERY FRAME while active (e.g. from a def's update/hold hook); Player consumes them in its next update and
+    // resets them to the defaults, so nothing can leak when an effect ends or is cancelled.
+    this.motion = { gravityScale: 1, maxFall: 40, speedScale: 1, jumpScale: 1, airControl: 1, airJumps: 0, noFallDamage: false };
+    this.airJumpsUsed = 0;
+    this.noFallDamageUntil = -1;            // game time until which landing damage is ignored (set by movement effects)
     this.body = null; this.collider = null; this.cc = null;
     this.owner = this;                      // physics owner object
   }
@@ -70,6 +76,7 @@ export class Player {
     const y = this.game.terrain ? Math.max(pos.y, this.game.terrain.heightAt(pos.x, pos.z)) : pos.y;
     this.position.y = y + 0.05;
     this.vy = 0; this.extVel.set(0, 0, 0);
+    this.noFallDamageUntil = Math.max(this.noFallDamageUntil, (this.game.time?.now ?? 0) + 0.5);
     if (yaw !== undefined) {
       // rotate dolly so the head faces yaw
       const cur = rig.headYaw - rig.dolly.rotation.y;
@@ -118,18 +125,26 @@ export class Player {
     }
     // desired horizontal velocity from the stick, relative to head yaw
     const slow = this.status.frozen > 0 ? 0.45 : 1;
-    const speed = (rig.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed) * slow * (this.alive ? 1 : 0);
+    const mo = this.motion;
+    const speed = (rig.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed) * slow * mo.speedScale * (this.alive ? 1 : 0);
     const yaw = rig.headYaw;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw);       // forward
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);        // right
     let vx = (fx * rig.move.y + rx * rig.move.x) * speed;
     let vz = (fz * rig.move.y + rz * rig.move.x) * speed;
-    if (!this.grounded) { vx = damp(this.velocity.x, vx, 3 * PLAYER.airControl, dt); vz = damp(this.velocity.z, vz, 3 * PLAYER.airControl, dt); }
+    if (!this.grounded) { const ac = 3 * PLAYER.airControl * mo.airControl; vx = damp(this.velocity.x - this.extVel.x, vx, ac, dt); vz = damp(this.velocity.z - this.extVel.z, vz, ac, dt); }
     // jump & gravity
     if (this.grounded && this.vy < 0) this.vy = -0.5;
-    if (rig.jump.fresh && this.grounded && this.alive) { this.vy = PLAYER.jumpSpeed; this.grounded = false; }
-    this.vy += g.physics.world.gravity.y * dt;
-    if (this.vy < -40) this.vy = -40;
+    if (this.grounded) this.airJumpsUsed = 0;
+    if (rig.jump.fresh && this.alive && !rig.inputBlocked) {
+      if (this.grounded) { this.vy = PLAYER.jumpSpeed * mo.jumpScale; this.grounded = false; }
+      else if (this.airJumpsUsed < mo.airJumps) {
+        this.airJumpsUsed++; this.vy = PLAYER.jumpSpeed * mo.jumpScale;
+        g.events.emit('player:airjump', { player: this, count: this.airJumpsUsed });
+      }
+    }
+    this.vy += g.physics.world.gravity.y * mo.gravityScale * dt;
+    if (this.vy < -mo.maxFall) this.vy = -mo.maxFall;
     // knockback
     vx += this.extVel.x; vz += this.extVel.z;
     if (this.extVel.y > 0) { this.vy = Math.max(this.vy, this.extVel.y); this.extVel.y = 0; }
@@ -153,7 +168,12 @@ export class Player {
     this.position.x += m.x; this.position.y += m.y; this.position.z += m.z;
     this.velocity.set(m.x / dt, m.y / dt, m.z / dt);
     this.moveSpeed = Math.hypot(vx, vz);
-    this.vignette = s.vignette && rig.isXR ? clamp((this.moveSpeed - 0.5) / 4, 0, 0.75) : 0;
+    // comfort vignette follows artificial motion (stick, knockback, grapple pulls, fast vertical travel)
+    const artificial = Math.max(this.moveSpeed, Math.abs(this.vy) > 3 ? Math.abs(this.vy) * 0.6 : 0);
+    this.vignette = s.vignette && rig.isXR ? clamp((artificial - 0.5) / 4, 0, 0.75) : 0;
+    if (mo.noFallDamage) this.noFallDamageUntil = Math.max(this.noFallDamageUntil, now + 0.25);
+    // consume the per-frame modifiers
+    mo.gravityScale = 1; mo.maxFall = 40; mo.speedScale = 1; mo.jumpScale = 1; mo.airControl = 1; mo.airJumps = 0; mo.noFallDamage = false;
     // keep the dolly so that the head sits above the capsule
     rig.dolly.position.set(this.position.x - _v.x, this.position.y, this.position.z - _v.z);
     rig.dolly.updateMatrixWorld(true);
@@ -163,7 +183,76 @@ export class Player {
   }
 
   _landingImpact(speed) {
-    if (speed > 13) this.damage((speed - 13) * 6, 'fall', null);
+    this.game.events.emit('player:land', { player: this, speed });
+    if (speed > 13 && this.game.time.now > this.noFallDamageUntil) this.damage((speed - 13) * 6, 'fall', null);
+  }
+
+  // ------------------------------------------------------------------ movement API for spells / tools
+  /** Add a velocity (m/s): horizontal part decays like knockback, vertical part adds to the fall/jump speed (any size). */
+  addVelocity(v) {
+    if (!this.alive) return;
+    this.extVel.x += v.x; this.extVel.z += v.z;
+    if (v.y) { this.vy += v.y; if (this.vy > 0.05) this.grounded = false; }
+    const cap = 26, l = Math.hypot(this.extVel.x, this.extVel.z);
+    if (l > cap) { this.extVel.x *= cap / l; this.extVel.z *= cap / l; }
+    this.vy = clamp(this.vy, -40, 22);
+  }
+
+  /** Set the external velocity outright (launch pads, dashes). Pass null for a component to keep it. */
+  setVelocity(x = null, y = null, z = null) {
+    if (!this.alive) return;
+    if (x !== null) this.extVel.x = x;
+    if (z !== null) this.extVel.z = z;
+    if (y !== null) { this.vy = clamp(y, -40, 22); if (y > 0.05) this.grounded = false; }
+  }
+
+  /** Steer toward a world point (grapples, tethers): accelerates the external velocity toward `speed` m/s along the line. */
+  pullToward(point, speed, accel, dt) {
+    if (!this.alive) return 0;
+    _v.set(point.x - this.center.x, point.y - this.center.y, point.z - this.center.z);
+    const d = _v.length(); if (d < 1e-3) return d;
+    _v.multiplyScalar(1 / d);
+    const k = Math.min(1, accel * dt / Math.max(speed, 1e-3));
+    this.extVel.x += (_v.x * speed - this.extVel.x) * k;
+    this.extVel.z += (_v.z * speed - this.extVel.z) * k;
+    this.vy += (_v.y * speed - this.vy) * k;
+    if (this.vy > 0.05) this.grounded = false;
+    return d;
+  }
+
+  /** True when the capsule fits with its feet at pos (no terrain / static pieces / debris inside). */
+  canStandAt(pos) {
+    const g = this.game, ph = g.physics, t = g.terrain;
+    if (t && (!t.inside(pos.x, pos.z) || pos.y < t.heightAt(pos.x, pos.z) - 0.05)) return false;
+    const groups = (((GROUP.PLAYER) << 16) | (GROUP.STATIC | GROUP.DEBRIS)) >>> 0;
+    const r = this.radius * 0.95;
+    for (let i = 0; i < 3; i++) {
+      _v.set(pos.x, pos.y + r + 0.08 + i * (this.height - 2 * r - 0.1) / 2, pos.z);
+      if (ph.overlapSphere(_v, r, groups).length) return false;
+    }
+    return true;
+  }
+
+  /** Teleport to the nearest free spot around pos (tries pos, then higher, then a ring). Returns false if none fits. */
+  teleportSafe(pos, yaw) {
+    const t = this.game.terrain;
+    const base = _head.copy(pos);
+    if (t) base.y = Math.max(base.y, t.heightAt(base.x, base.z));
+    const tryAt = (dx, dy, dz) => {
+      _next.x = base.x + dx; _next.z = base.z + dz;
+      _next.y = Math.max(base.y + dy, t ? t.heightAt(_next.x, _next.z) : -1e9);
+      if (!this.canStandAt(_next)) return false;
+      this.teleport(new THREE.Vector3(_next.x, _next.y, _next.z), yaw);
+      return true;
+    };
+    if (tryAt(0, 0, 0) || tryAt(0, 0.6, 0) || tryAt(0, 1.3, 0)) return true;
+    for (let ring = 1; ring <= 2; ring++) {
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4, d = ring * 0.8;
+        if (tryAt(Math.cos(a) * d, 0, Math.sin(a) * d) || tryAt(Math.cos(a) * d, 0.8, Math.sin(a) * d)) return true;
+      }
+    }
+    return false;
   }
 
   _updateStatus(dt) {
@@ -199,7 +288,7 @@ export class Player {
 
   heal(amount) { if (this.alive) this.hp = Math.min(this.maxHp, this.hp + amount); }
 
-  /** Knockback impulse in kg*m/s. */
+  /** Knockback impulse in kg*m/s (discrete hits). For sustained or precise motion use addVelocity / pullToward / motion.*. */
   applyImpulse(imp) {
     if (!this.alive) return;
     const inv = 1 / this.mass;

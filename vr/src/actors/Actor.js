@@ -1,0 +1,670 @@
+// Actor base class: a Combatant (docs/CONTRACTS.md section 3, kind 'actor') with a sculpted ChunkRig body.
+// Subclasses provide: static def (stats), static prepare(lib) (chunk definitions), build() (bones + chunks),
+// think(dt) (AI decisions at def.thinkHz), act(dt) (per-frame attack timing), animate(dt) (procedural pose).
+//
+// The base class handles: hp / statuses (burn ticks through worldFX.damage credited to status.burnSource, frozen =
+// slow + brittle, wet, shock = brief stun), knockback (applyImpulse -> external velocity like the Player), walking
+// (kinematic capsule + shared character controller with gravity) or flying, telekinesis hooks (tkGrab / tkMove /
+// tkRelease: held, then thrown ballistically with impact damage), spawn effect (rune circle + rising from the
+// ground), hit feedback (flash, flinch, chips, damage numbers for the local player), elite modifiers, level scaling,
+// death -> every chunk becomes a physical piece (a lethal cut also slices the pieces along the cut plane), and the
+// steering / targeting helpers: findTarget(), steer(dx, dz, speed), canSee(c), leadPoint(), ballisticVel().
+import * as THREE from 'three';
+import { RAPIER } from '../physics/Physics.js';
+import { COLLIDE, GROUP, WORLD, groups } from '../core/config.js';
+import { clamp, damp, wrapPI } from '../core/math.js';
+import { ChunkRig } from './ChunkRig.js';
+
+export const ELITES = {
+  burning: { label: '炎纏い', color: 0xff6a1e, hp: 1.5 },
+  freezing: { label: '氷纏い', color: 0x7fdcff, hp: 1.5 },
+  shocking: { label: '雷纏い', color: 0xc9a8ff, hp: 1.4 },
+  armored: { label: '鋼体', color: 0xbfd0e0, hp: 1.3 },
+  splitting: { label: '分裂', color: 0x9ae06a, hp: 1.2 },
+};
+const DMG_COLORS = { fire: '#ffb060', cold: '#9fe8ff', shock: '#d9c8ff', cut: '#ff6a70', blast: '#ffd9a0', impact: '#f0e8d8', magic: '#ffffff', fall: '#cccccc' };
+export const Q_WORLD = groups(0xffff, GROUP.TERRAIN | GROUP.STATIC);
+export const Q_STATIC = groups(0xffff, GROUP.STATIC);
+const CC_GROUPS = groups(GROUP.ACTOR, GROUP.TERRAIN | GROUP.STATIC);
+
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _d = new THREE.Vector3();
+const _mv = { x: 0, y: 0, z: 0 }, _out = { x: 0, y: 0, z: 0 }, _next = { x: 0, y: 0, z: 0 };
+const _plane = new THREE.Plane();
+const EMBER = { dir: new THREE.Vector3(0, 1, 0), spread: 0.8, speed: [0.4, 1.4], size: [0.05, 0.12], life: [0.5, 1.1] };
+let NEXT_ID = 1;
+
+export class Actor {
+  /** Stats shared by every instance of a type (subclasses: static def = { ...Actor.def, ... }). */
+  static def = {
+    name: '?', hp: 50, radius: 0.4, height: 1.8, mass: 200, speed: 2, accel: 7, turn: 4, team: 'enemy',
+    thinkHz: 8, sight: 80, flying: false, grabbable: false, dmgMul: null, rise: 0.9, glow: 0xff7a2a,
+    hitBurst: 'stoneChips', hitSound: 'stone_hit', deathSound: 'stone_break', aim: 0.62,
+    noTarget: false, isProp: false, fixed: false,
+  };
+  /** Define the type's chunks in the shared library (called once at load, so spawning never hitches). */
+  static prepare(lib) {}
+
+  constructor(sys, type, pos, opts = {}) {
+    const game = sys.game, def = this.constructor.def;
+    this.sys = sys; this.game = game; this.def = def; this.opts = opts;
+    this.kind = 'actor'; this.type = type; this.id = `a${NEXT_ID++}`;
+    this.level = Math.max(1, opts.level || 1);
+    this.elite = ELITES[opts.elite] ? opts.elite : null;
+    this.scale = opts.scale || 1;
+    this.name = (this.elite ? `${ELITES[this.elite].label}・` : '') + (opts.name || def.name);
+    this.team = opts.team || def.team;
+    this.summoner = opts.summoner || null;
+    this.noTarget = def.noTarget; this.isProp = def.isProp;
+    this.radius = def.radius * this.scale; this.height = def.height * this.scale;
+    this.mass = def.mass * this.scale * this.scale * this.scale;
+    this.maxHp = Math.round(def.hp * (opts.hpScale ?? 1) * (1 + 0.25 * (this.level - 1)) * (this.elite ? ELITES[this.elite].hp : 1) * (this.scale < 1 ? this.scale : 1));
+    this.hp = this.maxHp;
+    this.dmgScale = (opts.damageScale ?? 1) * (1 + 0.15 * (this.level - 1)) * (this.scale < 1 ? 0.7 : 1);
+    this.alive = true; this.invulnerable = false;
+    this.position = new THREE.Vector3().copy(pos);
+    this.center = new THREE.Vector3();
+    this.velocity = new THREE.Vector3();
+    this.extVel = new THREE.Vector3();
+    this.vy = 0; this.grounded = false;
+    this.yaw = opts.yaw || 0; this.faceYaw = this.yaw;
+    this.wishX = 0; this.wishY = 0; this.wishZ = 0; this.mvx = 0; this.mvz = 0;
+    this.status = { burn: 0, frozen: 0, shock: 0, wet: 0, burnSource: null };
+    this.barrier = 0;                 // seconds of damage reduction (shaman blessing)
+    this.target = null; this.targetDist = Infinity;
+    this.state = 'idle'; this.stateT = 0;
+    this.age = 0; this.life = opts.life || 0;       // life > 0: crumbles after that many seconds
+    this.thinkT = Math.random() / def.thinkHz;
+    this.rising = opts.instant || def.rise <= 0 ? 0 : 1;
+    this.stagger = 0;
+    this.hitFlash = 0; this.flinch = new THREE.Vector3(); this.charLevel = 0;
+    this.avoidT = 0; this.avoidAng = 0; this.stuckT = 0; this.blocked = false;
+    this.held = null; this.heldVel = new THREE.Vector3(); this.thrown = false; this.thrower = null;
+    this.lastDamageTime = -99; this.lastAttacker = null; this.lastHitDir = new THREE.Vector3();
+    this.killer = null; this.deathType = null; this.deadT = 0; this._cutPending = 0; this._shattered = false;
+    this._dot = false; this._dotAcc = 0; this._dotT = 0; this._eliteT = Math.random();
+    this.body = null; this.collider = null; this.owner = { kind: 'actorPart', combatant: this, part: null };
+    this.rig = null;
+  }
+
+  /** Second construction phase (after subclass field initialisers): physics body, rig, spawn effect. */
+  init() {
+    const g = this.game, t = g.terrain;
+    if (t && !this.def.flying) this.position.y = Math.max(this.position.y, t.heightAt(this.position.x, this.position.z));
+    this._createBody();
+    this.rig = new ChunkRig(this.sys, this);
+    this.rig.setGlowColor(this.elite ? ELITES[this.elite].color : (this.opts.glow ?? this.def.glow));
+    this.build();
+    if (this.elite) this._applyElite();
+    this.center.set(this.position.x, this.position.y + this.height * this.def.aim, this.position.z);
+    if (this.rising > 0) {
+      g.vfx?.runeCircle?.(this.position, null, Math.max(1, this.radius * 2.6), this.def.rise + 0.5, this.rig.glowColor.getHex());
+      g.audio?.play?.('spawn', this.position, { volume: 0.7, pitch: clamp(1.3 - this.height * 0.15, 0.6, 1.4) });
+      g.particles?.burst?.('dirtSpray', this.position, clamp(this.radius * 1.4, 0.3, 1.2));
+    }
+    this._syncRoot(0);
+    this.rig.update(0);
+  }
+
+  // ------------------------------------------------------------------ hooks for subclasses
+  build() {}
+  think(dt) {}
+  act(dt) {}
+  animate(dt) {}
+  onDeath(source, type) {}
+  /** Called after a (non-lethal) hit. */
+  onHit(amount, type, source) {}
+  /** Reduce / redirect incoming damage (shields). Return the amount that reaches the body. */
+  absorb(amount, type, source, point, dir) { return amount; }
+
+  _createBody() {
+    const ph = this.game.physics, r = this.radius, h = this.height;
+    this.body = ph.createBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.position.x, this.position.y + h * 0.5, this.position.z));
+    const tall = h > 2 * r + 0.1;
+    this.capHalf = tall ? (h - 2 * r) / 2 : 0;
+    this.capR = tall ? r : h * 0.5;
+    const desc = tall ? RAPIER.ColliderDesc.capsule(this.capHalf, r) : RAPIER.ColliderDesc.ball(this.capR);
+    this.collider = ph.createCollider(desc.setCollisionGroups(COLLIDE.actor), this.body, this.owner);
+  }
+
+  _placeBody(teleport) {
+    _next.x = this.position.x; _next.y = this.position.y + this.capHalf + this.capR + 0.02; _next.z = this.position.z;
+    if (teleport) this.body.setTranslation(_next, true); else this.body.setNextKinematicTranslation(_next);
+  }
+
+  /** Ground height for feet near the actor (terrain, clamped around the capsule so platforms / ice work). */
+  groundAt(x, z) {
+    const t = this.game.terrain, y = this.position.y;
+    if (!t) return y;
+    return clamp(t.heightAt(x, z), y - 0.45 * this.scale, y + 0.45 * this.scale);
+  }
+
+  get grabbable() {
+    const gb = this.def.grabbable;
+    return this.alive && this.rising <= 0 && (gb === true || (gb === 'frozen' && this.status.frozen > 0.3));
+  }
+
+  setState(s) { this.state = s; this.stateT = 0; }
+
+  // ------------------------------------------------------------------ frame
+  update(dt) {
+    const st = this.status;
+    this.age += dt; this.stateT += dt;
+    if (this.life > 0 && this.age > this.life) { this.expire(); return; }
+    this._updateStatus(dt);
+    if (!this.alive) return;
+    if (this.rising > 0) this.rising = Math.max(0, this.rising - dt / this.def.rise);
+    if (this.stagger > 0) this.stagger -= dt;
+    if (this.held) this._updateHeld(dt);
+    else if (this.thrown) this._updateThrown(dt);
+    else {
+      if (this.rising <= 0 && st.shock <= 0 && this.stagger <= 0) {
+        this.thinkT -= dt;
+        if (this.thinkT <= 0) { const iv = 1 / this.def.thinkHz; this.thinkT += iv * (0.85 + Math.random() * 0.3); this.think(iv); }
+        this.act(dt);
+      } else { this.wishX = this.wishY = this.wishZ = 0; }
+      if (!this.alive) return;
+      if (this.def.fixed) this._moveFixed(dt);
+      else if (this.def.flying) this._moveFly(dt);
+      else this._moveWalk(dt);
+    }
+    if (!this.alive) return;
+    if (this.elite) this._updateElite(dt);
+    this._updateVisualState(dt);
+    this.animate(dt);
+    this._syncRoot(dt);
+    this.rig.update(dt);
+  }
+
+  postStep(dt) {}
+
+  _syncRoot(dt) {
+    const root = this.rig.root, k = this.rising;
+    root.pos.copy(this.position);
+    if (k > 0) root.pos.y -= k * k * this.height * 0.98;
+    root.ry = this.yaw;
+  }
+
+  _moveFixed(dt) {
+    const t = this.game.terrain;
+    if (t) this.position.y = t.heightAt(this.position.x, this.position.z);
+    this.velocity.set(0, 0, 0);
+    this._placeBody(false);
+    this.center.set(this.position.x, this.position.y + this.height * this.def.aim, this.position.z);
+  }
+
+  _moveWalk(dt) {
+    const g = this.game, st = this.status, def = this.def;
+    const slow = (st.frozen > 0 ? 0.45 : 1);
+    this.mvx = damp(this.mvx, this.wishX * slow, def.accel, dt);
+    this.mvz = damp(this.mvz, this.wishZ * slow, def.accel, dt);
+    let vx = this.mvx + this.extVel.x, vz = this.mvz + this.extVel.z;
+    if (this.grounded && this.vy < 0) this.vy = -0.5;
+    this.vy += g.physics.world.gravity.y * dt;
+    if (this.vy < -40) this.vy = -40;
+    if (this.extVel.y > 0) { this.vy = Math.max(this.vy, this.extVel.y); this.extVel.y = 0; this.grounded = false; }
+    const kd = this.grounded ? 6 : 1.2;
+    this.extVel.x = damp(this.extVel.x, 0, kd, dt); this.extVel.z = damp(this.extVel.z, 0, kd, dt);
+    _mv.x = vx * dt; _mv.y = this.vy * dt; _mv.z = vz * dt;
+    const cc = this.sys.cc;
+    cc.computeColliderMovement(this.collider, _mv, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, CC_GROUPS);
+    const m = cc.computedMovement(_out);
+    this.grounded = cc.computedGrounded();
+    if (this.grounded && this.vy < 0) this.vy = 0;
+    this.position.x += m.x; this.position.y += m.y; this.position.z += m.z;
+    this.velocity.set(m.x / dt, m.y / dt, m.z / dt);
+    // stuck detection (walking into something that does not give way)
+    const want = Math.hypot(this.wishX, this.wishZ) * slow;
+    if (want > 0.6 && Math.hypot(this.velocity.x, this.velocity.z) < want * 0.25) this.stuckT += dt; else this.stuckT = Math.max(0, this.stuckT - dt * 2);
+    this._turn(dt, slow);
+    this._placeBody(false);
+    this.center.set(this.position.x, this.position.y + this.height * def.aim, this.position.z);
+    if (this.position.y < WORLD.killY) this.die(null, 'fall');
+  }
+
+  _moveFly(dt) {
+    const g = this.game, st = this.status, def = this.def;
+    const frozen = st.frozen > 0;
+    const v = this.velocity;
+    if (frozen) { v.x = damp(v.x, 0, 2, dt); v.z = damp(v.z, 0, 2, dt); v.y += g.physics.world.gravity.y * dt; }
+    else { v.x = damp(v.x, this.wishX, def.accel, dt); v.y = damp(v.y, this.wishY, def.accel, dt); v.z = damp(v.z, this.wishZ, def.accel, dt); }
+    const p = this.position;
+    p.x += (v.x + this.extVel.x) * dt; p.y += (v.y + this.extVel.y) * dt; p.z += (v.z + this.extVel.z) * dt;
+    this.extVel.multiplyScalar(Math.exp(-dt * 2.5));
+    const floor = (g.terrain ? Math.max(g.terrain.heightAt(p.x, p.z), g.terrain.waterLevel) : 0) + (frozen ? 0 : 0.5);
+    if (p.y < floor) { p.y = floor; if (v.y < 0) v.y = 0; if (this.extVel.y < 0) this.extVel.y = 0; }
+    const lim = WORLD.size / 2 - 2;
+    p.x = clamp(p.x, -lim, lim); p.z = clamp(p.z, -lim, lim);
+    this._turn(dt, 1);
+    this._placeBody(false);
+    this.center.set(p.x, p.y + this.height * def.aim, p.z);
+  }
+
+  _turn(dt, slow) {
+    const d = wrapPI(this.faceYaw - this.yaw), max = this.def.turn * slow * dt;
+    this.yaw += clamp(d, -max, max);
+  }
+
+  // ------------------------------------------------------------------ statuses / elites / visuals
+  _updateStatus(dt) {
+    const st = this.status, g = this.game;
+    if (!this.alive) return;
+    if (st.burn > 0) {
+      st.burn = Math.max(0, st.burn - dt);
+      this._dot = true;
+      if (g.worldFX) g.worldFX.damage(this, 6 * dt, 'fire', st.burnSource || null, null, null); else this.damage(6 * dt, 'fire', st.burnSource, null, null, true);
+      this._dot = false;
+      if (!this.alive) return;
+      this.charLevel = Math.min(1, this.charLevel + dt * 0.12);
+      if (Math.random() < dt * 9) { _v.copy(this.center); _v.x += (Math.random() - 0.5) * this.radius * 2; _v.y += (Math.random() - 0.3) * this.height * 0.6; _v.z += (Math.random() - 0.5) * this.radius * 2; g.particles?.emit?.('fire', _v, 1, EMBER); }
+    }
+    if (st.frozen > 0) st.frozen = Math.max(0, st.frozen - dt);
+    if (st.shock > 0) { st.shock = Math.max(0, st.shock - dt); if (Math.random() < dt * 14) g.particles?.burst?.('shockHit', this.center, 0.25); }
+    if (st.wet > 0) st.wet = Math.max(0, st.wet - dt * 0.1);
+    if (this.barrier > 0) {
+      this.barrier -= dt;
+      if (Math.random() < dt * 3) g.vfx?.ring?.(this.center, null, { color: 0xffe9a8, radius: this.radius * 2.2, life: 0.45, width: 0.06 });
+    }
+    const t = g.terrain;
+    if (t && !this.def.flying && t.isWater(this.position.x, this.position.z) && this.position.y < t.waterLevel + 0.2) { st.wet = 1; st.burn = 0; }
+    // damage-over-time numbers (accumulated)
+    if (this._dotAcc >= 1) { this._dotT += dt; if (this._dotT > 0.6) { this._number(this._dotAcc, 'fire', 0.18); this._dotAcc = 0; this._dotT = 0; } }
+  }
+
+  _applyElite() {
+    const e = this.elite, rig = this.rig;
+    for (const c of rig.chunks) {
+      if (c.layer === 1) { c.tint.set(ELITES[e].color); continue; }
+      if (e === 'armored') { c.tint.multiplyScalar(0.62).lerp(_colTmp.set(0x5a6878), 0.5); c.mat = 2; c.moss = 0; }
+      else if (e === 'burning') { c.tint.multiplyScalar(0.55); c.glow = Math.max(c.glow, 1.3); c.moss = 0; }
+      else if (e === 'freezing') { c.tint.lerp(_colTmp.set(0xbfe6ff), 0.45); c.moss = 0; }
+      else if (e === 'shocking') c.tint.lerp(_colTmp.set(0x8f84b8), 0.35);
+      else if (e === 'splitting') { c.tint.lerp(_colTmp.set(0x86a070), 0.3); c.moss = Math.max(c.moss, 0.67); }
+    }
+    rig.dirty = true;
+  }
+
+  _updateElite(dt) {
+    const g = this.game, e = this.elite;
+    this._eliteT -= dt;
+    if (e === 'burning' && Math.random() < dt * 6) { _v.copy(this.center); _v.y += (Math.random() - 0.5) * this.height * 0.5; g.particles?.emit?.('ember', _v, 1, EMBER); }
+    if (e === 'freezing' && Math.random() < dt * 5) { _v.copy(this.center); _v.y -= Math.random() * this.height * 0.5; g.particles?.emit?.('frost', _v, 1, EMBER); }
+    if (e === 'shocking' && Math.random() < dt * 1.2) g.particles?.burst?.('shockHit', this.center, 0.3);
+    if (this._eliteT > 0) return;
+    this._eliteT = 0.8;
+    if (e !== 'burning' && e !== 'freezing') return;
+    const R = (e === 'burning' ? 2.3 : 3.2) * this.scale + this.radius;
+    for (const c of g.combatants()) {
+      if (c === this || !c.status || !g.isHostile(this, c)) continue;
+      if (c.position.distanceTo(this.position) > R + (c.radius || 0.4)) continue;
+      if (e === 'burning') { if (c.status.wet < 0.3) { c.status.burn = Math.max(c.status.burn, 1.6); c.status.burnSource = this; } }
+      else { c.status.burn = 0; c.status.frozen = Math.max(c.status.frozen, 1.1); }
+    }
+    if (e === 'freezing') g.terrain?.paint?.(this.position.x, this.position.z, 2.2 * this.scale, 'frozen', 0.7, 'max');
+  }
+
+  _updateVisualState(dt) {
+    if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 6);
+    this.flinch.multiplyScalar(Math.exp(-dt * 9));
+    const st = this.status;
+    const frost = this.elite === 'freezing' ? 0.45 : clamp(st.frozen * 0.6, 0, 1);
+    this.rig.setState(frost, this.charLevel, this.hitFlash, st.wet > 0.3 ? 1 : 0);
+  }
+
+  // ------------------------------------------------------------------ telekinesis (held -> thrown)
+  /** Telekinesis protocol (see src/magic/Telekinesis.js). hold === null is the "may I?" query. */
+  tkGrab(hold) {
+    if (hold === null) return this.grabbable;
+    this.held = hold; this.thrown = false;
+    this.wishX = this.wishY = this.wishZ = 0; this.mvx = this.mvz = 0;
+    this.heldVel.set(0, 0, 0);
+    this.setState('held');
+    return true;
+  }
+  tkMove(targetPos, vel, dt) { this.heldVel.copy(vel); }
+  tkRelease(vel, hold) {
+    if (!this.held) return;
+    this.thrower = this.held.owner || null;
+    this.held = null; this.thrown = true;
+    if (vel) this.velocity.copy(vel); else this.velocity.copy(this.heldVel).multiplyScalar(0.3);
+    this.setState('thrown');
+  }
+
+  _updateHeld(dt) {
+    const p = this.position, g = this.game;
+    this.velocity.lerp(this.heldVel, Math.min(1, dt * 14));
+    p.addScaledVector(this.velocity, dt);
+    const floor = g.terrain ? g.terrain.heightAt(p.x, p.z) : -1e9;
+    if (p.y < floor) p.y = floor;
+    this.yaw += dt * 2.5;
+    this._placeBody(false);
+    this.center.set(p.x, p.y + this.height * this.def.aim, p.z);
+  }
+
+  _updateThrown(dt) {
+    const g = this.game, p = this.position, v = this.velocity;
+    v.y += g.physics.world.gravity.y * dt;
+    const speed = v.length();
+    _d.copy(v).multiplyScalar(1 / (speed || 1));
+    let hitTarget = null, hitWorld = false;
+    // combatants in the path
+    if (speed > 2) {
+      for (const c of g.combatants()) {
+        if (c === this || c === this.thrower || !c.alive || c.isProp) continue;
+        _v.copy(c.center || c.position);
+        if (_v.distanceTo(this.center) < this.radius + (c.radius || 0.4) + 0.25) { hitTarget = c; break; }
+      }
+    }
+    if (!hitTarget && speed > 0.5) {
+      const h = g.physics.raycast(this.center, _d, speed * dt + this.radius, { groups: Q_WORLD });
+      if (h) hitWorld = true;
+    }
+    p.addScaledVector(v, dt);
+    const floor = g.terrain ? g.terrain.heightAt(p.x, p.z) : -1e9;
+    if (p.y <= floor) { p.y = floor; hitWorld = true; }
+    this.yaw += dt * 6;
+    this._placeBody(false);
+    this.center.set(p.x, p.y + this.height * this.def.aim, p.z);
+    if (hitTarget || hitWorld) {
+      this.thrown = false;
+      this.onThrownImpact(speed, hitTarget);
+      if (this.alive) { this.stagger = 0.7; this.vy = 0; this.extVel.set(v.x * 0.2, 0, v.z * 0.2); v.set(0, 0, 0); this.setState('idle'); }
+    }
+    if (p.y < WORLD.killY) this.die(this.thrower, 'fall');
+  }
+
+  /** Landing after a telekinesis throw: hurts whatever was hit and the thrown actor itself. */
+  onThrownImpact(speed, target) {
+    const g = this.game, by = this.thrower;
+    if (speed < 3.5) return;
+    g.particles?.burst?.('dustPuff', this.center, clamp(speed / 14, 0.3, 1));
+    g.audio?.play?.('stone_hit', this.center, { volume: clamp(speed / 14, 0.3, 1) });
+    g.pieces?.applyImpulseSphere?.(this.center, this.radius + 0.7, speed * 0.45, { owner: by, damage: speed * 1.5 });
+    if (target) {
+      const dmg = clamp((this.mass * speed - 60) * 0.12, 4, 45);
+      g.worldFX?.damage?.(target, dmg, 'impact', by, this.center, _d);
+      _v.copy(_d).multiplyScalar(Math.min(this.mass * speed * 0.5, (target.mass || 80) * 7)); _v.y = Math.max(_v.y, 0);
+      target.applyImpulse?.(_v);
+    }
+    const self = (speed - 3.5) * 5;
+    if (g.worldFX && by && g.isHostile(by, this)) g.worldFX.damage(this, self, 'impact', by, this.center, _d);
+    else this.damage(self, 'impact', null, this.center, _d);
+  }
+
+  // ------------------------------------------------------------------ Combatant interface
+  getAimPoint(out) { return out.copy(this.center); }
+
+  damage(amount, type = 'magic', source = null, point = null, dir = null, quiet = false) {
+    if (!this.alive || this.invulnerable || !(amount > 0)) return 0;
+    const g = this.game;
+    if (source && source.team && source.team === this.team && source !== this && !g.friendlyFire) return 0;
+    quiet = quiet || this._dot;
+    const mul = this.def.dmgMul;
+    if (mul && mul[type] !== undefined) amount *= mul[type];
+    const e = this.elite;
+    if (e === 'armored' && type !== 'cut' && type !== 'impact') {
+      amount *= 0.12;
+      if (!quiet && point) { g.particles?.burst?.('shockHit', point, 0.25, null, { color: 0xdde8ff }); g.audio?.play?.('ward_block', point, { volume: 0.35, pitch: 1.5 }); }
+    } else if ((e === 'burning' && type === 'fire') || (e === 'freezing' && type === 'cold')) amount = 0;
+    if (this.barrier > 0) amount *= 0.35;
+    if (amount > 0) amount = this.absorb(amount, type, source, point, dir);
+    if (!(amount > 0)) return 0;
+    this.hp -= amount;
+    this.lastDamageTime = g.time.now;
+    if (source) this.lastAttacker = source;
+    const st = this.status;
+    if (type === 'fire' && !quiet && e !== 'burning') { st.burn = Math.max(st.burn, 2.5); st.burnSource = source; }
+    if (type === 'cold' && e !== 'freezing') { st.frozen = Math.max(st.frozen, 1.5); st.burn = 0; }
+    if (type === 'shock') st.shock = Math.max(st.shock, 0.6);
+    if (dir) this.lastHitDir.copy(dir); else if (source && source.position) this.lastHitDir.subVectors(this.position, source.position).setY(0).normalize();
+    const local = source && (source === g.player || source.isLocal);
+    if (!quiet) {
+      this.hitFlash = 1;
+      this.flinch.addScaledVector(this.lastHitDir, clamp(amount / 25, 0.15, 1));
+      const at = point || this.center;
+      g.particles?.burst?.(this.def.hitBurst, at, clamp(amount / 40, 0.25, 0.9));
+      g.audio?.play?.(this.def.hitSound, at, { volume: clamp(amount / 40, 0.25, 0.8), pitch: 0.9 + Math.random() * 0.3 });
+      g.events.emit('damage', { target: this, amount, type, source, point });
+      if (local) this._number(amount, type, amount >= 30 ? 0.34 : 0.24);
+      this.onHit(amount, type, source);
+    } else if (local) this._dotAcc += amount;
+    if (this.hp <= 0) this.die(source, type);
+    return amount;
+  }
+
+  _number(amount, type, size) {
+    _v3.copy(this.center); _v3.y = this.position.y + this.height + 0.25;
+    this.game.vfx?.floatText?.(_v3, Math.max(1, Math.round(amount)), DMG_COLORS[type] || '#ffffff', size);
+  }
+
+  heal(amount) { if (this.alive) this.hp = Math.min(this.maxHp, this.hp + amount); }
+
+  /** Knockback impulse in kg*m/s. */
+  applyImpulse(imp) {
+    if (!this.alive || this.def.fixed) return;
+    const inv = 1 / this.mass;
+    this.extVel.x += imp.x * inv; this.extVel.z += imp.z * inv;
+    const up = imp.y * inv;
+    if (this.def.flying) this.extVel.y += up;
+    else if (up > 0.5) { this.extVel.y = Math.min(12, Math.max(this.extVel.y, up)); this.grounded = false; }
+    const cap = 16, l = Math.hypot(this.extVel.x, this.extVel.z);
+    if (l > cap) { this.extVel.x *= cap / l; this.extVel.z *= cap / l; }
+  }
+
+  /** A rift / blade passed through the body (worldFX.cut calls this right after its 'cut' damage). */
+  onCut(plane, owner) {
+    if (!this.alive) {
+      if (this._cutPending > 0 && !this._shattered) this._shatter(plane, owner || this.killer);
+      return;
+    }
+    // survived: loose outer stones on the cut are knocked off and sliced
+    const g = this.game;
+    let n = 0;
+    for (const c of this.rig.chunks) {
+      if (!c.alive || c.layer !== 0 || !c.loose || n >= 3) continue;
+      if (Math.abs(plane.distanceToPoint(c.sp)) > c.entry.radius * c.s * this.scale + 0.15) continue;
+      _v.copy(plane.normal).multiplyScalar(plane.distanceToPoint(c.sp) >= 0 ? 2 : -2); _v.y += 1.5;
+      const p = this.rig.detach(c, _v, null, owner);
+      if (p) { try { g.pieces?.slicePiece?.(p, plane, { owner, separation: 1.5 }); } catch (e) { /* keep the whole piece */ } }
+      n++;
+    }
+    g.particles?.burst?.(this.def.hitBurst, this.center, 0.7);
+  }
+
+  // ------------------------------------------------------------------ death
+  die(source = null, type = 'magic') {
+    if (!this.alive) return;
+    const g = this.game;
+    this.alive = false; this.hp = 0;
+    this.killer = source; this.deathType = type; this.deadT = 0;
+    this.held = null;                                 // telekinesis drops dead targets by itself
+    if (!this.isProp) g.events.emit('kill', { target: this, source, type, victim: this, killer: source, actorType: this.type, elite: this.elite });
+    try { this.onDeath(source, type); this._split(); } catch (e) { g.reportError(`actor ${this.type} onDeath`, e); }
+    if (type === 'cut') this._cutPending = 2;       // onCut(plane) arrives right after: split along the real plane
+    else this._shatter(null, source);
+  }
+
+  /** Lifetime ran out (summons): crumble without a kill event. */
+  expire() {
+    if (!this.alive) return;
+    this.alive = false; this.hp = 0; this.deadT = 0; this.deathType = 'expire';
+    try { this.onDeath(null, 'expire'); } catch (e) { /* ignore */ }
+    this._shatter(null, null, 0.6);
+  }
+
+  _shatter(plane, owner, burst = 2.4) {
+    if (this._shattered) return;
+    this._shattered = true; this._cutPending = 0;
+    const g = this.game;
+    _v2.copy(this.extVel).multiplyScalar(0.5).addScaledVector(this.lastHitDir, this.deathType === 'expire' ? 0 : 1.6);
+    _v2.y = Math.max(0, _v2.y);
+    const pieces = this.rig.shatter({ center: this.center, owner, plane, burst, vel: _v2 });
+    g.particles?.burst?.('dustPuff', this.center, clamp(this.radius * 1.6, 0.4, 1.6));
+    g.particles?.burst?.(this.def.hitBurst, this.center, clamp(this.radius * 2, 0.5, 1.5));
+    if (this.def.deathSound) g.audio?.play?.(this.def.deathSound, this.center, { volume: clamp(this.radius * 1.6, 0.5, 1), pitch: clamp(1.25 - this.height * 0.12, 0.6, 1.3) });
+    this._removeBody();
+    return pieces;
+  }
+
+  _removeBody() {
+    if (this.body) { this.game.physics.removeBody(this.body); this.body = null; this.collider = null; }
+  }
+
+  /** Dead actors linger for a moment so their glow can fade. Returns true when the actor can be dropped. */
+  updateDead(dt) {
+    this.deadT += dt;
+    if (this._cutPending > 0 && --this._cutPending <= 0 && !this._shattered) this._shatter(null, this.killer);
+    if (!this._shattered) return false;
+    const rig = this.rig;
+    rig.fade = Math.max(0, 1 - this.deadT / 0.45);
+    for (const c of rig.chunks) if (c.alive && c.layer === 1) c.gscale = 0.4 + 0.6 * rig.fade;
+    rig.dirty = true;
+    rig.update(0);
+    return this.deadT > 0.5;
+  }
+
+  /** Remove without effects (actors.clear()). */
+  dispose() {
+    this.alive = false;
+    this._removeBody();
+    if (this.rig) this.rig.dispose();
+  }
+
+  // ------------------------------------------------------------------ AI helpers
+  /** Nearest hostile combatant (keeps the current target unless another is clearly closer). */
+  findTarget() {
+    const g = this.game, sight = this.def.sight;
+    let best = null, bd = sight * sight;
+    for (const c of g.combatants()) {
+      if (c === this || !c.alive || c.noTarget || !g.isHostile(this, c)) continue;
+      let d = c.position.distanceToSquared(this.position);
+      if (c === this.target) d *= 0.6;
+      if (d < bd) { bd = d; best = c; }
+    }
+    this.target = best;
+    this.targetDist = best ? Math.hypot(best.position.x - this.position.x, best.position.z - this.position.z) : Infinity;
+    return best;
+  }
+
+  /** True when walking along (dx, dz) (unit) runs into a wall or water within the probe distance. */
+  _probe(dx, dz) {
+    const g = this.game, p = this.position, t = g.terrain, reach = this.radius + 1.3;
+    if (t && !this.def.flying) {
+      const wx = p.x + dx * reach * 1.5, wz = p.z + dz * reach * 1.5;
+      if (!t.inside(wx, wz) || t.isWater(wx, wz)) return true;
+    }
+    _v.set(p.x, p.y + Math.min(this.height * 0.5, 1.1), p.z); _d.set(dx, 0, dz);
+    return !!g.physics.raycast(_v, _d, reach, { groups: Q_STATIC });
+  }
+
+  /**
+   * Walk along a direction with obstacle / water avoidance and separation from other actors.
+   * Sets wishX / wishZ (m/s) and, unless keepFacing, faceYaw.
+   */
+  steer(dx, dz, speed, keepFacing = false) {
+    const l = Math.hypot(dx, dz);
+    if (l < 1e-4 || speed <= 0) { this.wishX = this.wishZ = 0; return; }
+    dx /= l; dz /= l;
+    this.blocked = false;
+    if (this.avoidT > 0) this.avoidT -= 1 / this.def.thinkHz;
+    else if (this._probe(dx, dz)) {
+      this.blocked = true;
+      const first = this.avoidAng >= 0 ? 1 : -1;
+      this.avoidAng = 0;
+      for (const a of [0.85 * first, -0.85 * first, 1.6 * first, -1.6 * first, 2.5 * first]) {
+        const c = Math.cos(a), s = Math.sin(a);
+        if (!this._probe(dx * c + dz * s, -dx * s + dz * c)) { this.avoidAng = a; break; }
+      }
+      if (this.avoidAng === 0) this.avoidAng = 2.5 * first;
+      this.avoidT = 0.5;
+    } else this.avoidAng = this.avoidAng >= 0 ? 1e-6 : -1e-6;
+    if (this.avoidT > 0 && Math.abs(this.avoidAng) > 1e-3) {
+      const c = Math.cos(this.avoidAng), s = Math.sin(this.avoidAng), nx = dx * c + dz * s;
+      dz = -dx * s + dz * c; dx = nx;
+    }
+    // separation
+    let px = 0, pz = 0;
+    const list = this.sys.list, fly = this.def.flying;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o === this || !o.alive || o.isProp || o.def.flying !== fly) continue;
+      const ox = this.position.x - o.position.x, oz = this.position.z - o.position.z, d = Math.hypot(ox, oz), r = this.radius + o.radius + 0.45;
+      if (d < r && d > 1e-3) { const k = (r - d) / (r * d); px += ox * k; pz += oz * k; }
+    }
+    this.wishX = dx * speed + px * 2.2; this.wishZ = dz * speed + pz * 2.2;
+    if (!keepFacing) this.faceYaw = Math.atan2(-dx, -dz);
+  }
+
+  stop() { this.wishX = this.wishY = this.wishZ = 0; }
+  faceTarget(c = this.target) { if (c) this.faceYaw = Math.atan2(-(c.position.x - this.position.x), -(c.position.z - this.position.z)); }
+  /** Unit forward vector (XZ) of the current yaw. */
+  forward(out) { return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
+
+  /** Line of sight to a combatant (terrain + static pieces block). */
+  canSee(c, from = null) {
+    if (!c) return false;
+    const o = from || _v.set(this.position.x, this.position.y + this.height * 0.85, this.position.z);
+    c.getAimPoint ? c.getAimPoint(_v2) : _v2.copy(c.center || c.position);
+    _d.subVectors(_v2, o);
+    const dist = _d.length();
+    if (dist < 0.5) return true;
+    _d.multiplyScalar(1 / dist);
+    const h = this.game.physics.raycast(o, _d, dist - 0.4, { groups: Q_WORLD });
+    return !h;
+  }
+
+  /** Predicted aim point for a projectile of `speed` fired from `origin` (leads moving targets). */
+  leadPoint(c, origin, speed, out, k = 0.85) {
+    c.getAimPoint ? c.getAimPoint(out) : out.copy(c.center || c.position);
+    const v = c.velocity;
+    if (v && speed > 0) { const t = Math.min(1.6, out.distanceTo(origin) / speed); out.x += v.x * t * k; out.z += v.z * t * k; }
+    return out;
+  }
+
+  /**
+   * Launch velocity to hit `to` from `origin` with a projectile of `speed` under gravity x gMul (low arc; falls back
+   * to a 45 degree lob when out of range). Returns the flight time (s).
+   */
+  ballisticVel(origin, to, speed, gMul, out) {
+    const g = Math.abs(this.game.physics.world.gravity.y) * gMul;
+    _d.subVectors(to, origin);
+    const dy = _d.y; _d.y = 0;
+    const d = _d.length() || 1e-3;
+    _d.multiplyScalar(1 / d);
+    if (g < 1e-3) { out.subVectors(to, origin).normalize().multiplyScalar(speed); return d / speed; }
+    const v2 = speed * speed, disc = v2 * v2 - g * (g * d * d + 2 * dy * v2);
+    const ang = disc >= 0 ? Math.atan2(v2 - Math.sqrt(disc), g * d) : Math.PI / 4;
+    const ch = Math.cos(ang) * speed;
+    out.copy(_d).multiplyScalar(ch); out.y = Math.sin(ang) * speed;
+    return d / Math.max(0.1, ch);
+  }
+
+  /** Melee hit on a combatant: damage, knockback, elite on-hit effects. */
+  meleeHit(target, amount, knock = 5, point = null) {
+    const g = this.game;
+    _d.subVectors(target.position, this.position).setY(0);
+    if (_d.lengthSq() < 1e-6) this.forward(_d); else _d.normalize();
+    const at = point || (target.getAimPoint ? target.getAimPoint(_v) : _v.copy(target.center || target.position));
+    const applied = g.worldFX ? g.worldFX.damage(target, amount * this.dmgScale, 'impact', this, at, _d) : target.damage(amount * this.dmgScale, 'impact', this, at, _d);
+    _v2.copy(_d).multiplyScalar(knock * (target.mass || 80)); _v2.y = knock * 0.35 * (target.mass || 80);
+    target.applyImpulse?.(_v2);
+    if (applied > 0 && target.status) {
+      if (this.elite === 'burning' && target.status.wet < 0.3) { target.status.burn = Math.max(target.status.burn, 3); target.status.burnSource = this; }
+      if (this.elite === 'freezing') target.status.frozen = Math.max(target.status.frozen, 1.8);
+      if (this.elite === 'shocking') { g.worldFX?.damage?.(target, 6 * this.dmgScale, 'shock', this, at, _d); g.particles?.burst?.('shockHit', at, 0.6); }
+    }
+    g.audio?.play?.('punch', at, { volume: 0.9, pitch: 0.8 });
+    return applied;
+  }
+
+  /** Children for the 'splitting' elite (call from onDeath). */
+  _split() {
+    if (this.elite !== 'splitting' || this.deathType === 'expire') return;
+    for (let i = 0; i < 2; i++) {
+      _v.copy(this.position); _v.x += (i ? 0.7 : -0.7) * this.radius * 2; _v.z += (Math.random() - 0.5) * 0.6;
+      this.sys.spawn(this.type, _v, { team: this.team, level: this.level, scale: this.scale * 0.62, yaw: this.yaw, hpScale: 0.6, summoner: this.summoner });
+    }
+  }
+}
+
+const _colTmp = new THREE.Color();
+export { _plane as tmpPlane };

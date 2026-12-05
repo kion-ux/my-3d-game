@@ -16,7 +16,7 @@ function installMocks() {
       ['item', 25, ['potion', 'bomb', 'scroll', 'rune', 'charm']], ['tool', 25, ['build', 'move', 'terrain', 'utility']]];
     const glyphs = '火炎焔雷氷霜風嵐岩地重虚光聖断裂水潮森樹秘術剣刀槌斧槍弓杖刃盾銃薬瓶爆巻符護築橋翔跳掘均便磁';
     const colors = ['#ff7a2a', '#8fe3ff', '#c9b8ff', '#d8f5e6', '#d0a060', '#8a6bff', '#fff2a8', '#ff3b4e', '#5aa8ff', '#9ad07a', '#e08aff'];
-    const names = { spell: ['火球', '雷撃', '氷霜', '突風', '断界', '隆起', '重力核', '結界', '隕星', '召喚：石守'] };
+    const names = { spell: ['火球', '雷撃', '氷霜', '突風', '断弧', '隆起', '重力核', '結界', '隕星', '召喚：石守'] };
     const coreGlyphs = '火雷氷風断岩重盾星召', coreColors = ['#ff7a2a', '#fff2a8', '#8fe3ff', '#d8f5e6', '#ff3b4e', '#d0a060', '#8a6bff', '#7fd8ff', '#ffb347', '#c9b8ff'];
     const defs = []; let n = 0;
     for (const [kind, count, cats] of kinds) for (let i = 0; i < count; i++) {
@@ -95,7 +95,7 @@ H.run('ui', async () => {
     const eq = await t.eval(() => window.__uiCalls.setSpell.slice(-1)[0]);
     H.assert(eq && eq[0] === 'right' && eq[1] === fav3, `digit 3 equips right favourite #3 (${fav3})`);
     // toast + banner + objective
-    await t.eval(() => { const ui = window.__magia.ui; ui.setObjective('村を守り抜け（残り 12 体）'); ui.toast('右手に「断界」を装備'); ui.banner('第3波', '岩投げが現れた！', 3); });
+    await t.eval(() => { const ui = window.__magia.ui; ui.setObjective('村を守り抜け（残り 12 体）'); ui.toast('右手に「断弧」を装備'); ui.banner('第3波', '岩投げが現れた！', 3); });
     await t.step(30); await t.page.waitForTimeout(600);
     await t.shot('ui-hud-flat');
     // arsenal via B key

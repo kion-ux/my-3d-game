@@ -138,7 +138,11 @@ function buildCharacter(preset) {
   };
 
   // ------------------------------------------------------------------ LOD 1 / LOD 2 (one mesh each, LOD atlas)
-  const lowBody = (proxy, outfit) => filterFaces(proxy, (f, c) => !c.every((v) => outfit.hide(proxy.region[v], proxy.pos[v * 3], proxy.pos[v * 3 + 1], proxy.pos[v * 3 + 2])));
+  // strict: a face is dropped as soon as ONE corner is covered (the coarse faces of the lowest LOD would poke through)
+  const lowBody = (proxy, outfit, strict = false) => filterFaces(proxy, (f, c) => {
+    const h = (v) => outfit.hide(proxy.region[v], proxy.pos[v * 3], proxy.pos[v * 3 + 1], proxy.pos[v * 3 + 2]);
+    return strict ? !c.some(h) : !c.every(h);
+  });
   const outfit1 = tailorOutfit(ctx, preset.outfit, { cols: 18, ringStep: 2, sleeveCols: 8, sleeveRings: 6, proxy: proxyMin });
   const eyesLow = px('proxies/eyes_low-poly.pack', 'eyes', false); eyesLow.uvX = UVX.eyes;
   const withX = (p, x) => ({ ...p, uvX: p.uvX ? [p.uvX[0] * x[0], p.uvX[1] * x[1], p.uvX[2] * x[0] + x[2], p.uvX[3] * x[1] + x[3]] : x });
@@ -149,8 +153,8 @@ function buildCharacter(preset) {
     return list;
   };
   const lod1 = buildPrimitive(lodParts(lowBody(proxyLow, outfit1), outfit1, 0.022, true), { partOfBone, morphCount: 0 });
-  const outfit2 = tailorOutfit(ctx, preset.outfit, { cols: 10, ringStep: 3.2, sleeveCols: 6, sleeveRings: 4, proxy: null });
-  const lod2 = buildPrimitive(lodParts(lowBody(proxyMin, outfit2), outfit2, 0.05, false), { partOfBone, morphCount: 0 });
+  const outfit2 = tailorOutfit(ctx, preset.outfit, { cols: 10, ringStep: 3.2, sleeveCols: 6, sleeveRings: 4, proxy: proxyMin, proxyShortOnly: true });
+  const lod2 = buildPrimitive(lodParts(lowBody(proxyMin, outfit2, true), outfit2, 0.05, false), { partOfBone, morphCount: 0 });
   void optLod;
 
   // measurements for the runtime

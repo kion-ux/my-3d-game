@@ -646,7 +646,8 @@ export function tailorOutfit(ctx, design, detail) {
     }
   }
   // --- trousers + boots from the low-poly body proxy
-  const px = detail.proxy;
+  // (the lowest LOD passes proxyShortOnly: under a long robe the legs are not modelled at all)
+  const px = detail.proxy && (!detail.proxyShortOnly || d.hem > T.yAnkle + 0.12) ? detail.proxy : null;
   if (px) {
     const R = REGION, bootTop = Math.min(T.yKnee - 0.05, design.bootTop ?? 0.4);
     const legRegion = (r) => r === R.upperleg || r === R.lowerleg || r === R.foot || r === R.hips;
@@ -656,7 +657,9 @@ export function tailorOutfit(ctx, design, detail) {
       (v, y) => (y < 0.03 ? 0.004 : 0.009), PANELS.leather, boxUV(0.62, 0, bootTop + 0.06)));
     if (d.hem > T.yAnkle + 0.12) {
       // trousers visible below a shorter robe
-      parts.push(T.shell('trousers', px, (regs, cen) => regs.every(legRegion) && cen[1] > bootTop - 0.04 && cen[1] < T.yHip + 0.02,
+      // (only up to a hand above the hem: higher up they would poke through the robe at the hips)
+      const trTop = Math.min(T.yHip + 0.02, d.hem + (detail.proxyShortOnly ? 0.03 : 0.16));
+      parts.push(T.shell('trousers', px, (regs, cen) => regs.every(legRegion) && cen[1] > bootTop - 0.04 && cen[1] < trTop,
         () => 0.007, PANELS.trouser, boxUV(0.7, bootTop - 0.06, T.yHip + 0.05)));
     }
   }

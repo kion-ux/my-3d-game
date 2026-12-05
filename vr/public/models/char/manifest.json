@@ -56,25 +56,25 @@
    "hipHeight": 0.9533,
    "lods": [
     {
-     "verts": 18163,
-     "tris": 28706,
+     "verts": 17811,
+     "tris": 28530,
      "parts": {
       "skin": 8937,
-      "cloth": 2735,
+      "cloth": 2383,
       "face": 2938,
       "hair": 3553
      }
     },
     {
-     "verts": 3673,
-     "tris": 4181
+     "verts": 3497,
+     "tris": 4093
     },
     {
-     "verts": 1165,
-     "tris": 1389
+     "verts": 1512,
+     "tris": 1505
     }
    ],
-   "bytes": 1639724
+   "bytes": 1629244
   },
   {
    "id": "iska",
@@ -117,11 +117,11 @@
      "tris": 5628
     },
     {
-     "verts": 1999,
-     "tris": 1827
+     "verts": 1953,
+     "tris": 1759
     }
    ],
-   "bytes": 1766500
+   "bytes": 1763656
   },
   {
    "id": "riefe",
@@ -150,25 +150,25 @@
    "hipHeight": 0.8929,
    "lods": [
     {
-     "verts": 17250,
-     "tris": 27248,
+     "verts": 17106,
+     "tris": 27176,
      "parts": {
       "skin": 8960,
-      "cloth": 2594,
+      "cloth": 2450,
       "face": 3044,
       "hair": 2652
      }
     },
     {
-     "verts": 4516,
-     "tris": 4838
+     "verts": 4476,
+     "tris": 4818
     },
     {
-     "verts": 1721,
-     "tris": 1617
+     "verts": 2175,
+     "tris": 1793
     }
    ],
-   "bytes": 1665684
+   "bytes": 1680500
   },
   {
    "id": "bardo",
@@ -197,25 +197,25 @@
    "hipHeight": 0.8716,
    "lods": [
     {
-     "verts": 15970,
-     "tris": 26154,
+     "verts": 15610,
+     "tris": 25974,
      "parts": {
       "skin": 8938,
-      "cloth": 2763,
+      "cloth": 2403,
       "face": 2902,
       "hair": 1367
      }
     },
     {
-     "verts": 3127,
-     "tris": 4067
+     "verts": 2959,
+     "tris": 3983
     },
     {
-     "verts": 1089,
-     "tris": 1388
+     "verts": 1435,
+     "tris": 1516
     }
    ],
-   "bytes": 1473224
+   "bytes": 1462756
   },
   {
    "id": "dorgan",
@@ -244,25 +244,25 @@
    "hipHeight": 1.0433,
    "lods": [
     {
-     "verts": 16123,
-     "tris": 26506,
+     "verts": 15707,
+     "tris": 26298,
      "parts": {
       "skin": 8922,
-      "cloth": 3048,
+      "cloth": 2632,
       "face": 2786,
       "hair": 1367
      }
     },
     {
-     "verts": 3192,
-     "tris": 4149
+     "verts": 2952,
+     "tris": 4029
     },
     {
-     "verts": 1117,
-     "tris": 1434
+     "verts": 1434,
+     "tris": 1534
     }
    ],
-   "bytes": 1486016
+   "bytes": 1466680
   },
   {
    "id": "orm",
@@ -305,11 +305,11 @@
      "tris": 3680
     },
     {
-     "verts": 922,
-     "tris": 1328
+     "verts": 877,
+     "tris": 1248
     }
    ],
-   "bytes": 1354700
+   "bytes": 1351836
   },
   {
    "id": "verna",
@@ -352,11 +352,11 @@
      "tris": 4644
     },
     {
-     "verts": 1430,
-     "tris": 1568
+     "verts": 1382,
+     "tris": 1492
     }
    ],
-   "bytes": 1576108
+   "bytes": 1573108
   },
   {
    "id": "shera",
@@ -399,11 +399,11 @@
      "tris": 3971
     },
     {
-     "verts": 1090,
-     "tris": 1396
+     "verts": 1042,
+     "tris": 1324
     }
    ],
-   "bytes": 1482516
+   "bytes": 1479540
   },
   {
    "id": "apprentice",
@@ -432,25 +432,25 @@
    "hipHeight": 0.9183,
    "lods": [
     {
-     "verts": 17170,
-     "tris": 28680,
+     "verts": 16754,
+     "tris": 28472,
      "parts": {
       "skin": 8953,
-      "cloth": 2726,
+      "cloth": 2310,
       "face": 3054,
       "hair": 2437
      }
     },
     {
-     "verts": 3609,
-     "tris": 4141
+     "verts": 3369,
+     "tris": 4021
     },
     {
-     "verts": 1091,
-     "tris": 1372
+     "verts": 1411,
+     "tris": 1480
     }
    ],
-   "bytes": 1582944
+   "bytes": 1563820
   }
  ],
  "shared": {
@@ -743,5 +743,6 @@
    "part": 16
   }
  ],
- "anims": "anims.json"
+ "anims": "anims.json",
+ "license": "LICENSE.md"
 }

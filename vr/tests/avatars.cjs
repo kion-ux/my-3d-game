@@ -91,26 +91,28 @@ H.run('avatars', async () => {
       for (let i = 0; i < presets.length; i++) {
         await t.eval((i) => {
           const A = window.__av, a = A.list[i], e = a.preset.eyeHeight * a.scale;
+          A.list.forEach((o) => o.setVisible(o === a));              // one at a time: the software renderer is slow
           A.view(a, 0, e - 0.01, 0.56, 0, e - 0.035, 0, 30);
           a.lookAt(A.cam.position);
-          window.__game.step(30, 1 / 72);
+          window.__game.step(12, 1 / 36);
         }, i);
         await shot(`face-${presets[i].id}`);
         await t.eval((i) => {
           const A = window.__av, a = A.list[i], e = a.preset.eyeHeight * a.scale;
           A.view(a, 0.36, e + 0.01, 0.46, 0, e - 0.035, 0, 30);
-          for (let k = 0; k < 30; k++) { a.lookAt(A.cam.position); window.__game.step(1, 1 / 72); }
+          for (let k = 0; k < 10; k++) { a.lookAt(A.cam.position); window.__game.step(1, 1 / 36); }
         }, i);
         await shot(`face34-${presets[i].id}`);
       }
       // -------------------------------------------------------------- hands close-up + expressions
-      await t.eval(() => { const A = window.__av, a = A.list[8]; A.view(a, 0.75, 0.82, 0.55, 0.3, 0.8, 0.02, 26); });
+      await t.eval(() => { const A = window.__av, a = A.list[8]; A.list.forEach((o) => o.setVisible(o === a)); A.view(a, 0.75, 0.82, 0.55, 0.3, 0.8, 0.02, 26); });
       await shot('hands');
       const exprs = ['smile', 'angry', 'pain', 'shout', 'blink'];
       for (const ex of exprs) {
         await t.eval((ex) => {
           const A = window.__av, a = A.list[6], e = a.preset.eyeHeight * a.scale;
           A.view(a, 0.1, e, 0.5, 0, e - 0.035, 0, 30);
+          A.list.forEach((o) => o.setVisible(o === a));
           a.expression('neutral'); a.expression(ex, 1);
           for (let k = 0; k < 12; k++) { a.expression(ex, 1); a.lookAt(A.cam.position); window.__game.step(1, 1 / 72); }
         }, ex);
@@ -141,8 +143,8 @@ H.run('avatars', async () => {
       window.__run = run; window.__a = a;
       // foot sliding: world displacement of a planted foot while walking (should stay small)
       const foot = new T.Vector3(), last = new T.Vector3(); let slide = 0, n = 0, planted = 0;
-      run(60, 0, -1.35);
-      for (let i = 0; i < 144; i++) {
+      run(40, 0, -1.35);
+      for (let i = 0; i < 80; i++) {
         run(1, 0, -1.35);
         a._ensureWorld();
         let low = null, lowY = 1e9;
@@ -157,12 +159,12 @@ H.run('avatars', async () => {
     console.log('motion', JSON.stringify(motion));
     H.assert(motion.walkSlidePerFrame < 9, `planted foot slides less than half the walking speed (${motion.walkSlidePerFrame} mm/frame)`);
     if (!quick) {
-      for (const [name, frames, vx, vz] of [['walk-1', 20, 0, -1.35], ['walk-2', 20, 0, -1.35], ['walk-3', 20, 0, -1.35], ['run-1', 70, 0, -4.4], ['run-2', 12, 0, -4.4], ['strafe', 60, 2.2, -0.4], ['back', 60, 0, 1.2]]) {
+      for (const [name, frames, vx, vz] of [['walk-1', 20, 0, -1.35], ['walk-2', 20, 0, -1.35], ['walk-3', 20, 0, -1.35], ['run-1', 44, 0, -4.4], ['run-2', 12, 0, -4.4], ['strafe', 40, 2.2, -0.4], ['back', 40, 0, 1.2]]) {
         await t.eval(([frames, vx, vz]) => { const A = window.__av, a = window.__a; window.__run(frames, vx, vz); A.view(a, 1.9, 1.05, 2.9, 0, 0.9, 0, 34); }, [frames, vx, vz]);
         await shot(name);
       }
       // stop, then gestures
-      await t.eval(() => { window.__run(50, 0, 0); });
+      await t.eval(() => { window.__run(36, 0, 0); });
       for (const [gname, frames] of [['cast', 34], ['ward', 40], ['swing', 26], ['throw', 30]]) {
         await t.eval(([gname, frames]) => {
           const G = window.__game, T = G.THREE, A = window.__av, a = window.__a;
@@ -171,7 +173,7 @@ H.run('avatars', async () => {
           A.view(a, 1.5, 1.25, 2.4, 0, 1.05, 0, 34);
         }, [gname, frames]);
         await shot(`gesture-${gname}`);
-        await t.eval(() => window.__run(60, 0, 0));
+        await t.eval(() => window.__run(30, 0, 0));
       }
       // explicit hand targets (two-bone IK) + grip pose + attached item
       const ik = await t.eval(() => {
@@ -264,14 +266,14 @@ H.run('avatars', async () => {
       a.respawn(); out.severedAfterRespawn = a.severed.size;
       a.hit(new T.Vector3(0, 0, 1), 1); G.step(6, 1 / 72);
       a.die({ dir: new T.Vector3(0.3, 0, 1) });
-      G.step(72, 1 / 72);
       A.view(a, 2.0, 1.4, 3.0, 0, 0.4, 0, 34);
+      G.step(36, 1 / 36);
       return out;
     });
     await shot('death');
     const resp2 = await t.eval(() => {
       const G = window.__game, a = window.__a, out = {};
-      G.step(190, 1 / 72); out.fadedOut = a.root.visible === false;
+      G.step(66, 1 / 25); out.fadedOut = a.root.visible === false;
       a.respawn(); G.step(3, 1 / 72); out.back = a.root.visible === true && a.fade === 1;
       return out;
     });

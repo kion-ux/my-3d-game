@@ -27,6 +27,7 @@
 // SECURITY: every incoming message is size-checked, parsed in try, validated + clamped (protocol.js), rate-limited
 //   per peer and type; the host stamps sender ids on relays; unknown types are dropped; names are sanitised and
 //   only drawn as canvas text. Nothing about the user except the display name and avatar preset is sent.
+import * as THREE from 'three';
 import { NET_PROTOCOL, VERSION } from '../core/config.js';
 import {
   encode, decode, makeCode, normalizeCode, isCode, sanitizeName, sanitizeAvatar, sanitizeExtra, Bucket, LIMITS,
@@ -82,6 +83,9 @@ export class Net {
     this._inDmg = [];                // pending incoming damage {from, a, ty, at}
     this._credit = new Map();        // attacker id -> {amount, t}
     this._dmgBudget = new Map();     // attacker id -> {t, sum} accepted message damage in the current second
+    this._debt = new Map();          // attacker id -> {amount, t} message damage applied before the replay arrived
+    this._clock = 0;                 // net clock (s, real dt summed in update): damage hold / credit windows
+    this._lastCut = null;            // {plane, hit, t} newest blade plane that hit the local player
     this._applyingNet = false;
     this._editN = 0; this._edits = new Set(); this._editQ = [];
     this._castPl = { spellId: '', side: 'right', origin: [0, 0, 0], dir: [0, 0, -1], power: 1, extra: null };
@@ -213,7 +217,7 @@ export class Net {
     this.remotes.length = 0;
     this.players.length = 0;
     this._peers.clear();
-    this._outDmg.clear(); this._inDmg.length = 0; this._credit.clear(); this._dmgBudget.clear();
+    this._outDmg.clear(); this._inDmg.length = 0; this._credit.clear(); this._dmgBudget.clear(); this._debt.clear(); this._lastCut = null;
     this.code = ''; this.id = null;
     this.match.active = false; this.match.ended = false; this.matchTime = 0;
     this.visuals.flush();
@@ -319,12 +323,13 @@ export class Net {
       case 'k': {
         m.id = pid;
         if (m.by !== null && (m.by === pid || !this._playerById(m.by))) m.by = null;
-        this._applyDeath(m.id, m.by);
+        this._applyDeath(m.id, m.by, false, m);
         this._broadcast(m, pid);
         this._sendScore();
         break;
       }
       case 'e': m.id = pid; this._applyEdit(m); this._broadcast(m, pid); break;
+      case 'sv': m.id = pid; this._applySever(m); this._broadcast(m, pid); break;
       case 'bye': this._removePlayer(pid, true); this._peers.delete(pid); this.transport?.drop(pid); break;
       default: break;     // guests may not send welcome / join / leave / sc / m / reject
     }
@@ -379,7 +384,8 @@ export class Net {
       case 's': if (m.id && m.id !== this.id) this._applySnap(m); break;
       case 'c': if (m.id && m.id !== this.id) this._applyCast(m); break;
       case 'd': if (m.to === this.id && m.from) this._queueDamage(m); break;
-      case 'k': if (m.id && m.id !== this.id) this._applyDeath(m.id, m.by); break;
+      case 'k': if (m.id && m.id !== this.id) this._applyDeath(m.id, m.by, false, m); break;
+      case 'sv': if (m.id && m.id !== this.id) this._applySever(m); break;
       case 'sc': this._applyScore(m); break;
       case 'm': this._onMatchMsg(m); break;
       case 'e': if (m.id && m.id !== this.id) this._applyEdit(m); break;
@@ -523,6 +529,7 @@ export class Net {
     for (const [id, o] of this._outDmg) {
       if (o.amount > 0) {
         const msg = { t: 'd', to: id, a: r3(Math.min(o.amount, MAX_DMG_MSG)), ty: o.type };
+        if (o.pl) { msg.pl = o.pl; msg.hi = o.hi; }
         if (this.isHost) { msg.from = this.id; this._send(id, msg); } else this._broadcast(msg);
       }
     }
@@ -534,30 +541,40 @@ export class Net {
     if (!this.inSession || this._applyingNet || !e || e.target !== this.game.player || !(e.amount > 0)) return;
     const src = this._creditOf(e.source);
     if (!src || src.kind !== 'remote') return;
+    const t = this._clock;
+    let amount = e.amount;
+    // message damage from this attacker was applied before its replay caught up: give that part back
+    const debt = this._debt.get(src.id);
+    if (debt && t - debt.t <= CREDIT_S && debt.amount > 0) {
+      const back = Math.min(debt.amount, amount);
+      debt.amount -= back; amount -= back;
+      this.game.player.hp += back;            // runs inside Player.damage before its death check
+    }
+    if (!(amount > 0)) return;
     let c = this._credit.get(src.id);
-    const t = now() / 1000;
     if (!c) { c = { amount: 0, t }; this._credit.set(src.id, c); }
     if (t - c.t > CREDIT_S) c.amount = 0;
-    c.amount += e.amount; c.t = t;
+    c.amount += amount; c.t = t;
   }
 
   _queueDamage(m) {
     if (!this._playerById(m.from)) return;
     if (this._inDmg.length > 64) return;
-    this._inDmg.push({ from: m.from, a: m.a, ty: m.ty, at: now() / 1000 + HOLD_S });
+    this._inDmg.push({ from: m.from, a: m.a, ty: m.ty, pl: m.pl || null, hi: m.hi || null, at: this._clock + HOLD_S });
   }
 
   _applyIncomingDamage() {
     if (!this._inDmg.length) return;
-    const t = now() / 1000, g = this.game, p = g.player;
+    const t = this._clock, g = this.game, p = g.player;
     for (let i = this._inDmg.length - 1; i >= 0; i--) {
       const d = this._inDmg[i];
       if (d.at > t) continue;
       this._inDmg.splice(i, 1);
       let a = d.a;
+      if (d.pl) this._lastCut = { plane: d.pl, hit: d.hi, t };
       const c = this._credit.get(d.from);
       if (c && t - c.t <= CREDIT_S + HOLD_S) { const use = Math.min(c.amount, a); c.amount -= use; a -= use; }
-      if (a < 0.5 || !p || !p.alive) continue;
+      if (a < 0.5 || !p || !p.alive) { if (d.pl && p && p.alive) this._broadcast({ t: 'sv', plane: d.pl, hit: d.hi }); continue; }
       // per-attacker damage budget per second
       let b = this._dmgBudget.get(d.from);
       if (!b || t - b.t > 1) { b = { t, sum: 0 }; this._dmgBudget.set(d.from, b); }
@@ -567,8 +584,15 @@ export class Net {
       const src = this.remoteById(d.from);
       if (!src) continue;
       this._applyingNet = true;
-      try { live(g.worldFX)?.damage?.(p, a, d.ty, src, null, null); } catch (e) { g.reportError('net.damage', e); }
+      let applied = 0;
+      try { applied = live(g.worldFX)?.damage?.(p, a, d.ty, src, null, null) || 0; } catch (e) { g.reportError('net.damage', e); }
       this._applyingNet = false;
+      if (applied > 0) {
+        let db = this._debt.get(d.from);
+        if (!db || t - db.t > CREDIT_S) { db = { amount: 0, t }; this._debt.set(d.from, db); }
+        db.amount += applied; db.t = t;
+      }
+      if (d.pl && p.alive) this._broadcast({ t: 'sv', plane: d.pl, hit: d.hi });     // non-lethal limb loss
     }
   }
 
@@ -577,12 +601,48 @@ export class Net {
     if (!this.inSession || !e || e.target !== this.game.player) return;
     const src = this._creditOf(e.source);
     const by = src && src.kind === 'remote' && this._playerById(src.id) ? src.id : null;
-    if (this.isHost) { this._applyDeath(this.id, by, true); this._broadcast({ t: 'k', id: this.id, by }); this._sendScore(); }
-    else { this._applyDeath(this.id, by, true); this._broadcast({ t: 'k', by }); }
+    const msg = { t: 'k', by };
+    if (typeof e.type === 'string') msg.cause = e.type;
+    const lc = this._lastCut;
+    if (lc && this._clock - lc.t < 1) { msg.cause = 'cut'; msg.plane = lc.plane; msg.hit = lc.hit; }
+    this._lastCut = null;
+    this._applyDeath(this.id, by, true);
+    this._broadcast(msg);
+    if (this.isHost) this._sendScore();
+  }
+
+  /** Attacker side: a blade of the local player crossed a remote (RemotePlayer.onCut) → plane rides on the damage message. */
+  noteCut(remote, plane, owner, hit) {
+    if (!this.inSession || !remote || !plane || this._creditOf(owner) !== this.game.player) return;
+    let o = this._outDmg.get(remote.id);
+    if (!o) { o = { amount: 0, type: 'cut' }; this._outDmg.set(remote.id, o); }
+    const n = plane.normal;
+    o.pl = [r3(n.x), r3(n.y), r3(n.z), r3(plane.constant)];
+    o.hi = hit && hit.center ? [r3(hit.center.x), r3(hit.center.y), r3(hit.center.z), r3(hit.radius || 0.5)] : null;
+  }
+
+  /** Run the dismemberment policy on a remote's avatar (null-safe: game.sever / avatar may not exist). */
+  _sever(r, plane, hit, owner, lethal) {
+    const sv = live(this.game.sever);
+    if (!sv || typeof sv.handleCut !== 'function' || !r) return null;
+    const P = this._plane || (this._plane = new THREE.Plane());
+    P.normal.set(plane[0], plane[1], plane[2]); P.constant = plane[3];
+    const h = this._hit || (this._hit = { center: new THREE.Vector3(), radius: 0.5 });
+    if (hit) { h.center.set(hit[0], hit[1], hit[2]); h.radius = hit[3]; } else { h.center.copy(r.center); h.radius = 0.6; }
+    if (lethal) r.alive = false;            // handleCut treats dead combatants as a whole-body cut
+    let res = null;
+    try { res = sv.handleCut(r, r.avatar, P, owner, h) || null; } catch (e) { this.game.reportError('net.sever', e); }
+    if (lethal) r.alive = true;             // r.kill() finishes the death
+    return res;
+  }
+
+  _applySever(m) {
+    const r = this.remoteById(m.id);
+    if (r && r.alive) this._sever(r, m.plane, m.hit, null, false);
   }
 
   /** Book a death on the scoreboard (host: authoritative; guests: optimistic until the next 'sc'). */
-  _applyDeath(victimId, byId, local = false) {
+  _applyDeath(victimId, byId, local = false, msg = null) {
     const v = this._playerById(victimId);
     if (!v) return;
     v.deaths++;
@@ -592,8 +652,10 @@ export class Net {
     // remote victim: mark dead + let the mode show the kill
     const r = this.remoteById(victimId);
     if (r && r.alive) {
-      r.kill();
       const source = byId === this.id ? this.game.player : (byId && this.remoteById(byId)) || null;
+      // a lethal cut: let the dismemberment system cut the body (victim-authoritative plane), else the normal death
+      const cut = msg && msg.plane ? this._sever(r, msg.plane, msg.hit, source, true) : null;
+      r.kill(!!cut);
       this.game.events.emit('kill', { target: r, source, type: 'net' });
     }
   }
@@ -709,6 +771,7 @@ export class Net {
   // ================================================================== frame
   update(dt) {
     const tNow = now();
+    this._clock += dt;
     // remotes (interpolation, colliders, visuals) — also while offline nothing to do
     for (let i = 0; i < this.remotes.length; i++) {
       const r = this.remotes[i];

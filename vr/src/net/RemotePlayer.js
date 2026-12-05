@@ -496,11 +496,15 @@ export class RemotePlayer {
   heal() {}
   addUlt() {}
 
-  /** Death (from a death message or a snapshot). emit=false: no 'kill' event (caller emits with the killer). */
-  kill() {
+  /** Blade crossed this remote on the local machine: the plane goes to the victim with the damage message. */
+  onCut(plane, owner, hit) { this.net.noteCut(this, plane, owner, hit); }
+
+  /** Death (from a death message or a snapshot). cut=true: the dismemberment system already took the body. */
+  kill(cut = false) {
     if (!this.alive) return;
     this.alive = false; this.hp = 0;
-    if (this.avatar && this.avatar.die) this._av((a) => a.die());
+    if (cut) { /* sever.handleCut hid / cut the avatar */ }
+    else if (this.avatar && this.avatar.die) this._av((a) => a.die());
     else if (this.avatar) this._av((a) => a.setVisible?.(false));
     for (const side of ['left', 'right']) if (this.modelHolders[side]) this.modelHolders[side].visible = false;
   }

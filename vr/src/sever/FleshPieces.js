@@ -1,0 +1,431 @@
+// Physical "flesh" pieces produced by dismemberment (see Sever.js, docs/CONTRACTS.md §15).
+//
+// A flesh piece = one sliced mesh component (slice.js) in its own LOCAL frame (origin = its centroid) + one dynamic
+// Rapier body with a convex-hull collider (hull of a decimated point set, ≤ 24 points via Convex.makeShape; thin
+// pancake slices get a rounded hull so they never explode or tunnel). Pieces never carry gameplay state.
+//
+// Rendering: one BatchedMesh per source material (the avatar's own materials are shared, not cloned) + one shared
+// cap BatchedMesh with the cross-section shader. Each piece adds one geometry per material group, so the whole flesh
+// system costs (#distinct materials + 1) draw calls per eye, whatever the piece count. Instance colour of the cap
+// batch packs per-piece state: r = ember glow (0..1, 'magic' mode cools it over 2 s), g = seared (0 flesh, 1 seared).
+//
+// Lifetime: ≤ MAX_LIVE pieces (oldest dissolve first), pieces dissolve ~25 s after they spawned (sooner once asleep
+// for a while is NOT done: players like to look at what they cut), dissolving = 0.5 s shrink + embers, then the
+// geometry ranges and the body are released. clear() removes everything at once.
+//
+// Physics owner protocol: collider owner = the piece ({kind:'flesh', alive, position, mass, radius, body, ...}).
+// Sever forwards worldFX impulses / explosions / gravity wells to applyImpulseSphere / pullSphere.
+import * as THREE from 'three';
+import { RAPIER } from '../physics/Physics.js';
+import { COLLIDE } from '../core/config.js';
+import * as CV from '../destruct/Convex.js';
+
+export const FLESH = {
+  maxLive: 28,          // live pieces (oldest dissolve first)
+  life: 25,             // s until a piece dissolves
+  fadeTime: 0.5,        // s shrink-out
+  density: 1010,        // kg/m³
+  minThickness: 0.035,  // m: thinner hulls are rounded up to this
+  smallVolume: 0.0008,  // m³: smaller pieces use the cosmetic collision group (no pushing the player)
+  glowTime: 2.0,        // s: 'magic' ember rim cooling time
+  maxDv: 26,            // m/s clamp of one impulse
+};
+
+const CAP = Symbol('cap');      // sentinel in piece.materials: resolved to the shared cap material
+
+const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _c = new THREE.Color();
+const _lv = { x: 0, y: 0, z: 0 }, _rv = { x: 0, y: 0, z: 0 };
+const UP = new THREE.Vector3(0, 1, 0);
+
+let _nextId = 1;
+
+class FleshPiece {
+  constructor() {
+    this.id = _nextId++;
+    this.kind = 'flesh';
+    this.alive = true;
+    this.body = null; this.collider = null;
+    this.mesh = null;                 // { positions, normals, uvs, parts, indices, groups } in the local frame
+    this.materials = null;            // material per materialIndex (CAP sentinel for the cap index)
+    this.capIndex = 0;
+    this.slots = [];                  // [{ batch, geo, inst }]
+    this.position = new THREE.Vector3();
+    this.quaternion = new THREE.Quaternion();
+    this.mass = 1; this.volume = 0; this.radius = 0.1; this.size = 0.1;
+    this.bornAt = 0; this.fading = false; this.fade = 0; this.glow = 0; this.seared = 0;
+    this.tris = 0;
+    this.combatant = null; this.thrower = null; this.heldBy = null;
+    this.sourceAvatar = null;
+    this.capMode = 'full';
+  }
+}
+
+/** One BatchedMesh for one material, with grow / compact on demand. */
+class Batch {
+  constructor(sys, material, isCap) {
+    this.sys = sys; this.material = material; this.isCap = isCap;
+    this.verts = 16384; this.indices = 49152; this.maxInst = 72;
+    this.bm = new THREE.BatchedMesh(this.maxInst, this.verts, this.indices, material);
+    this.bm.frustumCulled = false; this.bm.perObjectFrustumCulled = false; this.bm.sortObjects = false;
+    this.bm.name = isCap ? 'flesh-cap' : 'flesh-' + (material.name || material.type);
+    this.bm.renderOrder = 0;
+    this.count = 0;
+    sys.root.add(this.bm);
+  }
+  add(geo) {
+    const nv = geo.attributes.position.count, ni = geo.index.count;
+    const bm = this.bm;
+    if (bm.unusedVertexCount < nv || bm.unusedIndexCount < ni) {
+      bm.optimize();
+      if (bm.unusedVertexCount < nv || bm.unusedIndexCount < ni) {
+        let v = this.verts, i = this.indices;
+        while (v - (this.verts - bm.unusedVertexCount) < nv) v *= 2;
+        while (i - (this.indices - bm.unusedIndexCount) < ni) i *= 2;
+        bm.setGeometrySize(v, i); this.verts = v; this.indices = i;
+      }
+    }
+    if (bm.instanceCount >= this.maxInst) { this.maxInst *= 2; bm.setInstanceCount(this.maxInst); }
+    const gid = bm.addGeometry(geo);
+    const inst = bm.addInstance(gid);
+    this.count++;
+    return { gid, inst };
+  }
+  remove(gid, inst) {
+    try { this.bm.deleteInstance(inst); } catch (e) { /* already gone */ }
+    try { this.bm.deleteGeometry(gid); } catch (e) { /* already gone */ }
+    this.count--;
+  }
+  dispose() { this.sys.root.remove(this.bm); this.bm.dispose(); }
+}
+
+export class FleshPieces {
+  constructor(game) {
+    this.game = game;
+    this.list = [];
+    this.batches = new Map();         // material -> Batch
+    this.root = new THREE.Group(); this.root.name = 'flesh';
+    this.capMaterial = null;
+    this.capBatch = null;
+    this.maxLive = FLESH.maxLive;
+    this.spawned = 0; this.dissolved = 0;
+  }
+
+  init(scene) {
+    scene?.add?.(this.root);
+    this.capMaterial = makeCapMaterial();
+    this.capBatch = new Batch(this, this.capMaterial, true);
+    // the colour texture must exist before the first render (program variant USE_BATCHING_COLOR): add a hidden seed
+    const seed = new THREE.BufferGeometry();
+    seed.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    seed.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+    seed.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
+    seed.setIndex([0, 1, 2]);
+    const s = this.capBatch.add(seed);
+    this.capBatch.bm.setColorAt(s.inst, _c.setRGB(0, 0, 0));
+    this.capBatch.bm.setVisibleAt(s.inst, false);
+    this._seed = s;
+  }
+
+  _batch(material) {
+    if (material === CAP) return this.capBatch;
+    let b = this.batches.get(material);
+    if (!b) { b = new Batch(this, material, false); this.batches.set(material, b); }
+    return b;
+  }
+
+  /**
+   * Spawn a piece from a sliced component whose positions are in the frame (framePos, frameQuat).
+   * The component arrays are taken over (recentred in place). opts: { materials (array per materialIndex, the cap
+   * index holds anything — it is replaced by the cap), capIndex, capMode 'full'|'magic', linvel, angvel, owner,
+   * sourceAvatar, glow (0..1) }. Returns the piece or null (degenerate).
+   */
+  spawn(comp, framePos, frameQuat, opts = {}) {
+    const g = this.game, ph = g.physics;
+    if (!ph?.world || ph.dead) return null;
+    const cx = comp.centroid[0], cy = comp.centroid[1], cz = comp.centroid[2];
+    // ---- collider shape (local, around the centroid)
+    const hp = comp.hullPoints, hn = (hp.length / 3) | 0;
+    const loc = new Float32Array(hp.length);
+    for (let i = 0; i < hn; i++) { loc[i * 3] = hp[i * 3] - cx; loc[i * 3 + 1] = hp[i * 3 + 1] - cy; loc[i * 3 + 2] = hp[i * 3 + 2] - cz; }
+    const shape = CV.makeShape(loc, hn, null, 0, { minVolume: 1e-9 });
+    if (!shape) return null;
+    // ---- recentre the render mesh
+    const P = comp.positions;
+    for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
+    const p = new FleshPiece();
+    p.mesh = { positions: P, normals: comp.normals, uvs: comp.uvs, parts: comp.parts, indices: comp.indices, groups: comp.groups };
+    p.capIndex = opts.capIndex ?? 0;
+    p.materials = opts.materials ? opts.materials.slice() : [];
+    p.materials[p.capIndex] = CAP;
+    p.capMode = opts.capMode || 'full';
+    p.seared = p.capMode === 'magic' ? 1 : 0;
+    p.glow = p.capMode === 'magic' ? (opts.glow ?? 1) : 0;
+    p.volume = comp.volume;
+    p.mass = Math.max(0.2, comp.volume * FLESH.density);
+    p.radius = shape.radius + Math.hypot(shape.ox, shape.oy, shape.oz);
+    p.size = Math.max(comp.max[0] - comp.min[0], comp.max[1] - comp.min[1], comp.max[2] - comp.min[2]);
+    p.tris = comp.tris;
+    p.thrower = opts.owner || null;
+    p.sourceAvatar = opts.sourceAvatar || null;
+    p.bornAt = g.time?.now ?? 0;
+    // world transform of the centroid
+    const fq = frameQuat || _q.identity();
+    _p.set(cx, cy, cz).applyQuaternion(fq);
+    if (framePos) _p.add(framePos);
+    p.position.copy(_p); p.quaternion.copy(fq);
+    // ---- physics
+    const bd = RAPIER.RigidBodyDesc.dynamic().setTranslation(_p.x, _p.y, _p.z).setRotation(fq)
+      .setLinearDamping(0.08).setAngularDamping(0.5).setCcdEnabled(true);
+    if (opts.linvel) bd.setLinvel(opts.linvel.x, opts.linvel.y, opts.linvel.z);
+    if (opts.angvel) bd.setAngvel(opts.angvel);
+    const body = ph.createBody(bd);
+    const minW = CV.minWidth(shape);
+    let cd = null;
+    if (minW < FLESH.minThickness) cd = RAPIER.ColliderDesc.roundConvexHull(shape.pts, (FLESH.minThickness - minW) * 0.5);
+    if (!cd) cd = RAPIER.ColliderDesc.convexHull(shape.pts);
+    if (!cd) { ph.removeBody(body); return null; }
+    cd.setTranslation(shape.ox, shape.oy, shape.oz).setMass(p.mass).setFriction(0.9).setRestitution(0.04)
+      .setCollisionGroups(p.volume < FLESH.smallVolume ? COLLIDE.small : COLLIDE.debris);
+    let col = null;
+    try { col = ph.createCollider(cd, body, p); } catch (e) { col = null; }
+    if (!col) { ph.removeBody(body); return null; }
+    p.body = body; p.collider = col;
+    // ---- render
+    this._addRender(p);
+    this.list.push(p);
+    this.spawned++;
+    this._enforceCap();
+    return p;
+  }
+
+  _addRender(p) {
+    const m = p.mesh;
+    const groups = m.groups && m.groups.length ? m.groups : [{ start: 0, count: m.indices.length, materialIndex: 0 }];
+    _m.compose(p.position, p.quaternion, _s.set(1, 1, 1));
+    for (const gr of groups) {
+      const mat = p.materials[gr.materialIndex] ?? (gr.materialIndex === p.capIndex ? CAP : p.materials[0]);
+      if (!mat) continue;
+      const geo = subGeometry(m, gr.start, gr.count);
+      if (!geo) continue;
+      const batch = this._batch(mat);
+      let slot;
+      try { slot = batch.add(geo); } catch (e) { this.game.reportError?.('sever: flesh batch add', e); continue; }
+      batch.bm.setMatrixAt(slot.inst, _m);
+      if (batch.isCap) batch.bm.setColorAt(slot.inst, _c.setRGB(p.glow, p.seared, 0));
+      p.slots.push({ batch, gid: slot.gid, inst: slot.inst });
+    }
+  }
+
+  /** Remove a piece (dissolve = false: immediately, no effects). */
+  remove(p, dissolve = true) {
+    if (!p || !p.alive) return;
+    if (dissolve) { if (!p.fading) { p.fading = true; p.fade = 0; this._dissolveFx(p); } return; }
+    this._destroy(p);
+  }
+
+  _destroy(p) {
+    if (!p.alive) return;
+    p.alive = false;
+    for (const s of p.slots) s.batch.remove(s.gid, s.inst);
+    p.slots.length = 0;
+    if (p.body) this.game.physics?.removeBody?.(p.body);
+    p.body = null; p.collider = null; p.mesh = null;
+    const i = this.list.indexOf(p);
+    if (i >= 0) this.list.splice(i, 1);
+  }
+
+  _dissolveFx(p) {
+    const ps = this.game.particles;
+    if (!ps) return;
+    const n = Math.min(10, 2 + Math.round(p.size * 14));
+    ps.emit?.('ember', p.position, n, { radius: Math.min(0.3, p.size * 0.5) });
+    if (p.size > 0.15) ps.emit?.('smoke', p.position, 1, { size: [0.2, 0.35], alpha: 0.25 });
+    this.dissolved++;
+  }
+
+  _enforceCap() {
+    let live = 0;
+    for (const p of this.list) if (!p.fading) live++;
+    for (let i = 0; i < this.list.length && live > this.maxLive; i++) {
+      const p = this.list[i];
+      if (p.fading) continue;
+      this.remove(p, true); live--;
+    }
+  }
+
+  /** Lifetimes, dissolve shrink, ember glow cooling. */
+  update(dt) {
+    const now = this.game.time?.now ?? 0;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      if (!p.fading && now - p.bornAt > FLESH.life) this.remove(p, true);
+      if (p.fading) {
+        p.fade += dt / FLESH.fadeTime;
+        if (p.fade >= 1) { this._destroy(p); continue; }
+        this._writeMatrix(p);
+      }
+      if (p.glow > 0) {
+        p.glow = Math.max(0, p.glow - dt / FLESH.glowTime);
+        for (const s of p.slots) if (s.batch.isCap) s.batch.bm.setColorAt(s.inst, _c.setRGB(p.glow, p.seared, 0));
+      }
+    }
+  }
+
+  /** Sync transforms from the bodies (after the physics step). Removes pieces that fell out of the world. */
+  postStep() {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      const b = p.body;
+      if (!b) continue;
+      if (b.isSleeping() && !p.fading) continue;
+      const t = b.translation(), r = b.rotation();
+      p.position.set(t.x, t.y, t.z); p.quaternion.set(r.x, r.y, r.z, r.w);
+      if (t.y < -40) { this._destroy(p); continue; }
+      // safety net against heightfield tunnelling (thin fast pieces): put it back on the ground
+      const ter = this.game.terrain;
+      if (ter && ter.inside?.(t.x, t.z)) {
+        const gy = ter.heightAt(t.x, t.z);
+        if (t.y < gy - 0.25) {
+          _rv.x = t.x; _rv.y = gy + Math.min(0.3, p.radius); _rv.z = t.z;
+          b.setTranslation(_rv, true); _rv.x = 0; _rv.y = 0; _rv.z = 0; b.setLinvel(_rv, true);
+          p.position.y = _rv.y = gy + Math.min(0.3, p.radius);
+        }
+      }
+      this._writeMatrix(p);
+    }
+  }
+
+  _writeMatrix(p) {
+    const k = p.fading ? Math.max(0.001, 1 - p.fade * p.fade) : 1;
+    _m.compose(p.position, p.quaternion, _s.set(k, k, k));
+    for (const s of p.slots) s.batch.bm.setMatrixAt(s.inst, _m);
+  }
+
+  /** Velocity change (m/s at the centre, falls off linearly) for pieces in a sphere. Mirrors pieces.applyImpulseSphere. */
+  applyImpulseSphere(center, radius, impulse, opts = {}) {
+    if (!(radius > 0) || !(impulse > 0)) return 0;
+    const dir = opts.dir || null, coneCos = opts.coneCos ?? 0.5, up = opts.up ?? 0.15;
+    let n = 0;
+    for (const p of this.list) {
+      if (!p.body || p.fading) continue;
+      _v.copy(p.position).sub(center);
+      const d = _v.length(), dd = Math.max(0, d - p.radius * 0.6);
+      if (dd > radius) continue;
+      if (d > 1e-4) _v.multiplyScalar(1 / d); else _v.copy(UP);
+      if (dir && _v.dot(dir) < coneCos && d > p.radius) continue;
+      const k = 1 - dd / radius;
+      _v2.copy(dir || _v).multiplyScalar(1 - up).addScaledVector(UP, up).normalize();
+      const dv = Math.min(FLESH.maxDv, impulse * k);
+      _rv.x = _v2.x * dv * p.mass; _rv.y = _v2.y * dv * p.mass; _rv.z = _v2.z * dv * p.mass;
+      p.body.applyImpulse(_rv, true);
+      if (opts.owner) p.thrower = opts.owner;
+      n++;
+    }
+    return n;
+  }
+
+  /** Gravity-well pull (velocity change toward the centre). */
+  pullSphere(center, radius, strength, dt) {
+    if (!(radius > 0)) return;
+    for (const p of this.list) {
+      if (!p.body || p.fading) continue;
+      _v.copy(center).sub(p.position);
+      const d = _v.length();
+      if (d > radius || d < 0.3) continue;
+      _v.multiplyScalar(1 / d);
+      const lv = p.body.linvel(_lv);
+      if (lv.x * _v.x + lv.y * _v.y + lv.z * _v.z > 14) continue;
+      const dv = strength * (0.5 + 1.5 * (1 - d / radius)) * dt;
+      _rv.x = _v.x * dv * p.mass; _rv.y = _v.y * dv * p.mass; _rv.z = _v.z * dv * p.mass;
+      p.body.applyImpulse(_rv, true);
+    }
+  }
+
+  forEachInSphere(center, radius, cb) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      if (p.alive && !p.fading && p.position.distanceTo(center) <= radius + p.radius) cb(p);
+    }
+  }
+
+  /** Remove everything immediately; empty material batches are disposed (the cap batch stays). */
+  clear() {
+    for (let i = this.list.length - 1; i >= 0; i--) this._destroy(this.list[i]);
+    for (const [m, b] of this.batches) { b.dispose(); this.batches.delete(m); }
+  }
+
+  liveCount() { let n = 0; for (const p of this.list) if (!p.fading) n++; return n; }
+
+  stats() {
+    let tris = 0;
+    for (const p of this.list) tris += p.tris;
+    let dc = this.list.length ? 1 : 0;
+    for (const b of this.batches.values()) if (b.count > 0) dc++;
+    return { pieces: this.list.length, live: this.liveCount(), tris, drawCalls: dc, batches: this.batches.size + 1, spawned: this.spawned, dissolved: this.dissolved };
+  }
+}
+
+/** Compact BufferGeometry for one material group of a piece mesh (only the referenced vertices). */
+function subGeometry(m, start, count) {
+  if (count < 3) return null;
+  const I = m.indices, nv = (m.positions.length / 3) | 0;
+  const remap = new Int32Array(nv).fill(-1);
+  let k = 0;
+  for (let j = start; j < start + count; j++) if (remap[I[j]] < 0) remap[I[j]] = k++;
+  const pos = new Float32Array(k * 3), nrm = new Float32Array(k * 3), uv = new Float32Array(k * 2);
+  const P = m.positions, N = m.normals, U = m.uvs;
+  for (let v = 0; v < nv; v++) {
+    const r = remap[v];
+    if (r < 0) continue;
+    pos[r * 3] = P[v * 3]; pos[r * 3 + 1] = P[v * 3 + 1]; pos[r * 3 + 2] = P[v * 3 + 2];
+    nrm[r * 3] = N[v * 3]; nrm[r * 3 + 1] = N[v * 3 + 1]; nrm[r * 3 + 2] = N[v * 3 + 2];
+    if (U) { uv[r * 2] = U[v * 2]; uv[r * 2 + 1] = U[v * 2 + 1]; }
+  }
+  const idx = new Uint32Array(count);
+  for (let j = 0; j < count; j++) idx[j] = remap[I[start + j]];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  return geo;
+}
+
+/**
+ * Shared cross-section material (Phong: a wet specular hint). Cap UVs are planar and normalised to the cut loop
+ * (|uv| ≈ 0 at the core, ≈ 1 at the rim; see slice.js). Instance colour: r = ember glow, g = seared (0/1).
+ *  flesh  : dark red, slightly lighter core, faint fibrous mottling, wet highlight
+ *  seared : charcoal with a glowing ember rim that cools (r -> 0), matte
+ */
+export function makeCapMaterial() {
+  const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x3a2020, shininess: 46, name: 'flesh-cap' });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vCapUv;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCapUv = uv;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vCapUv;
+float capHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(capHash(i), capHash(i + vec2(1, 0)), f.x), mix(capHash(i + vec2(0, 1)), capHash(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `
+  float capGlow = 0.0, capSear = 0.0;
+#ifdef USE_BATCHING_COLOR
+  capGlow = vColor.r; capSear = vColor.g;
+#endif
+  float capR = clamp(length(vCapUv), 0.0, 1.0);
+  float capN = capNoise(vCapUv * 9.0) * 0.6 + capNoise(vCapUv * 23.0) * 0.4;
+  vec3 capFlesh = mix(vec3(0.30, 0.035, 0.03), vec3(0.15, 0.012, 0.014), smoothstep(0.12, 0.85, capR));
+  capFlesh *= 0.85 + 0.3 * capN;
+  vec3 capChar = vec3(0.045, 0.04, 0.037) * (0.7 + 0.6 * capN);
+  diffuseColor.rgb = mix(capFlesh, capChar, capSear);`)
+      .replace('#include <specularmap_fragment>', `float specularStrength = mix(0.9, 0.06, capSear);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  float capRim = smoothstep(0.5, 0.98, capR) * (0.55 + 0.45 * capN);
+  totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * capSear * (capGlow * capRim * 2.2 + capGlow * 0.15);`);
+  };
+  mat.customProgramCacheKey = () => 'flesh-cap-v1';
+  return mat;
+}

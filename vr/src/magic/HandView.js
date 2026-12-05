@@ -301,7 +301,7 @@ export class HandView {
     const armsOn = g.arms?.active === true && !g.arms.__null;
     for (const side of ['left', 'right']) {
       const h = this.hands[side], hand = rig.hands[side], ctx = caster.ctx[side];
-      const show = this.visible && hand.connected !== false && g.player?.alive !== false;
+      const show = this.visible && hand.connected !== false && g.player?.alive !== false && !(armsOn && g.arms.severed?.[side]);   // a severed arm shows no focus / glow / held model
       const def = ctx.def;
       this._sync(h, def);
       // parenting: the focus group follows the realistic hand when arms are active, held models follow the

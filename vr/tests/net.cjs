@@ -110,6 +110,8 @@ H.run('net', async () => {
     // isolate the netcode from local debris tuning: B ignores debris 'impact' hits during this test (logged, not applied)
     await netB(() => { const p = window.__game.game.player, orig = p.damage.bind(p); p.damage = (a, ty, ...r) => (ty === 'impact' ? (window.__imp = (window.__imp || 0) + a, 0) : orig(a, ty, ...r)); });
     await netB(() => { const g = window.__game.game; window.__dmg = []; g.events.on('damage', (e) => { if (e.target === g.player) window.__dmg.push([+e.amount.toFixed(1), e.type, e.source?.kind || null, g.net._applyingNet]); }); g.events.on('kill', (e) => { if (e.target === g.player) window.__dmg.push(['KILL', e.type || null, e.source?.kind || null]); }); });
+    await netA(() => { const g = window.__game.game, n = g.net, o = n._flushDamage.bind(n); window.__out = []; n._flushDamage = () => { for (const [id, x] of n._outDmg) window.__out.push(+x.amount.toFixed(1)); o(); }; });
+    await netB(() => { const n = window.__game.game.net, q = n._queueDamage.bind(n); window.__in = []; n._queueDamage = (m) => { window.__in.push([m.a, JSON.stringify([...n._credit])]); q(m); }; });
     const hp0 = await netB(() => window.__game.game.player.hp);
     const c1 = await castAtB();
     console.log('cast 1', JSON.stringify(c1), 'B hp before', hp0);
@@ -118,7 +120,7 @@ H.run('net', async () => {
     await stepBoth(12);
     const hp1 = await netB(() => window.__game.game.player.hp);
     const statsB = await netB(() => window.__game.game.net.stats());
-    console.log('B hp after hit', hp1, 'B net', JSON.stringify(statsB), 'B damage log', JSON.stringify(await netB(() => window.__dmg)), 'ignored impact', await netB(() => window.__imp || 0));
+    console.log('B hp after hit', hp1, 'B net', JSON.stringify(statsB), 'B damage log', JSON.stringify(await netB(() => window.__dmg)), 'ignored impact', await netB(() => window.__imp || 0), 'A out', JSON.stringify(await netA(() => window.__out)), 'B in', JSON.stringify(await netB(() => window.__in)));
     H.assert(hp1 < hp0, 'B took damage from A\'s fireball');
     H.assert(hp0 - hp1 < 75, `fireball damage counted once (lost ${hp0 - hp1})`);
 

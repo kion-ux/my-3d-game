@@ -13,7 +13,7 @@
 //  3. CAP: the directed cut segments are welded by position (opts.weld) and chained into loops; loops are classified
 //     outer / hole by their signed area in plane coordinates, holes go to the smallest containing outer loop, each
 //     polygon (+ holes) is triangulated with earcut (three's bundled copy); fallback = centroid fan. Cap vertices get
-//     ± plane normal, planar UVs and their own material index (opts.capMaterial, default = max material + 1),
+//     ± plane normal, planar UVs normalised per loop (|uv| ~ 0 core .. 1 rim) and their own material index (opts.capMaterial, default = max material + 1),
 //  4. COMPONENTS: union-find over the output vertices of each side (triangle edges + position welds + shared cap
 //     points), so e.g. two legs below a waist cut become two pieces; tiny closed inner parts (eyes, teeth) are merged
 //     into the component that encloses their bounds (opts.mergeContained, default true),
@@ -141,7 +141,7 @@ const DIRS = (() => {   // 26 directions (cube faces, edges, corners) for hull p
 })();
 
 /**
- * Slice `mesh` by `plane`. opts: { weld (m, default 1e-5 · scale-free), minVolume (1e-7), capMaterial, capUVScale (2),
+ * Slice `mesh` by `plane`. opts: { weld (m, default 1e-5), minVolume (1e-7), capMaterial, capUVScale (1 = rim at |uv| 1),
  * mergeContained (true), sides ('both'|'pos'|'neg') }
  */
 export function sliceMesh(mesh, plane, opts = {}) {
@@ -259,7 +259,7 @@ export function sliceMesh(mesh, plane, opts = {}) {
   // ---- caps
   let loopsN = 0, capTris = 0;
   if (segA.length >= 3) {
-    const r = buildCaps(segA, segB, nx, ny, nz, capMat, opts.capUVScale ?? 2);
+    const r = buildCaps(segA, segB, nx, ny, nz, capMat, opts.capUVScale ?? 1);
     loopsN = r.loops; capTris = r.tris;
   }
   // ---- components
@@ -332,8 +332,15 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
   }
   // Cap vertices: one per cap point and side (positive normal -n, negative normal +n), created lazily.
   const capP = new Int32Array(M + EXTRA).fill(-1), capN = new Int32Array(M + EXTRA).fill(-1);
-  const cvP = (i) => capP[i] >= 0 ? capP[i] : (capP[i] = SP.addVertex(CP.x[i], CP.y[i], CP.z[i], -nx, -ny, -nz, U[i] * uvScale, V[i] * uvScale, CP.part[i], -1, i));
-  const cvN = (i) => capN[i] >= 0 ? capN[i] : (capN[i] = SN.addVertex(CP.x[i], CP.y[i], CP.z[i], nx, ny, nz, U[i] * uvScale, V[i] * uvScale, CP.part[i], -1, i));
+  // Cap UVs are planar and normalised per outer loop: uv = (p - loop centre) / loop radius, so |uv| ~ 0 at the core
+  // and ~ 1 at the rim (affine in position, so interior fragments interpolate it exactly; the cap shader uses it).
+  let cu = 0, cv = 0, ir = 1;
+  const setLoop = (pts) => {
+    cu = 0; cv = 0; for (const p of pts) { cu += U[p]; cv += V[p]; } cu /= pts.length; cv /= pts.length;
+    let r = 1e-6; for (const p of pts) r = Math.max(r, Math.hypot(U[p] - cu, V[p] - cv)); ir = uvScale / r;
+  };
+  const cvP = (i) => capP[i] >= 0 ? capP[i] : (capP[i] = SP.addVertex(CP.x[i], CP.y[i], CP.z[i], -nx, -ny, -nz, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
+  const cvN = (i) => capN[i] >= 0 ? capN[i] : (capN[i] = SN.addVertex(CP.x[i], CP.y[i], CP.z[i], nx, ny, nz, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
   let tris = 0;
   const emit = (a, b, c) => {
     // orient CCW in (u,v) (= normal -n for the positive cap)
@@ -344,6 +351,7 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
     tris++;
   };
   for (const o of outers) {
+    setLoop(o.pts);
     const ids = o.pts.slice();
     const holeIdx = [];
     for (const h of o.holes) { holeIdx.push(ids.length); for (const p of h.pts) ids.push(p); }
@@ -362,6 +370,7 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
   // holes without an outer loop (inconsistent input): cap them on their own (reversed)
   for (const h of holes) {
     if (outers.some((o) => o.holes.includes(h))) continue;
+    setLoop(h.pts);
     fanCap(h.pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
   }
   return { loops: loops.length, tris };
@@ -576,4 +585,45 @@ export function transformMesh(mesh, m) {
   }
   mesh._weld = null;
   return mesh;
+}
+
+/**
+ * Concatenate components (same frame) into one: groups are rebuilt sorted by material; volume, centroid, bounds and
+ * hull points are recomputed. Used by Sever's skeleton-aware merge (separate closed sub-meshes of one body part).
+ */
+export function mergeComponents(list) {
+  if (list.length === 1) return list[0];
+  let nv = 0, nt = 0;
+  for (const c of list) { nv += c.verts; nt += c.tris; }
+  const out = { side: list[0].side, verts: nv, tris: nt, capTris: 0, volume: 0,
+    positions: new Float32Array(nv * 3), normals: new Float32Array(nv * 3), uvs: new Float32Array(nv * 2),
+    parts: new Uint8Array(nv), indices: new Uint32Array(nt * 3), groups: [],
+    min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], centroid: [0, 0, 0] };
+  // material -> list of [comp, group]
+  const byMat = new Map();
+  let vo = 0;
+  const base = [];
+  for (const c of list) {
+    out.positions.set(c.positions, vo * 3); out.normals.set(c.normals, vo * 3); out.uvs.set(c.uvs, vo * 2); out.parts.set(c.parts, vo);
+    base.push(vo); vo += c.verts;
+    out.capTris += c.capTris || 0;
+    out.volume += c.volume;
+    for (let k = 0; k < 3; k++) { out.min[k] = Math.min(out.min[k], c.min[k]); out.max[k] = Math.max(out.max[k], c.max[k]); out.centroid[k] += c.centroid[k] * c.volume; }
+  }
+  for (let k = 0; k < 3; k++) out.centroid[k] = out.volume > 1e-12 ? out.centroid[k] / out.volume : (out.min[k] + out.max[k]) / 2;
+  list.forEach((c, ci) => {
+    const gs = c.groups && c.groups.length ? c.groups : [{ start: 0, count: c.indices.length, materialIndex: 0 }];
+    for (const g of gs) { let a = byMat.get(g.materialIndex); if (!a) byMat.set(g.materialIndex, a = []); a.push([ci, g]); }
+  });
+  let io = 0;
+  for (const m of [...byMat.keys()].sort((a, b) => a - b)) {
+    const start = io;
+    for (const [ci, g] of byMat.get(m)) {
+      const c = list[ci], b = base[ci];
+      for (let j = g.start; j < g.start + g.count; j++) out.indices[io++] = c.indices[j] + b;
+    }
+    out.groups.push({ start, count: io - start, materialIndex: m });
+  }
+  out.hullPoints = hullPoints(out.positions, nv);
+  return out;
 }

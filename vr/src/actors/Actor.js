@@ -451,24 +451,182 @@ export class Actor {
     if (l > cap) { this.extVel.x *= cap / l; this.extVel.z *= cap / l; }
   }
 
-  /** A rift / blade passed through the body (worldFX.cut calls this right after its 'cut' damage). */
-  onCut(plane, owner) {
+  /**
+   * A rift / blade passed through the body (worldFX.cut / rift / meleeBlade call this right after the 'cut' damage).
+   * hit = { center, radius }: the finite blade region (optional for older callers).
+   *  - dead (lethal cut): the rig shatters along the real plane (as before),
+   *  - alive: limbs crossed by the plane inside the region are severed like building pieces (chunks beyond the plane
+   *    fall as physical pieces, crossing chunks are sliced); the actor lives on without them (onLimbLost),
+   *  - alive and no limb crossed: up to 3 loose outer stones on the cut are knocked off and sliced (as before).
+   */
+  onCut(plane, owner, hit = null) {
     if (!this.alive) {
       if (this._cutPending > 0 && !this._shattered) this._shatter(plane, owner || this.killer);
       return;
     }
-    // survived: loose outer stones on the cut are knocked off and sliced
     const g = this.game;
-    let n = 0;
-    for (const c of this.rig.chunks) {
-      if (!c.alive || c.layer !== 0 || !c.loose || n >= 3) continue;
-      if (Math.abs(plane.distanceToPoint(c.sp)) > c.entry.radius * c.s * this.scale + 0.15) continue;
-      _v.copy(plane.normal).multiplyScalar(plane.distanceToPoint(c.sp) >= 0 ? 2 : -2); _v.y += 1.5;
-      const p = this.rig.detach(c, _v, null, owner);
-      if (p) { try { g.pieces?.slicePiece?.(p, plane, { owner, separation: 1.5 }); } catch (e) { /* keep the whole piece */ } }
-      n++;
+    let severed = 0;
+    try { severed = this._severLimbs(plane, owner, hit); } catch (e) { g.reportError(`actor ${this.type} sever`, e); }
+    if (!this.alive) return;
+    if (!severed) {
+      let n = 0;
+      for (const c of this.rig.chunks) {
+        if (!c.alive || c.layer !== 0 || !c.loose || n >= 3) continue;
+        if (Math.abs(plane.distanceToPoint(c.sp)) > c.entry.radius * c.s * this.scale + 0.15) continue;
+        _v.copy(plane.normal).multiplyScalar(plane.distanceToPoint(c.sp) >= 0 ? 2 : -2); _v.y += 1.5;
+        const p = this.rig.detach(c, _v, null, owner);
+        if (p) { try { g.pieces?.slicePiece?.(p, plane, { owner, separation: 1.5 }); } catch (e) { /* keep the whole piece */ } }
+        n++;
+      }
     }
     g.particles?.burst?.(this.def.hitBurst, this.center, 0.7);
+  }
+
+  // ------------------------------------------------------------------ limbs (dismemberment of chunk rigs)
+  /**
+   * Limbs of this actor, discovered from the rig (no per-type code needed):
+   *   arms  : this.arms entries {sh, el|lo, ha, up?, s} or bones named sh* / shoulder* (+ their bone subtree)
+   *   legs  : this.gait.legs {hip, upper, lower, foot}
+   *   tails / horns: bones named tail* / horn* (+ subtree)
+   *   the arm on the side of a 'shieldHold' bone is kind 'shield' (losing it drops the shield prop)
+   * Returns [{ name, kind: 'arm'|'shield'|'leg'|'tail'|'horn', side: 'L'|'R'|'', chain: Bone[], depth: Map(bone -> i) }].
+   */
+  limbs() {
+    if (this._limbs) return this._limbs;
+    const out = [], rig = this.rig;
+    if (!rig) return out;
+    const kids = new Map();
+    for (const b of rig.bones) { if (!b.parent) continue; let a = kids.get(b.parent); if (!a) kids.set(b.parent, a = []); a.push(b); }
+    const make = (name, kind, side, chain) => {
+      const depth = new Map();
+      chain.forEach((b, i) => { if (b && !depth.has(b)) depth.set(b, i); });
+      // bone subtrees hang off their chain bone (same depth)
+      for (const [b, i] of [...depth]) {
+        const st = [b];
+        while (st.length) { const x = st.pop(); for (const c of kids.get(x) || []) if (!depth.has(c)) { depth.set(c, i); st.push(c); } }
+      }
+      out.push({ name, kind, side, chain: chain.filter(Boolean), depth });
+    };
+    const sideOf = (b, s) => ((s ?? (b.rest.x || 0)) < 0 ? 'L' : 'R');
+    const used = new Set();
+    if (Array.isArray(this.arms)) {
+      for (const a of this.arms) {
+        if (!a || !a.sh) continue;
+        const side = sideOf(a.sh, a.s);
+        make('arm' + side, 'arm', side, [a.sh, a.up, a.el || a.lo, a.lo, a.ha]);
+        used.add(a.sh);
+      }
+    }
+    for (const b of rig.bones) {
+      if (used.has(b) || !b.parent) continue;
+      if (/^(sh[LR]?|shoulder)$/.test(b.name) && !out.some((l) => l.kind === 'arm' && l.side === sideOf(b))) make('arm' + sideOf(b), 'arm', sideOf(b), [b]);
+      else if (/^(tail|horn)/i.test(b.name) && !(b.parent && /^(tail|horn)/i.test(b.parent.name))) {
+        const kind = /^tail/i.test(b.name) ? 'tail' : 'horn';
+        make(kind + (out.filter((l) => l.kind === kind).length || ''), kind, '', [b]);
+      }
+    }
+    const legs = this.gait?.legs || [];
+    legs.forEach((l, i) => {
+      const side = sideOf(l.hip || l.upper);
+      const name = legs.length === 2 ? 'leg' + side : `leg${i}`;
+      make(name, 'leg', side, [l.hip, l.upper, l.lower, l.foot]);
+    });
+    const shield = rig.bones.find((b) => b.name === 'shieldHold');
+    if (shield) { const arm = out.find((l) => l.kind === 'arm' && l.side === sideOf(shield)); if (arm) arm.kind = 'shield'; }
+    this._limbs = out;
+    return out;
+  }
+
+  /** Name of the first limb with this name or kind (tests / AI), or null. */
+  lostLimbAt(nameOrKind) {
+    const l = this.limbs().find((x) => x.name === nameOrKind || x.kind === nameOrKind);
+    return l ? l.name : null;
+  }
+
+  /** World centre of a limb's remaining chunks (out) or null. */
+  limbPoint(name, out) {
+    const l = this.limbs().find((x) => x.name === name);
+    if (!l) return null;
+    let n = 0; out.set(0, 0, 0);
+    for (const c of this.rig.chunks) if (c.alive && c.layer === 0 && l.depth.has(c.bone)) { out.add(c.sp); n++; }
+    return n ? out.multiplyScalar(1 / n) : null;
+  }
+
+  /** Sever every limb the plane crosses inside the blade region. Returns the number of limbs lost. */
+  _severLimbs(plane, owner, hit) {
+    const rig = this.rig, g = this.game;
+    if (!rig || this.isProp) return 0;
+    if (!this.lost) this.lost = new Set();
+    let count = 0;
+    const S = this.scale;
+    for (const limb of this.limbs()) {
+      if (this.lost.has(limb.name) || !this.alive) continue;
+      // most proximal chain depth whose chunks the blade actually crosses
+      let k = Infinity;
+      for (const c of rig.chunks) {
+        if (!c.alive || c.layer !== 0) continue;
+        const dep = limb.depth.get(c.bone);
+        if (dep === undefined) continue;
+        const r = c.entry.radius * c.s * S;
+        if (Math.abs(plane.distanceToPoint(c.sp)) > r + 0.04 * S) continue;
+        if (hit && hit.center && c.sp.distanceTo(hit.center) > (hit.radius || 0) + r) continue;
+        if (dep < k) k = dep;
+      }
+      if (k === Infinity) continue;
+      // the body side = side of the limb's root joint
+      const root = limb.chain[0];
+      const rootSide = plane.distanceToPoint(root.wp) >= 0 ? 1 : -1;
+      const fall = [], cross = [];
+      for (const c of rig.chunks) {
+        if (!c.alive) continue;
+        const dep = limb.depth.get(c.bone);
+        if (dep === undefined || dep < k) continue;
+        if (c.layer === 1) { rig.r.release(1, c.inst); c.inst = -1; c.alive = false; continue; }   // eyes / gems on the limb
+        const d = plane.distanceToPoint(c.sp) * rootSide, r = c.entry.radius * c.s * S;
+        if (dep === k && d > r) continue;                     // proximal part of the cut bone stays on the body
+        (Math.abs(d) <= r ? cross : fall).push(c);
+      }
+      if (!fall.length && !cross.length) continue;
+      for (const c of [...fall, ...cross]) {
+        const side = plane.distanceToPoint(c.sp) >= 0 ? 1 : -1;
+        _v.copy(this.velocity).addScaledVector(plane.normal, side * 1.2);
+        _v.y += 0.8;
+        const p = rig.detach(c, _v, null, owner);
+        if (p && cross.includes(c)) { try { g.pieces?.slicePiece?.(p, plane, { owner, separation: 1.4 }); } catch (e) { /* keep whole */ } }
+      }
+      // extra colliders (fists, ...) following bones of the lost part
+      for (let i = rig.parts.length - 1; i >= 0; i--) { const dep = limb.depth.get(rig.parts[i].bone); if (dep !== undefined && dep >= k) rig.removePart(rig.parts[i]); }
+      this.lost.add(limb.name);
+      count++;
+      rig.dirty = true;
+      g.audio?.play?.(this.def.deathSound || 'stone_break', this.center, { volume: 0.6, pitch: 1.2 });
+      g.events?.emit?.('actor:limb', { actor: this, limb: limb.name, kind: limb.kind, owner });
+      try { this.onLimbLost(limb.name, limb, plane, owner); } catch (e) { g.reportError(`actor ${this.type} onLimbLost`, e); }
+    }
+    return count;
+  }
+
+  /**
+   * Consequence of losing a limb (override per type). Default: an arm weakens the actor's attacks (×0.6 damage),
+   * the shield arm also drops the shield prop, a leg slows the actor to ×0.45 (×0.8 with 4+ legs), losing both legs
+   * of a biped (or all but one of a multi-legged walker) kills it, shattering the rest along the cut.
+   */
+  onLimbLost(name, limb, plane, owner) {
+    const kind = limb ? limb.kind : (/^leg/.test(name) ? 'leg' : 'arm');
+    if (kind === 'arm' || kind === 'shield') {
+      this.dmgScale *= 0.6;
+      if (kind === 'shield' && this.shield && this.shield.alive) this.shield.die(owner, 'drop');
+    } else if (kind === 'leg') {
+      const legs = this.limbs().filter((l) => l.kind === 'leg');
+      const lostLegs = legs.filter((l) => this.lost.has(l.name)).length;
+      if (lostLegs >= (legs.length <= 2 ? 2 : legs.length - 1)) {
+        this.die(owner, 'cut');
+        this._shatter(plane, owner);
+        return;
+      }
+      this.speedMul = (this.speedMul ?? 1) * (legs.length > 2 ? 0.8 : 0.45);
+      this.limp = 1;
+    }
   }
 
   // ------------------------------------------------------------------ death
@@ -562,6 +720,7 @@ export class Actor {
    * Sets wishX / wishZ (m/s) and, unless keepFacing, faceYaw.
    */
   steer(dx, dz, speed, keepFacing = false) {
+    if (this.speedMul !== undefined) speed *= this.speedMul;      // lost legs (onLimbLost)
     const l = Math.hypot(dx, dz);
     if (l < 1e-4 || speed <= 0) { this.wishX = this.wishZ = 0; return; }
     dx /= l; dz /= l;

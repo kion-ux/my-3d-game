@@ -383,6 +383,12 @@ game.arms (first-person arms of the local player: realistic skinned arms + hands
   arms.setPose(side, 'relax'|'fist'|'grip'|'point'|'cast'|'pinch'|'draw', weight)  (finger pose hint; default from trigger/grip)
   arms.attachPoint(side) -> Object3D in the palm for held models (handle along local −Z through the fist, like XR grip space)
   arms.sever(side, planeWorld) / arms.restore(side)   (stump at the plane on that arm; hand + held model hidden)
+  arms.severed {left, right}   arms.gripWorld(side, pos, quat)   arms.focusLocal(side, out)   arms.stats()
+  arms.setModelProvider(provider) -> Promise<bool>    swap the arm model (another rig) without touching IK/pose code:
+     provider = { id, load({ game }) -> Promise<{ left: ArmModel, right: ArmModel }> }; ArmModel = { root, meshes?, scale?,
+     bones {wrist, forearm?, upperArm?, twist?, shoulder?, cuff?}, fingers {thumb[3], index[3], middle, ring, pinky},
+     rest {dorsal, toElbow?}, grip Matrix4, axes?, poseBase?, open?, capRadius?, setSkinTone?, setAccent?, dispose? }
+     — the full description is the header of src/char/Arms.js (finger poses are 20 curl/spread angles, rig-independent).
   arms.update(dt)
 game.avatars (realistic humans: rival mages, remote players, NPCs, the local player's own body when it must be seen)
   avatars.presets -> [{ id, name (ja), gender, age, build, ... }]     avatars.preload(ids?) -> Promise

@@ -1,5 +1,6 @@
-// Character subsystem test: first-person arms (XR emulation + flat), avatar gallery, animation, sky moods, perf.
-// Usage: node tests/char.cjs [arms] [flat] [gallery] [anim] [moods] [perf]   (no args = everything)
+// Character subsystem test: first-person arms (game.arms) in XR emulation and flat mode: controller driven poses,
+// attach point, arm severing / restore and a model-provider swap (a re-parented rig with derived finger axes).
+// Usage: node tests/char.cjs [arms] [flat] [studio]   (no args = arms + flat; studio = close-up pose shots, STUDIO=a,b)
 const H = require('./lib/harness.cjs');
 const want = process.argv.slice(2);
 const on = (k) => (want.length === 0 && k !== 'studio') || want.includes(k);
@@ -58,12 +59,56 @@ H.run('char', async () => {
       for (const [name, fn] of Object.entries(poses)) {
         await t.eval(`(${fn.toString()})()`);
         await t.step(40);
-        if (name === 'reach') await t.eval(() => __ch.rod('right', true));
+        if (name === 'reach') { await t.eval(() => __ch.rod('right', true)); for (let i = 0; i < 24; i++) { await t.eval(() => window.__magia.arms.setPose('right', 'grip', 1)); await t.step(1); } }
         if (name === 'palmup') await t.eval(() => { __ch.rod('right', false); window.__magia.arms.setPose('left', 'cast', 1); window.__magia.arms.setPose('right', 'point', 1); });
         if (name === 'palmup') { for (let i = 0; i < 20; i++) { await t.eval(() => { window.__magia.arms.setPose('left', 'cast', 1); window.__magia.arms.setPose('right', 'point', 1); }); await t.step(1); } }
         await t.step(4);
         await t.shot(`char-arms-xr-${name}`);
       }
+      // ---- severing: stump at a plane through the left forearm, hand + held models hidden, attach point still valid
+      await t.eval(`(${poses.reach.toString()})()`);
+      await t.eval(() => { __ch.rod('right', false); __ch.btn('left', 'squeeze', 0); __ch.btn('left', 'trigger', 0); __ch.btn('right', 'squeeze', 0); __ch.btn('right', 'trigger', 0); });
+      await t.step(30);
+      const sev = await t.eval(() => {
+        const g = window.__magia, T = window.__game.THREE, a = g.arms.sides.left, B = a.model.bones;
+        const E = new T.Vector3().setFromMatrixPosition(B.forearm.matrixWorld), W = new T.Vector3().setFromMatrixPosition(B.wrist.matrixWorld);
+        const n = W.clone().sub(E).normalize().add(new T.Vector3(0.25, 0.1, 0)).normalize().negate();      // oblique, normal pointing AWAY from the hand
+        const ok = g.arms.sever('left', new T.Plane().setFromNormalAndCoplanarPoint(n, E.clone().lerp(W, 0.62)));
+        const miss = g.arms.sever('right', new T.Plane(new T.Vector3(0, 1, 0), 50));
+        return { ok, miss, severed: { ...g.arms.severed }, attachVisible: g.arms.attachPoint('left').visible, part: a.severPart, cap: !!a.cap && a.cap.parent === B.forearm };
+      });
+      console.log('sever', JSON.stringify(sev));
+      H.assert(sev.ok === true && sev.severed.left === true && sev.severed.right === false, 'sever(left) cuts the left arm only');
+      H.assert(sev.miss === false, 'a plane that misses the arm is rejected');
+      H.assert(sev.part === 'forearm' && sev.cap, 'forearm stump with a cap on the forearm bone');
+      H.assert(sev.attachVisible === false, 'held models / focus hidden while severed');
+      await t.step(6);
+      await t.shot('char-arms-xr-sever');
+      const res = await t.eval(() => { const g = window.__magia; g.arms.restore('left'); return { severed: g.arms.severed.left, vis: g.arms.attachPoint('left').visible, w: g.arms.sides.left.materials[0].userData.uSever.value.w }; });
+      H.assert(res.severed === false && res.vis === true && res.w === -1, 'restore(left)');
+      // ---- provider swap: the same model as a HIERARCHICAL rig without finger axes (derived from the rest pose)
+      const sw = await t.eval(async () => {
+        const g = window.__magia, { BuiltinArmProvider } = await import('/src/char/Arms.js');
+        const prov = { id: 'test-hierarchy', async load(ctx) {
+          const m = await BuiltinArmProvider.load(ctx);
+          for (const s of ['left', 'right']) {
+            const a = m[s], B = a.bones; a.root.updateMatrixWorld(true);
+            B.upperArm.attach(B.forearm); for (const tw of B.twist) B.forearm.attach(tw.bone); B.forearm.attach(B.cuff); B.forearm.attach(B.wrist);
+            delete a.axes; a.source = 'test';
+          }
+          return m;
+        } };
+        const ok = await g.arms.setModelProvider(prov);
+        const bad = await g.arms.setModelProvider({ id: 'broken', load: async () => ({ left: {}, right: {} }) });
+        window.__game.errors.length = 0;                                   // the broken provider reports one error by design
+        return { ok, bad, id: g.arms.providerId, active: g.arms.active, stats: g.arms.stats() };
+      });
+      console.log('provider', JSON.stringify(sw));
+      H.assert(sw.ok === true && sw.id === 'test-hierarchy' && sw.active === true, 'setModelProvider swaps the model in place');
+      H.assert(sw.bad === false, 'a broken provider is rejected and the current model stays');
+      await t.eval(() => { __ch.btn('right', 'squeeze', 1); __ch.btn('right', 'trigger', 1); });
+      await t.step(30);
+      await t.shot('char-arms-xr-provider');
       const info = await t.eval(() => __ch.info());
       console.log('xr arms info', JSON.stringify(info));
       H.assert(info.errors.length === 0, `no runtime errors: ${info.errors.join(' | ')}`);

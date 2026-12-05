@@ -52,7 +52,7 @@ export class Actor {
     this.elite = ELITES[opts.elite] ? opts.elite : null;
     this.scale = opts.scale || 1;
     this.name = (this.elite ? `${ELITES[this.elite].label}・` : '') + (opts.name || def.name);
-    this.team = opts.team || def.team;
+    this.team = opts.team || (opts.summoner && opts.summoner.team) || def.team;
     this.summoner = opts.summoner || null;
     this.noTarget = def.noTarget; this.isProp = def.isProp;
     this.radius = def.radius * this.scale; this.height = def.height * this.scale;

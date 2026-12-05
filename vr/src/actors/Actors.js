@@ -23,13 +23,9 @@ import { ChunkLibrary, gen, flameGeometry, orbGeometry } from './chunks.js';
 import { ChunkRenderer } from './ChunkRender.js';
 import { Actor } from './Actor.js';
 import { Golem, Guardian } from './Golem.js';
-import { Brute } from './Brute.js';
-import { Wisp } from './Wisp.js';
-import { Archer } from './Archer.js';
-import { Bomber } from './Bomber.js';
-import { Knight, ShieldProp } from './Knight.js';
-import { Shaman } from './Shaman.js';
-import { Dummy } from './Dummy.js';
+
+/** Built-in creature types: [type name, class]. */
+const BUILTIN = [['golem', Golem], ['guardian', Guardian]];
 
 const MAX_ACTORS = 72;
 
@@ -54,8 +50,7 @@ export class Actors {
     lib.define('fx.gem', gen.shard(0.2, 0.07, { seed: 5, sides: 6 }), { soft: 0.1, rough: 0.01, round: 0.1 });
     lib.defineGeometry('fx.orb', orbGeometry(1, 2), 1);
     lib.defineGeometry('fx.flame', flameGeometry(1, 0.36, 10, 8), 1);
-    for (const [name, cls] of [['golem', Golem], ['guardian', Guardian], ['brute', Brute], ['wisp', Wisp], ['archer', Archer],
-      ['bomber', Bomber], ['knight', Knight], ['knight.shield', ShieldProp], ['shaman', Shaman], ['dummy', Dummy]]) this.registerType(name, cls);
+    for (const [name, cls] of BUILTIN) this.registerType(name, cls);
   }
 
   /** Register a creature class under a type name (see the header for the class contract). */

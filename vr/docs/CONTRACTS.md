@@ -79,6 +79,24 @@ Always deal damage through `game.worldFX.damage(target, amount, type, owner, poi
 multipliers, ult charge, net replication). Teams: local player `'player'`; PvE enemies `'enemy'`; duel rival `'rival'`;
 summoned allies take their summoner's team; online players use their peer id.
 
+### 3.1 Player motion API (`src/player/Player.js`) — for movement spells / tools / items
+`Player.applyImpulse(imp)` is for discrete knockback only (kg·m/s; small upward parts are ignored). For everything else:
+```
+player.motion = { gravityScale:1, maxFall:40, speedScale:1, jumpScale:1, airControl:1, airJumps:0, noFallDamage:false }
+    PER-FRAME modifiers: write them EVERY frame while your effect is active (def.update / hold hook); Player consumes
+    and resets them in its update, so nothing leaks on cancel. Combine multiplicatively (m.speedScale *= 1.4) or with
+    Math.min/max (m.gravityScale = Math.min(m.gravityScale, 0.15); m.maxFall = Math.min(m.maxFall, 2.5)).
+player.addVelocity(v)              add m/s: horizontal decays like knockback, vertical adds to fall/jump speed (any size)
+player.setVelocity(x|null, y|null, z|null)   launch pads / dashes (null keeps the component)
+player.pullToward(point, speed, accel, dt) -> distance    grapples / tethers; call every frame while pulling
+player.canStandAt(pos) -> bool     capsule fits with feet at pos (inside the map, above ground, nothing solid inside)
+player.teleportSafe(pos, yaw?) -> bool   nearest free spot around pos (use for blinks; plain teleport() does not check)
+player.noFallDamageUntil           game time; teleports set +0.5 s; motion.noFallDamage extends it while written
+events: 'player:airjump' {player,count}   'player:land' {player,speed}
+```
+VR comfort: never rotate the camera, never move the player faster than ~14 m/s horizontally for more than a moment,
+prefer blinks (teleportSafe) or short eased dashes; the comfort vignette follows artificial speed automatically.
+
 ## 4. Physics (`src/physics/Physics.js`)
 ```
 physics.world (RAPIER.World)  physics.RAPIER  import { RAPIER } from '../physics/Physics.js'

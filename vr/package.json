@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:pages": "vite build --outDir ../docs --emptyOutDir && node -e \"require('fs').writeFileSync('../docs/.nojekyll','')\"",
+    "test": "node tests/smoke.cjs && node tests/xr-smoke.cjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "0.21.0",

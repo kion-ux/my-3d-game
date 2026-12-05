@@ -133,7 +133,7 @@ H.run('bosses', async () => {
 
     // ------------------------------------------------------------------ serpent
     if (want('serpent')) {
-      const ok = await t.eval(() => !!window.__game.game.actors.types.get('serpent')?.prototype?._dive);
+      const ok = await t.eval(() => !!window.__game.game.actors.types.get('serpent')?.prototype?._diveImpact);
       if (!ok) console.log('serpent not implemented yet: skipped');
       else {
         const base = await t.eval(() => { B.clear(); window.__game.step(5); B.reset(); return B.phys(); });

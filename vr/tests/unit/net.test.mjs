@@ -74,6 +74,12 @@ test('damage / death / match / misc validation', () => {
   assert.equal(decode(encode({ t: 'd', to: '../x', a: 10 })), null);
   assert.deepEqual(decode(encode({ t: 'k', by: 'a' })), { t: 'k', id: null, by: 'a' });
   assert.equal(decode(encode({ t: 'k', by: 5 })), null);
+  const kc = decode(encode({ t: 'k', by: 'a', cause: 'cut', plane: [0, 2, 0, 4], hit: [1e6, 1, 0, 99] }));
+  assert.deepEqual(kc.plane, [0, 1, 0, 2]); assert.equal(kc.hit[0], 70); assert.equal(kc.hit[3], 3); assert.equal(kc.cause, 'cut');
+  assert.equal(decode(encode({ t: 'k', by: 'a', cause: '<x>', plane: [0, 0, 0, 1] })).plane, undefined);
+  assert.equal(decode(encode({ t: 'sv', plane: [0, 0, 0, 1] })), null);
+  assert.equal(decode(encode({ t: 'sv', part: 'arm_l', plane: [1, 0, 0, 0] })).part, 'arm_l');
+  assert.deepEqual(decode(encode({ t: 'd', to: 'b', a: 5, ty: 'cut', pl: [0, 0, 3, 0], hi: [0, 1, 0, 0.4] })).pl, [0, 0, 1, 0]);
   const end = decode(encode({ t: 'm', op: 'end', players: [['a', 3, 1], ['b', -4, 'x'], [1, 2, 3]], reason: 'kills' }));
   assert.deepEqual(end.players, [['a', 3, 1], ['b', 0, 0]]);
   assert.equal(decode(encode({ t: 'm', op: 'explode' })), null);

@@ -49,6 +49,8 @@ export class Player {
     // resets them to the defaults, so nothing can leak when an effect ends or is cancelled.
     this.motion = { gravityScale: 1, maxFall: 40, speedScale: 1, jumpScale: 1, airControl: 1, airJumps: 0, noFallDamage: false };
     this.airJumpsUsed = 0;
+    this.damageScale = 1;                   // multiplier on all incoming damage (buff systems write it; 1 = normal)
+    this.damageTypeScale = null;            // optional { fire: 0.5, cut: 0, … } per damage type
     this.noFallDamageUntil = -1;            // game time until which landing damage is ignored (set by movement effects)
     this.body = null; this.collider = null; this.cc = null;
     this.owner = this;                      // physics owner object
@@ -274,6 +276,8 @@ export class Player {
     if (!this.alive || this.invulnerable || amount <= 0) return 0;
     if (source && source.team && source.team === this.team && source !== this && !this.game.friendlyFire) return 0;
     const g = this.game;
+    amount *= this.damageScale * (this.damageTypeScale?.[type] ?? 1);          // buffs (stoneskin, wards …)
+    if (!(amount > 0)) return 0;
     this.hp -= amount;
     this.lastDamageTime = g.time.now;
     if (type === 'fire') { this.status.burn = Math.max(this.status.burn, quiet ? this.status.burn : 2.5); this.status.burnSource = source; }

@@ -15,7 +15,9 @@
 //   s       snapshot {id, h[7], l[7], r[7], f[4], v[3], hp, a, iv, st[4], lo[2], u, g[4]}   any → host → all
 //   c       cast {id, p:{s, sd, o[3], d[3], pw, x}}                any → host → all
 //   d       damage {to, from, a, ty}                               attacker → host → victim
-//   k       death {id, by}                                          victim → host → all
+//   k       death {id, by, cause?, plane?[4], hit?[4]}              victim → host → all  (plane = [nx,ny,nz,d], hit = [x,y,z,r])
+//   sv      sever {id, part?, plane[4], hit?[4]}                    victim → host → all  (non-lethal limb loss)
+//           ('d' may carry pl[4] / hi[4]: the attacker's blade plane, used by the victim for the two above)
 //   sc      scoreboard {players:[[id, kills, deaths]], time}        host → all
 //   m       match {op:'start'|'end', kw, tl, players?, reason?}     host → all
 //   e       world edit {id, n, op, p[3], r, v, q[3]?}                any → host → all
@@ -33,7 +35,7 @@ export const MAX_DMG_MSG = 200;          // max damage per damage message
 export const NAME_MAX = 12;              // visible characters of a display name
 export const DEFAULT_NAME = 'まほうつかい';
 
-const TYPES = new Set(['hello', 'welcome', 'reject', 'join', 'leave', 's', 'c', 'd', 'k', 'sc', 'm', 'e', 'pi', 'po', 'bye']);
+const TYPES = new Set(['hello', 'welcome', 'reject', 'join', 'leave', 's', 'c', 'd', 'k', 'sv', 'sc', 'm', 'e', 'pi', 'po', 'bye']);
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const DEF_ID_RE = /^[A-Za-z0-9_.:-]{1,48}$/;
@@ -129,6 +131,23 @@ function unitDir(a) {
   if (!(l > 1e-6)) return [0, 0, -1];
   return [d[0] / l, d[1] / l, d[2] / l];
 }
+
+/** Cut plane [nx,ny,nz,d] (normal normalised, d clamped) or null. */
+export function cutPlane(a) {
+  const p = numArr(a, 4, 1e3);
+  if (!p) return null;
+  const l = Math.hypot(p[0], p[1], p[2]);
+  if (!(l > 1e-6)) return null;
+  return [p[0] / l, p[1] / l, p[2] / l, num(p[3] / l, -300, 300, 0)];
+}
+/** Blade region [x,y,z,r] or null. */
+export function cutHit(a) {
+  const h = numArr(a, 4);
+  if (!h) return null;
+  clampPos(h); h[3] = num(h[3], 0, 3, 0.5);
+  return h;
+}
+const CAUSES = ['cut', 'fire', 'cold', 'shock', 'impact', 'blast', 'fall', 'magic'];
 
 // ------------------------------------------------------------------ cast "extra" payloads
 /** Heuristic numeric caps by key name: hostile peers must not be able to cast 1e9-radius blasts or 1e6 damage. */
@@ -258,12 +277,24 @@ export function validate(m) {
     }
     case 'd': {
       const from = optId(m.from); if (from === undefined || !isId(m.to)) return null;
-      return { t: 'd', to: m.to, from, a: num(m.a, 0, MAX_DMG_MSG, 0), ty: DAMAGE_TYPES.includes(m.ty) ? m.ty : 'magic' };
+      const out = { t: 'd', to: m.to, from, a: num(m.a, 0, MAX_DMG_MSG, 0), ty: DAMAGE_TYPES.includes(m.ty) ? m.ty : 'magic' };
+      const pl = m.pl == null ? null : cutPlane(m.pl);
+      if (pl) { out.pl = pl; out.hi = m.hi == null ? null : cutHit(m.hi); }
+      return out;
     }
     case 'k': {
       const id = optId(m.id), by = optId(m.by);
       if (id === undefined || by === undefined) return null;
-      return { t: 'k', id, by };
+      const out = { t: 'k', id, by };
+      if (CAUSES.includes(m.cause)) out.cause = m.cause;
+      const pl = m.plane == null ? null : cutPlane(m.plane);
+      if (pl) { out.plane = pl; out.hit = m.hit == null ? null : cutHit(m.hit); }
+      return out;
+    }
+    case 'sv': {
+      const id = optId(m.id), plane = cutPlane(m.plane);
+      if (id === undefined || !plane) return null;
+      return { t: 'sv', id, part: typeof m.part === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(m.part) ? m.part : null, plane, hit: m.hit == null ? null : cutHit(m.hit) };
     }
     case 'sc': { const b = board(m.players); return b ? { t: 'sc', players: b, time: num(m.time, 0, 36000, 0) } : null; }
     case 'm': {
@@ -303,7 +334,7 @@ export class Bucket {
 
 /** Per-peer limits per message type: [rate per second, burst]. Messages beyond them are dropped. */
 export const LIMITS = {
-  all: [90, 140], s: [30, 45], c: [14, 24], d: [30, 40], k: [2, 3], e: [10, 20], pi: [4, 6], po: [4, 6], hello: [1, 2],
+  all: [90, 140], s: [30, 45], c: [14, 24], d: [30, 40], k: [2, 3], sv: [3, 5], e: [10, 20], pi: [4, 6], po: [4, 6], hello: [1, 2],
 };
 /** Damage accepted from one peer per second (sum of damage messages). */
 export const DMG_PER_SEC = 320;

@@ -1257,8 +1257,12 @@ export class Pieces {
       // ---- combatant hit
       const c = g.worldFX?.combatantOf?.(other);
       if (c && c !== p.combatant && c !== p.thrower && imp > 60 && !(p.lastHitTarget === c && now - p.lastHitT < 0.4)) {
-        const dmg = clamp((imp - 60) * 0.12, 0, 45);
-        g.worldFX.damage(c, dmg, 'impact', p.thrower || null, p.position, _v);
+        // light debris cannot hit hard (clods from a crater at your feet), and one burst of rubble is budgeted per target:
+        // at most 45 impact damage per 0.6 s window, however many pieces land (one fireball used to add up to 300+).
+        let dmg = clamp((imp - 60) * 0.12, 0, Math.min(45, 4 + p.mass * 0.45));
+        if (!(now - c._impactT < 0.6)) { c._impactT = now; c._impactSum = 0; }
+        dmg = Math.min(dmg, 45 - c._impactSum);
+        if (dmg > 0.5) { c._impactSum += dmg; g.worldFX.damage(c, dmg, 'impact', p.thrower || null, p.position, _v); }
         _imp.copy(_v).multiplyScalar(Math.min(imp * 0.5, (c.mass || 80) * 7));
         _imp.y = Math.max(_imp.y, 0);
         c.applyImpulse?.(_imp);

@@ -30,98 +30,51 @@
  ],
  "presets": [
   {
-   "id": "apprentice",
-   "name": "見習い魔導士",
-   "title": "学院の新入り",
+   "id": "kai",
+   "name": "黎明のカイ",
+   "title": "光を束ねる若き俊英",
    "gender": "male",
-   "age": 19,
-   "build": "average",
-   "glb": "apprentice.glb",
-   "tex": {
-    "skin": "tex/apprentice_skin.jpg",
-    "cloth": "tex/apprentice_cloth.jpg",
-    "face": "tex/apprentice_face.jpg",
-    "hair": "tex/apprentice_hair.webp",
-    "lod": "tex/apprentice_lod.webp"
-   },
-   "colors": {
-    "robe": "#4a5a78",
-    "layer": "#39465e",
-    "trim": "#b9a36a",
-    "accent": "#7fb0d8",
-    "hair": "#7c5a3c"
-   },
-   "height": 1.7194,
-   "eyeHeight": 1.6062,
-   "hipHeight": 0.9183,
-   "lods": [
-    {
-     "verts": 17145,
-     "tris": 28656,
-     "parts": {
-      "skin": 8817,
-      "cloth": 2837,
-      "face": 3054,
-      "hair": 2437
-     }
-    },
-    {
-     "verts": 3582,
-     "tris": 4101
-    },
-    {
-     "verts": 1078,
-     "tris": 1348
-    }
-   ],
-   "bytes": 1578976
-  },
-  {
-   "id": "verna",
-   "name": "灰燼のヴェルナ",
-   "title": "灰と炎の導師",
-   "gender": "female",
-   "age": 44,
+   "age": 22,
    "build": "slim",
-   "glb": "verna.glb",
+   "glb": "kai.glb",
    "tex": {
-    "skin": "tex/verna_skin.jpg",
-    "cloth": "tex/verna_cloth.jpg",
-    "face": "tex/verna_face.jpg",
-    "hair": "tex/verna_hair.webp",
-    "lod": "tex/verna_lod.webp"
+    "skin": "tex/kai_skin.jpg",
+    "cloth": "tex/kai_cloth.jpg",
+    "face": "tex/kai_face.jpg",
+    "hair": "tex/kai_hair.webp",
+    "lod": "tex/kai_lod.webp"
    },
    "colors": {
-    "robe": "#6e1f22",
-    "layer": "#2a2224",
-    "trim": "#c7933a",
-    "accent": "#d9622a",
-    "hair": "#9a4f2c"
+    "robe": "#e9e2cf",
+    "layer": "#b23a2e",
+    "trim": "#d2a23c",
+    "accent": "#f6d37a",
+    "hair": "#3a332f"
    },
-   "height": 1.7128,
-   "eyeHeight": 1.6012,
-   "hipHeight": 0.9131,
+   "height": 1.768,
+   "eyeHeight": 1.6565,
+   "hipHeight": 0.9533,
    "lods": [
     {
-     "verts": 16623,
-     "tris": 27652,
+     "verts": 18189,
+     "tris": 28778,
      "parts": {
-      "skin": 8869,
-      "cloth": 2593,
-      "face": 3026,
-      "hair": 2135
+      "skin": 8815,
+      "cloth": 2883,
+      "face": 2938,
+      "hair": 3553
      }
     },
     {
-     "verts": 3754,
-     "tris": 4604
+     "verts": 3646,
+     "tris": 4141
     },
     {
-     "verts": 1412,
-     "tris": 1548
+     "verts": 1153,
+     "tris": 1369
     }
    ],
-   "bytes": 1576072
+   "bytes": 1639104
   },
   {
    "id": "iska",
@@ -169,53 +122,6 @@
     }
    ],
    "bytes": 1764032
-  },
-  {
-   "id": "dorgan",
-   "name": "雷鳴のドルガン",
-   "title": "嵐を呼ぶ戦魔導士",
-   "gender": "male",
-   "age": 41,
-   "build": "muscular",
-   "glb": "dorgan.glb",
-   "tex": {
-    "skin": "tex/dorgan_skin.jpg",
-    "cloth": "tex/dorgan_cloth.jpg",
-    "face": "tex/dorgan_face.jpg",
-    "hair": "tex/dorgan_hair.webp",
-    "lod": "tex/dorgan_lod.webp"
-   },
-   "colors": {
-    "robe": "#3b2f55",
-    "layer": "#57407c",
-    "trim": "#d0a640",
-    "accent": "#f0d060",
-    "hair": "#3a332f"
-   },
-   "height": 1.9699,
-   "eyeHeight": 1.8547,
-   "hipHeight": 1.0792,
-   "lods": [
-    {
-     "verts": 16134,
-     "tris": 26550,
-     "parts": {
-      "skin": 8823,
-      "cloth": 3196,
-      "face": 2748,
-      "hair": 1367
-     }
-    },
-    {
-     "verts": 3192,
-     "tris": 4171
-    },
-    {
-     "verts": 1111,
-     "tris": 1429
-    }
-   ],
-   "bytes": 1485448
   },
   {
    "id": "riefe",
@@ -312,98 +218,51 @@
    "bytes": 1476540
   },
   {
-   "id": "shera",
-   "name": "月影のシェラ",
-   "title": "星を数える大賢女",
-   "gender": "female",
-   "age": 71,
-   "build": "thin",
-   "glb": "shera.glb",
-   "tex": {
-    "skin": "tex/shera_skin.jpg",
-    "cloth": "tex/shera_cloth.jpg",
-    "face": "tex/shera_face.jpg",
-    "hair": "tex/shera_hair.webp",
-    "lod": "tex/shera_lod.webp"
-   },
-   "colors": {
-    "robe": "#1f2b52",
-    "layer": "#27336a",
-    "trim": "#b9c2d6",
-    "accent": "#8ea0d8",
-    "hair": "#efede6"
-   },
-   "height": 1.5598,
-   "eyeHeight": 1.4535,
-   "hipHeight": 0.8125,
-   "lods": [
-    {
-     "verts": 15917,
-     "tris": 27294,
-     "parts": {
-      "skin": 8877,
-      "cloth": 2477,
-      "face": 3116,
-      "hair": 1447
-     }
-    },
-    {
-     "verts": 3036,
-     "tris": 3899
-    },
-    {
-     "verts": 1074,
-     "tris": 1376
-    }
-   ],
-   "bytes": 1477952
-  },
-  {
-   "id": "kai",
-   "name": "黎明のカイ",
-   "title": "光を束ねる若き俊英",
+   "id": "dorgan",
+   "name": "雷鳴のドルガン",
+   "title": "嵐を呼ぶ戦魔導士",
    "gender": "male",
-   "age": 22,
-   "build": "slim",
-   "glb": "kai.glb",
+   "age": 41,
+   "build": "muscular",
+   "glb": "dorgan.glb",
    "tex": {
-    "skin": "tex/kai_skin.jpg",
-    "cloth": "tex/kai_cloth.jpg",
-    "face": "tex/kai_face.jpg",
-    "hair": "tex/kai_hair.webp",
-    "lod": "tex/kai_lod.webp"
+    "skin": "tex/dorgan_skin.jpg",
+    "cloth": "tex/dorgan_cloth.jpg",
+    "face": "tex/dorgan_face.jpg",
+    "hair": "tex/dorgan_hair.webp",
+    "lod": "tex/dorgan_lod.webp"
    },
    "colors": {
-    "robe": "#e9e2cf",
-    "layer": "#b23a2e",
-    "trim": "#d2a23c",
-    "accent": "#f6d37a",
+    "robe": "#3b2f55",
+    "layer": "#57407c",
+    "trim": "#d0a640",
+    "accent": "#f0d060",
     "hair": "#3a332f"
    },
-   "height": 1.768,
-   "eyeHeight": 1.6565,
-   "hipHeight": 0.9533,
+   "height": 1.9699,
+   "eyeHeight": 1.8547,
+   "hipHeight": 1.0792,
    "lods": [
     {
-     "verts": 18189,
-     "tris": 28778,
+     "verts": 16134,
+     "tris": 26550,
      "parts": {
-      "skin": 8815,
-      "cloth": 2883,
-      "face": 2938,
-      "hair": 3553
+      "skin": 8823,
+      "cloth": 3196,
+      "face": 2748,
+      "hair": 1367
      }
     },
     {
-     "verts": 3646,
-     "tris": 4141
+     "verts": 3192,
+     "tris": 4171
     },
     {
-     "verts": 1153,
-     "tris": 1369
+     "verts": 1111,
+     "tris": 1429
     }
    ],
-   "bytes": 1639104
+   "bytes": 1485448
   },
   {
    "id": "orm",
@@ -451,6 +310,147 @@
     }
    ],
    "bytes": 1355880
+  },
+  {
+   "id": "verna",
+   "name": "灰燼のヴェルナ",
+   "title": "灰と炎の導師",
+   "gender": "female",
+   "age": 44,
+   "build": "slim",
+   "glb": "verna.glb",
+   "tex": {
+    "skin": "tex/verna_skin.jpg",
+    "cloth": "tex/verna_cloth.jpg",
+    "face": "tex/verna_face.jpg",
+    "hair": "tex/verna_hair.webp",
+    "lod": "tex/verna_lod.webp"
+   },
+   "colors": {
+    "robe": "#6e1f22",
+    "layer": "#2a2224",
+    "trim": "#c7933a",
+    "accent": "#d9622a",
+    "hair": "#9a4f2c"
+   },
+   "height": 1.7128,
+   "eyeHeight": 1.6012,
+   "hipHeight": 0.9131,
+   "lods": [
+    {
+     "verts": 16623,
+     "tris": 27652,
+     "parts": {
+      "skin": 8869,
+      "cloth": 2593,
+      "face": 3026,
+      "hair": 2135
+     }
+    },
+    {
+     "verts": 3754,
+     "tris": 4604
+    },
+    {
+     "verts": 1412,
+     "tris": 1548
+    }
+   ],
+   "bytes": 1576072
+  },
+  {
+   "id": "shera",
+   "name": "月影のシェラ",
+   "title": "星を数える大賢女",
+   "gender": "female",
+   "age": 71,
+   "build": "thin",
+   "glb": "shera.glb",
+   "tex": {
+    "skin": "tex/shera_skin.jpg",
+    "cloth": "tex/shera_cloth.jpg",
+    "face": "tex/shera_face.jpg",
+    "hair": "tex/shera_hair.webp",
+    "lod": "tex/shera_lod.webp"
+   },
+   "colors": {
+    "robe": "#1f2b52",
+    "layer": "#27336a",
+    "trim": "#b9c2d6",
+    "accent": "#8ea0d8",
+    "hair": "#efede6"
+   },
+   "height": 1.5598,
+   "eyeHeight": 1.4535,
+   "hipHeight": 0.8125,
+   "lods": [
+    {
+     "verts": 15917,
+     "tris": 27294,
+     "parts": {
+      "skin": 8877,
+      "cloth": 2477,
+      "face": 3116,
+      "hair": 1447
+     }
+    },
+    {
+     "verts": 3036,
+     "tris": 3899
+    },
+    {
+     "verts": 1074,
+     "tris": 1376
+    }
+   ],
+   "bytes": 1477952
+  },
+  {
+   "id": "apprentice",
+   "name": "見習い魔導士",
+   "title": "学院の新入り",
+   "gender": "male",
+   "age": 19,
+   "build": "average",
+   "glb": "apprentice.glb",
+   "tex": {
+    "skin": "tex/apprentice_skin.jpg",
+    "cloth": "tex/apprentice_cloth.jpg",
+    "face": "tex/apprentice_face.jpg",
+    "hair": "tex/apprentice_hair.webp",
+    "lod": "tex/apprentice_lod.webp"
+   },
+   "colors": {
+    "robe": "#4a5a78",
+    "layer": "#39465e",
+    "trim": "#b9a36a",
+    "accent": "#7fb0d8",
+    "hair": "#7c5a3c"
+   },
+   "height": 1.7194,
+   "eyeHeight": 1.6062,
+   "hipHeight": 0.9183,
+   "lods": [
+    {
+     "verts": 17145,
+     "tris": 28656,
+     "parts": {
+      "skin": 8817,
+      "cloth": 2837,
+      "face": 3054,
+      "hair": 2437
+     }
+    },
+    {
+     "verts": 3582,
+     "tris": 4101
+    },
+    {
+     "verts": 1078,
+     "tris": 1348
+    }
+   ],
+   "bytes": 1578976
   }
  ],
  "shared": {
@@ -742,5 +742,6 @@
    "parent": 55,
    "part": 16
   }
- ]
+ ],
+ "anims": "anims.json"
 }

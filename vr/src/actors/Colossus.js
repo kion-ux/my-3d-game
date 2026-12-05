@@ -102,6 +102,16 @@ export class Colossus extends Actor {
       const x = (i - 2) * 0.55, z = 1.1 + Math.abs(i - 2) * -0.1;
       rig.add(chest, 'g.spike', x, 1.6 - Math.abs(i - 2) * 0.25, z, 0.7, 0, -x * 0.2, st(0.8, { s: 3.6 - Math.abs(i - 2) * 0.5, mat: MAT.OBSIDIAN, glow: 0.5 }));
     }
+    // weathered carved back plates and a belt of hewn stones
+    for (const [x, y, ry, rz] of [[-0.95, 0.6, 0.35, 0.15], [0.95, 0.6, -0.35, -0.15], [-0.7, -0.15, 0.25, 0.1], [0.7, -0.15, -0.25, -0.1]]) {
+      rig.add(chest, 'k.cuirass', x, y, 1.15, -0.15, Math.PI + ry, rz, carved(0.85, { s: 1.6 }));
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      rig.add(spine, 'c.knuckle', Math.sin(a) * 1.35, -0.25, Math.cos(a) * 1.05, 0, a, 0, carved(0.8, { s: 1.5 }));
+    }
+    rig.add(chest, 'g.spike', -1.3, 1.5, 0.3, 0.3, 0.4, 0.6, { tint: 0xc8a6ff, mat: MAT.CRYSTAL, glow: 1, s: 2.2 });
+    rig.add(chest, 'g.spike', 1.2, 1.6, 0.45, 0.25, -0.6, -0.5, { tint: 0xb894ff, mat: MAT.CRYSTAL, glow: 1, s: 1.8 });
     rig.glow(chest, 'fx.gem', 0, 0.55, -1.62, gc, { s: 4.5, level: 2, rx: -1.57 });
     rig.glow(chest, 'fx.orb', 0, 0.55, -1.75, gc, { s: 0.95, mode: GLOW.HALO, level: 0.8 });
     // --- head: crowned, brow, jaw, eye slits
@@ -128,7 +138,10 @@ export class Colossus extends Actor {
       add(sh, 'k.pauldron', 0.65 * s, 0.4, 0, 1.2, -1.57 * s, 0, carved(0.95, { s: 4.2, loose: true, lag: 0.04 }));
       add(sh, 'g.spike', 0.3 * s, 1.0, 0.55, 0.4, 0, -0.5 * s, { tint: 0xc8a6ff, mat: MAT.CRYSTAL, glow: 1, s: 3.4, loose: true });
       add(sh, 'g.spike', 0.6 * s, 0.85, 0.2, 0.2, 1, -0.9 * s, { tint: 0xb894ff, mat: MAT.CRYSTAL, glow: 1, s: 2.4, loose: true });
+      add(sh, 'c.moss', 0.85 * s, 0.6, 0.55, 0.3, 1.2 * s, 0.4 * s, mossy(0.88, { s: 0.7, loose: true, lag: 0.06 }));
+      add(sh, 'g.spike', -0.05 * s, 1.15, 0.2, -0.1, 2, -0.2 * s, { tint: 0xd0b4ff, mat: MAT.CRYSTAL, glow: 1, s: 1.9, loose: true });
       add(sh, 'g.uparm', 0, -0.1, 0, 0, 0.5 * s, 0, st(0.94, { s: 7 }));
+      add(sh, 'k.tasset', 0.55 * s, -1.4, -0.35, 0.05, -0.9 * s, 0, carved(0.85, { s: 2.6 }));
       add(sh, 'k.band', -0.85, -1.1, 0, 0, 0, -1.57, carved(0.9, { s: 2 }));
       // elbow knob + forearm with plates and spikes; the arm core glows at the elbow
       add(el, 'c.knuckle', 0, 0.1, 0.25, 0, 0, 0, st(0.92, { s: 3.2 }));
@@ -137,6 +150,7 @@ export class Colossus extends Actor {
       add(el, 'k.greave', -0.5 * s, -1.6, -0.45, 0, 0.7 * s, 0, carved(0.88, { s: 4.4, loose: true }));
       add(el, 'g.spike', 0.2 * s, -0.9, 0.85, 1.9, 0, 0.2 * s, st(0.8, { s: 3, mat: MAT.OBSIDIAN, glow: 0.6 }));
       add(el, 'g.spike', 0.2 * s, -1.7, 0.95, 2.1, 0, 0.1 * s, st(0.8, { s: 2.5, mat: MAT.OBSIDIAN, glow: 0.6 }));
+      add(el, 'k.band', -0.95, -2.2, 0, 0, 0, -1.57, carved(0.92, { s: 2.2 }));
       // fist + knuckles
       add(ha, 'g.fist', 0, -0.4, 0, 0, 0.7 * s, 0, st(0.96, { s: 5.2, lag: 0.08 }));
       for (let k = 0; k < 4; k++) add(ha, 'c.knuckle', (k - 1.5) * 0.36, -0.75, -0.62, 0.2, k, 0, st(0.9, { s: 1.15, lag: 0.08 }));
@@ -159,10 +173,14 @@ export class Colossus extends Actor {
       add(up, 'g.thigh', 0, 0, 0, 0, 0.3 * s, 0, st(0.95, { s: 6.6 }));
       add(up, 'k.tasset', 0.55 * s, -0.8, -0.55, 0.1, -0.6 * s, 0, carved(0.92, { s: 3.2, loose: true, lag: 0.05 }));
       add(up, 'c.moss', 0.3 * s, -0.4, 0.6, 0.4, 0.5, 0, mossy(0.9, { s: 0.8, loose: true }));
+      add(up, 'k.band', -0.95, -0.35, 0, 0, 0, -1.57, carved(0.9, { s: 2.1 }));
+      add(up, 'k.tasset', -0.5 * s, -1.2, 0.5, -0.1, Math.PI + 0.5 * s, 0, carved(0.85, { s: 2.8 }));
       add(lo, 'c.knuckle', 0, 0.1, -0.55, 0, 0, 0, carved(0.95, { s: 3.4 }));
       add(lo, 'g.shin', 0, 0, 0, 0, 0.9 * s, 0, st(0.98, { s: 6.4, glow: 0.7 }));
       add(lo, 'k.greave', 0, -1.15, -0.72, 0, 0, 0, carved(0.95, { s: 5.2 }));
       add(lo, 'k.band', -0.85, -1.9, 0, 0, 0, -1.57, carved(0.9, { s: 1.9 }));
+      add(lo, 'c.moss', 0.2 * s, -0.6, 0.55, 0.6, 0.3, 0, mossy(0.85, { s: 0.65 }));
+      add(lo, 'g.spike', 0.45 * s, -0.4, 0.4, 1.2, 0, -0.7 * s, st(0.8, { s: 1.8, mat: MAT.OBSIDIAN, glow: 0.6 }));
       add(ft, 'g.foot', 0, 0, -0.35, 0, 0, 0, st(0.9, { s: 4.6 }));
       for (let k = 0; k < 3; k++) add(ft, 'c.knuckle', (k - 1) * 0.42, -0.15, -1.25, 0, k * 1.7, 0, st(0.88, { s: 1.2 }));
       limb.core = rig.glow(lo, 'fx.gem', 0, -0.25, -1.05, gc, { s: 3.4, level: 2.2, rx: -1.4 });

@@ -97,3 +97,6 @@ export const CAST = [
     motif: 'wave', emblem: 2,
   },
 ];
+
+/** Order of the presets in the manifest: the 8 duel rivals by ladder position (r1..r8), then the generic apprentice. */
+export const ORDER = ['kai', 'iska', 'riefe', 'bardo', 'dorgan', 'orm', 'verna', 'shera', 'apprentice'];

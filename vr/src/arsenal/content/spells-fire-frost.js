@@ -761,12 +761,13 @@ const avalancheBall = {
 // nearest to the replicated aim point. Slabs: 5 static 'ice' boxes 0.5 x 2.4 x 1.2 (thin side facing the
 // centre); a slab that is knocked loose / broken while the target is still inside deals 18 cut damage once.
 // The cage melts away after 9 s (remaining static slabs removed). Bosses: slabs + 1 s freeze, half damage.
-// Ice block: 1.2 m 'ice' box (~1.6 t - real ice density) next to the aimed surface; max 3 per caster, each
-// lasts 40 s. Sounds 'freeze' + 'ice_crack' + 'glass_break' (ice_crack_grow / glass_shatter n/a).
+// Ice block: a STATIC 1 m 'ice' cube (~900 kg) set against the aimed surface - telekinesis knocks it loose
+// when grabbed (a dynamic brittle ice block shatters under its own resting contact in this engine); max 3 per
+// caster, each lasts 40 s (removed unless held). Sounds 'freeze' + 'ice_crack' + 'glass_break' (ice_crack_grow / glass_shatter n/a).
 const CAGE = { range: 28, cone: 6, n: 5, freeze: 4, bossFreeze: 1, dmg: 8, breakDmg: 18, life: 9 };
 const CAGE_T = { t: 1 }, CAGE_B = { b: 1 };
 const CAGE_SLAB = new THREE.Vector3(0.5, 2.4, 1.2);
-const BLOCK_SIZE = new THREE.Vector3(1.2, 1.2, 1.2);
+const BLOCK_SIZE = new THREE.Vector3(1.0, 1.0, 1.0);
 const CAGE_MOTE = P_OPTS({ spread: 1, speed: [0.2, 0.8], size: [0.05, 0.12], life: [0.5, 1], color: 0xcff4ff });
 
 function cageUpdate(e, dt) {
@@ -836,8 +837,8 @@ const glacialCage = {
     }
     const s = aimSurface(ctx, CAGE.range, kit.Q.world);
     if (!s) { ctx.fizzle('target'); return; }
-    _p.copy(s.point).addScaledVector(s.normal, 0.62);
-    if (s.normal.y > 0.5) _p.y = s.point.y + 0.62;
+    _p.copy(s.point).addScaledVector(s.normal, 0.52);
+    if (s.normal.y > 0.5) _p.y = s.point.y + 0.45;                // sit slightly in the ground on slopes
     if (overlapsPlayer(g, _p, BLOCK_SIZE, 0.05)) { ctx.fizzle('blocked'); return; }
     if (!ctx.commit()) { ctx.fizzle('mana'); return; }
     ctx.haptic(0.6, 50);
@@ -849,7 +850,7 @@ const glacialCage = {
     const g = ctx.game, ars = arsenalOf(g), P = g.pieces, ex = pl.extra || {};
     if (!ars || !P?.spawnBox) return;
     if (ex.b) {
-      const piece = P.spawnBox({ pos: pl.origin.clone(), size: BLOCK_SIZE.clone(), material: 'ice', static: false });
+      const piece = P.spawnBox({ pos: pl.origin.clone(), size: BLOCK_SIZE.clone(), material: 'ice', static: true });
       burst(g, 'iceHit', pl.origin, 1.2);
       g.vfx?.ring?.(pl.origin, null, { color: 0x7fd8ff, radius: 1.6, life: 0.4 });
       g.audio?.play?.('freeze', pl.origin, { volume: 0.9, pitch: 0.8 });

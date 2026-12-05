@@ -76,6 +76,7 @@ export class Modes {
       m._damage(target, amount, this._credit(e.source || e.owner || e.attacker || e.killer || null), e);
     });
     ev.on('player:respawn', () => { const m = this.current; if (m && !m.ended && !this._starting) m.onRespawn(); });
+    ev.on('world:built', () => { this._points = null; });          // spawn points are cached per world (net peers rebuild with the host seed)
     const dirty = () => { this.worldDirty = true; };
     ev.on('spell:cast', dirty); ev.on('explosion', dirty); ev.on('piece:break', dirty);
     for (const kind of ['start', 'phase', 'partDestroyed', 'end']) ev.on(`boss:${kind}`, (e) => this._onBoss(kind, e));

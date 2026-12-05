@@ -1,0 +1,179 @@
+# ARSENAL-IMPL — how to implement arsenal entries
+
+Briefing for content engineers. Specs: `docs/arsenal.json` / `docs/ARSENAL.md`. Engine API: `docs/CONTRACTS.md` §10
+and the header of `src/magic/Spells.js`. Reference code: `src/arsenal/content/exemplar-*.js` (13 entries, one per
+archetype). Helpers: `src/arsenal/lib/*.js` (each file's header documents it; one import: `../lib/index.js`).
+
+## 1. Adding content
+- Create `src/arsenal/content/<anything>.js` with `export default [def, def, ...]`. The loader
+  (`src/arsenal/index.js`, `import.meta.glob`) picks it up — no registration code, no edits elsewhere.
+- `def.id` must exist in the catalogue (`catalogue.js`, non-core). The catalogue **wins** for
+  `id kind category name glyph color cost cooldown rarity description ult twoHanded`; to change one, put it in
+  `def.override = { cooldown: 2 }` and say why in a comment. Everything else (hooks, `costMode`, `model`,
+  `modelOffset`, `usesGrip`, `desktopPitch`) comes from your def.
+- Unknown / duplicate / core ids and defs without hooks are skipped and listed in `game.arsenal.problems`
+  (console warning). `game.arsenal.count / total / implemented / missing` report coverage.
+- One file per ~5–15 entries (e.g. `weapons-blade.js`). Spec deviations: a comment block above the def.
+
+## 2. Def anatomy
+```js
+const def = {
+  id: 'haze_ichimonji_katana',
+  costMode: 'press',          // 'press' (default: cost+cooldown at press) | 'cast' (you call ctx.commit()) | 'channel' (cost/s)
+  usesGrip: false,            // true: grip belongs to you (telekinesis ignores this hand) — alt actions, material cycling
+  desktopPitch: 0,            // rad, desktop only: tilt the held model/grip from the arms' upright "ready" grip toward the aim
+  ...melee({ ... }),          // archetype factory → equip/unequip/press/hold/release/cancel/update/execute hooks
+  model: makeModel((b) => { ... }),   // ONE merged mesh, built once, cached, cloned per hand
+};
+```
+Hooks (`this` = def, `ctx` = HandCtx, per hand): `equip unequip press hold(ctx,dt) release cancel update(ctx,dt)
+execute(ctx,pl)`. `ctx`: `game spells caster owner side hand otherHand def state t active cancelled authority local
+inExecute payload`; `commit(cost?) drain(n) fizzle(reason) finish() cast(origin,dir,power,extra) haptic(i,ms)
+sound(name,pos?,opts) origin(out,fwd) aim(out,assistDeg)`. `ctx.state` is per-hand scratch, reset on equip.
+`ctx.state.charge` (0..1) drives the crystal/HUD. `update` is not called while dead or in a menu.
+Grip space: −Z forward (blade/barrel), +Y up, metres; `gripPoint(ctx,x,y,z,out)` maps it to world.
+
+## 3. Archetypes (factories — spread into the def, pass options + callbacks)
+| factory | use for | key options | callbacks |
+|---|---|---|---|
+| `melee(o)` | blades, clubs, polearms | `base reach radius damage dmgType minSpeed kDiv kMin kMax perTarget shove pieceDv pieceRadius cut{speed,radius,pushApart,lockout,trenchDepth} slam{speed,at,radius,lockout,onSlam(ctx,point,k,pl)} thrust{speed,damageMul} twoHand{dist,capWithout} swingSound hitSound color trail arcDuration arc(ctx)` | `onHit(ctx,c,p,k,info) onPiece onSwing onPress(→false skips desktop swing) onHold onRelease onUpdate onExecute(ctx,pl)` |
+| `bow(o)` (def `costMode:'cast'`, catalogue `twoHanded`) | bows, crossbows | `drawMin drawMax drawTime nockRadius minLoose top bottom restZ stringColor assist fullHold speed(d) arrow(ctx,d)→projectile opts` | `onLoose(ctx,p,d) onFullDraw(ctx) onDraw(ctx,d,dt)` |
+| `gun(o)` | guns, wands | `muzzle speed projectile(ctx)|obj spread assist ammo reload flick auto recoil[back,pitch,haptic,ms] sound pitch volume flash cell{from,to}` | `onShot(ctx,p) onEmpty onReload` |
+| `thrown(o)` (`costMode:'cast'`) | knives, discs, boomerangs | `base gain maxSpeed conjure spawn projectile(fctx,pl) returning{after,catchRadius,desktopCatch,curve,life}` | `onThrow onCatch(ctx,combo) onHit(fctx,p,hit) onMiss` |
+| `shield(o)` | shields, parry tools | `radius offset parrySpeed parryWindow reflectSpeed reflectPower charges chargeOnParry bash{speed,lockout} thrustSpeed` | `onBlock onParry(ctx,p,point) onBash(ctx,k) onThrust(ctx,charges) onPress onRelease(ctx,held) onUpdate onExecute`; `shieldSpend(ctx)` |
+| `potion(o)` (`costMode:'cast'`) | drinks | `drinkTime nearHead desktopHold conjure sound` | `onDrink(ctx,pl)` (execute side) |
+| `bomb(o)` (`costMode:'cast'`) | grenades, jars | `base gain maxSpeed conjure spawn wick projectile(ctx,pl)` | `onExplode(fctx,point,pl,p)` |
+| `scroll(o)` (`costMode:'cast'`) | area scrolls | `unroll range radius surface` | `onCast(ctx,point,pl)` |
+| `rune(o)` (`costMode:'cast'`) | traps, pads, glyphs | `range radius life max rearm ground who{owner,hostiles,friends,pieces}` | `onTrigger(ctx,e,victims,pieces) onPlace onUpdate(ctx,e,dt)` |
+| `charm(o)` | passive / activated buffs | `passive{buff opts} active{buff opts} gesture(ctx)` | `onActivate(ctx,buff)` |
+| `channel(o)` (`costMode:'channel'`) | breaths, beams, auras | `interval sound volume pitch(ctx)` | `onStart onTick(ctx) onFrame(ctx,dt) onEnd` |
+Custom behaviour (bolt_step, tow_hook, block_trowel) = plain hooks + core helpers; read those exemplars.
+
+### Examples (trimmed from the exemplars)
+```js
+// melee + world cut + execute-side extra (haze_ichimonji_katana)
+...melee({ reach: 1.0, damage: 16, dmgType: 'cut', cut: { speed: 3, radius: 2.2, pushApart: 1.5, lockout: 0.3 },
+  onUpdate(ctx) { if (armed && ctx.state.sw.vel.length() > 3.5) ctx.cast(p, planeNormal, 1, { qd: 1 }); },
+  onExecute(ctx, pl) { if (pl.extra?.qd) kit.cutWorld(ctx.game, plane, pl.origin, 6, { owner: ctx.owner, trenchDepth: 0.3 }); } })
+// blunt slam (skyquake_warhammer): runs on every peer, damage honours ctx.authority
+slam: { speed: 3, lockout: 0.8, onSlam(ctx, point, k) { kit.explode(ctx, point, { radius: 5, force: Math.min(18, 9 * k), damage: 20 * k, crater: 0.7, vfx: 'earth' }); } }
+// bow (distant_song_longbow): arrow options built at loose; onHit adds distance bonus with kit.hurtAs
+...bow({ speed: (d) => 25 + 65 * d, arrow: (ctx, d) => ({ style: 'arrow', gravity: 0.6, pierce: 1, stick: true, damage: 10 + 22 * d,
+  onHit(p, hit) { if (hit.kind === 'combatant') kit.hurtAs(g, p.owner, p.authority, hit.target, bonus, 'impact', hit.point, p.vel); } }) })
+// gun (azure_flash_pistol)
+...gun({ ammo: 8, reload: 1.2, flick: 2.5, speed: 95, cell: { from: [0, .052, .02], to: [0, .052, -.12] }, projectile: (ctx) => ({ style: 'bolt', damage: 9, onHit }) })
+// shield (afterglow_buckler): charges from blocks, discharge replicated via ctx.cast → onExecute
+...shield({ radius: 0.32, charges: 3, onThrust: discharge, onRelease(ctx, held) { if (desktop(ctx) && held > 0.35) discharge(ctx); },
+  onExecute(ctx, pl) { if (pl.extra?.beam) kit.beam(ctx, { origin: pl.origin, dir: pl.dir, damage: 14 * pl.power, impulse: 5 * pl.power }); } })
+// thrown returning (swallow_boomerang)
+...thrown({ base: 14, gain: 2, returning: { after: 0.9, curve: 18 }, projectile: (fctx, pl) => ({ style: 'disc', damage: 14 * (1 + .25 * pl.extra.combo), pierce: 3 }),
+  onCatch(ctx) { ctx.state.holding = true; ctx.state.conj = 1; } })   // instant rethrow
+// potion (bloom_draught)
+...potion({ onDrink(ctx, pl) { if (ctx.authority !== false) arsenalOf(ctx.game).buffs.add(ctx.owner, 'bloom_draught', { duration: 4, regen: 10, clear: ['burn'] }); ctx.game.fire?.extinguish?.(pl.origin, 5); } })
+// bomb (inferno_jar)
+...bomb({ projectile: () => ({ style: 'rock', radius: .14, gravity: 1 }), onExplode(ctx, point) { kit.explode(ctx, point, { radius: 2.2, damage: 12, fire: 1, vfx: 'fire' }); } })
+// rune (spring_glyph): entity runs on every peer; each peer launches ITS local player
+...rune({ radius: 1.1, max: 3, life: 90, rearm: 1.2, who: { owner: true, hostiles: true, friends: true, pieces: true },
+  onTrigger(ctx, e, victims) { for (const c of victims) c === ctx.game.player ? ctx.game.player.setVelocity(L.x * 13, L.y * 13, L.z * 13) : shove(ctx, c, L, 11, 0); } })
+// channel (ember_breath)
+costMode: 'channel', ...channel({ interval: 0.1, sound: 'fire_loop', onTick(ctx) { kit.cone(ctx, { origin, dir, range: 7, angle: 32, heat: .35, impulse: 1.5 }); }, onFrame(ctx, dt) { /* particles */ } })
+```
+
+## 4. Helper reference (`src/arsenal/lib/core.js`, all take the HandCtx)
+- Environment: `tracked(ctx)` (VR or AI hands) · `desktop(ctx)` (local, mouse) · `isLocalPlayer(ctx)` · `arsenalOf(game)` ·
+  `headOf(ctx,out)` · `lookDir(ctx,out)` · `now(ctx)`.
+- Timers (game time, per hand): `ready(ctx,key,s)` → true at most every s · `lock(ctx,key,s)` / `locked(ctx,key)` ·
+  `ticks(ctx,key,interval,dt)` → due tick count · `resetTicks(ctx,key)` · `startCooldown(ctx,s)`.
+- Gestures: `nearHead(ctx,r=.25)` · `headDistance(ctx)` · `radialSpeed(ctx)` · `thrusting(ctx,min=2)` · `yanking(ctx,min=1.5)` ·
+  `still(ctx,max=.4)` · `handGap(ctx)` · `swingDir(ctx,out,s=.12)` → displacement · `flickUp(ctx)` · `edge(ctx,key,pressed)` → 1/-1/0 ·
+  `throwVelocity(ctx,outDir,base=10,gain=1.6,max=40)` → speed.
+- Desktop swing: `ARCS` · `startSwing(ctx,kind,dur=.24)` · `desktopArc(ctx)` · `animStep(ctx,dt)` · `swinging(ctx)` · `animating(ctx)`.
+- Grip / model: `gripPose(ctx,outPos,outQuat)` · `gripPoint(ctx,x,y,z,out)` · `gripDir(ctx,x,y,z,out)` · `heldModel(ctx)` ·
+  `heldPose(ctx,dt)` (call every update: swing anim, recoil, show scale) · `kick(ctx,back,pitch,haptic,ms)` · `show(ctx,0..1)`.
+- Effects ctx: `fxCtx(ctx)` (snapshot for callbacks that outlive the hook; kit calls never re-broadcast).
+- Combat: `forEachCombatant(ctx,pos,r,cb(c,p,d),{hostile=true,self,friends})` · `forEachAlongSegment(ctx,a,b,r,cb)` ·
+  `forEachInCone(ctx,o,dir,range,deg,cb(c,p,d,k))` · `hurt(ctx,c,amount,type,point,dir)` · `shove(ctx,c,dir,dv,up=.15)` · `heal(c,amt)`.
+- Player: `blink(ctx,dest)` (teleportSafe) · `motion(ctx)` → `player.motion` (write every frame) or null.
+- World: `aimSurface(ctx,max=30,mask,origin?,dir?)` → reused `{point,normal,piece,owner,terrain,distance}` · `groundAt(game,pos,up,maxDown)`.
+- Feedback: `burst(game,preset,pos,scale,dir,color,color2)` · `glow(ctx,pos,size,color,a,core)` · `line(ctx,a,b,color,w,alpha,sag,segs)` ·
+  `hapticPulse(ctx,key,interval,intensity,ms)` · `hitStop(ctx,s=.25,scale=.35)` (rare finishers only).
+- Pure (`pure.js`, unit tested): `clamp clamp01 lerp ease kFactor(v,div=3,min=.3,max=2) drawAmount(sep,min,max) snap1 snapVec
+  boxFromCorners(a,b,grid,min,max,outC,outS) rollOf(quat) segmentDistance(p,a,b,out) boxesOverlap(c1,s1,c2,s2,m) PointTrail(max,spacing)`.
+- Tools (`tools.js`): `ghostBox(ctx,center,size,quat,color)` (per frame) · `boxEdges` · `snapPoint(v,grid)` · `buildStructure(ctx,name)` ·
+  `overlapsPlayer(game,c,s,m)` · `placeBox(ctx,{pos,size,quat,material,structure,color,finalize})` → piece|null · `materialColor(game,name,out)` ·
+  `materialSound(game,name)` · `terrainEdit(ctx,hz=4)` → may edit now · `rope(ctx,a,b,color,{width,sag,segs,alpha,core,wobble})` ·
+  `pickTarget(ctx,range)` → reused `{kind,point,normal,piece,combatant,owner,distance}` · `pieceAlive(p)`.
+- Buffs (`game.arsenal.buffs`): `add(owner,id,{duration,stack:'refresh'|'extend'|'replace',motion{speedScale,jumpScale,airControl,
+  gravityScale,maxFall,airJumps,noFallDamage},damageScale,damageTypes{fire:0},regen,manaRegen,clear[],tick,interval,onInterval,onEnd,color,data})`,
+  `get has remove clear(owner?) count`. Ends on death / respawn / mode change.
+- Entities (`game.arsenal.entities`): `spawn(ctx,{key,cap=8,life=10,pos,data,update(e,dt)→false ends,end(e,reason)})` (spawn INSIDE
+  execute so every peer has it), `count(key,owner) find(key,owner) clear(key,owner)`; global cap 48, oldest evicted.
+- Models (`models.js`): `makeModel((b, def) => ...)`; `ModelBuilder`: `color glow shine paint(c,glow,shine) add box rbox cyl rod path
+  cone sphere torus lathe oct grip({length,r,z,wrap,bands,pommel}) blade({length,width,thick,start,curve,tip,edge,edgeGlow,double})
+  bow({height,depth,r,tipR,tipColor}) flask({r,h,liquid,cork}) scroll({w,sheet,ink}) tablet({w,h,d,rune,at}) staff({length,head})`.
+  Keep < ~6k vertices; glow > 0 for emissive parts.
+
+## 5. Rules (non-negotiable)
+- **Units**: `worldFX.impulse/explode force`, `applyImpulseSphere`, `gravityWell`, `shove` are VELOCITY CHANGES (m/s):
+  shove 2–4, knock loose 6–10, big blast 12–20 (clamp ~28), wells 6–14. Spec numbers like "1100" are ÷ ~100.
+- **Authority / net**: damage only via `hurt` / `kit.*` / `kit.hurtAs` / projectiles — they honour `ctx.authority`. Anything
+  others must see goes through `ctx.cast(origin,dir,power,extra)` → `execute(ctx,pl)` (runs locally AND on peers);
+  keep execute deterministic from `pl` (no Math.random for gameplay). `extra` must be plain JSON. kit helpers outside
+  execute auto-broadcast. Effects on the player are applied by each peer to ITS `game.player`.
+- **Player movement**: motion API only — `player.motion` (write every frame), `addVelocity`, `setVelocity`,
+  `pullToward(point,speed,accel,dt)`, `canStandAt`, `teleportSafe`/`blink`. `applyImpulse` only for discrete knockback.
+  Never rotate the camera / dolly. Blinks never into walls (teleportSafe; fizzle without paying if it fails).
+- **Perf**: no allocations per frame (module-level scratch vectors; `fxCtx`/closures only per cast). Terrain edits
+  ≤ 4 Hz (`terrainEdit`), small radii. Entities pooled ≤ ~8 per def and always expiring. Held model = one mesh.
+  Target < 0.1 ms/frame per active def (test prints it).
+- **Cleanup**: everything ends on unequip / cancel / death / mode change / `worldFX.clear` — use entities & buffs (auto) or
+  clean in `unequip` + `cancel`. No `setTimeout` / `setInterval`; use `ticks`, `ready`, entities.
+- **Both hands + desktop + AI**: no side assumptions; every gesture needs a desktop fallback (`desktop(ctx)`: tap / hold /
+  mouse flick via `ctx.hand.vel` / `startSwing`); AI callers drive `VirtualHand` (press = act).
+- **Input**: trigger is yours. Grip only with `usesGrip: true`. Never use stick / primary / secondary (turning, jump,
+  menu; F/G open the wheel on desktop).
+- **VR comfort**: no particles/lights within 0.5 m of the eyes; no flashes filling the view; `hitStop` rarely.
+- **Text**: player-facing strings Japanese (`floatText`, `ui.toast`). Original content only.
+- **Sounds** (unknown names warn and fail the test): fireball_cast fireball_fly explosion_small explosion_big lightning
+  frost_loop ice_crack gust slash rift_whoosh earth_rumble meteor_fall gravity_hum ward_block parry charge_loop summon
+  magic_generic fizzle freeze fusion_charge stone_hit wood_hit stone_break wood_break glass_break fire_loop splash ui_click
+  ui_hover ui_open hurt death spawn whoosh tk_grab tk_throw heartbeat footstep jump land punch boss_roar boss_stomp golem_step
+  wisp_hum victory defeat wave_start sword_swing sword_hit bow_draw bow_release arrow_hit hammer_hit gun_shot potion_drink heal
+  pickup equip build_place teleport.
+- **Particles**: presets `explosion fireHit iceHit shockHit dustPuff dirtSpray woodSplinters stoneChips glassShards splash
+  smokePlume magicSparkle emberShower leafBurst bloodless impactRing swirl pillar sparkleTrail shardBurst healAura smokeRing muzzle`
+  (`burst(game,preset,pos,scale,dir,color)`); raw `particles.emit(type,pos,n,opts)` types `spark ember fire smoke dust magic frost
+  water chip clod flash glow mist splinter leaf shard` with a reused opts object.
+- **VFX**: `vfx.beam(a,b,{color,width,life,jagged})` `vfx.ring(pos,normal,{color,radius,life,width})` `vfx.flash(pos,color,r,life)`
+  `vfx.light(pos,color,intensity,life)` `vfx.runeCircle(pos,normal,r,life,hex)`→handle.kill() `vfx.floatText(pos,text,css,size)`
+  `vfx.trail(opts)`; per-frame glows/ribbons: `glow`, `line`, `rope`, `spells.fx.glows.add(...)`.
+- **Cutting weapons**: use `melee({cut})` / `kit.meleeBlade` / `worldFX.cut` / `kit.cutWorld` only — the sever system hooks those.
+
+## 6. Testing
+- `timeout 900 nice -n 10 node tests/arsenal.cjs [--only id1,id2] [--shots]` — every registered def through: VR tap, hold at
+  ground / dummy, swings / chop / upswing (dummy at 1.4 m), incoming bolt block + parry, punch, throw, two-hand draw, hand to
+  mouth, grip; desktop click / hold / flick / triple click; both hands; unequip; death + respawn; mode clear. Fails on errors,
+  unknown sounds, NaN, leaving the map, mana/cooldown out of range, `player.motion` not reset, leftover entities / buffs /
+  ghosts / effects / wards after the clear, spells.update avg > 6 ms or 2nd-worst frame > 60 ms. Per-def line shows cost,
+  casts, shots, damage dealt, piece delta and fizzles — check they make sense for YOUR entry. `--shots` writes
+  `tests/shots/arsenal-N.png` (press / hold / release tiles, right hand, desktop) — look at them.
+- `node tests/unit/arsenal.test.mjs` — pure helpers, ModelBuilder, entities/buffs, and every content file (ids, hooks, model builds).
+- Add a behaviour spot check for new mechanics in the `EX` table of `tests/arsenal.cjs` when cheap.
+
+## 7. Definition of done (per entry)
+1. Spec behaviour + visuals implemented; deviations commented above the def. 2. Works on right AND left hand, desktop and
+VR, and for AI casters. 3. Effects visible to others go through `ctx.cast`/kit. 4. All units per §5. 5. Model: one mesh,
+readable silhouette, `desktopPitch` set if it must face forward on desktop (shields, guns, stamps). 6. `tests/arsenal.cjs
+--only <ids> --shots` passes and the tiles look right. 7. Unit test passes.
+
+## 8. Pitfalls
+- `ctx.payload` is reused per hand: copy what you need before the next cast. `pl.extra` constants: OK if not mutated later.
+- `aimSurface` / `pickTarget` / `kit.aimGround` return REUSED objects — copy before storing.
+- Desktop visual grip points the handle ~60° up (arms "ready" pose); `gripPose` follows the visual grip. Swords look fine;
+  give shields / guns / stamps a `desktopPitch` (≈ -1). Shots fire along `ctx.hand.aimDir` (crosshair) regardless.
+- `costMode:'press'` blocks press during cooldown (fizzle 'cooldown'); use `'cast'` + `ctx.commit()` when paying on success.
+- Twohanded defs: the other hand's trigger is ignored by its own caster — read `ctx.otherHand.buttons.trigger` yourself.
+- Hooks are skipped while dead or in menus: anything persistent must live in an entity/buff, not in `update`.
+- `worldFX.impulse` damage is direct (not scaled by strength); `explode` never damages/knocks the owner unless `selfDamage/selfKnock`.
+- Projectiles: `onHit` runs after the built-in damage; return `'continue'` to keep flying; functions are dropped on broadcast
+  (remote replays deal only base damage).

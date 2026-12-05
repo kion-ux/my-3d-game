@@ -672,13 +672,13 @@ const orbitStones = {
 
 // ===================================================================================================== titan_palm
 // Deviations: the fist is a virtual body (no Rapier kinematic collider, which would shove the caster's own capsule):
-// it moves toward head + (hand − head) × 4 + forward × 2 (desktop: 4.5 m along the crosshair, mouse sweeps it) at
+// it moves toward head + (hand − head) × 4 + forward × 2 (desktop: 4 m along the crosshair, offset to the hand's side; mouse sweeps it) at
 // ≤ 16 m/s and, above 4 m/s, knocks pieces with pieces.applyImpulseSphere(r 1.8, min(13, 0.8 v), breakStatic) every
 // 0.08 s; hostiles it overlaps take min(24, 2 v) impact (once per 0.7 s each; spec cap 30 lowered for the 22 mana/s
 // channel) and are knocked min(13, 0.8 v) m/s. Downward slam (vy < −8 near the ground): worldFX.crater r 2 depth 0.5
 // and a 14 dmg ring (r 3), 1.5 s apart. Drawn with the instanced magic stone blocks (palm + 3 fingers + thumb).
 // Sounds 'earth_rumble' loop + 'hammer_hit' / 'stone_hit' (stone_move / rock_impact n/a).
-const TITAN = { scale: 4, ahead: 2, desk: 4.5, maxV: 16, hitV: 4, dmgK: 2, dmgMax: 24, knockK: 0.8, knockMax: 13, per: 0.7, r: 0.95, slamVy: -8, slamCd: 1.5, slamDmg: 14 };
+const TITAN = { scale: 4, ahead: 2, desk: 4, maxV: 16, hitV: 4, dmgK: 2, dmgMax: 24, knockK: 0.8, knockMax: 13, per: 0.7, r: 0.95, slamVy: -8, slamCd: 1.5, slamDmg: 14 };
 const TITAN_KEY = keysOf('titan_palm');
 // palm + 3 finger blocks + thumb (fist space: -Z forward, +Y up; metres at full size)
 const TITAN_BLOCKS = [
@@ -714,7 +714,7 @@ function titanTarget(e, out) {
     flatLook(fc, _a);
     out.subVectors(h.pos, _h).multiplyScalar(TITAN.scale).add(_h).addScaledVector(_a, TITAN.ahead);
   } else {
-    out.copy(_h).addScaledVector(h.aimDir, TITAN.desk); out.y -= 0.6;
+    out.subVectors(h.pos, _h).multiplyScalar(1.3).add(_h).addScaledVector(h.aimDir, TITAN.desk);   // off to the hand's side
   }
   const t = fc.game.terrain;
   if (t && t.inside(out.x, out.z)) out.y = Math.max(out.y, t.heightAt(out.x, out.z) + 0.55);

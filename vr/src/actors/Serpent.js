@@ -71,7 +71,8 @@ export class Serpent extends Actor {
     this.mode = 'circle'; this.modeT = 0; this.attack = null; this.cool = 3; this.stormT = 4;
     this.pts = []; for (let i = 0; i < TRAIL; i++) this.pts.push(new THREE.Vector3());
     this.ph = 0;
-    this.whip = null; this._ended = false;
+    this.whip = null; this._ended = false; this.whipCd = 0;
+    this._blades = []; this._unsub = null; this._hitObj = { center: new THREE.Vector3(), radius: 0 }; this._plane = new THREE.Plane();
     this.boss = { name: this.name, hp: this.hp, maxHp: this.maxHp, phase: 1, parts: SECTIONS.map((s) => ({ name: s.name, hp: SECTION_HP, maxHp: SECTION_HP, alive: true })) };
   }
 
@@ -126,6 +127,7 @@ export class Serpent extends Actor {
   init() {
     super.init();
     const g = this.game;
+    this._unsub = g.events?.on?.('spell:cast', (e) => this._onCast(e)) || null;
     g.events?.emit?.('boss:start', { actor: this, boss: this.boss });
     g.audio?.play?.('boss_roar', this.position, { volume: 1, pitch: 1.2 });
     g.vfx?.flash?.(this.position, SPINE, 6, 0.4);
@@ -193,6 +195,7 @@ export class Serpent extends Actor {
     const g = this.game, p = this.position, t = g.terrain;
     this.modeT += dt;
     const speedK = this.phase > 1 ? 1.25 : 1;
+    if ((this.mode === 'dive' && !this.attack?.dive) || ((this.mode === 'rear' || this.mode === 'breath') && !this.attack)) { this.mode = 'circle'; this.modeT = 0; }
     if (this.mode === 'circle' || this.mode === 'breath' || this.mode === 'rear') {
       const R = this.mode === 'breath' ? 20 : 27;
       const ang = Math.atan2(p.z - this.home.z, p.x - this.home.x) + (this.mode === 'breath' ? 0.3 : 0.55);
@@ -255,7 +258,8 @@ export class Serpent extends Actor {
     let tailNear = false;
     for (let i = Math.floor(this.segs.length * 0.5); i < this.segs.length; i++) if (this.segs[i].bone.wp.distanceTo(tg.position) < 8) { tailNear = true; break; }
     const W = [['dive', 2.2], ['breath', dist < 55 ? 1.6 : 0.3]];
-    if (tailNear && this.segs.length > 8) W.push(['whip', 3]);
+    if (this.whipCd > 0) this.whipCd -= dt;
+    if (tailNear && this.segs.length > 8 && this.whipCd <= 0) W.push(['whip', 1.4]);
     let sum = 0; for (const w of W) sum += w[1];
     let r = Math.random() * sum, k = W[0][0];
     for (const w of W) { r -= w[1]; if (r <= 0) { k = w[0]; break; } }
@@ -290,7 +294,7 @@ export class Serpent extends Actor {
       _v2.copy(tg.position); a.tel.push(g.vfx?.telegraph?.(_v2, 2.4, a.wind + 0.2, 0xff4060));
       g.audio?.play?.('charge_loop', this.position, { volume: 0.8, pitch: 0.5 });
     } else if (kind === 'whip') {
-      a.wind = 0.5;
+      a.wind = 0.5; this.whipCd = 7;
       this.whip = { t: -a.wind, dur: 0.8, side: Math.random() < 0.5 ? 1 : -1 };
       const tip = this.segs[this.segs.length - 1].bone.wp;
       a.tel.push(g.vfx?.telegraph?.(_v.copy(tip).setY(g.terrain ? g.terrain.heightAt(tip.x, tip.z) : tip.y), 6, 1.2, 0xff5030));
@@ -442,6 +446,7 @@ export class Serpent extends Actor {
     super.update(dt);
     if (!this.alive) return;
     this._updateStrikes();
+    if (this._blades.length) this._trackBlades(dt);
     const b = this.boss;
     b.hp = Math.max(0, this.hp); b.maxHp = this.maxHp; b.phase = this.phase;
     if (this.phase === 1 && this.hp <= this.maxHp * 0.5) this._enterPhase2();
@@ -548,10 +553,46 @@ export class Serpent extends Actor {
 
   onLimbLost(name) { /* sections: the serpent flies on, shorter */ }
 
+  // The rift blade tests combatants by their aim point (the head): a blade through the long body far behind the head
+  // would miss. Hostile rift casts are therefore traced here against every body segment (same slab test as the blade).
+  _onCast(e) {
+    if (!this.alive || !e || !e.owner || e.remote || !this.game.isHostile(this, e.owner)) return;
+    if (e.spellId !== 'rift' && e.spellId !== 'crosscut') return;
+    const ex = e.extra || {}, F = e.dir.clone().normalize();
+    const S = Array.isArray(ex.s) ? new THREE.Vector3().fromArray(ex.s) : new THREE.Vector3().crossVectors(F, _up);
+    if (S.lengthSq() < 1e-4) S.set(1, 0, 0);
+    S.normalize();
+    const n = Array.isArray(ex.n) ? new THREE.Vector3().fromArray(ex.n).normalize() : new THREE.Vector3().crossVectors(S, F).normalize();
+    if (this._blades.length < 6) this._blades.push({ o: e.origin.clone(), F, S, n, hw: e.power >= 2 ? 4.8 : 3.5, t: 0, owner: e.owner, done: false });
+  }
+
+  _trackBlades(dt) {
+    const L = this._blades;
+    for (let k = L.length - 1; k >= 0; k--) {
+      const b = L[k];
+      b.t += dt;
+      const dist = 38 * b.t;
+      if (dist > 46 || b.done) { L.splice(k, 1); continue; }
+      _v.copy(b.o).addScaledVector(b.F, dist);
+      for (let i = 1; i < this.segs.length; i++) {
+        const sg = this.segs[i], r = sg.radius;
+        _d.subVectors(sg.bone.wp, _v);
+        if (Math.abs(_d.dot(b.F)) > 38 * dt + 0.75 + r || Math.abs(_d.dot(b.S)) > b.hw + r || Math.abs(_d.dot(b.n)) > r + 0.3) continue;
+        b.done = true;
+        this._plane.setFromNormalAndCoplanarPoint(b.n, _v);
+        this._hitObj.center.copy(_v); this._hitObj.radius = b.hw + 0.2;
+        this.game.worldFX?.damage?.(this, 30, 'cut', b.owner, sg.bone.wp, b.F);
+        if (this.alive) this.onCut(this._plane, b.owner, this._hitObj);
+        break;
+      }
+    }
+  }
+
   // ------------------------------------------------------------------ death
   onDeath(source, type) {
     const g = this.game;
     this.mode = 'dead';
+    if (this._unsub) { this._unsub(); this._unsub = null; }
     if (this.attack) { for (const tl of this.attack.tel) tl?.kill?.(); this.attack = null; }
     this.boss.hp = 0;
     if (!this._ended) { this._ended = true; g.events?.emit?.('boss:end', { actor: this, boss: this.boss, killer: source }); }
@@ -561,6 +602,7 @@ export class Serpent extends Actor {
   }
 
   dispose() {
+    if (this._unsub) { this._unsub(); this._unsub = null; }
     if (this.attack) { for (const tl of this.attack.tel) tl?.kill?.(); this.attack = null; }
     if (!this._ended) { this._ended = true; this.game.events?.emit?.('boss:end', { actor: this, boss: this.boss }); }
     super.dispose();

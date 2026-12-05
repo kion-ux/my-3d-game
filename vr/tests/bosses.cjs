@@ -156,7 +156,7 @@ H.run('bosses', async () => {
         console.log('serpent free play', JSON.stringify(a));
         H.assert(a.kinds.length >= 2 && a.tel >= 1, 'serpent attacks with telegraphs');
         if (SHOTS) {
-          await t.eval(() => { const G = window.__game, g = G.game; S.attack = null; S.cool = 99; const p = B.at(0, 6); G.teleport(p.x, p.y, p.z, 0); G.look(0, 0.35); });
+          await t.eval(() => { const G = window.__game, g = G.game; S.attack = null; S.whip = null; S.mode = 'circle'; S.cool = 99; const p = B.at(0, 6); G.teleport(p.x, p.y, p.z, 0); G.look(0, 0.35); });
           await t.step(20, 1 / 36);
           await t.shot('boss-serpent');
         }
@@ -164,10 +164,15 @@ H.run('bosses', async () => {
         const cut = await t.eval(() => {
           const g = window.__game.game, T = window.__game.THREE;
           const n0 = S.segs.length, dyn0 = g.pieces.stats().dynamic, part0 = EV.part;
-          const seg = S.segs[Math.floor(n0 * 0.6)];
-          const plane = new T.Plane().setFromNormalAndCoplanarPoint(seg.dir.clone(), seg.bone.wp);
-          g.worldFX.cut(plane, seg.bone.wp.clone(), 4, { owner: g.player, damage: 45 });
-          window.__game.step(4);
+          // a real rift blade cast by the player through a body segment far behind the head
+          const seg = S.segs[Math.floor(n0 * 0.6)], at = seg.bone.wp.clone();
+          const side = new T.Vector3(-seg.dir.z, 0, seg.dir.x).normalize();
+          const origin = at.clone().addScaledVector(side, -10), F = side.clone();
+          const Sv = new T.Vector3(0, 1, 0), nv = new T.Vector3().crossVectors(Sv, F).normalize();
+          const cst = g.spells.localCaster; cst.setSpell('right', 'rift');
+          cst._cast(cst.ctx.right, origin, F, 1, { n: nv.toArray(), s: Sv.toArray() });
+          S.cool = 99; S.attack = null;
+          window.__game.step(36);
           return { n0, n1: S.segs.length, dyn: g.pieces.stats().dynamic - dyn0, parts: EV.part - part0 };
         });
         console.log('serpent tail cut', JSON.stringify(cut));

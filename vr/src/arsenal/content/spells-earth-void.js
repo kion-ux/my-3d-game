@@ -168,6 +168,7 @@ function faultStep(e, dt) {
 const faultRunner = {
   id: 'fault_runner',
   costMode: 'cast',
+  desktopPitch: -0.9,
   equip(ctx) { warm(ctx, ['earth_rumble', 'stone_break']); show(ctx, 0.95); },
   unequip(ctx) { show(ctx, 1); heldPose(ctx, 0); },
   cancel(ctx) { ctx.state.done = true; ctx.state.charge = 0; },
@@ -785,6 +786,7 @@ function titanStep(e, dt) {
 const titanPalm = {
   id: 'titan_palm',
   costMode: 'channel',
+  desktopPitch: -0.9,
   equip(ctx) { warm(ctx, ['earth_rumble', 'hammer_hit', 'stone_hit']); show(ctx, 0.95); },
   unequip(ctx) { arsenalOf(ctx.game)?.entities.clear(keyOf(TITAN_KEY, ctx.side), ctx.owner); show(ctx, 1); heldPose(ctx, 0); },
   press(ctx) {
@@ -831,12 +833,12 @@ const titanPalm = {
     ars.entities.find(key, ctx.owner)?.kill('released');
   },
   model: makeModel((b) => {
-    b.paint('#6a5c4c', 0, 0.2).rbox(0.1, 0.05, 0.12, 0.4, [0, 0.03, -0.02]);                          // stone back plate
-    b.paint('#584c40', 0, 0.2).rbox(0.095, 0.045, 0.06, 0.4, [0, 0.0, 0.07]);                          // cuff
-    b.paint('#7a6a58', 0, 0.2).rbox(0.026, 0.03, 0.04, 0.3, [-0.033, 0.03, -0.095])
-      .rbox(0.026, 0.03, 0.04, 0.3, [0, 0.032, -0.1]).rbox(0.026, 0.03, 0.04, 0.3, [0.033, 0.03, -0.095]); // knuckle blocks
-    b.paint('#ffb45a', 1.2, 0.3).box(0.004, 0.003, 0.11, [0, 0.057, -0.02]).box(0.08, 0.003, 0.004, [0, 0.057, -0.05])
-      .box(0.004, 0.003, 0.05, [0.03, 0.025, 0.07]).box(0.004, 0.003, 0.05, [-0.03, 0.025, 0.07]);   // rune seams
+    b.paint('#8a7a66', 0, 0.2).rbox(0.1, 0.045, 0.1, 0.5, [0, 0.03, -0.02]);                          // stone back plate
+    b.paint('#786a58', 0, 0.2).rbox(0.09, 0.04, 0.05, 0.5, [0, 0.01, 0.06]);                           // cuff
+    b.paint('#9a8a74', 0, 0.2).rbox(0.026, 0.032, 0.036, 0.4, [-0.033, 0.032, -0.085])
+      .rbox(0.026, 0.034, 0.036, 0.4, [0, 0.034, -0.09]).rbox(0.026, 0.032, 0.036, 0.4, [0.033, 0.032, -0.085]); // knuckle blocks
+    b.paint('#ffb45a', 1.2, 0.3).box(0.004, 0.003, 0.05, [-0.012, 0.054, -0.035], [0, 0.5, 0])
+      .box(0.004, 0.003, 0.05, [0.012, 0.054, 0.005], [0, -0.5, 0]);                                  // rune seam zigzag
   }),
 };
 

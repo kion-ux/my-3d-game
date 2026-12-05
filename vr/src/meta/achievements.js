@@ -13,7 +13,6 @@ const SPELL_CATS = ['fire', 'frost', 'storm', 'wind', 'earth', 'void', 'rift', '
 const s = (p, k) => p.stats[k] || 0;
 const cat = (p, c) => p.stats.cats[c] || 0;
 const kt = (p, t) => p.stats.killTypes[t] || 0;
-const isPlayer = (p, c) => !!c && c === p.game?.player;
 
 export const ACH_CATEGORIES = [
   { id: 'combat', label: '戦闘' },
@@ -120,4 +119,4 @@ export const ACHIEVEMENTS = [
 ];
 
 export const ACH_BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
-export { ENEMY_TYPES, SPELL_CATS, isPlayer };
+export { ENEMY_TYPES, SPELL_CATS };

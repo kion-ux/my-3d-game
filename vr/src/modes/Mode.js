@@ -34,6 +34,7 @@ export class Mode {
     this.pendingSpawns = 0;      // telegraphed spawns that have not appeared yet
     this.stats = { damageDealt: 0, damageTaken: 0, kills: 0, deaths: 0 };
     this._timers = [];
+    this._offs = [];
     this._cd = null;
     this._panel = null;
     this._castBlocked = false;
@@ -67,6 +68,8 @@ export class Mode {
   /** Run fn after `seconds` of game time (cancelled automatically when the mode exits). */
   after(seconds, fn) { const t = { t: seconds, fn, dead: false }; this._timers.push(t); return t; }
   cancel(timer) { if (timer) timer.dead = true; }
+  /** Subscribe to a game event for the lifetime of the mode (unsubscribed automatically on exit). */
+  listen(type, fn) { const off = this.game.events.on(type, fn); this._offs.push(off); return off; }
 
   /** Internal: called by Modes every unpaused frame before update(). */
   _tick(dt) {
@@ -86,6 +89,8 @@ export class Mode {
 
   _dispose() {
     this._timers.length = 0; this._cd = null; this._panel = null;
+    for (const off of this._offs) { try { off(); } catch (e) { /* ignore */ } }
+    this._offs.length = 0;
     this.blockCasting(false);
   }
 
@@ -144,7 +149,7 @@ export class Mode {
     const list = this.game.actors?.list;
     if (!Array.isArray(list)) return 0;
     let n = 0;
-    for (let i = 0; i < list.length; i++) { const a = list[i]; if (a && a.alive && a.team === team && a !== except) n++; }
+    for (let i = 0; i < list.length; i++) { const a = list[i]; if (a && a.alive && !a.isProp && a.team === team && a !== except) n++; }
     return n;
   }
 

@@ -1,5 +1,6 @@
 // Actors subsystem test: spawn / AI / damage / shatter / cut for every creature type + perf + screenshots.
-// Usage: node tests/actors.cjs [quick]   (quick = boot + golem checks only)
+// Usage: node tests/actors.cjs [quick] [only=golem|extra|roster|wisp|brute|guardian|dummy|bomber|archer|knight|shaman|elite|perf]
+//   quick = boot + golem checks only
 const H = require('./lib/harness.cjs');
 const QUICK = process.argv.includes('quick');
 const ONLY = (process.argv.find((a) => a.startsWith('only=')) || '').slice(5);
@@ -33,7 +34,7 @@ H.run('actors', async () => {
     const errs = async (where) => { const e = await t.errors(); if (e.length) console.log('errors', where, e.slice(0, 5)); H.assert(e.length === 0, `no runtime errors (${where})`); };
 
     // ---------------------------------------------------------------- golem: walk + punch
-    if (!ONLY || ONLY === 'golem') {
+    if (!ONLY || ONLY === 'golem') {  // (only=extra skips this block)
       await t.eval(() => { A.clear(); const g = window.__game.game; g.player.invulnerable = false; g.player.hp = 100; A.look(0, 1, -4, 4); window.G1 = A.spawn('golem', 0, -9, { yaw: Math.PI }); });
       const d0 = await t.eval(() => G1.position.distanceTo(window.__game.game.player.position));
       await t.step(72 * 5);
@@ -77,7 +78,220 @@ H.run('actors', async () => {
       await errs('golem');
     }
     if (QUICK) return;
-    // EXTRA_TESTS
+    const want = (n) => !ONLY || ONLY === 'extra' || ONLY === n;
+    await t.eval(() => {
+      const G = window.__game, g = G.game;
+      /** Step until f() is true (or max frames); returns the number of frames used. */
+      A.until = (f, max = 300, dt = 1 / 36) => { let i = 0; for (; i < max; i++) { if (f()) break; G.step(1, dt); } return i; };
+      A.reset = (inv = true) => { A.clear(); g.player.invulnerable = inv; g.player.hp = g.player.maxHp ?? 100; A.look(0, 1.2, -6, 7); };
+      A.pose = (type, dx, dz, yaw, o = {}) => { const a = A.spawn(type, dx, dz, { yaw, ...o }); if (a) { a.think = () => {}; } return a; };
+      A.alive = () => g.actors.list.filter((a) => a.alive && !a.isProp).length;
+      const st = document.createElement('style'); st.textContent = '.mf-banner{display:none !important}'; document.head.appendChild(st);
+    });
+
+    // ---------------------------------------------------------------- every type spawns, lives, renders, cleans up
+    if (want('roster')) {
+      const r = await t.eval(() => {
+        const g = window.__game.game; A.reset();
+        const types = ['golem', 'guardian', 'brute', 'wisp', 'archer', 'bomber', 'knight', 'shaman', 'dummy'];
+        const made = types.map((ty, i) => A.spawn(ty, (i - 4) * 2.5, -14 - (i % 2) * 2, { yaw: Math.PI, instant: i % 2 === 0 }));
+        window.__game.step(40, 1 / 36);
+        const out = { ok: made.map((a, i) => (a ? (a.alive ? 1 : 0) : `null:${types[i]}`)), stats: g.actors.stats(), n: g.actors.list.length };
+        A.clear();
+        out.after = g.actors.stats();
+        return out;
+      });
+      console.log('roster', JSON.stringify(r));
+      H.assert(r.ok.every((v) => v === 1), 'every type spawned and is alive');
+      H.assert(r.after.actors === 0 && r.after.stone === 0 && r.after.glow === 0, 'clear() releases every actor and render instance');
+      await errs('roster');
+      // portraits (AI off)
+      await t.eval(() => {
+        A.reset(); A.look(0, 1.1, -4.2, 3.9);
+        A.pose('knight', -2.6, -4.4, Math.PI + 0.35); A.pose('golem', -0.9, -4.0, Math.PI + 0.15);
+        A.pose('archer', 0.8, -4.0, Math.PI - 0.25); A.pose('shaman', 2.4, -4.6, Math.PI - 0.4);
+      });
+      await t.step(30);
+      await shot('roster1');
+      await t.eval(() => {
+        A.reset(); A.look(0, 1.3, -5.5, 6);
+        A.pose('brute', -2.4, -6.5, Math.PI + 0.3); A.pose('dummy', 0.6, -4.2, Math.PI - 0.1);
+        A.pose('bomber', 2.0, -3.6, Math.PI - 0.5); A.pose('guardian', 3.6, -5.5, Math.PI - 0.4);
+        const w = A.pose('wisp', 0.3, -5.5, Math.PI); if (w) { w.position.y += 2.3; }
+      });
+      await t.step(30);
+      await shot('roster2');
+      await errs('portraits');
+    }
+
+    // ---------------------------------------------------------------- wisp shoots
+    if (want('wisp')) {
+      const r = await t.eval(() => {
+        A.reset(); const g = window.__game.game; const w = A.spawn('wisp', 0, -10); w.cool = 0.2;
+        const n = A.until(() => w.shots > 0, 360);
+        const hp0 = w.hp; g.worldFX.damage(w, 5, 'cold', g.player, w.center, null);
+        return { frames: n, shots: w.shots, y: w.position.y - A.at(0, -10).y, cold: hp0 - w.hp, alive: w.alive };
+      });
+      console.log('wisp', JSON.stringify(r));
+      H.assert(r.shots > 0, 'wisp fired a fireball');
+      H.assert(r.cold > 10, 'wisp is weak to cold');
+      await errs('wisp');
+    }
+
+    // ---------------------------------------------------------------- brute throws a boulder
+    if (want('brute')) {
+      const r = await t.eval(() => {
+        A.reset(); const b = A.spawn('brute', 0, -17, { yaw: Math.PI }); b.cool = 0;
+        const n = A.until(() => b.state === 'lift', 400);
+        return { frames: n, state: b.state };
+      });
+      await shot('brute-lift');
+      const r2 = await t.eval(() => { const b = window.__game.game.actors.list.find((a) => a.type === 'brute'); const n = A.until(() => b.throws > 0, 300); return { frames: n, throws: b.throws }; });
+      console.log('brute', JSON.stringify(r), JSON.stringify(r2));
+      H.assert(r2.throws > 0, 'brute threw a boulder');
+      await t.step(40, 1 / 36);
+      await errs('brute');
+    }
+
+    // ---------------------------------------------------------------- guardian fights for the player
+    if (want('guardian')) {
+      const r = await t.eval(() => {
+        A.reset(); const g = window.__game.game;
+        const e = A.spawn('golem', 3, -9, { yaw: Math.PI }), gd = A.spawn('guardian', -1, -6, { summoner: g.player });
+        const n = A.until(() => e.hp < e.maxHp, 500);
+        return { frames: n, enemyHp: e.hp, max: e.maxHp, team: gd.team, target: gd.target === e };
+      });
+      console.log('guardian', JSON.stringify(r));
+      H.assert(r.team === 'player' && r.enemyHp < r.max, 'guardian attacked the enemy golem');
+      await errs('guardian');
+    }
+
+    // ---------------------------------------------------------------- dummy shows damage and never dies
+    if (want('dummy')) {
+      const r = await t.eval(() => {
+        A.reset(); const g = window.__game.game; const d = A.spawn('dummy', 0, -4, { team: 'enemy' });
+        let n = 0, amount = 0; g.events.on('damage', (e) => { if (e.target === d) { n++; amount += e.amount; } });
+        g.worldFX.damage(d, 37, 'fire', g.player, d.center, null); window.__game.step(3);
+        g.worldFX.damage(d, 99999, 'blast', g.player, d.center, null); window.__game.step(3);
+        return { n, amount, alive: d.alive, hp: d.hp, team: d.team, wob: Math.hypot(d.wx, d.wz) + Math.hypot(d.vx, d.vz) };
+      });
+      console.log('dummy', JSON.stringify(r));
+      H.assert(r.alive && r.n >= 2 && r.amount > 37 && r.wob > 0, 'dummy takes (and reports) damage, wobbles, never dies');
+      await errs('dummy');
+    }
+
+    // ---------------------------------------------------------------- bomber rushes and explodes
+    if (want('bomber')) {
+      const r = await t.eval(() => {
+        A.reset(false); const g = window.__game.game; const b = A.spawn('bomber', 0, -11, { yaw: Math.PI });
+        const n = A.until(() => !b.alive, 400); window.__game.step(4);
+        const r1 = { frames: n, alive: b.alive, hp: g.player.hp };
+        // killed early: pops (deferred small blast), no player damage needed
+        g.player.invulnerable = true; const c = A.spawn('bomber', 6, -20); window.__game.step(3);
+        g.worldFX.damage(c, 999, 'magic', g.player, c.center, null); window.__game.step(6);
+        r1.pop = !c.alive;
+        return r1;
+      });
+      console.log('bomber', JSON.stringify(r));
+      H.assert(!r.alive && r.hp < 100, 'bomber blew up next to the player');
+      await errs('bomber');
+    }
+
+    // ---------------------------------------------------------------- archer shoots bolts
+    if (want('archer')) {
+      const r = await t.eval(() => {
+        A.reset(); const a = A.spawn('archer', 0, -17, { yaw: Math.PI }); a.cool = 0.2;
+        const n = A.until(() => a.shots > 0, 400);
+        return { frames: n, shots: a.shots, d: a.targetDist };
+      });
+      console.log('archer', JSON.stringify(r));
+      H.assert(r.shots > 0, 'archer loosed a bolt');
+      await t.step(30, 1 / 36);
+      await errs('archer');
+    }
+
+    // ---------------------------------------------------------------- shield knight
+    if (want('knight')) {
+      const r = await t.eval(() => {
+        A.reset(); const g = window.__game.game; const k = A.spawn('knight', 0, -8, { yaw: Math.PI }); window.__game.step(4);
+        const sh = k.shield, out = { shield: !!(sh && sh.alive), counted: g.actors.count() };
+        const front = k.center.clone(); front.z += 1.5;
+        const h0 = k.hp, s0 = sh.hp; g.worldFX.damage(k, 40, 'fire', g.player, front, null);
+        out.front = h0 - k.hp; out.soak = s0 - sh.hp;
+        const back = k.center.clone(); back.z -= 1.5; const h1 = k.hp; g.worldFX.damage(k, 40, 'blast', g.player, back, null); out.back = h1 - k.hp;
+        const dyn0 = g.pieces.stats().dynamic;
+        g.worldFX.damage(sh, 999, 'blast', g.player, sh.center, null); window.__game.step(4);
+        out.broken = !sh.alive; out.rage = k.rage; out.dyn = g.pieces.stats().dynamic - dyn0; out.pstats = JSON.stringify(g.pieces.stats());
+        // telekinesis rip on a second knight
+        const k2 = A.spawn('knight', 4, -9, { yaw: Math.PI }); window.__game.step(3);
+        const s2 = k2.shield; out.grab = s2.grabbable === true && s2.tkGrab(null) !== false; s2.tkGrab({ hands: [], owner: g.player }); window.__game.step(3);
+        out.ripped = !s2.alive && k2.rage && k2.alive;
+        g.worldFX.damage(k2, 9999, 'blast', g.player, k2.center, null); window.__game.step(3);
+        out.dead = !k2.alive;
+        return out;
+      });
+      console.log('knight', JSON.stringify(r));
+      H.assert(r.shield && r.counted === 1, 'knight carries a shield prop (not counted as an enemy)');
+      H.assert(r.front < r.back * 0.6 && r.soak > 0, 'frontal blasts are soaked by the shield');
+      H.assert(r.broken && r.rage && r.dyn > 0, 'broken shield becomes debris and enrages the knight');
+      H.assert(r.grab && r.ripped && r.dead, 'telekinesis rips the shield away');
+      await errs('knight');
+    }
+
+    // ---------------------------------------------------------------- shaman heals and summons
+    if (want('shaman')) {
+      const r = await t.eval(() => {
+        A.reset(); const g = window.__game.game;
+        const s = A.spawn('shaman', 0, -19, { yaw: Math.PI }), a = A.spawn('golem', 2, -15, { yaw: Math.PI });
+        a.hp = 8; s.summonT = 2.5; s.barrierT = 0.5;
+        const n = A.until(() => s.healed > 6, 300);
+        const n2 = A.until(() => s.summons > 0, 400);
+        return { frames: n, healed: s.healed, hp: a.hp, frames2: n2, summons: s.summons, wisps: g.actors.list.filter((x) => x.type === 'wisp' && x.team === 'enemy').length, barrier: a.barrier > 0 || a.hp > 8 };
+      });
+      console.log('shaman', JSON.stringify(r));
+      H.assert(r.healed > 6, 'shaman healed its ally');
+      H.assert(r.summons > 0 && r.wisps > 0, 'shaman summoned a wisp');
+      await errs('shaman');
+    }
+
+    // ---------------------------------------------------------------- elites + level
+    if (want('elite')) {
+      const r = await t.eval(() => {
+        A.reset(); const g = window.__game.game;
+        const kinds = ['burning', 'freezing', 'shocking', 'armored', 'splitting'];
+        const as = kinds.map((e, i) => A.spawn('golem', (i - 2) * 2.2, -9, { yaw: Math.PI, elite: e, level: 3 }));
+        window.__game.step(30, 1 / 36);
+        const base = 60, out = { names: as.map((a) => a.name), hp: as[0].maxHp > base };
+        const arm = as[3], h0 = arm.hp; g.worldFX.damage(arm, 50, 'fire', g.player, arm.center, null); out.armored = h0 - arm.hp;
+        const n0 = A.alive(); g.worldFX.damage(as[4], 99999, 'blast', g.player, as[4].center, null); window.__game.step(4);
+        out.split = A.alive() - (n0 - 1);
+        return out;
+      });
+      console.log('elite', JSON.stringify(r));
+      await shot('elites');
+      H.assert(r.hp && r.armored < 20 && r.split >= 2, 'elite modifiers (armored soak, splitting) work');
+      await errs('elite');
+    }
+
+    // ---------------------------------------------------------------- perf: 12 golems + 4 wisps + 2 brutes
+    if (want('perf')) {
+      const r = await t.eval(() => {
+        A.reset(); const G = window.__game, g = G.game;
+        for (let i = 0; i < 12; i++) A.spawn('golem', (i % 6 - 2.5) * 3, -14 - Math.floor(i / 6) * 4, { yaw: Math.PI });
+        for (let i = 0; i < 4; i++) A.spawn('wisp', (i - 1.5) * 5, -18);
+        for (let i = 0; i < 2; i++) A.spawn('brute', (i - 0.5) * 12, -26, { yaw: Math.PI });
+        G.step(50, 1 / 36);
+        let frame = 0, ai = 0, n = 60;
+        for (let i = 0; i < n; i++) { G.step(1, 1 / 72); frame += g.frameMs; ai += g.actors.stats().ms; }
+        return { frameMs: +(frame / n).toFixed(2), actorsMs: +(ai / n).toFixed(3), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, stats: g.actors.stats() };
+      });
+      console.log('perf 12 golems + 4 wisps + 2 brutes', JSON.stringify(r));
+      await shot('horde');
+      H.assert(r.actorsMs < 6, 'actor update stays cheap');
+      const base = await t.eval(() => { A.clear(); const G = window.__game, g = G.game; G.step(20, 1 / 72); let f = 0; for (let i = 0; i < 30; i++) { G.step(1, 1 / 72); f += g.frameMs; } return { frameMs: +(f / 30).toFixed(2), calls: g.renderer.info.render.calls }; });
+      console.log('perf empty scene', JSON.stringify(base), 'actor draw calls', r.calls - base.calls);
+      await errs('perf');
+    }
     await errs('end');
   } finally { await t.close(); }
 });

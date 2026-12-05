@@ -309,6 +309,21 @@ worldgen.build(seed) worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure 
 worldgen.spawnPoints {player, duel:[a,b], pveEnemy:[...], online:[...]}  worldgen.arenaCenter
 ```
 
+### 12.0 WorldGen — implemented API (`src/world/WorldGen.js`, `src/world/blueprints/`)
+```
+await worldgen.build(seed)   re-entrant; sets player.spawnPoint (title knoll with no mode / mode=title, else plaza)
+worldgen.reset() -> ms       restore terrain + grass/soil/wet (own snapshot; Terrain.restore() alone does not) + all pieces
+worldgen.rebuildNear(pos, r) -> number of structures rebuilt
+worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure | null   opts: blueprint options + seed, flatten:false
+worldgen.blueprintNames      house barn tower windmill well stall bridge ruins wall tree pine boulder bush barrel crates
+                             fence lamp bench woodpile hay scarecrow sign cart
+worldgen.spawnPoints { player, duel[2] (20 m apart, facing), pveEnemy[8], online[8], title }  each a Vector3 with .yaw
+worldgen.arenaCenter  worldgen.titleView {pos, yaw}  worldgen.instances  worldgen.anchors  worldgen.info  worldgen.seed
+worldgen.stats { pieces, hulls, loose, buildMs, resetMs, byName }      events: 'world:built', 'world:reset'
+```
+Same terrain and structure positions on every quality tier (only piece granularity and prop counts differ), so per-piece
+network ids do not match between peers on different tiers: net syncs destruction by position/plane, not by piece id.
+
 ## 12.1 Music, Progress, Arsenal loader (added systems)
 ```
 music.setScene('title'|'explore'|'combat'|'boss'|'duel'|'tutorial'|'silence', {fade})  music.setIntensity(0..1)

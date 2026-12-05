@@ -168,7 +168,7 @@ export class Golem extends Actor {
     this.swing = damp(this.swing, clamp(dl / (0.7 * this.scale), -1, 1), 10, dt);
     for (const a of this.arms) {
       const punching = a.s === side;
-      let rx = 0.1 + this.swing * 0.42 * a.s + 0.03 * breath, el = 0.35 + 0.15 * run;
+      let rx = 0.1 - this.spine.rx + this.swing * 0.42 * a.s + 0.03 * breath, el = 0.35 + 0.15 * run;
       if (punching) { rx += -0.9 * wind + 1.5 * strike; el += 1.3 * wind - 0.3 * strike; } else { rx += 0.3 * wind - 0.45 * strike; }
       a.sh.rx = rx; a.sh.rz = a.s * (0.2 + 0.1 * wind); a.el.rx = el;
     }
@@ -189,7 +189,6 @@ export class Guardian extends Golem {
     // rune crest + shoulder crystals mark it as an ally at a glance
     rig.glow(this.head, 'fx.gem', 0, 0.26, 0.02, gc, { s: 0.9, level: 1.8 });
     for (const a of this.arms) rig.glow(a.sh, 'fx.gem', 0.02 * a.s, 0.2, 0, gc, { s: 0.7, level: 1.5, rz: -0.4 * a.s });
-    rig.glow(this.chest, 'fx.orb', 0, 0.2, 0, gc, { s: 0.75, mode: GLOW.HALO, level: 0.16 });
   }
 
   followTarget() { const s = this.summoner; return s && s.alive !== false ? s : null; }

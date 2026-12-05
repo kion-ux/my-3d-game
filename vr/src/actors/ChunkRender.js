@@ -88,12 +88,12 @@ const FRAG_COLOR = /* glsl */`
   vec3 base = diffuseColor.rgb;
   float occ = vASculpt.x, vary = vASculpt.y, wear = vASculpt.z;
   float n1 = aNoise(lp * 3.3 + sd * 17.0);
-  float cn = aNoise(lp * 5.6 + vec3(3.7, 1.1, 8.3) + sd * 31.0);
-  float crack = 1.0 - smoothstep(0.010, 0.070, abs(cn - 0.5));
+  float cn = aNoise(lp * 7.5 + vec3(3.7, 1.1, 8.3) + sd * 31.0);
+  float crack = 1.0 - smoothstep(0.005, 0.034, abs(cn - 0.5));
   float shade = 1.0; float gloss = 0.06; float mossK = 1.0;
   if (matId < 0.5) {                                        // stone: blotches, thin strata, speckle, dark fissures
     float strata = sin((lp.y + 0.10 * n1) * 52.0);
-    shade = 0.78 + 0.34 * n1 + 0.045 * strata;
+    shade = 0.90 + 0.34 * n1 + 0.045 * strata;
     float sp = aHash(floor(lp * 80.0));
     shade *= 1.0 + 0.13 * step(0.9, sp) - 0.13 * step(sp, 0.08);
     base *= mix(vec3(0.90, 0.95, 1.04), vec3(1.08, 1.02, 0.92), vary);
@@ -155,7 +155,7 @@ const FRAG_COLOR = /* glsl */`
   float charA = vAState.w;
   if (charA > 0.0) base = mix(base, vec3(0.03, 0.025, 0.022), clamp(charA * (0.75 + 0.4 * n1), 0.0, 0.95));
   diffuseColor.rgb = base * shade;
-  aCrack = crack; aGloss = gloss; aOcc = occ;
+  aCrack = crack * smoothstep(0.40, 0.62, n1); aGloss = gloss; aOcc = occ;
 }
 `;
 const FRAG_EMISSIVE = /* glsl */`
@@ -163,7 +163,7 @@ const FRAG_EMISSIVE = /* glsl */`
   float gsum = vAGlow.r + vAGlow.g + vAGlow.b;
   if (gsum > 0.003) {
     float pulse = 0.72 + 0.28 * sin(uATime * 2.6 + vAGlow.a * 40.0 + vALocal.y * 3.0);
-    totalEmissiveRadiance += vAGlow.rgb * (aCrack * 1.7 * pulse + 0.10 * (1.0 - smoothstep(0.62, 0.95, aOcc)));
+    totalEmissiveRadiance += vAGlow.rgb * (aCrack * 1.5 * pulse + 0.05 * (1.0 - smoothstep(0.62, 0.95, aOcc)));
   }
   totalEmissiveRadiance += vec3(1.0, 0.9, 0.78) * vAFlash * 0.6;
   vec3 aV = normalize(vViewPosition);

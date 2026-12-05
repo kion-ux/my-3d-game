@@ -910,6 +910,7 @@ export class Pieces {
     const frags = CV.shatterShape(shape, center, n, Math.random, { minVolume: CV.MIN_VOLUME, minThickness: 0.03 });
     if (frags.length < 2) { this._crumble(p, point); return []; }
     this._makeRoom(true, frags.length);
+    if (!p.alive || (!p.static && !p.body)) return [];   // making room can evict the very piece being shattered
     // inherited motion
     let vx = 0, vy = 0, vz = 0;
     if (!p.static) { const lv = p.body.linvel(_lv); vx = lv.x; vy = lv.y; vz = lv.z; }
@@ -1242,10 +1243,11 @@ export class Pieces {
 
   _processContacts() {
     const g = this.game, now = g.time.now, n = this._cN;
+    this._cN = 0;                            // reset first: an exception below must never poison later frames
     for (let i = 0; i < n; i++) {
       const p = this._cP[i], other = this._cO[i], imp = this._cI[i];
       this._cP[i] = null; this._cO[i] = null;
-      if (!p.alive || p.static || !p.body) continue;
+      if (!p || !p.alive || p.static || !p.body) continue;
       if (now - p.lastImpactT < 0.1 && imp < p.lastImpact * 1.5) continue;
       p.lastImpactT = now; p.lastImpact = imp;
       const lv = p.body.linvel(_lv);
@@ -1285,7 +1287,6 @@ export class Pieces {
         this._fxLeft--;
       }
     }
-    this._cN = 0;
   }
 
   /** Rate-limited break feedback. */

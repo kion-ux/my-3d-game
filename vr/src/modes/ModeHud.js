@@ -36,7 +36,7 @@ const CSS = `
 `;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const W = 900, H = 236, MPP = 0.0016;
+const W = 900, H = 236, MPP = 0.002;      // 1.8 m wide at 3 m ≈ 33°: glanceable above the eye line
 
 export class ModeHud {
   constructor(game) {
@@ -84,7 +84,11 @@ export class ModeHud {
   reset() {
     this.data.title = ''; this.data.sub = ''; this.data.lives = null; this.data.score = null; this.data.timer = null;
     this.bossActor = null; this.bossOpts = null;
+    this._snap = true;
   }
+
+  /** Face the panel toward the head at once (after a teleport) instead of drifting there. */
+  snap() { this._snap = true; }
 
   /** Snapshot of everything drawn (also the change signature source). */
   _model() {
@@ -151,7 +155,7 @@ export class ModeHud {
     const pl = this.plane;
     const hasTop = !!(m.title || m.sub);
     const topH = hasTop ? 116 : 0;
-    const usedH = Math.max(40, topH + (m.boss ? (m.boss.parts.length ? 118 : 86) : 0));
+    const usedH = Math.max(40, topH + (m.boss ? (m.boss.parts.length ? 128 : 86) : 0));
     const ctx = pl.begin(W, usedH);
     // legibility band with fading ends
     const g = ctx.createLinearGradient(0, 0, W, 0);
@@ -220,9 +224,10 @@ export class ModeHud {
     pl.material.opacity = this._vis;
     let dy = rig.headYaw - this._yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    this._yaw += dy * Math.min(1, dt * (Math.abs(dy) > 0.6 ? 5 : 1.8));
+    if (this._snap || this._vis < 0.03) { this._snap = false; this._yaw = rig.headYaw; }
+    else this._yaw += dy * Math.min(1, dt * (Math.abs(dy) > 0.6 ? 5 : 1.8));
     const h = rig.head;
-    pl.group.position.set(h.x - Math.sin(this._yaw) * 3, h.y + 1.0, h.z - Math.cos(this._yaw) * 3);
+    pl.group.position.set(h.x - Math.sin(this._yaw) * 3, h.y + 1.15, h.z - Math.cos(this._yaw) * 3);
     pl.group.rotation.set(0.28, this._yaw, 0, 'YXZ');
   }
 }

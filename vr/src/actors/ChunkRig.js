@@ -306,7 +306,7 @@ export class Gait {
   constructor(actor, rig, legs, o = {}) {
     this.actor = actor; this.rig = rig; this.legs = legs;
     this.stepLen = o.stepLen ?? 0.7; this.stepTime = o.stepTime ?? 0.3; this.lift = o.lift ?? 0.16;
-    this.poleZ = o.poleZ ?? -1; this.poleOut = o.poleOut ?? 0; this.onStep = o.onStep || null;
+    this.poleZ = o.poleZ ?? -1; this.poleOut = o.poleOut ?? 0; this.poleY = o.poleY ?? 0.15; this.onStep = o.onStep || null;
     this.footY = o.footY ?? 0;          // sole thickness: foot bone sits this far above the ground
     this.spread = 0;                    // 0..1 how far the feet are from home (drives the pelvis drop)
     this.sway = 0;                      // -1..1 weight shift toward the planted side
@@ -378,7 +378,7 @@ export class Gait {
     for (const l of this.legs) {
       _hip.copy(l.hip.wp);
       const out = this.poleOut * (l.hx > 0 ? 1 : -1);
-      _pole.set(out * c + this.poleZ * s, 0.15, -out * s + this.poleZ * c).normalize();
+      _pole.set(out * c + this.poleZ * s, this.poleY, -out * s + this.poleZ * c).normalize();
       _home.copy(l.cur); _home.y += this.footY * S;
       rig.solveLimb(l.upper, l.lower, l.foot, _hip, _home, _pole, l.a, l.b, _fq);
     }

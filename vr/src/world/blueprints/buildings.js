@@ -111,7 +111,7 @@ function storey(f, c) {
   // walls: yaw, distance of the centreline from the house axis, half length, cell types, owns the corner posts
   wall(f.frame(0, 0, zc, 0), xc, nx, front, true, { ...c, braces: true, front: true });
   wall(f.frame(xc, 0, 0, Math.PI / 2), zc, nz, side(1), false, { ...c, braces: false });
-  wall(f.frame(0, 0, -zc, Math.PI), xc, nx, back, true, { ...c, braces: true, shutters: false, flowers: 0 });
+  wall(f.frame(0, 0, -zc, Math.PI), xc, nx, back, true, { ...c, braces: true, shutters: false, flowers: 0, simple: true });
   wall(f.frame(-xc, 0, 0, -Math.PI / 2), zc, nz, side(-1), false, { ...c, braces: false });
   return -xc + (mid + 0.5) * ((2 * xc) / nx);
 }
@@ -165,7 +165,7 @@ function cell(w, u, cw, type, i, n, c) {
     }
     return;
   }
-  if (L === 0 || barn) { panel(y0 + hp / 2, hp); return; }
+  if (L === 0 || barn || (c.simple && L === 1)) { panel(y0 + hp / 2, hp); return; }
   // plain cell: two panels with a mid rail, diagonal brace inlaid in the end cells
   const rail = 0.12, ph = (hp - rail) / 2;
   panel(y0 + ph / 2, ph);
@@ -214,7 +214,7 @@ function roofAndGables(f, c) {
   // roof slabs: bottom faces lie in the plane through the eave line (z = +-zg, y = ye) rising at phi
   const tr = roof.t, oe = roof.oe, ext = tr * tan * 0.6;
   const Ls = (zg - 0.12) / cos + oe + ext;
-  const nu = Math.max(2, Math.round((xR - xL) / [2.7, 1.45, 1.08][L])), nv = Math.max(1, Math.round(Ls / [2.3, 1.3, 0.98][L]));
+  const nu = Math.max(2, Math.round((xR - xL) / [2.7, 1.6, 1.08][L])), nv = Math.max(1, Math.round(Ls / [2.3, 1.3, 0.98][L]));
   const wu = (xR - xL) / nu, lv = Ls / nv;
   f.tag('roof');
   for (const s of [1, -1]) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {

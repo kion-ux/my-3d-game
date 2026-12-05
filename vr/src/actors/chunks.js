@@ -252,7 +252,7 @@ export function flameGeometry(h = 1, r = 0.35, seg = 10, rings = 8) {
 
 /** Smooth sphere for glow halos / orbs (glow batch). */
 export function orbGeometry(r = 1, detail = 2) {
-  const g = new THREE.IcosahedronGeometry(r, detail).toNonIndexed();
+  const g = new THREE.IcosahedronGeometry(r, detail);
   g.deleteAttribute('uv');
   const n = g.attributes.position.count, p = g.attributes.position.array, nr = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(p[i], p[i + 1], p[i + 2]) || 1; nr[i] = p[i] / l; nr[i + 1] = p[i + 1] / l; nr[i + 2] = p[i + 2] / l; }

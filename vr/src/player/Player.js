@@ -81,6 +81,7 @@ export class Player {
       // rotate dolly so the head faces yaw
       const cur = rig.headYaw - rig.dolly.rotation.y;
       rig.dolly.rotation.y = yaw - cur;
+      rig.headYaw = yaw;                    // keep it fresh: two teleports in one frame must not double the yaw
     }
     rig.dolly.updateMatrixWorld(true);
     rig.headLocal(_head);

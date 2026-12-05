@@ -98,5 +98,5 @@ export function buildCart(b, o) {
   b.box(0, 0.51, 0, 1.8, 0.08, 1.0, 'plank', b.col(0x8a6642, 0.1));
   for (const s of [-1, 1]) b.box(0, 0.7, s * 0.475, 1.8, 0.3, 0.05, 'plank', b.col(0x8a6642, 0.1));
   for (const s of [-1, 1]) b.box(1.5, 0.51, s * 0.4, 1.2, 0.06, 0.06, 'wood', b.col(0x4a3828, 0.1));
-  for (let i = 0; i < (b.detail === 0 ? 1 : 3); i++) b.hull(blob(r, -0.5 + i * 0.5, 0.74, r.range(-0.15, 0.15), 0.22, 0.19, 0.22, 10, 0.12, 0.95), 'leaves', b.col(0xd9822b, 0.08));
+  for (let i = 0; i < (b.detail === 0 ? 1 : 3); i++) b.hull(blob(r, -0.5 + i * 0.5, 0.55 + 0.095, r.range(-0.15, 0.15), 0.22, 0.19, 0.22, 12, 0.1, 0.5), 'leaves', b.col(0xd9822b, 0.08));
 }

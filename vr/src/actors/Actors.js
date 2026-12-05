@@ -23,9 +23,17 @@ import { ChunkLibrary, gen, flameGeometry, orbGeometry } from './chunks.js';
 import { ChunkRenderer } from './ChunkRender.js';
 import { Actor } from './Actor.js';
 import { Golem, Guardian } from './Golem.js';
+import { Brute } from './Brute.js';
+import { Wisp } from './Wisp.js';
+import { Archer } from './Archer.js';
+import { Bomber } from './Bomber.js';
+import { Knight, ShieldProp } from './Knight.js';
+import { Shaman } from './Shaman.js';
+import { Dummy } from './Dummy.js';
 
-/** Built-in creature types: [type name, class]. */
-const BUILTIN = [['golem', Golem], ['guardian', Guardian]];
+/** Built-in creature types: [type name, class]. (colossus / rival / serpent are registered by src/actors of ACTORS-B.) */
+const BUILTIN = [['golem', Golem], ['guardian', Guardian], ['brute', Brute], ['wisp', Wisp], ['archer', Archer], ['bomber', Bomber],
+  ['knight', Knight], ['knight.shield', ShieldProp], ['shaman', Shaman], ['dummy', Dummy]];
 
 const MAX_ACTORS = 72;
 

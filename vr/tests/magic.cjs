@@ -19,7 +19,9 @@ H.run('magic', async () => {
       const G = window.__game, g = G.game, T = G.THREE;
       g.player.infiniteMana = true;
       const W = window.__mt = {
-        casts: [], fizzles: [],
+        casts: [], fizzles: [], dmgLog: [],
+        // damage taken by a combatant since `from` (index into dmgLog), optionally of one type / excluding types
+        taken(c, from = 0, type = null) { let n = 0; for (let i = from; i < W.dmgLog.length; i++) { const e = W.dmgLog[i]; if (e.target === c && (!type || e.type === type)) n += e.amount; } return n; },
         dummies: [],
         run(n) { G.step(n); },
         dummy(x, z, team = 'enemy') {
@@ -31,7 +33,7 @@ H.run('magic', async () => {
               position: new T.Vector3(x, y, z), center: new T.Vector3(x, y + 1, z), status: { burn: 0, frozen: 0, shock: 0, wet: 0 },
               cuts: 0, hits: [], fake: true,
               damage(a, type) { this.hp -= a; this.hits.push(type); return a; },
-              applyImpulse() {}, getAimPoint(out) { return out.copy(this.center); }, onCut() { this.cuts++; },
+              applyImpulse() {}, getAimPoint(out) { return out.copy(this.center); }, onCut() { this.cuts++; }, update() {}, updateDead() {}, postStep() {}, dispose() {},
             };
             g.actors.list.push(d);
           }
@@ -47,6 +49,7 @@ H.run('magic', async () => {
       W.game = g; W.render0 = g.render; g.render = () => {};
       g.events.on('spell:cast', (p) => W.casts.push(p.spellId + (p.remote ? ':remote' : '')));
       g.events.on('spell:fizzle', (p) => W.fizzles.push(`${p.spellId}:${p.reason}`));
+      g.events.on('damage', (e) => W.dmgLog.push({ target: e.target, amount: e.amount, type: e.type }));
       // stand still, look north (-Z)
       const p = g.player.position;
       G.teleport(p.x, g.terrain.heightAt(p.x, p.z) + 0.1, p.z, 0);
@@ -115,11 +118,12 @@ H.run('magic', async () => {
     const li = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt;
       W.equip('right', 'lightning');
-      const d = W.fb, hp0 = d.hp;
+      const d = W.fb, mark = W.dmgLog.length;
       const d2 = W.dummy(g.player.position.x + 3, g.player.position.z - 15);
       G.mouse(0, true); G.step(2); G.mouse(0, false); G.step(1);
       const bolts = g.spells.effects.bolts.filter((b) => b.alive).length;
-      return { hit: hp0 - d.hp, chain: 5000 - d2.hp, bolts };
+      // the training dummy refills to max before every hit, so damage is read from the event log
+      return { hit: W.taken(d, mark, 'shock'), chain: W.taken(d2, mark, 'shock'), bolts };
     });
     await shot('magic-lightning');
     console.log('lightning', JSON.stringify(li));
@@ -331,7 +335,7 @@ H.run('magic', async () => {
       const G = window.__game, g = G.game, W = window.__mt, T = G.THREE;
       const remote = { kind: 'remote', id: 'peer1', team: 'peer1', alive: true, position: g.player.position.clone(), center: g.player.center.clone(), radius: 0.3, height: 1.7, mass: 80, status: {} };
       const d = W.dummy(g.player.position.x + 5, g.player.position.z - 8);
-      const hp0 = d.hp;
+      const mark = W.dmgLog.length;
       const from = d.center.clone().add(new T.Vector3(0, 0, 6));
       g.spells.remoteCast(remote, { spellId: 'lightning', side: 'right', origin: from.toArray(), dir: [0, 0, -1], power: 1, extra: null });
       const p0 = g.projectiles.list.length;
@@ -340,7 +344,7 @@ H.run('magic', async () => {
       G.step(30);
       // AI caster with virtual hands
       const { VirtualHand } = g.spells.constructor.__mod || {};
-      return { remoteDamageToOthers: hp0 - d.hp, fbAuthority: p ? p.authority : null, remoteCasts: W.casts.filter((c) => c.endsWith(':remote')).length };
+      return { remoteDamageToOthers: W.taken(d, mark), remoteDamageTypes: W.dmgLog.slice(mark).filter((e) => e.target === d).map((e) => e.type + ':' + e.amount.toFixed(1)).slice(0, 8), fbAuthority: p ? p.authority : null, remoteCasts: W.casts.filter((c) => c.endsWith(':remote')).length };
     });
     console.log('remote', JSON.stringify(net));
     H.assert(net.remoteDamageToOthers === 0 && net.fbAuthority === false && net.remoteCasts === 2, 'remote replays never damage non-local combatants');
@@ -368,7 +372,8 @@ H.run('magic', async () => {
       const hand = g.rig.hands.right;
       const moved = [];
       const fake = { kind: 'actor', team: 'enemy', alive: true, grabbable: true, mass: 30, radius: 0.3, center: hand.aimPos.clone().addScaledVector(hand.aimDir, 6), position: new T.Vector3(),
-        getAimPoint(o) { return o.copy(this.center); }, tkGrab() { return true; }, tkMove(p, v, dt) { this.center.addScaledVector(v, dt); moved.push(1); }, tkRelease(v) { this.thrown = v ? v.length() : 0; }, applyImpulse() {} };
+        getAimPoint(o) { return o.copy(this.center); }, tkGrab() { return true; }, tkMove(p, v, dt) { this.center.addScaledVector(v, dt); moved.push(1); }, tkRelease(v) { this.thrown = v ? v.length() : 0; }, applyImpulse() {},
+        update() {}, updateDead() {}, postStep() {}, dispose() {} };
       g.actors.list.push(fake);
       const picked = tkp.pickTarget(hand);
       G.press('KeyE', true); G.step(2);                     // flat: E = right grip

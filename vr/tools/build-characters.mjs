@@ -96,7 +96,7 @@ function buildCharacter(preset) {
 
   // ------------------------------------------------------------------ LOD 0
   const outfit0 = tailorOutfit(ctx, preset.outfit, { cols: 36, ringStep: 1, sleeveCols: 14, sleeveRings: 10, proxy: proxyLow });
-  const hidden = (v) => outfit0.hide(regions[v], pos[v * 3 + 1]);
+  const hidden = (v) => outfit0.hide(regions[v], pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
   let body = basePart(base, pos, skin, 'skin');
   body.morphs = morphDeltas;
   body.normals = vertexNormals(body);                        // before deleting faces, so borders keep smooth normals
@@ -134,7 +134,7 @@ function buildCharacter(preset) {
   };
 
   // ------------------------------------------------------------------ LOD 1 / LOD 2 (one mesh each, LOD atlas)
-  const lowBody = (proxy, outfit) => filterFaces(proxy, (f, c) => !c.every((v) => outfit.hide(proxy.region[v], proxy.pos[v * 3 + 1])));
+  const lowBody = (proxy, outfit) => filterFaces(proxy, (f, c) => !c.every((v) => outfit.hide(proxy.region[v], proxy.pos[v * 3], proxy.pos[v * 3 + 1], proxy.pos[v * 3 + 2])));
   const outfit1 = tailorOutfit(ctx, preset.outfit, { cols: 18, ringStep: 2, sleeveCols: 8, sleeveRings: 6, proxy: proxyMin });
   const eyesLow = px('proxies/eyes_low-poly.pack', 'eyes', false); eyesLow.uvX = UVX.eyes;
   const withX = (p, x) => ({ ...p, uvX: p.uvX ? [p.uvX[0] * x[0], p.uvX[1] * x[1], p.uvX[2] * x[0] + x[2], p.uvX[3] * x[1] + x[3]] : x });

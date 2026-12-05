@@ -66,11 +66,11 @@ const FRAG_LIGHT = `
 		vec3 avL = directionalLights[ 0 ].direction;
 		float avNL = saturate( dot( normal, avL ) );
 		vec3 avH = normalize( avL + avV );
-		float avS = pow( saturate( dot( normal, avH ) ), uShade.z ) * avNL * ( 0.25 + 0.75 * avF + 0.2 );
+		float avS = pow( saturate( dot( normal, avH ) ), uShade.z ) * avNL * ( 0.45 + 0.55 * avF );
 		outgoingLight += directionalLights[ 0 ].color * avS * uShade.y;
 	}
 	#endif
-	outgoingLight += irradiance * avF * uShade.w;
+	outgoingLight += irradiance * avF * uShade.w * ( 0.2 + diffuseColor.rgb );
 	outgoingLight = mix( outgoingLight, uTint.rgb, uTint.a );
 }
 `;

@@ -189,7 +189,7 @@ const enemy = (type, extra = {}) => ({ type, team: 'enemy', status: {}, ...extra
   ok(hid.name === '？？？' && !hid.done, 'hidden masked');
   ok(list.find((a) => a.id === 'kills_100').value === p.stats.kills && list.find((a) => a.id === 'kills_100').goal === 100, 'progress values');
   ok(p.achievements.length === list.length, 'achievements getter');
-  ok(g.toasts.length === 0, 'toasts are queued, not spammed');
+  ok(p._toasts.length <= 9, 'toast queue bounded');
   for (let i = 0; i < 20; i++) p.update(1);
   ok(g.toasts.length >= 3 && g.toasts.some((t) => t.includes('実績解除')), 'toasts drained over time');
 

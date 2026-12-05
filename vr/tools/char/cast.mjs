@@ -38,7 +38,7 @@ export const CAST = [
   },
   {
     id: 'dorgan', name: '雷鳴のドルガン', title: '嵐を呼ぶ戦魔導士', gender: 'male', age: 41, build: 'muscular',
-    shape: { gender: 1, age: 0.66, muscle: 0.86, weight: 0.66, height: 0.64, proportions: 0.7, african: 1,
+    shape: { gender: 1, age: 0.66, muscle: 0.86, weight: 0.66, height: 0.6, proportions: 0.7, african: 1,
       modifiers: { 'head/head-square': 0.5, 'chin/chin-width': 0.5, 'chin/chin-bones': 0.4, 'nose/nose-scale-horiz': 0.25, 'neck/neck-scale-horiz': 0.5, 'torso/torso-vshape': 0.5, 'eyebrows/eyebrows-trans:down|up': -0.4 } },
     skin: 'middleage_african_male', eyes: 'blackbrown', brows: 'eyebrow009', lashes: 'eyelashes01', hair: 'short04', hairTint: HAIR.black, browTint: '#2a2420',
     outfit: { robe: { hem: 0.3, flare: 0.14, margin: 0.024, waist: 0.4, pleats: 0.014, pleatFreq: [5, 9] }, sleeves: { cuff: 0.03, upper: 0.034, drop: 0.006, length: 0.9 },
@@ -88,7 +88,7 @@ export const CAST = [
   },
   {
     id: 'orm', name: '虚空のオルム', title: '境界を覗く隠者', gender: 'male', age: 52, build: 'gaunt',
-    shape: { gender: 1, age: 0.74, muscle: 0.36, weight: 0.2, height: 0.67, proportions: 0.6, caucasian: 0.7, asian: 0.3,
+    shape: { gender: 1, age: 0.74, muscle: 0.36, weight: 0.2, height: 0.62, proportions: 0.6, caucasian: 0.7, asian: 0.3,
       modifiers: { 'head/head-rectangular': 0.5, 'cheek/cheek-bones': 0.6, 'cheek/cheek-volume': -0.6, 'nose/nose-hump': 0.5, 'nose/nose-scale-vert': 0.3, 'chin/chin-prominent': 0.3, 'chin/chin-height': 0.3, 'eyes/eye-bag': 0.3, 'eyebrows/eyebrows-trans:down|up': -0.5 } },
     skin: 'middleage_caucasian_male', eyes: 'lightblue', brows: 'eyebrow011', lashes: 'eyelashes01', hair: null, hairTint: HAIR.black, browTint: '#3a332f',
     outfit: { robe: { hem: 0.09, flare: 0.17, margin: 0.022, waist: 0.5, pleats: 0.024, pleatFreq: [7, 11] }, sleeves: { cuff: 0.075, upper: 0.03, drop: 0.02, length: 0.97 },

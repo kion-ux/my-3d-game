@@ -303,6 +303,8 @@ export class FlatUI {
           if (c.equippedR) b.appendChild(h('span', 'mf-tag mf-tag-r', '右'));
           if (c.equippedL) b.appendChild(h('span', 'mf-tag mf-tag-l', '左'));
           if (c.fav) b.appendChild(h('span', 'mf-fav', '♥'));
+          if (c.stars > 0) { const m = h('span', 'mf-mastery', '◆'.repeat(Math.min(5, c.stars))); m.style.cssText = 'position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:11px;color:#ffd27a;letter-spacing:2px;pointer-events:none'; b.appendChild(m); }
+          if (c.isNew) { const m = h('span', 'mf-new', 'NEW'); m.style.cssText = 'position:absolute;left:0;right:0;top:4px;text-align:center;font-size:11px;font-weight:900;color:#9ef0a8;pointer-events:none'; b.appendChild(m); }
           g.appendChild(b);
         }
         return g;

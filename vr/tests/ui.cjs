@@ -106,9 +106,9 @@ H.run('ui', async () => {
     await t.page.click('.mf-tabs button:nth-child(2)'); await t.step(1);
     await t.page.click('.mf-card:nth-child(3)'); await t.step(1);
     await t.page.click('.mf-panel [data-id="equipL"]'); await t.step(1);
-    const eqL = await t.eval(() => window.__uiCalls.setSpell.slice(-1)[0]);
+    const eqL = await t.eval(() => { const c = window.__uiCalls.setSpell.slice(-1)[0]; return c ? [c[0], c[1], window.__magia.ui.registry.get(c[1])?.kind] : null; });
     console.log('arsenal equip', JSON.stringify(eqL));
-    H.assert(eqL && eqL[0] === 'left' && /^weapon_/.test(eqL[1]), 'arsenal equips the selected weapon on the left hand');
+    H.assert(eqL && eqL[0] === 'left' && eqL[2] === 'weapon', 'arsenal equips the selected weapon on the left hand');
     await t.page.click('.mf-panel [data-id="slot:7"]'); await t.step(1);
     const favs = await t.eval(() => ({ fav: window.__magia.ui.registry.favorites('right')[7], saved: JSON.parse(localStorage.getItem('magia-settings') || '{}').favorites?.right?.[7] }));
     H.assert(favs.fav === eqL[1] && favs.saved === eqL[1], 'favourite slot assignment persists to settings');
@@ -241,6 +241,24 @@ H.run('ui', async () => {
     await t.eval(() => { window.__magia.ui.hideMenu(); window.__magia.ui.openArsenal('right'); });
     await t.page.waitForTimeout(100); await t.step(40);
     await t.shot('ui-arsenal-xr');
+    // records / achievements panel (only when the progress system is loaded)
+    const rec = await t.eval(() => {
+      const g = window.__magia, ui = g.ui;
+      if (!g.progress || g.progress.__null || typeof g.progress.summary !== 'function') return { skipped: true };
+      ui.hideMenu(); ui.open('records', { modal: true });
+      const tabs = [];
+      for (const tab of ['ach', 'mastery', 'rec']) { const st = ui.stack[ui.stack.length - 1]; const state = st.st || st.state || st; state.tab = tab; ui.refresh?.(); tabs.push(tab); }
+      const st = ui.stack[ui.stack.length - 1]; (st.st || st.state || st).tab = 'ach'; ui.refresh?.();
+      return { tabs, errors: g.errors.length };
+    });
+    await t.page.waitForTimeout(100); await t.step(30);
+    await t.shot('ui-records-xr');
+    console.log('records', JSON.stringify(rec));
+    await t.eval(() => { const ui = window.__magia.ui; ui.hideMenu(); ui.open('settings', { modal: true }); const st = ui.stack[ui.stack.length - 1]; (st.st || st.state || st).tab = 'data'; ui.refresh?.(); });
+    await t.page.waitForTimeout(100); await t.step(20);
+    await t.shot('ui-settings-data-xr');
+    await t.eval(() => { window.__magia.ui.hideMenu(); window.__magia.ui.openArsenal('right'); });
+    await t.page.waitForTimeout(100); await t.step(10);
     // full-resolution texture dumps of the canvas panels (to inspect typography at 1:1)
     const dumps = await t.eval(() => {
       const ui = window.__magia.ui, w = ui.wheel;

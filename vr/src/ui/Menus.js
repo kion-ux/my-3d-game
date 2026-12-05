@@ -6,24 +6,57 @@ import { QUALITY_LABELS, WORLD } from '../core/config.js';
 
 const CARDS_COLS = 4, CARDS_ROWS = 3, PER_PAGE = CARDS_COLS * CARDS_ROWS;
 const MODE_GLYPHS = { sandbox: ['砕', '#ff8a3d'], pve: ['守', '#8fe3ff'], duel: ['決', '#ff5a6a'], online: ['繋', '#c9b8ff'] };
+const EXTRA_MODES = [{ id: 'tutorial', glyph: '習', color: '#9ad07a' }, { id: 'challenge', glyph: '試', color: '#f2c46d' }];
+const hasProgress = (g) => !!(g.progress && !g.progress.__null && typeof g.progress.summary === 'function');
+const ACH_PER_PAGE = 9;
+const REC_NAMES = { wrecker: '壊し屋', targets: '的当て', endless: '無限迎撃', colossus: '巨像討伐', serpent: '天蛇討伐', forbidden: '禁術縛り' };
+const DIFF_NAMES = { easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい', extreme: 'きわみ' };
+const MEDALS = ['—', '銅', '銀', '金', '白金'];
+const num = (v) => (typeof v === 'number' ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('ja-JP') : `${Math.round(v * 100) / 100}`) : String(v));
+const clock = (v) => { const t = Math.max(0, +v || 0), m = Math.floor(t / 60), sec = t - m * 60; return `${m}:${sec < 10 ? '0' : ''}${sec.toFixed(1)}`; };
+/** Player-facing row for a saved record key (null = not shown). */
+function recordRow(key, v) {
+  const p = String(key).split(':'), f = p[p.length - 1];
+  if (key === 'duel:ladder') return ['決闘 ・ 倒した魔導士', `${num(v)} 人`];
+  if (key === 'duel:streak') return ['決闘 ・ 最多連勝', num(v)];
+  if (key === 'tutorial:done') return ['修練場', '修了'];
+  if (p[0] === 'challenge') {
+    const n = p.slice(1, -1).map((k) => REC_NAMES[k] || k).join(' ');
+    if (f === 'medal') return [`試練 ・ ${n} ・ 勲章`, MEDALS[v] || num(v)];
+    if (f === 'time') return [`試練 ・ ${n} ・ 最速`, clock(v)];
+    return [`試練 ・ ${n} ・ 最高点`, num(v)];
+  }
+  if (p.length === 3 && DIFF_NAMES[p[1]]) {
+    if (f === 'rank') return null;
+    const n = `${MODE_NAMES[p[0]] || p[0]}（${DIFF_NAMES[p[1]]}）`;
+    return f === 'wave' ? [`${n} ・ 到達した波`, num(v)] : [`${n} ・ 最高点`, num(v)];
+  }
+  return [key, num(v)];
+}
 
 export const SCREENS = {
   // ------------------------------------------------------------------ main menu
   main(ui) {
     const g = ui.game;
+    const has = (id) => !!g.modes?.has?.(id);
+    const extra = EXTRA_MODES.filter((e) => has(e.id)).map((e) => ({
+      type: 'button', id: e.id, label: S[e.id], glyph: e.glyph, glyphColor: e.color, style: 'primary', h: 84, size: 32, action: () => ui.startMode(e.id),
+    }));
     const mode = (id) => ({
-      type: 'button', id, label: S[id], sub: S[`${id}Sub`], glyph: MODE_GLYPHS[id][0], glyphColor: MODE_GLYPHS[id][1], style: 'primary', h: 100,
+      type: 'button', id, label: S[id], sub: S[`${id}Sub`], glyph: MODE_GLYPHS[id][0], glyphColor: MODE_GLYPHS[id][1], style: 'primary', h: extra.length ? 92 : 100,
       action: () => (id === 'online' ? ui.open('lobby') : ui.startMode(id)),
     });
     return {
       id: 'main', width: 1024, hero: true, title: S.gameTitle, subtitle: S.gameSubtitle, tagline: S.tagline,
       items: [
         mode('sandbox'), mode('pve'), mode('duel'), mode('online'),
+        ...(extra.length ? [{ type: 'row', items: extra }] : []),
         { type: 'gap', h: 2 },
         { type: 'row', items: [
-          { type: 'button', id: 'arsenal', label: S.arsenal, size: 30, action: () => ui.open('arsenal', { hand: 'right' }) },
-          { type: 'button', id: 'settings', label: S.settings, size: 30, action: () => ui.open('settings') },
-          { type: 'button', id: 'howto', label: S.howto, size: 30, action: () => ui.open('howto') },
+          { type: 'button', id: 'arsenal', label: S.arsenal, size: 28, action: () => ui.open('arsenal', { hand: 'right' }) },
+          ...(hasProgress(g) ? [{ type: 'button', id: 'records', label: S.records, size: 28, action: () => ui.open('records') }] : []),
+          { type: 'button', id: 'settings', label: S.settings, size: 28, action: () => ui.open('settings') },
+          { type: 'button', id: 'howto', label: S.howto, size: 28, action: () => ui.open('howto') },
         ] },
         { type: 'label', text: `v${g.version || ''}  ・  ${g.rig.isXR ? 'メニューを指してトリガーで決定' : 'クリックで決定'}`, size: 22, align: 'center', color: 'rgba(244,236,220,0.45)' },
       ],
@@ -31,26 +64,81 @@ export const SCREENS = {
   },
 
   // ------------------------------------------------------------------ settings
-  settings(ui) {
+  settings(ui, st) {
     const g = ui.game, s = g.settings;
     const set = (k, v) => { s[k] = v; g.saveSettings?.(); };
-    const qualityOpts = Object.keys(QUALITY_LABELS).map((k) => ({ label: QUALITY_LABELS[k], value: k }));
-    const pending = (s.quality || 'auto') !== 'auto' ? s.quality !== g.qualityName : false;
-    return {
-      id: 'settings', width: 1024, title: S.settings,
-      items: [
+    st.tab = st.tab || 'play';
+    const items = [{ type: 'tabs', value: st.tab, options: [{ label: S.tabPlay, value: 'play' }, { label: S.tabAV, value: 'av' }, { label: S.tabData, value: 'data' }], onChange: (v) => { st.tab = v; st.confirm = false; } }];
+    if (st.tab === 'play') {
+      items.push(
         { type: 'segment', label: S.turn, value: s.turnMode, options: [{ label: S.turnSnap, value: 'snap' }, { label: S.turnSmooth, value: 'smooth' }], onChange: (v) => set('turnMode', v) },
         { type: 'segment', label: S.snapAngle, value: s.snapDeg, options: [15, 30, 45].map((d) => ({ label: `${d}°`, value: d })), onChange: (v) => set('snapDeg', v) },
         { type: 'toggle', label: S.vignette, value: !!s.vignette, onChange: (v) => set('vignette', v) },
         { type: 'segment', label: S.dominant, value: s.dominant, options: [{ label: S.right, value: 'right' }, { label: S.left, value: 'left' }], onChange: (v) => set('dominant', v) },
+        { type: 'segment', label: S.dismember, value: s.dismember || 'full', options: [{ label: S.dismemberFull, value: 'full' }, { label: S.dismemberMagic, value: 'magic' }, { label: S.dismemberOff, value: 'off' }], onChange: (v) => set('dismember', v) },
+        { type: 'label', text: S.dismemberNote, size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' },
+      );
+    } else if (st.tab === 'av') {
+      const qualityOpts = Object.keys(QUALITY_LABELS).map((k) => ({ label: QUALITY_LABELS[k], value: k }));
+      const pending = (s.quality || 'auto') !== 'auto' ? s.quality !== g.qualityName : false;
+      items.push(
         { type: 'slider', label: S.volume, value: s.volume ?? 0.8, onChange: (v) => { set('volume', Math.round(v * 100) / 100); g.audio?.setMasterVolume?.(s.volume); } },
+        { type: 'slider', label: S.musicVolume, value: s.musicVolume ?? 0.6, onChange: (v) => set('musicVolume', Math.round(v * 100) / 100) },
         { type: 'segment', label: S.quality, value: s.quality || 'auto', options: qualityOpts, onChange: (v) => set('quality', v) },
         { type: 'label', box: true, size: 25, color: pending ? '#ffd27a' : undefined,
           text: `${S.qualityNow}: ${QUALITY_LABELS[g.qualityName] || g.qualityName}（${g.qualityName}）  ・  ${S.qualityNote}` },
         { type: 'button', id: 'reload', label: S.reloadNow, style: pending ? 'accent' : 'normal', action: () => ui.reload() },
-      ],
-      footer: [{ type: 'button', id: 'back', label: S.back, action: () => ui.back() }],
-    };
+      );
+    } else {
+      const pr = hasProgress(g) ? g.progress : null, sum = pr ? pr.summary() : null;
+      items.push({ type: 'label', box: true, size: 26, align: 'center',
+        text: sum ? `位階 ${sum.rank.level}「${sum.rank.title}」 ・ 実績 ${sum.achievements.done}/${sum.achievements.total} ・ 使用済み ${sum.tried.count}/${sum.tried.total}` : S.noSave });
+      if (pr) {
+        items.push({ type: 'button', id: 'records', label: S.records, action: () => ui.open('records') });
+        items.push({ type: 'label', text: S.wipeNote, size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' });
+        items.push({ type: 'button', id: 'wipe', label: st.confirm ? S.wipeConfirm : S.wipe, style: 'danger', action: () => {
+          if (!st.confirm) { st.confirm = true; return; }
+          st.confirm = false;
+          try { pr.reset?.(); ui.toast(S.wiped, 2); } catch (e) { g.reportError?.('progress.reset', e); }
+        } });
+        if (st.confirm) items.push({ type: 'button', id: 'wipeCancel', label: S.cancel, action: () => { st.confirm = false; } });
+      }
+    }
+    return { id: 'settings', width: 1024, title: S.settings, items, footer: [{ type: 'button', id: 'back', label: S.back, action: () => ui.back() }] };
+  },
+
+  // ------------------------------------------------------------------ records / achievements / mastery 「記録・実績」
+  records(ui, st) {
+    const g = ui.game, pr = hasProgress(g) ? g.progress : null;
+    const footer = [{ type: 'button', id: 'back', label: ui.stack.length > 1 ? S.back : S.close, action: () => ui.back() }];
+    if (!pr) return { id: 'records', width: 1024, title: S.records, items: [{ type: 'label', text: S.noSave, size: 28, align: 'center' }], footer };
+    st.tab = st.tab || 'ach';
+    st.page = st.page || 0;
+    const sum = pr.summary(), r = sum.rank;
+    const items = [
+      { type: 'label', box: true, size: 27, align: 'center', color: '#f2c46d',
+        text: `位階 ${r.level}「${r.title}」  ${r.max ? 'MAX' : `${num(r.into)} / ${num(r.need)} XP`}  ・  実績 ${sum.achievements.done}/${sum.achievements.total}  ・  使用済み ${sum.tried.count}/${sum.tried.total}` },
+      { type: 'tabs', value: st.tab, options: [{ label: S.tabAch, value: 'ach' }, { label: S.tabMastery, value: 'mastery' }, { label: S.tabRecords, value: 'rec' }], onChange: (v) => { st.tab = v; st.page = 0; } },
+    ];
+    let rows;
+    if (st.tab === 'ach') {
+      rows = pr.achievementList().sort((a, b) => (b.done ? 1 : 0) - (a.done ? 1 : 0)).map((a) => [
+        `${a.done ? '✔ ' : '・ '}${a.name}`,
+        a.done || !(a.goal > 1) ? a.desc : `${a.desc}（${num(Math.min(a.value || 0, a.goal))}/${num(a.goal)}）`,
+      ]);
+    } else if (st.tab === 'mastery') {
+      rows = pr.masteryList().filter((m) => m.tried || m.uses + m.kills > 0).sort((a, b) => b.stars - a.stars || b.uses + b.kills * 5 - (a.uses + a.kills * 5))
+        .map((m) => [m.name, `${'★'.repeat(m.stars)}${'☆'.repeat(Math.max(0, 5 - m.stars))}  使用 ${num(m.uses)} ・ 撃破 ${num(m.kills)} ・ 破壊 ${num(m.broken)}`]);
+    } else {
+      rows = Object.keys(pr.records || {}).sort().map((k) => recordRow(k, pr.records[k])).filter(Boolean);
+    }
+    const pages = Math.max(1, Math.ceil(rows.length / ACH_PER_PAGE));
+    if (st.page >= pages) st.page = pages - 1;
+    const view = rows.slice(st.page * ACH_PER_PAGE, (st.page + 1) * ACH_PER_PAGE);
+    if (view.length) items.push({ type: 'table', rows: view, split: st.tab === 'ach' ? 0.36 : 0.44, rowH: 58 });
+    else items.push({ type: 'label', text: st.tab === 'mastery' ? S.noMastery : S.noRecords, size: 27, align: 'center' });
+    if (pages > 1) items.push({ type: 'pager', page: st.page, pages, onPrev: () => { st.page = Math.max(0, st.page - 1); }, onNext: () => { st.page = Math.min(pages - 1, st.page + 1); } });
+    return { id: 'records', width: 1240, title: S.records, items, footer };
   },
 
   // ------------------------------------------------------------------ how to play
@@ -77,6 +165,7 @@ export const SCREENS = {
     items.push({ type: 'row', items: [
       { type: 'button', id: 'settings', label: S.settings, action: () => ui.open('settings') },
       { type: 'button', id: 'howto', label: S.howto, action: () => ui.open('howto') },
+      ...(hasProgress(ui.game) ? [{ type: 'button', id: 'records', label: S.records, action: () => ui.open('records') }] : []),
     ] });
     items.push({ type: 'button', id: 'toTitle', label: S.toTitle, style: 'danger', action: () => ui.startMode('title') });
     return { id: 'pause', width: 860, title: S.pause, subtitle: MODE_NAMES[id] || '', items };
@@ -169,7 +258,7 @@ export const SCREENS = {
 
   // ------------------------------------------------------------------ arsenal browser 「魔導書・武具庫」
   arsenal(ui, st) {
-    const reg = ui.registry;
+    const reg = ui.registry, pr = hasProgress(ui.game) ? ui.game.progress : null;
     const kinds = reg.kinds();
     if (!st.kind || !kinds.some((k) => k.id === st.kind)) st.kind = kinds[0]?.id || 'spell';
     st.hand = st.hand || 'right';
@@ -190,13 +279,15 @@ export const SCREENS = {
     for (let i = st.page * PER_PAGE; i < Math.min(list.length, (st.page + 1) * PER_PAGE); i++) {
       const d = list[i];
       cards.push({ id: d.id, glyph: d.glyph, color: d.color, name: d.name, rarity: d.rarity || 1, cost: d.cost, ult: !!d.ult,
-        selected: d.id === st.sel, equippedL: d.id === eqL, equippedR: d.id === eqR, fav: favL.includes(d.id) || favR.includes(d.id) });
+        selected: d.id === st.sel, equippedL: d.id === eqL, equippedR: d.id === eqR, fav: favL.includes(d.id) || favR.includes(d.id),
+        stars: pr ? pr.mastery(d.id).stars : 0, isNew: pr ? !!pr.isNew?.(d.id) : false });
     }
     const total = reg.size;
-    const tags = sel ? `${reg.kindLabel(sel.kind || 'spell')} ・ ${reg.categoryLabel(sel.category)}${sel.twoHanded ? ' ・ 両手' : ''}` : '';
+    const selM = pr && sel ? pr.mastery(sel.id) : null;
+    const tags = sel ? `${reg.kindLabel(sel.kind || 'spell')} ・ ${reg.categoryLabel(sel.category)}${sel.twoHanded ? ' ・ 両手' : ''}${selM && selM.uses + selM.kills > 0 ? ` ・ ${'★'.repeat(selM.stars)}${'☆'.repeat(Math.max(0, 5 - selM.stars))} 使用${num(selM.uses)}` : ''}` : '';
     const favHandLabel = st.favHand === 'left' ? S.leftHand : S.rightHand;
     return {
-      id: 'arsenal', width: 1440, title: S.arsenalTitle, badge: `${S.count} ${total} / ${Math.max(150, total)}`,
+      id: 'arsenal', width: 1440, title: S.arsenalTitle, badge: `${S.count} ${total} / ${Math.max(150, total)}${pr ? `  ・  ${S.tried} ${pr.triedCount?.() ?? 0}` : ''}`,
       badgeLeft: reg.isFallback ? '基本魔法のみ' : '',
       items: [
         { type: 'tabs', value: st.kind, options: KINDS.map((k) => ({ label: `${k.label}  ${reg.kindCount(k.id)}`, value: k.id })),

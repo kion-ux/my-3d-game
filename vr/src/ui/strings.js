@@ -12,6 +12,7 @@ export const S = {
   duel: '決闘（vs AI）', duelSub: '魔導士との三本勝負',
   online: 'オンライン対戦', onlineSub: 'ルームコードで友達と 2〜4 人対戦',
   settings: '設定', howto: '遊び方', arsenal: '魔導書・武具庫',
+  tutorial: '修練場', challenge: '試練', records: '記録・実績',
   back: '戻る', close: '閉じる',
   // pause
   pause: '一時停止', resume: '再開', toTitle: 'モード選択に戻る', sandboxTools: 'サンドボックス道具',
@@ -20,6 +21,12 @@ export const S = {
   vignette: '視野制限（ビネット）', dominant: '利き手', right: '右', left: '左', volume: '音量',
   quality: '画質', qualityNote: '再読み込みで反映されます', reloadNow: '今すぐ再読み込み', qualityNow: '現在',
   on: 'ON', off: 'OFF',
+  tabPlay: '操作・表現', tabAV: '音・画質', tabData: 'データ',
+  musicVolume: 'BGM音量', dismember: '切断表現', dismemberFull: '写実', dismemberMagic: '魔法（光の断面）', dismemberOff: 'なし',
+  dismemberNote: '「なし」では体は切れずに光となって消えます。',
+  wipe: '記録を消去', wipeConfirm: '本当に消去する？（もう一度押す）', wipeNote: '位階・熟練度・実績・記録がすべて消えます。', wiped: '記録を消去しました', cancel: 'やめる',
+  noSave: '記録はまだありません。',
+  tabAch: '実績', tabMastery: '熟練度', tabRecords: '記録', noMastery: 'まだ何も使っていません。', noRecords: '記録はまだありません。', tried: '使用済み',
   // lobby
   lobby: 'オンライン対戦', createRoom: 'ルームを作る', joinRoom: 'ルームに参加', roomCode: 'ルームコード',
   join: '参加', clear: '消去', start: '開始', leave: '退出', players: '参加者', state: '状態',
@@ -157,4 +164,7 @@ export const SKY_MOODS = [
 /** Room-code alphabet: A-Z 0-9 without the ambiguous I O 0 1. */
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export const MODE_NAMES = { title: 'タイトル', sandbox: 'サンドボックス', pve: '迎撃戦', duel: '決闘', online: 'オンライン対戦' };
+export const MODE_NAMES = {
+  title: 'タイトル', sandbox: 'サンドボックス', pve: '迎撃戦', duel: '決闘', online: 'オンライン対戦',
+  tutorial: '修練場', challenge: '試練', ch_wrecker: '試練「壊し屋」', ch_targets: '試練「的当て」', ch_endless: '試練「無限迎撃」', ch_boss: '試練「討伐」', ch_forbidden: '試練「禁術縛り」',
+};

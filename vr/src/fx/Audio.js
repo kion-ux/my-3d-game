@@ -110,6 +110,26 @@ export class Audio {
     }, 0);
   }
 
+  /**
+   * Ask for sounds to be rendered soon (in the background, ahead of the rest of the queue) so their first
+   * play() does not render synchronously. Call from equip()/mode start with the names you are about to use.
+   */
+  prewarm(names) {
+    if (!names) return;
+    const list = typeof names === 'string' ? [names] : names;
+    const q = this._renderQueue || (this._renderQueue = []);
+    const idle = q.length === 0;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const n = list[i];
+      if (!SOUNDS[n] || this.raw.has(n)) continue;
+      const k = q.indexOf(n);
+      if (k >= 0) q.splice(k, 1);
+      q.unshift(n);
+    }
+    if (idle && q.length) this._scheduleRender();
+  }
+  preload(names) { this.prewarm(names); }
+
   /** Float32 variants of a sound (rendered on first use). */
   _ensureRaw(name) {
     let r = this.raw.get(name);

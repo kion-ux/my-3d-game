@@ -133,7 +133,8 @@ terrain.version (heights changed) terrain.stateVersion (state changed)  terrain.
 worldFX.damage(target, amount, type, owner, point, dir) -> applied
 worldFX.explode(pos, {radius, force, damage, owner, crater, fire, cold, shock, type, vfx:'fire'|'ice'|'earth'|'void'|'shock'|'magic'|'none', sound, selfDamage, selfKnock})
 worldFX.impulse(pos, radius, strength, {dir, coneCos, up, owner, affectPlayer, damage, breakStatic})
-worldFX.heat(pos, r, amount, owner)  worldFX.cold(pos, r, amount, owner)  worldFX.shock(pos, r, damage, owner) -> hit[]
+worldFX.heat(pos, r, amount, owner)  worldFX.cold(pos, r, amount, owner)  worldFX.shock(pos, r, damage, owner, {pieces:false, ignite:false}?) -> hit[]
+  (explode opts also: pieces:false = combatants only, breakStatic:false = shove loose debris but leave structures standing)
 worldFX.wet(pos, r, owner)  worldFX.cut(plane: THREE.Plane, center, radius, {owner, damage, trenchDepth, trenchWidth, pushApart}) -> pieces cut
 worldFX.crater(pos, r, depth, {scorch, clods})  worldFX.gravityWell(pos, r, strength, life, owner, burst)
 worldFX.combatantOf(physicsOwner)  worldFX.wind (Vector3 m/s)
@@ -226,6 +227,7 @@ particles.burst(preset, pos, scale=1, dir=null, {color, color2, count})  — col
   recolourable generic presets: impactRing swirl pillar sparkleTrail shardBurst healAura smokeRing muzzle
 particles.flash(pos, color, radius, life)  particles.clear()  particles.stats()  exports PARTICLE_TYPES, BURST_PRESETS
 vfx.runeCircle(...) -> {kill, alive, setPosition}; vfx.stats()
+audio.prewarm(names)   // render these sounds ahead of the background queue (call from equip / mode start)
 audio.play(name, pos, {volume, pitch, loop, filter (Hz | {type,freq,q,gain}), ref, priority}) -> {stop(fade), setPosition,
   setVolume, setPitch, setFilter, playing};  audio.ctx, audio.musicBus, audio.unlocked, audio.duck(amount, seconds), event 'audio:unlock'
 sound names (62): fireball_cast fireball_fly explosion_small explosion_big lightning frost_loop ice_crack gust slash rift_whoosh

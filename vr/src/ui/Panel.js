@@ -617,6 +617,9 @@ export class Panel extends CanvasPlane {
       if (c.equippedR) this._badge(cx + cw - 30, cy + 12, '右', '#ffb35a');
       if (c.equippedL) this._badge(cx + 8, cy + 12, '左', '#7ae0ff');
       if (c.fav) { ctx.font = font(22, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'right'; ctx.fillText('♥', cx + cw - (c.equippedR ? 38 : 12), cy + 26); }
+      // mastery pips (gold diamonds under the name) and a NEW mark for entries never used
+      if (c.stars > 0) { ctx.font = font(15, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'center'; ctx.fillText('◆'.repeat(Math.min(5, c.stars)), cx + cw / 2, cy + 138); }
+      if (c.isNew) { ctx.font = font(16, '900'); ctx.fillStyle = '#9ef0a8'; ctx.textAlign = 'center'; ctx.fillText('NEW', cx + cw / 2, cy + 16); }
       this._region(cx, cy, cw, ch, 16, () => it.onPick(c.id), { key: `card:${c.id}` });
     });
   }

@@ -295,7 +295,16 @@
     async hair(job) {
       const c = canvas(1024, 1024), ctx = c.getContext('2d');
       if (job.hair) drawTinted(ctx, await img(job.hair), 0, 0, 1024, 768, job.hairTint);
-      drawTinted(ctx, await img(job.brows), 0, 768, 512, 256, job.browTint);
+      // brows: the source strokes are black, so they are re-coloured (not multiplied) and thickened a little:
+      // the alpha is drawn several times with small offsets, then filled with the brow colour
+      {
+        const im = await img(job.brows), t = canvas(512, 256), tc = t.getContext('2d');
+        tc.imageSmoothingQuality = 'high';
+        for (const [ox, oy] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0, 0]]) tc.drawImage(im, ox, oy, 512, 256);
+        tc.globalCompositeOperation = 'source-in'; tc.fillStyle = job.browTint || '#3a332f'; tc.fillRect(0, 0, 512, 256);
+        tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = 0.22; tc.drawImage(im, 0, 0, 512, 256);   // darker strand cores
+        ctx.drawImage(t, 0, 768);
+      }
       drawTinted(ctx, await img(job.lashes), 512, 768, 512, 256, null);
       return c;
     },

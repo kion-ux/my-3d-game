@@ -149,6 +149,34 @@ export class Tailor {
     for (let v = 0; v < this.bodyVerts; v++) if ((reg[v] === R.torso || reg[v] === R.hips) && Math.abs(this.pos[v * 3]) < 0.012) crotch = Math.min(crotch, this.pos[v * 3 + 1]);
     this.yCrotch = crotch;
     this._edges = new Map();
+    this.yClav = B('LeftShoulder').head[1];
+    // neckline: an ellipse around the neck (x, z), a little wider than the neck itself
+    let hw = 0, zf = -Infinity, zb = Infinity;
+    for (let v = 0; v < this.bodyVerts; v++) {
+      if (reg[v] !== R.neck) continue;
+      const y = this.pos[v * 3 + 1];
+      if (y < this.yNeck - 0.01 || y > this.yNeck + 0.035) continue;
+      hw = Math.max(hw, Math.abs(this.pos[v * 3])); zf = Math.max(zf, this.pos[v * 3 + 2]); zb = Math.min(zb, this.pos[v * 3 + 2]);
+    }
+    if (!(hw > 0.03)) { hw = 0.06; zf = 0.07; zb = -0.04; }
+    this.neck = { cz: (zf + zb) / 2 - 0.004, a: hw + 0.03, b: (zf - zb) / 2 + 0.03 };
+    // height map (max y per 1.5 cm cell) of the upper trunk incl. the deltoids: the yoke of a robe lies on it
+    const top = new Map(), C = 0.015;
+    for (let v = 0; v < this.bodyVerts; v++) {
+      if (!(reg[v] === R.torso || reg[v] === R.upperarm)) continue;
+      const y = this.pos[v * 3 + 1];
+      if (y > this.yNeck + 0.012 || y < this.yShoulder - 0.12) continue;
+      const k = Math.round(this.pos[v * 3] / C) * 4096 + Math.round(this.pos[v * 3 + 2] / C);
+      if (!(top.get(k) >= y)) top.set(k, y);
+    }
+    this.surfaceTop = (x, z, reach = 1) => {
+      let m = -Infinity;
+      const ix = Math.round(x / C), iz = Math.round(z / C);
+      for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) { const y = top.get((ix + a) * 4096 + iz + b); if (y > m) m = y; }
+      return m;
+    };
+    /** Neckline radius from (0, neck.cz) in direction theta (0 = front). */
+    this.neckRadius = (th) => { const { a, b } = this.neck; return a * b / Math.hypot(b * Math.sin(th), a * Math.cos(th)); };
   }
 
   /** Edges (vertex pairs) of the base faces whose vertices all satisfy mask. */
@@ -232,22 +260,25 @@ export class Tailor {
   robeField(design, cols, ringStep = 1) {
     if (this._field && this._field.key === `${cols}/${ringStep}`) return this._field;
     const d = design;
-    const yTop = this.yNeck + 0.012, yHem = d.hem;
-    // ring heights: dense on the yoke, medium on the torso, sparse on the skirt
+    const yHem = d.hem;
+    // ring heights: the yoke (NY rings following the shoulders from the neckline outwards), then planar rings:
+    // medium on the torso, sparse on the skirt
+    const NY = ringStep > 2.5 ? 2 : 3;
+    const yPlan0 = this.yShoulder + 0.012;
     const ys = [];
+    for (let k = 0; k < NY; k++) ys.push(0);
     const push = (a, b, step) => { const n = Math.max(1, Math.round((a - b) / (step * ringStep))); for (let i = 0; i < n; i++) ys.push(lerp(a, b, i / n)); };
     const yArmpit = this.yShoulder - 0.085;
-    push(yTop, this.yShoulder - 0.01, 0.016);
-    push(this.yShoulder - 0.01, yArmpit, 0.025);
+    push(yPlan0, yArmpit, 0.025);
     push(yArmpit, this.yWaist, 0.045);
     push(this.yWaist, this.yCrotch, 0.05);
     push(this.yCrotch, yHem, 0.075);
     ys.push(yHem);
     const theta = Array.from({ length: cols }, (_, i) => -Math.PI + TAU * i / cols);
-    const R = [], CZ = [];
-    const FINE = 96;                                           // hull sampled finely, then resampled
+    const R = [], CZ = [], Y = [], LIFT = [];
+    for (let k = 0; k < NY; k++) { R.push(new Float32Array(cols)); CZ.push(0); Y.push(new Float32Array(cols)); LIFT.push(1 - k / NY); }
     let prev = null, prevY = 0;
-    for (let k = 0; k < ys.length; k++) {
+    for (let k = NY; k < ys.length; k++) {
       const y = ys[k];
       const hull = this.section(Math.max(y, this.yAnkle + 0.02));
       let cz = 0, n = 0;
@@ -276,8 +307,7 @@ export class Tailor {
           r[i] = Math.max(r[i], pr + d.flare * dy * side);
         }
       }
-      void FINE;
-      R.push(r); CZ.push(cz); prev = { r, cz }; prevY = y;
+      R.push(r); CZ.push(cz); Y.push(new Float32Array(cols).fill(y)); LIFT.push(0); prev = { r, cz }; prevY = y;
     }
     // smooth around and along
     for (let pass = 0; pass < 2; pass++) {
@@ -285,12 +315,34 @@ export class Tailor {
         const r = R[k], t = Float32Array.from(r);
         for (let i = 0; i < cols; i++) r[i] = 0.5 * t[i] + 0.25 * (t[(i + 1) % cols] + t[(i + cols - 1) % cols]);
       }
-      for (let i = 0; i < cols; i++) for (let k = 1; k < ys.length - 1; k++) {
-        if (ys[k] > this.yShoulder - 0.03) continue;           // keep the yoke crisp
+      for (let i = 0; i < cols; i++) for (let k = NY + 1; k < ys.length - 1; k++) {
+        if (ys[k] > this.yShoulder - 0.03) continue;           // keep the shoulder line crisp
         R[k][i] = 0.5 * R[k][i] + 0.25 * (R[k - 1][i] + R[k + 1][i]);
       }
     }
-    this._field = { key: `${cols}/${ringStep}`, ys, cz: CZ, r: R, theta, cols, design: d };
+    // yoke: from the neckline (ring 0) outwards to the first planar ring, resting on the shoulders
+    for (let k = 0; k < NY; k++) {
+      const sk = k / NY;
+      CZ[k] = lerp(this.neck.cz, CZ[NY], sk);
+      for (let i = 0; i < cols; i++) {
+        const th = theta[i], r0 = Math.min(this.neckRadius(th), R[NY][i] - 0.012);
+        const r = lerp(r0, R[NY][i], sk), x = Math.sin(th) * r, z = CZ[k] + Math.cos(th) * r;
+        R[k][i] = r;
+        let st = this.surfaceTop(x, z, k ? 2 : 1);
+        if (!(st > 0)) st = yPlan0;
+        Y[k][i] = Math.max(st + (k ? 0.013 : 0.009), yPlan0 + (1 - sk) * 0.006);
+      }
+      // smooth the heights around the ring (keeps the cloth above the body: only raise)
+      const t = Float32Array.from(Y[k]);
+      for (let i = 0; i < cols; i++) Y[k][i] = Math.max(t[i], 0.5 * t[i] + 0.25 * (t[(i + 1) % cols] + t[(i + cols - 1) % cols]));
+    }
+    // each yoke ring at least as high as the next one (no folds), nominal heights for lookups by y
+    for (let k = NY - 1; k >= 0; k--) {
+      let m = 0;
+      for (let i = 0; i < cols; i++) { Y[k][i] = Math.max(Y[k][i], Y[k + 1][i] + 0.004); m += Y[k][i]; }
+      ys[k] = Math.max(m / cols, ys[k + 1] + 0.004);
+    }
+    this._field = { key: `${cols}/${ringStep}`, ys, cz: CZ, r: R, Y, lift: LIFT, ny: NY, theta, cols, design: d };
     return this._field;
   }
   /** Pleat displacement (m) at angle theta and height y. */
@@ -302,9 +354,9 @@ export class Tailor {
   }
   /** Point of the robe field (+ extra offset) at ring k / column i. */
   fieldPoint(F, k, i, extra = 0) {
-    const th = F.theta[i % F.cols], y = F.ys[k];
-    const r = F.r[k][i % F.cols] + extra + this.pleat(F.design, th, y);
-    return [Math.sin(th) * r, y, F.cz[k] + Math.cos(th) * r];
+    const th = F.theta[i % F.cols], y = F.Y[k][i % F.cols];
+    const r = F.r[k][i % F.cols] + extra * (1 - 0.6 * F.lift[k]) + this.pleat(F.design, th, y);
+    return [Math.sin(th) * r, y + extra * F.lift[k], F.cz[k] + Math.cos(th) * r];
   }
   /** Interpolated field radius / centre at an arbitrary height (for layers with their own ring heights). */
   fieldAt(F, y, i) {
@@ -313,8 +365,11 @@ export class Tailor {
     while (k < ys.length - 2 && ys[k + 1] > y) k++;
     const t = clamp01((ys[k] - y) / Math.max(1e-6, ys[k] - ys[k + 1]));
     const th = F.theta[i % F.cols];
-    const r = lerp(F.r[k][i % F.cols], F.r[k + 1][i % F.cols], t) + this.pleat(F.design, th, y);
-    return { r, cz: lerp(F.cz[k], F.cz[k + 1], t), th };
+    const c = i % F.cols;
+    const r = lerp(F.r[k][c], F.r[k + 1][c], t) + this.pleat(F.design, th, y);
+    // actual height: yoke rings are not planar; above the neckline the surface continues straight up
+    const ya = lerp(F.Y[k][c], F.Y[k + 1][c], t) + Math.max(0, y - ys[0]);
+    return { r, cz: lerp(F.cz[k], F.cz[k + 1], t), th, y: ya, lift: lerp(F.lift[k], F.lift[k + 1], t) };
   }
 
   /** The robe itself (closed tube, collar to hem) with a turned-in hem. */
@@ -348,12 +403,12 @@ export class Tailor {
       const drop = o.edgeDrop ? o.edgeDrop(F.theta[i]) : 0;
       const y = lerp(o.yTop, o.yBottom - drop, t);
       const f = this.fieldAt(F, y, i);
-      let r = f.r + o.extra + o.flare * t;
+      let r = f.r + o.extra * (1 - 0.6 * f.lift) + o.flare * t;
       if (armHull && y < this.yShoulder + 0.03) {
         const h = hullRadius(armHull(y), 0, f.cz, Math.sin(f.th), Math.cos(f.th));
         r = Math.max(r, lerp(r, h + o.extra, smooth((this.yShoulder + 0.03 - y) / 0.04)));
       }
-      return [Math.sin(f.th) * r, y, f.cz + Math.cos(f.th) * r];
+      return [Math.sin(f.th) * r, f.y + o.extra * f.lift, f.cz + Math.cos(f.th) * r];
     }, (j, c) => panelUV(o.panel, lerp(o.uvRange ? o.uvRange[0] : 0, o.uvRange ? o.uvRange[1] : 1, c / n), j / (o.rows - 1)));
     orientOutward(part, (x, y, z) => [0, y, 0.02]);
     const dense = this.skinFor(part.pos, o.arms ? this.gridAll : this.gridTrunk, 4, o.remap);
@@ -391,13 +446,18 @@ export class Tailor {
       }
       return r;
     };
-    const s0 = -0.07 / L, s1 = style.length ?? 0.97;
+    const d0 = -0.03, s0 = d0 / L, s1 = style.length ?? 0.97;
     const rows = rings + 2;                                   // + cuff lining ring + inner ring
     const frames = [];
+    const rHole = Math.min(0.082, Math.max(0.058, thick(0.02))) + 0.008;
+    const cHole = [S[0] - sgn * 0.034, S[1] - 0.02, S[2]];
+    const wArm = (dd) => smooth((dd - d0) / 0.125);          // 0 = armhole (fixed to the chest) .. 1 = arm tube
     for (let j = 0; j < rings; j++) {
-      const t = j / (rings - 1), s = lerp(s0, s1, t);
-      const c = at(Math.max(0, s)), d = dirAt(Math.max(0, s));
-      if (s < 0) { c[0] += d[0] * s * L; c[1] += d[1] * s * L; c[2] += d[2] * s * L; }
+      const t = j / (rings - 1), s = lerp(s0, s1, t), dd = s * L, wa = wArm(dd);
+      const ca = at(Math.max(0, s)), da = dirAt(Math.max(0, s));
+      const c = [lerp(cHole[0], ca[0], wa), lerp(cHole[1], ca[1], wa), lerp(cHole[2], ca[2], wa)];
+      let d = [lerp(sgn, da[0], wa), lerp(-0.12, da[1], wa), lerp(0, da[2], wa)];
+      const dl = Math.hypot(...d); d = d.map((x) => x / dl);
       // frame: u = "down" (gravity projected), v = d x u
       let u = [0, -1, 0];
       const k = u[0] * d[0] + u[1] * d[1] + u[2] * d[2];
@@ -405,8 +465,9 @@ export class Tailor {
       const ul = Math.hypot(...u); u = u.map((x) => x / ul);
       const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
       const bell = Math.pow(clamp01((t - 0.25) / 0.75), 1.6);
-      const base = thick(clamp01(s)) + lerp(style.upper, 0.012, smooth(t * 2.2));
-      const ru = base + style.cuff * bell * 0.85, rv = base + style.cuff * bell * 1.2;     // wider front-to-back: hangs flat against the body
+      const tube = Math.min(thick(clamp01(s)), 0.07) + lerp(style.upper, 0.012, smooth(t * 2.2));
+      const base = lerp(rHole + style.upper * 0.3, tube, wa);
+      const ru = base + style.cuff * bell * 0.85, rv = base * lerp(0.94, 1, wa) + style.cuff * bell * 1.2;     // wider front-to-back: hangs flat against the body
       const drop = style.drop * bell;
       frames.push({ c: [c[0] + u[0] * drop, c[1] + u[1] * drop, c[2] + u[2] * drop], u, v, ru, rv, t });
     }
@@ -432,10 +493,10 @@ export class Tailor {
     for (let j = 0; j < rows; j++) {
       const t = j < rings ? j / (rings - 1) : 1, d = lerp(s0, s1, t) * L;
       const wFore = smooth((d - L1 + 0.045) / 0.09);
-      const wTop = 1 - smooth((d + 0.06) / 0.1);                 // inside the shoulder: follow the clavicle / chest
+      const wTop = 1 - wArm(d);                                  // armhole: follows the clavicle / chest
       for (let i = 0; i < cols; i++) {
         const o = (j * cols + i) * this.nb;
-        dense[o + iFore] = wFore; dense[o + iArm] = (1 - wFore) * (1 - wTop); dense[o + iSh] = (1 - wFore) * wTop * 0.6; dense[o + iSp] = (1 - wFore) * wTop * 0.4;
+        dense[o + iFore] = wFore; dense[o + iArm] = (1 - wFore) * (1 - wTop); dense[o + iSh] = (1 - wFore) * wTop * 0.55; dense[o + iSp] = (1 - wFore) * wTop * 0.45;
       }
     }
     return this.finishSkin(part, dense, 1);
@@ -506,31 +567,32 @@ export function tailorOutfit(ctx, design, detail) {
   const parts = [];
   parts.push(T.robe(d, cols, detail.ringStep));
   for (const side of ['Left', 'Right']) parts.push(T.sleeve(side, design.sleeves, detail.sleeveCols, detail.sleeveRings));
-  const yTop = T.yNeck + 0.012;
+  const yTop = T.robeField(d, cols).ys[0];
   // --- collar
   if (design.collar === 'band' || design.collar === 'high') {
     const h = design.collar === 'high' ? 0.055 : 0.03;
     parts.push(T.layer(d, cols, { name: 'collar', yTop: yTop + h, yBottom: yTop - 0.012, rows: 3, extra: 0.004, flare: -0.004, panel: PANELS.strip, uvRange: [0, 1],
       remap: null }));
   } else if (design.collar === 'cowl') {
-    // rolled cowl: a thick ring resting on the shoulders
-    const rows = detail.cols >= 24 ? 6 : 4;
+    // rolled cowl (a hood worn down): a thick roll resting on the shoulders around the neckline, fuller at the back
+    const rows = detail.cols >= 24 ? 7 : 4;
     const F = T.robeField(d, cols);
     const part = gridPart('cowl', rows, cols, true, (j, i) => {
-      const a = Math.PI * (j / (rows - 1)) * 1.15 - 0.25, th = F.theta[i];
-      const back = 0.5 - 0.5 * Math.cos(th);                 // 0 front .. 1 back: fuller at the back (hood bunch)
-      const y0 = yTop - 0.006 - 0.02 * back, f = T.fieldAt(F, y0, i);
-      const tube = 0.02 + 0.022 * back;
-      const r = f.r + 0.012 + tube * (0.55 + Math.sin(a)) * 0.9, y = y0 + tube * Math.cos(a) * 1.1 + 0.012;
-      return [Math.sin(th) * r, y, f.cz + Math.cos(th) * r - 0.012 * back];
+      const a = lerp(-2.2, 3.3, j / (rows - 1)), th = F.theta[i];      // around the roll: 0 = outward, PI/2 = up
+      const back = 0.5 - 0.5 * Math.cos(th);                             // 0 front .. 1 back
+      const f = T.fieldAt(F, yTop, i);
+      const tube = 0.019 + 0.017 * back;
+      const rc = f.r + 0.012 + tube * 0.5, yc = f.y + tube * 0.75 + 0.002;
+      const r = rc + Math.cos(a) * tube * 1.25, y = yc + Math.sin(a) * tube;
+      return [Math.sin(th) * r, y, f.cz + Math.cos(th) * r - 0.014 * back];
     }, (j, i) => panelUV(PANELS.cowl, i / cols, j / (rows - 1)));
-    orientOutward(part, (x, y, z) => [0, y - 0.01, 0]);
-    parts.push(T.finishSkin(part, T.skinFor(part.pos, T.gridAll, 4), 2));
+    orientOutward(part, (x, y, z) => { const l = Math.hypot(x, z) || 1, rr = T.neckRadius(Math.atan2(x, z)) + 0.03; return [x / l * rr, y, z / l * rr]; });
+    parts.push(T.finishSkin(part, T.skinFor(part.pos, T.gridTrunk, 4), 2));
   }
   // --- mantle (short shoulder cape over the arms)
   if (design.mantle) {
     const m = design.mantle;
-    parts.push(T.layer(d, cols, { name: 'mantle', yTop: yTop - 0.004, yBottom: m.yBottom ?? (T.yShoulder - 0.16), rows: detail.cols >= 24 ? 7 : 4, extra: 0.016, flare: 0.012, arms: true,
+    parts.push(T.layer(d, cols, { name: 'mantle', yTop: yTop - 0.004, yBottom: m.yBottom ?? (T.yShoulder - 0.16), rows: detail.cols >= 24 ? 7 : 4, extra: (design.sleeves.upper || 0.03) + 0.022, flare: 0.014, arms: true,
       panel: PANELS.layer, uvRange: [0, 1], edgeDrop: m.zig ? (th) => 0.035 * Math.abs(Math.sin(th * m.zig)) : null }));
   }
   // --- open coat over the robe
@@ -593,11 +655,13 @@ export function tailorOutfit(ctx, design, detail) {
         () => 0.007, PANELS.trouser, boxUV(0.7, bootTop - 0.06, T.yHip + 0.05)));
     }
   }
-  // --- which skin is covered (by body region and height)
-  const keepNeckY = T.yNeck - 0.025;
-  const hide = (r, y) => {
+  // --- which skin is covered: everything except head, neck, hands, forearms and the skin inside the neckline
+  const hide = (r, x, y, z) => {
     if (r === REGION.head || r === REGION.neck || r === REGION.hand || r === REGION.lowerarm) return false;
-    if (r === REGION.torso) return y < keepNeckY;
+    if (r === REGION.torso) {
+      const dz = z - T.neck.cz, rr = Math.hypot(x, dz);
+      return !(rr < T.neckRadius(Math.atan2(x, dz)) + 0.004 && y > T.yClav - 0.05);
+    }
     return true;
   };
   return { parts, hide, tailor: T };

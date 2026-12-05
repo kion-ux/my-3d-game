@@ -25,7 +25,13 @@ H.run('bosses', async () => {
         at(dx, dz) { const p = new T.Vector3(this.base.x + dx, 0, this.base.z + dz); p.y = g.terrain.heightAt(p.x, p.z); return p; },
         clear() { g.actors.clear(); g.projectiles?.clear?.(); g.pieces?.clearAll?.(); g.spells?.clear?.(); },
         phys() { const s = g.physics.stats(); return { bodies: s.bodies, colliders: s.colliders }; },
-        reset() { const G = window.__game, p = this.at(0, 0); G.teleport(p.x, p.y, p.z, 0); g.player.invulnerable = false; g.player.maxHp = g.player.hp = 1e5; g.player.alive = true; },
+        view(S, dist = 34) {
+        const G = window.__game, c = S.position, p = this.at(c.x - this.base.x + dist * 0.7, c.z - this.base.z + dist * 0.7);
+        G.teleport(p.x, p.y, p.z, 0);
+        const dx = c.x - p.x, dz = c.z - p.z, dy = c.y - p.y - 1.6, yaw = Math.atan2(-dx, -dz);
+        G.teleport(p.x, p.y, p.z, yaw); G.look(yaw, Math.atan2(dy, Math.hypot(dx, dz)) * 0.9);
+      },
+      reset() { const G = window.__game, p = this.at(0, 0); G.teleport(p.x, p.y, p.z, 0); g.player.invulnerable = false; g.player.maxHp = g.player.hp = 1e5; g.player.alive = true; },
         perf(n = 40) { let f = 0, a = 0; for (let i = 0; i < n; i++) { G.step(1, 1 / 72); f += g.frameMs; a += g.actors.stats().ms; } return { frameMs: +(f / n).toFixed(2), actorsMs: +(a / n).toFixed(3), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, stats: g.actors.stats() }; },
       };
     });
@@ -156,8 +162,10 @@ H.run('bosses', async () => {
         console.log('serpent free play', JSON.stringify(a));
         H.assert(a.kinds.length >= 2 && a.tel >= 1, 'serpent attacks with telegraphs');
         if (SHOTS) {
-          await t.eval(() => { const G = window.__game, g = G.game; S.attack = null; S.whip = null; S.mode = 'circle'; S.cool = 99; const p = B.at(0, 6); G.teleport(p.x, p.y, p.z, 0); G.look(0, 0.35); });
+          await t.eval(() => { const G = window.__game, g = G.game; S.attack = null; S.whip = null; S.mode = 'circle'; S.cool = 99; });
           await t.step(20, 1 / 36);
+          await t.eval(() => B.view(S));
+          await t.step(1);
           await t.shot('boss-serpent');
         }
         // tail cut: segments behind the cut fall as debris
@@ -187,7 +195,7 @@ H.run('bosses', async () => {
         H.assert(ph.phase === 2 && ph.events === 1, 'serpent phase 2');
         const perf = await t.eval(() => B.perf(40));
         console.log('serpent perf', JSON.stringify(perf));
-        if (SHOTS) { await t.eval(() => { const G = window.__game; const p = B.at(-4, 4); G.teleport(p.x, p.y, p.z, 0); G.look(0, 0.3); }); await t.step(30, 1 / 36); await t.shot('boss-serpent-phase2'); }
+        if (SHOTS) { await t.step(30, 1 / 36); await t.eval(() => B.view(S, 28)); await t.step(1); await t.shot('boss-serpent-phase2'); }
         const d = await t.eval(() => {
           const g = window.__game.game;
           g.worldFX.damage(S, 1e5, 'blast', g.player, S.center, null);

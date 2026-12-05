@@ -30,6 +30,7 @@ import { Bomber } from './Bomber.js';
 import { Knight, ShieldProp } from './Knight.js';
 import { Shaman } from './Shaman.js';
 import { Dummy } from './Dummy.js';
+import registerBosses from './registerBosses.js';
 
 /** Built-in creature types: [type name, class]. (colossus / rival / serpent are registered by src/actors of ACTORS-B.) */
 const BUILTIN = [['golem', Golem], ['guardian', Guardian], ['brute', Brute], ['wisp', Wisp], ['archer', Archer], ['bomber', Bomber],
@@ -60,6 +61,7 @@ export class Actors {
     lib.defineGeometry('fx.orb', orbGeometry(1, 2), 1);
     lib.defineGeometry('fx.flame', flameGeometry(1, 0.36, 10, 8), 1);
     for (const [name, cls] of BUILTIN) this.registerType(name, cls);
+    try { registerBosses(this); } catch (e) { g.reportError('actors.registerBosses', e); }   // rival, colossus, serpent
   }
 
   /** Register a creature class under a type name (see the header for the class contract). */

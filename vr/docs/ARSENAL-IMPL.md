@@ -177,3 +177,12 @@ readable silhouette, `desktopPitch` set if it must face forward on desktop (shie
 - `worldFX.impulse` damage is direct (not scaled by strength); `explode` never damages/knocks the owner unless `selfDamage/selfKnock`.
 - Projectiles: `onHit` runs after the built-in damage; return `'continue'` to keep flying; functions are dropped on broadcast
   (remote replays deal only base damage).
+
+
+## Addendum (lead, after the first batches)
+
+- `game.audio.prewarm(['fire_loop', ...])` renders sounds ahead of the background queue. Call it from `equip`
+  instead of the private `_ensureRaw` so the first `play()` of a loop does not spike.
+- `worldFX.shock(pos, r, dmg, owner, { pieces: false, ignite: false })` is the cheap form for repeated ticks
+  (no debris shove, no ignition). `worldFX.explode(pos, { ..., breakStatic: false })` shoves loose debris but
+  leaves structures standing; `pieces: false` touches combatants only.

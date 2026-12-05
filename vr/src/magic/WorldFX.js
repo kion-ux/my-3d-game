@@ -68,7 +68,8 @@ export class WorldFX {
       c.applyImpulse(_d);
     }
     // pieces & debris
-    g.pieces?.applyImpulseSphere?.(pos, radius * 1.15, force, { owner, damage: dmg, up: 0.35 });
+    // opts.pieces === false: combatants only; opts.breakStatic === false: shove loose debris but leave structures standing
+    if (opts.pieces !== false) g.pieces?.applyImpulseSphere?.(pos, radius * 1.15, force, opts.breakStatic === false ? { owner, damage: dmg, up: 0.35, breakStatic: false } : { owner, damage: dmg, up: 0.35 });
     if (opts.crater) this.crater(pos, radius * 0.75, opts.crater, { scorch: opts.fire ? 0.8 : 0.3 });
     if (opts.fire) this.heat(pos, radius * 0.9, opts.fire, owner);
     if (opts.cold) this.cold(pos, radius, opts.cold, owner);
@@ -149,7 +150,8 @@ export class WorldFX {
 
   /** Electric shock at a point: damages combatants in radius; wet targets and those standing in water take more,
    *  and water conducts: everyone in the same water body within 3x radius is hit too. Returns targets hit. */
-  shock(pos, radius, damage, owner = null) {
+  /** opts.pieces === false: do not shove debris; opts.ignite === false: no sparks-to-fire (cheap repeated ticks). */
+  shock(pos, radius, damage, owner = null, opts = null) {
     const g = this.game, t = g.terrain, hit = [];
     const inWater = t && t.isWater(pos.x, pos.z) && pos.y < t.waterLevel + 0.6;
     for (const c of g.combatants()) {
@@ -162,8 +164,8 @@ export class WorldFX {
       }
     }
     if (inWater) g.particles?.burst?.('shockHit', pos, 1.5);
-    g.pieces?.applyImpulseSphere?.(pos, radius * 0.6, 3, { owner, damage: damage * 0.5, breakStatic: false });
-    g.fire?.ignite?.(pos, radius * 0.3, 0.5, owner);
+    if (opts?.pieces !== false) g.pieces?.applyImpulseSphere?.(pos, radius * 0.6, 3, { owner, damage: damage * 0.5, breakStatic: false });
+    if (opts?.ignite !== false) g.fire?.ignite?.(pos, radius * 0.3, 0.5, owner);
     return hit;
   }
 

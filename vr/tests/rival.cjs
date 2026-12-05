@@ -6,7 +6,7 @@ const ONLY = (process.argv.find((a) => a.startsWith('only=')) || '').slice(5);
 const want = (k) => !ONLY || ONLY === k;
 
 H.run('rival', async () => {
-  const t = await H.start({ query: 'test&mode=sandbox' });
+  const t = await H.start({ query: 'test&mode=sandbox', width: 960, height: 540 });
   try {
     await t.step(30);
     const reg = await t.eval(async () => {

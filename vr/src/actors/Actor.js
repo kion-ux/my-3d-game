@@ -746,7 +746,7 @@ export class Actor {
     const list = this.sys.list, fly = this.def.flying;
     for (let i = 0; i < list.length; i++) {
       const o = list[i];
-      if (o === this || !o.alive || o.isProp || o.def.flying !== fly) continue;
+      if (o === this || !o.alive || o.isProp || !o.def || o.def.flying !== fly) continue;
       const ox = this.position.x - o.position.x, oz = this.position.z - o.position.z, d = Math.hypot(ox, oz), r = this.radius + o.radius + 0.45;
       if (d < r && d > 1e-3) { const k = (r - d) / (r * d); px += ox * k; pz += oz * k; }
     }

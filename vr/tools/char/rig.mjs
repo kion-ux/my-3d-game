@@ -12,7 +12,6 @@ export const PARTS = ['head', 'neck', 'chest', 'abdomen', 'pelvis', 'upperArmL',
 /** Bone definitions: { name, parent, head: joint name, tail: joint name, part } in parent-before-child order. */
 export function boneDefs() {
   const d = [];
-  const add = (name, parent, head, tail, part) => d.push({ name, parent, head: `${head}____head`.replace('____head____', '____'), tail, part });
   const H = (b) => `${b}____head`, T = (b) => `${b}____tail`;
   const def = (name, parent, headJoint, tailJoint, part) => d.push({ name, parent, head: headJoint, tail: tailJoint, part });
   def('Hips', null, H('root'), T('root'), 'pelvis');

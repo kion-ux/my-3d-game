@@ -122,7 +122,7 @@ H.run('net', async () => {
     const statsB = await netB(() => window.__game.game.net.stats());
     console.log('B hp after hit', hp1, 'B net', JSON.stringify(statsB), 'B damage log', JSON.stringify(await netB(() => window.__dmg)), 'ignored impact', await netB(() => window.__imp || 0), 'A out', JSON.stringify(await netA(() => window.__out)), 'B in', JSON.stringify(await netB(() => window.__in)));
     H.assert(hp1 < hp0, 'B took damage from A\'s fireball');
-    H.assert(hp0 - hp1 < 75, `fireball damage counted once (lost ${hp0 - hp1})`);
+    H.assert(hp0 - hp1 < 30, `fireball damage counted once (lost ${hp0 - hp1})`);
 
     // ---------------------------------------------------------------- kill → host scoreboard
     await netB(() => { window.__game.game.player.hp = 4; });

@@ -406,7 +406,7 @@ export class Tailor {
       const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
       const bell = Math.pow(clamp01((t - 0.25) / 0.75), 1.6);
       const base = thick(clamp01(s)) + lerp(style.upper, 0.012, smooth(t * 2.2));
-      const ru = base + style.cuff * bell * 1.25, rv = base + style.cuff * bell * 0.8;
+      const ru = base + style.cuff * bell * 0.85, rv = base + style.cuff * bell * 1.2;     // wider front-to-back: hangs flat against the body
       const drop = style.drop * bell;
       frames.push({ c: [c[0] + u[0] * drop, c[1] + u[1] * drop, c[2] + u[2] * drop], u, v, ru, rv, t });
     }
@@ -537,14 +537,14 @@ export function tailorOutfit(ctx, design, detail) {
   if (design.coat) {
     const c = design.coat;
     parts.push(T.layer(d, cols, { name: 'coat', yTop: yTop - 0.02, yBottom: c.yBottom, rows: detail.cols >= 24 ? 12 : 6, extra: c.extra ?? 0.014, flare: 0.01,
-      a0: -Math.PI + 0, a1: Math.PI, panel: PANELS.layer, uvRange: [0, 1], gap: c.gap }));
+      a0: c.gap, a1: TAU - c.gap, panel: PANELS.layer, uvRange: [0, 1] }));
   }
   // --- tabard: front and back panels
   if (design.tabard) {
     const t = design.tabard;
-    for (const [a0, a1, u0, u1, nm] of [[-t.width, t.width, 0.25, 0.75, 'tabardF'], [Math.PI - t.width, Math.PI + t.width, 0.75, 1.25, 'tabardB']]) {
+    for (const [a0, a1, nm] of [[-t.width, t.width, 'tabardF'], [Math.PI - t.width, Math.PI + t.width, 'tabardB']]) {
       parts.push(T.layer(d, cols, { name: nm, yTop: yTop - 0.015, yBottom: t.yBottom, rows: detail.cols >= 24 ? 11 : 5, extra: 0.013, a0, a1, panel: PANELS.layer,
-        uvRange: nm === 'tabardF' ? [0.05, 0.45] : [0.55, 0.95], edgeDrop: (th) => 0.05 * Math.cos((Math.atan2(Math.sin(th), Math.cos(th)) - (nm === 'tabardF' ? 0 : Math.PI)) / t.width * Math.PI / 2 * 0.999) ** 2 }));
+        uvRange: nm === 'tabardF' ? [0.05, 0.45] : [0.55, 0.95] }));
     }
   }
   // --- cape on the back
@@ -593,13 +593,11 @@ export function tailorOutfit(ctx, design, detail) {
         () => 0.007, PANELS.trouser, boxUV(0.7, bootTop - 0.06, T.yHip + 0.05)));
     }
   }
-  // --- which skin vertices are covered
-  const reg = ctx.regions, pos = ctx.pos;
+  // --- which skin is covered (by body region and height)
   const keepNeckY = T.yNeck - 0.025;
-  const hide = (v) => {
-    const r = reg[v];
+  const hide = (r, y) => {
     if (r === REGION.head || r === REGION.neck || r === REGION.hand || r === REGION.lowerarm) return false;
-    if (r === REGION.torso) return pos[v * 3 + 1] < keepNeckY;
+    if (r === REGION.torso) return y < keepNeckY;
     return true;
   };
   return { parts, hide, tailor: T };

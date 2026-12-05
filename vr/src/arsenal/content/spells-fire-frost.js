@@ -59,6 +59,17 @@ function consumeUlt(o) {
   if (!o) return;
   if (typeof o.addUlt === 'function') o.addUlt(-1); else if (o.ult !== undefined) o.ult = 0;
 }
+/**
+ * Render this def's procedural sounds at equip time (outside the frame loop). Audio renders every sound in the
+ * background after boot; this only matters right after loading (and in headless tests), where the first play()
+ * of a loop would otherwise render it synchronously mid-frame. Uses Audio._ensureRaw (no public prewarm yet).
+ */
+const WORLD_SND = ['explosion_small', 'explosion_big', 'stone_break', 'wood_break', 'glass_break', 'stone_hit', 'wood_hit'];
+function warmSounds(ctx, names) {
+  const a = ctx.game.audio;
+  if (!a || typeof a._ensureRaw !== 'function') return;
+  try { for (const n of names) a._ensureRaw(n); for (const n of WORLD_SND) a._ensureRaw(n); } catch (e) { /* audio optional */ }
+}
 const P_OPTS = (o) => ({ dir: new THREE.Vector3(0, 1, 0), spread: 0.5, speed: [0.5, 2], size: [0.1, 0.2], life: [0.3, 0.6], ...o });
 
 // ===================================================================================== creeping_blaze
@@ -138,6 +149,7 @@ function blazeEnd(e) {
 const creepingBlaze = {
   id: 'creeping_blaze',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['fireball_cast', 'fire_loop', 'fizzle']); },
   press(ctx) { ctx.state.armed = true; ctx.state.charge = 0.2; },
   hold(ctx, dt) {
     const st = ctx.state; if (!st.armed) return;
@@ -199,6 +211,7 @@ function leapEnd(ctx) {
 const blastLeap = {
   id: 'blast_leap',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['whoosh', 'fireball_cast']); },
   unequip(ctx) { leapEnd(ctx); },
   press(ctx) {
     const g = ctx.game, st = ctx.state, o = ctx.owner;
@@ -330,6 +343,7 @@ function peonyBombHit(p, hit) {
 const firePeony = {
   id: 'fire_peony',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['fireball_fly', 'fireball_cast', 'whoosh']); },
   press(ctx) { ctx.state.armed = true; ctx.state.charge = 0.2; },
   hold(ctx) {
     const st = ctx.state; if (!st.armed) return;
@@ -481,6 +495,7 @@ function magmaSlab(fc, point) {
 const magmaPour = {
   id: 'magma_pour',
   costMode: 'channel',
+  equip(ctx) { warmSounds(ctx, ['fire_loop', 'fireball_cast', 'fizzle', 'splash']); },
   ...channel({
     interval: MAGMA.interval, sound: 'fire_loop', volume: 0.5, pitch: () => 0.55,
     onStart(ctx) { ctx.sound('fireball_cast', null, { volume: 0.4, pitch: 0.5 }); },
@@ -531,6 +546,7 @@ function rimeSpeed(ctx) {
 const rimeStride = {
   id: 'rime_stride',
   costMode: 'channel',
+  equip(ctx) { warmSounds(ctx, ['frost_loop', 'freeze']); },
   ...channel({
     interval: RIME.interval, sound: 'frost_loop', volume: 0.5,
     pitch: (ctx) => 0.75 + Math.min(0.7, rimeSpeed(ctx) * 0.06),
@@ -684,6 +700,7 @@ function ballEnd(e, reason) {
 const avalancheBall = {
   id: 'avalanche_ball',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['earth_rumble', 'whoosh', 'ice_crack', 'hammer_hit', 'fizzle', 'splash']); },
   press(ctx) { ctx.state.armed = true; ctx.state.charge = 0.2; },
   hold(ctx, dt) {
     const st = ctx.state; if (!st.armed) return;
@@ -804,6 +821,7 @@ function blockEnd(e, reason) {
 const glacialCage = {
   id: 'glacial_cage',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['freeze', 'ice_crack']); },
   press(ctx) {
     const g = ctx.game, o = ctx.owner;
     const desk = desktop(ctx) && g.rig;
@@ -955,6 +973,7 @@ function icicleEnd(e) {
 const icicleFall = {
   id: 'icicle_fall',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['ice_crack', 'whoosh', 'freeze']); },
   press(ctx) {
     const st = ctx.state;
     st.on = true; st.n = 3; st.charge = 0.1;
@@ -1142,6 +1161,7 @@ const wzhWave = (ctx) => arsenalOf(ctx.game)?.entities.find('white_zero_hour', c
 const whiteZeroHour = {
   id: 'white_zero_hour',
   costMode: 'cast',
+  equip(ctx) { warmSounds(ctx, ['freeze', 'gust', 'fusion_charge', 'ice_crack']); },
   press(ctx) {
     const st = ctx.state, e = wzhWave(ctx);
     if (e && !e.data.shattered && e.age > 0.25) {           // second press: snap

@@ -19,9 +19,9 @@ function loadPlaywright() {
  * Run texture jobs. jobs: [{ kind, out (file name), type, quality, ...}] ; outDir: where files are written.
  * Jobs whose output exists with the same job hash are skipped unless force (dependencies of 'lod' jobs are re-run).
  */
-export async function bakeTextures(jobs, outDir, { force = false, log = () => {} } = {}) {
+export async function bakeTextures(jobs, outDir, { force = false, log = () => {}, cacheFile = path.join(outDir, '..', '.texcache.json') } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
-  const cacheFile = path.join(outDir, '.cache.json');
+  fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch (e) { cache = {}; }
   const painter = fs.readFileSync(path.join(HERE, 'texpaint.js'), 'utf8');

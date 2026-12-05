@@ -82,11 +82,11 @@ function warm(ctx, names) {
 const stopLoop = (h) => { try { h?.stop?.(0.2); } catch (e) { /* ignore */ } };
 
 // ===================================================================================================== thunder_stake
-// Deviations: discharge tick 6 shock dmg (spec 8) so a target standing in the field for the whole 6 s takes about
-// 50 instead of 70; the arc between two stakes ticks with the discharge (every 0.7 s, 6 dmg). Throw speed =
+// Deviations: discharge tick 5 shock dmg (spec 8) so a target standing in the field for the whole 6 s takes about
+// 40 instead of 70; the arc between two stakes ticks with the discharge (every 0.7 s, 6 dmg). Throw speed =
 // max(20, hand speed × 2.2) (desktop: 22 + mouse flick). Sounds 'lightning' (thunder_small / zap n/a).
 // The stake follows an impaled combatant until it dies. End pop: radius 3, 8 dmg.
-const STAKE = { life: 6, tick: 0.7, R: 5, Rwet: 9, dmg: 6, arc: 14, arcDmg: 6, hit: 16 };
+const STAKE = { life: 6, tick: 0.7, R: 5, Rwet: 9, dmg: 5, arc: 14, arcDmg: 6, hit: 16 };
 let _arcCtx = null;
 const _arcHit = (c, p) => { hurt(_arcCtx, c, STAKE.arcDmg, 'shock', p, null); burst(_arcCtx.game, 'shockHit', p, 0.4); };
 
@@ -334,9 +334,9 @@ const stormPearl = {
   },
   model: makeModel((b) => {
     b.paint('#2e2a40', 0, 0.4).torus(0.042, 0.009, [0, 0, 0.03], [0, 0, 0], Math.PI * 2, 18, 6);       // wrist band
-    b.paint('#f2eeff', 1.4, 0.6).sphere(0.034, [0, 0.055, -0.06]);                                      // pearl
-    b.paint('#b9a6ff', 0.9, 0.4).torus(0.05, 0.003, [0, 0.055, -0.06], [0.6, 0.3, 0], Math.PI * 2, 18, 4)
-      .torus(0.05, 0.003, [0, 0.055, -0.06], [-0.5, 1.2, 0], Math.PI * 2, 18, 4);
+    b.paint('#f2eeff', 1.4, 0.6).sphere(0.05, [0, 0.07, -0.07]);                                      // pearl
+    b.paint('#b9a6ff', 0.9, 0.4).torus(0.07, 0.004, [0, 0.07, -0.07], [0.6, 0.3, 0], Math.PI * 2, 18, 4)
+      .torus(0.07, 0.004, [0, 0.07, -0.07], [-0.5, 1.2, 0], Math.PI * 2, 18, 4);
     b.paint('#6a5a9a', 0.2, 0.5).rod([0, 0.01, -0.03], [0, 0.03, -0.05], 0.006, 0.004, 6);
   }),
 };
@@ -464,14 +464,14 @@ const thundercloud = {
     g.audio?.play?.('gust', pl.origin, { volume: 0.6, pitch: 0.7 });
   },
   model: makeModel((b) => {
-    b.paint('#4a4658', 0, 0.2)
-      .sphere(0.045, [0, 0.07, -0.05], [1.2, 0.65, 1])
-      .sphere(0.035, [0.045, 0.075, -0.03], [1.1, 0.7, 1])
-      .sphere(0.034, [-0.045, 0.072, -0.06], [1.1, 0.7, 1])
-      .sphere(0.03, [0.02, 0.095, -0.08], [1, 0.7, 1])
-      .sphere(0.032, [-0.02, 0.1, -0.02], [1, 0.7, 1]);
-    b.paint('#b9a6ff', 1.3, 0.3).sphere(0.018, [0, 0.07, -0.05]);
-    b.paint('#d6c8ff', 1.0, 0.3).path([[0.0, 0.05, -0.05], [0.012, 0.03, -0.05], [-0.006, 0.015, -0.05], [0.006, -0.005, -0.05]], 0.003, 0.002, 4, false);
+    b.paint('#4a4658', 0.05, 0.2)
+      .sphere(0.08, [0, 0.12, -0.07], [1.25, 0.65, 1])
+      .sphere(0.06, [0.08, 0.12, -0.04], [1.1, 0.7, 1])
+      .sphere(0.06, [-0.08, 0.12, -0.09], [1.1, 0.7, 1])
+      .sphere(0.05, [0.03, 0.16, -0.12], [1, 0.7, 1])
+      .sphere(0.055, [-0.03, 0.165, -0.02], [1, 0.7, 1]);
+    b.paint('#b9a6ff', 1.4, 0.3).sphere(0.03, [0, 0.11, -0.07]);
+    b.paint('#d6c8ff', 1.2, 0.3).path([[0.0, 0.08, -0.07], [0.02, 0.05, -0.07], [-0.01, 0.03, -0.07], [0.01, 0.0, -0.07]], 0.005, 0.003, 4, false);
   }),
 };
 function g_marker(ctx, pos) { if (ctx.local) glow(ctx, _h.copy(pos).addScaledVector(_up, 0.15), 0.6, COL.cloud, 0.6, 0.3); }
@@ -758,11 +758,11 @@ const risingGale = {
     g.audio?.play?.('gust', pl.origin, { volume: 0.9, pitch: 0.7 });
   },
   model: makeModel((b) => {
-    b.paint('#3c6a58', 0, 0.3).cyl(0.03, 0.022, 0.02, [0, 0.005, -0.03], [0, 0, 0], 12);               // palm disc
+    b.paint('#3c6a58', 0, 0.3).cyl(0.05, 0.035, 0.025, [0, 0.01, -0.04], [0, 0, 0], 14);               // palm disc
     const pts = [];
-    for (let i = 0; i <= 14; i++) { const a = i * 0.75, r = 0.028 - i * 0.0012; pts.push([Math.cos(a) * r, 0.02 + i * 0.008, -0.03 + Math.sin(a) * r]); }
-    b.paint('#cdf5e0', 0.9, 0.4).path(pts, 0.005, 0.002, 5, false);                                       // rising spiral
-    b.paint('#e8fff4', 1.0, 0.3).sphere(0.008, [0, 0.14, -0.03]);
+    for (let i = 0; i <= 18; i++) { const a = i * 0.75, r = 0.05 - i * 0.0018; pts.push([Math.cos(a) * r, 0.03 + i * 0.011, -0.04 + Math.sin(a) * r]); }
+    b.paint('#cdf5e0', 1.0, 0.4).path(pts, 0.008, 0.003, 5, false);                                      // rising spiral
+    b.paint('#e8fff4', 1.2, 0.3).sphere(0.012, [0, 0.24, -0.04]);
   }),
 };
 

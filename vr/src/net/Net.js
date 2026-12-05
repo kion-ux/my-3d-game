@@ -566,10 +566,10 @@ export class Net {
   _applyIncomingDamage() {
     if (!this._inDmg.length) return;
     const t = this._clock, g = this.game, p = g.player;
-    for (let i = this._inDmg.length - 1; i >= 0; i--) {
+    for (let i = 0; i < this._inDmg.length; i++) {       // arrival order (credit is consumed first-come)
       const d = this._inDmg[i];
-      if (d.at > t) continue;
-      this._inDmg.splice(i, 1);
+      if (d.at > t) break;                                  // queued in order, same hold for all
+      this._inDmg.splice(i--, 1);
       let a = d.a;
       if (d.pl) this._lastCut = { plane: d.pl, hit: d.hi, t };
       const c = this._credit.get(d.from);

@@ -95,7 +95,8 @@ export function buildPrimitive(parts, opts = {}) {
       seen.set(key, i);
       P.push(part.pos[v * 3], part.pos[v * 3 + 1], part.pos[v * 3 + 2]);
       N.push(normals[v * 3], normals[v * 3 + 1], normals[v * 3 + 2]);
-      let u = part.uvs[t * 2], w = 1 - part.uvs[t * 2 + 1];      // glTF convention: v down
+      let u = part.uvs[t * 2], w = part.uvGL ? part.uvs[t * 2 + 1] : 1 - part.uvs[t * 2 + 1];      // glTF convention: v down
+      if (part.uvX) { u = u * part.uvX[0] + part.uvX[2]; w = w * part.uvX[1] + part.uvX[3]; }
       if (xf) { u = u * xf[0] + xf[2]; w = w * xf[1] + xf[3]; }
       UV.push(u, w);
       for (let k = 0; k < 4; k++) { J.push(part.skin.j[v * 4 + k]); W.push(part.skin.w[v * 4 + k]); }
@@ -159,6 +160,38 @@ export function mergePrimitives(prims) {
     targets.push({ POSITION: out });
   }
   return { attributes, indices, targets, vertexCount: total, triCount: ni / 3, groups };
+}
+
+/**
+ * Vertex-clustering decimation (for distant LODs of hair): vertices in the same grid cell are merged, degenerate
+ * faces dropped. Face-varying UVs are kept per corner. Returns a new part (triangles).
+ */
+export function clusterDecimate(part, cell) {
+  const nv = part.pos.length / 3, cellOf = new Map(), map = new Int32Array(nv), sum = [], cnt = [];
+  for (let v = 0; v < nv; v++) {
+    const k = `${Math.floor(part.pos[v * 3] / cell)},${Math.floor(part.pos[v * 3 + 1] / cell)},${Math.floor(part.pos[v * 3 + 2] / cell)}`;
+    let c = cellOf.get(k);
+    if (c === undefined) { c = sum.length / 3; cellOf.set(k, c); sum.push(0, 0, 0); cnt.push(0); }
+    map[v] = c; sum[c * 3] += part.pos[v * 3]; sum[c * 3 + 1] += part.pos[v * 3 + 1]; sum[c * 3 + 2] += part.pos[v * 3 + 2]; cnt[c]++;
+  }
+  const nc = cnt.length, pos = new Float32Array(nc * 3), j = new Uint8Array(nc * 4), w = new Float32Array(nc * 4), best = new Float32Array(nc).fill(Infinity);
+  for (let c = 0; c < nc; c++) { pos[c * 3] = sum[c * 3] / cnt[c]; pos[c * 3 + 1] = sum[c * 3 + 1] / cnt[c]; pos[c * 3 + 2] = sum[c * 3 + 2] / cnt[c]; }
+  for (let v = 0; v < nv; v++) {
+    const c = map[v], d = Math.hypot(part.pos[v * 3] - pos[c * 3], part.pos[v * 3 + 1] - pos[c * 3 + 1], part.pos[v * 3 + 2] - pos[c * 3 + 2]);
+    if (d < best[c]) { best[c] = d; for (let k = 0; k < 4; k++) { j[c * 4 + k] = part.skin.j[v * 4 + k]; w[c * 4 + k] = part.skin.w[v * 4 + k]; } }
+  }
+  const sizes = [], verts = [], uvs = [];
+  let o = 0;
+  for (let f = 0; f < part.faceSizes.length; f++) {
+    const s = part.faceSizes[f];
+    for (let k = 1; k < s - 1; k++) {
+      const a = map[part.faceVerts[o]], b = map[part.faceVerts[o + k]], c = map[part.faceVerts[o + k + 1]];
+      if (a === b || b === c || c === a) continue;
+      sizes.push(3); verts.push(a, b, c); uvs.push(part.faceUVs[o], part.faceUVs[o + k], part.faceUVs[o + k + 1]);
+    }
+    o += s;
+  }
+  return { ...part, pos, skin: { j, w }, morphs: null, normals: null, faceSizes: Uint8Array.from(sizes), faceVerts: Uint32Array.from(verts), faceUVs: Uint32Array.from(uvs) };
 }
 
 /** Uniform-grid spatial index over points (metres) for nearest-neighbour queries (weight transfer, snapping). */

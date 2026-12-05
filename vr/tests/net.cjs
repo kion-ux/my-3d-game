@@ -107,6 +107,7 @@ H.run('net', async () => {
       c.ctx.right.cast(o, d, 1, { speed: 24 });
       return { remoteHp: r.hp, dist: o.distanceTo(r.center) };
     });
+    await netB(() => { const g = window.__game.game; window.__dmg = []; g.events.on('damage', (e) => { if (e.target === g.player) window.__dmg.push([+e.amount.toFixed(1), e.type, e.source?.kind || null, g.net._applyingNet]); }); g.events.on('kill', (e) => { if (e.target === g.player) window.__dmg.push(['KILL', e.type || null, e.source?.kind || null]); }); });
     const hp0 = await netB(() => window.__game.game.player.hp);
     const c1 = await castAtB();
     console.log('cast 1', JSON.stringify(c1), 'B hp before', hp0);
@@ -115,7 +116,7 @@ H.run('net', async () => {
     await stepBoth(12);
     const hp1 = await netB(() => window.__game.game.player.hp);
     const statsB = await netB(() => window.__game.game.net.stats());
-    console.log('B hp after hit', hp1, 'B net', JSON.stringify(statsB));
+    console.log('B hp after hit', hp1, 'B net', JSON.stringify(statsB), 'B damage log', JSON.stringify(await netB(() => window.__dmg)));
     H.assert(hp1 < hp0, 'B took damage from A\'s fireball');
     H.assert(hp0 - hp1 < 75, `fireball damage counted once (lost ${hp0 - hp1})`);
 

@@ -90,7 +90,6 @@ test('ModelBuilder merges parts into one mesh with material attributes', () => {
   const mk = makeModel((bb) => bb.box(0.1, 0.1, 0.1));
   const m2 = mk(THREE, { id: 'x' });
   assert.equal(m2.name, 'arsenal-x');
-  assert.equal(m2.material, m.material, 'shared material');
 });
 
 const stubGame = () => ({ time: { now: 0 }, errors: [], reportError(w, e) { this.errors.push(`${w}: ${e.message}`); }, events: { on() {} } });

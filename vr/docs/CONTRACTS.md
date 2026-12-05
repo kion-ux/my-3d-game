@@ -309,6 +309,25 @@ worldgen.build(seed) worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure 
 worldgen.spawnPoints {player, duel:[a,b], pveEnemy:[...], online:[...]}  worldgen.arenaCenter
 ```
 
+### 12.00 Modes — implemented API (`src/modes/`)
+```
+modes.start(id, opts)  modes.current {id}  modes.update(dt)  modes.allowsAutoRespawn()  modes.spawnPointFor(c)
+modes.register(id, Class) / has(id) / ids   modes.restart(extra)   modes.points()   modes.resetWorld()
+modes.teleportPlayer(pos, yaw, respawn)   modes.hud (ModeHud)   modes.rivals   modes.worldDirty
+modes.record(key) / setRecord(key, v, higherIsBetter)      events: 'mode:start' {mode}, 'mode:end' {mode, result}
+opts: pve {difficulty, setup, wave, restTime}  duel {rival, rivalId, setup, browse, roundTime}
+      online {killsToWin=5, timeLimit=360, fromNet}  sandbox {infiniteMana, dummies, hints}   URL: difficulty, wave, rival
+hud.set({title, sub, lives, score, timer})  hud.setBoss(actor|null, {name, color})  hud.reset()
+   boss bar reads actor.boss {name, hp, maxHp, phase, parts[]} when present, else hp/maxHp
+Extra modes (tutorial, challenges): subclass Mode (static id; enter/exit/update/onKill/onDamage/onPlayerDeath/onRespawn/
+   onBoss) and register them from src/modes/registerExtra.js: `export default function (modes, game) { modes.register(id, C) }`
+Actors side: rivals honour actor.passive / setPassive(b) during countdowns and accept spawn opts {team:'rival', rivalId,
+   difficulty, name}; bosses emit 'boss:start|phase|partDestroyed|end' {actor} and expose actor.boss.
+Net side: peers call modes.start('online', {fromNet:true}); end with modes.current.endMatch?.({players, reason}) or emit
+   'net:matchEnd'; OnlineMode reads net.players [{id, name, isHost, isLocal, kills, deaths}], net.isHost, net.matchTime,
+   net.startMatch().   progress.note names used by modes: waveClear, duelWin, duelLoss.
+```
+
 ### 12.0 WorldGen — implemented API (`src/world/WorldGen.js`, `src/world/blueprints/`)
 ```
 await worldgen.build(seed)   re-entrant; sets player.spawnPoint (title knoll with no mode / mode=title, else plaza)

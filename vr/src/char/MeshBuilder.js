@@ -49,18 +49,19 @@ export class MeshBuilder {
   loft(rings, opts = {}) {
     const n = opts.n ?? 12, mat = opts.mat ?? 0;
     const a0 = opts.a0 ?? 0, a1 = opts.a1 ?? Math.PI * 2;
-    const closed = Math.abs(a1 - a0 - Math.PI * 2) < 1e-6 && !opts.thetas;
+    const closed = opts.closed ?? (Math.abs(a1 - a0 - Math.PI * 2) < 1e-6 && !opts.thetas);
     const cols = n + 1, start = this.count, i0 = this.idx.length;
     const rows = [];
     for (let r = 0; r < rings.length; r++) {
       const R = rings[r], row = this.count; rows.push(row);
-      let arc = 0, px = 0, py = 0;
+      let arc = 0, px = 0, py = 0, pz = 0;
       for (let j = 0; j < cols; j++) {
         const th = opts.thetas ? opts.thetas[j] : a0 + (a1 - a0) * j / n;
-        const q = R.f(th);
-        if (j > 0) arc += Math.hypot(q[0] - px, q[1] - py);
-        px = q[0]; py = q[1];
-        const x = R.c[0] + R.u[0] * q[0] + R.v[0] * q[1], y = R.c[1] + R.u[1] * q[0] + R.v[1] * q[1], z = R.c[2] + R.u[2] * q[0] + R.v[2] * q[1];
+        let x, y, z;
+        if (R.p) { const q = R.p(th); x = q[0]; y = q[1]; z = q[2]; }       // free-form ring: absolute points
+        else { const q = R.f(th); x = R.c[0] + R.u[0] * q[0] + R.v[0] * q[1]; y = R.c[1] + R.u[1] * q[0] + R.v[1] * q[1]; z = R.c[2] + R.u[2] * q[0] + R.v[2] * q[1]; }
+        if (j > 0) arc += Math.hypot(x - px, y - py, z - pz);
+        px = x; py = y; pz = z;
         const color = typeof R.color === 'function' ? R.color(th) : R.color;
         const w = typeof R.w === 'function' ? R.w(th) : R.w;
         this.vert(x, y, z, arc, opts.band ? r / (rings.length - 1) : (R.vv ?? 0), color, mat, w);
@@ -76,9 +77,9 @@ export class MeshBuilder {
     // caps (triangle fans to the ring centre)
     const cap = (r, flip) => {
       const R = rings[r], color = typeof R.color === 'function' ? R.color(0) : R.color, w = typeof R.w === 'function' ? R.w(0) : R.w;
-      const q = R.f(0), q2 = R.f(Math.PI);
-      const ca = (q[0] + q2[0]) / 2, cb = (q[1] + q2[1]) / 2;
-      const ci = this.vert(R.c[0] + R.u[0] * ca + R.v[0] * cb, R.c[1] + R.u[1] * ca + R.v[1] * cb, R.c[2] + R.u[2] * ca + R.v[2] * cb, 0, R.vv ?? 0, color, mat, w);
+      let cx = 0, cy = 0, cz = 0;
+      for (let j = 0; j < n; j++) { cx += this.pos[(rows[r] + j) * 3] / n; cy += this.pos[(rows[r] + j) * 3 + 1] / n; cz += this.pos[(rows[r] + j) * 3 + 2] / n; }
+      const ci = this.vert(cx, cy, cz, 0, R.vv ?? 0, color, mat, w);
       for (let j = 0; j < n; j++) { if (flip) this.idx.push(ci, rows[r] + j + 1, rows[r] + j); else this.idx.push(ci, rows[r] + j, rows[r] + j + 1); }
     };
     if (opts.capStart) cap(0, true);
@@ -95,6 +96,16 @@ export class MeshBuilder {
     }
     if ((vote < 0) !== !!opts.flip) for (let t = i0; t < this.idx.length; t += 3) { const s = this.idx[t + 1]; this.idx[t + 1] = this.idx[t + 2]; this.idx[t + 2] = s; }
     return rows;
+  }
+
+  /** Triangle fan (flat patch) facing `face` ([x,y,z]): centre + rim points, each { p:[x,y,z], uv:[u,v] }. */
+  fan(center, rim, face, color, mat, bones) {
+    const ci = this.vert(center.p[0], center.p[1], center.p[2], center.uv[0], center.uv[1], color, mat, bones);
+    const first = this.count;
+    for (const r of rim) this.vert(r.p[0], r.p[1], r.p[2], r.uv[0], r.uv[1], color, mat, bones);
+    _a.fromArray(rim[0].p).sub(_c.fromArray(center.p)); _b.fromArray(rim[1].p).sub(_c);
+    const ccw = _n.crossVectors(_a, _b).dot(_c.fromArray(face)) > 0;
+    for (let j = 0; j < rim.length; j++) { const a = first + j, b = first + (j + 1) % rim.length; if (ccw) this.idx.push(ci, a, b); else this.idx.push(ci, b, a); }
   }
 
   /**

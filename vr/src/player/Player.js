@@ -75,7 +75,7 @@ export class Player {
     this.position.copy(pos);
     const y = this.game.terrain ? Math.max(pos.y, this.game.terrain.heightAt(pos.x, pos.z)) : pos.y;
     this.position.y = y + 0.05;
-    this.vy = 0; this.extVel.set(0, 0, 0);
+    this.vy = 0; this.extVel.set(0, 0, 0); this.velocity.set(0, 0, 0);
     this.noFallDamageUntil = Math.max(this.noFallDamageUntil, (this.game.time?.now ?? 0) + 0.5);
     if (yaw !== undefined) {
       // rotate dolly so the head faces yaw

@@ -126,6 +126,10 @@ H.run('modes', async () => {
       await adv(3.6);
       s = await M(() => window.__mt.mode());
       H.assert(s.enemies === 4 && s.pending === 0, `wave 1 spawned 4 enemies (${s.enemies})`);
+      await M(() => window.__mt.render(true)); await t.step(20);
+      const perf = await t.state();
+      console.log(`perf pve wave 1 (flat): frame ${perf.frameMs.toFixed(1)} ms, draw calls ${perf.draw.calls}, actors ${perf.actors}`);
+      await M(() => window.__mt.render(false));
       H.assert(s.objective === '残り敵: 4', `objective chip (${s.objective})`);
       const far = await M(() => { const g = window.__mt.g; return window.__mt.enemies().map((a) => a.position.distanceTo(g.player.position)); });
       H.assert(far.every((d) => d > 8 && d < 45), `enemies spawn at a fair distance (${far.map((d) => d.toFixed(0))})`);
@@ -295,7 +299,7 @@ H.run('modes', async () => {
     s = await M(() => window.__mt.mode());
     H.assert(s.id === 'title' && s.top === 'main', 'unknown mode id falls back to the title');
     const end = await M(() => window.__mt.leak());
-    console.log('final', JSON.stringify(end), 'fakes used', await M(() => window.__mt.fakes));
+    console.log('final', JSON.stringify(end), 'fakes used', await M(() => window.__mt.fakes), 'last world reset ms', await M(() => Math.round(window.__mt.g.modes.lastResetMs || 0)));
     H.assert(end.actors === 0 && end.bodies === base.bodies && end.pieces === base.pieces, `clean after all modes (bodies ${end.bodies}/${base.bodies})`);
     await noErrors('all modes');
   } finally { await t.close(); }

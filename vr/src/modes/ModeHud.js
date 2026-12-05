@@ -1,7 +1,7 @@
 // Match HUD owned by the modes: a top-centre line (wave / round, sub text, lives, duel round pips, timer) and a
 // boss / rival health bar with part segments. Self-contained so src/ui needs no boss-bar API:
 //   flat mode: DOM inside #hud-root (hidden automatically in XR by the UI stylesheet)
-//   XR:        one canvas panel ~3 m ahead, above the eye line, following head yaw lazily (1 draw call, no depth test),
+//   XR:        one canvas panel ~3 m ahead, 13°–25° above the eye line, following head yaw lazily (1 draw call, no depth test),
 //              fading out while a menu panel is open. Redrawn only when its content changes (max 10 Hz).
 // API: hud.set({ title, sub, lives:{n,max}|null, score:{left:{name,wins,max}, right:{...}}|null, timer: seconds|null })
 //      hud.setBoss(actor|null, { name, color })   (actor.boss = {name,hp,maxHp,phase,parts[]} is used when present)
@@ -44,7 +44,7 @@ export class ModeHud {
     this.data = { title: '', sub: '', lives: null, score: null, timer: null };
     this.bossActor = null; this.bossOpts = null;
     this._sig = ''; this._redrawT = 0;
-    this._yaw = 0; this._vis = 0; this._frame = -1; this._lastReal = 0;
+    this._yaw = 0; this._vis = 0; this._frame = -1; this._lastReal = 0; this._deadTicks = 0; this._snap = true;
     this.plane = null; this.dom = null;
   }
 
@@ -79,7 +79,7 @@ export class ModeHud {
   set(fields) { Object.assign(this.data, fields); }
 
   /** Track an actor's health as the boss / rival bar (null hides it). */
-  setBoss(actor, opts = null) { this.bossActor = actor || null; this.bossOpts = opts; }
+  setBoss(actor, opts = null) { this.bossActor = actor || null; this.bossOpts = opts; this._deadTicks = 0; }
 
   reset() {
     this.data.title = ''; this.data.sub = ''; this.data.lives = null; this.data.score = null; this.data.timer = null;
@@ -111,6 +111,14 @@ export class ModeHud {
   update(dt) {
     this._redrawT -= dt;
     if (this._redrawT > 0) return;
+    this._redrawT = 0.1;                 // poll at 10 Hz (no per-frame allocations)
+    // drop a boss bar whose actor was removed, or 2 s after it died
+    const a = this.bossActor;
+    if (a) {
+      const list = this.game.actors?.list;
+      if (a.alive === false) { if (++this._deadTicks > 20) this.setBoss(null); }
+      else if (a.kind === 'actor' && Array.isArray(list) && !list.includes(a)) this.setBoss(null);
+    }
     const m = this._model();
     const sig = JSON.stringify(m);
     const xr = this.game.rig.isXR;
@@ -118,7 +126,7 @@ export class ModeHud {
     this.plane.group.visible = xr && (show || this._vis > 0.02);
     this._show = show;
     if (sig === this._sig && xr === this._wasXR) return;
-    this._sig = sig; this._wasXR = xr; this._redrawT = 0.1;
+    this._sig = sig; this._wasXR = xr;
     if (xr) { if (show) this._draw(m); } else this._dom(m, show);
   }
 
@@ -208,7 +216,7 @@ export class ModeHud {
       }
     }
     pl.end();
-    pl.mesh.position.y = -usedH * MPP * 0.5;      // anchor the top edge
+    pl.mesh.position.y = usedH * MPP * 0.5;       // anchor the bottom edge (the bar nearest to the eye line stays put)
   }
 
   /** Per-frame placement (real time, also while paused): called from the mesh's onBeforeRender. */
@@ -227,7 +235,7 @@ export class ModeHud {
     if (this._snap || this._vis < 0.03) { this._snap = false; this._yaw = rig.headYaw; }
     else this._yaw += dy * Math.min(1, dt * (Math.abs(dy) > 0.6 ? 5 : 1.8));
     const h = rig.head;
-    pl.group.position.set(h.x - Math.sin(this._yaw) * 3, h.y + 1.15, h.z - Math.cos(this._yaw) * 3);
+    pl.group.position.set(h.x - Math.sin(this._yaw) * 3, h.y + 0.7, h.z - Math.cos(this._yaw) * 3);
     pl.group.rotation.set(0.28, this._yaw, 0, 'YXZ');
   }
 }

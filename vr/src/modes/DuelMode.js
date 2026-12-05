@@ -121,7 +121,12 @@ export class DuelMode extends Mode {
     this.sfx('summon', b.pos, { volume: 0.5 });
     this.after(1.4, () => {
       this._spawnRival();
-      this.countdown(3, { onDone: () => this._fight() });
+      if (this.rival) { this.countdown(3, { onDone: () => this._fight() }); return; }
+      // the rival type is not available in this build: leave gracefully
+      this.blockCasting(false);
+      this.toast('対戦相手を呼び出せません（準備中）', 3);
+      this.finish({ outcome: 'quit', mode: this.id, reason: 'no-rival' });
+      this.after(2.5, () => this.modes.start('title'));
     });
   }
 
@@ -143,14 +148,7 @@ export class DuelMode extends Mode {
 
   _fight() {
     const g = this.game;
-    if (this.ended) return;
-    if (!this.rival) {
-      // the rival type is not available in this build: leave gracefully
-      this.toast('対戦相手を呼び出せません（準備中）', 3);
-      this.finish({ outcome: 'quit', mode: this.id, reason: 'no-rival' });
-      this.after(2.5, () => this.modes.start('title'));
-      return;
-    }
+    if (this.ended || !this.rival) return;
     g.player.invulnerable = false;
     this._hold(false);
     this.setState('fight');

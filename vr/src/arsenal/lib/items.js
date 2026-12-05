@@ -1,6 +1,6 @@
 // Item + spell archetypes (factories returning def hooks; see weapons.js for the conventions).
 //   potion(o)   conjure on press, drink by bringing it to the mouth (desktop: hold), effect replicated
-//   bomb(o)     conjure (lit) on press, throw on release, explodes on impact (or after a fuse)
+//   bomb(o)     conjure (lit) on press, throw on release, explodes on impact
 //   scroll(o)   hold to unroll while aiming at the ground (marker preview), release when unrolled = area effect
 //   rune(o)     place a rune on the aimed surface (ghost ring while held); it triggers on proximity, re-arms, expires
 //   charm(o)    passive buff while equipped (both hands safe) and/or an activated timed buff
@@ -75,12 +75,11 @@ export function potion(o = {}) {
  * Thrown bomb (def costMode 'cast'). Press conjures it (lit wick: onLit glow), release throws it (hand velocity;
  * desktop: crosshair + flick). Replicated: execute spawns the projectile on every peer; onExplode(ctx, point, pl, p)
  * runs where it lands (execute ctx: ctx.authority honoured by kit.explode / kit.hurt).
- * Options: base 9, gain 1.6, maxSpeed 28, conjure 0.2, spawn [0,0.04,-0.05], fuse 0 (s after the throw; 0 = on
- * impact), projectile(ctx, pl) -> extra 'custom' options (default: style 'rock', radius 0.12, gravity 1),
+ * Options: base 9, gain 1.6, maxSpeed 28, conjure 0.2, spawn [0,0.04,-0.05], projectile(ctx, pl) -> extra 'custom' options (default: style 'rock', radius 0.12, gravity 1),
  * wick [x,y,z] grip-space point that glows/sparks while held.
  */
 export function bomb(o = {}) {
-  const cfg = { base: 9, gain: 1.6, maxSpeed: 28, conjure: 0.2, spawn: [0, 0.04, -0.05], fuse: 0, wick: [0, 0.1, 0], ...o };
+  const cfg = { base: 9, gain: 1.6, maxSpeed: 28, conjure: 0.2, spawn: [0, 0.04, -0.05], wick: [0, 0.1, 0], ...o };
   return {
     unequip(ctx) { show(ctx, 1); heldPose(ctx, 0); },
     press(ctx) { ctx.state.conj = 0; ctx.sound('fireball_cast', null, { volume: 0.25, pitch: 1.6 }); },
@@ -117,17 +116,10 @@ export function bomb(o = {}) {
       const opts = { style: 'rock', radius: 0.12, size: 0.12, gravity: 1, emissive: 0.3, color: ctx.def.color, life: 8, ...(cfg.projectile ? cfg.projectile(fctx, pl) : null) };
       let done = false;
       const boom = (p, point) => { if (done) return; done = true; try { cfg.onExplode?.(fctx, point, pl, p); } catch (e) { g.reportError(`${ctx.def.id}.onExplode`, e); } };
-      opts.onHit = (p, hit) => {
-        if (cfg.fuse > 0 && hit.kind === 'world') return undefined;     // fused bombs just land (no bounce count: they stop)
-        boom(p, hit.point); return undefined;
-      };
+      opts.onHit = (p, hit) => { boom(p, hit.point); return undefined; };
+      opts.authority = ctx.authority !== false;
       _v.copy(pl.dir).multiplyScalar(pl.power);
-      const p = P.spawn('custom', pl.origin, _v, ctx.owner, opts);
-      if (!p) return;
-      p.authority = ctx.authority !== false;
-      if (cfg.fuse > 0) {
-        arsenalOf(g)?.entities?.spawn(ctx, { key: `${ctx.def.id}:fuse`, cap: 4, life: cfg.fuse, data: { p }, update: (e) => (e.data.p.alive ? true : e.kill('expired')), end: (e) => { boom(e.data.p, e.data.p.pos); e.data.p.alive = false; } });
-      }
+      P.spawn('custom', pl.origin, _v, ctx.owner, opts);
     },
   };
 }

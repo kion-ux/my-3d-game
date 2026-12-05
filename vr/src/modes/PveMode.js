@@ -108,6 +108,10 @@ export class PveMode extends Mode {
     if (!actor) return;
     if (this.plan?.boss && (ENEMY_INFO[rec.type]?.boss || actor.boss)) {
       this.boss = actor;
+      if (!actor.boss && actor.type !== rec.type && typeof actor.maxHp === 'number') {
+        // the boss type is not registered in this build: its stand-in at least gets a boss-sized health pool
+        actor.maxHp = Math.max(actor.maxHp, 600 * this.diff.level); actor.hp = actor.maxHp;
+      }
       this.modes.hud.setBoss(actor, actor.boss ? null : { name: ENEMY_INFO[rec.type]?.name });
       try { this.game.ui?.setBoss?.(actor.boss || null); } catch (e) { /* optional */ }
     }

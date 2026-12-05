@@ -145,6 +145,7 @@ const hammer = {
 const LONGBOW_TIPS = { top: [0, 0.75, 0.085], bottom: [0, -0.75, 0.085] };
 const longbow = {
   id: 'distant_song_longbow',
+  desktopPitch: -0.9,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
   costMode: 'cast',
   ...bow({
     drawMin: 0.1, drawMax: 0.75, drawTime: 1, top: LONGBOW_TIPS.top, bottom: LONGBOW_TIPS.bottom, restZ: 0.1,
@@ -184,6 +185,7 @@ const longbow = {
 const MARK = { hits: 3, window: 2, damage: 18, dv: 5 };
 const pistol = {
   id: 'azure_flash_pistol',
+  desktopPitch: -1.0,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
   ...gun({
     muzzle: [0, 0.035, -0.2], speed: 95, ammo: 8, reload: 1.2, flick: 2.5, assist: 3,
     recoil: [0.03, 0.35, 0.5, 40], sound: 'gun_shot', pitch: 1.35, volume: 0.6, flash: '#9fd8ff',
@@ -231,6 +233,7 @@ const pistol = {
 // parried (ward hits from blades carry no attacker); the beam impulse is 5×charges m/s (spec 500 ÷ 100).
 const buckler = {
   id: 'afterglow_buckler',
+  desktopPitch: -1.05,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
   ...shield({
     radius: 0.32, offset: 0.1, parrySpeed: 1.5, parryWindow: 0.25, reflectSpeed: 1.5, reflectPower: 1.5, charges: 3,
     thrustSpeed: 2,
@@ -281,6 +284,7 @@ const BEAM_EXTRA = { beam: 1 };
 // the catch re-arms the throw immediately (keep the trigger held / release to rethrow).
 const boomerang = {
   id: 'swallow_boomerang',
+  desktopPitch: -0.5,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
   costMode: 'cast',
   ...thrown({
     base: 14, gain: 2, maxSpeed: 40, conjure: 0.12, spawn: [0, 0.02, -0.12],

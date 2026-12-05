@@ -129,12 +129,14 @@ export function throwVelocity(ctx, outDir, base = 10, gain = 1.6, maxSpeed = 40)
  * Desktop swing arcs (grip-space rotations, radians): the held model AND the blade test both follow them, so a
  * mouse click performs a real swept swing. [pitch0, yaw0, pitch1, yaw1, roll]
  */
+// The desktop visual grip (arms) holds the handle ~60° above the aim (sword "ready" stance), so the strike
+// arcs pitch the blade down to the horizontal (≈ -1 rad) while sweeping.
 export const ARCS = {
-  slash: [0.15, 1.25, -0.05, -1.35, -0.35],
-  backslash: [0.15, -1.25, -0.05, 1.35, 0.35],
-  chop: [1.35, 0.1, -1.0, -0.05, 0],
-  upper: [-0.95, -0.1, 1.2, 0.05, 0],
-  thrust: [0, 0, 0, 0, 0],
+  slash: [-0.85, 1.25, -1.05, -1.35, -0.35],
+  backslash: [-0.85, -1.25, -1.05, 1.35, 0.35],
+  chop: [0.9, 0.1, -1.9, -0.05, 0],
+  upper: [-1.9, -0.1, 0.5, 0.05, 0],
+  thrust: [-1.0, 0, -1.0, 0, 0],
 };
 /**
  * Start a desktop swing animation on this hand. kind: 'slash'|'backslash'|'chop'|'upper'|'thrust'.
@@ -184,6 +186,16 @@ export function animating(ctx) { const a = ctx.state.anim; return !!(a && a.on);
 export function gripPose(ctx, outPos, outQuat) {
   const h = ctx.hand, a = ctx.state.anim;
   outPos.copy(h.pos); outQuat.copy(h.quat);
+  // desktop: the held model hangs on the arms' visual grip (a natural fist pose derived from the aim ray),
+  // so blade / muzzle / string points follow what the player sees
+  if (ctx.local && ctx.side !== 'both' && !ctx.game.rig?.isXR) {
+    const arms = ctx.game.arms, at = arms && !arms.__null && arms.active ? arms.attachPoint?.(ctx.side) : null;
+    if (at && at.isObject3D) {
+      outQuat.copy(at.quaternion);
+      const dp = ctx.def?.desktopPitch;
+      if (dp) outQuat.multiply(_q.setFromAxisAngle(_c.set(1, 0, 0), dp));
+    }
+  }
   if (a && a.on) {
     outQuat.multiply(a.q);
     if (a.push) outPos.addScaledVector(_c.set(0, 0, -1).applyQuaternion(outQuat), a.push);
@@ -234,6 +246,11 @@ export function heldPose(ctx, dt) {
     m.position.z += (st.kickBack ?? 0.035) * k;
     _q.setFromAxisAngle(_c.set(1, 0, 0), (st.kickPitch ?? 0.3) * k);
     m.quaternion.premultiply(_q);
+  }
+  const dp = ctx.def?.desktopPitch;
+  if (dp && !ctx.game.rig?.isXR) {           // desktop-only tilt of the held model (see gripPose)
+    _q.setFromAxisAngle(_c.set(1, 0, 0), dp);
+    m.quaternion.premultiply(_q); m.position.applyQuaternion(_q);
   }
   const s = st.show ?? 1;
   const sc = s <= 0.001 ? 1e-4 : s;

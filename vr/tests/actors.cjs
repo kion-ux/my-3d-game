@@ -1,5 +1,5 @@
 // Actors subsystem test: spawn / AI / damage / shatter / cut for every creature type + perf + screenshots.
-// Usage: node tests/actors.cjs [quick] [only=golem|extra|roster|wisp|brute|guardian|dummy|bomber|archer|knight|shaman|elite|perf]
+// Usage: node tests/actors.cjs [quick] [only=golem|extra|roster|wisp|brute|guardian|dummy|bomber|archer|knight|shaman|rubble|elite|perf]
 //   quick = boot + golem checks only
 const H = require('./lib/harness.cjs');
 const QUICK = process.argv.includes('quick');
@@ -252,6 +252,31 @@ H.run('actors', async () => {
       H.assert(r.healed > 6, 'shaman healed its ally');
       H.assert(r.summons > 0 && r.wisps > 0, 'shaman summoned a wisp');
       await errs('shaman');
+    }
+
+    // ---------------------------------------------------------------- rubble: walking through debris is harmless, thrown debris hurts
+    if (want('rubble')) {
+      const r = await t.eval(() => {
+        A.reset(); const G = window.__game, g = G.game;
+        const a = A.spawn('golem', 0, -6); G.step(3);
+        g.worldFX.damage(a, 999, 'blast', g.player, a.center, null); G.step(50, 1 / 36);
+        const b = A.spawn('golem', 0, -10, { yaw: Math.PI });
+        G.step(170, 1 / 36);
+        const out = { walkHp: b.hp, max: b.maxHp, d: b.position.distanceTo(g.player.position) };
+        b.think = () => { b.stop(); }; G.step(10, 1 / 36);
+        let rock = null; for (const p of g.pieces.dyn) if (p.alive && !p.fading && (!rock || p.mass > rock.mass)) rock = p;
+        if (rock) {
+          const from = b.center.clone(); from.x += 4; from.y += 0.3;
+          rock.body.setTranslation({ x: from.x, y: from.y, z: from.z }, true); rock.body.setLinvel({ x: -15, y: 0.8, z: 0 }, true); rock.thrower = g.player;
+          G.step(30, 1 / 72);
+        }
+        out.rock = rock ? +rock.mass.toFixed(0) : 0; out.hitHp = b.hp;
+        return out;
+      });
+      console.log('rubble', JSON.stringify(r));
+      H.assert(r.walkHp === r.max, 'walking through rubble does not hurt an actor');
+      H.assert(r.rock > 0 && r.hitHp < r.max, 'debris thrown at an actor hurts it');
+      await errs('rubble');
     }
 
     // ---------------------------------------------------------------- elites + level

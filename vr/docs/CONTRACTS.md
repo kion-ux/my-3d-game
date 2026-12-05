@@ -295,6 +295,12 @@ The full catalogue (names, behaviour specs) is `docs/ARSENAL.md`.
 ```
 actors.spawn(type, pos, {team, yaw, summoner, ...}) -> actor (Combatant)   types: golem wisp brute colossus rival dummy guardian
 actors.list  actors.clear()  actors.update(dt)  actors.postStep(dt)  actors.count(team?)
+implemented types: golem guardian wisp brute archer bomber knight (+ prop 'knight.shield') shaman dummy; ACTORS-B adds
+  rival colossus serpent.   actors.registerType(name, Class)  actors.stats()  actors.lib  actors.renderer  actors.types
+spawn opts: team yaw summoner level elite('burning'|'freezing'|'shocking'|'armored'|'splitting') scale life instant
+  hpScale damageScale glow name.   Unknown type -> null + one console.warn.   MAX_ACTORS 72.
+'kill' event: {target, source, type} + {victim, killer, actorType, elite} (not emitted for props).  Wave logic must use
+  actors.count('enemy') (props excluded), not actors.list.length.   'damage' event: {target, amount, type, source, point}.
 ```
 
 ## 12. Modes, UI, Net, WorldGen
@@ -364,21 +370,61 @@ Frame order additions: progress.update after modes.update; music.update after au
 - Wrap every command in `timeout`; never leave servers/browsers running; the machine has 4 cores shared with other agents.
 - `npm run build` must succeed. Existing tests `tests/smoke.cjs` and `tests/xr-smoke.cjs` must keep passing.
 
-## 14. Characters (`src/char/`) — realistic arms and humanoid avatars (user requirement)
+## 14. Characters (`src/char/`) — REALISTIC human models (user requirement, top priority)
+User requirement (verbatim intent): arms and humans must be realistic 3D models, every body part modelled in detail, the
+face parts (eyes, lids, brows, lashes, nose, lips, teeth, ears) modelled in detail, with real textures; and players /
+mobs must be cut apart as finely as buildings are.
+Source assets: the CC0 MakeHuman-derived data set (npm devDependency `ara3d-data`: base body, shape targets, skeleton,
+20 skins, eyes, brows, lashes, teeth, tongue, hair, outfits, LOD proxies). They are converted OFFLINE by
+`tools/build-characters.mjs` into `public/models/char/` (GLB + textures); the shipped game loads only those files.
 ```
-game.arms (first-person arms of the local player: realistic rigged hands from public/models/hand-{left,right}.glb (MIT) +
-  robe sleeves / bracers on IK arms, in XR and in flat mode)
+game.arms (first-person arms of the local player: realistic skinned arms + hands with textures, IK-driven, XR + flat)
   arms.active (bool: when true, other systems must NOT draw their own hand geometry)  arms.visible
   arms.setPose(side, 'relax'|'fist'|'grip'|'point'|'cast'|'pinch'|'draw', weight)  (finger pose hint; default from trigger/grip)
   arms.attachPoint(side) -> Object3D in the palm for held models (handle along local −Z through the fist, like XR grip space)
+  arms.sever(side, planeWorld) / arms.restore(side)   (stump at the plane on that arm; hand + held model hidden)
   arms.update(dt)
-game.avatars (realistic-proportioned procedural skinned mage characters: rivals, remote players, NPCs)
-  avatars.create({ preset | seed, height, colors, name }) -> Avatar | null     avatars.presets (ids)   avatars.update(dt, gdt)
-  Avatar: root, setTransform(pos, yaw), setVelocity(vec3), lookAt(point), setHandTargets(left|null, right|null) ({pos, quat} world),
+game.avatars (realistic humans: rival mages, remote players, NPCs, the local player's own body when it must be seen)
+  avatars.presets -> [{ id, name (ja), gender, age, build, ... }]     avatars.preload(ids?) -> Promise
+  avatars.create({ preset | seed, height, colors, name, lod }) -> Avatar | null   (usable at once: shows a neutral
+      placeholder silhouette until its GLB is loaded, then swaps in place; avatar.ready is a Promise)
+  avatars.update(dt, gdt)     avatars.stats() -> { avatars, drawCalls, tris, ms }
+  Avatar: root (Object3D), ready, loaded,
+    setTransform(pos, yaw), setVelocity(vec3), lookAt(point), setHandTargets(left|null, right|null) ({pos, quat} world),
     setHead(pos, quat) (tracked VR head for remote players), setFingerPose(side, name, w), attach(side, object3D),
-    gesture(name, {dir, power}) (procedural cast/swing/ward motions for AI), handWorld(side, outPos, outQuat),
-    hit(dir, strength), die() (collapse + dissolve into embers, no gore), setTint(color, amount), setVisible(b), dispose()
+    gesture(name, {dir, power}) (cast/swing/ward motions for AI), handWorld(side, outPos, outQuat),
+    expression(name, w) ('blink'|'angry'|'pain'|'shout'|'smile'|'neutral'), hit(dir, strength), die(opts), respawn(),
+    setTint(color, amount), setVisible(b), dispose(),
+    // --- dismemberment support (consumed by game.sever, see §15)
+    PARTS: head neck chest abdomen pelvis upperArmL forearmL handL upperArmR forearmR handR thighL shinL footL thighR shinR footR
+    partAt(worldPoint) -> part name | null         partBounds(part, outSphere {center, radius}) (world, current pose)
+    bake() -> BakedMesh   CPU-skinned snapshot of the CURRENT pose in WORLD space, everything visible merged
+        { positions Float32Array(3n), normals Float32Array(3n), uvs Float32Array(2n), indices Uint32Array,
+          parts Uint8Array(n) (index into PARTS per vertex), groups [{ start, count, materialIndex }], materials [THREE.Material] }
+    sever(part, planeWorld) -> bool   the LIVE avatar loses everything beyond the plane along that limb chain (the plane is
+        stored in the limb bone's local space and follows the animation; fragments beyond it are discarded and a cap is
+        drawn on the stump); `avatar.severed` (Set of parts). Valid for arm and leg parts and 'head'.
 ```
 Frame order additions: avatars.update and arms.update run after ui.lateUpdate, right before render.
-Art direction for characters: "stylised realism" — real human proportions, smooth shading, detailed cloth/leather/stone
-materials; enemies are sculpted from irregular rock chunks (still physically destructible), not boxes.
+Budgets (Quest 3S): LOD0 ≤ ~15k vertices and ≤ 4 draw calls per avatar within ~6 m, LOD1 ≤ ~5k / 2 draw calls,
+LOD2 ≤ ~1.2k / 1 draw call; at most 4 LOD0 avatars at once; textures ≤ 1024² (2048² only on tier 'high').
+Enemies other than humans stay sculpted from irregular rock / wood / metal chunks (physically destructible).
+
+## 15. Dismemberment (`src/sever/`) — bodies are cut like buildings (user requirement)
+```
+game.sever
+  sever.cutBaked(baked, plane, { owner, vel, sourceAvatar }) -> pieces[]   slice a BakedMesh by a world plane, cap the cuts,
+        split into connected components, spawn each as a physical, re-cuttable flesh piece
+  sever.cutAvatar(avatar, plane, { owner }) -> pieces[]   bake → hide the avatar → cutBaked (lethal cuts / corpses)
+  sever.severLimb(avatar, part, plane, { owner }) -> piece | null   LIVE avatar keeps animating with a stump (avatar.sever)
+  sever.cutAt(plane, center, radius, { owner }) -> n    re-cut existing flesh pieces in a region (called by worldFX.cut)
+  sever.handleCut(combatant, avatar, plane, owner, hit) -> 'limb' | 'body' | null   the standard policy for humanoids:
+        dead / lethal → cutAvatar; alive → sever the limb the blade region (hit.center, hit.radius) actually crossed
+  sever.clear()   sever.stats() -> { pieces, tris, drawCalls, ms }   sever.update(dt)
+settings.dismember: 'full' (default) | 'magic' (seared, glowing cuts, embers) | 'off' (bodies dissolve, nothing is cut)
+```
+Combatant.onCut(plane, owner, hit) — `hit = { center: Vector3, radius }` is the finite blade region (third argument, added
+for limb selection; older callers may omit it). Flesh pieces are capped (≤ ~28 live, oldest dissolve), re-cuttable down
+to a minimum size, and never carry gameplay state. Chunk-built mobs (golems …) are cut by the convex slicer of Pieces:
+a blade through a limb severs that limb (chunks beyond the plane fall, crossing chunks are sliced), the mob lives on
+without it when the limb is not vital.

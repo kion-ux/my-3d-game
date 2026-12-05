@@ -88,6 +88,7 @@ function DROP_OPTS(g, authority) {
 const SPRING = { player: 13, others: 11, pieces: 8, damage: 10 };
 const spring = {
   id: 'spring_glyph',
+  desktopPitch: -0.8,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
   costMode: 'cast',
   ...rune({
     range: 12, radius: 1.1, life: 90, max: 3, rearm: 1.2,

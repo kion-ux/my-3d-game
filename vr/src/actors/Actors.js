@@ -53,6 +53,7 @@ export class Actors {
     const g = this.game, lib = this.lib;
     this.renderer.init(scene);
     this.cc = g.physics.createCharacterController(0.02);
+    this._pv = new WeakMap();            // debris position object -> last-step velocity (see isShove)
     // shared glow shapes
     lib.define('fx.eye', gen.boulder(0.055, 0.024, 0.03, { n: 10, jitter: 0.04, seed: 3 }), { soft: 1, rough: 0, round: 0.8 });
     lib.define('fx.gem', gen.shard(0.2, 0.07, { seed: 5, sides: 6 }), { soft: 0.1, rough: 0.01, round: 0.1 });
@@ -127,6 +128,45 @@ export class Actors {
   postStep(dt) {
     const list = this.list;
     for (let i = 0; i < list.length; i++) { const a = list[i]; if (a.alive) a.postStep(dt); }
+    if (list.length) this._trackPieces(dt);
+  }
+
+  // ---- debris bookkeeping -------------------------------------------------------------------------------------
+  // Actors are kinematic: walking into (or stepping on) resting rubble produces huge contact impulses, which the
+  // debris system reports as 'impact' damage. Only debris that was really flying may hurt an actor, so the system
+  // remembers every dynamic piece's velocity of the previous step (keyed by the piece's position object, which is
+  // exactly what arrives as `point` of such a hit).
+  trackPiece(piece, vel) {
+    const q = piece && piece.position;
+    if (q) this._pv.set(q, { x: q.x, y: q.y, z: q.z, vx: vel ? vel.x : 0, vy: vel ? vel.y : 0, vz: vel ? vel.z : 0 });
+  }
+
+  _trackPieces(dt) {
+    const dyn = this.game.pieces && this.game.pieces.dyn;
+    if (!Array.isArray(dyn) || !(dt > 0)) return;
+    const pv = this._pv, inv = 1 / dt;
+    for (let i = 0; i < dyn.length; i++) {
+      const q = dyn[i].position, r = pv.get(q);
+      if (!r) { pv.set(q, { x: q.x, y: q.y, z: q.z, vx: NaN, vy: 0, vz: 0 }); continue; }
+      r.vx = (q.x - r.x) * inv; r.vy = (q.y - r.y) * inv; r.vz = (q.z - r.z) * inv;
+      r.x = q.x; r.y = q.y; r.z = q.z;
+    }
+  }
+
+  /**
+   * True when an 'impact' hit whose `point` is a debris piece's position was only the actor bumping into, standing
+   * on or squeezing slow debris (or a fragment that broke off under it): a real hit needs a piece that was flying
+   * (>= 2.2 m/s) and closing in on the actor. Unknown points (melee, projectiles, same-frame fragments) -> false.
+   */
+  isShove(point, actor) {
+    const r = this._pv.get(point);
+    if (!r) return false;
+    if (r.vx !== r.vx) return true;                          // seen once, velocity unknown: a fresh fragment under the actor
+    if (Math.hypot(r.vx, r.vy, r.vz) < 2.2) return true;
+    const v = actor.velocity, c = actor.center;
+    const dx = c.x - r.x, dy = c.y - r.y, dz = c.z - r.z, d = Math.hypot(dx, dy, dz) || 1;
+    const closing = ((r.vx - v.x) * dx + (r.vy - v.y) * dy + (r.vz - v.z) * dz) / d;
+    return closing < Math.max(2.5, Math.hypot(v.x, v.z) + 1);
   }
 
   stats() { return { actors: this.list.length, alive: this.count(), ms: this.aiMs, ...this.renderer.stats() }; }

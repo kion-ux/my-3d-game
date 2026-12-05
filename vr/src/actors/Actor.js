@@ -397,6 +397,7 @@ export class Actor {
     if (!this.alive || this.invulnerable || !(amount > 0)) return 0;
     const g = this.game;
     if (source && source.team && source.team === this.team && source !== this && !g.friendlyFire) return 0;
+    if (type === 'impact' && point && this.sys.isShove(point, this)) return 0;   // walked into resting rubble
     quiet = quiet || this._dot;
     const mul = this.def.dmgMul;
     if (mul && mul[type] !== undefined) amount *= mul[type];

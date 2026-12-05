@@ -10,6 +10,7 @@ const _o = new THREE.Vector3(), _F = new THREE.Vector3(), _S = new THREE.Vector3
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _plane = new THREE.Plane();
+const _cutHit = { center: new THREE.Vector3(), radius: 0 };
 const _combat = [];
 const EXTRA = { n: [0, 1, 0], s: [1, 0, 0] };
 const SWING_MIN = 2.2;
@@ -81,7 +82,7 @@ export class RiftBlade {
       if (Math.abs(_d.dot(this.n)) > r + (c.height || 1.7) * 0.5) continue;
       this.hit.add(c);
       kit.hurtAs(g, this.owner, this.authority, c, this.damage, 'cut', _p, this.F);
-      if (this.authority !== false && c.onCut) { _plane.setFromNormalAndCoplanarPoint(this.n, this.pos); c.onCut(_plane, this.owner); }
+      if (this.authority !== false && c.onCut) { _plane.setFromNormalAndCoplanarPoint(this.n, this.pos); _cutHit.center.copy(this.pos); _cutHit.radius = this.hw + 0.2; c.onCut(_plane, this.owner, _cutHit); }
       g.particles?.burst?.('bloodless', _p, 1.2, this.F);
       g.vfx?.flash?.(_p, 0xff5060, 1.1, 0.1);
       g.audio?.play?.('slash', _p, { volume: 1 });

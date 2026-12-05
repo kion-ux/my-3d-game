@@ -244,6 +244,7 @@ export class ChunkRig {
       } catch (e) { g.reportError('actors.detach', e); piece = null; }
       if (piece && typeof piece === 'object' && piece.kind === 'piece') {
         if (owner) piece.thrower = owner;
+        this.sys.trackPiece(piece, linvel);
         if (this.frost > 0.3 && 'frozen' in piece) piece.frozen = Math.min(1, this.frost);
       } else piece = null;
     }

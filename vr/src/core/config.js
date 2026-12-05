@@ -91,5 +91,6 @@ export const DEFAULT_SETTINGS = {
   favoriteStamps: null,    // per-slot timestamps used by the UI to replace the oldest favourite
   skinTone: 2,             // 0..5 hand/face skin tone of the local player's arms and avatar
   showBody: true,          // draw the local player's own body (robe) in VR
+  dismember: 'full',       // 'full' | 'magic' (seared glowing cuts) | 'off' (bodies dissolve instead of being cut)
   avatar: null,            // avatar customisation { preset, colors } (null = default)
 };

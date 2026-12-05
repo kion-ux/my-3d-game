@@ -167,5 +167,10 @@ export class ShieldProp extends Actor {
 
   onDeath() { this.host?.onShieldLost?.(); }
 
+  _shatter(plane, owner) {                                   // the slab topples forward, away from its bearer
+    this.lastHitDir.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    return super._shatter(plane, owner, 0.6);
+  }
+
   animate() {}
 }

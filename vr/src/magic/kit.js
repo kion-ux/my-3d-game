@@ -29,6 +29,7 @@ const _e = new THREE.Vector3(), _f = new THREE.Vector3(), _t = new THREE.Vector3
 const _o = new THREE.Vector3(), _dir = new THREE.Vector3(), _vel = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _ground = new THREE.Vector3();
 const _plane = new THREE.Plane();
+const _cutHit = { center: new THREE.Vector3(), radius: 0 };
 const _col = new THREE.Color();
 const _combat = [];
 const _chainHit = [];
@@ -519,7 +520,7 @@ export function meleeBlade(ctx, opts = {}) {
       hurt(ctx, c, (opts.damage ?? o.damage) * dmgScale, opts.dmgType ?? o.dmgType, _t, swing);
       const imp = opts.impulse ?? o.impulse;
       if (imp && (ctx.authority !== false || c === g.player)) { _e.copy(swing).multiplyScalar(imp * (c.mass || 80) * 0.5); _e.y += imp * 10; c.applyImpulse?.(_e); }
-      if (opts.cut && c.onCut && (ctx.authority !== false)) { _n.crossVectors(_axis, swing).normalize(); _plane.setFromNormalAndCoplanarPoint(_n, _t); c.onCut(_plane, owner); }
+      if (opts.cut && c.onCut && (ctx.authority !== false)) { _n.crossVectors(_axis, swing).normalize(); _plane.setFromNormalAndCoplanarPoint(_n, _t); _cutHit.center.copy(_t); _cutHit.radius = Math.max(0.3, (opts.length ?? o.length ?? 0.9) * 0.5); c.onCut(_plane, owner, _cutHit); }
       h.haptic?.(0.8, 50);
       g.particles?.burst?.('bloodless', _t, 0.7, swing);
       g.audio?.play?.(opts.hitSound || 'melee_hit', _t, { volume: 0.8 });

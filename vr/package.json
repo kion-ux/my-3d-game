@@ -17,6 +17,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "ara3d-data": "^1.2.0",
     "iwer": "2.9.2",
     "vite": "8.4.1"
   }

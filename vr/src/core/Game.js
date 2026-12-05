@@ -30,6 +30,7 @@ const SYSTEMS = [
   ['telekinesis', '../magic/Telekinesis.js', 'Telekinesis'],
   ['avatars', '../char/Avatars.js', 'Avatars'],
   ['arms', '../char/Arms.js', 'Arms'],
+  ['sever', '../sever/Sever.js', 'Sever'],
   ['actors', '../actors/Actors.js', 'Actors'],
   ['arsenal', '../arsenal/index.js', 'Arsenal'],
   ['music', '../fx/Music.js', 'Music'],
@@ -40,6 +41,7 @@ const SYSTEMS = [
 ];
 // Explicit import map so Vite can bundle every system (dynamic imports with variable paths are not bundled).
 const LOADERS = {
+  '../sever/Sever.js': () => import('../sever/Sever.js'),
   '../world/Sky.js': () => import('../world/Sky.js'),
   '../world/Water.js': () => import('../world/Water.js'),
   '../world/Grass.js': () => import('../world/Grass.js'),
@@ -231,12 +233,14 @@ export class Game {
       run('modes', () => this.modes.update(gdt));
       run('progress', () => this.progress.update(gdt));
       run('worldFX', () => this.worldFX.update(gdt));
+      run('sever', () => this.sever.update(gdt));
     }
     run('net', () => this.net.update(dt));
     if (gdt > 0) {
       this.physics.step(gdt);
       run('pieces.postStep', () => this.pieces.postStep(gdt));
       run('actors.postStep', () => this.actors.postStep(gdt));
+      run('sever.postStep', () => this.sever.postStep(gdt));
       run('projectiles.postStep', () => this.projectiles.postStep(gdt));
     }
     run('terrain', () => this.terrain.update());

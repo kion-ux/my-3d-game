@@ -8,6 +8,7 @@ import { GROUP } from '../core/config.js';
 const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _cutHit = { center: new THREE.Vector3(), radius: 0 };      // finite blade region passed to Combatant.onCut
 const _imp = new THREE.Vector3();
 const _n = new THREE.Vector3();
 
@@ -182,6 +183,7 @@ export class WorldFX {
   cut(plane, center, radius, opts = {}) {
     const g = this.game, owner = opts.owner ?? null;
     const n = g.pieces?.slice?.(plane, center, radius, { owner, separation: opts.pushApart ?? 2 }) || 0;
+    g.sever?.cutAt?.(plane, center, radius, { owner });            // body pieces are re-cut like building pieces
     if (opts.combatants !== false) {
       for (const c of g.combatants()) {
         if (c === owner) continue;
@@ -190,7 +192,7 @@ export class WorldFX {
         const sd = plane.distanceToPoint(_p);
         if (Math.abs(sd) < (c.radius || 0.4) + (c.height || 1.7) * 0.5) {
           const applied = this.damage(c, opts.damage ?? 45, 'cut', owner, _p, plane.normal);
-          if (applied > 0) c.onCut?.(plane, owner);
+          if (applied > 0 && c.onCut) { _cutHit.center.copy(center); _cutHit.radius = radius; c.onCut(plane, owner, _cutHit); }
         }
       }
     }

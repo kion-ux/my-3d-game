@@ -87,7 +87,7 @@ H.run('challenges', async () => {
     for (const boss of ['colossus', 'serpent']) {
       await start('ch_boss', { boss }); await adv(1);
       if (!types.includes(boss)) { s = await cur(); H.assert(s.id === 'challenge', `${boss}: missing type falls back to the hub`); console.log(`SKIP ${boss} (type not registered)`); continue; }
-      await adv(4);
+      await adv(7);
       const b = await M(() => { const m = window.__game.game.modes.current; return { has: !!m.boss, state: m.state }; });
       H.assert(b.has, `${boss} spawned (${JSON.stringify(b)})`);
       await M(() => { const g = window.__game.game, m = g.modes.current; m.boss.damage(1e7, 'magic', g.player); if (m.boss.alive && m.boss.die) m.boss.die(g.player); });

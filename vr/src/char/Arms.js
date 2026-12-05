@@ -21,7 +21,8 @@
 //   arms.active, arms.visible, arms.setPose(side, name, weight) (call every frame while it applies),
 //   arms.attachPoint(side) -> Object3D, arms.sever(side, planeWorld) -> bool, arms.restore(side), arms.update(dt)
 // Additions: arms.setModelProvider(provider) -> Promise<bool>, arms.severed {left, right}, arms.gripWorld(side, p, q),
-//   arms.focusLocal(side, out), arms.setAccent(side, color), arms.source, arms.providerId, arms.stats().
+//   arms.focusLocal(side, out), arms.setAccent(side, color), arms.source, arms.providerId, arms.stats(),
+//   arms.bake(side) -> BakedMesh | null (needs the optional ArmModel.bake(), see src/char/avatar/armProvider.js).
 //
 // ---- ArmModelProvider -------------------------------------------------------------------------------------
 // provider = { id: string, load(ctx) -> Promise<{ left: ArmModel, right: ArmModel }> }      ctx = { game }
@@ -441,6 +442,17 @@ export class Arms {
     const arm = this.sides[side];
     if (arm) arm.restore();
     if (this.severed[side] !== undefined) { this.severed[side] = false; this.attach[side].visible = true; }
+  }
+  /**
+   * CPU-skinned snapshot of one arm in its current pose (BakedMesh as Avatar.bake(): world-space positions / normals,
+   * uvs, indices, per-vertex body part ids, groups, materials; the WHOLE arm, ignoring any stump clipping), or null
+   * when the arm model cannot be baked (ArmModel.bake is optional; the built-in generic hand has none).
+   */
+  bake(side) {
+    const arm = this.sides[side];
+    if (!arm || typeof arm.model.bake !== 'function') return null;
+    arm.root.updateMatrixWorld(true);
+    try { return arm.model.bake() || null; } catch (e) { this.game.reportError?.('arms.bake', e); return null; }
   }
   /** Visual grip pose of a hand in world space. */
   gripWorld(side, outPos, outQuat) {

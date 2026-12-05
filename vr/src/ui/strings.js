@@ -13,6 +13,7 @@ export const S = {
   online: 'オンライン対戦', onlineSub: 'ルームコードで友達と 2〜4 人対戦',
   settings: '設定', howto: '遊び方', arsenal: '魔導書・武具庫',
   tutorial: '修練場', challenge: '試練', records: '記録・実績',
+  tutorialSub: 'はじめての方はこちら', tutorialSubDone: '基本のおさらい', challengeSub: '勲章を集める挑戦', skipStep: 'この修練をスキップ',
   back: '戻る', close: '閉じる',
   // pause
   pause: '一時停止', resume: '再開', toTitle: 'モード選択に戻る', sandboxTools: 'サンドボックス道具',

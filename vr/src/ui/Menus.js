@@ -39,8 +39,11 @@ export const SCREENS = {
   main(ui) {
     const g = ui.game;
     const has = (id) => !!g.modes?.has?.(id);
+    let tutorialDone = !!g.modes?.record?.('tutorial:done');
+    try { tutorialDone = tutorialDone || !!localStorage.getItem('magia-tutorial-done'); } catch (e) { /* storage unavailable */ }
     const extra = EXTRA_MODES.filter((e) => has(e.id)).map((e) => ({
-      type: 'button', id: e.id, label: S[e.id], glyph: e.glyph, glyphColor: e.color, style: 'primary', h: 84, size: 32, action: () => ui.startMode(e.id),
+      type: 'button', id: e.id, label: S[e.id], sub: e.id === 'tutorial' ? (tutorialDone ? S.tutorialSubDone : S.tutorialSub) : S[`${e.id}Sub`],
+      glyph: e.glyph, glyphColor: e.color, style: e.id === 'tutorial' && !tutorialDone ? 'accent' : 'primary', h: 88, size: 30, action: () => ui.startMode(e.id),
     }));
     const mode = (id) => ({
       type: 'button', id, label: S[id], sub: S[`${id}Sub`], glyph: MODE_GLYPHS[id][0], glyphColor: MODE_GLYPHS[id][1], style: 'primary', h: extra.length ? 92 : 100,
@@ -167,6 +170,7 @@ export const SCREENS = {
       { type: 'button', id: 'howto', label: S.howto, action: () => ui.open('howto') },
       ...(hasProgress(ui.game) ? [{ type: 'button', id: 'records', label: S.records, action: () => ui.open('records') }] : []),
     ] });
+    if (id === 'tutorial') items.push({ type: 'button', id: 'skipStep', label: S.skipStep, action: () => { ui.hideMenu(); ui.game.modes?.current?.skipStep?.(); } });
     items.push({ type: 'button', id: 'toTitle', label: S.toTitle, style: 'danger', action: () => ui.startMode('title') });
     return { id: 'pause', width: 860, title: S.pause, subtitle: MODE_NAMES[id] || '', items };
   },

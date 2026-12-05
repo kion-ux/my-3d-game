@@ -1,15 +1,15 @@
 // 壊し屋 (mode 'ch_wrecker'): 90 s to wreck the fresh village. Every piece knocked loose / shattered scores its mass,
-// breaks within 1.5 s of each other build a chain that raises the multiplier (×1 → ×5). Infinite mana.
+// continuous destruction (breaks less than 1.5 s apart) builds a chain of 0.2 s beats: ×1 → ×5 (+0.5 per 5 beats). Infinite mana.
 import * as THREE from 'three';
 import { TimedChallenge } from './common.js';
 import { formatNum } from '../waves.js';
 
-export const WRECKER_THRESHOLDS = [2500, 8000, 20000, 40000];
+export const WRECKER_THRESHOLDS = [2000, 6000, 15000, 30000];
 const CHAIN_WINDOW = 1.5;
 const _p = new THREE.Vector3();
 
 /** Multiplier for a chain of n breaks. */
-export const chainMult = (n) => Math.min(5, 1 + Math.floor(n / 12) * 0.5);
+export const chainMult = (n) => Math.min(5, 1 + Math.floor(n / 5) * 0.5);
 
 export class WreckerChallenge extends TimedChallenge {
   static id = 'ch_wrecker';
@@ -30,7 +30,9 @@ export class WreckerChallenge extends TimedChallenge {
   onBreak(piece) {
     if (this.state !== 'play' || this.ended || !piece || piece.combatant) return;
     const now = this.game.time.now;
-    this.chain = now - this._lastT <= CHAIN_WINDOW ? this.chain + 1 : 1;
+    // the chain counts destruction "beats" (at most one per 0.2 s), so one collapse does not max it out
+    if (now - this._lastT > CHAIN_WINDOW) { this.chain = 1; this._beatT = now; }
+    else if (now - (this._beatT ?? -9) >= 0.2) { this.chain++; this._beatT = now; }
     this._lastT = now;
     if (this.chain > this.bestChain) this.bestChain = this.chain;
     const mass = Math.max(1, Math.min(3000, piece.mass || 20));
@@ -43,7 +45,7 @@ export class WreckerChallenge extends TimedChallenge {
   onPlay(dt) {
     this._floatT -= dt;
     if (this._floatPos && this._acc > 0 && this._floatT <= 0.05) {
-      try { this.game.vfx?.floatText?.(this._floatPos, `+${formatNum(this._acc)}`, this.chain >= 12 ? '#ffd27a' : '#f4ecdc', 0.35 + Math.min(0.3, this._acc / 3000)); } catch (e) { /* cosmetic */ }
+      try { this.game.vfx?.floatText?.(this._floatPos, `+${formatNum(this._acc)}`, this.chain >= 10 ? '#ffd27a' : '#f4ecdc', 0.35 + Math.min(0.3, this._acc / 3000)); } catch (e) { /* cosmetic */ }
       this._acc = 0; this._floatPos = null;
     }
     if (this.game.time.now - this._lastT > CHAIN_WINDOW) this.chain = 0;

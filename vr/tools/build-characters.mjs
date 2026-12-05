@@ -12,8 +12,12 @@
 //   4. three LODs are written to <id>.glb: lod0 = 4 meshes (skin, cloth, face atlas, hair atlas), lod1 / lod2 = one
 //      mesh each that samples the per-preset LOD atlas; every vertex carries its body part id (_PART);
 //   5. textures are resized / tinted / atlased / painted in headless Chromium (tools/char/texbake.mjs);
-//   6. first-person arms (shoulder to fingertips, with the outfit's sleeve) are cut from the same body: arms-<id>.glb.
-// Outputs: <id>.glb, arms-<id>.glb, tex/*, anims.json (mocap clips, see tools/char/mocap/), manifest.json, LICENSE.md.
+// The first-person arms (upper arm to fingertips, with the outfit's sleeve) are NOT separate files: the runtime cuts
+// them out of the lod0 skin / cloth meshes of <id>.glb by bone weight (src/char/avatar/armProvider.js), so the
+// player's arms and body share one download.
+// Outputs: <id>.glb, tex/*, anims.json (mocap clips, see tools/char/mocap/), manifest.json, LICENSE.md
+//          (+ src/char/avatar/manifest.gen.js, the manifest as a module).
+// Sources and licences: tools/char/LICENSE.char.md (copied to public/models/char/LICENSE.md).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -217,6 +221,8 @@ manifest.bones = buildSkeleton(base.meta, base.arrays.positions).bones.map((b) =
 // locomotion clips (see tools/char/mocap/extract.mjs) are shipped as they are
 fs.copyFileSync(path.join(ROOT, 'tools', 'char', 'mocap', 'clips.json'), path.join(OUT, 'anims.json'));
 manifest.anims = 'anims.json';
+fs.copyFileSync(path.join(ROOT, 'tools', 'char', 'LICENSE.char.md'), path.join(OUT, 'LICENSE.md'));
+manifest.license = 'LICENSE.md';
 if (!only) {
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
   // the runtime needs the preset list synchronously (avatars.presets), so the manifest is also emitted as a module

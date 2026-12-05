@@ -23,6 +23,9 @@ H.run('tutorial', async () => {
     await adv(0.2);
     H.assert((await step()) === 'fireball', `step 3 fireball (got ${await step()})`);
     await adv(0.5);
+    await M(() => { const g = window.__game.game, m = g.modes.current, o = m.anchors.origin, d = m.anchors.dummy; const yaw = Math.atan2(-(d.x - o.x), -(d.z - o.z)); window.__game.teleport(o.x, o.y, o.z, yaw); window.__game.look(yaw, 0.12); });
+    await adv(0.5);
+    await t.shot('tutorial-board');
     const hasDummy = await M(() => !!window.__game.game.modes.current.dummy);
     if (hasDummy) await M(() => { const g = window.__game.game, m = g.modes.current; g.worldFX.damage(m.dummy, 5, 'fire', g.player, m.dummy.center, null); });
     else { console.log('SKIP dummy type missing'); await M(() => { window.__game.game.modes.current.skipStep(); }); }

@@ -54,7 +54,7 @@ export class Avatar {
     // state
     this.pos = new THREE.Vector3(); this.yaw = 0;
     this.vel = new THREE.Vector3(); this._velT = -1; this._lastPos = new THREE.Vector3(); this._hasLast = false;
-    this.visible = true; this.culled = false; this.lod = 1; this.lodForced = Number.isInteger(opts.lod) ? clamp(opts.lod, 0, 2) : -1;
+    this.visible = true; this.culled = false; this.local = !!opts.local; this._stale = true; this.lod = 1; this.lodForced = Number.isInteger(opts.lod) ? clamp(opts.lod, 0, 2) : -1;
     this.dist = 0; this.time = Math.random() * 10; this.seed = Math.random();
     this.twist = 0; this.wMove = 0; this.wRun = 0; this.phase = Math.random(); this.backward = false;
     this.look = { on: false, t: 0, point: new THREE.Vector3(), yaw: 0, pitch: 0, eyeYaw: 0, eyePitch: 0, sacT: 0, sacX: 0, sacY: 0 };
@@ -315,7 +315,11 @@ export class Avatar {
   }
 
   /** CPU-skinned snapshot of the current pose in world space (see bake.js). */
-  bake() { return bakeAvatar(this); }
+  bake() {
+    // hidden / not yet posed avatars are brought up to date first (they are skipped by the per-frame update)
+    if (this.loaded && (this._stale || !this.visible)) this.mgr.pose(this);
+    return bakeAvatar(this);
+  }
 
   /**
    * The live avatar loses everything beyond the plane along the limb chain of `part` (arm / leg parts, 'head').

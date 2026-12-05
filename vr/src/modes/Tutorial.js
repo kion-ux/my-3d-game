@@ -1,6 +1,7 @@
 // 修練場 (mode id 'tutorial'): guided, skippable onboarding (~3 min) in the village plaza.
 // Steps advance on success detection; each step shows the objective line, a toast, a floating instruction board near
-// the task (Japanese, VR or desktop wording from game.rig.isXR) and a ghost hand looping the gesture.
+// the task (Japanese, VR or desktop wording from game.rig.isXR) and, in VR, a ghost hand looping the gesture
+// (opts.ghost = true shows it on desktop too).
 //   move 3 m → turn → fireball the training dummy → slice the practice wall with 断弧 (pieces cut) → telekinesis throw →
 //   ward against a slow orb → equip from the spell wheel / favourites → open 魔導書・武具庫 → spar with one golem.
 // Never blocks the player: [N] (desktop) or holding the left stick click (VR) skips a step, and a step that is not done
@@ -339,11 +340,11 @@ export class TutorialMode extends Mode {
     const root = this._root = new THREE.Group();
     root.name = 'tutorial';
     g.scene.add(root);
-    const b = this._board = new CanvasPlane(g.renderer, { w: 760, h: 320, mpp: 0.0026, renderOrder: 21, name: 'tutorial-board' });
+    const b = this._board = new CanvasPlane(g.renderer, { w: 760, h: 320, mpp: 0.0034, renderOrder: 21, name: 'tutorial-board' });
     root.add(b.group);
     b.group.visible = false;
     // ghost hand: palm + thumb (one mesh), fingers (one mesh, curls)
-    const mat = this._ghostMat = new THREE.MeshBasicMaterial({ color: 0x8fe3ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const mat = this._ghostMat = new THREE.MeshBasicMaterial({ color: 0x4fb8ff, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     const palm = mergeBoxes([[0, 0, 0, 0.085, 0.025, 0.095], [-0.055, 0, 0.0, 0.025, 0.022, 0.06, -0.6]]);
     const fingers = mergeBoxes([[-0.03, 0, -0.045, 0.019, 0.018, 0.08], [-0.01, 0, -0.05, 0.019, 0.018, 0.09], [0.01, 0, -0.048, 0.019, 0.018, 0.085], [0.03, 0, -0.04, 0.017, 0.016, 0.07]]);
     const ghost = this._ghost = new THREE.Group();
@@ -380,7 +381,8 @@ export class TutorialMode extends Mode {
     // ---- ghost hand, ~0.55 m ahead-right of the head, looping the gesture
     this._gt += dt;
     const gh = this._ghost;
-    gh.visible = true;
+    gh.visible = g.rig.isXR || this.opts.ghost === true;   // desktop players get the key text instead
+    if (!gh.visible) return;
     const u = (this._gt % 1.8) / 1.8;
     const ease = (x) => x * x * (3 - 2 * x);
     let x = 0.22, y = -0.2, z = -0.55, rx = -0.3, ry = 0, rz = 0, curl = 0;
@@ -401,7 +403,7 @@ export class TutorialMode extends Mode {
     _e.set(rx, ry, rz, 'YXZ');
     gh.quaternion.multiply(_q2.setFromEuler(_e));
     this._fingers.rotation.x = -curl * 1.3;
-    this._ghostMat.opacity = 0.25 + 0.2 * (0.5 + 0.5 * Math.sin(this._gt * 4));
+    this._ghostMat.opacity = 0.2 + 0.15 * (0.5 + 0.5 * Math.sin(this._gt * 4));
   }
 
   _drawBoard(s, prog) {

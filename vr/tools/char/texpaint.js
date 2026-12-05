@@ -284,6 +284,13 @@
       ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = '#b9b3ad'; ctx.fillRect(0, 0, 1024, 512);
       ctx.drawImage(await img(job.eyes), 0, 0, 512, 512);
+      // the brown iris textures are very saturated and turn red under warm light: pull them toward a natural brown
+      if (/brown/i.test(String(job.eyes))) {
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 512, 512); ctx.clip();
+        ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = 0.5; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 512, 512);
+        ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.25; ctx.fillStyle = '#b9a98a'; ctx.fillRect(0, 0, 512, 512);
+        ctx.restore();
+      }
       ctx.fillStyle = '#d8d2c4'; ctx.fillRect(512, 0, 256, 256);
       ctx.drawImage(await img(job.teeth), 512, 0, 256, 256);
       ctx.drawImage(await img(job.tongue), 768, 0, 256, 256);
@@ -300,10 +307,10 @@
       {
         const im = await img(job.brows), t = canvas(512, 256), tc = t.getContext('2d');
         tc.imageSmoothingQuality = 'high';
-        for (const [ox, oy] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0, 0]]) tc.drawImage(im, ox, oy, 512, 256);
+        for (const [ox, oy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.7]]) tc.drawImage(im, ox, oy, 512, 256);
         tc.globalCompositeOperation = 'source-in'; tc.fillStyle = job.browTint || '#3a332f'; tc.fillRect(0, 0, 512, 256);
-        tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = 0.22; tc.drawImage(im, 0, 0, 512, 256);   // darker strand cores
-        ctx.drawImage(t, 0, 768);
+        tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = 0.2; tc.drawImage(im, 0, 0, 512, 256);    // darker strand cores
+        ctx.globalAlpha = 0.86; ctx.drawImage(t, 0, 768); ctx.globalAlpha = 1;                                  // hairs, not paint
       }
       drawTinted(ctx, await img(job.lashes), 512, 768, 512, 256, null);
       return c;

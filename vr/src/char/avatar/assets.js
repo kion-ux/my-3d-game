@@ -111,18 +111,20 @@ export class CharAsset {
     return this;
   }
 
-  /** Start loading the LOD0 textures (skin, cloth, face atlas, hair atlas [+ cloth normal map on 'high']). */
+  /** Start loading the LOD0 textures (skin, cloth, face atlas, hair atlas [+ cloth normal map on 'high']); resolves when done. */
   requestLod0() {
-    if (this.lod0State !== 'none') return;
+    if (this.lod0State !== 'none') return this.lod0Promise || Promise.resolve(this);
     this.lod0State = 'loading';
     const t = this.info.tex, low = this.tier === 'low', high = this.tier === 'high';
     const o = { maxSize: low ? 512 : 0, aniso: high ? 4 : low ? 1 : 2 };
     const jobs = [loadTexture(BASE + t.skin, o), loadTexture(BASE + t.cloth, o), loadTexture(BASE + t.face, o), loadTexture(BASE + t.hair, { ...o, alpha: true })];
     if (high && MANIFEST.shared?.clothNormal) jobs.push(loadTexture(BASE + MANIFEST.shared.clothNormal, { srgb: false, aniso: 4 }));
-    Promise.all(jobs).then(([skin, cloth, face, hair, clothN]) => {
+    this.lod0Promise = Promise.all(jobs).then(([skin, cloth, face, hair, clothN]) => {
       Object.assign(this.tex, { skin, cloth, face, hair, clothN: clothN || null });
       this.lod0State = 'ready';
-    }).catch((e) => { this.lod0State = 'error'; console.warn(`[avatars] LOD0 textures of ${this.id} failed`, e); });
+      return this;
+    }).catch((e) => { this.lod0State = 'error'; console.warn(`[avatars] LOD0 textures of ${this.id} failed`, e); return this; });
+    return this.lod0Promise;
   }
 
   _parse(gltf) {

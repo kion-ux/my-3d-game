@@ -8,9 +8,12 @@
 //   avatars.presets -> [{ id, name (ja), title, gender, age, build, height, colors }]   (8 duel rivals + apprentice)
 //   avatars.preload(ids?) -> Promise          avatars.create({ preset | seed, height, colors, name, lod }) -> Avatar
 //   avatars.update(dt, gdt)                   avatars.stats() -> { avatars, drawCalls, tris, ms, lod0, lod1, lod2 }
+//   avatars.pose(avatar) -> bool              force one pose update now (hidden avatars are skipped per frame)
+//   create({ ..., local: true })              the local player's own body: no LOD0 slot, detail textures preloaded
 // Avatar API: see src/char/avatar/Avatar.js. LODs (with hysteresis): LOD0 (4 draw calls) within ~6 m for at most
 // MAX_LOD0 avatars, LOD1 (1 draw call) to ~17 m, LOD2 (1 draw call) beyond; off-screen avatars are not posed.
 import * as THREE from 'three';
+import { installArms } from './avatar/armProvider.js';
 import { MANIFEST, CharAsset } from './avatar/assets.js';
 import { Avatar } from './avatar/Avatar.js';
 
@@ -37,6 +40,17 @@ export class Avatars {
     this.maxLod0 = this.tier === 'low' ? 2 : 4;
     this.lodScale = this.tier === 'low' ? 0.7 : 1;
     try { this.a2c = !!this.game.renderer?.getContext?.().getContextAttributes?.().antialias; } catch (e) { this.a2c = false; }
+    // the local player's own body (dismemberment on a lethal cut) must be ready before the first fight
+    const own = this._preset(this.game.settings?.avatar);
+    if (own) {
+      this._ownId = own.id;
+      const a = this._asset(own);
+      a.promise.then(() => a.requestLod0()).catch(() => {});
+      // ... and the first-person arms are cut from the same body (the built-in arms stay as the fallback)
+      let off = this.game.settings?.realArms === false;
+      try { if (/[?&]arms=builtin\b/.test(globalThis.location?.search || '')) off = true; } catch (e) { /* no location */ }
+      if (!off) this.armsReady = installArms(this.game, own.id);
+    }
   }
 
   _preset(ref, seed) {
@@ -73,14 +87,32 @@ export class Avatars {
     const av = new Avatar(this, preset, asset, opts);
     this.list.push(av);
     (opts.parent || this.scene)?.add(av.root);
+    // close-up avatars (forced LOD0, the local player's own body) fetch their detail textures right away
+    if (av.lodForced === 0 || av.local) asset.promise.then(() => { if (!av._disposed) asset.requestLod0(); }).catch(() => {});
     return av;
+  }
+
+  /**
+   * Force one pose update right now (hidden avatars are not updated per frame): after setTransform / setHead etc.
+   * the bones, the LOD and bake() match the current state. Returns false while the model is still loading.
+   */
+  pose(av) {
+    if (!av || !av.loaded || av._disposed) return false;
+    const want = av.lodForced >= 0 ? av.lodForced : av.local ? 0 : av.lod;
+    if (want !== av.lod || (want === 0 && !av.meshes.lod0)) av._applyLod(want);
+    av._lastPos.copy(av.pos); av._hasLast = true;
+    if (av._stale) av.vel.set(0, 0, 0);
+    av._update(0, true);
+    av._stale = false;
+    av._ensureWorld();
+    return true;
   }
 
   _removed(av) {
     const i = this.list.indexOf(av);
     if (i >= 0) this.list.splice(i, 1);
     const a = av.asset;
-    if (a && --a.refs <= 0 && this.list.every((o) => o.asset !== a)) {
+    if (a && --a.refs <= 0 && !(a._armRefs > 0) && a.id !== this._ownId && this.list.every((o) => o.asset !== a)) {
       // free the GPU resources of presets nobody uses any more (reloaded on demand)
       a.refs = 0;
       if (a.state === 'ready') { a.dispose(); this._assets.delete(a.id); }
@@ -104,6 +136,7 @@ export class Avatars {
     const k = this.lodScale;
     for (let i = 0; i < list.length; i++) {
       const av = list[i];
+      if (!av.visible) { av._want = av.lod; continue; }         // hidden avatars cost nothing (see pose())
       const h = av.preset.height * av.scale;
       _sphere.center.copy(av.pos); _sphere.center.y += h * 0.5; _sphere.radius = h * 0.95 + 0.4;
       av.dist = haveCam ? _sphere.center.distanceTo(_cam) : 0;
@@ -115,7 +148,8 @@ export class Avatars {
         want = av.lod === 0 ? (d < NEAR_OUT * k ? 0 : d < MID * k ? 1 : 2) : av.lod === 1 ? (d < NEAR * k ? 0 : d < MID_OUT * k ? 1 : 2) : (d < NEAR * k ? 0 : d < MID * k ? 1 : 2);
       }
       av._want = want;
-      if (want === 0 && av.visible && !culled && av.lodForced < 0) {
+      if (av.local) want = av._want = 0;                          // the player's own body: always close, no LOD0 slot
+      else if (want === 0 && !culled && av.lodForced < 0) {
         let j = near.length; near.push(av);
         while (j > 0 && near[j - 1].dist > av.dist) { near[j] = near[j - 1]; j--; }
         near[j] = av;
@@ -125,6 +159,8 @@ export class Avatars {
     st.avatars = list.length; st.drawCalls = 0; st.tris = 0; st.lod0 = st.lod1 = st.lod2 = 0;
     for (let i = 0; i < list.length; i++) {
       const av = list[i];
+      if (!av.visible) { av._stale = true; av._hasLast = false; continue; }
+      av._stale = false;
       if (av.loaded && (av._want !== av.lod || (av._want === 0 && !av.meshes.lod0))) av._applyLod(av._want);
       // distant avatars are posed every other frame, off-screen ones not at all
       const shown = av.visible && !av.culled && av.fade > 0.001;

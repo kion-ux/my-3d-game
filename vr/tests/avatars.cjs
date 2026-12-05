@@ -125,6 +125,7 @@ H.run('avatars', async () => {
       const G = window.__game, g = G.game, T = G.THREE, A = window.__av;
       const a = A.make('verna', 0, -5, 0, { lod: 0 });
       await a.ready;
+      for (let k = 0; k < 120 && a.asset.lod0State !== 'ready'; k++) await new Promise((r) => setTimeout(r, 50));
       G.step(5, 1 / 72);
       const out = {};
       const p = a.pos.clone(), v = new T.Vector3();
@@ -132,6 +133,7 @@ H.run('avatars', async () => {
         for (let i = 0; i < frames; i++) {
           v.set(vx, 0, vz); p.addScaledVector(v, 1 / 72); p.y = A.ground(p.x, p.z);
           a.setTransform(p, a.yaw); a.setVelocity(v);
+          A.view(a, 1.9, 1.05, 2.9, 0, 0.9, 0, 34);                  // keep it on screen (off-screen avatars are not posed)
           if (each) each(i);
           G.step(1, 1 / 72);
         }
@@ -277,6 +279,36 @@ H.run('avatars', async () => {
     H.assert(resp.severedAfterRespawn === 0 && resp2.fadedOut && resp2.back, 'die dissolves, respawn restores');
     await t.eval(() => window.__av.clear());
 
+    // ---------------------------------------------------------------- the local player's hidden body (lethal cut)
+    const local = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, A = window.__av, out = {};
+      const a = g.avatars.create({ preset: 'apprentice', name: '', lod: 0, local: true }); A.list.push(a);
+      a.setVisible(false);
+      await a.ready;
+      for (let k = 0; k < 120 && a.asset.lod0State !== 'ready'; k++) await new Promise((r) => setTimeout(r, 50));
+      G.step(10, 1 / 72);
+      out.hiddenStats = { ...g.avatars.stats() };
+      out.rootVisible = a.root.visible;
+      const p = g.player.position.clone(); p.x += 1.5; p.z -= 2; p.y = A.ground(p.x, p.z);
+      a.respawn?.(); a.setTransform(p, 0.7); a.setVisible(true); out.posed = g.avatars.pose?.(a);
+      const b = a.bake();
+      let top = -1e9, cx = 0, cz = 0; const n = b.positions.length / 3;
+      for (let i = 0; i < n; i++) { cx += b.positions[i * 3]; cz += b.positions[i * 3 + 2]; if (b.positions[i * 3 + 1] > top) top = b.positions[i * 3 + 1]; }
+      out.n = n; out.groups = b.groups.length; out.topErr = +Math.abs(top - (p.y + a.preset.height * a.scale)).toFixed(3);
+      out.centreErr = +Math.hypot(cx / n - p.x, cz / n - p.z).toFixed(3);
+      // arms hang down in the baked pose (wrist well below the shoulder), i.e. not the bind A-pose
+      a._ensureWorld();
+      const S = a.asset.side.left, sh = new T.Vector3().setFromMatrixPosition(a.bones[S.iArm].matrixWorld), wr = new T.Vector3().setFromMatrixPosition(a.bones[S.iHand].matrixWorld);
+      out.armDrop = +(sh.y - wr.y).toFixed(2); out.armSide = +Math.hypot(sh.x - wr.x, sh.z - wr.z).toFixed(2);
+      a.setVisible(false); G.step(2, 1 / 72);
+      return out;
+    });
+    console.log('local body', JSON.stringify(local));
+    H.assert(local.hiddenStats.drawCalls === 0 && local.hiddenStats.lod0 === 0 && local.rootVisible === false, 'hidden local avatar draws nothing and takes no LOD0 slot');
+    H.assert(local.posed === true && local.groups === 4 && local.n > 9000, `hidden local avatar bakes at LOD0 (${local.n} verts, ${local.groups} groups)`);
+    H.assert(local.topErr < 0.08 && local.centreErr < 0.12 && local.armDrop > 0.4, `baked standing pose is placed correctly (${local.topErr}, ${local.centreErr}, drop ${local.armDrop})`);
+    await t.eval(() => window.__av.clear());
+
     // ---------------------------------------------------------------- LOD switching with hysteresis + comparison shot
     const lod = await t.eval(async () => {
       const G = window.__game, g = G.game, T = G.THREE, A = window.__av, out = { seq: [] };
@@ -286,7 +318,9 @@ H.run('avatars', async () => {
       const a = g.avatars.create({ preset: 'iska' }); A.list.push(a);
       await a.ready;
       const at = (d) => { const p = cp.clone().addScaledVector(dir, d); p.y = A.ground(p.x, p.z); a.setTransform(p, 0); G.step(3, 1 / 72); return a.lod; };
-      at(3); await new Promise((r) => setTimeout(r, 1200)); G.step(3, 1 / 72);
+      at(3);
+      for (let k = 0; k < 160 && a.asset.lod0State !== 'ready'; k++) await new Promise((r) => setTimeout(r, 50));
+      out.lod0State = a.asset.lod0State; G.step(3, 1 / 72);
       for (const d of [3, 6.6, 8, 6.6, 5, 12, 18, 21, 18, 15]) out.seq.push([d, at(d)]);
       // max 4 LOD0 at once
       const more = [];
@@ -326,7 +360,9 @@ H.run('avatars', async () => {
         const list = [];
         for (let i = 0; i < n; i++) { const a = g.avatars.create({ preset: ['kai', 'verna', 'dorgan', 'iska'][i % 4] }); list.push(a); const p = cp.clone().addScaledVector(dir, 3 + (i % 2)); p.x += (i - (n - 1) / 2) * 0.9; p.y = A.ground(p.x, p.z); a.setTransform(p, 0); a.setVelocity(new T.Vector3(0, 0, 1.3)); a.lookAt(cp); }
         await Promise.all(list.map((a) => a.ready));
-        G.step(5, 1 / 72); await new Promise((r) => setTimeout(r, 1500)); G.step(5, 1 / 72);
+        G.step(5, 1 / 72);
+        for (let k = 0; k < 160 && list.some((a) => a.asset.lod0State !== 'ready'); k++) await new Promise((r) => setTimeout(r, 50));
+        G.step(5, 1 / 72);
         const base = g.renderer.info.render.calls;
         let ms = 0; const N = 120;
         for (let i = 0; i < N; i++) { for (const a of list) { a.setVelocity(new T.Vector3(0, 0, 1.3)); a.lookAt(cp); } const t0 = performance.now(); g.avatars.update(1 / 72, 1 / 72); ms += performance.now() - t0; }
@@ -343,7 +379,7 @@ H.run('avatars', async () => {
       // leaks: create + dispose cycles must not grow GPU resource counts
       G.step(2, 1 / 72);
       const m0 = A.mem();
-      for (let k = 0; k < 3; k++) { const a = g.avatars.create({ preset: 'orm' }); a.setTransform(cp.clone().addScaledVector(dir, 3), 0); await a.ready; G.step(3, 1 / 72); await new Promise((r) => setTimeout(r, 400)); G.step(3, 1 / 72); a.dispose(); G.step(2, 1 / 72); }
+      for (let k = 0; k < 3; k++) { const a = g.avatars.create({ preset: 'orm' }); a.setTransform(cp.clone().addScaledVector(dir, 3), 0); await a.ready; G.step(3, 1 / 72); for (let q = 0; q < 160 && a.asset.lod0State !== 'ready'; q++) await new Promise((r) => setTimeout(r, 50)); G.step(3, 1 / 72); a.dispose(); G.step(2, 1 / 72); }
       out.mem0 = m0; out.mem1 = A.mem(); out.left = g.avatars.list.length;
       return out;
     });
@@ -351,6 +387,47 @@ H.run('avatars', async () => {
     H.assert(perf.one.drawCalls <= 4 && perf.four.drawCalls <= 16, 'draw-call budget (4 per LOD0 avatar)');
     H.assert(perf.left === 0, 'no avatars left after dispose');
     H.assert(perf.mem1.geometries <= perf.mem0.geometries + 1 && perf.mem1.textures <= perf.mem0.textures + 1, `no GPU leaks (${JSON.stringify(perf.mem0)} -> ${JSON.stringify(perf.mem1)})`);
+
+    // ---------------------------------------------------------------- first-person arms cut from the same body
+    const arms = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, A = window.__av, out = {};
+      A.studio(false);
+      out.ok = await g.avatars.armsReady;
+      G.step(20, 1 / 72);
+      const L = g.arms.sides.left;
+      out.provider = g.arms.providerId; out.stats = { ...g.arms.stats() };
+      out.verts = L ? L.model.vertices : 0;
+      const b = g.arms.bake ? g.arms.bake('left') : null;
+      if (b) {
+        let bad = 0; for (let i = 0; i < b.positions.length; i++) if (!Number.isFinite(b.positions[i])) bad++;
+        const W = new T.Vector3().setFromMatrixPosition(L.model.bones.wrist.matrixWorld);
+        let best = 1e9; for (let i = 0; i < b.positions.length; i += 3) best = Math.min(best, Math.hypot(b.positions[i] - W.x, b.positions[i + 1] - W.y, b.positions[i + 2] - W.z));
+        const parts = new Set(b.parts);
+        out.bake = { n: b.positions.length / 3, tris: b.indices.length / 3, bad, nearWrist: +best.toFixed(3), parts: [...parts].sort(), groups: b.groups.length, mats: b.materials.length };
+      }
+      return out;
+    });
+    console.log('arms', JSON.stringify(arms));
+    H.assert(arms.ok === true && /^magia-char-arms:/.test(arms.provider), `realistic arm provider installed (${arms.provider})`);
+    H.assert(arms.bake && arms.bake.bad === 0 && arms.bake.nearWrist < 0.05 && arms.bake.groups === 2 && arms.bake.mats === 2 && arms.bake.parts.every((p) => p >= 5 && p <= 7), 'arms.bake(left) is a consistent world-space mesh of the left arm');
+    if (!quick) {
+      await t.step(10); await shot('arms-fp');
+      for (const p of ['cast', 'grip', 'point']) {
+        for (let i = 0; i < 24; i++) await t.eval((p) => { const g = window.__game.game; g.arms.setPose('left', p, 1); g.arms.setPose('right', p, 1); window.__game.step(1, 1 / 72); }, p);
+        await t.eval((p) => {
+          const G = window.__game, g = G.game, T = G.THREE, A = window.__av, cam = A.cam;
+          const hp = new T.Vector3().setFromMatrixPosition(A.gameCam.matrixWorld), q = A.gameCam.getWorldQuaternion(new T.Quaternion());
+          const f = new T.Vector3(0, 0, -1).applyQuaternion(q), r = new T.Vector3(1, 0, 0).applyQuaternion(q);
+          cam.fov = 38; cam.updateProjectionMatrix();
+          cam.position.copy(hp).addScaledVector(f, 1.2).addScaledVector(r, 0.5); cam.position.y += 0.12;
+          cam.lookAt(hp.clone().addScaledVector(f, 0.3).add(new T.Vector3(0, -0.35, 0))); cam.updateMatrixWorld(true);
+          A.studio(true);
+          for (let i = 0; i < 3; i++) { g.arms.setPose('left', p, 1); g.arms.setPose('right', p, 1); G.step(1, 1 / 72); }
+        }, p);
+        await shot(`arms-${p}`);
+        await t.eval(() => window.__av.studio(false));
+      }
+    }
 
     const errors = await t.errors();
     console.log('errors', JSON.stringify(errors));

@@ -436,3 +436,13 @@ for limb selection; older callers may omit it). Flesh pieces are capped (≤ ~28
 to a minimum size, and never carry gameplay state. Chunk-built mobs (golems …) are cut by the convex slicer of Pieces:
 a blade through a limb severs that limb (chunks beyond the plane fall, crossing chunks are sliced), the mob lives on
 without it when the limb is not vital.
+
+### 15.1 Local player (implemented in src/player/Player.js)
+
+- `player.onCut(plane, owner, hit)` -> 'limb' | 'body' | null. Alive: the arm whose forearm is inside the blade
+  region is cut (`arms.bake?.(side)` -> `sever.cutBaked(..., { sides })` for the flying piece, then
+  `arms.sever(side, plane)` for the stump); `player.handDisabled[side]` = 4 s (SpellCaster cancels and ignores that
+  hand, Telekinesis drops what it holds), then the arm is conjured back (`arms.restore`). Emits
+  `'player:limb' { player, side, owner }`. Dead (lethal cut): a hidden body avatar (`settings.avatar` or
+  'apprentice') is posed at the player's feet and sliced with `sever.cutAvatar`.
+- Respawn restores both arms. `settings.dismember === 'off'` disables all of it.

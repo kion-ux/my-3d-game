@@ -197,7 +197,7 @@ export class SpellCaster {
       const hand = hands[side];
       ctx.hand = hand || null; ctx.otherHand = hands[OTHER[side]] || null;
       if (this.cooldowns[side] > 0) this.cooldowns[side] = Math.max(0, this.cooldowns[side] - dt);
-      if (!hand || hand.connected === false || blocked) {
+      if (!hand || hand.connected === false || blocked || this.owner.handDisabled?.[side] > 0) {   // handDisabled: severed arm
         if (ctx.active) this._cancel(ctx);
         ctx.pending = 0;
         continue;

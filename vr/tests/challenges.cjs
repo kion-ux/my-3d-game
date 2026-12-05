@@ -68,10 +68,10 @@ H.run('challenges', async () => {
     // ------------------------------------------------------------------ 無限迎撃
     await start('challenge', { id: 'endless' }); await adv(4);
     s = await cur(); H.assert(s.id === 'ch_endless' && s.state === 'fight', `endless fighting (${s.id} ${s.state})`);
-    for (let w = 0; w < 2; w++) {
-      await adv(2.5);
-      await M(() => { const g = window.__game.game; for (let k = 0; k < 4; k++) for (const a of g.actors.list.slice()) if (a.alive && a.team === 'enemy') a.damage(1e7, 'impact', g.player); });
-      await adv(8);
+    for (let k = 0; k < 40; k++) {
+      await adv(1);
+      const w = await M(() => { const g = window.__game.game; for (let k = 0; k < 4; k++) for (const a of g.actors.list.slice()) if (a.alive && a.team === 'enemy') a.damage(1e7, 'impact', g.player); return g.modes.current.wave; });
+      if (w >= 3) break;
     }
     const wave = await M(() => window.__game.game.modes.current.wave);
     console.log('endless wave', wave);

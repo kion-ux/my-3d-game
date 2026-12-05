@@ -41,7 +41,7 @@ export class ChallengeHub extends Mode {
   showList() {
     const g = this.game, m = this.modes;
     const avail = CHALLENGES.filter((c) => challengeAvailable(g, c));
-    const lines = avail.map((c) => `${c.glyph} ${c.name}：${c.desc}`);
+    const lines = ['挑む試練を選べ ・ 〔 〕内は獲得した最高メダル'];
     const buttons = avail.map((c) => {
       const med = c.id === 'forbidden' ? this._forbiddenMedals() : medalLabel(bestMedal(m, c.id));
       return {
@@ -56,7 +56,7 @@ export class ChallengeHub extends Mode {
 
   showForbidden() {
     const m = this.modes;
-    const lines = PUZZLES.map((pz, i) => `${i + 1}. ${pz.name}：${pz.goal}`);
+    const lines = ['決められた魔法だけで解く物理パズル ・ 速く解くほど良いメダル'];
     const buttons = PUZZLES.map((pz, i) => ({
       label: `${i + 1}. ${pz.name}  〔${medalLabel(bestMedal(m, `forbidden:${pz.id}`))}〕`,
       action: () => m.start('ch_forbidden', { puzzle: pz.id }),

@@ -153,20 +153,26 @@ export class Tailor {
     // neckline: an ellipse around the neck (x, z), a little wider than the neck itself
     let hw = 0, zf = -Infinity, zb = Infinity;
     for (let v = 0; v < this.bodyVerts; v++) {
-      if (reg[v] !== R.neck) continue;
-      const y = this.pos[v * 3 + 1];
-      if (y < this.yNeck - 0.01 || y > this.yNeck + 0.035) continue;
-      hw = Math.max(hw, Math.abs(this.pos[v * 3])); zf = Math.max(zf, this.pos[v * 3 + 2]); zb = Math.min(zb, this.pos[v * 3 + 2]);
+      if (reg[v] !== R.neck && reg[v] !== R.torso) continue;
+      const x = Math.abs(this.pos[v * 3]), y = this.pos[v * 3 + 1], z = this.pos[v * 3 + 2];
+      if (reg[v] === R.neck && y > this.yNeck + 0.01 && y < this.yNeck + 0.04) hw = Math.max(hw, x);
+      if (x < 0.02 && y > this.yNeck - 0.04 && y < this.yNeck) zf = Math.max(zf, z);
+      if (x < 0.03 && y > this.yNeck - 0.02 && y < this.yNeck + 0.02) zb = Math.min(zb, z);
     }
-    if (!(hw > 0.03)) { hw = 0.06; zf = 0.07; zb = -0.04; }
-    this.neck = { cz: (zf + zb) / 2 - 0.004, a: hw + 0.03, b: (zf - zb) / 2 + 0.03 };
-    // height map (max y per 1.5 cm cell) of the upper trunk incl. the deltoids: the yoke of a robe lies on it
+    if (!(hw > 0.03 && hw < 0.09)) hw = 0.06;
+    if (!(zf > zb + 0.06 && zf - zb < 0.2)) { zf = 0.085; zb = -0.03; }
+    this.neck = { cz: (zf + zb) / 2, a: hw + 0.03, b: (zf - zb) / 2 + 0.026 };
+    /** Neckline radius from (0, neck.cz) in direction theta (0 = front). */
+    this.neckRadius = (th) => { const { a, b } = this.neck; return a * b / Math.hypot(b * Math.sin(th), a * Math.cos(th)); };
+    // height map (max y per 1.5 cm cell) of the upper trunk incl. the deltoids, WITHOUT the neck column: the yoke
+    // of a robe lies on it
     const top = new Map(), C = 0.015;
     for (let v = 0; v < this.bodyVerts; v++) {
       if (!(reg[v] === R.torso || reg[v] === R.upperarm)) continue;
-      const y = this.pos[v * 3 + 1];
+      const x = this.pos[v * 3], y = this.pos[v * 3 + 1], dz = this.pos[v * 3 + 2] - this.neck.cz;
       if (y > this.yNeck + 0.012 || y < this.yShoulder - 0.12) continue;
-      const k = Math.round(this.pos[v * 3] / C) * 4096 + Math.round(this.pos[v * 3 + 2] / C);
+      if (Math.hypot(x, dz) < 0.8 * this.neckRadius(Math.atan2(x, dz))) continue;
+      const k = Math.round(x / C) * 4096 + Math.round(this.pos[v * 3 + 2] / C);
       if (!(top.get(k) >= y)) top.set(k, y);
     }
     this.surfaceTop = (x, z, reach = 1) => {
@@ -175,8 +181,7 @@ export class Tailor {
       for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) { const y = top.get((ix + a) * 4096 + iz + b); if (y > m) m = y; }
       return m;
     };
-    /** Neckline radius from (0, neck.cz) in direction theta (0 = front). */
-    this.neckRadius = (th) => { const { a, b } = this.neck; return a * b / Math.hypot(b * Math.sin(th), a * Math.cos(th)); };
+
   }
 
   /** Edges (vertex pairs) of the base faces whose vertices all satisfy mask. */
@@ -592,7 +597,7 @@ export function tailorOutfit(ctx, design, detail) {
   // --- mantle (short shoulder cape over the arms)
   if (design.mantle) {
     const m = design.mantle;
-    parts.push(T.layer(d, cols, { name: 'mantle', yTop: yTop - 0.004, yBottom: m.yBottom ?? (T.yShoulder - 0.16), rows: detail.cols >= 24 ? 7 : 4, extra: (design.sleeves.upper || 0.03) + 0.022, flare: 0.014, arms: true,
+    parts.push(T.layer(d, cols, { name: 'mantle', yTop: yTop - 0.004, yBottom: m.yBottom ?? (T.yShoulder - 0.11), rows: detail.cols >= 24 ? 6 : 4, extra: 0.014, flare: 0.006,
       panel: PANELS.layer, uvRange: [0, 1], edgeDrop: m.zig ? (th) => 0.035 * Math.abs(Math.sin(th * m.zig)) : null }));
   }
   // --- open coat over the robe

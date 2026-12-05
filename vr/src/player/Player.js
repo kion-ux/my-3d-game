@@ -11,6 +11,10 @@ const _head = new THREE.Vector3();
 const _mv = { x: 0, y: 0, z: 0 };
 const _next = { x: 0, y: 0, z: 0 };
 const _out = { x: 0, y: 0, z: 0 };
+const _hp = new THREE.Vector3();
+const _zero = new THREE.Vector3();
+const HAND_SIDES = ['left', 'right'];
+const SEVER_HAND_TIME = 4;                  // s until a severed arm is conjured back
 
 export class Player {
   constructor(game) {
@@ -51,6 +55,8 @@ export class Player {
     this.airJumpsUsed = 0;
     this.damageScale = 1;                   // multiplier on all incoming damage (buff systems write it; 1 = normal)
     this.damageTypeScale = null;            // optional { fire: 0.5, cut: 0, … } per damage type
+    this.handDisabled = { left: 0, right: 0 };   // seconds a severed arm stays unusable (see onCut); read by SpellCaster / Telekinesis
+    this._corpse = null;                    // hidden avatar used when the local body is cut apart on death
     this.noFallDamageUntil = -1;            // game time until which landing damage is ignored (set by movement effects)
     this.body = null; this.collider = null; this.cc = null;
     this.owner = this;                      // physics owner object
@@ -98,7 +104,79 @@ export class Player {
     this.hp = this.maxHp; this.mana = this.maxMana; this.alive = true;
     this.status.burn = this.status.frozen = this.status.wet = this.status.shock = 0;
     this.teleport(pos, yaw);
+    this._restoreArm('left', false); this._restoreArm('right', false);
     this.game.events.emit('player:respawn', { player: this });
+  }
+
+  // ------------------------------------------------------------------ dismemberment (CONTRACTS §15)
+  /**
+   * Called by WorldFX.cut / blades AFTER the damage. Alive: the arm the blade region crossed is cut off (stump on
+   * the first-person arm, the severed part becomes a physics piece) and that hand cannot cast until it is conjured
+   * back. Dead (the cut was lethal): the whole body is sliced along the real plane into re-cuttable pieces.
+   */
+  onCut(plane, owner, hit) {
+    const g = this.game;
+    if (!plane || (g.settings?.dismember || 'full') === 'off') return null;
+    if (!this.alive) return this._cutBody(plane, owner) ? 'body' : null;
+    const arms = g.arms, rig = g.rig;
+    if (!arms || arms.__null || typeof arms.sever !== 'function') return null;
+    for (let i = 0; i < 2; i++) {
+      const side = HAND_SIDES[i], hand = rig.hands[side];
+      if (!hand || hand.connected === false || this.handDisabled[side] > 0 || arms.severed?.[side]) continue;
+      // the forearm (a little up-arm of the grip) has to be inside the blade region, not just on the infinite plane
+      _hp.copy(hand.pos).lerp(this.center, 0.25);
+      if (hit && hit.center && hit.center.distanceTo(_hp) > (hit.radius || 0) + 0.45) continue;
+      let baked = null;
+      try { baked = arms.bake?.(side) || null; } catch (e) { baked = null; }
+      if (!arms.sever(side, plane)) continue;
+      this.handDisabled[side] = SEVER_HAND_TIME;
+      try {
+        if (baked && g.sever?.cutBaked) g.sever.cutBaked(baked, plane, { owner, vel: this.velocity, sides: plane.distanceToPoint(hand.pos) >= 0 ? 'pos' : 'neg', push: 0 });
+        else g.particles?.burst?.('magicSparkle', hand.pos, 0.8);
+        g.telekinesis?.release?.(hand);
+        hand.haptic?.(1, 220);
+        g.audio?.play?.('slash', hand.pos, { volume: 0.9, pitch: 0.8 });
+      } catch (e) { g.reportError?.('player.onCut', e); }
+      g.events.emit('player:limb', { player: this, side, owner });
+      return 'limb';
+    }
+    return null;
+  }
+
+  _restoreArm(side, fx) {
+    const g = this.game, was = this.handDisabled[side] > 0 || !!g.arms?.severed?.[side];
+    this.handDisabled[side] = 0;
+    if (!was) return;
+    try {
+      g.arms?.restore?.(side);
+      if (fx) { const h = g.rig.hands[side]; g.particles?.burst?.('magicSparkle', h.pos, 0.7); g.audio?.play?.('heal', h.pos, { volume: 0.5, pitch: 1.3 }); h.haptic?.(0.5, 120); }
+    } catch (e) { g.reportError?.('player.restoreArm', e); }
+  }
+
+  /** Slice the local body (a hidden avatar posed where the player stands) into flesh pieces. */
+  _cutBody(plane, owner) {
+    const g = this.game, av = this._corpseAvatar();
+    if (!av || !av.loaded || !g.sever?.cutAvatar) return false;
+    try {
+      av.respawn?.();
+      av.setTransform(this.position, g.rig.headYaw ?? 0);
+      av.setVisible?.(true);
+      g.avatars?.pose?.(av);
+      const pieces = g.sever.cutAvatar(av, plane, { owner, vel: this.grounded ? _zero : this.velocity });
+      av.setVisible?.(false);
+      return pieces.length > 0;
+    } catch (e) { g.reportError?.('player.cutBody', e); try { av.setVisible?.(false); } catch (e2) { /* ignore */ } return false; }
+  }
+
+  /** The local player's body avatar (never shown in first person; only baked for dismemberment). */
+  _corpseAvatar() {
+    const g = this.game, avs = g.avatars;
+    if (this._corpse || !avs || avs.__null || typeof avs.create !== 'function') return this._corpse;
+    try {
+      this._corpse = avs.create({ preset: g.settings?.avatar || 'apprentice', name: '', lod: 0, local: true });
+      this._corpse?.setVisible?.(false);
+    } catch (e) { g.reportError?.('player.corpseAvatar', e); this._corpse = null; }
+    return this._corpse;
   }
 
   _placeBody(teleport) {
@@ -117,6 +195,10 @@ export class Player {
       else if (now - this.lastManaSpend > PLAYER.manaRegenDelay) this.mana = Math.min(this.maxMana, this.mana + PLAYER.manaRegen * dt);
       if (now - this.lastDamageTime > PLAYER.hpRegenDelay) this.hp = Math.min(this.maxHp, this.hp + PLAYER.hpRegen * dt);
       this._updateStatus(dt);
+      for (let i = 0; i < 2; i++) {
+        const side = HAND_SIDES[i];
+        if (this.handDisabled[side] > 0 && (this.handDisabled[side] -= dt) <= 0) this._restoreArm(side, true);
+      }
     } else if (g.modes?.allowsAutoRespawn?.() !== false && now - this.deathTime > PLAYER.respawnTime) {
       this.respawn(g.modes?.spawnPointFor?.(this) || this.spawnPoint);
     }

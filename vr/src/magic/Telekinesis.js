@@ -202,6 +202,7 @@ export class Telekinesis {
       for (const side of ['left', 'right']) {
         const hand = rig.hands[side];
         if (!hand || hand.connected === false) continue;
+        if (g.player.handDisabled?.[side] > 0) { const h0 = this.holdOf(hand); if (h0) this.release(hand); continue; }   // severed arm
         const grip = hand.buttons.grip, trig = hand.buttons.trigger;
         const def = g.spells?.localCaster?.ctx?.[side]?.def;
         const held = this.holdOf(hand);

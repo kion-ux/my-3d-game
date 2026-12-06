@@ -57,7 +57,7 @@ vec3 amAlbedo = diffuseColor.rgb;
   float n = amNoise(vObj * 46.0);
   float grain = amNoise(vec3(vObj.xy * 150.0, vObj.z * 11.0) + n * 1.7);
   float matte = 1.0 - smoothstep(0.18, 0.5, vMat.y);
-  diffuseColor.rgb *= 1.0 + lit * ((n - 0.5) * mix(0.32, 0.16, amMetal) + (grain - 0.5) * 0.26 * matte);
+  diffuseColor.rgb *= 1.0 + lit * ((n - 0.5) * mix(0.36, 0.18, amMetal) + (grain - 0.5) * 0.36 * matte);
   amAlbedo = diffuseColor.rgb;
   diffuseColor.rgb *= 1.0 - 0.45 * amMetal * lit;
 }`)

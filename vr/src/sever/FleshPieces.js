@@ -415,39 +415,75 @@ function subGeometry(m, start, count) {
 }
 
 /**
- * Shared cross-section material (Phong: a wet specular hint). Cap UVs are planar and normalised to the cut loop
- * (|uv| ≈ 0 at the core, ≈ 1 at the rim; see slice.js). Instance colour: r = ember glow, g = seared (0/1).
- *  flesh  : dark red, slightly lighter core, faint fibrous mottling, wet highlight
+ * Shared cross-section material (Phong, wet). Cap UVs are planar and normalised to the cut loop (|uv| ≈ 0 at the
+ * loop's centroid, ≈ 1 at its farthest rim point; see slice.js), so |d position| / |d uv| (screen derivatives) gives
+ * the loop radius in metres and uv * radius the metric position on the cap. Body cuts (Sever: slice capDist) also
+ * encode each cap vertex's distance to the rim in its normal length (2 + d; plain caps keep 1). Layers, all metric:
+ *  skin + dermis line and a subcutaneous fat ring at the rim, marbled muscle with fascia lines, darker organ mottling
+ *  on torso-sized loops, a bone (ivory cortex + red marrow) at the centre of limb / neck-sized loops, wet specular
+ *  break-up and a fine bump. Instance colour: r = ember glow, g = seared (0/1).
  *  seared : charcoal with a glowing ember rim that cools (r -> 0), matte
+ * Double-sided: a filled pocket (mouth cavity) is seen from inside through the open mouth.
  */
 export function makeCapMaterial() {
-  const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x3a2020, shininess: 46, name: 'flesh-cap' });
+  const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x4a3030, shininess: 40, side: THREE.DoubleSide, name: 'flesh-cap' });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vCapUv;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCapUv = uv;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vCapUv;\nvarying float vCapE;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+	vCapUv = uv;
+	float capL = length( normal );
+	vCapE = capL > 1.5 ? capL - 2.0 : -1.0;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec2 vCapUv;
+varying float vCapE;
 float capHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(capHash(i), capHash(i + vec2(1, 0)), f.x), mix(capHash(i + vec2(0, 1)), capHash(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `
-  float capGlow = 0.0, capSear = 0.0;
+	float capGlow = 0.0, capSear = 0.0;
 #ifdef USE_BATCHING_COLOR
-  capGlow = vColor.r; capSear = vColor.g;
+	capGlow = vColor.r; capSear = vColor.g;
 #endif
-  float capR = clamp(length(vCapUv), 0.0, 1.0);
-  float capN = capNoise(vCapUv * 9.0) * 0.6 + capNoise(vCapUv * 23.0) * 0.4;
-  vec3 capFlesh = mix(vec3(0.30, 0.035, 0.03), vec3(0.15, 0.012, 0.014), smoothstep(0.12, 0.85, capR));
-  capFlesh *= 0.85 + 0.3 * capN;
-  vec3 capChar = vec3(0.045, 0.04, 0.037) * (0.7 + 0.6 * capN);
-  diffuseColor.rgb = mix(capFlesh, capChar, capSear);`)
-      .replace('#include <specularmap_fragment>', `float specularStrength = mix(0.9, 0.06, capSear);`)
+	vec3 capDx = dFdx( vViewPosition ), capDy = dFdy( vViewPosition );
+	vec2 capUx = dFdx( vCapUv ), capUy = dFdy( vCapUv );
+	float capRad = clamp( sqrt( ( dot( capDx, capDx ) + dot( capDy, capDy ) ) / max( dot( capUx, capUx ) + dot( capUy, capUy ), 1e-14 ) ), 0.004, 0.6 );
+	vec2 capQ = vCapUv * capRad;
+	float capD = length( capQ );
+	float capE = vCapE >= 0.0 ? vCapE : max( 1.0 - length( vCapUv ), 0.0 ) * capRad * 0.6;
+	float capN1 = capNoise( capQ * 78.0 ), capN2 = capNoise( capQ * 222.0 + 5.1 );
+	float capN = capN1 * 0.6 + capN2 * 0.4;
+	float capFas = 1.0 - smoothstep( 0.015, 0.06, abs( capNoise( capQ * 33.0 + 7.3 ) - 0.5 ) );
+	vec3 capCol = mix( vec3( 0.29, 0.03, 0.025 ), vec3( 0.36, 0.05, 0.038 ), capN1 ) * ( 0.72 + 0.56 * capN );
+	capCol = mix( capCol, vec3( 0.46, 0.24, 0.2 ), capFas * 0.35 );
+	float capOrg = smoothstep( 0.45, 0.8, capNoise( capQ * 13.0 + 2.7 ) ) * smoothstep( 0.1, 0.16, capRad );
+	capCol = mix( capCol, vec3( 0.13, 0.022, 0.028 ) * ( 0.8 + 0.4 * capN2 ), capOrg * 0.8 );
+	float capFatT = clamp( capRad * 0.09, 0.0035, 0.016 ) * ( 0.75 + 0.5 * capN2 );
+	float capFat = 1.0 - smoothstep( capFatT * 0.75, capFatT, capE );
+	capCol = mix( capCol, vec3( 0.58, 0.42, 0.2 ) * ( 0.85 + 0.3 * capN1 ), capFat );
+	capCol = mix( capCol, vec3( 0.5, 0.2, 0.14 ), 1.0 - smoothstep( 0.0011, 0.002, capE ) );
+	capCol = mix( capCol, vec3( 0.46, 0.27, 0.19 ), 1.0 - smoothstep( 0.0003, 0.0008, capE ) );
+	float capRb = clamp( capRad * 0.22, 0.004, 0.015 );
+	float capBone = ( 1.0 - smoothstep( capRb - 0.0007, capRb + 0.0003, capD ) ) * ( 1.0 - smoothstep( 0.095, 0.125, capRad ) );
+	float capMarrow = 1.0 - smoothstep( capRb * 0.5, capRb * 0.64, capD );
+	capCol = mix( capCol, mix( vec3( 0.6, 0.52, 0.4 ) * ( 0.88 + 0.24 * capN2 ), vec3( 0.3, 0.075, 0.045 ) * ( 0.7 + 0.6 * capN2 ), capMarrow ), capBone );
+	vec3 capChar = mix( vec3( 0.045, 0.04, 0.037 ), vec3( 0.09, 0.08, 0.07 ), capBone ) * ( 0.7 + 0.6 * capN );
+	diffuseColor.rgb = mix( capCol, capChar, capSear );`)
+      .replace('#include <specularmap_fragment>', `float specularStrength = mix( ( 0.4 + 0.6 * capN2 ) * ( 1.0 - 0.5 * capBone ), 0.06, capSear );`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+	{
+		// fine wet bump (muscle fibres, fascia ridges, raised bone), metric height
+		float capH = ( capN2 * 0.5 + capN1 * 0.5 - capFas * 0.6 + capBone * 1.2 ) * 0.0007 * ( 1.0 - capSear * 0.5 );
+		vec3 capR1 = cross( -capDy, normal ), capR2 = cross( normal, -capDx );
+		float capDet = dot( -capDx, capR1 ) * faceDirection;
+		vec3 capGrad = sign( capDet ) * ( dFdx( capH ) * capR1 + dFdy( capH ) * capR2 );
+		normal = normalize( abs( capDet ) * normal - capGrad );
+	}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  float capRim = smoothstep(0.5, 0.98, capR) * (0.55 + 0.45 * capN);
-  totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * capSear * (capGlow * capRim * 2.2 + capGlow * 0.15);`);
+	float capRim = ( 1.0 - smoothstep( 0.003, 0.02, capE ) ) * ( 0.55 + 0.45 * capN );
+	totalEmissiveRadiance += vec3( 1.0, 0.32, 0.06 ) * capSear * ( capGlow * capRim * 2.2 + capGlow * 0.15 );`);
   };
-  mat.customProgramCacheKey = () => 'flesh-cap-v1';
+  mat.customProgramCacheKey = () => 'flesh-cap-v2';
   return mat;
 }

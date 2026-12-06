@@ -196,6 +196,8 @@ export class Spells {
   // ------------------------------------------------------------------ lifecycle
   init(scene) {
     this.fx.init(scene);
+    // big glows near the ground fade out at it (terrain looked up per glow; NaN = off the map)
+    this.fx.glows.groundOf = (x, z) => { const t = this.game.terrain; return t && t.inside(x, z) ? t.heightAt(x, z) : NaN; };
     this.handView = new HandView(this);
     this.handView.init(scene);
     const g = this.game;

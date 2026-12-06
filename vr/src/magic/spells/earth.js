@@ -69,7 +69,9 @@ export class EarthPillar {
     if (this.age > this.life && Math.random() < dt * 6) { _p.copy(this.pos); this.game.particles?.emit?.('dust', _p, 1, null); }
     // draw
     const fx = this.spells.fx.blocks;
-    const glow = Math.max(0, 1 - this.age / 1.3) * 0.9;
+    // eruption heat: cooled by the time the blocks become real stone pieces (they have no heat glow), so the
+    // hand-over does not pop from glowing tan to grey in one frame
+    const cool = Math.max(0, 1 - this.age / (this.rise + 0.15)), glow = cool * cool * 0.9;
     for (const b of this.blocks) {
       _p.set(0, b.off + off, 0).applyQuaternion(this.quat).add(this.pos);
       _q.copy(this.quat).multiply(b.rot);

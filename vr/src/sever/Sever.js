@@ -94,9 +94,9 @@ export class Sever {
     if (mode === 'off' || !baked || !baked.positions?.length) return [];
     const t0 = performance.now();
     const capIndex = baked.materials ? baked.materials.length : 1;
-    const res = sliceMesh(baked, plane, { capMaterial: capIndex, minVolume: 1e-7, sides: opts.sides });
-    const comps = [...mergeBySkeleton(res.pos, opts.partNames), ...mergeBySkeleton(res.neg, opts.partNames)];
     const mats = (baked.materials || []).map((m) => (m === this.capMaterial ? null : m));
+    const res = sliceMesh(baked, plane, { capMaterial: capIndex, minVolume: 1e-7, sides: opts.sides, ...capOpts(mats) });
+    const comps = [...mergeBySkeleton(res.pos, opts.partNames), ...mergeBySkeleton(res.neg, opts.partNames)];
     const pieces = [];
     _n.copy(plane.normal);
     for (const c of comps) {
@@ -186,7 +186,7 @@ export class Sever {
     _qi.copy(p.quaternion).invert();
     _n.copy(plane.normal).applyQuaternion(_qi);
     const d = plane.constant + plane.normal.dot(p.position);
-    const res = sliceMesh(p.mesh, { nx: _n.x, ny: _n.y, nz: _n.z, d }, { capMaterial: p.capIndex, minVolume: 1e-8 });
+    const res = sliceMesh(p.mesh, { nx: _n.x, ny: _n.y, nz: _n.z, d }, { capMaterial: p.capIndex, minVolume: 1e-8, ...capOpts(p.materials) });
     if (!res.pos.length || !res.neg.length) return false;        // the plane misses the actual surface
     const comps = [...mergeBySkeleton(res.pos), ...mergeBySkeleton(res.neg)];
     const lv = p.body.linvel(), av = p.body.angvel();
@@ -303,6 +303,17 @@ export class Sever {
 
 // ------------------------------------------------------------------ helpers
 /** Keep only triangles whose vertices all belong to the given part ids (compacted BakedMesh). */
+/**
+ * Cap policy of a body cut (slice.js): garments (material.userData.capRole 'shell') stay open around a cut limb,
+ * hair cards ('none') are never capped, body pockets (mouth) are filled, and caps carry their rim distance for the
+ * layered cross-section shader (FleshPieces.makeCapMaterial).
+ */
+function capOpts(mats) {
+  const capRoles = [];
+  if (mats) for (let i = 0; i < mats.length; i++) { const r = mats[i]?.userData?.capRole; capRoles.push(r === 'shell' || r === 'none' ? r : null); }
+  return { capRoles, fillHoles: true, capDist: true };
+}
+
 function filterParts(baked, ids) {
   const P = baked.positions, I = baked.indices, parts = baked.parts;
   if (!parts) return null;

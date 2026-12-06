@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as kit from '../kit.js';
 import { colorOf, hapticRamp } from './common.js';
+import { groundGlow } from '../MagicFX.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3();
 const FALL = 1.6;
@@ -43,7 +44,9 @@ export class MeteorStrike {
       rib.point(this.point.x, this.point.y + 60, this.point.z, 0.15 + 0.5 * k, c.r, c.g * 0.6, c.b * 0.4, 0.1 * k, 0);
       rib.point(this.point.x, this.point.y + 0.2, this.point.z, 0.25 + 0.8 * k, c.r, c.g * 0.7, c.b * 0.4, 0.5 * k, 0.4 * k);
       rib.end();
-      fx.glows.add(this.point.x, this.point.y + 0.4, this.point.z, 2 + 3 * k, c.r, c.g * 0.6, c.b * 0.35, 0.35 * k, 0.2);
+      // the beam's pool of light on the ground + a modest glow where it lands (fades out at the ground)
+      groundGlow(fx.glows, g.terrain, this.point.x, this.point.y, this.point.z, 2.5 + 3.5 * k, c.r, c.g * 0.6, c.b * 0.35, 0.3 * k, 0);
+      fx.glows.add(this.point.x, this.point.y + 0.5, this.point.z, 0.8 + 0.9 * k, c.r, c.g * 0.7, c.b * 0.4, 0.4 * k, 0.15 * k);
       if (Math.random() < dt * 40) {
         const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * this.radius * 0.8;
         _p.set(this.point.x + Math.cos(a) * r, this.point.y, this.point.z + Math.sin(a) * r);

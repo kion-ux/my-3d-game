@@ -13,7 +13,17 @@
 //  3. CAP: the directed cut segments are welded by position (opts.weld) and chained into loops; loops are classified
 //     outer / hole by their signed area in plane coordinates, holes go to the smallest containing outer loop, each
 //     polygon (+ holes) is triangulated with earcut (three's bundled copy); fallback = centroid fan. Cap vertices get
-//     ± plane normal, planar UVs normalised per loop (|uv| ~ 0 core .. 1 rim) and their own material index (opts.capMaterial, default = max material + 1),
+//     ± plane normal, planar UVs normalised per loop (|uv| ~ 0 core .. 1 rim, centred on the loop's area centroid) and
+//     their own material index (opts.capMaterial, default = max material + 1). Optional cap policies (additive opts):
+//       capRoles  : per source material index 'shell' (a garment: its loop stays OPEN when it encloses another cut
+//                   loop, e.g. a sleeve around an arm, and is capped when it is the only surface, e.g. a robe over
+//                   removed skin) or 'none' (thin cards such as hair: never capped); anything else = solid,
+//       fillHoles : inner (hole) loops are filled instead of cut out (pockets such as the mouth cavity of a body
+//                   mesh), and solid loops lying inside another capped loop are dropped (covered, no z-fighting),
+//       capDist   : interior Steiner points are added to each cap and every cap vertex carries its distance to the
+//                   rim (model units) in its normal LENGTH: |normal| = 2 + distance (2 on the rim; plain caps keep
+//                   length 1); cap shaders read it for skin / fat rings. Recuts keep the encoded length
+//                   (interpolated, not renormalised),
 //  4. COMPONENTS: union-find over the output vertices of each side (triangle edges + position welds + shared cap
 //     points), so e.g. two legs below a waist cut become two pieces; tiny closed inner parts (eyes, teeth) are merged
 //     into the component that encloses their bounds (opts.mergeContained, default true),
@@ -142,7 +152,7 @@ const DIRS = (() => {   // 26 directions (cube faces, edges, corners) for hull p
 
 /**
  * Slice `mesh` by `plane`. opts: { weld (m, default 1e-5), minVolume (1e-7), capMaterial, capUVScale (1 = rim at |uv| 1),
- * mergeContained (true), sides ('both'|'pos'|'neg') }
+ * mergeContained (true), sides ('both'|'pos'|'neg'), capRoles ([materialIndex] -> 'shell'|'none'), fillHoles, capDist }
  */
 export function sliceMesh(mesh, plane, opts = {}) {
   const t0 = now();
@@ -186,7 +196,7 @@ export function sliceMesh(mesh, plane, opts = {}) {
   CP.reset(weldTol * 4);
   const edgeMap = new Map();     // edge key -> intersection slot (index into eP / eN arrays)
   const eP = [], eN = [], eC = [];
-  const segA = [], segB = [];    // directed cap segments of the POSITIVE side (cap point ids)
+  const segA = [], segB = [], segM = [];    // directed cap segments of the POSITIVE side (cap point ids, source material)
 
   const vP = (i) => {           // original vertex i on the positive side
     let o = _map[i];
@@ -210,7 +220,9 @@ export function sliceMesh(mesh, plane, opts = {}) {
     let fx = 0, fy = 1, fz = 0;
     if (N) {
       fx = N[p * 3] + (N[q * 3] - N[p * 3]) * t; fy = N[p * 3 + 1] + (N[q * 3 + 1] - N[p * 3 + 1]) * t; fz = N[p * 3 + 2] + (N[q * 3 + 2] - N[p * 3 + 2]) * t;
-      const l = Math.hypot(fx, fy, fz) || 1; fx /= l; fy /= l; fz /= l;
+      // unit direction, interpolated LENGTH (cap normals of earlier cuts encode their rim distance in it; 1 otherwise)
+      const lp = Math.hypot(N[p * 3], N[p * 3 + 1], N[p * 3 + 2]), lq = Math.hypot(N[q * 3], N[q * 3 + 1], N[q * 3 + 2]);
+      const l = (Math.hypot(fx, fy, fz) || 1) / ((lp + (lq - lp) * t) || 1); fx /= l; fy /= l; fz /= l;
     }
     const u = UV ? UV[p * 2] + (UV[q * 2] - UV[p * 2]) * t : 0, v = UV ? UV[p * 2 + 1] + (UV[q * 2 + 1] - UV[p * 2 + 1]) * t : 0;
     const part = PARTS ? PARTS[p] : 0;
@@ -241,14 +253,14 @@ export function sliceMesh(mesh, plane, opts = {}) {
         SP.addTri(vP(x), eP[s1], eP[s2], m, false);
         SN.addTri(eN[s1], vN(y), vN(z), m, false);
         SN.addTri(eN[s1], vN(z), eN[s2], m, false);
-        if (eC[s1] !== eC[s2]) { segA.push(eC[s2]); segB.push(eC[s1]); }
+        if (eC[s1] !== eC[s2]) { segA.push(eC[s2]); segB.push(eC[s1]); segM.push(m); }
       } else {
         // x negative, y & z positive
         const s1 = cross(y, x), s2 = cross(z, x);
         SN.addTri(vN(x), eN[s1], eN[s2], m, false);
         SP.addTri(eP[s1], vP(y), vP(z), m, false);
         SP.addTri(eP[s1], vP(z), eP[s2], m, false);
-        if (eC[s1] !== eC[s2]) { segA.push(eC[s1]); segB.push(eC[s2]); }
+        if (eC[s1] !== eC[s2]) { segA.push(eC[s1]); segB.push(eC[s2]); segM.push(m); }
       }
     }
   } else {
@@ -259,7 +271,7 @@ export function sliceMesh(mesh, plane, opts = {}) {
   // ---- caps
   let loopsN = 0, capTris = 0;
   if (segA.length >= 3) {
-    const r = buildCaps(segA, segB, nx, ny, nz, capMat, opts.capUVScale ?? 1);
+    const r = buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, opts.capUVScale ?? 1, opts);
     loopsN = r.loops; capTris = r.tris;
   }
   // ---- components
@@ -276,8 +288,11 @@ export function sliceMesh(mesh, plane, opts = {}) {
 function now() { return (typeof performance !== 'undefined' ? performance : Date).now(); }
 
 // ------------------------------------------------------------------ caps
-function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
+const STEINER_LOOP = 24, STEINER_RING = 48, STEINER_ALL = 320;   // cap Steiner points (opts.capDist): grid / inset ring per loop, per cut
+
+function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
   const M = CP.n;
+  const roles = opts.capRoles || null, fill = !!opts.fillHoles, dist = !!opts.capDist;
   // outgoing segment lists per cap point (chained through `nextSeg`)
   const head = new Int32Array(M).fill(-1), nextSeg = new Int32Array(segA.length).fill(-1), used = new Uint8Array(segA.length);
   for (let s = segA.length - 1; s >= 0; s--) { nextSeg[s] = head[segA[s]]; head[segA[s]] = s; }
@@ -288,8 +303,9 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
   // v = u × n  =>  u × v = u × (u × n) = -n   (for unit orthogonal u, n)
   let vx = uy * nz - uz * ny, vy = uz * nx - ux * nz, vz = ux * ny - uy * nx;
   l = Math.hypot(vx, vy, vz); vx /= l; vy /= l; vz /= l;
-  const EXTRA = 64 + (segA.length >> 2);             // room for centroid points added by fallback fans
+  const EXTRA = 64 + (segA.length >> 2) + (dist ? STEINER_ALL : 0);   // room for fallback fan centres / Steiner points
   const U = new Float64Array(M + EXTRA), V = new Float64Array(M + EXTRA);
+  const E = dist ? new Float64Array(M + EXTRA) : null;                 // distance to the rim per cap point (0 = rim)
   for (let i = 0; i < M; i++) {
     U[i] = CP.x[i] * ux + CP.y[i] * uy + CP.z[i] * uz;
     V[i] = CP.x[i] * vx + CP.y[i] * vy + CP.z[i] * vz;
@@ -320,7 +336,8 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
     if (loop.length < 3) continue;
     let area = 0;
     for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) area += U[loop[j]] * V[loop[i]] - U[loop[i]] * V[loop[j]];
-    loops.push({ pts: loop, area: area * 0.5 });
+    if (roles && roles[segM[s0]] === 'none') continue;          // thin cards (hair): never capped
+    loops.push({ pts: loop, area: area * 0.5, mat: segM[s0], open: false, owner: null });
   }
   // outer (CCW, area > 0) / holes (CW). Holes go to the smallest containing outer loop.
   const outers = loops.filter((L) => L.area > 0).sort((a, b) => a.area - b.area);
@@ -328,19 +345,107 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
   for (const o of outers) o.holes = [];
   for (const h of holes) {
     const p = h.pts[0];
-    for (const o of outers) if (pointInLoop(U[p], V[p], o.pts, U, V)) { o.holes.push(h); break; }
+    // fillHoles: pockets (mouth cavity) are filled, not cut out
+    for (const o of outers) if (pointInLoop(U[p], V[p], o.pts, U, V)) { if (!fill) o.holes.push(h); h.owner = o; break; }
+  }
+  // garments around a cut body part stay open (a sleeve around the arm: body loops inside cover >= 10 % of it),
+  // garments that ARE the surface (skin removed under them; other garment layers inside) get a cap
+  if (roles) {
+    for (const o of outers) {
+      if (roles[o.mat] !== 'shell') continue;
+      let inner = 0;
+      for (const k of outers) {
+        if (k !== o && k.area < o.area && roles[k.mat] !== 'shell' && pointInLoop(U[k.pts[0]], V[k.pts[0]], o.pts, U, V)) inner += k.area;
+      }
+      if (inner >= 0.1 * o.area) o.open = true;
+    }
+  }
+  // filled pockets: a loop inside another capped loop (tongue inside the filled mouth) is covered by it
+  if (fill) {
+    for (const o of outers) {
+      if (o.open) continue;
+      for (const k of outers) if (k !== o && !k.open && k.area > o.area && pointInLoop(U[o.pts[0]], V[o.pts[0]], k.pts, U, V)) { o.open = true; break; }
+    }
   }
   // Cap vertices: one per cap point and side (positive normal -n, negative normal +n), created lazily.
   const capP = new Int32Array(M + EXTRA).fill(-1), capN = new Int32Array(M + EXTRA).fill(-1);
   // Cap UVs are planar and normalised per outer loop: uv = (p - loop centre) / loop radius, so |uv| ~ 0 at the core
   // and ~ 1 at the rim (affine in position, so interior fragments interpolate it exactly; the cap shader uses it).
+  // The centre is the loop's area centroid (vertex mean when that falls outside a concave loop): the cap shader puts
+  // the bone there.
   let cu = 0, cv = 0, ir = 1;
   const setLoop = (pts) => {
-    cu = 0; cv = 0; for (const p of pts) { cu += U[p]; cv += V[p]; } cu /= pts.length; cv /= pts.length;
+    let mu = 0, mv = 0; for (const p of pts) { mu += U[p]; mv += V[p]; } mu /= pts.length; mv /= pts.length;
+    let a2 = 0, au = 0, av = 0;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const uj = U[pts[j]] - mu, vj = V[pts[j]] - mv, ui = U[pts[i]] - mu, vi = V[pts[i]] - mv, c = uj * vi - ui * vj;
+      a2 += c; au += (uj + ui) * c; av += (vj + vi) * c;
+    }
+    cu = mu; cv = mv;
+    if (Math.abs(a2) > 1e-12) {
+      const tu = mu + au / (3 * a2), tv = mv + av / (3 * a2);
+      if (pointInLoop(tu, tv, pts, U, V)) { cu = tu; cv = tv; }
+    }
     let r = 1e-6; for (const p of pts) r = Math.max(r, Math.hypot(U[p] - cu, V[p] - cv)); ir = uvScale / r;
   };
-  const cvP = (i) => capP[i] >= 0 ? capP[i] : (capP[i] = SP.addVertex(CP.x[i], CP.y[i], CP.z[i], -nx, -ny, -nz, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
-  const cvN = (i) => capN[i] >= 0 ? capN[i] : (capN[i] = SN.addVertex(CP.x[i], CP.y[i], CP.z[i], nx, ny, nz, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
+  const cvP = (i) => {
+    if (capP[i] >= 0) return capP[i];
+    const s = E ? 2 + E[i] : 1;
+    return (capP[i] = SP.addVertex(CP.x[i], CP.y[i], CP.z[i], -nx * s, -ny * s, -nz * s, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
+  };
+  const cvN = (i) => {
+    if (capN[i] >= 0) return capN[i];
+    const s = E ? 2 + E[i] : 1;
+    return (capN[i] = SN.addVertex(CP.x[i], CP.y[i], CP.z[i], nx * s, ny * s, nz * s, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
+  };
+  // Steiner points of an outer loop (capDist), single-point "holes" for earcut, each with its distance to the rim
+  // (outer + hole edges): an inset ring at depth `dIn` along the rim (so the rim band interpolates 0 -> dIn and the
+  // shader's skin / fat iso-lines follow the outline) + a coarse grid inside it
+  let steinerLeft = STEINER_ALL;
+  const ox = -nx * pd, oy = -ny * pd, oz = -nz * pd;          // plane origin (u, v) = (0, 0)
+  const addSteiner = (o, ids, holeIdx) => {
+    if (!E || steinerLeft <= 0) return;
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const p of o.pts) { u0 = Math.min(u0, U[p]); u1 = Math.max(u1, U[p]); v0 = Math.min(v0, V[p]); v1 = Math.max(v1, V[p]); }
+    const h = Math.max(Math.sqrt(o.area / 18), 1e-4);
+    const dIn = Math.min(Math.max((uvScale / ir) * 0.15, 0.006), 0.026);
+    const part = CP.part[o.pts[0]];
+    let added = 0, ring = 0;
+    const tryPoint = (u, v, minE) => {
+      if (!pointInLoop(u, v, o.pts, U, V)) return false;
+      for (const hl of o.holes) if (pointInLoop(u, v, hl.pts, U, V)) return false;
+      let e = edgeDist(u, v, o.pts, U, V);
+      for (const hl of o.holes) e = Math.min(e, edgeDist(u, v, hl.pts, U, V));
+      if (e < minE) return false;
+      const c = CP.id(ox + u * ux + v * vx, oy + u * uy + v * vy, oz + u * uz + v * vz, part);
+      if (c >= U.length || c < M) return false;
+      U[c] = u; V[c] = v; E[c] = e;
+      holeIdx.push(ids.length); ids.push(c);
+      added++; steinerLeft--;
+      return true;
+    };
+    // inset ring: samples along the rim (arc length), pushed inward (CCW loop: interior on the left)
+    const P = o.pts, np = P.length;
+    let per = 0;
+    for (let i = 0, j = np - 1; i < np; j = i++) per += Math.hypot(U[P[i]] - U[P[j]], V[P[i]] - V[P[j]]);
+    const step = Math.max(dIn * 1.2, per / STEINER_RING);
+    let acc = step * 0.5;
+    for (let i = 0, j = np - 1; i < np && ring < STEINER_RING && steinerLeft > 0; j = i++) {
+      const ax = U[P[j]], ay = V[P[j]], dx = U[P[i]] - ax, dy = V[P[i]] - ay, L = Math.hypot(dx, dy);
+      if (L <= 0) continue;
+      while (acc <= L && ring < STEINER_RING && steinerLeft > 0) {
+        const t = acc / L;
+        if (tryPoint(ax + dx * t - dy / L * dIn, ay + dy * t + dx / L * dIn, dIn * 0.6)) ring++;
+        acc += step;
+      }
+      acc -= L;
+    }
+    const before = added;
+    for (let u = u0 + h * 0.5; u < u1 && added - before < STEINER_LOOP && steinerLeft > 0; u += h) {
+      for (let v = v0 + h * 0.5; v < v1 && added - before < STEINER_LOOP && steinerLeft > 0; v += h) tryPoint(u, v, Math.max(h * 0.35, dIn * 1.5));
+    }
+    if (!added && steinerLeft > 0) tryPoint(cu, cv, 1e-5);
+  };
   let tris = 0;
   const emit = (a, b, c) => {
     // orient CCW in (u,v) (= normal -n for the positive cap)
@@ -350,34 +455,43 @@ function buildCaps(segA, segB, nx, ny, nz, capMat, uvScale) {
     SN.addTri(cvN(a), cvN(c), cvN(b), capMat, true);
     tris++;
   };
-  for (const o of outers) {
-    setLoop(o.pts);
-    const ids = o.pts.slice();
-    const holeIdx = [];
-    for (const h of o.holes) { holeIdx.push(ids.length); for (const p of h.pts) ids.push(p); }
+  const tri2 = (ids, holeIdx) => {
     const flat = new Float64Array(ids.length * 2);
     for (let i = 0; i < ids.length; i++) { flat[i * 2] = U[ids[i]]; flat[i * 2 + 1] = V[ids[i]]; }
     let tri = null;
     try { tri = earcut(flat, holeIdx.length ? holeIdx : null, 2); } catch (e) { tri = null; }
-    const expect = ids.length - 2 + 2 * o.holes.length;
-    if (tri && tri.length / 3 >= Math.max(1, expect - 2 - o.holes.length * 2)) {
+    const expect = ids.length - 2 + 2 * holeIdx.length;
+    return tri && tri.length / 3 >= Math.max(1, expect - 2 - holeIdx.length * 2) ? tri : null;
+  };
+  for (const o of outers) {
+    if (o.open) continue;
+    setLoop(o.pts);
+    let ids = o.pts.slice();
+    let holeIdx = [];
+    for (const h of o.holes) { holeIdx.push(ids.length); for (const p of h.pts) ids.push(p); }
+    const base = ids.length, baseHoles = holeIdx.length;
+    addSteiner(o, ids, holeIdx);
+    let tri = tri2(ids, holeIdx);
+    if (!tri && ids.length > base) { ids = ids.slice(0, base); holeIdx = holeIdx.slice(0, baseHoles); tri = tri2(ids, holeIdx); }
+    if (tri) {
       for (let k = 0; k < tri.length; k += 3) emit(ids[tri[k]], ids[tri[k + 1]], ids[tri[k + 2]]);
     } else {
-      fanCap(o.pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; });
-      for (const h of o.holes) fanCap(h.pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
+      fanCap(o.pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; });
+      for (const h of o.holes) fanCap(h.pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
     }
   }
-  // holes without an outer loop (inconsistent input): cap them on their own (reversed)
+  // holes without an outer loop (inconsistent input): cap them on their own (reversed); holes of OPEN loops stay open
   for (const h of holes) {
-    if (outers.some((o) => o.holes.includes(h))) continue;
+    if (h.owner) continue;
     setLoop(h.pts);
-    fanCap(h.pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
+    fanCap(h.pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
   }
+  if (opts.debugLoops) opts.debugLoops.push(...loops.map((L) => ({ mat: L.mat, area: +L.area.toFixed(5), n: L.pts.length, open: L.open, hole: L.area < 0 })));
   return { loops: loops.length, tris };
 }
 
 /** Robust fallback: fan from the loop centroid (new centre vertex on both sides). */
-function fanCap(pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, add, reversed = false) {
+function fanCap(pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, add, reversed = false) {
   let cx = 0, cy = 0, cz = 0;
   for (const p of pts) { cx += CP.x[p]; cy += CP.y[p]; cz += CP.z[p]; }
   cx /= pts.length; cy /= pts.length; cz /= pts.length;
@@ -386,6 +500,7 @@ function fanCap(pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, add, reversed 
   const s = pts.length;
   let su = 0, sv = 0; for (const p of pts) { su += U[p]; sv += V[p]; }
   U[c] = su / s; V[c] = sv / s;
+  if (E) E[c] = edgeDist(U[c], V[c], pts, U, V);
   let t = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length];
@@ -395,6 +510,19 @@ function fanCap(pts, U, V, nx, ny, nz, uvScale, capMat, cvP, cvN, add, reversed 
     t++;
   }
   add(t);
+}
+
+/** Distance from (x, y) to the closed polyline pts (plane coordinates). */
+function edgeDist(x, y, pts, U, V) {
+  let best = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const ax = U[pts[j]], ay = V[pts[j]], bx = U[pts[i]] - ax, by = V[pts[i]] - ay, px = x - ax, py = y - ay;
+    const L = bx * bx + by * by;
+    const t = L > 0 ? Math.min(1, Math.max(0, (px * bx + py * by) / L)) : 0;
+    const dx = px - bx * t, dy = py - by * t, d = dx * dx + dy * dy;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
 }
 
 function pointInLoop(x, y, pts, U, V) {

@@ -2,6 +2,7 @@
 // (pieces, enemies, projectiles) for 3.5 s, then bursts outward.
 import * as THREE from 'three';
 import { colorOf, palm, hapticRamp, drawChargeOrb, releaseBurst, throwVector } from './common.js';
+import { groundGlow } from '../MagicFX.js';
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _p = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -52,8 +53,10 @@ export class VoidWell {
       _a.set(Math.cos(ang) * rr, Math.sin(ang * 1.7 + i) * 0.35, Math.sin(ang) * rr).add(this.pos);
       gl.add(_a.x, _a.y, _a.z, 0.06, c.r * 1.2, c.g * 1.1, c.b, 0.8 * k, 0.6);
     }
-    // halo + lensing ring
-    gl.add(this.pos.x, this.pos.y, this.pos.z, r * 0.55, c.r * 0.5, c.g * 0.35, c.b, 0.35 * k, 0);
+    // accretion-disc glow lying in the plane of the spiral arms (on the ground when the well sits on it), a smaller
+    // volumetric halo, and the lensing ring
+    groundGlow(gl, g.terrain, this.pos.x, this.pos.y, this.pos.z, r * 0.62, c.r * 0.5, c.g * 0.35, c.b, 0.3 * k, 0);
+    gl.add(this.pos.x, this.pos.y, this.pos.z, Math.min(1.6, r * 0.22), c.r * 0.5, c.g * 0.35, c.b, 0.3 * k, 0);
     gl.add(this.pos.x, this.pos.y, this.pos.z, 0.8, c.r, c.g, c.b, 0.6 * k, 0);
     // infalling motes from the rim
     if (Math.random() < dt * 30) {

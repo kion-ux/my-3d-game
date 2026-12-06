@@ -37,6 +37,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vect
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 const Z_NEG = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(1, 1, 1);
+const BURST_COL = { color: new THREE.Color() };      // reused burst colour override (no per-call allocation)
 
 export const STYLES = ['orb', 'shard', 'arrow', 'bolt', 'disc', 'rock'];
 
@@ -435,7 +436,7 @@ export class Projectiles {
       } else {
         p.pos.copy(_t);
         w.onBlock?.(p, _t);
-        this._blockedBurst(p);
+        this._blockedBurst(p, w);
         this._kill(p, this.list.indexOf(p));
       }
       H.kind = 'ward';
@@ -555,14 +556,21 @@ export class Projectiles {
     try { return p.onHit(p, hit); } catch (e) { this.game.reportError(`projectile ${p.type} onHit`, e); return null; }
   }
 
-  _blockedBurst(p) {
+  _blockedBurst(p, ward = null) {
     const g = this.game;
+    // the fizzle bursts on the far face of the ward. On the caster's own ward (0.6-0.9 m from the eyes) the full
+    // explosion visuals (flash, shock ring, fire ball) would bloom over the view: there the ward's own ripple shows
+    // the hit and only a small burst of sparks / embers goes off.
+    const sp = p.vel.length();
+    if (ward && sp > 1e-3) p.pos.addScaledVector(p.vel, -0.3 / sp);
+    const near = !!ward?.local;
     if (p.explode) {
-      const o = this._exOpts;
+      const o = this._exOpts, v = p.explode.vfx ?? 'magic';
       o.radius = Math.min(1.6, (p.explode.radius ?? 2) * 0.4); o.damage = 0; o.force = 3; o.crater = 0; o.fire = 0; o.cold = 0; o.shock = 0;
-      o.vfx = p.explode.vfx ?? 'magic'; o.type = undefined; o.sound = undefined;
+      o.vfx = near ? 'none' : v; o.type = undefined; o.sound = undefined;
       kit.explodeAs(g, p.owner, true, p.pos, o);
-    } else g.particles?.burst?.('magicSparkle', p.pos, 0.6);
+      if (near) { BURST_COL.color.copy(p.color); g.particles?.burst?.(v === 'ice' ? 'iceHit' : v === 'fire' ? 'emberShower' : 'magicSparkle', p.pos, 0.35, null, BURST_COL); }
+    } else g.particles?.burst?.('magicSparkle', p.pos, near ? 0.4 : 0.6);
   }
 
   _meteorExtras(pos, r) {
@@ -679,7 +687,9 @@ export class Projectiles {
           const pe = this._pe, ps = p.particles;
           pe.dir.copy(p.vel).multiplyScalar(-1 / (sp || 1));
           pe.spread = 0.7; pe.speed[0] = 0.2; pe.speed[1] = 1.4;
-          pe.size[0] = ps.size ? ps.size[0] * p.power ** 0.5 : 0.15; pe.size[1] = ps.size ? ps.size[1] * p.power ** 0.5 : 0.3;
+          // grow in over the first 1.5 m: a fireball leaving the hand must not bloom a flame cloud in front of the eyes
+          const grow = Math.min(1, Math.max(0.3, p.travelled / 1.5)), ss = p.power ** 0.5 * grow;
+          pe.size[0] = ps.size ? ps.size[0] * ss : 0.15 * grow; pe.size[1] = ps.size ? ps.size[1] * ss : 0.3 * grow;
           pe.life[0] = 0.25; pe.life[1] = p.type === 'meteor' ? 1.0 : 0.55;
           pe.color = ps.color;
           g.particles.emit(ps.type || 'spark', p.pos, n, pe);

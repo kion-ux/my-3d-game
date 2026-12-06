@@ -232,13 +232,15 @@ export class WorldFX {
     }
   }
 
-  /** Terrain crater + dirt spray + wakes nearby pieces. opts: scorch 0..1, clods=true */
+  /** Terrain crater + dirt spray + wakes nearby pieces. opts: scorch 0..1, clods=true,
+   *  flood=false (true: may dig below the water table; otherwise a crater on dry land keeps its floor above it) */
   crater(pos, radius, depth, opts = {}) {
     const g = this.game, t = g.terrain;
     if (!t || !t.inside(pos.x, pos.z)) return;
     const gy = t.heightAt(pos.x, pos.z);
     if (pos.y > gy + radius * 1.2) return;               // too high above ground
-    t.crater(pos.x, pos.z, radius, depth, { scorch: opts.scorch ?? 0.3 });
+    if (!opts.flood) depth = this._dryDepth(t, pos.x, pos.z, radius, depth);
+    t.crater(pos.x, pos.z, radius, Math.max(0, depth), { scorch: opts.scorch ?? 0.3 });
     g.pieces?.applyImpulseSphere?.(_p.set(pos.x, gy, pos.z), radius * 1.3, 4, { up: 0.8, breakStatic: true, damage: 10 });
     if (opts.clods !== false) {
       _p.set(pos.x, gy + 0.2, pos.z);
@@ -246,6 +248,23 @@ export class WorldFX {
     }
     g.fire?.extinguish?.(pos, radius * 0.6);
     g.grass?.refresh?.(pos, radius * 1.5);
+  }
+
+  /**
+   * Deepest crater (<= depth) that leaves every dry vertex of the bowl at least 0.2 m above the water table, so a
+   * blast on dry land leaves a scorched dry crater instead of an instant pond (flooding is for digging tools).
+   * Uses terrain.crater's bowl profile (default rim 0.25); vertices already at or below the waterline are ignored.
+   */
+  _dryDepth(t, x, z, radius, depth) {
+    const wl = t.waterLevel, floor = wl + 0.2, h = t.h;
+    let max = depth;
+    t.forEachInRadius(x, z, radius, (i, ix, iz, d) => {
+      const hv = h[i];
+      if (hv <= wl) return;
+      const tt = d / radius, f = 0.5 + 0.5 * Math.cos(Math.PI * tt) - 0.25 * smoothstep(0.55, 1.0, tt);
+      if (f > 0.02) max = Math.min(max, Math.max(0, (hv - floor) / f));
+    });
+    return max;
   }
 
   /** Persistent gravity well (pull, then optional outward burst when it ends). */

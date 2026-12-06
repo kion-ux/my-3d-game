@@ -90,6 +90,7 @@ varying vec2 vUv;          // quad space -1..1 (rotates with the particle)
 varying vec2 vView;        // view-aligned -1..1 (for "light from above")
 varying vec3 vMisc;        // shape, seed, t
 varying float vNear;       // 0 at the eye .. 1 from 0.7 m: fades smoke/dust that would fill the view (overdraw)
+varying float vNearA;      // 0 at the eye .. 1 from 1 m: dims flames / flashes right in front of the eyes (comfort)
 void main() {
   vColor = aColor;
   vUv = position.xy * 2.0;
@@ -97,6 +98,7 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(aPosSize.xyz, 1.0);
   float size = aPosSize.w;
   vNear = smoothstep(0.2, 0.7, -mvPosition.z);
+  vNearA = smoothstep(0.3, 1.0, -mvPosition.z);
   vec2 c = position.xy;
   float cr = cos(aMisc.x), sr = sin(aMisc.x);
   vec2 rc = vec2(cr * c.x - sr * c.y, sr * c.x + cr * c.y);
@@ -121,7 +123,7 @@ void main() {
     corner *= (dist - pull) / max(dist, 1e-3);
   } else if (aMisc.y > 3.5) {
     // alpha-pool shapes (smoke/dust/drop/mist): cap the apparent size near the camera so a head inside a plume
-    // does not get many full-view layers of overdraw (additive spell shapes are left untouched)
+    // does not get many full-view layers of overdraw (additive flames / flashes are dimmed near the eye instead)
     corner *= min(1.0, 0.6 * max(-mvPosition.z, 0.0) / max(size, 1e-3));
   }
   mvPosition.xy += corner;
@@ -135,6 +137,7 @@ varying vec4 vColor;
 varying vec2 vUv;
 varying vec2 vView;
 varying vec3 vMisc;
+varying float vNearA;
 void main() {
   vec2 p = vUv;
   float d2 = dot(p, p);
@@ -174,6 +177,9 @@ void main() {
   // so a dense fireball converges to its own colour instead of saturating to white; glows/sparks stay additive.
   float occl = (shape > 0.5 && shape < 1.5) ? 0.82 : 0.0;
   a *= vColor.a;
+  // flames and flashes (cast bursts, fire leaving the hand) are kept from blooming over the eyes; sparks, embers
+  // and glints are small and stay as they are
+  if ((shape > 0.5 && shape < 1.5) || shape > 2.5) a *= mix(0.15, 1.0, vNearA);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, a * occl);

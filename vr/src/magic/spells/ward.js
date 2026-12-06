@@ -23,6 +23,7 @@ export class Ward {
     this.canParry = opts.canParry !== false; this.parryWindow = opts.parryWindow ?? 0.2;
     this.raisedAt = this.game.time.now; this.flash = 0; this.age = 0; this.life = opts.life ?? Infinity;
     this.lowered = false; this.lowerT = 0; this.seed = Math.random();
+    this.hitU = 0; this.hitV = 0;                 // last impact in disc space (the flash ripples out from it)
     this.static = !!opts.static;
     this.owners = { kind: 'ward', ward: this, combatant: owner };
     this.body = null; this.collider = null;
@@ -63,17 +64,30 @@ export class Ward {
     this.normal.copy(h.aimDir);
   }
   get parrying() { return this.canParry && this.game.time.now - this.raisedAt <= this.parryWindow; }
+  /** Remember where on the disc it was hit (disc space: radius = 1), in the basis update() draws with. */
+  _markHit(point) {
+    if (!point) { this.hitU = 0; this.hitV = 0; return; }
+    _x.crossVectors(_up, this.normal); if (_x.lengthSq() < 1e-4) _x.set(1, 0, 0); _x.normalize();
+    _y.crossVectors(this.normal, _x);
+    _p.subVectors(point, this.center);
+    const r = Math.max(0.05, this.radius);
+    this.hitU = Math.max(-1, Math.min(1, _p.dot(_x) / r)); this.hitV = Math.max(-1, Math.min(1, _p.dot(_y) / r));
+  }
   onBlock(p, point) {
     const g = this.game;
+    this._markHit(point);
     this.flash = Math.max(this.flash, 1);
     g.audio?.play?.('ward_block', point || this.center, { volume: 0.9 });
-    g.particles?.burst?.('magicSparkle', point || this.center, 0.7, this.normal, { color: this.color });
-    g.vfx?.ring?.(point || this.center, this.normal, { color: 0xfff0c0, radius: this.radius * 1.4, life: 0.25, width: 0.06 });
+    g.particles?.burst?.('magicSparkle', point || this.center, this.local ? 0.3 : 0.7, this.normal, { color: this.color });
+    // the disc itself ripples out from the hit; the shock ring is for onlookers (on the caster's own ward, right in
+    // front of the eyes, it would read as a bright bubble over the view)
+    if (!this.local) g.vfx?.ring?.(point || this.center, this.normal, { color: 0xfff0c0, radius: this.radius * 1.4, life: 0.25, width: 0.06 });
     if (this.hand?.haptic) this.hand.haptic(0.6, 50);
     g.events?.emit?.('ward:block', { ward: this, owner: this.owner, projectile: p, point });
   }
   onParry(p, point) {
     const g = this.game;
+    this._markHit(point);
     this.flash = 1.8;
     g.audio?.play?.('parry', point || this.center, { volume: 1 });
     g.particles?.burst?.('magicSparkle', point || this.center, 1.5, this.normal, { color: this.color });
@@ -100,8 +114,11 @@ export class Ward {
     _y.crossVectors(_n, _x);
     _m.makeBasis(_x.multiplyScalar(s), _y.multiplyScalar(s), _s.copy(_n).multiplyScalar(s)).setPosition(this.center);
     const parry = this.parrying ? 1 - (this.game.time.now - this.raisedAt) / this.parryWindow : 0;
-    fx.wards.add(_m, c.r, c.g, c.b, 0.85 * down, this.flash + parry * 0.8, this.seed);
-    fx.glows.add(this.center.x, this.center.y, this.center.z, s * 1.3, c.r, c.g, c.b, (0.18 + 0.3 * this.flash) * down, 0);
+    // (the parry-window pulse ripples out from the last hit, or from the centre of a freshly raised ward)
+    fx.wards.add(_m, c.r, c.g, c.b, 0.85 * down, this.flash + parry * 0.8, this.seed, this.hitU, this.hitV);
+    // soft aura: small and faint on the caster's own ward (it sits right in front of the eyes), larger for others
+    if (this.local) fx.glows.add(this.center.x, this.center.y, this.center.z, s * 0.5, c.r, c.g, c.b, (0.05 + 0.06 * Math.min(1, this.flash)) * down, 0);
+    else fx.glows.add(this.center.x, this.center.y, this.center.z, s * 1.1, c.r, c.g, c.b, (0.12 + 0.25 * this.flash) * down, 0);
     return true;
   }
   dispose() {

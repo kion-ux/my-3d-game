@@ -166,11 +166,17 @@ export function makePieceMaterials(asset, lod0) {
     return m;
   };
   if (lod0) {
+    // userData.capRole: cut policy of the slicer (src/sever/slice.js capRoles): garments stay open around a cut limb,
+    // hair cards are never capped
+    const cloth = new THREE.MeshLambertMaterial({ map: t.cloth, side: THREE.DoubleSide, name: 'av-piece-cloth' });
+    cloth.userData.capRole = 'shell';
+    const hair = fix(new THREE.MeshLambertMaterial({ map: t.hair, side: THREE.DoubleSide, alphaTest: 0.42, name: 'av-piece-hair' }));
+    hair.userData.capRole = 'none';
     return [
       new THREE.MeshLambertMaterial({ map: t.skin, name: 'av-piece-skin' }),
-      new THREE.MeshLambertMaterial({ map: t.cloth, side: THREE.DoubleSide, name: 'av-piece-cloth' }),
+      cloth,
       new THREE.MeshLambertMaterial({ map: t.face, name: 'av-piece-face' }),
-      fix(new THREE.MeshLambertMaterial({ map: t.hair, side: THREE.DoubleSide, alphaTest: 0.42, name: 'av-piece-hair' })),
+      hair,
     ];
   }
   return [fix(new THREE.MeshLambertMaterial({ map: t.lod, side: THREE.DoubleSide, alphaTest: 0.45, name: 'av-piece-lod' }))];

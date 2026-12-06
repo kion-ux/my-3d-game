@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { clamp01 } from '../core/math.js';
 import { areaNow } from './kit.js';
+import { groundGlow } from './MagicFX.js';
 
 const _d = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3();
 const _c = new THREE.Color();
@@ -174,7 +175,9 @@ export class Effects {
       const y = (ter ? ter.heightAt(x, z) : m.pos.y) + 0.12 + 0.08 * Math.sin(t * 5 + k);
       gl.add(x, y, z, 0.12, c.r, c.g, c.b, a, 0.6);
     }
-    gl.add(m.pos.x, m.pos.y + 0.1, m.pos.z, R * 0.6, c.r, c.g, c.b, a * 0.25, 0);
+    // soft pool of light on the ground (a disc fitted to the terrain: a camera-facing sprite this big gets sliced
+    // by the ground along a hard line)
+    groundGlow(gl, ter, m.pos.x, m.pos.y, m.pos.z, R * 0.8, c.r, c.g, c.b, a * 0.16, 0);
   }
 
   _drawStreak(s, rib, dt) {

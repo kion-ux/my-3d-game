@@ -205,7 +205,8 @@ float stNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0
 	return mix( mix( stHash( i ), stHash( i + vec2( 1, 0 ) ), f.x ), mix( stHash( i + vec2( 0, 1 ) ), stHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 	float stN = stNoise( vCapUv * 1.3 ) * 0.6 + stNoise( vCapUv * 3.7 ) * 0.4;
-	float stFascia = 1.0 - smoothstep( 0.015, 0.06, abs( stNoise( vCapUv * 0.55 + 7.3 ) - 0.5 ) );
+	vec2 stW = mat2( 0.8, -0.6, 0.6, 0.8 ) * vCapUv;
+	float stFascia = 1.0 - smoothstep( 0.012, 0.05, abs( stNoise( stW * 0.52 + 7.3 ) * 0.62 + stNoise( stW.yx * 1.12 + 1.9 ) * 0.38 - 0.5 ) );
 	diffuseColor.rgb *= mix( 1.0, 0.72 + 0.56 * stN, vCapW );
 	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.46, 0.24, 0.2 ), stFascia * 0.5 * vCapW );
 	#ifdef AV_SEARED

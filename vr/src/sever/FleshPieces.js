@@ -443,7 +443,9 @@ float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0
   return mix(mix(capHash(i), capHash(i + vec2(1, 0)), f.x), mix(capHash(i + vec2(0, 1)), capHash(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `
 	float capGlow = 0.0, capSear = 0.0;
-#ifdef USE_BATCHING_COLOR
+	// the batching colour reaches the FRAGMENT stage as vColor under USE_COLOR_ALPHA (three only defines
+	// USE_BATCHING_COLOR in the vertex stage)
+#if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
 	capGlow = vColor.r; capSear = vColor.g;
 #endif
 	vec3 capDx = dFdx( vViewPosition ), capDy = dFdy( vViewPosition );
@@ -454,7 +456,8 @@ float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0
 	float capE = vCapE >= 0.0 ? vCapE : max( 1.0 - length( vCapUv ), 0.0 ) * capRad * 0.6;
 	float capN1 = capNoise( capQ * 78.0 ), capN2 = capNoise( capQ * 222.0 + 5.1 );
 	float capN = capN1 * 0.6 + capN2 * 0.4;
-	float capFas = 1.0 - smoothstep( 0.015, 0.06, abs( capNoise( capQ * 33.0 + 7.3 ) - 0.5 ) );
+	vec2 capW = mat2( 0.8, -0.6, 0.6, 0.8 ) * capQ;
+	float capFas = 1.0 - smoothstep( 0.012, 0.05, abs( capNoise( capW * 31.0 + 7.3 ) * 0.62 + capNoise( capW.yx * 67.0 + 1.9 ) * 0.38 - 0.5 ) );
 	vec3 capCol = mix( vec3( 0.29, 0.03, 0.025 ), vec3( 0.36, 0.05, 0.038 ), capN1 ) * ( 0.72 + 0.56 * capN );
 	capCol = mix( capCol, vec3( 0.46, 0.24, 0.2 ), capFas * 0.35 );
 	float capOrg = smoothstep( 0.45, 0.8, capNoise( capQ * 13.0 + 2.7 ) ) * smoothstep( 0.1, 0.16, capRad );
@@ -481,8 +484,9 @@ float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0
 		normal = normalize( abs( capDet ) * normal - capGrad );
 	}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-	float capRim = ( 1.0 - smoothstep( 0.003, 0.02, capE ) ) * ( 0.55 + 0.45 * capN );
-	totalEmissiveRadiance += vec3( 1.0, 0.32, 0.06 ) * capSear * ( capGlow * capRim * 2.2 + capGlow * 0.15 );`);
+	float capRimW = clamp( capRad * 0.12, 0.003, 0.012 );
+	float capRim = ( 1.0 - smoothstep( capRimW * 0.2, capRimW, capE ) ) * ( 0.55 + 0.45 * capN );
+	totalEmissiveRadiance += vec3( 1.0, 0.32, 0.06 ) * capSear * capGlow * ( capRim * 2.2 + 0.05 * capN );`);
   };
   mat.customProgramCacheKey = () => 'flesh-cap-v2';
   return mat;

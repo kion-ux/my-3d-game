@@ -355,7 +355,7 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
       if (roles[o.mat] !== 'shell') continue;
       let inner = 0;
       for (const k of outers) {
-        if (k !== o && k.area < o.area && roles[k.mat] !== 'shell' && pointInLoop(U[k.pts[0]], V[k.pts[0]], o.pts, U, V)) inner += k.area;
+        if (k !== o && k.area < o.area && roles[k.mat] !== 'shell' && insideFrac(k.pts, o.pts, U, V) >= 0.9) inner += k.area;
       }
       if (inner >= 0.1 * o.area) o.open = true;
     }
@@ -364,7 +364,7 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
   if (fill) {
     for (const o of outers) {
       if (o.open) continue;
-      for (const k of outers) if (k !== o && !k.open && k.area > o.area && pointInLoop(U[o.pts[0]], V[o.pts[0]], k.pts, U, V)) { o.open = true; break; }
+      for (const k of outers) if (k !== o && !k.open && k.area > o.area && insideFrac(o.pts, k.pts, U, V) >= 0.9) { o.open = true; break; }
     }
   }
   // Cap vertices: one per cap point and side (positive normal -n, negative normal +n), created lazily.
@@ -455,13 +455,17 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
     SN.addTri(cvN(a), cvN(c), cvN(b), capMat, true);
     tris++;
   };
-  const tri2 = (ids, holeIdx) => {
+  const tri2 = (ids, holeIdx, steiner) => {
     const flat = new Float64Array(ids.length * 2);
     for (let i = 0; i < ids.length; i++) { flat[i * 2] = U[ids[i]]; flat[i * 2 + 1] = V[ids[i]]; }
     let tri = null;
     try { tri = earcut(flat, holeIdx.length ? holeIdx : null, 2); } catch (e) { tri = null; }
     const expect = ids.length - 2 + 2 * holeIdx.length;
-    return tri && tri.length / 3 >= Math.max(1, expect - 2 - holeIdx.length * 2) ? tri : null;
+    if (!(tri && tri.length / 3 >= Math.max(1, expect - 2 - holeIdx.length * 2))) return null;
+    // with Steiner points: Delaunay edge flips (rim edges fixed) turn earcut's slivers into well-shaped triangles,
+    // so the interpolated rim distance follows the outline
+    if (steiner) delaunayFlips(tri, flat, ids.length, holeIdx, steiner);
+    return tri;
   };
   for (const o of outers) {
     if (o.open) continue;
@@ -471,8 +475,8 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
     for (const h of o.holes) { holeIdx.push(ids.length); for (const p of h.pts) ids.push(p); }
     const base = ids.length, baseHoles = holeIdx.length;
     addSteiner(o, ids, holeIdx);
-    let tri = tri2(ids, holeIdx);
-    if (!tri && ids.length > base) { ids = ids.slice(0, base); holeIdx = holeIdx.slice(0, baseHoles); tri = tri2(ids, holeIdx); }
+    let tri = tri2(ids, holeIdx, ids.length > base ? base : 0);
+    if (!tri && ids.length > base) { ids = ids.slice(0, base); holeIdx = holeIdx.slice(0, baseHoles); tri = tri2(ids, holeIdx, 0); }
     if (tri) {
       for (let k = 0; k < tri.length; k += 3) emit(ids[tri[k]], ids[tri[k + 1]], ids[tri[k + 2]]);
     } else {
@@ -510,6 +514,67 @@ function fanCap(pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, add, revers
     t++;
   }
   add(t);
+}
+
+/**
+ * Lawson edge flips towards a constrained Delaunay triangulation, in place. tri: earcut output (local indices into
+ * flat [x, y, ...]); the polygon edges (outer loop 0..holeIdx[0]-1 and each multi-point hole) are fixed; points from
+ * `steinerFrom` on are free Steiner points.
+ */
+function delaunayFlips(tri, flat, nv, holeIdx, steinerFrom) {
+  const nt = (tri.length / 3) | 0;
+  const X = (i) => flat[i * 2], Y = (i) => flat[i * 2 + 1];
+  const orient = (a, b, c) => (X(b) - X(a)) * (Y(c) - Y(a)) - (Y(b) - Y(a)) * (X(c) - X(a));
+  for (let t = 0; t < nt; t++) if (orient(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]) < 0) { const k = tri[t * 3 + 1]; tri[t * 3 + 1] = tri[t * 3 + 2]; tri[t * 3 + 2] = k; }
+  const key = (a, b) => (a < b ? a * nv + b : b * nv + a);
+  const fixed = new Set();
+  const ringEnd = [];                                          // polygon rings: [start, end)
+  let s0 = 0;
+  for (const h of holeIdx) { if (h >= steinerFrom) break; ringEnd.push([s0, h]); s0 = h; }
+  ringEnd.push([s0, Math.min(steinerFrom, holeIdx.find((h) => h >= steinerFrom) ?? steinerFrom)]);
+  for (const [a, b] of ringEnd) for (let i = a; i < b; i++) fixed.add(key(i, i + 1 < b ? i + 1 : a));
+  const E = new Map();                                         // edge -> [t0, t1]
+  const add = (a, b, t) => { const k = key(a, b), e = E.get(k); if (!e) E.set(k, [t, -1]); else if (e[0] < 0) e[0] = t; else e[1] = t; };
+  const repl = (a, b, from, to) => { const e = E.get(key(a, b)); if (!e) return; if (e[0] === from) e[0] = to; else if (e[1] === from) e[1] = to; };
+  for (let t = 0; t < nt; t++) { const a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; add(a, b, t); add(b, c, t); add(c, a, t); }
+  const stack = [...E.keys()];
+  let guard = nt * 40;
+  while (stack.length && guard-- > 0) {
+    const k = stack.pop();
+    if (fixed.has(k)) continue;
+    const e = E.get(k);
+    if (!e || e[0] < 0 || e[1] < 0) continue;
+    const ea = Math.floor(k / nv), eb = k - ea * nv;
+    // t0 = (p, q, c) and t1 = (q, p, d), both CCW
+    let t0 = e[0], t1 = e[1], r = 0;
+    for (; r < 3; r++) { const p = tri[t0 * 3 + r], q = tri[t0 * 3 + (r + 1) % 3]; if ((p === ea && q === eb) || (p === eb && q === ea)) break; }
+    if (r === 3) continue;
+    const p = tri[t0 * 3 + r], q = tri[t0 * 3 + (r + 1) % 3], c = tri[t0 * 3 + (r + 2) % 3];
+    let d = -1;
+    for (let j = 0; j < 3; j++) { const v = tri[t1 * 3 + j]; if (v !== p && v !== q) { d = v; break; } }
+    if (d < 0) continue;
+    // in-circle of (p, q, c) for d
+    const adx = X(p) - X(d), ady = Y(p) - Y(d), bdx = X(q) - X(d), bdy = Y(q) - Y(d), cdx = X(c) - X(d), cdy = Y(c) - Y(d);
+    const det = (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) - (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady) + (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady);
+    const sc = adx * adx + ady * ady + bdx * bdx + bdy * bdy + cdx * cdx + cdy * cdy;
+    if (!(det > 1e-9 * sc * sc)) continue;
+    if (orient(p, d, c) <= 0 || orient(d, q, c) <= 0) continue;   // non-convex quad (numerics): keep
+    tri[t0 * 3] = p; tri[t0 * 3 + 1] = d; tri[t0 * 3 + 2] = c;
+    tri[t1 * 3] = d; tri[t1 * 3 + 1] = q; tri[t1 * 3 + 2] = c;
+    E.delete(k);
+    E.set(key(c, d), [t0, t1]);
+    repl(q, c, t0, t1); repl(p, d, t1, t0);
+    stack.push(key(p, d), key(d, q), key(q, c), key(c, p));
+  }
+}
+
+/** Fraction of the points of loop `a` (up to 16 samples) inside loop `b`: overlapping loops (an arm pressed into the
+ *  torso) are not "contained". */
+function insideFrac(a, b, U, V) {
+  const n = a.length, step = Math.max(1, Math.floor(n / 16));
+  let k = 0, m = 0;
+  for (let i = 0; i < n; i += step) { m++; if (pointInLoop(U[a[i]], V[a[i]], b, U, V)) k++; }
+  return m ? k / m : 0;
 }
 
 /** Distance from (x, y) to the closed polyline pts (plane coordinates). */

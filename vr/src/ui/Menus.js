@@ -349,11 +349,11 @@ export const SCREENS = {
           onChange: (v) => { st.cat = v === '*' ? null : v; st.page = 0; } },
         { type: 'split', ratio: 0.6, gap: 30,
           left: [
-            { type: 'cards', cols: CARDS_COLS, rows: CARDS_ROWS, cardH: 184, cards, empty: S.noEntries, onPick: (id) => { st.sel = id; } },
+            { type: 'cards', cols: CARDS_COLS, rows: CARDS_ROWS, cardH: 192, cards, empty: S.noEntries, onPick: (id) => { st.sel = id; } },
             { type: 'pager', page: st.page, pages, onPrev: () => { st.page = Math.max(0, st.page - 1); }, onNext: () => { st.page = Math.min(pages - 1, st.page + 1); } },
           ],
           right: [
-            { type: 'detail', def: sel, tags, empty: S.selectCard, h: 330 },
+            { type: 'detail', def: sel, tags, empty: S.selectCard, h: 352 },
             { type: 'row', items: [
               { type: 'button', id: 'equipR', label: S.equipRight, style: 'accent', size: 28, disabled: !sel, action: () => ui.equipFromArsenal('right', st.sel) },
               { type: 'button', id: 'equipL', label: S.equipLeft, style: 'accent', size: 28, disabled: !sel, action: () => ui.equipFromArsenal('left', st.sel) },

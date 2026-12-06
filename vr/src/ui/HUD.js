@@ -6,7 +6,7 @@
 //  - Vignette: ring mesh at the head with a radial-alpha shader (comfort tunnel + slow red low-HP pulse).
 import * as THREE from 'three';
 import { CanvasPlane } from './Panel.js';
-import { C, font, fit, wrap, rr, rgba, bar, glyphOrb, panelBg, goldText, diamond, spacedText } from './draw.js';
+import { C, font, fit, wrapBalanced, rr, rgba, bar, glyphOrb, panelBg, goldText, diamond, spacedText } from './draw.js';
 import { S } from './strings.js';
 import { clamp, damp, smoothstep } from '../core/math.js';
 
@@ -234,8 +234,7 @@ export class Toast {
     ctx.font = font(size, '700');
     if (ctx.measureText(text).width > 980) {
       size = 34; ctx.font = font(size, '700');
-      lines = wrap(ctx, text, 980);
-      if (lines.length > 2) lines = [lines[0], fit(ctx, lines.slice(1).join(''), 980)];
+      lines = wrapBalanced(ctx, text, 980, 2);   // two lines of similar length; a longer text ends with '…'
     }
     const lh = Math.round(size * 1.25), boxH = 88 + (lines.length - 1) * lh;
     ctx = pl.begin(1100, boxH + 24);

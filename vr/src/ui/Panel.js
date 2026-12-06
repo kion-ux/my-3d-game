@@ -11,6 +11,7 @@ import { C, font, rr, rgba, fit, wrap, wrapBalanced, panelBg, divider, glyphOrb,
 import { RARITY } from './strings.js';
 
 const PLANE = new THREE.PlaneGeometry(1, 1);
+const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _inv = new THREE.Matrix4();
 const _o = new THREE.Vector3();
 const _d = new THREE.Vector3();
@@ -555,7 +556,7 @@ export class Panel extends CanvasPlane {
     const n = Math.max(6, chars.length), cw = Math.min(92, (w * 0.76 - 60) / n), x0 = x + w / 2 - (cw * n) / 2;
     const ty = y + capH + (h - capH - 22) / 2 + 2, uy = y + h - 24;
     const blank = (ch) => !ch || ch === '_' || ch === '-' || ch === '·';
-    const next = it.placeholder ? 0 : chars.findIndex(blank);
+    const next = chars.includes('·') ? -1 : it.placeholder ? 0 : chars.findIndex(blank);   // '······' = waiting for a code, not input
     ctx.font = font(84, '800', '"DejaVu Sans Mono","Menlo","Consolas",monospace');
     ctx.textAlign = 'center';
     for (let i = 0; i < n; i++) {
@@ -648,14 +649,14 @@ export class Panel extends CanvasPlane {
       ctx.strokeStyle = c.selected ? C.gold : rgba(rar.color, 0.55);
       if (c.selected) { ctx.shadowColor = 'rgba(255,170,80,0.9)'; ctx.shadowBlur = 16; }
       ctx.stroke(); ctx.shadowBlur = 0;
-      // vertical rhythm (card height 176..190): NEW pill | orb | name | mastery pips | rarity stars + cost
+      // vertical rhythm (card height 176..192): NEW pill | orb | name | mastery pips | rarity stars + cost
       const k = Math.min(1.08, ch / 176), orbY = cy + 64 * k, orbR = Math.min(38, 36 * k + 2);
       const nameY = orbY + orbR + 22, statY = cy + ch - 20, pipY = (nameY + 13 + statY - 9) / 2;
       glyphOrb(ctx, cx + cw / 2, orbY, orbR, c.glyph, c.color);
       ctx.textAlign = 'center'; ctx.font = font(26, '800'); ctx.fillStyle = C.ink;
       ctx.fillText(fit(ctx, c.name, cw - 16), cx + cw / 2, nameY);
       stars(ctx, cx + 14, statY, c.rarity || 1, 17, rar.color, 5, 'left');
-      ctx.textAlign = 'right'; ctx.font = font(20, '700');
+      ctx.textAlign = 'right'; ctx.font = font(22, '800');
       ctx.fillStyle = c.ult ? '#ffd27a' : '#8fd0ff';
       ctx.fillText(c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―', cx + cw - 12, statY);
       // equipped / favourite badges
@@ -664,7 +665,7 @@ export class Panel extends CanvasPlane {
       if (c.fav) { ctx.font = font(22, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'right'; ctx.fillText('♥', cx + cw - (c.equippedR ? 38 : 12), cy + 24); }
       // mastery pips (gold diamonds between the name and the stars) and a NEW pill above the orb for entries never used
       if (c.stars > 0) { ctx.font = font(14, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'center'; ctx.fillText('◆'.repeat(Math.min(5, c.stars)), cx + cw / 2, pipY); }
-      if (c.isNew) this._newPill(cx + cw / 2, cy + 6, Math.max(16, orbY - orbR - cy - 9));
+      if (c.isNew) { const ph = clampN(orbY - orbR - cy - 9, 14, 18); this._newPill(cx + cw / 2, orbY - orbR - 3 - ph, ph); }
       this._region(cx, cy, cw, ch, 16, () => it.onPick(c.id), { key: `card:${c.id}` });
     });
   }

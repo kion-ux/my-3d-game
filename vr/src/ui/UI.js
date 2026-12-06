@@ -184,7 +184,7 @@ export class UI {
     if (!force && sig === this.sig) return;
     this.sig = sig;
     this.stats.renders++;
-    if (xr) { this.menuPanel.render(spec); this.menuPanel.show(); this.flat.hideMenu(); }
+    if (xr) { this.menuPanel.render(spec); this.menuPanel.show(); this.flat.hideMenu(); this._liftAboveGround(); }
     else { this.flat.renderMenu(spec); this.menuPanel.hide(true); }
   }
 
@@ -469,6 +469,32 @@ export class UI {
     pl.group.rotation.set(-Math.atan2(head.y - _v.y, d), yaw, 0, 'YXZ');
     pl.anim = 0;
     pl.show();
+    this._menuDist = d; this._menuBaseY = _v.y; this._menuHeadY = head.y;
+    this._liftAboveGround();
+    pl.updatePlacement();
+  }
+
+  /**
+   * Keep the menu panel's bottom edge above the terrain (a tall screen opened facing uphill would otherwise sink its
+   * lower buttons into the slope). Raised at most 0.45 m above the eyes; re-tilted to face the head. Run after each
+   * placement and each repaint (the screen height changes with the content).
+   */
+  _liftAboveGround() {
+    const g = this.game, t = g.terrain, pl = this.menuPanel;
+    if (!t || typeof t.heightAt !== 'function' || !g.rig.isXR) return;
+    if (this._menuBaseY === undefined) return;
+    const p = pl.group.position, half = pl.heightM * 0.5, headY = this._menuHeadY;
+    const yaw = pl.group.rotation.y, d = this._menuDist || 1.5;
+    // highest ground under the panel's left edge, centre and right edge
+    let ground = -Infinity;
+    for (let i = -1; i <= 1; i++) {
+      const ox = Math.cos(yaw) * i * pl.widthM * 0.45, oz = -Math.sin(yaw) * i * pl.widthM * 0.45;
+      ground = Math.max(ground, t.heightAt(p.x + ox, p.z + oz));
+    }
+    const want = Math.min(headY + 0.45, Math.max(this._menuBaseY, ground + 0.1 + half));
+    if (Math.abs(want - p.y) < 1e-3) return;
+    p.y = want;
+    pl.group.rotation.set(-Math.atan2(headY - p.y, d), yaw, 0, 'YXZ');
     pl.updatePlacement();
   }
 }

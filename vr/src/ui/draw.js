@@ -119,7 +119,8 @@ export function wrap(ctx, text, maxW, maxLines = 99) {
       }
       // break before units[k]
       const carry = [];
-      if (NO_START.has(Array.from(u)[0]) && line.length > 1) carry.push(line.pop());   // push the last unit down with the mark
+      // push the last unit down with a closing mark (and any closing marks before it: 「…庫」。 never starts with 」)
+      if (NO_START.has(Array.from(u)[0])) while (line.length > 1 && (!carry.length || NO_START.has(Array.from(carry[0])[0]))) carry.unshift(line.pop());
       while (line.length > 1 && NO_END.has(line[line.length - 1])) carry.unshift(line.pop());
       while (line.length && line[line.length - 1] === ' ') line.pop();
       out.push(line.join(''));
@@ -136,19 +137,56 @@ export function wrap(ctx, text, maxW, maxLines = 99) {
   return out;
 }
 
+// a line may end nicely after these (phrase / clause boundaries)
+const GOOD_END = new Set(Array.from('、。，．,.：:；;）)」』】〕！？!?…'));
+
 /**
- * wrap() with lines of similar length: the narrowest width that still gives the same number of lines
- * (no one-word last line under a centred heading or on a sign). Same line count as wrap(ctx, text, maxW, maxLines).
+ * wrap() with lines of similar length (no lone word on the last line of a centred heading, toast or sign). Same
+ * number of lines as wrap(ctx, text, maxW, maxLines); breaks are chosen by a small dynamic programme that balances
+ * the line widths and prefers phrase boundaries (spaces, after 、。・ and closing brackets) while keeping kinsoku.
+ * Falls back to wrap() for single lines, cut-off text and multi-paragraph text.
  */
 export function wrapBalanced(ctx, text, maxW, maxLines = 99) {
   const lines = wrap(ctx, text, maxW, maxLines);
-  if (lines.length < 2 || lines.length >= maxLines) return lines;
-  let lo = maxW * 0.45, hi = maxW, best = lines;
-  for (let i = 0; i < 9; i++) {
-    const mid = (lo + hi) / 2, l = wrap(ctx, text, mid, maxLines);
-    if (l.length === lines.length && !l[l.length - 1].endsWith('…')) { best = l; hi = mid; } else lo = mid;
+  const n = lines.length;
+  const str = String(text ?? '');
+  if (n < 2 || lines[n - 1].endsWith('…') || str.includes('\n')) return lines;
+  const u = wrapUnits(str), m = u.length;
+  const pre = [0];
+  let acc = '';
+  for (let i = 0; i < m; i++) { acc += u[i]; pre.push(ctx.measureText(acc).width); }
+  const seg = (i, j) => { while (i < j && u[i] === ' ') i++; while (j > i && u[j - 1] === ' ') j--; return j > i ? pre[j] - pre[i] : 0; };
+  // kinsoku on the trimmed line ends: the next line's first non-space unit, this line's last non-space unit
+  const canBreak = (k) => {
+    let a = k, b = k - 1;
+    while (a < m && u[a] === ' ') a++;
+    while (b > 0 && u[b] === ' ') b--;
+    return a < m && b >= 0 && u[b] !== ' ' && !NO_START.has(Array.from(u[a])[0]) && !NO_END.has(u[b]);
+  };
+  const good = (k) => u[k - 1] === ' ' || u[k] === ' ' || GOOD_END.has(u[k - 1]) || NO_END.has(u[k]);
+  const T = seg(0, m) / n;
+  const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(Infinity));
+  const from = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  cost[0][0] = 0;
+  for (let l = 1; l <= n; l++) {
+    for (let k = l; k <= m; k++) {
+      if (l === n && k !== m) continue;
+      if (k < m && !canBreak(k)) continue;
+      for (let j = l - 1; j < k; j++) {
+        if (cost[l - 1][j] === Infinity) continue;
+        const w = seg(j, k);
+        if (w <= 0 || w > maxW) continue;
+        const d = (w - T) / maxW;
+        const c = cost[l - 1][j] + d * d + (k < m && !good(k) ? 0.1 : 0);   // a mid-phrase break ~ 20 % imbalance
+        if (c < cost[l][k]) { cost[l][k] = c; from[l][k] = j; }
+      }
+    }
   }
-  return best;
+  if (cost[n][m] === Infinity) return lines;
+  const out = [];
+  for (let l = n, k = m; l > 0; l--) { const j = from[l][k]; out.unshift(u.slice(j, k).join('').trim()); k = j; }
+  for (const ln of out) if (ctx.measureText(ln).width > maxW) return lines;   // kerning safety net
+  return out;
 }
 
 /** Letter-spaced text (canvas letterSpacing when available). align: 'left'|'center'|'right'. */

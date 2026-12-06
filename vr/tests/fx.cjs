@@ -126,7 +126,9 @@ H.run('fx', async () => {
     H.assert(after.p.total === 0, 'all particles recycled');
     H.assert(after.v.beams === 0 && after.v.trails === 0 && after.v.ribbonSlots === 0 && after.v.rings === 0 && after.v.runes === 0 && after.v.telegraphs === 0 && after.v.texts === 0 && after.v.lights === 0, 'all vfx recycled');
     const idle = await t.state();
-    H.assert(idle.draw.calls === base.draw.calls, `idle FX cost 0 draw calls (${idle.draw.calls} vs ${base.draw.calls})`);
+    // count only fx-* batches still drawn (other systems' meshes, e.g. debris or LOD swaps, may come and go meanwhile)
+    const fxIdle = await t.eval(() => { let n = 0; window.__game.game.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine) && /^fx-/.test(o.name || '') && o.count !== 0) n++; }); return n; });
+    H.assert(fxIdle === 0, `idle FX cost 0 draw calls (${fxIdle} fx-* batches drawn; scene ${idle.draw.calls} vs ${base.draw.calls})`);
 
     // ---------------------------------------------------------------- cap + CPU cost
     const cap = await t.eval(() => {

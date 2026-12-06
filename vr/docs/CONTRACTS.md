@@ -304,6 +304,13 @@ projectiles.spawn('custom', pos, vel, owner, { radius, color, emissive, style: o
 Content files live in `src/arsenal/content/*.js`, each exporting an array of defs that `src/arsenal/index.js` registers.
 arsenal.epoch: counter bumped on 'mode:start' (stale timers and entities compare it before acting).
 weapons.js exports frameGap(ctx, st) (per-hand frame gap helper for swing sampling).
+Held-model hold frames (src/arsenal/lib/models.js; grip convention as Arms.js: +Y wrist, -Z thumb end, +X back of the right
+  hand): exports AIM_HOLD (guns, bows, shields: the model's -Z follows the aim ray in XR), GRIP_IN_AIM, FIST_AXIS,
+  AIM_DESKTOP_PITCH, NECK_HOLD (potions, held by the neck), ORB_HOLD (bombs, orb on a stem), fistPoint().
+  def.modelOffset.yaw (baked into the geometry; mirrored per hand with mirrorLeft). gripPose / gripPoint / gripDir return
+  points in the def's model frame (modelOffset pos/rot/yaw). ModelBuilder adds frame(at, rot, fn, scale), gripFrame(fn),
+  fistRod(t0, t1, r0, r1), orbStem({r, color, knob}), shieldMount({face, r, color}). One shared material, one draw call per
+  model (procedural surface detail in the shader, tinted bounded specular).
 The full catalogue (names, behaviour specs) is `docs/ARSENAL.md`.
 
 ## 11. Actors (`src/actors/`)
@@ -321,6 +328,13 @@ spawn opts: team yaw summoner level elite('burning'|'freezing'|'shocking'|'armor
   actors.list.length.   'damage' event: {target, amount, type, source, point}.
 Colossus: colossus.cores {armL, armR, legL, legR}; colossus.limbs() returns []. Actor.def gains stunMax (s, default
   Infinity), stunImmune (s, default 0), stunInAttack (default true); actor.stunned is a read-only per-frame flag.
+spawn opt eliteLook ('burning'|'freezing'|'shocking'|'armored'|'splitting'): an elite's look (glow, tint, frost) without its
+  stats (actor.eliteLook; the knight passes its elite to its shield prop).
+Detached sculpted chunks keep their look: actors.adoptChunk(piece, chunk, scale, rig) (called by ChunkRig.detach) lends the
+  chunk's BatchedMesh instance to its physics piece (the piece's own hull is hidden with piece.vis = 0.001);
+  actors.releaseChunk(piece) gives the hull back; actors.ghosts lists lent instances. ChunkRig.setState(frost, char, flash,
+  wet, burn = 0). Limb severing tests each chunk's real hull against the cut plane (not a joint sphere).
+Damage numbers: follow-up hits on one target within 0.45 s are summed into one number.
 ```
 
 ## 12. Modes, UI, Net, WorldGen
@@ -368,6 +382,12 @@ worldgen.spawnPoints { player, duel[2] (20 m apart, facing), pveEnemy[8], online
 worldgen.arenaCenter  worldgen.titleView {pos, yaw}  worldgen.instances  worldgen.anchors  worldgen.info  worldgen.seed
 worldgen.stats { pieces, hulls, loose, buildMs, resetMs, byName }      events: 'world:built', 'world:reset'
 ```
+Ground shading: terrain.shade (src/world/terrainShade.js) bakes sun visibility + ambient occlusion of static pieces into a
+256² RG8 texture on 'world:built' / 'world:reset' and re-bakes changed 16×16 tiles incrementally (destruction, terrain edits,
+sky mood): sample(x, z, channel = 1) -> 0..1 (0 = sun, 1 = AO), rebuild(), update(), onTerrain(ix0, iz0, ix1, iz1), tex,
+stats. Terrain attribute aGround vec4 (bare ground, sand/riverbed, rock soil, detail allowed). sky.sunTarget (Vector3).
+skyShared.js: SHARED.uShadeTex / uShadeK / uShadowTint, GLSL_SHADE vec2 groundShade(vec2 xz),
+worldIrradianceShaded(N, sunVis, ao). No real-time shadow maps (Quest budget).
 Trees, pines, boulders and bushes (PvP cover) and terrain heights are identical on every tier; only small village props
 and piece granularity differ. terrain.updateSeq increments once per terrain.update; listeners may be called several times
 per update (one call per dirty rect, up to 4).

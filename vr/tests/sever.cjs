@@ -252,7 +252,10 @@ H.run('sever', async () => {
     console.log('mobs', JSON.stringify(mobs));
     if (!mobs.skip) {
       H.assert(mobs.golem.alive && mobs.golem.lost.some((l) => /^arm/.test(l)), 'golem loses an arm and lives');
+      // an arm cut takes that arm only (regression: a joint-sphere test used to drop the legs too and kill the mob)
+      H.assert(mobs.golem.lost.length === 1 && !mobs.golem.lost.some((l) => /^leg/.test(l)), `golem arm cut keeps both legs (${mobs.golem.lost})`);
       H.assert(mobs.knight.alive && mobs.knight.lost.length >= 1 && mobs.knight.shieldGone, 'knight loses its shield arm (shield dropped)');
+      H.assert(!mobs.knight.lost.some((l) => /^leg/.test(l)), `knight shield-arm cut keeps both legs (${mobs.knight.lost})`);
       H.assert(!mobs.brute.alive, 'both legs lost -> dies');
     }
     await shot('sever-8-mobs');

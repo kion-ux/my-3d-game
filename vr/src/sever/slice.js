@@ -152,7 +152,8 @@ const DIRS = (() => {   // 26 directions (cube faces, edges, corners) for hull p
 
 /**
  * Slice `mesh` by `plane`. opts: { weld (m, default 1e-5), minVolume (1e-7), capMaterial, capUVScale (1 = rim at |uv| 1),
- * mergeContained (true), sides ('both'|'pos'|'neg'), capRoles ([materialIndex] -> 'shell'|'none'), fillHoles, capDist }
+ * mergeContained (true), sides ('both'|'pos'|'neg'), capRoles ([materialIndex] -> 'shell'|'none'), fillHoles, capDist,
+ * debugLoops (an array that receives { mat, area, n, open, hole } per cut loop) }
  */
 export function sliceMesh(mesh, plane, opts = {}) {
   const t0 = now();

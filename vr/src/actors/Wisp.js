@@ -49,6 +49,9 @@ export class Wisp extends Actor {
   think(dt) {
     const g = this.game, p = this.position, tg = this.findTarget(), ter = g.terrain;
     const ground = ter ? Math.max(ter.heightAt(p.x, p.z), ter.waterLevel) : 0;
+    if (this.hum && !this.hum.playing && (g.time?.now ?? 0) - (this._humT || 0) > 1) {     // stolen / refused loop: retry once a second
+      this._humT = g.time?.now ?? 0; this.hum = g.audio?.play?.('wisp_hum', this.center, { loop: true, volume: 0.3 }) || this.hum;
+    }
     this.hum?.setPosition?.(this.center);
     if (!tg) { this.wishX = this.wishZ = 0; this.wishY = clamp((ground + 3 - p.y) * 1.5, -3, 3); return; }
     this.strafeT -= dt;

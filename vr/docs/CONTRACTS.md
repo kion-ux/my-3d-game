@@ -38,6 +38,7 @@ game.projectiles game.spells game.telekinesis game.actors game.net game.modes ga
 game.combatants() -> reused array of living combatants (player, actors.list alive, net.remotes alive)
 game.isHostile(a, b) -> bool (teams differ, or friendlyFire)
 game.reportError(where, err)
+game.xrHidden (true while the XR session is not visible: the simulation is frozen; time.paused is written only by the UI)
 window.__game (debug/test): step(n, dt), resume(), state(), look(yaw, pitch), teleport(x,y,z,yaw), press(code, down),
   mouse(button, down), swing(dx, dy), game, THREE, errors
 ```
@@ -62,6 +63,8 @@ Hand: side, connected, pos (world grip), quat, aimPos, aimDir (unit), aimQuat, v
   aimRoot (Group at aim pose), haptic(intensity 0..1, ms), pastPosition(secondsAgo, out), resetHistory()
 Hand.buttons.{trigger, grip, primary (A/X), secondary (B/Y), stick, thumbrest}: Button
 Button: value, pressed, down (this frame), up (this frame), held (s), consume(), active (pressed && !consumed), fresh (down && !consumed)
+rig.turn(angle, resetHistory = true)   rig.moveSide ('left' | 'right': which XR stick moves; the other turns; follows
+  settings.dominant — right-handed = move on the left stick). UI that borrows a stick cancels the matching rig.move / turn.
 ```
 UI must `consume()` buttons it uses so gameplay ignores them. Gameplay should use `active`/`fresh`.
 Flat mode maps: LMB→right.trigger, RMB→left.trigger, E→right.grip, Q→left.grip, F→right.primary, G→left.primary,
@@ -236,6 +239,9 @@ sound names (62): fireball_cast fireball_fly explosion_small explosion_big light
   heartbeat footstep jump land punch | boss_roar boss_stomp golem_step wisp_hum | victory defeat wave_start | sword_swing sword_hit
   bow_draw bow_release arrow_hit hammer_hit gun_shot potion_drink heal pickup equip build_place teleport
   (vary shared sounds with opts.pitch / opts.filter instead of adding new ones)
+A sound loops only when the caller passes {loop: true}; loop-designed names (fire_loop, gravity_hum, charge_loop, wisp_hum,
+  frost_loop, fireball_fly) are one-shots otherwise. A loop can be stolen (voice limit) or refused (suspended context): owners of
+  long-lived loops re-play when !handle.playing (Fire, Wisp do so at most once a second).
 ```
 
 ## 10. Magic (`src/magic/`)
@@ -271,6 +277,11 @@ projectiles 'custom' opts: radius size style(orb|shard|arrow|bolt|disc|rock) col
   well{radius,strength,life,burst} sound hitSound data;  named presets: fireball enemyFireball iceShard boulder voidCore meteor arrow
 telekinesis: grab release releaseAll holds isHolding holdOf pickTarget; actor hooks: grabbable, tkGrab, tkMove, tkRelease
 worldFX.cut(plane, center, r, {…, combatants: false}) = world-only cut; worldFX.clear()
+spells.forgetOwner(owner): lowers that owner's wards and drops its replay contexts and summons (Net calls it when a peer
+  leaves; RemotePlayer.dispose() also sets owner.disposed = true, which Ward.update checks as a backstop).
+spells.clear() runs automatically on 'mode:end' and 'mode:start'.
+def.ultArmed?(ctx): an ult spell whose second press must work after the meter was spent (white_zero_hour's snap) returns
+  true while armed, and SpellCaster skips the ult-meter fizzle for that press.
 ```
 
 ### 10.1 Arsenal — generic equipment registry (~150 entries: spells, weapons, items, tools)
@@ -290,7 +301,9 @@ Helper kit (src/magic/kit.js): shootProjectile, beam, cone, area, meleeBlade (sw
 projectiles.spawn('custom', pos, vel, owner, { radius, color, emissive, style: orb|shard|arrow|bolt|disc|rock, size, gravity,
   drag, homing, bounce, pierce, life, trail, light, onHit(p, hit) | explode {...}, damage, dmgType, sound })
 ```
-Content files live in `src/arsenal/<kind>/*.js`, each exporting an array of defs that `src/arsenal/index.js` registers.
+Content files live in `src/arsenal/content/*.js`, each exporting an array of defs that `src/arsenal/index.js` registers.
+arsenal.epoch: counter bumped on 'mode:start' (stale timers and entities compare it before acting).
+weapons.js exports frameGap(ctx, st) (per-hand frame gap helper for swing sampling).
 The full catalogue (names, behaviour specs) is `docs/ARSENAL.md`.
 
 ## 11. Actors (`src/actors/`)
@@ -301,8 +314,13 @@ implemented types: golem guardian wisp brute archer bomber knight (+ prop 'knigh
   rival colossus serpent.   actors.registerType(name, Class)  actors.stats()  actors.lib  actors.renderer  actors.types
 spawn opts: team yaw summoner level elite('burning'|'freezing'|'shocking'|'armored'|'splitting') scale life instant
   hpScale damageScale glow name.   Unknown type -> null + one console.warn.   MAX_ACTORS 72.
-'kill' event: {target, source, type} + {victim, killer, actorType, elite} (not emitted for props).  Wave logic must use
-  actors.count('enemy') (props excluded), not actors.list.length.   'damage' event: {target, amount, type, source, point}.
+'kill' event: {target, source, type} + {victim, killer, actorType, elite, via?} (not emitted for props). via = the
+  telekinesis-thrown actor or piece that dealt the killing blow within the last 0.2 s (via.thrower === source); thrown
+  actors and pieces set victim._thrownVia / _thrownViaT just before their impact damage. The player's own death emits the
+  same shape with actorType 'player'.   Wave logic must use actors.count('enemy') (props excluded), not
+  actors.list.length.   'damage' event: {target, amount, type, source, point}.
+Colossus: colossus.cores {armL, armR, legL, legR}; colossus.limbs() returns []. Actor.def gains stunMax (s, default
+  Infinity), stunImmune (s, default 0), stunInAttack (default true); actor.stunned is a read-only per-frame flag.
 ```
 
 ## 12. Modes, UI, Net, WorldGen
@@ -315,6 +333,8 @@ net.remotes (array of remote Combatants)  net.state ('offline'|'hosting'|'joinin
 net.leave()  net.onLocalDamage(target, amount, type, owner)  net.broadcastCast(...)  net.broadcastEdit(...)
 worldgen.build(seed) worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure  worldgen.reset()
 worldgen.spawnPoints {player, duel:[a,b], pveEnemy:[...], online:[...]}  worldgen.arenaCenter
+net join errors include kind 'p2p' (direct connection to the host timed out: 'ホストに直接接続できませんでした。別のネットワーク
+  でお試しください'); guests rate-limit relayed traffic per original sender.
 ```
 
 ### 12.00 Modes — implemented API (`src/modes/`)
@@ -348,6 +368,9 @@ worldgen.spawnPoints { player, duel[2] (20 m apart, facing), pveEnemy[8], online
 worldgen.arenaCenter  worldgen.titleView {pos, yaw}  worldgen.instances  worldgen.anchors  worldgen.info  worldgen.seed
 worldgen.stats { pieces, hulls, loose, buildMs, resetMs, byName }      events: 'world:built', 'world:reset'
 ```
+Trees, pines, boulders and bushes (PvP cover) and terrain heights are identical on every tier; only small village props
+and piece granularity differ. terrain.updateSeq increments once per terrain.update; listeners may be called several times
+per update (one call per dirty rect, up to 4).
 Same terrain and structure positions on every quality tier (only piece granularity and prop counts differ), so per-piece
 network ids do not match between peers on different tiers: net syncs destruction by position/plane, not by piece id.
 
@@ -424,6 +447,8 @@ avatars.armsReady -> Promise<bool>    the realistic first-person arm provider (s
 arms.bake(side) -> BakedMesh | null   whole visible arm in world space (ignores the stump clip); delegates to the
                                       optional ArmModel.bake(); the built-in hand returns null
 settings.avatar                       preset id (or { preset, colors }) of the local player's body; default 'apprentice'
+avatars._flushIdle(force)             frees presets unused for 40 game seconds (idle presets stay resident until then);
+                                      a preset that fails to load is retried after a 5 s cooldown
 ```
 Assets: `npm run build:chars` (tools/build-characters.mjs) rebuilds public/models/char/ (9 presets, ~2.5 MB each,
 lazy-loaded per preset); licences in public/models/char/LICENSE.md.

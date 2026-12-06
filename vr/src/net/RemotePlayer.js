@@ -235,6 +235,7 @@ export class RemotePlayer {
     for (const side of ['left', 'right']) { this.modelHolders[side]?.removeFromParent(); this.modelHolders[side] = null; }
     this._dropAvatar();
     this.alive = false;
+    this.disposed = true;
   }
 
   // ------------------------------------------------------------------ avatar

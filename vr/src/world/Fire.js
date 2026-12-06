@@ -440,7 +440,9 @@ export class Fire {
       if (best >= 0) {
         t.posOf(best, _p); _p.y += 0.4;
         const vol = clamp(0.25 + this.burningCount / 70, 0.25, 1);
-        if (!this._audio) this._audio = audio.play('fire_loop', _p, { loop: true, volume: vol }) || null;
+        // re-play when the loop was stolen or refused (suspended context): at most once a second
+        const tNow = this.game.time?.now ?? 0;
+        if (!this._audio || (!this._audio.playing && tNow - (this._audioT || 0) > 1)) { this._audioT = tNow; this._audio = audio.play('fire_loop', _p, { loop: true, volume: vol }) || null; }
         else { this._audio.setPosition?.(_p); this._audio.setVolume?.(vol); }
       }
     } else if (this._audio) { try { this._audio.stop(); } catch (e) { /* ignore */ } this._audio = null; }

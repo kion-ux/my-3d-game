@@ -19,7 +19,7 @@ export const S = {
   pause: '一時停止', resume: '再開', toTitle: 'モード選択に戻る', sandboxTools: 'サンドボックス道具',
   // settings
   turn: '回転', turnSnap: 'スナップ', turnSmooth: 'スムーズ', snapAngle: 'スナップ角',
-  vignette: '視野制限（ビネット）', dominant: '利き手', right: '右', left: '左', volume: '音量',
+  vignette: '視野制限（ビネット）', dominant: '利き手', seated: '座ってプレイ', right: '右', left: '左', volume: '音量',
   quality: '画質', qualityNote: '再読み込みで反映されます', reloadNow: '今すぐ再読み込み', qualityNow: '現在',
   on: 'ON', off: 'OFF',
   tabPlay: '操作・表現', tabAV: '音・画質', tabData: 'データ',

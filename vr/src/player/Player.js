@@ -191,7 +191,8 @@ export class Player {
     const g = this.game, avs = g.avatars;
     if (this._corpse || !avs || avs.__null || typeof avs.create !== 'function') return this._corpse;
     try {
-      this._corpse = avs.create({ preset: g.settings?.avatar || 'apprentice', name: '', lod: 0, local: true });
+      const av0 = g.settings?.avatar, obj = av0 && typeof av0 === 'object';
+      this._corpse = avs.create({ preset: (obj ? av0.preset : av0) || 'apprentice', colors: obj ? av0.colors : undefined, name: '', lod: 0, local: true });
       this._corpse?.setVisible?.(false);
     } catch (e) { g.reportError?.('player.corpseAvatar', e); this._corpse = null; }
     return this._corpse;
@@ -446,7 +447,9 @@ export class Player {
     if (!this.alive) return;
     this.alive = false; this.hp = 0; this.deaths++;
     this.deathTime = this.game.time.now;
-    this.game.events.emit('kill', { target: this, source, type });
+    const now = this.game.time.now, via = this._thrownVia && now - this._thrownViaT <= 0.2 && now >= this._thrownViaT ? this._thrownVia : null;
+    this._thrownVia = null;
+    this.game.events.emit('kill', { target: this, source, type, victim: this, killer: source, actorType: 'player', via });
     if (this.position.y < WORLD.killY) this.respawn(this.game.modes?.spawnPointFor?.(this) || this.spawnPoint);
   }
 }

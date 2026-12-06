@@ -76,7 +76,7 @@ export class UI {
     ev.on('mode:start', (e) => this._onModeStart(e?.mode));
     ev.on('ui:toast', (e) => { if (e && e.text) this.toast(e.text, e.seconds ?? 2); });
     ev.on('net:status', (e) => { this.netText = e?.text || ''; if (e?.text && !this._isTop('lobby')) this.toast(e.text, 2.5); this.refresh(); });
-    if (g.modes?.current?.id === 'title') this.showMainMenu();
+    if (g.modes?.__null || g.modes?.current?.id === 'title') this.showMainMenu();
   }
 
   // ==================================================================== contract API

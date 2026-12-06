@@ -83,6 +83,7 @@ export const sanitizeVersion = (v) => (typeof v === 'string' && /^[0-9A-Za-z.+-]
 
 /** Avatar customisation {preset, colors}: preset id string, colours as numbers or '#rrggbb' (max 8 keys). */
 export function sanitizeAvatar(a) {
+  if (typeof a === 'string') a = { preset: a };          // settings.avatar may be a plain preset id
   if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
   const out = { preset: typeof a.preset === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(a.preset) ? a.preset : null, colors: null };
   const c = a.colors;

@@ -1318,7 +1318,7 @@ export class Pieces {
         let dmg = clamp((imp - 60) * 0.12, 0, Math.min(45, 4 + p.mass * 0.45));
         if (!(now - c._impactT < 0.6)) { c._impactT = now; c._impactSum = 0; }
         dmg = Math.min(dmg, 45 - c._impactSum);
-        if (dmg > 0.5) { c._impactSum += dmg; g.worldFX.damage(c, dmg, 'impact', p.thrower || null, p.position, _v); }
+        if (dmg > 0.5) { c._impactSum += dmg; if (p.thrower) { c._thrownVia = p; c._thrownViaT = now; } g.worldFX.damage(c, dmg, 'impact', p.thrower || null, p.position, _v); }
         _imp.copy(_v).multiplyScalar(Math.min(imp * 0.5, (c.mass || 80) * 7));
         _imp.y = Math.max(_imp.y, 0);
         c.applyImpulse?.(_imp);

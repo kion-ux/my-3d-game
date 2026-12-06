@@ -124,7 +124,7 @@ export class DuelMode extends Mode {
     // invulnerable, instead of 1.4 s later right in front of the player as the 3-2-1 countdown appears.
     this._spawnRival();
     this.after(1.4, () => {
-      if (this.rival) { safe(() => g.telekinesis?.releaseAll?.()); this.countdown(3, { onDone: () => this._fight() }); return; }
+      if (this.rival) { safe(() => g.telekinesis?.releaseAll?.()); safe(() => this.rival?.taunt?.('start')); this.countdown(3, { onDone: () => this._fight() }); return; }
       // the rival type is not available in this build: leave gracefully
       this.blockCasting(false);
       this.toast('対戦相手を呼び出せません（準備中）', 3);

@@ -79,7 +79,17 @@ export const SCREENS = {
         { type: 'segment', label: S.turn, value: s.turnMode, options: [{ label: S.turnSnap, value: 'snap' }, { label: S.turnSmooth, value: 'smooth' }], onChange: (v) => set('turnMode', v) },
         { type: 'segment', label: S.snapAngle, value: s.snapDeg, options: [15, 30, 45].map((d) => ({ label: `${d}°`, value: d })), onChange: (v) => set('snapDeg', v) },
         { type: 'toggle', label: S.vignette, value: !!s.vignette, onChange: (v) => set('vignette', v) },
-        { type: 'segment', label: S.dominant, value: s.dominant, options: [{ label: S.right, value: 'right' }, { label: S.left, value: 'left' }], onChange: (v) => set('dominant', v) },
+        { type: 'segment', label: S.dominant, value: s.dominant, options: [{ label: S.right, value: 'right' }, { label: S.left, value: 'left' }],
+          onChange: (v) => {
+            // swapping hands carries the equipped pair across, so the main spell stays in the dominant hand
+            if (v !== s.dominant && ui.registry) {
+              const reg = ui.registry, a = reg.equippedId('left'), b = reg.equippedId('right');
+              if (a) reg.equip('right', a);
+              if (b) reg.equip('left', b);
+            }
+            set('dominant', v);
+          } },
+        { type: 'toggle', label: S.seated, value: !!s.seated, onChange: (v) => set('seated', v) },
         { type: 'segment', label: S.dismember, value: s.dismember || 'full', options: [{ label: S.dismemberFull, value: 'full' }, { label: S.dismemberMagic, value: 'magic' }, { label: S.dismemberOff, value: 'off' }], onChange: (v) => set('dismember', v) },
         { type: 'label', text: S.dismemberNote, size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' },
       );

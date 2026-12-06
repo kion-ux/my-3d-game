@@ -329,7 +329,7 @@ export class SpellWheel {
       if (hand.stick.lengthSq() > 0.25) { x = hand.stick.x * 0.12; y = hand.stick.y * 0.12; }
       // the wheel owns this hand's stick while open: cancel the turn / locomotion Rig derived from it this frame
       // (Player.update runs after ui.update), so the world-fixed wheel never swings out of view
-      if (this.side === 'right') { rig.turnSnap = 0; rig.turnSmooth = 0; } else rig.move.set(0, 0);
+      if (this.side === (rig.moveSide || 'left')) rig.move.set(0, 0); else { rig.turnSnap = 0; rig.turnSmooth = 0; }
       this.cursor2.set(x, y);
     }
     const r = Math.hypot(x, y);

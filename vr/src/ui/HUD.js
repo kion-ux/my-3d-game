@@ -329,8 +329,10 @@ export class Vignette {
     const g = this.ui.game, rig = g.rig, p = g.player;
     const want = p && g.settings.vignette !== false ? clamp(p.vignette || 0, 0, 1) : 0;
     this.comfort = damp(this.comfort, want, want > this.comfort ? 8 : 4, dt);
+    const dead = !!p && !p.alive;
     const frac = p && p.alive ? p.hp / (p.maxHp || 100) : 1;
-    const lowTarget = frac < 0.3 && !this.ui.isMenuOpen() ? (0.3 - frac) / 0.3 : 0;
+    let lowTarget = frac < 0.3 && !this.ui.isMenuOpen() ? (0.3 - frac) / 0.3 : 0;
+    if (dead && !this.ui.isMenuOpen()) lowTarget = 1;          // dark red tunnel through the respawn wait
     this.low = damp(this.low, lowTarget, 3, dt);
     const pulse = this.low > 0.01 ? this.low * (0.32 + 0.16 * Math.sin(rig.time * 2.6)) : 0;
     const strength = Math.max(this.comfort, pulse);

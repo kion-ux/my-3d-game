@@ -255,7 +255,7 @@ export class SpellCaster {
     if (!def) return;
     if (g.telekinesis?.isHolding?.(ctx.hand)) return;          // trigger throws the held object instead
     if (this.cooldowns[ctx.side] > 0) { this._fizzle(ctx, 'cooldown'); return; }
-    if (def.ult && (o.ult ?? 1) < 1 - 1e-6) { this._fizzle(ctx, 'ult'); return; }
+    if (def.ult && (o.ult ?? 1) < 1 - 1e-6 && !def.ultArmed?.(ctx)) { this._fizzle(ctx, 'ult'); return; }
     const mode = def.costMode || 'press';
     if (mode === 'press') {
       if (!this._commit(ctx)) { this._fizzle(ctx, 'mana'); return; }

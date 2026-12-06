@@ -30,6 +30,30 @@ const CC_GROUPS = groups(GROUP.ACTOR, GROUP.TERRAIN | GROUP.STATIC);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _d = new THREE.Vector3();
 const _mv = { x: 0, y: 0, z: 0 }, _out = { x: 0, y: 0, z: 0 }, _next = { x: 0, y: 0, z: 0 };
 const _plane = new THREE.Plane();
+const _qi = new THREE.Quaternion(), _nl = new THREE.Vector3(), _cw = new THREE.Vector3();
+const SEVER_TOL = 0.012;          // m (x scale): the plane must bite this deep into both sides of a chunk to cross it
+let _lo = 0, _hi = 0;
+/**
+ * Signed-distance range [_lo, _hi] of a chunk's real hull (<= 24 points, not its joint-centred bounding sphere:
+ * limb prisms hang from their joint, so that sphere reached ~0.4 m past the joint into empty space) to a plane.
+ * Runs only on cut events: one quaternion inverse + <= 24 dot products.
+ */
+function chunkSpan(c, plane, S) {
+  const sc = c.s * S, d0 = plane.distanceToPoint(c.sp), h = c.entry.hull;
+  if (!h) { const r = c.entry.radius * sc; _lo = d0 - r; _hi = d0 + r; return; }
+  _nl.copy(plane.normal).applyQuaternion(_qi.copy(c.wq).invert());
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < h.length; i += 3) { const t = _nl.x * h[i] + _nl.y * h[i + 1] + _nl.z * h[i + 2]; if (t < lo) lo = t; if (t > hi) hi = t; }
+  _lo = d0 + lo * sc; _hi = d0 + hi * sc;
+}
+/** Is the chunk's real shape (centroid sphere) outside the finite blade region hit = { center, radius }? */
+function outsideBlade(c, hit, S, slack = 0) {
+  if (!hit || !hit.center) return false;
+  const e = c.entry, sc = c.s * S, ce = e.center;
+  _cw.set(ce[0] * sc, ce[1] * sc, ce[2] * sc).applyQuaternion(c.wq).add(c.sp);
+  const rc = (e.radius - Math.hypot(ce[0], ce[1], ce[2])) * sc;
+  return _cw.distanceTo(hit.center) > (hit.radius || 0) + rc + slack;
+}
 const EMBER = { dir: new THREE.Vector3(0, 1, 0), spread: 0.8, speed: [0.4, 1.4], size: [0.05, 0.12], life: [0.5, 1.1] };
 let NEXT_ID = 1;
 
@@ -497,7 +521,8 @@ export class Actor {
       let n = 0;
       for (const c of this.rig.chunks) {
         if (!c.alive || c.layer !== 0 || !c.loose || n >= 3) continue;
-        if (Math.abs(plane.distanceToPoint(c.sp)) > c.entry.radius * c.s * this.scale + 0.15) continue;
+        chunkSpan(c, plane, this.scale);
+        if (_lo > 0.15 || _hi < -0.15 || outsideBlade(c, hit, this.scale, 0.15)) continue;   // real shape near the cut
         _v.copy(plane.normal).multiplyScalar(plane.distanceToPoint(c.sp) >= 0 ? 2 : -2); _v.y += 1.5;
         const p = this.rig.detach(c, _v, null, owner);
         if (p) { try { g.pieces?.slicePiece?.(p, plane, { owner, separation: 1.5 }); } catch (e) { /* keep the whole piece */ } }
@@ -583,7 +608,7 @@ export class Actor {
     if (!rig || this.isProp) return 0;
     if (!this.lost) this.lost = new Set();
     let count = 0;
-    const S = this.scale;
+    const S = this.scale, tol = SEVER_TOL * S;
     for (const limb of this.limbs()) {
       if (this.lost.has(limb.name) || !this.alive) continue;
       // most proximal chain depth whose chunks the blade actually crosses
@@ -591,11 +616,11 @@ export class Actor {
       for (const c of rig.chunks) {
         if (!c.alive || c.layer !== 0) continue;
         const dep = limb.depth.get(c.bone);
-        if (dep === undefined) continue;
-        const r = c.entry.radius * c.s * S;
-        if (Math.abs(plane.distanceToPoint(c.sp)) > r + 0.04 * S) continue;
-        if (hit && hit.center && c.sp.distanceTo(hit.center) > (hit.radius || 0) + r) continue;
-        if (dep < k) k = dep;
+        if (dep === undefined || dep >= k) continue;
+        chunkSpan(c, plane, S);
+        if (_lo > -tol || _hi < tol) continue;                // the plane misses the chunk's real shape
+        if (outsideBlade(c, hit, S)) continue;
+        k = dep;
       }
       if (k === Infinity) continue;
       // the body side = side of the limb's root joint
@@ -606,10 +631,14 @@ export class Actor {
         if (!c.alive) continue;
         const dep = limb.depth.get(c.bone);
         if (dep === undefined || dep < k) continue;
-        if (c.layer === 1) { rig.r.release(1, c.inst); c.inst = -1; c.alive = false; continue; }   // eyes / gems on the limb
-        const d = plane.distanceToPoint(c.sp) * rootSide, r = c.entry.radius * c.s * S;
-        if (dep === k && d > r) continue;                     // proximal part of the cut bone stays on the body
-        (Math.abs(d) <= r ? cross : fall).push(c);
+        if (c.layer === 1) {                                  // eyes / gems on the lost part
+          if (dep === k && plane.distanceToPoint(c.sp) * rootSide > 0) continue;
+          rig.r.release(1, c.inst); c.inst = -1; c.alive = false; continue;
+        }
+        chunkSpan(c, plane, S);
+        const lo = rootSide > 0 ? _lo : -_hi, hi = rootSide > 0 ? _hi : -_lo;   // signed toward the body side
+        if (dep === k && lo > -tol) continue;                 // proximal part of the cut bone stays on the body
+        (lo < -tol && hi > tol ? cross : fall).push(c);
       }
       if (!fall.length && !cross.length) continue;
       for (const c of [...fall, ...cross]) {

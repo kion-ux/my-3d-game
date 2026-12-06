@@ -16,11 +16,17 @@
 //     up / outward, thumbs inward (the palm centre sits on the grip origin);
 //   'grip' pose hint (a held model with a handle): the hand rolls onto the handle: handle along local -Z through
 //     the fist toward the thumb, back of the right hand +X / left hand -X (WebXR grip-space convention).
+//   grip pitch (arms.setGripPitch, with a live 'grip' hint): the closed hand turns about the attach X axis around the
+//     attach origin (the fist centre), following a held model that is tilted the same way inside the attach frame
+//     (flat mode def.desktopPitch); the attach point itself is not tilted. Past -0.3 rad (handle tipped forward) the
+//     fist also rolls about the handle axis (attach Z, mirrored per hand), so the wrist moves outward instead of
+//     straight above the fist where the sleeve would hide the hand from the eye; the handle stays in the fist.
 //
 // Public API (CONTRACTS section 14):
 //   arms.active, arms.visible, arms.setPose(side, name, weight) (call every frame while it applies),
 //   arms.attachPoint(side) -> Object3D, arms.sever(side, planeWorld) -> bool, arms.restore(side), arms.update(dt)
 // Additions: arms.setModelProvider(provider) -> Promise<bool>, arms.severed {left, right}, arms.gripWorld(side, p, q),
+//   arms.setGripPitch(side, rad) (call every frame while it applies, like setPose),
 //   arms.focusLocal(side, out), arms.setAccent(side, color), arms.source, arms.providerId, arms.stats(),
 //   arms.bake(side) -> BakedMesh | null (needs the optional ArmModel.bake(), see src/char/avatar/armProvider.js).
 //
@@ -143,7 +149,8 @@ const _q = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qw = new THREE
 const _right = new THREE.Vector3(), _fwd = new THREE.Vector3(), _neck = new THREE.Vector3(), _pole = new THREE.Vector3(), _pa = new THREE.Vector3();
 const _info = { reach: 0, clamped: false, excess: 0 };
 const _pose = new Float32Array(20), ZERO20 = new Float32Array(20);
-const _plane = new THREE.Plane(), YAXIS = new THREE.Vector3(0, 1, 0);
+const _plane = new THREE.Plane(), YAXIS = new THREE.Vector3(0, 1, 0), XAXIS = new THREE.Vector3(1, 0, 0), ZAXIS = new THREE.Vector3(0, 0, 1), _qp = new THREE.Quaternion();
+const PITCH_ROLL0 = 0.3, PITCH_ROLL = 1.3;     // grip pitch below -PITCH_ROLL0 rolls the fist about the handle by PITCH_ROLL x the excess
 const wrapPI = (a) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const wpos = (b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
 const wquat = (b) => b.getWorldQuaternion(new THREE.Quaternion());
@@ -316,7 +323,7 @@ class Arm {
     // flatten the driven bones (their subtrees follow)
     for (const b of [B.shoulder, B.upperArm, B.forearm, ...this.twists.map((t) => t.bone), B.cuff, B.wrist]) if (b) this.root.attach(b);
     this.pole = new THREE.Vector3(0, -1, 0); this.twist = 0; this.cuffPos = new THREE.Vector3(); this.cuffVel = new THREE.Vector3();
-    this.fresh = true; this.hintCur = 0; this.hintPose = POSES.relax; this.gripAlign = 0;
+    this.fresh = true; this.hintCur = 0; this.hintPose = POSES.relax; this.gripAlign = 0; this.gripPitch = 0;
     this.severed = false; this.cap = null;
   }
   setVisible(v) { for (const m of this.meshes) m.visible = v; if (this.cap) this.cap.visible = v && this.severed; }
@@ -381,7 +388,7 @@ export class Arms {
     this.attach.left.name = 'arm-attach-left'; this.attach.right.name = 'arm-attach-right';
     this.shoulders = { left: new THREE.Vector3(), right: new THREE.Vector3() };
     this.chestYaw = 0; this._chestInit = false; this.scale = 1; this._maxHead = 1.62;
-    this._hints = { left: { name: null, w: 0, frame: -9 }, right: { name: null, w: 0, frame: -9 } };
+    this._hints = { left: { name: null, w: 0, frame: -9, pitch: 0, pframe: -9 }, right: { name: null, w: 0, frame: -9, pitch: 0, pframe: -9 } };
     this._frame = 0; this.ms = 0; this._tone = -1; this._chain = null; this.scene = null;
   }
 
@@ -435,6 +442,15 @@ export class Arms {
     const h = this._hints[side];
     if (!h || !POSES[name]) return;
     h.name = name; h.w = weight < 0 ? 0 : weight > 1 ? 1 : weight; h.frame = this._frame;
+  }
+  /**
+   * Tilt of the closed hand about the attach X axis (rad, around the fist centre) while a 'grip' hint is live: for a
+   * held model tilted by the same angle inside the attach frame. Call every frame while it applies; eases to 0.
+   */
+  setGripPitch(side, rad) {
+    const h = this._hints[side];
+    if (!h || !Number.isFinite(rad)) return;
+    h.pitch = Math.max(-Math.PI, Math.min(Math.PI, rad)); h.pframe = this._frame;
   }
   attachPoint(side) { return this.attach[side] || null; }
   /** Stump: hide everything beyond the world-space plane (THREE.Plane or { normal, constant | point }) on that arm. */
@@ -540,6 +556,12 @@ export class Arms {
       arm.setVisible(show);
       if (!show) { arm.fresh = true; continue; }
       this._pose(arm, hand, menu, dt);
+      if (arm.gripPitch !== 0) {                                          // the hand only: the attach point is not tilted
+        _gq.multiply(_qp.setFromAxisAngle(XAXIS, arm.gripPitch));
+        // a handle tipped far forward would put the wrist straight above the fist and the sleeve between the eye and
+        // the hand: roll the fist about the handle (it stays in the fist channel) so the wrist moves outward
+        if (arm.gripPitch < -PITCH_ROLL0) _gq.multiply(_qp.setFromAxisAngle(ZAXIS, PITCH_ROLL * arm.sgn * (arm.gripPitch + PITCH_ROLL0)));
+      }
       this._solve(arm, hand.pos, _gq, dt);
     }
     this.ms = performance.now() - t0;
@@ -554,7 +576,10 @@ export class Arms {
     if (live) arm.hintPose = POSES[h.name];
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
     arm.hintCur += ((live ? h.w : 0) - arm.hintCur) * k;
-    arm.gripAlign += ((live && !menu && h.name === 'grip' ? h.w : 0) - arm.gripAlign) * (dt > 0 ? 1 - Math.exp(-10 * dt) : 1);
+    const kg = dt > 0 ? 1 - Math.exp(-10 * dt) : 1, gripLive = live && !menu && h.name === 'grip';
+    arm.gripAlign += ((gripLive ? h.w : 0) - arm.gripAlign) * kg;
+    arm.gripPitch += ((gripLive && this._frame - h.pframe <= 2 ? h.pitch : 0) - arm.gripPitch) * kg;
+    if (Math.abs(arm.gripPitch) < 1e-4) arm.gripPitch = 0;
     let w = arm.hintCur, hp = arm.hintPose;
     if (menu) { hp = POSES.point; w = 1; }
     if (w > 0.002) mixPose(_pose, _pose, hp, w);

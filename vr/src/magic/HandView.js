@@ -11,6 +11,15 @@
 //   arms.setPose(side, 'cast', 0..1)    charging / holding a spell (weight = charge), telekinesis hold (0.7)
 //   arms.setPose(side, 'draw', 0..1)    the string hand of a two-handed bow (ctx.state.draw of the bow hand)
 //   ctx.state.pose = name, ctx.state.poseWeight = w   explicit override from an entry's hooks
+//   arms.setGripPitch(side, rad)        flat mode: def.desktopPitch of a gripped model (core.js heldPose tilts the
+//                                       model by it inside the attach frame), so the fist turns with its handle
+// def.modelOffset {pos, rot} is placed in the grip space of the hand; the left grip space is the mirror image of the
+// right one, so pos.x / rot.y / rot.z are mirrored for the left hand (def.mirrorLeft also mirrors the geometry).
+// The hand locked by a twoHanded def in the other hand shows nothing of its own entry: a bow's string hand stays
+// empty, and a def with offhandModel: true (paired daggers, a pair of gauntlets) shows a second instance of its
+// model there (gripped, mirrored like a left-hand model when the off hand is the left one).
+// Casts repeated within CHANNEL_GAP seconds (channel pulses: lightning arc, frost spray ...) or with
+// payload.extra.channel only flicker the focus a little and cap its halo, so a held channel does not bury the hand.
 // Without game.arms (stub / load failure) the procedural gauntlets are the fallback.
 import * as THREE from 'three';
 import { colorOf } from './spells/common.js';
@@ -22,6 +31,7 @@ const ARMS_CRYSTAL = new THREE.Vector3(0, 0.07, -0.015), ARMS_GLYPH = new THREE.
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _c = new THREE.Color(), _red = new THREE.Color(1, 0.12, 0.08), _white = new THREE.Color(1, 1, 1);
 const _wp = new THREE.Vector3(), _wq = new THREE.Quaternion(), _ws = new THREE.Vector3();
+const CHANNEL_GAP = 0.3, CHANNEL_HOLD = 0.25;   // s: re-cast gap that counts as a channel pulse / channel look after the last pulse
 
 // ------------------------------------------------------------------------------------ geometry
 /** Collects non-indexed triangles with a part id and a base colour. */
@@ -185,7 +195,8 @@ function makeGlyph() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, opacity: 0.7 });
+  // normal blending: an additive white glyph over the bright halo saturates into a white block for pale colours
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false, opacity: 0.7 });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.036), mat);
   mesh.renderOrder = 15; mesh.name = 'hand-glyph'; mesh.frustumCulled = false;
   return { canvas, tex, mesh, glyph: '' };
@@ -197,9 +208,19 @@ function drawGlyph(G, glyph, css) {
   ctx.clearRect(0, 0, 128, 128);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 84px "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif';
-  ctx.shadowColor = css; ctx.shadowBlur = 18;
+  ctx.lineJoin = 'round';
+  // coloured aura around a dark ink outline keeps every stroke readable over the halo, then the spell colour with a
+  // pale sheen on its upper half (inside the strokes only)
+  ctx.shadowColor = css; ctx.shadowBlur = 16;
+  ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(14,9,24,0.82)'; ctx.strokeText(glyph, 64, 68);
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,5,14,0.9)'; ctx.strokeText(glyph, 64, 68);
   ctx.fillStyle = css; ctx.fillText(glyph, 64, 68);
-  ctx.shadowBlur = 6; ctx.fillStyle = '#ffffff'; ctx.fillText(glyph, 64, 68);
+  ctx.globalCompositeOperation = 'source-atop';
+  const gr = ctx.createLinearGradient(0, 26, 0, 70);
+  gr.addColorStop(0, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
+  ctx.globalCompositeOperation = 'source-over';
   G.tex.needsUpdate = true;
 }
 
@@ -228,36 +249,59 @@ export class HandView {
       group.add(body, glyph.mesh);
       rig.hands[side].root.add(group);
       this.hands[side] = {
-        side, group, body, u, glyph, shownId: null, model: null, models: new Map(), flash: 0, equipT: 99,
+        side, group, body, u, glyph, shownId: null, key: null, keyLocked: false, keyOff: null, dirty: false, defId: undefined, model: null, mdef: null, offhand: false,
+        models: new Map(), flash: 0, equipT: 99, castAt: -9, chanAt: -9,
         charge: 0, spin: Math.random() * 6, color: new THREE.Color(1, 1, 1),
       };
     }
     this.game.events?.on?.('spell:cast', (pl) => {
       if (!pl || pl.remote || pl.caster !== this.spells.localCaster) return;
-      if (pl.side === 'both') { this._flash('left'); this._flash('right'); } else this._flash(pl.side);
+      if (pl.side === 'both') { this._flash('left', pl); this._flash('right', pl); } else this._flash(pl.side, pl);
     });
   }
-  _flash(side) { const h = this.hands[side]; if (h) h.flash = 1; }
-  onEquip(side) { const h = this.hands[side]; if (h) h.shownId = null; }
+  /** Cast flare of a hand's focus; channel pulses (rapid re-casts) only flicker it. */
+  _flash(side, pl) {
+    const h = this.hands[side];
+    if (!h) return;
+    const now = this.game.time?.now ?? 0;
+    const pulse = now - h.castAt < CHANNEL_GAP || !!(pl && pl.extra && pl.extra.channel);
+    h.castAt = now;
+    if (pulse) { h.chanAt = now; h.flash = Math.max(h.flash, 0.3); } else h.flash = 1;
+  }
+  onEquip(side) { const h = this.hands[side]; if (h) h.dirty = true; }
   setVisible(v) { this.visible = !!v; for (const s in this.hands) this.hands[s].group.visible = this.visible; }
 
-  _sync(h, def) {
-    const id = def ? def.id : null;
-    if (h.shownId === id) return;
-    h.shownId = id; h.equipT = 0;
+  /**
+   * Shown entry of a hand: its own def, or (locked by a twoHanded def in the other hand) nothing / offDef's model.
+   * h.shownId = id of the def whose model is shown (core.js heldModel animates it only for that def's own hand).
+   */
+  _sync(h, def, locked, offDef) {
+    const id = def ? def.id : null, offId = offDef ? offDef.id : null;
+    if (!h.dirty && h.key === id && h.keyLocked === locked && h.keyOff === offId) return;
+    h.dirty = false; h.key = id; h.keyLocked = locked; h.keyOff = offId;
+    if (h.defId !== id) { h.defId = id; h.equipT = 0; }
     if (h.model) { h.model.parent?.remove(h.model); h.model = null; }
     h.color.set(def ? def.color : '#ffffff');
     if (def) drawGlyph(h.glyph, def.glyph || '?', def.color || '#ffffff');
-    h.model = def && def.model ? this._model(h, def) : null;
+    const md = locked ? offDef : def;
+    h.model = md && md.model ? this._model(h, md) : null;
+    h.mdef = h.model ? md : null;
+    h.offhand = !!(h.model && locked);
+    h.shownId = h.model ? md.id : id;
+    if (h.offhand) {                                  // a cached instance may still carry its last animated pose
+      const b = h.model.userData.base;
+      if (b) { h.model.position.copy(b.pos); h.model.quaternion.copy(b.quat); h.model.scale.copy(b.scale); }
+    }
   }
   _model(h, def) {
     if (h.models.has(def.id)) return h.models.get(def.id);
     let m = this.spells.modelInstance(def.id);
     if (m) {
-      const off = def.modelOffset;
-      if (off?.pos) m.position.fromArray(off.pos);
-      if (off?.rot) m.rotation.set(off.rot[0], off.rot[1], off.rot[2]);
-      if (h.side === 'left' && def.mirrorLeft) m.scale.x *= -1;
+      // grip spaces of the two hands are mirror images (+X = back of the hand): mirror the offset for the left hand
+      const off = def.modelOffset, L = h.side === 'left';
+      if (off?.pos) { m.position.fromArray(off.pos); if (L) m.position.x = -m.position.x; }
+      if (off?.rot) m.rotation.set(off.rot[0], L ? -off.rot[1] : off.rot[1], L ? -off.rot[2] : off.rot[2]);
+      if (L && def.mirrorLeft) m.scale.x *= -1;
       m.traverse((o) => { o.frustumCulled = false; });
     }
     h.models.set(def.id, m || null);
@@ -274,13 +318,20 @@ export class HandView {
   }
 
   /** Finger pose hint for the realistic arms (null-safe). */
-  _pose(side, ctx, h, def, holding) {
+  _pose(side, ctx, h, def, holding, xr) {
     const arms = this.game.arms;
     if (!arms || arms.__null || arms.active !== true || typeof arms.setPose !== 'function') return;
     const st = ctx.state || {};
     let name = null, w = 0;
-    if (st.pose) { name = st.pose; w = st.poseWeight ?? 1; }
-    else if (h.model && def && def.handle !== false) { name = 'grip'; w = 1; }
+    const md = h.mdef;
+    if (st.pose && !h.offhand) { name = st.pose; w = st.poseWeight ?? 1; }
+    else if (h.model && md && md.handle !== false) {
+      name = 'grip'; w = 1;
+      // flat mode: heldPose (core.js) tilts the model by def.desktopPitch inside the attach frame (it has run once
+      // the model has its base pose); the fist turns with it so the handle stays in the fist channel
+      const dp = md.desktopPitch;
+      if (dp && !xr && !h.offhand && h.model.userData.base && typeof arms.setGripPitch === 'function') { try { arms.setGripPitch(side, dp); } catch (e) { /* older arms */ } }
+    }
     else if (holding) { name = 'cast'; w = 0.7; }
     else {
       const other = this.spells.localCaster.ctx[side === 'left' ? 'right' : 'left'];
@@ -303,7 +354,9 @@ export class HandView {
       const h = this.hands[side], hand = rig.hands[side], ctx = caster.ctx[side];
       const show = this.visible && hand.connected !== false && g.player?.alive !== false && !(armsOn && g.arms.severed?.[side]);   // a severed arm shows no focus / glow / held model
       const def = ctx.def;
-      this._sync(h, def);
+      const otherDef = caster.ctx[side === 'left' ? 'right' : 'left'].def;
+      const locked = !!(otherDef && otherDef.twoHanded && !(def && def.twoHanded));   // SpellCaster ignores this hand
+      this._sync(h, def, locked, locked && otherDef.offhandModel && otherDef.model ? otherDef : null);
       // parenting: the focus group follows the realistic hand when arms are active, held models follow the
       // arms attach point whenever there is one (re-attached if it changes)
       const ap = this._attach(side);
@@ -314,15 +367,14 @@ export class HandView {
       if (!show) continue;
       const onArms = groupParent !== hand.root;
       h.u.uBodyVis.value = armsOn ? 0 : 1;
-      const otherDef = caster.ctx[side === 'left' ? 'right' : 'left'].def;
-      const crystalOn = !h.model && !(otherDef && otherDef.twoHanded && !(def && def.twoHanded));
+      const crystalOn = !h.model && !locked;
       // state
       const target = Math.max(ctx.active ? (ctx.state.charge ?? 0.35) : 0, caster.fusion ? 0.8 : 0);
       h.charge += (target - h.charge) * (1 - Math.exp(-dt * (target > h.charge ? 14 : 6)));
       h.flash = Math.max(0, h.flash - dt * 5);
       h.equipT += dt;
       const holding = !!g.telekinesis?.isHolding?.(hand);
-      this._pose(side, ctx, h, def, holding);
+      this._pose(side, ctx, h, def, holding, xr);
       const fizz = now - ctx.fizzleAt < 0.35 ? 1 - (now - ctx.fizzleAt) / 0.35 : 0;
       const cdFrac = caster.cooldownFrac(side);
       const afford = def ? caster.canAfford(def) : true;
@@ -362,7 +414,10 @@ export class HandView {
       if (menu || !crystalOn) continue;
       _p.copy(cp).applyQuaternion(_wq).add(_wp);
       const c = u.uColor.value, lit = (afford ? 1 : 0.35) * (0.35 + 0.65 * (1 - cdFrac));
-      fx.glows.add(_p.x, _p.y, _p.z, 0.05 + 0.09 * h.charge + 0.12 * h.flash, c.r, c.g, c.b, (0.4 + 0.6 * h.charge) * lit, 0.2 + 0.6 * h.charge);
+      // while channelling, the spell draws its own palm glow: keep the focus halo small and soft under it
+      const chan = now - h.chanAt < CHANNEL_HOLD ? 1 : 0;
+      const hr = 0.05 + 0.09 * h.charge + 0.12 * h.flash;
+      fx.glows.add(_p.x, _p.y, _p.z, chan ? Math.min(hr, 0.085) : hr, c.r, c.g, c.b, (0.4 + 0.6 * h.charge) * lit * (chan ? 0.55 : 1), chan ? 0.25 : 0.2 + 0.6 * h.charge);
       if (h.charge > 0.05) {
         const n = 2 + Math.round(h.charge * 4), t = g.time.real;
         for (let i = 0; i < n; i++) {

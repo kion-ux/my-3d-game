@@ -80,6 +80,7 @@ export async function enterVR(game) {
       if (want) await session.updateTargetFrameRate(want);
     }
   } catch (e) { /* ignore */ }
+  try { game.perfGuard?.onSession(session); } catch (e) { /* ignore */ }
   // System menu / headset off: freeze the simulation through a separate flag so the UI pause (time.paused) is
   // never overwritten, and so the freeze cannot outlive the session (cleared on 'end' and in the sessionend handler).
   game.xrHidden = false;

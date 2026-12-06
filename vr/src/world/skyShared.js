@@ -207,6 +207,7 @@ vec2 tShade = groundShade(vTWorld.xz);
   vec2 xz = vTWorld.xz;
   float camD = distance(vTWorld, cameraPosition);
   float nearK = 1.0 - smoothstep(10.0, 26.0, camD);
+  float pxW = length(fwidth(vTWorld.xz));                // ground footprint of a pixel (m), in uniform control flow
   vec4 nA = texture2D(uNoise, xz * 0.0125);
   vec4 nB = texture2D(uNoise, xz * 0.19 + 0.37);
   vec3 c = diffuseColor.rgb;
@@ -227,7 +228,10 @@ vec2 tShade = groundShade(vTWorld.xz);
     vec4 nD = texture2D(uNoise, xz * 0.83 + 0.71);
 #endif
 #if TERRAIN_TIER > 0
-    vec4 nE = texture2D(uNoise, xz * 3.1 + 0.23);
+    // finest octave: every use is weighted by nearK, so beyond 26 m it is not fetched at all
+    // (a quad straddling the boundary has nearK ~ 0 there, so its sample weight is ~0 whatever mip it picks)
+    vec4 nE = vec4(0.5);
+    if (nearK > 0.0) nE = texture2D(uNoise, xz * 3.1 + 0.23);
 #else
     vec4 nE = nD;
 #endif
@@ -246,7 +250,9 @@ vec2 tShade = groundShade(vTWorld.xz);
     float rph = dot(xz, rd) * 9.0 + nD.r * 7.0;
     tBump.xz += rd * cos(rph) * 0.10 * sand * flatK * nearK;
     // pebbles: at most one per 14 cm cell, round, dome-lit, with a dark contact ring
-    if (nearK > 0.0) {
+    // the largest pebble (r 0.38 of a 14 cm cell) is fully faded once a pixel covers more than 0.9 r / 1.6 of it:
+    // skip the whole block there (identical result, most of the visible ground beyond a few metres)
+    if (nearK > 0.0 && pxW * 7.0 * 1.6 < 0.9 * 0.38) {
       vec2 pq = xz * 7.0;
       vec2 cell = floor(pq);
       float h = hash12(cell);
@@ -257,7 +263,7 @@ vec2 tShade = groundShade(vTWorld.xz);
         float r = 0.12 + 0.26 * sz * sz;
         vec2 dv = (fract(pq) - 0.5 - o * (0.7 - 2.0 * r)) / r;
         float dd = dot(dv, dv);
-        float aa = length(fwidth(pq)) * 1.6 / r;
+        float aa = pxW * 7.0 * 1.6 / r;
         float fade = nearK * (1.0 - smoothstep(0.35, 0.9, aa));
         float peb = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, dd)) * fade;
         float ring = smoothstep(0.75, 1.0, dd) * (1.0 - smoothstep(1.0, 1.4, dd)) * fade;
@@ -276,9 +282,20 @@ vec2 tShade = groundShade(vTWorld.xz);
     vec2 pA = vTWorld.zy, pB = vTWorld.xy;
     vec2 pD = wz > 0.5 ? pB : pA;
 #if TERRAIN_TIER > 0
-    vec4 r1 = mix(texture2D(uNoise, pA * 0.11 + 0.21), texture2D(uNoise, pB * 0.11 + 0.53), wz);
-    vec4 r2 = mix(texture2D(uNoise, pA * 0.62 + 0.17), texture2D(uNoise, pB * 0.62 + 0.71), wz);
-    vec4 r3 = texture2D(uNoise, pD * 2.3 + 0.41);                              // fine grain / pitting
+    // biplanar blend: both planes only where they actually mix; a face looking clearly along x or z (wz 0 / 1,
+    // most cliff pixels) gives the identical result from one fetch per octave
+    vec4 r1, r2;
+    if (wz > 0.0 && wz < 1.0) {
+      r1 = mix(texture2D(uNoise, pA * 0.11 + 0.21), texture2D(uNoise, pB * 0.11 + 0.53), wz);
+      r2 = mix(texture2D(uNoise, pA * 0.62 + 0.17), texture2D(uNoise, pB * 0.62 + 0.71), wz);
+    } else {
+      vec2 pS = wz > 0.5 ? pB : pA;
+      r1 = texture2D(uNoise, pS * 0.11 + (wz > 0.5 ? 0.53 : 0.21));
+      r2 = texture2D(uNoise, pS * 0.62 + (wz > 0.5 ? 0.71 : 0.17));
+    }
+    // fine grain / pitting: weighted by nearK everywhere it is used
+    vec4 r3 = vec4(0.5);
+    if (nearK > 0.0) r3 = texture2D(uNoise, pD * 2.3 + 0.41);
 #else
     vec4 r1 = texture2D(uNoise, pD * 0.11 + 0.53);
     vec4 r2 = texture2D(uNoise, pD * 0.62 + 0.71);
@@ -320,6 +337,15 @@ if (uFireOn > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.30, 0.05) * fireK * fireK * flick * 1.5;
 }`);
   };
-  mat.customProgramCacheKey = () => `terrain-look-v3-${T}`;
+  mat.customProgramCacheKey = () => `terrain-look-v4-${mat.defines.TERRAIN_TIER}`;
   return mat;
+}
+
+/** Switch a patched terrain material to another detail tier at runtime (one program compile; PerfGuard uses it). */
+export function setTerrainTier(mat, tier) {
+  const T = tier === 'high' ? 2 : tier === 'low' ? 0 : 1;
+  if (!mat || !mat.defines || mat.defines.TERRAIN_TIER === T) return false;
+  mat.defines.TERRAIN_TIER = T;
+  mat.needsUpdate = true;
+  return true;
 }

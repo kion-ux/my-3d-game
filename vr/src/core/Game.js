@@ -2,6 +2,7 @@
 // order, exposes the debug/test API (window.__game). See docs/CONTRACTS.md for system APIs.
 import * as THREE from 'three';
 import { Events } from './Events.js';
+import { PerfGuard } from './PerfGuard.js';
 import { Rig } from './Rig.js';
 import { makeRng } from './math.js';
 import { QUALITY, detectQuality, DEFAULT_SETTINGS, VERSION } from './config.js';
@@ -105,6 +106,8 @@ export class Game {
     this.rng = makeRng(this.seed);
     this.time = { now: 0, dt: 0, real: 0, frame: 0, scale: 1, paused: false };
     this.events = new Events(this);
+    // VR frame-rate guard: only when the quality is left on 'auto' (see PerfGuard.js)
+    this.perfGuard = new PerfGuard(this, !params.has('quality') && (!this.settings.quality || this.settings.quality === 'auto'));
     this.friendlyFire = false;
     this.testMode = params.has('test');
     this.manualStep = false;           // tests can drive frames with __game.step()
@@ -272,6 +275,7 @@ export class Game {
     R('ui.lateUpdate', this.ui, 'lateUpdate', dt);
     R('avatars', this.avatars, 'update', dt, gdt);
     R('arms', this.arms, 'update', dt);
+    R('perfGuard', this.perfGuard, 'update', dt);
     this.render();
     this.rig.endFrame();
     this.frameMs = performance.now() - t0;

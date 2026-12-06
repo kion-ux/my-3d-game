@@ -64,6 +64,15 @@ H.run('xr-smoke', async () => {
     H.assert(dom.moveR > 0.5 && dom.side === 'right', 'left-handed: right stick moves');
     H.assert(dom.turnL !== 0 && dom.moveL === 0, 'left-handed: left stick turns');
     H.assert(dom.kb.h <= 8.01 && dom.kb.up <= 6.01, `XR knockback capped (${dom.kb.h.toFixed(2)} / ${dom.kb.up.toFixed(2)})`);
+    // frame-rate guard: both steps apply in a live session (foveation, terrain light tier compiles and renders)
+    const pg = await t.eval(() => {
+      const g = window.__magia, G = window.__game;
+      const l1 = g.perfGuard.step(50), l2 = g.perfGuard.step(50);
+      G.step(3);
+      return { l1, l2, tier: g.terrain.material.defines.TERRAIN_TIER, key: g.terrain.material.customProgramCacheKey() };
+    });
+    console.log('perf guard', JSON.stringify(pg));
+    H.assert(pg.l1 === 1 && pg.l2 === 2 && pg.tier === 0 && pg.key === 'terrain-look-v4-0', 'perf guard steps apply in XR');
     // the XR visibility freeze is a separate flag from the UI pause and is cleared when the session ends
     const vis = await t.eval(async () => {
       const g = window.__magia;

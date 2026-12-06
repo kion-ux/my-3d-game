@@ -4,13 +4,14 @@ import * as kit from '../kit.js';
 import { colorOf, palm, hapticRamp, releaseBurst } from './common.js';
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3();
-const CONE = { cone: 1 }, SHARD = { shard: 1 };
+const CONE = { cone: 1, channel: 1 }, SHARD = { shard: 1 };   // channel: HandView keeps the focus halo small
 const TAP = 0.18;
 const CONE_OPTS = { origin: null, dir: null, range: 8, angle: 30, samples: 3, cold: 0.35, damage: 2.5, dmgType: 'cold', status: { frozenAdd: 0.28, frozenMax: 4 } };
 const BURST_OPTS = { origin: null, dir: null, range: 12, angle: 36, samples: 4, cold: 1, damage: 18, dmgType: 'cold', status: { frozen: 3.5 }, particles: 'frost', particleCount: 14 };
 const SPRAY = { dir: new THREE.Vector3(), spread: 0.45, speed: [6, 11], size: [0.1, 0.22], life: [0.35, 0.75], drag: 1.2 };
 const MIST = { dir: new THREE.Vector3(), spread: 0.5, speed: [3, 6], size: [0.35, 0.6], life: [0.5, 0.9] };
 const SHARD_OPTS = { power: 1 };
+const MIST_AHEAD = 0.12;   // m in front of the palm where the mist puffs are born
 
 export default {
   id: 'frost', kind: 'spell', category: 'frost', name: '氷霜', glyph: '氷', color: '#8fe3ff',
@@ -30,8 +31,9 @@ export default {
     const h = ctx.hand;
     SPRAY.dir.copy(h.aimDir); MIST.dir.copy(h.aimDir);
     g.particles?.emit?.('frost', _o, Math.random() < 0.5 ? 2 : 1, SPRAY);
-    if (Math.random() < dt * 14) g.particles?.emit?.('mist', _o, 1, MIST);
-    ctx.spells.fx.glows.add(_o.x, _o.y, _o.z, 0.16, col.r, col.g, col.b, 0.7, 0.6);
+    // the big mist puffs start ahead of the palm so they do not bury the hand
+    if (Math.random() < dt * 14) g.particles?.emit?.('mist', _v.copy(_o).addScaledVector(h.aimDir, MIST_AHEAD), 1, MIST);
+    ctx.spells.fx.glows.add(_o.x, _o.y, _o.z, 0.08, col.r, col.g, col.b, 0.45, 0.2);
     st.pulse -= dt;
     if (st.pulse <= 0) { st.pulse = 0.1; ctx.cast(_o, h.aimDir, 1, CONE); }
   },

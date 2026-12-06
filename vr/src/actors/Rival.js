@@ -4,7 +4,8 @@
 // meteor, raise a ward toward an incoming projectile, telekinesis grab-and-throw). Those hands are also the IK
 // targets of the realistic human avatar (game.avatars, CONTRACTS §14), so the body visibly performs every cast.
 //
-//   actors.spawn('rival', pos, { team: 'rival', rivalId, difficulty 0..1, name, yaw })
+//   actors.spawn('rival', pos, { team: 'rival', rivalId, difficulty 0..1, name, yaw, closeUp })
+//   closeUp: the avatar's close-up (LOD0) textures load at once (avatars.create closeUp; the duel rival)
 //   rival.passive = true | rival.setPassive(b)   stand down (duel countdowns / after the bell)
 //   rival.avatar (Avatar | null)   rival.caster (SpellCaster)   rival.hands {left, right} (VirtualHand)
 //   rival.mana / maxMana / spendMana(c)   rival.ult / addUlt(v)   rival.entry (ladder data, src/actors/rivals.js)
@@ -73,7 +74,7 @@ export class Rival extends Actor {
     this.passive = false;
     this.lost = this.lost instanceof Set ? this.lost : new Set();
     this.home = new THREE.Vector3().copy(pos);
-    this.avatar = null; this.placeholder = [];
+    this.avatar = null; this.placeholder = []; this.closeUp = !!opts.closeUp;
     this.hands = { right: new VirtualHand('right'), left: new VirtualHand('left') };
     this.handCur = { right: new THREE.Vector3(), left: new THREE.Vector3() };
     this.handInit = false;
@@ -131,7 +132,7 @@ export class Rival extends Actor {
       preset = p && typeof p === 'object' ? p.id : p;
     }
     let a = null;
-    try { a = av.create({ preset, colors: e.colors ? { ...e.colors } : undefined, name: this.name }) || null; } catch (err) { this.game.reportError('rival.avatar', err); a = null; }
+    try { a = av.create({ preset, colors: e.colors ? { ...e.colors } : undefined, name: this.name, closeUp: this.closeUp }) || null; } catch (err) { this.game.reportError('rival.avatar', err); a = null; }
     if (!a) return null;
     this.avatar = a;
     if (this.placeholder.length) this._dropPlaceholder();

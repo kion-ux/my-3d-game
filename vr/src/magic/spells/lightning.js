@@ -4,7 +4,7 @@ import * as kit from '../kit.js';
 import { colorOf, palm, hapticRamp } from './common.js';
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
-const ARC = { arc: 1 };
+const ARC = { arc: 1, channel: 1 };          // channel: HandView keeps the focus halo small under the palm glow
 const BEAM = { origin: null, dir: null, range: 40, damage: 20, chain: 3, chainRadius: 7, chainFalloff: 0.7, color: '#c9b8ff', width: 0.055, life: 0.2, branches: 3, skyFlash: 0.12, sound: 'lightning', volume: 1 };
 
 export default {
@@ -27,7 +27,7 @@ export default {
       _p.set(Math.sin(t * 41 + i * 2.1), Math.sin(t * 33 + i * 1.3), Math.cos(t * 37 + i)).multiplyScalar(0.05).add(_o);
       fx.glows.add(_p.x, _p.y, _p.z, 0.03, col.r, col.g, col.b, 0.9, 1);
     }
-    fx.glows.add(_o.x, _o.y, _o.z, 0.12, col.r, col.g, col.b, 0.5, 0.3);
+    fx.glows.add(_o.x, _o.y, _o.z, 0.07, col.r, col.g, col.b, 0.45, 0.2);   // small palm glow: the arc and sparks carry it
     if (ctx.t < 0.32) return;
     if (!ctx.drain(25 * dt)) { st.charge = 0; ctx.fizzle('mana'); return; }
     st.charge = 1;

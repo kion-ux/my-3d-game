@@ -10,6 +10,9 @@
 //   avatars.update(dt, gdt)                   avatars.stats() -> { avatars, drawCalls, tris, ms, lod0, lod1, lod2 }
 //   avatars.pose(avatar) -> bool              force one pose update now (hidden avatars are skipped per frame)
 //   create({ ..., local: true })              the local player's own body: no LOD0 slot, detail textures preloaded
+//   create({ ..., closeUp: true })            an avatar the camera will meet face to face (the duel rival): its LOD0
+//                                             textures load right away, so closing in never shows the LOD1 face
+//                                             (same LOD rules otherwise; one preset's ~19 MB a duel reaches anyway)
 // Avatar API: see src/char/avatar/Avatar.js. LODs (with hysteresis): LOD0 (4 draw calls) within ~6 m for at most
 // MAX_LOD0 avatars, LOD1 (1 draw call) to ~17 m, LOD2 (1 draw call) beyond; off-screen avatars are not posed.
 import * as THREE from 'three';
@@ -95,7 +98,7 @@ export class Avatars {
     return Promise.all(list.map((p) => { const a = this._asset(p); if (withLod0) a.requestLod0(); return a.promise; }));
   }
 
-  /** opts: { preset (id | index | preset object) | seed, height (m), colors, name, lod (force 0..2) }. */
+  /** opts: { preset (id | index | preset object) | seed, height (m), colors, name, lod (force 0..2), closeUp (bool) }. */
   create(opts = {}) {
     const preset = this._preset(opts.preset, opts.seed);
     if (!preset) return null;
@@ -104,8 +107,8 @@ export class Avatars {
     const av = new Avatar(this, preset, asset, opts);
     this.list.push(av);
     (opts.parent || this.scene)?.add(av.root);
-    // close-up avatars (forced LOD0, the local player's own body) fetch their detail textures right away
-    if (av.lodForced === 0 || av.local) asset.promise.then(() => { if (!av._disposed) asset.requestLod0(); }).catch(() => {});
+    // close-up avatars (forced LOD0, the local player's own body, opts.closeUp) fetch their detail textures right away
+    if (av.lodForced === 0 || av.local || opts.closeUp) asset.promise.then(() => { if (!av._disposed) asset.requestLod0(); }).catch(() => {});
     return av;
   }
 

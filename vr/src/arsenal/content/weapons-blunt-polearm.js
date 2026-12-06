@@ -211,6 +211,7 @@ const gauntlets = {
   // the fist channel, armoured lames over the proximal finger bones (the punching face, −Y/+X), dorsal lames over
   // the back of the hand (+X) and side straps joining them past the thumb and little-finger ends.
   mirrorLeft: true,
+  offhandModel: true,          // a pair: the locked off fist wears the mirrored gauntlet (HandView)
   model: makeModel((b) => {
     b.paint('#5a3426', 0, 0.3).cyl(0.012, 0.012, 0.13, [0, 0, 0], [Math.PI / 2, 0, 0], 10);           // grip bar
     const R = 0.05;

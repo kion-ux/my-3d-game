@@ -135,7 +135,8 @@ export class DuelMode extends Mode {
 
   _spawnRival() {
     const b = this.modes.points().duel[1], d = this.rivalDef;
-    const r = this.rival = this.spawnActor('rival', b.pos, { team: 'rival', yaw: b.yaw, rivalId: d.id, difficulty: d.difficulty ?? 0.5, level: 1, name: d.name });
+    // closeUp: the duel is fought face to face; the rival's close-up face textures load now, not when the camera arrives
+    const r = this.rival = this.spawnActor('rival', b.pos, { team: 'rival', yaw: b.yaw, rivalId: d.id, difficulty: d.difficulty ?? 0.5, level: 1, name: d.name, closeUp: true });
     if (!r) return;
     this._hold(true);
     this.modes.hud.setBoss(r, { name: d.name, color: d.color || null });

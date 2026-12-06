@@ -59,6 +59,7 @@ import { loadHands, HandRig, POSES, mixPose, controllerPose } from './HandModel.
 import { MeshBuilder, ell, rgb } from './MeshBuilder.js';
 import { makeCharMaterial, MAT, skinTone, charTime } from './charMaterials.js';
 import { solveTwoBone, frameZY, signedAngle } from './ik.js';
+import { stumpMaterial } from './avatar/materials.js';
 
 const LF = 0.26, LU = 0.30;                    // forearm / upper arm length (m) at scale 1
 const UPPER = 0, FORE = 1, TWA = 2, TWB = 3, CUFF = 4, HAND0 = 5;
@@ -268,12 +269,53 @@ function patchSever(material) {
   material.needsUpdate = true;
   return u;
 }
-function makeCap() {
-  const g = new THREE.CircleGeometry(1, 20), n = g.attributes.position.count, col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { const c = i === 0 ? [0.82, 0.74, 0.62] : [0.36, 0.035, 0.03]; col.set(c, i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  m.name = 'arm-stump-cap';
+// Stump cap: the same layered cross-section as the third-person stumps (src/char/avatar/bake.js buildStump: marrow,
+// cortical bone, muscle with fascia, fat, dermis, skin; same colours, capW fibre weight and 1 uv = 1.7 cm noise space)
+// on a unit disc in the XY plane facing +Z (Arm.sever scales it to the limb radius), drawn with the shared
+// stumpMaterial (seared: the charred 'magic' variant). Built once, shared by both arms; 1 draw call.
+const CAP_BINS = 32, CAP_BONE = 0.27, CAP_UV = 0.045 * 60;   // bone radius (fraction), noise scale of a ~4.5 cm limb
+const C_MARROW = [0.3, 0.075, 0.045], C_BONE = [0.6, 0.52, 0.4], C_MUSCLE_IN = [0.3, 0.032, 0.026], C_MUSCLE = [0.36, 0.05, 0.038];
+const C_MUSCLE_OUT = [0.25, 0.028, 0.024], C_FAT = [0.58, 0.42, 0.2], C_DERMIS = [0.5, 0.2, 0.14], C_SKIN = [0.46, 0.27, 0.19];
+// [radius fraction, colour, fibre weight]; equal radii = a hard colour edge (no strip between)
+const CAP_RINGS = [[CAP_BONE * 0.55, C_MARROW, 0], [CAP_BONE * 0.55, C_BONE, 0], [CAP_BONE, C_BONE, 0], [CAP_BONE, C_MUSCLE_IN, 1],
+  [0.62, C_MUSCLE, 1], [0.86, C_MUSCLE_OUT, 1], [0.86, C_FAT, 0.25], [0.93, C_FAT, 0.25], [0.93, C_DERMIS, 0], [1, C_SKIN, 0]];
+let _capGeo = null;
+function capGeometry() {
+  if (_capGeo) return _capGeo;
+  const R = CAP_BINS, nr = CAP_RINGS.length, nv = 1 + R * nr;
+  const vp = new Float32Array(nv * 3), vn = new Float32Array(nv * 3), vc = new Float32Array(nv * 3), vu = new Float32Array(nv * 2), vw = new Float32Array(nv);
+  const put = (i, x, y, col, fib) => {
+    vp[i * 3] = x; vp[i * 3 + 1] = y; vn[i * 3 + 2] = 1;
+    vc[i * 3] = col[0]; vc[i * 3 + 1] = col[1]; vc[i * 3 + 2] = col[2];
+    vu[i * 2] = x * CAP_UV; vu[i * 2 + 1] = y * CAP_UV; vw[i] = fib;
+  };
+  put(0, 0, 0, C_MARROW, 0);
+  for (let r = 0; r < R; r++) {
+    const a = ((r + 0.5) / R) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    for (let q = 0; q < nr; q++) { const [f, col, fib] = CAP_RINGS[q]; put(1 + r * nr + q, ca * f, sa * f, col, fib); }
+  }
+  const tri = [];
+  for (let r = 0; r < R; r++) {
+    const A = 1 + r * nr, B = 1 + ((r + 1) % R) * nr;
+    tri.push(0, A, B);
+    for (let q = 0; q < nr - 1; q++) {
+      if (CAP_RINGS[q][0] === CAP_RINGS[q + 1][0]) continue;
+      tri.push(A + q, B + q + 1, B + q, A + q, A + q + 1, B + q + 1);     // counter-clockwise seen from +Z
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(vp, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(vn, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(vc, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(vu, 2));
+  g.setAttribute('capW', new THREE.BufferAttribute(vw, 1));
+  g.setIndex(tri);
+  g.computeBoundingSphere();
+  return (_capGeo = g);
+}
+function makeCap(seared) {
+  const m = new THREE.Mesh(capGeometry(), stumpMaterial(!!seared));
+  m.name = 'arm-stump-cap'; m.frustumCulled = false;
   return m;
 }
 
@@ -329,8 +371,9 @@ class Arm {
   setVisible(v) { for (const m of this.meshes) m.visible = v; if (this.cap) this.cap.visible = v && this.severed; }
   get triangles() { let n = 0; for (const m of this.meshes) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; return n; }
 
-  /** Cut the arm at a world-space plane: everything on the hand's side disappears, a cap closes the stump. */
-  sever(plane) {
+  /** Cut the arm at a world-space plane: everything on the hand's side disappears, a cap closes the stump (seared: the
+   *  charred cap of a 'magic' cut). */
+  sever(plane, seared = false) {
     const B = this.model.bones, n = _n.copy(plane.normal).normalize();
     const c = plane.constant !== undefined ? plane.constant : -n.dot(plane.point);
     this.root.updateMatrixWorld(true);
@@ -351,7 +394,8 @@ class Arm {
       _plane.set(nd, c * sign).applyMatrix4(_m);
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.userData.uSever.value.set(_plane.normal.x, _plane.normal.y, _plane.normal.z, _plane.constant);
     }
-    if (!this.cap) this.cap = makeCap();
+    if (!this.cap) this.cap = makeCap(seared); else this.cap.material = stumpMaterial(!!seared);
+    this.seared = !!seared;
     const cap = this.cap, rad = this.model.capRadius ? this.model.capRadius(part, t) : (part === 'upperArm' ? 0.05 : part === 'forearm' ? 0.042 : 0.036);
     const cosA = Math.max(0.35, Math.abs(nd.dot(_v.subVectors(b, a).normalize())));
     // an oblique cut through a tube is an ellipse: local X of the disc runs along the slope and is stretched
@@ -370,7 +414,7 @@ class Arm {
   }
   dispose() {
     this.restore();
-    if (this.cap) { this.cap.geometry.dispose(); this.cap.material.dispose(); }
+    // the cap geometry and the stump materials are shared (capGeometry / stumpMaterial): nothing to free
     this.scene.remove(this.root);
     if (this.model.dispose) this.model.dispose(); else for (const m of this.meshes) m.geometry.dispose();
   }
@@ -420,14 +464,14 @@ export class Arms {
       const cut = { left: null, right: null };
       for (const side of ['left', 'right']) {
         const o = this.sides[side];
-        if (this.severed[side]) cut[side] = { part: (o && o.severPart) || 'forearm', t: o && o.severT >= 0 ? o.severT : 0.5 };
+        if (this.severed[side]) cut[side] = { part: (o && o.severPart) || 'forearm', t: o && o.severT >= 0 ? o.severT : 0.5, seared: !!(o && o.seared) };
         o?.dispose(); this.sides[side] = next[side]; this.severed[side] = false; this.attach[side].visible = true;
       }
       this.source = models.right.source || provider.id || 'custom'; this.providerId = provider.id || 'custom';
       this._tone = -1;
       this.active = this.visible;
       this.update(0);
-      for (const side of ['left', 'right']) if (cut[side]) this._resever(side, cut[side].part, cut[side].t);
+      for (const side of ['left', 'right']) if (cut[side]) this._resever(side, cut[side].part, cut[side].t, cut[side].seared);
       return true;
     } catch (e) {
       this.game.reportError?.('arms.provider', e);
@@ -457,12 +501,12 @@ export class Arms {
   sever(side, planeWorld) {
     const arm = this.sides[side];
     if (!arm || !planeWorld || !planeWorld.normal) return false;
-    if (!arm.sever(planeWorld)) return false;
+    if (!arm.sever(planeWorld, this.game?.settings?.dismember === 'magic')) return false;
     this.severed[side] = true; this.attach[side].visible = false;   // hand, focus and held model are gone
     return true;
   }
   /** Cut a freshly swapped-in arm model at the same body part (perpendicular to the bone) as the arm it replaced. */
-  _resever(side, part, t) {
+  _resever(side, part, t, seared = false) {
     const arm = this.sides[side];
     this.severed[side] = true; this.attach[side].visible = false;
     if (!arm) return;
@@ -473,7 +517,7 @@ export class Arms {
     arm.root.updateMatrixWorld(true);
     const pa = wpos(a), pb = wpos(b), n = pb.clone().sub(pa);
     if (n.lengthSq() < 1e-10) return;
-    arm.sever(new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), pa.lerp(pb, Math.min(0.9, Math.max(0.1, t)))));
+    arm.sever(new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), pa.lerp(pb, Math.min(0.9, Math.max(0.1, t)))), seared);
   }
   restore(side) {
     const arm = this.sides[side];

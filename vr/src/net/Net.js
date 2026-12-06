@@ -774,15 +774,21 @@ export class Net {
   // ================================================================== world edits
   /**
    * Replicate a terrain edit made OUTSIDE a cast (casts replay themselves). Idempotent per (sender, n).
-   * op: 'crater' {pos, radius, value=depth} | 'raise' {pos, radius, value=height} | 'trench' {pos, to, radius=width, value=depth}
+   * op: 'crater' {pos, radius, value=depth, flood} | 'raise' {pos, radius, value=height} | 'trench' {pos, to, radius=width, value=depth}
    *     | 'paint' {pos, radius, field:'scorch'|'wet'|'frozen'|'grass', value 0..1}
+   * 'crater' follows WorldFX.crater: send the REQUESTED depth; every receiver applies the same dry-land clamp to its
+   * own (identical, pre-edit) terrain as the sender's worldFX.crater did, so a blast never digs a pond on one peer
+   * only. flood: true (a crater the sender dug below the water table: worldFX.crater(..., {flood: true}) or
+   * terrain.crater directly) skips the clamp; on the wire it is a negative depth.
    */
   broadcastEdit(op, params = {}) {
     if (!this.inSession || typeof op !== 'string') return;
     const v = (p) => (p ? [r3(+p.x || 0), r3(+p.y || 0), r3(+p.z || 0)] : null);
     const pos = v(params.pos || params.position || params.center);
     if (!pos) return;
-    this._broadcast({ t: 'e', n: ++this._editN, op, p: pos, q: v(params.to), r: +params.radius || 1, v: +params.value || 0, f: params.field || null });
+    let value = +params.value || 0;
+    if (op === 'crater') { value = Math.max(0, Math.min(3, value)); if (params.flood && value > 0) value = -value; }
+    this._broadcast({ t: 'e', n: ++this._editN, op, p: pos, q: v(params.to), r: +params.radius || 1, v: value, f: params.field || null });
   }
 
   _applyEdit(m) {
@@ -794,7 +800,14 @@ export class Net {
     if (!t) return;
     const [x, , z] = m.p;
     switch (m.op) {
-      case 'crater': t.crater?.(x, z, m.r, Math.max(0, Math.min(3, m.v)), {}); break;
+      case 'crater': {
+        // negative depth = flood crater (no clamp); otherwise the dry-land clamp of WorldFX.crater (see broadcastEdit)
+        let d = Math.min(3, Math.abs(m.v));
+        const wf = live(this.game.worldFX);
+        if (m.v >= 0 && wf && typeof wf._dryDepth === 'function' && t.inside?.(x, z)) d = wf._dryDepth(t, x, z, m.r, d);
+        t.crater?.(x, z, m.r, Math.max(0, d), {});
+        break;
+      }
       case 'raise': t.raise?.(x, z, m.r, Math.max(-3, Math.min(3, m.v))); break;
       case 'trench': if (m.q) t.trench?.(x, z, m.q[0], m.q[2], Math.min(4, m.r), Math.max(0, Math.min(3, m.v))); break;
       case 'paint': if (m.f) t.paint?.(x, z, m.r, m.f, Math.max(0, Math.min(1, m.v)), 'max'); break;

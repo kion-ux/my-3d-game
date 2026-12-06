@@ -48,6 +48,7 @@ function fireX(ctx, r, centre, fwd) {
 }
 const fang = {
   id: 'twin_fang_daggers',
+  offhandModel: true,          // paired daggers: the locked off hand holds the second one (HandView)
   ...melee({
     base: 0.04, reach: 0.34, radius: 0.09, damage: 7, dmgType: 'cut', minSpeed: 2.2, kDiv: 3, shove: 0.8, pieceDv: 3, pieceRadius: 0.3,
     cut: { speed: 3, radius: 0.9, pushApart: 0.6, lockout: 0.3 }, perTarget: 0.25, color: '#9be0c0', arcDuration: 0.16,

@@ -416,8 +416,11 @@ export class HandView {
       const c = u.uColor.value, lit = (afford ? 1 : 0.35) * (0.35 + 0.65 * (1 - cdFrac));
       // while channelling, the spell draws its own palm glow: keep the focus halo small and soft under it
       const chan = now - h.chanAt < CHANNEL_HOLD ? 1 : 0;
-      const hr = 0.05 + 0.09 * h.charge + 0.12 * h.flash;
-      fx.glows.add(_p.x, _p.y, _p.z, chan ? Math.min(hr, 0.085) : hr, c.r, c.g, c.b, (0.4 + 0.6 * h.charge) * lit * (chan ? 0.55 : 1), chan ? 0.25 : 0.2 + 0.6 * h.charge);
+      // a cast flash only swells the halo a little and softens its core: the spell's own release burst sits right
+      // here (a charged fireball leaves the palm on that frame), and a big white core on top of it glares
+      const hr = 0.05 + 0.09 * h.charge + 0.05 * h.flash;
+      const core = chan ? 0.25 : (0.2 + 0.6 * h.charge) * (1 - 0.6 * h.flash);
+      fx.glows.add(_p.x, _p.y, _p.z, chan ? Math.min(hr, 0.085) : hr, c.r, c.g, c.b, (0.4 + 0.6 * h.charge) * lit * (chan ? 0.55 : 1), core);
       if (h.charge > 0.05) {
         const n = 2 + Math.round(h.charge * 4), t = g.time.real;
         for (let i = 0; i < n; i++) {

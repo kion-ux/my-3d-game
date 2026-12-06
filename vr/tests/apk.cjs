@@ -24,8 +24,8 @@ function assert(c, m) { if (!c) throw new Error(`assertion failed: ${m}`); conso
   execFileSync('javac', ['--release', '8', '-nowarn', '-Xlint:-options', '-d', cls,
     path.join(APKDIR, 'java', 'app', 'magiafracta', 'vr', 'AssetHttpServer.java'), path.join(APKDIR, 'test', 'DesktopServer.java')], { stdio: 'inherit' });
   let server = null, browser = null;
-  const startServer = () => new Promise((resolve, reject) => {
-    server = spawn('java', ['-cp', cls, 'DesktopServer', WWW, IDX, String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const startServer = (www = WWW, idxFile = IDX) => new Promise((resolve, reject) => {
+    server = spawn('java', ['-cp', cls, 'DesktopServer', www, idxFile, String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
     server.stdout.on('data', (d) => { const m = /READY (\d+)/.exec(String(d)); if (m) resolve(+m[1]); });
     server.on('exit', (c) => reject(new Error(`server exited ${c}`)));
   });
@@ -91,6 +91,22 @@ function assert(c, m) { if (!c) throw new Error(`assertion failed: ${m}`); conso
       try { await g.avatars.preload(['verna'], true); return 'ok'; } catch (e) { return String(e && e.message || e); }
     });
     assert(av === 'ok', `lazy avatar preset loads offline (${av})`);
+    // ---- APK update: a new build on the same origin must show on the very first launch after the update
+    const upd = fs.mkdtempSync(path.join(os.tmpdir(), 'mf-apk-upd-'));
+    fs.cpSync(WWW, path.join(upd, 'www'), { recursive: true });
+    const ih = path.join(upd, 'www', 'index.html');
+    fs.writeFileSync(ih, fs.readFileSync(ih, 'utf8').replace('</head>', '<!-- update-check B -->\n</head>'));
+    execFileSync('node', [path.join(APKDIR, 'prepare-www.mjs'), path.join(upd, 'www'), path.join(upd, 'www.idx'), path.join(APKDIR, 'sw.template.js')], { stdio: 'ignore' });
+    await startServer(path.join(upd, 'www'), path.join(upd, 'www.idx'));
+    await page.goto(`${base}/?test`);
+    await page.waitForFunction(() => window.__game || window.__bootError, null, { timeout: 120000 });
+    assert((await page.content()).includes('update-check B'), 'after an APK update the first launch already runs the new build (network-first page)');
+    const caches2 = await page.evaluate(async () => {
+      for (let i = 0; i < 120; i++) { const k = await caches.keys(); if (k.length === 1 && (await (await caches.open(k[0])).keys()).length > 50) return k; await new Promise((r) => setTimeout(r, 500)); }
+      return caches.keys();
+    });
+    assert(caches2.length === 1, `old cache replaced by the new one (${caches2})`);
+    fs.rmSync(upd, { recursive: true, force: true });
     assert(errs.length === 0, `no page errors (${errs.slice(0, 3)})`);
     console.log(`PASS apk (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   } catch (e) {

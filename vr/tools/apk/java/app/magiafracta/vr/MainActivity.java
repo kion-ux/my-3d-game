@@ -26,7 +26,8 @@ public class MainActivity extends Activity {
   @Override
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
-    autoOpen = saved == null;
+    // open the browser by itself only on the first launch of this process (a relaunch must not reload a running match)
+    autoOpen = saved == null && !ServerHolder.openedOnce;
     setContentView(buildUi());
     ServerService.start(this);
     waitForServer();
@@ -70,6 +71,12 @@ public class MainActivity extends Activity {
       @Override public void onClick(View v) { openGame(); }
     });
     root.addView(openBtn);
+
+    Button alt = button("開かないときはこちら");
+    alt.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) { openViaSystem(); }
+    });
+    root.addView(alt);
 
     Button quit = button("終了する");
     quit.setOnClickListener(new View.OnClickListener() {
@@ -128,9 +135,30 @@ public class MainActivity extends Activity {
     v.setPackage(QUEST_BROWSER);
     try {
       startActivity(v);
+      ServerHolder.openedOnce = true;
     } catch (ActivityNotFoundException e) {
+      if (openViaSystem()) return;
       v.setPackage(null);                                                 // not on Quest: any browser
-      try { startActivity(v); } catch (ActivityNotFoundException e2) { status.setText("ブラウザが見つかりません"); }
+      try { startActivity(v); ServerHolder.openedOnce = true; } catch (ActivityNotFoundException e2) { status.setText("ブラウザが見つかりません"); }
+    }
+  }
+
+  /** Meta's documented system deep link into the browser (fallback when the direct browser intent does not open). */
+  private boolean openViaSystem() {
+    int port = ServerHolder.port();
+    if (port <= 0) { ServerService.start(this); waitForServer(); return false; }
+    try {
+      Intent i = getPackageManager().getLaunchIntentForPackage("com.oculus.vrshell");
+      if (i == null) { status.setText("システムのブラウザ起動が使えません。ブラウザで http://127.0.0.1:" + port + "/ を開いてください"); return false; }
+      i.putExtra("intent_data", Uri.parse("systemux://browser"));
+      i.putExtra("uri", "http://127.0.0.1:" + port + "/");
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      startActivity(i);
+      ServerHolder.openedOnce = true;
+      return true;
+    } catch (Exception e) {
+      status.setText("ブラウザで http://127.0.0.1:" + port + "/ を開いてください");
+      return false;
     }
   }
 

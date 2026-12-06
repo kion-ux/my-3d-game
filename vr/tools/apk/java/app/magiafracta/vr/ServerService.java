@@ -21,7 +21,9 @@ public class ServerService extends Service {
     new Thread(new Runnable() {
       @Override public void run() { ServerHolder.ensure(getApplicationContext()); }
     }, "mf-server-start").start();
-    return START_STICKY;
+    // not sticky: a background restart could not become a foreground service on Android 12+; if the process dies,
+    // the browser keeps running the game from its offline cache and the next app launch starts the server again
+    return START_NOT_STICKY;
   }
 
   @Override
@@ -53,7 +55,8 @@ public class ServerService extends Service {
        .setOngoing(true);
       startForeground(1, b.build());
     } catch (Exception e) {
-      // without a notification the service still runs (lower priority); the game keeps working from the browser cache
+      // startForeground can refuse a sticky restart from the background (ForegroundServiceStartNotAllowedException);
+      // the browser then keeps the game running from its offline cache
     }
   }
 

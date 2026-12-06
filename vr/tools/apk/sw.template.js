@@ -19,18 +19,15 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;               // online play (PeerJS) etc. goes to the network
+  if (req.mode === 'navigate') {
+    // network first: after an APK update the live server's index.html (the new build) wins over the cached copy;
+    // with the server gone (connection refused, instant on loopback) the cached page is used
+    e.respondWith(fetch(req).catch(async () =>
+      (await caches.match(req, { ignoreSearch: true })) || (await caches.match('./index.html')) || Response.error()));
+    return;
+  }
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) return hit;
-    try {
-      return await fetch(req);
-    } catch (err) {
-      if (req.mode === 'navigate') {
-        const index = await cache.match('./index.html');
-        if (index) return index;
-      }
-      throw err;
-    }
+    const hit = await caches.match(req, { ignoreSearch: true });
+    return hit || fetch(req);
   })());
 });

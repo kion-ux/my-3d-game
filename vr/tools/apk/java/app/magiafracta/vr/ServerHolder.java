@@ -37,6 +37,8 @@ final class ServerHolder {
   }
 
   static volatile String lastError;
+  /** The game was opened in the browser during this process (MainActivity opens it by itself only once). */
+  static volatile boolean openedOnce;
 
   static synchronized int port() { return server == null ? -1 : server.port(); }
 

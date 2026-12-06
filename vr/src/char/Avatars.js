@@ -41,21 +41,23 @@ export class Avatars {
     this.lodScale = this.tier === 'low' ? 0.7 : 1;
     try { this.a2c = !!this.game.renderer?.getContext?.().getContextAttributes?.().antialias; } catch (e) { this.a2c = false; }
     // the local player's own body (dismemberment on a lethal cut) must be ready before the first fight
-    const own = this._preset(this.game.settings?.avatar);
-    if (own) {
-      this._ownId = own.id;
-      const a = this._asset(own);
-      a.promise.then(() => a.requestLod0()).catch(() => {});
-      // ... and the first-person arms are cut from the same body (the built-in arms stay as the fallback)
-      let off = this.game.settings?.realArms === false;
-      try { if (/[?&]arms=builtin\b/.test(globalThis.location?.search || '')) off = true; } catch (e) { /* no location */ }
-      if (!off) this.armsReady = installArms(this.game, own.id);
-    }
+    this._armsOff = this.game.settings?.realArms === false;
+    try { if (/[?&]arms=builtin\b/.test(globalThis.location?.search || '')) this._armsOff = true; } catch (e) { /* no location */ }
+    this._useOwn(this._preset(this.game.settings?.avatar));
+  }
+
+  /** Preload the local player's body preset and cut the first-person arms from it (built-in arms = fallback). */
+  _useOwn(own) {
+    if (!own || own.id === this._ownId) return;
+    this._ownId = own.id;
+    const a = this._asset(own);
+    a.promise.then(() => a.requestLod0()).catch(() => {});
+    if (!this._armsOff) this.armsReady = installArms(this.game, own.id);
   }
 
   _preset(ref, seed) {
     const P = MANIFEST.presets;
-    if (ref && typeof ref === 'object' && ref.id) ref = ref.id;
+    if (ref && typeof ref === 'object') ref = ref.id ?? ref.preset;      // preset object or settings.avatar { preset, colors }
     if (typeof ref === 'string' && this._byId.has(ref)) return this._byId.get(ref);
     if (Number.isInteger(ref)) return P[((ref % P.length) + P.length) % P.length];
     if (seed !== undefined && seed !== null) {
@@ -124,6 +126,8 @@ export class Avatars {
     const step = gdt ?? dt;
     const list = this.list, cam = this.game.camera, st = this._stats;
     this._frame++;
+    // the player picked another body in the settings: preload it and swap the first-person arms
+    if ((this._frame & 63) === 0) { const own = this._preset(this.game.settings?.avatar); if (own && own.id !== this._ownId) this._useOwn(own); }
     let haveCam = false;
     if (cam) {
       _cam.setFromMatrixPosition(cam.matrixWorld);

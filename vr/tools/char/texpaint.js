@@ -310,7 +310,7 @@
         for (const [ox, oy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.7]]) tc.drawImage(im, ox, oy, 512, 256);
         tc.globalCompositeOperation = 'source-in'; tc.fillStyle = job.browTint || '#3a332f'; tc.fillRect(0, 0, 512, 256);
         tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = 0.2; tc.drawImage(im, 0, 0, 512, 256);    // darker strand cores
-        ctx.globalAlpha = 0.86; ctx.drawImage(t, 0, 768); ctx.globalAlpha = 1;                                  // hairs, not paint
+        ctx.globalAlpha = 0.8; ctx.drawImage(t, 0, 768); ctx.globalAlpha = 1;                                   // hairs, not paint
       }
       drawTinted(ctx, await img(job.lashes), 512, 768, 512, 256, null);
       return c;

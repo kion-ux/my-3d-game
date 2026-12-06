@@ -80,7 +80,7 @@ export const CAST = [
     id: 'kai', name: '黎明のカイ', title: '光を束ねる若き俊英', gender: 'male', age: 22, build: 'slim',
     shape: { gender: 0.95, age: 0.5, muscle: 0.5, weight: 0.36, height: 0.56, proportions: 0.85, asian: 1,
       modifiers: { 'head/head-invertedtriangular': 0.4, 'chin/chin-width': -0.3, 'nose/nose-scale-horiz': -0.15, 'cheek/cheek-bones': 0.3, 'eyebrows/eyebrows-angle': 0.3, 'mouth/mouth-scale-horiz': -0.1 } },
-    skin: 'young_asian_male', eyes: 'darkbrown', brows: 'eyebrow002', lashes: 'eyelashes01', hair: 'short01', hairTint: HAIR.black, browTint: '#2a2420',
+    skin: 'young_asian_male', eyes: 'darkbrown', brows: 'eyebrow003', lashes: 'eyelashes01', hair: 'short01', hairTint: HAIR.black, browTint: '#3b2f28',
     outfit: { robe: { hem: 0.34, flare: 0.13, margin: 0.02, waist: 0.75, pleats: 0.014, pleatFreq: [6, 10] }, sleeves: { cuff: 0.05, upper: 0.028, drop: 0.014, length: 0.95 },
       collar: 'high', tabard: { width: 0.55, yBottom: 0.62 }, belt: 'leather', bootTop: 0.44 },
     palette: { robe: '#e9e2cf', layer: '#b23a2e', cowl: '#b23a2e', trim: '#d2a23c', trim2: '#fff0b8', leather: '#5a3a26', metal: '#dcb658', accent: '#f6d37a', trouser: '#3d3a40', lining: '#b9ad90' },

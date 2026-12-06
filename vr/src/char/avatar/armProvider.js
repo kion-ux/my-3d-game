@@ -31,8 +31,9 @@ function cutArm(asset, ids, local, partBase) {
     const SI = A.skinIndex.array, SW = A.skinWeight.array, PA = A._part ? A._part.array : null, I = g.index.array;
     const armW = new Float32Array(n);
     for (let v = 0; v < n; v++) {
-      let w = 0; for (let k = 0; k < 4; k++) if (local[SI[v * 4 + k]] >= 0) w += SW[v * 4 + k];
-      // only vertices that belong to an arm part: the collar-bone region carried by the clavicle stays with the body
+      // (local index 0 = the clavicle: what it carries is the collar-bone region and stays with the body)
+      let w = 0; for (let k = 0; k < 4; k++) if (local[SI[v * 4 + k]] >= 1) w += SW[v * 4 + k];
+      // only vertices that belong to an arm part
       const p = PA ? PA[v] : partBase;
       armW[v] = p >= partBase && p <= partBase + 2 ? w : 0;
     }

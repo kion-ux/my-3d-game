@@ -8,9 +8,11 @@
 // after 90 s advances by itself. Completion: progress.note('tutorialDone') (+ achievement, XP).
 // Test hooks: mode.stepIndex, mode.stepId, mode.skipStep(), mode.steps (ids).
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Mode, live } from './Mode.js';
 import { CanvasPlane } from '../ui/Panel.js';
-import { C, font, wrap, panelBg, goldText } from '../ui/draw.js';
+import { C, font, wrapBalanced, panelBg, goldText } from '../ui/draw.js';
+import { clamp, damp } from '../core/math.js';
 import { saveLoadout, restoreLoadout } from './challenges/common.js';
 
 const _v = new THREE.Vector3();
@@ -20,6 +22,10 @@ const _q2 = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0);
 const AUTO_SKIP = 90;
+const BOARD_W = 760, BOARD_H = 320, BOARD_MPP = 0.0034;
+// height of what stands at each anchor (m): the board floats above it, never inside it (the practice wall is 2.5 m)
+const ANCHOR_TOP = { marker: 0.2, dummy: 1.95, wall: 2.5, crates: 1.3, turret: 1.95, golem: 2.6 };
+const KNUCKLE_Z = -0.045;        // ghost hand: finger bend starts at the knuckle line (hand-local z)
 const SKIP_HOLD = 2;             // seconds of left-stick press (stick centred) that skip a VR tutorial step
 
 /**
@@ -348,21 +354,23 @@ export class TutorialMode extends Mode {
     const root = this._root = new THREE.Group();
     root.name = 'tutorial';
     g.scene.add(root);
-    const b = this._board = new CanvasPlane(g.renderer, { w: 760, h: 320, mpp: 0.0034, renderOrder: 21, name: 'tutorial-board' });
-    root.add(b.group);
+    // the board lives in a holder: CanvasPlane.tick() owns the board group's scale (pop animation), the holder carries
+    // the placement and the distance scale that keeps far boards legible
+    const holder = this._boardHolder = new THREE.Group();
+    holder.name = 'tutorial-board-holder';
+    root.add(holder);
+    const b = this._board = new CanvasPlane(g.renderer, { w: BOARD_W, h: BOARD_H, mpp: BOARD_MPP, renderOrder: 21, name: 'tutorial-board' });
+    holder.add(b.group);
     b.group.visible = false;
-    // ghost hand: palm + thumb (one mesh), fingers (one mesh, curls)
-    const mat = this._ghostMat = new THREE.MeshBasicMaterial({ color: 0x4fb8ff, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    const palm = mergeBoxes([[0, 0, 0, 0.085, 0.025, 0.095], [-0.055, 0, 0.0, 0.025, 0.022, 0.06, -0.6]]);
-    const fingers = mergeBoxes([[-0.03, 0, -0.045, 0.019, 0.018, 0.08], [-0.01, 0, -0.05, 0.019, 0.018, 0.09], [0.01, 0, -0.048, 0.019, 0.018, 0.085], [0.03, 0, -0.04, 0.017, 0.016, 0.07]]);
-    const ghost = this._ghost = new THREE.Group();
-    const pm = new THREE.Mesh(palm, mat), fm = new THREE.Mesh(fingers, mat);
-    fm.position.set(0, 0, -0.045);
-    this._fingers = fm;
-    pm.renderOrder = fm.renderOrder = 22;
-    pm.frustumCulled = fm.frustumCulled = false;
-    ghost.add(pm, fm);
-    ghost.scale.setScalar(1.5);
+    this._bScale = 0;
+    // ghost hand: one mesh (palm, thumb, four capsule fingers) with a holographic fresnel shader; the fingers curl in the
+    // vertex shader (uCurl) so a gesture never re-uploads geometry
+    const mat = this._ghostMat = ghostMaterial();
+    const ghost = this._ghost = new THREE.Mesh(ghostHandGeometry(), mat);
+    ghost.name = 'tutorial-ghost-hand';
+    ghost.renderOrder = 22;
+    ghost.frustumCulled = false;
+    ghost.scale.setScalar(1.35);
     ghost.visible = false;
     root.add(ghost);
     this._gt = 0;
@@ -380,11 +388,26 @@ export class TutorialMode extends Mode {
     if (sig !== this._boardSig) { this._boardSig = sig; this._drawBoard(s, prog); b.show(); }
     const head = g.rig.head;
     const a = this.anchors[s.at];
-    if (a && s.at !== 'head') _v.set(a.x, a.y + 2.6, a.z);
-    else { const yaw = g.rig.headYaw; _v.set(head.x - Math.sin(yaw) * 2.6, head.y + 0.35, head.z - Math.cos(yaw) * 2.6); }
-    const grp = b.group;
-    if (s.at === 'head') grp.position.lerp(_v, grp.position.lengthSq() < 0.01 ? 1 : Math.min(1, dt * 3));
-    else grp.position.copy(_v);
+    const grp = this._boardHolder;
+    let scale = 0.8;                                   // a head-anchored board is 2.6 m ahead: 0.8 keeps it ~40° wide
+    if (a && s.at !== 'head') {
+      // above the task: scaled with distance so the text keeps a legible angular size (~1.2° per line from far away),
+      // lifted clear of what stands there and pulled a little toward the player so it never sits inside it
+      _w.set(head.x - a.x, 0, head.z - a.z);
+      const dist = _w.length();
+      scale = clamp(dist / 5.5, 1, 2.4);
+      this._bScale = this._bScale > 0 ? damp(this._bScale, scale, 3, dt) : scale;
+      const halfH = 0.5 * BOARD_H * BOARD_MPP * this._bScale;
+      _w.multiplyScalar(dist > 1e-3 ? Math.min(0.9, dist * 0.25) / dist : 0);
+      _v.set(a.x + _w.x, a.y + Math.max(2.6, (ANCHOR_TOP[s.at] ?? 2) + halfH + 0.3), a.z + _w.z);
+      grp.position.copy(_v);
+    } else {
+      const yaw = g.rig.headYaw;
+      this._bScale = this._bScale > 0 ? damp(this._bScale, scale, 3, dt) : scale;
+      _v.set(head.x - Math.sin(yaw) * 2.6, head.y + 0.35, head.z - Math.cos(yaw) * 2.6);
+      grp.position.lerp(_v, grp.position.lengthSq() < 0.01 ? 1 : Math.min(1, dt * 3));
+    }
+    grp.scale.setScalar(this._bScale);
     grp.rotation.set(0, Math.atan2(head.x - grp.position.x, head.z - grp.position.z), 0);
     // ---- ghost hand, ~0.55 m ahead-right of the head, looping the gesture
     this._gt += dt;
@@ -397,7 +420,7 @@ export class TutorialMode extends Mode {
     switch (s.gesture) {
       case 'stick': z -= 0.08 * Math.sin(u * Math.PI * 2); rx -= 0.25 * Math.sin(u * Math.PI * 2); break;
       case 'turn': ry = 0.6 * Math.sin(u * Math.PI * 2); curl = 0.6; break;
-      case 'throw': { const k = u < 0.6 ? ease(u / 0.6) : 1 - ease((u - 0.6) / 0.4); z += 0.22 - 0.5 * (u < 0.6 ? 0 : 1) * ease(Math.min(1, (u - 0.6) / 0.15)) + 0.0 * k; y += 0.12 * k; curl = u < 0.6 ? 0.9 : 0; rx = -0.3 - 0.5 * k; break; }
+      case 'throw': { const k = u < 0.6 ? ease(u / 0.6) : 1 - ease((u - 0.6) / 0.4); z += 0.14 - 0.5 * (u < 0.6 ? 0 : 1) * ease(Math.min(1, (u - 0.6) / 0.15)) + 0.0 * k; y += 0.12 * k; curl = u < 0.6 ? 0.9 : 0; rx = -0.3 - 0.5 * k; break; }
       case 'slash': { const k = u < 0.5 ? 0 : ease(Math.min(1, (u - 0.5) / 0.25)); x = 0.35 - 0.6 * k; y = -0.05 - 0.3 * k; rz = 0.8 - 1.6 * k; curl = 0.9; break; }
       case 'grab': { const reach = u < 0.35 ? ease(u / 0.35) : 1; z -= 0.2 * reach; curl = u > 0.35 ? 1 : 0; if (u > 0.55) { const k = ease(Math.min(1, (u - 0.55) / 0.3)); z += 0.2 + -0.45 * k; y += 0.15 * k; curl = u > 0.8 ? 0 : 1; } break; }
       case 'push': { const k = u < 0.6 ? 0 : ease(Math.min(1, (u - 0.6) / 0.2)); x = -0.15; rx = -1.4; z -= 0.3 * k; break; }
@@ -410,12 +433,13 @@ export class TutorialMode extends Mode {
     gh.quaternion.copy(_q);
     _e.set(rx, ry, rz, 'YXZ');
     gh.quaternion.multiply(_q2.setFromEuler(_e));
-    this._fingers.rotation.x = -curl * 1.3;
-    this._ghostMat.opacity = 0.2 + 0.15 * (0.5 + 0.5 * Math.sin(this._gt * 4));
+    const gu = this._ghostMat.uniforms;
+    gu.uCurl.value = clamp(curl, 0, 1);
+    gu.uOpacity.value = 0.55 + 0.25 * (0.5 + 0.5 * Math.sin(this._gt * 4));
   }
 
   _drawBoard(s, prog) {
-    const b = this._board, W = 760, H = 320;
+    const b = this._board, W = BOARD_W, H = BOARD_H;
     const ctx = b.begin(W, H);
     panelBg(ctx, 4, 4, W - 8, H - 8, { radius: 24, accent: '#8fe3ff' });
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -423,7 +447,7 @@ export class TutorialMode extends Mode {
     ctx.fillText(`修練 ${this.stepIndex + 1} / ${STEPS.length}`, 40, 58);
     goldText(ctx, s.title, W / 2, 66, 44);
     ctx.font = font(30, '700'); ctx.fillStyle = C.ink; ctx.textAlign = 'left';
-    const lines = wrap(ctx, this.game.rig.isXR ? s.vr : s.pc, W - 80, 4);
+    const lines = wrapBalanced(ctx, this.game.rig.isXR ? s.vr : s.pc, W - 80, 4);
     lines.forEach((ln, i) => ctx.fillText(ln, 40, 124 + i * 42));
     if (prog) { ctx.font = font(30); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'right'; ctx.fillText(prog, W - 40, H - 34); }
     ctx.font = font(20, '600'); ctx.fillStyle = C.inkFaint; ctx.textAlign = 'left';
@@ -432,19 +456,72 @@ export class TutorialMode extends Mode {
   }
 }
 
-/** Merge axis-aligned boxes [x, y, z, w, h, d, yaw?] into one non-indexed BufferGeometry. */
-function mergeBoxes(list) {
-  const parts = list.map(([x, y, z, w, h, d, yaw = 0]) => {
-    const geo = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    if (yaw) geo.rotateY(yaw);
-    geo.translate(x, y, z);
-    return geo;
+/** Holographic ghost-hand material: additive fresnel rim (edges glow, the face-on middle stays faint) + vertex finger curl. */
+function ghostMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x5cc4ff) }, uOpacity: { value: 0.6 }, uCurl: { value: 0 }, uK: { value: 2.3 / 0.07 }, uKnuckle: { value: KNUCKLE_Z } },
+    vertexShader: `uniform float uCurl; uniform float uK; uniform float uKnuckle;
+      attribute float aBend;
+      varying vec3 vN; varying vec3 vV;
+      void main() {
+        vec3 p = position, n = normal;
+        // bend the fingers toward the palm (-y) around the knuckle line: a constant-curvature curl, full fist at uCurl = 1
+        float k = uCurl * uK * aBend, d = max(0.0, uKnuckle - p.z);
+        if (k > 1e-3 && d > 0.0) {
+          float r = 1.0 / k, ph = k * d, c = cos(ph), s = sin(ph);
+          p.y = -r + (r + p.y) * c; p.z = uKnuckle - (r + position.y) * s;
+          n = vec3(n.x, n.y * c + n.z * s, -n.y * s + n.z * c);
+        }
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vN = normalize(normalMatrix * n); vV = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity;
+      varying vec3 vN; varying vec3 vV;
+      void main() {
+        float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+        float a = uOpacity * (0.12 + 0.88 * f * f);
+        gl_FragColor = vec4(uColor * (0.55 + 1.1 * f * f), a);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
   });
-  const n = parts.reduce((s, p) => s + p.attributes.position.count, 0);
-  const pos = new Float32Array(n * 3);
-  let o = 0;
-  for (const p of parts) { pos.set(p.attributes.position.array, o); o += p.attributes.position.array.length; p.dispose(); }
+}
+
+/**
+ * Right hand, palm down, fingers along -z, thumb toward -x (hand-local metres): rounded palm, two-part thumb and four
+ * capsule fingers merged into one indexed geometry (~1.6k vertices) with an aBend weight (1 = finger, curls).
+ */
+function ghostHandGeometry() {
+  const parts = [];
+  const add = (geo, bend, q, x, y, z) => { if (q) geo.applyQuaternion(q); geo.translate(x, y, z); parts.push([geo, bend]); };
+  add(new RoundedBoxGeometry(0.082, 0.026, 0.09, 2, 0.011), 0, null, 0, 0, 0);
+  const alongZ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  const fingers = [[-0.0285, 0.066, 0.0092], [-0.0095, 0.075, 0.0096], [0.0095, 0.071, 0.0091], [0.0285, 0.056, 0.0082]];
+  for (const [x, len, r] of fingers) add(new THREE.CapsuleGeometry(r, len - 2 * r, 4, 10), 1, alongZ, x, -0.002, KNUCKLE_Z + 0.006 - len / 2);
+  // thumb: metacarpal + phalanx, out to the side and forward, slightly below the palm
+  const t1 = new THREE.Vector3(-0.6, -0.18, -0.78).normalize(), t2 = new THREE.Vector3(-0.25, -0.2, -0.95).normalize();
+  const up = new THREE.Vector3(0, 1, 0);
+  const b1 = new THREE.Vector3(-0.03, -0.004, 0.02), m1 = b1.clone().addScaledVector(t1, 0.022), b2 = b1.clone().addScaledVector(t1, 0.042);
+  const m2 = b2.clone().addScaledVector(t2, 0.02);
+  add(new THREE.CapsuleGeometry(0.0118, 0.03, 4, 10), 0, new THREE.Quaternion().setFromUnitVectors(up, t1), m1.x, m1.y, m1.z);
+  add(new THREE.CapsuleGeometry(0.0102, 0.024, 4, 10), 0, new THREE.Quaternion().setFromUnitVectors(up, t2), m2.x, m2.y, m2.z);
+  let nv = 0, ni = 0;
+  for (const [g] of parts) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), bend = new Float32Array(nv), idx = new Uint16Array(ni);
+  let ov = 0, oi = 0;
+  for (const [g, bw] of parts) {
+    const n = g.attributes.position.count;
+    pos.set(g.attributes.position.array, ov * 3); nor.set(g.attributes.normal.array, ov * 3); bend.fill(bw, ov, ov + n);
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx[oi++] = g.index.array[i] + ov;
+    else for (let i = 0; i < n; i++) idx[oi++] = i + ov;
+    ov += n;
+    g.dispose();
+  }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('aBend', new THREE.BufferAttribute(bend, 1));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }

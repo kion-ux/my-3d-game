@@ -7,7 +7,7 @@
 //    Hover/press highlights are separate glow meshes (Pointer.js) so hovering never re-uploads the texture.
 //    The same spec is rendered to DOM in flat mode by FlatUI.js.
 import * as THREE from 'three';
-import { C, font, rr, rgba, fit, wrap, panelBg, divider, glyphOrb, stars, goldText, spacedText, FONT_SERIF } from './draw.js';
+import { C, font, rr, rgba, fit, wrap, wrapBalanced, panelBg, divider, glyphOrb, stars, goldText, spacedText, FONT_SERIF } from './draw.js';
 import { RARITY } from './strings.js';
 
 const PLANE = new THREE.PlaneGeometry(1, 1);
@@ -423,14 +423,36 @@ export class Panel extends CanvasPlane {
     ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fill();
   }
 
+  /** Natural width of each option label (selected weight, the widest case) plus padding. */
+  _segNatural(it, tabs) {
+    const ctx = this.ctx;
+    return it.options.map((o) => { ctx.font = font(o.size ?? (tabs ? 30 : 27), '800'); return Math.ceil(ctx.measureText(o.label).width) + 36; });
+  }
+
+  /**
+   * Option widths for a segment of total width w: equal when every label fits, otherwise long labels get the room
+   * they need (short ones keep at least 96 px) so nothing is cut to '…' while space is available.
+   */
+  _segWidths(it, w, tabs) {
+    const n = it.options.length, eq = w / n, nat = this._segNatural(it, tabs);
+    if (nat.every((v) => v <= eq)) return nat.map(() => eq);
+    const minW = Math.min(eq, 96);
+    const base = nat.map((v) => Math.max(v, minW));
+    const sum = base.reduce((a, b) => a + b, 0);
+    if (sum <= w) { const extra = (w - sum) / n; return base.map((v) => v + extra); }
+    return base.map((v) => v * (w / sum));
+  }
+
   _segOptions(it, x, y, w, h, tabs) {
-    const ctx = this.ctx, n = it.options.length;
+    const ctx = this.ctx;
     rr(ctx, x, y, w, h, tabs ? 14 : h / 2);
     ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fill();
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.stroke();
-    const ow = w / n;
+    const widths = this._segWidths(it, w, tabs);
+    let ox = x;
     it.options.forEach((o, i) => {
-      const ox = x + ow * i, sel = o.value === it.value;
+      const ow = widths[i], sel = o.value === it.value;
+      if (i > 0) ox += widths[i - 1];
       if (sel) {
         rr(ctx, ox + 4, y + 4, ow - 8, h - 8, tabs ? 11 : (h - 8) / 2);
         const g = ctx.createLinearGradient(0, y, 0, y + h);
@@ -453,8 +475,13 @@ export class Panel extends CanvasPlane {
   _segment(it, x, y, w, h) {
     if (it.label) {
       this._rowLine(x, y, w, h);
-      this._rowLabel(it, x, y, w * 0.4, h);
-      const sw = Math.min(w * 0.58, it.options.length * 150);
+      // the row label keeps what it needs; the options may widen into the rest when a label is long
+      const ctx = this.ctx;
+      ctx.font = font(30, '700');
+      const lw = Math.min(w * 0.4, ctx.measureText(it.label).width + 36);
+      const need = this._segNatural(it, false).reduce((a, v) => a + Math.max(v, 96), 0);
+      const sw = Math.min(w - lw - 12, Math.max(Math.min(w * 0.58, it.options.length * 150), need));
+      this._rowLabel(it, x, y, w - sw - 24, h);
       this._segOptions(it, x + w - sw - 6, y + 8, sw, h - 16, false);
     } else this._segOptions(it, x, y, w, h, false);
   }
@@ -497,7 +524,8 @@ export class Panel extends CanvasPlane {
     ctx.textAlign = it.align ?? 'left';
     ctx.textBaseline = 'middle';
     const inset = it.box ? 24 : 0;
-    const lines = wrap(ctx, it.text, w - inset * 2, it.maxLines ?? 6);
+    // centred multi-line labels get lines of similar length (no lone word on the last line)
+    const lines = (ctx.textAlign === 'center' ? wrapBalanced : wrap)(ctx, it.text, w - inset * 2, it.maxLines ?? 6);
     const ax = ctx.textAlign === 'center' ? x + w / 2 : ctx.textAlign === 'right' ? x + w - inset : x + inset;
     lines.forEach((ln, i) => ctx.fillText(ln, ax, y + (it.box ? 14 : 0) + size * 1.45 * (i + 0.5)));
   }
@@ -520,13 +548,27 @@ export class Panel extends CanvasPlane {
     rr(ctx, x + w * 0.12, y, w * 0.76, h, 22);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
     ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(255,160,70,0.8)'; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
-    const text = it.text || '------';
-    ctx.font = font(104, '800', '"DejaVu Sans Mono","Menlo","Consolas",monospace');
-    ctx.fillStyle = it.placeholder ? 'rgba(244,236,220,0.25)' : '#fff1cf';
-    ctx.shadowColor = 'rgba(255,150,60,0.9)'; ctx.shadowBlur = it.placeholder ? 0 : 20;
-    spacedText(ctx, text, x + w / 2, y + h / 2 + 4, 24);
-    ctx.shadowBlur = 0;
-    if (it.caption) { ctx.font = font(22, '600'); ctx.fillStyle = C.inkDim; ctx.textAlign = 'center'; ctx.fillText(it.caption, x + w / 2, y + h - 18); }
+    // caption on top, then one cell per character with its own underline (the next empty cell is lit)
+    const capH = it.caption ? 34 : 0;
+    if (it.caption) { ctx.font = font(22, '600'); ctx.fillStyle = C.inkDim; ctx.textAlign = 'center'; ctx.fillText(it.caption, x + w / 2, y + 24); }
+    const chars = Array.from(it.text || '------');
+    const n = Math.max(6, chars.length), cw = Math.min(92, (w * 0.76 - 60) / n), x0 = x + w / 2 - (cw * n) / 2;
+    const ty = y + capH + (h - capH - 22) / 2 + 2, uy = y + h - 24;
+    const blank = (ch) => !ch || ch === '_' || ch === '-' || ch === '·';
+    const next = it.placeholder ? 0 : chars.findIndex(blank);
+    ctx.font = font(84, '800', '"DejaVu Sans Mono","Menlo","Consolas",monospace');
+    ctx.textAlign = 'center';
+    for (let i = 0; i < n; i++) {
+      const ch = chars[i], cx = x0 + cw * (i + 0.5), empty = it.placeholder || blank(ch);
+      ctx.fillStyle = i === next ? C.gold : empty ? 'rgba(244,236,220,0.22)' : 'rgba(242,196,109,0.7)';
+      if (i === next) { ctx.shadowColor = 'rgba(255,160,70,0.9)'; ctx.shadowBlur = 10; }
+      rr(ctx, cx - cw * 0.34, uy, cw * 0.68, 4, 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      if (empty) continue;
+      ctx.fillStyle = '#fff1cf'; ctx.shadowColor = 'rgba(255,150,60,0.9)'; ctx.shadowBlur = 20;
+      ctx.fillText(ch, cx, ty);
+      ctx.shadowBlur = 0;
+    }
   }
 
   _keypad(it, x, y, w) {
@@ -606,22 +648,36 @@ export class Panel extends CanvasPlane {
       ctx.strokeStyle = c.selected ? C.gold : rgba(rar.color, 0.55);
       if (c.selected) { ctx.shadowColor = 'rgba(255,170,80,0.9)'; ctx.shadowBlur = 16; }
       ctx.stroke(); ctx.shadowBlur = 0;
-      glyphOrb(ctx, cx + cw / 2, cy + 56, 40, c.glyph, c.color);
+      // vertical rhythm (card height 176..190): NEW pill | orb | name | mastery pips | rarity stars + cost
+      const k = Math.min(1.08, ch / 176), orbY = cy + 64 * k, orbR = Math.min(38, 36 * k + 2);
+      const nameY = orbY + orbR + 22, statY = cy + ch - 20, pipY = (nameY + 13 + statY - 9) / 2;
+      glyphOrb(ctx, cx + cw / 2, orbY, orbR, c.glyph, c.color);
       ctx.textAlign = 'center'; ctx.font = font(26, '800'); ctx.fillStyle = C.ink;
-      ctx.fillText(fit(ctx, c.name, cw - 16), cx + cw / 2, cy + 116);
-      stars(ctx, cx + 14, cy + ch - 26, c.rarity || 1, 17, rar.color, 5, 'left');
+      ctx.fillText(fit(ctx, c.name, cw - 16), cx + cw / 2, nameY);
+      stars(ctx, cx + 14, statY, c.rarity || 1, 17, rar.color, 5, 'left');
       ctx.textAlign = 'right'; ctx.font = font(20, '700');
       ctx.fillStyle = c.ult ? '#ffd27a' : '#8fd0ff';
-      ctx.fillText(c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―', cx + cw - 12, cy + ch - 26);
+      ctx.fillText(c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―', cx + cw - 12, statY);
       // equipped / favourite badges
-      if (c.equippedR) this._badge(cx + cw - 30, cy + 12, '右', '#ffb35a');
-      if (c.equippedL) this._badge(cx + 8, cy + 12, '左', '#7ae0ff');
-      if (c.fav) { ctx.font = font(22, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'right'; ctx.fillText('♥', cx + cw - (c.equippedR ? 38 : 12), cy + 26); }
-      // mastery pips (gold diamonds under the name) and a NEW mark for entries never used
-      if (c.stars > 0) { ctx.font = font(15, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'center'; ctx.fillText('◆'.repeat(Math.min(5, c.stars)), cx + cw / 2, cy + 138); }
-      if (c.isNew) { ctx.font = font(16, '900'); ctx.fillStyle = '#9ef0a8'; ctx.textAlign = 'center'; ctx.fillText('NEW', cx + cw / 2, cy + 16); }
+      if (c.equippedR) this._badge(cx + cw - 30, cy + 10, '右', '#ffb35a');
+      if (c.equippedL) this._badge(cx + 8, cy + 10, '左', '#7ae0ff');
+      if (c.fav) { ctx.font = font(22, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'right'; ctx.fillText('♥', cx + cw - (c.equippedR ? 38 : 12), cy + 24); }
+      // mastery pips (gold diamonds between the name and the stars) and a NEW pill above the orb for entries never used
+      if (c.stars > 0) { ctx.font = font(14, '900'); ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'center'; ctx.fillText('◆'.repeat(Math.min(5, c.stars)), cx + cw / 2, pipY); }
+      if (c.isNew) this._newPill(cx + cw / 2, cy + 6, Math.max(16, orbY - orbR - cy - 9));
       this._region(cx, cy, cw, ch, 16, () => it.onPick(c.id), { key: `card:${c.id}` });
     });
+  }
+
+  /** Small green 「NEW」 pill centred at cx, top at y, height h (above a card's orb, never over it). */
+  _newPill(cx, y, h) {
+    const ctx = this.ctx, w = 48;
+    rr(ctx, cx - w / 2, y, w, h, h / 2);
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#a8f5b4'); g.addColorStop(1, '#4cc36a');
+    ctx.fillStyle = g; ctx.shadowColor = 'rgba(120,240,150,0.7)'; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.font = font(Math.min(14, h - 3), '900', '"DejaVu Sans","Noto Sans JP",sans-serif'); ctx.fillStyle = '#0c2a14'; ctx.textAlign = 'center';
+    ctx.fillText('NEW', cx, y + h / 2 + 1);
   }
 
   _badge(x, y, text, color) {
@@ -662,10 +718,9 @@ export class Panel extends CanvasPlane {
     ctx.font = font(22, '600'); ctx.fillStyle = C.inkDim;
     ctx.fillText(fit(ctx, it.tags || '', w - 190), x + 168, y + 132);
     ctx.font = font(25, '500'); ctx.fillStyle = C.ink;
-    // as many description lines as fit above the stats line; mark truncation with an ellipsis
-    const LH = 34, top = y + 180, maxL = Math.max(1, Math.floor((h - 26 - 30 - 180) / LH) + 1);
-    const lines = wrap(ctx, d.description || '', w - 48);
-    if (lines.length > maxL) { lines.length = maxL; lines[maxL - 1] = fit(ctx, lines[maxL - 1] + '…', w - 48); }
+    // as many description lines as fit above the stats line (wrap() ends a cut-off last line with '…')
+    const LH = 34, top = y + 178, maxL = Math.max(1, Math.floor((h - 26 - 30 - 178) / LH) + 1);
+    const lines = wrap(ctx, d.description || '', w - 48, maxL);
     for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + 24, top + i * LH);
     // stats line
     ctx.font = font(24, '700');
@@ -701,11 +756,11 @@ export class Panel extends CanvasPlane {
       if (i % 2 === 0) { rr(ctx, x, ry + 3, w, 86, 14); ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fill(); }
       glyphOrb(ctx, x + 50, ry + 46, 34, d.glyph, d.color);
       ctx.textAlign = 'left'; ctx.font = font(30, '800'); ctx.fillStyle = C.ink;
-      ctx.fillText(fit(ctx, d.name, 260), x + 100, ry + 30);
+      ctx.fillText(fit(ctx, d.name, 190), x + 100, ry + 30);
       ctx.font = font(22, '700'); ctx.fillStyle = d.ult ? '#ffd27a' : '#8fd0ff';
       ctx.fillText(d.ult ? '奥義' : `消費 ${d.cost}`, x + 100, ry + 64);
       ctx.font = font(24, '500'); ctx.fillStyle = C.inkDim;
-      wrap(ctx, d.description || '', w - 400, 2).forEach((ln, k) => ctx.fillText(ln, x + 380, ry + 30 + k * 32));
+      wrap(ctx, d.description || '', w - 326, 2).forEach((ln, k) => ctx.fillText(ln, x + 306, ry + 30 + k * 32));
     });
   }
 

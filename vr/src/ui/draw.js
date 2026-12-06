@@ -72,31 +72,83 @@ export function fit(ctx, text, maxW) {
   return text.slice(0, lo) + '…';
 }
 
-/** Word/character wrap (Japanese wraps per character; spaces are break opportunities). */
-export function wrap(ctx, text, maxW, maxLines = 99) {
-  const out = [];
-  const paras = String(text ?? '').split('\n');
-  for (const para of paras) {
-    let line = '';
-    for (let i = 0; i < para.length; i++) {
-      const ch = para[i];
-      const test = line + ch;
-      if (line && ctx.measureText(test).width > maxW) {
-        // avoid starting a line with closing punctuation
-        if ('、。」）！？・ー'.includes(ch) && line.length > 1) { out.push(line.slice(0, -1)); line = line.slice(-1) + ch; }
-        else { out.push(line); line = ch === ' ' ? '' : ch; }
-        if (out.length >= maxLines) break;
-      } else line = test;
-    }
-    if (out.length >= maxLines) break;
-    out.push(line);
-  }
-  if (out.length > maxLines) out.length = maxLines;
-  if (out.length === maxLines) {
-    const last = out[maxLines - 1];
-    out[maxLines - 1] = fit(ctx, last, maxW);
+// Japanese line-breaking rules (kinsoku): characters that may not start a line, and opening brackets that may not end one.
+const NO_START = new Set(Array.from('、。，．,.」』）)〕】〉》］]｝}！？!?・：；:;ーゝゞヽヾ々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥％%'));
+const NO_END = new Set(Array.from('「『（(〔【〈《［[｛{“‘'));
+const WORD_CH = /[A-Za-z0-9]/;
+const WORD_JOIN = '.,:/+-';      // kept inside a run of letters/digits when another letter/digit follows (3.5, 1:30, 2-4)
+const WORD_TAIL = '%°';          // kept on the end of a run (100%, 30°)
+
+/** Break units: runs of ASCII letters/digits stay whole (150, 3m, PvE, 0:23); every other character is its own unit. */
+function wrapUnits(para) {
+  const ch = Array.from(para), out = [];
+  for (let i = 0; i < ch.length;) {
+    if (!WORD_CH.test(ch[i])) { out.push(ch[i++]); continue; }
+    let j = i + 1;
+    while (j < ch.length && (WORD_CH.test(ch[j]) || WORD_TAIL.includes(ch[j]) || (WORD_JOIN.includes(ch[j]) && j + 1 < ch.length && WORD_CH.test(ch[j + 1])))) j++;
+    out.push(ch.slice(i, j).join(''));
+    i = j;
   }
   return out;
+}
+
+/**
+ * Line wrap for Japanese + Latin text: breaks between characters, keeps Latin words / numbers whole, spaces are break
+ * opportunities, and follows kinsoku (no closing mark / small kana at a line start, no opening bracket at a line end).
+ * When text is left over after maxLines, the last line ends with '…' (never silently cut).
+ */
+export function wrap(ctx, text, maxW, maxLines = 99) {
+  const out = [];
+  let rest = false;
+  const width = (units) => ctx.measureText(units.join('')).width;
+  const paras = String(text ?? '').split('\n');
+  for (let p = 0; p < paras.length && !rest; p++) {
+    const units = wrapUnits(paras[p]);
+    let line = [];
+    for (let k = 0; k < units.length;) {
+      const u = units[k];
+      if (!line.length && u === ' ') { k++; continue; }                       // no leading spaces
+      line.push(u);
+      if (width(line) <= maxW) { k++; continue; }
+      line.pop();
+      if (!line.length) {                                                    // one unit wider than a line: split it
+        const chars = Array.from(u);
+        if (chars.length > 1) { units.splice(k, 1, ...chars); continue; }
+        line.push(u); k++;                                                   // a single glyph: let it overflow
+        continue;
+      }
+      // break before units[k]
+      const carry = [];
+      if (NO_START.has(Array.from(u)[0]) && line.length > 1) carry.push(line.pop());   // push the last unit down with the mark
+      while (line.length > 1 && NO_END.has(line[line.length - 1])) carry.unshift(line.pop());
+      while (line.length && line[line.length - 1] === ' ') line.pop();
+      out.push(line.join(''));
+      if (out.length >= maxLines) { rest = true; break; }
+      line = carry;
+      if (u === ' ') k++;                                                    // the space itself is the break
+    }
+    if (rest) break;
+    out.push(line.join(''));
+    if (out.length >= maxLines && p < paras.length - 1) rest = true;
+  }
+  if (out.length > maxLines) { out.length = maxLines; rest = true; }
+  if (out.length === maxLines) out[maxLines - 1] = fit(ctx, out[maxLines - 1] + (rest ? '…' : ''), maxW);
+  return out;
+}
+
+/**
+ * wrap() with lines of similar length: the narrowest width that still gives the same number of lines
+ * (no one-word last line under a centred heading or on a sign). Same line count as wrap(ctx, text, maxW, maxLines).
+ */
+export function wrapBalanced(ctx, text, maxW, maxLines = 99) {
+  const lines = wrap(ctx, text, maxW, maxLines);
+  if (lines.length < 2 || lines.length >= maxLines) return lines;
+  let lo = maxW * 0.45, hi = maxW, best = lines;
+  for (let i = 0; i < 9; i++) {
+    const mid = (lo + hi) / 2, l = wrap(ctx, text, mid, maxLines);
+    if (l.length === lines.length && !l[l.length - 1].endsWith('…')) { best = l; hi = mid; } else lo = mid;
+  }
+  return best;
 }
 
 /** Letter-spaced text (canvas letterSpacing when available). align: 'left'|'center'|'right'. */

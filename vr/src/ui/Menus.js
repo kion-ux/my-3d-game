@@ -3,6 +3,8 @@
 // screen redraws only when its content actually changed. `st` is the per-screen state kept on the stack.
 import { S, KINDS, CONTROLS_VR, CONTROLS_PC, SPAWN_ENEMIES, SPAWN_STRUCTURES, SKY_MOODS, CODE_CHARS, MODE_NAMES, RARITY } from './strings.js';
 import { QUALITY_LABELS, WORLD } from '../core/config.js';
+import { CHALLENGES, MEDALS as CH_MEDALS } from '../modes/challenges/common.js';
+import { PUZZLES } from '../modes/challenges/Forbidden.js';
 
 const CARDS_COLS = 4, CARDS_ROWS = 3, PER_PAGE = CARDS_COLS * CARDS_ROWS;
 const MODE_GLYPHS = { sandbox: ['砕', '#ff8a3d'], pve: ['守', '#8fe3ff'], duel: ['決', '#ff5a6a'], online: ['繋', '#c9b8ff'] };
@@ -11,9 +13,11 @@ const hasProgress = (g) => !!(g.progress && !g.progress.__null && typeof g.progr
 const ACH_PER_PAGE = 9;
 const NAME_MAX = 12;   // = NAME_MAX in src/net/protocol.js
 const AVATAR_LABEL = '自分の姿（オンライン対戦・倒れたときの体）', NAME_LABEL = 'オンラインでの名前', NAME_DEFAULT = 'まほうつかい', NAME_CAPTION = '最大12文字（空欄なら既定の名前）';
-const REC_NAMES = { wrecker: '壊し屋', targets: '的当て', endless: '無限迎撃', colossus: '巨像討伐', serpent: '天蛇討伐', forbidden: '禁術縛り' };
+// record keys → player-facing names (challenge ids and 禁術縛り puzzle ids come from their own tables)
+const REC_NAMES = Object.assign({ wrecker: '壊し屋', targets: '的当て', endless: '無限迎撃', colossus: '巨像討伐', serpent: '天蛇討伐', forbidden: '禁術縛り' },
+  Object.fromEntries(CHALLENGES.map((c) => [c.id, c.name])), Object.fromEntries(PUZZLES.map((pz) => [pz.id, `「${pz.name}」`])));
 const DIFF_NAMES = { easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい', extreme: 'きわみ' };
-const MEDALS = ['—', '銅', '銀', '金', '白金'];
+const MEDALS = ['—', ...CH_MEDALS.map((m) => m.label)];   // stored medal records are 1..4 (= 銅 銀 金 極)
 const num = (v) => (typeof v === 'number' ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('ja-JP') : `${Math.round(v * 100) / 100}`) : String(v));
 const clock = (v) => { const t = Math.max(0, +v || 0), m = Math.floor(t / 60), sec = t - m * 60; return `${m}:${sec < 10 ? '0' : ''}${sec.toFixed(1)}`; };
 /** Player-facing row for a saved record key (null = not shown). */
@@ -23,7 +27,7 @@ function recordRow(key, v) {
   if (key === 'duel:streak') return ['決闘 ・ 最多連勝', num(v)];
   if (key === 'tutorial:done') return ['修練場', '修了'];
   if (p[0] === 'challenge') {
-    const n = p.slice(1, -1).map((k) => REC_NAMES[k] || k).join(' ');
+    const n = p.slice(1, -1).map((k) => REC_NAMES[k] || k).join(' ').replace(/ 「/g, '「');
     if (f === 'medal') return [`試練 ・ ${n} ・ 勲章`, MEDALS[v] || num(v)];
     if (f === 'time') return [`試練 ・ ${n} ・ 最速`, clock(v)];
     return [`試練 ・ ${n} ・ 最高点`, num(v)];
@@ -345,11 +349,11 @@ export const SCREENS = {
           onChange: (v) => { st.cat = v === '*' ? null : v; st.page = 0; } },
         { type: 'split', ratio: 0.6, gap: 30,
           left: [
-            { type: 'cards', cols: CARDS_COLS, rows: CARDS_ROWS, cards, empty: S.noEntries, onPick: (id) => { st.sel = id; } },
+            { type: 'cards', cols: CARDS_COLS, rows: CARDS_ROWS, cardH: 184, cards, empty: S.noEntries, onPick: (id) => { st.sel = id; } },
             { type: 'pager', page: st.page, pages, onPrev: () => { st.page = Math.max(0, st.page - 1); }, onNext: () => { st.page = Math.min(pages - 1, st.page + 1); } },
           ],
           right: [
-            { type: 'detail', def: sel, tags, empty: S.selectCard, h: 300 },
+            { type: 'detail', def: sel, tags, empty: S.selectCard, h: 330 },
             { type: 'row', items: [
               { type: 'button', id: 'equipR', label: S.equipRight, style: 'accent', size: 28, disabled: !sel, action: () => ui.equipFromArsenal('right', st.sel) },
               { type: 'button', id: 'equipL', label: S.equipLeft, style: 'accent', size: 28, disabled: !sel, action: () => ui.equipFromArsenal('left', st.sel) },

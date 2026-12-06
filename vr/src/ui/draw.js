@@ -133,8 +133,18 @@ export function wrap(ctx, text, maxW, maxLines = 99) {
     if (out.length >= maxLines && p < paras.length - 1) rest = true;
   }
   if (out.length > maxLines) { out.length = maxLines; rest = true; }
+  dropSeparators(out);
   if (out.length === maxLines) out[maxLines - 1] = fit(ctx, out[maxLines - 1] + (rest ? '…' : ''), maxW);
   return out;
+}
+
+/** A spaced separator ('A ・ B') at a line break is dropped: 'A' / 'B', not 'A ・' / 'B'. */
+function dropSeparators(lines) {
+  for (let i = 0; i < lines.length; i++) {
+    if (i < lines.length - 1) lines[i] = lines[i].replace(/\s+[・·｜|]$/u, '');
+    if (i > 0) lines[i] = lines[i].replace(/^[・·｜|]\s+/u, '');
+  }
+  return lines;
 }
 
 // a line may end nicely after these (phrase / clause boundaries)
@@ -186,7 +196,7 @@ export function wrapBalanced(ctx, text, maxW, maxLines = 99) {
   const out = [];
   for (let l = n, k = m; l > 0; l--) { const j = from[l][k]; out.unshift(u.slice(j, k).join('').trim()); k = j; }
   for (const ln of out) if (ctx.measureText(ln).width > maxW) return lines;   // kerning safety net
-  return out;
+  return dropSeparators(out);
 }
 
 /** Letter-spaced text (canvas letterSpacing when available). align: 'left'|'center'|'right'. */

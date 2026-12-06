@@ -10,7 +10,7 @@ archetype). Helpers: `src/arsenal/lib/*.js` (each file's header documents it; on
 - `def.id` must exist in the catalogue (`catalogue.js`, non-core). The catalogue **wins** for
   `id kind category name glyph color cost cooldown rarity description ult twoHanded`; to change one, put it in
   `def.override = { cooldown: 2 }` and say why in a comment. Everything else (hooks, `costMode`, `model`,
-  `modelOffset`, `usesGrip`, `desktopPitch`) comes from your def.
+  `modelOffset`, `mirrorLeft`, `offhandModel`, `usesGrip`, `desktopPitch`) comes from your def.
 - Unknown / duplicate / core ids and defs without hooks are skipped and listed in `game.arsenal.problems`
   (console warning). `game.arsenal.count / total / implemented / missing` report coverage.
 - One file per ~5–15 entries (e.g. `weapons-blade.js`). Spec deviations: a comment block above the def.
@@ -24,14 +24,21 @@ const def = {
   desktopPitch: 0,            // rad, desktop only: tilt the held model/grip from the arms' upright "ready" grip toward the aim
   ...melee({ ... }),          // archetype factory → equip/unequip/press/hold/release/cancel/update/execute hooks
   model: makeModel((b) => { ... }),   // ONE merged mesh, built once, cached, cloned per hand
+  // optional hold frame (models.js presets): modelOffset: AIM_HOLD + mirrorLeft: true + desktopPitch: AIM_DESKTOP_PITCH
+  // (guns, bows, shields) | NECK_HOLD (potion() default) | ORB_HOLD (bomb() default); scroll() sets mirrorLeft
+  // offhandModel: true,      // twoHanded only: visual 2nd model in the locked off hand (hooks / hits: main hand only)
 };
 ```
+The hand locked by a twoHanded def in the other hand shows nothing of its own entry (no crystal, no model); a bow's
+string hand stays empty and takes the 'draw' finger pose.
 Hooks (`this` = def, `ctx` = HandCtx, per hand): `equip unequip press hold(ctx,dt) release cancel update(ctx,dt)
 execute(ctx,pl)`. `ctx`: `game spells caster owner side hand otherHand def state t active cancelled authority local
 inExecute payload`; `commit(cost?) drain(n) fizzle(reason) finish() cast(origin,dir,power,extra) haptic(i,ms)
 sound(name,pos?,opts) origin(out,fwd) aim(out,assistDeg)`. `ctx.state` is per-hand scratch, reset on equip.
 `ctx.state.charge` (0..1) drives the crystal/HUD. `update` is not called while dead or in a menu.
-Grip space: −Z forward (blade/barrel), +Y up, metres; `gripPoint(ctx,x,y,z,out)` maps it to world.
+Grip space: −Z forward (blade/barrel), +Y up, metres; `gripPoint(ctx,x,y,z,out)` maps it to world. With a
+`modelOffset` the points you pass to `gripPose / gripPoint / gripDir` are in the def's MODEL frame (pos / rot / yaw,
+mirrored per hand with `mirrorLeft`), i.e. the coordinates you authored the model in.
 
 ## 3. Archetypes (factories — spread into the def, pass options + callbacks)
 | factory | use for | key options | callbacks |
@@ -108,10 +115,15 @@ costMode: 'channel', ...channel({ interval: 0.1, sound: 'fire_loop', onTick(ctx)
   `get has remove clear(owner?) count`. Ends on death / respawn / mode change.
 - Entities (`game.arsenal.entities`): `spawn(ctx,{key,cap=8,life=10,pos,data,update(e,dt)→false ends,end(e,reason)})` (spawn INSIDE
   execute so every peer has it), `count(key,owner) find(key,owner) clear(key,owner)`; global cap 48, oldest evicted.
-- Models (`models.js`): `makeModel((b, def) => ...)`; `ModelBuilder`: `color glow shine paint(c,glow,shine) add box rbox cyl rod path
-  cone sphere torus lathe oct grip({length,r,z,wrap,bands,pommel}) blade({length,width,thick,start,curve,tip,edge,edgeGlow,double})
-  bow({height,depth,r,tipR,tipColor}) flask({r,h,liquid,cork}) scroll({w,sheet,ink}) tablet({w,h,d,rune,at}) staff({length,head})`.
-  Keep < ~6k vertices; glow > 0 for emissive parts.
+- Models (`models.js`): `makeModel((b, def) => ...)` (bakes `def.modelOffset.yaw` into the geometry); `ModelBuilder`: `color glow
+  shine paint(c,glow,shine) add box rbox cyl rod path cone sphere torus lathe oct frame(at,rot,fn,scale=1) gripFrame(fn)
+  fistRod(t0,t1,r0,r1) orbStem({r,color,knob}) shieldMount({face,r,color}) grip({length,r,z,wrap,bands,pommel})
+  blade({length,width,thick,start,curve,tip,edge,edgeGlow,double}) bow({height,depth,r,tipR,tipColor,segs,grip})→b.bowTips
+  flask({r,neck,liquid,liquidGlow,glass,cork}) scroll({w,r,sheet,paper,knob,ink}) tablet({w,h,d,rune,at}) staff({length,head})`.
+  Hold frames: `AIM_HOLD` (−Z along the XR target ray; author the handle on the fist channel with `gripFrame` / `fistRod` /
+  `fistPoint(t)`, `FIST_AXIS`, `GRIP_IN_AIM`; pair with `mirrorLeft: true`, `desktopPitch: AIM_DESKTOP_PITCH`), `NECK_HOLD`
+  (bottle standing on +Y, neck y 0.10..0.19 in the fist: `flask()`), `ORB_HOLD` (orb centred on the origin, top +Y, on
+  `orbStem()`). bow / flask / scroll are authored for those frames. Keep < ~6k vertices; glow > 0 for emissive parts.
 
 ## 5. Rules (non-negotiable)
 - **Units**: `worldFX.impulse/explode force`, `applyImpulseSphere`, `gravityWell`, `shove` are VELOCITY CHANGES (m/s):
@@ -170,7 +182,11 @@ readable silhouette, `desktopPitch` set if it must face forward on desktop (shie
 - `ctx.payload` is reused per hand: copy what you need before the next cast. `pl.extra` constants: OK if not mutated later.
 - `aimSurface` / `pickTarget` / `kit.aimGround` return REUSED objects — copy before storing.
 - Desktop visual grip points the handle ~60° up (arms "ready" pose); `gripPose` follows the visual grip. Swords look fine;
-  give shields / guns / stamps a `desktopPitch` (≈ -1). Shots fire along `ctx.hand.aimDir` (crosshair) regardless.
+  give stamps / tools that must face forward a `desktopPitch` (≈ -0.4 .. -1); AIM_HOLD defs (guns, bows, shields) use
+  `AIM_DESKTOP_PITCH` (-0.3). The fist turns with the model (`arms.setGripPitch`). Shots fire along `ctx.hand.aimDir`
+  (crosshair) regardless.
+- AI hands (VirtualHand: quat == aimQuat) have no grip frame: for AIM_HOLD defs `gripPose` uses the aim frame itself,
+  so muzzle / string points stay on the shot ray.
 - `costMode:'press'` blocks press during cooldown (fizzle 'cooldown'); use `'cast'` + `ctx.commit()` when paying on success.
 - Twohanded defs: the other hand's trigger is ignored by its own caster — read `ctx.otherHand.buttons.trigger` yourself.
 - Hooks are skipped while dead or in menus: anything persistent must live in an entity/buff, not in `update`.

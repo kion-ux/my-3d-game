@@ -129,6 +129,7 @@ terrain.crater(x,z,r,depth,{rim,scorch,soil}) terrain.raise(x,z,r,height) terrai
 terrain.paint(x,z,r, field, value, mode 'max'|'min'|'add'|'set')  terrain.touchIndex(i) (after writing arrays directly)
 terrain.generate(fn(x,z,out{h,soil,grass}))  terrain.restore()  terrain.onChange(fn(x0,z0,x1,z1))  (vertex-index rect)
 terrain.version (heights changed) terrain.stateVersion (state changed)  terrain.mesh  terrain.material
+terrain.shade (TerrainShade: baked ground shadows / AO, see §12.0 Ground shading; null before init)  terrain.aGround
 ```
 
 ## 6. WorldFX (`src/magic/WorldFX.js`) — the systemic layer (use it instead of poking systems one by one)
@@ -139,7 +140,9 @@ worldFX.impulse(pos, radius, strength, {dir, coneCos, up, owner, affectPlayer, d
 worldFX.heat(pos, r, amount, owner)  worldFX.cold(pos, r, amount, owner)  worldFX.shock(pos, r, damage, owner, {pieces:false, ignite:false}?) -> hit[]
   (explode opts also: pieces:false = combatants only, breakStatic:false = shove loose debris but leave structures standing)
 worldFX.wet(pos, r, owner)  worldFX.cut(plane: THREE.Plane, center, radius, {owner, damage, trenchDepth, trenchWidth, pushApart}) -> pieces cut
-worldFX.crater(pos, r, depth, {scorch, clods})  worldFX.gravityWell(pos, r, strength, life, owner, burst)
+worldFX.crater(pos, r, depth, {scorch, clods, flood=false})  worldFX.gravityWell(pos, r, strength, life, owner, burst)
+  crater flood false: on dry land the bowl is made shallower so every vertex above the water table stays >= 0.2 m above
+  terrain.waterLevel (a blast leaves a dry crater, not a pond); true (digging tools): may dig below it and flood.
 worldFX.combatantOf(physicsOwner)  worldFX.wind (Vector3 m/s)
 ```
 WorldFX calls (all optional, null-safe): `pieces.applyImpulseSphere/heatSphere/coldSphere/slice/pullSphere`,
@@ -150,7 +153,7 @@ WorldFX calls (all optional, null-safe): `pieces.applyImpulseSphere/heatSphere/c
 ```
 pieces.materials: { [name]: { name, color:THREE.Color, cutColor, density, strength (impulse to knock loose, N·s),
    hp, flammable (0..1), friction, restitution, brittle (bool), sound ('stone'|'wood'|'glass'|'earth'|'leaf') } }
-   names: stone, brick, wood, plank, thatch, plaster, slate, ice, crystal, leaves, earth, bone, iron
+   names: stone, brick, wood, plank, thatch, plaster, slate, ice, crystal, leaves, earth, bone, iron, tile, shingle, reed
 pieces.createStructure(name) -> structure { id, name, pieces:Set }
 pieces.spawnBox({ pos, quat?, size (Vector3 full extents), material, static=true, structure?, color?, hp? }) -> piece | null
 pieces.spawnConvex({ points (Float32Array xyz, any frame), pos, quat?, material, static=false, linvel?, angvel?, color? }) -> piece | null
@@ -185,6 +188,19 @@ piece extra fields: maxHp, volume, char, wet, friction, shapeKind, shape, alive
 applyImpulseSphere(center, radius, impulse, …): `impulse` is a velocity change in m/s; small spheres act locally (pushed mass is
    capped at 600·r² kg), so a melee hit (impulse 60, r 0.35) knocks out bricks/planks but only dents a 1-ton block
 Sleeping debris becomes static rubble after 3 s. Rendering: two BatchedMeshes (static + dynamic), ~1 draw call per batch.
+roof coverings tile, shingle, reed (PATTERN ids 14 / 15 / 16; slabs: x along the courses, +z down the slope, +y = weather
+   side)
+pieces.renderer (PieceRenderer): instance colour alpha packs a = pattern(0..31) + 32*isBox + 64*frostQ(0..7)
+   + 512*charQ(0..7) + glow(0..0.95); program cache key 'magia-pieces-v2' ('magia-pieces-v2-hq' on tier high)
+pieces.renderer.setPatternOrigin(piece, x, y, z)   the procedural pattern is evaluated at piece-local position + origin
+   (piece axes), so neighbours given consistent origins share one seamless pattern; piece.patO is packed into instance
+   matrix elements 3 / 7 / 11 (the shader takes it out again); cut / shattered children inherit it; static ice is
+   world-anchored. The batches therefore carry huge preset bounds (±1e4): never computeBoundingSphere/Box or raycast them.
+pieces.renderer.addGlow(piece, {halo=0.75, pool=3.6 (0 = none), strength=1})   light source (lantern, lit window): halo
+   + ground pool fitted to the terrain slope, the pool only while the piece is in the static batch; max 32 glowing pieces,
+   dropped when the piece is removed; one InstancedMesh draw call at night, none by day (count 0). The glow level follows
+   game.sky.hemi / game.sky.sun, and the piece shader's emissive level reads hemisphereLights[0] / directionalLights[0]:
+   Sky must keep those two lights.
 ```
 
 ## 8. Fire, Grass, Water, Sky (`src/world/`)
@@ -199,7 +215,8 @@ grass.push(pos, r, strength) (shockwave bend)  grass.cut(plane, center, r)  gras
 water.isWater(x,z) water.levelAt(x,z) water.freeze(pos, r, owner) (spawns ice-sheet pieces at the surface via
   pieces.spawnBox material 'ice', walkable, breakable) water.melt(pos, r) water.splash(pos, size) water.disturb(pos, r)
 sky.setMood('day'|'dusk'|'storm'|'ember'|'crimson'|'night', seconds)  sky.flash(color, intensity)  sky.sun (DirectionalLight)
-  sky.hemi (HemisphereLight). Owns scene.background/fog colour. Lights are created once (no add/remove later).
+  sky.hemi (HemisphereLight). Owns scene.background/fog colour. Lights are created once (no add/remove later); keep
+  both: the piece shader reads hemisphereLights[0] / directionalLights[0] (§7.1).
 additions: sky.color(key, out), SKY_MOODS export; water.isFrozen(x,z), water.clear(), water.tiles (ice tiles are dropped
   when piece.alive === false / piece.removed / body === null); grass.rebuild(), grass.stats;
   fire.fan(pos, r, dir, strength) (gusts fan flames; called by worldFX.impulse), fire.stats, fire.activeCount, fire.smoulderCount
@@ -260,7 +277,8 @@ telekinesis.grab(hand, target) telekinesis.release(hand, throwVel)  telekinesis.
 spells.register(def) / registerAll([]) / get(id) / fusions / findFusion(r, l) / saveFavorites() / removeCaster(c)
 spells.createCaster(owner, {hands}, {local, fusion})  spells.remoteCast(owner, payload)  spells.getModel(id) / modelInstance(id)
 def extras: costMode 'press' (pay on press, default) | 'cast' (entry calls ctx.commit() itself) | 'channel' (cost per second while held),
-  aimsGround?, hidden?, usesGrip? (telekinesis ignores that hand), handle? (false = no grip pose), modelOffset {pos, rot}, mirrorLeft?
+  aimsGround?, hidden?, usesGrip? (telekinesis ignores that hand), handle? (false = no grip pose),
+  modelOffset {pos, rot, yaw?}, mirrorLeft?, desktopPitch? (rad, flat mode), offhandModel? (§10.1)
 hooks: equip unequip press hold(ctx,dt) update(ctx,dt) release (check ctx.cancelled) cancel execute(ctx, payload) (deterministic effect,
   reached through ctx.cast(...): runs locally AND on remote peers) model(THREE, def) (grip space, −Z forward) remote(owner, payload, ctx)
 ctx: game spells caster owner side hand otherHand def state (state.charge 0..1 drives crystal/HUD; state.pose/poseWeight → arms)
@@ -282,6 +300,17 @@ spells.forgetOwner(owner): lowers that owner's wards and drops its replay contex
 spells.clear() runs automatically on 'mode:end' and 'mode:start'.
 def.ultArmed?(ctx): an ult spell whose second press must work after the meter was spent (white_zero_hour's snap) returns
   true while armed, and SpellCaster skips the ult-meter fizzle for that press.
+spells.fx.glows (MagicFX.js Glows): add(x,y,z, size, r,g,b, a=1, core=0) billboard; addFlat(x,y,z, nx,ny,nz, size, r,g,b,
+  a=1, core=0) world-space disc normal to the unit (nx,ny,nz) (pools of light); glows.groundOf(x, z) -> height | NaN (set
+  by Spells.init from the terrain): billboards with size >= 0.4 whose centre is within 1.5 x size of the ground fade out
+  there instead of being cut by it.
+export groundGlow(glows, terrain, x,y,z, size, r,g,b, a=1, core=0) (MagicFX.js): addFlat fitted to the terrain slope (4
+  samples) and lifted above the bumps; a horizontal disc at y + 0.06 off the map or > 0.6 m above the ground.
+spells.fx.wards.add(matrix, r,g,b,a, flash=0, seed=0, hitU=0, hitV=0): hitU / hitV = last impact point in disc space
+  (-1..1 across the radius); the flash ripples out from it.
+export summonSpot(game, point, fromX, fromZ, out) -> out | null (spells/summon.js): the point when a guardian fits there
+  (no static structure inside its body spheres), else the nearest clear ground stepping back toward (fromX, fromZ) in
+  0.3 m steps (and ±0.6 m sideways), up to 3 m, never closer than 1 m to (fromX, fromZ).
 ```
 
 ### 10.1 Arsenal — generic equipment registry (~150 entries: spells, weapons, items, tools)
@@ -311,6 +340,21 @@ Held-model hold frames (src/arsenal/lib/models.js; grip convention as Arms.js: +
   points in the def's model frame (modelOffset pos/rot/yaw). ModelBuilder adds frame(at, rot, fn, scale), gripFrame(fn),
   fistRod(t0, t1, r0, r1), orbStem({r, color, knob}), shieldMount({face, r, color}). One shared material, one draw call per
   model (procedural surface detail in the shader, tinted bounded specular).
+  Re-authored for the hold frames: bow({height, depth, r, tipR, tipColor, segs, grip}) (AIM_HOLD: stave along ±Y, riser
+  on the fist channel, tips returned in b.bowTips {top, bottom}); flask({r, neck, liquid, liquidGlow, glass, cork})
+  (NECK_HOLD: bulb below y 0.1, neck y 0.10..0.19 in the fist, cork above); scroll({w, r, sheet, paper, knob, ink}) (rod
+  in the fist along Z, roll out of the top of the fist, sheet unfurls toward the palm side −X).
+  Archetype defaults (a def may override them): potion() modelOffset NECK_HOLD; bomb() modelOffset ORB_HOLD with spawn
+  [0,0,0] / wick [0,0.065,0] (model space); scroll() mirrorLeft: true.
+  gripPose on AI hands: a hand whose quat equals its aimQuat (VirtualHand: separate quaternion, same value within 0.01
+  rad) has no grip frame, so for defs whose modelOffset carries a yaw (AIM_HOLD) the aim frame itself is used (looking
+  along aimDir; not during a desktop swing) and muzzle / string points stay on the shot ray. RemotePlayer hands (aimQuat
+  is the same object as quat) are not affected.
+  Twohanded defs (local HandView): the hand locked by a twoHanded def in the other hand shows nothing of its own entry
+  (no crystal, no model); a bow's string hand stays empty and gets the 'draw' pose (weight = the bow hand's state.draw).
+  def.offhandModel?: true shows a second, purely visual instance of the def's model in that locked hand (gripped; offset
+  mirrored for the left hand, the geometry too with mirrorLeft); hooks and hit tests run for the main hand only. No
+  content def sets it yet; RemotePlayer does not draw it.
 The full catalogue (names, behaviour specs) is `docs/ARSENAL.md`.
 
 ## 11. Actors (`src/actors/`)
@@ -334,8 +378,11 @@ Detached sculpted chunks keep their look: actors.adoptChunk(piece, chunk, scale,
   chunk's BatchedMesh instance to its physics piece (the piece's own hull is hidden with piece.vis = 0.001);
   actors.releaseChunk(piece) gives the hull back; actors.ghosts lists lent instances. While lent, piece.lent is true and a
   fade-out writes piece.lentFade (1 → 0.02) instead of piece.vis, so the lent instance shrinks in place of the hull.
-  ChunkRig.setState(frost, char, flash,
-  wet, burn = 0). Limb severing tests each chunk's real hull against the cut plane (not a joint sphere).
+  Lending needs >= 200 free stone instances; at most 360 are lent (oldest first back to plain hulls), and debris older than
+  30 s lying > 22 m from the eye gets its hull back. actors.renderer.onStarve (ChunkRenderer hook): called by alloc() when
+  the stone pool is empty; Actors sets it to give back the oldest lent instance.
+  ChunkRig.setState(frost, char, flash, wet = 0, burn = 0) (burn > 0.5 = burning look). Limb severing tests each chunk's
+  real hull against the cut plane (not a joint sphere).
 Damage numbers: follow-up hits on one target within 0.45 s are summed into one number.
 ```
 
@@ -384,13 +431,20 @@ worldgen.blueprintNames      house barn tower windmill well stall bridge ruins w
 worldgen.spawnPoints { player, duel[2] (20 m apart, facing), pveEnemy[8], online[8], title }  each a Vector3 with .yaw
 worldgen.arenaCenter  worldgen.titleView {pos, yaw}  worldgen.instances  worldgen.anchors  worldgen.info  worldgen.seed
 worldgen.stats { pieces, hulls, loose, buildMs, resetMs, byName }      events: 'world:built', 'world:reset'
+blueprint kit Builder (src/world/blueprints/kit.js): b.patternAt(p, x, y, z) (= pieces.renderer.setPatternOrigin, §7.1),
+   b.patternShift(p, dx, dy, dz) (shift the current origin, e.g. roof courses to the drip edge), b.glowAt(p, opts)
+   (= pieces.renderer.addGlow); b.box() anchors brick / plaster / stone patterns to the structure frame by itself.
 ```
 Ground shading: terrain.shade (src/world/terrainShade.js) bakes sun visibility + ambient occlusion of static pieces into a
 256² RG8 texture on 'world:built' / 'world:reset' and re-bakes changed 16×16 tiles incrementally (destruction, terrain edits,
-sky mood): sample(x, z, channel = 1) -> 0..1 (0 = sun, 1 = AO), rebuild(), update(), onTerrain(ix0, iz0, ix1, iz1), tex,
-stats. Terrain attribute aGround vec4 (bare ground, sand/riverbed, rock soil, detail allowed). sky.sunTarget (Vector3).
-skyShared.js: SHARED.uShadeTex / uShadeK / uShadowTint, GLSL_SHADE vec2 groundShade(vec2 xz),
-worldIrradianceShaded(N, sunVis, ao). No real-time shadow maps (Quest budget).
+sky mood): sample(x, z, channel = 1) -> 0..1 (channel 0 = sun visibility, 1 = AO; 1 = open), rebuild() (synchronous full
+bake), update() (called by terrain.update: piece scan, queued bands under a 1 ms budget, upload), onTerrain(ix0, iz0, ix1,
+iz1) (vertex rect; called by Terrain on height edits), tex (DataTexture = SHARED.uShadeTex.value), stats {records, bakeMs,
+bands, lastFullMs}. Terrain attribute aGround vec4 (x bare ground, y sand / riverbed, z rock soil, w detail allowed).
+sky.sunTarget (unit Vector3: the sun direction of the current mood; the bake follows it).
+skyShared.js: SHARED.uShadeTex / uShadeK / uShadowTint, GLSL_SHADE vec2 groundShade(vec2 xz) (sun visibility, AO),
+worldIrradianceShaded(N, sunVis, ao). Only terrain and grass receive the baked shading (pieces, actors, avatars do not).
+No real-time shadow maps (Quest budget).
 Trees, pines, boulders and bushes (PvP cover) and terrain heights are identical on every tier; only small village props
 and piece granularity differ. terrain.updateSeq increments once per terrain.update; listeners may be called several times
 per update (one call per dirty rect, up to 4).
@@ -455,9 +509,10 @@ game.avatars (realistic humans: rival mages, remote players, NPCs, the local pla
     bake() -> BakedMesh   CPU-skinned snapshot of the CURRENT pose in WORLD space, everything visible merged
         { positions Float32Array(3n), normals Float32Array(3n), uvs Float32Array(2n), indices Uint32Array,
           parts Uint8Array(n) (index into PARTS per vertex), groups [{ start, count, materialIndex }], materials [THREE.Material] }
-    sever(part, planeWorld) -> bool   the LIVE avatar loses everything beyond the plane along that limb chain (the plane is
-        stored in the limb bone's local space and follows the animation; fragments beyond it are discarded and a cap is
-        drawn on the stump); `avatar.severed` (Set of parts). Valid for arm and leg parts and 'head'.
+    sever(part, planeWorld, opts?) -> bool   the LIVE avatar loses everything beyond the plane along that limb chain (the
+        plane is stored in the limb bone's local space and follows the animation; fragments beyond it are discarded and a
+        cap is drawn on the stump); `avatar.severed` (Set of parts). Valid for arm and leg parts and 'head'.
+        opts.seared: charred 'magic' cap instead of flesh (Sever.severLimb passes mode === 'magic').
 ```
 Implemented additions (src/char/Avatars.js, src/char/avatar/*, src/char/Arms.js):
 ```
@@ -472,6 +527,20 @@ arms.bake(side) -> BakedMesh | null   whole visible arm in world space (ignores 
 settings.avatar                       preset id (or { preset, colors }) of the local player's body; default 'apprentice'
 avatars._flushIdle(force)             frees presets unused for 40 game seconds (idle presets stay resident until then);
                                       a preset that fails to load is retried after a 5 s cooldown
+arms.setGripPitch(side, rad)          tilt of the closed hand about the attach X axis around the fist centre (clamped
+                                      ±π) for a held model tilted the same way inside the attach frame. Call every frame
+                                      while it applies (like setPose); acts only while a 'grip' hint is live (no menu) and
+                                      eases back to 0 otherwise. Past -0.3 rad the fist also rolls about the handle axis
+                                      (attach Z, mirrored per hand) by 1.3 x the excess; the attach point itself is not
+                                      tilted. HandView sends def.desktopPitch in flat mode for a gripped main-hand model.
+makeMaterial(kind, tex, tier, shared, a2c, extra = null)   (avatar/materials.js) extra.mouth: AV_MOUTH variant that
+                                      darkens the mouth interior by the per-vertex '_mouth' attribute (0 open .. 1 black);
+                                      Avatar passes it for 'skin' / 'face' when the geometry carries '_mouth'.
+                                      CharAsset (avatar/assets.js, _fixMouth) sets '_mouth' on geo.face (teeth, tongue) and
+                                      geo.skin (mouth cavity), makes the tongue follow the jaw morphs, and exposes
+                                      asset.mouth = { zF (front of the teeth), yLo, yHi (teeth height range) } (bind
+                                      space).
+stumpMaterial(seared = false)         shared stump-cap material per variant (layered flesh / charred 'magic' cut)
 ```
 Assets: `npm run build:chars` (tools/build-characters.mjs) rebuilds public/models/char/ (9 presets, ~2.5 MB each,
 lazy-loaded per preset); licences in public/models/char/LICENSE.md.
@@ -492,6 +561,12 @@ game.sever
         dead / lethal → cutAvatar; alive → sever the limb the blade region (hit.center, hit.radius) actually crossed
   sever.clear()   sever.stats() -> { pieces, tris, drawCalls, ms }   sever.update(dt)
 settings.dismember: 'full' (default) | 'magic' (seared, glowing cuts, embers) | 'off' (bodies dissolve, nothing is cut)
+sliceMesh(mesh, plane, opts) (src/sever/slice.js, header documents it) cap options: capRoles ([materialIndex] -> 'shell'
+  (a garment: its loop stays open when it encloses another cut loop, capped when it is the only surface) | 'none' (hair
+  cards: never capped)), fillHoles (inner loops are filled, e.g. the mouth cavity), capDist (Steiner points; every cap
+  vertex's normal LENGTH = 2 + its distance to the rim, plain caps keep 1; recuts keep it), debugLoops (array that
+  receives {mat, area, n, open, hole} per cut loop). Body cuts pass capRoles from makePieceMaterials' material.userData
+  .capRole (cloth 'shell', hair 'none') with fillHoles and capDist.
 ```
 Combatant.onCut(plane, owner, hit) — `hit = { center: Vector3, radius }` is the finite blade region (third argument, added
 for limb selection; older callers may omit it). Flesh pieces are capped (≤ ~28 live, oldest dissolve), re-cuttable down

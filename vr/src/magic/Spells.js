@@ -20,7 +20,10 @@
 //
 // DEF  { id, kind:'spell'|'weapon'|'item'|'tool', category, name (ja), glyph (1 kanji), color (css),
 //        cost (mana; per SECOND for costMode 'channel'), cooldown (s), ult?, rarity 1..5, description (ja),
-//        twoHanded? (other hand's trigger is ignored; HandView hides the other crystal),
+//        twoHanded? (other hand's trigger is ignored; that locked hand shows nothing of its own entry, no crystal
+//                   and no model; a bow's string hand gets the 'draw' finger pose),
+//        offhandModel? (twoHanded only: a purely visual second instance of the model in the locked hand; hooks and
+//                   hit tests run for the main hand only),
 //        costMode?: 'press' (default: cost + cooldown are paid when the trigger is pressed)
 //                 | 'cast'   (only affordability is checked on press; YOU call ctx.commit() when it fires)
 //                 | 'channel'(cost/s drained while held; 25 % of cost needed to start; cooldown on release)
@@ -38,7 +41,12 @@
 //                     ctx.authority=false. Keep execute deterministic from the payload.
 //   model(THREE, def) -> Object3D   procedural held model (built once, cloned per hand). HandView attaches it
 //                     to hand.root (grip space: -Z forward, +Y up, metres) and hides the default crystal.
-//                     Optional def.modelOffset {pos:[x,y,z], rot:[x,y,z]}.
+//                     Optional def.modelOffset {pos:[x,y,z], rot:[x,y,z], yaw?} (hold-frame presets AIM_HOLD /
+//                     NECK_HOLD / ORB_HOLD in src/arsenal/lib/models.js; yaw is baked into the geometry by makeModel;
+//                     pos.x / rot.y / rot.z are mirrored for the left hand), mirrorLeft? (also mirror the geometry on
+//                     the left hand), handle? (false: no 'grip' finger pose), desktopPitch? (rad, flat-mode tilt of
+//                     the model; the fist follows via arms.setGripPitch). gripPose / gripPoint / gripDir (arsenal
+//                     lib core.js) take and return points in this model frame.
 //   remote(owner, payload, ctx)  custom network replay (default: execute, or the kit replay).
 // CTX  game, spells, caster, owner (Combatant), side 'right'|'left'|'both'(fusion), hand, otherHand
 //   (HandLike: pos quat aimPos aimDir vel speed buttons haptic pastPosition), def, state (scratch; set

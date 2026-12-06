@@ -173,6 +173,8 @@ vec3 pEmis = vec3(0.0);
       } else {
         lit = smoothstep(0.014, 0.026, mid);                // dark iron frame along a lantern's edges
       }
+    } else if (!isBox) {
+      sh = 0.8 + 0.28 * dot(nl, vec3(0.3, 0.83, 0.47));    // glowing crystal shards keep their facets
     }
     pEmis = hue * glowL * sh * lit * lum * (pane ? 0.85 : 1.0);
     base = mix(min(base, vec3(1.0)), mix(vec3(0.06, 0.045, 0.035), hue * 0.5, lit), lum);
@@ -253,12 +255,12 @@ vec3 pEmis = vec3(0.0);
     vec2 uv = abs(nl.y) > 0.5 ? lp.xz : (abs(nl.x) > abs(nl.z) ? lp.zy : lp.xy);
     vec2 c = pCells(uv * 1.35);
     float aa = fwidth(uv.x * 1.35) + fwidth(uv.y * 1.35);
-    float crack = pLine(c.y, 0.035, aa);
+    float crack = pLine(c.y, 0.026, aa) * (0.3 + 0.7 * smoothstep(0.3, 0.72, pNoise(vec3(uv * 0.7, 2.0))));  // some fractures fade out
     float v = abs(pNoise(lp * 3.3) - 0.5);
     float vein = 1.0 - smoothstep(0.0, 0.03 + aa, v);
     float frosty = smoothstep(0.3, 0.8, pNoise(lp * 0.9 + 4.0)) * (0.55 + 0.45 * max(vPUp, 0.0));
     base = mix(base * vec3(0.62, 0.78, 0.86), vec3(0.86, 0.95, 1.0), frosty * 0.7);
-    shade = 0.92 + 0.12 * c.x + 0.5 * crack + 0.18 * vein * (1.0 - frosty);
+    shade = 0.92 + 0.12 * c.x + 0.42 * crack + 0.18 * vein * (1.0 - frosty);
     if (cutFace) shade = 1.0 + 0.1 * pNoise(lp * 9.0);
     aoK = 0.0;
   } else if (pat < 9.5) {                                   // crystal: facet sparkle
@@ -569,18 +571,13 @@ export class PieceRenderer {
 
   _rebuildGlow() {
     this._glowDirty = false;
-    const mesh = this.glowMesh, d = this._glowData.array, cl = this._glowCol.array, t = this.game.terrain;
+    const mesh = this.glowMesh, t = this.game.terrain;
     let n = 0;
+    // (allocation-free: a glowing piece that moves re-runs this every frame)
     for (const g of this.glows) {
-      const p = g.piece, c = p.color, m = Math.max(c.r, c.g, c.b, 1e-3);
-      const put = (kind, rad, str) => {
-        d[n * 4] = kind; d[n * 4 + 1] = g.seed; d[n * 4 + 2] = rad; d[n * 4 + 3] = str;
-        cl[n * 3] = c.r / m; cl[n * 3 + 1] = c.g / m; cl[n * 3 + 2] = c.b / m;
-        mesh.setMatrixAt(n, _m);
-        n++;
-      };
+      const p = g.piece;
       _m.makeTranslation(p.position.x, p.position.y, p.position.z);
-      put(0, g.halo, 0.9 * g.strength);
+      n = this._putGlow(n, 0, g, g.halo, 0.9 * g.strength);
       if (g.pool > 0 && p.rb === 0 && t && t.heightAt) {
         const x = p.position.x, z = p.position.z, e = 0.6;
         const hx = t.heightAt(x + e, z) - t.heightAt(x - e, z), hz = t.heightAt(x, z + e) - t.heightAt(x, z - e);
@@ -588,12 +585,21 @@ export class PieceRenderer {
         _q.setFromUnitVectors(_UP, _v);
         _s.set(1, 1, 1);
         _m.compose(_v.set(x, t.heightAt(x, z) + 0.05, z), _q, _s);
-        put(1, g.pool, 0.42 * g.strength);
+        n = this._putGlow(n, 1, g, g.pool, 0.42 * g.strength);
       }
     }
     this._glowN = n;
     this._glowData.needsUpdate = true; this._glowCol.needsUpdate = true;
     mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Write glow instance n (kind 0 = halo, 1 = ground pool) at matrix _m; returns n + 1. */
+  _putGlow(n, kind, g, rad, str) {
+    const d = this._glowData.array, cl = this._glowCol.array, c = g.piece.color, m = Math.max(c.r, c.g, c.b, 1e-3);
+    d[n * 4] = kind; d[n * 4 + 1] = g.seed; d[n * 4 + 2] = rad; d[n * 4 + 3] = str;
+    cl[n * 3] = c.r / m; cl[n * 3 + 1] = c.g / m; cl[n * 3 + 2] = c.b / m;
+    this.glowMesh.setMatrixAt(n, _m);
+    return n + 1;
   }
 
   _dropGlow(piece) {

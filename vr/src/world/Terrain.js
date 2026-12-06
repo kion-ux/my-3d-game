@@ -7,6 +7,7 @@ import { WORLD, COLLIDE } from '../core/config.js';
 import { clamp, clamp01, fbm2, lerp, smoothstep, hash2 } from '../core/math.js';
 import { RAPIER } from '../physics/Physics.js';
 import { patchTerrainMaterial, visualTier } from './skyShared.js';
+import { TerrainShade } from './terrainShade.js';
 
 export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
 // "Ember-dusk storybook" palette (sRGB hex). Visual-only constants owned by the world-visuals system.
@@ -41,6 +42,7 @@ export class Terrain {
     this.tint = new Float32Array(n);       // per-vertex colour variation (static)
     this.mesh = null;
     this.collider = null;
+    this.shade = null;                     // baked contact occlusion + sun shadows of the static pieces (terrainShade.js)
     // up to MAX_RECTS dirty rects (vertex index space): two small edits far apart in one frame refresh two small
     // regions instead of one map-wide box. _dirty = the rect touched last (fast path for coherent strokes).
     this._rects = [];
@@ -60,6 +62,7 @@ export class Terrain {
     this._buildMesh();
     scene.add(this.mesh);
     this._addBounds();
+    this.shade = new TerrainShade(this.game, this);
   }
 
   // ------------------------------------------------------------------ coordinates
@@ -278,6 +281,7 @@ export class Terrain {
   // ------------------------------------------------------------------ update / rebuild
   update() {
     if (this._colliderDirty) this._rebuildCollider();
+    if (this.shade) { try { this.shade.update(); } catch (e) { this.game.reportError('terrain shade', e); } }
     if (this._nRects === 0) return;
     const R = this._rects;
     // merge rects that grew into each other (padded by the 1-vertex normal border) so no vertex is refreshed twice
@@ -299,9 +303,12 @@ export class Terrain {
       d.x0 = d.z0 = 1e9; d.x1 = d.z1 = -1;
     }
     this._nRects = 0; this._dirty = R[0];
+    const heights = this.version !== this._shadeVer;       // heights changed: the baked shading follows the ground
+    this._shadeVer = this.version;
     for (let k = 0; k < n; k++) {
       const x0 = S[k * 4], z0 = S[k * 4 + 1], x1 = S[k * 4 + 2], z1 = S[k * 4 + 3];
       this._refreshRegion(x0, z0, x1, z1);
+      if (heights && this.shade && (x1 - x0 < this.N - 2 || z1 - z0 < this.N - 2)) this.shade.onTerrain(x0, z0, x1, z1);
       for (const fn of this.listeners) { try { fn(x0, z0, x1, z1); } catch (e) { this.game.reportError('terrain listener', e); } }
     }
   }
@@ -321,7 +328,7 @@ export class Terrain {
 
   _buildMesh() {
     const N = this.N, n = N * N;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), gnd = new Float32Array(n * 4);
     for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
       const i = iz * N + ix;
       pos[i * 3] = this.xOf(ix); pos[i * 3 + 1] = 0; pos[i * 3 + 2] = this.zOf(iz);
@@ -338,7 +345,10 @@ export class Terrain {
     this.aPos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
     this.aNor = new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
+    // surface kind for the detail shader: x bare ground, y sand / riverbed, z rock soil, w detail allowed (0 under snow / ash)
+    this.aGround = new THREE.BufferAttribute(gnd, 4).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.aPos); g.setAttribute('normal', this.aNor); g.setAttribute('color', this.aCol);
+    g.setAttribute('aGround', this.aGround);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.size);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-this.half, -50, -this.half), new THREE.Vector3(this.half, 60, this.half));
@@ -351,7 +361,7 @@ export class Terrain {
   }
 
   _refreshRegion(x0, z0, x1, z1) {
-    const N = this.N, h = this.h, pos = this.aPos.array, nor = this.aNor.array, col = this.aCol.array, e = this.cell;
+    const N = this.N, h = this.h, pos = this.aPos.array, nor = this.aNor.array, col = this.aCol.array, gnd = this.aGround.array, e = this.cell;
     for (let iz = z0; iz <= z1; iz++) {
       for (let ix = x0; ix <= x1; ix++) {
         const i = iz * N + ix;
@@ -363,11 +373,17 @@ export class Terrain {
         nor[i * 3] = nx * inv; nor[i * 3 + 1] = ny * inv; nor[i * 3 + 2] = nz * inv;
         this._vertexColor(i, ny * inv);
         col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
+        const soil = this.soil[i];
+        gnd[i * 4] = 1 - clamp01(this.grass[i] * 1.15);
+        gnd[i * 4 + 1] = soil === SOIL.SAND || soil === SOIL.RIVERBED ? 1 : 0;
+        gnd[i * 4 + 2] = soil === SOIL.ROCK ? 1 : 0;
+        gnd[i * 4 + 3] = 1 - 0.88 * clamp01(Math.max(this.frozen[i] * 1.3, smoothstep(0.15, 0.6, this.scorch[i])));
       }
     }
     const start = z0 * N * 3, count = (z1 - z0 + 1) * N * 3;
     this.aPos.addUpdateRange(start, count); this.aNor.addUpdateRange(start, count); this.aCol.addUpdateRange(start, count);
-    this.aPos.needsUpdate = this.aNor.needsUpdate = this.aCol.needsUpdate = true;
+    this.aGround.addUpdateRange(z0 * N * 4, (z1 - z0 + 1) * N * 4);
+    this.aPos.needsUpdate = this.aNor.needsUpdate = this.aCol.needsUpdate = this.aGround.needsUpdate = true;
   }
 
   _vertexColor(i, ny) {

@@ -16,7 +16,7 @@
 //  - Vertex shader: wind gusts (game.worldFX.wind), 4 radial push shockwaves, LOD fade, fire glow
 //    (Fire's intensity texture), per-vertex hemisphere+sun lighting with back-lit translucency.
 import * as THREE from 'three';
-import { SHARED, GLSL_LIGHT, visualTier } from './skyShared.js';
+import { SHARED, GLSL_LIGHT, GLSL_SHADE, visualTier } from './skyShared.js';
 import { makeRng, fbm2, smoothstep, clamp } from '../core/math.js';
 
 const CH = 4;               // chunk size in vertices (= metres)
@@ -110,6 +110,7 @@ uniform vec4 uPushS;        // strengths
 uniform sampler2D uFireTex;
 uniform float uFireOn;
 uniform vec4 uGrid;
+${GLSL_SHADE}
 varying vec3 vCol;
 void main() {
   vec3 base = aOffset.xyz;
@@ -174,10 +175,12 @@ void main() {
   vec3 col = mix(baseCol * 0.8, baseCol * (1.4 + 0.3 * shade) + vec3(0.05, 0.045, 0.0), t * t * (3.0 - 2.0 * t));
 #endif
   vec3 N = normalize(vec3(bend.x * 0.5, 1.0, bend.y * 0.5));
-  vec3 irr = worldIrradiance(N);
+  // baked ground shading at the root: building / tree shadows and contact occlusion (tips see a bit more sky)
+  vec2 shd = groundShade(base.xz);
+  vec3 irr = worldIrradianceShaded(N, shd.x, mix(shd.y, 1.0, 0.35 * t) * mix(vec3(1.0), uShadowTint, 1.0 - shd.x));
   col *= irr * RECIPROCAL_PI;
   vec3 V = normalize(cameraPosition - wp);
-  float back = pow(max(dot(-V, uSunDir), 0.0), 3.0);
+  float back = pow(max(dot(-V, uSunDir), 0.0), 3.0) * shd.x;
   col += (baseCol + vec3(0.03, 0.03, 0.0)) * uSunColor * back * t * 0.6;   // translucent tips against a low sun
   col += vec3(1.0, 0.33, 0.06) * fire * (0.25 + t) * 1.3;  // burning blades glow
   vCol = col;
@@ -233,7 +236,7 @@ export class Grass {
     const common = {
       uTime: SHARED.uTime, uWind: SHARED.uWind, uCenter: { value: new THREE.Vector3() },
       uPush: { value: this.pushes }, uPushS: { value: this.pushS },
-      uFireTex: SHARED.uFireTex, uFireOn: SHARED.uFireOn, uGrid: SHARED.uGrid,
+      uFireTex: SHARED.uFireTex, uFireOn: SHARED.uFireOn, uGrid: SHARED.uGrid, uShadeTex: SHARED.uShadeTex, uShadeK: SHARED.uShadeK, uShadowTint: SHARED.uShadowTint,
       uSunDir: SHARED.uSunDir, uSunColor: SHARED.uSunColor, uHemiSky: SHARED.uHemiSky, uHemiGround: SHARED.uHemiGround,
     };
     this.uCenter = common.uCenter;

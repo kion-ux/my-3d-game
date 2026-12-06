@@ -35,6 +35,11 @@ export const SHARED = {
   uHorizon: { value: new THREE.Color(0.95, 0.58, 0.36) },
   uSunGlow: { value: new THREE.Color(1.0, 0.4, 0.12) },
   uWind: { value: new THREE.Vector2(1.2, 0.4) },
+  // baked ground shading (terrainShade.js): RG8 over the map, R = sun visibility, G = ambient occlusion
+  uShadeTex: { value: null },
+  uShadeK: { value: 0 },                                     // 0..1 shadow fade (sun moved away from the bake)
+  // sky light left in a cast shadow (the occluder also hides the bright sky around the sun): cool tint, set by Sky
+  uShadowTint: { value: new THREE.Color(0.8, 0.84, 0.92) },
 };
 
 // ------------------------------------------------------------------ noise texture
@@ -103,6 +108,10 @@ export function getNoiseTexture() {
 const _black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
 _black.needsUpdate = true;
 SHARED.uFireTex.value = _black;
+// open sky everywhere until the terrain shade bake provides the real texture
+const _open = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
+_open.needsUpdate = true;
+SHARED.uShadeTex.value = _open;
 getNoiseTexture();
 
 // ------------------------------------------------------------------ GLSL helpers
@@ -114,6 +123,21 @@ uniform vec3 uHemiSky;
 uniform vec3 uHemiGround;
 vec3 worldIrradiance(vec3 N) {
   return mix(uHemiGround, uHemiSky, 0.5 + 0.5 * N.y) + uSunColor * max(dot(N, uSunDir), 0.0);
+}
+/** Same with the baked ground shading: sunVis scales the sun, ao the sky / bounce light, skyK tints the sky light. */
+vec3 worldIrradianceShaded(vec3 N, float sunVis, vec3 ao) {
+  return mix(uHemiGround, uHemiSky, 0.5 + 0.5 * N.y) * ao + uSunColor * max(dot(N, uSunDir), 0.0) * sunVis;
+}
+`;
+
+/** Baked ground shading lookup (needs SHARED.uShadeTex / uShadeK / uGrid): vec2(sun visibility, ambient occlusion). */
+export const GLSL_SHADE = /* glsl */`
+uniform sampler2D uShadeTex;
+uniform float uShadeK;
+uniform vec3 uShadowTint;
+vec2 groundShade(vec2 xz) {
+  vec2 s = texture2D(uShadeTex, (xz + uGrid.x) / (2.0 * uGrid.x)).rg;
+  return vec2(mix(1.0, s.r, uShadeK), s.g);
 }
 `;
 
@@ -128,13 +152,22 @@ float hash12(vec2 p) {
 
 // ------------------------------------------------------------------ terrain look
 /**
- * Adds world-space detail to the terrain's vertex-coloured Lambert material:
- * macro colour variation (ochre / cool patches), fine grain, darker steep faces with faint strata,
- * and the orange glow of burning / smouldering cells (Fire's intensity texture).
- * One program variant ('terrain-look-v2'); uniforms are the shared objects above.
+ * Adds world-space surface detail and baked shading to the terrain's vertex-coloured Lambert material.
+ *  - every pixel: macro colour patches (ochre / cool), grain, baked contact occlusion + soft sun shadows of the
+ *    static pieces (one fetch of SHARED.uShadeTex; the sun term is scaled in the directional-light loop only),
+ *    fire / ember glow (Fire's intensity texture, only while something burns);
+ *  - bare ground (aGround.x: plaza, paths, dirt, sand, riverbed): packed-earth mottling, trodden patches, sun-lit
+ *    micro relief, round pebbles with contact rings (near the viewer), wind ripples on sand;
+ *  - steep faces (slope from the interpolated normal, threshold broken up by noise so the grass edge frays) or
+ *    rock soil: biplanar rock (projected on the two vertical planes), warped strata with lit ledges, ridged
+ *    cracks, cool grey tint.
+ * Dynamic branches keep flat grass ground cheap. Tiers: low = 1 fetch per detail, no pebbles; quest = blended
+ * rock + pebbles; high = + finer grain everywhere. Vertex attribute aGround = (bare, sand, rock soil, allow),
+ * allow = 0 under snow / ash so the state colour wins (Terrain._refreshRegion keeps it in sync).
  */
 export function patchTerrainMaterial(mat, tier = 'quest') {
-  const hi = tier === 'high';
+  const T = tier === 'high' ? 2 : tier === 'low' ? 0 : 1;
+  mat.defines = Object.assign(mat.defines || {}, { TERRAIN_TIER: T });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNoise = SHARED.uNoise;
     shader.uniforms.uFireTex = SHARED.uFireTex;
@@ -143,9 +176,14 @@ export function patchTerrainMaterial(mat, tier = 'quest') {
     shader.uniforms.uGrid = SHARED.uGrid;
     shader.uniforms.uSunDir = SHARED.uSunDir;
     shader.uniforms.uSunGlow = SHARED.uSunGlow;
+    shader.uniforms.uShadeTex = SHARED.uShadeTex;
+    shader.uniforms.uShadeK = SHARED.uShadeK;
+    shader.uniforms.uShadowTint = SHARED.uShadowTint;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vTWorld;\nvarying float vTSlope;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTSlope = 1.0 - normalize(objectNormal).y;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aGround;\nvarying vec3 vTWorld;\nvarying vec3 vTNrm;\nvarying vec4 vTGround;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTNrm = objectNormal;\nvTGround = aGround;');
+    const lights = THREE.ShaderChunk.lights_fragment_begin;
+    const hook = 'getDirectionalLightInfo( directionalLight, directLight );';
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D uNoise;
@@ -156,24 +194,125 @@ uniform vec4 uGrid;
 uniform vec3 uSunDir;
 uniform vec3 uSunGlow;
 varying vec3 vTWorld;
-varying float vTSlope;`)
+varying vec3 vTNrm;
+varying vec4 vTGround;
+${GLSL_HASH}
+${GLSL_SHADE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 tBump = vec3(0.0);
+vec2 tShade = groundShade(vTWorld.xz);
 {
-  vec4 nA = texture2D(uNoise, vTWorld.xz * 0.0125);
-  vec4 nB = texture2D(uNoise, vTWorld.xz * 0.19 + 0.37);
-  float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+  vec3 N = normalize(vTNrm);
+  float slope = 1.0 - N.y;
+  vec2 xz = vTWorld.xz;
+  float camD = distance(vTWorld, cameraPosition);
+  float nearK = 1.0 - smoothstep(10.0, 26.0, camD);
+  vec4 nA = texture2D(uNoise, xz * 0.0125);
+  vec4 nB = texture2D(uNoise, xz * 0.19 + 0.37);
+  vec3 c = diffuseColor.rgb;
   // macro patches: warm ochre vs cool green, fine grain brightness
-  vec3 warm = diffuseColor.rgb * vec3(1.12, 1.02, 0.80);
-  vec3 cool = diffuseColor.rgb * vec3(0.90, 1.02, 1.04);
-  diffuseColor.rgb = mix(cool, warm, smoothstep(0.25, 0.8, nA.r));
-  diffuseColor.rgb *= 0.9 + 0.2 * nB.a;
-  ${hi ? `vec4 nC = texture2D(uNoise, vTWorld.xz * 0.83 + 0.71);
-  diffuseColor.rgb *= 0.93 + 0.14 * nC.r;` : ''}
-  // steep faces: darker, slightly desaturated with faint horizontal strata
-  float steep = smoothstep(0.22, 0.55, vTSlope);
-  float strata = 0.5 + 0.5 * sin(vTWorld.y * 5.0 + nB.r * 6.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(lum), diffuseColor.rgb, 0.7) * (0.82 + 0.12 * strata), steep * 0.8);
+  c = mix(c * vec3(0.90, 1.02, 1.04), c * vec3(1.12, 1.02, 0.80), smoothstep(0.25, 0.8, nA.r));
+  c *= 0.9 + 0.2 * nB.a;
+  float allow = vTGround.w;
+  // ---- steep faces / rock soil: decided first (bare-ground relief is planar and fades on cliffs)
+  float edge = (nB.a - 0.5) * 0.16;
+  float rock = max(vTGround.z, smoothstep(0.15 + edge, 0.29 + edge, slope)) * allow;
+  float bare = vTGround.x * allow;
+#if TERRAIN_TIER > 1
+  vec4 nD = texture2D(uNoise, xz * 0.83 + 0.71);
+  c *= 0.94 + 0.12 * nD.r;
+#endif
+  if (bare > 0.03) {
+#if TERRAIN_TIER < 2
+    vec4 nD = texture2D(uNoise, xz * 0.83 + 0.71);
+#endif
+#if TERRAIN_TIER > 0
+    vec4 nE = texture2D(uNoise, xz * 3.1 + 0.23);
+#else
+    vec4 nE = nD;
+#endif
+    float sand = vTGround.y;
+    float flatK = bare * (1.0 - smoothstep(0.05, 0.2, slope));   // planar (xz) detail only where the ground is flat-ish
+    // packed earth: broad mottling, fine grain, darker trodden / damp patches, dusty light patches
+    float mott = (nD.r - 0.5) * 0.46 + (nE.a - 0.5) * 0.34 * nearK;
+    c *= 1.0 + mott * flatK * (1.0 - 0.45 * sand);
+    c = mix(c, c * vec3(0.80, 0.78, 0.76), smoothstep(0.56, 0.84, nD.a) * flatK * (1.0 - sand) * 0.85);
+    c = mix(c, c * vec3(1.10, 1.07, 1.02), smoothstep(0.62, 0.9, nB.r) * flatK * 0.6);
+    // micro relief lit by the (low) sun
+    tBump.xz -= ((nD.gb - 0.5) * 0.36 + (nE.gb - 0.5) * 0.30 * nearK) * flatK;
+#if TERRAIN_TIER > 0
+    // wind ripples on sand
+    vec2 rd = vec2(0.89, 0.45);
+    float rph = dot(xz, rd) * 9.0 + nD.r * 7.0;
+    tBump.xz += rd * cos(rph) * 0.10 * sand * flatK * nearK;
+    // pebbles: at most one per 14 cm cell, round, dome-lit, with a dark contact ring
+    if (nearK > 0.0) {
+      vec2 pq = xz * 7.0;
+      vec2 cell = floor(pq);
+      float h = hash12(cell);
+      float dens = mix(0.3, 0.08, sand) * smoothstep(0.25, 0.6, flatK) * smoothstep(0.3, 0.75, nE.r * 0.55 + nD.a * 0.45 + nB.r * 0.2);
+      if (h < dens) {
+        vec2 o = vec2(fract(h * 37.31), fract(h * 91.17)) - 0.5;
+        float sz = fract(h * 13.7);
+        float r = 0.12 + 0.26 * sz * sz;
+        vec2 dv = (fract(pq) - 0.5 - o * (0.7 - 2.0 * r)) / r;
+        float dd = dot(dv, dv);
+        float aa = length(fwidth(pq)) * 1.6 / r;
+        float fade = nearK * (1.0 - smoothstep(0.35, 0.9, aa));
+        float peb = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, dd)) * fade;
+        float ring = smoothstep(0.75, 1.0, dd) * (1.0 - smoothstep(1.0, 1.4, dd)) * fade;
+        vec3 pc = mix(vec3(0.17, 0.16, 0.15), vec3(0.47, 0.42, 0.35), fract(h * 53.9));
+        pc = mix(pc, c * 0.75, 0.3 * fract(h * 71.3)) * (0.85 + 0.3 * nE.r);
+        c *= 1.0 - 0.3 * ring * (1.0 - peb);
+        c = mix(c, pc, peb * 0.9);
+        tBump.xz += dv * peb * 0.85;
+      }
+    }
+#endif
+  }
+  if (rock > 0.01) {
+    vec3 an = abs(N);
+    float wz = clamp((an.z - an.x) * 2.5 + 0.5, 0.0, 1.0);   // 1: face looks along z (sample x/y), 0: along x (z/y)
+    vec2 pA = vTWorld.zy, pB = vTWorld.xy;
+    vec2 pD = wz > 0.5 ? pB : pA;
+#if TERRAIN_TIER > 0
+    vec4 r1 = mix(texture2D(uNoise, pA * 0.11 + 0.21), texture2D(uNoise, pB * 0.11 + 0.53), wz);
+    vec4 r2 = mix(texture2D(uNoise, pA * 0.62 + 0.17), texture2D(uNoise, pB * 0.62 + 0.71), wz);
+    vec4 r3 = texture2D(uNoise, pD * 2.3 + 0.41);                              // fine grain / pitting
+#else
+    vec4 r1 = texture2D(uNoise, pD * 0.11 + 0.53);
+    vec4 r2 = texture2D(uNoise, pD * 0.62 + 0.71);
+    vec4 r3 = r2;
+#endif
+    // sedimentary layers (~0.75 m, gently warped), each with its own tone; vertical joints shifted per layer
+    float ly = (vTWorld.y + (r1.r - 0.5) * 1.7) * 1.35;
+    ly += 0.45 * sin(ly * 0.83 + r1.g * 2.0);                                  // uneven layer thickness (still monotonic)
+    float lid = floor(ly), lf = fract(ly);
+    float lh = hash12(vec2(lid, 7.31));
+    float u = wz > 0.5 ? vTWorld.x : vTWorld.z;                                // dominant face axis (a seam reads as a joint)
+    float jn = textureLod(uNoise, vec2(u * 0.3 + lh * 3.7, lid * 0.173 + lf * 0.05 + 0.29), 2.5).r;   // explicit LOD: v jumps per layer
+    float aaL = 1.0 - smoothstep(0.12, 0.35, fwidth(ly));                       // layers thinner than a few pixels fade
+    float vj = smoothstep(0.8, 0.95, 1.0 - abs(2.0 * jn - 1.0));             // vertical joint (crevice)
+    float hj = 1.0 - smoothstep(0.0, 0.07, lf) * (1.0 - smoothstep(0.93, 1.0, lf));   // bedding plane
+    vec3 rc = mix(vec3(0.15, 0.142, 0.13), vec3(0.37, 0.34, 0.30), clamp(r1.a * 0.55 + lh * 0.6 + (r2.a - 0.5) * 0.3, 0.0, 1.0));
+    rc = mix(rc, c, 0.22);
+    rc *= (1.0 - (0.3 * hj + 0.34 * vj * (0.6 + 0.4 * lh)) * aaL) * (0.93 + 0.14 * lf * aaL) * (0.86 + 0.28 * r3.a * nearK + 0.14 * (1.0 - nearK));
+    c = mix(c, rc, rock * 0.9);
+    // relief: grain in the face plane, block faces bulge between the joints, ledges tilt up at each layer top
+    vec2 g2 = r2.gb - 0.5;
+    g2 += (r3.gb - 0.5) * 0.6 * nearK;
+    tBump -= mix(vec3(0.0, g2.y, g2.x), vec3(g2.x, g2.y, 0.0), wz) * 0.55 * rock;
+    tBump.y += (lf - 0.45) * 0.8 * rock * aaL;
+  }
+  tBump *= 1.0 - 0.65 * smoothstep(22.0, 60.0, camD);
+  diffuseColor.rgb = c;
 }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal = normalize(normal + mat3(viewMatrix) * tBump);`)
+      .replace('#include <lights_fragment_begin>', lights.includes(hook) ? lights.replace(hook, `${hook}\n\t\tdirectLight.color *= tShade.x;`) : lights)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+reflectedLight.indirectDiffuse *= tShade.y * mix(vec3(1.0), uShadowTint, 1.0 - tShade.x);
+reflectedLight.directDiffuse *= mix(1.0, tShade.y, 0.55);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (uFireOn > 0.5) {
   float fireK = texture2D(uFireTex, (vTWorld.xz + uGrid.x + 0.5) / uGrid.y).r;
@@ -181,6 +320,6 @@ if (uFireOn > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.30, 0.05) * fireK * fireK * flick * 1.5;
 }`);
   };
-  mat.customProgramCacheKey = () => `terrain-look-v2-${hi ? 'hi' : 'std'}`;
+  mat.customProgramCacheKey = () => `terrain-look-v3-${T}`;
   return mat;
 }

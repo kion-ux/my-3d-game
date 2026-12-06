@@ -65,7 +65,7 @@ const NI = {}; NUM_KEYS.forEach((k, i) => { NI[k] = COLOR_KEYS.length * 3 + i; }
 const SUN_I = COLOR_KEYS.length * 3 + NUM_KEYS.length;
 const VEC_LEN = SUN_I + 3;
 
-const _col = new THREE.Color();
+const _col = new THREE.Color(), _white = new THREE.Color(1, 1, 1);
 function moodVector(m) {
   const v = new Float32Array(VEC_LEN);
   for (const k of COLOR_KEYS) { _col.setHex(m[k]); v[CI[k]] = _col.r; v[CI[k] + 1] = _col.g; v[CI[k] + 2] = _col.b; }
@@ -174,22 +174,46 @@ void main() {
 
 const MOUNTAIN_FS = /* glsl */`
 #include <common>
-uniform vec3 uMountain, uHorizon, uGround, uSunDir, uSunGlow, uMid;
+uniform vec3 uMountain, uHorizon, uGround, uSunDir, uSunGlow, uMid, uSunColor, uHemiSky;
 uniform float uGlow;
+uniform sampler2D uNoise;
 varying vec3 vN;
 varying vec3 vWorld;
 varying float vHaze;
 void main() {
   vec3 n = normalize(vN);
   float sunK = max(dot(n, uSunDir), 0.0);
-  vec3 base = uMountain * (0.72 + 0.55 * sunK);
+  float y = vWorld.y;
+  // breakup: broad patches + gullies streaking down the faces. The gully noise runs around the ring
+  // (angle, an integer number of texture repeats per turn so it wraps seamlessly; LOD 0 avoids the
+  // derivative jump at the atan seam) and is stretched along the height.
+  vec4 nz = texture2D(uNoise, vWorld.xz * 0.0045 + 0.31);
+  float ang = atan(vWorld.z, vWorld.x) * 1.1140846;       // 7 repeats per turn
+  vec4 ng = textureLod(uNoise, vec2(ang, y * 0.0042 + 0.57), 0.0);
+  float wob = (nz.r - 0.5) * 18.0 + (ng.r - 0.5) * 8.0;
+  // vertical zones: dark forested foot -> rock -> pale weathered crest
+  float zone = smoothstep(-4.0, 34.0, y + wob);
+  vec3 forest = uMountain * vec3(0.4, 0.6, 0.44);
+  vec3 rockc = uMountain * vec3(1.22, 1.12, 1.06);
+  vec3 base = mix(forest, rockc, zone);
+  float gl = 1.0 - abs(ng.r * 2.0 - 1.0);                  // ridged: gully lines down the faces
+  float det = (1.0 - 0.42 * smoothstep(0.5, 0.93, gl) * zone) * (0.88 + 0.24 * ng.a)
+            * (0.72 + 0.28 * smoothstep(-12.0, 30.0, y));  // gullies, streaks, occluded foot
+  float lit = 0.62 + 0.75 * sunK + 0.12 * n.y;              // facets read as volume, not cardboard
+  base *= (0.78 + 0.42 * nz.a) * det * lit;
+  // snow on the highest, gentler parts, lit by the sky and the sun of the mood
+  float snow = smoothstep(36.0, 52.0, y + wob * 0.9) * smoothstep(0.15, 0.5, n.y + (ng.a - 0.5) * 0.4);
+  vec3 snowC = uHemiSky * 0.16 + uSunColor * sunK * 0.22;
+  base = mix(base, snowC, snow * 0.85);
   // atmospheric perspective: further layers and lower parts are hazier
-  float haze = clamp(vHaze + (1.0 - smoothstep(-8.0, 55.0, vWorld.y)) * 0.3, 0.0, 1.0);
+  float haze = clamp(vHaze + (1.0 - smoothstep(-8.0, 55.0, y)) * 0.3, 0.0, 1.0);
   haze = pow(haze, 1.7);                                   // linear-space mix: keep silhouettes readable
   vec3 dir = normalize(vWorld - cameraPosition);
   vec3 hz = mix(uGround, mix(uHorizon, uMid, 0.25), smoothstep(0.0, 0.22, dir.y));
   hz += uSunGlow * pow(max(dot(dir, uSunDir), 0.0), 3.0) * 0.3 * uGlow;
   vec3 col = mix(base, hz, haze);
+  // the base is dark next to the haze in linear space: carry part of the relief through the haze
+  col *= mix(1.0, det * (0.8 + 0.2 * lit), 0.55 * (1.0 - haze));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -248,6 +272,8 @@ export class Sky {
     this.blendT = 1; this.blendDur = 1;
     this.flashT = 0; this.flashAmt = 0; this.flashColor = new THREE.Color(1, 1, 1);
     this.hemi = null; this.sun = null; this.dome = null; this.mountains = null;
+    /** Sun direction the current blend is heading to (the baked ground shadows follow it, see terrainShade.js). */
+    this.sunTarget = new THREE.Vector3(0, 1, 0);
   }
 
   init(scene) {
@@ -281,7 +307,10 @@ export class Sky {
     scene.add(this.dome);
     // --- distant mountain ring (static, world space, own haze)
     const mMat = new THREE.ShaderMaterial({
-      uniforms: { uMountain: u.uMountain, uHorizon: u.uHorizon, uGround: u.uGround, uMid: u.uMid, uSunDir: u.uSunDir, uSunGlow: u.uSunGlow, uGlow: u.uGlow },
+      uniforms: {
+        uMountain: u.uMountain, uHorizon: u.uHorizon, uGround: u.uGround, uMid: u.uMid, uSunDir: u.uSunDir, uSunGlow: u.uSunGlow, uGlow: u.uGlow,
+        uNoise: SHARED.uNoise, uSunColor: SHARED.uSunColor, uHemiSky: SHARED.uHemiSky,
+      },
       vertexShader: MOUNTAIN_VS, fragmentShader: MOUNTAIN_FS, side: THREE.DoubleSide, fog: false,
     });
     this.mountains = new THREE.Mesh(buildMountains(g.seed || 1), mMat);
@@ -292,6 +321,7 @@ export class Sky {
     scene.add(this.mountains);
     // default mood: dusk (title)
     this.cur.set(MOOD_VECS.dusk); this.to.set(MOOD_VECS.dusk);
+    this._setSunTarget(MOOD_VECS.dusk);
     this._apply();
   }
 
@@ -302,6 +332,7 @@ export class Sky {
     this.mood = name;
     this.from.set(this.cur);
     this.to.set(v);
+    this._setSunTarget(v);
     this.blendDur = Math.max(0, seconds || 0);
     this.blendT = 0;
     if (this.blendDur <= 0) { this.blendT = 1; this.cur.set(v); this._apply(); }
@@ -332,6 +363,7 @@ export class Sky {
   }
 
   // ---------------------------------------------------------------- internals
+  _setSunTarget(v) { this.sunTarget.set(v[SUN_I], v[SUN_I + 1], v[SUN_I + 2]).normalize(); }
   _c(key, out) { const i = CI[key], c = this.cur; return out.setRGB(c[i], c[i + 1], c[i + 2]); }
   _n(key) { return this.cur[NI[key]]; }
 
@@ -358,6 +390,12 @@ export class Sky {
     SHARED.uSunColor.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     SHARED.uHemiSky.value.copy(this.hemi.color).multiplyScalar(hemiI);
     SHARED.uHemiGround.value.copy(this.hemi.groundColor).multiplyScalar(hemiI);
+    // sky light left inside a cast shadow: cooler and dimmer the more the (low) sun dominates the light
+    const sunI = this.sun.intensity, share = sunI / Math.max(1e-3, sunI + hemiI);
+    const st = clamp(share * (1.75 - sd.y), 0, 0.9);
+    this._c('zenith', _col).lerp(_white, 0.55);
+    const lz = Math.max(1e-3, (_col.r + _col.g + _col.b) / 3);
+    SHARED.uShadowTint.value.setRGB(1 - st * (1 - (_col.r / lz) * 0.64), 1 - st * (1 - (_col.g / lz) * 0.64), 1 - st * (1 - (_col.b / lz) * 0.64));
     // fog + background follow the horizon haze
     if (scene) {
       if (scene.fog) { this._c('fog', scene.fog.color); scene.fog.near = this._n('fogNear'); scene.fog.far = this._n('fogFar'); }

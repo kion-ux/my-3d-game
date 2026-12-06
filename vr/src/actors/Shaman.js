@@ -38,8 +38,10 @@ export class Shaman extends Actor {
     rig.add(chest, 'm.mantle', 0, 0.58, 0, 0, 0, 0, robe(0x5d5a70, { loose: true, lag: 0.02 }));
     rig.add(head, 'm.hood', 0, 0.06, 0.05, 0, 0, 0, robe(0x55526a));
     rig.add(head, 'm.mask', 0, 0.02, -0.1, -0.08, 0, 0, { tint: 0xd9d2c0, mat: MAT.STONE, piece: 'bone', glow: 0.2 });
-    rig.glow(head, 'fx.eye', -0.045, 0.07, -0.2, gc, { s: 0.6, level: 2.2, rz: 0.25 });
-    rig.glow(head, 'fx.eye', 0.045, 0.07, -0.2, gc, { s: 0.6, level: 2.2, rz: -0.25 });
+    // eyes on the mask's face: the pillowed, tapered mask surface sits at z ≈ -0.262 here (measured from the sculpt),
+    // so the 1.8 cm deep glow slits are set half proud of it (at -0.2 they were buried 6 cm inside the stone)
+    rig.glow(head, 'fx.eye', -0.045, 0.07, -0.268, gc, { s: 0.6, level: 2.2, rz: 0.25 });
+    rig.glow(head, 'fx.eye', 0.045, 0.07, -0.268, gc, { s: 0.6, level: 2.2, rz: -0.25 });
     this.arms = [];
     for (const s of [-1, 1]) {
       const sh = rig.bone('sh', chest, 0.3 * s, 0.56, 0), el = rig.bone('el', sh, 0, -0.4, 0);

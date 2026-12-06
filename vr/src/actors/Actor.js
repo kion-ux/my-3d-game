@@ -77,6 +77,8 @@ export class Actor {
     this.kind = 'actor'; this.type = type; this.id = `a${NEXT_ID++}`;
     this.level = Math.max(1, opts.level || 1);
     this.elite = ELITES[opts.elite] ? opts.elite : null;
+    // elite LOOK (tint, crack glow, frost) without the elite rules: props of an elite host (the knight's shield)
+    this.eliteLook = this.elite || (ELITES[opts.eliteLook] ? opts.eliteLook : null);
     this.scale = opts.scale || 1;
     this.name = (this.elite ? `${ELITES[this.elite].label}・` : '') + (opts.name || def.name);
     this.team = opts.team || (opts.summoner && opts.summoner.team) || def.team;
@@ -119,9 +121,9 @@ export class Actor {
     if (t && !this.def.flying) this.position.y = Math.max(this.position.y, t.heightAt(this.position.x, this.position.z));
     this._createBody();
     this.rig = new ChunkRig(this.sys, this);
-    this.rig.setGlowColor(this.elite ? ELITES[this.elite].color : (this.opts.glow ?? this.def.glow));
+    this.rig.setGlowColor(this.eliteLook ? ELITES[this.eliteLook].color : (this.opts.glow ?? this.def.glow));
     this.build();
-    if (this.elite) this._applyElite();
+    if (this.eliteLook) this._applyElite(this.eliteLook);
     this.center.set(this.position.x, this.position.y + this.height * this.def.aim, this.position.z);
     if (this.rising > 0) {
       g.vfx?.runeCircle?.(this.position, null, Math.max(1, this.radius * 2.6), this.def.rise + 0.5, this.rig.glowColor.getHex());
@@ -315,8 +317,8 @@ export class Actor {
     if (this._dotAcc >= 1) { this._dotT += dt; if (this._dotT > 0.6) { this._number(this._dotAcc, 'fire', 0.18); this._dotAcc = 0; this._dotT = 0; } }
   }
 
-  _applyElite() {
-    const e = this.elite, rig = this.rig;
+  _applyElite(e = this.elite) {
+    const rig = this.rig;
     for (const c of rig.chunks) {
       if (c.layer === 1) { c.tint.set(ELITES[e].color); continue; }
       if (e === 'armored') { c.tint.multiplyScalar(0.62).lerp(_colTmp.set(0x5a6878), 0.5); c.mat = 2; c.moss = 0; }
@@ -351,7 +353,7 @@ export class Actor {
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 6);
     this.flinch.multiplyScalar(Math.exp(-dt * 9));
     const st = this.status;
-    const frost = this.elite === 'freezing' ? 0.45 : clamp(st.frozen * 0.6, 0, 1);
+    const frost = this.eliteLook === 'freezing' ? 0.45 : clamp(st.frozen * 0.6, 0, 1);
     this.rig.setState(frost, this.charLevel, this.hitFlash, st.wet > 0.3 ? 1 : 0);
   }
 

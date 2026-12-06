@@ -3,8 +3,9 @@
 //            wood grain, worn metal, glossy chitin, obsidian, fluted carved stone, straw, crystal; moss on up-facing
 //            surfaces, frost / char / hit-flash state, emissive cracks driven by a per-instance glow colour, sky rim
 //            sheen and a cheap sun glint so the chunks read as real carved material instead of flat low-poly).
-//   layer 1 "glow":  additive unlit chunks: eyes / cores (mode 0), soft halos (mode 1), living flames (mode 2,
-//            vertex-animated teardrops).
+//   layer 1 "glow":  unlit emissive chunks: eyes / cores (mode 0: solid glowing stones, partly covering what is
+//            behind them so pale tints keep their hue), soft halos (mode 1) and living flames (mode 2, vertex-animated
+//            teardrops), both purely additive. One premultiplied blend (src + dst * (1 - a)) serves all three.
 // Instances are pre-created hidden (setColorAt on all, so no program variant appears mid-game) and handed out from
 // a free list; geometries come from the shared ChunkLibrary and are added to a batch the first time they are used.
 //
@@ -218,16 +219,27 @@ varying vec3 vGN; varying vec3 vGV; varying vec3 vGC; varying float vGT; varying
 flat varying float vGMode;
 void main() {
   float ndv = abs(dot(normalize(vGN), normalize(vGV)));
-  vec3 col;
-  if (vGMode < 0.5) col = vGC * (0.5 + 0.8 * ndv * ndv);
-  else if (vGMode < 1.5) col = vGC * pow(ndv, 2.6);
-  else {
-    float body = pow(ndv, 1.3);
-    float tip = 1.0 - smoothstep(0.5, 1.0, vGT);
-    col = mix(vGC, vGC * vec3(1.0, 0.5, 0.2), smoothstep(0.05, 0.85, vGT)) * body * tip * 1.25;
+  vec3 col; float a = 0.0;
+  if (vGMode < 0.5) {
+    // solid glowing core (eyes, gems): an exponential roll-off instead of a hard clip keeps the hue of over-bright
+    // tints (pale blue visors read blue with a white-hot centre instead of a flat white hole), and ~80 % coverage
+    // keeps the stone behind from adding the rest of the way to white. Coverage follows the emission, so a fading
+    // glow (death, pulses) never turns into a dark spot.
+    vec3 e = vGC * (0.5 + 0.8 * ndv * ndv);
+    col = 1.0 - exp(-1.35 * e);
+    a = min(1.0, max(e.r, max(e.g, e.b))) * 0.8;
+  } else {
+    if (vGMode < 1.5) col = vGC * pow(ndv, 2.6);
+    else {
+      // flames: slightly hollow where the shell faces the viewer, so the kernel / eyes inside still read
+      float body = pow(ndv, 1.3) * (1.0 - 0.6 * smoothstep(0.78, 1.0, ndv));
+      float tip = 1.0 - smoothstep(0.5, 1.0, vGT);
+      col = mix(vGC, vGC * vec3(1.0, 0.5, 0.2), smoothstep(0.05, 0.85, vGT)) * body * tip * 1.25;
+    }
+    col *= smoothstep(0.35, 1.6, vGDepth);      // big additive volumes never flood the view when held / up close
   }
-  col *= 1.0 - smoothstep(uAFog.x, uAFog.y, vGDepth);
-  gl_FragColor = vec4(col, 1.0);
+  float fog = 1.0 - smoothstep(uAFog.x, uAFog.y, vGDepth);
+  gl_FragColor = vec4(col * fog, a * fog);
   #include <colorspace_fragment>
 }
 `;
@@ -272,7 +284,11 @@ export class ChunkRenderer {
     const glow = this.glowMaterial = new THREE.ShaderMaterial({
       name: 'actor-glow', vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, vertexColors: true,
       uniforms: { uATime: this.uTime, uAFog: this.uFog },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false,
+      // premultiplied: a = 0 (halos, flames) is plain additive, a > 0 (cores) partly covers the background
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     });
     const mats = [stone, glow];
     const seed = new THREE.BufferGeometry();

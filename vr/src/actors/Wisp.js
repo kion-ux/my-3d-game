@@ -28,12 +28,14 @@ export class Wisp extends Actor {
     const body = this.bodyB = rig.bone('body', rig.root, 0, 0.36, 0);
     const orbit = this.orbit = rig.bone('orbit', body, 0, 0, 0);
     const mid = new THREE.Color(gc).lerp(new THREE.Color(0xffc040), 0.45), hot = new THREE.Color(gc).lerp(new THREE.Color(0xfff0c0), 0.7);
+    // three nested flame shells + a soft halo, kept below the white clip when stacked (the dark kernel and its eyes
+    // must read through them, also when the wisp is held close with telekinesis)
     this.flames = [
-      rig.glow(body, 'fx.flame', 0, -0.3, 0, gc, { s: 0.95, mode: GLOW.FLAME, level: 0.55 }),
-      rig.glow(body, 'fx.flame', 0, -0.24, 0, mid, { s: 0.7, mode: GLOW.FLAME, level: 0.7 }),
-      rig.glow(body, 'fx.flame', 0, -0.17, 0, hot, { s: 0.44, mode: GLOW.FLAME, level: 0.9 }),
+      rig.glow(body, 'fx.flame', 0, -0.3, 0, gc, { s: 0.95, mode: GLOW.FLAME, level: 0.38 }),
+      rig.glow(body, 'fx.flame', 0, -0.24, 0, mid, { s: 0.7, mode: GLOW.FLAME, level: 0.48 }),
+      rig.glow(body, 'fx.flame', 0, -0.17, 0, hot, { s: 0.44, mode: GLOW.FLAME, level: 0.48 }),
     ];
-    rig.glow(body, 'fx.orb', 0, 0, 0, gc, { s: 0.6, mode: GLOW.HALO, level: 0.35 });
+    rig.glow(body, 'fx.orb', 0, 0, 0, gc, { s: 0.45, mode: GLOW.HALO, level: 0.22 });
     rig.add(body, 'w.kernel', 0, 0, 0, 0, 0, 0, { tint: 0x241a16, mat: MAT.OBSIDIAN, glow: 2.2, piece: 'slate' });
     rig.glow(body, 'fx.eye', -0.06, 0.03, -0.125, 0xfff2c8, { s: 0.8, level: 2.4, rz: 0.35 });
     rig.glow(body, 'fx.eye', 0.06, 0.03, -0.125, 0xfff2c8, { s: 0.8, level: 2.4, rz: -0.35 });

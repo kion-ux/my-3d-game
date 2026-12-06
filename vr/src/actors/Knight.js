@@ -60,7 +60,9 @@ export class Knight extends Golem {
 
   init() {
     super.init();
-    this.shield = this.sys.spawn('knight.shield', this.position, { team: this.team, host: this, level: this.level, scale: this.scale });
+    // the shield wears its bearer's elite look (a burning knight's slab is charred with magma cracks, ...) but keeps
+    // elite: null, so its damage rules do not change
+    this.shield = this.sys.spawn('knight.shield', this.position, { team: this.team, host: this, level: this.level, scale: this.scale, eliteLook: this.elite });
   }
 
   _startAttack() { this.punchSide = -1; super._startAttack(); }         // always the mace arm (flipped to +1 inside)

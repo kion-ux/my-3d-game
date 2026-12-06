@@ -413,6 +413,20 @@ game.avatars (realistic humans: rival mages, remote players, NPCs, the local pla
         stored in the limb bone's local space and follows the animation; fragments beyond it are discarded and a cap is
         drawn on the stump); `avatar.severed` (Set of parts). Valid for arm and leg parts and 'head'.
 ```
+Implemented additions (src/char/Avatars.js, src/char/avatar/*, src/char/Arms.js):
+```
+avatars.pose(avatar) -> bool          force one pose + LOD update now (bake() calls it itself for hidden / stale avatars)
+avatars.create({ ..., local: true })  never takes an LOD0 slot; hidden avatars cost nothing in update
+avatars.preload(ids?, withLod0?)      the settings.avatar preset is preloaded at init (the local body must be ready)
+avatars.armsReady -> Promise<bool>    the realistic first-person arm provider (src/char/avatar/armProvider.js) is
+                                      installed from Avatars.init; settings.realArms === false or ?arms=builtin keeps the
+                                      built-in generic hand. arms.providerId names the active provider.
+arms.bake(side) -> BakedMesh | null   whole visible arm in world space (ignores the stump clip); delegates to the
+                                      optional ArmModel.bake(); the built-in hand returns null
+settings.avatar                       preset id (or { preset, colors }) of the local player's body; default 'apprentice'
+```
+Assets: `npm run build:chars` (tools/build-characters.mjs) rebuilds public/models/char/ (9 presets, ~2.5 MB each,
+lazy-loaded per preset); licences in public/models/char/LICENSE.md.
 Frame order additions: avatars.update and arms.update run after ui.lateUpdate, right before render.
 Budgets (Quest 3S): LOD0 ≤ ~15k vertices and ≤ 4 draw calls per avatar within ~6 m, LOD1 ≤ ~5k / 2 draw calls,
 LOD2 ≤ ~1.2k / 1 draw call; at most 4 LOD0 avatars at once; textures ≤ 1024² (2048² only on tier 'high').

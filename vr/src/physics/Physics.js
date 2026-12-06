@@ -70,17 +70,14 @@ export class Physics {
     const fe = this.forceEvents; fe.length = 0;
     const ce = this.collisionEvents; ce.length = 0;
     this.eq.drainCollisionEvents((h1, h2, started) => { ce.push(h1, h2, started); });
-    this.eq.drainContactForceEvents((ev) => {
-      const d = ev.maxForceDirection();
-      fe.push(ev.collider1(), ev.collider2(), ev.totalForceMagnitude() * w.timestep, d.x, d.y, d.z);
-    });
+    this.eq.drainContactForceEvents(this._onForceEv);   // stride 3: [h1, h2, impulse]
     this.lastStepMs = performance.now() - t0;
     this._dispatch();
   }
 
   _dispatch() {
     const fe = this.forceEvents, owners = this.owners;
-    for (let i = 0; i < fe.length; i += 6) {
+    for (let i = 0; i < fe.length; i += 3) {
       const a = owners.get(fe[i]), b = owners.get(fe[i + 1]);
       const impulse = fe[i + 2];
       if (a && a.onContactForce) this._safe(a, 'onContactForce', impulse, b, fe[i + 1]);

@@ -14,13 +14,18 @@ export class VoidWell {
   constructor(spells, pos, radius, life, color, core) {
     this.spells = spells; this.game = spells.game; this.pos = pos.clone(); this.radius = radius; this.life = life;
     this.age = 0; this.color = new THREE.Color(color); this.core = core || null; this.seed = Math.random() * 10;
+    // Projectiles are pooled: remember which spawn this is so a recycled object is never followed
+    this.coreSeed = core ? core.seed : -1;
     this.loop = this.game.audio?.play?.('gravity_hum', this.pos, { loop: true, volume: 0.8, pitch: 0.55 }) || null;
   }
   dispose() { this.loop?.stop?.(0.3); this.loop = null; }
   update(dt) {
     this.age += dt;
     const g = this.game, fx = this.spells.fx, c = this.color, t = this.age, r = this.radius;
-    if (this.core && this.core.alive) this.pos.copy(this.core.pos);
+    if (this.core) {
+      if (this.core.alive && this.core.seed === this.coreSeed) this.pos.copy(this.core.pos);
+      else this.core = null;
+    }
     if (this.age >= this.life) {
       g.vfx?.ring?.(this.pos, null, { color: 0xb090ff, radius: r * 1.1, life: 0.5, width: 0.4 });
       g.vfx?.flash?.(this.pos, 0xc0a0ff, r * 0.5, 0.2);

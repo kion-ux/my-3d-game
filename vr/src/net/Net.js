@@ -4,7 +4,7 @@
 //   state 'offline'|'hosting'|'joining'|'connected'|'error'   errorText   code / roomCode   id (my peer id)   isHost
 //   players [{id, name, isHost, isLocal, kills, deaths, color}] (join order; host first)   remotes [RemotePlayer]
 //   host() -> Promise<code>   join(code) -> Promise<code>   leave()   update(dt)
-//   onLocalDamage(target, amount, type, owner)   broadcastCast(payload)   broadcastEdit(op, {pos, to, radius, value, field})
+//   onLocalDamage(target, amount, type, owner)   broadcastCast(payload)   broadcastEdit(op, {pos, to, radius, value, field, flood})
 //   additions: matchTime, match {active, ended, killsToWin, timeLimit}, startMatch({killsToWin, timeLimit}) (host),
 //   rtt (ms), transportKind ('peer'|'loop'), stats(), remoteById(id)
 //   events: 'net:status' {state, text}, 'net:matchEnd' {players, reason} (OnlineMode listens), 'kill' for remote victims

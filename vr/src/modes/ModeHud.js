@@ -159,10 +159,13 @@ export class ModeHud {
     // (switches down at once, back up only after 2.5 s clear, so it does not bounce while the boss moves)
     let low = false;
     const h = this.game.rig.head, b = this.bossActor;
-    if (xr && b && b.alive !== false && b.position && h) {
+    // only giant bosses (colossus, serpent): a person-sized target (training golem, duel rival) stays below the
+    // panel, which must never be drawn over the face the player is aiming at
+    const giant = b && ((b.height || 0) >= 4 || (b.radius || 0) >= 1.2);
+    if (xr && giant && b.alive !== false && b.position && h) {
       const d = Math.max(1, Math.hypot(b.position.x - h.x, b.position.z - h.z));
       const topY = Math.max(b.position.y + (b.height || 0), (b.center ? b.center.y : b.position.y) + (b.radius || 0));
-      low = Math.atan2(topY - h.y, d) > 0.17 && Math.atan2(b.position.y - h.y, d) < 0.47;
+      low = Math.atan2(topY - h.y, d) > 0.21 && Math.atan2(b.position.y - h.y, d) < 0.47;
     }
     this._lowHold = low ? 2.5 : Math.max(0, this._lowHold - 0.1);
     this._lowTarget = this._lowHold > 0 ? 1 : 0;

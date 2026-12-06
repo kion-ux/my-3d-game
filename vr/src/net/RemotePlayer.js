@@ -289,11 +289,14 @@ export class RemotePlayer {
       let obj = null;
       try { obj = sp.get?.(id) ? sp.modelInstance(id) : null; } catch (e) { obj = null; }
       if (!obj) continue;
-      const def = sp.get(id), off = def && def.modelOffset;
-      if (off) {
+      const def = sp.get(id), off = def && def.modelOffset, L = side === 'left';
+      // same placement as the local HandView: the left grip space is the mirror image of the right one
+      // (pos.x / rot.y / rot.z mirrored), and def.mirrorLeft also mirrors the geometry (AIM_HOLD guns, bows, shields)
+      if (off || (L && def.mirrorLeft)) {
         const holder = new THREE.Group();
-        if (Array.isArray(off.pos)) obj.position.fromArray(off.pos);
-        if (Array.isArray(off.rot)) obj.rotation.fromArray(off.rot);
+        if (off && Array.isArray(off.pos)) { obj.position.fromArray(off.pos); if (L) obj.position.x = -obj.position.x; }
+        if (off && Array.isArray(off.rot)) obj.rotation.set(off.rot[0], L ? -off.rot[1] : off.rot[1], L ? -off.rot[2] : off.rot[2]);
+        if (L && def.mirrorLeft) obj.scale.x *= -1;
         holder.add(obj); obj = holder;
       }
       this.models[side] = obj;

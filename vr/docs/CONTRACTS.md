@@ -332,7 +332,9 @@ spawn opt eliteLook ('burning'|'freezing'|'shocking'|'armored'|'splitting'): an 
   stats (actor.eliteLook; the knight passes its elite to its shield prop).
 Detached sculpted chunks keep their look: actors.adoptChunk(piece, chunk, scale, rig) (called by ChunkRig.detach) lends the
   chunk's BatchedMesh instance to its physics piece (the piece's own hull is hidden with piece.vis = 0.001);
-  actors.releaseChunk(piece) gives the hull back; actors.ghosts lists lent instances. ChunkRig.setState(frost, char, flash,
+  actors.releaseChunk(piece) gives the hull back; actors.ghosts lists lent instances. While lent, piece.lent is true and a
+  fade-out writes piece.lentFade (1 → 0.02) instead of piece.vis, so the lent instance shrinks in place of the hull.
+  ChunkRig.setState(frost, char, flash,
   wet, burn = 0). Limb severing tests each chunk's real hull against the cut plane (not a joint sphere).
 Damage numbers: follow-up hits on one target within 0.45 s are summed into one number.
 ```
@@ -360,6 +362,7 @@ modes.record(key) / setRecord(key, v, higherIsBetter)      events: 'mode:start' 
 opts: pve {difficulty, setup, wave, restTime}  duel {rival, rivalId, setup, browse, roundTime}
       online {killsToWin=5, timeLimit=360, fromNet}  sandbox {infiniteMana, dummies, hints}   URL: difficulty, wave, rival
 hud.set({title, sub, lives, score, timer})  hud.setBoss(actor|null, {name, color})  hud.reset()
+  In XR the panel moves below the eye line only for a giant boss (height ≥ 4 or radius ≥ 1.2) that fills its band.
    boss bar reads actor.boss {name, hp, maxHp, phase, parts[]} when present, else hp/maxHp
 Extra modes (tutorial, challenges): subclass Mode (static id; enter/exit/update/onKill/onDamage/onPlayerDeath/onRespawn/
    onBoss) and register them from src/modes/registerExtra.js: `export default function (modes, game) { modes.register(id, C) }`

@@ -161,11 +161,12 @@ export class Actors {
     const e = {
       p, inst: c.inst, sc, ox: sh.ox, oy: sh.oy, oz: sh.oz, t: 0, key: -1, dead: false, cool: 0,
       a0: c.mat + 8 * Math.round(c.moss * 3), char0: Math.round(Math.min(1, rig.char) * 7), tint: c.tint, seed: c.seed,
-      gr: rig.glowColor.r * k, gg: rig.glowColor.g * k, gb: rig.glowColor.b * k, px: NaN, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, qw: 0,
+      gr: rig.glowColor.r * k, gg: rig.glowColor.g * k, gb: rig.glowColor.b * k, px: NaN, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, qw: 0, k: 1,
     };
     e.cool = e.gr + e.gg + e.gb > 0.003 ? 1 : 0;
     this.ghosts.push(e); this._ghostOf.set(p, e);
     p.vis = 0.001;                                             // hide the hull (it keeps colliding as before)
+    p.lent = true; p.lentFade = 1;                             // a fade-out shrinks the lent instance, not the hull
     this.game.pieces?.renderer?.setMatrix?.(p);
     this._ghostPose(e); this._ghostColor(e);
     return true;
@@ -175,12 +176,13 @@ export class Actors {
   releaseChunk(p) { const e = this._ghostOf.get(p); if (e) this._dropGhost(e); }
 
   _ghostPose(e) {
-    const p = e.p, q = p.quaternion, x = p.position;
-    if (x.x === e.px && x.y === e.py && x.z === e.pz && q.x === e.qx && q.y === e.qy && q.z === e.qz && q.w === e.qw) return;
-    e.px = x.x; e.py = x.y; e.pz = x.z; e.qx = q.x; e.qy = q.y; e.qz = q.z; e.qw = q.w;
-    _gv.set(e.ox, e.oy, e.oz).applyQuaternion(q);            // the piece's origin is the hull centroid
+    const p = e.p, q = p.quaternion, x = p.position, k = p.fading ? p.lentFade : 1;
+    if (x.x === e.px && x.y === e.py && x.z === e.pz && q.x === e.qx && q.y === e.qy && q.z === e.qz && q.w === e.qw && k === e.k) return;
+    e.px = x.x; e.py = x.y; e.pz = x.z; e.qx = q.x; e.qy = q.y; e.qz = q.z; e.qw = q.w; e.k = k;
+    _gv.set(e.ox, e.oy, e.oz).applyQuaternion(q).multiplyScalar(k);   // the piece's origin is the hull centroid
     _gv.subVectors(x, _gv);
-    this.renderer.setMatrix(0, e.inst, _gm.compose(_gv, q, _gs.set(e.sc, e.sc, e.sc)));
+    const s = e.sc * k;
+    this.renderer.setMatrix(0, e.inst, _gm.compose(_gv, q, _gs.set(s, s, s)));
   }
 
   _ghostColor(e) {
@@ -200,7 +202,8 @@ export class Actors {
     this.renderer.setGlow(e.inst, 0, 0, 0, e.seed);
     this.renderer.release(0, e.inst);
     const p = e.p;
-    if (p.alive && !p.fading && p.rb >= 0) { p.vis = 1; this.game.pieces?.renderer?.setMatrix?.(p); }
+    p.lent = false;
+    if (p.alive && p.rb >= 0) { p.vis = p.fading ? p.lentFade : 1; this.game.pieces?.renderer?.setMatrix?.(p); }
     e.p = null;
   }
 
@@ -218,7 +221,7 @@ export class Actors {
       if (!e.dead) {
         const p = e.p;
         e.t += dt;
-        if (!p.alive || p.fading || !(p.rb >= 0) || p.vis !== 0.001) this._dropGhost(e);
+        if (!p.alive || !(p.rb >= 0) || p.vis !== 0.001) this._dropGhost(e);
         else if (e.t > GHOST_OLD && eye && p.position.distanceToSquared(eye) > GHOST_FAR2) this._dropGhost(e);
         else {
           this._ghostPose(e);

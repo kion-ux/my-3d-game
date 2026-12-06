@@ -91,7 +91,7 @@ class Piece {
     this.gx0 = 0; this.gz0 = 0; this.gx1 = -1; this.gz1 = -1;
     // bookkeeping
     this.listIndex = -1; this.dynIndex = -1;
-    this.bornAt = 0; this.sleepT = 0; this.fade = 0; this.fading = false; this.queued = false; this.small = false; this.rubble = false;
+    this.bornAt = 0; this.sleepT = 0; this.fade = 0; this.fading = false; this.lent = false; this.lentFade = 1; this.queued = false; this.small = false; this.rubble = false;
     this.breakEmitted = false; this.pendingBreak = false;
     this.lastImpactT = -9; this.lastImpact = 0; this.lastHitT = -9; this.lastHitTarget = null;
     this.qstamp = 0; this.bstamp = 0; this.cutStamp = 0; this.madeStamp = 0; this.madeSide = 0;
@@ -1500,7 +1500,9 @@ export class Pieces {
       if (p.fading) {
         p.fade -= dt;
         if (p.fade <= 0) { this._destroy(p); continue; }
-        p.vis = Math.max(0.02, p.fade / TUNE.fadeTime);
+        // a chunk instance lent by Actors (p.lent) shrinks in place of the hidden hull
+        if (p.lent) p.lentFade = Math.max(0.02, p.fade / TUNE.fadeTime);
+        else p.vis = Math.max(0.02, p.fade / TUNE.fadeTime);
         b.translation(p.position); b.rotation(p.quaternion);
         r.setMatrix(p);
         continue;

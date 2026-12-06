@@ -166,6 +166,8 @@ export class SpellCaster {
     this.cooldownMax[side] = cd ? cd.max : 1;
     ctx.def = def; ctx.state = {}; ctx.pending = 0; ctx.inFusion = false;
     this.loadout[side] = id;
+    // a two-handed item takes over the other hand's trigger: end that hand's cycle (ward, charge loop) now
+    if (def.twoHanded) { const o = this.ctx[OTHER[side]]; if (o.active) this._cancel(o); o.pending = 0; }
     ctx.hand = this.provider.hands[side] || null; ctx.otherHand = this.provider.hands[OTHER[side]] || null;
     if (def.equip) this._call(def.equip, ctx);
     if (ctx.hand && ctx.hand.haptic) ctx.hand.haptic(0.2, 25);
@@ -207,7 +209,7 @@ export class SpellCaster {
       if (def.update) this._call(def.update, ctx, dt);
       // a two-handed item on the other hand owns this hand's trigger
       const otherDef = this.ctx[OTHER[side]].def;
-      if (otherDef && otherDef.twoHanded && !def.twoHanded) continue;
+      if (otherDef && otherDef.twoHanded && !def.twoHanded) { if (ctx.active) this._cancel(ctx); ctx.pending = 0; continue; }
       const trig = hand.buttons && hand.buttons.trigger;
       if (!trig) continue;
       if (ctx.inFusion) { if (!trig.pressed) ctx.inFusion = false; continue; }
@@ -239,6 +241,10 @@ export class SpellCaster {
       } else {
         this._release(ctx);
       }
+    }
+    // an armed fusion dies with a menu / death / a severed arm (it must not cast from a blocked hand)
+    if (this.fusion && (blocked || this.owner.handDisabled?.left > 0 || this.owner.handDisabled?.right > 0)) {
+      this._fizzle(this.ctx.right, 'fusion'); this.fusion = null;
     }
     if (this.fusion) this._updateFusion(dt);
   }
@@ -347,6 +353,7 @@ export class SpellCaster {
     if (!R.def || !L.def || R.def.kind !== 'spell' || L.def.kind !== 'spell' || R.inFusion || L.inFusion) return;
     const tr = hands.right?.buttons?.trigger, tl = hands.left?.buttons?.trigger;
     if (!tr || !tl || !this._handsTogether()) return;
+    if (this.cooldowns.right > 0 || this.cooldowns.left > 0) return;   // fusions respect both hands' cooldowns
     const g = this.game, now = g.time.now;
     if (tr.fresh && tl.fresh) {
       if (R.active) this._cancel(R);
@@ -372,6 +379,10 @@ export class SpellCaster {
     R.pending = L.pending = 0;
     const fdef = this.spells.findFusion(R.def.id, L.def.id);
     if (!fdef) { this._press(R); this._press(L); return; }
+    if (this.cooldowns.right > 0 || this.cooldowns.left > 0) {
+      // swallow both triggers so they do not fall through to single casts
+      this._fizzle(R, 'cooldown'); this._fizzle(L, 'cooldown'); R.inFusion = L.inFusion = true; return;
+    }
     const cost = typeof fdef.costFor === 'function' ? fdef.costFor(R.def, L.def) : (fdef.cost || 0);
     const o = this.owner;
     const can = cost <= 0 || o.infiniteMana || o.mana === undefined || o.mana >= cost;

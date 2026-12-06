@@ -206,6 +206,10 @@ export class Spells {
       this.localCaster.setSpell(left ? 'right' : 'left', 'ward');
     }
     g.events?.on?.('kill', (e) => { if (e && e.target === g.player) this.localCaster?.cancelAll(); });
+    // long-lived spell entities (meteor sky mood, tornados, rift blades, pillars, wells, remote wards) must not
+    // leak into the next mode: Modes does not clear spells itself
+    g.events?.on?.('mode:end', () => this.clear());
+    g.events?.on?.('mode:start', () => this.clear());
   }
 
   createCaster(owner, provider, opts = {}) {
@@ -243,12 +247,29 @@ export class Spells {
 
   /** Remove every live spell entity (mode change / reset). */
   clear() {
-    for (const c of this.casters) c.cancelAll();
+    for (const c of this.casters) {
+      c.cancelAll();
+      // cooldowns and pending fusion windows do not carry over either
+      c.cooldowns.left = c.cooldowns.right = 0; c._cdEnd.clear();
+      for (const s of ['left', 'right']) { c.ctx[s].pending = 0; c.ctx[s].inFusion = false; }
+    }
     this.effects.clear();
     for (const w of this.wards.slice()) w.dispose();
     this.wards.length = 0;
     this.summons.clear();
+    this._remote.clear();
     if (this._meteorMood > 0) { this._meteorMood = 0; this.game.sky?.setMood?.(this._prevMood || 'dusk', 1); }
+  }
+
+  /**
+   * Forget a (remote) owner: lower its wards and drop its replay contexts and summons entry. Net calls this
+   * when a peer leaves or the session ends (their 'OFF' cast will never arrive).
+   */
+  forgetOwner(owner) {
+    if (!owner) return;
+    for (const w of this.wards.slice()) if (w.owner === owner) w.lower();
+    this._remote.delete(owner);
+    this.summons.delete(owner);
   }
 
   stats() { return { ms: this._ms, casters: this.casters.length, effects: this.effects.list.length, wards: this.wards.length, fx: this.fx.stats() }; }

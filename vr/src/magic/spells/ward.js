@@ -86,7 +86,7 @@ export class Ward {
   lower() { if (!this.lowered) { this.lowered = true; this.lowerT = 0; } }
   update(dt) {
     this.age += dt;
-    if (this.age > this.life) this.lower();
+    if (this.age > this.life || this.owner?.disposed) this.lower();   // disposed: a remote that left mid-hold
     if (this.lowered) { this.lowerT += dt; if (this.lowerT > 0.12) return false; }
     this._place(dt);
     this._syncBody(false);

@@ -19,7 +19,11 @@ export class Physics {
     this.world = null;
     this.eq = null;
     this.owners = new Map();          // collider.handle -> owner object
-    this.forceEvents = [];            // reused buffers: [h1, h2, impulse, dirx, diry, dirz] flattened
+    this.forceEvents = [];            // reused buffers: [h1, h2, impulse] flattened
+    // one closure for the whole session (no per-step / per-event allocation); impulse = force * dt (N·s)
+    this._onForceEv = (ev) => {
+      this.forceEvents.push(ev.collider1(), ev.collider2(), ev.totalForceMagnitude() * this.world.timestep);
+    };
     this.collisionEvents = [];        // [h1, h2, started]
     this.stepCount = 0;
     this.lastStepMs = 0;

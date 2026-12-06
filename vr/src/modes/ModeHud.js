@@ -2,7 +2,9 @@
 // boss / rival health bar with part segments. Self-contained so src/ui needs no boss-bar API:
 //   flat mode: DOM inside #hud-root (hidden automatically in XR by the UI stylesheet)
 //   XR:        one canvas panel ~3 m ahead, 13°–25° above the eye line, following head yaw lazily (1 draw call, no depth test),
-//              fading out while a menu panel is open. Redrawn only when its content changes (max 10 Hz).
+//              fading out while a menu panel is open. Redrawn only when its content changes (max 10 Hz). While the boss
+//              itself fills that band (Colossus cores 8-9 m up, the serpent's coils), the panel dips out and back in
+//              6°–14° BELOW the eye line instead, so it never draws over the weak points the player is aiming at.
 // API: hud.set({ title, sub, lives:{n,max}|null, score:{left:{name,wins,max}, right:{...}}|null, timer: seconds|null })
 //      hud.setBoss(actor|null, { name, color })   (actor.boss = {name,hp,maxHp,phase,parts[]} is used when present)
 //      hud.reset()   hud.update(dt)   hud.state() (debug/tests)
@@ -36,7 +38,7 @@ const CSS = `
 `;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const W = 900, H = 236, MPP = 0.002;      // 1.8 m wide at 3 m ≈ 33°: glanceable above the eye line
+const W = 900, H = 256, MPP = 0.002;      // 1.8 m wide at 3 m ≈ 33°: glanceable above the eye line
 
 export class ModeHud {
   constructor(game) {
@@ -45,6 +47,7 @@ export class ModeHud {
     this.bossActor = null; this.bossOpts = null;
     this._sig = ''; this._redrawT = 0;
     this._yaw = 0; this._vis = 0; this._frame = -1; this._lastReal = 0; this._deadTicks = 0; this._snap = true;
+    this._low = 0; this._lowHold = 0; this._lowTarget = 0; this._hM = 0;      // 0 = above the eye line .. 1 = below
     this.plane = null; this.dom = null;
   }
 
@@ -152,6 +155,17 @@ export class ModeHud {
     const sig = JSON.stringify(m);
     const xr = this.game.rig.isXR;
     const show = !!(m.title || m.sub || m.boss);
+    // a boss whose body spans the panel's band above the eye line (10°..27°) pushes the panel below it
+    // (switches down at once, back up only after 2.5 s clear, so it does not bounce while the boss moves)
+    let low = false;
+    const h = this.game.rig.head, b = this.bossActor;
+    if (xr && b && b.alive !== false && b.position && h) {
+      const d = Math.max(1, Math.hypot(b.position.x - h.x, b.position.z - h.z));
+      const topY = Math.max(b.position.y + (b.height || 0), (b.center ? b.center.y : b.position.y) + (b.radius || 0));
+      low = Math.atan2(topY - h.y, d) > 0.17 && Math.atan2(b.position.y - h.y, d) < 0.47;
+    }
+    this._lowHold = low ? 2.5 : Math.max(0, this._lowHold - 0.1);
+    this._lowTarget = this._lowHold > 0 ? 1 : 0;
     this.plane.group.visible = xr && (show || this._vis > 0.02);
     this._show = show;
     if (sig === this._sig && xr === this._wasXR) return;
@@ -238,14 +252,17 @@ export class ModeHud {
           const x = x0 + i * (pw + 12);
           ctx.globalAlpha = p.alive ? 1 : 0.35;
           bar(ctx, x, y + 78, pw, 12, p.alive ? p.frac : 0, ['#e0a030', '#fff0a0']);
-          ctx.font = font(18, '700'); ctx.fillStyle = C.ink; ctx.textAlign = 'center';
+          ctx.font = font(20, '700'); ctx.fillStyle = C.ink; ctx.textAlign = 'center';
+          ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 4;
           ctx.fillText(fit(ctx, p.name, pw), x + pw / 2, y + 102);
+          ctx.shadowBlur = 0;
           ctx.globalAlpha = 1;
         });
       }
     }
     pl.end();
-    pl.mesh.position.y = usedH * MPP * 0.5;       // anchor the bottom edge (the bar nearest to the eye line stays put)
+    this._hM = pl.usedH * MPP;                    // edge anchoring per placement: see _preRender
+    pl.mesh.position.y = this._hM * 0.5 * (1 - 2 * this._low);
   }
 
   /** Per-frame placement (real time, also while paused): called from the mesh's onBeforeRender. */
@@ -258,13 +275,22 @@ export class ModeHud {
     const menu = g.ui?.isMenuOpen?.() ? 1 : 0;
     const target = this._show && rig.isXR && !menu ? 1 : 0;
     this._vis += (target - this._vis) * Math.min(1, dt * 8);
-    pl.material.opacity = this._vis;
+    // above <-> below the eye line: glide linearly, invisible half-way (never sweeps across the centre of view)
+    const lt = this._lowTarget;
+    if (this._snap || this._vis < 0.03) this._low = lt;
+    else this._low += Math.sign(lt - this._low) * Math.min(Math.abs(lt - this._low), dt * 2.5);
+    const k = this._low;
+    pl.material.opacity = this._vis * (1 - Math.sin(Math.PI * k));
     let dy = rig.headYaw - this._yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     if (this._snap || this._vis < 0.03) { this._snap = false; this._yaw = rig.headYaw; }
     else this._yaw += dy * Math.min(1, dt * (Math.abs(dy) > 0.6 ? 5 : 1.8));
     const h = rig.head;
-    pl.group.position.set(h.x - Math.sin(this._yaw) * 3, h.y + 0.7, h.z - Math.cos(this._yaw) * 3);
-    pl.group.rotation.set(0.28, this._yaw, 0, 'YXZ');
+    // high: bottom edge 0.7 m above the eye (the boss bar nearest the eye line), tilted down toward the eye;
+    // low: top edge 0.3 m below the eye (title nearest the eye line, 6°-14° down: clear of the HUD toasts at ~17° down),
+    // tilted up toward it
+    pl.group.position.set(h.x - Math.sin(this._yaw) * 3, h.y + 0.7 - 1.0 * k, h.z - Math.cos(this._yaw) * 3);
+    pl.group.rotation.set(0.28 - 0.56 * k, this._yaw, 0, 'YXZ');
+    pl.mesh.position.y = this._hM * 0.5 * (1 - 2 * k);
   }
 }

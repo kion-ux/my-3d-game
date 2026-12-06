@@ -178,7 +178,7 @@ H.run('modes', async () => {
       await adv(4.5);
       s = await M(() => window.__mt.mode());
       H.assert(s.wave === 6 && s.state === 'fight' && s.hud.title === '最終波', `boss wave (${s.wave} ${s.state})`);
-      H.assert(s.enemies >= 1 && s.hud.boss && s.hud.boss.frac === 1, 'boss spawned with a health bar');
+      H.assert(s.enemies >= 1 && s.hud.boss && s.hud.boss.frac === 1, `boss spawned with a health bar (enemies ${s.enemies}, boss ${JSON.stringify(s.hud.boss)})`);
       await M(() => { const m = window.__mt.g.modes.current; m.boss.damage((m.boss.boss?.hp ?? m.boss.hp) * 0.4, 'impact', window.__mt.g.player); });
       await M(() => window.__mt.render(true)); await t.step(3); await t.shot('modes-pve-boss'); await M(() => window.__mt.render(false));
       s = await M(() => window.__mt.mode());

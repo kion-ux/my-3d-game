@@ -37,6 +37,13 @@ const BUILTIN = [['golem', Golem], ['guardian', Guardian], ['brute', Brute], ['w
   ['knight', Knight], ['knight.shield', ShieldProp], ['shaman', Shaman], ['dummy', Dummy]];
 
 const MAX_ACTORS = 72;
+// debris that keeps its sculpted chunk look (see adoptChunk)
+const GHOST_MAX = 360;          // chunk instances lent to debris at most (oldest go back to plain hulls first)
+const GHOST_RESERVE = 200;      // stone instances always kept free for new actors
+const GHOST_COOL = 1.6;         // s: crack glow of torn-off chunks cools down over this time
+const GHOST_FAR2 = 22 * 22;     // m^2: after GHOST_OLD s, debris this far from the eye goes back to a plain hull
+const GHOST_OLD = 30;
+const _gv = new THREE.Vector3(), _gs = new THREE.Vector3(), _gm = new THREE.Matrix4();
 
 export class Actors {
   constructor(game) {
@@ -48,11 +55,13 @@ export class Actors {
     this.cc = null;
     this.aiMs = 0; this._warned = new Set();
     this._dead = [];
+    this.ghosts = []; this._ghostOf = new Map();
   }
 
   init(scene) {
     const g = this.game, lib = this.lib;
     this.renderer.init(scene);
+    this.renderer.onStarve = () => this._evictGhost();
     this.cc = g.physics.createCharacterController(0.02);
     this._pv = new WeakMap();            // debris position object -> last-step velocity (see isShove)
     // shared glow shapes
@@ -101,6 +110,8 @@ export class Actors {
   clear() {
     for (const a of this.list) { try { a.dispose(); } catch (e) { this.game.reportError('actors.clear', e); } }
     this.list.length = 0;
+    for (const e of this.ghosts) this._dropGhost(e);
+    this.ghosts.length = 0;
   }
 
   update(dt) {
@@ -131,6 +142,98 @@ export class Actors {
     const list = this.list;
     for (let i = 0; i < list.length; i++) { const a = list[i]; if (a.alive) a.postStep(dt); }
     if (list.length) this._trackPieces(dt);
+    if (this.ghosts.length) this._updateGhosts(dt);
+  }
+
+  // ---- debris that keeps the chunk's look ---------------------------------------------------------------------
+  // A detached chunk becomes a physical piece (pieces.spawnConvex with the chunk's hull), but the piece renderer only
+  // knows flat hulls of <= 24 points with a generic pattern. So the chunk's own sculpted instance (moss, wood grain,
+  // cracks, char) is lent to the piece: it follows the piece's body every step (after pieces.postStep), the piece's
+  // hull is drawn at ~zero size (piece.vis), and the crack glow cools down instead of vanishing. The instance goes
+  // back to the pool (and the hull comes back) when the piece is removed, fades out, is sliced / shattered, under
+  // pool pressure, or when old debris lies far away.
+  /** Called by ChunkRig.detach for a stone chunk that just became `p`. True = the instance now follows the piece. */
+  adoptChunk(p, c, sc, rig) {
+    const r = this.renderer, sh = p.shape;
+    if (!sh || c.inst < 0 || !(p.rb >= 0) || r.nFree[0] < GHOST_RESERVE) return false;
+    if (this.ghosts.length >= GHOST_MAX) this._evictGhost();
+    const k = c.glow * rig.glowLevel;
+    const e = {
+      p, inst: c.inst, sc, ox: sh.ox, oy: sh.oy, oz: sh.oz, t: 0, key: -1, dead: false, cool: 0,
+      a0: c.mat + 8 * Math.round(c.moss * 3), char0: Math.round(Math.min(1, rig.char) * 7), tint: c.tint, seed: c.seed,
+      gr: rig.glowColor.r * k, gg: rig.glowColor.g * k, gb: rig.glowColor.b * k, px: NaN, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, qw: 0,
+    };
+    e.cool = e.gr + e.gg + e.gb > 0.003 ? 1 : 0;
+    this.ghosts.push(e); this._ghostOf.set(p, e);
+    p.vis = 0.001;                                             // hide the hull (it keeps colliding as before)
+    this.game.pieces?.renderer?.setMatrix?.(p);
+    this._ghostPose(e); this._ghostColor(e);
+    return true;
+  }
+
+  /** Give a piece's chunk instance back (the piece keeps living with its plain hull). */
+  releaseChunk(p) { const e = this._ghostOf.get(p); if (e) this._dropGhost(e); }
+
+  _ghostPose(e) {
+    const p = e.p, q = p.quaternion, x = p.position;
+    if (x.x === e.px && x.y === e.py && x.z === e.pz && q.x === e.qx && q.y === e.qy && q.z === e.qz && q.w === e.qw) return;
+    e.px = x.x; e.py = x.y; e.pz = x.z; e.qx = q.x; e.qy = q.y; e.qz = q.z; e.qw = q.w;
+    _gv.set(e.ox, e.oy, e.oz).applyQuaternion(q);            // the piece's origin is the hull centroid
+    _gv.subVectors(x, _gv);
+    this.renderer.setMatrix(0, e.inst, _gm.compose(_gv, q, _gs.set(e.sc, e.sc, e.sc)));
+  }
+
+  _ghostColor(e) {
+    const p = e.p;
+    const ch = Math.max(e.char0, Math.round(Math.min(1, p.char || 0) * 7)), fr = Math.round(Math.min(1, p.frozen || 0) * 7);
+    const wb = (p.wet || 0) > 0.5 ? 1 : (p.burning || 0) > 0 ? 2 : 0;
+    const key = ch * 64 + fr * 4 + wb;
+    if (key === e.key) return;
+    e.key = key;
+    this.renderer.setColor(0, e.inst, e.tint.r, e.tint.g, e.tint.b, e.a0 + 32 * fr + 256 * ch + 2048 * wb);
+  }
+
+  _dropGhost(e) {
+    if (e.dead) return;
+    e.dead = true;
+    this._ghostOf.delete(e.p);
+    this.renderer.setGlow(e.inst, 0, 0, 0, e.seed);
+    this.renderer.release(0, e.inst);
+    const p = e.p;
+    if (p.alive && !p.fading && p.rb >= 0) { p.vis = 1; this.game.pieces?.renderer?.setMatrix?.(p); }
+    e.p = null;
+  }
+
+  /** Oldest debris goes back to a plain hull (pool pressure / cap). */
+  _evictGhost() {
+    for (const e of this.ghosts) if (!e.dead) { this._dropGhost(e); return true; }
+    return false;
+  }
+
+  _updateGhosts(dt) {
+    const gs = this.ghosts, r = this.renderer, eye = this.game.rig?.head;
+    let w = 0;
+    for (let i = 0; i < gs.length; i++) {
+      const e = gs[i];
+      if (!e.dead) {
+        const p = e.p;
+        e.t += dt;
+        if (!p.alive || p.fading || !(p.rb >= 0) || p.vis !== 0.001) this._dropGhost(e);
+        else if (e.t > GHOST_OLD && eye && p.position.distanceToSquared(eye) > GHOST_FAR2) this._dropGhost(e);
+        else {
+          this._ghostPose(e);
+          this._ghostColor(e);
+          if (e.cool) {
+            const k = e.t < GHOST_COOL ? (1 - e.t / GHOST_COOL) ** 2 : 0;
+            r.setGlow(e.inst, e.gr * k, e.gg * k, e.gb * k, e.seed);
+            if (k === 0) e.cool = 0;
+          }
+        }
+      }
+      if (!e.dead) gs[w++] = e;
+    }
+    gs.length = w;
+    while (r.nFree[0] < GHOST_RESERVE && this._evictGhost()) { /* free instances for new actors */ }
   }
 
   // ---- debris bookkeeping -------------------------------------------------------------------------------------

@@ -250,6 +250,8 @@ export class ChunkRig {
         if (owner) piece.thrower = owner;
         this.sys.trackPiece(piece, linvel);
         if (this.frost > 0.3 && 'frozen' in piece) piece.frozen = Math.min(1, this.frost);
+        // the debris keeps this chunk's sculpted look: its instance follows the piece (Actors.adoptChunk)
+        if (this.sys.adoptChunk?.(piece, c, sc, this)) { c.inst = -1; return piece; }
       } else piece = null;
     }
     this.r.release(c.layer, c.inst);

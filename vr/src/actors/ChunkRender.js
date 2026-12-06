@@ -271,6 +271,7 @@ export class ChunkRenderer {
     this.uFog = { value: new THREE.Vector2(60, 200) };
     this.data = null; this.dataTex = null;
     this._warned = false;
+    this.onStarve = null;
   }
 
   init(scene) {
@@ -345,6 +346,7 @@ export class ChunkRenderer {
 
   /** Allocate an instance for a library entry. Returns the instance id or -1 (pool exhausted). */
   alloc(L, entry) {
+    if (this.nFree[L] <= 0 && L === 0) this.onStarve?.();      // debris lent a chunk instance gives it back
     if (this.nFree[L] <= 0) {
       if (!this._warned) { this._warned = true; console.warn('[actors] chunk instance pool exhausted'); }
       return -1;

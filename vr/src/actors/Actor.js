@@ -30,7 +30,7 @@ const CC_GROUPS = groups(GROUP.ACTOR, GROUP.TERRAIN | GROUP.STATIC);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _d = new THREE.Vector3();
 const _mv = { x: 0, y: 0, z: 0 }, _out = { x: 0, y: 0, z: 0 }, _next = { x: 0, y: 0, z: 0 };
 const _plane = new THREE.Plane();
-const _qi = new THREE.Quaternion(), _nl = new THREE.Vector3(), _cw = new THREE.Vector3();
+const _qi = new THREE.Quaternion(), _nl = new THREE.Vector3(), _cw = new THREE.Vector3(), _nv = new THREE.Vector3();
 const SEVER_TOL = 0.012;          // m (x scale): the plane must bite this deep into both sides of a chunk to cross it
 let _lo = 0, _hi = 0;
 /**
@@ -55,7 +55,11 @@ function outsideBlade(c, hit, S, slack = 0) {
   return _cw.distanceTo(hit.center) > (hit.radius || 0) + rc + slack;
 }
 const EMBER = { dir: new THREE.Vector3(0, 1, 0), spread: 0.8, speed: [0.4, 1.4], size: [0.05, 0.12], life: [0.5, 1.1] };
+// burning: flames sized to the actor (size rewritten per emit), wet: drips running off the body
+const BURN = { dir: new THREE.Vector3(0, 1, 0), spread: 0.35, speed: [0.5, 1.4], size: [0.2, 0.4], life: [0.35, 0.7] };
+const DRIP = { dir: new THREE.Vector3(0, -1, 0), spread: 0.2, speed: [0.3, 0.9], size: [0.05, 0.09], life: [0.35, 0.7] };
 let NEXT_ID = 1;
+const NUM_GAP = 0.45;             // s: rapid hits on one target (lightning arc ticks, frost spray) merge into one number
 
 export class Actor {
   /** Stats shared by every instance of a type (subclasses: static def = { ...Actor.def, ... }). */
@@ -111,6 +115,7 @@ export class Actor {
     this.lastDamageTime = -99; this.lastAttacker = null; this.lastHitDir = new THREE.Vector3();
     this.killer = null; this.deathType = null; this.deadT = 0; this._cutPending = 0; this._shattered = false;
     this._dot = false; this._dotAcc = 0; this._dotT = 0; this._eliteT = Math.random();
+    this._numAcc = 0; this._numType = null; this._numLastT = -9;
     this.body = null; this.collider = null; this.owner = { kind: 'actorPart', combatant: this, part: null };
     this.rig = null;
   }
@@ -301,20 +306,41 @@ export class Actor {
       if (g.worldFX) g.worldFX.damage(this, 6 * dt, 'fire', st.burnSource || null, null, null); else this.damage(6 * dt, 'fire', st.burnSource, null, null, true);
       this._dot = false;
       if (!this.alive) return;
-      this.charLevel = Math.min(1, this.charLevel + dt * 0.12);
-      if (Math.random() < dt * 9) { _v.copy(this.center); _v.x += (Math.random() - 0.5) * this.radius * 2; _v.y += (Math.random() - 0.3) * this.height * 0.6; _v.z += (Math.random() - 0.5) * this.radius * 2; g.particles?.emit?.('fire', _v, 1, EMBER); }
+      this.charLevel = Math.min(1, this.charLevel + dt * 0.22);
+      // flames licking off the whole body (~24/s, sized to the actor so a burning brute reads at range), sparks, smoke
+      let nf = dt * 24, n = nf | 0;
+      if (Math.random() < nf - n) n++;
+      if (n > 0) {
+        nf = clamp(Math.sqrt(this.radius * this.height) / 0.85, 0.6, 3);
+        BURN.size[0] = 0.18 * nf; BURN.size[1] = 0.38 * nf;
+        for (; n > 0; n--) { this._bodyPoint(_v); g.particles?.emit?.('fire', _v, 1, BURN); }
+      }
+      if (Math.random() < dt * 5) { this._bodyPoint(_v); g.particles?.emit?.('ember', _v, 1, EMBER); }
+      if (this.charLevel > 0.3 && Math.random() < dt * 1.5) { this._bodyPoint(_v); _v.y += this.height * 0.25; g.particles?.emit?.('smoke', _v, 1); }
     }
     if (st.frozen > 0) st.frozen = Math.max(0, st.frozen - dt);
     if (st.shock > 0) { st.shock = Math.max(0, st.shock - dt); if (Math.random() < dt * 14) g.particles?.burst?.('shockHit', this.center, 0.25); }
-    if (st.wet > 0) st.wet = Math.max(0, st.wet - dt * 0.1);
+    if (st.wet > 0) {
+      st.wet = Math.max(0, st.wet - dt * 0.1);
+      if (st.wet > 0.3 && Math.random() < dt * 6) { this._bodyPoint(_v); g.particles?.emit?.('water', _v, 1, DRIP); }
+    }
     if (this.barrier > 0) {
       this.barrier -= dt;
       if (Math.random() < dt * 3) g.vfx?.ring?.(this.center, null, { color: 0xffe9a8, radius: this.radius * 2.2, life: 0.45, width: 0.06 });
     }
     const t = g.terrain;
     if (t && !this.def.flying && t.isWater(this.position.x, this.position.z) && this.position.y < t.waterLevel + 0.2) { st.wet = 1; st.burn = 0; }
-    // damage-over-time numbers (accumulated)
+    // merged hit numbers of a rapid burst, then damage-over-time numbers (accumulated)
+    if (this._numAcc > 0 && g.time.now - this._numLastT >= NUM_GAP) this._flushNumber();
     if (this._dotAcc >= 1) { this._dotT += dt; if (this._dotT > 0.6) { this._number(this._dotAcc, 'fire', 0.18); this._dotAcc = 0; this._dotT = 0; } }
+  }
+
+  /** Random point near the body surface (status particles: inside the body they would be hidden by the chunks). */
+  _bodyPoint(out) {
+    const a = Math.random() * 6.2832, r = this.radius * (0.8 + Math.random() * 0.3);
+    out.copy(this.center);
+    out.x += Math.cos(a) * r; out.y += (Math.random() - 0.4) * this.height * 0.75; out.z += Math.sin(a) * r;
+    return out;
   }
 
   _applyElite(e = this.elite) {
@@ -354,7 +380,7 @@ export class Actor {
     this.flinch.multiplyScalar(Math.exp(-dt * 9));
     const st = this.status;
     const frost = this.eliteLook === 'freezing' ? 0.45 : clamp(st.frozen * 0.6, 0, 1);
-    this.rig.setState(frost, this.charLevel, this.hitFlash, st.wet > 0.3 ? 1 : 0);
+    this.rig.setState(frost, this.charLevel, this.hitFlash, st.wet > 0.3 ? 1 : 0, st.burn > 0 ? 1 : 0);
   }
 
   // ------------------------------------------------------------------ telekinesis (held -> thrown)
@@ -476,15 +502,45 @@ export class Actor {
       g.particles?.burst?.(this.def.hitBurst, at, clamp(amount / 40, 0.25, 0.9));
       g.audio?.play?.(this.def.hitSound, at, { volume: clamp(amount / 40, 0.25, 0.8), pitch: 0.9 + Math.random() * 0.3 });
       g.events.emit('damage', { target: this, amount, type, source, point });
-      if (local) this._number(amount, type, amount >= 30 ? 0.34 : 0.24);
+      if (local) this._hitNumber(amount, type);
       this.onHit(amount, type, source);
     } else if (local) this._dotAcc += amount;
     if (this.hp <= 0) this.die(source, type);
     return amount;
   }
 
+  /**
+   * Damage number for a hit: the first hit of a burst shows at once; follow-up hits within NUM_GAP add up and show
+   * as ONE number per NUM_GAP (flushed by _updateStatus / on death), so a 0.09 s arc tick no longer stacks a dozen
+   * overlapping digits above the target. Big hits and a change of damage type show at once.
+   */
+  _hitNumber(amount, type) {
+    const now = this.game.time.now;
+    if (this._numAcc > 0 && (type !== this._numType || amount >= 30)) this._flushNumber();
+    if (amount >= 30 || (this._numAcc === 0 && now - this._numLastT >= NUM_GAP)) {
+      this._numLastT = now;
+      this._number(amount, type, amount >= 30 ? 0.34 : 0.24);
+      return;
+    }
+    this._numAcc += amount; this._numType = type;
+  }
+
+  _flushNumber() {
+    const a = this._numAcc;
+    this._numAcc = 0; this._numLastT = this.game.time.now;
+    if (a > 0) this._number(a, this._numType, a >= 30 ? 0.34 : 0.24);
+  }
+
   _number(amount, type, size) {
     _v3.copy(this.center); _v3.y = this.position.y + this.height + 0.25;
+    const eye = this.game.rig?.head;
+    if (eye) {
+      // successive numbers alternate left / right of the target (as seen from the eye; the text grows with distance)
+      _nv.subVectors(_v3, eye); const dist = Math.hypot(_nv.x, _nv.z) || 1;
+      this._numSide = this._numSide > 0 ? -1 : 1;
+      const k = (this._numSide * 0.5 * size * clamp(dist / 5, 1, 3.5)) / dist;
+      _v3.x -= _nv.z * k; _v3.z += _nv.x * k;
+    }
     this.game.vfx?.floatText?.(_v3, Math.max(1, Math.round(amount)), DMG_COLORS[type] || '#ffffff', size);
   }
 
@@ -691,6 +747,7 @@ export class Actor {
     const g = this.game;
     this.alive = false; this.hp = 0;
     this.killer = source; this.deathType = type; this.deadT = 0;
+    if (this._numAcc > 0) this._flushNumber();          // the killing burst still shows its total
     this.held = null;                                 // telekinesis drops dead targets by itself
     if (!this.isProp) {
       const e = { target: this, source, type, victim: this, killer: source, actorType: this.type, elite: this.elite };

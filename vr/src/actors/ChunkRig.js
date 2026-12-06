@@ -45,7 +45,7 @@ export class ChunkRig {
     this.scale = actor.scale || 1;
     this.bones = []; this.chunks = []; this.parts = []; this.solvers = [];
     this.root = this.bone('root', null, 0, 0, 0);
-    this.frost = 0; this.char = 0; this.flash = 0; this.wet = 0;
+    this.frost = 0; this.char = 0; this.flash = 0; this.wet = 0; this.burn = 0;
     this.glowColor = new THREE.Color(1, 0.45, 0.1);   // crack glow colour (stone layer)
     this.glowLevel = 1;                               // global multiplier (animated: pulses, wind-ups, death fade)
     this.dirty = true;                                // instance colours need rewriting
@@ -171,18 +171,20 @@ export class ChunkRig {
       r.setColor(1, c.inst, c.tint.r * k, c.tint.g * k, c.tint.b * k, c.mode + c.seed * 0.9);
       return;
     }
-    const wet = 1 - 0.28 * this.wet;
-    const a = c.mat + 8 * Math.round(c.moss * 3) + 32 * Math.round(Math.min(1, this.frost) * 7) + 256 * Math.round(Math.min(1, this.char) * 7) + Math.min(0.95, this.flash);
-    r.setColor(0, c.inst, c.tint.r * wet, c.tint.g * wet, c.tint.b * wet, a);
+    // wet / burning: the shader darkens, cools and glosses the surface (sheen + running streaks) or lets embers crawl
+    // over it, so the tint stays as is (2048 x 0 dry, 1 wet, 2 burning; the two exclude each other)
+    const wb = this.wet > 0.5 ? 2048 : this.burn > 0.5 ? 4096 : 0;
+    const a = c.mat + 8 * Math.round(c.moss * 3) + 32 * Math.round(Math.min(1, this.frost) * 7) + 256 * Math.round(Math.min(1, this.char) * 7) + wb + Math.min(0.95, this.flash);
+    r.setColor(0, c.inst, c.tint.r, c.tint.g, c.tint.b, a);
     const k = c.glow * this.glowLevel;
     r.setGlow(c.inst, this.glowColor.r * k, this.glowColor.g * k, this.glowColor.b * k, c.seed);
   }
 
   /** Status tints (0..1). Marks colours dirty only on a visible change. */
-  setState(frost, char, flash, wet = 0) {
-    const f = Math.round(Math.min(1, frost) * 7), ch = Math.round(Math.min(1, char) * 7), fl = Math.round(Math.min(0.95, flash) * 20), w = Math.round(wet * 4);
+  setState(frost, char, flash, wet = 0, burn = 0) {
+    const f = Math.round(Math.min(1, frost) * 7), ch = Math.round(Math.min(1, char) * 7), fl = Math.round(Math.min(0.95, flash) * 20), w = Math.round(wet * 4) + (burn > 0.5 ? 8 : 0);
     if (f !== this._f || ch !== this._c || fl !== this._fl || w !== this._w) { this._f = f; this._c = ch; this._fl = fl; this._w = w; this.dirty = true; }
-    this.frost = frost; this.char = char; this.flash = flash; this.wet = wet;
+    this.frost = frost; this.char = char; this.flash = flash; this.wet = wet; this.burn = burn;
   }
   setGlowLevel(v) { if (Math.abs(v - this.glowLevel) > 0.03) { this.glowLevel = v; this.dirty = true; } }
   setGlowColor(color) { this.glowColor.set(color); this.dirty = true; }

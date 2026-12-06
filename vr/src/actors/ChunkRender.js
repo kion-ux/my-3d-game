@@ -9,7 +9,8 @@
 // Instances are pre-created hidden (setColorAt on all, so no program variant appears mid-game) and handed out from
 // a free list; geometries come from the shared ChunkLibrary and are added to a batch the first time they are used.
 //
-// Stone instance colour: rgb = tint, a = mat(0..7) + 8*mossQ(0..3) + 32*frostQ(0..7) + 256*charQ(0..7) + flash(0..0.95)
+// Stone instance colour: rgb = tint, a = mat(0..7) + 8*mossQ(0..3) + 32*frostQ(0..7) + 256*charQ(0..7)
+//                        + 2048*wetBurn(0 dry | 1 wet | 2 burning) + flash(0..0.95)
 // Stone instance data  : rgb = crack glow colour (x intensity), a = per-chunk random seed 0..1   (uActorData texture)
 // Glow instance colour : rgb = emission colour (x intensity), a = mode(0|1|2) + phase(0..0.95)
 import * as THREE from 'three';
@@ -25,6 +26,7 @@ varying vec3 vASculpt;
 varying float vAUp;
 flat varying vec4 vAState;
 flat varying float vAFlash;
+flat varying float vAWet;
 flat varying vec4 vAGlow;
 uniform highp sampler2D uActorData;
 `;
@@ -41,6 +43,7 @@ vASculpt = vec3(1.0, 0.5, 0.0);
   float pa = bc.a + 0.0005;
   float pk = floor(pa);
   vAFlash = clamp(pa - pk - 0.0005, 0.0, 1.0);
+  vAWet = floor(pk / 2048.0); pk -= vAWet * 2048.0;
   float charQ = floor(pk / 256.0); pk -= charQ * 256.0;
   float frostQ = floor(pk / 32.0); pk -= frostQ * 32.0;
   float mossQ = floor(pk / 8.0); pk -= mossQ * 8.0;
@@ -49,7 +52,7 @@ vASculpt = vec3(1.0, 0.5, 0.0);
   vAGlow = texelFetch(uActorData, ivec2(dj % ds, dj / ds), 0);
 }
 #else
-  vAState = vec4(0.0); vAFlash = 0.0; vAGlow = vec4(0.0);
+  vAState = vec4(0.0); vAFlash = 0.0; vAWet = 0.0; vAGlow = vec4(0.0);
 #endif
 `;
 const VERT_BEGIN = /* glsl */`
@@ -68,8 +71,9 @@ varying vec3 vASculpt;
 varying float vAUp;
 flat varying vec4 vAState;
 flat varying float vAFlash;
+flat varying float vAWet;
 flat varying vec4 vAGlow;
-float aCrack = 0.0; float aGloss = 0.0; float aOcc = 1.0;
+float aCrack = 0.0; float aGloss = 0.0; float aOcc = 1.0; float aBurn = 0.0;
 float aHash(vec3 p) {
   p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
   p *= 17.0;
@@ -155,6 +159,15 @@ const FRAG_COLOR = /* glsl */`
   }
   float charA = vAState.w;
   if (charA > 0.0) base = mix(base, vec3(0.03, 0.025, 0.022), clamp(charA * (0.75 + 0.4 * n1), 0.0, 0.95));
+  if (vAWet > 0.5 && vAWet < 1.5) {                         // soaked: darker, cool blue-grey, glossy, slow running streaks
+    float run = smoothstep(0.55, 0.8, aNoise(vec3(lp.x * 26.0, lp.y * 3.0 + uATime * 0.9 + sd * 7.0, lp.z * 26.0)));
+    float wl = dot(base, vec3(0.3, 0.5, 0.2));
+    base = mix(base * 0.55, vec3(0.45, 0.62, 0.9) * wl + vec3(0.02, 0.04, 0.07), 0.45 + 0.2 * run);
+    gloss = max(gloss, 0.55 + 0.3 * run);
+  } else if (vAWet > 1.5) {                                 // burning: thin ember veins crawling up the surface + firelight
+    float en = aNoise(lp * 6.0 + vec3(0.0, -uATime * 1.4, 0.0) + sd * 13.0);
+    aBurn = 0.12 + 0.85 * (1.0 - smoothstep(0.015, 0.075, abs(en - 0.5)));
+  }
   diffuseColor.rgb = base * shade;
   aCrack = crack * smoothstep(0.40, 0.62, n1); aGloss = gloss; aOcc = occ;
 }
@@ -167,6 +180,7 @@ const FRAG_EMISSIVE = /* glsl */`
     totalEmissiveRadiance += vAGlow.rgb * (aCrack * 1.5 * pulse + 0.05 * (1.0 - smoothstep(0.62, 0.95, aOcc)));
   }
   totalEmissiveRadiance += vec3(1.0, 0.9, 0.78) * vAFlash * 0.6;
+  totalEmissiveRadiance += vec3(1.0, 0.36, 0.06) * aBurn * (0.75 + 0.25 * sin(uATime * 11.0 + vAGlow.a * 30.0 + vALocal.y * 5.0));
   vec3 aV = normalize(vViewPosition);
   float rim = pow(1.0 - clamp(dot(normal, aV), 0.0, 1.0), 3.0);
   totalEmissiveRadiance += uASky * rim * (0.16 + aGloss * 0.8) * aOcc;
@@ -279,7 +293,7 @@ export class ChunkRenderer {
         .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOR}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FRAG_EMISSIVE}`);
     };
-    stone.customProgramCacheKey = () => 'magia-actor-chunks-v1';
+    stone.customProgramCacheKey = () => 'magia-actor-chunks-v3';
     // ---- glow material
     const glow = this.glowMaterial = new THREE.ShaderMaterial({
       name: 'actor-glow', vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, vertexColors: true,

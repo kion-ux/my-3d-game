@@ -3,7 +3,7 @@
 //   inferno_jar    劫火壺      bomb: fire blast + 6 burning droplets
 //   spring_glyph   跳ね紋      rune: launch pad on any surface (player via the motion API)
 import * as THREE from 'three';
-import { potion, bomb, rune, makeModel, kit, arsenalOf, forEachCombatant, heal, hurt, shove, burst } from '../lib/index.js';
+import { potion, bomb, rune, makeModel, kit, arsenalOf, forEachCombatant, heal, hurt, shove, burst, NECK_HOLD } from '../lib/index.js';
 
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _L = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
@@ -33,8 +33,8 @@ const bloom = {
     },
   }),
   model: makeModel((b) => {
-    b.flask({ r: 0.042, h: 0.13, y: 0.0, liquid: '#7fe08a', liquidGlow: 0.6, cork: '#6a8a3a' });
-    b.paint('#5ab04a', 0.2, 0.3).cone(0.02, 0.05, [0.015, 0.15, 0], [0, 0, -0.6], 5);       // leaf on the cork
+    b.flask({ r: 0.042, liquid: '#7fe08a', liquidGlow: 0.6, cork: '#6a8a3a' });          // NECK_HOLD (potion archetype)
+    b.paint('#5ab04a', 0.2, 0.3).cone(0.016, 0.045, [0.012, 0.238, 0], [0, 0, -0.6], 5);    // leaf on the cork
   }),
 };
 
@@ -46,7 +46,7 @@ const jar = {
   id: 'inferno_jar',
   costMode: 'cast',
   ...bomb({
-    base: 9, gain: 1.6, maxSpeed: 26, wick: [0, 0.13, 0],
+    base: 9, gain: 1.6, maxSpeed: 26, wick: [0, 0.24, 0], spawn: [0, 0.2, 0],     // model space (NECK_HOLD below)
     projectile: () => ({
       style: 'rock', radius: 0.14, size: 0.14, gravity: 1, color: '#a8643a', haloColor: '#ff5a1f', emissive: 0.4, life: 8,
       particles: { type: 'ember', rate: 30, size: 0.04, color: '#ff8a2e' },
@@ -68,10 +68,13 @@ const jar = {
       }
     },
   }),
+  // held like a bottle (NECK_HOLD): clay jar below the fist, the fist on its neck, the rag wick above the thumb
+  modelOffset: NECK_HOLD,
   model: makeModel((b) => {
-    b.paint('#a8643a', 0, 0.2).lathe([[0.001, -0.06], [0.05, -0.055], [0.065, -0.01], [0.055, 0.04], [0.03, 0.07], [0.034, 0.085]], [0, 0.02, 0]);
-    b.paint('#ff5a1f', 0.5, 0.3).box(0.08, 0.012, 0.012, [0, 0.03, 0], [0, 0.6, 0]);          // painted flame band
-    b.paint('#d8c8a0', 0.1, 0.05).cyl(0.012, 0.018, 0.05, [0, 0.12, 0], [0.2, 0, 0], 6);       // rag wick
+    b.paint('#a8643a', 0, 0.2).lathe([[0.001, 0], [0.048, 0.004], [0.064, 0.035], [0.06, 0.068], [0.036, 0.09], [0.017, 0.102], [0.016, 0.15],
+      [0.0175, 0.185], [0.023, 0.19], [0.021, 0.197], [0.012, 0.197]], null, null, 16);
+    b.paint('#ff5a1f', 0.5, 0.3).torus(0.0645, 0.005, [0, 0.04, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 24, 5);   // painted flame band
+    b.paint('#d8c8a0', 0.1, 0.05).cyl(0.011, 0.015, 0.05, [0, 0.215, 0], [0.2, 0, 0], 6);      // rag wick
   }),
 };
 function DROP_OPTS(g, authority) {
@@ -113,8 +116,10 @@ const spring = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#3a8a6a', 0, 0.4).rbox(0.07, 0.09, 0.05, 0.35, [0, 0.0, 0.01]);                   // jade handle
-    b.paint('#4aa07a', 0, 0.5).tablet({ w: 0.1, h: 0.1, d: 0.03, rune: '#7df0c2', at: [0, 0, -0.04] });
+    // a stamp: slim jade handle along the fist channel, the rune tablet above the thumb (−Z)
+    b.paint('#3a8a6a', 0, 0.4).rbox(0.034, 0.034, 0.112, 0.45, [0, 0, -0.004]);                 // jade handle
+    b.cyl(0.02, 0.014, 0.016, [0, 0, -0.064], [Math.PI / 2, 0, 0], 10);                          // neck
+    b.paint('#4aa07a', 0, 0.5).tablet({ w: 0.1, h: 0.1, d: 0.03, rune: '#7df0c2', at: [0, 0, -0.087] });
   }),
 };
 

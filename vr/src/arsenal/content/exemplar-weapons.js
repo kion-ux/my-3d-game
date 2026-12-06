@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   melee, bow, gun, shield, shieldSpend, thrown, makeModel, kit, colorOf, desktop, still, lock, locked,
-  startSwing, gripPoint, forEachCombatant, hurt, shove, burst, hitStop, hapticPulse,
+  startSwing, gripPoint, forEachCombatant, hurt, shove, burst, hitStop, hapticPulse, AIM_HOLD, AIM_DESKTOP_PITCH,
 } from '../lib/index.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _r = new THREE.Vector3();
@@ -145,7 +145,8 @@ const hammer = {
 const LONGBOW_TIPS = { top: [0, 0.75, 0.085], bottom: [0, -0.75, 0.085] };
 const longbow = {
   id: 'distant_song_longbow',
-  desktopPitch: -0.9,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // stave upright across the XR target ray, handle in the fist channel
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...bow({
     drawMin: 0.1, drawMax: 0.75, drawTime: 1, top: LONGBOW_TIPS.top, bottom: LONGBOW_TIPS.bottom, restZ: 0.1,
@@ -175,8 +176,8 @@ const longbow = {
   }),
   model: makeModel((b) => {
     b.paint('#c9a25e', 0, 0.35).bow({ height: 1.5, depth: 0.16, r: 0.017, tipR: 0.008, tipColor: '#b08a4a' });
-    b.paint('#5a3a22', 0, 0.1).cyl(0.026, 0.026, 0.13, [0, 0, 0], null, 10);                    // leather grip
-    b.paint('#ffd77a', 0.6, 0.5).sphere(0.012, [0, 0.075, -0.02]);                              // arrow rest gem
+    b.paint('#5a3a22', 0, 0.1).fistRod(-0.045, 0.05, 0.0205);                                   // leather grip wrap
+    b.paint('#ffd77a', 0.6, 0.5).sphere(0.012, [0, 0.1, -0.062]);                               // arrow rest gem
   }),
 };
 
@@ -185,11 +186,12 @@ const longbow = {
 const MARK = { hits: 3, window: 2, damage: 18, dv: 5 };
 const pistol = {
   id: 'azure_flash_pistol',
-  desktopPitch: -1.0,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // barrel along the XR target ray (the shot line), grip in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   ...gun({
-    muzzle: [0, 0.035, -0.2], speed: 95, ammo: 8, reload: 1.2, flick: 2.5, assist: 3,
+    muzzle: [0, 0.087, -0.2], speed: 95, ammo: 8, reload: 1.2, flick: 2.5, assist: 3,
     recoil: [0.03, 0.35, 0.5, 40], sound: 'gun_shot', pitch: 1.35, volume: 0.6, flash: '#9fd8ff',
-    cell: { from: [0, 0.052, 0.02], to: [0, 0.052, -0.12] },
+    cell: { from: [0, 0.106, 0.0], to: [0, 0.106, -0.13] },
     projectile(ctx) {
       const g = ctx.game, st = ctx.state;
       return {
@@ -218,13 +220,20 @@ const pistol = {
       };
     },
   }),
+  // AIM_HOLD frame: barrel −Z, top +Y; the raked grip follows the fist channel, the slide rides above the thumb web
   model: makeModel((b) => {
-    b.paint('#232a36', 0, 0.5).rbox(0.032, 0.11, 0.05, 0.3, [0, -0.04, 0.035], [0.3, 0, 0]);    // grip
-    b.rbox(0.036, 0.045, 0.2, 0.15, [0, 0.025, -0.06]);                                          // frame
-    b.paint('#3a4456', 0, 0.9).cyl(0.012, 0.012, 0.1, [0, 0.025, -0.2], [Math.PI / 2, 0, 0], 10);  // barrel
-    b.paint('#5fb4ff', 0.9, 0.6).cyl(0.007, 0.007, 0.15, [0, 0.052, -0.05], [Math.PI / 2, 0, 0], 8); // cell tube
-    b.paint('#9fd8ff', 0.6, 0.9).torus(0.012, 0.0025, [0, 0.07, -0.13], null);                  // ring sight
-    b.paint('#232a36', 0, 0.5).box(0.006, 0.02, 0.025, [0, -0.012, -0.005]);                    // trigger guard
+    b.paint('#232a36', 0, 0.35).gripFrame((g) => {
+      g.rbox(0.027, 0.033, 0.118, 0.5, [0, 0.002, 0.01]);                                        // grip (in the fist)
+      g.paint('#3a4456', 0, 0.85).rbox(0.031, 0.036, 0.014, 0.4, [0, 0.002, 0.07]);              // butt cap
+    });
+    b.paint('#232a36', 0, 0.45).rbox(0.022, 0.036, 0.05, 0.25, [0, 0.058, -0.052]);              // frame (grip -> slide)
+    b.paint('#2c3442', 0, 0.75).rbox(0.026, 0.03, 0.2, 0.18, [0, 0.087, -0.06]);                 // slide
+    b.paint('#3a4456', 0, 0.9).cyl(0.011, 0.011, 0.04, [0, 0.087, -0.172], [Math.PI / 2, 0, 0], 10); // barrel
+    b.paint('#141820', 0, 0.2).cyl(0.006, 0.006, 0.042, [0, 0.087, -0.172], [Math.PI / 2, 0, 0], 8);  // bore
+    b.paint('#5fb4ff', 0.9, 0.6).cyl(0.0065, 0.0065, 0.15, [0, 0.105, -0.065], [Math.PI / 2, 0, 0], 8); // cell tube
+    b.paint('#9fd8ff', 0.6, 0.9).torus(0.011, 0.0025, [0, 0.118, -0.135], null);                 // ring sight
+    b.paint('#232a36', 0, 0.5).torus(0.019, 0.003, [0, 0.05, -0.083], [Math.PI, Math.PI / 2, 0], Math.PI, 12, 5); // trigger guard
+    b.paint('#3a4456', 0, 0.8).box(0.005, 0.016, 0.006, [0, 0.052, -0.078], [0.4, 0, 0]);       // trigger
   }),
 };
 
@@ -233,7 +242,8 @@ const pistol = {
 // parried (ward hits from blades carry no attacker); the beam impulse is 5×charges m/s (spec 500 ÷ 100).
 const buckler = {
   id: 'afterglow_buckler',
-  desktopPitch: -1.05,                 // desktop: tilt from the arms' upright 'ready' grip toward the aim
+  // the disc faces the XR target ray like the ward (AIM_HOLD); the fist closes on a handle along the fist channel
+  modelOffset: AIM_HOLD, mirrorLeft: true, desktopPitch: AIM_DESKTOP_PITCH,
   ...shield({
     radius: 0.32, offset: 0.1, parrySpeed: 1.5, parryWindow: 0.25, reflectSpeed: 1.5, reflectPower: 1.5, charges: 3,
     thrustSpeed: 2,
@@ -251,7 +261,7 @@ const buckler = {
       const n = ctx.state.charges || 0, c = colorOf(ctx.def);
       for (let i = 0; i < 3; i++) {
         const a = -Math.PI / 2 + (i - 1) * 2.1;
-        gripPoint(ctx, Math.cos(a) * 0.19, Math.sin(a) * 0.19, -0.07, _p);
+        gripPoint(ctx, Math.cos(a) * 0.19, Math.sin(a) * 0.19, -0.1, _p);
         fx.glows.add(_p.x, _p.y, _p.z, i < n ? 0.03 : 0.012, c.r, c.g, c.b, i < n ? 0.95 : 0.25, i < n ? 0.7 : 0);
       }
     },
@@ -263,11 +273,11 @@ const buckler = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#e8d2b0', 0.12, 1).lathe([[0.001, -0.095], [0.12, -0.085], [0.2, -0.07], [0.215, -0.062]], null, [Math.PI / 2, 0, 0], 28); // disc (faces -Z)
-    b.paint('#d8dce4', 0, 1).torus(0.215, 0.012, [0, 0, -0.064], null, Math.PI * 2, 32, 6);    // silver rim
-    b.paint('#ffe6c2', 0.5, 1);
-    for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 2.1; b.oct(0.016, [Math.cos(a) * 0.19, Math.sin(a) * 0.19, -0.075]); }
-    b.paint('#6a4a2a', 0, 0.1).box(0.03, 0.12, 0.03, [0, 0, -0.03]);                           // strap / handle
+    b.paint('#e8d2b0', 0.12, 0.6).lathe([[0.001, -0.12], [0.12, -0.11], [0.2, -0.095], [0.215, -0.087]], null, [Math.PI / 2, 0, 0], 28); // disc (faces -Z)
+    b.paint('#d8dce4', 0, 0.95).torus(0.215, 0.012, [0, 0, -0.089], null, Math.PI * 2, 32, 6);  // silver rim
+    b.paint('#ffe6c2', 0.5, 0.8);
+    for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 2.1; b.oct(0.016, [Math.cos(a) * 0.19, Math.sin(a) * 0.19, -0.1]); }
+    b.shieldMount({ face: -0.107, color: '#6a4a2a' });                                         // handle + standoffs
   }),
 };
 function discharge(ctx) {

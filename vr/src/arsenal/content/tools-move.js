@@ -268,11 +268,15 @@ const bookmarkBlink = {
     });
   },
   model: makeModel((b) => {
-    b.paint('#efe2c8', 0.05, 0.2).box(0.05, 0.17, 0.003, [0, 0.07, -0.02]);                       // card
-    b.paint('#b79cff', 0.8, 0.4).box(0.03, 0.03, 0.0045, [0, 0.11, -0.02], [0, 0, Math.PI / 4]);  // glyph
-    b.paint('#7a5ad0', 0.2, 0.3).box(0.044, 0.004, 0.004, [0, 0.03, -0.02]).box(0.044, 0.004, 0.004, [0, 0.14, -0.02]);
-    b.paint('#9a6ae0', 0.3, 0.3).path([[0, 0.155, -0.02], [0.012, 0.19, -0.02], [-0.006, 0.23, -0.025], [0.01, 0.27, -0.03]], 0.004, 0.003, 4);  // ribbon
-    b.paint('#d8c8ff', 0.6, 0.3).sphere(0.008, [0.01, 0.275, -0.03], null, 8, 6);
+    // the card stands out of the top of the fist (−Z) from a slim clasp the fist closes on; the ribbon trails out of
+    // the bottom of the fist (+Z, under the little finger)
+    b.paint('#8a6a3a', 0, 0.6).cyl(0.009, 0.009, 0.11, [0, 0, -0.005], [Math.PI / 2, 0, 0], 8);   // clasp
+    b.box(0.006, 0.054, 0.008, [0, 0, -0.058]);                                                    // clasp jaw
+    b.paint('#efe2c8', 0.05, 0.2).box(0.003, 0.05, 0.17, [0, 0, -0.145]);                         // card
+    b.paint('#b79cff', 0.8, 0.4).box(0.0045, 0.03, 0.03, [0, 0, -0.185], [Math.PI / 4, 0, 0]);   // glyph
+    b.paint('#7a5ad0', 0.2, 0.3).box(0.004, 0.044, 0.004, [0, 0, -0.105]).box(0.004, 0.044, 0.004, [0, 0, -0.215]);
+    b.paint('#9a6ae0', 0.3, 0.3).path([[0, 0, 0.05], [0.004, -0.012, 0.085], [-0.004, -0.004, 0.12], [0.006, -0.016, 0.155]], 0.004, 0.003, 4);  // ribbon
+    b.paint('#d8c8ff', 0.6, 0.3).sphere(0.008, [0.006, -0.017, 0.16], null, 8, 6);
   }),
 };
 

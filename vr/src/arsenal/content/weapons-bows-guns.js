@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {
   bow, gun, makeModel, kit, desktop, tracked, gripPoint, gripDir, heldPose, show, arsenalOf, burst, glow, hapticPulse,
-  ready, clamp, clamp01, lerp, overlapsPlayer,
+  ready, clamp, clamp01, lerp, overlapsPlayer, AIM_HOLD, AIM_DESKTOP_PITCH,
 } from '../lib/index.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -27,7 +27,8 @@ const RB = { tol: 0.18, tMin: 0.45, tMax: 1.0 };
 const TIPS_S = { top: [0, 0.38, 0.06], bottom: [0, -0.38, 0.06] };
 const shortbow = {
   id: 'ricochet_shortbow',
-  desktopPitch: -0.9,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // stave upright across the XR target ray, handle in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...(() => {
     const base = bow({
@@ -86,16 +87,16 @@ const shortbow = {
         }
         if (st.beat && st.lastT != null) {
           const ph = ((now - st.lastT) / st.beat) % 1;
-          if (ph < 0.2 || ph > 0.92) { gripPoint(ctx, 0, 0, 0, _p); ctx.spells.fx.glows.add(_p.x, _p.y, _p.z, 0.05, 1, 0.7, 0.3, 0.7, 0.8); }
+          if (ph < 0.2 || ph > 0.92) { gripPoint(ctx, 0, 0.105, -0.04, _p); ctx.spells.fx.glows.add(_p.x, _p.y, _p.z, 0.05, 1, 0.7, 0.3, 0.7, 0.8); }
         }
       },
     };
   })(),
   model: makeModel((b) => {
     b.paint('#e8782a', 0.1, 0.5).bow({ height: 0.8, depth: 0.12, r: 0.015, tipR: 0.008, tipColor: '#c8a050' });
-    b.paint('#2a1a10', 0, 0.2).cyl(0.022, 0.022, 0.11, [0, 0, 0], null, 10);
+    b.paint('#2a1a10', 0, 0.2).fistRod(-0.045, 0.05, 0.019);                                    // grip wrap
     b.paint('#d8b050', 0.5, 0.9).sphere(0.02, [0, 0.4, 0.04]); b.sphere(0.02, [0, -0.4, 0.04]);     // brass bells
-    b.paint('#ffb86b', 0.9, 0.5).torus(0.03, 0.004, [0, 0, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 16, 4);
+    b.paint('#ffb86b', 0.9, 0.5).torus(0.022, 0.004, [0, 0.105, -0.04], [Math.PI / 2, 0, 0], Math.PI * 2, 16, 4); // beat ring above the hand
   }),
 };
 
@@ -105,7 +106,8 @@ const shortbow = {
 const FB = { burn: 4 };
 const flameBow = {
   id: 'flame_feather_bow',
-  desktopPitch: -0.9,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // stave upright across the XR target ray, handle in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...(() => {
     const makeArrow = (ctx, d) => {
@@ -164,11 +166,11 @@ const flameBow = {
   })(),
   model: makeModel((b) => {
     b.paint('#2a1c16', 0, 0.2).bow({ height: 1.25, depth: 0.14, r: 0.018, tipR: 0.009, tipColor: '#ff9a3a' });
-    b.paint('#3a2418', 0, 0.1).cyl(0.025, 0.025, 0.12, [0, 0, 0], null, 10);
+    b.paint('#3a2418', 0, 0.1).fistRod(-0.045, 0.05, 0.0215);
     b.paint('#ffa030', 0.8, 0.5);
     b.cone(0.03, 0.14, [0, 0.66, 0.05], [-0.4, 0, 0], 4);       // amber feather limb tips
     b.cone(0.03, 0.14, [0, -0.66, 0.05], [Math.PI + 0.4, 0, 0], 4);
-    b.paint('#ff5a20', 1, 0.5).sphere(0.012, [0, 0.07, -0.02]);
+    b.paint('#ff5a20', 1, 0.5).sphere(0.012, [0, 0.1, -0.062]);
   }),
 };
 
@@ -179,7 +181,8 @@ const flameBow = {
 const SC = { pull: 0.35, hold: 0.9, maxPierce: 5 };
 const crossbow = {
   id: 'siege_crossbow',
-  desktopPitch: -0.9,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // barrel along the XR target ray (the shot line), grip in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   usesGrip: false,
   equip(ctx) { const s = ctx.state; s.cocked = false; s.charge = 0; s.pull0 = null; },
@@ -202,7 +205,7 @@ const crossbow = {
       const trig = other.buttons.trigger.pressed;
       gripDir(ctx, 0, 0, -1, _d);
       if (trig) {
-        gripPoint(ctx, 0, 0, -0.15, _p);
+        gripPoint(ctx, 0, 0.1, -0.15, _p);
         if (s.pull0 == null) { if (other.pos.distanceTo(_p) < 0.32) s.pull0 = _a.subVectors(other.pos, _p).dot(_d); }
         else {
           const back = s.pull0 - _a.subVectors(other.pos, _p).dot(_d);
@@ -213,7 +216,7 @@ const crossbow = {
       } else s.pull0 = null;
     }
     if (s.cocked && ctx.spells?.fx) {
-      gripPoint(ctx, 0, 0.045, -0.2, _p);
+      gripPoint(ctx, 0, 0.134, -0.2, _p);
       ctx.spells.fx.glows.add(_p.x, _p.y, _p.z, 0.014, 0.85, 0.9, 1, 0.8, 0.5);
     }
     heldPose(ctx, dt);
@@ -230,7 +233,7 @@ function fireBolt(ctx) {
   const s = ctx.state, g = ctx.game;
   if (!ctx.commit()) { ctx.fizzle('cooldown'); return; }
   s.cocked = false; s.charge = 0;
-  gripPoint(ctx, 0, 0.03, -0.3, _p);
+  gripPoint(ctx, 0, 0.132, -0.3, _p);
   kit.assistDir(g, ctx.owner, ctx.hand.aimPos, ctx.hand.aimDir, 3, 80, _d);
   const opts = {
     style: 'bolt', size: 0.55, radius: 0.05, gravity: 0.15, pierce: SC.maxPierce, stick: true, damage: 50, dmgType: 'impact',
@@ -263,15 +266,21 @@ function fireBolt(ctx) {
   ctx.haptic(1, 70); ctx.otherHand?.haptic?.(0.7, 50);
   kickBack(ctx);
 }
-function kickBack(ctx) { try { gripPoint(ctx, 0, 0, 0, _a); burst(ctx.game, 'muzzle', _a, 0.4, null, '#cfd6e0'); } catch (e) { /* cosmetic */ } }
+function kickBack(ctx) { try { gripPoint(ctx, 0, 0.11, -0.05, _a); burst(ctx.game, 'muzzle', _a, 0.4, null, '#cfd6e0'); } catch (e) { /* cosmetic */ } }
+// AIM_HOLD frame (bolt −Z, top +Y): a pistol crossbow — raked grip in the fist, tiller over the hand (no shoulder
+// stock: it would run into the forearm), prod at the front
 crossbow.model = makeModel((b) => {
-  b.paint('#2e2a28', 0, 0.3).rbox(0.07, 0.09, 0.62, 0.25, [0, -0.02, 0.05]);                    // stock
-  b.paint('#b08a4a', 0, 0.8).box(0.03, 0.025, 0.5, [0, 0.04, -0.15]);                           // brass rail
-  b.paint('#6a727c', 0, 0.9).box(0.62, 0.025, 0.05, [0, 0.03, -0.38], [0, 0, 0]);                // steel prod
-  b.box(0.1, 0.03, 0.06, [0.3, 0.03, -0.34], [0, -0.5, 0]); b.box(0.1, 0.03, 0.06, [-0.3, 0.03, -0.34], [0, 0.5, 0]);
-  b.paint('#d8cfa0', 0, 0.8).box(0.03, 0.03, 0.04, [0, 0.07, -0.05]);                           // lever knob
-  b.paint('#9a8f80', 0.1, 0.9).cyl(0.01, 0.01, 0.4, [0, 0.062, -0.22], [Math.PI / 2, 0, 0], 8);   // bolt
-  b.paint('#3a3a3e', 0, 0.9).box(0.03, 0.03, 0.04, [0, 0.062, -0.42]);
+  b.paint('#2e2a28', 0, 0.25).gripFrame((g) => g.rbox(0.03, 0.036, 0.12, 0.5, [0, 0.002, 0.01]));   // grip (in the fist)
+  b.rbox(0.026, 0.042, 0.05, 0.3, [0, 0.062, -0.05]);                                            // grip -> tiller
+  b.rbox(0.05, 0.042, 0.46, 0.25, [0, 0.093, -0.21]);                                            // tiller
+  b.paint('#b08a4a', 0, 0.8).box(0.026, 0.012, 0.42, [0, 0.119, -0.21]);                        // brass rail
+  b.paint('#6a727c', 0, 0.9).box(0.62, 0.022, 0.045, [0, 0.1, -0.41]);                          // steel prod
+  b.box(0.1, 0.026, 0.055, [0.3, 0.1, -0.37], [0, -0.5, 0]); b.box(0.1, 0.026, 0.055, [-0.3, 0.1, -0.37], [0, 0.5, 0]);
+  b.paint('#d8cfa0', 0, 0.3).rod([0.34, 0.1, -0.34], [0, 0.125, -0.05], 0.0025, 0.0025, 4);    // string (cocked)
+  b.rod([-0.34, 0.1, -0.34], [0, 0.125, -0.05], 0.0025, 0.0025, 4);
+  b.paint('#d8cfa0', 0, 0.8).box(0.03, 0.026, 0.04, [0, 0.13, -0.03]);                          // lever knob / nut
+  b.paint('#9a8f80', 0.1, 0.9).cyl(0.009, 0.009, 0.36, [0, 0.133, -0.23], [Math.PI / 2, 0, 0], 8);  // bolt
+  b.paint('#3a3a3e', 0, 0.9).cone(0.014, 0.05, [0, 0.133, -0.435], [-Math.PI / 2, 0, 0], 6);      // bolt head
 });
 
 // ===================================================================================== frost_pillar_bow
@@ -280,7 +289,8 @@ crossbow.model = makeModel((b) => {
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const frostBow = {
   id: 'frost_pillar_bow',
-  desktopPitch: -0.9,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // stave upright across the XR target ray, handle in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...bow({
     drawMin: 0.1, drawMax: 0.75, drawTime: 0.8, top: [0, 0.62, 0.08], bottom: [0, -0.62, 0.08], restZ: 0.08,
@@ -335,7 +345,7 @@ const frostBow = {
   }),
   model: makeModel((b) => {
     b.paint('#bff0ff', 0.35, 0.95).bow({ height: 1.3, depth: 0.15, r: 0.02, tipR: 0.01, tipColor: '#e8fbff' });
-    b.paint('#c8d0d8', 0, 1).cyl(0.025, 0.025, 0.1, [0, 0, 0], null, 10);
+    b.paint('#c8d0d8', 0, 0.8).fistRod(-0.045, 0.05, 0.0225);
     b.paint('#e8fbff', 0.6, 0.9).cone(0.018, 0.1, [0, 0.68, 0.06], [-0.3, 0, 0], 5); b.cone(0.018, 0.1, [0, -0.68, 0.06], [Math.PI + 0.3, 0, 0], 5);
   }),
 };
@@ -347,7 +357,8 @@ const _sz = new THREE.Vector3();
 const TT = { r: 2.6, step: 3, max: 16 };
 const thunderBow = {
   id: 'thunder_thread_bow',
-  desktopPitch: -0.9,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // stave upright across the XR target ray, handle in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...bow({
     drawMin: 0.1, drawMax: 0.75, drawTime: 0.7, top: [0, 0.6, 0.06], bottom: [0, -0.6, 0.06], restZ: 0.06,
@@ -385,7 +396,7 @@ const thunderBow = {
   }),
   model: makeModel((b) => {
     b.paint('#d8d2f0', 0.2, 1).bow({ height: 1.15, depth: 0.12, r: 0.013, tipR: 0.007, tipColor: '#ffffff' });
-    b.paint('#403a58', 0, 0.5).cyl(0.02, 0.02, 0.11, [0, 0, 0], null, 10);
+    b.paint('#403a58', 0, 0.5).fistRod(-0.045, 0.05, 0.0175);
     b.paint('#b8a0ff', 0.9, 0.8);
     for (const s of [1, -1]) {
       b.cone(0.012, 0.09, [-0.025, s * 0.59, 0.05], [s > 0 ? -0.4 : Math.PI + 0.4, 0, 0.35], 4);
@@ -424,11 +435,12 @@ function wakeSample(e, p) {
 const PB = { pellets: 9, spread: 6.5, braced: 3.5, brace: 0.3, jump: 7, jumpAngle: 0.819 };
 const petal = {
   id: 'petal_scatter_blaster',
-  desktopPitch: -1.0,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // barrel along the XR target ray (the shot line), grip in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   ...gun({
-    muzzle: [0, 0.03, -0.26], speed: 60, ammo: 2, reload: 1.6, flick: 2.5, assist: 3, recoil: [0.08, 0.6, 0.9, 60],
+    muzzle: [0, 0.098, -0.3], speed: 60, ammo: 2, reload: 1.6, flick: 2.5, assist: 3, recoil: [0.08, 0.6, 0.9, 60],
     sound: 'explosion_small', pitch: 1.3, volume: 0.7, flash: '#ff9a5c',
-    cell: { from: [-0.014, 0.075, 0.0], to: [0.014, 0.075, 0.0] },
+    cell: { from: [-0.014, 0.131, -0.025], to: [0.014, 0.131, -0.025] },
     projectile(ctx) {
       const braced = isBraced(ctx);
       ctx.state._spreadNow = braced ? PB.braced : PB.spread;
@@ -436,7 +448,7 @@ const petal = {
     },
     onShot(ctx, p) {
       const g = ctx.game, braced = isBraced(ctx);
-      gripPoint(ctx, 0, 0.03, -0.26, _p);
+      gripPoint(ctx, 0, 0.098, -0.3, _p);
       _d.copy(p ? _a.copy(p.vel).normalize() : ctx.hand.aimDir);
       const o = pellet(braced);
       for (let i = 1; i < PB.pellets; i++) shootAgain(ctx, o, _p, _d, 60 * (0.9 + 0.2 * ((i * 37) % 10) / 10));
@@ -451,22 +463,25 @@ const petal = {
       }
     },
   }),
+  // AIM_HOLD frame (barrels −Z, top +Y): raked walnut grip in the fist, copper breech above the thumb web
   model: makeModel((b) => {
-    b.paint('#6a4a2e', 0, 0.2).rbox(0.04, 0.12, 0.06, 0.3, [0, -0.05, 0.04], [0.25, 0, 0]);        // walnut grip
-    b.paint('#b8733a', 0.05, 0.9).box(0.07, 0.07, 0.1, [0, 0.03, 0]);                              // copper breech
+    b.paint('#6a4a2e', 0, 0.2).gripFrame((g) => g.rbox(0.031, 0.037, 0.12, 0.45, [0, 0.002, 0.01]));   // walnut grip
+    b.paint('#b8733a', 0.05, 0.85).rbox(0.028, 0.04, 0.05, 0.3, [0, 0.063, -0.05]);                     // copper frame
+    b.rbox(0.068, 0.056, 0.08, 0.2, [0, 0.1, -0.025]);                                                    // copper breech
     b.paint('#3a3a40', 0, 0.9);
-    b.cyl(0.026, 0.026, 0.26, [-0.026, 0.035, -0.17], [Math.PI / 2, 0, 0], 12); b.cyl(0.026, 0.026, 0.26, [0.026, 0.035, -0.17], [Math.PI / 2, 0, 0], 12);
+    b.cyl(0.024, 0.024, 0.24, [-0.025, 0.098, -0.18], [Math.PI / 2, 0, 0], 12); b.cyl(0.024, 0.024, 0.24, [0.025, 0.098, -0.18], [Math.PI / 2, 0, 0], 12);
+    b.paint('#141418', 0, 0.2).cyl(0.016, 0.016, 0.242, [-0.025, 0.098, -0.18], [Math.PI / 2, 0, 0], 10); b.cyl(0.016, 0.016, 0.242, [0.025, 0.098, -0.18], [Math.PI / 2, 0, 0], 10);
     b.paint('#ff9a5c', 0.5, 0.6);
-    for (const x of [-0.026, 0.026]) for (let i = 0; i < 6; i++) {
+    for (const x of [-0.025, 0.025]) for (let i = 0; i < 6; i++) {
       const a = i * Math.PI / 3;
-      b.cone(0.012, 0.05, [x + Math.cos(a) * 0.03, 0.035 + Math.sin(a) * 0.03, -0.31], [-Math.PI / 2 - Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4], 3);
+      b.cone(0.011, 0.045, [x + Math.cos(a) * 0.028, 0.098 + Math.sin(a) * 0.028, -0.315], [-Math.PI / 2 - Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4], 3);
     }
   }),
 };
 function isBraced(ctx) {
   if (desktop(ctx)) return true;
   const o = ctx.otherHand; if (!o) return false;
-  gripPoint(ctx, 0, 0.03, -0.2, _a);
+  gripPoint(ctx, 0, 0.098, -0.2, _a);
   return o.pos.distanceTo(_a) < PB.brace;
 }
 function pellet(braced) {
@@ -488,7 +503,8 @@ const RUNES = [
 const RC = { charge: 1.2, tap: 0.25 };
 const cannon = {
   id: 'rune_seal_cannon',
-  desktopPitch: -0.9,
+  modelOffset: AIM_HOLD, mirrorLeft: true,   // barrel along the XR target ray (the shot line), grip in the fist
+  desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   equip(ctx) { const s = ctx.state; s.rune = s.rune || 0; s.charge = 0; s.armed = false; },
   unequip(ctx) { ctx.state.charge = 0; ctx.state.armed = false; heldPose(ctx, 0); },
@@ -519,7 +535,7 @@ const cannon = {
     const s = ctx.state, fx = ctx.spells?.fx, R = RUNES[s.rune || 0];
     if (fx) {
       const c = s.charge || 0, t = ctx.game.time.now;
-      gripPoint(ctx, 0, 0.04, -0.62, _p);
+      gripPoint(ctx, 0, 0.14, -0.72, _p);
       // three rune sparks orbit the muzzle (always: show the selected rune; bigger while charging)
       gripDir(ctx, 1, 0, 0, _a); gripDir(ctx, 0, 1, 0, _b);
       for (let i = 0; i < 3; i++) {
@@ -537,7 +553,7 @@ function fireCannon(ctx) {
   const s = ctx.state, g = ctx.game, rune = s.rune || 0, R = RUNES[rune];
   if (!ctx.commit()) { ctx.fizzle('cooldown'); return; }
   const braced = isBracedCannon(ctx);
-  gripPoint(ctx, 0, 0.04, -0.7, _p);
+  gripPoint(ctx, 0, 0.14, -0.76, _p);
   kit.assistDir(g, ctx.owner, ctx.hand.aimPos, ctx.hand.aimDir, 3, 80, _d);
   if (!braced) {
     const e = 6 * Math.PI / 180;
@@ -571,17 +587,20 @@ function fireCannon(ctx) {
 function isBracedCannon(ctx) {
   if (desktop(ctx)) return true;
   const o = ctx.otherHand; if (!o) return false;
-  gripPoint(ctx, 0, -0.02, -0.4, _a);
+  gripPoint(ctx, 0, 0.03, -0.42, _a);
   return o.pos.distanceTo(_a) < 0.3;
 }
+// AIM_HOLD frame (barrel −Z, top +Y): a hand cannon — raked grip in the fist, the hex barrel rides above the hand
+// (no shoulder stock: it would run into the forearm), fore-grip for the bracing hand under the barrel
 cannon.model = makeModel((b) => {
-  b.paint('#3a2e28', 0, 0.2).box(0.08, 0.12, 0.3, [0, -0.04, 0.2]);                                   // stock
-  b.rbox(0.05, 0.12, 0.05, 0.3, [0, -0.1, 0.04], [0.2, 0, 0]);                                        // grip
-  b.paint('#4a4e58', 0, 0.9).cyl(0.05, 0.06, 0.8, [0, 0.04, -0.35], [Math.PI / 2, 0, 0], 6);            // hex barrel
-  b.paint('#2a2c32', 0, 0.5).cyl(0.065, 0.065, 0.1, [0, 0.04, 0.03], [Math.PI / 2, 0, 0], 6);
-  b.paint('#6a5a40', 0, 0.3).box(0.04, 0.1, 0.05, [0, -0.04, -0.4]);                                  // fore-grip
+  b.paint('#3a2e28', 0, 0.2).gripFrame((g) => g.rbox(0.033, 0.039, 0.12, 0.45, [0, 0.002, 0.01]));   // grip (in the fist)
+  b.rbox(0.03, 0.06, 0.05, 0.3, [0, 0.072, -0.05]);                                                   // grip -> barrel
+  b.paint('#4a4e58', 0, 0.9).cyl(0.05, 0.06, 0.74, [0, 0.14, -0.38], [Math.PI / 2, 0, 0], 6);          // hex barrel
+  b.paint('#2a2c32', 0, 0.6).cyl(0.064, 0.064, 0.09, [0, 0.14, -0.015], [Math.PI / 2, 0, 0], 6);        // breech block
+  b.paint('#121216', 0, 0.2).cyl(0.034, 0.034, 0.742, [0, 0.14, -0.38], [Math.PI / 2, 0, 0], 12);       // bore
+  b.paint('#6a5a40', 0, 0.3).rbox(0.04, 0.1, 0.05, 0.3, [0, 0.05, -0.42]);                             // fore-grip
   const cols = ['#ff5a6e', '#7fe0ff', '#b09aff'];
-  for (let i = 0; i < 3; i++) b.paint(cols[i], 0.8, 0.8).torus(0.075, 0.008, [0, 0.04, -0.2 - i * 0.2], null, Math.PI * 2, 20, 5);
+  for (let i = 0; i < 3; i++) b.paint(cols[i], 0.8, 0.8).torus(0.072, 0.008, [0, 0.14, -0.25 - i * 0.18], null, Math.PI * 2, 20, 5);
 });
 
 export default [shortbow, flameBow, crossbow, frostBow, thunderBow, petal, cannon];

@@ -11,6 +11,7 @@ import {
   aimSurface, arsenalOf, hapticPulse, burst, handGap,
 } from './core.js';
 import { clamp01 } from './pure.js';
+import { NECK_HOLD, ORB_HOLD } from './models.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
@@ -26,10 +27,12 @@ const DRINK = { drink: 1 };
  * the mouth for drinkTime s; desktop / AI: keep holding desktopHold s. The drink is replicated (ctx.cast):
  * onDrink(ctx, pl) runs in execute on every peer (pl.origin = feet). Options: drinkTime 0.35, desktopHold 0.6,
  * nearHead 0.22, conjure 0.2, sound 'potion_drink'. Callbacks: onDrink(ctx, pl).
+ * Hold: modelOffset NECK_HOLD (models.js): author the bottle standing on +Y with its neck at y 0.10..0.19 (flask()).
  */
 export function potion(o = {}) {
   const cfg = { drinkTime: 0.35, desktopHold: 0.6, nearHead: 0.22, conjure: 0.2, sound: 'potion_drink', ...o };
   return {
+    modelOffset: NECK_HOLD,
     equip(ctx) { ctx.state.sip = 0; },
     unequip(ctx) { show(ctx, 1); heldPose(ctx, 0); },
     press(ctx) { ctx.state.sip = 0; ctx.state.conj = 0; },
@@ -75,12 +78,15 @@ export function potion(o = {}) {
  * Thrown bomb (def costMode 'cast'). Press conjures it (lit wick: onLit glow), release throws it (hand velocity;
  * desktop: crosshair + flick). Replicated: execute spawns the projectile on every peer; onExplode(ctx, point, pl, p)
  * runs where it lands (execute ctx: ctx.authority honoured by kit.explode / kit.hurt).
- * Options: base 9, gain 1.6, maxSpeed 28, conjure 0.2, spawn [0,0.04,-0.05], projectile(ctx, pl) -> extra 'custom' options (default: style 'rock', radius 0.12, gravity 1),
- * wick [x,y,z] grip-space point that glows/sparks while held.
+ * Options: base 9, gain 1.6, maxSpeed 28, conjure 0.2, spawn [0,0,0], projectile(ctx, pl) -> extra 'custom' options (default: style 'rock', radius 0.12, gravity 1),
+ * wick [x,y,z] point that glows/sparks while held (default [0,0.065,0]: the fuse on top of the orb).
+ * Hold: modelOffset ORB_HOLD (models.js): author the bomb as an orb (r ≈ 0.04) centred on the origin, top +Y, with
+ * b.orbStem() under it; spawn / wick are in that model space (a def may set its own modelOffset, e.g. NECK_HOLD).
  */
 export function bomb(o = {}) {
-  const cfg = { base: 9, gain: 1.6, maxSpeed: 28, conjure: 0.2, spawn: [0, 0.04, -0.05], wick: [0, 0.1, 0], ...o };
+  const cfg = { base: 9, gain: 1.6, maxSpeed: 28, conjure: 0.2, spawn: [0, 0, 0], wick: [0, 0.065, 0], ...o };
   return {
+    modelOffset: ORB_HOLD,
     unequip(ctx) { show(ctx, 1); heldPose(ctx, 0); },
     press(ctx) { ctx.state.conj = 0; ctx.sound('fireball_cast', null, { volume: 0.25, pitch: 1.6 }); },
     hold(ctx, dt) {
@@ -139,6 +145,7 @@ export function scroll(o = {}) {
   const end = (ctx) => { const st = ctx.state; st.marker?.kill?.(); st.marker = null; st.point = null; st.charge = 0; st.unroll = 0; };
   const aim = (ctx) => (cfg.surface ? aimSurface(ctx, cfg.range)?.point : kit.aimGround(ctx, cfg.range, true)) || null;
   return {
+    mirrorLeft: true,                // models.js scroll(): the sheet unfurls toward the palm / the other hand
     unequip(ctx) { end(ctx); heldPose(ctx, 0); },
     cancel: end,
     press(ctx) {
@@ -170,12 +177,12 @@ export function scroll(o = {}) {
     },
     update(ctx, dt) {
       const st = ctx.state;
-      // the scroll visibly "unrolls": the held model stretches along Y while unrolling
+      // the scroll visibly "unrolls": the sheet (models.js scroll(): toward −X) stretches while unrolling
       const m = st.unroll || 0;
       show(ctx, 1);
       heldPose(ctx, dt);
       const hm = ctx.local ? ctx.spells?.handView?.hands?.[ctx.side]?.model : null;
-      if (hm && hm.userData.base && m > 0) hm.scale.y = hm.userData.base.scale.y * (1 + 0.8 * m);
+      if (hm && hm.userData.base && m > 0) hm.scale.x = hm.userData.base.scale.x * (1 + 0.8 * m);
     },
     execute(ctx, pl) {
       const g = ctx.game;

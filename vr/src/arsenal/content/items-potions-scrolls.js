@@ -70,7 +70,7 @@ const cloudstep = {
     },
   }),
   model: makeModel((b) => {
-    b.flask({ r: 0.05, h: 0.14, liquid: '#e8f4ff', liquidGlow: 0.5, cork: '#b8a080' });
+    b.flask({ r: 0.05, liquid: '#e8f4ff', liquidGlow: 0.5, cork: '#b8a080' });
     b.paint('#ffffff', 0.3, 0.1).sphere(0.025, [0.03, 0.06, 0.02]); b.sphere(0.02, [-0.03, 0.045, -0.02]);
   }),
 };
@@ -110,8 +110,8 @@ const wellspring = {
     },
   }),
   model: makeModel((b) => {
-    b.flask({ r: 0.035, h: 0.2, liquid: '#5aa8ff', liquidGlow: 1, cork: '#3a4a6a' });
-    b.paint('#9ad0ff', 1, 0.2).torus(0.04, 0.004, [0, 0.07, 0], [Math.PI / 2, 0, 0]);
+    b.flask({ r: 0.035, liquid: '#5aa8ff', liquidGlow: 1, cork: '#3a4a6a' });
+    b.paint('#9ad0ff', 1, 0.2).torus(0.0385, 0.004, [0, 0.067, 0], [Math.PI / 2, 0, 0]);
   }),
 };
 
@@ -166,10 +166,13 @@ const ember = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#a85a1a', 0, 0.4).lathe([[0.001, 0], [0.06, 0.004], [0.075, 0.04], [0.065, 0.085], [0.035, 0.115], [0.03, 0.14]], [0, 0, 0]);
-    b.paint('#ff8a3a', 0.8, 0.3).box(0.1, 0.02, 0.01, [0, 0.05, -0.07]);
-    b.paint('#4a3a2a', 0.1, 0.1).cyl(0.02, 0.018, 0.04, [0, 0.16, 0], null, 8);
-    b.paint('#ffb060', 1, 0.2).sphere(0.012, [0, 0.185, 0]);
+    // NECK_HOLD (potion archetype): double gourd, the fist on its long waist, the small upper bulb above the thumb
+    b.paint('#a85a1a', 0, 0.35).lathe([[0.001, 0], [0.045, 0.004], [0.063, 0.032], [0.058, 0.064], [0.036, 0.088], [0.017, 0.103], [0.0145, 0.13],
+      [0.015, 0.17], [0.02, 0.19], [0.028, 0.207], [0.027, 0.228], [0.016, 0.243], [0.011, 0.248]], null, null, 16);
+    b.paint('#ff8a3a', 0.8, 0.3).torus(0.0625, 0.005, [0, 0.045, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 24, 5);     // ember band
+    b.paint('#c8a070', 0, 0.1).torus(0.018, 0.004, [0, 0.098, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 12, 4);      // waist cord
+    b.paint('#4a3a2a', 0.1, 0.1).cyl(0.0125, 0.011, 0.022, [0, 0.256, 0], null, 8);
+    b.paint('#ffb060', 1, 0.2).sphere(0.01, [0, 0.271, 0]);
   }),
 };
 
@@ -218,9 +221,12 @@ const stonehide = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#8a857c', 0, 0.2).lathe([[0.001, 0], [0.065, 0.004], [0.08, 0.05], [0.07, 0.1], [0.04, 0.13], [0.04, 0.16]], [0, 0, 0]);
-    b.paint('#3a3a3e', 0.1, 0.5).torus(0.075, 0.008, [0, 0.04, 0], [Math.PI / 2, 0, 0]); b.torus(0.07, 0.008, [0, 0.09, 0], [Math.PI / 2, 0, 0]);
-    b.paint('#c9a36a', 0.5, 0.2).box(0.03, 0.03, 0.01, [0, 0.065, -0.078]);
+    // NECK_HOLD (potion archetype): squat stone jar below the fist, the fist on its long neck, stopper above the thumb
+    b.paint('#8a857c', 0, 0.2).lathe([[0.001, 0], [0.058, 0.004], [0.071, 0.034], [0.067, 0.068], [0.04, 0.09], [0.018, 0.101], [0.0165, 0.14],
+      [0.017, 0.184], [0.022, 0.19], [0.022, 0.2], [0.001, 0.2]], null, null, 16);
+    b.paint('#3a3a3e', 0.1, 0.65).torus(0.0705, 0.006, [0, 0.03, 0], [Math.PI / 2, 0, 0]); b.torus(0.066, 0.006, [0, 0.07, 0], [Math.PI / 2, 0, 0]);
+    b.paint('#c9a36a', 0.5, 0.2).box(0.03, 0.03, 0.008, [0, 0.05, -0.07]);
+    b.paint('#5a4a3a', 0, 0.1).cyl(0.016, 0.014, 0.024, [0, 0.21, 0], null, 8);
   }),
 };
 
@@ -255,8 +261,11 @@ const lull = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#e8d48a', 0.8, 0.8).lathe([[0.001, 0], [0.05, 0.003], [0.055, 0.04], [0.01, 0.085], [0.055, 0.13], [0.05, 0.17], [0.001, 0.175]], [0, 0, 0]);
-    b.paint('#8a6a2a', 0.1, 0.5).cyl(0.06, 0.06, 0.012, [0, 0.0, 0], null, 10); b.cyl(0.06, 0.06, 0.012, [0, 0.175, 0], null, 10);
+    // NECK_HOLD (potion archetype): long-waisted hourglass, the fist on the waist, the small upper bulb above the thumb
+    b.paint('#e8d48a', 0.8, 0.8).lathe([[0.001, 0.004], [0.042, 0.01], [0.046, 0.045], [0.036, 0.08], [0.014, 0.098], [0.011, 0.12], [0.011, 0.17],
+      [0.014, 0.19], [0.03, 0.205], [0.036, 0.23], [0.032, 0.258], [0.001, 0.265]], null, null, 16);
+    b.paint('#8a6a2a', 0.1, 0.7).cyl(0.052, 0.052, 0.012, [0, 0.0, 0], null, 12); b.cyl(0.04, 0.04, 0.01, [0, 0.268, 0], null, 12);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; b.rod([Math.cos(a) * 0.047, 0.005, Math.sin(a) * 0.047], [Math.cos(a) * 0.047, 0.09, Math.sin(a) * 0.047], 0.0035, 0.0035, 5); }
   }),
 };
 

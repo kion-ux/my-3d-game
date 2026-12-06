@@ -207,13 +207,27 @@ const gauntlets = {
       ctx.sound('earth_rumble', pl.origin, { volume: 0.9 });
     }
   },
+  // Cestus-style overlay on the realistic fist (grip space, right hand; mirrored for the left): a grip bar through
+  // the fist channel, armoured lames over the proximal finger bones (the punching face, −Y/+X), dorsal lames over
+  // the back of the hand (+X) and side straps joining them past the thumb and little-finger ends.
+  mirrorLeft: true,
   model: makeModel((b) => {
-    b.paint('#7a4a3a', 0, 0.4).rbox(0.1, 0.07, 0.12, 0.3, [0, 0, 0]);                           // glove
-    b.paint('#9a9aa4', 0, 0.8).rbox(0.115, 0.03, 0.09, 0.3, [0, 0.045, -0.04]);                  // knuckle plate
-    for (let i = 0; i < 3; i++) b.box(0.115, 0.02, 0.012, [0, 0.04, -0.1 - i * 0.0], [0, 0, 0]);
-    b.paint('#b87333', 0, 0.9); for (let i = 0; i < 4; i++) b.sphere(0.008, [-0.042 + i * 0.028, 0.06, -0.075]);
-    b.paint('#9a9aa4', 0, 0.8); for (let i = 0; i < 3; i++) b.box(0.105, 0.03, 0.012, [0, 0.0, -0.08 - i * 0.02]);
-    b.paint('#e0795a', 0.9, 0.6).box(0.012, 0.01, 0.1, [0, 0.062, -0.02]);                      // coral seam
+    b.paint('#5a3426', 0, 0.3).cyl(0.012, 0.012, 0.13, [0, 0, 0], [Math.PI / 2, 0, 0], 10);           // grip bar
+    const R = 0.05;
+    b.paint('#9a9aa4', 0, 0.8);
+    for (let i = 0; i < 4; i++) {                                                                       // knuckle lames
+      const a = -0.17 - i * 0.49, c = Math.cos(a), s = Math.sin(a);
+      b.rbox(0.008, 0.026, 0.092, 0.25, [c * R, s * R, 0], [0, 0, a]);
+    }
+    for (let i = 0; i < 3; i++) b.rbox(0.009, 0.028, 0.084 - i * 0.004, 0.25, [0.054 + i * 0.002, 0.008 + i * 0.022, 0.002]);   // dorsal lames
+    b.paint('#b87333', 0, 0.9);
+    for (let i = 0; i < 4; i++) for (const a of [-0.66, -1.15]) b.sphere(0.0055, [Math.cos(a) * (R + 0.005), Math.sin(a) * (R + 0.005), -0.033 + i * 0.022], null, 8, 6);
+    b.paint('#7a4a3a', 0, 0.35);
+    for (const z of [-0.058, 0.059]) {                                                                  // side straps
+      b.rod([0, 0, z], [Math.cos(-0.9) * R, Math.sin(-0.9) * R, z], 0.006, 0.006, 6);
+      b.rod([0, 0, z], [0.052, 0.03, z], 0.005, 0.005, 6);
+    }
+    b.paint('#e0795a', 0.9, 0.6).box(0.004, 0.006, 0.086, [Math.cos(-0.9) * (R + 0.0045), Math.sin(-0.9) * (R + 0.0045), 0], [0, 0, -0.9]);   // coral seam
   }),
 };
 function fistHit(ctx, f, pos, prev, dir, sp) {
@@ -490,8 +504,10 @@ const scythe = {
   model: makeModel((b) => {
     b.paint('#a88a60', 0, 0.2).path([[0, 0, 0.55], [0, 0.02, -0.4], [0, 0.0, -1.3]], 0.02, 0.016, 8);   // bent ash shaft
     b.paint('#6a4a2a', 0, 0.1).box(0.2, 0.025, 0.025, [0.06, 0, -0.12]);                         // side handle
-    b.paint('#d8e8d0', 0, 1).blade({ length: 0.95, width: 0.07, thick: 0.008, start: 0, curve: 0.2, tip: 0.2, edge: '#9fffa0', edgeGlow: 0.6 });
-    b.paint('#c8c8c8', 0, 0.9).box(0.035, 0.035, 0.05, [0, 0.01, -1.3]);
+    // crosswise blade at the head of the snath (blade −Z → grip −Y, edge toward the hand, tip curling back); the
+    // melee hit capsule keeps its reach along the shaft (cfg above)
+    b.paint('#d8e8d0', 0, 0.85).frame([0, 0.012, -1.285], [-Math.PI / 2, 0, 0], (bb) => bb.blade({ length: 0.72, width: 0.08, thick: 0.008, start: 0, curve: -0.16, tip: 0.22, edge: '#9fffa0', edgeGlow: 0.6 }));
+    b.paint('#c8c8c8', 0, 0.9).box(0.035, 0.05, 0.06, [0, 0.0, -1.29]);
   }),
 };
 const REAP = { reap: 1, fx: 0, fz: -1 };

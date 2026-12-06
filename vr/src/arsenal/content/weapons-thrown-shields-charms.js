@@ -23,7 +23,7 @@ import * as THREE from 'three';
 import {
   thrown, shield, charm, makeModel, kit, colorOf, desktop, tracked, arsenalOf, forEachCombatant, forEachInCone,
   forEachAlongSegment, hurt, shove, burst, hapticPulse, show, heldPose, startCooldown, gripPoint, headOf, ticks,
-  thrusting, throwVelocity, motion, groundAt, overlapsPlayer, pieceAlive, fxCtx, lock, locked,
+  thrusting, throwVelocity, motion, groundAt, overlapsPlayer, pieceAlive, fxCtx, lock, locked, AIM_HOLD, AIM_DESKTOP_PITCH,
 } from '../lib/index.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -211,13 +211,15 @@ const shuriken = {
       if (pr) pr.authority = ctx.authority !== false;
     }
   },
+  // three stars fanned out of the top of the fist like a hand of cards, pinched by the thumb (faces ±X)
   model: makeModel((b) => {
     for (let i = 0; i < 3; i++) {
-      const a = (i - 1) * 0.5, x = (i - 1) * 0.045, z = -0.02 * Math.abs(i - 1);
+      const f = (i - 1) * 0.36, a = 0.3 + i * 0.25, x = (i - 1) * 0.0062;
+      const y = Math.sin(f) * 0.06, z = -0.03 - Math.cos(f) * 0.06;
       b.paint('#ff8fb0', 0.35, 0.8);
-      b.box(0.09, 0.006, 0.02, [x, 0, z], [0, a, 0]); b.box(0.02, 0.006, 0.09, [x, 0, z], [0, a, 0]);
-      b.box(0.065, 0.006, 0.02, [x, 0, z], [0, a + Math.PI / 4, 0]); b.box(0.02, 0.006, 0.065, [x, 0, z], [0, a + Math.PI / 4, 0]);
-      b.paint('#ffffff', 1, 0.5).sphere(0.011, [x, 0.004, z]);
+      b.box(0.006, 0.09, 0.02, [x, y, z], [a, 0, 0]); b.box(0.006, 0.02, 0.09, [x, y, z], [a, 0, 0]);
+      b.box(0.006, 0.065, 0.02, [x, y, z], [a + Math.PI / 4, 0, 0]); b.box(0.006, 0.02, 0.065, [x, y, z], [a + Math.PI / 4, 0, 0]);
+      b.paint('#ffffff', 1, 0.5).sphere(0.011, [x, y, z], [0.55, 1, 1]);
     }
   }),
 };
@@ -381,20 +383,21 @@ function ramBash(ctx, k) {
 }
 const ramShield = {
   id: 'ram_shield',
-  desktopPitch: -1.05,
+  // the board faces the XR target ray like the ward (AIM_HOLD); the fist closes on a handle along the fist channel
+  modelOffset: AIM_HOLD, mirrorLeft: true, desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...ramBase,
   equip(ctx) { ramBase.equip(ctx); ctx.state.gauge = RAM.gauge; ctx.state.ramming = false; },
   model: makeModel((b) => {
-    b.paint('#c9793a', 0.05, 0.9).box(0.34, 0.38, 0.03, [0, 0.07, -0.08]);
-    b.box(0.24, 0.24, 0.03, [0, -0.15, -0.08], [0, 0, Math.PI / 4]);                         // tapered lower wedge
-    b.paint('#8a5a2a', 0, 0.6).box(0.36, 0.03, 0.04, [0, 0.27, -0.08]);                      // top rail
-    b.box(0.03, 0.62, 0.04, [0, 0.0, -0.08]);                                                // spine
-    b.paint('#4a4a52', 0.1, 0.9).cone(0.075, 0.2, [0, 0.03, -0.18], [-Math.PI / 2, 0, 0], 10);   // iron ram boss
-    b.cyl(0.085, 0.085, 0.02, [0, 0.03, -0.1], [Math.PI / 2, 0, 0], 12);
-    b.paint('#d8c8a0', 0, 0.9);
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.sphere(0.012, [Math.cos(a) * 0.14, 0.03 + Math.sin(a) * 0.14, -0.1]); }
-    b.paint('#5a3a22', 0, 0.1).box(0.03, 0.12, 0.03, [0, 0, -0.03]);                         // handle
+    b.paint('#c9793a', 0.05, 0.35).box(0.34, 0.38, 0.03, [0, 0.07, -0.115]);
+    b.box(0.24, 0.24, 0.03, [0, -0.15, -0.115], [0, 0, Math.PI / 4]);                        // tapered lower wedge
+    b.paint('#8a5a2a', 0, 0.3).box(0.36, 0.03, 0.04, [0, 0.27, -0.115]);                     // top rail
+    b.box(0.03, 0.62, 0.04, [0, 0.0, -0.115]);                                               // spine
+    b.paint('#4a4a52', 0.1, 0.9).cone(0.075, 0.2, [0, 0.03, -0.215], [-Math.PI / 2, 0, 0], 10);  // iron ram boss
+    b.cyl(0.085, 0.085, 0.02, [0, 0.03, -0.135], [Math.PI / 2, 0, 0], 12);
+    b.paint('#d8c8a0', 0, 0.75);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.sphere(0.012, [Math.cos(a) * 0.14, 0.03 + Math.sin(a) * 0.14, -0.135]); }
+    b.shieldMount({ face: -0.095, color: '#5a3a22' });                                       // handle + standoffs
   }),
 };
 
@@ -512,7 +515,7 @@ function fortUpdate(e, dt) {
 }
 const fort = {
   id: 'throwable_fort',
-  desktopPitch: -1.05,
+  modelOffset: AIM_HOLD, mirrorLeft: true, desktopPitch: AIM_DESKTOP_PITCH,
   costMode: 'cast',
   ...fortBase,
   equip(ctx) { fortBase.equip(ctx); ctx.state.out = false; },
@@ -528,15 +531,16 @@ const fort = {
     fortBase.update(ctx, dt);
   },
   model: makeModel((b) => {
-    b.paint('#e8d8a0', 0.1, 0.9).lathe([[0.001, -0.095], [0.1, -0.085], [0.16, -0.07], [0.175, -0.062]], null, [Math.PI / 2, 0, 0], 24);
-    b.paint('#8a7a50', 0.1, 0.8).torus(0.175, 0.012, [0, 0, -0.064], null, Math.PI * 2, 28, 6);
-    b.paint('#b0a070', 0.1, 0.8);
+    // domed disc facing −Z (the ward / throw direction), back face 4 cm beyond the knuckles
+    b.paint('#e8d8a0', 0.1, 0.45).lathe([[0.001, -0.12], [0.1, -0.11], [0.16, -0.095], [0.175, -0.087]], null, [Math.PI / 2, 0, 0], 24);
+    b.paint('#8a7a50', 0.1, 0.8).torus(0.175, 0.012, [0, 0, -0.089], null, Math.PI * 2, 28, 6);
+    b.paint('#b0a070', 0.1, 0.45);
     for (let i = 0; i < 3; i++) {                                        // folded hinged panels
       const a = i * Math.PI * 2 / 3 + Math.PI / 2;
-      b.box(0.08, 0.1, 0.012, [Math.cos(a) * 0.12, Math.sin(a) * 0.12, -0.075], [0, 0, a - Math.PI / 2]);
+      b.box(0.08, 0.1, 0.012, [Math.cos(a) * 0.12, Math.sin(a) * 0.12, -0.1], [0, 0, a - Math.PI / 2]);
     }
-    b.paint('#fff0c0', 0.5, 1).box(0.05, 0.07, 0.02, [0, 0, -0.085]);                       // keystone emblem
-    b.paint('#6a4a2a', 0, 0.1).box(0.03, 0.12, 0.03, [0, 0, -0.03]);
+    b.paint('#fff0c0', 0.5, 0.7).box(0.05, 0.07, 0.02, [0, 0, -0.123]);                      // keystone emblem
+    b.shieldMount({ face: -0.107, color: '#6a4a2a' });
   }),
 };
 
@@ -583,12 +587,17 @@ const emberBase = charm({
 const ember = {
   id: 'ember_stride',
   ...emberBase,
+  // a lacquered toggle in the fist; the charm tag hangs out of the bottom of the fist (little-finger end) on a cord
   model: makeModel((b) => {
-    b.paint('#2a1c16', 0, 0.2).rbox(0.06, 0.12, 0.012, 0.3, [0, 0, 0]);
-    b.paint('#ff9340', 0.9, 0.5).sphere(0.014, [0, 0.01, -0.01]);
-    b.box(0.03, 0.006, 0.004, [0, 0.01, -0.008]); b.box(0.006, 0.03, 0.004, [0, 0.01, -0.008]);
-    b.paint('#ffd29a', 0.9, 0.5).box(0.02, 0.006, 0.004, [0, -0.025, -0.008], [0, 0, 0.5]);
-    b.paint('#8a5a3a', 0, 0.1).cyl(0.004, 0.004, 0.08, [0, 0.08, 0], null, 5);               // hanging cord
+    b.paint('#3a2418', 0, 0.35).cyl(0.0115, 0.0125, 0.1, [0, 0, -0.004], [Math.PI / 2, 0, 0], 8);
+    b.paint('#ff9340', 0.6, 0.5).sphere(0.012, [0, 0, -0.06], null, 8, 6);                    // ember bead (thumb end)
+    b.paint('#8a5a3a', 0, 0.1).cyl(0.003, 0.003, 0.034, [0, 0, 0.061], [Math.PI / 2, 0, 0], 5); // cord
+    b.paint('#2a1c16', 0, 0.2).rbox(0.012, 0.06, 0.12, 0.3, [0, 0, 0.138]);                    // tag
+    for (const x of [0.0065, -0.0065]) {                                                       // emblem on both faces
+      b.paint('#ff9340', 0.9, 0.5).sphere(0.014, [x * 0.6, 0, 0.128], [0.45, 1, 1]);
+      b.box(0.004, 0.03, 0.006, [x, 0, 0.128]); b.box(0.004, 0.006, 0.03, [x, 0, 0.128]);
+      b.paint('#ffd29a', 0.9, 0.5).box(0.004, 0.02, 0.006, [x, 0, 0.163], [x > 0 ? 0.5 : -0.5, 0, 0]);
+    }
   }),
 };
 
@@ -654,7 +663,7 @@ const echo = {
       if (k > 0.05) {
         const fx = ctx.spells?.fx;
         if (fx) {
-          const c = colorOf(ctx.def); gripPoint(ctx, 0, -0.04, -0.02, _p);
+          const c = colorOf(ctx.def); gripPoint(ctx, 0, 0, 0.15, _p);
           fx.glows.add(_p.x, _p.y, _p.z, 0.03 + 0.06 * k, c.r, c.g, c.b, 0.3 + 0.7 * k, 0.5);
         }
         hapticPulse(ctx, 'hum', 0.25 - 0.18 * k, 0.05 + 0.2 * k, 12);
@@ -677,12 +686,14 @@ const echo = {
     g.audio?.play?.('explosion_big', pl.origin, { volume: 0.8, pitch: 1.3 });
     g.audio?.play?.('ward_block', pl.origin, { volume: 0.8, pitch: 0.6 });
   },
+  // a hand bell: wooden handle in the fist, the bronze bell below the little-finger end, mouth away from the hand
   model: makeModel((b) => {
-    b.paint('#b8863a', 0.1, 0.9).lathe([[0.001, 0.06], [0.03, 0.055], [0.05, 0.02], [0.065, -0.03], [0.07, -0.05]], [0, 0, 0]);   // bell
-    b.paint('#ffd98a', 0.7, 0.9).torus(0.07, 0.006, [0, -0.05, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 20, 5);
-    b.paint('#ffd98a', 0.9, 0.5).sphere(0.014, [0, -0.045, 0]);                              // clapper
-    b.paint('#6a4a2a', 0, 0.1).torus(0.018, 0.004, [0, 0.07, 0], null, Math.PI * 2, 10, 4);
-    b.cyl(0.004, 0.004, 0.06, [0, 0.1, 0], null, 5);
+    b.paint('#6a4a2a', 0, 0.3).cyl(0.0125, 0.0115, 0.11, [0, 0, -0.002], [Math.PI / 2, 0, 0], 8);   // handle
+    b.sphere(0.014, [0, 0, -0.062], [1, 1, 0.8], 8, 6);                                         // top knob
+    b.paint('#b8863a', 0.1, 0.85).lathe([[0.001, 0.06], [0.03, 0.055], [0.05, 0.02], [0.065, -0.03], [0.07, -0.05]], [0, 0, 0.12], [-Math.PI / 2, 0, 0], 16);   // bell
+    b.paint('#ffd98a', 0.7, 0.9).torus(0.07, 0.006, [0, 0, 0.17], null, Math.PI * 2, 20, 5);
+    b.paint('#ffd98a', 0.9, 0.5).sphere(0.014, [0, 0, 0.165]);                                // clapper
+    b.paint('#8a6a44', 0, 0.3).torus(0.0135, 0.004, [0, 0, 0.056], null, Math.PI * 2, 10, 4);  // collar
   }),
 };
 

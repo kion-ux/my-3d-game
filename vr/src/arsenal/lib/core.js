@@ -186,7 +186,31 @@ export function animStep(ctx, dt) {
 export function swinging(ctx) { const a = ctx.state.anim; return !!(a && a.on && !a.muted); }
 /** True while a desktop swing animation (strike or return) runs. */
 export function animating(ctx) { const a = ctx.state.anim; return !!(a && a.on); }
-/** World grip pose including the desktop swing animation. Writes outPos / outQuat. */
+/**
+ * Model frame of a def inside the grip: def.modelOffset {pos, rot, yaw} — pos / rot exactly as HandView places
+ * the model, then the geometry's baked yaw (models.js AIM_HOLD), mirrored for the left hand with def.mirrorLeft
+ * (HandView mirrors the geometry with scale.x = −1). Cached on the def; null without a modelOffset.
+ */
+function holdFrame(def, left) {
+  const off = def && def.modelOffset;
+  if (!off) return null;
+  let f = def._holdFrame;
+  if (!f || f.off !== off) {
+    const p = off.pos || [0, 0, 0], r = off.rot || [0, 0, 0], yaw = off.yaw || 0;
+    const mk = (sx) => ({
+      pos: new THREE.Vector3(p[0], p[1], p[2]),
+      quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2])).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw * sx)),
+    });
+    f = { off, right: mk(1), left: def.mirrorLeft ? mk(-1) : null };
+    f.left = f.left || f.right;
+    Object.defineProperty(def, '_holdFrame', { value: f, writable: true, configurable: true, enumerable: false });
+  }
+  return left ? f.left : f.right;
+}
+/**
+ * World grip pose including the desktop swing animation and the def's model frame (def.modelOffset): grip-space
+ * points of a def (gripPoint / gripDir) are in the space its model is authored in. Writes outPos / outQuat.
+ */
 export function gripPose(ctx, outPos, outQuat) {
   const h = ctx.hand, a = ctx.state.anim;
   outPos.copy(h.pos); outQuat.copy(h.quat);
@@ -204,6 +228,8 @@ export function gripPose(ctx, outPos, outQuat) {
     outQuat.multiply(a.q);
     if (a.push) outPos.addScaledVector(_c.set(0, 0, -1).applyQuaternion(outQuat), a.push);
   }
+  const hf = holdFrame(ctx.def, ctx.side === 'left');
+  if (hf) { outPos.add(_c.copy(hf.pos).applyQuaternion(outQuat)); outQuat.multiply(hf.quat); }
   return outPos;
 }
 /** Grip-space point -> world (with the swing animation). */
@@ -246,9 +272,10 @@ export function heldPose(ctx, dt) {
     if (a.push) m.position.z -= a.push;
   }
   if (st.kick) {
+    // back along the model's own +Z (the barrel axis) and muzzle-up about its own X (model frame, see gripPose)
     const k = st.kick * st.kick;
-    m.position.z += (st.kickBack ?? 0.035) * k;
-    _q.setFromAxisAngle(_c.set(1, 0, 0), (st.kickPitch ?? 0.3) * k);
+    m.position.add(_c.set(0, 0, (st.kickBack ?? 0.035) * k).applyQuaternion(b.quat));
+    _q.setFromAxisAngle(_c.set(1, 0, 0).applyQuaternion(b.quat), (st.kickPitch ?? 0.3) * k);
     m.quaternion.premultiply(_q);
   }
   const dp = ctx.def?.desktopPitch;

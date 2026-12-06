@@ -72,7 +72,7 @@ const rime = {
   id: 'rime_blossom',
   costMode: 'cast',
   ...bomb({
-    base: 8, gain: 1.5, maxSpeed: 24, wick: [0, 0.08, 0],
+    base: 8, gain: 1.5, maxSpeed: 24, wick: [0, 0.058, 0],
     projectile: () => ({
       style: 'orb', radius: 0.13, size: 0.13, gravity: 0.9, color: '#bff4ff', haloColor: '#9be8ff', emissive: 0.6, life: 8,
       trail: { color: '#cdf6ff', width: 0.06, core: 0.5 }, particles: { type: 'frost', rate: 24, size: [0.05, 0.1] },
@@ -92,10 +92,14 @@ const rime = {
       arsenalOf(g)?.entities.spawn(ctx, { key: 'rime_blossom:spikes', cap: 2, life: 20, pos: point, data: { t: 0, k: 0, spikes: [] }, update: spikeStep, end: spikeEnd });
     },
   }),
+  // ORB_HOLD (bomb archetype): the orb rides above the thumb on a stem the fist closes on
   model: makeModel((b) => {
-    b.paint('#bff4ff', 0.25, 0.9).sphere(0.062, [0, 0.0, 0]);
-    b.paint('#ffffff', 1.0, 0.5).oct(0.032, [0, 0, 0]);                                   // snowflake core
-    for (let i = 0; i < 6; i++) b.paint('#9be8ff', 0.5, 0.8).cone(0.012, 0.05, [Math.cos(i * 1.047) * 0.065, Math.sin(i * 1.047) * 0.065, 0], [0, 0, i * 1.047 - Math.PI / 2], 5);
+    b.frame(null, null, (b) => {
+      b.paint('#bff4ff', 0.25, 0.9).sphere(0.062, [0, 0.0, 0], null, 16, 12);
+      b.paint('#ffffff', 1.0, 0.5).oct(0.032, [0, 0, 0]);                                   // snowflake core
+      for (let i = 0; i < 6; i++) b.paint('#9be8ff', 0.5, 0.8).cone(0.012, 0.05, [Math.cos(i * 1.047) * 0.065, Math.sin(i * 1.047) * 0.065, 0], [0, 0, i * 1.047 - Math.PI / 2], 5);
+    }, 0.68);
+    b.orbStem({ color: '#d8e8f0', knob: '#9be8ff' });
   }),
 };
 
@@ -148,7 +152,7 @@ function tackStick(fctx, hit) {
   g.audio?.play?.('splash', hit.point, { volume: 0.5, pitch: 1.7 });
   burst(g, 'dustPuff', hit.point, 0.3, null, '#b6e04a');
 }
-const tackBase = bomb({ base: 9, gain: 1.6, maxSpeed: 26, wick: [0, 0.09, 0] });
+const tackBase = bomb({ base: 9, gain: 1.6, maxSpeed: 26, wick: [0, 0.06, 0] });
 const tack = {
   id: 'tack_charge',
   costMode: 'cast',
@@ -180,12 +184,15 @@ const tack = {
     });
   },
   model: makeModel((b) => {
-    b.paint('#7aa82a', 0.1, 0.5).sphere(0.055, [0, 0, 0]);
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * TAU;
-      b.paint('#b6e04a', 0.2, 0.5).cone(0.012, 0.035, [Math.cos(a) * 0.055, Math.sin(a) * 0.055 * 0.9, Math.sin(a * 2) * 0.03], [0, 0, a - Math.PI / 2], 5);
-    }
-    b.paint('#ff3a20', 1.4, 0.2).sphere(0.02, [0, 0.0, -0.05]);                            // red eye
+    b.frame(null, null, (b) => {
+      b.paint('#7aa82a', 0.1, 0.5).sphere(0.055, [0, 0, 0], null, 16, 12);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU;
+        b.paint('#b6e04a', 0.2, 0.5).cone(0.012, 0.035, [Math.cos(a) * 0.055, Math.sin(a) * 0.055 * 0.9, Math.sin(a * 2) * 0.03], [0, 0, a - Math.PI / 2], 5);
+      }
+      b.paint('#ff3a20', 1.4, 0.2).sphere(0.02, [0, 0.0, -0.05]);                            // red eye
+    }, 0.75);
+    b.orbStem({ color: '#4a5a2a', knob: '#b6e04a' });
   }),
 };
 
@@ -199,7 +206,7 @@ const pod = {
   id: 'burst_pod',
   costMode: 'cast',
   ...bomb({
-    base: 9, gain: 1.7, maxSpeed: 26, wick: [0, 0.09, 0],
+    base: 9, gain: 1.7, maxSpeed: 26, wick: [0, 0.07, 0],
     projectile: () => ({
       style: 'rock', radius: 0.13, size: 0.13, gravity: 0.9, color: '#8a5a2a', haloColor: '#e8b04a', emissive: 0.5, spin: 8,
       trail: { color: '#e8b04a', width: 0.04, core: 0.4 },
@@ -232,9 +239,12 @@ const pod = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#8a5a2a', 0, 0.3).lathe([[0.002, -0.07], [0.04, -0.045], [0.052, 0], [0.04, 0.045], [0.004, 0.075]], [0, 0, 0], [Math.PI / 2, 0, 0]);
-    for (let i = 0; i < 4; i++) b.paint('#ffb040', 1.2, 0.2).box(0.006, 0.006, 0.12, [Math.cos(i * 1.57) * 0.05, Math.sin(i * 1.57) * 0.05, 0], [0, 0, 0]);
-    b.paint('#5a3a1a', 0, 0.2).cyl(0.01, 0.014, 0.04, [0, 0, -0.08], [Math.PI / 2, 0, 0], 6);
+    b.frame(null, null, (b) => {
+      b.paint('#8a5a2a', 0, 0.3).lathe([[0.002, -0.07], [0.04, -0.045], [0.052, 0], [0.04, 0.045], [0.004, 0.075]], null, null, 14);
+      for (let i = 0; i < 4; i++) b.paint('#ffb040', 1.2, 0.2).box(0.006, 0.1, 0.006, [Math.cos(i * 1.57) * 0.05, 0, Math.sin(i * 1.57) * 0.05]);
+      b.paint('#5a3a1a', 0, 0.2).cyl(0.014, 0.01, 0.04, [0, 0.085, 0], null, 6);
+    }, 0.72);
+    b.orbStem({ color: '#5a3a1a', knob: '#8a5a2a' });
   }),
 };
 
@@ -288,7 +298,7 @@ const soot = {
   id: 'soot_veil',
   costMode: 'cast',
   ...bomb({
-    base: 8, gain: 1.4, maxSpeed: 24, wick: [0, 0.09, 0],
+    base: 8, gain: 1.4, maxSpeed: 24, wick: [0, 0.062, 0],
     projectile: () => ({
       style: 'rock', radius: 0.12, size: 0.12, gravity: 1, color: '#202226', haloColor: '#8d8f9a', emissive: 0.1,
       trail: { color: '#6a6c76', width: 0.06, core: 0.1 },
@@ -303,10 +313,13 @@ const soot = {
     },
   }),
   model: makeModel((b) => {
-    b.paint('#1c1d22', 0, 0.9).sphere(0.058, [0, 0, 0]);
-    b.paint('#8d8f9a', 0.1, 0.4).torus(0.059, 0.007, [0, 0, 0], [Math.PI / 2, 0, 0]);
-    b.paint('#8d8f9a', 0.1, 0.4).torus(0.059, 0.007, [0, 0, 0], [0, 0.4, 0], Math.PI * 2);
-    b.paint('#3a3b42', 0, 0.3).cyl(0.01, 0.013, 0.03, [0, 0.07, 0], [0, 0, 0], 6);
+    b.frame(null, null, (b) => {
+      b.paint('#1c1d22', 0, 0.9).sphere(0.058, [0, 0, 0], null, 16, 12);
+      b.paint('#8d8f9a', 0.1, 0.4).torus(0.059, 0.007, [0, 0, 0], [Math.PI / 2, 0, 0]);
+      b.paint('#8d8f9a', 0.1, 0.4).torus(0.059, 0.007, [0, 0, 0], [0, 0.4, 0], Math.PI * 2);
+      b.paint('#3a3b42', 0, 0.3).cyl(0.01, 0.013, 0.03, [0, 0.07, 0], [0, 0, 0], 6);
+    }, 0.72);
+    b.orbStem({ color: '#3a3b42', knob: '#8d8f9a' });
   }),
 };
 
@@ -350,7 +363,7 @@ function hailStep(e, dt) {
 const hail = {
   id: 'iron_hail',
   costMode: 'cast',
-  ...bomb({ base: 12, gain: 2.4, maxSpeed: 34, wick: [0, 0.09, 0] }),
+  ...bomb({ base: 12, gain: 2.4, maxSpeed: 34, wick: [0, 0.058, 0] }),
   execute(ctx, pl) {
     const g = ctx.game, ars = arsenalOf(g);
     const fctx = fxCtx(ctx);
@@ -375,10 +388,14 @@ const hail = {
     g.audio?.play?.('whoosh', pl.origin, { volume: 0.5, pitch: 1.6 });
   },
   model: makeModel((b) => {
-    b.paint('#8b92a0', 0, 0.9).sphere(0.055, [0, 0, 0]);
-    b.paint('#ff9a4a', 1.0, 0.3).torus(0.056, 0.004, [0, 0, 0], [Math.PI / 2, 0, 0]);
-    b.paint('#ff9a4a', 1.0, 0.3).torus(0.056, 0.004, [0, 0, 0], [0, 0, 0]);
-    for (let i = 0; i < 6; i++) b.paint('#c7ccd6', 0, 0.9).sphere(0.008, [Math.cos(i * 1.047) * 0.045, Math.sin(i * 1.047) * 0.045, 0.036]);
+    b.frame(null, null, (b) => {
+      b.paint('#8b92a0', 0, 0.9).sphere(0.055, [0, 0, 0], null, 16, 12);
+      b.paint('#ff9a4a', 1.0, 0.3).torus(0.056, 0.004, [0, 0, 0], [Math.PI / 2, 0, 0]);
+      b.paint('#ff9a4a', 1.0, 0.3).torus(0.056, 0.004, [0, 0, 0], [0, 0, 0]);
+      for (let i = 0; i < 6; i++) b.paint('#c7ccd6', 0, 0.9).sphere(0.008, [Math.cos(i * 1.047) * 0.045, Math.sin(i * 1.047) * 0.045, 0.036]);
+      b.paint('#3a3b42', 0, 0.3).cyl(0.009, 0.012, 0.025, [0, 0.065, 0], null, 6);              // fuse
+    }, 0.76);
+    b.orbStem({ color: '#4a4e58', knob: '#8b92a0' });
   }),
 };
 
@@ -440,7 +457,7 @@ function devourEnd(e, reason) {
 const devour = {
   id: 'devour_orb',
   costMode: 'cast',
-  ...bomb({ base: 4, gain: 1.0, maxSpeed: 12, wick: [0, 0.09, 0] }),
+  ...bomb({ base: 4, gain: 1.0, maxSpeed: 12, wick: [0, 0.058, 0] }),
   execute(ctx, pl) {
     const g = ctx.game, ars = arsenalOf(g), fctx = fxCtx(ctx);
     let done = false;
@@ -459,9 +476,12 @@ const devour = {
     });
   },
   model: makeModel((b) => {
-    b.paint('#5b3dd6', 0.35, 0.95).sphere(0.062, [0, 0, 0]);
-    b.paint('#07040f', 0, 0.2).sphere(0.034, [0, 0, 0]);
-    b.paint('#a58bff', 0.9, 0.5).torus(0.064, 0.005, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    b.frame(null, null, (b) => {
+      b.paint('#5b3dd6', 0.35, 0.95).sphere(0.062, [0, 0, 0], null, 16, 12);
+      b.paint('#07040f', 0, 0.2).sphere(0.034, [0, 0, 0]);
+      b.paint('#a58bff', 0.9, 0.5).torus(0.064, 0.005, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    }, 0.68);
+    b.orbStem({ color: '#2a2040', knob: '#a58bff' });
   }),
 };
 
@@ -648,9 +668,12 @@ const maw = {
     onUpdate: mawUpdate,
   }),
   model: makeModel((b) => {
-    b.paint('#e4d9bd', 0, 0.4).rbox(0.07, 0.1, 0.03, 0.4, [0, 0, 0.0]);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.paint('#f2ead0', 0, 0.5).cone(0.008, 0.035, [Math.cos(a) * 0.04, Math.sin(a) * 0.04, -0.02], [Math.PI / 2, 0, 0], 5); }
-    b.paint('#b07a3c', 0.5, 0.3).torus(0.03, 0.005, [0, 0, -0.018], [0, 0, 0]);
+    // a bone stamp: slim handle along the fist channel, the toothed seal plate above the thumb (−Z)
+    b.paint('#d8ccb0', 0, 0.35).rbox(0.032, 0.032, 0.11, 0.45, [0, 0, -0.004]);
+    b.cyl(0.018, 0.013, 0.016, [0, 0, -0.064], [Math.PI / 2, 0, 0], 10);
+    b.paint('#e4d9bd', 0, 0.4).rbox(0.07, 0.1, 0.03, 0.4, [0, 0, -0.085]);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.paint('#f2ead0', 0, 0.5).cone(0.008, 0.035, [Math.cos(a) * 0.04, Math.sin(a) * 0.04, -0.105], [Math.PI / 2, 0, 0], 5); }
+    b.paint('#b07a3c', 0.5, 0.3).torus(0.03, 0.005, [0, 0, -0.103], [0, 0, 0]);
   }),
 };
 

@@ -189,8 +189,9 @@ export function swinging(ctx) { const a = ctx.state.anim; return !!(a && a.on &&
 export function animating(ctx) { const a = ctx.state.anim; return !!(a && a.on); }
 /**
  * Model frame of a def inside the grip: def.modelOffset {pos, rot, yaw} — pos / rot exactly as HandView places
- * the model, then the geometry's baked yaw (models.js AIM_HOLD), mirrored for the left hand with def.mirrorLeft
- * (HandView mirrors the geometry with scale.x = −1). Cached on the def; null without a modelOffset.
+ * the model, then the geometry's baked yaw (models.js AIM_HOLD). The left frame is HandView's mirror image of the
+ * right one: pos.x / rot.y / rot.z negated, and the baked yaw negated only with def.mirrorLeft (HandView mirrors the
+ * geometry with scale.x = −1, which flips the yaw baked into it). Cached on the def; null without a modelOffset.
  */
 function holdFrame(def, left) {
   const off = def && def.modelOffset;
@@ -198,12 +199,11 @@ function holdFrame(def, left) {
   let f = def._holdFrame;
   if (!f || f.off !== off) {
     const p = off.pos || [0, 0, 0], r = off.rot || [0, 0, 0], yaw = off.yaw || 0;
-    const mk = (sx) => ({
-      pos: new THREE.Vector3(p[0], p[1], p[2]),
-      quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2])).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw * sx)),
+    const mk = (sx, sy) => ({
+      pos: new THREE.Vector3(p[0] * sx, p[1], p[2]),
+      quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1] * sx, r[2] * sx)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw * sy)),
     });
-    f = { off, aim: off.yaw !== undefined, right: mk(1), left: def.mirrorLeft ? mk(-1) : null };
-    f.left = f.left || f.right;
+    f = { off, aim: off.yaw !== undefined, right: mk(1, 1), left: mk(-1, def.mirrorLeft ? -1 : 1) };
     Object.defineProperty(def, '_holdFrame', { value: f, writable: true, configurable: true, enumerable: false });
   }
   return left ? f.left : f.right;

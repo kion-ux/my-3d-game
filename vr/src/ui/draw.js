@@ -120,7 +120,7 @@ export function wrap(ctx, text, maxW, maxLines = 99) {
       // break before units[k]
       const carry = [];
       // push the last unit down with a closing mark (and any closing marks before it: 「…庫」。 never starts with 」)
-      if (NO_START.has(Array.from(u)[0])) while (line.length > 1 && (!carry.length || NO_START.has(Array.from(carry[0])[0]))) carry.unshift(line.pop());
+      if (NO_START.has(Array.from(u)[0]) && line[line.length - 1] !== ' ') while (line.length > 1 && (!carry.length || NO_START.has(Array.from(carry[0])[0]))) carry.unshift(line.pop());
       while (line.length > 1 && NO_END.has(line[line.length - 1])) carry.unshift(line.pop());
       while (line.length && line[line.length - 1] === ' ') line.pop();
       out.push(line.join(''));
@@ -142,7 +142,7 @@ export function wrap(ctx, text, maxW, maxLines = 99) {
 function dropSeparators(lines) {
   for (let i = 0; i < lines.length; i++) {
     if (i < lines.length - 1) lines[i] = lines[i].replace(/\s+[・·｜|]$/u, '');
-    if (i > 0) lines[i] = lines[i].replace(/^[・·｜|]\s+/u, '');
+    if (i > 0) lines[i] = lines[i].replace(/^\s*[・·｜|]\s+/u, '');
   }
   return lines;
 }

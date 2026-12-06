@@ -35,6 +35,7 @@ import {
 } from './protocol.js';
 import { createTransport } from './transports.js';
 import { RemotePlayer, RemoteVisuals } from './RemotePlayer.js';
+import { FLAT_GRIP } from '../char/gripSpace.js';
 
 const SNAP_HZ = 20;
 const PING_S = 2;
@@ -45,6 +46,7 @@ const CREDIT_S = 1.5;                // replay damage from an attacker stays cre
 const SCORE_S = 1;
 const live = (s) => (s && !s.__null ? s : null);
 const r3 = (x) => Math.round(x * 1000) / 1000;
+const _sq = new THREE.Quaternion();     // flat-mode grip sent in snapshots (put() copies at once)
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 const ERR = {
@@ -498,8 +500,11 @@ export class Net {
     if (!rig || !p) return;
     const put = (arr, pos, q) => { arr[0] = r3(pos.x); arr[1] = r3(pos.y); arr[2] = r3(pos.z); arr[3] = r3(q.x); arr[4] = r3(q.y); arr[5] = r3(q.z); arr[6] = r3(q.w); };
     put(s.h, rig.head, rig.headQuat);
-    put(s.l, rig.hands.left.pos, rig.hands.left.quat);
-    put(s.r, rig.hands.right.pos, rig.hands.right.quat);
+    // flat mode: send the grip a Touch controller aimed along the ray would report, so peers place held models
+    // (AIM_HOLD guns, bows, shields ...) and derive the ray exactly as for an XR sender
+    const hq = (h) => (rig.isXR ? h.quat : _sq.copy(h.aimQuat).multiply(FLAT_GRIP[h.side]));
+    put(s.l, rig.hands.left.pos, hq(rig.hands.left));
+    put(s.r, rig.hands.right.pos, hq(rig.hands.right));
     s.f[0] = r3(p.position.x); s.f[1] = r3(p.position.y); s.f[2] = r3(p.position.z); s.f[3] = r3(rig.headYaw || 0);
     s.v[0] = r3(p.velocity.x); s.v[1] = r3(p.velocity.y); s.v[2] = r3(p.velocity.z);
     s.n = ++this._snapN; s.ts = Math.round(now()); s.id = this.isHost ? this.id : undefined;
@@ -804,7 +809,7 @@ export class Net {
         // negative depth = flood crater (no clamp); otherwise the dry-land clamp of WorldFX.crater (see broadcastEdit)
         let d = Math.min(3, Math.abs(m.v));
         const wf = live(this.game.worldFX);
-        if (m.v >= 0 && wf && typeof wf._dryDepth === 'function' && t.inside?.(x, z)) d = wf._dryDepth(t, x, z, m.r, d);
+        if (m.v >= 0 && wf && typeof wf.dryDepth === 'function' && t.inside?.(x, z)) d = wf.dryDepth(t, x, z, m.r, d);
         t.crater?.(x, z, m.r, Math.max(0, d), {});
         break;
       }

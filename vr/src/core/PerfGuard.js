@@ -4,7 +4,8 @@
 // below 85 % of the session's target for 5 windows in a row, one step is taken, then the guard waits for things to
 // settle before it judges again:
 //   step 1  fixed foveation to the maximum (cheaper periphery, nothing in the centre of view changes)
-//   step 2  terrain surface detail to the light tier (rock strata, pebbles and sand ripples go; one shader compile)
+//   step 2  terrain surface detail to the light tier (biplanar blend, fine grain, the finest ground octave, pebbles
+//           and sand ripples go; rock strata stay; one shader compile)
 // Loading moments (world rebuilds, mode changes, session start) open a grace period, so they never count.
 // game.perfGuard.level is the number of steps taken; 'perf:guard' {level} is emitted on each step.
 import { setTerrainTier } from '../world/skyShared.js';
@@ -36,6 +37,8 @@ export class PerfGuard {
     const fr = session && +session.frameRate;
     this.target = fr > 30 && fr < 200 ? fr : 72;
     this._acc = 0; this._n = 0; this._slow = 0; this._grace = GRACE_START;
+    // enterVR sets the tier's foveation on every session: re-apply step 1 (step 2 stays in the terrain material)
+    if (this.level >= 1) { try { this.game.renderer.xr.setFoveation(1.0); } catch (e) { /* ignore */ } }
   }
 
   /** Per frame with the real frame time. */

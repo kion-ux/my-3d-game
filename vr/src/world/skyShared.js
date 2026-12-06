@@ -288,10 +288,14 @@ vec2 tShade = groundShade(vTWorld.xz);
     if (wz > 0.0 && wz < 1.0) {
       r1 = mix(texture2D(uNoise, pA * 0.11 + 0.21), texture2D(uNoise, pB * 0.11 + 0.53), wz);
       r2 = mix(texture2D(uNoise, pA * 0.62 + 0.17), texture2D(uNoise, pB * 0.62 + 0.71), wz);
+    } else if (wz > 0.5) {
+      // plane coordinates are set before the branch, so every lane of a 2x2 quad holds valid values for the
+      // implicit derivatives (a local assigned inside a divergent branch would be stale in the other lanes)
+      r1 = texture2D(uNoise, pB * 0.11 + 0.53);
+      r2 = texture2D(uNoise, pB * 0.62 + 0.71);
     } else {
-      vec2 pS = wz > 0.5 ? pB : pA;
-      r1 = texture2D(uNoise, pS * 0.11 + (wz > 0.5 ? 0.53 : 0.21));
-      r2 = texture2D(uNoise, pS * 0.62 + (wz > 0.5 ? 0.71 : 0.17));
+      r1 = texture2D(uNoise, pA * 0.11 + 0.21);
+      r2 = texture2D(uNoise, pA * 0.62 + 0.17);
     }
     // fine grain / pitting: weighted by nearK everywhere it is used
     vec4 r3 = vec4(0.5);

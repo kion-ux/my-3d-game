@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { COLLIDE } from '../core/config.js';
 import { RAPIER } from '../physics/Physics.js';
+import { FLAT_AIM } from '../char/gripSpace.js';
 
 export const INTERP_MS = 100;         // render delay behind the newest snapshot
 const EXTRAP_MS = 150;                // max extrapolation past the newest snapshot
@@ -25,6 +26,7 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quater
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 const _c = new THREE.Color();
 const FWD = new THREE.Vector3(0, 0, -1);
+const _aq = new THREE.Quaternion();
 const SIDES = ['left', 'right'];
 const live = (s) => (s && !s.__null ? s : null);
 
@@ -278,16 +280,21 @@ export class RemotePlayer {
   /** Equip the held models of the remote's loadout (weapons etc. with a procedural model). */
   _syncModels() {
     const sp = live(this.game.spells);
+    const defOf = (id) => { try { return id && sp && sp.get ? sp.get(id) : null; } catch (e) { return null; } };
     for (let k = 0; k < 2; k++) {
       const side = SIDES[k];
-      const id = this.loadout[side];
+      // as the local HandView: a hand locked by a twoHanded def in the other hand shows nothing of its own, or a
+      // second instance of that def's model when it has offhandModel (paired daggers, a pair of gauntlets)
+      let id = this.loadout[side];
+      const otherId = this.loadout[SIDES[1 - k]], od = defOf(otherId), own = defOf(id);
+      if (od && od.twoHanded && !(own && own.twoHanded)) id = od.offhandModel && od.model ? otherId : null;
       if (id === this.modelIds[side]) continue;
       this.modelIds[side] = id;
       const old = this.models[side];
       if (old) { old.removeFromParent(); this.models[side] = null; }
       if (!id || !sp || typeof sp.modelInstance !== 'function') continue;
       let obj = null;
-      try { obj = sp.get?.(id) ? sp.modelInstance(id) : null; } catch (e) { obj = null; }
+      try { obj = defOf(id) ? sp.modelInstance(id) : null; } catch (e) { obj = null; }
       if (!obj) continue;
       const def = sp.get(id), off = def && def.modelOffset, L = side === 'left';
       // same placement as the local HandView: the left grip space is the mirror image of the right one
@@ -377,8 +384,10 @@ export class RemotePlayer {
       this.head.addScaledVector(this.velocity, ex); L.pos.addScaledVector(this.velocity, ex); R.pos.addScaledVector(this.velocity, ex);
     }
     const sp = this.velocity.length();
-    L.aimDir.copy(FWD).applyQuaternion(L.quat); L.vel.copy(this.velocity); L.speed = sp;
-    R.aimDir.copy(FWD).applyQuaternion(R.quat); R.vel.copy(this.velocity); R.speed = sp;
+    // the sent quat is a grip (XR, and flat senders send the grip a Touch controller aimed along the ray would
+    // report): the ray is grip x FLAT_AIM, so remote beams and channels follow the sender's actual aim
+    L.aimDir.copy(FWD).applyQuaternion(_aq.copy(L.quat).multiply(FLAT_AIM.left)); L.vel.copy(this.velocity); L.speed = sp;
+    R.aimDir.copy(FWD).applyQuaternion(_aq.copy(R.quat).multiply(FLAT_AIM.right)); R.vel.copy(this.velocity); R.speed = sp;
     this.center.set(this.position.x, this.position.y + HEIGHT * 0.62, this.position.z);
   }
 

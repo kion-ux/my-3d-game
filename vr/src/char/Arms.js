@@ -60,18 +60,15 @@ import { MeshBuilder, ell, rgb } from './MeshBuilder.js';
 import { makeCharMaterial, MAT, skinTone, charTime } from './charMaterials.js';
 import { solveTwoBone, frameZY, signedAngle } from './ik.js';
 import { stumpMaterial } from './avatar/materials.js';
+import { FLAT_GRIP } from './gripSpace.js';
 
 const LF = 0.26, LU = 0.30;                    // forearm / upper arm length (m) at scale 1
 const UPPER = 0, FORE = 1, TWA = 2, TWB = 3, CUFF = 4, HAND0 = 5;
 const Z_TWA = 0.13, Z_TWB = 0.06, Z_CUFF = 0.115;
 export const ARM_PALETTE = { robe: 0x24335a, over: 0x3a5486, inner: 0xd6cbb2, leather: 0x4a3122, strap: 0x35231a, metal: 0xb38a3c, accent: 0xffb060 };
 
-// Quest Touch grip space relative to the target ray (measured, iwer meta-quest-touch-plus): used in flat mode
-// to derive a natural grip from the aim pose. Extra pitch makes the wrist comfortable for hands held low.
-const FLAT_GRIP = {
-  left: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(0.99255, 0.08617, 0.08617, 0, 0, 0.70711, -0.70711, 0, -0.12187, 0.70184, 0.70184, 0, 0, 0, 0, 1)),
-  right: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(0.99255, -0.08617, -0.08617, 0, 0, 0.70711, -0.70711, 0, 0.12187, 0.70184, 0.70184, 0, 0, 0, 0, 1)),
-};
+// Quest Touch grip space relative to the target ray (FLAT_GRIP, ./gripSpace.js): used in flat mode to derive a
+// natural grip from the aim pose. Extra pitch makes the wrist comfortable for hands held low.
 const FLAT_PITCH = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.3);
 
 const smooth = (t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };

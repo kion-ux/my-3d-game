@@ -176,13 +176,10 @@ export function scroll(o = {}) {
       ctx.cast(_p, _d, 1, null);
     },
     update(ctx, dt) {
-      const st = ctx.state;
-      // the scroll visibly "unrolls": the sheet (models.js scroll(): toward −X) stretches while unrolling
-      const m = st.unroll || 0;
+      // unrolling is felt through the ground marker, haptics and sound; the held model keeps its shape (the rod
+      // runs through the fist along Z, so stretching the whole model would bloat the rod and the rollers)
       show(ctx, 1);
       heldPose(ctx, dt);
-      const hm = ctx.local ? ctx.spells?.handView?.hands?.[ctx.side]?.model : null;
-      if (hm && hm.userData.base && m > 0) hm.scale.x = hm.userData.base.scale.x * (1 + 0.8 * m);
     },
     execute(ctx, pl) {
       const g = ctx.game;

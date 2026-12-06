@@ -239,7 +239,7 @@ export class WorldFX {
     if (!t || !t.inside(pos.x, pos.z)) return;
     const gy = t.heightAt(pos.x, pos.z);
     if (pos.y > gy + radius * 1.2) return;               // too high above ground
-    if (!opts.flood) depth = this._dryDepth(t, pos.x, pos.z, radius, depth);
+    if (!opts.flood) depth = this.dryDepth(t, pos.x, pos.z, radius, depth);
     t.crater(pos.x, pos.z, radius, Math.max(0, depth), { scorch: opts.scorch ?? 0.3 });
     g.pieces?.applyImpulseSphere?.(_p.set(pos.x, gy, pos.z), radius * 1.3, 4, { up: 0.8, breakStatic: true, damage: 10 });
     if (opts.clods !== false) {
@@ -254,8 +254,9 @@ export class WorldFX {
    * Deepest crater (<= depth) that leaves every dry vertex of the bowl at least 0.2 m above the water table, so a
    * blast on dry land leaves a scorched dry crater instead of an instant pond (flooding is for digging tools).
    * Uses terrain.crater's bowl profile (default rim 0.25); vertices already at or below the waterline are ignored.
+   * Public: Net applies the same clamp to received crater edits on its own pre-edit terrain.
    */
-  _dryDepth(t, x, z, radius, depth) {
+  dryDepth(t, x, z, radius, depth) {
     const wl = t.waterLevel, floor = wl + 0.2, h = t.h;
     let max = depth;
     t.forEachInRadius(x, z, radius, (i, ix, iz, d) => {

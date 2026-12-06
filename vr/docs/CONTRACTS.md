@@ -42,7 +42,8 @@ game.xrHidden (true while the XR session is not visible: the simulation is froze
 game.perfGuard (PerfGuard.js, quality 'auto' only): in a visible XR session, 5 one-second windows in a row below 85 % of the
   session frame rate take one step: 1 = foveation 1.0, 2 = terrain detail tier 'low' (setTerrainTier in skyShared.js).
   Grace windows after session start, 'world:built' / 'world:reset' / 'mode:start' and each step. .level, .step(fps), event
-  'perf:guard' {level}.
+  'perf:guard' {level}. onSession(session) (main.js enterVR, after its own setFoveation) re-applies step 1 in every new
+  session; step 2 persists in the terrain material.
 window.__game (debug/test): step(n, dt), resume(), state(), look(yaw, pitch), teleport(x,y,z,yaw), press(code, down),
   mouse(button, down), swing(dx, dy), game, THREE, errors
 ```
@@ -147,6 +148,7 @@ worldFX.wet(pos, r, owner)  worldFX.cut(plane: THREE.Plane, center, radius, {own
 worldFX.crater(pos, r, depth, {scorch, clods, flood=false})  worldFX.gravityWell(pos, r, strength, life, owner, burst)
   crater flood false: on dry land the bowl is made shallower so every vertex above the water table stays >= 0.2 m above
   terrain.waterLevel (a blast leaves a dry crater, not a pond); true (digging tools): may dig below it and flood.
+worldFX.dryDepth(terrain, x, z, r, depth) -> depth   the dry-land clamp used by crater (and by Net for received edits)
 worldFX.combatantOf(physicsOwner)  worldFX.wind (Vector3 m/s)
 ```
 WorldFX calls (all optional, null-safe): `pieces.applyImpulseSphere/heatSphere/coldSphere/slice/pullSphere`,
@@ -357,13 +359,18 @@ Held-model hold frames (src/arsenal/lib/models.js; grip convention as Arms.js: +
   Twohanded defs (local HandView): the hand locked by a twoHanded def in the other hand shows nothing of its own entry
   (no crystal, no model); a bow's string hand stays empty and gets the 'draw' pose (weight = the bow hand's state.draw).
   def.offhandModel?: true shows a second, purely visual instance of the def's model in that locked hand (gripped; offset
-  mirrored for the left hand, the geometry too with mirrorLeft); hooks and hit tests run for the main hand only. No
-  content def sets it yet; RemotePlayer does not draw it.
+  mirrored for the left hand, the geometry too with mirrorLeft); hooks and hit tests run for the main hand only. Set on
+  twin_fang_daggers and pressure_fist_gauntlets. RemotePlayer follows the same rule (locked hand: nothing, or the
+  offhand instance).
+  Grip space (src/char/gripSpace.js): FLAT_GRIP[side] = Quest Touch grip relative to the target ray (grip = aim x
+  FLAT_GRIP), FLAT_AIM[side] its inverse. Net snapshots carry a grip for both rig modes: XR sends hand.quat, flat mode
+  sends aimQuat x FLAT_GRIP[side]; RemotePlayer derives RemoteHand.aimDir = FWD x (quat x FLAT_AIM[side]).
 The full catalogue (names, behaviour specs) is `docs/ARSENAL.md`.
 
 ## 11. Actors (`src/actors/`)
 ```
 actors.spawn(type, pos, {team, yaw, summoner, ...}) -> actor (Combatant)   types: golem wisp brute colossus rival dummy guardian
+  rival opts.closeUp: passed to avatars.create (DuelMode sets it: the duel rival preloads its LOD0 textures)
 actors.list  actors.clear()  actors.update(dt)  actors.postStep(dt)  actors.count(team?)
 implemented types: golem guardian wisp brute archer bomber knight (+ prop 'knight.shield') shaman dummy; ACTORS-B adds
   rival colossus serpent.   actors.registerType(name, Class)  actors.stats()  actors.lib  actors.renderer  actors.types
@@ -398,6 +405,8 @@ ui.isMenuOpen() ui.toast(text, s) ui.banner(title, subtitle, s) ui.setObjective(
 ui.showResult({title, lines[], buttons[]}) ui.update(dt) ui.lateUpdate(dt)
 net.remotes (array of remote Combatants)  net.state ('offline'|'hosting'|'joining'|'connected')  net.host() net.join(code)
 net.leave()  net.onLocalDamage(target, amount, type, owner)  net.broadcastCast(...)  net.broadcastEdit(...)
+net.broadcastEdit('crater', {flood}): a negative depth on the wire means flood; receivers apply worldFX.dryDepth on
+  their own pre-edit terrain for the rest (same rule as the sender's worldFX.crater). No caller in src yet.
 worldgen.build(seed) worldgen.spawnBlueprint(name, pos, yaw, opts) -> structure  worldgen.reset()
 worldgen.spawnPoints {player, duel:[a,b], pveEnemy:[...], online:[...]}  worldgen.arenaCenter
 net join errors include kind 'p2p' (direct connection to the host timed out: 'ホストに直接接続できませんでした。別のネットワーク
@@ -488,7 +497,8 @@ game.arms (first-person arms of the local player: realistic skinned arms + hands
   arms.active (bool: when true, other systems must NOT draw their own hand geometry)  arms.visible
   arms.setPose(side, 'relax'|'fist'|'grip'|'point'|'cast'|'pinch'|'draw', weight)  (finger pose hint; default from trigger/grip)
   arms.attachPoint(side) -> Object3D in the palm for held models (handle along local −Z through the fist, like XR grip space)
-  arms.sever(side, planeWorld) / arms.restore(side)   (stump at the plane on that arm; hand + held model hidden)
+  arms.sever(side, planeWorld) / arms.restore(side)   (stump at the plane on that arm; hand + held model hidden; the cap
+  is a layered stumpMaterial disc, seared when settings.dismember is 'magic')
   arms.severed {left, right}   arms.gripWorld(side, pos, quat)   arms.focusLocal(side, out)   arms.stats()
   arms.setModelProvider(provider) -> Promise<bool>    swap the arm model (another rig) without touching IK/pose code:
      provider = { id, load({ game }) -> Promise<{ left: ArmModel, right: ArmModel }> }; ArmModel = { root, meshes?, scale?,
@@ -498,7 +508,7 @@ game.arms (first-person arms of the local player: realistic skinned arms + hands
   arms.update(dt)
 game.avatars (realistic humans: rival mages, remote players, NPCs, the local player's own body when it must be seen)
   avatars.presets -> [{ id, name (ja), gender, age, build, ... }]     avatars.preload(ids?) -> Promise
-  avatars.create({ preset | seed, height, colors, name, lod }) -> Avatar | null   (usable at once: shows a neutral
+  avatars.create({ preset | seed, height, colors, name, lod, closeUp }) -> Avatar | null   (usable at once: shows a neutral
       placeholder silhouette until its GLB is loaded, then swaps in place; avatar.ready is a Promise)
   avatars.update(dt, gdt)     avatars.stats() -> { avatars, drawCalls, tris, ms }
   Avatar: root (Object3D), ready, loaded,
@@ -522,6 +532,8 @@ Implemented additions (src/char/Avatars.js, src/char/avatar/*, src/char/Arms.js)
 ```
 avatars.pose(avatar) -> bool          force one pose + LOD update now (bake() calls it itself for hidden / stale avatars)
 avatars.create({ ..., local: true })  never takes an LOD0 slot; hidden avatars cost nothing in update
+avatars.create({ ..., closeUp: true })  starts loading the preset's LOD0 textures as soon as the base asset is ready (LOD rules
+  unchanged; about 19 MB GPU per preset, freed by IDLE_KEEP); used for the duel rival
 avatars.preload(ids?, withLod0?)      the settings.avatar preset is preloaded at init (the local body must be ready)
 avatars.armsReady -> Promise<bool>    the realistic first-person arm provider (src/char/avatar/armProvider.js) is
                                       installed from Avatars.init; settings.realArms === false or ?arms=builtin keeps the

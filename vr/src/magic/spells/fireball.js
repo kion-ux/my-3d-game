@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { colorOf, palm, hapticRamp, drawChargeOrb, releaseBurst, throwVector } from './common.js';
 
-const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3();
+const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const SPAWN = { power: 1, size: 0.17, radius: 0.18 };
 const EMBER = { dir: new THREE.Vector3(0, 1, 0), spread: 0.8, speed: [0.3, 1.2], size: [0.06, 0.14], life: [0.25, 0.5] };
 
@@ -32,7 +32,9 @@ export default {
     st.charge = 0;
     palm(ctx, _o, 0.14);
     const speed = throwVector(ctx, _d, 24 * (0.8 + 0.2 * charge));
-    releaseBurst(ctx, _o, colorOf(this), 0.6 + 0.6 * charge, 'fireHit');
+    // the caster's own view: the burst sits further out along the throw, so the palm is not blown out on release
+    if (ctx.local) _w.copy(_o).addScaledVector(_d, 0.16); else _w.copy(_o);
+    releaseBurst(ctx, _w, colorOf(this), (0.6 + 0.6 * charge) * (ctx.local ? 0.8 : 1), 'fireHit');
     ctx.cast(_o, _d, charge, { speed });
   },
   /** Effect (local and network replay). payload.power = charge 0..1 (2 = amplified fusion). */
@@ -45,6 +47,8 @@ export default {
     const p = P?.spawn?.('fireball', pl.origin, _v, ctx.owner, SPAWN);
     if (p) p.authority = ctx.authority !== false;
     g.audio?.play?.('fireball_cast', pl.origin, { volume: 0.7 + 0.3 * Math.min(1, s) });
-    g.vfx?.flash?.(pl.origin, 0xffa040, 0.35 * s, 0.12);
+    // local caster: the muzzle flash starts ahead of the palm and smaller (peers see the full flash at the hand)
+    if (ctx.local) g.vfx?.flash?.(_w.copy(pl.origin).addScaledVector(pl.dir, 0.3), 0xffa040, 0.24 * s, 0.1);
+    else g.vfx?.flash?.(pl.origin, 0xffa040, 0.35 * s, 0.12);
   },
 };

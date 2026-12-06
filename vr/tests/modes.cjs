@@ -180,10 +180,11 @@ H.run('modes', async () => {
       H.assert(s.wave === 6 && s.state === 'fight' && s.hud.title === '最終波', `boss wave (${s.wave} ${s.state})`);
       // (≥ 0.95: leftover rubble or fire from the previous wave can chip the boss for a point or two as it lands)
       H.assert(s.enemies >= 1 && s.hud.boss && s.hud.boss.frac >= 0.95, `boss spawned with a health bar (enemies ${s.enemies}, boss ${JSON.stringify(s.hud.boss)})`);
+      const bossFrac0 = s.hud.boss.frac;
       await M(() => { const m = window.__mt.g.modes.current; m.boss.damage((m.boss.boss?.hp ?? m.boss.hp) * 0.4, 'impact', window.__mt.g.player); });
       await M(() => window.__mt.render(true)); await t.step(3); await t.shot('modes-pve-boss'); await M(() => window.__mt.render(false));
       s = await M(() => window.__mt.mode());
-      H.assert(s.hud.boss.frac < 0.9, `boss bar follows damage (${s.hud.boss.frac})`);
+      H.assert(s.hud.boss.frac < bossFrac0 - 0.05, `boss bar follows damage (${bossFrac0} -> ${s.hud.boss.frac})`);
       await M(() => { const m = window.__mt.g.modes.current; for (let i = 0; i < 40 && m.boss.alive; i++) m.boss.damage(1e7, 'impact', window.__mt.g.player); });
       await t.step(2, DT);
       s = await M(() => window.__mt.mode());

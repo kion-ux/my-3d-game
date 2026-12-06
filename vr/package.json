@@ -12,7 +12,9 @@
     "test": "node tests/smoke.cjs && node tests/xr-smoke.cjs",
     "build:chars": "node tools/build-characters.mjs",
     "test:avatars": "node tests/avatars.cjs quick",
-    "test:unit": "for f in tests/unit/*.mjs; do node $f || exit 1; done"
+    "test:unit": "for f in tests/unit/*.mjs; do node $f || exit 1; done",
+    "build:apk": "bash tools/apk/build-apk.sh",
+    "test:apk": "node tests/apk.cjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "0.21.0",

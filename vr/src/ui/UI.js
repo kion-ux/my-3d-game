@@ -469,31 +469,42 @@ export class UI {
     pl.group.rotation.set(-Math.atan2(head.y - _v.y, d), yaw, 0, 'YXZ');
     pl.anim = 0;
     pl.show();
-    this._menuDist = d; this._menuBaseY = _v.y; this._menuHeadY = head.y;
+    this._menuDist = this._menuDist0 = d; this._menuBaseY = _v.y; this._menuHeadY = head.y;
     this._liftAboveGround();
     pl.updatePlacement();
   }
 
   /**
    * Keep the menu panel's bottom edge above the terrain (a tall screen opened facing uphill would otherwise sink its
-   * lower buttons into the slope). Raised at most 0.45 m above the eyes; re-tilted to face the head. Run after each
-   * placement and each repaint (the screen height changes with the content).
+   * lower buttons into the slope). Raised at most 0.45 m above the eyes and, when that is not enough, slid toward the
+   * head (down to 0.9 m); re-tilted to face the head. Run after each placement and each repaint (the screen height
+   * changes with the content).
    */
   _liftAboveGround() {
     const g = this.game, t = g.terrain, pl = this.menuPanel;
     if (!t || typeof t.heightAt !== 'function' || !g.rig.isXR) return;
     if (this._menuBaseY === undefined) return;
-    const p = pl.group.position, half = pl.heightM * 0.5, headY = this._menuHeadY;
-    const yaw = pl.group.rotation.y, d = this._menuDist || 1.5;
-    // highest ground under the panel's left edge, centre and right edge
-    let ground = -Infinity;
-    for (let i = -1; i <= 1; i++) {
-      const ox = Math.cos(yaw) * i * pl.widthM * 0.45, oz = -Math.sin(yaw) * i * pl.widthM * 0.45;
-      ground = Math.max(ground, t.heightAt(p.x + ox, p.z + oz));
+    const p = pl.group.position, half = pl.heightM * 0.5, headY = this._menuHeadY, cap = headY + 0.45;
+    const yaw = pl.group.rotation.y, sx = -Math.sin(yaw), sz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const d0 = this._menuDist || 1.5, hx = p.x - sx * d0, hz = p.z - sz * d0;   // head (x, z) at placement
+    let d = this._menuDist0 || d0, want = this._menuBaseY;
+    for (let step = 0; step < 6; step++) {
+      // highest ground under the panel's left edge, centre and right edge, at its plane and a little behind it
+      // (a panel raised above the eyes leans back, its lower edge toward the slope)
+      let ground = -Infinity;
+      for (let i = -1; i <= 1; i++) {
+        for (let b = 0; b <= 0.2; b += 0.2) {
+          ground = Math.max(ground, t.heightAt(hx + sx * (d + b) + rx * i * pl.widthM * 0.5, hz + sz * (d + b) + rz * i * pl.widthM * 0.5));
+        }
+      }
+      want = Math.max(this._menuBaseY, ground + 0.1 + half);
+      if (want <= cap || d <= 0.9) break;
+      d = Math.max(0.9, d - 0.12);
     }
-    const want = Math.min(headY + 0.45, Math.max(this._menuBaseY, ground + 0.1 + half));
-    if (Math.abs(want - p.y) < 1e-3) return;
-    p.y = want;
+    want = Math.min(cap, want);
+    if (Math.abs(want - p.y) < 1e-3 && d === d0) return;
+    p.set(hx + sx * d, want, hz + sz * d);
+    this._menuDist = d;
     pl.group.rotation.set(-Math.atan2(headY - p.y, d), yaw, 0, 'YXZ');
     pl.updatePlacement();
   }

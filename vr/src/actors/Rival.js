@@ -772,11 +772,12 @@ export class Rival extends Actor {
     }
     let res = null;
     try { res = sev.handleCut(this, av, plane, owner, hit) || null; } catch (e) { g.reportError('rival.sever', e); }
-    if (res === 'body') { this._sliced = true; if (!this.alive) this._shatter(plane, owner); return; }
+    if (res === 'body') { this._sliced = true; if (!this.alive) this._shatter(plane, owner); return res; }
     if (res === 'limb') {
       const sv = av.severed;
       if (sv && typeof sv[Symbol.iterator] === 'function') for (const p of sv) if (!this.lost.has(p)) this.onLimbLost(p);
     }
+    return res;
   }
 
   onDeath(source, type) {

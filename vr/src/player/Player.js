@@ -13,6 +13,9 @@ const _next = { x: 0, y: 0, z: 0 };
 const _out = { x: 0, y: 0, z: 0 };
 const _hp = new THREE.Vector3();
 const _zero = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+const _neck = new THREE.Plane();
+const _sph = new THREE.Sphere();
 const HAND_SIDES = ['left', 'right'];
 const SEVER_HAND_TIME = 4;                  // s until a severed arm is conjured back
 
@@ -131,7 +134,7 @@ export class Player {
       if (!arms.sever(side, plane)) continue;
       this.handDisabled[side] = SEVER_HAND_TIME;
       try {
-        if (baked && g.sever?.cutBaked) g.sever.cutBaked(baked, plane, { owner, vel: this.velocity, sides: plane.distanceToPoint(hand.pos) >= 0 ? 'pos' : 'neg', push: 0 });
+        if (baked && g.sever?.cutBaked) g.sever.cutBaked(baked, plane, { owner, vel: this.velocity, sides: plane.distanceToPoint(hand.pos) >= 0 ? 'pos' : 'neg', push: 0, noPlayer: true });
         else g.particles?.burst?.('magicSparkle', hand.pos, 0.8);
         g.telekinesis?.release?.(hand);
         hand.haptic?.(1, 220);
@@ -162,7 +165,21 @@ export class Player {
       av.setTransform(this.position, g.rig.headYaw ?? 0);
       av.setVisible?.(true);
       g.avatars?.pose?.(av);
-      const pieces = g.sever.cutAvatar(av, plane, { owner, vel: this.grounded ? _zero : this.velocity });
+      const vel = this.grounded ? _zero : this.velocity;
+      // the camera sits inside this body's head: take the head off first (capped neck, the head is not spawned), then
+      // cut what is left along the real blade plane, so the player watches their body fall apart below them
+      let pieces = null;
+      if (typeof av.partBounds === 'function' && av.partBounds('head', _sph) && typeof g.sever.cutAt === 'function') {
+        const baked = av.bake();
+        _hp.set(_sph.center.x, _sph.center.y - _sph.radius * 0.8, _sph.center.z);
+        _neck.setFromNormalAndCoplanarPoint(_up, _hp);
+        const body = g.sever.cutBaked(baked, _neck, { owner, vel, sides: 'neg', push: 0, fx: false, noPlayer: true, sourceAvatar: av });
+        if (body.length) {
+          g.sever.cutAt(plane, this.center, 1.4, { owner });
+          pieces = body;
+        }
+      }
+      if (!pieces) pieces = g.sever.cutAvatar(av, plane, { owner, vel, noPlayer: true });
       av.setVisible?.(false);
       return pieces.length > 0;
     } catch (e) { g.reportError?.('player.cutBody', e); try { av.setVisible?.(false); } catch (e2) { /* ignore */ } return false; }
@@ -198,6 +215,13 @@ export class Player {
       for (let i = 0; i < 2; i++) {
         const side = HAND_SIDES[i];
         if (this.handDisabled[side] > 0 && (this.handDisabled[side] -= dt) <= 0) this._restoreArm(side, true);
+      }
+      // build the hidden body used by a lethal cut ahead of time (it loads asynchronously); follow the chosen body
+      if ((this._corpseT = (this._corpseT || 0) - dt) <= 0) {
+        this._corpseT = 2;
+        const want = g.settings?.avatar || 'apprentice', key = typeof want === 'string' ? want : JSON.stringify(want);
+        if (this._corpse && this._corpseKey !== key) { try { this._corpse.dispose?.(); } catch (e) { /* ignore */ } this._corpse = null; }
+        if (!this._corpse) { this._corpseKey = key; this._corpseAvatar(); }
       }
     } else if (g.modes?.allowsAutoRespawn?.() !== false && now - this.deathTime > PLAYER.respawnTime) {
       this.respawn(g.modes?.spawnPointFor?.(this) || this.spawnPoint);

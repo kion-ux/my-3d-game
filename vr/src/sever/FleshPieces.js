@@ -17,7 +17,10 @@
 // Sever forwards worldFX impulses / explosions / gravity wells to applyImpulseSphere / pullSphere.
 import * as THREE from 'three';
 import { RAPIER } from '../physics/Physics.js';
-import { COLLIDE } from '../core/config.js';
+import { COLLIDE, GROUP, groups } from '../core/config.js';
+
+// pieces of the local player's own body never touch the player's capsule (they spawn inside it and would be launched)
+const DEBRIS_NO_PLAYER = groups(GROUP.DEBRIS, 0xffff & ~GROUP.PLAYER);
 import * as CV from '../destruct/Convex.js';
 
 export const FLESH = {
@@ -138,7 +141,7 @@ export class FleshPieces {
    * Spawn a piece from a sliced component whose positions are in the frame (framePos, frameQuat).
    * The component arrays are taken over (recentred in place). opts: { materials (array per materialIndex, the cap
    * index holds anything — it is replaced by the cap), capIndex, capMode 'full'|'magic', linvel, angvel, owner,
-   * sourceAvatar, glow (0..1) }. Returns the piece or null (degenerate).
+   * sourceAvatar, glow (0..1), noPlayer (never collides with the player capsule) }. Returns the piece or null (degenerate).
    */
   spawn(comp, framePos, frameQuat, opts = {}) {
     const g = this.game, ph = g.physics;
@@ -168,6 +171,7 @@ export class FleshPieces {
     p.tris = comp.tris;
     p.thrower = opts.owner || null;
     p.sourceAvatar = opts.sourceAvatar || null;
+    p.noPlayer = !!opts.noPlayer;
     p.bornAt = g.time?.now ?? 0;
     // world transform of the centroid
     const fq = frameQuat || _q.identity();
@@ -186,7 +190,7 @@ export class FleshPieces {
     if (!cd) cd = RAPIER.ColliderDesc.convexHull(shape.pts);
     if (!cd) { ph.removeBody(body); return null; }
     cd.setTranslation(shape.ox, shape.oy, shape.oz).setMass(p.mass).setFriction(0.9).setRestitution(0.04)
-      .setCollisionGroups(p.volume < FLESH.smallVolume ? COLLIDE.small : COLLIDE.debris);
+      .setCollisionGroups(p.volume < FLESH.smallVolume ? COLLIDE.small : opts.noPlayer ? DEBRIS_NO_PLAYER : COLLIDE.debris);
     let col = null;
     try { col = ph.createCollider(cd, body, p); } catch (e) { col = null; }
     if (!col) { ph.removeBody(body); return null; }

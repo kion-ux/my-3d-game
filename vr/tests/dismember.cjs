@@ -22,7 +22,9 @@ H.run('dismember', async () => {
       g.settings.dismember = 'full';
       g.actors?.clear?.();
       g.player.invulnerable = false;
-      return { arms, provider: g.arms.providerId || null, presets: g.avatars.presets.length };
+      // the hidden body for lethal cuts is built ahead of time by Player.update; wait for it to load
+      for (let i = 0; i < 200 && !(g.player._corpse && g.player._corpse.loaded); i++) { window.__game.step(2); await new Promise((r) => setTimeout(r, 50)); }
+      return { arms, provider: g.arms.providerId || null, presets: g.avatars.presets.length, corpse: !!g.player._corpse?.loaded };
     });
     console.log('ready', JSON.stringify(ready));
     if (ready.skip) { console.log('SKIP: sever or avatars not available'); return; }
@@ -47,7 +49,9 @@ H.run('dismember', async () => {
     H.assert(arm.far === null, 'a blade region far from the arm does not cut it');
     H.assert(arm.res === 'limb' && arm.severed && !arm.left && arm.disabled > 3, 'the right arm is severed and its hand disabled');
     if (ready.arms) H.assert(arm.piecesAfter > arm.piecesBefore, 'the severed forearm became a flesh piece');
-    await t.step(6);
+    await t.step(4);
+    await shot('dismember-player-arm-0');      // the cut-off hand is a flesh piece that starts falling where the hand was
+    await t.step(60);
     await shot('dismember-player-arm');
     const cast = await t.eval(() => {
       const G = window.__game, g = G.game;
@@ -118,11 +122,13 @@ H.run('dismember', async () => {
         const part = names.find((n) => /forearm|lower.?arm|arm/i.test(n) && /(^|[^a-z])(l|left)|_l$|L$/i.test(n)) || names.find((n) => /arm/i.test(n));
         const s = new T.Sphere();
         if (!av.partBounds(part, s)) return { part, bounds: false };
-        // plane perpendicular to the limb through the middle of the part: use the direction towards the chest
-        const n = r.center.clone().sub(s.center).normalize();
+        // a blade across the limb: plane normal along the bone (this part -> its child), through the part's middle
+        const child = names.find((n) => /forearm/i.test(n) && n.slice(-1) === part.slice(-1)) || names.find((n) => /forearm/i.test(n));
+        const s2 = new T.Sphere();
+        const n = (child && av.partBounds(child, s2) ? s2.center.clone().sub(s.center) : new T.Vector3(0, -1, 0)).normalize();
         const plane = new T.Plane().setFromNormalAndCoplanarPoint(n, s.center);
         const before = g.sever.stats();
-        const res = r.onCut(plane, g.player, { center: s.center.clone(), radius: 0.35 });
+        const res = r.onCut(plane, g.player, { center: s.center.clone(), radius: 0.15 });
         G.step(4);
         const after = g.sever.stats();
         return { part, res, alive: r.alive, lost: r.lost ? [...(r.lost.keys ? r.lost.keys() : Object.keys(r.lost))] : null, severed: av.severed ? [...av.severed] : null,
@@ -130,6 +136,7 @@ H.run('dismember', async () => {
       });
       console.log('rival limb', JSON.stringify(limb));
       H.assert(limb.res === 'limb' && limb.alive && limb.severed && limb.severed.length >= 1, 'a living rival loses the limb the blade crossed');
+      H.assert(!limb.severed.some((p) => /thigh|shin|foot|head/i.test(p)), 'a cut across the arm takes only that arm');
       H.assert(limb.after > limb.before, 'the severed limb became a flesh piece');
       await t.step(40);
       await shot('dismember-rival-limb');
@@ -164,13 +171,13 @@ H.run('dismember', async () => {
       const res = p.onCut(new T.Plane().setFromNormalAndCoplanarPoint(n, hand.pos.clone().addScaledVector(n, 0.12)), null, { center: hand.pos.clone(), radius: 0.3 });
       g.settings.dismember = 'full';
       g.actors.clear?.(); g.sever.clear?.(); G.step(20);
-      return { res, severed: !!g.arms.severed.left, physics: g.physics.stats(), errors: (G.errors || []).slice(0, 5).map((e) => String(e.message || e).slice(0, 200)) };
+      return { res, severed: !!g.arms.severed.left, physics: g.physics.stats() };
     });
     console.log('off + cleanup', JSON.stringify(off));
     H.assert(off.res === null && !off.severed, "dismember 'off' cuts nothing");
     H.assert(off.physics.bodies <= base.bodies + 2, `physics bodies return to the baseline (${base.bodies} -> ${off.physics.bodies})`);
-    H.assert(off.errors.length === 0, `no runtime errors (${off.errors.join(' | ')})`);
-  } finally {
-    await t.close();
-  }
+    const errs = await t.errors();
+    if (errs.length) console.log('errors', JSON.stringify(errs).slice(0, 2000));
+    H.assert(errs.length === 0, 'no game errors');
+  } finally { await t.close(); }
 });

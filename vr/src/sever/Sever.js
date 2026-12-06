@@ -86,7 +86,8 @@ export class Sever {
   // ================================================================== cutting
   /**
    * Slice a world-space BakedMesh and spawn the pieces. opts: { owner, vel (Vector3 m/s), angvel, sourceAvatar,
-   * center (cut centre for FX), push (m/s apart), sides ('both'|'pos'|'neg'), fx (default true) }
+   * center (cut centre for FX), push (m/s apart), sides ('both'|'pos'|'neg'), fx (default true), noPlayer (the local
+   * player's own body: pieces ignore the player capsule) }
    */
   cutBaked(baked, plane, opts = {}) {
     const mode = this.mode;
@@ -104,7 +105,7 @@ export class Sever {
       if (res.pos.length && res.neg.length) _lin.addScaledVector(_n, c.side * (opts.push ?? TUNE.pushApart));
       _ang.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
       const p = this.flesh.spawn(c, null, null, {
-        materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner: opts.owner, sourceAvatar: opts.sourceAvatar,
+        materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner: opts.owner, sourceAvatar: opts.sourceAvatar, noPlayer: !!opts.noPlayer,
       });
       if (p) pieces.push(p);
     }
@@ -191,7 +192,7 @@ export class Sever {
     const lv = p.body.linvel(), av = p.body.angvel();
     const pos = _v.copy(p.position), quat = _q.copy(p.quaternion);
     const mats = p.materials, capIndex = p.capIndex, mode = p.capMode;
-    const owner = opts.owner || p.thrower, src = p.sourceAvatar;
+    const owner = opts.owner || p.thrower, src = p.sourceAvatar, noPlayer = p.noPlayer;
     this.flesh.remove(p, false);
     for (const c of comps) {
       // world velocity of the new centroid: v + ω × r, plus a push apart
@@ -200,7 +201,7 @@ export class Sever {
       _lin.addScaledVector(plane.normal, c.side * TUNE.recutPush);
       if (c.volume < TUNE.minVolume) { this._puff(_w.add(pos), mode); continue; }
       _ang.set(av.x, av.y, av.z);
-      this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1 });
+      this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer });
     }
     this._cutFx(_w.copy(p.position), plane.normal, mode, 0.45);
     return true;

@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "build:pages": "vite build --outDir ../docs --emptyOutDir && node -e \"require('fs').writeFileSync('../docs/.nojekyll','')\"",
-    "test": "node tests/smoke.cjs && node tests/xr-smoke.cjs"
+    "test": "node tests/smoke.cjs && node tests/xr-smoke.cjs",
+    "build:chars": "node tools/build-characters.mjs",
+    "test:avatars": "node tests/avatars.cjs quick",
+    "test:unit": "for f in tests/unit/*.mjs; do node $f || exit 1; done"
   },
   "dependencies": {
     "@dimforge/rapier3d-simd-compat": "0.21.0",

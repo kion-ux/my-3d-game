@@ -39,6 +39,10 @@ game.combatants() -> reused array of living combatants (player, actors.list aliv
 game.isHostile(a, b) -> bool (teams differ, or friendlyFire)
 game.reportError(where, err)
 game.xrHidden (true while the XR session is not visible: the simulation is frozen; time.paused is written only by the UI)
+game.perfGuard (PerfGuard.js, quality 'auto' only): in a visible XR session, 5 one-second windows in a row below 85 % of the
+  session frame rate take one step: 1 = foveation 1.0, 2 = terrain detail tier 'low' (setTerrainTier in skyShared.js).
+  Grace windows after session start, 'world:built' / 'world:reset' / 'mode:start' and each step. .level, .step(fps), event
+  'perf:guard' {level}.
 window.__game (debug/test): step(n, dt), resume(), state(), look(yaw, pitch), teleport(x,y,z,yaw), press(code, down),
   mouse(button, down), swing(dx, dy), game, THREE, errors
 ```

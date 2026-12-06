@@ -255,11 +255,14 @@ export class SpellCaster {
     if (!def) return;
     if (g.telekinesis?.isHolding?.(ctx.hand)) return;          // trigger throws the held object instead
     if (this.cooldowns[ctx.side] > 0) { this._fizzle(ctx, 'cooldown'); return; }
-    if (def.ult && (o.ult ?? 1) < 1 - 1e-6 && !def.ultArmed?.(ctx)) { this._fizzle(ctx, 'ult'); return; }
+    // an armed ult (its meter was spent at cast and its follow-up press is free, e.g. white_zero_hour's snap) skips the
+    // ult and cost checks for that press
+    const armed = !!def.ult && !!def.ultArmed?.(ctx);
+    if (def.ult && (o.ult ?? 1) < 1 - 1e-6 && !armed) { this._fizzle(ctx, 'ult'); return; }
     const mode = def.costMode || 'press';
-    if (mode === 'press') {
+    if (mode === 'press' && !armed) {
       if (!this._commit(ctx)) { this._fizzle(ctx, 'mana'); return; }
-    } else if (!this.canAfford(def)) { this._fizzle(ctx, 'mana'); return; }
+    } else if (!armed && !this.canAfford(def)) { this._fizzle(ctx, 'mana'); return; }
     ctx.active = true; ctx.t = 0; ctx.cancelled = false; ctx.starved = false; ctx.committed = mode === 'press';
     ctx.pressAt = g.time.now;
     if (ctx.hand && ctx.hand.haptic) ctx.hand.haptic(0.22, 16);

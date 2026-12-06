@@ -27,6 +27,8 @@ const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _e = new THREE.Euler()
 const _c = new THREE.Color();
 const FWD = new THREE.Vector3(0, 0, -1);
 const _aq = new THREE.Quaternion();
+/** Def of a spell id, or null (no id, spells not ready, lookup error). Module scope: no per-frame closure. */
+const defOf = (sp, id) => { if (!id || !sp || !sp.get) return null; try { return sp.get(id); } catch (e) { return null; } };
 const SIDES = ['left', 'right'];
 const live = (s) => (s && !s.__null ? s : null);
 
@@ -280,13 +282,12 @@ export class RemotePlayer {
   /** Equip the held models of the remote's loadout (weapons etc. with a procedural model). */
   _syncModels() {
     const sp = live(this.game.spells);
-    const defOf = (id) => { try { return id && sp && sp.get ? sp.get(id) : null; } catch (e) { return null; } };
     for (let k = 0; k < 2; k++) {
       const side = SIDES[k];
       // as the local HandView: a hand locked by a twoHanded def in the other hand shows nothing of its own, or a
       // second instance of that def's model when it has offhandModel (paired daggers, a pair of gauntlets)
       let id = this.loadout[side];
-      const otherId = this.loadout[SIDES[1 - k]], od = defOf(otherId), own = defOf(id);
+      const otherId = this.loadout[SIDES[1 - k]], od = defOf(sp, otherId), own = defOf(sp, id);
       if (od && od.twoHanded && !(own && own.twoHanded)) id = od.offhandModel && od.model ? otherId : null;
       if (id === this.modelIds[side]) continue;
       this.modelIds[side] = id;
@@ -294,7 +295,7 @@ export class RemotePlayer {
       if (old) { old.removeFromParent(); this.models[side] = null; }
       if (!id || !sp || typeof sp.modelInstance !== 'function') continue;
       let obj = null;
-      try { obj = defOf(id) ? sp.modelInstance(id) : null; } catch (e) { obj = null; }
+      try { obj = defOf(sp, id) ? sp.modelInstance(id) : null; } catch (e) { obj = null; }
       if (!obj) continue;
       const def = sp.get(id), off = def && def.modelOffset, L = side === 'left';
       // same placement as the local HandView: the left grip space is the mirror image of the right one

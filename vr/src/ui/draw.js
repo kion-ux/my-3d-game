@@ -121,6 +121,7 @@ export function wrap(ctx, text, maxW, maxLines = 99) {
       const carry = [];
       // push the last unit down with a closing mark (and any closing marks before it: 「…庫」。 never starts with 」)
       if (NO_START.has(Array.from(u)[0]) && line[line.length - 1] !== ' ') while (line.length > 1 && (!carry.length || NO_START.has(Array.from(carry[0])[0]))) carry.unshift(line.pop());
+      while (line.length > 1 && line[line.length - 1] === ' ') line.pop();   // so an opening mark before a space is carried too
       while (line.length > 1 && NO_END.has(line[line.length - 1])) carry.unshift(line.pop());
       while (line.length && line[line.length - 1] === ' ') line.pop();
       out.push(line.join(''));

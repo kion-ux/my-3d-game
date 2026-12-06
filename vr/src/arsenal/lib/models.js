@@ -367,7 +367,7 @@ export class ModelBuilder {
   /**
    * Scroll held like a baton: the lower rod end sits in the fist (along Z), the paper roll stands out of the top
    * of the fist (−Z) and a sheet unfurls from it toward the palm side (−X, toward the other hand; mirrorLeft
-   * flips it). The scroll archetype stretches the model along X while unrolling.
+   * flips it). The held model keeps its shape while unrolling (feedback: ground marker, haptics, sound).
    * {w (roll length), r (roll radius), sheet (unrolled flap), paper, knob, ink}.
    */
   scroll({ w = 0.2, r = 0.022, sheet = 0.12, paper = '#efe2c0', knob = '#8a5a2a', ink = null } = {}) {

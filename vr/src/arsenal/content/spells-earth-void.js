@@ -14,12 +14,16 @@ import {
   forEachAlongSegment, hurt, shove, burst, glow, line, show, heldPose, kick, gripPoint, hapticPulse, startCooldown,
   terrainEdit, overlapsPlayer, clamp, clamp01,
 } from '../lib/index.js';
+import { FLAT_GRIP } from '../../char/gripSpace.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _a = new THREE.Vector3();
 const _b = new THREE.Vector3(), _c = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0), _negZ = new THREE.Vector3(0, 0, -1);
 const _lv = { x: 0, y: 0, z: 0 };
+const _qT = new THREE.Quaternion();
+/** Titan fist orientation: the hand's grip; a desktop caster uses the grip peers receive (aim x FLAT_GRIP), so all views match. */
+const titanQ = (ctx, out) => (desktop(ctx) && ctx.hand.aimQuat ? out.copy(ctx.hand.aimQuat).multiply(FLAT_GRIP[ctx.side === 'left' ? 'left' : 'right']) : out.copy(ctx.hand.quat));
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 
 const COL = {
@@ -738,7 +742,7 @@ function titanStep(e, dt) {
   if (v > 1e-3) d.dir.copy(d.vel).divideScalar(v);
   // orientation: follow the hand
   const h = e.ctx.hand;
-  if (h) d.quat.slerp(h.quat, Math.min(1, 12 * dt));
+  if (h) d.quat.slerp(titanQ(e.ctx, _qT), Math.min(1, 12 * dt));
   // draw (instanced lit stone blocks; rune seams glow with speed)
   const blocks = e.ctx.spells?.fx?.blocks;
   d.punch = Math.max(0, d.punch - dt * 3);
@@ -829,7 +833,7 @@ const titanPalm = {
           if (reason !== 'clear') { burst(en.ctx.game, 'dustPuff', en.pos, 1.2); burst(en.ctx.game, 'stoneChips', en.pos, 0.8); en.ctx.game.audio?.play?.('stone_break', en.pos, { volume: 0.6, pitch: 0.7 }); }
         },
       });
-      if (ctx.hand) e.data.quat.copy(ctx.hand.quat);
+      if (ctx.hand) titanQ(ctx, e.data.quat);
       titanTarget(e, e.pos);
       burst(g, 'stoneChips', e.pos, 1, _up); burst(g, 'dustPuff', e.pos, 1);
       return;

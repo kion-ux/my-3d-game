@@ -45,6 +45,17 @@ try {
   // not presenting / hidden / paused: frames are not measured
   { const g = fakeGame(); g.renderer.xr.isPresenting = false; const pg = new PerfGuard(g, true); pg.onSession({ frameRate: 90 }); run(pg, 30, 60); assert.equal(pg.level, 0); }
   { const g = fakeGame(); const pg = new PerfGuard(g, true); pg.onSession({ frameRate: 90 }); g.time.paused = true; run(pg, 30, 60); assert.equal(pg.level, 0); }
+  // a new XR session (enterVR sets the tier's foveation first): step 1 is re-applied, step 2 stays in the material;
+  // a guard that never stepped leaves the tier's foveation alone
+  {
+    const g = fakeGame(); const pg = new PerfGuard(g, true); pg.onSession({ frameRate: 72 });
+    g.renderer.xr.setFoveation(0.8); pg.onSession({ frameRate: 72 }); assert.equal(g.renderer.xr.fov, 0.8, 'level 0 keeps the tier value');
+    pg.step(40); assert.equal(pg.level, 1);
+    g.renderer.xr.setFoveation(0.8); pg.onSession({ frameRate: 72 }); assert.equal(g.renderer.xr.fov, 1.0, 'step 1 re-applied');
+    pg.step(40); assert.equal(pg.level, 2);
+    g.renderer.xr.setFoveation(0.8); pg.onSession({ frameRate: 72 });
+    assert.equal(g.renderer.xr.fov, 1.0); assert.equal(g.terrain.material.defines.TERRAIN_TIER, 0, 'step 2 persists');
+  }
   // target from the session (90 Hz): 70 fps is slow there
   { const g = fakeGame(); const pg = new PerfGuard(g, true); pg.onSession({ frameRate: 90 }); run(pg, 70, 14); assert.equal(pg.level, 1); }
 } finally { console.info = quiet; }

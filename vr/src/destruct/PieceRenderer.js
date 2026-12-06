@@ -6,25 +6,40 @@
 // (setColorAt on all of them, so the colour program variant exists before the first frame).
 //
 // Instance colour rgb = the piece's base colour; instance colour ALPHA packs per-piece state for the shader:
-//   a = pattern + 16*isBox + 32*frostQ(0..7) + 256*charQ(0..7) + glow(0..0.95)
-// Vertex colour = 1 on outer faces and cutColor/baseColor on fresh cut faces (so cut faces show the cut colour).
+//   a = pattern(0..31) + 32*isBox + 64*frostQ(0..7) + 512*charQ(0..7) + glow(0..0.95)
+// Instance matrix ROW 3 (elements 3, 7, 11; unused by an affine transform) carries the piece's PATTERN ORIGIN: the
+// shader reads it, zeroes it and adds it to the piece-local position, so procedural patterns live in a frame the
+// piece shares with its neighbours (Builder.patternAt: roof courses from the drip edge, bricks continuous over a
+// chimney, world-anchored water ice) and that cut / shattered children inherit (their pattern does not jump).
+// Vertex colour = 1 on outer faces and a cut factor on fresh cut faces (so cut faces show the cut colour).
 // The Lambert shader adds object-space procedural detail per material (stone speckle, brick courses, wood grain,
-// thatch streaks, ...), faux-AO edge darkening on boxes, frost (snow on up-facing faces), charring with glowing
-// ember cracks. Quality 'high' enables extra noise octaves / sparkle.
+// roof courses, thatch straw, ice cracks, ...), faux-AO edge darkening on boxes, frost (snow on up-facing faces),
+// charring with glowing ember cracks. Colours brighter than white (lanterns, lit window panes, glowing crystals)
+// are light sources: emissive, scaled by the scene light level (warm glow at night / dusk, subtle in daylight).
+// Quality 'high' enables extra noise octaves / sparkle.
 import * as THREE from 'three';
 import { MAX_VERTS, writeRender } from './Convex.js';
+import { PATTERN } from './materials.js';
 
 const _m = new THREE.Matrix4();
 const _s = new THREE.Vector3();
+const _v = new THREE.Vector3();
+const _q = new THREE.Quaternion();
 const _c4 = new THREE.Vector4();
+const _UP = new THREE.Vector3(0, 1, 0);
+const REMOVED_RING = 12;                   // recently removed pieces remembered as possible parents of cut/shatter children
+
+const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 // ------------------------------------------------------------------ shader snippets
 const VERT_PARS = /* glsl */`
-varying vec3 vPLocal;
+varying vec3 vPLocal;        // pattern coordinates: piece-local metres + pattern origin
+varying vec3 vPN;            // piece-local face normal
 varying float vPUp;
 flat varying vec4 vPState;   // x pattern, y isBox, z frost 0..1, w char 0..1
 flat varying float vPGlow;
 flat varying vec3 vPHalf;
+flat varying vec3 vPOrg;     // pattern origin (vPLocal - vPOrg = box-centred / hull-local position)
 flat varying float vPCut;
 `;
 const VERT_COLOR = /* glsl */`
@@ -33,9 +48,9 @@ const VERT_COLOR = /* glsl */`
   float pa = vColor.a + 0.0005;
   float pi = floor(pa);
   vPGlow = clamp(pa - pi - 0.0005, 0.0, 1.0);
-  float charQ = floor(pi / 256.0); pi -= charQ * 256.0;
-  float frostQ = floor(pi / 32.0); pi -= frostQ * 32.0;
-  float isBox = floor(pi / 16.0); pi -= isBox * 16.0;
+  float charQ = floor(pi / 512.0); pi -= charQ * 512.0;
+  float frostQ = floor(pi / 64.0); pi -= frostQ * 64.0;
+  float isBox = floor(pi / 32.0); pi -= isBox * 32.0;
   vPState = vec4(pi, isBox, frostQ / 7.0, charQ / 7.0);
   vColor.a = 1.0;
 }
@@ -48,6 +63,15 @@ const VERT_COLOR = /* glsl */`
   vPCut = 0.0;
 #endif
 `;
+// after <batching_vertex>: take the pattern origin out of the matrix' unused bottom row (restores an affine matrix)
+const VERT_BATCH = /* glsl */`
+#ifdef USE_BATCHING
+  vPOrg = vec3(batchingMatrix[0][3], batchingMatrix[1][3], batchingMatrix[2][3]);
+  batchingMatrix[0][3] = 0.0; batchingMatrix[1][3] = 0.0; batchingMatrix[2][3] = 0.0;
+#else
+  vPOrg = vec3(0.0);
+#endif
+`;
 const VERT_BEGIN = /* glsl */`
 {
 #ifdef USE_BATCHING
@@ -58,18 +82,21 @@ const VERT_BEGIN = /* glsl */`
   vec3 wn = normal;
 #endif
   // boxes are a unit geometry scaled by the matrix; hulls are metric (scale only used for the shrink-out fade)
-  vPLocal = vPState.y > 0.5 ? position * bs : position;
+  vPLocal = (vPState.y > 0.5 ? position * bs : position) + vPOrg;
   vPHalf = 0.5 * bs;
+  vPN = normal;
   vPUp = normalize(wn).y;
 }
 `;
 const FRAG_PARS = /* glsl */`
 uniform float uPieceTime;
 varying vec3 vPLocal;
+varying vec3 vPN;
 varying float vPUp;
 flat varying vec4 vPState;
 flat varying float vPGlow;
 flat varying vec3 vPHalf;
+flat varying vec3 vPOrg;
 flat varying float vPCut;
 float pHash(vec3 p) {
   p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
@@ -81,16 +108,83 @@ float pNoise(vec3 x) {
   return mix(mix(mix(pHash(i), pHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(pHash(i + vec3(0.0, 1.0, 0.0)), pHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(pHash(i + vec3(0.0, 0.0, 1.0)), pHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(pHash(i + vec3(0.0, 1.0, 1.0)), pHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
+// anti-aliased thin line: coverage of a line of half width w at distance d (fades to its mean when sub-pixel)
+float pLine(float d, float w, float aa) {
+  float c = 1.0 - smoothstep(w - aa, w + aa, d);
+  return mix(c, min(1.0, 2.0 * w), smoothstep(w * 0.8, w * 3.0, aa));
+}
+// 2D cellular noise: x = distance to the nearest feature point, y = F2 - F1 (0 on a cell border)
+vec2 pCells(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 r = g + vec2(pHash(vec3(i + g, 1.7)), pHash(vec3(i + g, 5.3))) - f;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  d1 = sqrt(d1);
+  return vec2(d1, sqrt(d2) - d1);
+}
 `;
+// Roof coverings (TILE 14, SHINGLE 15, REED 16) use the convention of the roof blueprints: courses run along pattern x,
+// +z points DOWN the slope (z = -distance up from the drip edge when anchored), +y is the weather side. The course
+// height must match ROOF_ROW in src/world/blueprints/buildings.js so that slab joints fall on course lines.
 const FRAG_COLOR = /* glsl */`
+vec3 pEmis = vec3(0.0);
 {
   vec3 lp = vPLocal;
+  vec3 bp = vPLocal - vPOrg;                                // box-centred (boxes) / hull-local position
+  vec3 nl = normalize(vPN);
   float pat = vPState.x;
   bool isBox = vPState.y > 0.5;
   bool cutFace = vPCut > 0.5;
   vec3 base = diffuseColor.rgb;
   float shade = 1.0;
-  if (pat < 0.5) {
+  float aoK = 1.0;                                          // strength of the box-edge faux AO
+  float minH = min(vPHalf.x, min(vPHalf.y, vPHalf.z));
+  bool pane = isBox && minH < 0.03 && (pat > 8.5 && pat < 9.5);   // thin crystal box = a window pane
+  // colours brighter than white are light sources (lanterns, lit panes, glowing crystals)
+  float mxc = max(base.r, max(base.g, base.b));
+  float lum = smoothstep(1.05, 1.6, mxc);
+  if (lum > 0.0) {
+    // scene light level from the mood's lights: the glow reads strong at night, warm at dusk, subtle by day
+    float amb = 0.0;
+#if NUM_HEMI_LIGHTS > 0
+    amb += dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722));
+#endif
+#if NUM_DIR_LIGHTS > 0
+    amb += 0.5 * dot(directionalLights[0].color, vec3(0.2126, 0.7152, 0.0722));
+#endif
+    float glowL = clamp(1.25 - 0.32 * amb, 0.38, 1.15);
+    vec3 hue = base / mxc;
+    float lit = 1.0, sh = 1.0;
+    if (isBox && !cutFace) {
+      vec3 q = bp / max(vPHalf, vec3(1e-3));
+      float r2 = clamp((dot(q, q) - 1.0) * 0.5, 0.0, 1.0);   // 0 at a face centre .. 1 at its corners
+      sh = 1.12 - 0.42 * r2;
+      vec3 e = vPHalf - abs(bp);
+      float mn = min(e.x, min(e.y, e.z)), mx = max(e.x, max(e.y, e.z));
+      float mid = e.x + e.y + e.z - mn - mx;
+      if (pane) {                                           // glazing bars: mullion + transom (lead cames)
+        float bar = min(abs(bp.x), abs(bp.y - 0.1 * vPHalf.y));
+        lit = smoothstep(0.011, 0.019, bar);
+        sh *= 0.9 + 0.2 * smoothstep(-1.0, 0.6, -q.y);      // the room light pools low in the window
+      } else {
+        lit = smoothstep(0.014, 0.026, mid);                // dark iron frame along a lantern's edges
+      }
+    }
+    pEmis = hue * glowL * sh * lit * lum * (pane ? 0.85 : 1.0);
+    base = mix(min(base, vec3(1.0)), mix(vec3(0.06, 0.045, 0.035), hue * 0.5, lit), lum);
+    aoK = 0.0;
+  } else if (pane) {                                        // unlit window: dark glass with a sky sheen and bars
+    vec3 q = bp / max(vPHalf, vec3(1e-3));
+    float bar = min(abs(bp.x), abs(bp.y - 0.1 * vPHalf.y));
+    float glass = smoothstep(0.011, 0.019, bar);
+    float streak = smoothstep(0.75, 1.0, sin((q.x + q.y) * 2.4 + 0.6));
+    shade = mix(0.35, 0.78 + 0.32 * smoothstep(-0.6, 1.0, q.y) + 0.25 * streak, glass);
+    aoK = 0.4;
+  } else if (pat < 0.5) {
   } else if (pat < 1.5) {                                   // stone: blotches + speckle (+ fine grit)
     float n1 = pNoise(lp * 2.7);
     shade = 0.84 + 0.24 * n1;
@@ -131,7 +225,7 @@ const FRAG_COLOR = /* glsl */`
 #endif
     if (pat > 3.5 && !cutFace) shade *= 0.92 + 0.1 * pHash(vec3(floor(q * 4.0), 1.0));
     if (cutFace) shade = 0.95 + 0.05 * rings;
-  } else if (pat < 5.5) {                                   // thatch: streaks along Y
+  } else if (pat < 5.5) {                                   // thatch / straw / cloth: streaks along Y
     shade = 0.74 + 0.4 * pNoise(vec3(lp.x * 38.0, lp.y * 1.5, lp.z * 38.0));
     base *= mix(vec3(1.0), vec3(0.85, 0.8, 0.65), pNoise(lp * 3.0) * 0.6);
   } else if (pat < 6.5) {                                   // plaster: soft mottling
@@ -139,12 +233,34 @@ const FRAG_COLOR = /* glsl */`
 #ifdef PIECE_HQ
     shade += 0.04 * (pNoise(lp * 11.0) - 0.5);
 #endif
-  } else if (pat < 7.5) {                                   // slate: thin layers
-    shade = 0.82 + 0.26 * pNoise(vec3(lp.x * 2.0, lp.y * 28.0, lp.z * 2.0));
-  } else if (pat < 8.5) {                                   // ice: bright veins
-    float v = abs(pNoise(lp * 4.5) - 0.5);
-    shade = 0.95 + 0.35 * (1.0 - smoothstep(0.0, 0.05, v));
-    base = mix(base, vec3(0.85, 0.97, 1.0), 0.25 * (1.0 - vPUp * 0.5));
+  } else if (pat < 7.5) {                                   // slate: split courses on sloped / vertical faces (spires)
+    float layers = pNoise(vec3(lp.x * 2.0, lp.y * 28.0, lp.z * 2.0));
+    vec3 t = vec3(-nl.z, 0.0, nl.x);
+    float tl = length(t);
+    if (!cutFace && tl > 0.3) {
+      float u = dot(lp, t / tl);
+      float by = lp.y / 0.2; float row = floor(by); float fy = fract(by);
+      float bx = u / 0.28 + 0.5 * mod(row, 2.0); float col = floor(bx);
+      float aa = fwidth(by);
+      float h = pHash(vec3(col, row, 7.0));
+      shade = (0.78 + 0.28 * h) * (0.9 + 0.1 * layers);
+      shade *= 1.0 - 0.35 * smoothstep(0.55, 1.0, fy) - 0.25 * pLine(min(fy, 1.0 - fy), 0.03, aa);
+      shade *= 1.0 - 0.5 * pLine(min(fract(bx), 1.0 - fract(bx)), 0.021, fwidth(bx));
+    } else {
+      shade = 0.82 + 0.26 * layers;
+    }
+  } else if (pat < 8.5) {                                   // ice: fracture plates, frosty patches, fine veins
+    vec2 uv = abs(nl.y) > 0.5 ? lp.xz : (abs(nl.x) > abs(nl.z) ? lp.zy : lp.xy);
+    vec2 c = pCells(uv * 1.35);
+    float aa = fwidth(uv.x * 1.35) + fwidth(uv.y * 1.35);
+    float crack = pLine(c.y, 0.035, aa);
+    float v = abs(pNoise(lp * 3.3) - 0.5);
+    float vein = 1.0 - smoothstep(0.0, 0.03 + aa, v);
+    float frosty = smoothstep(0.3, 0.8, pNoise(lp * 0.9 + 4.0)) * (0.55 + 0.45 * max(vPUp, 0.0));
+    base = mix(base * vec3(0.62, 0.78, 0.86), vec3(0.86, 0.95, 1.0), frosty * 0.7);
+    shade = 0.92 + 0.12 * c.x + 0.5 * crack + 0.18 * vein * (1.0 - frosty);
+    if (cutFace) shade = 1.0 + 0.1 * pNoise(lp * 9.0);
+    aoK = 0.0;
   } else if (pat < 9.5) {                                   // crystal: facet sparkle
     shade = 0.85 + 0.45 * pow(pNoise(lp * 7.0), 3.0);
   } else if (pat < 10.5) {                                  // leaves: dapples, warmer highlights
@@ -158,14 +274,64 @@ const FRAG_COLOR = /* glsl */`
     shade = 0.78 + 0.38 * pNoise(lp * 4.0);
   } else if (pat < 12.5) {                                  // bone
     shade = 0.92 + 0.1 * pNoise(lp * 10.0);
-  } else {                                                  // iron: rust patches
+  } else if (pat < 13.5) {                                  // iron: rust patches
     float r = smoothstep(0.55, 0.78, pNoise(lp * 2.6));
     base = mix(base, vec3(0.32, 0.12, 0.04), r * 0.8);
     shade = 0.9 + 0.15 * pNoise(lp * 20.0);
+  } else {                                                  // roof coverings: tile (14), slate shingle (15), reed thatch (16)
+    float kind = pat - 14.0;
+    float ROW = kind < 0.5 ? 0.24 : kind < 1.5 ? 0.22 : 0.32;
+    aoK = 0.0;
+    if (cutFace) {
+      shade = kind > 1.5 ? 0.78 + 0.4 * pNoise(vec3(lp.x * 40.0, lp.y * 40.0, lp.z * 3.0)) : 0.9 + 0.16 * pHash(floor(lp * 90.0));
+    } else if (nl.y > 0.45) {                               // weather side
+      float up = -lp.z / ROW;
+      float row = floor(up), fr = fract(up);                // fr: 0 at a course's butt .. 1 where the next course covers it
+      float aaR = fwidth(up);
+      float occ = smoothstep(0.55, 1.0, fr);                // tucked under the course above
+      float lipW = kind > 1.5 ? 0.12 : 0.06;
+      float lip = pLine(fr, lipW, aaR);                     // butt edge catching the light
+      float under = pLine(1.0 - fr, 0.05, aaR);             // dark line right under the next butt
+      // moss / lichen: low-frequency, continuous over the whole roof side, settles in the lower parts of courses
+      float moss = smoothstep(0.58, 0.86, pNoise(vec3(lp.x * 0.75, 3.0, lp.z * 1.3)) + 0.12 * pNoise(lp * 6.0));
+      if (kind > 1.5) {                                     // thatch: straw streaks down the slope, ragged course butts
+        float st = pNoise(vec3(lp.x * 44.0, row * 3.7, lp.z * 1.6));
+#ifdef PIECE_HQ
+        st = st * 0.75 + 0.25 * pNoise(vec3(lp.x * 110.0, row * 1.3, lp.z * 3.0));
+#endif
+        float rag = pNoise(vec3(lp.x * 9.0, row, 0.5));     // uneven course length
+        float fr2 = clamp(fr + 0.18 * (rag - 0.5), 0.0, 1.0);
+        shade = (0.66 + 0.44 * st) * (1.0 - 0.38 * smoothstep(0.5, 1.0, fr2)) * (1.0 + 0.16 * pLine(fr2, lipW, aaR) * st);
+        float weather = smoothstep(0.3, 0.85, pNoise(vec3(lp.x * 0.35, 1.0, lp.z * 0.6)));
+        base = mix(base, base * vec3(0.66, 0.62, 0.55), weather * 0.55);
+        base = mix(base, vec3(0.16, 0.19, 0.07), moss * 0.45 * (0.4 + 0.6 * occ));
+      } else {
+        float TW = kind < 0.5 ? 0.27 : 0.3;
+        float tx = lp.x / TW + 0.5 * mod(row, 2.0);
+        float col = floor(tx), fx = fract(tx);
+        float h = pHash(vec3(col, row, 7.0)), h2 = pHash(vec3(col, row, 13.0));
+        float gap = pLine(min(fx, 1.0 - fx), (kind < 0.5 ? 0.007 : 0.005) / TW, fwidth(tx));
+        if (kind < 0.5) {                                   // clay plain tiles: cambered, kiln-varied
+          float camber = 1.0 - 0.2 * (2.0 * fx - 1.0) * (2.0 * fx - 1.0);
+          shade = (0.82 + 0.26 * h) * camber;
+          base *= mix(vec3(1.0), vec3(1.1, 0.86, 0.74), h2 * 0.7);
+          base = mix(base, vec3(0.2, 0.22, 0.08), moss * 0.5 * (0.35 + 0.65 * occ));
+        } else {                                            // slate: flat, cool, the odd lighter / greener slate
+          shade = (0.76 + 0.3 * h) * (0.94 + 0.08 * pNoise(vec3(lp.x * 7.0, row, fr * 2.0)));
+          base *= mix(vec3(1.0), vec3(0.9, 1.04, 1.02), h2);
+          base = mix(base, vec3(0.34, 0.36, 0.27), moss * moss * 0.3);   // the odd pale lichen patch
+        }
+        shade *= (1.0 - 0.4 * occ * occ) * (1.0 + 0.12 * lip) * (1.0 - 0.45 * under) * (1.0 - 0.6 * gap);
+      }
+    } else if (nl.y < -0.45) {                              // underside: battens / straw bed in shadow
+      shade = 0.55 + 0.1 * pNoise(lp * 5.0);
+    } else {                                                // drip edge / verge: stacked course ends
+      shade = 0.7 + 0.2 * pNoise(vec3(lp.x * 12.0, lp.y * 40.0, lp.z * 12.0));
+    }
   }
   // faux ambient occlusion: darken near box edges / corners (distance to the nearest edge on this face)
-  if (isBox && !cutFace) {
-    vec3 e = vPHalf - abs(lp);
+  if (isBox && !cutFace && aoK > 0.0) {
+    vec3 e = vPHalf - abs(bp);
     float mn = min(e.x, min(e.y, e.z)); float mx = max(e.x, max(e.y, e.z));
     float mid = e.x + e.y + e.z - mn - mx;
     float ao = mix(0.6, 1.0, smoothstep(0.0, 0.08, mid));
@@ -173,7 +339,7 @@ const FRAG_COLOR = /* glsl */`
     ao *= mix(0.86, 1.0, smoothstep(0.0, 0.4, mid));
     ao *= 1.0 + 0.12 * (1.0 - smoothstep(0.0, 0.012, mid));  // thin bright bevel catching the light
 #endif
-    shade *= ao;
+    shade *= mix(1.0, ao, aoK);
   }
   if (cutFace) shade *= 1.06;                               // fresh cuts read a touch brighter
   // frost: tint + snow on up-facing surfaces
@@ -186,16 +352,18 @@ const FRAG_COLOR = /* glsl */`
     shade += frost * 0.25 * step(0.93, pHash(floor(lp * 90.0)));
 #endif
   }
-  // charring: black crackled crust
+  // charring: black crackled crust (a charred light source goes out)
   float charA = vPState.w;
   if (charA > 0.0) {
     float cn = pNoise(lp * 8.0);
     base = mix(base, vec3(0.03, 0.025, 0.022), clamp(charA * (0.8 + 0.35 * cn), 0.0, 0.97));
+    pEmis *= 1.0 - charA;
   }
   diffuseColor.rgb = base * shade;
 }
 `;
 const FRAG_EMISSIVE = /* glsl */`
+totalEmissiveRadiance += pEmis;
 if (vPGlow > 0.001) {
   float fl = 0.75 + 0.25 * sin(uPieceTime * 9.0 + dot(vPLocal, vec3(7.1, 3.3, 5.7)));
   float n = pNoise(vPLocal * 8.0 + vec3(0.0, uPieceTime * 0.35, 0.0));
@@ -203,6 +371,52 @@ if (vPGlow > 0.001) {
   totalEmissiveRadiance += vec3(1.0, 0.32, 0.05) * vPGlow * (0.2 + 1.8 * crack) * fl;
 }
 `;
+
+// Light-source glows (lanterns): one InstancedMesh of additive quads, two per glow: a camera-facing halo around the
+// lantern and a warm pool of light on the ground below it (only while the lantern still hangs in its static slot).
+// Strength follows the mood's light level (0 in daylight: no instances drawn), with a slow candle flicker.
+const GLOW_MAX = 64;
+const GLOW_VS = /* glsl */`
+attribute vec4 aGlow;     // x kind (0 halo, 1 ground pool), y seed, z radius (m), w strength
+attribute vec3 aCol;
+uniform float uK;
+uniform float uTime;
+varying vec2 vQ;
+varying vec3 vCol;
+varying float vKind;
+varying float vDepth;
+void main() {
+  vQ = position.xy;
+  float fl = 0.9 + 0.06 * sin(uTime * 11.0 + aGlow.y * 40.0) + 0.04 * sin(uTime * 23.0 + aGlow.y * 17.0);
+  vCol = aCol * aGlow.w * uK * fl;
+  vKind = aGlow.x;
+  vec4 mv;
+  if (aGlow.x < 0.5) {
+    mv = modelViewMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));
+    mv.xyz += normalize(-mv.xyz) * min(0.35, 0.5 * length(mv.xyz));   // in front of the lantern box
+    mv.xy += position.xy * aGlow.z;
+  } else {
+    mv = modelViewMatrix * (instanceMatrix * vec4(position.x * aGlow.z, 0.0, position.y * aGlow.z, 1.0));
+  }
+  vDepth = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`;
+const GLOW_FS = /* glsl */`
+uniform float fogNear;
+uniform float fogFar;
+varying vec2 vQ;
+varying vec3 vCol;
+varying float vKind;
+varying float vDepth;
+void main() {
+  float r2 = dot(vQ, vQ);
+  if (r2 > 1.0) discard;
+  float a;
+  if (vKind < 0.5) a = exp(-r2 * 4.0) * 0.45 + exp(-r2 * 22.0) * 0.55;
+  else { float f = 1.0 - r2; a = f * (0.25 + 0.75 * f * f); }
+  a *= 1.0 - smoothstep(fogNear, fogFar, vDepth);
+  gl_FragColor = vec4(vCol * a, 1.0);
+}`;
 
 function makePieceMaterial(hq, uTime) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -213,13 +427,14 @@ function makePieceMaterial(hq, uTime) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <color_vertex>', `#include <color_vertex>\n${VERT_COLOR}`)
+      .replace('#include <batching_vertex>', `#include <batching_vertex>\n${VERT_BATCH}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BEGIN}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `${def}#include <common>\n${FRAG_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOR}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FRAG_EMISSIVE}`);
   };
-  mat.customProgramCacheKey = () => (hq ? 'magia-pieces-v1-hq' : 'magia-pieces-v1');
+  mat.customProgramCacheKey = () => (hq ? 'magia-pieces-v2-hq' : 'magia-pieces-v2');
   return mat;
 }
 
@@ -246,6 +461,9 @@ class Batch {
     bm.name = name;
     bm.frustumCulled = false; bm.perObjectFrustumCulled = false; bm.sortObjects = false;
     bm.matrixAutoUpdate = false;
+    // instance matrices carry the pattern origin in their bottom row: never derive bounds from them
+    bm.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    bm.boundingBox = new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4));
     this.boxGid = bm.addGeometry(boxGeo);
     this.slotGid = new Int32Array(slots);
     for (let i = 0; i < slots; i++) this.slotGid[i] = bm.addGeometry(seedGeo, MAX_VERTS);
@@ -274,6 +492,12 @@ export class PieceRenderer {
     this._staging = new Map();             // vertexCount -> BufferGeometry (reused for setGeometryAt)
     this.hq = game.qualityName === 'high';
     this.multiDraw = true;
+    // ring of recently removed pieces: [x y z qx qy qz qw patO.xyz] (a cut / shatter child inherits its parent's pattern frame)
+    this._rm = new Float64Array(REMOVED_RING * 10);
+    this._rmMat = new Array(REMOVED_RING).fill(null);
+    this._rmHead = 0; this._rmN = 0;
+    this.glows = [];                       // [{ piece, halo, pool, strength, seed }]
+    this._glowDirty = false;
   }
 
   /** caps: { staticInstances, staticSlots, dynamicInstances, dynamicSlots } */
@@ -285,10 +509,98 @@ export class PieceRenderer {
       new Batch(caps.dynamicInstances, caps.dynamicSlots, this.material, 'pieces-dynamic', box, seed),
     ];
     for (const b of this.batches) scene.add(b.mesh);
+    this._initGlow(scene);
     try {
       this.multiDraw = !!this.game.renderer?.extensions?.has?.('WEBGL_multi_draw');
       if (!this.multiDraw) console.warn('[pieces] WEBGL_multi_draw missing: BatchedMesh falls back to one draw per piece');
     } catch (e) { /* ignore */ }
+  }
+
+  _initGlow(scene) {
+    const geo = new THREE.PlaneGeometry(2, 2);
+    geo.deleteAttribute('normal'); geo.deleteAttribute('uv');
+    this._glowData = new THREE.InstancedBufferAttribute(new Float32Array(GLOW_MAX * 4), 4);
+    this._glowCol = new THREE.InstancedBufferAttribute(new Float32Array(GLOW_MAX * 3), 3);
+    geo.setAttribute('aGlow', this._glowData);
+    geo.setAttribute('aCol', this._glowCol);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GLOW_VS, fragmentShader: GLOW_FS,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uK: { value: 0 } }]),
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    });
+    mat.uniforms.uTime = this.uTime;
+    mat.name = 'piece-glow';
+    const mesh = this.glowMesh = new THREE.InstancedMesh(geo, mat, GLOW_MAX);
+    mesh.name = 'piece-glow';
+    mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 6;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this._glowN = 0;
+    // per frame (per eye): strength from the mood's light level; no instances in daylight (zero GPU work)
+    mesh.onBeforeRender = () => {
+      if (this._glowDirty) this._rebuildGlow();
+      const k = this._glowLevel();
+      mat.uniforms.uK.value = k;
+      mesh.count = k > 0.01 ? this._glowN : 0;
+    };
+    scene.add(mesh);
+  }
+
+  /** 0 in daylight .. 1 at night, from the sky's hemisphere + sun light (same measure as the emissive shader). */
+  _glowLevel() {
+    const sky = this.game.sky, h = sky && sky.hemi, sun = sky && sky.sun;
+    if (!h || !sun || !h.color || !sun.color) return 0.5;
+    const amb = lum(h.color) * h.intensity + 0.5 * lum(sun.color) * sun.intensity;
+    const k = Math.min(1, Math.max(0, (2.5 - amb) / 1.9));
+    return k * k * (3 - 2 * k);
+  }
+
+  /**
+   * Light-source glow for a piece (a lantern): halo radius, ground pool radius (0 = none), strength. The glow follows
+   * the piece; the ground pool shows only while the piece is in the static batch; removing the piece removes it.
+   */
+  addGlow(piece, opts = {}) {
+    if (!piece || piece.glowRec || this.glows.length * 2 + 2 > GLOW_MAX) return;
+    const rec = { piece, halo: opts.halo ?? 0.75, pool: opts.pool ?? 3.6, strength: opts.strength ?? 1, seed: Math.random() };
+    piece.glowRec = rec;
+    this.glows.push(rec);
+    this._glowDirty = true;
+  }
+
+  _rebuildGlow() {
+    this._glowDirty = false;
+    const mesh = this.glowMesh, d = this._glowData.array, cl = this._glowCol.array, t = this.game.terrain;
+    let n = 0;
+    for (const g of this.glows) {
+      const p = g.piece, c = p.color, m = Math.max(c.r, c.g, c.b, 1e-3);
+      const put = (kind, rad, str) => {
+        d[n * 4] = kind; d[n * 4 + 1] = g.seed; d[n * 4 + 2] = rad; d[n * 4 + 3] = str;
+        cl[n * 3] = c.r / m; cl[n * 3 + 1] = c.g / m; cl[n * 3 + 2] = c.b / m;
+        mesh.setMatrixAt(n, _m);
+        n++;
+      };
+      _m.makeTranslation(p.position.x, p.position.y, p.position.z);
+      put(0, g.halo, 0.9 * g.strength);
+      if (g.pool > 0 && p.rb === 0 && t && t.heightAt) {
+        const x = p.position.x, z = p.position.z, e = 0.6;
+        const hx = t.heightAt(x + e, z) - t.heightAt(x - e, z), hz = t.heightAt(x, z + e) - t.heightAt(x, z - e);
+        _v.set(-hx, 2 * e, -hz).normalize();
+        _q.setFromUnitVectors(_UP, _v);
+        _s.set(1, 1, 1);
+        _m.compose(_v.set(x, t.heightAt(x, z) + 0.05, z), _q, _s);
+        put(1, g.pool, 0.42 * g.strength);
+      }
+    }
+    this._glowN = n;
+    this._glowData.needsUpdate = true; this._glowCol.needsUpdate = true;
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  _dropGlow(piece) {
+    const i = this.glows.indexOf(piece.glowRec);
+    if (i >= 0) { this.glows[i] = this.glows[this.glows.length - 1]; this.glows.pop(); }
+    piece.glowRec = null;
+    this._glowDirty = true;
   }
 
   /** Free capacity summary. */
@@ -310,6 +622,7 @@ export class PieceRenderer {
     if (!this.batches[bi].canHold(isHull)) { bi = 1 - prefer; if (!this.batches[bi].canHold(isHull)) return false; }
     const b = this.batches[bi];
     const inst = b.freeInst[--b.nFreeInst];
+    if (!piece.patO) this._initPattern(piece);
     piece.rb = bi; piece.ri = inst; piece.rs = -1;
     if (isHull) {
       piece.rs = b.freeSlot[--b.nFreeSlot];
@@ -325,6 +638,8 @@ export class PieceRenderer {
   /** Release the piece's instance/slot. */
   remove(piece) {
     if (piece.rb < 0) return;
+    this._remember(piece);
+    if (piece.glowRec) this._dropGlow(piece);
     const b = this.batches[piece.rb];
     b.mesh.setVisibleAt(piece.ri, false);
     b.freeInst[b.nFreeInst++] = piece.ri;
@@ -341,6 +656,51 @@ export class PieceRenderer {
     old.mesh.setVisibleAt(oi, false);
     old.freeInst[old.nFreeInst++] = oi;
     if (os >= 0) old.freeSlot[old.nFreeSlot++] = os;
+  }
+
+  /**
+   * Pattern origin of a piece (its procedural surface pattern is evaluated at piece-local position + origin, in the
+   * piece's own axes). Builders use it to share one pattern frame between neighbouring pieces: e.g. pass
+   * R^-1 * (piece centre - anchor) for every piece of a roof side so the courses run on across slab joints.
+   * Cut / shattered children inherit the frame automatically.
+   */
+  setPatternOrigin(piece, x, y, z) {
+    const o = piece.patO || (piece.patO = [0, 0, 0]);
+    o[0] = x; o[1] = y; o[2] = z;
+    this.setMatrix(piece);
+  }
+
+  /** Default pattern frame: hull = the frame its points were given in (a cut child: its parent's); ice = world. */
+  _initPattern(piece) {
+    const o = piece.patO = [0, 0, 0];
+    if (piece.shapeKind === 'hull') {
+      const sh = piece.shape, ox = sh.ox || 0, oy = sh.oy || 0, oz = sh.oz || 0;
+      o[0] = ox; o[1] = oy; o[2] = oz;
+      const q = piece.quaternion, P = piece.position, r = this._rm;
+      for (let k = 0; k < this._rmN; k++) {
+        const i = (this._rmHead - 1 - k + REMOVED_RING) % REMOVED_RING, j = i * 10;
+        if (this._rmMat[i] !== piece.material) continue;
+        if (Math.abs(r[j + 3] - q.x) + Math.abs(r[j + 4] - q.y) + Math.abs(r[j + 5] - q.z) + Math.abs(r[j + 6] - q.w) > 1e-6) continue;
+        _v.set(ox, oy, oz).applyQuaternion(_q.set(r[j + 3], r[j + 4], r[j + 5], r[j + 6]));
+        if (Math.abs(r[j] + _v.x - P.x) + Math.abs(r[j + 1] + _v.y - P.y) + Math.abs(r[j + 2] + _v.z - P.z) > 2e-3) continue;
+        o[0] = r[j + 7] + ox; o[1] = r[j + 8] + oy; o[2] = r[j + 9] + oz;
+        break;
+      }
+    } else if (piece.material.pattern === PATTERN.ICE && piece.static) {
+      // ice sheets / walls (frozen water tiles): world-anchored cracks run on across neighbouring pieces
+      _v.copy(piece.position).applyQuaternion(_q.copy(piece.quaternion).invert());
+      o[0] = _v.x; o[1] = _v.y; o[2] = _v.z;
+    }
+  }
+
+  _remember(p) {
+    const i = this._rmHead, j = i * 10, r = this._rm, q = p.quaternion, o = p.patO;
+    r[j] = p.position.x; r[j + 1] = p.position.y; r[j + 2] = p.position.z;
+    r[j + 3] = q.x; r[j + 4] = q.y; r[j + 5] = q.z; r[j + 6] = q.w;
+    r[j + 7] = o ? o[0] : 0; r[j + 8] = o ? o[1] : 0; r[j + 9] = o ? o[2] : 0;
+    this._rmMat[i] = p.material;
+    this._rmHead = (i + 1) % REMOVED_RING;
+    if (this._rmN < REMOVED_RING) this._rmN++;
   }
 
   /** Re-upload a hull piece's geometry (shape changed in place). */
@@ -360,8 +720,17 @@ export class PieceRenderer {
       g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
       this._staging.set(n, g);
     }
-    const c = piece.color, cc = piece.material.cutColor;
-    const cr = cc.r / Math.max(c.r, 0.02), cg = cc.g / Math.max(c.g, 0.02), cb = cc.b / Math.max(c.b, 0.02);
+    // cut faces: the material's cut colour, pulled toward the piece's own colour (more so for a differently tinted
+    // piece) so tinted variants keep their hue and pale variants do not turn white
+    const c = piece.color, m = piece.material, cc = m.cutColor, mc = m.color;
+    const k = Math.min(1.35, Math.max(0.85, lum(cc) / Math.max(lum(mc), 0.01)));
+    const sc = Math.max(c.r + c.g + c.b, 1e-3), sm = Math.max(mc.r + mc.g + mc.b, 1e-3);
+    const d = Math.abs(c.r / sc - mc.r / sm) + Math.abs(c.g / sc - mc.g / sm) + Math.abs(c.b / sc - mc.b / sm);
+    const t = Math.min(1, Math.max(0, (d - 0.04) / 0.12)), w = 0.35 + 0.65 * t * t * (3 - 2 * t);
+    let cr = (cc.r + (c.r * k - cc.r) * w) / Math.max(c.r, 0.02);
+    let cg = (cc.g + (c.g * k - cc.g) * w) / Math.max(c.g, 0.02);
+    let cb = (cc.b + (c.b * k - cc.b) * w) / Math.max(c.b, 0.02);
+    if (Math.abs(cr - 1) + Math.abs(cg - 1) + Math.abs(cb - 1) < 0.03) { cr *= 1.03; cg *= 1.03; cb *= 1.03; }   // keep cut faces flagged
     writeRender(sh, cr, cg, cb, g.attributes.position.array, g.attributes.normal.array, g.attributes.color.array);
     b.mesh.setGeometryAt(b.slotGid[slot], g);
   }
@@ -373,7 +742,10 @@ export class PieceRenderer {
     if (piece.shapeKind === 'box') _s.set(piece.size.x * k, piece.size.y * k, piece.size.z * k);
     else _s.set(k, k, k);
     _m.compose(piece.position, piece.quaternion, _s);
+    const o = piece.patO;
+    if (o) { const e = _m.elements; e[3] = o[0]; e[7] = o[1]; e[11] = o[2]; }   // pattern origin (see header)
     this.batches[piece.rb].mesh.setMatrixAt(piece.ri, _m);
+    if (piece.glowRec) this._glowDirty = true;
   }
 
   /** Write instance colour + packed state (pattern, box flag, frost, char, glow). */
@@ -383,12 +755,15 @@ export class PieceRenderer {
     const frostQ = Math.min(7, Math.round(piece.frozen * 7));
     const charQ = Math.min(7, Math.round(piece.char * 7));
     const glow = Math.min(0.95, Math.max(0, piece.burning * 0.95));
-    const a = piece.material.pattern + (piece.shapeKind === 'box' ? 16 : 0) + 32 * frostQ + 256 * charQ + glow;
+    const a = piece.material.pattern + (piece.shapeKind === 'box' ? 32 : 0) + 64 * frostQ + 512 * charQ + glow;
     _c4.set(c.r, c.g, c.b, a);
     this.batches[piece.rb].mesh.setColorAt(piece.ri, _c4);
   }
 
   clear() {
+    for (const g of this.glows) g.piece.glowRec = null;
+    this.glows.length = 0; this._glowDirty = true;
+    this._rmN = 0;
     for (const b of this.batches) {
       for (let i = 0; i < b.instances; i++) b.mesh.setVisibleAt(i, false);
       b.nFreeInst = b.instances;

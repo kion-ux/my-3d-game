@@ -1,5 +1,6 @@
 // Nature blueprints: round deciduous trees, dark layered pines, boulders and bushes. Leaf clusters and rocks are
-// convex lumps; trunks are boxes that poke into the crown (overlap = support), so a cut trunk drops the crown.
+// convex lumps; trunks are tapered 7-sided hulls (a short root flare, then a gently leaning bole) that poke into
+// the crown (overlap = support), so a cut trunk drops the crown.
 import { TAU } from '../../core/math.js';
 import { blob, frustum } from './kit.js';
 
@@ -8,17 +9,35 @@ const AUTUMN = [0xc9982e, 0xb9742a, 0xd0a83a];
 const BARK = [0x5a4230, 0x664a33, 0x4f3c2e];
 const PINE = [0x2f5a3c, 0x2a5044, 0x356238, 0x274a3a];
 
+/**
+ * Tapered trunk as stacked convex segments: rings [[y, r], ...] from the bottom up (each segment shares its rings
+ * with its neighbours: no width step). The axis leans linearly toward (lx, lz) at the top ring. No rng draws: the
+ * collidable scatter must come out identical on every quality tier.
+ */
+function trunk(b, rings, lx, lz, col, n = 7, ph = 0.4) {
+  const y0 = rings[0][0], yt = rings[rings.length - 1][0];
+  for (let k = 0; k + 1 < rings.length; k++) {
+    const pts = [];
+    for (const [y, rad] of [rings[k], rings[k + 1]]) {
+      const t = (y - y0) / (yt - y0), cx = lx * t, cz = lz * t;
+      for (let i = 0; i < n; i++) { const a = ph + (i * TAU) / n; pts.push(cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad); }
+    }
+    b.hull(pts, 'wood', col);
+  }
+}
+
 /** Round deciduous tree. o: { scale, autumn } */
 export function buildTree(b, o) {
   const r = b.rng, L = b.detail, s = o.scale ?? r.range(0.85, 1.25);
   const leaf = (o.autumn ?? r() < 0.14) ? r.pick(AUTUMN) : r.pick(LEAF), bark = r.pick(BARK);
-  const th = r.range(2.5, 3.4) * s, tw = 0.46 * s;
+  const th = r.range(2.5, 3.4) * s;
   b.tag('trunk');
-  if (L === 0) b.box(0, th / 2 - 0.15, 0, tw * 0.85, th + 0.3, tw * 0.85, 'wood', b.col(bark, 0.08));
-  else {
-    b.box(0, th * 0.25 - 0.15, 0, tw, th * 0.5 + 0.3, tw, 'wood', b.col(bark, 0.08));
-    b.box(0, th * 0.75, 0, tw * 0.74, th * 0.5, tw * 0.74, 'wood', b.col(bark, 0.08));
-  }
+  const la = s * 41.3, lean = 0.07 * s, col = b.col(bark, 0.08);
+  const top = [th + 0.05, 0.15 * s];
+  trunk(b, L === 0 ? [[-0.3, 0.27 * s], top]
+    : L === 1 ? [[-0.3, 0.34 * s], [0.5 * s, 0.235 * s], top]
+      : [[-0.3, 0.36 * s], [0.25 * s, 0.27 * s], [0.75 * s, 0.225 * s], [th * 0.6, 0.19 * s], top],
+  Math.cos(la) * lean, Math.sin(la) * lean, col);
   const R = r.range(1.7, 2.2) * s, cy = th + R * 0.55, nSat = [2, 3, 5][L];
   b.tag('leaves');
   b.hull(blob(r, 0, cy, 0, R, R * 0.8, R, 16, 0.18), 'leaves', b.col(leaf, 0.08, 0.02));
@@ -33,7 +52,8 @@ export function buildPine(b, o) {
   const r = b.rng, L = b.detail, s = o.scale ?? r.range(0.85, 1.3);
   const nT = [2, 3, 4][L], H = (3.0 + nT * 1.35) * s, bare = 1.3 * s, hex = r.pick(PINE);
   b.tag('trunk');
-  b.box(0, H * 0.42 - 0.15, 0, 0.34 * s, H * 0.84 + 0.3, 0.34 * s, 'wood', b.col(0x4a3728, 0.08));
+  const top = [H * 0.84, 0.075 * s], col = b.col(0x4a3728, 0.08);
+  trunk(b, L === 0 ? [[-0.3, 0.2 * s], top] : [[-0.3, 0.26 * s], [0.45 * s, 0.17 * s], top], 0, 0, col, 7, s * 5.1);
   b.tag('needles');
   for (let k = 0; k < nT; k++) {
     const f = k / nT, last = k === nT - 1;

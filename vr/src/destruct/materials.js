@@ -4,15 +4,17 @@
 // sound family drives impact/break audio + particle presets. pattern = procedural surface detail id (shader).
 import * as THREE from 'three';
 
-/** Procedural surface pattern ids (must match the switch in PieceRenderer's shader). */
+/** Procedural surface pattern ids 0..31 (must match the switch in PieceRenderer's shader). */
 export const PATTERN = {
   NONE: 0, STONE: 1, BRICK: 2, WOOD: 3, PLANK: 4, THATCH: 5, PLASTER: 6, SLATE: 7,
   ICE: 8, CRYSTAL: 9, LEAVES: 10, EARTH: 11, BONE: 12, IRON: 13,
+  // roof coverings: courses along piece x, +z down the slope, +y = weather side (see buildings.js roofAndGables)
+  TILE: 14, SHINGLE: 15, REED: 16,
 };
 
 const DEFS = {
   //          colour     cut colour  kg/m^3  N·s   hp   flam  fric  rest  brittle sound    pattern
-  stone:   [0x958f84, 0xd9d1c2, 2400, 900, 260, 0.0, 0.85, 0.05, false, 'stone', PATTERN.STONE],
+  stone:   [0x958f84, 0xb7afa1, 2400, 900, 260, 0.0, 0.85, 0.05, false, 'stone', PATTERN.STONE],
   brick:   [0xa5583b, 0xe0a27f, 1900, 700, 200, 0.0, 0.85, 0.05, false, 'stone', PATTERN.BRICK],
   wood:    [0x76502f, 0xe2bf86, 600, 450, 150, 0.75, 0.7, 0.1, false, 'wood', PATTERN.WOOD],
   plank:   [0x9a6f45, 0xeccf98, 520, 250, 90, 0.9, 0.7, 0.1, false, 'wood', PATTERN.PLANK],
@@ -25,6 +27,10 @@ const DEFS = {
   earth:   [0x6e4b2e, 0x9a7350, 1600, 300, 80, 0.0, 0.95, 0.0, false, 'earth', PATTERN.EARTH],
   bone:    [0xe4d9bd, 0xfff7e2, 1900, 500, 120, 0.0, 0.6, 0.1, true, 'stone', PATTERN.BONE],
   iron:    [0x5a5f66, 0xc4c9d0, 7800, 2500, 600, 0.0, 0.5, 0.05, false, 'stone', PATTERN.IRON],
+  // roof coverings (laid as slabs: x along the courses, +z down the slope)
+  tile:    [0xb5573a, 0xc98a68, 1900, 500, 120, 0.0, 0.75, 0.05, true, 'stone', PATTERN.TILE],
+  shingle: [0x4f5b69, 0x737a80, 2700, 500, 120, 0.0, 0.7, 0.05, true, 'stone', PATTERN.SHINGLE],
+  reed:    [0xb7954a, 0xd9c07e, 180, 120, 50, 1.0, 0.9, 0.0, false, 'leaf', PATTERN.REED],
 };
 
 /** Per sound family: impact / break audio names, particle presets, colour of chips. */

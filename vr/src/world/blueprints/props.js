@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TAU } from '../../core/math.js';
 import { frustum, blob, qz, qe } from './kit.js';
 
-const LANTERN = new THREE.Color().setRGB(2.8, 1.8, 0.7);     // brighter than white: reads as a lit lantern
+const LANTERN = new THREE.Color().setRGB(2.8, 1.8, 0.7);     // brighter than white = a light source (emissive, see PieceRenderer)
 
 /** Bulged octagonal barrel points (24 = the convex point cap). */
 function barrelPts(cx, cz, y0, h, rad) {
@@ -48,7 +48,7 @@ export function buildLamp(b, o) {
   b.tag('lamp');
   b.box(0, 1.2, 0, 0.14, 2.9, 0.14, 'wood', b.col(0x3a3028, 0.08));
   b.box(0, 2.5, 0.37, 0.08, 0.08, 0.6, 'wood', b.col(0x3a3028, 0.08));
-  b.box(0, 2.32, 0.55, 0.22, 0.28, 0.22, 'crystal', LANTERN);
+  b.glowAt(b.box(0, 2.32, 0.55, 0.22, 0.28, 0.22, 'crystal', LANTERN), { halo: 1.15, pool: 4.2 });
   if (b.detail > 0) b.box(0, 2.16, 0.55, 0.28, 0.04, 0.28, 'iron', b.col(0x3c3c40, 0.05));
 }
 

@@ -4,7 +4,7 @@
 // object; it only spawns pieces - the caller finalises the structure. All randomness comes from b.rng.
 import * as THREE from 'three';
 import { DEG, TAU, lerp, clamp } from '../../core/math.js';
-import { prism, frustum, sector, runs, qx, qz, qe } from './kit.js';
+import { prism, frustum, sector, runs, qx, qy, qz, qe } from './kit.js';
 
 // ------------------------------------------------------------------ shared palette (sRGB hex)
 const PS = 0.24;            // timber post / plate section
@@ -16,13 +16,17 @@ const TIMBER = [0x4a3524, 0x3f2d20, 0x58402a, 0x4a3a2c];
 const ACCENT = [0x3f7a78, 0x5d7c3a, 0x9a3b2e, 0x35527c, 0xc19333, 0x6d4c7c];
 const FLOWERS = [0xd9486a, 0xe8c23a, 0xc8372f, 0xece6e2, 0x8a5fc0];
 const STONE = 0x928c80, MOSS = 0x6f7a58, DARK_WOOD = 0x3d2f24;
+// roof coverings: tile / shingle / reed draw their courses in the shader (moss and weathering too, continuous over
+// the whole roof side); slabs are cut on whole courses so slab joints vanish among the course lines
 const ROOFS = {
-  tile: { mat: 'slate', hex: 0xb5573a, t: 0.1, pitch: [44, 49], oe: 0.45, og: 0.32, moss: 0x7c6a3a },
-  slate: { mat: 'slate', hex: 0x4f5b69, t: 0.09, pitch: [46, 51], oe: 0.42, og: 0.3, moss: 0x56664a },
-  thatch: { mat: 'thatch', hex: 0xb7954a, t: 0.26, pitch: [50, 54], oe: 0.55, og: 0.4, moss: 0x8a8444 },
-  plank: { mat: 'plank', hex: 0x7b5a3c, t: 0.07, pitch: [38, 43], oe: 0.4, og: 0.3, moss: 0x5f5a3a },
+  tile: { mat: 'tile', hex: 0xb5573a, t: 0.1, pitch: [44, 49], oe: 0.45, og: 0.32 },
+  slate: { mat: 'shingle', hex: 0x4f5b69, t: 0.09, pitch: [46, 51], oe: 0.42, og: 0.3 },
+  thatch: { mat: 'reed', hex: 0xb7954a, t: 0.26, pitch: [50, 54], oe: 0.55, og: 0.4 },
+  plank: { mat: 'plank', hex: 0x7b5a3c, t: 0.07, pitch: [38, 43], oe: 0.4, og: 0.3 },
 };
-// window glass: lit panes are brighter than white so they read as warm lamplight at dusk
+// course height along the slope per covering material: MUST match ROW in PieceRenderer's roof shader
+const ROOF_ROW = { tile: 0.24, shingle: 0.22, reed: 0.32 };
+// window glass: lit panes are brighter than white = light sources (emissive, stronger at dusk / night; see PieceRenderer)
 const GLASS_LIT = new THREE.Color().setRGB(2.5, 1.55, 0.6);
 const GLASS_DARK = new THREE.Color(0x33475a);
 const CRIMSON = 0xa32b2b, GOLD = 0xd9a93a;
@@ -212,16 +216,30 @@ function roofAndGables(f, c) {
     f.box((a + e) / 2, yt + 0.1, 0, e - a, 0.2, 0.24, 'wood', tcol());
   }
   // roof slabs: bottom faces lie in the plane through the eave line (z = +-zg, y = ye) rising at phi
-  const tr = roof.t, oe = roof.oe, ext = tr * tan * 0.6;
-  const Ls = (zg - 0.12) / cos + oe + ext;
-  const nu = Math.max(2, Math.round((xR - xL) / [2.7, 1.6, 1.08][L])), nv = Math.max(1, Math.round(Ls / [2.3, 1.3, 0.98][L]));
-  const wu = (xR - xL) / nu, lv = Ls / nv;
+  const tr = roof.t, ext = tr * tan * 0.6, row = ROOF_ROW[roof.mat] || 0;
+  let oe = roof.oe, Ls = (zg - 0.12) / cos + oe + ext;
+  let nRows = 0;
+  if (row) { nRows = Math.max(1, Math.round(Ls / row)); oe += nRows * row - Ls; Ls = nRows * row; }   // whole courses (overhang moves < row / 2)
+  const nu = Math.max(2, Math.round((xR - xL) / [2.7, 1.6, 1.08][L])), nv = Math.max(1, Math.min(nRows || 99, Math.round(Ls / [2.3, 1.3, 0.98][L])));
+  const wu = (xR - xL) / nu;
+  const lens = [];
+  for (let j = 0; j < nv; j++) lens.push(row ? (Math.round((nRows * (j + 1)) / nv) - Math.round((nRows * j) / nv)) * row : Ls / nv);
   f.tag('roof');
-  for (const s of [1, -1]) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    const v = -oe + (j + 0.5) * lv;                         // distance up the slope from the eave line
-    const col = r() < 0.1 ? f.mix(roof.hex, roof.moss, 0.45, 0.08) : f.col(roof.hex, 0.1, 0.015);
-    if (j === 0) col.multiplyScalar(0.92);                  // weathered eaves
-    f.box(xL + (i + 0.5) * wu, ye + sin * v + (cos * tr) / 2, s * (zg - cos * v + (sin * tr) / 2), wu, tr, lv, roof.mat, col, qx(s * phi));
+  for (const s of [1, -1]) {
+    // slab axes: x along the courses, +z DOWN the slope, +y = weather side (the back side is turned half round)
+    const rq = s > 0 ? qx(phi) : qx(-phi).multiply(qy(Math.PI));
+    let v0 = -oe;
+    for (let j = 0; j < nv; j++) {
+      const lv = lens[j], v = v0 + lv / 2;                  // slab centre: distance up the slope from the eave line
+      for (let i = 0; i < nu; i++) {
+        const col = f.col(roof.hex, 0.015, 0.004);           // per-slab tint stays tiny: no patchwork at slab joints
+        const xc = xL + (i + 0.5) * wu;
+        const p = f.box(xc, ye + sin * v + (cos * tr) / 2, s * (zg - cos * v + (sin * tr) / 2), wu, tr, lv, roof.mat, col, rq);
+        // one pattern frame per roof side: x from the verge along the courses, z = -(distance up from the drip edge)
+        f.patternAt(p, s > 0 ? xc - xL : xR - xc, 0, -(v + oe));
+      }
+      v0 += lv;
+    }
   }
   if (chim) {
     const x = chim * (W / 2 + 0.36), ytop = ya + 0.8;
@@ -393,7 +411,10 @@ export function buildWell(b, o) {
   b.box(0, top + 1.2, 0, 2 * px - 0.14, 0.13, 0.13, 'wood', b.col(0x5a4330, 0.1));
   if (L > 0) b.box(-0.25, top + 1.2 - 0.065 - 0.55, 0, 0.07, 1.1, 0.07, 'thatch', b.col(0xb8a070, 0.06));   // rope
   b.tag('well-roof');
-  for (const s of [-1, 1]) b.hull(prism([[0, yr], [s * 0.85, yr], [0, yr + 0.62]], 'x', -1.2, 1.2), 'slate', b.col(o.roofHex ?? 0xb5573a, 0.08));
+  for (const s of [-1, 1]) {                               // tile courses: frame turned so that +z runs down the slope
+    const f = s > 0 ? b : b.frame(0, 0, 0, Math.PI);
+    f.patternShift(f.hull(prism([[0, yr], [0.85, yr], [0, yr + 0.62]], 'x', -1.2, 1.2), 'tile', f.col(o.roofHex ?? 0xb5573a, 0.04)), 0, 0, -0.85);
+  }
   b.tag('bucket');
   b.box(0.15, top + 0.15, 0.86, 0.3, 0.3, 0.3, 'plank', b.col(0x7b5a3c, 0.08), qe(0, 0.4, 0));
 }

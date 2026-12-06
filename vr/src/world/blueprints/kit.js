@@ -13,7 +13,10 @@ import { makeRng, TAU } from '../../core/math.js';
 /** Detail level per quality tier (piece granularity; the outer shapes stay the same on every tier). */
 export const DETAIL = { low: 0, quest: 1, high: 2 };
 
-const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _iq = new THREE.Quaternion();
+// materials whose procedural pattern runs on across neighbouring pieces of a structure (bricks over a chimney,
+// plaster mottling over the panels of a wall): pattern origin = the piece centre in the structure frame
+const ANCHORED = new Set(['brick', 'plaster', 'stone']);
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _hsl = { h: 0, s: 0, l: 0 };
 const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
 
@@ -37,6 +40,7 @@ export class Builder {
     this.terrain = game.terrain;
     this.structure = this.P.createStructure(name);
     this.origin = new THREE.Vector3(pos.x, pos.y, pos.z);
+    this.root = this.origin;                                   // structure frame origin (shared with child frames)
     this.q = new THREE.Quaternion().setFromAxisAngle(_Y, yaw);
     this.rng = makeRng((opts.seed ?? 1) >>> 0);
     this.detail = opts.detail ?? 1;
@@ -86,7 +90,35 @@ export class Builder {
     if (rot) _q.multiply(rot);
     _s.set(sx, sy, sz);
     const p = this.P.spawnBox({ pos: _p, quat: _q, size: _s, material: mat, structure: this.structure, color: color || undefined });
-    if (p) { this.stats.boxes++; p.tag = this.stats.tag; } else this.stats.failed++;
+    if (p) {
+      this.stats.boxes++; p.tag = this.stats.tag;
+      if (ANCHORED.has(mat)) {
+        _p.copy(p.position).sub(this.root).applyQuaternion(_iq.copy(p.quaternion).invert());
+        this.patternAt(p, _p.x, _p.y, _p.z);
+      }
+    } else this.stats.failed++;
+    return p;
+  }
+
+  /**
+   * Pattern origin of a piece: its procedural surface pattern is evaluated at (piece-local position + origin) in the
+   * piece's own axes, so pieces given consistent origins share one seamless pattern (see PieceRenderer).
+   */
+  patternAt(p, x, y, z) {
+    if (p) this.P.renderer?.setPatternOrigin?.(p, x, y, z);
+    return p;
+  }
+
+  /** Light-source glow on a piece (halo + ground pool, see PieceRenderer.addGlow). */
+  glowAt(p, opts) {
+    if (p) this.P.renderer?.addGlow?.(p, opts);
+    return p;
+  }
+
+  /** Shift a piece's current pattern origin (e.g. align a hull's roof courses to its drip edge). */
+  patternShift(p, dx, dy, dz) {
+    const o = p && p.patO;
+    if (o) this.patternAt(p, o[0] + dx, o[1] + dy, o[2] + dz);
     return p;
   }
 

@@ -403,12 +403,12 @@ void main() {
   float flash = vFx.x;
   // impact: a ring running out from the hit point + a small hot spot on it
   float hr = length(vP - vFx.zw);
-  float ringR = (1.0 - min(flash, 1.0)) * 0.95 + 0.06;
-  float ring = exp(-(hr - ringR) * (hr - ringR) * 160.0) * min(flash, 1.0);
-  float spot = exp(-hr * hr * 40.0) * flash;
+  float ringR = (1.0 - min(flash, 1.0)) * 0.85 + 0.12;
+  float ring = exp(-(hr - ringR) * (hr - ringR) * 320.0) * min(flash, 1.0);
+  float spot = exp(-hr * hr * 60.0) * flash;
   float inner = (0.022 + 0.022 * ripple + line * (0.035 + 0.05 * ripple) * (0.25 + 0.75 * d * d)) * mix(0.4, 1.0, vNear);
-  float a = inner + rim * (0.95 + 1.2 * flash) + ring * 0.9 + spot * 0.5;
-  vec3 col = vTint.rgb * a + vec3(1.0) * (rim * (0.12 + 0.3 * flash) + ring * 0.25 + spot * 0.2);
+  float a = inner + rim * (0.95 + 1.2 * flash) + ring * 0.55 + spot * 0.3;
+  vec3 col = vTint.rgb * a + vec3(1.0) * (rim * (0.12 + 0.3 * flash) + ring * 0.12 + spot * 0.1);
   // premultiplied (One, OneMinusSrcAlpha): the rim and the ripple dim what is behind them a little, so they stay
   // golden over a bright sky instead of clipping to white; the clear interior stays purely additive
   gl_FragColor = vec4(col * vTint.a, clamp(rim * 0.5 + ring * 0.3, 0.0, 0.6) * vTint.a);

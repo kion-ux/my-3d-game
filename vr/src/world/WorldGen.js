@@ -2,7 +2,10 @@
 // on the south-east, a river from a tarn to the sea, paths, fields) and the destructible village built from the
 // blueprints in ./blueprints. Fully deterministic from the seed (makeRng / hash noise only, never Math.random):
 // online peers generate the identical world. Quality tiers change only the piece granularity of each structure
-// and the number of decorative trees / props - the terrain and all major structures are the same on every tier.
+// and the number of small village props - the terrain, all major structures and the scattered vegetation / rocks
+// (trees, pines, boulders, bushes: PvP cover) are the same on every tier. Each scatter pass has its own rng stream,
+// tier-gated props still draw their randomness, reserve their space and consume their instance seed, so nothing a
+// tier skips can shift anything placed after it.
 // Public API: docs/CONTRACTS.md section 12 (+ additions listed at the bottom of this header).
 //   build(seed)  spawnBlueprint(name, pos, yaw, opts)  reset()  rebuildNear(pos, r)
 //   spawnPoints { player, duel[2], pveEnemy[], online[], title }  arenaCenter  titleView { pos, yaw }
@@ -19,6 +22,8 @@ const BED_Y = -1.5;         // river bed (water 0.9 m deep: wading, never over t
 const SEA_Y = -1.9;         // sea floor of the wadeable shelf around the island
 const DEEP_Y = -3.5;        // sea floor at the map border (as dark as the open water outside the map)
 const SUN_AZ = 38 * DEG;    // dusk sun azimuth (north-west), see Sky.js mood 'dusk'
+/** Collidable scatter counts: identical on every quality tier (online peers must share the same cover). */
+const SCATTER = { trees: 15, pines: 30, rocks: 14, bushes: 8 };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /** yaw that turns a blueprint's front (+Z) from (x, z) toward (tx, tz). */
@@ -55,8 +60,9 @@ export class WorldGen {
     const map = genMap(this.seed, t.N, t.half);
     this._layout(map);
     // --- terrain pads under the structures, then soil / grass
-    for (const inst of this.instances) this._padMap(map, inst);
-    paintMap(map, this.instances, this.info, t.waterLevel);
+    // pads of every planned instance, including props this tier skips: identical terrain on every tier
+    for (const inst of this._plan) this._padMap(map, inst);
+    paintMap(map, this._plan, this.info, t.waterLevel);
     let i = 0;
     t.generate((x, z, out) => { out.h = map.H[i]; out.soil = map.S[i]; out.grass = map.G[i]; i++; });
     // smooth wetness ramp at the shores (the default hard threshold draws saw-teeth) and golden wheat
@@ -79,16 +85,23 @@ export class WorldGen {
   /** The village plan: every structure instance with its position, yaw and options (deterministic). */
   _layout(map) {
     const seed = this.seed, L = this.detail, r = makeRng((seed ^ 0xa11ce) >>> 0);
+    // independent streams: tier-dependent draws (props) never shift the collidable scatter passes
+    const stream = (k) => makeRng((seed ^ k) >>> 0);
+    const rProp = stream(0x9e3779b1), rTree = stream(0x7f4a7c15), rPine = stream(0x85ebca6b), rRock = stream(0xc2b2ae35), rBush = stream(0x27d4eb2f);
     const list = this.instances = [];
+    const all = this._plan = [];                            // instances + tier-skipped props (terrain pads only)
     const occ = [];                                         // occupied circles [x, z, radius]
     let n = 0;
-    const add = (name, x, z, yaw = 0, opts = {}, rad = 0) => {
+    // on = false (a prop this tier skips): the instance seed is consumed and its space reserved all the same, so
+    // every tier sees the same occupancy and the same instance seeds for everything that follows
+    const add = (name, x, z, yaw = 0, opts = {}, rad = 0, on = true) => {
       const inst = { name, x, z, yaw, opts: { ...opts }, seed: (seed + 7919 * ++n) >>> 0, structure: null, y: undefined, pad: null };
       const bp = BLUEPRINTS[name];
       bp.prep?.(inst.opts, makeRng((inst.seed ^ 0x51ed) >>> 0));
       if (bp.pad) { inst.pad = bp.pad(inst.opts); rad = Math.max(rad, Math.hypot(inst.pad[0], inst.pad[1])); }
       if (rad > 0) occ.push([x, z, rad]);
-      list.push(inst);
+      all.push(inst);
+      if (on) list.push(inst);
       return inst;
     };
     const free = (x, z, rad) => { for (const o of occ) if (Math.hypot(x - o[0], z - o[1]) < rad + o[2]) return false; return true; };
@@ -152,68 +165,68 @@ export class WorldGen {
     // --- plaza furniture: stalls, lamps, crates
     const stalls = [[60, 9.2, 0xb53a32], [28, 9.6, 0x2f6f7a], [300, 9.2, 0xc48a2c]];
     for (const [a, R, color] of stalls) { const [x, z] = compass(a, R); add('stall', x, z, facing(x, z), { color }); }
-    const lampAz = L === 0 ? [20, 110, 215, 262] : [20, 110, 165, 215, 262, 335];
-    for (const a of lampAz) { const [x, z] = compass(a, 11.6); add('lamp', x, z, facing(x, z), {}, 0.5); }
+    for (const a of [20, 110, 165, 215, 262, 335]) { const [x, z] = compass(a, 11.6); add('lamp', x, z, facing(x, z), {}, 0.5, L > 0 || (a !== 165 && a !== 335)); }
     add('crates', 10.4, -7.2, r() * TAU, {}, 1.4);
     add('bench', -2.6, -0.4, facing(-2.6, -0.4, 4, 6), {}, 1.0);
-    if (L > 0) { add('cart', 11.8, -9.6, r() * TAU, {}); add('sign', bw[0] - 1.5, bw[1] - 2.3, 0.4, {}, 0.5); }
+    add('cart', 11.8, -9.6, rProp() * TAU, {}, 0, L > 0); add('sign', bw[0] - 1.5, bw[1] - 2.3, 0.4, {}, 0.5, L > 0);
 
     // --- props around the houses
     houses.forEach((h, i) => {
       const w = h.opts.w, d = h.opts.d, c = h.opts.chimney;
-      if (i % 2 === 0 || L === 2) { const [x, z] = rel(h, -c * (w / 2 + 0.56), -0.3); add('woodpile', x, z, h.yaw, {}, 0.8); }
-      if (L > 0 && i % 3 === 0) { const [x, z] = rel(h, 2.1, d / 2 + 0.5); add('bench', x, z, h.yaw, {}, 0.9); }
-      if (L > 0 && i % 3 === 1) { const [x, z] = rel(h, -c * (w / 2 - 0.4), d / 2 + 0.75); add('crates', x, z, h.yaw + r.range(-0.3, 0.3), { count: 3 }, 1.0); }
-      if (i % 2 === 1) { const [x, z] = rel(h, -2.3, d / 2 + 0.55); add('barrel', x, z, r() * TAU, {}, 0.5); }
-      if (L > 0) for (const s of [-1, 1]) { if (r() < 0.6) { const [x, z] = rel(h, s * (w / 2 + 1.0), -(d / 2 + 0.5)); if (map.PD[idx(map, x, z)] > 2.5) add('bush', x, z, r() * TAU, {}, 0.9); } }
+      { const [x, z] = rel(h, -c * (w / 2 + 0.56), -0.3); add('woodpile', x, z, h.yaw, {}, 0.8, i % 2 === 0 || L === 2); }
+      if (i % 3 === 0) { const [x, z] = rel(h, 2.1, d / 2 + 0.5); add('bench', x, z, h.yaw, {}, 0.9, L > 0); }
+      if (i % 3 === 1) { const [x, z] = rel(h, -c * (w / 2 - 0.4), d / 2 + 0.75); add('crates', x, z, h.yaw + rProp.range(-0.3, 0.3), { count: 3 }, 1.0, L > 0); }
+      if (i % 2 === 1) { const [x, z] = rel(h, -2.3, d / 2 + 0.55); add('barrel', x, z, rProp() * TAU, {}, 0.5); }
+      for (const s of [-1, 1]) { if (rProp() < 0.6) { const [x, z] = rel(h, s * (w / 2 + 1.0), -(d / 2 + 0.5)); const yaw = rProp() * TAU; if (map.PD[idx(map, x, z)] > 2.5) add('bush', x, z, yaw, {}, 0.9); } }   // cover: every tier
     });
 
     // --- fields west of the village: wheat (golden, with a scarecrow) and vegetable rows; fences; hay by the barn
     this.info.fields = [{ x: -32, z: 13, hx: 6, hz: 4.5, kind: 'wheat' }, { x: -30, z: -12, hx: 5, hz: 4, kind: 'veg' }];
     add('scarecrow', -32, 13, 1.9, {}, 0.6);
     add('fence', -38.5, 7.6, 0, { len: 13 });
-    if (L > 0) add('fence', -25.3, 8.2, -Math.PI / 2, { len: 10.5 });
-    if (L > 1) { add('fence', -35.5, -6.9, 0, { len: 11 }); add('fence', -24.2, -16.5, -Math.PI / 2, { len: 9 }); }
+    add('fence', -25.3, 8.2, -Math.PI / 2, { len: 10.5 }, 0, L > 0);
+    add('fence', -35.5, -6.9, 0, { len: 11 }, 0, L > 1); add('fence', -24.2, -16.5, -Math.PI / 2, { len: 9 }, 0, L > 1);
     add('hay', -35.2, 5.4, 0.3, {}, 1.4);
-    if (L > 0) add('hay', -41.5, 6.2, 1.2, { stack: false }, 1.0);
+    add('hay', -41.5, 6.2, 1.2, { stack: false }, 1.0, L > 0);
     // title viewpoint: a bench on the knoll
     const tv = this.titleView;
     add('bench', 18.7, 21.3, facing(18.7, 21.3, -8, -14), {}, 1.0);     // beside the viewer, facing the sunset
     occ.push([tv.pos.x, tv.pos.z, 3.5], [0, 0, 12.5], [3.5, 9.5, 2]);
 
-    // --- vegetation: hand-placed trees near the village, random trees in the meadows, pines on the ridge slopes
+    // --- vegetation: hand-placed trees near the village, random trees in the meadows, pines on the ridge slopes.
+    // Collidable scatter (PvP cover): the same counts and positions on every tier (the 'quest' tier's counts).
     const H = map.H, ok = (x, z, rad, minE = 6.5) => {
       const i = idx(map, x, z);
       return i >= 0 && H[i] > 0.15 && map.E[i] > minE && map.PD[i] > 2.6 && map.SL[i] < 0.7 && free(x, z, rad);
     };
     const spots = [[120, 14.5], [165, 14], [218, 13.6], [300, 14], [20, 13.5]].map(([a, R]) => compass(a, R))
       .concat([[24, -14], [22, 14.5], [-26, -22], [-24, 21], [-2, 29], [8, 31], [40, 12], [47, 25], [50, 5], [39, 29], [-44, -10], [28, 40], [-14, 34], [22.5, 27.5]]);
-    const nTrees = [10, 15, 19][L];
+    const nTrees = SCATTER.trees;
     let placed = 0;
     for (const [sx, sz] of spots) {
       if (placed >= nTrees) break;
-      const x = sx + r.range(-1.2, 1.2), z = sz + r.range(-1.2, 1.2);
+      const x = sx + rTree.range(-1.2, 1.2), z = sz + rTree.range(-1.2, 1.2);
       if (!ok(x, z, 2.4, 5.5)) continue;
-      add('tree', x, z, r() * TAU, {}, 2.4); placed++;
+      add('tree', x, z, rTree() * TAU, {}, 2.4); placed++;
     }
-    const nPines = [18, 30, 44][L];
+    const nPines = SCATTER.pines;
     for (let k = 0, c = 0; k < 6000 && c < nPines; k++) {
-      const x = r.range(-58, 58), z = r.range(-58, 58), i = idx(map, x, z);
-      if (map.F[i] < 0.45 + r() * 0.4 || !ok(x, z, 1.9, 8)) continue;
-      add('pine', x, z, r() * TAU, {}, 1.9); c++;
+      const x = rPine.range(-58, 58), z = rPine.range(-58, 58), i = idx(map, x, z);
+      if (map.F[i] < 0.45 + rPine() * 0.4 || !ok(x, z, 1.9, 8)) continue;
+      add('pine', x, z, rPine() * TAU, {}, 1.9); c++;
     }
-    const nRocks = [9, 14, 20][L];
+    const nRocks = SCATTER.rocks;
     for (let k = 0, c = 0; k < 3000 && c < nRocks; k++) {
-      const x = r.range(-56, 56), z = r.range(-56, 56), i = idx(map, x, z);
+      const x = rRock.range(-56, 56), z = rRock.range(-56, 56), i = idx(map, x, z);
       const want = map.F[i] > 0.3 || H[i] < 0.35 || (map.E[i] > 3 && map.E[i] < 7) || Math.hypot(x - 46, z + 16) < 13;
       if (!want || H[i] < -0.35 || map.PD[i] < 2.2 || map.E[i] < 2.2 || !free(x, z, 1.6)) continue;
-      add('boulder', x, z, r() * TAU, {}, 1.6); c++;
+      add('boulder', x, z, rRock() * TAU, {}, 1.6); c++;
     }
-    const nBush = [0, 8, 14][L];
+    const nBush = SCATTER.bushes;
     for (let k = 0, c = 0; k < 2000 && c < nBush; k++) {
-      const x = r.range(-50, 54), z = r.range(-50, 50);
+      const x = rBush.range(-50, 54), z = rBush.range(-50, 50);
       if (map.F[idx(map, x, z)] > 0.5 || !ok(x, z, 1.1, 5)) continue;
-      add('bush', x, z, r() * TAU, {}, 1.1); c++;
+      add('bush', x, z, rBush() * TAU, {}, 1.1); c++;
     }
   }
 

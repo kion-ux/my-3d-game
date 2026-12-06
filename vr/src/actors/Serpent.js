@@ -47,6 +47,7 @@ export class Serpent extends Actor {
     ...Actor.def, name: '天蛇ヴァルナ', hp: 1200, radius: 1.3, height: 2.6, mass: 30000, speed: 13, accel: 2, turn: 3,
     thinkHz: 4, sight: 140, flying: true, rise: 0, glow: SPINE, grabbable: false, aim: 0.5,
     hitBurst: 'stoneChips', hitSound: 'stone_hit', deathSound: 'stone_break',
+    stunMax: 0.15, stunImmune: 4, stunInAttack: false,
   };
 
   static prepare(lib) {

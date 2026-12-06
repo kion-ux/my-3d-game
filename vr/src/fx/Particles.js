@@ -89,12 +89,14 @@ varying vec4 vColor;
 varying vec2 vUv;          // quad space -1..1 (rotates with the particle)
 varying vec2 vView;        // view-aligned -1..1 (for "light from above")
 varying vec3 vMisc;        // shape, seed, t
+varying float vNear;       // 0 at the eye .. 1 from 0.7 m: fades smoke/dust that would fill the view (overdraw)
 void main() {
   vColor = aColor;
   vUv = position.xy * 2.0;
   vMisc = aMisc.yzw;
   vec4 mvPosition = modelViewMatrix * vec4(aPosSize.xyz, 1.0);
   float size = aPosSize.w;
+  vNear = smoothstep(0.2, 0.7, -mvPosition.z);
   vec2 c = position.xy;
   float cr = cos(aMisc.x), sr = sin(aMisc.x);
   vec2 rc = vec2(cr * c.x - sr * c.y, sr * c.x + cr * c.y);
@@ -117,6 +119,10 @@ void main() {
     float pull = min(size * 0.5, max(dist - 0.4, 0.0));
     mvPosition.xyz += normalize(-mvPosition.xyz) * pull;
     corner *= (dist - pull) / max(dist, 1e-3);
+  } else if (aMisc.y > 3.5) {
+    // alpha-pool shapes (smoke/dust/drop/mist): cap the apparent size near the camera so a head inside a plume
+    // does not get many full-view layers of overdraw (additive spell shapes are left untouched)
+    corner *= min(1.0, 0.6 * max(-mvPosition.z, 0.0) / max(size, 1e-3));
   }
   mvPosition.xy += corner;
   gl_Position = projectionMatrix * mvPosition;
@@ -181,7 +187,9 @@ varying vec4 vColor;
 varying vec2 vUv;
 varying vec2 vView;
 varying vec3 vMisc;
+varying float vNear;
 void main() {
+  if (vNear * vColor.a < 0.02) discard;    // at the eye: skip the noise/lighting work entirely
   vec2 p = vUv;
   float d2 = dot(p, p);
   if (d2 > 1.0) discard;
@@ -209,6 +217,8 @@ void main() {
     float n = vnoise(p * 1.9 + seed * 11.0 + t * 0.8);
     a = (1.0 - d) * (1.0 - d) * (0.6 + 0.7 * n);
   }
+  a *= vNear;
+  if (a * vColor.a < 0.02) discard;
   gl_FragColor = vec4(col, a * vColor.a);
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -234,6 +244,7 @@ class BillboardPool {
     g.setIndex([0, 1, 2, 0, 2, 3]);
     const mk = () => new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.aPos = mk(); this.aCol = mk(); this.aVel = mk(); this.aMisc = mk();
+    this._attrs = [this.aPos, this.aCol, this.aVel, this.aMisc];   // cached: no per-frame array literal in update()
     g.setAttribute('aPosSize', this.aPos); g.setAttribute('aColor', this.aCol);
     g.setAttribute('aVel', this.aVel); g.setAttribute('aMisc', this.aMisc);
     g.instanceCount = 0;
@@ -314,7 +325,7 @@ class BillboardPool {
     const n = this.n;
     this.geometry.instanceCount = n;
     this.mesh.visible = n > 0;
-    if (n > 0) for (const attr of [this.aPos, this.aCol, this.aVel, this.aMisc]) {
+    if (n > 0) for (const attr of this._attrs) {
       attr.clearUpdateRanges(); attr.addUpdateRange(0, n * 4); attr.needsUpdate = true;
     }
   }

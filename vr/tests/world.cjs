@@ -45,6 +45,8 @@ H.run('world', async () => {
         let wet = false;
         t.forEachInRadius(p.x, p.z, 6, (j) => { if (t.h[j] < t.waterLevel + 0.1) wet = true; });
         if (wet) continue;
+        // keep clear of flammable structures (a burning house / bush re-ignites the grass: 'rose then fell' measures grass only)
+        if ((g.worldgen?.instances || []).some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 10)) continue;
         const d = Math.hypot(p.x + 18, p.z - 14);
         if (d < bd) { bd = d; best = p; }
       }
@@ -147,6 +149,50 @@ H.run('world', async () => {
       const melted = await t.eval((p) => { const g = window.__game.game; g.water.melt(new window.__game.THREE.Vector3(p[0], 0, p[1]), 4); return g.water.frozen.reduce((a, b) => a + b, 0); }, fz.pos);
       H.assert(melted === 0, 'melt clears the ice');
     } else console.log('SKIP freeze test (no water)');
+
+    // ------------------------------------------------------------ review fixes: ice integrity, dirty rects, clamps, fire owners
+    const rv = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE, t = g.terrain, W = g.water, out = {};
+      // (a) no frost without a tile: with spawnBox failing, freeze marks nothing
+      let wp = null;
+      for (let i = 0; i < t.h.length && !wp; i++) if (t.h[i] < t.waterLevel - 0.6) wp = t.posOf(i, new T.Vector3());
+      if (wp && g.pieces && !g.pieces.__null) {
+        const orig = g.pieces.spawnBox; g.pieces.spawnBox = () => null;
+        try { out.noTileFrozen = W.freeze(wp, 2); out.noTileFlag = W.isFrozen(wp.x, wp.z); } finally { g.pieces.spawnBox = orig; }
+        // (b) ground raised under ice: the tile is dropped too (no orphan static piece)
+        const n = W.freeze(wp, 1.5); const tiles0 = W.tiles.size;
+        t.raise(wp.x, wp.z, 3, 6); t.update(); W._tileCheckT = 0; W.update(0.6);
+        out.raise = { n, tiles0, tiles1: W.tiles.size, frozen: W.frozen.reduce((a, b) => a + b, 0) };
+        t.raise(wp.x, wp.z, 3, -6); t.update(); W.clear();
+      }
+      // (c) two far edits in one frame refresh two small rects, not the whole map
+      const calls = [];
+      const spy = (x0, z0, x1, z1) => calls.push((x1 - x0 + 1) * (z1 - z0 + 1));
+      t.update(); t.listeners.push(spy);
+      t.paint(-50, -50, 1, 'scorch', 0.01); t.paint(50, 50, 1, 'scorch', 0.01); t.update();
+      t.listeners.splice(t.listeners.indexOf(spy), 1);
+      out.rects = calls;
+      // (d) trench / raise clamp
+      const i0 = t.indexAt(-40, 30), h0 = t.h[i0];
+      for (let k = 0; k < 40; k++) t.trench(-42, 30, -38, 30, 1, 2.5);
+      out.trenchMin = t.h[i0];
+      for (let k = 0; k < 60; k++) t.raise(-40, 30, 3, 3);
+      out.raiseMax = t.h[i0];
+      t.h[i0] = h0; t.restore(); t.update();
+      // (e) fire.clear drops owner references
+      const fake = {}; g.fire.ignite(new T.Vector3(-18, t.heightAt(-18, 12), 12), 1, 1, fake);
+      g.fire.clear(); out.owners = g.fire.owners.length;
+      return out;
+    });
+    console.log('review fixes', JSON.stringify(rv));
+    if (rv.noTileFrozen !== undefined) {
+      H.assert(rv.noTileFrozen === 0 && !rv.noTileFlag, 'no frozen water without an ice tile');
+      H.assert(rv.raise.tiles0 > 0 && rv.raise.tiles1 === 0 && rv.raise.frozen === 0, 'raised ground drops the ice tiles too');
+    } else console.log('SKIP ice integrity checks (pieces system is a stub)');
+    H.assert(rv.rects.length === 2 && Math.max(...rv.rects) < 200, `far edits refresh separate small rects (${rv.rects.join(',')})`);
+    H.assert(rv.trenchMin >= -35.01, `trench clamped above killY (${rv.trenchMin.toFixed(1)})`);
+    H.assert(rv.raiseMax <= 45.01, `raise clamped below the bounds walls (${rv.raiseMax.toFixed(1)})`);
+    H.assert(rv.owners === 1, 'fire.clear drops owner references');
 
     // ------------------------------------------------------------ grass push
     const push = await t.eval(() => {

@@ -39,6 +39,12 @@ const SYSTEMS = [
   ['modes', '../modes/Modes.js', 'Modes'],
   ['ui', '../ui/UI.js', 'UI'],
 ];
+// Japanese loading-screen labels per system (the player never sees the internal ids)
+const SYSTEM_LABELS = {
+  sky: '空', water: '水', grass: '草木', particles: 'エフェクト', vfx: 'エフェクト', audio: 'サウンド', pieces: '破壊システム',
+  fire: '炎', worldgen: '世界', projectiles: '魔法', spells: '魔法', telekinesis: '念動', avatars: '人物モデル', arms: '腕',
+  sever: '切断システム', actors: '敵', arsenal: '武具庫', music: '音楽', progress: '記録', net: '通信', modes: 'ゲームモード', ui: 'メニュー',
+};
 // Explicit import map so Vite can bundle every system (dynamic imports with variable paths are not bundled).
 const LOADERS = {
   '../sever/Sever.js': () => import('../sever/Sever.js'),
@@ -86,6 +92,12 @@ export class Game {
     this.params = params;
     this.version = VERSION;
     this.errors = [];
+    this._errCounts = new Map();   // reportError dedupe: message -> occurrences
+    this.xrHidden = false;         // XR session not visible (system menu / headset off): simulation frozen
+    // per-frame system runner, created once (Game.frame must not allocate closures every frame)
+    this._runSys = (name, sys, method, a, b) => {
+      try { sys[method](a, b); } catch (e) { this.reportError(name, e); }
+    };
     this.settings = loadSettings();
     this.qualityName = detectQuality(params, this.settings);
     this.quality = QUALITY[this.qualityName];
@@ -117,8 +129,12 @@ export class Game {
 
   reportError(where, e) {
     const msg = `${where}: ${e && e.message ? e.message : e}`;
-    if (this.errors.length < 200) this.errors.push(msg);
-    console.error('[MAGIA]', msg, e && e.stack ? e.stack.split('\n').slice(0, 4).join('\n') : '');
+    // dedupe: a system that throws every frame logs its first occurrence and then every 600th (~8 s at 72 Hz)
+    const n = (this._errCounts.get(msg) || 0) + 1;
+    if (this._errCounts.size < 1000 || n > 1) this._errCounts.set(msg, n);
+    if (n === 1 && this.errors.length < 200) this.errors.push(msg);
+    if (n !== 1 && n % 600 !== 0) return;
+    console.error('[MAGIA]', n > 1 ? `${msg} (x${n})` : msg, e && e.stack ? e.stack.split('\n').slice(0, 4).join('\n') : '');
   }
 
   async init(onProgress = () => {}) {
@@ -153,7 +169,7 @@ export class Game {
     // ---------------------------------------------------------------- pluggable systems
     let k = 0;
     for (const [prop, path, exportName] of SYSTEMS) {
-      onProgress(0.15 + 0.55 * (k++ / SYSTEMS.length), prop);
+      onProgress(0.15 + 0.55 * (k++ / SYSTEMS.length), SYSTEM_LABELS[prop] || 'システム');
       let sys;
       try {
         const mod = await LOADERS[path]();
@@ -217,44 +233,45 @@ export class Game {
       slow = k > 0.35 ? s.scale : s.scale + (1 - s.scale) * (1 - k / 0.35);
     }
     time.slow = slow;
-    const gdt = time.paused ? 0 : dt * time.scale * slow;
+    const gdt = (time.paused || this.xrHidden) ? 0 : dt * time.scale * slow;
     time.dt = gdt;
     time.now += gdt;
     time.frame++;
-    const run = (name, fn) => { try { fn(); } catch (e) { this.reportError(`${name}`, e); } };
-    run('rig', () => this.rig.update(dt, xrFrame));
-    run('ui.update', () => this.ui.update(dt));
+    // no per-frame closures: _run(label, system, method, a, b) calls system[method](a, b) inside a try
+    const R = this._runSys;
+    R('rig', this.rig, 'update', dt, xrFrame);
+    R('ui.update', this.ui, 'update', dt);
     if (gdt > 0) {
-      run('player', () => this.player.update(gdt));
-      run('spells', () => this.spells.update(gdt));
-      run('telekinesis', () => this.telekinesis.update(gdt));
-      run('actors', () => this.actors.update(gdt));
-      run('projectiles', () => this.projectiles.update(gdt));
-      run('modes', () => this.modes.update(gdt));
-      run('progress', () => this.progress.update(gdt));
-      run('worldFX', () => this.worldFX.update(gdt));
-      run('sever', () => this.sever.update(gdt));
+      R('player', this.player, 'update', gdt);
+      R('spells', this.spells, 'update', gdt);
+      R('telekinesis', this.telekinesis, 'update', gdt);
+      R('actors', this.actors, 'update', gdt);
+      R('projectiles', this.projectiles, 'update', gdt);
+      R('modes', this.modes, 'update', gdt);
+      R('progress', this.progress, 'update', gdt);
+      R('worldFX', this.worldFX, 'update', gdt);
+      R('sever', this.sever, 'update', gdt);
     }
-    run('net', () => this.net.update(dt));
+    R('net', this.net, 'update', dt);
     if (gdt > 0) {
       this.physics.step(gdt);
-      run('pieces.postStep', () => this.pieces.postStep(gdt));
-      run('actors.postStep', () => this.actors.postStep(gdt));
-      run('sever.postStep', () => this.sever.postStep(gdt));
-      run('projectiles.postStep', () => this.projectiles.postStep(gdt));
+      R('pieces.postStep', this.pieces, 'postStep', gdt);
+      R('actors.postStep', this.actors, 'postStep', gdt);
+      R('sever.postStep', this.sever, 'postStep', gdt);
+      R('projectiles.postStep', this.projectiles, 'postStep', gdt);
     }
-    run('terrain', () => this.terrain.update());
-    run('fire', () => this.fire.update(gdt));
-    run('grass', () => this.grass.update(dt));
-    run('water', () => this.water.update(dt));
-    run('particles', () => this.particles.update(gdt));
-    run('vfx', () => this.vfx.update(gdt, dt));
-    run('sky', () => this.sky.update(dt));
-    run('audio', () => this.audio.update(dt));
-    run('music', () => this.music.update(dt));
-    run('ui.lateUpdate', () => this.ui.lateUpdate(dt));
-    run('avatars', () => this.avatars.update(dt, gdt));
-    run('arms', () => this.arms.update(dt));
+    R('terrain', this.terrain, 'update');
+    R('fire', this.fire, 'update', gdt);
+    R('grass', this.grass, 'update', dt);
+    R('water', this.water, 'update', dt);
+    R('particles', this.particles, 'update', gdt);
+    R('vfx', this.vfx, 'update', gdt, dt);
+    R('sky', this.sky, 'update', dt);
+    R('audio', this.audio, 'update', dt);
+    R('music', this.music, 'update', dt);
+    R('ui.lateUpdate', this.ui, 'lateUpdate', dt);
+    R('avatars', this.avatars, 'update', dt, gdt);
+    R('arms', this.arms, 'update', dt);
     this.render();
     this.rig.endFrame();
     this.frameMs = performance.now() - t0;

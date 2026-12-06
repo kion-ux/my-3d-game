@@ -4,7 +4,8 @@
 // Records (modes.setRecord → game.progress.setRecord when real):
 //   `challenge:<key>:score` (score challenges, higher is better) or `challenge:<key>:time` (time challenges, lower)
 //   `challenge:<key>:medal` 0..4 (0 none, 1 銅, 2 銀, 3 金, 4 極)
-// progress.note('challenge', { id, medal: 'bronze'|'silver'|'gold'|'platinum'|null, score }) on every finished run.
+// progress.note('challenge', { id, medal: 'bronze'|'silver'|'gold'|'platinum'|null, score? }) on every finished run
+// (score only for cleared score challenges; progress grants the XP).
 import { Mode } from '../Mode.js';
 import { formatNum, formatTime } from '../waves.js';
 
@@ -53,14 +54,18 @@ export function bestMedal(modes, key) { const v = modes.record(`challenge:${key}
 export function reportChallenge(mode, { key, value, thresholds, higher = true, cleared = true }) {
   const m = mode.modes;
   const medal = cleared ? medalFor(value, thresholds, higher) : -1;
+  const v = Math.round(value * 100) / 100;
   let newRecord = false;
-  if (cleared) {
-    newRecord = m.setRecord(`challenge:${key}:${higher ? 'score' : 'time'}`, Math.round(value * 100) / 100, higher);
-    if (medal >= 0) m.setRecord(`challenge:${key}:medal`, medal + 1, true);
-  }
-  mode.note('challenge', { id: key, medal: medal >= 0 ? MEDALS[medal].id : null, score: Math.round(value * 100) / 100 });
+  if (cleared) newRecord = m.setRecord(`challenge:${key}:${higher ? 'score' : 'time'}`, v, higher);
+  // Progress stores the medal (detecting a NEW medal for the full medal XP) and grants the XP itself.
+  // It writes `:score` as higher-is-better 最高点, so the value is sent only for cleared score challenges
+  // (time challenges keep their own `:time` record; failed runs record nothing).
+  const payload = { id: key, medal: medal >= 0 ? MEDALS[medal].id : null };
+  if (cleared && higher) payload.score = v;
+  mode.note('challenge', payload);
+  // after the note: keeps the in-memory fallback in sync when progress is missing (a no-op when progress stored it)
+  if (medal >= 0) m.setRecord(`challenge:${key}:medal`, medal + 1, true);
   if (medal >= 2) mode.note('challengeGold', { id: key });
-  try { mode.game.progress?.addXp?.(cleared ? 40 + 40 * (medal + 1) : 15, `試練 ${key}`); } catch (e) { /* progress optional */ }
   return { medal, newRecord, best: m.record(`challenge:${key}:${higher ? 'score' : 'time'}`) };
 }
 
@@ -150,6 +155,7 @@ export class TimedChallenge extends Mode {
     const rep = reportChallenge(this, info);
     this.finish({ outcome: cleared ? 'victory' : 'defeat', mode: this.id, score: info.value, medal: rep.medal, cleared, newRecord: rep.newRecord });
     this.blockCasting(true);
+    this.dismissEnemies();                    // casting is blocked now: remaining enemies must not attack behind the panel
     this.slowMo(0.8, 0.3);
     this.stinger(cleared ? 'victory' : 'defeat');
     this.sfx(cleared ? 'victory' : 'defeat', null, { volume: 0.8 });

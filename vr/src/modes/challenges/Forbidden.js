@@ -227,6 +227,17 @@ export class ForbiddenChallenge extends TimedChallenge {
     this.modes.worldDirty = true;
   }
 
+  /** Replace only target box `i` (knocked loose or broken from afar) at its original slot; the others stay. */
+  respawnTarget(i, material, color) {
+    const P = this.game.pieces, e = this._targets?.[i], at = this._targetAt;
+    if (!e || !at || !P || typeof P.spawnBox !== 'function') return;
+    if (e.p && e.p.alive !== false && !e.p.removed) { try { P.remove?.(e.p); } catch (err) { /* already gone */ } }
+    _q.setFromAxisAngle(UP, this.yaw);
+    const p = P.spawnBox({ pos: _v.set(at.x, at.y + 0.35 + i * 0.7, at.z), quat: _q, size: new THREE.Vector3(0.7, 0.7, 0.7), material, static: true, color });
+    if (p) { e.p = p; e.hp = p.hp; } else this._targets.splice(i, 1);
+    this.modes.worldDirty = true;
+  }
+
   /** River rules: falling in the water sends the player back; breaking the target only counts from up close. */
   riverRules(at) {
     const g = this.game, pl = g.player, t = g.terrain;
@@ -238,7 +249,7 @@ export class ForbiddenChallenge extends TimedChallenge {
         // hit from afar: restore it
         e.hp = p.hp;
         if (this._warnT <= 0) { this._warnT = 3; this.toast('遠くからでは壊れない ・ 川を渡れ！', 2.5); }
-        if (p.alive === false || p.removed || !p.static) { this.targetStack(at, this._targets.length, 'crystal', 0x8fe3ff); return; }
+        if (p.alive === false || p.removed || !p.static) { this.respawnTarget(this._targets.indexOf(e), 'crystal', 0x8fe3ff); return; }
       }
     }
     if (t && this.river && t.isWater(pl.position.x, pl.position.z) && pl.position.y < t.waterLevel - 0.25) {

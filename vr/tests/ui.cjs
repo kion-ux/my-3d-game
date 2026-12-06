@@ -197,6 +197,15 @@ H.run('ui', async () => {
     const sel = await t.eval(() => ({ sel: window.__magia.ui.wheel.sel, expect: window.__magia.ui.registry.favorites('right')[2] }));
     console.log('wheel sel', JSON.stringify(sel));
     H.assert(sel.sel === 2, 'moving the hand right selects sector 2');
+    // the stick picks a sector too, and must not snap/smooth-turn the player away from the world-fixed wheel
+    const yaw0 = await t.eval(() => window.__magia.rig.dolly.rotation.y);
+    await t.eval(() => window.__xrDevice.controllers.right.updateAxes('thumbstick', 1, 0));
+    await t.page.waitForTimeout(200); await t.step(10);
+    const ws = await t.eval(() => ({ yaw: window.__magia.rig.dolly.rotation.y, sel: window.__magia.ui.wheel.sel }));
+    await t.eval(() => window.__xrDevice.controllers.right.updateAxes('thumbstick', 0, 0));
+    await t.page.waitForTimeout(100); await t.step(3);
+    console.log('wheel stick', JSON.stringify({ yaw0, ...ws }));
+    H.assert(Math.abs(ws.yaw - yaw0) < 1e-4 && ws.sel === 2, 'wheel stick selects without turning the player');
     await t.page.waitForTimeout(100);
     await t.shot('ui-wheel-xr');
     await t.eval(() => window.__xrDevice.controllers.right.updateButtonValue('a-button', 0));
@@ -238,6 +247,43 @@ H.run('ui', async () => {
     const blocked = await t.eval(() => window.__magia.rig.inputBlocked);
     H.assert(blocked, 'XR modal menu blocks locomotion');
     await t.shot('ui-settings-xr');
+    // long VR toasts wrap to two lines instead of being cut off with '…'
+    const toastLong = await t.eval(() => {
+      const to = window.__magia.ui.toastHud;
+      to.show('トリガーで魔法 ・ 握って溜めて、投げる／振る／押し出す ・ スティック押し込みで魔法の輪（長い案内文の確認）', 3);
+      const long = to.lines.slice(), longH = to.plane.usedH;
+      to.show('短い', 1);
+      return { long, longH, short: to.lines.slice(), h: to.plane.usedH };
+    });
+    console.log('toast', JSON.stringify(toastLong));
+    H.assert(toastLong.long.length === 2 && !toastLong.long.join('').includes('…') && toastLong.longH > 112, 'long XR toast wraps to two full lines');
+    H.assert(toastLong.short.length === 1 && toastLong.h <= 112, 'short XR toast stays one compact line');
+    // settings (play tab): body preset chips + online name entry that writes settings.playerName
+    const who = await t.eval(() => {
+      const g = window.__magia, ui = g.ui, presets = g.avatars?.presets || [];
+      const prev = { avatar: g.settings.avatar, name: g.settings.playerName };
+      ui.stack[ui.stack.length - 1].st.tab = 'play'; ui.refresh();
+      const chips = ui.spec.items.find((it) => it.type === 'chips');
+      let picked = null;
+      if (chips && presets.length > 1) { chips.onChange(presets[1].id); picked = g.settings.avatar; }
+      const nameBtn = ui.spec.items.find((it) => it.id === 'playerName');
+      nameBtn.action(); ui.refresh();
+      const top = ui.stack[ui.stack.length - 1].id;
+      const pad = ui.spec.items.find((it) => it.type === 'keypad');
+      pad.onClear(); pad.onKey('K'); pad.onKey('A'); pad.onKey('I'); ui.refresh();
+      const shown = ui.spec.items[0].text;
+      ui.spec.items.find((it) => it.type === 'keypad').onSubmit();
+      const res = { presets: presets.length, chips: !!chips, picked, want: presets[1]?.id, top, shown, name: g.settings.playerName,
+        back: ui.stack[ui.stack.length - 1]?.id, errors: g.errors.length };
+      g.settings.avatar = prev.avatar; g.settings.playerName = prev.name; g.saveSettings?.();
+      return res;
+    });
+    console.log('who', JSON.stringify(who));
+    H.assert(who.top === 'name' && who.shown === 'KAI' && who.name === 'KAI' && who.back === 'settings' && who.errors === 0, 'online name entry sets settings.playerName');
+    if (who.presets > 1) H.assert(who.chips && who.picked === who.want, 'body preset chips set settings.avatar');
+    await t.eval(() => { window.__magia.ui.open('name'); });
+    await t.page.waitForTimeout(100); await t.step(20);
+    await t.shot('ui-name-xr');
     await t.eval(() => { window.__magia.ui.hideMenu(); window.__magia.ui.openArsenal('right'); });
     await t.page.waitForTimeout(100); await t.step(40);
     await t.shot('ui-arsenal-xr');

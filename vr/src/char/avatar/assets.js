@@ -57,8 +57,40 @@ function loadTexture(url, { alpha = false, srgb = true, maxSize = 0, aniso = 1 }
   } else {
     p = new Promise((res, rej) => new THREE.TextureLoader().load(url, (t) => { finish(t); t.premultiplyAlpha = alpha; res(t); }, undefined, rej));
   }
+  p = p.catch((e) => { if (_texCache.get(key) === p) _texCache.delete(key); throw e; });   // a failed load is retried next time
   _texCache.set(key, p);
   return p;
+}
+
+// ---- GPU upload pacing: freshly decoded LOD0 textures (4-5 x 1024², mipmapped) are uploaded one per frame by
+// Avatars.update (pumpTextureUploads) before the preset's lod0State turns 'ready', instead of all in the first frame
+// that draws them. With no pump running (headless test stepping, hidden tab) the job resolves at once / after a timeout.
+const _uploads = [];                // { asset, list: Texture[], i, done }
+let _lastPump = 0;                  // performance.now() of the last pump (0 = never)
+
+function queueUploads(asset, list) {
+  if (!list.length || !_lastPump || performance.now() - _lastPump > 1000) return Promise.resolve();
+  return new Promise((res) => {
+    let timer = 0;
+    const job = { asset, list, i: 0, done: null };
+    job.done = () => {
+      if (timer) clearTimeout(timer);
+      const k = _uploads.indexOf(job); if (k >= 0) _uploads.splice(k, 1);
+      res();
+    };
+    timer = setTimeout(job.done, 1500);           // the frame loop stalled: let the first draw upload them (old path)
+    _uploads.push(job);
+  });
+}
+
+/** Upload at most one queued avatar texture to the GPU (called once per frame by Avatars.update). */
+export function pumpTextureUploads(renderer) {
+  _lastPump = performance.now();
+  const job = _uploads[0];
+  if (!job) return;
+  const tex = job.list[job.i++];
+  if (tex && job.asset.state !== 'disposed') { try { renderer?.initTexture?.(tex); } catch (e) { /* uploaded at first draw instead */ } }
+  if (job.i >= job.list.length) job.done();
 }
 
 function b64ToInt16(s) {
@@ -105,7 +137,7 @@ export class CharAsset {
       this.clips = clips ? this._retarget(clips) : null;
       this.state = 'ready';
     } catch (e) {
-      this.state = 'error'; this.error = e;
+      this.state = 'error'; this.error = e; this.failedAt = performance.now();   // Avatars._asset retries after a cooldown
       console.warn(`[avatars] preset ${this.id} failed to load`, e);
     }
     return this;
@@ -113,17 +145,19 @@ export class CharAsset {
 
   /** Start loading the LOD0 textures (skin, cloth, face atlas, hair atlas [+ cloth normal map on 'high']); resolves when done. */
   requestLod0() {
-    if (this.lod0State !== 'none') return this.lod0Promise || Promise.resolve(this);
+    // a failed LOD0 load is retried after a 5 s cooldown (network blip)
+    const retry = this.lod0State === 'error' && performance.now() - (this.lod0FailedAt || 0) > 5000;
+    if (this.lod0State !== 'none' && !retry) return this.lod0Promise || Promise.resolve(this);
     this.lod0State = 'loading';
     const t = this.info.tex, low = this.tier === 'low', high = this.tier === 'high';
     const o = { maxSize: low ? 512 : 0, aniso: high ? 4 : low ? 1 : 2 };
     const jobs = [loadTexture(BASE + t.skin, o), loadTexture(BASE + t.cloth, o), loadTexture(BASE + t.face, o), loadTexture(BASE + t.hair, { ...o, alpha: true })];
     if (high && MANIFEST.shared?.clothNormal) jobs.push(loadTexture(BASE + MANIFEST.shared.clothNormal, { srgb: false, aniso: 4 }));
-    this.lod0Promise = Promise.all(jobs).then(([skin, cloth, face, hair, clothN]) => {
+    this.lod0Promise = Promise.all(jobs).then((texs) => queueUploads(this, texs.filter(Boolean)).then(() => texs)).then(([skin, cloth, face, hair, clothN]) => {
       Object.assign(this.tex, { skin, cloth, face, hair, clothN: clothN || null });
       this.lod0State = 'ready';
       return this;
-    }).catch((e) => { this.lod0State = 'error'; console.warn(`[avatars] LOD0 textures of ${this.id} failed`, e); return this; });
+    }).catch((e) => { this.lod0State = 'error'; this.lod0FailedAt = performance.now(); console.warn(`[avatars] LOD0 textures of ${this.id} failed`, e); return this; });
     return this.lod0Promise;
   }
 
@@ -340,7 +374,7 @@ export class CharAsset {
 
   dispose() {
     if (this.geo) for (const g of Object.values(this.geo)) g.dispose();
-    for (const t of Object.values(this.tex)) if (t && t !== this.tex.clothN) { t.dispose(); t.image?.close?.(); }
+    for (const t of Object.values(this.tex)) if (t && t !== this.tex.clothN) t.dispose();    // the bitmap is not closed: dropping it is enough, and a closed bitmap breaks any late re-upload
     for (const k of Object.keys(this.info.tex)) for (const key of [..._texCache.keys()]) if (key.startsWith(BASE + this.info.tex[k])) _texCache.delete(key);
     if (this.pieceMaterials) for (const list of Object.values(this.pieceMaterials)) for (const m of list) m.dispose();
     this.geo = null; this.state = 'disposed';

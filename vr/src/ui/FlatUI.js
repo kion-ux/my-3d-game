@@ -93,7 +93,7 @@ export class FlatUI {
     // input focus tracking (typing in the room-code field must not move the player)
     layer.addEventListener('focusin', (e) => { this.inputFocused = e.target.tagName === 'INPUT' && e.target.type === 'text'; });
     layer.addEventListener('focusout', () => { this.inputFocused = false; });
-    addEventListener('pointerup', () => { if (this._dragging) { this._dragging = false; if (this._pendingSpec) { const s = this._pendingSpec; this._pendingSpec = null; this.renderMenu(s); } } });
+    addEventListener('pointerup', () => { this.ui.endDrag?.(); if (this._dragging) { this._dragging = false; if (this._pendingSpec) { const s = this._pendingSpec; this._pendingSpec = null; this.renderMenu(s); } } });
   }
 
   /** XR on/off: the DOM is invisible in the headset; hide it to avoid work. */
@@ -227,7 +227,7 @@ export class FlatUI {
         inp.tabIndex = -1;
         inp.style.setProperty('--v', `${Math.round(it.value * 100)}%`);
         const val = h('span', 'mf-slider-val', it.format ? it.format(it.value) : `${Math.round(it.value * 100)}%`);
-        inp.addEventListener('pointerdown', () => { this._dragging = true; });
+        inp.addEventListener('pointerdown', () => { this._dragging = true; this.ui.dragging = true; });
         inp.addEventListener('input', () => {
           const v = +inp.value / 100;
           inp.style.setProperty('--v', `${inp.value}%`);
@@ -261,6 +261,18 @@ export class FlatUI {
       case 'keypad': {
         // desktop: a text field instead of the VR keypad
         const f = h('div', 'mf-codein');
+        if (it.free) {
+          // free text (e.g. the online display name): any characters up to it.maxLen, always submittable
+          const inp = h('input'); inp.type = 'text'; inp.maxLength = it.maxLen || 12; inp.value = it.value || '';
+          inp.dataset.key = it.inputKey || 'freetext'; inp.autocomplete = 'off'; inp.spellcheck = false;
+          const ok = this._btn('mf-btn mf-accent', it.submitLabel || S.join, () => it.onSubmit(), !it.canSubmit);
+          ok.dataset.id = 'keypadSubmit';
+          inp.addEventListener('input', () => it.onInput(inp.value));
+          inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && it.canSubmit) this._act(() => it.onSubmit()); });
+          inp.addEventListener('keyup', (e) => e.stopPropagation());
+          f.append(inp, ok);
+          return f;
+        }
         const inp = h('input'); inp.type = 'text'; inp.maxLength = 6; inp.value = it.value || ''; inp.placeholder = 'ABC234';
         inp.dataset.key = 'roomcode'; inp.autocomplete = 'off'; inp.spellcheck = false;
         const join = this._btn('mf-btn mf-accent', it.submitLabel || S.join, () => it.onSubmit(), !it.canSubmit);

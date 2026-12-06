@@ -66,10 +66,9 @@ const isBoss = (c) => !!(c && (c.boss || c.isBoss || c.def?.boss));
 const loopAt = (g, name, pos, volume, pitch) => g.audio?.play?.(name, pos, { loop: true, volume, pitch }) || null;
 const stopLoop = (h) => { try { h?.stop?.(0.2); } catch (e) { /* ignore */ } };
 /** Pre-render procedural sounds on equip (outside the frame loop) so the first cast does not hitch.
- *  Uses Audio's private renderer (lib request: a public audio.preload(names)). */
+ *  Queued via Audio.prewarm (non-blocking). */
 function warm(ctx, names) {
-  const a = ctx.game.audio; if (!a) return;
-  for (const n of names) { try { if (a._ensureRaw) a._ensureRaw(n); a._ensureBuffers?.(n); } catch (e) { /* optional */ } }
+  try { ctx.game.audio?.prewarm?.(names); } catch (e) { /* audio optional */ }
 }
 const cdActive = (ctx) => (ctx.caster?.cooldowns?.[ctx.side] ?? 0) > 0;
 /** Clear this hand's cooldown (entries whose cooldown starts when their effect is spent). */
@@ -599,7 +598,12 @@ const orbitStones = {
   costMode: 'cast',
   override: { cost: 0 },          // the 28 mana are drained at the raise (see deviations above)
   equip(ctx) { warm(ctx, ['earth_rumble', 'whoosh', 'tk_throw']); show(ctx, 0.9); },
-  unequip(ctx) { arsenalOf(ctx.game)?.entities.clear(keyOf(ORBIT_KEY, ctx.side), ctx.owner); show(ctx, 1); heldPose(ctx, 0); },
+  unequip(ctx) {
+    // swapping away with stones up must not skip the cooldown (orbitEnd skips it on 'clear'; SpellCaster saves it per entry)
+    const ars = arsenalOf(ctx.game), key = keyOf(ORBIT_KEY, ctx.side);
+    if (ctx.authority !== false && ars?.entities.find(key, ctx.owner)) startCooldown(ctx, ORBIT.cd);
+    ars?.entities.clear(key, ctx.owner); show(ctx, 1); heldPose(ctx, 0);
+  },
   cancel(ctx) { ctx.state.done = true; ctx.state.charge = 0; },
   press(ctx) {
     const st = ctx.state; st.done = false; st.charge = 0.2;
@@ -846,8 +850,8 @@ const titanPalm = {
 // Deviations: def.override.cost = 0 (the 26 mana are committed at the plant) because the caster checks the catalogue
 // cost on every press, which would block the early-detonation tap below 26 mana; the 10 s cooldown starts when the
 // double is gone. The decoy is a 'dummy' actor re-teamed to the caster (noTarget off) on the authoritative machine;
-// other peers see the indigo ghost silhouette (glows) only. Damage absorbed is read from the dummy's hp (≥ 60 →
-// implode). Implosion: worldFX.gravityWell(r 6, 10 m/s, 0.8 s, no built-in burst) then kit.explode r 4.5, 30 magic,
+// other peers see the indigo ghost silhouette (glows) only. Damage absorbed is summed by wrapping the dummy's
+// damage() (a Dummy refills its hp before every hit, so hp alone shows only the last hit); ≥ 60 in total → implode. Implosion: worldFX.gravityWell(r 6, 10 m/s, 0.8 s, no built-in burst) then kit.explode r 4.5, 30 magic,
 // force 9, vfx 'void' (authority aware). Sounds 'summon', 'gravity_hum' loop, 'rift_whoosh' + explosion (void_* n/a).
 const HOLLOW = { range: 20, life: 8, absorb: 60, wellR: 6, wellS: 10, wellT: 0.8, R: 4.5, dmg: 30, force: 9, cost: 26, cd: 10 };
 const HOLLOW_KEY = 'hollow_double';
@@ -862,7 +866,7 @@ function hollowRemoveActor(g, a) {
 function hollowStep(e, dt) {
   const g = e.ctx.game, d = e.data;
   const a = d.actor;
-  if (a && e.ctx.authority && !d.wantDet && (!a.alive || d.hp0 - a.hp >= HOLLOW.absorb)) d.wantDet = true;
+  if (a && e.ctx.authority && !d.wantDet && (!a.alive || d.absorbed >= HOLLOW.absorb)) d.wantDet = true;
   // ghost silhouette + motes
   const fl = 0.75 + 0.25 * Math.sin(e.age * 23) * Math.sin(e.age * 7.1);
   _c.copy(e.pos); _c.y += 1.65; glow(e.ctx, _c, 0.55 * fl, COL.hollow, 0.7, 0.3);
@@ -900,7 +904,11 @@ const hollowDouble = {
   costMode: 'cast',
   override: { cost: 0 },          // the 26 mana are committed at the plant (see deviations above)
   equip(ctx) { warm(ctx, ['summon', 'gravity_hum', 'rift_whoosh', 'explosion_small']); show(ctx, 0.9); ctx.state.tgt = ctx.state.tgt || new THREE.Vector3(); },
-  unequip(ctx) { arsenalOf(ctx.game)?.entities.clear(HOLLOW_KEY, ctx.owner); show(ctx, 1); heldPose(ctx, 0); },
+  unequip(ctx) {
+    const ars = arsenalOf(ctx.game);
+    if (ctx.authority !== false && ars?.entities.find(HOLLOW_KEY, ctx.owner)) startCooldown(ctx, HOLLOW.cd);   // no free re-plant via swap
+    ars?.entities.clear(HOLLOW_KEY, ctx.owner); show(ctx, 1); heldPose(ctx, 0);
+  },
   press(ctx) {
     const st = ctx.state, g = ctx.game;
     const e = arsenalOf(g)?.entities.find(HOLLOW_KEY, ctx.owner);
@@ -927,11 +935,18 @@ const hollowDouble = {
       actor = g.actors.spawn('dummy', pos, { team: ctx.owner?.team, summoner: ctx.owner, glow: HEX.hollow, instant: true });
       if (actor) { actor.team = ctx.owner?.team ?? actor.team; actor.noTarget = false; actor.name = '虚像'; actor.summoner = ctx.owner; }
     }
+    const data = { actor, absorbed: 0, wantDet: false, sent: false, rune: null, loop: null };
+    if (actor && typeof actor.damage === 'function') {
+      // count every hit the decoy takes (instance-level wrap; the actor is removed with the double)
+      const orig = actor.damage.bind(actor);
+      actor.damage = (amt, ...r) => { const got = orig(amt, ...r); if (got > 0) data.absorbed += got; return got; };
+    }
     _c.copy(pos); _c.y += 0.06;
-    const rune = g.vfx?.runeCircle?.(_c, _up, 1.1, HOLLOW.life + 1, HEX.hollow) || null;
+    data.rune = g.vfx?.runeCircle?.(_c, _up, 1.1, HOLLOW.life + 1, HEX.hollow) || null;
+    data.loop = loopAt(g, 'gravity_hum', pos, 0.25, 1.4);
     ars.entities.spawn(ctx, {
       key: HOLLOW_KEY, cap: 1, life: HOLLOW.life, pos,
-      data: { actor, hp0: actor ? actor.hp : 0, wantDet: false, sent: false, rune, loop: loopAt(g, 'gravity_hum', pos, 0.25, 1.4) },
+      data,
       update: hollowStep, end: hollowEnd,
     });
     burst(g, 'magicSparkle', _c.copy(pos).addScaledVector(_up, 1), 1.2, _up, '#a48cff');

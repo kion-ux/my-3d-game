@@ -6,7 +6,7 @@
 //  - Vignette: ring mesh at the head with a radial-alpha shader (comfort tunnel + slow red low-HP pulse).
 import * as THREE from 'three';
 import { CanvasPlane } from './Panel.js';
-import { C, font, fit, rr, rgba, bar, glyphOrb, panelBg, goldText, diamond, spacedText } from './draw.js';
+import { C, font, fit, wrap, rr, rgba, bar, glyphOrb, panelBg, goldText, diamond, spacedText } from './draw.js';
 import { S } from './strings.js';
 import { clamp, damp, smoothstep } from '../core/math.js';
 
@@ -138,7 +138,8 @@ export class WristHUD {
     this.redrawT -= dt;
     if (this.redrawT <= 0) {
       const sig = this._signature();
-      if (sig !== this.sig) { this.sig = sig; this._draw(); this.redrawT = 0.1; }
+      this.redrawT = 0.1;                     // poll at 10 Hz even when nothing changed (no per-frame string)
+      if (sig !== this.sig) { this.sig = sig; this._draw(); }
     }
   }
 
@@ -216,25 +217,43 @@ export class Banner {
 export class Toast {
   constructor(ui) {
     this.ui = ui;
-    this.plane = new CanvasPlane(ui.game.renderer, { w: 1100, h: 112, mpp: 0.0007, dpr: ui.highDpr ? 1.5 : 1.25, renderOrder: 25, depthTest: false, name: 'ui-toast' });
+    // canvas tall enough for two wrapped lines; begin() crops to the used height, so one-line toasts stay compact
+    this.plane = new CanvasPlane(ui.game.renderer, { w: 1100, h: 168, mpp: 0.0007, dpr: ui.highDpr ? 1.5 : 1.25, renderOrder: 25, depthTest: false, name: 'ui-toast' });
     this.t = 0; this.life = 0; this.yaw = 0;
+    this.lines = [];            // lines drawn by the last show() (read by tests)
   }
 
   init(root) { root.add(this.plane.group); }
 
   show(text, seconds) {
-    const pl = this.plane, ctx = pl.begin(1100, 112);
-    ctx.font = font(40, '700');
-    const tw = Math.min(980, ctx.measureText(text).width);
-    const w = tw + 120, x = (1100 - w) / 2;
-    rr(ctx, x, 12, w, 88, 44);
-    const g = ctx.createLinearGradient(0, 12, 0, 100);
+    const pl = this.plane;
+    text = String(text ?? '');
+    // One line at 40 px when it fits, else wrap to two lines at 34 px. In VR the button controls are taught
+    // only through these toasts (tutorial / first-run sandbox hints), so they must not be cut off.
+    let ctx = pl.ctx, size = 40, lines = [text];
+    ctx.font = font(size, '700');
+    if (ctx.measureText(text).width > 980) {
+      size = 34; ctx.font = font(size, '700');
+      lines = wrap(ctx, text, 980);
+      if (lines.length > 2) lines = [lines[0], fit(ctx, lines.slice(1).join(''), 980)];
+    }
+    const lh = Math.round(size * 1.25), boxH = 88 + (lines.length - 1) * lh;
+    ctx = pl.begin(1100, boxH + 24);
+    ctx.font = font(size, '700');
+    let tw = 0;
+    for (const l of lines) tw = Math.max(tw, ctx.measureText(l).width);
+    tw = Math.min(980, tw);
+    const w = tw + 120, x = (1100 - w) / 2, cy = 12 + boxH / 2;
+    rr(ctx, x, 12, w, boxH, 44);
+    const g = ctx.createLinearGradient(0, 12, 0, 12 + boxH);
     g.addColorStop(0, 'rgba(30,22,40,0.92)'); g.addColorStop(1, 'rgba(12,8,18,0.92)');
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = 'rgba(242,196,109,0.7)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = C.gold; diamond(ctx, x + 34, 56, 7); diamond(ctx, x + w - 34, 56, 7);
+    ctx.fillStyle = C.gold; diamond(ctx, x + 34, cy, 7); diamond(ctx, x + w - 34, cy, 7);
     ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(fit(ctx, text, 980), 550, 58);
+    const y0 = cy + 2 - (lines.length - 1) * lh / 2;
+    for (let i = 0; i < lines.length; i++) ctx.fillText(fit(ctx, lines[i], 980), 550, y0 + i * lh);
+    this.lines = lines;
     pl.end();
     this.t = 0; this.life = seconds;
     const rig = this.ui.game.rig;
@@ -256,7 +275,7 @@ export class Toast {
     const menu = this.ui.menuPanel;
     if (menu.group.visible) {
       // a menu is up: dock just below its bottom edge, slightly in front, so it never covers buttons
-      _tv.set(0, -(menu.heightM * 0.5 + 0.06), 0.03).applyQuaternion(menu.group.quaternion).add(menu.group.position);
+      _tv.set(0, -(menu.heightM * 0.5 + pl.heightM * 0.5 + 0.02), 0.03).applyQuaternion(menu.group.quaternion).add(menu.group.position);
       pl.group.position.copy(_tv);
       pl.group.quaternion.copy(menu.group.quaternion);
       this.yaw = rig.headYaw;

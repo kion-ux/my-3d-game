@@ -9,6 +9,8 @@ const MODE_GLYPHS = { sandbox: ['砕', '#ff8a3d'], pve: ['守', '#8fe3ff'], duel
 const EXTRA_MODES = [{ id: 'tutorial', glyph: '習', color: '#9ad07a' }, { id: 'challenge', glyph: '試', color: '#f2c46d' }];
 const hasProgress = (g) => !!(g.progress && !g.progress.__null && typeof g.progress.summary === 'function');
 const ACH_PER_PAGE = 9;
+const NAME_MAX = 12;   // = NAME_MAX in src/net/protocol.js
+const AVATAR_LABEL = '自分の姿（オンライン対戦・倒れたときの体）', NAME_LABEL = 'オンラインでの名前', NAME_DEFAULT = 'まほうつかい', NAME_CAPTION = '最大12文字（空欄なら既定の名前）';
 const REC_NAMES = { wrecker: '壊し屋', targets: '的当て', endless: '無限迎撃', colossus: '巨像討伐', serpent: '天蛇討伐', forbidden: '禁術縛り' };
 const DIFF_NAMES = { easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい', extreme: 'きわみ' };
 const MEDALS = ['—', '銅', '銀', '金', '白金'];
@@ -56,7 +58,7 @@ export const SCREENS = {
         ...(extra.length ? [{ type: 'row', items: extra }] : []),
         { type: 'gap', h: 2 },
         { type: 'row', items: [
-          { type: 'button', id: 'arsenal', label: S.arsenal, size: 28, action: () => ui.open('arsenal', { hand: 'right' }) },
+          { type: 'button', id: 'arsenal', label: S.arsenal, size: 28, flex: 1.4, action: () => ui.open('arsenal', { hand: 'right' }) },
           ...(hasProgress(g) ? [{ type: 'button', id: 'records', label: S.records, size: 28, action: () => ui.open('records') }] : []),
           { type: 'button', id: 'settings', label: S.settings, size: 28, action: () => ui.open('settings') },
           { type: 'button', id: 'howto', label: S.howto, size: 28, action: () => ui.open('howto') },
@@ -69,7 +71,7 @@ export const SCREENS = {
   // ------------------------------------------------------------------ settings
   settings(ui, st) {
     const g = ui.game, s = g.settings;
-    const set = (k, v) => { s[k] = v; g.saveSettings?.(); };
+    const set = (k, v) => { s[k] = v; if (ui.saveSettingsSoon) ui.saveSettingsSoon(); else g.saveSettings?.(); };   // deferred while dragging a slider
     st.tab = st.tab || 'play';
     const items = [{ type: 'tabs', value: st.tab, options: [{ label: S.tabPlay, value: 'play' }, { label: S.tabAV, value: 'av' }, { label: S.tabData, value: 'data' }], onChange: (v) => { st.tab = v; st.confirm = false; } }];
     if (st.tab === 'play') {
@@ -81,6 +83,17 @@ export const SCREENS = {
         { type: 'segment', label: S.dismember, value: s.dismember || 'full', options: [{ label: S.dismemberFull, value: 'full' }, { label: S.dismemberMagic, value: 'magic' }, { label: S.dismemberOff, value: 'off' }], onChange: (v) => set('dismember', v) },
         { type: 'label', text: S.dismemberNote, size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' },
       );
+      // the local player's body (lethal-cut corpse, what online peers see) and online display name
+      const presets = Array.isArray(g.avatars?.presets) ? g.avatars.presets : [];
+      if (presets.length) {
+        const cur = (s.avatar && typeof s.avatar === 'object' ? s.avatar.preset : s.avatar) || 'apprentice';
+        items.push(
+          { type: 'label', text: AVATAR_LABEL, size: 24, bold: true, color: '#f2c46d' },
+          { type: 'chips', value: cur, options: presets.map((p) => ({ label: p.name || p.id, value: p.id })),
+            onChange: (v) => { set('avatar', v); g.avatars?.preload?.([v]); } },
+        );
+      }
+      items.push({ type: 'button', id: 'playerName', label: `${NAME_LABEL}: ${s.playerName || NAME_DEFAULT}`, size: 28, action: () => ui.open('name') });
     } else if (st.tab === 'av') {
       const qualityOpts = Object.keys(QUALITY_LABELS).map((k) => ({ label: QUALITY_LABELS[k], value: k }));
       const pending = (s.quality || 'auto') !== 'auto' ? s.quality !== g.qualityName : false;
@@ -108,6 +121,28 @@ export const SCREENS = {
       }
     }
     return { id: 'settings', width: 1024, title: S.settings, items, footer: [{ type: 'button', id: 'back', label: S.back, action: () => ui.back() }] };
+  },
+
+  // ------------------------------------------------------------------ online display name entry
+  name(ui, st) {
+    const g = ui.game, s = g.settings;
+    if (st.value == null) st.value = sanitizePlayerName(s.playerName || '');
+    const v = st.value;
+    const save = () => { s.playerName = sanitizePlayerName(st.value); g.saveSettings?.(); ui.back(); };
+    return {
+      id: 'name', width: 1024, title: NAME_LABEL,
+      items: [
+        { type: 'label', box: true, size: 44, bold: true, align: 'center', color: v ? '#fff1cf' : 'rgba(244,236,220,0.4)', text: v || NAME_DEFAULT },
+        { type: 'label', text: NAME_CAPTION, size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' },
+        { type: 'keypad', chars: CODE_CHARS, value: v, canSubmit: true, free: true, maxLen: NAME_MAX, submitLabel: S.save || '決定', inputKey: 'playername',
+          onKey: (ch) => { if (Array.from(st.value || '').length < NAME_MAX) st.value = (st.value || '') + ch; },
+          onBack: () => { st.value = Array.from(st.value || '').slice(0, -1).join(''); },
+          onClear: () => { st.value = ''; },
+          onInput: (t) => { st.value = sanitizePlayerName(t, false); },
+          onSubmit: save },
+      ],
+      footer: [{ type: 'button', id: 'back', label: S.back, action: () => ui.back() }],
+    };
   },
 
   // ------------------------------------------------------------------ records / achievements / mastery 「記録・実績」
@@ -325,6 +360,13 @@ export const SCREENS = {
     };
   },
 };
+
+/** Display name as stored in settings.playerName ('' = the default name). Net sanitizes again before sending. */
+export function sanitizePlayerName(v, trim = true) {
+  let t = String(v ?? '').replace(/[\p{C}<>&"'`\\]/gu, '').replace(/\s+/gu, ' ');
+  if (trim) t = t.trim();
+  return Array.from(t).slice(0, NAME_MAX).join('');
+}
 
 export function sanitizeCode(v) {
   let out = '';

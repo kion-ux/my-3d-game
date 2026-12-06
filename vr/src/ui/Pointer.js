@@ -103,6 +103,7 @@ export class Pointer {
     this.hoverPanel = null;
     this.pressKey = null;
     this.pressPanel = null;
+    this.pressDrag = false;  // the current press is dragging a slider (UI throttles its redraws until release)
     this.press = 0;          // press animation 0..1
     this.active = false;
     this.lastHit = false;
@@ -116,6 +117,7 @@ export class Pointer {
     this.cursor.visible = false;
     this.highlight.visible = false;
     this.hoverKey = null; this.hoverPanel = null; this.pressKey = null; this.pressPanel = null;
+    if (this.pressDrag) { this.pressDrag = false; this.ui.endDrag?.(); }
   }
 
   /**
@@ -157,6 +159,7 @@ export class Pointer {
     if (up || (!pressed && this.pressKey)) {
       if (this.pressKey && region && !region.drag && key === this.pressKey && panel === this.pressPanel) this._fire(region, panel, false);
       this.pressKey = null; this.pressPanel = null;
+      if (this.pressDrag) { this.pressDrag = false; this.ui.endDrag?.(); }
     }
     this.press += ((this.pressKey && pressed ? 1 : 0) - this.press) * Math.min(1, dt * 18);
     this._region = region;
@@ -168,7 +171,8 @@ export class Pointer {
     const fx = Math.max(0, Math.min(1, (_best.px - region.x) / region.w));
     const fy = Math.max(0, Math.min(1, (_best.py - region.y) / region.h));
     if (!drag) { this.ui.sound('ui_click', 0.8); this.hand.haptic(0.45, 24); }
-    this.ui.activate(region, fx, fy, this.side);
+    if (drag) this.pressDrag = true;
+    this.ui.activate(region, fx, fy, this.side, drag);
   }
 
   /** Visuals (after everything moved this frame). */

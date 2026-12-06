@@ -330,6 +330,65 @@ H.run('magic', async () => {
     H.assert(fu.firestorm === 'firestorm' && fu.stormshards === 'stormshards' && fu.boulder === 'boulderhurl' && fu.crosscut === 'crosscut' && fu.amplify === 'amplify', 'fusions resolve');
     await t.eval(() => { const g = window.__game.game; g.spells.clear(); g.projectiles.clear(); g.worldFX.wells.length = 0; window.__game.step(5); });
 
+    // ---------------------------------------------------------------- review fixes: fusion cooldown / blocked fusion /
+    // two-handed takeover / remote ward cleanup / deterministic earth
+    const rv = await t.eval(() => {
+      const G = window.__game, g = G.game, W = window.__mt, sp = g.spells, c = sp.localCaster;
+      const r = {};
+      // fusions respect cooldowns: a second chord right after a firestorm must not fuse again
+      W.equip('right', 'fireball'); W.equip('left', 'gust'); G.step(2);
+      const chord = (hold) => { const n0 = W.casts.length; G.mouse(0, true); G.mouse(2, true); G.step(hold); G.mouse(0, false); G.mouse(2, false); G.step(2); return W.casts.slice(n0).join(','); };
+      r.first = chord(6);
+      r.second = chord(6);
+      r.cdFizzle = W.fizzles.slice(-2).join(',');
+      sp.clear(); G.step(2);
+      // an armed fusion dies when an arm is severed (no cast on release)
+      g.player.handDisabled = g.player.handDisabled || { left: 0, right: 0 };
+      const n1 = W.casts.length;
+      G.mouse(0, true); G.mouse(2, true); G.step(4);
+      r.armed = !!c.fusion;
+      g.player.handDisabled.right = 4; G.step(1);
+      G.mouse(0, false); G.mouse(2, false); G.step(3);
+      g.player.handDisabled.right = 0;
+      r.severedCasts = W.casts.length - n1; r.fusionAfterSever = !!c.fusion;
+      sp.clear(); G.step(2);
+      // a two-handed item equipped on the other hand ends this hand's ward
+      if (!sp.defs.get('test_bow2h')) sp.register({ id: 'test_bow2h', kind: 'weapon', category: 'bow', name: 'テスト弓', twoHanded: true, cost: 0, cooldown: 0.1, press() {} });
+      W.equip('left', 'ward'); W.equip('right', 'fireball');
+      G.mouse(2, true); G.step(10);
+      r.wardUp = c.ctx.left.active && sp.wards.length;
+      W.equip('right', 'test_bow2h'); G.step(5);
+      r.leftActiveAfter2h = c.ctx.left.active; r.wardsAfter2h = sp.wards.filter((w) => !w.lowered).length;
+      G.mouse(2, false); G.step(3);
+      W.equip('right', 'fireball'); G.step(2);
+      // remote ward: forgetOwner lowers it, and a disposed remote's ward lowers itself
+      const mk = (id) => ({ kind: 'remote', id, team: id, alive: true, position: g.player.position.clone(), center: g.player.center.clone(), radius: 0.3, height: 1.7, mass: 80, status: {} });
+      const ra = mk('peerA'), rb = mk('peerB');
+      const o = g.player.center.clone().add(new G.THREE.Vector3(0, 0, -4));
+      sp.remoteCast(ra, { spellId: 'ward', side: 'left', origin: o.toArray(), dir: [0, 0, 1], power: 1, extra: { state: 1 } });
+      sp.remoteCast(rb, { spellId: 'ward', side: 'left', origin: o.toArray(), dir: [0, 0, 1], power: 1, extra: { state: 1 } });
+      G.step(2);
+      r.remoteWards = sp.wards.filter((w) => !w.lowered && (w.owner === ra || w.owner === rb)).length;
+      sp.forgetOwner(ra); rb.disposed = true; G.step(20);
+      r.remoteWardsAfter = sp.wards.filter((w) => w.owner === ra || w.owner === rb).length; r.remoteSlots = sp._remote.has(ra);
+      // earth: identical payloads build identical pillars on every peer
+      const before = sp.effects.list.length;
+      const ep = { spellId: 'earth', side: 'right', origin: [g.player.position.x + 6, g.terrain.heightAt(g.player.position.x + 6, g.player.position.z - 6), g.player.position.z - 6], dir: [0, 1, 0], power: 1, extra: null };
+      sp.remoteCast(mk('peerC'), ep);
+      sp.remoteCast(mk('peerD'), ep);
+      const [e1, e2] = sp.effects.list.slice(before);
+      r.earthSame = !!(e1 && e2 && e1.yaw === e2.yaw && e1.blocks.every((b, i) => b.rot.equals(e2.blocks[i].rot) && b.color.equals(e2.blocks[i].color)));
+      sp.clear(); G.step(3);
+      W.casts = W.casts.filter((x) => !x.endsWith(':remote'));      // the remote-replay check below counts its own
+      return r;
+    });
+    console.log('review-fixes', JSON.stringify(rv));
+    H.assert(rv.first === 'firestorm' && rv.second === '', `fusion respects cooldowns (${rv.first} / ${rv.second})`);
+    H.assert(rv.armed && rv.severedCasts === 0 && !rv.fusionAfterSever, 'armed fusion is cancelled by a severed arm');
+    H.assert(rv.wardUp && rv.leftActiveAfter2h === false && rv.wardsAfter2h === 0, 'two-handed item ends the other hand cycle');
+    H.assert(rv.remoteWards === 2 && rv.remoteWardsAfter === 0 && rv.remoteSlots === false, 'remote wards are cleaned up');
+    H.assert(rv.earthSame, 'earth pillar execute is deterministic from the payload');
+
     // ---------------------------------------------------------------- remote replay authority + AI caster
     const net = await t.eval(() => {
       const G = window.__game, g = G.game, W = window.__mt, T = G.THREE;
@@ -387,6 +446,21 @@ H.run('magic', async () => {
     });
     console.log('telekinesis', JSON.stringify(tk));
     H.assert(tk.picked && tk.grabbed && tk.holding && tk.moved > 10 && tk.dist < 3 && tk.thrown > 10 && tk.after === 0, 'telekinesis grab/hold/throw');
+
+    // ---------------------------------------------------------------- mode change clears long-lived spell entities
+    const mc = await t.eval(() => {
+      const G = window.__game, g = G.game, sp = g.spells;
+      const o = g.player.center.clone().add(new G.THREE.Vector3(0, 0, -4));
+      sp.remoteCast({ kind: 'remote', id: 'peerM', team: 'peerM', alive: true, position: o.clone(), center: o.clone(), status: {} }, { spellId: 'ward', side: 'left', origin: o.toArray(), dir: [0, 0, 1], power: 1, extra: { state: 1 } });
+      sp.localCaster.cooldowns.right = 3;
+      const wards0 = sp.wards.length;
+      if (!g.modes?.restart) return { skip: true };
+      g.modes.restart(); G.step(5);
+      return { wards0, wards: sp.wards.length, remote: sp._remote.size, cd: sp.localCaster.cooldowns.right };
+    });
+    console.log('mode-clear', JSON.stringify(mc));
+    if (!mc.skip) H.assert(mc.wards0 > 0 && mc.wards === 0 && mc.remote === 0 && mc.cd === 0, 'mode change clears spells');
+    await t.eval(() => { const G = window.__game, g = G.game, p = g.player.position; g.player.infiniteMana = true; G.teleport(p.x, g.terrain.heightAt(p.x, p.z) + 0.1, p.z, 0); G.look(0, -0.05); G.step(5); });
 
     // ---------------------------------------------------------------- perf
     const perf = await t.eval(() => {

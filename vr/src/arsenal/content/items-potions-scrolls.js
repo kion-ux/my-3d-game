@@ -238,14 +238,17 @@ const lull = {
       g.vfx?.ring?.(_p.copy(pl.origin).setY(pl.origin.y + 0.1), null, { color: 0xe8d48a, radius: 8, life: 1, width: 0.5 });
       g.audio?.play?.('gravity_hum', pl.origin, { volume: 0.7, pitch: 0.6 });
       if (!online || !authority(ctx)) return;
+      // slowed projectiles of THIS buff: pooled slot -> its spawn seed (re-rolled on reuse), so a recycled slot
+      // is a new projectile and nothing leaks onto the shared pool objects
+      const lulled = new Map();
       arsenalOf(g)?.buffs.add(o, 'lull_elixir', {
         duration: 5, color: '#e8d48a',
         tick() {
           const L = g.projectiles?.list; if (!L || !o.position) return;
           for (let i = 0; i < L.length; i++) {
             const p = L[i];
-            if (!p || p.owner === o || p._lulled || !p.pos || p.pos.distanceToSquared(o.position) > 144) continue;
-            p._lulled = true; p.vel.multiplyScalar(0.4);
+            if (!p || p.owner === o || lulled.get(p) === p.seed || !p.pos || p.pos.distanceToSquared(o.position) > 144) continue;
+            lulled.set(p, p.seed); p.vel.multiplyScalar(0.4);
           }
         },
       });

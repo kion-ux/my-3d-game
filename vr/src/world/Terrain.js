@@ -14,6 +14,12 @@ const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xc8b27f, 0xae8d5f, 0x5a6656]
 const GRASS_COL = new THREE.Color(0x58893a), GRASS_DRY = new THREE.Color(0xb5a24b), GRASS_LUSH = new THREE.Color(0x44773b);
 const SCORCH = new THREE.Color(0x272019), ASH = new THREE.Color(0x585049), SNOW = new THREE.Color(0xe4f1f8), MUD = new THREE.Color(0x3d3024);
 const _c = new THREE.Color(), _c2 = new THREE.Color();
+const MAX_RECTS = 4;                       // dirty rects kept per frame (see _touchRect)
+const RECT_SLACK = 12;                     // a touch within this many vertices of a rect grows that rect
+const _rectScratch = new Int32Array(MAX_RECTS * 4);
+const H_MIN = WORLD.killY + 5, H_MAX = 45; // deformation limits: above killY, below the bounds-wall top (y = 60)
+/** New height nh for a vertex at h0, kept inside [H_MIN, H_MAX] (a vertex already outside never moves further out). */
+const clampH = (h0, nh) => (nh < H_MIN ? Math.max(nh, Math.min(h0, H_MIN)) : nh > H_MAX ? Math.min(nh, Math.max(h0, H_MAX)) : nh);
 
 export class Terrain {
   constructor(game) {
@@ -35,7 +41,14 @@ export class Terrain {
     this.tint = new Float32Array(n);       // per-vertex colour variation (static)
     this.mesh = null;
     this.collider = null;
-    this._dirty = { x0: 1e9, z0: 1e9, x1: -1, z1: -1 };
+    // up to MAX_RECTS dirty rects (vertex index space): two small edits far apart in one frame refresh two small
+    // regions instead of one map-wide box. _dirty = the rect touched last (fast path for coherent strokes).
+    this._rects = [];
+    for (let k = 0; k < MAX_RECTS; k++) this._rects.push({ x0: 1e9, z0: 1e9, x1: -1, z1: -1 });
+    this._nRects = 0;
+    this._dirty = this._rects[0];
+    this._hf = null;                       // reused heightfield buffer (Rapier copies it into WASM)
+    this.updateSeq = 0;                    // increments once per update() that refreshed anything
     this._colliderDirty = false;
     this.version = 0;                      // increments when heights change (grass etc. can follow)
     this.stateVersion = 0;                 // increments when per-vertex state changes
@@ -154,7 +167,7 @@ export class Terrain {
       let dh;
       if (t < 1) dh = -depth * (0.5 + 0.5 * Math.cos(Math.PI * t)) + depth * rim * smoothstep(0.55, 1.0, t);
       else dh = depth * rim * (1 - smoothstep(1.0, 1.45, t));
-      const nh = Math.max(this.h[i] + dh, WORLD.killY + 5);
+      const nh = clampH(this.h[i], this.h[i] + dh);
       vol -= Math.min(0, nh - this.h[i]);
       this.h[i] = nh;
       if (t < 1.15) {
@@ -173,7 +186,7 @@ export class Terrain {
   raise(x, z, radius, height) {
     this.forEachInRadius(x, z, radius, (i, ix, iz, d) => {
       const t = d / radius;
-      this.h[i] += height * (0.5 + 0.5 * Math.cos(Math.PI * t));
+      this.h[i] = clampH(this.h[i], this.h[i] + height * (0.5 + 0.5 * Math.cos(Math.PI * t)));
       if (height > 0 && t < 0.8) { this.grass[i] *= 0.3; if (this.soil[i] === SOIL.GRASS) this.soil[i] = SOIL.DIRT; }
       this._touch(ix, iz);
     });
@@ -192,7 +205,7 @@ export class Terrain {
       const ex = px - dx * t, ez = pz - dz * t, d = Math.sqrt(ex * ex + ez * ez);
       if (d > width * 1.6) return;
       const k = 1 - smoothstep(width * 0.5, width * 1.6, d);
-      this.h[i] -= depth * k;
+      this.h[i] = clampH(this.h[i], this.h[i] - depth * k);
       if (k > 0.3) { this.grass[i] = 0; if (this.soil[i] === SOIL.GRASS || this.soil[i] === SOIL.PATH) this.soil[i] = SOIL.DIRT; }
       this._touch(ix, iz);
     });
@@ -223,12 +236,34 @@ export class Terrain {
 
   _touch(ix, iz) {
     const d = this._dirty;
-    if (ix < d.x0) d.x0 = ix; if (iz < d.z0) d.z0 = iz;
-    if (ix > d.x1) d.x1 = ix; if (iz > d.z1) d.z1 = iz;
+    if (this._nRects > 0 && ix >= d.x0 - RECT_SLACK && ix <= d.x1 + RECT_SLACK && iz >= d.z0 - RECT_SLACK && iz <= d.z1 + RECT_SLACK) {
+      if (ix < d.x0) d.x0 = ix; if (iz < d.z0) d.z0 = iz;
+      if (ix > d.x1) d.x1 = ix; if (iz > d.z1) d.z1 = iz;
+      return;
+    }
+    this._touchRect(ix, iz, ix, iz);
+  }
+
+  /** Add rect (x0..x1, z0..z1) to the dirty set: grow a nearby rect, open a new one, or (full) grow the closest. */
+  _touchRect(x0, z0, x1, z1) {
+    const R = this._rects;
+    let best = -1, bestD = Infinity;
+    for (let k = 0; k < this._nRects; k++) {
+      const r = R[k];
+      // gap between the two boxes (0 when they overlap) in vertices
+      const gx = Math.max(0, r.x0 - x1, x0 - r.x1), gz = Math.max(0, r.z0 - z1, z0 - r.z1), gd = Math.max(gx, gz);
+      if (gd < bestD) { bestD = gd; best = k; }
+    }
+    let d;
+    if (best >= 0 && (bestD <= RECT_SLACK || this._nRects === MAX_RECTS)) d = R[best];
+    else { d = R[this._nRects++]; d.x0 = d.z0 = 1e9; d.x1 = d.z1 = -1; }
+    if (x0 < d.x0) d.x0 = x0; if (z0 < d.z0) d.z0 = z0;
+    if (x1 > d.x1) d.x1 = x1; if (z1 > d.z1) d.z1 = z1;
+    this._dirty = d;
   }
 
   markDirty(x0, z0, x1, z1, collider = false) {
-    this._touch(x0, z0); this._touch(x1, z1);
+    this._touchRect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
     if (collider) { this._colliderDirty = true; this.version++; }
     this.stateVersion++;
   }
@@ -243,12 +278,31 @@ export class Terrain {
   // ------------------------------------------------------------------ update / rebuild
   update() {
     if (this._colliderDirty) this._rebuildCollider();
-    const d = this._dirty;
-    if (d.x1 >= 0) {
-      const x0 = Math.max(0, d.x0 - 1), z0 = Math.max(0, d.z0 - 1), x1 = Math.min(this.N - 1, d.x1 + 1), z1 = Math.min(this.N - 1, d.z1 + 1);
+    if (this._nRects === 0) return;
+    const R = this._rects;
+    // merge rects that grew into each other (padded by the 1-vertex normal border) so no vertex is refreshed twice
+    for (let a = 0; a < this._nRects; a++) {
+      for (let b = a + 1; b < this._nRects; b++) {
+        const p = R[a], q = R[b];
+        if (p.x0 - 2 > q.x1 || q.x0 - 2 > p.x1 || p.z0 - 2 > q.z1 || q.z0 - 2 > p.z1) continue;
+        p.x0 = Math.min(p.x0, q.x0); p.z0 = Math.min(p.z0, q.z0); p.x1 = Math.max(p.x1, q.x1); p.z1 = Math.max(p.z1, q.z1);
+        const last = R[--this._nRects]; R[this._nRects] = q; R[b] = last;   // swap-remove b (keep the object pooled)
+        b = a;                                                             // p grew: re-test it against the rest
+      }
+    }
+    this.updateSeq++;
+    // snapshot, then clear: a listener that touches the terrain again queues that for the next update
+    const n = this._nRects, S = _rectScratch, M = this.N - 1;
+    for (let k = 0; k < n; k++) {
+      const d = R[k];
+      S[k * 4] = Math.max(0, d.x0 - 1); S[k * 4 + 1] = Math.max(0, d.z0 - 1); S[k * 4 + 2] = Math.min(M, d.x1 + 1); S[k * 4 + 3] = Math.min(M, d.z1 + 1);
+      d.x0 = d.z0 = 1e9; d.x1 = d.z1 = -1;
+    }
+    this._nRects = 0; this._dirty = R[0];
+    for (let k = 0; k < n; k++) {
+      const x0 = S[k * 4], z0 = S[k * 4 + 1], x1 = S[k * 4 + 2], z1 = S[k * 4 + 3];
       this._refreshRegion(x0, z0, x1, z1);
       for (const fn of this.listeners) { try { fn(x0, z0, x1, z1); } catch (e) { this.game.reportError('terrain listener', e); } }
-      d.x0 = d.z0 = 1e9; d.x1 = d.z1 = -1;
     }
   }
 
@@ -257,7 +311,7 @@ export class Terrain {
   _rebuildCollider() {
     this._colliderDirty = false;
     const ph = this.game.physics, N = this.N;
-    const hf = new Float32Array(N * N);
+    const hf = this._hf || (this._hf = new Float32Array(N * N));   // reused: Rapier copies it
     for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) hf[ix * N + iz] = this.h[iz * N + ix];   // column-major
     if (this.collider) ph.removeCollider(this.collider, true);
     const desc = RAPIER.ColliderDesc.heightfield(this.res, this.res, hf, { x: this.size, y: 1, z: this.size })

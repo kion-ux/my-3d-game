@@ -557,10 +557,14 @@ export function meleeBlade(ctx, opts = {}) {
     // swing trail
     if (opts.trail !== false && ctx.spells?.fx) {
       const fx = ctx.spells.fx.ribbons;
-      _col.set(opts.color ?? ctx.def?.color ?? '#ffffff');
+      // parse the css colour only when it changes (Color.set(string) runs a regex + allocates)
+      const key = opts.color ?? ctx.def?.color ?? '#ffffff';
+      if (!st.col) st.col = new THREE.Color();
+      if (st.colKey !== key) { st.col.set(key); st.colKey = key; }
+      const col = st.col;
       fx.start();
-      fx.point(st.tip.x, st.tip.y, st.tip.z, 0.02, _col.r, _col.g, _col.b, 0.15, 0);
-      fx.point(_b.x, _b.y, _b.z, 0.05, _col.r, _col.g, _col.b, clamp01(tipSpeed / 12), 0.4);
+      fx.point(st.tip.x, st.tip.y, st.tip.z, 0.02, col.r, col.g, col.b, 0.15, 0);
+      fx.point(_b.x, _b.y, _b.z, 0.05, col.r, col.g, col.b, clamp01(tipSpeed / 12), 0.4);
       fx.end();
     }
   }

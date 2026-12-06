@@ -74,6 +74,35 @@ export class ModeHud {
     pl.mesh.onBeforeRender = () => this._preRender();
     scene.add(pl.group);
     this._draw(this._model());
+    // ---- XR transition veil: a black head-locked sphere that hides the mode-change teleport, then fades out
+    try {
+      const vm = this._veilMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false });
+      const veil = this._veil = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), vm);
+      veil.name = 'mode-veil'; veil.renderOrder = 999; veil.frustumCulled = false; veil.visible = false;
+      veil.onBeforeRender = () => this._veilTick();
+      g.rig?.camera?.add?.(veil);
+    } catch (e) { this._veil = null; }
+    this._veilStart = -1;
+  }
+
+  /**
+   * XR only: black out the view at once and fade back in (~0.45 s) from the first frame rendered after this call,
+   * so a mode change's long reset frame and the 16-36 m teleport are never seen as a jump.
+   */
+  fadeIn() {
+    if (!this._veil || !this.game.rig?.isXR) return;
+    this._veilStart = -1; this._veilMat.opacity = 1; this._veil.visible = true;
+  }
+
+  get veilOpacity() { return this._veil && this._veil.visible ? this._veilMat.opacity : 0; }
+
+  _veilTick() {
+    const now = performance.now() / 1000;
+    if (this._veilStart < 0) this._veilStart = now;        // the frame after the (slow) transition frame
+    const t = now - this._veilStart;
+    const o = t < 0.12 ? 1 : 1 - (t - 0.12) / 0.33;
+    if (o <= 0 || !this.game.rig?.isXR) { this._veilMat.opacity = 0; this._veil.visible = false; return; }
+    this._veilMat.opacity = o;
   }
 
   set(fields) { Object.assign(this.data, fields); }

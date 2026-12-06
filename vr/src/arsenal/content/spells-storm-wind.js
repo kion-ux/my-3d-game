@@ -74,10 +74,9 @@ function zapArea(fctx, pos, r, dmg) {
 const SPARK_P = { dir: new THREE.Vector3(0, 1, 0), spread: 1, speed: [0.4, 1.6], size: [0.015, 0.035], life: [0.1, 0.25], color: 0xe4dcff };
 const loopAt = (g, name, pos, volume, pitch) => g.audio?.play?.(name, pos, { loop: true, volume, pitch }) || null;
 /** Pre-render procedural sounds on equip (outside the frame loop) so the first cast does not hitch.
- *  Uses Audio's private renderer (lib request: a public audio.preload(names)). */
+ *  Queued via Audio.prewarm (non-blocking). */
 function warm(ctx, names) {
-  const a = ctx.game.audio; if (!a) return;
-  for (const n of names) { try { if (a._ensureRaw) a._ensureRaw(n); a._ensureBuffers?.(n); } catch (e) { /* optional */ } }
+  try { ctx.game.audio?.prewarm?.(names); } catch (e) { /* audio optional */ }
 }
 const stopLoop = (h) => { try { h?.stop?.(0.2); } catch (e) { /* ignore */ } };
 

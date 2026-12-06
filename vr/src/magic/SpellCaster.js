@@ -353,12 +353,13 @@ export class SpellCaster {
     if (!R.def || !L.def || R.def.kind !== 'spell' || L.def.kind !== 'spell' || R.inFusion || L.inFusion) return;
     const tr = hands.right?.buttons?.trigger, tl = hands.left?.buttons?.trigger;
     if (!tr || !tl || !this._handsTogether()) return;
-    if (this.cooldowns.right > 0 || this.cooldowns.left > 0) return;   // fusions respect both hands' cooldowns
+    // fusions respect both hands' cooldowns (an active hand's cooldown, if any, was started by its own press)
+    if ((!R.active && this.cooldowns.right > 0) || (!L.active && this.cooldowns.left > 0)) return;
     const g = this.game, now = g.time.now;
     if (tr.fresh && tl.fresh) {
       if (R.active) this._cancel(R);
       if (L.active) this._cancel(L);
-      this._armFusion();
+      this._armFusion(true);
       return;
     }
     if (g.rig?.isXR) return;
@@ -366,7 +367,7 @@ export class SpellCaster {
     if (late(L, tr.fresh) || late(R, tl.fresh)) {
       if (R.active) this._cancel(R);
       if (L.active) this._cancel(L);
-      this._armFusion();
+      this._armFusion(true);
     }
   }
   _handsTogether() {
@@ -374,12 +375,13 @@ export class SpellCaster {
     if (!g.rig?.isXR) return true;                       // flat: chord (both buttons within the window)
     return h.left && h.right && h.left.pos.distanceTo(h.right.pos) < 0.3;
   }
-  _armFusion() {
+  /** cdChecked: the caller already checked the cooldowns (before cancelling hands that just committed). */
+  _armFusion(cdChecked = false) {
     const R = this.ctx.right, L = this.ctx.left;
     R.pending = L.pending = 0;
     const fdef = this.spells.findFusion(R.def.id, L.def.id);
     if (!fdef) { this._press(R); this._press(L); return; }
-    if (this.cooldowns.right > 0 || this.cooldowns.left > 0) {
+    if (!cdChecked && (this.cooldowns.right > 0 || this.cooldowns.left > 0)) {
       // swallow both triggers so they do not fall through to single casts
       this._fizzle(R, 'cooldown'); this._fizzle(L, 'cooldown'); R.inFusion = L.inFusion = true; return;
     }

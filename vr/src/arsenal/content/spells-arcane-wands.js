@@ -364,8 +364,14 @@ const _clones = new Map();               // projectile -> seed (pooled objects: 
 const ER_KEYS = ['style', 'radius', 'size', 'emissive', 'gravity', 'drag', 'homing', 'bounce', 'pierce', 'life', 'maxDist',
   'trail', 'damage', 'dmgType', 'explode', 'onHit', 'hitSound', 'particles', 'stick', 'spin', 'status', 'mode', 'heat', 'debris', 'well', 'glow'];
 function isClone(p) { const s = _clones.get(p); return s !== undefined && s === p.seed; }
+/** Per-clone copy of a projectile's data (counters such as bounces / pierces must not be shared with the
+ *  original). Shallow, prototype-preserving (fxCtx and class instances keep their methods); arrays / primitives as-is. */
+function erData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d) || d.isObject3D) return d;
+  return Object.assign(Object.create(Object.getPrototypeOf(d)), d);
+}
 function erClone(g, p, vel) {
-  const o = { sound: null, light: false, data: p.data, color: p.color, haloColor: p.color2, authority: p.authority };
+  const o = { sound: null, light: false, data: erData(p.data), color: p.color, haloColor: p.color2, authority: p.authority };
   for (let i = 0; i < ER_KEYS.length; i++) { const v = p[ER_KEYS[i]]; if (v !== undefined) o[ER_KEYS[i]] = v; }
   o.power = (p.power ?? 1) * ER.mul;
   o.life = Math.max(0.5, (p.life ?? 4) - (p.age ?? 0));

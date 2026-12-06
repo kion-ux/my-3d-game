@@ -135,6 +135,7 @@ export class Rig {
     this.mode = 'flat';                     // 'flat' | 'xr'
     // global actions (rebuilt every frame)
     this.move = new THREE.Vector2();        // x = right, y = forward
+    this.moveSide = 'left';                 // XR: which hand's stick moves (the other turns), from settings.dominant
     this.turnSnap = 0;                      // -1 / 0 / +1 this frame (positive = turn right)
     this.turnSmooth = 0;                    // -1..1 stick value
     this.jump = new Button();
@@ -188,12 +189,26 @@ export class Rig {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('mousedown', (e) => {
       if (this.mode !== 'flat') return;
-      if (!f.locked && this.game.wantsPointerLock && this.game.wantsPointerLock()) { el.requestPointerLock?.(); }
+      if (!f.locked && this.game.wantsPointerLock && this.game.wantsPointerLock()) {
+        // the click that recaptures the mouse must not also cast a spell
+        try { const r = el.requestPointerLock?.(); if (r && r.catch) r.catch(() => {}); } catch (err) { /* ignore */ }
+        return;
+      }
       f.mouse[e.button] = true;
     });
     addEventListener('mouseup', (e) => { f.mouse[e.button] = false; });
     addEventListener('wheel', (e) => { f.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { f.locked = document.pointerLockElement === el; });
+    document.addEventListener('pointerlockchange', () => {
+      const was = f.locked;
+      f.locked = document.pointerLockElement === el;
+      // Esc releases pointer lock (the browser eats that key press): treat losing the lock mid-match as a pause
+      if (was && !f.locked && this.mode === 'flat') {
+        f.mouse[0] = f.mouse[1] = f.mouse[2] = false;
+        f.keys.delete('Escape');            // the same Esc must not toggle the pause menu shut again next frame
+        const g = this.game, ui = g.ui, cur = g.modes?.current?.id;
+        if (cur && cur !== 'title' && cur !== 'online' && !ui?.isMenuOpen?.()) ui?.showPause?.();
+      }
+    });
     addEventListener('mousemove', (e) => {
       if (!f.locked) return;
       f.mdx += e.movementX; f.mdy += e.movementY;
@@ -210,7 +225,8 @@ export class Rig {
     else this._updateFlat(dt);
     this.headForward.set(0, 0, -1).applyQuaternion(this.headQuat);
     this.headYaw = Math.atan2(-this.headForward.x, -this.headForward.z);
-    for (const side of ['left', 'right']) this.hands[side]._updateKinematics(dt, this.time);
+    this.hands.left._updateKinematics(dt, this.time);
+    this.hands.right._updateKinematics(dt, this.time);
   }
 
   _updateXR(dt) {
@@ -236,13 +252,14 @@ export class Rig {
       const b = hand.buttons;
       if (gp) {
         const B = gp.buttons;
-        const bt = (i) => (B[i] ? B[i] : NULL_BTN);
-        b.trigger.set(bt(0).value > 0.55 || (bt(0).pressed && bt(0).value === 0), bt(0).value, dt);
-        b.grip.set(bt(1).value > 0.5 || (bt(1).pressed && bt(1).value === 0), bt(1).value, dt);
-        b.stick.set(bt(3).pressed, bt(3).value, dt);
-        b.primary.set(bt(4).pressed, bt(4).value, dt);
-        b.secondary.set(bt(5).pressed, bt(5).value, dt);
-        b.thumbrest.set(bt(6).touched || bt(6).pressed, 0, dt);
+        const b0 = B[0] || NULL_BTN, b1 = B[1] || NULL_BTN, b3 = B[3] || NULL_BTN;
+        const b4 = B[4] || NULL_BTN, b5 = B[5] || NULL_BTN, b6 = B[6] || NULL_BTN;
+        b.trigger.set(b0.value > 0.55 || (b0.pressed && b0.value === 0), b0.value, dt);
+        b.grip.set(b1.value > 0.5 || (b1.pressed && b1.value === 0), b1.value, dt);
+        b.stick.set(b3.pressed, b3.value, dt);
+        b.primary.set(b4.pressed, b4.value, dt);
+        b.secondary.set(b5.pressed, b5.value, dt);
+        b.thumbrest.set(b6.touched || b6.pressed, 0, dt);
         const ax = gp.axes;
         const sx = ax.length >= 4 ? (ax[2] || 0) : (ax[0] || 0);
         const sy = ax.length >= 4 ? (ax[3] || 0) : (ax[1] || 0);
@@ -250,11 +267,16 @@ export class Rig {
       }
     }
     const L = this.hands.left, R = this.hands.right;
-    this.move.copy(L.stick);
+    // stick roles follow settings.dominant: right-handed = move on the left stick, turn on the right (swapped for
+    // left-handed players). moveSide is public so the spell wheel can tell which role a stick has.
+    const lefty = this.game.settings?.dominant === 'left';
+    const MV = lefty ? R : L, TN = lefty ? L : R;
+    this.moveSide = MV.side;
+    this.move.copy(MV.stick);
     if (this.move.lengthSq() > 1) this.move.normalize();
-    this.sprint = L.buttons.stick.pressed || this.move.length() > 0.97 && L.buttons.stick.held > 0;
+    this.sprint = MV.buttons.stick.pressed || this.move.length() > 0.97 && MV.buttons.stick.held > 0;
     // turn
-    const rx = R.stick.x;
+    const rx = TN.stick.x;
     this.turnSnap = 0;
     if (!this._stickTurnLatch && Math.abs(rx) > 0.7) { this.turnSnap = Math.sign(rx); this._stickTurnLatch = true; }
     if (Math.abs(rx) < 0.35) this._stickTurnLatch = false;
@@ -296,7 +318,8 @@ export class Rig {
     const L = this.hands.left, R = this.hands.right;
     L.connected = R.connected = true;
     const swingX = clamp(-lookDX * 0.004, -0.5, 0.5), swingY = clamp(lookDY * 0.004, -0.4, 0.4);
-    for (const hand of [L, R]) {
+    for (let i = 0; i < 2; i++) {
+      const hand = i === 0 ? L : R;
       const sx = hand.side === 'left' ? -1 : 1;
       const lag = hand.side === 'left' ? f.lagL : f.lagR;
       lag.x = damp(lag.x, swingX, 6, dt); lag.y = damp(lag.y, swingY, 6, dt);
@@ -328,8 +351,11 @@ export class Rig {
   /** Clear per-frame one-shot inputs (call at the very end of the frame). */
   endFrame() { this.slotKey = 0; this.slotShift = false; }
 
-  /** Rotate the play space around the head by `angle` radians (positive = turn right). */
-  turn(angle) {
+  /**
+   * Rotate the play space around the head by `angle` radians (positive = turn right).
+   * resetHistory=false keeps hand velocity/history (smooth turn: velocity is tracked in dolly-local space).
+   */
+  turn(angle, resetHistory = true) {
     const p = this.dolly.position, h = this.head;
     const a = -angle, c = Math.cos(a), s = Math.sin(a);
     const dx = p.x - h.x, dz = p.z - h.z;
@@ -337,7 +363,7 @@ export class Rig {
     this.dolly.rotation.y += a;
     this.dolly.updateMatrixWorld(true);
     if (!this.isXR) this.flat.yaw += 0; // flat yaw is independent of dolly
-    this.hands.left.resetHistory(); this.hands.right.resetHistory();
+    if (resetHistory) { this.hands.left.resetHistory(); this.hands.right.resetHistory(); }
   }
 
   /** Head position relative to the dolly, in dolly-local XZ (for the body capsule). */

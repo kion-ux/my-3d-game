@@ -112,7 +112,11 @@ H.run('fx', async () => {
     const all = await t.state();
     const fxCalls = all.draw.calls - base.draw.calls;
     console.log(`draw calls: baseline ${base.draw.calls}, with every FX batch active ${all.draw.calls} (+${fxCalls} mono, +${fxCalls * 2} in VR)`);
-    H.assert(fxCalls <= 9, `FX adds at most 9 draw calls (got ${fxCalls})`);
+    // count only this subsystem's batches (fx-*): other systems (e.g. flesh/avatar LOD pieces) may add or swap
+    // their own meshes between the two snapshots, which would otherwise be blamed on FX
+    const fxOwn = await t.eval(() => { let n = 0; window.__game.game.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine) && /^fx-/.test(o.name || '') && o.count !== 0) n++; }); return n; });
+    console.log(`fx-* batches drawn: ${fxOwn}`);
+    H.assert(fxOwn <= 9, `FX adds at most 9 draw calls (got ${fxOwn} fx-* batches; total scene delta ${fxCalls})`);
 
     // ---------------------------------------------------------------- recycling: everything expires
     await t.eval(() => { window.__tr1.end(); window.__tr2.end(); });
@@ -150,6 +154,18 @@ H.run('fx', async () => {
     H.assert(cap.full.total <= cap.full.capacity, 'particle count capped');
     H.assert(cap.live >= 900, 'perf scenario has ~1000 particles');
 
+    // ---------------------------------------------------------------- rune pool: long-lived markers are stolen last
+    const runeSteal = await t.eval(() => {
+      const vfx = window.__game.game.vfx, p = window.__fxAnchor(0, -9, 0.05);
+      const marker = vfx.runeCircle(p, null, 1.1, 600, 0x7fd0ff);
+      const others = [];
+      for (let i = 0; i < 9; i++) others.push(vfx.runeCircle(p, null, 0.5, 2, 0xff7a2a));
+      const alive = marker.alive;
+      marker.kill(); for (const o of others) o.kill();
+      return alive;
+    });
+    H.assert(runeSteal, 'rune pool overflow keeps the long-lived marker');
+
     // ---------------------------------------------------------------- audio
     const au = await t.eval(async () => {
       const g = window.__game.game, A = g.audio;
@@ -164,10 +180,11 @@ H.run('fx', async () => {
       const loops = [];
       for (const n of names) {
         try {
-          const h = A.play(n, pos, { volume: 0.5 });
+          const isLoop = n.endsWith('_loop') || n.endsWith('_hum') || n === 'fireball_fly';
+          const h = A.play(n, pos, { volume: 0.5, loop: isLoop });
           if (h && typeof h.stop === 'function') ok++;
           if (h.playing) playing++;
-          if (h.playing && (n.endsWith('_loop') || n.endsWith('_hum') || n === 'fireball_fly')) loops.push(h);
+          if (h.playing && isLoop) loops.push(h);
           h.setPosition?.(pos); h.setVolume?.(0.4); h.setPitch?.(1.05);
           maxVoices = Math.max(maxVoices, A.voices.length);
         } catch (e) { errors.push(`${n}: ${e.message}`); }
@@ -179,6 +196,20 @@ H.run('fx', async () => {
       const filtered = A.play('teleport', null, { pitch: 1.4, filter: { type: 'bandpass', freq: 1800, q: 2 } });
       const filteredPlaying = filtered.playing;   // read now: the one-shot is over by the time we return
       for (const h of loops) h.stop(0.1);
+      // a loop-designed sound played without {loop:true} is a one-shot (a discarded handle must not drone forever)
+      for (let i = 0; i < 20 && A.ctx && A.ctx.currentTime - tPlay < 0.8; i++) await new Promise((r) => setTimeout(r, 50));
+      const implicit = A.play('gravity_hum', pos, { volume: 0.1 });
+      const implicitLoop = implicit.playing ? implicit._v.loop : null;
+      implicit.stop(0.02);
+      // voice stealing: a full voice table steals one-shots before a long-running loop
+      const keep = A.play('fire_loop', pos, { loop: true, volume: 0.05 });
+      const fill = names.filter((n) => !(n.endsWith('_loop') || n.endsWith('_hum') || n === 'fireball_fly'));
+      for (const n of fill) { if (A.voices.length >= 24) break; A.play(n, pos, { volume: 0.02, pitch: 0.15 }); }
+      const wasFull = A.voices.length >= 24;
+      for (const n of fill.slice(-6)) A.play(n, pos, { volume: 0.02, pitch: 0.15, priority: 9 });
+      const loopSurvived = keep.playing;
+      keep.stop(0.02);
+      for (const v of A.voices.slice()) A._stopVoice(v, 0.01);
       const unk = A.play('no_such_sound', null);
       A.duck(0.6, 0.3);
       // offline renders
@@ -190,7 +221,7 @@ H.run('fx', async () => {
       }
       // wait for the background renderer to finish, report its total cost
       for (let i = 0; i < 200 && A.stats().rendered < A.stats().total; i++) await new Promise((r) => setTimeout(r, 20));
-      return { state: A.ctx?.state, unlockEvent, musicBus: !!A.musicBus, names: names.length, ok, playing, maxVoices, errors, unkNoop: unk.playing === false, filtered: filteredPlaying, rms, stats: A.stats() };
+      return { state: A.ctx?.state, unlockEvent, musicBus: !!A.musicBus, names: names.length, ok, playing, maxVoices, errors, unkNoop: unk.playing === false, implicitLoop, wasFull, loopSurvived, filtered: filteredPlaying, rms, stats: A.stats() };
     });
     console.log('audio', JSON.stringify(au));
     H.assert(au.errors.length === 0, 'no audio exceptions');
@@ -202,6 +233,10 @@ H.run('fx', async () => {
       H.assert(au.unlockEvent && au.musicBus, 'audio:unlock emitted, musicBus present');
       H.assert(au.playing >= au.names - 6, `sounds actually started (${au.playing}/${au.names})`);
       H.assert(au.filtered, 'filtered/pitched play starts a voice');
+      H.assert(au.implicitLoop === false || au.implicitLoop === null, 'loop-designed sound without {loop:true} plays as a one-shot');
+      if (au.implicitLoop === null) console.log('SKIP implicit-loop check: voice did not start');
+      if (au.wasFull) H.assert(au.loopSurvived, 'voice stealing spares a running loop while one-shots are stealable');
+      else console.log('SKIP loop-steal check: could not fill the voice table');
     } else console.log('SKIP live-playback checks: AudioContext state', au.state);
 
     // ---------------------------------------------------------------- errors

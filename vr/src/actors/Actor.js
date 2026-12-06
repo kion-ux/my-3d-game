@@ -40,6 +40,9 @@ export class Actor {
     thinkHz: 8, sight: 80, flying: false, grabbable: false, dmgMul: null, rise: 0.9, glow: 0xff7a2a,
     hitBurst: 'stoneChips', hitSound: 'stone_hit', deathSound: 'stone_break', aim: 0.62,
     noTarget: false, isProp: false, fixed: false,
+    // shock stun tuning: stunMax = longest continuous stun (s), stunImmune = stun-free window after a stun ends (s),
+    // stunInAttack = false: a running attack (this.attack) keeps going through a stun (bosses: telegraph stays honest)
+    stunMax: Infinity, stunImmune: 0, stunInAttack: true,
   };
   /** Define the type's chunks in the shared library (called once at load, so spawning never hitches). */
   static prepare(lib) {}
@@ -157,7 +160,8 @@ export class Actor {
     if (this.held) this._updateHeld(dt);
     else if (this.thrown) this._updateThrown(dt);
     else {
-      if (this.rising <= 0 && st.shock <= 0 && this.stagger <= 0) {
+      const stun = this._stunStep(dt);
+      if (this.rising <= 0 && !stun && this.stagger <= 0) {
         this.thinkT -= dt;
         if (this.thinkT <= 0) { const iv = 1 / this.def.thinkHz; this.thinkT += iv * (0.85 + Math.random() * 0.3); this.think(iv); }
         this.act(dt);
@@ -176,6 +180,23 @@ export class Actor {
   }
 
   postStep(dt) {}
+
+  /**
+   * Is the actor shock-stunned this frame? Applies def.stunMax / stunImmune / stunInAttack, so lightning spam cannot
+   * lock bosses or rivals. Sets this.stunned (read by subclasses such as Rival).
+   */
+  _stunStep(dt) {
+    const st = this.status, def = this.def;
+    if (this._stunImm > 0) this._stunImm -= dt;
+    let on = st.shock > 0 && !(this._stunImm > 0) && (def.stunInAttack !== false || !this.attack);
+    if (on) {
+      this._stunT = (this._stunT || 0) + dt;
+      if (this._stunT > (def.stunMax ?? Infinity)) on = false;
+    }
+    if (!on && this._stunT > 0) { this._stunT = 0; this._stunImm = def.stunImmune || 0; }
+    this.stunned = on;
+    return on;
+  }
 
   _syncRoot(dt) {
     const root = this.rig.root, k = this.rising;
@@ -369,7 +390,7 @@ export class Actor {
       this.onThrownImpact(speed, hitTarget);
       if (this.alive) { this.stagger = 0.7; this.vy = 0; this.extVel.set(v.x * 0.2, 0, v.z * 0.2); v.set(0, 0, 0); this.setState('idle'); }
     }
-    if (p.y < WORLD.killY) this.die(this.thrower, 'fall');
+    if (p.y < WORLD.killY) { this._thrownVia = this; this._thrownViaT = g.time?.now ?? 0; this.die(this.thrower, 'fall'); }
   }
 
   /** Landing after a telekinesis throw: hurts whatever was hit and the thrown actor itself. */
@@ -379,8 +400,12 @@ export class Actor {
     g.particles?.burst?.('dustPuff', this.center, clamp(speed / 14, 0.3, 1));
     g.audio?.play?.('stone_hit', this.center, { volume: clamp(speed / 14, 0.3, 1) });
     g.pieces?.applyImpulseSphere?.(this.center, this.radius + 0.7, speed * 0.45, { owner: by, damage: speed * 1.5 });
+    // 'via' stamps: a kill within ~0.2 s is reported as dealt by this thrown actor (Progress: thrown kills, golem toss)
+    const now = g.time?.now ?? 0;
+    this._thrownVia = this; this._thrownViaT = now;
     if (target) {
       const dmg = clamp((this.mass * speed - 60) * 0.12, 4, 45);
+      target._thrownVia = this; target._thrownViaT = now;
       g.worldFX?.damage?.(target, dmg, 'impact', by, this.center, _d);
       _v.copy(_d).multiplyScalar(Math.min(this.mass * speed * 0.5, (target.mass || 80) * 7)); _v.y = Math.max(_v.y, 0);
       target.applyImpulse?.(_v);
@@ -636,7 +661,14 @@ export class Actor {
     this.alive = false; this.hp = 0;
     this.killer = source; this.deathType = type; this.deadT = 0;
     this.held = null;                                 // telekinesis drops dead targets by itself
-    if (!this.isProp) g.events.emit('kill', { target: this, source, type, victim: this, killer: source, actorType: this.type, elite: this.elite });
+    if (!this.isProp) {
+      const e = { target: this, source, type, victim: this, killer: source, actorType: this.type, elite: this.elite };
+      // via = the telekinesis-thrown object (actor or piece) that dealt the killing blow, if it hit just now
+      const via = this._thrownVia, now = g.time?.now ?? 0;
+      if (via && now - this._thrownViaT <= 0.2 && now >= this._thrownViaT) e.via = via;
+      this._thrownVia = null;
+      g.events.emit('kill', e);
+    }
     try { this.onDeath(source, type); this._split(); } catch (e) { g.reportError(`actor ${this.type} onDeath`, e); }
     if (type === 'cut') this._cutPending = 2;       // onCut(plane) arrives right after: split along the real plane
     else this._shatter(null, source);

@@ -115,6 +115,7 @@ export class Modes {
       this.current = mode;
       try { mode.enter(mode.opts); } catch (e) { g.reportError(`mode.enter ${id}`, e); }
     } finally { this._starting = false; }
+    try { this.hud.fadeIn(); } catch (e) { /* cosmetic */ }   // XR: hide the reset frame + teleport behind a short blackout
     g.events.emit('mode:start', { mode: this.current });
     return this.current;
   }
@@ -128,6 +129,8 @@ export class Modes {
   update(dt) {
     const m = this.current;
     if (!m) return;
+    // props moved only with the grip emit no event: a telekinesis hold also means the world needs a reset
+    if (!this.worldDirty) { const h = live(this.game.telekinesis)?.holds; if (Array.isArray(h) && h.length > 0) this.worldDirty = true; }
     m._tick(dt);
     if (this.current === m) m.update(dt);
     this.hud.update(dt);
@@ -160,7 +163,6 @@ export class Modes {
     // a result / setup panel of the previous mode must not survive into the next one
     safe(() => { const ui = live(g.ui); if (ui && Array.isArray(ui.stack) && ui.stack.length && ui.stack[ui.stack.length - 1].id === 'result') ui.hideMenu(); });
     safe(() => g.ui?.setObjective?.(''));
-    safe(() => g.ui?.setBoss?.(null));
     if (mode.freshWorld && this.worldDirty) this.resetWorld();
     this._points = null;
     safe(() => g.sky?.setMood?.(mode.skyMood, prev ? 2 : 0));
@@ -296,7 +298,7 @@ export class Modes {
     if (actor && typeof actor.damage !== 'function') actor = e?.actor || null;       // e.boss may be the data object
     if (!actor) { const list = g.actors?.list; if (Array.isArray(list)) actor = list.find((a) => a && a.alive && a.boss) || null; }
     try {
-      if (kind === 'start' && actor) { this.hud.setBoss(actor); g.ui?.setBoss?.(actor.boss || null); }
+      if (kind === 'start' && actor) { this.hud.setBoss(actor); }
       else if (kind === 'phase') {
         const phase = e?.phase ?? actor?.boss?.phase ?? 2;
         g.ui?.banner?.(`第${phase}形態`, actor?.boss?.name || actor?.name || '', 2.6);
@@ -307,7 +309,6 @@ export class Modes {
         g.slowMo?.(0.8, 0.3);
       } else if (kind === 'end') {
         if (!actor || this.hud.bossActor === actor || !this.hud.bossActor?.alive) this.hud.setBoss(null);
-        g.ui?.setBoss?.(null);
       }
     } catch (err) { g.reportError('modes.boss', err); }
     if (m && !m.ended) { try { m.onBoss(kind, e, actor); } catch (err) { g.reportError(`mode.onBoss ${m.id}`, err); } }

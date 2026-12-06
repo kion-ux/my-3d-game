@@ -36,6 +36,7 @@ export class Buffs {
     this.list = [];
     this._scaleOwners = new Set();        // owners we wrote damageScale on (reset to 1 when no buff remains)
     this._refund = new Map();             // owner -> {scale, types} fallback refund factors
+    this._pool = new WeakMap();           // owner -> reusable {scale, types, typesObj} record
     this._listening = false;
   }
   get count() { return this.list.length; }
@@ -127,9 +128,18 @@ export class Buffs {
       if (o.clear && owner.status) for (const k of o.clear) if (owner.status[k]) owner.status[k] = 0;
       if (o.damageScale !== undefined || o.damageTypes) {
         let r = this._refund.get(owner);
-        if (!r) { r = { scale: 1, types: null }; this._refund.set(owner, r); }
+        if (!r) {
+          // pooled record per owner (no per-frame allocation): zeroed when first touched this frame
+          r = this._pool.get(owner);
+          if (!r) { r = { scale: 1, types: null, typesObj: {} }; this._pool.set(owner, r); }
+          r.scale = 1; r.types = null;
+          this._refund.set(owner, r);
+        }
         if (o.damageScale !== undefined) r.scale *= o.damageScale;
-        if (o.damageTypes) { r.types = r.types || {}; for (const k in o.damageTypes) r.types[k] = (r.types[k] ?? 1) * o.damageTypes[k]; }
+        if (o.damageTypes) {
+          if (!r.types) { r.types = r.typesObj; for (const k in r.types) r.types[k] = undefined; }
+          for (const k in o.damageTypes) r.types[k] = (r.types[k] ?? 1) * o.damageTypes[k];
+        }
       }
       if (b.color && owner.alive) this._indicator(b, owner);
     }

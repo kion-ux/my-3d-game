@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import {
   kit, desktop, tracked, isLocalPlayer, motion, arsenalOf, aimSurface, groundAt, forEachCombatant, hurt, shove, heal,
   burst, glow, line, hapticPulse, ready, throwVelocity, terrainEdit, pieceAlive, overlapsPlayer, channel, fxCtx,
-  headOf, heldPose, clamp, clamp01,
+  headOf, heldPose, clamp, clamp01, startCooldown,
 } from '../lib/index.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _o = new THREE.Vector3();
@@ -56,9 +56,7 @@ function flatAim(ctx, out) {
 /** Render procedural sounds at equip time (outside the frame loop); see spells-fire-frost.js. */
 const WORLD_SND = ['explosion_small', 'explosion_big', 'stone_break', 'wood_break', 'glass_break', 'stone_hit', 'wood_hit', 'splash'];
 function warmSounds(ctx, names) {
-  const a = ctx.game.audio;
-  if (!a || typeof a._ensureRaw !== 'function') return;
-  try { for (const n of names) a._ensureRaw(n); for (const n of WORLD_SND) a._ensureRaw(n); } catch (e) { /* audio optional */ }
+  try { ctx.game.audio?.prewarm?.([...names, ...WORLD_SND]); } catch (e) { /* audio optional */ }
 }
 const P_OPTS = (o) => ({ dir: new THREE.Vector3(0, 1, 0), spread: 0.5, speed: [0.5, 2], size: [0.1, 0.2], life: [0.3, 0.6], ...o });
 /** Throttle shared by impact-time terrain paints that have no HandCtx (projectile callbacks, buffs). */
@@ -328,7 +326,7 @@ function foamMesh(i) {
   if (!_foamGeo) {
     _foamGeo = new THREE.SphereGeometry(1, 18, 12);
     const tints = [[0xbfeaff, 0x3a7aa0], [0xe6c8ff, 0x6a4a9a], [0xc8ffe6, 0x3a9a7a], [0xfff0c0, 0x9a8a4a]];
-    for (const [c, e] of tints) _foamMat.push(new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.32, depthWrite: false }));
+    for (const [c, e] of tints) _foamMat.push(new THREE.MeshPhongMaterial({ color: c, emissive: e, emissiveIntensity: 0.45, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.32, depthWrite: false }));
   }
   const m = new THREE.Mesh(_foamGeo, _foamMat[i % _foamMat.length]);
   m.name = 'foam_bubble'; m.renderOrder = 2;
@@ -572,7 +570,7 @@ function waveMesh() {
     _waveGeo = new THREE.BufferGeometry();
     _waveGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     _waveGeo.setIndex(idx); _waveGeo.computeVertexNormals();
-    _waveMat = new THREE.MeshStandardMaterial({ color: 0x3fa8f0, emissive: 0x0c3a60, emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+    _waveMat = new THREE.MeshPhongMaterial({ color: 0x3fa8f0, emissive: 0x0c3a60, emissiveIntensity: 0.6, specular: 0x9fd0ff, shininess: 60, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
   }
   const m = new THREE.Mesh(_waveGeo, _waveMat);
   m.name = 'breaker_wave'; m.renderOrder = 2;
@@ -1106,14 +1104,19 @@ const puffballHaze = {
 // Deviations: seed = 'shard' projectile 30 m/s, homing 0.2, 2.5 s. Golems, wisps and brutes (never bosses,
 // rivals or players) switch to the caster's team for 12 s (brutes 7 s) and drop their current target; anything
 // else takes 14 cut. While a thrall lives, VR: raising the hand above head height arms the strings, lowering it
-// 0.6 m below the head releases early; desktop / AI: pressing again releases (costMode 'cast', so the re-press
-// is not blocked by the cooldown). On release / expiry: team restored, 20 cut + 1 s shock, thorn burst r 2.5 for
+// 0.6 m below the head releases early; desktop / AI: pressing again releases. The hand cooldown is cleared while
+// the thrall lives (so SpellCaster does not fizzle the re-press) and the real cooldown starts when it ends. On release / expiry: team restored, 20 cut + 1 s shock, thorn burst r 2.5 for
 // 12. The green tint is a glow at the eyes plus 3 vine rings. Sounds 'wood_hit' (vine_creak n/a) + 'summon'
 // (marionette chime n/a).
 const IVY = { speed: 30, dur: 12, bruteDur: 7, types: ['golem', 'wisp', 'brute'], other: 14, endDmg: 20 };
 const IVY_COL = new THREE.Color('#58c878'), IVY_EYE = new THREE.Color('#7dff8a');
 const IVY_BURST = { radius: 2.5, damage: 12, force: 3, crater: 0, vfx: 'none' };
 const IVY_REL = { rel: 1 }, IVY_SEED = { s: 1 };
+/** The caster hand still holding puppet_ivy (cooldowns are per hand; skip if the player swapped spells). */
+function ivyHand(fc) {
+  const c = fc.caster; if (!c?.cooldowns || !fc.side || fc.side === 'both') return null;
+  return c.ctx?.[fc.side]?.def?.id === 'puppet_ivy' ? c : null;
+}
 const IVY_LEAF = P_OPTS({ spread: 0.8, speed: [0.3, 1.2], size: [0.06, 0.1], life: [0.6, 1], color: 0x58c878 });
 function ivyEligible(t, owner) {
   if (!t || t.kind !== 'actor' || !t.alive) return false;
@@ -1134,6 +1137,9 @@ function ivyHit(p, hit) {
   ars.entities.spawn(fc, { key: 'puppet_ivy', cap: 1, life: t.type === 'brute' ? IVY.bruteDur : IVY.dur, pos: _a, data, update: ivyUpdate, end: ivyEnd });
   t.team = fc.owner?.team ?? t.team;
   if ('target' in t) t.target = null;
+  // thrall bound: free the hand so a desktop / AI re-press reaches press() and releases (cooldown restarts in ivyEnd)
+  const ch = p.authority !== false ? ivyHand(fc) : null;
+  if (ch) ch.cooldowns[fc.side] = 0;
   g.vfx?.floatText?.(_b.copy(_a).setY(_a.y + 0.8), '傀儡', 'color:#7dff8a', 0.6);
   g.audio?.play?.('summon', _a, { volume: 0.7, pitch: 1.5 });
   g.audio?.play?.('wood_hit', _a, { volume: 0.6, pitch: 0.6 });
@@ -1167,6 +1173,7 @@ function ivyEnd(e, reason) {
   const d = e.data, fc = e.ctx, g = fc.game, t = d.t;
   if (t && t.team === (fc.owner?.team ?? t.team)) t.team = d.team;
   if (t && 'target' in t) t.target = null;
+  if (fc.authority && reason !== 'clear' && ivyHand(fc)) startCooldown(fc, fc.def?.cooldown ?? 14);
   if (reason === 'clear' || reason === 'error' || !t || !t.alive) return;
   kit.aimPointOf(t, _a);
   hurt(fc, t, IVY.endDmg, 'cut', _a, null);
@@ -1194,7 +1201,11 @@ const puppetIvy = {
   },
   release(ctx) { ctx.state.charge = 0; },
   cancel(ctx) { ctx.state.charge = 0; },
-  unequip(ctx) { ctx.state.strings = false; },
+  unequip(ctx) {
+    ctx.state.strings = false;
+    // swapping away while a thrall lives must not skip the cooldown (SpellCaster saves it per entry on swap)
+    if (ctx.authority !== false && arsenalOf(ctx.game)?.entities.find('puppet_ivy', ctx.owner)) startCooldown(ctx, ctx.def?.cooldown ?? 14);
+  },
   update(ctx) {
     const st = ctx.state; if (!st.strings || !tracked(ctx) || !ctx.local) return;
     const ars = arsenalOf(ctx.game);

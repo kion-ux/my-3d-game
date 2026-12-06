@@ -2,7 +2,7 @@
 // arsenal registry adapter (filters, favourites add / replace-oldest / swap, persistence).
 // Run: timeout 60 node tests/unit/ui.test.mjs
 import { sectorOf } from '../../src/ui/SpellWheel.js';
-import { sanitizeCode } from '../../src/ui/Menus.js';
+import { sanitizeCode, sanitizePlayerName } from '../../src/ui/Menus.js';
 import { Registry, FAV_SLOTS } from '../../src/ui/Registry.js';
 
 let fails = 0;
@@ -68,6 +68,11 @@ ok(reg2.favorites('right')[5] === 'weapon_0', 'favourites restored from settings
 // fallback registry while the magic system is a stub
 const reg3 = new Registry({ settings: {}, spells: { __null: true } });
 ok(reg3.isFallback && reg3.size >= 10 && reg3.favorites('right').filter(Boolean).length === FAV_SLOTS, 'fallback registry has 8 favourites');
+
+// online display name (settings.playerName)
+ok(sanitizePlayerName('  黎明の<カイ>\u200b  ') === '黎明のカイ', 'player name strips markup / invisible chars and trims');
+ok(Array.from(sanitizePlayerName('あいうえおかきくけこさしすせそ')).length === 12, 'player name capped at 12 characters');
+ok(sanitizePlayerName('A B ', false) === 'A B ', 'untrimmed while typing');
 
 if (fails) { console.log(`FAIL ui unit (${fails})`); process.exit(1); }
 console.log('PASS ui unit');

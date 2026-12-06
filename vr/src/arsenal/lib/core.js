@@ -40,6 +40,9 @@ export const isLocalPlayer = (ctx) => !!ctx.owner && ctx.owner === ctx.game.play
 
 // ------------------------------------------------------------------------------------ timers (game time, per hand)
 function timers(ctx) { return ctx.state._tm || (ctx.state._tm = {}); }
+// prefixed timer keys ('L' lock, 'T' ticks, 'hp' haptic pulse) cached so per-frame calls never concatenate
+const _PK = { L: new Map(), T: new Map(), hp: new Map() };
+function pkey(pre, key) { const m = _PK[pre]; let s = m.get(key); if (s === undefined) { s = pre + key; m.set(key, s); } return s; }
 /** true (and re-arms) if at least `seconds` passed since the last true for this key. */
 export function ready(ctx, key, seconds) {
   const tm = timers(ctx), t = ctx.game.time.now;
@@ -47,21 +50,22 @@ export function ready(ctx, key, seconds) {
   tm[key] = t; return true;
 }
 /** Lock a key for `seconds` (lockouts after a slam, a quick-draw, ...). */
-export function lock(ctx, key, seconds) { timers(ctx)['L' + key] = ctx.game.time.now + seconds; }
-export function locked(ctx, key) { return ctx.game.time.now < (timers(ctx)['L' + key] ?? -1); }
+export function lock(ctx, key, seconds) { timers(ctx)[pkey('L', key)] = ctx.game.time.now + seconds; }
+export function locked(ctx, key) { return ctx.game.time.now < (timers(ctx)[pkey('L', key)] ?? -1); }
 /**
  * Fixed-rate ticker: returns how many ticks of `interval` are due this frame (0, 1, rarely 2). Use for
  * "every 0.1 s" damage ticks inside hold/update so the rate does not depend on the frame rate.
  */
 export function ticks(ctx, key, interval, dt) {
   const tm = timers(ctx);
-  let acc = (tm['T' + key] ?? interval) + dt, n = 0;
+  const tk = pkey('T', key);
+  let acc = (tm[tk] ?? interval) + dt, n = 0;
   while (acc >= interval && n < 3) { acc -= interval; n++; }
-  tm['T' + key] = Math.min(acc, interval);
+  tm[tk] = Math.min(acc, interval);
   return n;
 }
 /** Reset a ticks() accumulator so the next call fires immediately. */
-export function resetTicks(ctx, key) { timers(ctx)['T' + key] = undefined; }
+export function resetTicks(ctx, key) { timers(ctx)[pkey('T', key)] = undefined; }
 /** Start / overwrite this hand's cooldown (e.g. only after a missed catch). */
 export function startCooldown(ctx, seconds) {
   const c = ctx.caster; if (!c || !c.cooldowns || ctx.side === 'both') return;
@@ -403,7 +407,7 @@ export function line(ctx, a, b, color, width = 0.012, alpha = 0.9, sag = 0, segs
   rib.end();
 }
 /** Haptic ramp helper (pulses every interval s while called). */
-export function hapticPulse(ctx, key, interval, intensity, ms = 20) { if (ready(ctx, 'hp' + key, interval)) ctx.haptic(intensity, ms); }
+export function hapticPulse(ctx, key, interval, intensity, ms = 20) { if (ready(ctx, pkey('hp', key), interval)) ctx.haptic(intensity, ms); }
 /** Rare decisive moment: slow motion (online-safe: Game ignores it online). Use at most for big finishers. */
 export function hitStop(ctx, seconds = 0.25, scale = 0.35) { if (ctx.local) ctx.game.slowMo?.(seconds, scale); }
 

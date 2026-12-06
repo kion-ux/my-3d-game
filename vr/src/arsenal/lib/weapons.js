@@ -23,7 +23,7 @@ const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _plane = new THREE.Plane();
 const _combat = [];
-const _col = new THREE.Color();
+const _col = new THREE.Color(), _SHAFT = new THREE.Color('#d8c8a0');
 const _info = { k: 1, speed: 0, dir: new THREE.Vector3(), vel: new THREE.Vector3(), thrust: false, upswing: false, point: new THREE.Vector3(), piece: null };
 const CUT_EXTRA = { cut: 1, r: 2 }, SLAM_EXTRA = { slam: 1 };
 
@@ -86,11 +86,15 @@ export function meleeStep(ctx, cfg, dt) {
   _ax.set(0, 0, -1).applyQuaternion(_gq);
   _base.copy(_gp).addScaledVector(_ax, cfg.base);
   _tip.copy(_gp).addScaledVector(_ax, cfg.base + cfg.reach);
-  if (!st.has || _tip.distanceToSquared(st.tip) > 0.36) {     // first frame / teleport / snap turn: no fake speed
+  // skipped frames (pause, menu, death, severed arm: update was not called) leave a stale sample: no fake speed
+  const gap = frameGap(ctx, st);
+  if (gap || !st.has || _tip.distanceToSquared(st.tip) > 0.36) {     // first frame / gap / teleport / snap turn
     st.base.copy(_base); st.tip.copy(_tip); st.has = true; st.active = false; return 0;
   }
-  // tip velocity relative to the owner's own motion (walking with a sword is not a swing)
-  st.vel.subVectors(_tip, st.tip).divideScalar(dt);
+  // tip velocity relative to the owner's own motion (walking with a sword is not a swing). Tracked local hands
+  // move in real time while dt is game time (slow motion): divide by the real elapsed time for them.
+  const vdt = tracked(ctx) && ctx.local ? dt / (g.time.slow || 1) : dt;
+  st.vel.subVectors(_tip, st.tip).divideScalar(vdt);
   const ov = ctx.owner?.velocity;
   if (ov && ov.isVector3) st.vel.sub(ov);
   const speed = st.vel.length();
@@ -111,7 +115,7 @@ export function meleeStep(ctx, cfg, dt) {
     hits += meleeHitCombatants(ctx, cfg, st, k);
     hits += meleeHitPieces(ctx, cfg, st, k);
     if (cfg.trail !== false && ctx.spells?.fx) {
-      colorOf(ctx.def); const c = cfg.color ? _col.set(cfg.color) : ctx.def._col;
+      colorOf(ctx.def); const c = cfg.color ? (cfg._c || (cfg._c = new THREE.Color(cfg.color))) : ctx.def._col;
       const rib = ctx.spells.fx.ribbons;
       rib.start();
       rib.point(st.base.x, st.base.y, st.base.z, 0.01, c.r, c.g, c.b, 0.05, 0);
@@ -126,6 +130,24 @@ export function meleeStep(ctx, cfg, dt) {
   return hits;
 }
 
+/**
+ * True when frames were skipped since the last call for this state object (time.frame advances every Game.frame,
+ * even while paused or when a caster is blocked and its def.update is not called). Records the current frame.
+ */
+export function frameGap(ctx, st) {
+  const f = ctx.game.time?.frame;
+  if (f === undefined) return false;
+  const gap = st._f !== undefined && f - st._f > 1;
+  st._f = f;
+  return gap;
+}
+
+/** Remember when a combatant was struck; prunes dead / expired entries so the map stays small. */
+function meleeMarkHit(st, c, now, perTarget) {
+  if (st.hits.size > 16) for (const [o, t] of st.hits) if (!o.alive || now - t > perTarget) st.hits.delete(o);
+  st.hits.set(c, now);
+}
+
 function meleeHitCombatants(ctx, cfg, st, k) {
   const g = ctx.game, owner = ctx.owner, now = g.time.now;
   const r = cfg.slam ? Math.max(cfg.radius, cfg.slam.radius ?? 0.25) : cfg.radius;
@@ -137,7 +159,7 @@ function meleeHitCombatants(ctx, cfg, st, k) {
     const last = st.hits.get(c);
     if (last !== undefined && now - last < cfg.perTarget) continue;
     if (kit.sweepCombatant(c, st.tip, _tip, r) < 0 && kit.sweepCombatant(c, _base, _tip, r) < 0) continue;
-    st.hits.set(c, now);
+    meleeMarkHit(st, c, now, cfg.perTarget);
     kit.aimPointOf(c, _p);
     _info.point.copy(_p); _info.piece = null;
     const dmg = cfg.damage * k * (_info.thrust ? (cfg.thrust.damageMul ?? 1.3) : 1);
@@ -259,6 +281,10 @@ export function bow(o = {}) {
     release(ctx) { const st = ctx.state; if (st.mode !== 'self') return; if (ctx.cancelled) { reset(ctx); return; } bowLoose(ctx, cfg); },
     update(ctx, dt) {
       const st = ctx.state, other = ctx.otherHand;
+      // a string draw left over from before a pause / menu / death (update was skipped) is dropped, never loosed
+      if (frameGap(ctx, st) || ctx.owner?.alive === false) {
+        if (st.mode === 'string') reset(ctx);
+      }
       // VR string draw with the other hand
       if (other && tracked(ctx) && other.buttons?.trigger) {
         const trig = other.buttons.trigger.pressed;
@@ -301,7 +327,7 @@ function bowDrawString(ctx, cfg, d) {
   gripPoint(ctx, cfg.top[0], cfg.top[1], cfg.top[2], _a);
   gripPoint(ctx, cfg.bottom[0], cfg.bottom[1], cfg.bottom[2], _b);
   bowNock(ctx, cfg, d, _c);
-  const sc = _col.set(cfg.stringColor || '#ffe7a0');
+  const sc = cfg._sc || (cfg._sc = new THREE.Color(cfg.stringColor || '#ffe7a0'));
   const w = 0.004 + 0.003 * d, al = 0.75 + 0.25 * d;
   line(ctx, _a, _c, sc, w, al);
   line(ctx, _c, _b, sc, w, al);
@@ -311,7 +337,7 @@ function bowDrawString(ctx, cfg, d) {
     _d.subVectors(_p, _c); const L = _d.length(); if (L < 1e-3) return;
     _d.divideScalar(L);
     _p2.copy(_c).addScaledVector(_d, Math.max(L + 0.12, 0.75));
-    line(ctx, _c, _p2, _col.set('#d8c8a0'), 0.006, 0.9);
+    line(ctx, _c, _p2, _SHAFT, 0.006, 0.9);
     colorOf(ctx.def);
     const c = ctx.def._col;
     fx.glows.add(_p2.x, _p2.y, _p2.z, 0.02 + 0.03 * d, c.r, c.g, c.b, 0.5 + 0.5 * d, 0.6 * d);
@@ -432,7 +458,7 @@ function gunFire(ctx, cfg, reload) {
 export function thrown(o = {}) {
   const cfg = { base: 10, gain: 1.6, maxSpeed: 40, conjure: 0.15, spawn: [0, 0, -0.1], ...o };
   const R = cfg.returning ? { after: 0.9, catchRadius: 0.45, desktopCatch: 1.2, curve: 18, life: 6, ...cfg.returning } : null;
-  const key = (ctx) => `${ctx.def.id}:${ctx.side}`;
+  const key = (ctx) => ctx.state._tk || (ctx.state._tk = `${ctx.def.id}:${ctx.side}`);
   return {
     equip(ctx) { ctx.state.combo = 0; show(ctx, 0.8); },
     unequip(ctx) {
@@ -506,11 +532,12 @@ export function thrown(o = {}) {
         const ars = arsenalOf(g);
         ent = ars?.entities?.spawn(ctx, {
           key: key(ctx), cap: 1, life: R.life + 0.5,
-          data: { p, roll: pl.extra?.roll || 0, speed: pl.power, back: false, near: 99, caught: false, combo: pl.extra?.combo || 0 },
+          data: { p, hit: opts.onHit, roll: pl.extra?.roll || 0, speed: pl.power, back: false, near: 99, caught: false, combo: pl.extra?.combo || 0 },
           update: (e, dt) => thrownReturnStep(e, dt, R),
           end: (e) => {
-            const pp = e.data.p; if (pp && pp.alive && !e.data.caught) pp.life = Math.min(pp.life, pp.age + 0.6);
-            if (pp && e.data.caught && pp.alive) { pp.alive = false; }
+            const pp = thrownLive(e.data);              // null once the pool reused the projectile object
+            if (pp && !e.data.caught) pp.life = Math.min(pp.life, pp.age + 0.6);
+            if (pp && e.data.caught) { pp.alive = false; }
             if (!e.data.caught && e.ctx.local) { startCooldown(e.ctx, ctx.def.cooldown ?? 1); cfg.onMiss?.(e.ctx); }
           },
         }) || null;
@@ -519,9 +546,12 @@ export function thrown(o = {}) {
   };
 }
 
+/** The entity's projectile if it is still the one it spawned (pooled objects get reused: onHit identity check). */
+function thrownLive(d) { const p = d.p; return p && p.alive && p.onHit === d.hit ? p : null; }
+
 function thrownReturnStep(e, dt, R) {
-  const d = e.data, p = d.p;
-  if (!p || !p.alive) return false;
+  const d = e.data, p = thrownLive(d);
+  if (!p) return false;
   const sp = Math.max(8, d.speed);
   if (!d.back && e.age < R.after) {
     // curve sideways from the wrist roll at release
@@ -541,8 +571,8 @@ function thrownReturnStep(e, dt, R) {
 }
 
 function thrownTryCatch(ctx, ent, R, cfg, pressed) {
-  const d = ent.data, p = d.p;
-  if (!p || !p.alive || !d.back || !ctx.local && ctx.authority === false) return false;
+  const d = ent.data, p = thrownLive(d);
+  if (!p || !d.back || !ctx.local && ctx.authority === false) return false;
   const dist = p.pos.distanceTo(ctx.hand.pos);
   const r = desktop(ctx) ? R.desktopCatch : R.catchRadius;
   const trig = ctx.hand.buttons?.trigger;
@@ -615,7 +645,17 @@ export function shield(o = {}) {
     },
     release(ctx) { if (!ctx.cancelled) cfg.onRelease?.(ctx, ctx.t); },
     update(ctx, dt) {
-      const st = ctx.state, w = st.ward;
+      const st = ctx.state;
+      let w = st.ward;
+      // re-announce the ward when the net session / peer set or the mode changes: casts are not resent to
+      // late joiners, so a ward raised before hosting / joining would exist only on this machine
+      // (execute lowers the old ward before raising the new one).
+      if (ctx.local) {
+        const net = ctx.game.net, ars = arsenalOf(ctx.game);
+        const sid = (net?.inSession ? 1 : 0) + (net?.remotes?.length || 0) * 2 + (ars?.epoch || 0) * 1024;
+        if (st.sid === undefined) st.sid = sid;
+        else if (sid !== st.sid) { st.sid = sid; if (w && !w.lowered) { raise(ctx); w = st.ward; } }
+      }
       if (!w || w.lowered) { if (ready(ctx, 'raise', 0.5)) raise(ctx); }
       else {
         w.hand = ctx.hand;

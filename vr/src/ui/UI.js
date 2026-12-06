@@ -24,6 +24,7 @@ const _v = new THREE.Vector3();
 const _fwd = new THREE.Vector3();
 const RAY_GROUPS = groups(0xffff, GROUP.TERRAIN | GROUP.STATIC);
 const skipFns = (k, v) => (typeof v === 'function' ? undefined : v);
+const UI_SIDES = ['left', 'right'];   // hoisted: no per-frame array in update()
 const consumeIfPressed = (b) => { if (b && b.pressed && !b.consumed) b.consume(); };
 
 export class UI {
@@ -44,6 +45,7 @@ export class UI {
     this._resultMode = null;
     this.highDpr = game.qualityName === 'high';
     this.stats = { renders: 0 };
+    this.dragging = false; this._dragRefreshT = -1; this._dragDirty = false; this._saveOnRelease = false;   // slider drag throttle
   }
 
   init(scene) {
@@ -187,10 +189,33 @@ export class UI {
   }
 
   /** Called by pointers when a panel region is clicked/dragged. */
-  activate(region, fx, fy, side) {
+  activate(region, fx, fy, side, drag = false) {
     this._actingSide = side;
+    if (drag) this.dragging = true;
     try { region.onClick(fx, fy); } catch (e) { this.game.reportError('ui.action', e); }
+    if (drag) {
+      // slider drag: a full panel repaint + texture upload is costly on Quest; at most 10 per second,
+      // the last value is painted by endDrag() on release
+      const now = this.game.time?.real ?? 0;
+      if (now - this._dragRefreshT < 0.1) { this._dragDirty = true; return; }
+      this._dragRefreshT = now;
+      this._dragDirty = false;
+    }
     this.refresh();
+  }
+
+  /** Slider released (VR pointer or DOM range input): save deferred settings and paint the final value. */
+  endDrag() {
+    if (!this.dragging) return;
+    this.dragging = false;
+    if (this._saveOnRelease) { this._saveOnRelease = false; this.game.saveSettings?.(); }
+    if (this._dragDirty) { this._dragDirty = false; this.refresh(); }
+  }
+
+  /** Persist settings now, or on release while a slider is being dragged (used by the settings screen). */
+  saveSettingsSoon() {
+    if (this.dragging) this._saveOnRelease = true;
+    else this.game.saveSettings?.();
   }
 
   // ==================================================================== actions used by screens
@@ -333,7 +358,7 @@ export class UI {
       const modal = this.isModal();
       if (xr) { for (const p of this.pointers) p.update(dt, this._panels); }
       else for (const p of this.pointers) if (p.active) p.setIdle();
-      for (const side of ['left', 'right']) {
+      for (const side of UI_SIDES) {
         const b = rig.hands[side].buttons;
         if (!xr || modal) { consumeIfPressed(b.trigger); consumeIfPressed(b.grip); }
         consumeIfPressed(b.primary);

@@ -700,7 +700,13 @@ export class Projectiles {
 
   _drawTrail(rib, p) {
     const tr = p.trail;
-    _c.set(tr.color ?? '#ffffff');
+    // parse the trail colour once per projectile (Color.set(string) runs a regex + allocates every call)
+    const key = tr.color ?? '#ffffff';
+    if (key.isColor) _c.copy(key);
+    else {
+      if (p._trailKey !== key) { (p._trailCol || (p._trailCol = new THREE.Color())).set(key); p._trailKey = key; }
+      _c.copy(p._trailCol);
+    }
     const w = (tr.width ?? 0.08) * Math.sqrt(p.power || 1), core = tr.core ?? 0.4;
     const n = p.trailCount;
     rib.start();

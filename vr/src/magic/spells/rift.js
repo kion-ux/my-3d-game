@@ -41,7 +41,8 @@ export class RiftBlade {
     this.traveled = 0; this.nextCut = 0.6; this.age = 0; this.hit = new Set(); this.dead = false;
     this.cuts = 0; this.blocked = false; this.fade = 1;
     this.local = !!opts.local;
-    this.tipA = []; this.tipB = [];              // tip trails
+    // tip trails: fixed ring buffers of 8 points (no per-frame array churn)
+    this.tipA = new Float32Array(24); this.tipB = new Float32Array(24); this.tipHead = 0; this.tipN = 0;
     const g = this.game;
     g.vfx?.light?.(this.pos, 0xff4050, 30, 0.25);
     g.vfx?.flash?.(this.pos, 0xff6070, 1.2, 0.12);
@@ -137,13 +138,14 @@ export class RiftBlade {
     for (let s = -1; s <= 1; s += 2) {
       _d.copy(this.pos).addScaledVector(this.S, s * hw * 0.94).addScaledVector(this.F, hw * 0.55 * 0.34);
       gl.add(_d.x, _d.y, _d.z, 0.35, 1, 0.75, 0.7, 0.9 * a, 1);
-      const trail = s < 0 ? this.tipA : this.tipB;
-      trail.push(_d.x, _d.y, _d.z); if (trail.length > 3 * 8) trail.splice(0, 3);
+      const trail = s < 0 ? this.tipA : this.tipB, h = this.tipHead * 3;
+      trail[h] = _d.x; trail[h + 1] = _d.y; trail[h + 2] = _d.z;
+      const n = Math.min(8, this.tipN + 1), start = (this.tipHead - n + 1 + 8) % 8;
       const rib = fx.ribbons; rib.start();
-      const n = trail.length / 3;
-      for (let i = 0; i < n; i++) { const k = (i + 1) / n; rib.point(trail[i * 3], trail[i * 3 + 1], trail[i * 3 + 2], 0.12 * k, c.r, c.g * 0.7, c.b * 0.7, 0.8 * k * a, 0.5 * k); }
+      for (let i = 0; i < n; i++) { const j = ((start + i) % 8) * 3, k = (i + 1) / n; rib.point(trail[j], trail[j + 1], trail[j + 2], 0.12 * k, c.r, c.g * 0.7, c.b * 0.7, 0.8 * k * a, 0.5 * k); }
       rib.end();
     }
+    this.tipHead = (this.tipHead + 1) % 8; if (this.tipN < 8) this.tipN++;
     // a few drifting motes of torn space
     if (Math.random() < 0.6) {
       _d.copy(this.pos).addScaledVector(this.S, (Math.random() * 2 - 1) * hw * 0.8).addScaledVector(this.F, -Math.random() * 2);

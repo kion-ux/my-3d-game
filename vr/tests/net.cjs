@@ -83,6 +83,34 @@ H.run('net', async () => {
     console.log('after move: dist', m2.d.toFixed(3), 'moved on A', (m2.ah.head[0] - m1.ah.head[0]).toFixed(2));
     H.assert(m2.d < 0.25 && Math.abs(m2.ah.head[0] - m1.ah.head[0] - 1.5) < 0.3, 'B head motion appears on A');
 
+    // ---------------------------------------------------------------- dead + cut remote: the intact avatar stays hidden
+    const corpse = await netA(() => {
+      const r = window.__game.game.net.remotes[0], a = r.avatar;
+      if (!a || typeof a.setVisible !== 'function') return 'skip';
+      r.alive = false; r._cut = true; a.setVisible(false);
+      r._driveAvatar(0);
+      const vis = a.visible;
+      r.alive = true; r._cut = false; r._driveAvatar(0);
+      return { dead: vis, alive: a.visible };
+    });
+    console.log('cut corpse visibility', JSON.stringify(corpse));
+    if (corpse !== 'skip') H.assert(corpse.dead === false && corpse.alive === true, 'a cut remote corpse is not re-shown by _driveAvatar');
+
+    // ---------------------------------------------------------------- guest rate limits are per original sender
+    const rl = await netB(() => {
+      const n = window.__game.game.net, host = n.transport.hostId, T = window.__game.THREE;
+      n._addPlayerInfo({ id: 'fake-third', name: 'third', isHost: false });
+      const snapOf = (id) => JSON.stringify({ t: 's', id, n: 0, ts: 1, h: [0, 1.6, 0, 0, 0, 0, 1], l: [0, 1, 0, 0, 0, 0, 1], r: [0, 1, 0, 0, 0, 0, 1], f: [0, 0, 0, 0], v: [0, 0, 0], hp: 100, mhp: 100, a: 1, iv: 0, st: [0, 0, 0, 0], lo: [null, null], u: 0, g: [0, 0, 0, 0] });
+      const d0 = n.dropped, sa = snapOf(host), sf = snapOf('fake-third');
+      for (let i = 0; i < 40; i++) { n._onData(host, sa); n._onData(host, sf); }      // 80 snapshots in one instant from 2 senders
+      const dropped = n.dropped - d0;
+      n._removePlayer('fake-third', false);
+      return { dropped, senders: n._senders.size, remotes: n.remotes.length };
+    });
+    console.log('guest relay rate limit', JSON.stringify(rl));
+    H.assert(rl.dropped === 0, `relayed snapshots of 2 senders are not dropped by one shared bucket (dropped ${rl.dropped})`);
+    H.assert(rl.remotes === 1 && rl.senders <= 1, 'sender buckets / remote cleared when the player leaves');
+
     // ---------------------------------------------------------------- match start (host) → B follows
     await netA(() => { window.__game.game.modes.start('online'); });
     await sleep(100);
@@ -139,6 +167,22 @@ H.run('net', async () => {
     console.log('OnlineMode scoreboard on A:', hud);
     await stepBoth(60);
     await A.screenshot({ path: path.join(H.SHOTS, 'net-a.png') });
+
+    // ---------------------------------------------------------------- replay credit is stored in raw (unscaled) damage units
+    const credit = await netB(() => {
+      const g = window.__game.game, n = g.net, p = g.player, r = n.remotes[0];
+      const ds = p.damageScale; n._debt.clear(); n._credit.clear();
+      p.damageScale = 0.5;
+      n._onDamageEvent({ target: p, amount: 20, type: 'fire', source: r });
+      p.damageScale = ds;
+      const c = n._credit.get(r.id)?.amount; n._credit.clear();
+      return c;
+    });
+    console.log('credit for a 20 hp hit at damageScale 0.5:', credit);
+    H.assert(Math.abs(credit - 40) < 1e-6, 'credit converted back to raw message units');
+    // ---------------------------------------------------------------- the host's own limb loss ('sv') carries its id
+    const svOut = await netA(() => { const n = window.__game.game.net, m = { t: 'sv', plane: [1, 0, 0, 0], hit: null }; const orig = n._sendStr; n._sendStr = () => {}; n._broadcast(m); n._sendStr = orig; return { id: m.id, me: n.id }; });
+    H.assert(svOut.id === svOut.me, 'host stamps its id on its own sv');
 
     // ---------------------------------------------------------------- hostile input: garbage must not break A
     const before = await netA(() => window.__game.game.errors.length);

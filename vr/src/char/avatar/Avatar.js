@@ -14,7 +14,7 @@ import { bakeAvatar, buildStump } from './bake.js';
 const HALF_PI = Math.PI / 2;
 const EXPR = { blink: [0, 1], angry: [2], pain: [3], shout: [4], smile: [5] };
 const TRANSIENT = { pain: 1.1, shout: 1.3 };            // expressions that relax by themselves after this many seconds
-const SIDES = ['left', 'right'];
+const SIDES = ['left', 'right'], SIDE_SGN = [1, -1];
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _pl = new THREE.Plane();
 const _a = new Float32Array(4), _b = new Float32Array(4), _c = new Float32Array(4), _d = new Float32Array(4);
@@ -76,7 +76,19 @@ export class Avatar {
     this._worldDirty = true; this._frame = 0;
     this.meshes = { lod0: null, lod1: null, lod2: null }; this.mats = [];
     this.bones = null; this.skeleton = null; this.pose = null;
-    this.ready = asset.promise.then(() => { if (!this._disposed && asset.state === 'ready') this._build(); return this; });
+    this._poseDt = 0;                                    // time not yet posed (LOD2 avatars pose every other frame)
+    // build at once when the preset is already loaded (e.g. the player's own body created right at a lethal cut)
+    if (asset.state === 'ready') { this._build(); this.ready = Promise.resolve(this); } else this.ready = this._waitAsset(asset);
+  }
+
+  /** Build when `asset` (or the asset that replaces it after a failed load, see Avatars._asset) is ready. */
+  _waitAsset(asset) {
+    return asset.promise.then(() => {
+      if (this._disposed || this.loaded) return this;
+      if (asset.state === 'ready' && this.asset === asset) this._build();
+      else if (this.asset !== asset && this.asset.state !== 'disposed') return this._waitAsset(this.asset);
+      return this;
+    });
   }
 
   // ------------------------------------------------------------------ construction
@@ -141,7 +153,7 @@ export class Avatar {
   _applyLod(l) {
     const A = this.asset;
     if (l === 0) {
-      if (A.lod0State === 'none') A.requestLod0();
+      if (A.lod0State === 'none' || A.lod0State === 'error') A.requestLod0();    // 'error': retried after a cooldown
       if (A.lod0State !== 'ready') l = 1; else if (!this.meshes.lod0) this._buildLod0();
     }
     this.lod = l;
@@ -412,7 +424,9 @@ export class Avatar {
     if (this.dead) this._updateDeath(dt);
     if (!this.loaded) return;
     this._updateExpression(dt);
-    if (full) { this._pose(dt); this._writeBones(); }
+    // the pose catches up the time of the frames it skipped (LOD2 / off-screen); everything else runs in real time
+    this._poseDt += dt;
+    if (full) { this._pose(Math.min(this._poseDt, 0.1)); this._writeBones(); this._poseDt = 0; }
   }
 
   _updateDeath(dt) {
@@ -486,8 +500,8 @@ export class Avatar {
       // procedural fallback gait (no clip data): leg / arm swing
       this.phase += clamp(speed / 1.5, 0.5, 2.2) * dt; this.phase -= Math.floor(this.phase);
       const sw = Math.sin(this.phase * Math.PI * 2) * 0.5 * this.wMove;
-      for (const [key, k] of [['left', 1], ['right', -1]]) {
-        const S = A.side[key];
+      for (let si = 0; si < 2; si++) {
+        const S = A.side[SIDES[si]], k = SIDE_SGN[si];
         qaxis(_a, 0, 1, 0, 0, -sw * k); qmul(lq, S.iUpLeg * 4, _a, 0, lq, S.iUpLeg * 4);
         qaxis(_a, 0, 1, 0, 0, Math.max(0, sw * k) * 1.2); qmul(lq, S.iLeg * 4, _a, 0, lq, S.iLeg * 4);
         qaxis(_a, 0, 1, 0, 0, sw * k * 0.7); qmul(lq, S.iArm * 4, _a, 0, lq, S.iArm * 4);
@@ -525,7 +539,7 @@ export class Avatar {
       drop = Math.sin(k * Math.PI) * 0.16 * A.hipHeight;
       qaxis(_a, 0, 1, 0, 0, 0.25 * k); qmul(lq, I.Spine1 * 4, lq, I.Spine1 * 4, _a, 0);
       qaxis(_a, 0, 1, 0, 0, -0.35 * k); qmul(lq, I.Neck * 4, lq, I.Neck * 4, _a, 0);
-      for (const [key, sg] of [['left', 1], ['right', -1]]) { const S = A.side[key]; qaxis(_a, 0, 0, 0, 1, sg * 0.5 * k); qmul(lq, S.iArm * 4, _a, 0, lq, S.iArm * 4); }
+      for (let si = 0; si < 2; si++) { const S = A.side[SIDES[si]], sg = SIDE_SGN[si]; qaxis(_a, 0, 0, 0, 1, sg * 0.5 * k); qmul(lq, S.iArm * 4, _a, 0, lq, S.iArm * 4); }
     }
     P.fk();
     // ---------------- tracked head position (remote VR players): crouch + lean, feet stay planted

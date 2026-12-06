@@ -150,6 +150,28 @@ H.run('actors', async () => {
       console.log('brute', JSON.stringify(r), JSON.stringify(r2));
       H.assert(r2.throws > 0, 'brute threw a boulder');
       await t.step(40, 1 / 36);
+      // a brute without its throwing arm only slams; its hidden boulder never becomes debris
+      const r3 = await t.eval(() => {
+        A.reset(); const g = window.__game.game, T = window.__game.THREE;
+        const b = A.spawn('brute', 0, -17, { yaw: Math.PI }); b.cool = 99; window.__game.step(3);
+        const right = new T.Vector3(); b.forward(right); right.set(-right.z, 0, right.x);
+        const at = b.rig.bones.find((x) => x.name === 'elR').wp.clone();
+        const plane = new T.Plane().setFromNormalAndCoplanarPoint(right, at);
+        b._severLimbs(plane, g.player, { center: at, radius: 0.2 });
+        const lost = [...b.lost];
+        b.cool = 0; const t0 = b.throws; window.__game.step(300);
+        const out = { lost, noThrow: !!b.noThrow, throws: b.throws - t0, rockVis: b.rock.visible, states: b.state };
+        // kill an idle brute: no boulder piece out of thin air (spawnConvex count = visible stone chunks)
+        const k = A.spawn('brute', 8, -17, { yaw: Math.PI }); k.cool = 99; window.__game.step(3);
+        const want = k.rig.chunks.filter((c) => c.alive && c.layer === 0 && c.visible !== false && c.entry.hull).length;
+        let calls = 0; const sc0 = g.pieces.spawnConvex, sc = sc0.bind(g.pieces); g.pieces.spawnConvex = (o) => { calls++; return sc(o); };
+        try { g.worldFX.damage(k, 1e4, 'blast', g.player, k.center, null); window.__game.step(2); } finally { g.pieces.spawnConvex = sc0; }
+        out.want = want; out.calls = calls; out.rockAlive = k.rock.alive; out.rockInst = k.rock.inst;
+        return out;
+      });
+      console.log('brute armless + death', JSON.stringify(r3));
+      H.assert(r3.lost.includes('armR') && r3.noThrow && r3.throws === 0 && !r3.rockVis, 'brute without its throwing arm no longer rips / throws');
+      H.assert(r3.calls === r3.want && !r3.rockAlive && r3.rockInst === -1, 'hidden boulder does not become a piece on death');
       await errs('brute');
     }
 
@@ -207,6 +229,20 @@ H.run('actors', async () => {
       console.log('archer', JSON.stringify(r));
       H.assert(r.shots > 0, 'archer loosed a bolt');
       await t.step(30, 1 / 36);
+      // crossbow arm cut off: no more bolts
+      const r2 = await t.eval(() => {
+        A.reset(); const g = window.__game.game, T = window.__game.THREE;
+        const a = A.spawn('archer', 0, -17, { yaw: Math.PI }); a.cool = 99; window.__game.step(3);
+        // blade across the arbalest forearm, halfway down the stock (well away from the legs)
+        const mz = a._muzzle(new T.Vector3()), dir = mz.clone().sub(a.elR.wp).normalize(), mid = a.elR.wp.clone().lerp(mz, 0.45);
+        const plane = new T.Plane().setFromNormalAndCoplanarPoint(dir, mid);
+        a._severLimbs(plane, g.player, { center: mid, radius: 0.08 });
+        const lost = [...a.lost];
+        a.cool = 0; const s0 = a.shots; window.__game.step(240);
+        return { lost, alive: a.alive, disarmed: !!a.disarmed, shots: a.shots - s0 };
+      });
+      console.log('archer armless', JSON.stringify(r2));
+      H.assert(r2.lost.length === 1 && r2.lost[0] === 'armR' && r2.alive && r2.disarmed && r2.shots === 0, 'archer without its crossbow arm stops shooting');
       await errs('archer');
     }
 
@@ -276,6 +312,21 @@ H.run('actors', async () => {
       console.log('rubble', JSON.stringify(r));
       H.assert(r.walkHp === r.max, 'walking through rubble does not hurt an actor');
       H.assert(r.rock > 0 && r.hitHp < r.max, 'debris thrown at an actor hurts it');
+      // a kill dealt by a telekinesis-thrown actor carries via = that actor (Progress: thrown kills / golem toss)
+      const tk = await t.eval(() => {
+        A.reset(); const G = window.__game, g = G.game;
+        const gol = A.spawn('golem', 0, -6), w = A.spawn('wisp', 1.5, -6); G.step(3);
+        let ev = null; const off = g.events.on('kill', (e) => { if (e.target === w) ev = e; });
+        w.hp = 1; gol.thrower = g.player; gol.onThrownImpact(16, w);
+        off?.();
+        let late = null; const b = A.spawn('golem', 3, -8); G.step(40);
+        const off2 = g.events.on('kill', (e) => { if (e.target === b) late = e; });
+        g.worldFX.damage(b, 9999, 'blast', g.player, b.center, null); off2?.();
+        return { killed: !w.alive, via: ev ? (ev.via ? ev.via.type : 'none') : 'noevent', viaThrower: !!(ev && ev.via && ev.via.thrower === g.player), lateVia: late ? !!late.via : 'noevent' };
+      });
+      console.log('thrown kill', JSON.stringify(tk));
+      H.assert(tk.killed && tk.via === 'golem' && tk.viaThrower, 'kill by a thrown golem carries via = the golem');
+      H.assert(tk.lateVia === false, 'an ordinary kill carries no via');
       await errs('rubble');
     }
 

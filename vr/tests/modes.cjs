@@ -101,6 +101,14 @@ H.run('modes', async () => {
       H.assert(d >= 1, `sandbox spawns training dummies (${d})`);
       await adv(4);
     } else console.log('SKIP sandbox dummies (type not registered)');
+    // default death feedback: an in-view banner naming the killer (sandbox has no own death UI)
+    const db = await M(() => {
+      const g = window.__mt.g, ui = g.ui, orig = ui.banner; let got = null;
+      ui.banner = (t, sub) => { got = { t, sub }; };
+      try { g.modes.current.onPlayerDeath({ name: '試験の敵' }, null); } finally { ui.banner = orig; }
+      return got;
+    });
+    H.assert(db && db.t === '戦闘不能' && /試験の敵/.test(db.sub), `sandbox death shows a banner with the killer (${JSON.stringify(db)})`);
     await noErrors('sandbox');
 
     // ------------------------------------------------------------------ pve: setup panel
@@ -232,9 +240,11 @@ H.run('modes', async () => {
       await adv(2.5);
       s = await M(() => window.__mt.mode());
       H.assert(s.state === 'intro' && s.cast === false && await M(() => window.__mt.enemies('rival').length === 1), 'rival appears during the countdown');
+      H.assert(await M(() => window.__mt.g.modes.current.rival?.invulnerable === true), 'passive rival is invulnerable during the countdown');
       await adv(2.5);
       s = await M(() => window.__mt.mode());
       H.assert(s.state === 'fight' && s.cast === true && !s.inv && s.hud.boss, `fight starts after 3-2-1 (${s.state})`);
+      H.assert(await M(() => window.__mt.g.modes.current.rival?.invulnerable === false), 'rival vulnerable once the fight starts');
       await M(() => window.__mt.render(true)); await t.step(2); await t.shot('modes-duel'); await M(() => window.__mt.render(false));
       // round 1: the rival wins
       await M(() => { window.__mt.g.player.damage(1e6, 'magic', window.__mt.g.modes.current.rival); });

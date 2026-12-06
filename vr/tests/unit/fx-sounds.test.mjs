@@ -3,6 +3,7 @@
 // Run: timeout 120 node tests/unit/fx-sounds.test.mjs
 import { SOUNDS, ALIASES, SOUND_NAMES, renderSound, SAMPLE_RATE } from '../../src/fx/sounds.js';
 import { rms } from '../../src/fx/dsp.js';
+import { Audio } from '../../src/fx/Audio.js';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) { console.log(`FAIL ${m}`); fails++; } };
@@ -41,6 +42,17 @@ for (const name of SOUND_NAMES) {
   }
 }
 ok(renderSound('no_such_sound') === null, 'unknown name renders null');
+// background render loop works one VARIANT at a time (perf: no task renders a whole multi-variant sound), and a
+// synchronous _ensureRaw after a partial background render reuses the variants already done
+{
+  const multi = SOUND_NAMES.find((n) => (SOUNDS[n].variants || 1) >= 2);
+  const A = new Audio({});
+  ok(A._renderVariantStep(multi) === false && A._partial.get(multi)?.length === 1 && !A.raw.has(multi), `${multi}: one variant per step`);
+  const first = A._partial.get(multi)[0];
+  const r = A._ensureRaw(multi);
+  ok(r.length === (SOUNDS[multi].variants || 1) && r[0] === first && !A._partial.has(multi), `${multi}: _ensureRaw completes partial render`);
+  ok(A._renderVariantStep(multi) === true && A._renderVariantStep('no_such_sound') === true, 'step on done/unknown sound returns true');
+}
 console.log(`${SOUND_NAMES.length} sounds, ${renders} renders in ${total.toFixed(0)} ms (${(total / renders).toFixed(1)} ms avg)`);
 console.log(fails ? `FAILED (${fails})` : 'PASS fx-sounds');
 process.exit(fails ? 1 : 0);

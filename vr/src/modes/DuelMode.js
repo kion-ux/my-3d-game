@@ -27,6 +27,7 @@ export class DuelMode extends Mode {
   }
 
   playerSpawn() { return this.modes.points().duel[0]; }
+  onPlayerDeath() {}                                    // roundOver() shows the round banner
   allowsAutoRespawn() { return false; }                 // the mode respawns the player at the next round
   spawnPointFor(c) { const d = this.modes.points().duel; return c === this.game.player ? d[0].pos : d[1].pos; }
 
@@ -119,9 +120,11 @@ export class DuelMode extends Mode {
     _v.copy(b.pos); _v.y += 0.08;
     try { g.vfx?.runeCircle?.(_v, UP, 1.6, 2.2, d.color || 0xff5a6a); } catch (e) { /* cosmetic */ }
     this.sfx('summon', b.pos, { volume: 0.5 });
+    // Build the rival (avatar creation is one long frame) inside this already-heavy reset frame, passive and
+    // invulnerable, instead of 1.4 s later right in front of the player as the 3-2-1 countdown appears.
+    this._spawnRival();
     this.after(1.4, () => {
-      this._spawnRival();
-      if (this.rival) { this.countdown(3, { onDone: () => this._fight() }); return; }
+      if (this.rival) { safe(() => g.telekinesis?.releaseAll?.()); this.countdown(3, { onDone: () => this._fight() }); return; }
       // the rival type is not available in this build: leave gracefully
       this.blockCasting(false);
       this.toast('対戦相手を呼び出せません（準備中）', 3);
@@ -143,6 +146,8 @@ export class DuelMode extends Mode {
     const r = this.rival;
     if (!r) return;
     r.passive = b;
+    // a passive (non-reacting) rival must not take damage either: no round can be won before 'はじめ'
+    if (r.alive !== false) r.invulnerable = b;
     try { r.setPassive?.(b); } catch (e) { /* optional */ }
   }
 

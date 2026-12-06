@@ -659,7 +659,7 @@ const measureRule = {
 // the sky clears from 'storm' to 'day', and worldFX.wind becomes aim-flat x 6 m/s (fire spread follows it).
 const MOODS = ['day', 'dusk', 'night', 'storm', 'ember', 'crimson'];
 const MOOD_JA = { day: '昼', dusk: '黄昏', night: '夜', storm: '嵐', ember: '燠', crimson: '紅' };
-const REEL = { flick: 1.4, rainLife: 40, rainR: 28 };
+const REEL = { flick: 1.4, rainLife: 40, rainR: 28, windLife: 25 };
 const RAIN_P = { vel: new THREE.Vector3(0, -14, 0), stretch: 6, size: [0.02, 0.035], life: [0.5, 0.8], gravity: 0, color: '#a8c8ff', alpha: 0.6 };
 const WIND_P = { vel: new THREE.Vector3(), stretch: 4, size: [0.03, 0.05], life: [0.6, 1.0], gravity: 0, color: '#e0ecff', alpha: 0.35 };
 const _hr = new THREE.Vector3(), _hf = new THREE.Vector3();
@@ -761,7 +761,19 @@ const skyReel = {
       ars?.entities.clear('sky_reel:rain');
       if (sky?.mood === 'storm') sky.setMood?.('day', 4);
       const wf = g.worldFX;
-      if (wf?.wind) wf.wind.set(pl.dir.x * 6, 0, pl.dir.z * 6);
+      if (wf?.wind && ars) {
+        // the gust is temporary: a timed entity remembers the wind from before the first gust and restores it when
+        // it ends (expiry, mode change / arsenal clear, eviction). A repeated gust extends the same entity.
+        const prev = ars.entities.find('sky_reel:wind');
+        if (prev) prev.life = prev.age + REEL.windLife;
+        else {
+          ars.entities.spawn(ctx, {
+            key: 'sky_reel:wind', cap: 1, life: REEL.windLife, pos: pl.origin, data: { base: wf.wind.clone() },
+            end(e) { wf.wind.copy(e.data.base); },
+          });
+        }
+        wf.wind.set(pl.dir.x * 6, 0, pl.dir.z * 6);
+      }
       if (ctx.local) g.ui?.toast?.('晴れよ、風よ', 1.5);
       g.audio?.play?.('gust', pl.origin, { volume: 0.8, pitch: 1.1 });
       WIND_P.vel.set(pl.dir.x * 9, 0, pl.dir.z * 9);

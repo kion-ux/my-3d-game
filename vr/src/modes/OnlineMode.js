@@ -33,6 +33,7 @@ export class OnlineMode extends Mode {
     return pts[slot % pts.length];
   }
   spawnPointFor(c) { return c === this.game.player ? this.safestPoint(this.modes.points().online) : null; }
+  onPlayerDeath() {}                                    // onKill() shows the death banner with the killer
   allowsAutoRespawn() { return true; }
 
   enter(opts) {

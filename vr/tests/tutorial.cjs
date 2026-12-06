@@ -90,6 +90,26 @@ H.run('tutorial', async () => {
     await t.shot('tutorial-done');
     let e = await t.errors();
     H.assert(e.length === 0, `no errors: ${e.slice(0, 3).join(' | ')}`);
+    // VR skip hold: pushing the left stick in while moving is sprint and must never skip; centred for 2 s skips
+    const sk = await M(() => {
+      const proto = Object.getPrototypeOf(window.__game.game.modes.current);
+      const run = (mx, my, secs) => {
+        const fake = { game: { rig: { isXR: true, move: { x: mx, y: my, lengthSq() { return this.x * this.x + this.y * this.y; } }, hands: { left: { buttons: { stick: { pressed: true } } } } } }, _skipHold: 0, skipped: 0, skipStep() { this.skipped++; } };
+        for (let t = 0; t < secs; t += 1 / 60) proto._skipInput.call(fake, 1 / 60);
+        return fake.skipped;
+      };
+      return { sprint: run(0, -1, 5), centredShort: run(0, 0, 1.5), centred: run(0, 0, 2.2) };
+    });
+    console.log('skipHold', JSON.stringify(sk));
+    H.assert(sk.sprint === 0 && sk.centredShort === 0 && sk.centred === 1, `sprinting never skips a step, a 2 s centred hold does (${JSON.stringify(sk)})`);
+    // skipping 実戦 right away: the telegraphed golem must not spawn after the end, no enemy may outlive the tutorial
+    await M(() => { window.__game.game.modes.start('tutorial'); });
+    await adv(0.5);
+    await M(() => { const m = window.__game.game.modes.current; m.goto(m.steps.indexOf('fight')); m.skipStep(); });
+    await adv(4);
+    const skip = await M(() => { const g = window.__game.game, m = g.modes.current; return { ended: m.ended, foes: (g.actors.list || []).filter((a) => a && a.alive && a.team === 'enemy').length }; });
+    console.log('skip', JSON.stringify(skip));
+    H.assert(skip.ended && skip.foes === 0, `no enemy alive after a skipped final step (${skip.foes})`);
     // leave → world restored
     await M(() => { window.__game.game.modes.start('title'); });
     await adv(1);

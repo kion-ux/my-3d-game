@@ -113,7 +113,6 @@ export class PveMode extends Mode {
         actor.maxHp = Math.max(actor.maxHp, 600 * this.diff.level); actor.hp = actor.maxHp;
       }
       this.modes.hud.setBoss(actor, actor.boss ? null : { name: ENEMY_INFO[rec.type]?.name });
-      try { this.game.ui?.setBoss?.(actor.boss || null); } catch (e) { /* optional */ }
     }
   }
 

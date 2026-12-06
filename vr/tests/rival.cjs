@@ -1,6 +1,6 @@
 // Rival mage test: ladder entries spawn, the rival casts at the player through the real spell code, wards an incoming
 // projectile, beats a passive opponent, honours passive, screenshots of three rivals.
-// Usage: node tests/rival.cjs [only=ladder|cast|ward|win|shots]
+// Usage: node tests/rival.cjs [only=ladder|cast|ward|win|limbs|shots]
 const H = require('./lib/harness.cjs');
 const ONLY = (process.argv.find((a) => a.startsWith('only=')) || '').slice(5);
 const want = (k) => !ONLY || ONLY === k;
@@ -113,8 +113,49 @@ H.run('rival', async () => {
       });
       console.log('win vs passive', JSON.stringify(r));
       H.assert(r.won && r.aAlive, 'rival beat a passive opponent');
+      // win taunt: Player._die emits {target, source, type} (no victim alias)
+      const tw = await t.eval(() => {
+        const g = window.__game.game; R.clear();
+        const a = g.actors.spawn('rival', R.at(-8, -18), { team: 'rival', rivalId: 'r7', difficulty: 0.5 });
+        window.__game.step(2);
+        const fake = { kind: 'player', team: 'player', alive: true };
+        a.target = fake; a.lastSay = -99;
+        const said = []; const ft = g.vfx?.floatText; if (g.vfx) g.vfx.floatText = (p, txt) => { said.push(txt); };
+        const win = a.entry?.taunts?.win || [];
+        g.events.emit('kill', { target: fake, source: a, type: 'magic' });
+        if (g.vfx) g.vfx.floatText = ft;
+        a.target = null;
+        return { said, hasWin: win.length > 0, matched: said.some((s) => win.includes(s)) };
+      });
+      console.log('win taunt', JSON.stringify(tw));
+      if (tw.hasWin) H.assert(tw.matched, 'rival says its win line when the player dies (target-only kill payload)');
       await t.step(200);
       await errs('win');
+    }
+
+    if (want('limbs')) {
+      // stand-in (no avatar) rival: the chunk limb names 'armR'/'armL' map to the avatar arm parts; shock stun immunity
+      const r = await t.eval(() => {
+        const g = window.__game.game, av = g.avatars, cr = av && av.create;
+        R.clear();
+        if (av) av.create = () => null;
+        let a;
+        try { a = g.actors.spawn('rival', R.at(0, -12), { team: 'rival', rivalId: 'r1', difficulty: 0.5 }); } finally { if (av) av.create = cr; }
+        window.__game.step(5);
+        const ph = !a.avatar && a.placeholder.length > 0;
+        a.onLimbLost('armR');
+        const right = a.armLost('right'), left = a.armLost('left');
+        a.status.shock = 0.6; window.__game.step(60);            // stunned, then 1.5 s immune
+        const stunEnded = !a.stunned;
+        a.status.shock = 0.6; window.__game.step(2);
+        const immune = !a.stunned;
+        R.clear();
+        return { ph, right, left, stunEnded, immune };
+      });
+      console.log('rival limbs/stun', JSON.stringify(r));
+      H.assert(r.right && !r.left, 'stand-in rival: severed armR counts as the right arm');
+      H.assert(r.stunEnded && r.immune, 'rival gets a short stun immunity after a shock stun');
+      await errs('limbs');
     }
 
     if (want('shots')) {

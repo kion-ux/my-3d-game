@@ -1,6 +1,7 @@
 // Procedural WebAudio sound system (no audio files). docs/CONTRACTS.md §9.
 //
-// SOUND NAMES (all synthesized in src/fx/sounds.js; "(loop)" = seamless loop, played looping by default):
+// SOUND NAMES (all synthesized in src/fx/sounds.js; "(loop)" = seamless loop buffer). A sound only loops when the
+// caller passes {loop: true} (and must keep the handle to stop it); without it every sound, loops included, is a one-shot.
 //   spells:    fireball_cast  fireball_fly(loop)  explosion_small  explosion_big  lightning  frost_loop(loop)  ice_crack
 //              gust  slash  rift_whoosh  earth_rumble  meteor_fall  gravity_hum(loop)  ward_block  parry  charge_loop(loop)
 //              summon  magic_generic  fizzle  freeze  fusion_charge
@@ -34,6 +35,9 @@ const SLOWMO_NAMES = new Set(['whoosh', 'slash', 'sword_swing', 'gust', 'tk_thro
 // background render order: the most common sounds first
 const PRIORITY_ORDER = ['ui_hover', 'ui_click', 'ui_open', 'footstep', 'jump', 'land', 'fireball_cast', 'explosion_small', 'stone_hit', 'wood_hit',
   'hurt', 'lightning', 'slash', 'whoosh', 'tk_grab', 'tk_throw', 'splash', 'fire_loop', 'fireball_fly', 'ice_crack', 'gust', 'magic_generic'];
+
+// the most expensive sounds to render (~15-25 ms each on desktop): rendered last in the background queue
+const HEAVY_LAST = ['glass_break', 'summon', 'explosion_big', 'boss_roar', 'victory'];
 
 class Voice {
   constructor() {
@@ -74,6 +78,8 @@ export class Audio {
     this.master = null;
     this.masterVolume = game.settings?.volume ?? 0.8;
     this.raw = new Map();         // name -> Float32Array[] (variants)
+    this._partial = new Map();    // name -> variants rendered so far by the background loop (incomplete sounds)
+    this._renderPending = false;
     this.buffers = new Map();     // name -> AudioBuffer[]
     this.voices = [];             // active voices
     this._pool = [];
@@ -91,23 +97,58 @@ export class Audio {
     const onGesture = () => this.unlock();
     try {
       for (const ev of ['pointerdown', 'keydown', 'touchstart', 'mousedown']) addEventListener(ev, onGesture, { capture: true, passive: true });
-      g.renderer?.xr?.addEventListener?.('sessionstart', onGesture);
+      g.renderer?.xr?.addEventListener?.('sessionstart', () => {
+        onGesture();
+        // inside an immersive session no DOM gesture arrives: controller select/squeeze resume the context instead
+        try { const s = g.renderer.xr.getSession?.(); for (const ev of ['selectstart', 'squeezestart']) s?.addEventListener?.(ev, onGesture); } catch (e) { /* ignore */ }
+      });
+      // hidden tab: suspend the context (loops and music stop draining CPU/battery); resume when visible again
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => this._syncSuspend());
       g.events?.on?.('xr:start', onGesture);
       g.events?.on?.('flat:start', onGesture);
     } catch (e) { /* ignore */ }
     // render every sound in the background (one per task, common ones first) so play() rarely renders synchronously
     const names = Object.keys(SOUNDS);
-    this._renderQueue = PRIORITY_ORDER.filter((n) => SOUNDS[n]).concat(names.filter((n) => !PRIORITY_ORDER.includes(n)));
+    const rest = names.filter((n) => !PRIORITY_ORDER.includes(n) && !HEAVY_LAST.includes(n));
+    this._renderQueue = PRIORITY_ORDER.filter((n) => SOUNDS[n]).concat(rest, HEAVY_LAST.filter((n) => SOUNDS[n] && !PRIORITY_ORDER.includes(n)));
     this._scheduleRender();
   }
 
+  /**
+   * Background render loop: each task renders ONE variant at a time with a 6 ms budget checked between variants
+   * (a whole multi-variant sound in one go could block for ~25 ms on desktop, ~100 ms on Quest). While an XR
+   * session is presenting, only one variant is rendered per task and tasks are spaced out, so a frame never
+   * pays for more than one variant.
+   */
   _scheduleRender() {
-    if (!this._renderQueue.length) return;
+    if (!this._renderQueue.length || this._renderPending) return;
+    const xr = !!this.game?.renderer?.xr?.isPresenting;
+    this._renderPending = true;
     setTimeout(() => {
+      this._renderPending = false;
+      const inXR = !!this.game?.renderer?.xr?.isPresenting;
       const t0 = performance.now();
-      while (this._renderQueue.length && performance.now() - t0 < 6) this._ensureRaw(this._renderQueue.shift());
+      do {
+        const q = this._renderQueue;
+        if (!q.length) break;
+        if (this._renderVariantStep(q[0])) q.shift();
+      } while (!inXR && performance.now() - t0 < 6);
       this._scheduleRender();
-    }, 0);
+    }, xr ? 20 : 0);
+  }
+
+  /** Render the next missing variant of a sound; returns true once the sound is complete (or unknown). */
+  _renderVariantStep(name) {
+    if (this.raw.has(name)) return true;
+    const def = SOUNDS[name];
+    if (!def) return true;
+    const t0 = performance.now();
+    const part = this._partial.get(name) || [];
+    part.push(renderSound(name, part.length, SAMPLE_RATE));
+    this.renderMs += performance.now() - t0;
+    if (part.length >= (def.variants || 1)) { this._partial.delete(name); this.raw.set(name, part); return true; }
+    this._partial.set(name, part);
+    return false;
   }
 
   /**
@@ -137,8 +178,9 @@ export class Audio {
     const def = SOUNDS[name];
     if (!def) return null;
     const t0 = performance.now();
-    r = [];
-    for (let k = 0; k < (def.variants || 1); k++) r.push(renderSound(name, k, SAMPLE_RATE));
+    r = this._partial.get(name) || [];   // reuse variants the background loop already rendered
+    this._partial.delete(name);
+    for (let k = r.length; k < (def.variants || 1); k++) r.push(renderSound(name, k, SAMPLE_RATE));
     this.raw.set(name, r);
     this.renderMs += performance.now() - t0;
     return r;
@@ -256,7 +298,7 @@ export class Audio {
         return NULL_HANDLE;
       }
       opts = opts || {};
-      const loop = opts.loop ?? !!def.loop;
+      const loop = opts.loop === true;   // explicit only: a discarded handle must never leave an endless drone
       let ctx = this.ctx;
       if (!ctx && loop) ctx = this._createContext();         // loops may start before the unlock and resume with it
       if (!ctx) return NULL_HANDLE;
@@ -274,7 +316,7 @@ export class Audio {
         if (dx * dx + dy * dy + dz * dz > MAX_DIST * MAX_DIST) return NULL_HANDLE;
       }
       const prio = opts.priority ?? def.prio ?? 1;
-      if (!this._makeRoom(n, prio)) return NULL_HANDLE;
+      if (!this._makeRoom(n, prio, loop)) return NULL_HANDLE;
       const bufs = this._ensureBuffers(n);
       if (!bufs || !bufs.length) return NULL_HANDLE;
       this.lastPlay.set(n, now);
@@ -327,16 +369,22 @@ export class Audio {
     }
   }
 
-  /** Free a voice slot if needed: same-name cap, then global cap (steal lowest priority / oldest). */
-  _makeRoom(name, prio) {
+  /**
+   * Free a voice slot if needed: same-name cap, then global cap (steal lowest priority / oldest). A one-shot steals
+   * other one-shots first and a long-running loop only when nothing else qualifies (owners of loops keep their handle
+   * and would otherwise go silent for good).
+   */
+  _makeRoom(name, prio, loop = false) {
     let same = 0, oldestSame = null;
     for (const v of this.voices) if (v.name === name) { same++; if (!oldestSame || v.start < oldestSame.start) oldestSame = v; }
     if (same >= MAX_SAME && oldestSame) this._stopVoice(oldestSame, 0.03);
     if (this.voices.length < MAX_VOICES) return true;
     let victim = null;
-    for (const v of this.voices) {
-      if (v.prio > prio) continue;
-      if (!victim || v.prio < victim.prio || (v.prio === victim.prio && v.start < victim.start)) victim = v;
+    for (let pass = loop ? 1 : 0; pass < 2 && !victim; pass++) {
+      for (const v of this.voices) {
+        if (v.prio > prio || (pass === 0 && v.loop)) continue;
+        if (!victim || v.prio < victim.prio || (v.prio === victim.prio && v.start < victim.start)) victim = v;
+      }
     }
     if (!victim) return false;
     this._stopVoice(victim, 0.03);
@@ -373,10 +421,33 @@ export class Audio {
     return typeof s === 'number' && s < 1 ? 0.82 + 0.18 * Math.max(0, s) : 1;
   }
 
+  /**
+   * Suspend the context while the tab is hidden or the XR session is not visible (system menu, headset off) and
+   * resume it afterwards. Only a suspension made here is undone here; runs once per change of the hidden state.
+   */
+  _syncSuspend() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const hide = (typeof document !== 'undefined' && document.hidden === true) || this.game.xrHidden === true;
+    if (hide === !!this._hidden) return;
+    this._hidden = hide;
+    try {
+      if (hide) {
+        if (ctx.state === 'running') { this._autoSuspended = true; const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+      } else if (this._autoSuspended) {
+        this._autoSuspended = false;
+        const p = ctx.resume();
+        if (p && p.then) p.then(() => this._checkRunning(), () => {});
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   // ------------------------------------------------------------------------------- frame
   update(dt) {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx) return;
+    this._syncSuspend();
+    if (ctx.state !== 'running') return;
     const rig = this.game.rig;
     if (rig && this._listenerOk) {
       try {

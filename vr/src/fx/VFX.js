@@ -82,6 +82,7 @@ class Ribbons {
     this.aPos = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage);
     this.aUvw = new THREE.BufferAttribute(this.uvw, 3).setUsage(THREE.DynamicDrawUsage);
+    this._attrs = [this.aPos, this.aCol, this.aUvw];   // cached for build(): no per-frame array literals
     g.setAttribute('position', this.aPos); g.setAttribute('aColor', this.aCol); g.setAttribute('aUvw', this.aUvw);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.setDrawRange(0, 0);
@@ -153,8 +154,8 @@ class Ribbons {
     this.mesh.visible = packed > 0;
     if (packed > 0) {
       const nv = packed * MP * 2;
-      for (const [attr, size] of [[this.aPos, 3], [this.aCol, 4], [this.aUvw, 3]]) {
-        attr.clearUpdateRanges(); attr.addUpdateRange(0, nv * size); attr.needsUpdate = true;
+      for (const attr of this._attrs) {
+        attr.clearUpdateRanges(); attr.addUpdateRange(0, nv * attr.itemSize); attr.needsUpdate = true;
       }
     }
   }
@@ -526,6 +527,7 @@ export class VFX {
     tg.setIndex([0, 1, 2, 0, 2, 3]);
     const ia = (n) => new THREE.InstancedBufferAttribute(new Float32Array(MAX_GLYPHS * n), n).setUsage(THREE.DynamicDrawUsage);
     this.tAnchor = ia(4); this.tGlyph = ia(4); this.tOff = ia(2); this.tColor = ia(4);
+    this._textAttrs = [this.tAnchor, this.tGlyph, this.tOff, this.tColor];
     tg.setAttribute('aAnchor', this.tAnchor); tg.setAttribute('aGlyph', this.tGlyph); tg.setAttribute('aOff', this.tOff); tg.setAttribute('aColor', this.tColor);
     tg.instanceCount = 0;
     this.textGeo = tg;
@@ -766,7 +768,7 @@ export class VFX {
       I[n] = 1 - w / rad;
       n++;
     }
-    this._finishInstanced(m, n, [this.ringCol, this.ringInner]);
+    this._finishInstanced(m, n, this._ringAttrs || (this._ringAttrs = [this.ringCol, this.ringInner]));
   }
 
   _finishInstanced(m, n, attrs) {
@@ -781,9 +783,15 @@ export class VFX {
   /** Rotating magic circle (two counter-rotating layers). life = Infinity until kill(). */
   runeCircle(pos, normal = null, radius = 1.5, life = 1.5, color = 0xff5040) {
     if (!this.runeMesh || !pos) return DEAD_KILL;
-    let r = null, oldest = null;
-    for (const x of this.runes) { if (!x.active) { r = x; break; } if (!oldest || x.order < oldest.order) oldest = x; }
-    r = r || oldest;
+    // pool full: steal the circle with the least life left (fading-out ones first, then the oldest), so long-lived
+    // markers (tutorial objective, life = minutes / Infinity) are evicted last
+    let r = null, victim = null, vRem = 0;
+    for (const x of this.runes) {
+      if (!x.active) { r = x; break; }
+      const rem = x.killAge >= 0 ? -1 : x.life - x.age;
+      if (!victim || rem < vRem || (rem === vRem && x.order < victim.order)) { victim = x; vRem = rem; }
+    }
+    r = r || victim;
     r.active = true; r.gen++; r.order = this._order++;
     r.pos.copy(pos);
     _v.copy(normal || UP);
@@ -825,7 +833,7 @@ export class VFX {
         n++;
       }
     }
-    this._finishInstanced(m, n, [this.runeCol, this.runeLayer]);
+    this._finishInstanced(m, n, this._runeAttrs || (this._runeAttrs = [this.runeCol, this.runeLayer]));
   }
 
   // ------------------------------------------------------------------------------- flash & lights
@@ -1026,7 +1034,7 @@ export class VFX {
     }
     this.textGeo.instanceCount = k;
     this.textMesh.visible = k > 0;
-    if (k > 0) for (const at of [this.tAnchor, this.tGlyph, this.tOff, this.tColor]) {
+    if (k > 0) for (const at of this._textAttrs) {
       at.clearUpdateRanges(); at.addUpdateRange(0, k * at.itemSize); at.needsUpdate = true;
     }
   }

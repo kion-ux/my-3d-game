@@ -7,6 +7,8 @@
 //   colossus.boss = { name, hp, maxHp, phase, parts: [{ name, hp, maxHp, alive }] }   (boss bar data, live)
 //   events: 'boss:start' {actor}  'boss:phase' {actor, phase}  'boss:partDestroyed' {actor, part, name}  'boss:end' {actor}
 //   colossus.lost (Set of limb names: armL armR legL legR)   colossus.onLimbLost(name)
+//   colossus.cores { armL, armR, legL, legR: { hp, maxHp, alive, ... } }  (limb cores; limbs() returns [] so the
+//   generic Actor sever code leaves the stone boss to its own core logic)
 //
 // Attacks (all telegraphed): STOMP (leg raised over a red ring -> explosion, crater, grass flattened), ARM SWEEP (arm
 // cocked to the side, then a low sweep: kinematic arm colliders + an impulse sphere along the fist smash pieces and
@@ -29,6 +31,8 @@ const _pole = new THREE.Vector3(), _fq = new THREE.Quaternion(), _Y = new THREE.
 const _lin = new THREE.Vector3(), _ang = { x: 0, y: 0, z: 0 };
 const PART_NAMES = { armL: '左腕', armR: '右腕', legL: '左脚', legR: '右脚' };
 const CORE_HP = 300;
+/** Death rubble stagger: seconds before the end of the collapse, chunks per frame (min / max), pebble radius (m). */
+const RUBBLE_T = 0.7, RUBBLE_MIN = 3, RUBBLE_MAX = 14, RUBBLE_TINY = 0.18;
 const STONE = 0x8a8478, CARVE = 0x9a9284, CORE_COL = 0xff5a1e, CORE_COL2 = 0xff2a10;
 
 /** Timings (s) per attack: wind-up (telegraph), strike, recover. Phase 2 scales them by 0.75. */
@@ -46,6 +50,7 @@ export class Colossus extends Actor {
     ...Actor.def, name: '巨像ガルム', hp: 1200, radius: 2.0, height: 11, mass: 60000, speed: 1.5, accel: 2.2, turn: 0.75,
     thinkHz: 4, sight: 120, rise: 2.6, glow: CORE_COL, grabbable: false, aim: 0.62,
     hitBurst: 'stoneChips', hitSound: 'stone_hit', deathSound: 'stone_break', dmgMul: { cut: 0.7 },
+    stunMax: 0.15, stunImmune: 4, stunInAttack: false,
   };
 
   static prepare(lib) {
@@ -78,8 +83,8 @@ export class Colossus extends Actor {
     const spine = this.spine = rig.bone('spine', pelvis, 0, 0.95, 0.1);
     const chest = this.chest = rig.bone('chest', spine, 0, 1.55, -0.1);
     const head = this.headB = rig.bone('head', chest, 0, 1.75, -1.1);
-    this.limbs = {};
-    const L = (name, side) => (this.limbs[name] = { name, side, label: PART_NAMES[name], hp: CORE_HP, maxHp: CORE_HP, alive: true, chunks: [], parts: [], bones: [] });
+    this.cores = {};
+    const L = (name, side) => (this.cores[name] = { name, side, label: PART_NAMES[name], hp: CORE_HP, maxHp: CORE_HP, alive: true, chunks: [], parts: [], bones: [] });
 
     // --- pelvis + loin plates
     rig.add(pelvis, 'g.pelvis', 0, 0, 0, 0, 0, 0, st(0.9, { s: 4.6 }));
@@ -199,7 +204,7 @@ export class Colossus extends Actor {
     });
     // stomp: re-solve the stomping leg after the gait (foot lifted over the telegraph ring)
     rig.solvers.push(() => this._stompSolve());
-    this.boss.parts = ['armL', 'armR', 'legL', 'legR'].map((k) => { const l = this.limbs[k]; return { name: l.label, key: k, hp: l.hp, maxHp: l.maxHp, alive: true }; });
+    this.boss.parts = ['armL', 'armR', 'legL', 'legR'].map((k) => { const l = this.cores[k]; return { name: l.label, key: k, hp: l.hp, maxHp: l.maxHp, alive: true }; });
     this.headYaw = 0; this.headPitch = 0; this.swing = 0; this.kneel = 0; this.lean = 0;
   }
 
@@ -215,7 +220,7 @@ export class Colossus extends Actor {
     if (!this.alive) return;
     const b = this.boss;
     b.hp = Math.max(0, this.hp); b.maxHp = this.maxHp; b.phase = this.phase;
-    for (const p of b.parts) { const l = this.limbs[p.key]; p.hp = Math.max(0, l.hp); p.alive = l.alive; }
+    for (const p of b.parts) { const l = this.cores[p.key]; p.hp = Math.max(0, l.hp); p.alive = l.alive; }
     if (this.phase === 1 && this.hp <= this.maxHp * 0.5) this._enterPhase2();
     // walking through buildings: smash what blocks the way
     this.smashT -= dt;
@@ -228,11 +233,11 @@ export class Colossus extends Actor {
     }
     // core pulse
     const pulse = 0.85 + 0.15 * Math.sin(this.age * (this.phase > 1 ? 7 : 3.5));
-    for (const k in this.limbs) { const l = this.limbs[k]; if (l.alive) { const w = 1 - l.hp / l.maxHp; l.core.gscale = pulse * (1 + 0.25 * w); } }
+    for (const k in this.cores) { const l = this.cores[k]; if (l.alive) { const w = 1 - l.hp / l.maxHp; l.core.gscale = pulse * (1 + 0.25 * w); } }
   }
 
   _speedMul() {
-    const legs = (this.limbs.legL.alive ? 1 : 0) + (this.limbs.legR.alive ? 1 : 0);
+    const legs = (this.cores.legL.alive ? 1 : 0) + (this.cores.legR.alive ? 1 : 0);
     return (this.phase > 1 ? 1.3 : 1) * (legs === 2 ? 1 : legs === 1 ? 0.42 : 0.26);
   }
 
@@ -245,7 +250,7 @@ export class Colossus extends Actor {
     const dist = this.targetDist, sp = this.def.speed * this._speedMul();
     const dx = tg.position.x - this.position.x, dz = tg.position.z - this.position.z;
     const ang = Math.abs(wrapPI(Math.atan2(-dx, -dz) - this.yaw));
-    const armL = this.limbs.armL.alive, armR = this.limbs.armR.alive, legs = this.limbs.legL.alive && this.limbs.legR.alive;
+    const armL = this.cores.armL.alive, armR = this.cores.armR.alive, legs = this.cores.legL.alive && this.cores.legR.alive;
     // pick an attack
     if (this.cool <= 0) {
       const p2 = this.phase > 1;
@@ -291,12 +296,12 @@ export class Colossus extends Actor {
       g.audio?.play?.('boss_roar', this.center, { volume: 0.55, pitch: 0.8 });
     } else if (kind === 'sweep') {
       const s0 = this._sideOf(tg.position);
-      atk.side = this.limbs[s0 < 0 ? 'armL' : 'armR'].alive ? s0 : -s0;
+      atk.side = this.cores[s0 < 0 ? 'armL' : 'armR'].alive ? s0 : -s0;
       _v.copy(this.position).addScaledVector(_f, 6); ground(_v);
       atk.tel.push(g.vfx?.telegraph?.(_v, 7.5, atk.wind + 0.15, 0xff5020));
       g.audio?.play?.('whoosh', this.center, { volume: 0.8, pitch: 0.35 });
     } else if (kind === 'throw') {
-      atk.side = this.limbs.armR.alive ? 1 : -1;
+      atk.side = this.cores.armR.alive ? 1 : -1;
       this.leadPoint(tg, this.center, 24, atk.point, 0.7);
       ground(atk.point);
       atk.tel.push(g.vfx?.telegraph?.(atk.point, 4.2, atk.wind + 1.6, 0xff7a30));
@@ -470,8 +475,8 @@ export class Colossus extends Actor {
   absorb(amount, type, source, point, dir) {
     if (!point || type === 'fall') return amount * 0.8;
     let best = null, bd = Infinity;
-    for (const k in this.limbs) {
-      const l = this.limbs[k];
+    for (const k in this.cores) {
+      const l = this.cores[k];
       if (!l.alive) continue;
       const b = l.bones, d = segDist(point, b[0].wp, b[b.length - 1].wp);
       if (d < bd) { bd = d; best = l; }
@@ -544,9 +549,12 @@ export class Colossus extends Actor {
     if (this.alive) { this.hp -= this.maxHp * 0.06; if (this.hp <= 0) this.die(owner, 'blast'); }
   }
 
+  /** The generic chunk-rig sever path (Actor._severLimbs) does not apply: limbs are handled by the cores above. */
+  limbs() { return []; }
+
   /** Boss-specific consequences of a lost limb (also the hook the sever system calls). */
   onLimbLost(name) {
-    if (name === 'legL' || name === 'legR') this.kneelTarget = (this.limbs.legL.alive ? 0 : 1) + (this.limbs.legR.alive ? 0 : 1);
+    if (name === 'legL' || name === 'legR') this.kneelTarget = (this.cores.legL.alive ? 0 : 1) + (this.cores.legR.alive ? 0 : 1);
   }
 
   /** A blade through a weakened limb (core < 50 %) severs it; otherwise it chips stones and hurts the core. */
@@ -554,8 +562,8 @@ export class Colossus extends Actor {
     if (!this.alive) { this._finalPlane = plane.clone(); this._finalOwner = owner; super.onCut(plane, owner, hit); return; }
     const c = hit && hit.center, r = hit ? hit.radius : 4;
     let best = null, bk = Infinity;
-    for (const k in this.limbs) {
-      const l = this.limbs[k];
+    for (const k in this.cores) {
+      const l = this.cores[k];
       if (!l.alive) continue;
       const a = l.bones[0].wp, b = l.bones[l.bones.length - 1].wp;
       const da = plane.distanceToPoint(a), db = plane.distanceToPoint(b);
@@ -603,8 +611,11 @@ export class Colossus extends Actor {
     this.forward(_f);
     const fl = this.flinch, flF = fl.x * _f.x + fl.z * _f.z;
     // body
-    this.pelvis.pos.y = 5.2 - 0.35 * g.spread - 2.1 * Math.min(1, this.kneel) - 1.3 * Math.max(0, this.kneel - 1) + 0.04 * breath - (kind === 'slam' ? 0.6 * strike : 0);
-    this.pelvis.pos.x = g.sway * 0.25; this.pelvis.rz = g.sway * 0.04 + (this.limbs.legL.alive !== this.limbs.legR.alive ? (this.limbs.legL.alive ? 0.12 : -0.12) * Math.min(1, this.kneel) : 0);
+    // no legs left in the gait: it crawls on its knees (kneel drives the pelvis down, no step spread / sway)
+    const legless = g.legs.length === 0;
+    const spread = legless ? 0 : g.spread, sway = legless ? 0 : g.sway;
+    this.pelvis.pos.y = 5.2 - 0.35 * spread - 2.1 * Math.min(1, this.kneel) - 1.3 * Math.max(0, this.kneel - 1) + 0.04 * breath - (kind === 'slam' ? 0.6 * strike : 0);
+    this.pelvis.pos.x = sway * 0.25; this.pelvis.rz = sway * 0.04 + (this.cores.legL.alive !== this.cores.legR.alive ? (this.cores.legL.alive ? 0.12 : -0.12) * Math.min(1, this.kneel) : 0);
     let spineRx = -0.28 - 0.25 * Math.min(1, this.kneel) - flF * 0.12;
     let chestRy = 0, chestRx = -0.05 + 0.03 * breath, headRx = 0.35;
     if (kind === 'sweep') { chestRy = a.side * (0.55 * wind - 0.75 * strike); spineRx += -0.25 * (wind + strike); }
@@ -624,7 +635,7 @@ export class Colossus extends Actor {
     this.headB.ry = this.headYaw * 0.8; this.headB.rx = headRx + this.headPitch;
     // arms: heavy counter-swing, knuckles near the ground; attack overlays
     const L = this.legs[0], Rr = this.legs[1];
-    const dl = (L.cur.x - Rr.cur.x) * _f.x + (L.cur.z - Rr.cur.z) * _f.z;
+    const dl = legless ? 0 : (L.cur.x - Rr.cur.x) * _f.x + (L.cur.z - Rr.cur.z) * _f.z;
     this.swing = damp(this.swing, clamp(dl / 2.6, -1, 1), 4, dt);
     for (const arm of this.arms) {
       const s = arm.s;
@@ -681,6 +692,8 @@ export class Colossus extends Actor {
       this.rig.setGlowLevel(Math.max(0.05, 1 - k) * (1 + 0.6 * Math.sin(this.collapse * 18) * (1 - k)));
       this.rig.update(dt);
       if (Math.random() < dt * 6) { _v.copy(this.center); _v.x += (Math.random() - 0.5) * 4; _v.y += (Math.random() - 0.5) * 5; _v.z += (Math.random() - 0.5) * 4; this.game.particles?.burst?.('stoneChips', _v, 0.6); }
+      // the rubble comes off over the last RUBBLE_T s (a few chunks per frame) instead of ~116 hulls in one frame
+      if (this.collapse >= D - RUBBLE_T && this.collapse < D) this._rubbleStep(dt, D - this.collapse);
       if (this.collapse >= D) {
         this.game.audio?.play?.('boss_stomp', this.position, { volume: 1.4, pitch: 0.5 });
         this.game.particles?.burst?.('dustPuff', this.position, 3);
@@ -692,6 +705,42 @@ export class Colossus extends Actor {
       return false;
     }
     return super.updateDead(dt);
+  }
+
+  /** Staggered death rubble: detach the largest remaining stone chunks first; tiny ones turn into stone chips. */
+  _rubbleStep(dt, left) {
+    const rig = this.rig, g = this.game, S = this.scale;
+    if (!this._rubble) {
+      this._removeBody();                     // the capsule and part colliders would shove the fresh pieces apart
+      while (rig.parts.length) rig.removePart(rig.parts[rig.parts.length - 1]);
+      this._rubble = rig.chunks.filter((c) => c.alive && c.layer === 0).sort((a, b) => b.entry.radius * b.s - a.entry.radius * a.s);
+      this._rubbleI = 0;
+    }
+    const list = this._rubble, rem = list.length - this._rubbleI;
+    if (rem <= 0) return;
+    const n = Math.min(rem, RUBBLE_MAX, Math.max(RUBBLE_MIN, Math.ceil(rem * dt / Math.max(dt, left))));
+    const plane = this._finalPlane, owner = this._finalOwner || null;
+    for (let i = 0; i < n; i++) {
+      const c = list[this._rubbleI++];
+      if (!c.alive) continue;
+      if (c.entry.radius * c.s * S < RUBBLE_TINY) {      // pebbles: particles, no rigid body
+        g.particles?.burst?.('stoneChips', c.sp, 0.35);
+        if (c.inst >= 0) rig.r.release(c.layer, c.inst);
+        c.inst = -1; c.alive = false;
+        continue;
+      }
+      _lin.subVectors(c.sp, this.center);
+      const d = _lin.length() || 1;
+      _lin.multiplyScalar((1.1 * (0.5 + Math.random() * 0.7)) / d);
+      _lin.y += 0.8 + Math.random() * 1.2;
+      if (plane) _lin.addScaledVector(plane.normal, (plane.distanceToPoint(c.sp) >= 0 ? 1 : -1) * 1.6);
+      _ang.x = (Math.random() - 0.5) * 6; _ang.y = (Math.random() - 0.5) * 6; _ang.z = (Math.random() - 0.5) * 6;
+      const p = rig.detach(c, _lin, _ang, owner);
+      if (p && plane && g.pieces?.slicePiece && p.alive && Math.abs(plane.distanceToPoint(p.position)) <= (p.radius || 1) * 0.8) {
+        try { g.pieces.slicePiece(p, plane, { owner, separation: 1.8 }); } catch (e) { g.reportError('colossus.slice', e); }
+      }
+    }
+    rig.dirty = true;
   }
 
   dispose() {

@@ -52,7 +52,7 @@ H.run('avatars', async () => {
     const api = await t.eval(async () => {
       const g = window.__game.game, A = window.__av;
       const a = A.make('apprentice', 0, -3, 0);
-      const before = { loaded: a.loaded, hasRoot: !!a.root && a.root.parent === g.scene, placeholder: !!a.placeholder };
+      const before = { loaded: a.loaded, hasRoot: !!a.root && a.root.parent === g.scene, placeholder: !!a.placeholder, assetReady: a.asset.state === 'ready' };
       const need = ['setTransform', 'setVelocity', 'lookAt', 'setHead', 'setHandTargets', 'setFingerPose', 'attach', 'gesture', 'handWorld', 'expression', 'hit', 'die', 'respawn', 'setTint', 'setVisible', 'dispose', 'partAt', 'partBounds', 'bake', 'sever'];
       const missing = need.filter((n) => typeof a[n] !== 'function');
       await a.ready;
@@ -60,7 +60,42 @@ H.run('avatars', async () => {
     });
     console.log('api', JSON.stringify(api));
     H.assert(api.missing.length === 0, `API complete (missing ${api.missing})`);
-    H.assert(api.before.hasRoot && api.before.placeholder && !api.before.loaded, 'usable at once with a placeholder');
+    // usable at once: a placeholder while the preset loads, the real model at once when it is already loaded
+    H.assert(api.before.hasRoot && (api.before.assetReady ? api.before.loaded && !api.before.placeholder : api.before.placeholder && !api.before.loaded), 'usable at once (placeholder, or built at once when loaded)');
+    await t.eval(() => window.__av.clear());
+
+    // ---------------------------------------------------------------- asset lifecycle: reuse, sync build, retry, LOD2 clock
+    const life = await t.eval(async () => {
+      const G = window.__game, g = G.game, A = window.__av, out = {};
+      const ids = g.avatars.presets.map((p) => p.id).filter((id) => id !== 'apprentice' && !g.avatars._assets.has(id));
+      // a preset that is not in use any more stays loaded for a while: the next round's rival is built at once
+      const a1 = A.make(ids[0], 0, -3, 0); await a1.ready;
+      const asset1 = a1.asset; a1.dispose(); A.list.length = 0; G.step(70, 1 / 72);
+      const a2 = A.make(ids[0], 0, -3, 0);
+      out.reuse = { sameAsset: a2.asset === asset1, state: asset1.state, loadedAtCreate: a2.loaded, placeholder: !!a2.placeholder };
+      // LOD2 avatars pose every other frame but their clock runs at real speed
+      a2.lodForced = 2; G.step(4, 1 / 72);
+      const t0 = a2.time; G.step(72, 1 / 72);
+      out.lod2 = { lod: a2.lod, dt: +(a2.time - t0).toFixed(3) };
+      A.clear();
+      // a preset whose download fails once is fetched again after a cooldown
+      const bad = ids[1], f0 = window.fetch;
+      window.fetch = function (input, init) { const u = String((input && input.url) || input); if (u.includes(`${bad}.glb`)) return Promise.reject(new TypeError('test: network down')); return f0.call(this, input, init); };
+      const b = A.make(bad, 1, -3, 0); await b.ready;
+      out.failed = { loaded: b.loaded, state: b.asset.state };
+      window.fetch = f0;
+      await new Promise((r) => setTimeout(r, 5300));
+      G.step(130, 1 / 72);
+      await b.ready; for (let q = 0; q < 100 && !b.loaded; q++) { await new Promise((r) => setTimeout(r, 50)); G.step(1, 1 / 72); }
+      out.retried = { loaded: b.loaded, state: b.asset.state, placeholder: !!b.placeholder };
+      A.clear();
+      return out;
+    });
+    console.log('lifecycle', JSON.stringify(life));
+    H.assert(life.reuse.sameAsset && life.reuse.state === 'ready' && life.reuse.loadedAtCreate && !life.reuse.placeholder, 'an idle preset is reused and the avatar is built at once');
+    H.assert(life.lod2.lod === 2 && Math.abs(life.lod2.dt - 1) < 0.05, `LOD2 clock runs at real speed (${life.lod2.dt} s in 1 s)`);
+    H.assert(life.failed.loaded === false && life.failed.state === 'error', 'a failed download leaves the placeholder');
+    H.assert(life.retried.loaded && life.retried.state === 'ready' && !life.retried.placeholder, 'a failed preset is loaded again after a cooldown');
     H.assert(api.loaded && api.parts === 17 && api.severed && api.ready, 'loaded, PARTS, severed, ready');
     await t.eval(() => window.__av.clear());
 
@@ -85,6 +120,18 @@ H.run('avatars', async () => {
     await shot('lineup-34');
     const lineStats = await t.eval(() => ({ ...window.__game.game.avatars.stats() }));
     console.log('lineup stats (9 forced LOD0)', JSON.stringify(lineStats));
+    // the dismemberment piece programs are compiled ahead of the first cut (sever.prewarm from avatars.update)
+    const warm = await t.eval(() => {
+      const g = window.__game.game, av = g.avatars, fl = g.sever?.flesh;
+      const out = { warmed: { ...av._warmed }, hasSever: !!(fl && fl.batches), inBatches: 0, compiled: 0 };
+      if (out.hasSever) for (const a of av._assets.values()) for (const list of Object.values(a.pieceMaterials || {})) for (const m of list) {
+        if (fl.batches.has(m)) { out.inBatches++; if (g.renderer.properties.get(m).currentProgram) out.compiled++; }
+      }
+      return out;
+    });
+    console.log('piece prewarm', JSON.stringify(warm));
+    if (warm.hasSever) H.assert(warm.warmed.lod && warm.warmed.lod0 && warm.inBatches >= 5 && warm.compiled === warm.inBatches, `piece materials prewarmed before the first cut (${JSON.stringify(warm)})`);
+    else console.log('SKIP piece prewarm check: sever is a stub');
 
     if (!quick) {
       // -------------------------------------------------------------- faces: front + 3/4, with the look-at on the camera
@@ -382,12 +429,15 @@ H.run('avatars', async () => {
       G.step(2, 1 / 72);
       const m0 = A.mem();
       for (let k = 0; k < 3; k++) { const a = g.avatars.create({ preset: 'orm' }); a.setTransform(cp.clone().addScaledVector(dir, 3), 0); await a.ready; G.step(3, 1 / 72); for (let q = 0; q < 160 && a.asset.lod0State !== 'ready'; q++) await new Promise((r) => setTimeout(r, 50)); G.step(3, 1 / 72); a.dispose(); G.step(2, 1 / 72); }
-      out.mem0 = m0; out.mem1 = A.mem(); out.left = g.avatars.list.length;
+      out.resident = g.avatars._assets.get('orm')?.state || 'none';
+      g.avatars._flushIdle(true);                // idle presets are freed after a grace time; force it here
+      out.mem0 = m0; out.mem1 = A.mem(); out.left = g.avatars.list.filter((o) => o !== g.player?._corpse).length; out.flushed = g.avatars._assets.get('orm')?.state || 'none';
       return out;
     });
     console.log('perf', JSON.stringify(perf));
     H.assert(perf.one.drawCalls <= 4 && perf.four.drawCalls <= 16, 'draw-call budget (4 per LOD0 avatar)');
     H.assert(perf.left === 0, 'no avatars left after dispose');
+    H.assert(perf.resident === 'ready' && perf.flushed === 'none', `idle preset kept, then freed (${perf.resident} -> ${perf.flushed})`);
     H.assert(perf.mem1.geometries <= perf.mem0.geometries + 1 && perf.mem1.textures <= perf.mem0.textures + 1, `no GPU leaks (${JSON.stringify(perf.mem0)} -> ${JSON.stringify(perf.mem1)})`);
 
     // ---------------------------------------------------------------- first-person arms cut from the same body
@@ -407,9 +457,17 @@ H.run('avatars', async () => {
         const parts = new Set(b.parts);
         out.bake = { n: b.positions.length / 3, tris: b.indices.length / 3, bad, nearWrist: +best.toFixed(3), parts: [...parts].sort(), groups: b.groups.length, mats: b.materials.length };
       }
+      // a cut arm stays cut when a new arm model is swapped in (arms.severed must match player.handDisabled)
+      const Lb = L.model.bones, pa = new T.Vector3().setFromMatrixPosition(Lb.forearm.matrixWorld), pb = new T.Vector3().setFromMatrixPosition(Lb.wrist.matrixWorld);
+      out.cut = g.arms.sever('left', new T.Plane().setFromNormalAndCoplanarPoint(pb.clone().sub(pa).normalize(), pa.lerp(pb, 0.5)));
+      out.swapOk = await g.arms.setModelProvider(g.arms.provider);
+      out.afterSwap = { severed: g.arms.severed.left, armSevered: !!g.arms.sides.left?.severed, attachVisible: g.arms.attach.left.visible, newArm: g.arms.sides.left !== L };
+      g.arms.restore('left');
+      out.restored = !g.arms.severed.left && !g.arms.sides.left.severed;
       return out;
     });
     console.log('arms', JSON.stringify(arms));
+    H.assert(arms.cut === true && arms.swapOk === true && arms.afterSwap.newArm && arms.afterSwap.severed && arms.afterSwap.armSevered && !arms.afterSwap.attachVisible && arms.restored, 'a severed arm stays severed across an arm-model swap');
     H.assert(arms.ok === true && /^magia-char-arms:/.test(arms.provider), `realistic arm provider installed (${arms.provider})`);
     H.assert(arms.bake && arms.bake.bad === 0 && arms.bake.nearWrist < 0.05 && arms.bake.groups === 2 && arms.bake.mats === 2 && arms.bake.parts.every((p) => p >= 5 && p <= 7), 'arms.bake(left) is a consistent world-space mesh of the left arm');
     if (!quick) {

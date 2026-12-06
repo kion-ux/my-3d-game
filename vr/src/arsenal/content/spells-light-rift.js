@@ -36,10 +36,9 @@ const COL = {
 const HEX = { sun: 0xffe08a, ray: 0xfff3c4, lantern: 0xffd76a, dazzle: 0xfff8d8, canopy: 0xfff0b8, gold: 0xffcf6a, halo: 0xff4a3d, thread: 0xff5468, dice: 0xff6b57, sunder: 0xff2d55 };
 
 // ------------------------------------------------------------------------------------------------ shared helpers
-/** Pre-render procedural sounds on equip (outside the frame loop). Uses Audio's private renderer (lib request). */
+/** Pre-render procedural sounds on equip (outside the frame loop). Queued via Audio.prewarm (non-blocking). */
 function warm(ctx, names) {
-  const a = ctx.game.audio; if (!a) return;
-  for (const n of names) { try { if (a._ensureRaw) a._ensureRaw(n); a._ensureBuffers?.(n); } catch (e) { /* optional */ } }
+  try { ctx.game.audio?.prewarm?.(names); } catch (e) { /* audio optional */ }
 }
 const stopLoop = (h) => { try { h?.stop?.(0.2); } catch (e) { /* ignore */ } };
 function hostileProj(g, owner, p) {

@@ -231,6 +231,8 @@ export class ChunkRig {
   detach(c, linvel = null, angvel = null, owner = null) {
     if (!c.alive) return null;
     c.alive = false;
+    // hidden chunks (a brute's un-ripped boulder, an archer's unloaded bolt) vanish instead of becoming debris
+    if (c.visible === false) { if (c.inst >= 0) this.r.release(c.layer, c.inst); c.inst = -1; return null; }
     const g = this.game;
     let piece = null;
     if (c.layer === 0 && c.entry.hull && g.pieces?.spawnConvex) {
@@ -370,7 +372,13 @@ export class Gait {
         sway += l.hx > 0 ? 1 : -1;
       }
     }
-    this.spread += (Math.min(1, spread / this.legs.length) - this.spread) * Math.min(1, dt * 10);
+    const nLegs = this.legs.length;
+    if (!nLegs) {                       // every leg lost (e.g. both Colossus leg cores): relax, nothing to solve
+      this.spread += (0 - this.spread) * Math.min(1, dt * 10);
+      this.sway = 0; this.stepping = 0;
+      return;
+    }
+    this.spread += (Math.min(1, spread / nLegs) - this.spread) * Math.min(1, dt * 10);
     this.sway += (Math.max(-1, Math.min(1, sway)) * (nMoving ? 1 : 0) - this.sway) * Math.min(1, dt * 7);
     this.stepping = nMoving;
     // IK

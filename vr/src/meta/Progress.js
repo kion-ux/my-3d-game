@@ -184,7 +184,7 @@ export class Progress {
     this._breakRing = new Float64Array(RING * 2).fill(-99); this._breakI = 0;
     this._hurtSinceWave = false;
     this._modeKinds = new Set();          // arsenal kinds used during the current mode (duel_tools)
-    this._pollT = 0; this._iceT = 0;
+    this._pollT = 0; this._iceT = 0; this._pendingLand = 0;
     this._lastPos = null;
     this._load();
   }
@@ -207,7 +207,7 @@ export class Progress {
       ev.on('ward:parry', (e) => { if (e && this._isMe(e.owner)) { this._stat('parries', 1); this.addXp(8, 'parry'); this._fact('parry', { projectileType: e.projectile?.type || '' }); } });
       ev.on('ward:block', (e) => { if (e && this._isMe(e.owner)) this._stat('blocks', 1); });
       ev.on('player:airjump', (e) => { if (!e?.player || this._isMe(e.player)) this._stat('airJumps', 1); });
-      ev.on('player:land', (e) => { if (!e?.player || this._isMe(e.player)) this._fact('land', { speed: num(e?.speed), alive: this.game?.player?.alive !== false }); });
+      ev.on('player:land', (e) => { if (!e?.player || this._isMe(e.player)) this._pendingLand = num(e?.speed); });   // judged in update(): fall damage lands after this event
       ev.on('world:reset', () => this._stat('resets', 1));
     }
     // flush on tab hide / page unload (Quest browser suspends hidden pages)
@@ -223,6 +223,7 @@ export class Progress {
     if (dt < 0) dt = 0;
     this._t += dt;
     const s = this.save.stats, g = this.game;
+    if (this._pendingLand > 0) { const sp = this._pendingLand; this._pendingLand = 0; this._fact('land', { speed: sp, alive: g?.player?.alive !== false }); }
     s.playTime += dt;
     // distance walked (horizontal; teleports / respawns excluded)
     const pl = g?.player, p = pl?.position;
@@ -315,7 +316,9 @@ export class Progress {
         this._stat('challenges', 1);
         const mv = MEDAL_VALUE[d.medal] || 0;
         const newMedal = mv > 0 && this.setRecord(`challenge:${id}:medal`, mv, true);
-        if (typeof d.score === 'number') this.setRecord(`challenge:${id}:score`, d.score, d.lowerIsBetter ? false : true);
+        // score record only for cleared/medalled, higher-is-better challenges (time attacks write their own
+        // records through setRecord; a failed or slower time must never become a stored '最高点')
+        if (typeof d.score === 'number' && !d.lowerIsBetter && (mv > 0 || d.cleared === true)) this.setRecord(`challenge:${id}:score`, d.score, true);
         this.addXp((MEDAL_XP[d.medal] || 30) * (newMedal ? 1 : 0.35), 'challenge');
         this._fact('challenge', { id, medal: d.medal, score: d.score });
         return;
@@ -568,7 +571,10 @@ export class Progress {
       this._fact('death', { self: !!src && this._credit(src) !== null, type: e.type || '' });
       return;
     }
-    const how = this._credit(src);
+    // e.via = the thrown object that dealt the blow (telekinesis-thrown actor / piece): its thrower is the
+    // damage source, so without via a thrown kill would read as 'direct'.
+    const via = e.via || null;
+    const how = via && pl && via.thrower === pl ? 'thrown' : this._credit(src);
     if (!how || !target) return;
     if (pl && typeof g.isHostile === 'function' && target.team !== undefined && !g.isHostile(pl, target)) return;   // allies
     const type = e.actorType || target.type || (target.isRemote ? 'player' : '');
@@ -596,7 +602,7 @@ export class Progress {
     const st = target.status;
     this._fact('kill', {
       actorType: type, type: e.type || '', elite: e.elite || null, how, thrown: how === 'thrown',
-      killerType: src && src !== pl ? src.type || '' : '', wet: !!(st && st.wet > 0), frozen: !!(st && st.frozen > 0),
+      killerType: via ? via.type || '' : (src && src !== pl ? src.type || '' : ''), wet: !!(st && st.wet > 0), frozen: !!(st && st.frozen > 0),
     });
     this._checkDirty = true; this._dirty = true;
   }
@@ -710,7 +716,7 @@ export class Progress {
     this._toast(`魔導位階 ${to}「${this.rank.title}」に昇格`);
     for (const c of cosmeticsBetween(from, to)) {
       ev?.emit?.('progress:cosmetic', { id: c.id, name: c.name });
-      this._toast(`装飾解放：${c.name}`);
+      // no toast yet: nothing in the game lists, equips or renders cosmetics (the event stays for future UI)
     }
     if (to >= MAX_LEVEL) this.rank.max = true;
   }

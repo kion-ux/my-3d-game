@@ -14,6 +14,7 @@ const RADIUS = 0.155;               // wheel radius (m)
 const PX = 1024;                    // ring canvas (logical px)
 const MPP = (RADIUS * 2) / PX;
 const R_IN = 150, R_OUT = 500, R_MID = 330;   // px radii (sector content is centred on R_MID)
+const WHEEL_SIDES = ['right', 'left'];   // hoisted: no per-frame array in update()
 const NAME_W = 200;                 // max name width (px)
 const N = FAV_SLOTS + 1;            // 8 favourites + すべて
 const SECTOR = TAU / N;
@@ -299,7 +300,7 @@ export class SpellWheel {
     const ui = this.ui, rig = ui.game.rig;
     if (ui.isMenuOpen()) { if (this.isOpen) this.close(false); return; }
     if (!this.isOpen) {
-      for (const side of ['right', 'left']) {
+      for (const side of WHEEL_SIDES) {
         const b = rig.hands[side].buttons.primary;
         if (b.fresh && rig.hands[side].connected) { b.consume(); this.open(side); break; }
       }
@@ -326,6 +327,9 @@ export class SpellWheel {
       _v.copy(hand.pos).sub(this.center);
       x = _v.dot(this.right); y = _v.dot(this.up); dead = DEAD_XR;
       if (hand.stick.lengthSq() > 0.25) { x = hand.stick.x * 0.12; y = hand.stick.y * 0.12; }
+      // the wheel owns this hand's stick while open: cancel the turn / locomotion Rig derived from it this frame
+      // (Player.update runs after ui.update), so the world-fixed wheel never swings out of view
+      if (this.side === 'right') { rig.turnSnap = 0; rig.turnSmooth = 0; } else rig.move.set(0, 0);
       this.cursor2.set(x, y);
     }
     const r = Math.hypot(x, y);

@@ -38,6 +38,9 @@ const NB_UZ = NB_DZ.map((z, k) => z / NB_LEN[k]);
 const _v = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+// per-frame particle options (hoisted: Particles.emit only reads them)
+const SMOKE_OPTS = Object.freeze({ dir: UP, spread: 0.35, speed: [0.6, 1.4], size: [0.6, 1.3], life: [2.0, 3.6], gravity: -0.15, drag: 0.5 });
+const EMBER_OPTS = Object.freeze({ dir: UP, spread: 0.7, speed: [1.2, 3.4], size: [0.03, 0.07], life: [0.8, 1.9], gravity: -0.5, drag: 0.3 });
 
 /** Stable per-cell hash in [0,1). */
 function cellHash(i, s) {
@@ -211,7 +214,9 @@ export class Fire {
     for (let k = 0; k < this.activeCount; k++) {
       const i = this.active[k];
       this.phase[i] = 0; this.heat[i] = 0; this.power[i] = 0; this.magic[i] = 0; this.flags[i] = 0; this.texData[i] = 0;
+      this.ownerIdx[i] = 0;
     }
+    this.owners.length = 1; this._ownerRot = 0;            // drop references to owners (removed actors) - index 0 = null
     for (let k = 0; k < this.pendingCount; k++) this.pendFlag[this.pending[k]] = 0;
     this.activeCount = 0; this.spawnCount = 0; this.pendingCount = 0;
     this.burningCount = 0; this.smoulderCount = 0; this._cellFlames = 0;
@@ -545,13 +550,13 @@ export class Fire {
       if (this._smokeAcc >= 1) {
         this._smokeAcc -= 1;
         _v.y += 1.0;
-        parts.emit('smoke', _v, 1, { dir: UP, spread: 0.35, speed: [0.6, 1.4], size: [0.6, 1.3], life: [2.0, 3.6], gravity: -0.15, drag: 0.5 });
+        parts.emit('smoke', _v, 1, SMOKE_OPTS);
         _v.y -= 1.0;
       }
       if (this._emberAcc >= 1) {
         this._emberAcc -= 1;
         _v.y += 0.4;
-        parts.emit('ember', _v, 1, { dir: UP, spread: 0.7, speed: [1.2, 3.4], size: [0.03, 0.07], life: [0.8, 1.9], gravity: -0.5, drag: 0.3 });
+        parts.emit('ember', _v, 1, EMBER_OPTS);
       }
     }
   }

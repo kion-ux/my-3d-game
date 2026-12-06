@@ -68,11 +68,16 @@ class FleshPiece {
 class Batch {
   constructor(sys, material, isCap) {
     this.sys = sys; this.material = material; this.isCap = isCap;
-    this.verts = 16384; this.indices = 49152; this.maxInst = 72;
+    // material batches hold LOD0 body pieces (~27.5k tris per body): start large enough that the first cuts of a
+    // body do not reallocate inside the cut frame; the cap batch only holds small cap fans
+    this.verts = isCap ? 16384 : 49152; this.indices = isCap ? 49152 : 147456; this.maxInst = 72;
+    this.liveVerts = 0; this.liveIndices = 0;   // vertices / indices of live geometries (what optimize() keeps)
+    this.sizes = new Map();                    // gid -> [nv, ni]
     this.bm = new THREE.BatchedMesh(this.maxInst, this.verts, this.indices, material);
     this.bm.frustumCulled = false; this.bm.perObjectFrustumCulled = false; this.bm.sortObjects = false;
     this.bm.name = isCap ? 'flesh-cap' : 'flesh-' + (material.name || material.type);
     this.bm.renderOrder = 0;
+    this.bm.visible = isCap;                   // material batches draw only while they hold pieces (add / remove)
     this.count = 0;
     sys.root.add(this.bm);
   }
@@ -80,7 +85,9 @@ class Batch {
     const nv = geo.attributes.position.count, ni = geo.index.count;
     const bm = this.bm;
     if (bm.unusedVertexCount < nv || bm.unusedIndexCount < ni) {
-      bm.optimize();
+      // compaction only helps when the live data plus the new piece fit; otherwise grow directly (no wasted
+      // full-buffer compaction + re-upload in the cut frame)
+      if (this.verts - this.liveVerts >= nv && this.indices - this.liveIndices >= ni) bm.optimize();
       if (bm.unusedVertexCount < nv || bm.unusedIndexCount < ni) {
         let v = this.verts, i = this.indices;
         while (v - (this.verts - bm.unusedVertexCount) < nv) v *= 2;
@@ -91,13 +98,24 @@ class Batch {
     if (bm.instanceCount >= this.maxInst) { this.maxInst *= 2; bm.setInstanceCount(this.maxInst); }
     const gid = bm.addGeometry(geo);
     const inst = bm.addInstance(gid);
+    this.sizes.set(gid, [nv, ni]);
+    this.liveVerts += nv; this.liveIndices += ni;
     this.count++;
+    bm.visible = true;
     return { gid, inst };
   }
   remove(gid, inst) {
     try { this.bm.deleteInstance(inst); } catch (e) { /* already gone */ }
     try { this.bm.deleteGeometry(gid); } catch (e) { /* already gone */ }
+    const sz = this.sizes.get(gid);
+    if (sz) { this.liveVerts -= sz[0]; this.liveIndices -= sz[1]; this.sizes.delete(gid); }
     this.count--;
+    if (this.count <= 0 && !this.isCap) {
+      // empty: stop drawing it (saves per-eye program/texture setup) and reset the buffer cursor (nothing to copy)
+      this.count = 0;
+      this.bm.visible = false;
+      this.bm.optimize();
+    }
   }
   dispose() { this.sys.root.remove(this.bm); this.bm.dispose(); }
 }

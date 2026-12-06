@@ -103,12 +103,12 @@ export class Brute extends Actor {
       return;
     }
     const see = d < 36 && this.canSee(tg);
-    if (see && d > 7 && this.cool <= 0) {
+    if (see && d > 7 && this.cool <= 0 && !this.noThrow) {
       this.stop(); this.faceTarget(tg);
       if (facing) { this.setState('rip'); this.ripped = false; this.threw = false; this.game.audio?.play?.('whoosh', this.center, { volume: 0.7, pitch: 0.4 }); }
       return;
     }
-    if (d > 14 || !see || d <= 7) this.steer(dx, dz, this.def.speed); else { this.stop(); this.faceTarget(tg); }
+    if (this.noThrow || d > 14 || !see || d <= 7) this.steer(dx, dz, this.def.speed); else { this.stop(); this.faceTarget(tg); }
   }
 
   act(dt) {
@@ -166,6 +166,18 @@ export class Brute extends Actor {
   }
 
   onDeath() { if (this.tel && this.tel.kill) this.tel.kill(); }
+
+  /** Losing the big right (throwing) arm ends the rip / throw attack for good: it only slams from then on. */
+  onLimbLost(name, limb, plane, owner) {
+    super.onLimbLost(name, limb, plane, owner);
+    if (name !== 'armR' || !this.alive) return;
+    this.noThrow = true;
+    this.rig.setVisible(this.rock, false);
+    if (this.state === 'rip' || this.state === 'lift' || this.state === 'throw') {
+      if (this.tel && this.tel.kill) this.tel.kill();
+      this.tel = null; this.setState('recover');
+    }
+  }
 
   animate(dt) {
     const g = this.gait, t = this.age, tg = this.target, T = this.stateT, st = this.state;

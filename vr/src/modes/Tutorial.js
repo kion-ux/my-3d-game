@@ -20,6 +20,7 @@ const _q2 = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0);
 const AUTO_SKIP = 90;
+const SKIP_HOLD = 2;             // seconds of left-stick press (stick centred) that skip a VR tutorial step
 
 /**
  * Step table. vr / pc: instruction text; gesture: ghost-hand animation; at: board anchor key.
@@ -166,7 +167,7 @@ export class TutorialMode extends Mode {
       if (done) this.complete();
       else {
         this._skipInput(dt);
-        if (this.stateTime > AUTO_SKIP * 0.5 && !this._warned) { this._warned = true; this.toast(`難しければ ${this.game.rig.isXR ? '左スティック押し込み長押し' : 'N キー'} でスキップできる`, 4); }
+        if (this.stateTime > AUTO_SKIP * 0.5 && !this._warned) { this._warned = true; this.toast(`難しければ ${this.game.rig.isXR ? '左スティックを倒さずに押し込み長押し' : 'N キー'} でスキップできる`, 4); }
         if (this.stateTime > AUTO_SKIP) this.skipStep();
       }
     }
@@ -185,7 +186,10 @@ export class TutorialMode extends Mode {
     const text = this.text();
     this.objective(`修練 ${i + 1}/${STEPS.length}：${this.step.title}`);
     this.toast(text, 4.5);
-    this.modes.hud.set({ title: '修練場', sub: `${i + 1}/${STEPS.length} ${this.step.title}`, lives: null, score: null, timer: null });
+    // XR: the floating instruction board already shows step number and title, and the head-locked strip (drawn on top,
+    // no depth test) would cover the board's right end, so the strip is only used on desktop.
+    const xr = !!this.game.rig.isXR;
+    this.modes.hud.set({ title: xr ? '' : '修練場', sub: xr ? '' : `${i + 1}/${STEPS.length} ${this.step.title}`, lives: null, score: null, timer: null });
     this._boardSig = '';
   }
 
@@ -215,6 +219,7 @@ export class TutorialMode extends Mode {
     try { localStorage.setItem('magia-tutorial-done', '1'); } catch (e) { /* ignore */ }
     this.modes.setRecord('tutorial:done', 1);
     this.finish({ outcome: 'victory', mode: this.id });
+    this.dismissEnemies();                    // a skipped 実戦 step must not leave the training golem chasing the player
     this.stinger('victory'); this.sfx('victory', null, { volume: 0.8 });
     this.banner('修練完了', '基本は身についた。次は試練だ', 3.2);
     this.objective('');
@@ -239,8 +244,11 @@ export class TutorialMode extends Mode {
     const rig = this.game.rig;
     if (rig.isXR) {
       const b = rig.hands?.left?.buttons?.stick;
-      this._skipHold = b && b.pressed ? this._skipHold + dt : 0;
-      if (this._skipHold > 1.2) { this._skipHold = 0; this.skipStep(); }
+      // The same press is sprint (Rig: stick pressed while moving), so the skip hold only counts while the
+      // stick is centred; holding the stick in while walking/sprinting never skips a step.
+      const centred = !rig.move || rig.move.lengthSq() < 0.04;
+      this._skipHold = b && b.pressed && centred ? this._skipHold + dt : 0;
+      if (this._skipHold > SKIP_HOLD) { this._skipHold = 0; this.skipStep(); }
     } else {
       const n = !!rig.flat?.keys?.has?.('KeyN');
       if (n && !this._nPrev) this.skipStep();

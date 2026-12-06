@@ -10,6 +10,7 @@ import { ModelBuilder, makeModel } from '../../src/arsenal/lib/models.js';
 import { Entities, GLOBAL_CAP } from '../../src/arsenal/lib/entities.js';
 import { Buffs } from '../../src/arsenal/lib/buffs.js';
 import { CATALOGUE } from '../../src/arsenal/catalogue.js';
+import { meleeStep, bow, frameGap } from '../../src/arsenal/lib/weapons.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
@@ -121,6 +122,74 @@ test('Buffs: stacking, regen, clear, expiry', () => {
   B.add(o, 'y', { duration: Infinity }); o.alive = false; B.update(0.1); assert.equal(B.count, 0);
 });
 
+test('Buffs: damage modifiers use one pooled record per owner, types reset each frame', () => {
+  const g = stubGame(), B = new Buffs(g);
+  const o = { alive: true, hp: 100, damageScale: 1, damageTypeScale: null };
+  B.add(o, 'a', { duration: 10, damageScale: 0.5, damageTypes: { fire: 0 } });
+  B.update(0.1);
+  assert.equal(o.damageScale, 0.5); assert.equal(o.damageTypeScale.fire, 0);
+  const rec = B._refund.get(o), types = o.damageTypeScale;
+  B.update(0.1);
+  assert.equal(B._refund.get(o), rec, 'record reused'); assert.equal(o.damageTypeScale, types, 'types object reused');
+  assert.equal(o.damageScale, 0.5); assert.equal(o.damageTypeScale.fire, 0, 'no compounding across frames');
+  B.remove(o, 'a'); B.add(o, 'b', { duration: 10, damageTypes: { cut: 0.5 } }); B.update(0.1);
+  assert.equal(o.damageScale, 1); assert.equal(o.damageTypeScale.fire ?? 1, 1, 'stale type cleared'); assert.equal(o.damageTypeScale.cut, 0.5);
+  B.clear(); B.update(0.1); assert.equal(o.damageTypeScale, null);
+});
+
+// minimal VR hand context for the archetype tests
+const vrCtx = () => {
+  const g = { time: { now: 0, frame: 1, slow: 1, real: 0 }, rig: { isXR: true }, errors: [], reportError() {}, events: { on() {} } };
+  const hand = { pos: V(0, 1.2, 0), quat: new THREE.Quaternion(), aimDir: V(0, 0, -1), vel: V(), speed: 0, haptic() {}, buttons: { trigger: { pressed: false } } };
+  return { game: g, hand, local: true, side: 'right', def: { id: 't', color: '#fff' }, state: {}, owner: { alive: true }, haptic() {}, sound() {}, fizzle() {} };
+};
+
+test('meleeStep: tip speed uses real time in slow motion; skipped frames reset the sample', () => {
+  const cfg = { base: 0.1, reach: 0.9, radius: 0.07, damage: 1, minSpeed: 1e9, kDiv: 3, kMin: 0.3, kMax: 2, perTarget: 0.4, trail: false };
+  const ctx = vrCtx(), g = ctx.game, dt = 1 / 72;
+  meleeStep(ctx, cfg, dt);
+  // hand sweeps 1.2 m/s in real time while the simulation runs at 0.25 (gdt = dt * 0.25)
+  g.time.slow = 0.25; g.time.frame++; ctx.hand.pos.x += 1.2 * dt;
+  meleeStep(ctx, cfg, dt * 0.25);
+  near(ctx.state.sw.vel.length(), 1.2, 1e-3);
+  // gap: 5 frames without update (menu / pause), hand moved 0.4 m -> no phantom 29 m/s swing
+  g.time.slow = 1; g.time.frame += 5; ctx.hand.pos.x += 0.4;
+  meleeStep(ctx, cfg, dt);
+  assert.equal(ctx.state.sw.active, false);
+  g.time.frame++; ctx.hand.pos.x += 0.02;
+  meleeStep(ctx, cfg, dt);
+  near(ctx.state.sw.vel.length(), 0.02 / dt, 1e-3);
+});
+
+test('frameGap: detects skipped frames only', () => {
+  const ctx = vrCtx(), st = {};
+  assert.equal(frameGap(ctx, st), false); ctx.game.time.frame++;
+  assert.equal(frameGap(ctx, st), false); assert.equal(frameGap(ctx, st), false);
+  ctx.game.time.frame += 3; assert.equal(frameGap(ctx, st), true); ctx.game.time.frame++; assert.equal(frameGap(ctx, st), false);
+});
+
+test('bow: a string draw left over from a pause / menu / death is dropped, not loosed', () => {
+  const run = (gap) => {
+    const B = bow(), ctx = vrCtx(), g = ctx.game;
+    let commits = 0;
+    ctx.commit = () => { commits++; return false; };
+    ctx.caster = { cooldowns: {} };
+    ctx.otherHand = { pos: V(0, 1.2, 0.1), haptic() {}, buttons: { trigger: { pressed: false } } };
+    B.equip(ctx);
+    B.update(ctx, 0.014); g.time.frame++;
+    ctx.otherHand.buttons.trigger.pressed = true; B.update(ctx, 0.014); g.time.frame++;
+    assert.equal(ctx.state.mode, 'string');
+    ctx.otherHand.pos.z = 0.8; B.update(ctx, 0.014);
+    assert.ok(ctx.state.draw > 0.9);
+    g.time.frame += gap ? 6 : 1;
+    ctx.otherHand.buttons.trigger.pressed = false; B.update(ctx, 0.014);
+    assert.equal(ctx.state.mode, null);
+    return commits;
+  };
+  assert.equal(run(false), 1, 'normal release looses');
+  assert.equal(run(true), 0, 'release after a gap does not loose');
+});
+
 test('catalogue: 150 unique ids, 10 core, content ids exist in the catalogue', async () => {
   const ids = new Set(CATALOGUE.map((c) => c.id));
   assert.equal(ids.size, CATALOGUE.length);
@@ -128,6 +197,8 @@ test('catalogue: 150 unique ids, 10 core, content ids exist in the catalogue', a
 });
 
 const { readdirSync } = await import('node:fs');
+const { createRequire } = await import('node:module');
+const require = createRequire(import.meta.url);
 const dir = new URL('../../src/arsenal/content/', import.meta.url);
 const seen = new Set();
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.js')).sort()) {
@@ -143,4 +214,12 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.js')).sort()) {
     }
   });
 }
+test('spell content creates no lazy PBR (MeshStandard / MeshPhysical) materials', () => {
+  // The rest of the game is Lambert / Phong / Basic / Shader; a PBR program compiled at first cast hitches Quest.
+  const { readFileSync } = require('node:fs');
+  for (const f of readdirSync(dir).filter((x) => x.startsWith('spells-') && x.endsWith('.js'))) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    assert.ok(!/Mesh(Standard|Physical)Material/.test(src), `${f} uses a PBR material`);
+  }
+});
 console.log(`${n} tests passed`);

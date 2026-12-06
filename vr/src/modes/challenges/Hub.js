@@ -49,7 +49,7 @@ export class ChallengeHub extends Mode {
         action: () => (c.id === 'forbidden' ? m.start('challenge', { list: 'forbidden' }) : m.start(c.mode, Object.assign({}, c.opts || {}))),
       };
     });
-    buttons.push({ label: '修練場（チュートリアル）', action: () => m.start('tutorial') });
+    buttons.push({ label: '修練場', action: () => m.start('tutorial') });
     buttons.push({ label: 'モード選択に戻る', action: () => m.start('title') });
     this.showPanel({ title: '試練', subtitle: '銅・銀・金・極のメダルを集めよ', lines, buttons });
   }

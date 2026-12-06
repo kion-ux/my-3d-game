@@ -27,6 +27,10 @@ function allFinite() {
 ok(ps.capacity === 1400, 'capacity from game.quality.maxParticles');
 ok(scene.children.length === 3, 'three particle meshes (draw calls) added');
 ok(scene.children.every((m) => m.frustumCulled === false), 'frustumCulled=false');
+// perf: smoke/dust near the eye fade out and get a size cap (overdraw when the head is inside a plume)
+ok(/vNear\s*=\s*smoothstep\(0\.2, 0\.7, -mvPosition\.z\)/.test(ps.alphaMaterial.vertexShader), 'billboard VS computes near-camera fade');
+ok(/corner \*= min\(1\.0, 0\.6 \*/.test(ps.alphaMaterial.vertexShader), 'billboard VS caps apparent size near the camera');
+ok(/a \*= vNear/.test(ps.alphaMaterial.fragmentShader) && /discard/.test(ps.alphaMaterial.fragmentShader), 'alpha FS fades + discards near the eye');
 
 for (const ty of PARTICLE_TYPES) {
   ps.emit(ty, pos, 10, { dir: new THREE.Vector3(0, 1, 0), spread: 0.4, speed: [1, 3], size: [0.1, 0.2], life: [0.4, 0.8], color: 0xff00ff, gravity: 1, drag: 0.5 });

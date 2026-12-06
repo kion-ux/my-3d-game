@@ -241,6 +241,10 @@ export class Water {
       for (const [i, p] of this.tiles) {
         if (!p || !p.static || p.removed || p.dead || p.alive === false || p.body === null) {
           this.tiles.delete(i); this.frozen[i] = 0; this.depthData[i * 4 + 1] = 0; changed = true;
+        } else if (!this.frozen[i]) {
+          // the ground rose above the water under this tile (_writeDepth cleared the frost): drop the tile too
+          this.tiles.delete(i);
+          try { g.pieces?.remove?.(p); } catch (e) { g.reportError('water.tile remove', e); }
         }
       }
       if (changed) this.depthTex.needsUpdate = true;
@@ -279,16 +283,23 @@ export class Water {
     const t = this.game.terrain;
     const x = t.xOf(ix), z = t.zOf(iz);
     if (!t.isWater(x, z)) return;
+    // the vertex only counts as frozen if its walkable tile exists (frost you would sink through is worse than
+    // none); without a pieces system at all the frost is visual only
+    const pieces = this.game.pieces;
+    if (pieces && !pieces.__null && typeof pieces.spawnBox === 'function') {
+      const old = this.tiles.get(i);                     // stale tile (ground rose, then sank again): replace it
+      if (old) { this.tiles.delete(i); try { pieces.remove?.(old); } catch (e) { /* already gone */ } }
+      if (this.tiles.size >= MAX_ICE_TILES) return;      // cap: leave this vertex as open water
+      let p = null;
+      try {
+        p = pieces.spawnBox({ pos: new THREE.Vector3(x, t.waterLevel + 0.06 - TILE.y / 2, z), size: TILE, material: 'ice', static: true });
+      } catch (e) { this.game.reportError('water.freeze spawnBox', e); }
+      if (!p) return;                                    // piece capacity: no collider -> no ice
+      this.tiles.set(i, p);
+    }
     this.frozen[i] = 1; this._anyFrozen = true;
     this.depthData[i * 4 + 1] = 255; this._dirty = true;
     this._frozeCount++;
-    const pieces = this.game.pieces;
-    if (pieces && !pieces.__null && typeof pieces.spawnBox === 'function' && this.tiles.size < MAX_ICE_TILES) {
-      try {
-        const p = pieces.spawnBox({ pos: new THREE.Vector3(x, t.waterLevel + 0.06 - TILE.y / 2, z), size: TILE, material: 'ice', static: true });
-        if (p) this.tiles.set(i, p);
-      } catch (e) { this.game.reportError('water.freeze spawnBox', e); }
-    }
   }
 
   _meltVertex(i) {
@@ -305,7 +316,9 @@ export class Water {
 
   _onTerrain(x0, z0, x1, z1) {
     const t = this.game.terrain;
-    if (t.version === this._depthVersion) return;     // state-only change (fire, paint): depth unchanged
+    // state-only change (fire, paint): depth unchanged. Decided once per terrain update (one call per dirty rect).
+    if (t.updateSeq === undefined || t.updateSeq !== this._seq) { this._seq = t.updateSeq; this._heightsChanged = t.version !== this._depthVersion; }
+    if (!this._heightsChanged) return;
     this._writeDepth(x0, z0, x1, z1);
   }
 

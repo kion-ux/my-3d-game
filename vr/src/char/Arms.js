@@ -353,7 +353,7 @@ class Arm {
     _v2.normalize(); _v3.crossVectors(nd, _v2);
     cap.position.copy(P); cap.quaternion.setFromRotationMatrix(_m2.makeBasis(_v2, _v3, nd)); cap.scale.set(rad / cosA, rad, rad);
     this.root.add(cap); cap.updateMatrixWorld(true); bone.attach(cap);
-    cap.visible = true; this.severed = true; this.severPart = part;
+    cap.visible = true; this.severed = true; this.severPart = part; this.severT = t;
     return true;
   }
   restore() {
@@ -409,11 +409,18 @@ export class Arms {
       for (const side of ['left', 'right']) { const m = models && models[side]; if (!m || !m.root || !m.bones?.wrist || !m.fingers?.thumb || !m.grip || !m.rest?.dorsal) throw new Error(`arm model provider '${provider.id}': incomplete ${side} model`); }
       const next = {};
       try { next.left = new Arm('left', models.left, this.scene); next.right = new Arm('right', models.right, this.scene); } catch (e) { next.left?.dispose(); throw e; }
-      for (const side of ['left', 'right']) { this.sides[side]?.dispose(); this.sides[side] = next[side]; this.severed[side] = false; this.attach[side].visible = true; }
+      // an arm cut before the new model arrived stays cut (arms.severed must keep matching player.handDisabled)
+      const cut = { left: null, right: null };
+      for (const side of ['left', 'right']) {
+        const o = this.sides[side];
+        if (this.severed[side]) cut[side] = { part: (o && o.severPart) || 'forearm', t: o && o.severT >= 0 ? o.severT : 0.5 };
+        o?.dispose(); this.sides[side] = next[side]; this.severed[side] = false; this.attach[side].visible = true;
+      }
       this.source = models.right.source || provider.id || 'custom'; this.providerId = provider.id || 'custom';
       this._tone = -1;
       this.active = this.visible;
       this.update(0);
+      for (const side of ['left', 'right']) if (cut[side]) this._resever(side, cut[side].part, cut[side].t);
       return true;
     } catch (e) {
       this.game.reportError?.('arms.provider', e);
@@ -437,6 +444,20 @@ export class Arms {
     if (!arm.sever(planeWorld)) return false;
     this.severed[side] = true; this.attach[side].visible = false;   // hand, focus and held model are gone
     return true;
+  }
+  /** Cut a freshly swapped-in arm model at the same body part (perpendicular to the bone) as the arm it replaced. */
+  _resever(side, part, t) {
+    const arm = this.sides[side];
+    this.severed[side] = true; this.attach[side].visible = false;
+    if (!arm) return;
+    const B = arm.model.bones, mid = arm.model.fingers.middle;
+    let a = null, b = null;
+    if (arm.hasArm && part === 'upperArm' && B.upperArm && B.forearm) { a = B.upperArm; b = B.forearm; } else if (arm.hasArm && part !== 'hand' && B.forearm) { a = B.forearm; b = B.wrist; }
+    if (!a) { a = B.wrist; b = mid[mid.length - 1]; }
+    arm.root.updateMatrixWorld(true);
+    const pa = wpos(a), pb = wpos(b), n = pb.clone().sub(pa);
+    if (n.lengthSq() < 1e-10) return;
+    arm.sever(new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), pa.lerp(pb, Math.min(0.9, Math.max(0.1, t)))));
   }
   restore(side) {
     const arm = this.sides[side];

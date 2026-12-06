@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as kit from '../kit.js';
 import { COLLIDE } from '../../core/config.js';
+import { makeRng } from '../../core/math.js';
 import { colorOf, hapticRamp } from './common.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -17,7 +18,9 @@ const CLODS = { dir: new THREE.Vector3(0, 1, 0), spread: 0.7, speed: [3, 7], siz
 const LIVE = [];          // live earth entities (cap)
 
 export class EarthPillar {
-  constructor(spells, owner, point, yaw, wall, scale = 1) {
+  /** seed: block jitter / colour RNG seed (derive it from the payload so every peer builds the same stone). */
+  constructor(spells, owner, point, yaw, wall, scale = 1, seed = null) {
+    const rnd = seed == null ? Math.random : makeRng(seed);
     this.spells = spells; this.game = spells.game; this.owner = owner;
     this.pos = point.clone(); this.yaw = yaw; this.wall = wall; this.scale = scale;
     this.age = 0; this.life = wall ? 20 : 25; this.dead = false; this.converted = false;
@@ -25,8 +28,8 @@ export class EarthPillar {
     const defs = wall ? WALLB : PILLAR;
     this.blocks = defs.map(([x, y, z, off], i) => ({
       size: new THREE.Vector3(x, y, z).multiplyScalar(scale), off: off * scale,
-      rot: new THREE.Quaternion().setFromEuler(_e.set((Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.1)),
-      color: new THREE.Color().setHSL(0.08 + Math.random() * 0.03, 0.12 + Math.random() * 0.06, 0.36 + Math.random() * 0.08),
+      rot: new THREE.Quaternion().setFromEuler(_e.set((rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.1)),
+      color: new THREE.Color().setHSL(0.08 + rnd() * 0.03, 0.12 + rnd() * 0.06, 0.36 + rnd() * 0.08),
     }));
     this.height = (defs[defs.length - 1][3] + defs[defs.length - 1][1] / 2) * scale;
     this.sink = this.height + 0.2;
@@ -101,6 +104,13 @@ export class EarthPillar {
   }
 }
 
+/** 32-bit seed from a position rounded to 1 mm (the precision Net sends cast origins with). */
+function originSeed(o) {
+  let h = 0x811c9dc5;
+  for (const v of [o.x, o.y, o.z]) { h = Math.imul(h ^ (Math.round(v * 1000) | 0), 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+
 /** Visual/physical eruption at a point (shared by the pillar, the wall and fusions). */
 export function erupt(game, owner, point, scale, strength) {
   IMP.owner = owner;
@@ -163,8 +173,11 @@ export default {
   execute(ctx, pl) {
     const g = ctx.game, wall = !!(pl.extra && pl.extra.wall), amp = pl.power >= 2;
     const scale = amp ? 1.45 : 1;
-    const yaw = wall ? Math.atan2(-pl.dir.z, pl.dir.x) : Math.random() * Math.PI * 2;   // local X (wall length) along the drag
-    const e = new EarthPillar(ctx.spells, ctx.owner, pl.origin, yaw, wall, scale);
+    // deterministic from the payload (execute is replayed on every peer): seed from the origin at the network's
+    // 1 mm precision, so the local cast and every replay build identical colliders
+    const seed = originSeed(pl.origin);
+    const yaw = wall ? Math.atan2(-pl.dir.z, pl.dir.x) : makeRng(seed ^ 0x5bd1e995)() * Math.PI * 2;   // wall: local X (length) along the drag
+    const e = new EarthPillar(ctx.spells, ctx.owner, pl.origin, yaw, wall, scale, seed);
     ctx.spells.effects.add(e);
     erupt(g, ctx.owner, pl.origin, wall ? 0.75 * scale : scale, (wall ? 6 : 10) * (amp ? 1.6 : 1));
   },

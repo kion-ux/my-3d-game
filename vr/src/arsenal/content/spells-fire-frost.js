@@ -62,13 +62,11 @@ function consumeUlt(o) {
 /**
  * Render this def's procedural sounds at equip time (outside the frame loop). Audio renders every sound in the
  * background after boot; this only matters right after loading (and in headless tests), where the first play()
- * of a loop would otherwise render it synchronously mid-frame. Uses Audio._ensureRaw (no public prewarm yet).
+ * of a loop would otherwise render it synchronously mid-frame. Queued via the public Audio.prewarm (non-blocking).
  */
 const WORLD_SND = ['explosion_small', 'explosion_big', 'stone_break', 'wood_break', 'glass_break', 'stone_hit', 'wood_hit'];
 function warmSounds(ctx, names) {
-  const a = ctx.game.audio;
-  if (!a || typeof a._ensureRaw !== 'function') return;
-  try { for (const n of names) a._ensureRaw(n); for (const n of WORLD_SND) a._ensureRaw(n); } catch (e) { /* audio optional */ }
+  try { ctx.game.audio?.prewarm?.([...names, ...WORLD_SND]); } catch (e) { /* audio optional */ }
 }
 const P_OPTS = (o) => ({ dir: new THREE.Vector3(0, 1, 0), spread: 0.5, speed: [0.5, 2], size: [0.1, 0.2], life: [0.3, 0.6], ...o });
 
@@ -613,7 +611,7 @@ function ballMesh() {
     }
     geo.computeVertexNormals();
     _ballGeo = geo;
-    _ballMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x1a2a38, emissiveIntensity: 0.4 });
+    _ballMat = new THREE.MeshLambertMaterial({ color: 0xeef6ff, flatShading: true, emissive: 0x1a2a38, emissiveIntensity: 0.4 });
   }
   const m = new THREE.Mesh(_ballGeo, _ballMat);
   m.castShadow = true; m.name = 'avalanche_ball';
@@ -1047,9 +1045,10 @@ const icicleFall = {
 };
 
 // ===================================================================================== white_zero_hour
-// Deviations: the ult charge is spent when the shatter happens (second press, or automatically at 8 s; also if
-// the armed wave is cleared by a mode change) - the caster's press check would otherwise refuse the second
-// press for want of ult. Each front step calls worldFX.cold(p, 4, 1) (it already extinguishes, freezes water,
+// Deviations: the ult charge is spent when the wave is cast (so the other hand cannot spend the same charge
+// during the 8 s window). The caster's press check then refuses the snap press for want of ult ('ult' fizzle):
+// update() turns that fizzle into the snap while the wave is armed (lead request: let SpellCaster skip the
+// ult check via def.ultArmed(ctx), which this def already exposes, so the fizzle feedback disappears). Each front step calls worldFX.cold(p, 4, 1) (it already extinguishes, freezes water,
 // paints frost and chills pieces), so the separate water.freeze(4.5)/paint/extinguish calls of the spec are folded
 // into it; 22 steps x ceil(2 pi R / 6) points (~300 calls). Pieces to shatter (frozen > 0.3 or ice, max 24) are
 // shattered 6 per frame by a short entity to avoid a frame spike. VR: hold 0.8 s, then sweep the hand down (or
@@ -1132,7 +1131,6 @@ function wzhUpdate(e, dt) {
   }
   if (e.age >= WZH.window) {
     d.shattered = true;
-    if (e.ctx.authority) consumeUlt(e.owner);
     wzhShatter(e.ctx, d.c);
     wzhRestoreSky(e);
     return false;
@@ -1147,17 +1145,25 @@ function wzhRestoreSky(e) {
 }
 function wzhEnd(e, reason) {
   const d = e.data;
-  if (!d.shattered && e.ctx.authority) consumeUlt(e.owner);       // wave cleared before the snap: ult still spent
+  // the ult was spent at cast (wzhFire), so a wave cleared before the snap needs no extra charge
   if (reason !== 'clear') wzhRestoreSky(e);
 }
 function wzhFire(ctx) {
   const st = ctx.state, o = ctx.owner;
   st.mode = null; st.charge = 0;
   if ((o?.ult ?? 1) < 1 - 1e-6) { ctx.fizzle('ult'); return; }
+  if (ctx.authority !== false) consumeUlt(o);                      // spend the charge now (see deviations)
   ctx.haptic(1, 140);
   ctx.cast(_p.copy(o.position), DOWN, 1, WZH_WAVE);
 }
 const wzhWave = (ctx) => arsenalOf(ctx.game)?.entities.find('white_zero_hour', ctx.owner) || null;
+/** A wave this owner cast is out and can still be snapped (the ult for it is already spent). */
+const wzhArmed = (ctx) => { const e = wzhWave(ctx); return !!(e && !e.data.shattered && e.age > 0.25); };
+function wzhSnap(ctx, e) {
+  ctx.state.mode = null;
+  ctx.haptic(1, 160);
+  ctx.cast(e.data.c, UP, 1, WZH_SHATTER);
+}
 
 const whiteZeroHour = {
   id: 'white_zero_hour',
@@ -1165,11 +1171,8 @@ const whiteZeroHour = {
   equip(ctx) { warmSounds(ctx, ['freeze', 'gust', 'fusion_charge', 'ice_crack']); },
   press(ctx) {
     const st = ctx.state, e = wzhWave(ctx);
-    if (e && !e.data.shattered && e.age > 0.25) {           // second press: snap
-      st.mode = null;
-      ctx.commit();
-      ctx.haptic(1, 160);
-      ctx.cast(e.data.c, UP, 1, WZH_SHATTER);
+    if (e && !e.data.shattered && e.age > 0.25) {           // second press: snap (ult already spent at cast)
+      wzhSnap(ctx, e);
       ctx.finish();
       return;
     }
@@ -1192,8 +1195,15 @@ const whiteZeroHour = {
     if (st.full) wzhFire(ctx); else { st.mode = null; st.charge = 0; }
   },
   cancel(ctx) { ctx.state.mode = null; ctx.state.charge = 0; },
+  /** True while the snap press must not be refused for want of ult (the charge was spent at cast). */
+  ultArmed(ctx) { return wzhArmed(ctx); },
   update(ctx) {
-    const e = wzhWave(ctx);
+    const e = wzhWave(ctx), st = ctx.state;
+    // the snap press fizzled on the (already spent) ult gauge: treat it as the snap
+    if (ctx.fizzleReason === 'ult' && ctx.fizzleAt !== st.fzSeen && !ctx.active) {
+      st.fzSeen = ctx.fizzleAt;
+      if (e && wzhArmed(ctx) && (ctx.game.time?.now ?? 0) - ctx.fizzleAt < 0.25) wzhSnap(ctx, e);
+    }
     if (e && !ctx.active) ctx.state.charge = 1 - Math.min(1, e.age / WZH.window);      // HUD: snap window
     else if (!ctx.active && ctx.state.mode !== 'charge') ctx.state.charge = 0;
   },

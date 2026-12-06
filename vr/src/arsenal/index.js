@@ -63,7 +63,9 @@ export class Arsenal {
     this.count = this.implemented.length;
     this.missing = CATALOGUE.filter((c) => !c.core && !this.defs.has(c.id)).map((c) => c.id);
 
-    g.events?.on?.('mode:start', () => this.clear('mode'));
+    // epoch: bumped on every mode start so held things (shield wards) re-announce themselves to the new session
+    this.epoch = this.epoch || 0;
+    g.events?.on?.('mode:start', () => { this.epoch++; this.clear('mode'); });
     g.events?.on?.('mode:end', () => this.clear('mode'));
     g.events?.on?.('kill', (e) => { if (e?.target) this.buffs.clear(e.target, 'death'); });
     g.events?.on?.('player:respawn', () => this.buffs.clear(g.player, 'death'));

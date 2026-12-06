@@ -45,6 +45,7 @@ export class Rival extends Actor {
     ...Actor.def, name: '魔導士', hp: 120, radius: 0.34, height: 1.78, mass: 75, speed: 4.6, accel: 9, turn: 7,
     team: 'rival', thinkHz: 8, sight: 90, rise: 0, grabbable: false, glow: 0xff7a5a, aim: 0.72,
     hitBurst: 'bloodless', hitSound: 'hurt', deathSound: null,
+    stunImmune: 1.5,
   };
 
   static prepare(lib) {
@@ -111,7 +112,7 @@ export class Rival extends Actor {
     if (ev?.on) {
       this._unsub.push(ev.on('damage', (e) => { if (e && e.source === this && e.target !== this && e.amount > 0) this._onDealt(e); }));
       this._unsub.push(ev.on('spell:cast', (e) => this._onHostileCast(e)));
-      this._unsub.push(ev.on('kill', (e) => { if (this.alive && e && e.victim && e.victim === this.target && e.victim.kind === 'player') this._say('win', 1); }));
+      this._unsub.push(ev.on('kill', (e) => { const v = e && (e.victim || e.target); if (this.alive && v && v === this.target && v.kind === 'player') this._say('win', 1); }));
     }
     // arrival effect (a human does not rise out of the ground)
     const col = new THREE.Color(this.entry.color || '#ff7a5a').getHex();
@@ -209,6 +210,8 @@ export class Rival extends Actor {
   /** Hook shared with the sever system: a limb (avatar part) was cut off. */
   onLimbLost(name) {
     this.lost.add(name);
+    // stand-in chunk rig (no avatar): Actor._severLimbs names the limbs 'armR' / 'armL' -> map them to avatar parts
+    if (name === 'armR' || name === 'armL') for (const p of ARM_PARTS[name === 'armR' ? 'right' : 'left']) this.lost.add(p);
     for (const side of SIDES) if (this.armLost(side)) { this._endAction(side); this.hands[side].connected = false; }
     this.avatar?.expression?.('pain', 1);
     if (this.armLost('right') && this.armLost('left')) this._say('low');
@@ -596,7 +599,7 @@ export class Rival extends Actor {
       h.connected = true;
       const a = this.action[side];
       let trig = false, grip = false, exact = false;
-      const stunned = this.status.shock > 0 || this.stagger > 0 || this.held || this.thrown;
+      const stunned = this.stunned || this.stagger > 0 || this.held || this.thrown;
       // rest pose: hands low and a little forward, palms toward the opponent
       _p.copy(_sh).addScaledVector(_up, -0.52 + bob).addScaledVector(_f, 0.22).addScaledVector(_r, 0.06 * s);
       _aim.copy(_f).addScaledVector(_up, -0.15).normalize();

@@ -6,7 +6,8 @@
 const H = require('./lib/harness.cjs');
 const path = require('path');
 
-const BUDGET = { low: 1200, quest: 2200, high: 3500 };
+// low: +~60 pieces since the collidable scatter (trees, pines, boulders, bushes) is identical on every tier (online cover)
+const BUDGET = { low: 1300, quest: 2200, high: 3500 };
 
 H.run('worldgen', async () => {
   const t = await H.start({ query: `test${process.env.QUALITY ? '&quality=' + process.env.QUALITY : ''}` });
@@ -183,6 +184,12 @@ H.run('worldgen', async () => {
           await W.build(seed);
           const i = window.__wg.info();
           out.tiers[q] = { pieces: i.pieces, hulls: i.hulls, loose: i.loose, live: i.n, buildMs: i.buildMs, bodies: i.bodies };
+          // collidable scatter (PvP cover) + terrain must not depend on the tier (online peers share only the seed)
+          const SC = new Set(['tree', 'pine', 'boulder', 'bush']);
+          out.tiers[q].scatter = W.instances.filter((s) => SC.has(s.name) && s.seed !== undefined)
+            .map((s) => `${s.name}@${s.x.toFixed(3)},${s.z.toFixed(3)},${s.yaw.toFixed(3)}#${s.seed}`).sort().join('|');
+          let th = 0; const hh = g.terrain.h; for (let k = 0; k < hh.length; k++) th = (th * 31 + Math.round(hh[k] * 1000)) | 0;
+          out.tiers[q].terrain = th;
         }
         g.qualityName = real;
         await W.build(seed + 1); out.other = window.__wg.hash();
@@ -191,7 +198,10 @@ H.run('worldgen', async () => {
         out.bodies = g.physics.stats().bodies;
         return out;
       });
+      const sc = {}; for (const q in tiers.tiers) { sc[q] = [tiers.tiers[q].scatter, tiers.tiers[q].terrain]; delete tiers.tiers[q].scatter; }
       console.log('tiers', JSON.stringify(tiers.tiers));
+      H.assert(sc.low[0] === sc.quest[0] && sc.quest[0] === sc.high[0], 'trees / pines / boulders / bushes identical on every tier');
+      H.assert(sc.low[1] === sc.quest[1] && sc.quest[1] === sc.high[1], 'terrain heights identical on every tier');
       console.log('determinism', JSON.stringify({ first: [first.h, first.n], same: tiers.same, other: tiers.other, bodies: tiers.bodies }));
       for (const q in tiers.tiers) {
         const x = tiers.tiers[q];

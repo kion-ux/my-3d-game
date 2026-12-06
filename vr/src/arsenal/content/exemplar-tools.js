@@ -20,6 +20,7 @@ const _col = new THREE.Color();
 const MATS = ['stone', 'brick', 'wood', 'plank', 'plaster', 'ice', 'crystal', 'iron'];
 const MAT_JA = { stone: '石', brick: '煉瓦', wood: '木', plank: '板', plaster: '漆喰', ice: '氷', crystal: '水晶', iron: '鉄' };
 const TROWEL = { range: 30, grid: 0.5, min: 0.5, max: 4, lift: 4, pitch: 10 };
+const _UP = new THREE.Vector3(0, 1, 0);
 
 let _floor = false;
 function trowelPoint(ctx, out) {
@@ -74,13 +75,25 @@ const trowel = {
     if (ctx.cancelled) return;
     if (overlapsPlayer(g, st.center, st.size, 0.05)) { ctx.fizzle('blocked'); return; }
     if (!ctx.commit()) { ctx.fizzle('mana'); return; }
-    const mat = MATS[st.mat];
-    const piece = placeBox(ctx, { pos: st.center, size: st.size, material: mat, structure: buildStructure(ctx, 'trowel') });
-    if (!piece) { ctx.fizzle('full'); return; }
-    burst(g, 'dustPuff', st.center, Math.min(1.5, 0.5 + st.size.length() * 0.2));
-    g.audio?.play?.(materialSound(g, mat), st.center, { volume: 0.8, pitch: 0.9 });
-    g.audio?.play?.('build_place', st.center, { volume: 0.6 });
-    ctx.haptic(0.6, 50);
+    // replicated: execute places the box on every peer (and here)
+    ctx.cast(st.center, _UP, 1, { s: [+st.size.x.toFixed(3), +st.size.y.toFixed(3), +st.size.z.toFixed(3)], m: st.mat ?? 0 });
+  },
+  // Every peer places the box itself. Remote payloads are untrusted: size clamped, material index validated.
+  // placeBox's player-overlap check uses the receiving machine's own player, so a peer standing inside the
+  // box refuses it locally (accepted: nobody gets trapped inside a wall).
+  execute(ctx, pl) {
+    const g = ctx.game, ex = pl.extra, s = ex && ex.s;
+    if (!s || s.length !== 3) return;
+    for (let i = 0; i < 3; i++) { const v = +s[i]; _s.setComponent(i, Number.isFinite(v) ? Math.min(TROWEL.max, Math.max(TROWEL.min, v)) : TROWEL.min); }
+    const mi = Number.isInteger(ex.m) && ex.m >= 0 && ex.m < MATS.length ? ex.m : 0;
+    const mat = MATS[mi];
+    _c.copy(pl.origin);
+    const piece = placeBox(ctx, { pos: _c, size: _s, material: mat, structure: buildStructure(ctx, 'trowel') });
+    if (!piece) { if (ctx.local) ctx.fizzle('full'); return; }
+    burst(g, 'dustPuff', _c, Math.min(1.5, 0.5 + _s.length() * 0.2));
+    g.audio?.play?.(materialSound(g, mat), _c, { volume: 0.8, pitch: 0.9 });
+    g.audio?.play?.('build_place', _c, { volume: 0.6 });
+    if (ctx.local) ctx.haptic(0.6, 50);
   },
   update(ctx, dt) {
     const st = ctx.state, grip = ctx.hand?.buttons?.grip;
@@ -114,7 +127,8 @@ const trowel = {
 // Deviations: cord drawn as a rope ribbon (no pooled beam needed); no wind-whistle loop (n/a sound).
 const HOOK = { range: 45, speed: 15, accel: 26, stop: 1.8, light: 150, yank: 4, life: 20 };
 const ON = { on: 1, piece: 0 }, OFF = { on: 0 };
-const cordKey = (ctx) => `tow_hook:${ctx.side}`;
+const CORD_KEYS = { left: 'tow_hook:left', right: 'tow_hook:right', both: 'tow_hook:both' };
+const cordKey = (ctx) => CORD_KEYS[ctx.side] || `tow_hook:${ctx.side}`;
 
 function hookEnd(ctx) {
   const st = ctx.state;
@@ -160,8 +174,10 @@ const towHook = {
     if (!st.hooked) return;
     if (st.piece && !pieceAlive(st.piece)) { hookEnd(ctx); return; }
     anchorOf(st, _p);
-    const cord = arsenalOf(g)?.entities.find(cordKey(ctx), ctx.owner);
+    const ars = arsenalOf(g);
+    const cord = ars?.entities.find(cordKey(ctx), ctx.owner);
     if (cord) cord.pos.copy(_p);
+    else if (ars) { hookEnd(ctx); return; }        // cord gone (expired / cleared): the hook lets go too
     if (st.pullPiece && st.piece) {
       // pull the piece toward the hand (velocity steering, gravity compensated)
       const pc = st.piece, P = g.pieces;

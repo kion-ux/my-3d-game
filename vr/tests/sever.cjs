@@ -132,6 +132,18 @@ H.run('sever', async () => {
     console.log('perf', JSON.stringify(perf));
     await shot('sever-4-many');
 
+    // ------------------------------------------------------------ 3b. empty material batches stop drawing
+    const empties = await t.eval(() => {
+      const F = window.__game.game.sever.flesh;
+      for (const p of F.list.slice()) F.remove(p, false);
+      let visibleEmpty = 0, n = 0;
+      for (const b of F.batches.values()) { n++; if (b.count === 0 && b.bm.visible) visibleEmpty++; }
+      return { n, visibleEmpty, capVisible: F.capBatch.bm.visible, pieces: F.list.length, counts: [...F.batches.values()].map((b) => b.count + ':' + b.bm.visible), errors: window.__game.game.errors.slice(0, 5) };
+    });
+    console.log('empties', JSON.stringify(empties));
+    H.assert(empties.pieces === 0 && empties.visibleEmpty === 0, 'emptied flesh batches are hidden');
+    H.assert(empties.capVisible, 'cap batch (seed) stays visible');
+
     // ------------------------------------------------------------ 4. clear() returns physics bodies to baseline
     const cleared = await t.eval(() => { const g = window.__game.game; g.sever.clear(); window.__game.step(2); return { st: g.physics.stats(), sv: g.sever.stats() }; });
     console.log('clear', JSON.stringify(cleared), 'base', JSON.stringify(base));
@@ -169,16 +181,20 @@ H.run('sever', async () => {
       const fake = { alive: true, velocity: new T.Vector3() };
       const b = a.partBounds('forearmL', {});
       const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.1, 1, 0.05).normalize(), b.center);
+      const limbEvents = [];
+      const off = g.events.on('actor:limb', (e) => limbEvents.push(e && e.actor === fake ? e.limb + ':' + e.kind : 'other'));
       const r = S.handleCut(fake, a, plane, null, { center: b.center.clone(), radius: 0.3 });
+      if (typeof off === 'function') off(); else g.events.off?.('actor:limb');
       // a torso crossing on a living target is NOT severed
       const pb = a.partBounds('neck', {});
       const r2 = S.handleCut(fake, a, new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), pb.center), null, { center: pb.center.clone(), radius: 0.06 });
       window.__sv.limbAvatar = a;
-      return { r, r2, severed: [...a.severed], pieces: S.flesh.liveCount(), visible: a.root.visible };
+      return { r, r2, severed: [...a.severed], pieces: S.flesh.liveCount(), visible: a.root.visible, limbEvents };
     });
     console.log('limb', JSON.stringify(limb));
     H.assert(limb.r === 'limb' && limb.severed.includes('forearmL') && limb.severed.includes('handL'), 'forearm severed');
     H.assert(limb.r2 === null, 'torso not severed on a living target');
+    H.assert(limb.limbEvents.length === 1 && limb.limbEvents[0] === 'forearmL:arm', `one actor:limb event per severed limb (${limb.limbEvents})`);
     H.assert(limb.pieces >= 1 && limb.visible, 'limb piece spawned, avatar still visible');
     await t.step(4);
     await shot('sever-7-limb');

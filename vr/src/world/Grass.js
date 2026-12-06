@@ -517,8 +517,9 @@ export class Grass {
     const t = this.terrain, N = t.N, L = this.L;
     if (x0 <= 0 && z0 <= 0 && x1 >= N - 1 && z1 >= N - 1) { this._rebuild(); return; }
     if (!this.M) return;
-    const heights = t.version !== this._ver;
-    this._ver = t.version;
+    // one terrain update can call this once per dirty rect: decide "heights changed" once per update
+    if (t.updateSeq === undefined || t.updateSeq !== this._seq) { this._seq = t.updateSeq; this._heights = t.version !== this._ver; this._ver = t.version; }
+    const heights = this._heights;
     x0 = Math.max(0, x0 - 1); z0 = Math.max(0, z0 - 1); x1 = Math.min(N - 1, x1 + 1); z1 = Math.min(N - 1, z1 + 1);
     const cx0 = Math.floor(x0 / CH), cx1 = Math.min(L - 1, Math.floor(x1 / CH));
     const cz0 = Math.floor(z0 / CH), cz1 = Math.min(L - 1, Math.floor(z1 / CH));

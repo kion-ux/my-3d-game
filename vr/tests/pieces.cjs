@@ -46,6 +46,7 @@ H.run('pieces', async () => {
     const built = await t.eval((site) => {
       const G = window.__game, g = G.game, T = G.THREE, P = g.pieces;
       const callsBefore = g.renderer.info.render.calls;
+      const staticBefore = P.stats().static;       // the default world may already hold piece-built structures
       const S = (window.__pt = { site });
       const yawH = 0.25, q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yawH);
       const C = new T.Vector3(site.x, site.y, site.z);
@@ -148,7 +149,7 @@ H.run('pieces', async () => {
       G.teleport(eye.x, 0, eye.z, 0);
       G.look(Math.atan2(-d.x, -d.z), -0.02);
       const st = P.stats();
-      return { count, stats: st, callsBefore, links: [...house.pieces].reduce((a, p) => a + p.links.length, 0), grounded: [...house.pieces].filter((p) => p.grounded).length };
+      return { count, staticBefore, stats: st, callsBefore, links: [...house.pieces].reduce((a, p) => a + p.links.length, 0), grounded: [...house.pieces].filter((p) => p.grounded).length };
     }, site);
     console.log('built', JSON.stringify(built));
     H.assert(built.count > 300, 'house + trees spawned');
@@ -160,7 +161,7 @@ H.run('pieces', async () => {
     });
     console.log('after build', JSON.stringify(s1));
     H.assert(s1.stats.dynamic === 0, `everything static after finalize (dynamic ${s1.stats.dynamic})`);
-    H.assert(s1.stats.static === built.count, 'all pieces alive');
+    H.assert(s1.stats.static === built.count + built.staticBefore, 'all pieces alive');
     if (s1.multiDraw) H.assert(s1.calls - built.callsBefore <= 3, `pieces add <= 3 draw calls (${built.callsBefore} -> ${s1.calls})`);
     else console.log('NOTE: WEBGL_multi_draw unavailable here: draw-call check skipped');
     await shot('pieces-house');
@@ -313,6 +314,59 @@ H.run('pieces', async () => {
     console.log('misc', JSON.stringify(misc));
     H.assert(misc.inSphere > 0, 'forEachInSphere finds pieces');
     H.assert(misc.cleared.total === 0, 'clearAll empties');
+
+    // ------------------------------------------------------------ regressions (capacity / budgets / events)
+    const reg = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE, P = g.pieces, R = P.renderer, out = {};
+      const cube = (s) => { const a = []; for (let i = 0; i < 8; i++) a.push(i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s); return new Float32Array(a); };
+      const V = (x, y, z) => new T.Vector3(x, y, z);
+      // 1) slicing the worst-scored debris while the dynamic hull slots are full must not evict it mid-cut
+      const target = P.spawnConvex({ points: cube(0.3), pos: V(300, 200, 300), material: 'stone' });
+      target.bornAt -= 60;
+      for (let i = 0; i < 400 && R.stats().dynSlotsFree > 0; i++) P.spawnConvex({ points: cube(0.2), pos: V(i % 20, 200 + Math.floor(i / 20) * 0.5, 0), material: 'stone' });
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(V(1, 0.2, 0).normalize(), target.position);
+      try { out.sliceFull = P.slicePiece(target, plane, {}); } catch (e) { out.sliceFull = 'THREW ' + e.message; }
+      P.clearAll();
+      // 2) static hull slots: full of rubble -> a new static hull evicts the oldest rubble, never lands in batch 1
+      const res = P._rubbleReserve; P._rubbleReserve = 0;
+      for (let i = 0; i < 2000 && R.stats().staticSlotsFree > 0; i++) {
+        const d = P.spawnConvex({ points: cube(0.2), pos: V((i % 40) * 0.6, 150 + Math.floor(i / 40) * 0.6, 0), material: 'stone' });
+        if (d) P._toRubble(d);
+      }
+      P._rubbleReserve = res;
+      out.rubbleFull = R.stats().staticSlotsFree;
+      const sp = P.spawnConvex({ points: cube(0.25), pos: V(0, 120, 5), material: 'stone', static: true });
+      out.staticSpawn = sp ? { static: sp.static, rb: sp.rb } : null;
+      out.staticInDyn = P.list.filter((p) => p.static && p.rb === 1 && p.shapeKind === 'hull').length;
+      P.clearAll();
+      // 3) shatter budget: 30 hp-exhausting hits in one frame shatter at most the budget now, all of them later
+      const boxes = [];
+      for (let i = 0; i < 30; i++) boxes.push(P.spawnBox({ pos: V(i * 1.2, 180, 10), size: V(0.6, 0.6, 0.6), material: 'stone' }));
+      for (const b of boxes) P.damagePiece(b, 1e4, 'blast', b.position);
+      out.brokenNow = boxes.filter((b) => !b.alive).length;
+      for (let k = 0; k < 12; k++) P.postStep(1 / 72);
+      out.brokenLater = boxes.filter((b) => !b.alive).length;
+      P.clearAll();
+      // 4) 'piece:break' once per piece: burnt-out static plank, repeated knock-loose while queued
+      let ev = 0; const on = () => ev++;
+      g.events.on('piece:break', on);
+      const w = P.spawnBox({ pos: V(0, 170, 20), size: V(0.6, 0.4, 0.4), material: 'wood' });
+      P._burnOut(w);
+      out.burnEvents = ev; ev = 0;
+      const q = P.spawnBox({ pos: V(3, 170, 20), size: V(0.5, 0.5, 0.5), material: 'stone' });
+      P._budget = 0;
+      for (let k = 0; k < 3; k++) P._knockLoose(q, V(0, 1, 0), q.position, 0);
+      out.knockEvents = ev;
+      g.events.off('piece:break', on);
+      P.clearAll();
+      return out;
+    });
+    console.log('regressions', JSON.stringify(reg));
+    H.assert(reg.sliceFull === true, `slicePiece with full dynamic hull slots does not evict its own piece (${reg.sliceFull})`);
+    H.assert(reg.rubbleFull === 0 && reg.staticSpawn && reg.staticSpawn.static && reg.staticSpawn.rb === 0, `static hull spawn evicts old rubble (${JSON.stringify(reg.staticSpawn)})`);
+    H.assert(reg.staticInDyn === 0, 'no static hull piece parked in the dynamic batch');
+    H.assert(reg.brokenNow <= 8 && reg.brokenLater === 30, `shatters are budgeted per frame and deferred ones finish (${reg.brokenNow} -> ${reg.brokenLater})`);
+    H.assert(reg.burnEvents === 1 && reg.knockEvents === 1, `piece:break emitted once per piece (burn ${reg.burnEvents}, knock ${reg.knockEvents})`);
     await t.step(10);
     const errs = await t.errors();
     if (errs.length) console.log('errors:', errs);

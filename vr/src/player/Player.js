@@ -31,6 +31,7 @@ export class Player {
     this.center = new THREE.Vector3();     // chest
     this.velocity = new THREE.Vector3();   // last applied world velocity (m/s)
     this.extVel = new THREE.Vector3();     // knockback velocity, decays
+    this._locoVel = new THREE.Vector3();   // stick-locomotion part of the last movement (no head delta / knockback); air control
     this.vy = 0;
     this.grounded = false;
     this.radius = PLAYER.radius;
@@ -106,7 +107,7 @@ export class Player {
   respawn(pos = this.spawnPoint, yaw = this.spawnYaw) {
     this.hp = this.maxHp; this.mana = this.maxMana; this.alive = true;
     this.status.burn = this.status.frozen = this.status.wet = this.status.shock = 0;
-    this.teleport(pos, yaw);
+    if (!this.teleportSafe(pos, yaw)) this.teleport(pos, yaw);   // avoid spawning inside debris on the spawn point
     this._restoreArm('left', false); this._restoreArm('right', false);
     this.game.events.emit('player:respawn', { player: this });
   }
@@ -227,8 +228,9 @@ export class Player {
       this.respawn(g.modes?.spawnPointFor?.(this) || this.spawnPoint);
     }
     // turning
-    if (rig.turnSnap) rig.turn(rig.turnSnap * (s.snapDeg || PLAYER.snapTurnDeg) * Math.PI / 180);
-    else if (s.turnMode === 'smooth' && rig.turnSmooth) rig.turn(rig.turnSmooth * (s.smoothTurnSpeed * Math.PI / 180) * dt);
+    const smoothTurn = s.turnMode === 'smooth';
+    if (!smoothTurn && rig.turnSnap) rig.turn(rig.turnSnap * (s.snapDeg || PLAYER.snapTurnDeg) * Math.PI / 180);
+    else if (smoothTurn && rig.turnSmooth) rig.turn(rig.turnSmooth * (s.smoothTurnSpeed * Math.PI / 180) * dt, false);
     if (!rig.isXR) {
       // flat mode: the camera yaw lives in rig.flat.yaw; keep dolly unrotated
     }
@@ -241,7 +243,10 @@ export class Player {
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);        // right
     let vx = (fx * rig.move.y + rx * rig.move.x) * speed;
     let vz = (fz * rig.move.y + rz * rig.move.x) * speed;
-    if (!this.grounded) { const ac = 3 * PLAYER.airControl * mo.airControl; vx = damp(this.velocity.x - this.extVel.x, vx, ac, dt); vz = damp(this.velocity.z - this.extVel.z, vz, ac, dt); }
+    // air control damps from the previous LOCOMOTION velocity (not this.velocity, which includes the room-scale head
+    // delta: feeding that back would turn head motion into runaway horizontal speed while airborne)
+    if (!this.grounded) { const ac = 3 * PLAYER.airControl * mo.airControl; vx = damp(this._locoVel.x, vx, ac, dt); vz = damp(this._locoVel.z, vz, ac, dt); }
+    const locoX = vx, locoZ = vz;
     // jump & gravity
     if (this.grounded && this.vy < 0) this.vy = -0.5;
     if (this.grounded) this.airJumpsUsed = 0;
@@ -276,9 +281,25 @@ export class Player {
     if (!this.grounded && m.y > _mv.y + 1e-4 && this.vy > 0) this.vy = 0;  // bonked head
     this.position.x += m.x; this.position.y += m.y; this.position.z += m.z;
     this.velocity.set(m.x / dt, m.y / dt, m.z / dt);
+    // locomotion velocity actually achieved: the stick part, scaled down when the controller blocked the move
+    const req = Math.hypot(_mv.x, _mv.z), got = Math.hypot(m.x, m.z);
+    const kBlock = req > 1e-6 ? Math.min(1, got / req) : 1;
+    this._locoVel.set(locoX * kBlock, 0, locoZ * kBlock);
+    // terrain raised above the capsule in one step (terrain.raise / crater rim): the controller cannot depenetrate a
+    // heightfield, so lift the player back onto the surface instead of letting them sink to killY
+    const ter = g.terrain;
+    if (ter && !ter.__null && typeof ter.heightAt === 'function' && ter.inside?.(this.position.x, this.position.z)) {
+      const th = ter.heightAt(this.position.x, this.position.z);
+      if (this.position.y < th - 0.3) {
+        this.position.y = th + 0.05;
+        if (this.vy < 0) this.vy = 0;
+        this._placeBody(true);
+      }
+    }
     this.moveSpeed = Math.hypot(vx, vz);
     // comfort vignette follows artificial motion (stick, knockback, grapple pulls, fast vertical travel)
-    const artificial = Math.max(this.moveSpeed, Math.abs(this.vy) > 3 ? Math.abs(this.vy) * 0.6 : 0);
+    const turnRate = smoothTurn ? Math.abs(rig.turnSmooth) * (s.smoothTurnSpeed || 0) / 60 : 0;   // 120 deg/s -> 2
+    const artificial = Math.max(this.moveSpeed, turnRate * 2, Math.abs(this.vy) > 3 ? Math.abs(this.vy) * 0.6 : 0);
     this.vignette = s.vignette && rig.isXR ? clamp((artificial - 0.5) / 4, 0, 0.75) : 0;
     if (mo.noFallDamage) this.noFallDamageUntil = Math.max(this.noFallDamageUntil, now + 0.25);
     // consume the per-frame modifiers
@@ -402,11 +423,13 @@ export class Player {
   /** Knockback impulse in kg*m/s (discrete hits). For sustained or precise motion use addVelocity / pullToward / motion.*. */
   applyImpulse(imp) {
     if (!this.alive) return;
-    const inv = 1 / this.mass;
+    // VR comfort: knockback is motion the player did not cause, so in XR it is halved and capped much lower
+    const xr = this.game.rig?.isXR;
+    const inv = (xr ? 0.5 : 1) / this.mass;
     this.extVel.x += imp.x * inv; this.extVel.z += imp.z * inv;
     const up = imp.y * inv;
-    if (up > 0.5) { this.extVel.y = Math.min(12, Math.max(this.extVel.y, up)); this.grounded = false; }
-    const cap = 18, l = Math.hypot(this.extVel.x, this.extVel.z);
+    if (up > 0.5) { this.extVel.y = Math.min(xr ? 6 : 12, Math.max(this.extVel.y, up)); this.grounded = false; }
+    const cap = xr ? 8 : 18, l = Math.hypot(this.extVel.x, this.extVel.z);
     if (l > cap) { this.extVel.x *= cap / l; this.extVel.z *= cap / l; }
   }
 

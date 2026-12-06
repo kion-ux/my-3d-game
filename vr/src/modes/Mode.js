@@ -49,7 +49,13 @@ export class Mode {
   // ================================================================== hooks (override)
   /** An actor / remote player / the local player died. killer may be null (environment). */
   onKill(victim, killer, e) {}
-  onPlayerDeath(killer, e) {}
+  /** Default: an in-view banner naming the killer (VR players rarely look at the wrist HUD). Modes with their own death UI override it. */
+  onPlayerDeath(killer, e) {
+    const p = this.game.player;
+    const who = killer && killer !== p ? (killer.boss?.name || killer.name || ENEMY_INFO[killer.type]?.name || '') : '';
+    const respawn = this.allowsAutoRespawn() !== false ? 'まもなく復活' : '';
+    this.banner('戦闘不能', [who ? `${who} に倒された` : '', respawn].filter(Boolean).join(' ・ '), 3);
+  }
   /** Damage was applied to a combatant (source = attacking combatant or null). */
   onDamage(target, amount, source, e) {}
   /** The local player respawned during the mode (not the initial spawn). */
@@ -185,12 +191,20 @@ export class Mode {
     this.after(delay, () => {
       this.pendingSpawns--;
       rec.done = true;
+      if (this.ended) return;                                      // the run is over: no enemy after the result
       const pl = g.player.position;
       const yaw = Math.atan2(-(pl.x - p.x), -(pl.z - p.z));        // face the player
       rec.actor = this.spawnActor(type, p, Object.assign({ team: 'enemy', yaw }, opts, { onSpawn: undefined }));
       if (opts.onSpawn) opts.onSpawn(rec.actor, rec);
     });
     return rec;
+  }
+
+  /** Kill every living team-'enemy' actor (the run is over; they must not harass the player behind the result panel). */
+  dismissEnemies() {
+    const list = this.game.actors?.list;
+    if (!Array.isArray(list)) return;
+    for (const a of list.slice()) if (a && a.alive && a.team === 'enemy') { try { a.damage(1e6, 'magic', null); } catch (e) { /* ignore */ } }
   }
 
   /**

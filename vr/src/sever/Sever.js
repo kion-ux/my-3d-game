@@ -223,7 +223,15 @@ export class Sever {
     let n = 0;
     for (const part of parts) {
       if (n >= TUNE.maxLimbsPerCut) break;
-      if (this.severLimb(avatar, part, plane, { owner, vel: combatant?.velocity })) n++;
+      if (this.severLimb(avatar, part, plane, { owner, vel: combatant?.velocity })) {
+        n++;
+        // same event the chunk-rig Actor path emits (stats, achievements, tutorial hint); the local player keeps
+        // its own 'player:limb' path
+        if (combatant && combatant !== this.game.player) {
+          const kind = /^(thigh|shin|foot)/.test(part) ? 'leg' : 'arm';
+          this.game.events?.emit?.('actor:limb', { actor: combatant, limb: part, kind, owner });
+        }
+      }
     }
     return n ? 'limb' : null;
   }

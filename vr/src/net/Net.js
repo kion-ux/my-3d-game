@@ -50,6 +50,7 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 const ERR = {
   taken: 'ルームコードが使用中です。もう一度お試しください',
   unavailable: 'ルームが見つかりません。コードを確認してください',
+  p2p: 'ホストに直接接続できませんでした。別のネットワークでお試しください',
   network: 'サーバーに接続できません。ネットワークを確認してください',
   browser: 'このブラウザはオンライン対戦に対応していません',
   fatal: '接続エラーが発生しました',
@@ -77,6 +78,7 @@ export class Net {
     this.visuals = new RemoteVisuals(game);
     this._session = 0;
     this._peers = new Map();         // peerId -> {buckets, bad, lastSeen, joined, dmgT, dmgSum}
+    this._senders = new Map();       // guest: original sender id -> per-type buckets (the host relays everybody)
     this._snapAcc = 0; this._snapN = 0; this._pingT = 0; this._scoreT = 0;
     this._welcomeWait = null;        // {resolve, reject, deadline}
     this._outDmg = new Map();        // remote id -> {amount, type}
@@ -213,10 +215,13 @@ export class Net {
   _teardown() {
     try { this.transport?.close(); } catch (e) { /* ignore */ }
     this.transport = null;
-    for (const r of this.remotes) { try { r.dispose(); } catch (e) { this.game.reportError('net.remote.dispose', e); } }
+    for (const r of this.remotes) {
+      try { r.dispose(); } catch (e) { this.game.reportError('net.remote.dispose', e); }
+      try { live(this.game.spells)?.forgetOwner?.(r); } catch (e) { this.game.reportError('net.spells.forget', e); }
+    }
     this.remotes.length = 0;
     this.players.length = 0;
-    this._peers.clear();
+    this._peers.clear(); this._senders.clear();
     this._outDmg.clear(); this._inDmg.length = 0; this._credit.clear(); this._dmgBudget.clear(); this._debt.clear(); this._lastCut = null;
     this.code = ''; this.id = null;
     this.match.active = false; this.match.ended = false; this.matchTime = 0;
@@ -236,6 +241,20 @@ export class Net {
       this._peers.set(pid, p);
     }
     return p;
+  }
+
+  /** Guest: buckets of the player who originated a relayed message (known players only), else null. */
+  _senderBuckets(m) {
+    const sid = m.t === 'd' ? m.from : m.id;
+    if (!sid || typeof sid !== 'string' || sid === this.transport?.hostId) return null;
+    let b = this._senders.get(sid);
+    if (!b) {
+      if (!this._playerById(sid)) return null;
+      b = {};
+      for (const k in LIMITS) if (k !== 'all') b[k] = new Bucket(LIMITS[k][0], LIMITS[k][1]);
+      this._senders.set(sid, b);
+    }
+    return b;
   }
 
   _onConnect(pid) {
@@ -278,7 +297,7 @@ export class Net {
   /** Host: to every joined guest except `except`. Guest: to the host. */
   _broadcast(msg, except = null) {
     // the host stamps its own id on what it originates (relayed messages already carry the sender id)
-    if (this.isHost && !msg.id && (msg.t === 's' || msg.t === 'c' || msg.t === 'e' || msg.t === 'k')) msg.id = this.id;
+    if (this.isHost && !msg.id && (msg.t === 's' || msg.t === 'c' || msg.t === 'e' || msg.t === 'k' || msg.t === 'sv')) msg.id = this.id;
     const s = encode(msg);
     if (!s || !this.transport) return;
     if (this.isHost) { for (const [pid, p] of this._peers) if (p.joined && pid !== except) this._sendStr(pid, s); }
@@ -292,6 +311,11 @@ export class Net {
     if (!this.isHost && pid !== this.transport?.hostId) return;
     const p = this._peer(pid);
     const t = now() / 1000;
+    if (!this.isHost) {
+      // the host relays every player's traffic: its overall flood guard scales with the number of other players
+      const k = Math.max(1, this.players.length - 1), all = p.buckets.all;
+      all.rate = LIMITS.all[0] * k; all.burst = LIMITS.all[1] * k;
+    }
     if (!p.buckets.all.take(t)) { this.dropped++; return; }
     const m = decode(str);
     if (!m) {
@@ -299,7 +323,8 @@ export class Net {
       if (++p.bad > 60 && this.isHost) { this.transport?.drop(pid); this._removePlayer(pid, true); this._peers.delete(pid); }
       return;
     }
-    const lim = p.buckets[m.t];
+    // per-type limits: per peer on the host; on a guest per ORIGINAL sender (relayed messages carry its id)
+    const lim = (this.isHost ? p.buckets : this._senderBuckets(m) || p.buckets)[m.t];
     if (lim && !lim.take(t)) { this.dropped++; return; }
     p.lastSeen = now();
     try {
@@ -416,7 +441,8 @@ export class Net {
     if (wg && typeof wg.build === 'function' && Number.isFinite(wg.seed) && wg.seed !== m.seed) {
       this._setState('connected', '同じ世界を生成中…');
       try { await wg.build(m.seed); } catch (e) { this.game.reportError('net.worldgen', e); }
-      if (sid !== this._session) return;
+      // left, or the host vanished during the build (_hostLost → offline): do not resurrect a dead session
+      if (sid !== this._session || this.state !== 'connected' || !this.transport) return;
       const modes = live(this.game.modes);
       if (modes) { modes._points = null; if (!this.match.active) { const sp = modes.points?.().player; if (sp) modes.teleportPlayer?.(sp.pos, sp.yaw, true); } }
       this._setState('connected', '');
@@ -447,7 +473,11 @@ export class Net {
   _removePlayer(id, announce) {
     const i = this.players.findIndex((p) => p.id === id && !p.isLocal);
     const r = this.remoteById(id);
-    if (r) { r.dispose(); this.remotes.splice(this.remotes.indexOf(r), 1); }
+    if (r) {
+      r.dispose(); this.remotes.splice(this.remotes.indexOf(r), 1);
+      try { live(this.game.spells)?.forgetOwner?.(r); } catch (e) { this.game.reportError('net.spells.forget', e); }
+    }
+    this._senders.delete(id);
     if (i < 0) return;
     const [p] = this.players.splice(i, 1);
     this._toast(`「${p.name}」が退出しました`);
@@ -551,6 +581,10 @@ export class Net {
       this.game.player.hp += back;            // runs inside Player.damage before its death check
     }
     if (!(amount > 0)) return;
+    // credit is compared with RAW message damage: undo the victim's damage scaling (buffs / resistances)
+    const pl = this.game.player;
+    const sc = (Number.isFinite(pl.damageScale) ? pl.damageScale : 1) * (pl.damageTypeScale?.[e.type] ?? 1);
+    if (sc > 0) amount /= sc;
     let c = this._credit.get(src.id);
     if (!c) { c = { amount: 0, t }; this._credit.set(src.id, c); }
     if (t - c.t > CREDIT_S) c.amount = 0;

@@ -25,6 +25,7 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quater
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 const _c = new THREE.Color();
 const FWD = new THREE.Vector3(0, 0, -1);
+const SIDES = ['left', 'right'];
 const live = (s) => (s && !s.__null ? s : null);
 
 // ============================================================================================ shared visuals
@@ -67,7 +68,9 @@ export class RemoteVisuals {
   /** Called once per frame after every remote wrote its instances. */
   flush() {
     if (!this.balls) return;
-    const any = this.slots.some(Boolean);
+    // only remotes drawn with the placeholder need the instanced heads / hands / hats (2 draw calls)
+    let any = false;
+    for (let i = 0; i < this.slots.length; i++) { const r = this.slots[i]; if (r && !r.avatar) { any = true; break; } }
     this.balls.visible = this.hats.visible = any;
     if (!any) return;
     this.balls.instanceMatrix.needsUpdate = true; this.hats.instanceMatrix.needsUpdate = true;
@@ -188,6 +191,7 @@ export class RemotePlayer {
     this.slot = -1; this.robe = null; this.tag = null;
     this.models = { left: null, right: null }; this.modelIds = { left: null, right: null }; this.modelHolders = { left: null, right: null };
     this._flash = 0;
+    this._cut = false;           // died from a lethal cut: the sever system owns the body until respawn
     this._tagT = 0;
   }
 
@@ -273,7 +277,8 @@ export class RemotePlayer {
   /** Equip the held models of the remote's loadout (weapons etc. with a procedural model). */
   _syncModels() {
     const sp = live(this.game.spells);
-    for (const side of ['left', 'right']) {
+    for (let k = 0; k < 2; k++) {
+      const side = SIDES[k];
       const id = this.loadout[side];
       if (id === this.modelIds[side]) continue;
       this.modelIds[side] = id;
@@ -353,22 +358,23 @@ export class RemotePlayer {
   }
 
   _apply(A, B, f, ex) {
-    const lerp = (i) => A[i] + (B[i] - A[i]) * f;
-    this.head.set(lerp(0), lerp(1), lerp(2));
+    this.head.set(lerp(A, B, f, 0), lerp(A, B, f, 1), lerp(A, B, f, 2));
     this.headQuat.set(A[3], A[4], A[5], A[6]).slerp(_q2.set(B[3], B[4], B[5], B[6]), f);
     const L = this.hands.left, R = this.hands.right;
-    L.pos.set(lerp(7), lerp(8), lerp(9)); L.quat.set(A[10], A[11], A[12], A[13]).slerp(_q2.set(B[10], B[11], B[12], B[13]), f);
-    R.pos.set(lerp(14), lerp(15), lerp(16)); R.quat.set(A[17], A[18], A[19], A[20]).slerp(_q2.set(B[17], B[18], B[19], B[20]), f);
-    this.position.set(lerp(21), lerp(22), lerp(23));
+    L.pos.set(lerp(A, B, f, 7), lerp(A, B, f, 8), lerp(A, B, f, 9)); L.quat.set(A[10], A[11], A[12], A[13]).slerp(_q2.set(B[10], B[11], B[12], B[13]), f);
+    R.pos.set(lerp(A, B, f, 14), lerp(A, B, f, 15), lerp(A, B, f, 16)); R.quat.set(A[17], A[18], A[19], A[20]).slerp(_q2.set(B[17], B[18], B[19], B[20]), f);
+    this.position.set(lerp(A, B, f, 21), lerp(A, B, f, 22), lerp(A, B, f, 23));
     // yaw: shortest-arc lerp
     let dy = B[24] - A[24]; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2;
     this.yaw = A[24] + dy * f;
-    this.velocity.set(lerp(25), lerp(26), lerp(27));
+    this.velocity.set(lerp(A, B, f, 25), lerp(A, B, f, 26), lerp(A, B, f, 27));
     if (ex > 0) {
       this.position.addScaledVector(this.velocity, ex);
       this.head.addScaledVector(this.velocity, ex); L.pos.addScaledVector(this.velocity, ex); R.pos.addScaledVector(this.velocity, ex);
     }
-    for (const h of [L, R]) { h.aimDir.copy(FWD).applyQuaternion(h.quat); h.vel.copy(this.velocity); h.speed = this.velocity.length(); }
+    const sp = this.velocity.length();
+    L.aimDir.copy(FWD).applyQuaternion(L.quat); L.vel.copy(this.velocity); L.speed = sp;
+    R.aimDir.copy(FWD).applyQuaternion(R.quat); R.vel.copy(this.velocity); R.speed = sp;
     this.center.set(this.position.x, this.position.y + HEIGHT * 0.62, this.position.z);
   }
 
@@ -381,7 +387,9 @@ export class RemotePlayer {
     const gr = this.grips;
     this.hands.left.trigger.value = gr[0]; this.hands.left.grip.value = gr[1];
     this.hands.right.trigger.value = gr[2]; this.hands.right.grip.value = gr[3];
-    for (const h of [this.hands.left, this.hands.right]) { h.trigger.pressed = h.trigger.value > 0.5; h.grip.pressed = h.grip.value > 0.5; }
+    const hl = this.hands.left, hr = this.hands.right;
+    hl.trigger.pressed = hl.trigger.value > 0.5; hl.grip.pressed = hl.grip.value > 0.5;
+    hr.trigger.pressed = hr.trigger.value > 0.5; hr.grip.pressed = hr.grip.value > 0.5;
     // physics capsule
     if (this.body) {
       try {
@@ -400,25 +408,29 @@ export class RemotePlayer {
   }
 
   _driveAvatar(dt) {
-    const L = this.hands.left, R = this.hands.right, gr = this.grips;
-    this._av((a) => {
-      a.setVisible?.(true);
-      a.setTransform?.(this.position, this.yaw);
-      a.setVelocity?.(this.velocity);
-      a.setHead?.(this.head, this.headQuat);
-      a.setHandTargets?.(this.alive ? L : null, this.alive ? R : null);
-      if (a.setFingerPose) {
-        for (const [side, tr, gp] of [['left', gr[0], gr[1]], ['right', gr[2], gr[3]]]) {
-          const held = !!this.models[side];
-          if (held || gp > 0.3) a.setFingerPose(side, 'grip', held ? 1 : gp);
-          else if (tr > 0.3) a.setFingerPose(side, 'cast', tr);
-          else a.setFingerPose(side, 'relax', 1);
-        }
+    const L = this.hands.left, R = this.hands.right, gr = this.grips, a = this.avatar;
+    // inline try/catch instead of _av(closure): no per-frame allocation. A throwing avatar is dropped.
+    try {
+      // dead: never re-show the body (a lethal cut hid it and left flesh pieces; die() fades it out itself)
+      if (this.alive) a.setVisible?.(true);
+      if (this.alive || !this._cut) {
+        a.setTransform?.(this.position, this.yaw);
+        a.setVelocity?.(this.velocity);
+        a.setHead?.(this.head, this.headQuat);
+        a.setHandTargets?.(this.alive ? L : null, this.alive ? R : null);
+        if (a.setFingerPose) { this._finger(a, 'left', gr[0], gr[1]); this._finger(a, 'right', gr[2], gr[3]); }
+        if (a.setTint) a.setTint(0xff3020, this._flash * 0.6);
       }
-      if (a.setTint) a.setTint(0xff3020, this._flash * 0.6);
-    });
+    } catch (e) { this.game.reportError('net.avatar', e); this._avFail++; this._dropAvatar(); }
     if (this.robe) this.robe.visible = false;
     this._hideInstances();
+  }
+
+  _finger(a, side, tr, gp) {
+    const held = !!this.models[side];
+    if (held || gp > 0.3) a.setFingerPose(side, 'grip', held ? 1 : gp);
+    else if (tr > 0.3) a.setFingerPose(side, 'cast', tr);
+    else a.setFingerPose(side, 'relax', 1);
   }
 
   _hideInstances() {
@@ -452,7 +464,8 @@ export class RemotePlayer {
   }
 
   _updateHolders() {
-    for (const side of ['left', 'right']) {
+    for (let k = 0; k < 2; k++) {
+      const side = SIDES[k];
       const h = this.modelHolders[side];
       if (!h) continue;
       const show = !this.avatar && this.alive && !!this.models[side];
@@ -503,6 +516,7 @@ export class RemotePlayer {
   kill(cut = false) {
     if (!this.alive) return;
     this.alive = false; this.hp = 0;
+    this._cut = !!cut;
     if (cut) { /* sever.handleCut hid / cut the avatar */ }
     else if (this.avatar && this.avatar.die) this._av((a) => a.die());
     else if (this.avatar) this._av((a) => a.setVisible?.(false));
@@ -510,7 +524,7 @@ export class RemotePlayer {
   }
 
   _respawn() {
-    this.alive = true;
+    this.alive = true; this._cut = false;
     this.count = Math.min(this.count, 1);   // keep only the newest pose: no interpolation from the death spot
     if (this.avatar) {
       if (typeof this.avatar.respawn === 'function') this._av((a) => a.respawn());
@@ -518,5 +532,7 @@ export class RemotePlayer {
     }
   }
 }
+
+function lerp(A, B, f, i) { return A[i] + (B[i] - A[i]) * f; }
 
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }

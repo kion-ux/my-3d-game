@@ -81,6 +81,11 @@ export class Archer extends Actor {
     if (!tg) { this.stop(); return; }
     const dx = tg.position.x - this.position.x, dz = tg.position.z - this.position.z, d = Math.max(0.1, this.targetDist);
     if (this.state === 'aim') { this.stop(); this.faceTarget(tg); return; }
+    if (this.disarmed) {                                                                // no crossbow arm: kick
+      if (d > 1.1 + (tg.radius || 0.4)) this.steer(dx, dz, this.def.speed);
+      else { this.stop(); this.faceTarget(tg); if (this.cool <= 0) { this.meleeHit(tg, 6 * this.dmgScale, 4); this.cool = 1.4; } }
+      return;
+    }
     if (d < 9) { this.steer(-dx, -dz, this.def.speed * 1.25); return; }               // rushed: run
     const see = this.canSee(tg);
     if (!see) { this.steer(dx, dz, this.def.speed); return; }
@@ -99,12 +104,19 @@ export class Archer extends Actor {
     if (this.cool > 0) this.cool -= dt;
     if (this.reload > 0) { this.reload -= dt; if (this.reload <= 0) this.rig.setVisible(this.bolt, true); }
     if (this.state !== 'aim') return;
+    if (this.disarmed) { this.setState('idle'); return; }
     this.stop();
     const tg = this.target;
     if (!tg || !tg.alive) { this.setState('idle'); return; }
     this.faceTarget(tg);
     if (this.targetDist < 5) { this.setState('idle'); this.cool = 0.8; return; }       // too close: break off
     if (this.stateT >= AIM) { this._shoot(tg); this.setState('idle'); this.cool = 2.2 + Math.random() * 0.8; }
+  }
+
+  /** Losing the right arm loses the arbalest: no more aiming or bolts (it closes in and kicks instead). */
+  onLimbLost(name, limb, plane, owner) {
+    super.onLimbLost(name, limb, plane, owner);
+    if (name === 'armR') { this.disarmed = true; if (this.state === 'aim') this.setState('idle'); }
   }
 
   _muzzle(out) { return out.set(0, -0.62 * this.scale, -0.065 * this.scale).applyQuaternion(this.elR.wq).add(this.elR.wp); }

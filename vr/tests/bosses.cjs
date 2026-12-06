@@ -82,7 +82,7 @@ H.run('bosses', async () => {
       }
       // part destruction: blast the left arm core
       const p = await t.eval(() => {
-        const g = window.__game.game, T = window.__game.THREE, L = C.limbs.armL;
+        const g = window.__game.game, T = window.__game.THREE, L = C.cores.armL;
         const dyn0 = g.pieces.stats().dynamic, part0 = EV.part, cols0 = B.phys().colliders;
         const pt = new T.Vector3().copy(L.coreOff).applyQuaternion(L.coreBone.wq).add(L.coreBone.wp);
         for (let i = 0; i < 6 && L.alive; i++) g.worldFX.damage(C, 120, 'blast', g.player, pt, null);
@@ -91,9 +91,35 @@ H.run('bosses', async () => {
       });
       console.log('colossus part', JSON.stringify(p));
       H.assert(!p.alive && p.parts === 1 && p.dyn >= 5 && p.lost.includes('armL'), 'arm core destroyed -> arm detached as debris');
+      // a cut through a healthy limb (core > 50 %) on the living boss: chips the core, no sever error
+      const hc = await t.eval(() => {
+        const g = window.__game.game, T = window.__game.THREE, L = C.cores.armR, e0 = g.errors.length, hp0 = L.hp;
+        const a = L.bones[0].wp, b = L.bones[2].wp, mid = new T.Vector3().lerpVectors(a, b, 0.5);
+        const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0.1).normalize(), mid);
+        C.onCut(plane, g.player, { center: mid, radius: 2 });
+        window.__game.step(2);
+        return { errs: g.errors.slice(e0).map(String), alive: L.alive, hurt: hp0 - L.hp, limbs: C.limbs().length };
+      });
+      console.log('colossus healthy-limb cut', JSON.stringify(hc));
+      H.assert(hc.errs.length === 0 && hc.alive && hc.hurt > 0 && hc.limbs === 0, 'cut through a healthy limb hurts its core without errors');
+      // shock spam: the boss is never stunned for long and a running attack keeps going (telegraph stays honest)
+      const sh = await t.eval(() => {
+        const g = window.__game.game;
+        C.attack = null; C.cool = 99; C.stagger = 0; C._startAttack('sweep', g.player);
+        const atk = C.attack;
+        let stunS = 0, strikeT = -1, gameS = 0;          // game seconds (a slow-mo may still be running)
+        for (let i = 0; i < 72 * 3; i++) {
+          if (i % 22 === 0) g.worldFX.damage(C, 2, 'shock', g.player, C.center, null);
+          window.__game.step(1, 1 / 72); gameS += g.time.dt; if (C.stunned) stunS += g.time.dt;
+          if (strikeT < 0 && atk.done) strikeT = +gameS.toFixed(3);       // game time from wind-up start to the strike
+        }
+        return { stunnedS: +stunS.toFixed(2), gameS: +gameS.toFixed(2), strikeT, wind: atk.wind };
+      });
+      console.log('colossus shock spam', JSON.stringify(sh));
+      H.assert(sh.stunnedS <= 0.35 && sh.strikeT >= 0 && sh.strikeT <= sh.wind + 0.05, 'lightning spam cannot stun-lock the colossus (strike lands on its telegraph)');
       // rift through a weakened leg severs it
       const cut = await t.eval(() => {
-        const g = window.__game.game, T = window.__game.THREE, L = C.limbs.legR;
+        const g = window.__game.game, T = window.__game.THREE, L = C.cores.legR;
         L.hp = L.maxHp * 0.4;
         const a = L.bones[1].wp, b = L.bones[3].wp, mid = new T.Vector3().lerpVectors(a, b, 0.5);
         const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0.15).normalize(), mid);
@@ -103,6 +129,18 @@ H.run('bosses', async () => {
       });
       console.log('colossus rift sever', JSON.stringify(cut));
       H.assert(!cut.alive && cut.lost.includes('legR'), 'rift severed the weakened leg');
+      // both leg cores gone: it crawls on, the rig stays finite (no NaN pose)
+      const nl = await t.eval(() => {
+        const g = window.__game.game, T = window.__game.THREE, L = C.cores.legL;
+        const pt = new T.Vector3().copy(L.coreOff).applyQuaternion(L.coreBone.wq).add(L.coreBone.wp);
+        for (let i = 0; i < 6 && L.alive; i++) g.worldFX.damage(C, 120, 'blast', g.player, pt, null);
+        window.__game.step(30);
+        const fin = (v) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+        const hand = C.arms.find((a) => a.limb.alive);
+        return { alive: C.alive, lost: [...C.lost], legs: C.gait.legs.length, spread: C.gait.spread, pelvisY: C.pelvis.wp.y, ok: fin(C.pelvis.wp) && fin(C.headB.wp) && (!hand || fin(hand.ha.wp)) };
+      });
+      console.log('colossus no legs', JSON.stringify(nl));
+      H.assert(nl.alive && nl.legs === 0 && nl.ok && Number.isFinite(nl.spread), 'colossus without legs keeps a finite pose');
       // phase 2
       const ph = await t.eval(() => {
         const g = window.__game.game, T = window.__game.THREE;
@@ -121,15 +159,24 @@ H.run('bosses', async () => {
       const d = await t.eval(() => {
         const g = window.__game.game;
         const end0 = EV.end;
+        // summoned golems would crumble with their master and blur the per-frame rubble count: remove them first
+        for (const a of g.actors.list) if (a !== C) a.dispose();
+        g.actors.list.length = 0; g.actors.list.push(C);
         g.worldFX.damage(C, 1e5, 'blast', g.player, C.center, null);
         window.__game.step(72 * 1.5, 1 / 36);
         const mid = { listed: g.actors.list.includes(C), shattered: C._shattered };
-        window.__game.step(72 * 3, 1 / 36);
-        return { mid, listed: g.actors.list.includes(C), end: EV.end - end0, dyn: g.pieces.stats().dynamic };
+        // rubble is staggered: count stone chunks turned into pieces per frame (and log the worst frame time)
+        let maxDet = 0, worst = 0, last = C.rig.chunks.filter((c) => c.alive && c.layer === 0).length; const stone0 = last;
+        for (let i = 0; i < 72 * 3; i++) {
+          const t0 = performance.now(); window.__game.step(1, 1 / 72); worst = Math.max(worst, performance.now() - t0);
+          const d = C.rig.chunks.filter((c) => c.alive && c.layer === 0).length; maxDet = Math.max(maxDet, last - d); last = d;
+        }
+        return { mid, listed: g.actors.list.includes(C), end: EV.end - end0, dyn: g.pieces.stats().dynamic, stone0, maxDet, worstMs: +worst.toFixed(1) };
       });
       console.log('colossus death', JSON.stringify(d));
       H.assert(d.mid.listed && !d.mid.shattered, 'collapse plays before the rubble');
       H.assert(!d.listed && d.end === 1 && d.dyn > 20, 'colossus died into rubble with boss:end');
+      H.assert(d.stone0 > 20 && d.maxDet <= 16, `death rubble is staggered over several frames (max ${d.maxDet} of ${d.stone0} chunks in one frame)`);
       if (SHOTS) { await t.step(30, 1 / 36); await t.shot('boss-colossus-rubble'); }
       const after = await t.eval(() => { B.clear(); window.__game.step(5); return B.phys(); });
       console.log('physics after cleanup', JSON.stringify(after), 'baseline', JSON.stringify(base.phys));
@@ -187,9 +234,11 @@ H.run('bosses', async () => {
         H.assert(cut.n1 < cut.n0 && cut.dyn > 3 && cut.parts >= 1, 'cut severed the tail into falling debris');
         const ph = await t.eval(() => {
           const g = window.__game.game;
-          g.worldFX.damage(S, S.hp - S.maxHp * 0.45, 'blast', g.player, S.center, null);
+          const h0 = S.hp, inv = S.invulnerable, mode = S.mode, team = S.team;
+          const ap = g.worldFX.damage(S, S.hp - S.maxHp * 0.45, 'blast', g.player, S.position.clone(), null);   // head hit: body hits are scaled ×0.6 by absorb()
+          const h1 = S.hp;
           window.__game.step(72 * 2, 1 / 36);
-          return { phase: S.phase, events: EV.phase, mood: g.sky?.mood };
+          return { phase: S.phase, events: EV.phase, mood: g.sky?.mood, h0, h1, max: S.maxHp, ap, inv, mode, team };
         });
         console.log('serpent phase 2', JSON.stringify(ph));
         H.assert(ph.phase === 2 && ph.events === 1, 'serpent phase 2');

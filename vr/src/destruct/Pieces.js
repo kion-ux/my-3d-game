@@ -38,6 +38,8 @@ const TUNE = {
   fxPerFrame: 6,           // impact sounds / particles per frame
   burnCap: 140,            // simultaneously burning pieces (quest: 90)
   collapseDelay: 0.035,    // s per metre of height (bottom-up staggered release)
+  shatterBudget: 8,        // contact / damage driven shatters per frame (quest/low: 4); the rest are deferred
+  rubbleReserve: 0.25,     // fraction of static convex slots kept free for cut halves (rubble stops settling there)
 };
 const UP = new THREE.Vector3(0, 1, 0);
 const PICK_GROUPS = groups(0xffff, GROUP.TERRAIN | GROUP.STATIC | GROUP.DEBRIS | GROUP.SMALL);
@@ -90,13 +92,14 @@ class Piece {
     // bookkeeping
     this.listIndex = -1; this.dynIndex = -1;
     this.bornAt = 0; this.sleepT = 0; this.fade = 0; this.fading = false; this.queued = false; this.small = false; this.rubble = false;
+    this.breakEmitted = false; this.pendingBreak = false;
     this.lastImpactT = -9; this.lastImpact = 0; this.lastHitT = -9; this.lastHitTarget = null;
     this.qstamp = 0; this.bstamp = 0; this.cutStamp = 0; this.madeStamp = 0; this.madeSide = 0;
     this.supportA = 0; this.colorQueued = false; this._sd = 0;
     this.colorT = 0; this.spreadT = 0; this.frostQ = 0; this.charQ = 0;
   }
   /** Physics callback (after the step): queue for processing in postStep. */
-  onContactForce(impulse, other) { if (this.alive) this.sys._onContact(this, impulse, other); }
+  onContactForce(impulse, other) { if (this.alive && !this.static) this.sys._onContact(this, impulse, other); }
 }
 
 export class Pieces {
@@ -123,6 +126,10 @@ export class Pieces {
     this._sliceMs = TUNE.sliceMs;
     this._fxLeft = TUNE.fxPerFrame;
     this._fading = 0;
+    this._shatterBudget = TUNE.shatterBudget;
+    this._pendingBreaks = [];       // { p, pt, e } deferred over-budget breaks (pooled)
+    this._breakPool = [];
+    this._rubble = new Set();       // static rubble in settle order (oldest first): evicted when the static batch is full
     this._gatherStack = [];        // reusable result arrays for nested gathers
     this._gatherDepth = 0;
     const CMAX = 512;
@@ -137,11 +144,13 @@ export class Pieces {
     const name = g.qualityName;
     this.maxDynamic = q.maxDynamicPieces || 220;
     this.hq = name === 'high';
-    if (name !== 'high') { TUNE.sliceBudget = name === 'low' ? 16 : 24; TUNE.sliceMs = name === 'low' ? 2 : 3; TUNE.burnCap = name === 'low' ? 60 : 90; }
+    if (name !== 'high') { TUNE.sliceBudget = name === 'low' ? 16 : 24; TUNE.sliceMs = name === 'low' ? 2 : 3; TUNE.burnCap = name === 'low' ? 60 : 90; TUNE.shatterBudget = 4; }
     this._sliceBudget = TUNE.sliceBudget; this._sliceMs = TUNE.sliceMs;
+    const staticSlots = name === 'high' ? 1024 : name === 'low' ? 512 : 768;
+    this._rubbleReserve = Math.round(staticSlots * TUNE.rubbleReserve);
     this.renderer.init(scene, {
       staticInstances: name === 'low' ? 3072 : 4096,
-      staticSlots: name === 'high' ? 1024 : name === 'low' ? 512 : 768,
+      staticSlots,
       dynamicInstances: this.maxDynamic + 160,
       dynamicSlots: q.maxDebrisSlots || 340,
     });
@@ -174,6 +183,7 @@ export class Pieces {
     } catch (e) { this.game.reportError?.('pieces prewarm', e); }
     this._silent = false;
     this._budget = TUNE.convBudget; this._sliceBudget = TUNE.sliceBudget; this._sliceMs = TUNE.sliceMs; this._fxLeft = TUNE.fxPerFrame;
+    this._shatterBudget = TUNE.shatterBudget;
   }
 
   // ================================================================== creation
@@ -213,8 +223,15 @@ export class Pieces {
     if (!ph?.world || ph.dead) return null;
     const isHull = kind === 'hull';
     const mat = this._material(opts.material);
-    // capacity: dynamic spawns may evict old debris; static spawns fall back to the dynamic batch
+    // capacity: dynamic spawns evict old debris (never parked in the static batch while room can be made);
+    // static spawns evict the oldest rubble; a static hull that still finds no static slot spawns as debris
+    // (static pieces never take dynamic convex slots for good); static boxes fall back to the dynamic batch.
     const r = this.renderer;
+    if (isStatic && !r.canHold(0, isHull)) {
+      this._evictRubble(isHull);
+      if (isHull && !r.canHold(0, true)) isStatic = false;
+    }
+    if (!isStatic && !r.canHold(1, isHull)) this._makeRoom(isHull);
     if (!r.canHold(isStatic ? 0 : 1, isHull) && !r.canHold(isStatic ? 1 : 0, isHull)) {
       if (!this._makeRoom(isHull)) { this._warnOnce('full', '[pieces] render capacity exhausted'); return null; }
     }
@@ -290,6 +307,7 @@ export class Pieces {
   _destroy(p) {
     if (!p.alive) return;
     p.alive = false;
+    if (p.rubble) this._rubble.delete(p);
     if (p.static) this._leaveStatic(p);
     else this._dynRemove(p);
     if (p.fading) { this._fading--; p.fading = false; p.fade = 0; }
@@ -371,6 +389,7 @@ export class Pieces {
     if (!p.alive || !p.static) return;
     this._budget--;
     this._leaveStatic(p);
+    if (p.rubble) this._rubble.delete(p);
     p.static = false; p.rubble = false; p.grounded = false;
     p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     p.body.setLinearDamping(0.02); p.body.setAngularDamping(0.12);
@@ -379,15 +398,19 @@ export class Pieces {
     this._capOne();
     p.dynIndex = this.dyn.length; this.dyn.push(p);
     p.sleepT = 0; p.bornAt = this.game.time.now;
+    // moving pieces must not stay in the static batch (its whole matrix texture would re-upload every frame)
+    const hull = p.shapeKind === 'hull';
+    if (!this.renderer.canHold(1, hull)) this._makeRoom(hull, 1, p);
     this.renderer.transfer(p, 1);
     if (impulse) this._applyImpulse(p, impulse, point);
   }
 
   /** Dynamic -> static rubble (long-sleeping debris; keeps the world persistent and the dynamic budget free). */
   _toRubble(p) {
-    if (!p.alive || p.static) return;
+    if (!p.alive || p.static || p.fading || !p.body) return;
     this._dynRemove(p);
     p.static = true; p.rubble = true; p.structure = null;
+    this._rubble.add(p);
     p.body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
     p.collider.setCollisionGroups(COLLIDE.staticPiece);
     p.collider.setActiveEvents(RAPIER.ActiveEvents.NONE);
@@ -758,8 +781,9 @@ export class Pieces {
       this._computeGround(p);
       if (wasGrounded && p.gref - gref > 0.3) {
         // the ground rose into the piece (earth pillar): launch it
+        const rise = p.gref - gref;
         p.gref = gref;
-        _imp.set(0, Math.min(8, (p.gref - gref) * 6 + 3) * p.mass, 0);
+        _imp.set(0, Math.min(8, rise * 6 + 3) * p.mass, 0);
         this.makeDynamic(p, _imp, null, { key: 0 });
         continue;
       }
@@ -849,6 +873,7 @@ export class Pieces {
 
   _knockLoose(p, imp, point, key = 0) {
     if (!p.alive || !p.static) return;
+    if (p.queued) { this.makeDynamic(p, imp, null, { key }); return; }   // already on its way: no repeat event / fx
     this._emitBreak({ piece: p, point: point ? point.clone() : p.position.clone() });
     this._fx(p.material.fx.burst, p.material.fx.brk, p.position, Math.min(1.5, 0.4 + p.radius * 0.5), 0.6);
     this.makeDynamic(p, imp, null, { key });
@@ -880,7 +905,37 @@ export class Pieces {
     if (!p.alive) return;
     const m = p.material;
     if (m.sound === 'leaf' || p.volume < 0.012) { this._crumble(p, point); return; }
+    // per-frame shatter budget (a blast at a building base must not shatter dozens of pieces in one frame)
+    if (this._shatterBudget <= 0) {
+      // moving debris while the dynamic cap is saturated: dust instead of more fragments
+      if (!p.static && this.dyn.length - this._fading >= this.maxDynamic) { this._crumble(p, point); return; }
+      this._deferBreak(p, point, energy);       // hp stays <= 0: a later hit also finishes it
+      return;
+    }
+    this._shatterBudget--;
     this.shatter(p, point || p.position, Math.max(energy, 40));
+  }
+
+  _deferBreak(p, point, energy) {
+    if (p.pendingBreak || this._pendingBreaks.length >= 64) return;
+    const e = this._breakPool.pop() || { p: null, pt: new THREE.Vector3(), e: 0 };
+    e.p = p; e.pt.copy(point || p.position); e.e = energy;
+    p.pendingBreak = true;
+    this._pendingBreaks.push(e);
+  }
+
+  /** Deferred breaks first (oldest first), within this frame's shatter budget. */
+  _processPendingBreaks() {
+    const q = this._pendingBreaks;
+    let i = 0;
+    while (i < q.length && this._shatterBudget > 0) {
+      const e = q[i++], p = e.p;
+      e.p = null; this._breakPool.push(e);
+      if (!p.alive) continue;
+      p.pendingBreak = false;
+      if (p.hp <= 0) this._break(p, e.pt, e.e);
+    }
+    if (i > 0) { q.copyWithin(0, i); q.length -= i; }
   }
 
   /** Remove with a particle burst (too small to fragment). */
@@ -909,7 +964,7 @@ export class Pieces {
     }
     const frags = CV.shatterShape(shape, center, n, Math.random, { minVolume: CV.MIN_VOLUME, minThickness: 0.03 });
     if (frags.length < 2) { this._crumble(p, point); return []; }
-    this._makeRoom(true, frags.length);
+    this._makeRoom(true, frags.length, p);
     if (!p.alive || (!p.static && !p.body)) return [];   // making room can evict the very piece being shattered
     // inherited motion
     let vx = 0, vy = 0, vz = 0;
@@ -1025,7 +1080,8 @@ export class Pieces {
       // it would key the severed part in place)
       this._fx(m.fx.burst, null, cutPt, 0.3, 0);
     }
-    this._makeRoom(true, res.pos && res.neg ? 2 : 1);
+    this._makeRoom(true, res.pos && res.neg ? 2 : 1, p);
+    if (!p.alive || (!p.static && !p.body)) return true;    // defensive: making room never evicts p (except arg)
     const wasStatic = p.static;
     const P0 = p.position.clone(), Q0 = p.quaternion.clone();
     const pMinY = p.aabb[1];
@@ -1302,7 +1358,12 @@ export class Pieces {
     if (sound && volume > 0) g.audio?.play?.(sound, pos, { volume, pitch: 0.9 + Math.random() * 0.2 });
   }
 
-  _emitBreak(ev) { if (!this._silent) this.game.events?.emit?.('piece:break', ev); }
+  _emitBreak(ev) {
+    if (this._silent) return;
+    const p = ev.piece;
+    if (p) { if (p.breakEmitted) return; p.breakEmitted = true; }      // one 'piece:break' per piece
+    this.game.events?.emit?.('piece:break', ev);
+  }
 
   _markColor(p) {
     if (p.colorQueued) return;
@@ -1312,28 +1373,52 @@ export class Pieces {
 
   // ================================================================== caps
   /** Make room in the dynamic batch for `count` new hull (or box) pieces by settling / evicting debris. */
-  _makeRoom(isHull, count = 1) {
+  /** `except`: a piece that must not be evicted (the one being cut / shattered). Fading pieces go first. */
+  _makeRoom(isHull, count = 1, except = null) {
     const r = this.renderer;
     for (let guard = 0; guard < count + 8; guard++) {
       const st = r.stats();
       const free = isHull ? Math.min(st.dynFree, st.dynSlotsFree) : st.dynFree;
       if (free >= count) return true;
-      const v = this._worstDebris(isHull);
+      const v = this._worstDebris(isHull, except, true);
       if (!v) return r.canHold(0, isHull) || r.canHold(1, isHull);
-      if (v.body.isSleeping() && !v.small && r.canHold(0, v.shapeKind === 'hull')) this._toRubble(v);
-      else { this.game.particles?.burst?.('dustPuff', v.position, 0.4); this._destroy(v); }
+      if (!v.fading && !v.small && v.volume >= TUNE.rubbleMinVolume && v.body.isSleeping() && this._canRubble(v)) this._toRubble(v);
+      else { if (!v.fading) this.game.particles?.burst?.('dustPuff', v.position, 0.4); this._destroy(v); }
     }
     return r.canHold(1, isHull);
   }
 
-  _worstDebris(needHull) {
+  /** Room for one more rubble piece in the static batch, keeping a reserve of convex slots for cut halves. */
+  _canRubble(p) {
+    const b = this.renderer.batches[0];
+    if (!b) return false;
+    if (p.shapeKind !== 'hull') return b.nFreeInst > 64;
+    return b.nFreeInst > 64 && b.nFreeSlot > (this._rubbleReserve || 0);
+  }
+
+  /** Static batch full: remove the oldest settled rubble (dust puff) until a piece of this kind fits. */
+  _evictRubble(isHull) {
+    const r = this.renderer;
+    let n = 0;
+    for (const q of this._rubble) {
+      if (r.canHold(0, isHull) || n >= 4) break;
+      if (!q.alive || !q.rubble || !q.static) { this._rubble.delete(q); continue; }
+      if (q.structure || q.rb !== 0 || (isHull && q.rs < 0) || (q.combatant && q.combatant.alive)) continue;
+      if (!this._silent) this.game.particles?.burst?.('dustPuff', q.position, Math.min(1, 0.3 + q.radius));
+      this._destroy(q);
+      n++;
+    }
+    return r.canHold(0, isHull);
+  }
+
+  _worstDebris(needHull, except = null, fadingFirst = false) {
     const pp = this.game.player?.position, now = this.game.time.now;
     let best = null, bs = -Infinity;
     for (let i = 0; i < this.dyn.length; i++) {
       const p = this.dyn[i];
-      if (p.heldBy || (p.combatant && p.combatant.alive)) continue;
+      if (p === except || p.heldBy || (p.combatant && p.combatant.alive)) continue;
       if (needHull && p.rs < 0) continue;
-      const s = this._evictScore(p, pp, now);
+      const s = this._evictScore(p, pp, now) + (fadingFirst && p.fading ? 2000 : 0);
       if (s > bs) { bs = s; best = p; }
     }
     return best;
@@ -1354,7 +1439,7 @@ export class Pieces {
     for (let i = this.dyn.length - 1; i >= 0 && left > 0; i--) {
       const p = this.dyn[i];
       if (p.fading || p.heldBy || p.small || p.burning > 0 || (p.combatant && p.combatant.alive)) continue;
-      if (p.volume >= TUNE.rubbleMinVolume && p.body.isSleeping() && this.renderer.canHold(0, p.shapeKind === 'hull')) { this._toRubble(p); left--; }
+      if (p.volume >= TUNE.rubbleMinVolume && p.body.isSleeping() && this._canRubble(p)) { this._toRubble(p); left--; }
     }
     // 2) shrink-out the worst-scored debris
     while (left > 0) {
@@ -1376,7 +1461,7 @@ export class Pieces {
     if (this.dyn.length - this._fading < this.maxDynamic) return;
     const v = this._worstDebris(false);
     if (!v || v.fading) return;
-    if (v.body.isSleeping() && !v.small && v.volume >= TUNE.rubbleMinVolume && this.renderer.canHold(0, v.shapeKind === 'hull')) this._toRubble(v);
+    if (v.body.isSleeping() && !v.small && v.volume >= TUNE.rubbleMinVolume && this._canRubble(v)) this._toRubble(v);
     else this._startFade(v);
   }
 
@@ -1392,6 +1477,7 @@ export class Pieces {
   postStep(dt) {
     const g = this.game, now = g.time.now;
     this.renderer.uTime.value = now;
+    if (this._pendingBreaks.length) this._processPendingBreaks();
     if (this._cN) this._processContacts();
     if (this._pendingCuts.length) this._processPendingCuts();
     this._processQueue();
@@ -1422,7 +1508,7 @@ export class Pieces {
       if (b.isSleeping()) {
         p.sleepT += dt;
         if (p.sleepT > TUNE.rubbleAfter && rubbleLeft > 0 && !p.heldBy && !p.small && p.burning <= 0 && p.volume >= TUNE.rubbleMinVolume
-          && !(p.combatant && p.combatant.alive) && r.canHold(0, p.shapeKind === 'hull')) { this._toRubble(p); rubbleLeft--; }
+          && !(p.combatant && p.combatant.alive) && this._canRubble(p)) { this._toRubble(p); rubbleLeft--; }
         continue;
       }
       p.sleepT = 0;
@@ -1441,6 +1527,7 @@ export class Pieces {
     this._sliceBudget = TUNE.sliceBudget;
     this._sliceMs = TUNE.sliceMs;
     this._fxLeft = TUNE.fxPerFrame;
+    this._shatterBudget = TUNE.shatterBudget;
   }
 
   _updateElements(dt) {
@@ -1508,11 +1595,13 @@ export class Pieces {
     p.burning = 0;
     g.particles?.burst?.('smokePlume', pos, Math.min(1.6, 0.5 + p.radius));
     g.particles?.burst?.('emberShower', pos, Math.min(1.2, 0.4 + p.radius * 0.5));
-    if (p.static) this._emitBreak({ piece: p, point: pos });
     if (p.volume > 0.02 && p.material.sound !== 'leaf') {
-      const frags = this.shatter(p, pos, 20);
+      const frags = this.shatter(p, pos, 20);            // emits 'piece:break' itself for static pieces
       for (const f of frags) { f.char = 1; f.hp = Math.min(f.hp, 20); this._markColor(f); }
-    } else this._destroy(p);
+    } else {
+      if (p.static) this._emitBreak({ piece: p, point: pos });
+      this._destroy(p);
+    }
   }
 
   // ================================================================== misc API
@@ -1531,6 +1620,9 @@ export class Pieces {
     this._queue.length = 0;
     this._dirtyStructs.clear();
     this._pendingCuts.length = 0;
+    for (const e of this._pendingBreaks) { e.p = null; this._breakPool.push(e); }
+    this._pendingBreaks.length = 0;
+    this._rubble.clear();
     for (const s of this.structures) s.pieces.clear();
     this.structures.clear();
     for (let i = 0; i < this._cN; i++) { this._cP[i] = null; this._cO[i] = null; }

@@ -130,6 +130,9 @@ const enemy = (type, extra = {}) => ({ type, team: 'enemy', status: {}, ...extra
   // credited via summon / thrown; golem toss hidden achievement
   g.events.emit('kill', { target: enemy('wisp'), source: { type: 'golem', thrower: g.player }, type: 'impact', actorType: 'wisp' });
   ok(p.stats.thrownKills === 1 && p.save.achievements.golem_toss, 'thrown golem kills wisp');
+  // real engine path: the thrower is the damage source, the thrown object rides along as `via`
+  g.events.emit('kill', { target: enemy('wisp'), source: g.player, via: { type: 'golem', thrower: g.player }, type: 'impact', actorType: 'wisp' });
+  ok(p.stats.thrownKills === 2, 'thrown kill credited via e.via');
   g.events.emit('kill', { target: enemy('golem'), source: { type: 'guardian', summoner: g.player }, actorType: 'golem' });
   ok(p.stats.summonKills === 1, 'summon kill credited');
   // wet shock
@@ -154,8 +157,17 @@ const enemy = (type, extra = {}) => ({ type, team: 'enemy', status: {}, ...extra
   ok(p.save.tutorialDone && p.save.achievements.tutorial, 'tutorialDone');
   p.note('challenge', { id: 'wrecker', medal: 'gold', score: 9000 });
   ok(p.record('challenge:wrecker:medal') === 3 && p.record('challenge:wrecker:score') === 9000 && p.save.achievements.challenge_gold, 'challenge');
+  // failed / medal-less runs and lower-is-better times never write a '最高点' score record
+  p.note('challenge', { id: 'colossus', medal: null, score: 300 });
+  p.note('challenge', { id: 'colossus2', medal: 'gold', score: 120, lowerIsBetter: true });
+  ok(p.record('challenge:colossus:score') == null && p.record('challenge:colossus2:score') == null, 'no bogus challenge score record');
   p.note('someCustomFact', { a: 1 });
   ok(p.stats.notes.someCustomFact === 1, 'custom note counted');
+  // hard landing: judged after the fall damage, so a fatal landing does not count
+  g.events.emit('player:land', { player: g.player, speed: 30 }); g.player.alive = false; p.update(0.016); g.player.alive = true;
+  ok(!p.save.achievements.hard_landing, 'fatal landing is not survived');
+  g.events.emit('player:land', { player: g.player, speed: 22 }); p.update(0.016);
+  ok(p.save.achievements.hard_landing, 'hard_landing after surviving');
   g.events.emit('ward:parry', { owner: g.player, projectile: { type: 'boulder' } });
   ok(p.save.achievements.parry_boulder && p.stats.parries === 1, 'parry boulder');
   // duel: tools only

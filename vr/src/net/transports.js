@@ -3,7 +3,7 @@
 //   t.onConnect(peerId)            host: a guest's channel opened
 //   t.onData(peerId, string)       a message arrived (raw string; Net validates it)
 //   t.onDisconnect(peerId)         a channel closed (guest side: peerId = host id)
-//   t.onError(kind, err)           kind: 'taken' | 'unavailable' | 'network' | 'browser' | 'fatal'
+//   t.onError(kind, err)           kind: 'taken' | 'unavailable' | 'p2p' (join: connect timeout) | 'network' | 'browser' | 'fatal'
 //   await t.host(code) -> myId     become the host of a room (id = hostPeerId(code))
 //   await t.join(code) -> myId     connect to the host of a room
 //   t.send(peerId, string)         t.drop(peerId) (host: kick a guest)   t.close()
@@ -184,7 +184,8 @@ export class PeerTransport extends BaseTransport {
       let settled = false;
       const conn = this.peer.connect(this.hostId, CONN_OPTS);
       const fail = (kind, msg) => { if (settled) return; settled = true; clearTimeout(timer); this.onError = prevErr; reject(Object.assign(new Error(msg), { kind })); };
-      const timer = setTimeout(() => fail('unavailable', 'connect timeout'), 15000);
+      // broker + host reachable but no data channel (strict NAT / firewall): not a wrong code
+      const timer = setTimeout(() => fail('p2p', 'connect timeout'), 15000);
       const prevErr = this.onError;
       this.onError = (kind, err) => { if (!settled) fail(kind, err?.message || kind); else prevErr(kind, err); };
       conn.on('open', () => {

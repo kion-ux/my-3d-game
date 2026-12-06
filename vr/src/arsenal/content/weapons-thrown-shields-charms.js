@@ -413,7 +413,9 @@ const fortBase = shield({
       const e = ars.entities.find(FORT.key, ctx.owner);
       if (e && e.data.mode !== 'return') {
         if (e.data.piece && pieceAlive(e.data.piece)) { g.pieces.remove(e.data.piece); e.data.piece = null; }
-        if (e.data.p && e.data.p.alive) { e.pos.copy(e.data.p.pos); e.data.p.alive = false; }
+        const fp = fortProj(e.data);
+        if (fp) { e.pos.copy(fp.pos); fp.alive = false; }
+        e.data.p = null;
         e.data.mode = 'return'; e.data.hits.length = 0;
         burst(g, 'dustPuff', e.pos, 0.6);
         g.audio?.play?.('whoosh', e.pos, { volume: 0.8, pitch: 1.5 });
@@ -453,8 +455,9 @@ function fortSpawn(ctx, pl) {
     if (hand?.haptic && ent.ctx.local) hand.haptic(0.8, 80);
   };
   _v.copy(pl.dir).multiplyScalar(pl.power);
+  const token = { fort: 1 };                                          // pooled slot identity (see fortProj)
   const p = P.spawn('custom', pl.origin, _v, ctx.owner, {
-    style: 'disc', radius: 0.45, size: 0.45, gravity: 0.6, damage: 16, dmgType: 'impact', life: 3, spin: 8,
+    data: token, style: 'disc', radius: 0.45, size: 0.45, gravity: 0.6, damage: 16, dmgType: 'impact', life: 3, spin: 8,
     color: '#e8d8a0', haloColor: '#fff0c0', emissive: 0.3, trail: { color: '#e8d8a0', width: 0.04 }, hitSound: 'stone_hit',
     onHit(pr, hit) {
       if (hit.kind === 'expire') { if (ent && ent.data.mode === 'fly') { ent.data.mode = 'return'; ent.pos.copy(pr.pos); } return undefined; }
@@ -467,20 +470,23 @@ function fortSpawn(ctx, pl) {
   if (p) p.authority = ctx.authority !== false;
   ent = ars.entities.spawn(fctx, {
     key: FORT.key, cap: 1, life: 8, pos: pl.origin,
-    data: { mode: 'fly', p, piece: null, hits: [] },
+    data: { mode: 'fly', p, token, piece: null, hits: [] },
     update: fortUpdate,
     end(e) {
       const d = e.data;
       if (d.piece && pieceAlive(d.piece)) { try { g.pieces.remove(d.piece); } catch (err) { g.reportError?.('fort', err); } }
-      if (d.p && d.p.alive) d.p.alive = false;
+      const fp = fortProj(d); if (fp) fp.alive = false;
+      d.p = null;
       e.ctx.state.out = false;
     },
   });
   if (!ent) ctx.state.out = false;
 }
+// The fort's own projectile, or null once its pooled slot was freed (and maybe reused by another projectile).
+function fortProj(d) { const p = d.p; return p && p.alive && p.data === d.token ? p : null; }
 function fortUpdate(e, dt) {
   const d = e.data, g = e.ctx.game;
-  if (d.mode === 'fly') { if (d.p && d.p.alive) e.pos.copy(d.p.pos); else if (!d.p) return false; return true; }
+  if (d.mode === 'fly') { const fp = fortProj(d); if (fp) e.pos.copy(fp.pos); else if (!d.p) return false; return true; }
   if (d.mode === 'wall') {
     if (!pieceAlive(d.piece)) return false;
     return true;
@@ -720,7 +726,15 @@ const halo = {
   id: 'rubble_halo',
   costMode: 'cast',
   equip(ctx) { ctx.state.on = false; },
-  unequip(ctx) { heldPose(ctx, 0); },
+  unequip(ctx) {
+    // swapped away while the halo runs: update() will not see the buff end, so book the cooldown now
+    // (remaining buff time + 30 s). The caster keeps it per entry id and restores it on re-equip.
+    if (ctx.state.on) {
+      const b = arsenalOf(ctx.game)?.buffs?.get?.(ctx.owner, 'rubble_halo');
+      ctx.state.on = false; startCooldown(ctx, (b ? Math.max(0, b.left || 0) : 0) + HALO.cooldown);
+    }
+    heldPose(ctx, 0);
+  },
   press(ctx) {
     const ars = arsenalOf(ctx.game);
     if (!ars) return;

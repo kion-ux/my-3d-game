@@ -266,18 +266,19 @@ export class SynthKit {
     const g = this._gain();
     this._adsr(g.gain, t, o.attack ?? 0.04, vel * 0.26, 0.4, 0.8, t + dur, rel);
     const nodes = [osc, lfo, lg, g];
-    let src = osc;
+    const src = osc;
     if (o.cut) { const lp = this._filter('lowpass', o.cut, 0.9); osc.connect(lp); lp.connect(g); nodes.push(lp); } else osc.connect(g);
     // breath: band-passed noise chiff at the attack + a faint sustained air
     if ((o.breath ?? 1) > 0) {
-      const n = this._noise(t, stop), bp = this._filter('bandpass', Math.min(8000, f * 2.2), 2.2), ng = this._gain();
+      // looping noise: a one-shot 2 s buffer started at a random offset would run out mid-note
+      const n = this._noise(t, stop, true), bp = this._filter('bandpass', Math.min(8000, f * 2.2), 2.2), ng = this._gain();
       const b = (o.breath ?? 1) * vel;
       ng.gain.setValueAtTime(0, t);
       ng.gain.linearRampToValueAtTime(b * 0.09, t + 0.015);
       ng.gain.setTargetAtTime(b * 0.018, t + 0.015, 0.05);
       ng.gain.setTargetAtTime(0, t + dur, rel / 6);
       n.connect(bp); bp.connect(ng); ng.connect(dest);
-      nodes.push(n, bp, ng); src = n;
+      nodes.push(n, bp, ng);   // cleanup stays keyed to the oscillator, which runs until `stop`
     }
     g.connect(dest);
     this._cleanup(src, nodes, tr);

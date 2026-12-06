@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {
   bow, gun, makeModel, kit, desktop, tracked, gripPoint, gripDir, heldPose, show, arsenalOf, burst, glow, hapticPulse,
-  ready, clamp, clamp01, lerp,
+  ready, clamp, clamp01, lerp, overlapsPlayer,
 } from '../lib/index.js';
 
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -313,6 +313,9 @@ const frostBow = {
               _d.copy(n).addScaledVector(_b, Math.tan(tilt)).normalize();
               _qa.setFromUnitVectors(Y, _d);
               _p.copy(base).addScaledVector(n, 0.03).addScaledVector(_d, h * 0.5 - 0.1);
+              // never encase the shooter: skip a pillar whose (tilt-widened) bounds touch the player capsule
+              const wide = 0.5 + h * Math.abs(Math.sin(tilt));
+              if (overlapsPlayer(g, _p, _sz.set(wide, h, wide), 0.1)) continue;
               const sp = g.pieces.spawnBox({ pos: _p.clone(), size: _sz.set(0.5, h, 0.5), quat: _qa.clone(), material: 'ice', static: true });
               if (sp) list.push(sp);
             }
@@ -365,9 +368,10 @@ const thunderBow = {
       if (d < 0.8 || !p) return;
       const g = ctx.game, ars = arsenalOf(g); if (!ars) return;
       ars.entities.spawn(ctx, {
-        key: 'thunder_wake', cap: 4, life: 3, pos: p.pos, data: { p, last: 0, n: 0, hit: [] },
+        key: 'thunder_wake', cap: 4, life: 3, pos: p.pos, data: { p, seed: p.seed, last: 0, n: 0, hit: [] },
         update(e) {
-          const pr = e.data.p; if (!pr || !pr.alive) return false;
+          // p.seed is re-rolled on every pooled spawn: a changed seed means the slot now holds another projectile
+          const pr = e.data.p; if (!pr || !pr.alive || pr.seed !== e.data.seed) return false;
           e.pos.copy(pr.pos);
           while (pr.travelled - e.data.last >= TT.step && e.data.n < TT.max) {
             e.data.last += TT.step; e.data.n++;

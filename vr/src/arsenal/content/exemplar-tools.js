@@ -114,7 +114,7 @@ const trowel = {
   model: makeModel((b) => {
     b.paint('#6a4a2a', 0, 0.15).grip({ length: 0.11, r: 0.016, z: 0.03 });
     b.paint('#c8a060', 0, 0.9).rod([0, 0, -0.03], [0, 0.03, -0.06], 0.006, 0.006, 6);          // brass neck
-    b.paint('#e2b86b', 0.1, 1).box(0.09, 0.006, 0.15, [0, 0.03, -0.13]);                         // blade
+    b.paint('#e2b86b', 0.05, 0.72).rbox(0.09, 0.006, 0.15, 0.12, [0, 0.03, -0.13]);              // blade (slightly dished: no flat white card)
     b.paint('#fff0c0', 0.9, 0.6).box(0.092, 0.003, 0.004, [0, 0.03, -0.205]);                   // glowing edge
   }),
 };

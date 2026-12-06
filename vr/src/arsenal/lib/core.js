@@ -11,6 +11,7 @@ export { kit, colorOf };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
+const _m4 = new THREE.Matrix4(), _zero = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0), _negZ = new THREE.Vector3(0, 0, -1);
 const _combat = [];
 
@@ -201,7 +202,7 @@ function holdFrame(def, left) {
       pos: new THREE.Vector3(p[0], p[1], p[2]),
       quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2])).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw * sx)),
     });
-    f = { off, right: mk(1), left: def.mirrorLeft ? mk(-1) : null };
+    f = { off, aim: off.yaw !== undefined, right: mk(1), left: def.mirrorLeft ? mk(-1) : null };
     f.left = f.left || f.right;
     Object.defineProperty(def, '_holdFrame', { value: f, writable: true, configurable: true, enumerable: false });
   }
@@ -229,7 +230,13 @@ export function gripPose(ctx, outPos, outQuat) {
     if (a.push) outPos.addScaledVector(_c.set(0, 0, -1).applyQuaternion(outQuat), a.push);
   }
   const hf = holdFrame(ctx.def, ctx.side === 'left');
-  if (hf) { outPos.add(_c.copy(hf.pos).applyQuaternion(outQuat)); outQuat.multiply(hf.quat); }
+  if (hf) {
+    // AIM_HOLD turns a grip into the target-ray frame. AI stand-in hands (VirtualHand: quat == aimQuat, no grip)
+    // already are that frame: use the aim itself so their muzzle / string points stay on the shot ray.
+    if (hf.aim && h.aimQuat && h.aimQuat !== h.quat && h.quat.angleTo(h.aimQuat) < 0.01 && !(a && a.on)) {
+      _m4.lookAt(_zero, h.aimDir, _up); outQuat.setFromRotationMatrix(_m4);
+    } else { outPos.add(_c.copy(hf.pos).applyQuaternion(outQuat)); outQuat.multiply(hf.quat); }
+  }
   return outPos;
 }
 /** Grip-space point -> world (with the swing animation). */

@@ -215,7 +215,7 @@ const shuriken = {
   model: makeModel((b) => {
     for (let i = 0; i < 3; i++) {
       const f = (i - 1) * 0.36, a = 0.3 + i * 0.25, x = (i - 1) * 0.0062;
-      const y = Math.sin(f) * 0.06, z = -0.03 - Math.cos(f) * 0.06;
+      const y = Math.sin(f) * 0.06 + 0.006, z = -0.037 - Math.cos(f) * 0.06;
       b.paint('#ff8fb0', 0.35, 0.8);
       b.box(0.006, 0.09, 0.02, [x, y, z], [a, 0, 0]); b.box(0.006, 0.02, 0.09, [x, y, z], [a, 0, 0]);
       b.box(0.006, 0.065, 0.02, [x, y, z], [a + Math.PI / 4, 0, 0]); b.box(0.006, 0.02, 0.065, [x, y, z], [a + Math.PI / 4, 0, 0]);

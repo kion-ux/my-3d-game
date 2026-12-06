@@ -145,7 +145,7 @@ export class Sever {
     const parent = PART_PARENT[part];
     if (parent && avatar.partBounds(parent, _sph)) distalSign = plane.distanceToPoint(_sph.center) >= 0 ? -1 : 1;
     else if (avatar.partBounds(chain[chain.length - 1], _sph)) distalSign = plane.distanceToPoint(_sph.center) >= 0 ? 1 : -1;
-    const ok = avatar.sever(part, plane);
+    const ok = avatar.sever(part, plane, { seared: this.mode === 'magic' });
     if (!ok) return null;
     const ids = new Set(chain.map((p) => names.indexOf(p)));
     const sub = filterParts(baked, ids);

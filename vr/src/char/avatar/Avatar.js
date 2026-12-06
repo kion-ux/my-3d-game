@@ -143,7 +143,7 @@ export class Avatar {
   _buildLod0() {
     const A = this.asset, tier = this.mgr.tier, list = [];
     for (const kind of ['skin', 'cloth', 'face', 'hair']) {
-      const mat = makeMaterial(kind, A.tex, tier, this.uniforms, this.mgr.a2c);
+      const mat = makeMaterial(kind, A.tex, tier, this.uniforms, this.mgr.a2c, { mouth: (kind === 'skin' || kind === 'face') && !!A.geo[kind].attributes._mouth });
       this.mats.push(mat);
       list.push(this._mesh(A.geo[kind], mat, `lod0-${kind}`));
     }
@@ -336,8 +336,9 @@ export class Avatar {
   /**
    * The live avatar loses everything beyond the plane along the limb chain of `part` (arm / leg parts, 'head').
    * The plane is kept in bind space (= fixed to the bones) and a cap is drawn on the stump.
+   * opts.seared: the cut was a searing 'magic' cut (charred cap instead of flesh).
    */
-  sever(part, planeWorld) {
+  sever(part, planeWorld, opts = null) {
     const pi = PARTS.indexOf(part), chain = pi < 0 ? -1 : CHAIN_OF_PART[pi];
     if (!this.loaded || chain < 0 || !planeWorld) return false;
     const parts = CHAINS[chain], A = this.asset, seg = A.partSeg;
@@ -374,7 +375,7 @@ export class Avatar {
     // stump cap on the cut bone
     const old = this._stumps[chain];
     if (old) { old.parent?.remove(old); old.geometry.dispose(); this._stumps[chain] = null; }
-    const cap = buildStump(A, chain, u, [A.head[bi * 3], A.head[bi * 3 + 1], A.head[bi * 3 + 2]]);
+    const cap = buildStump(A, chain, u, [A.head[bi * 3], A.head[bi * 3 + 1], A.head[bi * 3 + 2]], parts[cross], { seared: !!opts?.seared });
     if (cap) { bone.add(cap); this._stumps[chain] = cap; }
     if (chain < 2) this.grips[chain === 0 ? 'left' : 'right'].visible = false;
     return true;

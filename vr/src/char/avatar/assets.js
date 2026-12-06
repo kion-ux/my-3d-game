@@ -196,6 +196,90 @@ export class CharAsset {
     this._skeleton = null;
     this._buildFrames();
     this._buildParts();
+    try { this._fixMouth(); } catch (e) { console.warn(`[avatars] ${this.id}: mouth fix skipped`, e); }
+  }
+
+  /**
+   * Mouth interior, once per asset (bind space, before the first upload):
+   *  - the tongue follows the jaw in the open-mouth expressions (the source tongue does not move with the
+   *    'mouth-open' unit, so it ended up as a pink slab in front of the upper teeth): its morph deltas are the rigid
+   *    motion (rotation in the sagittal plane + translation) fitted to the lower teeth of the same morph;
+   *  - per-vertex mouth occlusion `_mouth` (0 = open air .. 1 = black) for the face (teeth deeper in the mouth are
+   *    darker, the tongue more) and for the skin's mouth cavity (UV island of the base mesh + behind the incisors).
+   */
+  _fixMouth() {
+    const face = this.geo.face, skin = this.geo.skin;
+    const fa = face.attributes, uv = fa.uv.array, pos = fa.position.array, si = fa.skinIndex.array, sw = fa.skinWeight.array;
+    const n = fa.position.count, jaw = this.idx.Jaw;
+    const kind = new Uint8Array(n);                     // 0 eye, 1 upper teeth, 2 lower teeth, 3 tongue
+    let zF = -Infinity, yLo = Infinity, yHi = -Infinity;
+    for (let v = 0; v < n; v++) {
+      const u = uv[v * 2];
+      if (u < 0.5) continue;
+      if (u >= 0.75) { kind[v] = 3; continue; }
+      let b = 0; for (let k = 1; k < 4; k++) if (sw[v * 4 + k] > sw[v * 4 + b]) b = k;
+      kind[v] = si[v * 4 + b] === jaw ? 2 : 1;
+      zF = Math.max(zF, pos[v * 3 + 2]); yLo = Math.min(yLo, pos[v * 3 + 1]); yHi = Math.max(yHi, pos[v * 3 + 1]);
+    }
+    if (!(zF > -Infinity)) return;
+    // ---- tongue rides on the jaw opening of each morph
+    const mt = face.morphAttributes.position || [];
+    const seen = new Set();
+    for (let m = 0; m < mt.length; m++) {
+      let attr = mt[m];
+      if (seen.has(attr.array)) { attr = mt[m] = attr.clone(); }       // never write through an array shared by two targets
+      seen.add(attr.array);
+      const d = attr.array;
+      // centroids of the lower teeth before / after (sagittal plane y,z) + mean x shift
+      let cnt = 0, py = 0, pz = 0, qy = 0, qz = 0, dx = 0, mag = 0;
+      for (let v = 0; v < n; v++) {
+        if (kind[v] !== 2) continue;
+        cnt++; py += pos[v * 3 + 1]; pz += pos[v * 3 + 2];
+        qy += pos[v * 3 + 1] + d[v * 3 + 1]; qz += pos[v * 3 + 2] + d[v * 3 + 2]; dx += d[v * 3];
+        mag += Math.hypot(d[v * 3], d[v * 3 + 1], d[v * 3 + 2]);
+      }
+      if (!cnt || mag / cnt < 5e-4) continue;
+      py /= cnt; pz /= cnt; qy /= cnt; qz /= cnt; dx /= cnt;
+      let sc = 0, cc = 0;                                // best rotation angle (2D Procrustes)
+      for (let v = 0; v < n; v++) {
+        if (kind[v] !== 2) continue;
+        const ay = pos[v * 3 + 1] - py, az = pos[v * 3 + 2] - pz;
+        const by = pos[v * 3 + 1] + d[v * 3 + 1] - qy, bz = pos[v * 3 + 2] + d[v * 3 + 2] - qz;
+        cc += ay * by + az * bz; sc += ay * bz - az * by;
+      }
+      const th = Math.atan2(sc, cc), c = Math.cos(th), s = Math.sin(th);
+      const drop = (qy - py) * 0.22;                     // and it settles a little lower in the open mouth
+      for (let v = 0; v < n; v++) {
+        if (kind[v] !== 3) continue;
+        const ay = pos[v * 3 + 1] - py, az = pos[v * 3 + 2] - pz;
+        d[v * 3] = dx;
+        d[v * 3 + 1] = qy + drop + c * ay - s * az - pos[v * 3 + 1];
+        d[v * 3 + 2] = qz + s * ay + c * az - pos[v * 3 + 2];
+      }
+      attr.needsUpdate = true;
+    }
+    // ---- occlusion: face (teeth / tongue)
+    const occ = new Float32Array(n);
+    const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+    for (let v = 0; v < n; v++) {
+      const z = pos[v * 3 + 2];
+      if (kind[v] === 1 || kind[v] === 2) occ[v] = 0.05 + 0.62 * sat((zF - 0.003 - z) / 0.022);
+      else if (kind[v] === 3) occ[v] = 0.64 + 0.3 * sat((zF - 0.012 - z) / 0.05);
+    }
+    face.setAttribute('_mouth', new THREE.BufferAttribute(occ, 1));
+    // ---- occlusion: the skin's mouth cavity (MakeHuman UV island of the mouth bag, behind the front teeth)
+    const sa = skin.attributes, sp = sa.position.array, su = sa.uv.array, ns = sa.position.count;
+    const socc = new Float32Array(ns);
+    const yMid = (yLo + yHi) * 0.5, yHalf = (yHi - yLo) * 0.5 + 0.035;
+    for (let v = 0; v < ns; v++) {
+      const u = su[v * 2], w = su[v * 2 + 1];
+      if (u < 0.735 || u > 0.95 || w < 0.835) continue;
+      const x = sp[v * 3], y = sp[v * 3 + 1], z = sp[v * 3 + 2];
+      if (Math.abs(x) > 0.065 || Math.abs(y - yMid) > yHalf || z > zF + 0.012) continue;
+      socc[v] = 0.42 + 0.5 * sat((zF + 0.004 - z) / 0.035);
+    }
+    skin.setAttribute('_mouth', new THREE.BufferAttribute(socc, 1));
+    this.mouth = { zF, yLo, yHi };
   }
 
   /** Bind-pose position of bone `name` head (array view). */

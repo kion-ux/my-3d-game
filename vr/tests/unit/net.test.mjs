@@ -32,7 +32,9 @@ test('names are sanitised to ≤ 12 visible chars without control / bidi / marku
 
 test('avatar sanitiser', () => {
   assert.deepEqual(sanitizeAvatar({ preset: 'sage', colors: { robe: '#ff0000', trim: 0x123456, bad: 'red', __proto__: { x: 1 } } }), { preset: 'sage', colors: { robe: '#ff0000', trim: 0x123456 } });
-  assert.equal(sanitizeAvatar('x'), null);
+  assert.deepEqual(sanitizeAvatar('x'), { preset: 'x', colors: null });        // settings.avatar may be a plain preset id
+  assert.equal(sanitizeAvatar('<script>'), null);
+  assert.equal(sanitizeAvatar(42), null);
   assert.equal(sanitizeAvatar({ preset: '<script>' }), null);
 });
 

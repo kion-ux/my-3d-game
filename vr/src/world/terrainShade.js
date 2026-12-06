@@ -27,6 +27,7 @@ const S = 256;                    // texels per side
 const HALF = WORLD.size / 2;
 const TX = WORLD.size / S;        // texel size (m)
 const BAND = 16;                  // texel rows per work unit
+const SUN_BAND = 4;               // texel rows per work unit of a sun-only re-bake
 const MRG = 6;                    // raster margin (texels) around a band: reach of the large AO blur
 const RS = 2, RL = 5;             // box blur radii (texels): contact, height-weighted
 const SCAN_EVERY = 6;             // frames between piece scans
@@ -203,15 +204,18 @@ export class TerrainShade {
     const tgt = g.sky?.sunTarget;
     if (tgt && tgt.lengthSq() > 0.5 && tgt.dot(this.L) < COS_REBAKE) {
       this._setSun(tgt);
-      this.queue.length = 0;
-      for (let z = 0; z < S; z += BAND) this.queue.push([z, Math.min(S - 1, z + BAND - 1), 0, S - 1]);
+      // the sun channel only (the ambient term does not depend on the sun): thin bands, no margin, no blur.
+      // Pending area re-bakes stay queued behind it (they write both channels).
+      const pend = this.queue.splice(0);
+      for (let z = 0; z < S; z += SUN_BAND) this.queue.push([z, Math.min(S - 1, z + SUN_BAND - 1), 0, S - 1, 1]);
       this.fullLeft = this.queue.length;
+      for (const b of pend) if (!b[4]) this.queue.push(b);
     }
     if (this.queue.length) {
       const t0 = performance.now();
       do {
         const b = this.queue.shift();
-        this._band(b[0], b[1], b[2], b[3]);
+        if (b[4]) this._sunBand(b[0], b[1]); else this._band(b[0], b[1], b[2], b[3]);
         if (this.fullLeft > 0 && --this.fullLeft === 0) this.baked.copy(this.L);
       } while (this.queue.length && performance.now() - t0 < BUDGET_MS);
       this.stats.bakeMs = performance.now() - t0;
@@ -313,12 +317,14 @@ export class TerrainShade {
   _flushDirty() {
     const d = this._d;
     if (!d || d[0] > d[2]) return;
-    const tx0 = Math.max(0, Math.floor((d[0] + HALF) / TX) - 1), tx1 = Math.min(S - 1, Math.ceil((d[2] + HALF) / TX) + 1);
-    const tz0 = Math.max(0, Math.floor((d[1] + HALF) / TX) - 1), tz1 = Math.min(S - 1, Math.ceil((d[3] + HALF) / TX) + 1);
+    // + the reach of the large ambient blur: a footprint changes the occlusion up to RL texels around it
+    const g = RL + 1;
+    const tx0 = Math.max(0, Math.floor((d[0] + HALF) / TX) - g), tx1 = Math.min(S - 1, Math.ceil((d[2] + HALF) / TX) + g);
+    const tz0 = Math.max(0, Math.floor((d[1] + HALF) / TX) - g), tz1 = Math.min(S - 1, Math.ceil((d[3] + HALF) / TX) + g);
     d[0] = d[1] = Infinity; d[2] = d[3] = -Infinity;
     if (tx1 < tx0 || tz1 < tz0) return;
-    // a full re-bake already covers everything: nothing to add (it reads the records when it gets there)
-    for (let z = tz0; z <= tz1; z += BAND) this.queue.push([z, Math.min(tz1, z + BAND - 1), tx0, tx1]);
+    // tiles of BAND x BAND texels: one work unit stays short however wide the touched area is
+    for (let z = tz0; z <= tz1; z += BAND) for (let x = tx0; x <= tx1; x += BAND) this.queue.push([z, Math.min(tz1, z + BAND - 1), x, Math.min(tx1, x + BAND - 1)]);
   }
 
   // ---------------------------------------------------------------- baking
@@ -376,6 +382,30 @@ export class TerrainShade {
         D[i * 2 + 1] = Math.round(Math.max(0, Math.min(1, ao)) * 255);
       }
     }
+    const d = this.dirty || (this.dirty = [S, -1]);
+    if (z0 < d[0]) d[0] = z0; if (z1 > d[1]) d[1] = z1;
+    this.stats.bands++;
+  }
+
+  /** Re-bake only the sun channel of full-width texel rows z0..z1 (a new sun direction). */
+  _sunBand(z0, z1) {
+    const sun = this.sun;
+    sun.fill(1, z0 * S, (z1 + 1) * S);
+    const sz0 = -HALF + z0 * TX, sz1 = -HALF + (z1 + 1) * TX;
+    const L = this.Lp, kz = Math.abs(L.z / L.y), kx = Math.abs(L.x / L.y);
+    for (let k = 0, R = this.records; k < R.length; k++) {
+      const r = R[k];
+      if (r.seq !== this.sunSeq) {
+        // project only records whose shadow can reach these rows (conservative bound): spreads the cost
+        const hh = Math.max(0, r.top - r.yg) + 0.2, dz = kz * hh;
+        const m = dz + 0.55 + 0.06 * (r.x1 - r.x0 + r.z1 - r.z0 + (kx + kz) * hh);
+        if (r.z1 + m < sz0 || r.z0 - m > sz1) continue;
+        this._shadow(r);
+      }
+      if (r.sz1 >= sz0 && r.sz0 <= sz1) this._rasterSun(r, 0, z0, S - 1, z1);
+    }
+    const D = this.data;
+    for (let i = z0 * S, e = (z1 + 1) * S; i < e; i++) D[i * 2] = Math.round(Math.max(0, Math.min(1, sun[i])) * 255);
     const d = this.dirty || (this.dirty = [S, -1]);
     if (z0 < d[0]) d[0] = z0; if (z1 > d[1]) d[1] = z1;
     this.stats.bands++;

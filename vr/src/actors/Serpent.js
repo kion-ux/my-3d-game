@@ -1,4 +1,4 @@
-// Sky serpent 天蛇ヴァルナ: a ~40 m flying stone dragon-serpent (boss). A horned head (heavy skull, lower jaw, swept
+// Sky serpent 天蛇ヴァルナ: a ~36 m flying stone dragon-serpent (boss). A horned head (heavy skull, lower jaw, swept
 // obsidian horns, brow ridges, side frills, glowing eyes) followed by 24 vertebra segments (each: a sculpted body
 // boulder, an overlapping dorsal scale plate, a belly plate, fins on every third segment and a glowing spine crystal)
 // that trail the head along its flight path (arc-length sampled spline of the head's own track). Every second
@@ -21,7 +21,9 @@ import { MAT, GLOW } from './ChunkRender.js';
 import { clamp, damp } from '../core/math.js';
 import { segDist } from './Colossus.js';
 
-const N_SEG = 24, SPACING = 1.6, STEP = 0.4, TRAIL = 140;
+const N_SEG = 24, NECK = 2.2, STEP = 0.4, TRAIL = 140;
+const OVERLAP = 0.95;          // segment spacing = OVERLAP x (sum of the two scales): body boulders (±1.15 s along the
+                               // spine) always overlap a little, from the 1.1 m neck to the 0.42 m tail tip
 const SPINE = 0x7fe0ff, SPINE2 = 0xc8b0ff, SKIN = 0x3e5866, PLATE = 0x6f8792;
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -101,12 +103,16 @@ export class Serpent extends Actor {
     this.headChunks = hc;
     // vertebra segments
     this.segs = [];
+    let dist = NECK, sPrev = 0;
     for (let i = 0; i < N_SEG; i++) {
-      const k = i / (N_SEG - 1), s = lerp(1.05, 0.34, Math.pow(k, 1.15));
+      const k = i / (N_SEG - 1), s = lerp(1.1, 0.42, Math.pow(k, 1.3));
+      if (i) dist += OVERLAP * (sPrev + s);              // arc distance behind the head follows the segment sizes
+      sPrev = s;
       const b = rig.bone('seg', R); b.manual = true;
-      const seg = { i, bone: b, s, radius: 0.95 * s, chunks: [], part: null, dir: new THREE.Vector3(0, 0, -1), alive: true, off: new THREE.Vector3() };
+      const seg = { i, bone: b, s, dist, radius: 0.95 * s, chunks: [], part: null, dir: new THREE.Vector3(0, 0, -1), alive: true, off: new THREE.Vector3() };
       const add = (key, x, y, z, rx, ry, rz, o) => { const c = rig.add(b, key, x * s, y * s, z * s, rx, ry, rz, { ...o, s: (o.s ?? 1) * s }); seg.chunks.push(c); return c; };
-      add('sp.body', 0, 0, 0, 0, i * 1.3, 0, { tint: T(SKIN), glow: 0.35, lag: 0.04 });
+      // long axis along the spine (flipped every other segment + a small twist for variety)
+      add('sp.body', 0, 0, 0, 0, (i % 2) * Math.PI + Math.sin(i * 2.3) * 0.22, 0, { tint: T(SKIN), glow: 0.35, lag: 0.04 });
       add('sp.plate', 0, 0.55, 0.15, -1.25, 0, 0, { tint: T(PLATE, i % 2 ? 0.92 : 1), mat: MAT.CHITIN, glow: 0.2 });
       add('sp.plate', 0, -0.5, 0, 1.6, 0, 0, { tint: T(0xa8a090, 0.85), mat: MAT.CARVED, glow: 0.1, s: 0.75 });
       if (i % 3 === 1 && i < N_SEG - 2) {
@@ -171,7 +177,7 @@ export class Serpent extends Actor {
     const w = this.whip;
     for (let i = 0; i < this.segs.length; i++) {
       const sg = this.segs[i], b = sg.bone;
-      this._behind((i + 1) * SPACING + 0.6, b.wp);
+      this._behind(sg.dist, b.wp);
       if (w) {                                                // tail whip: lateral lash growing toward the tip
         const k = i / (N_SEG - 1);
         if (k > 0.45) {

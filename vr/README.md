@@ -24,6 +24,24 @@
 
 > PCブラウザでも「ブラウザで遊ぶ」からマウス＋キーボードで遊べます（動作確認・練習用）。
 
+## APK で Quest に直接インストールする
+
+リポジトリ直下の **`apk/MagiaFracta.apk`** を Quest に入れると、URLなしでアプリ一覧から起動できます。
+
+1. スマホの Meta Horizon アプリで Quest の **開発者モード** をオンにする（Meta の開発者登録が必要）
+2. PC と Quest を USB-C ケーブルでつなぎ、**Meta Quest Developer Hub** か **SideQuest** で APK をインストール
+   （`adb install -r MagiaFracta.apk` でも可。Quest 側で「USBデバッグを許可」を選ぶ）
+3. Quest のアプリ一覧 → 右上の絞り込みで **提供元不明（Unknown Sources）** → **MAGIA FRACTA**
+4. アプリを開くと Meta Quest Browser でゲームが開くので **「VRで遊ぶ」** を押す
+   - 開かないときは、アプリの画面の **「開かないときはこちら」** を押す
+   - 遊び終わったら、アプリの画面の **「終了する」** で端末内サーバーを止める
+
+仕組み：APK はゲーム一式を内蔵し、端末内だけで動くサーバー（`http://127.0.0.1:47615`）から Meta Quest Browser に
+読み込ませます（WebXR はブラウザで動くため）。初回にすべてのファイルがブラウザに保存されるので、その後は
+インターネットなしで遊べます（オンライン対戦だけはインターネットが必要）。位階・実績・設定はブラウザ内に保存され、
+APK を新しい版に入れ替えても残ります。Android の通知の許可を一度だけ聞かれることがあります
+（サーバーの常駐通知用。許可しなくても遊べます）。署名は個人配布用のデバッグ署名です。
+
 ## 操作（Quest Touch コントローラー）
 
 | 操作 | 内容 |
@@ -91,6 +109,9 @@ npm run dev          # http://127.0.0.1:5183/ （?emu を付けると Quest 3 �
 npm run build        # dist/ に静的ファイルを出力
 npm run build:pages  # リポジトリ直下の docs/ に出力（GitHub Pages「ブランチの /docs から公開」用）
 npm run build:chars  # 人体モデル（public/models/char/）を素材から再生成
+npm run build:apk    # Quest 用 APK を ../apk/MagiaFracta.apk に出力
+                     # （要 JDK・python3+Pillow・apt の aapt apksigner zipalign android-sdk-platform-23 dalvik-exchange）
+npm run test:apk     # APK の端末内サーバーとオフライン動作をデスクトップで検証
 npm test             # ヘッドレス自動テスト（起動・XR）
 npm run test:unit    # Node 単体テスト
 node tests/<name>.cjs   # 個別のブラウザテスト（magic, actors, bosses, rival, modes, tutorial, challenges, arsenal,
@@ -104,6 +125,8 @@ node tests/<name>.cjs   # 個別のブラウザテスト（magic, actors, bosses
 
 - ヘッドレスの Chromium（ソフトウェア描画）と Quest 3 エミュレーター（IWER）で自動テストしています。
 - **Meta Quest 実機での動作・フレームレートは未確認です。** 重い場合は 設定 → 画質 を「軽量」にしてください。
+- APK は、内蔵サーバー・オフライン動作・更新時の差し替えをデスクトップで自動テストし、署名と内容を検証済みです。
+  **Quest 実機へのインストールと起動は未確認です。**
 
 ## クレジット・ライセンス
 

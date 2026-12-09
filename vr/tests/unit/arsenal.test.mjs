@@ -190,7 +190,7 @@ test('bow: a string draw left over from a pause / menu / death is dropped, not l
   assert.equal(run(true), 0, 'release after a gap does not loose');
 });
 
-test('catalogue: 150 unique ids, 10 core, content ids exist in the catalogue', async () => {
+test('catalogue: 156 unique ids, 10 core, content ids exist in the catalogue', async () => {
   const ids = new Set(CATALOGUE.map((c) => c.id));
   assert.equal(ids.size, CATALOGUE.length);
   assert.equal(CATALOGUE.filter((c) => c.core).length, 10);

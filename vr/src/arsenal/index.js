@@ -10,7 +10,7 @@
 // Validation (console.warn once each, collected in arsenal.problems): unknown id, duplicate id, core id
 //   (core spells live in src/magic/spells), no hooks. Problem defs are skipped.
 //
-// API   arsenal.count (registered arsenal defs)  arsenal.total (non-core catalogue entries, 140)
+// API   arsenal.count (registered arsenal defs)  arsenal.total (non-core catalogue entries, 146)
 //       arsenal.implemented [ids]  arsenal.missing [ids not registered]  arsenal.problems [strings]
 //       arsenal.buffs (Buffs)  arsenal.entities (Entities)  arsenal.ghosts (Ghosts)
 //       arsenal.clear(reason)   ends every buff / entity / ghost (mode start/end, spells.clear, worldFX.clear)

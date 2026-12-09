@@ -101,7 +101,7 @@ const STEPS = [
   },
   {
     id: 'arsenal', title: '魔導書・武具庫', gesture: 'button', at: 'head',
-    vr: 'Y ボタンでメニュー →「魔導書・武具庫」。150種の魔法・武器・道具を見てみよう（閉じると次へ）', pc: 'B キーで「魔導書・武具庫」を開こう。150種の魔法・武器・道具を見られる（閉じると次へ）',
+    vr: 'Y ボタンでメニュー →「魔導書・武具庫」。156種の魔法・武器・道具を見てみよう（閉じると次へ）', pc: 'B キーで「魔導書・武具庫」を開こう。156種の魔法・武器・道具を見られる（閉じると次へ）',
     setup(m, st) { st.seen = false; m.pollArsenal(st); },
     check(m, st) { if (m.arsenalOpen()) st.seen = true; return st.seen && !m.game.ui?.isMenuOpen?.(); },
   },

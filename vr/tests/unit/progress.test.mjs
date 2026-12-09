@@ -195,7 +195,7 @@ const enemy = (type, extra = {}) => ({ type, team: 'enemy', status: {}, ...extra
 
   // summary / list
   const sum = p.summary();
-  ok(sum.rank.level === p.rank.level && sum.achievements.done > 5 && sum.achievements.total === ACHIEVEMENTS.length && sum.tried.total === 150, 'summary');
+  ok(sum.rank.level === p.rank.level && sum.achievements.done > 5 && sum.achievements.total === ACHIEVEMENTS.length && sum.tried.total === 156, 'summary');
   const list = p.achievementList();
   const hid = list.find((a) => a.id === 'inferno');
   ok(hid.name === '？？？' && !hid.done, 'hidden masked');

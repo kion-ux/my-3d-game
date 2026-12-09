@@ -62,7 +62,7 @@ function assert(c, m) { if (!c) throw new Error(`assertion failed: ${m}`); conso
     await page.waitForFunction(() => window.__game || window.__bootError, null, { timeout: 120000 });
     assert(!(await page.evaluate(() => window.__bootError || null)), 'game booted from the in-app server');
     const st = await page.evaluate(() => { window.__game.step(30); const g = window.__game.game; return { mode: g.modes.current?.id, n: g.spells.list.length, avatars: !g.avatars?.__null, errors: window.__game.errors.length, secure: isSecureContext, xr: 'xr' in navigator }; });
-    assert(st.mode === 'title' && st.n === 150 && st.avatars && st.errors === 0, `title, 150 arsenal entries, avatars, no game errors (${JSON.stringify(st)})`);
+    assert(st.mode === 'title' && st.n === 156 && st.avatars && st.errors === 0, `title, 156 arsenal entries, avatars, no game errors (${JSON.stringify(st)})`);
     assert(st.secure, '127.0.0.1 is a secure context (WebXR allowed)');
 
     // ---- service worker precache
@@ -84,7 +84,7 @@ function assert(c, m) { if (!c) throw new Error(`assertion failed: ${m}`); conso
     await page.goto(`${base}/?test`);
     await page.waitForFunction(() => window.__game || window.__bootError, null, { timeout: 120000 });
     const st2 = await page.evaluate(() => { window.__game.step(10); return { boot: window.__bootError || null, n: window.__game.game.spells.list.length }; });
-    assert(!st2.boot && st2.n === 150, 'game boots again with the server stopped (offline from the service-worker cache)');
+    assert(!st2.boot && st2.n === 156, 'game boots again with the server stopped (offline from the service-worker cache)');
     // lazy-loaded human models still load offline
     const av = await page.evaluate(async () => {
       const g = window.__game.game;

@@ -3,7 +3,7 @@
 // then unequip, death / respawn and a mode-change clear. Asserts: no errors / unknown sounds, no NaN, player
 // inside the map, mana / cooldowns sane, motion modifiers back to defaults, arsenal entities / buffs / ghosts,
 // spell effects and wards back to baseline after the clear, per-def frame cost under a generous threshold.
-// Prints coverage N/140 and the worst offenders.  --shots writes tests/shots/arsenal-*.png contact sheets.
+// Prints coverage N/146 and the worst offenders.  --shots writes tests/shots/arsenal-*.png contact sheets.
 // Run: timeout 900 nice -n 10 node tests/arsenal.cjs [--only id1,id2] [--shots]
 const H = require('./lib/harness.cjs');
 const path = require('node:path'), fs = require('node:fs');

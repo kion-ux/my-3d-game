@@ -73,7 +73,7 @@ export const ACHIEVEMENTS = [
   // ------------------------------------------------------------------------------------------- discovery / collection
   { id: 'tried_10', cat: 'discovery', name: '好奇心', desc: '10種の魔法・武具を試す', xp: 80, value: (p) => p.triedCount(), goal: 10 },
   { id: 'tried_50', cat: 'discovery', name: '収集家', desc: '50種の魔法・武具を試す', xp: 250, value: (p) => p.triedCount(), goal: 50 },
-  { id: 'tried_all', cat: 'discovery', name: '万象の使い手', desc: '150種すべてを使った', xp: 1500, value: (p) => p.triedCount(), goal: 150 },
+  { id: 'tried_all', cat: 'discovery', name: '万象の使い手', desc: '156種すべてを使った', xp: 1500, value: (p) => p.triedCount(), goal: 156 },
   { id: 'all_spells', cat: 'discovery', name: '魔導書の主', desc: '全ての魔法を使った', xp: 600, value: (p) => p.triedCount('spell'), goal: (p) => p.catalogueCount('spell') },
   { id: 'all_weapons', cat: 'discovery', name: '武器庫の主', desc: '全ての武器を使った', xp: 500, value: (p) => p.triedCount('weapon'), goal: (p) => p.catalogueCount('weapon') },
   { id: 'all_blades', cat: 'discovery', name: '剣の目利き', desc: '全ての剣を使った', xp: 200, value: (p) => p.triedCount('weapon', 'blade'), goal: (p) => p.catalogueCount('weapon', 'blade') },

@@ -115,6 +115,7 @@ const FRAG_COLOR = /* glsl */`
     float scr = aNoise(vec3(lp.x * 60.0, lp.y * 6.0, lp.z * 60.0));
     shade = 0.86 + 0.16 * (scr - 0.5) + 0.12 * (n1 - 0.5);
     float rust = smoothstep(0.52, 0.8, n1 + (1.0 - occ) * 0.9);
+    rust *= 1.0 - smoothstep(0.26, 0.38, dot(base, vec3(0.3, 0.55, 0.15)));   // bright (polished / gilded) plate stays clean
     base = mix(base, vec3(0.30, 0.13, 0.05), rust * 0.75);
     gloss = 0.55 * (1.0 - rust); mossK = 0.3; crack *= 0.25;
   } else if (matId < 3.5) {                                 // chitin: glossy shell with fine ridges

@@ -32,12 +32,13 @@ import { Shaman } from './Shaman.js';
 import { Dummy } from './Dummy.js';
 import { Wolf } from './Wolf.js';
 import { Drake } from './Drake.js';
+import { SpiritKnight } from './SpiritKnight.js';
 import registerBosses from './registerBosses.js';
 
 /** Built-in creature types: [type name, class]. (colossus / rival / serpent are registered by src/actors of ACTORS-B.) */
 const BUILTIN = [['golem', Golem], ['guardian', Guardian], ['brute', Brute], ['wisp', Wisp], ['archer', Archer], ['bomber', Bomber],
   ['knight', Knight], ['knight.shield', ShieldProp], ['shaman', Shaman], ['dummy', Dummy],
-  ['wolf', Wolf], ['drake', Drake]];
+  ['wolf', Wolf], ['drake', Drake], ['spirit_knight', SpiritKnight]];
 
 const MAX_ACTORS = 72;
 // debris that keeps its sculpted chunk look (see adoptChunk)

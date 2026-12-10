@@ -103,8 +103,9 @@ export class HandCtx {
     this.payload = { spellId: '', side, origin: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), power: 1, extra: null, owner: null, caster: null, remote: false };
   }
   get kit() { return kit; }
-  /** Spend the def's cost (or `cost`), consume ult for ult defs, start the cooldown. false = cannot afford. */
-  commit(cost) { return this.caster._commit(this, cost); }
+  /** Spend the def's cost (or `cost`), consume ult for ult defs, start the cooldown (def.cooldown, or `cooldown` s when
+   *  given). false = cannot afford. */
+  commit(cost, cooldown) { return this.caster._commit(this, cost, cooldown); }
   /** Spend mana without starting a cooldown (channels). false = not enough. */
   drain(amount) { return this.caster._spend(amount); }
   /** Failed cast feedback (haptic + sound + dim crystal) and end the trigger cycle. */
@@ -193,6 +194,16 @@ export class SpellCaster {
   update(dt) {
     const g = this.game, hands = this.provider.hands;
     const blocked = !this.enabled || !this.owner.alive || (this.isLocal && !!g.ui?.isMenuOpen?.());
+    // input pre-pass (def.input): runs for BOTH hands before fusion detection and the trigger loop, so an entry can
+    // claim (consume) a button of either hand this frame (e.g. rift: the other mouse button releases traced strokes)
+    if (!blocked) {
+      for (let s = 0; s < 2; s++) {
+        const side = SIDES[s], c = this.ctx[side], h = hands[side];
+        if (!c.def || !c.def.input || !h || h.connected === false || this.owner.handDisabled?.[side] > 0) continue;
+        c.hand = h; c.otherHand = hands[OTHER[side]] || null;
+        this._call(c.def.input, c, dt);
+      }
+    }
     if (!blocked && !this.fusion) this._detectFusion(hands);
     for (let s = 0; s < 2; s++) {
       const side = SIDES[s], ctx = this.ctx[side];
@@ -288,7 +299,7 @@ export class SpellCaster {
   /** Cancel every active hand (e.g. on death / mode change). */
   cancelAll() { for (const s of SIDES) this._cancel(this.ctx[s]); this.fusion = null; }
 
-  _commit(ctx, cost) {
+  _commit(ctx, cost, cooldown) {
     const def = ctx.def, o = this.owner;
     if (!def) return false;
     if (def.ult) {
@@ -298,7 +309,7 @@ export class SpellCaster {
     const c = cost ?? def.cost ?? 0;
     if (c > 0 && !this._spend(c)) return false;
     const side = ctx.side === 'both' ? null : ctx.side;
-    const cd = def.cooldown ?? 0.2;
+    const cd = Number.isFinite(cooldown) ? cooldown : def.cooldown ?? 0.2;
     if (side) { this.cooldowns[side] = cd; this.cooldownMax[side] = cd || 1; }
     else { this.cooldowns.left = this.cooldowns.right = cd; this.cooldownMax.left = this.cooldownMax.right = cd || 1; }
     ctx.committed = true;

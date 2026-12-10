@@ -502,8 +502,8 @@ export class Wolf extends Actor {
     if (name === 'leg0' || name === 'leg1') this.lostF++; else if (name === 'leg2' || name === 'leg3') this.lostH++;
   }
 
-  /** Replicated state (online puppets): ATTACK while pouncing, netAnim = snarl amount. */
-  netFlags() { return (super.netFlags ? super.netFlags() : 0) | (this.state === 'lunge' ? 1 : 0); }
+  /** Replicated state (online puppets): ATTACK while pouncing, AIR while airborne (leaps), netAnim = snarl amount. */
+  netFlags() { return (super.netFlags ? super.netFlags() : 0) | (this.state === 'lunge' ? 1 : 0) | (this.gait && this.gait.air > 0.5 ? 2 : 0); }
 
   // ------------------------------------------------------------------ pose
   animate(dt) {
@@ -511,7 +511,7 @@ export class Wolf extends Actor {
     const sp = Math.hypot(this.velocity.x, this.velocity.z), run = clamp(sp / this.def.speed, 0, 1.3);
     // ---- drivers: crouch (telegraph), lunge, snarl
     let crouch = 0, lunge = 0, snarl = 0, bit = this.didBite;
-    if (this.puppet) { snarl = this.netA || 0; lunge = (this.netF & 1) ? 1 : 0; crouch = lunge ? 0 : snarl; bit = false; }
+    if (this.puppet) { snarl = this.netA || 0; lunge = (this.netF & 1) ? 1 : 0; crouch = lunge ? 0 : snarl; bit = false; this.grounded = !(this.netF & 2); }
     else if (st === 'crouch') { crouch = ease(this.stateT / (CROUCH * 0.8)); snarl = 1; }
     else if (st === 'lunge') { lunge = 1; snarl = 1; }
     else if (st === 'recover') { snarl = 0.5; }

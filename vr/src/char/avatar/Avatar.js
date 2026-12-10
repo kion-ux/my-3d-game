@@ -59,6 +59,7 @@ export class Avatar {
     this.twist = 0; this.wMove = 0; this.wRun = 0; this.phase = Math.random(); this.backward = false;
     this.look = { on: false, t: 0, point: new THREE.Vector3(), yaw: 0, pitch: 0, eyeYaw: 0, eyePitch: 0, sacT: 0, sacX: 0, sacY: 0 };
     this.headT = { on: false, t: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), drop: 0, leanX: 0, leanZ: 0, w: 0 };
+    this.air = { ride: false, t: -1e9, ws: 0, wg: 0 };   // setAirPose: seat / glide leg weights
     this.hands = {
       left: { on: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), w: 0, mp: new Float32Array(3), mq: new Float32Array(4) },
       right: { on: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), w: 0, mp: new Float32Array(3), mq: new Float32Array(4) },
@@ -179,6 +180,13 @@ export class Avatar {
   lookAt(point) { this.look.point.copy(point); this.look.on = true; this.look.t = this.time; }
 
   setHead(pos, quat) { const h = this.headT; h.pos.copy(pos); if (quat) h.quat.copy(quat); h.hasQuat = !!quat; h.on = true; h.t = this.time; }
+
+  /**
+   * Airborne leg pose for flight content, sent every frame while it lasts (it lapses 0.4 s after the last call):
+   * 'ride' sits astride a seat (knees forward and apart), anything else trails the legs in a glide (pointed toes).
+   * Either one stops the walk / run cycle the velocity would otherwise drive.
+   */
+  setAirPose(kind) { const a = this.air; a.ride = kind === 'ride'; a.t = this.time; }
 
   setHandTargets(left, right) {
     const L = this.hands.left, R = this.hands.right;
@@ -471,7 +479,12 @@ export class Avatar {
     // ---------------- locomotion
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const vf = (-sy * this.vel.x - cy * this.vel.z) / s, vl = -(cy * this.vel.x - sy * this.vel.z) / s;   // forward, left (model units)
-    const speed = alive ? Math.hypot(vf, vl) : 0;
+    // airborne (setAirPose): seat / glide weights; the legs are posed after the FK below, no gait meanwhile
+    const air = this.air, airOn = alive && this.time - air.t < 0.4;
+    air.ws += ((airOn && air.ride ? 1 : 0) - air.ws) * dampK(6, dt);
+    air.wg += ((airOn && !air.ride ? 1 : 0) - air.wg) * dampK(4, dt);
+    const aw = Math.min(1, air.ws + air.wg);
+    const speed = alive ? Math.hypot(vf, vl) * (1 - aw) : 0;
     const ang = Math.atan2(vl, vf);
     if (speed > 0.25) { if (!this.backward && Math.abs(ang) > 2.15) this.backward = true; else if (this.backward && Math.abs(ang) < 1.85) this.backward = false; }
     let twT = 0;
@@ -543,6 +556,7 @@ export class Avatar {
       for (let si = 0; si < 2; si++) { const S = A.side[SIDES[si]], sg = SIDE_SGN[si]; qaxis(_a, 0, 0, 0, 1, sg * 0.5 * k); qmul(lq, S.iArm * 4, _a, 0, lq, S.iArm * 4); }
     }
     P.fk();
+    if (aw > 0.003) this._airLegs(air);
     // ---------------- tracked head position (remote VR players): crouch + lean, feet stay planted
     const hT = this.headT;
     const headOn = alive && hT.on && this.time - hT.t < 0.5;
@@ -643,6 +657,23 @@ export class Avatar {
       const gripT = (fingerName === 'grip' || fingerName === 'fist') ? fingerW : 0;
       F.grip += (gripT - F.grip) * dampK(10, dt);
       applyFingers(P, S, F.cur, F.spread);
+    }
+  }
+
+  /** setAirPose legs (model space, the model faces +Z): ankle targets blended over the animated pose, leg IK. */
+  _airLegs(air) {
+    const P = this.pose, A = this.asset, wp = P.wp, tot = air.ws + air.wg, n = tot > 1 ? 1 / tot : 1;
+    const ws = air.ws * n, wg = air.wg * n, w0 = 1 - ws - wg;
+    for (let k = 0; k < 2; k++) {
+      const S = A.side[SIDES[k]], h = S.iUpLeg * 3, f = S.iFoot * 3, L = S.lThigh + S.lShin, sg = S.sgn;
+      // astride: ankles forward of the hips and apart; glide: together, a little behind
+      _ankle[k][0] = wp[f] * w0 + (wp[h] + sg * 0.13 * L) * ws + (wp[h] + sg * 0.035 * L) * wg;
+      _ankle[k][1] = wp[f + 1] * w0 + (wp[h + 1] - 0.56 * L) * ws + (wp[h + 1] - 0.96 * L) * wg;
+      _ankle[k][2] = wp[f + 2] * w0 + (wp[h + 2] + 0.2 * L) * ws + (wp[h + 2] - 0.2 * L) * wg;
+      qaxis(_a, 0, 1, 0, 0, 0.45 * ws + 1.0 * wg);                   // toes down
+      qmul(_footQ[k], 0, _a, 0, P.wq, S.iFoot * 4);
+      _pole[0] = sg * 0.45 * ws; _pole[1] = 0.1 * (1 - ws); _pole[2] = 1;
+      legIK(P, S, _ankle[k], _footQ[k], _pole);
     }
   }
 

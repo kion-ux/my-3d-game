@@ -357,6 +357,9 @@ const WINGS = {
     if (parent && w.mesh.parent !== parent) parent.add(w.mesh);
     const ph0 = w.phase;
     const keep = wingsPose(w, dt, fr, k.vel, k.air, k.open);
+    // a peer's avatar stops its run cycle in the air and lets the legs trail
+    const av = k.local ? null : k.owner.avatar;
+    if (av && k.air && k.open && typeof av.setAirPose === 'function') av.setAirPose('glide');
     w.mesh.updateMatrixWorld();
     const sp = k.vel.length();
     // feather motes shed from the wing tips (a trail at speed); never near the eyes (the tips are > 1 m away)
@@ -605,8 +608,10 @@ const RIDE = {
     m.position.y -= 0.1 * s;
     m.visible = v.k > 0.01;
     m.updateMatrixWorld();
-    // the held broom of a peer's avatar hides while it is ridden
+    // the held broom of a peer's avatar hides while it is ridden; the avatar sits astride
     if (!k.local) {
+      const av = k.owner.avatar;
+      if (av && k.open && typeof av.setAirPose === 'function') av.setAirPose('ride');
       const held = k.owner.models?.[k.side] || null;
       if (held !== v.hid) { if (v.hid) v.hid.visible = true; v.hid = held; }
       if (held) held.visible = v.k < 0.5;

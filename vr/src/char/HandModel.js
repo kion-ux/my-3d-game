@@ -31,6 +31,9 @@ export const POSES = {
   cast: P(-0.1, -0.42, -0.08, -0.05, -0.14, 0.22, 0.15, 0.26, -0.12, 0.25, 0.18, 0.02, -0.1, 0.3, 0.2, 0.2, -0.08, 0.32, 0.22, 0.4),
   pinch: P(0.6, 0.22, 0.3, 0.38, 0.86, 0.86, 0.46, 0, 0.55, 0.65, 0.35, 0, 0.6, 0.7, 0.38, 0, 0.66, 0.7, 0.4, 0),
   draw: P(0.55, 0.42, 0.4, 0.62, 0.35, 1.26, 0.86, 0, 0.36, 1.3, 0.9, 0, 0.4, 1.3, 0.9, 0, 1.2, 1.5, 0.9, 0),
+  // 剣印 (sword sign, 断弧 trace drawing): index + middle straight and closed together, ring + pinky curled, thumb
+  // pressed over the curled ring finger
+  sword: P(0.66, 0.5, 0.52, 0.84, 0.02, 0.04, 0.02, -0.07, 0.02, 0.04, 0.02, -0.03, 1.5, 1.74, 1.12, 0, 1.54, 1.72, 1.1, 0),
 };
 /** Index finger pulling the trigger / remaining fingers squeezing the grip (controller driven pose). */
 const TRIGGER_INDEX = [0.92, 1.34, 0.74, 0];

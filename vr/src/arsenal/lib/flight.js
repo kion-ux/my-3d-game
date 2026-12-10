@@ -1,0 +1,304 @@
+// Flight helper for arsenal defs (sky_wings, witch_broom, drake_rider ...). See docs/ARSENAL-IMPL.md.
+//
+// A def keeps one state per hand (flightState(), allocated in equip) and one frozen config (flightCfg({...})):
+//   press   -> flightStart(ctx, cfg, st)      take-off (hop from the ground), carries the current velocity over
+//   hold    -> flightStep(ctx, dt, cfg, st)   EVERY frame while held: reads the steering input, eases the velocity,
+//                                             writes player.motion + setVelocity, ceiling / map bounds, ramming;
+//                                             returns st (kinematics for visuals and sound)
+//   release / cancel / unequip -> flightEnd(ctx, cfg, st)   feather-fall buff when still in the air
+//   execute -> if (pl.extra?.ram) flightRam(ctx, pl, cfg)   the ram hit on every peer (damage honours ctx.authority)
+// Only the LOCAL player flies (flightStep is inert for AI / replayed owners: st.active stays false).
+//
+// cfg (flightCfg fills the defaults):
+//   maxSpeed 14        m/s at full throttle
+//   accel 3            1/s: the velocity VECTOR eases toward the target at this rate (low = heavy, wide turns)
+//   minAirSpeed 0      m/s kept along the steering direction while off the ground (> 0: cannot hover)
+//   ceiling 45         m above the terrain (the climb rate fades out over the last metres)
+//   hop 0.8            m of take-off hop when started on the ground (0 = none)
+//   steer 'aim'        VR steering direction: 'aim' (hand.aimDir) | 'grip' (the held model's −Z, i.e. a handle) |
+//                      (ctx, out) => unit Vector3
+//   reach [0.25, 0.6]  VR throttle: hand-to-shoulder distance (m) mapped to 0..1 (scaled with arms.scale)
+//   desktop { speed 9, boost 14 }   m/s while held on desktop / with Shift (rig.sprint)
+//   brakeGrip false    def.usesGrip defs: the hand's grip button = brake (throttle 0: hover, or minAirSpeed)
+//   stick 1            share of stick locomotion kept in flight (it fades out as the flight speed nears maxSpeed, so
+//                      the total never exceeds it); airControl 2 (multiplies motion.airControl)
+//   bankGain 0.045, bankMax 0.6    visual bank (rad) = turn rate x horizontal speed x gain
+//   margin 3           m kept from the map edge (the outward speed is eased to 0 there)
+//   ram null | { speed 8 (m/s needed), damage 10, shove 6 (m/s), up 0.2, radius 0.9, slow 0 (share of speed lost),
+//                lockout 0.7 (s) }
+//   feather { time 3, maxFall 3 } | null   buff after the flight ends in the air (no fall damage while it lasts)
+//
+// st (flightState):
+//   flying  between flightStart and flightEnd        active  flightStep steered the local player this frame
+//   vel (Vector3, commanded m/s)   dir (Vector3 unit, steering input)   throttle 0..1   reach (m, VR)
+//   speed (m/s)  speed01 (speed / maxSpeed)  climb (m/s)  accel (m/s², smoothed change of speed)
+//   heading (yaw rad of the horizontal travel; forward = (-sin, 0, -cos))   turn (rad/s, + = to the left)
+//   bank (rad, + = left wing down)   pitch (rad, + = climbing)   alt (m above the terrain)   airborne
+//   t (s since start)   rams (count)   braking
+//
+// Speeds, measured (tests in the flight scratch scripts): extVel set by Player.setVelocity is applied whole in the next
+// player.update and only then damped (1.5/s in the air, 8/s on the ground), so writing it every frame gives exactly
+// the commanded horizontal speed; stick locomotion adds on top (hence `stick`).
+//
+// bodyFrame(game, owner, dt) -> frame   where things worn on the back / ridden sit, for ANY owner (see below).
+import * as THREE from 'three';
+import { PLAYER } from '../../core/config.js';
+import { desktop, isLocalPlayer, motion, lookDir, gripDir, arsenalOf, forEachCombatant, hurt, shove, burst, colorOf } from './core.js';
+import { clamp, clamp01 } from './pure.js';
+
+const _dir = new THREE.Vector3(), _tv = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _sph = new THREE.Sphere();
+const ZERO = new THREE.Vector3();
+const HOP_T = 0.4;
+const RAM_X = Object.freeze({ ram: 1, channel: 1 });
+export const wrapPi = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+
+const DEFAULTS = {
+  maxSpeed: 14, accel: 3, minAirSpeed: 0, ceiling: 45, hop: 0.8, steer: 'aim', reach: [0.25, 0.6],
+  desktop: { speed: 9, boost: 14 }, brakeGrip: false, stick: 1, airControl: 2, bankGain: 0.045, bankMax: 0.6, margin: 3,
+  ram: null, feather: { time: 3, maxFall: 3 },
+};
+const RAM_DEFAULTS = { speed: 8, damage: 10, shove: 6, up: 0.2, radius: 0.9, slow: 0, lockout: 0.7 };
+
+/** Frozen flight config: the defaults above with `o` on top (nested desktop / ram / feather are merged too). */
+export function flightCfg(o = {}) {
+  const c = { ...DEFAULTS, ...o };
+  c.desktop = Object.freeze({ ...DEFAULTS.desktop, ...(o.desktop || {}) });
+  c.reach = Object.freeze((o.reach || DEFAULTS.reach).slice());
+  c.ram = o.ram ? Object.freeze({ ...RAM_DEFAULTS, ...o.ram }) : null;
+  c.feather = o.feather === null ? null : Object.freeze({ ...DEFAULTS.feather, ...(o.feather || {}) });
+  return Object.freeze(c);
+}
+
+/** Per-hand flight state (allocate once, in equip). */
+export function flightState() {
+  return {
+    flying: false, active: false, vel: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), throttle: 0, reach: 0,
+    speed: 0, speed01: 0, climb: 0, accel: 0, heading: 0, turn: 0, bank: 0, pitch: 0, alt: 0, airborne: false,
+    t: 0, rams: 0, braking: false, hop: 0, ramUntil: -1, _hasHeading: false,
+  };
+}
+
+/** Begin flying (def.press). The current velocity carries over; a grounded start gets the take-off hop. */
+export function flightStart(ctx, cfg, st) {
+  st.flying = true; st.active = false; st.t = 0; st.hop = 0; st.turn = 0; st.bank = 0; st.accel = 0; st._hasHeading = false;
+  st.vel.set(0, 0, 0); st.speed = st.speed01 = 0;
+  if (!isLocalPlayer(ctx)) return st;
+  const pl = ctx.game.player;
+  // the feather-fall of a previous flight would cap this one's dive speed
+  if (cfg.feather) arsenalOf(ctx.game)?.buffs.remove(pl, ctx.def.id);
+  if (pl.velocity) { st.vel.copy(pl.velocity); if (pl.grounded) st.vel.y = 0; const l = st.vel.length(); if (l > cfg.maxSpeed) st.vel.multiplyScalar(cfg.maxSpeed / l); }
+  if (pl.grounded && cfg.hop > 0) st.hop = HOP_T;
+  st.speed = st.vel.length();
+  return st;
+}
+
+let _ramC = null, _ramD = 0;
+const _ramP = new THREE.Vector3();
+function ramFind(c, p, d) { if (!_ramC || d < _ramD) { _ramC = c; _ramD = d; _ramP.copy(p); } }
+
+/** One frame of flight (def.hold). Returns st; st.active tells whether the local player was steered. */
+export function flightStep(ctx, dt, cfg, st) {
+  st.active = false;
+  const g = ctx.game;
+  if (!st.flying || !isLocalPlayer(ctx)) return st;
+  const pl = g.player, rig = g.rig;
+  if (!rig || pl.alive === false || !(dt > 0)) return st;
+  st.active = true; st.t += dt;
+  const fr = bodyFrame(g, pl, dt);
+  const air = !pl.grounded;
+  // ---- steering input: direction + target speed
+  const braking = st.braking = !!(cfg.brakeGrip && ctx.hand.buttons?.grip?.pressed);
+  const base = air ? cfg.minAirSpeed : 0;
+  let speedT;
+  if (desktop(ctx)) {
+    lookDir(ctx, _dir);
+    speedT = braking ? 0 : (rig.sprint ? cfg.desktop.boost : cfg.desktop.speed);
+  } else {
+    if (typeof cfg.steer === 'function') cfg.steer(ctx, _dir); else if (cfg.steer === 'grip') gripDir(ctx, 0, 0, -1, _dir); else _dir.copy(ctx.hand.aimDir);
+    const k = fr.scale;
+    st.reach = fr.shoulder[ctx.side === 'left' ? 'left' : 'right'].distanceTo(ctx.hand.pos);
+    const thr = braking ? 0 : clamp01((st.reach - cfg.reach[0] * k) / ((cfg.reach[1] - cfg.reach[0]) * k));
+    speedT = base + thr * (cfg.maxSpeed - base);
+  }
+  if (speedT < base) speedT = base;
+  if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, -1);
+  st.dir.copy(_dir.normalize());
+  st.throttle = speedT / cfg.maxSpeed;
+  _tv.copy(_dir).multiplyScalar(speedT);
+  // ---- what the last command really did (walls, the ground): do not keep pushing a speed the body does not have
+  const v = st.vel, sp0 = v.length();
+  if (sp0 > 2 && pl.velocity && st.t > 0.1) {
+    const along = (pl.velocity.x * v.x + pl.velocity.y * v.y + pl.velocity.z * v.z) / sp0;
+    if (along < sp0 * 0.45) v.lerp(pl.velocity, 1 - Math.exp(-8 * dt));
+  }
+  // ---- ease
+  v.lerp(_tv, 1 - Math.exp(-cfg.accel * dt));
+  if (air && cfg.minAirSpeed > 0) {
+    const l = v.length();
+    if (l < cfg.minAirSpeed) { if (l > 0.3) v.multiplyScalar(cfg.minAirSpeed / l); else v.copy(_dir).multiplyScalar(cfg.minAirSpeed); }
+  }
+  // take-off hop: v0 falling to 0 over HOP_T covers cfg.hop metres
+  if (st.hop > 0) { const v0 = 2 * cfg.hop / HOP_T * (st.hop / HOP_T); if (v.y < v0) v.y = v0; st.hop -= dt; }
+  // ---- ceiling above the terrain, map bounds
+  const ter = g.terrain, tOk = ter && !ter.__null && typeof ter.heightAt === 'function';
+  const p = pl.position;
+  st.alt = tOk ? p.y - ter.heightAt(p.x, p.z) : p.y;
+  const head = cfg.ceiling - st.alt;
+  if (v.y > head * 1.5) v.y = Math.max(head * 1.5, -3);
+  const half = (tOk && ter.half) || 64, lim = half - cfg.margin;
+  if (v.x > (lim - p.x) * 2) v.x = Math.max((lim - p.x) * 2, -6); else if (-v.x > (lim + p.x) * 2) v.x = Math.min(-(lim + p.x) * 2, 6);
+  if (v.z > (lim - p.z) * 2) v.z = Math.max((lim - p.z) * 2, -6); else if (-v.z > (lim + p.z) * 2) v.z = Math.min(-(lim + p.z) * 2, 6);
+  // ---- apply through the motion API
+  const hs = Math.hypot(v.x, v.z), sp = v.length();
+  const mo = motion(ctx);
+  if (mo) {
+    mo.gravityScale = 0; mo.noFallDamage = true; mo.airControl *= cfg.airControl;
+    mo.speedScale *= cfg.stick * clamp01((cfg.maxSpeed - hs) / PLAYER.sprintSpeed);
+  }
+  if (!air && v.y <= 0.05) { v.y = 0; pl.setVelocity(v.x, null, v.z); } else pl.setVelocity(v.x, v.y, v.z);
+  // ---- kinematics for visuals / sound
+  const kS = 1 - Math.exp(-6 * dt);
+  st.accel += ((sp - st.speed) / dt - st.accel) * kS;
+  st.speed = sp; st.speed01 = clamp01(sp / cfg.maxSpeed); st.climb = v.y; st.airborne = air;
+  let turn = 0;
+  if (hs > 0.8) {
+    const h = Math.atan2(-v.x, -v.z);
+    if (st._hasHeading) turn = wrapPi(h - st.heading) / dt;
+    st.heading = h; st._hasHeading = true;
+  }
+  st.turn += (clamp(turn, -6, 6) - st.turn) * kS;
+  st.bank += (clamp(st.turn * hs * cfg.bankGain, -cfg.bankMax, cfg.bankMax) - st.bank) * (1 - Math.exp(-5 * dt));
+  st.pitch += ((sp > 1 ? Math.asin(clamp(v.y / sp, -1, 1)) : 0) - st.pitch) * kS;
+  // comfort: hard turns at speed tighten the existing vignette (Player computed this frame's value already)
+  if (rig.isXR && g.settings?.vignette && typeof pl.vignette === 'number') {
+    const lat = Math.abs(st.turn) * hs;
+    if (lat > 4) pl.vignette = Math.max(pl.vignette, Math.min(0.9, 0.55 + lat / 40));
+  }
+  // ---- ramming
+  const R = cfg.ram;
+  if (R && sp > R.speed && g.time.now >= st.ramUntil) {
+    _ramC = null; _ramD = 0;
+    _a.copy(pl.center || p).addScaledVector(v, 0.06 / Math.max(sp, 1e-3) * sp);
+    forEachCombatant(ctx, _a, R.radius, ramFind);
+    if (_ramC) {
+      st.ramUntil = g.time.now + R.lockout; st.rams++;
+      _b.copy(v).multiplyScalar(1 / sp);
+      ctx.cast(_ramP, _b, clamp01(sp / cfg.maxSpeed), RAM_X);
+      if (R.slow > 0) { v.multiplyScalar(1 - R.slow); pl.setVelocity(v.x, air ? v.y : null, v.z); }
+      ctx.haptic(0.9, 90);
+      _ramC = null;
+    }
+  }
+  return st;
+}
+
+/** End of the flight (release / cancel / unequip / empty mana): feather-fall while still in the air. */
+export function flightEnd(ctx, cfg, st) {
+  const was = st.flying;
+  st.flying = false; st.active = false; st.hop = 0; st.braking = false;
+  if (!was || !isLocalPlayer(ctx)) return;
+  const pl = ctx.game.player;
+  if (pl.alive === false || pl.grounded || !cfg.feather) return;
+  arsenalOf(ctx.game)?.buffs.add(pl, ctx.def.id, { duration: cfg.feather.time, motion: { maxFall: cfg.feather.maxFall, noFallDamage: true }, color: null });
+}
+
+/** Execute side of a ram (payload.extra.ram): damage + shove around the impact point, on every peer. */
+export function flightRam(ctx, pl, cfg) {
+  const R = cfg.ram, g = ctx.game;
+  if (!R) return;
+  forEachCombatant(ctx, pl.origin, R.radius + 0.5, (c, p) => {
+    hurt(ctx, c, R.damage, 'impact', p, pl.dir);
+    shove(ctx, c, pl.dir, R.shove, R.up);
+  });
+  burst(g, 'impactRing', pl.origin, 0.5 + 0.4 * pl.power, pl.dir, colorOf(ctx.def));
+  ctx.sound('punch', pl.origin, { volume: 0.9, pitch: 0.8 });
+}
+
+// ------------------------------------------------------------------------------------ body frame
+// Where the back and the seat of an owner are, for wings, mounts and anything else worn or ridden.
+//   bodyFrame(game, owner, dt) -> fr   (one cached frame per owner, refreshed at most once per game frame)
+//   fr.pos     upper back between the shoulder blades (world)      fr.seat   pelvis (world)
+//   fr.yaw     torso yaw (forward = (-sin, 0, -cos))               fr.scale  body size factor (1 = 1.7 m)
+//   fr.shoulder {left, right}  shoulder joints (world)             fr.vel    the owner's velocity (Vector3, world)
+//   fr.parent  Object3D to parent visuals to: the local player's rig.dolly (the dolly moves AFTER rig.head was
+//              sampled, so world-space visuals would trail the camera by a frame), null (= the scene) otherwise
+//   fr.lpos / fr.lseat / fr.lyaw   the same anchors in fr.parent's space (equal to the world values without one)
+//   fr.local   the owner is the local player (first person: keep lights away from the eyes)
+// Local player: no tracked torso exists, so the yaw follows the head with a dead zone (looking over the shoulder
+// does not turn the back: wings stay where they are and can be looked at), is dragged along past 72° (XR) / 52°
+// (desktop) and recentres slowly (XR: quickly once the head has been still for 2.5 s; desktop: at 2.2/s, so a
+// mouse flick shows the wing for a moment). Snap turns carry the torso with them.
+// Others: the avatar's chest / pelvis (Avatar.partBounds) when it is loaded, else the Combatant's centre.
+const _frames = new WeakMap();
+function newFrame() {
+  return {
+    pos: new THREE.Vector3(), seat: new THREE.Vector3(), yaw: 0, scale: 1, vel: new THREE.Vector3(), parent: null, local: false,
+    lpos: new THREE.Vector3(), lseat: new THREE.Vector3(), lyaw: 0,
+    shoulder: { left: new THREE.Vector3(), right: new THREE.Vector3() },
+    _frame: -1, _t: -1e9, _head: 0, _still: 0, _init: false,
+  };
+}
+export function bodyFrame(game, owner, dt = 0) {
+  let fr = _frames.get(owner);
+  if (!fr) { fr = newFrame(); _frames.set(owner, fr); }
+  const stamp = game.time?.frame ?? -1, now = game.time?.real ?? 0;
+  if (stamp >= 0 && fr._frame === stamp) return fr;
+  if (now - fr._t > 1) fr._init = false;            // not asked for a while: start from the head again
+  fr._frame = stamp; fr._t = now;
+  const rig = game.rig;
+  if (owner === game.player && rig && rig.dolly) {
+    const hy = rig.headYaw, xr = !!rig.isXR;
+    if (!fr._init) { fr.yaw = hy; fr._head = hy; fr._still = 0; fr._init = true; }
+    const step = wrapPi(hy - fr._head), rate = dt > 1e-5 ? Math.abs(step) / dt : 0;
+    fr._head = hy;
+    if (xr && rate > 14) fr.yaw = wrapPi(fr.yaw + step);            // snap turn / teleport facing: the torso comes along
+    const lim = xr ? 1.25 : 0.9;
+    let d = wrapPi(hy - fr.yaw);
+    if (d > lim) fr.yaw = hy - lim; else if (d < -lim) fr.yaw = hy + lim;
+    d = wrapPi(hy - fr.yaw);
+    fr._still = rate < 0.35 ? fr._still + dt : 0;
+    const k = xr ? (Math.abs(d) < 0.5 ? 0.35 : fr._still > 2.5 ? 0.9 : 0) : 2.2;
+    fr.yaw = wrapPi(fr.yaw + d * (1 - Math.exp(-k * dt)));
+    const arms = game.arms;
+    const s = fr.scale = arms && !arms.__null && typeof arms.scale === 'number' ? arms.scale : 1;
+    const dy = rig.dolly.rotation.y, ly = fr.lyaw = fr.yaw - dy;
+    // neck pivot under the eyes (as the first-person arms estimate it), in dolly space
+    rig.headLocal(_a);
+    _q.copy(rig.dolly.quaternion).invert().multiply(rig.headQuat);
+    _b.set(0, -0.075 * s, 0.085 * s).applyQuaternion(_q);
+    const nx = _a.x + _b.x, ny = _a.y + _b.y - 0.06 * s, nz = _a.z + _b.z;
+    const sn = Math.sin(ly), cs = Math.cos(ly);                       // back = (sn, 0, cs), right = (cs, 0, -sn)
+    fr.lpos.set(nx + sn * 0.1 * s, ny - 0.17 * s, nz + cs * 0.1 * s);
+    fr.lseat.set(nx + sn * 0.03 * s, ny - 0.62 * s, nz + cs * 0.03 * s);
+    fr.parent = rig.dolly; fr.local = true;
+    fr.pos.copy(fr.lpos).applyMatrix4(rig.dolly.matrixWorld);
+    fr.seat.copy(fr.lseat).applyMatrix4(rig.dolly.matrixWorld);
+    for (let i = 0; i < 2; i++) {
+      const sg = i ? 1 : -1;
+      fr.shoulder[i ? 'right' : 'left'].set(nx + cs * 0.185 * s * sg - sn * 0.01, ny - 0.04 * s, nz - sn * 0.185 * s * sg - cs * 0.01).applyMatrix4(rig.dolly.matrixWorld);
+    }
+    fr.vel.copy(owner.velocity || ZERO);
+    return fr;
+  }
+  // ---- anyone else: avatar bones when there are any, else the Combatant's box
+  const av = owner.avatar, P = owner.position || ZERO;
+  const yaw = fr.yaw = fr.lyaw = typeof owner.yaw === 'number' ? owner.yaw : (av && typeof av.yaw === 'number' ? av.yaw : 0);
+  const sn = Math.sin(yaw), cs = Math.cos(yaw), H = owner.height || 1.7;
+  const s = fr.scale = clamp((av && av.scale ? av.scale * (av.preset?.height || 1.7) : H) / 1.7, 0.6, 1.6);
+  let chest = false, pelvis = false;
+  if (av && av.loaded && av.visible !== false && typeof av.partBounds === 'function') {
+    try {
+      if (av.partBounds('chest', _sph)) { chest = true; fr.pos.set(_sph.center.x + sn * 0.115 * s, _sph.center.y + 0.07 * s, _sph.center.z + cs * 0.115 * s); }
+      if (av.partBounds('pelvis', _sph)) { pelvis = true; fr.seat.copy(_sph.center); }
+    } catch (e) { chest = pelvis = false; }
+  }
+  if (!chest) fr.pos.set(P.x + sn * 0.14 * s, P.y + H * 0.8, P.z + cs * 0.14 * s);
+  if (!pelvis) fr.seat.set(P.x, P.y + H * 0.54, P.z);
+  fr.lpos.copy(fr.pos); fr.lseat.copy(fr.seat);
+  fr.parent = null; fr.local = false;
+  fr.shoulder.left.set(fr.pos.x - cs * 0.185 * s - sn * 0.1, fr.pos.y + 0.12 * s, fr.pos.z + sn * 0.185 * s - cs * 0.1);
+  fr.shoulder.right.set(fr.pos.x + cs * 0.185 * s - sn * 0.1, fr.pos.y + 0.12 * s, fr.pos.z - sn * 0.185 * s - cs * 0.1);
+  fr.vel.copy(owner.velocity || ZERO);
+  return fr;
+}

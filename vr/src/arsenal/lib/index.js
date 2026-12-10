@@ -7,5 +7,6 @@ export * from './models.js';    // ModelBuilder / makeModel (procedural held mod
 export * from './tools.js';     // ghosts, grid snap, safe placement, terrain throttle, ropes, pickTarget
 export * from './weapons.js';   // melee / bow / gun / thrown / shield archetypes
 export * from './items.js';     // potion / bomb / scroll / rune / charm / channel archetypes
+export * from './flight.js';    // free flight of the local player (flightStep ...) + bodyFrame (back / seat anchors)
 export { Buffs } from './buffs.js';
 export { Entities, GLOBAL_CAP } from './entities.js';

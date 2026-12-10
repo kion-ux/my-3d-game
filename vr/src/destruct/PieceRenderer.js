@@ -188,6 +188,9 @@ float pHgt = 0.0;                                           // surface relief (m
         sh *= 0.9 + 0.2 * smoothstep(-1.0, 0.6, -q.y);      // the room light pools low in the window
       } else {
         lit = smoothstep(0.014, 0.026, mid);                // dark iron frame along a lantern's edges
+        vec3 an = abs(nl);                                  // + a glazing bar down the middle of every side pane
+        float gb = an.y > 0.5 ? 1.0 : (an.x > an.z ? abs(bp.z) : abs(bp.x));
+        lit *= smoothstep(0.007, 0.013, gb);
       }
     } else if (!isBox) {
       sh = 0.8 + 0.28 * dot(nl, vec3(0.3, 0.83, 0.47));    // glowing crystal shards keep their facets
@@ -429,16 +432,22 @@ float pHgt = 0.0;                                           // surface relief (m
       float em = min(e.x, e.y);
       float frame = 1.0 - smoothstep(fwid - aa, fwid + aa, em);
       float dg = abs(f.x / fh.x - f.y / fh.y) * 0.707 * sz;                  // distance from the face diagonal
-      float brace = (1.0 - smoothstep(0.045 - aa, 0.045 + aa, dg)) * (1.0 - an.y);   // side faces carry a diagonal brace
+      float bk = (1.0 - an.y) * step(0.6, sz / max(fh.x, fh.y));                // square side faces carry a diagonal brace
+      float brace = (1.0 - smoothstep(0.045 - aa, 0.045 + aa, dg)) * bk;
       raised = max(frame, brace);
-      float t = (f.x + fh.x) / max(2.0 * fh.x, 1e-3) * 4.0;                  // four inner planks
-      joint = pLine(min(fract(t), 1.0 - fract(t)) * 0.5 * fh.x, 0.004, aa) * (1.0 - raised);
+      // inner planks run along the face's longer side (a sign board: lengthwise; a crate side: upright)
+      bool lx = fh.x > fh.y * 1.15;
+      float cu = lx ? f.y : f.x, ch = lx ? fh.y : fh.x, cl = lx ? f.x : f.y;
+      float np = clamp(floor(2.0 * ch / 0.15 + 0.5), 1.0, 5.0);
+      float t = (cu + ch) / max(2.0 * ch, 1e-3) * np;
+      joint = pLine(min(fract(t), 1.0 - fract(t)) * 2.0 * ch / np, 0.004, aa) * (1.0 - raised);
       joint = max(joint, pLine(abs(em - fwid), 0.004, aa) * 0.8);            // shadow line along the frame boards
-      joint = max(joint, pLine(abs(dg - 0.045), 0.004, aa) * 0.7 * (1.0 - an.y) * (1.0 - frame));
+      joint = max(joint, pLine(abs(dg - 0.045), 0.004, aa) * 0.7 * bk * (1.0 - frame));
       joint = max(joint, pLine(abs(e.x - e.y) * 0.707, 0.003, aa) * frame * 0.6);   // mitre joints of the frame
       tone = pHash(vec3(floor(t) * (1.0 - raised) + 7.0 * raised, sd * 31.0, 5.0));
       iron = (1.0 - smoothstep(0.03 - aa, 0.03 + aa, em)) * (1.0 - smoothstep(0.3 * sz - aa, 0.3 * sz + aa, max(e.x, e.y)));   // corner irons
-      al = raised > 0.5 && e.x < e.y ? f.y : f.x; ac = raised > 0.5 && e.x < e.y ? f.x : f.y;
+      bool fv = raised > 0.5 && e.x < e.y;                  // on an upright frame board
+      al = raised > 0.5 ? (fv ? f.y : f.x) : cl; ac = raised > 0.5 ? (fv ? f.x : f.y) : cu;
       shade = 0.8 + 0.2 * raised;
     } else if (isBox && !cutFace) {                         // boards of ~13 cm across the width
       float nb = max(1.0, floor(2.0 * hw / 0.13 + 0.5)), bw = 2.0 * hw / nb;

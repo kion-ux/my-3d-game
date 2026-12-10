@@ -4,7 +4,7 @@
 // object; it only spawns pieces - the caller finalises the structure. All randomness comes from b.rng.
 import * as THREE from 'three';
 import { DEG, TAU, lerp, clamp } from '../../core/math.js';
-import { prism, frustum, sector, runs, qx, qy, qz, qe } from './kit.js';
+import { prism, frustum, sector, runs, qx, qy, qz, qe, Deco, PAT, limb, h01, boxPts, kOf, fan, bar, cyl } from './kit.js';
 
 // ------------------------------------------------------------------ shared palette (sRGB hex)
 const PS = 0.24;            // timber post / plate section
@@ -394,6 +394,12 @@ export function buildWindmill(b, o) {
 
 // ================================================================== well
 /** Round stone well with a little roof; the caller digs the shaft so the water plane shows inside. */
+/**
+ * Village well: a ring of coursed rubble with capstones (MASONRY around the shaft), two posts carrying a windlass
+ * (an octagonal drum with the rope coiled on it and an iron crank through one post), the rope (ROPE), a bucket with
+ * staves, hoops and a bail handle (BARREL), and a wooden-shingle roof (SHINGLE courses) with a ridge board and barge
+ * boards. Same pieces as a plain build: the drum, bucket and roof sides are hulls that carry the decoration.
+ */
 export function buildWell(b, o) {
   const r = b.rng, L = b.detail;
   const ro = 1.05, ri = 0.68, top = 0.72, da = TAU / 8, nC = L === 0 ? 1 : 2;
@@ -402,25 +408,68 @@ export function buildWell(b, o) {
     const yb = k === 0 ? -0.2 : top / 2, yt = k === nC - 1 ? top : top / 2;
     for (let i = 0; i < 8; i++) {
       const A0 = Math.PI / 8 + i * da + (k ? da / 2 : 0);
-      b.hull(sector(A0, A0 + da, yb, yt, ri, ro), 'stone', b.mix(0x9a948a, MOSS, r() < 0.3 ? 0.35 : 0, 0.08));
+      b.hull(sector(A0, A0 + da, yb, yt, ri, ro), 'stone', b.mix(0x9a948a, MOSS, r() < 0.3 ? 0.35 : 0, 0.08), { pattern: PAT.MASONRY });
     }
   }
-  const px = 0.87, yr = top + 1.7;
+  const px = 0.87, yr = top + 1.7, yc = top + 1.2;
   b.tag('well-frame');
   for (const s of [-1, 1]) b.box(s * px, top + 0.85, 0, 0.14, 1.7, 0.14, 'wood', b.col(DARK_WOOD, 0.1));
-  b.box(0, top + 1.2, 0, 2 * px - 0.14, 0.13, 0.13, 'wood', b.col(0x5a4330, 0.1));
-  if (L > 0) b.box(-0.25, top + 1.2 - 0.065 - 0.55, 0, 0.07, 1.1, 0.07, 'thatch', b.col(0xb8a070, 0.06));   // rope
+  {
+    // windlass drum: local +Y = +X (grain and end rings run along the axle), flat bottom face for the rope
+    const dc = b.col(0x5a4330, 0.1).clone(), D = new Deco(), ra = 0.065 / Math.cos(Math.PI / 8), hl = px - 0.07, pts = [];
+    for (const y of [-hl, hl]) for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i * TAU) / 8; pts.push(Math.cos(a) * ra, y, Math.sin(a) * ra); }
+    D.group(0, -0.25, 0);
+    limb(D, [0, -0.37, 0], [0, -0.13, 0], 0.083, 0.083, 8, kOf(dc, 0xa48c60));             // rope coiled on the drum
+    D.group(0, hl - 0.02, 0);                                                              // crank (local +X = down)
+    cyl(D, [0, hl - 0.02, 0], [0, hl + 0.2, 0], 0.024, 4, kOf(dc, 0x34343a));
+    bar(D, [0, hl + 0.19, 0], [0.22, hl + 0.19, 0], 0.035, kOf(dc, 0x34343a));
+    bar(D, [0.22, hl + 0.19, 0], [0.22, hl + 0.33, 0], 0.03, 0.95);
+    b.frame(0, yc, 0, 0, qz(-Math.PI / 2)).hull(pts, 'wood', dc, { deco: D });
+  }
+  if (L > 0) b.box(-0.25, yc - 0.065 - 0.55, 0, 0.07, 1.1, 0.07, 'thatch', b.col(0xb8a070, 0.06), null, PAT.ROPE);
   b.tag('well-roof');
-  for (const s of [-1, 1]) {                               // tile courses: frame turned so that +z runs down the slope
-    const f = s > 0 ? b : b.frame(0, 0, 0, Math.PI);
-    f.patternShift(f.hull(prism([[0, yr], [0.85, yr], [0, yr + 0.62]], 'x', -1.2, 1.2), 'tile', f.col(o.roofHex ?? 0xb5573a, 0.04)), 0, 0, -0.85);
+  const sl = Math.hypot(0.85, 0.62), uy = -0.62 / sl, uz = 0.85 / sl, ny = 0.85 / sl, nz = 0.62 / sl;
+  const P = (x, d, off) => [x, yr + 0.62 + uy * d + ny * off, uz * d + nz * off];   // on the slope: d down from the ridge, off above it
+  for (const s of [-1, 1]) {                               // shingle courses: frame turned so that +z runs down the slope
+    const f = s > 0 ? b : b.frame(0, 0, 0, Math.PI), rc = f.col(0x7d6a55, 0.05).clone(), D = new Deco();
+    const ins = [0, yr + 0.15, 0.2];
+    D.group(0, yr + 0.5, 0.06);                            // ridge board (the other side's half closes the V)
+    D.triOut(P(-1.27, -0.03, 0.03), P(1.27, -0.03, 0.03), P(1.27, 0.12, 0.025), ins, 0.78).triOut(P(-1.27, -0.03, 0.03), P(1.27, 0.12, 0.025), P(-1.27, 0.12, 0.025), ins, 0.78);
+    const apex = P(0, -0.3, 0);
+    D.triOut(P(-1.27, 0.12, 0.025), P(1.27, 0.12, 0.025), P(1.27, 0.12, -0.005), apex, 0.6).triOut(P(-1.27, 0.12, 0.025), P(1.27, 0.12, -0.005), P(-1.27, 0.12, -0.005), apex, 0.6);
+    for (const e of [-1, 1]) {                             // barge boards along both gable edges
+      const xo = e * 1.215, xi = e * 1.2, d0 = -0.02, d1 = sl + 0.05;
+      D.group(e * 1.18, yr + 0.25, 0.3);
+      D.triOut(P(xo, d0, 0.02), P(xo, d1, 0.02), P(xo, d1, -0.12), [0, yr, 0.3], 0.72).triOut(P(xo, d0, 0.02), P(xo, d1, -0.12), P(xo, d0, -0.12), [0, yr, 0.3], 0.72);
+      const below = P(e * 1.207, sl / 2, -0.3);
+      D.triOut(P(xi, d0, 0.02), P(xo, d0, 0.02), P(xo, d1, 0.02), below, 0.85).triOut(P(xi, d0, 0.02), P(xo, d1, 0.02), P(xi, d1, 0.02), below, 0.85);
+    }
+    f.patternShift(f.hull(prism([[0, yr], [0.85, yr], [0, yr + 0.62]], 'x', -1.2, 1.2), 'plank', rc, { pattern: PAT.SHINGLE, deco: D }), 0, 0, -0.85);
   }
   b.tag('bucket');
-  b.box(0.15, top + 0.15, 0.86, 0.3, 0.3, 0.3, 'plank', b.col(0x7b5a3c, 0.08), qe(0, 0.4, 0));
+  {
+    const fb = b.frame(0.15, top, 0.86, 0.4), bc = b.col(0x7b5a3c, 0.08).clone(), H = new Deco(), ik = kOf(bc, 0x2e2e32);
+    const arc = [[-0.165, 0.24, 0], [-0.125, 0.37, 0], [0, 0.425, 0], [0.125, 0.37, 0], [0.165, 0.24, 0]];
+    H.group(0, 0.27, 0);
+    for (let i = 0; i + 1 < arc.length; i++) bar(H, arc[i], arc[i + 1], 0.018, ik);      // bail handle
+    fb.hull(frustum(0, 0, 0, 0.3, 0.13, 0.155, 8, Math.PI / 8), 'plank', bc, { pattern: PAT.BARREL, deco: H });
+  }
 }
 
-// ================================================================== market stall
-/** Market stall: four posts poking through a striped cloth awning, counter on trestles, goods. */
+/** Octahedral fruit of radius rad at c (8 triangles) in colour factor k (rounded look comes from its lit top). */
+function fruit(D, c, rad, k) {
+  const X = [[rad, 0, 0], [-rad, 0, 0]], Y = [[0, rad, 0], [0, -rad, 0]], Z = [[0, 0, rad], [0, 0, -rad]];
+  const at = (v) => [c[0] + v[0], c[1] + v[1], c[2] + v[2]];
+  const top = [k[0] * 1.12, k[1] * 1.12, k[2] * 1.12], low = [k[0] * 0.7, k[1] * 0.7, k[2] * 0.7];
+  for (const x of X) for (const y of Y) for (const z of Z) D.triOut(at(x), at(y), at(z), c, k, y[1] > 0 ? top : low, k);
+  return D;
+}
+
+/**
+ * Market stall: braced posts, a striped canvas awning (CLOTH) with a scalloped valance along its front edge, a
+ * boarded counter (BOARDS), crates of goods (CRATE) and baskets heaped with fruit. Same pieces as a plain build: the
+ * awning stripes and the baskets are hulls that carry the decoration.
+ */
 export function buildStall(b, o) {
   const r = b.rng, L = b.detail;
   const stripe = o.color ?? r.pick([0xb53a32, 0x2f6f7a, 0xc48a2c, 0x5d7c3a]), cream = 0xe9dfc8;
@@ -431,24 +480,50 @@ export function buildStall(b, o) {
   }
   // awning plane: y = 1.95 at z = 0.75 rising to 2.45 at z = -0.75 (posts poke 5 cm through)
   const g = Math.atan2(0.5, 1.5), zf = 1.15, zb = -1.0, zm = (zf + zb) / 2, ln = (zf - zb) / Math.cos(g);
+  const qa = qx(g), cy = 1.95 + (0.75 - zm) / 3, wv = new THREE.Vector3();
+  const W = (cx, x, y, z) => { wv.set(x, y, z).applyQuaternion(qa); return [cx + wv.x, cy + wv.y, zm + wv.z]; };   // stripe-local -> stall frame
+  const yAw = (z) => 1.95 + (0.75 - z) / 3 - 0.027;                                   // underside of the canvas
   b.tag('awning');
-  for (let i = 0; i < 4; i++) b.box(-1.05 + i * 0.7, 1.95 + (0.75 - zm) / 3, zm, 0.7, 0.05, ln, 'thatch', b.col(i % 2 ? cream : stripe, 0.05), qx(g));
+  for (let i = 0; i < 4; i++) {
+    const cx = -1.05 + i * 0.7, col = b.col(i % 2 ? cream : stripe, 0.05).clone(), D = new Deco();
+    const TL = W(cx, -0.35, 0, ln / 2), TR = W(cx, 0.35, 0, ln / 2);
+    for (let k = 0; k < 3; k++) {                          // valance: three scallops per stripe, two-sided
+      const t0 = k / 3, t1 = (k + 1) / 3, Q = (t, h) => [TL[0] + (TR[0] - TL[0]) * t, TL[1] - h, TL[2]];
+      const tm = (t0 + t1) / 2, w = t1 - t0;
+      D.group(Q(tm, 0)[0], TL[1] + 0.005, TL[2] - 0.04);
+      fan(D, [Q(t0, 0), Q(t0, 0.075), Q(t0 + 0.15 * w, 0.115), Q(tm, 0.135), Q(t1 - 0.15 * w, 0.115), Q(t1, 0.075), Q(t1, 0)], 0.97, 0.72);
+    }
+    if (i === 0 || i === 3) {                              // knee braces from the posts up under the canvas
+      const px = i === 0 ? -1.2 : 1.2, bk = kOf(col, 0x5a4330);
+      for (const zp of [0.75, -0.75]) {
+        const sg = Math.sign(zp), zt = zp - sg * 0.42;
+        D.group(px, yAw(zt) + 0.012, zt);
+        bar(D, [px, yAw(zp) - 0.44, zp - sg * 0.06], [px, yAw(zt) + 0.012, zt], 0.06, bk);
+      }
+    }
+    b.hull(boxPts(0.7, 0.05, ln, cx, cy, zm, qa), 'thatch', col, { pattern: PAT.CLOTH, deco: D });
+  }
   b.tag('counter');
-  for (const sx of [-1, 1]) b.box(sx * 0.95, 0.42, 0.35, 0.1, 0.89, 0.6, 'wood', b.col(0x5a4330, 0.1));
-  b.box(0, 0.9, 0.35, 2.3, 0.07, 0.72, 'plank', b.col(0x9a7448, 0.08));
+  for (const sx of [-1, 1]) b.box(sx * 0.95, 0.42, 0.35, 0.1, 0.89, 0.6, 'wood', b.col(0x5a4330, 0.1), null, PAT.BOARDS);
+  b.box(0, 0.9, 0.35, 2.3, 0.07, 0.72, 'plank', b.col(0x9a7448, 0.08), null, PAT.BOARDS);
   b.tag('goods');
   const goods = [0xd9822b, 0xb8332c, 0x6f9a3a, 0xe2c24a, 0x8a4a2a];
   const ng = [1, 3, 5][L];
   for (let i = 0; i < ng; i++) {
     const x = -0.9 + ((i + 0.5) * 1.8) / ng;
-    if (i % 2 === 0) b.box(x, 0.935 + 0.1, 0.35, 0.36, 0.2, 0.3, 'plank', b.col(0x8a6642, 0.1), qe(0, r.range(-0.2, 0.2), 0));
-    else b.box(x, 0.935 + 0.09, 0.35, 0.24, 0.18, 0.24, 'leaves', b.col(r.pick(goods), 0.08), qe(0, r.range(-0.4, 0.4), 0));
+    if (i % 2 === 0) b.box(x, 0.935 + 0.1, 0.35, 0.36, 0.2, 0.3, 'plank', b.col(0x8a6642, 0.1), qe(0, r.range(-0.2, 0.2), 0), PAT.CRATE);
+    else {
+      // a wicker basket heaped with fruit (one 'leaves' piece: it burns)
+      const fc = b.col(r.pick(goods), 0.08).clone(), f = b.frame(x, 0.935, 0.35, r.range(-0.4, 0.4)), bc = f.col(0x8a6a3e, 0.08).clone();
+      const D = new Deco(), k = [fc.r / bc.r, fc.g / bc.g, fc.b / bc.b], sd = x * 13.7 + i;
+      const at = [[-0.055, 0.13, -0.03], [0.055, 0.13, 0.03], [-0.02, 0.13, 0.065], [0.035, 0.13, -0.06], [0.004, 0.175, 0.004]];
+      at.forEach((c, j) => { const v = 0.86 + 0.28 * h01(sd + j * 3.1); D.group(c[0] * 0.6, 0.1, c[2] * 0.6); fruit(D, c, 0.05, [k[0] * v, k[1] * v, k[2] * v]); });
+      f.hull(frustum(0, 0, 0, 0.12, 0.1, 0.13, 8, Math.PI / 8), 'leaves', bc, { pattern: PAT.NONE, deco: D });
+    }
   }
-  if (L > 0) { const s = r.range(0.55, 0.7); b.box(-0.7, s / 2 - 0.02, -0.5, s, s, s, 'plank', b.col(0x9a7448, 0.12), qe(0, r.range(-0.3, 0.3), 0)); }
+  if (L > 0) { const s = r.range(0.55, 0.7); b.box(-0.7, s / 2 - 0.02, -0.5, s, s, s, 'plank', b.col(0x9a7448, 0.12), qe(0, r.range(-0.3, 0.3), 0), PAT.CRATE); }
 }
 
-// ================================================================== plank bridge
-/** Plank bridge along local X (origin = middle of the span at bank level): pile bents, stringers, deck, ramps, rails. */
 export function buildBridge(b, o) {
   const L = b.detail, Lb = o.len ?? 12, Wd = 2.4;
   const wood = () => b.col(0x5a4330, 0.1);

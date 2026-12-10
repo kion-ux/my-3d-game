@@ -346,3 +346,39 @@ export function limb(D, a, b, ra, rb, n = 3, ka = 1, kb = ka, ph = 0) {
   }
   return D;
 }
+
+/** The 8 corners of a box (full extents sx, sy, sz) centred on (cx, cy, cz), rotated about that centre by quaternion q. */
+export function boxPts(sx, sy, sz, cx = 0, cy = 0, cz = 0, q = null) {
+  const out = [];
+  for (let i = 0; i < 8; i++) {
+    _p.set((i & 1 ? 0.5 : -0.5) * sx, (i & 2 ? 0.5 : -0.5) * sy, (i & 4 ? 0.5 : -0.5) * sz);
+    if (q) _p.applyQuaternion(q);
+    out.push(cx + _p.x, cy + _p.y, cz + _p.z);
+  }
+  return out;
+}
+
+/** Per-channel colour factor that turns the piece colour `col` (a THREE.Color) into sRGB hex `hex` (decoration in another colour). */
+export function kOf(col, hex) {
+  const t = new THREE.Color(hex);
+  return [t.r / Math.max(col.r, 1e-3), t.g / Math.max(col.g, 1e-3), t.b / Math.max(col.b, 1e-3)];
+}
+
+/** Convex polygon [p0, p1, ...] (counter-clockwise seen from its front) as a triangle fan; back = colour factor of a back face (two-sided). */
+export function fan(D, poly, k = 1, back = 0) {
+  for (let i = 1; i + 1 < poly.length; i++) D.tri(poly[0], poly[i], poly[i + 1], k);
+  if (back) for (let i = 1; i + 1 < poly.length; i++) D.tri(poly[0], poly[i + 1], poly[i], back);
+  return D;
+}
+
+/** Square bar of width w from a to b (no end caps): 8 triangles. */
+export function bar(D, a, b, w, k = 1) { return limb(D, a, b, w * 0.7071, w * 0.7071, 4, k, k, Math.PI / 4); }
+
+/** Closed n-sided cylinder of radius r from a to b (side + both end caps): 4n - 4 triangles. */
+export function cyl(D, a, b, r, n = 6, k = 1, kc = k) {
+  limb(D, a, b, r, r, n, k);
+  const [u, v] = perp(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const ring = (c, i) => { const t = (i * TAU) / n, cs = Math.cos(t) * r, sn = Math.sin(t) * r; return [c[0] + u[0] * cs + v[0] * sn, c[1] + u[1] * cs + v[1] * sn, c[2] + u[2] * cs + v[2] * sn]; };
+  for (let i = 1; i + 1 < n; i++) { D.tri(a, ring(a, i + 1), ring(a, i), kc); D.tri(b, ring(b, i), ring(b, i + 1), kc); }
+  return D;
+}

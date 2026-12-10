@@ -93,7 +93,7 @@ H.run('actors', async () => {
     if (want('roster')) {
       const r = await t.eval(() => {
         const g = window.__game.game; A.reset();
-        const types = ['golem', 'guardian', 'brute', 'wisp', 'archer', 'bomber', 'knight', 'shaman', 'dummy'];
+        const types = ['golem', 'guardian', 'brute', 'wisp', 'archer', 'bomber', 'knight', 'shaman', 'dummy', 'wolf', 'drake', 'spirit_knight'];
         const made = types.map((ty, i) => A.spawn(ty, (i - 4) * 2.5, -14 - (i % 2) * 2, { yaw: Math.PI, instant: i % 2 === 0 }));
         window.__game.step(40, 1 / 36);
         const out = { ok: made.map((a, i) => (a ? (a.alive ? 1 : 0) : `null:${types[i]}`)), stats: g.actors.stats(), n: g.actors.list.length };

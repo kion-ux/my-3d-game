@@ -13,7 +13,7 @@ const FIT_H = [0.5, 1.3, 1.85], FIT_R = [0.5, 0.82, 0.5];
 const Q_STATIC = ((0xffff << 16) | GROUP.STATIC) >>> 0;      // buildings, walls, earth pillars (not loose debris)
 
 /** True when a guardian standing at p would not be inside a building / wall / pillar. */
-function fits(g, p) {
+export function fits(g, p) {
   const ph = g.physics;
   if (!ph?.overlapSphere) return true;
   for (let i = 0; i < FIT_H.length; i++) {
@@ -24,7 +24,7 @@ function fits(g, p) {
 }
 
 /** Ground (terrain or a static top) under (x, z) near height y, into out. */
-function groundAt(g, x, z, y, out) {
+export function groundAt(g, x, z, y, out) {
   _o.set(x, y + 1.2, z);
   const hit = kit.raycast(g, _o, _down, 4, kit.Q.ground);
   if (hit) return out.set(x, hit.point.y, z);
@@ -54,7 +54,8 @@ export function summonSpot(g, point, fromX, fromZ, out) {
 }
 const RISE = { dir: new THREE.Vector3(0, 1, 0), spread: 0.5, speed: [1, 3], size: [0.1, 0.2], life: [0.6, 1.2], color: null };
 
-function alive(spells, owner) {
+/** Living summons in spells.summons under key (an owner, or any key object), pruning dead / removed ones. */
+export function alive(spells, owner) {
   const arr = spells.summons.get(owner);
   if (!arr) return 0;
   for (let i = arr.length - 1; i >= 0; i--) if (!arr[i] || arr[i].alive === false || arr[i].removed) arr.splice(i, 1);

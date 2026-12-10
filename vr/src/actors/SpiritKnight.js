@@ -64,7 +64,8 @@ function vloft(rings, o = {}) {
  * The knight's shield as a ward (duck-typed like spells/ward.js Ward: wardHit reads lowered / owner / center / normal /
  * radius; Projectiles reads canParry / raisedAt / parryWindow / onBlock / onParry / local; Spells.update calls
  * update (false = dispose), clear() calls dispose, forgetOwner calls lower). The knight writes center / normal /
- * lowered every frame from its shield bone and re-registers it after a spells.clear().
+ * lowered every frame from its shield bone. A spells.clear() (mode change, world reset) disposes it: the knight then
+ * crumbles (expire) instead of raising a ward the reset just removed.
  */
 class ShieldWard {
   constructor(knight) {
@@ -72,7 +73,7 @@ class ShieldWard {
     this.owner = knight; this.authority = !knight.puppet; this.local = false;
     this.canParry = false; this.parryWindow = 0; this.raisedAt = -1e9;
     this.radius = SHIELD_R * knight.scale; this.center = new THREE.Vector3(); this.normal = new THREE.Vector3(0, 0, -1);
-    this.lowered = true; this.listed = false;
+    this.lowered = true; this.listed = false; this.self = false;
   }
   onBlock(p, point) { this.knight._onBlock(point); }
   onParry(p, point) { this.knight._onBlock(point); }
@@ -81,8 +82,12 @@ class ShieldWard {
   dispose() {
     const l = this.spells?.wards, i = l ? l.indexOf(this) : -1;
     if (i >= 0) l.splice(i, 1);
+    // disposed by someone else (spells.clear() on a mode change / world reset): the knight's world is gone too
+    if (!this.self && this.listed) this.knight._wardCleared = true;
     this.listed = false; this.lowered = true;
   }
+  /** The knight's own teardown (death, dispose). */
+  release() { this.self = true; this.dispose(); }
 }
 
 export class SpiritKnight extends Actor {
@@ -423,6 +428,7 @@ export class SpiritKnight extends Actor {
 
   // ------------------------------------------------------------------ frame
   update(dt) {
+    if (this._wardCleared && this.alive) { this._wardCleared = false; this.expire(); return; }
     super.update(dt);
     this._syncWard();
   }
@@ -445,12 +451,12 @@ export class SpiritKnight extends Actor {
 
   dispose() {
     this._disposed = true;
-    this.ward?.dispose();
+    this.ward?.release();
     super.dispose();
   }
 
   onDeath() {
-    this.ward?.dispose();
+    this.ward?.release();
     const g = this.game;
     WISP.color.set(SPIRIT);
     g.particles?.emit?.('magic', this.center, 26, WISP);

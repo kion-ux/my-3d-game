@@ -319,7 +319,7 @@ export summonSpot(game, point, fromX, fromZ, out) -> out | null (spells/summon.j
   0.3 m steps (and ±0.6 m sideways), up to 3 m, never closer than 1 m to (fromX, fromZ).
 ```
 
-### 10.1 Arsenal — generic equipment registry (~150 entries: spells, weapons, items, tools)
+### 10.1 Arsenal — generic equipment registry (~156 entries: spells, weapons, items, tools)
 ```
 spells.register(def)  spells.defs (Map)  spells.list (all, ordered)  spells.byKind(kind)  spells.byCategory(cat)
 spells.favorites = { left: [8 ids], right: [8 ids] } (persisted in settings.favorites)

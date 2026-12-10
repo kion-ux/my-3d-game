@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {
   encode, decode, validate, makeCode, normalizeCode, isCode, hostPeerId, sanitizeName, sanitizeAvatar, sanitizeExtra,
-  Bucket, MAX_MSG, MAP_HALF, MAX_DMG_MSG, CODE_CHARS,
+  Bucket, MAX_MSG, MAP_HALF, MAX_DMG_MSG, CODE_CHARS, ALLY_TYPES, MAX_ALLIES, LIMITS,
 } from '../../src/net/protocol.js';
 
 let n = 0;
@@ -89,6 +89,25 @@ test('damage / death / match / misc validation', () => {
   assert.equal(w.seed, 0); assert.equal(w.players.length, 1); assert.equal(w.players[0].name, 'host'); assert.equal(w.match.kw, 99);
   const h = decode(encode({ t: 'hello', name: 'x'.repeat(5000), version: '<script>', protocol: 1 }));
   assert.equal(h.name.length, 12); assert.equal(h.version, '?');
+});
+
+test('ally state / ally damage validation', () => {
+  const ok = decode(encode({ t: 'as', n: 3, l: [[7, 1, 1e6, 500, -1e6, 99, 2, 999, -1], [8, 2, 1, 2, 3, 0.5, 0.25, 5, 0.5]] }));
+  assert.equal(ok.l.length, 2);
+  assert.deepEqual(ok.l[0], [7, 1, 70, 160, -70, 7, 1, 255, 0]);           // clamped to the map / ranges
+  assert.deepEqual(ok.l[1], [8, 2, 1, 2, 3, 0.5, 0.25, 5, 0.5]);
+  assert.deepEqual(decode(encode({ t: 'as', n: 1, l: [] })).l, []);             // "all my summons are gone"
+  assert.equal(decode(encode({ t: 'as', l: [[7, ALLY_TYPES.length, 0, 0, 0, 0, 1, 0, 0]] })), null);   // unknown type
+  assert.equal(decode(encode({ t: 'as', l: [[0, 1, 0, 0, 0, 0, 1, 0, 0]] })), null);                    // uid 0
+  assert.equal(decode(encode({ t: 'as', l: [[7, 1, 0, 0, 0, 0, 1, 0, 0], [7, 1, 0, 0, 0, 0, 1, 0, 0]] })), null);   // duplicate uid
+  assert.equal(decode(encode({ t: 'as', l: [[7, 1, 0, 0, 0, 0, 1, 0]] })), null);                       // short entry
+  assert.equal(decode(encode({ t: 'as', l: [[7, 1, 'x', 0, 0, 0, 1, 0, 0]] })), null);
+  assert.equal(decode(encode({ t: 'as', l: new Array(MAX_ALLIES + 1).fill(0).map((_, i) => [i + 1, 0, 0, 0, 0, 0, 1, 0, 0]) })), null);
+  assert.equal(decode(encode({ t: 'as', l: 'x' })), null);
+  assert.deepEqual(decode(encode({ t: 'ad', to: 'b', u: 7, a: 1e9, ty: 'nuke' })), { t: 'ad', to: 'b', from: null, u: 7, a: MAX_DMG_MSG, ty: 'magic' });
+  assert.equal(decode(encode({ t: 'ad', to: 'b', u: 0, a: 5 })), null);
+  assert.equal(decode(encode({ t: 'ad', to: '../x', u: 7, a: 5 })), null);
+  assert.ok(LIMITS.as && LIMITS.ad);
 });
 
 test('decode rejects garbage without throwing', () => {

@@ -21,6 +21,9 @@
 //   sc      scoreboard {players:[[id, kills, deaths]], time}        host → all
 //   m       match {op:'start'|'end', kw, tl, players?, reason?}     host → all
 //   e       world edit {id, n, op, p[3], r, v, q[3]?}                any → host → all
+//   as      ally states {id, n, l:[[u, type, x, y, z, yaw, hp01, flags, anim01] ...]}   owner → host → all
+//           (the sender's summoned creatures; the others show them as puppets. An entry that disappears = gone)
+//   ad      ally damage {to, from, u, a, ty}                         attacker → host → the ally's owner
 //   pi/po   ping/pong {ts}                                          both ways (RTT + keep-alive)
 //   bye     {}                                                      leaving
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -35,7 +38,12 @@ export const MAX_DMG_MSG = 200;          // max damage per damage message
 export const NAME_MAX = 12;              // visible characters of a display name
 export const DEFAULT_NAME = 'まほうつかい';
 
-const TYPES = new Set(['hello', 'welcome', 'reject', 'join', 'leave', 's', 'c', 'd', 'k', 'sv', 'sc', 'm', 'e', 'pi', 'po', 'bye']);
+/** Summoned creature types that are replicated (index = wire id: append only). */
+export const ALLY_TYPES = ['guardian', 'wolf', 'drake', 'spirit_knight'];
+export const MAX_ALLIES = 8;             // replicated summons per player
+export const ALLY_FLAG = { ATTACK: 1, AIR: 2, BREATH: 4, GUARD: 8, DEAD: 16 };
+
+const TYPES = new Set(['hello', 'welcome', 'reject', 'join', 'leave', 's', 'c', 'd', 'k', 'sv', 'sc', 'm', 'e', 'as', 'ad', 'pi', 'po', 'bye']);
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const DEF_ID_RE = /^[A-Za-z0-9_.:-]{1,48}$/;
@@ -313,6 +321,24 @@ export function validate(m) {
       if (q) clampPos(q);
       return { t: 'e', id, n: int(m.n, 0, 2 ** 31, 0), op: m.op, p, q, r: num(m.r, 0.1, 12, 1), v: num(m.v, -4, 4, 0), f: ['scorch', 'wet', 'frozen', 'grass'].includes(m.f) ? m.f : null };
     }
+    case 'as': {
+      const id = optId(m.id); if (id === undefined) return null;
+      if (!Array.isArray(m.l) || m.l.length > MAX_ALLIES) return null;
+      const l = [];
+      for (let i = 0; i < m.l.length; i++) {
+        const a = numArr(m.l[i], 9, 65535); if (!a) return null;
+        const u = int(a[0], 0, 65535, 0), ty = Math.round(a[1]);
+        if (u < 1 || !(ty >= 0 && ty < ALLY_TYPES.length) || l.some((e) => e[0] === u)) return null;
+        clampPos(a, 2);
+        l.push([u, ty, a[2], a[3], a[4], num(a[5], -7, 7, 0), num(a[6], 0, 1, 1), int(a[7], 0, 255, 0), num(a[8], 0, 1, 0)]);
+      }
+      return { t: 'as', id, n: int(m.n, 0, 2 ** 31, 0), l };
+    }
+    case 'ad': {
+      const from = optId(m.from); if (from === undefined || !isId(m.to)) return null;
+      const u = int(m.u, 0, 65535, 0); if (u < 1) return null;
+      return { t: 'ad', to: m.to, from, u, a: num(m.a, 0, MAX_DMG_MSG, 0), ty: DAMAGE_TYPES.includes(m.ty) ? m.ty : 'magic' };
+    }
     case 'pi': case 'po': return { t: m.t, ts: num(m.ts, 0, 1e13, 0) };
     case 'bye': return { t: 'bye' };
     default: return null;
@@ -335,7 +361,7 @@ export class Bucket {
 
 /** Per-peer limits per message type: [rate per second, burst]. Messages beyond them are dropped. */
 export const LIMITS = {
-  all: [90, 140], s: [30, 45], c: [14, 24], d: [30, 40], k: [2, 3], sv: [3, 5], e: [10, 20], pi: [4, 6], po: [4, 6], hello: [1, 2],
+  all: [110, 170], s: [30, 45], c: [14, 24], d: [30, 40], k: [2, 3], sv: [3, 5], e: [10, 20], as: [14, 20], ad: [30, 40], pi: [4, 6], po: [4, 6], hello: [1, 2],
 };
 /** Damage accepted from one peer per second (sum of damage messages). */
 export const DMG_PER_SEC = 320;

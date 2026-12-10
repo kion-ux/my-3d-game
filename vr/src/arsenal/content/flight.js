@@ -208,6 +208,7 @@ const WING_FS = /* glsl */`
 #include <fog_pars_fragment>
 uniform vec3 uColor;
 uniform float uFade;
+uniform vec2 uNear;         // fade-in distance from the eye (m): the wearer's own wings never wall off the view
 varying vec4 vInfo;
 varying vec3 vMisc;
 varying vec3 vView;
@@ -215,7 +216,7 @@ void main() {
   float u = vInfo.x, v = vInfo.y, av = abs(v);
   float dith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   // nothing of the wings is drawn against the eyes; they grow from the shoulders outward while fading in
-  float alpha = uFade * smoothstep(0.16, 0.4, length(vView));
+  float alpha = uFade * smoothstep(uNear.x, uNear.y, length(vView));
   alpha *= clamp((uFade * 2.4 - vMisc.z - 0.2 * u) * 2.0, 0.0, 1.0);
   vec3 nrm = normalize(cross(dFdx(vView), dFdy(vView)));
   float ndv = abs(dot(nrm, normalize(vView)));
@@ -226,18 +227,23 @@ void main() {
     float gk = vInfo.z;
     float bq = u * vInfo.w * 120.0 - av * 3.5;
     float barb = sin(bq * 6.2831853) * clamp(1.0 - fwidth(bq) * 1.8, 0.0, 1.0);
-    col = mix(vec3(0.72, 0.79, 0.9), mix(vec3(0.92, 0.97, 1.0), uColor, 0.75), pow(u, 1.5));
-    col *= 1.0 + 0.07 * barb;
-    col *= 1.0 - 0.3 * smoothstep(0.45, 1.0, av);              // vane edges
-    col *= v > 0.0 ? 0.93 : 1.0;                               // trailing vane in its neighbour's shade
-    col *= mix(0.68, 1.0, smoothstep(0.05, 0.5, u));           // roots lie under the next row
-    col *= 0.93 + 0.14 * vMisc.x;                              // per-feather tone
-    col = mix(col, vec3(1.0), smoothstep(0.085, 0.02, av) * 0.55);   // rachis
+    // pearly roots, light gathering toward the tips: the flight feathers burn sky-blue, the coverts stay paler
+    float gl = pow(u, 1.35) * (0.3 + 0.7 * gk);
+    col = mix(vec3(0.78, 0.83, 0.95), vec3(0.34, 0.7, 1.0), gl);
+    col *= 1.0 + 0.08 * barb;
+    // vane edges: a darker margin that turns into a blue rim of light toward the tip (keeps the blades apart)
+    float edge = smoothstep(0.5, 1.0, av);
+    col = mix(col, col * 0.62, edge * (1.0 - u));
+    col = mix(col, vec3(0.42, 0.78, 1.0) * 1.25, edge * u * 0.55);
+    col *= v > 0.0 ? 0.92 : 1.0;                               // trailing vane in its neighbour's shade
+    col *= mix(0.62, 1.0, smoothstep(0.05, 0.5, u));           // roots lie under the next row
+    col *= 0.92 + 0.16 * vMisc.x;                              // per-feather tone
+    col = mix(col, vec3(1.0), smoothstep(0.085, 0.02, av) * (0.45 + 0.4 * u));   // rachis, a bright filament
     vec3 L = normalize((viewMatrix * vec4(0.35, 0.85, 0.4, 0.0)).xyz);
-    col *= 0.6 + 0.4 * abs(dot(nrm, L));
-    // light of their own: glowing tips, a back-lit rim
-    col += uColor * (pow(u, 2.6) * 0.75 * gk + pow(1.0 - ndv, 3.0) * 0.25);
-    alpha *= 1.0 - 0.55 * smoothstep(0.86, 1.0, u) * gk;       // airy tips
+    col *= 0.74 + 0.26 * abs(dot(nrm, L));                     // mostly their own light
+    // glowing tips, a back-lit rim
+    col += vec3(0.3, 0.66, 1.0) * pow(u, 3.0) * 0.85 * gk + uColor * pow(1.0 - ndv, 3.0) * 0.3;
+    alpha *= 1.0 - 0.5 * smoothstep(0.88, 1.0, u) * gk;        // airy tips
   }
   if (alpha < dith) discard;
   gl_FragColor = vec4(col, 1.0);
@@ -257,6 +263,7 @@ function wingsAcquire() {
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         uBone: { value: v4(6) }, uAx: { value: v3(2) }, uBx: { value: v3(2) }, uFlap: { value: v4(2) }, uPose: { value: new THREE.Vector4() },
         uRoot: { value: new THREE.Vector3(WG.root[0], WG.root[1], WG.root[2]) }, uColor: { value: new THREE.Color() }, uFade: { value: 0 },
+        uNear: { value: new THREE.Vector2(0.16, 0.4) },
       },
       vertexShader: WING_VS, fragmentShader: WING_FS, side: THREE.DoubleSide, fog: true,
     });
@@ -313,7 +320,8 @@ function wingsPose(w, dt, fr, vel, air, want) {
   const dive = clamp01((-vel.y * inv - 0.35) * 2) * gl;
   const up = Math.max(0, Math.cos(w.phase));                         // recovery stroke
   // sweep in the wing plane: raised like an angel's in the hover, swept back at speed, forward on the power stroke
-  const sweepT = (lerp(-0.42, 0.2, gl) + 0.35 * dive) * w.air - 0.1 * amp * Math.sin(w.phase);
+  // (the wearer's own wings glide a little further forward: a glance to the side finds them, not only a look back)
+  const sweepT = (lerp(-0.42, fr.local ? -0.16 : 0.14, gl) + 0.35 * dive) * w.air - 0.1 * amp * Math.sin(w.phase);
   w.sweep += (sweepT * w.open - w.sweep) * damp(6, dt);
   const cw = Math.cos(w.sweep), sw = Math.sin(w.sweep);
   u.uAx.value[0].set(cw, B.y * sw, B.z * sw); u.uBx.value[0].set(-sw, B.y * cw, B.z * cw);
@@ -337,6 +345,7 @@ function wingsPose(w, dt, fr, vel, air, want) {
   }
   u.uPose.value.z = (0.3 + 0.7 * clamp01(sp / 14)) * w.air; u.uPose.value.w = w.t;
   u.uFade.value = w.fade;
+  if (fr.local) u.uNear.value.set(0.38, 0.85); else u.uNear.value.set(0.16, 0.4);
   w.mesh.position.copy(fr.lpos);
   w.mesh.rotation.set(0, fr.lyaw, w.bank * 0.85);
   w.mesh.scale.setScalar(fr.scale);
@@ -364,11 +373,13 @@ const WINGS = {
     if (parent && w.mesh.parent !== parent) parent.add(w.mesh);
     const ph0 = w.phase;
     const keep = wingsPose(w, dt, fr, k.vel, k.air, k.open);
-    // a peer's avatar stops its run cycle in the air and lets the legs trail
+    // a peer's avatar stops its run cycle in the air, lets the legs trail and lies into the travel direction at speed
     const av = k.local ? null : k.owner.avatar;
-    if (av && k.air && k.open && typeof av.setAirPose === 'function') av.setAirPose('glide');
-    w.mesh.updateMatrixWorld();
     const sp = k.vel.length();
+    if (av && k.air && k.open && typeof av.setAirPose === 'function') {
+      av.setAirPose('glide', sp > 0.5 ? Math.min(Math.acos(clamp(k.vel.y / sp, -1, 1)), 1.2) * smooth((sp - 2) / 7) : 0);
+    }
+    w.mesh.updateMatrixWorld();
     // feather motes shed from the wing tips (a trail at speed); never near the eyes (the tips are > 1 m away)
     w.mote += dt * (k.open ? 2.5 + sp * 1.2 + 6 * w.effort * k.air : 0) * w.fade;
     const P = g.particles;
@@ -618,7 +629,7 @@ const RIDE = {
     // the held broom of a peer's avatar hides while it is ridden; the avatar sits astride
     if (!k.local) {
       const av = k.owner.avatar;
-      if (av && k.open && typeof av.setAirPose === 'function') av.setAirPose('ride');
+      if (av && k.open && typeof av.setAirPose === 'function') av.setAirPose('ride', 0.12 + 0.22 * clamp01(sp / 20));
       const held = k.owner.models?.[k.side] || null;
       if (held !== v.hid) { if (v.hid) v.hid.visible = true; v.hid = held; }
       if (held) held.visible = v.k < 0.5;

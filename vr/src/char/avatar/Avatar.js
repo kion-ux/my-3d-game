@@ -59,7 +59,8 @@ export class Avatar {
     this.twist = 0; this.wMove = 0; this.wRun = 0; this.phase = Math.random(); this.backward = false;
     this.look = { on: false, t: 0, point: new THREE.Vector3(), yaw: 0, pitch: 0, eyeYaw: 0, eyePitch: 0, sacT: 0, sacX: 0, sacY: 0 };
     this.headT = { on: false, t: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), drop: 0, leanX: 0, leanZ: 0, w: 0 };
-    this.air = { ride: false, t: -1e9, ws: 0, wg: 0 };   // setAirPose: seat / glide leg weights
+    this.air = { ride: false, t: -1e9, ws: 0, wg: 0, lean: 0, l: 0 };   // setAirPose: seat / glide leg weights, body lean
+    this.airLean = 0;                                    // applied forward lean of the whole body (rad, setAirPose)
     this.hands = {
       left: { on: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), w: 0, mp: new Float32Array(3), mq: new Float32Array(4) },
       right: { on: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), w: 0, mp: new Float32Array(3), mq: new Float32Array(4) },
@@ -184,9 +185,10 @@ export class Avatar {
   /**
    * Airborne leg pose for flight content, sent every frame while it lasts (it lapses 0.4 s after the last call):
    * 'ride' sits astride a seat (knees forward and apart), anything else trails the legs in a glide (pointed toes).
-   * Either one stops the walk / run cycle the velocity would otherwise drive.
+   * Either one stops the walk / run cycle the velocity would otherwise drive. `lean` (rad, <= 1.4) pitches the whole
+   * body forward about the hips (eased; a flier at speed lies into the travel direction); it lapses with the pose.
    */
-  setAirPose(kind) { const a = this.air; a.ride = kind === 'ride'; a.t = this.time; }
+  setAirPose(kind, lean = 0) { const a = this.air; a.ride = kind === 'ride'; a.t = this.time; a.lean = lean > 0 ? Math.min(lean, 1.4) : 0; }
 
   setHandTargets(left, right) {
     const L = this.hands.left, R = this.hands.right;
@@ -258,13 +260,14 @@ export class Avatar {
       fz = (-sy * dir.x - cy * dir.z) / l; fx = -(cy * dir.x - sy * dir.z) / l;
     }
     this.dead = { t: 0, fx, fz, fade: opts.fade !== false };
+    this.model.position.z = 0; this.air.l = 0; this.airLean = 0;            // a setAirPose lean ends with the fall
     this.exprTgt.fill(0); this.exprTgt[3] = 0.6; this.exprHold[3] = 0.5;
     this.gest && (this.gest.active = false);
   }
 
   respawn() {
     this.dead = null; this.fade = 1; this.uniforms.uFade.value = 1;
-    this.model.rotation.set(0, Math.PI, 0); this.model.position.set(0, 0, 0);
+    this.model.rotation.set(0, Math.PI, 0); this.model.position.set(0, 0, 0); this.air.l = 0; this.airLean = 0;
     this.exprTgt.fill(0); this.exprCur.fill(0); this.flinch.x = this.flinch.z = this.flinch.vx = this.flinch.vz = 0;
     for (let c = 0; c < 5; c++) {
       this._cutPlanes[c].set(0, 0, 0, -1);
@@ -431,11 +434,25 @@ export class Avatar {
     }
     this._lastPos.copy(this.pos); this._hasLast = true;
     if (this.dead) this._updateDeath(dt);
+    else this._airLean(dt);
     if (!this.loaded) return;
     this._updateExpression(dt);
     // the pose catches up the time of the frames it skipped (LOD2 / off-screen); everything else runs in real time
     this._poseDt += dt;
     if (full) { this._pose(Math.min(this._poseDt, 0.1)); this._writeBones(); this._poseDt = 0; }
+  }
+
+  /** setAirPose lean: the model pitches forward about the hips (the model's own transform; death / respawn reset it). */
+  _airLean(dt) {
+    const a = this.air, tgt = this.time - a.t < 0.4 ? a.lean : 0;
+    if (a.l === 0 && tgt === 0) return;
+    a.l += (tgt - a.l) * dampK(3.5, dt);
+    if (tgt === 0 && a.l < 1e-3) a.l = 0;
+    const hp = 0.55 * this.preset.height * this.scale, m = this.model;
+    m.rotation.x = a.l;                                   // order YXZ: x pitches in the model frame (+ = toward its face)
+    m.position.set(0, hp * (1 - Math.cos(a.l)), hp * Math.sin(a.l));
+    this.airLean = a.l;
+    this._worldDirty = true;
   }
 
   _updateDeath(dt) {

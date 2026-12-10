@@ -377,7 +377,13 @@ export function bodyFrame(game, owner, dt = 0) {
   let chest = false, pelvis = false;
   if (av && av.loaded && av.visible !== false && typeof av.partBounds === 'function') {
     try {
-      if (av.partBounds('chest', _sph)) { chest = true; fr.pos.set(_sph.center.x + sn * 0.115 * s, _sph.center.y + 0.07 * s, _sph.center.z + cs * 0.115 * s); }
+      // a body leaned forward in flight (Avatar.setAirPose lean): the back faces up and back
+      const ln = typeof av.airLean === 'number' ? av.airLean : 0, cl = Math.cos(ln), sl = Math.sin(ln);
+      const bk = 0.115 * s, up = 0.07 * s;
+      if (av.partBounds('chest', _sph)) {
+        chest = true;
+        fr.pos.set(_sph.center.x + sn * (bk * cl - up * sl), _sph.center.y + bk * sl + up * cl, _sph.center.z + cs * (bk * cl - up * sl));
+      }
       if (av.partBounds('pelvis', _sph)) { pelvis = true; fr.seat.copy(_sph.center); }
     } catch (e) { chest = pelvis = false; }
   }

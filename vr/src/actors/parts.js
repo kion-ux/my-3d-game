@@ -9,12 +9,15 @@
 //   part(pts, at, rot, o)    one entry of a defineCompound parts list
 //   mirrorParts(parts)       left <-> right variant of a parts list (mirror across the YZ plane)
 //   toY(x, y, z) / toNegY    Euler [rx, ry, rz] that turns a generator's +Y (shards) / -Y (prisms) toward a direction
+//   aim(dir, out)            same with a roll: +Y toward dir, the -Z face (keel of a lock, bow of a plate) toward out
+//   lock(len, w, t, o)       flat keeled leaf pointing +Y: fur locks, feathers, scales, plate tongues
 //   fan(n, fn)               n parts from fn(i, t) (rows of teeth, fur rings, dorsal spines)
 // Pure data: usable from Node tests.
 import * as THREE from 'three';
 import { makeRng } from '../core/math.js';
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _ax = new THREE.Vector3(), _ay = new THREE.Vector3(), _az = new THREE.Vector3();
 
 /**
  * Loft along the Z axis: the convex hull of a few cross-section rings.
@@ -87,6 +90,31 @@ export function toY(x, y, z) {
 }
 /** Same for generators that extend along -Y (prisms). */
 export function toNegY(x, y, z) { return toY(-x, -y, -z); }
+
+/** Euler [rx, ry, rz] (YXZ): generator +Y toward dir [x, y, z], its -Z face toward out [x, y, z] (made perpendicular). */
+export function aim(dir, out) {
+  _ay.set(dir[0], dir[1], dir[2]).normalize();
+  _az.set(-out[0], -out[1], -out[2]);
+  _az.addScaledVector(_ay, -_az.dot(_ay));
+  if (_az.lengthSq() < 1e-8) { _az.set(0, 0, 1); _az.addScaledVector(_ay, -_az.dot(_ay)); if (_az.lengthSq() < 1e-8) _az.set(1, 0, 0); }
+  _az.normalize();
+  _ax.crossVectors(_ay, _az);
+  _e.setFromRotationMatrix(_m.makeBasis(_ax, _ay, _az), 'YXZ');
+  return [_e.x, _e.y, _e.z];
+}
+
+/**
+ * Flat keeled leaf pointing +Y from the origin (widest at `belly` of its length, keel ridge on the -Z face):
+ * fur locks, feathers, scales. w = half width, t = half thickness. o: { belly = 0.36, lean = 0, jitter = 0.1, seed }
+ */
+export function lock(len, w, t, o = {}) {
+  const rng = makeRng(o.seed ?? 1), j = o.jitter ?? 0.1, y1 = len * (o.belly ?? 0.36), r = () => 1 + j * (rng() * 2 - 1);
+  return [
+    -0.55 * w * r(), 0, 0, 0.55 * w * r(), 0, 0, 0, 0, -0.55 * t, 0, 0, 0.45 * t,
+    -w * r(), y1 * r(), 0, w * r(), y1 * r(), 0, 0, y1, -t * r(), 0, y1, 0.6 * t,
+    (o.lean ?? 0) * len, len, 0, 0, -0.08 * len, 0,
+  ];
+}
 
 /** n parts from fn(i, t = i / (n - 1)). */
 export function fan(n, fn) { const out = []; for (let i = 0; i < n; i++) { const p = fn(i, n > 1 ? i / (n - 1) : 0); if (p) out.push(p); } return out; }

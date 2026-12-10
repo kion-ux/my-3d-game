@@ -14,12 +14,13 @@ import * as THREE from 'three';
 import { Actor, Q_STATIC } from './Actor.js';
 import { gen } from './chunks.js';
 import { MAT, GLOW } from './ChunkRender.js';
-import { loft, sheet, part, place, mirrorParts, toY, fan } from './parts.js';
+import { loft, sheet, part, mirrorParts, toY, aim, lock, fan } from './parts.js';
 import { clamp, damp, lerp, smoothstep, wrapPI } from '../core/math.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2;
 const CROUCH = 0.3, LUNGE = 0.26, RECOVER = 0.2;
-const FUR = 0xcfd8e4, UNDER = 0x8494ab, CORE = 0x1d2634, BONE = 0xeef1f5, IVORY = 0xf6f0de, CLAW = 0x262a33;
+const FUR = 0xbcc7d6, PALE = 0xdfe6ee, SADDLE = 0x7f8ba0, UNDER = 0x8494ab, BONE = 0xf0f3f6, IVORY = 0xf6f0de, CLAW = 0x262a33;
+const HS = 1.24;                                             // head scale (stylised: a little larger than life)
 const BODY_Y = 0.77;
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _f = new THREE.Vector3(), _d = new THREE.Vector3();
 const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -151,132 +152,132 @@ export class Wolf extends Actor {
   static prepare(lib) {
     let seed = 300;
     const F = { round: 0.55, rough: 0.035, soft: 0.6 };                       // soft fur-covered masses
-    const SH = { detail: 1, round: 0.2, rough: 0.02, soft: 0.4 };             // fur shards
-    const tuft = (len, r, at, dir, o) => part(gen.shard(len, r, { sides: 3, jitter: 0.12, seed: seed++ }), at, toY(dir[0], dir[1], dir[2]), { ...SH, ...o });
-    const fang = (len, r, at, rot, lean = 0) => part(gen.shard(len, r, { sides: 4, jitter: 0.05, lean, seed: seed++ }), at, rot, { detail: 0, round: 0.1, rough: 0.005, soft: 0.5 });
-    const yup = (pts) => place(pts, null, [-H, 0, 0]);                        // loft +Z (back) -> chunk +Y (fur grain runs along Y)
+    const LK = { detail: 0, rough: 0.02, soft: 0.25 };                        // fur locks: crisp shards
+    // fur lock: root at `at`, lying along `dir`, keel facing `out`
+    const lk = (len, w, at, dir, out, o) => part(lock(len, w, w * 0.42, { seed: seed++ }), at, aim(dir, out), { ...LK, ...o });
+    const fang = (len, r, at, rot, lean = 0) => part(gen.shard(len, r, { sides: 4, jitter: 0.05, lean, seed: seed++ }), at, rot, { detail: 0, rough: 0.005, soft: 0.5 });
+    // ring of locks around a neck / tail axis (axis = Z, locks sweep toward +Z = the body / the tail tip)
+    const ring = (n, z0, rx, ry, len, w, k, a0 = -0.55, a1 = Math.PI + 0.55, y0 = 0) => fan(n, (i, t) => {
+      const a = a0 + (a1 - a0) * t, c = Math.cos(a), s = Math.sin(a), top = Math.max(0, s), big = (1 + 0.16 * Math.sin(i * 2.3 + z0 * 40)) * (1 - 0.3 * top);
+      return lk(len * big, w * big, [c * rx, y0 + s * ry, z0], [c * k, s * k * (1 - 0.55 * top), 1], [c, s, 0]);
+    });
 
-    // ---- head: cranium + muzzle + nose + brow ridges + cheek ruffs (origin = skull base, forward -Z)
+    // ---- head (origin = skull base, forward -Z): cranium, muzzle, nose, brows, cheeks and cheek ruffs
     const head = [
-      part(loft([{ z: 0.035, y: 0.02, w: 0.068, h: 0.064 }, { z: -0.05, y: 0.03, w: 0.094, h: 0.08 }, { z: -0.14, y: 0.018, w: 0.078, h: 0.062 }], { seed: 301, capF: 0.022 }), null, null, { detail: 2 }),
-      part(loft([{ z: -0.1, y: -0.004, w: 0.056, h: 0.048, pow: 2.6 }, { z: -0.22, y: -0.014, w: 0.044, h: 0.039, pow: 2.6 }, { z: -0.31, y: -0.022, w: 0.032, h: 0.03, pow: 2.6 }], { seed: 302, capB: 0.014 })),
-      part(gen.boulder(0.024, 0.019, 0.022, { n: 10, jitter: 0.06, seed: 303 }), [0, -0.012, -0.325], null, { shade: 0.3, rough: 0.015 }),
+      part(loft([{ z: 0.04, y: 0.02, w: 0.07, h: 0.065 }, { z: -0.05, y: 0.03, w: 0.098, h: 0.082 }, { z: -0.148, y: 0.014, w: 0.08, h: 0.06 }], { seed: 301, capF: 0.022 }), null, null, { detail: 2 }),
+      part(loft([{ z: -0.1, y: -0.004, w: 0.06, h: 0.054, pow: 2.6 }, { z: -0.19, y: -0.01, w: 0.05, h: 0.045, pow: 2.6 }, { z: -0.268, y: -0.016, w: 0.039, h: 0.036, pow: 2.6 }], { seed: 302, capB: 0.012 })),
+      part(gen.boulder(0.025, 0.019, 0.022, { n: 10, jitter: 0.06, seed: 303 }), [0, -0.002, -0.283], null, { shade: 0.28, rough: 0.015 }),
     ];
     for (const s of [-1, 1]) {
-      head.push(part(gen.slab(0.074, 0.024, 0.06, { bevel: 0.4, seed: 304 }), [0.05 * s, 0.078, -0.128], [0.3, -0.42 * s, -0.42 * s], { round: 0.6 }));   // brow ridge
-      head.push(part(gen.boulder(0.03, 0.036, 0.05, { n: 10, seed: 306 }), [0.07 * s, -0.012, -0.075], null, {}));                                        // cheek (jaw muscle)
-      head.push(tuft(0.15, 0.034, [0.082 * s, -0.005, -0.045], [0.55 * s, -0.3, 0.78]));
-      head.push(tuft(0.12, 0.03, [0.075 * s, -0.04, -0.03], [0.4 * s, -0.62, 0.68]));
-      head.push(tuft(0.1, 0.028, [0.06 * s, 0.055, 0.01], [0.35 * s, 0.25, 0.9]));
+      head.push(part(gen.boulder(0.046, 0.017, 0.036, { n: 10, jitter: 0.08, seed: 304 }), [0.047 * s, 0.076, -0.122], [0.3, -0.42 * s, -0.5 * s], { shade: 0.86 }));   // brow ridge
+      head.push(part(gen.boulder(0.03, 0.036, 0.05, { n: 10, seed: 306 }), [0.07 * s, -0.012, -0.075], null, {}));                                           // jaw muscle
+      head.push(lk(0.17, 0.042, [0.08 * s, 0.0, -0.06], [0.6 * s, -0.22, 0.78], [s, 0.1, -0.3]));
+      head.push(lk(0.14, 0.038, [0.074 * s, -0.04, -0.05], [0.42 * s, -0.62, 0.66], [s, -0.3, -0.2]));
+      head.push(lk(0.12, 0.034, [0.066 * s, 0.05, -0.01], [0.45 * s, 0.22, 0.86], [0.7 * s, 0.7, 0]));
     }
     lib.defineCompound('wf.head', head, F);
-    // upper teeth (fangs, premolars, incisors) and lower teeth: trims without a hull
+    // teeth (trims: no hull): upper fangs, premolars, incisors / lower fangs and premolars
     const tu = [], tl = [];
     for (const s of [-1, 1]) {
-      tu.push(fang(0.058, 0.0125, [0.027 * s, -0.04, -0.284], [Math.PI, 0, 0.1 * s], 0.12));
-      for (let i = 0; i < 3; i++) tu.push(fang(0.022 - i * 0.002, 0.0095, [(0.036 + i * 0.006) * s, -0.045 + i * 0.002, -0.235 + i * 0.038], [Math.PI, 0, 0]));
-      for (let i = 0; i < 2; i++) tu.push(fang(0.014, 0.006, [(0.007 + i * 0.012) * s, -0.045, -0.318 + i * 0.006], [Math.PI, 0, 0]));
-      tl.push(fang(0.046, 0.011, [0.021 * s, 0.008, -0.222], [0, 0, -0.08 * s], -0.1));
-      for (let i = 0; i < 3; i++) tl.push(fang(0.018, 0.0085, [(0.03 + i * 0.006) * s, 0.012, -0.175 + i * 0.036], null));
-      tl.push(fang(0.011, 0.005, [0.008 * s, 0.01, -0.246], null));
+      tu.push(fang(0.052, 0.0125, [0.033 * s, -0.036, -0.236], [Math.PI, 0, 0.12 * s], 0.1));
+      for (let i = 0; i < 3; i++) tu.push(fang(0.017 - i * 0.001, 0.007, [(0.033 + i * 0.004) * s, -0.046 + i * 0.001, -0.2 + i * 0.032], [Math.PI, 0, 0]));
+      for (let i = 0; i < 2; i++) tu.push(fang(0.012, 0.005, [(0.008 + i * 0.012) * s, -0.045, -0.272 + i * 0.005], [Math.PI, 0, 0]));
+      tl.push(fang(0.036, 0.009, [0.015 * s, 0.006, -0.205], [0, 0, -0.08 * s], -0.08));
+      for (let i = 0; i < 3; i++) tl.push(fang(0.014, 0.0065, [(0.02 + i * 0.005) * s, 0.008, -0.155 + i * 0.032], null));
     }
     lib.defineCompound('wf.teethU', tu, { hull: false });
     lib.defineCompound('wf.teethL', tl, { hull: false });
     // lower jaw (origin = hinge)
     lib.defineCompound('wf.jaw', [
-      part(loft([{ z: 0.03, y: -0.004, w: 0.058, h: 0.028, pow: 2.4 }, { z: -0.11, y: -0.008, w: 0.044, h: 0.022, pow: 2.4 }, { z: -0.245, y: -0.004, w: 0.026, h: 0.017, pow: 2.4 }], { seed: 310, capB: 0.01 })),
-      tuft(0.09, 0.026, [0, -0.022, -0.07], [0, -0.6, 0.8]),
-      tuft(0.07, 0.022, [0, -0.02, -0.15], [0, -0.7, 0.7]),
+      part(loft([{ z: 0.03, y: -0.006, w: 0.056, h: 0.026, pow: 2.4 }, { z: -0.1, y: -0.01, w: 0.038, h: 0.02, pow: 2.4 }, { z: -0.212, y: -0.008, w: 0.023, h: 0.017, pow: 2.4 }], { seed: 310, capB: 0.01 })),
+      lk(0.1, 0.03, [0, -0.026, -0.05], [0, -0.55, 0.83], [0, -1, 0]),
+      lk(0.08, 0.026, [0, -0.026, -0.13], [0, -0.6, 0.8], [0, -1, 0]),
     ], F);
-    // ears (origin = ear base, tip +Y): cupped outer shell + darker inner fold
+    // ears (origin = ear base, tip +Y): cupped triangular shell + darker inner fold
     const ear = [
-      part(sheet([[-0.04, -0.01], [0.036, -0.01], [0.03, 0.06], [0.012, 0.135], [-0.006, 0.13], [-0.034, 0.05]], 0.02, { bow: -0.012, edge: 0.5 }), null, null, { round: 0.5, rough: 0.02, soft: 0.5 }),
-      part(sheet([[-0.024, 0], [0.022, 0], [0.008, 0.1], [-0.004, 0.096]], 0.008), [0, 0.006, -0.011], null, { shade: 0.42, round: 0.3, rough: 0.01 }),
+      part(sheet([[-0.052, -0.014], [0.046, -0.014], [0.042, 0.04], [0.01, 0.118], [-0.008, 0.114], [-0.05, 0.036]], 0.03, { bow: -0.03, edge: 0.45 }), null, null, { round: 0.5, rough: 0.02, soft: 0.5 }),
+      part(sheet([[-0.03, 0], [0.028, 0], [0.007, 0.088], [-0.005, 0.085]], 0.01), [0, 0.004, -0.006], null, { shade: 0.4, rough: 0.01 }),
     ];
     lib.defineCompound('wf.earR', ear, F);
     lib.defineCompound('wf.earL', mirrorParts(ear), F);
 
-    // ---- neck segments with the ruff (chunk frame: +Y = toward the body, so the fur grain runs along the shards)
-    const ruff = (n, len, r, rx, ry, y0, k, lean) => fan(n, (i) => {
-      const a = -0.5 + (i / (n - 1)) * (Math.PI + 1);                          // from under one cheek over the top to the other
-      const c = Math.cos(a), sn = Math.sin(a), big = 1 + 0.25 * Math.sin(i * 2.1);
-      return tuft(len * big, r * big, [c * rx, y0 + (i % 2) * 0.03, sn * ry * -1], [c * k, 1, -sn * k + lean]);
-    });
+    // ---- neck: two short thick segments, each under two rows of the ruff
     lib.defineCompound('wf.neck1', [
-      part(yup(loft([{ z: -0.2, y: 0, w: 0.074, h: 0.088 }, { z: -0.08, y: -0.006, w: 0.088, h: 0.108 }, { z: 0.06, y: -0.02, w: 0.1, h: 0.125 }], { seed: 320 })), null, null, {}),
-      ...ruff(8, 0.21, 0.05, 0.075, 0.09, 0.02, 0.4, 0),
-      ...ruff(7, 0.17, 0.044, 0.07, 0.085, 0.11, 0.34, 0),
+      part(loft([{ z: 0.06, y: -0.02, w: 0.105, h: 0.13 }, { z: -0.05, y: -0.01, w: 0.092, h: 0.112 }, { z: -0.15, y: 0, w: 0.082, h: 0.098 }], { seed: 320 })),
+      ...ring(8, -0.13, 0.08, 0.095, 0.2, 0.052, 0.36),
+      ...ring(7, -0.04, 0.09, 0.11, 0.19, 0.052, 0.3, -0.35, Math.PI + 0.35),
     ], F);
     lib.defineCompound('wf.neck2', [
-      part(yup(loft([{ z: -0.19, y: 0, w: 0.062, h: 0.07 }, { z: -0.08, y: 0, w: 0.068, h: 0.08 }, { z: 0.04, y: 0, w: 0.074, h: 0.09 }], { seed: 330 })), null, null, {}),
-      ...ruff(7, 0.16, 0.04, 0.062, 0.072, 0.03, 0.42, 0),
-      ...ruff(6, 0.13, 0.034, 0.058, 0.066, 0.11, 0.36, 0),
+      part(loft([{ z: 0.04, y: 0, w: 0.082, h: 0.098 }, { z: -0.06, y: 0, w: 0.075, h: 0.088 }, { z: -0.15, y: 0, w: 0.068, h: 0.078 }], { seed: 330 })),
+      ...ring(7, -0.125, 0.066, 0.076, 0.17, 0.046, 0.42),
+      ...ring(6, -0.045, 0.074, 0.088, 0.17, 0.046, 0.36, -0.35, Math.PI + 0.35),
     ], F);
-    // bib of fur under the throat / over the brisket (+Y = down the chest)
+    // bib: locks hanging down the front of the chest (origin = base of the throat)
     lib.defineCompound('wf.mane', [
-      tuft(0.2, 0.05, [0, 0, 0], [0, 1, 0.12]), tuft(0.17, 0.044, [-0.05, 0.02, 0.02], [-0.3, 1, 0.2]), tuft(0.17, 0.044, [0.05, 0.02, 0.02], [0.3, 1, 0.2]),
-      tuft(0.14, 0.04, [-0.085, 0.05, 0.05], [-0.5, 1, 0.3]), tuft(0.14, 0.04, [0.085, 0.05, 0.05], [0.5, 1, 0.3]), tuft(0.15, 0.04, [0, 0.09, 0.03], [0, 1, 0.3]),
+      lk(0.22, 0.056, [0, 0, 0], [0, -1, 0.12], [0, 0, -1]), lk(0.19, 0.05, [-0.055, 0.02, 0.02], [-0.25, -1, 0.2], [-0.5, 0, -1]), lk(0.19, 0.05, [0.055, 0.02, 0.02], [0.25, -1, 0.2], [0.5, 0, -1]),
+      lk(0.16, 0.044, [-0.09, 0.04, 0.06], [-0.4, -1, 0.3], [-1, 0, -0.5]), lk(0.16, 0.044, [0.09, 0.04, 0.06], [0.4, -1, 0.3], [1, 0, -0.5]), lk(0.16, 0.046, [0, -0.1, 0.035], [0, -1, 0.3], [0, 0, -1]),
     ], F);
 
     // ---- trunk
     lib.defineCompound('wf.chest', [
-      part(loft([{ z: 0.12, y: -0.1, w: 0.118, h: 0.14 }, { z: -0.08, y: -0.135, w: 0.148, h: 0.2, bot: 1.05 }, { z: -0.28, y: -0.14, w: 0.128, h: 0.19 }, { z: -0.4, y: -0.11, w: 0.074, h: 0.12 }], { seed: 340 }), null, null, { detail: 2 }),
-    ], { ...F, rough: 0.05 });
-    // rib bars on one side: four bowed bars raked back, standing a little proud of the chest core
-    const ribs = fan(4, (i, t) => part(gen.prism(0.27 - 0.03 * Math.abs(i - 1.2), 0.021, 0.013, { sides: 5, rings: 4, bend: 0.2, jitter: 0.06, cap: 0.3, seed: 350 + i }),
-      [0.062 - 0.01 * t, 0.045 - 0.012 * i, -0.33 + i * 0.105], [0.3, H, 0], { round: 0.4, rough: 0.02, soft: 0.6 }));
-    ribs.push(part(gen.boulder(0.05, 0.1, 0.08, { n: 12, seed: 356 }), [0.118, -0.03, -0.345], [0, 0, -0.18], { round: 0.6, rough: 0.03 }));   // shoulder blade
+      part(loft([{ z: 0.14, y: -0.09, w: 0.105, h: 0.125 }, { z: -0.06, y: -0.125, w: 0.125, h: 0.185 }, { z: -0.26, y: -0.13, w: 0.115, h: 0.18 }, { z: -0.38, y: -0.09, w: 0.075, h: 0.125 }], { seed: 340 }), null, null, { detail: 2 }),
+    ], { ...F, rough: 0.045 });
+    // rib bars of one flank: bowed bars raked back, standing proud of the chest behind the shoulder
+    const ribs = fan(4, (i) => part(gen.prism(0.25 - 0.022 * i, 0.021, 0.014, { sides: 5, rings: 4, bend: 0.3, jitter: 0.05, cap: 0.3, seed: 350 + i }),
+      [0.074 - 0.004 * i, -0.012 - 0.012 * i, -0.115 + i * 0.076], [0, H, -0.26], { round: 0.4, rough: 0.02, soft: 0.6 }));
     lib.defineCompound('wf.ribsR', ribs, {});
     lib.defineCompound('wf.ribsL', mirrorParts(ribs), {});
-    // fur along the back (+Y = toward the tail): hackles over the withers, a ridge over the loin
+    // hackles over the withers and a lower ridge over the loin (origin on the spine, locks sweep back)
     lib.defineCompound('wf.withers', [
-      tuft(0.2, 0.05, [0, -0.02, 0], [0, 1, -0.55]), tuft(0.19, 0.048, [0, 0.09, -0.01], [0, 1, -0.5]), tuft(0.17, 0.044, [0, 0.19, 0], [0, 1, -0.42]),
-      tuft(0.15, 0.04, [-0.06, 0.03, 0.02], [-0.3, 1, -0.3]), tuft(0.15, 0.04, [0.06, 0.03, 0.02], [0.3, 1, -0.3]),
-      tuft(0.14, 0.038, [-0.065, 0.15, 0.03], [-0.25, 1, -0.25]), tuft(0.14, 0.038, [0.065, 0.15, 0.03], [0.25, 1, -0.25]),
+      lk(0.2, 0.055, [0, 0, 0], [0, 0.5, 1], [0, 1, 0]), lk(0.19, 0.052, [0, 0.005, 0.09], [0, 0.45, 1], [0, 1, 0]), lk(0.17, 0.048, [0, 0, 0.18], [0, 0.38, 1], [0, 1, 0]),
+      lk(0.16, 0.046, [-0.06, -0.03, 0.02], [-0.3, 0.3, 1], [-0.6, 1, 0]), lk(0.16, 0.046, [0.06, -0.03, 0.02], [0.3, 0.3, 1], [0.6, 1, 0]),
+      lk(0.15, 0.044, [-0.07, -0.04, 0.13], [-0.28, 0.24, 1], [-0.7, 1, 0]), lk(0.15, 0.044, [0.07, -0.04, 0.13], [0.28, 0.24, 1], [0.7, 1, 0]),
     ], F);
     lib.defineCompound('wf.backfur', [
-      tuft(0.15, 0.04, [0, 0, 0], [0, 1, -0.38]), tuft(0.14, 0.038, [0, 0.1, 0], [0, 1, -0.34]), tuft(0.13, 0.036, [0, 0.2, 0], [0, 1, -0.3]),
-      tuft(0.12, 0.034, [-0.075, 0.06, 0.07], [-0.5, 1, 0.1]), tuft(0.12, 0.034, [0.075, 0.06, 0.07], [0.5, 1, 0.1]),
+      lk(0.15, 0.046, [0, 0, 0], [0, 0.3, 1], [0, 1, 0]), lk(0.14, 0.044, [0, 0, 0.1], [0, 0.26, 1], [0, 1, 0]), lk(0.13, 0.04, [0, -0.005, 0.2], [0, 0.22, 1], [0, 1, 0]),
+      lk(0.13, 0.04, [-0.06, -0.03, 0.05], [-0.3, 0.1, 1], [-0.8, 1, 0]), lk(0.13, 0.04, [0.06, -0.03, 0.05], [0.3, 0.1, 1], [0.8, 1, 0]),
     ], F);
     lib.defineCompound('wf.loin', [
-      part(loft([{ z: 0.17, y: -0.08, w: 0.1, h: 0.115 }, { z: 0, y: -0.078, w: 0.096, h: 0.108 }, { z: -0.2, y: -0.095, w: 0.112, h: 0.135 }], { seed: 360 })),
+      part(loft([{ z: 0.2, y: -0.07, w: 0.1, h: 0.115 }, { z: 0, y: -0.07, w: 0.092, h: 0.105 }, { z: -0.2, y: -0.085, w: 0.105, h: 0.125 }], { seed: 360 })),
     ], F);
     lib.defineCompound('wf.rump', [
-      part(loft([{ z: 0.21, y: -0.02, w: 0.05, h: 0.06 }, { z: 0.08, y: -0.055, w: 0.108, h: 0.115 }, { z: -0.09, y: -0.075, w: 0.112, h: 0.12 }], { seed: 365, capF: 0.02 })),
+      part(loft([{ z: 0.21, y: -0.03, w: 0.055, h: 0.065 }, { z: 0.08, y: -0.06, w: 0.106, h: 0.115 }, { z: -0.1, y: -0.075, w: 0.108, h: 0.12 }], { seed: 365, capF: 0.02 })),
     ], F);
 
-    // ---- tail: four bushy segments (+Y = toward the tip) and a tip
-    const brush = (r, len) => [
-      part(gen.boulder(r, len * 0.62, r, { n: 12, jitter: 0.1, seed: seed++ }), [0, len * 0.5, 0], null, {}),
-      ...fan(5, (i) => { const a = i * 1.257 + 0.4; return tuft(len * 0.95, r * 0.62, [Math.cos(a) * r * 0.62, len * 0.22, Math.sin(a) * r * 0.62], [Math.cos(a) * 0.32, 1, Math.sin(a) * 0.32]); }),
+    // ---- tail: bushy segments along +Z (two variants so neighbours do not line up) and a tip
+    const brush = (r, len, a0) => [
+      part(gen.boulder(r, r, len * 0.6, { n: 12, jitter: 0.1, seed: seed++ }), [0, 0, len * 0.5], null, {}),
+      ...fan(6, (i) => { const a = a0 + i * 1.047, c = Math.cos(a), s = Math.sin(a); return lk(len * 1.02, r * 0.86, [c * r * 0.55, s * r * 0.55, len * 0.16], [c * 0.24, s * 0.24, 1], [c, s, 0]); }),
     ];
-    lib.defineCompound('wf.tail', brush(0.062, 0.2), F);
-    lib.defineCompound('wf.tailtip', [tuft(0.2, 0.05, [0, 0, 0], [0, 1, 0]), tuft(0.15, 0.04, [0.02, -0.01, 0.015], [0.2, 1, 0.12]), tuft(0.15, 0.04, [-0.02, -0.01, -0.01], [-0.2, 1, -0.1])], F);
+    lib.defineCompound('wf.tailA', brush(0.058, 0.2, 0.3), F);
+    lib.defineCompound('wf.tailB', brush(0.058, 0.2, 0.82), F);
+    lib.defineCompound('wf.tailtip', [lk(0.2, 0.05, [0, 0, 0], [0, 0, 1], [0, 1, 0]), lk(0.16, 0.042, [0.018, -0.012, -0.01], [0.2, -0.1, 1], [1, 0, 0]), lk(0.16, 0.042, [-0.018, -0.012, -0.01], [-0.2, -0.1, 1], [-1, 0, 0])], F);
 
-    // ---- legs (bone -Y runs down the segment; -Z = toward the elbow (front legs) / the stifle (hind legs))
+    // ---- legs (bone -Y runs down the segment; local -Z = toward the elbow (front legs) / the stifle (hind legs))
     lib.defineCompound('wf.uparm', [
-      part(gen.prism(0.25, 0.07, 0.046, { sides: 6, rings: 3, bulge: 0.14, oval: 1.35, seed: 371 })),
-      tuft(0.1, 0.028, [0, -0.19, -0.045], [0, -0.55, -0.85]),
+      part(gen.prism(0.26, 0.068, 0.05, { sides: 6, rings: 3, bulge: 0.14, oval: 1.4, seed: 371 })),
+      part(gen.boulder(0.04, 0.1, 0.062, { n: 12, jitter: 0.08, seed: 372 }), [0.004, 0.055, -0.045], [-0.5, 0, 0], {}),      // shoulder blade
+      lk(0.11, 0.032, [0, -0.2, -0.05], [0, -0.55, -0.85], [0, 0.8, -0.6]),
     ], F);
     lib.defineCompound('wf.forearm', [
-      part(gen.prism(0.3, 0.043, 0.03, { sides: 6, rings: 3, bulge: 0.06, oval: 1.15, seed: 373 })),
-      tuft(0.1, 0.022, [0, -0.04, -0.03], [0, -0.8, -0.6]), tuft(0.085, 0.02, [0, -0.13, -0.028], [0, -0.85, -0.5]),
+      part(gen.prism(0.29, 0.05, 0.037, { sides: 6, rings: 3, bulge: 0.06, oval: 1.15, seed: 373 })),
+      lk(0.11, 0.026, [0, -0.03, -0.035], [0, -0.85, -0.5], [0, 0.5, -0.85]), lk(0.095, 0.024, [0, -0.12, -0.034], [0, -0.88, -0.45], [0, 0.45, -0.88]),
     ], F);
-    lib.define('wf.metaF', gen.prism(0.105, 0.03, 0.034, { sides: 6, rings: 2, seed: 376 }), F);
+    lib.define('wf.metaF', gen.prism(0.1, 0.036, 0.04, { sides: 6, rings: 2, seed: 376 }), F);
     lib.defineCompound('wf.thigh', [
-      part(gen.prism(0.3, 0.09, 0.05, { sides: 6, rings: 3, bulge: 0.2, oval: 1.6, seed: 378 })),
-      tuft(0.14, 0.036, [0, -0.07, 0.1], [0, -0.6, 0.8]), tuft(0.12, 0.032, [0, -0.16, 0.075], [0, -0.7, 0.7]),
+      part(gen.prism(0.29, 0.098, 0.056, { sides: 6, rings: 3, bulge: 0.2, oval: 1.5, seed: 378 })),
+      lk(0.16, 0.042, [0, -0.06, 0.11], [0, -0.6, 0.8], [0, 0.8, 0.6]), lk(0.14, 0.038, [0, -0.16, 0.085], [0, -0.7, 0.7], [0, 0.7, 0.7]),
     ], F);
-    lib.define('wf.shank', gen.prism(0.31, 0.05, 0.028, { sides: 6, rings: 3, bulge: 0.08, oval: 1.3, seed: 381 }), F);
+    lib.define('wf.shank', gen.prism(0.3, 0.056, 0.033, { sides: 6, rings: 3, bulge: 0.08, oval: 1.3, seed: 381 }), F);
     lib.defineCompound('wf.metaH', [
-      part(gen.prism(0.19, 0.027, 0.031, { sides: 6, rings: 2, seed: 383 })),
-      tuft(0.065, 0.02, [0, 0.005, 0.012], [0, 0.35, 1]),
+      part(gen.prism(0.2, 0.031, 0.035, { sides: 6, rings: 2, seed: 383 })),
+      lk(0.07, 0.022, [0, 0.0, 0.012], [0, 0.4, 1], [0, 1, 0]),
     ], F);
     // paw (origin = joint above the heel pad, toes toward -Z, sole 0.05 below) and its claws
-    const paw = [part(gen.boulder(0.038, 0.027, 0.046, { n: 12, flat: 0.35, seed: 385 }), [0, -0.024, -0.022])], claws = [];
-    for (const [x, z, yaw] of [[-0.034, -0.062, 0.4], [-0.0125, -0.08, 0.1], [0.0125, -0.08, -0.1], [0.034, -0.062, -0.4]]) {
-      paw.push(part(gen.boulder(0.0135, 0.016, 0.027, { n: 10, flat: 0.3, seed: seed++ }), [x, -0.033, z], [0, yaw, 0], { rough: 0.02 }));
-      claws.push(fang(0.03, 0.0065, [x - Math.sin(yaw) * 0.022, -0.03, z - Math.cos(yaw) * 0.022], toY(-Math.sin(yaw) * 0.8, -0.5, -Math.cos(yaw) * 0.8)));
+    const paw = [part(gen.boulder(0.042, 0.028, 0.05, { n: 12, flat: 0.35, seed: 385 }), [0, -0.024, -0.02])], claws = [];
+    for (const [x, z, yaw] of [[-0.037, -0.064, 0.4], [-0.0135, -0.084, 0.1], [0.0135, -0.084, -0.1], [0.037, -0.064, -0.4]]) {
+      paw.push(part(gen.boulder(0.0145, 0.017, 0.029, { n: 10, flat: 0.3, seed: seed++ }), [x, -0.033, z], [0, yaw, 0], { rough: 0.02 }));
+      claws.push(fang(0.03, 0.0068, [x - Math.sin(yaw) * 0.024, -0.03, z - Math.cos(yaw) * 0.024], toY(-Math.sin(yaw) * 0.8, -0.5, -Math.cos(yaw) * 0.8)));
     }
     lib.defineCompound('wf.paw', paw, F);
     lib.defineCompound('wf.claws', claws, { hull: false });
@@ -284,73 +285,72 @@ export class Wolf extends Actor {
 
   build() {
     const rig = this.rig, R = rig.root, gc = rig.glowColor.getHex();
-    const T = (base, k = 1) => new THREE.Color(base).multiplyScalar(k * (0.94 + Math.random() * 0.12));
-    const fur = (k = 1, o = {}) => ({ tint: T(FUR, k), mat: MAT.STRAW, glow: 0, piece: 'stone', ...o });
-    const hide = (k = 1, o = {}) => ({ tint: T(FUR, k), mat: MAT.STONE, glow: 0.55, ...o });
-    // ---- skeleton (root at the ground under the loin; forward = -Z)
+    const T = (base, k = 1) => new THREE.Color(base).multiplyScalar(k * (0.95 + Math.random() * 0.1));
+    const hide = (base, o = {}) => ({ tint: T(base), mat: MAT.STONE, glow: 0.45, ...o });
+    // ---- skeleton (root on the ground under the loin; forward = -Z)
     const body = this.trunk = rig.bone('body', R, 0, BODY_Y, 0.06);
     const loin = this.loin = rig.bone('loin', body, 0, 0, 0);
     const hips = this.hips = rig.bone('hips', loin, 0, 0, 0.2);
     const chest = this.chest = rig.bone('chest', loin, 0, 0, -0.2);
-    const neck1 = this.neck1 = rig.bone('neck1', chest, 0, 0.045, -0.36);
-    const neck2 = this.neck2 = rig.bone('neck2', neck1, 0, 0, -0.17);
-    const head = this.head = rig.bone('head', neck2, 0, 0, -0.17);
-    const jaw = this.jaw = rig.bone('jaw', head, 0, -0.04, -0.05);
-    this.ears = [rig.bone('earL', head, -0.066, 0.086, -0.01), rig.bone('earR', head, 0.066, 0.086, -0.01)];
+    const neck1 = this.neck1 = rig.bone('neck1', chest, 0, -0.025, -0.33);
+    const neck2 = this.neck2 = rig.bone('neck2', neck1, 0, 0, -0.13);
+    const head = this.head = rig.bone('head', neck2, 0, 0, -0.13);
+    const jaw = this.jaw = rig.bone('jaw', head, 0, -0.062 * HS, -0.05 * HS);
+    this.ears = [rig.bone('earL', head, -0.06 * HS, 0.082 * HS, -0.006 * HS), rig.bone('earR', head, 0.06 * HS, 0.082 * HS, -0.006 * HS)];
     this.tail = [];
     let tp = hips;
-    for (let i = 0; i < 4; i++) { tp = rig.bone(`tail${i + 1}`, tp, 0, i ? 0 : -0.005, i ? 0.165 : 0.2); this.tail.push(tp); }
+    for (let i = 0; i < 4; i++) { tp = rig.bone(`tail${i + 1}`, tp, 0, i ? 0 : -0.02, i ? 0.125 : 0.2); this.tail.push(tp); }
     // ---- trunk
-    rig.add(chest, 'wf.chest', 0, 0, 0, 0, 0, 0, { tint: T(CORE), mat: MAT.OBSIDIAN, glow: 1.5 });
-    rig.add(chest, 'wf.ribsL', 0, 0, 0, 0, 0, 0, { tint: T(BONE), glow: 0.15, loose: true, lag: 0.006 });
-    rig.add(chest, 'wf.ribsR', 0, 0, 0, 0, 0, 0, { tint: T(BONE), glow: 0.15, loose: true, lag: 0.006 });
-    this.hackles = rig.add(chest, 'wf.withers', 0, 0.05, -0.33, H + 0.1, 0, 0, fur(1.02, { loose: true, lag: 0.012 }));
-    rig.add(chest, 'wf.mane', 0, -0.13, -0.4, Math.PI - 0.35, 0, 0, fur(1.06, { loose: true, lag: 0.015 }));
-    rig.add(loin, 'wf.loin', 0, 0, 0, 0, 0, 0, hide(0.9));
-    rig.add(loin, 'wf.backfur', 0, 0.035, -0.16, H + 0.05, 0, 0, fur(0.98, { loose: true, lag: 0.01 }));
-    rig.add(hips, 'wf.rump', 0, 0, 0, 0, 0, 0, hide(0.94));
+    rig.add(chest, 'wf.chest', 0, 0, 0, 0, 0, 0, hide(FUR, { glow: 0.9 }));
+    rig.add(chest, 'wf.ribsL', 0, 0, 0, 0, 0, 0, { tint: T(BONE), glow: 0.1, loose: true, lag: 0.004 });
+    rig.add(chest, 'wf.ribsR', 0, 0, 0, 0, 0, 0, { tint: T(BONE), glow: 0.1, loose: true, lag: 0.004 });
+    this.hackles = rig.add(chest, 'wf.withers', 0, 0.045, -0.3, 0, 0, 0, hide(SADDLE, { glow: 0.2, loose: true, lag: 0.012 }));
+    rig.add(chest, 'wf.mane', 0, -0.09, -0.4, 0, 0, 0, hide(PALE, { glow: 0.15, loose: true, lag: 0.012 }));
+    rig.add(loin, 'wf.loin', 0, 0, 0, 0, 0, 0, hide(FUR, { glow: 0.7 }));
+    rig.add(loin, 'wf.backfur', 0, 0.03, -0.14, 0, 0, 0, hide(SADDLE, { glow: 0.2, loose: true, lag: 0.01 }));
+    rig.add(hips, 'wf.rump', 0, 0, 0, 0, 0, 0, hide(FUR, { glow: 0.6 }));
     // ---- neck + head
-    rig.add(neck1, 'wf.neck1', 0, 0, 0, H, 0, 0, fur(1.04, { lag: 0.008 }));
-    rig.add(neck2, 'wf.neck2', 0, 0, 0, H, 0, 0, fur(1.08, { lag: 0.006 }));
-    rig.add(head, 'wf.head', 0, 0, 0, 0, 0, 0, hide(1.08, { glow: 0.35 }));
-    rig.add(head, 'wf.teethU', 0, 0, 0, 0, 0, 0, { tint: IVORY, mat: MAT.CRYSTAL, glow: 0 });
-    rig.add(jaw, 'wf.jaw', 0, 0, 0, 0, 0, 0, hide(0.98, { glow: 0.3 }));
-    rig.add(jaw, 'wf.teethL', 0, 0, 0, 0, 0, 0, { tint: IVORY, mat: MAT.CRYSTAL, glow: 0 });
-    rig.add(this.ears[0], 'wf.earL', 0, 0, 0, 0, 0, 0, hide(1.0, { glow: 0.2, loose: true }));
-    rig.add(this.ears[1], 'wf.earR', 0, 0, 0, 0, 0, 0, hide(1.0, { glow: 0.2, loose: true }));
+    rig.add(neck1, 'wf.neck1', 0, 0, 0, 0, 0, 0, hide(FUR, { glow: 0.2, lag: 0.006 }));
+    rig.add(neck2, 'wf.neck2', 0, 0, 0, 0, 0, 0, hide(PALE, { glow: 0.2, lag: 0.005 }));
+    rig.add(head, 'wf.head', 0, 0, 0, 0, 0, 0, hide(PALE, { glow: 0.3, s: HS }));
+    rig.add(head, 'wf.teethU', 0, 0, 0, 0, 0, 0, { tint: IVORY, mat: MAT.CRYSTAL, glow: 0, s: HS });
+    rig.add(jaw, 'wf.jaw', 0, 0, 0, 0, 0, 0, hide(FUR, { glow: 0.25, s: HS }));
+    rig.add(jaw, 'wf.teethL', 0, 0, 0, 0, 0, 0, { tint: IVORY, mat: MAT.CRYSTAL, glow: 0, s: HS });
+    rig.add(this.ears[0], 'wf.earL', 0, 0, 0, 0, 0, 0, hide(SADDLE, { glow: 0.15, loose: true, s: HS }));
+    rig.add(this.ears[1], 'wf.earR', 0, 0, 0, 0, 0, 0, hide(SADDLE, { glow: 0.15, loose: true, s: HS }));
     this.eyes = [
-      rig.glow(head, 'fx.eye', -0.056, 0.05, -0.133, gc, { s: 0.62, level: 2.6, rz: -0.5, ry: 0.5 }),
-      rig.glow(head, 'fx.eye', 0.056, 0.05, -0.133, gc, { s: 0.62, level: 2.6, rz: 0.5, ry: -0.5 }),
+      rig.glow(head, 'fx.eye', -0.05 * HS, 0.05 * HS, -0.138 * HS, gc, { s: 0.78, level: 2.8, rz: -0.5, ry: 0.5 }),
+      rig.glow(head, 'fx.eye', 0.05 * HS, 0.05 * HS, -0.138 * HS, gc, { s: 0.78, level: 2.8, rz: 0.5, ry: -0.5 }),
     ];
     this.maw = rig.glow(jaw, 'fx.orb', 0, 0.012, -0.12, gc, { s: 0.04, mode: GLOW.HALO, level: 1.1 });
     // rune studs along the spine
     this.runes = [];
     const rune = (b, y, z, s) => this.runes.push(rig.glow(b, 'fx.gem', 0, y, z, gc, { s, level: 1.7, rx: H }));
-    rune(chest, 0.085, -0.3, 0.3); rune(chest, 0.1, -0.14, 0.34); rune(chest, 0.088, 0.02, 0.3); rune(loin, 0.062, 0.0, 0.27); rune(hips, 0.075, -0.02, 0.25);
+    rune(chest, 0.075, -0.1, 0.34); rune(chest, 0.05, 0.05, 0.3); rune(loin, 0.05, 0.0, 0.28); rune(loin, 0.055, 0.14, 0.26); rune(hips, 0.065, 0.06, 0.24);
     // ---- tail
-    const ts = [1, 1.08, 0.94, 0.74];
-    for (let i = 0; i < 4; i++) rig.add(this.tail[i], 'wf.tail', 0, 0, -0.01, H, i * 1.9, 0, fur(1.0 + 0.05 * i, { s: ts[i], lag: 0.01 + 0.006 * i }));
-    rig.add(this.tail[3], 'wf.tailtip', 0, 0, 0.1, H, 0, 0, fur(1.22, { lag: 0.03 }));
+    const ts = [0.9, 1.1, 1.02, 0.8];
+    for (let i = 0; i < 4; i++) rig.add(this.tail[i], i % 2 ? 'wf.tailB' : 'wf.tailA', 0, 0, -0.03, 0, 0, 0, hide(i < 2 ? FUR : SADDLE, { glow: 0.15, s: ts[i], lag: 0.008 + 0.005 * i }));
+    rig.add(this.tail[3], 'wf.tailtip', 0, 0, 0.09, 0, 0, 0, hide(SADDLE, { glow: 0.15, lag: 0.025 }));
     // ---- legs: FL FR HL HR
     const legs = [];
     for (const front of [true, false]) {
       for (const s of [-1, 1]) {
-        const hip = front ? rig.bone('hipF', chest, 0.118 * s, -0.11, -0.2) : rig.bone('hipH', hips, 0.105 * s, -0.07, 0.03);
+        const hip = front ? rig.bone('hipF', chest, 0.105 * s, -0.13, -0.22) : rig.bone('hipH', hips, 0.1 * s, -0.08, 0.04);
         const up = rig.bone('upper', R), lo = rig.bone('lower', R), ft = rig.bone('hock', lo), meta = rig.bone('meta', ft), paw = rig.bone('paw', meta);
         if (front) {
-          rig.add(up, 'wf.uparm', 0, 0, 0, 0, 0, 0, hide(0.97));
-          rig.add(lo, 'wf.forearm', 0, 0, 0, 0, 0, 0, hide(0.88, { tint: T(FUR, 0.86).lerp(new THREE.Color(UNDER), 0.25) }));
-          rig.add(meta, 'wf.metaF', 0, 0, 0, 0, 0, 0, { tint: T(UNDER), glow: 0.4 });
+          rig.add(up, 'wf.uparm', 0, 0, 0, 0, 0, 0, hide(FUR));
+          rig.add(lo, 'wf.forearm', 0, 0, 0, 0, 0, 0, hide(PALE, { glow: 0.3 }));
+          rig.add(meta, 'wf.metaF', 0, 0, 0, 0, 0, 0, hide(PALE, { glow: 0.3 }));
         } else {
-          rig.add(up, 'wf.thigh', 0, 0, 0, 0, 0, 0, hide(0.95));
-          rig.add(lo, 'wf.shank', 0, 0, 0, 0, 0, 0, hide(0.86, { tint: T(FUR, 0.84).lerp(new THREE.Color(UNDER), 0.3) }));
-          rig.add(meta, 'wf.metaH', 0, 0, 0, 0, 0, 0, { tint: T(UNDER), glow: 0.4 });
+          rig.add(up, 'wf.thigh', 0, 0, 0, 0, 0, 0, hide(FUR));
+          rig.add(lo, 'wf.shank', 0, 0, 0, 0, 0, 0, hide(PALE, { glow: 0.3 }));
+          rig.add(meta, 'wf.metaH', 0, 0, 0, 0, 0, 0, hide(PALE, { glow: 0.3 }));
         }
-        rig.add(paw, 'wf.paw', 0, 0, 0, 0, 0, 0, { tint: T(UNDER, 0.9), glow: 0.3, s: front ? 1.08 : 1 });
-        rig.add(paw, 'wf.claws', 0, 0, 0, 0, 0, 0, { tint: CLAW, mat: MAT.OBSIDIAN, glow: 0, s: front ? 1.08 : 1 });
+        rig.add(paw, 'wf.paw', 0, 0, 0, 0, 0, 0, hide(UNDER, { glow: 0.2, s: front ? 1.1 : 1 }));
+        rig.add(paw, 'wf.claws', 0, 0, 0, 0, 0, 0, { tint: CLAW, mat: MAT.OBSIDIAN, glow: 0, s: front ? 1.1 : 1 });
         legs.push(front
-          ? { hip, upper: up, lower: lo, foot: ft, meta, paw, a: 0.25, b: 0.3, m: 0.105, hx: 0.135 * s, hz: -0.33, side: s, front: true, tilt: 0.22, fold: 1.25 }
-          : { hip, upper: up, lower: lo, foot: ft, meta, paw, a: 0.3, b: 0.31, m: 0.19, hx: 0.125 * s, hz: 0.5, side: s, front: false, tilt: 0.18, fold: 1.0 });
+          ? { hip, upper: up, lower: lo, foot: ft, meta, paw, a: 0.26, b: 0.29, m: 0.1, hx: 0.12 * s, hz: -0.35, side: s, front: true, tilt: 0.22, fold: 1.25 }
+          : { hip, upper: up, lower: lo, foot: ft, meta, paw, a: 0.29, b: 0.3, m: 0.2, hx: 0.115 * s, hz: 0.46, side: s, front: false, tilt: 0.18, fold: 1.0 });
       }
     }
     this.gait = new QuadGait(this, rig, legs, {
@@ -361,9 +361,10 @@ export class Wolf extends Actor {
     // ---- state
     this.cool = 0.3 + Math.random() * 0.5; this.orbit = Math.random() < 0.5 ? 1 : -1; this.orbitT = 0;
     this.didBite = false; this.bites = 0; this.lx = 0; this.lz = 0; this.victim = null; this.slowUntil = 0;
-    this.slot = Math.random() * TAU; this.hopT = 0;
+    this.slot = Math.random() * TAU; this.hopT = 0; this.heeling = false;
     this.headYaw = 0; this.headPitch = 0; this.snarl = 0; this.pCrouch = 0; this.pLunge = 0; this.jawOpen = 0; this.earBack = 0;
     this.tailUp = 0; this.tailYaw = 0; this.prevYaw = this.yaw; this.seed = Math.random() * 100; this.netAnim = 0;
+    this.lostF = 0; this.lostH = 0; this.sag = 0;
   }
 
   // ------------------------------------------------------------------ AI
@@ -441,20 +442,21 @@ export class Wolf extends Actor {
       if (this.stateT >= CROUCH) {
         // pounce: a short dash through the target's position with a small hop
         _d.subVectors(tg.position, this.position).setY(0);
-        const d = _d.length() || 1, sp = clamp((d + 0.4) / LUNGE, 6, 12.5);
+        const d = _d.length() || 1, sp = clamp((d - this._biteDist(tg) + 0.25) / (LUNGE * 0.75), 3.5, 12.5);   // land with the jaws on it
         this.lx = (_d.x / d) * sp; this.lz = (_d.z / d) * sp;
         this.extVel.y = 2.3; this.didBite = false;
         this.setState('lunge');
         g.audio?.play?.('whoosh', this.center, { volume: 0.35, pitch: 1.7 });
       }
     } else if (st === 'lunge') {
-      const k = 1 - 0.5 * clamp(this.stateT / LUNGE, 0, 1);
-      this.mvx = this.wishX = this.lx * k; this.mvz = this.wishZ = this.lz * k;
+      let k = 1 - 0.5 * clamp(this.stateT / LUNGE, 0, 1);
       this.faceYaw = Math.atan2(-this.lx, -this.lz);
-      if (!this.didBite && tg && tg.alive) {
-        const d = Math.hypot(tg.position.x - this.position.x, tg.position.z - this.position.z);
-        if (d < 0.95 * this.scale + (tg.radius || 0.4) && Math.abs(tg.position.y - this.position.y) < 1.9) this._bite(tg);
+      if (tg && tg.alive) {
+        const d = Math.hypot(tg.position.x - this.position.x, tg.position.z - this.position.z), reach = this._biteDist(tg);
+        if (d < reach) k = 0;                                                  // do not run through the prey
+        if (!this.didBite && d < reach + 0.25 * this.scale && Math.abs(tg.position.y - this.position.y) < 1.9) this._bite(tg);
       }
+      this.mvx = this.wishX = this.lx * k; this.mvz = this.wishZ = this.lz * k;
       if (this.stateT >= LUNGE) { this.setState('recover'); this.stop(); }
     } else if (st === 'recover') {
       this.stop();
@@ -470,6 +472,9 @@ export class Wolf extends Actor {
       }
     }
   }
+
+  /** Distance (centre to centre) at which the jaws are on the target. */
+  _biteDist(tg) { return (tg.radius || 0.4) + 0.72 * this.scale; }
 
   _bite(tg) {
     const g = this.game;
@@ -489,6 +494,12 @@ export class Wolf extends Actor {
     tg.applyImpulse?.(_v);
     this.victim = tg; this.slowUntil = g.time.now + 1;
     if (tg.motion) g.arsenal?.buffs?.add?.(tg, 'wolf_bite', BITE_SLOW);
+  }
+
+  /** A lost leg: the trunk sags toward it (the base class slows the wolf / kills it when only one leg is left). */
+  onLimbLost(name, limb, plane, owner) {
+    super.onLimbLost(name, limb, plane, owner);
+    if (name === 'leg0' || name === 'leg1') this.lostF++; else if (name === 'leg2' || name === 'leg3') this.lostH++;
   }
 
   /** Replicated state (online puppets): ATTACK while pouncing, netAnim = snarl amount. */
@@ -522,9 +533,10 @@ export class Wolf extends Actor {
     this.forward(_f);
     const fl = this.flinch, flF = fl.x * _f.x + fl.z * _f.z, flR = fl.x * _f.z - fl.z * _f.x;
     const body = this.trunk;
-    body.pos.y = BODY_Y + bob - 0.085 * pc - 0.03 * run + 0.004 * breath + 0.05 * pl;
+    const sag = this.sag = damp(this.sag, this.lostF - this.lostH, 6, dt);                 // > 0: down on the forehand
+    body.pos.y = BODY_Y + bob - 0.085 * pc - 0.03 * run + 0.004 * breath + 0.05 * pl - 0.06 * Math.abs(sag);
     body.pos.z = 0.06 + 0.05 * pc - 0.06 * pl;
-    body.rx = rock - 0.2 * pc + 0.16 * pl - flF * 0.25 + 0.1 * air;
+    body.rx = rock - 0.2 * pc + 0.16 * pl - flF * 0.25 + 0.1 * air - 0.2 * sag;
     body.rz = flR * 0.3 + sway * 0.5;
     body.ry = sway * 0.6;
     this.hips.rx = 0.9 * flex + 0.08 * pc; this.hips.ry = -sway * 1.2;
@@ -540,18 +552,18 @@ export class Wolf extends Actor {
       hp = clamp(Math.atan2(ly - this.head.wp.y, Math.hypot(dx, dz) + 0.4), -0.6, 0.75);
     } else if (!lunge) { hy = Math.sin(t * 0.55 + this.seed) * 0.5 * (1 - run); hp = 0.05 * Math.sin(t * 0.8 + this.seed * 2); }
     this.headYaw = damp(this.headYaw, hy, 9, dt); this.headPitch = damp(this.headPitch, hp, 9, dt);
-    const up = lerp(0.82, 0.3, clamp(run * 1.15, 0, 1)) * (1 - 0.75 * pc) * (1 - 0.6 * pl) + 0.06 * breath * (1 - run) + 0.25 * air;
+    const up = lerp(tg ? 0.7 : 0.98, 0.22, clamp(run * 1.15, 0, 1)) * (1 - 0.8 * pc) * (1 - 0.6 * pl) + 0.05 * breath * (1 - run) + 0.25 * air;
     const hyw = this.headYaw, hpt = this.headPitch;
-    this.neck1.rx = up * 0.62 + hpt * 0.3 - body.rx * 0.5 - this.chest.rx * 0.6; this.neck1.ry = hyw * 0.32;
-    this.neck2.rx = up * 0.38 + hpt * 0.25; this.neck2.ry = hyw * 0.3;
-    this.head.rx = -up * 0.92 + hpt * 0.45 - 0.1 + 0.3 * pl + 0.12 * pc - 0.25 * this.jawOpen * (lunge ? 0 : 1) + mv * wG * 0.05 * Math.sin(ph - 1.2);
+    this.neck1.rx = up * 0.6 + hpt * 0.3 - body.rx * 0.5 - this.chest.rx * 0.6; this.neck1.ry = hyw * 0.32;
+    this.neck2.rx = up * 0.4 + hpt * 0.25; this.neck2.ry = hyw * 0.3;
+    this.head.rx = -up * 0.95 + hpt * 0.45 - 0.12 + 0.3 * pl + 0.12 * pc - 0.25 * this.jawOpen * (lunge ? 0 : 1) + mv * wG * 0.05 * Math.sin(ph - 1.2);
     this.head.ry = hyw * 0.4; this.head.rz = -hyw * 0.12 + (st === 'recover' && bit ? Math.sin(this.stateT * 38) * 0.25 : 0);   // worrying shake after a bite
     this.jaw.rx = -this.jawOpen * 0.78;
     // ---- ears: pricked, twitching; laid back in the snarl / at speed
     const eb = this.earBack;
     for (let i = 0; i < 2; i++) {
       const e = this.ears[i], s = i ? 1 : -1, tw = Math.max(0, Math.sin(t * 1.7 + this.seed * (i + 1) * 3.1) - 0.93) * 6;
-      e.rx = -0.12 + 1.25 * eb + tw * 0.25; e.rz = -s * (0.2 + 0.45 * eb); e.ry = -s * (0.15 + 0.5 * eb + tw * 0.4) - hyw * 0.15;
+      e.rx = -0.1 + 1.2 * eb + tw * 0.25; e.rz = -s * (0.26 + 0.45 * eb); e.ry = -s * (0.42 + 0.5 * eb + tw * 0.4) - hyw * 0.15;
     }
     // ---- tail: hangs at rest, wags near the summoner, streams out behind at speed, stiff and high in the snarl
     const yawRate = dt > 0 ? wrapPI(this.yaw - this.prevYaw) / dt : 0; this.prevYaw = this.yaw;

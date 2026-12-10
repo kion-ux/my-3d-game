@@ -375,16 +375,19 @@ float pHgt = 0.0;                                           // surface relief (m
       base = mix(base, base * vec3(1.25, 1.3, 1.2) + 0.03, smoothstep(0.62, 0.8, w) * 0.5 * fur);
       base = mix(base, vec3(0.19, 0.25, 0.08), smoothstep(0.42, 0.75, w + 0.2 * n2) * (1.0 - smoothstep(0.1, 1.3, lp.y)) * 0.75);
     }
-  } else if (pat < 18.5) {                                  // needles (18): bough sprays radiating from the trunk axis (local Y)
+  } else if (pat < 18.5) {                                  // needles (18): fans of bough sprays down the slope, around the Y axis
     float rad = length(lp.xz);
-    vec2 dn = lp.xz / max(rad, 0.05);
-    float det = 1.0 - smoothstep(0.4, 1.3, fwidth(dn.x * 9.0) + fwidth(dn.y * 9.0));
-    float spray = pNoise(vec3(dn * 9.0, rad * 1.1 - lp.y * 0.9));       // long streaks along the boughs
-    float fine = pNoise(vec3(dn * 30.0 * max(rad, 0.3), rad * 6.0 + lp.y * 5.0));
-    shade = mix(0.86, 0.58 + 0.5 * spray + 0.16 * (fine - 0.5), det) * (0.72 + 0.28 * smoothstep(-0.6, 0.4, vPUp));
-    base = mix(base, base * vec3(1.18, 1.22, 0.8), det * smoothstep(0.6, 0.9, spray) * 0.6);
-    base = mix(base, base * vec3(0.75, 0.86, 1.0), det * smoothstep(0.4, 0.1, spray) * 0.5);
-    pHgt = 0.035 * det * spray;
+    float ang = atan(lp.z, lp.x);
+    vec2 uv = vec2(ang * 2.6, (rad - 0.45 * lp.y) * 2.5);  // ~16 fans around the trunk, sprays ~40 cm long
+    float det = 1.0 - smoothstep(0.3, 0.95, fwidth(uv.x) + fwidth(uv.y));
+    vec3 c = pLeaf(uv);
+    float w = clamp(0.5 - 0.9 * c.z, 0.0, 1.0);            // pale outer tip (1) .. the root under the spray above (0)
+    float fine = pNoise(vec3(ang * 70.0, uv.y * 2.0, lp.y * 3.0));           // needles
+    float n = pNoise(lp * 1.2);
+    shade = mix(0.86, (0.6 + 0.52 * w) * (0.84 + 0.3 * c.y) * (0.88 + 0.24 * fine), det) * (0.8 + 0.3 * n) * (0.74 + 0.26 * smoothstep(-0.6, 0.4, vPUp));
+    base = mix(base, base * vec3(1.22, 1.26, 0.78), det * w * smoothstep(0.45, 0.9, c.y) * 0.65);   // new growth
+    base = mix(base, base * vec3(0.75, 0.88, 1.0), (1.0 - w) * 0.35);
+    pHgt = 0.012 * det * w * smoothstep(0.0, 0.26, c.x);
     if (cutFace) { shade = 0.8 + 0.3 * pNoise(lp * 14.0); pHgt = 0.0; }
   } else if (pat < 19.5) {                                  // natural rock (19): bedding, cracks, lichen, moss on top
     float n1 = pNoise(lp * 2.3);
@@ -407,6 +410,149 @@ float pHgt = 0.0;                                           // surface relief (m
       base = mix(base, vec3(0.56, 0.57, 0.42), li * 0.55);
       base = mix(base, vec3(0.17, 0.25, 0.07), m * 0.8);
       shade *= mix(0.66, 1.0, smoothstep(0.0, 0.3, lp.y));  // damp, dark foot
+    }
+  } else if (pat < 21.5) {                                  // boards (20) / crate (21): joinery drawn on plank boxes
+    // box axes by size: 'al' runs along the grain (longest), 'ac' across the boards (the wider of the other two)
+    vec3 hh = isBox ? vPHalf : vec3(0.0, 1.0, 0.0);         // cut / shattered children are hulls: plain grain along Y
+    float al, ac, hl, hw;
+    if (hh.x >= hh.y && hh.x >= hh.z) { al = bp.x; hl = hh.x; if (hh.y >= hh.z) { ac = bp.y; hw = hh.y; } else { ac = bp.z; hw = hh.z; } }
+    else if (hh.z >= hh.y) { al = bp.z; hl = hh.z; if (hh.y >= hh.x) { ac = bp.y; hw = hh.y; } else { ac = bp.x; hw = hh.x; } }
+    else { al = bp.y; hl = hh.y; if (hh.x >= hh.z) { ac = bp.x; hw = hh.x; } else { ac = bp.z; hw = hh.z; } }
+    float sd = fract(dot(vColor.rgb, vec3(37.1, 91.7, 53.3)));               // a seed per piece (its colour jitter)
+    float joint = 0.0, tone = sd, raised = 0.0, iron = 0.0;
+    if (isBox && !cutFace && pat > 20.5) {                  // crate: every face is a framed panel
+      vec3 an = abs(nl);
+      vec2 f, fh;
+      if (an.x > an.y && an.x > an.z) { f = bp.zy; fh = vPHalf.zy; } else if (an.y > an.z) { f = bp.xz; fh = vPHalf.xz; } else { f = bp.xy; fh = vPHalf.xy; }
+      vec2 e = fh - abs(f);
+      float sz = min(fh.x, fh.y), fwid = min(0.085, 0.3 * sz), aa = fwidth(f.x) + fwidth(f.y);
+      float em = min(e.x, e.y);
+      float frame = 1.0 - smoothstep(fwid - aa, fwid + aa, em);
+      float dg = abs(f.x / fh.x - f.y / fh.y) * 0.707 * sz;                  // distance from the face diagonal
+      float brace = (1.0 - smoothstep(0.045 - aa, 0.045 + aa, dg)) * (1.0 - an.y);   // side faces carry a diagonal brace
+      raised = max(frame, brace);
+      float t = (f.x + fh.x) / max(2.0 * fh.x, 1e-3) * 4.0;                  // four inner planks
+      joint = pLine(min(fract(t), 1.0 - fract(t)) * 0.5 * fh.x, 0.004, aa) * (1.0 - raised);
+      joint = max(joint, pLine(abs(em - fwid), 0.004, aa) * 0.8);            // shadow line along the frame boards
+      joint = max(joint, pLine(abs(dg - 0.045), 0.004, aa) * 0.7 * (1.0 - an.y) * (1.0 - frame));
+      joint = max(joint, pLine(abs(e.x - e.y) * 0.707, 0.003, aa) * frame * 0.6);   // mitre joints of the frame
+      tone = pHash(vec3(floor(t) * (1.0 - raised) + 7.0 * raised, sd * 31.0, 5.0));
+      iron = (1.0 - smoothstep(0.03 - aa, 0.03 + aa, em)) * (1.0 - smoothstep(0.3 * sz - aa, 0.3 * sz + aa, max(e.x, e.y)));   // corner irons
+      al = raised > 0.5 && e.x < e.y ? f.y : f.x; ac = raised > 0.5 && e.x < e.y ? f.x : f.y;
+      shade = 0.8 + 0.2 * raised;
+    } else if (isBox && !cutFace) {                         // boards of ~13 cm across the width
+      float nb = max(1.0, floor(2.0 * hw / 0.13 + 0.5)), bw = 2.0 * hw / nb;
+      float t = (ac + hw) / bw, bi = floor(t), ft = fract(t);
+      float aa = fwidth(ac);
+      joint = nb > 1.5 ? pLine(min(ft, 1.0 - ft) * bw, 0.005, aa) * step(0.012, hw - abs(ac)) : 0.0;
+      tone = pHash(vec3(bi, sd * 31.0, 5.0));
+      // nail heads: two per board end
+      float nd = length(vec2(abs(al) - (hl - 0.05), abs(abs(ft - 0.5) * bw - 0.27 * bw)));
+      joint = max(joint, (1.0 - smoothstep(0.006, 0.011 + aa, nd)) * step(0.2, hl) * 0.8);
+      shade = 1.0;
+    }
+    float grain = pNoise(vec3(al * 2.5 + tone * 7.0, ac * 55.0, tone * 9.0));
+    float rings = sin((ac + tone) * 85.0 + 5.0 * pNoise(vec3(al * 0.8, ac * 4.0, tone * 3.0)));
+    shade *= (0.84 + 0.24 * tone) * (0.94 + 0.06 * rings) * (0.95 + 0.1 * grain) * (1.0 - 0.55 * joint);
+    base = mix(base, vec3(0.085, 0.085, 0.095), iron * 0.92);
+    pHgt = 0.012 * raised - 0.004 * joint + 0.004 * iron;
+    if (cutFace) { shade = 0.95 + 0.05 * rings; pHgt = 0.0; }
+  } else if (pat < 22.5) {                                  // round masonry (22): coursed rubble around the Y axis
+    float rad = length(lp.xz), ang = atan(lp.z, lp.x);
+    float n1 = pNoise(lp * 3.1);
+    if (cutFace) {
+      shade = 0.9 + 0.14 * pHash(floor(lp * 90.0));
+    } else {
+      bool cap = nl.y > 0.7;                                // top of the wall: capstones, radial joints only
+      float v = lp.y / 0.18, row = cap ? 50.0 : floor(v), fy = fract(v);
+      float per = cap ? 2.2 : 3.3;                          // stones per radian
+      float u = ang * per + 0.5 * mod(row, 2.0) + pHash(vec3(row, 2.0, 1.0));
+      float fx = fract(u), id = pHash(vec3(floor(u), row, 9.0));
+      float aa = fwidth(lp.y) + fwidth(ang) * rad;
+      float ed = min(fx, 1.0 - fx) * rad / per;
+      if (!cap) ed = min(ed, min(fy, 1.0 - fy) * 0.18);
+      float mortar = 1.0 - smoothstep(0.006, 0.014 + aa, ed);
+      mortar *= 1.0 - smoothstep(0.02, 0.06, aa);          // joints melt into the wall tone far away
+      shade = (0.8 + 0.3 * id) * (0.88 + 0.22 * n1);
+      base *= mix(vec3(1.0), vec3(1.08, 0.98, 0.88), smoothstep(0.6, 0.95, id));     // the odd warm stone
+      base = mix(base, vec3(0.34, 0.33, 0.3), mortar * 0.85);
+      base = mix(base, vec3(0.2, 0.27, 0.1), smoothstep(0.5, 0.8, n1 + 0.5 * mortar) * (1.0 - smoothstep(0.05, 0.7, lp.y)) * 0.7);   // moss at the foot
+      shade = mix(shade, 0.8, mortar);
+      float sp = pHash(floor(lp * 70.0));
+      shade *= 1.0 + 0.08 * step(0.9, sp) - 0.08 * step(sp, 0.07);
+      pHgt = 0.008 * id - 0.012 * mortar;
+    }
+  } else if (pat < 23.5) {                                  // canvas (23): billows down the slope (z), weave, stains
+    float fold = sin(lp.x * 10.0 + 2.5 * pNoise(vec3(lp.x * 1.4, 1.0, lp.z * 1.1)));
+    float st = pNoise(vec3(lp.x * 0.9, 3.0, lp.z * 2.2));
+    shade = 0.93 + 0.06 * fold + 0.08 * (pNoise(lp * 3.3) - 0.5);
+    base = mix(base, base * vec3(0.84, 0.8, 0.7), smoothstep(0.5, 0.85, st) * 0.55);   // rain streaks
+#ifdef PIECE_HQ
+    shade *= 0.95 + 0.1 * pNoise(lp * vec3(140.0, 60.0, 140.0));             // weave
+#endif
+    pHgt = 0.008 * fold;
+    aoK = 0.5;
+  } else if (pat < 24.5) {                                  // barrel (24): staves, iron hoops, boarded lid
+    float rad = length(lp.xz), ang = atan(lp.z, lp.x);
+    float joint, tone;
+    if (cutFace) { joint = 0.0; tone = 0.5; }
+    else if (abs(nl.y) > 0.8) {                             // lid: boards
+      float t = lp.x / 0.09;
+      joint = pLine(min(fract(t), 1.0 - fract(t)) * 0.09, 0.004, fwidth(lp.x));
+      tone = pHash(vec3(floor(t), 3.0, 1.0));
+    } else {
+      float t = ang * 2.228;                                // 14 staves
+      joint = pLine(min(fract(t), 1.0 - fract(t)) * rad * 0.449, 0.004, fwidth(ang) * rad);
+      tone = pHash(vec3(floor(t), 5.0, 1.0));
+      float hy = abs(bp.y);
+      float hoop = step(0.25, hy) * step(hy, 0.315) + step(0.075, hy) * step(hy, 0.115);
+      base = mix(base, vec3(0.1, 0.1, 0.11), hoop * 0.9);
+      joint *= 1.0 - hoop;
+      pHgt = 0.006 * hoop;
+    }
+    float grain = pNoise(vec3(lp.xz * 40.0, lp.y * 2.0 + tone * 5.0));
+    shade = (0.84 + 0.24 * tone) * (0.94 + 0.12 * grain) * (1.0 - 0.55 * joint);
+    pHgt -= 0.004 * joint;
+  } else if (pat < 25.5) {                                  // cart wheel (25): felloe, ten spokes, hub; iron tyre on the tread
+    float rad = length(bp.xz), ang = atan(bp.z, bp.x);
+    float grain = pNoise(vec3(bp.xz * 30.0, 1.0));
+    if (cutFace) { shade = 0.95 + 0.1 * grain; }
+    else if (abs(nl.y) > 0.7) {
+      float aa = fwidth(rad) + 1e-4;
+      float fa = abs(fract(ang * 1.5915 + 0.5) - 0.5) * rad * 0.6283;        // distance from the nearest spoke's centre line
+      float spoke = 1.0 - smoothstep(0.02 - aa, 0.02 + aa, fa);
+      float hub = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, rad);
+      float felloe = smoothstep(0.335 - aa, 0.335 + aa, rad);
+      float wood = max(max(spoke, hub), felloe);
+      shade = mix(0.22, 0.86 + 0.2 * grain, wood);         // between the spokes: the dark of the gap
+      shade *= 1.0 - 0.45 * pLine(abs(rad - 0.335), 0.005, aa) - 0.5 * pLine(abs(rad - 0.085), 0.005, aa) * (1.0 - hub * 0.5);
+      base = mix(base, vec3(0.1, 0.1, 0.11), (1.0 - smoothstep(0.03 - aa, 0.03 + aa, rad)) * 0.9);   // axle pin
+      base = mix(base * vec3(0.5, 0.55, 0.7), base, wood);
+      pHgt = 0.012 * wood;
+    } else {
+      base = mix(base, vec3(0.11, 0.11, 0.12), 0.88);      // iron tyre
+      shade = 0.9 + 0.2 * grain;
+    }
+  } else if (pat < 26.5) {                                  // rope (26): twisted strands along the long axis
+    vec3 hh = isBox ? vPHalf : vec3(0.0, 1.0, 0.0);
+    float al = hh.x >= hh.y && hh.x >= hh.z ? bp.x : (hh.z >= hh.y ? bp.z : bp.y);
+    float tw = fract(al * 16.0 + (bp.x + bp.y + bp.z - al) * 14.0);
+    shade = 0.7 + 0.42 * abs(tw * 2.0 - 1.0);
+    shade *= 0.92 + 0.16 * pNoise(lp * 60.0);
+    aoK = 0.0;
+  } else {                                                  // fluted column (27): flutes around the Y axis, weathered
+    float ang = atan(lp.z, lp.x);
+    float n1 = pNoise(lp * 2.7);
+    shade = 0.84 + 0.24 * n1;
+    float sp = pHash(floor(lp * 70.0));
+    shade *= 1.0 + 0.10 * step(0.9, sp) - 0.10 * step(sp, 0.07);
+    if (!cutFace && abs(nl.y) < 0.6) {
+      float fl = cos(ang * 18.0);
+      float det = 1.0 - smoothstep(0.5, 2.0, fwidth(ang) * 18.0);
+      shade *= 1.0 + 0.13 * fl * det;
+      pHgt = 0.012 * fl * det;
+      float streak = smoothstep(0.55, 0.85, pNoise(vec3(ang * 4.0, lp.y * 0.5, 2.0)));
+      base = mix(base, base * vec3(0.78, 0.8, 0.72), streak * 0.6);          // rain streaks down the shaft
     }
   }
   // faux ambient occlusion: darken near box edges / corners (distance to the nearest edge on this face)

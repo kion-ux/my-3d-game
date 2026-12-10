@@ -22,6 +22,8 @@
 //     only the part its own replays did not already account for (short hold + per-attacker credit), capped per
 //     message and per second. Deaths are broadcast by the victim with the killer id; the host keeps the
 //     scoreboard and the end rule (first to killsToWin kills or timeLimit seconds) and broadcasts the results.
+//   - Summoned creatures (RemoteAllies.js, game.net.allies): simulated by their summoner's game only, streamed as
+//     'as' at 10 Hz, shown elsewhere as puppet actors; damage dealt to a puppet returns to the owner as 'ad'.
 //   - Match flow with OnlineMode: host's OnlineMode.enter → net.startMatch → every guest runs
 //     modes.start('online', {fromNet:true}); the end goes out as 'm' end → 'net:matchEnd' + current.endMatch().
 // SECURITY: every incoming message is size-checked, parsed in try, validated + clamped (protocol.js), rate-limited
@@ -35,6 +37,7 @@ import {
 } from './protocol.js';
 import { createTransport } from './transports.js';
 import { RemotePlayer, RemoteVisuals } from './RemotePlayer.js';
+import { RemoteAllies } from './RemoteAllies.js';
 import { FLAT_GRIP } from '../char/gripSpace.js';
 
 const SNAP_HZ = 20;
@@ -78,6 +81,7 @@ export class Net {
     this.transport = null;
     this.transportKind = game.params?.get?.('net') === 'loop' ? 'loop' : 'peer';
     this.visuals = new RemoteVisuals(game);
+    this.allies = new RemoteAllies(this);     // summoned creatures: ours are streamed, the others' shown as puppets
     this._session = 0;
     this._peers = new Map();         // peerId -> {buckets, bad, lastSeen, joined, dmgT, dmgSum}
     this._senders = new Map();       // guest: original sender id -> per-type buckets (the host relays everybody)
@@ -217,6 +221,7 @@ export class Net {
   _teardown() {
     try { this.transport?.close(); } catch (e) { /* ignore */ }
     this.transport = null;
+    try { this.allies.clear(true); } catch (e) { this.game.reportError('net.allies.clear', e); }
     for (const r of this.remotes) {
       try { r.dispose(); } catch (e) { this.game.reportError('net.remote.dispose', e); }
       try { live(this.game.spells)?.forgetOwner?.(r); } catch (e) { this.game.reportError('net.spells.forget', e); }
@@ -247,7 +252,7 @@ export class Net {
 
   /** Guest: buckets of the player who originated a relayed message (known players only), else null. */
   _senderBuckets(m) {
-    const sid = m.t === 'd' ? m.from : m.id;
+    const sid = m.t === 'd' || m.t === 'ad' ? m.from : m.id;
     if (!sid || typeof sid !== 'string' || sid === this.transport?.hostId) return null;
     let b = this._senders.get(sid);
     if (!b) {
@@ -299,7 +304,7 @@ export class Net {
   /** Host: to every joined guest except `except`. Guest: to the host. */
   _broadcast(msg, except = null) {
     // the host stamps its own id on what it originates (relayed messages already carry the sender id)
-    if (this.isHost && !msg.id && (msg.t === 's' || msg.t === 'c' || msg.t === 'e' || msg.t === 'k' || msg.t === 'sv')) msg.id = this.id;
+    if (this.isHost && !msg.id && (msg.t === 's' || msg.t === 'c' || msg.t === 'e' || msg.t === 'k' || msg.t === 'sv' || msg.t === 'as')) msg.id = this.id;
     const s = encode(msg);
     if (!s || !this.transport) return;
     if (this.isHost) { for (const [pid, p] of this._peers) if (p.joined && pid !== except) this._sendStr(pid, s); }
@@ -357,6 +362,12 @@ export class Net {
       }
       case 'e': m.id = pid; this._applyEdit(m); this._broadcast(m, pid); break;
       case 'sv': m.id = pid; this._applySever(m); this._broadcast(m, pid); break;
+      case 'as': m.id = pid; this.allies.apply(m); this._broadcast(m, pid); break;
+      case 'ad':
+        m.from = pid;
+        if (m.to === this.id) this.allies.onDamageMsg(m);
+        else { const q = this._peers.get(m.to); if (q && q.joined && m.to !== pid) this._send(m.to, m); }
+        break;
       case 'bye': this._removePlayer(pid, true); this._peers.delete(pid); this.transport?.drop(pid); break;
       default: break;     // guests may not send welcome / join / leave / sc / m / reject
     }
@@ -413,6 +424,8 @@ export class Net {
       case 'd': if (m.to === this.id && m.from) this._queueDamage(m); break;
       case 'k': if (m.id && m.id !== this.id) this._applyDeath(m.id, m.by, false, m); break;
       case 'sv': if (m.id && m.id !== this.id) this._applySever(m); break;
+      case 'as': if (m.id && m.id !== this.id) this.allies.apply(m); break;
+      case 'ad': if (m.to === this.id && m.from) this.allies.onDamageMsg(m); break;
       case 'sc': this._applyScore(m); break;
       case 'm': this._onMatchMsg(m); break;
       case 'e': if (m.id && m.id !== this.id) this._applyEdit(m); break;
@@ -479,6 +492,7 @@ export class Net {
       r.dispose(); this.remotes.splice(this.remotes.indexOf(r), 1);
       try { live(this.game.spells)?.forgetOwner?.(r); } catch (e) { this.game.reportError('net.spells.forget', e); }
     }
+    try { this.allies.forget(id); } catch (e) { this.game.reportError('net.allies.forget', e); }
     this._senders.delete(id);
     if (i < 0) return;
     const [p] = this.players.splice(i, 1);
@@ -837,6 +851,7 @@ export class Net {
     if (!this.inSession) return;
     this._flushDamage();
     this._applyIncomingDamage();
+    this.allies.update(dt);
     // snapshots at 20 Hz
     this._snapAcc += dt;
     if (this._snapAcc >= 1 / SNAP_HZ) {

@@ -9,6 +9,12 @@
 // ground), hit feedback (flash, flinch, chips, damage numbers for the local player), elite modifiers, level scaling,
 // death -> every chunk becomes a physical piece (a lethal cut also slices the pieces along the cut plane), and the
 // steering / targeting helpers: findTarget(), steer(dx, dz, speed), canSee(c), leadPoint(), ballisticVel().
+//
+// PUPPETS (online play, src/net/RemoteAllies.js): opts.puppet = true makes the actor the local stand-in of a creature
+// that another player's game simulates. No think / act / own movement / statuses / lifetime: it follows applyNet()
+// (position, facing, hp, flags, anim scalar), animates from that motion, forwards the damage dealt to it to its owner
+// (it only flinches here) and crumbles on netGone(). Owners publish netFlags() and netAnim; subclasses extend both
+// and read this.netF / this.netA in animate() while this.puppet.
 import * as THREE from 'three';
 import { RAPIER } from '../physics/Physics.js';
 import { COLLIDE, GROUP, WORLD, groups } from '../core/config.js';
@@ -118,6 +124,11 @@ export class Actor {
     this._numAcc = 0; this._numType = null; this._numLastT = -9;
     this.body = null; this.collider = null; this.owner = { kind: 'actorPart', combatant: this, part: null };
     this.rig = null;
+    // replication (see PUPPETS above)
+    this.puppet = opts.puppet === true;
+    this.netOwner = null; this.netUid = 0; this.netF = 0; this.netA = 0; this.netAnim = 0;
+    this._net = this.puppet ? { x: pos.x, y: pos.y, z: pos.z, yaw: this.yaw, vx: 0, vy: 0, vz: 0, t: -1 } : null;
+    if (this.puppet) this.life = 0;
   }
 
   /** Second construction phase (after subclass field initialisers): physics body, rig, spawn effect. */
@@ -174,7 +185,7 @@ export class Actor {
 
   get grabbable() {
     const gb = this.def.grabbable;
-    return this.alive && this.rising <= 0 && (gb === true || (gb === 'frozen' && this.status.frozen > 0.3));
+    return this.alive && !this.puppet && this.rising <= 0 && (gb === true || (gb === 'frozen' && this.status.frozen > 0.3));
   }
 
   setState(s) { this.state = s; this.stateT = 0; }
@@ -183,12 +194,13 @@ export class Actor {
   update(dt) {
     const st = this.status;
     this.age += dt; this.stateT += dt;
-    if (this.life > 0 && this.age > this.life) { this.expire(); return; }
+    if (this.life > 0 && !this.puppet && this.age > this.life) { this.expire(); return; }
     this._updateStatus(dt);
     if (!this.alive) return;
     if (this.rising > 0) this.rising = Math.max(0, this.rising - dt / this.def.rise);
     if (this.stagger > 0) this.stagger -= dt;
-    if (this.held) this._updateHeld(dt);
+    if (this.puppet) this._updatePuppet(dt);
+    else if (this.held) this._updateHeld(dt);
     else if (this.thrown) this._updateThrown(dt);
     else {
       const stun = this._stunStep(dt);
@@ -211,6 +223,68 @@ export class Actor {
   }
 
   postStep(dt) {}
+
+  // ------------------------------------------------------------------ replication (puppets)
+  /** Owner side: state bits the puppets mirror (ALLY_FLAG in net/protocol.js: 1 attack, 2 air, 4 breath, 8 guard). */
+  netFlags() { return (this.attack || this.state === 'attack' ? 1 : 0) | (this.def.flying ? 2 : 0); }
+
+  /** Puppet: newest state from the owner (RemoteAllies.apply). hp is a 0..1 fraction. */
+  applyNet(x, y, z, yaw, hp, flags, anim) {
+    const n = this._net;
+    if (!n) return;
+    const ds = this.age - n.t;
+    if (n.t >= 0 && ds > 0.02 && ds < 0.5) { n.vx = (x - n.x) / ds; n.vy = (y - n.y) / ds; n.vz = (z - n.z) / ds; }
+    else { n.vx = n.vy = n.vz = 0; }
+    n.x = x; n.y = y; n.z = z; n.yaw = yaw; n.t = this.age;
+    this.hp = Math.max(0.01, hp * this.maxHp);
+    this.netF = flags | 0; this.netA = anim;
+  }
+
+  /** Puppet movement: chase the extrapolated stream; velocity / wish come from the real displacement (walk cycles). */
+  _updatePuppet(dt) {
+    const n = this._net, p = this.position;
+    const e = n.t < 0 ? 0 : Math.min(this.age - n.t, 0.2);
+    const tx = n.x + n.vx * e, ty = n.y + n.vy * e, tz = n.z + n.vz * e;
+    const ox = p.x, oy = p.y, oz = p.z;
+    const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z;
+    if (dx * dx + dy * dy + dz * dz > 64) p.set(tx, ty, tz);
+    else { const k = 1 - Math.exp(-dt * 14); p.x += dx * k; p.y += dy * k; p.z += dz * k; }
+    if (dt > 1e-5) this.velocity.set((p.x - ox) / dt, (p.y - oy) / dt, (p.z - oz) / dt);
+    this.mvx = this.wishX = this.velocity.x; this.mvz = this.wishZ = this.velocity.z; this.wishY = this.velocity.y;
+    this.faceYaw = n.yaw;
+    this.yaw += wrapPI(n.yaw - this.yaw) * (1 - Math.exp(-dt * 12));
+    this.grounded = !this.def.flying; this.vy = 0;
+    this._placeBody(false);
+    this.center.set(p.x, p.y + this.height * this.def.aim, p.z);
+  }
+
+  /** Puppet hit: the owner applies the damage (net 'ad'); here the body only reacts. Returns the amount shown. */
+  _puppetHit(amount, type, source, point, dir, quiet) {
+    const g = this.game;
+    g.net?.allies?.onPuppetDamage?.(this, amount, type, source);
+    if (quiet || this._dot) return 0;
+    const mul = this.def.dmgMul;
+    const shown = amount * (mul && mul[type] !== undefined ? mul[type] : 1);
+    if (!(shown > 0)) return 0;
+    this.lastDamageTime = g.time.now;
+    if (dir) this.lastHitDir.copy(dir); else if (source && source.position) this.lastHitDir.subVectors(this.position, source.position).setY(0).normalize();
+    this.hitFlash = 1;
+    this.flinch.addScaledVector(this.lastHitDir, clamp(shown / 25, 0.15, 1));
+    const at = point || this.center;
+    g.particles?.burst?.(this.def.hitBurst, at, clamp(shown / 40, 0.25, 0.9));
+    g.audio?.play?.(this.def.hitSound, at, { volume: clamp(shown / 40, 0.25, 0.8), pitch: 0.9 + Math.random() * 0.3 });
+    if (source && (source === g.player || source.isLocal)) this._hitNumber(shown, type);
+    return shown;
+  }
+
+  /** Puppet: the creature is gone on its owner's side. Crumbles into pieces without a kill event. */
+  netGone(dead) {
+    if (!this.alive) return;
+    this.alive = false; this.hp = 0; this.deadT = 0; this.deathType = dead ? 'magic' : 'expire';
+    if (this._numAcc > 0) this._flushNumber();
+    try { this.onDeath(null, 'expire'); } catch (e) { /* ignore */ }
+    this._shatter(null, null, dead ? 2.4 : 0.6);
+  }
 
   /**
    * Is the actor shock-stunned this frame? Applies def.stunMax / stunImmune / stunInAttack, so lightning spam cannot
@@ -475,6 +549,7 @@ export class Actor {
     const g = this.game;
     if (source && source.team && source.team === this.team && source !== this && !g.friendlyFire) return 0;
     if (type === 'impact' && point && this.sys.isShove(point, this)) return 0;   // walked into resting rubble
+    if (this.puppet) return this._puppetHit(amount, type, source, point, dir, quiet);
     quiet = quiet || this._dot;
     const mul = this.def.dmgMul;
     if (mul && mul[type] !== undefined) amount *= mul[type];
@@ -548,7 +623,7 @@ export class Actor {
 
   /** Knockback impulse in kg*m/s. */
   applyImpulse(imp) {
-    if (!this.alive || this.def.fixed) return;
+    if (!this.alive || this.def.fixed || this.puppet) return;
     const inv = 1 / this.mass;
     this.extVel.x += imp.x * inv; this.extVel.z += imp.z * inv;
     const up = imp.y * inv;
@@ -571,6 +646,7 @@ export class Actor {
       if (this._cutPending > 0 && !this._shattered) this._shatter(plane, owner || this.killer);
       return;
     }
+    if (this.puppet) return;          // limbs are the owner's business: the 'cut' damage already went there
     const g = this.game;
     let severed = 0;
     try { severed = this._severLimbs(plane, owner, hit); } catch (e) { g.reportError(`actor ${this.type} sever`, e); }

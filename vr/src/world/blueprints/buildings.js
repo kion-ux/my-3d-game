@@ -585,7 +585,7 @@ export function buildRuins(b, o) {
       const y0 = 0.25 + k * dh, y1 = y0 + dh, broken = k === nd - 1 && nd < full;
       const pts = frustum(0, 0, y0, y1, 0.39, 0.39, 8, Math.PI / 8);
       if (broken) { const tl = r.range(0.15, 0.4), ph = r() * TAU; for (let j = 0; j < 8; j++) pts[(8 + j) * 3 + 1] -= tl * (1 + Math.cos(ph + (j * TAU) / 8)); }
-      f.hull(pts, 'stone', pale(k === 0 ? mossy() : 0));
+      f.hull(pts, 'stone', pale(k === 0 ? mossy() : 0), { pattern: PAT.FLUTED });     // flutes around the drum axis
     }
     if (nd === full) { f.tag('capital'); f.box(0, 0.25 + full * dh + 0.13, 0, 1.0, 0.26, 1.0, 'stone', pale()); tops.push([x, z]); }
   }
@@ -625,7 +625,7 @@ export function buildRuins(b, o) {
   for (let i = 0; i < [2, 3, 4][L]; i++) {
     const a = (200 + i * 47 + r.range(-10, 10)) * DEG, d = r.range(5.6, 7.2), x = Math.sin(a) * d, z = Math.cos(a) * d;
     const f = b.frame(x, b.groundY(x, z) + 0.3, z, r() * TAU, qz(Math.PI / 2));
-    f.hull(frustum(0, 0, -0.41, 0.41, 0.39, 0.39, 8, Math.PI / 8), 'stone', pale(mossy()));
+    f.hull(frustum(0, 0, -0.41, 0.41, 0.39, 0.39, 8, Math.PI / 8), 'stone', pale(mossy()), { pattern: PAT.FLUTED });
   }
   b.tag('rubble');
   for (let i = 0; i < [4, 7, 11][L]; i++) {

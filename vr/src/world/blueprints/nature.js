@@ -171,17 +171,25 @@ export function buildBoulder(b, o) {
     const f = b.frame(x, b.groundY(x, z), z, r() * TAU);
     f.tag('boulder');
     const col = f.mix(0x8d8a82, 0x6f7b55, r() < 0.4 ? 0.3 : 0, 0.1);
-    // a few pebbles and chips at its foot (decoration anchored just inside the foot: they go with the half that keeps it)
-    const D = new Deco(), sd = rx * 71.3 + i * 5.1, np = i === 0 ? 4 : 2;
-    for (let k = 0; k < np; k++) {
-      const a = sd + k * 2.1 + h01(sd + k) * 0.8, ca = Math.cos(a), sa = Math.sin(a), d = 1.02 + 0.22 * h01(sd + k * 7.3);
-      const pr = (0.07 + 0.07 * h01(sd + k * 3.9)) * Math.min(1, rx), cx = ca * rx * d, cz = sa * rz * d, ph = h01(sd + k * 9.7) * TAU;
-      const base = [0, 1, 2].map((j) => [cx + Math.cos(ph + (j * TAU) / 3) * pr, -0.03, cz + Math.sin(ph + (j * TAU) / 3) * pr]);
-      const tip = [cx + pr * 0.15, pr * 0.75, cz - pr * 0.1], kk = 0.82 + 0.3 * h01(sd + k * 1.7);
-      D.group(ca * rx * 0.75, 0.04, sa * rz * 0.75);
-      for (let j = 0; j < 3; j++) D.triOut(base[j], base[(j + 1) % 3], tip, [cx, -0.2, cz], kk * 0.85, kk * 0.85, kk);
-    }
-    f.hull(blob(r, 0, ry * 0.45, 0, rx, ry, rz, 14, 0.22, 0.55), 'stone', col, { pattern: PAT.ROCK, deco: D });
+    // a few pebbles and chips at its foot, each anchored on the rock's lowest vertex in its direction (a pebble stays
+    // with the half of a cut rock that keeps that foot)
+    const sd = rx * 71.3 + i * 5.1, np = i === 0 ? 4 : 2;
+    const pebbles = (sh, D) => {
+      const P = sh.pts, gy = -sh.oy;                           // ground level in the shape's frame
+      for (let k = 0; k < np; k++) {
+        const a = sd + k * 2.1 + h01(sd + k) * 0.8, ca = Math.cos(a), sa = Math.sin(a);
+        let best = -1, bs = -Infinity;                         // foot vertex: far out in direction a, low down
+        for (let v = 0; v < sh.n; v++) { const sc = P[v * 3] * ca + P[v * 3 + 2] * sa - 2.5 * (P[v * 3 + 1] - gy); if (sc > bs) { bs = sc; best = v; } }
+        const fx = P[best * 3], fz = P[best * 3 + 2], fl = Math.hypot(fx, fz) || 1;
+        const pr = (0.06 + 0.07 * h01(sd + k * 3.9)) * Math.min(1, rx), off = pr * (1.1 + 0.8 * h01(sd + k * 7.3));
+        const cx = fx + (fx / fl) * off, cz = fz + (fz / fl) * off, ph = h01(sd + k * 9.7) * TAU;
+        const base = [0, 1, 2].map((j) => [cx + Math.cos(ph + (j * TAU) / 3) * pr, gy - 0.03, cz + Math.sin(ph + (j * TAU) / 3) * pr]);
+        const tip = [cx + pr * 0.15, gy + pr * 0.75, cz - pr * 0.1], kk = 0.82 + 0.3 * h01(sd + k * 1.7);
+        D.group(fx * 0.9, P[best * 3 + 1], fz * 0.9);
+        for (let j = 0; j < 3; j++) D.triOut(base[j], base[(j + 1) % 3], tip, [cx, gy - 0.2, cz], kk * 0.85, kk * 0.85, kk);
+      }
+    };
+    f.hull(blob(r, 0, ry * 0.45, 0, rx, ry, rz, 14, 0.22, 0.55), 'stone', col, { pattern: PAT.ROCK, deco: pebbles });
     if (i === 0) prev = rx;
   }
 }

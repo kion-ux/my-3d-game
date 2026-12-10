@@ -13,7 +13,11 @@
 //   maxSpeed 14        m/s at full throttle
 //   accel 3            1/s: the velocity VECTOR eases toward the target at this rate (low = heavy, wide turns)
 //   minAirSpeed 0      m/s kept along the steering direction while off the ground (> 0: cannot hover)
-//   ceiling 45         m above the terrain (the climb rate fades out over the last metres)
+//   ceiling 45         m above the TERRAIN UNDER the player (the climb rate fades out over the last metres; above it
+//                      the flight sinks at up to 3 m/s). Nothing world-absolute: WORLD.flightCeiling (optional
+//                      absolute y cap, read at call time) is honoured when the config defines it.
+//   level 0.05         steering dead zone around level flight (sin of the pitch): a look / hand held within ~3° of the
+//                      horizon cruises at a constant height (long crossings do not drift up or down)
 //   hop 0.8            m of take-off hop when started on the ground (0 = none)
 //   steer 'aim'        VR steering direction: 'aim' (hand.aimDir) | 'grip' (the held model's −Z, i.e. a handle) |
 //                      (ctx, out) => unit Vector3
@@ -23,7 +27,8 @@
 //   stick 1            share of stick locomotion kept in flight (it fades out as the flight speed nears maxSpeed, so
 //                      the total never exceeds it); airControl 2 (multiplies motion.airControl)
 //   bankGain 0.045, bankMax 0.6    visual bank (rad) = turn rate x horizontal speed x gain
-//   margin 3           m kept from the map edge (the outward speed is eased to 0 there)
+//   margin 3           m kept from the world edge (the outward speed is eased to 0 there). The extent is read every
+//                      call (flightBounds: terrain.half, else WORLD.size / 2; not finite = unbounded world)
 //   ram null | { speed 8 (m/s needed), damage 10, shove 6 (m/s), up 0.2, radius 0.9, slow 0 (share of speed lost),
 //                lockout 0.7 (s) }
 //   feather { time 3, maxFall 3 } | null   buff after the flight ends in the air (no fall damage while it lasts)
@@ -42,7 +47,7 @@
 //
 // bodyFrame(game, owner, dt) -> frame   where things worn on the back / ridden sit, for ANY owner (see below).
 import * as THREE from 'three';
-import { PLAYER } from '../../core/config.js';
+import { PLAYER, WORLD } from '../../core/config.js';
 import { desktop, isLocalPlayer, motion, lookDir, gripDir, arsenalOf, forEachCombatant, hurt, shove, burst, colorOf } from './core.js';
 import { clamp, clamp01 } from './pure.js';
 
@@ -54,7 +59,7 @@ const RAM_X = Object.freeze({ ram: 1, channel: 1 });
 export const wrapPi = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
 const DEFAULTS = {
-  maxSpeed: 14, accel: 3, minAirSpeed: 0, ceiling: 45, hop: 0.8, steer: 'aim', reach: [0.25, 0.6],
+  maxSpeed: 14, accel: 3, minAirSpeed: 0, ceiling: 45, level: 0.05, hop: 0.8, steer: 'aim', reach: [0.25, 0.6],
   desktop: { speed: 9, boost: 14 }, brakeGrip: false, stick: 1, airControl: 2, bankGain: 0.045, bankMax: 0.6, margin: 3,
   ram: null, feather: { time: 3, maxFall: 3 },
 };
@@ -93,6 +98,16 @@ export function flightStart(ctx, cfg, st) {
   return st;
 }
 
+/**
+ * Half extent (m) of the flyable world around the origin, read when called: the live terrain's `half`, else
+ * WORLD.size / 2; Infinity when neither is a finite number (an unbounded / streamed world: no edge easing).
+ */
+export function flightBounds(game) {
+  const ter = game.terrain;
+  const h = ter && !ter.__null && typeof ter.half === 'number' ? ter.half : WORLD.size / 2;
+  return h > 0 && Number.isFinite(h) ? h : Infinity;
+}
+
 let _ramC = null, _ramD = 0;
 const _ramP = new THREE.Vector3();
 function ramFind(c, p, d) { if (!_ramC || d < _ramD) { _ramC = c; _ramD = d; _ramP.copy(p); } }
@@ -123,7 +138,15 @@ export function flightStep(ctx, dt, cfg, st) {
   }
   if (speedT < base) speedT = base;
   if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, -1);
-  st.dir.copy(_dir.normalize());
+  _dir.normalize();
+  if (cfg.level > 0) {                               // level-flight dead zone (keeps the heading, flattens the pitch)
+    const ay = Math.abs(_dir.y), hl = Math.hypot(_dir.x, _dir.z);
+    if (ay < 0.98 && hl > 1e-4) {
+      const y = ay <= cfg.level ? 0 : Math.sign(_dir.y) * (ay - cfg.level) / (1 - cfg.level), k = Math.sqrt(1 - y * y) / hl;
+      _dir.set(_dir.x * k, y, _dir.z * k);
+    }
+  }
+  st.dir.copy(_dir);
   st.throttle = speedT / cfg.maxSpeed;
   _tv.copy(_dir).multiplyScalar(speedT);
   // ---- what the last command really did (walls, the ground): do not keep pushing a speed the body does not have
@@ -144,11 +167,16 @@ export function flightStep(ctx, dt, cfg, st) {
   const ter = g.terrain, tOk = ter && !ter.__null && typeof ter.heightAt === 'function';
   const p = pl.position;
   st.alt = tOk ? p.y - ter.heightAt(p.x, p.z) : p.y;
-  const head = cfg.ceiling - st.alt;
+  let head = cfg.ceiling - st.alt;
+  const cap = WORLD.flightCeiling;                   // optional absolute cap (config), read at call time
+  if (typeof cap === 'number' && cap - p.y < head) head = cap - p.y;
   if (v.y > head * 1.5) v.y = Math.max(head * 1.5, -3);
-  const half = (tOk && ter.half) || 64, lim = half - cfg.margin;
-  if (v.x > (lim - p.x) * 2) v.x = Math.max((lim - p.x) * 2, -6); else if (-v.x > (lim + p.x) * 2) v.x = Math.min(-(lim + p.x) * 2, 6);
-  if (v.z > (lim - p.z) * 2) v.z = Math.max((lim - p.z) * 2, -6); else if (-v.z > (lim + p.z) * 2) v.z = Math.min(-(lim + p.z) * 2, 6);
+  const half = flightBounds(g);
+  if (half < 1e9) {
+    const lim = half - cfg.margin;
+    if (v.x > (lim - p.x) * 2) v.x = Math.max((lim - p.x) * 2, -6); else if (-v.x > (lim + p.x) * 2) v.x = Math.min(-(lim + p.x) * 2, 6);
+    if (v.z > (lim - p.z) * 2) v.z = Math.max((lim - p.z) * 2, -6); else if (-v.z > (lim + p.z) * 2) v.z = Math.min(-(lim + p.z) * 2, 6);
+  }
   // ---- apply through the motion API
   const hs = Math.hypot(v.x, v.z), sp = v.length();
   const mo = motion(ctx);

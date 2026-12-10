@@ -46,9 +46,13 @@
 // the commanded horizontal speed; stick locomotion adds on top (hence `stick`).
 //
 // bodyFrame(game, owner, dt) -> frame   where things worn on the back / ridden sit, for ANY owner (see below).
+//
+// flight(o) -> hooks   the whole hold-to-fly entry as an archetype (spread into the def, see the bottom of this file):
+//   a channel that flies the local player with flightStep and shows a worn / ridden visual on EVERY peer. A new style
+//   (wings, broom, drake ...) is a cfg plus a `worn` visual ({create, pose, release}); see content/flight.js.
 import * as THREE from 'three';
 import { PLAYER, WORLD } from '../../core/config.js';
-import { desktop, isLocalPlayer, motion, lookDir, gripDir, arsenalOf, forEachCombatant, hurt, shove, burst, colorOf } from './core.js';
+import { desktop, isLocalPlayer, motion, lookDir, gripDir, arsenalOf, forEachCombatant, hurt, shove, burst, colorOf, heldPose } from './core.js';
 import { clamp, clamp01 } from './pure.js';
 
 const _dir = new THREE.Vector3(), _tv = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -329,4 +333,134 @@ export function bodyFrame(game, owner, dt = 0) {
   fr.shoulder.right.set(fr.pos.x + cs * 0.185 * s - sn * 0.1, fr.pos.y + 0.12 * s, fr.pos.z - sn * 0.185 * s - cs * 0.1);
   fr.vel.copy(owner.velocity || ZERO);
   return fr;
+}
+
+// ------------------------------------------------------------------------------------ flight archetype
+// ...flight({ cfg, worn, sound, takeoff, onStart, onFrame, onUpdate, onEnd, onExecute })  -> costMode 'channel' + hooks
+//   cfg       flightCfg({...}) (above)
+//   worn      the visual every peer sees on the flier (null = none):
+//             { create(e) -> vis,  pose(vis, e, dt, k) -> keep (return false once faded out after k.open went false),
+//               release(vis, e) }   (create / release once per flight; pose every frame; pool what you allocate)
+//             k (one reused object): game, owner, side ('left'|'right'), local (owner is the local player), fr (bodyFrame
+//             of the owner: back / seat anchors, parent to add meshes to: fr.parent || game.scene), vel (world m/s,
+//             Vector3), air (off the ground), open (still flying; false = fold / dismount and fade), t (s since the
+//             visual opened), fl (the local flight state: dir / bank / speed01 / braking ..., null on other peers)
+//   sound     { loop: 'frost_loop', volume: [v0, v1], pitch: [p0, p1] } (local player only; lerped by speed / maxSpeed)
+//   takeoff   one-shot sound name played at the press
+//   onStart(ctx, st) onFrame(ctx, dt, st) (while flying) onUpdate(ctx, dt) (every frame, before heldPose)
+//   onEnd(ctx, st) onExecute(ctx, pl) (every other cast, e.g. a breath; pl.extra without fly / ram)
+// Replication: the press casts {fly: 1} and repeats it every WORN_BEAT s while held (heartbeat); the release / cancel /
+//   unequip / empty mana casts {fly: 0}. execute() spawns ONE worn entity per owner and def (life WORN_LIFE, renewed
+//   by every heartbeat), so a peer that misses the close still folds the visual (k.open turns false WORN_FOLD s before
+//   the life runs out). Rams cast {ram: 1} -> flightRam. AI owners press to no effect (no flight, no visual, no cast).
+//   A third style, e.g.  ...flight({ cfg: flightCfg({ maxSpeed: 16, accel: 2, minAirSpeed: 2 }), worn: DRAKE })
+export const WORN_BEAT = 2, WORN_LIFE = 3.5, WORN_FOLD = 0.7;
+const FLY_ON = Object.freeze({ fly: 1, channel: 1 }), FLY_OFF = Object.freeze({ fly: 0, channel: 1 });
+const _o = new THREE.Vector3(), _od = new THREE.Vector3();
+const K = { game: null, owner: null, side: 'right', local: false, fr: null, vel: new THREE.Vector3(), air: false, open: false, t: 0, fl: null };
+
+/** Is this owner off the ground? (Player.grounded when it has one, else its height above the terrain / its fall.) */
+export function ownerAirborne(game, o) {
+  if (typeof o.grounded === 'boolean') return !o.grounded;
+  const ter = game.terrain, p = o.position;
+  if (!p || !ter || ter.__null || typeof ter.heightAt !== 'function') return false;
+  const alt = p.y - ter.heightAt(p.x, p.z);
+  return alt > 0.9 || (alt > 0.25 && Math.abs(o.velocity?.y || 0) > 1.2);
+}
+
+function flyCast(ctx, extra) {
+  const g = ctx.game, fr = bodyFrame(g, ctx.owner, 0);
+  lookDir(ctx, _od);
+  _o.copy(fr.pos);
+  ctx.cast(_o, _od, 1, extra);
+}
+
+function wornUpdate(e, dt) {
+  const d = e.data, g = e.ctx.game, o = e.owner;
+  if (!o || o.alive === false || e.life - e.age < WORN_FOLD) d.open = false;
+  d.t += dt;
+  K.game = g; K.owner = o; K.side = d.side; K.local = o === g.player;
+  K.fr = bodyFrame(g, o, dt); K.vel.copy(K.fr.vel); K.air = ownerAirborne(g, o);
+  K.open = d.open; K.t = d.t; K.fl = K.local ? d.fl : null;
+  e.pos.copy(K.fr.pos);
+  const keep = d.worn.pose(d.vis, e, dt, K) !== false;
+  K.owner = K.fl = K.fr = null;
+  return keep || d.open;
+}
+function wornEnd(e) {
+  const d = e.data;
+  if (d.vis) { try { d.worn.release(d.vis, e); } finally { d.vis = null; } }
+}
+/** execute side of {fly}: spawn / renew / close the owner's worn entity (every peer). */
+function wornExecute(ctx, pl, open, worn) {
+  const A = arsenalOf(ctx.game);
+  if (!A || !worn) return null;
+  const key = ctx.def.id;
+  let e = A.entities.find(key, ctx.owner);
+  if (!open) { if (e) e.data.open = false; return e; }
+  if (e) { e.data.open = true; e.life = e.age + WORN_LIFE; return e; }
+  const local = isLocalPlayer(ctx);
+  e = A.entities.spawn(ctx, {
+    key, cap: 1, life: WORN_LIFE, pos: pl.origin, update: wornUpdate, end: wornEnd,
+    data: { open: true, side: pl.side === 'left' ? 'left' : 'right', t: 0, fl: local ? ctx.state?.fl || null : null, worn, vis: null },
+  });
+  e.data.vis = worn.create(e);
+  return e;
+}
+
+export function flight(o = {}) {
+  const cfg = o.cfg || flightCfg();
+  const worn = o.worn || null, snd = o.sound || null;
+  const stop = (ctx) => {
+    const s = ctx.state, st = s.fl;
+    if (s.loop) { s.loop.stop?.(0.35); s.loop = null; }
+    s.charge = 0;
+    if (!st || !st.flying) return;
+    flightEnd(ctx, cfg, st);
+    if (isLocalPlayer(ctx)) flyCast(ctx, FLY_OFF);
+    o.onEnd?.(ctx, st);
+  };
+  return {
+    costMode: 'channel',
+    equip(ctx) {
+      ctx.state.fl = flightState();
+      const names = [snd?.loop, o.takeoff, 'punch'].filter(Boolean);
+      try { ctx.game.audio?.prewarm?.(names); } catch (e) { /* audio is optional */ }
+    },
+    unequip(ctx) { stop(ctx); heldPose(ctx, 0); },
+    cancel: stop,
+    release: stop,
+    press(ctx) {
+      const s = ctx.state;
+      if (!s.fl) s.fl = flightState();
+      if (!isLocalPlayer(ctx)) return;                 // AI owners do not fly
+      flightStart(ctx, cfg, s.fl);
+      s.beat = 0;
+      flyCast(ctx, FLY_ON);
+      if (snd) s.loop = ctx.sound(snd.loop, null, { loop: true, volume: snd.volume[0], pitch: snd.pitch[0] }) || null;
+      if (o.takeoff) ctx.sound(o.takeoff, null, { volume: 0.55, pitch: 1.1 });
+      o.onStart?.(ctx, s.fl);
+    },
+    hold(ctx, dt) {
+      const s = ctx.state, st = s.fl;
+      if (!st || !st.flying) return;
+      flightStep(ctx, dt, cfg, st);
+      if (!st.active) return;
+      s.charge = 0.3 + 0.7 * st.speed01;
+      if ((s.beat += dt) >= WORN_BEAT) { s.beat = 0; flyCast(ctx, FLY_ON); }
+      if (s.loop) {
+        const k = st.speed01;
+        s.loop.setVolume?.(snd.volume[0] + (snd.volume[1] - snd.volume[0]) * k);
+        s.loop.setPitch?.(snd.pitch[0] + (snd.pitch[1] - snd.pitch[0]) * k);
+      }
+      o.onFrame?.(ctx, dt, st);
+    },
+    update(ctx, dt) { o.onUpdate?.(ctx, dt); heldPose(ctx, dt); },
+    execute(ctx, pl) {
+      const x = pl.extra;
+      if (x && x.ram) flightRam(ctx, pl, cfg);
+      else if (x && x.fly !== undefined) wornExecute(ctx, pl, !!x.fly, worn);
+      else o.onExecute?.(ctx, pl);
+    },
+  };
 }

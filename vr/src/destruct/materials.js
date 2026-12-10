@@ -12,9 +12,17 @@ export const PATTERN = {
   TILE: 14, SHINGLE: 15, REED: 16,
   // per-piece overrides (spawn option `pattern`; a cut / shattered child inherits its parent's): the piece keeps its
   // material (physics, sound, fire), only the drawn surface changes
-  BARK: 17,      // on wood: furrowed bark around the piece's local Y axis, end grain rings on caps and cuts
-  NEEDLES: 18,   // on leaves: conifer boughs
-  ROCK: 19,      // on stone: natural boulder (strata, cracks, moss on top)
+  BARK: 17,      // on wood: furrowed bark around the piece's pattern Y axis, growth rings on caps and cuts (trunks, logs)
+  NEEDLES: 18,   // on leaves: conifer boughs fanning out from the pattern Y axis
+  ROCK: 19,      // on stone: natural boulder (bedding seams, lichen, moss on top, damp foot)
+  BOARDS: 20,    // on plank / wood boxes: separate boards across the width (seams, nail heads, a tone per board)
+  CRATE: 21,     // on plank boxes: framed crate faces (edge boards, inner planks, diagonal brace, corner irons)
+  MASONRY: 22,   // on stone: coursed rubble laid around the pattern Y axis (well shafts), mortar joints, capstones on top
+  CLOTH: 23,     // on thatch: canvas (soft billows down pattern z, weave, weather stains)
+  BARREL: 24,    // on wood hulls around the pattern Y axis: staves and iron hoops, boarded lid
+  WHEEL: 25,     // on wood discs (axis = pattern Y through the hull centre, radius 0.43 m): felloe, spokes, hub, iron tyre
+  ROPE: 26,      // on thatch: twisted strands along the long axis
+  FLUTED: 27,    // on stone: fluted column drum around the pattern Y axis
 };
 
 const DEFS = {

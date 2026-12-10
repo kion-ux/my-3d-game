@@ -266,6 +266,7 @@ export function orbGeometry(r = 1, detail = 2) {
  * Shared chunk library (one per Actors system). Entries are created once and reused by every creature:
  *   lib.define(key, points | () => points, sculptOpts) -> entry { key, hull, geo, radius, volume, center, gid:[-1,-1] }
  *   lib.defineGeometry(key, geometry, radius)            (raw render-only geometry, e.g. flames / halos)
+ *   lib.defineCompound(key, parts, sculptOpts)           (several sculpted parts = one chunk; see the method)
  *   lib.get(key)
  */
 export class ChunkLibrary {
@@ -288,5 +289,59 @@ export class ChunkLibrary {
     this.map.set(key, e);
     return e;
   }
+  /**
+   * Compound chunk: several sculpted convex parts merged into ONE render geometry (one batch instance, one matrix)
+   * with ONE physical hull (the convex hull of all parts, <= 24 points). Fine detail (rows of teeth, claws, fur
+   * shards, layered plates, brow ridges) costs no extra instance, and the debris still looks like the body part.
+   *   parts: [{ pts: number[] | () => number[], at: [x, y, z], rot: [rx, ry, rz] (Euler YXZ, as rig.add), s: 1,
+   *             shade: 1 (brightness of the part: < 1 darker, > 1 lighter), ...sculpt opts }]
+   *   opts : default sculpt opts of every part + { hull: false } (no physical hull: the chunk vanishes instead of
+   *          becoming debris: tiny trims such as teeth and claws)
+   */
+  defineCompound(key, parts, opts = {}) {
+    let e = this.map.get(key);
+    if (e) return e;
+    const pos = [], nrm = [], col = [], all = [];
+    let tris = 0;
+    for (const part of parts) {
+      const pts = typeof part.pts === 'function' ? part.pts() : part.pts;
+      const s = sculpt(pts, { ...opts, ...part });
+      const k = part.s ?? 1, sh = part.shade ?? 1, at = part.at || ZERO3, rot = part.rot || ZERO3;
+      _cq.setFromEuler(_ce.set(rot[0], rot[1], rot[2]));
+      const P = s.geo.attributes.position.array, N = s.geo.attributes.normal.array, C = s.geo.attributes.color.array;
+      for (let i = 0; i < P.length; i += 3) {
+        _cv.set(P[i], P[i + 1], P[i + 2]).multiplyScalar(k).applyQuaternion(_cq);
+        pos.push(_cv.x + at[0], _cv.y + at[1], _cv.z + at[2]);
+        _cv.set(N[i], N[i + 1], N[i + 2]).applyQuaternion(_cq);
+        nrm.push(_cv.x, _cv.y, _cv.z);
+        col.push(C[i] * sh, C[i + 1], C[i + 2]);
+      }
+      for (let i = 0; i < s.hull.length; i += 3) {
+        _cv.set(s.hull[i], s.hull[i + 1], s.hull[i + 2]).multiplyScalar(k).applyQuaternion(_cq);
+        all.push(_cv.x + at[0], _cv.y + at[1], _cv.z + at[2]);
+      }
+      tris += s.tris;
+      s.geo.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const shape = CV.makeShape(all, (all.length / 3) | 0);
+    let hull = null, radius = 0, volume = 0, center = [0, 0, 0];
+    if (shape) {
+      hull = new Float32Array(shape.n * 3);
+      for (let i = 0; i < shape.n; i++) { hull[i * 3] = shape.pts[i * 3] + shape.ox; hull[i * 3 + 1] = shape.pts[i * 3 + 1] + shape.oy; hull[i * 3 + 2] = shape.pts[i * 3 + 2] + shape.oz; }
+      center = [shape.ox, shape.oy, shape.oz];
+      radius = shape.radius + Math.hypot(shape.ox, shape.oy, shape.oz); volume = shape.volume;
+    } else for (let i = 0; i < all.length; i += 3) radius = Math.max(radius, Math.hypot(all[i], all[i + 1], all[i + 2]));
+    if (opts.hull === false) hull = null;
+    e = { key, hull, geo, radius, volume: hull ? volume : 0, center, tris, gid: [-1, -1] };
+    this.verts += pos.length / 3;
+    this.map.set(key, e);
+    return e;
+  }
   get(key) { return this.map.get(key) || null; }
 }
+const ZERO3 = [0, 0, 0];
+const _ce = new THREE.Euler(0, 0, 0, 'YXZ'), _cq = new THREE.Quaternion(), _cv = new THREE.Vector3();

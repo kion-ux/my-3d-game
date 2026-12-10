@@ -177,8 +177,12 @@ export class ModelBuilder {
     return this;
   }
 
-  /** Add any THREE geometry with a transform. at=[x,y,z], rot=[x,y,z] Euler, scale=[x,y,z]|number. */
-  add(geo, at, rot, scale) {
+  /**
+   * Add any THREE geometry with a transform. at=[x,y,z], rot=[x,y,z] Euler, scale=[x,y,z]|number.
+   * own = true: the geometry's own 'color' (rgb) / 'aMat' (glow, shine) attributes are used per vertex where present
+   * (gradients along a part: tube(), feather()); the builder colour / glow / shine fill in what is missing.
+   */
+  add(geo, at, rot, scale, own = false) {
     _q.setFromEuler(_e.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0));
     _p.set(at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0);
     if (Array.isArray(scale)) _s.set(scale[0], scale[1], scale[2]); else _s.setScalar(scale ?? 1);
@@ -188,11 +192,13 @@ export class ModelBuilder {
     if (!g.attributes.normal) g.computeVertexNormals();
     g.applyMatrix4(_m);
     const P = g.attributes.position, N = g.attributes.normal;
+    const C = own ? g.attributes.color : null, M = own ? g.attributes.aMat : null;
     const [r, gg, b] = this._c;
     for (let i = 0; i < P.count; i++) {
       this.pos.push(P.getX(i), P.getY(i), P.getZ(i));
       this.nrm.push(N.getX(i), N.getY(i), N.getZ(i));
-      this.col.push(r, gg, b); this.mat.push(this._g, this._sh);
+      if (C) this.col.push(C.getX(i), C.getY(i), C.getZ(i)); else this.col.push(r, gg, b);
+      if (M) this.mat.push(M.getX(i), M.getY(i)); else this.mat.push(this._g, this._sh);
     }
     if (g !== geo) g.dispose();
     geo.dispose();
@@ -245,6 +251,144 @@ export class ModelBuilder {
     return this.add(new THREE.LatheGeometry(pts, seg), at, rot);
   }
   oct(r, at, rot, scale) { return this.add(new THREE.OctahedronGeometry(r, 0), at, rot, scale); }
+  /**
+   * Bent tube through a path with a varying radius and smooth normals (crooked handles, twigs, cords, horns):
+   * points [[x,y,z], ...]; radius: number | [r per point] | (t 0..1) => r; sides.
+   * opts: smooth (Catmull-Rom subdivisions per span, 0 = straight spans), caps (true), squash (0..1: cross-section
+   * scale along the frame normal, < 1 = a flat band), normals ([[x,y,z] per point]: frame normal hint, e.g. the
+   * radial direction of a wrap; default: twist-free parallel transport), tipColor (css | rgb: colour lerped along
+   * the tube), tipGlow (glow lerped along the tube), bump ((t, a) => radius factor: knots, ragged bark).
+   */
+  tube(points, radius = 0.01, sides = 8, { smooth = 0, caps = true, squash = 1, normals = null, tipColor = null, tipGlow = null, bump = null } = {}) {
+    let pts = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+    if (pts.length < 2) return this;
+    const n0 = pts.length - 1;
+    let hint = normals ? normals.map((p) => new THREE.Vector3(p[0], p[1], p[2])) : null;
+    if (smooth > 0 && pts.length > 2) {
+      const div = n0 * smooth;
+      pts = new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(div);
+      if (hint) { const h = []; for (let i = 0; i <= div; i++) { const f = i / div * n0, a = Math.min(n0 - 1, Math.floor(f)); h.push(hint[a].clone().lerp(hint[a + 1], f - a)); } hint = h; }
+    }
+    const n = pts.length - 1;
+    const rAt = (t) => (typeof radius === 'function' ? radius(t) : Array.isArray(radius)
+      ? (() => { const f = t * (radius.length - 1), a = Math.min(radius.length - 2, Math.floor(f)); return radius.length < 2 ? radius[0] : radius[a] + (radius[a + 1] - radius[a]) * (f - a); })()
+      : radius);
+    const c0 = this._c, c1 = tipColor ? toRGB(tipColor).slice() : c0, g0 = this._g, g1 = tipGlow ?? g0;
+    const P = [], C = [], M = [], idx = [];
+    const T = new THREE.Vector3(), Tp = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      T.subVectors(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)]).normalize();
+      if (i === 0) {
+        N.set(Math.abs(T.y) < 0.9 ? 0 : 1, Math.abs(T.y) < 0.9 ? 1 : 0, 0);
+        N.addScaledVector(T, -N.dot(T)).normalize();
+      } else { q.setFromUnitVectors(Tp, T); N.applyQuaternion(q); }
+      Tp.copy(T);
+      if (hint) { N.copy(hint[i]); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(0, 1, 0); N.normalize(); }
+      B.crossVectors(T, N).normalize();
+      const r = rAt(t);
+      for (let j = 0; j < sides; j++) {
+        const a = j / sides * Math.PI * 2, k = bump ? bump(t, a) : 1;
+        const cn = Math.cos(a) * r * k * squash, cb = Math.sin(a) * r * k;
+        P.push(pts[i].x + N.x * cn + B.x * cb, pts[i].y + N.y * cn + B.y * cb, pts[i].z + N.z * cn + B.z * cb);
+        C.push(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t);
+        M.push(g0 + (g1 - g0) * t, this._sh);
+      }
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) {
+      const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides;
+      idx.push(a, c, b, b, c, d);
+    }
+    if (caps) {
+      for (const e of [0, n]) {
+        const base = P.length / 3, o = e * sides, t = e ? 1 : 0;
+        P.push(pts[e].x, pts[e].y, pts[e].z);
+        C.push(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t); M.push(g0 + (g1 - g0) * t, this._sh);
+        for (let j = 0; j < sides; j++) { if (e) idx.push(base, o + j, o + (j + 1) % sides); else idx.push(base, o + (j + 1) % sides, o + j); }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('aMat', new THREE.Float32BufferAttribute(M, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return this.add(g, null, null, 1, true);
+  }
+  /**
+   * Cord / band wound around an axis from a to b (binding wraps, leather grips): turns, radius R of the winding (number
+   * or [R at a, R at b]), r = cord radius, opts: sides (5), squash (< 1 = flat band lying on the surface), seg (points
+   * per turn, 10), phase (rad), tipColor.
+   */
+  coil(a, b, turns, R, r = 0.003, { sides = 5, squash = 1, seg = 10, phase = 0, tipColor = null } = {}) {
+    const A = new THREE.Vector3(a[0], a[1], a[2]), D = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const len = D.length(); if (len < 1e-6) return this;
+    D.multiplyScalar(1 / len);
+    const U = new THREE.Vector3(Math.abs(D.y) < 0.9 ? 0 : 1, Math.abs(D.y) < 0.9 ? 1 : 0, 0); U.addScaledVector(D, -U.dot(D)).normalize();
+    const V = new THREE.Vector3().crossVectors(D, U);
+    const n = Math.max(2, Math.round(turns * seg)), pts = [], nr = [];
+    const R0 = Array.isArray(R) ? R[0] : R, R1 = Array.isArray(R) ? R[1] : R;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, ang = phase + t * turns * Math.PI * 2, rr = R0 + (R1 - R0) * t;
+      const cx = Math.cos(ang), sx = Math.sin(ang);
+      const nx = U.x * cx + V.x * sx, ny = U.y * cx + V.y * sx, nz = U.z * cx + V.z * sx;
+      pts.push([A.x + D.x * len * t + nx * rr, A.y + D.y * len * t + ny * rr, A.z + D.z * len * t + nz * rr]);
+      nr.push([nx, ny, nz]);
+    }
+    return this.tube(pts, r, sides, { squash, normals: nr, tipColor });
+  }
+  /**
+   * Feather blade along −Z from the origin of its frame (quill at z = 0, tip at z = −length), vanes across X, upper
+   * side +Y: a bare quill, two tapered vanes (the leading one, −X, narrower by `asym`), a raised rachis and a few
+   * barb splits in the trailing edge. {length, width (full, at the widest), asym 0..0.8, quill (bare fraction),
+   * tip 'point'|'round', camber (m, vane droop), curve (m, tip sweep toward +X), segs, splits, rachis (css colour),
+   * tipColor, tipGlow, at, rot}. Vanes use the current colour / glow / shine (gradient toward tipColor / tipGlow).
+   */
+  feather({ length = 0.2, width = 0.05, asym = 0.35, quill = 0.14, tip = 'point', camber = 0.004, curve = 0, segs = 9, splits = 2, rachis = null, tipColor = null, tipGlow = null, at = null, rot = null, seed = 1 } = {}) {
+    const c0 = this._c, c1 = tipColor ? toRGB(tipColor).slice() : c0, g0 = this._g, g1 = tipGlow ?? g0, sh = this._sh;
+    const P = [], C = [], M = [], idx = [];
+    let h = (seed * 9301 + 49297) % 233280;
+    const rnd = () => { h = (h * 9301 + 49297) % 233280; return h / 233280; };
+    const cuts = []; for (let i = 0; i < splits; i++) cuts.push(0.42 + 0.4 * rnd());
+    const prof = (s) => {                       // vane half-width profile 0..1 along the feather
+      if (s < quill) return 0;
+      const u = (s - quill) / (1 - quill);
+      const rise = Math.min(1, u / 0.22), fall = tip === 'round' ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.72) / 0.28), 2))) : Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.5) / 0.5), 1.6)), 0.8);
+      return Math.sin(rise * Math.PI / 2) * fall;
+    };
+    const cols = [-1, -0.5, 0, 0.5, 1];
+    for (let i = 0; i <= segs; i++) {
+      const s = i / segs, w = prof(s) * width / 2, z = -length * s, bx = curve * s * s;
+      let notch = 1;
+      for (const c of cuts) notch = Math.min(notch, 0.82 + 0.18 * Math.min(1, Math.abs(s - c) / 0.05));
+      for (let j = 0; j < 5; j++) {
+        const u = cols[j], lead = u < 0, half = lead ? w * (1 - asym) : w * (u === 1 ? notch : 1);
+        const x = bx + u * half, y = (u === 0 ? camber * 0.9 : 0) - camber * 2.2 * u * u * (w > 0 ? 1 : 0);
+        P.push(x, y, z);
+        const k = Math.min(1, s * 1.05), edge = Math.abs(u);
+        C.push((c0[0] + (c1[0] - c0[0]) * k) * (1 - 0.12 * edge), (c0[1] + (c1[1] - c0[1]) * k) * (1 - 0.12 * edge), (c0[2] + (c1[2] - c0[2]) * k) * (1 - 0.1 * edge));
+        M.push(g0 + (g1 - g0) * k * k, sh);
+      }
+      if (i < segs) for (let j = 0; j < 4; j++) { const a = i * 5 + j, b = a + 1, c = a + 5, d = c + 1; idx.push(a, c, b, b, c, d); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('aMat', new THREE.Float32BufferAttribute(M, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const keep = this._c, kg = this._g, ks = this._sh;
+    this.frame(at, rot, (b) => {
+      b.add(g, null, null, 1, true);
+      // rachis: a tapered shaft from the quill end to just short of the tip, riding on the ridge
+      b.color(rachis || [Math.min(1, c0[0] * 1.5 + 0.15), Math.min(1, c0[1] * 1.5 + 0.15), Math.min(1, c0[2] * 1.5 + 0.15)]).shine(Math.max(sh, 0.45));
+      const rp = [], rr = width * 0.045 + length * 0.004;
+      for (let i = 0; i <= 5; i++) { const s = i / 5 * 0.96; rp.push([curve * s * s, camber * 0.9 * Math.min(1, s / Math.max(quill, 0.01)), -length * s]); }
+      b.tube(rp, [rr * 1.15, rr, rr * 0.8, rr * 0.55, rr * 0.3, rr * 0.12], 5, { tipGlow: g1 });
+    });
+    this._c = keep; this._g = kg; this._sh = ks;
+    return this;
+  }
 
   // ---------------------------------------------------------------- composite parts
   /**

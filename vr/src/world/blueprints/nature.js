@@ -5,9 +5,9 @@
 //   tree   root flares + limbs forking into the crown (on the trunk segments), leaf masses on several levels with
 //          gaps between them, each one covered in ragged tufts (dark core, light tips)
 //   pine   branch stubs on the bare bole, tiers of drooping bough tips around every skirt (star outline)
-//   bush   a clump of tufted lobes with bare twigs poking out;  boulder: faceted rock with small stones at its foot
+//   bush   a tufted mound with bare twigs poking out;  boulder: rock (ROCK pattern) with pebbles and chips at its foot
 import { TAU } from '../../core/math.js';
-import { blob, frustum, Deco, tufts, limb, h01, PAT } from './kit.js';
+import { blob, frustum, Deco, tufts, limb, h01, kOf, PAT } from './kit.js';
 
 const LEAF = [0x4c8a34, 0x5a9638, 0x3f7f3c, 0x6b9a36, 0x4a8c4a];
 const AUTUMN = [0xc9982e, 0xb9742a, 0xd0a83a];
@@ -171,7 +171,17 @@ export function buildBoulder(b, o) {
     const f = b.frame(x, b.groundY(x, z), z, r() * TAU);
     f.tag('boulder');
     const col = f.mix(0x8d8a82, 0x6f7b55, r() < 0.4 ? 0.3 : 0, 0.1);
-    f.hull(blob(r, 0, ry * 0.45, 0, rx, ry, rz, 14, 0.22, 0.55), 'stone', col, { pattern: PAT.ROCK });
+    // a few pebbles and chips at its foot (decoration anchored just inside the foot: they go with the half that keeps it)
+    const D = new Deco(), sd = rx * 71.3 + i * 5.1, np = i === 0 ? 4 : 2;
+    for (let k = 0; k < np; k++) {
+      const a = sd + k * 2.1 + h01(sd + k) * 0.8, ca = Math.cos(a), sa = Math.sin(a), d = 1.02 + 0.22 * h01(sd + k * 7.3);
+      const pr = (0.07 + 0.07 * h01(sd + k * 3.9)) * Math.min(1, rx), cx = ca * rx * d, cz = sa * rz * d, ph = h01(sd + k * 9.7) * TAU;
+      const base = [0, 1, 2].map((j) => [cx + Math.cos(ph + (j * TAU) / 3) * pr, -0.03, cz + Math.sin(ph + (j * TAU) / 3) * pr]);
+      const tip = [cx + pr * 0.15, pr * 0.75, cz - pr * 0.1], kk = 0.82 + 0.3 * h01(sd + k * 1.7);
+      D.group(ca * rx * 0.75, 0.04, sa * rz * 0.75);
+      for (let j = 0; j < 3; j++) D.triOut(base[j], base[(j + 1) % 3], tip, [cx, -0.2, cz], kk * 0.85, kk * 0.85, kk);
+    }
+    f.hull(blob(r, 0, ry * 0.45, 0, rx, ry, rz, 14, 0.22, 0.55), 'stone', col, { pattern: PAT.ROCK, deco: D });
     if (i === 0) prev = rx;
   }
 }
@@ -182,5 +192,16 @@ export function buildBush(b, o) {
   b.tag('bush');
   const col = b.col(r.pick(LEAF), 0.1, 0.03);
   const pts = blob(r, 0, 0.45 * s, 0, 0.9 * s, 0.6 * s, 0.8 * s, 12, 0.2, 0.7);
-  b.hull(pts, 'leaves', col, { deco: (sh, D) => tufts(D, sh, { seed: s * 37.7, out: 0.4, droop: 0.15, sink: 0.3 * s }) });
+  const sd = s * 37.7, tk = kOf(col, 0x4b3a2b);
+  b.hull(pts, 'leaves', col, {
+    deco: (sh, D) => {
+      tufts(D, sh, { seed: sd, out: 0.44, droop: 0.28, round: 0.66, rc: [-sh.ox, 0.05 * s - sh.oy, -sh.oz] });
+      // bare twigs poking out of the foliage (dark: colour factor on the leaf colour)
+      for (let k = 0; k < 3 && D.room(0) >= 3; k++) {
+        const a = sd + k * 2.3 + h01(sd + k) * 0.9, ca = Math.cos(a), sa = Math.sin(a), up = 0.5 + 0.3 * h01(sd + k * 4.1);
+        D.group(ca * 0.3 * s - sh.ox, 0.4 * s - sh.oy, sa * 0.3 * s - sh.oz);
+        limb(D, [ca * 0.3 * s - sh.ox, 0.4 * s - sh.oy, sa * 0.3 * s - sh.oz], [ca * 0.98 * s - sh.ox, (0.4 + up) * s - sh.oy, sa * 0.86 * s - sh.oz], 0.022 * s, 0, 3, tk, [tk[0] * 1.3, tk[1] * 1.3, tk[2] * 1.3], a);
+      }
+    },
+  });
 }

@@ -74,7 +74,7 @@ export function buildHouse(b, o) {
   }
   b.tag('floor');
   const nb = L === 0 ? 2 : 4, fz = D - 0.68, fw = fz / nb;
-  for (let i = 0; i < nb; i++) b.box(0, 0.15, -fz / 2 + (i + 0.5) * fw, W - 0.68, 0.1, fw, 'plank', b.col(0x8a6642, 0.08));
+  for (let i = 0; i < nb; i++) b.box(0, 0.15, -fz / 2 + (i + 0.5) * fw, W - 0.68, 0.1, fw, 'plank', b.col(0x8a6642, 0.08), null, PAT.BOARDS);
 
   // --- storeys
   const doorU = storey(b, { ...cfg, y0: PLINTH_TOP, H: H1, xc, zc, level: 0 });
@@ -136,11 +136,11 @@ function cell(w, u, cw, type, i, n, c) {
   const { y0, H, pal, barn } = c, L = w.detail, r = w.rng, hp = H - PLATE;
   const panel = (yc, h) => {
     w.tag('panel');
-    w.box(u, yc, 0, cw, h, PT, barn ? 'plank' : 'plaster', barn ? w.col(pal.plaster, 0.1) : w.mix(pal.plaster, 0x9a8f78, r() < 0.16 ? 0.22 : 0, 0.04));
+    w.box(u, yc, 0, cw, h, PT, barn ? 'plank' : 'plaster', barn ? w.col(pal.plaster, 0.1) : w.mix(pal.plaster, 0x9a8f78, r() < 0.16 ? 0.22 : 0, 0.04), null, barn ? PAT.BOARDS : undefined);
   };
   if (type === 'door') {
     const dh = Math.min(barn ? 2.3 : 1.98, hp - 0.2);
-    w.tag('door'); w.box(u, y0 + dh / 2, 0, cw, dh, 0.07, 'plank', w.col(pal.door, 0.06));
+    w.tag('door'); w.box(u, y0 + dh / 2, 0, cw, dh, 0.07, 'plank', w.col(pal.door, 0.06), null, PAT.CRATE);
     panel(y0 + dh + (hp - dh) / 2, hp - dh);
     return;
   }
@@ -160,11 +160,11 @@ function cell(w, u, cw, type, i, n, c) {
     }
     if (c.shutters && L >= 1) {
       w.tag('shutter');
-      for (const s of [-1, 1]) w.box(u + s * (cw / 2 + PS / 2), y0 + sill + wh / 2, PS / 2 + 0.018, 0.36, wh, 0.035, 'plank', w.col(pal.accent, 0.08));
+      for (const s of [-1, 1]) w.box(u + s * (cw / 2 + PS / 2), y0 + sill + wh / 2, PS / 2 + 0.018, 0.36, wh, 0.035, 'plank', w.col(pal.accent, 0.08), null, PAT.BOARDS);
     }
     if (c.flowers && c.level === 0 && r() < c.flowers) {    // flower box hanging under the sill
       w.tag('flowerbox');
-      w.box(u, y0 + sill - 0.08 - 0.08, 0.2, cw * 0.92, 0.16, 0.24, 'plank', w.col(0x6b4a30, 0.1));
+      w.box(u, y0 + sill - 0.08 - 0.08, 0.2, cw * 0.92, 0.16, 0.24, 'plank', w.col(0x6b4a30, 0.1), null, PAT.BOARDS);
       w.box(u, y0 + sill - 0.08 + 0.07, 0.265, cw * 0.84, 0.14, 0.11, 'leaves', w.col(r.pick(FLOWERS), 0.1, 0.02));
     }
     return;
@@ -283,14 +283,14 @@ export function buildTower(b, o) {
     }
   }
   b.tag('tdoor');
-  b.box(0, (kd * ch - 0.05) / 2, S / 2 - t / 2, 1.1, kd * ch + 0.05, 0.1, 'plank', b.col(0x4f3b2a, 0.06));
+  b.box(0, (kd * ch - 0.05) / 2, S / 2 - t / 2, 1.1, kd * ch + 0.05, 0.1, 'plank', b.col(0x4f3b2a, 0.06), null, PAT.CRATE);
   // --- hoarding: beams across the wall tops, plank deck, posts, parapet, ring beams
   const Sd = S + 1.5, yd = Hs + 0.32, e = Sd / 2 - 0.09, ph = 2.0;
   b.tag('beam');
   for (const x of [-1.5, 0, 1.5]) b.box(x, Hs + 0.11, 0, 0.24, 0.22, Sd, 'wood', wood());
   b.tag('deck');
   const np = L === 0 ? 3 : 6;
-  for (let i = 0; i < np; i++) b.box(0, Hs + 0.27, -Sd / 2 + ((i + 0.5) * Sd) / np, Sd, 0.1, Sd / np, 'plank', b.col(0x8a6a47, 0.09));
+  for (let i = 0; i < np; i++) b.box(0, Hs + 0.27, -Sd / 2 + ((i + 0.5) * Sd) / np, Sd, 0.1, Sd / np, 'plank', b.col(0x8a6a47, 0.09), null, PAT.BOARDS);
   b.tag('tpost');
   const posts = [[-e, -e], [e, -e], [e, e], [-e, e]];
   if (L > 0) posts.push([0, -e], [e, 0], [0, e], [-e, 0]);
@@ -299,7 +299,7 @@ export function buildTower(b, o) {
   for (let w = 0; w < 4; w++) {
     const f = b.frame(0, 0, 0, (w * Math.PI) / 2);
     const spans = L === 0 ? [[-e + 0.09, e - 0.09]] : [[-e + 0.09, -0.09], [0.09, e - 0.09]];
-    for (const [a, c] of spans) f.box((a + c) / 2, yd + 0.45, Sd / 2 - 0.03, c - a, 0.9, 0.06, 'plank', f.col(0x7d5c3d, 0.1));
+    for (const [a, c] of spans) f.box((a + c) / 2, yd + 0.45, Sd / 2 - 0.03, c - a, 0.9, 0.06, 'plank', f.col(0x7d5c3d, 0.1), null, PAT.BOARDS);
   }
   b.tag('ring');
   for (const s of [-1, 1]) {
@@ -349,12 +349,12 @@ export function buildWindmill(b, o) {
   const beta = Math.atan(((R0 - R1) * c8) / Ht), ap = (y) => Rat(y) * c8;
   const lean = qx(-beta);
   b.tag('mill-door');
-  b.box(0, 1.02, ap(1.02) + 0.045, 1.0, 2.1, 0.08, 'plank', b.col(0x5a4330, 0.06), lean);
+  b.box(0, 1.02, ap(1.02) + 0.045, 1.0, 2.1, 0.08, 'plank', b.col(0x5a4330, 0.06), lean, PAT.CRATE);
   if (L > 0) {
     const acc = o.accent ?? r.pick(ACCENT);
     for (const [th, y] of [[90, 4.7], [0, 3.3], [180, 5.4]]) {
       const f = b.frame(0, 0, 0, Math.PI / 2 - th * DEG);
-      f.box(0, y, ap(y) + 0.035, 0.55, 0.8, 0.06, 'plank', f.col(acc, 0.06), lean);
+      f.box(0, y, ap(y) + 0.035, 0.55, 0.8, 0.06, 'plank', f.col(acc, 0.06), lean, PAT.BOARDS);
     }
   }
   // cap: domed timber sectors resting on the top ring
@@ -544,16 +544,16 @@ export function buildBridge(b, o) {
   for (let j = 0; j < sup.length - 1; j++) for (const s of [-1, 1]) b.box((sup[j] + sup[j + 1]) / 2, 0.19, s * 0.8, sup[j + 1] - sup[j], 0.14, 0.16, 'wood', wood());
   b.tag('deck');
   const np = Math.round(Lb / (L === 0 ? 1.0 : 0.5)), w = Lb / np;
-  for (let i = 0; i < np; i++) b.box(-Lb / 2 + (i + 0.5) * w, 0.3, 0, w, 0.08, Wd, 'plank', b.col(0x8d6b46, 0.12));
+  for (let i = 0; i < np; i++) b.box(-Lb / 2 + (i + 0.5) * w, 0.3, 0, w, 0.08, Wd, 'plank', b.col(0x8d6b46, 0.12), null, PAT.BOARDS);
   b.tag('ramp');
-  for (const s of [-1, 1]) b.box(s * (Lb / 2 + 0.56), 0.14, 0, 1.2, 0.07, Wd, 'plank', b.col(0x8d6b46, 0.1), qz(-s * Math.atan2(0.33, 1.15)));
+  for (const s of [-1, 1]) b.box(s * (Lb / 2 + 0.56), 0.14, 0, 1.2, 0.07, Wd, 'plank', b.col(0x8d6b46, 0.1), qz(-s * Math.atan2(0.33, 1.15)), PAT.BOARDS);
   if (L > 0) {
     const m = L === 1 ? 4 : 5, z = Wd / 2 - 0.07, sp = (Lb - 0.6) / m;
     b.tag('rail');
     for (const s of [-1, 1]) for (let j = 0; j <= m; j++) {
       const x = -Lb / 2 + 0.3 + j * sp;
       b.box(x, 0.34 + 0.5, s * z, 0.1, 1.0, 0.1, 'wood', wood());
-      if (j < m) b.box(x + sp / 2, 0.34 + 0.9, s * z, sp - 0.1, 0.08, 0.07, 'plank', b.col(0x7d5c3d, 0.1));
+      if (j < m) b.box(x + sp / 2, 0.34 + 0.9, s * z, sp - 0.1, 0.08, 0.07, 'plank', b.col(0x7d5c3d, 0.1), null, PAT.BOARDS);
     }
   }
 }

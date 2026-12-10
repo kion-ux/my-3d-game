@@ -401,15 +401,15 @@ const QUILL_MODEL = makeModel((b) => {
   b.paint('#e8f6ff', 0.35, 0.8).sphere(0.0055, [0.012, -0.05, 0.098], null, 10, 7);
   b.paint('#d9dee8', 0, 0.9).cone(0.0035, 0.011, [0.012, -0.0605, 0.098], [Math.PI, 0, 0], 8);
   // the great feather: glowing toward its tip, the trailing vane wider, a few splits in the vane
-  b.paint('#eef8ff', 0.18, 0.35).feather({ length: 0.285, width: 0.07, asym: 0.42, quill: 0.1, tip: 'point', camber: 0.005, curve: 0.022, segs: 14, splits: 3, rachis: '#ffffff', tipColor: '#a9dcff', tipGlow: 1.05, at: [0, 0.002, -0.096], rot: [0.08, 0, 0], seed: 3 });
+  b.paint('#8ea7c2', 0.04, 0.28).feather({ length: 0.285, width: 0.072, asym: 0.42, quill: 0.1, tip: 'point', camber: 0.006, curve: 0.03, segs: 26, splits: 3, rachis: '#e8f3ff', tipColor: '#8fd0ff', tipGlow: 0.95, barb: 0.6, stripe: 0.26, serrate: 0.12, at: [0, 0.002, -0.096], rot: [0.08, 0, 0], seed: 3 });
   // two lesser feathers, splayed to the sides
-  b.paint('#e2f1ff', 0.12, 0.3).feather({ length: 0.16, width: 0.042, asym: 0.3, quill: 0.12, tip: 'round', camber: 0.003, curve: -0.012, segs: 9, splits: 2, tipColor: '#b9e2ff', tipGlow: 0.7, at: [-0.005, -0.002, -0.094], rot: [0.16, 0.3, -0.35], seed: 5 });
-  b.feather({ length: 0.13, width: 0.036, asym: 0.3, quill: 0.12, tip: 'round', camber: 0.003, curve: 0.012, segs: 8, splits: 1, tipColor: '#b9e2ff', tipGlow: 0.7, at: [0.005, -0.003, -0.092], rot: [0.2, -0.36, 0.4], seed: 9 });
+  b.paint('#8aa2bf', 0.04, 0.28).feather({ length: 0.16, width: 0.044, asym: 0.3, quill: 0.12, tip: 'round', camber: 0.004, curve: -0.014, segs: 16, splits: 2, tipColor: '#b0dcff', tipGlow: 0.65, stripe: 0.24, at: [-0.005, -0.002, -0.094], rot: [0.16, 0.3, -0.35], seed: 5 });
+  b.feather({ length: 0.13, width: 0.038, asym: 0.3, quill: 0.12, tip: 'round', camber: 0.004, curve: 0.014, segs: 14, splits: 1, tipColor: '#b0dcff', tipGlow: 0.65, stripe: 0.24, at: [0.005, -0.003, -0.092], rot: [0.2, -0.36, 0.4], seed: 9 });
   // a tuft of down where the feathers leave the ferrule
-  b.paint('#f4fbff', 0.25, 0.1);
+  b.paint('#b4c8de', 0.1, 0.1);
   for (let i = 0; i < 7; i++) {
     const a = i / 7 * TAU, c = Math.cos(a), s = Math.sin(a);
-    b.feather({ length: 0.034 + 0.008 * (i % 3), width: 0.02, asym: 0, quill: 0.05, tip: 'round', camber: 0.002, segs: 4, splits: 0, tipGlow: 0.5, at: [c * 0.006, s * 0.006, -0.096], rot: [-s * 0.75, c * 0.75, 0], seed: 11 + i });
+    b.feather({ length: 0.034 + 0.008 * (i % 3), width: 0.022, asym: 0, quill: 0.05, tip: 'round', camber: 0.003, segs: 5, splits: 0, tipGlow: 0.4, barb: 0.9, serrate: 0.18, at: [c * 0.006, s * 0.006, -0.096], rot: [-s * 0.75, c * 0.75, 0], seed: 11 + i });
   }
 });
 
@@ -452,14 +452,14 @@ function broomBody(b) {
     const o = [pt.x + (nrm.x * dx + bin.x * dy) * r, pt.y + (nrm.y * dx + bin.y * dy) * r, pt.z + (nrm.z * dx + bin.z * dy) * r];
     const out = new THREE.Vector3(o[0] - pt.x, o[1] - pt.y, o[2] - pt.z).normalize();
     m.lookAt(new THREE.Vector3(), out, tan); e.setFromRotationMatrix(m);
-    b.add(new THREE.SphereGeometry(0.0055, 8, 5), o, [e.x, e.y, e.z], [1.25, 1, 0.3]);
+    b.add(new THREE.SphereGeometry(0.0055, 7, 4), o, [e.x, e.y, e.z], [1.25, 1, 0.3]);
   }
   // rings of leftover bark
   b.paint('#5b4331', 0, 0.12);
   for (const t of [0.17, 0.235, 0.52, 0.58, 0.74, 0.9]) {
     at(t, pt); curve.getTangent(t, tan);
     m.lookAt(new THREE.Vector3(), tan, YAXIS); e.setFromRotationMatrix(m);
-    b.torus(rad(t) * 1.02, 0.0016 + 0.0008 * Math.sin(t * 40), [pt.x, pt.y, pt.z], [e.x, e.y, e.z], TAU, 14, 3);
+    b.torus(rad(t) * 1.02, 0.0016 + 0.0008 * Math.sin(t * 40), [pt.x, pt.y, pt.z], [e.x, e.y, e.z], TAU, 10, 3);
   }
   // ---- wrapped leather grip with tied ends and a hanging thong
   b.paint('#5a3923', 0, 0.28).coil([0, 0, -0.078], [0, 0, 0.078], 6.5, 0.0178, 0.0034, { sides: 4, squash: 0.42, seg: 9 });
@@ -481,39 +481,44 @@ function broomBody(b) {
   b.torus(0.0052, 0.0012, [0, -0.0205, BR.hook[2]], [0, Math.PI / 2, 0], TAU, 10, 4);
   // ---- iron band where the handle enters the bundle
   b.lathe([[0.0185, 0], [0.0205, 0.003], [0.0205, 0.016], [0.0185, 0.019]], [0, 0, BR.bind - 0.004], [Math.PI / 2, 0, 0], 14);
-  // ---- birch twigs: inner ones run straight back, outer ones splay; a few strays stick out
+  // ---- birch twigs: inner ones run straight back, outer ones splay and fork; a few strays stick out
   const R = rand(4242);
-  const twig = (ang, rr, len, spread, droop, stray) => {
-    const z0 = BR.bind + 0.005 + R() * 0.03;
-    const pts = [], n = stray ? 5 : 4;
-    const wob = (R() - 0.5) * 0.012, twist = (R() - 0.5) * 0.25;
+  const twig = (ang, rr, len, spread, droop, stray, fork) => {
+    const z0 = BR.bind + 0.005 + R() * 0.03, n = 5, pts = [];
+    const wob = (R() - 0.5) * 0.014, twist = (R() - 0.5) * 0.22, bow = (R() - 0.5) * 0.012;
     for (let i = 0; i <= n; i++) {
       const u = i / n, z = z0 + u * len;
-      const bind = Math.min(1, Math.max(0, (z - 0.9) / 0.2));                  // held tight up to the last wrap
-      const rad2 = rr * (0.9 + 0.12 * u) + spread * bind * bind * (1 + (stray ? 1.6 * u : 0));
+      const free = smooth((z - 0.9) / 0.32);                                    // held tight up to the last wrap
+      const rad2 = rr * (0.92 + 0.1 * u) + spread * free * (stray ? 1 + 0.5 * u : 1);
       const a = ang + twist * u;
-      pts.push([Math.cos(a) * rad2 + wob * u, Math.sin(a) * rad2 * 0.92 - droop * u * u, z]);
+      pts.push([Math.cos(a) * rad2 + wob * u + bow * Math.sin(Math.PI * u), Math.sin(a) * rad2 - droop * u * u, z]);
     }
-    const r0 = (stray ? 0.0026 : 0.0032) * (0.85 + 0.3 * R());
-    b.tube(pts, (t) => r0 * (1 - 0.68 * t), 3, { caps: false, tipColor: '#c9b48e', tipGlow: 0.3 });
+    const r0 = (stray ? 0.0027 : 0.0034) * (0.85 + 0.3 * R());
+    b.tube(pts, (t) => r0 * (1 - 0.68 * t), 3, { caps: false, tipColor: '#8a5c40', tipGlow: 0.14 });
+    if (fork) {                                                                  // a side shoot from the last third
+      const k = 3, p = pts[k], q = pts[n], da = (R() < 0.5 ? -1 : 1) * (0.25 + 0.2 * R());
+      const fl = 0.11 + R() * 0.08, out = [Math.cos(ang + da), Math.sin(ang + da)];
+      b.tube([p, [p[0] + out[0] * 0.012, p[1] + out[1] * 0.012, p[2] + fl * 0.45], [q[0] * 0.5 + p[0] * 0.5 + out[0] * 0.03, q[1] * 0.5 + p[1] * 0.5 + out[1] * 0.03, p[2] + fl]],
+        (t) => r0 * 0.5 * (1 - 0.7 * t), 3, { caps: false, tipColor: '#8a5c40', tipGlow: 0.14 });
+    }
   };
-  b.paint('#5e3427', 0.02, 0.16);
-  for (let i = 0; i < 72; i++) {
-    const ring = i < 14 ? 0 : i < 36 ? 1 : 2;
+  for (let i = 0; i < 74; i++) {
+    const ring = i < 14 ? 0 : i < 38 ? 1 : 2;
     const ang = (i * 2.399963) + R() * 0.3;
     const rr = [0.006, 0.016, 0.0255][ring] + R() * 0.004;
-    const len = 0.56 + R() * 0.1 - ring * 0.02;
-    const spread = [0.022, 0.05, 0.085][ring] * (0.75 + 0.5 * R());
-    b.color(R() < 0.35 ? '#4a2a22' : R() < 0.5 ? '#6b3d2b' : '#5e3427');
-    twig(ang, rr, len, spread, 0.01 + R() * 0.02, false);
+    const len = 0.46 + R() * 0.2 - ring * 0.025;
+    const spread = [0.02, 0.045, 0.075][ring] * (0.75 + 0.5 * R());
+    const tone = R();
+    b.paint(tone < 0.3 ? '#3f241c' : tone < 0.7 ? '#55301f' : '#6a3d29', 0, 0.2);
+    twig(ang, rr, len, spread, 0.008 + R() * 0.02, false, ring === 2 && R() < 0.4);
   }
-  b.color('#6d4733');
-  for (let i = 0; i < 6; i++) twig(i * 1.07 + 0.3, 0.026, 0.5 + R() * 0.2, 0.11 + R() * 0.05, (R() - 0.3) * 0.05, true);
+  b.paint('#5f3a28', 0, 0.2);
+  for (let i = 0; i < 5; i++) twig(i * 1.27 + 0.3, 0.026, 0.52 + R() * 0.16, 0.085 + R() * 0.03, (R() - 0.3) * 0.04, true, false);
   // ---- three hemp-cord binding wraps (the last one where the bundle starts to splay)
   b.paint('#8d7550', 0, 0.12);
-  b.coil([0, 0, BR.bind + 0.03], [0, 0, BR.bind + 0.065], 3.2, 0.0305, 0.0027, { sides: 4, seg: 10 });
-  b.coil([0, 0, BR.bind + 0.135], [0, 0, BR.bind + 0.17], 3.2, 0.0322, 0.0027, { sides: 4, seg: 10, phase: 1.3 });
-  b.coil([0, 0, BR.bind + 0.25], [0, 0, BR.bind + 0.282], 3, 0.0345, 0.0028, { sides: 4, seg: 10, phase: 2.1 });
+  b.coil([0, 0, BR.bind + 0.03], [0, 0, BR.bind + 0.065], 3.2, 0.0305, 0.0027, { sides: 4, seg: 8 });
+  b.coil([0, 0, BR.bind + 0.135], [0, 0, BR.bind + 0.17], 3.2, 0.0322, 0.0027, { sides: 4, seg: 8, phase: 1.3 });
+  b.coil([0, 0, BR.bind + 0.25], [0, 0, BR.bind + 0.282], 3, 0.0345, 0.0028, { sides: 4, seg: 8, phase: 2.1 });
   b.paint('#6f5a3c', 0, 0.12).tube([[0.028, 0.012, BR.bind + 0.282], [0.04, 0.008, BR.bind + 0.3], [0.046, -0.006, BR.bind + 0.318]], 0.0022, 4, { smooth: 2 });
 }
 

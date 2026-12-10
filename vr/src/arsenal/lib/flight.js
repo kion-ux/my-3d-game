@@ -260,7 +260,8 @@ export function flightRam(ctx, pl, cfg) {
 // Local player: no tracked torso exists, so the yaw follows the head with a dead zone (looking over the shoulder
 // does not turn the back: wings stay where they are and can be looked at), is dragged along past 72° (XR) / 52°
 // (desktop) and recentres slowly (XR: quickly once the head has been still for 2.5 s; desktop: at 2.2/s, so a
-// mouse flick shows the wing for a moment). Snap turns carry the torso with them.
+// mouse flick shows the wing for a moment). Airborne above 2.5 m/s it turns toward the travel direction instead
+// (within the same limits from the head). Snap turns carry the torso with them.
 // Others: the avatar's chest / pelvis (Avatar.partBounds) when it is loaded, else the Combatant's centre.
 const _frames = new WeakMap();
 function newFrame() {
@@ -290,7 +291,21 @@ export function bodyFrame(game, owner, dt = 0) {
     if (d > lim) fr.yaw = hy - lim; else if (d < -lim) fr.yaw = hy + lim;
     d = wrapPi(hy - fr.yaw);
     fr._still = rate < 0.35 ? fr._still + dt : 0;
-    const k = xr ? (Math.abs(d) < 0.5 ? 0.35 : fr._still > 2.5 ? 0.9 : 0) : 2.2;
+    // in the air at speed the torso turns toward the travel direction (wings / a mount face where you go, so looking
+    // around shows them); never toward a heading far behind the head
+    const ov = owner.velocity, hv = ov && owner.grounded === false ? Math.hypot(ov.x, ov.z) : 0;
+    let fly = 0;
+    if (hv > 2.5) {
+      const tgt = Math.atan2(-ov.x, -ov.z);
+      if (Math.abs(wrapPi(tgt - hy)) < 1.6) {
+        fly = clamp01((hv - 2.5) / 4);
+        fr.yaw = wrapPi(fr.yaw + wrapPi(tgt - fr.yaw) * (1 - Math.exp(-3 * fly * dt)));
+        d = wrapPi(hy - fr.yaw);
+        if (d > lim) fr.yaw = hy - lim; else if (d < -lim) fr.yaw = hy + lim;
+        d = wrapPi(hy - fr.yaw);
+      }
+    }
+    const k = (xr ? (Math.abs(d) < 0.5 ? 0.35 : fr._still > 2.5 ? 0.9 : 0) : 2.2) * (1 - fly);
     fr.yaw = wrapPi(fr.yaw + d * (1 - Math.exp(-k * dt)));
     const arms = game.arms;
     const s = fr.scale = arms && !arms.__null && typeof arms.scale === 'number' ? arms.scale : 1;

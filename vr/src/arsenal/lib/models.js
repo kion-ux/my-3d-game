@@ -339,12 +339,14 @@ export class ModelBuilder {
   }
   /**
    * Feather blade along −Z from the origin of its frame (quill at z = 0, tip at z = −length), vanes across X, upper
-   * side +Y: a bare quill, two tapered vanes (the leading one, −X, narrower by `asym`), a raised rachis and a few
-   * barb splits in the trailing edge. {length, width (full, at the widest), asym 0..0.8, quill (bare fraction),
-   * tip 'point'|'round', camber (m, vane droop), curve (m, tip sweep toward +X), segs, splits, rachis (css colour),
-   * tipColor, tipGlow, at, rot}. Vanes use the current colour / glow / shine (gradient toward tipColor / tipGlow).
+   * side +Y: a bare quill, two tapered vanes (the leading one, −X, narrower by `asym`), a raised rachis, barbs swept
+   * toward the tip (chevron rows with alternating tone and a serrated edge) and a few barb splits in the trailing
+   * edge. {length, width (full, at the widest), asym 0..0.8, quill (bare fraction), tip 'point'|'round', camber (m,
+   * vane droop), curve (m, tip sweep toward +X), segs, splits, rachis (css colour), tipColor, tipGlow, barb (forward
+   * sweep of the barbs: tip-ward offset of a vane edge per metre of half-width), stripe (barb tone contrast 0..0.3),
+   * serrate (edge notch 0..0.2), at, rot}. Vanes use the current colour / glow / shine (gradient toward tipColor / tipGlow).
    */
-  feather({ length = 0.2, width = 0.05, asym = 0.35, quill = 0.14, tip = 'point', camber = 0.004, curve = 0, segs = 9, splits = 2, rachis = null, tipColor = null, tipGlow = null, at = null, rot = null, seed = 1 } = {}) {
+  feather({ length = 0.2, width = 0.05, asym = 0.35, quill = 0.14, tip = 'point', camber = 0.004, curve = 0, segs = 9, splits = 2, rachis = null, tipColor = null, tipGlow = null, barb = 0.55, stripe = 0.1, serrate = 0.08, at = null, rot = null, seed = 1 } = {}) {
     const c0 = this._c, c1 = tipColor ? toRGB(tipColor).slice() : c0, g0 = this._g, g1 = tipGlow ?? g0, sh = this._sh;
     const P = [], C = [], M = [], idx = [];
     let h = (seed * 9301 + 49297) % 233280;
@@ -356,20 +358,24 @@ export class ModelBuilder {
       const rise = Math.min(1, u / 0.22), fall = tip === 'round' ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.72) / 0.28), 2))) : Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.5) / 0.5), 1.6)), 0.8);
       return Math.sin(rise * Math.PI / 2) * fall;
     };
-    const cols = [-1, -0.5, 0, 0.5, 1];
+    const cols = [-1, -0.62, -0.26, 0, 0.26, 0.62, 1], NC = cols.length;
     for (let i = 0; i <= segs; i++) {
       const s = i / segs, w = prof(s) * width / 2, z = -length * s, bx = curve * s * s;
       let notch = 1;
-      for (const c of cuts) notch = Math.min(notch, 0.82 + 0.18 * Math.min(1, Math.abs(s - c) / 0.05));
-      for (let j = 0; j < 5; j++) {
-        const u = cols[j], lead = u < 0, half = lead ? w * (1 - asym) : w * (u === 1 ? notch : 1);
+      for (const c of cuts) notch = Math.min(notch, 0.8 + 0.2 * Math.min(1, Math.abs(s - c) / 0.04));
+      const odd = i & 1, ser = 1 - serrate * odd * (w > 0 ? 1 : 0);
+      for (let j = 0; j < NC; j++) {
+        const u = cols[j], au = Math.abs(u), lead = u < 0;
+        let half = lead ? w * (1 - asym) : w;
+        if (au === 1) half *= ser * (lead ? 1 : notch);
+        // barbs leave the rachis toward the tip: the outer vane runs ahead of the shaft (chevrons)
         const x = bx + u * half, y = (u === 0 ? camber * 0.9 : 0) - camber * 2.2 * u * u * (w > 0 ? 1 : 0);
-        P.push(x, y, z);
-        const k = Math.min(1, s * 1.05), edge = Math.abs(u);
-        C.push((c0[0] + (c1[0] - c0[0]) * k) * (1 - 0.12 * edge), (c0[1] + (c1[1] - c0[1]) * k) * (1 - 0.12 * edge), (c0[2] + (c1[2] - c0[2]) * k) * (1 - 0.1 * edge));
+        P.push(x, y, z - barb * au * half);
+        const k = Math.min(1, s * 1.05), tone = (1 - 0.12 * au) * (1 + (odd ? -stripe : stripe * 0.5) * au);
+        C.push((c0[0] + (c1[0] - c0[0]) * k) * tone, (c0[1] + (c1[1] - c0[1]) * k) * tone, (c0[2] + (c1[2] - c0[2]) * k) * (tone + 0.02 * au));
         M.push(g0 + (g1 - g0) * k * k, sh);
       }
-      if (i < segs) for (let j = 0; j < 4; j++) { const a = i * 5 + j, b = a + 1, c = a + 5, d = c + 1; idx.push(a, c, b, b, c, d); }
+      if (i < segs) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -383,7 +389,7 @@ export class ModelBuilder {
       // rachis: a tapered shaft from the quill end to just short of the tip, riding on the ridge
       b.color(rachis || [Math.min(1, c0[0] * 1.5 + 0.15), Math.min(1, c0[1] * 1.5 + 0.15), Math.min(1, c0[2] * 1.5 + 0.15)]).shine(Math.max(sh, 0.45));
       const rp = [], rr = width * 0.045 + length * 0.004;
-      for (let i = 0; i <= 5; i++) { const s = i / 5 * 0.96; rp.push([curve * s * s, camber * 0.9 * Math.min(1, s / Math.max(quill, 0.01)), -length * s]); }
+      for (let i = 0; i <= 5; i++) { const s = i / 5 * 0.96; rp.push([curve * s * s, camber * 0.9 * Math.min(1, s / Math.max(quill, 0.01)) + rr * 0.35, -length * s]); }
       b.tube(rp, [rr * 1.15, rr, rr * 0.8, rr * 0.55, rr * 0.3, rr * 0.12], 5, { tipGlow: g1 });
     });
     this._c = keep; this._g = kg; this._sh = ks;

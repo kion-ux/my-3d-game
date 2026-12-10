@@ -1063,7 +1063,8 @@ export class Pieces {
     }
   }
 
-  /** Slice one piece (also usable directly, e.g. by actors). Returns true when the piece was cut. */
+  /** Slice one piece (also usable directly, e.g. by actors). Returns true when the piece was cut.
+   *  opts: { owner, separation (m/s, default 1.5), out (array: the new halves are pushed into it) } */
   slicePiece(piece, plane, opts = {}) {
     if (!piece || !piece.alive) return false;
     const stamp = ++this._cutStamp;
@@ -1132,6 +1133,7 @@ export class Pieces {
       if (np.frozen > 0) this._frosty.add(np);
       if (np.char > 0 || np.frozen > 0 || np.burning > 0) this.renderer.setColor(np);
       made[h] = np;
+      if (opts.out) opts.out.push(np);                      // caller collects the halves (trace cut: re-test them)
     }
     if (wasStatic) {
       // relink static halves to the old neighbours they still touch ON THEIR SIDE of the plane (no support

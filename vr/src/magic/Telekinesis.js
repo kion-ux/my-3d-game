@@ -11,7 +11,8 @@
 // Pieces: piece.heldBy = hold, piece.thrower = owner, collider groups -> COLLIDE.held while held.
 // Actors (optional): actor.grabbable, actor.tkGrab(hold) -> false to refuse, actor.tkMove(targetPos, vel, dt),
 //   actor.tkRelease(vel) (otherwise their applyImpulse is used).
-// Entries can keep the grip for themselves with def.usesGrip = true (telekinesis then ignores that hand).
+// Entries can keep the grip for themselves with def.usesGrip = true (telekinesis then ignores that hand), or only for
+// the moment with def.claimsGrip(ctx) -> bool (rift: while traced strokes wait for the grip release).
 import * as THREE from 'three';
 import * as kit from './kit.js';
 import { COLLIDE } from '../core/config.js';
@@ -204,7 +205,9 @@ export class Telekinesis {
         if (!hand || hand.connected === false) continue;
         if (g.player.handDisabled?.[side] > 0) { const h0 = this.holdOf(hand); if (h0) this.release(hand); continue; }   // severed arm
         const grip = hand.buttons.grip, trig = hand.buttons.trigger;
-        const def = g.spells?.localCaster?.ctx?.[side]?.def;
+        const hctx = g.spells?.localCaster?.ctx?.[side], def = hctx?.def;
+        // def.usesGrip: the entry always owns the grip; def.claimsGrip(ctx): only for now (e.g. rift with traced strokes)
+        const claimed = !!def && (!!def.usesGrip || (typeof def.claimsGrip === 'function' && !!def.claimsGrip(hctx)));
         const held = this.holdOf(hand);
         if (held) {
           if (trig.fresh && !menu) {                         // push-throw
@@ -216,9 +219,9 @@ export class Telekinesis {
             const throwIt = flat ? held.age > 0.12 : hand.speed > 1.5;
             this.release(hand, throwIt ? v : null);
           }
-        } else if (grip.fresh && !menu && g.player.alive && !(def && def.usesGrip)) {
+        } else if (grip.fresh && !menu && g.player.alive && !claimed) {
           this.grab(hand, null, g.player);
-        } else if (!grip.pressed && !menu && rig.isXR) {
+        } else if (!grip.pressed && !menu && rig.isXR && !claimed) {
           // XR: subtle highlight of what the hand would grab
           const p = this.pickTarget(hand, g.player);
           if (p && g.spells?.fx) { _a.copy(p.point); g.spells.fx.glows.add(_a.x, _a.y, _a.z, 0.25, TK_COLOR.r, TK_COLOR.g, TK_COLOR.b, 0.22, 0); }

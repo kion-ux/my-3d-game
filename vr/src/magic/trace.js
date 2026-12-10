@@ -101,8 +101,11 @@ export function dequantDir(q, i, u) {
 
 /**
  * Angular Ramer-Douglas-Peucker on unit directions dirs[0..n) (xyz). Kept indices are written to idx; returns the
- * count. tol = max deviation (rad, chord distance of unit vectors). Endpoints are always kept; points closer than
- * TRACE.MIN_KEEP to the previous kept one are dropped. Allocation free with the caller's scratch (keep, stack).
+ * count. The deviation of a direction p from the span (a, b) is its angle to the great-circle ARC a..b (sin of the
+ * angle to the plane through the eye spanned by a and b while p lies inside the arc's wedge, else the chord distance to
+ * the nearer end), so a straight drawn line (one plane through the eye) always simplifies to its 2 end points.
+ * tol = max deviation (rad). Endpoints are always kept; points closer than TRACE.MIN_KEEP to the previous kept one are
+ * dropped. Allocation free with the caller's scratch (keep, stack).
  */
 export function simplifyDirs(dirs, n, tol, idx, keep, stack) {
   if (n <= 0) return 0;
@@ -114,15 +117,22 @@ export function simplifyDirs(dirs, n, tol, idx, keep, stack) {
     const hi = stack[--sp], lo = stack[--sp];
     if (hi - lo < 2) continue;
     const ax = dirs[lo * 3], ay = dirs[lo * 3 + 1], az = dirs[lo * 3 + 2];
-    const dx = dirs[hi * 3] - ax, dy = dirs[hi * 3 + 1] - ay, dz = dirs[hi * 3 + 2] - az;
-    const L2 = dx * dx + dy * dy + dz * dz;
+    const bx = dirs[hi * 3], by = dirs[hi * 3 + 1], bz = dirs[hi * 3 + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const nl = Math.sqrt(nx * nx + ny * ny + nz * nz), arc = nl > 1e-9 && ax * bx + ay * by + az * bz > -0.99;
+    if (arc) { nx /= nl; ny /= nl; nz /= nl; }
     let best = -1, bd = tol;
     for (let j = lo + 1; j < hi; j++) {
-      const px = dirs[j * 3] - ax, py = dirs[j * 3 + 1] - ay, pz = dirs[j * 3 + 2] - az;
-      let t = L2 > 1e-14 ? (px * dx + py * dy + pz * dz) / L2 : 0;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const ex = px - dx * t, ey = py - dy * t, ez = pz - dz * t;
-      const d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+      const px = dirs[j * 3], py = dirs[j * 3 + 1], pz = dirs[j * 3 + 2];
+      let d;
+      // inside the wedge: (a x p).n >= 0 and (p x b).n >= 0
+      const wa = (ay * pz - az * py) * nx + (az * px - ax * pz) * ny + (ax * py - ay * px) * nz;
+      const wb = (py * bz - pz * by) * nx + (pz * bx - px * bz) * ny + (px * by - py * bx) * nz;
+      if (arc && wa >= 0 && wb >= 0) d = Math.abs(px * nx + py * ny + pz * nz);
+      else {
+        const da = (px - ax) ** 2 + (py - ay) ** 2 + (pz - az) ** 2, db = (px - bx) ** 2 + (py - by) ** 2 + (pz - bz) ** 2;
+        d = Math.sqrt(Math.min(da, db));
+      }
       if (d > bd) { bd = d; best = j; }
     }
     if (best < 0) continue;
@@ -196,8 +206,9 @@ export function decodeStrokes(k, O, out, maxStrokes = TRACE.STROKES_MAX) {
 // panels
 // =====================================================================================================================
 export const PS = 24;          // doubles per panel
-// layout: 0-2 n, 3 n.E, 4-6 E, 7-9 m_a, 10-12 m_b, 13-15 c, 16 near (d0 cosH), 17 far (R cosH), 18 stroke, 19 point j,
-//         20 cosH, 21 far distance R' (ward clamp), 22 ground-done flag, 23 spare
+// layout: 0-2 n, 3 n.E, 4-6 E, 7-9 m_a, 10-12 m_b, 13-15 c, 16 near (d0 cosH), 17 far (R cosH), 18 stroke, 19 start ray j,
+//         20 cosH, 21 far distance R' (ward clamp), 22 ground-done flag, 23 end ray (j + 1 unless a degenerate ray was
+//         skipped: the next panel then starts at the last used ray, so the fan never has a gap)
 const MAX_PANELS = TRACE.STROKES_MAX * (TRACE.PTS_MAX - 1);
 
 /** Build the panels of strokes[0..count) into P (Float64Array(MAX_PANELS*PS)). Writes stroke ranges into
@@ -208,8 +219,9 @@ export function buildPanels(strokes, count, R, P, range) {
   for (let s = 0; s < count; s++) {
     const st = strokes[s], u = st.u, E = st.E;
     range[s * 2] = np;
-    for (let j = 0; j + 1 < st.n; j++) {
-      const ux = u[j * 3], uy = u[j * 3 + 1], uz = u[j * 3 + 2], wx = u[j * 3 + 3], wy = u[j * 3 + 4], wz = u[j * 3 + 5];
+    let j = 0;
+    for (let jb = 1; jb < st.n; jb++) {
+      const ux = u[j * 3], uy = u[j * 3 + 1], uz = u[j * 3 + 2], wx = u[jb * 3], wy = u[jb * 3 + 1], wz = u[jb * 3 + 2];
       let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
       const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
       if (nl < sinMin) continue;
@@ -227,8 +239,9 @@ export function buildPanels(strokes, count, R, P, range) {
       P[o + 7] = ax; P[o + 8] = ay; P[o + 9] = az; P[o + 10] = bx; P[o + 11] = by; P[o + 12] = bz;
       P[o + 13] = cx; P[o + 14] = cy; P[o + 15] = cz;
       P[o + 16] = st.d0 * cosH; P[o + 17] = R * cosH; P[o + 18] = s; P[o + 19] = j; P[o + 20] = cosH; P[o + 21] = R;
-      P[o + 22] = 0; P[o + 23] = 0;
+      P[o + 22] = 0; P[o + 23] = jb;
       np++;
+      j = jb;
     }
     range[s * 2 + 1] = np;
   }
@@ -468,7 +481,8 @@ export class TraceSet {
       gl.add(_p.x, _p.y, _p.z, 0.011, 1, 0.8, 0.75, 0.9 * alpha, 1);
     }
   }
-  dispose() { this.count = 0; this.fadeT = -1; this.inList = false; this.sent = 0; this.dropTo = -1; }
+  // effects.clear (mode change) or the last stroke gone: previewed strokes still owe the network a drop (tc 3)
+  dispose() { this.count = 0; this.fadeT = -1; this.inList = false; if (this.sent > 0) { this.dropTo = 0; this.sent = 0; } }
 }
 
 // =====================================================================================================================
@@ -549,12 +563,12 @@ export class TraceCut {
         let e = k + 1;
         // extend while every ray stays within 40 deg of the chunk's first ray
         while (e < b) {
-          const j1 = this.P[e * PS + 19] + 1;
+          const j1 = this.P[e * PS + 23];
           if (angleBetween(st.u, j0 * 3, st.u, j1 * 3) > 40 * DEG) break;
           e++;
         }
         if (nc === MAX_CHUNKS - 1) e = b;
-        const j1 = this.P[(e - 1) * PS + 19] + 1;
+        const j1 = this.P[(e - 1) * PS + 23];
         let mx = 0, my = 0, mz = 0;
         for (let j = j0; j <= j1; j++) { mx += st.u[j * 3]; my += st.u[j * 3 + 1]; mz += st.u[j * 3 + 2]; }
         const ml = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
@@ -573,10 +587,10 @@ export class TraceCut {
     for (let k = 0; k < this.np; k++) {
       const o = k * PS;
       _a.set(this.P[o + 4], this.P[o + 5], this.P[o + 6]);
-      const st = this.strokes[this.P[o + 18]], j = this.P[o + 19];
+      const st = this.strokes[this.P[o + 18]], j = this.P[o + 19], jb = this.P[o + 23];
       for (let r = 0; r < 3; r++) {
         if (r === 0) _v.set(st.u[j * 3], st.u[j * 3 + 1], st.u[j * 3 + 2]);
-        else if (r === 1) _v.set(st.u[j * 3 + 3], st.u[j * 3 + 4], st.u[j * 3 + 5]);
+        else if (r === 1) _v.set(st.u[jb * 3], st.u[jb * 3 + 1], st.u[jb * 3 + 2]);
         else _v.set(this.P[o + 13], this.P[o + 14], this.P[o + 15]);
         const h = sp.wardHit(_a, _v, this.R, this.owner, 0);
         if (!h) continue;
@@ -628,20 +642,20 @@ export class TraceCut {
       for (let j = 0; j < st.n; j++) hits[j] = this._rayGround(st, j, R);
       const a = this.range[s * 2], b = this.range[s * 2 + 1];
       for (let k = a; k < b; k++) {
-        const o = k * PS, j = this.P[o + 19], nx = this.P[o], ny = this.P[o + 1], nz = this.P[o + 2];
+        const o = k * PS, j = this.P[o + 19], jb = this.P[o + 23], nx = this.P[o], ny = this.P[o + 1], nz = this.P[o + 2];
         if (Math.abs(ny) > 0.92) continue;                       // horizontal cut: no ground line
         const Rk = this.P[o + 21];
         let np = 0;
         const add = (x, y, z, r) => { if (np < 16) { pts[np * 4] = x; pts[np * 4 + 1] = y; pts[np * 4 + 2] = z; pts[np * 4 + 3] = r; np++; } };
         for (let e = 0; e < 2; e++) {
-          const t = hits[j + e];
-          if (t > 0 && t <= Rk) add(st.E[0] + st.u[(j + e) * 3] * t, 0, st.E[2] + st.u[(j + e) * 3 + 2] * t, t);
+          const je = e ? jb : j, t = hits[je];
+          if (t > 0 && t <= Rk) add(st.E[0] + st.u[je * 3] * t, 0, st.E[2] + st.u[je * 3 + 2] * t, t);
         }
         // chords at fixed eye distances crossing the surface (strokes that cross the horizon / slant away)
         for (let q = 1; q <= 8; q++) {
           const r = st.d0 + (Rk - st.d0) * (q / 8) ** 1.6;
           const ax = st.E[0] + st.u[j * 3] * r, ay = st.E[1] + st.u[j * 3 + 1] * r, az = st.E[2] + st.u[j * 3 + 2] * r;
-          const bx = st.E[0] + st.u[j * 3 + 3] * r, by = st.E[1] + st.u[j * 3 + 4] * r, bz = st.E[2] + st.u[j * 3 + 5] * r;
+          const bx = st.E[0] + st.u[jb * 3] * r, by = st.E[1] + st.u[jb * 3 + 1] * r, bz = st.E[2] + st.u[jb * 3 + 2] * r;
           const ha = ay - this._surf(ax, az), hb = by - this._surf(bx, bz);
           if (!(ha * hb < 0)) continue;
           const f = ha / (ha - hb);
@@ -1136,6 +1150,32 @@ export function traceExecute(def, ctx, pl) {
   if (!n) return;
   startTraceCut(sp, ctx.owner, ctx.authority !== false, _dec, n, { local: ctx.local, side: ctx.side });
   g.audio?.play?.('rift_whoosh', pl.origin, { volume: 1, pitch: 1.15 });
+}
+
+/**
+ * AI telegraph helper ('spell:cast' listeners, e.g. Rival dodge): does a traced release (extra.tc 1) reach the sphere
+ * (center, radius)? Returns the seconds until the sweeping front gets there (writes the cutting panel's normal into
+ * outN), or -1. Previews and classic payloads return -1. Allocation free (module scratch).
+ */
+const _thrP = new Float64Array(MAX_PANELS * PS), _thrR = new Int16Array(TRACE.STROKES_MAX * 2);
+export function traceThreat(e, center, radius, outN) {
+  const ex = e && e.extra;
+  if (!ex || (ex.tc | 0) !== 1 || !(e.power > 0) || !e.origin) return -1;
+  _O[0] = e.origin.x; _O[1] = e.origin.y; _O[2] = e.origin.z;
+  const n = decodeStrokes(ex.k, _O, _dec);
+  if (!n) return -1;
+  const np = buildPanels(_dec, n, TRACE.RANGE, _thrP, _thrR);
+  let dmin = TRACE.D0_MAX;
+  for (let i = 0; i < n; i++) dmin = Math.min(dmin, _dec[i].d0);
+  for (let k = 0; k < np; k++) {
+    if (!panelHitSphere(_thrP, k, center.x, center.y, center.z, radius)) continue;
+    const o = k * PS, dx = center.x - _thrP[o + 4], dy = center.y - _thrP[o + 5], dz = center.z - _thrP[o + 6];
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d > TRACE.RANGE + radius) continue;
+    if (outN) outN.set(_thrP[o], _thrP[o + 1], _thrP[o + 2]);
+    return TRACE.FLASH + TRACE.SWEEP * clamp((d - dmin) / (TRACE.RANGE - dmin), 0, 1);
+  }
+  return -1;
 }
 
 // =====================================================================================================================

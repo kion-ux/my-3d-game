@@ -23,6 +23,7 @@ import { Actor, Q_STATIC } from './Actor.js';
 import { gen } from './chunks.js';
 import { MAT, GLOW } from './ChunkRender.js';
 import { VirtualHand } from '../magic/SpellCaster.js';
+import { traceThreat } from '../magic/trace.js';
 import { clamp, damp, wrapPI } from '../core/math.js';
 import { RIVALS, GENERIC_RIVAL, rivalById } from './rivals.js';
 
@@ -362,6 +363,11 @@ export class Rival extends Actor {
   _onHostileCast(e) {
     if (!this.alive || this.passive || !e || !e.owner || e.owner === this || !this.game.isHostile(this, e.owner)) return;
     if (e.spellId !== 'rift' && e.spellId !== 'crosscut') return;
+    if (e.extra && e.extra.tc) {                      // traced rift: dodge only when a drawn panel really reaches us
+      const eta = traceThreat(e, this.center, (this.radius || 0.4) + 0.6, _v2);
+      if (eta >= 0) this._threat(this.game.time.now, eta, e.dir, true, e.origin, _v2);
+      return;
+    }
     _d.subVectors(this.center, e.origin);
     const t = _d.dot(e.dir);
     if (t < 0 || t > 45) return;

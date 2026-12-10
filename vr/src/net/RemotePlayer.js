@@ -442,7 +442,11 @@ export class RemotePlayer {
 
   _finger(a, side, tr, gp) {
     const held = !!this.models[side];
-    if (held || gp > 0.3) a.setFingerPose(side, 'grip', held ? 1 : gp);
+    if (held || gp > 0.3) { a.setFingerPose(side, 'grip', held ? 1 : gp); return; }
+    // an entry with its own finger sign (rift: the two-finger sword sign while tracing) shows it, trigger or not
+    const id = this.loadout ? this.loadout[side] : null;
+    const fp = id ? this.game.spells?.get?.(id)?.fingerPose : null;
+    if (fp) a.setFingerPose(side, fp, 1);
     else if (tr > 0.3) a.setFingerPose(side, 'cast', tr);
     else a.setFingerPose(side, 'relax', 1);
   }

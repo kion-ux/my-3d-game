@@ -99,7 +99,7 @@ export const FALLBACK_SPELLS = [
   { id: 'lightning', kind: 'spell', category: 'storm', name: '雷撃', glyph: '雷', color: '#c9b8ff', cost: 15, cooldown: 0.5, rarity: 2, description: '瞬時に雷を放つ。濡れた敵や水を伝って連鎖する。' },
   { id: 'frost', kind: 'spell', category: 'frost', name: '氷霜', glyph: '氷', color: '#8fe3ff', cost: 10, cooldown: 0.2, rarity: 1, description: '長押しで凍てつく吹雪、短押しで氷の礫。水面を凍らせる。' },
   { id: 'gust', kind: 'spell', category: 'wind', name: '突風', glyph: '風', color: '#d8f5e6', cost: 10, cooldown: 0.5, rarity: 1, description: '掌で押し出す突風。瓦礫を吹き飛ばし、炎をあおり、弾を逸らす。' },
-  { id: 'rift', kind: 'spell', category: 'rift', name: '断弧', glyph: '断', color: '#ff3b4e', cost: 25, cooldown: 1.2, rarity: 4, description: '腕を振り抜いて三日月の刃を放つ。家も木も大地も両断する。' },
+  { id: 'rift', kind: 'spell', category: 'rift', name: '断弧', glyph: '断', color: '#ff3b4e', cost: 25, cooldown: 0.7, rarity: 3, description: '二本指で空中に線をなぞり（トリガー）、グリップで解き放つ。なぞった線の向こうにあるものが、見たとおりに断ち切られる。素早く振れば三日月の刃を飛ばす。' },
   { id: 'earth', kind: 'spell', category: 'earth', name: '隆起', glyph: '岩', color: '#d0a060', cost: 15, cooldown: 0.8, rarity: 2, description: '地面から石柱を突き上げる。横に引くと石壁になる。' },
   { id: 'gravity', kind: 'spell', category: 'void', name: '重力核', glyph: '重', color: '#8a6bff', cost: 30, cooldown: 3, rarity: 3, description: '虚空の核を投げる。周囲を引き寄せ、最後に炸裂する。' },
   { id: 'ward', kind: 'spell', category: 'arcane', name: '結界', glyph: '盾', color: '#ffe9a8', cost: 4, cooldown: 0.3, rarity: 2, description: '六角の障壁で防ぐ。構えた直後に受けると弾を反射する。' },

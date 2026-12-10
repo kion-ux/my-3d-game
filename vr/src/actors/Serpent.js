@@ -565,6 +565,7 @@ export class Serpent extends Actor {
   _onCast(e) {
     if (!this.alive || !e || !e.owner || e.remote || !this.game.isHostile(this, e.owner)) return;
     if (e.spellId !== 'rift' && e.spellId !== 'crosscut') return;
+    if (e.extra && e.extra.tc) return;                 // traced rift (src/magic/trace.js) tests the segments itself
     const ex = e.extra || {}, F = e.dir.clone().normalize();
     const S = Array.isArray(ex.s) ? new THREE.Vector3().fromArray(ex.s) : new THREE.Vector3().crossVectors(F, _up);
     if (S.lengthSq() < 1e-4) S.set(1, 0, 0);

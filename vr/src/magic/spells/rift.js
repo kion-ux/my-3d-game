@@ -1,10 +1,16 @@
-// 断弧 RIFT — the signature spell. Hold the trigger and SWING: the swing plane (from the hand's path over
-// the last ~0.2 s) becomes a crescent blade of severed space that flies 45 m at 38 m/s, slicing pieces,
-// trenching the ground and cutting every hostile it passes. Flat mode: drag the mouse while holding
-// to choose the angle (no drag = horizontal blade).
+// 断弧 RIFT — the signature spell, a hybrid for the LOCAL player:
+//   TRACE (ゆびでなぞる): the hand takes the two-finger sword sign; while the trigger is held the fingertips draw a
+//   glowing line in the air (desktop: left drag paints at the crosshair). Each release of the trigger ends one stroke;
+//   up to 6 strokes can be stacked (crossing allowed). The GRIP (desktop: the other mouse button or the grip key)
+//   releases them: every stroke is projected from the eye and cuts houses, trees, ground, creatures and opponents
+//   exactly along the drawn shape (src/magic/trace.js).
+//   CLASSIC: a quick flick (VR) or click (desktop) with nothing stacked keeps the old crescent: the swing plane (from the
+//   hand's path over the last ~0.2 s) becomes a blade of severed space that flies 45 m at 38 m/s. AI rivals and network
+//   replays of classic payloads always use the crescent. A tap / click while strokes are stacked removes the last one.
 import * as THREE from 'three';
 import * as kit from '../kit.js';
 import { colorOf, palm, hapticRamp } from './common.js';
+import { LocalTrace, traceExecute } from '../trace.js';
 
 const _o = new THREE.Vector3(), _F = new THREE.Vector3(), _S = new THREE.Vector3(), _n = new THREE.Vector3();
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -154,15 +160,32 @@ export class RiftBlade {
   }
 }
 
+/** The local player's trace state machine of this hand (created on first use, lives in ctx.state). */
+function traceOf(ctx) { return ctx.state.tr || (ctx.state.tr = new LocalTrace(ctx)); }
+
 export default {
   id: 'rift', kind: 'spell', category: 'rift', name: '断弧', glyph: '断', color: '#ff3b4e',
   cost: 25, cooldown: 0.7, rarity: 3, costMode: 'cast',
-  description: '腕を振った軌道で空間を断つ斬撃を飛ばす。大地に裂け目を刻み、建物も敵もまとめて両断する。',
+  fingerPose: 'sword',
+  description: '二本指で空中に線をなぞり（トリガー）、グリップで解き放つ。なぞった線の向こうにあるものが、見たとおりに断ち切られる。素早く振れば三日月の刃を飛ばす。',
+  /** Telekinesis leaves the grip alone while strokes are drawn / stacked (the grip releases them). */
+  claimsGrip(ctx) { const tr = ctx && ctx.state && ctx.state.tr; return !!tr && tr.busy; },
+  input(ctx) { if (ctx.local && ctx.state.tr) ctx.state.tr.input(); },
+  update(ctx, dt) { if (ctx.local) traceOf(ctx).update(dt); },
+  unequip(ctx) {
+    ctx.state.loop?.stop?.(0.05); ctx.state.loop = null;
+    if (ctx.state.tr) { ctx.state.tr.clear(true); ctx.state.pose = null; }
+  },
   press(ctx) {
     const st = ctx.state; st.charge = 0; st.peak = 0; st.swinging = false;
+    if (ctx.local) { traceOf(ctx).press(); return; }
     st.loop = ctx.sound('charge_loop', null, { loop: true, volume: 0.35, pitch: 0.6 }) || null;
   },
   hold(ctx, dt) {
+    if (ctx.local) {
+      if (traceOf(ctx).hold(dt) === 'flick') { this._fire(ctx); ctx.finish(); }
+      return;
+    }
     const st = ctx.state, h = ctx.hand, g = ctx.game, col = colorOf(this), fx = ctx.spells.fx;
     st.charge = Math.min(1, ctx.t / 0.3);
     st.loop?.setPosition?.(h.pos);
@@ -204,11 +227,20 @@ export default {
   },
   release(ctx) {
     const st = ctx.state;
+    if (ctx.local) {
+      const tr = traceOf(ctx);
+      if (ctx.cancelled) { tr.cancel(); st.charge = 0; return; }
+      if (tr.release() === 'classic') this._fire(ctx);
+      return;
+    }
     st.loop?.stop?.(0.05); st.loop = null;
     if (ctx.cancelled) { st.charge = 0; return; }
     this._fire(ctx);
   },
-  cancel(ctx) { ctx.state.loop?.stop?.(0.05); ctx.state.loop = null; ctx.state.charge = 0; },
+  cancel(ctx) {
+    if (ctx.state.tr) ctx.state.tr.cancel();
+    ctx.state.loop?.stop?.(0.05); ctx.state.loop = null; ctx.state.charge = 0;
+  },
   _fire(ctx) {
     const st = ctx.state, h = ctx.hand;
     st.loop?.stop?.(0.05); st.loop = null; st.charge = 0;
@@ -223,6 +255,8 @@ export default {
   },
   execute(ctx, pl) {
     const ex = pl.extra || {}, amp = pl.power >= 2;
+    // traced strokes: 1 release (cut), 2 / 3 previews (the opponent sees the lines while they are drawn)
+    if (ex.tc) { traceExecute(this, ctx, pl); return; }
     _F.copy(pl.dir);
     if (ex.s) _S.fromArray(ex.s); else { _S.crossVectors(_F, _up); if (_S.lengthSq() < 1e-4) _S.set(1, 0, 0); _S.normalize(); }
     const blade = new RiftBlade(ctx.spells, ctx.owner, ctx.authority !== false, pl.origin, _F, _S, {

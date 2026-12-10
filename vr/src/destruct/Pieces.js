@@ -83,6 +83,7 @@ class Piece {
     this.heat = 0; this.burning = 0; this.frozen = 0; this.char = 0; this.wet = 0;
     this.thrower = null; this.heldBy = null; this.combatant = null;
     this.shapeKind = 'box'; this.shape = null;
+    this.pat = 0;                   // procedural surface pattern id (the material's, unless the spawner overrides it)
     this.color = new THREE.Color();
     this.rb = -1; this.ri = -1; this.rs = -1; this.vis = 1;
     // support graph (static pieces)
@@ -193,19 +194,24 @@ export class Pieces {
     return s;
   }
 
-  /** opts: { pos, quat?, size (Vector3 full extents), material, static=true, structure?, color?, hp? } */
+  /** opts: { pos, quat?, size (Vector3 full extents), material, static=true, structure?, color?, hp?, pattern? (PATTERN id override) } */
   spawnBox(opts) {
     const s = opts.size;
     if (!s || !(s.x > 0.005 && s.y > 0.005 && s.z > 0.005)) return null;
     return this._spawn(opts, 'box', null, opts.pos, opts.quat, opts.static !== false);
   }
 
-  /** opts: { points (xyz, any frame), pos, quat?, material, static=false, linvel?, angvel?, color?, structure?, hp? } */
+  /**
+   * opts: { points (xyz, any frame), pos, quat?, material, static=false, linvel?, angvel?, color?, structure?, hp?,
+   *         pattern? (PATTERN id override, inherited by cut / shattered children),
+   *         deco? (render-only decoration triangles in the frame of `points`, see Convex.setDeco) }
+   */
   spawnConvex(opts) {
     const pts = opts.points;
     if (!pts || pts.length < 12) return null;
     const shape = CV.makeShape(pts, (pts.length / 3) | 0);
     if (!shape) return null;
+    if (opts.deco) CV.setDeco(shape, opts.deco);
     const q = opts.quat || _q.identity();
     rotInto(q, shape.ox, shape.oy, shape.oz, _off, 0);
     _v3.set(opts.pos.x + _off[0], opts.pos.y + _off[1], opts.pos.z + _off[2]);
@@ -237,6 +243,7 @@ export class Pieces {
     }
     const p = new Piece(this, ++this._nextId);
     p.material = mat;
+    p.pat = opts.pattern ?? mat.pattern;
     p.shapeKind = kind;
     p.static = isStatic;
     p.position.copy(pos);
@@ -972,7 +979,7 @@ export class Pieces {
     const pos = _v3.copy(p.position), quat = _q.copy(p.quaternion);
     const P0 = pos.clone(), Q0 = quat.clone();
     const origin = point ? point.clone() : P0.clone();
-    const wasStatic = p.static, structure = p.structure, thrower = p.thrower, char = p.char, frozen = p.frozen, color = p.color.clone();
+    const wasStatic = p.static, structure = p.structure, thrower = p.thrower, char = p.char, frozen = p.frozen, color = p.color.clone(), pattern = p.pat;
     const speed = clamp(energy / Math.max(p.mass, 1) * 0.6, 1.2, 7);
     if (wasStatic) this._emitBreak({ piece: p, point: origin.clone() });
     this._destroy(p);
@@ -986,7 +993,7 @@ export class Pieces {
       lin.multiplyScalar(speed * (0.6 + Math.random() * 0.6) / l);
       lin.x += vx; lin.y += vy + speed * 0.35; lin.z += vz;
       ang.x = (Math.random() - 0.5) * 8; ang.y = (Math.random() - 0.5) * 8; ang.z = (Math.random() - 0.5) * 8;
-      const fp = this._spawn({ material: m, color, linvel: lin, angvel: ang, structure }, 'hull', f, wp, Q0, false);
+      const fp = this._spawn({ material: m, color, linvel: lin, angvel: ang, structure, pattern }, 'hull', f, wp, Q0, false);
       if (!fp) continue;
       fp.thrower = thrower; fp.char = char; fp.frozen = frozen;
       if (char > 0 || frozen > 0) this.renderer.setColor(fp);
@@ -1096,7 +1103,7 @@ export class Pieces {
     const grounded = p.grounded, structure = p.structure;
     const inherit = { thrower: opts.owner || p.thrower, heat: p.heat, burning: p.burning, frozen: p.frozen, char: p.char, wet: p.wet };
     const hpShare = p.hp / p.maxHp, fric = p.material.friction;
-    const color = p.color.clone();
+    const color = p.color.clone(), pattern = p.pat;
     this._destroy(p);
     const sep = res.pos && res.neg ? opts.separation ?? 1.5 : 0;
     const halves = [res.pos, res.neg];
@@ -1114,7 +1121,7 @@ export class Pieces {
         lin = new THREE.Vector3(vx + (wy * rz - wz * ry), vy + (wz * rx - wx * rz), vz + (wx * ry - wy * rx)).addScaledVector(plane.normal, sgn * sep * 0.5);
         ang = { x: wx, y: wy, z: wz };
       }
-      const np = this._spawn({ material: m, color, structure: wasStatic ? structure : null, linvel: lin, angvel: ang, friction: Math.max(0.25, fric * 0.6) }, 'hull', sh, wp, Q0, wasStatic);
+      const np = this._spawn({ material: m, color, structure: wasStatic ? structure : null, linvel: lin, angvel: ang, friction: Math.max(0.25, fric * 0.6), pattern }, 'hull', sh, wp, Q0, wasStatic);
       if (!np) continue;
       np.madeStamp = stamp; np.madeSide = h;
       np.thrower = inherit.thrower; np.heat = inherit.heat; np.frozen = inherit.frozen; np.char = inherit.char; np.wet = inherit.wet;

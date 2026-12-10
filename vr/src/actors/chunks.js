@@ -304,9 +304,10 @@ export class ChunkLibrary {
     const pos = [], nrm = [], col = [], all = [];
     let tris = 0;
     for (const part of parts) {
-      const pts = typeof part.pts === 'function' ? part.pts() : part.pts;
+      const src = typeof part.pts === 'function' ? part.pts() : part.pts, pts = new Array(src.length);
+      for (let i = 0; i < src.length; i++) pts[i] = src[i] * UPSCALE;   // sculpt() is scale-free; tiny trims (teeth) would fail its volume floor
       const s = sculpt(pts, { ...opts, ...part });
-      const k = part.s ?? 1, sh = part.shade ?? 1, at = part.at || ZERO3, rot = part.rot || ZERO3;
+      const k = (part.s ?? 1) / UPSCALE, sh = part.shade ?? 1, at = part.at || ZERO3, rot = part.rot || ZERO3;
       _cq.setFromEuler(_ce.set(rot[0], rot[1], rot[2]));
       const P = s.geo.attributes.position.array, N = s.geo.attributes.normal.array, C = s.geo.attributes.color.array;
       for (let i = 0; i < P.length; i += 3) {
@@ -343,5 +344,5 @@ export class ChunkLibrary {
   }
   get(key) { return this.map.get(key) || null; }
 }
-const ZERO3 = [0, 0, 0];
+const ZERO3 = [0, 0, 0], UPSCALE = 16;
 const _ce = new THREE.Euler(0, 0, 0, 'YXZ'), _cq = new THREE.Quaternion(), _cv = new THREE.Vector3();

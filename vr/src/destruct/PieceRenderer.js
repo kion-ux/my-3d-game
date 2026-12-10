@@ -18,7 +18,7 @@
 // are light sources: emissive, scaled by the scene light level (warm glow at night / dusk, subtle in daylight).
 // Quality 'high' enables extra noise octaves / sparkle.
 import * as THREE from 'three';
-import { MAX_VERTS, writeRender } from './Convex.js';
+import { MAX_VERTS, renderVerts, writeRender } from './Convex.js';
 import { PATTERN } from './materials.js';
 
 const _m = new THREE.Matrix4();
@@ -34,7 +34,7 @@ const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 // ------------------------------------------------------------------ shader snippets
 const VERT_PARS = /* glsl */`
 varying vec3 vPLocal;        // pattern coordinates: piece-local metres + pattern origin
-varying vec3 vPN;            // piece-local face normal
+flat varying vec3 vPN;       // piece-local face normal (flat: one pattern plane per triangle, also under rounded decoration normals)
 varying float vPUp;
 flat varying vec4 vPState;   // x pattern, y isBox, z frost 0..1, w char 0..1
 flat varying float vPGlow;
@@ -58,7 +58,8 @@ const VERT_COLOR = /* glsl */`
   vPState = vec4(0.0); vPGlow = 0.0;
 #endif
 #ifdef USE_COLOR
-  vPCut = step(0.004, abs(color.r - 1.0) + abs(color.g - 1.0) + abs(color.b - 1.0));
+  // cut faces carry a colour factor; decoration triangles (normals of length 2, see Convex.writeRender) do too, but are no cuts
+  vPCut = step(0.004, abs(color.r - 1.0) + abs(color.g - 1.0) + abs(color.b - 1.0)) * step(dot(normal, normal), 2.0);
 #else
   vPCut = 0.0;
 #endif
@@ -84,14 +85,14 @@ const VERT_BEGIN = /* glsl */`
   // boxes are a unit geometry scaled by the matrix; hulls are metric (scale only used for the shrink-out fade)
   vPLocal = (vPState.y > 0.5 ? position * bs : position) + vPOrg;
   vPHalf = 0.5 * bs;
-  vPN = normal;
+  vPN = normalize(normal);
   vPUp = normalize(wn).y;
 }
 `;
 const FRAG_PARS = /* glsl */`
 uniform float uPieceTime;
 varying vec3 vPLocal;
-varying vec3 vPN;
+flat varying vec3 vPN;
 varying float vPUp;
 flat varying vec4 vPState;
 flat varying float vPGlow;
@@ -113,18 +114,19 @@ float pLine(float d, float w, float aa) {
   float c = 1.0 - smoothstep(w - aa, w + aa, d);
   return mix(c, min(1.0, 2.0 * w), smoothstep(w * 0.8, w * 3.0, aa));
 }
-// 2D cellular noise: x = distance to the nearest feature point, y = F2 - F1 (0 on a cell border)
-vec2 pCells(vec2 p) {
+// 2D cellular noise: x = distance to the nearest feature point, y = F2 - F1 (0 on a cell border), z = the cell's random id
+vec3 pCells(vec2 p) {
   vec2 i = floor(p), f = fract(p);
-  float d1 = 8.0, d2 = 8.0;
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(float(x), float(y));
-    vec2 r = g + vec2(pHash(vec3(i + g, 1.7)), pHash(vec3(i + g, 5.3))) - f;
+    float hx = pHash(vec3(i + g, 1.7));
+    vec2 r = g + vec2(hx, pHash(vec3(i + g, 5.3))) - f;
     float d = dot(r, r);
-    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    if (d < d1) { d2 = d1; d1 = d; id = hx; } else if (d < d2) d2 = d;
   }
   d1 = sqrt(d1);
-  return vec2(d1, sqrt(d2) - d1);
+  return vec3(d1, sqrt(d2) - d1, id);
 }
 `;
 // Roof coverings (TILE 14, SHINGLE 15, REED 16) use the convention of the roof blueprints: courses run along pattern x,
@@ -132,6 +134,7 @@ vec2 pCells(vec2 p) {
 // height must match ROOF_ROW in src/world/blueprints/buildings.js so that slab joints fall on course lines.
 const FRAG_COLOR = /* glsl */`
 vec3 pEmis = vec3(0.0);
+float pHgt = 0.0;                                           // surface relief (m) of the pattern: bump lighting, see FRAG_BUMP
 {
   vec3 lp = vPLocal;
   vec3 bp = vPLocal - vPOrg;                                // box-centred (boxes) / hull-local position
@@ -253,7 +256,7 @@ vec3 pEmis = vec3(0.0);
     }
   } else if (pat < 8.5) {                                   // ice: fracture plates, frosty patches, fine veins
     vec2 uv = abs(nl.y) > 0.5 ? lp.xz : (abs(nl.x) > abs(nl.z) ? lp.zy : lp.xy);
-    vec2 c = pCells(uv * 1.35);
+    vec3 c = pCells(uv * 1.35);
     float aa = fwidth(uv.x * 1.35) + fwidth(uv.y * 1.35);
     float crack = pLine(c.y, 0.026, aa) * (0.3 + 0.7 * smoothstep(0.3, 0.72, pNoise(vec3(uv * 0.7, 2.0))));  // some fractures fade out
     float v = abs(pNoise(lp * 3.3) - 0.5);
@@ -265,13 +268,20 @@ vec3 pEmis = vec3(0.0);
     aoK = 0.0;
   } else if (pat < 9.5) {                                   // crystal: facet sparkle
     shade = 0.85 + 0.45 * pow(pNoise(lp * 7.0), 3.0);
-  } else if (pat < 10.5) {                                  // leaves: dapples, warmer highlights
-    float n = pNoise(lp * 5.5);
-    shade = 0.68 + 0.55 * n;
-    base = mix(base, base * vec3(1.25, 1.2, 0.7), smoothstep(0.6, 0.9, n) * 0.6);
-#ifdef PIECE_HQ
-    shade *= 0.9 + 0.2 * pHash(floor(lp * 24.0));
-#endif
+  } else if (pat < 10.5) {                                  // leaves: overlapping leaves (hanging cells), light dapples over them
+    vec2 uv = abs(nl.y) > 0.6 ? lp.xz : (abs(nl.x) > abs(nl.z) ? lp.zy : lp.xy);
+    uv = (uv + 0.05 * vec2(pNoise(lp * 3.1), pNoise(lp * 3.1 + 9.0))) * vec2(10.5, 6.5);
+    vec3 c = pCells(uv);
+    float det = 1.0 - smoothstep(0.35, 1.1, fwidth(uv.x) + fwidth(uv.y));    // single leaves go sub-pixel far away
+    float n = pNoise(lp * 1.5);
+    float dap = smoothstep(0.3, 0.75, n);                                    // patches of sunlit / shaded sprays
+    float edge = smoothstep(0.0, 0.14, c.y);
+    shade = mix(1.0, (0.8 + 0.2 * edge) * (0.82 + 0.36 * c.z), det) * (0.74 + 0.36 * dap);
+    base = mix(base, base * vec3(1.24, 1.14, 0.62), (0.25 + 0.75 * det * smoothstep(0.5, 0.95, c.z)) * dap * 0.55);
+    base = mix(base, base * vec3(0.7, 0.92, 0.98), (1.0 - dap) * 0.45);
+    shade *= 0.82 + 0.18 * smoothstep(-0.7, 0.5, vPUp);
+    pHgt = 0.012 * det * edge * c.z + 0.05 * n;
+    if (cutFace) { shade = 0.8 + 0.3 * pNoise(lp * 14.0); pHgt = 0.0; }
   } else if (pat < 11.5) {                                  // earth: clumps
     shade = 0.78 + 0.38 * pNoise(lp * 4.0);
   } else if (pat < 12.5) {                                  // bone
@@ -280,7 +290,7 @@ vec3 pEmis = vec3(0.0);
     float r = smoothstep(0.55, 0.78, pNoise(lp * 2.6));
     base = mix(base, vec3(0.32, 0.12, 0.04), r * 0.8);
     shade = 0.9 + 0.15 * pNoise(lp * 20.0);
-  } else {                                                  // roof coverings: tile (14), slate shingle (15), reed thatch (16)
+  } else if (pat < 16.5) {                                  // roof coverings: tile (14), slate shingle (15), reed thatch (16)
     float kind = pat - 14.0;
     float ROW = kind < 0.5 ? 0.24 : kind < 1.5 ? 0.22 : 0.32;
     aoK = 0.0;
@@ -330,6 +340,60 @@ vec3 pEmis = vec3(0.0);
     } else {                                                // drip edge / verge: stacked course ends
       shade = 0.7 + 0.2 * pNoise(vec3(lp.x * 12.0, lp.y * 40.0, lp.z * 12.0));
     }
+  } else if (pat < 17.5) {                                  // bark (17): furrowed plates around the piece's Y axis
+    vec2 q = lp.xz;
+    float rad = length(q);
+    if (cutFace || abs(nl.y) > 0.82) {                      // end grain on caps and fresh cuts: growth rings, heart checks
+      float ring = sin(rad * 52.0 + 2.4 * pNoise(vec3(q * 6.0, 1.0)));
+      float aa = fwidth(rad * 52.0);
+      float chk = pLine(abs(pNoise(vec3(q / max(rad, 0.02) * 2.3, 4.0)) - 0.5), 0.02, 0.02) * smoothstep(0.01, 0.06, rad);
+      shade = 0.95 + 0.1 * ring * (1.0 - smoothstep(0.8, 2.4, aa)) - 0.22 * chk;
+      if (!cutFace) base = mix(base, vec3(0.62, 0.44, 0.25), 0.8);   // sawn log end: pale heartwood under the bark colour
+    } else {
+      float det = 1.0 - smoothstep(0.5, 1.6, fwidth(q.x * 20.0) + fwidth(q.y * 20.0) + fwidth(lp.y * 2.6));
+      float n1 = pNoise(vec3(q * 20.0, lp.y * 2.6));
+      float fur = smoothstep(0.02, 0.3, abs(n1 - 0.5) * 2.0);            // 0 in a furrow .. 1 on a plate
+      float n2 = pNoise(vec3(q * 7.0, lp.y * 9.0));
+      shade = mix(0.9, mix(0.5, 1.0, fur) * (0.84 + 0.3 * n2), det);
+      pHgt = 0.014 * det * fur;
+      // weathering: pale lichen blotches, moss creeping up from the foot
+      float w = pNoise(lp * 1.3 + 5.0);
+      base = mix(base, base * vec3(1.25, 1.3, 1.2) + 0.03, smoothstep(0.62, 0.8, w) * 0.5 * fur);
+      base = mix(base, vec3(0.19, 0.25, 0.08), smoothstep(0.42, 0.75, w + 0.2 * n2) * (1.0 - smoothstep(0.1, 1.3, lp.y)) * 0.75);
+    }
+  } else if (pat < 18.5) {                                  // needles (18): bough sprays radiating from the trunk axis (local Y)
+    float rad = length(lp.xz);
+    vec2 dn = lp.xz / max(rad, 0.05);
+    float det = 1.0 - smoothstep(0.4, 1.3, fwidth(dn.x * 9.0) + fwidth(dn.y * 9.0));
+    float spray = pNoise(vec3(dn * 9.0, rad * 1.1 - lp.y * 0.9));       // long streaks along the boughs
+    float fine = pNoise(vec3(dn * 30.0 * max(rad, 0.3), rad * 6.0 + lp.y * 5.0));
+    shade = mix(0.86, 0.58 + 0.5 * spray + 0.16 * (fine - 0.5), det) * (0.72 + 0.28 * smoothstep(-0.6, 0.4, vPUp));
+    base = mix(base, base * vec3(1.18, 1.22, 0.8), det * smoothstep(0.6, 0.9, spray) * 0.6);
+    base = mix(base, base * vec3(0.75, 0.86, 1.0), det * smoothstep(0.4, 0.1, spray) * 0.5);
+    pHgt = 0.035 * det * spray;
+    if (cutFace) { shade = 0.8 + 0.3 * pNoise(lp * 14.0); pHgt = 0.0; }
+  } else if (pat < 19.5) {                                  // natural rock (19): bedding, cracks, lichen, moss on top
+    float n1 = pNoise(lp * 2.3);
+    float bed = dot(lp, vec3(0.24, 1.0, 0.15)) * 8.0 + 1.6 * n1;
+    float fb = fract(bed);
+    float aa = fwidth(bed);
+    float seam = pLine(min(fb, 1.0 - fb), 0.05, aa);
+    float layer = pHash(vec3(floor(bed), 3.0, 7.0));
+    float det = 1.0 - smoothstep(0.5, 1.5, aa);
+    shade = (0.86 + 0.2 * n1) * mix(1.0, 0.84 + 0.26 * layer, det) * (1.0 - 0.34 * seam);
+    float sp = pHash(floor(lp * 70.0));
+    shade *= 1.0 + 0.10 * step(0.9, sp) - 0.10 * step(sp, 0.07);
+    pHgt = det * (0.012 * layer - 0.012 * seam) + 0.02 * n1;
+    if (cutFace) {
+      shade = (0.94 + 0.1 * pHash(floor(lp * 120.0))) * (1.0 - 0.15 * seam);
+      pHgt = 0.0;
+    } else {
+      float m = smoothstep(0.25, 0.75, vPUp) * smoothstep(0.38, 0.7, pNoise(lp * 1.7 + 3.0) + 0.22 * pNoise(lp * 9.0));
+      float li = smoothstep(0.66, 0.76, pNoise(lp * 3.3 + 11.0)) * (1.0 - m);
+      base = mix(base, vec3(0.56, 0.57, 0.42), li * 0.55);
+      base = mix(base, vec3(0.17, 0.25, 0.07), m * 0.8);
+      shade *= mix(0.66, 1.0, smoothstep(0.0, 0.3, lp.y));  // damp, dark foot
+    }
   }
   // faux ambient occlusion: darken near box edges / corners (distance to the nearest edge on this face)
   if (isBox && !cutFace && aoK > 0.0) {
@@ -362,6 +426,17 @@ vec3 pEmis = vec3(0.0);
     pEmis *= 1.0 - charA;
   }
   diffuseColor.rgb = base * shade;
+}
+`;
+// Bump lighting from the pattern's relief pHgt (metres): the surface gradient from screen-space derivatives
+// (Mikkelsen's unparametrised bump mapping), so furrows / leaf sprays / bedding catch the sun on their flat facets.
+const FRAG_BUMP = /* glsl */`
+{
+  vec2 dH = vec2(dFdx(pHgt), dFdy(pHgt));
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+  float det = dot(sx, r1);
+  normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
 }
 `;
 const FRAG_EMISSIVE = /* glsl */`
@@ -434,6 +509,7 @@ function makePieceMaterial(hq, uTime) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `${def}#include <common>\n${FRAG_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOR}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_BUMP}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FRAG_EMISSIVE}`);
   };
   mat.customProgramCacheKey = () => (hq ? 'magia-pieces-v2-hq' : 'magia-pieces-v2');
@@ -717,7 +793,7 @@ export class PieceRenderer {
 
   _writeHull(b, slot, piece) {
     const sh = piece.shape;
-    const n = sh.t * 3;
+    const n = renderVerts(sh);                               // hull faces + render-only decoration (Convex.setDeco)
     let g = this._staging.get(n);
     if (!g) {
       g = new THREE.BufferGeometry();
@@ -761,7 +837,7 @@ export class PieceRenderer {
     const frostQ = Math.min(7, Math.round(piece.frozen * 7));
     const charQ = Math.min(7, Math.round(piece.char * 7));
     const glow = Math.min(0.95, Math.max(0, piece.burning * 0.95));
-    const a = piece.material.pattern + (piece.shapeKind === 'box' ? 32 : 0) + 64 * frostQ + 512 * charQ + glow;
+    const a = piece.pat + (piece.shapeKind === 'box' ? 32 : 0) + 64 * frostQ + 512 * charQ + glow;
     _c4.set(c.r, c.g, c.b, a);
     this.batches[piece.rb].mesh.setColorAt(piece.ri, _c4);
   }

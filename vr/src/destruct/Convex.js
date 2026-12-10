@@ -3,7 +3,8 @@
 // A "shape" describes one convex piece in its LOCAL frame, centred on its centre of mass:
 //   { pts: Float32Array (n*3 hull vertices), n, tris: Uint8Array (t*3 outward CCW indices), t,
 //     volume, cuts: Float32Array (k*4 local planes nx,ny,nz,d that produced fresh cut faces) | null, k,
-//     ox, oy, oz (where this shape's local origin sits in the frame it was built from), axes (lazy SAT axes) }
+//     ox, oy, oz (where this shape's local origin sits in the frame it was built from), axes (lazy SAT axes),
+//     deco: render-only decoration triangles | null (see setDeco) }
 // Planes follow THREE.Plane: signed distance = n·p + d.
 //
 // Slicing a convex body by a plane: each half-space part = hull(points on that side ∪ the intersections of every
@@ -13,7 +14,10 @@
 
 export const MAX_POINTS = 24;
 export const MAX_TRIS = 2 * MAX_POINTS - 4;       // closed triangulated convex polyhedron: F = 2V - 4
-export const MAX_VERTS = MAX_TRIS * 3;            // non-indexed render vertices per slot
+export const DECO_TRIS = 28;                      // render-only decoration triangles that fit on top of a full hull
+export const SLOT_TRIS = MAX_TRIS + DECO_TRIS;    // triangles per render slot (hull faces + decoration)
+export const MAX_VERTS = SLOT_TRIS * 3;           // non-indexed render vertices per slot
+export const DECO_NORMAL = 2;                     // decoration vertices carry normals of this length (shader flag: not a cut face)
 export const MIN_VOLUME = 0.0015;                 // m^3: smaller parts become particle bursts
 export const MIN_THICKNESS = 0.02;                // m: thinner slices become particle bursts
 export const ON_PLANE = 3e-3;                     // m: vertex-on-cut-plane tolerance (cut face detection)
@@ -386,7 +390,7 @@ export function makeShape(src, count, cuts = null, k = 0, opts = {}) {
     if (ok > MAX_CUTS) { tmp.splice(0, (ok - MAX_CUTS) * 4); ok = MAX_CUTS; }
     if (ok) outCuts = new Float32Array(tmp);
   }
-  const shape = { pts, n: h.n, tris: h.tris, t: h.t, volume: vol, cuts: outCuts, k: ok, ox: cx, oy: cy, oz: cz, axes: null, radius: 0 };
+  const shape = { pts, n: h.n, tris: h.tris, t: h.t, volume: vol, cuts: outCuts, k: ok, ox: cx, oy: cy, oz: cz, axes: null, radius: 0, deco: null };
   shape.radius = boundingRadius(pts, h.n);
   if (opts.minThickness && minWidth(shape) < opts.minThickness) return null;
   return shape;
@@ -456,6 +460,7 @@ export function sliceShape(shape, nx, ny, nz, d, opts = {}) {
   if (maxD >= minThickness) res.pos = makeShape(_A, na, _cutBuf, k, o);
   if (-minD >= minThickness) res.neg = makeShape(_B, nb, _cutBuf, k, o);
   res.posThin = !res.pos; res.negThin = !res.neg;
+  if (shape.deco) splitDeco(shape.deco, res.pos, res.neg, nx, ny, nz, d);
   return res;
 }
 
@@ -503,14 +508,119 @@ export function shatterShape(shape, center, count, rng = Math.random, opts = {})
   return frags.map((f) => { if (f.s !== shape) { f.s.ox = f.ox; f.s.oy = f.oy; f.s.oz = f.oz; } return f.s; });
 }
 
+// ------------------------------------------------------------------ render-only decoration
+// A hull piece may carry extra render triangles that are not part of its collision hull: leaf tufts that break up a
+// crown's outline, limbs forking from a trunk, root flares, the scallops of an awning. They live in the shape's
+// local frame, move / burn / freeze with the piece (same instance), cost no body and no draw call - only vertices
+// of the piece's render slot. Triangles are organised in GROUPS (one tuft, one limb): a group has an ANCHOR point on
+// the hull; when the shape is cut the group goes, whole, to the half that still holds its anchor (a limb stays on its
+// stump, a tuft overhangs the cut) and is dropped when that part of the hull is gone.
+//   deco: { p: Float32Array (m*9 positions), c: Float32Array (m*9 vertex colour factors) | null, m,
+//           ge: Uint16Array (group end triangle index, exclusive), ga: Float32Array (group anchors xyz), ng,
+//           hide: bool - the decoration covers every hull face (the hull's own faces are not drawn while uncut),
+//           round: 0..1 + rc: [x, y, z] - blend the flat triangle normals toward the direction from rc (soft, rounded
+//           shading of a leaf mass instead of hard facets) }
+const DECO_TOL = 0.06;                             // m: an anchor this far outside a half still belongs to it
+
+/**
+ * Attach decoration to a shape. spec: { p (flat xyz, 9 per triangle, CCW = outward), c? (flat rgb per vertex),
+ * ge? (group end indices; default: one group), ga? (anchors xyz per group; default: the group's centroid), hide?,
+ * round? (0..1) + rc? ([x, y, z] centre of the rounded shading) }
+ * given in the frame the shape was BUILT from (the same frame as makeShape's points). Returns the shape.
+ */
+export function setDeco(shape, spec) {
+  if (!shape || !spec || !spec.p || spec.p.length < 9) return shape;
+  const m = (spec.p.length / 9) | 0;
+  const p = new Float32Array(m * 9);
+  for (let i = 0; i < m * 3; i++) { p[i * 3] = spec.p[i * 3] - shape.ox; p[i * 3 + 1] = spec.p[i * 3 + 1] - shape.oy; p[i * 3 + 2] = spec.p[i * 3 + 2] - shape.oz; }
+  let c = null;
+  if (spec.c && spec.c.length >= m * 9) { c = new Float32Array(m * 9); for (let i = 0; i < m * 9; i++) c[i] = spec.c[i]; }
+  const ng = spec.ge && spec.ge.length ? spec.ge.length : 1;
+  const ge = new Uint16Array(ng), ga = new Float32Array(ng * 3);
+  for (let g = 0, t0 = 0; g < ng; g++) {
+    const t1 = Math.min(m, spec.ge && spec.ge.length ? spec.ge[g] : m);
+    ge[g] = t1;
+    if (spec.ga && spec.ga.length >= (g + 1) * 3) {
+      ga[g * 3] = spec.ga[g * 3] - shape.ox; ga[g * 3 + 1] = spec.ga[g * 3 + 1] - shape.oy; ga[g * 3 + 2] = spec.ga[g * 3 + 2] - shape.oz;
+    } else {
+      let x = 0, y = 0, z = 0;
+      for (let i = t0 * 3; i < t1 * 3; i++) { x += p[i * 3]; y += p[i * 3 + 1]; z += p[i * 3 + 2]; }
+      const k = Math.max(1, (t1 - t0) * 3);
+      ga[g * 3] = x / k; ga[g * 3 + 1] = y / k; ga[g * 3 + 2] = z / k;
+    }
+    t0 = t1;
+  }
+  const round = spec.round > 0 && spec.rc ? Math.min(1, spec.round) : 0;
+  shape.deco = { p, c, m, ge, ga, ng, hide: !!spec.hide, round, rc: round ? [spec.rc[0] - shape.ox, spec.rc[1] - shape.oy, spec.rc[2] - shape.oz] : null };
+  return shape;
+}
+
+/** How far point (x, y, z) lies outside a shape (<= 0: inside). */
+function outside(shape, x, y, z) {
+  const { pts, tris, t } = shape;
+  let far = -Infinity;
+  for (let f = 0; f < t; f++) {
+    const a = tris[f * 3] * 3, b = tris[f * 3 + 1] * 3, c = tris[f * 3 + 2] * 3;
+    const ux = pts[b] - pts[a], uy = pts[b + 1] - pts[a + 1], uz = pts[b + 2] - pts[a + 2];
+    const wx = pts[c] - pts[a], wy = pts[c + 1] - pts[a + 1], wz = pts[c + 2] - pts[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (l < 1e-12) continue;
+    const d = (nx * (x - pts[a]) + ny * (y - pts[a + 1]) + nz * (z - pts[a + 2])) / l;
+    if (d > far) far = d;
+  }
+  return far;
+}
+
+/** Hand the groups of a cut shape's decoration to its halves (either may be null). Plane: n·p + d, in the parent's frame. */
+function splitDeco(deco, pos, neg, nx, ny, nz, d) {
+  const lists = [null, null], halves = [pos, neg];
+  for (let g = 0; g < deco.ng; g++) {
+    const ax = deco.ga[g * 3], ay = deco.ga[g * 3 + 1], az = deco.ga[g * 3 + 2];
+    const h = nx * ax + ny * ay + nz * az + d >= 0 ? 0 : 1, sh = halves[h];
+    if (!sh || outside(sh, ax - sh.ox, ay - sh.oy, az - sh.oz) > DECO_TOL) continue;
+    (lists[h] || (lists[h] = [])).push(g);
+  }
+  for (let h = 0; h < 2; h++) {
+    const sh = halves[h], L = lists[h];
+    if (!sh || !L) continue;
+    let m = 0;
+    for (const g of L) m += deco.ge[g] - (g ? deco.ge[g - 1] : 0);
+    const p = new Float32Array(m * 9), c = deco.c ? new Float32Array(m * 9) : null;
+    const ge = new Uint16Array(L.length), ga = new Float32Array(L.length * 3);
+    let w = 0;
+    L.forEach((g, j) => {
+      const t0 = g ? deco.ge[g - 1] : 0, t1 = deco.ge[g];
+      for (let i = t0 * 3; i < t1 * 3; i++, w++) {
+        p[w * 3] = deco.p[i * 3] - sh.ox; p[w * 3 + 1] = deco.p[i * 3 + 1] - sh.oy; p[w * 3 + 2] = deco.p[i * 3 + 2] - sh.oz;
+        if (c) { c[w * 3] = deco.c[i * 3]; c[w * 3 + 1] = deco.c[i * 3 + 1]; c[w * 3 + 2] = deco.c[i * 3 + 2]; }
+      }
+      ge[j] = w / 3;
+      ga[j * 3] = deco.ga[g * 3] - sh.ox; ga[j * 3 + 1] = deco.ga[g * 3 + 1] - sh.oy; ga[j * 3 + 2] = deco.ga[g * 3 + 2] - sh.oz;
+    });
+    sh.deco = { p, c, m, ge, ga, ng: L.length, hide: false, round: deco.round, rc: deco.round ? [deco.rc[0] - sh.ox, deco.rc[1] - sh.oy, deco.rc[2] - sh.oz] : null };
+  }
+}
+
+/** Does the hull draw its own faces? (not while an uncut shape's decoration covers them all) */
+const hullHidden = (shape) => !!(shape.deco && shape.deco.hide && !shape.k);
+
+/** Render vertex count of a shape (hull faces + the decoration triangles that fit the slot). */
+export function renderVerts(shape) {
+  const t = hullHidden(shape) ? 0 : shape.t;
+  return (t + (shape.deco ? Math.min(shape.deco.m, SLOT_TRIS - t) : 0)) * 3;
+}
+
 // ------------------------------------------------------------------ render data
 /**
- * Write non-indexed triangle data (flat normals) for a shape into pos/nrm/col (Float32Arrays, >= t*9 each).
+ * Write non-indexed triangle data (flat normals) for a shape into pos/nrm/col (Float32Arrays, >= renderVerts * 3 each).
  * Outer faces get colour factor (1,1,1); faces lying on one of the shape's cut planes get (cr, cg, cb)
- * (= cutColor / baseColor, so instance colour x factor = cut colour). Returns the vertex count.
+ * (= cutColor / baseColor, so instance colour x factor = cut colour). Decoration triangles follow with their own
+ * colour factors and normals of length DECO_NORMAL (the shader's "not a cut face" flag). Returns the vertex count.
  */
 export function writeRender(shape, cr, cg, cb, pos, nrm, col) {
-  const { pts, tris, t, cuts, k } = shape;
+  const { pts, tris, cuts, k } = shape;
+  const t = hullHidden(shape) ? 0 : shape.t;
   let v = 0;
   for (let f = 0; f < t; f++) {
     const a = tris[f * 3] * 3, b = tris[f * 3 + 1] * 3, c = tris[f * 3 + 2] * 3;
@@ -536,14 +646,40 @@ export function writeRender(shape, cr, cg, cb, pos, nrm, col) {
       v++;
     }
   }
+  const deco = shape.deco;
+  if (deco) {
+    const m = Math.min(deco.m, SLOT_TRIS - t), P = deco.p, C = deco.c, rk = deco.round, rc = deco.rc;
+    for (let f = 0; f < m; f++) {
+      const a = f * 9;
+      const ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2];
+      const wx = P[a + 6] - P[a], wy = P[a + 7] - P[a + 1], wz = P[a + 8] - P[a + 2];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nx /= l; ny /= l; nz /= l;
+      for (let s = 0; s < 3; s++) {
+        const q = a + s * 3;
+        pos[v * 3] = P[q]; pos[v * 3 + 1] = P[q + 1]; pos[v * 3 + 2] = P[q + 2];
+        let vx = nx, vy = ny, vz = nz;
+        if (rk > 0) {                                      // rounded shading: lean toward the direction from the centre
+          const dx = P[q] - rc[0], dy = P[q + 1] - rc[1], dz = P[q + 2] - rc[2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+          vx += (dx / dl - nx) * rk; vy += (dy / dl - ny) * rk; vz += (dz / dl - nz) * rk;
+          const vl = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+          vx /= vl; vy /= vl; vz /= vl;
+        }
+        nrm[v * 3] = vx * DECO_NORMAL; nrm[v * 3 + 1] = vy * DECO_NORMAL; nrm[v * 3 + 2] = vz * DECO_NORMAL;
+        if (C) { col[v * 3] = C[q]; col[v * 3 + 1] = C[q + 1]; col[v * 3 + 2] = C[q + 2]; } else { col[v * 3] = 1; col[v * 3 + 1] = 1; col[v * 3 + 2] = 1; }
+        v++;
+      }
+    }
+  }
   return v;
 }
 
 /** Number of render triangles that lie on cut planes (diagnostics/tests). */
 export function countCutFaces(shape) {
-  const n = shape.t * 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  writeRender(shape, 2, 2, 2, pos, nrm, col);
+  const n = Math.max(shape.t * 3, renderVerts(shape)), pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const v = writeRender(shape, 2, 2, 2, pos, nrm, col);
   let c = 0;
-  for (let i = 0; i < shape.t; i++) if (col[i * 9] === 2) c++;
+  for (let i = 0; i < v / 3; i++) if (col[i * 9] === 2 && Math.abs(nrm[i * 9] ** 2 + nrm[i * 9 + 1] ** 2 + nrm[i * 9 + 2] ** 2 - 1) < 0.01) c++;
   return c;
 }

@@ -10,6 +10,11 @@ export const PATTERN = {
   ICE: 8, CRYSTAL: 9, LEAVES: 10, EARTH: 11, BONE: 12, IRON: 13,
   // roof coverings: courses along piece x, +z down the slope, +y = weather side (see buildings.js roofAndGables)
   TILE: 14, SHINGLE: 15, REED: 16,
+  // per-piece overrides (spawn option `pattern`; a cut / shattered child inherits its parent's): the piece keeps its
+  // material (physics, sound, fire), only the drawn surface changes
+  BARK: 17,      // on wood: furrowed bark around the piece's local Y axis, end grain rings on caps and cuts
+  NEEDLES: 18,   // on leaves: conifer boughs
+  ROCK: 19,      // on stone: natural boulder (strata, cracks, moss on top)
 };
 
 const DEFS = {

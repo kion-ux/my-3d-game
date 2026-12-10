@@ -7,8 +7,16 @@
 //     (gap <= 4.5 cm, area >= 30 cm^2) with a piece that is (transitively) held up;
 //   - edge / line contacts do not count, so tilted parts either lie on a matching sloped face (roof slabs on
 //     gable prisms) or deliberately poke a few centimetres through their support (posts through an awning).
+//
+// Render detail that costs no body (see the helpers at the bottom): per-piece shader patterns (PAT ids, opts.pattern)
+// and render-only decoration triangles on hull pieces (Deco: leaf tufts, limbs, root flares, bough tips, scallops).
 import * as THREE from 'three';
 import { makeRng, TAU } from '../../core/math.js';
+import { hull as convexHull, MAX_POINTS, SLOT_TRIS } from '../../destruct/Convex.js';
+import { PATTERN } from '../../destruct/materials.js';
+
+/** Procedural surface pattern ids (opts.pattern of Builder.box / Builder.hull overrides the material's own). */
+export const PAT = PATTERN;
 
 /** Detail level per quality tier (piece granularity; the outer shapes stay the same on every tier). */
 export const DETAIL = { low: 0, quest: 1, high: 2 };
@@ -83,13 +91,13 @@ export class Builder {
     return _c.lerp(_c2.setHex(hex2), k);
   }
 
-  /** Box centred on local (x, y, z) with full extents (sx, sy, sz); rot = optional local quaternion. */
-  box(x, y, z, sx, sy, sz, mat, color = null, rot = null) {
+  /** Box centred on local (x, y, z) with full extents (sx, sy, sz); rot = optional local quaternion; pattern = PAT id override. */
+  box(x, y, z, sx, sy, sz, mat, color = null, rot = null, pattern = undefined) {
     _p.set(x, y, z).applyQuaternion(this.q).add(this.origin);
     _q.copy(this.q);
     if (rot) _q.multiply(rot);
     _s.set(sx, sy, sz);
-    const p = this.P.spawnBox({ pos: _p, quat: _q, size: _s, material: mat, structure: this.structure, color: color || undefined });
+    const p = this.P.spawnBox({ pos: _p, quat: _q, size: _s, material: mat, structure: this.structure, color: color || undefined, pattern });
     if (p) {
       this.stats.boxes++; p.tag = this.stats.tag;
       if (ANCHORED.has(mat)) {
@@ -122,10 +130,14 @@ export class Builder {
     return p;
   }
 
-  /** Convex piece from local-frame points (flat xyz list). */
-  hull(pts, mat, color = null) {
+  /**
+   * Convex piece from local-frame points (flat xyz list).
+   * opts: { pattern (PAT id override), deco (a Deco: render-only triangles in the same local frame) }
+   */
+  hull(pts, mat, color = null, opts = null) {
     const arr = pts instanceof Float32Array ? pts : new Float32Array(pts);
-    const p = this.P.spawnConvex({ points: arr, pos: this.origin, quat: this.q, material: mat, static: true, structure: this.structure, color: color || undefined });
+    const deco = opts && opts.deco ? opts.deco.spec() : undefined;
+    const p = this.P.spawnConvex({ points: arr, pos: this.origin, quat: this.q, material: mat, static: true, structure: this.structure, color: color || undefined, pattern: opts ? opts.pattern : undefined, deco });
     if (p) { this.stats.hulls++; p.tag = this.stats.tag; } else this.stats.failed++;
     return p;
   }
@@ -227,4 +239,109 @@ export function runs(u0, u1, len, gaps = null, stagger = 0) {
     }
   }
   return out;
+}
+
+// ------------------------------------------------------------------ render-only decoration (no body, no draw call)
+
+/** Deterministic 0..1 hash (decoration jitter must not draw from the builder's rng: the tiers would diverge). */
+export const h01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+/**
+ * Decoration triangles of one hull piece, in the builder's local frame (pass as opts.deco to Builder.hull). Triangles
+ * are grouped (one tuft, one limb...): a group stays whole when the piece is cut and follows the half that holds its
+ * anchor point. Colour factors multiply the piece colour (1 = the piece colour; > 1 allowed).
+ */
+export class Deco {
+  constructor() { this.p = []; this.c = []; this.ge = []; this.ga = []; this.hide = false; this.round = 0; this.rc = null; this._open = false; }
+  /** Rounded shading: blend the flat normals by k (0..1) toward the direction from (x, y, z). */
+  rounded(k, x, y, z) { this.round = k; this.rc = [x, y, z]; return this; }
+  get tris() { return this.p.length / 9; }
+  /** Triangles still free in a render slot next to a hull of `hullTris` faces. */
+  room(hullTris) { return SLOT_TRIS - (this.hide ? 0 : hullTris) - this.tris; }
+  /** Start a group anchored at (x, y, z): the point of the hull it grows from. */
+  group(x, y, z) { this.end(); this.ga.push(x, y, z); this._open = true; return this; }
+  end() { if (this._open) { this.ge.push(this.p.length / 9); this._open = false; } return this; }
+  /** Triangle a b c ([x, y, z] each, counter-clockwise seen from outside); k = colour factor (number or [r, g, b]) per vertex. */
+  tri(a, b, c, ka = 1, kb = ka, kc = ka) {
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    for (const k of [ka, kb, kc]) { if (typeof k === 'number') this.c.push(k, k, k); else this.c.push(k[0], k[1], k[2]); }
+    return this;
+  }
+  /** Triangle wound so that it faces away from the point `inside`. */
+  triOut(a, b, c, inside, ka = 1, kb = ka, kc = ka) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const d = nx * (a[0] - inside[0]) + ny * (a[1] - inside[1]) + nz * (a[2] - inside[2]);
+    return d >= 0 ? this.tri(a, b, c, ka, kb, kc) : this.tri(a, c, b, ka, kc, kb);
+  }
+  spec() { this.end(); return this.p.length >= 9 ? { p: this.p, c: this.c, ge: this.ge, ga: this.ga, hide: this.hide, round: this.round, rc: this.rc } : null; }
+}
+
+/** Convex hull of a flat point list, capped to the piece point limit: { pts, n, tris, t } in the same frame (or null). */
+export function hullOf(pts) {
+  const h = convexHull(pts, (pts.length / 3) | 0);
+  return h && h.n <= MAX_POINTS ? h : null;
+}
+
+/**
+ * Leaf tufts: one pointed tuft on every face of hull h (from hullOf), covering it completely (deco.hide), so a smooth
+ * lump turns into a ragged leaf mass with a dark core and light tips. o: { out (tip height as a fraction of the face
+ * size), droop (the tip slides down the face: overlapping, drooping sprays), jit, seed, dark, light (colour factors) }
+ */
+export function tufts(D, h, o = {}) {
+  const P = h.pts, out = o.out ?? 0.32, droop = o.droop ?? 0.25, jit = o.jit ?? 0.2, seed = o.seed ?? 1;
+  const dark = o.dark ?? 0.74, light = o.light ?? 1.2;
+  const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0];
+  if (h.t * 3 > SLOT_TRIS) return D;                         // too many faces for one slot: leave the hull plain
+  for (let f = 0; f < h.t; f++) {
+    const ia = h.tris[f * 3] * 3, ib = h.tris[f * 3 + 1] * 3, ic = h.tris[f * 3 + 2] * 3;
+    for (let k = 0; k < 3; k++) { A[k] = P[ia + k]; B[k] = P[ib + k]; C[k] = P[ic + k]; }
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = C[0] - A[0], wy = C[1] - A[1], wz = C[2] - A[2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const ar = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (ar < 1e-6) continue;
+    nx /= ar; ny /= ar; nz /= ar;
+    const size = Math.sqrt(ar * 0.5) * 1.5;                 // ~ edge length of the face
+    const gx = (A[0] + B[0] + C[0]) / 3, gy = (A[1] + B[1] + C[1]) / 3, gz = (A[2] + B[2] + C[2]) / 3;
+    // down-slope direction in the face plane (zero on a level face)
+    let tx = ny * nx, ty = ny * ny - 1, tz = ny * nz;
+    const r1 = h01(seed + f * 3.1), r2 = h01(seed + f * 7.7 + 2), r3 = h01(seed + f * 5.3 + 4);
+    const hgt = size * out * (0.7 + 0.6 * r1), dr = size * droop * (0.5 + r2);
+    const jx = (r2 - 0.5) * jit * size, jz = (r3 - 0.5) * jit * size;
+    const T = [gx + nx * hgt + tx * dr + jx, gy + ny * hgt + ty * dr, gz + nz * hgt + tz * dr + jz];
+    const lt = light * (0.92 + 0.16 * r3);
+    D.group(gx, gy, gz);
+    D.tri(A, B, T, dark, dark, lt).tri(B, C, T, dark, dark, lt).tri(C, A, T, dark, dark, lt);
+  }
+  // every face carries a tuft: the hull's own faces need not be drawn; shade the mass as one rounded volume
+  let cx = 0, cy = 0, cz = 0;
+  for (let i = 0; i < h.n; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; }
+  D.hide = true;
+  D.rounded(o.round ?? 0.5, cx / h.n, cy / h.n - (o.sink ?? 0), cz / h.n);
+  return D.end();
+}
+
+/** Perpendicular unit frame of direction (dx, dy, dz): returns [u, v] with v = d x u. */
+function perp(dx, dy, dz) {
+  const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+  let ux, uy, uz;
+  if (Math.abs(dy) < 0.9) { ux = dz; uy = 0; uz = -dx; } else { ux = 0; uy = -dz; uz = dy; }
+  const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+  return [[ux, uy, uz], [dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux]];
+}
+
+/**
+ * Tapered n-sided limb from a (radius ra) to b (radius rb; < 1 cm: a point). No end caps (the base sits in its
+ * hull, the tip in the leaves). Appends 2n triangles (n when pointed) to the current group of D.
+ */
+export function limb(D, a, b, ra, rb, n = 3, ka = 1, kb = ka, ph = 0) {
+  const [u, v] = perp(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const ring = (c, r, i) => { const t = ph + (i * TAU) / n, cs = Math.cos(t) * r, sn = Math.sin(t) * r; return [c[0] + u[0] * cs + v[0] * sn, c[1] + u[1] * cs + v[1] * sn, c[2] + u[2] * cs + v[2] * sn]; };
+  for (let i = 0; i < n; i++) {
+    const a0 = ring(a, ra, i), a1 = ring(a, ra, i + 1);
+    if (rb < 0.01) { D.tri(a0, a1, b, ka, ka, kb); continue; }
+    const b0 = ring(b, rb, i), b1 = ring(b, rb, i + 1);
+    D.tri(a0, a1, b0, ka, ka, kb).tri(a1, b1, b0, ka, kb, kb);
+  }
+  return D;
 }

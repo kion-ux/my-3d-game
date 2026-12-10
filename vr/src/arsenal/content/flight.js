@@ -10,11 +10,18 @@
 //     minimum air speed. On desktop this is the only way to hover with the wings (the spec's "hand pulled in").
 //   - desktop witch_broom: 14 m/s, 20 m/s with Shift (the spec gives no desktop numbers).
 //   - a look / hand within ~3 degrees of the horizon flies level (helper `level`), so long crossings hold their height.
-//   - sky_wings eases at 3/s (the spec gives no rate).
+//   - sky_wings eases at 3/s (the spec gives no rate). Above ~2.5 m/s both TURN the travel direction (speed kept
+//     through a turn; sky_wings at most 2.4 rad/s, witch_broom 1.4 rad/s) instead of easing the velocity vector, so a
+//     sharp turn does not bleed the speed away.
+//   - level flight skims 1.2 m over the ground (helper `skim`): a level take-off rises off the ground and follows it.
+//   - the feather-fall after the release lasts until landing (3 / 2.5 s at 3 m/s as specified, then at most 8 m/s):
+//     a release at the 45 m ceiling never ends in fall damage.
+//   - the ceiling is 45 m above the highest ground within 22 m (eased down), so flying off a cliff does not dive.
 //   - witch_broom steers with the hand's aim ray in VR ("fly along the handle": while riding, the handle you see is the
 //     ridden broom, which points where you steer); "twist the wrist to bank": the twist since the trigger was pressed
-//     turns the heading up to 0.5 rad to that side. The held broom is carried upright like a staff (a broom whose
-//     handle ran back from the fist through the body would pass through the camera in every dive).
+//     turns the heading up to 0.75 rad to that side and rolls the ridden broom with it. The held broom is carried
+//     upright like a staff (a broom whose handle ran back from the fist through the body would pass through the camera
+//     in every dive).
 import * as THREE from 'three';
 import {
   makeModel, ModelBuilder, modelMaterial, desktop, isLocalPlayer, burst, show, hapticPulse, rollOf,
@@ -591,7 +598,7 @@ const RIDE = {
     v.pitch += (clamp(pitch, -0.5, 0.42) - v.pitch) * damp(6, dt);
     // bank: the rider's (local) or from the travel's turn rate (peers)
     let bank = 0;
-    if (fl) bank = fl.bank;
+    if (fl) bank = fl.bank + 0.45 * (fl.lean || 0);
     else if (hs > 1.5 && dt > 0) {
       const h = Math.atan2(-vel.x, -vel.z);
       v.turn += (clamp(v.hasH ? wrapPi(h - v.head) / dt : 0, -5, 5) - v.turn) * damp(5, dt);
@@ -662,7 +669,7 @@ const RIDE = {
 // ===================================================================================== the defs
 // sky_wings: 14 m/s at full reach, eases at 3/s, hovers (grip / hand pulled in), ram > 8 m/s = 10 impact dmg.
 const WINGS_CFG = flightCfg({
-  maxSpeed: 14, accel: 3, ceiling: 45, hop: 0.8, steer: 'aim', reach: [0.25, 0.6], desktop: { speed: 9, boost: 14 },
+  maxSpeed: 14, accel: 3, turnRate: 2.4, ceiling: 45, hop: 0.8, steer: 'aim', reach: [0.25, 0.6], desktop: { speed: 9, boost: 14 },
   brakeGrip: true, ram: { speed: 8, damage: 10, shove: 7, up: 0.25, radius: 0.9 }, feather: { time: 3, maxFall: 3 },
 });
 const skyWings = {
@@ -687,12 +694,15 @@ const skyWings = {
 function broomSteer(ctx, out) {
   out.copy(ctx.hand.aimDir);
   let tw = wrapPi(rollOf(ctx.hand.quat) - (ctx.state.roll0 || 0));
-  tw = Math.sign(tw) * Math.max(0, Math.abs(tw) - 0.15);
-  if (tw) out.applyAxisAngle(YAXIS, clamp(tw, -0.9, 0.9) * 0.55);       // + roll = right side up = bank / turn left
+  tw = Math.sign(tw) * Math.max(0, Math.abs(tw) - 0.12);
+  tw = clamp(tw, -1, 1);
+  if (tw) out.applyAxisAngle(YAXIS, tw * 0.75);                       // + roll = right side up = bank / turn left
+  const fl = ctx.state.fl;
+  if (fl) fl.lean = tw;                                                // the ridden broom rolls with the wrist
   return out;
 }
 const BROOM_CFG = flightCfg({
-  maxSpeed: 20, accel: 1.6, minAirSpeed: 3, ceiling: 45, hop: 0.8, steer: broomSteer, reach: [0.25, 0.6],
+  maxSpeed: 20, accel: 1.6, turnRate: 1.4, minAirSpeed: 3, ceiling: 45, hop: 0.8, steer: broomSteer, reach: [0.25, 0.6],
   desktop: { speed: 14, boost: 20 }, brakeGrip: true, bankGain: 0.04,
   ram: { speed: 10, damage: 16, shove: 11, up: 0.3, radius: 1.0, slow: 0.5 }, feather: { time: 2.5, maxFall: 3 },
 });

@@ -11,14 +11,21 @@
 //
 // cfg (flightCfg fills the defaults):
 //   maxSpeed 14        m/s at full throttle
-//   accel 3            1/s: the velocity VECTOR eases toward the target at this rate (low = heavy, wide turns)
+//   accel 3            1/s: the speed eases toward the target speed at this rate, and so does the travel direction
+//                      toward the steering direction (low = heavy, wide turns). Above ~2.5 m/s the direction TURNS
+//                      (speed kept through a turn: no slow-down when reversing); slower than that the velocity vector
+//                      simply eases (a hover can back off in any direction)
+//   turnRate 2.4       rad/s: the fastest the travel direction turns (comfort: lateral acceleration <= speed x rate)
 //   minAirSpeed 0      m/s kept along the steering direction while off the ground (> 0: cannot hover)
-//   ceiling 45         m above the TERRAIN UNDER the player (the climb rate fades out over the last metres; above it
+//   ceiling 45         m above the terrain (the highest ground within 22 m, eased down when it falls away, so a
+//                      cliff or a valley does not force a dive; the climb rate fades out over the last metres; above it
 //                      the flight sinks at up to 3 m/s). Nothing world-absolute: WORLD.flightCeiling (optional
 //                      absolute y cap, read at call time) is honoured when the config defines it.
 //   level 0.05         steering dead zone around level flight (sin of the pitch): a look / hand held within ~3° of the
 //                      horizon cruises at a constant height (long crossings do not drift up or down)
 //   hop 0.8            m of take-off hop when started on the ground (0 = none)
+//   skim 1.2           m: level flight (steering inside the `level` band) lifts itself to this height over the terrain,
+//                      so a level take-off rises and cruises over the fields / up the hills instead of scraping (0 = off)
 //   steer 'aim'        VR steering direction: 'aim' (hand.aimDir) | 'grip' (the held model's −Z, i.e. a handle) |
 //                      (ctx, out) => unit Vector3
 //   reach [0.25, 0.6]  VR throttle: hand-to-shoulder distance (m) mapped to 0..1 (scaled with arms.scale)
@@ -31,14 +38,17 @@
 //                      call (flightBounds: terrain.half, else WORLD.size / 2; not finite = unbounded world)
 //   ram null | { speed 8 (m/s needed), damage 10, shove 6 (m/s), up 0.2, radius 0.9, slow 0 (share of speed lost),
 //                lockout 0.7 (s) }
-//   feather { time 3, maxFall 3 } | null   buff after the flight ends in the air (no fall damage while it lasts)
+//   feather { time 3, maxFall 3, lateFall 8, limit 40 } | null   buff after the flight ends in the air: `time` s of
+//                      feather-fall at maxFall m/s, then the fall eases to lateFall m/s; no fall damage, and it lasts
+//                      until the flier lands (at most `limit` s), so a release at the ceiling never ends in a hard landing
 //
 // st (flightState):
 //   flying  between flightStart and flightEnd        active  flightStep steered the local player this frame
 //   vel (Vector3, commanded m/s)   dir (Vector3 unit, steering input)   throttle 0..1   reach (m, VR)
 //   speed (m/s)  speed01 (speed / maxSpeed)  climb (m/s)  accel (m/s², smoothed change of speed)
 //   heading (yaw rad of the horizontal travel; forward = (-sin, 0, -cos))   turn (rad/s, + = to the left)
-//   bank (rad, + = left wing down)   pitch (rad, + = climbing)   alt (m above the terrain)   airborne
+//   bank (rad, + = left wing down)   pitch (rad, + = climbing)   alt (m above the terrain under the player)   airborne
+//   ground (m, the terrain height the ceiling is measured from)
 //   t (s since start)   rams (count)   braking
 //
 // Speeds, measured (tests in the flight scratch scripts): extVel set by Player.setVelocity is applied whole in the next
@@ -56,16 +66,17 @@ import { desktop, isLocalPlayer, motion, lookDir, gripDir, arsenalOf, forEachCom
 import { clamp, clamp01 } from './pure.js';
 
 const _dir = new THREE.Vector3(), _tv = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _u = new THREE.Vector3(), _ax = new THREE.Vector3(), _vl = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _sph = new THREE.Sphere();
 const ZERO = new THREE.Vector3();
-const HOP_T = 0.4;
+const HOP_T = 0.4, CEIL_R = 22, CEIL_D = [1, 0, -1, 0, 0, 1, 0, -1];
 const RAM_X = Object.freeze({ ram: 1, channel: 1 });
 export const wrapPi = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
 const DEFAULTS = {
-  maxSpeed: 14, accel: 3, minAirSpeed: 0, ceiling: 45, level: 0.05, hop: 0.8, steer: 'aim', reach: [0.25, 0.6],
+  maxSpeed: 14, accel: 3, turnRate: 2.4, minAirSpeed: 0, ceiling: 45, level: 0.05, hop: 0.8, skim: 1.2, steer: 'aim', reach: [0.25, 0.6],
   desktop: { speed: 9, boost: 14 }, brakeGrip: false, stick: 1, airControl: 2, bankGain: 0.045, bankMax: 0.6, margin: 3,
-  ram: null, feather: { time: 3, maxFall: 3 },
+  ram: null, feather: { time: 3, maxFall: 3, lateFall: 8, limit: 40 },
 };
 const RAM_DEFAULTS = { speed: 8, damage: 10, shove: 6, up: 0.2, radius: 0.9, slow: 0, lockout: 0.7 };
 
@@ -84,13 +95,13 @@ export function flightState() {
   return {
     flying: false, active: false, vel: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), throttle: 0, reach: 0,
     speed: 0, speed01: 0, climb: 0, accel: 0, heading: 0, turn: 0, bank: 0, pitch: 0, alt: 0, airborne: false,
-    t: 0, rams: 0, braking: false, hop: 0, ramUntil: -1, _hasHeading: false,
+    t: 0, rams: 0, braking: false, hop: 0, ramUntil: -1, ground: null, _hasHeading: false,
   };
 }
 
 /** Begin flying (def.press). The current velocity carries over; a grounded start gets the take-off hop. */
 export function flightStart(ctx, cfg, st) {
-  st.flying = true; st.active = false; st.t = 0; st.hop = 0; st.turn = 0; st.bank = 0; st.accel = 0; st._hasHeading = false;
+  st.flying = true; st.active = false; st.t = 0; st.hop = 0; st.ground = null; st.turn = 0; st.bank = 0; st.accel = 0; st._hasHeading = false;
   st.vel.set(0, 0, 0); st.speed = st.speed01 = 0;
   if (!isLocalPlayer(ctx)) return st;
   const pl = ctx.game.player;
@@ -159,19 +170,35 @@ export function flightStep(ctx, dt, cfg, st) {
     const along = (pl.velocity.x * v.x + pl.velocity.y * v.y + pl.velocity.z * v.z) / sp0;
     if (along < sp0 * 0.45) v.lerp(pl.velocity, 1 - Math.exp(-8 * dt));
   }
-  // ---- ease
-  v.lerp(_tv, 1 - Math.exp(-cfg.accel * dt));
+  // ---- ease: turn the travel direction toward the steering (speed kept), ease the speed; slow = plain vector ease
+  const kE = 1 - Math.exp(-cfg.accel * dt), sp1 = v.length();
+  const wTurn = clamp01((Math.min(sp1, speedT) - 1.5) / 2.5);
+  if (wTurn > 0) {
+    _u.copy(v).multiplyScalar(1 / sp1);
+    const ang = Math.acos(clamp(_u.dot(_dir), -1, 1));
+    if (ang > 1e-5) {
+      _ax.crossVectors(_u, _dir);
+      // straight back: turn around through the horizontal (to the left), never over the top
+      if (_ax.lengthSq() < 1e-10) { _ax.set(0, 1, 0); if (Math.abs(_u.y) > 0.99) _ax.set(1, 0, 0); }
+      _u.applyAxisAngle(_ax.normalize(), Math.min(ang * kE, cfg.turnRate * dt));
+    }
+    _u.multiplyScalar(sp1 + (speedT - sp1) * kE);
+    if (wTurn < 1) { _vl.copy(v).lerp(_tv, kE); v.lerpVectors(_vl, _u, wTurn); } else v.copy(_u);
+  } else v.lerp(_tv, kE);
   if (air && cfg.minAirSpeed > 0) {
     const l = v.length();
     if (l < cfg.minAirSpeed) { if (l > 0.3) v.multiplyScalar(cfg.minAirSpeed / l); else v.copy(_dir).multiplyScalar(cfg.minAirSpeed); }
   }
-  // take-off hop: v0 falling to 0 over HOP_T covers cfg.hop metres
-  if (st.hop > 0) { const v0 = 2 * cfg.hop / HOP_T * (st.hop / HOP_T); if (v.y < v0) v.y = v0; st.hop -= dt; }
   // ---- ceiling above the terrain, map bounds
   const ter = g.terrain, tOk = ter && !ter.__null && typeof ter.heightAt === 'function';
   const p = pl.position;
-  st.alt = tOk ? p.y - ter.heightAt(p.x, p.z) : p.y;
-  let head = cfg.ceiling - st.alt;
+  let gh = tOk ? ter.heightAt(p.x, p.z) : 0;
+  st.alt = p.y - gh;
+  // the ceiling follows the highest ground within CEIL_R m (eased down, at once up): flying off a cliff or over a
+  // valley does not force a dive
+  if (tOk) for (let i = 0; i < 4; i++) { const h = ter.heightAt(p.x + CEIL_D[i * 2] * CEIL_R, p.z + CEIL_D[i * 2 + 1] * CEIL_R); if (h > gh) gh = h; }
+  if (st.ground === null || gh > st.ground) st.ground = gh; else st.ground += (gh - st.ground) * (1 - Math.exp(-0.35 * dt));
+  let head = cfg.ceiling - (p.y - st.ground);
   const cap = WORLD.flightCeiling;                   // optional absolute cap (config), read at call time
   if (typeof cap === 'number' && cap - p.y < head) head = cap - p.y;
   if (v.y > head * 1.5) v.y = Math.max(head * 1.5, -3);
@@ -181,6 +208,11 @@ export function flightStep(ctx, dt, cfg, st) {
     if (v.x > (lim - p.x) * 2) v.x = Math.max((lim - p.x) * 2, -6); else if (-v.x > (lim + p.x) * 2) v.x = Math.min(-(lim + p.x) * 2, 6);
     if (v.z > (lim - p.z) * 2) v.z = Math.max((lim - p.z) * 2, -6); else if (-v.z > (lim + p.z) * 2) v.z = Math.min(-(lim + p.z) * 2, 6);
   }
+  // take-off hop (v0 falling to 0 over HOP_T covers cfg.hop metres) and the skim height (level flight lifts to cfg.skim
+  // m over the ground): added to what is applied only, the steered velocity is not tilted up by them
+  let vy = v.y;
+  if (st.hop > 0) { const v0 = 2 * cfg.hop / HOP_T * (st.hop / HOP_T); if (vy < v0) vy = v0; st.hop -= dt; }
+  if (cfg.skim > 0 && _dir.y === 0 && st.alt < cfg.skim) { const lift = Math.min(4, (cfg.skim - st.alt) * 3); if (vy < lift) vy = lift; }
   // ---- apply through the motion API
   const hs = Math.hypot(v.x, v.z), sp = v.length();
   const mo = motion(ctx);
@@ -188,7 +220,7 @@ export function flightStep(ctx, dt, cfg, st) {
     mo.gravityScale = 0; mo.noFallDamage = true; mo.airControl *= cfg.airControl;
     mo.speedScale *= cfg.stick * clamp01((cfg.maxSpeed - hs) / PLAYER.sprintSpeed);
   }
-  if (!air && v.y <= 0.05) { v.y = 0; pl.setVelocity(v.x, null, v.z); } else pl.setVelocity(v.x, v.y, v.z);
+  if (!air && vy <= 0.05) { v.y = 0; pl.setVelocity(v.x, null, v.z); } else pl.setVelocity(v.x, vy, v.z);
   // ---- kinematics for visuals / sound
   const kS = 1 - Math.exp(-6 * dt);
   st.accel += ((sp - st.speed) / dt - st.accel) * kS;
@@ -232,7 +264,16 @@ export function flightEnd(ctx, cfg, st) {
   if (!was || !isLocalPlayer(ctx)) return;
   const pl = ctx.game.player;
   if (pl.alive === false || pl.grounded || !cfg.feather) return;
-  arsenalOf(ctx.game)?.buffs.add(pl, ctx.def.id, { duration: cfg.feather.time, motion: { maxFall: cfg.feather.maxFall, noFallDamage: true }, color: null });
+  const F = cfg.feather;
+  // per release (not per frame): the buff's own motion record, eased by featherTick
+  arsenalOf(ctx.game)?.buffs.add(pl, ctx.def.id, {
+    duration: Math.max(F.time, F.limit), motion: { maxFall: F.maxFall, noFallDamage: true }, color: null, data: { F }, tick: featherTick,
+  });
+}
+function featherTick(b, dt) {
+  const F = b.data.F, m = b.opts.motion;
+  if (b.t > F.time && m.maxFall < F.lateFall) m.maxFall = Math.min(F.lateFall, m.maxFall + 4 * dt);
+  if (b.t > 0.2 && b.owner.grounded) b.end('landed');
 }
 
 /** Execute side of a ram (payload.extra.ram): damage + shove around the impact point, on every peer. */

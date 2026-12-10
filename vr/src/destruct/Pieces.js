@@ -204,14 +204,15 @@ export class Pieces {
   /**
    * opts: { points (xyz, any frame), pos, quat?, material, static=false, linvel?, angvel?, color?, structure?, hp?,
    *         pattern? (PATTERN id override, inherited by cut / shattered children),
-   *         deco? (render-only decoration triangles in the frame of `points`, see Convex.setDeco) }
+   *         deco? (render-only decoration triangles: a Convex.setDeco spec in the frame of `points`, or a function
+   *         (shape) => spec that derives it from the finished shape) }
    */
   spawnConvex(opts) {
     const pts = opts.points;
     if (!pts || pts.length < 12) return null;
     const shape = CV.makeShape(pts, (pts.length / 3) | 0);
     if (!shape) return null;
-    if (opts.deco) CV.setDeco(shape, opts.deco);
+    if (opts.deco) CV.setDeco(shape, typeof opts.deco === 'function' ? opts.deco(shape) : opts.deco);
     const q = opts.quat || _q.identity();
     rotInto(q, shape.ox, shape.oy, shape.oz, _off, 0);
     _v3.set(opts.pos.x + _off[0], opts.pos.y + _off[1], opts.pos.z + _off[2]);

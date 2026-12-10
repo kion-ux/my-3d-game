@@ -7,7 +7,7 @@
 //   pine   branch stubs on the bare bole, tiers of drooping bough tips around every skirt (star outline)
 //   bush   a clump of tufted lobes with bare twigs poking out;  boulder: faceted rock with small stones at its foot
 import { TAU } from '../../core/math.js';
-import { blob, frustum, Deco, hullOf, tufts, limb, h01, PAT } from './kit.js';
+import { blob, frustum, Deco, tufts, limb, h01, PAT } from './kit.js';
 
 const LEAF = [0x4c8a34, 0x5a9638, 0x3f7f3c, 0x6b9a36, 0x4a8c4a];
 const AUTUMN = [0xc9982e, 0xb9742a, 0xd0a83a];
@@ -46,6 +46,19 @@ function roots(D, n, r0, r1, h, reach, seed, y0 = -0.3) {
   return D.end();
 }
 
+/**
+ * Pull leaf mass m toward the mass p it grows from until the two ellipsoids overlap deeply along their centre line
+ * (the jittered hulls then always share a real contact patch: the support graph needs it).
+ */
+function seat(m, p) {
+  const dx = m.x - p.x, dy = m.y - p.y, dz = m.z - p.z, d = Math.hypot(dx, dy, dz) || 1e-6;
+  const ux = dx / d, uy = dy / d, uz = dz / d;
+  const er = (e) => 1 / Math.sqrt((ux / e.rx) ** 2 + (uy / e.ry) ** 2 + (uz / e.rz) ** 2);
+  const dmax = 0.62 * (er(p) + er(m)) - 0.12;
+  if (d > dmax) { m.x = p.x + ux * dmax; m.y = p.y + uy * dmax; m.z = p.z + uz * dmax; }
+  return m;
+}
+
 /** Broad-leaved tree. o: { scale, autumn } */
 export function buildTree(b, o) {
   const r = b.rng, L = b.detail, s = o.scale ?? r.range(0.85, 1.25);
@@ -55,34 +68,31 @@ export function buildTree(b, o) {
   const la = s * 41.3, lean = 0.07 * s, col = b.col(bark, 0.08).clone();
   const lx = Math.cos(la) * lean, lz = Math.sin(la) * lean;
   const R = r.range(1.7, 2.2) * s, seed = s * 91.7 + th;
-  // ---- crown plan (collidable leaf masses): a core on the trunk top, a cap, a ring of side masses on different
-  // levels and low outer masses hanging from them; every mass overlaps the one it grows from (support)
-  const nRing = [2, 3, 4][L], nLow = [0, 1, 2][L], masses = [];
-  const cy = th + R * 0.5;
-  masses.push({ x: lx, y: cy, z: lz, rx: R * 0.74, ry: R * 0.58, rz: R * 0.74, lvl: 0.5 });
-  masses.push({ x: lx + r.range(-0.2, 0.2) * R, y: th + R * r.range(0.98, 1.1), z: lz + r.range(-0.2, 0.2) * R, rx: R * 0.6, ry: R * 0.44, rz: R * 0.6, lvl: 1 });
+  // ---- crown plan (collidable leaf masses, 3 / 4 / 6 per tier): a core on the trunk top, a cap, side masses on
+  // different levels and a low outer mass hanging from one of them; every mass overlaps the one it grows from (support)
+  const nSide = [2, 2, 3][L], masses = [];
+  masses.push({ x: lx, y: th + R * 0.42, z: lz, rx: R * 0.78, ry: R * 0.6, rz: R * 0.78, lvl: 0.5 });
   const a0 = r() * TAU;
-  for (let i = 0; i < nRing; i++) {
-    const a = a0 + (i / nRing) * TAU + r.range(-0.35, 0.35), d = R * r.range(0.78, 0.98), rr = R * r.range(0.56, 0.72);
-    masses.push({ x: lx + Math.cos(a) * d, y: th + R * r.range(0.18, 0.7), z: lz + Math.sin(a) * d, rx: rr, ry: rr * r.range(0.66, 0.8), rz: rr * r.range(0.85, 1), lvl: 0.45, a, limb: true });
+  if (L > 0) masses.push(seat({ x: lx + Math.cos(a0 + 1.4) * R * 0.3, y: th + R * r.range(1.0, 1.14), z: lz + Math.sin(a0 + 1.4) * R * 0.3, rx: R * 0.62, ry: R * 0.46, rz: R * 0.62, lvl: 1, a: a0 + 1.4, limb: true }, masses[0]));
+  for (let i = 0; i < nSide; i++) {
+    const a = a0 + (i / nSide) * TAU + r.range(-0.4, 0.4), d = R * r.range(0.86, 1.08), rr = R * r.range(0.58, 0.76);
+    const y = th + R * (i % 2 ? r.range(0.5, 0.76) : r.range(0.06, 0.28));
+    masses.push(seat({ x: lx + Math.cos(a) * d, y, z: lz + Math.sin(a) * d, rx: rr, ry: rr * r.range(0.64, 0.8), rz: rr * r.range(0.85, 1), lvl: i % 2 ? 0.6 : 0.3, a, limb: true }, masses[0]));
   }
-  for (let i = 0; i < nLow; i++) {
-    const m = masses[2 + ((i * 2) % nRing)], a = m.a + r.range(-0.5, 0.5), rr = R * r.range(0.36, 0.46);
-    masses.push({ x: m.x + Math.cos(a) * m.rx * 0.72, y: m.y - m.ry * r.range(0.55, 0.8), z: m.z + Math.sin(a) * m.rx * 0.72, rx: rr, ry: rr * 0.72, rz: rr, lvl: 0 });
+  if (L > 1) {
+    const m = masses[2], a = m.a + r.range(-0.5, 0.5), rr = R * r.range(0.4, 0.5);
+    masses.push(seat({ x: m.x + Math.cos(a) * m.rx * 0.8, y: m.y - m.ry * 0.75, z: m.z + Math.sin(a) * m.rx * 0.8, rx: rr, ry: rr * 0.74, rz: rr, lvl: 0 }, m));
   }
-  // ---- trunk: root flare on the first segment, limbs on the last one
+  // ---- trunk: one tapered hull (two on the high tier) carrying the root flares and the limbs that fork into the crown
   b.tag('trunk');
   const top = [th + 0.05, 0.15 * s];
-  const rings = L === 0 ? [[-0.3, 0.27 * s], top]
-    : L === 1 ? [[-0.3, 0.34 * s], [0.5 * s, 0.235 * s], top]
-      : [[-0.3, 0.36 * s], [0.25 * s, 0.27 * s], [0.75 * s, 0.225 * s], [th * 0.6, 0.19 * s], top];
-  const decos = rings.slice(1).map(() => null);
-  const D0 = decos[0] = new Deco();
-  roots(D0, L === 0 ? 4 : 5, rings[0][1], rings[0][1] * 0.8, (L === 0 ? 0.55 : 0.5) * s, 1.75, seed);
-  const DL = decos.length > 1 ? (decos[decos.length - 1] = new Deco()) : D0;
-  const fy = th * 0.78, ft = (fy + 0.3) / (th + 0.35), fork = [lx * ft, fy, lz * ft];
+  const rings = L < 2 ? [[-0.3, 0.29 * s], top] : [[-0.3, 0.33 * s], [0.9 * s, 0.215 * s], top];
+  const decos = rings.slice(1).map(() => new Deco());
+  roots(decos[0], L === 0 ? 4 : 5, rings[0][1], rings[0][1] * 0.86, 0.6 * s, 1.8, seed);
+  const DL = decos[decos.length - 1];
+  const fy = th * 0.76, ft = (fy + 0.3) / (th + 0.35), fork = [lx * ft, fy, lz * ft];
   for (const m of masses) {
-    if (!m.limb || DL.room(14) < 12) continue;
+    if (!m.limb || DL.room(24) < 12) continue;
     // a limb in two bends from the fork into the heart of its leaf mass
     const end = [m.x - Math.cos(m.a) * m.rx * 0.2, m.y - m.ry * 0.25, m.z - Math.sin(m.a) * m.rx * 0.2];
     const k = 0.45, sag = 0.22 * s;
@@ -93,16 +103,16 @@ export function buildTree(b, o) {
   }
   DL.end();
   trunk(b, rings, lx, lz, col, 7, 0.4, decos);
-  // ---- leaf masses: sunlit (lighter, warmer) at the top, deeper green below
+  // ---- leaf masses: sunlit (lighter) at the top, deeper below; each one covered in tufts
   b.tag('leaves');
   masses.forEach((m, i) => {
-    const pts = blob(r, m.x, m.y, m.z, m.rx, m.ry, m.rz, i === 0 ? 10 : 12, 0.24);
+    const pts = blob(r, m.x, m.y, m.z, m.rx, m.ry, m.rz, i === 0 ? 10 : 13, 0.24);
     // the core mass sits like a socket over the trunk top (a flat face contact: the crown's support)
-    if (i === 0) for (let k = 0; k < 4; k++) pts.push(lx + Math.cos(k * TAU / 4) * 0.3 * s, th - 0.3 * s, lz + Math.sin(k * TAU / 4) * 0.3 * s);
-    const h = hullOf(pts);
+    if (i === 0) for (let k = 0; k < 4; k++) pts.push(lx + Math.cos((k * TAU) / 4) * 0.3 * s, th - 0.3 * s, lz + Math.sin((k * TAU) / 4) * 0.3 * s);
     const c = b.col(leaf, 0.07, 0.02);
     c.multiplyScalar(0.84 + 0.26 * m.lvl);
-    b.hull(h ? h.pts : pts, 'leaves', c, h ? { deco: tufts(new Deco(), h, { seed: seed + i * 17.3, out: 0.34, droop: 0.3 }) } : null);
+    // shaded as one soft crown (normals lean away from the crown's heart): light top, dark underside, no hard facets
+    b.hull(pts, 'leaves', c, { deco: (sh, D) => tufts(D, sh, { seed: seed + i * 17.3, out: 0.4, droop: 0.36, round: 0.72, rc: [lx - sh.ox, th + R * 0.35 - sh.oy, lz - sh.oz] }) });
   });
 }
 
@@ -112,13 +122,13 @@ export function buildPine(b, o) {
   const nT = [2, 3, 4][L], H = (3.0 + nT * 1.35) * s, bare = 1.3 * s, hex = r.pick(PINE), seed = s * 63.1;
   b.tag('trunk');
   const top = [H * 0.84, 0.075 * s], col = b.col(0x4a3728, 0.08).clone();
-  const rings = L === 0 ? [[-0.3, 0.2 * s], top] : [[-0.3, 0.26 * s], [0.45 * s, 0.17 * s], top];
+  const rings = L < 2 ? [[-0.3, 0.21 * s], top] : [[-0.3, 0.26 * s], [0.45 * s, 0.17 * s], top];
   const decos = rings.slice(1).map(() => new Deco());
-  roots(decos[0], 4, rings[0][1], rings[0][1] * 0.82, 0.4 * s, 1.6, seed);
+  roots(decos[0], 4, rings[0][1], rings[0][1] * 0.86, 0.45 * s, 1.7, seed);
   // snapped-off branch stubs on the bare bole
   const DS = decos[decos.length - 1];
   for (let i = 0; i < (L === 0 ? 2 : 4); i++) {
-    const a = seed + i * 2.4, y = (0.55 + 0.2 * i + 0.1 * h01(seed + i)) * s, rad = 0.15 * s, len = (0.22 + 0.2 * h01(seed + i * 3)) * s;
+    const a = seed + i * 2.4, y = (0.55 + 0.2 * i + 0.1 * h01(seed + i)) * s, rad = 0.16 * s, len = (0.22 + 0.2 * h01(seed + i * 3)) * s;
     const p0 = [Math.cos(a) * rad * 0.6, y, Math.sin(a) * rad * 0.6], p1 = [Math.cos(a) * (rad + len), y + len * 0.35, Math.sin(a) * (rad + len)];
     DS.group(p0[0], p0[1], p0[2]);
     limb(DS, p0, p1, 0.04 * s, 0, 3, 0.9, 0.75, a);
@@ -171,6 +181,6 @@ export function buildBush(b, o) {
   const r = b.rng, s = o.scale ?? r.range(0.7, 1.1);
   b.tag('bush');
   const col = b.col(r.pick(LEAF), 0.1, 0.03);
-  const pts = blob(r, 0, 0.45 * s, 0, 0.9 * s, 0.6 * s, 0.8 * s, 12, 0.2, 0.7), h = hullOf(pts);
-  b.hull(h ? h.pts : pts, 'leaves', col, h ? { deco: tufts(new Deco(), h, { seed: s * 37.7, out: 0.4, droop: 0.15, sink: 0.3 * s }) } : null);
+  const pts = blob(r, 0, 0.45 * s, 0, 0.9 * s, 0.6 * s, 0.8 * s, 12, 0.2, 0.7);
+  b.hull(pts, 'leaves', col, { deco: (sh, D) => tufts(D, sh, { seed: s * 37.7, out: 0.4, droop: 0.15, sink: 0.3 * s }) });
 }

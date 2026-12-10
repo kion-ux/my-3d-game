@@ -12,7 +12,7 @@
 // and render-only decoration triangles on hull pieces (Deco: leaf tufts, limbs, root flares, bough tips, scallops).
 import * as THREE from 'three';
 import { makeRng, TAU } from '../../core/math.js';
-import { hull as convexHull, MAX_POINTS, SLOT_TRIS } from '../../destruct/Convex.js';
+import { SLOT_TRIS } from '../../destruct/Convex.js';
 import { PATTERN } from '../../destruct/materials.js';
 
 /** Procedural surface pattern ids (opts.pattern of Builder.box / Builder.hull overrides the material's own). */
@@ -132,11 +132,14 @@ export class Builder {
 
   /**
    * Convex piece from local-frame points (flat xyz list).
-   * opts: { pattern (PAT id override), deco (a Deco: render-only triangles in the same local frame) }
+   * opts: { pattern (PAT id override), deco: render-only triangles - a Deco filled in this builder's local frame, or
+   *         a function (shape, D) that fills Deco D in the finished shape's own frame (from shape.pts / shape.tris;
+   *         shape.ox / oy / oz = where that frame sits in the builder's) }
    */
   hull(pts, mat, color = null, opts = null) {
     const arr = pts instanceof Float32Array ? pts : new Float32Array(pts);
-    const deco = opts && opts.deco ? opts.deco.spec() : undefined;
+    const od = opts && opts.deco;
+    const deco = !od ? undefined : typeof od === 'function' ? (shape) => { const D = new Deco(); od(shape, D); const sp = D.spec(); if (sp) sp.local = true; return sp; } : od.spec();
     const p = this.P.spawnConvex({ points: arr, pos: this.origin, quat: this.q, material: mat, static: true, structure: this.structure, color: color || undefined, pattern: opts ? opts.pattern : undefined, deco });
     if (p) { this.stats.hulls++; p.tag = this.stats.tag; } else this.stats.failed++;
     return p;
@@ -277,16 +280,12 @@ export class Deco {
   spec() { this.end(); return this.p.length >= 9 ? { p: this.p, c: this.c, ge: this.ge, ga: this.ga, hide: this.hide, round: this.round, rc: this.rc } : null; }
 }
 
-/** Convex hull of a flat point list, capped to the piece point limit: { pts, n, tris, t } in the same frame (or null). */
-export function hullOf(pts) {
-  const h = convexHull(pts, (pts.length / 3) | 0);
-  return h && h.n <= MAX_POINTS ? h : null;
-}
-
 /**
- * Leaf tufts: one pointed tuft on every face of hull h (from hullOf), covering it completely (deco.hide), so a smooth
- * lump turns into a ragged leaf mass with a dark core and light tips. o: { out (tip height as a fraction of the face
- * size), droop (the tip slides down the face: overlapping, drooping sprays), jit, seed, dark, light (colour factors) }
+ * Leaf tufts: one pointed tuft on every face of hull h ({ pts, n, tris, t }: a finished shape, see Builder.hull's
+ * deco function), covering it completely (deco.hide), so a smooth lump turns into a ragged leaf mass with a dark core
+ * and light tips, shaded as one rounded volume. o: { out (tip height as a fraction of the face size), droop (the tip
+ * slides down the face: overlapping, drooping sprays), jit, seed, dark, light (colour factors), round (0..1: how far the
+ * flat facets are shaded as one rounded volume), rc (its centre in h's frame; default: the hull's centre, lowered by sink) }
  */
 export function tufts(D, h, o = {}) {
   const P = h.pts, out = o.out ?? 0.32, droop = o.droop ?? 0.25, jit = o.jit ?? 0.2, seed = o.seed ?? 1;
@@ -306,7 +305,8 @@ export function tufts(D, h, o = {}) {
     // down-slope direction in the face plane (zero on a level face)
     let tx = ny * nx, ty = ny * ny - 1, tz = ny * nz;
     const r1 = h01(seed + f * 3.1), r2 = h01(seed + f * 7.7 + 2), r3 = h01(seed + f * 5.3 + 4);
-    const hgt = size * out * (0.7 + 0.6 * r1), dr = size * droop * (0.5 + r2);
+    // (undersides stay shallow: no stalactites under a crown)
+    const hgt = size * out * (0.7 + 0.6 * r1) * (ny < -0.2 ? Math.max(0.35, 1 + (ny + 0.2) * 0.9) : 1), dr = size * droop * (0.5 + r2);
     const jx = (r2 - 0.5) * jit * size, jz = (r3 - 0.5) * jit * size;
     const T = [gx + nx * hgt + tx * dr + jx, gy + ny * hgt + ty * dr, gz + nz * hgt + tz * dr + jz];
     const lt = light * (0.92 + 0.16 * r3);
@@ -317,7 +317,8 @@ export function tufts(D, h, o = {}) {
   let cx = 0, cy = 0, cz = 0;
   for (let i = 0; i < h.n; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; }
   D.hide = true;
-  D.rounded(o.round ?? 0.5, cx / h.n, cy / h.n - (o.sink ?? 0), cz / h.n);
+  if (o.rc) D.rounded(o.round ?? 0.5, o.rc[0], o.rc[1], o.rc[2]);
+  else D.rounded(o.round ?? 0.5, cx / h.n, cy / h.n - (o.sink ?? 0), cz / h.n);
   return D.end();
 }
 

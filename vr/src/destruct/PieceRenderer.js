@@ -128,6 +128,19 @@ vec3 pCells(vec2 p) {
   d1 = sqrt(d1);
   return vec3(d1, sqrt(d2) - d1, id);
 }
+// leaf cells: x = F2 - F1 (0 on a leaf's outline), y = the leaf's random id, z = offset below (+) / above (-) the leaf's centre
+vec3 pLeaf(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0, id = 0.0, ry = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    float hx = pHash(vec3(i + g, 1.7));
+    vec2 r = g + vec2(hx, pHash(vec3(i + g, 5.3))) - f;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; id = hx; ry = r.y; } else if (d < d2) d2 = d;
+  }
+  return vec3(sqrt(d2) - sqrt(d1), id, ry);
+}
 `;
 // Roof coverings (TILE 14, SHINGLE 15, REED 16) use the convention of the roof blueprints: courses run along pattern x,
 // +z points DOWN the slope (z = -distance up from the drip edge when anchored), +y is the weather side. The course
@@ -268,19 +281,20 @@ float pHgt = 0.0;                                           // surface relief (m
     aoK = 0.0;
   } else if (pat < 9.5) {                                   // crystal: facet sparkle
     shade = 0.85 + 0.45 * pow(pNoise(lp * 7.0), 3.0);
-  } else if (pat < 10.5) {                                  // leaves: overlapping leaves (hanging cells), light dapples over them
+  } else if (pat < 10.5) {                                  // leaves: irregular overlapping leaves (hanging cells) + sun dapples
     vec2 uv = abs(nl.y) > 0.6 ? lp.xz : (abs(nl.x) > abs(nl.z) ? lp.zy : lp.xy);
-    uv = (uv + 0.05 * vec2(pNoise(lp * 3.1), pNoise(lp * 3.1 + 9.0))) * vec2(10.5, 6.5);
-    vec3 c = pCells(uv);
-    float det = 1.0 - smoothstep(0.35, 1.1, fwidth(uv.x) + fwidth(uv.y));    // single leaves go sub-pixel far away
-    float n = pNoise(lp * 1.5);
-    float dap = smoothstep(0.3, 0.75, n);                                    // patches of sunlit / shaded sprays
-    float edge = smoothstep(0.0, 0.14, c.y);
-    shade = mix(1.0, (0.8 + 0.2 * edge) * (0.82 + 0.36 * c.z), det) * (0.74 + 0.36 * dap);
-    base = mix(base, base * vec3(1.24, 1.14, 0.62), (0.25 + 0.75 * det * smoothstep(0.5, 0.95, c.z)) * dap * 0.55);
-    base = mix(base, base * vec3(0.7, 0.92, 0.98), (1.0 - dap) * 0.45);
+    uv = (uv + 0.05 * vec2(pNoise(lp * 2.6), pNoise(lp * 2.6 + 9.0))) * vec2(8.2, 5.4);
+    float n = pNoise(lp * 1.3);
+    float dap = smoothstep(0.3, 0.72, n);                   // patches of sunlit / shaded foliage
+    float det = 1.0 - smoothstep(0.3, 0.95, fwidth(uv.x) + fwidth(uv.y));    // single leaves go sub-pixel far away
+    vec3 c = pLeaf(uv);
+    float w = clamp(0.5 + 0.9 * c.z, 0.0, 1.0);             // lit hanging tip (1) .. the root under the leaf above (0)
+    float rim = smoothstep(0.0, 0.26, c.x);
+    shade = mix(0.9, (0.68 + 0.4 * w) * (0.89 + 0.11 * rim) * (0.86 + 0.28 * c.y), det) * (0.78 + 0.32 * dap);
+    base = mix(base, base * vec3(1.26, 1.14, 0.6), (0.25 + 0.75 * det * smoothstep(0.55, 0.95, c.y)) * dap * 0.5);
+    base = mix(base, base * vec3(0.7, 0.9, 0.98), max(det * smoothstep(0.4, 0.1, c.y), 1.0 - dap) * 0.4);
     shade *= 0.82 + 0.18 * smoothstep(-0.7, 0.5, vPUp);
-    pHgt = 0.012 * det * edge * c.z + 0.05 * n;
+    pHgt = 0.006 * det * w * rim + 0.04 * n;
     if (cutFace) { shade = 0.8 + 0.3 * pNoise(lp * 14.0); pHgt = 0.0; }
   } else if (pat < 11.5) {                                  // earth: clumps
     shade = 0.78 + 0.38 * pNoise(lp * 4.0);

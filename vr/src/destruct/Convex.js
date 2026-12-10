@@ -525,14 +525,16 @@ const DECO_TOL = 0.06;                             // m: an anchor this far outs
 /**
  * Attach decoration to a shape. spec: { p (flat xyz, 9 per triangle, CCW = outward), c? (flat rgb per vertex),
  * ge? (group end indices; default: one group), ga? (anchors xyz per group; default: the group's centroid), hide?,
- * round? (0..1) + rc? ([x, y, z] centre of the rounded shading) }
- * given in the frame the shape was BUILT from (the same frame as makeShape's points). Returns the shape.
+ * round? (0..1) + rc? ([x, y, z] centre of the rounded shading), local? }
+ * given in the frame the shape was BUILT from (the same frame as makeShape's points), or - with local: true - in the
+ * shape's own centred frame (decoration derived from shape.pts / shape.tris). Returns the shape.
  */
 export function setDeco(shape, spec) {
   if (!shape || !spec || !spec.p || spec.p.length < 9) return shape;
   const m = (spec.p.length / 9) | 0;
   const p = new Float32Array(m * 9);
-  for (let i = 0; i < m * 3; i++) { p[i * 3] = spec.p[i * 3] - shape.ox; p[i * 3 + 1] = spec.p[i * 3 + 1] - shape.oy; p[i * 3 + 2] = spec.p[i * 3 + 2] - shape.oz; }
+  const ox = spec.local ? 0 : shape.ox, oy = spec.local ? 0 : shape.oy, oz = spec.local ? 0 : shape.oz;
+  for (let i = 0; i < m * 3; i++) { p[i * 3] = spec.p[i * 3] - ox; p[i * 3 + 1] = spec.p[i * 3 + 1] - oy; p[i * 3 + 2] = spec.p[i * 3 + 2] - oz; }
   let c = null;
   if (spec.c && spec.c.length >= m * 9) { c = new Float32Array(m * 9); for (let i = 0; i < m * 9; i++) c[i] = spec.c[i]; }
   const ng = spec.ge && spec.ge.length ? spec.ge.length : 1;
@@ -541,7 +543,7 @@ export function setDeco(shape, spec) {
     const t1 = Math.min(m, spec.ge && spec.ge.length ? spec.ge[g] : m);
     ge[g] = t1;
     if (spec.ga && spec.ga.length >= (g + 1) * 3) {
-      ga[g * 3] = spec.ga[g * 3] - shape.ox; ga[g * 3 + 1] = spec.ga[g * 3 + 1] - shape.oy; ga[g * 3 + 2] = spec.ga[g * 3 + 2] - shape.oz;
+      ga[g * 3] = spec.ga[g * 3] - ox; ga[g * 3 + 1] = spec.ga[g * 3 + 1] - oy; ga[g * 3 + 2] = spec.ga[g * 3 + 2] - oz;
     } else {
       let x = 0, y = 0, z = 0;
       for (let i = t0 * 3; i < t1 * 3; i++) { x += p[i * 3]; y += p[i * 3 + 1]; z += p[i * 3 + 2]; }
@@ -551,7 +553,7 @@ export function setDeco(shape, spec) {
     t0 = t1;
   }
   const round = spec.round > 0 && spec.rc ? Math.min(1, spec.round) : 0;
-  shape.deco = { p, c, m, ge, ga, ng, hide: !!spec.hide, round, rc: round ? [spec.rc[0] - shape.ox, spec.rc[1] - shape.oy, spec.rc[2] - shape.oz] : null };
+  shape.deco = { p, c, m, ge, ga, ng, hide: !!spec.hide, round, rc: round ? [spec.rc[0] - ox, spec.rc[1] - oy, spec.rc[2] - oz] : null };
   return shape;
 }
 

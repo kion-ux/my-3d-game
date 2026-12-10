@@ -171,7 +171,7 @@ const FANG_MODEL = makeModel((b) => {
   const knot = (t, a) => 1 + 0.16 * Math.exp(-(((t - 0.18) / 0.05) ** 2)) * Math.max(0, Math.cos(a - 1.1)) ** 3 + 0.12 * Math.exp(-(((t - 0.82) / 0.05) ** 2)) * Math.max(0, Math.cos(a + 2)) ** 3;
   b.paint('#d9ceb6', 0, 0.28).tube([[0.002, 0.001, 0.086], [0.001, 0, 0.045], [0, 0, -0.01], [-0.001, 0.001, -0.06], [0, 0.001, -0.088]], [0.0112, 0.0132, 0.0136, 0.0134, 0.0124], 12, { smooth: 2, bump: knot, tipColor: '#e8decb' });
   // leather wrap + rune bands
-  b.paint('#3a4558', 0, 0.22).coil([0, 0, -0.046], [0, 0, 0.05], 8, 0.0141, 0.0023, { sides: 4, squash: 0.6, seg: 8 });
+  b.paint('#46566c', 0, 0.22).coil([0, 0, -0.046], [0, 0, 0.05], 10, 0.0142, 0.0048, { sides: 4, squash: 0.3, seg: 8, tipColor: '#52637a' });
   b.paint('#9fd8ff', 0.95, 0.3);
   for (const z of [-0.055, 0.058]) b.torus(0.0139, 0.0013, [0, 0, z], null, TAU, 18, 4);
   // rune ticks carved between the bands and the ends
@@ -188,25 +188,26 @@ const FANG_MODEL = makeModel((b) => {
   b.paint('#cfd6df', 0, 0.9).lathe([[0.0128, 0], [0.0158, 0.006], [0.0172, 0.012], [0.0205, 0.016], [0.0215, 0.019], [0.017, 0.021]], [0, 0, -0.086], [-Math.PI / 2, 0, 0], 18);
   b.paint('#9fd8ff', 0.8, 0.5).torus(0.0175, 0.0012, [0, 0, -0.098], null, TAU, 20, 4);
   // fur ruff: shards splayed out and back from under the collar rim
-  b.paint('#c7d2df', 0.05, 0.08);
-  for (let i = 0; i < 11; i++) {
-    const a = i / 11 * TAU + 0.1, c = Math.cos(a), s = Math.sin(a), long = i % 2 ? 0.04 : 0.052;
-    b.feather({ length: long, width: 0.019, asym: 0, quill: 0.02, tip: 'point', camber: 0.002, segs: 4, splits: 1, barb: 0.9, serrate: 0.2, stripe: 0.18,
-      tipColor: '#eef4fb', tipGlow: 0.18, at: [c * 0.017, s * 0.017, -0.098], rot: alongNegZ([c, s, 0.55 + 0.1 * (i % 3)]), seed: 21 + i });
+  b.paint('#8e9cae', 0.03, 0.08);
+  for (let i = 0; i < 13; i++) {
+    const a = i / 13 * TAU + 0.1, c = Math.cos(a), s = Math.sin(a), long = i % 2 ? 0.034 : 0.044;
+    b.feather({ length: long, width: 0.012, asym: 0, quill: 0.02, tip: 'point', camber: 0.003, segs: 4, splits: 1, barb: 1.1, serrate: 0.22, stripe: 0.22,
+      tipColor: '#e6eef7', tipGlow: 0.15, at: [c * 0.018, s * 0.018, -0.1], rot: alongNegZ([c * 0.75, s * 0.75, 1]), seed: 21 + i });
   }
   // spirit stone
-  b.paint('#bfe8ff', 1.25, 0.9).oct(0.0135, FANG_FOCUS, [Math.PI / 2, 0.4, 0], [0.85, 1.7, 0.85]);
-  b.paint('#e8f8ff', 1.6, 0.9).oct(0.006, [0, 0, -0.157], [Math.PI / 2, 1.2, 0], [0.8, 1.6, 0.8]);
+  b.paint('#7fc4f0', 0.55, 0.9).cone(0.0125, 0.034, [0, 0, -0.172], [-Math.PI / 2, 0.3, 0], 6).cone(0.0125, 0.02, [0, 0, -0.145], [Math.PI / 2, 0.3, 0], 6);
+  b.paint('#e8f8ff', 1.5, 0.9).oct(0.0055, [0, 0, -0.158], [Math.PI / 2, 1.2, 0], [0.8, 1.8, 0.8]);
   // three great fangs (ivory, curving out then in over the stone) + three lesser ones between
-  const fang = (a, rOut, zMid, rTip, zTip, w, sd) => {
-    const c = Math.cos(a), s = Math.sin(a), tw = 0.012 * sd;
-    const pts = [[c * 0.0155, s * 0.0155, -0.1], [c * (rOut * 0.85) - s * tw * 0.3, s * (rOut * 0.85) + c * tw * 0.3, zMid + 0.025], [c * rOut - s * tw, s * rOut + c * tw, zMid], [c * rTip - s * tw * 1.4, s * rTip + c * tw * 1.4, zTip]];
-    b.tube(pts, (t) => w * (1 - t) ** 0.8 + 0.0006, 6, { smooth: 3, squash: 0.72, tipColor: '#fffaf0' });
+  // (root in the collar, a smooth outward bow, the tip hooking back in: a canine's curve, flattened side to side)
+  const fang = (a, rOut, zMid, rTip, zTip, w) => {
+    const c = Math.cos(a), s = Math.sin(a), r0 = 0.014;
+    const pts = [[c * r0, s * r0, -0.096], [c * (r0 + (rOut - r0) * 0.7), s * (r0 + (rOut - r0) * 0.7), -0.096 + (zMid + 0.096) * 0.45], [c * rOut, s * rOut, zMid], [c * (rOut + rTip) * 0.5, s * (rOut + rTip) * 0.5, zMid + (zTip - zMid) * 0.6], [c * rTip, s * rTip, zTip]];
+    b.tube(pts, (t) => w * Math.pow(1 - t, 0.65) + 0.0005, 7, { smooth: 3, normals: [[c, s, 0], [c, s, 0], [c, s, 0], [c, s, 0], [c, s, 0]], squash: 0.75, tipColor: '#fff8ea' });
   };
-  b.paint('#ece3cc', 0.03, 0.45);
-  for (let i = 0; i < 3; i++) fang(i / 3 * TAU + 0.52, 0.036, -0.15, 0.009, -0.232, 0.0085, 1);
-  b.paint('#e3d8bd', 0.02, 0.4);
-  for (let i = 0; i < 3; i++) fang(i / 3 * TAU + 0.52 + Math.PI / 3, 0.027, -0.128, 0.021, -0.165, 0.0058, -1);
+  b.paint('#e6dcc2', 0.03, 0.5);
+  for (let i = 0; i < 3; i++) fang(i / 3 * TAU + 0.52, 0.031, -0.16, 0.005, -0.238, 0.0098);
+  b.paint('#d9cdb0', 0.02, 0.45);
+  for (let i = 0; i < 3; i++) fang(i / 3 * TAU + 0.52 + Math.PI / 3, 0.025, -0.13, 0.017, -0.163, 0.0064);
   // sinew binding around the fang roots
   b.paint('#7a5a3c', 0, 0.15).coil([0, 0, -0.1], [0, 0, -0.112], 3, 0.0215, 0.0017, { sides: 4, seg: 14 });
   // hanging cords with bone beads and a little fang charm
@@ -224,9 +225,9 @@ const FANG_MODEL = makeModel((b) => {
 // passing through the grip and sweeping forward and down to a flared bell. Covered in rows of overlapping diamond
 // scales that shrink toward the mouthpiece, a ridge of small spines along its outer curve, three bronze bands, a
 // bell rimmed with ivory teeth and lit from inside by an ember glow, and a braided carrying cord.
-const HORN_PATH = [[0, 0.002, 0.118], [0, 0, 0.07], [0, 0, 0.02], [0, 0, -0.03], [0.002, -0.008, -0.09], [0.007, -0.03, -0.15], [0.014, -0.068, -0.198], [0.02, -0.11, -0.222]];
+const HORN_PATH = [[0, 0.002, 0.118], [0, 0, 0.07], [0, 0, 0.02], [0, 0, -0.03], [0.002, -0.006, -0.09], [0.006, -0.022, -0.15], [0.011, -0.047, -0.2], [0.015, -0.075, -0.236]];
 const HORN_R = (t) => 0.0088 + 0.0085 * Math.min(1, t / 0.45) + 0.024 * Math.max(0, (t - 0.45) / 0.55) ** 1.6;
-const HORN_FOCUS = [0.02, -0.112, -0.224];
+const HORN_FOCUS = [0.016, -0.082, -0.245];
 const HORN_MODEL = makeModel((b) => {
   const curve = new THREE.CatmullRomCurve3(HORN_PATH.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
   const P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
@@ -236,7 +237,7 @@ const HORN_MODEL = makeModel((b) => {
   };
   // horn core: dark horn darkening to the bell, faint ridges
   const ridge = (t) => 1 + 0.05 * Math.max(0, Math.sin(t * 60));
-  b.paint('#4b2f26', 0, 0.35).tube(HORN_PATH, HORN_R, 14, { smooth: 4, bump: (t) => ridge(t), tipColor: '#2a1c18' });
+  b.paint('#4b2f26', 0, 0.35).tube(HORN_PATH, HORN_R, 14, { smooth: 4, caps: false, bump: (t) => ridge(t), tipColor: '#2a1c18' });
   // scale mantle: rows of overlapping diamond scales (oct) from the bands to the bell
   const ROWS = 11;
   for (let r = 0; r < ROWS; r++) {
@@ -274,20 +275,23 @@ const HORN_MODEL = makeModel((b) => {
   // the bell: flared horn lip, ember throat inside, ivory teeth on the rim
   frameAt(1);
   const bellRot = alongY([T.x, T.y, T.z]), r0 = HORN_R(1);
-  b.paint('#3a241d', 0, 0.4).lathe([[r0 * 0.95, -0.004], [r0 * 1.04, 0.004], [r0 * 1.16, 0.01], [r0 * 1.34, 0.015], [r0 * 1.42, 0.017], [r0 * 1.36, 0.019]], [P.x, P.y, P.z], bellRot, 20);
-  b.paint('#ff8a3a', 1.35, 0.2).lathe([[r0 * 0.45, -0.03], [r0 * 0.8, -0.012], [r0 * 1.05, 0.006], [r0 * 1.28, 0.0155]], [P.x, P.y, P.z], bellRot, 16);
-  b.paint('#ffd08a', 1.8, 0.2).sphere(r0 * 0.4, [P.x - T.x * 0.018, P.y - T.y * 0.018, P.z - T.z * 0.018], null, 10, 6);
+  // trumpet flare (outside: polished dark horn), its inside glowing like a forge, a bronze lip and ivory teeth
+  const flare = [[0.98, -0.006], [1.04, 0.004], [1.14, 0.011], [1.32, 0.018], [1.58, 0.024], [1.8, 0.0275], [1.9, 0.0295]];
+  b.paint('#3b2419', 0.02, 0.55).lathe(flare.map(([k, y]) => [r0 * k, y]), [P.x, P.y, P.z], bellRot, 22);
+  b.paint('#ff7a2a', 1.15, 0.2).lathe([[r0 * 0.45, -0.004], [r0 * 0.86, 0.005], [r0 * 1.0, 0.011], [r0 * 1.16, 0.018], [r0 * 1.38, 0.024]], [P.x, P.y, P.z], bellRot, 18);
+  b.paint('#ffd08a', 1.7, 0.2).sphere(r0 * 0.55, [P.x + T.x * 0.002, P.y + T.y * 0.002, P.z + T.z * 0.002], [1, 1, 1], 10, 6);
+  b.paint('#b5863f', 0.05, 0.85).torus(r0 * 1.86, 0.0022, [P.x + T.x * 0.0292, P.y + T.y * 0.0292, P.z + T.z * 0.0292], basis([N.x, N.y, N.z], [B.x, B.y, B.z]), TAU, 28, 5);
   b.paint('#efe3c6', 0.04, 0.5);
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * TAU, ca = Math.cos(a), sa = Math.sin(a);
-    const nx = N.x * ca + B.x * sa, ny = N.y * ca + B.y * sa, nz = N.z * ca + B.z * sa, rr = r0 * 1.36;
-    b.cone(0.0026, 0.011, [P.x + nx * rr + T.x * 0.022, P.y + ny * rr + T.y * 0.022, P.z + nz * rr + T.z * 0.022], alongY([T.x + nx * 0.5, T.y + ny * 0.5, T.z + nz * 0.5]), 5);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+    const nx = N.x * ca + B.x * sa, ny = N.y * ca + B.y * sa, nz = N.z * ca + B.z * sa, rr = r0 * 1.9;
+    b.cone(0.0024, 0.009, [P.x + nx * rr + T.x * 0.034, P.y + ny * rr + T.y * 0.034, P.z + nz * rr + T.z * 0.034], alongY([T.x + nx * 0.7, T.y + ny * 0.7, T.z + nz * 0.7]), 5);
   }
   // braided carrying cord from the mouthpiece band to the bell band, hanging under the horn (-Y side)
   frameAt(0.17); const c0 = [P.x, P.y - HORN_R(0.17) - 0.003, P.z];
   frameAt(0.93); const c1 = [P.x, P.y - HORN_R(0.93) - 0.003, P.z];
-  const mid = [(c0[0] + c1[0]) / 2 + 0.012, Math.min(c0[1], c1[1]) - 0.055, (c0[2] + c1[2]) / 2];
-  b.paint('#7a2a22', 0, 0.2).tube([c0, [c0[0] + 0.006, c0[1] - 0.03, c0[2] - 0.03], mid, [c1[0] + 0.006, c1[1] - 0.03, c1[2] + 0.03], c1], 0.0017, 5, { smooth: 4 });
+  const mid = [(c0[0] + c1[0]) / 2 + 0.01, Math.min(c0[1], c1[1]) - 0.022, (c0[2] + c1[2]) / 2];
+  b.paint('#7a2a22', 0, 0.2).tube([c0, [c0[0] + 0.004, c0[1] - 0.014, c0[2] - 0.04], mid, [c1[0] + 0.006, c1[1] - 0.012, c1[2] + 0.035], c1], 0.0017, 5, { smooth: 4 });
   b.paint('#b5863f', 0, 0.85).sphere(0.0045, mid, [1, 1.3, 1], 8, 6);
   b.paint('#ffb070', 0.2, 0.1);
   for (let i = 0; i < 5; i++) b.tube([mid, [mid[0] + (i - 2) * 0.002, mid[1] - 0.016, mid[2] + (i - 2) * 0.0015], [mid[0] + (i - 2) * 0.003, mid[1] - 0.03, mid[2] + (i - 2) * 0.002]], 0.0009, 4, { smooth: 2, tipColor: '#ffd29a' });
@@ -340,7 +344,7 @@ const HELM_MODEL = makeModel((b) => {
     h.paint('#ffe0a0', 1.3, 0.2).sphere(0.012, [0, 0.048, -0.008], [1.6, 0.6, 1], 10, 6);   // inner light behind the slit
     // gilded face ridge + cross bar, brow band with rivets
     h.paint('#d0ad62', 0.03, 0.92).box(0.0034, 0.052, 0.0034, [0, 0.027, -W - 0.003]);
-    h.box(0.03, 0.0028, 0.0028, [0, 0.033, -W - 0.0028]);
+    for (const sx of [-1, 1]) h.oct(0.0018, [sx * 0.007, 0.04, -W - 0.0012], [0, sx * 0.32, 0], [1, 1, 0.6]);
     h.torus(W + 0.0012, 0.0016, [0, 0.0565, 0], [Math.PI / 2, 0, 0], TAU, 24, 4);
     h.torus(W - 0.0006, 0.0014, [0, 0.004, 0], [Math.PI / 2, 0, 0], TAU, 24, 4);
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; h.oct(0.0014, [Math.sin(a) * (W + 0.0024), 0.0605, -Math.cos(a) * (W + 0.0024)], [0, a, 0], [1, 1, 0.7]); }

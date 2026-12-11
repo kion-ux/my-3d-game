@@ -341,7 +341,7 @@ function wingsPose(w, dt, fr, vel, air, want) {
       ox += c * WG.len[i]; oy += sn2 * WG.len[i];
     }
     if (s) u.uPose.value.y = f; else u.uPose.value.x = f;
-    u.uFlap.value[s].set(lerp(-0.14, 0.12, gl) * w.open * w.air, amp, w.phase, 0.5 * amp);
+    u.uFlap.value[s].set(lerp(-0.14, 0.17, gl) * w.open * w.air, amp, w.phase, 0.5 * amp);
   }
   u.uPose.value.z = (0.3 + 0.7 * clamp01(sp / 14)) * w.air; u.uPose.value.w = w.t;
   u.uFade.value = w.fade;
@@ -720,6 +720,7 @@ const skyWings = {
   ...flight({
     cfg: WINGS_CFG, worn: WINGS, takeoff: 'gust',
     sound: { loop: 'frost_loop', volume: [0.08, 0.42], pitch: [0.42, 0.75] },
+    onEquip() { wingsGeometry(); },                                    // built here, not at the first take-off
     onStart(ctx, st) {
       const g = ctx.game, p = g.player;
       if (p.grounded) burst(g, 'dustPuff', p.position, 0.8);
@@ -757,6 +758,7 @@ const witchBroom = {
   ...flight({
     cfg: BROOM_CFG, worn: RIDE, takeoff: 'whoosh',
     sound: { loop: 'frost_loop', volume: [0.1, 0.5], pitch: [0.5, 0.9] },
+    onEquip(ctx) { rideGeometry(ctx.game); },
     onStart(ctx) {
       const g = ctx.game, p = g.player;
       ctx.state.roll0 = desktop(ctx) ? 0 : rollOf(ctx.hand.quat);

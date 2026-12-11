@@ -409,6 +409,7 @@ export function bodyFrame(game, owner, dt = 0) {
 //             visual opened), fl (the local flight state: dir / bank / speed01 / braking ..., null on other peers)
 //   sound     { loop: 'frost_loop', volume: [v0, v1], pitch: [p0, p1] } (local player only; lerped by speed / maxSpeed)
 //   takeoff   one-shot sound name played at the press
+//   onEquip(ctx) (e.g. build the worn visual's geometry ahead of the first take-off)
 //   onStart(ctx, st) onFrame(ctx, dt, st) (while flying) onUpdate(ctx, dt) (every frame, before heldPose)
 //   onEnd(ctx, st) onExecute(ctx, pl) (every other cast, e.g. a breath; pl.extra without fly / ram)
 // Replication: the press casts {fly: 1} and repeats it every WORN_BEAT s while held (heartbeat); the release / cancel /
@@ -488,6 +489,7 @@ export function flight(o = {}) {
       ctx.state.fl = flightState();
       const names = [snd?.loop, o.takeoff, 'punch'].filter(Boolean);
       try { ctx.game.audio?.prewarm?.(names); } catch (e) { /* audio is optional */ }
+      o.onEquip?.(ctx);
     },
     unequip(ctx) { stop(ctx); heldPose(ctx, 0); },
     cancel: stop,

@@ -18,6 +18,8 @@ const PINE = [0x2f5a3c, 0x2a5044, 0x356238, 0x274a3a];
  * Tapered trunk as stacked convex segments: rings [[y, r], ...] from the bottom up (each segment shares its rings
  * with its neighbours: no width step). The axis leans linearly toward (lx, lz) at the top ring. No rng draws: the
  * collidable scatter must come out identical on every quality tier. decos[k] = decoration of segment k (or null).
+ * The bottom segment is rooted (its foot is sunk 0.3 m into the soil): a cut trunk leaves a standing stump that the
+ * falling top and crown cannot knock loose.
  */
 function trunk(b, rings, lx, lz, col, n = 7, ph = 0.4, decos = null) {
   const y0 = rings[0][0], yt = rings[rings.length - 1][0];
@@ -27,11 +29,14 @@ function trunk(b, rings, lx, lz, col, n = 7, ph = 0.4, decos = null) {
       const t = (y - y0) / (yt - y0), cx = lx * t, cz = lz * t;
       for (let i = 0; i < n; i++) { const a = ph + (i * TAU) / n; pts.push(cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad); }
     }
-    b.hull(pts, 'wood', col, { pattern: PAT.BARK, deco: decos ? decos[k] : null });
+    b.hull(pts, 'wood', col, { pattern: PAT.BARK, deco: decos ? decos[k] : null, rooted: k === 0 });
   }
 }
 
-/** Root flares: `n` buttress ridges running from the bole (radius r1 at height h) out to the ground at radius r0 * reach. */
+/**
+ * Root flares: `n` buttress ridges running from the bole (radius r1 at height h) out to the ground at radius r0 * reach.
+ * Anchored at the foot: a low cut leaves them on the stump, clipped flush with its cut face (Convex splitDeco).
+ */
 function roots(D, n, r0, r1, h, reach, seed, y0 = -0.3) {
   for (let i = 0; i < n; i++) {
     const a = seed + (i * TAU) / n + (h01(seed + i * 9.1) - 0.5) * 0.7, w = 0.42 + 0.2 * h01(seed + i * 3.3);

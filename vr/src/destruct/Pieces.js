@@ -28,6 +28,9 @@ const TUNE = {
   supportGap: 0.045,       // m: max gap for two pieces to count as touching
   minContactArea: 0.003,   // m^2: smaller contacts (edges / corners) do not support
   groundTol: 0.15,         // m: bottom this close to terrain = grounded
+  rootDepth: 0.08,         // m: a rooted piece (opts.rooted) whose bottom sits this deep in the soil is held by it
+  rootHold: 6,             // rooted: x contact strength (debris hits never knock it loose, they only dent it)
+  rootBlast: 3,            // rooted: x blast threshold (only a strong blast uproots it)
   refMass: 220,            // kg: material strength / refMass = Δv (m/s) that knocks a ~400 kg piece loose
   maxDv: 28,               // m/s: clamp of velocity change from one impulse
   maxSpin: 18,             // rad/s
@@ -88,6 +91,8 @@ class Piece {
     this.rb = -1; this.ri = -1; this.rs = -1; this.vis = 1;
     // support graph (static pieces)
     this.links = []; this.grounded = false; this.gref = 0; this.anchors = null; this.dependents = null;
+    this.rooted = false;            // set in the soil (a trunk's foot, see TUNE.rootDepth): held by the ground itself
+    this.embed = 0;                 // m: how deep its bottom reaches below the terrain (static, see _computeGround)
     this.aabb = new Float32Array(6);
     this.gx0 = 0; this.gz0 = 0; this.gx1 = -1; this.gz1 = -1;
     // bookkeeping
@@ -194,7 +199,10 @@ export class Pieces {
     return s;
   }
 
-  /** opts: { pos, quat?, size (Vector3 full extents), material, static=true, structure?, color?, hp?, pattern? (PATTERN id override) } */
+  /**
+   * opts: { pos, quat?, size (Vector3 full extents), material, static=true, structure?, color?, hp?, pattern? (PATTERN id override),
+   *         rooted?, like? (a piece whose look the new one takes over: pattern override + pattern frame, rooted; see spawnConvex) }
+   */
   spawnBox(opts) {
     const s = opts.size;
     if (!s || !(s.x > 0.005 && s.y > 0.005 && s.z > 0.005)) return null;
@@ -205,7 +213,10 @@ export class Pieces {
    * opts: { points (xyz, any frame), pos, quat?, material, static=false, linvel?, angvel?, color?, structure?, hp?,
    *         pattern? (PATTERN id override, inherited by cut / shattered children),
    *         deco? (render-only decoration triangles: a Convex.setDeco spec in the frame of `points`, or a function
-   *         (shape) => spec that derives it from the finished shape) }
+   *         (shape) => spec that derives it from the finished shape),
+   *         rooted? (set in the soil: debris hits cannot knock it loose while its foot is embedded, see TUNE.rootDepth),
+   *         like? + likeScale? (re-spawning a piece, e.g. rescaled by k = likeScale from like.shape.pts * k in its own
+   *         frame: the new piece takes over its pattern override, pattern frame, decoration (scaled) and rooted flag) }
    */
   spawnConvex(opts) {
     const pts = opts.points;
@@ -213,6 +224,7 @@ export class Pieces {
     const shape = CV.makeShape(pts, (pts.length / 3) | 0);
     if (!shape) return null;
     if (opts.deco) CV.setDeco(shape, typeof opts.deco === 'function' ? opts.deco(shape) : opts.deco);
+    else if (opts.like && opts.like.shape && opts.like.shape.deco) CV.setDeco(shape, CV.scaledDeco(opts.like.shape.deco, opts.likeScale ?? 1));
     const q = opts.quat || _q.identity();
     rotInto(q, shape.ox, shape.oy, shape.oz, _off, 0);
     _v3.set(opts.pos.x + _off[0], opts.pos.y + _off[1], opts.pos.z + _off[2]);
@@ -244,7 +256,9 @@ export class Pieces {
     }
     const p = new Piece(this, ++this._nextId);
     p.material = mat;
-    p.pat = opts.pattern ?? mat.pattern;
+    const like = opts.like && opts.like.material ? opts.like : null;
+    p.pat = opts.pattern ?? (like ? like.pat : mat.pattern);
+    p.rooted = !!(opts.rooted ?? (like && like.rooted));
     p.shapeKind = kind;
     p.static = isStatic;
     p.position.copy(pos);
@@ -289,6 +303,11 @@ export class Pieces {
     // ---- bookkeeping
     p.listIndex = this.list.length; this.list.push(p);
     if (!r.add(p, isStatic ? 0 : 1)) { this._destroy(p); return null; }
+    if (like && like.patO && r.setPatternOrigin) {
+      // the same pattern frame: a hull rescaled by k about its own centre keeps its pattern axis (bark, staves...)
+      const k = isHull ? opts.likeScale ?? 1 : 1, o = like.patO;
+      r.setPatternOrigin(p, o[0] * k + (isHull ? shape.ox : 0), o[1] * k + (isHull ? shape.oy : 0), o[2] * k + (isHull ? shape.oz : 0));
+    }
     if (isStatic) {
       this._computeAabb(p);
       this._gridInsert(p);
@@ -399,6 +418,9 @@ export class Pieces {
     this._leaveStatic(p);
     if (p.rubble) this._rubble.delete(p);
     p.static = false; p.rubble = false; p.grounded = false;
+    // uprooted: lift the foot out of the soil first (a body starting inside the terrain would sink through it)
+    if (p.rooted && p.embed > 0.02) { p.position.y += p.embed + 0.02; p.body.setTranslation(p.position, false); }
+    p.rooted = false; p.embed = 0;
     p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     p.body.setLinearDamping(0.02); p.body.setAngularDamping(0.12);
     p.collider.setCollisionGroups(p.small ? COLLIDE.small : COLLIDE.debris);
@@ -654,7 +676,7 @@ export class Pieces {
   /** Ground contact: grounded flag + terrain reference height under the piece's bottom points. */
   _computeGround(p) {
     const t = this.game.terrain;
-    if (!t) { p.grounded = false; return; }
+    if (!t) { p.grounded = false; p.embed = 0; return; }
     const n = this._worldPoints(p, _PA);
     let minY = Infinity;
     for (let i = 0; i < n; i++) minY = Math.min(minY, _PA[i * 3 + 1]);
@@ -670,7 +692,11 @@ export class Pieces {
     contact = Math.min(contact, minY - hc);
     p.grounded = contact < TUNE.groundTol;
     p.gref = gref;
+    p.embed = contact < 0 ? -contact : 0;
   }
+
+  /** Held by the soil: a rooted static piece whose foot is still embedded in the terrain (a stump, a tree's trunk). */
+  _isRooted(p) { return p.rooted && p.static && p.grounded && p.embed > TUNE.rootDepth; }
 
   /** Max signed distance of the piece's vertices from plane (n, d): how far it reaches into the + side. */
   _extentAlong(p, nx, ny, nz, d) {
@@ -849,7 +875,7 @@ export class Pieces {
       const mass = p.mass;
       const dvP = impulse * k * (Math.min(mass, mCap) / mass) / (1 + mass / 5000);
       if (p.static) {
-        const th = this._looseDv(p);
+        const th = this._looseDv(p) * (this._isRooted(p) ? TUNE.rootBlast : 1);
         if (breakStatic && dvP > th) {
           _imp.copy(_v2).multiplyScalar(Math.min(dvP, TUNE.maxDv) * mass);
           if (owner) p.thrower = owner;
@@ -981,6 +1007,7 @@ export class Pieces {
     const P0 = pos.clone(), Q0 = quat.clone();
     const origin = point ? point.clone() : P0.clone();
     const wasStatic = p.static, structure = p.structure, thrower = p.thrower, char = p.char, frozen = p.frozen, color = p.color.clone(), pattern = p.pat;
+    const lift = wasStatic && p.rooted ? p.embed : 0;     // a rooted foot bursts out of the soil (no fragment starts inside the terrain)
     const speed = clamp(energy / Math.max(p.mass, 1) * 0.6, 1.2, 7);
     if (wasStatic) this._emitBreak({ piece: p, point: origin.clone() });
     this._destroy(p);
@@ -988,7 +1015,7 @@ export class Pieces {
     const lin = new THREE.Vector3(), ang = { x: 0, y: 0, z: 0 };
     for (const f of frags) {
       rotInto(Q0, f.ox, f.oy, f.oz, _off, 0);
-      const wp = new THREE.Vector3(P0.x + _off[0], P0.y + _off[1], P0.z + _off[2]);
+      const wp = new THREE.Vector3(P0.x + _off[0], P0.y + _off[1] + lift, P0.z + _off[2]);
       lin.copy(wp).sub(origin);
       const l = lin.length() || 1;
       lin.multiplyScalar(speed * (0.6 + Math.random() * 0.6) / l);
@@ -1102,7 +1129,7 @@ export class Pieces {
     const nbs = wasStatic ? p.links.slice() : null;
     const baseArea = wasStatic ? this._bottomArea(p, pMinY) : 0;
     const anchors = wasStatic && p.anchors ? p.anchors.slice() : null;
-    const grounded = p.grounded, structure = p.structure;
+    const grounded = p.grounded, structure = p.structure, rooted = p.rooted;
     const inherit = { thrower: opts.owner || p.thrower, heat: p.heat, burning: p.burning, frozen: p.frozen, char: p.char, wet: p.wet };
     const hpShare = p.hp / p.maxHp, fric = p.material.friction;
     const color = p.color.clone(), pattern = p.pat;
@@ -1155,6 +1182,7 @@ export class Pieces {
           }
         }
         if (grounded) this._computeGround(np);
+        np.rooted = rooted && np.grounded;                  // the stump stays rooted, the severed part does not
         np.supportA = this._bottomArea(np, pMinY);
       }
       const a0 = made[0] && made[0].static ? made[0].supportA : -1, a1 = made[1] && made[1].static ? made[1].supportA : -1;
@@ -1336,13 +1364,15 @@ export class Pieces {
       }
       // ---- hitting a static piece (thrown debris breaks walls)
       if (other && other.kind === 'piece' && other !== p && other.alive && other.static && !(other.combatant && other.combatant.alive)) {
-        const S = this._strength(other);
-        if (imp > S) {
+        const rooted = this._isRooted(other), S = this._strength(other) * (rooted ? TUNE.rootHold : 1);
+        if (imp > S && !rooted) {
           other.thrower = p.thrower || other.thrower;
           _imp.copy(_v).multiplyScalar(imp * 0.5);
           this._knockLoose(other, _imp, p.position, 0);
         } else if (imp > S * 0.12) {
-          this._damage(other, (imp / S) * 45, 'impact', p.position, p.thrower, true);
+          // a falling trunk only dents its own stump: a third of its hp per hit at most
+          const dmg = (imp / S) * 45;
+          this._damage(other, rooted ? Math.min(dmg, other.maxHp * 0.34) : dmg, 'impact', p.position, p.thrower, true);
         }
       }
       // ---- self damage (brittle things shatter on hard landings)

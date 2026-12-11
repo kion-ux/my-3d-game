@@ -513,8 +513,10 @@ export function shatterShape(shape, center, count, rng = Math.random, opts = {})
 // crown's outline, limbs forking from a trunk, root flares, the scallops of an awning. They live in the shape's
 // local frame, move / burn / freeze with the piece (same instance), cost no body and no draw call - only vertices
 // of the piece's render slot. Triangles are organised in GROUPS (one tuft, one limb): a group has an ANCHOR point on
-// the hull; when the shape is cut the group goes, whole, to the half that still holds its anchor (a limb stays on its
-// stump, a tuft overhangs the cut) and is dropped when that part of the hull is gone.
+// the hull; when the shape is cut the group goes to the half that still holds its anchor, clipped at the cut plane
+// (a root flare that reached up the bole ends at the stump's cut face, a tuft is cut flush with the crown), and is
+// dropped when that part of the hull is gone. A half keeps only the groups that fit its render slot WHOLE next to
+// its own (now drawn) hull faces: a slot never shows a group cut off mid-way.
 //   deco: { p: Float32Array (m*9 positions), c: Float32Array (m*9 vertex colour factors) | null, m,
 //           ge: Uint16Array (group end triangle index, exclusive), ga: Float32Array (group anchors xyz), ng,
 //           hide: bool - the decoration covers every hull face (the hull's own faces are not drawn while uncut),
@@ -557,6 +559,17 @@ export function setDeco(shape, spec) {
   return shape;
 }
 
+/**
+ * Decoration spec (for setDeco) of a shape's decoration `deco` scaled by k about the shape's own origin: the
+ * decoration of a shape re-made from that shape's points * k (a rescaled piece keeps its tufts, limbs, pebbles).
+ */
+export function scaledDeco(deco, k = 1) {
+  const p = new Float32Array(deco.m * 9), ga = new Float32Array(deco.ng * 3);
+  for (let i = 0; i < p.length; i++) p[i] = deco.p[i] * k;
+  for (let i = 0; i < ga.length; i++) ga[i] = deco.ga[i] * k;
+  return { p, c: deco.c, ge: deco.ge, ga, hide: deco.hide, round: deco.round, rc: deco.rc ? [deco.rc[0] * k, deco.rc[1] * k, deco.rc[2] * k] : null };
+}
+
 /** How far point (x, y, z) lies outside a shape (<= 0: inside). */
 function outside(shape, x, y, z) {
   const { pts, tris, t } = shape;
@@ -574,43 +587,95 @@ function outside(shape, x, y, z) {
   return far;
 }
 
-/** Hand the groups of a cut shape's decoration to its halves (either may be null). Plane: n·p + d, in the parent's frame. */
-function splitDeco(deco, pos, neg, nx, ny, nz, d) {
-  const lists = [null, null], halves = [pos, neg];
-  for (let g = 0; g < deco.ng; g++) {
-    const ax = deco.ga[g * 3], ay = deco.ga[g * 3 + 1], az = deco.ga[g * 3 + 2];
-    const h = nx * ax + ny * ay + nz * az + d >= 0 ? 0 : 1, sh = halves[h];
-    if (!sh || outside(sh, ax - sh.ox, ay - sh.oy, az - sh.oz) > DECO_TOL) continue;
-    (lists[h] || (lists[h] = [])).push(g);
+// clipping scratch: polygon of a triangle clipped by a plane (<= 4 vertices: xyz + colour factor rgb)
+const _cp = new Float64Array(4 * 6);
+
+/**
+ * Clip decoration triangle i (parent frame) to the side sg * (n·p + d) >= 0; append the 0..2 resulting triangles to
+ * p / c at triangle index w, shifted into the half's frame by -o. Returns the number of triangles written (with
+ * p = null: only counts them).
+ */
+function clipTri(deco, i, nx, ny, nz, d, sg, p, c, w, ox, oy, oz) {
+  const P = deco.p, C = deco.c, a = i * 9;
+  let nv = 0;
+  for (let s = 0; s < 3; s++) {
+    const q = a + s * 3, r = a + ((s + 1) % 3) * 3;
+    const sq = sg * (nx * P[q] + ny * P[q + 1] + nz * P[q + 2] + d), sr = sg * (nx * P[r] + ny * P[r + 1] + nz * P[r + 2] + d);
+    if (sq >= 0) {
+      if (p) { const o = nv * 6; _cp[o] = P[q]; _cp[o + 1] = P[q + 1]; _cp[o + 2] = P[q + 2]; if (C) { _cp[o + 3] = C[q]; _cp[o + 4] = C[q + 1]; _cp[o + 5] = C[q + 2]; } }
+      nv++;
+    }
+    if ((sq > 0 && sr < 0) || (sq < 0 && sr > 0)) {   // the edge crosses the plane: its crossing point
+      if (p) {
+        const u = sq / (sq - sr), o = nv * 6;
+        for (let k = 0; k < 3; k++) _cp[o + k] = P[q + k] + (P[r + k] - P[q + k]) * u;
+        if (C) for (let k = 0; k < 3; k++) _cp[o + 3 + k] = C[q + k] + (C[r + k] - C[q + k]) * u;
+      }
+      nv++;
+    }
   }
+  const nt = nv < 3 ? 0 : nv - 2;
+  if (!p) return nt;
+  for (let t = 0; t < nt; t++, w++) {                  // fan 0, t+1, t+2 (keeps the winding)
+    for (let s = 0; s < 3; s++) {
+      const o = (s === 0 ? 0 : t + s) * 6, v = w * 9 + s * 3;
+      p[v] = _cp[o] - ox; p[v + 1] = _cp[o + 1] - oy; p[v + 2] = _cp[o + 2] - oz;
+      if (c) { c[v] = C ? _cp[o + 3] : 1; c[v + 1] = C ? _cp[o + 4] : 1; c[v + 2] = C ? _cp[o + 5] : 1; }
+    }
+  }
+  return nt;
+}
+
+/**
+ * Hand the groups of a cut shape's decoration to its halves (either may be null). Plane: n·p + d, in the parent's frame.
+ * Each group goes to the half that holds its anchor, clipped to that half's side of the plane; a half keeps the groups
+ * (in order) that fit its render slot whole next to its own hull faces (drawn from now on).
+ */
+function splitDeco(deco, pos, neg, nx, ny, nz, d) {
+  const halves = [pos, neg];
   for (let h = 0; h < 2; h++) {
-    const sh = halves[h], L = lists[h];
-    if (!sh || !L) continue;
-    let m = 0;
-    for (const g of L) m += deco.ge[g] - (g ? deco.ge[g - 1] : 0);
+    const sh = halves[h];
+    if (!sh) continue;
+    const sg = h === 0 ? 1 : -1;
+    let room = SLOT_TRIS - sh.t, m = 0, L = null, N = null;
+    for (let g = 0; g < deco.ng && room > 0; g++) {
+      const ax = deco.ga[g * 3], ay = deco.ga[g * 3 + 1], az = deco.ga[g * 3 + 2];
+      if ((nx * ax + ny * ay + nz * az + d >= 0 ? 0 : 1) !== h || outside(sh, ax - sh.ox, ay - sh.oy, az - sh.oz) > DECO_TOL) continue;
+      let n = 0;
+      for (let i = g ? deco.ge[g - 1] : 0; i < deco.ge[g]; i++) n += clipTri(deco, i, nx, ny, nz, d, sg, null);
+      if (n === 0 || n > room) continue;                 // nothing left on this side / does not fit whole
+      (L || (L = [])).push(g); (N || (N = [])).push(n);
+      m += n; room -= n;
+    }
+    if (!L) continue;
     const p = new Float32Array(m * 9), c = deco.c ? new Float32Array(m * 9) : null;
     const ge = new Uint16Array(L.length), ga = new Float32Array(L.length * 3);
     let w = 0;
     L.forEach((g, j) => {
-      const t0 = g ? deco.ge[g - 1] : 0, t1 = deco.ge[g];
-      for (let i = t0 * 3; i < t1 * 3; i++, w++) {
-        p[w * 3] = deco.p[i * 3] - sh.ox; p[w * 3 + 1] = deco.p[i * 3 + 1] - sh.oy; p[w * 3 + 2] = deco.p[i * 3 + 2] - sh.oz;
-        if (c) { c[w * 3] = deco.c[i * 3]; c[w * 3 + 1] = deco.c[i * 3 + 1]; c[w * 3 + 2] = deco.c[i * 3 + 2]; }
-      }
-      ge[j] = w / 3;
+      for (let i = g ? deco.ge[g - 1] : 0; i < deco.ge[g]; i++) w += clipTri(deco, i, nx, ny, nz, d, sg, p, c, w, sh.ox, sh.oy, sh.oz);
+      ge[j] = w;
       ga[j * 3] = deco.ga[g * 3] - sh.ox; ga[j * 3 + 1] = deco.ga[g * 3 + 1] - sh.oy; ga[j * 3 + 2] = deco.ga[g * 3 + 2] - sh.oz;
     });
-    sh.deco = { p, c, m, ge, ga, ng: L.length, hide: false, round: deco.round, rc: deco.round ? [deco.rc[0] - sh.ox, deco.rc[1] - sh.oy, deco.rc[2] - sh.oz] : null };
+    sh.deco = { p, c, m: w, ge, ga, ng: L.length, hide: false, round: deco.round, rc: deco.round ? [deco.rc[0] - sh.ox, deco.rc[1] - sh.oy, deco.rc[2] - sh.oz] : null };
   }
 }
 
 /** Does the hull draw its own faces? (not while an uncut shape's decoration covers them all) */
 const hullHidden = (shape) => !!(shape.deco && shape.deco.hide && !shape.k);
 
-/** Render vertex count of a shape (hull faces + the decoration triangles that fit the slot). */
+/** Decoration triangles drawn next to t hull faces: whole groups only, as many as fit the render slot. */
+function decoDrawn(deco, t) {
+  const room = SLOT_TRIS - t;
+  if (deco.m <= room) return deco.m;
+  let m = 0;
+  for (let g = 0; g < deco.ng && deco.ge[g] <= room; g++) m = deco.ge[g];
+  return m;
+}
+
+/** Render vertex count of a shape (hull faces + the decoration groups that fit the slot whole). */
 export function renderVerts(shape) {
   const t = hullHidden(shape) ? 0 : shape.t;
-  return (t + (shape.deco ? Math.min(shape.deco.m, SLOT_TRIS - t) : 0)) * 3;
+  return (t + (shape.deco ? decoDrawn(shape.deco, t) : 0)) * 3;
 }
 
 // ------------------------------------------------------------------ render data
@@ -650,7 +715,7 @@ export function writeRender(shape, cr, cg, cb, pos, nrm, col) {
   }
   const deco = shape.deco;
   if (deco) {
-    const m = Math.min(deco.m, SLOT_TRIS - t), P = deco.p, C = deco.c, rk = deco.round, rc = deco.rc;
+    const m = decoDrawn(deco, t), P = deco.p, C = deco.c, rk = deco.round, rc = deco.rc;
     for (let f = 0; f < m; f++) {
       const a = f * 9;
       const ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2];

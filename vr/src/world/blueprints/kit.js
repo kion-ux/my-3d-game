@@ -134,13 +134,14 @@ export class Builder {
    * Convex piece from local-frame points (flat xyz list).
    * opts: { pattern (PAT id override), deco: render-only triangles - a Deco filled in this builder's local frame, or
    *         a function (shape, D) that fills Deco D in the finished shape's own frame (from shape.pts / shape.tris;
-   *         shape.ox / oy / oz = where that frame sits in the builder's) }
+   *         shape.ox / oy / oz = where that frame sits in the builder's),
+   *         rooted: set in the soil (a trunk's foot sunk into the ground: falling debris cannot knock the stump loose) }
    */
   hull(pts, mat, color = null, opts = null) {
     const arr = pts instanceof Float32Array ? pts : new Float32Array(pts);
     const od = opts && opts.deco;
     const deco = !od ? undefined : typeof od === 'function' ? (shape) => { const D = new Deco(); od(shape, D); const sp = D.spec(); if (sp) sp.local = true; return sp; } : od.spec();
-    const p = this.P.spawnConvex({ points: arr, pos: this.origin, quat: this.q, material: mat, static: true, structure: this.structure, color: color || undefined, pattern: opts ? opts.pattern : undefined, deco });
+    const p = this.P.spawnConvex({ points: arr, pos: this.origin, quat: this.q, material: mat, static: true, structure: this.structure, color: color || undefined, pattern: opts ? opts.pattern : undefined, deco, rooted: !!(opts && opts.rooted) });
     if (p) { this.stats.hulls++; p.tag = this.stats.tag; } else this.stats.failed++;
     return p;
   }

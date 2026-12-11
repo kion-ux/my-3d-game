@@ -34,6 +34,7 @@ import { MAT, GLOW } from './ChunkRender.js';
 import { loft, sheet, part, mirrorParts, toY, fan } from './parts.js';
 import { COLLIDE, GROUP, WORLD, groups } from '../core/config.js';
 import { clamp, damp, lerp, smoothstep, wrapPI } from '../core/math.js';
+import { allyTarget, stillPrey } from './allyAI.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2;
 const BODY_Y = 1.05;
@@ -396,6 +397,8 @@ export class Drake extends Actor {
 
   // ------------------------------------------------------------------ AI
   followTarget() { const s = this.summoner; return s && s.alive !== false && !s.disposed ? s : null; }
+  /** Nearest hostile that can be hurt (skips invulnerable players). */
+  findTarget() { return allyTarget(this); }
 
   /** Ground (terrain or water surface) under x, z. */
   _ground(x, z) { const t = this.game.terrain; return t ? Math.max(t.heightAt(x, z), t.waterLevel) : 0; }
@@ -414,7 +417,7 @@ export class Drake extends Actor {
     // committed to its prey (re-picking mid-swoop between two foes at similar range made it chase neither)
     const busy = st === 'swoop' || st === 'breath' || st === 'rake', cur = this.target;
     let tg;
-    if (busy && cur && cur.alive && !cur.noTarget && this.game.isHostile(this, cur)) {
+    if (busy && stillPrey(this, cur)) {
       tg = cur; this.targetDist = Math.hypot(cur.position.x - p.x, cur.position.z - p.z);
     } else tg = this.findTarget();
     if (tg && Math.hypot(tg.position.x - anchor.x, tg.position.z - anchor.z) > LEASH) { tg = this.target = null; }

@@ -16,6 +16,7 @@ import { gen } from './chunks.js';
 import { MAT, GLOW } from './ChunkRender.js';
 import { loft, sheet, part, mirrorParts, toY, aim, lock, fan } from './parts.js';
 import { clamp, damp, lerp, smoothstep, wrapPI } from '../core/math.js';
+import { allyTarget } from './allyAI.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2;
 const CROUCH = 0.3, LUNGE = 0.26, RECOVER = 0.2;
@@ -25,6 +26,11 @@ const BODY_Y = 0.77;
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _f = new THREE.Vector3(), _d = new THREE.Vector3();
 const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const BITE_SLOW = { duration: 1, motion: { speedScale: 0.55 }, color: null };
+/** Targets the jaws cannot reach: flyers well above the ground and above the wolf. */
+function unreachable(c, w) {
+  const ter = w.game.terrain;
+  return !!ter && c.position.y - ter.heightAt(c.position.x, c.position.z) > 2.2 && c.position.y - w.position.y > 1.8;
+}
 
 // ------------------------------------------------------------------ quadruped gait
 const WALK = [0.25, 0.75, 0, 0.5], TROT = [0.5, 1, 0, 0.5], GALLOP = [0.5, 0.63, 0, 0.13];   // phase offsets FL FR HL HR
@@ -369,21 +375,7 @@ export class Wolf extends Actor {
 
   // ------------------------------------------------------------------ AI
   /** Nearest hostile the wolf can actually reach with its jaws (flyers well above the ground are ignored). */
-  findTarget() {
-    const g = this.game, sight = this.def.sight;
-    let best = null, bd = sight * sight;
-    for (const c of g.combatants()) {
-      if (c === this || !c.alive || c.noTarget || !g.isHostile(this, c)) continue;
-      const ter = g.terrain;
-      if (ter && c.position.y - ter.heightAt(c.position.x, c.position.z) > 2.2 && c.position.y - this.position.y > 1.8) continue;
-      let d = c.position.distanceToSquared(this.position);
-      if (c === this.target) d *= 0.6;
-      if (d < bd) { bd = d; best = c; }
-    }
-    this.target = best;
-    this.targetDist = best ? Math.hypot(best.position.x - this.position.x, best.position.z - this.position.z) : Infinity;
-    return best;
-  }
+  findTarget() { return allyTarget(this, unreachable); }
 
   followTarget() { const s = this.summoner; return s && s.alive !== false ? s : null; }
 

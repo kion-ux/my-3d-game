@@ -28,6 +28,7 @@ import { Gait } from './ChunkRig.js';
 import { MAT, GLOW } from './ChunkRender.js';
 import { sheet, part, mirrorParts, toY, aim, fan } from './parts.js';
 import { clamp, damp, lerp, makeRng, wrapPI } from '../core/math.js';
+import { allyTarget } from './allyAI.js';
 
 const H = Math.PI / 2;
 const STEEL = 0xa9b2bd, GOLD = 0xd0ad62, LEATHER = 0x4a3424, SPIRIT = 0xffe3a6;
@@ -323,6 +324,8 @@ export class SpiritKnight extends Actor {
   }
 
   followTarget() { const s = this.summoner; return s && s.alive !== false && !s.disposed ? s : null; }
+  /** Nearest hostile that can be hurt (skips invulnerable players). */
+  findTarget() { return allyTarget(this); }
 
   // ------------------------------------------------------------------ AI
   think(dt) {

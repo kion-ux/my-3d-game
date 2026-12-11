@@ -502,7 +502,10 @@ export class Wolf extends Actor {
     if (name === 'leg0' || name === 'leg1') this.lostF++; else if (name === 'leg2' || name === 'leg3') this.lostH++;
   }
 
-  /** Replicated state (online puppets): ATTACK while pouncing, AIR while airborne (leaps), netAnim = snarl amount. */
+  /**
+   * Replicated state (online puppets): ATTACK while pouncing, AIR while airborne (leaps). netAnim: while pouncing the
+   * lunge phase 0..0.9 (1 once the jaws closed on the prey), in the crouch 0.5 + 0.5 x crouch, else 0.48 x snarl.
+   */
   netFlags() { return (super.netFlags ? super.netFlags() : 0) | (this.state === 'lunge' ? 1 : 0) | (this.gait && this.gait.air > 0.5 ? 2 : 0); }
 
   // ------------------------------------------------------------------ pose
@@ -511,12 +514,19 @@ export class Wolf extends Actor {
     const sp = Math.hypot(this.velocity.x, this.velocity.z), run = clamp(sp / this.def.speed, 0, 1.3);
     // ---- drivers: crouch (telegraph), lunge, snarl
     let crouch = 0, lunge = 0, snarl = 0, bit = this.didBite;
-    if (this.puppet) { snarl = this.netA || 0; lunge = (this.netF & 1) ? 1 : 0; crouch = lunge ? 0 : snarl; bit = false; this.grounded = !(this.netF & 2); }
+    if (this.puppet) {
+      // netAnim (see netFlags): lunge phase (1 = the jaws closed on the prey) / 0.5 + crouch / snarl * 0.5
+      const a = this.netA || 0;
+      if (this.netF & 1) { lunge = 1; snarl = 1; bit = a >= 0.97; }
+      else if (a >= 0.49) { crouch = clamp((a - 0.5) * 2, 0, 1); snarl = 1; }
+      else { snarl = clamp(a * 2, 0, 1); bit = false; }
+      this.grounded = !(this.netF & 2);
+    }
     else if (st === 'crouch') { crouch = ease(this.stateT / (CROUCH * 0.8)); snarl = 1; }
     else if (st === 'lunge') { lunge = 1; snarl = 1; }
     else if (st === 'recover') { snarl = 0.5; }
     else if (tg && this.targetDist < 7) snarl = 0.35;
-    this.netAnim = snarl;
+    if (!this.puppet) this.netAnim = st === 'lunge' ? (bit ? 1 : 0.9 * clamp(this.stateT / LUNGE, 0, 1)) : st === 'crouch' ? 0.5 + 0.5 * crouch : 0.48 * snarl;
     this.pCrouch = damp(this.pCrouch, crouch, 16, dt); this.pLunge = damp(this.pLunge, lunge, 20, dt);
     this.snarl = damp(this.snarl, snarl, 12, dt);
     const pc = this.pCrouch, pl = this.pLunge, sn = this.snarl, air = g.air;

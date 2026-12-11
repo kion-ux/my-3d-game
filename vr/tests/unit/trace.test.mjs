@@ -166,6 +166,15 @@ test('panelHitVerts: straddling box inside, outside a side ray, a half lying on 
   assert.ok(!panelHitVerts(P, 0, box([0, 1.11, -10], [0.5, 0.5, 0.5]), 8));
   // behind the far chord
   assert.ok(!panelHitVerts(P, 0, box([0, 1.6, -42], [0.5, 0.5, 0.5]), 8));
+  // a box across the side ray is cut (its section reaches into the quad)
+  assert.ok(panelHitVerts(P, 0, box([1.9, 1.6, -10], [0.5, 0.5, 0.5]), 8));
+  // a piece leaning into the wedge ABOVE the plane while its section lies beside the stroke's end: not cut (the
+  // vertices alone are inside every boundary half-plane, the cut face is not)
+  const lean = new Float64Array([...box([3.2, 1.6, -10.2], [0.2, 0.2, 0.2]), 0, 3.0, -10.2]);
+  assert.ok(!panelHitVerts(P, 0, lean, 9));
+  // the same lean straddling inside the quad is cut
+  const lean2 = new Float64Array([...box([0.5, 1.6, -10.2], [0.2, 0.2, 0.2]), -3, 3.0, -10.2]);
+  assert.ok(panelHitVerts(P, 0, lean2, 9));
   assert.ok(panelHitSphere(P, 0, 0, 1.6, -10, 0.5));
   assert.ok(!panelHitSphere(P, 0, 0, 3, -10, 0.5));
 });

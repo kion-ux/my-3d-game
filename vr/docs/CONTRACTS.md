@@ -348,7 +348,8 @@ TraceCut (pooled effect, <= 4 live): flash 0.12 s, then the front sweeps from th
   (pieces.makeDynamic + a push off the plane; <= 120 / 80 / 48 per cast, 24 per frame, for at most 2 s more) so a
   structure always breaks along the drawn line (traceStats.loosened).
   Pieces: pieces.slicePiece(p, plane, {owner, separation 2, out}) for every piece a panel really crosses (straddle >= 2 cm
-  + separating half-plane test on its world vertices; halves are re-tested against the remaining panels of the chunk,
+  + no boundary half-plane separates its cut face from the quad: the face = hull of the crossing points of its vertex
+  pairs on opposite sides, f1..f4 interpolated; halves are re-tested against the remaining panels of the chunk,
   so curves and crossings cut as drawn). Combatants: c.onCut(plane, owner, hit) with the CUT REGION
   hit = { center: the crossing point clamped into the panel quad, radius: inscribed distance to the quad edge,
   clamped [0.25, 3] }: Actor._severLimbs / Sever.limbsCrossed / Player.onCut take only what lies under the stroke.

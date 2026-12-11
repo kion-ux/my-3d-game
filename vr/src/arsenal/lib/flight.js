@@ -18,8 +18,9 @@
 //   turnRate 2.4       rad/s: the fastest the travel direction turns (comfort: lateral acceleration <= speed x rate)
 //   minAirSpeed 0      m/s kept along the steering direction while off the ground (> 0: cannot hover)
 //   ceiling 45         m above the terrain (the highest ground within 22 m, eased down when it falls away, so a
-//                      cliff or a valley does not force a dive; the climb rate fades out over the last metres; above it
-//                      the flight sinks at up to 3 m/s). Nothing world-absolute: WORLD.flightCeiling (optional
+//                      cliff or a valley does not force a dive; over the last 4 m the upward share of the steering fades
+//                      out, so a climb levels off at the ceiling at full speed and a look straight up hovers there; above
+//                      it the flight sinks at up to 3 m/s). Nothing world-absolute: WORLD.flightCeiling (optional
 //                      absolute y cap, read at call time) is honoured when the config defines it.
 //   level 0.05         steering dead zone around level flight (sin of the pitch): a look / hand held within ~3° of the
 //                      horizon cruises at a constant height (long crossings do not drift up or down)
@@ -34,8 +35,10 @@
 //   stick 1            share of stick locomotion kept in flight (it fades out as the flight speed nears maxSpeed, so
 //                      the total never exceeds it); airControl 2 (multiplies motion.airControl)
 //   bankGain 0.045, bankMax 0.6    visual bank (rad) = turn rate x horizontal speed x gain
-//   margin 3           m kept from the world edge (the outward speed is eased to 0 there). The extent is read every
-//                      call (flightBounds: terrain.half, else WORLD.size / 2; not finite = unbounded world)
+//   margin 3           m kept from the world edge (the outward speed is eased to 0 there; over the 12 m before it the
+//                      outward share of the steering fades out: the flight slides along the edge, or stops / turns back
+//                      when pointed straight at it). The extent is read every call (flightBounds: terrain.half, else
+//                      WORLD.size / 2; not finite = unbounded world)
 //   ram null | { speed 8 (m/s needed), damage 10, shove 6 (m/s), up 0.2, radius 0.9, slow 0 (share of speed lost),
 //                lockout 0.7 (s) }
 //   feather { time 3, maxFall 3, lateFall 8, limit 40 } | null   buff after the flight ends in the air: `time` s of
@@ -69,7 +72,7 @@ const _dir = new THREE.Vector3(), _tv = new THREE.Vector3(), _a = new THREE.Vect
 const _u = new THREE.Vector3(), _ax = new THREE.Vector3(), _vl = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _sph = new THREE.Sphere();
 const ZERO = new THREE.Vector3();
-const HOP_T = 0.4, CEIL_R = 22, CEIL_D = [1, 0, -1, 0, 0, 1, 0, -1];
+const HOP_T = 0.4, CEIL_R = 22, CEIL_D = [1, 0, -1, 0, 0, 1, 0, -1], EDGE_FADE = 12, CEIL_FADE = 4;
 const RAM_X = Object.freeze({ ram: 1, channel: 1 });
 export const wrapPi = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
@@ -161,6 +164,43 @@ export function flightStep(ctx, dt, cfg, st) {
       _dir.set(_dir.x * k, y, _dir.z * k);
     }
   }
+  // ---- the ceiling above the terrain (measured here: it shapes the steering below)
+  const ter = g.terrain, tOk = ter && !ter.__null && typeof ter.heightAt === 'function';
+  const p = pl.position;
+  let gh = tOk ? ter.heightAt(p.x, p.z) : 0;
+  st.alt = p.y - gh;
+  // the ceiling follows the highest ground within CEIL_R m (eased down, at once up): flying off a cliff or over a
+  // valley does not force a dive
+  if (tOk) for (let i = 0; i < 4; i++) { const h = ter.heightAt(p.x + CEIL_D[i * 2] * CEIL_R, p.z + CEIL_D[i * 2 + 1] * CEIL_R); if (h > gh) gh = h; }
+  if (st.ground === null || gh > st.ground) st.ground = gh; else st.ground += (gh - st.ground) * (1 - Math.exp(-0.35 * dt));
+  let head = cfg.ceiling - (p.y - st.ground);
+  const cap = WORLD.flightCeiling;                   // optional absolute cap (config), read at call time
+  if (typeof cap === 'number' && cap - p.y < head) head = cap - p.y;
+  // ---- limits shape the steering: within EDGE_FADE m of the world edge the outward share of the direction fades
+  // out, within CEIL_FADE m of the ceiling the upward share. What remains is the new direction; the target speed is
+  // kept while a fair share remains (sliding along the edge, levelling off at the ceiling at full speed) and drops
+  // when pointed straight at a limit (hover; a broom that cannot stop turns back inward / ahead). The hard limits
+  // below stay as a safety net, and the turn model never builds speed in a sideways / upward slide along them.
+  const half = flightBounds(g);
+  let wx = 0, wz = 0, wy = 0;
+  if (half < 1e9) {
+    const lim = half - cfg.margin;
+    if (_dir.x * p.x > 0) wx = clamp01((Math.abs(p.x) - lim + EDGE_FADE) / EDGE_FADE);
+    if (_dir.z * p.z > 0) wz = clamp01((Math.abs(p.z) - lim + EDGE_FADE) / EDGE_FADE);
+  }
+  if (_dir.y > 0 && head < CEIL_FADE) wy = clamp01(1 - head / CEIL_FADE);
+  if (wx > 0 || wz > 0 || wy > 0) {
+    _dir.x *= 1 - wx; _dir.z *= 1 - wz; _dir.y *= 1 - wy;
+    const l = _dir.length();
+    speedT *= clamp01(l / 0.6);
+    if (l > 0.02) _dir.multiplyScalar(1 / l);
+    else {
+      const wf = 1 - Math.max(wx, wz);
+      _dir.set(-Math.sign(p.x) * wx - Math.sin(fr.yaw) * wf, 0, -Math.sign(p.z) * wz - Math.cos(fr.yaw) * wf);
+      if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, -1);
+      _dir.normalize();
+    }
+  }
   st.dir.copy(_dir);
   st.throttle = speedT / cfg.maxSpeed;
   _tv.copy(_dir).multiplyScalar(speedT);
@@ -189,20 +229,8 @@ export function flightStep(ctx, dt, cfg, st) {
     const l = v.length();
     if (l < cfg.minAirSpeed) { if (l > 0.3) v.multiplyScalar(cfg.minAirSpeed / l); else v.copy(_dir).multiplyScalar(cfg.minAirSpeed); }
   }
-  // ---- ceiling above the terrain, map bounds
-  const ter = g.terrain, tOk = ter && !ter.__null && typeof ter.heightAt === 'function';
-  const p = pl.position;
-  let gh = tOk ? ter.heightAt(p.x, p.z) : 0;
-  st.alt = p.y - gh;
-  // the ceiling follows the highest ground within CEIL_R m (eased down, at once up): flying off a cliff or over a
-  // valley does not force a dive
-  if (tOk) for (let i = 0; i < 4; i++) { const h = ter.heightAt(p.x + CEIL_D[i * 2] * CEIL_R, p.z + CEIL_D[i * 2 + 1] * CEIL_R); if (h > gh) gh = h; }
-  if (st.ground === null || gh > st.ground) st.ground = gh; else st.ground += (gh - st.ground) * (1 - Math.exp(-0.35 * dt));
-  let head = cfg.ceiling - (p.y - st.ground);
-  const cap = WORLD.flightCeiling;                   // optional absolute cap (config), read at call time
-  if (typeof cap === 'number' && cap - p.y < head) head = cap - p.y;
+  // ---- hard limits: the ceiling (above it the flight sinks at up to 3 m/s), the map bounds
   if (v.y > head * 1.5) v.y = Math.max(head * 1.5, -3);
-  const half = flightBounds(g);
   if (half < 1e9) {
     const lim = half - cfg.margin;
     if (v.x > (lim - p.x) * 2) v.x = Math.max((lim - p.x) * 2, -6); else if (-v.x > (lim + p.x) * 2) v.x = Math.min(-(lim + p.x) * 2, 6);

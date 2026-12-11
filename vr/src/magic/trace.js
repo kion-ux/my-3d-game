@@ -265,25 +265,43 @@ export function panelF(P, k, x, y, z, out = _f4) {
 /**
  * Does panel k cut the convex point set verts[0..nv) (xyz)? The plane must bite at least T into both sides (pieces the
  * plane misses, slivers, and halves whose cut face already lies on this plane are rejected: idempotent), and no
- * boundary half-plane may separate it (exact separating-slab test on the vertices, conservative by eps).
+ * boundary half-plane may separate the CUT FACE from the panel quad: the face (hull of the set on the plane) is the hull
+ * of the crossing points of every vertex pair on opposite sides, and f1..f4 are linear, so each crossing point's f is
+ * interpolated from its two vertices (a large piece leaning into the wedge above the plane while its section lies
+ * beside the stroke's end is not cut). Conservative by eps.
  */
+let _hv = new Float64Array(5 * 128);
 export function panelHitVerts(P, k, verts, nv, T = TRACE.T_STRADDLE, eps = TRACE.EPS) {
   const o = k * PS, nx = P[o], ny = P[o + 1], nz = P[o + 2], nd = P[o + 3];
+  if (_hv.length < nv * 5) _hv = new Float64Array(nv * 5);
+  const S = _hv;
+  const Ex = P[o + 4], Ey = P[o + 5], Ez = P[o + 6];
   let mn = Infinity, mx = -Infinity;
   for (let i = 0; i < nv; i++) {
-    const s = nx * verts[i * 3] + ny * verts[i * 3 + 1] + nz * verts[i * 3 + 2] - nd;
+    const x = verts[i * 3], y = verts[i * 3 + 1], z = verts[i * 3 + 2];
+    const s = nx * x + ny * y + nz * z - nd;
     if (s < mn) mn = s; if (s > mx) mx = s;
+    const ex = x - Ex, ey = y - Ey, ez = z - Ez, c = P[o + 13] * ex + P[o + 14] * ey + P[o + 15] * ez, q = i * 5;
+    S[q] = s;
+    S[q + 1] = P[o + 7] * ex + P[o + 8] * ey + P[o + 9] * ez;
+    S[q + 2] = P[o + 10] * ex + P[o + 11] * ey + P[o + 12] * ez;
+    S[q + 3] = c - P[o + 16];
+    S[q + 4] = P[o + 17] - c;
   }
   if (!(mn < -T && mx > T)) return false;
-  const Ex = P[o + 4], Ey = P[o + 5], Ez = P[o + 6];
   let m1 = -Infinity, m2 = -Infinity, m3 = -Infinity, m4 = -Infinity;
   for (let i = 0; i < nv; i++) {
-    const ex = verts[i * 3] - Ex, ey = verts[i * 3 + 1] - Ey, ez = verts[i * 3 + 2] - Ez;
-    const f1 = P[o + 7] * ex + P[o + 8] * ey + P[o + 9] * ez; if (f1 > m1) m1 = f1;
-    const f2 = P[o + 10] * ex + P[o + 11] * ey + P[o + 12] * ez; if (f2 > m2) m2 = f2;
-    const c = P[o + 13] * ex + P[o + 14] * ey + P[o + 15] * ez;
-    if (c - P[o + 16] > m3) m3 = c - P[o + 16];
-    if (P[o + 17] - c > m4) m4 = P[o + 17] - c;
+    const a = i * 5, sa = S[a];
+    if (sa < 0) continue;
+    for (let j = 0; j < nv; j++) {
+      const b = j * 5, sb = S[b];
+      if (sb >= 0) continue;
+      const t = sa / (sa - sb);
+      const f1 = S[a + 1] + t * (S[b + 1] - S[a + 1]); if (f1 > m1) m1 = f1;
+      const f2 = S[a + 2] + t * (S[b + 2] - S[a + 2]); if (f2 > m2) m2 = f2;
+      const f3 = S[a + 3] + t * (S[b + 3] - S[a + 3]); if (f3 > m3) m3 = f3;
+      const f4 = S[a + 4] + t * (S[b + 4] - S[a + 4]); if (f4 > m4) m4 = f4;
+    }
   }
   return m1 >= -eps && m2 >= -eps && m3 >= -eps && m4 >= -eps;
 }

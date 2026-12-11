@@ -109,6 +109,10 @@ float pNoise(vec3 x) {
   return mix(mix(mix(pHash(i), pHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(pHash(i + vec3(0.0, 1.0, 0.0)), pHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(pHash(i + vec3(0.0, 0.0, 1.0)), pHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(pHash(i + vec3(0.0, 1.0, 1.0)), pHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
+// cheap smooth low-frequency field (~1.5 m blobs, 0..1, mean 0.5): three crossed waves instead of a value noise
+float pWave(vec3 p) {
+  return 0.5 + 0.18 * (sin(dot(p, vec3(3.3, 1.2, 2.3))) + sin(dot(p, vec3(-1.4, 3.1, 2.7)) + 1.3) + sin(dot(p, vec3(1.9, -2.5, 3.6)) + 2.9));
+}
 // anti-aliased thin line: coverage of a line of half width w at distance d (fades to its mean when sub-pixel)
 float pLine(float d, float w, float aa) {
   float c = 1.0 - smoothstep(w - aa, w + aa, d);
@@ -129,13 +133,14 @@ vec3 pCells(vec2 p) {
   return vec3(d1, sqrt(d2) - d1, id);
 }
 // leaf cells: x = F2 - F1 (0 on a leaf's outline), y = the leaf's random id, z = offset below (+) / above (-) the leaf's centre
+// (one hash per cell: the feature point's second coordinate is derived from the first)
 vec3 pLeaf(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   float d1 = 8.0, d2 = 8.0, id = 0.0, ry = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(float(x), float(y));
     float hx = pHash(vec3(i + g, 1.7));
-    vec2 r = g + vec2(hx, pHash(vec3(i + g, 5.3))) - f;
+    vec2 r = g + vec2(hx, fract(hx * 61.37 + 0.29)) - f;
     float d = dot(r, r);
     if (d < d1) { d2 = d1; d1 = d; id = hx; ry = r.y; } else if (d < d2) d2 = d;
   }
@@ -286,18 +291,20 @@ float pHgt = 0.0;                                           // surface relief (m
     shade = 0.85 + 0.45 * pow(pNoise(lp * 7.0), 3.0);
   } else if (pat < 10.5) {                                  // leaves: irregular overlapping leaves (hanging cells) + sun dapples
     vec2 uv = abs(nl.y) > 0.6 ? lp.xz : (abs(nl.x) > abs(nl.z) ? lp.zy : lp.xy);
-    uv = (uv + 0.05 * vec2(pNoise(lp * 2.6), pNoise(lp * 2.6 + 9.0))) * vec2(8.2, 5.4);
-    float n = pNoise(lp * 1.3);
+    float n = pWave(lp);
+    uv = (uv + 0.04 * sin(vec2(dot(lp, vec3(4.1, 2.3, 5.7)), dot(lp, vec3(-3.7, 5.3, 3.1))) + 6.0 * n)) * vec2(8.2, 5.4);   // break the cell grid up (cheap warp)
     float dap = smoothstep(0.3, 0.72, n);                   // patches of sunlit / shaded foliage
-    float det = 1.0 - smoothstep(0.3, 0.95, fwidth(uv.x) + fwidth(uv.y));    // single leaves go sub-pixel far away
-    vec3 c = pLeaf(uv);
+    float fw = fwidth(uv.x) + fwidth(uv.y);                 // leaf cells per pixel
+    float det = 1.0 - smoothstep(0.3, 0.95, fw);            // single leaves go sub-pixel far away
+    vec3 c = vec3(0.13, 0.5, 0.0);
+    if (det > 0.004) c = pLeaf(uv);                         // far crowns skip the cell search
     float w = clamp(0.5 + 0.9 * c.z, 0.0, 1.0);             // lit hanging tip (1) .. the root under the leaf above (0)
     float rim = smoothstep(0.0, 0.26, c.x);
     shade = mix(0.9, (0.68 + 0.4 * w) * (0.89 + 0.11 * rim) * (0.86 + 0.28 * c.y), det) * (0.78 + 0.32 * dap);
     base = mix(base, base * vec3(1.26, 1.14, 0.6), (0.25 + 0.75 * det * smoothstep(0.55, 0.95, c.y)) * dap * 0.5);
     base = mix(base, base * vec3(0.7, 0.9, 0.98), max(det * smoothstep(0.4, 0.1, c.y), 1.0 - dap) * 0.4);
     shade *= 0.82 + 0.18 * smoothstep(-0.7, 0.5, vPUp);
-    pHgt = 0.006 * det * w * rim + 0.04 * n;
+    pHgt = 0.006 * (1.0 - smoothstep(0.04, 0.14, fw)) * w * rim + 0.04 * n;   // leaf relief only while a leaf spans 10+ pixels
     if (cutFace) { shade = 0.8 + 0.3 * pNoise(lp * 14.0); pHgt = 0.0; }
   } else if (pat < 11.5) {                                  // earth: clumps
     shade = 0.78 + 0.38 * pNoise(lp * 4.0);
@@ -367,12 +374,13 @@ float pHgt = 0.0;                                           // surface relief (m
       shade = 0.95 + 0.1 * ring * (1.0 - smoothstep(0.8, 2.4, aa)) - 0.22 * chk;
       if (!cutFace) base = mix(base, vec3(0.62, 0.44, 0.25), 0.8);   // sawn log end: pale heartwood under the bark colour
     } else {
-      float det = 1.0 - smoothstep(0.5, 1.6, fwidth(q.x * 20.0) + fwidth(q.y * 20.0) + fwidth(lp.y * 2.6));
+      float fw = fwidth(q.x * 20.0) + fwidth(q.y * 20.0) + fwidth(lp.y * 2.6);
+      float det = 1.0 - smoothstep(0.5, 1.6, fw);
       float n1 = pNoise(vec3(q * 20.0, lp.y * 2.6));
       float fur = smoothstep(0.02, 0.3, abs(n1 - 0.5) * 2.0);            // 0 in a furrow .. 1 on a plate
       float n2 = pNoise(vec3(q * 7.0, lp.y * 9.0));
       shade = mix(0.9, mix(0.5, 1.0, fur) * (0.84 + 0.3 * n2), det);
-      pHgt = 0.014 * det * fur;
+      pHgt = 0.014 * (1.0 - smoothstep(0.12, 0.4, fw)) * smoothstep(0.0, 0.6, abs(n1 - 0.5) * 2.0);   // plates proud of broad V furrows (close up only)
       // weathering: pale lichen blotches, moss creeping up from the foot
       float w = pNoise(lp * 1.3 + 5.0);
       base = mix(base, base * vec3(1.25, 1.3, 1.2) + 0.03, smoothstep(0.62, 0.8, w) * 0.5 * fur);
@@ -382,15 +390,20 @@ float pHgt = 0.0;                                           // surface relief (m
     float rad = length(lp.xz);
     float ang = atan(lp.z, lp.x);
     vec2 uv = vec2(ang * 2.6, (rad - 0.45 * lp.y) * 2.5);  // ~16 fans around the trunk, sprays ~40 cm long
-    float det = 1.0 - smoothstep(0.3, 0.95, fwidth(uv.x) + fwidth(uv.y));
-    vec3 c = pLeaf(uv);
+    float fw = fwidth(uv.x) + fwidth(uv.y);
+    float det = 1.0 - smoothstep(0.3, 0.95, fw);
+    vec3 c = vec3(0.13, 0.5, 0.0);
+    float fine = 0.5;
+    if (det > 0.004) {                                      // far boughs skip the cell search and the needles
+      c = pLeaf(uv);
+      fine = pNoise(vec3(ang * 70.0, uv.y * 2.0, lp.y * 3.0));                // needles
+    }
     float w = clamp(0.5 - 0.9 * c.z, 0.0, 1.0);            // pale outer tip (1) .. the root under the spray above (0)
-    float fine = pNoise(vec3(ang * 70.0, uv.y * 2.0, lp.y * 3.0));           // needles
-    float n = pNoise(lp * 1.2);
+    float n = pWave(lp * 0.9);
     shade = mix(0.86, (0.6 + 0.52 * w) * (0.84 + 0.3 * c.y) * (0.88 + 0.24 * fine), det) * (0.8 + 0.3 * n) * (0.74 + 0.26 * smoothstep(-0.6, 0.4, vPUp));
     base = mix(base, base * vec3(1.22, 1.26, 0.78), det * w * smoothstep(0.45, 0.9, c.y) * 0.65);   // new growth
     base = mix(base, base * vec3(0.75, 0.88, 1.0), (1.0 - w) * 0.35);
-    pHgt = 0.012 * det * w * smoothstep(0.0, 0.26, c.x);
+    pHgt = 0.012 * (1.0 - smoothstep(0.04, 0.14, fw)) * w * smoothstep(0.0, 0.26, c.x);
     if (cutFace) { shade = 0.8 + 0.3 * pNoise(lp * 14.0); pHgt = 0.0; }
   } else if (pat < 19.5) {                                  // natural rock (19): bedding, cracks, lichen, moss on top
     float n1 = pNoise(lp * 2.3);
@@ -403,7 +416,9 @@ float pHgt = 0.0;                                           // surface relief (m
     shade = (0.86 + 0.2 * n1) * mix(1.0, 0.84 + 0.26 * layer, det) * (1.0 - 0.34 * seam);
     float sp = pHash(floor(lp * 70.0));
     shade *= 1.0 + 0.10 * step(0.9, sp) - 0.10 * step(sp, 0.07);
-    pHgt = det * (0.012 * layer - 0.012 * seam) + 0.02 * n1;
+    // relief: every bed bulges smoothly between its seams (continuous: no step at a seam, which would draw a
+    // jagged dark line of pixel quads); only while a bed spans several pixels
+    pHgt = 0.005 * (1.0 - cos(6.2832 * fb)) * (1.0 - smoothstep(0.03, 0.1, aa)) + 0.02 * n1;
     if (cutFace) {
       shade = (0.94 + 0.1 * pHash(floor(lp * 120.0))) * (1.0 - 0.15 * seam);
       pHgt = 0.0;
@@ -489,7 +504,7 @@ float pHgt = 0.0;                                           // surface relief (m
       shade = mix(shade, 0.8, mortar);
       float sp = pHash(floor(lp * 70.0));
       shade *= 1.0 + 0.08 * step(0.9, sp) - 0.08 * step(sp, 0.07);
-      pHgt = 0.008 * id - 0.012 * mortar;
+      pHgt = (0.004 + 0.006 * id) * (1.0 - mortar);
     }
   } else if (pat < 23.5) {                                  // canvas (23): billows down the slope (z), weave, stains
     float fold = sin(lp.x * 10.0 + 2.5 * pNoise(vec3(lp.x * 1.4, 1.0, lp.z * 1.1)));
@@ -599,13 +614,23 @@ float pHgt = 0.0;                                           // surface relief (m
 `;
 // Bump lighting from the pattern's relief pHgt (metres): the surface gradient from screen-space derivatives
 // (Mikkelsen's unparametrised bump mapping), so furrows / leaf sprays / bedding catch the sun on their flat facets.
+// The gradient is taken in the plane of the triangle itself (geometric normal from the position derivatives), not
+// around the bent shading normal of a rounded leaf mass: that one can stand almost edge-on to its triangle, and the
+// determinant then flips sign from pixel quad to pixel quad (dark speckle). It is clamped (a groove or step narrower
+// than a pixel cannot black out a quad) and fades out at grazing angles (a quad there spans a long strip of surface).
 const FRAG_BUMP = /* glsl */`
 {
   vec2 dH = vec2(dFdx(pHgt), dFdy(pHgt));
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1);
-  normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
+  if (dH.x != 0.0 || dH.y != 0.0) {                       // flat patterns (most masonry, plaster...) skip it
+    vec3 ng = cross(sx, sy);                              // triangle normal * pixel footprint area
+    float a2 = max(dot(ng, ng), 1e-28);
+    vec3 bg = (dH.x * cross(sy, ng) + dH.y * cross(ng, sx)) / a2;          // relief slope along the triangle
+    float fv = dot(ng, vViewPosition);
+    float face2 = fv * fv / (a2 * max(dot(vViewPosition, vViewPosition), 1e-12));   // cos^2 of the view angle
+    bg *= min(1.0, 0.6 * inversesqrt(max(dot(bg, bg), 1e-12))) * smoothstep(0.01, 0.2, face2);
+    normal = normalize(normal - bg);
+  }
 }
 `;
 const FRAG_EMISSIVE = /* glsl */`

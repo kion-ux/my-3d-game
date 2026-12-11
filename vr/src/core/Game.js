@@ -346,10 +346,16 @@ export class Game {
       THREE,
       errors: g.errors,
       /**
-       * Run n frames synchronously with fixed dt (tests). Stops the realtime loop while active. Rendering is stubbed
-       * for every frame but the last (fast game-time routes; the scene after the call is rendered as before).
+       * Run n frames synchronously with fixed dt (tests). Stops the realtime loop while active. render = false stubs
+       * rendering for every frame but the last (fast game-time routes: the fly loops cost CPU time, not SwiftShader
+       * time); the default renders every frame as before (render-time-clocked visuals such as the arms' smoothing
+       * and the HUD fades only advance when a frame is rendered).
        */
-      step(n = 1, dt = 1 / 72) { g.manualStep = true; for (let i = 0; i < n; i++) g.frame(dt, undefined, i < n - 1); return g.time.frame; },
+      step(n = 1, dt = 1 / 72, render = true) {
+        g.manualStep = true;
+        for (let i = 0; i < n; i++) g.frame(dt, undefined, render === false && i < n - 1);
+        return g.time.frame;
+      },
       /**
        * Pin shader time (grass sway, water scroll, sky clouds, ripples) to t and stop particle / effect simulation;
        * null = live again. The simulation itself keeps running (pause it with game.time.paused for still shots).

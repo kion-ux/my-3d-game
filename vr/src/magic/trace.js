@@ -488,11 +488,14 @@ export class TraceSet {
   }
   draw(alpha) {
     const fx = this.spells.fx, rib = fx.ribbons, gl = fx.glows, t = this.game.time.real, now = this.game.time.now;
-    const hw0 = this.local ? 0.0048 : 0.0042;
+    const eye = this.game.rig?.head;
     for (let i = 0; i < this.count; i++) {
       const s = this.strokes[i], age = now - s.t;
       const ink = age < 0.18 ? 1 - age / 0.18 : 0;                       // fresh stroke "sets" with a flash
       const pulse = 0.8 + 0.16 * Math.sin(t * 2.5 * Math.PI * 2 + i * 1.7);
+      // the opponent's lines hang at the caster's arm length, often 10+ m away: keep them >= ~2 px wide
+      let hw0 = 0.0048;
+      if (!this.local && eye) { s.at(s.n >> 1, s.d0, _p); hw0 = Math.max(0.0042, 0.0016 * _p.distanceTo(eye)); }
       const a = alpha * (pulse + 0.5 * ink), hw = hw0 * (1 + 0.8 * ink), core = 0.55 + 0.45 * ink;
       rib.start();
       for (let j = 0; j < s.n; j++) { s.at(j, s.d0, _p); rib.point(_p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a, core); }
@@ -507,6 +510,16 @@ export class TraceSet {
       const run = (t * 0.7 + i * 0.37) % 1, f = run * (s.n - 1), j0 = Math.min(s.n - 2, Math.floor(f)), k = f - j0;
       s.at(j0, s.d0, _p); s.at(j0 + 1, s.d0, _q); _p.lerp(_q, k);
       gl.add(_p.x, _p.y, _p.z, 0.011, 1, 0.8, 0.75, 0.9 * alpha, 1);
+      // opponent's view: a faint ghost of the stroke projected 3.5 m out along the caster's rays = where the cut will
+      // fly (the caster sees it exactly behind the drawn line, so it is drawn for remote strokes only)
+      if (!this.local && eye) {
+        const rg = Math.max(s.d0 + 1, 3.5);
+        s.at(s.n >> 1, rg, _p);
+        const gw = Math.max(0.006, 0.0014 * _p.distanceTo(eye)), ga = alpha * (0.22 + 0.08 * Math.sin(t * 5 + i));
+        rib.start();
+        for (let j = 0; j < s.n; j++) { s.at(j, rg, _p); rib.point(_p.x, _p.y, _p.z, gw, COL.r, COL.g, COL.b, ga * _nearFade(eye, _p, 0.5, 1.2), 0.15); }
+        rib.end();
+      }
     }
   }
   // effects.clear (mode change) or the last stroke gone: previewed strokes still owe the network a drop (tc 3)
@@ -1149,6 +1162,9 @@ export class TraceCut {
   // ------------------------------------------------------------------------------------------------ visuals
   _draw(r) {
     const fx = this.spells.fx, rib = fx.ribbons, gl = fx.glows, t = this.t;
+    // the sweeping front, its streaks / end glows and the seams fade out near the VIEWER's eyes (an opponent the front
+    // flies through must not get a screen-filling additive glare; VR comfort: nothing bright within ~0.6 m)
+    const eye = this.game.rig?.head || null;
     const flashK = t < TRACE.FLASH ? t / TRACE.FLASH : 0;
     const sweepK = clamp((t - TRACE.FLASH) / TRACE.SWEEP, 0, 1);
     const endFade = t > TRACE.FLASH + TRACE.SWEEP ? 1 - clamp((t - TRACE.FLASH - TRACE.SWEEP) / TRACE.FRONT_FADE, 0, 1) : 1;
@@ -1160,7 +1176,8 @@ export class TraceCut {
       // the drawn line: flares up (tell), then burns out while the cut flies away
       const lineA = t < TRACE.FLASH ? 0.9 + 0.3 * flashK : Math.max(0, 1 - sweepK * 2.2);
       if (lineA > 0.01) {
-        const hw = 0.0045 * (1 + 0.9 * (t < TRACE.FLASH ? flashK : 1 - sweepK));
+        let hw = 0.0045 * (1 + 0.9 * (t < TRACE.FLASH ? flashK : 1 - sweepK));
+        if (!this.local && eye) { st.at(st.n >> 1, st.d0, _p); hw *= Math.max(1, (0.0016 * _p.distanceTo(eye)) / 0.0045); }
         rib.start();
         for (let j = 0; j < st.n; j++) { st.at(j, st.d0, _p); rib.point(_p.x, _p.y, _p.z, hw, HOT.r, HOT.g * 0.7, HOT.b * 0.7, lineA, 1); }
         rib.end();
@@ -1179,7 +1196,7 @@ export class TraceCut {
           rr = r; a = 1; hw = 0.006 + 0.0045 * r; core = 0.9;
           // soft halo around the edge
           rib.start();
-          for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw * 2.6, COL.r, COL.g * 0.7, COL.b * 0.8, 0.22 * endFade, 0); }
+          for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw * 2.6, COL.r, COL.g * 0.7, COL.b * 0.8, 0.22 * endFade * _nearFade(eye, _p), 0); }
           rib.end();
         }
         else if (ghost === 1) { rr = r - 1.2; a = 0.4; hw = 0.003 + 0.0028 * rr; core = 0.25; }
@@ -1188,7 +1205,7 @@ export class TraceCut {
         if (rr <= st.d0) continue;
         a *= endFade;
         rib.start();
-        for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a, core); }
+        for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a * _nearFade(eye, _p), core); }
         rib.end();
       }
       // the sheet: streaks along the rays behind the edge (side view = a fan of light flying out of the fingers)
@@ -1197,15 +1214,15 @@ export class TraceCut {
         for (let j = 0; ; j = Math.min(st.n - 1, j + step)) {
           rib.start();
           st.at(j, r0, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r0, COL.r, COL.g, COL.b, 0, 0);
-          st.at(j, r0 + trail * 0.7, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * (r0 + trail * 0.7), COL.r, COL.g, COL.b, 0.3 * endFade, 0.1);
-          st.at(j, r, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r, HOT.r, HOT.g, HOT.b, 0.6 * endFade, 0.5);
+          st.at(j, r0 + trail * 0.7, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * (r0 + trail * 0.7), COL.r, COL.g, COL.b, 0.3 * endFade * _nearFade(eye, _p), 0.1);
+          st.at(j, r, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r, HOT.r, HOT.g, HOT.b, 0.6 * endFade * _nearFade(eye, _p), 0.5);
           rib.end();
           if (j === st.n - 1) break;
         }
       }
       const eg = 0.03 + 0.012 * r;
-      st.at(0, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade, 1);
-      st.at(st.n - 1, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade, 1);
+      st.at(0, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade * _nearFade(eye, _p, 0.8, 2.5), 1);
+      st.at(st.n - 1, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade * _nearFade(eye, _p, 0.8, 2.5), 1);
       if (Math.random() < 0.7) {
         const j = Math.floor(Math.random() * (st.n - 1)), f = Math.random();
         st.at(j, r, _p); st.at(j + 1, r, _q); _p.lerp(_q, f);
@@ -1222,13 +1239,22 @@ export class TraceCut {
       const hw = ((0.01 + 0.0026 * this.seamD[i]) * (1.25 - 0.6 * k) + Math.min(0.02, this.seamR[i] * 0.01)) * (1.5 + 0.7 * bite);
       const cr = 1, cg = 0.5 - 0.28 * cool + 0.3 * bite, cb = 0.55 - 0.25 * cool + 0.3 * bite;
       rib.start();
-      for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; rib.point(S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a, Math.max(0, 1 - k * 1.4)); }
+      for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; rib.point(S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a * _nearFade(eye, _p.set(S[q], S[q + 1], S[q + 2])), Math.max(0, 1 - k * 1.4)); }
       rib.end();
     }
   }
   dispose() { this.live = false; }
 }
 
+/** 0 within a of the viewer's eye, 1 beyond b (smooth): keeps bright additive strips off the eyes. */
+function _nearFade(eye, p, a = 0.6, b = 1.6) {
+  if (!eye) return 1;
+  const d = Math.sqrt((p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2);
+  if (d >= b) return 1;
+  if (d <= a) return 0;
+  const k = (d - a) / (b - a);
+  return k * k * (3 - 2 * k);
+}
 function _near(E, r, x, y, z, pad) { const dx = x - E[0], dy = y - E[1], dz = z - E[2]; return dx * dx + dy * dy + dz * dz <= (r + pad) * (r + pad); }
 
 /** Start a release from decoded strokes (pooled entity, <= 4 live). */

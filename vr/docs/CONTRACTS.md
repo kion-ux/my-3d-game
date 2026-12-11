@@ -346,7 +346,11 @@ TraceCut (pooled effect, <= 4 live): flash 0.12 s, then the front sweeps from th
   to 1 s; per cast caps 160 / 96 / 56 piece cuts, 4 flesh cuts (sever.cutAt), 40 trench segments (one terrain batch at
   the end), 6 splashes. Past the cut cap or the 1 s catch-up the remaining pieces under the line are KNOCKED LOOSE
   (pieces.makeDynamic + a push off the plane; <= 120 / 80 / 48 per cast, 24 per frame, for at most 2 s more) so a
-  structure always breaks along the drawn line (traceStats.loosened).
+  structure always breaks along the drawn line (traceStats.loosened). A cut band is <= 8 m of eye distance per frame
+  (TRACE.BAND_MAX: a machine that fell behind never gathers a whole stroke at once). The glowing SEAMS (cross-section
+  outlines in the panel plane, i.e. the drawn line burnt onto the surfaces as the caster sees it) follow the FRONT, not
+  the cut backlog: once the cut budget is spent a seams-only pass (own budget TRACE.SEAM_MS 1.0 / 0.8 / 0.6 ms) visits
+  the band the front just crossed; <= 96 seams live, a young one (< 0.35 s) is never overwritten.
   Pieces: pieces.slicePiece(p, plane, {owner, separation 2, out}) for every piece a panel really crosses (straddle >= 2 cm
   + no boundary half-plane separates its cut face from the quad: the face = hull of the crossing points of its vertex
   pairs on opposite sides, f1..f4 interpolated; halves are re-tested against the remaining panels of the chunk,

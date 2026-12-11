@@ -212,7 +212,7 @@ export function flightStep(ctx, dt, cfg, st) {
     if (wx > 0 || wz > 0 || wy > 0) {
       _dir.x *= 1 - wx; _dir.z *= 1 - wz; _dir.y *= 1 - wy;
       const l = _dir.length();
-      speedT *= clamp01(l / 0.6);
+      speedT *= clamp01((l - 0.1) / 0.5);             // nearly straight at a limit: stop (no creep)
       if (l > 0.02) _dir.multiplyScalar(1 / l);
       else {
         const wf = 1 - Math.max(wx, wz);

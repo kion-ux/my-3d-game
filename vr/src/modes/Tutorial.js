@@ -2,7 +2,8 @@
 // Steps advance on success detection; each step shows the objective line, a toast, a floating instruction board near
 // the task (Japanese, VR or desktop wording from game.rig.isXR) and, in VR, a ghost hand looping the gesture
 // (opts.ghost = true shows it on desktop too).
-//   move 3 m → turn → fireball the training dummy → slice the practice wall with 断弧 (pieces cut) → telekinesis throw →
+//   move 3 m → turn → fireball the training dummy → trace strokes over the practice wall with 断弧 and release them
+//   (pieces cut; the quick-swing crescent still counts) → telekinesis throw →
 //   ward against a slow orb → equip from the spell wheel / favourites → open 魔導書・武具庫 → spar with one golem.
 // Never blocks the player: [N] (desktop) or holding the left stick click (VR) skips a step, and a step that is not done
 // after 90 s advances by itself. Completion: progress.note('tutorialDone') (+ achievement, XP).
@@ -60,8 +61,9 @@ const STEPS = [
     check(m, st) { return st.hit; },
   },
   {
-    id: 'rift', title: '断弧', gesture: 'slash', at: 'wall',
-    vr: '断弧：トリガーを引いたまま腕を大きく振り抜くと、空間ごと斬り裂く。練習用の壁を斬れ', pc: '断弧：左クリックを押したままマウスを素早く振り、練習用の壁を斬れ',
+    id: 'rift', title: '断弧', gesture: 'trace', at: 'wall',
+    vr: '断弧：二本指の剣印。トリガーを引いたまま壁の上に線をなぞり、離して一筆（重ねてもよい）。グリップで解き放つと、なぞった形どおりに斬れる',
+    pc: '断弧：左ドラッグで壁の上に線をなぞる（何本でも重ねられる）。右クリックで解き放つと、なぞった形どおりに斬れる',
     setup(m, st) { m.equip('right', 'rift'); m.ensureWall(); st.base = m.wallCuts(); },
     progress(m, st) { return `切断 ${Math.min(3, m.wallCuts() - st.base)}/3`; },
     check(m, st) { return m.wallCuts() - st.base >= 3; },
@@ -422,6 +424,16 @@ export class TutorialMode extends Mode {
       case 'turn': ry = 0.6 * Math.sin(u * Math.PI * 2); curl = 0.6; break;
       case 'throw': { const k = u < 0.6 ? ease(u / 0.6) : 1 - ease((u - 0.6) / 0.4); z += 0.14 - 0.5 * (u < 0.6 ? 0 : 1) * ease(Math.min(1, (u - 0.6) / 0.15)) + 0.0 * k; y += 0.12 * k; curl = u < 0.6 ? 0.9 : 0; rx = -0.3 - 0.5 * k; break; }
       case 'slash': { const k = u < 0.5 ? 0 : ease(Math.min(1, (u - 0.5) / 0.25)); x = 0.35 - 0.6 * k; y = -0.05 - 0.3 * k; rz = 0.8 - 1.6 * k; curl = 0.9; break; }
+      case 'trace': {
+        // two crossing strokes (trigger held, fingers half curled like the sword sign), then a grip squeeze releases them
+        if (u < 0.32) { const k = ease(u / 0.32); x = 0.08 + 0.3 * k; y = -0.02 - 0.26 * k; }
+        else if (u < 0.4) { const k = ease((u - 0.32) / 0.08); x = 0.38; y = -0.28 + 0.26 * k; }
+        else if (u < 0.72) { const k = ease((u - 0.4) / 0.32); x = 0.38 - 0.3 * k; y = -0.02 - 0.26 * k; }
+        else { const k = ease(Math.min(1, (u - 0.72) / 0.28)); x = 0.08; y = -0.28 + 0.26 * k; }
+        rx = -0.15; curl = 0.45;
+        if (u > 0.76) { const k = ease(Math.min(1, (u - 0.76) / 0.08)) * (1 - ease(Math.max(0, (u - 0.9) / 0.1))); curl = 0.45 + 0.55 * k; z -= 0.12 * k; }
+        break;
+      }
       case 'grab': { const reach = u < 0.35 ? ease(u / 0.35) : 1; z -= 0.2 * reach; curl = u > 0.35 ? 1 : 0; if (u > 0.55) { const k = ease(Math.min(1, (u - 0.55) / 0.3)); z += 0.2 + -0.45 * k; y += 0.15 * k; curl = u > 0.8 ? 0 : 1; } break; }
       case 'push': { const k = u < 0.6 ? 0 : ease(Math.min(1, (u - 0.6) / 0.2)); x = -0.15; rx = -1.4; z -= 0.3 * k; break; }
       case 'wheel': x += 0.1 * Math.cos(u * Math.PI * 2); y += 0.06 * Math.sin(u * Math.PI * 2); curl = 0.4; break;

@@ -21,6 +21,10 @@ const def = {
   id: 'haze_ichimonji_katana',
   costMode: 'press',          // 'press' (default: cost+cooldown at press) | 'cast' (you call ctx.commit()) | 'channel' (cost/s)
   usesGrip: false,            // true: grip belongs to you (telekinesis ignores this hand) — alt actions, material cycling
+  // claimsGrip(ctx) { return bool },  // optional, per frame: claim the grip only while true (telekinesis then
+  //                                   // neither grabs nor highlights; e.g. rift trace cut while strokes are stacked)
+  // input(ctx) { },          // optional pre-pass before telekinesis each frame (local hands only): consume buttons here
+  // fingerPose: 'sword',     // optional HandModel / remote-avatar finger pose while the hand is empty (POSES key)
   desktopPitch: 0,            // rad, desktop only: tilt the held model/grip from the arms' upright "ready" grip toward the aim
   ...melee({ ... }),          // archetype factory → equip/unequip/press/hold/release/cancel/update/execute hooks
   model: makeModel((b) => { ... }),   // ONE merged mesh, built once, cached, cloned per hand
@@ -33,7 +37,7 @@ The hand locked by a twoHanded def in the other hand shows nothing of its own en
 string hand stays empty and takes the 'draw' finger pose.
 Hooks (`this` = def, `ctx` = HandCtx, per hand): `equip unequip press hold(ctx,dt) release cancel update(ctx,dt)
 execute(ctx,pl)`. `ctx`: `game spells caster owner side hand otherHand def state t active cancelled authority local
-inExecute payload`; `commit(cost?) drain(n) fizzle(reason) finish() cast(origin,dir,power,extra) haptic(i,ms)
+inExecute payload`; `commit(cost?, cooldown?) drain(n) fizzle(reason) finish() cast(origin,dir,power,extra) haptic(i,ms)
 sound(name,pos?,opts) origin(out,fwd) aim(out,assistDeg)`. `ctx.state` is per-hand scratch, reset on equip.
 `ctx.state.charge` (0..1) drives the crystal/HUD. `update` is not called while dead or in a menu.
 Grip space: −Z forward (blade/barrel), +Y up, metres; `gripPoint(ctx,x,y,z,out)` maps it to world. With a
@@ -142,7 +146,8 @@ costMode: 'channel', ...channel({ interval: 0.1, sound: 'fire_loop', onTick(ctx)
   clean in `unequip` + `cancel`. No `setTimeout` / `setInterval`; use `ticks`, `ready`, entities.
 - **Both hands + desktop + AI**: no side assumptions; every gesture needs a desktop fallback (`desktop(ctx)`: tap / hold /
   mouse flick via `ctx.hand.vel` / `startSwing`); AI callers drive `VirtualHand` (press = act).
-- **Input**: trigger is yours. Grip only with `usesGrip: true`. Never use stick / primary / secondary (turning, jump,
+- **Input**: trigger is yours. Grip only with `usesGrip: true` (or while `claimsGrip(ctx)` returns true; read and
+  `consume()` it in `input(ctx)`, which runs before telekinesis). Never use stick / primary / secondary (turning, jump,
   menu; F/G open the wheel on desktop).
 - **VR comfort**: no particles/lights within 0.5 m of the eyes; no flashes filling the view; `hitStop` rarely.
 - **Text**: player-facing strings Japanese (`floatText`, `ui.toast`). Original content only.

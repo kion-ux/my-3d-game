@@ -283,12 +283,13 @@ telekinesis.grab(hand, target) telekinesis.release(hand, throwVel)  telekinesis.
 spells.register(def) / registerAll([]) / get(id) / fusions / findFusion(r, l) / saveFavorites() / removeCaster(c)
 spells.createCaster(owner, {hands}, {local, fusion})  spells.remoteCast(owner, payload)  spells.getModel(id) / modelInstance(id)
 def extras: costMode 'press' (pay on press, default) | 'cast' (entry calls ctx.commit() itself) | 'channel' (cost per second while held),
-  aimsGround?, hidden?, usesGrip? (telekinesis ignores that hand), handle? (false = no grip pose),
+  aimsGround?, hidden?, usesGrip? (telekinesis ignores that hand), claimsGrip?(ctx) (same, only while it returns true),
+  input?(ctx, dt) (pre-pass, both hands, may consume buttons), fingerPose? (remote avatars), handle? (false = no grip pose),
   modelOffset {pos, rot, yaw?}, mirrorLeft?, desktopPitch? (rad, flat mode), offhandModel? (§10.1)
 hooks: equip unequip press hold(ctx,dt) update(ctx,dt) release (check ctx.cancelled) cancel execute(ctx, payload) (deterministic effect,
   reached through ctx.cast(...): runs locally AND on remote peers) model(THREE, def) (grip space, −Z forward) remote(owner, payload, ctx)
 ctx: game spells caster owner side hand otherHand def state (state.charge 0..1 drives crystal/HUD; state.pose/poseWeight → arms)
-  t active cancelled starved authority local kit;  commit(cost?) -> bool, drain(n) -> bool, fizzle(reason), finish(),
+  t active cancelled starved authority local kit;  commit(cost?, cooldown?) -> bool, drain(n) -> bool, fizzle(reason), finish(),
   cast(origin, dir, power=1, extra=null), haptic(i, ms), sound(name, pos?, opts), origin(out, fwd=.12), aim(out, assistDeg=6, range=60)
 authority: when ctx.authority === false (network replay) effects are visual/physical only; damage only hits the local player.
 kit: shootProjectile beam cone area meleeBlade aimGround aimDir assistDir originOf raycast lineOfSight sweepCombatant hurt explode
@@ -317,6 +318,46 @@ spells.fx.wards.add(matrix, r,g,b,a, flash=0, seed=0, hitU=0, hitV=0): hitU / hi
 export summonSpot(game, point, fromX, fromZ, out) -> out | null (spells/summon.js): the point when a guardian fits there
   (no static structure inside its body spheres), else the nearest clear ground stepping back toward (fromX, fromZ) in
   0.3 m steps (and ±0.6 m sideways), up to 3 m, never closer than 1 m to (fromX, fromZ).
+```
+
+### 10.3 Trace cut — 断弧 ゆびでなぞる切断 (`src/magic/trace.js`, `src/magic/spells/rift.js`)
+```
+Local player, rift equipped: the hand shows the two-finger sword sign (def.fingerPose 'sword'). TRIGGER held = draw a
+  stroke (VR: index fingertip = hand.aimPos + aimDir * TRACE.TIP_FWD; desktop: the crosshair point head + forward * 0.55,
+  LMB drag), trigger up = the stroke is stacked (<= 6, crossing allowed, they hover world-anchored). RELEASE = VR grip of
+  the same hand; desktop the OTHER mouse button or the hand's grip key (E / Q). A tap / quick click with nothing stacked
+  fires the classic crescent (RiftBlade), with strokes stacked it removes the last one; idle 12 s = fade, no cost.
+  AI casters and network replays of classic payloads always fly the crescent.
+Geometry: each stroke = eye E, fingertip distance d0, unit rays u0..um-1 (angular RDP 0.45 deg on the great-circle arc,
+  <= 30 rays). Segment (u, w) -> a PANEL in the plane through E spanned by u, w, bounded by the two rays and by the near
+  (d0) / far (TRACE.RANGE 40 m) chords: what lies under the line as the caster SAW it is cut, at any distance.
+Release payload (one ctx.cast, power 1): extra = { tc: 1, k: [S...] }, S = [ex, ey, ez (eye - origin, cm), d0 (cm),
+  a0, b0, a1, b1, ...] with a = round(1000 atan2(x, -z)), b = round(1000 asin(y)) (mrad). origin = stroke 0's eye rounded
+  to mm and clampPos'd BEFORE the local execute: caster and peers decode the same integers and cut identical planes.
+  Previews (power 0, net.broadcastCast only, never cut / damage): { tc: 2, i, k: [S] } add stroke i, { tc: 3, i } drop
+  strokes >= i (the opponent sees the lines while they are drawn). decodeStrokes() validates everything (never throws).
+Cost costOf(L) = clamp(25 + 16 * max(0, L - 0.35), 25, 95) (L = total angular length, rad), paid at release with
+  ctx.commit(cost, cooldownOf(n)), cooldown min(1.6, 0.9 + 0.12 n). Damage 42 for the first stroke through a target,
+  +18 per further stroke (cap 78), <= 2 onCut per target per cast; victim authoritative as every cast (on the victim's
+  machine the replay also calls game.player.onCut once: its own arm is cut where the stroke crossed it).
+TraceCut (pooled effect, <= 4 live): flash 0.12 s, then the front sweeps from the fingertips to 40 m in 0.30 s; work is
+  time-sliced per frame (cuts 12 / 8 / 5, ms 2.5 / 2.0 / 1.5 by game.qualityName) and may lag up to 1 s, per cast caps
+  160 / 96 / 56 piece cuts, 4 flesh cuts (sever.cutAt), 40 trench segments (one terrain batch at the end), 6 splashes.
+  Pieces: pieces.slicePiece(p, plane, {owner, separation 2, out}) for every piece a panel really crosses (straddle >= 2 cm
+  + separating half-plane test on its world vertices; halves are re-tested against the remaining panels of the chunk,
+  so curves and crossings cut as drawn). Combatants: c.onCut(plane, owner, hit) with the CUT REGION
+  hit = { center: the crossing point clamped into the panel quad, radius: inscribed distance to the quad edge,
+  clamped [0.25, 3] }: Actor._severLimbs / Sever.limbsCrossed / Player.onCut take only what lies under the stroke.
+  Serpent-like bodies (c.segs) are tested per segment, chunk rigs (no avatar) per chunk centroid, others by capsule.
+  Wards between the eye and a hit block it; a ward crossed by a panel clamps that panel (pieces behind it are spared).
+SpellCaster additions: def.input(ctx, dt) pre-pass (both hands, before fusion detection / triggers: consume buttons of
+  either hand), ctx.commit(cost?, cooldown?) (cooldown overrides def.cooldown), def.claimsGrip(ctx) -> bool (Telekinesis
+  leaves that hand's grip alone while true; def.usesGrip = always), def.fingerPose (remote avatars show it: RemotePlayer).
+Exports (trace.js): TRACE, costOf, cooldownOf, angForCost, Stroke, quantDir, dequantDir, simplifyDirs, encodeStroke,
+  decodeStrokes, buildPanels, panelF, panelSD, panelHitVerts, panelHitSphere, panelHitCapsule, panelRegion, panelPlane,
+  panelClampFar, StrokeBuilder, TraceSet, TraceCut, startTraceCut(spells, owner, authority, strokes, n, {local, side,
+  range}), traceExecute, traceThreat(e, center, r, outN) -> seconds | -1 (AI dodge, Rival), LocalTrace, traceStats.
+'spell:cast' listeners: payloads with extra.tc are NOT crescents (Serpent / Rival handle them; others ignore extra).
 ```
 
 ### 10.1 Arsenal — generic equipment registry (~156 entries: spells, weapons, items, tools)

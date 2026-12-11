@@ -1,7 +1,8 @@
 // Net test: TWO pages in ONE browser context over the BroadcastChannel loopback (?test&net=loop).
 // A hosts, B joins with the code; both see each other; B's head motion shows up (interpolated) on A; the host starts
 // the online match (B follows via OnlineMode fromNet); A casts a fireball at B → B takes damage once (no double
-// count), kill credited on the host scoreboard on both peers; hostile garbage does not break anything; leave() cleans up.
+// count), A traces a 断弧 stroke across B (B sees the preview, the release hurts B once, hostile trace payloads are
+// rejected), kill credited on the host scoreboard on both peers; hostile garbage does not break anything; leave() cleans up.
 // Run: timeout 300 nice -n 10 node tests/net.cjs
 const path = require('node:path');
 const fs = require('node:fs');
@@ -151,6 +152,51 @@ H.run('net', async () => {
     console.log('B hp after hit', hp1, 'B net', JSON.stringify(statsB), 'B damage log', JSON.stringify(await netB(() => window.__dmg)), 'ignored impact', await netB(() => window.__imp || 0), 'A out', JSON.stringify(await netA(() => window.__out)), 'B in', JSON.stringify(await netB(() => window.__in)));
     H.assert(hp1 < hp0, 'B took damage from A\'s fireball');
     H.assert(hp0 - hp1 < 30, `fireball damage counted once (lost ${hp0 - hp1})`);
+
+    // ---------------------------------------------------------------- trace cut (断弧 なぞり切断): preview lines + one release
+    // A drags one stroke across B's chest (desktop LMB): B sees it hovering (tc 2 preview); A's RMB releases it (tc 1):
+    // B is hurt once (its own replay + held message credit, no double count) and the preview is gone on B.
+    const tcB0 = await netB(() => ({ hp: window.__game.game.player.hp, n: window.__dmg.length, ds: window.__game.game.player.damageScale ?? 1 }));
+    const tcA = await netA(() => {
+      const G = window.__game, g = G.game, T = G.THREE, r = g.net.remotes[0], c = g.spells.localCaster;
+      g.player.infiniteMana = true; c.setSpell('right', 'rift'); G.step(3, 1 / 60);
+      const E = g.rig.head.clone(), aim = r.getAimPoint(new T.Vector3());
+      const fw = aim.clone().sub(E).setY(0).normalize(), right = new T.Vector3(-fw.z, 0, fw.x);
+      const a = aim.clone().addScaledVector(right, -1.1).sub(E).normalize(), b = aim.clone().addScaledVector(right, 1.1).sub(E).normalize(), d = new T.Vector3();
+      const look = (v) => G.look(Math.atan2(-v.x, -v.z), Math.asin(Math.max(-1, Math.min(1, v.y))));
+      look(a); G.step(2, 1 / 60); G.mouse(0, true); G.step(1, 1 / 60);
+      for (let i = 1; i <= 24; i++) { look(d.copy(a).lerp(b, i / 24).normalize()); G.step(1, 1 / 60); }
+      G.mouse(0, false); G.step(2, 1 / 60);
+      const tr = c.ctx.right.state.tr;
+      return { count: tr ? tr.set.count : -1 };
+    });
+    await stepBoth(18); await sleep(100); await stepBoth(6);
+    const tcPv = await netB(() => { const g = window.__game.game, r = g.net.remotes[0], sl = g.spells._remote?.get(r); return { set: sl?.right?.state?.rset?.count ?? -1 }; });
+    console.log('trace preview: A strokes', tcA.count, 'B sees', tcPv.set);
+    H.assert(tcA.count === 1 && tcPv.set === 1, 'B sees the stroke A is holding (tc 2 preview, no cut)');
+    await netA(() => { const G = window.__game; G.mouse(2, true); G.step(1, 1 / 60); G.mouse(2, false); G.step(1, 1 / 60); });
+    await stepBoth(90); await sleep(400); await stepBoth(12);
+    const tcB = await netB(async () => {
+      const g = window.__game.game, r = g.net.remotes[0], sl = g.spells._remote?.get(r), m = await import('/src/magic/trace.js');
+      return { hp: g.player.hp, log: window.__dmg, set: sl?.right?.state?.rset?.count ?? -1, casts: m.traceStats.casts, errors: g.errors.length };
+    });
+    const tcLost = tcB0.hp - tcB.hp, tcLog = tcB.log.slice(tcB0.n);
+    console.log('trace release: B lost', tcLost, 'log', JSON.stringify(tcLog), 'B preview', tcB.set, 'B trace casts', tcB.casts);
+    H.assert(tcB.casts >= 1 && tcB.set === 0, 'B replayed the release and dropped the preview');
+    H.assert(tcLost > 0, 'the traced cut hurt B');
+    H.assert(tcLost <= 42 * tcB0.ds + 1, `trace damage counted once (lost ${tcLost}, scale ${tcB0.ds})`);
+    // hostile trace payloads relayed through the host: rejected without errors
+    const tcErr0 = await netA(() => window.__game.game.errors.length);
+    await netB(() => {
+      const n = window.__game.game.net, t = n.transport, host = t.hostId;
+      const c = (x, pw = 1) => JSON.stringify({ t: 'c', p: { s: 'rift', sd: 'right', o: [0, 1, 0], d: [0, 0, -1], pw, x } });
+      const junk = [c({ tc: 1, k: [[1e9, 'a', null]] }), c({ tc: 1, k: 'x' }), c({ tc: 1, k: [new Array(999).fill(7)] }), c({ tc: 2, i: -5, k: [[0, 0, 0, 100, 0, 0, 10, 10]] }, 0),
+        c({ tc: 3, i: 1e9 }, 0), c({ tc: 2, i: 99, k: [[0, 0, 0, 100, 0, 0, 10, 10]] }, 0), c({ tc: 1, k: [[0, 0, 0, 100, 0, 0, 0, 0]] }), c({ tc: 7 })];
+      for (let i = 0; i < 40; i++) t.send(host, junk[i % junk.length]);
+    });
+    await sleep(200); await stepBoth(30);
+    const tcErr1 = await netA(() => window.__game.game.errors.length);
+    H.assert(tcErr1 === tcErr0, `hostile trace payloads raise no errors on the host (${tcErr1 - tcErr0})`);
 
     // ---------------------------------------------------------------- kill → host scoreboard
     await netB(() => { window.__game.game.player.hp = 4; });

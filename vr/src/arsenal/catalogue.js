@@ -9,7 +9,7 @@ export const CATALOGUE = [
   {"id":"earth","kind":"spell","category":"earth","name":"隆起","glyph":"岩","color":"#d0a060","cost":15,"cooldown":0.5,"rarity":1,"description":"地面から石柱を突き上げる。引けば壁になる","core":true},
   {"id":"summon","kind":"spell","category":"earth","name":"召喚：石守","glyph":"召","color":"#9ad07a","cost":45,"cooldown":3,"rarity":3,"description":"味方の石の守護者を呼び出す（最大2体）","core":true},
   {"id":"gravity","kind":"spell","category":"void","name":"重力核","glyph":"重","color":"#8a6bff","cost":30,"cooldown":2,"rarity":3,"description":"全てを吸い寄せる核を投げ、最後に炸裂させる","core":true},
-  {"id":"rift","kind":"spell","category":"rift","name":"断弧","glyph":"断","color":"#ff3b4e","cost":25,"cooldown":0.8,"rarity":3,"description":"振った軌道の刃が飛び、万物を両断する","core":true},
+  {"id":"rift","kind":"spell","category":"rift","name":"断弧","glyph":"断","color":"#ff3b4e","cost":25,"cooldown":0.8,"rarity":3,"description":"二本指で空中に線をなぞり、解き放つと、なぞった形どおりに万物を断つ。素早く振れば三日月の刃","core":true},
   {"id":"ward","kind":"spell","category":"arcane","name":"結界","glyph":"盾","color":"#ffe9a8","cost":4,"cooldown":0,"rarity":1,"description":"障壁を張る。出した直後に受ければ跳ね返す","core":true},
   {"id":"creeping_blaze","kind":"spell","category":"fire","name":"走火","glyph":"走","color":"#ff6a1f","cost":14,"cooldown":1.5,"rarity":2,"description":"地を這う炎の導火線。草原を一直線に焼き払う。"},
   {"id":"ember_breath","kind":"spell","category":"fire","name":"焔息","glyph":"焔","color":"#ff8a2e","cost":14,"cooldown":0,"rarity":2,"description":"手を口元に添えて吹く火炎の息。草も木も燃える。"},

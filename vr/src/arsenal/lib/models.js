@@ -257,9 +257,10 @@ export class ModelBuilder {
    * opts: smooth (Catmull-Rom subdivisions per span, 0 = straight spans), caps (true), squash (0..1: cross-section
    * scale along the frame normal, < 1 = a flat band), normals ([[x,y,z] per point]: frame normal hint, e.g. the
    * radial direction of a wrap; default: twist-free parallel transport), tipColor (css | rgb: colour lerped along
-   * the tube), tipGlow (glow lerped along the tube), bump ((t, a) => radius factor: knots, ragged bark).
+   * the tube), tipGlow (glow lerped along the tube), bump ((t, a) => radius factor: knots, ragged bark), shade
+   * ((t, a) => colour factor: wood grain, patina; a = angle around the tube).
    */
-  tube(points, radius = 0.01, sides = 8, { smooth = 0, caps = true, squash = 1, normals = null, tipColor = null, tipGlow = null, bump = null } = {}) {
+  tube(points, radius = 0.01, sides = 8, { smooth = 0, caps = true, squash = 1, normals = null, tipColor = null, tipGlow = null, bump = null, shade = null } = {}) {
     let pts = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
     if (pts.length < 2) return this;
     const n0 = pts.length - 1;
@@ -289,9 +290,9 @@ export class ModelBuilder {
       const r = rAt(t);
       for (let j = 0; j < sides; j++) {
         const a = j / sides * Math.PI * 2, k = bump ? bump(t, a) : 1;
-        const cn = Math.cos(a) * r * k * squash, cb = Math.sin(a) * r * k;
+        const cn = Math.cos(a) * r * k * squash, cb = Math.sin(a) * r * k, sk = shade ? shade(t, a) : 1;
         P.push(pts[i].x + N.x * cn + B.x * cb, pts[i].y + N.y * cn + B.y * cb, pts[i].z + N.z * cn + B.z * cb);
-        C.push(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t);
+        C.push((c0[0] + (c1[0] - c0[0]) * t) * sk, (c0[1] + (c1[1] - c0[1]) * t) * sk, (c0[2] + (c1[2] - c0[2]) * t) * sk);
         M.push(g0 + (g1 - g0) * t, this._sh);
       }
     }

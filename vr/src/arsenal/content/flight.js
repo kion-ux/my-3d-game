@@ -460,7 +460,15 @@ function broomBody(b) {
     }
     return k;
   };
-  b.paint('#b49671', 0, 0.22).tube(HANDLE, rad, 10, { smooth: 3, bump, tipColor: '#9c7d5a' });
+  // ash grain: long streaks that wander round the shaft, darker rings round the knots, a patina where hands hold it
+  const grain = (t, a) => {
+    let k = 1 + 0.085 * Math.sin(a * 3 + Math.sin(t * 9.3) * 1.7) + 0.05 * Math.sin(a * 7 - t * 23.1) - 0.04 * Math.sin(t * 61 + a * 2);
+    for (const [tk, ak] of KNOTS) { const d = (t - tk) / 0.035; if (d * d < 9) k *= 1 - 0.22 * Math.exp(-d * d) * (0.5 + 0.5 * Math.cos(a - ak)); }
+    const gz = Math.abs(t - 0.36) / 0.11;                                       // the grip region (z ~ 0) darkened by hands
+    if (gz < 1.6) k *= 0.86 + 0.14 * Math.min(1, gz / 1.6);
+    return k;
+  };
+  b.paint('#b49671', 0, 0.22).tube(HANDLE, rad, 10, { smooth: 3, bump, tipColor: '#9c7d5a', shade: grain });
   // knot eyes: dark heartwood where a twig was cut off
   b.paint('#3e2a1b', 0, 0.3);
   const curve = new THREE.CatmullRomCurve3(HANDLE.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');

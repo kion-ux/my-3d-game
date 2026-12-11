@@ -40,7 +40,7 @@ export const TRACE = {
   CD_BASE: 0.9, CD_PER: 0.12, CD_MAX: 1.6,
   DMG_FIRST: 42, DMG_MORE: 18, DMG_CAP: 78, ONCUT_MAX: 2, HIT_PAD: 0.15,
   SEP: 2.0, T_STRADDLE: 0.02, EPS: 0.03,
-  CUTS_FRAME: { high: 12, quest: 8, low: 5 }, MS_FRAME: { high: 2.5, quest: 2.0, low: 1.5 }, CUT_CAP: { high: 96, quest: 64, low: 40 },
+  CUTS_FRAME: { high: 12, quest: 8, low: 5 }, MS_FRAME: { high: 2.5, quest: 2.0, low: 1.5 }, CUT_CAP: { high: 160, quest: 96, low: 56 },
   FLESH_MAX: 4, TRENCH_DEPTH: 0.30, TRENCH_WIDTH: 0.25, TRENCH_MAX: 40, TRENCH_SKIP_NEAR: 2.5, SPLASH_MAX: 6, SPRAY_MAX: 8,
   PREVIEW_RATE: 4, REMOTE_MIN_GAP: 0.6, SEAM_MAX: 36, SEAM_PTS: 14, SEAM_LIFE: 0.85, LIVE_MAX: 4,
 };
@@ -292,17 +292,25 @@ export function panelHitSphere(P, k, x, y, z, r) {
   return panelF(P, k, x, y, z) >= -r;
 }
 /**
- * Capsule A-B (radius r) vs panel k. outX = the crossing point (axis on the plane, else the nearer end projected).
- * Returns true on hit.
+ * Capsule A-B (radius r) vs panel k. outX = the hit point on the plane: of the axis crossing and 6 axis samples within
+ * r of the plane (projected onto it), the one deepest inside the panel quad (a stroke drawn across one arm of an
+ * upright body runs parallel to the body axis: the nearer END would be the head or the feet). Returns true on hit.
  */
 export function panelHitCapsule(P, k, A, B, r, outX) {
   const sA = panelSD(P, k, A.x, A.y, A.z), sB = panelSD(P, k, B.x, B.y, B.z);
   if (sA * sB > 0 && Math.min(Math.abs(sA), Math.abs(sB)) > r) return false;
-  const o = k * PS;
-  if (sA * sB < 0) outX.copy(A).lerp(B, sA / (sA - sB));
-  else if (Math.abs(sA) < Math.abs(sB)) outX.set(A.x - P[o] * sA, A.y - P[o + 1] * sA, A.z - P[o + 2] * sA);
-  else outX.set(B.x - P[o] * sB, B.y - P[o + 1] * sB, B.z - P[o + 2] * sB);
-  return panelF(P, k, outX.x, outX.y, outX.z) >= -r;
+  const o = k * PS, nx = P[o], ny = P[o + 1], nz = P[o + 2];
+  let best = -Infinity;
+  for (let i = 0; i <= 6; i++) {
+    let t;
+    if (i === 6) { if (!(sA * sB < 0)) continue; t = sA / (sA - sB); } else t = i / 5;
+    const s = sA + (sB - sA) * t;
+    if (Math.abs(s) > r) continue;
+    const x = A.x + (B.x - A.x) * t - nx * s, y = A.y + (B.y - A.y) * t - ny * s, z = A.z + (B.z - A.z) * t - nz * s;
+    const f = panelF(P, k, x, y, z);
+    if (f > best) { best = f; outX.set(x, y, z); }
+  }
+  return best >= -r;
 }
 /**
  * Cut region for onCut: X clamped into the panel quad (2 passes along the violated half-planes' gradients), radius =
@@ -488,7 +496,7 @@ export class TraceSet {
 // =====================================================================================================================
 // TraceCut: the release (flash -> sweeping front -> time-sliced cuts)
 // =====================================================================================================================
-export const traceStats = { casts: 0, cuts: 0, frames: 0, maxMs: 0, sumMs: 0, maxCutsFrame: 0, flesh: 0, hits: 0, onCut: 0, trench: 0, splash: 0, panels: 0, strokes: 0, dropped: 0, seams: 0, lastAt: -1 };
+export const traceStats = { casts: 0, cuts: 0, frames: 0, maxMs: 0, sumMs: 0, maxCutsFrame: 0, flesh: 0, hits: 0, onCut: 0, trench: 0, splash: 0, panels: 0, strokes: 0, dropped: 0, seams: 0, lastAt: -1, strokeCuts: [0, 0, 0, 0, 0, 0] };
 const POOL = [];
 let _frameId = -1, _frameCuts = 0, _frameMs = 0;
 const MAX_CHUNKS = 32;
@@ -514,7 +522,7 @@ export class TraceCut {
     this.trK = new Int16Array(TRACE.TRENCH_MAX);
     // seams (glowing cut outlines): ring buffer
     this.seam = new Float32Array(TRACE.SEAM_MAX * TRACE.SEAM_PTS * 3); this.seamN = new Uint8Array(TRACE.SEAM_MAX);
-    this.seamAge = new Float32Array(TRACE.SEAM_MAX); this.seamR = new Float32Array(TRACE.SEAM_MAX); this.seamHead = 0;
+    this.seamAge = new Float32Array(TRACE.SEAM_MAX); this.seamR = new Float32Array(TRACE.SEAM_MAX); this.seamD = new Float32Array(TRACE.SEAM_MAX); this.seamHead = 0;
     this.sc = new Float64Array(160 * 2); this.hullI = new Int16Array(160);
     this.live = false;
     this.cutOpts = { owner: null, separation: TRACE.SEP, out: this.halves };
@@ -530,8 +538,8 @@ export class TraceCut {
     for (let i = 0; i < count; i++) this.strokes[i].copy(strokes[i]);
     this.R = opts.range ?? TRACE.RANGE;
     this.np = buildPanels(this.strokes, count, this.R, this.P, this.range);
-    this.t = 0; this.workDone = false; this.trenchDone = false; this.cuts = 0; this.fleshCuts = 0; this.splashes = 0; this.sprays = 0;
-    this.lastSlash = -1; this.hits.clear(); this.wards.length = 0; this.wardT.length = 0;
+    this.t = 0; this.workDone = false; this.trenchDone = false; this.cuts = 0; this.cur = 0; this.fleshCuts = 0; this.splashes = 0; this.sprays = 0;
+    this.lastSlash = -1; this.sparks = 0; this.hits.clear(); this.wards.length = 0; this.wardT.length = 0;
     for (let i = 0; i < TRACE.SEAM_MAX; i++) { this.seamN[i] = 0; this.seamAge[i] = 99; }
     this.q = quality(g);
     this.cap = TRACE.CUT_CAP[this.q];
@@ -545,7 +553,7 @@ export class TraceCut {
     this.live = true;
     traceStats.casts++; traceStats.cuts = 0; traceStats.frames = 0; traceStats.maxMs = 0; traceStats.sumMs = 0; traceStats.maxCutsFrame = 0;
     traceStats.flesh = 0; traceStats.hits = 0; traceStats.onCut = 0; traceStats.trench = 0; traceStats.splash = 0; traceStats.dropped = 0; traceStats.seams = 0;
-    traceStats.panels = this.np; traceStats.strokes = count; traceStats.lastAt = g.time.now;
+    traceStats.panels = this.np; traceStats.strokes = count; traceStats.lastAt = g.time.now; traceStats.strokeCuts.fill(0);
     // release flash at the strokes
     const s0 = this.strokes[0];
     if (s0) { s0.at(0, s0.d0, _p); g.vfx?.light?.(_p, 0xff4050, 12, 0.15); }
@@ -752,8 +760,11 @@ export class TraceCut {
     const t0 = performance.now();
     const R = this.R, last = r >= R - 1e-6;
     let allDone = true, cutsFrame = 0;
+    // round robin: start after the chunk the last frame ran out of budget in, so one dense stroke never starves the others
+    const nCh = this.nCh, c0 = this.cur < nCh ? this.cur : 0;
     outer:
-    for (let c = 0; c < this.nCh; c++) {
+    for (let ci = 0; ci < nCh; ci++) {
+      const c = (c0 + ci) % nCh;
       const done = this.chDone[c];
       if (done >= R) continue;
       allDone = false;
@@ -799,7 +810,7 @@ export class TraceCut {
           const nv = Math.min(128, pieces._worldPoints(p, this.verts));
           if (!panelHitVerts(this.P, k, this.verts, nv)) continue;
           if (cutsFrame >= cutCap || _frameCuts >= cutCap * 1.5 || performance.now() - t0 > msCap || _frameMs + (performance.now() - t0) > msCap * 1.5) {
-            allDone = false; break outer;                    // budget: resume this band next frame (idempotent)
+            allDone = false; this.cur = c + 1; break outer;  // budget: redo this band later (idempotent), others first
           }
           this._seam(k, nv, p.radius);
           panelPlane(this.P, k, _plane);
@@ -808,7 +819,7 @@ export class TraceCut {
           let ok = false;
           try { ok = pieces.slicePiece(p, _plane, this.cutOpts); } catch (e) { g.reportError('trace.slice', e); }
           if (!ok) continue;
-          this.cuts++; cutsFrame++; _frameCuts++; traceStats.cuts++;
+          this.cuts++; cutsFrame++; _frameCuts++; traceStats.cuts++; traceStats.strokeCuts[s]++;
           for (let h = 0; h < this.halves.length; h++) cand.push(this.halves[h]);
           if (g.time.now - this.lastSlash > 0.11) {
             this.lastSlash = g.time.now;
@@ -891,9 +902,18 @@ export class TraceCut {
     const out = this.seam, base = slot * TRACE.SEAM_PTS * 3;
     for (let i = 0; i < cnt; i++) {
       const id = H[Math.floor(i * step)], a = sc[id * 2], b = sc[id * 2 + 1];
-      out[base + i * 3] = Ex + cx * a + ex * b; out[base + i * 3 + 1] = Ey + cy * a + ey * b; out[base + i * 3 + 2] = Ez + cz * a + ez * b;
+      // pulled toward the eye (stays in the panel plane: the caster still sees it exactly on the drawn line) so the
+      // glowing outline is not buried in the surface it runs along
+      const L = Math.sqrt(a * a + b * b) || 1, k = Math.max(0.2, 1 - (0.07 + 0.008 * L) / L);
+      out[base + i * 3] = Ex + (cx * a + ex * b) * k; out[base + i * 3 + 1] = Ey + (cy * a + ey * b) * k; out[base + i * 3 + 2] = Ez + (cz * a + ez * b) * k;
     }
     this.seamN[slot] = cnt; this.seamAge[slot] = 0; this.seamR[slot] = pr;
+    // eye distance of the outline (width scale) + a burst of sparks where the blade bites
+    let cx0 = 0, cy0 = 0, cz0 = 0;
+    for (let i = 0; i < cnt; i++) { cx0 += out[base + i * 3]; cy0 += out[base + i * 3 + 1]; cz0 += out[base + i * 3 + 2]; }
+    cx0 /= cnt; cy0 /= cnt; cz0 /= cnt;
+    this.seamD[slot] = Math.sqrt((cx0 - Ex) ** 2 + (cy0 - Ey) ** 2 + (cz0 - Ez) ** 2);
+    if (this.sparks < 24) { this.sparks++; _p.set(cx0, cy0, cz0); this.game.particles?.emit?.('spark', _p, 2, null); }
     traceStats.seams++;
   }
 
@@ -1044,33 +1064,36 @@ export class TraceCut {
     for (let s = 0; s < this.count; s++) {
       const st = this.strokes[s];
       // the drawn line: flares up (tell), then burns out while the cut flies away
-      const lineA = t < TRACE.FLASH ? 0.9 + 0.3 * flashK : Math.max(0, 1 - sweepK * 1.15);
+      const lineA = t < TRACE.FLASH ? 0.9 + 0.3 * flashK : Math.max(0, 1 - sweepK * 2.2);
       if (lineA > 0.01) {
-        const hw = 0.005 * (1 + 1.4 * (t < TRACE.FLASH ? flashK : 1 - sweepK));
+        const hw = 0.0045 * (1 + 0.9 * (t < TRACE.FLASH ? flashK : 1 - sweepK));
         rib.start();
         for (let j = 0; j < st.n; j++) { st.at(j, st.d0, _p); rib.point(_p.x, _p.y, _p.z, hw, HOT.r, HOT.g * 0.7, HOT.b * 0.7, lineA, 1); }
         rib.end();
         rib.start();
-        for (let j = 0; j < st.n; j++) { st.at(j, st.d0, _p); rib.point(_p.x, _p.y, _p.z, hw * 4, COL.r, COL.g, COL.b, lineA * 0.35, 0); }
+        for (let j = 0; j < st.n; j++) { st.at(j, st.d0, _p); rib.point(_p.x, _p.y, _p.z, hw * 2.4, COL.r, COL.g, COL.b, lineA * 0.28, 0); }
         rib.end();
-        if (t < TRACE.FLASH) for (let j = 0; j < st.n; j++) { st.at(j, st.d0, _p); gl.add(_p.x, _p.y, _p.z, 0.03, 1, 0.45, 0.45, 0.6 * flashK, 0.8); }
+        if (t < TRACE.FLASH) for (let j = 0; j < st.n; j++) { st.at(j, st.d0, _p); gl.add(_p.x, _p.y, _p.z, 0.016, 1, 0.45, 0.45, 0.6 * flashK, 0.8); }
       }
       if (t < TRACE.FLASH || endFade <= 0) continue;
-      // the travelling front: the stroke shape at eye distance r (what was drawn, scaled out into the world)
+      // the travelling front: the stroke shape at eye distance r (what was drawn, scaled out into the world). Widths are
+      // ANGULAR (proportional to r): from the caster's eye every layer lies on the drawn line, so they must not bloat
+      // it; seen from the side (the opponent) they read as a blade of light flying out of the fingers.
       for (let ghost = 0; ghost < (sheet ? 5 : 3); ghost++) {
         let rr, a, hw, core;
-        if (ghost === 0) { rr = r; a = 1; hw = 0.02 + 0.004 * r; core = 0.75; }
-        else if (ghost === 1) { rr = r - 1.2; a = 0.45; hw = 0.018 + 0.0035 * r; core = 0.3; }
-        else if (ghost === 2) { rr = r - 2.6; a = 0.2; hw = 0.016 + 0.003 * r; core = 0; }
-        else { rr = r * (ghost === 3 ? 0.55 : 0.8); a = 0.1; hw = 0.012 + 0.003 * rr; core = 0; }
+        if (ghost === 0) { rr = r; a = 1; hw = 0.004 + 0.0034 * r; core = 0.8; }
+        else if (ghost === 1) { rr = r - 1.2; a = 0.4; hw = 0.003 + 0.0028 * rr; core = 0.25; }
+        else if (ghost === 2) { rr = r - 2.6; a = 0.18; hw = 0.003 + 0.0024 * rr; core = 0; }
+        else { rr = r * (ghost === 3 ? 0.55 : 0.8); a = 0.13; hw = 0.003 + 0.004 * rr; core = 0; }
         if (rr <= st.d0) continue;
         a *= endFade;
         rib.start();
         for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a, core); }
         rib.end();
       }
-      st.at(0, r, _p); gl.add(_p.x, _p.y, _p.z, 0.25 + 0.01 * r, 1, 0.55, 0.5, 0.9 * endFade, 1);
-      st.at(st.n - 1, r, _p); gl.add(_p.x, _p.y, _p.z, 0.25 + 0.01 * r, 1, 0.55, 0.5, 0.9 * endFade, 1);
+      const eg = 0.03 + 0.012 * r;
+      st.at(0, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade, 1);
+      st.at(st.n - 1, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade, 1);
       if (Math.random() < 0.7) {
         const j = Math.floor(Math.random() * (st.n - 1)), f = Math.random();
         st.at(j, r, _p); st.at(j + 1, r, _q); _p.lerp(_q, f);
@@ -1081,17 +1104,12 @@ export class TraceCut {
     for (let i = 0; i < TRACE.SEAM_MAX; i++) {
       const n = this.seamN[i], age = this.seamAge[i];
       if (!n || age >= TRACE.SEAM_LIFE) continue;
-      const k = age / TRACE.SEAM_LIFE, a = (1 - k) ** 1.4, base = i * TRACE.SEAM_PTS * 3, S = this.seam;
-      const hw = 0.012 + 0.01 * (1 - k) + Math.min(0.02, this.seamR[i] * 0.01);
+      const k = age / TRACE.SEAM_LIFE, a = (1 - k) ** 1.2, base = i * TRACE.SEAM_PTS * 3, S = this.seam;
+      const hw = (0.01 + 0.0026 * this.seamD[i]) * (1.25 - 0.6 * k) + Math.min(0.02, this.seamR[i] * 0.01);
       const cr = 1, cg = 0.9 - 0.65 * Math.min(1, k * 2.2), cb = 0.85 - 0.55 * Math.min(1, k * 2.2);
       rib.start();
       for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; rib.point(S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a, Math.max(0, 1 - k * 1.6)); }
       rib.end();
-      if (age < 0.25) {
-        let x = 0, y = 0, z = 0;
-        for (let j = 0; j < n; j++) { x += S[base + j * 3]; y += S[base + j * 3 + 1]; z += S[base + j * 3 + 2]; }
-        gl.add(x / n, y / n, z / n, Math.max(0.25, this.seamR[i] * 0.9), 1, 0.45, 0.4, 0.55 * (1 - age / 0.25), 0.4);
-      }
     }
   }
   dispose() { this.live = false; }

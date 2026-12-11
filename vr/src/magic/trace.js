@@ -44,6 +44,7 @@ export const TRACE = {
   LOOSE_CAP: { high: 120, quest: 80, low: 48 }, LOOSE_FRAME: 24, LOOSE_T: 2.0,
   FLESH_MAX: 4, TRENCH_DEPTH: 0.30, TRENCH_WIDTH: 0.25, TRENCH_MAX: 40, TRENCH_SKIP_NEAR: 2.5, SPLASH_MAX: 6, SPRAY_MAX: 8,
   PREVIEW_RATE: 4, REMOTE_MIN_GAP: 0.6, SEAM_MAX: 96, SEAM_PTS: 10, SEAM_LIFE: 0.85, SEAM_KEEP: 0.35, LIVE_MAX: 4, BAND_MAX: 8,
+  SEAM_MS: { high: 1.0, quest: 0.8, low: 0.6 },
 };
 const ANG_MAX = TRACE.COST_FREE + (TRACE.COST_MAX - TRACE.COST_BASE) / TRACE.COST_PER_RAD;   // 4.725 rad: the cost cap
 TRACE.ANG_MAX = ANG_MAX;
@@ -783,7 +784,7 @@ export class TraceCut {
     const t0 = this._t0 = performance.now();
     this._cf = 0; this._lf = 0;
     const R = this.R, front = Math.min(r, R);
-    let allDone = true, out = false;                // out: this frame's cut budget is spent (only seams from now on)
+    let allDone = true, out = false, seamMs = 0;    // out: this frame's cut budget is spent (only seams from now on)
     // round robin: start after the chunk the last frame ran out of budget in, so one dense stroke never starves the others
     const nCh = this.nCh, c0 = this.cur < nCh ? this.cur : 0;
     for (let ci = 0; ci < nCh; ci++) {
@@ -804,8 +805,13 @@ export class TraceCut {
         }
       }
       // the glowing seams follow the FRONT, whatever the cut backlog: the line burns onto the surfaces as it passes
+      // (own small time budget; a chunk skipped this frame catches up next frame)
       const s0 = Math.max(this.chSeam[c], this.chDone[c]);
-      if (front > s0 && this.chDone[c] < R) { this._band(c, s0, front, front >= R - 1e-6, true, s0); this.chSeam[c] = front; }
+      if (front > s0 && this.chDone[c] < R && seamMs < TRACE.SEAM_MS[this.q]) {
+        const ts = performance.now();
+        this._band(c, s0, front, front >= R - 1e-6, true, s0); this.chSeam[c] = front;
+        seamMs += performance.now() - ts;
+      }
       if (this.chDone[c] < R) allDone = false;
     }
     _frameMs += performance.now() - t0;

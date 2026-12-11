@@ -565,21 +565,43 @@ function lantern(b) {
   b.paint('#ffd27a', 1.5, 0.3).sphere(0.0062, [0, -0.064, 0], [1, 1.35, 1], 8, 6);              // the light
 }
 
+// the held model: the body first, then the lantern on its hook (the ridden broom draws the two vertex ranges apart)
+let _bodyVerts = 0;
 const BROOM_MODEL = makeModel((b) => {
   broomBody(b);
+  _bodyVerts = b.vertexCount;
   b.frame(BR.hook, null, (bb) => lantern(bb));
 });
-// ridden instance: same broom without the lantern (that one swings on its own) + the lantern mesh
+// ridden instance: the same broom without the lantern (that one swings on its own) + the lantern mesh. Both share the
+// held model's vertex buffers (two draw ranges of one non-indexed geometry: nothing is built or uploaded twice; the
+// lantern's vertices sit at the hook, LANTERN_AT); without a held model (never equipped here) they are built apart.
 let _rideGeo = null, _lanternGeo = null;
-function rideGeometry() {
-  if (!_rideGeo) { const b = new ModelBuilder(); broomBody(b); _rideGeo = b.build('broom-ride').geometry; }
-  if (!_lanternGeo) { const b = new ModelBuilder(); lantern(b); _lanternGeo = b.build('broom-lantern').geometry; }
+const LANTERN_AT = new THREE.Vector3();
+function rideGeometry(game) {
+  if (_rideGeo) return;
+  let held = null;
+  try { held = game?.spells?.getModel?.('witch_broom') || null; } catch (e) { held = null; }
+  const src = held && held.geometry, n = src?.attributes?.position?.count || 0;
+  if (src && !src.index && _bodyVerts > 0 && n > _bodyVerts) {
+    const part = (start, count) => {
+      const g = new THREE.BufferGeometry();
+      for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
+      g.setDrawRange(start, count);
+      return g;
+    };
+    _rideGeo = part(0, _bodyVerts); _lanternGeo = part(_bodyVerts, n - _bodyVerts);
+    LANTERN_AT.set(BR.hook[0], BR.hook[1], BR.hook[2]);
+    return;
+  }
+  let b = new ModelBuilder(); broomBody(b); _rideGeo = b.build('broom-ride').geometry;
+  b = new ModelBuilder(); lantern(b); _lanternGeo = b.build('broom-lantern').geometry;
+  LANTERN_AT.set(0, 0, 0);
 }
 const _ridePool = [];
-function rideAcquire() {
+function rideAcquire(game) {
   let v = _ridePool.pop();
   if (!v) {
-    rideGeometry();
+    rideGeometry(game);
     const mesh = new THREE.Mesh(_rideGeo, modelMaterial()), lamp = new THREE.Mesh(_lanternGeo, modelMaterial());
     mesh.name = 'broom-ride'; lamp.name = 'broom-lantern';
     mesh.rotation.order = 'YXZ'; mesh.frustumCulled = false; lamp.frustumCulled = false;
@@ -600,7 +622,7 @@ const TWIG_GLOW = new THREE.Color('#ffc978');
 
 // worn visual for flight(): the ridden broom under the seat
 const RIDE = {
-  create() { return rideAcquire(); },
+  create(e) { return rideAcquire(e.ctx?.game); },
   pose(v, e, dt, k) {
     const g = k.game, fr = k.fr, parent = fr.parent || g.scene, s = fr.scale;
     if (parent && v.mesh.parent !== parent) { parent.add(v.mesh); parent.add(v.lamp); }
@@ -659,7 +681,8 @@ const RIDE = {
     }
     _c.subVectors(v.bob, _b).normalize();
     v.lamp.quaternion.setFromUnitVectors(DOWN, _c).multiply(_q2.setFromAxisAngle(YAXIS, m.rotation.y));
-    v.lamp.position.copy(_b); v.lamp.scale.setScalar(sc); v.lamp.visible = m.visible;
+    v.lamp.scale.setScalar(sc); v.lamp.visible = m.visible;
+    v.lamp.position.copy(_b).sub(_a.copy(LANTERN_AT).multiplyScalar(sc).applyQuaternion(v.lamp.quaternion));
     // twigs glow and shed sparks with speed
     const kS = clamp01(sp / 20) * v.k;
     const spells = g.spells;

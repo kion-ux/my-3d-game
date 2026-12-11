@@ -33,14 +33,16 @@ uniform sampler2D uNoise;
 uniform sampler2D uDepth;
 uniform float uTime;
 uniform vec4 uGrid;
+uniform vec2 uGridO;
 uniform vec3 uSunDir, uSunColor, uZenith, uHorizon, uDeep, uShallow, uFoam, uHemiSky;
 uniform vec4 uRipples[${MAX_RIPPLES}];
 varying vec3 vWorld;
 void main() {
   vec2 xz = vWorld.xz;
-  // ---- depth below the surface (outside the map = deep lake)
-  float inside = step(abs(xz.x), uGrid.x - 0.5) * step(abs(xz.y), uGrid.x - 0.5);
-  vec4 dt = texture2D(uDepth, (xz + uGrid.x + 0.5) / uGrid.y);
+  // ---- depth below the surface (outside the terrain window = deep lake); window centre = uGridO + half
+  vec2 gc = uGridO + uGrid.x;
+  float inside = step(abs(xz.x - gc.x), uGrid.x - 0.5) * step(abs(xz.y - gc.y), uGrid.x - 0.5);
+  vec4 dt = texture2D(uDepth, (xz - uGridO + 0.5) / uGrid.y);
   float depth = mix(4.0, dt.r * 3.5 - 0.5, inside);
   float frost = dt.g * inside;
   // ---- waves: two scrolling gradient samples of the noise texture
@@ -124,7 +126,7 @@ export class Water {
     for (let i = 0; i < MAX_RIPPLES; i++) ripples.push(new THREE.Vector4(0, 0, -99, 0));
     this.uniforms = {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      uNoise: SHARED.uNoise, uDepth: { value: this.depthTex }, uTime: SHARED.uTime, uGrid: SHARED.uGrid,
+      uNoise: SHARED.uNoise, uDepth: { value: this.depthTex }, uTime: SHARED.uTime, uGrid: SHARED.uGrid, uGridO: SHARED.uGridO,
       uSunDir: SHARED.uSunDir, uSunColor: SHARED.uSunColor, uZenith: SHARED.uZenith, uHorizon: SHARED.uHorizon,
       uHemiSky: { value: new THREE.Color(1, 1, 1) },
       uDeep: { value: new THREE.Color(0x1b4d5c) }, uShallow: { value: new THREE.Color(0x4c968d) }, uFoam: { value: new THREE.Color(0xfff0e0) },

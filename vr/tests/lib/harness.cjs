@@ -34,7 +34,9 @@ async function start(opts = {}) {
     if (opts.echo) console.log(`[page ${m.type()}] ${t}`);
   });
   page.on('pageerror', (e) => { logs.push(`[pageerror] ${e.message}`); if (opts.echo !== false) console.log('[pageerror]', e.message); });
-  const q = opts.query ?? 'test';
+  let q = opts.query ?? 'test';
+  // world profile for every suite: WORLD=classic | open (forwarded unless the query already names one)
+  if (process.env.WORLD && !/(^|&)world=/.test(q)) q += `&world=${process.env.WORLD}`;
   await page.goto(`${url}?${q}`);
   await page.waitForFunction(() => window.__game || window.__bootError, null, { timeout: opts.timeout || 90000 });
   const bootError = await page.evaluate(() => window.__bootError || null);

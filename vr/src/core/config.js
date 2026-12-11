@@ -6,13 +6,46 @@ export const VERSION = '1.0.0';
 // flood as a negative depth and receivers apply the dry-land clamp)
 export const NET_PROTOCOL = 2;
 
+/**
+ * World frame. `extent` = the world square (m, centred on the origin); `size` / `res` = the LIVE terrain window
+ * (m / cells, 1 m cells always) that the Terrain keeps as one contiguous grid. Two profiles (applyWorldProfile):
+ * 'classic' = today's 128 m island (window = world, one terrain section, never shifts, everything loaded at
+ * build) and 'open' = the 1024 m open world (256 m live window of 64 m sections that slides with the player).
+ * Modules read WORLD lazily (never cache size / res / extent at import): the profile is applied at boot.
+ */
 export const WORLD = {
-  size: 128,          // terrain footprint (m), centred on the origin
-  res: 128,           // terrain cells per side (1 m cells)
+  profile: 'classic',
+  extent: 128,        // world square (m), centred on the origin
+  size: 128,          // live terrain window (m); classic: the whole map
+  res: 128,           // terrain cells per side of the window (1 m cells)
+  chunk: 128,         // terrain section (mesh + heightfield) size (m); classic: ONE section
+  tile: 32,           // instance planning / streaming tile (m)
+  shiftAt: Infinity,  // window shift threshold (m off-centre); classic never shifts
+  rIn: Infinity,      // instance load radius (m); classic loads everything at build
+  rOut: Infinity,     // instance unload radius (m)
+  heal: 600,          // s of game time before an unloaded edited instance / chunk heals
+  cullMargin: 336,    // dynamic debris is culled this far outside the live window (classic: +-400 m)
   waterLevel: -0.6,   // y of water surface
   killY: -40,         // below this anything is removed / player respawned
   gravity: -9.81,
 };
+
+/** Profile used when the URL has no `?world=` (WP14 flips it to 'open'). */
+export const DEFAULT_WORLD = 'classic';
+/** Profile values (see the WORLD comment). flightCeiling stays unset in both. */
+export const CLASSIC_WORLD = Object.freeze({ extent: 128, size: 128, res: 128, chunk: 128, tile: 32, shiftAt: Infinity, rIn: Infinity, rOut: Infinity, heal: 600, cullMargin: 336 });
+export const OPEN_WORLD = Object.freeze({ extent: 1024, size: 256, res: 256, chunk: 64, tile: 32, shiftAt: 40, rIn: 56, rOut: 72, heal: 600, cullMargin: 16 });
+
+/**
+ * Select the world profile ('classic' | 'open'; anything else = classic). Mutates WORLD in place, so it must run
+ * before any system is constructed (Game does it first thing). Returns the applied profile name.
+ */
+export function applyWorldProfile(name) {
+  const open = name === 'open';
+  Object.assign(WORLD, open ? OPEN_WORLD : CLASSIC_WORLD);
+  WORLD.profile = open ? 'open' : 'classic';
+  return WORLD.profile;
+}
 
 /** Collision group bits (Rapier: high 16 bits membership, low 16 bits filter). */
 export const GROUP = {

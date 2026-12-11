@@ -43,7 +43,7 @@ export const TRACE = {
   CUTS_FRAME: { high: 12, quest: 8, low: 5 }, MS_FRAME: { high: 2.5, quest: 2.0, low: 1.5 }, CUT_CAP: { high: 160, quest: 96, low: 56 },
   LOOSE_CAP: { high: 120, quest: 80, low: 48 }, LOOSE_FRAME: 24, LOOSE_T: 2.0,
   FLESH_MAX: 4, TRENCH_DEPTH: 0.30, TRENCH_WIDTH: 0.25, TRENCH_MAX: 40, TRENCH_SKIP_NEAR: 2.5, SPLASH_MAX: 6, SPRAY_MAX: 8,
-  PREVIEW_RATE: 4, REMOTE_MIN_GAP: 0.6, SEAM_MAX: 36, SEAM_PTS: 14, SEAM_LIFE: 0.85, LIVE_MAX: 4,
+  PREVIEW_RATE: 4, REMOTE_MIN_GAP: 0.6, SEAM_MAX: 96, SEAM_PTS: 10, SEAM_LIFE: 0.85, SEAM_KEEP: 0.35, LIVE_MAX: 4, BAND_MAX: 8,
 };
 const ANG_MAX = TRACE.COST_FREE + (TRACE.COST_MAX - TRACE.COST_BASE) / TRACE.COST_PER_RAD;   // 4.725 rad: the cost cap
 TRACE.ANG_MAX = ANG_MAX;
@@ -515,7 +515,7 @@ export class TraceSet {
 // =====================================================================================================================
 // TraceCut: the release (flash -> sweeping front -> time-sliced cuts)
 // =====================================================================================================================
-export const traceStats = { casts: 0, cuts: 0, loosened: 0, frames: 0, maxMs: 0, sumMs: 0, maxCutsFrame: 0, flesh: 0, hits: 0, onCut: 0, trench: 0, splash: 0, panels: 0, strokes: 0, dropped: 0, seams: 0, lastAt: -1, strokeCuts: [0, 0, 0, 0, 0, 0] };
+export const traceStats = { casts: 0, cuts: 0, loosened: 0, frames: 0, maxMs: 0, sumMs: 0, maxCutsFrame: 0, flesh: 0, hits: 0, onCut: 0, trench: 0, splash: 0, panels: 0, strokes: 0, dropped: 0, seams: 0, seamsDropped: 0, lastAt: -1, strokeCuts: [0, 0, 0, 0, 0, 0] };
 const POOL = [];
 let _frameId = -1, _frameCuts = 0, _frameMs = 0;
 const MAX_CHUNKS = 32;
@@ -530,7 +530,7 @@ export class TraceCut {
     this.P = new Float64Array(MAX_PANELS * PS); this.np = 0; this.range = new Int16Array(TRACE.STROKES_MAX * 2);
     this.chS = new Int16Array(MAX_CHUNKS); this.chA = new Int16Array(MAX_CHUNKS); this.chB = new Int16Array(MAX_CHUNKS);
     this.chJ0 = new Int16Array(MAX_CHUNKS); this.chJ1 = new Int16Array(MAX_CHUNKS);
-    this.chM = new Float64Array(MAX_CHUNKS * 3); this.chDone = new Float32Array(MAX_CHUNKS); this.nCh = 0;
+    this.chM = new Float64Array(MAX_CHUNKS * 3); this.chDone = new Float32Array(MAX_CHUNKS); this.chSeam = new Float32Array(MAX_CHUNKS); this.nCh = 0;
     this.cand = []; this.halves = []; this.flesh = []; this.candD = new Float64Array(512);
     this.verts = new Float64Array(128 * 3);
     this.hits = new Map();
@@ -575,11 +575,11 @@ export class TraceCut {
     this.streaks = opts.streaks ?? !this.local;
     this.live = true;
     traceStats.casts++; traceStats.cuts = 0; traceStats.frames = 0; traceStats.maxMs = 0; traceStats.sumMs = 0; traceStats.maxCutsFrame = 0;
-    traceStats.flesh = 0; traceStats.hits = 0; traceStats.onCut = 0; traceStats.trench = 0; traceStats.splash = 0; traceStats.dropped = 0; traceStats.seams = 0; traceStats.loosened = 0;
+    traceStats.flesh = 0; traceStats.hits = 0; traceStats.onCut = 0; traceStats.trench = 0; traceStats.splash = 0; traceStats.dropped = 0; traceStats.seams = 0; traceStats.seamsDropped = 0; traceStats.loosened = 0;
     traceStats.panels = this.np; traceStats.strokes = count; traceStats.lastAt = g.time.now; traceStats.strokeCuts.fill(0);
-    // release flash at the strokes
+    // release flash a little in front of the strokes (lights what is about to be cut, not the caster's own arms)
     const s0 = this.strokes[0];
-    if (s0) { s0.at(0, s0.d0, _p); g.vfx?.light?.(_p, 0xff4050, 12, 0.15); }
+    if (s0) { s0.at(s0.n >> 1, Math.max(s0.d0, 2.5), _p); g.vfx?.light?.(_p, 0xff4050, 9, 0.18); }
     return this;
   }
 
@@ -604,7 +604,7 @@ export class TraceCut {
         for (let j = j0; j <= j1; j++) { mx += st.u[j * 3]; my += st.u[j * 3 + 1]; mz += st.u[j * 3 + 2]; }
         const ml = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
         this.chM[nc * 3] = mx / ml; this.chM[nc * 3 + 1] = my / ml; this.chM[nc * 3 + 2] = mz / ml;
-        this.chS[nc] = s; this.chA[nc] = k; this.chB[nc] = e; this.chJ0[nc] = j0; this.chJ1[nc] = j1; this.chDone[nc] = 0;
+        this.chS[nc] = s; this.chA[nc] = k; this.chB[nc] = e; this.chJ0[nc] = j0; this.chJ1[nc] = j1; this.chDone[nc] = 0; this.chSeam[nc] = 0;
         nc++;
         k = e;
       }
@@ -776,109 +776,135 @@ export class TraceCut {
     return true;
   }
 
-  /**
-   * Cut everything in each chunk's band [done, r) (time / count budgets; resumes next frame), nearest pieces first.
-   * Past the cut cap or the catch-up time the rest is knocked LOOSE instead (pieces.makeDynamic with a push off the
-   * plane: cheap, and it still breaks the structure along the line, so a cut house never stays standing).
-   */
+  /** Per frame while the front sweeps: cut bands behind the front (time / count budgets) + seams at the front. */
   _work(r) {
     const g = this.game, pieces = g.pieces;
     if (!pieces || !pieces.forEachInSphere || !pieces.slicePiece) { this.workDone = true; return; }
-    const msCap = TRACE.MS_FRAME[this.q], cutCap = TRACE.CUTS_FRAME[this.q];
-    const t0 = performance.now();
-    const R = this.R, last = r >= R - 1e-6;
-    let allDone = true, cutsFrame = 0, looseFrame = 0;
+    const t0 = this._t0 = performance.now();
+    this._cf = 0; this._lf = 0;
+    const R = this.R, front = Math.min(r, R);
+    let allDone = true, out = false;                // out: this frame's cut budget is spent (only seams from now on)
     // round robin: start after the chunk the last frame ran out of budget in, so one dense stroke never starves the others
     const nCh = this.nCh, c0 = this.cur < nCh ? this.cur : 0;
-    outer:
     for (let ci = 0; ci < nCh; ci++) {
       const c = (c0 + ci) % nCh;
-      const done = this.chDone[c];
-      if (done >= R) continue;
-      allDone = false;
+      if (this.chDone[c] >= R) continue;
       if (this.cuts >= this.cap && this.loosened >= this.looseCap) { this.chDone[c] = R; continue; }
-      const lo = done, hi = Math.min(r, R);
-      if (hi <= lo && !last) continue;
-      const s = this.chS[c], st = this.strokes[s], E = st.E;
-      // band gather sphere
-      const rm = (lo + hi) / 2, mx = this.chM[c * 3], my = this.chM[c * 3 + 1], mz = this.chM[c * 3 + 2];
-      let rad = 0;
-      for (let j = this.chJ0[c]; j <= this.chJ1[c]; j++) {
-        for (let e = 0; e < 2; e++) {
-          const rr = e ? hi : lo;
-          const dx = st.u[j * 3] * rr - mx * rm, dy = st.u[j * 3 + 1] * rr - my * rm, dz = st.u[j * 3 + 2] * rr - mz * rm;
-          rad = Math.max(rad, dx * dx + dy * dy + dz * dz);
+      const done = this.chDone[c], seamLo = this.chSeam[c];
+      if (!out) {
+        // cut band [done, hi) of piece centres (eye distance); capped so a machine that fell behind never gathers the
+        // whole stroke at once
+        const hi = Math.min(front, done + TRACE.BAND_MAX), last = hi >= R - 1e-6;
+        if (hi > done || last) {
+          const st = this._band(c, done, hi, last, false, seamLo);
+          if (st === 2) this.chDone[c] = R;                                    // loose cap reached
+          else if (st === 0) this.chDone[c] = last ? R : hi;
+          else { out = true; this.cur = c + 1; }                              // budget: redo the band later (idempotent)
+          if (hi > this.chSeam[c]) this.chSeam[c] = hi;
         }
       }
-      rad = Math.sqrt(rad) + 0.6;
-      _a.set(E[0] + mx * rm, E[1] + my * rm, E[2] + mz * rm);
-      const cand = this.cand; cand.length = 0;
-      pieces.forEachInSphere(_a, rad, this._collect);
-      // keep the pieces whose centre lies in the band (each piece is handled once per chunk sweep), nearest first: the
-      // faces the caster sees are cut (and glow) first, whatever the budget
-      let m = 0;
-      const top = last ? Infinity : hi;
-      if (this.candD.length < cand.length) this.candD = new Float64Array(cand.length * 2);
-      const D = this.candD;
-      for (let i = 0; i < cand.length; i++) {
-        const p = cand[i], q = p.position;
-        const d = Math.sqrt((q.x - E[0]) ** 2 + (q.y - E[1]) ** 2 + (q.z - E[2]) ** 2);
-        if ((d < lo && lo > 0) || d >= top) continue;
-        let j = m - 1;
-        while (j >= 0 && D[j] > d) { cand[j + 1] = cand[j]; D[j + 1] = D[j]; j--; }
-        cand[j + 1] = p; D[j + 1] = d; m++;
-      }
-      cand.length = m;
-      // flesh pieces (dead bodies) in the band
-      if (this.fleshCuts < TRACE.FLESH_MAX && g.sever?.flesh?.list?.length) this._flesh(c, _a, rad, lo, top);
-      const ka = this.chA[c], kb = this.chB[c];
-      for (let k = ka; k < kb; k++) {
-        const kFar = this.P[k * PS + 21];
-        for (let i = 0; i < cand.length; i++) {
-          const p = cand[i];
-          if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive)) continue;
-          const looseNow = this.loose || this.cuts >= this.cap;
-          if (looseNow && (!p.static || p.queued)) continue;           // loose mode: dynamic debris is free already
-          const q = p.position;
-          if (!panelHitSphere(this.P, k, q.x, q.y, q.z, p.radius + TRACE.EPS)) continue;
-          if ((q.x - E[0]) ** 2 + (q.y - E[1]) ** 2 + (q.z - E[2]) ** 2 > (kFar + p.radius) ** 2) continue;
-          const nv = Math.min(128, pieces._worldPoints(p, this.verts));
-          if (!panelHitVerts(this.P, k, this.verts, nv)) continue;
-          if (looseNow) {
-            if (this.loosened >= this.looseCap) { this.chDone[c] = R; continue outer; }
-            if (looseFrame >= TRACE.LOOSE_FRAME || performance.now() - t0 > msCap || _frameMs + (performance.now() - t0) > msCap * 1.5) {
-              allDone = false; this.cur = c + 1; break outer;
-            }
-            this._seam(k, nv, p.radius);
-            this._loosen(p, k);
-            looseFrame++;
-            continue;
-          }
-          if (cutsFrame >= cutCap || _frameCuts >= cutCap * 1.5 || performance.now() - t0 > msCap || _frameMs + (performance.now() - t0) > msCap * 1.5) {
-            allDone = false; this.cur = c + 1; break outer;  // budget: redo this band later (idempotent), others first
-          }
-          this._seam(k, nv, p.radius);
-          panelPlane(this.P, k, _plane);
-          this.halves.length = 0;
-          this.cutOpts.owner = this.owner;
-          let ok = false;
-          try { ok = pieces.slicePiece(p, _plane, this.cutOpts); } catch (e) { g.reportError('trace.slice', e); }
-          if (!ok) continue;
-          this.cuts++; cutsFrame++; _frameCuts++; traceStats.cuts++; traceStats.strokeCuts[s]++;
-          for (let h = 0; h < this.halves.length; h++) cand.push(this.halves[h]);
-          if (g.time.now - this.lastSlash > 0.11) {
-            this.lastSlash = g.time.now;
-            g.audio?.play?.('slash', q, { volume: 0.55, pitch: 0.8 + Math.random() * 0.3 });
-          }
-        }
-      }
-      this.chDone[c] = last ? R : hi;
+      // the glowing seams follow the FRONT, whatever the cut backlog: the line burns onto the surfaces as it passes
+      const s0 = Math.max(this.chSeam[c], this.chDone[c]);
+      if (front > s0 && this.chDone[c] < R) { this._band(c, s0, front, front >= R - 1e-6, true, s0); this.chSeam[c] = front; }
       if (this.chDone[c] < R) allDone = false;
     }
     _frameMs += performance.now() - t0;
-    if (cutsFrame > this.maxCutsFrame) this.maxCutsFrame = cutsFrame;
-    if (cutsFrame > traceStats.maxCutsFrame) traceStats.maxCutsFrame = cutsFrame;
-    if (allDone && last) this.workDone = true;
+    if (this._cf > this.maxCutsFrame) this.maxCutsFrame = this._cf;
+    if (this._cf > traceStats.maxCutsFrame) traceStats.maxCutsFrame = this._cf;
+    if (allDone && front >= R - 1e-6) this.workDone = true;
+  }
+  /** Over this frame's cut budget (count / time, shared by every live TraceCut)? */
+  _over() {
+    const q = this.q, el = performance.now() - this._t0, ms = TRACE.MS_FRAME[q], n = TRACE.CUTS_FRAME[q];
+    return this._cf >= n || _frameCuts >= n * 1.5 || el > ms || _frameMs + el > ms * 1.5;
+  }
+
+  /**
+   * One band [lo, hi) (piece centre eye distance; last: everything beyond too) of chunk c, nearest pieces first: every
+   * piece a panel of the chunk really crosses gets its glowing seam (when its centre lies at or beyond seamLo: the seams
+   * of nearer pieces were made by an earlier pass) and, unless seamOnly, is cut (pieces.slicePiece; the halves are
+   * re-tested against the remaining panels, so curves and crossings cut as drawn) or, past the cut cap / catch-up time,
+   * knocked LOOSE (pieces.makeDynamic with a push off the plane: cheap, and it still breaks the structure along the
+   * line). Returns 0 done, 1 out of budget (the rest of the band only got its seams), 2 loose cap reached.
+   */
+  _band(c, lo, hi, last, seamOnly, seamLo) {
+    const g = this.game, pieces = g.pieces, P = this.P;
+    const s = this.chS[c], st = this.strokes[s], E = st.E;
+    // band gather sphere
+    const rm = (lo + hi) / 2, mx = this.chM[c * 3], my = this.chM[c * 3 + 1], mz = this.chM[c * 3 + 2];
+    let rad = 0;
+    for (let j = this.chJ0[c]; j <= this.chJ1[c]; j++) {
+      for (let e = 0; e < 2; e++) {
+        const rr = e ? hi : lo;
+        const dx = st.u[j * 3] * rr - mx * rm, dy = st.u[j * 3 + 1] * rr - my * rm, dz = st.u[j * 3 + 2] * rr - mz * rm;
+        rad = Math.max(rad, dx * dx + dy * dy + dz * dz);
+      }
+    }
+    rad = Math.sqrt(rad) + 0.6;
+    _a.set(E[0] + mx * rm, E[1] + my * rm, E[2] + mz * rm);
+    const cand = this.cand; cand.length = 0;
+    pieces.forEachInSphere(_a, rad, this._collect);
+    // keep the pieces whose centre lies in the band and near a panel of the chunk (each piece is handled once per chunk
+    // sweep), nearest first: the faces the caster sees are cut (and glow) first, whatever the budget
+    const ka = this.chA[c], kb = this.chB[c], top = last ? Infinity : hi;
+    let m = 0;
+    if (this.candD.length < cand.length) this.candD = new Float64Array(cand.length * 2);
+    const D = this.candD;
+    for (let i = 0; i < cand.length; i++) {
+      const p = cand[i], q = p.position;
+      if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive)) continue;
+      const d = Math.sqrt((q.x - E[0]) ** 2 + (q.y - E[1]) ** 2 + (q.z - E[2]) ** 2);
+      if ((d < lo && lo > 0) || d >= top) continue;
+      let near = false;
+      for (let k = ka; k < kb && !near; k++) near = panelHitSphere(P, k, q.x, q.y, q.z, p.radius + TRACE.EPS);
+      if (!near) continue;
+      let j = m - 1;
+      while (j >= 0 && D[j] > d) { cand[j + 1] = cand[j]; D[j + 1] = D[j]; j--; }
+      cand[j + 1] = p; D[j + 1] = d; m++;
+    }
+    cand.length = m;
+    // flesh pieces (dead bodies) in the band
+    if (!seamOnly && this.fleshCuts < TRACE.FLESH_MAX && g.sever?.flesh?.list?.length) this._flesh(c, _a, rad, lo, top);
+    let status = 0, slicing = !seamOnly;
+    for (let k = ka; k < kb; k++) {
+      const kFar = P[k * PS + 21];
+      for (let i = 0; i < cand.length; i++) {
+        const p = cand[i];
+        if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive)) continue;
+        const seam = i < m && D[i] >= seamLo;                       // halves appended below: the original's seam covers them
+        if (!slicing && !seam) continue;
+        const looseNow = this.loose || this.cuts >= this.cap;
+        if (looseNow && (!p.static || p.queued)) continue;           // loose mode: dynamic debris is free already
+        const q = p.position;
+        if (!panelHitSphere(P, k, q.x, q.y, q.z, p.radius + TRACE.EPS)) continue;
+        if ((q.x - E[0]) ** 2 + (q.y - E[1]) ** 2 + (q.z - E[2]) ** 2 > (kFar + p.radius) ** 2) continue;
+        const nv = Math.min(128, pieces._worldPoints(p, this.verts));
+        if (!panelHitVerts(P, k, this.verts, nv)) continue;
+        if (seam) this._seam(k, nv, p.radius);
+        if (!slicing) continue;
+        if (looseNow) {
+          if (this.loosened >= this.looseCap) return 2;
+          if (this._lf >= TRACE.LOOSE_FRAME || this._over()) { slicing = false; status = 1; continue; }
+          this._loosen(p, k);
+          this._lf++;
+          continue;
+        }
+        if (this._over()) { slicing = false; status = 1; continue; }
+        panelPlane(P, k, _plane);
+        this.halves.length = 0;
+        this.cutOpts.owner = this.owner;
+        let ok = false;
+        try { ok = pieces.slicePiece(p, _plane, this.cutOpts); } catch (e) { g.reportError('trace.slice', e); }
+        if (!ok) continue;
+        this.cuts++; this._cf++; _frameCuts++; traceStats.cuts++; traceStats.strokeCuts[s]++;
+        for (let h = 0; h < this.halves.length; h++) cand.push(this.halves[h]);
+        if (g.time.now - this.lastSlash > 0.11) {
+          this.lastSlash = g.time.now;
+          g.audio?.play?.('slash', q, { volume: 0.55, pitch: 0.8 + Math.random() * 0.3 });
+        }
+      }
+    }
+    return status;
   }
 
   /** Knock piece p loose off panel k (push away from the plane, as the separation of a cut). */
@@ -956,7 +982,10 @@ export class TraceCut {
       cur = nxt;
     } while (cur !== start && h < 64);
     if (h < 3) return;
-    const slot = this.seamHead; this.seamHead = (this.seamHead + 1) % TRACE.SEAM_MAX;
+    // ring buffer in creation order: the head is the oldest; a young one is kept (the nearest faces are seamed first)
+    const slot = this.seamHead;
+    if (this.seamN[slot] && this.seamAge[slot] < TRACE.SEAM_KEEP) { traceStats.seamsDropped++; return; }
+    this.seamHead = (this.seamHead + 1) % TRACE.SEAM_MAX;
     const maxP = TRACE.SEAM_PTS - 1, step = h > maxP ? h / maxP : 1, cnt = Math.min(h, maxP);
     const out = this.seam, base = slot * TRACE.SEAM_PTS * 3;
     for (let i = 0; i < cnt; i++) {
@@ -1177,15 +1206,17 @@ export class TraceCut {
         this.game.particles?.emit?.('magic', _p, 1, null);
       }
     }
-    // glowing seams on the cut faces: white-hot -> red -> out
+    // glowing seams on the cut faces (the line burnt onto the surfaces as the front passes): a white-hot core in a
+    // rift-red glow, a short flare when the blade bites, then red -> out
     for (let i = 0; i < TRACE.SEAM_MAX; i++) {
       const n = this.seamN[i], age = this.seamAge[i];
       if (!n || age >= TRACE.SEAM_LIFE) continue;
       const k = age / TRACE.SEAM_LIFE, a = (1 - k) ** 1.2, base = i * TRACE.SEAM_PTS * 3, S = this.seam;
-      const hw = (0.01 + 0.0026 * this.seamD[i]) * (1.25 - 0.6 * k) + Math.min(0.02, this.seamR[i] * 0.01);
-      const cr = 1, cg = 0.9 - 0.65 * Math.min(1, k * 2.2), cb = 0.85 - 0.55 * Math.min(1, k * 2.2);
+      const bite = age < 0.09 ? 1 - age / 0.09 : 0, cool = Math.min(1, k * 2);
+      const hw = ((0.01 + 0.0026 * this.seamD[i]) * (1.25 - 0.6 * k) + Math.min(0.02, this.seamR[i] * 0.01)) * (1.5 + 0.7 * bite);
+      const cr = 1, cg = 0.5 - 0.28 * cool + 0.3 * bite, cb = 0.55 - 0.25 * cool + 0.3 * bite;
       rib.start();
-      for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; rib.point(S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a, Math.max(0, 1 - k * 1.6)); }
+      for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; rib.point(S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a, Math.max(0, 1 - k * 1.4)); }
       rib.end();
     }
   }

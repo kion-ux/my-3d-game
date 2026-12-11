@@ -110,6 +110,7 @@ uniform vec4 uPushS;        // strengths
 uniform sampler2D uFireTex;
 uniform float uFireOn;
 uniform vec4 uGrid;
+uniform vec2 uGridO;
 ${GLSL_SHADE}
 varying vec3 vCol;
 void main() {
@@ -123,7 +124,7 @@ void main() {
   vis *= 1.0 - smoothstep(frac - 0.07, frac, seed);
 #endif
   float fire = 0.0;
-  if (uFireOn > 0.5) fire = texture2D(uFireTex, (base.xz + uGrid.x + 0.5) / uGrid.y).r;
+  if (uFireOn > 0.5) fire = texture2D(uFireTex, (base.xz - uGridO + 0.5) / uGrid.y).r;
   float H = aColor.a * vis * (1.0 - fire * 0.45);
   float t = aBlade.x;
   float ang = fract(seed * 91.7 + base.x * 0.37 + base.z * 0.21) * 6.2831853;
@@ -236,7 +237,7 @@ export class Grass {
     const common = {
       uTime: SHARED.uTime, uWind: SHARED.uWind, uCenter: { value: new THREE.Vector3() },
       uPush: { value: this.pushes }, uPushS: { value: this.pushS },
-      uFireTex: SHARED.uFireTex, uFireOn: SHARED.uFireOn, uGrid: SHARED.uGrid, uShadeTex: SHARED.uShadeTex, uShadeK: SHARED.uShadeK, uShadowTint: SHARED.uShadowTint,
+      uFireTex: SHARED.uFireTex, uFireOn: SHARED.uFireOn, uGrid: SHARED.uGrid, uGridO: SHARED.uGridO, uShadeO: SHARED.uShadeO, uShadeTex: SHARED.uShadeTex, uShadeK: SHARED.uShadeK, uShadowTint: SHARED.uShadowTint,
       uSunDir: SHARED.uSunDir, uSunColor: SHARED.uSunColor, uHemiSky: SHARED.uHemiSky, uHemiGround: SHARED.uHemiGround,
     };
     this.uCenter = common.uCenter;
@@ -351,7 +352,9 @@ export class Grass {
 
   // ---------------------------------------------------------------- placement
   _rebuild() {
-    const t = this.terrain, N = t.N, L = this.L, c = this.cfg, cell = t.cell, half = t.half;
+    const t = this.terrain, N = t.N, L = this.L, c = this.cfg, cell = t.cell;
+    // live window bounds (classic: -64 .. 64); clumps stay 5 cm inside
+    const lx0 = t.ox + 0.05, lx1 = t.ox + t.size - 0.05, lz0 = t.oz + 0.05, lz1 = t.oz + t.size - 0.05;
     const rng = makeRng(((this.game.seed || 1) ^ 0x6a09e667) >>> 0);
     const X = [], Z = [], CELL = [], HB = [], KIND = [], RANK = [];
     const clumps = [], flowers = [];
@@ -367,8 +370,8 @@ export class Grass {
             const patch = fbm2(x0 * 0.06, z0 * 0.06, 2, 5);
             const n = Math.floor(c.perCell * (0.4 + 0.6 * gr) + rng());
             for (let k = 0; k < n; k++) {
-              const x = clamp(x0 + (rng() - 0.5) * cell, -half + 0.05, half - 0.05);
-              const z = clamp(z0 + (rng() - 0.5) * cell, -half + 0.05, half - 0.05);
+              const x = clamp(x0 + (rng() - 0.5) * cell, lx0, lx1);
+              const z = clamp(z0 + (rng() - 0.5) * cell, lz0, lz1);
               clumps.push(X.length);
               X.push(x); Z.push(z); CELL.push(i); KIND.push(0); RANK.push(0);
               HB.push((0.3 + 0.28 * rng()) * (0.8 + 0.25 * gr) * (1 + 0.32 * patch));
@@ -376,8 +379,8 @@ export class Grass {
             // flowers grow in soft patches; colour is coherent per patch
             const fp = c.flowerRate * smoothstep(-0.15, 0.55, fbm2(x0 * 0.045 + 3.1, z0 * 0.045 - 7.3, 2, 9));
             if (rng() < fp * Math.max(1, n)) {
-              const x = clamp(x0 + (rng() - 0.5) * cell, -half + 0.05, half - 0.05);
-              const z = clamp(z0 + (rng() - 0.5) * cell, -half + 0.05, half - 0.05);
+              const x = clamp(x0 + (rng() - 0.5) * cell, lx0, lx1);
+              const z = clamp(z0 + (rng() - 0.5) * cell, lz0, lz1);
               const ck = (Math.floor((fbm2(x0 * 0.03, z0 * 0.03, 1, 21) * 0.5 + 0.5) * FLOWER_COLS.length * 1.6 + rng() * 1.2)) % FLOWER_COLS.length;
               flowers.push(X.length);
               X.push(x); Z.push(z); CELL.push(i); KIND.push(1 + ck); RANK.push(rng());
@@ -441,18 +444,18 @@ export class Grass {
   _recenter(hx, hz) {
     this._forceRecenter = false;
     this._center.set(hx, hz);
-    const t = this.terrain, c = this.cfg, L = this.L, cell = t.cell, half = t.half, cw = CH * cell;
+    const t = this.terrain, c = this.cfg, L = this.L, cell = t.cell, cw = CH * cell;
     this.cMesh.fill(-1); this.cFlN.fill(0);
     const [near, far, fl] = this.bufs;
     let nN = 0, nF = 0, nFl = 0;
-    const hcx = Math.floor(Math.round((hx + half) / cell) / CH), hcz = Math.floor(Math.round((hz + half) / cell) / CH);
+    const hcx = Math.floor(Math.round((hx - t.ox) / cell) / CH), hcz = Math.floor(Math.round((hz - t.oz) / cell) / CH);
     const ring = this.ring;
     for (let k = 0; k < ring.length; k += 2) {
       const cx = hcx + ring[k], cz = hcz + ring[k + 1];
       if (cx < 0 || cz < 0 || cx >= L || cz >= L) continue;
       const ci = cz * L + cx, ncl = this.cClumps[ci], nfl = this.cFlowers[ci];
       if (!ncl && !nfl) continue;
-      const ax0 = -half + cx * cw - 0.5 * cell, az0 = -half + cz * cw - 0.5 * cell;
+      const ax0 = t.ox + cx * cw - 0.5 * cell, az0 = t.oz + cz * cw - 0.5 * cell;
       const dx = Math.max(ax0 - hx, 0, hx - (ax0 + cw)), dz = Math.max(az0 - hz, 0, hz - (az0 + cw));
       const d = Math.sqrt(dx * dx + dz * dz);
       if (d > c.far) continue;

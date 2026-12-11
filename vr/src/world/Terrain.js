@@ -1,12 +1,16 @@
-// Deformable heightfield terrain: one render mesh (vertex colours from per-vertex state),
-// one Rapier heightfield collider (rebuilt on change), per-vertex gameplay state
-// (grass fuel, scorch, wet, frozen, soil type). All state arrays share the vertex grid:
-// index = iz * N + ix, N = res + 1, world x = -size/2 + ix * cell, z = -size/2 + iz * cell.
+// Deformable heightfield terrain over the LIVE window of the world (config.js WORLD: classic = the whole 128 m map,
+// open = a 256 m window of the 1024 m world). Per-vertex gameplay state (grass fuel, scorch, wet, frozen, soil
+// type) and the CPU render masters share the window's vertex grid:
+//   index = iz * N + ix, N = res + 1, world x = ox + ix * cell, z = oz + iz * cell   (ox, oz = window origin).
+// Rendering + physics are split into SECTIONS of WORLD.chunk m: classic = ONE 128 m section (the single mesh with
+// the masters as its attributes + one Rapier heightfield, exactly as before); open = 4 x 4 sections of 64 m, each
+// with its own copied attributes (LOD0/1/2 index buffers with 2 m skirts, shared) and its own heightfield, rebuilt
+// only when that section's heights changed. "visual = physics = heightAt" holds on LOD0 (sections near the head).
 import * as THREE from 'three';
 import { WORLD, COLLIDE } from '../core/config.js';
 import { clamp, clamp01, fbm2, lerp, smoothstep, hash2 } from '../core/math.js';
 import { RAPIER } from '../physics/Physics.js';
-import { patchTerrainMaterial, visualTier } from './skyShared.js';
+import { patchTerrainMaterial, visualTier, setGridUniforms } from './skyShared.js';
 import { TerrainShade } from './terrainShade.js';
 
 export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
@@ -21,15 +25,37 @@ const _rectScratch = new Int32Array(MAX_RECTS * 4);
 const H_MIN = WORLD.killY + 5, H_MAX = 45; // deformation limits: above killY, below the bounds-wall top (y = 60)
 /** New height nh for a vertex at h0, kept inside [H_MIN, H_MAX] (a vertex already outside never moves further out). */
 const clampH = (h0, nh) => (nh < H_MIN ? Math.max(nh, Math.min(h0, H_MIN)) : nh > H_MAX ? Math.min(nh, Math.max(h0, H_MAX)) : nh);
+const SKIRT = 2;                           // skirt depth (m) under the edges of multi-section meshes (LOD cracks)
+const LOD_STEP = [1, 2, 4];                // vertex stride of LOD0 / LOD1 / LOD2
+const LOD_D1 = 20, LOD_D2 = 100;           // section distance from the head (m) beyond which LOD1 / LOD2 are drawn
 
 export class Terrain {
   constructor(game) {
     this.game = game;
-    this.size = WORLD.size;
+    this.profile = WORLD.profile || 'classic';
+    this.size = WORLD.size;                // live window side (m)
     this.res = WORLD.res;
     this.N = this.res + 1;
     this.cell = this.size / this.res;
-    this.half = this.size / 2;
+    this.half = this.size / 2;             // half the WINDOW (classic: = worldHalf)
+    this.worldHalf = (WORLD.extent || WORLD.size) / 2;
+    // window origin (world x / z of vertex 0): the window starts centred on the origin (grid-aligned to the chunks)
+    this.ox = -this.half;
+    this.oz = -this.half;
+    this.cullMargin = WORLD.cullMargin ?? 336;
+    // sections: secN x secN, each secV cells (secV + 1 vertices) per side
+    this.chunk = Math.min(WORLD.chunk || this.size, this.size);
+    this.secN = Math.max(1, Math.round(this.size / this.chunk));
+    this.secV = Math.round(this.chunk / this.cell);
+    this.sections = [];
+    this._lodIdx = null;                   // shared index buffers of the multi-section meshes [LOD0, LOD1, LOD2]
+    this._baseH = null;                    // base-height provider outside the window (setBaseHeightProvider)
+    this.shiftListeners = [];              // onShift(fn(dix, diz)) registry (fired by the window shift, WP6)
+    this.anchor = { x: 0, z: 0 };          // setAnchor / follow / pin: inert while WORLD.shiftAt is Infinity
+    this.followObj = null;
+    this.pinned = null;
+    this.lastMs = 0;                       // CPU ms of this frame's streaming work (window shift; 0 without one)
+    this.stats = { colliderRebuilds: 0, shifts: 0 };
     this.waterLevel = WORLD.waterLevel;
     const n = this.N * this.N;
     this.h = new Float32Array(n);          // heights (m)
@@ -56,6 +82,7 @@ export class Terrain {
     this.stateVersion = 0;                 // increments when per-vertex state changes
     this.owner = { kind: 'terrain', terrain: this };
     this.listeners = [];                   // fn(x0,z0,x1,z1) called after a region changed
+    setGridUniforms(this);
   }
 
   init(scene) {
@@ -66,11 +93,35 @@ export class Terrain {
   }
 
   // ------------------------------------------------------------------ coordinates
-  ix(x) { return (x + this.half) / this.cell; }
-  iz(z) { return (z + this.half) / this.cell; }
-  xOf(ix) { return -this.half + ix * this.cell; }
-  zOf(iz) { return -this.half + iz * this.cell; }
-  inside(x, z) { return x > -this.half && x < this.half && z > -this.half && z < this.half; }
+  ix(x) { return (x - this.ox) / this.cell; }
+  iz(z) { return (z - this.oz) / this.cell; }
+  xOf(ix) { return this.ox + ix * this.cell; }
+  zOf(iz) { return this.oz + iz * this.cell; }
+  /** Live terrain data exists at (x, z) (inside the window). */
+  inside(x, z) { return x > this.ox && x < this.ox + this.size && z > this.oz && z < this.oz + this.size; }
+  /** (x, z) is inside the WORLD square (shrunk by margin m). */
+  inWorld(x, z, margin = 0) { const h = this.worldHalf - margin; return x > -h && x < h && z > -h && z < h; }
+  /** Dynamic debris at (x, z) is far enough outside the live window to be culled (classic: |x| or |z| > 400). */
+  outsideCull(x, z) {
+    const c = this.half + this.cullMargin;
+    return Math.abs(x - (this.ox + this.half)) > c || Math.abs(z - (this.oz + this.half)) > c;
+  }
+  /** World rect of the live window: out = { x0, z0, x1, z1 }. */
+  windowRect(out = {}) { out.x0 = this.ox; out.z0 = this.oz; out.x1 = this.ox + this.size; out.z1 = this.oz + this.size; return out; }
+  /**
+   * Height source for points OUTSIDE the window: fn(x, z) -> height or null (null = clamp to the window edge as
+   * before). heightAt / normalAt / isWater use it; null provider = classic behaviour.
+   */
+  setBaseHeightProvider(fn) { this._baseH = typeof fn === 'function' ? fn : null; }
+  /** Register fn(dix, diz) called after the window shifted by (dix, diz) cells (fired by the shift, WP6). */
+  onShift(fn) { this.shiftListeners.push(fn); }
+  // window control (inert while WORLD.shiftAt is Infinity: the classic window never moves)
+  setAnchor(x, z) { this.anchor.x = x; this.anchor.z = z; }
+  follow(obj) { this.followObj = obj || null; }
+  pin(x, z) { this.pinned = { x, z }; }
+  unpin() { this.pinned = null; }
+  /** Move the window so (x, z) is near its centre; returns true if it moved (never while shiftAt is Infinity). */
+  recenter(x, z) { void x; void z; return false; }
   /** Nearest vertex index for world (x, z) or -1 if outside. */
   indexAt(x, z) {
     const ix = Math.round(this.ix(x)), iz = Math.round(this.iz(z));
@@ -86,6 +137,10 @@ export class Terrain {
   heightAt(x, z) {
     const N = this.N, h = this.h;
     let fx = this.ix(x), fz = this.iz(z);
+    if (this._baseH !== null && (fx < 0 || fz < 0 || fx > this.res || fz > this.res)) {
+      const b = this._baseH(x, z);
+      if (b !== null && b !== undefined) return b;
+    }
     fx = clamp(fx, 0, this.res - 1e-4); fz = clamp(fz, 0, this.res - 1e-4);
     const j = Math.floor(fx), i = Math.floor(fz);
     const u = fx - j, v = fz - i;
@@ -182,6 +237,7 @@ export class Terrain {
       this._touch(ix, iz);
     });
     this._colliderDirty = true; this.version++; this.stateVersion++;
+    this._markRadius(x, z, R);
     return vol * this.cell * this.cell;
   }
 
@@ -194,6 +250,7 @@ export class Terrain {
       this._touch(ix, iz);
     });
     this._colliderDirty = true; this.version++; this.stateVersion++;
+    this._markRadius(x, z, radius);
   }
 
   /** Narrow trench along segment a->b (world xz). */
@@ -213,6 +270,7 @@ export class Terrain {
       this._touch(ix, iz);
     });
     this._colliderDirty = true; this.version++; this.stateVersion++;
+    this._markRadius(cx, cz, R);
   }
 
   /**
@@ -267,8 +325,28 @@ export class Terrain {
 
   markDirty(x0, z0, x1, z1, collider = false) {
     this._touchRect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
-    if (collider) { this._colliderDirty = true; this.version++; }
+    if (collider) { this._colliderDirty = true; this.version++; this._markSections(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)); }
     this.stateVersion++;
+  }
+
+  /** Heights changed for the vertices within r of (x, z): their sections rebuild their colliders. */
+  _markRadius(x, z, r) {
+    this._markSections(Math.ceil(this.ix(x - r)), Math.ceil(this.iz(z - r)), Math.floor(this.ix(x + r)), Math.floor(this.iz(z + r)));
+  }
+
+  /** Flag the sections overlapping the vertex rect (a seam vertex belongs to both sections) for a collider rebuild. */
+  _markSections(x0, z0, x1, z1) {
+    const M = this.N - 1, V = this.secV, S = this.secN;
+    x0 = Math.max(0, x0); z0 = Math.max(0, z0); x1 = Math.min(M, x1); z1 = Math.min(M, z1);
+    if (x0 > x1 || z0 > z1) return;
+    for (let sz = 0; sz < S; sz++) {
+      if (sz * V > z1 || (sz + 1) * V < z0) continue;
+      for (let sx = 0; sx < S; sx++) {
+        if (sx * V > x1 || (sx + 1) * V < x0) continue;
+        const sec = this.sections[sz * S + sx];
+        if (sec) sec.dirty = true;
+      }
+    }
   }
 
   /** Restore the original landscape (sandbox reset). */
@@ -281,6 +359,7 @@ export class Terrain {
   // ------------------------------------------------------------------ update / rebuild
   update() {
     if (this._colliderDirty) this._rebuildCollider();
+    if (this.secN > 1) this._updateLods();
     if (this.shade) { try { this.shade.update(); } catch (e) { this.game.reportError('terrain shade', e); } }
     if (this._nRects === 0) return;
     const R = this._rects;
@@ -315,15 +394,30 @@ export class Terrain {
 
   onChange(fn) { this.listeners.push(fn); }
 
+  /** Rebuild the heightfield of every section whose heights changed (all of them if none was flagged). */
   _rebuildCollider() {
     this._colliderDirty = false;
-    const ph = this.game.physics, N = this.N;
-    const hf = this._hf || (this._hf = new Float32Array(N * N));   // reused: Rapier copies it
-    for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) hf[ix * N + iz] = this.h[iz * N + ix];   // column-major
-    if (this.collider) ph.removeCollider(this.collider, true);
-    const desc = RAPIER.ColliderDesc.heightfield(this.res, this.res, hf, { x: this.size, y: 1, z: this.size })
-      .setTranslation(0, 0, 0).setFriction(0.9).setCollisionGroups(COLLIDE.terrain);
-    this.collider = ph.createCollider(desc, undefined, this.owner);
+    const S = this.sections;
+    let any = false;
+    for (let k = 0; k < S.length; k++) if (S[k].dirty) { any = true; break; }
+    for (let k = 0; k < S.length; k++) if (S[k].dirty || !any) this._rebuildSectionCollider(S[k]);
+    if (S.length === 1) this.collider = S[0].collider;
+  }
+
+  _rebuildSectionCollider(sec) {
+    sec.dirty = false;
+    const ph = this.game.physics, N = this.N, V = this.secV, SN = V + 1, h = this.h;
+    const hf = this._hf || (this._hf = new Float32Array(SN * SN));   // reused: Rapier copies it
+    for (let lz = 0; lz < SN; lz++) {
+      const row = (sec.iz0 + lz) * N + sec.ix0;
+      for (let lx = 0; lx < SN; lx++) hf[lx * SN + lz] = h[row + lx];   // column-major
+    }
+    if (sec.collider) ph.removeCollider(sec.collider, true);
+    const half = this.chunk / 2;
+    const desc = RAPIER.ColliderDesc.heightfield(V, V, hf, { x: this.chunk, y: 1, z: this.chunk })
+      .setTranslation(sec.x0 + half, 0, sec.z0 + half).setFriction(0.9).setCollisionGroups(COLLIDE.terrain);
+    sec.collider = ph.createCollider(desc, undefined, this.owner);
+    this.stats.colliderRebuilds++;
   }
 
   _buildMesh() {
@@ -334,30 +428,126 @@ export class Terrain {
       pos[i * 3] = this.xOf(ix); pos[i * 3 + 1] = 0; pos[i * 3 + 2] = this.zOf(iz);
       nor[i * 3 + 1] = 1;
     }
-    const idx = new Uint32Array(this.res * this.res * 6);
-    let k = 0;
-    for (let i = 0; i < this.res; i++) for (let j = 0; j < this.res; j++) {
-      const v00 = i * N + j, v10 = (i + 1) * N + j, v01 = i * N + j + 1, v11 = (i + 1) * N + j + 1;
-      idx[k++] = v00; idx[k++] = v10; idx[k++] = v01;   // matches Rapier's diagonal
-      idx[k++] = v11; idx[k++] = v01; idx[k++] = v10;
-    }
-    const g = new THREE.BufferGeometry();
+    // CPU masters (window index space). Classic: they ARE the single section's attributes.
     this.aPos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
     this.aNor = new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
     // surface kind for the detail shader: x bare ground, y sand / riverbed, z rock soil, w detail allowed (0 under snow / ash)
     this.aGround = new THREE.BufferAttribute(gnd, 4).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', this.aPos); g.setAttribute('normal', this.aNor); g.setAttribute('color', this.aCol);
-    g.setAttribute('aGround', this.aGround);
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.size);
-    g.boundingBox = new THREE.Box3(new THREE.Vector3(-this.half, -50, -this.half), new THREE.Vector3(this.half, 60, this.half));
     this.material = patchTerrainMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), visualTier(this.game));
-    this.mesh = new THREE.Mesh(g, this.material);
-    this.mesh.name = 'terrain';
-    this.mesh.frustumCulled = false;
-    this.mesh.matrixAutoUpdate = false;
-    this.mesh.updateMatrix();
+    this.sections.length = 0;
+    if (this.secN === 1) {
+      const idx = new Uint32Array(this.res * this.res * 6);
+      let k = 0;
+      for (let i = 0; i < this.res; i++) for (let j = 0; j < this.res; j++) {
+        const v00 = i * N + j, v10 = (i + 1) * N + j, v01 = i * N + j + 1, v11 = (i + 1) * N + j + 1;
+        idx[k++] = v00; idx[k++] = v10; idx[k++] = v01;   // matches Rapier's diagonal
+        idx[k++] = v11; idx[k++] = v01; idx[k++] = v10;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', this.aPos); g.setAttribute('normal', this.aNor); g.setAttribute('color', this.aCol);
+      g.setAttribute('aGround', this.aGround);
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.size);
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(-this.half, -50, -this.half), new THREE.Vector3(this.half, 60, this.half));
+      this.mesh = new THREE.Mesh(g, this.material);
+      this.mesh.name = 'terrain';
+      this.mesh.frustumCulled = false;
+      this.mesh.matrixAutoUpdate = false;
+      this.mesh.updateMatrix();
+      this.sections.push(this._section(0, 0, this.mesh));
+      return;
+    }
+    // multi-section window: one mesh per section with its own attribute copies (grid + skirt vertices)
+    this._lodIdx = LOD_STEP.map((st) => new THREE.BufferAttribute(this._sectionIndex(st), 1));
+    const root = new THREE.Group();
+    root.name = 'terrain';
+    root.matrixAutoUpdate = false;
+    for (let sz = 0; sz < this.secN; sz++) for (let sx = 0; sx < this.secN; sx++) {
+      const sec = this._section(sx, sz, null);
+      sec.mesh = this._sectionMesh(sec);
+      root.add(sec.mesh);
+      this.sections.push(sec);
+    }
+    this.mesh = root;
+  }
+
+  _section(sx, sz, mesh) {
+    const ix0 = sx * this.secV, iz0 = sz * this.secV;
+    return { sx, sz, ix0, iz0, x0: this.xOf(ix0), z0: this.zOf(iz0), mesh, collider: null, lod: 0, minY: 0, maxY: 0, dirty: true };
+  }
+
+  /** Skirt vertex k (0..SN-1) of edge e (0 north iz=0, 1 south, 2 west ix=0, 3 east) -> local grid vertex. */
+  _edgeVertex(e, k) {
+    const SN = this.secV + 1, M = this.secV;
+    return e === 0 ? k : e === 1 ? M * SN + k : e === 2 ? k * SN : k * SN + M;
+  }
+
+  /** Index buffer (local vertex ids) of one section at vertex stride st: grid triangles + outward-facing skirts. */
+  _sectionIndex(st) {
+    const SN = this.secV + 1, M = this.secV, c = M / st, base = SN * SN;
+    const idx = new Uint16Array(c * c * 6 + 4 * c * 6);
+    let k = 0;
+    for (let i = 0; i < c; i++) for (let j = 0; j < c; j++) {
+      const r0 = i * st * SN, r1 = (i + 1) * st * SN, c0 = j * st, c1 = (j + 1) * st;
+      const v00 = r0 + c0, v10 = r1 + c0, v01 = r0 + c1, v11 = r1 + c1;
+      idx[k++] = v00; idx[k++] = v10; idx[k++] = v01;   // matches Rapier's diagonal
+      idx[k++] = v11; idx[k++] = v01; idx[k++] = v10;
+    }
+    // skirts hang SKIRT m below every edge vertex; winding chosen so the face points away from the section
+    const OUT = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    for (let e = 0; e < 4; e++) {
+      for (let q = 0; q < c; q++) {
+        const a = this._edgeVertex(e, q * st), b = this._edgeVertex(e, (q + 1) * st);
+        const sa = base + e * SN + q * st, sb = base + e * SN + (q + 1) * st;
+        // flat local coords of a and b: normal of (a, b, sa) = (b - a) x (0, -1, 0) = (bz - az, 0, -(bx - ax))
+        const ax = a % SN, az = (a / SN) | 0, bx = b % SN, bz = (b / SN) | 0;
+        const nx = bz - az, nz = -(bx - ax);
+        if (nx * OUT[e][0] + nz * OUT[e][1] > 0) { idx[k++] = a; idx[k++] = b; idx[k++] = sa; idx[k++] = b; idx[k++] = sb; idx[k++] = sa; }
+        else { idx[k++] = b; idx[k++] = a; idx[k++] = sb; idx[k++] = a; idx[k++] = sa; idx[k++] = sb; }
+      }
+    }
+    return idx;
+  }
+
+  _sectionMesh(sec) {
+    const SN = this.secV + 1, nv = SN * SN + 4 * SN;
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), gnd = new Float32Array(nv * 4);
+    for (let lz = 0; lz < SN; lz++) for (let lx = 0; lx < SN; lx++) {
+      const i = lz * SN + lx;
+      pos[i * 3] = this.xOf(sec.ix0 + lx); pos[i * 3 + 2] = this.zOf(sec.iz0 + lz); nor[i * 3 + 1] = 1;
+    }
+    for (let e = 0; e < 4; e++) for (let q = 0; q < SN; q++) {
+      const s = SN * SN + e * SN + q, v = this._edgeVertex(e, q);
+      pos[s * 3] = pos[v * 3]; pos[s * 3 + 1] = -SKIRT; pos[s * 3 + 2] = pos[v * 3 + 2]; nor[s * 3 + 1] = 1;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aGround', new THREE.BufferAttribute(gnd, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setIndex(this._lodIdx[0]);
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(sec.x0, -SKIRT, sec.z0), new THREE.Vector3(sec.x0 + this.chunk, 0, sec.z0 + this.chunk));
+    g.boundingSphere = new THREE.Sphere();
+    g.boundingBox.getBoundingSphere(g.boundingSphere);
+    const m = new THREE.Mesh(g, this.material);
+    m.name = `terrain-${sec.sx}-${sec.sz}`;
+    m.matrixAutoUpdate = false;
+    m.updateMatrix();
+    return m;
+  }
+
+  /** Pick each section's LOD from its distance to the head (LOD0 < 20 m, LOD1 < 100 m, LOD2 beyond). */
+  _updateLods() {
+    const head = this.game.rig?.head;
+    if (!head || !this._lodIdx) return;
+    const C = this.chunk;
+    for (const sec of this.sections) {
+      const dx = Math.max(sec.x0 - head.x, 0, head.x - (sec.x0 + C)), dz = Math.max(sec.z0 - head.z, 0, head.z - (sec.z0 + C));
+      const d2 = dx * dx + dz * dz;
+      const lod = d2 < LOD_D1 * LOD_D1 ? 0 : d2 < LOD_D2 * LOD_D2 ? 1 : 2;
+      if (lod !== sec.lod) { sec.lod = lod; sec.mesh.geometry.setIndex(this._lodIdx[lod]); }
+    }
   }
 
   _refreshRegion(x0, z0, x1, z1) {
@@ -380,10 +570,69 @@ export class Terrain {
         gnd[i * 4 + 3] = 1 - 0.88 * clamp01(Math.max(this.frozen[i] * 1.3, smoothstep(0.15, 0.6, this.scorch[i])));
       }
     }
+    if (this.secN > 1) { this._copyToSections(x0, z0, x1, z1); return; }
     const start = z0 * N * 3, count = (z1 - z0 + 1) * N * 3;
     this.aPos.addUpdateRange(start, count); this.aNor.addUpdateRange(start, count); this.aCol.addUpdateRange(start, count);
     this.aGround.addUpdateRange(z0 * N * 4, (z1 - z0 + 1) * N * 4);
     this.aPos.needsUpdate = this.aNor.needsUpdate = this.aCol.needsUpdate = this.aGround.needsUpdate = true;
+  }
+
+  /** Copy the refreshed master rect into every section it overlaps (grid rows + touched skirt edges). */
+  _copyToSections(x0, z0, x1, z1) {
+    const N = this.N, V = this.secV, SN = V + 1, S = this.secN, base = SN * SN;
+    const mp = this.aPos.array, mn = this.aNor.array, mc = this.aCol.array, mg = this.aGround.array;
+    for (let sz = 0; sz < S; sz++) {
+      if (sz * V > z1 || (sz + 1) * V < z0) continue;
+      for (let sx = 0; sx < S; sx++) {
+        if (sx * V > x1 || (sx + 1) * V < x0) continue;
+        const sec = this.sections[sz * S + sx], g = sec.mesh.geometry;
+        const aP = g.attributes.position, aN = g.attributes.normal, aC = g.attributes.color, aG = g.attributes.aGround;
+        const P = aP.array, Nn = aN.array, C = aC.array, G = aG.array;
+        const lx0 = Math.max(x0, sec.ix0) - sec.ix0, lx1 = Math.min(x1, sec.ix0 + V) - sec.ix0;
+        const lz0 = Math.max(z0, sec.iz0) - sec.iz0, lz1 = Math.min(z1, sec.iz0 + V) - sec.iz0;
+        const full = lx0 === 0 && lz0 === 0 && lx1 === V && lz1 === V;
+        let mnY = full ? Infinity : sec.minY, mxY = full ? -Infinity : sec.maxY;
+        for (let lz = lz0; lz <= lz1; lz++) {
+          const src = (sec.iz0 + lz) * N + sec.ix0, dst = lz * SN;
+          for (let lx = lx0; lx <= lx1; lx++) {
+            const i = src + lx, d = dst + lx, y = mp[i * 3 + 1];
+            P[d * 3 + 1] = y;
+            Nn[d * 3] = mn[i * 3]; Nn[d * 3 + 1] = mn[i * 3 + 1]; Nn[d * 3 + 2] = mn[i * 3 + 2];
+            C[d * 3] = mc[i * 3]; C[d * 3 + 1] = mc[i * 3 + 1]; C[d * 3 + 2] = mc[i * 3 + 2];
+            G[d * 4] = mg[i * 4]; G[d * 4 + 1] = mg[i * 4 + 1]; G[d * 4 + 2] = mg[i * 4 + 2]; G[d * 4 + 3] = mg[i * 4 + 3];
+            if (y < mnY) mnY = y; if (y > mxY) mxY = y;
+          }
+        }
+        // skirts of the touched edges follow their edge vertex (2 m lower)
+        let skirt = false;
+        for (let e = 0; e < 4; e++) {
+          const on = e === 0 ? lz0 === 0 : e === 1 ? lz1 === V : e === 2 ? lx0 === 0 : lx1 === V;
+          if (!on) continue;
+          skirt = true;
+          const q0 = e < 2 ? lx0 : lz0, q1 = e < 2 ? lx1 : lz1;
+          for (let q = q0; q <= q1; q++) {
+            const s = base + e * SN + q, v = this._edgeVertex(e, q);
+            P[s * 3 + 1] = P[v * 3 + 1] - SKIRT;
+            Nn[s * 3] = Nn[v * 3]; Nn[s * 3 + 1] = Nn[v * 3 + 1]; Nn[s * 3 + 2] = Nn[v * 3 + 2];
+            C[s * 3] = C[v * 3]; C[s * 3 + 1] = C[v * 3 + 1]; C[s * 3 + 2] = C[v * 3 + 2];
+            G[s * 4] = G[v * 4]; G[s * 4 + 1] = G[v * 4 + 1]; G[s * 4 + 2] = G[v * 4 + 2]; G[s * 4 + 3] = G[v * 4 + 3];
+          }
+        }
+        const r3 = lz0 * SN * 3, n3 = (lz1 - lz0 + 1) * SN * 3;
+        aP.addUpdateRange(r3, n3); aN.addUpdateRange(r3, n3); aC.addUpdateRange(r3, n3);
+        aG.addUpdateRange(lz0 * SN * 4, (lz1 - lz0 + 1) * SN * 4);
+        if (skirt) {
+          aP.addUpdateRange(base * 3, 4 * SN * 3); aN.addUpdateRange(base * 3, 4 * SN * 3); aC.addUpdateRange(base * 3, 4 * SN * 3);
+          aG.addUpdateRange(base * 4, 4 * SN * 4);
+        }
+        aP.needsUpdate = aN.needsUpdate = aC.needsUpdate = aG.needsUpdate = true;
+        if (mnY !== sec.minY || mxY !== sec.maxY) {
+          sec.minY = mnY; sec.maxY = mxY;
+          g.boundingBox.min.y = mnY - SKIRT - 0.5; g.boundingBox.max.y = mxY + 0.5;
+          g.boundingBox.getBoundingSphere(g.boundingSphere);
+        }
+      }
+    }
   }
 
   _vertexColor(i, ny) {
@@ -408,12 +657,35 @@ export class Terrain {
   }
 
   _addBounds() {
-    // invisible walls keep players/actors inside the map; debris may fly out and gets culled by killY
-    const ph = this.game.physics, h = this.half, t = 1, H = 60;
+    // invisible walls keep players/actors inside the WORLD (inner face at +-worldHalf); debris may fly out and gets
+    // culled by killY / outsideCull
+    const ph = this.game.physics, h = this.worldHalf, t = 1, H = 60;
     const walls = [[h + t, 0, 0, t, H, h + t], [-h - t, 0, 0, t, H, h + t], [0, 0, h + t, h + t, H, t], [0, 0, -h - t, h + t, H, t]];
     const g = ((1 << 4 | 1 << 5) << 16) | (1 << 4 | 1 << 5);   // player+actor only
     for (const [x, y, z, hx, hy, hz] of walls) {
       ph.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setCollisionGroups(g >>> 0), undefined, { kind: 'bounds' });
     }
+  }
+
+  /**
+   * Shift a window-indexed N x N array (stride values per vertex) in place after the window origin moved by
+   * (dix, diz) cells: new(ix, iz) = old(ix + dix, iz + diz); cells whose source left the window get `fill`.
+   * memmove-based (copyWithin), no allocation.
+   */
+  static shiftArray(arr, N, stride, dix, diz, fill = 0) {
+    if (dix === 0 && diz === 0) return arr;
+    if (Math.abs(dix) >= N || Math.abs(diz) >= N) { arr.fill(fill, 0, N * N * stride); return arr; }
+    const row = N * stride, ax = Math.abs(dix), len = (N - ax) * stride;
+    const dOff = dix < 0 ? ax * stride : 0, sOff = dix > 0 ? ax * stride : 0;
+    const fOff = dix > 0 ? (N - ax) * stride : 0;          // columns left without a source
+    const down = diz > 0 || (diz === 0 && dix > 0);         // data moves to lower addresses: walk rows upwards
+    for (let k = 0; k < N; k++) {
+      const iz = down ? k : N - 1 - k, sz = iz + diz;
+      const o = iz * row;
+      if (sz < 0 || sz >= N) { arr.fill(fill, o, o + row); continue; }
+      arr.copyWithin(o + dOff, sz * row + sOff, sz * row + sOff + len);
+      if (ax > 0) arr.fill(fill, o + fOff, o + fOff + ax * stride);
+    }
+    return arr;
   }
 }

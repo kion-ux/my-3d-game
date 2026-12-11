@@ -5,11 +5,13 @@ import { Events } from './Events.js';
 import { PerfGuard } from './PerfGuard.js';
 import { Rig } from './Rig.js';
 import { makeRng } from './math.js';
-import { QUALITY, detectQuality, DEFAULT_SETTINGS, VERSION } from './config.js';
+import { QUALITY, detectQuality, DEFAULT_SETTINGS, VERSION, applyWorldProfile, DEFAULT_WORLD } from './config.js';
+import { UploadMeter } from './uploadMeter.js';
 import { Physics } from '../physics/Physics.js';
 import { Terrain } from '../world/Terrain.js';
 import { Player } from '../player/Player.js';
 import { WorldFX } from '../magic/WorldFX.js';
+import { SHARED } from '../world/skyShared.js';
 
 /**
  * Systems loaded dynamically (fault tolerant: a broken module is reported and replaced by a no-op
@@ -26,6 +28,8 @@ const SYSTEMS = [
   ['pieces', '../destruct/Pieces.js', 'Pieces'],
   ['fire', '../world/Fire.js', 'Fire'],
   ['worldgen', '../world/WorldGen.js', 'WorldGen'],
+  ['world', '../world/World.js', 'World'],
+  ['far', '../world/Far.js', 'Far'],
   ['projectiles', '../magic/Projectiles.js', 'Projectiles'],
   ['spells', '../magic/Spells.js', 'Spells'],
   ['telekinesis', '../magic/Telekinesis.js', 'Telekinesis'],
@@ -33,6 +37,8 @@ const SYSTEMS = [
   ['arms', '../char/Arms.js', 'Arms'],
   ['sever', '../sever/Sever.js', 'Sever'],
   ['actors', '../actors/Actors.js', 'Actors'],
+  ['wilds', '../world/Wilds.js', 'Wilds'],
+  ['sites', '../world/EncounterSites.js', 'EncounterSites'],
   ['arsenal', '../arsenal/index.js', 'Arsenal'],
   ['music', '../fx/Music.js', 'Music'],
   ['progress', '../meta/Progress.js', 'Progress'],
@@ -45,6 +51,7 @@ const SYSTEM_LABELS = {
   sky: '空', water: '水', grass: '草木', particles: 'エフェクト', vfx: 'エフェクト', audio: 'サウンド', pieces: '破壊システム',
   fire: '炎', worldgen: '世界', projectiles: '魔法', spells: '魔法', telekinesis: '念動', avatars: '人物モデル', arms: '腕',
   sever: '切断システム', actors: '敵', arsenal: '武具庫', music: '音楽', progress: '記録', net: '通信', modes: 'ゲームモード', ui: 'メニュー',
+  world: '世界', far: '遠景', wilds: '野営地', sites: '遭遇地',
 };
 // Explicit import map so Vite can bundle every system (dynamic imports with variable paths are not bundled).
 const LOADERS = {
@@ -58,6 +65,10 @@ const LOADERS = {
   '../destruct/Pieces.js': () => import('../destruct/Pieces.js'),
   '../world/Fire.js': () => import('../world/Fire.js'),
   '../world/WorldGen.js': () => import('../world/WorldGen.js'),
+  '../world/World.js': () => import('../world/World.js'),
+  '../world/Far.js': () => import('../world/Far.js'),
+  '../world/Wilds.js': () => import('../world/Wilds.js'),
+  '../world/EncounterSites.js': () => import('../world/EncounterSites.js'),
   '../magic/Projectiles.js': () => import('../magic/Projectiles.js'),
   '../magic/Spells.js': () => import('../magic/Spells.js'),
   '../magic/Telekinesis.js': () => import('../magic/Telekinesis.js'),
@@ -91,6 +102,8 @@ function makeNullSystem(name) {
 export class Game {
   constructor(params) {
     this.params = params;
+    // world profile ('classic' | 'open') first: it mutates config WORLD before any system is constructed
+    this.worldProfile = applyWorldProfile(params.get('world') || DEFAULT_WORLD);
     this.version = VERSION;
     this.errors = [];
     this._errCounts = new Map();   // reportError dedupe: message -> occurrences
@@ -116,6 +129,13 @@ export class Game {
     this._combatants = [];
     this._fpsAcc = 0; this._fpsFrames = 0; this.fps = 0;
     this._slow = { t: 0, dur: 0, scale: 1 };   // decisive-moment slow motion (see slowMo)
+    this.uploadMeter = new UploadMeter();       // GPU bytes queued by streaming code per frame (__game.uploadBytes)
+    this._freezeT = null;                       // __game.freezeTime: pinned shader time (null = live)
+    // physics step timing (__game.stepExcess): this frame's step ms + a ring of the previous frames' step ms
+    this._stepMs = 0;
+    this._stepRing = new Float32Array(61);
+    this._stepSorted = new Float32Array(60);
+    this._stepN = 0;
   }
 
   /**
@@ -222,9 +242,10 @@ export class Game {
     this.frame(dt, frame);
   }
 
-  /** One full game frame. dt = real seconds. */
-  frame(dt, xrFrame) {
+  /** One full game frame. dt = real seconds. noRender: simulate only (__game.step batches). */
+  frame(dt, xrFrame, noRender = false) {
     const t0 = performance.now();
+    this.uploadMeter.begin();
     const time = this.time;
     time.real += dt;
     let slow = 1;
@@ -251,24 +272,33 @@ export class Game {
       R('actors', this.actors, 'update', gdt);
       R('projectiles', this.projectiles, 'update', gdt);
       R('modes', this.modes, 'update', gdt);
+      R('wilds', this.wilds, 'update', gdt);
+      R('sites', this.sites, 'update', gdt);
       R('progress', this.progress, 'update', gdt);
       R('worldFX', this.worldFX, 'update', gdt);
       R('sever', this.sever, 'update', gdt);
     }
     R('net', this.net, 'update', dt);
+    this._stepMs = 0;
     if (gdt > 0) {
+      const ts = performance.now();
       this.physics.step(gdt);
+      this._stepMs = performance.now() - ts;
+      this._stepRing[this._stepN++ % 61] = this._stepMs;
       R('pieces.postStep', this.pieces, 'postStep', gdt);
       R('actors.postStep', this.actors, 'postStep', gdt);
       R('sever.postStep', this.sever, 'postStep', gdt);
       R('projectiles.postStep', this.projectiles, 'postStep', gdt);
     }
     R('terrain', this.terrain, 'update');
+    R('world', this.world, 'update', dt);
+    R('far', this.far, 'update', dt);
     R('fire', this.fire, 'update', gdt);
     R('grass', this.grass, 'update', dt);
     R('water', this.water, 'update', dt);
-    R('particles', this.particles, 'update', gdt);
-    R('vfx', this.vfx, 'update', gdt, dt);
+    const frozen = this._freezeT !== null;
+    R('particles', this.particles, 'update', frozen ? 0 : gdt);
+    R('vfx', this.vfx, 'update', frozen ? 0 : gdt, dt);
     R('sky', this.sky, 'update', dt);
     R('audio', this.audio, 'update', dt);
     R('music', this.music, 'update', dt);
@@ -276,7 +306,9 @@ export class Game {
     R('avatars', this.avatars, 'update', dt, gdt);
     R('arms', this.arms, 'update', dt);
     R('perfGuard', this.perfGuard, 'update', dt);
-    this.render();
+    if (frozen) SHARED.uTime.value = this._freezeT;   // grass sway, water scroll, sky clouds, ripples pinned
+    if (!noRender) this.render();
+    else if (this.scene.matrixWorldAutoUpdate) this.scene.updateMatrixWorld();   // what render() would have done
     this.rig.endFrame();
     this.frameMs = performance.now() - t0;
     this._fpsAcc += dt; this._fpsFrames++;
@@ -313,8 +345,57 @@ export class Game {
       game: g,
       THREE,
       errors: g.errors,
-      /** Run n frames synchronously with fixed dt (tests). Stops the realtime loop while active. */
-      step(n = 1, dt = 1 / 72) { g.manualStep = true; for (let i = 0; i < n; i++) g.frame(dt); return g.time.frame; },
+      /**
+       * Run n frames synchronously with fixed dt (tests). Stops the realtime loop while active. Rendering is stubbed
+       * for every frame but the last (fast game-time routes; the scene after the call is rendered as before).
+       */
+      step(n = 1, dt = 1 / 72) { g.manualStep = true; for (let i = 0; i < n; i++) g.frame(dt, undefined, i < n - 1); return g.time.frame; },
+      /**
+       * Pin shader time (grass sway, water scroll, sky clouds, ripples) to t and stop particle / effect simulation;
+       * null = live again. The simulation itself keeps running (pause it with game.time.paused for still shots).
+       */
+      freezeTime(t) {
+        const pg = g.perfGuard, was = g._freezeT !== null;
+        g._freezeT = t === null || t === undefined ? null : +t;
+        if (g._freezeT !== null) {
+          SHARED.uTime.value = g._freezeT;
+          if (!was && pg) { g._pgEnabled = pg.enabled; pg.enabled = false; }   // no quality steps while frozen
+        } else if (was && pg) pg.enabled = g._pgEnabled;
+        return g._freezeT;
+      },
+      /**
+       * Place the player at (x, y, z) with horizontal velocity (vx, vz) WITHOUT teleport semantics (no ground snap
+       * when y is given, no yaw change, no veil / hand reset): streaming tests move the player continuously.
+       * y null / undefined = on the ground.
+       */
+      move(x, y, z, vx = 0, vz = 0) {
+        const p = g.player, rig = g.rig;
+        const ny = y === null || y === undefined ? g.terrain.heightAt(x, z) + 0.05 : y;
+        const dx = x - p.position.x, dy = ny - p.position.y, dz = z - p.position.z;
+        p.position.set(x, ny, z);
+        p.velocity.set(vx, p.velocity.y, vz);
+        rig.dolly.position.x += dx; rig.dolly.position.y += dy; rig.dolly.position.z += dz;
+        rig.dolly.updateMatrixWorld(true);
+        if (typeof p._placeBody === 'function') p._placeBody(true);
+        return p.position.toArray();
+      },
+      /** CPU ms of this frame's world streaming work (terrain, world, far, grass, shade; 0 where not implemented). */
+      streamMs() {
+        const v = (o) => (o && !o.__null && typeof o.lastMs === 'number' ? o.lastMs : 0);
+        return v(g.terrain) + v(g.world) + v(g.far) + v(g.grass) + v(g.terrain?.shade);
+      },
+      /** This frame's physics step ms over the median of the previous 60 steps (>= 0; 0 on frames without a step). */
+      stepExcess() {
+        const n = Math.min(60, g._stepN - 1);
+        if (g._stepMs <= 0 || n < 1) return 0;
+        const R = g._stepRing, S = g._stepSorted.subarray(0, n), last = (g._stepN - 1) % 61;
+        for (let k = 0; k < n; k++) S[k] = R[(last - 1 - k + 61) % 61];
+        S.sort();
+        const med = n & 1 ? S[n >> 1] : 0.5 * (S[(n >> 1) - 1] + S[n >> 1]);
+        return Math.max(0, g._stepMs - med);
+      },
+      /** GPU bytes queued for upload by streaming code in the last frame (game.uploadMeter). */
+      uploadBytes() { return g.uploadMeter.bytes; },
       resume() { g.manualStep = false; },
       state() {
         const p = g.player;

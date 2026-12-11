@@ -10,8 +10,17 @@ import * as THREE from 'three';
 import { WORLD } from '../core/config.js';
 import { hash2 } from '../core/math.js';
 
-const HALF = WORLD.size / 2;
-const NV = WORLD.res + 1;
+
+/**
+ * Point the shared grid uniforms at a terrain's live window (Terrain calls it on construction and whenever its
+ * origin moves). Classic: uGrid (64, 129, 1), uGridO (-64, -64), uShadeO (-64, -64, 128) as before the split.
+ */
+export function setGridUniforms(terrain) {
+  const t = terrain;
+  SHARED.uGrid.value.set(t.half, t.N, t.cell, 0);
+  SHARED.uGridO.value.set(t.ox, t.oz);
+  SHARED.uShadeO.value.set(t.ox, t.oz, t.size);
+}
 
 /** Quality tier used by the world visuals. */
 export function visualTier(game) {
@@ -25,8 +34,12 @@ export const SHARED = {
   uNoise: { value: null },
   uFireTex: { value: null },
   uFireOn: { value: 0 },
-  // x = half map size, y = vertices per side, z = cell size (m)
-  uGrid: { value: new THREE.Vector4(HALF, NV, WORLD.size / WORLD.res, 0) },
+  // terrain window (setGridUniforms): x = half window size, y = vertices per side, z = cell size (m)
+  uGrid: { value: new THREE.Vector4(WORLD.size / 2, WORLD.res + 1, WORLD.size / WORLD.res, 0) },
+  // window origin (world x, z of vertex 0): fire / water-depth UV = (xz - uGridO + 0.5) / uGrid.y
+  uGridO: { value: new THREE.Vector2(-WORLD.size / 2, -WORLD.size / 2) },
+  // baked-shade window: (x0, z0, size); UV = (xz - uShadeO.xy) / uShadeO.z
+  uShadeO: { value: new THREE.Vector3(-WORLD.size / 2, -WORLD.size / 2, WORLD.size) },
   uSunDir: { value: new THREE.Vector3(-0.5, 0.25, -0.8).normalize() },
   uSunColor: { value: new THREE.Color(2.4, 1.9, 1.4) },     // sun light colour x intensity
   uHemiSky: { value: new THREE.Color(1.9, 1.7, 1.5) },      // hemisphere sky colour x intensity
@@ -130,13 +143,14 @@ vec3 worldIrradianceShaded(vec3 N, float sunVis, vec3 ao) {
 }
 `;
 
-/** Baked ground shading lookup (needs SHARED.uShadeTex / uShadeK / uGrid): vec2(sun visibility, ambient occlusion). */
+/** Baked ground shading lookup (needs SHARED.uShadeTex / uShadeK / uShadeO): vec2(sun visibility, ambient occlusion). */
 export const GLSL_SHADE = /* glsl */`
 uniform sampler2D uShadeTex;
 uniform float uShadeK;
 uniform vec3 uShadowTint;
+uniform vec3 uShadeO;
 vec2 groundShade(vec2 xz) {
-  vec2 s = texture2D(uShadeTex, (xz + uGrid.x) / (2.0 * uGrid.x)).rg;
+  vec2 s = texture2D(uShadeTex, (xz - uShadeO.xy) / uShadeO.z).rg;
   return vec2(mix(1.0, s.r, uShadeK), s.g);
 }
 `;
@@ -174,6 +188,8 @@ export function patchTerrainMaterial(mat, tier = 'quest') {
     shader.uniforms.uFireOn = SHARED.uFireOn;
     shader.uniforms.uTime = SHARED.uTime;
     shader.uniforms.uGrid = SHARED.uGrid;
+    shader.uniforms.uGridO = SHARED.uGridO;
+    shader.uniforms.uShadeO = SHARED.uShadeO;
     shader.uniforms.uSunDir = SHARED.uSunDir;
     shader.uniforms.uSunGlow = SHARED.uSunGlow;
     shader.uniforms.uShadeTex = SHARED.uShadeTex;
@@ -191,6 +207,7 @@ uniform sampler2D uFireTex;
 uniform float uFireOn;
 uniform float uTime;
 uniform vec4 uGrid;
+uniform vec2 uGridO;
 uniform vec3 uSunDir;
 uniform vec3 uSunGlow;
 varying vec3 vTWorld;
@@ -336,7 +353,7 @@ reflectedLight.indirectDiffuse *= tShade.y * mix(vec3(1.0), uShadowTint, 1.0 - t
 reflectedLight.directDiffuse *= mix(1.0, tShade.y, 0.55);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (uFireOn > 0.5) {
-  float fireK = texture2D(uFireTex, (vTWorld.xz + uGrid.x + 0.5) / uGrid.y).r;
+  float fireK = texture2D(uFireTex, (vTWorld.xz - uGridO + 0.5) / uGrid.y).r;
   float flick = 0.7 + 0.3 * texture2D(uNoise, vTWorld.xz * 0.35 + vec2(uTime * 0.37, -uTime * 0.21)).r;
   totalEmissiveRadiance += vec3(1.0, 0.30, 0.05) * fireK * fireK * flick * 1.5;
 }`);

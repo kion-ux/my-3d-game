@@ -1,6 +1,7 @@
 // Baked ground shading for the terrain and the grass: contact / ambient occlusion and soft sun shadows of every
 // static destructible piece (houses, trees, rocks, props, settled rubble), rasterised on the CPU into one
-// 256 x 256 RG8 texture over the 128 m map (0.5 m texels): R = sun visibility, G = ambient occlusion (255 = open).
+// 256 x 256 RG8 texture over the terrain's live window (classic: the 128 m map, 0.5 m texels): R = sun visibility,
+// G = ambient occlusion (255 = open). The window (x0, z0, span) is per instance; SHARED.uShadeO carries it.
 // GPU cost: one texture fetch in the terrain fragment shader and the grass vertex shader, nothing else.
 //
 // Model
@@ -20,12 +21,9 @@
 //    frame under a time budget; terrain height edits re-bake their area too;
 //  - a new sun direction (sky mood) re-bakes the sun channel while SHARED.uShadeK fades the shadows out and back in.
 import * as THREE from 'three';
-import { WORLD } from '../core/config.js';
 import { SHARED } from './skyShared.js';
 
 const S = 256;                    // texels per side
-const HALF = WORLD.size / 2;
-const TX = WORLD.size / S;        // texel size (m)
 const BAND = 16;                  // texel rows per work unit
 const SUN_BAND = 4;               // texel rows per work unit of a sun-only re-bake
 const MRG = 6;                    // raster margin (texels) around a band: reach of the large AO blur
@@ -126,6 +124,9 @@ export class TerrainShade {
     this.game = game;
     this.terrain = terrain;
     this.size = S;
+    // shaded window (world m): the terrain's live window; tx = texel size (classic 0.5 m)
+    this.x0 = terrain.ox; this.z0 = terrain.oz; this.span = terrain.size; this.tx = this.span / S;
+    SHARED.uShadeO.value.set(this.x0, this.z0, this.span);
     this.data = new Uint8Array(S * S * 2).fill(255);
     this.tex = new THREE.DataTexture(this.data, S, S, THREE.RGFormat, THREE.UnsignedByteType);
     this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
@@ -190,7 +191,8 @@ export class TerrainShade {
 
   /** Bilinear sample (0..1) of ambient occlusion / sun visibility at world (x, z). */
   sample(x, z, channel = 1) {
-    const fx = Math.min(S - 1.001, Math.max(0, (x + HALF) / TX - 0.5)), fz = Math.min(S - 1.001, Math.max(0, (z + HALF) / TX - 0.5));
+    const TX = this.tx;
+    const fx = Math.min(S - 1.001, Math.max(0, (x - this.x0) / TX - 0.5)), fz = Math.min(S - 1.001, Math.max(0, (z - this.z0) / TX - 0.5));
     const ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, D = this.data, c = channel;
     const a = D[(iz * S + ix) * 2 + c], b = D[(iz * S + ix + 1) * 2 + c], d = D[((iz + 1) * S + ix) * 2 + c], e = D[((iz + 1) * S + ix + 1) * 2 + c];
     return ((a + (b - a) * u) * (1 - v) + (d + (e - d) * u) * v) / 255;
@@ -315,12 +317,12 @@ export class TerrainShade {
   }
 
   _flushDirty() {
-    const d = this._d;
+    const d = this._d, X0 = this.x0, Z0 = this.z0, TX = this.tx;
     if (!d || d[0] > d[2]) return;
     // + the reach of the large ambient blur: a footprint changes the occlusion up to RL texels around it
     const g = RL + 1;
-    const tx0 = Math.max(0, Math.floor((d[0] + HALF) / TX) - g), tx1 = Math.min(S - 1, Math.ceil((d[2] + HALF) / TX) + g);
-    const tz0 = Math.max(0, Math.floor((d[1] + HALF) / TX) - g), tz1 = Math.min(S - 1, Math.ceil((d[3] + HALF) / TX) + g);
+    const tx0 = Math.max(0, Math.floor((d[0] - X0) / TX) - g), tx1 = Math.min(S - 1, Math.ceil((d[2] - X0) / TX) + g);
+    const tz0 = Math.max(0, Math.floor((d[1] - Z0) / TX) - g), tz1 = Math.min(S - 1, Math.ceil((d[3] - Z0) / TX) + g);
     d[0] = d[1] = Infinity; d[2] = d[3] = -Infinity;
     if (tx1 < tx0 || tz1 < tz0) return;
     // tiles of BAND x BAND texels: one work unit stays short however wide the touched area is
@@ -330,8 +332,9 @@ export class TerrainShade {
   // ---------------------------------------------------------------- baking
   /** Re-bake texel rows z0..z1, columns x0..x1 (inclusive) into the texture data. */
   _band(z0, z1, x0, x1) {
+    const X0 = this.x0, Z0 = this.z0, TX = this.tx;
     const rz0 = Math.max(0, z0 - MRG), rz1 = Math.min(S - 1, z1 + MRG), rx0 = Math.max(0, x0 - MRG), rx1 = Math.min(S - 1, x1 + MRG);
-    const wx0 = -HALF + rx0 * TX, wx1 = -HALF + (rx1 + 1) * TX, wz0 = -HALF + rz0 * TX, wz1 = -HALF + (rz1 + 1) * TX;
+    const wx0 = X0 + rx0 * TX, wx1 = X0 + (rx1 + 1) * TX, wz0 = Z0 + rz0 * TX, wz1 = Z0 + (rz1 + 1) * TX;
     const colTop = this.colTop, occ = this.occ, occH = this.occH, over = this.over, sun = this.sun;
     for (let z = rz0; z <= rz1; z++) {
       const o = z * S;
@@ -346,7 +349,7 @@ export class TerrainShade {
       G.push(r);
     }
     G.sort((a, b) => (a.bot - a.yg) - (b.bot - b.yg));
-    const sx0 = -HALF + x0 * TX, sx1 = -HALF + (x1 + 1) * TX, sz0 = -HALF + z0 * TX, sz1 = -HALF + (z1 + 1) * TX;
+    const sx0 = X0 + x0 * TX, sx1 = X0 + (x1 + 1) * TX, sz0 = Z0 + z0 * TX, sz1 = Z0 + (z1 + 1) * TX;
     for (const r of G) {
       this._rasterFoot(r, rx0, rz0, rx1, rz1);
       if (r.sx1 >= sx0 && r.sx0 <= sx1 && r.sz1 >= sz0 && r.sz0 <= sz1) this._rasterSun(r, x0, z0, x1, z1);
@@ -389,9 +392,9 @@ export class TerrainShade {
 
   /** Re-bake only the sun channel of full-width texel rows z0..z1 (a new sun direction). */
   _sunBand(z0, z1) {
-    const sun = this.sun;
+    const sun = this.sun, Z0 = this.z0, TX = this.tx;
     sun.fill(1, z0 * S, (z1 + 1) * S);
-    const sz0 = -HALF + z0 * TX, sz1 = -HALF + (z1 + 1) * TX;
+    const sz0 = Z0 + z0 * TX, sz1 = Z0 + (z1 + 1) * TX;
     const L = this.Lp, kz = Math.abs(L.z / L.y), kx = Math.abs(L.x / L.y);
     for (let k = 0, R = this.records; k < R.length; k++) {
       const r = R[k];
@@ -413,19 +416,20 @@ export class TerrainShade {
 
   /** Footprint of a record into the column / occupancy / overhead planes (texel rect rx0..rx1, rz0..rz1). */
   _rasterFoot(r, rx0, rz0, rx1, rz1) {
+    const X0 = this.x0, Z0 = this.z0, TX = this.tx;
     const hb = r.bot - r.yg, ht = r.top - r.yg, raised = hb > 0.35;
     const reach = raised ? r.reach : 0.3;
-    const ax0 = Math.max(rx0, Math.floor((r.x0 - reach + HALF) / TX)), ax1 = Math.min(rx1, Math.ceil((r.x1 + reach + HALF) / TX));
-    const az0 = Math.max(rz0, Math.floor((r.z0 - reach + HALF) / TX)), az1 = Math.min(rz1, Math.ceil((r.z1 + reach + HALF) / TX));
+    const ax0 = Math.max(rx0, Math.floor((r.x0 - reach - X0) / TX)), ax1 = Math.min(rx1, Math.ceil((r.x1 + reach - X0) / TX));
+    const az0 = Math.max(rz0, Math.floor((r.z0 - reach - Z0) / TX)), az1 = Math.min(rz1, Math.ceil((r.z1 + reach - Z0) / TX));
     if (ax1 < ax0 || az1 < az0) return;
     const E = r.foot, ne = r.nf, colTop = this.colTop, occ = this.occ, occH = this.occH, over = this.over;
     // overhead strength: a disc of equivalent radius re at height hb hides ~ re^2 / (re^2 + hb^2) of the sky
     const re2 = r.area / Math.PI;
     const kO = raised ? Math.min(0.5, (0.62 * re2) / (re2 + 0.55 * hb * hb)) * (r.leaf ? 0.85 : 1) : 0;
     for (let z = az0; z <= az1; z++) {
-      const wz = -HALF + (z + 0.5) * TX;
+      const wz = Z0 + (z + 0.5) * TX;
       for (let x = ax0; x <= ax1; x++) {
-        const wx = -HALF + (x + 0.5) * TX;
+        const wx = X0 + (x + 0.5) * TX;
         let dist = -Infinity;
         for (let e = 0; e < ne; e++) { const v = E[e * 3] * wx + E[e * 3 + 1] * wz - E[e * 3 + 2]; if (v > dist) dist = v; }
         const i = z * S + x;
@@ -449,17 +453,18 @@ export class TerrainShade {
 
   /** Projected sun outline of a record into the sun plane (texel rect x0..x1, z0..z1). */
   _rasterSun(r, x0, z0, x1, z1) {
-    const ax0 = Math.max(x0, Math.floor((r.sx0 + HALF) / TX)), ax1 = Math.min(x1, Math.ceil((r.sx1 + HALF) / TX));
-    const az0 = Math.max(z0, Math.floor((r.sz0 + HALF) / TX)), az1 = Math.min(z1, Math.ceil((r.sz1 + HALF) / TX));
+    const X0 = this.x0, Z0 = this.z0, TX = this.tx;
+    const ax0 = Math.max(x0, Math.floor((r.sx0 - X0) / TX)), ax1 = Math.min(x1, Math.ceil((r.sx1 - X0) / TX));
+    const az0 = Math.max(z0, Math.floor((r.sz0 - Z0) / TX)), az1 = Math.min(z1, Math.ceil((r.sz1 - Z0) / TX));
     if (ax1 < ax0 || az1 < az0) return;
     const E = r.sh, ne = r.ns, sun = this.sun, L = this.Lp;
     const lh = Math.hypot(L.x, L.z) || 1, dx = -L.x / lh, dz = -L.z / lh;     // shadow direction on the ground
     const pen0 = r.leaf ? 0.32 : 0.13, opa = r.leaf ? 0.82 : 1;
     const cx = r.cx, cz = r.cz;
     for (let z = az0; z <= az1; z++) {
-      const wz = -HALF + (z + 0.5) * TX;
+      const wz = Z0 + (z + 0.5) * TX;
       for (let x = ax0; x <= ax1; x++) {
-        const wx = -HALF + (x + 0.5) * TX;
+        const wx = X0 + (x + 0.5) * TX;
         let dist = -Infinity;
         for (let e = 0; e < ne; e++) { const v = E[e * 3] * wx + E[e * 3 + 1] * wz - E[e * 3 + 2]; if (v > dist) dist = v; }
         // penumbra widens with the distance from the caster along the shadow

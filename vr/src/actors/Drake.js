@@ -410,8 +410,13 @@ export class Drake extends Actor {
       if (p.y - this._ground(p.x, p.z) > 5 || this.stateT > 3) this.setState('patrol');
       return;
     }
-    // target: nearest hostile near the summoner (leash relative to the summoner, not the map)
-    let tg = this.findTarget();
+    // target: nearest hostile near the summoner (leash relative to the summoner, not the map); an attack run stays
+    // committed to its prey (re-picking mid-swoop between two foes at similar range made it chase neither)
+    const busy = st === 'swoop' || st === 'breath' || st === 'rake', cur = this.target;
+    let tg;
+    if (busy && cur && cur.alive && !cur.noTarget && this.game.isHostile(this, cur)) {
+      tg = cur; this.targetDist = Math.hypot(cur.position.x - p.x, cur.position.z - p.z);
+    } else tg = this.findTarget();
     if (tg && Math.hypot(tg.position.x - anchor.x, tg.position.z - anchor.z) > LEASH) { tg = this.target = null; }
     if (st === 'swoop' || st === 'breath' || st === 'rake') {
       if (!tg || !tg.alive) this.setState('climb');

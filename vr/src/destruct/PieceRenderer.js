@@ -109,6 +109,12 @@ float pNoise(vec3 x) {
   return mix(mix(mix(pHash(i), pHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(pHash(i + vec3(0.0, 1.0, 0.0)), pHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(pHash(i + vec3(0.0, 0.0, 1.0)), pHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(pHash(i + vec3(0.0, 1.0, 1.0)), pHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
+// 2D value noise (4 hashes instead of 8: fine streak patterns that need no third axis)
+float pNoise2(vec2 x) {
+  vec2 i = floor(x); vec2 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pHash(vec3(i, 0.37)), pHash(vec3(i + vec2(1.0, 0.0), 0.37)), f.x),
+             mix(pHash(vec3(i + vec2(0.0, 1.0), 0.37)), pHash(vec3(i + vec2(1.0, 1.0), 0.37)), f.x), f.y);
+}
 // cheap smooth low-frequency field (~1.5 m blobs, 0..1, mean 0.5): three crossed waves instead of a value noise
 float pWave(vec3 p) {
   return 0.5 + 0.18 * (sin(dot(p, vec3(3.3, 1.2, 2.3))) + sin(dot(p, vec3(-1.4, 3.1, 2.7)) + 1.3) + sin(dot(p, vec3(1.9, -2.5, 3.6)) + 2.9));
@@ -133,17 +139,24 @@ vec3 pCells(vec2 p) {
   return vec3(d1, sqrt(d2) - d1, id);
 }
 // leaf cells: x = F2 - F1 (0 on a leaf's outline), y = the leaf's random id, z = offset below (+) / above (-) the leaf's centre
-// (one hash per cell: the feature point's second coordinate is derived from the first)
+// (one hash per cell: the feature point's second coordinate is derived from the first). The 3x3 search is written
+// out and branch-free (min / select): no loop and no data-dependent branch per cell, which cost a software
+// rasteriser (and some mobile compilers) far more than the arithmetic itself.
+void pLeafCell(vec2 i, vec2 f, vec2 g, inout float d1, inout float d2, inout float id, inout float ry) {
+  float hx = pHash(vec3(i + g, 1.7));
+  vec2 r = g + vec2(hx, fract(hx * 61.37 + 0.29)) - f;
+  float d = dot(r, r);
+  float c = step(d, d1);                                    // 1: the new nearest point
+  d2 = min(d2, max(d, d1));
+  id = mix(id, hx, c); ry = mix(ry, r.y, c);
+  d1 = min(d1, d);
+}
 vec3 pLeaf(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   float d1 = 8.0, d2 = 8.0, id = 0.0, ry = 0.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 g = vec2(float(x), float(y));
-    float hx = pHash(vec3(i + g, 1.7));
-    vec2 r = g + vec2(hx, fract(hx * 61.37 + 0.29)) - f;
-    float d = dot(r, r);
-    if (d < d1) { d2 = d1; d1 = d; id = hx; ry = r.y; } else if (d < d2) d2 = d;
-  }
+  pLeafCell(i, f, vec2(-1.0, -1.0), d1, d2, id, ry); pLeafCell(i, f, vec2(0.0, -1.0), d1, d2, id, ry); pLeafCell(i, f, vec2(1.0, -1.0), d1, d2, id, ry);
+  pLeafCell(i, f, vec2(-1.0, 0.0), d1, d2, id, ry); pLeafCell(i, f, vec2(0.0, 0.0), d1, d2, id, ry); pLeafCell(i, f, vec2(1.0, 0.0), d1, d2, id, ry);
+  pLeafCell(i, f, vec2(-1.0, 1.0), d1, d2, id, ry); pLeafCell(i, f, vec2(0.0, 1.0), d1, d2, id, ry); pLeafCell(i, f, vec2(1.0, 1.0), d1, d2, id, ry);
   return vec3(sqrt(d2) - sqrt(d1), id, ry);
 }
 `;
@@ -396,7 +409,7 @@ float pHgt = 0.0;                                           // surface relief (m
     float fine = 0.5;
     if (det > 0.004) {                                      // far boughs skip the cell search and the needles
       c = pLeaf(uv);
-      fine = pNoise(vec3(ang * 70.0, uv.y * 2.0, lp.y * 3.0));                // needles
+      fine = pNoise2(vec2(ang * 70.0, uv.y * 2.0 + lp.y * 3.0));             // needles
     }
     float w = clamp(0.5 - 0.9 * c.z, 0.0, 1.0);            // pale outer tip (1) .. the root under the spray above (0)
     float n = pWave(lp * 0.9);

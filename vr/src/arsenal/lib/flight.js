@@ -13,15 +13,18 @@
 //   maxSpeed 14        m/s at full throttle
 //   accel 3            1/s: the speed eases toward the target speed at this rate, and so does the travel direction
 //                      toward the steering direction (low = heavy, wide turns). Above ~2.5 m/s the direction TURNS
-//                      (speed kept through a turn: no slow-down when reversing); slower than that the velocity vector
-//                      simply eases (a hover can back off in any direction)
+//                      (speed kept through a turn: no slow-down when reversing), in heading and elevation together, so
+//                      a U-turn swings round through the horizontal and never loops over the top; slower than that the
+//                      velocity vector simply eases (a hover can back off in any direction)
 //   turnRate 2.4       rad/s: the fastest the travel direction turns (comfort: lateral acceleration <= speed x rate)
-//   minAirSpeed 0      m/s kept along the steering direction while off the ground (> 0: cannot hover)
+//   minAirSpeed 0      m/s kept while off the ground (> 0: cannot hover; the shortfall is added along the steering).
+//                      Such a flier is DEFLECTED by the limits instead of stopping at them (see margin / ceiling)
 //   ceiling 45         m above the terrain (the highest ground within 22 m, eased down when it falls away, so a
 //                      cliff or a valley does not force a dive; over the last 4 m the upward share of the steering fades
-//                      out, so a climb levels off at the ceiling at full speed and a look straight up hovers there; above
-//                      it the flight sinks at up to 3 m/s). Nothing world-absolute: WORLD.flightCeiling (optional
-//                      absolute y cap, read at call time) is honoured when the config defines it.
+//                      out, so a climb levels off at the ceiling at full speed and a look straight up hovers there (a
+//                      minAirSpeed flier levels off along its heading instead); above it the flight sinks at up to
+//                      3 m/s). Nothing world-absolute: WORLD.flightCeiling (optional absolute y cap, read at call time)
+//                      is honoured when the config defines it.
 //   level 0.05         steering dead zone around level flight (sin of the pitch): a look / hand held within ~3° of the
 //                      horizon cruises at a constant height (long crossings do not drift up or down)
 //   hop 0.8            m of take-off hop when started on the ground (0 = none)
@@ -36,9 +39,11 @@
 //                      the total never exceeds it); airControl 2 (multiplies motion.airControl)
 //   bankGain 0.045, bankMax 0.6    visual bank (rad) = turn rate x horizontal speed x gain
 //   margin 3           m kept from the world edge (the outward speed is eased to 0 there; over the 12 m before it the
-//                      outward share of the steering fades out: the flight slides along the edge, or stops / turns back
-//                      when pointed straight at it). The extent is read every call (flightBounds: terrain.half, else
-//                      WORLD.size / 2; not finite = unbounded world)
+//                      outward share of the steering fades out: the flight slides along the edge, or stops when pointed
+//                      straight at it. A minAirSpeed flier instead turns its outward share along the edge, starting
+//                      12 m + 1.2 turn radii out, and the speed the edge clamp takes is turned along it: it sweeps round
+//                      and slides on at speed, never climbing / diving along the edge). The extent is read every call
+//                      (flightBounds: terrain.half, else WORLD.size / 2; not finite = unbounded world)
 //   ram null | { speed 8 (m/s needed), damage 10, shove 6 (m/s), up 0.2, radius 0.9, slow 0 (share of speed lost),
 //                lockout 0.7 (s) }
 //   feather { time 3, maxFall 3, lateFall 8, limit 40 } | null   buff after the flight ends in the air: `time` s of
@@ -69,12 +74,16 @@ import { desktop, isLocalPlayer, motion, lookDir, gripDir, arsenalOf, forEachCom
 import { clamp, clamp01 } from './pure.js';
 
 const _dir = new THREE.Vector3(), _tv = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
-const _u = new THREE.Vector3(), _ax = new THREE.Vector3(), _vl = new THREE.Vector3();
+const _u = new THREE.Vector3(), _vl = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _sph = new THREE.Sphere();
 const ZERO = new THREE.Vector3();
 const HOP_T = 0.4, CEIL_R = 22, CEIL_D = [1, 0, -1, 0, 0, 1, 0, -1], EDGE_FADE = 12, CEIL_FADE = 4;
 const RAM_X = Object.freeze({ ram: 1, channel: 1 });
 export const wrapPi = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+// which way along an edge a deflected flight slides: with its current slide (v), else its steering (d), else inward
+// share of the outward steering faded out at position x (moving along d) within fd m of the edge
+const edgeW = (d, x, half, lim, fd) => (half < 1e9 && d * x > 0 ? clamp01((Math.abs(x) - lim + fd) / fd) : 0);
+const slideSign = (v, d, p) => (Math.abs(v) > 0.5 ? Math.sign(v) : Math.abs(d) > 0.02 ? Math.sign(d) : p > 0 ? -1 : 1);
 
 const DEFAULTS = {
   maxSpeed: 14, accel: 3, turnRate: 2.4, minAirSpeed: 0, ceiling: 45, level: 0.05, hop: 0.8, skim: 1.2, steer: 'aim', reach: [0.25, 0.6],
@@ -177,28 +186,40 @@ export function flightStep(ctx, dt, cfg, st) {
   const cap = WORLD.flightCeiling;                   // optional absolute cap (config), read at call time
   if (typeof cap === 'number' && cap - p.y < head) head = cap - p.y;
   // ---- limits shape the steering: within EDGE_FADE m of the world edge the outward share of the direction fades
-  // out, within CEIL_FADE m of the ceiling the upward share. What remains is the new direction; the target speed is
-  // kept while a fair share remains (sliding along the edge, levelling off at the ceiling at full speed) and drops
-  // when pointed straight at a limit (hover; a broom that cannot stop turns back inward / ahead). The hard limits
-  // below stay as a safety net, and the turn model never builds speed in a sideways / upward slide along them.
-  const half = flightBounds(g);
-  let wx = 0, wz = 0, wy = 0;
-  if (half < 1e9) {
-    const lim = half - cfg.margin;
-    if (_dir.x * p.x > 0) wx = clamp01((Math.abs(p.x) - lim + EDGE_FADE) / EDGE_FADE);
-    if (_dir.z * p.z > 0) wz = clamp01((Math.abs(p.z) - lim + EDGE_FADE) / EDGE_FADE);
-  }
-  if (_dir.y > 0 && head < CEIL_FADE) wy = clamp01(1 - head / CEIL_FADE);
-  if (wx > 0 || wz > 0 || wy > 0) {
-    _dir.x *= 1 - wx; _dir.z *= 1 - wz; _dir.y *= 1 - wy;
-    const l = _dir.length();
-    speedT *= clamp01(l / 0.6);
-    if (l > 0.02) _dir.multiplyScalar(1 / l);
-    else {
-      const wf = 1 - Math.max(wx, wz);
-      _dir.set(-Math.sign(p.x) * wx - Math.sin(fr.yaw) * wf, 0, -Math.sign(p.z) * wz - Math.cos(fr.yaw) * wf);
-      if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, -1);
-      _dir.normalize();
+  // out, within CEIL_FADE m of the ceiling the upward share. A flier that can hover keeps what remains as the new
+  // direction: the target speed is kept while a fair share remains (sliding along the edge, levelling off at the
+  // ceiling at full speed) and drops when pointed straight at a limit (it stops there and hovers). One that cannot
+  // stop (minAirSpeed) is deflected instead: the outward share turns along the edge (the way it already slides, else
+  // toward the middle; in a corner inward), the upward share into its level heading, at full speed. The hard limits
+  // below stay as a safety net, and nothing builds speed in a sideways / upward slide along them.
+  const half = flightBounds(g), lim = half - cfg.margin, deflect = air && cfg.minAirSpeed > 0;
+  // a deflected flier starts turning early enough to come round at its turn rate (12 m + 1.2 turn radii)
+  const fd = deflect ? EDGE_FADE + 1.2 * st.vel.length() / cfg.turnRate : EDGE_FADE;
+  let wx = edgeW(_dir.x, p.x, half, lim, fd), wz = 0;
+  const wy = _dir.y > 0 && head < CEIL_FADE ? clamp01(1 - head / CEIL_FADE) : 0;
+  if (deflect) {
+    if (wx > 0) { const o = _dir.x * wx; _dir.x -= o; _dir.z += Math.abs(o) * slideSign(st.vel.z, _dir.z, p.z); }
+    wz = edgeW(_dir.z, p.z, half, lim, fd);
+    if (wz > 0) { const o = _dir.z * wz; _dir.z -= o; _dir.x += Math.abs(o) * slideSign(st.vel.x, _dir.x, p.x); }
+    if (wy > 0) {
+      const o = _dir.y * wy, h = Math.hypot(_dir.x, _dir.z);
+      _dir.y -= o;
+      if (h > 0.02) { const k = (h + o) / h; _dir.x *= k; _dir.z *= k; } else { _dir.x -= Math.sin(fr.yaw) * o; _dir.z -= Math.cos(fr.yaw) * o; }
+    }
+    if (wx > 0 || wz > 0 || wy > 0) { if (_dir.lengthSq() < 1e-6) _dir.set(-Math.sin(fr.yaw), 0, -Math.cos(fr.yaw)); _dir.normalize(); }
+  } else {
+    wz = edgeW(_dir.z, p.z, half, lim, fd);
+    if (wx > 0 || wz > 0 || wy > 0) {
+      _dir.x *= 1 - wx; _dir.z *= 1 - wz; _dir.y *= 1 - wy;
+      const l = _dir.length();
+      speedT *= clamp01(l / 0.6);
+      if (l > 0.02) _dir.multiplyScalar(1 / l);
+      else {
+        const wf = 1 - Math.max(wx, wz);
+        _dir.set(-Math.sign(p.x) * wx - Math.sin(fr.yaw) * wf, 0, -Math.sign(p.z) * wz - Math.cos(fr.yaw) * wf);
+        if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, -1);
+        _dir.normalize();
+      }
     }
   }
   st.dir.copy(_dir);
@@ -210,31 +231,50 @@ export function flightStep(ctx, dt, cfg, st) {
     const along = (pl.velocity.x * v.x + pl.velocity.y * v.y + pl.velocity.z * v.z) / sp0;
     if (along < sp0 * 0.45) v.lerp(pl.velocity, 1 - Math.exp(-8 * dt));
   }
-  // ---- ease: turn the travel direction toward the steering (speed kept), ease the speed; slow = plain vector ease
+  // ---- ease: turn the travel direction toward the steering (speed kept), ease the speed; slow = plain vector ease.
+  // The turn runs in heading / elevation (yaw and pitch move together, the remaining angle eased at `accel`, at most
+  // turnRate rad/s): a U-turn swings round through the horizontal, never in a loop over the top
   const kE = 1 - Math.exp(-cfg.accel * dt), sp1 = v.length();
   const wTurn = clamp01((Math.min(sp1, speedT) - 1.5) / 2.5);
   if (wTurn > 0) {
     _u.copy(v).multiplyScalar(1 / sp1);
-    const ang = Math.acos(clamp(_u.dot(_dir), -1, 1));
+    const hu = Math.hypot(_u.x, _u.z), hd = Math.hypot(_dir.x, _dir.z);
+    const ev = Math.asin(clamp(_u.y, -1, 1)), ed = Math.asin(clamp(_dir.y, -1, 1));
+    const yd = hd > 1e-4 ? Math.atan2(-_dir.x, -_dir.z) : hu > 1e-4 ? Math.atan2(-_u.x, -_u.z) : 0;
+    const yv = hu > 1e-4 ? Math.atan2(-_u.x, -_u.z) : yd;
+    let dY = wrapPi(yd - yv);
+    if (Math.abs(dY) > Math.PI - 0.02) dY = st.turn < -0.05 ? -Math.abs(dY) : Math.abs(dY);   // straight back: keep turning the way it was (else left)
+    const dE = ed - ev, ang = Math.hypot(dY * Math.cos(ev), dE);
     if (ang > 1e-5) {
-      _ax.crossVectors(_u, _dir);
-      // straight back: turn around through the horizontal (to the left), never over the top
-      if (_ax.lengthSq() < 1e-10) { _ax.set(0, 1, 0); if (Math.abs(_u.y) > 0.99) _ax.set(1, 0, 0); }
-      _u.applyAxisAngle(_ax.normalize(), Math.min(ang * kE, cfg.turnRate * dt));
+      const f = Math.min(ang * kE, cfg.turnRate * dt) / ang, y = yv + dY * f, e = ev + dE * f, ce = Math.cos(e);
+      _u.set(-Math.sin(y) * ce, Math.sin(e), -Math.cos(y) * ce);
     }
     _u.multiplyScalar(sp1 + (speedT - sp1) * kE);
     if (wTurn < 1) { _vl.copy(v).lerp(_tv, kE); v.lerpVectors(_vl, _u, wTurn); } else v.copy(_u);
   } else v.lerp(_tv, kE);
   if (air && cfg.minAirSpeed > 0) {
+    // the shortfall is made up along the steering, so a sideways / vertical remainder (a wall, the edge clamp) is
+    // never blown up to the minimum speed
     const l = v.length();
-    if (l < cfg.minAirSpeed) { if (l > 0.3) v.multiplyScalar(cfg.minAirSpeed / l); else v.copy(_dir).multiplyScalar(cfg.minAirSpeed); }
+    if (l < cfg.minAirSpeed) {
+      v.addScaledVector(_dir, cfg.minAirSpeed - l);
+      const l2 = v.length();
+      if (l2 < cfg.minAirSpeed) { if (l2 > 0.3) v.multiplyScalar(cfg.minAirSpeed / l2); else v.copy(_dir).multiplyScalar(cfg.minAirSpeed); }
+    }
   }
   // ---- hard limits: the ceiling (above it the flight sinks at up to 3 m/s), the map bounds
   if (v.y > head * 1.5) v.y = Math.max(head * 1.5, -3);
   if (half < 1e9) {
-    const lim = half - cfg.margin;
+    const x0 = v.x, z0 = v.z;
     if (v.x > (lim - p.x) * 2) v.x = Math.max((lim - p.x) * 2, -6); else if (-v.x > (lim + p.x) * 2) v.x = Math.min(-(lim + p.x) * 2, 6);
     if (v.z > (lim - p.z) * 2) v.z = Math.max((lim - p.z) * 2, -6); else if (-v.z > (lim + p.z) * 2) v.z = Math.min(-(lim + p.z) * 2, 6);
+    // a flier that cannot stop slides on: the speed the edge took turns along it (level), so the turn model never
+    // regrows it in what is left (a climb / dive)
+    if (deflect) {
+      const cx = Math.abs(x0 - v.x), cz = Math.abs(z0 - v.z);
+      if (cx > 0) v.z = Math.hypot(v.z, cx) * slideSign(v.z, _dir.z, p.z);
+      if (cz > 0) v.x = Math.hypot(v.x, cz) * slideSign(v.x, _dir.x, p.x);
+    }
   }
   // take-off hop (v0 falling to 0 over HOP_T covers cfg.hop metres) and the skim height (level flight lifts to cfg.skim
   // m over the ground): added to what is applied only, the steered velocity is not tilted up by them

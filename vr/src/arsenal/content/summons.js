@@ -44,11 +44,14 @@ function remember(spells, owner, type, a) {
 // ------------------------------------------------------------------------------------ spell factory
 /**
  * o: { type, max (alive per caster), count (per cast), radius (circle), side (m between companions), onExecute(ctx,
- *      pl, col) (extra effects, every peer), spawnOpts }
+ *      pl, col) (extra effects, every peer), spawnOpts, sounds (prewarmed on equip) }
  */
 function summonSpell(o) {
   return {
     costMode: 'cast', aimsGround: true,
+    // render the cast and creature sounds in the background now, so the first summon does not synthesise them
+    // synchronously (a 30-100 ms hitch on the frame the creature appears)
+    equip(ctx) { try { ctx.game.audio?.prewarm?.(o.sounds); } catch (e) { /* audio is optional */ } },
     press(ctx) {
       const st = ctx.state;
       st.point = null; st.charge = 0;
@@ -388,6 +391,7 @@ const summonWolves = {
   id: 'summon_wolves',
   ...summonSpell({
     type: 'wolf', max: 4, count: 2, radius: 1.6, side: 1.3, focus: FANG_FOCUS,
+    sounds: ['summon', 'gust', 'spawn', 'boss_roar', 'whoosh', 'sword_hit'],
     onExecute(ctx, pl, col) {
       const g = ctx.game;
       g.particles?.burst?.('swirl', pl.origin, 0.9, null);
@@ -402,6 +406,7 @@ const summonDrake = {
   id: 'summon_drake',
   ...summonSpell({
     type: 'drake', max: 1, count: 1, radius: 2.6, side: 0, focus: HORN_FOCUS,
+    sounds: ['summon', 'boss_roar', 'spawn', 'whoosh', 'fireball_cast', 'sword_hit'],
     onExecute(ctx, pl, col) {
       const g = ctx.game;
       burst(g, 'emberShower', pl.origin, 1.1, null, col);
@@ -417,6 +422,7 @@ const summonKnight = {
   id: 'summon_knight',
   ...summonSpell({
     type: 'spirit_knight', max: 1, count: 1, radius: 1.8, side: 0, focus: HELM_FOCUS,
+    sounds: ['summon', 'ward_block', 'spawn', 'stone_hit', 'sword_swing', 'slash'],
     onExecute(ctx, pl, col) {
       const g = ctx.game;
       burst(g, 'pillar', pl.origin, 0.9, null, col);

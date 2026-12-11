@@ -3,6 +3,7 @@
 import { buildHouse, prepHouse, buildTower, buildWindmill, buildWell, buildStall, buildBridge, buildRuins, buildWall } from './buildings.js';
 import { buildTree, buildPine, buildBoulder, buildBush } from './nature.js';
 import { buildCrates, buildBarrel, buildFence, buildLamp, buildBench, buildWoodpile, buildHay, buildScarecrow, buildSign, buildCart } from './props.js';
+import { LANDMARKS } from './landmarks.js';
 
 export { Builder, DETAIL } from './kit.js';
 
@@ -29,4 +30,11 @@ export const BLUEPRINTS = {
   scarecrow: { build: buildScarecrow },
   sign: { build: buildSign },
   cart: { build: buildCart, pad: () => [1.6, 0.9, 1] },
+  // open-world landmarks (landmarks.js)
+  waystone: LANDMARKS.waystone,
+  menhir: LANDMARKS.menhir,
+  brazier: LANDMARKS.brazier,
+  tent: LANDMARKS.tent,
+  campfire: LANDMARKS.campfire,
+  seal: LANDMARKS.seal,
 };

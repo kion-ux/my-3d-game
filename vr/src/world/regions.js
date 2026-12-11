@@ -57,7 +57,7 @@ export const REGIONS = [
   { id: 7, key: 'R', name: '古王の廃墟', en: 'Old King\'s Ruins', tier: 3, detail: 0.6, grass: 0.55, tint: 0.2, scorch: 0, snow: 0, marsh: 0,
     scatter: { p: 0.06, mix: [['boulder', 0.6], ['bush', 0.4]] }, props: null, rockPatches: 0.35, mood: 'dusk', moodWeight: 0.5, color: 0xa79a7c },
   { id: 8, key: 'Q', name: '赤岩の採石場', en: 'Red Rock Quarry', tier: 3, detail: 0.5, grass: 0.15, tint: 0.3, scorch: 0, snow: 0, marsh: 0,
-    scatter: { p: 0.1, mix: [['boulder', 0.8, { big: true }], ['bush', 0.2]] }, props: null, mood: 'dusk', moodWeight: 0.5, color: 0xa4573e },
+    scatter: { p: 0.1, mix: [['boulder', 0.8, { scale: 1.8 }], ['bush', 0.2]] }, props: null, mood: 'dusk', moodWeight: 0.5, color: 0xa4573e },
   { id: 9, key: 'S', name: '白嶺', en: 'White Peak', tier: 4, detail: 1.4, grass: 0.4, tint: 0.1, scorch: 0, snow: 1, marsh: 0,
     scatter: { p: 0.08, mix: [['pine', 0.6], ['boulder', 0.4]] }, props: null, mood: 'day', moodWeight: 0.4, color: 0xdde6ea },
   { id: 10, key: 'E', name: '灼土', en: 'Ember Waste', tier: 4, detail: 0.5, grass: 0.05, tint: 0.25, scorch: 0.9, snow: 0, marsh: 0,
@@ -125,7 +125,7 @@ export function islandMask(seed, x, z, k = 1) {
 
 // ---------------------------------------------------------------------------------------------- region lookup
 const BLEND = 12 / MACRO_CELL;            // half of the 24 m blend band, in cells
-const WARP = 22;                           // m of border warp (2-octave fbm, so ~+-20 m in practice)
+const WARP = 46;                           // border warp amplitude: 3-octave fbm (p10..p90 +-0.42) -> +-20 m typical (D6)
 const _ids = new Uint8Array(4), _ws = new Float32Array(4);
 
 /**
@@ -135,8 +135,8 @@ const _ids = new Uint8Array(4), _ws = new Float32Array(4);
 export function regionWeights(seed, x, z, ids, ws, k = 1) {
   const s2 = salt(seed, 2), s3 = salt(seed, 3);
   const xr = x / k, zr = z / k;
-  const u = (xr + WARP * fbm2(xr / 90, zr / 90, 2, s2) + 512) / MACRO_CELL;
-  const v = (zr + WARP * fbm2(xr / 90 + 31.4, zr / 90 - 17.9, 2, s3) + 512) / MACRO_CELL;
+  const u = (xr + WARP * fbm2(xr / 110, zr / 110, 3, s2) + 512) / MACRO_CELL;
+  const v = (zr + WARP * fbm2(xr / 110 + 31.4, zr / 110 - 17.9, 3, s3) + 512) / MACRO_CELL;
   const c = Math.floor(u), r = Math.floor(v), fu = u - c, fv = v - r;
   let c2, wu, r2, wv;
   if (fu < 0.5) { c2 = c - 1; wu = 1 - smoothstep(-BLEND, BLEND, fu); } else { c2 = c + 1; wu = 1 - smoothstep(-BLEND, BLEND, 1 - fu); }

@@ -16,9 +16,9 @@
 //   poiAt(plan, x, z, pad = 0)      POI whose footprint disc (r + pad) holds the point (nearest centre) | null
 //   isLand(plan, x, z)  regionAt(plan, x, z)  poiById(plan, id)  planHash(plan)  hubOccFromInstances(list, paths)
 import { WORLD } from '../core/config.js';
-import { hash2, fbm2, smoothstep } from '../core/math.js';
+import { makeRng, hash2, fbm2, smoothstep } from '../core/math.js';
 import { REGIONS, REGION_ID, SEA, HUB_REGION, MASK, REF_EXTENT, islandMask, regionWeights, regionInto, profileHeight, salt, ihash, hash01 } from './regions.js';
-import { buildPoiRows } from './prefabs.js';
+import { PREFABS, rowRadius, prepRow, FROM_ORIGIN } from './prefabs.js';
 
 // ------------------------------------------------------------------------------------------------ constants
 export const BANK = 0.6;          // river bank floor (m)
@@ -242,6 +242,11 @@ function buildMacro(plan) {
   const ids = new Uint8Array(4), ws = new Float32Array(4);
   for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
     const j = iz * N + ix, x = x0 + ix * cell, z = x0 + iz * cell, xr = x / k, zr = z / k;
+    const m = islandMask(seed, x, z, k);
+    M[j] = m;
+    // deep sea (mask >= 1.16, > 30 m beyond the 1.12 deep line: outside every bicubic footprint that matters): height
+    // DEEP, no region work
+    if (m >= 1.16) { H[j] = DEEP; R[j] = SEA; continue; }
     const n = regionWeights(seed, x, z, ids, ws, k);
     let h = 0, a = 0, gr = 0, ti = 0, scz = 0, sn = 0, ma = 0, best = 0;
     for (let i = 0; i < n; i++) {
@@ -250,21 +255,47 @@ function buildMacro(plan) {
       a += w * row.detail; gr += w * row.grass; ti += w * row.tint; scz += w * row.scorch; sn += w * row.snow; ma += w * row.marsh;
       if (w > ws[best]) best = i;
     }
-    const m = islandMask(seed, x, z, k);
-    H[j] = h; M[j] = m;
+    H[j] = h;
     R[j] = m >= MASK.coast ? SEA : m > 0.97 ? REGION_ID.C : ids[best];
     const o = j * 6;
     P[o] = a; P[o + 1] = gr; P[o + 2] = ti; P[o + 3] = scz; P[o + 4] = sn; P[o + 5] = ma;
   }
   plan.macro = { N, cell, x0, H, M, R, P, D: null };
+  levelSites(plan);
 }
 
-// Lake signed-distance field (4 m, bilinear) over the lake bbox + reach: sd > 0 inside the water body (islands are holes)
+// Site levelling: every POI anchor (but the hub and the lake island) gets a gentle plateau in the macro heights - the
+// mean over r + 6 m, blended in at 75 % and faded out by r + 40 m - so the site search finds a flat pad near the authored
+// anchor even in the ridged highlands. Deterministic (macro heights only), before any carve.
+function levelSites(plan) {
+  const M = plan.macro, N = M.N, H = M.H;
+  for (const T of POI_TABLE) {
+    if (T.type === 'hub' || T.island || T.inHub || T.r < 8) continue;
+    const ax = T.x * plan.k, az = T.z * plan.k, r0 = T.r + 6, r1 = T.r + 40;
+    const i0 = Math.max(0, Math.floor((ax - r1 - M.x0) / M.cell)), i1 = Math.min(N - 1, Math.ceil((ax + r1 - M.x0) / M.cell));
+    const j0 = Math.max(0, Math.floor((az - r1 - M.x0) / M.cell)), j1 = Math.min(N - 1, Math.ceil((az + r1 - M.x0) / M.cell));
+    let sum = 0, n = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = M.x0 + i * M.cell - ax, dz = M.x0 + j * M.cell - az;
+      if (dx * dx + dz * dz <= r0 * r0) { sum += H[j * N + i]; n++; }
+    }
+    if (!n) continue;
+    const mean = sum / n;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = M.x0 + i * M.cell - ax, dz = M.x0 + j * M.cell - az, d = Math.sqrt(dx * dx + dz * dz);
+      if (d >= r1) continue;
+      const w = 0.75 * (1 - smoothstep(r0, r1, d)), o = j * N + i;
+      H[o] += (mean - H[o]) * w;
+    }
+  }
+}
+
+// Lake signed-distance field (4 m nodes, bilinear) over the lake bbox + reach: sd > 0 inside the water body (islands are holes)
 function buildLakeField(plan) {
   for (const L of plan.lakes) {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z] of L.poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    const cell = 2, pad = LAKE_REACH + 4;
+    const cell = 4, pad = LAKE_REACH + 8;
     x0 = Math.floor((x0 - pad) / cell) * cell; z0 = Math.floor((z0 - pad) / cell) * cell;
     const nx = Math.ceil((x1 + pad - x0) / cell) + 1, nz = Math.ceil((z1 + pad - z0) / cell) + 1;
     const sd = new Float32Array(nx * nz);
@@ -288,7 +319,7 @@ function lakeSdExact(L, x, z) {
   for (const isl of L.islands) { const dx = x - isl.x, dz = z - isl.z; sd = Math.min(sd, Math.sqrt(dx * dx + dz * dz) - isl.r); }
   return sd;
 }
-/** Signed distance into the nearest lake's water body (bilinear, 2 m field), -Infinity far from every lake. */
+/** Signed distance into the nearest lake's water body (bilinear, 4 m field), -Infinity far from every lake. */
 export function lakeSd(plan, x, z) {
   let best = -Infinity;
   for (let i = 0; i < plan.lakes.length; i++) {
@@ -326,6 +357,7 @@ function crw(t, w, d) {
   if (d) { d[0] = 0.5 * (-3 * t2 + 4 * t - 1); d[1] = 0.5 * (9 * t2 - 10 * t); d[2] = 0.5 * (-9 * t2 + 8 * t + 1); d[3] = 0.5 * (3 * t2 - 2 * t); }
 }
 const WX = new Float64Array(4), WZ = new Float64Array(4), DX = new Float64Array(4), DZ = new Float64Array(4);
+const PV = new Float64Array(6);    // paint channels of the last sample(grad): [-, grass, tint, scorch, snow, marsh]
 
 /** Bicubic macro interior height at (x, z) into S.interior; gradient into S.gx / S.gz when grad. */
 function macroH(plan, x, z, grad) {
@@ -355,20 +387,6 @@ function macroH(plan, x, z, grad) {
   return h;
 }
 
-/** Bilinear macro channel: ch < 0 -> island mask grid M; else P channel ch. */
-function macroLin(plan, x, z, ch) {
-  const M = plan.macro, N = M.N, gx = (x - M.x0) / M.cell, gz = (z - M.x0) / M.cell;
-  let ix = Math.floor(gx), iz = Math.floor(gz);
-  if (ix < 0) ix = 0; else if (ix > N - 2) ix = N - 2;
-  if (iz < 0) iz = 0; else if (iz > N - 2) iz = N - 2;
-  let fx = gx - ix, fz = gz - iz;
-  fx = fx < 0 ? 0 : fx > 1 ? 1 : fx; fz = fz < 0 ? 0 : fz > 1 ? 1 : fz;
-  const o = iz * N + ix;
-  if (ch < 0) { const A = M.M; return (A[o] * (1 - fx) + A[o + 1] * fx) * (1 - fz) + (A[o + N] * (1 - fx) + A[o + N + 1] * fx) * fz; }
-  const P = M.P;
-  return (P[o * 6 + ch] * (1 - fx) + P[(o + 1) * 6 + ch] * fx) * (1 - fz) + (P[(o + N) * 6 + ch] * (1 - fx) + P[(o + N + 1) * 6 + ch] * fx) * fz;
-}
-
 /**
  * The height pipeline: interior (bicubic macro + region-scaled detail) -> coast (beach, shelf, deep) -> roads (pull to
  * the smoothed road surface) -> river / lake carves (min) -> POI pads. flags: 1 = roads, 2 = pads, 4 = detail.
@@ -376,17 +394,30 @@ function macroLin(plan, x, z, ch) {
  */
 function sample(plan, x, z, flags, grad) {
   let h = macroH(plan, x, z, grad);
+  // bilinear macro channels: island mask + detail amplitude (+ the 5 paint channels into PV for baseSurface)
+  const MC = plan.macro, N = MC.N, gx = (x - MC.x0) / MC.cell, gz = (z - MC.x0) / MC.cell;
+  let ix = Math.floor(gx), iz = Math.floor(gz);
+  if (ix < 0) ix = 0; else if (ix > N - 2) ix = N - 2;
+  if (iz < 0) iz = 0; else if (iz > N - 2) iz = N - 2;
+  let fx = gx - ix, fz = gz - iz;
+  fx = fx < 0 ? 0 : fx > 1 ? 1 : fx; fz = fz < 0 ? 0 : fz > 1 ? 1 : fz;
+  const o = iz * N + ix, w00 = (1 - fx) * (1 - fz), w10 = fx * (1 - fz), w01 = (1 - fx) * fz, w11 = fx * fz, A = MC.M, P = MC.P;
+  const o6 = o * 6, o16 = o6 + 6, o26 = o6 + N * 6, o36 = o26 + 6;
+  if (grad) for (let c = 1; c < 6; c++) PV[c] = P[o6 + c] * w00 + P[o16 + c] * w10 + P[o26 + c] * w01 + P[o36 + c] * w11;
   if (flags & 4) {
-    const amp = macroLin(plan, x, z, 0);
+    const amp = P[o6] * w00 + P[o16] * w10 + P[o26] * w01 + P[o36] * w11;
     if (amp > 0.01) h += amp * fbm2(x / 14, z / 14, 3, salt(plan.seed, 30));
   }
   S.interior = h;
   // coast: exact mask near the coast (the bilinear grid is +-0.002 off), bilinear inland
-  let m = macroLin(plan, x, z, -1);
-  if (m > 0.9) m = islandMask(plan.seed, x, z, plan.k);
+  let m = A[o] * w00 + A[o + 1] * w10 + A[o + N] * w01 + A[o + N + 1] * w11;
+  if (m > 0.84 && m < 1.2) m = islandMask(plan.seed, x, z, plan.k);
   S.m = m;
-  if (m > 0.93) {
-    h += (BEACH - h) * smoothstep(0.93, MASK.beach0, m);
+  // the land fades to the beach crest from mask 0.93 (high ground: earlier, over >= ~0.004 mask per metre of height:
+  // sea cliffs stay below ~1.2 slope), then into the shelf and the deep
+  const c0 = h > 2 ? Math.max(0.85, 0.93 - 0.004 * (h - 2)) : 0.93;
+  if (m > c0) {
+    h += (BEACH - h) * smoothstep(c0, MASK.beach0, m);
     if (m > MASK.beach0) h += (SHELF - h) * smoothstep(MASK.beach0, MASK.coast, m);
     if (m > MASK.shelf) h += (DEEP - h) * smoothstep(MASK.shelf, MASK.deep, m);
   }
@@ -478,21 +509,13 @@ export function baseSurface(plan, x, z, out) {
   const flags = (plan._roadsReady ? 1 : 0) | (plan._padsReady ? 2 : 0) | 4;
   const h = qh(sample(plan, x, z, flags, true));
   const water = wl();
-  // region: dithered between the 4 macro nodes around the point (natural, noisy borders at no extra noise cost)
-  const M = plan.macro, N = M.N, gx = (x - M.x0) / M.cell, gz = (z - M.x0) / M.cell;
-  let ix = Math.floor(gx), iz = Math.floor(gz);
-  if (ix < 0) ix = 0; else if (ix > N - 2) ix = N - 2;
-  if (iz < 0) iz = 0; else if (iz > N - 2) iz = N - 2;
-  const fx = gx - ix, fz = gz - iz, hr = hash2(Math.floor(x * 2), Math.floor(z * 2), 913);
-  const o = iz * N + ix;
-  const region = M.R[hr < (1 - fx) * (1 - fz) ? o : hr < (1 - fz) ? o + 1 : hr < (1 - fz) + (1 - fx) * fz ? o + N : o + N + 1];
+  const region = regionDither(plan, x, z, hash2(Math.floor(x * 2), Math.floor(z * 2), 913));
   // slope: macro gradient (+ the gorge / valley walls where a river carve shapes the surface)
   let slope = Math.sqrt(S.gx * S.gx + S.gz * S.gz);
   if (S.carve <= S.interior && S.riverWall) slope = Math.max(slope, WALL);
   if (S.padW > 0) slope *= 1 - S.padW;
   if (S.roadW > 0) slope *= 1 - 0.7 * S.roadW;
-  const grassK = macroLin(plan, x, z, 1), tintB = macroLin(plan, x, z, 2), scorch = macroLin(plan, x, z, 3);
-  const snow = macroLin(plan, x, z, 4), marsh = macroLin(plan, x, z, 5);
+  const grassK = PV[1], tintB = PV[2], scorch = PV[3], snow = PV[4], marsh = PV[5];
   let soil = SOIL.GRASS, g = grassK * (0.82 + 0.18 * hash2(Math.floor(x), Math.floor(z), 77));
   let tint = hash2(Math.floor(x), Math.floor(z), 7) * 0.5 + fbm2(x * 0.08, z * 0.08, 2, 11) * 0.5 + tintB;
   // regional paint
@@ -534,6 +557,21 @@ export function baseSurface(plan, x, z, out) {
   out.wet = wet; out.scorch = scorch > 0.01 ? scorch * (0.85 + 0.15 * hash2(Math.floor(x / 2), Math.floor(z / 2), 81)) : 0;
   out.frozen = frozen; out.region = region; out.slope = slope;
   return out;
+}
+
+/**
+ * Region id at (x, z) from the macro R grid (4 m nodes, the warped table + coast band), dithered between the 4 nodes
+ * around the point by u in [0, 1): natural, noisy borders at no noise cost (surface paint, scatter).
+ */
+export function regionDither(plan, x, z, u) {
+  const M = plan.macro, N = M.N, gx = (x - M.x0) / M.cell, gz = (z - M.x0) / M.cell;
+  let ix = Math.floor(gx), iz = Math.floor(gz);
+  if (ix < 0) ix = 0; else if (ix > N - 2) ix = N - 2;
+  if (iz < 0) iz = 0; else if (iz > N - 2) iz = N - 2;
+  let fx = gx - ix, fz = gz - iz;
+  fx = fx < 0 ? 0 : fx > 1 ? 1 : fx; fz = fz < 0 ? 0 : fz > 1 ? 1 : fz;
+  const o = iz * N + ix;
+  return M.R[u < (1 - fx) * (1 - fz) ? o : u < (1 - fz) ? o + 1 : u < (1 - fz) + (1 - fx) * fz ? o + N : o + N + 1];
 }
 
 /** Nearest river centre-line point within r of (x, z): { x, z, hw, dist, river } (into out when given) or null. */
@@ -664,14 +702,14 @@ const HUB_FIXED_OCC = [
 
 const NAT = { h: 0 };
 /** Samples on a disc of radius r (centre + 8 at r/2 + 12 at r) of the natural surface: { min, max, mean, dry }. */
-function padStats(plan, x, z, r, out) {
+function padStats(plan, x, z, r, out, wetBelow = wl() + 0.5) {
   let mn = Infinity, mx = -Infinity, sum = 0, n = 0, wet = 0, maxM = 0;
   const ring = (rad, cnt, ph) => {
     for (let i = 0; i < cnt; i++) {
       const a = ph + (i * 2 * Math.PI) / cnt, px = x + Math.cos(a) * rad, pz = z + Math.sin(a) * rad;
       const h = naturalHeight(plan, px, pz);
       if (h < mn) mn = h; if (h > mx) mx = h; sum += h; n++;
-      if (h < wl() + 0.5 || S.lake > -3) wet++;
+      if (h < wetBelow || S.lake > -3) wet++;
       if (S.m > maxM) maxM = S.m;
     }
   };
@@ -695,7 +733,7 @@ function placePois(plan, opts) {
     };
     if (T.reveals) poi.opts.reveals = T.reveals;
     if (hub) { pois.push(poi); return; }
-    const margin = Math.max(4, Math.min(12, T.r * 0.4));
+    const margin = Math.max(4, Math.min(12, T.r * 0.4)), marsh = REGIONS[poi.regionId].marsh > 0;
     poi.bare = T.type === 'arena' || T.type === 'camp' || T.type === 'lair' || T.type === 'quarry';
     const baseYaw = Math.atan2(-ax, -az) + (hash01(seed, index, 0x7a3) - 0.5) * 0.4;
     // candidate yaws: stones turn their puzzle fan to the first open direction, everything else faces the hub
@@ -713,8 +751,9 @@ function placePois(plan, opts) {
       if (T.island) return null;
       regionInto(seed, x, z, reg, k);
       if (reg.id !== poi.regionId) return 'region ' + REGIONS[reg.id].key;
-      padStats(plan, x, z, T.r, ps);
-      if (ps.wet > 0 || ps.maxM > 0.955) return 'wet';
+      // marsh sites may stand in shallow pools (the pad fills them up to the water line + 0.6); the lighthouse on the beach
+      padStats(plan, x, z, T.r, ps, marsh ? wl() - 0.45 : wl() + 0.5);
+      if (ps.wet > 0 || ps.maxM > (T.type === 'lighthouse' ? 0.985 : 0.955)) return 'wet';
       if ((ps.max - ps.min) / (2 * T.r) >= (strict ? 0.26 : 0.3)) return 'slope ' + ((ps.max - ps.min) / (2 * T.r)).toFixed(2);
       if (!T.gorgeBank && riverEdgeDist(plan, x, z) < T.r + margin + 6) return 'river';
       if (T.type === 'stone' && !T.gorgeBank) {
@@ -734,6 +773,7 @@ function placePois(plan, opts) {
       return null;
     };
     let found = null, why = '';
+    const whys = new Map(), note = (r) => { const key = r.split(' ')[0]; whys.set(key, (whys.get(key) || 0) + 1); return r; };
     if (T.island) found = [ax, az, baseYaw];
     else if (T.gorgeBank) {
       // 氷の橋: on the gorge's bank floor near the anchor, facing the river; candidates from the nearest bank point out
@@ -750,7 +790,7 @@ function placePois(plan, opts) {
         if (d > 24) break;
         const r = ok(px, pz, yaw, false);
         if (!r) { found = [px, pz, yaw]; break; }
-        why = r;
+        why = note(r);
       }
     } else {
       const ph = hash01(seed, index, 0x5e1) * Math.PI * 2;
@@ -762,19 +802,29 @@ function placePois(plan, opts) {
             for (const yaw of yaws) {
               const r = ok(px, pz, yaw, strict);
               if (!r) { found = [px, pz, yaw]; break outer; }
-              why = r;
+              why = note(r);
             }
           }
         }
       }
     }
-    if (!found) { plan.siteFails.push(`${T.id}: ${why}`); found = [ax, az, baseYaw]; }
+    if (!found) { plan.siteFails.push(`${T.id}: ${why} (${[...whys].map(([a, c]) => a + ' ' + c).join(', ')})`); found = [ax, az, baseYaw]; }
     poi.x = qp(found[0]); poi.z = qp(found[1]); poi.yaw = qa(found[2]);
     poi.moved = Math.hypot(poi.x - ax, poi.z - az);
     if (T.island) poi.y = 0.8;
     else if (T.inHub) poi.y = qh(naturalHeight(plan, poi.x, poi.z));
     else { padStats(plan, poi.x, poi.z, T.r, ps); poi.y = qh(Math.max(ps.mean, wl() + 0.6)); }
-    poi.pad = T.inHub ? null : [T.r, T.r, T.island ? 8 : margin];
+    // blend margin: wider where the surroundings sit far above / below the pad (the margin band stays below ~1.7 slope)
+    let mg = T.island ? 8 : margin;
+    if (!T.inHub && !T.island) {
+      let dmax = 0;
+      for (const e of [3, 7, 11]) for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8, d = Math.abs(naturalHeight(plan, poi.x + Math.cos(a) * (T.r + e), poi.z + Math.sin(a) * (T.r + e)) - poi.y);
+        if (d > dmax) dmax = d;
+      }
+      mg = Math.round(Math.max(mg, Math.min(16, dmax * 0.9)) * 4) / 4;
+    }
+    poi.pad = T.inHub ? null : [T.r, T.r, mg];
     if (T.type === 'stone') poi.opts.fan = STONE_FAN.slice();
     if (T.type === 'stone' && !T.gorgeBank) poi.opts.spot = [0, 0.6];
     pois.push(poi);
@@ -793,7 +843,7 @@ function buildRoads(plan) {
     const x = x0 + ix * RG, z = x0 + iz * RG, i = iz * n + ix;
     NH[i] = naturalHeight(plan, x, z);
     let b = S.m > 0.94 || hubDw(x, z) < 52 ? 1 : 0;
-    for (const p of blockers) if (Math.hypot(x - p.x, z - p.z) < p.r + 3) { b = 2 + p.index; break; }
+    if (!b) for (const p of blockers) { const dx = x - p.x, dz = z - p.z, rr = p.r + 3; if (dx * dx + dz * dz < rr * rr) { b = 2 + p.index; break; } }
     BL[i] = b > 255 ? 255 : b;
   }
   const hyou = plan.poiById.get('stone_hyoukyou');
@@ -956,6 +1006,8 @@ function buildRoads(plan) {
       const ia = Math.max(0, i - 1), ib = Math.min(np - 1, j), mx = (P[ia][0] + P[ib][0]) / 2, mz = (P[ia][1] + P[ib][1]) / 2;
       const dx = P[ib][0] - P[ia][0], dz = P[ib][1] - P[ia][1], run = Math.hypot(dx, dz);
       const len = Math.min(20, Math.round((run + 6.6) * 4) / 4);
+      // two roads over the same crossing share one bridge
+      if (bridges.some((o) => Math.hypot(o.x - mx, o.z - mz) < 12)) { i = j; continue; }
       bridges.push({ id: `b.${ri}.${bridges.length}`, name: 'bridge', x: qp(mx), z: qp(mz), yaw: qa(Math.atan2(-dz, dx)), len, run, road: rd.id, y: 0 });
       i = j;
     }
@@ -989,18 +1041,31 @@ function simplifyPath(plan, pts, stepCost, nodeOf, n) {
       const x = a[0] + ((b[0] - a[0]) * s) / ns, z = a[1] + ((b[1] - a[1]) * s) / ns, h = naturalHeight(plan, x, z);
       if (h < water + 0.15 || S.m > 0.94 || hubDw(x, z) < 52 && Math.hypot(x, z) > 1) return false;
       if (Math.abs(h - prev) / (l / ns) > 0.22) return false;
-      for (const p of plan.pois) if (p.type !== 'hub' && Math.hypot(x - p.x, z - p.z) < p.r + 1.5) return false;
+      if (poiNear(plan, x, z, 1.5)) return false;
       prev = h;
     }
     return true;
   };
   while (i < pts.length - 1) {
-    let j = pts.length - 1;
+    let j = Math.min(pts.length - 1, i + 12);
     while (j > i + 1 && !clear(pts[i], pts[j])) j--;
     out.push(pts[j]);
     i = j;
   }
   return out;
+}
+/** True when (x, z) is within r + pad of a non-hub POI centre (POI grid). */
+function poiNear(plan, x, z, pad) {
+  const PG = plan.poiGrid, c = Math.floor((x - PG.x0) / PG.cell), r = Math.floor((z - PG.x0) / PG.cell);
+  if (c < 0 || r < 0 || c >= PG.n || r >= PG.n) return false;
+  const list = PG.cells[r * PG.n + c];
+  for (let i = 0; i < list.length; i++) {
+    const p = plan.pois[list[i]];
+    if (p.type === 'hub') continue;
+    const dx = x - p.x, dz = z - p.z, rr = p.r + pad;
+    if (dx * dx + dz * dz < rr * rr) return true;
+  }
+  return false;
 }
 function chaikin(P) {
   if (P.length < 3) return P;
@@ -1030,11 +1095,41 @@ function resample(P, step) {
 function buildDistField(plan) {
   const M = plan.macro, N = M.N, D = new Float32Array(N * N);
   for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
-    const x = M.x0 + ix * M.cell, z = M.x0 + iz * M.cell;
+    const x = M.x0 + ix * M.cell, z = M.x0 + iz * M.cell, j = iz * N + ix;
+    if (M.M[j] >= MASK.shelf) { D[j] = 64; continue; }
     const e = riverEdgeDist(plan, x, z), rd = roadDist(plan, x, z) - ROAD_W / 2;
-    D[iz * N + ix] = Math.min(64, e, rd);
+    D[j] = Math.min(64, e, rd);
   }
   M.D = D;
+}
+
+// ------------------------------------------------------------------------------------------------ POI rows
+/**
+ * Prefab rows of every POI as planned instances (poi.rows): ids `p.<poiId>.<row>`, seed hash(seed, poiIndex, row), opts
+ * prepared (blueprint prep with makeRng(seed ^ 0x51ed), as WorldGen's add), y = pristine baseHeight at the origin, r = own
+ * footprint radius, unit / unitR = the POI streaming unit (r2 C10). Rows with opts.lift rest on the row before (on).
+ */
+function buildPoiRows(plan) {
+  for (const poi of plan.pois) {
+    const fn = PREFABS[poi.type];
+    const rows = fn ? fn(poi, makeRng(ihash(plan.seed, poi.index, 0x7f3))) : [];
+    const c = Math.cos(poi.yaw), s = Math.sin(poi.yaw);
+    poi.rows = rows.map((row, i) => {
+      const [name, lx, lz, ly, opts0, minDetail = 0] = row;
+      const seed = ihash(plan.seed, poi.index, i);
+      const { opts, pad } = prepRow(name, opts0, makeRng((seed ^ 0x51ed) >>> 0));
+      const yaw = qa(poi.yaw + ly), cx = qp(poi.x + lx * c + lz * s), cz = qp(poi.z - lx * s + lz * c);
+      let x = cx, z = cz;
+      const fo = FROM_ORIGIN[name];
+      if (fo) { const half = fo(opts) / 2; x = qp(cx - half * Math.cos(yaw)); z = qp(cz + half * Math.sin(yaw)); }
+      const inst = {
+        id: `p.${poi.id}.${i}`, name, x, z, yaw, opts, seed, r: rowRadius(name, opts), pad, minDetail, poi: poi.id,
+        unit: poi.id, unitR: poi.r, y: baseHeight(plan, x, z), cx, cz, kind: 'poi', on: null,
+      };
+      if (opts.lift) inst.on = `p.${poi.id}.${i - 1}`;
+      return inst;
+    });
+  }
 }
 
 // ------------------------------------------------------------------------------------------------ hash

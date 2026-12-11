@@ -12,11 +12,17 @@
 //   6. telekinesis: with strokes stacked the grip key releases them (no grab).
 // The XR path (IWER: trigger strokes, grip release, two-finger pose) is in the second page at the end.
 // Run: timeout 900 nice -n 10 node tests/tracecut.cjs        (stills: tests/shots/tracecut-*.png)
+//      TC_ONLY=xr node tests/tracecut.cjs runs the XR page only.
 const H = require('./lib/harness.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
 
 H.run('tracecut', async () => {
+  if (process.env.TC_ONLY !== 'xr') await desktop();
+  await xrPage();
+});
+
+async function desktop() {
   const t = await H.start({ query: 'test&mode=sandbox&quality=high' });
   const still = async (name) => {
     const url = await t.eval(() => { const g = window.__game.game; g.render(); return g.renderer.domElement.toDataURL('image/png'); });
@@ -388,8 +394,12 @@ H.run('tracecut', async () => {
     const errs = await t.errors();
     H.assert(errs.length === 0, `no errors: ${errs.slice(-3).join(' | ')}`);
   } finally { await t.close(); }
+}
 
-  // -------------------------------------------------------------------- 7. XR (IWER): trigger strokes + grip release
+// -------------------------------------------------------------------- 7. XR (IWER): trigger strokes + grip release
+// Controller poses / buttons reach the game only through real XR animation frames (three's WebXRManager reads them
+// there), so every manual step waits for one session frame first.
+async function xrPage() {
   const x = await H.start({ query: 'test&mode=sandbox&emu=1' });
   try {
     await x.eval(async () => { const { enterVR } = await import('/src/main.js'); await enterVR(window.__magia); });
@@ -399,21 +409,24 @@ H.run('tracecut', async () => {
       const m = await import('/src/magic/trace.js');
       const casts = [];
       g.events.on('spell:cast', (e) => casts.push({ tc: e.extra?.tc ?? 0, k: e.extra?.k?.length ?? 0 }));
+      const sess = g.renderer.xr.getSession();
+      const xrf = () => new Promise((res) => sess.requestAnimationFrame(() => res()));
+      const tick = async (n = 1) => { for (let i = 0; i < n; i++) { await xrf(); G.step(1); } };
       g.player.infiniteMana = true;
       g.spells.localCaster.setSpell('right', 'rift');
-      G.step(5);
-      const p0 = R.position.clone ? { x: R.position.x, y: R.position.y, z: R.position.z } : null;
-      const strokeAt = (dy) => {
-        R.position.set(p0.x - 0.18, p0.y + dy, p0.z); G.step(4);
-        R.updateButtonValue('trigger', 1); G.step(2);
-        for (let i = 1; i <= 36; i++) { R.position.set(p0.x - 0.18 + (0.36 * i) / 36, p0.y + dy + 0.05 * Math.sin((i / 36) * Math.PI), p0.z); G.step(1); }
-        R.updateButtonValue('trigger', 0); G.step(3);
+      await tick(5);
+      const p0 = { x: R.position.x, y: R.position.y, z: R.position.z };
+      const strokeAt = async (dy) => {
+        R.position.set(p0.x - 0.18, p0.y + dy, p0.z - 0.1); await tick(4);
+        R.updateButtonValue('trigger', 1); await tick(2);
+        for (let i = 1; i <= 36; i++) { R.position.set(p0.x - 0.18 + (0.36 * i) / 36, p0.y + dy + 0.05 * Math.sin((i / 36) * Math.PI), p0.z - 0.1); await tick(1); }
+        R.updateButtonValue('trigger', 0); await tick(3);
       };
-      strokeAt(0.08); strokeAt(-0.06);
+      await strokeAt(0.08); await strokeAt(-0.06);
       const tr = g.spells.localCaster.ctx.right.state.tr;
       const count = tr ? tr.set.count : -1, pose = g.arms?._hints?.right?.name ?? g.spells.localCaster.ctx.right.state.pose;
       const before = casts.length;
-      R.updateButtonValue('squeeze', 1); G.step(2); R.updateButtonValue('squeeze', 0); G.step(2);
+      R.updateButtonValue('squeeze', 1); await tick(2); R.updateButtonValue('squeeze', 0); await tick(2);
       const rel = casts.slice(before);
       G.step(60);
       return { count, pose, rel, cuts: m.traceStats.cuts, held: !!g.telekinesis.holdOf?.(g.rig.hands.right), errors: g.errors.slice(-3) };
@@ -424,4 +437,4 @@ H.run('tracecut', async () => {
     H.assert(xr.rel.length === 1 && xr.rel[0].tc === 1 && xr.rel[0].k === 2 && !xr.held, 'XR: the grip releases both strokes (no grab)');
     H.assert(xr.errors.length === 0, `XR errors: ${xr.errors.join(' | ')}`);
   } finally { await x.close(); }
-});
+}

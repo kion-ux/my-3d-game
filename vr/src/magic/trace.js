@@ -34,13 +34,14 @@ export const TRACE = {
   SPACING: 0.006, FLAT_SPACING: 0.25 * DEG, SMOOTH_RATE: 35,
   RDP_TOL: 0.45 * DEG, MIN_KEEP: 0.4 * DEG, MIN_SEG: 0.2 * DEG, MIN_ANG: 2.5 * DEG, MIN_PATH: 0.03,
   TAP_LEN: 0.02, TAP_T: 0.25, FLAT_QUICK_T: 0.28, FLICK_T: 0.35, FLICK_SPEED: 2.8,
-  STROKE_MAX_T: 4, EYE_DRIFT: 0.35, D0_MIN: 0.2, D0_MAX: 1.2, FLAT_DIST: 0.55, TIP_FWD: 0.085,
+  STROKE_MAX_T: 4, EYE_DRIFT: 0.35, D0_MIN: 0.2, D0_MAX: 1.2, FLAT_DIST: 0.55, TIP_FWD: 0.058, TIP_SIDE: 0.022, TIP_UP: 0.007,
   IDLE_TIMEOUT: 12, FADE: 0.4, OFFSET_MAX: 300,
   COST_BASE: 25, COST_PER_RAD: 16, COST_FREE: 0.35, COST_MAX: 95,
   CD_BASE: 0.9, CD_PER: 0.12, CD_MAX: 1.6,
   DMG_FIRST: 42, DMG_MORE: 18, DMG_CAP: 78, ONCUT_MAX: 2, HIT_PAD: 0.15,
   SEP: 2.0, T_STRADDLE: 0.02, EPS: 0.03,
   CUTS_FRAME: { high: 12, quest: 8, low: 5 }, MS_FRAME: { high: 2.5, quest: 2.0, low: 1.5 }, CUT_CAP: { high: 160, quest: 96, low: 56 },
+  LOOSE_CAP: { high: 120, quest: 80, low: 48 }, LOOSE_FRAME: 24, LOOSE_T: 2.0,
   FLESH_MAX: 4, TRENCH_DEPTH: 0.30, TRENCH_WIDTH: 0.25, TRENCH_MAX: 40, TRENCH_SKIP_NEAR: 2.5, SPLASH_MAX: 6, SPRAY_MAX: 8,
   PREVIEW_RATE: 4, REMOTE_MIN_GAP: 0.6, SEAM_MAX: 36, SEAM_PTS: 14, SEAM_LIFE: 0.85, LIVE_MAX: 4,
 };
@@ -496,7 +497,7 @@ export class TraceSet {
 // =====================================================================================================================
 // TraceCut: the release (flash -> sweeping front -> time-sliced cuts)
 // =====================================================================================================================
-export const traceStats = { casts: 0, cuts: 0, frames: 0, maxMs: 0, sumMs: 0, maxCutsFrame: 0, flesh: 0, hits: 0, onCut: 0, trench: 0, splash: 0, panels: 0, strokes: 0, dropped: 0, seams: 0, lastAt: -1, strokeCuts: [0, 0, 0, 0, 0, 0] };
+export const traceStats = { casts: 0, cuts: 0, loosened: 0, frames: 0, maxMs: 0, sumMs: 0, maxCutsFrame: 0, flesh: 0, hits: 0, onCut: 0, trench: 0, splash: 0, panels: 0, strokes: 0, dropped: 0, seams: 0, lastAt: -1, strokeCuts: [0, 0, 0, 0, 0, 0] };
 const POOL = [];
 let _frameId = -1, _frameCuts = 0, _frameMs = 0;
 const MAX_CHUNKS = 32;
@@ -512,7 +513,7 @@ export class TraceCut {
     this.chS = new Int16Array(MAX_CHUNKS); this.chA = new Int16Array(MAX_CHUNKS); this.chB = new Int16Array(MAX_CHUNKS);
     this.chJ0 = new Int16Array(MAX_CHUNKS); this.chJ1 = new Int16Array(MAX_CHUNKS);
     this.chM = new Float64Array(MAX_CHUNKS * 3); this.chDone = new Float32Array(MAX_CHUNKS); this.nCh = 0;
-    this.cand = []; this.halves = []; this.flesh = [];
+    this.cand = []; this.halves = []; this.flesh = []; this.candD = new Float64Array(512);
     this.verts = new Float64Array(128 * 3);
     this.hits = new Map();
     this.wards = []; this.wardT = [];
@@ -540,9 +541,10 @@ export class TraceCut {
     this.np = buildPanels(this.strokes, count, this.R, this.P, this.range);
     this.t = 0; this.workDone = false; this.trenchDone = false; this.cuts = 0; this.cur = 0; this.fleshCuts = 0; this.splashes = 0; this.sprays = 0;
     this.lastSlash = -1; this.sparks = 0; this.hits.clear(); this.wards.length = 0; this.wardT.length = 0;
+    this.loose = false; this.loosened = 0;
     for (let i = 0; i < TRACE.SEAM_MAX; i++) { this.seamN[i] = 0; this.seamAge[i] = 99; }
     this.q = quality(g);
-    this.cap = TRACE.CUT_CAP[this.q];
+    this.cap = TRACE.CUT_CAP[this.q]; this.looseCap = TRACE.LOOSE_CAP[this.q];
     let dmin = TRACE.D0_MAX;
     for (let i = 0; i < count; i++) dmin = Math.min(dmin, this.strokes[i].d0);
     this.dmin = dmin;
@@ -550,9 +552,12 @@ export class TraceCut {
     this._chunks();
     this._wardsAtRelease();
     this._ground();
+    // radial light streaks (the blade sheet seen from the side): only for viewers other than the caster, whose eye lies
+    // in every panel (the streaks would be seen end-on there)
+    this.streaks = opts.streaks ?? !this.local;
     this.live = true;
     traceStats.casts++; traceStats.cuts = 0; traceStats.frames = 0; traceStats.maxMs = 0; traceStats.sumMs = 0; traceStats.maxCutsFrame = 0;
-    traceStats.flesh = 0; traceStats.hits = 0; traceStats.onCut = 0; traceStats.trench = 0; traceStats.splash = 0; traceStats.dropped = 0; traceStats.seams = 0;
+    traceStats.flesh = 0; traceStats.hits = 0; traceStats.onCut = 0; traceStats.trench = 0; traceStats.splash = 0; traceStats.dropped = 0; traceStats.seams = 0; traceStats.loosened = 0;
     traceStats.panels = this.np; traceStats.strokes = count; traceStats.lastAt = g.time.now; traceStats.strokeCuts.fill(0);
     // release flash at the strokes
     const s0 = this.strokes[0];
@@ -738,11 +743,12 @@ export class TraceCut {
     if (this.t >= TRACE.FLASH) { try { this._combat(r); } catch (e) { g.reportError('trace.combat', e); } }
     this._groundFx(r);
     this._wardFx(r);
-    if (this.t > TRACE.FLASH + TRACE.SWEEP + TRACE.CATCHUP && !this.workDone) {
-      // could not keep up: drop the rest (never stall)
-      this.workDone = true; traceStats.dropped++;
+    const late = this.t > TRACE.FLASH + TRACE.SWEEP + TRACE.CATCHUP;
+    if (late && !this.workDone && !this.loose) this.loose = true;     // could not keep up: the rest is knocked loose (cheap)
+    if (late && !this.workDone && this.t > TRACE.FLASH + TRACE.SWEEP + TRACE.CATCHUP + TRACE.LOOSE_T) {
+      this.workDone = true; traceStats.dropped++;                     // never stall
     }
-    if (r >= this.R && this.workDone) this._applyTrench();
+    if (r >= this.R && (this.workDone || late)) this._applyTrench();
     for (let i = 0; i < TRACE.SEAM_MAX; i++) if (this.seamN[i]) this.seamAge[i] += dt;
     this._draw(r);
     let seams = false;
@@ -752,14 +758,18 @@ export class TraceCut {
     return true;
   }
 
-  /** Cut everything in each chunk's band [done, r) (time / count budgets; resumes next frame). */
+  /**
+   * Cut everything in each chunk's band [done, r) (time / count budgets; resumes next frame), nearest pieces first.
+   * Past the cut cap or the catch-up time the rest is knocked LOOSE instead (pieces.makeDynamic with a push off the
+   * plane: cheap, and it still breaks the structure along the line, so a cut house never stays standing).
+   */
   _work(r) {
     const g = this.game, pieces = g.pieces;
     if (!pieces || !pieces.forEachInSphere || !pieces.slicePiece) { this.workDone = true; return; }
     const msCap = TRACE.MS_FRAME[this.q], cutCap = TRACE.CUTS_FRAME[this.q];
     const t0 = performance.now();
     const R = this.R, last = r >= R - 1e-6;
-    let allDone = true, cutsFrame = 0;
+    let allDone = true, cutsFrame = 0, looseFrame = 0;
     // round robin: start after the chunk the last frame ran out of budget in, so one dense stroke never starves the others
     const nCh = this.nCh, c0 = this.cur < nCh ? this.cur : 0;
     outer:
@@ -768,7 +778,7 @@ export class TraceCut {
       const done = this.chDone[c];
       if (done >= R) continue;
       allDone = false;
-      if (this.cuts >= this.cap) { this.chDone[c] = R; continue; }
+      if (this.cuts >= this.cap && this.loosened >= this.looseCap) { this.chDone[c] = R; continue; }
       const lo = done, hi = Math.min(r, R);
       if (hi <= lo && !last) continue;
       const s = this.chS[c], st = this.strokes[s], E = st.E;
@@ -786,14 +796,19 @@ export class TraceCut {
       _a.set(E[0] + mx * rm, E[1] + my * rm, E[2] + mz * rm);
       const cand = this.cand; cand.length = 0;
       pieces.forEachInSphere(_a, rad, this._collect);
-      // keep the pieces whose centre lies in the band (each piece is handled once per chunk sweep)
+      // keep the pieces whose centre lies in the band (each piece is handled once per chunk sweep), nearest first: the
+      // faces the caster sees are cut (and glow) first, whatever the budget
       let m = 0;
       const top = last ? Infinity : hi;
+      if (this.candD.length < cand.length) this.candD = new Float64Array(cand.length * 2);
+      const D = this.candD;
       for (let i = 0; i < cand.length; i++) {
         const p = cand[i], q = p.position;
         const d = Math.sqrt((q.x - E[0]) ** 2 + (q.y - E[1]) ** 2 + (q.z - E[2]) ** 2);
         if ((d < lo && lo > 0) || d >= top) continue;
-        cand[m++] = p;
+        let j = m - 1;
+        while (j >= 0 && D[j] > d) { cand[j + 1] = cand[j]; D[j + 1] = D[j]; j--; }
+        cand[j + 1] = p; D[j + 1] = d; m++;
       }
       cand.length = m;
       // flesh pieces (dead bodies) in the band
@@ -804,11 +819,23 @@ export class TraceCut {
         for (let i = 0; i < cand.length; i++) {
           const p = cand[i];
           if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive)) continue;
+          const looseNow = this.loose || this.cuts >= this.cap;
+          if (looseNow && (!p.static || p.queued)) continue;           // loose mode: dynamic debris is free already
           const q = p.position;
           if (!panelHitSphere(this.P, k, q.x, q.y, q.z, p.radius + TRACE.EPS)) continue;
           if ((q.x - E[0]) ** 2 + (q.y - E[1]) ** 2 + (q.z - E[2]) ** 2 > (kFar + p.radius) ** 2) continue;
           const nv = Math.min(128, pieces._worldPoints(p, this.verts));
           if (!panelHitVerts(this.P, k, this.verts, nv)) continue;
+          if (looseNow) {
+            if (this.loosened >= this.looseCap) { this.chDone[c] = R; continue outer; }
+            if (looseFrame >= TRACE.LOOSE_FRAME || performance.now() - t0 > msCap || _frameMs + (performance.now() - t0) > msCap * 1.5) {
+              allDone = false; this.cur = c + 1; break outer;
+            }
+            this._seam(k, nv, p.radius);
+            this._loosen(p, k);
+            looseFrame++;
+            continue;
+          }
           if (cutsFrame >= cutCap || _frameCuts >= cutCap * 1.5 || performance.now() - t0 > msCap || _frameMs + (performance.now() - t0) > msCap * 1.5) {
             allDone = false; this.cur = c + 1; break outer;  // budget: redo this band later (idempotent), others first
           }
@@ -825,7 +852,6 @@ export class TraceCut {
             this.lastSlash = g.time.now;
             g.audio?.play?.('slash', q, { volume: 0.55, pitch: 0.8 + Math.random() * 0.3 });
           }
-          if (this.cuts >= this.cap) { this.chDone[c] = R; continue outer; }
         }
       }
       this.chDone[c] = last ? R : hi;
@@ -835,6 +861,21 @@ export class TraceCut {
     if (cutsFrame > this.maxCutsFrame) this.maxCutsFrame = cutsFrame;
     if (cutsFrame > traceStats.maxCutsFrame) traceStats.maxCutsFrame = cutsFrame;
     if (allDone && last) this.workDone = true;
+  }
+
+  /** Knock piece p loose off panel k (push away from the plane, as the separation of a cut). */
+  _loosen(p, k) {
+    const g = this.game, P = this.P, o = k * PS, q = p.position;
+    const sd = panelSD(P, k, q.x, q.y, q.z), sg = sd >= 0 ? 1 : -1, imp = (p.mass || 1) * TRACE.SEP * 0.35 * sg;
+    _v.set(P[o] * imp, P[o + 1] * imp, P[o + 2] * imp);
+    let ok = false;
+    try { ok = g.pieces.makeDynamic(p, _v, null); } catch (e) { g.reportError('trace.loose', e); }
+    if (!ok) return;
+    this.loosened++; traceStats.loosened++;
+    if (g.time.now - this.lastSlash > 0.11) {
+      this.lastSlash = g.time.now;
+      g.audio?.play?.('slash', q, { volume: 0.5, pitch: 0.7 + Math.random() * 0.3 });
+    }
   }
 
   _flesh(c, center, rad, lo, top) {
@@ -1081,7 +1122,13 @@ export class TraceCut {
       // it; seen from the side (the opponent) they read as a blade of light flying out of the fingers.
       for (let ghost = 0; ghost < (sheet ? 5 : 3); ghost++) {
         let rr, a, hw, core;
-        if (ghost === 0) { rr = r; a = 1; hw = 0.004 + 0.0034 * r; core = 0.8; }
+        if (ghost === 0) {
+          rr = r; a = 1; hw = 0.006 + 0.0045 * r; core = 0.9;
+          // soft halo around the edge
+          rib.start();
+          for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw * 2.6, COL.r, COL.g * 0.7, COL.b * 0.8, 0.22 * endFade, 0); }
+          rib.end();
+        }
         else if (ghost === 1) { rr = r - 1.2; a = 0.4; hw = 0.003 + 0.0028 * rr; core = 0.25; }
         else if (ghost === 2) { rr = r - 2.6; a = 0.18; hw = 0.003 + 0.0024 * rr; core = 0; }
         else { rr = r * (ghost === 3 ? 0.55 : 0.8); a = 0.13; hw = 0.003 + 0.004 * rr; core = 0; }
@@ -1090,6 +1137,18 @@ export class TraceCut {
         rib.start();
         for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a, core); }
         rib.end();
+      }
+      // the sheet: streaks along the rays behind the edge (side view = a fan of light flying out of the fingers)
+      if (this.streaks && r > st.d0 + 0.5) {
+        const trail = Math.min(r - st.d0, 3 + 0.3 * r), r0 = r - trail, step = Math.max(1, Math.ceil(st.n / 10));
+        for (let j = 0; ; j = Math.min(st.n - 1, j + step)) {
+          rib.start();
+          st.at(j, r0, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r0, COL.r, COL.g, COL.b, 0, 0);
+          st.at(j, r0 + trail * 0.7, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * (r0 + trail * 0.7), COL.r, COL.g, COL.b, 0.3 * endFade, 0.1);
+          st.at(j, r, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r, HOT.r, HOT.g, HOT.b, 0.6 * endFade, 0.5);
+          rib.end();
+          if (j === st.n - 1) break;
+        }
       }
       const eg = 0.03 + 0.012 * r;
       st.at(0, r, _p); gl.add(_p.x, _p.y, _p.z, eg, 1, 0.55, 0.5, 0.9 * endFade, 1);
@@ -1200,7 +1259,7 @@ export function traceThreat(e, center, radius, outN) {
 // LocalTrace: the local player's drawing state machine (rift.js hooks call into it; ctx.local only)
 // =====================================================================================================================
 const _stroke = new Stroke();
-const _tip = new THREE.Vector3(), _eye = new THREE.Vector3();
+const _tip = new THREE.Vector3(), _eye = new THREE.Vector3(), _tipOff = new THREE.Vector3();
 export class LocalTrace {
   constructor(ctx) {
     this.ctx = ctx;
@@ -1211,11 +1270,17 @@ export class LocalTrace {
     this.speedPeak = 0; this.flatK = 0; this.lastSpark = 0;
   }
   get flat() { return !this.ctx.game.rig?.isXR; }
-  /** Fingertip (VR: index / middle tips of the sword sign along the aim ray) or the crosshair point (desktop). */
+  /**
+   * Fingertip (VR: between the index and middle tips of the sword sign, measured on the arms model in the aim frame:
+   * TIP_FWD along the aim ray, TIP_SIDE toward the thumb-less side (mirrored for the left hand), TIP_UP) or the
+   * crosshair point (desktop).
+   */
   tip(out) {
     const h = this.ctx.hand, rig = this.ctx.game.rig;
     if (this.flat && rig) return out.copy(rig.headForward).multiplyScalar(TRACE.FLAT_DIST).add(rig.head);
-    return out.copy(h.aimPos).addScaledVector(h.aimDir, TRACE.TIP_FWD);
+    out.copy(h.aimPos).addScaledVector(h.aimDir, TRACE.TIP_FWD);
+    if (h.aimQuat) out.add(_tipOff.set(this.ctx.side === 'left' ? -TRACE.TIP_SIDE : TRACE.TIP_SIDE, TRACE.TIP_UP, 0).applyQuaternion(h.aimQuat));
+    return out;
   }
   eye(out) { const rig = this.ctx.game.rig; return rig ? out.copy(rig.head) : out.copy(this.ctx.hand.pos); }
   /** Angular length the current mana pays for (minus stacked strokes). */

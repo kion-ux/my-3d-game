@@ -156,9 +156,10 @@ Everything in the arsenal is usable from the start (freedom first). Long-term go
 `progress.achievements`, `progress.records`, events `progress:rankup`, `progress:achievement`, `progress:mastery` (UI toasts).
 
 ### Onboarding — 修練場 (`tutorial` mode)
-Guided, skippable, ~3 minutes: look/move/turn → fireball at dummies → rift: slice a practice tower → telekinesis: throw the rubble
-→ ward: parry a slow projectile → spell wheel and 魔導書・武具庫 → "free play, then choose a mode". Ghost-hand hints show each
-gesture; steps advance on success; never blocks the player.
+Guided, skippable, ~3 minutes: look/move/turn → fireball at dummies → rift: trace strokes over the practice wall with the
+two-finger sign and release them (grip / right click) → telekinesis: throw the rubble → ward: parry a slow projectile →
+spell wheel and 魔導書・武具庫 → "free play, then choose a mode". Ghost-hand hints show each gesture; steps advance on
+success; never blocks the player.
 
 ### More to play
 - **試練 (challenges)**: 壊し屋 (90 s destruction score attack in a fresh village), 的当て (moving targets, accuracy + speed),

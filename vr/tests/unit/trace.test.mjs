@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   TRACE, PS, Stroke, StrokeBuilder, quantDir, dequantDir, simplifyDirs, encodeStroke, decodeStrokes, buildPanels,
   panelF, panelSD, panelHitVerts, panelHitSphere, panelHitCapsule, panelRegion, panelClampFar, costOf, cooldownOf, angForCost,
-  traceThreat,
+  traceThreat, TraceCut, traceStats,
 } from '../../src/magic/trace.js';
 import { sanitizeExtra, encode, MAX_MSG } from '../../src/net/protocol.js';
 
@@ -227,6 +227,65 @@ test('traceThreat: a release that reaches a sphere returns the front ETA, others
   assert.equal(traceThreat(e, new THREE.Vector3(5, 1, -20), 0.8, nrm), -1);
   assert.equal(traceThreat({ ...e, power: 0 }, new THREE.Vector3(0, 1, -20), 0.8, nrm), -1);
   assert.equal(traceThreat({ extra: { n: [0, 1, 0] }, power: 1, origin: e.origin }, new THREE.Vector3(0, 1, -20), 0.8, nrm), -1);
+});
+
+// ---------------------------------------------------------------------------------------------- TraceCut work loop
+/** A fake world: static boxes (8 world vertices each) with the slice / knock-loose API TraceCut uses. */
+function fakeWorld(boxes, opts = {}) {
+  const log = { sliced: [], loosened: [], errors: [] };
+  const list = boxes.map((b, i) => ({ id: i, alive: true, static: true, queued: false, heldBy: null, fading: false, combatant: null,
+    position: new THREE.Vector3(...b.c), radius: Math.hypot(...b.h), mass: 10, verts: box(b.c, b.h) }));
+  const pieces = {
+    forEachInSphere(c, r, cb) { for (const p of list) if (p.alive && p.position.distanceTo(c) <= r + p.radius) cb(p, p.position.distanceTo(c)); },
+    _worldPoints(p, out) { out.set(p.verts); return 8; },
+    slicePiece(p) {
+      if (opts.sliceMs) { const t0 = performance.now(); while (performance.now() - t0 < opts.sliceMs); }
+      p.alive = false; log.sliced.push(p.id); return true;          // halves are not modelled (none re-enter the panel)
+    },
+    makeDynamic(p, imp) { assert.ok(imp && Number.isFinite(imp.x)); p.static = false; log.loosened.push(p.id); return true; },
+  };
+  const game = { qualityName: opts.quality || 'high', time: { now: 0, frame: 0, real: 0 }, pieces, reportError: (w, e) => log.errors.push(`${w}: ${e && e.message}`) };
+  const fxs = { ribbons: { start() {}, point() { return true; }, end() {} }, glows: { add() {} } };
+  const spells = { game, fx: fxs, effects: { add() {}, list: [] }, wards: [] };
+  return { list, log, game, spells };
+}
+function runCut(w, strokes, dt, cap) {
+  const tc = new TraceCut(w.spells).start(null, true, strokes, strokes.length, { local: true });
+  if (cap !== undefined) tc.cap = cap;
+  for (let f = 0; f < 600 && tc.live; f++) { w.game.time.now += dt; w.game.time.real += dt; w.game.time.frame++; tc.update(dt); }
+  return tc;
+}
+// 30 boxes straddling the horizontal plane through the eye along -Z (5..32 m), listed FAR first (grid order is arbitrary)
+const rowOfBoxes = () => Array.from({ length: 30 }, (_, i) => ({ c: [0.3 * Math.sin(i), 1.6, -(32 - i * 0.93)], h: [0.3, 0.35, 0.3] }));
+
+test('TraceCut: pieces under the stroke are cut nearest first; past the cap the rest is knocked loose', () => {
+  const w = fakeWorld(rowOfBoxes());
+  const s = strokeOf([0, 1.6, 0], 0.5, [[-20, 0], [20, 0]]);
+  const tc = runCut(w, [s], 1 / 72, 10);
+  assert.deepEqual(w.log.errors, []);
+  assert.ok(!tc.live && tc.workDone);
+  assert.equal(w.log.sliced.length, 10);
+  const dist = (id) => w.list[id].position.length();
+  const sorted = w.list.map((p) => p.id).sort((a, b) => dist(a) - dist(b));
+  assert.deepEqual(w.log.sliced.slice().sort((a, b) => dist(a) - dist(b)), sorted.slice(0, 10), 'the 10 nearest are cut');
+  for (let i = 1; i < w.log.sliced.length; i++) assert.ok(dist(w.log.sliced[i]) >= dist(w.log.sliced[i - 1]) - 1e-9, 'in distance order');
+  assert.equal(w.log.loosened.length, 20, 'the other 20 are knocked loose');
+  assert.equal(traceStats.loosened, 20);
+  assert.ok(w.list.every((p) => !p.alive || !p.static), 'nothing under the stroke stays standing');
+});
+
+test('TraceCut: a machine too slow to finish in the catch-up time knocks the rest loose instead of dropping it', () => {
+  const w = fakeWorld(rowOfBoxes(), { quality: 'low', sliceMs: 2.5 });
+  const s = strokeOf([0, 1.6, 0], 0.5, [[-20, 0], [20, 0]]);
+  const tc = runCut(w, [s], 0.1);
+  assert.deepEqual(w.log.errors, []);
+  assert.ok(tc.workDone && traceStats.dropped === 0);
+  assert.ok(w.log.sliced.length > 0 && w.log.sliced.length < 30, `sliced ${w.log.sliced.length}`);
+  assert.equal(w.log.sliced.length + w.log.loosened.length, 30);
+  // boxes beside the stroke are never touched
+  const w2 = fakeWorld([{ c: [12, 1.6, -10], h: [0.3, 0.3, 0.3] }, { c: [0, 6, -10], h: [0.3, 0.3, 0.3] }]);
+  runCut(w2, [s], 1 / 72, 0);
+  assert.equal(w2.log.sliced.length + w2.log.loosened.length, 0);
 });
 
 console.log(`trace: ${n} tests passed`);

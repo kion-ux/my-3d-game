@@ -323,10 +323,11 @@ export summonSpot(game, point, fromX, fromZ, out) -> out | null (spells/summon.j
 ### 10.3 Trace cut — 断弧 ゆびでなぞる切断 (`src/magic/trace.js`, `src/magic/spells/rift.js`)
 ```
 Local player, rift equipped: the hand shows the two-finger sword sign (def.fingerPose 'sword'). TRIGGER held = draw a
-  stroke (VR: index fingertip = hand.aimPos + aimDir * TRACE.TIP_FWD; desktop: the crosshair point head + forward * 0.55,
-  LMB drag), trigger up = the stroke is stacked (<= 6, crossing allowed, they hover world-anchored). RELEASE = VR grip of
-  the same hand; desktop the OTHER mouse button or the hand's grip key (E / Q). A tap / quick click with nothing stacked
-  fires the classic crescent (RiftBlade), with strokes stacked it removes the last one; idle 12 s = fade, no cost.
+  stroke (VR: the sword-sign fingertips = hand.aimPos + aimDir * TRACE.TIP_FWD + aim-frame offset (TIP_SIDE, TIP_UP);
+  desktop: the crosshair point head + forward * 0.55, LMB drag), trigger up = the stroke is stacked (<= 6, crossing
+  allowed, they hover world-anchored). RELEASE = VR grip of the same hand; desktop the OTHER mouse button or the hand's
+  grip key (E / Q). A tap / quick click with nothing stacked fires the classic crescent (RiftBlade), with strokes
+  stacked it removes the last one; idle 12 s = fade, no cost.
   AI casters and network replays of classic payloads always fly the crescent.
 Geometry: each stroke = eye E, fingertip distance d0, unit rays u0..um-1 (angular RDP 0.45 deg on the great-circle arc,
   <= 30 rays). Segment (u, w) -> a PANEL in the plane through E spanned by u, w, bounded by the two rays and by the near
@@ -341,8 +342,11 @@ Cost costOf(L) = clamp(25 + 16 * max(0, L - 0.35), 25, 95) (L = total angular le
   +18 per further stroke (cap 78), <= 2 onCut per target per cast; victim authoritative as every cast (on the victim's
   machine the replay also calls game.player.onCut once: its own arm is cut where the stroke crossed it).
 TraceCut (pooled effect, <= 4 live): flash 0.12 s, then the front sweeps from the fingertips to 40 m in 0.30 s; work is
-  time-sliced per frame (cuts 12 / 8 / 5, ms 2.5 / 2.0 / 1.5 by game.qualityName) and may lag up to 1 s, per cast caps
-  160 / 96 / 56 piece cuts, 4 flesh cuts (sever.cutAt), 40 trench segments (one terrain batch at the end), 6 splashes.
+  time-sliced per frame (cuts 12 / 8 / 5, ms 2.5 / 2.0 / 1.5 by game.qualityName), nearest pieces first, and may lag up
+  to 1 s; per cast caps 160 / 96 / 56 piece cuts, 4 flesh cuts (sever.cutAt), 40 trench segments (one terrain batch at
+  the end), 6 splashes. Past the cut cap or the 1 s catch-up the remaining pieces under the line are KNOCKED LOOSE
+  (pieces.makeDynamic + a push off the plane; <= 120 / 80 / 48 per cast, 24 per frame, for at most 2 s more) so a
+  structure always breaks along the drawn line (traceStats.loosened).
   Pieces: pieces.slicePiece(p, plane, {owner, separation 2, out}) for every piece a panel really crosses (straddle >= 2 cm
   + separating half-plane test on its world vertices; halves are re-tested against the remaining panels of the chunk,
   so curves and crossings cut as drawn). Combatants: c.onCut(plane, owner, hit) with the CUT REGION

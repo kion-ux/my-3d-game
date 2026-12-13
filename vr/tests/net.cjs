@@ -3,7 +3,11 @@
 // the online match (B follows via OnlineMode fromNet); A casts a fireball at B → B takes damage once (no double
 // count), A traces a 断弧 stroke across B (B sees the preview, the release hurts B once, hostile trace payloads are
 // rejected), kill credited on the host scoreboard on both peers; hostile garbage does not break anything; leave() cleans up.
-// Run: timeout 300 nice -n 10 node tests/net.cjs
+// Protocol 3 (interest management, WP5): snapshot extras; B far away → both self-throttle (open 300 m: 1 Hz, classic
+// map corner: 5 Hz), far casts are not replayed, upload drops; back together → 20 Hz at once; a THIRD page C (far):
+// mod-list / world-profile refusals, the host gates B's relayed snapshots and its own per receiver, a host-sent enemy
+// hit ('d' en 1) is applied once without the replay hold, a guest cannot claim one.
+// Run: timeout 1200 nice -n 10 node tests/net.cjs        (WORLD=open runs the same on the open-world profile)
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
@@ -11,6 +15,8 @@ const H = require('./lib/harness.cjs');
 
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const OPEN = process.env.WORLD === 'open';      // world profile of every page (the harness forwards WORLD the same way)
 
 H.run('net', async () => {
   const { createServer } = await import('vite');
@@ -24,7 +30,7 @@ H.run('net', async () => {
       const page = await ctx.newPage();
       page.on('pageerror', (e) => console.log(`[${name} pageerror]`, e.message));
       page.on('console', (m) => { if (m.type() === 'error') console.log(`[${name} console]`, m.text().slice(0, 300)); });
-      await page.goto(`${url}?test&net=loop`);
+      await page.goto(`${url}?test&net=loop${OPEN ? '&world=open' : process.env.WORLD ? `&world=${process.env.WORLD}` : ''}`);
       await page.waitForFunction(() => window.__game || window.__bootError, null, { timeout: 120000 });
       const be = await page.evaluate(() => window.__bootError || null);
       if (be) throw new Error(`${name} boot error ${be}`);
@@ -83,6 +89,178 @@ H.run('net', async () => {
     const m2 = await motion();
     console.log('after move: dist', m2.d.toFixed(3), 'moved on A', (m2.ah.head[0] - m1.ah.head[0]).toFixed(2));
     H.assert(m2.d < 0.25 && Math.abs(m2.ah.head[0] - m1.ah.head[0] - 1.5) < 0.3, 'B head motion appears on A');
+
+    // ================================================================ protocol 3: extras + interest management (WP5)
+    {
+      /** Step pages alternately; hold = Map(page → [x, y, z]): that page's player is kept floating there (no ground far out). */
+      const stepPages = async (pages, frames, hold = null, chunk = 6) => {
+        for (let i = 0; i < frames; i += chunk) {
+          for (const pg of pages) {
+            await pg.evaluate(([n, h]) => {
+              const G = window.__game, p = G.game.player;
+              if (h) { G.move(h[0], h[1], h[2]); p.vy = 0; p.velocity.y = 0; p.extVel.set(0, 0, 0); }
+              G.step(n);
+            }, [chunk, hold ? hold.get(pg) || null : null]);
+          }
+          await sleep(5);
+        }
+      };
+      const netStat = (page) => page.evaluate(() => {
+        const n = window.__game.game.net, s = n.stats(), recv = {};
+        for (const r of n.remotes) recv[r.id] = r.recvN;
+        return { recv, bytesOut: s.bytesOut, tier: s.tier, gated: s.gated, selfGated: s.selfGated, skippedCasts: s.skippedCasts, relayed: s.relayed, enemyDmg: s.enemyDmg, t: window.__game.game.net._clock };
+      });
+      /** Per-second rates between two netStat samples of the same page. */
+      const rate = (a, b, id) => (b.recv[id] - a.recv[id]) / (b.t - a.t);
+      const idA = sa.id, idB = sb.id;
+      const world = await netA(() => ({ profile: window.__game.game.worldProfile, half: window.__game.game.net.hostWorld }));
+      const wpB = await netB(() => window.__game.game.net.hostWorld);
+      console.log('world profile', world.profile, 'welcome wp on B', JSON.stringify(wpB));
+      H.assert(world.profile === (OPEN ? 'open' : 'classic') && wpB && wpB.id === world.profile && wpB.ext === (OPEN ? 1024 : 128), 'welcome carries the host world profile');
+      H.assert(Array.isArray(await netB(() => window.__game.game.net.hostPos)), 'welcome carries the host position');
+
+      // ---------------------------------------------------------------- snapshot extras ('s'.x): B sets, A reads; cleared again
+      await netB(() => { const n = window.__game.game.net; n.setExtra('mf', 'spirit_wolf'); n.setExtra('sc', 1.5); n.setExtra('cx', [1, 0, 2]); n.setExtra('BAD', 1); });
+      await stepBoth(18); await sleep(60); await stepBoth(6);
+      const ex1 = await netA(() => window.__game.game.net.remotes[0].extras);
+      console.log('extras of B on A', JSON.stringify(ex1));
+      H.assert(JSON.stringify(ex1) === JSON.stringify({ mf: 'spirit_wolf', sc: 1.5, cx: [1, 0, 2] }), 'snapshot extras arrive validated (bad key dropped)');
+      await netB(() => { const n = window.__game.game.net; for (const k of ['mf', 'sc', 'cx', 'BAD']) n.setExtra(k, null); });
+      await stepBoth(18); await sleep(60); await stepBoth(6);
+      H.assert(await netA(() => window.__game.game.net.remotes[0].extras) === null, 'extras gone when cleared');
+
+      // ---------------------------------------------------------------- together: 20 Hz both ways (baseline for the upload ratios)
+      let a0 = await netStat(A), b0 = await netStat(B);
+      await stepPages([A, B], 360);
+      await sleep(80);
+      let a1 = await netStat(A), b1 = await netStat(B);
+      const near = { aHz: rate(a0, a1, idB), bHz: rate(b0, b1, idA), aOut: (a1.bytesOut - a0.bytesOut) / (a1.t - a0.t), bOut: (b1.bytesOut - b0.bytesOut) / (b1.t - b0.t) };
+      console.log('together: A receives B at', near.aHz.toFixed(2), 'Hz, B receives A at', near.bHz.toFixed(2), 'Hz; upload A', near.aOut.toFixed(0), 'B', near.bOut.toFixed(0), 'chars/s; tiers', a1.tier, b1.tier);
+      H.assert(Math.abs(near.aHz - 20) < 2 && Math.abs(near.bHz - 20) < 2, 'together: snapshots at 20 Hz both ways');
+      H.assert(a1.tier === 0 && b1.tier === 0 && a1.selfGated === a0.selfGated && b1.selfGated === b0.selfGated, 'together: nobody throttles');
+
+      // ---------------------------------------------------------------- far apart: both self-throttle, far casts are not replayed
+      // open profile: B 300 m away → 1 Hz tier; classic: positions are clamped to the 128 m map (+ 32 m), so B goes to the
+      // farthest map corner (> 90 m, < 250 m) → 5 Hz tier
+      const FAR = OPEN ? { hz: 1, tol: 0.3, tier: 2, up: 0.25, upGuest: 0.10 } : { hz: 5, tol: 1, tier: 1, up: 0.45, upGuest: 0.40 };
+      const home = await netB(() => { const p = window.__game.game.player.position; return [p.x, p.y, p.z]; });
+      const posA = await netA(() => window.__game.game.player.position.toArray());
+      const farB = OPEN ? [posA[0] + 300, 60, posA[2]] : [posA[0] > 0 ? -95 : 95, 40, posA[2] > 0 ? -95 : 95];
+      await netB((f) => window.__game.teleport(f[0], f[1], f[2], 0), farB);
+      const holdB = new Map([[B, farB]]);
+      await stepPages([A, B], 72, holdB);                       // the tiers settle (forced snapshot + 2 Hz re-evaluation)
+      a0 = await netStat(A); b0 = await netStat(B);
+      const hpA0 = await netA(() => window.__game.game.player.hp);
+      // B throws a fireball where it stands: the host must not pay physics for it
+      await netB(() => { const g = window.__game.game, T = window.__game.THREE, c = g.spells.localCaster; c.setSpell('right', 'fireball'); const o = g.rig.head.clone(); c.ctx.right.cast(o, new T.Vector3(0, 0, -1), 1, { speed: 24 }); });
+      await stepPages([A, B], 360, holdB);
+      await sleep(80);
+      a1 = await netStat(A); b1 = await netStat(B);
+      const far = { aHz: rate(a0, a1, idB), bHz: rate(b0, b1, idA), aOut: (a1.bytesOut - a0.bytesOut) / (a1.t - a0.t), bOut: (b1.bytesOut - b0.bytesOut) / (b1.t - b0.t) };
+      const sepA = await netA(() => { const g = window.__game.game, r = g.net.remotes[0]; return { d: r.netPos.distanceTo(g.player.position), interval: r.interval, delay: r.delay }; });
+      console.log(`far (${sepA.d.toFixed(0)} m): A receives B at`, far.aHz.toFixed(2), 'Hz, B receives A at', far.bHz.toFixed(2), 'Hz; upload A', far.aOut.toFixed(0), `(${(100 * far.aOut / near.aOut).toFixed(1)} %) B`, far.bOut.toFixed(0), `(${(100 * far.bOut / near.bOut).toFixed(1)} %)`,
+        'tiers', a1.tier, b1.tier, 'selfGated', a1.selfGated - a0.selfGated, b1.selfGated - b0.selfGated, 'A skippedCasts', a1.skippedCasts - a0.skippedCasts, 'B on A: interval', sepA.interval.toFixed(0), 'ms, delay', sepA.delay.toFixed(0), 'ms');
+      H.assert(a1.tier === FAR.tier && b1.tier === FAR.tier, `far: both peers chose the ${FAR.hz} Hz tier`);
+      H.assert(Math.abs(far.aHz - FAR.hz) <= FAR.tol, `far: A receives B's snapshots at ${FAR.hz} +- ${FAR.tol} Hz (B's self-throttle; ${far.aHz.toFixed(2)})`);
+      H.assert(Math.abs(far.bHz - FAR.hz) <= FAR.tol, `far: B receives A's snapshots at ${FAR.hz} +- ${FAR.tol} Hz (A's self-throttle; ${far.bHz.toFixed(2)})`);
+      H.assert(far.aOut <= FAR.up * near.aOut, `far: host upload <= ${FAR.up * 100} % of together (${(100 * far.aOut / near.aOut).toFixed(1)} %)`);
+      H.assert(far.bOut <= FAR.upGuest * near.bOut, `far: guest upload <= ${FAR.upGuest * 100} % of together (${(100 * far.bOut / near.bOut).toFixed(1)} %)`);
+      if (OPEN) {
+        H.assert(a1.skippedCasts - a0.skippedCasts === 1, `far: B's fireball is not replayed on A (skippedCasts +${a1.skippedCasts - a0.skippedCasts})`);
+        H.assert(await netA(() => window.__game.game.player.hp) === hpA0, 'far: the far cast did nothing to A');
+      }
+      // a far remote at 1 Hz is still interpolated, not teleported, when it moves at flight speed
+      const tp = await netA(() => { const r = window.__game.game.net.remotes[0]; return { tp: r.buf[r.head_i].tp, pos: r.position.toArray() }; });
+      H.assert(tp.tp === false && Math.hypot(tp.pos[0] - farB[0], tp.pos[2] - farB[2]) < 3, 'far: B is shown where it is (no teleport flag between slow snapshots)');
+
+      // ---------------------------------------------------------------- back together: 20 Hz both ways within 1 s
+      await netB((h) => window.__game.teleport(h[0], h[1], h[2], Math.PI), home);
+      await stepPages([A, B], 72);                              // 1 s
+      a0 = await netStat(A); b0 = await netStat(B);
+      await stepPages([A, B], 144);
+      await sleep(80);
+      a1 = await netStat(A); b1 = await netStat(B);
+      console.log('back together: A receives B at', rate(a0, a1, idB).toFixed(2), 'Hz, B receives A at', rate(b0, b1, idA).toFixed(2), 'Hz; tiers', a1.tier, b1.tier);
+      H.assert(a0.tier === 0 && b0.tier === 0, 'back together: both peers are on the 20 Hz tier within 1 s');
+      H.assert(Math.abs(rate(a0, a1, idB) - 20) < 2.5 && Math.abs(rate(b0, b1, idA) - 20) < 2.5, 'back together: 20 Hz both ways');
+      const backOnA = await netA(() => { const g = window.__game.game, r = g.net.remotes[0]; return r.position.distanceTo(r.netPos); });
+      H.assert(backOnA < 0.5, `back together: B is shown at its place on A (${backOnA.toFixed(2)} m off)`);
+
+      // ---------------------------------------------------------------- THREE pages: join refusals, relay gating, enemy damage
+      const C = await open('C');
+      // a guest with another mod list is refused with its own reason (the lists must match, any order)
+      await netA(() => { window.__game.game.net.modList = ['b_mod@22', 'a_mod@11']; });
+      const rejMods = await C.evaluate((c) => { const n = window.__game.game.net; n.modList = ['a_mod@11']; return n.join(c).then(() => ({ ok: true }), (e) => ({ msg: e.message, rej: n.lastReject, state: n.state })); }, code);
+      console.log('mod mismatch:', JSON.stringify(rejMods));
+      H.assert(!rejMods.ok && rejMods.rej && rejMods.rej.reason === 'mods' && /MOD/.test(rejMods.msg) && rejMods.state === 'error', 'a different mod list is refused with reason mods');
+      H.assert(JSON.stringify(rejMods.rej.mods) === JSON.stringify(['b_mod@22', 'a_mod@11']) && /b_mod/.test(rejMods.msg), 'the refusal names the host mods');
+      H.assert((await summary(A)).players.length === 2, 'the refused guest never became a player');
+      // a guest on another world profile is refused too (it would generate another terrain from the same seed)
+      const rejWorld = await C.evaluate(async (c) => {
+        const n = window.__game.game.net, { WORLD } = await import('/src/core/config.js'), was = WORLD.profile;
+        n.modList = ['a_mod@11', 'b_mod@22'];
+        WORLD.profile = was === 'open' ? 'classic' : 'open';
+        const r = await n.join(c).then(() => ({ ok: true }), (e) => ({ msg: e.message, rej: n.lastReject }));
+        WORLD.profile = was;
+        return r;
+      }, code);
+      console.log('world mismatch:', JSON.stringify(rejWorld));
+      H.assert(!rejWorld.ok && rejWorld.rej && rejWorld.rej.reason === 'world' && rejWorld.rej.wp.id === world.profile && /世界/.test(rejWorld.msg), 'another world profile is refused with reason world');
+      // the same mods in another order: welcome
+      const joinedC = await C.evaluate((c) => window.__game.game.net.join(c).then(() => 'ok', (e) => `ERR ${e.message}`), code);
+      H.assert(joinedC === 'ok', `C joined with the same mods in another order (${joinedC})`);
+      const idC = await C.evaluate(() => window.__game.game.net.id);
+      H.assert(JSON.stringify(await C.evaluate(() => window.__game.game.net.hostMods)) === JSON.stringify(['b_mod@22', 'a_mod@11']), 'welcome carries the host mod list');
+      // C far from A and B (who stand together)
+      const farC = OPEN ? [posA[0] - 300, 60, posA[2]] : farB;
+      await C.evaluate((f) => window.__game.teleport(f[0], f[1], f[2], 0), farC);
+      const holdC = new Map([[C, farC]]);
+      await stepPages([A, B, C], 96, holdC);
+      await sleep(80);
+      let c0 = await netStat(C); a0 = await netStat(A); b0 = await netStat(B);
+      await stepPages([A, B, C], 360, holdC);
+      await sleep(80);
+      let c1 = await netStat(C); a1 = await netStat(A); b1 = await netStat(B);
+      const three = { cFromB: rate(c0, c1, idB), cFromA: rate(c0, c1, idA), aFromB: rate(a0, a1, idB), bFromA: rate(b0, b1, idA), aFromC: rate(a0, a1, idC), bFromC: rate(b0, b1, idC) };
+      console.log('3 pages: C receives B at', three.cFromB.toFixed(2), 'Hz and A at', three.cFromA.toFixed(2), 'Hz; A receives B at', three.aFromB.toFixed(2), 'Hz, B receives A at', three.bFromA.toFixed(2),
+        'Hz; A / B receive C at', three.aFromC.toFixed(2), '/', three.bFromC.toFixed(2), 'Hz; host gated', a1.gated - a0.gated, 'relayed', a1.relayed - a0.relayed, 'tiers A B C', a1.tier, b1.tier, c1.tier);
+      H.assert(Math.abs(three.cFromB - FAR.hz) <= FAR.tol, `relay gating: C receives B's relayed snapshots at ${FAR.hz} +- ${FAR.tol} Hz (${three.cFromB.toFixed(2)})`);
+      H.assert(Math.abs(three.cFromA - FAR.hz) <= FAR.tol, `relay gating: C receives the host's own snapshots at ${FAR.hz} +- ${FAR.tol} Hz (${three.cFromA.toFixed(2)})`);
+      H.assert(Math.abs(three.aFromB - 20) < 2 && Math.abs(three.bFromA - 20) < 2, 'relay gating: A and B (together) still exchange 20 Hz');
+      H.assert(Math.abs(three.aFromC - FAR.hz) <= FAR.tol && Math.abs(three.bFromC - FAR.hz) <= FAR.tol, `C throttles itself to ${FAR.hz} Hz (nearest player far)`);
+      H.assert(a1.tier === 0 && b1.tier === 0 && c1.tier === FAR.tier && a1.gated > a0.gated, 'A / B stay on the 20 Hz tier, C on the far tier, the host gates per receiver');
+      // ---- host-owned enemy damage: 'd' with en 1 from the host lowers the guest's HP once, at once (no replay hold)
+      const en0 = await netB(() => { const p = window.__game.game.player; p.invulnerable = false; return { hp: p.hp, ds: (p.damageScale ?? 1) * (p.damageTypeScale?.impact ?? 1) }; });
+      const sentEn = await netA((id) => window.__game.game.net.sendEnemyDamage(id, 7, 12, 'impact'), idB);
+      await sleep(60);
+      await B.evaluate(() => window.__game.step(2));             // 2 frames = 28 ms of game time: far less than the 0.3 s hold of PvP damage
+      const en1 = await netB(() => ({ hp: window.__game.game.player.hp, enemyDmg: window.__game.game.net.stats().enemyDmg, queued: window.__game.game.net._inDmg.length }));
+      await stepPages([A, B], 60);
+      await sleep(60);
+      const en2 = await netB(() => window.__game.game.player.hp);
+      console.log('enemy damage: sent', sentEn, 'B hp', en0.hp, '→', en1.hp, '→', en2, 'scale', en0.ds, 'stat', en1.enemyDmg);
+      H.assert(sentEn === true && Math.abs(en0.hp - en1.hp - 12 * en0.ds) < 0.01 && en1.queued === 0, 'a host-sent enemy hit lowers the guest HP by the sent amount at once (no hold)');
+      H.assert(Math.abs(en2 - en1.hp) < 0.01 && Math.abs(en1.enemyDmg - 12 * en0.ds) < 0.01, 'the enemy hit is applied exactly once');
+      // a guest cannot claim an enemy hit (only the host owns enemies), neither on the host nor through it on another guest
+      const hpAen = await netA(() => { const p = window.__game.game.player; p.invulnerable = false; return p.hp; });
+      await netB(([a, c]) => { const n = window.__game.game.net, t = n.transport; for (const to of [a, c]) t.send(t.hostId, JSON.stringify({ t: 'd', to, a: 50, ty: 'impact', en: 1, u: 3 })); }, [idA, idC]);
+      await sleep(60);
+      await stepPages([A, B, C], 36, holdC);
+      await sleep(60);
+      const enGuest = { a: await netA(() => window.__game.game.player.hp), c: await C.evaluate(() => window.__game.game.net.stats().enemyDmg) };
+      H.assert(enGuest.a === hpAen && enGuest.c === 0, 'a guest cannot send enemy damage');
+      await netB(() => { const p = window.__game.game.player; p.hp = p.maxHp; });
+      // C leaves: the rest of the suite runs with two players as before
+      await C.evaluate(() => window.__game.game.net.leave());
+      await sleep(150);
+      await stepBoth(12);
+      const errsC = await C.evaluate(() => window.__game.game.errors.slice());
+      if (errsC.length) console.log('errors C', errsC);
+      H.assert(errsC.length === 0, 'no runtime errors on the third page');
+      await C.close();
+      await netA(() => { window.__game.game.net.modList = []; });
+      H.assert((await summary(A)).remotes.length === 1 && (await summary(B)).remotes.length === 1, 'C left: two players again');
+    }
 
     // ---------------------------------------------------------------- dead + cut remote: the intact avatar stays hidden
     const corpse = await netA(() => {

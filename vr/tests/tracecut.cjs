@@ -12,14 +12,18 @@
 //   6. telekinesis: with strokes stacked the grip key releases them (no grab).
 // The XR path (IWER: trigger strokes, grip release, two-finger pose) is in the second page at the end.
 // Run: timeout 900 nice -n 10 node tests/tracecut.cjs        (stills: tests/shots/tracecut-*.png)
-//      TC_ONLY=xr node tests/tracecut.cjs runs the XR page only.
+//      TC_ONLY=xr / TC_ONLY=desktop node tests/tracecut.cjs runs one page only.
+// Pure waits (cooldowns, falling debris, actors rising / turning, the idle timeout) run WITHOUT rendering (W.wait =
+// __game.step(n, dt, false): only the last frame of a batch is drawn): with other SwiftShader browsers on the machine a
+// rendered frame costs up to a second and the suite would not fit its timeout. Drawing, releasing and the measured
+// cut frames are rendered every frame as in the game.
 const H = require('./lib/harness.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
 
 H.run('tracecut', async () => {
   if (process.env.TC_ONLY !== 'xr') await desktop();
-  await xrPage();
+  if (process.env.TC_ONLY !== 'desktop') await xrPage();
 });
 
 async function desktop() {
@@ -39,6 +43,7 @@ async function desktop() {
       g.events.on('spell:fizzle', (e) => W.fizzles.push(e.reason));
       g.events.on('damage', (e) => W.dmg.push({ target: e.target, amount: e.amount, type: e.type }));
       W.caster = g.spells.localCaster;
+      W.wait = (n, dt = 1 / 60) => G.step(n, dt, false);       // simulate n frames, draw only the last one
       W.tr = () => W.caster.ctx.right.state.tr;
       // 'cut' damage only (debris thrown by the cut may also hit a target: type 'impact', logged in W.other)
       W.taken = (c, from) => { let n = 0; for (let i = from; i < W.dmg.length; i++) if (W.dmg[i].target === c && W.dmg[i].type === 'cut') n += W.dmg[i].amount; return n; };
@@ -92,7 +97,7 @@ async function desktop() {
       W.settle = (pointOf) => {
         const a = new T.Vector3(), b = new T.Vector3();
         pointOf(a);
-        for (let i = 0; i < 40; i++) { G.step(10, 1 / 60); pointOf(b); if (b.distanceTo(a) < 0.01) return i; a.copy(b); }
+        for (let i = 0; i < 40; i++) { W.wait(10); pointOf(b); if (b.distanceTo(a) < 0.01) return i; a.copy(b); }
         return -1;
       };
       W.houses = () => [...g.pieces.structures].filter((s) => s.name === 'house' && s.pieces.size > 60);
@@ -112,7 +117,7 @@ async function desktop() {
           if (!best || bad < best.bad) best = { bad, x, z, d };
         }
         G.teleport(best.x, g.terrain.heightAt(best.x, best.z) + 0.1, best.z);
-        G.step(20, 1 / 60);
+        W.wait(20);
         W.lookDir(c.clone().sub(g.rig.head)); G.step(5, 1 / 60);
         const fw = c.clone().sub(g.rig.head).setY(0).normalize(), right = new T.Vector3(-fw.z, 0, fw.x);
         return { c, fw, right, bad: best.bad };
@@ -194,7 +199,7 @@ async function desktop() {
     if (geo.avgMs > 6) console.log(`TIMING WARN: trace cut avg ${geo.avgMs.toFixed(2)} ms/frame (max ${geo.maxMs.toFixed(1)})`);
     H.assert(geo.avgMs <= 12, `TIMING: trace cut avg ${geo.avgMs.toFixed(2)} ms per frame`);
     await still('cutting');
-    await t.step(120, 1 / 60);
+    await t.eval(() => window.__tc.wait(120));
     const fall = await t.eval(() => { const g = window.__game.game, W = window.__tc; return { dyn0: W.dyn0, dyn: g.pieces.stats().dynamic }; });
     console.log('collapse', JSON.stringify(fall));
     H.assert(fall.dyn > fall.dyn0 + 10, 'the house falls apart along the strokes');
@@ -204,7 +209,7 @@ async function desktop() {
     const reg = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, W = window.__tc, P = g.pieces, m = W.m;
       g.player.infiniteMana = true;
-      G.step(100, 1 / 60);                                   // cooldown
+      W.wait(100);                                           // cooldown
       const st = W.house2, v = W.standAt(st, 12), b = W.boxOf(st), sz = b.getSize(new T.Vector3());
       const half = Math.max(sz.x, sz.z) * 0.5;
       const y = b.min.y + sz.y * 0.3;
@@ -216,7 +221,7 @@ async function desktop() {
       W.draw([a, e], 24);
       W.release();
       const C = W.cut = g.spells.effects.list.find((x) => x instanceof m.TraceCut);
-      G.step(80, 1 / 60);
+      W.wait(80);
       // pieces whose every vertex lies beyond the end ray (f2 < -0.15) must not have been cut
       const buf = new Float64Array(128 * 3), f = new Float64Array(4);
       let beyond = 0, cutBeyond = 0, cutAny = 0;
@@ -240,7 +245,7 @@ async function desktop() {
     // ------------------------------------------------------------------ 3. creatures
     const cr = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, W = window.__tc, p = g.player;
-      G.step(100, 1 / 60);
+      W.wait(100);
       // open ground: move to the spawn plaza, clear pieces around the targets
       const fw = new T.Vector3(0, 0, -1);
       const base = p.position.clone();
@@ -258,14 +263,14 @@ async function desktop() {
       // horizontal stroke across both torsos
       const y = d1.position.y + 1.1;
       W.draw([new T.Vector3(base.x - 3.5, y, base.z - 12), new T.Vector3(base.x + 3.5, y, base.z - 12.5)], 24);
-      W.release(); G.step(40, 1 / 60);
+      W.release(); W.wait(40);
       const r1 = { d1: W.taken(d1, i0), d2: W.taken(d2, i0), other: W.other(d1, i0).concat(W.other(d2, i0)), casts: W.casts.slice(c0) };
-      G.step(110, 1 / 60);
+      W.wait(110);
       // two crossing strokes through d1 only
       const i1 = W.dmg.length, c1 = d1.position.clone(); c1.y += 1.0;
       W.draw([c1.clone().add(new T.Vector3(-0.7, 0.7, 0)), c1.clone().add(new T.Vector3(0.7, -0.7, 0))], 20);
       W.draw([c1.clone().add(new T.Vector3(0.7, 0.7, 0)), c1.clone().add(new T.Vector3(-0.7, -0.7, 0))], 20);
-      W.release(); G.step(40, 1 / 60);
+      W.release(); W.wait(40);
       const r2 = { d1: W.taken(d1, i1), d2: W.taken(d2, i1), other: W.other(d1, i1).concat(W.other(d2, i1)) };
       for (const d of [d1, d2]) { d.alive = false; d.dispose?.(); const k = g.actors.list.indexOf(d); if (k >= 0) g.actors.list.splice(k, 1); }
       return { r1, r2 };
@@ -275,7 +280,7 @@ async function desktop() {
     H.assert(cr.r2.d1 === 60 && cr.r2.d2 === 0, `two crossing strokes: 42 + 18 on the crossed dummy only (${cr.r2.d1}, ${cr.r2.d2})`);
     const gol = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, W = window.__tc, p = g.player;
-      G.step(110, 1 / 60);
+      W.wait(110);
       const base = p.position.clone();
       const pos = new T.Vector3(base.x, 0, base.z - 11); pos.y = g.terrain.heightAt(pos.x, pos.z);
       const rm = []; g.pieces.forEachInSphere(pos, 4, (q) => rm.push(q)); for (const q of rm) g.pieces.remove(q);
@@ -283,7 +288,7 @@ async function desktop() {
       if (!a) return { skip: true };
       a.passive = true; a.setPassive?.(true); a.hp = a.maxHp = 5000;
       G.step(5, 1 / 60);
-      for (let i = 0; i < 400 && a.rising > 0; i++) G.step(1, 1 / 60);
+      for (let i = 0; i < 80 && a.rising > 0; i++) W.wait(5);
       a.think = () => {}; a.act = () => { a.wishX = a.wishY = a.wishZ = 0; };      // stand still (no AI)   // golems rise out of the ground first
       G.step(20, 1 / 60);
       // the arm on the screen-right side; a short vertical stroke through its middle
@@ -295,7 +300,7 @@ async function desktop() {
       for (const l of arms) { const q = a.limbPoint(l.name, new T.Vector3()); if (q && (!pt || q.x > pt.x)) { pt = q; target = l.name; } }
       const others = a.limbs().length - 1;
       W.draw([pt.clone().add(new T.Vector3(0, 0.4, 0)), pt.clone().add(new T.Vector3(0, -0.4, 0))], 20);
-      W.release(); G.step(50, 1 / 60);
+      W.release(); W.wait(50);
       const lost = a.lost ? [...(a.lost.keys ? a.lost.keys() : Object.keys(a.lost))] : [];
       const r = { target, lost, alive: a.alive, others };
       a.alive = false; a.dispose?.(); const k = g.actors.list.indexOf(a); if (k >= 0) g.actors.list.splice(k, 1);
@@ -310,7 +315,7 @@ async function desktop() {
     // ------------------------------------------------------------------ 4. rival: one forearm
     const rv = await t.eval(async () => {
       const G = window.__game, g = G.game, T = G.THREE, W = window.__tc, p = g.player;
-      G.step(110, 1 / 60);
+      W.wait(110);
       if (!g.sever || g.sever.__null || !g.avatars || g.avatars.__null) return { skip: 'no sever' };
       if (!g.actors.types?.has?.('rival')) { try { const mm = await import('/src/actors/registerBosses.js'); mm.default(g.actors); } catch (e) { return { skip: 'no rival type' }; } }
       g.settings.dismember = 'full';
@@ -322,7 +327,7 @@ async function desktop() {
       r.setPassive?.(true); r.passive = true;
       for (let i = 0; i < 200 && !(r.avatar && r.avatar.loaded); i++) { G.step(2, 1 / 60); await new Promise((res) => setTimeout(res, 50)); }
       if (!r.avatar?.loaded) return { skip: 'avatar not loaded' };
-      for (let i = 0; i < 400 && r.rising > 0; i++) G.step(1, 1 / 60);
+      for (let i = 0; i < 80 && r.rising > 0; i++) W.wait(5);
       r.think = () => {}; r.act = () => { r.wishX = r.wishY = r.wishZ = 0; };      // stand still (no AI, no dodge steps)
       G.step(20, 1 / 60);
       const av = r.avatar, names = av.PARTS;
@@ -347,7 +352,7 @@ async function desktop() {
     // ------------------------------------------------------------------ 5. fallbacks
     const fb = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, W = window.__tc, p = g.player;
-      G.step(110, 1 / 60);
+      W.wait(110);
       W.look0();
       // (a) quick click + small mouse swing, nothing stacked: the classic crescent
       const n0 = W.casts.length;
@@ -356,7 +361,7 @@ async function desktop() {
       G.mouse(0, false); G.step(1);
       const blades = g.spells.effects.list.filter((e) => e.constructor.name === 'RiftBlade').length;
       const classic = W.casts.slice(n0);
-      G.step(110, 1 / 60);
+      W.wait(110);
       // (b) two strokes, then a click: the last one is undone, nothing is cast
       const E = g.rig.head, f = g.rig.headForward.clone();
       const pt = (x, y) => E.clone().addScaledVector(f, 20).add(new T.Vector3(x, y, 0));
@@ -367,13 +372,13 @@ async function desktop() {
       const afterUndo = W.tr().set.count, undoCasts = W.casts.length - n1;
       // (c) idle: the remaining stroke fades after the timeout without any cost
       p.infiniteMana = false; p.mana = 100;
-      G.step(Math.ceil((W.m.TRACE.IDLE_TIMEOUT + 1) * 20), 1 / 20);
+      W.wait(Math.ceil((W.m.TRACE.IDLE_TIMEOUT + 1) * 20), 1 / 20);
       const idle = W.tr().set.count, mana = p.mana;
       p.infiniteMana = true;
       // (d) unequip clears the hovering strokes
       W.draw([pt(-4, 1), pt(4, 1)], 20);
       const tr = W.tr(), had = tr.set.count;
-      W.caster.setSpell('right', 'fireball'); G.step(40, 1 / 60);
+      W.caster.setSpell('right', 'fireball'); W.wait(40);
       const gone = tr.set.count;
       W.caster.setSpell('right', 'rift'); G.step(2, 1 / 60);
       return { classic, blades, two, afterUndo, undoCasts, idle, mana, had, gone };
@@ -387,7 +392,7 @@ async function desktop() {
     // ------------------------------------------------------------------ 6. telekinesis grip hand-over
     const tk = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, W = window.__tc;
-      G.step(110, 1 / 60);
+      W.wait(110);
       W.look0();
       const E = g.rig.head, f = g.rig.headForward.clone();
       const pt = (x, y) => E.clone().addScaledVector(f, 20).add(new T.Vector3(x, y, 0));
@@ -396,7 +401,7 @@ async function desktop() {
       const n0 = W.casts.length, claims = g.spells.defs.get('rift').claimsGrip(W.caster.ctx.right);
       G.press('KeyE', true); G.step(2, 1 / 60); G.press('KeyE', false); G.step(2, 1 / 60);
       const casts = W.casts.slice(n0), held = !!g.telekinesis.holdOf?.(g.rig.hands.right);
-      G.step(80, 1 / 60);
+      W.wait(80);
       return { claims, casts, held, claimsAfter: g.spells.defs.get('rift').claimsGrip(W.caster.ctx.right), errors: g.errors.slice(-3) };
     });
     console.log('telekinesis', JSON.stringify(tk));

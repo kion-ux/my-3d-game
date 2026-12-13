@@ -5,15 +5,24 @@
 //   players [{id, name, isHost, isLocal, kills, deaths, color}] (join order; host first)   remotes [RemotePlayer]
 //   host() -> Promise<code>   join(code) -> Promise<code>   leave()   update(dt)
 //   onLocalDamage(target, amount, type, owner)   broadcastCast(payload)   broadcastEdit(op, {pos, to, radius, value, field, flood})
-//   additions: matchTime, match {active, ended, killsToWin, timeLimit}, startMatch({killsToWin, timeLimit}) (host),
-//   rtt (ms), transportKind ('peer'|'loop'), stats(), remoteById(id)
-//   events: 'net:status' {state, text}, 'net:matchEnd' {players, reason} (OnlineMode listens), 'kill' for remote victims
+//   additions: matchTime, match {active, ended, killsToWin, timeLimit, md, tm}, startMatch({killsToWin, timeLimit, md})
+//   (host), rtt (ms), transportKind ('peer'|'loop'), stats(), remoteById(id)
+//   protocol 3: extras / setExtra(key, value) (small per-player state in every snapshot, RemotePlayer.extras on the
+//   others: morph form, body scale, combat flags ...), modList (enabled mods 'id@hash'; host and guest must match),
+//   lastReject {reason, version, mods?, wp?} (why the last join was refused), hostWorld / hostPos / hostTod / hostMods
+//   (guest: the host's welcome), clock {tod, ds, wx} + setClock(tod, ds, wx) (host publishes the world clock),
+//   sendEnemyDamage(toId, u, amount, type) (host: a host-owned enemy hit that guest)
+//   events: 'net:status' {state, text}, 'net:matchEnd' {players, reason} (OnlineMode listens), 'kill' for remote victims,
+//   'net:reject' {reason, version, mods?, wp?}, 'net:clock' {tod, ds, wx}, 'net:hill' {i, o, p, c},
+//   'net:teamJoin' {id, team}, 'net:enemyShot' {u, ty, o, v}, 'net:enemyKill' {u, by} (carriers for the rule / co-op
+//   code: Net only validates, routes and emits them)
 //
 // TRANSPORT: PeerJS cloud broker (default) or BroadcastChannel loopback (?net=loop, tests; ?netlag=ms adds latency).
 // Host peer id = 'mfracta-' + code.toLowerCase(); guests get broker-assigned ids. See transports.js / protocol.js.
 //
 // REPLICATION
-//   - Snapshots 20 Hz: head/hand poses, feet + body yaw, velocity, hp, alive, statuses, loadout, ult, trigger/grip.
+//   - Snapshots 20 Hz: head/hand poses (relative to the feet), feet + body yaw, velocity, hp, alive, statuses,
+//     loadout, ult, trigger/grip, optional spectator / duel flag / extras.
 //   - Casts: SpellCaster → net.broadcastCast(payload); peers replay with spells.remoteCast(remotePlayer, payload)
 //     (ctx.authority=false: visuals + local physics everywhere, damage only to the receiver's own player).
 //     Destruction is never synced by piece id: every peer replays the same casts on its own pieces.
@@ -36,7 +45,7 @@
 //     receivers within 160 m of the origin; everything else ('k', 'sv', 'sc', 'm', 'd', 'ad', join / leave, ...)
 //     always. Distances use the host's own player and RemotePlayer.netPos (newest snapshot).
 //   - Receiver guard: a cast whose origin and origin + dir x 45 m are both > 140 m from the local player is not
-//     replayed (no physics for far casts).
+//     replayed (no physics for far casts). Casts of a spectator are ignored.
 //   - Host-owned enemies (co-op roam): 'd' with en 1 from the host is applied at once to the local player (no hold, no
 //     replay credit, ENEMY_DMG_PER_SEC); a guest's 'd' / 'as' rows that claim an enemy are dropped by the host.
 // SECURITY: every incoming message is size-checked, parsed in try, validated + clamped (protocol.js), rate-limited
@@ -47,10 +56,11 @@ import { VERSION, WORLD } from '../core/config.js';
 import {
   encode, decode, makeCode, normalizeCode, isCode, sanitizeName, sanitizeAvatar, sanitizeExtra, Bucket, LIMITS,
   DMG_PER_SEC, MAX_PLAYERS, MAX_DMG_MSG, NET_PROTOCOL, ENEMY_DMG_PER_SEC, IM, rateTier, planeWire, matchDesc,
+  sanitizeMods, modsEqual, DAMAGE_TYPES,
 } from './protocol.js';
 import { createTransport } from './transports.js';
 import { RemotePlayer, RemoteVisuals } from './RemotePlayer.js';
-import { RemoteAllies, ALLY_HZ } from './RemoteAllies.js';
+import { RemoteAllies } from './RemoteAllies.js';
 import { FLAT_GRIP } from '../char/gripSpace.js';
 
 const SNAP_HZ = 20;
@@ -61,8 +71,9 @@ const HOLD_S = 0.3;                  // incoming damage waits this long for the 
 const CREDIT_S = 1.5;                // replay damage from an attacker stays creditable this long
 const SCORE_S = 1;
 const TIER_S = 0.5;                  // own send tier re-evaluated at 2 Hz (and at once after a teleport)
-const GATE_TOL = 0.025;              // relay gate tolerance (s): half a 20 Hz tick
+const GATE_TOL = 0.025;              // self-throttle tolerance of the own ally stream (s): half a 20 Hz tick
 const JUMP2 = 16;                    // own move > 4 m in one frame = teleport → immediate snapshot
+const GATE_S = 1, GATE_AS = 2, GATE_ORIGIN = 3;   // host relay gates: snapshot / actor states / cast + edit origin
 const live = (s) => (s && !s.__null ? s : null);
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -74,6 +85,9 @@ function putPose(arr, pos, q, f) {
 }
 /** Squared distance between an [x, y, z] array and a Vector3. */
 const dist2 = (a, v) => { const dx = a[0] - v.x, dy = a[1] - v.y, dz = a[2] - v.z; return dx * dx + dy * dy + dz * dz; };
+/** Mod ids for a message ('id@hash' → id; at most 3, then the count). */
+const modNames = (list) => (list.length ? list.slice(0, 3).map((m) => m.split('@')[0]).join('、') + (list.length > 3 ? ` ほか${list.length - 3}件` : '') : 'なし');
+const WORLD_NAMES = { classic: '箱庭の世界', open: '広い世界' };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 const ERR = {
@@ -100,7 +114,7 @@ export class Net {
     this.players = [];
     this.remotes = [];
     this.matchTime = 0;
-    this.match = { active: false, ended: false, killsToWin: 5, timeLimit: 360, md: null };
+    this.match = { active: false, ended: false, killsToWin: 5, timeLimit: 360, md: null, tm: null };
     this.rtt = 0;
     this.transport = null;
     this.transportKind = game.params?.get?.('net') === 'loop' ? 'loop' : 'peer';
@@ -125,10 +139,16 @@ export class Net {
     // interest management: own send tier (0 / 1 / 2 = 20 / 5 / 1 Hz) by the nearest other player
     this._tier = 0; this._tierT = 0; this._snapSkip = 0; this._allyT = -1e9;
     this._forceSnap = false; this._lastPos = new THREE.Vector3(); this._lastAlive = null;
+    this._force = false;             // the message being broadcast passes the rate gates (teleport / death / "all gone")
     this._enemyBudget = { t: -1e9, sum: 0 };   // host-owned enemy damage accepted in the current second
-    this._allyRows = []; this._enemyRows = [];   // guest: 'as' rows split by kind (reused)
-    // guest: optional welcome fields of the host (protocol 3): world profile {id, ext}, time of day, host position
-    this.hostWorld = null; this.hostTod = null; this.hostPos = null;
+    // guest: optional welcome fields of the host (protocol 3): world profile {id, ext}, time of day, host position, mods
+    this.hostWorld = null; this.hostTod = null; this.hostPos = null; this.hostMods = null;
+    this.clock = null;               // world clock {tod, ds, wx}: set by the host (setClock), received by guests ('w')
+    /** Small per-player state sent in every snapshot as 's'.x (protocol.js EXTRAS; use setExtra). */
+    this.extras = {};
+    /** Enabled mods as 'id@hash' strings (protocol.js MODS): sent in hello / welcome; host and guest must match. */
+    this.modList = [];
+    this.lastReject = null;          // {reason, version, mods?, wp?} of the last refused join
     this.sent = 0; this.received = 0; this.dropped = 0; this.bytesOut = 0; this.bytesIn = 0;
     this.relayed = 0; this.gated = 0; this.selfGated = 0; this.skippedCasts = 0; this.enemyDmg = 0;
   }
@@ -223,7 +243,9 @@ export class Net {
       this._peer(t.hostId || t.id);
       const s = this.game.settings || {};
       const welcome = new Promise((resolve, reject) => { this._welcomeWait = { resolve, reject, deadline: now() + WELCOME_MS }; });
-      this._send(t.hostId, { t: 'hello', name: sanitizeName(s.playerName || ''), version: VERSION, protocol: NET_PROTOCOL, avatar: sanitizeAvatar(s.avatar) });
+      this.lastReject = null;
+      const mods = sanitizeMods(this.modList);
+      this._send(t.hostId, { t: 'hello', name: sanitizeName(s.playerName || ''), version: VERSION, protocol: NET_PROTOCOL, avatar: sanitizeAvatar(s.avatar), mods: mods.length ? mods : undefined, wp: WORLD.profile });
       await welcome;
       return code;
     } catch (e) {
@@ -264,9 +286,10 @@ export class Net {
     this._outDmg.clear(); this._inDmg.length = 0; this._credit.clear(); this._dmgBudget.clear(); this._debt.clear(); this._lastCut = null;
     this.code = ''; this.id = null;
     this.match.active = false; this.match.ended = false; this.match.md = null; this.matchTime = 0;
-    this._tier = 0; this._tierT = 0; this._snapSkip = 0; this._forceSnap = false; this._lastAlive = null;
-    this._enemyBudget.sum = 0;
-    this.hostWorld = null; this.hostTod = null; this.hostPos = null;
+    this.match.tm = null;
+    this._tier = 0; this._tierT = 0; this._snapSkip = 0; this._forceSnap = false; this._force = false; this._lastAlive = null;
+    this._allyT = -1e9; this._enemyBudget.sum = 0;
+    this.hostWorld = null; this.hostTod = null; this.hostPos = null; this.hostMods = null; this.clock = null;
     this.visuals.flush();
   }
 
@@ -336,14 +359,67 @@ export class Net {
     return true;
   }
   _sendStr(pid, s) { if (this.transport && s) { this.transport.send(pid, s); this.sent++; this.bytesOut += s.length; } }
-  /** Host: to every joined guest except `except`. Guest: to the host. */
+  /**
+   * Host: to every joined guest except `except` (the original sender of a relayed message), through the interest
+   * gates: 's' / 'as' per receiver by distance(sender, receiver), 'c' / 'e' only within IM.castRelay of the origin;
+   * every other type always. Guest: to the host. The own 'as' stream is self-throttled here on every peer.
+   */
   _broadcast(msg, except = null) {
+    const t = msg.t;
     // the host stamps its own id on what it originates (relayed messages already carry the sender id)
-    if (this.isHost && !msg.id && (msg.t === 's' || msg.t === 'c' || msg.t === 'e' || msg.t === 'k' || msg.t === 'sv' || msg.t === 'as')) msg.id = this.id;
+    if (this.isHost && !msg.id && (t === 's' || t === 'c' || t === 'e' || t === 'k' || t === 'sv' || t === 'as' || t === 'tj')) msg.id = this.id;
+    if (t === 'as' && except === null) {
+      // own summons: 10 Hz near, the snapshot tier rate beyond (an empty list = "all gone" is sent exactly once: never dropped)
+      if (this._tier > 0 && msg.l.length && this._clock - this._allyT < 1 / IM.hz[this._tier] - GATE_TOL) { this.selfGated++; return; }
+      this._allyT = this._clock;
+    }
     const s = encode(msg);
     if (!s || !this.transport) return;
-    if (this.isHost) { for (const [pid, p] of this._peers) if (p.joined && pid !== except) this._sendStr(pid, s); }
-    else if (this.transport.hostId) this._sendStr(this.transport.hostId, s);
+    if (!this.isHost) { if (this.transport.hostId) this._sendStr(this.transport.hostId, s); return; }
+    const kind = t === 's' ? GATE_S : t === 'as' ? GATE_AS : t === 'c' || t === 'e' ? GATE_ORIGIN : 0;
+    const force = this._force || (kind === GATE_AS && !msg.l.length);
+    for (const [pid, p] of this._peers) {
+      if (!p.joined || pid === except) continue;
+      if (kind && !this._gate(kind, msg, pid, p, force)) { this.gated++; continue; }
+      this._sendStr(pid, s);
+      if (except !== null) this.relayed++;
+    }
+  }
+
+  /**
+   * Host relay gate (IM-B): may this 's' / 'as' / 'c' / 'e' of sender msg.id go to receiver pid now? Rate tiers by
+   * distance(sender, receiver) for 's' / 'as' (20 / 5 / 1 Hz, hysteresis per pair), origin distance for 'c' / 'e'.
+   * A receiver without a snapshot yet gets everything. force = this message passes the rate tiers (a teleport / death
+   * / respawn snapshot, an empty "all gone" ally list).
+   */
+  _gate(kind, msg, pid, p, force) {
+    const rcv = this.remoteById(pid);
+    if (!rcv || !rcv.hasData) return true;
+    const rp = rcv.netPos;
+    if (kind === GATE_ORIGIN) {
+      const lim = IM.castRelay * IM.castRelay;
+      if (msg.t === 'c') return dist2(msg.p.o, rp) <= lim;
+      return dist2(msg.p, rp) <= lim || (!!msg.q && dist2(msg.q, rp) <= lim);
+    }
+    const sid = msg.id;
+    let d2;
+    if (kind === GATE_S) d2 = dist2(msg.f, rp);
+    else {
+      const sp = sid === this.id ? this.game.player?.position : this.remoteById(sid)?.netPos;
+      d2 = sp ? sp.distanceToSquared(rp) : 0;
+    }
+    let g = p.gate.get(sid);
+    if (!g) { g = { tier: -1, s: -1e9, a: -1e9 }; p.gate.set(sid, g); }      // s / a = next allowed relay time
+    g.tier = rateTier(Math.sqrt(d2), g.tier);
+    // Leaky bucket per pair: one message per tier interval I in the long run, with I / 2 of slack. A sender that is
+    // FASTER than the tier (near the host, far from this receiver) is thinned to exactly the tier rate; a sender that
+    // already throttles itself to this rate passes completely even when its messages arrive up to +-I / 2 off the beat
+    // (network jitter; an elapsed-time test would drop every early one and halve the rate).
+    const t = this._clock, I = 1 / IM.hz[g.tier], J = I * 0.5, next = kind === GATE_S ? g.s : g.a;
+    if (g.tier > 0 && !force && t < next - J) return false;
+    const n = Math.max(next, t - J) + I;
+    if (kind === GATE_S) g.s = n; else g.a = n;
+    return true;
   }
 
   // ================================================================== receive
@@ -380,37 +456,72 @@ export class Net {
     if (m.t === 'po') { this.rtt = Math.max(0, now() - m.ts); return; }
     if (!p.joined) return;
     switch (m.t) {
-      case 's': m.id = pid; this._applySnap(m); this._broadcast(m, pid); break;
+      // a teleport / death / respawn passes the relay rate gates at once
+      case 's': m.id = pid; this._force = this._applySnap(m); this._broadcast(m, pid); this._force = false; break;
       case 'c': m.id = pid; this._applyCast(m); this._broadcast(m, pid); break;
       case 'd':
         m.from = pid;
+        if (m.en) break;                                    // only the host owns enemies
         if (m.to === this.id) this._queueDamage(m);
-        else { const q = this._peers.get(m.to); if (q && q.joined && m.to !== pid) this._send(m.to, m); }
+        else {
+          const q = this._peers.get(m.to);
+          // validate() made the plane absolute: back to the wire form (relative to the hit) for the victim
+          if (q && q.joined && m.to !== pid) { if (m.pl) m.pl = planeWire(m.pl, m.hi); if (this._send(m.to, m)) this.relayed++; }
+        }
         break;
       case 'k': {
         m.id = pid;
         if (m.by !== null && (m.by === pid || !this._playerById(m.by))) m.by = null;
         this._applyDeath(m.id, m.by, false, m);
+        if (m.plane) m.plane = planeWire(m.plane, m.hit);
         this._broadcast(m, pid);
         this._sendScore();
         break;
       }
       case 'e': m.id = pid; this._applyEdit(m); this._broadcast(m, pid); break;
-      case 'sv': m.id = pid; this._applySever(m); this._broadcast(m, pid); break;
-      case 'as': m.id = pid; this.allies.apply(m); this._broadcast(m, pid); break;
+      case 'sv': m.id = pid; this._applySever(m); m.plane = planeWire(m.plane, m.hit); this._broadcast(m, pid); break;
+      case 'as': {
+        m.id = pid;
+        // enemy rows (kind column 1) are the host's alone: a guest's are dropped
+        let n = 0;
+        for (let i = 0; i < m.l.length; i++) if (m.l[i].length < 10) m.l[n++] = m.l[i];
+        m.l.length = n;
+        this.allies.apply(m); this._broadcast(m, pid);
+        break;
+      }
+      case 'tj': m.id = pid; this._onTeamJoin(m); break;
       case 'ad':
         m.from = pid;
         if (m.to === this.id) this.allies.onDamageMsg(m);
-        else { const q = this._peers.get(m.to); if (q && q.joined && m.to !== pid) this._send(m.to, m); }
+        else { const q = this._peers.get(m.to); if (q && q.joined && m.to !== pid && this._send(m.to, m)) this.relayed++; }
         break;
       case 'bye': this._removePlayer(pid, true); this._peers.delete(pid); this.transport?.drop(pid); break;
-      default: break;     // guests may not send welcome / join / leave / sc / m / reject
+      default: break;     // guests may not send welcome / join / leave / sc / m / reject / w / z / ap / ek
     }
+  }
+
+  /** 'tj' (team join request / announcement): Net only routes it; the rule code listens to 'net:teamJoin'. */
+  _onTeamJoin(m) {
+    if (!this._playerById(m.id)) return;
+    this.game.events.emit('net:teamJoin', m);
+    if (this.isHost) this._broadcast(m);
   }
 
   _acceptGuest(pid, p, m) {
     if (m.protocol !== NET_PROTOCOL || m.version !== VERSION) {
       this._send(pid, { t: 'reject', reason: 'version', version: VERSION });
+      setTimeout(() => this.transport?.drop(pid), 300);
+      return;
+    }
+    if (m.wp && m.wp !== WORLD.profile) {
+      // another world profile = another terrain under the same seed: the guest reloads with the host's (?world=)
+      this._send(pid, { t: 'reject', reason: 'world', version: VERSION, wp: { id: WORLD.profile, ext: WORLD.extent } });
+      setTimeout(() => this.transport?.drop(pid), 300);
+      return;
+    }
+    if (!modsEqual(m.mods, this.modList)) {
+      // different content (spells / creatures / rules): replays would diverge
+      this._send(pid, { t: 'reject', reason: 'mods', version: VERSION, mods: sanitizeMods(this.modList) });
       setTimeout(() => this.transport?.drop(pid), 300);
       return;
     }
@@ -426,11 +537,17 @@ export class Net {
     this.players.push(info);
     const wg = live(this.game.worldgen);
     const seed = (wg && Number.isFinite(wg.seed) ? wg.seed : this.game.seed) >>> 0;
+    const active = this.match.active && !this.match.ended, hp = this.game.player?.position, mods = sanitizeMods(this.modList);
     this._send(pid, {
       t: 'welcome', yourId: pid, seed,
       players: this.players.map((q) => ({ id: q.id, name: q.name, isHost: q.isHost, kills: q.kills, deaths: q.deaths, avatar: q.avatar || null })),
-      match: { active: this.match.active && !this.match.ended, time: this.matchTime, kw: this.match.killsToWin, tl: this.match.timeLimit },
+      match: { active, time: this.matchTime, kw: this.match.killsToWin, tl: this.match.timeLimit, md: (active && this.match.md) || undefined },
+      wp: { id: WORLD.profile, ext: WORLD.extent },
+      tod: this.clock ? this.clock.tod : undefined,
+      hp: hp ? [r2(hp.x), r2(hp.y), r2(hp.z)] : undefined,
+      mods: mods.length ? mods : undefined,
     });
+    if (this.clock) this._send(pid, { t: 'w', tod: this.clock.tod, ds: this.clock.ds, wx: this.clock.wx });
     this._broadcast({ t: 'join', player: { id: pid, name: info.name, isHost: false, kills: 0, deaths: 0, avatar: info.avatar || null } }, pid);
     this._toast(`「${info.name}」が参加しました`);
     this.game.events.emit('net:status', { state: this.state, text: '' });
@@ -443,7 +560,13 @@ export class Net {
         const w = this._welcomeWait;
         if (!w) return;
         this._welcomeWait = null;
-        const text = m.reason === 'version' ? `バージョンが違います（ホスト ${m.version} / あなた ${VERSION}）。両方のページを再読み込みしてください` : ERR[m.reason] || ERR.closed;
+        let text;
+        if (m.reason === 'version') text = `バージョンが違います（ホスト ${m.version} / あなた ${VERSION}）。両方のページを再読み込みしてください`;
+        else if (m.reason === 'mods') text = `MODの構成がホストと違います（ホスト: ${modNames(m.mods || [])} / あなた: ${modNames(sanitizeMods(this.modList))}）。同じMODを有効にしてください`;
+        else if (m.reason === 'world') text = `世界の設定がホストと違います（ホスト: ${WORLD_NAMES[m.wp?.id] || '?'} / あなた: ${WORLD_NAMES[WORLD.profile] || '?'}）`;
+        else text = ERR[m.reason] || ERR.closed;
+        this.lastReject = { reason: m.reason, version: m.version, mods: m.mods || null, wp: m.wp || null };
+        this.game.events.emit('net:reject', this.lastReject);
         w.reject(Object.assign(new Error(text), { netText: text }));
         break;
       }
@@ -464,6 +587,12 @@ export class Net {
       case 'sc': this._applyScore(m); break;
       case 'm': this._onMatchMsg(m); break;
       case 'e': if (m.id && m.id !== this.id) this._applyEdit(m); break;
+      // carriers for the rule / co-op code (host → all): stored where trivial, then handed on as events
+      case 'w': this.clock = { tod: m.tod, ds: m.ds, wx: m.wx }; this.game.events.emit('net:clock', this.clock); break;
+      case 'z': this.game.events.emit('net:hill', m); break;
+      case 'tj': if (m.id) this._onTeamJoin(m); break;
+      case 'ap': this.game.events.emit('net:enemyShot', m); break;
+      case 'ek': this.game.events.emit('net:enemyKill', m); break;
       case 'pi': this._send(this.transport.hostId, { t: 'po', ts: m.ts }); break;
       case 'po': this.rtt = Math.max(0, now() - m.ts); break;
       case 'bye': this._hostLost(); break;
@@ -475,6 +604,16 @@ export class Net {
     const w = this._welcomeWait;
     if (!w || this.state !== 'joining') return;
     this._welcomeWait = null;
+    if (m.wp && m.wp.id !== WORLD.profile) {
+      // safety net (the host refuses a hello from another world profile itself): the same seed gives another world
+      // here, so do not stay. join() tears the session down.
+      const text = `世界の設定がホストと違います（ホスト: ${WORLD_NAMES[m.wp.id] || '?'} / あなた: ${WORLD_NAMES[WORLD.profile] || '?'}）`;
+      this.lastReject = { reason: 'world', version: VERSION, mods: null, wp: m.wp };
+      this.game.events.emit('net:reject', this.lastReject);
+      this._send(this.transport.hostId, { t: 'bye' });
+      w.reject(Object.assign(new Error(text), { netText: text }));
+      return;
+    }
     const sid = this._session;
     this.id = m.yourId;
     this.players.length = 0;
@@ -484,6 +623,9 @@ export class Net {
     if (!this._playerById(this.id)) this.players.push(this._localPlayerInfo());
     this.match.killsToWin = m.match.kw; this.match.timeLimit = m.match.tl;
     this.match.active = m.match.active; this.match.ended = false; this.matchTime = m.match.time;
+    this.match.md = m.match.md || null;
+    // optional protocol-3 fields of the host: world profile, time of day, host position, mod list
+    this.hostWorld = m.wp || null; this.hostTod = m.tod ?? null; this.hostPos = m.hp || null; this.hostMods = m.mods || null;
     this._setState('connected', `ルーム ${this.code} に参加しました`);
     w.resolve();
     // same world as the host
@@ -529,6 +671,8 @@ export class Net {
     }
     try { this.allies.forget(id); } catch (e) { this.game.reportError('net.allies.forget', e); }
     this._senders.delete(id);
+    for (const q of this._peers.values()) q.gate.delete(id);
+    this._tierT = 0;
     if (i < 0) return;
     const [p] = this.players.splice(i, 1);
     this._toast(`「${p.name}」が退出しました`);
@@ -539,32 +683,64 @@ export class Net {
   _toast(text) { try { live(this.game.ui)?.toast?.(text, 2.5); } catch (e) { /* ui optional */ } }
 
   // ================================================================== snapshots
+  /** A snapshot of a remote arrived. Returns true when it is a teleport / death / respawn (passes the relay gates). */
   _applySnap(m) {
     const r = this.remoteById(m.id);
-    if (r) r.push(m, now());
+    if (!r) return false;
+    const jump = r.push(m, now()) === true;
+    if (jump) this._tierT = 0;         // somebody moved far at once: re-evaluate the own send tier now
+    return jump;
   }
 
-  _sendSnapshot() {
+  /** Own send tier (0 / 1 / 2 = 20 / 5 / 1 Hz) from the distance to the nearest other player (unknown position: 20 Hz). */
+  _ownTier() {
+    const p = this.game.player;
+    if (!p || !this.remotes.length) return 0;
+    let best = Infinity;
+    for (let i = 0; i < this.remotes.length; i++) {
+      const r = this.remotes[i];
+      if (!r.hasData) return 0;
+      const d2 = r.netPos.distanceToSquared(p.position);
+      if (d2 < best) best = d2;
+    }
+    return rateTier(Math.sqrt(best), this._tier);
+  }
+
+  /** Set (or with null / undefined: remove) one entry of the snapshot extras (protocol.js EXTRAS: key 1-3 chars). */
+  setExtra(key, value) {
+    if (value === null || value === undefined) delete this.extras[key]; else this.extras[key] = value;
+  }
+
+  _sendSnapshot(force = false) {
     const g = this.game, rig = g.rig, p = g.player, s = this._snap;
     if (!rig || !p) return;
-    const put = (arr, pos, q) => { arr[0] = r3(pos.x); arr[1] = r3(pos.y); arr[2] = r3(pos.z); arr[3] = r3(q.x); arr[4] = r3(q.y); arr[5] = r3(q.z); arr[6] = r3(q.w); };
-    put(s.h, rig.head, rig.headQuat);
+    // head / hands relative to the feet: short numbers anywhere in a 1 km world
+    const f = p.position;
+    putPose(s.h, rig.head, rig.headQuat, f);
     // flat mode: send the grip a Touch controller aimed along the ray would report, so peers place held models
     // (AIM_HOLD guns, bows, shields ...) and derive the ray exactly as for an XR sender
     const hq = (h) => (rig.isXR ? h.quat : _sq.copy(h.aimQuat).multiply(FLAT_GRIP[h.side]));
-    put(s.l, rig.hands.left.pos, hq(rig.hands.left));
-    put(s.r, rig.hands.right.pos, hq(rig.hands.right));
-    s.f[0] = r3(p.position.x); s.f[1] = r3(p.position.y); s.f[2] = r3(p.position.z); s.f[3] = r3(rig.headYaw || 0);
-    s.v[0] = r3(p.velocity.x); s.v[1] = r3(p.velocity.y); s.v[2] = r3(p.velocity.z);
+    putPose(s.l, rig.hands.left.pos, hq(rig.hands.left), f);
+    putPose(s.r, rig.hands.right.pos, hq(rig.hands.right), f);
+    s.f[0] = r3(f.x); s.f[1] = r3(f.y); s.f[2] = r3(f.z); s.f[3] = r3(rig.headYaw || 0);
+    s.v[0] = r2(p.velocity.x); s.v[1] = r2(p.velocity.y); s.v[2] = r2(p.velocity.z);
     s.n = ++this._snapN; s.ts = Math.round(now()); s.id = this.isHost ? this.id : undefined;
-    s.hp = r3(Math.max(0, p.hp)); s.mhp = p.maxHp; s.a = p.alive ? 1 : 0; s.iv = p.invulnerable ? 1 : 0; s.u = r3(p.ult || 0);
+    s.hp = r2(Math.max(0, p.hp)); s.mhp = p.maxHp; s.a = p.alive ? 1 : 0; s.iv = p.invulnerable ? 1 : 0; s.u = r2(p.ult || 0);
     const st = p.status || {};
-    s.st[0] = r3(st.burn || 0); s.st[1] = r3(st.frozen || 0); s.st[2] = r3(st.shock || 0); s.st[3] = r3(st.wet || 0);
+    s.st[0] = r2(st.burn || 0); s.st[1] = r2(st.frozen || 0); s.st[2] = r2(st.shock || 0); s.st[3] = r2(st.wet || 0);
     const lo = live(g.spells)?.localCaster?.loadout;
     s.lo[0] = lo?.left || null; s.lo[1] = lo?.right || null;
     const L = rig.hands.left.buttons, R = rig.hands.right.buttons;
-    s.g[0] = r3(L?.trigger?.value || 0); s.g[1] = r3(L?.grip?.value || 0); s.g[2] = r3(R?.trigger?.value || 0); s.g[3] = r3(R?.grip?.value || 0);
+    s.g[0] = r2(L?.trigger?.value || 0); s.g[1] = r2(L?.grip?.value || 0); s.g[2] = r2(R?.trigger?.value || 0); s.g[3] = r2(R?.grip?.value || 0);
+    // optional fields (undefined = not on the wire): spectator, duel flag, extras
+    s.sp = p.spectator ? 1 : undefined;
+    s.df = p.duelFlag === 1 || p.duelFlag === 2 ? p.duelFlag : undefined;
+    let hasX = false;
+    for (const k in this.extras) { hasX = true; break; }
+    s.x = hasX ? this.extras : undefined;
+    this._force = force;
     this._broadcast(s);
+    this._force = false;
   }
 
   // ================================================================== casts
@@ -580,8 +756,15 @@ export class Net {
 
   _applyCast(m) {
     const r = this.remoteById(m.id), sp = live(this.game.spells);
-    if (!r || !r.alive || !sp || typeof sp.remoteCast !== 'function') return;
+    if (!r || !r.alive || r.spectator || !sp || typeof sp.remoteCast !== 'function') return;
     if (!sp.get?.(m.p.s)) return;                 // unknown def id (other build / content): ignore gracefully
+    // receiver guard (IM-A): no replay (no physics) for a cast that starts and reaches > IM.castSkip m away
+    const pp = this.game.player?.position;
+    if (pp) {
+      const o = m.p.o, d = m.p.d, R = IM.castReach, far2 = IM.castSkip * IM.castSkip;
+      const ex = o[0] + d[0] * R - pp.x, ey = o[1] + d[1] * R - pp.y, ez = o[2] + d[2] * R - pp.z;
+      if (dist2(o, pp) > far2 && ex * ex + ey * ey + ez * ez > far2) { this.skippedCasts++; return; }
+    }
     const pl = this._castPl;
     pl.spellId = m.p.s; pl.side = m.p.sd; pl.origin = m.p.o; pl.dir = m.p.d; pl.power = m.p.pw; pl.extra = m.p.x;
     try { sp.remoteCast(r, pl); } catch (e) { this.game.reportError(`net.remoteCast ${m.p.s}`, e); }
@@ -647,8 +830,39 @@ export class Net {
 
   _queueDamage(m) {
     if (!this._playerById(m.from)) return;
+    if (m.en) { this._applyEnemyDamage(m); return; }
     if (this._inDmg.length > 64) return;
     this._inDmg.push({ from: m.from, a: m.a, ty: m.ty, pl: m.pl || null, hi: m.hi || null, at: this._clock + HOLD_S });
+  }
+
+  /**
+   * 'd' with en 1: an enemy the HOST simulates hit the local player (co-op roam, D14). Host-authoritative: applied at
+   * once (no hold: guests replay nothing for host-owned enemies, so there is no replay credit to wait for), with its
+   * own budget per second. The source is the enemy's puppet when the allies module knows net id u (else anonymous).
+   */
+  _applyEnemyDamage(m) {
+    if (this.isHost || m.from !== this.transport?.hostId) return;
+    const g = this.game, p = g.player, t = this._clock, b = this._enemyBudget;
+    if (!p || !p.alive) return;
+    if (t - b.t >= 1 || t < b.t) { b.t = t; b.sum = 0; }
+    const a = Math.min(m.a, MAX_DMG_MSG, ENEMY_DMG_PER_SEC - b.sum);
+    if (!(a > 0)) return;
+    b.sum += a;
+    let src = null;
+    try { src = this.allies.enemyByUid?.(m.u) || null; } catch (e) { src = null; }
+    this._applyingNet = true;
+    let applied = 0;
+    try { applied = p.damage(a, m.ty, src, null, null) || 0; } catch (e) { g.reportError('net.enemyDamage', e); }
+    this._applyingNet = false;
+    this.enemyDmg += applied;
+  }
+
+  /** Host: an enemy it owns (net id u, an 'as' row with kind 1) dealt `amount` to the guest `toId` ('d' with en 1). */
+  sendEnemyDamage(toId, u, amount, type = 'impact') {
+    if (!this.isHost || !this.inSession || !(amount > 0)) return false;
+    const q = this._peers.get(toId);
+    if (!q || !q.joined) return false;
+    return this._send(toId, { t: 'd', to: toId, from: this.id, a: r3(Math.min(amount, MAX_DMG_MSG)), ty: DAMAGE_TYPES.includes(type) ? type : 'impact', en: 1, u });
   }
 
   _applyIncomingDamage() {
@@ -662,7 +876,7 @@ export class Net {
       if (d.pl) this._lastCut = { plane: d.pl, hit: d.hi, t };
       const c = this._credit.get(d.from);
       if (c && t - c.t <= CREDIT_S + HOLD_S) { const use = Math.min(c.amount, a); c.amount -= use; a -= use; }
-      if (a < 0.5 || !p || !p.alive) { if (d.pl && p && p.alive) this._broadcast({ t: 'sv', plane: d.pl, hit: d.hi }); continue; }
+      if (a < 0.5 || !p || !p.alive) { if (d.pl && p && p.alive) this._sendSever(d.pl, d.hi); continue; }
       // per-attacker damage budget per second
       let b = this._dmgBudget.get(d.from);
       if (!b || t - b.t > 1) { b = { t, sum: 0 }; this._dmgBudget.set(d.from, b); }
@@ -680,8 +894,14 @@ export class Net {
         if (!db || t - db.t > CREDIT_S) { db = { amount: 0, t }; this._debt.set(d.from, db); }
         db.amount += applied; db.t = t;
       }
-      if (d.pl && p.alive) this._broadcast({ t: 'sv', plane: d.pl, hit: d.hi });     // non-lethal limb loss
+      if (d.pl && p.alive) this._sendSever(d.pl, d.hi);     // non-lethal limb loss
     }
+  }
+
+  /** The local player lost a limb to the blade plane `pl` (absolute [nx, ny, nz, d]) at `hi`: tell everybody. */
+  _sendSever(pl, hi) {
+    this._broadcast({ t: 'sv', plane: planeWire(pl, hi), hit: hi });
+    this._forceSnap = true;
   }
 
   // ================================================================== deaths / scoreboard
@@ -692,10 +912,11 @@ export class Net {
     const msg = { t: 'k', by };
     if (typeof e.type === 'string') msg.cause = e.type;
     const lc = this._lastCut;
-    if (lc && this._clock - lc.t < 1) { msg.cause = 'cut'; msg.plane = lc.plane; msg.hit = lc.hit; }
+    if (lc && this._clock - lc.t < 1) { msg.cause = 'cut'; msg.plane = planeWire(lc.plane, lc.hit); msg.hit = lc.hit; }
     this._lastCut = null;
     this._applyDeath(this.id, by, true);
     this._broadcast(msg);
+    this._forceSnap = true;
     if (this.isHost) this._sendScore();
   }
 
@@ -705,8 +926,9 @@ export class Net {
     let o = this._outDmg.get(remote.id);
     if (!o) { o = { amount: 0, type: 'cut' }; this._outDmg.set(remote.id, o); }
     const n = plane.normal;
-    o.pl = [r3(n.x), r3(n.y), r3(n.z), r3(plane.constant)];
+    // on the wire the plane is relative to the hit point (exact anywhere in the world); absolute without a hit
     o.hi = hit && hit.center ? [r3(hit.center.x), r3(hit.center.y), r3(hit.center.z), r3(hit.radius || 0.5)] : null;
+    o.pl = planeWire([n.x, n.y, n.z, plane.constant], o.hi);
   }
 
   /** Run the dismemberment policy on a remote's avatar (null-safe: game.sever / avatar may not exist). */
@@ -754,8 +976,19 @@ export class Net {
     this._broadcast({ t: 'sc', players: this.players.map((p) => [p.id, p.kills, p.deaths]), time: r3(this.matchTime) });
   }
 
+  /** Scoreboard rows onto the player list: [id, kills, deaths] or + [score, team, lives] (rule sets with teams). */
+  _applyRows(rows) {
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i], p = this._playerById(row[0]);
+      if (!p) continue;
+      p.kills = row[1]; p.deaths = row[2];
+      if (row.length > 3) { p.score = row[3]; p.team = row[4]; p.lives = row[5]; }
+    }
+  }
+
   _applyScore(m) {
-    for (const [id, k, d] of m.players) { const p = this._playerById(id); if (p) { p.kills = k; p.deaths = d; } }
+    this._applyRows(m.players);
+    if (m.tm) this.match.tm = m.tm;
     if (this.match.active && !this.match.ended) this.matchTime = m.time;
   }
 
@@ -765,18 +998,24 @@ export class Net {
 
   // ================================================================== match flow
   _resetMatch() {
-    this.match.active = false; this.match.ended = false; this.matchTime = 0;
+    this.match.active = false; this.match.ended = false; this.matchTime = 0; this.match.md = null; this.match.tm = null;
     for (const p of this.players) { p.kills = 0; p.deaths = 0; }
   }
 
-  /** Host: start (or restart) the online match for everybody. OnlineMode.enter calls this on the host. */
+  /**
+   * Host: start (or restart) the online match for everybody. OnlineMode.enter calls this on the host.
+   * opts.md = optional match descriptor (protocol.js matchDesc: rules, arena POI, teams, hill, ring, pv): validated,
+   * stored as match.md and sent along; a malformed descriptor is dropped (the match starts as plain ffa).
+   */
   startMatch(opts = {}) {
     if (!this.isHost || this.state !== 'hosting') return false;
     const kw = Number.isFinite(opts.killsToWin) ? Math.max(1, Math.min(99, Math.round(opts.killsToWin))) : 5;
     const tl = Number.isFinite(opts.timeLimit) ? Math.max(30, Math.min(7200, opts.timeLimit)) : 360;
     this._resetMatch();
     this.match.active = true; this.match.killsToWin = kw; this.match.timeLimit = tl;
-    this._broadcast({ t: 'm', op: 'start', kw, tl });
+    const md = opts.md ? matchDesc({ ...opts.md, kw, tl }) : null;
+    this.match.md = md;
+    this._broadcast({ t: 'm', op: 'start', kw, tl, md: md || undefined });
     this._sendScore();
     return true;
   }
@@ -785,10 +1024,11 @@ export class Net {
     if (this.state !== 'connected') return;
     if (m.op === 'start') {
       this._resetMatch();
-      this.match.active = true; this.match.killsToWin = m.kw; this.match.timeLimit = m.tl;
+      this.match.active = true; this.match.killsToWin = m.kw; this.match.timeLimit = m.tl; this.match.md = m.md || null;
       this._startOnlineMode();
     } else {
-      for (const [id, k, d] of m.players) { const p = this._playerById(id); if (p) { p.kills = k; p.deaths = d; } }
+      this._applyRows(m.players);
+      if (m.tm) this.match.tm = m.tm;
       this.match.ended = true; this.match.active = false;
       this._emitMatchEnd(this._modePlayers(), m.reason);
     }
@@ -798,7 +1038,14 @@ export class Net {
     const g = this.game, modes = live(g.modes);
     if (!modes || typeof modes.start !== 'function') return;
     try { const ui = live(g.ui); if (ui?.isMenuOpen?.()) ui.hideMenu?.(); } catch (e) { /* ui optional */ }
-    try { modes.start('online', { fromNet: true, killsToWin: this.match.killsToWin, timeLimit: this.match.timeLimit }); } catch (e) { g.reportError('net.modes.start', e); }
+    try { modes.start('online', { fromNet: true, killsToWin: this.match.killsToWin, timeLimit: this.match.timeLimit, md: this.match.md }); } catch (e) { g.reportError('net.modes.start', e); }
+  }
+
+  /** Host: publish the world clock (time of day 0..1, seconds per day, weather / mood 0..7): 'w' now, `tod` in welcomes. */
+  setClock(tod, ds = 1440, wx = 0) {
+    if (!Number.isFinite(tod)) return;
+    this.clock = { tod: r3(Math.max(0, Math.min(1, tod))), ds, wx };
+    if (this.isHost && this.inSession) this._broadcast({ t: 'w', tod: this.clock.tod, ds, wx });
   }
 
   _endMatch(reason) {
@@ -886,12 +1133,27 @@ export class Net {
     if (!this.inSession) return;
     this._flushDamage();
     this._applyIncomingDamage();
+    // interest (self-throttle): own send tier by the nearest other player, re-evaluated at 2 Hz and at once after a
+    // teleport; a teleport / death / respawn / limb loss sends one snapshot immediately
+    const pl = this.game.player;
+    if (pl) {
+      if (this._lastAlive !== null && (pl.alive !== this._lastAlive || pl.position.distanceToSquared(this._lastPos) > JUMP2)) { this._forceSnap = true; this._tierT = 0; }
+      this._lastAlive = pl.alive; this._lastPos.copy(pl.position);
+    }
+    this._tierT -= dt;
+    if (this._tierT <= 0) { this._tierT = TIER_S; this._tier = this._ownTier(); }
     this.allies.update(dt);
-    // snapshots at 20 Hz
+    // snapshots: 20 Hz ticks, of which tier 1 / 2 use every 4th / 20th (5 / 1 Hz)
     this._snapAcc += dt;
+    let due = this._forceSnap;
     if (this._snapAcc >= 1 / SNAP_HZ) {
       this._snapAcc = Math.min(this._snapAcc - 1 / SNAP_HZ, 1 / SNAP_HZ);
-      if (this.isHost ? this.players.length > 1 : true) this._sendSnapshot();
+      if (!due) { if (++this._snapSkip >= SNAP_HZ / IM.hz[this._tier]) due = true; else this.selfGated++; }
+    }
+    if (due) {
+      const force = this._forceSnap;
+      this._forceSnap = false; this._snapSkip = 0;
+      if (this.isHost ? this.players.length > 1 : true) this._sendSnapshot(force);
     }
     // ping / timeouts
     this._pingT -= dt;
@@ -919,6 +1181,9 @@ export class Net {
       state: this.state, code: this.code, id: this.id, isHost: this.isHost, players: this.players.length, remotes: this.remotes.length,
       sent: this.sent, received: this.received, dropped: this.dropped, bytesOut: this.bytesOut, bytesIn: this.bytesIn, rtt: this.rtt,
       matchTime: this.matchTime, match: { ...this.match },
+      // interest management: messages relayed by the host / withheld by its per-receiver gates / own snapshots and
+      // ally states withheld by the self-throttle / far casts not replayed / host-owned enemy damage applied
+      relayed: this.relayed, gated: this.gated, selfGated: this.selfGated, skippedCasts: this.skippedCasts, enemyDmg: this.enemyDmg, tier: this._tier,
     };
   }
 }

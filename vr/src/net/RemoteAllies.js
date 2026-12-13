@@ -10,7 +10,7 @@
 //     the owner as 'ad' and the real actor takes it there, credited to the attacker;
 //   - when an entry disappears from the owner's list the puppet crumbles (killed when its last hp was ~0).
 // Everything here is bounded: MAX_ALLIES per player, per-attacker damage budget, no allocations per frame.
-import { ALLY_TYPES, MAX_ALLIES, ALLY_FLAG, MAX_DMG_MSG, DMG_PER_SEC } from './protocol.js';
+import { MAX_ALLIES, ALLY_FLAG, MAX_DMG_MSG, DMG_PER_SEC, allyTypeOf, allyWire } from './protocol.js';
 
 export const ALLY_HZ = 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -40,7 +40,7 @@ export class RemoteAllies {
   _isMine(a) {
     if (!a || !a.alive || a.puppet || a.isProp || a.mounted) return false;
     if (a.summoner !== this.game.player) return false;
-    return ALLY_TYPES.indexOf(a.type) >= 0;
+    return allyWire(a.type) !== null;       // builtin (ALLY_TYPES) or registered at runtime (registerAllyType)
   }
 
   _send() {
@@ -55,7 +55,7 @@ export class RemoteAllies {
         const k = msg.l.length;
         const row = rows[k] || (rows[k] = new Array(9));
         const p = a.position;
-        row[0] = u; row[1] = ALLY_TYPES.indexOf(a.type);
+        row[0] = u; row[1] = allyWire(a.type);              // table index, or the string id of a registered type
         row[2] = r2(p.x); row[3] = r2(p.y); row[4] = r2(p.z);
         row[5] = r3(Math.atan2(Math.sin(a.yaw), Math.cos(a.yaw)));
         row[6] = r3(Math.max(0, Math.min(1, a.hp / (a.maxHp || 1))));
@@ -97,7 +97,8 @@ export class RemoteAllies {
     if (!map) { if (!m.l.length) return; map = new Map(); this.puppets.set(m.id, map); }
     const seen = this._seen; seen.clear();
     for (let i = 0; i < m.l.length; i++) {
-      const e = m.l[i], u = e[0], type = ALLY_TYPES[e[1]];
+      const e = m.l[i], u = e[0], type = allyTypeOf(e[1]);
+      if (e.length > 9 || !type) continue;                // host-owned enemy row (kind column) / a type this build does not know
       seen.add(u);
       let a = map.get(u);
       if (a && (!a.alive || a.type !== type)) { if (a.alive) a.netGone(false); map.delete(u); a = null; }

@@ -9,16 +9,19 @@
 //
 // Messages (t = type). "→" = direction in the star topology (the host is the hub and relays; it stamps the
 // sender id on everything it relays, so a guest cannot impersonate anyone). "?" = optional field.
-//   hello   {name, version, protocol, avatar}                    guest → host
-//   welcome {yourId, seed, players[], match{active, time, kw, tl, md?}, wp?{id, ext}, tod?, hp?[3]}   host → guest
+//   hello   {name, version, protocol, avatar, mods?[], wp?}      guest → host
+//           (mods = the guest's enabled mods, 'id@hash' strings, see MODS below; wp = its world profile id)
+//   welcome {yourId, seed, players[], match{active, time, kw, tl, md?}, wp?{id, ext}, tod?, hp?[3], mods?[]}   host → guest
 //           (wp = the host's world profile: a guest on another profile reloads with ?world=; tod = time of day 0..1;
-//            hp = the host player's position)
-//   reject  {reason:'version'|'full'|'closed', version?}         host → guest
+//            hp = the host player's position; mods = the host's mod list)
+//   reject  {reason:'version'|'full'|'closed'|'mods'|'world', version?, mods?[], wp?{id, ext}}   host → guest
+//           ('mods': the two mod lists differ, mods = the host's list; 'world': other world profile, wp = the host's)
 //   join    {player}                                             host → all       leave {id}  host → all
-//   s       snapshot {id, h[7], l[7], r[7], f[4], v[3], hp, a, iv, st[4], lo[2], u, g[4], sp?, df?}   any → host → all
+//   s       snapshot {id, h[7], l[7], r[7], f[4], v[3], hp, a, iv, st[4], lo[2], u, g[4], sp?, df?, x?}   any → host → all
 //           (h / l / r = head / hand poses [x, y, z, qx, qy, qz, qw] with the position relative to the feet f[0..2];
 //            f[3] = body yaw; a / iv 0 | 1)
-//           (sp 1 = spectator: receivers hide the avatar and ignore its casts; df = duel flag 0 off / 1 arming / 2 armed)
+//           (sp 1 = spectator: receivers hide the avatar and ignore its casts; df = duel flag 0 off / 1 arming / 2 armed;
+//            x = EXTRAS, see below)
 //   c       cast {id, p:{s, sd, o[3], d[3], pw, x}}                any → host → all
 //   d       damage {to, from, a, ty, en?, u?}                      attacker → host → victim
 //           (en 1 = a host-owned enemy hit the victim: u = the enemy's net id; host → guest only, applied at once)
@@ -33,7 +36,10 @@
 //   as      actor states {id, n, l:[[u, type, x, y, z, yaw, hp01, flags, anim01, k?] ...]}   owner → host → all
 //           k (10th column, absent = 0): 0 = the sender's summoned creature (type = ALLY_TYPES index, <= MAX_ALLIES rows),
 //           1 = a host-owned enemy (type = ENEMY_TYPES index, <= MAX_ENEMY_ROWS rows). The others show them as
-//           puppets. An entry that disappears = gone.
+//           puppets. An entry that disappears = gone. TYPE COLUMN: a builtin table index (number) OR a string id
+//           (1-24 chars [a-z0-9_]) for types registered at runtime with registerAllyType / registerEnemyType (new
+//           summons, sandbox spawns, mods). allyWire / enemyWire give the column for a type id, allyTypeOf / enemyTypeOf
+//           resolve it; a peer that does not know a string id skips that row silently (the message stays valid).
 //   ad      ally damage {to, from, u, a, ty}                         attacker → host → the ally's owner
 //   w       world clock {tod 0..1, ds (s per day), wx (weather / mood 0..7)}   host → all
 //   z       hill state {i, o (team -1..1 | peer id | null), p 0..1, c 0|1}   host → all
@@ -42,13 +48,31 @@
 //   ek      enemy kill {u, by}                                       host → all
 //   pi/po   ping/pong {ts}                                          both ways (RTT + keep-alive)
 //   bye     {}                                                      leaving
+//
+// Generic carriers of protocol 3 (validated here, never interpreted by the netcode, so new features need no bump):
+//   EXTRAS  's'.x = small per-player state object (snapExtras): at most 6 keys, key = 1-3 chars [a-z0-9], value = a
+//           finite number (clamped to +-65535, rounded to 3 decimals) | a string of <= 24 chars [a-z0-9_.-] | an array
+//           of <= 8 such numbers. Malformed entries are dropped (never the snapshot). The sender fills net.extras
+//           (Net.setExtra), receivers read RemotePlayer.extras (null when absent). Reserved keys: mf = morph form id
+//           (the player is transformed into a creature), sc = body scale 0.2-5, cx = combat extras (stagger / dodge /
+//           combo flags).
+//   MODS    hello.mods / welcome.mods = enabled mods as 'id@hash' strings (<= 24 entries, each 1-64 chars
+//           [A-Za-z0-9_.@-], sanitizeMods). Net sends net.modList; the host compares the guest's list with its own
+//           (modsEqual: same set, any order) and refuses the join with reject reason 'mods' when they differ.
+//   CASTS   'c'.p.x (a spell's `extra`, sanitizeExtra, used on send AND receive): plain JSON data, objects <= 32 keys
+//           (key <= 32 chars; so the 12 keys the content rules allow per extra always pass), arrays <= 64, strings <=
+//           64 chars, depth <= 4. Numbers are capped BY KEY NAME (CAPS): damage / dmg / heal 0-150, radius / range /
+//           size / dist / height ... +-40, force / speed / power / vel ... +-160, count / chain / num / n 0-16, life /
+//           time / duration / delay 0-20, any other key +-1e4. The keys owner / target / caster / game / ctx and
+//           combatant objects are dropped. A cast whose message would exceed MAX_MSG is sent without its extra.
 import { WORLD } from '../core/config.js';
 
 /** Bump with any change to what a message means. 3 (open world): positions clamped to mapHalf() of the world profile
  *  and MAP_Y [-60, 220], cut planes relative to the hit point, quaternions rounded to 4 decimals, match descriptor
  *  'md', 'sc' score / team / lives columns + team totals, 'w' / 'z' / 'tj' / 'ap' / 'ek', 'as' kind column, 'd' en / u,
- *  's' sp / df, welcome wp / tod / hp. (2: hand quats are grips for flat senders too; crater edits carry flood as a
- *  negative depth and receivers apply the dry-land clamp.) */
+ *  's' sp / df / x (extras) and feet-relative head / hand poses, welcome wp / tod / hp / mods, hello mods / wp, reject
+ *  'mods' / 'world', string type ids in 'as' rows. (2: hand quats are grips for flat senders too; crater edits carry
+ *  flood as a negative depth and receivers apply the dry-land clamp.) */
 export const NET_PROTOCOL = 3;
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LEN = 6;
@@ -72,6 +96,45 @@ export const ALLY_FLAG = { ATTACK: 1, AIR: 2, BREATH: 4, GUARD: 8, DEAD: 16 };
 /** Host-owned enemy types replicated as 'as' rows with k = 1 (index = wire id: append only). */
 export const ENEMY_TYPES = ['golem', 'wisp', 'brute', 'archer', 'bomber', 'knight', 'shaman', 'wolf', 'serpent', 'colossus'];
 export const MAX_ENEMY_ROWS = 24;        // enemy rows per 'as' message
+const TYPE_ID_RE = /^[a-z0-9_]{1,24}$/;
+const _allyExtra = new Set(), _enemyExtra = new Set();
+/**
+ * Register a replicated summon type that is not in ALLY_TYPES (new summons, mods): its 'as' rows carry the string id
+ * instead of a table index. Call it on every peer before the first summon (content / mod registration). Returns false
+ * for an id that cannot travel (1-24 chars [a-z0-9_]).
+ */
+export function registerAllyType(id) {
+  if (typeof id !== 'string' || !TYPE_ID_RE.test(id)) return false;
+  if (ALLY_TYPES.indexOf(id) < 0) _allyExtra.add(id);
+  return true;
+}
+/** 'as' type column (k = 0 row) → actor type id, or null when this peer does not know it (skip the row). */
+export function allyTypeOf(v) {
+  if (typeof v === 'number') return ALLY_TYPES[v] || null;
+  return typeof v === 'string' && (_allyExtra.has(v) || ALLY_TYPES.indexOf(v) >= 0) ? v : null;
+}
+/** Actor type id → 'as' type column of an ally row (builtin index, or the registered string id); null = not replicated. */
+export function allyWire(id) {
+  const i = ALLY_TYPES.indexOf(id);
+  return i >= 0 ? i : _allyExtra.has(id) ? id : null;
+}
+/** The same three for host-owned enemies (k = 1 rows, ENEMY_TYPES). */
+export function registerEnemyType(id) {
+  if (typeof id !== 'string' || !TYPE_ID_RE.test(id)) return false;
+  if (ENEMY_TYPES.indexOf(id) < 0) _enemyExtra.add(id);
+  return true;
+}
+export function enemyTypeOf(v) {
+  if (typeof v === 'number') return ENEMY_TYPES[v] || null;
+  return typeof v === 'string' && (_enemyExtra.has(v) || ENEMY_TYPES.indexOf(v) >= 0) ? v : null;
+}
+export function enemyWire(id) {
+  const i = ENEMY_TYPES.indexOf(id);
+  return i >= 0 ? i : _enemyExtra.has(id) ? id : null;
+}
+/** Join refusal codes ('reject'.reason). */
+export const REJECTS = ['version', 'full', 'closed', 'mods', 'world'];
+export const MAX_MODS = 24;              // entries of a mod list (hello / welcome / reject)
 /** Match rule sets of the 'online' mode (match descriptor md.rules). */
 export const RULES = ['ffa', 'tdm', 'koth', 'lms'];
 
@@ -197,7 +260,6 @@ function normQuat(a, o) {
   for (let i = 0; i < 4; i++) a[o + i] = q4(a[o + i] * k);
   return a;
 }
-/** Pose [x,y,z,qx,qy,qz,qw]. */
 const REL_MAX = 8;                       // |head / hand offset| from the feet (m)
 /** Pose [x,y,z,qx,qy,qz,qw] with the position RELATIVE to the snapshot's feet (protocol 3: short numbers anywhere). */
 function pose(a) {
@@ -295,6 +357,50 @@ export function sanitizeExtra(v, depth = 0, key = '') {
     n++;
   }
   return out;
+}
+
+// ------------------------------------------------------------------ snapshot extras / mod lists
+const XKEY_RE = /^[a-z0-9]{1,3}$/, XSTR_RE = /^[a-z0-9_.-]{0,24}$/;
+const xnum = (v) => Math.round((v < -65535 ? -65535 : v > 65535 ? 65535 : v) * 1000) / 1000 + 0;
+/**
+ * Snapshot extras ('s'.x, see EXTRAS in the header): a NEW clean object with at most 6 entries, or null when nothing
+ * valid is left. Key 1-3 chars [a-z0-9]; value = finite number (clamped to +-65535, 3 decimals) | string <= 24 chars
+ * [a-z0-9_.-] | array of <= 8 such numbers. Anything else is dropped entry by entry.
+ */
+export function snapExtras(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  let out = null, n = 0;
+  for (const k of Object.keys(x)) {
+    if (n >= 6) break;
+    if (!XKEY_RE.test(k)) continue;
+    const v = x[k];
+    let c;
+    if (typeof v === 'number') { if (!fin(v)) continue; c = xnum(v); }
+    else if (typeof v === 'string') { if (!XSTR_RE.test(v)) continue; c = v; }
+    else if (Array.isArray(v) && v.length <= 8 && v.every(fin)) c = v.map(xnum);
+    else continue;
+    if (!out) out = {};
+    out[k] = c; n++;
+  }
+  return out;
+}
+const MOD_RE = /^[A-Za-z0-9_.@-]{1,64}$/;
+/** Mod list ('id@hash' strings, see MODS in the header): the valid, distinct entries, at most MAX_MODS. Always an array. */
+export function sanitizeMods(v) {
+  const out = [];
+  if (!Array.isArray(v)) return out;
+  for (let i = 0; i < v.length && i < 4 * MAX_MODS && out.length < MAX_MODS; i++) {
+    const s = v[i];
+    if (typeof s === 'string' && MOD_RE.test(s) && !out.includes(s)) out.push(s);
+  }
+  return out;
+}
+/** Do two mod lists name the same set of mods (order-insensitive)? */
+export function modsEqual(a, b) {
+  a = sanitizeMods(a); b = sanitizeMods(b);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!b.includes(a[i])) return false;
+  return true;
 }
 
 // ------------------------------------------------------------------ encode / decode
@@ -417,8 +523,11 @@ export function validate(m) {
   if (!plain(m) || typeof m.t !== 'string' || !TYPES.has(m.t)) return null;
   const optId = (v) => (v === undefined || v === null ? null : isId(v) ? v : undefined);
   switch (m.t) {
-    case 'hello':
-      return { t: 'hello', name: sanitizeName(m.name), version: sanitizeVersion(m.version), protocol: int(m.protocol, 0, 1e6, 0), avatar: sanitizeAvatar(m.avatar) };
+    case 'hello': {
+      const out = { t: 'hello', name: sanitizeName(m.name), version: sanitizeVersion(m.version), protocol: int(m.protocol, 0, 1e6, 0), avatar: sanitizeAvatar(m.avatar), mods: sanitizeMods(m.mods) };
+      if (WORLD_IDS.includes(m.wp)) out.wp = m.wp;
+      return out;
+    }
     case 'welcome': {
       if (!isId(m.yourId) || !Array.isArray(m.players) || m.players.length > MAX_PLAYERS) return null;
       const players = m.players.map(playerInfo).filter(Boolean);
@@ -434,10 +543,15 @@ export function validate(m) {
       if (fin(m.tod)) out.tod = num(m.tod, 0, 1, 0);
       const hp = numArr(m.hp, 3);
       if (hp) out.hp = clampPos(hp);
+      if (Array.isArray(m.mods)) out.mods = sanitizeMods(m.mods);
       return out;
     }
-    case 'reject':
-      return { t: 'reject', reason: ['version', 'full', 'closed'].includes(m.reason) ? m.reason : 'closed', version: sanitizeVersion(m.version) };
+    case 'reject': {
+      const out = { t: 'reject', reason: REJECTS.includes(m.reason) ? m.reason : 'closed', version: sanitizeVersion(m.version) };
+      if (out.reason === 'mods') out.mods = sanitizeMods(m.mods);
+      if (out.reason === 'world' && plain(m.wp) && WORLD_IDS.includes(m.wp.id)) out.wp = { id: m.wp.id, ext: int(m.wp.ext, 128, 4096, m.wp.id === 'open' ? 1024 : 128) };
+      return out;
+    }
     case 'join': { const p = playerInfo(m.player); return p ? { t: 'join', player: p } : null; }
     case 'leave': return isId(m.id) ? { t: 'leave', id: m.id } : null;
     case 's': {
@@ -457,6 +571,7 @@ export function validate(m) {
       if (m.sp === 1 || m.sp === true) out.sp = 1;          // only when set: ffa snapshots stay as small as before
       const df = int(m.df, 0, 2, 0);
       if (df) out.df = df;
+      if (m.x !== undefined && m.x !== null) { const x = snapExtras(m.x); if (x) out.x = x; }
       return out;
     }
     case 'c': {
@@ -533,15 +648,20 @@ export function validate(m) {
       for (let i = 0; i < m.l.length; i++) {
         const row = m.l[i];
         if (!Array.isArray(row) || (row.length !== 9 && row.length !== 10)) return null;
-        const a = numArr(row, row.length, 65535); if (!a) return null;
-        const k = row.length === 10 ? a[9] : 0;
+        // type column: a builtin table index, or the string id of a type registered at runtime (resolved by the receiver)
+        let ty = row[1];
+        const named = typeof ty === 'string';
+        if (named && !TYPE_ID_RE.test(ty)) return null;
+        for (let j = 0; j < row.length; j++) if (!fin(row[j]) && !(named && j === 1)) return null;
+        const k = row.length === 10 ? row[9] : 0;
         if (k !== 0 && k !== 1) return null;
-        const u = int(a[0], 0, 65535, 0), ty = Math.round(a[1]);
-        if (u < 1 || !(ty >= 0 && ty < (k ? ENEMY_TYPES : ALLY_TYPES).length)) return null;
+        const u = int(row[0], 0, 65535, 0);
+        if (!named) ty = Math.round(ty);
+        if (u < 1 || (!named && !(ty >= 0 && ty < (k ? ENEMY_TYPES : ALLY_TYPES).length))) return null;
         if (k ? ++ne > MAX_ENEMY_ROWS : ++na > MAX_ALLIES) return null;
         for (let j = 0; j < l.length; j++) if (l[j][0] === u && (l[j].length === 10) === (k === 1)) return null;   // uid unique per kind
-        clampPos(a, 2);
-        const e = [u, ty, a[2], a[3], a[4], num(a[5], -7, 7, 0), num(a[6], 0, 1, 1), int(a[7], 0, 255, 0), num(a[8], 0, 1, 0)];
+        const e = [u, ty, row[2], row[3], row[4], num(row[5], -7, 7, 0), num(row[6], 0, 1, 1), int(row[7], 0, 255, 0), num(row[8], 0, 1, 0)];
+        clampPos(e, 2);
         if (k) e.push(1);                                    // ally rows stay 9 columns (k = 0 implied)
         l.push(e);
       }

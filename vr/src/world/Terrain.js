@@ -394,14 +394,16 @@ export class Terrain {
 
   onChange(fn) { this.listeners.push(fn); }
 
-  /** Rebuild the heightfield of every section whose heights changed (all of them if none was flagged). */
+  /**
+   * Rebuild the heightfield of every section whose heights changed. An edit that moved no vertex (outside the
+   * window, or a radius that falls between vertices) flags nothing: the single classic section is rebuilt anyway
+   * (as before the split: the rebuild wakes what rests on the ground), a multi-section window rebuilds nothing.
+   */
   _rebuildCollider() {
     this._colliderDirty = false;
-    const S = this.sections;
-    let any = false;
-    for (let k = 0; k < S.length; k++) if (S[k].dirty) { any = true; break; }
-    for (let k = 0; k < S.length; k++) if (S[k].dirty || !any) this._rebuildSectionCollider(S[k]);
-    if (S.length === 1) this.collider = S[0].collider;
+    const S = this.sections, one = S.length === 1;
+    for (let k = 0; k < S.length; k++) if (S[k].dirty || one) this._rebuildSectionCollider(S[k]);
+    if (one) this.collider = S[0].collider;
   }
 
   _rebuildSectionCollider(sec) {

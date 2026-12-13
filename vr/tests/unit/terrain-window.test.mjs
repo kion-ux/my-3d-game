@@ -79,6 +79,11 @@ ok(DEFAULT_WORLD === 'classic', 'DEFAULT_WORLD is classic');
   t.crater(10, 10, 3, 1);
   t.update();
   ok(game.hfCreated.length === 1, `classic crater rebuilds 1 heightfield (${game.hfCreated.length})`);
+  // as before the split, an edit that moves no vertex still rebuilds the classic heightfield (it wakes the bodies)
+  game.hfCreated.length = 0;
+  t.crater(10.5, 10.5, 0.3, 1);
+  t.update();
+  ok(game.hfCreated.length === 1, `classic: a no-op edit still rebuilds the heightfield (${game.hfCreated.length})`);
   // the bounds walls: inner face at +-64
   const walls = [];
   ph.world.forEachCollider((c) => { if (ph.ownerOf(c)?.kind === 'bounds') walls.push(c); });
@@ -178,6 +183,10 @@ const bumpy = (x, z, out) => {
   game.hfCreated.length = 0;
   t.paint(10, 10, 3, 'scorch', 1); t.update();
   ok(game.hfCreated.length === 0, 'open: paint rebuilds no heightfield');
+  // an edit that moves no vertex (outside the window, or between vertices) rebuilds nothing in a multi-section window
+  game.hfCreated.length = 0;
+  t.crater(64, 220, 3, 1.5); t.raise(-300, 0, 4, 1); t.trench(200, 200, 210, 200, 1, 1); t.crater(10.5, 10.5, 0.3, 1); t.update();
+  ok(game.hfCreated.length === 0, `open: edits that move no vertex rebuild no heightfield (${game.hfCreated.length})`);
   // base-height provider outside the window; null answer keeps the edge clamp
   const edge = t.heightAt(200, 0);
   t.setBaseHeightProvider((x, z) => (x > 300 ? null : 7.25 + z * 0));

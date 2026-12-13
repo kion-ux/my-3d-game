@@ -5,6 +5,7 @@ import {
   encode, decode, validate, makeCode, normalizeCode, isCode, hostPeerId, sanitizeName, sanitizeAvatar, sanitizeExtra,
   Bucket, MAX_MSG, MAP_HALF, MAP_Y, mapHalf, clampPos, MAX_DMG_MSG, CODE_CHARS, ALLY_TYPES, ENEMY_TYPES, MAX_ALLIES, MAX_ENEMY_ROWS,
   LIMITS, NET_PROTOCOL, cutPlane, cutHit, planeWire, matchDesc, rateTier, teleportDist, interpDelay, IM, RULES,
+  snapExtras, sanitizeMods, modsEqual, MAX_MODS, REJECTS, registerAllyType, allyTypeOf, allyWire, registerEnemyType, enemyTypeOf, enemyWire,
 } from '../../src/net/protocol.js';
 import { Stroke, quantDir, dequantDir, encodeStroke, decodeStrokes } from '../../src/magic/trace.js';
 
@@ -346,6 +347,133 @@ test('traced cut keeps working far from the origin (stroke offsets relative to t
   };
   withProfile('classic', () => { assert.equal(roundTrip([60, 1.6, -40]), 1); });
   withProfile('open', () => { assert.equal(roundTrip([400, 12.6, -300]), 1); assert.equal(roundTrip([-510, 150, 505]), 1); });
+});
+
+test('relayed cut planes: the host turns the decoded (absolute) plane back into the wire form without drift', () => withProfile('open', () => {
+  // victim → host → others: validate() makes the plane absolute, the host re-encodes it with planeWire for the next hop
+  const hit = [487.213, 14.02, -301.77, 0.45], n = [0.6, -0.48, 0.64], d = -(n[0] * hit[0] + n[1] * hit[1] + n[2] * hit[2]) + 0.137;
+  const hop1 = decode(encode({ t: 'sv', plane: planeWire([...n, d], hit), hit }));
+  const hop2 = decode(encode({ t: 'sv', id: 'p', plane: planeWire(hop1.plane, hop1.hit), hit: hop1.hit }));
+  const hop3 = decode(encode({ t: 'k', by: null, plane: planeWire(hop2.plane, hop2.hit), hit: hop2.hit }));
+  for (let i = 0; i < 4; i++) { assert.ok(Math.abs(hop2.plane[i] - hop1.plane[i]) < 1e-9, `hop 2 [${i}]`); assert.ok(Math.abs(hop3.plane[i] - hop1.plane[i]) < 1e-9, `hop 3 [${i}]`); }
+  const dist = (pl) => pl[0] * hit[0] + pl[1] * hit[1] + pl[2] * hit[2] + pl[3];
+  assert.ok(Math.abs(dist(hop3.plane) - 0.137) < 1e-3);
+  const dm = decode(encode({ t: 'd', to: 'b', a: 5, ty: 'cut', pl: planeWire(hop1.plane, hop1.hit), hi: hop1.hit }));
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(dm.pl[i] - hop1.plane[i]) < 1e-9);
+}));
+
+test("snapshot extras 's'.x: <= 6 keys (1-3 chars [a-z0-9]) of number | short string | number array; bad entries dropped", () => {
+  const x = { mf: 'drake', sc: 1.23456, cx: [1, 0, 3.14159, -70000], n1: -70000, a: '', z9: 'wolf_form.v2-x' };
+  const s = decode(encode(snap({ x })));
+  assert.deepEqual(s.x, { mf: 'drake', sc: 1.235, cx: [1, 0, 3.142, -65535], n1: -65535, a: '', z9: 'wolf_form.v2-x' });   // clamped, 3 decimals
+  assert.deepEqual(Object.keys(s.x), ['mf', 'sc', 'cx', 'n1', 'a', 'z9']);
+  assert.equal(decode(encode(snap())).x, undefined);                       // absent: nothing on the wire
+  assert.equal(decode(encode(snap({ x: null }))).x, undefined);
+  // malformed extras never cost the snapshot: the entry (or the whole x) is dropped
+  for (const bad of ['mf', 5, [1, 2], true]) { const m = decode(encode(snap({ x: bad }))); assert.ok(m && m.x === undefined, JSON.stringify(bad)); }
+  const mixed = decode(encode(snap({ x: {
+    long: 1, AB: 1, 'a-b': 1, '': 1,                                       // bad keys (4 chars, upper case, punctuation, empty)
+    s1: 'Has Space', s2: 'x'.repeat(25), s3: 'UPPER', s4: '<b>',           // bad strings
+    a1: [1, 2, 3, 4, 5, 6, 7, 8, 9], a2: [1, 'x'], a3: [[1]], o: { a: 1 }, b: true, nl: null,   // bad arrays / types
+    ok: 7, s5: 'a.b_c-9', a4: [], a5: [1, 2, 3, 4, 5, 6, 7, 8],
+  } })));
+  assert.deepEqual(mixed.x, { ok: 7, s5: 'a.b_c-9', a4: [], a5: [1, 2, 3, 4, 5, 6, 7, 8] });
+  const many = decode(encode(snap({ x: { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8 } })));
+  assert.deepEqual(many.x, { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6 });       // the first 6 valid entries
+  assert.equal(snapExtras({}), null); assert.equal(snapExtras({ toolong: 1 }), null); assert.equal(snapExtras(null), null);
+  const pp = snapExtras(JSON.parse('{"__proto__":{"p":1},"constructor":1,"ok":2}'));
+  assert.deepEqual(pp, { ok: 2 }); assert.equal(({}).p, undefined);       // prototype keys cannot be extras keys (> 3 chars)
+  assert.equal(snapExtras({ n: 1e400 }), null); assert.equal(snapExtras({ n: NaN }), null);
+  // the planned uses stay small: morph form + scale + combat flags add < 60 chars to a snapshot
+  const base = encode(snap()).length, withX = encode(snap({ x: { mf: 'spirit_wolf', sc: 1.5, cx: [1, 0, 2] } })).length;
+  assert.ok(withX - base < 60, `extras add ${withX - base} chars`);
+  // the host relays what it validated
+  const relay = decode(encode(decode(encode(snap({ x: { mf: 'drake', sc: 2 } })))));
+  assert.deepEqual(relay.x, { mf: 'drake', sc: 2 });
+});
+
+test("mods: hello / welcome lists ('id@hash', <= 24), order-insensitive comparison, reject reasons 'mods' / 'world'", () => {
+  assert.equal(MAX_MODS, 24); assert.deepEqual(REJECTS, ['version', 'full', 'closed', 'mods', 'world']);
+  const a = 'more_spells@3f9a1c20', b = 'Big-Creatures_2@00ff', c = 'x.y@1';
+  const h = decode(encode({ t: 'hello', name: 'g', version: '1.0.0', protocol: 3, mods: [a, b, c], wp: 'open' }));
+  assert.deepEqual(h.mods, [a, b, c]); assert.equal(h.wp, 'open');
+  const h0 = decode(encode({ t: 'hello', name: 'g', version: '1.0.0', protocol: 3 }));
+  assert.deepEqual(h0.mods, []); assert.equal(h0.wp, undefined);          // no mods: an empty list (it still has to match the host's)
+  assert.equal(decode(encode({ t: 'hello', name: 'g', wp: 'moon' })).wp, undefined);
+  // entries: 1-64 chars [A-Za-z0-9_.@-]; invalid / duplicate ones dropped; at most 24
+  assert.deepEqual(sanitizeMods([a, a, 'has space@1', '<x>@1', '', 5, null, 'y'.repeat(65), 'y'.repeat(64), b]), [a, 'y'.repeat(64), b]);
+  assert.deepEqual(sanitizeMods('x'), []); assert.deepEqual(sanitizeMods(undefined), []);
+  const many = new Array(40).fill(0).map((_, i) => `mod${i}@${i}`);
+  assert.equal(sanitizeMods(many).length, 24);
+  assert.equal(decode(encode({ t: 'hello', name: 'g', mods: many })).mods.length, 24);
+  // the host's check: same set, any order
+  assert.equal(modsEqual([a, b, c], [c, a, b]), true);
+  assert.equal(modsEqual([], []), true); assert.equal(modsEqual(undefined, []), true);
+  assert.equal(modsEqual([a, b], [a]), false); assert.equal(modsEqual([a], [a, b]), false);
+  assert.equal(modsEqual([a], ['more_spells@deadbeef']), false);         // same mod, other content hash
+  assert.equal(modsEqual([a, a], [a]), true);                             // duplicates do not count
+  assert.equal(modsEqual([a], []), false);
+  // welcome carries the host's list; reject 'mods' carries it too (the guest shows what is missing)
+  const W = { t: 'welcome', yourId: 'g1', seed: 7, players: [{ id: 'h', name: 'host', isHost: true }], match: { active: false } };
+  assert.deepEqual(decode(encode({ ...W, mods: [b, a, '<x>'] })).mods, [b, a]);
+  assert.equal(decode(encode(W)).mods, undefined);
+  assert.deepEqual(decode(encode({ t: 'reject', reason: 'mods', version: '1.0.0', mods: [a, 'bad id'] })), { t: 'reject', reason: 'mods', version: '1.0.0', mods: [a] });
+  assert.deepEqual(decode(encode({ t: 'reject', reason: 'mods' })).mods, []);
+  assert.deepEqual(decode(encode({ t: 'reject', reason: 'world', version: '1.0.0', wp: { id: 'open', ext: 1024 } })), { t: 'reject', reason: 'world', version: '1.0.0', wp: { id: 'open', ext: 1024 } });
+  assert.equal(decode(encode({ t: 'reject', reason: 'world', wp: { id: 'moon' } })).wp, undefined);
+  assert.equal(decode(encode({ t: 'reject', reason: 'version', version: '1.0.0', mods: [a] })).mods, undefined);   // only with its reason
+  assert.equal(decode(encode({ t: 'reject', reason: 'nope' })).reason, 'closed');
+});
+
+test("'as' type column: builtin index or a registered string id; unknown string ids pass validation and resolve to null", () => {
+  // builtin types travel as their table index
+  assert.equal(allyWire('wolf'), ALLY_TYPES.indexOf('wolf')); assert.equal(allyTypeOf(ALLY_TYPES.indexOf('drake')), 'drake');
+  assert.equal(allyWire('treant_test'), null); assert.equal(allyTypeOf('treant_test'), null); assert.equal(allyTypeOf(99), null); assert.equal(allyTypeOf(-1), null);
+  // a type registered at runtime (new summon / mod) travels as its string id
+  assert.equal(registerAllyType('treant_test'), true);
+  assert.equal(allyWire('treant_test'), 'treant_test'); assert.equal(allyTypeOf('treant_test'), 'treant_test');
+  assert.equal(registerAllyType('wolf'), true); assert.equal(allyWire('wolf'), ALLY_TYPES.indexOf('wolf'));   // builtin stays an index
+  assert.equal(allyTypeOf('wolf'), 'wolf');                               // a builtin named by id resolves too
+  for (const bad of ['Has Upper', 'x'.repeat(25), '', 'a-b', 5, null]) assert.equal(registerAllyType(bad), false, String(bad));
+  const row = (ty, k) => { const r = [7, ty, 1, 2, 3, 0.5, 1, 0, 0.25]; if (k !== undefined) r.push(k); return r; };
+  const m = decode(encode({ t: 'as', n: 1, l: [row('treant_test'), [8, 1, 1, 2, 3, 0, 1, 0, 0]] }));
+  assert.deepEqual(m.l, [[7, 'treant_test', 1, 2, 3, 0.5, 1, 0, 0.25], [8, 1, 1, 2, 3, 0, 1, 0, 0]]);
+  // a peer that never registered the id still accepts (and relays) the message; its receiver skips the row
+  const unk = decode(encode({ t: 'as', n: 1, l: [row('modded_beast')] }));
+  assert.equal(unk.l[0][1], 'modded_beast'); assert.equal(allyTypeOf(unk.l[0][1]), null);
+  for (const bad of ['Has Upper', 'x'.repeat(25), '', 'a-b', '<x>', null, [1], { a: 1 }, true]) assert.equal(decode(encode({ t: 'as', l: [row(bad)] })), null, JSON.stringify(bad));
+  assert.equal(decode(encode({ t: 'as', l: [[7, 'ok_type', 'x', 2, 3, 0, 1, 0, 0]] })), null);     // only the type column may be a string
+  assert.equal(decode(encode({ t: 'as', l: [['7', 'ok_type', 1, 2, 3, 0, 1, 0, 0]] })), null);
+  assert.equal(decode(encode({ t: 'as', l: [row('a'), row('b')] })), null);                         // duplicate uid, as for indices
+  // host-owned enemies (kind 1): the same rule with ENEMY_TYPES / registerEnemyType
+  assert.equal(enemyWire('golem'), 0); assert.equal(enemyTypeOf(1), 'wisp'); assert.equal(enemyTypeOf('ogre_test'), null); assert.equal(enemyWire('ogre_test'), null);
+  assert.equal(registerEnemyType('ogre_test'), true); assert.equal(enemyWire('ogre_test'), 'ogre_test'); assert.equal(enemyTypeOf('ogre_test'), 'ogre_test');
+  assert.equal(allyTypeOf('ogre_test'), null);                             // the two registries are separate
+  const en = decode(encode({ t: 'as', n: 1, l: [row('ogre_test', 1), row(2, 1).map((v, i) => (i === 0 ? 9 : v))] }));
+  assert.deepEqual(en.l, [[7, 'ogre_test', 1, 2, 3, 0.5, 1, 0, 0.25, 1], [9, 2, 1, 2, 3, 0.5, 1, 0, 0.25, 1]]);
+  // worst case size: 24 enemy rows + 8 ally rows, all with 24-char string ids, still far below MAX_MSG
+  const big = [];
+  for (let i = 0; i < MAX_ENEMY_ROWS; i++) big.push([1000 + i, 'e'.repeat(24), -480.25, 12.5, 390.75, -3.141, 0.515, 255, 0.55, 1]);
+  for (let i = 0; i < MAX_ALLIES; i++) big.push([i + 1, 'a'.repeat(24), 400.25, 3.25, -400.75, 1.234, 1, 0, 0.5]);
+  const wire = encode({ t: 'as', id: '3f1c9a52-7d4e-4b8a-9c21-5e6f7a8b9c0d', n: 123456, l: big });
+  assert.ok(wire && wire.length < 2600, `${wire && wire.length} chars`); assert.equal(decode(wire).l.length, MAX_ENEMY_ROWS + MAX_ALLIES);
+});
+
+test("cast extras: 12 keys of numbers / strings / arrays / nested data survive send + relay; caps by key name", () => {
+  const x = { mf: 'spirit_wolf', sc: 1.5, cx: [1, 0, 2], form: 'drake', tier: 3, hue: 0.42, pts: [[1, 2, 3], [4, 5, 6]], tag: 'a.b', on: true, seedv: 9876.543, aim: [0, 1, 0], lvl: 9 };   // generic numbers: +-1e4 (keep seeds below that)
+  assert.equal(Object.keys(x).length, 12);
+  const sent = sanitizeExtra(x);                                           // Net.broadcastCast
+  const m = decode(encode({ t: 'c', p: { s: 'morph_wolf', sd: 'right', o: [0, 1, 0], d: [0, 0, -1], pw: 1, x: sent } }));
+  assert.deepEqual(m.p.x, x);
+  assert.deepEqual(decode(encode({ ...m, id: 'p' })).p.x, x);              // host relay
+  // today's limits (at least as permissive as before protocol 3): 32 keys, key <= 32 chars, arrays <= 64, strings <= 64, depth <= 4
+  const wide = {}; for (let i = 0; i < 40; i++) wide[`k${i}`] = i;
+  assert.equal(Object.keys(sanitizeExtra(wide)).length, 32);
+  assert.equal(sanitizeExtra({ ['k'.repeat(32)]: 1, ['k'.repeat(33)]: 1 })['k'.repeat(32)], 1); assert.equal(Object.keys(sanitizeExtra({ ['k'.repeat(33)]: 1 })).length, 0);
+  assert.equal(sanitizeExtra({ s: 'y'.repeat(100) }).s.length, 64); assert.equal(sanitizeExtra({ a: new Array(100).fill(0) }).a.length, 64);
+  // numeric caps by key name (hostile peers cannot send 1e9 damage / radius)
+  assert.deepEqual(sanitizeExtra({ damage: 1e9, healAmount: 1e9, radius: 1e9, size: -1e9, speed: 1e9, count: 99, n: 99, duration: 99, other: 1e9 }),
+    { damage: 150, healAmount: 150, radius: 40, size: -40, speed: 160, count: 16, n: 16, duration: 20, other: 1e4 });
 });
 
 test('decode rejects garbage without throwing', () => {

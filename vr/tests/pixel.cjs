@@ -51,16 +51,20 @@ H.run('pixel', async () => {
       // the same test-only freeze on every build (the baseline commit has no freezeTime)
       g.time.now = 12.5; g.time.paused = true;
       if (g.perfGuard) g.perfGuard.enabled = false;
-      // the player's own hands / held items / HUD animate on their own clocks and are not world visuals: hidden
-      // right before each capture (their systems re-show them every frame)
+      // the player's own hands / arms / held items / HUD are not world visuals: they animate on their own clocks and
+      // the first-person arm model arrives asynchronously (procedural gauntlet until the GLB is in), so a capture
+      // with them depends on load timing. Switched off through their systems (arms, focus crystal, palm glow, held
+      // model) and hidden again right before each capture (belt and braces: the systems re-show what they own).
+      if (g.arms && !g.arms.__null) g.arms.visible = false;
+      if (g.spells?.handView) g.spells.handView.visible = false;
       window.__pixelHide = () => {
         const hide = (o) => { if (o && o.isObject3D) o.visible = false; };
         for (const s of ['left', 'right']) {
           const hd = g.rig?.hands?.[s];
           if (hd) { hide(hd.root); hide(hd.aimRoot); }
-          hide(g.arms?.attach?.[s]);
+          hide(g.arms?.attach?.[s]); hide(g.arms?.sides?.[s]?.root);
         }
-        hide(g.arms?.root); hide(g.ui?.root);
+        hide(g.ui?.root);
       };
       for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.display = 'none';
       return { has, world: new URLSearchParams(location.search).get('world') || 'default' };

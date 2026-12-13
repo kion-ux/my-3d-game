@@ -7,7 +7,8 @@
 //   teleportDist(interval) (a broom at 20 m/s moves 4 m between two 5 Hz snapshots).
 // - Snapshot poses: head / hands relative to the feet on the wire (protocol 3); `netPos` = the newest feet position
 //   (interest decisions use it, not the delayed interpolated `position`); `spectator` (sp): hidden, no collider, no
-//   damage, casts ignored (Net); `duelFlag` (df 0 / 1 / 2) is stored for the duel rules.
+//   damage, casts ignored (Net); `duelFlag` (df 0 / 1 / 2) is stored for the duel rules; `extras` (x) = small
+//   validated per-player state for features (morph form, body scale, combat flags), null when absent.
 // - Collision: kinematic capsule (COLLIDE.actor, owner {kind:'actorPart', combatant}) so spells, projectiles and
 //   debris hit it; disabled while dead.
 // - Visuals: the realistic avatar from game.avatars.create({preset, colors, name}) when available (retried
@@ -199,6 +200,9 @@ export class RemotePlayer {
     this.delay = INTERP_MS;      // current interpolation delay (ms), eases toward interpDelay(interval)
     this._lastTs = -1;
     this.spectator = false; this.duelFlag = 0;
+    /** Validated snapshot extras of this player ('s'.x, protocol.js EXTRAS: mf morph form, sc body scale, cx combat
+     *  flags ...) or null. Never interpreted by the netcode: features read it. A new object per snapshot. */
+    this.extras = null;
     this.grips = new Float32Array(4);
     // ---- physics
     this.body = null; this.collider = null;
@@ -326,7 +330,8 @@ export class RemotePlayer {
   }
 
   // ------------------------------------------------------------------ snapshots
-  /** Push a validated snapshot (protocol 's'). nowMs = local performance.now(). Returns true for a teleport. */
+  /** Push a validated snapshot (protocol 's'). nowMs = local performance.now(). Returns true for a teleport, a death
+   *  or a respawn (the host relays such a snapshot past its rate gates). */
   push(s, nowMs) {
     if (s.n <= this.lastN && this.lastN - s.n < 1000) return false;     // stale / duplicate (allow sender restart)
     this.lastN = s.n;
@@ -361,13 +366,15 @@ export class RemotePlayer {
     // discrete state: newest wins
     this.hp = s.hp; this.maxHp = s.mhp; this.invulnerable = !!s.iv; this.ult = s.u;
     this.spectator = s.sp === 1; this.duelFlag = s.df || 0;
+    this.extras = s.x || null;
     const st = this.status; st.burn = s.st[0]; st.frozen = s.st[1]; st.shock = s.st[2]; st.wet = s.st[3];
     for (let i = 0; i < 4; i++) this.grips[i] = s.g[i];
     this.loadout.left = s.lo[0]; this.loadout.right = s.lo[1];
     if (!this.hasData) { this.alive = !!s.a; this.hasData = true; return true; }
+    const was = this.alive;
     if (s.a && !this.alive) this._respawn();
     else if (!s.a && this.alive) this.kill();
-    return e.tp;
+    return e.tp || this.alive !== was;
   }
 
   /** Interpolate the buffer at local time rt into position/head/hands. */

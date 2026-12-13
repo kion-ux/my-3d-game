@@ -26,18 +26,31 @@
 //     'as' at 10 Hz, shown elsewhere as puppet actors; damage dealt to a puppet returns to the owner as 'ad'.
 //   - Match flow with OnlineMode: host's OnlineMode.enter → net.startMatch → every guest runs
 //     modes.start('online', {fromNet:true}); the end goes out as 'm' end → 'net:matchEnd' + current.endMatch().
+//     The optional match descriptor (protocol.js matchDesc: rules, arena POI, teams, hill, ring, pv) rides along
+//     ('m' start, welcome.match) and is handed to the mode as opts.md / this.match.md.
+// INTEREST MANAGEMENT (protocol 3, open world; protocol.js IM)
+//   - Self-throttle on every peer: own snapshots / ally states go out at 20 / 5 / 1 Hz by the distance to the NEAREST
+//     other player (< 80 / < 250 / beyond, 10 m hysteresis, re-evaluated at 2 Hz); a death, limb loss, respawn or
+//     teleport sends one snapshot at once.
+//   - Host relay gating per receiver: 's' / 'as' with the same tiers by distance(sender, receiver); 'c' / 'e' only to
+//     receivers within 160 m of the origin; everything else ('k', 'sv', 'sc', 'm', 'd', 'ad', join / leave, ...)
+//     always. Distances use the host's own player and RemotePlayer.netPos (newest snapshot).
+//   - Receiver guard: a cast whose origin and origin + dir x 45 m are both > 140 m from the local player is not
+//     replayed (no physics for far casts).
+//   - Host-owned enemies (co-op roam): 'd' with en 1 from the host is applied at once to the local player (no hold, no
+//     replay credit, ENEMY_DMG_PER_SEC); a guest's 'd' / 'as' rows that claim an enemy are dropped by the host.
 // SECURITY: every incoming message is size-checked, parsed in try, validated + clamped (protocol.js), rate-limited
 //   per peer and type; the host stamps sender ids on relays; unknown types are dropped; names are sanitised and
 //   only drawn as canvas text. Nothing about the user except the display name and avatar preset is sent.
 import * as THREE from 'three';
-import { NET_PROTOCOL, VERSION } from '../core/config.js';
+import { VERSION, WORLD } from '../core/config.js';
 import {
   encode, decode, makeCode, normalizeCode, isCode, sanitizeName, sanitizeAvatar, sanitizeExtra, Bucket, LIMITS,
-  DMG_PER_SEC, MAX_PLAYERS, MAX_DMG_MSG,
+  DMG_PER_SEC, MAX_PLAYERS, MAX_DMG_MSG, NET_PROTOCOL, ENEMY_DMG_PER_SEC, IM, rateTier, planeWire, matchDesc,
 } from './protocol.js';
 import { createTransport } from './transports.js';
 import { RemotePlayer, RemoteVisuals } from './RemotePlayer.js';
-import { RemoteAllies } from './RemoteAllies.js';
+import { RemoteAllies, ALLY_HZ } from './RemoteAllies.js';
 import { FLAT_GRIP } from '../char/gripSpace.js';
 
 const SNAP_HZ = 20;
@@ -47,9 +60,20 @@ const WELCOME_MS = 12000;
 const HOLD_S = 0.3;                  // incoming damage waits this long for the local replay to account for it
 const CREDIT_S = 1.5;                // replay damage from an attacker stays creditable this long
 const SCORE_S = 1;
+const TIER_S = 0.5;                  // own send tier re-evaluated at 2 Hz (and at once after a teleport)
+const GATE_TOL = 0.025;              // relay gate tolerance (s): half a 20 Hz tick
+const JUMP2 = 16;                    // own move > 4 m in one frame = teleport → immediate snapshot
 const live = (s) => (s && !s.__null ? s : null);
 const r3 = (x) => Math.round(x * 1000) / 1000;
-const _sq = new THREE.Quaternion();     // flat-mode grip sent in snapshots (put() copies at once)
+const r2 = (x) => Math.round(x * 100) / 100;
+const _sq = new THREE.Quaternion();     // flat-mode grip sent in snapshots (putPose() copies at once)
+/** Pose into a snapshot array: position relative to the feet f (mm), quaternion to 3 decimals. */
+function putPose(arr, pos, q, f) {
+  arr[0] = r3(pos.x - f.x); arr[1] = r3(pos.y - f.y); arr[2] = r3(pos.z - f.z);
+  arr[3] = r3(q.x); arr[4] = r3(q.y); arr[5] = r3(q.z); arr[6] = r3(q.w);
+}
+/** Squared distance between an [x, y, z] array and a Vector3. */
+const dist2 = (a, v) => { const dx = a[0] - v.x, dy = a[1] - v.y, dz = a[2] - v.z; return dx * dx + dy * dy + dz * dz; };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 const ERR = {
@@ -76,7 +100,7 @@ export class Net {
     this.players = [];
     this.remotes = [];
     this.matchTime = 0;
-    this.match = { active: false, ended: false, killsToWin: 5, timeLimit: 360 };
+    this.match = { active: false, ended: false, killsToWin: 5, timeLimit: 360, md: null };
     this.rtt = 0;
     this.transport = null;
     this.transportKind = game.params?.get?.('net') === 'loop' ? 'loop' : 'peer';
@@ -97,8 +121,16 @@ export class Net {
     this._applyingNet = false;
     this._editN = 0; this._edits = new Set(); this._editQ = [];
     this._castPl = { spellId: '', side: 'right', origin: [0, 0, 0], dir: [0, 0, -1], power: 1, extra: null };
-    this._snap = { t: 's', n: 0, ts: 0, h: new Array(7), l: new Array(7), r: new Array(7), f: new Array(4), v: new Array(3), hp: 100, mhp: 100, a: 1, iv: 0, st: [0, 0, 0, 0], lo: [null, null], u: 0, g: [0, 0, 0, 0] };
+    this._snap = { t: 's', n: 0, ts: 0, h: new Array(7), l: new Array(7), r: new Array(7), f: new Array(4), v: new Array(3), hp: 100, mhp: 100, a: 1, iv: 0, st: [0, 0, 0, 0], lo: [null, null], u: 0, g: [0, 0, 0, 0], sp: undefined, df: undefined };
+    // interest management: own send tier (0 / 1 / 2 = 20 / 5 / 1 Hz) by the nearest other player
+    this._tier = 0; this._tierT = 0; this._snapSkip = 0; this._allyT = -1e9;
+    this._forceSnap = false; this._lastPos = new THREE.Vector3(); this._lastAlive = null;
+    this._enemyBudget = { t: -1e9, sum: 0 };   // host-owned enemy damage accepted in the current second
+    this._allyRows = []; this._enemyRows = [];   // guest: 'as' rows split by kind (reused)
+    // guest: optional welcome fields of the host (protocol 3): world profile {id, ext}, time of day, host position
+    this.hostWorld = null; this.hostTod = null; this.hostPos = null;
     this.sent = 0; this.received = 0; this.dropped = 0; this.bytesOut = 0; this.bytesIn = 0;
+    this.relayed = 0; this.gated = 0; this.selfGated = 0; this.skippedCasts = 0; this.enemyDmg = 0;
   }
 
   get roomCode() { return this.code; }
@@ -231,7 +263,10 @@ export class Net {
     this._peers.clear(); this._senders.clear();
     this._outDmg.clear(); this._inDmg.length = 0; this._credit.clear(); this._dmgBudget.clear(); this._debt.clear(); this._lastCut = null;
     this.code = ''; this.id = null;
-    this.match.active = false; this.match.ended = false; this.matchTime = 0;
+    this.match.active = false; this.match.ended = false; this.match.md = null; this.matchTime = 0;
+    this._tier = 0; this._tierT = 0; this._snapSkip = 0; this._forceSnap = false; this._lastAlive = null;
+    this._enemyBudget.sum = 0;
+    this.hostWorld = null; this.hostTod = null; this.hostPos = null;
     this.visuals.flush();
   }
 
@@ -243,7 +278,7 @@ export class Net {
   _peer(pid) {
     let p = this._peers.get(pid);
     if (!p) {
-      p = { buckets: {}, bad: 0, lastSeen: now(), joined: false };
+      p = { buckets: {}, bad: 0, lastSeen: now(), joined: false, gate: new Map() };   // gate: sender id -> relay tier state
       for (const k in LIMITS) p.buckets[k] = new Bucket(LIMITS[k][0], LIMITS[k][1]);
       this._peers.set(pid, p);
     }

@@ -1,7 +1,13 @@
 // Remote player = a Combatant (kind 'remote', team = its peer id → free-for-all) driven by network snapshots.
 //
-// - Snapshot interpolation: a small ring buffer of timestamped poses rendered INTERP_MS behind the newest data
+// - Snapshot interpolation: a small ring buffer of timestamped poses rendered `delay` ms behind the newest data
 //   (sender clock mapped to the local clock with a jitter-tolerant offset estimate); short extrapolation, then hold.
+//   The sender's rate varies with distance (interest tiers 20 / 5 / 1 Hz, protocol.js IM): the snapshot interval is
+//   measured per remote, the delay is interpDelay(interval) (>= INTERP_MS) and a jump counts as a teleport only beyond
+//   teleportDist(interval) (a broom at 20 m/s moves 4 m between two 5 Hz snapshots).
+// - Snapshot poses: head / hands relative to the feet on the wire (protocol 3); `netPos` = the newest feet position
+//   (interest decisions use it, not the delayed interpolated `position`); `spectator` (sp): hidden, no collider, no
+//   damage, casts ignored (Net); `duelFlag` (df 0 / 1 / 2) is stored for the duel rules.
 // - Collision: kinematic capsule (COLLIDE.actor, owner {kind:'actorPart', combatant}) so spells, projectiles and
 //   debris hit it; disabled while dead.
 // - Visuals: the realistic avatar from game.avatars.create({preset, colors, name}) when available (retried
@@ -14,11 +20,12 @@ import * as THREE from 'three';
 import { COLLIDE } from '../core/config.js';
 import { RAPIER } from '../physics/Physics.js';
 import { FLAT_AIM } from '../char/gripSpace.js';
+import { teleportDist, interpDelay } from './protocol.js';
 
-export const INTERP_MS = 100;         // render delay behind the newest snapshot
+export const INTERP_MS = 100;         // render delay behind the newest snapshot at 20 Hz (minimum)
 const EXTRAP_MS = 150;                // max extrapolation past the newest snapshot
-const BUF = 12;                       // ring buffer size (20 Hz → 600 ms)
-const SNAP_DIST = 4;                  // jump larger than this between snapshots = teleport / respawn (no lerp)
+const BUF = 12;                       // ring buffer size (20 Hz → 600 ms, 1 Hz → 12 s)
+const GAP_MIN = 25, GAP_MAX = 2000;   // snapshot gaps (ms) used for the interval estimate / the teleport threshold
 const MAX_REMOTES = 8;
 const RADIUS = 0.28, HEIGHT = 1.7;
 
@@ -186,6 +193,12 @@ export class RemotePlayer {
     this.offset = null;          // local clock - sender clock estimate (ms)
     this.lastRecv = 0;
     this.hasData = false;
+    this.recvN = 0;              // snapshots accepted (tests / stats)
+    this.netPos = new THREE.Vector3();   // newest snapshot's feet position (no interpolation delay)
+    this.interval = 50;          // measured snapshot interval (ms, sender clock)
+    this.delay = INTERP_MS;      // current interpolation delay (ms), eases toward interpDelay(interval)
+    this._lastTs = -1;
+    this.spectator = false; this.duelFlag = 0;
     this.grips = new Float32Array(4);
     // ---- physics
     this.body = null; this.collider = null;
@@ -313,10 +326,16 @@ export class RemotePlayer {
   }
 
   // ------------------------------------------------------------------ snapshots
-  /** Push a validated snapshot (protocol 's'). nowMs = local performance.now(). */
+  /** Push a validated snapshot (protocol 's'). nowMs = local performance.now(). Returns true for a teleport. */
   push(s, nowMs) {
-    if (s.n <= this.lastN && this.lastN - s.n < 1000) return;     // stale / duplicate (allow sender restart)
+    if (s.n <= this.lastN && this.lastN - s.n < 1000) return false;     // stale / duplicate (allow sender restart)
     this.lastN = s.n;
+    this.recvN++;
+    // sender rate (interest tiers): interval estimate from the sender clock; forced snapshots right after a regular
+    // one (teleport / death) do not count
+    const gap = this._lastTs >= 0 ? s.ts - this._lastTs : -1;
+    this._lastTs = s.ts;
+    if (gap >= GAP_MIN && gap <= GAP_MAX * 2.5) this.interval += (Math.min(gap, GAP_MAX) - this.interval) * 0.5;
     // sender clock → local clock: track the minimum transit offset, drifting slowly upward
     const off = nowMs - s.ts;
     if (this.offset === null || off < this.offset || Math.abs(off - this.offset) > 2000) this.offset = off;
@@ -325,24 +344,30 @@ export class RemotePlayer {
     this.head_i = (this.head_i + 1) % BUF;
     const e = this.buf[this.head_i], d = e.d;
     e.t = t; e.n = s.n;
+    // head / hands are relative to the feet on the wire
+    const f = s.f;
     for (let i = 0; i < 7; i++) { d[i] = s.h[i]; d[7 + i] = s.l[i]; d[14 + i] = s.r[i]; }
-    for (let i = 0; i < 4; i++) d[21 + i] = s.f[i];
+    for (let i = 0; i < 3; i++) { d[i] += f[i]; d[7 + i] += f[i]; d[14 + i] += f[i]; }
+    for (let i = 0; i < 4; i++) d[21 + i] = f[i];
     for (let i = 0; i < 3; i++) d[25 + i] = s.v[i];
-    // teleport detection (respawn / blink): no interpolation across it
+    this.netPos.set(f[0], f[1], f[2]);
+    // teleport detection (respawn / blink): no interpolation across it; the threshold follows the sender's rate
     if (this.count > 0) {
       const p = this.buf[(this.head_i + BUF - 1) % BUF].d;
-      e.tp = Math.hypot(d[21] - p[21], d[22] - p[22], d[23] - p[23]) > SNAP_DIST;
+      e.tp = Math.hypot(d[21] - p[21], d[22] - p[22], d[23] - p[23]) > teleportDist(Math.max(this.interval, Math.min(gap, GAP_MAX)));
     } else e.tp = true;
     this.count = Math.min(BUF, this.count + 1);
     this.lastRecv = nowMs;
     // discrete state: newest wins
-    this.hp = s.hp; this.maxHp = s.mhp; this.invulnerable = s.iv; this.ult = s.u;
+    this.hp = s.hp; this.maxHp = s.mhp; this.invulnerable = !!s.iv; this.ult = s.u;
+    this.spectator = s.sp === 1; this.duelFlag = s.df || 0;
     const st = this.status; st.burn = s.st[0]; st.frozen = s.st[1]; st.shock = s.st[2]; st.wet = s.st[3];
     for (let i = 0; i < 4; i++) this.grips[i] = s.g[i];
     this.loadout.left = s.lo[0]; this.loadout.right = s.lo[1];
-    if (!this.hasData) { this.alive = s.a; this.hasData = true; return; }
+    if (!this.hasData) { this.alive = !!s.a; this.hasData = true; return true; }
     if (s.a && !this.alive) this._respawn();
     else if (!s.a && this.alive) this.kill();
+    return e.tp;
   }
 
   /** Interpolate the buffer at local time rt into position/head/hands. */
@@ -395,7 +420,8 @@ export class RemotePlayer {
   // ------------------------------------------------------------------ frame
   update(dt, nowMs) {
     if (!this.hasData) return;
-    this._sample(nowMs - INTERP_MS);
+    this.delay += (interpDelay(this.interval) - this.delay) * Math.min(1, dt * 4);
+    this._sample(nowMs - this.delay);
     const g = this.game;
     // hand buttons (for replays / visuals)
     const gr = this.grips;
@@ -407,9 +433,10 @@ export class RemotePlayer {
     // physics capsule
     if (this.body) {
       try {
+        const solid = this.alive && !this.spectator;
         _v.set(this.position.x, this.position.y + HEIGHT * 0.5 + 0.02, this.position.z);
-        if (this.alive) this.body.setNextKinematicTranslation(_v); else this.body.setTranslation(_v.set(0, -100, 0), false);
-        if (this.collider && this.collider.isEnabled() !== this.alive) this.collider.setEnabled(this.alive);
+        if (solid) this.body.setNextKinematicTranslation(_v); else this.body.setTranslation(_v.set(0, -100, 0), false);
+        if (this.collider && this.collider.isEnabled() !== solid) this.collider.setEnabled(solid);
       } catch (e) { /* body removed */ }
     }
     this._syncModels();
@@ -425,8 +452,10 @@ export class RemotePlayer {
     const L = this.hands.left, R = this.hands.right, gr = this.grips, a = this.avatar;
     // inline try/catch instead of _av(closure): no per-frame allocation. A throwing avatar is dropped.
     try {
-      // dead: never re-show the body (a lethal cut hid it and left flesh pieces; die() fades it out itself)
-      if (this.alive) a.setVisible?.(true);
+      // dead: never re-show the body (a lethal cut hid it and left flesh pieces; die() fades it out itself);
+      // a spectator is hidden from the others
+      if (this.spectator) a.setVisible?.(false);
+      else if (this.alive) a.setVisible?.(true);
       if (this.alive || !this._cut) {
         a.setTransform?.(this.position, this.yaw);
         a.setVelocity?.(this.velocity);
@@ -462,7 +491,7 @@ export class RemotePlayer {
   _drivePlaceholder() {
     const vis = this.net.visuals, robe = this.robe;
     if (!robe || this.slot < 0) return;
-    if (!this.alive) { robe.visible = false; this._hideInstances(); return; }
+    if (!this.alive || this.spectator) { robe.visible = false; this._hideInstances(); return; }
     robe.visible = true;
     // robe from the feet to just below the head (crouching squashes it)
     const top = Math.max(0.6, this.head.y - this.position.y - 0.16);
@@ -486,7 +515,7 @@ export class RemotePlayer {
       const side = SIDES[k];
       const h = this.modelHolders[side];
       if (!h) continue;
-      const show = !this.avatar && this.alive && !!this.models[side];
+      const show = !this.avatar && this.alive && !this.spectator && !!this.models[side];
       h.visible = show;
       if (show) { h.position.copy(this.hands[side].pos); h.quaternion.copy(this.hands[side].quat); }
     }
@@ -495,7 +524,7 @@ export class RemotePlayer {
   _updateTag(dt) {
     const tag = this.tag;
     if (!tag) return;
-    tag.sprite.visible = true;
+    tag.sprite.visible = !this.spectator;
     tag.sprite.position.set(this.head.x, this.head.y + 0.42, this.head.z);
     this._tagT -= dt;
     const hp = Math.round(this.hp);
@@ -513,7 +542,7 @@ export class RemotePlayer {
    * WorldFX forwards it to net.onLocalDamage. Emits 'damage' for hit markers and mode stats.
    */
   damage(amount, type = 'magic', source = null, point = null, dir = null, quiet = false) {
-    if (!this.alive || this.invulnerable || !(amount > 0)) return 0;
+    if (!this.alive || this.invulnerable || this.spectator || !(amount > 0)) return 0;
     if (source && source.team === this.team && source !== this && !this.game.friendlyFire) return 0;
     if (!quiet) {
       this._flash = 1;

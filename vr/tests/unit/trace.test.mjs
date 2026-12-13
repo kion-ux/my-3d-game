@@ -297,4 +297,29 @@ test('TraceCut: a machine too slow to finish in the catch-up time knocks the res
   assert.equal(w2.log.sliced.length + w2.log.loosened.length, 0);
 });
 
+test('TraceCut visuals: a straight front flying through the viewer\'s head never lights up near the eye', () => {
+  // the opponent stands 10 m in front of the caster, right on a 2-point line (60 deg wide): the vertices are ~10 m
+  // apart, the segment between them passes through the viewer's eye
+  const w = fakeWorld([]);
+  const pts = [];
+  w.spells.fx.ribbons = { start() {}, end() {}, point(x, y, z, hw, r, g, b, a) { pts.push([x, y, z, a]); return true; } };
+  const eye = new THREE.Vector3(0, 1.6, -10);
+  w.game.rig = { head: eye };
+  const s = strokeOf([0, 1.6, 0], 0.5, [[-30, 0], [30, 0]]);
+  const tc = new TraceCut(w.spells).start(null, false, [s], 1, { local: false });
+  let near = 0, bright = 0;
+  for (let f = 0; f < 60 && tc.live; f++) {
+    pts.length = 0;
+    w.game.time.now += 1 / 72; w.game.time.real += 1 / 72; w.game.time.frame++;
+    tc.update(1 / 72);
+    for (const [x, y, z, a] of pts) {
+      const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+      if (d < 0.6) { near++; assert.ok(a < 1e-6, `alpha ${a} at ${d.toFixed(2)} m from the eye`); }
+      if (d < 1.0 && a > 0.36) bright++;           // smoothstep(0.6, 1.6) at 1.0 m = 0.352
+    }
+  }
+  assert.ok(near > 0, 'the front did pass through the viewer (extra points inserted near the eye)');
+  assert.equal(bright, 0);
+});
+
 console.log(`trace: ${n} tests passed`);

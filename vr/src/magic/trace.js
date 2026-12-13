@@ -516,8 +516,8 @@ export class TraceSet {
         const rg = Math.max(s.d0 + 1, 3.5);
         s.at(s.n >> 1, rg, _p);
         const gw = Math.max(0.006, 0.0014 * _p.distanceTo(eye)), ga = alpha * (0.22 + 0.08 * Math.sin(t * 5 + i));
-        rib.start();
-        for (let j = 0; j < s.n; j++) { s.at(j, rg, _p); rib.point(_p.x, _p.y, _p.z, gw, COL.r, COL.g, COL.b, ga * _nearFade(eye, _p, 0.5, 1.2), 0.15); }
+        _ribStart(rib);
+        for (let j = 0; j < s.n; j++) { s.at(j, rg, _p); _ribPt(rib, eye, _p.x, _p.y, _p.z, gw, COL.r, COL.g, COL.b, ga, 0.15, 0.5, 1.2); }
         rib.end();
       }
     }
@@ -1195,8 +1195,8 @@ export class TraceCut {
         if (ghost === 0) {
           rr = r; a = 1; hw = 0.006 + 0.0045 * r; core = 0.9;
           // soft halo around the edge
-          rib.start();
-          for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw * 2.6, COL.r, COL.g * 0.7, COL.b * 0.8, 0.22 * endFade * _nearFade(eye, _p), 0); }
+          _ribStart(rib);
+          for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); _ribPt(rib, eye, _p.x, _p.y, _p.z, hw * 2.6, COL.r, COL.g * 0.7, COL.b * 0.8, 0.22 * endFade, 0); }
           rib.end();
         }
         else if (ghost === 1) { rr = r - 1.2; a = 0.4; hw = 0.003 + 0.0028 * rr; core = 0.25; }
@@ -1204,18 +1204,18 @@ export class TraceCut {
         else { rr = r * (ghost === 3 ? 0.55 : 0.8); a = 0.13; hw = 0.003 + 0.004 * rr; core = 0; }
         if (rr <= st.d0) continue;
         a *= endFade;
-        rib.start();
-        for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); rib.point(_p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a * _nearFade(eye, _p), core); }
+        _ribStart(rib);
+        for (let j = 0; j < st.n; j++) { st.at(j, rr, _p); _ribPt(rib, eye, _p.x, _p.y, _p.z, hw, COL.r, COL.g, COL.b, a, core); }
         rib.end();
       }
       // the sheet: streaks along the rays behind the edge (side view = a fan of light flying out of the fingers)
       if (this.streaks && r > st.d0 + 0.5) {
         const trail = Math.min(r - st.d0, 3 + 0.3 * r), r0 = r - trail, step = Math.max(1, Math.ceil(st.n / 10));
         for (let j = 0; ; j = Math.min(st.n - 1, j + step)) {
-          rib.start();
-          st.at(j, r0, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r0, COL.r, COL.g, COL.b, 0, 0);
-          st.at(j, r0 + trail * 0.7, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * (r0 + trail * 0.7), COL.r, COL.g, COL.b, 0.3 * endFade * _nearFade(eye, _p), 0.1);
-          st.at(j, r, _p); rib.point(_p.x, _p.y, _p.z, 0.003 + 0.0015 * r, HOT.r, HOT.g, HOT.b, 0.6 * endFade * _nearFade(eye, _p), 0.5);
+          _ribStart(rib);
+          st.at(j, r0, _p); _ribPt(rib, eye, _p.x, _p.y, _p.z, 0.003 + 0.0015 * r0, COL.r, COL.g, COL.b, 0, 0);
+          st.at(j, r0 + trail * 0.7, _p); _ribPt(rib, eye, _p.x, _p.y, _p.z, 0.003 + 0.0015 * (r0 + trail * 0.7), COL.r, COL.g, COL.b, 0.3 * endFade, 0.1);
+          st.at(j, r, _p); _ribPt(rib, eye, _p.x, _p.y, _p.z, 0.003 + 0.0015 * r, HOT.r, HOT.g, HOT.b, 0.6 * endFade, 0.5);
           rib.end();
           if (j === st.n - 1) break;
         }
@@ -1238,8 +1238,8 @@ export class TraceCut {
       const bite = age < 0.09 ? 1 - age / 0.09 : 0, cool = Math.min(1, k * 2);
       const hw = ((0.01 + 0.0026 * this.seamD[i]) * (1.25 - 0.6 * k) + Math.min(0.02, this.seamR[i] * 0.01)) * (1.5 + 0.7 * bite);
       const cr = 1, cg = 0.5 - 0.28 * cool + 0.3 * bite, cb = 0.55 - 0.25 * cool + 0.3 * bite;
-      rib.start();
-      for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; rib.point(S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a * _nearFade(eye, _p.set(S[q], S[q + 1], S[q + 2])), Math.max(0, 1 - k * 1.4)); }
+      _ribStart(rib);
+      for (let j = 0; j <= n; j++) { const q = base + (j % n) * 3; _ribPt(rib, eye, S[q], S[q + 1], S[q + 2], hw, cr, cg, cb, a, Math.max(0, 1 - k * 1.4)); }
       rib.end();
     }
   }
@@ -1249,11 +1249,48 @@ export class TraceCut {
 /** 0 within a of the viewer's eye, 1 beyond b (smooth): keeps bright additive strips off the eyes. */
 function _nearFade(eye, p, a = 0.6, b = 1.6) {
   if (!eye) return 1;
-  const d = Math.sqrt((p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2);
+  return _fadeAt(eye, p.x, p.y, p.z, a, b);
+}
+function _fadeAt(eye, x, y, z, a, b) {
+  const d = Math.sqrt((x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2);
   if (d >= b) return 1;
   if (d <= a) return 0;
   const k = (d - a) / (b - a);
   return k * k * (3 - 2 * k);
+}
+
+// Near-eye aware ribbon emitter. A per-vertex fade is not enough: a straight 2-point stroke scaled out to 10+ m has its
+// vertices metres apart and its MIDDLE can fly right through the viewer's head (the opponent's screen went white). So
+// between consecutive points, where the segment passes within `fb` of the eye, a few extra points are inserted and
+// faded there. Emits exactly the plain points when nothing is near (no allocations: one static scratch record).
+const _rp = { has: false, x: 0, y: 0, z: 0, w: 0, r: 0, g: 0, b: 0, a: 0, c: 0 };
+const NEAR_SUB = 6;
+function _ribStart(rib) { _rp.has = false; rib.start(); }
+function _ribPt(rib, eye, x, y, z, w, r, g, b, a, c, fa = 0.6, fb = 1.6) {
+  if (!eye) { rib.point(x, y, z, w, r, g, b, a, c); return; }
+  if (_rp.has) {
+    const dx = x - _rp.x, dy = y - _rp.y, dz = z - _rp.z, L2 = dx * dx + dy * dy + dz * dz;
+    if (L2 > 0.16) {             // shorter segments: the per-vertex fade interpolates well enough
+      const ex = eye.x - _rp.x, ey = eye.y - _rp.y, ez = eye.z - _rp.z;
+      const tc = clamp((ex * dx + ey * dy + ez * dz) / L2, 0, 1);
+      const cx = _rp.x + dx * tc - eye.x, cy = _rp.y + dy * tc - eye.y, cz = _rp.z + dz * tc - eye.z;
+      const dm2 = cx * cx + cy * cy + cz * cz;
+      if (dm2 < fb * fb) {
+        const L = Math.sqrt(L2), half = Math.sqrt(fb * fb - dm2) / L;
+        const t0 = Math.max(0, tc - half), t1 = Math.min(1, tc + half);
+        const K = clamp(Math.ceil((t1 - t0) * L / 0.3), 2, NEAR_SUB);
+        for (let k = 0; k <= K; k++) {
+          const u = t0 + (t1 - t0) * (k / K);
+          if (u <= 1e-4 || u >= 1 - 1e-4) continue;
+          const px = _rp.x + dx * u, py = _rp.y + dy * u, pz = _rp.z + dz * u;
+          rib.point(px, py, pz, _rp.w + (w - _rp.w) * u, _rp.r + (r - _rp.r) * u, _rp.g + (g - _rp.g) * u, _rp.b + (b - _rp.b) * u,
+            (_rp.a + (a - _rp.a) * u) * _fadeAt(eye, px, py, pz, fa, fb), _rp.c + (c - _rp.c) * u);
+        }
+      }
+    }
+  }
+  rib.point(x, y, z, w, r, g, b, a * _fadeAt(eye, x, y, z, fa, fb), c);
+  _rp.has = true; _rp.x = x; _rp.y = y; _rp.z = z; _rp.w = w; _rp.r = r; _rp.g = g; _rp.b = b; _rp.a = a; _rp.c = c;
 }
 function _near(E, r, x, y, z, pad) { const dx = x - E[0], dy = y - E[1], dz = z - E[2]; return dx * dx + dy * dy + dz * dz <= (r + pad) * (r + pad); }
 

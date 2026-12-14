@@ -35,6 +35,7 @@ import { Tameshigiri } from './tameshigiri.js';   // SB10 試し斬り
 // SB7 battle control + presets 編成
 import { PresetStore, capture as capturePreset, validate as validatePreset, toWorld, wantsSpectate, summary as presetSummary } from './presets.js';
 import { registerBuiltinPresets } from './content/presets.js';
+import { makeSandboxApi, disableSandboxMod } from './modapi.js';   // SB15 mod surface
 
 const T = S.sbx;
 const live = (s) => (s && !s.__null ? s : null);
@@ -668,6 +669,12 @@ export class Sandbox {
     g.events?.emit?.('sandbox:preset', { id: p.id, result: res });
     return res;
   }
+
+  // ==================================================================== mods (SB15, modapi.js)
+  /** The namespaced sandbox API of a mod (cached): registerEntry / Kit / Target / Preset / Category / Sub / Layout / Actor. */
+  modApi(modId) { return makeSandboxApi(this.game, modId); }
+  /** Remove everything a mod registered here and its live things. */
+  disableMod(modId) { return disableSandboxMod(this.game, modId); }
 
   /** Mirror the presets into the registry as cards of category 'preset' (sub builtin / user). */
   _syncPresetEntries() {

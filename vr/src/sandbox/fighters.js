@@ -107,6 +107,9 @@ export class Fighters {
     return id;
   }
 
+  /** Remove a kit (mods unloading, sandbox SB15); its spawn-book entry is removed with the registry namespace. */
+  unregisterKit(id) { const ok = this._kits.delete(id); if (ok) this.sb.registry.unregister(id); return ok; }
+
   kits() { return [...this._kits.values()].map((k) => this.resolve(k)); }
 
   /** Spawn one fighter (a Rival with the kit). */

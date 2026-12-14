@@ -1260,3 +1260,25 @@ Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, 
   上書き / 名前を変える (desktop) / 削除 for user presets).
 - `placeAt` option `defer: true`: queue every unit (no unit spawned in the call).
 - Tests: `tests/unit/sandbox-presets.test.mjs`, `SBX_ONLY=battle node tests/sandbox.cjs`.
+
+## 27. Sandbox mod surface (`src/sandbox/modapi.js`) — sandbox SB15
+- Loader-agnostic: the mod system calls `makeSandboxApi(game, modId)` (or `game.sandbox.modApi(modId)`, cached per
+  mod) and `disableSandboxMod(game, modId)` (= `game.sandbox.disableMod(modId)`) when the mod is disabled. Mod id
+  `[a-z][a-z0-9_]{2,11}` (mods.md D4). Every call validates, namespaces and never throws: a rejection logs
+  `[mod <id>] <what> <id>: <field> ...` with console.error, is kept in `api.errors` and returns null.
+- `api.registerActor(name, Class, { sandbox: { sub, glyph, desc, hidden } }) -> '<mod>_<name>'` (actors.registerType;
+  the registry mirror lists it under 敵 as 'core:actor.<mod>_<name>').
+- `api.registerEntry(entry)` (alias `registerSpawn`) `-> '<mod>:<name>'`: a SpawnEntry (section 18); `entry.id` may be
+  the short name; `entry.jp` is accepted as the display name; `cat` / `sub` may name the mod's own category / sub by
+  their short ids; `spawn` is wrapped (a throwing spawn places nothing and logs).
+- `api.registerKit(kit) -> '<mod>:kit.<name>'` (section 24 kit shape), `api.registerTarget(def) -> '<mod>:tame.<name>'`
+  (target def of `targets.js`: `{ name, glyph, desc, footprint, build(B, T), cutRadius?, cutLock? }`, listed under
+  的 / 試し斬り), `api.registerPreset(preset) -> '<mod>:preset.<name>'` (section 26 JSON, read-only),
+  `api.registerCategory({ id, name, glyph, order }) -> '<mod>:<id>'` (8 categories at most, the core uses 6),
+  `api.registerSub(catId, { id, name, order }) -> '<mod>.<id>'`, `api.registerLayout(def) -> '<mod>:<name>'`
+  (section 17 layout, <= 24 chars; shown in the 「場所」 rows), `api.ids()`.
+- `disableSandboxMod` removes the live things placed from the mod's entries (and actors of its types), then the
+  entries / categories / subs (registry namespace), kits (`fighters.unregisterKit(id)`, new), targets, presets,
+  layouts and actor types registered through the api, and re-syncs the book. Returns counts.
+- Tests: `SBX_ONLY=mods node tests/sandbox.cjs` (sample mod with an actor, a toy in its own category, a target, a kit,
+  a preset and a layout; 9 invalid definitions; disable).

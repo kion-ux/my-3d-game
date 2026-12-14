@@ -1352,8 +1352,128 @@ async function battle() {
   } finally { await t.close(); }
 }
 
+// ====================================================================================================== SB15 mod surface
+// A sample mod registers 1 actor (mirrored under 敵), 1 toy, 1 target, 1 kit, 1 preset, 1 layout (+ a category / sub);
+// all six show in the book; disabling removes all six and their live things; invalid definitions are rejected with
+// a console error naming the field and never throw. SBX_ONLY=mods
+async function mods() {
+  const t = await H.start({ query: 'test&mode=sandbox&map=arena', width: 1024, height: 640 });
+  const click = async (id, n = 2) => { await t.page.click(`.mf-panel [data-id="${id}"]`); await t.step(n); };
+  try {
+    await t.step(10);
+    await t.eval(() => window.__game.step(200, 1 / 72, false));
+    const reg = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      const api = sb.modApi('demo');
+      const Golem = g.actors.types.get('golem');
+      class Moss extends Golem { static def = { ...Golem.def, name: '苔むした番兵', glow: 0x6aff8a }; }
+      const out = {};
+      out.actor = api.registerActor('moss', Moss, { sandbox: { sub: 'grunt', glyph: '苔' } });
+      out.cat = api.registerCategory({ id: 'gadget', name: '仕掛け', glyph: '仕' });
+      out.sub = api.registerSub('gadget', { id: 'box', name: '箱' });
+      out.toy = api.registerEntry({ id: 'crate', name: '大きな木箱', glyph: '箱', cat: 'gadget', sub: 'box', desc: 'MODの見本の木箱',
+        footprint: { shape: 'box', sx: 1.2, sz: 1.2, h: 1.2 }, cost: { pieces: 1 }, place: { front: '+z' },
+        spawn: (ctx, pos) => ctx.game.pieces.spawnBox({ pos: new T.Vector3(pos.x, pos.y + 0.6, pos.z), size: new T.Vector3(1.2, 1.2, 1.2), material: 'wood', static: false }) });
+      out.target = api.registerTarget({ id: 'pole', name: '細竹', glyph: '細', desc: 'MODの見本の的', footprint: { shape: 'disc', r: 0.2, h: 1.6 },
+        build(B, Tc) { B.tag('stand'); B.box(0, 0.1, 0, 0.3, 0.2, 0.3, 'wood'); B.tag('mat'); Tc.cut(B.box(0, 0.9, 0, 0.06, 1.4, 0.06, 'reed', B.col(0x6f9a4a))); } });
+      out.kit = api.registerKit({ id: 'ronin', name: '浪人', glyph: '浪', desc: 'MODの見本の兵種', right: { cat: 'blade' }, left: null, spells: [], style: 'rush' });
+      out.preset = api.registerPreset({ id: 'trial', name: '番兵の試し', items: [{ e: 'core:actor.demo_moss', x: 0, z: -10, n: 2, f: 'line' }, { e: 'demo:crate', x: 4, z: -6 }] });
+      // layout: the arena layout's own functions under a new id (mods ship their own genMap / populate / points)
+      const A = g.worldgen.layoutDef && g.worldgen.layoutDef.id === 'arena' ? g.worldgen.layoutDef : null;
+      out.layoutSrc = !!A;
+      out.layout = A ? api.registerLayout({ ...A, id: 'pit', name: '試しの穴', glyph: '穴' }) : null;
+      // invalid definitions: console error naming the field, null, no throw
+      const errs0 = api.errors.length;
+      const bad = [
+        api.registerEntry({ id: 'nospawn', name: '壊れ' }),
+        api.registerEntry({ id: 'other:x', name: 'x', spawn: () => null }),
+        api.registerEntry({ id: 'BAD ID', name: 'x', spawn: () => null }),
+        api.registerEntry({ id: 'nocat', name: 'x', cat: 'nope', spawn: () => null }),
+        api.registerKit({ id: 'k2', name: 'k', style: 'dance' }),
+        api.registerTarget({ id: 't2', name: 't', footprint: { h: 1 } }),
+        api.registerPreset({ id: 'p2', name: 'p', items: [] }),
+        api.registerLayout({ id: 'l2', name: 'l' }),
+        api.registerActor('Bad Name', class {}),
+      ];
+      out.bad = bad.every((x) => x === null);
+      out.errors = api.errors.slice(errs0);
+      out.badSpawn = api.registerEntry({ id: 'boom', name: '暴発', cat: 'object', sub: 'toy', spawn: () => { throw new Error('mod bug'); } });
+      sb.sync();
+      const R = sb.registry;
+      out.inBook = {
+        actor: R.list('enemy').some((e) => e.id === 'core:actor.demo_moss'), toy: R.list('demo:gadget', 'demo.box').some((e) => e.id === 'demo:crate'),
+        target: R.list('target').some((e) => e.id === 'demo:tame.pole'), kit: R.list('fighter').some((e) => e.id === 'demo:kit.ronin'),
+        preset: R.list('preset').some((e) => e.id === 'demo:preset.trial'), cat: R.categories().some((c) => c.id === 'demo:gadget'),
+      };
+      return out;
+    });
+    console.log('mod register', JSON.stringify({ ...reg, errors: reg.errors.length }));
+    for (const e of reg.errors) console.log('  mod error:', e);
+    H.assert(reg.actor === 'demo_moss' && reg.toy === 'demo:crate' && reg.target === 'demo:tame.pole' && reg.kit === 'demo:kit.ronin' && reg.preset === 'demo:preset.trial', 'six registrations accepted with namespaced ids');
+    H.assert(reg.layoutSrc && reg.layout === 'demo:pit', `layout registered (${reg.layout})`);
+    H.assert(Object.values(reg.inBook).every(Boolean), `all six in the book registry (${JSON.stringify(reg.inBook)})`);
+    H.assert(reg.bad && reg.errors.length === 9, `9 invalid definitions rejected (${reg.errors.length})`);
+    for (const [i, f] of [[0, 'spawn'], [1, "namespace 'demo:'"], [2, 'id'], [3, 'cat'], [4, 'style'], [5, 'build'], [6, 'items'], [7, 'genMap'], [8, 'name']]) H.assert(reg.errors[i].includes(f), `error ${i} names '${f}': ${reg.errors[i]}`);
+    const logs = t.logs.filter((l) => l.startsWith('[error]') && l.includes('[mod demo]')).length;
+    H.assert(logs >= 9, `console.error for each rejection (${logs})`);
+    // ---------------------------------------------------------------- the book shows them (desktop panel)
+    await t.eval(() => { const sb = window.__game.game.sandbox; sb.openBook(); sb.ui.cat = 'demo:gadget'; window.__game.game.ui.refresh(); });
+    await t.step(2);
+    const cards = await t.eval(() => [...document.querySelectorAll('.mf-panel .mf-card')].map((e) => e.dataset.id));
+    H.assert(cards.includes('card:demo:crate'), `mod category tab lists its toy (${cards.join(',')})`);
+    await t.shot('book-mod-category');
+    await click('sbxWorld');
+    const mapText = await t.eval(() => document.querySelector('.mf-panel')?.textContent || '');
+    H.assert(mapText.includes('試しの穴'), '場所 row lists the mod layout');
+    await t.eval(() => window.__game.game.ui.closeAll?.() || window.__game.game.ui.hideMenu());
+    await t.step(2);
+    // ---------------------------------------------------------------- place one of each, a throwing spawn, the preset
+    const placed = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      const at = (x, z) => new T.Vector3(x, g.terrain.heightAt(x, z), z);
+      const b = {};
+      for (const [id, x] of [['core:actor.demo_moss', -6], ['demo:crate', -3], ['demo:tame.pole', 0], ['demo:kit.ronin', 3]]) b[id] = sb.placeAt(id, at(x, -8), 0, { quiet: true, now: true, ai: false });
+      const err0 = g.errors.length;
+      b.boom = sb.placeAt('demo:boom', at(6, -8), 0, { quiet: true, now: true });
+      G.step(10, 1 / 72, false);
+      const r = sb.loadPreset('demo:preset.trial', { quiet: true });
+      for (let i = 0; i < 20 && sb._queue.length; i++) G.step(1, 1 / 72, false);
+      // place the four again after the preset cleared them
+      for (const [id, x] of [['core:actor.demo_moss', -6], ['demo:crate', -3], ['demo:tame.pole', 0], ['demo:kit.ronin', 3]]) sb.placeAt(id, at(x, -12), 0, { quiet: true, now: true, ai: false });
+      G.step(5, 1 / 72, false);
+      const mine = sb.things.filter((t) => t.entry.ns === 'demo' || t.entry.id === 'core:actor.demo_moss').length;
+      return { b, preset: r, mine, things: sb.things.length, moss: g.actors.list.filter((a) => a.type === 'demo_moss' && a.alive).length, boomErr: g.errors.length - err0 };
+    });
+    console.log('mod placed', JSON.stringify(placed));
+    H.assert(Object.entries(placed.b).filter(([k]) => k !== 'boom').every(([, v]) => v > 0), 'each mod entry places');
+    H.assert(placed.preset && placed.preset.placed === 3 && placed.preset.refused === 0, 'mod preset loads (2 番兵 + 木箱)');
+    H.assert(placed.mine >= 6 && placed.moss >= 3, `live things of the mod (${placed.mine}, moss ${placed.moss})`);
+    await t.eval(() => { const G = window.__game, g = G.game; G.teleport(0, g.terrain.heightAt(0, 0) + 0.1, 0); window.__sbt?.aimAt?.(0, 7, -10); G.step(30, 1 / 72, false); });
+    await t.page.waitForTimeout(200); await t.step(2);
+    await t.shot('sbx-mod-things');
+    // ---------------------------------------------------------------- disable -> everything gone
+    const off = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox;
+      const r = sb.disableMod('demo');
+      G.step(10, 1 / 72, false);
+      sb.sync();
+      const R = sb.registry;
+      const left = [...R.entries.keys()].filter((id) => id.startsWith('demo:') || id.includes('demo_'));
+      return { r, left, things: sb.things.filter((t) => t.entry.ns === 'demo' || t.entry.id === 'core:actor.demo_moss').length,
+        moss: g.actors.list.filter((a) => a.type === 'demo_moss').length, type: g.actors.types.has('demo_moss'), cat: R.categories().some((c) => c.id === 'demo:gadget'),
+        preset: !!sb.presets.get('demo:preset.trial'), layout: g.worldgen.hasLayout ? g.worldgen.hasLayout('demo:pit') : null, kit: sb.fighters._kits.has('demo:kit.ronin'),
+        tame: sb.tame.targets.filter((x) => x.def.mod === 'demo').length };
+    });
+    console.log('mod disabled', JSON.stringify(off));
+    H.assert(!off.left.length && off.things === 0 && off.moss === 0 && !off.type && !off.cat && !off.preset && !off.kit && off.tame === 0 && off.layout !== true,
+      `disable removes the six registrations and their live things (${JSON.stringify(off)})`);
+    const errs = (await t.errors()).filter((e) => !e.includes('mod bug'));
+    H.assert(errs.length === 0, `mods: no runtime errors besides the mod's own: ${errs.join(' | ')}`);
+  } finally { await t.close(); }
+}
+
 if (require.main === module) H.run('sandbox', async () => {
-  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters') || ONLY === 'battle';
+  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters') || ONLY === 'battle' || ONLY === 'mods';
   if (!book && ONLY !== 'xr') await desktop();
   if (!book && ONLY !== 'desktop') await xr();
   if (ONLY === '' || ONLY === 'book' || ONLY === 'book-desktop') await bookDesktop();
@@ -1362,6 +1482,7 @@ if (require.main === module) H.run('sandbox', async () => {
   if (ONLY === '' || ONLY === 'things' || ONLY === 'things-xr') await thingsXR();
   if (ONLY === '' || ONLY === 'fighters') await fighters();
   if (ONLY === '' || ONLY === 'battle') await battle();
+  if (ONLY === '' || ONLY === 'mods') await mods();
 });
 
 module.exports = { installHelpers };

@@ -18,8 +18,8 @@
 //           ('mods': the two mod lists differ, mods = the host's list; 'world': other world profile, wp = the host's)
 //   join    {player}                                             host → all       leave {id}  host → all
 //   s       snapshot {id, h[7], l[7], r[7], f[4], v[3], hp, a, iv, st[4], lo[2], u, g[4], sp?, df?, x?}   any → host → all
-//           (h / l / r = head / hand poses [x, y, z, qx, qy, qz, qw] with the position relative to the feet f[0..2];
-//            f[3] = body yaw; a / iv 0 | 1)
+//           (h / l / r = head / hand poses [x, y, z, qx, qy, qz, qw] with the position relative to the feet f[0..2],
+//            each offset clamped to +-24 m; f[3] = body yaw; a / iv 0 | 1)
 //           (sp 1 = spectator: receivers hide the avatar and ignore its casts; df = duel flag 0 off / 1 arming / 2 armed;
 //            x = EXTRAS, see below)
 //   c       cast {id, p:{s, sd, o[3], d[3], pw, x}}                any → host → all
@@ -36,7 +36,8 @@
 //   as      actor states {id, n, l:[[u, type, x, y, z, yaw, hp01, flags, anim01, k?] ...]}   owner → host → all
 //           k (10th column, absent = 0): 0 = the sender's summoned creature (type = ALLY_TYPES index, <= MAX_ALLIES rows),
 //           1 = a host-owned enemy (type = ENEMY_TYPES index, <= MAX_ENEMY_ROWS rows). The others show them as
-//           puppets. An entry that disappears = gone. TYPE COLUMN: a builtin table index (number) OR a string id
+//           puppets. An entry that disappears = gone. One 'as' stream per sender (LIMITS.as): the host puts its
+//           enemy rows into the SAME message as its own ally rows. TYPE COLUMN: a builtin table index (number) OR a string id
 //           (1-24 chars [a-z0-9_]) for types registered at runtime with registerAllyType / registerEnemyType (new
 //           summons, sandbox spawns, mods). allyWire / enemyWire give the column for a type id, allyTypeOf / enemyTypeOf
 //           resolve it; a peer that does not know a string id skips that row silently (the message stays valid).
@@ -141,7 +142,9 @@ export const RULES = ['ffa', 'tdm', 'koth', 'lms'];
 /**
  * Interest management (D15): send / relay rate tiers by the distance between two players (m): < near 20 Hz,
  * < mid 5 Hz, else 1 Hz, with `hyst` m of hysteresis. Casts / edits are relayed only to receivers within castRelay of
- * the origin; a receiver skips a cast replay when both the origin and origin + dir x castReach are > castSkip away.
+ * the origin; a receiver skips a cast replay when both the origin and origin + dir x castReach are > castSkip away
+ * (Net applies the two cast / edit rules only in a streamed world, i.e. the open profile: on the classic map every
+ * peer holds the whole village and replays everything).
  */
 export const IM = { near: 80, mid: 250, hyst: 10, hz: [20, 5, 1], castRelay: 160, castSkip: 140, castReach: 45 };
 
@@ -260,7 +263,7 @@ function normQuat(a, o) {
   for (let i = 0; i < 4; i++) a[o + i] = q4(a[o + i] * k);
   return a;
 }
-const REL_MAX = 8;                       // |head / hand offset| from the feet (m)
+const REL_MAX = 24;                      // |head / hand offset| from the feet (m): a body scaled x5 (extras sc) still fits
 /** Pose [x,y,z,qx,qy,qz,qw] with the position RELATIVE to the snapshot's feet (protocol 3: short numbers anywhere). */
 function pose(a) {
   const p = numArr(a, 7);

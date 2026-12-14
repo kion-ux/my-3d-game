@@ -92,14 +92,18 @@ H.run('net', async () => {
 
     // ================================================================ protocol 3: extras + interest management (WP5)
     {
-      /** Step pages alternately; hold = Map(page → [x, y, z]): that page's player is kept floating there (no ground far out). */
+      /**
+       * Step pages alternately; hold = Map(page → [x, y, z]): that page's player is kept floating there (no ground far
+       * out). Only the last frame of each chunk is rendered (step(n, dt, false)): the rates below are counted in game
+       * time, and the long stretches would otherwise cost minutes of SwiftShader time.
+       */
       const stepPages = async (pages, frames, hold = null, chunk = 6) => {
         for (let i = 0; i < frames; i += chunk) {
           for (const pg of pages) {
             await pg.evaluate(([n, h]) => {
               const G = window.__game, p = G.game.player;
               if (h) { G.move(h[0], h[1], h[2]); p.vy = 0; p.velocity.y = 0; p.extVel.set(0, 0, 0); }
-              G.step(n);
+              G.step(n, 1 / 72, false);
             }, [chunk, hold ? hold.get(pg) || null : null]);
           }
           await sleep(5);
@@ -168,6 +172,9 @@ H.run('net', async () => {
       if (OPEN) {
         H.assert(a1.skippedCasts - a0.skippedCasts === 1, `far: B's fireball is not replayed on A (skippedCasts +${a1.skippedCasts - a0.skippedCasts})`);
         H.assert(await netA(() => window.__game.game.player.hp) === hpA0, 'far: the far cast did nothing to A');
+      } else {
+        // the classic map is loaded as a whole on every peer: every cast is still replayed, however far (same village everywhere)
+        H.assert(a1.skippedCasts === a0.skippedCasts, `far (classic): B's fireball is replayed on A as before (skippedCasts +${a1.skippedCasts - a0.skippedCasts})`);
       }
       // a far remote at 1 Hz is still interpolated, not teleported, when it moves at flight speed
       const tp = await netA(() => { const r = window.__game.game.net.remotes[0]; return { tp: r.buf[r.head_i].tp, pos: r.position.toArray() }; });
@@ -183,11 +190,30 @@ H.run('net', async () => {
       console.log('back together: A receives B at', rate(a0, a1, idB).toFixed(2), 'Hz, B receives A at', rate(b0, b1, idA).toFixed(2), 'Hz; tiers', a1.tier, b1.tier);
       H.assert(a0.tier === 0 && b0.tier === 0, 'back together: both peers are on the 20 Hz tier within 1 s');
       H.assert(Math.abs(rate(a0, a1, idB) - 20) < 2.5 && Math.abs(rate(b0, b1, idA) - 20) < 2.5, 'back together: 20 Hz both ways');
-      const backOnA = await netA(() => { const g = window.__game.game, r = g.net.remotes[0]; return r.position.distanceTo(r.netPos); });
+      // the interpolation delay follows the measured snapshot interval (wall clock) back to 100 ms: B is drawn at its place
+      let backOnA = Infinity;
+      for (let i = 0; i < 12 && !(backOnA < 0.5); i++) {
+        await stepBoth(12); await sleep(150); await stepBoth(6);
+        backOnA = await netA(() => { const g = window.__game.game, r = g.net.remotes[0]; return r.position.distanceTo(r.netPos); });
+      }
+      const backDelay = await netA(() => { const r = window.__game.game.net.remotes[0]; return { interval: r.interval, delay: r.delay }; });
+      console.log('back together: B drawn', backOnA.toFixed(2), 'm from its newest snapshot on A; interval', backDelay.interval.toFixed(0), 'ms, delay', backDelay.delay.toFixed(0), 'ms');
       H.assert(backOnA < 0.5, `back together: B is shown at its place on A (${backOnA.toFixed(2)} m off)`);
 
       // ---------------------------------------------------------------- THREE pages: join refusals, relay gating, enemy damage
-      const C = await open('C');
+      // A and B keep running while the third page boots: peer timeouts (20 s of silence) run on the wall clock
+      let C = null, bootErr = null;
+      open('C').then((pg) => { C = pg; }, (e) => { bootErr = e || new Error('C boot failed'); });
+      while (!C && !bootErr) await stepPages([A, B], 12);
+      if (bootErr) throw bootErr;
+      // an old build (protocol 2 hello) is still refused with reason 'version'
+      const rejVer = await C.evaluate((c) => {
+        const n = window.__game.game.net, send = n._send;
+        n._send = function (pid, m) { if (m && m.t === 'hello') m.protocol = 2; return send.call(this, pid, m); };
+        return n.join(c).then(() => ({ ok: true }), (e) => ({ msg: e.message, rej: n.lastReject, state: n.state })).finally(() => { n._send = send; });
+      }, code);
+      console.log('old protocol:', JSON.stringify(rejVer));
+      H.assert(!rejVer.ok && rejVer.rej && rejVer.rej.reason === 'version' && /バージョン/.test(rejVer.msg) && rejVer.state === 'error', 'a protocol 2 hello is refused with reason version');
       // a guest with another mod list is refused with its own reason (the lists must match, any order)
       await netA(() => { window.__game.game.net.modList = ['b_mod@22', 'a_mod@11']; });
       const rejMods = await C.evaluate((c) => { const n = window.__game.game.net; n.modList = ['a_mod@11']; return n.join(c).then(() => ({ ok: true }), (e) => ({ msg: e.message, rej: n.lastReject, state: n.state })); }, code);
@@ -229,6 +255,60 @@ H.run('net', async () => {
       H.assert(Math.abs(three.aFromB - 20) < 2 && Math.abs(three.bFromA - 20) < 2, 'relay gating: A and B (together) still exchange 20 Hz');
       H.assert(Math.abs(three.aFromC - FAR.hz) <= FAR.tol && Math.abs(three.bFromC - FAR.hz) <= FAR.tol, `C throttles itself to ${FAR.hz} Hz (nearest player far)`);
       H.assert(a1.tier === 0 && b1.tier === 0 && c1.tier === FAR.tier && a1.gated > a0.gated, 'A / B stay on the 20 Hz tier, C on the far tier, the host gates per receiver');
+      // ---- cast relay by origin: B (next to A) casts; A replays it; C (far) gets it only on the classic map, where every
+      // peer holds the whole village (open world: the host does not relay a cast to a receiver > 160 m from its origin)
+      const tapCasts = () => { const n = window.__game.game.net, o = n._applyCast; window.__casts = 0; n._applyCast = function (m) { window.__casts++; return o.call(this, m); }; };
+      await A.evaluate(tapCasts); await C.evaluate(tapCasts);
+      const gatedC0 = (await netStat(A)).gated;
+      await stepPages([A, B, C], 24, holdC);
+      const gatedSnaps = (await netStat(A)).gated - gatedC0;      // snapshots / ally states gated in the same time without a cast
+      const gatedC1 = (await netStat(A)).gated;
+      await netB(() => { const g = window.__game.game, T = window.__game.THREE, c = g.spells.localCaster; c.setSpell('right', 'fireball'); const o = g.rig.head.clone(); o.y += 1; c.ctx.right.cast(o, new T.Vector3(0, 0.6, -0.8), 1, { speed: 24 }); });
+      await stepPages([A, B, C], 24, holdC);
+      await sleep(80);
+      await stepPages([A, B, C], 6, holdC);
+      const castsA = await A.evaluate(() => window.__casts), castsC = await C.evaluate(() => window.__casts);
+      console.log('cast relay: replayed on A', castsA, 'reached C', castsC, 'host gated', (await netStat(A)).gated - gatedC1, `(snapshots alone: ${gatedSnaps})`);
+      H.assert(castsA === 1, "cast relay: the host replays B's cast");
+      H.assert(castsC === (OPEN ? 0 : 1), OPEN ? 'cast relay: a cast is not relayed to a receiver > 160 m from its origin' : 'cast relay (classic): every peer still gets every cast');
+      // ---- summons ('as' / 'ad'): a builtin type (table index) and a type registered at runtime (string id) that C does
+      // not know: B shows both puppets, C only the builtin one (the unknown row is skipped silently); damage B deals to a
+      // puppet reaches the real actor on A; when the summons go, the puppets go everywhere (the empty list is never gated)
+      const reg = () => import('/src/net/protocol.js').then((m) => m.registerAllyType('dummy') && m.allyWire('dummy') === 'dummy' && m.allyWire('wolf') === 1);
+      H.assert(await A.evaluate(reg) && await B.evaluate(reg), 'registerAllyType on A and B (not on C)');
+      const spawned = await netA(() => {
+        const g = window.__game.game, T = window.__game.THREE, p = g.player.position;
+        const at = (dx) => new T.Vector3(p.x + dx, g.terrain.heightAt(p.x + dx, p.z + 2.5), p.z + 2.5);
+        window.__sum = [g.actors.spawn('wolf', at(2), { team: g.player.team, summoner: g.player }), g.actors.spawn('dummy', at(-2), { summoner: g.player })];
+        return window.__sum.map((a) => !!a && a.alive);
+      });
+      H.assert(spawned[0] && spawned[1], 'A summoned a wolf and a registered custom type');
+      await stepPages([A, B, C], 132, holdC);
+      await sleep(80);
+      await stepPages([A, B, C], 12, holdC);
+      const pups = (page, owner) => page.evaluate((id) => {
+        const g = window.__game.game, map = g.net.allies.puppets.get(id);
+        return { types: map ? [...map.values()].map((a) => a.type).sort() : [], pos: map ? [...map.values()].filter((a) => a.type === 'wolf').map((a) => a.position.toArray())[0] || null : null, errors: g.errors.length };
+      }, owner);
+      const pB = await pups(B, idA), pC = await pups(C, idA);
+      const wolfA = await netA(() => { const w = window.__sum[0]; return { pos: w.position.toArray(), hp: w.hp, sent: window.__game.game.net.allies.sent }; });
+      console.log('summons of A: puppets on B', JSON.stringify(pB.types), 'on C', JSON.stringify(pC.types), 'wolf on A', wolfA.pos.map((x) => x.toFixed(2)).join(','), 'on B', pB.pos && pB.pos.map((x) => x.toFixed(2)).join(','));
+      H.assert(JSON.stringify(pB.types) === JSON.stringify(['dummy', 'wolf']), 'B shows both puppets (table index + registered string id)');
+      H.assert(JSON.stringify(pC.types) === JSON.stringify(['wolf']) && pC.errors === 0, 'C (type not registered) skips the unknown row silently and shows the builtin one');
+      H.assert(pB.pos && Math.hypot(pB.pos[0] - wolfA.pos[0], pB.pos[2] - wolfA.pos[2]) < 2, 'the puppet follows its actor');
+      await netB((id) => { const g = window.__game.game, w = [...g.net.allies.puppets.get(id).values()].find((a) => a.type === 'wolf'); w.damage(20, 'magic', g.player); }, idA);
+      await stepPages([A, B, C], 24, holdC);
+      await sleep(80);
+      await stepPages([A, B, C], 12, holdC);
+      const wolfHp = await netA(() => window.__sum[0].hp);
+      console.log('ally damage: wolf hp on A', wolfA.hp, '→', wolfHp);
+      H.assert(wolfHp < wolfA.hp - 1, "damage dealt to a puppet reaches the owner's actor ('ad')");
+      await netA(() => { for (const a of window.__sum) if (a.alive) a.expire(); });
+      await stepPages([A, B, C], 36, holdC);
+      await sleep(80);
+      await stepPages([A, B, C], 12, holdC);
+      const goneB = await B.evaluate(() => window.__game.game.net.allies.count), goneC = await C.evaluate(() => window.__game.game.net.allies.count);
+      H.assert(goneB === 0 && goneC === 0, `summons gone: the puppets are gone on B and C (${goneB}, ${goneC})`);
       // ---- host-owned enemy damage: 'd' with en 1 from the host lowers the guest's HP once, at once (no replay hold)
       const en0 = await netB(() => { const p = window.__game.game.player; p.invulnerable = false; return { hp: p.hp, ds: (p.damageScale ?? 1) * (p.damageTypeScale?.impact ?? 1) }; });
       const sentEn = await netA((id) => window.__game.game.net.sendEnemyDamage(id, 7, 12, 'impact'), idB);
@@ -291,11 +371,18 @@ H.run('net', async () => {
     H.assert(rl.remotes === 1 && rl.senders <= 1, 'sender buckets / remote cleared when the player leaves');
 
     // ---------------------------------------------------------------- match start (host) → B follows
-    await netA(() => { window.__game.game.modes.start('online'); });
+    // the optional match descriptor (protocol 3) rides along: 'm' start → match.md on every peer (plain ffa here, so the
+    // match itself runs as before)
+    const MD = { rules: 'ffa', poi: 'colosseum', pv: { fl: 1, ms: [1, 1.25], dk: null, aa: 1 }, junk: 1 };
+    await netA((md) => { const g = window.__game.game, n = g.net, sm = n.startMatch; n.startMatch = function (o) { n.startMatch = sm; return sm.call(this, { ...o, md }); }; g.modes.start('online'); }, MD);
     await sleep(100);
     await stepBoth(6);
     const modeB = await netB(() => window.__game.game.modes.current?.id);
     H.assert(modeB === 'online', `B entered the online mode with the host (${modeB})`);
+    const mdA = await netA(() => window.__game.game.net.match.md), mdB = await netB(() => window.__game.game.net.match.md);
+    console.log('match descriptor on B', JSON.stringify(mdB));
+    H.assert(mdB && mdB.rules === 'ffa' && mdB.poi === 'colosseum' && mdB.pv && mdB.pv.fl === 1 && mdB.pv.ms[1] === 1.25 && mdB.pv.aa === 1 && mdB.junk === undefined, 'the match descriptor reaches the guest validated');
+    H.assert(JSON.stringify(mdA) === JSON.stringify(mdB), 'host and guest hold the same match descriptor');
     await stepBoth(380);         // intro + countdown (invulnerable)
     // place A and B 7 m apart on open ground facing each other
     const place = async () => {

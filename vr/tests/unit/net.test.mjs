@@ -44,7 +44,11 @@ test('avatar sanitiser', () => {
 
 test('snapshot round trip + clamping', () => {
   const s = decode(encode(snap()));
-  assert.equal(s.t, 's'); assert.equal(s.id, 'peer-1'); assert.equal(s.a, 1); assert.equal(s.iv, 0);   // 0 / 1 (relay size) assert.deepEqual(s.lo, ['fireball', 'ward']);
+  assert.equal(s.t, 's'); assert.equal(s.id, 'peer-1'); assert.equal(s.a, 1); assert.equal(s.iv, 0);   // 0 / 1 (relay size)
+  assert.deepEqual(s.lo, ['fireball', 'ward']);
+  // head / hand offsets from the feet are clamped to +-24 m (a body scaled x5 still fits), the feet to the map
+  const tall = decode(encode(snap({ h: [0, 9.5, 0, 0, 0, 0, 1], l: [99, -99, 3, 0, 0, 0, 1] })));
+  assert.deepEqual(tall.h.slice(0, 3), [0, 9.5, 0]); assert.deepEqual(tall.l.slice(0, 3), [24, -24, 3]);
   const far = decode(encode(snap({ f: [1e6, -1e6, 5, 99], h: [0, 0, 0, 0, 0, 0, 0] })));
   assert.equal(far.f[0], MAP_HALF); assert.equal(far.f[1], MAP_Y[0]); assert.equal(far.f[3], 10);
   assert.deepEqual(far.h.slice(3), [0, 0, 0, 1]);                 // degenerate quaternion → identity

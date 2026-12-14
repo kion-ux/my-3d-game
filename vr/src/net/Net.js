@@ -46,6 +46,9 @@
 //     always. Distances use the host's own player and RemotePlayer.netPos (newest snapshot).
 //   - Receiver guard: a cast whose origin and origin + dir x 45 m are both > 140 m from the local player is not
 //     replayed (no physics for far casts). Casts of a spectator are ignored.
+//   - The two cast / edit gates apply only in a STREAMED world (WORLD.rOut finite: the open profile), where a peer
+//     does not hold the far area anyway (local truth + healing). The classic map is loaded as a whole on every peer:
+//     there every cast and edit is still relayed and replayed, so all peers keep the same village (as before).
 //   - Host-owned enemies (co-op roam): 'd' with en 1 from the host is applied at once to the local player (no hold, no
 //     replay credit, ENEMY_DMG_PER_SEC); a guest's 'd' / 'as' rows that claim an enemy are dropped by the host.
 // SECURITY: every incoming message is size-checked, parsed in try, validated + clamped (protocol.js), rate-limited
@@ -89,6 +92,8 @@ const dist2 = (a, v) => { const dx = a[0] - v.x, dy = a[1] - v.y, dz = a[2] - v.
 const modNames = (list) => (list.length ? list.slice(0, 3).map((m) => m.split('@')[0]).join('、') + (list.length > 3 ? ` ほか${list.length - 3}件` : '') : 'なし');
 const WORLD_NAMES = { classic: '箱庭の世界', open: '広い世界' };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/** Does this world stream its content around each player (open profile)? Only then far casts / edits may be skipped. */
+const streamed = () => Number.isFinite(WORLD.rOut);
 
 const ERR = {
   taken: 'ルームコードが使用中です。もう一度お試しください',
@@ -397,6 +402,7 @@ export class Net {
     if (!rcv || !rcv.hasData) return true;
     const rp = rcv.netPos;
     if (kind === GATE_ORIGIN) {
+      if (!streamed()) return true;             // whole map loaded on every peer (classic): everybody replays everything
       const lim = IM.castRelay * IM.castRelay;
       if (msg.t === 'c') return dist2(msg.p.o, rp) <= lim;
       return dist2(msg.p, rp) <= lim || (!!msg.q && dist2(msg.q, rp) <= lim);
@@ -758,9 +764,10 @@ export class Net {
     const r = this.remoteById(m.id), sp = live(this.game.spells);
     if (!r || !r.alive || r.spectator || !sp || typeof sp.remoteCast !== 'function') return;
     if (!sp.get?.(m.p.s)) return;                 // unknown def id (other build / content): ignore gracefully
-    // receiver guard (IM-A): no replay (no physics) for a cast that starts and reaches > IM.castSkip m away
+    // receiver guard (IM-A): no replay (no physics) for a cast that starts and reaches > IM.castSkip m away; only
+    // where the world streams (on the classic map every peer holds everything and must stay in step)
     const pp = this.game.player?.position;
-    if (pp) {
+    if (pp && streamed()) {
       const o = m.p.o, d = m.p.d, R = IM.castReach, far2 = IM.castSkip * IM.castSkip;
       const ex = o[0] + d[0] * R - pp.x, ey = o[1] + d[1] * R - pp.y, ez = o[2] + d[2] * R - pp.z;
       if (dist2(o, pp) > far2 && ex * ex + ey * ey + ez * ez > far2) { this.skippedCasts++; return; }

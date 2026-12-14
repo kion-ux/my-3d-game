@@ -402,6 +402,8 @@ export class Actor {
     }
     rig.dirty = true;
     this.stone = level;
+    const list = this.sys.list;                         // props carried by this actor (the knight's shield) turn too
+    for (let i = 0; i < list.length; i++) if (list[i].host === this && list[i] !== this && list[i].alive) list[i].setStone(level, owner);
     const was = this.petrified;
     this.petrified = level >= 1;
     if (this.petrified && !was) {

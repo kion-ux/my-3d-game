@@ -447,6 +447,44 @@ Detached sculpted chunks keep their look: actors.adoptChunk(piece, chunk, scale,
 Damage numbers: follow-up hits on one target within 0.45 s are summed into one number.
 ```
 
+### 11.1 Actor primitives for morph / summons (MS2: `src/actors/Actor.js`, `allyOrders.js`, `allyAI.js`)
+```
+DRIVEN BODY (any actor; lifted from Drake):  actor.setMounted(on) | actor.mounted = on
+  AI (think / act) and own movement off; the caller writes actor.position (feet) + actor.yaw every frame (and the class'
+  animation fields, e.g. drake flapRate / bank / pitch / breath); velocity / wish / grounded are derived from the motion
+  (actor.mountGrounded = true|false overrides grounded, null = from the terrain). noTarget, not grabbable, no knockback,
+  colliders (capsule + rig parts) only meet projectiles (Actor.js MOUNT_GROUPS). Damage that reaches it (after dmgMul /
+  barrier) goes to actor.onMountedDamage(amount, type, source, point, dir) if set, else to morphHost.damage(...); its hp
+  never changes. Hook for subclasses: onMountChange(on). RemoteAllies skips mounted actors.
+spawn opt morphHost: combatant -> the actor is born mounted as that combatant's body (morph forms). Pass life: 0 and
+  instant: true for a form body. actor.morphHost is kept.
+actor.setScale(s)  s clamped to SCALE_MIN 0.2 .. SCALE_MAX 5; radius / height = def x s, mass = def x s^3, hp FRACTION kept
+  (maxHp x s / old), dmgScale x (s<1 ? s : 0.6+0.4s) relative to the old scale, rig.scale = s (chunks, gait, IK), capsule
+  and part colliders rebuilt once on their bodies, feet stay. Emits 'actor:scale' {actor, scale, from}.
+actor.hidden = on | setHidden(on)   chunks invisible, colliders disabled, noTarget (AI NOT paused: set aiPaused too).
+  An actor that dies while hidden is shown first (move it before killing it).
+actor.setStone(level 0..1, owner) / addStone(rate, owner) -> level   tint -> stone grey, glow / moss fade; props whose
+  host is the actor follow. level 1 = actor.petrified: aiPaused, pose frozen (animate skipped), statuses ignored, damage x
+  Actor.js STONE_DMG[type] (cut 0 / impact, blast 2.5 / fire, cold, shock 0.25). Lethal -> stone debris only; the 'kill'
+  event gets e.stone = true (gore: stay clean when e.stone or target.petrified). 'actor:petrify' {actor, owner, on}.
+  Lowering below 1 restores aiPaused as it was.
+actor.shatter(kind = 'stone', source)   petrify (kind 'stone') + die(source, 'blast'): breaks into stone pieces now.
+DECOYS (allyAI.js): addDecoy(d) / removeDecoy(d), decoys[]   d = { position, alive, team, damage(amount, type, source,
+  point, dir) (required), center?, getAimPoint?(out), radius?, noTarget?, invulnerable?, applyImpulse?, lure? (distance
+  factor, default 1, < 1 = more attractive) }. Actor.findTarget (every enemy type) and allyTarget consider decoys.
+ALLY ORDERS (allyOrders.js, pure):  ORDER_KINDS follow | hold | stay | guard | focus   ORDER_RADIUS {hold 9, stay 3.5, guard 7}
+  set(summoner, kind, {target, point, radius, yaw, actors}) -> record | null   setFor(actor, kind, opts) (per-actor
+  override)   clear(summoner)   clearFor(actor)   get(actor) -> {kind, target, point, radius, anchor, version}
+  kindOf(actor)   anchorFor(actor) (summoner, or {position, alive, isOrderAnchor} for hold / stay)   leashFor(actor, def)
+  zoneFor(actor, out{x,z,r}) -> bool   inZone(actor, c)   focusOf(actor)   slotFor(actor, out) (formation slot: rings of
+  6 at 2.2 / 3.0 / 3.8 m behind the summoner, golden-angle circle around a hold point)   orderVersion()
+  follow (default) = the old behaviour; focus = that target at any range (reverts to follow when it is gone); hold / stay /
+  guard = only hostiles inside the zone (around the point / the summoner). set() pokes the summoner's creatures
+  (thinkT = 0, focus target assigned): the switch shows on the next frame.
+  allyAI.allyTarget(a, skip) (alias targetFor) is order-aware; keepPrey(a, c) = stillPrey unless a different focus was
+  ordered (committed attacks). Summon AIs use followTarget() = anchorFor(this), leash = leashFor(this, LEASH).
+```
+
 ## 12. Modes, UI, Net, WorldGen
 ```
 modes.start(id, opts) ids: 'title' 'sandbox' 'pve' 'duel' 'online'   modes.current {id, ...}  modes.update(dt)

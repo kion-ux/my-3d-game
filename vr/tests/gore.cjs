@@ -345,7 +345,8 @@ async function bloodPart() {
       g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
       const pos = cam.clone().addScaledVector(dir, 1.9); pos.y = g.terrain.heightAt(pos.x, pos.z);
       gb.clearArea(pos);
-      const rv = g.actors.spawn('rival', pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5 });
+      const side = new T.Vector3(-dir.z, 0, dir.x);
+      const rv = g.actors.spawn('rival', pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5, yaw: Math.atan2(-side.x, -side.z) });
       rv.setPassive?.(true); rv.passive = true;
       for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded); i++) { G.step(2); await new Promise((res) => setTimeout(res, 50)); }
       G.step(20);
@@ -354,7 +355,7 @@ async function bloodPart() {
       const nn = s2.center.clone().sub(s.center).normalize();
       gb.pulses = 0;
       const res = rv.onCut(new T.Plane().setFromNormalAndCoplanarPoint(nn, s.center), g.player, { center: s.center.clone(), radius: 0.15 });
-      G.step(46, 1 / 72, false); G.step(1);
+      G.step(53, 1 / 72, false); G.step(1);
       return { res, alive: rv.alive, emitters: gb.stats().emitters, pulses: gb.pulses, blood: gb.stats().blood };
     });
     console.log('stump', JSON.stringify(stump));
@@ -475,9 +476,10 @@ async function bloodPart() {
     const meat = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE;
       g.gore.clear('all'); g.actors.clear?.();
+      G.step(72 * 4, 1 / 72, false);                       // let the bomber blast / smoke die out before the shot
       const cam = new T.Vector3(), dir = new T.Vector3(); g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
       const side = new T.Vector3(-dir.z, 0, dir.x);
-      const p = cam.clone().addScaledVector(dir, 1.6); p.y = g.terrain.heightAt(p.x, p.z) + 0.35;
+      const p = cam.clone().addScaledVector(dir, 1.15); p.y = g.terrain.heightAt(p.x, p.z) + 0.35;
       window.__gb.clearArea(p);
       const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), dir.clone().negate());
       const fl = g.pieces.spawnBox({ pos: p.clone().addScaledVector(side, -0.25), quat: q, size: new T.Vector3(0.36, 0.5, 0.36), material: 'flesh', static: true });
@@ -485,7 +487,7 @@ async function bloodPart() {
       // cut the flesh block with a plane facing the camera, push the front half away
       const n = dir.clone().negate();
       const cut = g.pieces.slicePiece(fl, new T.Plane().setFromNormalAndCoplanarPoint(n, fl.position.clone()), { separation: 0 });
-      g.rig.flat.pitch = -0.35;
+      g.rig.flat.pitch = -0.5;
       G.step(2);
       let front = null; g.pieces.forEachInSphere(fl.position, 0.6, (pc) => { if (pc.material?.name === 'flesh' || pc.material?.pattern === 28) { if (!front || pc.position.dot(n) > front.position.dot(n)) front = pc; } });
       if (front) g.pieces.remove(front);

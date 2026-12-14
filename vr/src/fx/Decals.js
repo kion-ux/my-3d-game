@@ -286,7 +286,7 @@ export class Decals {
     _x.crossVectors(_y, _z).normalize();
     const rot = opts.rot || 0;
     if (rot) { const c = Math.cos(rot), s = Math.sin(rot); _p.copy(_x).multiplyScalar(c).addScaledVector(_y, s); _y.multiplyScalar(c).addScaledVector(_x, -s); _x.copy(_p); }
-    const lift = 0.004 + (this.counts[gi] % 8) * 0.0007;                    // small stagger against coplanar fighting
+    const lift = (opts.lift ?? 0.004) + (this.counts[gi] % 8) * 0.0007;     // small stagger against coplanar fighting; walls/pieces lift more (collider vs mesh)
     _m.makeBasis(_x, _y, _z).setPosition(pos.x + _z.x * lift, pos.y + _z.y * lift, pos.z + _z.z * lift);
     _m.toArray(this.mat, r * 16);
     // render data

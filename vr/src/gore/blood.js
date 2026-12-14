@@ -27,7 +27,7 @@ export const BLOOD = {
   colors: { red: 0x6a0707, ichor: 0x8a9426 },
   decalColors: { red: 0x5c0606, ichor: 0x6f7a1c },
   burst: [8, 14], burstSpread: 50 / 180, burstSpeed: [1.5, 3.5],
-  spray: [7, 11], spraySpread: 10 / 180, spraySpeed: [3, 4.5], pulseHz: 1.6, pulseDecay: 2.5,
+  spray: [10, 16], sprayStretch: 0.055, spraySpread: 10 / 180, spraySpeed: [3, 4.5], pulseHz: 1.6, pulseDecay: 2.5,
   venousRate: 6, venousLife: 6,
   arterial: { standard: 5, max: 9 }, dripAfter: 10, dripRate: 1,
   splatLife: { standard: 45, max: 90 }, poolLife: { standard: 60, max: 120 }, dripDecalLife: 30, wetT: 20,
@@ -266,14 +266,14 @@ export class Blood {
 
   // ------------------------------------------------------------------ particles
   /** Emits up to n budgeted drops. Returns the number emitted. */
-  _drops(pos, n, dir, spread, s0, s1, kind, sizeMul = 1) {
+  _drops(pos, n, dir, spread, s0, s1, kind, sizeMul = 1, stretch = 0.03) {
     const ps = this.game.particles;
     if (!ps || ps.__null || !ps.emit) return 0;
     const k = this.bucket.take(n);
     if (k < n) this.counters.denied += n - k;
     if (k <= 0) return 0;
     const o = this._emitOpts;
-    o.dir.copy(dir || UP); o.spread = spread; o.speed[0] = s0; o.speed[1] = s1;
+    o.dir.copy(dir || UP); o.spread = spread; o.speed[0] = s0; o.speed[1] = s1; o.stretch = stretch;
     o.color = kind === 1 ? BLOOD.colors.ichor : BLOOD.colors.red;
     o.colorEnd = kind === 1 ? 0x4c5a10 : 0x3a0404;
     o.size = sizeMul !== 1 ? (this._sz || (this._sz = [0, 0])) : null;
@@ -334,12 +334,12 @@ export class Blood {
       const r = (0.07 + Math.random() * 0.07) * Math.sqrt(amount);
       if (_n.y < 0.3) {
         // wall: elongated splat along the spray + a drip that runs down 0.25 m in 4 s
-        this.splat(_v, _n, r, kind ? 'ichor' : 'red', { cell: 'blood_splat_b', dir: _d, aspect: 1.35, host });
+        this.splat(_v, _n, r, kind ? 'ichor' : 'red', { cell: 'blood_splat_b', dir: _d, aspect: 1.35, host, lift: 0.02 });
         const rd = 0.045, asp = 3.2;
         _o.copy(_v).addScaledVector(UP, -rd * asp * 0.85);
-        this.splat(_o, _n, rd, kind ? 'ichor' : 'red', { cell: 'blood_drip', dir: UP, aspect: asp, growT: 4, grow0: 0.15, life: BLOOD.dripDecalLife, host });
+        this.splat(_o, _n, rd, kind ? 'ichor' : 'red', { cell: 'blood_drip', dir: UP, aspect: asp, growT: 4, grow0: 0.15, life: BLOOD.dripDecalLife, host, lift: 0.02 });
       } else {
-        this.splat(_v, _n, r * 1.15, kind ? 'ichor' : 'red', { cell: 'blood_splat_b', dir: _d, aspect: 1.5, host, ground: isTerrain });
+        this.splat(_v, _n, r * 1.15, kind ? 'ichor' : 'red', { cell: 'blood_splat_b', dir: _d, aspect: 1.5, host, ground: isTerrain, lift: isTerrain ? 0.004 : 0.02 });
       }
     }
   }
@@ -371,7 +371,7 @@ export class Blood {
     o.life = opts?.life ?? (this._max ? BLOOD.splatLife.max : BLOOD.splatLife.standard);
     o.fade = 3; o.grow0 = opts?.grow0 ?? 0.55; o.growT = opts?.growT ?? 0.18; o.wetT = BLOOD.wetT;
     o.host = opts?.host ?? null; o.ground = !!opts?.ground; o.quota = Math.max(1, quota - D.count('bloodpool')); o.maxCover = opts?.maxCover ?? BLOOD.maxCover;
-    o.alpha = opts?.alpha ?? 0.96;
+    o.alpha = opts?.alpha ?? 0.96; o.lift = opts?.lift ?? 0.004;
     const h = D.add(opts?.cell || 'blood_splat_a', point, normal, o);
     if (h >= 0) this.counters.splats++;
     return h;
@@ -514,7 +514,7 @@ export class Blood {
     const kd = this.bank.kind[s];
     if (mode === 0) {
       const k = 0.55 + 0.45 * amp;
-      this._drops(_v, count, _d, BLOOD.spraySpread, BLOOD.spraySpeed[0] * k, BLOOD.spraySpeed[1] * k, kd);
+      this._drops(_v, count, _d, BLOOD.spraySpread, BLOOD.spraySpeed[0] * k, BLOOD.spraySpeed[1] * k, kd, 1, BLOOD.sprayStretch);
       // what a pulse spills ends up in the pool under the source (merges with the cut's pool)
       if (this.cfg.pool) { _e.copy(_v); this.pool(_e, BLOOD.pulseLitres * amp, kd ? 'ichor' : 'red'); }
     } else {

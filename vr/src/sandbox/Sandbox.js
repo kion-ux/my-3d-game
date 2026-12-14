@@ -271,6 +271,12 @@ export class Sandbox {
       if (c.pickups) out.pickups++;
       if (c.targets) out.targets++;
     }
+    for (let i = 0; i < this._queue.length; i++) {      // units of a formation that have not appeared yet
+      const c = this._queue[i].entry.cost;
+      if (c.actors) { out.actors++; if (c.fighters) out.fighters++; if (c.bosses) out.bosses++; }
+      if (c.pickups) out.pickups++;
+      if (c.targets) out.targets++;
+    }
     return out;
   }
 

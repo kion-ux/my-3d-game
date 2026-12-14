@@ -102,6 +102,7 @@ const fakeGame = () => ({
     ['katana', { id: 'katana', kind: 'weapon', category: 'blade', name: '刀', glyph: '刀' }],
     ['bomb', { id: 'bomb', kind: 'item', category: 'bomb', name: '爆弾' }],
     ['secret', { id: 'secret', kind: 'spell', hidden: true, name: 'x' }],
+    ['hatchet', { id: 'hatchet', kind: 'weapon', category: 'axe', name: '手斧' }],
   ]) },
 });
 const BP = {
@@ -131,6 +132,8 @@ test('mirrors: actors, blueprints, arsenal, rivals', () => {
   assert.equal(get('mymod:actor.beast').ns, 'mymod'); assert.equal(get('mymod:actor.beast').glyph, '獣');
   assert.equal(get('core:bp.house').sub, 'structure'); assert.equal(get('core:bp.tree').sub, 'nature'); assert.equal(get('core:bp.crates').sub, 'prop');
   assert.ok(Math.abs(get('core:bp.house').footprint.sx - 2 * (6.6 / 2 + 1)) < 1e-9, 'house footprint from the prepared pad');
+  assert.equal(get('core:arm.hatchet').sub, 'axe', 'new weapon kinds get their own sub-tab');
+  assert.ok(r.categories().find((c) => c.id === 'weapon').subs.some((s) => s.id === 'axe' && s.name === '斧'));
   assert.equal(get('core:arm.katana').sub, 'blade'); assert.equal(get('core:arm.fireball').sub, 'spell'); assert.equal(get('core:arm.bomb').sub, 'item');
   assert.equal(get('core:rival.r1').sub, 'named'); assert.equal(get('core:rival.r1').rivalId, 'r1');
   // idempotent: a second sync changes nothing

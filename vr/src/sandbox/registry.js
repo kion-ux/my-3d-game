@@ -22,7 +22,7 @@
 import { SBX } from './tune.js';
 
 const ID_RE = /^[a-z0-9_.-]+:[a-z0-9_.:-]+$/;
-const MAX_CATS = 8, MAX_SUBS = 12;   // the weapon category alone has 11 core subs
+const MAX_CATS = 8, MAX_SUBS = 16;   // the weapon category alone has 15 core subs (12 weapon kinds + item / tool / spell)
 const USES = ['count', 'team', 'ai', 'hp', 'level', 'elite', 'scale', 'respawn', 'formation'];
 const ELITES = ['burning', 'freezing', 'shocking', 'armored', 'splitting'];
 const EMPTY = Object.freeze([]);

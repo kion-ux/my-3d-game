@@ -7,7 +7,7 @@
 // (namespaced ids: a type 'mymod:beast' becomes 'mymod:actor.beast'). Optional def.sandbox = { sub, glyph, desc,
 // hidden } on an actor class def refines its card.
 import * as THREE from 'three';
-import { S, SPAWN_ENEMIES, SPAWN_STRUCTURES } from '../../ui/strings.js';
+import { S, SPAWN_ENEMIES, SPAWN_STRUCTURES, CATEGORY_LABELS } from '../../ui/strings.js';
 import { SBX } from '../tune.js';
 
 const T = S.sbx;
@@ -160,7 +160,14 @@ function mirrorArsenal(reg, game, seen) {
     if (!def || def.hidden || !def.kind) return;
     const kind = def.kind;
     if (kind !== 'weapon' && kind !== 'item' && kind !== 'tool' && kind !== 'spell') return;
-    const sub = kind === 'weapon' ? (WEAPON_SUBS.includes(def.category) ? def.category : 'blade') : kind;
+    let sub = kind;
+    if (kind === 'weapon') {
+      sub = typeof def.category === 'string' && /^[a-z0-9_]{2,20}$/.test(def.category) ? def.category : 'blade';
+      // weapon kinds added by the arsenal expansion / mods get their own sub-tab (named by CATEGORY_LABELS)
+      if (!WEAPON_SUBS.includes(sub) && !reg.categories().find((c) => c.id === 'weapon')?.subs.some((x) => x.id === sub)) {
+        if (!reg.registerSub('weapon', { id: sub, name: CATEGORY_LABELS?.[sub] || sub, order: 75 })) sub = 'blade';
+      }
+    }
     const [ns, name] = nsOf(String(id));
     mirror(reg, seen, {
       id: `${ns}:arm.${safeId(name)}`, cat: 'weapon', sub, name: def.name || id, glyph: def.glyph || String(def.name || id).charAt(0),

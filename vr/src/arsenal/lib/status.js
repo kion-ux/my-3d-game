@@ -14,6 +14,7 @@
 // CAPS (players = the local player and remote players): root <= 1.2 s, daze <= 0.6 s, stasis <= 1.2 s, slow amount
 //   <= 0.5 (speed never below 50 %). Every status <= 12 s. Actors with a finite def.stunMax (bosses): root / daze /
 //   stasis <= stunMax (default 1 s) and, when def.stunImmune > 0, immune to those three for stunImmune s afterwards.
+//   Actors with def.pvpCaps (the Rival mage, an AI duel opponent) get the player caps instead.
 // EFFECTS (applied every frame by the spell runtime, nothing to do in content):
 //   slow (amount 0..0.9)  actors: their time scale x (1 - amount) (walk, attacks, think rate; see timefx.js);
 //                         players: motion speedScale x (1 - amount), jumpScale x (1 - 0.6 amount)
@@ -53,7 +54,7 @@ export function capStatus(c, kind, seconds, amount, now = 0, out = [0, 0]) {
   if (!(seconds > 0)) return null;
   let s = Math.min(seconds, MAX_SECONDS), a = amount;
   if (kind === 'slow') a = Math.max(0, Math.min(0.9, a));
-  if (isPlayerLike(c)) {
+  if (isPlayerLike(c) || c?.def?.pvpCaps) {   // def.pvpCaps: AI duel opponents (Rival) get the player caps
     if (kind === 'slow') a = Math.min(a, PVP_CAP.slow);
     else if (PVP_CAP[kind] !== undefined) s = Math.min(s, PVP_CAP[kind]);
   } else if (CC[kind] && c && c.def && Number.isFinite(c.def.stunMax)) {

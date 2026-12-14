@@ -147,8 +147,8 @@ H.run('spell-helpers', async () => {
       H.assert(Math.abs(r.mark[1] - r.mark[0] * 1.1) < 0.6, `mark: +10 % damage (${r.mark.map((x) => x.toFixed(2))})`);
       H.assert(r.float > 0.6, `float lifts the golem (${r.float.toFixed(2)} m)`);
       H.assert(r.beforeDeath >= 1 && r.afterDeath.withered === 0 && r.afterDeath.magnet === 0, 'statuses end on death');
-      H.assert(r.rivalRoot <= 12 && r.rivalMoved < 0.2, `rooted rival stays (${r.rivalMoved.toFixed(2)} m)`);
-      H.assert(r.rivalDaze.st > 0 && r.rivalDaze.stagger > 0, 'rival dazed');
+      H.assert(r.rivalRoot <= 1.2 + 1e-6 && r.rivalMoved < 0.2, `rooted rival (PvP cap 1.2 s: ${r.rivalRoot}) stays (${r.rivalMoved.toFixed(2)} m)`);
+      H.assert(r.rivalDaze.st > 0 && r.rivalDaze.st <= 0.6 + 1e-6 && r.rivalDaze.stagger > 0, 'rival dazed (PvP cap 0.6 s)');
       H.assert(Math.abs(r.rivalScale - 0.5) < 1e-6, 'rival slowed');
       H.assert(r.rivalEnd.root === 0 && r.rivalEnd.daze === 0 && r.rivalEnd.slow === 0 && r.rivalEnd.scale === 1, 'rival statuses expire');
       await errs('status-actors');
@@ -157,8 +157,9 @@ H.run('spell-helpers', async () => {
       const q = await t.eval(() => {
         const { g, G, L } = SH, p = g.player, out = {};
         SH.clear();
-        G.teleport(0, null, 0, 0); G.step(20);
-        const run = (n) => { const p0 = p.position.clone(); G.press('KeyW'); G.step(n); G.press('KeyW', false); G.step(6); return SH.flat(p.position, p0); };
+        G.teleport(0, null, 0, Math.PI); G.step(20);
+        const run = (n) => { G.teleport(0, null, 0, Math.PI); G.step(4); const p0 = p.position.clone();   // walk +Z: the sandbox has a prop 1.7 m north of the origin
+        G.press('KeyW'); G.step(n); G.press('KeyW', false); G.step(6); return SH.flat(p.position, p0); };
         out.base = run(60);
         L.st.applyStatus(g, p, 'slow', 3, 0.9, null);
         out.slowAmt = L.st.statusAmount(p, 'slow');

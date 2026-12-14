@@ -48,6 +48,7 @@ export class Rival extends Actor {
     team: 'rival', thinkHz: 8, sight: 90, rise: 0, grabbable: false, glow: 0xff7a5a, aim: 0.72,
     hitBurst: 'bloodless', hitSound: 'hurt', deathSound: null,
     stunImmune: 1.5,
+    pvpCaps: true,   // spell statuses (src/arsenal/lib/status.js): same caps as a human player (root 1.2 s, daze 0.6 s ...)
   };
 
   static prepare(lib) {

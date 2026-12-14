@@ -303,7 +303,7 @@ export class Actor {
         if (this.thinkT <= 0) { const iv = 1 / this.def.thinkHz; this.thinkT += iv * (0.85 + Math.random() * 0.3); this.think(iv); }
         this.act(dt);
       } else { this.wishX = this.wishY = this.wishZ = 0; }
-      if (st.root > 0) { this.wishX = this.wishZ = 0; if (this.def.flying) this.wishY = 0; }   // spell status root: no steering
+      if (st.root > 0) { this.wishX = this.wishZ = this.mvx = this.mvz = 0; if (this.def.flying) this.wishY = 0; }   // spell status root: no steering, own momentum stops (knockback still moves it)
       if (wfx === 1 && this.alive) this._pinWish();
       if (!this.alive) return;
       if (this.def.fixed) this._moveFixed(dt);

@@ -17,3 +17,7 @@ export * from './stroke.js';    // H1 classifyStroke / traceGesture / projectStr
 export * from './charge.js';    // H6 twoHandCharge (+ pure chargeStep)
 export * from './query.js';     // H5 forEachPiece / forEachProjectile / metalOf / MATERIAL_PITCH
 export * from './rhythm.js';    // beatClock
+export * from './status.js';    // H3 applyStatus / hasStatus / clearStatus (+ PVP_CAP)
+export * from './timefx.js';    // H7 setTimeScale / freeze / setCooldownRate / pieceHistory
+export * from './zones.js';     // H2 zone / zonesAt
+export * from './tether.js';    // H4 tether / tetherRef / cutTethers

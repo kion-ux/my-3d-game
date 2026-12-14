@@ -7,6 +7,13 @@ import {
   classifyStroke, strokeResult, resample, simplifyPoly, polygonArea, convexHull2D, selfIntersects, triangulate, convexParts,
   encodePts, decodePts,
 } from '../../src/arsenal/lib/stroke.js';
+import * as THREE from 'three';
+import { rt } from '../../src/arsenal/lib/spellrt.js';
+import { applyStatus, hasStatus, statusLeft, statusAmount, clearStatus, capStatus, PVP_CAP, statusCount } from '../../src/arsenal/lib/status.js';
+import { setTimeScale, freeze, stored, setCooldownRate, timeScaleOf, timeCount } from '../../src/arsenal/lib/timefx.js';
+import { zone, zonesAt, zoneCount, inZone, ZONE_CAP } from '../../src/arsenal/lib/zones.js';
+import { tether, tetherRef, cutTethers, tetherCount, TETHER_CAP } from '../../src/arsenal/lib/tether.js';
+import { PieceHistory, HISTORY } from '../../src/destruct/PieceHistory.js';
 import { beatClock } from '../../src/arsenal/lib/rhythm.js';
 import { chargeState, chargeStart, chargeStep, chargeEvents, CHARGE_DEFAULTS } from '../../src/arsenal/lib/charge.js';
 import { MATERIAL_PITCH, pitchOf, pitchMatch, metalOf, matchMaterial, forEachPiece, forEachProjectile } from '../../src/arsenal/lib/query.js';
@@ -255,6 +262,229 @@ test('forEachPiece / forEachProjectile with stub systems: filters, max, stop, ne
   assert.equal(forEachProjectile(game, { x: 0, y: 0, z: 0 }, 9, () => {}, { parked: true }), 3);
 });
 
-// @@ENGINE@@
+
+// ---------------------------------------------------------------------------------------------- engine layer (stub game)
+function stubGame() {
+  const handlers = {};
+  const effects = [];
+  const g = {
+    time: { now: 0 }, errors: [],
+    events: { on(n, f) { (handlers[n] = handlers[n] || []).push(f); }, emit(n, e) { for (const f of handlers[n] || []) f(e); } },
+    spells: { effects: { add(e) { effects.push(e); return e; } }, casters: [] },
+    reportError(where, e) { g.errors.push(where + ': ' + e.message); },
+    isHostile: (a, b) => a !== b && a.team !== b.team,
+    actors: { list: [] },
+    _effects: effects,
+  };
+  g.combatants = () => [g.player, ...g.actors.list].filter((c) => c && c.alive);
+  g.step = (dt, n = 1) => { for (let i = 0; i < n; i++) { g.time.now += dt; for (const e of effects.slice()) e.update(dt); } };
+  return g;
+}
+function stubActor(g, opts = {}) {
+  const a = {
+    kind: 'actor', game: g, alive: true, team: opts.team || 'enemy', def: { name: 'x', stunMax: Infinity, ...(opts.def || {}) },
+    position: new THREE.Vector3(...(opts.pos || [0, 0, 0])), center: new THREE.Vector3(...(opts.pos || [0, 1, 0])), radius: 0.4,
+    status: { burn: 0, frozen: 0, shock: 0, wet: 0 }, extVel: new THREE.Vector3(), stagger: 0, timeScale: 1, _stasis: null, hp: 100,
+    damaged: [], impulses: [],
+    damage(amount, type, source) { if (this._stasis) { this._stasis.hit(amount, type, source, null); return 0; } this.hp -= amount; this.damaged.push([amount, type]); g.events.emit('damage', { target: this, amount, type, source }); return amount; },
+    applyImpulse(v) { if (this._stasis) { this._stasis.push(v); return; } this.impulses.push(v.clone()); },
+    heal(n) { this.hp += n; },
+  };
+  if (opts.attack) { a.attack = { tel: [{ kill() { a.telKilled = true; } }] }; a.interrupt = function () { for (const t of this.attack.tel) t.kill(); this.attack = null; }; }
+  g.actors.list.push(a);
+  return a;
+}
+function stubPlayer(g) {
+  const p = {
+    kind: 'player', game: g, alive: true, team: 'player', position: new THREE.Vector3(5, 0, 0), center: new THREE.Vector3(5, 1, 0), radius: 0.3,
+    status: { burn: 0, frozen: 0, shock: 0, wet: 0 }, vignette: 0,
+    motion: { gravityScale: 1, maxFall: 40, speedScale: 1, jumpScale: 1, airControl: 1, airJumps: 0, noFallDamage: false },
+    resetMotion() { Object.assign(this.motion, { gravityScale: 1, speedScale: 1, jumpScale: 1 }); this.vignette = 0; },
+    addVelocity(v) { (this.vels || (this.vels = [])).push(v.clone()); },
+  };
+  g.player = p;
+  return p;
+}
+
+test('capStatus: PvP caps, 12 s max, boss caps + immunity', () => {
+  const pl = { kind: 'player' }, rem = { kind: 'remote' }, act = { kind: 'actor', def: { stunMax: Infinity } }, boss = { kind: 'actor', def: { stunMax: 1.5, stunImmune: 2 } };
+  assert.deepEqual(capStatus(pl, 'root', 3, 1), [PVP_CAP.root, 1]);
+  assert.deepEqual(capStatus(rem, 'daze', 3, 1), [0.6, 1]);
+  assert.deepEqual(capStatus(pl, 'stasis', 5, 1), [1.2, 1]);
+  assert.deepEqual(capStatus(pl, 'slow', 4, 0.85), [4, 0.5]);
+  assert.deepEqual(capStatus(act, 'root', 30, 1), [12, 1]);
+  assert.deepEqual(capStatus(act, 'slow', 2, 1.5), [2, 0.9]);
+  assert.deepEqual(capStatus(boss, 'root', 3, 1), [1, 1]);
+  assert.equal(capStatus({ ...boss, _ccImmune: 5 }, 'daze', 1, 1, 4), null);
+  assert.deepEqual(capStatus({ ...boss, _ccImmune: 5 }, 'slow', 1, 0.5, 4), [1, 0.5]);
+  assert.equal(capStatus(act, 'root', 0, 1), null);
+});
+
+test('applyStatus: actor + player effects, expiry, events, puppets / remote, cleanup on death / respawn / mode', () => {
+  const g = stubGame(), a = stubActor(g, { attack: true }), p = stubPlayer(g);
+  const ev = []; g.events.on('status:apply', (e) => ev.push(['+', e.kind])); g.events.on('status:end', (e) => ev.push(['-', e.kind, e.reason]));
+  assert.equal(applyStatus(g, a, 'slow', 1, 0.5), 1);
+  assert.ok(hasStatus(a, 'slow')); near(statusAmount(a, 'slow'), 0.5);
+  g.step(0.1);
+  near(a.timeScale, 0.5);                                  // slow -> actor time scale
+  applyStatus(g, a, 'daze', 0.5);
+  assert.ok(a.stagger >= 0.5); assert.ok(a.telKilled); assert.equal(a.attack, null);
+  applyStatus(g, p, 'root', 5);
+  near(statusLeft(p, 'root'), 1.2);                        // PvP cap
+  p.resetMotion(); g.step(0.1); assert.equal(p.motion.speedScale, 0); assert.equal(p.motion.jumpScale, 0);
+  g.step(0.1, 12);                                         // > 1.2 s: root over, slow over
+  p.resetMotion(); g.step(0.1); assert.equal(p.motion.speedScale, 1);
+  assert.ok(!hasStatus(a, 'slow')); near(a.timeScale, 1);
+  applyStatus(g, p, 'slow', 3, 0.9); p.resetMotion(); g.step(0.05); near(p.motion.speedScale, 0.5);   // slow capped at 50 %
+  applyStatus(g, p, 'blind', 2); p.resetMotion(); g.step(0.05); near(p.vignette, 0.8);
+  applyStatus(g, p, 'float', 2, 1); p.resetMotion(); g.step(0.05); near(p.motion.gravityScale, -0.4);
+  // puppet actors and dead targets are skipped; remote players get information only
+  const pup = stubActor(g); pup.puppet = true;
+  assert.equal(applyStatus(g, pup, 'root', 1), 0);
+  const rem = { kind: 'remote', alive: true, status: {}, position: new THREE.Vector3() };
+  assert.equal(applyStatus(g, rem, 'veil', 3), 3); assert.ok(hasStatus(rem, 'veil'));
+  // death / respawn / mode clear every status
+  applyStatus(g, a, 'mark', 5);
+  g.events.emit('kill', { target: a });
+  assert.ok(!hasStatus(a, 'mark'));
+  assert.ok(ev.some((e) => e[0] === '-' && e[1] === 'mark' && e[2] === 'death'));
+  g.events.emit('player:respawn', {});
+  assert.ok(!hasStatus(p, 'slow') && !hasStatus(p, 'blind'));
+  applyStatus(g, a, 'veil', 4); g.events.emit('mode:start', {});
+  assert.ok(!hasStatus(a, 'veil')); assert.equal(statusCount(g), 0);
+  assert.equal(applyStatus(g, a, 'nope', 1), 0); assert.equal(g.errors.length, 1); g.errors.length = 0;
+});
+
+test('mark amplifies damage taken, withered refunds damage dealt, clearStatus', () => {
+  const g = stubGame(), a = stubActor(g), b = stubActor(g, { team: 'player' });
+  applyStatus(g, a, 'mark', 4, 0.1);
+  a.damage(20, 'magic', b);
+  near(100 - a.hp, 22);
+  applyStatus(g, b, 'withered', 4);
+  const hp0 = a.hp; a.damage(10, 'cut', b);
+  near(hp0 - a.hp, 10 + 1 - 3, 1e-9);                     // +10 % mark (quiet extra hit), -30 % withered refund (of the 10)
+  clearStatus(a, 'mark'); assert.ok(!hasStatus(a, 'mark'));
+  clearStatus(b); assert.ok(!hasStatus(b, 'withered'));
+});
+
+test('time scale: actors / projectiles multiply + expire; freeze stores damage and releases the sum once', () => {
+  const g = stubGame(), a = stubActor(g);
+  setTimeScale(g, a, 0.5, 1, null, 'dome');
+  setTimeScale(g, a, 0.5, 2, null, 'dome');                // same key refreshes (no stacking)
+  setTimeScale(g, a, 0.8, 0.5);
+  g.step(0.1); near(a.timeScale, 0.4);
+  g.step(0.1, 5); near(a.timeScale, 0.5);                  // 0.8 entry over
+  g.step(0.1, 16); near(a.timeScale, 1); assert.equal(timeCount(g), 0);
+  const proj = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 3, age: 0, alive: true, seed: 0.42, timeScale: 1 };
+  setTimeScale(g, proj, 0.2, 1); g.step(0.05); near(timeScaleOf(proj), 0.2);
+  proj.seed = 0.77;                                         // pooled projectile reused by another shot: entry dropped
+  g.step(0.05); near(proj.timeScale, 1);
+  // freeze + accumulate
+  freeze(g, a, 2.5, { cap: 50 });
+  g.step(0.05); assert.equal(a.timeScale, 0);
+  a.damage(12, 'cut'); a.damage(20, 'fire'); a.damage(9, 'magic'); a.applyImpulse(new THREE.Vector3(0, 0, 100));
+  assert.equal(a.damaged.length, 0); near(stored(a).damage, 41);
+  g.step(0.1, 25);
+  assert.equal(a.timeScale, 1); assert.equal(a._stasis, null);
+  assert.equal(a.damaged.length, 1); near(a.damaged[0][0], 41, 1); assert.equal(a.damaged[0][1], 'fire');
+  assert.equal(a.impulses.length, 1); near(a.impulses[0].z, 100);
+  // cap
+  freeze(g, a, 1, { cap: 30 }); g.step(0.05); a.damage(80, 'impact'); g.step(0.1, 12);
+  near(a.damaged[1][0], 30);
+  // bosses: 1 s max
+  const boss = stubActor(g, { def: { stunMax: 1.4 } });
+  freeze(g, boss, 2.5); g.step(0.1, 11); assert.equal(boss.timeScale, 1);
+  // mode change drops the freeze without releasing (world reset)
+  freeze(g, a, 3); g.step(0.05); a.damage(10, 'cut'); g.events.emit('mode:end', {});
+  assert.equal(a.timeScale, 1); assert.equal(a.damaged.length, 2);
+  // players: freeze = stasis status (capped 1.2 s)
+  const p = stubPlayer(g); freeze(g, p, 5); near(statusLeft(p, 'stasis'), 1.2);
+});
+
+test('setCooldownRate multiplies and restores', () => {
+  const g = stubGame(), owner = { alive: true }, cs = { owner, cooldownRate: 1 };
+  g.spells.casters.push(cs);
+  setCooldownRate(g, owner, 1.25, 1, 'haste'); near(cs.cooldownRate, 1.25);
+  setCooldownRate(g, owner, 0.5, 2); near(cs.cooldownRate, 0.625);
+  g.step(0.1, 12); near(cs.cooldownRate, 0.5);
+  g.step(0.1, 10); near(cs.cooldownRate, 1);
+});
+
+test('zones: membership enter / tick / exit, who filter, caps, zonesAt, cleanup', () => {
+  const g = stubGame(), p = stubPlayer(g), a = stubActor(g, { pos: [0, 0, 0] }), b = stubActor(g, { pos: [10, 0, 0] });
+  const log = [];
+  const ctx = { game: g, owner: p, def: { id: 'tardy_dome' } };
+  const z = zone(ctx, { radius: 4, life: 2, tags: ['slow'], onEnter: (z, c) => log.push(['in', c]), onExit: (z, c) => log.push(['out', c]), onTick: (z, dt, m) => log.push(['tick', m.length]) });
+  assert.ok(z.has(a)); assert.ok(!z.has(b)); assert.ok(!z.has(p));   // p at x=5 > 4 + radius
+  b.position.set(2, 0, 0); g.step(0.1);
+  assert.ok(z.has(b));
+  a.position.set(30, 0, 0); g.step(0.1);
+  assert.ok(!z.has(a)); assert.ok(log.some((e) => e[0] === 'out' && e[1] === a));
+  assert.equal(zonesAt(g, new THREE.Vector3(1, 1, 0), 'slow'), z); assert.equal(zonesAt(g, new THREE.Vector3(1, 1, 0), 'light'), null);
+  assert.equal(zonesAt(g, new THREE.Vector3(1, 5, 0)), null);     // above the 3 m cylinder
+  assert.ok(inZone({ pos: new THREE.Vector3(), radius: 1, shape: 'sphere' }, new THREE.Vector3(0, 0.9, 0)));
+  // hostiles only
+  const z2 = zone(ctx, { key: 'k2', radius: 50, who: { owner: false, friends: false } });
+  assert.ok(z2.has(b) && !z2.has(p));
+  // global cap 8
+  for (let i = 0; i < 10; i++) zone(ctx, { key: 'many' + i, radius: 1 });
+  assert.equal(zoneCount(g), ZONE_CAP);
+  // per key cap
+  for (let i = 0; i < 6; i++) zone(ctx, { key: 'same', cap: 2, radius: 1 });
+  assert.equal(zoneCount(g, 'same'), 2);
+  g.events.emit('mode:start', {});
+  assert.equal(zoneCount(g), 0);
+  assert.ok(log.some((e) => e[0] === 'out' && e[1] === b));    // members exit on clear
+});
+
+test('tethers: pair pull + meet, leash, snap, gone, cut, ref, caps', () => {
+  const g = stubGame(), p = stubPlayer(g), a = stubActor(g, { pos: [0, 0, 0] });
+  a.center.set(0, 1, 0); p.center.set(4, 1, 0);
+  const ctx = { game: g, owner: p, def: { id: 'static_tether' }, authority: true };
+  let met = false, ticks = 0, endReason = null;
+  const t = tether(ctx, { a, b: p, pull: 4, life: 5, onMeet: () => { met = true; }, onTick: () => ticks++, onEnd: (t, r) => { endReason = r; } });
+  near(t.length, 4);
+  g.step(0.1);
+  assert.ok(a.extVel.x > 0); assert.ok(p.vels.length === 1 && p.vels[0].x < 0);
+  assert.ok(ticks >= 0);
+  a.center.set(3.6, 1, 0); g.step(0.1);
+  assert.ok(met); assert.equal(endReason, 'met');
+  // leash: b pulled back only beyond length
+  const t2 = tether(ctx, { a: [0, 1, 0], b: a, mode: 'leash', length: 5, pull: 4, life: 5 });
+  a.center.set(3, 1, 0); a.extVel.set(0, 0, 0); g.step(0.1); near(a.extVel.x, 0);
+  a.center.set(8, 1, 0); g.step(0.1); assert.ok(a.extVel.x < 0);
+  a.center.set(30, 1, 0); g.step(0.1); assert.ok(!t2.alive);                  // snapped (> 18 m)
+  const t3 = tether(ctx, { a: [0, 1, 0], b: a, mode: 'rope', length: 50, life: 5 });
+  a.alive = false; g.step(0.1); assert.ok(!t3.alive); a.alive = true;
+  const t4 = tether(ctx, { a: [0, 1, 0], b: [0, 1, 10], mode: 'rope', length: 50, life: 5 });
+  assert.equal(cutTethers(g, new THREE.Vector3(-1, 1, 5), new THREE.Vector3(1, 1, 5)), 1); assert.ok(!t4.alive);
+  const ref = tetherRef(a); assert.equal(ref.k, 'c');
+  const t5 = tether(ctx, { a: ref, b: tetherRef([1, 2, 3]), mode: 'rope', length: 99, life: 5 });
+  assert.equal(t5.a.obj, a); assert.equal(t5.b.kind, 'point');
+  for (let i = 0; i < 9; i++) tether(ctx, { key: 'x' + i, a: [0, 0, 0], b: [0, 0, 1], mode: 'rope', length: 9 });
+  assert.equal(tetherCount(g), TETHER_CAP);
+  g.events.emit('mode:end', {}); assert.equal(tetherCount(g), 0);
+});
+
+test('runtime: idle ticker does no work; PieceHistory ring records, interpolates and recycles', () => {
+  const g = stubGame();
+  const r = rt(g);
+  applyStatus(g, stubActor(g), 'mark', 0.05);
+  g.step(0.1, 3);
+  const f = r.frames; g.step(0.1, 10); assert.equal(r.frames, f);      // nothing active: no system ran
+  const h = new PieceHistory();
+  const pc = { id: 7, alive: true, static: true, position: new THREE.Vector3(0, 2, 0), quaternion: new THREE.Quaternion() };
+  h.track(pc, 0); pc.static = false;
+  for (let i = 1; i <= 20; i++) { pc.position.y = 2 - i * 0.1; h.step(i / HISTORY.HZ); }
+  const o = new THREE.Vector3(), q = new THREE.Quaternion();
+  assert.ok(h.sample(pc, 0, o, q)); near(o.y, 0, 1e-6);
+  assert.ok(h.sample(pc, 0.55, o, q)); near(o.y, 0.55, 1e-6);
+  assert.ok(h.sample(pc, 99, o, q)); near(o.y, 2, 1e-6);                 // clamped to the static pose
+  assert.equal(h.forEachNear(new THREE.Vector3(0, 0, 0), 1, () => {}), 1);
+  for (let i = 0; i < HISTORY.MAX + 4; i++) h.track({ id: 100 + i, alive: true, position: new THREE.Vector3(), quaternion: new THREE.Quaternion() }, 10 + i);
+  assert.equal(h.count, HISTORY.MAX); assert.ok(!h.has(pc));            // the oldest track was recycled
+  pc.alive = false; h.clear(); assert.equal(h.count, 0);
+});
+
 
 console.log(`\n${n} tests passed`);

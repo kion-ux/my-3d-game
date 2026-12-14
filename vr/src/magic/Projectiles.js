@@ -314,6 +314,7 @@ export class Projectiles {
     p.age = 0; p.travelled = 0; p.hits.length = 0; p.parked = false; p.stuck = false; p.homingTarget = null; p.homingT = 0;
     p.data = opts?.data ?? null; p.seed = Math.random(); p.lightT = 0; p.spinA = Math.random() * 6.28;
     p.trailHead = 0; p.trailCount = 0; p.wellPending = false;
+    p.timeScale = 1;                                         // spell time scale (src/arsenal/lib/timefx.js)
     if (p.style === 'orb' && p.mode === 3 && (p.emissive > 0.5)) p.mode = 1;
     this._accum[p.index] = 0;
     this._pushTrail(p);
@@ -352,12 +353,13 @@ export class Projectiles {
   clear() { for (let i = this.list.length - 1; i >= 0; i--) this._kill(this.list[i], i); }
 
   // ------------------------------------------------------------------ simulation (before the physics step)
-  update(dt) {
+  update(frameDt) {
     const t0 = performance.now();
     const g = this.game, wells = g.worldFX?.wells, grav = g.physics?.world?.gravity?.y ?? -9.81;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const p = this.list[i];
       if (!p.alive) { this._kill(p, i); continue; }
+      const dt = p.timeScale === 1 || p.timeScale === undefined ? frameDt : frameDt * p.timeScale;   // per-projectile time (timefx.js)
       p.age += dt;
       if (p.age > p.life) {
         if (p.well && !p.parked) { this._makeWell(p); continue; }

@@ -152,7 +152,7 @@ export class Actors {
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
       try {
-        if (a.alive) a.update(dt);
+        if (a.alive) { const k = a.timeScale; if (k === 1 || k === undefined) a.update(dt); else if (k > 0) a.update(dt * k); }   // k: spell time scale (timefx.js), 0 = frozen
         else if (a.updateDead(dt)) this._dead.push(a);
       } catch (e) {
         g.reportError(`actor ${a.type}`, e);

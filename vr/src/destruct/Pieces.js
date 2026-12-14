@@ -19,6 +19,7 @@ import { clamp, clamp01 } from '../core/math.js';
 import { makeMaterials } from './materials.js';
 import * as CV from './Convex.js';
 import { PieceRenderer } from './PieceRenderer.js';
+import { PieceHistory } from './PieceHistory.js';
 
 // ------------------------------------------------------------------ tunables
 const TUNE = {
@@ -53,6 +54,7 @@ const gkey = (ix, iz) => (ix + 4096) * 8192 + (iz + 4096);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _imp = new THREE.Vector3(), _q = new THREE.Quaternion();
 const _lv = { x: 0, y: 0, z: 0 }, _av = { x: 0, y: 0, z: 0 }, _rv = { x: 0, y: 0, z: 0 };
+const _lv0 = { x: 0, y: 0, z: 0 };   // zero velocity (setTimeFreeze)
 const _PA = new Float64Array(CV.MAX_POINTS * 3 * 2), _PB = new Float64Array(CV.MAX_POINTS * 3 * 2);
 const _AX = new Float64Array(256 * 3);
 const _off = [0, 0, 0];
@@ -117,6 +119,7 @@ export class Pieces {
     this.burning = new Set();
     this.structures = new Set();
     this.renderer = new PieceRenderer(game);
+    this.history = new PieceHistory();   // pose ring of recently collapsed pieces (rewind spells; lazy buffer)
     this._warm = new Set();
     this._frosty = new Set();
     this._grid = new Map();
@@ -415,6 +418,7 @@ export class Pieces {
   _convert(p, impulse, point) {
     if (!p.alive || !p.static) return;
     this._budget--;
+    this.history.track(p, this.game.time.now);   // its static pose = first history sample
     this._leaveStatic(p);
     if (p.rubble) this._rubble.delete(p);
     p.static = false; p.rubble = false; p.grounded = false;
@@ -1531,6 +1535,7 @@ export class Pieces {
       }
     }
     this._updateElements(dt);
+    if (this.history.count) this.history.step(now);
     // read back awake dynamic bodies
     const dyn = this.dyn, r = this.renderer, killY = WORLD.killY;
     let rubbleLeft = 8;
@@ -1550,7 +1555,7 @@ export class Pieces {
       if (b.isSleeping()) {
         p.sleepT += dt;
         if (p.sleepT > TUNE.rubbleAfter && rubbleLeft > 0 && !p.heldBy && !p.small && p.burning <= 0 && p.volume >= TUNE.rubbleMinVolume
-          && !(p.combatant && p.combatant.alive) && this._canRubble(p)) { this._toRubble(p); rubbleLeft--; }
+          && !(p.combatant && p.combatant.alive) && !p.timeFrozen && this._canRubble(p)) { this._toRubble(p); rubbleLeft--; }
         continue;
       }
       p.sleepT = 0;
@@ -1648,8 +1653,41 @@ export class Pieces {
 
   // ================================================================== misc API
   /** Remove every piece (sandbox reset). */
+  /**
+   * Spell time freeze (src/arsenal/lib/timefx.js): a DYNAMIC piece becomes kinematic in place (on = true) or dynamic
+   * again (on = false, woken). While frozen it never settles into rubble; callers may move it with
+   * body.setNextKinematicTranslation / Rotation (rewind). Returns false for static / dead pieces.
+   */
+  setTimeFreeze(p, on) {
+    if (!p || !p.alive || !p.body || p.static) return false;
+    const b = p.body;
+    if (on) {
+      if (p.timeFrozen) return true;
+      p.timeFrozen = true;
+      b.setLinvel(_lv0, false); b.setAngvel(_lv0, false);
+      b.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+    } else {
+      if (!p.timeFrozen) return true;
+      p.timeFrozen = false;
+      b.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      b.wakeUp();
+      p.sleepT = 0;
+    }
+    return true;
+  }
+
+  /** Dynamic piece -> static rubble in place now (rewind end, spells). False when it cannot (static / full batch). */
+  settle(p) {
+    if (!p || !p.alive || p.static || p.fading) return false;
+    if (p.timeFrozen) this.setTimeFreeze(p, false);
+    if (!this._canRubble(p)) return false;
+    this._toRubble(p);
+    return true;
+  }
+
   clearAll() {
     const ph = this.game.physics;
+    this.history.clear();
     for (const p of this.list) {
       p.alive = false;
       if (p.body) ph.removeBody(p.body);

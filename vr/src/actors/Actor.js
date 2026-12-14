@@ -109,6 +109,9 @@ export class Actor {
     this.dmgScale = (opts.damageScale ?? 1) * (1 + 0.15 * (this.level - 1)) * (this.scale < 1 ? 0.7 : 1);
     this.alive = true; this.invulnerable = false;
     this._aiPaused = false;           // sandbox freeze (aiPaused accessor below): no think / act / steering
+    // spell time scale + stasis (src/arsenal/lib/timefx.js / status.js): Actors.update calls update(dt x timeScale),
+    // 0 = frozen in time (not updated); _stasis (set while frozen by a spell) stores damage / impulses for one release
+    this.timeScale = 1; this._stasis = null;
     this._wfx = null; this.knocked = false;   // weapon effect timers (disarm / pin / bind / knockdown, see below)
     this.position = new THREE.Vector3().copy(pos);
     this.center = new THREE.Vector3();
@@ -220,6 +223,13 @@ export class Actor {
   }
   /** Hook: the AI freeze changed. */
   onAiPaused(on) {}
+  /** Spell daze (src/arsenal/lib/status.js): drop the running attack (this.attack, its telegraphs killed). */
+  interrupt() {
+    const a = this.attack;
+    if (!a) return;
+    if (Array.isArray(a.tel)) for (const tl of a.tel) tl?.kill?.();
+    this.attack = null;
+  }
 
   // ------------------------------------------------------------------ weapon effect timers (arsenal grips.js)
   /**
@@ -293,6 +303,7 @@ export class Actor {
         if (this.thinkT <= 0) { const iv = 1 / this.def.thinkHz; this.thinkT += iv * (0.85 + Math.random() * 0.3); this.think(iv); }
         this.act(dt);
       } else { this.wishX = this.wishY = this.wishZ = 0; }
+      if (st.root > 0) { this.wishX = this.wishZ = 0; if (this.def.flying) this.wishY = 0; }   // spell status root: no steering
       if (wfx === 1 && this.alive) this._pinWish();
       if (!this.alive) return;
       if (this.def.fixed) this._moveFixed(dt);
@@ -813,6 +824,7 @@ export class Actor {
     if (source && source.team && source.team === this.team && source !== this && !g.friendlyFire) return 0;
     if (type === 'impact' && point && this.sys.isShove(point, this)) return 0;   // walked into resting rubble
     if (this.puppet) return this._puppetHit(amount, type, source, point, dir, quiet);
+    if (this._stasis) { this._stasis.hit(amount, type, source, point); return 0; }   // frozen by a time spell: stored
     quiet = quiet || this._dot;
     const mul = this.def.dmgMul;
     if (mul && mul[type] !== undefined) amount *= mul[type];
@@ -890,6 +902,7 @@ export class Actor {
   /** Knockback impulse in kg*m/s. */
   applyImpulse(imp) {
     if (!this.alive || this.def.fixed || this.puppet || this._mounted) return;
+    if (this._stasis) { this._stasis.push(imp); return; }                 // frozen by a time spell: stored
     const inv = 1 / this.mass;
     this.extVel.x += imp.x * inv; this.extVel.z += imp.z * inv;
     const up = imp.y * inv;
@@ -1164,6 +1177,7 @@ export class Actor {
     for (const c of g.combatants()) {
       if (c === this || !c.alive || c.noTarget || !g.isHostile(this, c)) continue;
       let d = c.position.distanceToSquared(this.position);
+      if ((c.status && c.status.veil > 0 && d > 16) || (this.status.blind > 0 && d > 9)) continue;   // spell veil 4 m / blind 3 m
       if (c === this.target) d *= 0.6;
       if (d < bd) { bd = d; best = c; }
     }

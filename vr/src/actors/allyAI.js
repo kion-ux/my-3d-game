@@ -46,6 +46,7 @@ export function allyTarget(a, skip = null) {
       if (zx * zx + zz * zz > zr * zr) continue;
     }
     let d = c.position.distanceToSquared ? c.position.distanceToSquared(a.position) : dist2(c.position, a.position);
+    if ((c.status && c.status.veil > 0 && d > 16) || (a.status && a.status.blind > 0 && d > 9)) continue;   // spell veil 4 m / blind 3 m
     if (c === a.target) d *= 0.6;
     if (i >= list.length) d *= c.lure ?? 1;
     if (d < bd) { bd = d; best = c; }

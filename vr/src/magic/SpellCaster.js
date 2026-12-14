@@ -147,6 +147,7 @@ export class SpellCaster {
     this.fusionCtx.local = this.isLocal;
     this.fusion = null;                             // { def, t, cost } while armed
     this.lastCast = null;                           // last payload (debug/tests)
+    this.cooldownRate = 1;                          // cooldowns tick x this (spell time helpers: timefx.setCooldownRate)
   }
 
   get hands() { return this.provider.hands; }
@@ -193,7 +194,8 @@ export class SpellCaster {
 
   update(dt) {
     const g = this.game, hands = this.provider.hands;
-    const blocked = !this.enabled || !this.owner.alive || (this.isLocal && !!g.ui?.isMenuOpen?.());
+    const blocked = !this.enabled || !this.owner.alive || (this.isLocal && !!g.ui?.isMenuOpen?.())
+      || this.owner.timeScale === 0 || this.owner.status?.stasis > 0 || this.owner.status?.daze > 0;   // spell statuses (status.js)
     // input pre-pass (def.input): runs for BOTH hands before fusion detection and the trigger loop, so an entry can
     // claim (consume) a button of either hand this frame (e.g. rift: the other mouse button releases traced strokes)
     if (!blocked) {
@@ -209,7 +211,7 @@ export class SpellCaster {
       const side = SIDES[s], ctx = this.ctx[side];
       const hand = hands[side];
       ctx.hand = hand || null; ctx.otherHand = hands[OTHER[side]] || null;
-      if (this.cooldowns[side] > 0) this.cooldowns[side] = Math.max(0, this.cooldowns[side] - dt);
+      if (this.cooldowns[side] > 0) this.cooldowns[side] = Math.max(0, this.cooldowns[side] - dt * this.cooldownRate);
       if (!hand || hand.connected === false || blocked || this.owner.handDisabled?.[side] > 0) {   // handDisabled: severed arm
         if (ctx.active) this._cancel(ctx);
         ctx.pending = 0;

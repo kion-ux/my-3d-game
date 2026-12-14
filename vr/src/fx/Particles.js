@@ -53,8 +53,8 @@ const TYPE_DEFS = {
   water: { sys: SYS_ALPHA, shape: SHAPE.DROP, color: 0xd2ecfa, colorEnd: 0xa6d2ee, size: [0.06, 0.12], sizeEnd: 0.7, life: [0.5, 1.1], speed: [2, 6], gravity: 1, drag: 0.25, stretch: 0.04, ground: GR_DIE, alpha: 0.9, fadeOut: 0.7 },
   // gore blood (G5, design gore.md 2.9): dark opaque droplets, die on the ground and report the landing (onSplat).
   // life <= 1.2 s so the blood token bucket (refill after 1.2 s) bounds the live count exactly
-  blood: { sys: SYS_ALPHA, shape: SHAPE.BLOOD, color: 0x6a0707, colorEnd: 0x3a0404, size: [0.016, 0.034], sizeEnd: 0.9, life: [0.9, 1.2], speed: [1.5, 3.5], gravity: 1, drag: 0.35, stretch: 0.03, ground: GR_DIE, fadeOut: 0.85, splat: true },
-  ichor: { sys: SYS_ALPHA, shape: SHAPE.BLOOD, color: 0x9aa02a, colorEnd: 0x4c5a10, size: [0.016, 0.034], sizeEnd: 0.9, life: [0.9, 1.2], speed: [1.5, 3.5], gravity: 1, drag: 0.35, stretch: 0.03, ground: GR_DIE, fadeOut: 0.85, splat: true },
+  blood: { sys: SYS_ALPHA, shape: SHAPE.BLOOD, color: 0x6a0707, colorEnd: 0x3a0404, size: [0.022, 0.042], sizeEnd: 0.9, life: [0.9, 1.2], speed: [1.5, 3.5], gravity: 1, drag: 0.35, stretch: 0.03, ground: GR_DIE, fadeOut: 0.85, splat: true },
+  ichor: { sys: SYS_ALPHA, shape: SHAPE.BLOOD, color: 0x9aa02a, colorEnd: 0x4c5a10, size: [0.022, 0.042], sizeEnd: 0.9, life: [0.9, 1.2], speed: [1.5, 3.5], gravity: 1, drag: 0.35, stretch: 0.03, ground: GR_DIE, fadeOut: 0.85, splat: true },
   mist: { sys: SYS_ALPHA, shape: SHAPE.MIST, color: 0xeaf8ff, colorEnd: 0xcfeeff, size: [0.5, 0.9], sizeEnd: 2.2, curve: CV_GROW, life: [0.8, 1.5], speed: [0.2, 1.2], gravity: -0.02, drag: 2.2, wind: 0.6, alpha: 0.35, fadeIn: 0.15, fadeOut: 0.4, rotSpeed: 0.3 },
   chip: { sys: SYS_SOLID, color: 0x8d8780, size: [0.05, 0.11], life: [1.8, 3.0], speed: [3, 7], gravity: 1, drag: 0.1, bounce: 0.35, scale: [1, 0.75, 0.9] },
   clod: { sys: SYS_SOLID, color: 0x5e4330, size: [0.08, 0.17], life: [1.8, 3.0], speed: [3, 7], gravity: 1, drag: 0.1, bounce: 0.12, scale: [1, 0.85, 1] },

@@ -56,15 +56,15 @@ section('pools');
   check(PoolTable.target(10, 0.6) === 0.6 && PoolTable.target(10, 0.8) === 0.8, 'rMax standard / max');
   check(near(PoolTable.target(1, 0.6, 0.7), 0.252, 0.001), 'soak x0.7');
   const P = new PoolTable(14); P.limit = 6; P.rMax = 0.6;
-  const r1 = P.add(0, 0, 0, 0.3, 0, 60); const r2 = P.add(0.3, 0, 0.2, 0.4, 1, 60);
+  const r1 = { i: P.add(0, 0, 0, 0.3, 0, 60), fresh: P.fresh }; const r2 = { i: P.add(0.3, 0, 0.2, 0.4, 1, 60), fresh: P.fresh };
   check(r1.fresh && !r2.fresh && r2.i === r1.i && near(P.L[r1.i], 0.7, 1e-6), 'source within 0.5 m feeds the existing pool');
-  const r3 = P.add(2, 0, 0, 0.1, 2, 60); check(r3.fresh && r3.i !== r1.i, 'far source opens a new pool');
+  const r3 = { i: P.add(2, 0, 0, 0.1, 2, 60), fresh: P.fresh }; check(r3.fresh && r3.i !== r1.i, 'far source opens a new pool');
   let t = 0; while (t < 10) { P.grow(1 / 72); t += 1 / 72; }
   check(P.r[r1.i] >= 0.29 && P.r[r1.i] <= PoolTable.target(0.7, 0.6) + 1e-3, `grows to its target within 10 s (${P.r[r1.i].toFixed(3)})`);
   check(near(P.litresNear(0, 0, 0, 0.1), 0.7, 1e-5), 'litresNear');
   const Q = new PoolTable(14); Q.limit = 6; for (let k = 0; k < 10; k++) Q.add(10 + k * 3, 0, 0, 0.1, 3 + k, 60);
   check(Q.count === 6 && Q.born.filter((b, i) => Q.used[i]).every((b) => b >= 7), 'pool limit recycles the oldest');
-  const N = new PoolTable(4); N.limit = 4; check(N.add(0, 0, 0, 1, 0, 60, false) === null, 'no new pools when not allowed (perf guard)');
+  const N = new PoolTable(4); N.limit = 4; check(N.add(0, 0, 0, 1, 0, 60, false) === -1, 'no new pools when not allowed (perf guard)');
 }
 
 section('decal atlas + pool');
@@ -131,18 +131,31 @@ section('Blood module with a fake game');
   // emitters: at most caps.emitters
   for (let i = 0; i < 30; i++) gore.bleedFrom(null, new THREE.Vector3(i, 1, 0), new THREE.Vector3(0, 1, 0), { flow: 0.9 });
   check(gore.stats().emitters === gore.caps.emitters, `emitters capped (${gore.stats().emitters})`);
+  // a pool fed again from above keeps its decal (regression: a merge used to drop the handle)
+  {
+    gore.clear('blood');
+    const P = bl.pools;
+    const i = bl.pool(new THREE.Vector3(9, 0, 9), 0.4); const h = P.handle[i];
+    bl.pool(new THREE.Vector3(9.2, 1.5, 9), 0.3); bl.pool(new THREE.Vector3(9, 0.2, 9.1), 0.3);
+    for (let f = 0; f < 72 * 4; f++) gore.update(1 / 72);
+    check(i >= 0 && h >= 0 && P.handle[i] === h && bl.decals.alive(h) && P.vis[i] === 1 && P.count === 1, 'merged pool keeps its decal');
+    check(P.r[i] > 0.3 && Math.abs(bl.decals.rad[h % 4096] - P.r[i]) < 1e-6, `pool decal follows the radius (${P.r[i].toFixed(3)})`);
+    gore.clear('blood');
+  }
   // pools exist virtually at every level
   const pi = gore.pool(new THREE.Vector3(3, 0, 3), 0.5);
   check(gore.bloodNear(new THREE.Vector3(3, 0, 3), 0.5) >= 0.5, 'bloodNear');
   check(near(gore.consume(new THREE.Vector3(3, 0, 3), 0.5, 0.2), 0.2, 1e-6) && near(gore.bloodNear(new THREE.Vector3(3, 0, 3), 0.5), 0.3, 1e-5), 'consume');
   // no allocation per frame with emitters running
   if (global.gc) {
+    const realEmit = particles.emit; particles.emit = function (type, pos, n) { this.bloodCount += n; };   // the fake sink must not allocate
     for (let i = 0; i < 6; i++) gore.bleedFrom(null, new THREE.Vector3(i, 1, 0), new THREE.Vector3(0, 1, 0), { flow: 0.9, life: 1e6 });
     for (let i = 0; i < 2000; i++) gore.update(1 / 72);
     global.gc(); const h0 = process.memoryUsage().heapUsed;
     for (let i = 0; i < 10000; i++) gore.update(1 / 72);
     global.gc(); const dh = process.memoryUsage().heapUsed - h0;
     check(dh < 64 * 1024, `10,000 updates allocate nothing (heap delta ${(dh / 1024).toFixed(1)} KB)`);
+    particles.emit = realEmit;
   } else console.log('  (run with --expose-gc for the allocation check)');
   // clear
   gore.clear('blood');

@@ -148,26 +148,30 @@ export class PoolTable {
     }
     return best;
   }
-  /** Adds litres: feeds a near pool, else opens one (allowNew) recycling the oldest when `limit` are used. */
+  /**
+   * Adds litres: feeds a near pool, else opens one (allowNew) recycling the oldest when `limit` are used. Returns the
+   * slot or -1; this.fresh (a new pool) / this.recycled (an old pool was replaced) describe the last call (no allocation).
+   */
   add(x, y, z, litres, now, life, allowNew = true, soak = 1, kind = 0) {
     let i = this.near(x, y, z);
     if (i >= 0) {
       this.L[i] += litres;
       this.rT[i] = PoolTable.target(this.L[i], this.rMax, this.soak[i]);
-      return { i, fresh: false };
+      this.fresh = false; this.recycled = false;
+      return i;
     }
-    if (!allowNew || this.limit <= 0) return null;
+    if (!allowNew || this.limit <= 0) return -1;
     let live = 0, free = -1, old = -1, ob = Infinity;
     for (let k = 0; k < this.n; k++) {
       if (this.used[k]) { live++; if (this.born[k] < ob) { ob = this.born[k]; old = k; } } else if (free < 0) free = k;
     }
     i = live >= this.limit || free < 0 ? old : free;
-    if (i < 0) return null;
-    const recycled = !!this.used[i];
+    if (i < 0) return -1;
+    this.recycled = !!this.used[i]; this.fresh = true;
     this.used[i] = 1; this.x[i] = x; this.y[i] = y; this.z[i] = z; this.L[i] = litres; this.r[i] = 0.02;
     this.soak[i] = soak; this.rT[i] = PoolTable.target(litres, this.rMax, soak); this.born[i] = now; this.death[i] = now + life;
     this.kind[i] = kind; this.vis[i] = 0;
-    return { i, fresh: true, recycled };
+    return i;
   }
   /** Grows radii toward their targets; returns a bit mask-free count of pools whose radius changed visibly. */
   grow(dt) {
@@ -270,7 +274,7 @@ export class Blood {
     o.color = kind === 1 ? BLOOD.colors.ichor : BLOOD.colors.red;
     o.colorEnd = kind === 1 ? 0x4c5a10 : 0x3a0404;
     o.size = sizeMul !== 1 ? (this._sz || (this._sz = [0, 0])) : null;
-    if (o.size) { o.size[0] = 0.016 * sizeMul; o.size[1] = 0.034 * sizeMul; }
+    if (o.size) { o.size[0] = 0.022 * sizeMul; o.size[1] = 0.042 * sizeMul; }
     ps.emit(kind === 1 ? 'ichor' : 'blood', pos, k, o);
     this.counters.emitted += k;
     return k;
@@ -409,12 +413,12 @@ export class Blood {
     if (drawn) { surf = this._surface(point); if (surf === 0 || _n.y < 0.8) return -1; }
     else { _v.copy(point); _n.set(0, 1, 0); }
     const soak = surf === 1 ? this._soakAt(_v.x, _v.z) : 1;
-    const res = P.add(_v.x, _v.y, _v.z, litres, now, life, drawn ? !!this.caps.newPools : true, soak, kind === 'ichor' ? 1 : 0);
-    if (!res) return -1;
-    const i = res.i;
-    if (res.recycled && P.handle[i] >= 0) this.decals?.remove(P.handle[i]);
+    const i = P.add(_v.x, _v.y, _v.z, litres, now, life, drawn ? !!this.caps.newPools : true, soak, kind === 'ichor' ? 1 : 0);
+    if (i < 0) return -1;
+    if (!P.fresh) return i;                                  // merged into an existing pool (keeps its decal)
+    if (P.recycled && P.handle[i] >= 0) this.decals?.remove(P.handle[i]);
     P.handle[i] = -1;
-    if (drawn && res.fresh) {
+    if (drawn) {
       const D = this._decals();
       const o = this._popts || (this._popts = {});
       o.radius = Math.max(0.02, P.r[i]); o.aspect = 1; o.rot = Math.random() * 6.2832; o.dir = null;

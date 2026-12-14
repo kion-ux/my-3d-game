@@ -200,7 +200,7 @@ export class Decals {
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
     this.tex = tex;
     this.uTime = { value: 0 };
-    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x8a7a7a, shininess: 70, transparent: true, depthWrite: false,
+    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x4a3a3a, shininess: 90, transparent: true, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     mat.name = 'fx-decal';
     mat.onBeforeCompile = (sh) => {

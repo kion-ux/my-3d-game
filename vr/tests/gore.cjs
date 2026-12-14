@@ -295,11 +295,11 @@ async function bloodPart() {
         gb.pulses = 0;
         let maxBlood = 0, shotAt = null;
         for (let f = 0; f < 72 * secs; f++) {
-          G.step(1, 1 / 72, f === 26);
+          G.step(1, 1 / 72, f === 104);
           const st = gb.stats();
           maxBlood = Math.max(maxBlood, st.blood);
           if (f % 36 === 0) samples.push([+(f / 72).toFixed(2), st.blood, st.emitters, st.decals, st.pools, +st.litres.toFixed(2)]);
-          if (f === 26 && lv === 'standard') { shotAt = f; break; }
+          if (f === 104 && lv === 'standard') { shotAt = f; break; }
         }
         window.__gbState = { pos, lv, samples, maxBlood, res, hitDrops, f0: shotAt };
         return { lv, res, hitDrops, samples, maxBlood, shot: shotAt !== null };
@@ -309,7 +309,7 @@ async function bloodPart() {
         // continue the 10 s
         const r2 = await t.eval(() => {
           const G = window.__game, g = G.game, gb = window.__gb, S = window.__gbState;
-          for (let f = 27; f < 72 * 10; f++) {
+          for (let f = 105; f < 72 * 10; f++) {
             G.step(1, 1 / 72, f === 72 * 10 - 1);
             const st = gb.stats();
             S.maxBlood = Math.max(S.maxBlood, st.blood);

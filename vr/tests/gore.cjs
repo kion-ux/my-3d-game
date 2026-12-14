@@ -1056,6 +1056,51 @@ async function strikePart() {
     H.assert(!slots.kinds.includes(3), 'bruises are recycled first');
     H.assert(slots.stats === slots.n, 'gore.stats().wounds counts the slots');
 
+    // ------------------------------------------------------------ cost: no new draw calls; fragment cost with 6 wounds at 1.5 m
+    const cost = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      W.reset(); g.gore.clear('all'); W.equip('fireball');
+      const rv = await W.rival(1.5, 0.9);
+      for (let i = 0; i < 60 && rv.avatar.lod !== 0; i++) { W.step(3); await new Promise((res) => setTimeout(res, 50)); }
+      const av = rv.avatar, sph = new T.Sphere();
+      for (const [k, pt] of [['slash', 'chest'], ['stab', 'abdomen'], ['burn', 'upperArmR'], ['bruise', 'forearmL'], ['smear', 'handR'], ['slash', 'thighL']]) {
+        av.partBounds(pt, sph); const toCam = g.rig.head.clone().sub(sph.center).setY(0).normalize();
+        g.gore.wound(rv, k, sph.center.clone().addScaledVector(toCam, 0.05), new T.Vector3(0, 1, 0), 1.2);
+      }
+      av.partBounds('chest', sph); const d = sph.center.clone().sub(g.rig.head);
+      W.G.look(Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z)));
+      const gl = g.renderer.getContext(), U = av.uniforms.uWoundN, n6 = U.value;
+      const frame = () => { const t0 = performance.now(); W.G.step(1, 1 / 60, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - t0; };
+      for (let i = 0; i < 6; i++) frame();
+      const a = [], b = [];
+      let calls6 = 0, calls0 = 0;
+      for (let r = 0; r < 12; r++) {
+        U.value = n6; b.push(frame()); calls6 = g.renderer.info.render.calls;
+        U.value = 0; a.push(frame()); calls0 = g.renderer.info.render.calls;
+      }
+      U.value = n6;
+      const med = (x) => x.slice().sort((p, q) => p - q)[x.length >> 1];
+      return { n6, lod: av.lod, calls0, calls6, ms0: +med(a).toFixed(2), ms6: +med(b).toFixed(2), ratio: +(med(b) / med(a)).toFixed(3) };
+    });
+    console.log('cost', JSON.stringify(cost));
+    H.assert(cost.calls6 === cost.calls0, `wounds add no draw calls (${cost.calls0} -> ${cost.calls6})`);
+    H.assert(cost.ratio <= 1.1, `frame time with 6 wounds at 1.5 m (software rasteriser): x${cost.ratio} (target <= 1.04, asserted <= 1.10 for timer noise)`);
+
+    // ------------------------------------------------------------ remote replay: third peers see blood at the contact point
+    const rep = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      const kit = await import('/src/magic/kit.js');
+      g.gore.clear('all');
+      const rv = await W.rival(2.0, 0.9);
+      const sph = new T.Sphere(); rv.avatar.partBounds('upperArmL', sph);
+      const bc = g.gore.modules.blood.counters, e0 = bc.emitted || 0;
+      const fakeOwner = { position: new T.Vector3(), alive: true };
+      kit.meleeReplay({ game: g, owner: fakeOwner, authority: false }, sph.center.clone(), new T.Vector3(1, 0, 0), { damage: 10, dmgType: 'cut' });
+      return { drops: (bc.emitted || 0) - e0 };
+    });
+    console.log('replay', JSON.stringify(rep));
+    H.assert(rep.drops > 0, 'a replayed remote melee hit bleeds at the contact point');
+
     // ------------------------------------------------------------ screenshots: each wound kind on a living body
     // (rival r1: bare forearms and hands; r3: a coat -> cloth stains)
     const shots = [['slash', 'forearmR', 'r1'], ['stab', 'forearmL', 'r1'], ['burn', 'forearmR', 'r1'], ['bruise', 'forearmL', 'r1'], ['smear', 'handR', 'r1'], ['slash', 'chest', 'r3'], ['all', 'chest', 'r1']];

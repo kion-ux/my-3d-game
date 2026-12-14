@@ -904,6 +904,48 @@ ANAT_GLSL / anatomyMaterial() (src/char/avatar/materials.js, program 'flesh-anat
 - Recuts (`sever.cutAt`, also the finger-traced cut of trace.js) slice the stored anatomy again: true sections on every
   later cut; a spilled organ is re-cut into organ halves.
 
+### 16.6 Strikes and wounds (gore G6: `src/gore/strike.js`, `src/gore/wounds.js`, avatar shader)
+- `gore.contact(target, a, b, out) -> part | -1`: contact point of a blade segment a..b (world) written to `out` (the
+  touched part's capsule surface on a loaded human avatar, else the aim point). Call it BEFORE damaging: that hit's
+  `'damage'` event then adds no automatic wound.
+- `gore.strike(target, opts) -> { cut, lethal, parts, wound, point }` (reused object). opts: `kind 'slash'|'stab'|'blunt'`,
+  `a, b` (blade now), `pa, pb`, `dir` (unit travel), `speed` (m/s), `axis` (blade, base -> tip), `flat` (blade flat normal or
+  null), `edge` (0..1 when no flat), `sharp`, `damage` (applied amount), `owner`, `authority`, `model` (held mesh, blood),
+  optional `point`/`part` (from contact), `assist` (desktop / AI: no speed threshold), `thrust`, `practice`, `force`
+  (skip the hp thresholds), `noCut` (wound only), `dmgType` (wound by type when kind is null), `length`, `side`.
+  Outcome (`TUNE.strike`: cutSpeed 2.4 m/s, edgeMin 0.55; pure `strikeOutcome(s, T)`): slash with sharp >= 0.5, speed and
+  edge ok, authority -> lethal: death cut on the blade plane (`target.onCut`); limb crossed (`sever.limbsCrossed`) and
+  (force | practice | damage >= 22 % maxHp | hp <= 50 % maxHp) -> limb off (`target.onCut`, replicated as before);
+  otherwise a slash wound; the flat leading (edge < 0.55) -> bruise; a blade moving along its own axis = a thrust ->
+  stab wound + 3 s bleed on the part's bone, never severs; blunt -> bruise (+ blood on heavy / head hits). Cuts are
+  gameplay (every level); wounds / blood follow the level. Inert bodies (noGore, neutral): nothing. Limbs come off
+  living human avatars only; chunk creatures get lethal blade-plane cuts. `gore.modules.strike.last` = { outcome,
+  part, edge, speed, normal, point } of the latest strike (tests, 試し斬り).
+- Arsenal: `melee()` (and `paired()`) call `gore.contact` + `gore.strike` for every body hit (`src/arsenal/lib/weapons.js`
+  `goreStrike`); the def exposes `def.meleeGore = { wound, sharp, dmgType, reach, base, thrust }` (read-only). Weapon
+  def options `wound` / `sharp` (melee) default from dmgType (cut -> slash / 1, impact / blast -> blunt / 0).
+  `kit.meleeBlade` without `opts.cut` strikes with `noCut` (wounds); with `opts.cut` it severs through `onCut` as before.
+  `kit.meleeReplay` (remote melee hits on third peers) plays `gore.hitFx` of the body at the contact point.
+- `gore.wound(target, kind, worldPoint, worldDir, size = 1) -> bool`: kinds 'slash' | 'stab' | 'burn' | 'bruise' | 'smear'
+  on a living human avatar (target with `.avatar` or an Avatar). Up to `gore.caps.wounds` (6; 4 on 'low') slots per
+  avatar; full -> the lowest priority (bruise < smear < burn < slash < stab), then the oldest, is replaced; a weaker
+  wound never replaces a stronger one. Repeated burn / bruise / smear on the same spot grows the existing wound.
+  `gore.smear(target, part, amount)`; automatic wounds from `'damage'` events: fire / shock -> burn, impact / blast /
+  fall -> bruise, cut -> slash (<= 1 per target per 0.25 s). Levels off / magic: no wounds (cleared when lowered).
+- Avatar (`src/char/avatar/Avatar.js`): `closestPart(a, b, out) -> { part, point, normal, dist }` (segment vs the 17
+  posed part capsules; point query = nearest surface), `worldToBind(part, p, out)`, `dirToBind(part, d, out)`,
+  `bindToWorld(part, p, out)`, `clearWounds()` (also on `respawn()`).
+- Shader (`src/char/avatar/materials.js`): `avatarUniforms()` adds `uWoundN` (int) and `uWoundA/B/C/D[6]` (vec4; layout
+  in the file header: centre + radius, axis + kind/part mask, age / strength / half length / seed, surface normal), all
+  in bind space (fixed to the bones: no drift through animation, no per-frame cost when `uWoundN = 0`). Skin, face,
+  cloth (cloth: dark wet stain, burns scorch) and LOD materials; hair excluded. No draw call, no texture.
+  First-person arms share the patch (no wound source for the player's own arms yet).
+- Weapon blood: `gore.bloodyWeapon(model, amount)` swaps the held mesh to a per-model copy of the arsenal material
+  (`modelMaterialBloody(src)` in `src/arsenal/lib/models.js`, program key `arsenal-model-v2-blood`, level in
+  `material.userData.blood.value`); `gore.modules.wounds.bloodOf(model)`. 血振り: in VR a sharp wrist turn (>= 14 rad/s)
+  that stops within 0.25 s (not within 0.4 s of the bloody hit) flings 80 % off with a few drops; desktop: automatic
+  1.2 s after the last bloody hit. Clean -> the shared material again.
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

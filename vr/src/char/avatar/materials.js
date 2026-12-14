@@ -20,6 +20,8 @@ const VERT_PARS = `
 attribute float _part;
 uniform vec4 uCut[5];
 varying float vCut;
+varying vec3 vBind;          // gore G6: bind-space position (wounds)
+flat varying float vPart;
 #ifdef AV_MOUTH
 attribute float _mouth;
 varying float vMouth;
@@ -31,11 +33,124 @@ const VERT_MAIN = `
 	float avP = _part + 0.5;
 	int avC = avP < 2.0 ? 4 : avP < 5.0 ? -1 : avP < 8.0 ? 0 : avP < 11.0 ? 1 : avP < 14.0 ? 2 : 3;
 	vCut = -1.0;
+	vBind = position; vPart = floor( avP );
 	if ( avC >= 0 ) { vec4 avPl = uCut[ avC ]; vCut = dot( avPl.xyz, position ) + avPl.w; }
 	#ifdef AV_MOUTH
 	vMouth = _mouth;
 	#endif
 }
+`;
+// gore G6: wounds on living bodies (src/gore/wounds.js). 6 slots per avatar, bind space (fixed to the bones):
+//   A = xyz centre, w radius (m); B = xyz slash axis (unit), w = kind + 8 * part mask (17-bit, parts it may print on);
+//   C = x age (s), y strength 0..1, z half length (m), w azimuth of the surface normal in bind xz (trickle side).
+// Kinds: 0 slash, 1 stab, 2 burn, 3 bruise, 4 smear. Cloth (AV_CLOTH): a dark wet stain instead (burn: scorched).
+const WOUND_PARS = `
+#ifdef AV_WOUND
+uniform int uWoundN;
+uniform vec4 uWoundA[ 6 ];
+uniform vec4 uWoundB[ 6 ];
+uniform vec4 uWoundC[ 6 ];
+float avWHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float avWNoise( vec2 p ) {
+	vec2 i = floor( p ), f = fract( p );
+	f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( avWHash( i ), avWHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( avWHash( i + vec2( 0.0, 1.0 ) ), avWHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+#endif
+`;
+const WOUND_FRAG = `
+#ifdef AV_WOUND
+if ( uWoundN > 0 ) {
+	vec2 avWP = vec2( vBind.x + vBind.z * 0.71, vBind.y - vBind.z * 0.37 );
+	float avWn = avWNoise( avWP * 140.0 ) * 0.65 + avWNoise( avWP * 420.0 ) * 0.35;
+	for ( int i = 0; i < 6; i++ ) {
+		if ( i >= uWoundN ) break;
+		vec4 wA = uWoundA[ i ];
+		vec4 wB = uWoundB[ i ];
+		vec4 wC = uWoundC[ i ];
+		float wK = floor( mod( wB.w, 8.0 ) + 0.5 );
+		float wMask = floor( wB.w / 8.0 + 0.01 );
+		if ( mod( floor( wMask / exp2( vPart ) + 0.01 ), 2.0 ) < 0.5 ) continue;
+		vec3 wd = vBind - wA.xyz;
+		float wReach = wA.w + wC.z + 0.15;
+		if ( dot( wd, wd ) > wReach * wReach ) continue;
+		float wT = clamp( dot( wd, wB.xyz ), -wC.z, wC.z );
+		float wDist = length( wd - wB.xyz * wT );
+		float wS = wC.y;
+		float wBlood = 0.0;
+		// trickle (slash, stab): runs down bind -Y from the wound, grows to 0.12 m in 6 s, on the wound's side only
+		float wRun = 0.0;
+		if ( wK < 1.5 && wS > 0.2 ) {
+			vec3 wo = wA.xyz + ( wK < 0.5 ? wB.xyz * ( wB.y < 0.0 ? wC.z : -wC.z ) * 0.6 : vec3( 0.0 ) );
+			vec3 wr = vBind - wo;
+			float wL = 0.12 * clamp( wC.x / 6.0, 0.0, 1.0 ) * wS;
+			float wy = -wr.y;
+			vec2 wNh = vec2( cos( wC.w ), sin( wC.w ) );
+			float wDepth = dot( wr.xz, wNh );
+			if ( wy > 0.0 && wy < wL && wDepth > -0.03 ) {
+				float wx = abs( dot( wr.xz, vec2( -wNh.y, wNh.x ) ) + sin( wy * 70.0 + wC.w * 5.0 ) * 0.0025 );
+				float ww = 0.0032 * ( 1.0 - 0.55 * wy / max( wL, 1e-4 ) );
+				wRun = smoothstep( ww, ww * 0.35, wx );
+			}
+		}
+		#ifdef AV_CLOTH
+			float wSt = 0.0;
+			if ( wK < 0.5 ) wSt = smoothstep( wA.w * 2.6, wA.w * 1.2, wDist + ( avWn - 0.5 ) * wA.w * 1.4 );
+			else if ( wK < 1.5 || wK > 3.5 ) wSt = smoothstep( wA.w * 1.5, wA.w * 0.6, wDist + ( avWn - 0.5 ) * wA.w * 0.8 );
+			else if ( wK < 2.5 ) {
+				float wE = wDist / max( wA.w, 1e-4 ) + ( avWn - 0.5 ) * 0.45;
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.07, 0.05, 0.04 ), smoothstep( 1.0, 0.7, wE ) * 0.85 * wS );
+			}
+			wSt = max( wSt, wRun * 0.8 ) * wS;
+			// torn edge of a slash: 1-pixel noise line along the cut
+			if ( wK < 0.5 ) wSt = max( wSt, step( 0.55, avWn ) * smoothstep( wA.w * 0.5, wA.w * 0.2, wDist ) * wS );
+			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.02, 0.02 ), wSt * 0.7 );
+			avWet = max( avWet, wSt * 0.5 * clamp( 1.0 - wC.x / 10.0, 0.0, 1.0 ) );
+		#else
+			if ( wK < 0.5 ) {
+				// slash: dark core and a red lip, tapering to the ends, slightly jagged
+				float wTap = wC.z > 0.0 ? sqrt( max( 0.0, 1.0 - ( wT / wC.z ) * ( wT / wC.z ) ) ) : 1.0;
+				float wLip = wA.w * ( 0.35 + 0.65 * wTap );
+				float wCore = wLip * 0.32;
+				float wJ = wDist + ( avWn - 0.5 ) * wLip * 0.5;
+				float mLip = smoothstep( wLip, wLip * 0.45, wJ );
+				float mCore = smoothstep( wCore, wCore * 0.4, wDist );
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.48, 0.05, 0.04 ), mLip * 0.92 * wS );
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.235, 0.024, 0.024 ), mCore * wS );
+				// a faint bruised halo around the lip
+				diffuseColor.rgb *= 1.0 - 0.18 * smoothstep( wLip * 3.0, wLip, wDist ) * wS;
+				wBlood = max( mLip, wRun );
+			} else if ( wK < 1.5 ) {
+				// stab: dark puncture with a red halo
+				float wJ = wDist + ( avWn - 0.5 ) * wA.w * 0.3;
+				float mHalo = smoothstep( wA.w, wA.w * 0.45, wJ );
+				float mHole = smoothstep( wA.w * 0.44, wA.w * 0.3, wDist );
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.045, 0.04 ), mHalo * 0.85 * wS );
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.012, 0.012 ), mHole * wS );
+				wBlood = max( mHalo, wRun );
+			} else if ( wK < 2.5 ) {
+				// burn: charred centre, inflamed rim, noise-broken edge
+				float wE = wDist / max( wA.w, 1e-4 ) + ( avWn - 0.5 ) * 0.5;
+				float wIn = clamp( wC.x / 0.3, 0.0, 1.0 ) * wS;
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.54, 0.19, 0.125 ), smoothstep( 1.05, 0.7, wE ) * 0.75 * wIn );
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.10, 0.07, 0.063 ), smoothstep( 0.62, 0.42, wE ) * 0.95 * wIn );
+				avWet = max( avWet, smoothstep( 0.8, 0.62, wE ) * smoothstep( 0.42, 0.6, wE ) * 0.35 * wIn );
+			} else if ( wK < 3.5 ) {
+				// bruise: purple hue shift, fades in over 1.5 s
+				float wB2 = smoothstep( wA.w, wA.w * 0.25, wDist + ( avWn - 0.5 ) * wA.w * 0.35 ) * clamp( wC.x / 1.5, 0.0, 1.0 ) * wS;
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.353, 0.227, 0.416 ) * ( 0.6 + 0.5 * dot( diffuseColor.rgb, vec3( 0.33 ) ) ), wB2 * 0.45 );
+			} else {
+				// smear: a noisy film of blood
+				float wF = smoothstep( wA.w, wA.w * 0.4, wDist + ( avWn - 0.5 ) * wA.w * 0.9 ) * wS;
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.03, 0.03 ), wF * 0.68 );
+				wBlood = wF * 0.8;
+			}
+			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.025, 0.022 ), wRun * 0.85 * wS );
+			avWet = max( avWet, wBlood * wS * clamp( 1.0 - wC.x / 10.0, 0.0, 1.0 ) );
+		#endif
+	}
+}
+#endif
 `;
 const FRAG_PARS = `
 uniform vec4 uTint;
@@ -44,9 +159,12 @@ uniform vec4 uShade;     // x wrap, y specular strength, z gloss exponent, w rim
 uniform vec3 uSss;
 uniform vec4 uEye;       // x catch-light strength, y eye region (u <) limit, z gloss outside the eye region, w unused
 varying float vCut;
+varying vec3 vBind;
+flat varying float vPart;
 #ifdef AV_MOUTH
 varying float vMouth;
 #endif
+${WOUND_PARS}
 float avHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 `;
 const FRAG_DISCARD = `
@@ -58,6 +176,8 @@ const FRAG_UNPREMULT = `
 	diffuseColor.rgb /= max( sampledDiffuseColor.a, 0.02 );
 #endif
 float avLit = 1.0;
+float avWet = 0.0;
+${WOUND_FRAG}
 #ifdef AV_MOUTH
 	avLit = 1.0 - vMouth;                          // mouth interior: occluded from sky and sun
 	diffuseColor.rgb *= avLit;
@@ -89,15 +209,27 @@ const FRAG_LIGHT = `
 	}
 	#endif
 	outgoingLight += irradiance * avF * uShade.w * ( 0.2 + diffuseColor.rgb ) * avLit;
+	#if NUM_DIR_LIGHTS > 0
+	if ( avWet > 0.0 ) {                           // gore G6: wet highlight on fresh blood
+		vec3 avHw = normalize( directionalLights[ 0 ].direction + avV );
+		outgoingLight += directionalLights[ 0 ].color * pow( saturate( dot( normal, avHw ) ), 60.0 ) * avWet * 0.6;
+	}
+	#endif
 	outgoingLight = mix( outgoingLight, uTint.rgb, uTint.a );
 }
 `;
+
+/** Wound slots per avatar (gore G6, src/gore/wounds.js writes them). */
+export const WOUND_SLOTS = 6;
 
 /** Per-avatar uniform objects shared by all of its materials. */
 export function avatarUniforms() {
   const cut = [];
   for (let i = 0; i < 5; i++) cut.push(new THREE.Vector4(0, 0, 0, -1));
-  return { uCut: { value: cut }, uTint: { value: new THREE.Vector4(1, 0, 0, 0) }, uFade: { value: 1 } };
+  const wa = [], wb = [], wc = [];
+  for (let i = 0; i < WOUND_SLOTS; i++) { wa.push(new THREE.Vector4()); wb.push(new THREE.Vector4()); wc.push(new THREE.Vector4()); }
+  return { uCut: { value: cut }, uTint: { value: new THREE.Vector4(1, 0, 0, 0) }, uFade: { value: 1 },
+    uWoundN: { value: 0 }, uWoundA: { value: wa }, uWoundB: { value: wb }, uWoundC: { value: wc } };
 }
 
 function patch(mat, shared, o) {
@@ -107,9 +239,12 @@ function patch(mat, shared, o) {
     uEye: { value: new THREE.Vector4(o.catchLight ?? 0, o.eyeU ?? 0.5, o.wet ?? 0.3, 0) },
   };
   mat.userData.av = local;
-  const defs = (o.eye ? '#define AV_EYE\n' : '') + (o.premult ? '#define AV_PREMULT\n' : '') + (o.mouth ? '#define AV_MOUTH\n' : '');
+  const wound = !!(o.wound && shared.uWoundN);
+  const defs = (o.eye ? '#define AV_EYE\n' : '') + (o.premult ? '#define AV_PREMULT\n' : '') + (o.mouth ? '#define AV_MOUTH\n' : '')
+    + (wound ? '#define AV_WOUND\n' : '') + (wound && o.cloth ? '#define AV_CLOTH\n' : '');
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCut = shared.uCut; sh.uniforms.uTint = shared.uTint; sh.uniforms.uFade = shared.uFade;
+    if (o.wound && shared.uWoundN) { sh.uniforms.uWoundN = shared.uWoundN; sh.uniforms.uWoundA = shared.uWoundA; sh.uniforms.uWoundB = shared.uWoundB; sh.uniforms.uWoundC = shared.uWoundC; }
     sh.uniforms.uShade = local.uShade; sh.uniforms.uSss = local.uSss; sh.uniforms.uEye = local.uEye;
     sh.vertexShader = (o.mouth ? '#define AV_MOUTH\n' : '') + sh.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
@@ -121,7 +256,7 @@ function patch(mat, shared, o) {
       .replace('#include <map_fragment>', `#include <map_fragment>\n${FRAG_UNPREMULT}`)
       .replace('#include <envmap_fragment>', `#include <envmap_fragment>\n${FRAG_LIGHT}`);
   };
-  mat.customProgramCacheKey = () => `av1|${o.eye ? 1 : 0}|${o.premult ? 1 : 0}|${o.mouth ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `av1|${o.eye ? 1 : 0}|${o.premult ? 1 : 0}|${o.mouth ? 1 : 0}|w${wound ? (o.cloth ? 2 : 1) : 0}`;
   return mat;
 }
 
@@ -136,15 +271,15 @@ export function makeMaterial(kind, tex, tier, shared, a2c, extra = null) {
   switch (kind) {
     case 'skin':
       return patch(new THREE.MeshLambertMaterial({ map: tex.skin, name: 'av-skin' }), shared,
-        { wrap: 0.42, sss: new THREE.Color(0.2, 0.045, 0.02), spec: q * (high ? 0.16 : 0.12), gloss: 22, rim: q * 0.3, mouth });
+        { wrap: 0.42, sss: new THREE.Color(0.2, 0.045, 0.02), spec: q * (high ? 0.16 : 0.12), gloss: 22, rim: q * 0.3, mouth, wound: true });
     case 'cloth': {
       const m = new THREE.MeshLambertMaterial({ map: tex.cloth, side: THREE.DoubleSide, name: 'av-cloth' });
       if (high && tex.clothN) { m.normalMap = tex.clothN; m.normalScale = new THREE.Vector2(0.7, 0.7); }
-      return patch(m, shared, { wrap: 0.25, spec: q * 0.03, gloss: 9, rim: q * 0.22 });
+      return patch(m, shared, { wrap: 0.25, spec: q * 0.03, gloss: 9, rim: q * 0.22, wound: true, cloth: true });
     }
     case 'face':
       return patch(new THREE.MeshLambertMaterial({ map: tex.face, name: 'av-face' }), shared,
-        { wrap: 0.5, spec: 0.5, gloss: 160, rim: 0, eye: true, catchLight: low ? 0.6 : 0.9, eyeU: 0.5, wet: 0.3, mouth });
+        { wrap: 0.5, spec: 0.5, gloss: 160, rim: 0, eye: true, catchLight: low ? 0.6 : 0.9, eyeU: 0.5, wet: 0.3, mouth, wound: true });
     case 'hair': {
       const m = new THREE.MeshLambertMaterial({ map: tex.hair, side: THREE.DoubleSide, alphaTest: 0.42, name: 'av-hair' });
       m.alphaToCoverage = !!a2c;
@@ -152,7 +287,7 @@ export function makeMaterial(kind, tex, tier, shared, a2c, extra = null) {
     }
     default: {
       const m = new THREE.MeshLambertMaterial({ map: tex.lod, side: THREE.DoubleSide, alphaTest: 0.45, name: 'av-lod' });
-      return patch(m, shared, { wrap: 0.4, sss: new THREE.Color(0.06, 0.015, 0.008), spec: 0, rim: q * 0.2, premult: true });
+      return patch(m, shared, { wrap: 0.4, sss: new THREE.Color(0.06, 0.015, 0.008), spec: 0, rim: q * 0.2, premult: true, wound: true });
     }
   }
 }

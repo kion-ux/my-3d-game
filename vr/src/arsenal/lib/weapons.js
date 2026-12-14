@@ -18,6 +18,7 @@ import {
 } from './core.js';
 import { kFactor, drawAmount, rollOf, clamp, clamp01 } from './pure.js';
 import { edgeQuality, gripsPre, gripsEnd, grip2K, grip2Input, grip2Holding, stickTry, GRIP2, STICK } from './grips.js';
+import { heldModel as goreHeldModel } from './core.js';      // gore G6: blood on the held blade
 
 const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _ax = new THREE.Vector3(), _base = new THREE.Vector3(), _tip = new THREE.Vector3();
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3();
@@ -223,17 +224,19 @@ function meleeHitCombatants(ctx, cfg, st, k) {
     if (last !== undefined && now - last < cfg.perTarget) continue;
     if (kit.sweepCombatant(c, st.tip, _tip, r) < 0 && kit.sweepCombatant(c, _base, _tip, r) < 0) continue;
     meleeMarkHit(st, c, now, cfg.perTarget);
-    kit.aimPointOf(c, _p);
+    const gr = g.gore && !g.gore.__null && typeof g.gore.strike === 'function' ? g.gore : null;     // gore G6
+    const gPart = gr ? gr.contact(c, _base, _tip, _p) : (kit.aimPointOf(c, _p), -1);              // real contact point
     _info.point.copy(_p); _info.piece = null; _info.target = c;
     const E = cfg.edge;
     const dmg = cfg.damage * k * (_info.thrust ? (cfg.thrust.damageMul ?? 1.3) : 1) * (E ? (_info.wedge ? (E.wedgeMul ?? 1) : _info.clean ? (E.cleanMul ?? 1) : 1) : 1);
-    kit.hurt(ctx, c, dmg, cfg.dmgType, _p, _info.dir);
+    const dealt = kit.hurt(ctx, c, dmg, cfg.dmgType, _p, _info.dir);
+    if (gr && (dealt > 0 || ctx.authority === false)) goreStrike(ctx, gr, c, cfg, st, dealt, gPart);
     if (E) { E.onQuality?.(ctx, _info.q, _info); if (cfg.dmgType === 'cut') emitBlade(ctx, 'blade:cut', 'body', null, c, swingPlaneN()); }
     if (cfg.shove && (ctx.authority !== false || c === g.player)) {
       _a.copy(_info.dir).multiplyScalar(0.85); _a.y += 0.15; _a.normalize().multiplyScalar(cfg.shove * k * (c.mass || 80));
       c.applyImpulse?.(_a);
     }
-    burst(g, 'bloodless', _p, 0.5 + 0.3 * k, _info.dir);
+    if (!gr || !(dealt > 0)) burst(g, 'bloodless', _p, 0.5 + 0.3 * k, _info.dir);   // with gore: the body's own hit feedback
     g.audio?.play?.(cfg.hitSound, _p, { volume: 0.6 + 0.2 * k, pitch: 1.1 - 0.1 * k });
     ctx.haptic(Math.min(1, 0.45 + 0.25 * k), 45);
     if (ctx.local && !ctx.inExecute) ctx.spells?.broadcastKit?.(ctx, 'melee', _p, _info.dir, { damage: dmg, dmgType: cfg.dmgType });
@@ -243,6 +246,19 @@ function meleeHitCombatants(ctx, cfg, st, k) {
     if (ctx.state.stuck) break;
   }
   return n;
+}
+
+const _gs = { kind: null, a: null, b: null, pa: null, pb: null, dir: null, speed: 0, axis: null, flat: null, edge: 1, sharp: 1, damage: 0,
+  owner: null, authority: true, model: null, assist: false, thrust: false, dmgType: null, length: 0.9, side: null, point: null, part: -1 };
+/** gore G6: report a body hit to game.gore.strike (limb off / death cut on the real blade plane, stab, bruise, wound). */
+function goreStrike(ctx, gr, c, cfg, st, dealt, part) {
+  const o = _gs;
+  o.kind = _info.thrust ? 'stab' : (cfg.wound || null); o.a = _base; o.b = _tip; o.pa = st.base; o.pb = st.tip;
+  o.dir = _info.dir; o.speed = _info.speed; o.axis = _info.axis; o.flat = _info.flat; o.edge = _info.edge; o.sharp = cfg.sharp;
+  o.damage = dealt || 0; o.owner = ctx.owner; o.authority = ctx.authority !== false; o.model = goreHeldModel(ctx);
+  o.assist = desktop(ctx) || !ctx.local; o.thrust = _info.thrust; o.dmgType = cfg.dmgType; o.length = cfg.reach; o.side = ctx.side;
+  o.point = _p; o.part = part;
+  gr.strike(c, o);
 }
 
 /** Cut-plane normal of the current swing (axis x dir) in a scratch vector; null when degenerate (thrust). */

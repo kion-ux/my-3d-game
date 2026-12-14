@@ -492,6 +492,17 @@ export const BLADE_CUT = {
 };
 /** Copy a Vector3 into a 3-array (no allocation). */
 export function setArr3(a, v) { a[0] = v.x; a[1] = v.y; a[2] = v.z; return a; }
+/** gore G6: gore.strike options of a magic blade hit without opts.cut (wound / bruise only; opts.cut blades sever via onCut). */
+const _gbo = { kind: null, a: null, b: null, dir: null, speed: 0, axis: null, flat: null, sharp: 1, damage: 0, owner: null, authority: true,
+  assist: true, noCut: true, dmgType: null, length: 0.9, point: null, part: -1, side: null };
+function goreBladeOpts(ctx, opts, o, swing, speed, dealt, part) {
+  const b = _gbo, dt = opts.dmgType ?? o.dmgType;
+  b.kind = dt === 'cut' ? 'slash' : dt === 'impact' || dt === 'blast' ? 'blunt' : null;
+  b.a = _a; b.b = _b; b.dir = swing; b.speed = speed; b.axis = _axis; b.damage = dealt; b.owner = ctx.owner;
+  b.authority = ctx.authority !== false; b.dmgType = dt; b.length = opts.length ?? o.length; b.point = _t; b.part = part; b.side = ctx.side;
+  return b;
+}
+
 function emitMagicBlade(ctx, kind, piece, target, speed, swing, axis, point, n) {
   const g = ctx.game, e = BLADE_CUT;
   if (!g.events) return;
@@ -541,13 +552,15 @@ export function meleeBlade(ctx, opts = {}) {
       const r = opts.radius ?? o.radius;
       if (sweepCombatant(c, st.tip, _b, r) < 0 && sweepCombatant(c, _a, _b, r) < 0) continue;
       st.hits.set(c, now);
-      aimPointOf(c, _t);
-      hurt(ctx, c, (opts.damage ?? o.damage) * dmgScale, opts.dmgType ?? o.dmgType, _t, swing);
+      const gr = g.gore && !g.gore.__null && typeof g.gore.strike === 'function' ? g.gore : null;     // gore G6
+      const gPart = gr ? gr.contact(c, _a, _b, _t) : (aimPointOf(c, _t), -1);
+      const dealt = hurt(ctx, c, (opts.damage ?? o.damage) * dmgScale, opts.dmgType ?? o.dmgType, _t, swing);
+      if (gr && dealt > 0 && !opts.cut) gr.strike(c, goreBladeOpts(ctx, opts, o, swing, tipSpeed, dealt, gPart));
       const imp = opts.impulse ?? o.impulse;
       if (imp && (ctx.authority !== false || c === g.player)) { _e.copy(swing).multiplyScalar(imp * (c.mass || 80) * 0.5); _e.y += imp * 10; c.applyImpulse?.(_e); }
       if (opts.cut && c.onCut && (ctx.authority !== false)) { _n.crossVectors(_axis, swing).normalize(); _plane.setFromNormalAndCoplanarPoint(_n, _t); _cutHit.center.copy(_t); _cutHit.radius = Math.max(0.3, (opts.length ?? o.length ?? 0.9) * 0.5); emitMagicBlade(ctx, 'body', null, c, tipSpeed, swing, _axis, _t, _n); c.onCut(_plane, owner, _cutHit); }
       h.haptic?.(0.8, 50);
-      g.particles?.burst?.('bloodless', _t, 0.7, swing);
+      if (!gr || !(dealt > 0)) g.particles?.burst?.('bloodless', _t, 0.7, swing);
       g.audio?.play?.(opts.hitSound || 'melee_hit', _t, { volume: 0.8 });
       hits++;
       if (ctx.local && !ctx.inExecute) ctx.spells?.broadcastKit(ctx, 'melee', _t, swing, { damage: (opts.damage ?? o.damage) * dmgScale, dmgType: opts.dmgType ?? o.dmgType, cut: !!opts.cut });
@@ -602,7 +615,15 @@ const _negZ = new THREE.Vector3(0, 0, -1);
 /** Replay of a remote melee hit: slash visuals and damage to the local player if it stands there. */
 export function meleeReplay(ctx, point, dir, opts) {
   const g = ctx.game, p = g.player;
-  g.particles?.burst?.('bloodless', point, 0.7, dir);
+  // gore G6: the struck body's own hit feedback (blood / chips) at the real contact point, if a body is there
+  const gr = g.gore && !g.gore.__null && typeof g.gore.hitFx === 'function' ? g.gore : null;
+  let tg = null;
+  if (gr && point) {
+    const list = combatantsCopy(g, _combat);
+    let best = 0.7;
+    for (let i = 0; i < list.length; i++) { const c = list[i]; if (c === ctx.owner || !c.alive) continue; aimPointOf(c, _e); const d = _e.distanceTo(point); if (d < best) { best = d; tg = c; } }
+  }
+  if (tg && tg !== p) gr.hitFx(tg, point, dir, 0.8); else g.particles?.burst?.('bloodless', point, 0.7, dir);
   if (p && p.alive && p !== ctx.owner) {
     aimPointOf(p, _t);
     if (_t.distanceTo(point) < 1.1) hurt(ctx, p, opts?.damage ?? 20, opts?.dmgType ?? 'cut', point, dir);

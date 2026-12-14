@@ -87,6 +87,40 @@ material.specularShininess = mix(24.0, 72.0, vMat.y);`)
   return m;
 }
 
+/**
+ * Gore G6: a per-model copy of the shared material with blood on the blade (src/gore/wounds.js bloodyWeapon swaps it
+ * in after a bleeding hit and back after the 血振り flick). One extra program for all bloody models; the blood level
+ * is the material's own uniform (userData.blood.value 0..1). Blood covers the blade part (object -Z beyond the grip,
+ * mesh.userData.blade = [z0, z1] overrides), heavier toward the tip, broken by noise; wet dark red, glossy.
+ * Returns null for a material that is not the shared arsenal material.
+ */
+export function modelMaterialBloody(src) {
+  const base = modelMaterial();
+  if (src && src !== base) return null;
+  const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: base.specular.clone(), side: THREE.DoubleSide });
+  const u = { value: 0 };
+  m.userData.blood = u;
+  m.onBeforeCompile = (sh) => {
+    base.onBeforeCompile(sh);
+    sh.uniforms.uBlood = u;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uBlood;')
+      .replace('specularStrength = vMat.y;', `specularStrength = vMat.y;
+{
+  float bz = clamp((-vObj.z - 0.12) / 0.85, 0.0, 1.0);
+  float bn = amNoise(vObj * 34.0) * 0.7 + amNoise(vObj * 110.0) * 0.3;
+  float bm = smoothstep(0.0, 0.07, uBlood * (0.35 + 0.95 * bz) - bn * 0.8) * step(0.1, -vObj.z) * (1.0 - clamp(vMat.x * 2.0, 0.0, 1.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.012, 0.01), bm * 0.92);
+  amAlbedo = mix(amAlbedo, vec3(0.3, 0.02, 0.015), bm);
+  amMetal *= 1.0 - bm * 0.8;
+  specularStrength = mix(specularStrength, 0.75, bm);
+}`);
+  };
+  m.customProgramCacheKey = () => 'arsenal-model-v2-blood';
+  m.name = 'arsenal-model-bloody';
+  return m;
+}
+
 // ------------------------------------------------------------------------------------ hold frames
 // Quest Touch grip space relative to the target ray of the RIGHT hand (the same measurement as FLAT_GRIP in
 // src/char/Arms.js): grip = aim x GRIP_FROM_AIM, so a model rotated by its inverse inside the grip points along

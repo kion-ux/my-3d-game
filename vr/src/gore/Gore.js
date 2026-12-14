@@ -162,6 +162,18 @@ export class Gore {
     return o;
   }
 
+  /**
+   * Contact point of a blade segment a..b (world) on target, written to out (the touched part's surface on a human
+   * avatar, else the aim point). Call before damaging the target: that hit's 'damage' event then adds no automatic
+   * wound (gore.strike places the exact one). Returns the part index or -1.
+   */
+  contact(target, a, b, out) {
+    const m = this._fn('strike', 'contact');
+    if (m && target) { try { return m.contact(target, a, b, out); } catch (e) { this.game.reportError?.('gore.contact', e); } }
+    if (target) { if (target.getAimPoint) target.getAimPoint(out); else out.copy(target.center || target.position); }
+    return -1;
+  }
+
   /** Hit feedback at the real contact point; picks blood / ichor / chips / motes by body class and level. */
   hitFx(target, point, dir, k = 1) {
     const m = this._fn('creatures', 'hitFx');

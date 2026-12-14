@@ -275,6 +275,7 @@ export class Avatar {
       if (st) { st.parent?.remove(st); st.geometry.dispose(); this._stumps[c] = null; }
     }
     this.severed.clear();
+    this.clearWounds();
     for (const s of SIDES) this.grips[s].visible = true;
     this.uniforms.uTint.value.w = 0;
     this.visible = true; this._applyVisibility();
@@ -335,6 +336,78 @@ export class Avatar {
     outSphere.center.copy(_v).add(_v2).multiplyScalar(0.5);
     outSphere.radius = _v.distanceTo(_v2) * 0.5 + seg[o + 7] * this.scale;
     return outSphere;
+  }
+
+  // ------------------------------------------------------------------ gore G6: contact part, bind space, wounds
+  /**
+   * Body part a blade segment a..b (world) touches: segment-vs-17-capsules in the current pose (severed parts skipped).
+   * Writes `out` ({ part, point, normal, dist }; point = the contact point on the capsule surface, normal = outward
+   * surface normal, dist = gap between the blade and the capsule surface, <= 0 inside) and returns it, or null when
+   * not loaded. a === b is a point query. No allocation.
+   */
+  closestPart(a, b, out) {
+    if (!this.loaded || !out) return null;
+    this._ensureWorld();
+    const seg = this.asset.partSeg;
+    let best = -1, bestD = Infinity;
+    for (let part = 0; part < 17; part++) {
+      if (this.severed.has(PARTS[part])) continue;
+      const o = part * 8, bm = this.bones[seg[o]].matrixWorld;
+      _w0.set(seg[o + 1], seg[o + 2], seg[o + 3]).applyMatrix4(bm);
+      _w1.set(seg[o + 4], seg[o + 5], seg[o + 6]).applyMatrix4(bm);
+      const d = segSeg(a, b, _w0, _w1, _wS, _wT) - seg[o + 7] * this.scale;
+      if (d < bestD) { bestD = d; best = part; _wBest.copy(_wT); _wBestS.copy(_wS); }
+    }
+    if (best < 0) return null;
+    const r = seg[best * 8 + 7] * this.scale;
+    // outward normal: from the capsule axis toward the blade; blade on the axis -> toward the blade's start (attacker side)
+    const n = out.normal || (out.normal = new THREE.Vector3());
+    n.subVectors(_wBestS, _wBest);
+    if (n.lengthSq() < 1e-8) {
+      n.subVectors(a, _wBest);
+      const o = best * 8, bm = this.bones[seg[o]].matrixWorld;
+      _w0.set(seg[o + 1], seg[o + 2], seg[o + 3]).applyMatrix4(bm); _w1.set(seg[o + 4], seg[o + 5], seg[o + 6]).applyMatrix4(bm).sub(_w0).normalize();
+      n.addScaledVector(_w1, -n.dot(_w1));
+      if (n.lengthSq() < 1e-8) n.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    }
+    n.normalize();
+    out.part = best; out.dist = bestD;
+    (out.point || (out.point = new THREE.Vector3())).copy(_wBest).addScaledVector(n, r);
+    return out;
+  }
+
+  /** World point -> bind space of `part`'s bone (the space of the shader's `position`; uCut / wounds live here). */
+  worldToBind(part, p, out) {
+    if (!this.loaded) return out.copy(p);
+    this._ensureWorld();
+    const bi = this.asset.partSeg[part * 8];
+    _m.multiplyMatrices(this.bones[bi].matrixWorld, this.asset.boneInverses[bi]).invert();
+    return out.copy(p).applyMatrix4(_m);
+  }
+
+  /** World direction -> bind space of `part` (unit; after worldToBind for the same part the matrix is reused). */
+  dirToBind(part, d, out) {
+    if (!this.loaded) return out.copy(d).normalize();
+    this._ensureWorld();
+    const bi = this.asset.partSeg[part * 8];
+    _m.multiplyMatrices(this.bones[bi].matrixWorld, this.asset.boneInverses[bi]).invert();
+    return out.copy(d).transformDirection(_m);
+  }
+
+  /** Bind space -> world (current pose) for `part` (tests: wounds follow the animation). */
+  bindToWorld(part, p, out) {
+    if (!this.loaded) return out.copy(p);
+    this._ensureWorld();
+    const bi = this.asset.partSeg[part * 8];
+    _m.multiplyMatrices(this.bones[bi].matrixWorld, this.asset.boneInverses[bi]);
+    return out.copy(p).applyMatrix4(_m);
+  }
+
+  /** Remove every wound (respawn, pool reuse). The slots live in src/gore/wounds.js; the uniforms are ours. */
+  clearWounds() {
+    const u = this.uniforms;
+    if (u.uWoundN) u.uWoundN.value = 0;
+    if (this._wounds) this._wounds.n = 0;
   }
 
   /** CPU-skinned snapshot of the current pose in world space (see bake.js). */
@@ -750,6 +823,29 @@ export class Avatar {
   }
 }
 
+// gore G6 (closestPart)
+const _w0 = new THREE.Vector3(), _w1 = new THREE.Vector3(), _wS = new THREE.Vector3(), _wT = new THREE.Vector3(), _wBest = new THREE.Vector3(), _wBestS = new THREE.Vector3();
+const _sd1 = new THREE.Vector3(), _sd2 = new THREE.Vector3(), _sr = new THREE.Vector3();
+/** Closest points of segments p1..q1 (-> c1) and p2..q2 (-> c2); returns their distance. */
+function segSeg(p1, q1, p2, q2, c1, c2) {
+  _sd1.subVectors(q1, p1); _sd2.subVectors(q2, p2); _sr.subVectors(p1, p2);
+  const a = _sd1.lengthSq(), e = _sd2.lengthSq(), f = _sd2.dot(_sr);
+  let s, t;
+  if (a <= 1e-10 && e <= 1e-10) { s = 0; t = 0; }
+  else if (a <= 1e-10) { s = 0; t = clamp(f / e, 0, 1); }
+  else {
+    const c = _sd1.dot(_sr);
+    if (e <= 1e-10) { t = 0; s = clamp(-c / a, 0, 1); }
+    else {
+      const b = _sd1.dot(_sd2), den = a * e - b * b;
+      s = den > 1e-12 ? clamp((b * f - c * e) / den, 0, 1) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c) / a, 0, 1); }
+    }
+  }
+  c1.copy(p1).addScaledVector(_sd1, s); c2.copy(p2).addScaledVector(_sd2, t);
+  return c1.distanceTo(c2);
+}
 const _IDENT = new Float32Array([0, 0, 0, 1]);
 const _col = new THREE.Color();
 void qmulInvA; void qrotInv; void qident;

@@ -16,7 +16,7 @@ import { TerrainShade } from './terrainShade.js';
 export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5, SUBSOIL: 6 };
 // "Ember-dusk storybook" palette (sRGB hex). Visual-only constants owned by the world-visuals system.
 // SUBSOIL (strata 0.8 - 2 m below the original surface, sandbox.md 2.7.4): darker, redder clay.
-const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xc8b27f, 0xae8d5f, 0x5a6656, 0x5a4030].map((c) => new THREE.Color(c));
+const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xc8b27f, 0xae8d5f, 0x5a6656, 0x6e4027].map((c) => new THREE.Color(c));
 // ---- terrain destruction limits (SB9, sandbox.md 2.7.2 / 2.7.4)
 export const DIG = Object.freeze({
   maxDig: 5,          // m below the ORIGINAL surface (base) a cell may be dug (layout info.maxDig overrides)
@@ -363,6 +363,7 @@ export class Terrain {
       ed[i] = dug > 0 ? Math.min(255, Math.round(dug * 10)) : 0;
       if (dug >= DIG.rock) soil[i] = SOIL.ROCK;
       else if (dug >= DIG.subsoil && soil[i] !== SOIL.ROCK) soil[i] = SOIL.SUBSOIL;
+      if (dug >= DIG.subsoil) this.scorch[i] *= 0.35;     // freshly exposed layers below the burnt surface
     }
     return vol;
   }
@@ -732,7 +733,8 @@ export class Terrain {
         gnd[i * 4] = 1 - clamp01(this.grass[i] * 1.15);
         gnd[i * 4 + 1] = soil === SOIL.SAND || soil === SOIL.RIVERBED ? 1 : 0;
         gnd[i * 4 + 2] = soil === SOIL.ROCK ? 1 : 0;
-        gnd[i * 4 + 3] = 1 - 0.88 * clamp01(Math.max(this.frozen[i] * 1.3, smoothstep(0.15, 0.6, this.scorch[i])));
+        gnd[i * 4 + 3] = (1 - 0.88 * clamp01(Math.max(this.frozen[i] * 1.3, smoothstep(0.15, 0.6, this.scorch[i]))))
+          * (soil === SOIL.SUBSOIL ? 0.2 : 1);   // SB9: the clay stratum keeps its own colour on steep crater walls
       }
     }
     if (this.secN > 1) { this._copyToSections(x0, z0, x1, z1); return; }
@@ -817,7 +819,7 @@ export class Terrain {
     _c.multiplyScalar(1 + t * 0.22);
     // strata bands on dug walls (SB9): alternating 0.4 m layers, slightly darker with depth
     const ed = this.editDepth[i];
-    if (ed > 3) _c.multiplyScalar((((ed / 4) | 0) & 1 ? 0.9 : 1.04) * (1 - Math.min(ed, 50) * 0.004));
+    if (ed > 3) _c.multiplyScalar((((ed / 4) | 0) & 1 ? 0.9 : 1.04) * (1 - Math.min(ed, 50) * (soil === SOIL.ROCK ? 0.008 : 0.004)));
     if (this.wet[i] > 0) _c.lerp(MUD, this.wet[i] * 0.35);
     const sc = this.scorch[i];
     if (sc > 0) { _c2.copy(ASH).lerp(SCORCH, smoothstep(0.2, 0.7, sc)); _c.lerp(_c2, Math.min(1, sc * 1.4) * 0.9); }

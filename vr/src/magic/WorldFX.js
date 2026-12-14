@@ -3,7 +3,8 @@
 // (pieces, terrain, grass, fire, water, combatants, particles, audio). See docs/CONTRACTS.md.
 import * as THREE from 'three';
 import { clamp, clamp01, smoothstep } from '../core/math.js';
-import { GROUP } from '../core/config.js';
+import { GROUP, COLLIDE } from '../core/config.js';
+import { craterDims, soilFactor } from './craterDims.js';
 
 const _v = new THREE.Vector3();
 const _d = new THREE.Vector3();
@@ -11,6 +12,37 @@ const _p = new THREE.Vector3();
 const _cutHit = { center: new THREE.Vector3(), radius: 0 };      // finite blade region passed to Combatant.onCut
 const _imp = new THREE.Vector3();
 const _n = new THREE.Vector3();
+
+// ---- terrain destruction (SB9, sandbox.md 2.7.1 / 2.7.3 / 2.7.6)
+export const CRATER_FX = Object.freeze({
+  editsPerFrame: 6,       // crater ops applied per frame; further ones wait in a FIFO ring
+  queue: 32,              // ring size (a full ring applies at once rather than dropping: peers must stay identical)
+  ejectaPerBlast: 10,     // cosmetic clods / rocks per crater
+  ejectaPerSec: 16,       // token bucket
+  ejectaAlive: 40,        // oldest removed first
+  ejectaLife: 18,         // s, then a shrink-out
+  awakeFrac: 160 / 220,   // no ejecta while awake debris exceed this share of quality.maxDynamicPieces
+  minVolume: 0.4,         // m^3 removed before any ejecta fly
+});
+const _cd = { r: 0, depth: 0, rim: 0 };
+const _ejV = new THREE.Vector3(), _ejW = { x: 0, y: 0, z: 0 }, _ejA = { x: 0, y: 0, z: 0 }, _ejQ = new THREE.Quaternion(), _ejE = new THREE.Euler();
+const SAND_TINT = new THREE.Color(0xcbb98a);
+/** 6 irregular lump hulls (sizes 0.18..0.6 m), built once on first use. */
+let EJECTA_SHAPES = null;
+function ejectaShapes() {
+  if (EJECTA_SHAPES) return EJECTA_SHAPES;
+  EJECTA_SHAPES = [0.18, 0.26, 0.34, 0.42, 0.5, 0.6].map((size, k) => {
+    const n = 8 + (k % 3) * 2, pts = [];
+    for (let i = 0; i < n; i++) {
+      // golden-spiral directions, squashed and jittered deterministically
+      const y = 1 - (2 * (i + 0.5)) / n, rr = Math.sqrt(1 - y * y), a = i * 2.39996 + k;
+      const j = 0.75 + 0.25 * Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1);
+      pts.push(Math.cos(a) * rr * size * 0.5 * j, y * size * 0.36 * j, Math.sin(a) * rr * size * 0.5 * (1.1 - 0.2 * j));
+    }
+    return pts;
+  });
+  return EJECTA_SHAPES;
+}
 
 export const DAMAGE_TYPES = ['magic', 'fire', 'cold', 'shock', 'impact', 'cut', 'blast', 'fall'];
 
@@ -20,6 +52,13 @@ export class WorldFX {
     this.wells = [];        // active gravity wells {pos, radius, strength, life, owner}
     this.cutWorldOnly = true; // cut() supports opts.combatants === false (world-only cuts, used by kit.cutWorld)
     this.wind = new THREE.Vector3(1.2, 0, 0.4);   // world wind (m/s), used by fire/grass/particles
+    // SB9: crater edit budget + FIFO ring of deferred crater ops, cosmetic ejecta bookkeeping
+    this._edFrame = -1; this._edits = 0;
+    this._cq = []; this._cqHead = 0; this._cqN = 0;
+    for (let k = 0; k < CRATER_FX.queue; k++) this._cq.push({ x: 0, y: 0, z: 0, radius: 0, depth: 0, scorch: 0, rim: 0.25, flood: false, ejecta: true });
+    this.ejecta = [];       // { p, t } alive cosmetic ejecta
+    this._ejTokens = CRATER_FX.ejectaPerSec;
+    this.craterStats = { applied: 0, queued: 0, ejecta: 0, lastVolume: 0, lastEjecta: 0, maxQueue: 0 };
   }
 
   /** Resolve the combatant behind a physics owner (or the object itself). */
@@ -70,7 +109,7 @@ export class WorldFX {
     // pieces & debris
     // opts.pieces === false: combatants only; opts.breakStatic === false: shove loose debris but leave structures standing
     if (opts.pieces !== false) g.pieces?.applyImpulseSphere?.(pos, radius * 1.15, force, opts.breakStatic === false ? { owner, damage: dmg, up: 0.35, breakStatic: false } : { owner, damage: dmg, up: 0.35 });
-    if (opts.crater) this.crater(pos, radius * 0.75, opts.crater, { scorch: opts.fire ? 0.8 : 0.3 });
+    if (opts.crater) this._blastCrater(pos, radius, opts.crater, opts.power ?? 1, opts.fire ? 0.8 : 0.3);
     if (opts.fire) this.heat(pos, radius * 0.9, opts.fire, owner);
     if (opts.cold) this.cold(pos, radius, opts.cold, owner);
     if (opts.shock) this.shock(pos, radius, opts.shock, owner);
@@ -232,22 +271,124 @@ export class WorldFX {
     }
   }
 
-  /** Terrain crater + dirt spray + wakes nearby pieces. opts: scorch 0..1, clods=true,
-   *  flood=false (true: may dig below the water table; otherwise a crater on dry land keeps its floor above it) */
+  /** Explosion crater: size from craterDims(blast radius, requested depth, power, soil at the centre). */
+  _blastCrater(pos, blastR, want, power, scorch) {
+    const t = this.game.terrain;
+    if (!t || !t.inside(pos.x, pos.z)) return 0;
+    const i = t.indexAt(pos.x, pos.z);
+    const k = i >= 0 ? soilFactor(t.soil[i], t.frozen[i], t.wet[i]) : 1;
+    craterDims(blastR, want, power, k, _cd);
+    let r = _cd.r, d = _cd.depth;
+    if (this.game.settings?.terrainFx === 'lite') { r *= 0.7; d *= 0.7; }
+    return this.crater(pos, r, d, { scorch, rim: _cd.rim });
+  }
+
+  /** Terrain crater + dirt spray + wakes nearby pieces + cosmetic ejecta. Returns the removed volume (m^3; 0 when
+   *  skipped or deferred). opts: scorch 0..1, clods=true, rim=0.25, ejecta=true,
+   *  flood=false (true: may dig below the water table; otherwise a crater on dry land keeps its floor above it).
+   *  At most CRATER_FX.editsPerFrame terrain edits per frame: the rest wait in a FIFO ring (update drains it). */
   crater(pos, radius, depth, opts = {}) {
     const g = this.game, t = g.terrain;
-    if (!t || !t.inside(pos.x, pos.z)) return;
+    if (!t || !t.inside(pos.x, pos.z)) return 0;
     const gy = t.heightAt(pos.x, pos.z);
-    if (pos.y > gy + radius * 1.2) return;               // too high above ground
-    if (!opts.flood) depth = this.dryDepth(t, pos.x, pos.z, radius, depth);
-    t.crater(pos.x, pos.z, radius, Math.max(0, depth), { scorch: opts.scorch ?? 0.3 });
+    if (pos.y > gy + radius * 1.2) return 0;             // too high above ground
     g.pieces?.applyImpulseSphere?.(_p.set(pos.x, gy, pos.z), radius * 1.3, 4, { up: 0.8, breakStatic: true, damage: 10 });
-    if (opts.clods !== false) {
-      _p.set(pos.x, gy + 0.2, pos.z);
-      g.particles?.burst?.('dirtSpray', _p, radius / 2);
-    }
     g.fire?.extinguish?.(pos, radius * 0.6);
-    g.grass?.refresh?.(pos, radius * 1.5);
+    const fr = g.time?.frame ?? 0;
+    if (fr !== this._edFrame) { this._edFrame = fr; this._edits = 0; }
+    const scorch = opts.scorch ?? 0.3, rim = opts.rim ?? 0.25, flood = !!opts.flood, ej = opts.ejecta !== false && opts.clods !== false;
+    if ((this._edits >= CRATER_FX.editsPerFrame || this._cqN > 0) && this._cqN < CRATER_FX.queue) {
+      const q = this._cq[(this._cqHead + this._cqN) % CRATER_FX.queue];
+      q.x = pos.x; q.y = pos.y; q.z = pos.z; q.radius = radius; q.depth = depth; q.scorch = scorch; q.rim = rim; q.flood = flood; q.ejecta = ej;
+      this._cqN++;
+      this.craterStats.queued++;
+      if (this._cqN > this.craterStats.maxQueue) this.craterStats.maxQueue = this._cqN;
+      if (opts.clods !== false) { _p.set(pos.x, gy + 0.2, pos.z); g.particles?.burst?.('dirtSpray', _p, radius / 2); }
+      return 0;
+    }
+    return this._applyCrater(pos.x, pos.z, radius, depth, scorch, rim, flood, ej, opts.clods !== false);
+  }
+
+  _applyCrater(x, z, radius, depth, scorch, rim, flood, ejecta, clods) {
+    const g = this.game, t = g.terrain;
+    this._edits++;
+    this.craterStats.applied++;
+    if (!flood) depth = this.dryDepth(t, x, z, radius, depth);
+    const i0 = t.indexAt(x, z), soil = i0 >= 0 ? t.soil[i0] : 1;
+    const V = t.crater(x, z, radius, Math.max(0, depth), { scorch, rim }) || 0;
+    this.craterStats.lastVolume = V;
+    const gy = t.heightAt(x, z);
+    _p.set(x, gy + 0.2, z);
+    if (clods) g.particles?.burst?.('dirtSpray', _p, (radius / 2) * clamp(0.7 + V * 0.04, 0.7, 2));
+    this.craterStats.lastEjecta = ejecta ? this._ejecta(x, z, radius, depth, V, soil) : 0;
+    _p.set(x, gy, z);
+    g.grass?.refresh?.(_p, radius * 1.5);
+    return V;
+  }
+
+  /** Cosmetic clods / rocks thrown from the rim (collide with the world only, no damage, removed after their life). */
+  _ejecta(x, z, r, depth, V, soil) {
+    const g = this.game, P = g.pieces, t = g.terrain, C = CRATER_FX;
+    if (!P || P.__null || typeof P.spawnConvex !== 'function' || g.settings?.terrainFx === 'lite' || V < C.minVolume) return 0;
+    const cap = (P.maxDynamic ?? g.quality?.maxDynamicPieces ?? 220) * C.awakeFrac;
+    if (Array.isArray(P.dyn) && P.dyn.length - (P._fading || 0) > cap) return 0;
+    let n = Math.min(C.ejectaPerBlast, Math.round(V * 0.9), Math.floor(this._ejTokens));
+    if (n <= 0) return 0;
+    const shapes = ejectaShapes(), rock = soil === 2 || depth > 2, sand = soil === 3 || soil === 5;
+    const speed = clamp(3 + 1.6 * Math.sqrt(depth * r), 4, 11);
+    let made = 0;
+    for (let k = 0; k < n; k++) {
+      while (this.ejecta.length >= C.ejectaAlive) this._dropEjecta(0);
+      const a = Math.random() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rr = 0.6 * r;
+      const px = x + ca * rr, pz = z + sa * rr;
+      const e = (50 + Math.random() * 25) * Math.PI / 180, sp = speed * (0.75 + Math.random() * 0.25);
+      const si = Math.min(5, Math.floor(Math.random() * (2 + Math.min(4, V * 0.15))));
+      _ejV.set(px, t.heightAt(px, pz) + 0.45, pz);
+      _ejW.x = ca * Math.cos(e) * sp; _ejW.y = Math.sin(e) * sp; _ejW.z = sa * Math.cos(e) * sp;
+      _ejE.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      _ejQ.setFromEuler(_ejE);
+      _ejA.x = (Math.random() - 0.5) * 12; _ejA.y = (Math.random() - 0.5) * 12; _ejA.z = (Math.random() - 0.5) * 12;
+      const p = P.spawnConvex({ points: shapes[si], pos: _ejV, quat: _ejQ, material: rock ? 'stone' : 'earth', static: false,
+        color: sand && !rock ? SAND_TINT : undefined, linvel: _ejW, angvel: _ejA });
+      if (!p) break;
+      // cosmetic: world collision only (no hits on actors / players), never settles into rubble, no impact events
+      p.small = true; p.cosmetic = true; p.ejecta = true;
+      try { p.collider?.setCollisionGroups(COLLIDE.small); p.collider?.setActiveEvents(0); } catch (err) { /* ignore */ }
+      this.ejecta.push({ p, t: 0 });
+      this._ejTokens -= 1;
+      made++;
+    }
+    this.craterStats.ejecta += made;
+    return made;
+  }
+
+  _dropEjecta(k) {
+    const e = this.ejecta[k], P = this.game.pieces;
+    this.ejecta.splice(k, 1);
+    if (!e || !e.p.alive) return;
+    if (typeof P._startFade === 'function') P._startFade(e.p); else P.remove(e.p);
+  }
+
+  /** Per-frame: drain deferred crater ops within the edit budget, ejecta token bucket and lifetimes. */
+  _updateCraters(dt) {
+    const C = CRATER_FX;
+    if (this._cqN > 0) {
+      const fr = this.game.time?.frame ?? 0;
+      if (fr !== this._edFrame) { this._edFrame = fr; this._edits = 0; }
+      while (this._cqN > 0 && this._edits < C.editsPerFrame) {
+        const q = this._cq[this._cqHead];
+        this._cqHead = (this._cqHead + 1) % C.queue; this._cqN--;
+        if (this.game.terrain) this._applyCrater(q.x, q.z, q.radius, q.depth, q.scorch, q.rim, q.flood, q.ejecta, false);
+      }
+    }
+    this._ejTokens = Math.min(C.ejectaPerSec, this._ejTokens + dt * C.ejectaPerSec);
+    const E = this.ejecta;
+    for (let k = E.length - 1; k >= 0; k--) {
+      const e = E[k];
+      if (!e.p.alive) { E.splice(k, 1); continue; }
+      e.t += dt;
+      if (e.t >= C.ejectaLife) this._dropEjecta(k);
+    }
   }
 
   /**
@@ -270,7 +411,11 @@ export class WorldFX {
 
   /** Persistent gravity well (pull, then optional outward burst when it ends). */
   /** Remove transient world effects (mode transitions / tests). */
-  clear() { this.wells.length = 0; }
+  clear() {
+    this.wells.length = 0;
+    this._cqN = 0; this._cqHead = 0;
+    for (let k = this.ejecta.length - 1; k >= 0; k--) this._dropEjecta(k);
+  }
 
   gravityWell(pos, radius, strength, life, owner = null, burst = 12) {
     this.wells.push({ pos: pos.clone(), radius, strength, life, owner, burst, age: 0 });
@@ -278,6 +423,7 @@ export class WorldFX {
 
   update(dt) {
     const g = this.game;
+    this._updateCraters(dt);
     for (let i = this.wells.length - 1; i >= 0; i--) {
       const w = this.wells[i];
       w.age += dt;

@@ -167,7 +167,8 @@ export class Wounds {
     if (s < W.n) this.counters.recycled++;
     U.uWoundA.value[s].set(_c.x, _c.y, _c.z, _sh[0]);
     U.uWoundB.value[s].set(_ax.x, _ax.y, _ax.z, k + 8 * partMask(part));
-    U.uWoundC.value[s].set(0, Math.max(0.2, Math.min(1, opts?.strength ?? 1)), _sh[1], Math.atan2(_nb.z, _nb.x));
+    U.uWoundC.value[s].set(0, Math.max(0.2, Math.min(1, opts?.strength ?? 1)), _sh[1], (this.counters.placed * 0.618) % 1 * 6.28);
+    U.uWoundD?.value[s].set(_nb.x, _nb.y, _nb.z, 0);
     W.kind[s] = k; W.born[s] = now; W.part[s] = part;
     if (s >= W.n) W.n = s + 1;
     U.uWoundN.value = W.n;

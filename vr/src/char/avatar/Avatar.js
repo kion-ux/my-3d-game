@@ -349,14 +349,18 @@ export class Avatar {
     if (!this.loaded || !out) return null;
     this._ensureWorld();
     const seg = this.asset.partSeg;
-    let best = -1, bestD = Infinity;
+    // a point query snaps to the NEAREST surface (|gap|; capsules overlap at the joints and where the arms hang by
+    // the body); a blade segment picks the deepest penetration
+    const point = a === b || a.distanceToSquared(b) < 1e-12;
+    let best = -1, bestD = Infinity, bestS = Infinity;
     for (let part = 0; part < 17; part++) {
       if (this.severed.has(PARTS[part])) continue;
       const o = part * 8, bm = this.bones[seg[o]].matrixWorld;
       _w0.set(seg[o + 1], seg[o + 2], seg[o + 3]).applyMatrix4(bm);
       _w1.set(seg[o + 4], seg[o + 5], seg[o + 6]).applyMatrix4(bm);
       const d = segSeg(a, b, _w0, _w1, _wS, _wT) - seg[o + 7] * this.scale;
-      if (d < bestD) { bestD = d; best = part; _wBest.copy(_wT); _wBestS.copy(_wS); }
+      const sc = point ? Math.abs(d) : d;
+      if (sc < bestS) { bestS = sc; bestD = d; best = part; _wBest.copy(_wT); _wBestS.copy(_wS); }
     }
     if (best < 0) return null;
     const r = seg[best * 8 + 7] * this.scale;

@@ -844,7 +844,7 @@ async function strikePart() {
         W.clearActors();
         const c = W.at(xoff, 0, -dist); c.y = g.terrain.heightAt(c.x, c.z);
         const del = []; g.pieces.forEachInSphere(c, 2.5, (pc) => del.push(pc)); for (const pc of del) g.pieces.remove(pc);
-        const face = Math.atan2(g.player.position.x - c.x, g.player.position.z - c.z);
+        const face = Math.atan2(g.player.position.x - c.x, g.player.position.z - c.z) + Math.PI;    // actor yaw 0 faces -Z
         const rv = g.actors.spawn('rival', c, { team: 'rival', rivalId, difficulty: 0.5, yaw: face });
         rv.setPassive?.(true); rv.passive = true; rv.aiPaused = true;
         for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded); i++) { W.step(2); await new Promise((res) => setTimeout(res, 50)); }
@@ -1063,9 +1063,9 @@ async function strikePart() {
       const info = await t.eval(async ([kind, part, rid]) => {
         const W = window.__gs, g = W.g, T = W.T;
         W.reset(); g.gore.clear('all');
-        try { g.spells.localCaster.setSpell('right', null); } catch (e) { /* keep */ }
-        g.spells.handView && (g.spells.handView.root ? (g.spells.handView.root.visible = false) : 0);
-        const rv = await W.rival(0.75, 0.9, 0, rid);
+        W.equip('fireball');                                   // no held model in the view
+        const rv = await W.rival(0.85, 0.9, 0, rid);
+        for (let i = 0; i < 60 && rv.avatar.lod !== 0; i++) { W.step(3); await new Promise((res) => setTimeout(res, 50)); }
         const av = rv.avatar, sph = new T.Sphere();
         const put = (k, pt, dir, size = 1.3) => {
           av.partBounds(pt, sph);

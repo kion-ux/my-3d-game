@@ -42,7 +42,8 @@ const VERT_MAIN = `
 `;
 // gore G6: wounds on living bodies (src/gore/wounds.js). 6 slots per avatar, bind space (fixed to the bones):
 //   A = xyz centre, w radius (m); B = xyz slash axis (unit), w = kind + 8 * part mask (17-bit, parts it may print on);
-//   C = x age (s), y strength 0..1, z half length (m), w azimuth of the surface normal in bind xz (trickle side).
+//   C = x age (s), y strength 0..1, z half length (m), w seed; D = xyz outward surface normal (bind space).
+// The distance ignores up to 7 cm along the normal (1.5 cm inward): loose garments and skin lie off the part capsules.
 // Kinds: 0 slash, 1 stab, 2 burn, 3 bruise, 4 smear. Cloth (AV_CLOTH): a dark wet stain instead (burn: scorched).
 const WOUND_PARS = `
 #ifdef AV_WOUND
@@ -50,6 +51,7 @@ uniform int uWoundN;
 uniform vec4 uWoundA[ 6 ];
 uniform vec4 uWoundB[ 6 ];
 uniform vec4 uWoundC[ 6 ];
+uniform vec4 uWoundD[ 6 ];
 float avWHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float avWNoise( vec2 p ) {
 	vec2 i = floor( p ), f = fract( p );
@@ -68,12 +70,16 @@ if ( uWoundN > 0 ) {
 		vec4 wA = uWoundA[ i ];
 		vec4 wB = uWoundB[ i ];
 		vec4 wC = uWoundC[ i ];
+		vec3 wN = uWoundD[ i ].xyz;
 		float wK = floor( mod( wB.w, 8.0 ) + 0.5 );
 		float wMask = floor( wB.w / 8.0 + 0.01 );
 		if ( mod( floor( wMask / exp2( vPart ) + 0.01 ), 2.0 ) < 0.5 ) continue;
 		vec3 wd = vBind - wA.xyz;
-		float wReach = wA.w + wC.z + 0.15;
+		float wReach = wA.w + wC.z + 0.22;
 		if ( dot( wd, wd ) > wReach * wReach ) continue;
+		float wH = dot( wd, wN );
+		if ( wH < -0.05 ) continue;                     // the far side of the limb / body
+		wd -= wN * clamp( wH, -0.015, 0.07 );
 		float wT = clamp( dot( wd, wB.xyz ), -wC.z, wC.z );
 		float wDist = length( wd - wB.xyz * wT );
 		float wS = wC.y;
@@ -85,10 +91,10 @@ if ( uWoundN > 0 ) {
 			vec3 wr = vBind - wo;
 			float wL = 0.12 * clamp( wC.x / 6.0, 0.0, 1.0 ) * wS;
 			float wy = -wr.y;
-			vec2 wNh = vec2( cos( wC.w ), sin( wC.w ) );
-			float wDepth = dot( wr.xz, wNh );
-			if ( wy > 0.0 && wy < wL && wDepth > -0.03 ) {
-				float wx = abs( dot( wr.xz, vec2( -wNh.y, wNh.x ) ) + sin( wy * 70.0 + wC.w * 5.0 ) * 0.0025 );
+			vec2 wNh = normalize( wN.xz + vec2( 1e-4, 0.0 ) );
+			wr -= wN * clamp( dot( wr, wN ), -0.015, 0.07 );
+			if ( wy > 0.0 && wy < wL ) {
+				float wx = abs( dot( wr.xz, vec2( -wNh.y, wNh.x ) ) + sin( wy * 70.0 + wC.w * 5.0 ) * 0.0025 ) + abs( dot( wr.xz, wNh ) ) * 0.3;
 				float ww = 0.0032 * ( 1.0 - 0.55 * wy / max( wL, 1e-4 ) );
 				wRun = smoothstep( ww, ww * 0.35, wx );
 			}
@@ -226,10 +232,10 @@ export const WOUND_SLOTS = 6;
 export function avatarUniforms() {
   const cut = [];
   for (let i = 0; i < 5; i++) cut.push(new THREE.Vector4(0, 0, 0, -1));
-  const wa = [], wb = [], wc = [];
-  for (let i = 0; i < WOUND_SLOTS; i++) { wa.push(new THREE.Vector4()); wb.push(new THREE.Vector4()); wc.push(new THREE.Vector4()); }
+  const wa = [], wb = [], wc = [], wd = [];
+  for (let i = 0; i < WOUND_SLOTS; i++) { wa.push(new THREE.Vector4()); wb.push(new THREE.Vector4()); wc.push(new THREE.Vector4()); wd.push(new THREE.Vector4(0, 0, 1, 0)); }
   return { uCut: { value: cut }, uTint: { value: new THREE.Vector4(1, 0, 0, 0) }, uFade: { value: 1 },
-    uWoundN: { value: 0 }, uWoundA: { value: wa }, uWoundB: { value: wb }, uWoundC: { value: wc } };
+    uWoundN: { value: 0 }, uWoundA: { value: wa }, uWoundB: { value: wb }, uWoundC: { value: wc }, uWoundD: { value: wd } };
 }
 
 function patch(mat, shared, o) {
@@ -244,7 +250,7 @@ function patch(mat, shared, o) {
     + (wound ? '#define AV_WOUND\n' : '') + (wound && o.cloth ? '#define AV_CLOTH\n' : '');
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCut = shared.uCut; sh.uniforms.uTint = shared.uTint; sh.uniforms.uFade = shared.uFade;
-    if (o.wound && shared.uWoundN) { sh.uniforms.uWoundN = shared.uWoundN; sh.uniforms.uWoundA = shared.uWoundA; sh.uniforms.uWoundB = shared.uWoundB; sh.uniforms.uWoundC = shared.uWoundC; }
+    if (o.wound && shared.uWoundN) { sh.uniforms.uWoundN = shared.uWoundN; sh.uniforms.uWoundA = shared.uWoundA; sh.uniforms.uWoundB = shared.uWoundB; sh.uniforms.uWoundC = shared.uWoundC; sh.uniforms.uWoundD = shared.uWoundD; }
     sh.uniforms.uShade = local.uShade; sh.uniforms.uSss = local.uSss; sh.uniforms.uEye = local.uEye;
     sh.vertexShader = (o.mouth ? '#define AV_MOUTH\n' : '') + sh.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)

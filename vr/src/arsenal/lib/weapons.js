@@ -283,7 +283,7 @@ function meleeHitPieces(ctx, cfg, st, k) {
   if (E && _info.wedge && cfg.cut && speed >= (cfg.cut.speed ?? 3) && ready(ctx, 'wedge', 0.3)) { emitBlade(ctx, 'blade:wedge', 'piece', piece, null, null); ctx.haptic(0.8, 80); }
   if (cfg.pieceDv && (st.lastPiece !== piece || ready(ctx, 'piece', 0.25))) {
     st.lastPiece = piece;
-    g.pieces?.applyImpulseSphere?.(_p, cfg.pieceRadius, cfg.pieceDv * k, { dir: _info.dir, coneCos: -1, owner: ctx.owner, damage: cfg.damage * 0.5 * k, breakStatic: true });
+    g.pieces?.applyImpulseSphere?.(_p, cfg.pieceRadius, cfg.pieceDv * k, { dir: _info.dir, coneCos: -1, owner: ctx.owner, damage: cfg.damage * 0.5 * k * (E && _info.wedge ? (E.wedgeMul ?? 0.4) : 1), breakStatic: !(E && _info.wedge) });   // a wedged (bad-edge) blade does not shatter static posts
     const snd = piece.material?.sound;
     g.audio?.play?.(snd === 'wood' || snd === 'leaf' ? 'wood_hit' : snd === 'glass' ? 'glass_break' : 'stone_hit', _p, { volume: 0.5 + 0.2 * k });
     burst(g, snd === 'wood' || snd === 'leaf' ? 'woodSplinters' : 'stoneChips', _p, 0.35 + 0.2 * k, _info.dir);

@@ -1342,3 +1342,31 @@ Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, 
   layouts and actor types registered through the api, and re-syncs the book. Returns counts.
 - Tests: `SBX_ONLY=mods node tests/sandbox.cjs` (sample mod with an actor, a toy in its own category, a target, a kit,
   a preset and a layout; 9 invalid definitions; disable).
+
+## 28. Mod core (`src/mods/manifest.js` `hash.js` `loader.js` `archetypes.js`) — mods MD1
+Pure modules (no DOM / IndexedDB / three.js import; node test `tests/unit/mods.test.mjs`). Error / reason texts are
+Japanese, in `MOD_ERRORS` of `src/ui/strings.js` (functions take the variable part).
+- `manifest.js`: `MOD_API = 1`, `MOD_API_MIN = 1`, `LIMITS` (files 8, bytes 2 MB, mods 24, name 40, description 120),
+  `validateManifest(obj) -> { ok, manifest, errors, warnings }` (manifest = `{ id, name, version, author, description,
+  apiVersion, type 'data'|'script', main, script, data (object | file name), requires { id: major }, loadAfter [id],
+  online 'gameplay'|'cosmetic', icon { glyph, color } }`; unknown keys ignored), `ensureCompatible(m, api) -> null | reason`,
+  `isModId` (`/^[a-z][a-z0-9_]{2,11}$/`, reserved: core mod mods game magia test constructor prototype ...),
+  `cleanText(v, max)` (control / bidi characters removed, code-point cap), `majorOf(v)`, `isFileName(n)`.
+- `hash.js`: `canonicalJSON`, `modHash(manifest, files) -> 12 hex` (CRLF = LF), `netId(pkg) -> 'id@hash'` (fits
+  protocol `MOD_RE`), `parseNetId`, `diffMods(host, mine) -> { hostOnly, mineOnly, differ }` (ids, sorted; for the
+  'mods' reject screen).
+- `loader.js`: `parsePackage({ files: { name: text } } | text) -> Package | { ok:false, errors }` with Package =
+  `{ ok, form 'modjson'|'json'|'js', manifest, files, main, data, hash, netId, warnings }` (an inline `script` becomes
+  `files['main.js']`; `.js` packages start with `/*@mf-mod { manifest } */`), `fromText(text)`, `fromFiles(FileList)`,
+  `fromUrl(url, { fetch, timeoutMs = 10000 })` (siblings fetched relative to mod.json, `cache:'no-store'`; Package gets
+  `source { type:'url', url }`), `orderMods(pkgs [{ manifest, order? }], { api }) -> { order: [id], blocked: { id: reason } }`
+  (`requires` hard: missing / other major / blocked dependency / cycle -> blocked; `loadAfter` soft; ties by `order`
+  then id), `parseJSON(text)` (reason names the line).
+- `archetypes.js`: `normalizeData(data, modId) -> { data: { spells, weapons, items, spawns, presets, waves, texts }, errors }`
+  (clamped params, ids `<mod>:<name>`, entry name `/^[a-z0-9_]{1,28}$/`, categories of `KIND_CATEGORIES`, caps `CAPS`),
+  archetypes `ARCHETYPES.spell` bolt beam cone area chain / `.weapon` melee bow gun thrown shield / `.item` potion bomb
+  scroll rune charm (param ranges in the table), model ops `MODEL_OPS` (object `{ op, ...named }` or `[op, ...args]`;
+  `frame` / `gripFrame` take `children`; <= 64 ops, depth 4), `normalizeModel`, `runModel(builder, ops)`,
+  `buildDefs(norm, modId, { lib, kit }) -> { defs, errors }` (complete arsenal defs with hooks + `model`, `def.mod`,
+  `def.source = 'mod:<id>'`; > 6000 vertices -> 「モデルが大きすぎます」), `spawnEntry(spec, registry)` (SpawnEntry
+  delegating to `core:actor.<type>` / `core:bp.<id>` / `<ns>:arm.<name>`; null when the target is not registered).

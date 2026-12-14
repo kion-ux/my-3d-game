@@ -84,6 +84,10 @@ export const S = {
     teams: { enemy: '敵', player: '味方', red: '紅組', blue: '蒼組', dummy: '的' },
     aiOn: 'AI作動', aiOff: 'AI停止',
     pedestal: '台座', genericRival: '魔導士',
+    // SB5 / SB6 (pick-ups, fighters)
+    pickPrompt: 'V：右手に持つ ／ Shift+V：左手に持つ', pickedUp: (hand, name) => `${hand}に「${name}」`,
+    aiUnsupported: 'AI未対応', fighterWeapon: (r, l) => `右手：${r || 'なし'} ／ 左手：${l || 'なし'}`,
+    styles: { rush: '突撃', guard: '守り', skirmish: '遊撃', caster: '術師' },
     refused: (why) => `これ以上は置けません（${why}）`,
     capActors: (n) => `敵は同時に${n}体まで`, capFighters: (n) => `人間の戦士は${n}人まで`, capBosses: (n) => `ボスは同時に${n}体まで`,
     capThings: (n) => `置いた物は${n}個まで`, capPieces: '破片の空きがありません', capPickups: (n) => `台座は${n}個まで`,

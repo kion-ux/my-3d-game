@@ -828,12 +828,259 @@ async function bookXR() {
   } finally { await t.close(); }
 }
 
-H.run('sandbox', async () => {
-  const book = ONLY.startsWith('book');
+// ====================================================================================== SB5: things (toys, explosives,
+// pick-ups). SBX_ONLY=things | things-xr
+async function things() {
+  const t = await H.start({ query: 'test&mode=sandbox', width: 960, height: 540 });
+  try {
+    await t.step(10);
+    await installHelpers(t);
+    // ------------------------------------------------------------------ registry
+    const reg = await t.eval(() => {
+      const sb = window.__game.game.sandbox, R = sb.registry;
+      return { toys: R.list('object', 'toy').map((e) => e.id), exps: R.list('object', 'explosive').map((e) => e.id), racks: R.list('weapon').filter((e) => e.rack).map((e) => e.id) };
+    });
+    console.log('toys', reg.toys.length, 'explosives', reg.exps.length, 'racks', reg.racks.length);
+    H.assert(reg.toys.length === 12, `12 toys registered (${reg.toys.length})`);
+    H.assert(reg.exps.length === 3, `3 explosives registered (${reg.exps.length})`);
+    H.assert(reg.racks.length >= 8 && reg.racks.includes('core:rack.blade'), `racks for the weapon subs (${reg.racks.join(',')})`);
+    // ------------------------------------------------------------------ every toy / explosive: spawns, rests, can be destroyed
+    const spot = await t.eval(() => window.__sbt.findFlat(12));
+    H.assert(spot, 'flat spot');
+    await t.eval((s) => { window.__game.teleport(s.x, s.y + 0.1, s.z + 14); window.__sbt.aimAt(s.x, s.y + 1, s.z); }, spot);
+    await t.step(5);
+    const ids = reg.toys.concat(['core:exp.keg', 'core:exp.stone', 'core:exp.row']);
+    for (let k = 0; k < ids.length; k++) {
+      const id = ids[k];
+      const r = await t.eval(([id, s, k]) => {
+        const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+        const exp = id.startsWith('core:exp');
+        const pos = new T.Vector3(s.x + (exp ? (k % 3) * 4 - 4 : 0), 0, s.z + (exp ? -4 : 0));
+        pos.y = g.terrain.heightAt(pos.x, pos.z);
+        const b = sb.placeAt(id, pos, 0, { quiet: true, now: true });
+        if (!b) return { id, err: 'placeAt refused' };
+        const refs = sb.batches.get(b).things.map((x) => x.ref);
+        const pieces = () => {
+          const out = [];
+          for (const r of refs) {
+            if (r.pieces instanceof Set) for (const p of r.pieces) out.push(p);
+            if (r.kind === 'sbxGroup') { if (r.st) for (const p of r.st.pieces) out.push(p); for (const p of r.dyn) out.push(p); }
+          }
+          return out;
+        };
+        const p0 = pieces(), n0 = p0.length;
+        const start = p0.map((p) => p.position.clone());
+        G.step(180, 1 / 72, false);         // 2.5 s to settle
+        const p1 = pieces();
+        let moving = 0, alive = 0, fell = 0;
+        for (let i = 0; i < p1.length; i++) {
+          const p = p1[i];
+          if (!p.alive) continue;
+          alive++;
+          if (!p.static && p.body) { const v = p.body.linvel(); if (Math.hypot(v.x, v.y, v.z) > 0.25) moving++; }
+          const j = p0.indexOf(p);
+          if (j >= 0 && p.position.distanceTo(start[j]) > 0.35) fell++;
+        }
+        const rest = { n0, alive, moving, fell, things: sb.batches.get(b).things.length };
+        // destroy
+        const det0 = sb.explosives.detonated;
+        if (exp) { for (const p of p1) sb.explosives.ignite(p); }
+        else g.worldFX.explode(pos.clone().add(new T.Vector3(0, 0.8, 0)), { radius: 3.5, damage: 400, force: 16, pieces: true });
+        G.step(90, 1 / 72, false);
+        let changed = 0;
+        for (let i = 0; i < p1.length; i++) {
+          const p = p1[i], j = p0.indexOf(p);
+          if (!p.alive || !p.static || (j >= 0 && p.position.distanceTo(start[j]) > 0.3) || p.hp < p.maxHp) changed++;
+        }
+        const det = sb.explosives.detonated - det0;
+        sb.removeBatch(b); g.pieces.clearDebris(); G.step(2, 1 / 72, false);
+        return { id, rest, changed, det, total: p1.length };
+      }, [id, spot, k]);
+      console.log('thing', JSON.stringify(r));
+      H.assert(!r.err, `${id}: ${r.err}`);
+      H.assert(r.rest.n0 > 0 && r.rest.alive >= Math.ceil(r.rest.n0 * 0.9), `${id}: spawns and stays (${JSON.stringify(r.rest)})`);
+      const ball = id === 'core:toy.ball' || id === 'core:toy.bigball';     // balls keep rolling on uneven ground (by design)
+      if (!ball) H.assert(r.rest.moving === 0, `${id}: comes to rest (${r.rest.moving} still moving)`);
+      const loose = ball || id === 'core:toy.seesaw';
+      if (!loose) H.assert(r.rest.fell <= Math.max(1, r.rest.n0 * 0.1), `${id}: does not collapse by itself (${r.rest.fell} moved)`);
+      if (id.startsWith('core:exp')) H.assert(r.det === r.total, `${id}: every charge exploded (${r.det}/${r.total})`);
+      else H.assert(r.changed >= 1, `${id}: a blast destroys / moves it (${r.changed}/${r.total})`);
+    }
+    // ------------------------------------------------------------------ the object set (screenshot)
+    const spot2 = await t.eval(() => window.__sbt.findFlat(12));
+    await t.eval((s) => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      const put = (id, dx, dz, yaw = 0) => { const p = new T.Vector3(s.x + dx, 0, s.z + dz); p.y = g.terrain.heightAt(p.x, p.z); return sb.placeAt(id, p, yaw, { quiet: true, now: true }); };
+      put('core:toy.wall_brick', -5, -7); put('core:toy.domino', 4.5, -7, Math.PI / 2);
+      put('core:toy.blocks', -7.5, -2); put('core:toy.crates', -3, -2); put('core:toy.barrels', 1.5, -2); put('core:toy.ramp', 6.5, -2.5);
+      put('core:toy.seesaw', -7, 3, Math.PI / 2); put('core:toy.pillar_ice', -3.5, 3); put('core:toy.pillar_crystal', -1, 3);
+      put('core:toy.plate', 2, 3); put('core:toy.ball', 4.5, 3); put('core:toy.bigball', 7, 3);
+      put('core:exp.keg', -1.5, 6.5); put('core:exp.stone', 0.5, 6.5); put('core:exp.keg', 2.5, 6.5);
+      G.teleport(s.x, g.terrain.heightAt(s.x, s.z + 12.5) + 0.1, s.z + 12.5);
+      G.step(150, 1 / 72, false);
+      window.__sbt.aimAt(s.x, s.y - 0.4, s.z - 1);
+    }, spot2);
+    await t.step(3);
+    await t.shot('sbx-objects');
+    const placedOk = await t.eval(() => window.__game.game.sandbox.things.length);
+    H.assert(placedOk >= 15, `object set placed (${placedOk} things)`);
+    await t.eval(() => { const g = window.__game.game; g.sandbox.clear('all', true); g.pieces.clearDebris(); window.__game.step(3, 1 / 72, false); });
+    // ------------------------------------------------------------------ keg chain of 24
+    const chain = await t.eval((s) => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE, ex = sb.explosives;
+      G.teleport(s.x, g.terrain.heightAt(s.x, s.z + 18) + 0.1, s.z + 18);
+      const pieces = [];
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) {
+        const p = new T.Vector3(s.x - 8.8 + i * 1.6, 0, s.z - 2 + r * 1.6); p.y = g.terrain.heightAt(p.x, p.z);
+        const b = sb.placeAt('core:exp.keg', p, 0, { quiet: true, now: true });
+        const st = b && sb.batches.get(b).things[0]?.ref;
+        if (st) for (const pc of st.pieces) pieces.push(pc);
+      }
+      const n = ex.count, det0 = ex.detonated;
+      G.step(20, 1 / 72, false);
+      ex.maxPerFrame = 0;
+      ex.ignite(pieces[0]);
+      let maxEx = 0, frames = 0, maxStep = 0;
+      for (let f = 0; f < 600 && ex.detonated - det0 < n; f++) { G.step(1, 1 / 72, false); frames++; maxEx = Math.max(maxEx, G.stepExcess()); maxStep = Math.max(maxStep, ex.maxPerFrame); }
+      return { n, det: ex.detonated - det0, frames, maxPerFrame: ex.maxPerFrame, maxStepExcess: +maxEx.toFixed(2), left: ex.count };
+    }, spot2);
+    console.log('keg chain', JSON.stringify(chain));
+    H.assert(chain.n === 24, `24 kegs placed (${chain.n})`);
+    H.assert(chain.det === 24 && chain.left === 0, `keg chain detonates completely (${chain.det}/24)`);
+    H.assert(chain.maxPerFrame <= 4, `<= 4 explosions per frame (${chain.maxPerFrame})`);
+    await t.eval(() => { const g = window.__game.game; g.sandbox.clear('all', true); g.pieces.clearDebris(); window.__game.step(3, 1 / 72, false); });
+    // ------------------------------------------------------------------ sandbox structures do not flatten the terrain
+    const flat = await t.eval((s) => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE, t = g.terrain;
+      const c = new T.Vector3(s.x + 3, 0, s.z + 3);
+      g.worldFX.crater(c, 2.5, 0.8, {});
+      G.step(30, 1 / 72, false);
+      const hash = () => { let h = 0; for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) h = (h * 31 + Math.round(t.heightAt(c.x + x, c.z + z) * 1000)) | 0; return h; };
+      const h0 = hash();
+      const p = c.clone().add(new T.Vector3(2.2, 0, 0)); p.y = t.heightAt(p.x, p.z);
+      const b = sb.placeAt('core:bp.house', p, 0, { quiet: true, now: true });
+      G.step(2, 1 / 72, false);
+      const h1 = hash();
+      sb.removeBatch(b);
+      return { h0, h1, b };
+    }, spot2);
+    H.assert(flat.b && flat.h0 === flat.h1, `a house placed on a crater rim leaves the heights unchanged (${JSON.stringify(flat)})`);
+    // ------------------------------------------------------------------ pick-ups: rack, plate draw calls, desktop grab
+    const spot3 = await t.eval((a) => window.__sbt.findFlat(6, a), spot2);
+    const rack = await t.eval((s) => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      G.teleport(s.x, g.terrain.heightAt(s.x, s.z + 6) + 0.1, s.z + 6);
+      G.step(3, 1 / 72, false);
+      window.__sbt.aimAt(s.x, s.y + 1.5, s.z - 30);     // look away: no model, no prompt
+      G.step(2, 1 / 72, false);
+      const d0 = g.renderer.info.render.calls;
+      const p = new T.Vector3(s.x, 0, s.z); p.y = g.terrain.heightAt(p.x, p.z);
+      const b = sb.placeAt('core:rack.blade', p, 0, { quiet: true, now: true });
+      const pks = sb.pickups.list.slice();
+      G.step(2, 1 / 72, false);
+      const d1 = g.renderer.info.render.calls;
+      sb.pickups.mesh.visible = false; G.step(1, 1 / 72, false);
+      const dHidden = g.renderer.info.render.calls;
+      sb.pickups.mesh.visible = true; G.step(1, 1 / 72, false);
+      return { b, n: pks.length, ids: pks.map((x) => x.arsenalId), d0, d1, dHidden, things: sb.batches.get(b)?.things.length };
+    }, spot3);
+    console.log('rack', JSON.stringify(rack));
+    H.assert(rack.n === 5 && rack.things === 5, `rack = 5 pedestals in one batch (${rack.n})`);
+    H.assert(rack.d1 - rack.dHidden === 1, `all pick-up plates = 1 draw call (+${rack.d1 - rack.dHidden}; pedestals in the piece batches: +${rack.dHidden - rack.d0})`);
+    await t.eval((s) => { const g = window.__game.game; window.__game.teleport(s.x + 0.4, g.terrain.heightAt(s.x, s.z + 2.6) + 0.1, s.z + 2.6); window.__sbt.aimAt(s.x, s.y + 1.1, s.z); }, spot3);
+    await t.step(3);
+    await t.shot('sbx-rack');
+    await t.eval(() => { const pk = window.__game.game.sandbox.pickups.list[2]; window.__sbt.aimAt(pk.pos.x, pk.pos.y, pk.pos.z); });
+    await t.step(3);
+    const near = await t.eval(() => {
+      const g = window.__game.game, P = g.sandbox.pickups, pk = P.list[2];
+      return { near: P.near === pk, id: pk.arsenalId, prompt: document.querySelector('.mf-sbx-pickup')?.textContent || '', model: P.holder.visible, draws: g.renderer.info.render.calls };
+    });
+    console.log('pickup near', JSON.stringify(near));
+    H.assert(near.near && near.prompt.includes('V：右手に持つ'), `desktop prompt on the pointed pick-up (${near.prompt})`);
+    H.assert(near.model, 'nearest pick-up shows its held model');
+    const grab = await t.eval((id) => {
+      const G = window.__game, g = G.game, reg = g.ui.registry;
+      G.press('KeyV', true); G.step(1, 1 / 72, false); G.press('KeyV', false); G.step(2, 1 / 72, false);
+      const right = reg.equippedId('right');
+      G.step(80, 1 / 72, false);       // cool-down
+      G.press('ShiftLeft', true); G.press('KeyV', true); G.step(1, 1 / 72, false); G.press('KeyV', false); G.press('ShiftLeft', false); G.step(2, 1 / 72, false);
+      return { right, left: reg.equippedId('left'), id };
+    }, near.id);
+    console.log('desktop grab', JSON.stringify(grab));
+    H.assert(grab.right === near.id, `V equips the right hand (${grab.right})`);
+    H.assert(grab.left === near.id, `Shift+V equips the left hand (${grab.left})`);
+    // a smashed pedestal takes its pick-up with it
+    const smash = await t.eval(() => {
+      const G = window.__game, g = G.game, P = g.sandbox.pickups, pk = P.list[0], n0 = P.list.length;
+      g.pieces.makeDynamic(pk.piece, new G.THREE.Vector3(0, 400, 0), null, { immediate: true });
+      G.step(3, 1 / 72, false);
+      return { n0, n1: P.list.length, removed: pk.removed };
+    });
+    H.assert(smash.removed && smash.n1 === smash.n0 - 1, `knocked-over pedestal removes its pick-up (${JSON.stringify(smash)})`);
+    await t.eval(() => { window.__game.game.sandbox.clear('all', true); window.__game.step(3, 1 / 72, false); });
+    const left = await t.eval(() => ({ pk: window.__game.game.sandbox.pickups.list.length, vis: window.__game.game.sandbox.pickups.mesh.visible }));
+    H.assert(left.pk === 0 && !left.vis, `clear removes every pick-up and hides the plates (${JSON.stringify(left)})`);
+    const errs = await t.errors();
+    const consoleErr = t.logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
+    H.assert(errs.length === 0, `no runtime errors: ${errs.join(' | ')}`);
+    H.assert(consoleErr.length === 0, `no console errors: ${consoleErr.slice(0, 5).join(' | ')}`);
+  } finally { await t.close(); }
+}
+
+async function thingsXR() {
+  const t = await H.start({ query: 'test&emu=1&mode=sandbox', width: 960, height: 540 });
+  try {
+    await t.eval(async () => { const { enterVR } = await import('/src/main.js'); await enterVR(window.__magia); });
+    await t.step(20);
+    await installHelpers(t);
+    const pk = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE, rig = g.rig, sb = g.sandbox;
+      const s = window.__sbt.findFlat(6);
+      G.teleport(s.x, s.y + 0.1, s.z);
+      G.step(4, 1 / 72, false);
+      const f = rig.headForward.clone(); f.y = 0; f.normalize();
+      const p = rig.head.clone().addScaledVector(f, 0.75); p.y = g.terrain.heightAt(p.x, p.z);
+      const id = sb.registry.list('weapon', 'blade').find((e) => e.arsenalId)?.arsenalId;
+      sb.placeAt(`core:arm.${id}`, p, 0, { quiet: true, now: true });
+      const P = sb.pickups.list[0];
+      return { id, pos: P ? P.pos.toArray() : null, before: g.ui.registry.equippedId('right') };
+    });
+    H.assert(pk.pos, 'XR: pedestal placed');
+    // right controller (grip) to the grab point, squeeze
+    await t.eval((pos) => {
+      const G = window.__game, g = G.game, T = G.THREE, rig = g.rig;
+      const local = rig.dolly.worldToLocal(new T.Vector3().fromArray(pos));
+      const c = window.__xrDevice.controllers.right;
+      c.position.set(local.x, local.y, local.z);
+    }, pk.pos);
+    await t.page.waitForTimeout(150);
+    await t.step(3);
+    const d = await t.eval(() => { const g = window.__game.game, P = g.sandbox.pickups.list[0]; return P ? g.rig.hands.right.pos.distanceTo(P.pos) : -1; });
+    await t.eval(() => window.__xrDevice.controllers.right.updateButtonValue('squeeze', 1));
+    await t.page.waitForTimeout(60);
+    await t.step(3);
+    await t.eval(() => window.__xrDevice.controllers.right.updateButtonValue('squeeze', 0));
+    await t.page.waitForTimeout(60);
+    await t.step(3);
+    const after = await t.eval(() => { const g = window.__game.game; return { right: g.ui.registry.equippedId('right'), grabs: g.sandbox.pickups.grabs, tk: !!g.telekinesis?.isHolding?.(g.rig.hands.right) }; });
+    console.log('xr grab', d.toFixed(3), JSON.stringify(after));
+    H.assert(after.right === pk.id && after.grabs === 1, `XR: grip near the plate equips the right hand (${JSON.stringify(after)} want ${pk.id}, hand ${d.toFixed(2)} m)`);
+    H.assert(!after.tk, 'XR: the grip was consumed (no telekinesis grab)');
+    await t.shot('sbx-xr-pickup');
+    const errs = await t.errors();
+    H.assert(errs.length === 0, `XR things: no runtime errors: ${errs.join(' | ')}`);
+  } finally { await t.close(); }
+}
+
+if (require.main === module) H.run('sandbox', async () => {
+  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters');
   if (!book && ONLY !== 'xr') await desktop();
   if (!book && ONLY !== 'desktop') await xr();
   if (ONLY === '' || ONLY === 'book' || ONLY === 'book-desktop') await bookDesktop();
   if (ONLY === '' || ONLY === 'book' || ONLY === 'book-xr') await bookXR();
+  if (ONLY === '' || ONLY === 'things') await things();
+  if (ONLY === '' || ONLY === 'things' || ONLY === 'things-xr') await thingsXR();
 });
 
 module.exports = { installHelpers };

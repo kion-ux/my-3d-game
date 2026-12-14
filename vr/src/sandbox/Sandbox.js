@@ -26,6 +26,10 @@ import { BLUEPRINTS } from '../world/blueprints/index.js';
 import { RIVALS } from '../actors/rivals.js';
 import { makeRng } from '../core/math.js';
 import { S } from '../ui/strings.js';
+// SB5 / SB6 content (toys, explosives, pick-ups, human fighters)
+import { registerToys } from './content/toys.js';
+import { Explosives, registerExplosives } from './content/explosives.js';
+import { Pickups, registerRacks } from './pickups.js';
 
 const T = S.sbx;
 const live = (s) => (s && !s.__null ? s : null);
@@ -51,13 +55,15 @@ export class Sandbox {
     this.tier = game.qualityName === 'high' ? 'desktop' : 'quest';
     this._bpCost = Object.create(null);   // blueprint id -> pieces counted at its first real spawn
     this._ctx = { game, sandbox: this, team: 'enemy', batch: 0, say: (t) => this.say(t) };
-    this.pickups = null;          // SB5 installs the pick-up system here
+    this.pickups = new Pickups(game, this);          // SB5: pedestals / racks (pickups.js)
+    this.explosives = new Explosives(game, this);    // SB5: powder kegs / blast stones (content/explosives.js)
     this.stats = { ms: 0, placed: 0, removed: 0 };
   }
 
   init(scene) {
     const g = this.game;
     this.placer.init(scene);
+    try { this.pickups.init(scene); this.explosives.init(); } catch (e) { g.reportError('sandbox.things init', e); }
     this.sync();
     const ev = g.events;
     ev?.on?.('mode:end', () => this._forget());
@@ -70,6 +76,8 @@ export class Sandbox {
   sync() {
     try { this.registry.syncFromGame(this.game, mirrorAll, { blueprints: BLUEPRINTS, rivals: RIVALS, rng: makeRng(7) }); }
     catch (e) { this.game.reportError('sandbox.sync', e); }
+    try { registerToys(this.registry); registerExplosives(this.registry); registerRacks(this.registry); }
+    catch (e) { this.game.reportError('sandbox.sync things', e); }
     return this.registry.version;
   }
 
@@ -538,6 +546,8 @@ export class Sandbox {
     const g = this.game;
     this.placer.update(dt);
     if (g.time.paused) return;
+    this.pickups.update(dt);
+    this.explosives.update(g.time.dt);
     if (this._queue.length) {
       const k = Math.min(SBX.unitsPerFrame, this._queue.length);
       for (let i = 0; i < k; i++) { const q = this._queue.shift(); this._spawnUnit(q.batch, q.entry, q.x, q.y, q.z, q.yaw, q.opts); }

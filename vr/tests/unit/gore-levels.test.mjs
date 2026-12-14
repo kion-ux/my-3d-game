@@ -159,20 +159,21 @@ function fakeGame(settings) {
   check(gore.bloodNear({}, 1) === 7 && gore._mods.length === 3, 're-register replaces');
 }
 {
-  // the default stub modules: registered, behave as no-ops, keep today's look
+  // the default modules (blood, wounds, strike, creatures, report) with empty inputs: nothing throws, the documented
+  // empty values come back, and a body with no class keeps the plain light burst
   const g = fakeGame({ gore: 'max', dismember: 'full' });
   const gore = new Gore(g); g.gore = gore; gore.init();
-  check(['blood', 'wounds', 'strike', 'creatures', 'report'].every((n) => gore.modules[n]), 'stub modules registered');
-  check(gore.bleedFrom({}, {}, {}, {}) === -1 && gore.bloodNear({}, 1) === 0 && gore.wound({ avatar: {} }, 'slash', {}, {}) === false, 'stub results');
-  check(gore.strike({}, {}).cut === false, 'stub strike');
-  check(gore.bodyOf({ type: 'rival', avatar: {} }).bleed === 'red' && gore.bodyOf({ type: 'golem' }).bleed === null, 'stub bodyOf');
+  check(['blood', 'wounds', 'strike', 'creatures', 'report'].every((n) => gore.modules[n]), 'default modules registered');
+  check(gore.bleedFrom({}, {}, {}, {}) === -1 && gore.bloodNear({}, 1) === 0 && gore.wound({ avatar: {} }, 'slash', {}, {}) === false, 'empty-input results');
+  check(gore.strike({}, {}).cut === false, 'strike on a target with no position does not cut and does not throw');
+  check(gore.bodyOf({ type: 'rival', avatar: {} }).bleed === 'red' && gore.bodyOf({ type: 'golem' }).bleed === null, 'bodyOf');
   check(gore.registerBodyClass('beast', 'flesh') === true && gore.bodyOf({ type: 'beast' }).bleed === 'red', 'registerBodyClass by key');
   check(gore.registerBodyClass('slime', { bleed: 'ichor', wounds: false }) === true && gore.bodyOf({ type: 'slime' }).bleed === 'ichor', 'registerBodyClass by row');
   let burst = null; g.particles = { burst(n) { burst = n; } };
   gore.hitFx({}, { x: 0 }, null, 1);
-  check(burst === 'bloodless', 'stub hitFx falls back to bloodless');
+  check(burst === 'bloodless', 'hitFx on an unclassed body uses the plain light burst');
   gore.update(0.016); gore.clear('all');
-  check(gore.stats().lastCut === null, 'stats with stubs');
+  check(gore.stats().lastCut === null, 'stats after clear');
 }
 {
   // idle update cost (no modules): well under 0.01 ms per call

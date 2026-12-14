@@ -66,7 +66,8 @@ export class Strike {
       out.copy(_res.point);
       return _res.part;
     }
-    if (target?.getAimPoint) target.getAimPoint(out); else if (target) out.copy(target.center || target.position);
+    if (target?.getAimPoint) target.getAimPoint(out);
+    else { const c = target && (target.center || target.position); if (c) out.copy(c); }   // a target with no position keeps out as it was
     return -1;
   }
 

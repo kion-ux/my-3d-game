@@ -380,7 +380,15 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts, inn)
       if (loop.length < 3) continue;
       let ext = 0;
       for (let i = 1; i < loop.length; i++) ext = Math.max(ext, Math.abs(U[loop[i]] - U[loop[0]]) + Math.abs(V[loop[i]] - V[loop[0]]));
-      if (Math.hypot(gx, gy) > 0.25 * ext) continue;
+      if (Math.hypot(gx, gy) > 0.25 * ext) {
+        // gore G4: a dropped open BODY chain (skin left open under clothing) still bounds where the body is: inner
+        // loops inside its box are not judged stray (they would lose their bones otherwise)
+        if (inn && !allInner && !(roles && roles[segM[s0]] === 'none')) {
+          const ob = inn.openBox || (inn.openBox = [Infinity, Infinity, -Infinity, -Infinity]);
+          for (const p of loop) { if (U[p] < ob[0]) ob[0] = U[p]; if (V[p] < ob[1]) ob[1] = V[p]; if (U[p] > ob[2]) ob[2] = U[p]; if (V[p] > ob[3]) ob[3] = V[p]; }
+        }
+        continue;
+      }
     }
     if (loop.length < 3) continue;
     let area = 0;
@@ -414,6 +422,8 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts, inn)
         let mu = 0, mv = 0; for (const p of L.pts) { mu += U[p]; mv += V[p]; } mu /= L.pts.length; mv /= L.pts.length;
         let ok = false;
         for (const o of outers) if (!o.inner && (pointInLoop(mu, mv, o.pts, U, V) || pointInLoop(U[L.pts[0]], V[L.pts[0]], o.pts, U, V))) { ok = true; break; }
+        const ob = inn.openBox;
+        if (!ok && ob && mu >= ob[0] - 0.01 && mu <= ob[2] + 0.01 && mv >= ob[1] - 0.01 && mv <= ob[3] + 0.01) ok = true;
         if (!ok) { L.stray = true; L.open = true; if (L.area < 0) L.owner = L; inn.nStray++; }
       }
       for (const L of loops) if (L.inner && L.area < 0 && L.owner && L.owner !== L && L.owner.stray) L.stray = true;

@@ -16,6 +16,8 @@ import { sliceMesh, mergeComponents } from './slice.js';
 import { FleshPieces, FLESH } from './FleshPieces.js';
 import { StandinAvatar, PARTS as STANDIN_PARTS, PART_PARENT, chainOf } from './standin.js';
 import { levelOf, legacyDismember } from '../gore/levels.js';
+import { assemble } from './assemble.js';
+import { anatomyOf, anatomyBuilt } from '../char/avatar/bake.js';
 
 export { PART_PARENT, chainOf };
 
@@ -27,7 +29,14 @@ const TUNE = {
   recutMax: 6,           // pieces re-cut per call
   recutMs: 7,            // ms budget per cutAt call (the rest of the region is left uncut)
   maxLimbsPerCut: 2,
+  // gore G4 (anatomy): organ spill
+  spillPerFrame: 2,      // organ pieces spawned per frame (the rest wait in a queue)
+  spillOut: 0.6,         // m/s out of the cut face
+  spillDown: 0.3,        // m/s down
+  anatVerts: { low: 6000, quest: 12000, high: 24000 },   // anatomy vertices kept CPU-side in live pieces (pool)
 };
+/** Placeholder material of the cavity group (re-tagged caps of spilled organs): never capped by the slicer. */
+const CAV_MAT = { userData: { capRole: 'none' }, name: 'flesh-cavity' };
 /** Parts that can be severed from a LIVING humanoid (most proximal first per chain). */
 const LIMB_PARTS = ['upperArmL', 'forearmL', 'handL', 'upperArmR', 'forearmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
 
@@ -44,6 +53,9 @@ export class Sever {
     this.lastMs = 0; this.totalMs = 0; this.cuts = 0;
     this._hooked = false;
     this.tune = TUNE;
+    this.lastCut = null;           // gore G4: { ms, pieces, inner, bones, organs, spilled, cavities, innerCapTris, tissues[], detail }
+    this._spillQ = [];             // organ pieces waiting to be spawned (<= TUNE.spillPerFrame per frame)
+    this._prebuildT = 0;
   }
 
   init(scene) {
@@ -97,21 +109,33 @@ export class Sever {
     const t0 = performance.now();
     const capIndex = baked.materials ? baked.materials.length : 1;
     const mats = (baked.materials || []).map((m) => (m === this.capMaterial ? null : m));
-    const res = sliceMesh(baked, plane, { capMaterial: capIndex, minVolume: 1e-7, sides: opts.sides, ...capOpts(mats) });
-    const comps = [...mergeBySkeleton(res.pos, opts.partNames), ...mergeBySkeleton(res.neg, opts.partNames)];
+    const anat = baked.anat && baked.elementOf && mode === 'full' ? baked.anat : null;
+    if (anat) mats[capIndex + 1] = CAV_MAT;
+    const res = sliceMesh(baked, plane, { capMaterial: capIndex, minVolume: 1e-7, sides: opts.sides, ...capOpts(mats, anat, baked.elementOf) });
+    const t1 = performance.now();
+    let comps, asm = null;
+    if (anat) {
+      asm = assemble(res, this._asmCtx(anat, capIndex, baked.anatIndex, plane.normal.x, plane.normal.y, plane.normal.z, plane.constant, opts.partNames));
+      comps = asm.bodies;
+    } else comps = [...mergeBySkeleton(res.pos, opts.partNames), ...mergeBySkeleton(res.neg, opts.partNames)];
     const pieces = [];
+    const t2 = performance.now();
     _n.copy(plane.normal);
+    const anatOpts = anat ? { anat, anatIndex: baked.anatIndex, cavIndex: capIndex + 1 } : null;
     for (const c of comps) {
       if (c.volume < TUNE.minVolume) { this._puff(_v.fromArray(c.centroid), mode); continue; }
       _lin.copy(opts.vel || _v2.set(0, 0, 0));
       if (res.pos.length && res.neg.length) _lin.addScaledVector(_n, c.side * (opts.push ?? TUNE.pushApart));
       _ang.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
       const p = this.flesh.spawn(c, null, null, {
-        materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner: opts.owner, sourceAvatar: opts.sourceAvatar, noPlayer: !!opts.noPlayer,
+        materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner: opts.owner, sourceAvatar: opts.sourceAvatar, noPlayer: !!opts.noPlayer, ...anatOpts,
       });
       if (p) pieces.push(p);
     }
+    if (asm) this._queueOrgans(asm.organs, null, null, opts.vel, mats, capIndex, mode, anatOpts, opts, res.pos.length && res.neg.length ? (opts.push ?? TUNE.pushApart) : 0);
     this._account(t0);
+    this._noteCut(res, asm, anat, pieces.length, t0);
+    this.lastCut.prof = [+(t1 - t0).toFixed(2), +(t2 - t1).toFixed(2), +(performance.now() - t2).toFixed(2)];   // slice / assemble / spawn ms
     if (opts.fx !== false && pieces.length) {
       const c = opts.center || centerOnPlane(comps, plane, _w);
       this._cutFx(c, plane.normal, mode, 1);
@@ -125,7 +149,7 @@ export class Sever {
   cutAvatar(avatar, plane, opts = {}) {
     if (!avatar || this.mode === 'off') return [];
     let baked = null;
-    try { baked = avatar.bake(); } catch (e) { this.game.reportError?.('sever.cutAvatar bake', e); return []; }
+    try { baked = avatar.bake(this._bakeOpts(avatar)); } catch (e) { this.game.reportError?.('sever.cutAvatar bake', e); return []; }
     const pieces = this.cutBaked(baked, plane, { ...opts, sourceAvatar: avatar });
     if (pieces.length) avatar.setVisible?.(false);
     return pieces;
@@ -142,7 +166,7 @@ export class Sever {
     if (pi < 0) return null;
     const t0 = performance.now();
     let baked = null;
-    try { baked = avatar.bake(); } catch (e) { this.game.reportError?.('sever.severLimb bake', e); return null; }
+    try { baked = avatar.bake(this._bakeOpts(avatar)); } catch (e) { this.game.reportError?.('sever.severLimb bake', e); return null; }
     // the distal side is the one AWAY from the parent part (the body side of the joint)
     const chain = chainOf(part).filter((p) => names.includes(p));
     let distalSign = 1;
@@ -192,9 +216,16 @@ export class Sever {
     _qi.copy(p.quaternion).invert();
     _n.copy(plane.normal).applyQuaternion(_qi);
     const d = plane.constant + plane.normal.dot(p.position);
-    const res = sliceMesh(p.mesh, { nx: _n.x, ny: _n.y, nz: _n.z, d }, { capMaterial: p.capIndex, minVolume: 1e-8, ...capOpts(p.materials) });
+    const anat = p.anat && p.mesh.elementOf ? p.anat : null;
+    const res = sliceMesh(p.mesh, { nx: _n.x, ny: _n.y, nz: _n.z, d }, { capMaterial: p.capIndex, minVolume: 1e-8, ...capOpts(p.materials, anat, p.mesh.elementOf) });
     if (!res.pos.length || !res.neg.length) return false;        // the plane misses the actual surface
-    const comps = [...mergeBySkeleton(res.pos), ...mergeBySkeleton(res.neg)];
+    let comps, asm = null;
+    if (anat) {
+      asm = assemble(res, this._asmCtx(anat, p.capIndex, p.anatIndex, _n.x, _n.y, _n.z, d, null, p.organ));
+      comps = asm.bodies;
+    } else comps = [...mergeBySkeleton(res.pos), ...mergeBySkeleton(res.neg)];
+    const anatOpts = anat ? { anat, anatIndex: p.anatIndex, cavIndex: p.cavIndex } : null;
+    const tr0 = performance.now();
     const lv = p.body.linvel(), av = p.body.angvel();
     const pos = _v.copy(p.position), quat = _q.copy(p.quaternion);
     const mats = p.materials, capIndex = p.capIndex, mode = p.capMode;
@@ -207,7 +238,12 @@ export class Sever {
       _lin.addScaledVector(plane.normal, c.side * TUNE.recutPush);
       if (c.volume < TUNE.minVolume) { this._puff(_w.add(pos), mode); continue; }
       _ang.set(av.x, av.y, av.z);
-      this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer });
+      this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer, ...anatOpts });
+    }
+    if (asm) {
+      _v2.set(lv.x, lv.y, lv.z);
+      this._queueOrgans(asm.organs, pos, quat, _v2, mats, capIndex, mode, anatOpts, { owner, sourceAvatar: src, noPlayer }, TUNE.recutPush, plane.normal);
+      this._noteCut(res, asm, anat, comps.length, tr0);
     }
     this._cutFx(_w.copy(p.position), plane.normal, mode, 0.45);
     return true;
@@ -286,6 +322,84 @@ export class Sever {
     return out;
   }
 
+  // ================================================================== anatomy (gore G4)
+  /** Bake options for a body cut: the anatomy detail of the gore level / tier / LOD (null at 'magic' / 'off' or over the pool). */
+  _bakeOpts(avatar) {
+    const gr = this.game.gore;
+    if (!gr || gr.__null || !gr.cfg?.anat || this.mode !== 'full' || !avatar?.asset) return null;
+    const det = avatar.lod === 0 ? gr.caps?.anatLod0 : gr.caps?.anatLod1;
+    if (!det) return null;
+    const lim = TUNE.anatVerts[this.game.qualityName] || TUNE.anatVerts.quest;
+    if (this.flesh.anatVerts > lim) return null;     // pool exhausted: painted cross-section fallback
+    return { anatomy: det };
+  }
+
+  _asmCtx(anat, capIndex, anatIndex, nx, ny, nz, d, partNames, organ = false) {
+    const gr = this.game.gore, caps = gr && !gr.__null ? gr.caps : null;
+    let spill = caps ? caps.spillMax | 0 : 0;
+    if (spill > 0) spill = Math.max(0, Math.min(spill, (caps.organMax | 0) - this.flesh.organCount() - this._spillQ.length));
+    if (organ) spill = 0;
+    return {
+      anat, capIndex, anatIndex, cavIndex: capIndex + 1, plane: { nx, ny, nz, d }, spillMax: spill,
+      near: !!(gr && gr.level === 'max'), merge: organ ? null : (l) => mergeBySkeleton(l, partNames || undefined),
+    };
+  }
+
+  /** Spilled organs wait in a queue: <= TUNE.spillPerFrame Rapier bodies are created per frame (D18). */
+  _queueOrgans(list, framePos, frameQuat, vel, mats, capIndex, mode, anatOpts, opts, push, normal = null) {
+    if (!list || !list.length) return;
+    const n = normal || _n;
+    for (const m of list) {
+      const side = m.side || 1;
+      const lin = new THREE.Vector3();
+      if (vel) lin.copy(vel);
+      // with the host (pushed apart) but slower: the organ slides out of the cut face, then slumps
+      lin.addScaledVector(n, side * Math.max(0, push - TUNE.spillOut)).y -= TUNE.spillDown;
+      this._spillQ.push({ m, pos: framePos ? framePos.clone() : null, quat: frameQuat ? frameQuat.clone() : null, lin, mats, capIndex, mode, anatOpts, owner: opts?.owner || null, src: opts?.sourceAvatar || null, noPlayer: !!opts?.noPlayer });
+    }
+  }
+
+  _spawnQueued() {
+    const q = this._spillQ;
+    let k = 0;
+    while (q.length && k < TUNE.spillPerFrame) {
+      const e = q.shift();
+      _ang.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3);
+      const p = this.flesh.spawn(e.m, e.pos, e.quat, { materials: e.mats, capIndex: e.capIndex, capMode: e.mode, linvel: e.lin, angvel: _ang, owner: e.owner, sourceAvatar: e.src, noPlayer: e.noPlayer, organ: true, ...e.anatOpts });
+      if (p) this.spilled = (this.spilled | 0) + 1;
+      k++;
+    }
+  }
+
+  _noteCut(res, asm, anat, pieces, t0) {
+    const tags = res.caps?.tags;
+    const tissues = new Array(16).fill(0);
+    if (tags) for (const t of tags) if (t > 0 && t < 16) tissues[t - 1]++;
+    const st = asm ? asm.stats : null;
+    this.lastCut = {
+      ms: +(performance.now() - t0).toFixed(3), pieces, detail: anat ? anat.detail || null : null,
+      inner: st ? st.inner : 0, bones: st ? st.bones : 0, organs: st ? st.organs : 0, spilled: st ? st.spilled : 0,
+      cavities: st ? st.cavities : 0, innerCapTris: st ? st.innerCapTris : 0, tissues, bodyCapTris: res.capTris | 0,
+    };
+  }
+
+  /** Build the anatomy of loaded presets ahead of the first cut (one preset per call, at most every 0.25 s). */
+  _prebuild(dt) {
+    this._prebuildT -= dt;
+    if (this._prebuildT > 0) return;
+    this._prebuildT = 0.25;
+    const gr = this.game.gore, av = this.game.avatars;
+    if (!gr || gr.__null || !gr.cfg?.anat || !av || !av._assets) return;
+    for (const a of av._assets.values()) {
+      if (a.state !== 'ready' || !a.geo) continue;
+      for (const det of [gr.caps?.anatLod0, gr.caps?.anatLod1]) {
+        if (!det || anatomyBuilt(a, det)) continue;
+        anatomyOf(a, det);
+        return;
+      }
+    }
+  }
+
   // ================================================================== FX
   _cutFx(pos, dir, mode, scale) {
     const ps = this.game.particles;
@@ -314,14 +428,23 @@ export class Sever {
   _account(t0) { const ms = performance.now() - t0; this.lastMs = ms; this.totalMs += ms; this.cuts++; }
 
   // ================================================================== lifecycle
-  clear() { this.flesh.clear(); }
+  clear() { this._spillQ.length = 0; this.flesh.clear(); }
 
   stats() {
     const s = this.flesh.stats();
-    return { pieces: s.live, tris: s.tris, drawCalls: s.drawCalls, ms: this.lastMs, total: s.pieces, batches: s.batches, cuts: this.cuts, mode: this.mode };
+    return { pieces: s.live, tris: s.tris, drawCalls: s.drawCalls, ms: this.lastMs, total: s.pieces, batches: s.batches, cuts: this.cuts, mode: this.mode,
+      organs: s.organs, anatVerts: s.anatVerts, spillQueue: this._spillQ.length, lastCut: this.lastCut };
   }
 
-  update(dt) { if (!this._hooked) this._hook(); this.flesh.update(dt); }
+  update(dt) {
+    if (!this._hooked) this._hook();
+    // gore caps: live flesh pieces (goreCaps fleshMax: 28 at 'magic' = today's value)
+    const gr = this.game.gore;
+    if (gr && !gr.__null && gr.caps && gr.caps.fleshMax > 0) this.flesh.maxLive = gr.caps.fleshMax;
+    if (this._spillQ.length) this._spawnQueued();
+    this._prebuild(dt);
+    this.flesh.update(dt);
+  }
   postStep(dt) { this.flesh.postStep(dt); }
 
   /** Test / fallback helper: a stand-in humanoid implementing the Avatar dismemberment subset (§14). */
@@ -348,10 +471,12 @@ export class Sever {
  * hair cards ('none') are never capped, body pockets (mouth) are filled, and caps carry their rim distance for the
  * layered cross-section shader (FleshPieces.makeCapMaterial).
  */
-function capOpts(mats) {
+function capOpts(mats, anat = null, elementOf = null) {
   const capRoles = [];
-  if (mats) for (let i = 0; i < mats.length; i++) { const r = mats[i]?.userData?.capRole; capRoles.push(r === 'shell' || r === 'none' ? r : null); }
-  return { capRoles, fillHoles: true, capDist: true };
+  if (mats) for (let i = 0; i < mats.length; i++) { const r = mats[i]?.userData?.capRole; capRoles.push(r === 'shell' || r === 'none' || (anat && r === 'inner') ? r : null); }
+  if (!anat) return { capRoles, fillHoles: true, capDist: true };
+  // gore G4: nested anatomy ('inner' group) gets its own tissue-tagged caps (slice.js, CONTRACTS 16.2)
+  return { capRoles, fillHoles: true, capDist: true, elementOf, innerTag: anat.tags };
 }
 
 function filterParts(baked, ids) {
@@ -373,12 +498,15 @@ function filterParts(baked, ids) {
   if (!idx.length) return null;
   const out = { positions: new Float32Array(nv * 3), normals: new Float32Array(nv * 3), uvs: new Float32Array(nv * 2), parts: new Uint8Array(nv),
     indices: new Uint32Array(idx), groups: outGroups, materials: baked.materials };
+  const EO = baked.elementOf;
+  if (EO) { out.elementOf = new Uint16Array(nv); out.anat = baked.anat; out.anatIndex = baked.anatIndex; }
   for (let v = 0; v < n; v++) {
     const m = map[v]; if (m < 0) continue;
     out.positions[m * 3] = P[v * 3]; out.positions[m * 3 + 1] = P[v * 3 + 1]; out.positions[m * 3 + 2] = P[v * 3 + 2];
     out.normals[m * 3] = baked.normals[v * 3]; out.normals[m * 3 + 1] = baked.normals[v * 3 + 1]; out.normals[m * 3 + 2] = baked.normals[v * 3 + 2];
     if (baked.uvs) { out.uvs[m * 2] = baked.uvs[v * 2]; out.uvs[m * 2 + 1] = baked.uvs[v * 2 + 1]; }
     out.parts[m] = parts[v];
+    if (EO) out.elementOf[m] = EO[v];
   }
   return out;
 }

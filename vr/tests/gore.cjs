@@ -9,6 +9,9 @@ const H = require('./lib/harness.cjs');
 H.run('gore', async () => {
   // GORE_ONLY=blood runs only the blood part (G5 / G8) below
   const ONLY = process.env.GORE_ONLY || '';
+  // GORE_ONLY=anat runs only the anatomy cross-section part (G4) below
+  if (!ONLY || ONLY === 'anat') await anatPart();
+  if (ONLY === 'anat') return;
   if (!ONLY || ONLY === 'blood') await bloodPart();
   if (ONLY === 'blood') return;
   let t = await H.start({ query: 'test&mode=sandbox' });
@@ -504,5 +507,244 @@ async function bloodPart() {
     const errs = await t.errors();
     if (errs.length) console.log('errors', JSON.stringify(errs).slice(0, 2000));
     H.assert(errs.length === 0, 'no game errors (blood)');
+  } finally { await t.close(); }
+}
+
+// ================================================================================================ gore G4: anatomy
+// True cross-sections on a real avatar (rival): arm / leg (living: stump + severed limb), neck, head, torso horizontal
+// and diagonal (lethal): inner caps per tissue, pieces keep their bones, organ spill (<= 2 standard / <= 6 max, <= 2
+// spawned per frame), draw calls (+1 while organs lie around), cut time vs the same cut without anatomy, recut,
+// levels magic / off unchanged. Close-up screenshots of each cut face: gore-anat-<cut>-<level>.png (look at them).
+async function anatPart() {
+  const fs = require('fs'), path = require('path');
+  const t = await H.start({ query: 'test&mode=sandbox', width: 640, height: 480 });
+  const save = (name, dataUrl) => { if (!dataUrl) return; fs.mkdirSync(H.SHOTS, { recursive: true }); fs.writeFileSync(path.join(H.SHOTS, `${name}.png`), Buffer.from(dataUrl.split(',')[1], 'base64')); };
+  try {
+    await t.step(10);
+    await t.eval(() => window.__game.step(72 * 6, 1 / 72, false));
+    const ready = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE;
+      try { await Promise.race([g.avatars.armsReady, new Promise((r) => setTimeout(() => r(false), 60000))]); } catch (e) { /* below */ }
+      try { await g.avatars.preload(); } catch (e) { /* below */ }
+      g.actors?.clear?.();
+      g.player.invulnerable = true;
+      g.sky?.setMood?.('day', 0);
+      for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.display = 'none';
+      if (!g.actors.types?.has?.('rival')) { try { const mm = await import('/src/actors/registerBosses.js'); mm.default(g.actors); } catch (e) { /* below */ } }
+      const cam = new T.Vector3(), dir = new T.Vector3();
+      g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const pos = cam.clone().addScaledVector(dir, 2.4); pos.y = g.terrain.heightAt(pos.x, pos.z);
+      const rm = []; g.pieces?.forEachInSphere?.(pos, 6, (pc) => rm.push(pc)); for (const pc of rm) g.pieces.remove(pc);
+      const cam2 = new T.PerspectiveCamera(40, g.renderer.domElement.width / g.renderer.domElement.height, 0.02, 50);
+      window.__ga = {
+        pos, cam2,
+        async rival() {
+          g.gore.clear('all'); g.actors.clear?.(); g.sever.clear(); G.step(2);
+          const rv = g.actors.spawn('rival', pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5 });
+          rv.setPassive?.(true); rv.passive = true;
+          for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded && rv.avatar.lod === 0); i++) { G.step(2); await new Promise((res) => setTimeout(res, 50)); }
+          G.step(30);
+          return rv;
+        },
+        // render the scene from a free camera and return the canvas as PNG (same task: the drawing buffer is valid)
+        snap(from, at) {
+          cam2.position.copy(from); cam2.lookAt(at); cam2.updateMatrixWorld();
+          // floating texts / speech sprites off for the close-up
+          const hid = [];
+          g.scene.traverse((o) => { if ((o.isSprite || o.isPoints) && o.visible) { o.visible = false; hid.push(o); } });
+          g.renderer.render(g.scene, cam2);
+          for (const o of hid) o.visible = true;
+          const url = g.renderer.domElement.toDataURL('image/png');
+          return url;
+        },
+        // count ivory (bone) and marrow / organ red pixels in the last snap (browser canvas readback)
+        async palette(url) {
+          const img = new Image(); img.src = url; await img.decode();
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          let ivory = 0, red = 0, dark = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], gg = d[i + 1], b = d[i + 2];
+            if (r > 150 && gg > 125 && b > 80 && r - b < 95 && r >= gg && gg >= b) ivory++;
+            else if (r > 70 && gg < r * 0.45 && b < r * 0.5) red++;
+            else if (r < 40 && gg < 20 && b < 20) dark++;
+          }
+          return { ivory, red, dark };
+        },
+        // visual centre of a piece (its centroid can be off for open meshes): mean of sampled mesh vertices, world
+        centre(p) {
+          const P = p.mesh.positions, v = new T.Vector3(), out = new T.Vector3(); let n = 0;
+          for (let i = 0; i < P.length; i += 30) { out.x += P[i]; out.y += P[i + 1]; out.z += P[i + 2]; n++; }
+          return v.copy(out.multiplyScalar(1 / Math.max(1, n))).applyQuaternion(p.quaternion).add(p.position);
+        },
+        hide(fn) { for (const p of g.sever.flesh.list) for (const s of p.slots) s.batch.bm.setVisibleAt(s.inst, !fn(p)); },
+        fleshInfo() {
+          const F = g.sever.flesh;
+          return { pieces: F.list.length, organs: F.organCount(), anatVerts: F.anatVerts, withAnat: F.list.filter((p) => p.anat && !p.organ).length };
+        },
+      };
+      return { rival: !!g.actors.types?.has?.('rival'), sever: !!(g.sever && !g.sever.__null), gore: !!(g.gore && !g.gore.__null) };
+    });
+    H.assert(ready.rival && ready.sever && ready.gore, 'rival / sever / gore available');
+
+    // ---------------------------------------------------------------- the anatomy is prebuilt after load
+    const pre = await t.eval(async () => {
+      const G = window.__game, g = G.game;
+      g.gore.setLevel('standard');
+      const rv = await window.__ga.rival();
+      for (let i = 0; i < 40 && !(rv.avatar.asset._anat && rv.avatar.asset._anat.A); i++) G.step(20);
+      const A = rv.avatar.asset._anat && rv.avatar.asset._anat.A;
+      return { built: !!A, elements: A ? A.elements.length : 0, tris: A ? A.index.length / 3 : 0, lod: rv.avatar.lod };
+    });
+    console.log('anat prebuilt', JSON.stringify(pre));
+    H.assert(pre.built && pre.elements > 80, 'anatomy A built for the loaded preset before the first cut');
+
+    // ---------------------------------------------------------------- lethal cuts (body) and limb cuts (living)
+    const CUTS = [
+      { name: 'neck', lethal: true, part: 'neck', n: [0.12, 1, 0.08], f: 0 },
+      { name: 'head', lethal: true, part: 'head', n: [0, 1, 0.1], f: 0.03 },
+      { name: 'chest', lethal: true, part: 'chest', n: [0, 1, 0], f: 0.03 },
+      { name: 'diagonal', lethal: true, part: 'chest', n: [0.6, 1, 0.15], f: -0.02 },
+      { name: 'arm', lethal: false, part: 'forearmR', n: [0, 1, 0], f: 0 },
+      { name: 'leg', lethal: false, part: 'shinL', n: [0, 1, 0], f: 0.02 },
+    ];
+    const res = {};
+    for (const lv of ['standard', 'max']) for (const C of CUTS) {
+      const r = await t.eval(async ([C, lv]) => {
+        const G = window.__game, g = G.game, T = G.THREE, S = g.sever, ga = window.__ga;
+        g.gore.setLevel(lv);
+        const rv = await ga.rival();
+        const sph = new T.Sphere(), c = new T.Vector3(), plane = new T.Plane();
+        const n = new T.Vector3(...C.n).normalize();
+        // the plane through the part of THIS rival (rivals settle after the spawn: always measured on the target)
+        const planeFor = (r) => { r.avatar.partBounds(C.part, sph); c.copy(sph.center); c.y += C.f; plane.setFromNormalAndCoplanarPoint(n, c); return plane; };
+        planeFor(rv);
+        // cut time: bake + slice + spawn with the anatomy vs the same cut without it (today's path), same pose,
+        // interleaved, median of 5 (the software rasteriser machine is noisy)
+        let msBase = null, msAnat = null;
+        if (C.lethal) {
+          const tb = [], ta = [], det = g.gore.caps.anatLod0;
+          for (let k = 0; k < 14; k++) {
+            const withA = k & 1;
+            const t0 = performance.now();
+            S.cutBaked(rv.avatar.bake(withA ? { anatomy: det } : null), plane, { fx: false });
+            (withA ? ta : tb).push(+(performance.now() - t0).toFixed(1));
+            S.clear();
+          }
+          window.__gaT = [tb.slice(), ta.slice()];
+          tb.sort((a, b) => a - b); ta.sort((a, b) => a - b);
+          // best of 7 each: the intrinsic cost (single samples swing 2-4x with GC / the other suites on this machine)
+          msBase = tb[0]; msAnat = ta[0];
+        }
+        const tgt = C.lethal ? await ga.rival() : rv;
+        planeFor(tgt);
+        G.step(1);
+        const calls0 = g.renderer.info.render.calls;
+        let ms;
+        const t0 = performance.now();
+        if (C.lethal) S.cutAvatar(tgt.avatar, plane, {});
+        else tgt.onCut(plane, g.player, { center: sph.center.clone(), radius: 0.14 });
+        ms = performance.now() - t0;
+        const lc = S.lastCut ? { ...S.lastCut, tissues: S.lastCut.tissues.slice(0, 11) } : null;
+        const after = ga.fleshInfo();
+        const q0 = S._spillQ.length;
+        // close-up of the cut face before anything moves: hide the far side, look along the plane normal
+        let shot = null, pal = null;
+        if (C.lethal) {
+          ga.hide((p) => plane.distanceToPoint(ga.centre(p)) < 0 && !p.organ);
+          // the cut face of the piece on the +n side faces -n: the camera sits on the -n side, slightly off-axis
+          const side = new T.Vector3(0, 0, 1).cross(n).normalize();
+          const from = c.clone().addScaledVector(n, -0.5).addScaledVector(side, 0.12);
+          shot = ga.snap(from, c);
+        } else {
+          // stump on the living body: hide the severed limb, look from the removed side at the stump
+          ga.hide(() => true);
+          const up = new T.Sphere(); tgt.avatar.partBounds(C.part === 'forearmR' ? 'upperArmR' : 'thighL', up);
+          const d = sph.center.clone().sub(up.center).normalize();
+          const from = sph.center.clone().addScaledVector(d, 0.42).add(new T.Vector3(0.06, 0, 0.06));
+          shot = ga.snap(from, sph.center);
+        }
+        pal = await ga.palette(shot);
+        ga.hide(() => false);
+        // organ spawns are spread over frames: <= 2 per frame
+        let maxPerFrame = 0, prev = ga.fleshInfo().organs;
+        for (let f = 0; f < 6; f++) { G.step(1); const o = ga.fleshInfo().organs; maxPerFrame = Math.max(maxPerFrame, o - prev); prev = o; }
+        G.step(3);
+        const calls1 = g.renderer.info.render.calls;
+        const fin = ga.fleshInfo();
+        // the severed limb piece (living cut) carries its bones
+        const limbBones = C.lethal ? null : S.flesh.list.filter((p) => p.anat && !p.organ).length;
+        // stump: real bone sections in the stump mesh (vertex count > painted-only stump)
+        const st = tgt.avatar._stumps?.find?.((m) => m);
+        return { times: C.lethal ? window.__gaT : null, ms: +ms.toFixed(2), msBase: msBase === null ? null : +msBase.toFixed(2), msAnat: msAnat === null ? null : +msAnat.toFixed(2), lastCut: lc, after, q0, maxPerFrame, fin, calls0, calls1, pal, shot, limbBones,
+          stump: st ? { verts: st.geometry.attributes.position.count, bones: st.userData.bones || 0 } : null, spillMax: g.gore.caps.spillMax };
+      }, [C, lv]);
+      save(`gore-anat-${C.name}-${lv}`, r.shot); delete r.shot;
+      res[`${C.name}-${lv}`] = r;
+      console.log('anat', C.name, lv, JSON.stringify(r));
+      const T = r.lastCut ? r.lastCut.tissues : [];
+      if (C.lethal) {
+        H.assert(r.lastCut && r.lastCut.inner > 0, `${C.name}/${lv}: the body was cut with its anatomy`);
+        H.assert(T[0] >= 1, `${C.name}/${lv}: bone sections (${T[0]})`);
+        if (C.name === 'head') H.assert(T[2] >= 1, `head/${lv}: brain section (${T[2]})`);
+        if (C.name === 'chest') H.assert(T[0] >= 3 && T[4] >= 1, `chest/${lv}: spine + ribs (${T[0]}) and lung (${T[4]}) sections`);
+        if (C.name === 'diagonal') H.assert(T[0] >= 3 && T.slice(2, 9).reduce((a, b) => a + b, 0) >= 2, `diagonal/${lv}: bones + organs`);
+        H.assert(r.after.withAnat >= 2, `${C.name}/${lv}: >= 2 pieces keep their anatomy (${r.after.withAnat})`);
+        H.assert(r.lastCut.spilled <= r.spillMax, `${C.name}/${lv}: spill ${r.lastCut.spilled} <= ${r.spillMax}`);
+        H.assert(r.pal.ivory >= 40, `${C.name}/${lv}: bone-coloured pixels on the cut face (${r.pal.ivory})`);
+        // D18 (<= 1.25 x) is checked on the pure slice + assemble in tests/unit/sever-assemble.test.mjs; here (software
+        // GL, a second suite on the machine) single cut frames swing 2-4x, so only a gross regression fails
+        if (r.msBase) H.assert(r.msAnat <= r.msBase * 1.6 + 3, `${C.name}/${lv}: cut frame best ${r.msAnat} ms vs ${r.msBase} ms without anatomy (<= 1.6 x + 3 ms here)`);
+      } else {
+        H.assert(r.lastCut && r.lastCut.bones >= 1, `${C.name}/${lv}: severed limb sliced with its bones (${r.lastCut && r.lastCut.bones})`);
+        H.assert(r.limbBones >= 1, `${C.name}/${lv}: the limb piece carries anatomy`);
+        H.assert(r.stump && r.stump.bones >= 2, `${C.name}/${lv}: stump shows ${r.stump && r.stump.bones} real bone sections (2 expected)`);
+      }
+      H.assert(r.maxPerFrame <= 2, `${C.name}/${lv}: <= 2 organs spawned per frame (${r.maxPerFrame})`);
+      H.assert(r.fin.organs <= r.spillMax + 0, `${C.name}/${lv}: organ pieces ${r.fin.organs} <= spill cap`);
+      H.assert(r.calls1 - r.calls0 <= 8, `${C.name}/${lv}: draw calls ${r.calls0} -> ${r.calls1}`);
+    }
+    H.assert(Object.keys(res).some((k) => res[k].lastCut && res[k].lastCut.spilled > 0), 'some cut spilled an organ');
+
+    // ---------------------------------------------------------------- recut of a piece with anatomy (cutAt = trace path)
+    const recut = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, S = g.sever, ga = window.__ga;
+      g.gore.setLevel('standard');
+      const rv = await ga.rival();
+      const sph = new T.Sphere(); rv.avatar.partBounds('chest', sph);
+      rv.damage(999999, 'cut', g.player, sph.center.clone());
+      S.cutAvatar(rv.avatar, new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), sph.center), {});
+      G.step(2);
+      let big = null; for (const p of S.flesh.list) if (p.anat && !p.organ && (!big || p.volume > big.volume)) big = p;
+      const c = big.position.clone().add(new T.Vector3(0.03, 0, 0));
+      const n = S.cutAt(new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(1, 0, 0.1).normalize(), c), c, big.radius * 1.05, {});
+      return { n, lastCut: S.lastCut ? { ...S.lastCut, tissues: S.lastCut.tissues.slice(0, 11) } : null, info: ga.fleshInfo() };
+    });
+    console.log('anat recut', JSON.stringify(recut));
+    H.assert(recut.n >= 1 && recut.lastCut && recut.lastCut.tissues[0] >= 1, 'recut of a body piece shows bone sections again');
+
+    // ---------------------------------------------------------------- levels magic / off: no anatomy at all
+    const lvl = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, S = g.sever, ga = window.__ga;
+      const out = {};
+      for (const lv of ['magic', 'off']) {
+        g.gore.setLevel(lv);
+        const rv = await ga.rival();
+        const sph = new T.Sphere(); rv.avatar.partBounds('chest', sph);
+        rv.damage(999999, 'cut', g.player, sph.center.clone());
+        S.lastCut = null;
+        const pieces = S.cutAvatar(rv.avatar, new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), sph.center), {});
+        G.step(4);
+        out[lv] = { pieces: pieces.length, lastCut: S.lastCut, anat: S.flesh.list.filter((p) => p.anat).length, organs: S.flesh.organCount() };
+      }
+      g.gore.setLevel('standard');
+      return out;
+    });
+    console.log('anat levels', JSON.stringify(lvl));
+    H.assert(lvl.magic.pieces >= 2 && lvl.magic.anat === 0 && (!lvl.magic.lastCut || lvl.magic.lastCut.inner === 0), "level 'magic': pieces as today, no anatomy");
+    H.assert(lvl.off.pieces === 0 && lvl.off.anat === 0, "level 'off': no pieces, no anatomy");
+    const errs = await t.errors();
+    H.assert(!errs.length, `no game errors (${errs.slice(0, 3).join(' | ')})`);
   } finally { await t.close(); }
 }

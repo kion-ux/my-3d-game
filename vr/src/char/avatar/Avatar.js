@@ -338,10 +338,11 @@ export class Avatar {
   }
 
   /** CPU-skinned snapshot of the current pose in world space (see bake.js). */
-  bake() {
+  bake(opts = null) {
     // hidden / not yet posed avatars are brought up to date first (they are skipped by the per-frame update)
     if (this.loaded && (this._stale || !this.visible)) this.mgr.pose(this);
-    return bakeAvatar(this);
+    // opts.anatomy 'A' | 'B': append the posed procedural anatomy as an 'inner' group (gore G4, bake.js)
+    return bakeAvatar(this, opts);
   }
 
   /**
@@ -386,7 +387,7 @@ export class Avatar {
     // stump cap on the cut bone
     const old = this._stumps[chain];
     if (old) { old.parent?.remove(old); old.geometry.dispose(); this._stumps[chain] = null; }
-    const cap = buildStump(A, chain, u, [A.head[bi * 3], A.head[bi * 3 + 1], A.head[bi * 3 + 2]], parts[cross], { seared: !!opts?.seared });
+    const cap = buildStump(A, chain, u, [A.head[bi * 3], A.head[bi * 3 + 1], A.head[bi * 3 + 2]], parts[cross], { seared: !!opts?.seared, stub: opts?.stub || 0 });
     if (cap) { bone.add(cap); this._stumps[chain] = cap; }
     if (chain < 2) this.grips[chain === 0 ? 'left' : 'right'].visible = false;
     return true;

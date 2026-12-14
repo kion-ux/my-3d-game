@@ -5,7 +5,8 @@
 // Typed arrays are cached per asset and LOD kind and REUSED by the next bake of the same preset.
 import * as THREE from 'three';
 import { CHAIN_OF_PART, CHAINS } from './assets.js';
-import { makePieceMaterials, stumpMaterial } from './materials.js';
+import { makePieceMaterials, stumpMaterial, anatomyMaterial } from './materials.js';
+import { buildAnatomy, TISSUE } from '../../sever/anatomy.js';
 
 const EMPTY = { positions: new Float32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), indices: new Uint32Array(0), parts: new Uint8Array(0), groups: [], materials: [] };
 
@@ -58,7 +59,7 @@ const _bm = new Float32Array(64 * 12);
  * @returns {{positions:Float32Array, normals:Float32Array, uvs:Float32Array, indices:Uint32Array, parts:Uint8Array,
  *            groups:{start:number,count:number,materialIndex:number}[], materials:THREE.Material[]}}
  */
-export function bakeAvatar(av) {
+export function bakeAvatar(av, opts = null) {
   const asset = av.asset;
   if (!av.loaded || !asset || !asset.geo) return EMPTY;
   const lod0 = av.lod === 0 && av.meshes.lod0 && asset.lod0State === 'ready';
@@ -138,7 +139,97 @@ export function bakeAvatar(av) {
     });
     indices = out.subarray(0, o);
   } else s.ranges.forEach((r, gi) => { s.groups[gi].start = r.i0; s.groups[gi].count = r.i1 - r.i0; });
-  return { positions: P, normals: N, uvs: s.uvs, indices, parts, groups: s.groups, materials: asset.pieceMaterials[mk] };
+  const out = { positions: P, normals: N, uvs: s.uvs, indices, parts, groups: s.groups, materials: asset.pieceMaterials[mk] };
+  const det = opts && opts.anatomy;
+  if (det) {
+    const A = anatomyOf(asset, det);
+    if (A) return appendAnatomy(s, out, A, det, anyCut ? cuts : null);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------- anatomy (gore G4)
+/**
+ * The procedural anatomy of a preset (src/sever/anatomy.js), built once per detail and cached on the asset.
+ * detail 'A' (LOD0 bodies) | 'B'. Returns null when it cannot be built (the body is then cut without anatomy).
+ */
+export function anatomyOf(asset, detail) {
+  if (!asset || (detail !== 'A' && detail !== 'B')) return null;
+  const c = asset._anat || (asset._anat = {});
+  if (c[detail] === undefined) {
+    try {
+      const A = buildAnatomy(asset, detail);
+      const tags = new Uint8Array(A.elements.length);
+      for (const e of A.elements) tags[e.id] = e.tissue;
+      A.tags = tags; A.detail = detail;
+      c[detail] = A;
+    } catch (e) { c[detail] = null; console.warn('[sever] anatomy build failed', e?.message || e); }
+  }
+  return c[detail];
+}
+/** True when the anatomy of that detail was already built (or failed) for the asset. */
+export function anatomyBuilt(asset, detail) { return !!(asset && asset._anat && asset._anat[detail] !== undefined); }
+
+/**
+ * Append the rigidly posed anatomy (one bone per element, world space, same bone matrices as the skin) to a bake as
+ * one more group with anatomyMaterial (capRole 'inner'). Elements of a chain that already lost its far part (avatar
+ * sever planes, bind space) are left out when any of their vertices lies beyond that plane.
+ * Adds: elementOf (Uint16Array per vertex: element id, 0 for the skin), anat (the anatomy record), anatIndex.
+ */
+function appendAnatomy(s, out, A, det, cuts) {
+  const n = s.n, na = A.position.length / 3, nai = A.index.length;
+  let ab = s.anatBuf && s.anatBuf[det];
+  if (!ab) {
+    s.anatBuf = s.anatBuf || {};
+    ab = s.anatBuf[det] = {
+      positions: new Float32Array((n + na) * 3), normals: new Float32Array((n + na) * 3), uvs: new Float32Array((n + na) * 2),
+      parts: new Uint8Array(n + na), elementOf: new Uint16Array(n + na), indices: new Uint32Array(s.allIndices.length + nai),
+      keep: new Uint8Array(A.elements.length),
+    };
+    ab.uvs.set(s.uvs); ab.uvs.set(A.uv, n * 2);
+    ab.parts.set(s.parts); ab.parts.set(A.part, n);
+    for (const e of A.elements) ab.elementOf.fill(e.id, n + e.v0, n + e.v1);
+  }
+  ab.positions.set(out.positions); ab.normals.set(out.normals);
+  // elements beyond an existing sever plane of their chain are dropped
+  const keep = ab.keep;
+  keep.fill(1);
+  if (cuts) {
+    for (const e of A.elements) {
+      const c = CHAIN_OF_PART[e.part];
+      if (c < 0) continue;
+      const p = cuts[c];
+      if (!(p.w > -0.5 || p.x !== 0 || p.y !== 0 || p.z !== 0)) continue;
+      for (let v = e.v0; v < e.v1; v++) if (p.x * A.position[v * 3] + p.y * A.position[v * 3 + 1] + p.z * A.position[v * 3 + 2] + p.w > 0) { keep[e.id] = 0; break; }
+    }
+  }
+  // rigid posing: one bone per vertex
+  const P = ab.positions, N = ab.normals, AP = A.position, AN = A.normal, AB = A.bone;
+  for (let v = 0; v < na; v++) {
+    const t = AB[v] * 12, i = v * 3, o = (n + v) * 3;
+    const x = AP[i], y = AP[i + 1], z = AP[i + 2];
+    P[o] = _bm[t] * x + _bm[t + 1] * y + _bm[t + 2] * z + _bm[t + 3];
+    P[o + 1] = _bm[t + 4] * x + _bm[t + 5] * y + _bm[t + 6] * z + _bm[t + 7];
+    P[o + 2] = _bm[t + 8] * x + _bm[t + 9] * y + _bm[t + 10] * z + _bm[t + 11];
+    const nx = AN[i], ny = AN[i + 1], nz = AN[i + 2];
+    const ax = _bm[t] * nx + _bm[t + 1] * ny + _bm[t + 2] * nz, ay = _bm[t + 4] * nx + _bm[t + 5] * ny + _bm[t + 6] * nz, az = _bm[t + 8] * nx + _bm[t + 9] * ny + _bm[t + 10] * nz;
+    const l = 1 / (Math.hypot(ax, ay, az) || 1);
+    N[o] = ax * l; N[o + 1] = ay * l; N[o + 2] = az * l;
+  }
+  const I = ab.indices, sk = out.indices.length;
+  I.set(out.indices);
+  let o = sk;
+  for (const e of A.elements) {
+    if (!keep[e.id]) continue;
+    for (let j = e.i0; j < e.i1; j++) I[o++] = A.index[j] + n;
+  }
+  const M = out.materials.length;
+  const groups = out.groups.map((g) => ({ start: g.start, count: g.count, materialIndex: g.materialIndex }));
+  if (o > sk) groups.push({ start: sk, count: o - sk, materialIndex: M });
+  return {
+    positions: P, normals: N, uvs: ab.uvs, indices: I.subarray(0, o), parts: ab.parts, groups,
+    materials: [...out.materials, anatomyMaterial()], elementOf: ab.elementOf, anat: A, anatIndex: M, skinVerts: n,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------- stump cap
@@ -234,6 +325,13 @@ export function buildStump(asset, chain, plane, origin, part = -1, opts = {}) {
     bx = a / lb * R0 * 0.22; by = b / lb * R0 * 0.22;
   }
   if (head) boneR = 0;           // a cut through the skull: no central bone (the skull is the ring below)
+  // gore G4: the TRUE sections of the chain's anatomy (bones, airway, vessels, skull + brain) replace the painted bone
+  const secs = opts.seared ? null : anatomySections(asset, chain, nx, ny, nz, w, cx, cy, cz, ux, uy, uz, vx, vy, vz, rMax);
+  let nBones = 0;
+  if (secs && secs.length) {
+    for (const sc of secs) if (sc.tissue === TISSUE.BONE) nBones++;
+    if (nBones) boneR = 0;
+  }
   const rings = head
     // skull: skin, bone ring, then the inside
     ? [[0, C_MUSCLE_IN, 1], [0.78, C_MUSCLE, 1], [0.78, C_BONE, 0], [0.9, C_BONE, 0], [0.9, C_DERMIS, 0], [1, C_SKIN, 0]]
@@ -267,6 +365,60 @@ export function buildStump(asset, chain, plane, origin, part = -1, opts = {}) {
     }
   }
   const tri = [];
+  let vpA = vp, vnA = vn, vcA = vc, vuA = vu, vwA = vw;
+  if (secs && secs.length) {
+    // appended geometry: per section a centre (disc) + [lumen / marrow edge, same ring in the wall colour, outer rim]
+    // rings, raised 0.4 mm off the flesh disc toward the viewer; ragged losses (opts.stub) extrude bones as broken stubs
+    const stub = Math.max(0, opts.stub || 0);
+    let add = 0;
+    for (const sc of secs) add += 1 + SEC_BINS * 3 + (stub > 0 && sc.tissue === TISSUE.BONE ? SEC_BINS * 2 + 1 : 0);
+    const tot = nv + add;
+    vpA = new Float32Array(tot * 3); vnA = new Float32Array(tot * 3); vcA = new Float32Array(tot * 3); vuA = new Float32Array(tot * 2); vwA = new Float32Array(tot);
+    vpA.set(vp); vnA.set(vn); vcA.set(vc); vuA.set(vu); vwA.set(vw);
+    let k = nv;
+    const put2 = (a, b, h, col) => {
+      const x = cx + ux * a + vx * b + nx * h, y = cy + uy * a + vy * b + ny * h, z = cz + uz * a + vz * b + nz * h;
+      vpA[k * 3] = x - origin[0]; vpA[k * 3 + 1] = y - origin[1]; vpA[k * 3 + 2] = z - origin[2];
+      vnA[k * 3] = nx; vnA[k * 3 + 1] = ny; vnA[k * 3 + 2] = nz;
+      vcA[k * 3] = col[0]; vcA[k * 3 + 1] = col[1]; vcA[k * 3 + 2] = col[2];
+      vuA[k * 2] = a * 60; vuA[k * 2 + 1] = b * 60; vwA[k] = 0;
+      return k++;
+    };
+    const H0 = 0.0004;
+    for (const sc of secs) {
+      const [cIn, cWall, f] = SEC_STYLE[sc.tissue] || SEC_STYLE.organ;
+      const ring = sc.ring;
+      const c0 = put2(sc.a, sc.b, H0, ring ? cWall : cIn);
+      const base = k;
+      for (let i = 0; i < SEC_BINS; i++) {
+        const ang = ((i + 0.5) / SEC_BINS) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
+        const ro = sc.rOut[i], ri = ring ? sc.rIn[i] : ro * f;
+        put2(sc.a + ca * ri, sc.b + sa * ri, H0, cIn);
+        put2(sc.a + ca * ri, sc.b + sa * ri, H0, cWall);
+        put2(sc.a + ca * ro, sc.b + sa * ro, H0, cWall);
+      }
+      for (let i = 0; i < SEC_BINS; i++) {
+        const j = (i + 1) % SEC_BINS, A = base + i * 3, B = base + j * 3;
+        if (!ring) tri.push(c0, A, B);                       // inner disc (marrow / lumen / white matter)
+        tri.push(A + 1, A + 2, B + 2, A + 1, B + 2, B + 1);   // wall (cortex / cartilage / grey matter)
+      }
+      if (stub > 0 && sc.tissue === TISSUE.BONE) {
+        // broken stub: the cortex continues beyond the plane, its end is jagged (3 facets per side), marrow at the tip
+        const tb = k;
+        for (let i = 0; i < SEC_BINS; i++) {
+          const ang = ((i + 0.5) / SEC_BINS) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), ro = sc.rOut[i] * 0.96;
+          const jag = stub * (0.55 + 0.45 * (((i * 7 + 3) % 5) / 4));
+          put2(sc.a + ca * ro, sc.b + sa * ro, H0, C_BONE);
+          put2(sc.a + ca * ro * 0.9, sc.b + sa * ro * 0.9, jag, C_BONE);
+        }
+        const tip = put2(sc.a, sc.b, stub * 0.5, C_MARROW);
+        for (let i = 0; i < SEC_BINS; i++) {
+          const j = (i + 1) % SEC_BINS, A = tb + i * 2, B = tb + j * 2;
+          tri.push(A, B, B + 1, A, B + 1, A + 1, A + 1, B + 1, tip);
+        }
+      }
+    }
+  }
   for (let r = 0; r < R; r++) {
     const r1 = (r + 1) % R, A = 1 + r * nr, B = 1 + r1 * nr;
     tri.push(0, A, B);
@@ -277,23 +429,83 @@ export function buildStump(asset, chain, plane, origin, part = -1, opts = {}) {
       tri.push(a, c, d, a, d, b);
     }
   }
-  // keep the triangles facing +n (the removed side) so the cap is lit like the surface it replaces
-  for (let i = 0; i < tri.length; i += 3) {
+  // keep the triangles facing +n (the removed side) so the cap is lit like the surface it replaces (stub sides: outward)
+  const nFlat = tri.length;
+  for (let i = 0; i < nFlat; i += 3) {
     const a = tri[i], b = tri[i + 1], c = tri[i + 2];
-    const e1x = vp[b * 3] - vp[a * 3], e1y = vp[b * 3 + 1] - vp[a * 3 + 1], e1z = vp[b * 3 + 2] - vp[a * 3 + 2];
-    const e2x = vp[c * 3] - vp[a * 3], e2y = vp[c * 3 + 1] - vp[a * 3 + 1], e2z = vp[c * 3 + 2] - vp[a * 3 + 2];
+    const e1x = vpA[b * 3] - vpA[a * 3], e1y = vpA[b * 3 + 1] - vpA[a * 3 + 1], e1z = vpA[b * 3 + 2] - vpA[a * 3 + 2];
+    const e2x = vpA[c * 3] - vpA[a * 3], e2y = vpA[c * 3 + 1] - vpA[a * 3 + 1], e2z = vpA[c * 3 + 2] - vpA[a * 3 + 2];
     if ((e1y * e2z - e1z * e2y) * nx + (e1z * e2x - e1x * e2z) * ny + (e1x * e2y - e1y * e2x) * nz < 0) { tri[i + 1] = c; tri[i + 2] = b; }
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(vp, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(vn, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(vc, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(vu, 2));
-  geo.setAttribute('capW', new THREE.BufferAttribute(vw, 1));
+  geo.setAttribute('position', new THREE.BufferAttribute(vpA, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(vnA, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(vcA, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(vuA, 2));
+  geo.setAttribute('capW', new THREE.BufferAttribute(vwA, 1));
   geo.setIndex(tri);
   const mesh = new THREE.Mesh(geo, stumpMaterial(!!opts.seared));
   mesh.name = 'av-stump'; mesh.frustumCulled = false;
+  mesh.userData.bones = nBones; mesh.userData.sections = secs ? secs.length : 0;
   return mesh;
+}
+
+// ---- true anatomy sections of a stump (gore G4)
+const SEC_BINS = 12;
+const C_CART = [0.55, 0.5, 0.45], C_LUMEN = [0.07, 0.02, 0.018], C_VESSEL = [0.26, 0.02, 0.02], C_BLOODL = [0.07, 0.0, 0.002];
+const C_GREY = [0.42, 0.27, 0.27], C_WHITE = [0.7, 0.58, 0.52], C_EYE = [0.75, 0.75, 0.7], C_EYEIN = [0.3, 0.3, 0.28], C_ORG = [0.3, 0.06, 0.05];
+// [inner colour, wall colour, inner radius fraction] per tissue (index = TISSUE id)
+const SEC_STYLE = { 0: [C_MARROW, C_BONE, 0.58], 1: [C_LUMEN, C_CART, 0.5], 2: [C_WHITE, C_GREY, 0.82], 9: [C_BLOODL, C_VESSEL, 0.6], 10: [C_EYEIN, C_EYE, 0.7], organ: [C_ORG, C_ORG, 0.6] };
+const _sp = [];
+/**
+ * Sections of the chain's anatomy elements by the stump plane (bind space), in the plane basis around (cx,cy,cz):
+ * [{ tissue, a, b (centre), rOut[SEC_BINS], rIn[SEC_BINS] | null, ring }] — radial outline per element (max radius
+ * per angular bin around the section centre; hollow elements (cranium) keep their inner radius = ring).
+ */
+function anatomySections(asset, chain, nx, ny, nz, w, cx, cy, cz, ux, uy, uz, vx, vy, vz, rMax) {
+  const A = (asset._anat && (asset._anat.A || asset._anat.B)) || anatomyOf(asset, 'A');
+  if (!A) return null;
+  const P = A.position, I = A.index, out = [];
+  for (const e of A.elements) {
+    if (CHAIN_OF_PART[e.part] !== chain) continue;
+    const ec = e.center;
+    if (Math.abs(nx * ec[0] + ny * ec[1] + nz * ec[2] + w) > 0.2) continue;
+    _sp.length = 0;
+    for (let j = e.i0; j < e.i1; j += 3) {
+      for (let k = 0; k < 3; k++) {
+        const p = I[j + k], q = I[j + (k + 1) % 3];
+        const dp = nx * P[p * 3] + ny * P[p * 3 + 1] + nz * P[p * 3 + 2] + w, dq = nx * P[q * 3] + ny * P[q * 3 + 1] + nz * P[q * 3 + 2] + w;
+        if ((dp > 0) === (dq > 0)) continue;
+        const t = dp / (dp - dq);
+        const x = P[p * 3] + (P[q * 3] - P[p * 3]) * t - cx, y = P[p * 3 + 1] + (P[q * 3 + 1] - P[p * 3 + 1]) * t - cy, z = P[p * 3 + 2] + (P[q * 3 + 2] - P[p * 3 + 2]) * t - cz;
+        _sp.push(x * ux + y * uy + z * uz, x * vx + y * vy + z * vz);
+      }
+    }
+    const np = _sp.length >> 1;
+    if (np < 6) continue;
+    let ma = 0, mb = 0;
+    for (let i = 0; i < np; i++) { ma += _sp[i * 2]; mb += _sp[i * 2 + 1]; }
+    ma /= np; mb /= np;
+    if (Math.hypot(ma, mb) > rMax * 0.8) continue;           // outside the stump's body outline
+    const rOut = new Float32Array(SEC_BINS), rIn = new Float32Array(SEC_BINS).fill(Infinity);
+    for (let i = 0; i < np; i++) {
+      const a = _sp[i * 2] - ma, b = _sp[i * 2 + 1] - mb, r = Math.hypot(a, b);
+      const bin = Math.min(SEC_BINS - 1, Math.floor(((Math.atan2(b, a) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * SEC_BINS));
+      if (r > rOut[bin]) rOut[bin] = r;
+      if (r < rIn[bin]) rIn[bin] = r;
+    }
+    // fill empty bins from their neighbours, a ring = hollow element (inner surface far from the centre in every bin)
+    let ringN = 0, maxR = 0;
+    for (let i = 0; i < SEC_BINS; i++) maxR = Math.max(maxR, rOut[i]);
+    for (let i = 0; i < SEC_BINS; i++) {
+      if (rOut[i] <= 0) { let j = 1; while (j < SEC_BINS && rOut[(i + j) % SEC_BINS] <= 0 && rOut[(i - j + SEC_BINS) % SEC_BINS] <= 0) j++; rOut[i] = Math.max(rOut[(i + j) % SEC_BINS], rOut[(i - j + SEC_BINS) % SEC_BINS]) || maxR; rIn[i] = Infinity; }
+      if (rIn[i] !== Infinity && rIn[i] > 0.55 * rOut[i] && rOut[i] - rIn[i] < 0.02) ringN++;
+    }
+    const ring = ringN >= SEC_BINS * 0.75;
+    for (let i = 0; i < SEC_BINS; i++) if (!ring || rIn[i] === Infinity) rIn[i] = rOut[i] * 0.85;
+    out.push({ tissue: e.tissue, a: ma, b: mb, rOut, rIn: ring ? rIn : null, ring, element: e.id });
+  }
+  return out;
 }
 
 export { CHAINS };

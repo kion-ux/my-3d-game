@@ -225,3 +225,66 @@ export function placeholderMaterial() {
   if (!_ph) _ph = new THREE.MeshLambertMaterial({ color: 0x4a4f5c, transparent: true, opacity: 0.72, name: 'av-placeholder' });
   return _ph;
 }
+
+// ------------------------------------------------------------------------------------------- anatomy (gore G4)
+/**
+ * GLSL: base colour of an anatomy tissue (src/sever/anatomy.js TISSUE: 0 bone, 1 cartilage, 2 brain, 3 heart, 4 lung,
+ * 5 liver, 6 stomach, 7 gut, 8 kidney, 9 vessel, 10 eye), linear. Shared by the organ material below and the
+ * cross-section cap shader (src/sever/FleshPieces.js makeCapMaterial).
+ */
+export const ANAT_GLSL = `
+vec3 anatColor( float t ) {
+	if ( t < 0.5 ) return vec3( 0.74, 0.66, 0.5 );
+	if ( t < 1.5 ) return vec3( 0.62, 0.58, 0.52 );
+	if ( t < 2.5 ) return vec3( 0.62, 0.38, 0.36 );
+	if ( t < 3.5 ) return vec3( 0.3, 0.03, 0.03 );
+	if ( t < 4.5 ) return vec3( 0.52, 0.22, 0.22 );
+	if ( t < 5.5 ) return vec3( 0.16, 0.022, 0.016 );
+	if ( t < 6.5 ) return vec3( 0.52, 0.26, 0.22 );
+	if ( t < 7.5 ) return vec3( 0.56, 0.32, 0.24 );
+	if ( t < 8.5 ) return vec3( 0.2, 0.035, 0.025 );
+	if ( t < 9.5 ) return vec3( 0.22, 0.012, 0.014 );
+	return vec3( 0.8, 0.8, 0.76 );
+}
+float anatWet( float t ) { return t < 0.5 ? 0.18 : t < 1.5 ? 0.35 : t > 9.5 ? 0.9 : 0.75; }
+`;
+
+let _anatMat = null;
+/**
+ * Shared material of anatomy surfaces that are DRAWN: organs that fell out of a cut (src/sever/Sever.js spill). The
+ * anatomy inside intact flesh pieces is never drawn (CPU-side only). uv.x = tissue + 0.5, uv.y = along the element.
+ * Procedural detail from the object-space position (sulci, lobules, haustra, pores), wet specular per tissue.
+ * userData.capRole 'inner': the slicer caps it per element (src/sever/slice.js).
+ */
+export function anatomyMaterial() {
+  if (_anatMat) return _anatMat;
+  const m = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x6a4a4a, shininess: 46, name: 'flesh-anat' });
+  m.userData.capRole = 'inner';
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vAnUv;\nvarying vec3 vAnP;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n\tvAnUv = uv; vAnP = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vAnUv;
+varying vec3 vAnP;
+${ANAT_GLSL}
+float anHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float anNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( anHash( i ), anHash( i + vec2( 1, 0 ) ), f.x ), mix( anHash( i + vec2( 0, 1 ) ), anHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+	float anT = floor( vAnUv.x );
+	vec2 anQ = vAnP.xy * 1.0 + vec2( vAnP.z * 0.71, -vAnP.z * 0.43 );
+	float anN1 = anNoise( anQ * 90.0 ), anN2 = anNoise( anQ * 260.0 + 3.7 );
+	vec3 anC = anatColor( anT ) * ( 0.82 + 0.3 * anN1 );
+	if ( anT > 1.5 && anT < 2.5 ) anC *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.02, 0.09, abs( anNoise( anQ * 55.0 ) - 0.5 ) ) );
+	else if ( anT > 3.5 && anT < 5.5 ) anC *= 0.85 + 0.25 * smoothstep( 0.3, 0.7, anN2 );
+	else if ( anT > 6.5 && anT < 7.5 ) anC *= 0.8 + 0.2 * abs( sin( vAnUv.y * 90.0 ) );
+	else if ( anT < 0.5 ) anC *= 0.9 + 0.1 * anN2;
+	diffuseColor.rgb = anC;`)
+      .replace('#include <specularmap_fragment>', 'float specularStrength = anatWet( anT ) * ( 0.6 + 0.4 * anN2 );');
+  };
+  m.customProgramCacheKey = () => 'flesh-anat-v1';
+  _anatMat = m;
+  return m;
+}

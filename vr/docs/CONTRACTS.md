@@ -871,6 +871,39 @@ Inner cap triangles use the same cap material index as body caps.
 - Piece materials `flesh` (PATTERN.MEAT 28: muscle bundles, fascia, fat marbling on cut faces; mottled hide outside) and
   `organ` (PATTERN.ORGAN 29) in `src/destruct/materials.js` for organic chunk creatures (`rig.add({ piece: 'flesh' })`).
 
+### 16.5 True cross-sections, organ spill, real-bone stumps (gore G4: `src/sever/Sever.js`, `assemble.js`, `FleshPieces.js`, `src/char/avatar/bake.js`)
+```
+avatar.bake({ anatomy: 'A' | 'B' })   (Avatar.bake(opts) -> bakeAvatar(av, opts)); default / null = today's BakedMesh
+  + one group [anatomy, materialIndex = materials.length - 1] with anatomyMaterial() (userData.capRole 'inner'),
+  + elementOf Uint16Array (element id per vertex, 0 for the skin), anat (record), anatIndex, skinVerts.
+  Rigid posing (one bone per element, same bone matrices as the skin); elements beyond an existing stump plane of
+  their chain are left out.
+anatomyOf(asset, 'A'|'B') -> record (+ tags Uint8Array element -> tissue, detail) | null; cached on asset._anat;
+  anatomyBuilt(asset, detail). Sever prebuilds the presets that are loaded (one per 0.25 s) while gore.cfg.anat.
+assemble(res, ctx) (src/sever/assemble.js, pure): body + inner components of a slice -> { bodies, organs, stats }
+  piece meshes carry groups (for the next slice: ..., [bodyCap, cap], [cavities, cap + 1 ('none')], [inner caps +
+  inner surfaces, anatIndex ('inner')]) and renderGroups (drawn: body groups + [bodyCap + cavities + inner caps, cap]).
+  Inner caps: cap normal length 2 + 2 * (1 + tissue); cavity (caps left by a spilled organ) = 32 (tag 15).
+sever.lastCut { ms, pieces, detail, inner, bones, organs, spilled, cavities, innerCapTris, tissues[16] (inner caps per
+  tissue id), bodyCapTris, prof [slice, assemble, spawn ms] }   (also in sever.stats().lastCut)
+sever.stats() += { organs, anatVerts, spillQueue }; flesh.organCount(), flesh.anatVerts
+piece: anat (record | null), anatIndex, cavIndex, organ (spilled organ), anatVerts
+buildStump(asset, chain, plane, origin, part, { seared, stub })  avatar.sever(part, plane, { seared, stub })
+  stump mesh userData { bones, sections }: true sections of the chain's anatomy (bones with marrow, airway, vessels,
+  skull ring + brain) instead of the painted bone; stub (m, ragged losses) extrudes the bones as broken stubs.
+ANAT_GLSL / anatomyMaterial() (src/char/avatar/materials.js, program 'flesh-anat-v1'); cap material 'flesh-cap-v3'.
+```
+- Levels: anatomy only at `standard` / `max` (`gore.cfg.anat`, detail `gore.caps.anatLod0/1` by LOD); `magic` / `off`
+  never bake, slice or draw anatomy (the old paths run unchanged). Seared (magic / off) stumps keep the painted cap.
+- Bones, cartilage and vessels stay inside the flesh piece that contains them (CPU-side only, never drawn); soft organs
+  that the plane cut spill as their own pieces: <= `gore.caps.spillMax` per cut (standard 2, max 6, also uncut organs
+  within 9 cm at max), <= `caps.organMax` alive, spawned <= 2 per frame (queue); organ pieces collide with the ground
+  and buildings only; they are drawn in one extra BatchedMesh (+1 draw call only while one exists).
+- Pool: anatomy vertices held by live pieces <= 6k / 12k / 24k (low / quest / high); above it new cuts bake without
+  anatomy (painted cross-section fallback). `gore.caps.fleshMax` -> `flesh.maxLive`.
+- Recuts (`sever.cutAt`, also the finger-traced cut of trace.js) slice the stored anatomy again: true sections on every
+  later cut; a spilled organ is re-cut into organ halves.
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

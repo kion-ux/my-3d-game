@@ -27,14 +27,14 @@ export const BLOOD = {
   colors: { red: 0x6a0707, ichor: 0x8a9426 },
   decalColors: { red: 0x5c0606, ichor: 0x6f7a1c },
   burst: [8, 14], burstSpread: 50 / 180, burstSpeed: [1.5, 3.5],
-  spray: [5, 8], spraySpread: 10 / 180, spraySpeed: [3, 4.5], pulseHz: 1.6, pulseDecay: 2.5,
+  spray: [7, 11], spraySpread: 10 / 180, spraySpeed: [3, 4.5], pulseHz: 1.6, pulseDecay: 2.5,
   venousRate: 6, venousLife: 6,
   arterial: { standard: 5, max: 9 }, dripAfter: 10, dripRate: 1,
   splatLife: { standard: 45, max: 90 }, poolLife: { standard: 60, max: 120 }, dripDecalLife: 30, wetT: 20,
   poolR: 0.36, poolRMax: { standard: 0.6, max: 0.8 }, poolMerge: 0.5, soak: 0.7,
   feed: { standard: [0.05, 8], max: [0.09, 14] }, feedMinVolume: 0.002, cutPoolSeed: 0.7, pulseLitres: 0.05,
   rays: { standard: 2, max: 3 }, rayRange: 2.5, rayJitter: 25 * Math.PI / 180,
-  maxCover: 3, refill: 1.2,
+  maxCover: 3, refill: 1.2, smallSpill: 0.1, smallSpillReach: 1.5,
 };
 
 const PROBE = groups(0xffff, GROUP.TERRAIN | GROUP.STATIC | GROUP.DEBRIS);
@@ -154,6 +154,8 @@ export class PoolTable {
    */
   add(x, y, z, litres, now, life, allowNew = true, soak = 1, kind = 0) {
     let i = this.near(x, y, z);
+    // a small spill (pulse, drip) next to an existing pool runs into it instead of opening a new one
+    if (i < 0 && litres < BLOOD.smallSpill) i = this.near(x, y, z, BLOOD.smallSpillReach);
     if (i >= 0) {
       this.L[i] += litres;
       this.rT[i] = PoolTable.target(this.L[i], this.rMax, this.soak[i]);
@@ -161,9 +163,10 @@ export class PoolTable {
       return i;
     }
     if (!allowNew || this.limit <= 0) return -1;
+    // when full, the smallest pool (then the oldest) is recycled: a big pool under a body is never replaced by a drop
     let live = 0, free = -1, old = -1, ob = Infinity;
     for (let k = 0; k < this.n; k++) {
-      if (this.used[k]) { live++; if (this.born[k] < ob) { ob = this.born[k]; old = k; } } else if (free < 0) free = k;
+      if (this.used[k]) { live++; const key = this.L[k] * 1e6 + this.born[k]; if (key < ob) { ob = key; old = k; } } else if (free < 0) free = k;
     }
     i = live >= this.limit || free < 0 ? old : free;
     if (i < 0) return -1;
@@ -425,6 +428,8 @@ export class Blood {
       o.color = BLOOD.decalColors[kind] ?? BLOOD.decalColors.red; o.life = life; o.fade = 3; o.grow0 = 1; o.growT = 0;
       o.wetT = BLOOD.wetT * (soak < 1 ? 0.5 : 1) * 3; o.host = null; o.ground = surf === 1; o.quota = this.caps.decals | 0; o.maxCover = 0; o.alpha = 0.97;
       _n.normalize();
+      // splats + pools together stay inside the blood decal quota: the oldest splat makes room
+      while (D.count('blood') + D.count('bloodpool') >= o.quota && D.evictOldest('blood'));
       P.handle[i] = D.add('blood_pool', _v, _n, o);
       P.vis[i] = P.handle[i] >= 0 ? 1 : 0;
     }
@@ -526,7 +531,8 @@ export class Blood {
     if (!a) return;
     const sa = plane.distanceToPoint(a.position) >= 0 ? 1 : -1;
     for (const p of pieces) if (p && p !== a && (plane.distanceToPoint(p.position) >= 0 ? 1 : -1) !== sa && (!b || p.volume > b.volume)) b = p;
-    const c = center || a.position;
+    // the cut centre on the body: the largest piece's centroid projected onto the plane (the body axis at the cut)
+    const c = plane.projectPoint(a.position, _e);
     _n.copy(plane.normal).multiplyScalar(-sa);
     this.bleedFrom(a, c, _n, { flow: 0.9, world: true });
     if (b) { _n.copy(plane.normal).multiplyScalar(sa); this.bleedFrom(b, c, _n, { flow: 0.4, life: 1.5, drip: 0, world: true }); }

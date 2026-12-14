@@ -276,7 +276,7 @@ async function bloodPart() {
         const cam = new T.Vector3(), dir = new T.Vector3();
         g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
         const side = new T.Vector3(-dir.z, 0, dir.x);
-        const pos = cam.clone().addScaledVector(dir, 2.4).addScaledVector(side, 0.5); pos.y = g.terrain.heightAt(pos.x, pos.z);
+        const pos = cam.clone().addScaledVector(dir, 2.0).addScaledVector(side, 0.6); pos.y = g.terrain.heightAt(pos.x, pos.z);
         gb.clearArea(pos);
         const rv = g.actors.spawn('rival', pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5 });
         rv.setPassive?.(true); rv.passive = true;
@@ -295,11 +295,11 @@ async function bloodPart() {
         gb.pulses = 0;
         let maxBlood = 0, shotAt = null;
         for (let f = 0; f < 72 * secs; f++) {
-          G.step(1, 1 / 72, f === 104);
+          G.step(1, 1 / 72, f === 96);
           const st = gb.stats();
           maxBlood = Math.max(maxBlood, st.blood);
           if (f % 36 === 0) samples.push([+(f / 72).toFixed(2), st.blood, st.emitters, st.decals, st.pools, +st.litres.toFixed(2)]);
-          if (f === 104 && lv === 'standard') { shotAt = f; break; }
+          if (f === 96 && lv === 'standard') { shotAt = f; break; }
         }
         window.__gbState = { pos, lv, samples, maxBlood, res, hitDrops, f0: shotAt };
         return { lv, res, hitDrops, samples, maxBlood, shot: shotAt !== null };
@@ -309,7 +309,7 @@ async function bloodPart() {
         // continue the 10 s
         const r2 = await t.eval(() => {
           const G = window.__game, g = G.game, gb = window.__gb, S = window.__gbState;
-          for (let f = 105; f < 72 * 10; f++) {
+          for (let f = 97; f < 72 * 10; f++) {
             G.step(1, 1 / 72, f === 72 * 10 - 1);
             const st = gb.stats();
             S.maxBlood = Math.max(S.maxBlood, st.blood);
@@ -337,6 +337,30 @@ async function bloodPart() {
         await t.eval(() => { const g = window.__game.game; g.rig.flat.pitch = 0; window.__game.step(1); });
       }
     }
+    // ---- a living rival loses the forearm: arterial spray from the stump (screenshot gore-blood-stump)
+    const stump = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, gb = window.__gb;
+      g.gore.setLevel('standard'); g.gore.clear('all'); g.actors.clear?.(); G.step(2);
+      const cam = new T.Vector3(), dir = new T.Vector3();
+      g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const pos = cam.clone().addScaledVector(dir, 1.9); pos.y = g.terrain.heightAt(pos.x, pos.z);
+      gb.clearArea(pos);
+      const rv = g.actors.spawn('rival', pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5 });
+      rv.setPassive?.(true); rv.passive = true;
+      for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded); i++) { G.step(2); await new Promise((res) => setTimeout(res, 50)); }
+      G.step(20);
+      const av = rv.avatar, s = new T.Sphere(), s2 = new T.Sphere();
+      av.partBounds('upperArmR', s); av.partBounds('forearmR', s2);
+      const nn = s2.center.clone().sub(s.center).normalize();
+      gb.pulses = 0;
+      const res = rv.onCut(new T.Plane().setFromNormalAndCoplanarPoint(nn, s.center), g.player, { center: s.center.clone(), radius: 0.15 });
+      G.step(46, 1 / 72, false); G.step(1);
+      return { res, alive: rv.alive, emitters: gb.stats().emitters, pulses: gb.pulses, blood: gb.stats().blood };
+    });
+    console.log('stump', JSON.stringify(stump));
+    await t.shot('gore-blood-stump');
+    H.assert(stump.res === 'limb' && stump.alive && stump.emitters >= 1 && stump.pulses >= 1, 'living stump: arterial emitter');
+
     const sd = perLevel.standard, mx = perLevel.max;
     H.assert(sd.res === 'body', 'standard: lethal neck cut slices the body');
     H.assert(sd.hitDrops > 0, `standard: a hit on a human bleeds (${sd.hitDrops} drops)`);
@@ -446,6 +470,32 @@ async function bloodPart() {
       return out;
     });
     console.log('dry bodies', JSON.stringify(dry));
+
+    // ---- G8: a 'flesh' piece cut by the convex slicer shows the MEAT cut face; an 'organ' piece next to it
+    const meat = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE;
+      g.gore.clear('all'); g.actors.clear?.();
+      const cam = new T.Vector3(), dir = new T.Vector3(); g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const side = new T.Vector3(-dir.z, 0, dir.x);
+      const p = cam.clone().addScaledVector(dir, 1.6); p.y = g.terrain.heightAt(p.x, p.z) + 0.35;
+      window.__gb.clearArea(p);
+      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), dir.clone().negate());
+      const fl = g.pieces.spawnBox({ pos: p.clone().addScaledVector(side, -0.25), quat: q, size: new T.Vector3(0.36, 0.5, 0.36), material: 'flesh', static: true });
+      const og = g.pieces.spawnBox({ pos: p.clone().addScaledVector(side, 0.35), quat: q, size: new T.Vector3(0.24, 0.24, 0.24), material: 'organ', static: true });
+      // cut the flesh block with a plane facing the camera, push the front half away
+      const n = dir.clone().negate();
+      const cut = g.pieces.slicePiece(fl, new T.Plane().setFromNormalAndCoplanarPoint(n, fl.position.clone()), { separation: 0 });
+      g.rig.flat.pitch = -0.35;
+      G.step(2);
+      let front = null; g.pieces.forEachInSphere(fl.position, 0.6, (pc) => { if (pc.material?.name === 'flesh' || pc.material?.pattern === 28) { if (!front || pc.position.dot(n) > front.position.dot(n)) front = pc; } });
+      if (front) g.pieces.remove(front);
+      G.step(2);
+      return { flesh: !!fl, organ: !!og, cut: !!cut, mat: fl?.material?.pattern, removed: !!front };
+    });
+    console.log('meat', JSON.stringify(meat));
+    await t.shot('gore-meat-cut');
+    await t.eval(() => { window.__game.game.rig.flat.pitch = 0; });
+    H.assert(meat.flesh && meat.organ && meat.cut && meat.mat === 28, "'flesh' piece material (PATTERN.MEAT) can be spawned and cut");
     for (const k of Object.keys(dry)) if (k !== 'bomber') H.assert(dry[k] === 0, `${k}: no blood`);
     if ('bomber' in dry) H.assert(dry.bomber > 0, `bomber: ichor (${dry.bomber} drops)`);
 

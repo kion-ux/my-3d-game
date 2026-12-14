@@ -328,6 +328,9 @@ export class Decals {
     this.mesh.count = this.n; this.mesh.visible = this.n > 0;
   }
 
+  /** Remove the oldest mark of a group; false when the group is empty. */
+  evictOldest(group) { const r = this._oldest(groupId(group)); if (r < 0) return false; this._free(r); return true; }
+
   remove(h) { const r = this._rec(h); if (r >= 0) this._free(r); return r >= 0; }
 
   _free(r) {

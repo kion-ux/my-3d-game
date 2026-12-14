@@ -987,6 +987,25 @@ ANAT_GLSL / anatomyMaterial() (src/char/avatar/materials.js, program 'flesh-anat
   attacks, it backs away and bleeds out (6 % maxHp / s: dead within 17 s); a leg lost -> speed x0.45 (as before); both
   leg chains lost -> it falls dead (corpse). Player limb loss is unchanged (4 s hand disable, the player never loses legs).
 
+### 16.8 Flesh creature kit (gore G9: `src/gore/fleshkit.js`, module `gore.modules.fleshkit`)
+- **Which actors**: chunk-rig actors (no human avatar) whose body class is `'flesh'` — `def.body: 'flesh'` or
+  `gore.registerBodyClass(type, 'flesh')` before spawn. `isFlesh(actor)`. No built-in type is flesh today: the kit only
+  acts on types that opt in; stone / spirit / armour bodies are untouched.
+- **At spawn** (`Actor.init` after `build()` -> `fleshKit(actor)` -> `applyFleshKit(actor)`): layer-0 chunks get
+  `piece: 'flesh'`; every arm / leg / tail chain gets hidden bone cores (`chunk.core = true`, `coreLimb`, `coreDepth`
+  = index of the chain bone the core ends at minus one, `piece: 'bone'`, ivory tint, one shared chunk key
+  `gore.boneCore`). Cores are part of the existing rig batch: 0 extra draw calls. Bones with a zero rest offset (IK leg
+  bones) get no core, so legs only have a root core.
+- **Limb cut** (`Actor._severLimbs` -> `onStump(actor, limb, k)` -> `revealStump`): shows the deepest surviving core of
+  that limb with `coreDepth <= k-1` (bone stub of the stump, sticks out `KIT.past` = 6 cm) and bleeds when blood is on.
+  Cores never decide the cut depth (skipped in the depth search).
+- **Death** (`Actor._shatter` -> `onDeath(actor, plane)`): a cut / blast / planar death spills 2-4 organs (4 at max) and
+  2 rib / long bones as `Pieces.spawnConvex` pieces (`material` 'organ' / 'bone'), capped by `goreCaps().organMax`
+  (live list, oldest removed). `spawnViscera(game, center, n, opts)` is exported for other users.
+- **Levels**: everything is gated on `gore.cfg.anat` (standard / max). magic / off: no stub, no viscera (cores stay
+  hidden). `clear('all' | 'pieces')` removes live viscera. Stats: `viscera`, `fleshKit {kits, stumps, viscera}`.
+- Test: `GORE_ONLY=flesh node tests/gore.cjs`.
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

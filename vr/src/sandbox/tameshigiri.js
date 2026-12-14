@@ -19,7 +19,7 @@ import { TARGETS, TARGET_DEFS, Target, buildTarget } from './targets.js';
 import { judgeCut, newResult, newRing, ringWrite, newStreak, updateStreak, missStreak, multiName, RANK_COLORS } from './judge.js';
 import { TAME_TEXT as TT } from '../ui/strings.js';
 
-const JUDGE_DELAY = 0.075;       // s after the cut: the ring needs the follow-through samples (+40 ms)
+const JUDGE_DELAY = 0.16;        // s after the last cut of a sweep: follow-through samples (+40 ms), 竹垣 bamboos ~0.1 s apart
 const MULTI_WINDOW = 0.35;
 const BOARD_LIFE = 5;
 const REACH = 0.9;
@@ -221,7 +221,12 @@ export class Tameshigiri {
     const now = this.game.time.now;
     for (const s of ['right', 'left']) {
       const b = this._blade[s];
-      if (b && now - b.t <= 0.03 && b.piece && b.piece.tame === t) return b;
+      if (!b || now - b.t > 0.03) continue;
+      if (b.piece && b.piece.tame === t) return b;
+      // the blade struck something right next to this target (its stand, a neighbour's falling half) and the small
+      // practice cut reached it: still this blade's cut
+      const dx = b.point[0] - t.pos.x, dz = b.point[2] - t.pos.z;
+      if (dx * dx + dz * dz < 0.25) return b;
     }
     return null;
   }
@@ -236,15 +241,19 @@ export class Tameshigiri {
     if (e.a) e.a.tameHold = now + 0.3;      // the same swing does not cut the fresh halves again (Pieces.slice)
     if (e.b) e.b.tameHold = now + 0.3;
     let r = null;
-    for (const x of this._pending) if (x.target === t && now - x.t0 < 0.02) { r = x; break; }
+    for (const x of this._pending) if (x.target === t && now - x.tLast < 0.02) { r = x; break; }
     if (!r) {
       // the same swing running on into the halves of a target it just cut: one cut, not judged again
-      for (const x of this._pending) if (x.target === t && now - x.t0 < 0.3) { x.n++; t.cuts++; t.tCut = now; return; }
+      // a sweep through several bodies of one target (竹垣, 三本束) keeps its record open: one cut, n bodies
+      for (const x of this._pending) if (x.target === t && now - x.tLast < 0.3) {
+        if (this._bladeFor(t)) { x.tLast = now; if (e.a) x.va += e.a.volume || 0; if (e.b) x.vb += e.b.volume || 0; }
+        x.n++; t.cuts++; t.tCut = now; return;
+      }
       for (let i = this.log.length - 1; i >= 0 && i >= this.log.length - 4; i--) if (this.log[i].target === t && now - this.log[i].t < 0.3) { t.cuts++; t.tCut = now; return; }
       // a cut without blade info right after a blade cut (the blade ran on into the stand / a sliding half): not judged
-      if (!this._bladeFor(t) && now - (this._anyBladeT ?? -9) < 0.4) { t.state = 'cut'; t.cuts++; t.tCut = now; return; }
+      if (!this._bladeFor(t) && now - (this._anyBladeT ?? -9) < 0.4) { t.state = 'cut'; t.cuts++; t.tCut = now; this.stats.skipped = (this.stats.skipped || 0) + 1; return; }
       r = this._pool.pop() || { normal: new THREE.Vector3(), point: new THREE.Vector3(), axis: new THREE.Vector3(), blade: this._newBlade() };
-      r.target = t; r.t0 = now; r.va = 0; r.vb = 0; r.rope = false; r.disc = false; r.hasBlade = false; r.n = 0;
+      r.target = t; r.t0 = now; r.tLast = now; r.va = 0; r.vb = 0; r.rope = false; r.disc = false; r.hasBlade = false; r.n = 0;
       r.normal.copy(e.plane.normal);
       r.axis.copy(e.piece.tameAx || t.axis);
       // cut point: the piece centre projected on the plane
@@ -321,7 +330,7 @@ export class Tameshigiri {
     // judge cuts once their follow-through samples are in
     for (let i = 0; i < this._pending.length; i++) {
       const r = this._pending[i];
-      if (now - r.t0 < JUDGE_DELAY) continue;
+      if (now - r.tLast < JUDGE_DELAY) continue;
       this._pending.splice(i--, 1);
       try { this._judge(r); } catch (e) { g.reportError('tame.judge', e); }
       this._pool.push(r);
@@ -355,7 +364,7 @@ export class Tameshigiri {
     const side = c.hand, now = g.time.now;
     let multi = 1;
     for (const x of this.log) if (x.side === side && x.t >= c.t - MULTI_WINDOW && x.target !== t && !x.body && x.blade === !!b) multi++;
-    c.multi = multi;
+    c.multi = Math.max(multi, r.n);   // bodies of one target cut in one sweep count too (竹垣 五本, 三本束)
     const res = judgeCut(c, b ? this.rings[side] : null, this.course, this._res);
     const out = {
       target: t, id: t.def.id, t: c.t, side, blade: !!b, tilt: res.tilt, name: res.name, label: res.label, speed: res.speed, hasuji: res.hasuji,

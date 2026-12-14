@@ -48,7 +48,7 @@ H.run('tameshigiri', async () => {
         }
       };
       g.events.on('tame:judged', (e) => W.judged.push(e.result));
-      g.events.on('piece:cut', (e) => W.cuts.push({ id: e.tame.def.id, n: e.plane.normal.toArray(), a: !!e.a, b: !!e.b, role: e.piece.tameRole || null }));
+      g.events.on('piece:cut', (e) => W.cuts.push({ id: e.tame.def.id, n: e.plane.normal.toArray(), a: !!e.a, b: !!e.b, da: e.a ? e.plane.distanceToPoint(e.a.position) : 0, pc: e.plane.constant, db: e.b ? e.plane.distanceToPoint(e.b.position) : 0, role: e.piece.tameRole || null }));
       g.events.on('blade:cut', (e) => { if (e.kind === 'piece') W.blades.push({ speed: e.speed, n: e.normal.slice(), tame: !!(e.piece && e.piece.tame) }); });
       W.step = (n) => G.step(Math.max(1, n), DT, false);
       W.dlog = [];
@@ -64,7 +64,7 @@ H.run('tameshigiri', async () => {
         W.script = null; W.fakeXR = false;
         W.tame.clear(); W.tame.course = null; W.tame.respawnDelay = 0;
         W.judged.length = 0; W.cuts.length = 0; W.blades.length = 0;
-        const p = g.player; if (!p.alive) p.respawn?.();
+        const p = g.player; if (!p.alive) p.respawn?.(); p.invulnerable = true; g.pieces.clearDebris?.(); g.worldgen.resetTerrain?.();
         p.hp = p.maxHp; p.mana = p.maxMana;
         G.teleport(0, W.y0 + 0.05, 6, 0); G.look(0, -0.1);
         W.step(3);
@@ -170,6 +170,157 @@ H.run('tameshigiri', async () => {
       H.assert(r.a === 2, `the touched mat is in exactly 2 pieces (${r.a})`);
       H.assert(r.b === 1 && r.c === 1, `neighbours 0.6 m away are untouched (${r.b}, ${r.c})`);
       H.assert(r.judged === 1, `one judged cut (${r.judged})`);
+    }
+
+    // ------------------------------------------------------------------------------------------ rift + finger trace
+    if (want('rift') || want('trace')) {
+      await t.eval(() => {
+        const W = window.__tm, G = W.G, g = W.g, T = W.T;
+        W.lookAt = (p) => { const d = p.clone().sub(g.rig.head); const l = d.length(); G.look(Math.atan2(-d.x, -d.z), Math.asin(Math.max(-1, Math.min(1, d.y / l)))); };
+        W.draw = (pts, N = 30) => {
+          const E = g.rig.head.clone(), d = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
+          W.lookAt(pts[0]); G.step(2, 1 / 60);
+          G.mouse(0, true); G.step(1, 1 / 60);
+          for (let i = 1; i <= N; i++) {
+            const k = i / N;
+            a.copy(pts[0]).sub(E).normalize(); b.copy(pts[1]).sub(E).normalize();
+            d.copy(a).lerp(b, k); W.lookAt(d.add(E)); G.step(1, 1 / 60);
+          }
+          G.mouse(0, false); G.step(2, 1 / 60);
+        };
+      });
+      for (const how of ['rift', 'trace']) {
+        if (!want(how)) continue;
+        for (const id of PIECE_TARGETS) {
+          const r = await t.eval(([id, h, how]) => {
+            const W = window.__tm, G = W.G, g = W.g, T = W.T;
+            W.reset();
+            G.teleport(0, W.y0 + 0.05, 7.6, 0); W.step(20);
+            const c = g.spells.localCaster;
+            c.setSpell('right', 'rift'); c.cooldowns.right = 0; W.step(3);
+            const tg = W.place(id, 0, 4.6, 0);
+            W.step(10);
+            const n0 = W.tagged(tg);
+            const P = new T.Vector3(0, W.y0 + h, 4.6);
+            if (how === 'rift') {
+              W.lookAt(P); G.step(30, 1 / 60);
+              G.mouse(0, true); G.step(1, 1 / 60); G.mouse(0, false);
+              W.secs(1.2);
+            } else {
+              W.draw([P.clone().add(new T.Vector3(-0.45, 0.3, 0)), P.clone().add(new T.Vector3(0.45, -0.3, 0))]);
+              G.mouse(2, true); G.step(1, 1 / 60); G.mouse(2, false);
+              W.secs(1.5);
+            }
+            W.lookAt(P); W.step(2);
+            return { head: g.rig.head.toArray().concat(g.rig.hands.right.pos.toArray()), n0, n1: W.tagged(tg), cuts: W.cuts.filter((x) => x.id === id), judged: W.judged.map((j) => ({ name: j.name, tilt: +j.tilt.toFixed(1), spell: j.spell, score: j.score })) };
+          }, [id, how === 'rift' ? (id === 'tame.rope' ? 2.0 : (HEIGHT[id] ?? 1.0) + 0.25) : HEIGHT[id] ?? 1.0, how]);   // flat-mode rift: the blade plane runs from the hand, ~0.25 m below the aim
+          const c = r.cuts.find((x) => x.a && x.b);
+          if (process.env.TAME_DEBUG) console.log(JSON.stringify(r.cuts), JSON.stringify(r.head));
+          console.log(`${how} ${id}: pieces ${r.n0} -> ${r.n1}, cuts ${r.cuts.length}, judged ${JSON.stringify(r.judged[0] || null)}`);
+          H.assert(c, `${how} ${id}: splits the target in two`);
+          H.assert(c.da > 0 && c.db < 0, `${how} ${id}: the halves lie on the two sides of the cut plane (${c.da.toFixed(3)}, ${c.db.toFixed(3)})`);
+          H.assert(r.judged.length >= 1 && r.judged[0].spell, `${how} ${id}: judged as a spell cut`);
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------------------------ multi-target sweep
+    if (want('multi')) {
+      const r = await t.eval(() => {
+        const W = window.__tm, T = W.T;
+        W.reset(); W.equip('haze_ichimonji_katana');
+        const tg = W.place('tame.bamboo5', 0, 4.6, 0);
+        W.step(10);
+        const n0 = W.tagged(tg);
+        W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('yokoR'), { dist: 0.5, a0: 1.3 });
+        W.step(20);
+        const bam = { n0, n1: W.tagged(tg), cuts: W.cuts.filter((c) => c.a && c.b).length, judged: W.judged.map((j) => ({ multi: j.multi, name: j.multiName, label: j.label })) };
+        W.reset(); W.equip('haze_ichimonji_katana');
+        const ms = [-0.6, 0, 0.6].map((x) => W.place('tame.mat', x, 4.6, 0));
+        W.step(10);
+        W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('yokoR'), { dist: 0.5, a0: 1.3 });
+        W.step(20);
+        const mats = { skipped: W.tame.stats.skipped, pieces: ms.map((m) => W.tagged(m)), judged: W.judged.map((j) => ({ id: j.id, multi: j.multi, name: j.multiName })) };
+        // mat3: one stroke through all three
+        W.reset(); W.equip('haze_ichimonji_katana');
+        W.place('tame.mat3', 0, 4.6, 0); W.step(10);
+        W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('kesa', 40));
+        W.step(20);
+        const m3 = W.judged.map((j) => ({ multi: j.multi, name: j.multiName }));
+        return { bam, mats, m3 };
+      });
+      console.log('multi', JSON.stringify(r));
+      H.assert(r.bam.cuts === 5 && r.bam.n1 === 10, `one sweep cuts the 5 bamboos (${r.bam.cuts} cuts, ${r.bam.n1} pieces)`);
+      H.assert(r.bam.judged.length === 1 && r.bam.judged[0].multi === 5 && r.bam.judged[0].name === '五本抜き', 'judged once as 五本抜き');
+      H.assert(r.mats.pieces.every((n) => n === 2), `three mats in one sweep: each in 2 pieces (${r.mats.pieces})`);
+      H.assert(r.mats.judged.length === 3 && Math.max(...r.mats.judged.map((j) => j.multi)) === 3, 'three targets in one sweep: 三本抜き');
+      H.assert(r.m3.length === 1 && r.m3[0].multi === 3, 'the 3-mat bundle in one stroke counts 3');
+    }
+
+    // ------------------------------------------------------------------------------------------ respawn + board + cost
+    if (want('respawn')) {
+      const r = await t.eval(() => {
+        const W = window.__tm, G = W.G, g = W.g, T = W.T;
+        const out = {};
+        let respawnT = -1;
+        g.events.on('tame:respawn', () => { respawnT = g.time.now; });
+        for (const d of [1, 3]) {
+          W.reset(); W.equip('haze_ichimonji_katana');
+          W.tame.respawnDelay = null; g.settings.tameRespawn = d;
+          const tg = W.place('tame.mat', 0, 4.6, 0); W.step(10);
+          respawnT = -1;
+          W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('kesa'));
+          const tCut = tg.tCut;
+          W.secs(d + 1.5);
+          out[d] = { dt: respawnT - tCut, state: tg.state, pieces: W.tagged(tg) };
+        }
+        // manual: nothing until respawnNow
+        W.reset(); W.equip('haze_ichimonji_katana');
+        W.tame.respawnDelay = null; g.settings.tameRespawn = 0;
+        const tg = W.place('tame.mat', 0, 4.6, 0); W.step(10);
+        W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('kesa'));
+        W.secs(6);
+        out.manual = { state: tg.state, pieces: W.tagged(tg) };
+        W.tame.respawnNow();
+        W.step(2);
+        out.manual.after = { state: tg.state, pieces: W.tagged(tg) };
+        g.settings.tameRespawn = 3;
+        // board: drawn once per judged cut, nothing uploaded on idle frames
+        const b = W.tame.board;
+        out.board = { exists: !!b, visible: b && b.group.visible, redraws: W.tame.stats.redraws };
+        const r0 = W.tame.stats.redraws;
+        W.reset();
+        W.tame.course = null;
+        const ups = [];
+        for (let i = 0; i < 30; i++) { G.step(1, 1 / 60, true); ups.push(G.uploadBytes()); }
+        out.board.idleRedraws = W.tame.stats.redraws - r0;
+        out.board.idleUpload = Math.max(...ups);
+        // 16 targets: 0 extra draw calls (they live in the piece batches)
+        W.reset();
+        if (W.tame.board) W.tame.board.hide(true);
+        G.look(0, -0.05); G.step(3, 1 / 60, true);
+        const d0 = G.state().draw.calls;
+        const list = [];
+        const ids = ['tame.mat', 'tame.mat3', 'tame.matwide', 'tame.bamboo', 'tame.bamboo5', 'tame.rope', 'tame.log', 'tame.ice', 'tame.stone', 'tame.figure', 'shoot.board', 'tame.mat', 'tame.mat', 'tame.bamboo', 'tame.log', 'tame.mat3'];
+        ids.forEach((id, i) => list.push(W.place(id, -6 + (i % 8) * 1.6, 2 - Math.floor(i / 8) * 2.2, 0)));
+        G.step(3, 1 / 60, true);
+        const d1 = G.state().draw.calls;
+        // untagged pieces: a cut emits no 'piece:cut'
+        const n0 = W.cuts.length;
+        const post = g.pieces.spawnBox({ size: new T.Vector3(0.2, 1.4, 0.2), pos: new T.Vector3(4, W.y0 + 0.7, 4), material: 'wood', static: true });
+        g.pieces.slicePiece(post, new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.3, 1, 0).normalize(), new T.Vector3(4, W.y0 + 0.8, 4)), {});
+        out.cost = { d0, d1, spawned: list.filter(Boolean).length, untaggedEvents: W.cuts.length - n0 };
+        return out;
+      });
+      console.log('respawn', JSON.stringify(r));
+      H.assert(Math.abs(r[1].dt - 1) <= 0.5 && r[1].state === 'fresh' && r[1].pieces === 1, `respawn after 1 s (${r[1].dt.toFixed(2)})`);
+      H.assert(Math.abs(r[3].dt - 3) <= 0.5 && r[3].state === 'fresh', `respawn after 3 s (${r[3].dt.toFixed(2)})`);
+      H.assert(r.manual.state === 'cut' && r.manual.pieces === 2, 'manual: no respawn by itself');
+      H.assert(r.manual.after.state === 'fresh' && r.manual.after.pieces === 1, 'manual: 的を立て直す rebuilds it');
+      H.assert(r.board.exists && r.board.redraws >= 3, `the board was drawn for the cuts (${r.board.redraws})`);
+      H.assert(r.board.idleRedraws === 0 && r.board.idleUpload === 0, `no board redraw / upload on idle frames (${r.board.idleRedraws}, ${r.board.idleUpload} B)`);
+      H.assert(r.cost.spawned === 16 && r.cost.d1 - r.cost.d0 <= 0, `16 targets add no draw call (${r.cost.d0} -> ${r.cost.d1})`);
+      H.assert(r.cost.untaggedEvents === 0, 'untagged cuts emit no piece:cut');
     }
 
     // ------------------------------------------------------------------------------------------ judge

@@ -1680,7 +1680,7 @@ async function loopRun(xr) {
     H.assert(p2.a > 0.5 && p1b > 0.5, `${tag}: 建物だけ keeps the crater (${p2.a.toFixed(2)})`);
     H.assert((p2.by.blade || 0) === (p1.by.blade || 0) && (p2.by.blocks || 0) === (p1.by.blocks || 0), `${tag}: 建物だけ keeps the placed rack and toys (${JSON.stringify(p1.by)} -> ${JSON.stringify(p2.by)})`);
     H.assert(p2.structs >= p0.structs - 12, `${tag}: 建物だけ rebuilds the arena structures (${p0.structs} -> ${p2.structs})`);
-    await resetVia('all', xr ? ['sbxResetSpawned', 'sbxResetActors'] : ['toggle:置いたものも消す', 'toggle:敵・味方も消す']);
+    await resetVia('all', xr ? ['置いたものも消す', '敵・味方も消す'] : ['toggle:置いたものも消す', 'toggle:敵・味方も消す']);
     const p3 = await probe();
     console.log(tag, 'reset all', JSON.stringify(p3));
     H.assert(Math.abs(p3.a) < 0.01 && p3.things === 0, `${tag}: すべて + 置いたもの: flat floor, nothing placed left (${JSON.stringify(p3)})`);

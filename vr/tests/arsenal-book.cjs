@@ -117,10 +117,11 @@ H.run('arsenal-book', async () => {
   } finally { await t.close(); }
 
   // ================================================================ VR (canvas panel)
-  t = await H.start({ query: 'test&emu=mono' });
+  t = await H.start({ query: 'test&emu=1' });
   try {
+    await t.eval(async () => { const { enterVR } = await import('/src/main.js'); await enterVR(window.__magia); });
     await t.step(30);
-    const xr = await t.eval(() => window.__magia.rig.isXR);
+    const xr = (await t.state()).xr;
     H.assert(xr, 'XR session');
     await t.eval(fullCatalogue);
     const panelInfo = async (kind) => t.eval(async (kind) => {

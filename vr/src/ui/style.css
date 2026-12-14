@@ -244,7 +244,7 @@ h1 { font-family: var(--serif); letter-spacing: .2em; font-size: 46px; margin: 8
 
 /* arsenal browser */
 .mf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.mf-chip { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink);
+.mf-chip { padding: 5px 10px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink);
   font: 700 14px var(--jp); cursor: pointer; outline: none; transition: background .15s, box-shadow .15s; }
 .mf-chip:hover:not(.sel) { background: rgba(255,200,120,.14); box-shadow: 0 0 10px rgba(255,160,70,.3); }
 .mf-chip.sel { background: linear-gradient(180deg, #ffd27a, #e0882e); color: #24140a; border-color: #ffe2a6; font-weight: 800; box-shadow: 0 0 12px rgba(255,160,70,.6); cursor: default; }

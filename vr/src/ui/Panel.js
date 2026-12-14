@@ -204,8 +204,13 @@ export class Panel extends CanvasPlane {
     ctx.textBaseline = 'alphabetic';
     goldText(ctx, spec.title, x + w / 2, y + 52, 46, { family: undefined, weight: '800', glow: 14, spacing: 4 });
     if (spec.badge) {
-      ctx.font = font(24, '700'); ctx.textAlign = 'right'; ctx.fillStyle = C.inkDim;
-      ctx.fillText(spec.badge, x + w - 8, y + 46);
+      // keep the badge clear of the centred title: shrink (down to 17 px), then cut with '…'
+      ctx.font = font(46, '800');
+      const room = w / 2 - (ctx.measureText(spec.title).width + spec.title.length * 4) / 2 - 24;
+      let bs = 24; ctx.font = font(bs, '700');
+      while (bs > 17 && ctx.measureText(spec.badge).width > room) { bs -= 1; ctx.font = font(bs, '700'); }
+      ctx.textAlign = 'right'; ctx.fillStyle = C.inkDim;
+      ctx.fillText(fit(ctx, spec.badge, room), x + w - 8, y + 46);
     }
     if (spec.badgeLeft) {
       ctx.font = font(24, '700'); ctx.textAlign = 'left'; ctx.fillStyle = C.inkDim;

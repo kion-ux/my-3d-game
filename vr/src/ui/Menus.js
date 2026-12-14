@@ -403,7 +403,7 @@ export const SCREENS = {
             { type: 'pager', page: st.page, pages, caption: S.pageRange(first, last, list.length), onPrev: () => { st.page = Math.max(0, st.page - 1); }, onNext: () => { st.page = Math.min(pages - 1, st.page + 1); } },
           ],
           right: [
-            { type: 'detail', def: sel, tags, empty: S.selectCard, h: 352 },
+            { type: 'detail', def: sel, tags, empty: S.selectCard, h: cats.length + 1 > CHIPS_ONE_ROW ? 306 : 352 }, // 2 chip rows: 3 description lines, panel stays < 1.15 m
             { type: 'row', items: [
               { type: 'button', id: 'equipR', label: S.equipRight, style: 'accent', size: 28, disabled: !sel, action: () => ui.equipFromArsenal('right', st.sel) },
               { type: 'button', id: 'equipL', label: S.equipLeft, style: 'accent', size: 28, disabled: !sel, action: () => ui.equipFromArsenal('left', st.sel) },

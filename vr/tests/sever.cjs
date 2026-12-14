@@ -114,10 +114,11 @@ H.run('sever', async () => {
       }
       const st = S.stats();
       g.renderer.info.autoReset = true;
-      return { maxLive, st };
+      return { maxLive, st, capMax: S.flesh.maxLive };
     });
     console.log('cap', JSON.stringify(cap));
-    H.assert(cap.maxLive <= 28, 'live pieces capped at 28');
+    // the cap follows the gore level (goreCaps fleshMax: 28 at magic, 40 at standard, gore G4)
+    H.assert(cap.maxLive <= cap.capMax && cap.capMax <= 64, `live pieces capped at ${cap.capMax} (${cap.maxLive})`);
     await t.step(40);
     // draw calls / physics with a full set of pieces
     const perf = await t.eval(() => {

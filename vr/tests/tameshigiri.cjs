@@ -436,6 +436,90 @@ H.run('tameshigiri', async () => {
         }
       }
     }
+    // ------------------------------------------------------------------------------------------ challenge (SB11)
+    if (want('challenge')) {
+      // hub card
+      const hub = await t.eval(() => {
+        const g = window.__tm.g;
+        g.modes.start('challenge'); window.__tm.step(10);
+        const st = g.ui.stack?.[0];
+        return (st?.st?.buttons || []).map((b) => b.label);
+      });
+      H.assert(hub.some((b) => b.includes('試し斬り')), `hub lists 試し斬り (${hub.length} buttons)`);
+      // one scripted run: plan = per order a list of swings [motion, deg, height, opts, lateral]; sloppy = bad angles,
+      // slow swings and skipped orders
+      const PERFECT = [
+        [['kesa', 45, 1.0]], [['gyaku', 45, 1.0]], [['yokoR', 0, 1.0]], [['kesa', 30, 1.0]],
+        [['yokoR', 0, 1.25], ['yokoL', 0, 0.8]], [['yokoR', 0, 1.75, { a0: 0.45 }]],
+        [['yokoR', 0, 1.0, { dist: 0.5, a0: 1.3 }]], [['yokoR', 0, 1.0, { dist: 0.5, a0: 1.3 }]], [['kiriage', 35, 1.0]],
+        [['yokoR', 0, 1.62], ['karatake', 89, 1.42, {}, 0.5], ['karatake', 89, 1.42, {}, -0.5], ['yokoR', 0, 1.08]],
+      ];
+      const SLOPPY = [
+        [['yokoR', 0, 1.0, { w: 4 }]], [], [['kesa', 60, 1.0, { w: 4 }]], [], [['kesa', 45, 1.0, { w: 4 }]], [['kesa', 45, 1.0, { w: 4 }]],
+        [], [['kesa', 45, 1.0, { w: 4 }]], [], [],
+      ];
+      const run = async (plan, label) => {
+        await t.eval(() => {
+          const W = window.__tm, g = W.g;
+          W.script = null; W.fakeXR = false; W.judged.length = 0;
+          g.modes.start('ch_tameshigiri'); W.step(5);
+          g.player.invulnerable = true;
+        });
+        const r = await t.eval(([plan]) => {
+          const W = window.__tm, g = W.g, T = W.T, m = g.modes.current;
+          const out = { id: m.id, orders: [], steps: 0 };
+          // simulate frame by frame without rendering (a rendered frame per step queues SwiftShader work for minutes)
+          const until = (fn, max) => { let n = 0; g.manualStep = true; while (!fn() && n < max) { g.frame(W.dt, undefined, true); n++; out.steps++; } return n < max; };
+          until(() => m.state === 'play' && m.phase === 'order', 600);
+          out.blade = g.spells.localCaster.loadout.right;
+          out.front = m.target ? +Math.hypot(m.target.pos.x - g.player.position.x, m.target.pos.z - g.player.position.z).toFixed(2) : null;
+          for (let i = 0; i < plan.length; i++) {
+            until(() => (m.phase === 'order' && m.order === i) || m.ended, 900);
+            if (m.ended) break;
+            W.step(10);
+            const tg = m.target, yaw = Math.atan2(tg.pos.x - g.rig.head.x, tg.pos.z - g.rig.head.z);
+            for (const [k, deg, h, o, lat] of plan[i]) {
+              const v = W.m(k, deg);
+              // W.m is in the frame of a player facing -Z: turn it to the player's facing (toward the target)
+              v.applyAxisAngle(new T.Vector3(0, 1, 0), yaw - Math.PI);
+              const P = new T.Vector3(tg.pos.x, tg.pos.y + h, tg.pos.z), fx = tg.pos.x - g.rig.head.x, fz = tg.pos.z - g.rig.head.z, fl = Math.hypot(fx, fz);
+              if (lat) { P.x += (-fz / fl) * lat; P.z += (fx / fl) * lat; }
+              W.swing(P, v, Object.assign({ after: 0.2 }, o || {}));
+              if (m.order !== i) break;
+            }
+            until(() => m.order !== i || m.ended, 900);
+            out.orders.push({ i, score: m.orderScores[i], rank: m.orderRanks[i] });
+          }
+          until(() => m.ended, 1800);
+          W.step(90);                                   // slow-mo + the panel delay
+          const st = g.ui.stack?.[0];
+          out.ended = m.ended; out.final = m.finalScore; out.sum = m.orderScores.reduce((a, b) => a + b, 0); out.streak = W.tame.streak.streak;
+          out.medal = m.result?.medal ?? null; out.time = m.stateTime; out.lines = st?.st?.lines || [];
+          out.rec = g.modes.record('challenge:tameshigiri:score'); out.recMedal = g.modes.record('challenge:tameshigiri:medal');
+          out.judged = W.judged.map((j) => `${j.id}:${j.name}:${Math.round(j.tilt)}:${j.score}:x${j.multi}:${j.pieces}p:s${j.streak}`);
+          return out;
+        }, [plan]);
+        console.log(`challenge ${label}: ${JSON.stringify(r)}`);
+        return r;
+      };
+      const best = await run(PERFECT, 'perfect');
+      await shot('challenge-result');
+      H.assert(best.id === 'ch_tameshigiri' && best.blade, `challenge runs with a blade equipped (${best.blade})`);
+      H.assert(best.front > 0.8 && best.front < 2, `targets stand in reach in front of the player (${best.front} m)`);
+      H.assert(best.ended && best.orders.length === 10, `all 10 orders (${best.orders.length})`);
+      H.assert(best.final >= 1650, `scripted perfect run reaches 極 1650 (${best.final})`);
+      H.assert(best.medal === 3 && best.recMedal === 4 && best.rec === best.final, `record + 極 medal stored (${best.medal}, ${best.recMedal}, ${best.rec})`);
+      H.assert(best.time <= 120, `a run takes <= 2 min (${best.time.toFixed(1)} s)`);
+      H.assert(best.lines.length >= 3, 'result panel lines');
+      const bad = await run(SLOPPY, 'sloppy');
+      H.assert(bad.ended && bad.final < 900, `sloppy run stays under 銀 900 (${bad.final})`);
+      H.assert(bad.time <= 120, `even a slow run ends within 2 min (${bad.time.toFixed(1)} s)`);
+      H.assert(bad.rec === best.final, 'the best record is kept');
+      const left = await t.eval(() => { const W = window.__tm, g = W.g; g.modes.start('challenge'); W.step(10); return { targets: W.tame.targets.length, course: W.tame.course }; });
+      H.assert(left.targets === 0 && !left.course, `leaving clears targets and course (${JSON.stringify(left)})`);
+      const errs = await t.errors();
+      H.assert(errs.length === 0, `no errors (${errs.slice(0, 3).join(' | ')})`);
+    }
   } finally {
     await t.close();
   }

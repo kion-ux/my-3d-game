@@ -34,6 +34,7 @@ export const CHALLENGES = [
   { id: 'colossus', mode: 'ch_boss', opts: { boss: 'colossus' }, requires: 'colossus', name: '巨像討伐', glyph: '巨', desc: '巨像ガルムを最速で討て（タイムアタック）' },
   { id: 'serpent', mode: 'ch_boss', opts: { boss: 'serpent' }, requires: 'serpent', name: '天蛇討伐', glyph: '蛇', desc: '天蛇ヴァルナを最速で討て（タイムアタック）' },
   { id: 'forbidden', mode: 'ch_forbidden', name: '禁術縛り', glyph: '縛', desc: '決められた魔法だけで解く6つの物理パズル' },
+  { id: 'tameshigiri', mode: 'ch_tameshigiri', name: '試し斬り', glyph: '斬', desc: '指示どおりの太刀筋で巻藁と青竹を斬れ。刃筋・速さ・正確さで採点' },
 ];
 
 /** Is a challenge playable in this build? (boss types are registered by another subsystem) */

@@ -254,6 +254,7 @@ export class Tameshigiri {
       if (!this._bladeFor(t) && now - (this._anyBladeT ?? -9) < 0.4) { t.state = 'cut'; t.cuts++; t.tCut = now; this.stats.skipped = (this.stats.skipped || 0) + 1; return; }
       r = this._pool.pop() || { normal: new THREE.Vector3(), point: new THREE.Vector3(), axis: new THREE.Vector3(), blade: this._newBlade() };
       r.target = t; r.t0 = now; r.tLast = now; r.va = 0; r.vb = 0; r.rope = false; r.disc = false; r.hasBlade = false; r.n = 0;
+      r.dyn = !!(e.piece && !e.piece.static);   // a loose fragment (a falling half) was cut
       r.normal.copy(e.plane.normal);
       r.axis.copy(e.piece.tameAx || t.axis);
       // cut point: the piece centre projected on the plane
@@ -366,6 +367,8 @@ export class Tameshigiri {
     for (const x of this.log) if (x.side === side && x.t >= c.t - MULTI_WINDOW && x.target !== t && !x.body && x.blade === !!b) multi++;
     c.multi = Math.max(multi, r.n);   // bodies of one target cut in one sweep count too (竹垣 五本, 三本束)
     const res = judgeCut(c, b ? this.rings[side] : null, this.course, this._res);
+    // grazing a loose fragment of an already cut target (the next swing nicks a falling half) is no attempt: not judged
+    if (res.graze && r.dyn) { this.stats.skipped = (this.stats.skipped || 0) + 1; return; }
     const out = {
       target: t, id: t.def.id, t: c.t, side, blade: !!b, tilt: res.tilt, name: res.name, label: res.label, speed: res.speed, hasuji: res.hasuji,
       follow: res.follow, followLabel: res.followLabel, clean: res.clean, graze: res.graze, pieces: res.pieces, multi: res.multi,
@@ -412,7 +415,7 @@ export class Tameshigiri {
         for (const t of this.targets) {
           if (t.state !== 'fresh' || t.def.kind === 'body' || t.def.kind === 'board') continue;
           const dx = buf[o + 4] - t.pos.x, dz = buf[o + 6] - t.pos.z, dy = buf[o + 5] - t.pos.y;
-          if (dx * dx + dz * dz < 0.36 && dy > 0.3 && dy < 2.2) { this._near[s] = t; this._nearT = now; break; }
+          if (dx * dx + dz * dz < 0.09 && dy > 0.3 && dy < 2.2) { this._near[s] = t; this._nearT = now; break; }
         }
       } else if (near && sp < 1.5) {
         this._near[s] = null;
@@ -539,7 +542,7 @@ export class Tameshigiri {
     if (!lp || !lp.dojo) return null;
     const y = lp.dojo.y;                 // deck top
     const sockets = [-2.2, -1.32, -0.44, 0.44, 1.32, 2.2].map((z, i) => ({ pos: new THREE.Vector3(-17.4, y, z), yaw: Math.PI / 2, def: DOJO_SOCKETS[i] }));
-    return { sockets, front: new THREE.Vector3(-15.2, y, 0), board: { pos: new THREE.Vector3(-19.4 + 0.06, y + 1.9, -2.0), yaw: Math.PI / 2 }, rack: new THREE.Vector3(-14.5, y - 0.12, 4.2) };
+    return { sockets, front: new THREE.Vector3(-14.8, y, 0), board: { pos: new THREE.Vector3(-19.4 + 0.06, y + 1.9, -2.0), yaw: Math.PI / 2 }, rack: new THREE.Vector3(-14.5, y - 0.12, 4.2) };
   }
 
   /** Build the dojo corner (once per world build). Returns false when the layout has no dojo deck. */

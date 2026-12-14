@@ -86,6 +86,8 @@ export class Bomber extends Actor {
     this.exploded = true;
     const g = this.game, S = this.scale;
     g.worldFX?.explode?.(this.center, { radius: 3.5 * k * S, damage: 30 * k * this.dmgScale, force: 9 * k, owner, fire: 0.3, crater: 0.2 * k, vfx: 'fire' });
+    // gore G8: the sac bursts into ichor (chitin body class; light burst at gore 'magic' / 'off')
+    if (g.gore && !g.gore.__null && g.gore.hitFx) g.gore.hitFx(this, this.center, null, 1.3 * k);
     if (this.alive) this.die(owner === this ? null : owner, 'blast');
   }
 

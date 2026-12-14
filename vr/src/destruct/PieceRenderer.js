@@ -577,6 +577,27 @@ float pHgt = 0.0;                                           // surface relief (m
     shade = 0.7 + 0.42 * abs(tw * 2.0 - 1.0);
     shade *= 0.92 + 0.16 * pNoise(lp * 60.0);
     aoK = 0.0;
+  } else if (pat > 27.5) {                                  // gore G8: flesh (28) muscle bundles + fat marbling, organ (29)
+    if (pat < 28.5) {
+      if (cutFace) {
+        float cellN = pNoise(lp * 38.0);
+        float fib = pNoise(vec3(lp.x * 90.0, lp.y * 12.0, lp.z * 90.0));
+        float fat = smoothstep(0.6, 0.68, pNoise(lp * 8.0 + 3.1));
+        float sheath = smoothstep(0.47, 0.5, cellN) * (1.0 - smoothstep(0.5, 0.53, cellN));   // fascia between bundles
+        base = base * (0.78 + 0.32 * cellN) * (0.9 + 0.16 * fib);
+        base = mix(base, vec3(0.62, 0.42, 0.4), sheath * 0.5);
+        base = mix(base, vec3(0.93, 0.85, 0.7), fat * 0.85);
+      } else {
+        shade = 0.82 + 0.22 * pNoise(lp * 11.0);                // hide: mottled, slightly furred tone
+        base = mix(base, base * vec3(0.75, 0.7, 0.68), smoothstep(0.55, 0.8, pNoise(lp * 3.0)));
+      }
+    } else {
+      float m = pNoise(lp * 7.0);
+      base *= 0.78 + 0.38 * m;
+      base = mix(base, base * vec3(1.25, 0.8, 0.8), smoothstep(0.6, 0.75, pNoise(lp * 19.0)) * 0.5);   // vessels
+      shade = 0.94 + 0.1 * pNoise(lp * 30.0);
+    }
+    aoK = 0.0;
   } else {                                                  // fluted column (27): flutes around the Y axis, weathered
     float ang = atan(lp.z, lp.x);
     float n1 = pNoise(lp * 2.7);

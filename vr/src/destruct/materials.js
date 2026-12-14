@@ -23,6 +23,9 @@ export const PATTERN = {
   WHEEL: 25,     // on wood discs (axis = pattern Y through the hull centre, radius 0.43 m): felloe, spokes, hub, iron tyre
   ROPE: 26,      // on thatch: twisted strands along the long axis
   FLUTED: 27,    // on stone: fluted column drum around the pattern Y axis
+  // gore G8 (design gore.md 2.12): organic chunk creatures (beasts). MEAT paints cut faces as muscle bundles with fat
+  // marbling; ORGAN is smooth, dark and mottled
+  MEAT: 28, ORGAN: 29,
 };
 
 const DEFS = {
@@ -44,6 +47,9 @@ const DEFS = {
   tile:    [0xb5573a, 0xc98a68, 1900, 500, 120, 0.0, 0.75, 0.05, true, 'stone', PATTERN.TILE],
   shingle: [0x4f5b69, 0x737a80, 2700, 500, 120, 0.0, 0.7, 0.05, true, 'stone', PATTERN.SHINGLE],
   reed:    [0xb7954a, 0xd9c07e, 180, 120, 50, 1.0, 0.9, 0.0, false, 'leaf', PATTERN.REED],
+  // gore G8: flesh of organic creatures (hide outside, muscle on cuts) and viscera
+  flesh:   [0x8a4a40, 0x7a1c1c, 1050, 300, 90, 0.0, 0.9, 0.02, false, 'earth', PATTERN.MEAT],
+  organ:   [0x7a2a28, 0x5a1414, 1040, 150, 50, 0.0, 0.9, 0.02, false, 'earth', PATTERN.ORGAN],
 };
 
 /** Per sound family: impact / break audio names, particle presets, colour of chips. */

@@ -115,6 +115,8 @@ export class Sever {
     if (opts.fx !== false && pieces.length) {
       const c = opts.center || centerOnPlane(comps, plane, _w);
       this._cutFx(c, plane.normal, mode, 1);
+      // gore G5: arterial emitter on the body-side piece, drip on the other side, seed pool (standard / max only)
+      if (mode === 'full') this._goreBlood()?.onCutPieces?.(pieces, plane, c);
     }
     return pieces;
   }
@@ -159,6 +161,8 @@ export class Sever {
       _v.copy(plane.normal).multiplyScalar(distalSign * 1.3);
       for (const p of pieces) p.body?.applyImpulse({ x: _v.x * p.mass, y: (_v.y + 0.6) * p.mass, z: _v.z * p.mass }, true);
       this._cutFx(best.position, _v.copy(plane.normal).multiplyScalar(distalSign), this.mode, 0.7);
+      // gore G5: arterial emitter on the stump, short drip on the severed limb
+      if (this.mode === 'full') this._goreBlood()?.onSever?.(avatar, plane, distalSign, best, best.position);
     }
     return best;
   }
@@ -286,11 +290,20 @@ export class Sever {
   _cutFx(pos, dir, mode, scale) {
     const ps = this.game.particles;
     if (!ps || !pos) return;
+    const gr = this.game.gore;
     if (mode === 'magic') {
       ps.burst?.('emberShower', pos, 0.22 * scale, dir, { count: 0.5 });
+    } else if (gr && !gr.__null && gr.cfg?.blood && gr.modules?.blood) {
+      gr.bleedAt(pos, dir, 1.4 * scale);          // gore G5: budgeted blood burst + wall / floor probes
     } else {
       ps.burst?.('splash', pos, 0.16 * scale, dir, { color: 0x4a0606, color2: 0x2a0303, count: 0.45 });
     }
+  }
+
+  /** The gore blood module (G5) when blood is shown, else null. */
+  _goreBlood() {
+    const gr = this.game.gore;
+    return gr && !gr.__null && gr.cfg?.blood ? gr.modules?.blood || null : null;
   }
 
   _puff(pos, mode) {

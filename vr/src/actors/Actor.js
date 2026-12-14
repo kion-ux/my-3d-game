@@ -548,10 +548,17 @@ export class Actor {
     this.hitFlash = 1;
     this.flinch.addScaledVector(this.lastHitDir, clamp(shown / 25, 0.15, 1));
     const at = point || this.center;
-    g.particles?.burst?.(this.def.hitBurst, at, clamp(shown / 40, 0.25, 0.9));
+    this._hitFx(at, dir, clamp(shown / 40, 0.25, 0.9));
     g.audio?.play?.(this.def.hitSound, at, { volume: clamp(shown / 40, 0.25, 0.8), pitch: 0.9 + Math.random() * 0.3 });
     if (source && (source === g.player || source.isLocal)) this._hitNumber(shown, type);
     return shown;
+  }
+
+  /** Hit feedback by body class (gore G8, src/gore/creatures.js: blood / ichor / chips / motes); plain burst without gore. */
+  _hitFx(at, dir, k) {
+    const gr = this.game.gore;
+    if (gr && !gr.__null && typeof gr.hitFx === 'function') gr.hitFx(this, at, dir, k);
+    else this.game.particles?.burst?.(this.def.hitBurst, at, k);
   }
 
   /** Puppet: the creature is gone on its owner's side. Crumbles into pieces without a kill event. */
@@ -855,7 +862,7 @@ export class Actor {
       this.hitFlash = 1;
       this.flinch.addScaledVector(this.lastHitDir, clamp(amount / 25, 0.15, 1));
       const at = point || this.center;
-      g.particles?.burst?.(this.def.hitBurst, at, clamp(amount / 40, 0.25, 0.9));
+      this._hitFx(at, dir, clamp(amount / 40, 0.25, 0.9));
       g.audio?.play?.(this.def.hitSound, at, { volume: clamp(amount / 40, 0.25, 0.8), pitch: 0.9 + Math.random() * 0.3 });
       g.events.emit('damage', { target: this, amount, type, source, point });
       if (local) this._hitNumber(amount, type);
@@ -945,7 +952,7 @@ export class Actor {
         n++;
       }
     }
-    g.particles?.burst?.(this.def.hitBurst, this.center, 0.7);
+    this._hitFx(this.center, plane.normal, 0.7);
   }
 
   // ------------------------------------------------------------------ limbs (dismemberment of chunk rigs)
@@ -1142,7 +1149,7 @@ export class Actor {
     _v2.y = Math.max(0, _v2.y);
     const pieces = this.rig.shatter({ center: this.center, owner, plane, burst, vel: _v2 });
     g.particles?.burst?.('dustPuff', this.center, clamp(this.radius * 1.6, 0.4, 1.6));
-    g.particles?.burst?.(this.def.hitBurst, this.center, clamp(this.radius * 2, 0.5, 1.5));
+    this._hitFx(this.center, null, clamp(this.radius * 2, 0.5, 1.5));
     if (this.def.deathSound) g.audio?.play?.(this.def.deathSound, this.center, { volume: clamp(this.radius * 1.6, 0.5, 1), pitch: clamp(1.25 - this.height * 0.12, 0.6, 1.3) });
     this._removeBody();
     return pieces;

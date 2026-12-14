@@ -27,11 +27,14 @@ H.run('arena', async () => {
       const G = window.__game, g = G.game;
       window.__ar = {
         hash() {
-          let h = 2166136261 >>> 0, n = 0;
+          // order-independent (a regional rebuild appends its pieces at the end of the list): sum of per-piece hashes
+          let h = 0, n = 0;
           for (const p of g.pieces.list) {
             if (!p.alive || !p.static) continue;
             n++;
-            for (const v of [p.position.x, p.position.y, p.position.z]) { h ^= Math.round(v * 1000) & 0xffff; h = Math.imul(h, 16777619) >>> 0; }
+            let k = 2166136261 >>> 0;
+            for (const v of [p.position.x, p.position.y, p.position.z]) { k ^= Math.round(v * 1000) & 0xffff; k = Math.imul(k, 16777619) >>> 0; }
+            h = (h + k) >>> 0;
           }
           return { h, n };
         },
@@ -196,7 +199,7 @@ H.run('arena', async () => {
     // ------------------------------------------------------------------ assisted runs record nothing
     const as = await t.eval(() => {
       const g = window.__game.game, m = g.modes;
-      const cur = m.start('pve');
+      const cur = m.start('pve', { map: 'village' });   // ?map=arena (debug) would apply to pve too
       const a0 = { scored: cur.scored, assisted: cur.assisted, layout: g.worldgen.builtLayout };
       g.worldgen.resetWorld({ terrain: true, structures: false, debris: false, user: true });
       const wrote = m.setRecord('test:arena:assisted', 5);
@@ -205,7 +208,7 @@ H.run('arena', async () => {
     });
     console.log('assisted', JSON.stringify(as));
     H.assert(as.scored === true && as.assisted === false, 'pve is a scored mode');
-    H.assert(as.layout === 'village', 'pve starts on the village');
+    H.assert(as.layout === 'village', 'pve runs on the village');
     H.assert(as.after === true && as.wrote === false && as.rec === null, 'a user reset marks the run assisted and records nothing');
 
     // ------------------------------------------------------------------ village <-> arena switching (no leaks)

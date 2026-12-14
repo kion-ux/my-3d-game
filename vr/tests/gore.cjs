@@ -7,6 +7,10 @@
 const H = require('./lib/harness.cjs');
 
 H.run('gore', async () => {
+  // GORE_ONLY=blood runs only the blood part (G5 / G8) below
+  const ONLY = process.env.GORE_ONLY || '';
+  if (!ONLY || ONLY === 'blood') await bloodPart();
+  if (ONLY === 'blood') return;
   let t = await H.start({ query: 'test&mode=sandbox' });
   try {
     await t.step(10);
@@ -227,3 +231,226 @@ H.run('gore', async () => {
     H.assert(errs.length === 0, 'no game errors (VR)');
   } finally { await t.close(); }
 });
+
+// ================================================================== blood (G5) and body classes (G8)
+// A lethal neck cut at standard / max: arterial pulses from the body-side cap for >= 2 s, ground splats near the body,
+// a pool >= 0.3 m under the resting body within 10 s; a wall gets splats + drips; a 20 s stress loop at max never goes
+// over the caps; mode restart / world reset / clear remove everything; no blood at magic / off; no draw call left when
+// nothing is visible; stone / spirit / wood bodies never bleed. Screenshots gore-blood-*.png (spray, pool, wall).
+async function bloodPart() {
+  const t = await H.start({ query: 'test&mode=sandbox', width: 960, height: 600 });
+  try {
+    await t.step(10);
+    await t.eval(() => window.__game.step(72 * 6, 1 / 72, false));     // let the mode banner fade (screenshots)
+    const ready = await t.eval(async () => {
+      const g = window.__game.game;
+      try { await Promise.race([g.avatars.armsReady, new Promise((r) => setTimeout(() => r(false), 60000))]); } catch (e) { /* below */ }
+      try { await g.avatars.preload(); } catch (e) { /* below */ }
+      g.actors?.clear?.();
+      g.player.invulnerable = true;
+      if (!g.actors.types?.has?.('rival')) { try { const mm = await import('/src/actors/registerBosses.js'); mm.default(g.actors); } catch (e) { /* below */ } }
+      // helpers kept on window for the later evals
+      window.__gb = {
+        caps() { const c = g.gore.caps; return { blood: c.bloodParticles, emitters: c.emitters, decals: c.decals, pools: c.pools }; },
+        stats() { const s = g.gore.stats(); return { blood: s.blood, emitters: s.emitters, decals: s.decals, pools: s.pools, litres: s.poolLitres || 0 }; },
+        pulses: 0,
+        clearArea(pos) { const rm = []; g.pieces?.forEachInSphere?.(pos, 5, (pc) => rm.push(pc)); for (const pc of rm) g.pieces.remove(pc); },
+      };
+      const bl = g.gore.modules.blood, orig = bl._emitSlot.bind(bl);
+      bl._emitSlot = (sl, mode, n, amp) => { if (mode === 0) window.__gb.pulses++; return orig(sl, mode, n, amp); };
+      return { rival: !!g.actors.types?.has?.('rival'), sever: !!(g.sever && !g.sever.__null) };
+    });
+    if (!ready.rival || !ready.sever) throw new Error('rival / sever not available');
+
+    // ---- 0 draws while nothing is visible
+    const base = await t.eval(() => { const G = window.__game, g = G.game; g.gore.setLevel('standard'); g.gore.clear('all'); G.step(3); return { calls: g.renderer.info.render.calls, decalVisible: !!(g.decals && g.decals.mesh && g.decals.mesh.visible) }; });
+    H.assert(!base.decalVisible, 'no decal draw before any blood');
+
+    const perLevel = {};
+    for (const lv of ['standard', 'max', 'magic', 'off']) {
+      const r = await t.eval(async (lv) => {
+        const G = window.__game, g = G.game, T = G.THREE, gb = window.__gb;
+        g.gore.setLevel(lv); g.gore.clear('all'); g.actors.clear?.(); G.step(2);
+        const bc = g.gore.modules.blood.counters; for (const k of Object.keys(bc)) bc[k] = 0;
+        const secs = lv === 'standard' || lv === 'max' ? 10 : 3;
+        const cam = new T.Vector3(), dir = new T.Vector3();
+        g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+        const side = new T.Vector3(-dir.z, 0, dir.x);
+        const pos = cam.clone().addScaledVector(dir, 2.4).addScaledVector(side, 0.5); pos.y = g.terrain.heightAt(pos.x, pos.z);
+        gb.clearArea(pos);
+        const rv = g.actors.spawn('rival', pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5 });
+        rv.setPassive?.(true); rv.passive = true;
+        for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded); i++) { G.step(2); await new Promise((res) => setTimeout(res, 50)); }
+        G.step(20);
+        // a hit first (hit feedback through the body class)
+        const hitBefore = g.gore.modules.blood.counters.emitted;
+        rv.damage(5, 'cut', g.player, rv.center.clone(), new T.Vector3(1, 0, 0));
+        const hitDrops = g.gore.modules.blood.counters.emitted - hitBefore;
+        // lethal neck cut
+        const s = new T.Sphere(); rv.avatar.partBounds('head', s);
+        const neck = s.center.clone(); neck.y -= s.radius * 0.95;
+        rv.damage(999999, 'cut', g.player, neck.clone());
+        const res = rv.onCut(new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.15, 1, 0.1).normalize(), neck), g.player, { center: neck.clone(), radius: 0.4 });
+        const samples = [];
+        gb.pulses = 0;
+        let maxBlood = 0, shotAt = null;
+        for (let f = 0; f < 72 * secs; f++) {
+          G.step(1, 1 / 72, f === 26);
+          const st = gb.stats();
+          maxBlood = Math.max(maxBlood, st.blood);
+          if (f % 36 === 0) samples.push([+(f / 72).toFixed(2), st.blood, st.emitters, st.decals, st.pools, +st.litres.toFixed(2)]);
+          if (f === 26 && lv === 'standard') { shotAt = f; break; }
+        }
+        window.__gbState = { pos, lv, samples, maxBlood, res, hitDrops, f0: shotAt };
+        return { lv, res, hitDrops, samples, maxBlood, shot: shotAt !== null };
+      }, lv);
+      if (r.shot) {
+        await t.shot('gore-blood-spray');
+        // continue the 10 s
+        const r2 = await t.eval(() => {
+          const G = window.__game, g = G.game, gb = window.__gb, S = window.__gbState;
+          for (let f = 27; f < 72 * 10; f++) {
+            G.step(1, 1 / 72, f === 72 * 10 - 1);
+            const st = gb.stats();
+            S.maxBlood = Math.max(S.maxBlood, st.blood);
+            if (f % 36 === 0) S.samples.push([+(f / 72).toFixed(2), st.blood, st.emitters, st.decals, st.pools, +st.litres.toFixed(2)]);
+          }
+          return S;
+        });
+        Object.assign(r, { samples: r2.samples, maxBlood: r2.maxBlood });
+      }
+      // results after 10 s
+      const fin = await t.eval(() => {
+        const G = window.__game, g = G.game, S = window.__gbState, bl = g.gore.modules.blood, D = g.decals, P = bl.pools;
+        let near = 0, maxR = 0;
+        if (D) for (let i = 0; i < D.n; i++) { const rr = D.rr[i]; const dx = D.px[rr] - S.pos.x, dz = D.pz[rr] - S.pos.z; if (dx * dx + dz * dz < 4 && D.grp[rr] === 0) near++; }
+        for (let i = 0; i < P.n; i++) if (P.used[i] && P.vis[i]) maxR = Math.max(maxR, P.r[i]);
+        return { pulses: window.__gb.pulses, near, maxR: +maxR.toFixed(3), counters: { ...bl.counters }, decalsVisible: !!(D && D.mesh && D.mesh.visible) };
+      });
+      Object.assign(r, fin);
+      perLevel[lv] = r;
+      console.log('blood', lv, JSON.stringify(r));
+      if (lv === 'standard') {
+        // look down at the pool under the body
+        await t.eval(() => { const g = window.__game.game; g.rig.flat.pitch = -0.55; window.__game.step(2); });
+        await t.shot('gore-blood-pool');
+        await t.eval(() => { const g = window.__game.game; g.rig.flat.pitch = 0; window.__game.step(1); });
+      }
+    }
+    const sd = perLevel.standard, mx = perLevel.max;
+    H.assert(sd.res === 'body', 'standard: lethal neck cut slices the body');
+    H.assert(sd.hitDrops > 0, `standard: a hit on a human bleeds (${sd.hitDrops} drops)`);
+    H.assert(sd.pulses >= 3, `standard: arterial pulses from the body side (${sd.pulses})`);
+    H.assert(sd.samples.some((x) => x[0] >= 2 && x[2] >= 1), 'standard: an emitter still runs at >= 2 s');
+    H.assert(sd.near >= 3, `standard: >= 3 blood marks within 2 m of the body (${sd.near})`);
+    H.assert(sd.maxR >= 0.3, `standard: a pool reaches r >= 0.3 m within 10 s (${sd.maxR})`);
+    H.assert(mx.res === 'body' && mx.maxBlood > 0 && mx.pulses >= 3, 'max: blood on a cut');
+    for (const lv of ['magic', 'off']) {
+      const r = perLevel[lv];
+      H.assert(r.maxBlood === 0 && r.hitDrops === 0 && r.counters.emitted === 0 && r.counters.splats === 0 && !r.decalsVisible, `${lv}: 0 blood particles, 0 blood decals`);
+    }
+
+    // ---- wall splats + drips (a static stone wall 1.2 m in front of a bleeding point)
+    const wall = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE, gb = window.__gb;
+      g.gore.setLevel('standard'); g.gore.clear('all'); g.actors.clear?.(); G.step(2);
+      const cam = new T.Vector3(), dir = new T.Vector3();
+      g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const wp = cam.clone().addScaledVector(dir, 3.0); wp.y = g.terrain.heightAt(wp.x, wp.z) + 1.1;
+      gb.clearArea(wp);
+      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), dir.clone().negate());
+      const wallPiece = g.pieces.spawnBox({ pos: wp, quat: q, size: new T.Vector3(2.4, 2.2, 0.3), material: 'stone', static: true });
+      G.step(2);
+      const src = cam.clone().addScaledVector(dir, 1.7); src.y = wp.y + 0.2;
+      for (let i = 0; i < 10; i++) { g.gore.bleedAt(src, dir, 1.2); G.step(3, 1 / 72, false); }
+      G.step(30, 1 / 72, false);
+      const D = g.decals; let onWall = 0, drips = 0;
+      for (let i = 0; i < D.n; i++) { const r = D.rr[i]; if (D.host[r] === wallPiece) { onWall++; if (D._a.C[r * 4] === 5) drips++; } }
+      G.step(72 * 3, 1 / 72, false); G.step(1);
+      return { wall: !!wallPiece, onWall, drips };
+    });
+    console.log('wall', JSON.stringify(wall));
+    await t.shot('gore-blood-wall');
+    H.assert(wall.wall && wall.onWall >= 2 && wall.drips >= 1, `wall: splats (${wall.onWall}) and drips (${wall.drips})`);
+
+    // ---- stress at max: 20 s, bursts every 3rd frame, emitters, splats -> never over the caps
+    const stress = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE, gb = window.__gb;
+      g.gore.setLevel('max');
+      const caps = gb.caps(); const worst = { blood: 0, emitters: 0, decals: 0, pools: 0 };
+      const p = g.player.position.clone().add(new T.Vector3(0, 1.2, -2));
+      let drawMax = 0;
+      for (let f = 0; f < 72 * 20; f++) {
+        const a = f * 0.37;
+        const q = new T.Vector3(p.x + Math.cos(a) * 3, p.y, p.z + Math.sin(a) * 3);
+        if (f % 3 === 0) g.gore.bleedAt(q, new T.Vector3(Math.cos(a), 0.3, Math.sin(a)), 1.5);
+        if (f % 20 === 0) g.gore.bleedFrom(null, q, new T.Vector3(0, 1, 0), { flow: 0.9 });
+        if (f % 30 === 0) g.gore.pool(new T.Vector3(q.x, g.terrain.heightAt(q.x, q.z), q.z), 0.4);
+        G.step(1, 1 / 72, f % 120 === 0);
+        if (f % 120 === 0) drawMax = Math.max(drawMax, g.renderer.info.render.calls);
+        const s = gb.stats();
+        for (const k of Object.keys(worst)) worst[k] = Math.max(worst[k], s[k]);
+      }
+      return { caps, worst, drawMax };
+    });
+    console.log('stress', JSON.stringify(stress));
+    for (const k of ['blood', 'emitters', 'decals', 'pools']) H.assert(stress.worst[k] <= stress.caps[k] && stress.worst[k] > 0, `stress: ${k} ${stress.worst[k]} <= cap ${stress.caps[k]}`);
+
+    // ---- cleanup: mode restart, world reset, explicit clear; then no decal draw
+    const clean = await t.eval(() => {
+      const G = window.__game, g = G.game, gb = window.__gb;
+      const out = {};
+      const a = gb.stats(); out.before = a;
+      g.modes.restart(); G.step(3);
+      out.afterMode = gb.stats();
+      g.gore.bleedAt(g.player.position.clone().setY(g.player.position.y + 1.2), null, 2); G.step(40, 1 / 72, false);
+      out.refill = gb.stats();
+      g.events.emit('world:reset', {}); G.step(2);
+      out.afterReset = gb.stats();
+      out.decalVisible = !!(g.decals && g.decals.mesh && g.decals.mesh.visible);
+      out.bloodParticles = g.particles.bloodCount;
+      return out;
+    });
+    console.log('clean', JSON.stringify(clean));
+    const zero = (s) => s.blood === 0 && s.emitters === 0 && s.decals === 0 && s.pools === 0 && s.litres === 0;
+    H.assert(clean.before.decals > 0 && zero(clean.afterMode), 'mode restart removes all blood');
+    H.assert(clean.refill.decals + clean.refill.blood > 0 && zero(clean.afterReset) && !clean.decalVisible && clean.bloodParticles === 0, 'world reset removes all blood, decal batch hidden (0 draws)');
+
+    // ---- G8: stone / spirit / wood bodies never bleed (hits + kills), the bomber bursts into ichor
+    const dry = await t.eval(() => {
+      const G = window.__game, g = G.game, T = G.THREE, bl = g.gore.modules.blood;
+      g.gore.setLevel('standard'); g.gore.clear('all'); G.step(2);
+      const out = {};
+      const cam = new T.Vector3(), dir = new T.Vector3(); g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      for (const type of ['golem', 'guardian', 'wisp', 'wolf', 'dummy', 'knight']) {
+        if (!g.actors.types.has(type)) continue;
+        const pos = cam.clone().addScaledVector(dir, 4); pos.y = g.terrain.heightAt(pos.x, pos.z);
+        const a = g.actors.spawn(type, pos, { team: 'enemy' }); if (!a) continue;
+        a.setPassive?.(true); G.step(3, 1 / 72, false);
+        const e0 = bl.counters.emitted;
+        for (let i = 0; i < 6; i++) { a.damage(8, 'cut', g.player, a.center.clone(), dir); G.step(2, 1 / 72, false); }
+        a.damage(99999, 'impact', g.player, a.center.clone(), dir); G.step(40, 1 / 72, false);
+        out[type] = bl.counters.emitted - e0;
+        g.actors.clear?.(); G.step(2, 1 / 72, false);
+      }
+      // bomber
+      if (g.actors.types.has('bomber')) {
+        const pos = cam.clone().addScaledVector(dir, 4); pos.y = g.terrain.heightAt(pos.x, pos.z);
+        const b = g.actors.spawn('bomber', pos, { team: 'enemy' });
+        b.setPassive?.(true); G.step(3, 1 / 72, false);
+        const e0 = bl.counters.emitted, i0 = g.particles.alpha.type ? 0 : 0;
+        b.damage(99999, 'cut', g.player, b.center.clone(), dir); G.step(20, 1 / 72, false);
+        out.bomber = bl.counters.emitted - e0;
+        g.actors.clear?.(); G.step(2, 1 / 72, false);
+      }
+      return out;
+    });
+    console.log('dry bodies', JSON.stringify(dry));
+    for (const k of Object.keys(dry)) if (k !== 'bomber') H.assert(dry[k] === 0, `${k}: no blood`);
+    if ('bomber' in dry) H.assert(dry.bomber > 0, `bomber: ichor (${dry.bomber} drops)`);
+
+    const errs = await t.errors();
+    if (errs.length) console.log('errors', JSON.stringify(errs).slice(0, 2000));
+    H.assert(errs.length === 0, 'no game errors (blood)');
+  } finally { await t.close(); }
+}

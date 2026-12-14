@@ -32,7 +32,7 @@ export const BLOOD = {
   arterial: { standard: 5, max: 9 }, dripAfter: 10, dripRate: 1,
   splatLife: { standard: 45, max: 90 }, poolLife: { standard: 60, max: 120 }, dripDecalLife: 30, wetT: 20,
   poolR: 0.36, poolRMax: { standard: 0.6, max: 0.8 }, poolMerge: 0.5, soak: 0.7,
-  feed: { standard: [0.05, 8], max: [0.09, 14] }, feedMinVolume: 0.002, cutPoolSeed: 0.35,
+  feed: { standard: [0.05, 8], max: [0.09, 14] }, feedMinVolume: 0.002, cutPoolSeed: 0.7, pulseLitres: 0.05,
   rays: { standard: 2, max: 3 }, rayRange: 2.5, rayJitter: 25 * Math.PI / 180,
   maxCover: 3, refill: 1.2,
 };
@@ -196,7 +196,7 @@ export class PoolTable {
 // ================================================================================== Blood
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _o = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _b1 = new THREE.Vector3(), _b2 = new THREE.Vector3();
-const _sph = new THREE.Sphere();
+const _sph = new THREE.Sphere(), _e = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 const RQ = 16;      // probe ray queue
 
@@ -363,7 +363,7 @@ export class Blood {
     o.color = BLOOD.decalColors[kind] ?? BLOOD.decalColors.red;
     o.life = opts?.life ?? (this._max ? BLOOD.splatLife.max : BLOOD.splatLife.standard);
     o.fade = 3; o.grow0 = opts?.grow0 ?? 0.55; o.growT = opts?.growT ?? 0.18; o.wetT = BLOOD.wetT;
-    o.host = opts?.host ?? null; o.ground = !!opts?.ground; o.quota = quota; o.maxCover = opts?.maxCover ?? BLOOD.maxCover;
+    o.host = opts?.host ?? null; o.ground = !!opts?.ground; o.quota = Math.max(1, quota - D.count('bloodpool')); o.maxCover = opts?.maxCover ?? BLOOD.maxCover;
     o.alpha = opts?.alpha ?? 0.96;
     const h = D.add(opts?.cell || 'blood_splat_a', point, normal, o);
     if (h >= 0) this.counters.splats++;
@@ -506,6 +506,8 @@ export class Blood {
     if (mode === 0) {
       const k = 0.55 + 0.45 * amp;
       this._drops(_v, count, _d, BLOOD.spraySpread, BLOOD.spraySpeed[0] * k, BLOOD.spraySpeed[1] * k, kd);
+      // what a pulse spills ends up in the pool under the source (merges with the cut's pool)
+      if (this.cfg.pool) { _e.copy(_v); this.pool(_e, BLOOD.pulseLitres * amp, kd ? 'ichor' : 'red'); }
     } else {
       this._drops(_v, count, DOWN, 0.06, 0, 0.15, kd, 1.15);
     }
@@ -590,7 +592,7 @@ export class Blood {
     this.bank.clear();
     for (let s = 0; s < 12; s++) { this.host[s] = null; this.root[s] = null; }
     this.rqN = 0;
-    if (this.decals) this.decals.clear('blood');
+    if (this.decals) { this.decals.clear('blood'); this.decals.clear('bloodpool'); }
     const P = this.pools;
     for (let i = 0; i < P.n; i++) { P.handle[i] = -1; P.vis[i] = 0; }
     const ps = this.game.particles;
@@ -609,7 +611,7 @@ export class Blood {
     const ps = this.game.particles;
     out.blood += ps && !ps.__null ? (ps.bloodCount | 0) : 0;
     out.emitters += this.bank.count;
-    out.decals += this.decals ? this.decals.count('blood') : 0;
+    out.decals += this.decals ? this.decals.count('blood') + this.decals.count('bloodpool') : 0;
     let pv = 0, L = 0;
     const P = this.pools;
     for (let i = 0; i < P.n; i++) if (P.used[i]) { L += P.L[i]; if (P.vis[i]) pv++; }

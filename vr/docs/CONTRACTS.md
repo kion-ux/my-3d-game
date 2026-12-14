@@ -823,6 +823,54 @@ Inner cap triangles use the same cap material index as body caps.
 - Stray rule only applies when the plane cut at least one body loop (an inner-only mesh, e.g. a spilled organ, is capped).
 - `mergeComponents(list)` keeps `elementOf` / `elements` / `inner` when every input has them.
 
+### 16.3 Blood (`src/gore/blood.js`, gore G5) and the shared decal pool (`src/fx/Decals.js`)
+- `game.gore` blood surface (section 16): `bleedAt(point, dir, amount = 1, kind 'red'|'ichor')` = budgeted drop burst
+  (8-14 x amount x cfg.bloodMul, 50 deg cone) + 2 (standard) / 3 (max) queued probe rays (2.5 m, terrain + static + resting
+  pieces) that leave splats (walls: elongated splat + a drip growing 0.25 m down in 4 s); `bleedFrom(host, localPoint,
+  localDir, { flow (>= 0.6 arterial: pulses 1.6 Hz, amplitude exp(-t/2.5), 5 s / 9 s at max, then 1 drip/s for 10 s;
+  < 0.6 venous drips), life, drip, kind, world (point / dir given in world space) }) -> handle | -1`; host = Object3D
+  (stops when it or an ancestor is hidden / leaves the scene), an object with `position` / `quaternion` / `alive` /
+  `fading` (flesh piece), or null (world); any other object -> -1. `stopBleed(h)`, `splat(point, normal, radius, kind,
+  { cell (decal kind), dir, aspect, rot, host, ground, life, growT, grow0 })`, `pool(point, litres, kind)` (merges within
+  0.5 m; r = min(rMax, 0.36 sqrt(L)), rMax 0.6 / 0.8 at max, x0.7 on soaking soil; litres-only at off / magic),
+  `bloodNear(p, r)`, `consume(p, r, maxL)`.
+- Budgets = `gore.caps`: `bloodParticles` (token bucket: a token is released >= 1.2 s after use; drop life <= 1.2 s, so
+  live blood particles never exceed it), `emitters` (oldest replaced), `decals` (blood quota of the decal pool, oldest
+  blood mark recycled, other groups never evicted, max 3 blood marks over one spot), `pools`, `rays` per frame,
+  `newPools`. Lifetimes: splats 45 / 90 s, pools 60 / 120 s, wall drips 30 s, 3 s fade; drying 20 s (darker, no gloss).
+- Sources wired: `Sever._cutFx` ('full' mode -> bleedAt), `Sever.cutBaked` (lethal: `blood.onCutPieces(pieces, plane,
+  center)`: arterial on the largest piece, 1.5 s drip on the largest piece of the other side, 0.35 L seed pool),
+  `Sever.severLimb` (`blood.onSever(avatar, plane, distalSign, piece, center)`: arterial on the avatar's stump cap),
+  resting flesh pieces (capMode 'full', volume >= 2 L) feed a pool 0.05 L/s for 8 s (0.09 / 14 s at max),
+  `gore.hitFx` (body classes, 16.4). G4 may replace the cut-centre emitters with vessel-driven ones.
+- Cleanup: `gore.clear('all' | 'blood')` stops emitters, removes pools, blood decals and blood / ichor particles in the
+  same frame; Gore clears on `mode:start` / `world:reset`; lowering the level clears. `gore.stats()` adds `blood` (live
+  drops), `emitters`, `decals` (blood marks), `pools` (drawn), `poolLitres`, `poolsVirtual`.
+- Particles (`src/fx/Particles.js`): types `blood`, `ichor` (alpha pool, shape `SHAPE.BLOOD` 8), presets `bloodBurst
+  bloodSpray bloodDrip bloodMist ichorBurst` (unbudgeted, for content); `particles.onSplat = (x, y, z, vx, vy, vz, size,
+  typeId) => void` (landing of a blood / ichor drop on the ground, <= 3 calls per frame); `particles.bloodCount`;
+  `particles.clearType(type)`.
+- Decal pool `game.decals` (created by blood on first use when nothing else made one; one InstancedMesh `fx-decal`, one
+  draw call, hidden = 0 draws when empty; pool 64 / 112 / 192 by tier): `add(kind, pos, normal, opts) -> handle | -1`
+  (opts: radius, aspect, rot | dir, color, life, fade, grow0, growT, wetT, alpha, host (removed when it moves > 0.15 m
+  or dies), ground (removed when the terrain under it changes > 8 cm), quota, maxCover), `setRadius`, `remove`, `alive`,
+  `clear(group?)`, `count(group?)`, `cover(group, x, y, z)`, `stats()`, `update(dt)`. Kinds (`KINDS`): `blood_splat_a/b/c`,
+  `blood_pool`, `blood_streak`, `blood_drip` (group 'blood'); new kinds / atlas cells (2 free) for other groups go here.
+  Atlas: `bakeDecalAtlas()` (pure, 512 x 256 RGBA, R coverage, G thickness), no image files.
+
+### 16.4 Body classes (`src/gore/creatures.js`, gore G8)
+- `BODY` rows `{ bleed: 'red'|'ichor'|null, hit, cut: 'anatomy'|'chunk'|'none', wounds }`: human, flesh (organic chunk
+  creatures), chitin, stone, wood, spirit, inert. `TYPE_BODY`: rival human; bomber chitin; golem guardian brute archer
+  knight knight.shield shaman colossus serpent stone; wisp wolf drake spirit_knight spirit; dummy wood.
+- `bodyOf(actor)` / `bodyKey(actor)`: `noGore(actor)` (actor.noGore, def.noGore, team 'neutral') -> inert; else
+  `def.body` ?? `TYPE_BODY[type]` ?? (avatar ? human : stone). New creatures / forms declare `static def = { body:
+  'flesh' }` (beasts) or `'spirit'` (elementals), or call `game.gore.registerBodyClass(typeId, key | row)`.
+- `gore.hitFx(target, point, dir, k)`: bleeding bodies -> `bleedAt` (standard / max) or the light 'bloodless' burst
+  (magic / off); other bodies -> their own `def.hitBurst` as before. `Actor` routes every hit / limb / death burst
+  through it (`Actor._hitFx`); the bomber's sac burst plays it once (ichor).
+- Piece materials `flesh` (PATTERN.MEAT 28: muscle bundles, fascia, fat marbling on cut faces; mottled hide outside) and
+  `organ` (PATTERN.ORGAN 29) in `src/destruct/materials.js` for organic chunk creatures (`rig.add({ piece: 'flesh' })`).
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

@@ -26,12 +26,12 @@ export const KINDS = {
   blood_splat_a: { cell: 0, group: 'blood' },
   blood_splat_b: { cell: 1, group: 'blood' },
   blood_splat_c: { cell: 2, group: 'blood' },
-  blood_pool: { cell: 3, group: 'blood' },
+  blood_pool: { cell: 3, group: 'bloodpool' },      // own group: splats never recycle a pool (pools have their own cap)
   blood_streak: { cell: 4, group: 'blood' },
   blood_drip: { cell: 5, group: 'blood', anchorTop: true },
 };
-const GROUPS = ['blood', 'other'];
-const groupId = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? 1 : i; };
+const GROUPS = ['blood', 'bloodpool', 'other'];
+const groupId = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? 2 : i; };
 
 /** Pool size by quality tier (design 3.3: low 64, quest 112, high 192). */
 export const DECAL_POOL = { low: 64, quest: 112, high: 192 };
@@ -185,7 +185,7 @@ export class Decals {
     this.time = 0;
     this._scan = 0;
     this.mesh = null;
-    this._byGroup = { blood: 0, other: 0 };
+    this._byGroup = { blood: 0, bloodpool: 0, other: 0 };
     this._st = { n: 0, cap: N, byGroup: this._byGroup };
     this.counts = new Int32Array(GROUPS.length);
     this._a = { A: new Float32Array(N * 4), B: new Float32Array(N * 4), C: new Float32Array(N * 4) };   // per record
@@ -362,7 +362,7 @@ export class Decals {
 
   stats() {
     this._st.n = this.n;
-    this._byGroup.blood = this.counts[0]; this._byGroup.other = this.counts[1];
+    this._byGroup.blood = this.counts[0]; this._byGroup.bloodpool = this.counts[1]; this._byGroup.other = this.counts[2];
     return this._st;
   }
 

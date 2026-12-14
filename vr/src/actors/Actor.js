@@ -156,6 +156,7 @@ export class Actor {
     this.rig = new ChunkRig(this.sys, this);
     this.rig.setGlowColor(this.eliteLook ? ELITES[this.eliteLook].color : (this.opts.glow ?? this.def.glow));
     this.build();
+    { const gr = g.gore; const fk = gr && !gr.__null ? gr.modules?.fleshkit : null; if (fk) { try { fk.fleshKit(this); } catch (e) { g.reportError('gore.fleshKit', e); } } }   // gore G9: bone cores of 'flesh' bodies
     if (this.eliteLook) this._applyElite(this.eliteLook);
     this.center.set(this.position.x, this.position.y + this.height * this.def.aim, this.position.z);
     if (this.rising > 0) {
@@ -1037,7 +1038,7 @@ export class Actor {
       // most proximal chain depth whose chunks the blade actually crosses
       let k = Infinity;
       for (const c of rig.chunks) {
-        if (!c.alive || c.layer !== 0) continue;
+        if (!c.alive || c.layer !== 0 || c.core) continue;      // gore G9 bone cores never decide where a limb is cut
         const dep = limb.depth.get(c.bone);
         if (dep === undefined || dep >= k) continue;
         chunkSpan(c, plane, S);
@@ -1075,6 +1076,7 @@ export class Actor {
       for (let i = rig.parts.length - 1; i >= 0; i--) { const dep = limb.depth.get(rig.parts[i].bone); if (dep !== undefined && dep >= k) rig.removePart(rig.parts[i]); }
       this.lost.add(limb.name);
       count++;
+      { const gr = g.gore; const fk = gr && !gr.__null ? gr.modules?.fleshkit : null; if (fk) { try { fk.onStump(this, limb, k); } catch (e) { g.reportError('gore.onStump', e); } } }   // gore G9: bone stub
       rig.dirty = true;
       g.audio?.play?.(this.def.deathSound || 'stone_break', this.center, { volume: 0.6, pitch: 1.2 });
       g.events?.emit?.('actor:limb', { actor: this, limb: limb.name, kind: limb.kind, owner });
@@ -1148,6 +1150,7 @@ export class Actor {
     _v2.copy(this.extVel).multiplyScalar(0.5).addScaledVector(this.lastHitDir, this.deathType === 'expire' ? 0 : 1.6);
     _v2.y = Math.max(0, _v2.y);
     const pieces = this.rig.shatter({ center: this.center, owner, plane, burst, vel: _v2 });
+    { const gr = g.gore; const fk = gr && !gr.__null ? gr.modules?.fleshkit : null; if (fk && !this.petrified) { try { fk.onDeath(this, plane); } catch (e) { g.reportError('gore.viscera', e); } } }   // gore G9: viscera
     g.particles?.burst?.('dustPuff', this.center, clamp(this.radius * 1.6, 0.4, 1.6));
     this._hitFx(this.center, null, clamp(this.radius * 2, 0.5, 1.5));
     if (this.def.deathSound) g.audio?.play?.(this.def.deathSound, this.center, { volume: clamp(this.radius * 1.6, 0.5, 1), pitch: clamp(1.25 - this.height * 0.12, 0.6, 1.3) });

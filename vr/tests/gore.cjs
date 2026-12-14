@@ -20,6 +20,9 @@ H.run('gore', async () => {
   // GORE_ONLY=corpse runs only the corpses / practice body / cut report / limb-loss part (G7) below
   if (!ONLY || ONLY === 'corpse') await corpsePart();
   if (ONLY === 'corpse') return;
+  // GORE_ONLY=flesh runs only the flesh creature kit part (G9) below
+  if (!ONLY || ONLY === 'flesh') await fleshPart();
+  if (ONLY === 'flesh') return;
   let t = await H.start({ query: 'test&mode=sandbox' });
   try {
     await t.step(10);
@@ -1559,5 +1562,131 @@ async function corpsePart() {
     console.log('limb loss', JSON.stringify(c6));
     H.assert(!c6.alive && c6.tDead > 0 && c6.tDead <= 17.25, `both arms lost: bleeds out within 17 s (${c6.tDead} s)`);
     H.assert(c6.oneLeg && !c6.twoLegs, 'one leg lost: alive; both legs lost: it falls');
+  } finally { await t.close(); }
+}
+
+// G9 flesh creature kit (GORE_ONLY=flesh): a chunk-rig creature registered as body class 'flesh' gets hidden bone
+// cores; a limb cut off it leaves a visible bone stub (>= 4 cm past the stump joint); a lethal cut spills 2-4 organs +
+// 2 rib bones as ordinary pieces (no new draw call), live viscera capped by gore.caps.organMax; stone bodies get nothing.
+async function fleshPart() {
+  const fs = require('fs'), path = require('path');
+  const t = await H.start({ query: 'test&mode=sandbox', width: 640, height: 480 });
+  const save = (name, dataUrl) => { if (!dataUrl) return; fs.mkdirSync(H.SHOTS, { recursive: true }); fs.writeFileSync(path.join(H.SHOTS, `${name}.png`), Buffer.from(dataUrl.split(',')[1], 'base64')); };
+  try {
+    await t.step(10);
+    const r = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE;
+      g.actors?.clear?.();
+      g.player.invulnerable = true;
+      g.sky?.setMood?.('day', 0);
+      for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.display = 'none';
+      g.gore.setLevel('standard');
+      const cam = new T.Vector3(), dir = new T.Vector3();
+      g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const pos = cam.clone().addScaledVector(dir, 4.5); pos.y = g.terrain.heightAt(pos.x, pos.z);
+      const rm = []; g.pieces?.forEachInSphere?.(pos, 8, (pc) => rm.push(pc)); for (const pc of rm) g.pieces.remove(pc);
+      const cam2 = new T.PerspectiveCamera(45, g.renderer.domElement.width / g.renderer.domElement.height, 0.02, 60);
+      const snap = (from, at) => {
+        cam2.position.copy(from); cam2.lookAt(at); cam2.updateMatrixWorld();
+        const hid = [];
+        g.scene.traverse((o) => { if ((o.isSprite || o.isPoints || (o.material && o.material.blending === T.AdditiveBlending)) && o.visible) { o.visible = false; hid.push(o); } });
+        g.renderer.render(g.scene, cam2);
+        const calls = g.renderer.info.render.calls;
+        for (const o of hid) o.visible = true;
+        return { url: g.renderer.domElement.toDataURL('image/png'), calls };
+      };
+      const out = {};
+      // a stone golem first (unchanged: no cores)
+      const stone = g.actors.spawn('golem', pos, { team: 'enemy' });
+      G.step(30, 1 / 72, false);
+      out.stoneCores = stone.rig.chunks.filter((c) => c.core).length;
+      out.stoneKey = g.gore.bodyOf(stone).bleed;
+      g.actors.clear?.(); G.step(2);
+      // the same type registered as an organic beast
+      g.gore.registerBodyClass('golem', 'flesh');
+      const a = g.actors.spawn('golem', pos, { team: 'enemy' });
+      a.aiPaused = true; a.setPassive?.(true);
+      G.step(40, 1 / 72, false);
+      const cores = a.rig.chunks.filter((c) => c.core);
+      out.cores = cores.length; out.coresHidden = cores.every((c) => c.visible === false);
+      out.pieceMats = [...new Set(a.rig.chunks.filter((c) => c.layer === 0 && !c.core).map((c) => c.piece))];
+      out.limbs = a.limbs().map((l) => `${l.name}:${l.kind}:${l.chain.length}`);
+      // cut an arm through the middle of its second chain bone (forearm)
+      const arm = a.limbs().find((l) => l.kind === 'arm');
+      a.hp = a.maxHp;
+      const b1 = arm.chain[1], b2 = arm.chain[2] || null;
+      const p1 = b1.wp.clone(), p2 = b2 ? b2.wp.clone() : p1.clone().add(new T.Vector3(0, -0.4, 0));
+      const mid = p1.clone().lerp(p2, 0.5), n = p2.clone().sub(p1).normalize();
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(n, mid);
+      a.onCut(plane, g.player, { center: mid, radius: 0.6 });
+      G.step(20, 1 / 72, false);
+      out.lost = [...(a.lost || [])];
+      out.coreState = a.rig.chunks.filter((c) => c.core).map((c) => `${c.coreLimb}:${c.coreDepth}:${c.alive ? 1 : 0}${c.visible ? 'v' : 'h'}`);
+      out.fkStumps = g.gore.modules.fleshkit.counters.stumps; out.anat = g.gore.cfg.anat;
+      out.errors = g.errors.slice(-5);
+      const shown = a.rig.chunks.filter((c) => c.core && c.alive && c.visible);
+      out.stubs = shown.length;
+      if (shown.length) {
+        const c = shown.find((x) => x.coreLimb === arm.name) || shown[0];
+        // core tip (world): origin + (-Y of the chunk) * length * rig scale
+        const L = c.s * a.rig.scale;
+        const tip = new T.Vector3(0, -1, 0).applyQuaternion(c.wq).multiplyScalar(L).add(c.wp);
+        const limb = a.limbs().find((l) => l.name === c.coreLimb);
+        const joint = limb.chain[c.coreDepth + 1].wp;
+        out.stubPast = +tip.distanceTo(joint).toFixed(3);
+        const at = joint.clone();
+        const away = at.clone().sub(a.center); away.y = 0; away.normalize();
+        const from = at.clone().addScaledVector(away, 1.6).add(new T.Vector3(0, 0.5, 0)).addScaledVector(dir, -0.8);
+        const sh = snap(from, at); out.shot1 = sh.url;
+      }
+      // lethal cut through the torso
+      g.worldFX.damage(a, 99999, 'cut', g.player, a.center.clone(), new T.Vector3(1, 0, 0));
+      const pl2 = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.2, 1, 0.1).normalize(), a.center.clone());
+      a.onCut(pl2, g.player, { center: a.center.clone(), radius: 1.5 });
+      G.step(3, 1 / 72, false);
+      const fk = g.gore.modules.fleshkit;
+      const vis = fk.viscera.filter((p) => p.alive);
+      out.viscera = vis.length; out.organs = vis.filter((p) => p.material?.name === 'organ' || p.material === g.pieces.materials.organ).length;
+      out.bones = vis.filter((p) => p.material === g.pieces.materials.bone).length;
+      G.step(72 * 2, 1 / 72, false);
+      const c0 = pos.clone(); c0.y += 0.3;
+      const from = c0.clone().addScaledVector(dir, -2.4).add(new T.Vector3(0, 1.6, 0));
+      const withV = snap(from, c0); out.shot2 = withV.url; out.callsWith = withV.calls;
+      // the same view without the viscera pieces: equal draw calls (the viscera share the piece batches)
+      for (const p of fk.viscera) if (p.alive) p.mesh ? (p.mesh.visible = false) : null;
+      fk.clear('pieces');
+      out.callsWithout = snap(from, c0).calls;
+      // cap: many deaths in a row
+      for (let i = 0; i < 6; i++) {
+        const at = pos.clone().add(new T.Vector3((i - 3) * 1.6, 0, 2)); at.y = g.terrain.heightAt(at.x, at.z);
+        const b = g.actors.spawn('golem', at, { team: 'enemy' });
+        G.step(5, 1 / 72, false);
+        g.worldFX.damage(b, 99999, 'blast', g.player, b.center.clone(), new T.Vector3(0, 1, 0));
+        G.step(3, 1 / 72, false);
+      }
+      out.capLive = fk.viscera.filter((p) => p.alive).length; out.cap = g.gore.caps.organMax;
+      // magic level: no stub / viscera
+      g.gore.setLevel('magic');
+      const m = g.actors.spawn('golem', pos.clone().add(new T.Vector3(0, 0, -2)), { team: 'enemy' });
+      G.step(5, 1 / 72, false);
+      const before = fk.counters.viscera;
+      g.worldFX.damage(m, 99999, 'blast', g.player, m.center.clone(), new T.Vector3(0, 1, 0));
+      G.step(3, 1 / 72, false);
+      out.magicViscera = fk.counters.viscera - before;
+      g.gore.setLevel('standard');
+      return out;
+    });
+    save('gore-flesh-stub', r.shot1); delete r.shot1;
+    save('gore-flesh-viscera', r.shot2); delete r.shot2;
+    console.log('flesh kit', JSON.stringify(r));
+    H.assert(r.stoneCores === 0 && r.stoneKey === null, 'stone golem: no cores, no blood');
+    H.assert(r.cores >= 4 && r.coresHidden, `flesh body: hidden bone cores (${r.cores})`);
+    H.assert(r.pieceMats.length === 1 && r.pieceMats[0] === 'flesh', `flesh body chunks fall as flesh (${r.pieceMats})`);
+    H.assert(r.lost.length >= 1 && r.stubs >= 1 && r.fkStumps >= 1, `limb cut: a bone stub shown (${r.lost} / ${r.stubs})`);
+    H.assert(r.stubPast >= 0.04, `bone stub sticks out >= 4 cm past the stump joint (${r.stubPast} m)`);
+    H.assert(r.organs >= 2 && r.organs <= 4 && r.bones === 2, `lethal cut: 2-4 organs + 2 rib bones (${r.organs} + ${r.bones})`);
+    H.assert(r.callsWith === r.callsWithout, `viscera add no draw call (${r.callsWith} vs ${r.callsWithout})`);
+    H.assert(r.capLive <= r.cap, `live viscera capped (${r.capLive} <= ${r.cap})`);
+    H.assert(r.magicViscera === 0, 'magic level: no viscera');
   } finally { await t.close(); }
 }

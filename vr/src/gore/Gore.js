@@ -23,6 +23,7 @@ import { Wounds } from './wounds.js';
 import { Strike } from './strike.js';
 import { Creatures } from './creatures.js';
 import { Report } from './report.js';
+import { FleshKit } from './fleshkit.js';
 
 export { GORE, GORE_LEVELS, goreCaps, goreLevel, legacyDismember };
 
@@ -58,6 +59,7 @@ export class Gore {
       this.register('strike', new Strike(game, this));
       this.register('creatures', new Creatures(game, this));
       this.register('report', new Report(game, this));
+      this.register('fleshkit', new FleshKit(game, this));          // G9: bone cores + viscera of 'flesh' chunk creatures
     }
   }
 

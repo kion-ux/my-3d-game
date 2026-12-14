@@ -13,9 +13,19 @@ import { RAPIER } from '../physics/Physics.js';
 import { patchTerrainMaterial, visualTier, setGridUniforms } from './skyShared.js';
 import { TerrainShade } from './terrainShade.js';
 
-export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5 };
+export const SOIL = { GRASS: 0, DIRT: 1, ROCK: 2, SAND: 3, PATH: 4, RIVERBED: 5, SUBSOIL: 6 };
 // "Ember-dusk storybook" palette (sRGB hex). Visual-only constants owned by the world-visuals system.
-const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xc8b27f, 0xae8d5f, 0x5a6656].map((c) => new THREE.Color(c));
+// SUBSOIL (strata 0.8 - 2 m below the original surface, sandbox.md 2.7.4): darker, redder clay.
+const SOIL_COLORS = [0x5b8a3c, 0x7a5636, 0x8a8174, 0xc8b27f, 0xae8d5f, 0x5a6656, 0x5a4030].map((c) => new THREE.Color(c));
+// ---- terrain destruction limits (SB9, sandbox.md 2.7.2 / 2.7.4)
+export const DIG = Object.freeze({
+  maxDig: 5,          // m below the ORIGINAL surface (base) a cell may be dug (layout info.maxDig overrides)
+  maxRaise: 6,        // m above base a cell may be raised
+  slope: 2.4,         // m: max height step between neighbouring 1 m cells after an edit (slope limiter)
+  subsoil: 0.8,       // m dug: DIRT above, SUBSOIL below
+  rock: 2.0,          // m dug: ROCK below (bedrock)
+  wakePad: 2,         // m: dynamic pieces within the edited box + this stay awake after a collider rebuild
+});
 const GRASS_COL = new THREE.Color(0x58893a), GRASS_DRY = new THREE.Color(0xb5a24b), GRASS_LUSH = new THREE.Color(0x44773b);
 const SCORCH = new THREE.Color(0x272019), ASH = new THREE.Color(0x585049), SNOW = new THREE.Color(0xe4f1f8), MUD = new THREE.Color(0x3d3024);
 const _c = new THREE.Color(), _c2 = new THREE.Color();
@@ -65,6 +75,10 @@ export class Terrain {
     this.wet = new Float32Array(n);        // 0..1
     this.frozen = new Float32Array(n);     // 0..1 frost / snow
     this.soil = new Uint8Array(n);
+    this.editDepth = new Uint8Array(n);    // dm dug below base by crater / trench (0..255, strata colours; SB9)
+    this.maxDig = null;                    // null = layout info.maxDig ?? DIG.maxDig (see digLimit)
+    this.maxRaise = DIG.maxRaise;
+    this._eb = [1e9, 1e9, -1e9, -1e9];     // world xz box of height edits since the last collider rebuild (re-sleep)
     this.tint = new Float32Array(n);       // per-vertex colour variation (static)
     this.mesh = null;
     this.collider = null;
@@ -185,7 +199,7 @@ export class Terrain {
         const i = iz * N + ix;
         out.h = 0; out.soil = SOIL.GRASS; out.grass = 1;
         fn(this.xOf(ix), this.zOf(iz), out);
-        this.h[i] = out.h; this.base[i] = out.h;
+        this.h[i] = out.h; this.base[i] = out.h; this.editDepth[i] = 0;
         this.soil[i] = out.soil;
         this.grass[i] = out.h < this.waterLevel ? 0 : clamp01(out.grass);
         this.scorch[i] = 0; this.wet[i] = out.h < this.waterLevel + 0.15 ? 1 : 0; this.frozen[i] = 0;
@@ -213,21 +227,26 @@ export class Terrain {
 
   // ------------------------------------------------------------------ deformation API
   /**
-   * Bowl-shaped crater with a raised rim. Returns the removed volume (m^3, approx).
+   * Bowl-shaped crater with a raised rim. Returns the removed volume (m^3: sum of the lowered heights x cell area,
+   * rim excluded). Heights stay inside [base - digLimit(), base + maxRaise] (SB9: repeated blasts stop at the
+   * bedrock limit), one slope pass relaxes walls steeper than DIG.slope per cell, dug cells take the strata soil.
    * opts: { rim = 0.25 (fraction of depth), scorch = 0 (0..1), soil = SOIL.DIRT }
    */
   crater(x, z, radius, depth, opts = {}) {
     const rim = opts.rim ?? 0.25, scorch = opts.scorch ?? 0, soil = opts.soil ?? SOIL.DIRT;
-    let vol = 0;
     const R = radius * 1.45;
+    this._beginEdit();
     this.forEachInRadius(x, z, R, (i, ix, iz, d) => {
       const t = d / radius;
       let dh;
       if (t < 1) dh = -depth * (0.5 + 0.5 * Math.cos(Math.PI * t)) + depth * rim * smoothstep(0.55, 1.0, t);
       else dh = depth * rim * (1 - smoothstep(1.0, 1.45, t));
-      const nh = clampH(this.h[i], this.h[i] + dh);
-      vol -= Math.min(0, nh - this.h[i]);
-      this.h[i] = nh;
+      this._rec(i);
+      const h0 = this.h[i];
+      // the rim piles up to base + this blast's rim height, never cumulatively (stacked blasts would build walls)
+      let nh = h0 + dh;
+      if (dh > 0) nh = Math.min(nh, Math.max(h0, this.base[i] + dh));
+      this.h[i] = this._limitH(i, h0, nh);
       if (t < 1.15) {
         this.grass[i] = 0;
         if (this.soil[i] === SOIL.GRASS || this.soil[i] === SOIL.PATH) this.soil[i] = soil;
@@ -236,28 +255,33 @@ export class Terrain {
       if (scorch > 0 && t < 1.3) this.scorch[i] = Math.max(this.scorch[i], scorch * (1 - smoothstep(0.6, 1.3, t)));
       this._touch(ix, iz);
     });
+    const vol = this._endEdit(-1);
     this._colliderDirty = true; this.version++; this.stateVersion++;
     this._markRadius(x, z, R);
     return vol * this.cell * this.cell;
   }
 
-  /** Smooth raise (positive) or lower (negative) bump. */
+  /** Smooth raise (positive) or lower (negative) bump (same base-relative limits and slope pass as crater). */
   raise(x, z, radius, height) {
+    this._beginEdit();
     this.forEachInRadius(x, z, radius, (i, ix, iz, d) => {
       const t = d / radius;
-      this.h[i] = clampH(this.h[i], this.h[i] + height * (0.5 + 0.5 * Math.cos(Math.PI * t)));
+      this._rec(i);
+      this.h[i] = this._limitH(i, this.h[i], this.h[i] + height * (0.5 + 0.5 * Math.cos(Math.PI * t)));
       if (height > 0 && t < 0.8) { this.grass[i] *= 0.3; if (this.soil[i] === SOIL.GRASS) this.soil[i] = SOIL.DIRT; }
       this._touch(ix, iz);
     });
+    this._endEdit(height >= 0 ? 1 : -1);
     this._colliderDirty = true; this.version++; this.stateVersion++;
     this._markRadius(x, z, radius);
   }
 
-  /** Narrow trench along segment a->b (world xz). */
+  /** Narrow trench along segment a->b (world xz). Returns the removed volume (m^3). */
   trench(ax, az, bx, bz, width, depth) {
     const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
     const cx = (ax + bx) / 2, cz = (az + bz) / 2;
     const R = Math.sqrt(len2) / 2 + width * 2;
+    this._beginEdit();
     this.forEachInRadius(cx, cz, R, (i, ix, iz) => {
       const px = this.xOf(ix) - ax, pz = this.zOf(iz) - az;
       let t = len2 > 0 ? (px * dx + pz * dz) / len2 : 0;
@@ -265,12 +289,94 @@ export class Terrain {
       const ex = px - dx * t, ez = pz - dz * t, d = Math.sqrt(ex * ex + ez * ez);
       if (d > width * 1.6) return;
       const k = 1 - smoothstep(width * 0.5, width * 1.6, d);
-      this.h[i] = clampH(this.h[i], this.h[i] - depth * k);
+      this._rec(i);
+      this.h[i] = this._limitH(i, this.h[i], this.h[i] - depth * k);
       if (k > 0.3) { this.grass[i] = 0; if (this.soil[i] === SOIL.GRASS || this.soil[i] === SOIL.PATH) this.soil[i] = SOIL.DIRT; }
       this._touch(ix, iz);
     });
+    const vol = this._endEdit(-1);
     this._colliderDirty = true; this.version++; this.stateVersion++;
     this._markRadius(cx, cz, R);
+    return vol * this.cell * this.cell;
+  }
+
+  // ------------------------------------------------------------------ edit limits / strata / slope (SB9)
+  /** Max dig depth below the original surface (m): terrain.maxDig, else the world layout's info.maxDig, else 5. */
+  digLimit() {
+    const v = this.maxDig ?? this.game?.worldgen?.layoutInfo?.maxDig;
+    return typeof v === 'number' && v >= 0 ? v : DIG.maxDig;
+  }
+
+  /** New height nh for vertex i (now h0) inside [base - digLimit, base + maxRaise] and [H_MIN, H_MAX]; a vertex
+   *  already outside a limit never moves further out. */
+  _limitH(i, h0, nh) {
+    const lo = this.base[i] - this._dig, hi = this.base[i] + this.maxRaise;
+    if (nh < lo) nh = Math.max(nh, Math.min(h0, lo));
+    else if (nh > hi) nh = Math.min(nh, Math.max(h0, hi));
+    return clampH(h0, nh);
+  }
+
+  /** Start recording the vertices of one edit (scratch buffers, allocated once). */
+  _beginEdit() {
+    const n = this.h.length;
+    if (!this._mk || this._mk.length !== n) { this._mk = new Uint16Array(n); this._tl = new Int32Array(n); this._bf = new Float32Array(n); this._st = 0; }
+    this._st = (this._st + 1) & 0xffff;
+    if (this._st === 0) { this._mk.fill(0); this._st = 1; }
+    this._tn = 0;
+    this._dig = this.digLimit();
+  }
+
+  _rec(i) {
+    if (this._mk[i] === this._st) return;
+    this._mk[i] = this._st; this._tl[this._tn++] = i; this._bf[i] = this.h[i];
+  }
+
+  /**
+   * Finish an edit: slope pass over the edited vertices (dir -1 = the edit dug: too-low cells are raised back toward
+   * their pre-edit height; dir 1 = it raised: too-high cells are lowered back), then editDepth + strata soil.
+   * Returns the removed volume in height units (sum of max(0, before - after)).
+   */
+  _endEdit(dir) {
+    const N = this.N, h = this.h, L = this._tl, n = this._tn, bf = this._bf;
+    const S = DIG.slope * this.cell, M = N - 1;
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (let q = 0; q < n; q++) {
+        const i = L[pass & 1 ? n - 1 - q : q], ix = i % N, iz = (i / N) | 0;
+        const a = ix > 0 ? h[i - 1] : h[i], b = ix < M ? h[i + 1] : h[i], c = iz > 0 ? h[i - N] : h[i], d = iz < M ? h[i + N] : h[i];
+        if (dir < 0) {
+          const want = Math.min(Math.max(a, b, c, d) - S, bf[i]);
+          if (want > h[i] + 1e-5) { h[i] = want; moved = true; }
+        } else {
+          const want = Math.max(Math.min(a, b, c, d) + S, bf[i]);
+          if (want < h[i] - 1e-5) { h[i] = want; moved = true; }
+        }
+      }
+      if (!moved) break;
+    }
+    let vol = 0;
+    const base = this.base, ed = this.editDepth, soil = this.soil;
+    for (let q = 0; q < n; q++) {
+      const i = L[q], dv = bf[i] - h[i];
+      if (dv > 0) vol += dv;
+      const dug = base[i] - h[i];
+      ed[i] = dug > 0 ? Math.min(255, Math.round(dug * 10)) : 0;
+      if (dug >= DIG.rock) soil[i] = SOIL.ROCK;
+      else if (dug >= DIG.subsoil && soil[i] !== SOIL.ROCK) soil[i] = SOIL.SUBSOIL;
+    }
+    return vol;
+  }
+
+  /** Maximum |height step| between 4-neighbours over the vertex rect (tests / diagnostics). */
+  maxStep(x0, z0, x1, z1) {
+    const N = this.N, h = this.h;
+    let m = 0;
+    for (let iz = Math.max(0, z0); iz <= Math.min(N - 1, z1); iz++) for (let ix = Math.max(0, x0); ix <= Math.min(N - 1, x1); ix++) {
+      const i = iz * N + ix;
+      if (ix < N - 1) m = Math.max(m, Math.abs(h[i] - h[i + 1]));
+      if (iz < N - 1) m = Math.max(m, Math.abs(h[i] - h[i + N]));
+    }
+    return m;
   }
 
   /**
@@ -325,12 +431,22 @@ export class Terrain {
 
   markDirty(x0, z0, x1, z1, collider = false) {
     this._touchRect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
-    if (collider) { this._colliderDirty = true; this.version++; this._markSections(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)); }
+    if (collider) { this._growEditBox(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)); this._colliderDirty = true; this.version++; this._markSections(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)); }
     this.stateVersion++;
+  }
+
+  /** Grow the world-space height-edit box (re-sleep after the collider rebuild) by a vertex rect. */
+  _growEditBox(x0, z0, x1, z1) {
+    const eb = this._eb, ax = this.xOf(x0), az = this.zOf(z0), bx = this.xOf(x1), bz = this.zOf(z1);
+    if (ax < eb[0]) eb[0] = ax; if (az < eb[1]) eb[1] = az;
+    if (bx > eb[2]) eb[2] = bx; if (bz > eb[3]) eb[3] = bz;
   }
 
   /** Heights changed for the vertices within r of (x, z): their sections rebuild their colliders. */
   _markRadius(x, z, r) {
+    const eb = this._eb;
+    if (x - r < eb[0]) eb[0] = x - r; if (z - r < eb[1]) eb[1] = z - r;
+    if (x + r > eb[2]) eb[2] = x + r; if (z + r > eb[3]) eb[3] = z + r;
     this._markSections(Math.ceil(this.ix(x - r)), Math.ceil(this.iz(z - r)), Math.floor(this.ix(x + r)), Math.floor(this.iz(z + r)));
   }
 
@@ -353,11 +469,13 @@ export class Terrain {
   restore() {
     this.h.set(this.base);
     this.scorch.fill(0); this.frozen.fill(0);
+    this.editDepth.fill(0);
     this.markDirty(0, 0, this.N - 1, this.N - 1, true);
   }
 
   // ------------------------------------------------------------------ update / rebuild
   update() {
+    if (this._sleepPending) this._resleep();
     if (this._colliderDirty) this._rebuildCollider();
     if (this.secN > 1) this._updateLods();
     if (this.shade) { try { this.shade.update(); } catch (e) { this.game.reportError('terrain shade', e); } }
@@ -401,9 +519,54 @@ export class Terrain {
    */
   _rebuildCollider() {
     this._colliderDirty = false;
+    // SB9 re-sleep: removing / re-creating a heightfield wakes every body resting on it (a 300-box rubble field then
+    // costs ms per step). Dynamic pieces that slept before the rebuild and lie outside the edited box (+ DIG.wakePad)
+    // are put back to sleep right after it; pieces near the edit wake and settle into the new ground.
+    const P = this.game.pieces, dyn = P && Array.isArray(P.dyn) ? P.dyn : null, eb = this._eb;
+    const sl = this._sleepers || (this._sleepers = []);
+    // a list still pending from the previous rebuild (no physics step since) keeps its entries
+    if (!this._sleepPending) sl.length = 0;
+    if (dyn) {
+      const pad = DIG.wakePad, x0 = eb[0] - pad, z0 = eb[1] - pad, x1 = eb[2] + pad, z1 = eb[3] + pad;
+      for (let k = 0; k < dyn.length; k++) {
+        const p = dyn[k], b = p.body;
+        if (!b || !p.alive || p.fading || !b.isSleeping()) continue;
+        const r = p.radius || 0.5, q = p.position;
+        if (q.x + r >= x0 && q.x - r <= x1 && q.z + r >= z0 && q.z - r <= z1) continue;
+        if (!p._tsl) { p._tsl = true; sl.push(p); }
+      }
+      // pending entries that the new edit box now covers stay awake
+      for (let k = sl.length - 1; k >= 0; k--) {
+        const p = sl[k], r = p.radius || 0.5, q = p.position;
+        if (q.x + r >= x0 && q.x - r <= x1 && q.z + r >= z0 && q.z - r <= z1) { p._tsl = false; sl[k] = sl[sl.length - 1]; sl.pop(); }
+      }
+    }
     const S = this.sections, one = S.length === 1;
     for (let k = 0; k < S.length; k++) if (S[k].dirty || one) this._rebuildSectionCollider(S[k]);
     if (one) this.collider = S[0].collider;
+    // the new collider's contact pairs wake the bodies during the NEXT physics step: re-sleep after it (update())
+    this._sleepPending = sl.length > 0;
+    this._sleepAt = this.game.time?.now ?? 0;
+    eb[0] = eb[1] = 1e9; eb[2] = eb[3] = -1e9;
+  }
+
+  /** Put the recorded sleepers back to sleep once a physics step ran after the rebuild (see _rebuildCollider). */
+  _resleep() {
+    if ((this.game.time?.now ?? 0) <= this._sleepAt) return;       // no step yet (paused frame)
+    const sl = this._sleepers;
+    let n = 0;
+    for (let k = 0; k < sl.length; k++) {
+      const p = sl[k], b = p.body;
+      p._tsl = false;
+      if (!b || !p.alive || p.fading || p.heldBy || !b.isValid?.()) continue;
+      // only bodies that are still at rest (an explosion impulse in the same frame keeps its body awake)
+      const v = b.linvel();
+      if (v.x * v.x + v.y * v.y + v.z * v.z > 0.04) continue;
+      b.sleep(); n++;
+    }
+    this.stats.resleep = n;
+    sl.length = 0;
+    this._sleepPending = false;
   }
 
   _rebuildSectionCollider(sec) {
@@ -652,6 +815,9 @@ export class Terrain {
     }
     const t = this.tint[i] - 0.5;
     _c.multiplyScalar(1 + t * 0.22);
+    // strata bands on dug walls (SB9): alternating 0.4 m layers, slightly darker with depth
+    const ed = this.editDepth[i];
+    if (ed > 3) _c.multiplyScalar((((ed / 4) | 0) & 1 ? 0.9 : 1.04) * (1 - Math.min(ed, 50) * 0.004));
     if (this.wet[i] > 0) _c.lerp(MUD, this.wet[i] * 0.35);
     const sc = this.scorch[i];
     if (sc > 0) { _c2.copy(ASH).lerp(SCORCH, smoothstep(0.2, 0.7, sc)); _c.lerp(_c2, Math.min(1, sc * 1.4) * 0.9); }

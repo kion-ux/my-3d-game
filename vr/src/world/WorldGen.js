@@ -817,7 +817,7 @@ registerLayout({
   genMap,
   populate: (gen, map) => gen._populateVillage(map),
   points: (gen) => gen.layoutPoints,          // WorldGen._villagePoints fills the village's spawn data itself
-  info: { buildings: true, water: true, floorY: PLAZA_Y, maxDig: 1.2 },
+  info: { buildings: true, water: true, floorY: PLAZA_Y, maxDig: 5 },   // bedrock 5 m below the original surface (SB9); the plaza stops at ~1.2 m by the dry-land clamp
 });
 
 /** Pure village height map (exported for the layout regression test). */

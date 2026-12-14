@@ -27,7 +27,7 @@ H.run('tameshigiri', async () => {
   };
   try {
     await t.step(30);
-    await t.eval(async ([DT]) => {
+    await t.eval(async ([DT, DEBUG]) => {
       const G = window.__game, g = G.game, T = G.THREE, rig = g.rig;
       const W = window.__tm = { G, g, T, dt: DT, fakeXR: false, inRig: false, script: null, st: 0, judged: [], cuts: [], blades: [] };
       Object.defineProperty(rig, 'isXR', { configurable: true, get() { return W.fakeXR && !W.inRig; } });
@@ -51,6 +51,11 @@ H.run('tameshigiri', async () => {
       g.events.on('piece:cut', (e) => W.cuts.push({ id: e.tame.def.id, n: e.plane.normal.toArray(), a: !!e.a, b: !!e.b, role: e.piece.tameRole || null }));
       g.events.on('blade:cut', (e) => { if (e.kind === 'piece') W.blades.push({ speed: e.speed, n: e.normal.slice(), tame: !!(e.piece && e.piece.tame) }); });
       W.step = (n) => G.step(Math.max(1, n), DT, false);
+      W.dlog = [];
+      if (DEBUG) for (const fn of ['shatter', '_crumble', '_melt', '_destroy']) {
+        const P = g.pieces, o = P[fn].bind(P);
+        P[fn] = function (p, ...a) { if (p && p.tame) W.dlog.push(fn + ':' + (p.static ? 's' : 'd') + ':' + p.hp.toFixed(0) + ' ' + new Error().stack.split('\n').slice(2, 6).map((l) => l.trim().replace(/\(.*\//, '(')).join(' < ')); return o(p, ...a); };
+      }
       W.secs = (s) => W.step(Math.round(s / DT));
       W.render = () => G.step(1, DT, true);
       W.tame = g.sandbox.tame;
@@ -72,10 +77,13 @@ H.run('tameshigiri', async () => {
        * spanned by F and S (S = n x F), angular speed w (rad/s). n = wanted cut-plane normal (unit). dir sign: the tip
        * moves along -S at the hit.
        */
-      W.swing = (P, n, { dist = 0.8, w = 7.5, a0 = 0.9, lead = 0.3, after = 0.5 } = {}) => {
-        const hand = rig.head.clone(); hand.y = P.y;
-        const F = P.clone().sub(hand); F.addScaledVector(n, -F.dot(n)); F.normalize();
-        const S = new T.Vector3().crossVectors(n, F).normalize();
+      W.swing = (P, m, { dist = 0.8, w = 7.5, a0 = 0.9, lead = 0.3, after = 0.5, from = null } = {}) => {
+        // m: tip motion direction at the hit (world). The plane holds F (hand -> P) and m: n = F x (-m).
+        const hand = (from || rig.head).clone(); hand.y = P.y;
+        const F = P.clone().sub(hand); const mm = m.clone().normalize();
+        F.addScaledVector(mm, -F.dot(mm)).normalize();
+        const S = mm.clone().negate();
+        const n = new T.Vector3().crossVectors(F, S).normalize();
         const Hp = P.clone().addScaledVector(F, -dist);
         const d = new T.Vector3(), y = new T.Vector3(), x = new T.Vector3(), z = new T.Vector3();
         const dur = (2 * a0) / w;
@@ -90,6 +98,16 @@ H.run('tameshigiri', async () => {
         W.secs(lead + dur + after);
         W.script = null; W.fakeXR = false;
         W.secs(0.3);
+        return n;
+      };
+      // tip motion for a named cut seen from the player (right hand), as [x, y] in the player's right / up
+      W.M = { kesa: [-1, -1], gyaku: [1, -1], yokoR: [-1, 0], yokoL: [1, 0], kiriage: [-1, 1], karatake: [0.02, -1] };
+      W.m = (k, deg = 45) => {
+        const [x, y] = W.M[k];
+        const a = deg * Math.PI / 180;
+        // tilt of the plane from the horizontal = angle of the motion from the horizontal
+        const v = k === 'karatake' ? new T.Vector3(0.02, -1, 0) : y === 0 ? new T.Vector3(x, 0, 0) : new T.Vector3(x * Math.cos(a), y * Math.sin(a), 0);
+        return v.normalize();
       };
       W.place = (id, x, z, yaw = 0) => W.tame.spawn(id, new T.Vector3(x, g.terrain.heightAt(x, z), z), yaw);
       W.axisN = (tiltDeg, rollDeg = 0) => {
@@ -97,7 +115,7 @@ H.run('tameshigiri', async () => {
         const a = tiltDeg * Math.PI / 180, r = rollDeg * Math.PI / 180;
         return new T.Vector3(Math.sin(a) * Math.cos(r), Math.cos(a), Math.sin(a) * Math.sin(r)).normalize();
       };
-    }, [DT]);
+    }, [DT, !!process.env.TAME_DEBUG]);
 
     // ------------------------------------------------------------------------------------------ registry
     const reg = await t.eval(() => {
@@ -110,21 +128,73 @@ H.run('tameshigiri', async () => {
     for (const id of PIECE_TARGETS) H.assert(reg.ids.includes(`core:${id}`), `entry core:${id}`);
     H.assert(reg.ids.includes('core:tame.body'), 'practice body entry');
 
-    // ------------------------------------------------------------------------------------------ sword cut
+    // ------------------------------------------------------------------------------------------ sword cut (every target)
+    const HEIGHT = { 'tame.rope': 1.75, 'tame.figure': 1.35, 'shoot.board': 1.68, 'tame.log': 0.9, 'tame.ice': 0.9, 'tame.stone': 0.9 };
+    const CUTM = { 'tame.rope': 'yokoR' };
     if (want('cut')) {
+      for (const id of PIECE_TARGETS) {
+        const r = await t.eval(([id, h, mk]) => {
+          const W = window.__tm, T = W.T;
+          W.reset();
+          W.equip('haze_ichimonji_katana');
+          const tg = W.place(id, 0, 4.6, 0);
+          W.step(10);
+          const n0 = W.tagged(tg), loose0 = tg.structure.loose;
+          const P = new T.Vector3(0, W.y0 + h, 4.6);
+          const n = W.swing(P, W.m(mk, 40), id === 'tame.rope' ? { a0: 0.45 } : {});
+          W.step(30);
+          return { dlog: W.dlog.splice(0), n0, loose0, n1: W.tagged(tg), n: n.toArray(), cuts: W.cuts.filter((c) => c.id === id), judged: W.judged.map((j) => ({ name: j.name, tilt: j.tilt, score: j.score, rope: j.rope, disc: j.disc })), state: tg.state };
+        }, [id, HEIGHT[id] ?? 1.0, CUTM[id] || 'gyaku']);
+        if (process.env.TAME_DEBUG) console.log(r.dlog.join('\n'));
+        const c = r.cuts[0];
+        const dot = c ? Math.abs(c.n[0] * r.n[0] + c.n[1] * r.n[1] + c.n[2] * r.n[2]) : 0;
+        console.log(`sword ${id}: pieces ${r.n0} -> ${r.n1}, cuts ${r.cuts.length}, plane dot ${dot.toFixed(4)}, judged ${JSON.stringify(r.judged[0] || null)}, loose ${r.loose0}`);
+        H.assert(r.loose0 === 0, `${id}: built fully supported`);
+        H.assert(c && c.a && c.b, `${id}: the sword splits the target in two`);
+        H.assert(dot > 0.999, `${id}: cut exactly on the blade plane (${dot})`);
+        if (id !== 'tame.ice') H.assert(r.n1 > r.n0, `${id}: more tagged pieces after the cut`);   // brittle ice: the halves may shatter when the blade runs on
+        H.assert(r.judged.length >= 1, `${id}: the cut is judged`);
+        if (id === 'tame.rope') H.assert(r.cuts.some((x) => x.role === 'rope') && !r.cuts.some((x) => x.role === 'disc') && r.judged[0].rope, 'rope cut, disc intact');
+      }
+      // the exact case of the acceptance: 2 pieces of the touched mat, nothing new on a neighbour 0.6 m away
       const r = await t.eval(() => {
         const W = window.__tm, T = W.T;
-        W.reset();
-        W.equip('haze_ichimonji_katana');
-        const tg = W.place('tame.mat', 0, 4.6, 0), nb = W.place('tame.mat', 0.6, 4.6, 0);
+        W.reset(); W.equip('haze_ichimonji_katana');
+        const tg = W.place('tame.mat', 0, 4.6, 0), nb = W.place('tame.mat', 0.6, 4.6, 0), nb2 = W.place('tame.mat', -0.6, 4.6, 0);
         W.step(10);
-        const n0 = W.tagged(tg), nb0 = W.tagged(nb);
-        const P = new T.Vector3(0, W.y0 + 1.0, 4.6);
-        W.swing(P, W.axisN(45, 0));
-        return { n0, n1: W.tagged(tg), nb0, nb1: W.tagged(nb), judged: W.judged.slice(), cuts: W.cuts.slice(), blades: W.blades.slice() };
+        W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('kesa', 45));
+        W.step(30);
+        return { a: W.tagged(tg), b: W.tagged(nb), c: W.tagged(nb2), judged: W.judged.length };
       });
-      console.log('cut', JSON.stringify({ n0: r.n0, n1: r.n1, nb: [r.nb0, r.nb1], cuts: r.cuts, blades: r.blades.slice(0, 3) }));
-      console.log('judged', JSON.stringify(r.judged.map((j) => ({ id: j.id, name: j.name, tilt: +j.tilt.toFixed(1), speed: j.speed && +j.speed.toFixed(2), hasuji: j.hasuji, follow: j.followLabel, clean: +j.clean.toFixed(2), score: j.score, rank: j.rank, pieces: j.pieces }))));
+      console.log('neighbours', JSON.stringify(r));
+      H.assert(r.a === 2, `the touched mat is in exactly 2 pieces (${r.a})`);
+      H.assert(r.b === 1 && r.c === 1, `neighbours 0.6 m away are untouched (${r.b}, ${r.c})`);
+      H.assert(r.judged === 1, `one judged cut (${r.judged})`);
+    }
+
+    // ------------------------------------------------------------------------------------------ judge
+    if (want('judge')) {
+      const cases = [['kesa', 45, 'kesa'], ['gyaku', 45, 'gyaku_kesa'], ['yokoR', 0, 'yoko_r'], ['yokoL', 0, 'yoko_l'], ['kiriage', 35, 'kiriage'], ['kesa', 25, 'kesa'], ['karatake', 89, 'karatake']];
+      for (const [mk, deg, name] of cases) {
+        for (const w of [7.5, 5]) {
+          const r = await t.eval(([mk, deg, w]) => {
+            const W = window.__tm, T = W.T;
+            W.reset(); W.equip('haze_ichimonji_katana');
+            W.place('tame.matwide', 0, 4.6, 0);
+            W.step(10);
+            W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m(mk, deg), { w });
+            W.step(20);
+            const j = W.judged[0];
+            return j ? { name: j.name, tilt: j.tilt, speed: j.speed, hasuji: j.hasuji, follow: j.followLabel, score: j.score, rank: j.rank } : null;
+          }, [mk, deg, w]);
+          const tilt = mk === 'karatake' ? 90 : deg, speed = w * 1.1;
+          console.log(`judge ${mk} ${deg} w ${w}: ${JSON.stringify(r)}`);
+          H.assert(r && r.name === name, `${mk}: named ${name} (${r && r.name})`);
+          H.assert(Math.abs(r.tilt - tilt) <= 3, `${mk}: tilt ${r.tilt} within 3 deg of ${tilt}`);
+          H.assert(Math.abs(r.speed - speed) <= 0.1 * speed, `${mk}: speed ${r.speed} within 10 % of ${speed}`);
+          H.assert(r.hasuji >= 90, `${mk}: a planar scripted swing has a clean edge line (${r.hasuji})`);
+        }
+      }
     }
   } finally {
     await t.close();

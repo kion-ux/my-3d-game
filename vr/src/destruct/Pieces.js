@@ -1077,7 +1077,7 @@ export class Pieces {
         const p = cand[i];
         if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive && !opts.includeCombatants)
           || Math.abs(plane.distanceToPoint(p.position)) > p.radius) continue;
-        if (p.tame && radius < 0.65 && tameAway(p, center, radius)) continue;   // practice target not touched (sbtame)
+        if (p.tame && ((p.tameHold || 0) > this.game.time.now || (radius < 0.65 && tameAway(p, center, radius)))) continue;   // practice target: just cut by this swing / not touched (sbtame)
         p.cutStamp = stamp;
         cand[m++] = p;
       }

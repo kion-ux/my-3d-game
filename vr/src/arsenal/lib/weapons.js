@@ -74,6 +74,7 @@ export function melee(o = {}) {
   const G2 = cfg.grip2;
   return {
     arch: G2 ? 'grip2' : cfg.stick && cfg.thrust ? 'stick' : 'melee',       // def.arch (sandbox fighter AI scripts)
+    meleeGore: { wound: cfg.wound, sharp: cfg.sharp, dmgType: cfg.dmgType, reach: cfg.reach, base: cfg.base, thrust: !!cfg.thrust },   // gore G6 (read-only)
     ...(G2 ? { input(ctx) { if (ctx.local) grip2Input(ctx, G2); }, claimsGrip: grip2Holding } : null),
     equip(ctx) { ctx.state.sw = null; },
     unequip(ctx) { gripsEnd(ctx); ctx.state.sw = null; if (ctx.state.anim) ctx.state.anim.on = false; heldPose(ctx, 0); },
@@ -271,6 +272,8 @@ function meleeHitPieces(ctx, cfg, st, k) {
   let hit = null;
   if (len > 1e-4) { _d.divideScalar(len); hit = kit.raycast(g, st.tip, _d, len + 0.05, kit.Q.pieces, ctx.owner); }
   if (!hit) { _d.subVectors(_tip, _base); const l2 = _d.length(); if (l2 > 1e-4) hit = kit.raycast(g, _base, _d.divideScalar(l2), l2, kit.Q.pieces, ctx.owner); }
+  // the swept quad's diagonal (base now -> tip a frame ago): thin targets (a rope, a bamboo) between two blade lines
+  if (!hit) { _d.subVectors(st.tip, _base); const l3 = _d.length(); if (l3 > 1e-4) hit = kit.raycast(g, _base, _d.divideScalar(l3), l3, kit.Q.pieces, ctx.owner); }
   if (!hit || !hit.owner || hit.owner.kind !== 'piece') return 0;
   const piece = hit.owner;
   _p.copy(hit.point);

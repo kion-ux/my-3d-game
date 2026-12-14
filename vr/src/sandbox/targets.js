@@ -76,11 +76,11 @@ export const TARGETS = [
   },
   {
     id: 'tame.rope', name: '吊り縄の的', glyph: '縄', kind: 'rope', desc: '木枠から縄で吊った板の的。縄だけを斬れば的が落ちる',
-    footprint: { shape: 'box', sx: 1.1, sz: 0.3, h: 2.3 },
+    footprint: { shape: 'box', sx: 1.4, sz: 0.3, h: 2.3 },
     build(B, T) {
       B.tag('frame');
-      for (const s of [-1, 1]) B.box(s * 0.45, 1.1, 0, 0.1, 2.2, 0.1, 'wood', B.col(FRAME, 0.05));
-      B.box(0, 2.25, 0, 1.0, 0.1, 0.1, 'wood', B.col(FRAME, 0.05));
+      for (const s of [-1, 1]) B.box(s * 0.6, 1.1, 0, 0.1, 2.2, 0.1, 'wood', B.col(FRAME, 0.05));
+      B.box(0, 2.25, 0, 1.3, 0.1, 0.1, 'wood', B.col(FRAME, 0.05));
       B.tag('rope'); T.cut(B.hull(upPrism(0, 0, 1.3, 0.9, 0.05, 6), 'reed', B.col(ROPE, 0.04), { pattern: PAT.ROPE }), { role: 'rope' });
       B.tag('disc'); T.cut(B.hull(plate(0, 1.3 - 0.22 * Math.cos(Math.PI / 8), 0.22, 0.05), 'plank', B.col(0xd8c8a0, 0.04), { pattern: PAT.BOARDS }), { role: 'disc', axis: [0, 0, 1] });
     },
@@ -94,19 +94,17 @@ export const TARGETS = [
     },
   },
   {
-    id: 'tame.ice', name: '氷柱', glyph: '氷', kind: 'hard', desc: '氷の柱。斬ると透きとおった切り口が見える',
+    id: 'tame.ice', name: '氷柱', glyph: '氷', kind: 'hard', desc: '地面に立てた氷の柱。斬り落とした上側は落ちると砕ける',
     footprint: { shape: 'disc', r: 0.3, h: 1.7 },
     build(B, T) {
-      B.tag('base'); B.box(0, 0.05, 0, 0.42, 0.1, 0.42, 'stone', B.col(0x8f897f, 0.05), null, PAT.STONE);
-      B.tag('ice'); T.cut(B.hull(upPrism(0, 0, 0.1, 1.6, 0.15, 8), 'ice', B.col(0xa9dcf0, 0.03), { pattern: PAT.ICE }));
+      B.tag('ice'); T.cut(B.hull(upPrism(0, 0, -0.1, 1.7, 0.15, 8), 'ice', B.col(0xa9dcf0, 0.03), { pattern: PAT.ICE, rooted: true }));
     },
   },
   {
-    id: 'tame.stone', name: '石柱', glyph: '石', kind: 'hard', desc: '石の柱。魔法の刃や重い太刀で',
+    id: 'tame.stone', name: '石柱', glyph: '石', kind: 'hard', desc: '地面に立てた石の柱。魔法の刃や重い太刀で',
     footprint: { shape: 'disc', r: 0.3, h: 1.7 },
     build(B, T) {
-      B.tag('base'); B.box(0, 0.05, 0, 0.46, 0.1, 0.46, 'stone', B.col(0x7f7a72, 0.05), null, PAT.STONE);
-      B.tag('pillar'); T.cut(B.hull(upPrism(0, 0, 0.1, 1.6, 0.18, 8), 'stone', B.col(0x9a948a, 0.04), { pattern: PAT.FLUTED }));
+      B.tag('pillar'); T.cut(B.hull(upPrism(0, 0, -0.1, 1.7, 0.18, 8), 'stone', B.col(0x9a948a, 0.04), { pattern: PAT.FLUTED, rooted: true }));
     },
   },
   {
@@ -187,6 +185,7 @@ export function buildTarget(game, t, seed = 1) {
       p.tameRole = (o && o.role) || null;
       p.cutRadius = def.cutRadius ?? 0.3;
       p.cutLock = def.cutLock ?? 0.05;
+      p.hp = p.maxHp = Math.max(p.maxHp, 300);           // cut, not smashed (tameshigiri.js TOUGH_HP)
       t.cuttable++;
       return p;
     },
@@ -195,7 +194,7 @@ export function buildTarget(game, t, seed = 1) {
   t.axis.copy(axUp);
   const st = B.finish();
   // stands / frames: a blade that runs on into them cuts with the small practice radius too (never the neighbours)
-  for (const p of st.pieces) if (!p.tame) { p.cutRadius = 0.3; p.cutLock = 0.3; }
+  for (const p of st.pieces) if (!p.tame) { p.cutRadius = 0.3; p.cutLock = 0.05; }
   // halves inherit tame / cutRadius / cutLock / tameAx (Pieces._slicePiece); tameRole stays on the original piece
   // ('piece:cut' reports the parent piece, so the first cut of the rope / the disc is known)
   t.structure = st;

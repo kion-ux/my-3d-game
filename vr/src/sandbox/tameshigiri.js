@@ -23,6 +23,7 @@ const JUDGE_DELAY = 0.075;       // s after the cut: the ring needs the follow-t
 const MULTI_WINDOW = 0.35;
 const BOARD_LIFE = 5;
 const REACH = 0.9;
+export const TOUGH_HP = 300;          // hp of tagged pieces and their halves (a blade's push must not shatter them)
 export const DOJO_SOCKETS = ['tame.mat', 'tame.mat', 'tame.mat3', 'tame.bamboo', 'tame.rope', 'tame.body'];
 
 const BODY_DEF = {
@@ -229,9 +230,17 @@ export class Tameshigiri {
     const t = e.tame;
     if (!t || t.removed || !(t instanceof Target)) return;
     const now = this.game.time.now;
+    // practice targets are cut, not smashed: the halves survive the blade that is still running through them
+    if (e.a) e.a.hp = e.a.maxHp = Math.max(e.a.maxHp, TOUGH_HP);
+    if (e.b) e.b.hp = e.b.maxHp = Math.max(e.b.maxHp, TOUGH_HP);
+    if (e.a) e.a.tameHold = now + 0.3;      // the same swing does not cut the fresh halves again (Pieces.slice)
+    if (e.b) e.b.tameHold = now + 0.3;
     let r = null;
     for (const x of this._pending) if (x.target === t && now - x.t0 < 0.02) { r = x; break; }
     if (!r) {
+      // the same swing running on into the halves of a target it just cut: one cut, not judged again
+      for (const x of this._pending) if (x.target === t && now - x.t0 < 0.3) { x.n++; t.cuts++; t.tCut = now; return; }
+      for (let i = this.log.length - 1; i >= 0 && i >= this.log.length - 4; i--) if (this.log[i].target === t && now - this.log[i].t < 0.3) { t.cuts++; t.tCut = now; return; }
       // a cut without blade info right after a blade cut (the blade ran on into the stand / a sliding half): not judged
       if (!this._bladeFor(t) && now - (this._anyBladeT ?? -9) < 0.4) { t.state = 'cut'; t.cuts++; t.tCut = now; return; }
       r = this._pool.pop() || { normal: new THREE.Vector3(), point: new THREE.Vector3(), axis: new THREE.Vector3(), blade: this._newBlade() };

@@ -24,6 +24,7 @@ const CAV_LEN = 2 + 2 * CAVITY_TAG;          // cap normal length of a cavity tr
  *   anat (anatomy record: elements[], tags), capIndex, anatIndex, cavIndex,
  *   plane {nx, ny, nz, d} (the cut plane in the mesh frame), spillMax (organs allowed to spill in this cut),
  *   near (bool: also spill uncut organs whose centre is within 9 cm of the plane), minSpillVolume (m³),
+ *   keepTissue (tissue ids that never spill in this cut, e.g. [2, 10] brain / eyes at 'standard'),
  *   merge (bodyComps -> merged bodyComps: Sever.mergeBySkeleton) }
  * Returns { bodies: [mesh], organs: [mesh], stats: { inner, bones, organs, spilled, cavities, innerCapTris } }
  * Every returned array is freshly allocated (inputs may be views into the slicer's shared buffers).
@@ -46,7 +47,7 @@ export function assemble(res, ctx) {
       if (!bodies.length) { if (el && el.spill) side.loose.push(c); continue; }
       const h = hostOf(bodies, c, el);
       const rec = { c, el, host: h, cut: capTris > 0, side, dist: 0 };
-      if (el && el.spill && ctx.spillMax > 0 && (c.volume || 0) >= (ctx.minSpillVolume ?? 2e-6)) {
+      if (el && el.spill && ctx.spillMax > 0 && !(ctx.keepTissue && ctx.keepTissue.includes(el.tissue)) && (c.volume || 0) >= (ctx.minSpillVolume ?? 2e-6)) {
         const pl = ctx.plane, cc = c.centroid;
         rec.dist = Math.abs(pl.nx * cc[0] + pl.ny * cc[1] + pl.nz * cc[2] + pl.d);
         if (rec.cut || (ctx.near && rec.dist < 0.09)) { cands.push(rec); continue; }

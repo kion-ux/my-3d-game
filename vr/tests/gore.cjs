@@ -549,9 +549,9 @@ async function anatPart() {
         // render the scene from a free camera and return the canvas as PNG (same task: the drawing buffer is valid)
         snap(from, at) {
           cam2.position.copy(from); cam2.lookAt(at); cam2.updateMatrixWorld();
-          // floating texts / speech sprites off for the close-up
+          // floating texts / speech sprites / additive slash trails off for the close-up
           const hid = [];
-          g.scene.traverse((o) => { if ((o.isSprite || o.isPoints) && o.visible) { o.visible = false; hid.push(o); } });
+          g.scene.traverse((o) => { if ((o.isSprite || o.isPoints || (o.material && o.material.blending === T.AdditiveBlending)) && o.visible) { o.visible = false; hid.push(o); } });
           g.renderer.render(g.scene, cam2);
           for (const o of hid) o.visible = true;
           const url = g.renderer.domElement.toDataURL('image/png');
@@ -634,8 +634,9 @@ async function anatPart() {
           }
           window.__gaT = [tb.slice(), ta.slice()];
           tb.sort((a, b) => a - b); ta.sort((a, b) => a - b);
-          // best of 7 each: the intrinsic cost (single samples swing 2-4x with GC / the other suites on this machine)
-          msBase = tb[0]; msAnat = ta[0];
+          // median of 7 each (single samples swing 2-4x with GC / other suites on this machine; a lucky
+          // best-of base sample alone made the ratio flaky)
+          msBase = tb[3]; msAnat = ta[3];
         }
         const tgt = C.lethal ? await ga.rival() : rv;
         planeFor(tgt);
@@ -652,10 +653,10 @@ async function anatPart() {
         // close-up of the cut face before anything moves: hide the far side, look along the plane normal
         let shot = null, pal = null;
         if (C.lethal) {
-          ga.hide((p) => plane.distanceToPoint(ga.centre(p)) < 0 && !p.organ);
-          // the cut face of the piece on the +n side faces -n: the camera sits on the -n side, slightly off-axis
+          ga.hide((p) => plane.distanceToPoint(ga.centre(p)) > 0 && !p.organ);
+          // the lower piece (-n side) faces +n (up, sunlit): the camera sits above it, slightly off-axis
           const side = new T.Vector3(0, 0, 1).cross(n).normalize();
-          const from = c.clone().addScaledVector(n, -0.5).addScaledVector(side, 0.12);
+          const from = c.clone().addScaledVector(n, 0.5).addScaledVector(side, 0.12);
           shot = ga.snap(from, c);
         } else {
           // stump on the living body: hide the severed limb, look from the removed side at the stump
@@ -695,11 +696,12 @@ async function anatPart() {
         H.assert(r.pal.ivory >= 40, `${C.name}/${lv}: bone-coloured pixels on the cut face (${r.pal.ivory})`);
         // D18 (<= 1.25 x) is checked on the pure slice + assemble in tests/unit/sever-assemble.test.mjs; here (software
         // GL, a second suite on the machine) single cut frames swing 2-4x, so only a gross regression fails
-        if (r.msBase) H.assert(r.msAnat <= r.msBase * 1.6 + 3, `${C.name}/${lv}: cut frame best ${r.msAnat} ms vs ${r.msBase} ms without anatomy (<= 1.6 x + 3 ms here)`);
+        if (r.msBase) H.assert(r.msAnat <= r.msBase * 1.6 + 3, `${C.name}/${lv}: cut frame median ${r.msAnat} ms vs ${r.msBase} ms without anatomy (<= 1.6 x + 3 ms here)`);
       } else {
         H.assert(r.lastCut && r.lastCut.bones >= 1, `${C.name}/${lv}: severed limb sliced with its bones (${r.lastCut && r.lastCut.bones})`);
         H.assert(r.limbBones >= 1, `${C.name}/${lv}: the limb piece carries anatomy`);
         H.assert(r.stump && r.stump.bones >= 2, `${C.name}/${lv}: stump shows ${r.stump && r.stump.bones} real bone sections (2 expected)`);
+        H.assert(r.pal.ivory >= 15, `${C.name}/${lv}: bone-coloured pixels on the stump (${r.pal.ivory})`);
       }
       H.assert(r.maxPerFrame <= 2, `${C.name}/${lv}: <= 2 organs spawned per frame (${r.maxPerFrame})`);
       H.assert(r.fin.organs <= r.spillMax + 0, `${C.name}/${lv}: organ pieces ${r.fin.organs} <= spill cap`);
@@ -717,7 +719,7 @@ async function anatPart() {
       S.cutAvatar(rv.avatar, new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), sph.center), {});
       G.step(2);
       let big = null; for (const p of S.flesh.list) if (p.anat && !p.organ && (!big || p.volume > big.volume)) big = p;
-      const c = big.position.clone().add(new T.Vector3(0.03, 0, 0));
+      const c = ga.centre(big).clone().add(new T.Vector3(0.03, 0, 0));
       const n = S.cutAt(new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(1, 0, 0.1).normalize(), c), c, big.radius * 1.05, {});
       return { n, lastCut: S.lastCut ? { ...S.lastCut, tissues: S.lastCut.tissues.slice(0, 11) } : null, info: ga.fleshInfo() };
     });

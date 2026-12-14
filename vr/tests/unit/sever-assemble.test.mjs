@@ -227,6 +227,7 @@ section('time: slice + assemble with anatomy vs the body-only slice (median of 1
     if (ta[m] / tb[m] < best) { best = ta[m] / tb[m]; am = ta[m]; bm = tb[m]; }
   }
   { let sa = 0, ss = 0; for (let k = 0; k < 20; k++) for (const p of [pls[6], pls[7], pls[4]]) { let t0 = performance.now(); const r = sliceMesh(MESH, p, OPTS(MESH)); ss += performance.now() - t0; t0 = performance.now(); assemble(r, ctxOf(p, 2)); sa += performance.now() - t0; } console.log(`  per cut: slice with anatomy ${(ss / 60).toFixed(2)} ms, assemble (incl. merge) ${(sa / 60).toFixed(2)} ms`); }
+  { let sa = 0; for (let k = 0; k < 20; k++) for (const p of [pls[6], pls[7], pls[4]]) { const r = sliceMesh(MESH, p, OPTS(MESH)); const t0 = performance.now(); assemble(r, ctxOf(p, 6, true)); sa += performance.now() - t0; } console.log(`  assemble at max (spill 6, near): ${(sa / 60).toFixed(2)} ms`); }
   console.log(`  body slice ${bm.toFixed(2)} ms, body + anatomy slice + assemble ${am.toFixed(2)} ms, ratio ${best.toFixed(3)}`);
   check(best <= 1.4, `slice + assemble ratio ${best.toFixed(3)} <= 1.4 vs slice + merge (the whole cut frame adds bake + spawn; measured in tests/gore.cjs)`);
 }

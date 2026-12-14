@@ -35,6 +35,8 @@ const TUNE = {
   spillDown: 0.3,        // m/s down
   anatVerts: { low: 6000, quest: 12000, high: 24000 },   // anatomy vertices kept CPU-side in live pieces (pool)
 };
+/** Tissues that stay inside the body at 'standard' (brain, eyes: a cut skull shows bone ring + brain; they spill at 'max'). */
+const KEEP_STD = [2, 10];
 /** Placeholder material of the cavity group (re-tagged caps of spilled organs): never capped by the slicer. */
 const CAV_MAT = { userData: { capRole: 'none' }, name: 'flesh-cavity' };
 /** Parts that can be severed from a LIVING humanoid (most proximal first per chain). */
@@ -341,7 +343,7 @@ export class Sever {
     if (organ) spill = 0;
     return {
       anat, capIndex, anatIndex, cavIndex: capIndex + 1, plane: { nx, ny, nz, d }, spillMax: spill,
-      near: !!(gr && gr.level === 'max'), merge: organ ? null : (l) => mergeBySkeleton(l, partNames || undefined),
+      near: !!(gr && gr.level === 'max'), keepTissue: gr && gr.level === 'max' ? null : KEEP_STD, merge: organ ? null : (l) => mergeBySkeleton(l, partNames || undefined),
     };
   }
 

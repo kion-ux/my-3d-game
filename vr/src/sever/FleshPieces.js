@@ -502,7 +502,7 @@ float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0
 		capFat = 0.0; capOrg = 0.0; capFas = 0.0;
 		if ( vCapT > 14.5 ) {
 			// cavity left by a spilled organ: dark wet hollow, a thin glossy rim
-			capCol = mix( vec3( 0.012, 0.002, 0.002 ), vec3( 0.16, 0.02, 0.018 ), smoothstep( 0.0, 1.0, capR ) ) * ( 0.75 + 0.5 * capN );
+			capCol = mix( vec3( 0.05, 0.006, 0.005 ), vec3( 0.2, 0.03, 0.025 ), smoothstep( 0.2, 1.0, capR ) ) * ( 0.75 + 0.5 * capN );
 			capBone = 0.0; capWet = 1.0;
 		} else if ( capTs < 0.5 ) {
 			// bone: ivory cortex ring + red marrow with trabecular noise
@@ -517,9 +517,9 @@ float capNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0
 		} else {
 			vec3 capB = anatColor( capTs ) * 0.85 * ( 0.82 + 0.3 * capN1 );
 			if ( capTs < 1.5 ) capB = mix( capB, vec3( 0.1, 0.03, 0.03 ), smoothstep( 0.62, 0.5, capR ) );
-			else if ( capTs < 2.5 ) capB = mix( vec3( 0.78, 0.66, 0.6 ) * ( 0.92 + 0.12 * capN2 ), vec3( 0.42, 0.27, 0.27 ), clamp( smoothstep( 0.005, 0.0025, capRimM ) + 0.35 * ( 1.0 - smoothstep( 0.02, 0.07, abs( capNoise( capQ * 60.0 ) - 0.5 ) ) ), 0.0, 1.0 ) );
+			else if ( capTs < 2.5 ) capB = mix( vec3( 0.74, 0.5, 0.48 ) * ( 0.92 + 0.12 * capN2 ), vec3( 0.4, 0.24, 0.25 ), clamp( smoothstep( 0.005, 0.0025, capRimM ) + 0.35 * ( 1.0 - smoothstep( 0.02, 0.07, abs( capNoise( capQ * 60.0 ) - 0.5 ) ) ), 0.0, 1.0 ) );
 			else if ( capTs < 3.5 ) capB = mix( capB, vec3( 0.05, 0.004, 0.004 ), smoothstep( 0.42, 0.3, length( vCapUv - vec2( 0.12, -0.08 ) ) ) * 0.9 );
-			else if ( capTs < 4.5 ) capB *= 0.55 + 0.6 * smoothstep( 0.25, 0.6, capNoise( capQ * 700.0 ) );
+			else if ( capTs < 4.5 ) capB = mix( capB * 1.15, vec3( 0.2, 0.05, 0.05 ), 0.6 * smoothstep( 0.35, 0.7, capNoise( capQ * 700.0 ) ) );
 			else if ( capTs < 5.5 ) capB *= 0.8 + 0.35 * smoothstep( 0.3, 0.7, capNoise( capQ * 160.0 ) );
 			else if ( capTs < 7.5 ) { capB = mix( capB, vec3( 0.36, 0.1, 0.08 ), smoothstep( 0.75, 0.6, capR ) * 0.6 ); capB = mix( capB, vec3( 0.07, 0.025, 0.015 ), smoothstep( 0.6, 0.48, capR ) ); }
 			else if ( capTs < 8.5 ) capB = mix( capB * 1.25, vec3( 0.09, 0.012, 0.01 ), smoothstep( 0.62, 0.4, capR ) * smoothstep( 0.35, 0.6, capNoise( vec2( atan( vCapUv.y, vCapUv.x ) * 2.0, capR ) ) ) );

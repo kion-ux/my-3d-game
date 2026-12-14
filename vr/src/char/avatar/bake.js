@@ -257,13 +257,14 @@ export function buildStump(asset, chain, plane, origin, part = -1, opts = {}) {
   const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
   // centre: the cut bone segment on the plane (fallback: the head of the bone the cap rides on)
   const seg = asset.partSeg, H = asset.head;
-  let cx = origin[0], cy = origin[1], cz = origin[2], R0 = 0.05;
+  let cx = origin[0], cy = origin[1], cz = origin[2], R0 = 0.05, distal = 1;
   if (part >= 0) {
     const o = part * 8, bi = seg[o] * 3;
     const ax = H[bi] + seg[o + 1], ay = H[bi + 1] + seg[o + 2], az = H[bi + 2] + seg[o + 3];
     const bx = H[bi] + seg[o + 4], by = H[bi + 1] + seg[o + 5], bz = H[bi + 2] + seg[o + 6];
     const da = nx * ax + ny * ay + nz * az + w, db = nx * bx + ny * by + nz * bz + w;
     const t = Math.abs(da - db) > 1e-9 ? Math.min(1, Math.max(0, da / (da - db))) : 0.5;
+    distal = db >= da ? 1 : -1;            // side of the plane the removed (distal) part lies on
     cx = ax + (bx - ax) * t; cy = ay + (by - ay) * t; cz = az + (bz - az) * t;
     R0 = seg[o + 7];
   }
@@ -384,7 +385,7 @@ export function buildStump(asset, chain, plane, origin, part = -1, opts = {}) {
       vuA[k * 2] = a * 60; vuA[k * 2 + 1] = b * 60; vwA[k] = 0;
       return k++;
     };
-    const H0 = 0.0004;
+    const H0 = 0.0006 * distal, stubD = stub * distal;   // toward the removed side = toward a viewer of the stump
     for (const sc of secs) {
       const [cIn, cWall, f] = SEC_STYLE[sc.tissue] || SEC_STYLE.organ;
       const ring = sc.ring;
@@ -407,11 +408,11 @@ export function buildStump(asset, chain, plane, origin, part = -1, opts = {}) {
         const tb = k;
         for (let i = 0; i < SEC_BINS; i++) {
           const ang = ((i + 0.5) / SEC_BINS) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), ro = sc.rOut[i] * 0.96;
-          const jag = stub * (0.55 + 0.45 * (((i * 7 + 3) % 5) / 4));
+          const jag = stubD * (0.55 + 0.45 * (((i * 7 + 3) % 5) / 4));
           put2(sc.a + ca * ro, sc.b + sa * ro, H0, C_BONE);
           put2(sc.a + ca * ro * 0.9, sc.b + sa * ro * 0.9, jag, C_BONE);
         }
-        const tip = put2(sc.a, sc.b, stub * 0.5, C_MARROW);
+        const tip = put2(sc.a, sc.b, stubD * 0.5, C_MARROW);
         for (let i = 0; i < SEC_BINS; i++) {
           const j = (i + 1) % SEC_BINS, A = tb + i * 2, B = tb + j * 2;
           tri.push(A, B, B + 1, A, B + 1, A + 1, A + 1, B + 1, tip);
@@ -499,9 +500,11 @@ function anatomySections(asset, chain, nx, ny, nz, w, cx, cy, cz, ux, uy, uz, vx
     for (let i = 0; i < SEC_BINS; i++) maxR = Math.max(maxR, rOut[i]);
     for (let i = 0; i < SEC_BINS; i++) {
       if (rOut[i] <= 0) { let j = 1; while (j < SEC_BINS && rOut[(i + j) % SEC_BINS] <= 0 && rOut[(i - j + SEC_BINS) % SEC_BINS] <= 0) j++; rOut[i] = Math.max(rOut[(i + j) % SEC_BINS], rOut[(i - j + SEC_BINS) % SEC_BINS]) || maxR; rIn[i] = Infinity; }
-      if (rIn[i] !== Infinity && rIn[i] > 0.55 * rOut[i] && rOut[i] - rIn[i] < 0.02) ringN++;
+      if (rIn[i] !== Infinity && rIn[i] > 0.55 * rOut[i] && rOut[i] - rIn[i] > 0.002) ringN++;
     }
-    const ring = ringN >= SEC_BINS * 0.75;
+    // section points all lie on the element's surface: only a hollow element (the cranium, with its inner cavity
+    // shell) has a second, inner outline
+    const ring = e.name === 'cranium' && ringN >= SEC_BINS * 0.5;
     for (let i = 0; i < SEC_BINS; i++) if (!ring || rIn[i] === Infinity) rIn[i] = rOut[i] * 0.85;
     out.push({ tissue: e.tissue, a: ma, b: mb, rOut, rIn: ring ? rIn : null, ring, element: e.id });
   }

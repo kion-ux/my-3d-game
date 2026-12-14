@@ -87,7 +87,7 @@ async function desktop() {
         arms++;
         if (!R.get(`core:arm.${id}`)) missing.push(`arm ${id}`);
       }
-      const weapons = R.list('weapon').length;
+      const weapons = R.list('weapon').filter((e) => !e.id.startsWith('core:rack.')).length;   // racks (SB5) are extra weapon-tab entries
       return { missing, n: R.entries.size, cats: R.categories().map((c) => `${c.id}:${R.list(c.id).length}`), arms, weapons, enabled: sb.enabled };
     });
     console.log('registry', JSON.stringify(reg));
@@ -107,7 +107,7 @@ async function desktop() {
       const pos = new T.Vector3(spot.x, spot.y, spot.z);
       let n = 0, maxMs = 0;
       for (const e of sb.registry.entries.values()) {
-        if (e.cat === 'preset') continue;
+        if (e.cat === 'preset' || e.id === 'core:kit.unsupported') continue;   // preset cards and the AI未対応 list place nothing by design
         const t0 = performance.now();
         const id = sb.placeAt(e.id, pos, 0.3, { quiet: true, now: true, count: 1, ai: false });
         const ms = performance.now() - t0;

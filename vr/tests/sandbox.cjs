@@ -360,8 +360,12 @@ async function desktop() {
       sb.placeAt('core:bp.crates', bp, 0, { quiet: true, now: true });
       G.step(2, 1 / 72, false);
       const st0 = g.pieces.structures.size;
+      const sth = sb.things.find((x) => x.kind === 'structure');
+      out.owns = sth ? sb.ownsStructure(sth.ref.id) : null;
+      const sid = sth ? sth.ref.id : -1;
       window.__sbt.aimAt(bp.x, bp.y + 0.4, bp.z); G.step(1);
       out.batch = sb.removePointed(g.rig.head, g.rig.headForward, true);
+      out.ownsAfter = sb.ownsStructure(sid);
       out.structDrop = st0 - g.pieces.structures.size;
       // a village structure: nearest stored instance with pieces
       const inst = g.worldgen.instances.find((i) => i.structure && i.structure.pieces.size > 20 && ['house', 'tower', 'stall'].includes(i.name));
@@ -381,6 +385,7 @@ async function desktop() {
     console.log('remove pointed', JSON.stringify(rem));
     H.assert(rem.actor === 'actor', 'remove pointed: sandbox actor');
     H.assert(rem.batch === 'batch' && rem.structDrop === 1, 'remove pointed: sandbox structure batch');
+    H.assert(rem.owns === true && rem.ownsAfter === false, 'ownsStructure(id): true for a placed structure, false once removed');
     H.assert(rem.world === 'structure' && rem.toast.includes('リセット'), 'remove pointed: village structure with the reset toast');
 
     // ------------------------------------------------------------------ clear + idle cost
@@ -471,6 +476,8 @@ async function xr() {
     });
     await t.page.waitForTimeout(150);
     await t.step(3);
+    await t.eval(() => { window.__game.game.ui.toastHud.plane.group.visible = false; });
+    await t.step(1);
     const drawIdle = (await t.state()).draw.calls;
     await t.eval(() => window.__game.game.sandbox.arm('core:actor.golem', { count: 2, formation: 'line', team: 'blue', ai: false, side: 'right' }));
     await t.step(3);
@@ -478,12 +485,15 @@ async function xr() {
       const pl = window.__game.game.sandbox.placer, tg = window.__xrTarget;
       return { state: pl.state, valid: pl.valid, reason: pl.reason, d: Math.hypot(pl.pos.x - tg.x, pl.pos.z - tg.z), laser: pl.laser.visible, ghost: pl.ghost.visible, side: pl.side };
     });
+    await t.shot('sandbox-xr-ghost');
+    // toasts (the 3.5 s arming label, the mode's timed hints) are transient: measure the steady cost without them
+    await t.eval(() => { window.__game.game.ui.toastHud.plane.group.visible = false; });
+    await t.step(1);
     const drawArmed = (await t.state()).draw.calls;
     console.log('xr ghost', JSON.stringify(ghost), 'draws', drawIdle, drawArmed);
     H.assert(ghost.state === 'armed' && ghost.valid && ghost.d < 0.5, `XR: ghost follows the controller ray (${ghost.d.toFixed(2)} m)`);
     H.assert(ghost.laser && ghost.ghost, 'XR: laser + ghost visible');
     H.assert(drawArmed - drawIdle <= 2 * 2, `XR: armed adds <= 2 draw calls per eye (${drawIdle} -> ${drawArmed})`);
-    await t.shot('sandbox-xr-ghost');
     // right trigger: consumed (no cast); left trigger: still active (casts)
     await t.eval(() => { window.__xrDevice.controllers.right.updateButtonValue('trigger', 1); window.__xrDevice.controllers.left.updateButtonValue('trigger', 1); });
     await t.page.waitForTimeout(100);

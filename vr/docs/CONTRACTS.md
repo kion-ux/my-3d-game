@@ -831,7 +831,8 @@ the placing hand's trigger before gameplay). Also `window.__game.sandbox`.
   SpawnOpts `{count 1..12, team 'enemy'|'player'|'red'|'blue', ai, hp 0.25..5, level 1..10, elite, scale, formation, respawn, par}`.
 - Bookkeeping: `things` (`{batch, entry, kind: 'actor'|'structure'|'pieces'|'pickup'|'other', ref, pos, yaw, opts}`),
   `batches`, `undo() -> bool`, `removeBatch(id) -> n`, `removePointed(origin, dir) -> 'actor'|'batch'|'structure'|'piece'|null`,
-  `clear('enemies'|'allies'|'actors'|'objects'|'debris'|'pickups'|'all') -> n`, `counts()`, `thingOf(ref)`.
+  `clear('enemies'|'allies'|'actors'|'objects'|'debris'|'pickups'|'all', quiet) -> n`, `counts()`, `thingOf(ref)`,
+  `ownsStructure(structureId) -> bool` (a live sandbox batch owns it; worldgen.resetWorld keeps those unless `spawned`).
 - Caps (`tune.js` SBX, `sandbox.tier` 'quest' | 'desktop'): `canPlace(entry, n) -> {n, reason}` (reused object),
   `budget()`. Refusals toast 「これ以上は置けません（…）」.
 - Battle (minimal): `battle` ('setup'|'countdown'|'live'), `startBattle(s)`, `freezeAll(on)`, `spectate(on)`, `toggleBattle()`,

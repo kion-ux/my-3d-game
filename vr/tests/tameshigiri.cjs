@@ -354,6 +354,8 @@ H.run('tameshigiri', async () => {
       }
       // body: a blade cut through the practice body is read on the board (gore hook: the cut is the sever / gore pipeline's)
       if (r.body && r.body.kind === 'body') {
+        // the practice body finishes building asynchronously (avatar parts): give the page real time, as a player walking up
+        for (let i = 0; i < 8; i++) { await t.eval(() => window.__tm.G.step(15, 1 / 60, false)); await new Promise((res) => setTimeout(res, 250)); }
         const b = await t.eval(() => {
           const W = window.__tm, G = W.G, g = W.g, T = W.T;
           const s = W.tame.dojo.sockets[5], a = s.target.actor;
@@ -362,6 +364,8 @@ H.run('tameshigiri', async () => {
           const from = P.clone().add(new T.Vector3(1.4, 0.6, 0));
           let limb = 0, dead = 0;
           g.events.on('tame:body', (e) => { if (e.what === 'limb') limb++; else dead++; });
+          const lp = g.worldgen.layoutPoints;
+          G.teleport(lp.dojo.x + 1.2, lp.dojo.y - 0.1, lp.dojo.z + 0.4, Math.PI / 2); G.look(Math.PI / 2 + 0.08, -0.2); G.step(2, 1 / 60, true);
           // a horizontal cut through the waist, then wait for the respawn (4 s after death)
           W.swing(P, new T.Vector3(0, 0, -1), { from });
           W.step(30);

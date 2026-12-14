@@ -1218,8 +1218,8 @@ Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, 
   (null = setting | seconds | 0 manual), `autoDojo`, `dojoLayout()` -> { sockets, front, board, rack }, `setupDojo()`,
   `setSocket(i, id)`. Spawn-book entries `core:<id>` (cat target, sub tame / shoot). Target ref `kind: 'tameTarget'`.
 - Events: `'tame:judged' { target, result }` (result: id t side blade tilt name label speed hasuji follow clean graze
-  pieces multi multiName score rank angleScore wantedOk spell rope disc streak), `'tame:body' { target, line }`
-  (practice body limb / kill readout), `'tame:respawn' { target }`.
+  pieces multi multiName score rank angleScore wantedOk spell rope disc streak)
+  `'tame:body' { target, actor, what: 'limb' | 'death', limb }` (practice body), `'tame:respawn' { target }`.
 - Judge (`judge.js`, pure): `judgeCut(cut, ringSamples|null, course, out?)`, `classify`, `rankOf`, `multiName`,
   `newRing/ringWrite`, `newStreak/updateStreak/missStreak`, `NAMES`, `RANK_COLORS`. Score = 35 % 刃筋 + 25 % 速さ + 25 %
   角度 + 15 % 抜け (spells: 60 % angle + 40 % clean); a graze (< 4 % volume split) scores 0. Grazes of loose fragments

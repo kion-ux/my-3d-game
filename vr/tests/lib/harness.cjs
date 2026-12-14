@@ -22,7 +22,47 @@ async function server() {
   return sharedServer;
 }
 
+// Machine-wide limit on concurrently running browser suites (optional). Software WebGL uses every core, so many
+// suites at once make the timing-sensitive ones fail. If the directory MF_TEST_SLOTS_DIR (default <tmp>/mf-test-slots)
+// exists, a process takes one of N slots (N = content of <dir>/limit, default 2) before its first browser launch and
+// frees it at exit; the wait is printed. A slot whose owner process is gone is reclaimed. No directory: no limit.
+let slot = null;
+async function acquireSlot() {
+  if (slot !== null) return;
+  const dir = process.env.MF_TEST_SLOTS_DIR || path.join(require('node:os').tmpdir(), 'mf-test-slots');
+  if (!fs.existsSync(dir)) { slot = ''; return; }
+  let limit = 2;
+  try { limit = Math.max(1, parseInt(fs.readFileSync(path.join(dir, 'limit'), 'utf8'), 10) || 2); } catch { /* default */ }
+  const t0 = Date.now();
+  let told = false;
+  for (;;) {
+    for (let i = 0; i < limit; i++) {
+      const d = path.join(dir, `slot${i}`);
+      try {
+        fs.mkdirSync(d);
+        fs.writeFileSync(path.join(d, 'pid'), String(process.pid));
+        slot = d;
+        const free = () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* gone */ } };
+        process.on('exit', free);
+        for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { free(); process.exit(130); });
+        if (told) console.log(`[harness] got a browser slot after ${((Date.now() - t0) / 1000).toFixed(0)} s of waiting (not a test failure)`);
+        return;
+      } catch {
+        let stale = false;
+        try { process.kill(parseInt(fs.readFileSync(path.join(d, 'pid'), 'utf8'), 10), 0); } catch (e) {
+          if (e.code === 'ESRCH') stale = true;
+          else if (e.code === 'ENOENT') { try { stale = Date.now() - fs.statSync(d).mtimeMs > 5000; } catch { /* gone */ } }
+        }
+        if (stale) { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* raced */ } i--; }
+      }
+    }
+    if (!told) { console.log(`[harness] waiting for a free browser slot (${limit} suites may run at once on this machine) ...`); told = true; }
+    await new Promise((r) => setTimeout(r, 1000 + Math.floor((process.pid % 7) * 100)));
+  }
+}
+
 async function start(opts = {}) {
+  await acquireSlot();
   const { url } = await server();
   const browser = await chromium.launch({ args: ARGS });
   const page = await browser.newPage({ viewport: { width: opts.width || 1280, height: opts.height || 720 } });

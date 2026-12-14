@@ -554,11 +554,11 @@ export class Arms {
   _chest(dt) {
     const rig = this.game.rig, L = rig.hands.left, Rh = rig.hands.right;
     if (rig.isXR && !this.game.settings?.seated) {
-      const hy = rig.head.y - rig.dolly.position.y;
+      const hy = (rig.head.y - rig.dolly.position.y) / (rig.worldScale || 1);   // tracking metres (morph view scale out)
       this._maxHead = Math.max(this._maxHead - dt * 0.002, Math.min(2.1, hy), 1.45);
       this.scale += (Math.min(1.15, Math.max(0.9, this._maxHead / 1.62)) - this.scale) * Math.min(1, dt * 2);
     } else this.scale = 1;
-    const k = this.scale;
+    const k = this.scale * (rig.worldScale || 1);           // morph giant / tiny (Rig.setWorldScale): the arms scale too
     _neck.set(0, -0.075 * k, 0.085 * k).applyQuaternion(rig.headQuat).add(rig.head);
     _neck.y -= 0.06 * k;
     _v.addVectors(L.pos, Rh.pos).multiplyScalar(0.5).sub(_neck);
@@ -631,11 +631,18 @@ export class Arms {
 
   /** Place the hand on the attach pose, solve the arm and write every driven bone (world space). */
   _solve(arm, gripPos, gripQuat, dt) {
-    const k = this.scale, sgn = arm.sgn, B = arm.model.bones;
+    const ws = this.game.rig?.worldScale || 1, k = this.scale * ws, sgn = arm.sgn, B = arm.model.bones;
+    // morph view scale: every driven bone carries it (the finger bones are children of the wrist), so the whole arm and
+    // hand grow / shrink with the view instead of a human-size arm floating toward a giant's far hand
+    if (arm.ws !== ws) {
+      arm.ws = ws;
+      for (const b of [B.shoulder, B.upperArm, B.forearm, B.cuff, B.wrist]) if (b) b.scale.setScalar(ws);
+      for (let i = 0; i < arm.twists.length; i++) arm.twists[i].bone.scale.setScalar(ws);
+    }
     // rest space -> world: attach pose x (open-hand alignment blended toward the handle alignment)
     _pa.copy(arm.pA).lerp(arm.pB, arm.gripAlign); _qa.copy(arm.qA).slerp(arm.qB, arm.gripAlign);
     _q.copy(gripQuat).multiply(_qa);
-    _W.copy(arm.wristP).applyQuaternion(_qa).add(_pa).applyQuaternion(gripQuat).add(gripPos);
+    _W.copy(arm.wristP).applyQuaternion(_qa).add(_pa).multiplyScalar(ws).applyQuaternion(gripQuat).add(gripPos);
     _qw.copy(_q).multiply(arm.wristQ);                                    // canonical wrist frame (X lateral, Y dorsal, Z toward the elbow)
     B.wrist.position.copy(_W); B.wrist.quaternion.copy(_qw).multiply(arm.offW);
     if (!arm.hasArm) { arm.fresh = false; return; }

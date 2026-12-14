@@ -925,3 +925,28 @@ Engine hooks: `actor.timeScale` (Actors.update runs `update(dt x k)`, 0 = not up
 `projectile.timeScale` (reset to 1 at spawn), `pieces.history`, `pieces.setTimeFreeze(p, on)` (`p.timeFrozen`; never
 settles into rubble while frozen), `pieces.settle(p)` (dynamic -> static rubble now), `caster.cooldownRate`.
 SpellCaster emits `'spell:cast'` with the payload (spellId, origin, dir, power, extra, owner, caster) for every cast.
+
+## 21. Flexible weapons + imbue (`src/arsenal/lib/flexcore.js` `flex.js` `ropeMesh.js` `imbue.js`) — weapons WB / WF
+All exported from `src/arsenal/lib/index.js` (`imbue` as a namespace). Full guide: header comments of each file.
+- `flexcore.js` (pure, no three): `createFlex(o)`, `createFlexEnv()`, `flexStep(st, ax, ay, az, dt, env)` (fixed
+  sub-steps, rope / rigid / bend constraints, LRA, ground + boxes + capsules, velocity clamp, never adds energy),
+  `flexReset/flexPin/flexUnpin/flexKick/flexSetLength/flexTipSpeed/flexStretch/flexEnergy/flexPathLength`.
+- `chain(o)` archetype (`def.arch = 'chain'`): whips (crack + tip hit), flails, chain wrap + pull, reel. Simulated on
+  every peer from replicated hand poses; hits only where `ctx.authority !== false`. State `ctx.state.flex`
+  { st, tip, tipSpeed, wrap {target, limb, point} | null, tension }. Hooks: onTipHit, onTipPiece, onTouch,
+  crack.onCrack, wrap.onWrap / wrap.onPull, onUpdate, onExecute. Crack is a cast with `extra.crk = 1`.
+  `flexModel(base, spec)` puts a `FlexView` (self-simulated rope, used for remote hands) into the held model.
+- `ropeTether(o)` -> controller T: `T.hook(projOpts)`, `T.spawn(ctx, {proj} | {point, piece, target})` (inside execute),
+  `T.update(ctx, dt)` (yank = pull light piece / combatant, zip the player to heavy or static ends),
+  `T.list/count/cut/cutAll/zip/zipping`. Entities carry `spec.isTether`; at most 8 ropes in the world, all drawn by one
+  `RopeBatch` (1 draw call). Named `ropeTether` because `tether` is the spell helper of section 20.
+- `ropeTube(o)` / `RopeBatch` / `ropeMaterial()`: CPU-deformed tube meshes (styles braid / links / twist / plain).
+- `imbue`: `ctx.state.imbue = { el, n, until, src }`. `imbue.set(ctx, el, n, {life, src, sync})`, `give`, `get`, `el`,
+  `clear`, `spend`, `hit(ctx, target, point, dir, {k}) -> damage multiplier` (+ element riders: fire burn, frost freeze,
+  storm chain, wind / void / water / earth shove or pull, nature root, rift / light / arcane bonus), `absorbNear(ctx, a,
+  b, r, flatN)` (blade flat catches projectiles), `touchSpell(ctx, a, b)` (other hand's spell commits into the weapon),
+  `wardAbsorb(ward, accept, onAbsorb)`, `fx`, `onExecute`. ELEMENTS: fire frost storm wind void light earth water
+  nature arcane rift.
+- `projectiles.absorb(p, by) -> info` (REUSED { el, def, power, damage, type, style, color, pos }): removes the
+  projectile without exploding or damaging, emits `'projectile:absorb'` { p, by, el }. Wards with
+  `ward.absorbs(p) -> bool` absorb instead of blocking; then `ward.onAbsorb(p, info, point)` is called.

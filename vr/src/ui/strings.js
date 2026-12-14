@@ -100,6 +100,14 @@ export const S = {
     battleStart: 'はじめ！', frozenAll: 'AIを止めました', resumedAll: 'AIを動かしました', spectateOn: '観戦中：敵に狙われません', spectateOff: '観戦をやめました',
     offline: 'サンドボックス道具はオンラインでは使えません',
   },
+  // transformation magic (src/arsenal/lib/morph.js): refusals, revert hints, HUD form bar
+  morph: {
+    refuseRoom: 'ここでは大きくなれない', refuseAlready: 'すでに変身している', refuseSlot: 'これ以上呼び出せない',
+    refuseDead: '今は変身できない', refuseUnknown: 'この変身は使えない',
+    hintVR: '両手で顔を覆うと元に戻る', hintPC: 'Rキーで元に戻る',
+    active: '変身中：', ended: '元の姿に戻った', broken: '変身が解けた',
+    comfort: '変身の画面フェード', comfortFade: 'フェード', comfortNone: 'なし', fpBody: '変身中に獣の手足を表示',
+  },
 };
 
 /** Kinds of arsenal entries (tab order) with Japanese labels. */

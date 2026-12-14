@@ -10,3 +10,4 @@ export * from './items.js';     // potion / bomb / scroll / rune / charm / chann
 export * from './flight.js';    // free flight of the local player (flightStep ...) + bodyFrame (back / seat anchors)
 export { Buffs } from './buffs.js';
 export { Entities, GLOBAL_CAP } from './entities.js';
+export * as morph from './morph.js';   // transformation forms: registerForm / begin / end / absorb / curse ... (CONTRACTS §Morph)

@@ -128,5 +128,7 @@ export const DEFAULT_SETTINGS = {
   goreSeen: false,         // the one-time gore notice was confirmed
   dismember: 'full',       // LEGACY mirror of gore (written by game.gore): 'full' | 'magic' | 'off'
   avatar: null,            // avatar customisation { preset, colors } (null = default)
+  morphComfort: 'fade',    // 'fade' | 'none': tinted view fade while a transformation scales the view (morph.js)
+  morphFpBody: true,       // show the creature's limbs in first person while transformed (body forms)
   sandboxMap: 'village',   // map the sandbox starts on ('village' | 'arena' | mod layout id; the last one used)
 };

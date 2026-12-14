@@ -17,6 +17,7 @@
 // Events: 'morph:begin' {who, id, scale}  'morph:end' {who, id, reason}  'morph:hit' {who, amount, type, hp}
 //         'morph:refuse' {who, id, reason}
 // =====================================================================================================
+import { S } from '../../ui/strings.js';
 
 const FORMS = new Map();
 const ID_RE = /^[a-z0-9_]{1,24}$/;
@@ -136,8 +137,10 @@ function wire(game) {
 
 function emit(game, name, payload) { try { game.events?.emit?.(name, payload); } catch (e) { game.reportError?.(`morph ${name}`, e); } }
 
-function refuse(who, st, id, reason) {
+const REFUSE_TEXT = { room: 'refuseRoom', already: 'refuseAlready', slot: 'refuseSlot', dead: 'refuseDead', unknown: 'refuseUnknown' };
+function refuse(who, st, id, reason, quiet) {
   st.lastRefusal = reason;
+  if (who.isLocal && !quiet) { try { who.game.ui?.toast?.(S.morph[REFUSE_TEXT[reason]] || reason, 2); } catch (e) { /* ui optional */ } }
   emit(who.game, 'morph:refuse', { who, id, reason });
   return null;
 }
@@ -157,6 +160,7 @@ export function eyeFor(def, s) {
 }
 
 const _spot = { x: 0, y: 0, z: 0 };
+const _hinted = new WeakSet();
 
 /**
  * Transform `who` into form `id`. opts: { scale, duration, hp, source, silent }. Returns the MorphState or null.
@@ -170,16 +174,16 @@ export function begin(who, id, opts = {}) {
   const st = who.morph || (who.morph = createState());
   st.lastRefusal = null;
   const def = typeof id === 'object' && id ? FORMS.get(id.id) || null : FORMS.get(id) || null;
-  if (!def) return refuse(who, st, id, 'unknown');
-  if (st.def) return refuse(who, st, def.id, 'already');
-  if (who.alive === false) return refuse(who, st, def.id, 'dead');
+  if (!def) return refuse(who, st, id, 'unknown', opts.quiet);
+  if (st.def) return refuse(who, st, def.id, 'already', opts.quiet);
+  if (who.alive === false) return refuse(who, st, def.id, 'dead', opts.quiet);
   const s = clamp(opts.scale === undefined ? def.view.scale : +opts.scale || 1, SCALE_MIN, SCALE_MAX);
   const cap = capsuleFor(def, s);
   // room for the new capsule (growing): a free spot nearby or refuse
   let moveTo = null;
   if (typeof who.findBodySpot === 'function' && (cap.r > who.radius + 1e-3 || cap.h > who.height + 1e-3)) {
     moveTo = who.findBodySpot(cap.r, cap.h, _spot);
-    if (!moveTo) return refuse(who, st, def.id, 'room');
+    if (!moveTo) return refuse(who, st, def.id, 'room', opts.quiet);
   }
   // body actor (creature forms)
   let body = null;
@@ -187,10 +191,10 @@ export function begin(who, id, opts = {}) {
     try {
       body = game.actors.spawn(def.body.type, who.position, {
         team: who.team, summoner: who, yaw: game.rig && who.isLocal ? game.rig.headYaw : (who.yaw || 0),
-        scale: (def.body.scale || 1) * (s / def.view.scale), morphHost: who, instant: true,
+        scale: (def.body.scale || 1) * (s / def.view.scale), morphHost: who, instant: true, life: 0,
       });
     } catch (e) { game.reportError?.('morph body spawn', e); body = null; }
-    if (!body) return refuse(who, st, def.id, 'slot');
+    if (!body) return refuse(who, st, def.id, 'slot', opts.quiet);
     attachBody(body, who);
   }
   // commit
@@ -212,6 +216,11 @@ export function begin(who, id, opts = {}) {
     comfort(game, def, opts.silent);
     if (!def.canCast) suspendHands(game, st);
     try { game.net?.setExtra?.('mf', def.id); game.net?.setExtra?.('sc', s === 1 ? null : Math.round(s * 1000) / 1000); } catch (e) { /* offline */ }
+    // the revert rule once per session (first transformation)
+    if (!_hinted.has(game) && !opts.quiet && def.id !== '_scale') {
+      _hinted.add(game);
+      try { game.ui?.toast?.(rig && rig.isXR ? S.morph.hintVR : S.morph.hintPC, 3.5); } catch (e) { /* ui optional */ }
+    }
   }
   try { def.onBegin?.(st, who); } catch (e) { game.reportError?.(`morph ${def.id}.onBegin`, e); }
   emit(game, 'morph:begin', { who, id: def.id, scale: s });
@@ -289,6 +298,7 @@ export function end(who, reason = 'revert') {
     if (!instant && !dead) comfort(game, def, false);
     resumeHands(game, st);
     try { game.net?.setExtra?.('mf', null); game.net?.setExtra?.('sc', null); } catch (e) { /* offline */ }
+    if ((reason === 'hp' || reason === 'timeout') && def.id !== '_scale') { try { game.ui?.toast?.(reason === 'hp' ? S.morph.broken : S.morph.ended, 1.6); } catch (e) { /* ui optional */ } }
   }
   st.def = null; st.id = null; st.scale = 1; st.hp = st.maxHp = 0; st.lastEnd = reason;
   try { def.onEnd?.(st, who, reason); } catch (e) { game.reportError?.(`morph ${def.id}.onEnd`, e); }
@@ -452,7 +462,7 @@ export function curse(target, formId, t, owner = null) {
   const list = timedList(game);
   if (list.length >= 12) return false;
   let critter = null;
-  try { critter = game.actors?.spawn?.(def.body.type, target.position, { team: 'neutral', life: t + 0.5, cursedOf: target, scale: def.body.scale || 1 }); } catch (e) { critter = null; }
+  try { critter = game.actors?.spawn?.(def.body.type, target.position, { team: 'neutral', life: t + 0.5, cursedOf: target, scale: def.body.scale || 1, instant: true }); } catch (e) { critter = null; }
   if (!critter) return false;
   target.aiPaused = true;
   if (typeof target.setHidden === 'function') target.setHidden(true); else target.hidden = true;
@@ -502,13 +512,15 @@ export function petrify(target, rate, owner = null) {
   let r = null;
   for (const x of list) if (x.kind === 'stone' && x.target === target) { r = x; break; }
   if (!r) { if (list.length >= 24) return target.stone || 0; r = { kind: 'stone', target, owner, t: 0, fresh: 0, locked: false }; list.push(r); }
-  target.stone = clamp((target.stone || 0) + rate, 0, 1);
   r.fresh = 0.6;
+  // actors (Actor.setStone / addStone, CONTRACTS 11.1) own the look, aiPaused and the stone damage table at level 1
+  if (typeof target.addStone === 'function') target.addStone(rate, owner);
+  else target.stone = clamp((target.stone || 0) + rate, 0, 1);
   if (target.stone >= 1 && !r.locked) {
     r.locked = true;
     if (isPlayer(game, target)) { r.t = 3; if (target.status) target.status.frozen = Math.max(target.status.frozen || 0, 3); }
-    else { r.t = 6; target.aiPaused = true; if (typeof target.setStone === 'function') target.setStone(1); }
-  } else if (typeof target.setStone === 'function') target.setStone(target.stone);
+    else { r.t = 6; if (typeof target.setStone !== 'function') target.aiPaused = true; }
+  }
   return target.stone;
 }
 
@@ -528,9 +540,8 @@ function finishTimed(game, r, why) {
     } else if (r.kind === 'scale') {
       if (tg.alive !== false && typeof tg.setScale === 'function') tg.setScale(r.prev);
     } else if (r.kind === 'stone') {
-      tg.stone = 0;
-      if (!isPlayer(game, tg)) tg.aiPaused = false;
-      if (typeof tg.setStone === 'function') tg.setStone(0);
+      if (typeof tg.setStone === 'function') tg.setStone(0, r.owner);          // restores aiPaused as it was
+      else { tg.stone = 0; if (!isPlayer(game, tg)) tg.aiPaused = false; }
     }
   } catch (e) { game.reportError?.(`morph ${r.kind} end`, e); }
 }
@@ -544,7 +555,11 @@ export function tick(game, dt) {
     let done = false;
     if (r.kind === 'stone' && !r.locked) {
       r.fresh -= dt;
-      if (r.fresh <= 0) { tg.stone = Math.max(0, (tg.stone || 0) - 0.25 * dt); if (typeof tg.setStone === 'function') tg.setStone(tg.stone); done = tg.stone <= 0; }
+      if (r.fresh <= 0) {
+        const lv = Math.max(0, (tg.stone || 0) - 0.25 * dt);
+        if (typeof tg.setStone === 'function') tg.setStone(lv, r.owner); else tg.stone = lv;
+        done = lv <= 0;
+      }
     } else {
       r.t -= dt;
       done = r.t <= 0 || (r.kind === 'curse' && r.critter && r.critter.alive === false);

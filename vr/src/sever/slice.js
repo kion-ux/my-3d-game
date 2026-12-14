@@ -24,6 +24,7 @@
 //                   rim (model units) in its normal LENGTH: |normal| = 2 + distance (2 on the rim; plain caps keep
 //                   length 1); cap shaders read it for skin / fat rings. Recuts keep the encoded length
 //                   (interpolated, not renormalised),
+//       capRoles[g] = 'inner' (nested closed meshes inside the body: bones, organs; gore G3): see INNER below,
 //  4. COMPONENTS: union-find over the output vertices of each side (triangle edges + position welds + shared cap
 //     points), so e.g. two legs below a waist cut become two pieces; tiny closed inner parts (eyes, teeth) are merged
 //     into the component that encloses their bounds (opts.mergeContained, default true),
@@ -36,6 +37,23 @@
 //   Component = { side (+1|-1), positions, normals, uvs, parts, indices (Uint32Array), groups, volume,
 //                 centroid [x,y,z], min [x,y,z], max [x,y,z], hullPoints Float32Array, verts, tris, capTris }
 // When the plane misses the mesh, one side is empty and the other holds the (component-split) whole mesh.
+//
+// INNER (opts.capRoles[g] === 'inner'; nothing below happens when no role is 'inner', the output is then byte-identical):
+//  - a cut loop made only of 'inner' edges is an INNER loop; its element = opts.elementOf[v] (per input vertex,
+//    default 0) and its tissue tag = opts.innerTag[element] when given, else floor(uv.x) of the cut edge's vertex,
+//  - inner loops never take part in the body rules (fillHoles coverage, 'shell' coverage, body hole owners) and nest
+//    only with inner loops of the SAME element: a hollow shell (cranium: outer + reversed inner surface) keeps its hole
+//    => ring cap; another element inside it (brain) gets its own disc cap. Holes of inner loops are never filled,
+//  - inner caps: no Steiner points below STEINER_LOOP loop points; same cap material as body caps; the tag is encoded in
+//    the cap normal LENGTH: |n| = 2 + d + 2 * (1 + tag), d = min(0.999, rimDist / 0.05) (body caps keep 2 + rimDist,
+//    decode t = floor((|n| - 2) / 2): 0 body, 1 + tissue inner); cap triangles flagged as inner caps,
+//  - the inner cap AND the inner element's rim vertices are moved by opts.innerOffset (default 0.4 mm) along the cap
+//    normal (out of the piece), so the inner cap wins the depth test against the coplanar flesh cap and stays closed,
+//  - stray loops: an inner loop whose centre lies inside no body loop of the plane (a rigid bone end poking through a
+//    bent joint) gets no cap and its component is dropped (res.stray counts them); only when the plane cut a body loop,
+//  - components made only of inner triangles (+ their caps) get comp.inner = true, comp.elements (sorted unique element
+//    ids), comp.elementOf (Uint16Array per output vertex) and are never merged by mergeContained, nor used as a merge
+//    target; body components get comp.inner = false. res.caps = { tags, elements, tris } per capped loop (debug).
 import earcut from 'three/src/extras/lib/earcut.js';
 
 // ------------------------------------------------------------------ growable scratch buffers (reused across calls)
@@ -58,31 +76,32 @@ class Side {
     this.part = new Buf(Uint8Array, 4096);
     this.weld = new Buf(Int32Array, 4096);     // weld id of the vertex (original vertices), or -1
     this.cap = new Buf(Int32Array, 4096);      // cap point id (cut vertices), or -1
+    this.elem = new Buf(Uint16Array, 4096);    // inner element id per vertex (0 when no 'inner' role is used)
     this.idx = new Buf(Uint32Array, 3 * 8192);
     this.mat = new Buf(Uint16Array, 8192);     // material per triangle
     this.capFlag = new Buf(Uint8Array, 8192);  // 1 = cap triangle
     this.vcount = 0; this.tcount = 0;
   }
   reset() {
-    this.pos.reset(); this.nrm.reset(); this.uv.reset(); this.part.reset(); this.weld.reset(); this.cap.reset();
+    this.pos.reset(); this.nrm.reset(); this.uv.reset(); this.part.reset(); this.weld.reset(); this.cap.reset(); this.elem.reset();
     this.idx.reset(); this.mat.reset(); this.capFlag.reset(); this.vcount = 0; this.tcount = 0;
   }
-  addVertex(x, y, z, nx, ny, nz, u, v, part, weld, cap) {
-    if (this.vcount >= this.part.a.length) { this.pos.ensure(3); this.nrm.ensure(3); this.uv.ensure(2); this.part.ensure(1); this.weld.ensure(1); this.cap.ensure(1); }
+  addVertex(x, y, z, nx, ny, nz, u, v, part, weld, cap, el = 0) {
+    if (this.vcount >= this.part.a.length) { this.pos.ensure(3); this.nrm.ensure(3); this.uv.ensure(2); this.part.ensure(1); this.weld.ensure(1); this.cap.ensure(1); this.elem.ensure(1); }
     const p = this.pos.a, n = this.nrm.a, t = this.uv.a, i = this.vcount;
     p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
     n[i * 3] = nx; n[i * 3 + 1] = ny; n[i * 3 + 2] = nz;
     t[i * 2] = u; t[i * 2 + 1] = v;
-    this.part.a[i] = part; this.weld.a[i] = weld; this.cap.a[i] = cap;
+    this.part.a[i] = part; this.weld.a[i] = weld; this.cap.a[i] = cap; this.elem.a[i] = el;
     const c = ++this.vcount;
-    this.pos.n = c * 3; this.nrm.n = c * 3; this.uv.n = c * 2; this.part.n = c; this.weld.n = c; this.cap.n = c;
+    this.pos.n = c * 3; this.nrm.n = c * 3; this.uv.n = c * 2; this.part.n = c; this.weld.n = c; this.cap.n = c; this.elem.n = c;
     return i;
   }
   addTri(a, b, c, mat, isCap) {
     if (this.tcount >= this.mat.a.length) { this.idx.ensure(3); this.mat.ensure(1); this.capFlag.ensure(1); }
     const I = this.idx.a, k = this.tcount * 3;
     I[k] = a; I[k + 1] = b; I[k + 2] = c;
-    this.mat.a[this.tcount] = mat; this.capFlag.a[this.tcount] = isCap ? 1 : 0;
+    this.mat.a[this.tcount] = mat; this.capFlag.a[this.tcount] = isCap ? (isCap === 2 ? 2 : 1) : 0;   // 2 = inner cap
     const t = ++this.tcount;
     this.idx.n = t * 3; this.mat.n = t; this.capFlag.n = t;
   }
@@ -152,8 +171,10 @@ const DIRS = (() => {   // 26 directions (cube faces, edges, corners) for hull p
 
 /**
  * Slice `mesh` by `plane`. opts: { weld (m, default 1e-5), minVolume (1e-7), capMaterial, capUVScale (1 = rim at |uv| 1),
- * mergeContained (true), sides ('both'|'pos'|'neg'), capRoles ([materialIndex] -> 'shell'|'none'), fillHoles, capDist,
- * debugLoops (an array that receives { mat, area, n, open, hole } per cut loop) }
+ * mergeContained (true), sides ('both'|'pos'|'neg'), capRoles ([materialIndex] -> 'shell'|'none'|'inner'), fillHoles, capDist,
+ * debugLoops (an array that receives { mat, area, n, open, hole } per cut loop; + inner, elem, tag, stray with 'inner'),
+ * elementOf (Uint16Array per input vertex: inner element id), innerTag ([element] -> tissue tag; default floor(uv.x)),
+ * innerOffset (m, default 4e-4) }
  */
 export function sliceMesh(mesh, plane, opts = {}) {
   const t0 = now();
@@ -175,6 +196,11 @@ export function sliceMesh(mesh, plane, opts = {}) {
     }
   } else _triMat.fill(0, 0, T);
   const capMat = opts.capMaterial ?? (maxMat + 1);
+  // ---- 'inner' role (nested anatomy): per-material flag table, only allocated when some group uses it
+  let innerMat = null;
+  const roles0 = opts.capRoles;
+  if (roles0) for (let m = 0; m < roles0.length; m++) if (roles0[m] === 'inner') { if (!innerMat) innerMat = new Uint8Array(Math.max(roles0.length, maxMat + 1)); innerMat[m] = 1; }
+  const EL = innerMat ? (opts.elementOf || null) : null, ITAG = innerMat ? (opts.innerTag || null) : null;
   // ---- classify
   if (_dist.length < n) { _dist = new Float64Array(n * 1.5 | 0); _map = new Int32Array(n * 1.5 | 0); _mapN = new Int32Array(n * 1.5 | 0); }
   const D = _dist;
@@ -198,17 +224,22 @@ export function sliceMesh(mesh, plane, opts = {}) {
   const edgeMap = new Map();     // edge key -> intersection slot (index into eP / eN arrays)
   const eP = [], eN = [], eC = [];
   const segA = [], segB = [], segM = [];    // directed cap segments of the POSITIVE side (cap point ids, source material)
+  const segE = innerMat ? [] : null, segT = innerMat ? [] : null;   // 'inner': element id / tissue tag per segment (-1 body)
+  const segInfo = (m, v) => {
+    if (innerMat[m]) { const e = EL ? EL[v] : 0; segE.push(e); segT.push(ITAG ? (ITAG[e] | 0) : (UV ? Math.floor(UV[v * 2]) : 0)); }
+    else { segE.push(-1); segT.push(-1); }
+  };
 
   const vP = (i) => {           // original vertex i on the positive side
     let o = _map[i];
     if (o < 0) o = _map[i] = SP.addVertex(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N ? N[i * 3] : 0, N ? N[i * 3 + 1] : 1, N ? N[i * 3 + 2] : 0,
-      UV ? UV[i * 2] : 0, UV ? UV[i * 2 + 1] : 0, PARTS ? PARTS[i] : 0, W[i], -1);
+      UV ? UV[i * 2] : 0, UV ? UV[i * 2 + 1] : 0, PARTS ? PARTS[i] : 0, W[i], -1, EL ? EL[i] : 0);
     return o;
   };
   const vN = (i) => {
     let o = _mapN[i];
     if (o < 0) o = _mapN[i] = SN.addVertex(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N ? N[i * 3] : 0, N ? N[i * 3 + 1] : 1, N ? N[i * 3 + 2] : 0,
-      UV ? UV[i * 2] : 0, UV ? UV[i * 2 + 1] : 0, PARTS ? PARTS[i] : 0, W[i], -1);
+      UV ? UV[i * 2] : 0, UV ? UV[i * 2 + 1] : 0, PARTS ? PARTS[i] : 0, W[i], -1, EL ? EL[i] : 0);
     return o;
   };
   // intersection on edge (p positive, q negative): returns slot index; both sides get a vertex
@@ -229,8 +260,9 @@ export function sliceMesh(mesh, plane, opts = {}) {
     const part = PARTS ? PARTS[p] : 0;
     const c = CP.id(x, y, z, part);
     s = eP.length;
-    eP.push(SP.addVertex(x, y, z, fx, fy, fz, u, v, part, -1, c));
-    eN.push(SN.addVertex(x, y, z, fx, fy, fz, u, v, part, -1, c));
+    const el = EL ? EL[p] : 0;
+    eP.push(SP.addVertex(x, y, z, fx, fy, fz, u, v, part, -1, c, el));
+    eN.push(SN.addVertex(x, y, z, fx, fy, fz, u, v, part, -1, c, el));
     eC.push(c);
     edgeMap.set(key, s);
     return s;
@@ -254,14 +286,14 @@ export function sliceMesh(mesh, plane, opts = {}) {
         SP.addTri(vP(x), eP[s1], eP[s2], m, false);
         SN.addTri(eN[s1], vN(y), vN(z), m, false);
         SN.addTri(eN[s1], vN(z), eN[s2], m, false);
-        if (eC[s1] !== eC[s2]) { segA.push(eC[s2]); segB.push(eC[s1]); segM.push(m); }
+        if (eC[s1] !== eC[s2]) { segA.push(eC[s2]); segB.push(eC[s1]); segM.push(m); if (innerMat) segInfo(m, x); }
       } else {
         // x negative, y & z positive
         const s1 = cross(y, x), s2 = cross(z, x);
         SN.addTri(vN(x), eN[s1], eN[s2], m, false);
         SP.addTri(eP[s1], vP(y), vP(z), m, false);
         SP.addTri(eP[s1], vP(z), eP[s2], m, false);
-        if (eC[s1] !== eC[s2]) { segA.push(eC[s1]); segB.push(eC[s2]); segM.push(m); }
+        if (eC[s1] !== eC[s2]) { segA.push(eC[s1]); segB.push(eC[s2]); segM.push(m); if (innerMat) segInfo(m, x); }
       }
     }
   } else {
@@ -270,18 +302,31 @@ export function sliceMesh(mesh, plane, opts = {}) {
   }
 
   // ---- caps
-  let loopsN = 0, capTris = 0;
+  let loopsN = 0, capTris = 0, inn = null;
+  if (innerMat) inn = { mat: innerMat, segE, segT, capPt: null, stray: null, nStray: 0, tags: [], elements: [], tris: [] };
   if (segA.length >= 3) {
-    const r = buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, opts.capUVScale ?? 1, opts);
+    const r = buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, opts.capUVScale ?? 1, opts, inn);
     loopsN = r.loops; capTris = r.tris;
+  }
+  // inner caps + the inner rims: moved out of the piece along the cap normal (depth win over the flesh cap, stays closed)
+  if (inn && inn.capPt) {
+    const off = opts.innerOffset ?? 4e-4, cp = inn.capPt, L = cp.length;
+    for (const [S, sg] of [[SP, -1], [SN, 1]]) {
+      const Cp = S.cap.a, Pp = S.pos.a;
+      for (let i = 0; i < S.vcount; i++) {
+        const c = Cp[i];
+        if (c >= 0 && c < L && cp[c]) { Pp[i * 3] += sg * nx * off; Pp[i * 3 + 1] += sg * ny * off; Pp[i * 3 + 2] += sg * nz * off; }
+      }
+    }
   }
   // ---- components
   const res = { pos: [], neg: [], rejected: 0, loops: loopsN, capTris, ms: 0 };
+  if (inn) { res.stray = inn.nStray; res.caps = { tags: inn.tags, elements: inn.elements, tris: inn.tris }; }
   const minVol = opts.minVolume ?? 1e-7;
   const merge = opts.mergeContained !== false;
   const want = opts.sides || 'both';
-  if (want !== 'neg') splitComponents(SP, +1, res.pos, res, minVol, merge, mesh._weldCount, CP.n);
-  if (want !== 'pos') splitComponents(SN, -1, res.neg, res, minVol, merge, mesh._weldCount, CP.n);
+  if (want !== 'neg') splitComponents(SP, +1, res.pos, res, minVol, merge, mesh._weldCount, CP.n, inn);
+  if (want !== 'pos') splitComponents(SN, -1, res.neg, res, minVol, merge, mesh._weldCount, CP.n, inn);
   res.ms = now() - t0;
   return res;
 }
@@ -291,7 +336,9 @@ function now() { return (typeof performance !== 'undefined' ? performance : Date
 // ------------------------------------------------------------------ caps
 const STEINER_LOOP = 24, STEINER_RING = 48, STEINER_ALL = 320;   // cap Steiner points (opts.capDist): grid / inset ring per loop, per cut
 
-function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
+let _capK = 1;   // cap triangle flag for addTri: 1 = body cap, 2 = inner cap ('inner' role)
+
+function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts, inn) {
   const M = CP.n;
   const roles = opts.capRoles || null, fill = !!opts.fillHoles, dist = !!opts.capDist;
   // outgoing segment lists per cap point (chained through `nextSeg`)
@@ -317,13 +364,14 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
     if (used[s0]) continue;
     const loop = [segA[s0]];
     used[s0] = 1;
-    let cur = segB[s0], guard = 0, closed = false;
+    let cur = segB[s0], guard = 0, closed = false, allInner = inn ? inn.segE[s0] >= 0 : false;
     while (guard++ < segA.length + 2) {
       if (cur === loop[0]) { closed = true; break; }
       let s = head[cur];
       while (s >= 0 && used[s]) s = nextSeg[s];
       if (s < 0) break;
       used[s] = 1; loop.push(cur); cur = segB[s];
+      if (allInner && inn.segE[s] < 0) allInner = false;
     }
     if (!closed) {
       // open chain (open mesh / non-manifold input): close it only when the gap is small relative to its size
@@ -338,7 +386,9 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
     let area = 0;
     for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) area += U[loop[j]] * V[loop[i]] - U[loop[i]] * V[loop[j]];
     if (roles && roles[segM[s0]] === 'none') continue;          // thin cards (hair): never capped
-    loops.push({ pts: loop, area: area * 0.5, mat: segM[s0], open: false, owner: null });
+    const L = { pts: loop, area: area * 0.5, mat: segM[s0], open: false, owner: null };
+    if (inn) { L.inner = allInner; L.elem = allInner ? inn.segE[s0] : -1; L.tag = allInner ? inn.segT[s0] : -1; L.stray = false; }
+    loops.push(L);
   }
   // outer (CCW, area > 0) / holes (CW). Holes go to the smallest containing outer loop.
   const outers = loops.filter((L) => L.area > 0).sort((a, b) => a.area - b.area);
@@ -346,8 +396,32 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
   for (const o of outers) o.holes = [];
   for (const h of holes) {
     const p = h.pts[0];
+    if (inn && h.inner) {
+      // inner holes (hollow shells) belong to the smallest inner outer loop of the SAME element and are never filled
+      for (const o of outers) if (o.inner && o.elem === h.elem && pointInLoop(U[p], V[p], o.pts, U, V)) { o.holes.push(h); h.owner = o; break; }
+      continue;
+    }
     // fillHoles: pockets (mouth cavity) are filled, not cut out
-    for (const o of outers) if (pointInLoop(U[p], V[p], o.pts, U, V)) { if (!fill) o.holes.push(h); h.owner = o; break; }
+    for (const o of outers) if (!o.inner && pointInLoop(U[p], V[p], o.pts, U, V)) { if (!fill) o.holes.push(h); h.owner = o; break; }
+  }
+  // stray inner loops: centre inside no body loop of this plane (only judged when the plane cut a body loop)
+  if (inn) {
+    let bodyN = 0;
+    for (const o of outers) if (!o.inner) bodyN++;
+    if (bodyN) {
+      for (const L of loops) {
+        if (!L.inner || (L.area < 0 && L.owner)) continue;
+        let mu = 0, mv = 0; for (const p of L.pts) { mu += U[p]; mv += V[p]; } mu /= L.pts.length; mv /= L.pts.length;
+        let ok = false;
+        for (const o of outers) if (!o.inner && (pointInLoop(mu, mv, o.pts, U, V) || pointInLoop(U[L.pts[0]], V[L.pts[0]], o.pts, U, V))) { ok = true; break; }
+        if (!ok) { L.stray = true; L.open = true; if (L.area < 0) L.owner = L; inn.nStray++; }
+      }
+      for (const L of loops) if (L.inner && L.area < 0 && L.owner && L.owner !== L && L.owner.stray) L.stray = true;
+      for (const L of loops) if (L.stray) {
+        if (!inn.stray) inn.stray = new Uint8Array(M);
+        for (const p of L.pts) inn.stray[p] = 1;
+      }
+    }
   }
   // garments around a cut body part stay open (a sleeve around the arm: body loops inside cover >= 10 % of it),
   // garments that ARE the surface (skin removed under them; other garment layers inside) get a cap
@@ -356,7 +430,7 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
       if (roles[o.mat] !== 'shell') continue;
       let inner = 0;
       for (const k of outers) {
-        if (k !== o && k.area < o.area && roles[k.mat] !== 'shell' && insideFrac(k.pts, o.pts, U, V) >= 0.9) inner += k.area;
+        if (k !== o && !k.inner && k.area < o.area && roles[k.mat] !== 'shell' && insideFrac(k.pts, o.pts, U, V) >= 0.9) inner += k.area;
       }
       if (inner >= 0.1 * o.area) o.open = true;
     }
@@ -364,8 +438,8 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
   // filled pockets: a loop inside another capped loop (tongue inside the filled mouth) is covered by it
   if (fill) {
     for (const o of outers) {
-      if (o.open) continue;
-      for (const k of outers) if (k !== o && !k.open && k.area > o.area && insideFrac(o.pts, k.pts, U, V) >= 0.9) { o.open = true; break; }
+      if (o.open || o.inner) continue;
+      for (const k of outers) if (k !== o && !k.open && !k.inner && k.area > o.area && insideFrac(o.pts, k.pts, U, V) >= 0.9) { o.open = true; break; }
     }
   }
   // Cap vertices: one per cap point and side (positive normal -n, negative normal +n), created lazily.
@@ -389,15 +463,20 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
     }
     let r = 1e-6; for (const p of pts) r = Math.max(r, Math.hypot(U[p] - cu, V[p] - cv)); ir = uvScale / r;
   };
+  // inner loops: tag (tissue) and element of the loop being capped (-1 / 0 for body loops)
+  let tagS = -1, elS = 0;
+  const capLen = (i) => (tagS >= 0 ? 2 + 2 * (1 + tagS) + Math.min(0.999, (E ? E[i] : 0) / 0.05) : (E ? 2 + E[i] : 1));
   const cvP = (i) => {
     if (capP[i] >= 0) return capP[i];
-    const s = E ? 2 + E[i] : 1;
-    return (capP[i] = SP.addVertex(CP.x[i], CP.y[i], CP.z[i], -nx * s, -ny * s, -nz * s, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
+    if (_capK === 2) inn.capPt[i] = 1;
+    const s = capLen(i);
+    return (capP[i] = SP.addVertex(CP.x[i], CP.y[i], CP.z[i], -nx * s, -ny * s, -nz * s, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i, elS));
   };
   const cvN = (i) => {
     if (capN[i] >= 0) return capN[i];
-    const s = E ? 2 + E[i] : 1;
-    return (capN[i] = SN.addVertex(CP.x[i], CP.y[i], CP.z[i], nx * s, ny * s, nz * s, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i));
+    if (_capK === 2) inn.capPt[i] = 1;
+    const s = capLen(i);
+    return (capN[i] = SN.addVertex(CP.x[i], CP.y[i], CP.z[i], nx * s, ny * s, nz * s, (U[i] - cu) * ir, (V[i] - cv) * ir, CP.part[i], -1, i, elS));
   };
   // Steiner points of an outer loop (capDist), single-point "holes" for earcut, each with its distance to the rim
   // (outer + hole edges): an inset ring at depth `dIn` along the rim (so the rim band interpolates 0 -> dIn and the
@@ -406,6 +485,7 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
   const ox = -nx * pd, oy = -ny * pd, oz = -nz * pd;          // plane origin (u, v) = (0, 0)
   const addSteiner = (o, ids, holeIdx) => {
     if (!E || steinerLeft <= 0) return;
+    if (o.inner && o.pts.length < STEINER_LOOP) return;          // small inner loops (every anatomy loop): plain earcut
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
     for (const p of o.pts) { u0 = Math.min(u0, U[p]); u1 = Math.max(u1, U[p]); v0 = Math.min(v0, V[p]); v1 = Math.max(v1, V[p]); }
     const h = Math.max(Math.sqrt(o.area / 18), 1e-4);
@@ -452,9 +532,22 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
     // orient CCW in (u,v) (= normal -n for the positive cap)
     const cr = (U[b] - U[a]) * (V[c] - V[a]) - (V[b] - V[a]) * (U[c] - U[a]);
     if (cr < 0) { const t = b; b = c; c = t; }
-    SP.addTri(cvP(a), cvP(b), cvP(c), capMat, true);
-    SN.addTri(cvN(a), cvN(c), cvN(b), capMat, true);
+    SP.addTri(cvP(a), cvP(b), cvP(c), capMat, _capK);
+    SN.addTri(cvN(a), cvN(c), cvN(b), capMat, _capK);
     tris++;
+  };
+  // inner loop bookkeeping: tag / element for the cap vertices, cap points to offset, debug record
+  const beginLoop = (L) => {
+    if (!inn) return;
+    if (L.inner) {
+      tagS = L.tag; elS = L.elem; _capK = 2;
+      if (!inn.capPt) inn.capPt = new Uint8Array(M + EXTRA);
+    } else { tagS = -1; elS = 0; _capK = 1; }
+  };
+  const endLoop = (L, t0) => {
+    if (!inn) return;
+    inn.tags.push(L.inner ? 1 + L.tag : 0); inn.elements.push(L.inner ? L.elem : -1); inn.tris.push(tris - t0);
+    tagS = -1; elS = 0; _capK = 1;
   };
   const tri2 = (ids, holeIdx, steiner) => {
     const flat = new Float64Array(ids.length * 2);
@@ -471,6 +564,8 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
   for (const o of outers) {
     if (o.open) continue;
     setLoop(o.pts);
+    const t0 = tris;
+    beginLoop(o);
     let ids = o.pts.slice();
     let holeIdx = [];
     for (const h of o.holes) { holeIdx.push(ids.length); for (const p of h.pts) ids.push(p); }
@@ -484,14 +579,19 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts) {
       fanCap(o.pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; });
       for (const h of o.holes) fanCap(h.pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
     }
+    if (inn) endLoop(o, t0);
   }
   // holes without an outer loop (inconsistent input): cap them on their own (reversed); holes of OPEN loops stay open
   for (const h of holes) {
     if (h.owner) continue;
     setLoop(h.pts);
+    const t0 = tris;
+    beginLoop(h);
     fanCap(h.pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, (t) => { tris += t; }, true);
+    if (inn) endLoop(h, t0);
   }
-  if (opts.debugLoops) opts.debugLoops.push(...loops.map((L) => ({ mat: L.mat, area: +L.area.toFixed(5), n: L.pts.length, open: L.open, hole: L.area < 0 })));
+  if (opts.debugLoops) opts.debugLoops.push(...loops.map((L) => (inn ? { mat: L.mat, area: +L.area.toFixed(5), n: L.pts.length, open: L.open, hole: L.area < 0, inner: L.inner, elem: L.elem, tag: L.tag, stray: L.stray }
+    : { mat: L.mat, area: +L.area.toFixed(5), n: L.pts.length, open: L.open, hole: L.area < 0 })));
   return { loops: loops.length, tris };
 }
 
@@ -510,8 +610,8 @@ function fanCap(pts, U, V, E, nx, ny, nz, uvScale, capMat, cvP, cvN, add, revers
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length];
     if (a === b) continue;
-    if (!reversed) { SP.addTri(cvP(c), cvP(a), cvP(b), capMat, true); SN.addTri(cvN(c), cvN(b), cvN(a), capMat, true); }
-    else { SP.addTri(cvP(c), cvP(b), cvP(a), capMat, true); SN.addTri(cvN(c), cvN(a), cvN(b), capMat, true); }
+    if (!reversed) { SP.addTri(cvP(c), cvP(a), cvP(b), capMat, _capK); SN.addTri(cvN(c), cvN(b), cvN(a), capMat, _capK); }
+    else { SP.addTri(cvP(c), cvP(b), cvP(a), capMat, _capK); SN.addTri(cvN(c), cvN(a), cvN(b), capMat, _capK); }
     t++;
   }
   add(t);
@@ -605,7 +705,7 @@ let _par = new Int32Array(0), _firstW = new Int32Array(0), _firstC = new Int32Ar
 function find(p, i) { while (p[i] !== i) { p[i] = p[p[i]]; i = p[i]; } return i; }
 function unite(p, a, b) { a = find(p, a); b = find(p, b); if (a !== b) { if (a < b) p[b] = a; else p[a] = b; } }
 
-function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount) {
+function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount, inn) {
   const nv = S.vcount, nt = S.tcount;
   if (!nv || !nt) return;
   if (_par.length < nv) { _par = new Int32Array(nv * 1.5 | 0); _comp = new Int32Array(nv * 1.5 | 0); _newIdx = new Int32Array(nv * 1.5 | 0); }
@@ -646,14 +746,31 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount) 
     ct[c]++;
     vol[c] += (Pp[a] * (Pp[b + 1] * Pp[c3 + 2] - Pp[b + 2] * Pp[c3 + 1]) - Pp[a + 1] * (Pp[b] * Pp[c3 + 2] - Pp[b + 2] * Pp[c3]) + Pp[a + 2] * (Pp[b] * Pp[c3 + 1] - Pp[b + 1] * Pp[c3])) / 6;
   }
+  // 'inner' role: a component is inner when every triangle is an inner-group triangle or an inner cap; inner components
+  // touching a stray loop are dropped
+  let isInner = null, isStray = null;
+  if (inn) {
+    isInner = new Uint8Array(nc).fill(1); isStray = new Uint8Array(nc);
+    const Mt0 = S.mat.a, Cf0 = S.capFlag.a, im = inn.mat;
+    for (let t = 0; t < nt; t++) {
+      const f = Cf0[t];
+      if (f === 2 || (f === 0 && Mt0[t] < im.length && im[Mt0[t]])) continue;
+      isInner[comp[I[t * 3]]] = 0;
+    }
+    if (inn.stray) {
+      const st = inn.stray, Cs = S.cap.a;
+      for (let i = 0; i < nv; i++) { const c = Cs[i]; if (c >= 0 && c < st.length && st[c]) isStray[comp[i]] = 1; }
+    }
+  }
   // merge small components whose bounds sit inside a bigger component's bounds (eyes, teeth, inner parts)
   const target = new Int32Array(nc); for (let c = 0; c < nc; c++) target[c] = c;
   if (merge && nc > 1) {
     for (let c = 0; c < nc; c++) {
+      if (isInner && isInner[c]) continue;                        // inner anatomy: never merged
       let best = -1, bestVol = Infinity;
       const sizeC = (bmax[c * 3] - bmin[c * 3]) + (bmax[c * 3 + 1] - bmin[c * 3 + 1]) + (bmax[c * 3 + 2] - bmin[c * 3 + 2]);
       for (let o = 0; o < nc; o++) {
-        if (o === c) continue;
+        if (o === c || (isInner && isInner[o])) continue;
         const sizeO = (bmax[o * 3] - bmin[o * 3]) + (bmax[o * 3 + 1] - bmin[o * 3 + 1]) + (bmax[o * 3 + 2] - bmin[o * 3 + 2]);
         if (sizeO <= sizeC * 1.5) continue;
         const m = 0.02 * sizeO;
@@ -673,10 +790,18 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount) 
   for (let c = 0; c < nc; c++) { const f = fin[target[c]]; fT[f] += ct[c]; fV[f] += cv[c]; fVol[f] += vol[c]; }
   // reject tiny
   const keep = new Int32Array(nf).fill(-1); const comps = [];
+  let fInner = null;
+  if (inn) {
+    fInner = new Uint8Array(nf);   // 1 inner, 2 inner + stray (dropped)
+    for (let c = 0; c < nc; c++) if (target[c] === c && isInner[c]) fInner[fin[c]] = isStray[c] ? 2 : 1;
+  }
   for (let f = 0; f < nf; f++) {
+    if (fInner && fInner[f] === 2) { res.strayDropped = (res.strayDropped || 0) + 1; continue; }
     if (fT[f] < 4 || Math.abs(fVol[f]) < minVol) { res.rejected++; continue; }
     keep[f] = comps.length;
-    comps.push({ side, verts: fV[f], tris: fT[f], volume: Math.abs(fVol[f]), vi: 0, ti: 0, capTris: 0 });
+    const cc = { side, verts: fV[f], tris: fT[f], volume: Math.abs(fVol[f]), vi: 0, ti: 0, capTris: 0 };
+    if (fInner) cc.inner = fInner[f] === 1;
+    comps.push(cc);
   }
   if (!comps.length) return;
   // allocate component arrays
@@ -685,6 +810,7 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount) 
     c.parts = new Uint8Array(c.verts); c.indices = new Uint32Array(c.tris * 3);
     c._mat = new Uint16Array(c.tris); c._tri = new Uint32Array(c.tris * 3);
     c.min = [Infinity, Infinity, Infinity]; c.max = [-Infinity, -Infinity, -Infinity];
+    if (c.inner) c.elementOf = new Uint16Array(c.verts);
   }
   const cOf = (i) => keep[fin[target[comp[i]]]];
   const Np = S.nrm.a, Up = S.uv.a, Pt = S.part.a;
@@ -699,6 +825,7 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount) 
       if (x < c.min[a]) c.min[a] = x; if (x > c.max[a]) c.max[a] = x;
     }
     c.uvs[j * 2] = Up[i * 2]; c.uvs[j * 2 + 1] = Up[i * 2 + 1]; c.parts[j] = Pt[i];
+    if (c.elementOf) c.elementOf[j] = S.elem.a[i];
   }
   const Mt = S.mat.a, Cf = S.capFlag.a;
   for (let t = 0; t < nt; t++) {
@@ -733,6 +860,7 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount) 
     if (Math.abs(sv) > 1e-9) c.centroid = [sx / sv, sy / sv, sz / sv];
     else c.centroid = [(c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2];
     c.hullPoints = hullPoints(Pc, c.verts);
+    if (c.elementOf) c.elements = [...new Set(c.elementOf)].sort((a, b) => a - b);
     delete c.vi; delete c.ti;
     out.push(c);
   }
@@ -819,5 +947,10 @@ export function mergeComponents(list) {
     out.groups.push({ start, count: io - start, materialIndex: m });
   }
   out.hullPoints = hullPoints(out.positions, nv);
+  if (list.every((c) => c.elementOf)) {          // 'inner' components keep their per-vertex element ids
+    out.inner = list.every((c) => c.inner); out.elementOf = new Uint16Array(nv);
+    let o = 0; for (const c of list) { out.elementOf.set(c.elementOf, o); o += c.verts; }
+    out.elements = [...new Set(out.elementOf)].sort((x, y) => x - y);
+  }
   return out;
 }

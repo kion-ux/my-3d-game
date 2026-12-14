@@ -344,10 +344,12 @@ test('nesting: brain inside the cranial cavity, eyes inside the eyeballs of the 
     const f = A.meshes.lod0_face;
     for (const [name, s] of [['eye.L', 1], ['eye.R', -1]]) {
       const pts = []; for (let v = 0; v < f.pos.length / 3; v++) if (f.uv[v * 2] < 0.5 && Math.sign(f.pos[v * 3]) === s) pts.push([f.pos[v * 3], f.pos[v * 3 + 1], f.pos[v * 3 + 2]]);
-      const c = [0, 1, 2].map((j) => pts.reduce((a, p) => a + p[j], 0) / pts.length);
+      const j = A.idx[s > 0 ? 'LeftEye' : 'RightEye'], c = [A.head[j * 3], A.head[j * 3 + 1], A.head[j * 3 + 2]];   // eyeball centre = eye joint
       const r = Math.min(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
       const e = an.elements.find((x) => x.name === name);
-      for (let v = e.v0; v < e.v1; v++) assert.ok(Math.hypot(P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]) <= r - 0.0004, `${id}: ${name} pokes out of the face eyeball`);
+      let far = 0;
+      for (let v = e.v0; v < e.v1; v++) { const d = Math.hypot(P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]); far = Math.max(far, d); assert.ok(d <= r - 0.0004, `${id}: ${name} pokes out of the face eyeball`); }
+      assert.ok(far >= 0.009, `${id}: ${name} is a real eyeball (radius ${(far * 1000).toFixed(1)} mm)`);
     }
   }
 });

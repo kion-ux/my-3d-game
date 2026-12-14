@@ -619,12 +619,18 @@ export function buildAnatomy(asset, detail = 'A', opts = {}) {
     }
     return lo;
   };
-  const sockets = [R.eyeL, R.eyeR].map((e) => ({ c: add(e, [0, 0.001 * k, 0.006 * k]), r: 0.0185 * k }));
+  const sockets = [R.eyeL, R.eyeR].map((e) => ({ c: add(e, [0, 0.001 * k, 0.009 * k]), r: 0.0195 * k }));
   const nasal = { c: [0, eyeY - 0.032 * k, eyeZ + 0.022 * k], r: 0.0135 * k };
   const dent = (p) => {                                         // eye sockets and the flat skull base
     for (const s of [...sockets, nasal]) { const d = sub(p, s.c), l = len(d); if (l < s.r) p = madd(s.c, d, s.r / (l || 1)); }
     const yb = yBase(p[2]);
     if (p[1] < yb) p = [p[0], yb, p[2]];
+    // maxilla: the face narrows below the cheekbones toward the upper teeth
+    const yc = eyeY - 0.022 * k;
+    if (p[1] < yc && p[2] > zc) {
+      const t = clamp((yc - p[1]) / Math.max(1e-6, yc - headY0), 0, 1), xm = (0.058 - 0.026 * t) * k;
+      if (Math.abs(p[0]) > xm) p = [Math.sign(p[0]) * xm, p[1], p[2]];
+    }
     return p;
   };
   const Ccav = [0, eyeY + 0.03 * k, zc - 0.012 * k];
@@ -641,7 +647,7 @@ export function buildAnatomy(asset, detail = 'A', opts = {}) {
   {
     const hb = bone('Head');
     el('cranium', TISSUE.BONE, hb);
-    const [la, lo] = hi ? [10, 14] : [6, 8];
+    const [la, lo] = hi ? [12, 16] : [6, 8];
     B.ellipsoid(C, X, Y, Z, 1, 1, 1, la, lo, (p, l) => dent(madd(C, l, outerR(norm(l)))));
     const [la2, lo2] = hi ? [6, 9] : [4, 6];
     B.ellipsoid(Ccav, X, Y, Z, 1, 1, 1, la2, lo2, (p, l) => { const d = norm(l); return madd(Ccav, d, cavityR(d)); }, -1);
@@ -674,23 +680,23 @@ export function buildAnatomy(asset, detail = 'A', opts = {}) {
     const cavHit = (d) => { const t = compHit(cav, Ccav, d); return Number.isFinite(t) ? t : cavityR(d); };
     // mandible: U-shaped band from one jaw joint around the chin to the other
     const jb = bone('Jaw', 'Head');
-    const yJ = mo.yLo - 0.004 * k, zChin = Math.min(mo.zF - 0.006 * k, surfAt(M, yJ - 0.01 * k, 0)[2] - 0.016 * k);
+    const yJ = mo.yLo - 0.004 * k, zChin = Math.min(mo.zF + 0.002 * k, surfAt(M, yJ, 0)[2] - 0.012 * k);
     const halfAt = (y) => Math.min(mapR(M, y, Math.PI / 2), mapR(M, y, -Math.PI / 2));
     const jx = (y, want) => Math.min(want * k, halfAt(y) - 0.011 * k);
     const cond = (s) => [s * jx(eyeY - 0.04 * k, 0.05), eyeY - 0.04 * k, zc + 0.004 * k];
-    const zA = zc + 0.01 * k, xa = jx(yJ - 0.014 * k, 0.047), zj = (f) => zA + (zChin - zA) * f;
-    const ang = (s) => [s * xa, yJ - 0.014 * k, zA];
+    const zA = zc + 0.01 * k, xa = jx(yJ + 0.006 * k, 0.047), zj = (f) => zA + (zChin - zA) * f;
+    const ang = (s) => [s * xa, yJ + 0.002 * k, zA];
     const body1 = (s) => [s * xa * 0.86, yJ - 0.007 * k, zj(0.45)];
     const body2 = (s) => [s * xa * 0.52, yJ - 0.009 * k, zj(0.82)];
-    const ctrl = [cond(-1), ang(-1), body1(-1), body2(-1), [0, yJ - 0.01 * k, zChin], body2(1), body1(1), ang(1), cond(1)];
+    const ctrl = [cond(-1), ang(-1), body1(-1), body2(-1), [0, yJ - 0.008 * k, zChin], body2(1), body1(1), ang(1), cond(1)];
     if (hi) {
       el('mandible', TISSUE.BONE, jb);
       const path = spline(ctrl, 9);
-      const hgt = path.map((_, i) => { const t = Math.abs(i / 8 - 0.5) * 2; return (0.009 + 0.005 * t) * k; });
+      const hgt = path.map((_, i) => { const t = Math.abs(i / 8 - 0.5) * 2; return (0.012 + 0.006 * t) * k; });
       const rings = path.map((c, i) => {                        // band: wide in its own plane, thin across (outward)
         const t = norm(sub(path[Math.min(8, i + 1)], path[Math.max(0, i - 1)]));
         const w = ortho(norm([c[0], 0, Math.max(0, c[2] - zc) * 0.7 + 1e-4]), t), u = norm(cross(w, t));
-        return P4R.map(([a, b2]) => madd(madd(c, u, a * hgt[i]), w, b2 * 0.0042 * k));
+        return P4R.map(([a, b2]) => madd(madd(c, u, a * hgt[i]), w, b2 * 0.0052 * k));
       });
       B.loft(rings, 'flat');
       B.end([BODY]);
@@ -713,17 +719,13 @@ export function buildAnatomy(asset, detail = 'A', opts = {}) {
       B.ellipsoid(cer.c, X, Y, Z, cer.r[0], cer.r[1], cer.r[2], 5, 8, (p) => inCav(p, 0.92));
       B.end();
       for (const [s, e0] of [[1, R.eyeL], [-1, R.eyeR]]) {
-        // inside the face mesh's own eyeball (its vertices with u < 0.5 on this side) when the asset has one
-        let e = e0, r = 0.0112 * k;
+        // centred on the eye joint, inside the face mesh's own eyeball (its vertices with u < 0.5 on this side)
+        const e = e0; let r = 0.0112 * k;
         const f = asset.geo?.face;
         if (f) {
-          const fp = f.attributes.position.array, fu = f.attributes.uv.array, c = [0, 0, 0]; let n = 0;
-          for (let v = 0; v < fp.length / 3; v++) if (fu[v * 2] < 0.5 && Math.sign(fp[v * 3]) === s) { c[0] += fp[v * 3]; c[1] += fp[v * 3 + 1]; c[2] += fp[v * 3 + 2]; n++; }
-          if (n) {
-            e = mul(c, 1 / n); let m = Infinity;
-            for (let v = 0; v < fp.length / 3; v++) if (fu[v * 2] < 0.5 && Math.sign(fp[v * 3]) === s) m = Math.min(m, Math.hypot(fp[v * 3] - e[0], fp[v * 3 + 1] - e[1], fp[v * 3 + 2] - e[2]));
-            r = Math.min(r, m - 0.0008);
-          }
+          const fp = f.attributes.position.array, fu = f.attributes.uv.array; let m = Infinity;
+          for (let v = 0; v < fp.length / 3; v++) if (fu[v * 2] < 0.5 && Math.sign(fp[v * 3]) === s) m = Math.min(m, Math.hypot(fp[v * 3] - e[0], fp[v * 3 + 1] - e[1], fp[v * 3 + 2] - e[2]));
+          if (Number.isFinite(m)) r = Math.min(r, m - 0.0012);
         }
         el(s > 0 ? 'eye.L' : 'eye.R', TISSUE.EYE, hb, true);
         B.ellipsoid(e, X, Z, Y, r, r, r, 4, 6);
@@ -1130,7 +1132,7 @@ export function buildAnatomy(asset, detail = 'A', opts = {}) {
       for (let j = 0; j < 4; j++) { const t = j / 3; ctrl.push([(xa + (xb - xa) * t) * k, yF(f + 0.012 * Math.sin(t * Math.PI * 2 + i)), zRel(yF(f), 0.62 + 0.16 * Math.sin(t * Math.PI * 3 + i * 1.7))]); }
     });
     el('small_intestine', TISSUE.GUT, bone('Spine'), true);
-    B.loft(tube(spline(ctrl, 22), 0.0125 * k, P6, 'fan', Z), 'flat');
+    B.loft(tube(spline(ctrl, 16), 0.0125 * k, P6, 'fan', Z), 'flat');
     B.end([BODY_DEEP]);
   } else {
     el('small_intestine', TISSUE.GUT, bone('Spine'), true);

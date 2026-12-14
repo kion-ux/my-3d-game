@@ -93,7 +93,9 @@ export const DEFAULT_NAME = 'まほうつかい';
 /** Summoned creature types that are replicated (index = wire id: append only). */
 export const ALLY_TYPES = ['guardian', 'wolf', 'drake', 'spirit_knight'];
 export const MAX_ALLIES = 8;             // replicated summons per player
-export const ALLY_FLAG = { ATTACK: 1, AIR: 2, BREATH: 4, GUARD: 8, DEAD: 16 };
+// CURSED / PETRIFIED: claimed by the morph core (morph.md Q6) for 'as' k=1 enemy rows (curse = shown as a critter,
+// petrified = stone tint, anim column = scale x 100); senders / receivers arrive with the morph net glue (MS6)
+export const ALLY_FLAG = { ATTACK: 1, AIR: 2, BREATH: 4, GUARD: 8, DEAD: 16, CURSED: 32, PETRIFIED: 64 };
 /** Host-owned enemy types replicated as 'as' rows with k = 1 (index = wire id: append only). */
 export const ENEMY_TYPES = ['golem', 'wisp', 'brute', 'archer', 'bomber', 'knight', 'shaman', 'wolf', 'serpent', 'colossus'];
 export const MAX_ENEMY_ROWS = 24;        // enemy rows per 'as' message

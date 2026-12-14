@@ -295,16 +295,19 @@ H.run('morph', async () => {
           let maxSpeed = 0;
           for (let i = 0; i < 40; i++) { await tick(1); maxSpeed = Math.max(maxSpeed, rig.hands.right.speed); }
           await tick(10);
-          // expected: the controller pose (tracking space) through the dolly transform, exactly once
+          // expected: the controller grip pose (tracking space, as the XR frame reports it; IWER's grip sits a few cm
+          // from its controller origin) through the dolly transform, exactly once
           rig.dolly.updateMatrixWorld(true);
-          v.copy(R.position).applyMatrix4(rig.dolly.matrixWorld);
+          const cR = rig.xrControllers.find((c) => c.hand === rig.hands.right), cL = rig.xrControllers.find((c) => c.hand === rig.hands.left);
+          const gripOff = Math.max(cR.grip.position.distanceTo(R.position), cL.grip.position.distanceTo(L.position));
+          v.copy(cR.grip.position).applyMatrix4(rig.dolly.matrixWorld);
           const err = v.distanceTo(rig.hands.right.pos);
-          v2.copy(L.position).applyMatrix4(rig.dolly.matrixWorld);
+          v2.copy(cL.grip.position).applyMatrix4(rig.dolly.matrixWorld);
           const errL = v2.distanceTo(rig.hands.left.pos);
           rig.hands.right.pastPosition(0.1, v);
           const past = v.distanceTo(rig.hands.right.pos);
           const eye = rig.head.y - (rig.dolly.position.y - rig.eyeShift);
-          out.scales.push({ s, err, errL, past, maxSpeed, eye, devY: dev.position.y, ws: rig.worldScale });
+          out.scales.push({ s, err, errL, gripOff, past, maxSpeed, eye, devY: dev.position.y, ws: rig.worldScale });
         }
         rig.setWorldScale(1, 0); await tick(10);
         // giant form in XR, revert by covering the face with both hands for 0.6 s
@@ -324,6 +327,7 @@ H.run('morph', async () => {
       for (const s of xr.scales) console.log('xr scale', JSON.stringify(s));
       console.log('xr giant', JSON.stringify({ eye: xr.giant.eye, scale: xr.giant.scale, r: xr.giant.r }), 'revert', JSON.stringify(xr.revert), 'at 0.5 s', xr.at05);
       for (const s of xr.scales) {
+        H.assert(s.gripOff < 0.08, `XR x${s.s}: grip pose is the controller pose in tracking space, unscaled (${(s.gripOff * 100).toFixed(2)} cm)`);
         H.assert(s.err < 0.01 && s.errL < 0.01, `XR x${s.s}: hands where the controllers are (${(s.err * 100).toFixed(3)} cm)`);
         H.assert(s.past < 0.01, `XR x${s.s}: hand history maps back once (pastPosition ${(s.past * 100).toFixed(3)} cm)`);
         H.assert(s.maxSpeed < 0.3, `XR x${s.s}: a scale ease is no hand velocity (${s.maxSpeed.toFixed(3)} m/s)`);

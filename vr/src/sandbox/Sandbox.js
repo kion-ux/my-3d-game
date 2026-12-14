@@ -387,6 +387,16 @@ export class Sandbox {
     return false;
   }
 
+  /** True when a structure id belongs to a live sandbox batch (worldgen.resetWorld keeps those unless opts.spawned). */
+  ownsStructure(id) {
+    for (const t of this.things) {
+      if (t.dead) continue;
+      if (t.kind === 'structure' && t.ref.id === id) return true;
+      if (t.kind === 'pieces' && t.ref.structure && t.ref.structure.id === id) return true;
+    }
+    return false;
+  }
+
   /** The thing an actor / structure / piece belongs to (or null). */
   thingOf(ref) {
     for (const t of this.things) if (t.ref === ref) return t;

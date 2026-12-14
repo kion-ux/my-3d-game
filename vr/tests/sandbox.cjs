@@ -17,21 +17,38 @@ function installHelpers(t) {
     window.__sbt = {
       /** A flat, dry spot with no pieces within r (searched on a grid around the player). */
       findFlat(r = 7, avoid = null) {
-        const t = g.terrain, P = g.pieces, p0 = g.player.position;
-        for (let ring = 0; ring < 14; ring++) {
-          for (let k = 0; k < Math.max(1, ring * 8); k++) {
-            const a = (k / Math.max(1, ring * 8)) * Math.PI * 2, x = p0.x + Math.cos(a) * ring * 4, z = p0.z + Math.sin(a) * ring * 4;
+        // the terrain has fine relief: accept a little more unevenness when no perfectly flat spot exists
+        for (const tol of [0.35, 0.6, 0.9]) { const s = this._flat(r, avoid, tol); if (s) return s; }
+        // the classic map is dense (village, trees, props): take the flattest dry spot and clear the structures on it
+        for (const tol of [0.35, 0.6, 0.9]) { const s = this._flat(r, avoid, tol, true); if (s) return s; }
+        return null;
+      },
+      _flat(r, avoid, tol, clearIt = false) {
+        // every 4 m grid point of the map, nearest to the player first
+        const t = g.terrain, P = g.pieces, p0 = g.player.position, half = t.half || 64, cand = [];
+        for (let x = -half; x <= half; x += 4) for (let z = -half; z <= half; z += 4) cand.push([x, z, Math.hypot(x - p0.x, z - p0.z)]);
+        cand.sort((a, b) => a[2] - b[2]);
+        for (const [x, z] of cand) {
             if (!t.inside(x - r - 6, z - r - 6) || !t.inside(x + r + 6, z + r + 6)) continue;
             if (avoid && Math.hypot(x - avoid.x, z - avoid.z) < 2 * r) continue;
             let lo = Infinity, hi = -Infinity, wet = false;
             for (let dx = -r; dx <= r; dx += 1) for (let dz = -r; dz <= r; dz += 1) {
               const h = t.heightAt(x + dx, z + dz); lo = Math.min(lo, h); hi = Math.max(hi, h); if (t.isWater(x + dx, z + dz)) wet = true;
             }
-            if (wet || hi - lo > 0.35) continue;
+            if (wet || hi - lo > tol) continue;
             let blocked = false;
-            P.forEachInSphere(new T.Vector3(x, t.heightAt(x, z) + 1, z), r + 1, () => { blocked = true; });
+            const c = new T.Vector3(x, t.heightAt(x, z) + 1, z);
+            P.forEachInSphere(c, r + 1, () => { blocked = true; });
+            if (blocked && clearIt) {
+              const ss = new Set(), loose = [];
+              P.forEachInSphere(c, r + 1, (pc) => { if (pc.structure) ss.add(pc.structure); else loose.push(pc); });
+              for (const st of ss) P.removeStructure(st);
+              for (const pc of loose) P.remove(pc);
+              G.step(2, 1 / 72, false);
+              blocked = false;
+              P.forEachInSphere(c, r + 1, () => { blocked = true; });
+            }
             if (!blocked) return { x, y: t.heightAt(x, z), z };
-          }
         }
         return null;
       },
@@ -312,9 +329,10 @@ async function desktop() {
       }
       // budget: fill to the quest cap, then the ghost turns invalid
       sb.tier = 'quest';
-      const q = new G.THREE.Vector3(p.x, 0, p.z - 30);
-      q.y = t.heightAt(q.x, q.z);
-      for (let i = 0; i < 2; i++) sb.placeAt('core:actor.wisp', q, 0, { count: 12, quiet: true, now: true, ai: false });
+      const fq = window.__sbt.findFlat(8);
+      G.teleport(fq.x + 10, fq.y + 0.1, fq.z); G.step(2);
+      const q = new G.THREE.Vector3(fq.x, fq.y, fq.z);
+      for (let i = 0; i < 2; i++) sb.placeAt('core:actor.golem', q, 0, { count: 12, quiet: true, now: true, ai: false });
       pl.state = 'armed'; pl.pos.copy(q); pl.pos.x += 8; pl.pos.y = t.heightAt(pl.pos.x, pl.pos.z); pl._evaluate();
       out.budget = { valid: pl.valid, reason: pl.reason, actors: sb.budget().actors };
       sb.clear('all', true);

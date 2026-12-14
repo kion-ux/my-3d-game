@@ -88,7 +88,10 @@ export class Creatures {
       return true;
     }
     this.counters.dry++;
-    const preset = target?.def?.hitBurst && target.def.hitBurst !== 'bloodless' ? target.def.hitBurst : body.hit;
+    // an actor with no body class at all (unknown / mod type, no def.body) keeps today's look
+    const classed = !!(target && (target.def?.body || TYPE_BODY[target.type]));
+    const hb = target?.def?.hitBurst;
+    const preset = hb && hb !== 'bloodless' ? hb : (classed ? body.hit : (hb || 'bloodless'));
     ps?.burst?.(preset, point, k, dir);
     return true;
   }

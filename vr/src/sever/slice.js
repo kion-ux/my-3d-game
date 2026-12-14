@@ -820,25 +820,37 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount, 
     if (fInner && fInner[f] === 2) { res.strayDropped = (res.strayDropped || 0) + 1; continue; }
     if (fT[f] < 4 || Math.abs(fVol[f]) < minVol) { res.rejected++; continue; }
     keep[f] = comps.length;
-    const cc = { side, verts: fV[f], tris: fT[f], volume: Math.abs(fVol[f]), vi: 0, ti: 0, capTris: 0 };
+    const cc = { side, verts: fV[f], tris: fT[f], volume: Math.abs(fVol[f]), capTris: 0 };
     if (fInner) cc.inner = fInner[f] === 1;
     comps.push(cc);
   }
   if (!comps.length) return;
-  // allocate component arrays
+  // allocate component arrays (inner anatomy: ~100 small components per cut => views into a few shared buffers)
+  const vi = new Int32Array(comps.length), ti = new Int32Array(comps.length);
+  let iv = 0, it = 0, fb = null, ub = null, hb = null, bb = null, sb = null, fo = 0, uo = 0, ho = 0, bo = 0;
+  if (fInner) {
+    for (const c of comps) if (c.inner) { iv += c.verts; it += c.tris; }
+    if (iv) { fb = new Float32Array(iv * 8); ub = new Uint32Array(it * 6); hb = new Uint16Array(it + iv); bb = new Uint8Array(iv); sb = true; }
+  }
   for (const c of comps) {
-    c.positions = new Float32Array(c.verts * 3); c.normals = new Float32Array(c.verts * 3); c.uvs = new Float32Array(c.verts * 2);
-    c.parts = new Uint8Array(c.verts); c.indices = new Uint32Array(c.tris * 3);
-    c._mat = new Uint16Array(c.tris); c._tri = new Uint32Array(c.tris * 3);
+    if (sb && c.inner) {
+      const v = c.verts, t = c.tris;
+      c.positions = fb.subarray(fo, fo += v * 3); c.normals = fb.subarray(fo, fo += v * 3); c.uvs = fb.subarray(fo, fo += v * 2);
+      c.parts = bb.subarray(bo, bo += v); c.indices = ub.subarray(uo, uo += t * 3); c._tri = ub.subarray(uo, uo += t * 3);
+      c._mat = hb.subarray(ho, ho += t); c.elementOf = hb.subarray(ho, ho += v);
+    } else {
+      c.positions = new Float32Array(c.verts * 3); c.normals = new Float32Array(c.verts * 3); c.uvs = new Float32Array(c.verts * 2);
+      c.parts = new Uint8Array(c.verts); c.indices = new Uint32Array(c.tris * 3);
+      c._mat = new Uint16Array(c.tris); c._tri = new Uint32Array(c.tris * 3);
+    }
     c.min = [Infinity, Infinity, Infinity]; c.max = [-Infinity, -Infinity, -Infinity];
-    if (c.inner) c.elementOf = new Uint16Array(c.verts);
   }
   const cOf = (i) => keep[fin[target[comp[i]]]];
   const Np = S.nrm.a, Up = S.uv.a, Pt = S.part.a;
   for (let i = 0; i < nv; i++) {
     const k = cOf(i);
     if (k < 0) { _newIdx[i] = -1; continue; }
-    const c = comps[k], j = c.vi++;
+    const c = comps[k], j = vi[k]++;
     _newIdx[i] = j;
     for (let a = 0; a < 3; a++) {
       const x = Pp[i * 3 + a];
@@ -852,7 +864,7 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount, 
   for (let t = 0; t < nt; t++) {
     const k = cOf(I[t * 3]);
     if (k < 0) continue;
-    const c = comps[k], j = c.ti++;
+    const c = comps[k], j = ti[k]++;
     c._tri[j * 3] = _newIdx[I[t * 3]]; c._tri[j * 3 + 1] = _newIdx[I[t * 3 + 1]]; c._tri[j * 3 + 2] = _newIdx[I[t * 3 + 2]];
     c._mat[j] = Mt[t]; if (Cf[t]) c.capTris++;
   }
@@ -880,11 +892,20 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount, 
     }
     if (Math.abs(sv) > 1e-9) c.centroid = [sx / sv, sy / sv, sz / sv];
     else c.centroid = [(c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2];
-    c.hullPoints = hullPoints(Pc, c.verts);
-    if (c.elementOf) c.elements = [...new Set(c.elementOf)].sort((a, b) => a - b);
-    delete c.vi; delete c.ti;
+    if (c.inner) {
+      // inner: the hull is only needed for the few pieces that get a collider (spilled organs) => computed on first read
+      let hp = null;
+      Object.defineProperty(c, 'hullPoints', { enumerable: true, configurable: true, get() { return hp || (hp = hullPoints(Pc, c.verts)); } });
+      c.elements = elementsOf(c.elementOf);
+    } else c.hullPoints = hullPoints(Pc, c.verts);
     out.push(c);
   }
+}
+
+function elementsOf(E) {
+  let last = -1, out = [];
+  for (let i = 0; i < E.length; i++) { const e = E[i]; if (e !== last) { last = e; if (out.indexOf(e) < 0) out.push(e); } }
+  return out.length > 1 ? out.sort((a, b) => a - b) : out;
 }
 
 /** Decimated point set for a convex-hull collider: extreme vertices along 26 directions (deduplicated). */

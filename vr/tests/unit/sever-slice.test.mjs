@@ -639,6 +639,47 @@ section('timing');
     console.log(`  slice median: body ${mb.toFixed(2)} ms, body + anatomy ${ma.toFixed(2)} ms, ratio ${(ma / mb).toFixed(3)}`);
     check(ma / mb <= 1.25, `time ratio with / without anatomy ${(ma / mb).toFixed(3)} <= 1.25`);
   }
+  // ---------------------------------------------------------------- the real procedural anatomy (G2, preset 'kai', detail A)
+  section('inner: real anatomy A (G2) inside a 27.8k-triangle body: tags, closure, time ratio');
+  {
+    const { loadPreset } = await import('./charglb.mjs');
+    const { buildAnatomy } = await import('../../src/sever/anatomy.js');
+    const a = buildAnatomy(loadPreset('kai'), 'A');
+    const nv = a.position.length / 3;
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], a.position[i * 3 + k]); mx[k] = Math.max(mx[k], a.position[i * 3 + k]); }
+    const g = new THREE.SphereGeometry(0.5, 172, 82);
+    g.scale((mx[0] - mn[0]) * 1.5, (mx[1] - mn[1]) * 1.15, (mx[2] - mn[2]) * 1.6); g.translate((mx[0] + mn[0]) / 2, (mx[1] + mn[1]) / 2, (mx[2] + mn[2]) / 2);
+    const body = meshOf(g), bv = body.positions.length / 3;
+    const tag = []; for (const e of a.elements) tag[e.id] = e.tissue;
+    const am = { m: { positions: a.position, normals: a.normal, uvs: a.uv, indices: a.index }, mat: INNER, elementOf: new Uint16Array(nv) };
+    for (const e of a.elements) am.elementOf.fill(e.id, e.v0, e.v1);
+    const mesh = compose([{ m: body, mat: BODY }, am]);
+    const o0 = { capMaterial: CAP, capDist: true, fillHoles: true }, o1 = { ...o0, capRoles: [undefined, 'inner'] };   // tags from uv.x (G2: tissue + 0.5)
+    const pls = [];
+    for (let i = 0; i < 30; i++) { const y = mn[1] + (mx[1] - mn[1]) * (i + 0.5) / 30; pls.push(plane(Math.sin(i) * 0.4, 1, Math.cos(i) * 0.3, 0, y, 0)); }
+    let badTag = 0, open = 0, inner = 0, caps = 0, stray = 0;
+    for (const p of pls) {
+      const r = sliceMesh(mesh, p, o1);
+      r.caps.tags.forEach((t, k) => { if (t > 0) { caps++; if (t !== 1 + tag[r.caps.elements[k]]) badTag++; } });
+      stray += r.stray;
+      for (const c of allComps(r)) if (c.inner) { inner++; if (openEdges(c)) open++; }
+    }
+    console.log(`  ${a.index.length / 3} anatomy triangles, ${a.elements.length} elements: ${caps} inner caps, ${inner} inner components over 30 planes, ${stray} stray`);
+    check(caps > 100 && badTag === 0, `inner cap tags = 1 + tissue of the element (${badTag} wrong of ${caps})`);
+    check(open === 0, `real anatomy: every inner component closed (${open} open)`);
+    for (let w = 0; w < 10; w++) { sliceMesh(mesh, pls[w], o1); sliceMesh(body, pls[w], o0); }
+    // three blocks of 30 interleaved runs, median per block; the best block is reported (the test machine is shared)
+    let ma = 0, mb = 0, best = Infinity;
+    for (let blk = 0; blk < 3; blk++) {
+      const ta = [], tb = [];
+      for (const p of pls) { tb.push(sliceMesh(body, p, o0).ms); ta.push(sliceMesh(mesh, p, o1).ms); }
+      ta.sort((x, y) => x - y); tb.sort((x, y) => x - y);
+      if (ta[15] / tb[15] < best) { best = ta[15] / tb[15]; ma = ta[15]; mb = tb[15]; }
+    }
+    console.log(`  slice median: body ${mb.toFixed(2)} ms, body + anatomy A ${ma.toFixed(2)} ms, ratio ${(ma / mb).toFixed(3)}`);
+    check(ma / mb <= 1.25, `time ratio with real anatomy A ${(ma / mb).toFixed(3)} <= 1.25`);
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

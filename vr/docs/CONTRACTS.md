@@ -799,6 +799,30 @@ ANATOMY_BUDGET { A: { tris 4200, verts 3400 }, B: { tris 1200, verts 1200 } }   
 - Every vertex lies inside the real body surface (skin + cloth + face) of all 9 presets (tests/unit/anatomy.test.mjs).
 - Node loader for tests: `loadPreset(id)` in tests/unit/charglb.mjs.
 
+### 16.2 Slicer cap role `'inner'` (`src/sever/slice.js`, gore G3) — nested anatomy in the same `sliceMesh` call
+```
+sliceMesh(mesh, plane, { ...today's opts,
+  capRoles[g] = 'inner'      material group g holds nested closed meshes (bones, organs); other roles unchanged
+  elementOf  Uint16Array(n)  element id per input vertex (default mesh.elementOf, else 0)
+  innerTag   [element] -> tissue   tag source (recommended, required for recuts: cap UVs are planar and carry no tag);
+                                   default floor(uv.x) of the cut edge's vertex (G2 meshes: uv.x = tissue + 0.5)
+  innerOffset (m, 4e-4)      inner caps + the inner rims move this far out of each piece along the cap normal
+}) -> res + { stray (inner loops dropped: centre outside every body loop of the plane), strayDropped (components),
+              caps: { tags[], elements[], tris[] } per capped loop (debug; tag 0 = body, 1 + tissue = inner) }
+Component (inner only): inner: true, elements: [ids], elementOf Uint16Array(verts); hullPoints is computed on first read.
+Body components get inner: false. Arrays of inner components are views into shared per-cut buffers.
+Cap normal length: body |n| = 2 + rimDist (capDist) or 1; inner |n| = 2 + 2 * (1 + tissue) + d, d = min(.999, rimDist/.05)
+  (inner caps have no Steiner points, d = 0 there). Decode: t = floor((|n| - 2) / 2 + 0.01) (float32 lengths), t <= 0 body.
+Inner cap triangles use the same cap material index as body caps.
+```
+- Without any `'inner'` role the output is byte-identical to the pre-G3 slicer (101 golden slices in
+  tests/unit/sever-slice.test.mjs); body components are byte-identical with or without anatomy in the mesh.
+- Inner loops never take part in fillHoles / 'shell' coverage or body hole ownership; they nest only with loops of the
+  SAME element (hollow cranium: ring cap; brain: own disc). Inner components are never merged by mergeContained; the
+  inward cavity surface of a hollow element joins the outer surface of the same element that encloses it.
+- Stray rule only applies when the plane cut at least one body loop (an inner-only mesh, e.g. a spilled organ, is capped).
+- `mergeComponents(list)` keeps `elementOf` / `elements` / `inner` when every input has them.
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

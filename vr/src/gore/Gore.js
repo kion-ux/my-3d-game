@@ -18,6 +18,11 @@
 //
 // The level is cosmetic and local (never sent): gameplay of cuts (hand disabled, limb loss, death) is level-independent.
 import { GORE, GORE_LEVELS, goreCaps, goreLevel, legacyDismember, dismemberToGore, normLevel } from './levels.js';
+import { Blood } from './blood.js';
+import { Wounds } from './wounds.js';
+import { Strike } from './strike.js';
+import { Creatures } from './creatures.js';
+import { Report } from './report.js';
 
 export { GORE, GORE_LEVELS, goreCaps, goreLevel, legacyDismember };
 
@@ -33,7 +38,7 @@ export const TUNE = {
 const EMPTY_STRIKE = () => ({ cut: false, lethal: false, parts: [], wound: 0, point: null });
 
 export class Gore {
-  constructor(game) {
+  constructor(game, opts = {}) {
     this.game = game;
     this.tune = TUNE;
     this.modules = {};             // name -> module
@@ -46,6 +51,14 @@ export class Gore {
     this._strikeOut = EMPTY_STRIKE();
     this._stats = { level: 'standard', blood: 0, emitters: 0, decals: 0, pools: 0, flesh: 0, small: 0, corpses: 0, wounds: 0, cutMs: 0, lastCut: null };
     this._sync(true);
+    // the feature modules of the gore packages (stubs until their packages fill them in); opts.modules === false: none
+    if (opts.modules !== false) {
+      this.register('blood', new Blood(game, this));
+      this.register('wounds', new Wounds(game, this));
+      this.register('strike', new Strike(game, this));
+      this.register('creatures', new Creatures(game, this));
+      this.register('report', new Report(game, this));
+    }
   }
 
   init() {

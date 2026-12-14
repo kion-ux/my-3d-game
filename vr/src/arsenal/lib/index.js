@@ -11,3 +11,8 @@ export * from './flight.js';    // free flight of the local player (flightStep .
 export { Buffs } from './buffs.js';
 export { Entities, GLOBAL_CAP } from './entities.js';
 export * as morph from './morph.js';   // transformation forms: registerForm / begin / end / absorb / curse ... (CONTRACTS §Morph)
+// spell helper layer (docs/CONTRACTS.md "Spell helper layer"): finger-trace shapes, two-hand charge, world queries, beats
+export * from './stroke.js';    // H1 classifyStroke / traceGesture / projectStroke / encodePts / convexParts
+export * from './charge.js';    // H6 twoHandCharge (+ pure chargeStep)
+export * from './query.js';     // H5 forEachPiece / forEachProjectile / metalOf / MATERIAL_PITCH
+export * from './rhythm.js';    // beatClock

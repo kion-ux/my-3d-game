@@ -17,6 +17,8 @@
 // behind them so dense fire keeps its colour instead of burning to white, everything else is purely additive.
 // Presets: explosion fireHit iceHit shockHit dustPuff dirtSpray woodSplinters stoneChips glassShards splash
 //          smokePlume magicSparkle emberShower leafBurst bloodless
+//          (+ gore: bloodBurst bloodSpray bloodDrip bloodMist ichorBurst; types blood / ichor report landings through
+//           particles.onSplat = (x, y, z, vx, vy, vz, size, typeId) => void, at most 3 per frame)
 //          (+ recolourable generics: impactRing swirl pillar sparkleTrail shardBurst healAura smokeRing muzzle)
 // Colour overrides: opts.color = primary/energy colour (fire, sparks, glints), opts.color2 = secondary
 // (smoke, dust, debris). Colours accept 0xRRGGBB, CSS strings or THREE.Color.
@@ -24,7 +26,7 @@ import * as THREE from 'three';
 
 // ------------------------------------------------------------------------------------------ constants
 const SYS_ADD = 0, SYS_ALPHA = 1, SYS_SOLID = 2;
-export const SHAPE = { GLOW: 0, FLAME: 1, STAR: 2, FLASH: 3, SMOKE: 4, DUST: 5, DROP: 6, MIST: 7 };
+export const SHAPE = { GLOW: 0, FLAME: 1, STAR: 2, FLASH: 3, SMOKE: 4, DUST: 5, DROP: 6, MIST: 7, BLOOD: 8 };
 const GR_NONE = 0, GR_BOUNCE = 1, GR_DIE = 2, GR_SETTLE = 3;      // ground behaviour (billboards)
 const CV_LIN = 0, CV_GROW = 1, CV_BELL = 2;                         // size-over-life curves
 const FL_FLICKER = 1, FL_TWINKLE = 2, FL_FLUTTER = 4, FL_SETTLED = 8;
@@ -49,6 +51,10 @@ const TYPE_DEFS = {
   smoke: { sys: SYS_ALPHA, shape: SHAPE.SMOKE, color: 0x625c57, colorEnd: 0xa29c96, size: [0.5, 0.9], sizeEnd: 2.6, curve: CV_GROW, life: [1.6, 3.0], speed: [0.3, 1.0], gravity: -0.16, drag: 1.1, wind: 1, alpha: 0.62, fadeIn: 0.1, fadeOut: 0.45, ground: GR_SETTLE, up: true, spread: 0.35, rotSpeed: 0.4 },
   dust: { sys: SYS_ALPHA, shape: SHAPE.DUST, color: 0xa8916d, colorEnd: 0xc9b896, size: [0.35, 0.7], sizeEnd: 2.4, curve: CV_GROW, life: [0.9, 1.8], speed: [0.5, 2], gravity: 0.04, drag: 2.4, wind: 0.5, alpha: 0.5, fadeIn: 0.06, fadeOut: 0.35, ground: GR_SETTLE, rotSpeed: 0.3 },
   water: { sys: SYS_ALPHA, shape: SHAPE.DROP, color: 0xd2ecfa, colorEnd: 0xa6d2ee, size: [0.06, 0.12], sizeEnd: 0.7, life: [0.5, 1.1], speed: [2, 6], gravity: 1, drag: 0.25, stretch: 0.04, ground: GR_DIE, alpha: 0.9, fadeOut: 0.7 },
+  // gore blood (G5, design gore.md 2.9): dark opaque droplets, die on the ground and report the landing (onSplat).
+  // life <= 1.2 s so the blood token bucket (refill after 1.2 s) bounds the live count exactly
+  blood: { sys: SYS_ALPHA, shape: SHAPE.BLOOD, color: 0x6a0707, colorEnd: 0x3a0404, size: [0.016, 0.034], sizeEnd: 0.9, life: [0.9, 1.2], speed: [1.5, 3.5], gravity: 1, drag: 0.35, stretch: 0.03, ground: GR_DIE, fadeOut: 0.85, splat: true },
+  ichor: { sys: SYS_ALPHA, shape: SHAPE.BLOOD, color: 0x9aa02a, colorEnd: 0x4c5a10, size: [0.016, 0.034], sizeEnd: 0.9, life: [0.9, 1.2], speed: [1.5, 3.5], gravity: 1, drag: 0.35, stretch: 0.03, ground: GR_DIE, fadeOut: 0.85, splat: true },
   mist: { sys: SYS_ALPHA, shape: SHAPE.MIST, color: 0xeaf8ff, colorEnd: 0xcfeeff, size: [0.5, 0.9], sizeEnd: 2.2, curve: CV_GROW, life: [0.8, 1.5], speed: [0.2, 1.2], gravity: -0.02, drag: 2.2, wind: 0.6, alpha: 0.35, fadeIn: 0.15, fadeOut: 0.4, rotSpeed: 0.3 },
   chip: { sys: SYS_SOLID, color: 0x8d8780, size: [0.05, 0.11], life: [1.8, 3.0], speed: [3, 7], gravity: 1, drag: 0.1, bounce: 0.35, scale: [1, 0.75, 0.9] },
   clod: { sys: SYS_SOLID, color: 0x5e4330, size: [0.08, 0.17], life: [1.8, 3.0], speed: [3, 7], gravity: 1, drag: 0.1, bounce: 0.12, scale: [1, 0.85, 1] },
@@ -60,9 +66,11 @@ const TYPE_NAMES = Object.keys(TYPE_DEFS);
 const TYPE_ID = {};
 const NT = TYPE_NAMES.length;
 const T_FIN = new Float32Array(NT), T_FOUT = new Float32Array(NT), T_CURVE = new Uint8Array(NT), T_CPOW = new Float32Array(NT);
+const T_SPLAT = new Uint8Array(NT);     // types that report their landing (particles.onSplat) and count as blood
 TYPE_NAMES.forEach((name, id) => {
   const d = TYPE_DEFS[name];
   d.id = id; TYPE_ID[name] = id;
+  T_SPLAT[id] = d.splat ? 1 : 0;
   T_FIN[id] = d.fadeIn ?? 0; T_FOUT[id] = d.fadeOut ?? 0.6; T_CURVE[id] = d.curve ?? CV_LIN; T_CPOW[id] = d.colorPow ?? 1;
   d.c0 = new THREE.Color(d.color).multiplyScalar(d.intensity ?? 1);
   d.c1 = new THREE.Color(d.colorEnd ?? d.color).multiplyScalar(d.intensity ?? 1);
@@ -219,9 +227,13 @@ void main() {
   } else if (shape < 6.5) {                // DROP: droplet with a highlight
     a = smoothstep(1.0, 0.5, d);
     col = mix(col, vec3(1.0), smoothstep(0.55, 0.0, length(p - vec2(-0.25, 0.3))) * 0.75);
-  } else {                                 // MIST: very soft, slowly churning
+  } else if (shape < 7.5) {                // MIST: very soft, slowly churning
     float n = vnoise(p * 1.9 + seed * 11.0 + t * 0.8);
     a = (1.0 - d) * (1.0 - d) * (0.6 + 0.7 * n);
+  } else {                                 // BLOOD: dense dark droplet, thin bright rim light, small wet glint
+    a = smoothstep(1.0, 0.72, d);
+    col *= 0.8 + 0.45 * smoothstep(0.55, 1.0, d);
+    col += vec3(0.55, 0.42, 0.4) * smoothstep(0.32, 0.0, length(p - vec2(-0.3, 0.35)));
   }
   a *= vNear;
   if (a * vColor.a < 0.02) discard;
@@ -261,6 +273,8 @@ class BillboardPool {
     this.mesh.matrixAutoUpdate = false;
     this.mesh.renderOrder = renderOrder;
     this.mesh.visible = false;
+    this.nBlood = 0;          // live particles of splat types (blood, ichor), counted in update()
+    this.onSplat = null;      // (x, y, z, vx, vy, vz, size, typeId) => void, at most 3 calls per update
   }
 
   /** Index of a new particle (steals a random live one when full). */
@@ -278,7 +292,8 @@ class BillboardPool {
     const { px, py, pz, vx, vy, vz, age, life, size, sizeEnd, rot, rotV, drag, grav, wind, alpha, seed, stretch, swirl,
       r0, g0, b0, r1, g1, b1, type, shape, ground, flags } = this;
     const P = this.aPos.array, C = this.aCol.array, V = this.aVel.array, M = this.aMisc.array;
-    let i = 0;
+    const onSplat = this.onSplat;
+    let i = 0, nb = 0, splats = 0;
     while (i < this.n) {
       const a = age[i] + dt;
       if (a >= life[i]) { this.kill(i); continue; }
@@ -297,7 +312,10 @@ class BillboardPool {
           let gy = terrain.heightAt(x, z);
           if (gy < wl) gy = wl;
           if (y < gy + 0.03) {
-            if (gm === GR_DIE) { this.kill(i); continue; }
+            if (gm === GR_DIE) {
+              if (onSplat !== null && T_SPLAT[type[i]] === 1 && splats < 3 && y > wl) { splats++; onSplat(x, gy, z, ux, uy, uz, size[i], type[i]); }
+              this.kill(i); continue;
+            }
             y = gy + 0.03;
             if (gm === GR_BOUNCE) { if (uy < 0) uy = -uy * 0.32; ux *= 0.55; uz *= 0.55; }
             else { if (uy < 0) uy = 0; ux *= 0.9; uz *= 0.9; }
@@ -326,8 +344,10 @@ class BillboardPool {
       C[j] = r0[i] + (r1[i] - r0[i]) * tc; C[j + 1] = g0[i] + (g1[i] - g0[i]) * tc; C[j + 2] = b0[i] + (b1[i] - b0[i]) * tc; C[j + 3] = al;
       V[j] = ux; V[j + 1] = uy; V[j + 2] = uz; V[j + 3] = stretch[i];
       M[j] = rot[i]; M[j + 1] = shape[i]; M[j + 2] = seed[i]; M[j + 3] = t;
+      nb += T_SPLAT[ty];
       i++;
     }
+    this.nBlood = nb;
     const n = this.n;
     this.geometry.instanceCount = n;
     this.mesh.visible = n > 0;
@@ -554,6 +574,19 @@ export class Particles {
 
   get count() { return this.stats().total; }
 
+  /** Live blood / ichor particles (types with splat: true). */
+  get bloodCount() { return this.alpha ? this.alpha.nBlood : 0; }
+
+  /** Remove every live particle of one billboard type (e.g. 'blood' on gore.clear). */
+  clearType(type) {
+    const def = TYPE_DEFS[type];
+    if (!def || !this.add) return;
+    const pool = def.sys === SYS_ADD ? this.add : def.sys === SYS_ALPHA ? this.alpha : null;
+    if (!pool) return;
+    for (let i = pool.n - 1; i >= 0; i--) if (pool.type[i] === def.id) pool.kill(i);
+    pool.update(0, 0, 0, null, 0);
+  }
+
   clear() {
     if (!this.add) return;
     this.add.n = 0; this.alpha.n = 0; this.solid.n = 0;
@@ -569,6 +602,7 @@ export class Particles {
     const wx = w ? w.x : 0, wz = w ? w.z : 0;
     const terrain = g.terrain || null, wl = terrain ? terrain.waterLevel : -1e9;
     this.add.update(dt, wx, wz, terrain, wl);
+    this.alpha.onSplat = this.onSplat || null;      // gore blood landing hook (src/gore/blood.js)
     this.alpha.update(dt, wx, wz, terrain, wl);
     this.solid.update(dt, wx, wz, terrain, wl);
     this.lastUpdateMs = performance.now() - t0;
@@ -857,6 +891,27 @@ const PRESETS = {
     P = ps._t('frost').tint(c.col ?? 0xfff6dc, 0.7); P.flags = 0; range(P, 'sz', 0.3 * z, 0.4 * z); range(P, 'lf', 0.12, 0.18); range(P, 'sp', 0, 0); ps._spawn(pos, 1);
     P = ps._t('spark').tint(c.col ?? 0xfff2c0); aim(P, c, 0.55, true); range(P, 'sp', 3 * z, 7 * z); range(P, 'lf', 0.12, 0.32); ps._spawn(pos, 8 * c.c);
     P = ps._t('dust').tint(c.col2 ?? 0xcfc6b8); range(P, 'sz', 0.2 * z, 0.35 * z); P.alpha = 0.35; ps._spawn(pos, 2 * c.c);
+  },
+  // ---- gore blood (G5; game.gore.bleedAt is the budgeted path, these are the plain presets for content authors)
+  bloodBurst(ps, c, pos) {
+    const z = c.z;
+    const P = ps._t('blood').tint(c.col ?? 0x6a0707, 0.55); aim(P, c, 0.28, true); range(P, 'sp', 1.5 * z, 3.5 * z); ps._spawn(pos, 11 * c.c);
+  },
+  bloodSpray(ps, c, pos) {
+    const z = c.z;
+    const P = ps._t('blood').tint(c.col ?? 0x6a0707, 0.55); aim(P, c, 0.055, true); range(P, 'sp', 3 * z, 4.5 * z); ps._spawn(pos, 6.5 * c.c);
+  },
+  bloodDrip(ps, c, pos) {
+    const P = ps._t('blood').tint(c.col ?? 0x5a0606, 0.6); P.hasDir = true; P.dir.set(0, -1, 0); P.spread = 0.05; range(P, 'sp', 0, 0.1); ps._spawn(pos, 1);
+  },
+  bloodMist(ps, c, pos) {
+    const z = c.z;
+    const P = ps._t('mist').tint(c.col ?? 0x5a0808, 0.9); aim(P, c, 0.4, true); range(P, 'sz', 0.1 * z, 0.14 * z); range(P, 'lf', 0.3, 0.4);
+    range(P, 'sp', 0.4, 1.2); P.alpha = 0.32; P.sizeEnd = 1.8; ps._spawn(pos, 4 * c.c);
+  },
+  ichorBurst(ps, c, pos) {
+    const z = c.z;
+    const P = ps._t('ichor').tint(c.col ?? 0x9aa02a, 0.5); aim(P, c, 0.28, true); range(P, 'sp', 1.5 * z, 3.5 * z); ps._spawn(pos, 11 * c.c);
   },
   // ---- generic, recolourable presets for content authors
   impactRing(ps, c, pos) {

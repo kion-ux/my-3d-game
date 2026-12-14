@@ -469,7 +469,7 @@ actor.hidden = on | setHidden(on)   chunks invisible, colliders disabled, noTarg
 actor.setStone(level 0..1, owner) / addStone(rate, owner) -> level   tint -> stone grey, glow / moss fade; props whose
   host is the actor follow. level 1 = actor.petrified: aiPaused, pose frozen (animate skipped), statuses ignored, damage x
   Actor.js STONE_DMG[type] (cut 0 / impact, blast 2.5 / fire, cold, shock 0.25). Lethal -> stone debris only; the 'kill'
-  event gets e.stone = true (gore: stay clean when e.stone or target.petrified). 'actor:petrify' {actor, owner, on}.
+  event gets e.stone = true (gore: stay clean when e.stone or target.petrified). 'actor:petrify' {actor, owner, on} (once per actor; carried props such as the knight's shield turn to stone silently). A mounted body ignores one-frame jumps > 60 m/s when deriving its velocity (teleports).
   Lowering below 1 restores aiPaused as it was.
 actor.shatter(kind = 'stone', source)   petrify (kind 'stone') + die(source, 'blast'): breaks into stone pieces now.
 DECOYS (allyAI.js): addDecoy(d) / removeDecoy(d), decoys[]   d = { position, alive, team, damage(amount, type, source,

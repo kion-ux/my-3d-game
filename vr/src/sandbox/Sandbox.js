@@ -30,6 +30,7 @@ import { S } from '../ui/strings.js';
 import { registerToys } from './content/toys.js';
 import { Explosives, registerExplosives } from './content/explosives.js';
 import { Pickups, registerRacks } from './pickups.js';
+import { Fighters } from './fighters.js';
 
 const T = S.sbx;
 const live = (s) => (s && !s.__null ? s : null);
@@ -57,6 +58,7 @@ export class Sandbox {
     this._ctx = { game, sandbox: this, team: 'enemy', batch: 0, say: (t) => this.say(t) };
     this.pickups = new Pickups(game, this);          // SB5: pedestals / racks (pickups.js)
     this.explosives = new Explosives(game, this);    // SB5: powder kegs / blast stones (content/explosives.js)
+    this.fighters = new Fighters(game, this);        // SB6: human fighter kits (fighters.js + actors/rivalScripts.js)
     this.stats = { ms: 0, placed: 0, removed: 0 };
   }
 
@@ -76,7 +78,7 @@ export class Sandbox {
   sync() {
     try { this.registry.syncFromGame(this.game, mirrorAll, { blueprints: BLUEPRINTS, rivals: RIVALS, rng: makeRng(7) }); }
     catch (e) { this.game.reportError('sandbox.sync', e); }
-    try { registerToys(this.registry); registerExplosives(this.registry); registerRacks(this.registry); }
+    try { registerToys(this.registry); registerExplosives(this.registry); registerRacks(this.registry); this.fighters.registerAll(); }
     catch (e) { this.game.reportError('sandbox.sync things', e); }
     return this.registry.version;
   }
@@ -548,6 +550,7 @@ export class Sandbox {
     if (g.time.paused) return;
     this.pickups.update(dt);
     this.explosives.update(g.time.dt);
+    this.fighters.update(g.time.dt);
     if (this._queue.length) {
       const k = Math.min(SBX.unitsPerFrame, this._queue.length);
       for (let i = 0; i < k; i++) { const q = this._queue.shift(); this._spawnUnit(q.batch, q.entry, q.x, q.y, q.z, q.yaw, q.opts); }

@@ -26,6 +26,7 @@ import { VirtualHand } from '../magic/SpellCaster.js';
 import { traceThreat } from '../magic/trace.js';
 import { clamp, damp, wrapPI } from '../core/math.js';
 import { RIVALS, GENERIC_RIVAL, rivalById } from './rivals.js';
+import { applyLoadout, equipKit, kitThink, kitStartGuard, kitReact, kitPose, attachKitModels, detachKitModels } from './rivalScripts.js';
 
 const SIDES = ['right', 'left'];
 const SGN = { right: 1, left: -1 };
@@ -67,6 +68,8 @@ export class Rival extends Actor {
     const entry = rivalById(opts.rivalId) || (opts.rivalId === undefined && typeof opts.rival === 'number' ? RIVALS[opts.rival] : null) || null;
     super(sys, type, pos, { ...opts, name: opts.name || entry?.name || undefined, instant: true });
     this.entry = entry || GENERIC_RIVAL;
+    this.kit = null;                        // sandbox fighter kit (opts.loadout, rivalScripts.js)
+    if (opts.loadout && typeof opts.loadout === 'object') applyLoadout(this, opts.loadout);
     this.ladderIndex = entry ? RIVALS.indexOf(entry) : -1;
     const d = this.difficulty = clamp(opts.difficulty ?? this.entry.difficulty ?? 0.5, 0, 1);
     this.pers = { aggression: 0.5, defence: 0.5, mobility: 0.5, trickery: 0.4, ...(this.entry.personality || {}) };
@@ -109,6 +112,7 @@ export class Rival extends Actor {
       const first = lo.find((id) => id !== 'ward') || lo[0];
       if (first) this.caster.setSpell('right', first);
       if (lo.includes('ward')) this.caster.setSpell('left', 'ward'); else if (lo[1]) this.caster.setSpell('left', lo[1]);
+      if (this.kit) equipKit(this);         // held weapons of a fighter kit
     }
     // ult charge from damage dealt, and telegraphs of hostile casts (rift blades) to dodge
     const ev = g.events;
@@ -132,6 +136,8 @@ export class Rival extends Actor {
       const i = this.ladderIndex >= 0 ? this.ladderIndex : (this.id.charCodeAt(this.id.length - 1) % presets.length);
       const p = presets[i % presets.length];
       preset = p && typeof p === 'object' ? p.id : p;
+      const ap = e.avatarPreset;            // fighter kits: a preset id or index ('random' keeps the pick above)
+      if (Number.isInteger(ap)) { const q = presets[ap % presets.length]; preset = q && typeof q === 'object' ? q.id : q; } else if (typeof ap === 'string' && ap !== 'random') preset = ap;
     }
     let a = null;
     try { a = av.create({ preset, colors: e.colors ? { ...e.colors } : undefined, name: this.name, closeUp: this.closeUp }) || null; } catch (err) { this.game.reportError('rival.avatar', err); a = null; }
@@ -230,6 +236,7 @@ export class Rival extends Actor {
     if (now - this.lastManaSpend > 0.6) this.mana = Math.min(this.maxMana, this.mana + this.manaRegen * dt);
     if (!this.passive) this.addUlt(dt * 0.004 * (0.5 + this.difficulty));
     if (!this.avatar) { this._avatarRetry -= dt; if (this._avatarRetry <= 0) { this._avatarRetry = 3; this._tryAvatar(); } }
+    if (this.kit && !this._kitModels && this.avatar) attachKitModels(this);   // held kit weapons, also while frozen
     this._driveHands(dt);
     this._driveAvatar(dt);
   }
@@ -245,6 +252,7 @@ export class Rival extends Actor {
     this._scanThreats(now);
     // both arms gone: ram (or flee when nearly dead)
     if (this.armLost('right') && this.armLost('left')) { this._noArms(tg, dist); return; }
+    if (this.kit && kitThink(this, tg, dist, now)) return;      // fighter kit: generic archetype scripts
     this._move(tg, dist, now);
     if (now >= this.nextCast && !this.action.right && !this.action.left) this._decide(tg, dist, now);
     else if (now >= this.nextCast) {
@@ -399,6 +407,7 @@ export class Rival extends Actor {
 
   _doReact(r) {
     const g = this.game, now = g.time.now;
+    if (this.kit && kitReact(this, r)) return;
     if (r.kind === 'ward') {
       const side = !this.armLost('left') ? 'left' : 'right';
       if (this.action[side] && this.action[side].id !== 'ward') this._endAction(side);
@@ -523,6 +532,7 @@ export class Rival extends Actor {
   /** Begin a scripted cast on one hand. */
   _start(side, id, o = {}) {
     if (this.armLost(side) || !this.caster) return null;
+    if (this.kit && kitStartGuard(this, side, id) === null) return null;     // a spell never replaces a held kit weapon
     this._endAction(side);
     const g = this.game, d = this.difficulty;
     const a = { id, side, t: 0, kind: 'tap', press: 0.1, release: 0.2, end: 0.45, point: o.point ? o.point.clone() : null, o, fired: false, err: new THREE.Vector3() };
@@ -664,6 +674,7 @@ export class Rival extends Actor {
             break;
           }
           case 'tk': this._tkPose(a, T, s, _p, _aim); grip = T >= a.press && T < a.release; break;
+          default: { const fl = kitPose(this, a, T, s, _sh, _f, _r, _up, _p, _aim); trig = (fl & 1) !== 0; grip = (fl & 2) !== 0; exact = (fl & 4) !== 0; }
         }
         if (T >= a.end) this._endAction(side);
       } else if (a) {
@@ -837,6 +848,7 @@ export class Rival extends Actor {
     this._unsub.length = 0;
     for (const s of SIDES) this._endAction(s);
     if (this.caster) { try { this.game.spells?.removeCaster?.(this.caster); } catch (e) { /* ignore */ } this.caster = null; }
+    if (this.kit) detachKitModels(this);  // shared geometry of the cached arsenal models: never disposed with the avatar
     if (this.avatar) { try { this.avatar.dispose?.(); } catch (e) { this.game.reportError('rival.avatar dispose', e); } this.avatar = null; }
     super.dispose();
   }

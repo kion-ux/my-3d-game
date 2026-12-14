@@ -5,7 +5,7 @@
 //   controller): ghost valid / invalid (water, slope, player overlap, budget), press-drag-release facing,
 //   formations (12 units in <= 3 frames), trigger consumption, draw calls, idle cost; no console errors.
 // Spawn book (SB4) + reset screen (SB8 UI): bookDesktop / bookXR at the end.
-// Options: SBX_ONLY=desktop|xr|book|book-desktop|book-xr (run one part), SHOTS_DIR (default: tests/shots).
+// Options: SBX_ONLY=desktop|xr|book|book-desktop|book-xr|things|things-xr|fighters (run one part), SHOTS_DIR (default: tests/shots).
 const path = require('node:path');
 const H = require('./lib/harness.cjs');
 
@@ -1073,6 +1073,155 @@ async function thingsXR() {
   } finally { await t.close(); }
 }
 
+// ------------------------------------------------------------------------------------------------ fighters
+// Each fighter kit spawns, moves, hits a frozen target with its weapon and can be cut; 自由編成 builds kits from
+// every AI-supported weapon; two teams fight while the player spectates. SBX_ONLY=fighters
+async function fighters() {
+  const t = await H.start({ query: 'test&mode=sandbox', width: 800, height: 450 });
+  try {
+    await t.step(10);
+    await installHelpers(t);
+    await t.eval(() => window.__game.step(400, 1 / 72, false));      // the mode title fades out
+    const reg = await t.eval(() => {
+      const sb = window.__game.game.sandbox, R = sb.registry, F = sb.fighters;
+      return { kits: R.list('fighter', 'kit').map((e) => e.id), custom: R.list('fighter', 'custom').map((e) => e.id), un: F.unsupported().length,
+        resolved: F.kits().map((k) => `${k.id}:${k.right}/${k.left}/${k.spells.join('+')}`) };
+    });
+    console.log('kits', reg.kits.join(','), '| custom', reg.custom.join(','), '| AI未対応', reg.un);
+    console.log(reg.resolved.join('\n'));
+    const KITS = ['swordsman', 'shieldbearer', 'lancer', 'gunner', 'thrower', 'wandmage', 'mage', 'berserker'];
+    for (const k of KITS) H.assert(reg.kits.includes(`core:kit.${k}`), `kit ${k} registered`);
+    H.assert(reg.custom.includes('core:kit.custom') && reg.custom.includes('core:kit.unsupported') && reg.un > 0, '自由編成 + AI未対応 entries');
+    // ------------------------------------------------------------------ each kit vs a frozen golem
+    const only = process.env.SBX_KITS ? process.env.SBX_KITS.split(',') : KITS;     // SBX_KITS=a,b (or 'none')
+    for (const kit of KITS.filter((k) => only.includes(k))) {
+      const r = await t.eval(async (kit) => {
+        const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+        const s = window.__sbt.findFlat(8);
+        const p = new T.Vector3(s.x, s.y, s.z);
+        const fb = sb.placeAt(`core:kit.${kit}`, p.clone().add(new T.Vector3(0, 0, 3)), Math.PI, { quiet: true, now: true, team: 'red', ai: false });
+        const f = sb.batches.get(fb)?.things[0]?.ref;
+        if (!f) return { kit, err: 'no fighter' };
+        // portrait: camera 3.4 m in front of the fighter (it faces +z towards the camera)
+        sb.spectate(true);                                   // the fighters leave the player alone in this part
+        G.teleport(s.x + 0.5, s.y + 0.1, s.z + 5.7); G.step(2, 1 / 72, false);
+        for (let i = 0; i < 100 && !(f.avatar && f.avatar.loaded); i++) { G.step(2, 1 / 72, false); await new Promise((res) => setTimeout(res, 40)); }
+        G.step(30, 1 / 72, false);
+        window.__sbt.aimAt(f.position.x, f.position.y + 1.0, f.position.z); G.step(2, 1 / 72, false);
+        return { kit, avatar: !!f.avatar?.loaded, models: f._kitModels?.length ?? 0, right: f.kit?.right, left: f.kit?.left, arch: f.kitArch };
+      }, kit);
+      console.log('kit', JSON.stringify(r));
+      H.assert(!r.err && r.avatar, `${kit}: spawns with an avatar (${JSON.stringify(r)})`);
+      if (r.right || r.left) H.assert(r.models >= 1, `${kit}: the weapon model is in its hand`);
+      await t.shot(`sbx-kit-${kit}`);
+      const f = await t.eval((kit) => {
+        const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+        const fb = [...sb.batches.keys()].pop(), f = sb.batches.get(fb).things[0].ref;
+        const p = f.position.clone();
+        const gb = sb.placeAt('core:actor.golem', p.clone().add(new T.Vector3(0, 0, -8)), 0, { quiet: true, now: true, team: 'enemy', ai: false });
+        const golem = sb.batches.get(gb).things[0].ref;
+        f.aiPaused = false;                                 // the golem stays frozen
+        const hp0 = golem.hp, p0 = f.position.clone();
+        let hits = 0, moved = 0; const kinds = {};
+        const un = g.events.on('damage', (e) => { if (e.source === f && e.target === golem) hits++; });
+        for (let i = 0; i < 72 * 14 && golem.alive; i++) {
+          G.step(1, 1 / 72, false);
+          moved = Math.max(moved, f.position.distanceTo(p0));
+          for (const sd of ['right', 'left']) { const a = f.action[sd]; if (a) kinds[a.kind] = 1; }
+        }
+        un?.();
+        const out = { kit, hits, hp0, hp: Math.round(golem.hp), moved: +moved.toFixed(2), kinds: Object.keys(kinds).join(','), errs: g.errors.slice(-3) };
+        // cut: a blade across the weapon arm (avatar part bounds), then a lethal cut through the body
+        const av = f.avatar, side = f.kit.right ? 'right' : 'left';
+        const names = av?.PARTS || [];
+        const L = side === 'left';
+        const part = names.find((n) => /forearm/i.test(n) && (L ? /(^|[^a-z])(l|left)|_l$|L$/i : /(^|[^a-z])(r|right)|_r$|R$/i).test(n));
+        const sph = new T.Sphere();
+        if (part && av.partBounds(part, sph)) {
+          const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 1, 0), sph.center);
+          out.limb = f.onCut(plane, g.player, { center: sph.center.clone(), radius: 0.15 });
+          G.step(20, 1 / 72, false);
+          out.armLost = f.armLost(side); out.aliveAfterLimb = f.alive;
+        } else out.limb = `no part (${part})`;
+        f.damage(999999, 'cut', g.player, f.center.clone());
+        out.body = f.onCut(new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.3, 1, 0).normalize(), f.center.clone()), g.player, { center: f.center.clone(), radius: 1.2 });
+        G.step(10, 1 / 72, false);
+        out.dead = !f.alive;
+        out.errs2 = g.errors.slice(-3);
+        sb.clear('all', true); G.step(3, 1 / 72, false);
+        return out;
+      }, kit);
+      console.log('fight', JSON.stringify(f));
+      H.assert(f.moved > 0.5, `${kit}: moves (${f.moved} m)`);
+      H.assert(f.hits >= 1 && f.hp < f.hp0, `${kit}: attacks the target with its weapon (${f.hits} hits, ${f.kinds})`);
+      H.assert(f.limb === 'limb' && f.armLost && f.aliveAfterLimb, `${kit}: the weapon arm can be cut off (${f.limb}, lost ${f.armLost})`);
+      H.assert(f.dead && f.body === 'body', `${kit}: a lethal cut cuts the fighter apart`);
+      H.assert(!f.errs.length && !f.errs2.length, `${kit}: no errors ${f.errs.concat(f.errs2).join(' | ')}`);
+    }
+    // ------------------------------------------------------------------ 自由編成: every supported weapon kind / number spawns and acts
+    const cust = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, F = sb.fighters, T = G.THREE;
+      const s = window.__sbt.findFlat(8), p = new T.Vector3(s.x, s.y, s.z);
+      const cats = ['blade', 'blunt', 'polearm', 'wand', 'throwing', 'gun', 'shield'];
+      let spawned = 0, tried = 0; const ids = new Set(), bad = [];
+      for (const c of cats) {
+        const list = F.weapons(c);
+        for (let n = 1; n <= list.length; n++) {
+          tried++;
+          const b = sb.placeAt('core:kit.custom', p.clone().add(new T.Vector3((n % 4) * 2 - 3, 0, 0)), 0, { quiet: true, now: true, team: 'red', ai: true, par: { rc: c, rn: n, lc: 'none', ln: 1, sp: 'none', st: 'rush' } });
+          const f = b && sb.batches.get(b).things[0]?.ref;
+          if (f && f.alive) { spawned++; ids.add(f.kit?.right); } else bad.push(`${c}#${n}`);
+          G.step(30, 1 / 72, false);
+          sb.clear('all', true); G.step(2, 1 / 72, false);
+        }
+      }
+      return { tried, spawned, distinct: ids.size, bad, errs: g.errors.slice(-3) };
+    });
+    console.log('custom', JSON.stringify(cust));
+    H.assert(cust.tried >= 15 && cust.spawned === cust.tried && cust.distinct >= cust.tried - 1, `自由編成: every supported weapon spawns (${JSON.stringify(cust)})`);
+    H.assert(!cust.errs.length, `自由編成: no errors ${cust.errs.join(' | ')}`);
+    // ------------------------------------------------------------------ two teams while the player spectates
+    const war = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      const s = window.__sbt.findFlat(12), p = new T.Vector3(s.x, s.y, s.z);
+      G.teleport(s.x + 14, s.y + 0.1, s.z); window.__sbt.aimAt(s.x, s.y + 1, s.z);
+      sb.spectate(true);
+      const php0 = g.player.hp;
+      let phpMin = php0;
+      const red = sb.placeAt('core:kit.swordsman', p.clone().add(new T.Vector3(-1, 0, -6)), 0, { quiet: true, now: true, team: 'red', ai: true, count: 3 });
+      const blue = sb.placeAt('core:kit.gunner', p.clone().add(new T.Vector3(1, 0, 6)), Math.PI, { quiet: true, now: true, team: 'blue', ai: true, count: 3 });
+      const R = sb.batches.get(red).things.map((x) => x.ref), B = sb.batches.get(blue).things.map((x) => x.ref);
+      let rb = 0, br = 0, atPlayer = 0;
+      const un = g.events.on('damage', (e) => {
+        if (R.includes(e.source) && B.includes(e.target)) rb++;
+        if (B.includes(e.source) && R.includes(e.target)) br++;
+        if (e.target === g.player && (R.includes(e.source) || B.includes(e.source))) atPlayer++;
+      });
+      let targetedPlayer = 0;
+      for (let i = 0; i < 72 * 20; i++) {
+        G.step(1, 1 / 72, false);
+        for (const a of R.concat(B)) if (a.alive && a.target === g.player) targetedPlayer++;
+        phpMin = Math.min(phpMin, g.player.hp);
+        if (!R.some((a) => a.alive) || !B.some((a) => a.alive)) break;
+      }
+      un?.();
+      return { rb, br, atPlayer, targetedPlayer, red: R.filter((a) => a.alive).length, blue: B.filter((a) => a.alive).length, n: R.length + B.length,
+        playerHp: phpMin >= php0, alive: sb.fighters.alive, errs: g.errors.slice(-3) };
+    });
+    console.log('teams', JSON.stringify(war));
+    await t.page.waitForTimeout(400);
+    await t.step(3);
+    await t.shot('sbx-fighters-teams');
+    H.assert(war.n === 6, 'two teams of 3 fighters');
+    H.assert(war.rb + war.br >= 3 && war.rb > 0 && war.br > 0, `the teams fight each other (red->blue ${war.rb}, blue->red ${war.br})`);
+    H.assert(war.targetedPlayer === 0 && war.atPlayer === 0 && war.playerHp, 'the spectating player is left alone');
+    H.assert(!war.errs.length, `teams: no errors ${war.errs.join(' | ')}`);
+    await t.eval(() => { const sb = window.__game.game.sandbox; sb.clear('all', true); sb.spectate(false); });
+    const errs = await t.errors();
+    H.assert(errs.length === 0, `fighters: no runtime errors: ${errs.join(' | ')}`);
+  } finally { await t.close(); }
+}
+
 if (require.main === module) H.run('sandbox', async () => {
   const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters');
   if (!book && ONLY !== 'xr') await desktop();
@@ -1081,6 +1230,7 @@ if (require.main === module) H.run('sandbox', async () => {
   if (ONLY === '' || ONLY === 'book' || ONLY === 'book-xr') await bookXR();
   if (ONLY === '' || ONLY === 'things') await things();
   if (ONLY === '' || ONLY === 'things' || ONLY === 'things-xr') await thingsXR();
+  if (ONLY === '' || ONLY === 'fighters') await fighters();
 });
 
 module.exports = { installHelpers };

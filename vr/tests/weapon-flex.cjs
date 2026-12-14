@@ -117,6 +117,12 @@ H.run('weapon-flex', async () => {
           wrap: { hold: 2, pull: 2.5, onWrap(ctx, c, limb) { W.log.wrap.push({ who: c.type, limb }); },
             onPull(ctx, c, limb, sp, dir) { W.log.pull.push({ limb, sp }); L.shove(ctx, c, dir, 5, 0.1); } } }),
         model: L.flexModel(L.makeModel((b) => { b.color('#2a2a2e').grip({ length: 0.42 }); }), W.CHAIN) });
+      // short flail (1.1 m, heavy end) for the "chain in motion" overhead whirl screenshots
+      W.FLAIL = { nodes: 10, length: 1.1, mass: { root: 0.08, tip: 0.08, end: 0.6 }, radius: 0.02, anchor: [0, 0, -0.42],
+        tube: { r0: 0.014, r1: 0.014, style: 'links', colorA: '#9aa2aa', colorB: '#2a2c30' } };
+      g.spells.register({ ...base, id: 'wf_probe_flail', name: '試験連枷',
+        ...L.chain({ ...W.FLAIL, hitSpeed: 6, damage: (vt) => 4 + 0.5 * vt, desktop: 'spin' }),
+        model: L.flexModel(L.makeModel((b) => { b.color('#2a2a2e').grip({ length: 0.42 }); }), W.FLAIL) });
       W.TT = L.ropeTether({ max: 18, nodes: 12, life: 8, onYank(ctx, e, kind) { W.log.yank.push(kind); } });
       g.spells.register({ ...base, id: 'wf_probe_harpoon', name: '試験銛', category: 'throwing',
         press(ctx) { ctx.cast(ctx.hand.pos, ctx.hand.aimDir, 1, { h: 1 }); },
@@ -126,7 +132,7 @@ H.run('weapon-flex', async () => {
           if (!pl.extra?.h) return;
           const v = pl.dir.clone().multiplyScalar(32);
           const p = ctx.game.projectiles.spawn('custom', pl.origin.clone().addScaledVector(pl.dir, 0.3), v, ctx.owner,
-            W.TT.hook({ style: 'arrow', radius: 0.05, size: 1.0, gravity: 0.2, damage: 4, dmgType: 'cut', life: 8, authority: ctx.authority }));
+            W.TT.hook({ style: 'arrow', color: '#9aa0a8', emissive: 0.05, glow: 0, radius: 0.05, size: 1.0, gravity: 0.2, damage: 4, dmgType: 'cut', life: 8, authority: ctx.authority }));
           if (p) W.TT.spawn(ctx, { proj: p });
         },
         model: L.makeModel((b) => { b.color('#4a3020').grip({ length: 0.5 }); b.color('#c8d0d8').shine(0.9).cone?.({ r: 0.03, h: 0.15, at: [0, 0, -0.6], rot: [-Math.PI / 2, 0, 0] }); }) });
@@ -272,15 +278,22 @@ H.run('weapon-flex', async () => {
 
     // ------------------------------------------------------------------------------------------ chain in motion (screenshots)
     if (want('chain') && SHOTS) {
-      for (const [name, look, tt] of [['chain-whirl-a', [0.0, -0.05], 1.6], ['chain-whirl-b', [0.6, -0.2], 2.15]]) {
+      for (const [name, look, tt] of [['chain-whirl-a', [0.0, 0.45], 1.6], ['chain-whirl-b', [0.5, 0.35], 2.15]]) {
         await t.eval(([look, tt]) => {
           const W = window.__wf;
-          W.reset(); W.killAll(); W.equip('right', 'wf_probe_chain');
+          W.reset(); W.killAll(); W.clearNear(W.at(0, 0, -0.5), 3); W.equip('right', 'wf_probe_flail');
           W.fakeXR = true; W.st = 0;
-          // whirl overhead-ish circles in front of the body (2 rev/s)
-          W.scripts.right = (s) => { const a = s * Math.PI * 4; return { p: [0.25 + 0.18 * Math.cos(a), -0.05 + 0.18 * Math.sin(a), -0.45], d: [0, 0.3, -1] }; };
+          // overhead whirl: the hand circles above the head (r 0.35 m, 2 rev/s; tuned offline: the end flies out ~1.4 m)
+          W.scripts.right = (s) => { const a = s * Math.PI * 4; return { p: [0.35 * Math.cos(a), 0.4, -0.4 + 0.35 * Math.sin(a)], d: [0, 1, -0.3] }; };
           W.G.look(look[0], look[1]);
           W.secs(tt);
+          // step on until the flying end is in front of the camera (the end circles the head)
+          const f = W.ctx('right').state.flex, cam = W.g.camera, v = new W.T.Vector3();
+          for (let i = 0; i < 40 && f; i++) {
+            const k = (f.st.n - 1) * 3; v.set(f.st.pos[k], f.st.pos[k + 1], f.st.pos[k + 2]).project(cam);
+            if (v.z < 1 && Math.abs(v.x) < 0.7 && Math.abs(v.y) < 0.7) break;
+            W.step(1);
+          }
         }, [look, tt]);
         await shot(name);
         const geo = await t.eval(() => {
@@ -288,10 +301,12 @@ H.run('weapon-flex', async () => {
           let maxSeg = 0, minSeg = 9;
           for (let i = 0; i < f.st.n - 1; i++) { const d = Math.hypot(P[i * 3 + 3] - P[i * 3], P[i * 3 + 4] - P[i * 3 + 1], P[i * 3 + 5] - P[i * 3 + 2]) / f.st.rest[i]; maxSeg = Math.max(maxSeg, d); minSeg = Math.min(minSeg, d); }
           const hand = W.g.rig.hands.right.pos, a = new W.T.Vector3(P[0], P[1], P[2]);
-          return { maxSeg, minSeg, anchorGap: a.distanceTo(hand), tipSpeed: f.tipSpeed, own: f.ownTube, view: !!f.view };
+          const cam = W.g.camera, k = (f.st.n - 1) * 3, ndc = (v) => v.clone().project(cam).toArray().map((x) => +x.toFixed(2));
+          return { maxSeg, minSeg, anchorGap: a.distanceTo(hand), tipSpeed: f.tipSpeed, own: f.ownTube, view: !!f.view, ndcRoot: cam ? ndc(a) : null, ndcTip: cam ? ndc(new W.T.Vector3(P[k], P[k + 1], P[k + 2])) : null, vis: f.tube.mesh.visible, inScene: !!f.tube.mesh.parent, range: f.tube.mesh.geometry.drawRange.count };
         });
         console.log(name, JSON.stringify(geo));
         H.assert(geo.maxSeg < 1.08, `whirling chain: no stretched segment (${geo.maxSeg.toFixed(3)})`);
+        H.assert(geo.tipSpeed > 6, `the whirled chain is in motion (tip ${geo.tipSpeed.toFixed(1)} m/s)`);
         H.assert(geo.anchorGap < 0.6, `chain attached at the handle (${geo.anchorGap.toFixed(2)} m from the hand)`);
       }
       await t.eval(() => { const W = window.__wf; W.scripts.right = null; W.fakeXR = false; });
@@ -445,6 +460,38 @@ H.run('weapon-flex', async () => {
     }
 
     // ------------------------------------------------------------------------------------------ cost: 4 chains
+    // ------------------------------------------------------------------------------------------ remote view (W5)
+    // a remote peer's hand holds a clone of the def's model: its FlexView simulates the chain from the hand's world
+    // transform alone (no archetype, no hits)
+    if (want('view')) {
+      const v = await t.eval(() => {
+        const W = window.__wf, g = W.g, T = W.T;
+        W.reset(); W.killAll();
+        const def = g.spells.get('wf_probe_flail');
+        const m = def.model(T, def); g.scene.add(m);
+        let view = null; m.traverse((o) => { if (o.isFlexView) view = o; });
+        const c = W.at(0.3, 0, -2.2);
+        let maxSeg = 0, moved = 0;
+        for (let i = 0; i < 120; i++) {
+          m.position.set(c.x + 0.3 * Math.sin(i * 0.08), c.y, c.z); m.updateMatrixWorld(true);
+          W.render();
+          const st = view && view.st; if (!st) continue;
+          for (let j = 0; j < st.n - 1; j++) maxSeg = Math.max(maxSeg, Math.hypot(st.pos[j * 3 + 3] - st.pos[j * 3], st.pos[j * 3 + 4] - st.pos[j * 3 + 1], st.pos[j * 3 + 5] - st.pos[j * 3 + 2]) / st.rest[j]);
+          moved = Math.max(moved, st.tipSpeed);
+        }
+        const st = view && view.st, k = st ? (st.n - 1) * 3 : 0;
+        const out = { has: !!view, sim: !!st, finite: st ? st.pos.every(Number.isFinite) : false, maxSeg, moved,
+          drop: st ? st.ay - st.pos[k + 1] : 0, driver: view ? view.driver : "x" };
+        m.removeFromParent();
+        return out;
+      });
+      console.log('remote view', JSON.stringify(v));
+      H.assert(v.has && v.sim && v.finite, 'remote held model: FlexView self-simulates');
+      H.assert(v.driver === null, 'remote view has no driver (no hits, no archetype)');
+      H.assert(v.maxSeg < 1.08 && v.moved > 0.3, `remote chain swings without stretching (seg ${v.maxSeg.toFixed(3)}, tip ${v.moved.toFixed(2)} m/s)`);
+      H.assert(v.drop > 0.6, `remote chain hangs from the handle (${v.drop.toFixed(2)} m)`);
+    }
+
     if (want('cost')) {
       const c = await t.eval(() => {
         const W = window.__wf, g = W.g, L = W.L;

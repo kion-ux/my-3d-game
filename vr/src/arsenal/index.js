@@ -23,6 +23,7 @@ import { CATALOGUE, CATALOGUE_BY_ID } from './catalogue.js';
 import { Buffs } from './lib/buffs.js';
 import { Entities } from './lib/entities.js';
 import { Ghosts } from './lib/tools.js';
+import { flexBindGame } from './lib/flex.js';
 
 const MODULES = import.meta.glob('./content/*.js', { eager: true });
 const META_KEYS = ['id', 'kind', 'category', 'name', 'glyph', 'color', 'cost', 'cooldown', 'rarity', 'description', 'ult', 'twoHanded'];
@@ -31,6 +32,7 @@ const HOOKS = ['equip', 'unequip', 'press', 'hold', 'release', 'cancel', 'update
 export class Arsenal {
   constructor(game) {
     this.game = game;
+    flexBindGame(game);        // remote held chains (FlexView) step on the game clock and terrain
     this.count = 0;
     this.total = CATALOGUE.filter((c) => !c.core).length;
     this.implemented = [];

@@ -444,17 +444,21 @@ export class FlexView extends THREE.Object3D {
   }
   clone() { const v = new FlexView(this.spec); v.position.copy(this.position); v.quaternion.copy(this.quaternion); v.scale.copy(this.scale); v.name = this.name; return v; }
   _tick(renderer) {
-    const f = renderer?.info?.render?.frame ?? 0;
+    const g = _game;
+    // once per game frame (a frame can hold several render calls: mirror, UI layers, post passes)
+    const f = g && g.time && Number.isFinite(g.time.frame) ? g.time.frame : (renderer?.info?.render?.frame ?? 0);
     if (f === this._frame) return;
     this._frame = f;
-    const g = _game;
     // hidden held model (thrown / not conjured): collapse
     const e = this.matrixWorld.elements, sc = Math.hypot(e[0], e[1], e[2]);
     this.tube.mesh.geometry.setDrawRange(0, sc < 0.05 ? 0 : Infinity);
     if (this.driver && g && g.time && this.drivenFrame >= g.time.frame - 1) return;     // the owner's archetype drives it
     if (this.driver && !g) return;
     // self-simulation from the world anchor
-    const now = performance.now() / 1000, dt = this._t ? Math.min(1 / 15, Math.max(0, now - this._t)) : 1 / 72;
+    // game clock (frame-rate independent, follows the fixed-step test clock); wall clock only without a game
+    const now = g && g.time && Number.isFinite(g.time.now) ? g.time.now : performance.now() / 1000;
+    const dt = this._t ? Math.min(1 / 15, Math.max(0, now - this._t)) : 1 / 72;
+    if (dt <= 0) return;
     this._t = now;
     if (!this.st) { this.st = createFlex(solverOpts(this.cfg)); this.env = createFlexEnv(0, 0); }
     const ax = e[12], ay = e[13], az = e[14];

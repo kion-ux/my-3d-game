@@ -649,3 +649,43 @@ without it when the limb is not vital.
   `'player:limb' { player, side, owner }`. Dead (lethal cut): a hidden body avatar (`settings.avatar` or
   'apprentice') is posed at the player's feet and sliced with `sever.cutAvatar`.
 - Respawn restores both arms. `settings.dismember === 'off'` disables all of it.
+
+## 16. Gore (`src/gore/`) — gore levels, blood, wounds, strikes, cut reports (owner request: more gore)
+Design: gore levels are COSMETIC and LOCAL (never sent on the wire, never readable by peers). Limb-loss GAMEPLAY (hand
+disabled 4 s, rival / actor limb lost, death) is identical at every level; only the presentation changes.
+```
+settings.gore: 'off' | 'magic' | 'standard' (default) | 'max'     settings.goreSeen: the one-time notice was confirmed
+settings.dismember: LEGACY mirror ('off' | 'magic' | 'full'), written by game.gore; a direct write is still honoured
+  (old saves without settings.gore migrate on load: full -> standard, magic -> magic, off -> off)
+
+src/gore/levels.js (pure):
+  GORE_LEVELS, GORE[level] = { cut, anat, blood, wound, spill, corpse, pool, spillMax, fleshMul, bloodMul, decals }
+  goreLevel(settings)  legacyDismember(level)  dismemberToGore(v)  normLevel(v)  levelOf(game)   <- use levelOf in systems
+  goreCaps(level, tier, perfLv, out?) -> { fleshMax, organMax, corpses, spillMax, bloodParticles, emitters, decals, pools,
+        wounds, rays, anatLod0, anatLod1, newPools, corpseDissolve }   (tier = game.qualityName; perfGuard.level >= 2 -> x0.6)
+
+game.gore (src/gore/Gore.js, system after 'sever'; update after sever.update)
+  gore.level  gore.cfg (GORE row)  gore.caps (goreCaps, re-read on 'perf:guard')  gore.tune.strike
+  gore.setLevel(level)     persist + mirror; lowering clears blood ('all' incl. flesh pieces at 'off'); emits 'gore:level'
+  gore.strike(target, opts) -> reused { cut, lethal, parts[], wound, point }   weapons / blades reaching a body
+  gore.hitFx(target, point, dir, k)          hit feedback by body class (default: 'bloodless' burst)
+  gore.bleedAt(point, dir, amount=1, kind='red')   gore.bleedFrom(host, lp, ld, opts) -> handle | -1   gore.stopBleed(h)
+  gore.splat(point, normal, radius, kind, opts)    gore.pool(point, litres, kind)
+  gore.bloodNear(point, r) -> litres   gore.consume(point, r, maxLitres) -> litres   (work at every level: virtual litres)
+  gore.wound(target, kind 'slash'|'stab'|'burn'|'bruise', point, dir, size) -> bool   gore.smear(target, part, amount)
+  gore.bloodyWeapon(model, amount)
+  gore.bodyOf(actor) -> { bleed, hit, cut, wounds }   gore.registerBodyClass(typeId, 'flesh' | row)   (mods, content)
+  gore.clear('all' | 'blood' | 'pieces' | 'wounds' | 'corpses')     ('all' on 'mode:start' / 'world:reset')
+  gore.stats() -> reused { level, blood, emitters, decals, pools, flesh, small, corpses, wounds, cutMs, lastCut }
+  gore.register(name, module)   feature modules: 'blood' (blood.js), 'wounds' (wounds.js), 'strike' (strike.js),
+        'creatures' (creatures.js), 'report' (report.js); optional module methods init(gore), update(dt), clear(what),
+        setLevel(level, prev), stats(out) plus the delegated methods above. Gore checks cfg switches before delegating
+        (blood / splat / bleedFrom / bloodyWeapon need cfg.blood, wound / smear need cfg.wound).
+Events: 'gore:level' { level, prev }   'gore:cut' (cut report, src/gore/report.js)
+```
+- `sever.mode` = `legacyDismember(levelOf(game))`. At level 'off' `sever.handleCut` still severs crossed limbs of a living
+  avatar (seared stump + light motes, no flesh piece, 'actor:limb' emitted) and returns 'limb'; a lethal cut returns
+  null (the caller dissolves the body). `player.onCut` at 'off' disables the hand exactly as at the other levels (§15.1)
+  without spawning the flying piece. This supersedes "`settings.dismember === 'off'` disables all of it" in §15.1.
+- Settings row 流血・切断表現 (src/ui/Menus.js): 4-way segment, note per level, 最大 asks first, online note; the
+  one-time notice (main menu, skipped in ?test) sets goreSeen.

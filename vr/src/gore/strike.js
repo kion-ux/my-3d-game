@@ -115,7 +115,8 @@ export class Strike {
       }
     }
     Object.assign(_st, { kind, sharp: o.sharp ?? (kind === 'slash' ? 1 : 0), speed, edge, assist: !!o.assist, lethal: out.lethal,
-      crossesLimb: crosses, damage: dmg, hp: target.hp ?? mhp, maxHp: mhp, practice: !!(o.practice || target.practice),
+      // 稽古体 (G7): a pass whose contact is the head / neck / torso cuts the whole body, arms included
+      crossesLimb: crosses && !((o.practice || target.practice) && part >= 0 && part <= 4), damage: dmg, hp: target.hp ?? mhp, maxHp: mhp, practice: !!(o.practice || target.practice),
       force: !!o.force, noCut: !!o.noCut, canCut, thrust: !!o.thrust || (kind === 'slash' && along) });
     const res = strikeOutcome(_st, T);
     const L = this.last;

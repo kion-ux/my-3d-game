@@ -17,6 +17,9 @@ H.run('gore', async () => {
   if (ONLY === 'strike') return;
   if (!ONLY || ONLY === 'blood') await bloodPart();
   if (ONLY === 'blood') return;
+  // GORE_ONLY=corpse runs only the corpses / practice body / cut report / limb-loss part (G7) below
+  if (!ONLY || ONLY === 'corpse') await corpsePart();
+  if (ONLY === 'corpse') return;
   let t = await H.start({ query: 'test&mode=sandbox' });
   try {
     await t.step(10);
@@ -1230,5 +1233,311 @@ async function strikePart() {
 
     const errs = await t.errors();
     H.assert(!errs.length, `no game errors (${errs.slice(0, 3).join(' | ')})`);
+  } finally { await t.close(); }
+}
+
+// G7 corpses, practice body, cut report, limb-loss behaviour (GORE_ONLY=corpse). A rival killed WITHOUT a cut lies as
+// ONE flesh piece with anatomy after its fall and is then cut by the world cut path (rift / blades via kit.cutWorld ->
+// worldFX.cut -> sever.cutAt) with true cross-sections; a cut during the fall slices it at once; corpse cap, life and
+// cleanup; the practice body (actor.practice) is cut through and its standing remainder is pinned for 3 cuts; the
+// 'gore:cut' report names bones / organs; both arms lost -> it bleeds out within 17 s; both legs lost -> it falls.
+async function corpsePart() {
+  const fs = require('fs'), path = require('path');
+  const t = await H.start({ query: 'test&mode=sandbox', width: 640, height: 480 });
+  const save = (name, dataUrl) => { if (!dataUrl) return; fs.mkdirSync(H.SHOTS, { recursive: true }); fs.writeFileSync(path.join(H.SHOTS, `${name}.png`), Buffer.from(dataUrl.split(',')[1], 'base64')); };
+  try {
+    await t.step(10);
+    await t.eval(() => window.__game.step(72 * 4, 1 / 72, false));
+    const ready = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE;
+      try { await Promise.race([g.avatars.armsReady, new Promise((r) => setTimeout(() => r(false), 60000))]); } catch (e) { /* below */ }
+      try { await g.avatars.preload(); } catch (e) { /* below */ }
+      g.actors?.clear?.();
+      g.player.invulnerable = true;
+      g.sky?.setMood?.('day', 0);
+      for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.display = 'none';
+      if (!g.actors.types?.has?.('rival')) { try { const mm = await import('/src/actors/registerBosses.js'); mm.default(g.actors); } catch (e) { /* below */ } }
+      const cam = new T.Vector3(), dir = new T.Vector3();
+      g.camera.getWorldPosition(cam); g.camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+      const pos = cam.clone().addScaledVector(dir, 2.6); pos.y = g.terrain.heightAt(pos.x, pos.z);
+      const rm = []; g.pieces?.forEachInSphere?.(pos, 7, (pc) => rm.push(pc)); for (const pc of rm) g.pieces.remove(pc);
+      const cam2 = new T.PerspectiveCamera(45, g.renderer.domElement.width / g.renderer.domElement.height, 0.02, 50);
+      const events = [];
+      g.events.on('gore:cut', (e) => events.push({ kind: e.kind, label: e.label, nBones: e.nBones, nOrgans: e.nOrgans, pieces: e.pieces, tilt: e.tilt,
+        line: g.gore.modules.report.line(e), target: e.target ? e.target.id ?? 1 : 0 }));
+      window.__gc = {
+        pos, cam2, events, dir,
+        async rival(at, opts = {}) {
+          const rv = g.actors.spawn('rival', at || pos, { team: 'rival', rivalId: 'r3', difficulty: 0.5, ...opts });
+          rv.setPassive?.(true); rv.passive = true;
+          for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded && rv.avatar.lod === 0); i++) { G.step(2); await new Promise((res) => setTimeout(res, 50)); }
+          G.step(30, 1 / 72, false);
+          return rv;
+        },
+        reset() { g.gore.clear('all'); g.actors.clear?.(); g.sever.clear(); G.step(2); events.length = 0; },
+        snap(from, at) {
+          cam2.position.copy(from); cam2.lookAt(at); cam2.updateMatrixWorld();
+          const hid = [];
+          g.scene.traverse((o) => { if ((o.isSprite || o.isPoints || (o.material && o.material.blending === T.AdditiveBlending)) && o.visible) { o.visible = false; hid.push(o); } });
+          g.renderer.render(g.scene, cam2);
+          for (const o of hid) o.visible = true;
+          return g.renderer.domElement.toDataURL('image/png');
+        },
+        async palette(url) {
+          const img = new Image(); img.src = url; await img.decode();
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          let ivory = 0, red = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], gg = d[i + 1], b = d[i + 2];
+            if (r > 150 && gg > 125 && b > 80 && r - b < 95 && r >= gg && gg >= b) ivory++;
+            else if (r > 70 && gg < r * 0.45 && b < r * 0.5) red++;
+          }
+          return { ivory, red };
+        },
+        centre(p) {
+          const P = p.mesh.positions, out = new T.Vector3(); let n = 0;
+          for (let i = 0; i < P.length; i += 30) { out.x += P[i]; out.y += P[i + 1]; out.z += P[i + 2]; n++; }
+          return out.multiplyScalar(1 / Math.max(1, n)).applyQuaternion(p.quaternion).add(p.position);
+        },
+        async paletteNew(url, bgUrl) {
+          const read = async (u) => { const img = new Image(); img.src = u; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+          const d = await read(url), b = await read(bgUrl);
+          let bone = 0, red = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            if (Math.abs(d[i] - b[i]) + Math.abs(d[i + 1] - b[i + 1]) + Math.abs(d[i + 2] - b[i + 2]) < 24) continue;
+            const r = d[i], gg = d[i + 1], bb = d[i + 2];
+            if (r > 120 && gg > 110 && bb > 90 && r - bb < 70) bone++;
+            else if (r > 70 && gg < r * 0.45 && bb < r * 0.5) red++;
+          }
+          return { bone, red };
+        },
+        corpses() { return g.sever.flesh.list.filter((p) => p.corpse && !p.fading); },
+        kill(rv, type) { const c = rv.center ? rv.center.clone() : rv.position.clone(); g.worldFX.damage(rv, 99999, type, g.player, c, new T.Vector3(0, 0, -1)); },
+      };
+      return { rival: !!g.actors.types?.has?.('rival'), sever: !!(g.sever && !g.sever.__null && g.sever.makeCorpse), gore: !!(g.gore && !g.gore.__null), caps: { ...g.gore.caps } };
+    });
+    console.log('corpse ready', JSON.stringify(ready));
+    H.assert(ready.rival && ready.sever && ready.gore, 'rival / sever.makeCorpse / gore available');
+
+    // ---------------------------------------------------------------- 1. fire death -> 1 corpse piece after the fall
+    const c1 = await t.eval(async () => {
+      const G = window.__game, g = G.game, gc = window.__gc;
+      g.gore.setLevel('standard'); gc.reset();
+      const rv = await gc.rival();
+      gc.kill(rv, 'fire');
+      const dead = !rv.alive, dying = g.sever.dying.length;
+      G.step(Math.round(72 * 0.6), 1 / 72, false);
+      const mid = { corpses: gc.corpses().length, visible: rv.avatar?.visible };
+      G.step(Math.round(72 * 0.75), 1 / 72, false);
+      const cs = gc.corpses();
+      const p = cs[0];
+      const r = { dead, dying, mid, corpses: cs.length, pieces: g.sever.flesh.list.length, anat: !!(p && p.anat), seared: p ? p.seared : -1, life: p ? p.life : 0,
+        avatarVisible: rv.avatar ? rv.avatar.visible : null, source: p ? p.source === rv : false, dyingAfter: g.sever.dying.length, tris: p ? p.tris : 0 };
+      // let it settle, then look at it
+      G.step(72 * 2, 1 / 72, false);
+      if (p) {
+        const c = gc.centre(p);
+        r.y = +(c.y - g.terrain.heightAt(c.x, c.z)).toFixed(2);
+        const from = c.clone().add(new G.THREE.Vector3(1.3, 1.1, 1.3));
+        r.shot = gc.snap(from, c);
+      }
+      return r;
+    });
+    save('gore-corpse-fire', c1.shot); delete c1.shot;
+    console.log('fire corpse', JSON.stringify(c1));
+    H.assert(c1.dead && c1.dying === 1, 'fire death: the falling body is registered as dying');
+    H.assert(c1.mid.corpses === 0, 'no corpse during the fall (0.6 s)');
+    H.assert(c1.corpses === 1 && c1.pieces === 1, `one corpse piece after the fall (${c1.corpses} / ${c1.pieces})`);
+    H.assert(c1.anat, 'the corpse carries the anatomy');
+    H.assert(c1.seared === 1, 'fire death: charred (seared) caps');
+    H.assert(c1.avatarVisible === false && c1.source && c1.dyingAfter === 0, 'avatar hidden, piece owned by the actor');
+    H.assert(Math.abs(c1.life - 25) < 0.01, `corpse life 25 s at standard (${c1.life})`);
+    H.assert(c1.y !== undefined && c1.y < 0.6, `corpse lies on the ground (centre ${c1.y} m above it)`);
+
+    // ---------------------------------------------------------------- 2. a later world cut (rift / blade path) slices it with anatomy
+    const c2 = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, gc = window.__gc;
+      // an impact death this time (uncharred caps), settled
+      gc.reset();
+      const rv = await gc.rival(); gc.kill(rv, 'impact'); G.step(Math.round(72 * 1.4), 1 / 72, false); G.step(72 * 2, 1 / 72, false);
+      const p = gc.corpses()[0];
+      if (!p) return { none: true };
+      const c = gc.centre(p);
+      // vertical plane across the body's long axis (the body lies along its largest extent)
+      const P = p.mesh.positions; let mn = new T.Vector3(1e9, 1e9, 1e9), mx = new T.Vector3(-1e9, -1e9, -1e9);
+      for (let i = 0; i < P.length; i += 9) { const v = new T.Vector3(P[i], P[i + 1], P[i + 2]).applyQuaternion(p.quaternion); mn.min(v); mx.max(v); }
+      const ext = mx.clone().sub(mn); const ax = ext.x > ext.z ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 0, 1);
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(ax, c.clone().addScaledVector(ax, 0.12));
+      gc.events.length = 0;
+      const before = g.sever.flesh.list.length;
+      g.worldFX.cut(plane, c, 1.4, { owner: g.player, trenchDepth: 0 });
+      const lc = g.sever.lastCut;
+      const ev = gc.events.slice();
+      const after = g.sever.flesh.list.filter((q) => !q.fading).length;
+      G.step(60, 1 / 72, false);
+      // look at the cut face of the piece(s) on the negative side: hide the positive side, camera on the plane normal
+      let shot = null, pal = null;
+      const negs = g.sever.flesh.list.filter((q) => !q.fading && plane.distanceToPoint(gc.centre(q)) < 0);
+      const show = (fn) => { for (const q of g.sever.flesh.list) for (const sl of q.slots) sl.batch.bm.setVisibleAt(sl.inst, fn(q)); };
+      if (negs.length) {
+        const cc = gc.centre(negs.sort((a, b) => b.volume - a.volume)[0]);
+        const from = cc.clone().addScaledVector(ax, 0.8); from.y += 0.35;
+        show((q) => negs.includes(q));
+        shot = gc.snap(from, cc);
+        show(() => false);
+        pal = await gc.paletteNew(shot, gc.snap(from, cc));    // bone / flesh pixels that the piece adds to the view
+        show(() => true);
+      }
+      return { before, after, inner: lc ? lc.inner : 0, bones: lc ? lc.bones : 0, organs: lc ? lc.organs : 0, ev, shot, pal, stats: { ...g.gore.stats(), lastCut: null } };
+    });
+    save('gore-corpse-cut', c2.shot); delete c2.shot;
+    console.log('corpse cut', JSON.stringify(c2));
+    H.assert(!c2.none && c2.before === 1 && c2.after >= 2, `the corpse is cut into pieces (${c2.before} -> ${c2.after})`);
+    H.assert(c2.bones > 0 && c2.inner > 0, `true cross-sections: inner caps with bone (${c2.bones} bones, ${c2.organs} organs)`);
+    H.assert(c2.ev.length >= 1 && c2.ev[0].kind === 'corpse' && c2.ev[0].nBones > 0, `gore:cut 'corpse' report with bones (${JSON.stringify(c2.ev[0])})`);
+    H.assert(c2.pal && c2.pal.bone > 40 && c2.pal.red > 3000, `bone and flesh visible on the cut face (${JSON.stringify(c2.pal)})`);
+
+    // ---------------------------------------------------------------- 3. a cut during the fall slices the body at once
+    const c3 = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, gc = window.__gc;
+      gc.reset();
+      const rv = await gc.rival();
+      gc.kill(rv, 'impact');
+      G.step(Math.round(72 * 0.35), 1 / 72, false);
+      const sph = new T.Sphere(); rv.avatar.partBounds('chest', sph);
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.3, 1, 0.1).normalize(), sph.center);
+      gc.events.length = 0;
+      g.worldFX.cut(plane, sph.center, 1.2, { owner: g.player, trenchDepth: 0 });
+      const now = { pieces: g.sever.flesh.list.length, visible: rv.avatar.visible, ev: gc.events.slice() };
+      G.step(Math.round(72 * 1.2), 1 / 72, false);
+      return { ...now, corpses: gc.corpses().length, made: g.sever.stats().corpsesMade };
+    });
+    console.log('mid-fall cut', JSON.stringify(c3));
+    H.assert(c3.pieces >= 2 && c3.visible === false, `a cut during the fall slices the body (${c3.pieces} pieces)`);
+    H.assert(c3.ev.length === 1 && c3.ev[0].kind === 'body', `one body report (${c3.ev.map((e) => e.kind)})`);
+    H.assert(c3.corpses === 0, 'a cut body does not also become a corpse');
+
+    // ---------------------------------------------------------------- 4. caps, cleanup by source, life, other levels
+    const c4 = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, gc = window.__gc;
+      gc.reset();
+      const cap = g.gore.caps.corpses;
+      const rivals = [];
+      const side = new T.Vector3(-gc.dir.z, 0, gc.dir.x);
+      for (let i = 0; i < cap + 2; i++) {
+        const at = gc.pos.clone().addScaledVector(side, (i - (cap + 1) / 2) * 1.3).addScaledVector(gc.dir, 1 + (i % 2) * 1.2);
+        at.y = g.terrain.heightAt(at.x, at.z);
+        const rv = await gc.rival(at);
+        rivals.push(rv);
+        gc.kill(rv, 'impact');
+        G.step(Math.round(72 * 1.4), 1 / 72, false);
+      }
+      const live = gc.corpses().length, made = g.sever.stats().corpsesMade;
+      const maxPieces = g.sever.flesh.list.filter((p) => !p.fading).length;
+      // the newest corpses remain; clearing one source removes only that one
+      const last = rivals[rivals.length - 1], prev = rivals[rivals.length - 2];
+      const hasLast = gc.corpses().some((p) => p.source === last), hasPrev = gc.corpses().some((p) => p.source === prev);
+      g.sever.clear({ source: last });
+      const afterSrc = { total: gc.corpses().length, last: gc.corpses().some((p) => p.source === last), prev: gc.corpses().some((p) => p.source === prev) };
+      // life: 25 s at standard
+      G.step(72 * 26, 1 / 72, false);
+      const afterLife = gc.corpses().length;
+      // gore.clear('all') empties everything
+      const rv2 = await gc.rival(); gc.kill(rv2, 'impact'); G.step(Math.round(72 * 1.4), 1 / 72, false);
+      const beforeClear = gc.corpses().length;
+      g.gore.clear('all');
+      const afterClear = g.sever.flesh.list.length;
+      // magic and off: no corpse (dissolves as before)
+      const lv = {};
+      for (const L of ['magic', 'off']) {
+        g.gore.setLevel(L); gc.reset();
+        const rv = await gc.rival(); gc.kill(rv, 'impact'); G.step(Math.round(72 * 1.5), 1 / 72, false);
+        lv[L] = g.sever.flesh.list.length;
+      }
+      g.gore.setLevel('standard');
+      return { cap, live, made, maxPieces, hasLast, hasPrev, afterSrc, afterLife, beforeClear, afterClear, lv };
+    });
+    console.log('corpse caps', JSON.stringify(c4));
+    H.assert(c4.made >= c4.cap + 1 && c4.live <= c4.cap, `corpse cap holds (${c4.live} live <= ${c4.cap}, ${c4.made} made)`);
+    H.assert(c4.hasLast && c4.hasPrev, 'the newest corpses are kept');
+    H.assert(!c4.afterSrc.last && c4.afterSrc.prev && c4.afterSrc.total === c4.live - 1, `sever.clear({source}) removes only that actor's remains (${JSON.stringify(c4.afterSrc)})`);
+    H.assert(c4.afterLife === 0, 'corpses dissolve after their life (25 s)');
+    H.assert(c4.beforeClear === 1 && c4.afterClear === 0, "gore.clear('all') removes the corpse");
+    H.assert(c4.lv.magic === 0 && c4.lv.off === 0, 'magic / off: no corpse');
+
+    // ---------------------------------------------------------------- 5. practice body: cut through, pinned remainder, 3 cuts
+    const c5 = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, gc = window.__gc;
+      gc.reset();
+      const rv = await gc.rival();
+      rv.practice = true;
+      const sph = new T.Sphere(); rv.avatar.partBounds('chest', sph);
+      // a level desktop sword pass through the chest: blade axis across the body, swing horizontal
+      const yaw = rv.avatar.yaw || 0;
+      const right = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const fwd = new T.Vector3(-right.z, 0, right.x);
+      const a = sph.center.clone().addScaledVector(right, -0.6), b = sph.center.clone().addScaledVector(right, 0.6);
+      const axis = right.clone(), dir = fwd.clone().negate();
+      const o = g.gore.strike(rv, { kind: 'slash', a, b, dir, speed: 6, axis, edge: 1, sharp: 1, damage: 5, owner: g.player, authority: true, assist: true, length: 1.2 });
+      const r = { cut: o.cut, alive: rv.alive, ev: gc.events.slice() };
+      const pinned = () => g.sever.flesh.list.filter((p) => p.pinned && !p.fading);
+      r.pins = [pinned().length];
+      r.pieces = [g.sever.flesh.list.filter((p) => !p.fading).length];
+      G.step(72, 1 / 72, false);
+      let pin = pinned()[0];
+      // the feet of the standing remainder (lowest vertex, world): pinned pieces never move
+      const minY = (p) => { const P = p.mesh.positions, v = new T.Vector3(); let m = 1e9; for (let i = 0; i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).applyQuaternion(p.quaternion).add(p.position); if (v.y < m) m = v.y; } return m; };
+      const lowest = () => Math.min(...pinned().map(minY));
+      if (pin) { const pc = gc.centre(pin); pc.y += 0.25; const from = pc.clone().addScaledVector(fwd, 1.0).add(new T.Vector3(0, 0.9, 0)).addScaledVector(right, 0.4); r.shot1 = gc.snap(from, pc); }
+      const y0 = pin ? lowest() : null;
+      // two more level cuts lower down on the standing remainder (world cut path, as a blade on a flesh piece)
+      for (const h of [0.75, 0.35]) {
+        pin = pinned()[0];
+        if (!pin) break;
+        const base = rv.position.clone(); base.y = g.terrain.heightAt(base.x, base.z) + h;
+        const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0.05, 1, 0).normalize(), base);
+        g.worldFX.cut(plane, base, 0.9, { owner: g.player, trenchDepth: 0 });
+        G.step(72, 1 / 72, false);
+        r.pins.push(pinned().length);
+        r.pieces.push(g.sever.flesh.list.filter((p) => !p.fading).length);
+      }
+      pin = pinned()[0];
+      r.yDrift = pin && y0 !== null ? +Math.abs(lowest() - y0).toFixed(3) : null;
+      r.fixed = pin ? pin.body.isFixed() : false;
+      r.ev = gc.events.slice();
+      const c = pin ? gc.centre(pin) : sph.center.clone();
+      r.shot = gc.snap(c.clone().addScaledVector(fwd, 1.6).addScaledVector(right, 0.7).add(new T.Vector3(0, 0.6, 0)), c);
+      return r;
+    });
+    save('gore-practice-pinned', c5.shot); delete c5.shot;
+    save('gore-practice-cut1', c5.shot1); delete c5.shot1;
+    console.log('practice', JSON.stringify(c5));
+    H.assert(c5.cut && !c5.alive, 'a level blade pass cuts the practice body through (it dies by the cut)');
+    H.assert(c5.ev[0] && c5.ev[0].kind === 'body' && c5.ev[0].label === 'yoko', `report: body / yoko (${JSON.stringify(c5.ev[0])})`);
+    H.assert(c5.ev[0].nBones >= 2 && /両断/.test(c5.ev[0].line), `readout names the bones (${c5.ev[0].line})`);
+    H.assert(c5.pins.length === 3 && c5.pins.every((n) => n >= 1 && n <= 2), `the standing remainder stays pinned through 3 cuts (${c5.pins})`);
+    H.assert(c5.pieces[2] > c5.pieces[1] && c5.pieces[1] > c5.pieces[0], `each cut adds pieces (${c5.pieces})`);
+    H.assert(c5.ev.filter((e) => e.kind === 'recut').length >= 2, 'recut reports for the later cuts');
+    H.assert(c5.fixed && c5.yDrift !== null && c5.yDrift < 0.01, `pinned piece is a fixed body and does not move (${c5.yDrift})`);
+
+    // ---------------------------------------------------------------- 6. limb-loss behaviour
+    const c6 = await t.eval(async () => {
+      const G = window.__game, g = G.game, gc = window.__gc;
+      gc.reset();
+      const rv = await gc.rival();
+      rv.onLimbLost('upperArmL'); rv.onLimbLost('upperArmR');
+      let tDead = -1;
+      for (let i = 0; i < 18 * 4 && rv.alive; i++) { G.step(18, 1 / 72, false); if (!rv.alive) tDead = (i + 1) * 0.25; }
+      const rv2 = await gc.rival();
+      rv2.onLimbLost('thighL');
+      const oneLeg = rv2.alive;
+      rv2.onLimbLost('shinR');
+      return { tDead, alive: rv.alive, oneLeg, twoLegs: rv2.alive };
+    });
+    console.log('limb loss', JSON.stringify(c6));
+    H.assert(!c6.alive && c6.tDead > 0 && c6.tDead <= 17.25, `both arms lost: bleeds out within 17 s (${c6.tDead} s)`);
+    H.assert(c6.oneLeg && !c6.twoLegs, 'one leg lost: alive; both legs lost: it falls');
   } finally { await t.close(); }
 }

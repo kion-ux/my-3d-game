@@ -134,7 +134,7 @@ export class Sever {
       _ang.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
       const p = this.flesh.spawn(c, null, null, {
         materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner: opts.owner, sourceAvatar: opts.sourceAvatar, noPlayer: !!opts.noPlayer, ...anatOpts,
-        source: opts.target || null, fixed: c === pinC,
+        source: opts.target || null, fixed: !!(pinC && pinC.has(c)),
       });
       if (p) { pieces.push(p); if (p.fixed) p.pinned = true; }
     }
@@ -202,12 +202,11 @@ export class Sever {
   /** Re-cut live flesh pieces inside the blade region. Returns the number of pieces cut. */
   cutAt(plane, center, radius, opts = {}) {
     const fl = this.flesh;
-    let nd = 0;
-    if (this.dying.length) nd = this._cutDying(plane, center, radius, opts);
-    if (!fl.list.length) return nd;
     const t0 = performance.now();
     const cand = [];
-    fl.forEachInSphere(center, radius, (p) => { if (Math.abs(plane.distanceToPoint(p.position)) < p.radius) cand.push(p); });
+    if (fl.list.length) fl.forEachInSphere(center, radius, (p) => { if (Math.abs(plane.distanceToPoint(p.position)) < p.radius) cand.push(p); });
+    // gore G7: a body in its death fall is cut at once (after collecting the candidates: its new pieces are not re-cut)
+    const nd = this.dying.length ? this._cutDying(plane, center, radius, opts) : 0;
     if (!cand.length) return nd;
     cand.sort((a, b) => a.position.distanceToSquared(center) - b.position.distanceToSquared(center));
     let n = 0;
@@ -251,8 +250,8 @@ export class Sever {
       _lin.addScaledVector(plane.normal, c.side * TUNE.recutPush);
       if (c.volume < TUNE.minVolume) { this._puff(_w.add(pos), mode); continue; }
       _ang.set(av.x, av.y, av.z);
-      const np = this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer, ...anatOpts, source, fixed: c === pinC });
-      if (np) { made++; if (c === pinC) np.pinned = true; if (seared && mode !== 'magic') this.flesh.setSeared?.(np, seared); }
+      const np = this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer, ...anatOpts, source, fixed: !!(pinC && pinC.has(c)) });
+      if (np) { made++; if (np.fixed) np.pinned = true; if (seared && mode !== 'magic') this.flesh.setSeared?.(np, seared); }
     }
     if (asm) {
       _v2.set(lv.x, lv.y, lv.z);
@@ -670,15 +669,18 @@ function mergeBySkeleton(comps, names = STANDIN_PARTS) {
 }
 
 /**
- * gore G7 pinned remains (practice body): the component that stands on the ground (lowest min y, >= 25 % of the
- * cut's volume) is spawned FIXED, so the standing remainder can be cut again and again from the top down.
+ * gore G7 pinned remains (practice body): the components that stand on the ground (lowest min y, and every other
+ * one whose bottom is within 5 cm of it: both legs; each >= 8 % of the cut's volume) are spawned FIXED, so the
+ * standing remainder can be cut again and again from the top down. Returns a Set (or null).
  */
 function pinComp(comps, pin) {
   if (!pin || !comps.length) return null;
   let tot = 0; for (const c of comps) tot += c.volume || 0;
-  let best = null;
-  for (const c of comps) if ((c.volume || 0) >= 0.25 * tot && (!best || c.min[1] < best.min[1])) best = c;
-  return best;
+  let low = Infinity;
+  for (const c of comps) if ((c.volume || 0) >= 0.08 * tot && c.min[1] < low) low = c.min[1];
+  const out = new Set();
+  for (const c of comps) if ((c.volume || 0) >= 0.08 * tot && c.min[1] <= low + 0.05) out.add(c);
+  return out;
 }
 
 function centerOnPlane(comps, plane, out) {

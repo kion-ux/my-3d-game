@@ -97,6 +97,7 @@ H.run('actor-prims', async () => {
       H.assert(m.groundedFrac > 0.9 && Math.abs(m.speed - 4) < 0.4, 'morphHost: driven along the ground, grounded, speed from motion');
       H.assert(m.playerLost > 10 && m.wolfHp, 'morphHost: hits on the body go to the host (player) hp');
       H.assert(m.isMine !== true, 'morph body not replicated as an ally row');
+      await t.eval(() => { const w = window.__mw, p = A.at(0.6, -3); w.position.copy(p); w.yaw = 2.4; window.__game.step(2); });
       await shot('morph-wolf');
       await errs('mount');
     }
@@ -320,7 +321,7 @@ H.run('actor-prims', async () => {
         ORD.set(g.player, 'focus', { target: EN.far });
         let frames = -1;
         for (let i = 1; i <= 14; i++) { G.step(1); if (frames < 0 && AL.every((a) => a.target === EN.far)) frames = i; }
-        G.step(72 * 5);
+        G.step(72 * 9);           // the spirit knight walks ~3 m/s: 26 m away
         const dist = AL.map((a) => +Math.hypot(a.position.x - EN.far.position.x, a.position.z - EN.far.position.z).toFixed(1));
         const dmg = 1e6 - EN.far.hp;
         return { frames, dist, dmg, nearDmg: 1e6 - EN.near.hp };

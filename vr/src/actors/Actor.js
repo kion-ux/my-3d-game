@@ -354,7 +354,10 @@ export class Actor {
 
   _updateMounted(dt) {
     const p = this.position, v = this.velocity, l = this._mlp;
-    if (dt > 1e-5) v.set((p.x - l.x) / dt, (p.y - l.y) / dt, (p.z - l.z) / dt);
+    if (dt > 1e-5) {                                // a jump > 60 m/s is a teleport (blink, respawn): keep the old velocity
+      const vx = (p.x - l.x) / dt, vy = (p.y - l.y) / dt, vz = (p.z - l.z) / dt;
+      if (vx * vx + vy * vy + vz * vz < 3600) v.set(vx, vy, vz);
+    }
     l.copy(p);
     this.faceYaw = this.yaw;
     this.mvx = this.wishX = v.x; this.mvz = this.wishZ = v.z; this.wishY = v.y; this.vy = v.y;

@@ -946,6 +946,47 @@ ANAT_GLSL / anatomyMaterial() (src/char/avatar/materials.js, program 'flesh-anat
   that stops within 0.25 s (not within 0.4 s of the bloody hit) flings 80 % off with a few drops; desktop: automatic
   1.2 s after the last bloody hit. Clean -> the shared material again.
 
+### 16.7 Corpses, practice body, cut report, limb loss (gore G7: `src/gore/report.js`, `src/sever/Sever.js`, `Rival.js`)
+- **Corpses** (D13): a human that dies WITHOUT a body cut plays its fall (`avatar.die()`); during the fall it is listed in
+  `sever.dying` (`sever.noteDying(actor, avatar)`, entries expire after 2.5 s) and any `sever.cutAt` that reaches it
+  (every world cut: `worldFX.cut` -> rift, `kit.cutWorld` blades, traced cut) slices it at once as a lethal body cut.
+  At 1.2 s `sever.makeCorpse(actor, avatar, { seared, owner }) -> piece | null` bakes the pose once (with anatomy) and
+  spawns ONE flesh piece: `piece.corpse = true`, `piece.source = actor`, `piece.life` 25 s ('standard') / 40 s ('max'),
+  fire deaths `seared` (charred caps); the avatar is hidden. Not at 'off' / 'magic', under PerfGuard >= 2
+  (`caps.corpseDissolve`), for LOD2 avatars or beyond 25 m from the camera (they dissolve as before). Cap
+  `gore.caps.corpses` (low 2, quest 3, high 5; oldest dissolves). `FleshPieces` cap: oldest NON-corpse pieces go first,
+  pinned remains last. Callers: `Rival._shatter / updateDead`, `RemotePlayer.kill / update`. `sever.corpseCount()`,
+  `sever.stats().corpses / corpsesMade / dying`, `gore.stats().corpses`.
+- Melee blades cut flesh pieces and corpses: the melee ray (`kit.Q.pieces`) now accepts colliders whose owner has
+  `kind === 'flesh'` (`weapons.js meleeHitPieces`, `kit.meleeBlade` with `opts.cut`); the cut goes through the normal
+  replicated world cut (`kit.cutWorld` -> `worldFX.cut` -> `sever.cutAt`). No impulse / stick on flesh.
+- **Flesh piece fields** (new): `source` (actor), `corpse`, `life` (s, 0 = `FLESH.life`), `fixed` / `pinned` (FIXED Rapier
+  body), `flesh.setSeared(piece, v)`. Spawn options `source`, `fixed`.
+- **Practice body** (稽古体, sandbox D23): `actor.practice = true` (set by `tameshigiri._respawnBody`). `gore.strike`: a
+  good blade pass whose contact is head / neck / torso kills it by the cut (`target.die(owner, 'cut')`, then the death
+  cut on the blade plane), limbs still come off on limb contact, no hp thresholds. The death cut uses
+  `cutBaked(..., { pin })`: every component that stands on the ground (lowest, plus any whose bottom is within 5 cm;
+  each >= 8 % of the cut's volume) is spawned FIXED (`piece.pinned`), and every recut of a pinned piece pins its
+  standing part again, so the remainder can be cut again and again from the top down.
+- `sever.clear(filter)`: no filter = everything (as before); `{ source: actor }` removes only that actor's pieces /
+  corpse / organs / queued spills / dying entry; `{ corpses: true }` only corpses; `dissolve: true` = ember dissolve
+  instead of instant removal. The sandbox respawn of the practice body clears the old body's remains this way.
+- **Cut report** `'gore:cut'` (one reused object, read synchronously; `gore.modules.report.last`): emitted once per
+  body cut (`kind 'body'`), severed limb (`'limb'`), recut of a piece (`'recut'`) and cut of a corpse (`'corpse'`):
+  `{ target, owner, kind, label, parts (Uint8Array 17, ids first nParts), nParts, bones (Uint16Array 16: anatomy
+  element ids, largest first), nBones, organs (Uint16Array 8), nOrgans, pieces, spilled, tilt (deg from horizontal),
+  edge, speed (from the `gore.strike` of this frame on this target, else -1), through, ms, level, anat, t, count }`.
+  `label` = `classifyCut(nBody, entryHigh, parts, { n, stab, lowStart })`: 'kesa' | 'gyaku_kesa' | 'yoko' | 'kiriage' |
+  'karatake' | 'kubi' | 'kote' | 'ude' | 'ashi' | 'tsuki' | 'other' (ids shared with the sandbox judge). Readout line
+  `gore.modules.report.line(report)` -> 「胴斬り — 胸椎・肋骨4本・心臓ほかを両断」 (strings `S.cut*`, `S.cutReadout`,
+  `GORE_BONE_NAMES`, `GORE_ORGAN_NAMES` in `src/ui/strings.js`). Pure helpers (`report.js`, Node-tested in
+  `tests/unit/gore-report.test.mjs`): `classifyCut`, `partsCrossed`, `elementKey`, `fillElements`, `elementNames`,
+  `readout`, `tiltOf`. The 試し斬り readout of the practice body uses the line (bones / organs named) for limb, body and
+  recut events. `gore.modules.strike.last` also carries `dir`, `t`, `target`.
+- **Limb-loss behaviour** (rivals; gameplay, every gore level): one arm lost -> cast interval x1.4; both arms lost -> no
+  attacks, it backs away and bleeds out (6 % maxHp / s: dead within 17 s); a leg lost -> speed x0.45 (as before); both
+  leg chains lost -> it falls dead (corpse). Player limb loss is unchanged (4 s hand disable, the player never loses legs).
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

@@ -25,6 +25,20 @@ export const S = {
   tabPlay: '操作・表現', tabAV: '音・画質', tabData: 'データ',
   musicVolume: 'BGM音量', dismember: '切断表現', dismemberFull: '写実', dismemberMagic: '魔法（光の断面）', dismemberOff: 'なし',
   dismemberNote: '「なし」では体は切れずに光となって消えます。',
+  // gore level (settings.gore, src/gore/levels.js)
+  gore: '流血・切断表現', goreOff: 'なし', goreMagic: '魔法（光）', goreStandard: '標準', goreMax: '最大',
+  goreNoteOff: '体は切れず、光になって消えます。血は出ません。',
+  goreNoteMagic: '切り口は光る断面になります。血や内臓は表示されません。',
+  goreNoteStandard: '骨や内臓の断面、血しぶき、傷が表示されます。',
+  goreNoteMax: '内臓がこぼれ、血だまりが大きく広がります。苦手な方はご注意ください。',
+  goreConfirmMax: '「最大」にすると、内臓や大量の血が表示されます。よろしいですか？', yes: 'はい', goreCancel: 'やめる',
+  goreOnlineNote: 'この設定は自分の画面だけに反映されます（対戦相手の表示は変わりません）。',
+  goreClear: '血と肉片を消す',
+  goreFirstRun: 'このゲームには流血・人体切断の表現があります。設定の「流血・切断表現」でいつでも変更できます。',
+  goreDecide: '決定',
+  cutKesa: '袈裟斬り', cutGyakuKesa: '逆袈裟', cutYoko: '胴斬り', cutKiriage: '斬り上げ', cutKaratake: '唐竹割り', cutKubi: '首落とし',
+  cutKote: '小手落とし', cutUde: '腕落とし', cutAshi: '脚落とし', cutTsuki: '突き', cutOther: '斬撃',
+  cutReadout: '{label} — {list}を両断',
   wipe: '記録を消去', wipeConfirm: '本当に消去する？（もう一度押す）', wipeNote: '位階・熟練度・実績・記録がすべて消えます。', wiped: '記録を消去しました', cancel: 'やめる',
   noSave: '記録はまだありません。',
   tabAch: '実績', tabMastery: '熟練度', tabRecords: '記録', noMastery: 'まだ何も使っていません。', noRecords: '記録はまだありません。', tried: '使用済み',
@@ -53,6 +67,39 @@ export const S = {
   status: { burn: '燃', frozen: '凍', wet: '濡', shock: '痺' },
   statusLong: { burn: '炎上', frozen: '凍結', wet: '濡れ', shock: '感電' },
   keyHints: 'WASD 移動 ・ 左/右クリック 詠唱 ・ E/Q 念動 ・ F/G 魔法環 ・ 1-8 装備 ・ B 武具庫 ・ Tab メニュー',
+  // sandbox system (src/sandbox/*): spawn categories, placer, refusals (the spawn book adds its own keys here)
+  sbx: {
+    cats: {
+      enemy: ['敵', '敵'], fighter: ['戦士', '戦'], object: ['物', '物'], weapon: ['武器', '武'], target: ['的', '的'], preset: ['編成', '編'],
+    },
+    subs: {
+      enemy: { grunt: '兵', spirit: '霊獣', boss: 'ボス' },
+      fighter: { kit: '兵種', named: '名のある魔導士', custom: '自由編成' },
+      object: { structure: '建造物', nature: '自然物', prop: '小物', toy: '遊具', explosive: '爆発物' },
+      weapon: { blade: '刀剣', blunt: '鈍器', polearm: '長柄', bow: '弓', wand: '杖', throwing: '投擲', shield: '盾', gun: '銃', item: '道具', tool: '工具', spell: '魔法' },
+      target: { tame: '試し斬り', shoot: '射的', dummy: '木人' },
+      preset: { builtin: '用意された編成', user: '自分の編成' },
+    },
+    teams: { enemy: '敵', player: '味方', red: '紅組', blue: '蒼組', dummy: '的' },
+    aiOn: 'AI作動', aiOff: 'AI停止',
+    pedestal: '台座', genericRival: '魔導士',
+    refused: (why) => `これ以上は置けません（${why}）`,
+    capActors: (n) => `敵は同時に${n}体まで`, capFighters: (n) => `人間の戦士は${n}人まで`, capBosses: (n) => `ボスは同時に${n}体まで`,
+    capThings: (n) => `置いた物は${n}個まで`, capPieces: '破片の空きがありません', capPickups: (n) => `台座は${n}個まで`,
+    capTargets: (n) => `的は${n}個まで`, capWorld: '敵の数が多すぎます',
+    badPlace: 'ここには置けません', badWater: '水の上には置けません', badSlope: '地面が傾きすぎています', badPlayer: '自分と重なっています',
+    placedPart: (n, k) => `${n}体のうち${k}体を置きました`,
+    undone: (label) => `取り消しました：${label}`, nothingToUndo: '取り消せるものがありません',
+    removed: (label) => `消しました：${label}`, removedWorld: '村の建物を消しました（リセットで戻せます）', nothingPointed: '消せるものを指していません',
+    cleared: (what, n) => `${what}を${n}個消しました`, clearedActors: (n) => `敵を${n}体消しました`, clearedAllies: (n) => `味方を${n}体消しました`,
+    clearWhat: { enemies: '敵', allies: '味方', actors: '人や獣', objects: '置いた物', debris: '破片', pickups: '台座', all: 'すべて' },
+    armed: (label) => `${label} を置く`, cancelled: '配置をやめました', removeArmed: '指して消す',
+    hintVR: '引き金：置く ／ 押したまま動かす：向き ／ 握る：やめる',
+    hintPC: '左クリック：置く ／ ドラッグ：向き ／ R：回す ／ ホイール：数 ／ C：やめる',
+    hintRemoveVR: '引き金：指した物を消す ／ 握る：やめる', hintRemovePC: '左クリック：指した物を消す ／ C：やめる',
+    battleStart: 'はじめ！', frozenAll: 'AIを止めました', resumedAll: 'AIを動かしました', spectateOn: '観戦中：敵に狙われません', spectateOff: '観戦をやめました',
+    offline: 'サンドボックス道具はオンラインでは使えません',
+  },
 };
 
 /** Kinds of arsenal entries (tab order) with Japanese labels. */
@@ -169,3 +216,16 @@ export const MODE_NAMES = {
   title: 'タイトル', sandbox: 'サンドボックス', pve: '迎撃戦', duel: '決闘', online: 'オンライン対戦',
   tutorial: '修練場', challenge: '試練', ch_wrecker: '試練「壊し屋」', ch_targets: '試練「的当て」', ch_endless: '試練「無限迎撃」', ch_boss: '試練「討伐」', ch_forbidden: '試練「禁術縛り」',
 };
+
+/** Gore cut report names (design gore.md 2.14): anatomy element kind -> Japanese. '{n}' = count (ribs). */
+export const GORE_BONE_NAMES = {
+  skull: '頭蓋骨', mandible: '下顎骨', cervical: '頸椎', thoracic: '胸椎', lumbar: '腰椎', rib: '肋骨{n}本', sternum: '胸骨',
+  clavicle: '鎖骨', scapula: '肩甲骨', pelvis: '骨盤', humerus: '上腕骨', radius: '橈骨', ulna: '尺骨', femur: '大腿骨',
+  tibia: '脛骨', fibula: '腓骨', patella: '膝蓋骨', hand: '手の骨', foot: '足の骨',
+};
+export const GORE_ORGAN_NAMES = {
+  brain: '脳', eye: '眼球', trachea: '気管', heart: '心臓', lung: '肺', liver: '肝臓', stomach: '胃', spleen: '脾臓',
+  kidney: '腎臓', colon: '大腸', intestine: '小腸', bladder: '膀胱', aorta: '大動脈',
+};
+/** Gore level -> label / note string keys (settings row, first-run panel). */
+export const GORE_LEVEL_KEYS = { off: ['goreOff', 'goreNoteOff'], magic: ['goreMagic', 'goreNoteMagic'], standard: ['goreStandard', 'goreNoteStandard'], max: ['goreMax', 'goreNoteMax'] };

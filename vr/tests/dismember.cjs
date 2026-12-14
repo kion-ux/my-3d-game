@@ -165,16 +165,21 @@ H.run('dismember', async () => {
     // ------------------------------------------------------------ 4. settings 'off' and cleanup
     const off = await t.eval(() => {
       const G = window.__game, g = G.game, T = G.THREE, p = g.player;
-      g.settings.dismember = 'off';
+      g.sever.clear?.(); G.step(2);
+      g.settings.dismember = 'off';      // legacy writer: game.gore follows (level 'off')
+      const level = g.gore?.level;
       const hand = g.rig.hands.left;
       const n = p.center.clone().sub(hand.pos).normalize();
       const res = p.onCut(new T.Plane().setFromNormalAndCoplanarPoint(n, hand.pos.clone().addScaledVector(n, 0.12)), null, { center: hand.pos.clone(), radius: 0.3 });
+      const pieces = g.sever.stats().pieces, disabled = p.handDisabled.left, severed = !!g.arms.severed.left;
       g.settings.dismember = 'full';
+      p.respawn?.();
       g.actors.clear?.(); g.sever.clear?.(); G.step(20);
-      return { res, severed: !!g.arms.severed.left, physics: g.physics.stats() };
+      return { level, res, severed, disabled, pieces, physics: g.physics.stats() };
     });
     console.log('off + cleanup', JSON.stringify(off));
-    H.assert(off.res === null && !off.severed, "dismember 'off' cuts nothing");
+    // gore level 'off' is presentation only (D10): the hand is still lost, but no flesh piece is spawned
+    H.assert(off.res === 'limb' && off.severed && off.disabled > 3 && off.pieces === 0, "level 'off': the arm is lost (hand disabled) without a flesh piece");
     H.assert(off.physics.bodies <= base.bodies + 2, `physics bodies return to the baseline (${base.bodies} -> ${off.physics.bodies})`);
     const errs = await t.errors();
     if (errs.length) console.log('errors', JSON.stringify(errs).slice(0, 2000));

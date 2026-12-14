@@ -3,6 +3,8 @@
 // screen redraws only when its content actually changed. `st` is the per-screen state kept on the stack.
 import { S, KINDS, CONTROLS_VR, CONTROLS_PC, SPAWN_ENEMIES, SPAWN_STRUCTURES, SKY_MOODS, CODE_CHARS, MODE_NAMES, RARITY } from './strings.js';
 import { QUALITY_LABELS, WORLD } from '../core/config.js';
+import { GORE_LEVELS, levelOf, legacyDismember } from '../gore/levels.js';
+import { GORE_LEVEL_KEYS } from './strings.js';
 import { CHALLENGES, MEDALS as CH_MEDALS } from '../modes/challenges/common.js';
 import { PUZZLES } from '../modes/challenges/Forbidden.js';
 
@@ -40,10 +42,52 @@ function recordRow(key, v) {
   return [key, num(v)];
 }
 
+// ------------------------------------------------------------------ gore level (settings.gore, design gore.md 2.14)
+/** Apply a gore level now (game.gore.setLevel persists it; fallback when the gore system failed to load). */
+function applyGore(g, v) {
+  const gr = g.gore && !g.gore.__null ? g.gore : null;
+  if (gr && typeof gr.setLevel === 'function') { gr.setLevel(v); return; }
+  g.settings.gore = v; g.settings.dismember = legacyDismember(v); g.saveSettings?.();
+}
+/** The 4-way gore row + note of the shown level (+ online note) + the confirm step for 最大. apply(v) commits a choice. */
+function goreRows(ui, st, cur, apply) {
+  const g = ui.game, net = g.net && !g.net.__null ? g.net : null;
+  const items = [
+    { type: 'segment', id: 'gore', label: S.gore, value: cur, options: GORE_LEVELS.map((lv) => ({ label: S[GORE_LEVEL_KEYS[lv][0]], value: lv })),
+      onChange: (v) => { if (v === 'max' && cur !== 'max') { st.goreConfirm = true; return; } st.goreConfirm = false; apply(v); } },
+  ];
+  if (st.goreConfirm) {
+    items.push({ type: 'label', box: true, text: S.goreConfirmMax, size: 25, align: 'center', color: '#ffd27a' });
+    items.push({ type: 'row', items: [
+      { type: 'button', id: 'goreMaxYes', label: S.yes, style: 'danger', size: 28, action: () => { st.goreConfirm = false; apply('max'); } },
+      { type: 'button', id: 'goreMaxNo', label: S.goreCancel, size: 28, action: () => { st.goreConfirm = false; } },
+    ] });
+  } else items.push({ type: 'label', id: 'goreNote', text: S[GORE_LEVEL_KEYS[cur][1]], size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' });
+  if (net && net.inSession) items.push({ type: 'label', text: S.goreOnlineNote, size: 22, align: 'center', color: 'rgba(244,236,220,0.5)' });
+  return items;
+}
+/** One-time notice before the first game (settings.goreSeen): the level is chosen before anything is cut. */
+function goreFirstRun(ui, st) {
+  const g = ui.game;
+  st.goreSel = st.goreSel || levelOf(g);
+  return {
+    id: 'goreFirst', width: 1024, title: S.gore,
+    items: [
+      { type: 'label', box: true, text: S.goreFirstRun, size: 27, align: 'center' },
+      ...goreRows(ui, st, st.goreSel, (v) => { st.goreSel = v; }),
+      { type: 'button', id: 'goreDecide', label: S.goreDecide, style: 'accent', size: 32, action: () => {
+        applyGore(g, st.goreSel);
+        g.settings.goreSeen = true; g.saveSettings?.();
+      } },
+    ],
+  };
+}
+
 export const SCREENS = {
   // ------------------------------------------------------------------ main menu
-  main(ui) {
+  main(ui, st = {}) {
     const g = ui.game;
+    if (!g.settings.goreSeen && !g.testMode) return goreFirstRun(ui, st);
     const has = (id) => !!g.modes?.has?.(id);
     let tutorialDone = !!g.modes?.record?.('tutorial:done');
     try { tutorialDone = tutorialDone || !!localStorage.getItem('magia-tutorial-done'); } catch (e) { /* storage unavailable */ }
@@ -94,8 +138,7 @@ export const SCREENS = {
             set('dominant', v);
           } },
         { type: 'toggle', label: S.seated, value: !!s.seated, onChange: (v) => set('seated', v) },
-        { type: 'segment', label: S.dismember, value: s.dismember || 'full', options: [{ label: S.dismemberFull, value: 'full' }, { label: S.dismemberMagic, value: 'magic' }, { label: S.dismemberOff, value: 'off' }], onChange: (v) => set('dismember', v) },
-        { type: 'label', text: S.dismemberNote, size: 23, align: 'center', color: 'rgba(244,236,220,0.6)' },
+        ...goreRows(ui, st, levelOf(g), (v) => applyGore(g, v)),
       );
       // the local player's body (lethal-cut corpse, what online peers see) and online display name
       const presets = Array.isArray(g.avatars?.presets) ? g.avatars.presets : [];

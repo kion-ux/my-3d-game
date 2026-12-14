@@ -974,3 +974,33 @@ All exported from `src/arsenal/lib/index.js` (`imbue` as a namespace). Full guid
 - `projectiles.absorb(p, by) -> info` (REUSED { el, def, power, damage, type, style, color, pos }): removes the
   projectile without exploding or damaging, emits `'projectile:absorb'` { p, by, el }. Wards with
   `ward.absorbs(p) -> bool` absorb instead of blocking; then `ward.onAbsorb(p, info, point)` is called.
+
+## 22. Terrain destruction upgrade (`src/magic/craterDims.js`, `WorldFX` crater / ejecta / queue, `Terrain` limits) — sandbox SB9
+```
+craterDims(blastR, want, power=1, soilK=1, out) -> out {r, depth, rim}    pure (src/magic/craterDims.js)
+  r = clamp(blastR * 0.75 * s, 0.5, 12), depth = clamp(max(want, 0.22 r) * s * soilK, 0.1, 3), s = clamp(cbrt(power), 0.7, 1.26)
+soilFactor(soil, frozen, wet) / SOIL_K[soil]    SAND 1.25, DIRT 1.1, GRASS/PATH 1, SUBSOIL 1.05, RIVERBED 0.9, ROCK 0.6; frozen x0.7, wet x1.1
+worldFX.explode(pos, {..., crater: depth, power=1})   crater size = craterDims(radius, crater, power, soil at pos); settings.terrainFx
+  'lite' scales r / depth by 0.7. Direct worldFX.crater / terrain.crater callers are unchanged.
+worldFX.crater(pos, r, depth, {scorch, rim=0.25, clods, ejecta=true, flood}) -> removed m^3 (0 when skipped or deferred)
+  at most CRATER_FX.editsPerFrame (6) terrain edits per frame (game.time.frame); later ones wait in a FIFO ring of 32 that
+  worldFX.update drains (a full ring applies at once: peers must end identical). Impulse / fire / dust are immediate.
+worldFX.ejecta [{p, t}]   cosmetic clods / rocks (earth or stone hull pieces, p.ejecta = p.cosmetic = p.small = true, collision
+  group COLLIDE.small = world only, no contact events, no damage, never rubble); <= 10 per blast (V x 0.9), 16 / s, 40 alive
+  (oldest shrinks out), none while awake debris > 160/220 of quality.maxDynamicPieces or V < 0.4 m^3; removed after 18 s.
+  Local only (Math.random), never on the wire. worldFX.clear() empties the queue and the ejecta.
+worldFX.craterStats {applied, queued, ejecta, lastVolume, lastEjecta, maxQueue}   CRATER_FX (frozen tunables)
+terrain.crater / raise / trench: heights stay in [base - terrain.digLimit(), base + terrain.maxRaise (6)] (and [H_MIN, H_MAX]);
+  a vertex already outside never moves further out. digLimit() = terrain.maxDig ?? worldgen.layoutInfo.maxDig ?? DIG.maxDig (5).
+  crater's rim rises at most to base + this blast's rim height (no cumulative walls). One slope pass per edit: neighbouring
+  cells differ by <= DIG.slope (2.4 m per 1 m cell) - the edit's own vertices move back toward their pre-edit height only.
+  crater / trench return the removed volume (m^3, sum of lowered heights x cell area).
+terrain.editDepth Uint8Array   dm dug below base (0..255); strata: dug >= 0.8 m -> SOIL.SUBSOIL (6, red clay; keeps its colour on
+  steep walls), >= 2 m -> SOIL.ROCK; SAND / shallow cells keep the old rule. restore() clears it (heights = base exactly);
+  WorldGen._restoreTerrain clears it regionally.
+terrain.maxStep(x0, z0, x1, z1) -> max |step| between 4-neighbours (vertex rect; tests)   DIG (frozen tunables, Terrain.js)
+Collider rebuild re-sleep: dynamic pieces asleep before a heightfield rebuild and outside the edited box + 2 m are put back to
+  sleep in the next terrain.update() after a physics step (the new contact pairs wake them in that step); terrain.stats.resleep.
+settings.terrainFx 'full' | 'lite' (DEFAULT_SETTINGS; no menu button yet).
+```
+Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, `tests/craters.cjs`.

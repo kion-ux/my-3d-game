@@ -95,6 +95,12 @@ class TimeSystem {
       for (const o of this.dirty) this._apply(o);
       this.dirty.clear();
     }
+    // a slowed piece (gravity x k^2, heavy damping) would fall asleep in mid-air and hang there: keep it awake while
+    // its entry lasts (few pieces, a few seconds); _piece also wakes it when the scale is restored
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i];
+      if (e.kind === 'piece' && !e.obj.timeFrozen && e.obj.body?.isSleeping?.()) e.obj.body.wakeUp();
+    }
     // actors that carry a time scale but no longer have entries / slow are restored inside _apply; slowed actors
     // whose status ended were touched by status.js
     const C = this.cool;
@@ -146,6 +152,7 @@ class TimeSystem {
       p.timeScale = k;
     } else if (base) {
       b.setLinearDamping?.(base.ld); b.setAngularDamping?.(base.ad); b.setGravityScale?.(base.gs, true);
+      b.wakeUp?.(); p.sleepT = 0;
       this.pieceBase.delete(p); p.timeScale = 1;
     } else p.timeScale = 1;
   }

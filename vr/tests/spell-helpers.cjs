@@ -225,7 +225,7 @@ H.run('spell-helpers', async () => {
         out.proj = [za - a.pos.z, zb - b.pos.z];
         L.tf.freeze(g, a, 0.5);
         G.step(2); const z1 = a.pos.z; G.step(20); out.projFrozen = Math.abs(a.pos.z - z1);
-        G.step(36); out.projAfter = z1 - a.pos.z;
+        G.step(72); out.projAfter = z1 - a.pos.z;   // 14 frames still frozen, then 58 at 20 m/s (~16 m)
         g.projectiles.clear();
         // falling pieces: one slowed, one control
         const pc = (x) => g.pieces.spawnBox({ pos: new T.Vector3(x, y, -6), size: new T.Vector3(0.6, 0.6, 0.6), material: 'stone', static: false });
@@ -237,7 +237,7 @@ H.run('spell-helpers', async () => {
         out.fall = [h1 - s1.position.y, h2 - s2.position.y];
         L.tf.freeze(g, s1, 0.6);
         G.step(3); const f1 = s1.position.y; G.step(30); out.pieceFrozen = Math.abs(s1.position.y - f1); out.pieceKin = !!s1.timeFrozen;
-        G.step(60); out.pieceAfter = f1 - s1.position.y; out.pieceKinAfter = !!s1.timeFrozen;
+        G.step(150); out.pieceAfter = f1 - s1.position.y;   // freeze ends, then the 0.2 slow runs out (~63 frames), then free fall out.pieceKinAfter = !!s1.timeFrozen;
         // stasis on a golem: three hits stored, released as one
         const gm = g.actors.spawn('golem', SH.at(0, -6), { team: 'enemy', instant: true });
         gm.aiPaused = true;
@@ -287,9 +287,9 @@ H.run('spell-helpers', async () => {
       const r = await t.eval(() => {
         const { g, G, L } = SH, T = G.THREE, p = g.player, out = {};
         SH.clear();
-        G.teleport(0, null, 6, 0); G.step(10);
-        const a = g.actors.spawn('golem', SH.at(0, -22), { team: 'enemy', instant: true });
-        G.step(80);
+        G.teleport(0, null, 0, 0); G.step(10);   // same lane as the status section (the sandbox has props elsewhere)
+        const a = g.actors.spawn('golem', SH.at(0, -24), { team: 'enemy', instant: true });
+        G.step(90);
         out.base = SH.walk(a, 72);
         // a dome moving with the golem: everything inside slowed 50 % (re-applied every tick)
         const z = L.zn.zone(SH.ctx(), {
@@ -317,7 +317,7 @@ H.run('spell-helpers', async () => {
       H.assert(k > 0.35 && k < 0.65, `golem inside the dome walks at ~50 % (${(k * 100).toFixed(0)} %, measured)`);
       H.assert(r.tether.alive && r.tether.count === 1, 'tether alive');
       if (SHOTS) {
-        await t.eval(() => { const { g, G } = SH; const a = g.actors.list[0]; const p = g.player; G.look(Math.atan2(-(a.position.x - p.position.x), -(a.position.z - p.position.z)), -0.15); });
+        await t.eval(() => { const { g, G } = SH; const a = g.actors.list[0]; const p = g.player; G.teleport(a.position.x + 5, null, a.position.z + 4, 0); G.step(1); G.look(Math.atan2(-(a.position.x - p.position.x), -(a.position.z - p.position.z)), -0.15); });
         await shot('dome-tether');
       }
       const e = await t.eval(() => {
@@ -329,7 +329,7 @@ H.run('spell-helpers', async () => {
         L.st.applyStatus(g, a, 'root', 5, 1, g.player); L.st.applyStatus(g, g.player, 'slow', 3, 0.5, null);
         L.tf.setTimeScale(g, a, 0.3, 5); L.tf.setCooldownRate(g, g.player, 1.25, 5);
         L.zn.zone(SH.ctx(), { radius: 2, life: 9, mesh: 'disc' });
-        L.te.tether(SH.ctx(), { a: [0, 0, 0], b: a, mode: 'rope', length: 99, life: 9 });
+        L.te.tether(SH.ctx(), { a: [a.position.x, a.position.y + 1, a.position.z + 2], b: a, mode: 'rope', length: 99, life: 9 });   // within breakAt (18 m)
         G.step(5);
         out.busy = { st: L.st.statusCount(g), tm: L.tf.timeCount(g), zn: L.zn.zoneCount(g), te: L.te.tetherCount(g) };
         g.modes.start('sandbox');

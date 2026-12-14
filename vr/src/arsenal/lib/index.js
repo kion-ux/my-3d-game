@@ -21,3 +21,5 @@ export * from './status.js';    // H3 applyStatus / hasStatus / clearStatus (+ P
 export * from './timefx.js';    // H7 setTimeScale / freeze / setCooldownRate / pieceHistory
 export * from './zones.js';     // H2 zone / zonesAt
 export * from './tether.js';    // H4 tether / tetherRef / cutTethers
+export * from './flex.js';      // WB chain / ropeTether / flexModel / FlexView (+ flexcore solver, ropeMesh tubes)
+export * as imbue from './imbue.js';   // WF imbue.set / give / hit / spend / absorbNear / touchSpell / wardAbsorb

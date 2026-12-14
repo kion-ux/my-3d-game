@@ -24,6 +24,7 @@
 //   authority=false (network replays) => damage only to the local player (see kit.js).
 // projectiles.deflect(pos, r, dir|null, strength, owner)   (gusts; reverses ownership when turned around)
 // projectiles.reflect(p, newOwner)  (ward parry: sends it back at its caster)
+// projectiles.absorb(p, by) -> {el, def, power, ...} (imbue: consumed silently; wards with absorbs(p) / onAbsorb)
 // projectiles.list (live)  projectiles.clear()  projectiles.update(dt)  projectiles.postStep(dt)
 import * as THREE from 'three';
 import * as kit from './kit.js';
@@ -350,6 +351,37 @@ export class Projectiles {
     p.age = 0; p.travelled = 0; p.hits.length = 0; p.homingTarget = prevOwner || null;
   }
 
+  /**
+   * Consume a projectile into a weapon / shield / palm (imbue, arsenal lib/imbue.js): no impact, no explosion, no
+   * onHit. Returns a REUSED info object { el, def, power, damage, type, style, color (THREE.Color), pos (Vector3) }
+   * (el: 'fire'|'frost'|'storm'|'water'|'void'|'earth'|'light'|'nature'|'wind'|'arcane'|'rift'|null for plain
+   * arrows / bolts / rocks without magic) or null when p is not alive. Emits 'projectile:absorb' { p, by, el }.
+   */
+  absorb(p, by = null) {
+    if (!p || !p.alive) return null;
+    const info = this._absorbInfo || (this._absorbInfo = { el: null, def: null, power: 1, damage: 0, type: '', style: '', color: new THREE.Color(), pos: new THREE.Vector3() });
+    const d = p.data, ex = p.explode, st = p.status, dt = p.dmgType;
+    let el = d && typeof d.el === 'string' ? d.el : null;
+    if (!el) {
+      if (dt === 'fire' || (ex && ex.fire > 0) || (st && st.burn) || p.heat > 0 || p.type === 'fireball' || p.type === 'enemyFireball' || p.type === 'meteor') el = 'fire';
+      else if (dt === 'cold' || (ex && ex.cold > 0) || (st && (st.frozen || st.frozenAdd)) || p.type === 'iceShard') el = 'frost';
+      else if (dt === 'shock' || (ex && ex.shock > 0) || (st && st.shock)) el = 'storm';
+      else if (st && st.wet) el = 'water';
+      else if (p.well || p.type === 'voidCore' || (p.style === 'orb' && p.mode === 0)) el = 'void';
+      else if (p.style === 'rock' || (ex && ex.vfx === 'earth')) el = (p.emissive > 0.3 || dt === 'magic') ? 'earth' : null;
+      else if (dt === 'magic' && p.emissive > 0) el = 'arcane';
+    }
+    info.el = el; info.def = (d && d.def) || null; info.power = p.power ?? 1;
+    info.damage = (p.damage || 0) + (ex ? ex.damage || 0 : 0); info.type = p.type; info.style = p.style;
+    info.color.copy(p.color); info.pos.copy(p.pos);
+    const g = this.game;
+    BURST_COL.color.copy(p.color);
+    g.particles?.burst?.('magicSparkle', p.pos, 0.45, null, BURST_COL);
+    g.events?.emit?.('projectile:absorb', { p, by, el });
+    this._kill(p, this.list.indexOf(p));
+    return info;
+  }
+
   clear() { for (let i = this.list.length - 1; i >= 0; i--) this._kill(this.list[i], i); }
 
   // ------------------------------------------------------------------ simulation (before the physics step)
@@ -431,6 +463,13 @@ export class Projectiles {
     if (wh) {
       const w = wh.ward;
       _t.copy(p0).addScaledVector(dir, wh.t);
+      if (w.absorbs && w.absorbs(p)) {                             // absorbing ward (imbue sources: channel shields)
+        p.pos.copy(_t);
+        const info = this.absorb(p, w.owner);
+        try { w.onAbsorb?.(p, info, _t); } catch (e) { g.reportError('ward.onAbsorb', e); }
+        H.kind = 'ward';
+        return H;
+      }
       if (w.canParry && g.time.now - w.raisedAt <= w.parryWindow) {
         this.reflect(p, w.owner);
         p.pos.copy(_t).addScaledVector(w.normal, 0.25 * Math.sign(-dir.dot(w.normal)) || 0.25);

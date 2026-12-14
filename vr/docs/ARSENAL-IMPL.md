@@ -229,3 +229,70 @@ readable silhouette, `desktopPitch` set if it must face forward on desktop (shie
 - `worldFX.shock(pos, r, dmg, owner, { pieces: false, ignite: false })` is the cheap form for repeated ticks
   (no debris shove, no ignition). `worldFX.explode(pos, { ..., breakStatic: false })` shoves loose debris but
   leaves structures standing; `pieces: false` touches combatants only.
+
+## 9. Weapon archetypes (100-weapon plan): edgeCut, grip2, paired, stick
+`src/arsenal/lib/grips.js` (exported through `../lib/index.js`) adds four shared archetypes on top of `melee()`.
+Use them instead of hand-rolled physics; chain / tether (`lib/flex.js`) and imbue (`lib/imbue.js`) come from their
+own packages. Contract summary: `docs/CONTRACTS.md` §19.
+
+**Def metadata** (all optional): `sharp` 0..1 and `wound` `'slash'|'stab'|'blunt'` are melee OPTIONS (defaults from
+`dmgType`: cut -> slash / 1, impact / blast -> blunt / 0; thrusts report `'stab'`). PIERCE = `dmgType 'cut'` +
+`wound 'stab'`, BLUNT = `'impact'` + `'blunt'` (no new damage types). `flat: [x,y,z]` = blade flat normal in the
+model / grip frame (default `[1,0,0]`, what `blade()` builds). `arch` is stamped by the factory you spread (put your
+own after the spread only to override); `ai: { range: [min, max], weight, hold, when, arcs: ['kesa','up','thrust'] }`
+is yours to fill for the sandbox fighters (no `ai` = archetype defaults).
+
+**edgeCut** — `melee({ edge: { min 0.55, clean 0.85, wedgeMul 1, cleanMul 1, cleanRadius, cleanPushApart 0.15,
+flat, lag 0.08, maxDeg 30, onQuality(ctx, q, info) } })`. Every swing frame computes ONCE
+`q = edge alignment (1 - |flat . dir|) x plane steadiness (1 - angle(plane now, plane 0.08 s ago) / 30 deg)`:
+`info.q / edge / steady / clean / wedge`. `q < min`: no piece cut — the blade wedges (`'blade:wedge'`; add `stick:
+{ on: 'wedge', hold: false, time: 0.4 }` to keep it in), body damage x `wedgeMul`. `q >= clean`: clean cut (body
+damage x `cleanMul`, cut radius `cleanRadius`, halves pushed apart only `cleanPushApart`). Desktop and AI: q = 0.9.
+Every issued cut emits `'blade:cut'` with q (試し斬り judge, gore).
+
+**grip2** (catalogue `twoHanded: true`) — `melee({ grip2: { shaft: [z0, z1], tol 0.08, lever [0.8, 1.4], spacing,
+capWithout 0.6, droop 0.26, lag 0.06, blend 0.7 } })`. Shaft in grip space (main hand at z 0, blade toward -Z). The
+other hand presses grip within `tol` of the shaft: the press is consumed (no telekinesis; `claimsGrip` while held),
+`ctx.state.g2 = { on, s, lever }`, k x lever (`info.lever`), the blade points from the rear hand to the front hand
+(70 % blend). One hand: k capped at `capWithout`, the blade droops `droop` rad and lags `lag` s. Desktop / AI:
+mid-shaft grip, no droop.
+
+**paired** (catalogue `twoHanded: true`) — `...paired({ ...melee options, left: { overrides }, paired: { combo 0.8,
+comboStep 0.12, comboMax 1.6, mirrorSpeed 3, mirrorWindow 0.2, mirrorMin 0.7, lockout 1, onMirror(ctx, score, M),
+onAlternate(ctx, n, side) } })` replaces `melee()`. Both hands run a full melee (the other hand through a proxy
+ctx: `ctx.paired === 'other'`, `ctx.side` = that hand); the model is shown mirrored in the other hand
+(`offhandModel: true` is set for you). Alternating hits raise a k bonus; a mirrored swing of both hands (or desktop
+LMB + RMB together) calls `onMirror` with `M = { mid, tipMain, tipOther, velMain, velOther }`. Desktop: RMB swings
+the off hand.
+
+**stick** — `melee({ stick: { on 'both'|'thrust'|'wedge', hold true, time 0.4, maxTime 2.5, pull 1.8, tear 0.35,
+dragSpeed 3, pieces true, bodies true, ground false, onStick(ctx, s), onStuck(ctx, s, dt), onRelease(ctx, s,
+reason) } })`. A thrust (`thrust: {speed}` option) or a wedge binds the blade: `ctx.state.stuck = { kind, piece,
+target, point, entry, axis, depth, t, max, twist, twistRate, pullV, thrust }`. While stuck the drawn weapon stays at
+the binding, no new hits; dynamic pieces follow the hand (<= dragSpeed), bodies are `actor.pin()`ned and dragged;
+release on trigger up (`hold`), pull-back faster than `pull`, hand > `tear` m from the binding, `maxTime`, target
+gone ('pull' | 'release' | 'tear' | 'time' | 'gone' | 'unequip'); `stickRelease(ctx, reason)` from content.
+`ground: true` anchors in the terrain (climbing picks: read `s.kind === 'ground'` + `s.point` in `onStuck`).
+
+**Actor timers** for weapon effects (any actor): `disarm(side, s)`, `pin(point, by, s, dragSpeed)` / `unpin(by)`,
+`bind(part, s)`, `knockdown(s)`; read `isDisarmed(side)`, `pinned`, `isBound(part)`, `knocked`.
+Float texts: `WEAPON_TEXT` in `src/ui/strings.js`.
+
+```js
+import { melee, paired, makeModel } from '../lib/index.js';
+// edge-sensitive katana that wedges on a bad edge
+{ id: 'x_katana', ...melee({ reach: 0.72, damage: 15, cut: { speed: 3, radius: 1.4 }, sharp: 1,
+    edge: { wedgeMul: 0.4, cleanMul: 1.5, onQuality(ctx, q, info) { if (info.clean) { /* chime */ } } },
+    stick: { on: 'wedge', hold: false, time: 0.4 } }), model }
+// two-hand slide grip
+{ id: 'x_odachi', ...melee({ reach: 1.25, damage: 24, kDiv: 2.6, kMax: 2.2, cut: { speed: 2.6, radius: 2.4 },
+    edge: {}, grip2: { shaft: [0.12, -0.45], spacing: 0.45, capWithout: 0.6 } }), model }
+// twin swords
+{ id: 'x_twins', ...paired({ reach: 0.62, damage: 9, cut: { speed: 3.2, radius: 1 }, edge: {},
+    paired: { onMirror(ctx, score, M) { /* double cut through M.mid */ } } }), model }
+// stabbing dagger that stays in while held
+{ id: 'x_piercer', ...melee({ reach: 0.27, damage: 16, thrust: { speed: 2, damageMul: 1 }, wound: 'stab', sharp: 0.6,
+    stick: { on: 'thrust', maxTime: 2.5, onStuck(ctx, s, dt) { /* s.twistRate deg/s */ }, onRelease(ctx, s, why) {} } }), model }
+```
+Tests: `node tests/unit/weapon-archetypes.test.mjs` (pure parts), `tests/weapon-archetypes.cjs` (probe weapons in the
+game: edge vs flat cut, two-hand grip, paired mirror, stab into a block / an enemy and pull out).

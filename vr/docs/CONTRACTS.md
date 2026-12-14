@@ -844,3 +844,35 @@ the placing hand's trigger before gameplay). Also `window.__game.sandbox`.
   getters `pieces.staticFree`, `pieces.hullFree`, `pieces.dynamicFree`.
 - Desktop shortcuts while enabled: K book, Z undo, X remove pointed, L 開戦 / AI停止, C cancel, R / Shift+R rotate, wheel = count
   (UI skips its wheel quick-equip while `placer.capturesWheel`). VR: turn-hand stick click = book; grip of the placing hand cancels.
+
+## 19. Weapon archetypes (`src/arsenal/lib/grips.js` + `melee()` hooks in `weapons.js`) — 100-weapon plan WA
+Shared by the weapon batches (details and examples: `docs/ARSENAL-IMPL.md` §9). All from `src/arsenal/lib/index.js`.
+- **def fields** (local to the def, not in arsenal.json): `arch` (stamped by the factories: `melee()` -> `'melee'` |
+  `'grip2'` | `'stick'`, `paired()` -> `'paired'`, `bow` `'bow'`, `gun` `'gun'` (wands built on gun() too),
+  `thrown` `'throw'`, `shield` `'shield'`; the sandbox fighter AI keys its scripts on it), `ai {range, weight, hold,
+  when, arcs}` (content), `flat [x,y,z]` (blade flat normal in grip space, default [1,0,0]).
+- **melee() options**: `sharp` 0..1, `wound` 'slash'|'stab'|'blunt' (gore.strike metadata; defaults from dmgType),
+  `edge {flat, min .55, clean .85, wedgeMul, cleanMul, cleanRadius, cleanPushApart .15, lag .08, maxDeg 30,
+  onQuality(ctx,q,info)}`, `grip2 {shaft [z0,z1], tol .08, lever [.8,1.4], spacing, capWithout .6, droop .26, lag .06,
+  blend .7}`, `stick {on 'thrust'|'wedge'|'both', hold true, time .4, maxTime 2.5, pull 1.8, tear .35, dragSpeed 3,
+  pieces, bodies, ground, onStick, onStuck, onRelease}`, `kMul(ctx, info, k)`.
+- **swing info** (shared, reused; onHit / onPiece / onSwing / onQuality): `k speed dir vel thrust upswing point piece
+  target q edge steady flat (Vector3|null) wedge clean axis sharp wound a b pa pb side def lever` — a/b = blade
+  base/tip now, pa/pb = one frame earlier (gore.strike sweep).
+- **events** (payload = `kit.BLADE_CUT`, ONE reused object, vectors as `[x,y,z]` arrays):
+  `'blade:cut'` `{kind 'piece'|'body', side, owner, def, local, authority, speed, k, q, edge, steady, clean, wedge,
+  thrust, sharp, wound, hasFlat, dir, axis, point, normal, flat, piece, target, time}` — melee() piece cut (emitted
+  before the replicated cut, i.e. before `piece:cut`), melee() edged body hit, `kit.meleeBlade` piece / body cut
+  (q 1). `'blade:wedge'` (same payload): a bad-edge swing (q < edge.min) met a piece without cutting.
+- **pieces**: `piece.cutRadius` / `piece.cutLock` (optional) override a melee cut's radius / lockout (practice targets).
+- **pose override**: `ctx.state.pose = {on, p, q}` (grip-local) is applied by `gripPose` / `heldPose`;
+  `gripPose(ctx, pos, quat, flags)` with `POSE_RAW` (ignore it) / `POSE_NOHOLD` (stop before the def's hold frame).
+- **stick state** `ctx.state.stuck = {kind 'piece'|'body'|'ground', piece, target, point, entry, axis, depth, t, max,
+  twist, twistRate, pullV, thrust}`; `stickRelease(ctx, reason)`.
+- **paired**: `paired(o)` (catalogue twoHanded) -> both hands swing, `offhandModel: true`, `pairSub(ctx)` proxy ctx of
+  the other hand (`ctx.paired === 'other'`), `pairedMirror(ctx)`, `pairedAlternate(ctx)`; desktop LMB / RMB.
+- **Actor weapon timers** (`src/actors/Actor.js`, every actor): `disarm(side, s)` `isDisarmed(side)` (Rival: the hand
+  goes limp), `pin(point, by, s = .3, dragSpeed = 0)` `unpin(by?)` `pinned` (AI thinks, movement = pull toward the pin
+  point + start offset), `bind(part, s)` `isBound(part?)`, `knockdown(s)` `knocked` (no AI; Rival hands idle).
+- **assists** (W8): desktop and AI hands get edge q 0.9 (`EDGE_ASSIST`), grip2 = mid-shaft grip without droop.
+- **strings**: `WEAPON_TEXT` in `src/ui/strings.js` (一刀 / 食い込んだ / 武器を落とした / ... / AI未対応).

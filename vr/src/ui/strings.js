@@ -261,3 +261,10 @@ export const GORE_ORGAN_NAMES = {
 };
 /** Gore level -> label / note string keys (settings row, first-run panel). */
 export const GORE_LEVEL_KEYS = { off: ['goreOff', 'goreNoteOff'], magic: ['goreMagic', 'goreNoteMagic'], standard: ['goreStandard', 'goreNoteStandard'], max: ['goreMax', 'goreNoteMax'] };
+
+/** Weapon float texts / toasts (weapons design 2.7; used by arsenal content through the grips archetypes). */
+export const WEAPON_TEXT = {
+  clean: '一刀', wedge: '食い込んだ', disarm: '武器を落とした', fracture: '骨折', absorb: '吸収', mimicFizzle: '写せない魔法だ',
+  reload: '装填', knockdown: '引き倒した', planted: '盾を据えた', recovered: '盾を回収した', pinned: '縫い止めた', tornOut: '引き抜いた',
+  noAi: 'AI未対応',
+};

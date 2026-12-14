@@ -32,6 +32,9 @@ import { Explosives, registerExplosives } from './content/explosives.js';
 import { Pickups, registerRacks } from './pickups.js';
 import { Fighters } from './fighters.js';
 import { Tameshigiri } from './tameshigiri.js';   // SB10 試し斬り
+// SB7 battle control + presets 編成
+import { PresetStore, capture as capturePreset, validate as validatePreset, toWorld, wantsSpectate, summary as presetSummary } from './presets.js';
+import { registerBuiltinPresets } from './content/presets.js';
 
 const T = S.sbx;
 const live = (s) => (s && !s.__null ? s : null);
@@ -62,6 +65,15 @@ export class Sandbox {
     this.fighters = new Fighters(game, this);        // SB6: human fighter kits (fighters.js + actors/rivalScripts.js)
     this.tame = new Tameshigiri(game, this);         // SB10: 試し斬り targets / judge / board / dojo (tameshigiri.js)
     this.stats = { ms: 0, placed: 0, removed: 0 };
+    // SB7: presets (localStorage 'mf.sbx.presets.v1') + battle state (winner banner of red / blue fights)
+    let store = null;
+    try { store = typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { store = null; }
+    this.presets = new PresetStore(store, this.registry);
+    registerBuiltinPresets(this.presets);
+    this._presetVer = -1;
+    this._rb = { red: 0, blue: 0, seenRed: false, seenBlue: false, t: 0 };
+    this._cdShown = -1;
+    this.lastWinner = null;
   }
 
   init(scene) {
@@ -71,7 +83,7 @@ export class Sandbox {
     try { this.tame.init(scene); } catch (e) { g.reportError('sandbox.tame init', e); }
     this.sync();
     const ev = g.events;
-    ev?.on?.('mode:end', () => this._forget());
+    ev?.on?.('mode:end', () => { this._forget(); this.spectate(false); });   // SB7: 観戦 never outlives the mode
     // late registrations (mods, arsenal expansion) show up the next time the book syncs; a world rebuild kills structures
     ev?.on?.('world:built', () => this._prune(true));
     ev?.on?.('world:reset', () => this._prune(true));
@@ -84,6 +96,7 @@ export class Sandbox {
     try { registerToys(this.registry); registerExplosives(this.registry); registerRacks(this.registry); this.fighters.registerAll(); }
     catch (e) { this.game.reportError('sandbox.sync things', e); }
     try { this.tame.registerEntries(this.registry); } catch (e) { this.game.reportError('sandbox.sync tame', e); }
+    try { this._syncPresetEntries(); } catch (e) { this.game.reportError('sandbox.sync presets', e); }   // SB7
     return this.registry.version;
   }
 
@@ -153,7 +166,7 @@ export class Sandbox {
     this.batches.set(id, batch);
     this._order.push(id);
     while (this._order.length > SBX.maxBatches) this.batches.delete(this._order.shift());
-    const nowN = opts.now ? units.length : Math.min(units.length, SBX.unitsPerFrame);
+    const nowN = opts.now ? units.length : opts.defer ? 0 : Math.min(units.length, SBX.unitsPerFrame);   // defer: presets queue every unit
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
       if (i < nowN) this._spawnUnit(batch, entry, u.x, u.y, u.z, yaw, o);
@@ -498,20 +511,30 @@ export class Sandbox {
     this.battle = 'setup'; this._cdT = 0;
   }
 
-  // ==================================================================== battle (minimal; SB7 extends)
+  // ==================================================================== battle (SB7)
   _actorThings(fn) { for (const t of this.things) if (t.kind === 'actor' && this._alive(t)) fn(t.ref, t); }
 
-  /** Unfreeze every sandbox actor whose AI option is on after `countdown` seconds. */
+  /**
+   * 開戦: 3-2-1 banners on game time (the menu pauses it), then every sandbox actor whose AI option is on wakes up
+   * (aiPaused = false) and battle = 'live'. countdown 0 starts at once.
+   */
   startBattle(countdown = 3) {
     this.battle = 'countdown';
     this._cdT = Math.max(0, countdown);
+    this._cdShown = -1;
+    this._rb.seenRed = this._rb.seenBlue = false;
+    this.lastWinner = null;
     if (this._cdT <= 0) this._goLive();
   }
 
   _goLive() {
+    const g = this.game;
     this.battle = 'live';
     this._actorThings((a, t) => { if (t.opts.ai !== false) a.aiPaused = false; });
-    this.say(T.battleStart, 1.4);
+    try { g.ui?.banner?.(T.battleStart, '', 1.2); } catch (e) { this.say(T.battleStart, 1.4); }
+    try { g.music?.setIntensity?.(0.6); } catch (e) { /* optional */ }
+    this._rb.t = 0;
+    g.events?.emit?.('sandbox:battle', { state: 'live' });
   }
 
   /** AI停止 / AI再開 for every non-player actor (the world keeps running). */
@@ -528,6 +551,140 @@ export class Sandbox {
     this.spectating = !!on;
     if (p) p.noTarget = !!on;
     return this.spectating;
+  }
+
+  /** Red / blue survivors (sandbox actors only); the winner banner when one side is wiped out. Every 0.25 s. */
+  _checkWinner(dt) {
+    const rb = this._rb;
+    rb.t -= dt;
+    if (rb.t > 0) return;
+    rb.t = 0.25;
+    let red = 0, blue = 0;
+    for (const t of this.things) {
+      if (t.kind !== 'actor' || !this._alive(t)) continue;
+      const tm = t.ref.team;
+      if (tm === 'red') red++; else if (tm === 'blue') blue++;
+    }
+    rb.red = red; rb.blue = blue;
+    if (red) rb.seenRed = true;
+    if (blue) rb.seenBlue = true;
+    if (!rb.seenRed || !rb.seenBlue || (red && blue)) return;
+    const win = red ? 'red' : blue ? 'blue' : 'draw';
+    this.lastWinner = win;
+    this.battle = 'setup';
+    rb.seenRed = rb.seenBlue = false;
+    const g = this.game;
+    try { g.ui?.banner?.(T.winner[win], T.winnerSub, 2.5); } catch (e) { this.say(T.winner[win], 2.5); }
+    try { g.music?.stinger?.('victory'); g.music?.setIntensity?.(0.3); } catch (e) { /* optional */ }
+    g.events?.emit?.('sandbox:battle', { state: 'over', winner: win });
+  }
+
+  // ==================================================================== presets (SB7)
+  /**
+   * Anchor of preset positions: the arena floor centre with yaw 0 on the arena layout, else the player's feet with
+   * the player's facing snapped to 15 degrees (a preset opens in front of the player on any map).
+   */
+  presetAnchor(out = new THREE.Vector3()) {
+    const g = this.game, wg = live(g.worldgen);
+    if (wg && wg.layout === 'arena') {
+      const c = wg.anchors?.center || g.modes?.points?.()?.arena;
+      if (c) { out.set(c.x, c.y ?? 0, c.z); return 0; }
+    }
+    const p = g.player?.position;
+    if (p) out.set(p.x, p.y, p.z); else out.set(0, 0, 0);
+    const yaw = g.rig?.headYaw ?? 0;
+    return Math.round(yaw / SBX.faceSnap) * SBX.faceSnap;
+  }
+
+  /** A preset from the things placed now (positions relative to presetAnchor). */
+  capturePreset(name = '') {
+    const a = new THREE.Vector3(), yaw = this.presetAnchor(a);
+    return capturePreset(this.things, a, yaw, {
+      name, alive: (t) => this._alive(t) && t.entry.source !== 'actor-world', spectate: this.spectating, hold: this.holdUntilStart,
+      map: live(this.game.worldgen)?.layout || null,
+    });
+  }
+
+  /** Save the current placement as a new user preset (「いまの配置を保存」). Returns the preset or null. */
+  savePreset(name = null, quiet = false) {
+    const p = this.capturePreset();
+    if (!p.items.length) { if (!quiet) this.say(T.presetEmpty, 1.8); return null; }
+    if (this.presets.full) { if (!quiet) this.say(T.presetFull, 2); return null; }
+    const v = this.presets.save(name || this.presets.nextName(), p);
+    this._syncPresetEntries();
+    if (v && !quiet) this.say(T.presetSaved(v.name, p.items.length), 1.8);
+    return v;
+  }
+
+  /** 「上書き」: replace a user preset with the current placement. */
+  overwritePreset(id, quiet = false) {
+    const p = this.capturePreset();
+    if (!p.items.length) { if (!quiet) this.say(T.presetEmpty, 1.8); return null; }
+    const v = this.presets.overwrite(id, p);
+    this._syncPresetEntries();
+    if (v && !quiet) this.say(T.presetSaved(v.name, p.items.length), 1.8);
+    return v;
+  }
+
+  deletePreset(id) { const ok = this.presets.delete(id); this._syncPresetEntries(); return ok; }
+
+  /**
+   * Load a preset: clear('all'), then queue every unit (4 per frame) with battle = 'setup'. Items marked tier
+   * 'desktop' are skipped on the Quest tier. Returns { placed, skipped, refused, scaled } (units) or null.
+   */
+  loadPreset(id, opts = {}) {
+    const g = this.game;
+    const raw = typeof id === 'string' ? this.presets.get(id) : id;
+    const p = raw && validatePreset(raw, this.registry);
+    if (!p) { if (!opts.quiet) this.say(T.presetMissing, 1.8); return null; }
+    this.clear('all', true);
+    this.battle = 'setup';
+    this.holdUntilStart = p.hold !== false;
+    this._holdMode = g.modes?.current || null;          // the book's 開戦まで待機 default must not undo this
+    const a = new THREE.Vector3(), ayaw = opts.anchorYaw ?? this.presetAnchor(a);
+    if (opts.anchor) a.copy(opts.anchor);
+    const t = live(g.terrain), w = { x: 0, z: 0, yaw: 0 };
+    const res = { placed: 0, skipped: p.skipped || 0, refused: 0, scaled: 0, name: p.name };
+    for (const it of p.items) {
+      if (it.tier === 'desktop' && this.tier !== 'desktop') { res.scaled += it.n; continue; }
+      const e = this.registry.get(it.e);
+      if (!e) { res.skipped += it.n; continue; }
+      toWorld(it, a, ayaw, w);
+      if (t && (!t.inside(w.x, w.z) || (t.isWater(w.x, w.z) && !e.place.water))) { res.refused += it.n; continue; }
+      _p.set(w.x, this.groundY(e, w.x, w.z, a.y), w.z);
+      const b = this.placeAt(e, _p, w.yaw, { count: it.n, formation: it.f, team: it.t, ai: !!it.ai, hp: it.hp, level: it.lv, elite: it.el || false, par: it.par || {}, quiet: true, defer: true });
+      let n = 0;
+      if (b) { const bt = this.batches.get(b); n = bt ? bt.things.length : 0; for (const q of this._queue) if (q.batch.id === b) n++; }
+      res.placed += n; res.refused += Math.max(0, it.n - n);
+    }
+    this.spectate(wantsSpectate(p));
+    if (!opts.quiet) {
+      let msg = T.presetLoaded(p.name, res.placed);
+      if (res.refused) msg += `・${T.presetRefused(res.refused)}`;
+      if (res.skipped) msg += `・${T.presetSkipped(res.skipped)}`;
+      if (res.scaled) msg += `・${T.presetScaled}`;
+      this.say(msg, 3);
+    }
+    g.events?.emit?.('sandbox:preset', { id: p.id, result: res });
+    return res;
+  }
+
+  /** Mirror the presets into the registry as cards of category 'preset' (sub builtin / user). */
+  _syncPresetEntries() {
+    const st = this.presets, reg = this.registry;
+    if (this._presetVer === st.version && reg.list('preset').length) return;
+    this._presetVer = st.version;
+    if (!reg._cats?.has?.('preset')) return;
+    const nameOf = (eid) => reg.get(eid)?.name || null;
+    for (const e of reg.list('preset').slice()) if (!st.get(e.preset)) reg.unregister(e.id);
+    for (const p of st.list()) {
+      const id = p.builtin ? p.id : `user:preset.${p.id}`;
+      reg.tryRegister({
+        id, cat: 'preset', sub: p.builtin ? 'builtin' : 'user', name: p.name, glyph: p.glyph || (p.builtin ? '編' : '自'),
+        desc: (p.desc || presetSummary(p, nameOf)).slice(0, 60), source: 'custom', preset: p.id, override: true,
+        footprint: { shape: 'disc', r: 1, h: 1 }, uses: [], spawn: () => null,
+      });
+    }
   }
 
   /** Open the spawn book (screen 'sbx_book' once it exists; until then the pause menu's sandbox tools). */
@@ -562,7 +719,12 @@ export class Sandbox {
       const k = Math.min(SBX.unitsPerFrame, this._queue.length);
       for (let i = 0; i < k; i++) { const q = this._queue.shift(); this._spawnUnit(q.batch, q.entry, q.x, q.y, q.z, q.yaw, q.opts); }
     }
-    if (this.battle === 'countdown') { this._cdT -= g.time.dt; if (this._cdT <= 0) this._goLive(); }
+    if (this.battle === 'countdown') {
+      this._cdT -= g.time.dt;
+      const n = Math.ceil(this._cdT);
+      if (n > 0 && n !== this._cdShown) { this._cdShown = n; try { g.ui?.banner?.(String(n), T.countdownSub, 0.95); } catch (e) { /* optional */ } }
+      if (this._cdT <= 0) this._goLive();
+    } else if (this.battle === 'live') this._checkWinner(g.time.dt);
     this._prune(false);
   }
 }

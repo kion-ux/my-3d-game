@@ -1233,3 +1233,30 @@ Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, 
   `mode.order`, `mode.phase` ('wait' | 'order' | 'gap' | 'done'), `mode.target`, `mode.orderScores`, `mode.finalScore`.
 - Tests: `tests/unit/sandbox-judge.test.mjs`, `tests/tameshigiri.cjs [--only registry,cut,rift,trace,multi,respawn,dojo,
   judge,challenge] [--shots]`.
+
+## 26. Sandbox battle control and presets 編成 (`src/sandbox/presets.js`, `content/presets.js`, `presetPane.js`, battle in `Sandbox.js`) — sandbox SB7
+- Battle: `sandbox.battle` 'setup' | 'countdown' | 'live'. `startBattle(countdown = 3)`: banners 3-2-1 (game time; the
+  menu pauses it), then every sandbox actor whose option `ai` is on gets `aiPaused = false`, banner 「はじめ！」,
+  music intensity 0.6. `freezeAll(on)` (AI停止 / AI再開), `spectate(on)` (= `player.noTarget`; forced OFF on
+  'mode:end' and `enable(false)`), `holdUntilStart` (placed actors stay frozen in 'setup'). While 'live', when a fight
+  that had both 紅組 and 蒼組 sandbox actors loses one side: banner 「紅組の勝ち」 / 「蒼組の勝ち」 / 「相打ち」,
+  `sandbox.lastWinner` 'red' | 'blue' | 'draw', battle back to 'setup'. Event `'sandbox:battle' { state: 'live' | 'over', winner? }`.
+- Presets: `sandbox.presets` = `PresetStore` (user presets in `localStorage['mf.sbx.presets.v1'] = { v: 1, list }`,
+  <= 12, <= 64 items, names <= 12 chars, default names 「編成1」…). Item `{ e, x, z, yaw, n, f, t, ai, hp, lv, el, par,
+  tier? }`, positions relative to `sandbox.presetAnchor(out) -> yaw` (arena layout: floor centre, yaw 0; else the
+  player's feet and facing snapped to 15 degrees; anchor forward = -Z). Items with `tier: 'desktop'` are skipped on
+  the Quest tier (the toast says so).
+- `sandbox.loadPreset(id | preset, { quiet, anchor, anchorYaw }) -> { placed, skipped, refused, scaled, name } | null`
+  (clear('all'), units queued 4 per frame through `placeAt(..., { defer: true })`, battle 'setup', hold from the
+  preset, 観戦 auto ON for presets with red / blue and no enemy / player actors); `savePreset(name?) -> preset | null`;
+  `overwritePreset(id)`; `deletePreset(id)`; `capturePreset(name) -> Preset`. Event `'sandbox:preset' { id, result }`.
+- Store API: `list() builtins() user() get(id) isBuiltin(id) save(name, p) overwrite(id, p) rename(id, name) delete(id)
+  registerBuiltin(p) unregisterBuiltin(id) unregisterNamespace(ns) nextName() full version`. Built-ins (read-only, id
+  '<ns>:preset.<name>'): knights_golems, wolfpack, twin_mages, giant, redblue (desktop 4 v 4, Quest 2 v 2), cutting,
+  demolition. Pure helpers: `validate(obj, registry) capture(things, anchor, yaw) toWorld toLocal summary unitCount
+  wantsSpectate`.
+- Spawn book: presets are mirrored as cards of category 'preset' (sub 'builtin' / 'user', entry ids = preset id or
+  'user:preset.u<n>', entry field `preset`); the right pane is `presetRows` (読み込む with confirmation, いまの配置を保存,
+  上書き / 名前を変える (desktop) / 削除 for user presets).
+- `placeAt` option `defer: true`: queue every unit (no unit spawned in the call).
+- Tests: `tests/unit/sandbox-presets.test.mjs`, `SBX_ONLY=battle node tests/sandbox.cjs`.

@@ -122,6 +122,16 @@ export const S = {
     settingsTab: 'サンドボックス', terrainFx: '地形破壊', terrainFull: '派手', terrainLite: 'ひかえめ',
     tameReadout: '試し斬りの採点表示', tameBoard: '札と数字', tamePopup: '数字だけ', tameOff: 'なし',
     tameRespawn: '的の立て直し', respawnFast: 'すぐ', respawnNormal: 'ふつう', respawnManual: '手動',
+    // SB7 battle control + presets 編成 (src/sandbox/presets.js, Sandbox.js)
+    winner: { red: '紅組の勝ち', blue: '蒼組の勝ち', draw: '相打ち' }, winnerSub: '「開戦」でもう一度', countdownSub: '開戦',
+    presetLoad: '読み込む', presetSave: 'いまの配置を保存', presetOverwrite: '上書き', presetDelete: '削除', presetRename: '名前を変える',
+    presetAsk: 'いまの配置を消して編成を読み込みます', presetDeleteAsk: (n) => `「${n}」を削除しますか？`,
+    presetLoaded: (n, k) => `編成「${n}」を読み込みました（${k}体・個）`, presetRefused: (k) => `${k}つは置けませんでした`,
+    presetSkipped: (k) => `${k}つは見つからない項目のため省きました`, presetScaled: 'Quest向けに人数を減らしました',
+    presetSaved: (n, k) => `「${n}」に保存しました（${k}項目）`, presetEmpty: '保存するものが置かれていません',
+    presetFull: '自分の編成は12個までです（どれかを削除してください）', presetMissing: 'この編成は読み込めません',
+    presetBuiltinNote: '用意された編成は上書きや削除はできません', presetUnits: (n) => `${n}体・個`,
+    presetHint: '「いまの配置を保存」で、置いた敵や物を自分の編成として残せます',
     resetRange: '範囲', resetDone: (s, c) => `元に戻しました（建物 ${s} 棟・地面 ${c} マス）`, resetOnline: 'オンラインではリセットできません',
   },
   // transformation magic (src/arsenal/lib/morph.js): refusals, revert hints, HUD form bar

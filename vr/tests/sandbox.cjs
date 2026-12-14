@@ -1222,8 +1222,138 @@ async function fighters() {
   } finally { await t.close(); }
 }
 
+// ====================================================================================================== SB7 battle + presets
+// 7 built-in presets load with no refused unit (desktop tier; Quest tier scales 紅蒼戦 down and says so); hold until
+// 開戦; 3-2-1 countdown then every AI active; red / blue winner banner; 観戦 auto ON and OFF on mode end; save ->
+// reload page -> load reproduces positions within 0.05 m; the 編成 tab of the book loads a preset. SBX_ONLY=battle
+async function battle() {
+  const q = 'test&mode=sandbox&map=arena';
+  let t = await H.start({ query: q, width: 1024, height: 640 });
+  const click = async (id, n = 2) => { await t.page.click(`.mf-panel [data-id="${id}"]`); await t.step(n); };
+  const settle = () => t.eval(() => { const G = window.__game, sb = G.game.sandbox; for (let i = 0; i < 40 && sb._queue.length; i++) G.step(1, 1 / 72, false); G.step(4, 1 / 72, false); return sb.things.length; });
+  try {
+    await t.step(10);
+    await installHelpers(t);
+    await t.eval(() => window.__game.step(300, 1 / 72, false));
+    const info = await t.eval(() => { const g = window.__game.game; return { layout: g.worldgen.layout, tier: g.sandbox.tier, n: g.sandbox.presets.builtins().length, cards: g.sandbox.registry.list('preset').map((e) => e.id) }; });
+    console.log('presets', JSON.stringify(info));
+    H.assert(info.layout === 'arena' && info.n === 7 && info.cards.length === 7, 'arena + 7 built-in preset cards');
+    // ---------------------------------------------------------------- every built-in on the desktop tier
+    const ids = info.cards;
+    for (const id of ids) {
+      const r = await t.eval((id) => { const sb = window.__game.game.sandbox; sb.tier = 'desktop'; return sb.loadPreset(id, { quiet: true }); }, id);
+      const n = await settle();
+      const st = await t.eval(() => { const sb = window.__game.game.sandbox; let frozen = 0, actors = 0; for (const th of sb.things) if (th.kind === 'actor') { actors++; if (th.ref.aiPaused) frozen++; } return { frozen, actors, spect: sb.spectating, hold: sb.holdUntilStart, errs: window.__game.game.errors.slice(-2) }; });
+      console.log('preset', id, JSON.stringify(r), 'things', n, JSON.stringify(st));
+      H.assert(r && r.refused === 0 && r.skipped === 0 && r.scaled === 0 && r.placed > 0, `${id}: loads with no refused unit (${JSON.stringify(r)})`);
+      H.assert(n >= r.placed, `${id}: every queued unit appeared (${n} / ${r.placed})`);
+      H.assert(st.frozen === st.actors, `${id}: actors wait for 開戦 (${st.frozen}/${st.actors})`);
+      H.assert(!st.errs.length, `${id}: no errors ${st.errs.join(' | ')}`);
+      if (id.endsWith('knights_golems') || id.endsWith('redblue')) H.assert(st.spect, `${id}: 観戦 auto ON`);
+      if (id.endsWith('redblue') || id.endsWith('cutting') || id.endsWith('demolition') || id.endsWith('giant')) {
+        await t.eval(() => { const G = window.__game, g = G.game; G.teleport(0, g.terrain.heightAt(0, 10) + 0.1, 10); window.__sbt.aimAt(0, g.terrain.heightAt(0, -8) + 1, -8); G.step(30, 1 / 72, false); });
+        await t.page.waitForTimeout(300); await t.step(2);
+        await t.shot(`sbx-preset-${id.split('.').pop()}`);
+      }
+    }
+    const quest = await t.eval(() => { const sb = window.__game.game.sandbox; sb.tier = 'quest'; const r = sb.loadPreset('core:preset.redblue', { quiet: true }); sb.tier = 'desktop'; return r; });
+    await settle();
+    console.log('quest redblue', JSON.stringify(quest));
+    H.assert(quest.refused === 0 && quest.scaled === 4 && quest.placed === 4, 'Quest tier: 紅蒼戦 scaled to 2 v 2, nothing refused');
+    // ---------------------------------------------------------------- 開戦 countdown, AI active, winner banner
+    await t.eval(() => { const sb = window.__game.game.sandbox; sb.loadPreset('core:preset.knights_golems', { quiet: true }); });
+    await settle();
+    const bt = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, banners = [];
+      const orig = g.ui.banner.bind(g.ui);
+      g.ui.banner = (a, b, c) => { banners.push(a); return orig(a, b, c); };
+      const acts = () => sb.things.filter((x) => x.kind === 'actor').map((x) => x.ref);
+      const pre = acts().every((a) => a.aiPaused);
+      sb.startBattle(3);
+      let tLive = -1, f = 0;
+      for (; f < 72 * 4 && tLive < 0; f++) { G.step(1, 1 / 72, false); if (sb.battle === 'live') tLive = f / 72; }
+      const awake = acts().every((a) => !a.aiPaused);
+      // AI really runs: within one think interval somebody has a target or moved
+      const p0 = acts().map((a) => a.position.clone());
+      G.step(72, 1 / 72, false);
+      const moved = acts().filter((a, i) => a.position.distanceTo(p0[i]) > 0.2).length;
+      // wipe out the blue side (golems) -> 紅組の勝ち
+      for (const a of acts()) if (a.team === 'blue') g.actors.remove(a);
+      G.step(40, 1 / 72, false);
+      g.ui.banner = orig;
+      return { pre, tLive, awake, moved, banners, winner: sb.lastWinner, battle: sb.battle, spect: sb.spectating, noT: g.player.noTarget };
+    });
+    console.log('battle', JSON.stringify(bt));
+    H.assert(bt.pre, 'hold: frozen before 開戦');
+    H.assert(bt.tLive >= 2.95 && bt.tLive <= 3.05, `countdown 3 s (${bt.tLive})`);
+    H.assert(bt.banners.slice(0, 4).join(',') === '3,2,1,はじめ！', `3-2-1 banners (${bt.banners.join(',')})`);
+    H.assert(bt.awake && bt.moved > 0, `all AI active after the countdown (moved ${bt.moved})`);
+    H.assert(bt.winner === 'red' && bt.banners.includes('紅組の勝ち') && bt.battle === 'setup', 'red / blue winner banner');
+    H.assert(bt.spect && bt.noT, '観戦 ON while watching');
+    await t.page.waitForTimeout(200); await t.step(2);
+    await t.shot('sbx-battle-winner');
+    // ---------------------------------------------------------------- spectate restored on mode end
+    const sp = await t.eval(() => { const G = window.__game, g = G.game; g.modes.start('sandbox', { map: 'arena' }); G.step(200, 1 / 72, false); return { spect: g.sandbox.spectating, noT: !!g.player.noTarget }; });
+    H.assert(!sp.spect && !sp.noT, `mode end restores noTarget = false (${JSON.stringify(sp)})`);
+    // ---------------------------------------------------------------- save -> reload page -> load: positions within 0.05 m
+    const saved = await t.eval(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      sb.clear('all', true);
+      sb.placeAt('core:actor.golem', new T.Vector3(-6.3, g.terrain.heightAt(-6.3, -4.1), -4.1), 0.7, { quiet: true, now: true, team: 'red', hp: 2 });
+      sb.placeAt('core:actor.knight', new T.Vector3(5.2, g.terrain.heightAt(5.2, -9.7), -9.7), -1.1, { quiet: true, now: true, team: 'blue', count: 3, formation: 'line' });
+      sb.placeAt('core:toy.blocks', new T.Vector3(1.5, g.terrain.heightAt(1.5, 7), 7), 0.3, { quiet: true, now: true });
+      G.step(2, 1 / 72, false);
+      const v = sb.savePreset('テスト編成', true);
+      const pos = sb.things.filter((x) => x.kind === 'actor' || x.kind === 'structure').map((x) => ({ e: x.entry.id, x: x.pos.x, z: x.pos.z, yaw: x.yaw, team: x.ref.team ?? null }));
+      return { id: v && v.id, n: v && v.items.length, pos };
+    });
+    console.log('saved', saved.id, saved.n);
+    H.assert(saved.id === 'u1' && saved.n === 5, `saved 5 items (${saved.n})`);
+    await t.page.reload();
+    await t.page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sandbox, null, { timeout: 90000 });
+    await t.step(10);
+    await t.eval(() => window.__game.step(200, 1 / 72, false));
+    const back = await t.eval((id) => {
+      const G = window.__game, g = G.game, sb = g.sandbox;
+      const has = !!sb.presets.get(id), card = !!sb.registry.get(`user:preset.${id}`);
+      const r = sb.loadPreset(id, { quiet: true });
+      for (let i = 0; i < 20 && sb._queue.length; i++) G.step(1, 1 / 72, false);
+      const pos = sb.things.filter((x) => x.kind === 'actor' || x.kind === 'structure').map((x) => ({ e: x.entry.id, x: x.pos.x, z: x.pos.z, yaw: x.yaw, team: x.ref.team ?? null }));
+      return { has, card, r, pos };
+    }, saved.id);
+    let worst = 0, worstYaw = 0;
+    for (const a of saved.pos) {
+      const m = back.pos.filter((b) => b.e === a.e).map((b) => ({ d: Math.hypot(b.x - a.x, b.z - a.z), b })).sort((u, v) => u.d - v.d)[0];
+      worst = Math.max(worst, m ? m.d : 99);
+      if (m) worstYaw = Math.max(worstYaw, Math.abs(Math.sin(m.b.yaw - a.yaw)));
+    }
+    console.log('reload', JSON.stringify(back.r), 'worst', worst.toFixed(4), 'yaw', worstYaw.toFixed(4));
+    H.assert(back.has && back.card && back.pos.length === saved.pos.length, 'after reload the user preset and its card exist and load every unit');
+    H.assert(worst < 0.05 && worstYaw < 0.01, `positions reproduced within 0.05 m (${worst.toFixed(4)})`);
+    // ---------------------------------------------------------------- the 編成 tab of the book
+    await t.eval(() => { const g = window.__game.game; g.sandbox.clear('all', true); g.sandbox.openBook(); });
+    await t.step(2);
+    await click('tabs:編成');
+    await click('card:core:preset.wolfpack');
+    await t.shot('book-preset-flat');
+    await click('sbxPresetLoad');
+    const ask = await t.eval(() => !!document.querySelector('.mf-panel [data-id="sbxPresetYes"]'));
+    H.assert(ask, '読み込む asks first');
+    await click('sbxPresetYes', 4);
+    const ui = await t.eval(() => { const g = window.__game.game, sb = g.sandbox; window.__game.step(10, 1 / 72, false); return { open: g.ui.isMenuOpen(), wolves: sb.things.filter((x) => x.entry.id === 'core:actor.wolf').length }; });
+    H.assert(!ui.open && ui.wolves === 6, `book loads 狼の群れ (${JSON.stringify(ui)})`);
+    await t.eval(() => window.__game.game.sandbox.openBook()); await t.step(2);
+    await click('tabs:編成');
+    await click('sbxPresetSave', 3);
+    const us = await t.eval(() => window.__game.game.sandbox.presets.user().map((p) => p.name));
+    H.assert(us.length === 2 && us[1] === '編成1', `いまの配置を保存 adds 編成1 (${us.join(',')})`);
+    const errs = await t.errors();
+    H.assert(errs.length === 0, `battle: no runtime errors: ${errs.join(' | ')}`);
+  } finally { await t.close(); }
+}
+
 if (require.main === module) H.run('sandbox', async () => {
-  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters');
+  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters') || ONLY === 'battle';
   if (!book && ONLY !== 'xr') await desktop();
   if (!book && ONLY !== 'desktop') await xr();
   if (ONLY === '' || ONLY === 'book' || ONLY === 'book-desktop') await bookDesktop();
@@ -1231,6 +1361,7 @@ if (require.main === module) H.run('sandbox', async () => {
   if (ONLY === '' || ONLY === 'things') await things();
   if (ONLY === '' || ONLY === 'things' || ONLY === 'things-xr') await thingsXR();
   if (ONLY === '' || ONLY === 'fighters') await fighters();
+  if (ONLY === '' || ONLY === 'battle') await battle();
 });
 
 module.exports = { installHelpers };

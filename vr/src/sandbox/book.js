@@ -14,6 +14,7 @@ import { S, MAP_NAMES, RESET_TEXT, SKY_MOODS } from '../ui/strings.js';
 import { WORLD } from '../core/config.js';
 import { SBX } from './tune.js';
 import { layoutIds, getLayout } from '../world/layouts/index.js';
+import { presetRows } from './presetPane.js';   // SB7 編成 pane
 
 const T = S.sbx;
 const COLS = 4, ROWS = 3, PER_PAGE = COLS * ROWS;
@@ -200,6 +201,8 @@ function bookScreen(ui, st) {
       { type: 'button', id: 'sbxFront', label: T.placeFront, size: 28, action: () => placeFront(ui, sbx, sel, optsFor(sbx, sel, cat.id)) },
     ] });
   }
+
+  if (cat.id === 'preset') right.splice(1, right.length - 1, ...presetRows(ui, st, sbx, sel));   // SB7: 編成 load / save pane
 
   // ---- left pane: cards + pager (+ the weapon rack of this sub when SB5 registered it)
   const left = [

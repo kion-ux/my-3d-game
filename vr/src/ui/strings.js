@@ -113,8 +113,9 @@ export const KINDS = [
 /** Japanese category labels (CONTRACTS 10.1). Unknown categories fall back to their id. */
 export const CATEGORY_LABELS = {
   fire: '炎', frost: '氷', storm: '雷', wind: '風', earth: '地', void: '虚', light: '光', rift: '断', water: '水',
-  nature: '森', arcane: '秘',
+  nature: '森', arcane: '秘', time: '刻', sound: '響', metal: '鋼', shadow: '影', morph: '変', summon: '召',
   blade: '剣', blunt: '鈍器', polearm: '長柄', bow: '弓', wand: '杖', throwing: '投擲', shield: '盾', gun: '魔銃',
+  axe: '斧', dagger: '短剣', chain: '鎖鞭', fist: '拳',
   potion: '薬', bomb: '爆弾', scroll: '巻物', rune: '符', charm: '護符',
   build: '建築', move: '移動', terrain: '地形', utility: '便利',
 };
@@ -122,7 +123,8 @@ export const CATEGORY_LABELS = {
 /** Canonical category order per kind (used to sort the filter chips). */
 export const CATEGORY_ORDER = [
   'fire', 'frost', 'storm', 'wind', 'earth', 'void', 'light', 'rift', 'water', 'nature', 'arcane',
-  'blade', 'blunt', 'polearm', 'bow', 'wand', 'throwing', 'shield', 'gun',
+  'time', 'sound', 'metal', 'shadow', 'morph', 'summon',
+  'blade', 'axe', 'dagger', 'blunt', 'polearm', 'chain', 'fist', 'bow', 'wand', 'throwing', 'shield', 'gun',
   'potion', 'bomb', 'scroll', 'rune', 'charm',
   'build', 'move', 'terrain', 'utility',
 ];

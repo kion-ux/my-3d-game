@@ -16,12 +16,12 @@ if (!sources.length) { console.error('usage: node tools/build-catalogue.mjs <jou
 
 const KINDS = ['spell', 'weapon', 'item', 'tool'];
 const CATEGORIES = {
-  spell: ['fire', 'frost', 'storm', 'wind', 'earth', 'void', 'light', 'rift', 'water', 'nature', 'arcane'],
-  weapon: ['blade', 'blunt', 'polearm', 'bow', 'wand', 'throwing', 'shield', 'gun'],
+  spell: ['fire', 'frost', 'storm', 'wind', 'earth', 'void', 'light', 'rift', 'water', 'nature', 'arcane', 'time', 'sound', 'metal', 'shadow', 'morph', 'summon'],
+  weapon: ['blade', 'axe', 'dagger', 'blunt', 'polearm', 'chain', 'fist', 'bow', 'wand', 'throwing', 'shield', 'gun'],
   item: ['potion', 'bomb', 'scroll', 'rune', 'charm'],
   tool: ['build', 'move', 'terrain', 'utility'],
 };
-const CATEGORY_LABELS = { fire: '炎', frost: '氷', storm: '雷', wind: '風', earth: '地', void: '虚', light: '光', rift: '断', water: '水', nature: '森', arcane: '秘', blade: '剣', blunt: '鈍器', polearm: '長柄', bow: '弓', wand: '杖', throwing: '投擲', shield: '盾', gun: '魔銃', potion: '薬', bomb: '爆弾', scroll: '巻物', rune: '符', charm: '護符', build: '建築', move: '移動', terrain: '地形', utility: '便利' };
+const CATEGORY_LABELS = { fire: '炎', frost: '氷', storm: '雷', wind: '風', earth: '地', void: '虚', light: '光', rift: '断', water: '水', nature: '森', arcane: '秘', time: '刻', sound: '響', metal: '鋼', shadow: '影', morph: '変', summon: '召', blade: '剣', axe: '斧', dagger: '短剣', chain: '鎖鞭', fist: '拳', blunt: '鈍器', polearm: '長柄', bow: '弓', wand: '杖', throwing: '投擲', shield: '盾', gun: '魔銃', potion: '薬', bomb: '爆弾', scroll: '巻物', rune: '符', charm: '護符', build: '建築', move: '移動', terrain: '地形', utility: '便利' };
 const KIND_LABELS = { spell: '魔法', weapon: '武器', item: 'アイテム', tool: '道具' };
 
 // The 10 core spells implemented in src/magic/spells (numbers from docs/DESIGN.md).

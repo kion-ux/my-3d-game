@@ -1135,3 +1135,28 @@ Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, 
   'board' | 'popup' | 'off', `tameRespawn` 1 | 3 | 0 (0 = manual).
 - Strings: `S.sbx.*` (book / clear / world / reset / settings wording), `SPAWN_ENEMIES` gained 霊狼 / 飛竜 / 鎧霊 / 石守.
 - Test: `tests/sandbox.cjs` parts `bookDesktop` / `bookXR` (`SBX_ONLY=book | book-desktop | book-xr`).
+
+## 24. Sandbox things and fighters (`src/sandbox/content/`, `pickups.js`, `fighters.js`, `src/actors/rivalScripts.js`) — sandbox SB5 / SB6
+- Toys (`content/toys.js`, entries `core:toy.<id>`, cat 物 / sub toy): blocks ball bigball ramp seesaw domino crates barrels
+  pillar_ice pillar_crystal plate wall_brick; all built from pieces (static ones in a structure, loose bodies dynamic) and
+  destroyable. A toy ref is `{ kind:'sbxGroup', st, dyn[], alive }` (removed through the entry).
+- Explosives (`content/explosives.js`): `sandbox.explosives` — `ignite(piece)`, `disarm(piece)`, `detonated`, `list`; a
+  charge piece goes off when it burns, drops under 60 % hp, is cut / hit hard, or is inside 0.9 × the radius of another
+  explosion (at most 4 per frame, queued). Entries `core:exp.keg | core:exp.stone | core:exp.row`; caps `capsFor(tier).kegs`.
+- Pick-ups (`pickups.js`): `sandbox.pickups` — `add(pedestal piece, arsenalId)`, `remove(pk)`, `clear()`, `grab(pk, side)`,
+  `list`, `grabs`; all plates are one InstancedMesh (one draw). VR: grip within 0.35 m of a plate equips that hand (the grip
+  is consumed); desktop: look at it within 3.5 m, V = right, Shift+V = left. Emits `'sandbox:pickup' { id, side, pk }`.
+  `core:arm.<id>` entries place a pedestal; `core:rack.<sub>` places 5 pedestals of that sub.
+- Fighters (`fighters.js`): `sandbox.fighters` — `registerKit(kit)` -> entry id (`core:kit.<id>`, cat fighter / sub kit),
+  `kits()`, `resolve(kit)`, `spawnFighter(pos, yaw, kit, { team, hpScale })`, `weapons(cat, oneHanded)`, `supported(def)`,
+  `unsupported()` -> [{ id, name, arch }], `alive`. Kit = { id, name, glyph, desc, right, left (arsenal id | { cat, n,
+  twoHanded } | null), spells [ids], style 'rush'|'guard'|'skirmish'|'caster', skill 0..1, look (avatar preset id / index /
+  'random'), colors }. 自由編成 `core:kit.custom` (params rc rn lc ln sp st), 「AI未対応」 `core:kit.unsupported` (info only).
+  Quest: more than 2 fighters alive -> `avatars.maxLod0 = 2` (restored after).
+- Rival loadout (`Rival.js`, additive): `actors.spawn('rival', pos, { loadout: { id, name, right, left, spells, style, skill,
+  look, colors } })` -> `rival.kit`, `rival.kitArch { right, left }`; the held arsenal models are attached to the avatar hands.
+- Generic archetype scripts (`rivalScripts.js`): `archOf(def)` (def.arch stamped by the arsenal factories; untagged wands
+  -> 'wand' when the def has `ai: { hold, ground, range }` or a core hint), `aiSupport(def)` -> { ok, arch },
+  `SUPPORTED_ARCHS` (melee grip2 stick paired gun wand throw shield); bow / chain / tether / items / tools are AI未対応.
+  A new weapon gets fighter AI for free by being built with a tagged factory (or carrying `def.ai` for a custom wand).
+- Test: `tests/sandbox.cjs` parts `things` / `things-xr` / `fighters` (`SBX_ONLY=...`; `SBX_KITS=a,b` limits the kit loop).

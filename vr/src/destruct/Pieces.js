@@ -867,6 +867,7 @@ export class Pieces {
     const m = p.material;
     let v = (m.strength / TUNE.refMass) * clamp(Math.pow(p.mass / 400, 0.25), 0.6, 2);
     if (p.frozen > 0.3) v *= 0.5; else if (m.brittle) v *= 0.85;
+    if (p.tame && (p.tameHold || 0) > this.game.time.now) v *= 1e4;   // practice target just cut (sbtame): the blade running on does not knock the stump off
     return v;
   }
 

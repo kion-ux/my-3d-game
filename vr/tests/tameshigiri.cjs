@@ -52,7 +52,7 @@ H.run('tameshigiri', async () => {
       g.events.on('blade:cut', (e) => { if (e.kind === 'piece') W.blades.push({ speed: e.speed, n: e.normal.slice(), tame: !!(e.piece && e.piece.tame) }); });
       W.step = (n) => G.step(Math.max(1, n), DT, false);
       W.dlog = [];
-      if (DEBUG) for (const fn of ['shatter', '_crumble', '_melt', '_destroy']) {
+      if (DEBUG) for (const fn of ['shatter', '_crumble', '_melt', '_destroy', '_convert', '_knockLoose', 'makeDynamic']) {
         const P = g.pieces, o = P[fn].bind(P);
         P[fn] = function (p, ...a) { if (p && p.tame) W.dlog.push(fn + ':' + (p.static ? 's' : 'd') + ':' + p.hp.toFixed(0) + ' ' + new Error().stack.split('\n').slice(2, 6).map((l) => l.trim().replace(/\(.*\//, '(')).join(' < ')); return o(p, ...a); };
       }
@@ -321,6 +321,95 @@ H.run('tameshigiri', async () => {
       H.assert(r.board.idleRedraws === 0 && r.board.idleUpload === 0, `no board redraw / upload on idle frames (${r.board.idleRedraws}, ${r.board.idleUpload} B)`);
       H.assert(r.cost.spawned === 16 && r.cost.d1 - r.cost.d0 <= 0, `16 targets add no draw call (${r.cost.d0} -> ${r.cost.d1})`);
       H.assert(r.cost.untaggedEvents === 0, 'untagged cuts emit no piece:cut');
+    }
+
+    // ------------------------------------------------------------------------------------------ dojo + body
+    if (want('dojo')) {
+      const r = await t.eval(() => {
+        const W = window.__tm, G = W.G, g = W.g, T = W.T;
+        W.reset();
+        const lp = g.worldgen.layoutPoints;
+        G.teleport(lp.dojo.x, lp.dojo.y, lp.dojo.z, Math.PI / 2); G.look(Math.PI / 2, -0.12);
+        W.secs(1.5);                       // the dojo is built when the player comes near the deck (sandbox mode)
+        const d = W.tame.dojo;
+        const sockets = d ? d.sockets.map((s) => s.target ? s.target.def.id : null) : null;
+        const body = d && d.sockets[5].target;
+        return { has: !!d, sockets, body: body ? { kind: body.def.kind, actor: !!body.actor, team: body.actor?.team, paused: !!body.actor?.aiPaused, noTarget: !!body.actor?.noTarget } : null, rack: g.sandbox.things.some((x) => x.entry.id === 'core:rack.blade'), boardFixed: !!W.tame._boardFixed };
+      });
+      console.log('dojo', JSON.stringify(r));
+      H.assert(r.has && r.sockets.length === 6 && r.sockets.every(Boolean), 'dojo: 6 sockets with targets');
+      H.assert(r.sockets.slice(0, 5).join() === 'tame.mat,tame.mat,tame.mat3,tame.bamboo,tame.rope', 'dojo socket order');
+      H.assert(r.body && (r.body.kind === 'body' ? r.body.actor && r.body.team === 'dummy' && r.body.paused && r.body.noTarget : r.sockets[5] === 'tame.figure'), 'socket 6: 稽古体 (frozen human on team dummy) or 藁人形');
+      H.assert(r.rack, 'dojo: blade rack placed');
+      if (SHOTS) {
+        const pp = await t.eval(() => {
+          const W = window.__tm, G = W.G, g = W.g, lp = g.worldgen.layoutPoints;
+          W.secs(4);
+          G.teleport(lp.dojo.x + 1.2, lp.dojo.y - 0.1, lp.dojo.z + 0.4, Math.PI / 2); W.step(5);
+          G.look(Math.PI / 2 + 0.08, -0.2); W.step(5); G.step(2, 1 / 60, true);
+          return [g.player.position.toArray().map((v) => +v.toFixed(2)), lp.dojo.toArray().map((v) => +v.toFixed(2))];
+        });
+        console.log('dojo view', JSON.stringify(pp));
+        await shot('dojo');
+      }
+      // body: a blade cut through the practice body is read on the board (gore hook: the cut is the sever / gore pipeline's)
+      if (r.body && r.body.kind === 'body') {
+        const b = await t.eval(() => {
+          const W = window.__tm, G = W.G, g = W.g, T = W.T;
+          const s = W.tame.dojo.sockets[5], a = s.target.actor;
+          W.equip('haze_ichimonji_katana');
+          const P = a.position.clone(); P.y += 1.0;
+          const from = P.clone().add(new T.Vector3(1.4, 0.6, 0));
+          let limb = 0, dead = 0;
+          g.events.on('tame:body', (e) => { if (e.what === 'limb') limb++; else dead++; });
+          // a horizontal cut through the waist, then wait for the respawn (4 s after death)
+          W.swing(P, new T.Vector3(0, 0, -1), { from });
+          W.step(30);
+          const after = { alive: a.alive, limb, dead, log: W.tame.log.filter((x) => x.body).map((x) => x.label) };
+          W.secs(5);
+          return { ...after, respawned: s.target.actor !== a && !!s.target.actor && s.target.actor.alive, gore: !!g.gore };
+        });
+        console.log('body', JSON.stringify(b));
+        H.assert(b.log.length >= 1, `the practice body cut is read out (${b.log})`);
+        if (!b.alive) H.assert(b.respawned, 'a fresh practice body stands again after the death cut');
+      }
+    }
+
+    // ------------------------------------------------------------------------------------------ screenshots
+    if (SHOTS && want('shots')) {
+      await t.eval(() => {
+        const W = window.__tm, G = W.G, g = W.g, T = W.T;
+        W.reset(); W.equip('haze_ichimonji_katana');
+        W.tame.respawnDelay = 0;
+        W.secs(5);                                            // let the mode banner and toasts go
+        W.place('tame.mat', 0, 4.6, 0); W.place('tame.bamboo', -0.9, 4.4, 0); W.place('tame.figure', 1.1, 4.2, 0); W.place('tame.mat3', -1.9, 4.0, 0); W.place('tame.rope', 2.4, 3.8, 0);
+        G.teleport(0, W.y0 + 0.05, 7.2, 0); G.look(0, -0.08);
+        W.step(20); G.step(2, 1 / 60, true);
+      });
+      await shot('before');
+      await t.eval(() => {
+        const W = window.__tm, G = W.G, T = W.T;
+        W.swing(new T.Vector3(0, W.y0 + 1.0, 4.6), W.m('kesa', 40), { after: 0.2 });
+        G.step(30, 1 / 60, false); G.step(1, 1 / 60, true);
+        const m = W.tame.targets[0];
+        const ps = []; for (const p of W.g.pieces.list) if (p.alive && p.tame === m) ps.push({ y: +p.position.y.toFixed(2), s: p.static, vis: p.vis, v: +p.volume.toFixed(4) });
+        return ps.concat(W.dlog.splice(0).filter((l) => !l.startsWith('_destroy')));
+      }).then((ps) => console.log('after-cut mat pieces', JSON.stringify(ps, null, 1)));
+      await shot('after');
+      await t.eval(() => {
+        const W = window.__tm, G = W.G, g = W.g;
+        const b = W.tame.board.group.position;
+        const nrm = new W.T.Vector3(0, 0, 1).applyQuaternion(W.tame.board.group.quaternion);
+        const d = b.clone().sub(g.rig.head);
+        G.teleport(b.x + nrm.x * 0.75, W.y0 + 0.05, b.z + nrm.z * 0.75, 0);
+        W.step(1);
+        const e = b.clone().sub(g.rig.head);
+        G.look(Math.atan2(-e.x, -e.z), Math.asin(e.y / e.length()));
+        W.tame._boardT = 5;
+        G.step(2, 1 / 60, true);
+        return d.length();
+      });
+      await shot('board');
     }
 
     // ------------------------------------------------------------------------------------------ judge

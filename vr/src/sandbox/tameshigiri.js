@@ -238,8 +238,8 @@ export class Tameshigiri {
     // practice targets are cut, not smashed: the halves survive the blade that is still running through them
     if (e.a) e.a.hp = e.a.maxHp = Math.max(e.a.maxHp, TOUGH_HP);
     if (e.b) e.b.hp = e.b.maxHp = Math.max(e.b.maxHp, TOUGH_HP);
-    if (e.a) e.a.tameHold = now + 0.3;      // the same swing does not cut the fresh halves again (Pieces.slice)
-    if (e.b) e.b.tameHold = now + 0.3;
+    if (e.a) e.a.tameHold = now + 0.5;      // the same swing does not cut the fresh halves again (Pieces.slice)
+    if (e.b) e.b.tameHold = now + 0.5;
     let r = null;
     for (const x of this._pending) if (x.target === t && now - x.tLast < 0.02) { r = x; break; }
     if (!r) {

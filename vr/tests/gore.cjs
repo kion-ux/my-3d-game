@@ -1399,6 +1399,26 @@ async function corpsePart() {
     H.assert(c2.ev.length >= 1 && c2.ev[0].kind === 'corpse' && c2.ev[0].nBones > 0, `gore:cut 'corpse' report with bones (${JSON.stringify(c2.ev[0])})`);
     H.assert(c2.pal && c2.pal.bone > 40 && c2.pal.red > 3000, `bone and flesh visible on the cut face (${JSON.stringify(c2.pal)})`);
 
+    // ---------------------------------------------------------------- 2b. the blade path: a melee ray finds the corpse, kit.cutWorld cuts it
+    const c2b = await t.eval(async () => {
+      const G = window.__game, g = G.game, T = G.THREE, gc = window.__gc;
+      const kit = await import('/src/magic/kit.js');
+      gc.reset();
+      const rv = await gc.rival(); gc.kill(rv, 'impact'); G.step(Math.round(72 * 1.4), 1 / 72, false); G.step(72, 1 / 72, false);
+      const p = gc.corpses()[0];
+      if (!p) return { none: true };
+      const c = gc.centre(p);
+      const hit = kit.raycast(g, c.clone().add(new T.Vector3(0, 1.2, 0)), new T.Vector3(0, -1, 0), 2, kit.Q.pieces, g.player);
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(1, 0, 1).normalize(), c);
+      const before = g.sever.flesh.list.filter((q) => !q.fading).length;
+      kit.cutWorld(g, plane, hit ? hit.point : c, 1.2, { owner: g.player, trenchDepth: 0 });
+      const st = g.gore.stats();
+      return { kind: hit && hit.owner ? hit.owner.kind : null, corpseHit: !!(hit && hit.owner && hit.owner.corpse), before, after: g.sever.flesh.list.filter((q) => !q.fading).length, corpses: st.corpses };
+    });
+    console.log('blade path', JSON.stringify(c2b));
+    H.assert(c2b.kind === 'flesh' && c2b.corpseHit, 'a melee ray (Q.pieces) hits the corpse');
+    H.assert(c2b.before === 1 && c2b.after >= 2 && c2b.corpses === 0, `kit.cutWorld (blade cut) slices the corpse (${c2b.before} -> ${c2b.after})`);
+
     // ---------------------------------------------------------------- 3. a cut during the fall slices the body at once
     const c3 = await t.eval(async () => {
       const G = window.__game, g = G.game, T = G.THREE, gc = window.__gc;

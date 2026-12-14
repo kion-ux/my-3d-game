@@ -212,5 +212,9 @@ export class Report {
   /** The readout line of the last report (built on demand: string work only when someone shows it). */
   line(r = this.last) { if (!r.line) r.line = readout(r, r.anat); return r.line; }
 
-  stats(out) { out.lastCut = this.count ? this.last : out.lastCut; out.cutReports = this.count; }
+  stats(out) {
+    out.lastCut = this.count ? this.last : out.lastCut; out.cutReports = this.count;
+    const sv = this.game.sever;
+    if (sv && !sv.__null && typeof sv.corpseCount === 'function') out.corpses = sv.corpseCount();
+  }
 }

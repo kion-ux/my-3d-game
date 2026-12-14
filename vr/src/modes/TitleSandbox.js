@@ -1,4 +1,5 @@
 // Title screen and sandbox modes.
+import { S } from '../ui/strings.js';   // sandbox book hint
 import * as THREE from 'three';
 import { Mode, live } from './Mode.js';
 
@@ -61,6 +62,8 @@ export class SandboxMode extends Mode {
       if (xr) hints.push('トリガーで魔法 ・ 握って溜めて、投げる／振る／押し出す', 'グリップで念動：瓦礫や敵をつかんで投げつけよう', 'A / X 長押しで魔法環 ・ 手を動かして選び、離して装備', '左スティックで移動 ・ 右スティックで回転 ・ B でジャンプ');
       else hints.push('左クリック / 右クリックで右手 / 左手の魔法', 'E / Q で念動：瓦礫や敵をつかんで投げつけよう', '1〜8 でお気に入りを装備 ・ B で魔導書・武具庫', 'WASD で移動 ・ Space でジャンプ ・ Shift でダッシュ');
     }
+    // sandbox 2.5.3: how to open the spawn book (turn-hand stick click in VR, K on desktop)
+    try { const T = S.sbx; if (T && T.hintBookVR) hints.splice(1, 0, xr ? (g.rig?.moveSide === 'right' ? T.hintBookVRLeft : T.hintBookVR) : T.hintBookPC); } catch (e) { /* strings optional */ }
     hints.forEach((h, i) => this.after(3.4 + i * 4.4, () => this.toast(h, 4)));
     this.sandboxTools = true;
     try { live(g.sandbox)?.enable?.(true); } catch (e) { g.reportError('sandbox.enable', e); }

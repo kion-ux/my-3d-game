@@ -131,6 +131,7 @@ export const S = {
     presetSaved: (n, k) => `「${n}」に保存しました（${k}項目）`, presetEmpty: '保存するものが置かれていません',
     presetFull: '自分の編成は12個までです（どれかを削除してください）', presetMissing: 'この編成は読み込めません',
     presetBuiltinNote: '用意された編成は上書きや削除はできません', presetUnits: (n) => `${n}体・個`,
+    hintBookVR: '右スティックを押し込むと召喚書が開きます', hintBookVRLeft: '左スティックを押し込むと召喚書が開きます', hintBookPC: 'Kキーで召喚書 ・ Lキーで開戦／AI停止',
     presetHint: '「いまの配置を保存」で、置いた敵や物を自分の編成として残せます',
     resetRange: '範囲', resetDone: (s, c) => `元に戻しました（建物 ${s} 棟・地面 ${c} マス）`, resetOnline: 'オンラインではリセットできません',
   },

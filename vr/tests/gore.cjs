@@ -625,11 +625,12 @@ async function anatPart() {
         let msBase = null, msAnat = null;
         if (C.lethal) {
           const tb = [], ta = [], det = g.gore.caps.anatLod0;
-          for (let k = 0; k < 14; k++) {
+          // two untimed warm-up cuts first (JIT / first-use shader + buffer growth land on the first cut of a run)
+          for (let k = -2; k < 14; k++) {
             const withA = k & 1;
             const t0 = performance.now();
             S.cutBaked(rv.avatar.bake(withA ? { anatomy: det } : null), plane, { fx: false });
-            (withA ? ta : tb).push(+(performance.now() - t0).toFixed(1));
+            if (k >= 0) (withA ? ta : tb).push(+(performance.now() - t0).toFixed(1));
             S.clear();
           }
           window.__gaT = [tb.slice(), ta.slice()];

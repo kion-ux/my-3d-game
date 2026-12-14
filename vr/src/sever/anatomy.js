@@ -117,12 +117,23 @@ class Builder {
     for (let k = 0; k < nLon; k++) this.tri(s1, ring(nLat - 1, k + 1), ring(nLat - 1, k));
   }
   /** Ends the element: applies the fit functions (p -> p) to its vertices, then orients every component. */
-  end(fits = []) {
+  end(fits = [], minScale = 0.85) {
     const e = this.cur, P = this.P, v1 = P.length / 3;
-    for (let v = e.v0; v < v1; v++) {
-      let p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
-      for (const f of fits) p = f(p) || p;
-      P[v * 3] = p[0]; P[v * 3 + 1] = p[1]; P[v * 3 + 2] = p[2];
+    if (fits.length && !this.noFit) {
+      // 1) shrink the whole element toward its vertex centroid (down to minScale) until no vertex needs the fit: keeps
+      //    the shape; 2) then clamp what still sticks out vertex by vertex (no collapsed slivers in the common case)
+      const c = [0, 0, 0];
+      for (let v = e.v0; v < v1; v++) { c[0] += P[v * 3]; c[1] += P[v * 3 + 1]; c[2] += P[v * 3 + 2]; }
+      const nv = v1 - e.v0; c[0] /= nv; c[1] /= nv; c[2] /= nv;
+      const at = (v, sc) => [c[0] + (P[v * 3] - c[0]) * sc, c[1] + (P[v * 3 + 1] - c[1]) * sc, c[2] + (P[v * 3 + 2] - c[2]) * sc];
+      const fit = (p) => { for (const f of fits) p = f(p) || p; return p; };
+      let sc = 1;
+      for (; sc > minScale; sc -= 0.03) {
+        let bad = false;
+        for (let v = e.v0; v < v1 && !bad; v++) { const p = at(v, sc), q = fit(p); bad = Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) + Math.abs(q[2] - p[2]) > 1e-7; }
+        if (!bad) break;
+      }
+      for (let v = e.v0; v < v1; v++) { const p = fit(at(v, Math.max(minScale, sc))); P[v * 3] = p[0]; P[v * 3 + 1] = p[1]; P[v * 3 + 2] = p[2]; }
     }
     const I = this.I, i1 = I.length;
     e.comps.forEach((c, ci) => {
@@ -161,7 +172,7 @@ function rigOf(asset) {
   const eyeL = hd('LeftEye'), eyeR = hd('RightEye');
   const eyeMid = asset.eyeMid || lerp(eyeL, eyeR, 0.5);
   const mouth = asset.mouth || { zF: eyeMid[2] + 0.012 * k, yLo: eyeMid[1] - 0.085 * k, yHi: eyeMid[1] - 0.06 * k };
-  return { I, hd, tl, k, height, hipL, hipR, yHip, yNeck, T: yNeck - yHip, boneOf, partOfBone, eyeL, eyeR, eyeMid, mouth, partSeg: asset.partSeg, head: H };
+  return { I, names: asset.names, hd, tl, k, height, hipL, hipR, yHip, yNeck, T: yNeck - yHip, boneOf, partOfBone, eyeL, eyeR, eyeMid, mouth, partSeg: asset.partSeg, head: H };
 }
 
 // ------------------------------------------------------------------------------------------------ body map
@@ -169,10 +180,16 @@ function rigOf(asset) {
 // the distance from the slice centre (x = 0, z = cz) to the INNERMOST surface hit at NA angles (0 = front +Z,
 // pi/2 = the avatar's left +X).
 const NA = 24;
-const FAR_PART = [0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1];
+const FAR_PART = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];   // limbs: their tubes pierce the trunk
 const _maps = new WeakMap();                                    // asset -> body map (shared by detail A and B)
 
-function surfaces(asset) {
+/** Skin vertices of the mouth bag (oral cavity + pharynx, the MakeHuman UV island that CharAsset._fixMouth also
+ *  uses): an inner surface; the slicer fills such pockets in every cut face, so it does not bound the anatomy. */
+export function isMouthBag(u, w, x, y, mouth, eyeY) {
+  return u >= 0.735 && u <= 0.95 && w >= 0.835 && Math.abs(x) < 0.065 && y > mouth.yLo - 0.08 && y < eyeY;
+}
+
+function surfaces(asset, R) {
   const out = [], g = asset.geo;
   if (!g) return out;
   for (const key of ['skin', 'cloth', 'face']) {
@@ -180,8 +197,12 @@ function surfaces(asset) {
     const pos = m.attributes.position.array, idx = m.index.array;
     // teeth and tongue (face uv.x >= 0.5) are not body surface; forearms, hands, shins and feet never reach the
     // trunk / head slices (the map only serves the trunk, the neck and the head)
-    const n = pos.length / 3, skip = new Uint8Array(n), uv = key === 'face' ? m.attributes.uv?.array : null, pt = m.attributes._PART?.array;
-    for (let v = 0; v < n; v++) if ((uv && uv[v * 2] >= 0.5) || (pt && FAR_PART[pt[v]])) skip[v] = 1;
+    const n = pos.length / 3, skip = new Uint8Array(n), uv = m.attributes.uv?.array, pt = m.attributes._PART?.array;
+    for (let v = 0; v < n; v++) {
+      if (pt && FAR_PART[pt[v]]) skip[v] = 1;
+      else if (uv && key === 'face' && uv[v * 2] >= 0.5) skip[v] = 1;
+      else if (uv && key === 'skin' && isMouthBag(uv[v * 2], uv[v * 2 + 1], pos[v * 3], pos[v * 3 + 1], R.mouth, R.eyeMid[1])) skip[v] = 1;
+    }
     out.push({ pos, idx, skip });
   }
   return out;
@@ -193,7 +214,7 @@ function bodyMap(asset, R) {
   const segs = Array.from({ length: NL }, () => []);
   let yTop = -Infinity;
   const ex = new Float64Array(6);
-  for (const { pos, idx, skip } of surfaces(asset)) {
+  for (const { pos, idx, skip } of surfaces(asset, R)) {
     for (let t = 0; t < idx.length; t += 3) {
       const a = idx[t], b = idx[t + 1], c = idx[t + 2];
       if (skip && (skip[a] || skip[b] || skip[c])) continue;
@@ -277,9 +298,226 @@ function bodyMap(asset, R) {
     const c = s2 / n;
     prof.front[L] = c + fr[L]; prof.back[L] = c - bk[L]; prof.half[L] = Math.min(wl[L], wr[L]);
   }
-  return { y0, dy, NL, cz, rad, has, prof, yTop: Number.isFinite(yTop) ? yTop : R.height };
+  return { y0, dy, NL, cz, rad, has, prof, limb: limbTriangles(asset), memo: new Map(), yTop: Number.isFinite(yTop) ? yTop : R.height };
 }
 
+/** Skin + cloth triangles of the limb parts (5..16), bucketed by the part of their first vertex: Float32Array of
+ *  9 floats per triangle, plus centroids (3 floats) for quick rejection. */
+function limbTriangles(asset) {
+  const g = asset.geo, cnt = new Uint32Array(17), srcs = [];
+  for (const key of ['skin', 'cloth']) {
+    const m = g?.[key]; if (!m || !m.attributes?.position || !m.index || !m.attributes._PART) continue;
+    const idx = m.index.array, pt = m.attributes._PART.array;
+    for (let t = 0; t < idx.length; t += 3) cnt[pt[idx[t]]]++;
+    srcs.push({ P: m.attributes.position.array, N: m.attributes.normal?.array, idx, pt });
+  }
+  const out = Array.from({ length: 17 }, (_, p) => ({ n: 0, t: new Float32Array(p ? cnt[p] * 9 : 0), c: new Float32Array(p ? cnt[p] * 3 : 0), up: new Int8Array(p ? cnt[p] : 0) }));
+  for (const { P, N, idx, pt } of srcs) {
+    for (let tr = 0; tr < idx.length; tr += 3) {
+      const p = pt[idx[tr]]; if (p < 1) continue;
+      const L = out[p], i = L.n++, o = i * 9, t = L.t, c = L.c;
+      const a = idx[tr] * 3; let b = idx[tr + 1] * 3, d = idx[tr + 2] * 3;
+      // orientation: the winding is flipped where the authored normals disagree, so that (b - a) x (c - a) points outward
+      const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[d] - P[a], e2y = P[d + 1] - P[a + 1], e2z = P[d + 2] - P[a + 2];
+      const fx = e1y * e2z - e1z * e2y; let fy = e1z * e2x - e1x * e2z; const fz = e1x * e2y - e1y * e2x;
+      if (N && fx * (N[a] + N[b] + N[d]) + fy * (N[a + 1] + N[b + 1] + N[d + 1]) + fz * (N[a + 2] + N[b + 2] + N[d + 2]) < 0) { const tmp = b; b = d; d = tmp; fy = -fy; }
+      for (let q = 0; q < 3; q++) { t[o + q] = P[a + q]; t[o + 3 + q] = P[b + q]; t[o + 6 + q] = P[d + q]; c[i * 3 + q] = (P[a + q] + P[b + q] + P[d + q]) / 3; }
+      L.up[i] = fy < 0 ? -1 : 1;   // vertical facing of the outward normal
+    }
+  }
+  return out.map(({ t, c, up }) => {
+    const n = up.length;
+    let ext = 0;                                                  // largest centroid-to-corner distance (query padding)
+    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) ext = Math.max(ext, Math.hypot(t[i * 9 + j * 3] - c[i * 3], t[i * 9 + j * 3 + 1] - c[i * 3 + 1], t[i * 9 + j * 3 + 2] - c[i * 3 + 2]));
+    // uniform grid over the triangle centroids (counting sort): cell lists for box queries
+    const G = 0.02, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n * 3; i++) { const q = i % 3; if (c[i] < lo[q]) lo[q] = c[i]; if (c[i] > hi[q]) hi[q] = c[i]; }
+    if (!n) lo.fill(0);
+    const dim = n ? [0, 1, 2].map((q) => Math.max(1, Math.floor((hi[q] - lo[q]) / G) + 1)) : [1, 1, 1];
+    const cellOf = (i) => (Math.min(dim[0] - 1, Math.floor((c[i * 3] - lo[0]) / G)) * dim[1] + Math.min(dim[1] - 1, Math.floor((c[i * 3 + 1] - lo[1]) / G))) * dim[2] + Math.min(dim[2] - 1, Math.floor((c[i * 3 + 2] - lo[2]) / G));
+    const start = new Uint32Array(dim[0] * dim[1] * dim[2] + 1), order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) start[cellOf(i) + 1]++;
+    for (let i = 1; i < start.length; i++) start[i] += start[i - 1];
+    const fill = start.slice(0, -1);
+    for (let i = 0; i < n; i++) order[fill[cellOf(i)]++] = i;
+    return { t, c, up, ext, grid: { G, lo, dim, start, order } };
+  });
+}
+
+/** Call f(i) for every triangle of limb list Lm whose centroid cell overlaps the box [a - pad, b + pad]. */
+function forTris(Lm, a, b, pad, f) {
+  const { G, lo, dim, start, order } = Lm.grid, r0 = [], r1 = [];
+  for (let q = 0; q < 3; q++) {
+    r0[q] = Math.max(0, Math.floor((Math.min(a[q], b[q]) - pad - lo[q]) / G));
+    r1[q] = Math.min(dim[q] - 1, Math.floor((Math.max(a[q], b[q]) + pad - lo[q]) / G));
+    if (r0[q] > r1[q]) return;
+  }
+  for (let x = r0[0]; x <= r1[0]; x++) for (let y = r0[1]; y <= r1[1]; y++) {
+    const base = (x * dim[1] + y) * dim[2];
+    for (let i = start[base + r0[2]], e = start[base + r1[2] + 1]; i < e; i++) f(order[i]);
+  }
+}
+
+const NT = 16;
+/**
+ * Tube map of a limb segment a -> b: the limb surface (triangles of the given parts) sliced perpendicular to the
+ * axis at nL levels, ray-cast from the axis at NT angles (innermost hit), plus the centre of each cross-section.
+ */
+function tubeMap(M, parts, a, b, nL, maxR, ext = 0) {
+  // memoised per asset (the A and B builds share their long-bone maps)
+  const key = `${parts}|${a.map((v) => v.toFixed(5))}|${b.map((v) => v.toFixed(5))}|${nL}|${maxR.toFixed(5)}|${ext.toFixed(5)}`;
+  let T = M.memo.get(key);
+  if (!T) { T = tubeMapRaw(M, parts, a, b, nL, maxR, ext); M.memo.set(key, T); }
+  return T;
+}
+function tubeMapRaw(M, parts, a, b, nL, maxR, ext) {
+  const d0 = sub(b, a), L0 = len(d0), dn = mul(d0, 1 / (L0 || 1));
+  const A = madd(a, dn, -ext), L = L0 + 2 * ext;
+  const u = ortho(Math.abs(dn[1]) < 0.9 ? Y : Z, dn), w = cross(dn, u), ds = L / (nL - 1);
+  const segs = Array.from({ length: nL }, () => []), lx = new Float64Array(3), ls = new Float64Array(3), lz = new Float64Array(3), ex = new Float64Array(4);
+  const Bn = madd(A, dn, L);
+  for (const part of parts) {
+    const { t, c } = M.limb[part], te = Math.min(0.012, M.limb[part].ext);
+    const reach = maxR * 1.5 + te, r2 = reach * reach;   // rays stop at 1.5 maxR; te covers the triangle size
+    forTris(M.limb[part], A, Bn, reach, (i) => {
+      const qx = c[i * 3] - A[0], qy = c[i * 3 + 1] - A[1], qz = c[i * 3 + 2] - A[2];
+      const sc = qx * dn[0] + qy * dn[1] + qz * dn[2];
+      if (sc < -te || sc > L + te) return;
+      const px = qx - dn[0] * sc, py = qy - dn[1] * sc, pz = qz - dn[2] * sc;
+      if (px * px + py * py + pz * pz > r2) return;
+      let lo = Infinity, hi = -Infinity;
+      for (let j = 0; j < 3; j++) {
+        const vx = t[i * 9 + j * 3] - A[0], vy = t[i * 9 + j * 3 + 1] - A[1], vz = t[i * 9 + j * 3 + 2] - A[2];
+        ls[j] = vx * dn[0] + vy * dn[1] + vz * dn[2]; lx[j] = vx * u[0] + vy * u[1] + vz * u[2]; lz[j] = vx * w[0] + vy * w[1] + vz * w[2];
+        if (ls[j] < lo) lo = ls[j]; if (ls[j] > hi) hi = ls[j];
+      }
+      const l0 = Math.max(0, Math.ceil(lo / ds)), l1 = Math.min(nL - 1, Math.floor(hi / ds));
+      for (let l = l0; l <= l1; l++) {
+        const S = l * ds; let n = 0;
+        for (let j = 0; j < 3 && n < 2; j++) {
+          const j2 = (j + 1) % 3, da = ls[j] - S, db = ls[j2] - S;
+          if ((da < 0) === (db < 0)) continue;
+          const f = da / (da - db); ex[n * 2] = lx[j] + (lx[j2] - lx[j]) * f; ex[n * 2 + 1] = lz[j] + (lz[j2] - lz[j]) * f; n++;
+        }
+        if (n === 2) segs[l].push(ex[0], ex[1], ex[2], ex[3]);
+      }
+    });
+  }
+  const rad = new Float64Array(nL * NT).fill(Infinity), cx = new Float64Array(nL), czz = new Float64Array(nL), DA = (Math.PI * 2) / NT;
+  for (let l = 0; l < nL; l++) {
+    const q = segs[l], o = l * NT;
+    for (let i = 0; i < q.length; i += 4) {
+      const ax = q[i], az = q[i + 1], bx = q[i + 2], bz = q[i + 3], t1 = Math.atan2(ax, az);
+      let dd = Math.atan2(bx, bz) - t1;
+      if (dd > Math.PI) dd -= Math.PI * 2; else if (dd < -Math.PI) dd += Math.PI * 2;
+      const lo = dd >= 0 ? t1 : t1 + dd, ks = Math.ceil((lo - 1e-9) / DA), ke = Math.floor((lo + Math.abs(dd) + 1e-9) / DA);
+      const exx = bx - ax, ezz = bz - az;
+      for (let kk = ks; kk <= ke; kk++) {
+        const ai = ((kk % NT) + NT) % NT, sx = Math.sin(ai * DA), sz = Math.cos(ai * DA), den = sx * ezz - sz * exx;
+        if (Math.abs(den) < 1e-12) continue;
+        const tt = (ax * ezz - az * exx) / den;
+        if (tt > 1e-5 && tt < rad[o + ai] && tt < maxR * 1.5) rad[o + ai] = tt;
+      }
+    }
+    let sx = 0, sz = 0, nn = 0;
+    for (let ai = 0; ai < NT; ai++) { const r = rad[o + ai]; if (Number.isFinite(r)) { sx += Math.sin(ai * DA) * r; sz += Math.cos(ai * DA) * r; nn++; } }
+    if (nn >= NT * 0.75) { cx[l] = sx / nn; czz[l] = sz / nn; }
+  }
+  return { A, dn, u, w, L, nL, ds, rad, cx, cz: czz };
+}
+/** Pull p inside a tube map with margin m (radially toward the axis); points beyond the ends are left alone. */
+const fitTube = (T, m) => (p) => {
+  const q = sub(p, T.A), s = dot(q, T.dn);
+  if (s < 0 || s > T.L) return p;
+  const x = dot(q, T.u), z = dot(q, T.w), r = Math.hypot(x, z);
+  const l = clamp(s / T.ds, 0, T.nL - 1), L0 = Math.floor(l), L1 = Math.min(T.nL - 1, L0 + 1);
+  let a = ((Math.atan2(x, z) / (Math.PI * 2)) * NT) % NT; if (a < 0) a += NT;
+  const A0 = Math.floor(a) % NT, A1 = (A0 + 1) % NT;
+  const lim = Math.min(T.rad[L0 * NT + A0], T.rad[L0 * NT + A1], T.rad[L1 * NT + A0], T.rad[L1 * NT + A1]) - m;
+  if (!Number.isFinite(lim) || r <= lim) return p;
+  const f = Math.max(0, lim) / (r || 1);
+  return madd(madd(madd(T.A, T.dn, s), T.u, x * f), T.w, z * f);
+};
+/**
+ * Signed distance to the body surface (positive = outside) from the triangles of the given parts whose centroid lies
+ * within rad of centre: nearest triangle, sign from its outward normal. Local and exact where the radial maps are not
+ * (layered garments over the shoulder).
+ */
+function localSdf(M, parts, centre, rad, reach = 0.025) {
+  const T = [];
+  for (const part of parts) {
+    const { t, c } = M.limb[part];
+    forTris(M.limb[part], centre, centre, rad, (i) => {
+      const dx = c[i * 3] - centre[0], dy = c[i * 3 + 1] - centre[1], dz = c[i * 3 + 2] - centre[2];
+      if (dx * dx + dy * dy + dz * dz < rad * rad) for (let j = 0; j < 9; j++) T.push(t[i * 9 + j]);
+    });
+  }
+  const Q = new Float64Array(T), n = Q.length / 9, N = new Float64Array(n * 3), cp = new Float64Array(3);
+  for (let i = 0; i < n; i++) {
+    const o = i * 9, f = norm(cross([Q[o + 3] - Q[o], Q[o + 4] - Q[o + 1], Q[o + 5] - Q[o + 2]], [Q[o + 6] - Q[o], Q[o + 7] - Q[o + 1], Q[o + 8] - Q[o + 2]]));
+    N[i * 3] = f[0]; N[i * 3 + 1] = f[1]; N[i * 3 + 2] = f[2];
+  }
+  // grid over the triangles' bounding boxes (cell G): queries only look `reach` around p; farther = no answer
+  const G = 0.015, lo = [centre[0] - rad - 0.05, centre[1] - rad - 0.05, centre[2] - rad - 0.05], D = Math.ceil((2 * rad + 0.1) / G);
+  const cells = new Array(D * D * D);
+  for (let i = 0; i < n; i++) {
+    const o = i * 9, r0 = [], r1 = [];
+    for (let q = 0; q < 3; q++) {
+      r0[q] = clamp(Math.floor((Math.min(Q[o + q], Q[o + 3 + q], Q[o + 6 + q]) - lo[q]) / G), 0, D - 1);
+      r1[q] = clamp(Math.floor((Math.max(Q[o + q], Q[o + 3 + q], Q[o + 6 + q]) - lo[q]) / G), 0, D - 1);
+    }
+    for (let x = r0[0]; x <= r1[0]; x++) for (let y = r0[1]; y <= r1[1]; y++) for (let z = r0[2]; z <= r1[2]; z++) {
+      const key = (x * D + y) * D + z; (cells[key] || (cells[key] = [])).push(i);
+    }
+  }
+  const stamp = new Uint32Array(n); let gen = 0;
+  const hit = [0, 0, 0], nrm = [0, 0, 0];
+  /** Signed distance (positive = outside) when a surface lies within `reach` of p, else +Infinity. */
+  const sdf = (p) => {
+    let best = reach, sg = 1, w = -1, any = false; gen++;
+    const x0 = clamp(Math.floor((p[0] - reach - lo[0]) / G), 0, D - 1), x1 = clamp(Math.floor((p[0] + reach - lo[0]) / G), 0, D - 1);
+    const y0 = clamp(Math.floor((p[1] - reach - lo[1]) / G), 0, D - 1), y1 = clamp(Math.floor((p[1] + reach - lo[1]) / G), 0, D - 1);
+    const z0 = clamp(Math.floor((p[2] - reach - lo[2]) / G), 0, D - 1), z1 = clamp(Math.floor((p[2] + reach - lo[2]) / G), 0, D - 1);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+      const L = cells[(x * D + y) * D + z]; if (!L) continue;
+      for (const i of L) {
+        if (stamp[i] === gen) continue; stamp[i] = gen;
+        closestOnTri(p[0], p[1], p[2], Q, i * 9, cp);
+        const ex = p[0] - cp[0], ey = p[1] - cp[1], ez = p[2] - cp[2], d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        if (d > best + 1e-9) continue;
+        const dd = (ex * N[i * 3] + ey * N[i * 3 + 1] + ez * N[i * 3 + 2]) / (d || 1);
+        if (d < best - 1e-9 || Math.abs(dd) > w) { sg = dd; w = Math.abs(dd); hit[0] = cp[0]; hit[1] = cp[1]; hit[2] = cp[2]; nrm[0] = N[i * 3]; nrm[1] = N[i * 3 + 1]; nrm[2] = N[i * 3 + 2]; }
+        best = Math.min(best, d); any = true;
+      }
+    }
+    return any ? (sg < 0 ? -best : best) : Infinity;
+  };
+  /** Inside with margin m. The nearest face's side is trusted only within `far` of it: sleeves pierce the trunk, so a
+   *  point deep in the shoulder can be nearest to the inner face of a sleeve opening and read as "outside". */
+  sdf.inside = (p, m, far) => { const d = sdf(p); return d < -m || d > far; };
+  /** fit: p moved to m under the nearest surface point when it is less than m inside (and not beyond `far`) */
+  sdf.fit = (m, far) => (p) => { const d = sdf(p); return d > -m && d <= far ? madd(hit, nrm, -m) : p; };
+  return sdf;
+}
+/** Closest point on triangle Q[o .. o + 9] to (px, py, pz), written to out (Ericson, Real-Time Collision Detection 5.1.5). */
+function closestOnTri(px, py, pz, Q, o, out) {
+  const ax = Q[o], ay = Q[o + 1], az = Q[o + 2], abx = Q[o + 3] - ax, aby = Q[o + 4] - ay, abz = Q[o + 5] - az, acx = Q[o + 6] - ax, acy = Q[o + 7] - ay, acz = Q[o + 8] - az;
+  const set = (u, v) => { out[0] = ax + abx * u + acx * v; out[1] = ay + aby * u + acy * v; out[2] = az + abz * u + acz * v; };
+  const apx = px - ax, apy = py - ay, apz = pz - az, d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return set(0, 0);
+  const bpx = apx - abx, bpy = apy - aby, bpz = apz - abz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return set(1, 0);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return set(d1 / (d1 - d3), 0);
+  const cpx = apx - acx, cpy = apy - acy, cpz = apz - acz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return set(0, 1);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return set(0, d2 / (d2 - d6));
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return set(1 - w, w); }
+  const den = 1 / (va + vb + vc);
+  return set(vb * den, vc * den);
+}
 /** Map queries (conservative: min over the 2 nearest slices x 2 nearest angles). */
 function mapAt(M, y) { const l = clamp((y - M.y0) / M.dy, 0, M.NL - 1); const L = Math.floor(l); return { L, f: l - L }; }
 function mapCz(M, y) { const { L, f } = mapAt(M, y); const L1 = Math.min(M.NL - 1, L + 1); return M.cz[L] + (M.cz[L1] - M.cz[L]) * f; }
@@ -300,11 +538,12 @@ function surfAt(M, y, th) { const r = mapR(M, y, th), c = mapCz(M, y); return [M
  * @param asset CharAsset (or the same fields: idx, head, tail, part, partSeg, heightM, eyeMid, mouth, geo)
  * @param detail 'A' (LOD0 bodies, <= 4200 triangles) | 'B' (<= 1200 triangles)
  */
-export function buildAnatomy(asset, detail = 'A') {
+export function buildAnatomy(asset, detail = 'A', opts = {}) {
   const R = rigOf(asset), k = R.k, hi = detail !== 'B';
   let M = _maps.get(asset);
   if (!M) { M = bodyMap(asset, R); _maps.set(asset, M); }
   const B = new Builder();
+  B.noFit = opts.fit === false;                                 // debugging: raw layout without the containment fits
   const vessels = [], boneSeg = [];
   const bone = (n, fb = 'Head') => R.boneOf(n, fb);
   const partOf = (b) => R.partOfBone(b);
@@ -341,6 +580,10 @@ export function buildAnatomy(asset, detail = 'A') {
     return add(E.c, add(add(mul(E.ax, l[0] * f * E.r[0]), mul(E.ay, l[1] * f * E.r[1])), mul(E.az, l[2] * f * E.r[2])));
   };
   const BODY = fitBody(0.007 * k), BODY_DEEP = fitBody(0.02 * k);
+  const capIn = (part, m) => { const C = capsule(part); return (p) => { const ab = sub(C.b, C.a), t = clamp(dot(sub(p, C.a), ab) / Math.max(1e-9, dot(ab, ab)), 0, 1); return len(sub(p, madd(C.a, ab, t))) < C.r - m; }; };
+  // shoulder girdle: the trunk map does not see past the sleeve seams, so a point inside the upper arm capsule is
+  // accepted as it is (the garments' sleeve tubes pierce the trunk; the test checks the real surface)
+  const SHOULDER = (s) => { const inArm = capIn(s > 0 ? 5 : 8, 0.012 * k); return (p) => (inArm(p) ? p : BODY(p)); };
 
   const el = (name, tissue, boneIdx, spill = false) => B.begin(name, tissue, boneIdx, partOf(boneIdx), spill);
   const trunkBone = (y) => (y >= R.hd('Spine2')[1] ? bone('Spine2') : y >= R.hd('Spine1')[1] ? bone('Spine1') : y >= R.hd('Spine')[1] ? bone('Spine') : bone('Hips'));
@@ -402,33 +645,66 @@ export function buildAnatomy(asset, detail = 'A') {
     B.ellipsoid(C, X, Y, Z, 1, 1, 1, la, lo, (p, l) => dent(madd(C, l, outerR(norm(l)))));
     const [la2, lo2] = hi ? [6, 9] : [4, 6];
     B.ellipsoid(Ccav, X, Y, Z, 1, 1, 1, la2, lo2, (p, l) => { const d = norm(l); return madd(Ccav, d, cavityR(d)); }, -1);
-    B.end([BODY]);
+    const crE = B.end([BODY]), outerC = crE.comps[0], cav = crE.comps[1];
+    // exact radius of a component along unit d from o (ray against its final, fitted triangles)
+    const compHit = (comp, o, d) => {
+      let best = Infinity;
+      const P = B.P, I = B.I, dx = d[0], dy = d[1], dz = d[2];
+      for (let i = comp.i0; i < comp.i1; i += 3) {
+        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
+        const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+        const hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x, det = e1x * hx + e1y * hy + e1z * hz;
+        if (Math.abs(det) < 1e-14) continue;
+        const sx = o[0] - P[a], sy = o[1] - P[a + 1], sz = o[2] - P[a + 2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t > 0 && t < best) best = t;
+      }
+      return best;
+    };
+    {                                                           // the coarse outer facets cut chords: keep the cavity 3 mm under them
+      const seen = new Set();
+      for (let i = cav.i0; i < cav.i1; i++) {
+        const v = B.I[i]; if (seen.has(v)) continue; seen.add(v);
+        const p = [B.P[v * 3], B.P[v * 3 + 1], B.P[v * 3 + 2]], d = sub(p, Ccav), l = len(d), u = mul(d, 1 / (l || 1));
+        const lim = compHit(outerC, Ccav, u) - 0.003 * k;
+        if (Number.isFinite(lim) && l > lim) { const q = madd(Ccav, u, Math.max(0.01 * k, lim)); B.P[v * 3] = q[0]; B.P[v * 3 + 1] = q[1]; B.P[v * 3 + 2] = q[2]; }
+      }
+    }
+    // exact cavity radius along d: keeps the brain inside
+    const cavHit = (d) => { const t = compHit(cav, Ccav, d); return Number.isFinite(t) ? t : cavityR(d); };
     // mandible: U-shaped band from one jaw joint around the chin to the other
     const jb = bone('Jaw', 'Head');
-    const yJ = mo.yLo - 0.01 * k, zChin = mo.zF - 0.004 * k, half = Math.min(mapR(M, yJ, Math.PI / 2), mapR(M, yJ, -Math.PI / 2));
-    const cond = (s) => [s * Math.min(0.05 * k, half - 0.012 * k), eyeY - 0.04 * k, zc + 0.004 * k];
-    const ang = (s) => [s * Math.min(0.047 * k, half - 0.012 * k), yJ - 0.014 * k, zc + 0.012 * k];
-    const body1 = (s) => [s * Math.min(0.038 * k, half - 0.012 * k), yJ - 0.006 * k, zc + 0.045 * k];
-    const body2 = (s) => [s * 0.022 * k, yJ - 0.008 * k, zChin - 0.016 * k];
+    const yJ = mo.yLo - 0.004 * k, zChin = Math.min(mo.zF - 0.006 * k, surfAt(M, yJ - 0.01 * k, 0)[2] - 0.016 * k);
+    const halfAt = (y) => Math.min(mapR(M, y, Math.PI / 2), mapR(M, y, -Math.PI / 2));
+    const jx = (y, want) => Math.min(want * k, halfAt(y) - 0.011 * k);
+    const cond = (s) => [s * jx(eyeY - 0.04 * k, 0.05), eyeY - 0.04 * k, zc + 0.004 * k];
+    const zA = zc + 0.01 * k, xa = jx(yJ - 0.014 * k, 0.047), zj = (f) => zA + (zChin - zA) * f;
+    const ang = (s) => [s * xa, yJ - 0.014 * k, zA];
+    const body1 = (s) => [s * xa * 0.86, yJ - 0.007 * k, zj(0.45)];
+    const body2 = (s) => [s * xa * 0.52, yJ - 0.009 * k, zj(0.82)];
     const ctrl = [cond(-1), ang(-1), body1(-1), body2(-1), [0, yJ - 0.01 * k, zChin], body2(1), body1(1), ang(1), cond(1)];
     if (hi) {
       el('mandible', TISSUE.BONE, jb);
       const path = spline(ctrl, 9);
       const hgt = path.map((_, i) => { const t = Math.abs(i / 8 - 0.5) * 2; return (0.009 + 0.005 * t) * k; });
-      B.loft(tube(path, 0.0042 * k, P4R, 'flat', Y, hgt), 'flat');
+      const rings = path.map((c, i) => {                        // band: wide in its own plane, thin across (outward)
+        const t = norm(sub(path[Math.min(8, i + 1)], path[Math.max(0, i - 1)]));
+        const w = ortho(norm([c[0], 0, Math.max(0, c[2] - zc) * 0.7 + 1e-4]), t), u = norm(cross(w, t));
+        return P4R.map(([a, b2]) => madd(madd(c, u, a * hgt[i]), w, b2 * 0.0042 * k));
+      });
+      B.loft(rings, 'flat');
       B.end([BODY]);
     }
     // brain: two hemispheres + cerebellum inside the cavity
     const cer = { c: [0, cavFloor(zc - 0.03 * k) + 0.018 * k, Ccav[2] - 0.045 * k], ax: X, ay: Y, az: Z, r: [0.042 * k, 0.019 * k, 0.026 * k] };
-    const inCav = (p, s) => { const d = sub(p, Ccav), l = len(d); const lim = cavityR(mul(d, 1 / (l || 1))) * s; return l > lim ? madd(Ccav, d, lim / l) : p; };
+    const inCav = (p, s) => { const d = sub(p, Ccav), l = len(d); const lim = cavHit(mul(d, 1 / (l || 1))) * s; return l > lim ? madd(Ccav, d, lim / l) : p; };
     for (const s of hi ? [1, -1] : [0]) {
       el(s ? (s > 0 ? 'brain.L' : 'brain.R') : 'brain', TISSUE.BRAIN, hb, true);
       const hc = add(Ccav, [s * 0.03 * k, 0.004 * k, 0.004 * k]);
       const [a1, o1] = hi ? [6, 9] : [4, 7];
       B.ellipsoid(hc, X, Y, Z, s ? 0.05 * k : 0.08 * k, 0.07 * k, 0.1 * k, a1, o1, (p) => {
-        p = inCav(p, 0.94);
         if (s && p[0] * s < 0.0015 * k) p = [s * 0.0015 * k, p[1], p[2]];   // the longitudinal fissure
-        return outOfEllipsoid(cer, 1.12)(p);
+        return inCav(outOfEllipsoid(cer, 1.12)(p), 0.94);
       });
       B.end();
     }
@@ -436,9 +712,21 @@ export function buildAnatomy(asset, detail = 'A') {
       el('cerebellum', TISSUE.BRAIN, hb, true);
       B.ellipsoid(cer.c, X, Y, Z, cer.r[0], cer.r[1], cer.r[2], 5, 8, (p) => inCav(p, 0.92));
       B.end();
-      for (const [s, e] of [[1, R.eyeL], [-1, R.eyeR]]) {
+      for (const [s, e0] of [[1, R.eyeL], [-1, R.eyeR]]) {
+        // inside the face mesh's own eyeball (its vertices with u < 0.5 on this side) when the asset has one
+        let e = e0, r = 0.0112 * k;
+        const f = asset.geo?.face;
+        if (f) {
+          const fp = f.attributes.position.array, fu = f.attributes.uv.array, c = [0, 0, 0]; let n = 0;
+          for (let v = 0; v < fp.length / 3; v++) if (fu[v * 2] < 0.5 && Math.sign(fp[v * 3]) === s) { c[0] += fp[v * 3]; c[1] += fp[v * 3 + 1]; c[2] += fp[v * 3 + 2]; n++; }
+          if (n) {
+            e = mul(c, 1 / n); let m = Infinity;
+            for (let v = 0; v < fp.length / 3; v++) if (fu[v * 2] < 0.5 && Math.sign(fp[v * 3]) === s) m = Math.min(m, Math.hypot(fp[v * 3] - e[0], fp[v * 3 + 1] - e[1], fp[v * 3 + 2] - e[2]));
+            r = Math.min(r, m - 0.0008);
+          }
+        }
         el(s > 0 ? 'eye.L' : 'eye.R', TISSUE.EYE, hb, true);
-        B.ellipsoid(e, X, Z, Y, 0.0112 * k, 0.0112 * k, 0.0112 * k, 4, 6);
+        B.ellipsoid(e, X, Z, Y, r, r, r, 4, 6);
         B.end();
       }
     }
@@ -493,6 +781,15 @@ export function buildAnatomy(asset, detail = 'A') {
     const E = ribE(clamp(p[1], yF(0.5), yF(0.95))), dx = p[0] / (E.a - m), dz = (p[2] - E.cz) / (E.b - m), q = Math.hypot(dx, dz);
     return q > 1 ? [p[0] / q, p[1], E.cz + (p[2] - E.cz) / q] : p;
   };
+  const RIB_PATH = fitBody(0.02 * k), RIB_FIT = fitBody(0.01 * k);
+  const axilla = (s) => {                                         // local exact body surface around the armpit (memoised)
+    let ax = M.memo.get(`axilla${s}`);
+    if (!ax) {
+      const y = yF(0.72), E = ribE(y), c = [s * E.a * 0.95, y, E.cz];
+      ax = { c, sdf: localSdf(M, [2, 3, s > 0 ? 5 : 8], c, 0.1 * k) }; M.memo.set(`axilla${s}`, ax);
+    }
+    return ax;
+  };
   const RIBS = [[0.9, 0.035], [0.83, 0.055], [0.76, 0.07], [0.69, 0.08], [0.62, 0.085], [0.55, 0.085]];
   if (hi) {
     RIBS.forEach(([fb, drop], i) => {
@@ -504,12 +801,14 @@ export function buildAnatomy(asset, detail = 'A') {
         for (let j = 0; j < 6; j++) {
           const t = j / 5, al = a0 + (a1 - a0) * t, y = yb + 0.006 * k * Math.sin(t * Math.PI) - drop * k * Math.pow(t, 1.4);
           const E = ribE(y);
-          path.push([s * E.a * Math.sin(al), y, E.cz - E.b * Math.cos(al)]);
+          path.push(RIB_PATH([s * E.a * Math.sin(al), y, E.cz - E.b * Math.cos(al)]));   // centre line >= 20 mm under the surface
         }
         const b2 = i < 3 ? bone('Spine2') : bone('Spine1', 'Spine2');
         el(`rib${i + 1}.${s > 0 ? 'L' : 'R'}`, TISSUE.BONE, b2);
         B.loft(tube(path, 0.0034 * k, P4, 'flat', Y, 0.0062 * k), 'flat');
-        B.end([BODY]);
+        // cloth folds at the armpit make small pockets that the radial map smooths over: exact local fit there
+        const ax = axilla(s), near = ax.sdf.fit(0.0045 * k, 0.02 * k);
+        B.end([RIB_FIT, (p) => (len(sub(p, ax.c)) < 0.07 * k ? near(p) : p)]);
       }
     });
     el('sternum', TISSUE.BONE, bone('Spine2'));
@@ -533,14 +832,16 @@ export function buildAnatomy(asset, detail = 'A') {
       B.tri(O(0, kk), In(0, kk), In(0, kk + 1)); B.tri(O(0, kk), In(0, kk + 1), O(0, kk + 1));
       B.tri(O(S - 1, kk), O(S - 1, kk + 1), In(S - 1, kk + 1)); B.tri(O(S - 1, kk), In(S - 1, kk + 1), In(S - 1, kk));
     }
-    B.end([BODY]);
+    const axs = [axilla(1), axilla(-1)].map((ax) => ({ c: ax.c, near: ax.sdf.fit(0.0045 * k, 0.02 * k) }));
+    B.end([RIB_FIT, (p) => { for (const ax of axs) if (len(sub(p, ax.c)) < 0.07 * k) return ax.near(p); return p; }]);
   }
 
   // ================================================================== SHOULDER GIRDLE: clavicles, scapulae
   const backPoint = (y, x) => {                                 // body surface point at the back with lateral offset x
-    let best = null;
+    let best = [x, y, back(y) + 0.01 * k];
     for (let i = 0; i <= 40; i++) {
       const th = Math.PI - Math.sign(x || 1) * (i / 40) * (Math.PI / 2), p = surfAt(M, y, th);
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[2])) break;
       if (Math.abs(p[0]) >= Math.abs(x)) { best = p; break; }
       best = p;
     }
@@ -549,26 +850,53 @@ export function buildAnatomy(asset, detail = 'A') {
   for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
     const sb = bone(`${S}Shoulder`, 'Spine2'), arm = R.hd(`${S}Arm`);
     const yN = yF(0.9), notch = [s * 0.018 * k, yN, front(yN) - 0.02 * k];
-    const acr = [arm[0] - s * 0.012 * k, arm[1] + 0.012 * k, arm[2] - 0.004 * k];
-    const mid = lerp(notch, acr, 0.45); mid[2] += 0.012 * k; mid[1] += 0.004 * k;
+    // acromial end: 12 mm over the shoulder joint where the shoulder is round; where layered garments leave a groove
+    // over the joint (the radial trunk map cannot see it), the highest spot whose probes are all under the surface
+    let sdf = M.memo.get(`shoulderSdf${s}`);
+    if (!sdf) { sdf = localSdf(M, [1, 2, s > 0 ? 5 : 8], arm, 0.11 * k); M.memo.set(`shoulderSdf${s}`, sdf); }
+    // control points (memoised per asset): acromial end 12 mm over the shoulder joint, mid points on a gently arched
+    // line; where layered garments leave a groove over the shoulder or at the collar (the radial trunk map cannot see
+    // it) each point is lowered / moved back until its probes are under the surface (exact local signed distance)
+    let ctrl = M.memo.get(`clavicle${s}`);
+    if (!ctrl) {
+      const rC = 0.0058 * k;
+      const inside = (c) => [[0, 0, 0], [0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].every((u) => sdf.inside(madd(c, u, rC), 0.004 * k, 0.02 * k));
+      let acr = [arm[0] - s * 0.012 * k, arm[1] + 0.012 * k, arm[2] - 0.004 * k];
+      search: for (let dy = 0.012; dy >= -0.05; dy -= 0.004) {
+        for (const dx of [0.012, 0.004, 0.02, 0.028, 0.036, 0.044]) {
+          const c = [arm[0] - s * dx * k, arm[1] + dy * k, arm[2] - 0.004 * k];
+          if (inside(c)) { acr = c; break search; }
+        }
+      }
+      const pts = [0.45, 0.72].map((t, i) => {
+        let c = lerp(notch, acr, t);
+        if (i === 0) { c[2] += 0.012 * k; c[1] += 0.004 * k; }
+        for (let j = 0; j < 14 && !inside(c); j++) c = [c[0], c[1] - 0.003 * k, c[2] - 0.002 * k];
+        return c;
+      });
+      ctrl = [notch, pts[0], pts[1], acr];
+      M.memo.set(`clavicle${s}`, ctrl);
+    }
+    const acr = ctrl[3];
     el(`clavicle.${s > 0 ? 'L' : 'R'}`, TISSUE.BONE, sb);
-    if (hi) B.loft(tube(spline([notch, mid, acr], 5), 0.0058 * k, P4R, 'flat', Y), 'flat');
-    else B.loft(tube([notch, acr], 0.006 * k, P4R, 'flat', Y), 'flat');
-    B.end([BODY]);
+    if (hi) B.loft(tube(spline(ctrl, 5), 0.0058 * k, P4R, 'flat', Y), 'flat');
+    else B.loft(tube(ctrl, 0.006 * k, P4R, 'flat', Y), 'flat');
+    const near = sdf.fit(0.004 * k, 0.02 * k), far = SHOULDER(s);
+    B.end([(p) => (len(sub(p, arm)) < 0.08 * k ? near(p) : far(p))]);
     boneSeg.push({ part: partOf(sb), element: B.els.length - 1, a: notch, b: acr, r: 0.0058 * k });
     if (hi) {
       // scapula: a thin triangular plate on the back, glenoid near the shoulder joint, inferior angle below
-      const yT = arm[1] + 0.006 * k, yB = arm[1] - 0.15 * k, xs = [0.105, 0.098, 0.085].map((v) => v * k);
+      const yT = arm[1] - 0.004 * k, yB = arm[1] - 0.15 * k, xs = [0.105, 0.098, 0.085].map((v) => v * k);
       const ys = [yT, (yT + yB) / 2, yB], wd = [0.05, 0.032, 0.006].map((v) => v * k);
       const rings = ys.map((y, i) => {
         const pc = backPoint(y, s * xs[i]), pa = backPoint(y, s * (xs[i] - 0.03 * k)), pb = backPoint(y, s * (xs[i] + 0.03 * k));
         const tan = norm(sub(pb, pa)), nrm = norm(cross(tan, Y)), inward = dot(nrm, [0, 0, 1]) > 0 ? nrm : mul(nrm, -1);
-        const c = madd(pc, inward, 0.017 * k);
+        const c = madd(pc, inward, 0.02 * k);
         return P4R.map(([a, b2]) => madd(madd(c, tan, a * wd[i] * s), inward, b2 * 0.0045 * k));
       });
       el(`scapula.${s > 0 ? 'L' : 'R'}`, TISSUE.BONE, sb);
       B.loft(rings, 'flat');
-      B.end([BODY]);
+      B.end([SHOULDER(s)]);
     }
   }
 
@@ -617,7 +945,13 @@ export function buildAnatomy(asset, detail = 'A') {
     const path = ts.map((t) => lerp(p0, p1, t));
     el(name, TISSUE.BONE, bn);
     B.loft(tube(path, rs, hi ? P6 : P4R, 'flat', Math.abs(d[1]) > 0.7 ? Z : Y), 'flat');
-    B.end([fitCapsule(part, 0.0075 * k)]);
+    const T = tubeMap(M, part === 5 || part === 8 ? [part, 2] : [part], p0, p1, 12, rS * 4 + 0.03 * k, 0.03 * k);
+    const fits = [fitCapsule(part, 0.0075 * k), fitTube(T, 0.0045 * k)];
+    if (part === 5 || part === 8) {             // humeral head: garment grooves over the shoulder (see the clavicles)
+      const sdf = M.memo.get(`shoulderSdf${part === 5 ? 1 : -1}`), near = sdf.fit(0.0045 * k, 0.02 * k);
+      fits.push((p) => (len(sub(p, a)) < 0.05 * k ? near(p) : p));
+    }
+    B.end(fits);
     boneSeg.push({ part, element: B.els.length - 1, a: p0, b: p1, r: rS });
   };
   const handAcross = (S) => norm(sub(R.hd(`${S}HandIndex1`), R.hd(`${S}HandPinky1`)));     // toward the thumb
@@ -639,7 +973,8 @@ export function buildAnatomy(asset, detail = 'A') {
         const ring = (c) => P4R.map(([x, z]) => madd(madd(c, w, x * hw), u, z * ht));
         el(name, TISSUE.BONE, bn);
         B.loft([ring(a), ring(b)], 'flat');
-        B.end([fitCapsule(pa + 2, 0.002 * k)]);
+        const T = tubeMap(M, [pa + 2], a, b, hi ? 6 : 8, Math.max(hw, ht) * 3, 0.004 * k);
+        B.end(/Thumb/.test(R.names?.[bn] || '') ? [fitTube(T, 0.0019 * k)] : [fitCapsule(pa + 2, 0.002 * k), fitTube(T, 0.0019 * k)]);   // the thumb lies off the hand capsule
       };
       if (hi) {
         box(`carpals.${side}`, madd(wr, fd, 0.006 * k), lerp(wr, mid1, 0.26), hb, 0.017 * k, 0.0075 * k);
@@ -680,25 +1015,27 @@ export function buildAnatomy(asset, detail = 'A') {
         const ring = (c) => P4R.map(([x, z]) => madd(madd(c, w, x * hw), u, z * ht));
         el(name, TISSUE.BONE, bn);
         B.loft([ring(a), ring(b)], 'flat');
-        B.end([fitCapsule(pl + 2, 0.006 * k)]);
+        const T = tubeMap(M, [pl + 2], a, b, 8, Math.max(hw, ht) * 3, 0.01 * k);
+        B.end([fitCapsule(pl + 2, 0.006 * k), fitTube(T, 0.0035 * k)]);
       };
       const footY = (an[1] + ball[1]) / 2;
       if (hi) {
-        box(`tarsals.${side}`, [an[0] - fdir[0] * 0.05 * k, footY - 0.008 * k, an[2] - fdir[2] * 0.05 * k], madd(an, fdir, 0.035 * k), fb, 0.017 * k, 0.017 * k);
+        box(`tarsals.${side}`, [an[0] - fdir[0] * 0.04 * k, footY - 0.012 * k, an[2] - fdir[2] * 0.04 * k], madd(an, fdir, 0.035 * k), fb, 0.017 * k, 0.015 * k);
         for (const [j, o] of [[1, -0.017], [2, 0.0], [3, 0.017]]) box(`metatarsal${j}.${side}`, madd(madd(an, fdir, 0.045 * k), lat, o * k), madd(madd(ball, lat, o * k), fdir, -0.004 * k), fb, 0.0045 * k, 0.0045 * k);
         const tb = bone(`${S}ToeBase`, `${S}Foot`);
-        box(`hallux.${side}`, madd(madd(ball, lat, -0.016 * k), fdir, 0.006 * k), madd(lerp(ball, tip, 0.8), lat, -0.017 * k), tb, 0.0055 * k, 0.0045 * k);
-        box(`toes.${side}`, madd(madd(ball, lat, 0.012 * k), fdir, 0.006 * k), madd(lerp(ball, tip, 0.65), lat, 0.016 * k), tb, 0.011 * k, 0.0035 * k);
-      } else box(`foot.${side}`, [an[0] - fdir[0] * 0.05 * k, footY - 0.008 * k, an[2] - fdir[2] * 0.05 * k], ball, fb, 0.018 * k, 0.012 * k);
+        box(`hallux.${side}`, madd(madd(ball, lat, -0.016 * k), fdir, 0.006 * k), madd(lerp(ball, tip, 0.72), lat, -0.016 * k), tb, 0.0055 * k, 0.0045 * k);
+        box(`toes.${side}`, madd(madd(ball, lat, 0.012 * k), fdir, 0.006 * k), madd(lerp(ball, tip, 0.55), lat, 0.014 * k), tb, 0.011 * k, 0.0035 * k);
+      } else box(`foot.${side}`, [an[0] - fdir[0] * 0.04 * k, footY - 0.012 * k, an[2] - fdir[2] * 0.04 * k], ball, fb, 0.018 * k, 0.011 * k);
     }
   }
 
   // ================================================================== NECK: trachea, esophagus, carotids
   const yLar = mo.yLo - 0.05 * k;
   if (hi) {
-    const tp = [0, 1, 2].map((i) => { const y = yLar + (R.yNeck - 0.01 * k - yLar) * (i / 2); return [0, y, front(y) - 0.018 * k]; });
+    const yTop = Math.max(Math.min(yLar, R.yNeck + 0.07 * k), R.yNeck + 0.02 * k), yBif = yF(0.84);
+    const tp = [[0, yTop, neckZ(yTop) + 0.45 * (front(yTop) - neckZ(yTop))], [0, R.yNeck, zRel(R.yNeck, 0.62)], [0, yBif, zRel(yBif, 0.5)]];
     el('trachea', TISSUE.CARTILAGE, bone('Neck'));
-    B.loft(tube(tp, [0.0105, 0.0095, 0.009].map((v) => v * k), P6, 'flat', X), 'flat');
+    B.loft(tube(spline(tp, 3), [0.0105, 0.0095, 0.009].map((v) => v * k), P6, 'flat', X), 'flat');
     B.end([BODY]);
     const ep = [yF(0.97), yF(0.82), yF(0.66)].map((y, i) => [0.006 * k * i, y, zSpine(y) + 0.032 * k]);
     el('esophagus', TISSUE.CARTILAGE, bone('Spine2'));
@@ -706,7 +1043,7 @@ export function buildAnatomy(asset, detail = 'A') {
     B.end([BODY]);
   }
   for (const [s, side] of [[1, 'L'], [-1, 'R']]) {
-    vessels.push({ name: `carotid.${side}`, part: 1, bone: bone('Neck'), a: [s * 0.024 * k, R.yNeck + 0.004 * k, neckZ(R.yNeck) + 0.018 * k], b: [s * 0.03 * k, yLar + 0.01 * k, neckZ(yLar) + 0.02 * k], radius: 0.0038 * k, flow: 1 });
+    vessels.push({ name: `carotid.${side}`, part: 1, bone: bone('Neck'), a: [s * 0.024 * k, R.yNeck + 0.004 * k, neckZ(R.yNeck) + 0.018 * k], b: [s * 0.03 * k, Math.max(R.yNeck + 0.03 * k, yLar + 0.01 * k), neckZ(Math.max(R.yNeck + 0.03 * k, yLar + 0.01 * k)) + 0.02 * k], radius: 0.0038 * k, flow: 1 });
   }
 
   // ================================================================== ORGANS (trunk)
@@ -725,18 +1062,28 @@ export function buildAnatomy(asset, detail = 'A') {
   });
   B.end(fitOrg);
   // lungs (left smaller with the cardiac notch), clipped by the rib cage and the diaphragm, kept off the heart
+  // each level of a lung is an ellipse filling the space between the mediastinum (wider beside the heart on the
+  // left: the cardiac notch) and the inner wall of the rib cage; the base follows the diaphragm dome, the apex rounds
   for (const [s, side] of [[1, 'L'], [-1, 'R']]) {
-    const yTopL = yF(0.97), yBot = yF(0.6), yc = (yTopL + yBot) / 2, E = ribE(yF(0.72));
-    const c = [s * E.a * 0.5, yc, E.cz - E.b * 0.05];
+    const yTopL = yF(0.965), wall = 0.013 * k;
+    const heartY0 = hc[1] - heartE.r[1] * 0.9, heartY1 = hc[1] + heartE.r[1] * 0.7;
+    const xMed = (y) => {
+      const bump = s > 0 ? clamp(1 - Math.abs((y - (heartY0 + heartY1) / 2) / ((heartY1 - heartY0) / 2)), 0, 1) : 0;
+      return 0.026 * k + bump * Math.max(0, hc[0] + heartE.r[0] * 0.85 - 0.026 * k);
+    };
     el(`lung.${side}`, TISSUE.LUNG, bone('Spine2'), true);
-    B.ellipsoid(c, X, Y, Z, E.a * (s > 0 ? 0.48 : 0.52), (yTopL - yBot) / 2, E.b * 0.82, hi ? 7 : 3, hi ? 8 : 6, (p, l) => {
-      const t = (l[1] + 1) / 2, sh = t > 0.55 ? Math.sqrt(Math.max(0.05, 1 - ((t - 0.55) / 0.45) ** 2)) : 1;
-      p = [c[0] + (p[0] - c[0]) * sh, p[1], c[2] + (p[2] - c[2]) * sh];
-      if (s * p[0] < 0.026 * k) p = [s * 0.026 * k, p[1], p[2]];          // mediastinum
-      const yd = yDia(p[0]) + 0.006 * k; if (p[1] < yd) p = [p[0], yd + (p[2] < E.cz - E.b * 0.3 ? -0.03 * k * (1 - t) : 0), p[2]];
-      return outOfEllipsoid(heartE, 1.12)(p);
+    const xMid = s * (0.026 * k + ribE(yF(0.72)).a) / 2;
+    B.ellipsoid([xMid, (yTopL + yF(0.6)) / 2, ribE(yF(0.72)).cz], X, Y, Z, 1, 1, 1, hi ? 7 : 3, hi ? 8 : 6, (p, l) => {
+      const t = (l[1] + 1) / 2, hz = Math.hypot(l[0], l[2]) || 1, ux = l[0] / hz, uz = l[2] / hz;
+      const xm = (y) => xMed(y), base = yDia(s * (xm(yF(0.62)) + 0.03 * k)) + 0.008 * k;
+      const y = base + (yTopL - base) * t;
+      const E = ribE(clamp(y, yF(0.55), yF(0.95))), a = E.a - wall, m = xm(y);
+      const half = Math.max(0.006 * k, (a - m) / 2), cx = s * (m + half), dep = Math.max(0.01 * k, E.b - wall) * 0.86;
+      const round = t > 0.6 ? Math.sqrt(Math.max(0, 1 - ((t - 0.6) / 0.4) ** 2)) : t < 0.12 ? 0.75 + 0.25 * Math.sqrt(t / 0.12) : 1;
+      const r = Math.abs(l[1]) > 0.999 ? 0 : round;
+      return [cx + ux * half * r, y, E.cz - 0.06 * E.b + uz * dep * r];
     });
-    B.end([BODY_DEEP, insideRibs(0.011 * k), outOfEllipsoid(heartE, 1.1)]);
+    B.end([BODY_DEEP, outOfEllipsoid(heartE, 1.08)]);
   }
   // liver (right, wedge), stomach (J, left), spleen
   const lc = [-0.04 * k, yF(0.55), zRel(yF(0.55), 0.55)];
@@ -817,7 +1164,7 @@ export function buildAnatomy(asset, detail = 'A') {
     vessels.push({ name: 'aorta.abdominal', part: partOf(bone('Spine')), bone: bone('Spine'), a: ao(0.59, 0.014, 0.21), b: ao(0.27, 0.004, 0.25), radius: 0.0078 * k, flow: 1 });
     for (const [s, side] of [[1, 'L'], [-1, 'R']]) {
       const hj = R.hd(s > 0 ? 'LeftUpLeg' : 'RightUpLeg');
-      vessels.push({ name: `iliac.${side}`, part: partOf(bone('Hips')), bone: bone('Hips'), a: ao(0.26, 0.006 * s, 0.25), b: [hj[0] - s * 0.012 * k, R.yHip + 0.03 * k, front(R.yHip + 0.03 * k) - 0.05 * k], radius: 0.0055 * k, flow: 1 });
+      vessels.push({ name: `iliac.${side}`, part: partOf(bone('Hips')), bone: bone('Hips'), a: ao(0.26, 0.006 * s, 0.25), b: [hj[0] - s * 0.012 * k, R.yHip + 0.03 * k, Math.min(front(R.yHip + 0.03 * k) - 0.05 * k, hj[2] + 0.03 * k)], radius: 0.0055 * k, flow: 1 });
     }
   }
   return finish(B, vessels, boneSeg);
@@ -857,3 +1204,6 @@ function finish(B, vessels, boneSeg) {
 export function anatomyBytes(a) {
   return a.position.byteLength + a.normal.byteLength + a.uv.byteLength + a.bone.byteLength + a.part.byteLength + a.index.byteLength;
 }
+
+/** Debug / tests: the cached body map of an asset (after a build), or null. */
+export function _debugMap(asset) { return _maps.get(asset) || null; }

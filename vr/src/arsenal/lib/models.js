@@ -95,7 +95,8 @@ material.specularShininess = mix(24.0, 72.0, vMat.y);`)
  * Returns null for a material that is not the shared arsenal material.
  */
 export function modelMaterialBloody(src) {
-  const base = modelMaterial();
+  // any instance of the arsenal material (a second module instance builds its own copy: same program key)
+  const base = src && src.customProgramCacheKey?.() === 'arsenal-model-v2' ? src : modelMaterial();
   if (src && src !== base) return null;
   const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: base.specular.clone(), side: THREE.DoubleSide });
   const u = { value: 0 };

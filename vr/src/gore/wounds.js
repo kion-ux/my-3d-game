@@ -89,7 +89,8 @@ export function flickStep(st, w, dt) {
 }
 
 const BLOOD_FLICK_KEEP = 0.2;          // share of the blade blood left after a flick
-const DESKTOP_FLICK_AFTER = 1.2;       // s after the last bloody hit (desktop: automatic 血振り)
+const DESKTOP_FLICK_AFTER = 1.2;
+const FLICK_GRACE = 0.4;               // s after a bloody hit before a turn counts as a flick (the swing's own stop)       // s after the last bloody hit (desktop: automatic 血振り)
 
 const _res = { part: -1, point: new THREE.Vector3(), normal: new THREE.Vector3(), dist: 0 };
 const _c = new THREE.Vector3(), _ax = new THREE.Vector3(), _nb = new THREE.Vector3(), _t = new THREE.Vector3(), _sh = [0, 0];
@@ -281,7 +282,7 @@ export class Wounds {
       if (f.has && dt > 0) {
         const dot = Math.min(1, Math.abs(f.q.dot(_q)));
         const w = 2 * Math.acos(dot) / dt;
-        if (flickStep(f, w, dt)) {
+        if (flickStep(f, w, dt) && now - ud.bloodT > FLICK_GRACE) {           // not the end of the bloody swing itself
           // fling direction: where the tip was heading
           _d.set(0, 0, -1).applyQuaternion(f.q); _t.set(0, 0, -1).applyQuaternion(_q);
           this._flick(m, _t.sub(_d).normalize());

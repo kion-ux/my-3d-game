@@ -435,7 +435,7 @@ export function paired(o = {}) {
   const mk = (extra) => melee({ ...o, ...extra, onHit, kMul: (ctx, info, k) => comboMul(ctx) * (extra.kMul || o.kMul ? (extra.kMul || o.kMul)(ctx, info, k) : 1) });
   const R = mk({}), L = o.left ? mk(o.left) : R;
   return {
-    arch: 'paired', offhandModel: true,
+    arch: 'paired', offhandModel: true, meleeGore: R.meleeGore,      // gore G6
     equip(ctx) { R.equip(ctx); L.equip(pairSub(ctx)); },
     unequip(ctx) { R.unequip(ctx); L.unequip(pairSub(ctx)); },
     cancel(ctx) { R.cancel?.(ctx); L.cancel?.(pairSub(ctx)); },

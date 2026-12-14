@@ -12,6 +12,9 @@ H.run('gore', async () => {
   // GORE_ONLY=anat runs only the anatomy cross-section part (G4) below
   if (!ONLY || ONLY === 'anat') await anatPart();
   if (ONLY === 'anat') return;
+  // GORE_ONLY=strike runs only the strikes / wounds part (G6) below
+  if (!ONLY || ONLY === 'strike') await strikePart();
+  if (ONLY === 'strike') return;
   if (!ONLY || ONLY === 'blood') await bloodPart();
   if (ONLY === 'blood') return;
   let t = await H.start({ query: 'test&mode=sandbox' });
@@ -747,6 +750,439 @@ async function anatPart() {
     console.log('anat levels', JSON.stringify(lvl));
     H.assert(lvl.magic.pieces >= 2 && lvl.magic.anat === 0 && (!lvl.magic.lastCut || lvl.magic.lastCut.inner === 0), "level 'magic': pieces as today, no anatomy");
     H.assert(lvl.off.pieces === 0 && lvl.off.anat === 0, "level 'off': no pieces, no anatomy");
+    const errs = await t.errors();
+    H.assert(!errs.length, `no game errors (${errs.slice(0, 3).join(' | ')})`);
+  } finally { await t.close(); }
+}
+
+// ================================================================================================================
+// G6 strikes and wounds (GORE_ONLY=strike): arsenal weapons reach bodies through gore.strike. A VR sword swing
+// (probe katana built with the real melee() archetype, edge leading) through a rival's arm severs it on the blade
+// plane; the same swing with the flat leading only bruises; a thrust leaves a stab wound at the contact point; a
+// hammer a bruise; fire damage a burn; wounds stay fixed to the bones through animation; 6-slot recycling; levels
+// off / magic (no wounds, gameplay cut unchanged); every melee 'cut' weapon of the catalogue dismembers (desktop
+// swings); blood on the blade and the 血振り flick. Screenshots: $SHOTS_DIR/gore-wound-*.png (look at them).
+async function strikePart() {
+  const t = await H.start({ query: 'test&mode=sandbox', width: 800, height: 560 });
+  const DT = 1 / 60;
+  try {
+    await t.step(10);
+    await t.eval(() => window.__game.step(72 * 6, 1 / 72, false));
+    const ok0 = await t.eval(async ([DT]) => {
+      const G = window.__game, g = G.game, T = G.THREE, rig = g.rig;
+      try { await Promise.race([g.avatars.armsReady, new Promise((r) => setTimeout(() => r(false), 60000))]); } catch (e) { /* below */ }
+      try { await g.avatars.preload(); } catch (e) { /* below */ }
+      if (!g.actors.types?.has?.('rival')) { try { const mm = await import('/src/actors/registerBosses.js'); mm.default(g.actors); } catch (e) { /* below */ } }
+      const L = await import('/src/arsenal/lib/index.js');
+      g.actors.clear?.();
+      g.player.invulnerable = true;
+      const W = window.__gs = { G, g, T, L, fakeXR: false, inRig: false, script: null, st: 0, limbs: [], dt: DT };
+      Object.defineProperty(rig, 'isXR', { configurable: true, get() { return W.fakeXR && !W.inRig; } });
+      const ru = rig.update.bind(rig);
+      rig.update = (dt, f) => { W.inRig = true; try { ru(dt, f); } finally { W.inRig = false; } };
+      const uf = rig._updateFlat.bind(rig);
+      const _o = new T.Vector3(), _d = new T.Vector3(), _m = new T.Matrix4(), _q = new T.Quaternion(), _up = new T.Vector3(0, 1, 0), _r = new T.Quaternion(), _z = new T.Vector3(0, 0, 1);
+      rig._updateFlat = (dt) => {
+        W.st += dt;
+        const s = W.script;
+        const k = s ? s(W.st) : null;
+        if (k) rig.flat.mouse[0] = !!k.trig;
+        uf(dt);
+        if (!k) return;
+        _q.setFromAxisAngle(_up, rig.flat.yaw);
+        const h = rig.hands.right;
+        _o.fromArray(k.p).applyQuaternion(_q).add(rig.head);
+        h.pos.copy(_o); h.aimPos.copy(_o);
+        _d.fromArray(k.d).applyQuaternion(_q).normalize();
+        h.aimDir.copy(_d);
+        _m.lookAt(_o, _d.clone().add(_o), _up);
+        h.quat.setFromRotationMatrix(_m);
+        if (k.roll) h.quat.multiply(_r.setFromAxisAngle(_z, k.roll));
+        h.aimQuat.copy(h.quat);
+      };
+      // at the moment a limb comes off: offset (m) and angle (deg) between the stump plane (bind space, fixed to the bone)
+      // and the strike's blade plane, both evaluated in the same pose
+      W.planeErr = [];
+      g.events.on('actor:limb', (e) => {
+        W.limbs.push(e.limb);
+        const av = e.actor?.avatar, L = g.gore.modules.strike.last;
+        if (!av || !L) return;
+        const PARTS = av.PARTS, chains = [[5, 6, 7], [8, 9, 10], [11, 12, 13], [14, 15, 16]];
+        const ci = chains.findIndex((c) => c.includes(PARTS.indexOf(e.limb)));
+        if (ci < 0) return;
+        const u = av._cutPlanes[ci], cross = PARTS.indexOf(e.limb);
+        const n = L.normal.clone(), t1 = new T.Vector3(1, 0, 0); if (Math.abs(n.x) > 0.8) t1.set(0, 0, 1);
+        t1.addScaledVector(n, -t1.dot(n)).normalize(); const t2 = new T.Vector3().crossVectors(n, t1);
+        const sph = new T.Sphere(); av.partBounds(e.limb, sph);
+        const c0 = sph.center.clone(); c0.addScaledVector(n, -n.dot(c0.clone().sub(L.point)));
+        const b = new T.Vector3(), b2 = new T.Vector3();
+        av.worldToBind(cross, c0, b);
+        const off = Math.abs(u.x * b.x + u.y * b.y + u.z * b.z + u.w);
+        av.dirToBind(cross, n, b2);
+        const ang = Math.acos(Math.min(1, Math.abs(u.x * b2.x + u.y * b2.y + u.z * b2.z) / Math.hypot(u.x, u.y, u.z))) * 180 / Math.PI;
+        W.planeErr.push({ limb: e.limb, off: +off.toFixed(5), ang: +ang.toFixed(3) });
+      });
+      W.step = (n) => G.step(Math.max(1, n), DT, false);
+      W.secs = (s) => W.step(Math.round(s / DT));
+      W.home = g.player.position.clone();
+      W.reset = () => {
+        const p = g.player;
+        if (!p.alive) p.respawn?.();
+        G.teleport(W.home.x, g.terrain.heightAt(W.home.x, W.home.z) + 0.1, W.home.z, 0);
+        G.look(0, -0.1);
+        p.hp = p.maxHp; p.mana = p.maxMana = Math.max(p.maxMana, 999);
+        for (const s of ['left', 'right']) g.spells.localCaster.cooldowns[s] = 0;
+        W.script = null; W.fakeXR = false; W.limbs.length = 0;
+        W.step(2);
+      };
+      W.at = (x, y, z) => new T.Vector3(x, y, z).applyAxisAngle(_up, rig.flat.yaw).add(rig.head);
+      W.equip = (id) => { g.spells.localCaster.setSpell('right', id); W.step(3); };
+      W.kill = (a) => { if (!a) return; const i = g.actors.list.indexOf(a); if (i >= 0) { try { a.dispose(); } catch (e) { /* */ } g.actors.list.splice(i, 1); } };
+      W.clearActors = () => { for (const a of g.actors.list.slice()) W.kill(a); };
+      // a passive rival standing `dist` m ahead, facing the player, hp at `hpFrac` of a large pool (no accidental kill)
+      W.rival = async (dist = 1.3, hpFrac = 0.45, xoff = 0, rivalId = 'r3') => {
+        W.clearActors();
+        const c = W.at(xoff, 0, -dist); c.y = g.terrain.heightAt(c.x, c.z);
+        const del = []; g.pieces.forEachInSphere(c, 2.5, (pc) => del.push(pc)); for (const pc of del) g.pieces.remove(pc);
+        const face = Math.atan2(g.player.position.x - c.x, g.player.position.z - c.z);
+        const rv = g.actors.spawn('rival', c, { team: 'rival', rivalId, difficulty: 0.5, yaw: face });
+        rv.setPassive?.(true); rv.passive = true; rv.aiPaused = true;
+        for (let i = 0; i < 200 && !(rv.avatar && rv.avatar.loaded); i++) { W.step(2); await new Promise((res) => setTimeout(res, 50)); }
+        rv.maxHp = 2000; rv.hp = 2000 * hpFrac;
+        rv.yaw = face;
+        if (rv.avatar) rv.avatar.lodForced = 0;
+        W.step(20);
+        return rv;
+      };
+      W.wounds = (rv) => { const av = rv.avatar, n = av.uniforms.uWoundN.value; const out = []; for (let i = 0; i < n; i++) { const A = av.uniforms.uWoundA.value[i], B = av.uniforms.uWoundB.value[i]; out.push({ kind: Math.round(B.w % 8), part: av._wounds.part[i], A: [A.x, A.y, A.z, A.w] }); } return out; };
+      // probe katana: the real melee() archetype, blade = hand -Z (exact blade geometry for the plane check)
+      const blade = (len, w, grip = 0.2) => L.makeModel((b) => { b.color('#3a3038').grip({ length: grip }); b.color('#d8e0ea').shine(0.9).blade({ length: len, width: w, edge: '#ffffff', edgeGlow: 0.4 }); });
+      const base = { kind: 'weapon', category: 'blade', cost: 0, cooldown: 0, rarity: 1, description: '', color: '#c8d8ff', glyph: '試' };
+      g.spells.register({ ...base, id: 'gs_probe_katana', name: '試験刀', ...L.melee({ base: 0.1, reach: 0.9, damage: 30, edge: true }), model: blade(0.9, 0.035) });
+      g.spells.register({ ...base, id: 'gs_probe_spear', name: '試験槍', ...L.melee({ base: 0.1, reach: 0.9, damage: 30, thrust: { speed: 2, damageMul: 1 }, wound: 'stab' }), model: blade(0.9, 0.03) });
+      // horizontal arc right -> left around the head at height dy (head frame), blade radial; roll pi/2 = edge leads
+      W.arc = (dy, roll, dur = 0.2) => (tt) => {
+        const k = Math.min(1, Math.max(0, (tt - 0.35) / dur)), a = 1.1 - 2.2 * k;
+        return { p: [Math.sin(a) * 0.4, dy, -Math.cos(a) * 0.4], d: [Math.sin(a), 0, -Math.cos(a)], roll };
+      };
+      W.sv = () => g.gore.modules.strike;
+      // after every strike: distance from the contact point to the newest wound (same pose, before any shove)
+      W.strikes = [];
+      const sm = g.gore.modules.strike, so = sm.strike.bind(sm);
+      sm.strike = (target, o, out) => {
+        so(target, o, out);
+        const av = target.avatar, W2 = av?._wounds;
+        let d = -1, kind = -1;
+        if (W2 && W2.n && out.wound) {
+          let s2 = 0; for (let i = 1; i < W2.n; i++) if (W2.born[i] >= W2.born[s2]) s2 = i;
+          const A = av.uniforms.uWoundA.value[s2];
+          d = av.bindToWorld(W2.part[s2], new T.Vector3(A.x, A.y, A.z), new T.Vector3()).distanceTo(sm.last.point);
+          kind = W2.kind[s2];
+        }
+        W.strikes.push({ outcome: sm.last.outcome, d, kind, n: sm.last.normal.toArray(), model: !!o.model });
+      };
+      return { rival: !!g.actors.types?.has?.('rival'), sever: !!(g.sever && !g.sever.__null), caps: g.gore.caps.wounds, tier: g.qualityName };
+    }, [DT]);
+    console.log('strike setup', JSON.stringify(ok0));
+    if (!ok0.rival || !ok0.sever) throw new Error('rival / sever not available');
+
+    // ------------------------------------------------------------ 1. VR edge-on swing through the forearm: limb off on the blade plane
+    const sev = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      W.reset(); g.gore.setLevel('standard'); g.gore.clear('all');
+      const rv = await W.rival(1.3, 0.45);
+      const sph = new T.Sphere(); rv.avatar.partBounds('forearmL', sph);
+      const dy = sph.center.y - g.rig.head.y;
+      W.equip('gs_probe_katana');
+      const before = rv.avatar.severed.size;
+      W.planeErr.length = 0;
+      W.fakeXR = true; W.st = 0; W.script = W.arc(dy, Math.PI / 2);
+      const S = W.sv(); S.last.outcome = null;
+      W.secs(0.8);
+      W.script = null; W.fakeXR = false;
+      const L = S.last, av = rv.avatar;
+      // plane check: points on the swing plane around the contact evaluate to ~0 in the stump's bind-space plane
+      let planeErr = -1, chainPart = null;
+      const sv = [...av.severed];
+      if (sv.length) {
+        const PARTS = av.PARTS, chains = [[5, 6, 7], [8, 9, 10]];
+        for (let c = 0; c < 2; c++) {
+          const u = av._cutPlanes[c]; if (!u.x && !u.y && !u.z) continue;
+          const cross = chains[c].find((p) => av.severed.has(PARTS[p]));
+          chainPart = PARTS[cross];
+          const n = L.normal.clone(), t1 = new T.Vector3(1, 0, 0); if (Math.abs(n.x) > 0.8) t1.set(0, 0, 1);
+          t1.addScaledVector(n, -t1.dot(n)).normalize(); const t2 = new T.Vector3().crossVectors(n, t1);
+          // the plane through the strike point: sample 4 points 4 cm around the bone axis crossing
+          const b = new T.Vector3();
+          let err = 0;
+          for (const [s1, s2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const p = sph.center.clone(); p.addScaledVector(n, -n.dot(p.clone().sub(L.point)));      // project onto the plane
+            p.addScaledVector(t1, 0.04 * s1).addScaledVector(t2, 0.04 * s2);
+            av.worldToBind(cross, p, b);
+            err = Math.max(err, Math.abs(u.x * b.x + u.y * b.y + u.z * b.z + u.w));
+          }
+          planeErr = err; break;
+        }
+      }
+      W.step(10);
+      return { before, after: av.severed.size, severed: sv, limbs: W.limbs.slice(), outcome: L.outcome, edge: L.edge, speed: L.speed, normal: L.normal.toArray(), planeErr, chainPart, alive: rv.alive,
+        flesh: g.sever.flesh.list.length, pe: W.planeErr.slice() };
+    });
+    console.log('vr swing', JSON.stringify(sev));
+    H.assert(sev.outcome === 'limb' && sev.after > sev.before, `edge-on swing severs a limb (${sev.outcome}, ${sev.severed})`);
+    H.assert(sev.limbs.length >= 1, 'actor:limb emitted');
+    H.assert(Math.abs(sev.normal[1]) >= Math.cos(5 * Math.PI / 180), `horizontal swing -> horizontal cut plane (n ${sev.normal.map((v) => v.toFixed(3))})`);
+    H.assert(sev.pe.length >= 1 && sev.pe.every((e) => e.off <= 0.003 && e.ang <= 5), `the stump lies on the blade plane (${JSON.stringify(sev.pe)})`);
+    H.assert(sev.flesh >= 1, 'the severed limb is a flesh piece');
+    await t.eval(() => window.__gs.G.step(1, 1 / 60, true));
+    await t.shot('gore-strike-limb');
+
+    // ------------------------------------------------------------ 2. same swing, flat leading: bruise, no cut
+    const flat = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      W.reset(); g.gore.clear('all');
+      const rv = await W.rival(1.3, 0.45);
+      const sph = new T.Sphere(); rv.avatar.partBounds('forearmL', sph);
+      W.equip('gs_probe_katana');
+      W.fakeXR = true; W.st = 0; W.script = W.arc(sph.center.y - g.rig.head.y, 0);
+      const S = W.sv(); S.last.outcome = null;
+      W.secs(0.8);
+      W.script = null; W.fakeXR = false;
+      return { severed: rv.avatar.severed.size, outcome: S.last.outcome, edge: S.last.edge, wounds: W.wounds(rv) };
+    });
+    console.log('flat swing', JSON.stringify(flat));
+    H.assert(flat.outcome === 'bruise' && flat.severed === 0, `flat-leading swing: bruise, no cut (${flat.outcome}, edge ${flat.edge})`);
+    H.assert(flat.wounds.some((w) => w.kind === 3), 'a bruise wound is placed');
+
+    // ------------------------------------------------------------ 3. thrust: stab wound within 3 cm of the contact, never severs
+    const stab = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      W.reset(); g.gore.clear('all');
+      const rv = await W.rival(1.25, 0.1);
+      const sph = new T.Sphere(); rv.avatar.partBounds('chest', sph);
+      const dy = sph.center.y - g.rig.head.y + 0.02;
+      W.equip('gs_probe_spear');
+      W.strikes.length = 0;
+      W.fakeXR = true; W.st = 0;
+      W.script = (tt) => { const k = Math.min(1, Math.max(0, (tt - 0.35) / 0.14)); return { p: [0.05, dy, -0.05 - 0.5 * k], d: [0, 0, -1], roll: 0 }; };
+      const S = W.sv(); S.last.outcome = null;
+      W.secs(0.7);
+      W.script = null; W.fakeXR = false;
+      const ws = W.wounds(rv), sk = W.strikes.find((x) => x.kind === 1);
+      const dist = sk ? sk.d : -1;
+      return { outcome: S.last.outcome, severed: rv.avatar.severed.size, wounds: ws, dist, alive: rv.alive, emitters: g.gore.stats().emitters };
+    });
+    console.log('thrust', JSON.stringify(stab));
+    H.assert(stab.outcome === 'stab' && stab.severed === 0, `thrust: stab, nothing severed (${stab.outcome})`);
+    H.assert(stab.dist >= 0 && stab.dist <= 0.03, `stab wound within 3 cm of the contact point (${stab.dist.toFixed(4)} m)`);
+    H.assert(stab.emitters >= 1, 'the stab bleeds');
+
+    // ------------------------------------------------------------ 4. hammer: bruise; 5. fire: burn; blades get bloody
+    const blunt = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      const defs = [...g.spells.defs.values()];
+      const hammer = defs.find((d) => d && d.kind === 'weapon' && d.meleeGore && d.meleeGore.wound === 'blunt' && d.arch === 'melee');
+      if (!hammer) return { none: true, n: defs.length };
+      W.reset(); g.gore.clear('all');
+      const rv = await W.rival(1.2, 0.45);
+      W.equip(hammer.id);
+      const S = W.sv(); S.last.outcome = null;
+      let tries = 0;
+      for (; tries < 4 && !W.wounds(rv).some((w) => w.kind === 3); tries++) {
+        g.rig.flat.mouse[0] = true; W.step(1); g.rig.flat.mouse[0] = false; W.secs(0.7);
+        if (!rv.alive) break;
+      }
+      const fireBefore = W.wounds(rv).length;
+      const sph = new T.Sphere(); rv.avatar.partBounds('upperArmR', sph);
+      g.worldFX.damage(rv, 12, 'fire', g.player, sph.center.clone(), new T.Vector3(0, 0, 1));
+      W.step(2);
+      return { id: hammer.id, outcome: S.last.outcome, tries, wounds: W.wounds(rv), fireBefore };
+    });
+    console.log('hammer + fire', JSON.stringify(blunt));
+    H.assert(!blunt.none, `a blunt melee weapon exists (${blunt.n})`);
+    H.assert(blunt.wounds.some((w) => w.kind === 3), `hammer (${blunt.id}) leaves a bruise (${blunt.outcome})`);
+    H.assert(blunt.wounds.some((w) => w.kind === 2), 'fire damage leaves a burn');
+
+    // ------------------------------------------------------------ 6. wounds follow the animation (bind space: drift 0)
+    const follow = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      W.reset(); g.gore.clear('all');
+      const rv = await W.rival(1.4, 0.9);
+      const av = rv.avatar, gore = g.gore, r = { part: -1, point: new T.Vector3(), normal: new T.Vector3(), dist: 0 };
+      const sph = new T.Sphere();
+      const placed = [];
+      for (const [part, kind] of [['forearmR', 'slash'], ['thighL', 'bruise'], ['upperArmL', 'stab']]) {
+        av.partBounds(part, sph);
+        placed.push(gore.wound(rv, kind, sph.center.clone().add(new T.Vector3(0, 0, 0.3)), new T.Vector3(0, 1, 0), 1));
+      }
+      const w0 = W.wounds(rv);
+      // world position of each wound now, then animate (walk + gesture) for 2 s
+      const world = (w) => av.bindToWorld(w.part, new T.Vector3(w.A[0], w.A[1], w.A[2]), new T.Vector3());
+      const p0 = w0.map(world);
+      rv.passive = false; rv.setPassive?.(false); rv.aiPaused = false;
+      av.gesture?.('cast', { side: 'right' });
+      for (let i = 0; i < 120; i++) { rv.position.x += 0.01; W.step(1); }
+      const w1 = W.wounds(rv);
+      const p1 = w1.map(world);
+      // the wound stays on its part's surface in the new pose
+      const onSurf = w1.map((w, i) => { av.closestPart(p1[i], p1[i], r); return +Math.abs(r.dist).toFixed(4); });
+      const moved = p0.map((p, i) => +p.distanceTo(p1[i]).toFixed(3));
+      const drift = w0.map((w, i) => Math.max(...w.A.map((v, j) => Math.abs(v - w1[i].A[j]))));
+      rv.setPassive?.(true); rv.passive = true;
+      return { placed, n0: w0.length, drift, moved, onSurf };
+    });
+    console.log('follow', JSON.stringify(follow));
+    H.assert(follow.placed.every(Boolean) && follow.n0 === 3, 'three wounds placed');
+    H.assert(follow.drift.every((d) => d === 0), 'bind-space wound data unchanged through the animation (drift 0)');
+    H.assert(follow.moved.some((m) => m > 0.05), `the body moved (${follow.moved})`);
+    H.assert(follow.onSurf.every((d) => d <= 0.04), `wounds stay on their part's surface (${follow.onSurf})`);
+
+    // ------------------------------------------------------------ 7. 6-slot recycling
+    const slots = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      g.gore.clear('all');
+      const rv = await W.rival(1.4, 0.9);
+      const av = rv.avatar, sph = new T.Sphere();
+      const parts = ['chest', 'abdomen', 'forearmL', 'forearmR', 'thighL', 'thighR', 'upperArmL', 'upperArmR', 'shinL', 'shinR'];
+      const kinds = ['stab', 'bruise', 'slash', 'burn', 'smear', 'slash', 'stab', 'bruise', 'slash', 'stab'];
+      const res = [];
+      for (let i = 0; i < parts.length; i++) { av.partBounds(parts[i], sph); res.push(g.gore.wound(rv, kinds[i], sph.center.clone().add(new T.Vector3(0, 0, 0.3)), new T.Vector3(1, 0, 0), 1)); }
+      const ws = W.wounds(rv);
+      return { cap: g.gore.caps.wounds, n: av.uniforms.uWoundN.value, kinds: ws.map((w) => w.kind), res, stats: g.gore.stats().wounds, counters: { ...g.gore.modules.wounds.counters } };
+    });
+    console.log('slots', JSON.stringify(slots));
+    H.assert(slots.n === slots.cap && slots.cap <= 6, `slots capped at ${slots.cap} (${slots.n})`);
+    H.assert(slots.kinds.filter((k) => k === 1).length === 3, 'all 3 stabs survive recycling');
+    H.assert(!slots.kinds.includes(3), 'bruises are recycled first');
+    H.assert(slots.stats === slots.n, 'gore.stats().wounds counts the slots');
+
+    // ------------------------------------------------------------ screenshots: each wound kind on a living body
+    // (rival r1: bare forearms and hands; r3: a coat -> cloth stains)
+    const shots = [['slash', 'forearmR', 'r1'], ['stab', 'forearmL', 'r1'], ['burn', 'forearmR', 'r1'], ['bruise', 'forearmL', 'r1'], ['smear', 'handR', 'r1'], ['slash', 'chest', 'r3'], ['all', 'chest', 'r1']];
+    for (const [kind, part, rid] of shots) {
+      const info = await t.eval(async ([kind, part, rid]) => {
+        const W = window.__gs, g = W.g, T = W.T;
+        W.reset(); g.gore.clear('all');
+        try { g.spells.localCaster.setSpell('right', null); } catch (e) { /* keep */ }
+        g.spells.handView && (g.spells.handView.root ? (g.spells.handView.root.visible = false) : 0);
+        const rv = await W.rival(0.75, 0.9, 0, rid);
+        const av = rv.avatar, sph = new T.Sphere();
+        const put = (k, pt, dir, size = 1.3) => {
+          av.partBounds(pt, sph);
+          const toCam = g.rig.head.clone().sub(sph.center).setY(0).normalize();
+          return g.gore.wound(rv, k, sph.center.clone().addScaledVector(toCam, 0.05), dir, size);
+        };
+        let placed;
+        if (kind === 'all') placed = [put('slash', 'forearmR', new T.Vector3(0.3, 1, 0)), put('stab', 'forearmL', null), put('bruise', 'handL', null), put('burn', 'upperArmR', null), put('smear', 'handR', null), put('stab', 'abdomen', null)].every(Boolean);
+        else placed = put(kind, part, new T.Vector3(0.25, 1, 0).normalize());
+        W.secs(kind === 'bruise' ? 2 : 5);                   // bruise fades in, trickles grow
+        av.partBounds(kind === 'all' ? 'abdomen' : part, sph);
+        const d = sph.center.clone().sub(g.rig.head);
+        W.G.look(Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z)));
+        W.G.step(2, 1 / 60, true);
+        return { placed, lod: av.lod, n: av.uniforms.uWoundN.value, yaw: rv.yaw };
+      }, [kind, part, rid]);
+      console.log('shot', kind, part, rid, JSON.stringify(info));
+      H.assert(info.placed && info.n >= 1, `${kind} placed on ${part}`);
+      await t.shot(`gore-wound-${kind}-${part}-${rid}`);
+    }
+
+    // ------------------------------------------------------------ 8. levels: off / magic -> no wounds, no blood; gameplay cut unchanged
+    const lv = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T, out = {};
+      for (const level of ['magic', 'off']) {
+        W.reset(); g.gore.setLevel(level); g.gore.clear('all');
+        const rv = await W.rival(1.3, 0.45);
+        const sph = new T.Sphere(); rv.avatar.partBounds('forearmL', sph);
+        const wq = g.gore.wound(rv, 'slash', sph.center.clone().add(new T.Vector3(0, 0, 0.3)), null, 1);
+        W.equip('gs_probe_katana');
+        const em0 = g.gore.modules.blood.counters?.emitted || 0;
+        W.fakeXR = true; W.st = 0; W.script = W.arc(sph.center.y - g.rig.head.y, Math.PI / 2);
+        W.secs(0.8); W.script = null; W.fakeXR = false;
+        out[level] = { manual: wq, n: rv.avatar.uniforms.uWoundN.value, severed: rv.avatar.severed.size, outcome: W.sv().last.outcome, blood: (g.gore.modules.blood.counters?.emitted || 0) - em0, stats: g.gore.stats().wounds };
+      }
+      g.gore.setLevel('standard');
+      return out;
+    });
+    console.log('levels', JSON.stringify(lv));
+    for (const level of ['magic', 'off']) {
+      const r = lv[level];
+      H.assert(!r.manual && r.n === 0 && r.stats === 0, `level ${level}: no wounds`);
+      H.assert(r.blood === 0, `level ${level}: no blood`);
+      H.assert(r.severed >= 1, `level ${level}: the limb still comes off (gameplay, D10)`);
+    }
+
+    // ------------------------------------------------------------ 9. every melee cutting weapon of the catalogue dismembers (desktop swings)
+    // (GS_QUICK=1 skips this long part while iterating)
+    const all = process.env.GS_QUICK ? null : await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      const defs = [...g.spells.defs.values()];
+      const cut = defs.filter((d) => d && d.meleeGore && d.meleeGore.dmgType === 'cut' && d.meleeGore.sharp >= 0.5 && !String(d.id).startsWith('gs_probe') && !String(d.id).startsWith('wa_probe'));
+      const res = [];
+      for (const d of cut) {
+        W.reset(); g.gore.clear('all');
+        const reach = (d.meleeGore.base || 0.1) + (d.meleeGore.reach || 0.9);
+        const rv = await W.rival(Math.max(0.75, Math.min(1.6, 0.3 + reach * 0.75)), 0.45);
+        W.equip(d.id);
+        let n = 0, how = null;
+        for (const pitch of [-0.1, -0.3, 0.05, -0.45, 0.15, -0.2]) {
+          for (let s = 0; s < 2 && !rv.avatar.severed.size && rv.alive; s++) {
+            W.G.look(0, pitch); W.step(2);
+            g.rig.flat.mouse[0] = true; W.step(1); g.rig.flat.mouse[0] = false; W.secs(0.75); n++;
+          }
+          if (rv.avatar.severed.size || !rv.alive) { how = pitch; break; }
+        }
+        let vr = null;
+        if (!rv.avatar.severed.size && rv.alive) {
+          // desktop presses of thrust weapons (rapier, spears) always thrust and a thrust never severs: swing it in VR
+          for (const roll of [Math.PI / 2, -Math.PI / 2, 0, Math.PI]) {
+            W.reset(); g.gore.clear('all');
+            const r2 = await W.rival(Math.max(0.75, Math.min(1.6, 0.3 + reach * 0.75)), 0.45);
+            const sph = new T.Sphere(); r2.avatar.partBounds('forearmL', sph);
+            W.equip(d.id);
+            W.fakeXR = true; W.st = 0; W.script = W.arc(sph.center.y - g.rig.head.y, roll);
+            W.secs(0.8); W.script = null; W.fakeXR = false;
+            if (r2.avatar.severed.size) { vr = { roll: +roll.toFixed(2), severed: [...r2.avatar.severed] }; break; }
+          }
+        }
+        res.push({ id: d.id, arch: d.arch, severed: vr ? vr.severed : [...rv.avatar.severed], alive: rv.alive, swings: n, pitch: how, vr, outcome: W.sv().last.outcome });
+      }
+      return res;
+    });
+    if (all) {
+      for (const r of all) console.log('weapon', JSON.stringify(r));
+      console.log(`cutting melee weapons: ${all.length}`);
+      H.assert(all.length >= 10, `the catalogue has >= 10 melee cutting weapons (${all.length})`);
+      const failed = all.filter((r) => !r.severed.length);
+      H.assert(!failed.length, `every melee cutting weapon dismembers (failed: ${failed.map((r) => r.id).join(', ')})`);
+    }
+
+    // ------------------------------------------------------------ 10. blood on the blade and the 血振り flick (VR)
+    const flick = await t.eval(async () => {
+      const W = window.__gs, g = W.g, T = W.T;
+      W.reset(); g.gore.clear('all');
+      const rv = await W.rival(1.3, 0.9);
+      const sph = new T.Sphere(); rv.avatar.partBounds('chest', sph);
+      W.equip('gs_probe_katana');
+      W.strikes.length = 0;
+      W.fakeXR = true; W.st = 0; W.script = W.arc(sph.center.y - g.rig.head.y, Math.PI / 2);
+      W.secs(0.7);
+      const m = W.L.heldModel ? W.L.heldModel(g.spells.localCaster.ctx.right) : null;
+      const wm = g.gore.modules.wounds;
+      const b0 = wm.blades.length ? wm.blades[0].userData.blood : 0;
+      const mat = wm.blades.length ? wm.blades[0].material.name : null;
+      // hold still, then a sharp wrist turn (roll 100 deg in 4 frames) that stops
+      W.script = (tt) => ({ p: [0.25, -0.4, -0.35], d: [0, 0.2, -1], roll: Math.PI / 2 }); W.st = 0; W.secs(0.4);
+      W.script = (tt) => { const k = Math.min(1, tt / 0.07); return { p: [0.25, -0.4, -0.35], d: [Math.sin(k * 1.7), 0.2, -Math.cos(k * 1.7)], roll: Math.PI / 2 }; }; W.st = 0; W.secs(0.5);
+      const b1 = wm.blades.length ? wm.blades[0].userData.blood : 0;
+      W.script = null; W.fakeXR = false;
+      const hv = g.spells.handView?.hands?.right;
+      return { b0, b1, mat, flicks: wm.counters.flicks, model: !!m, strikes: W.strikes.slice(-3), hv: hv ? { shown: hv.shownId, model: !!hv.model, type: hv.model?.type, mat: hv.model?.material?.name } : null };
+    });
+    console.log('blade blood', JSON.stringify(flick));
+    H.assert(flick.b0 > 0.1 && flick.mat === 'arsenal-model-bloody', `blood on the blade after a bleeding hit (${flick.b0})`);
+    H.assert(flick.flicks >= 1 && flick.b1 <= flick.b0 * 0.3, `the flick removes >= 70 % (${flick.b0} -> ${flick.b1})`);
+
     const errs = await t.errors();
     H.assert(!errs.length, `no game errors (${errs.slice(0, 3).join(' | ')})`);
   } finally { await t.close(); }

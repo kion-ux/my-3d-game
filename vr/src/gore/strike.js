@@ -94,8 +94,12 @@ export class Strike {
     if (o.flat && dir) edge = 1 - Math.abs(o.flat.dot(dir));
     const kind = o.kind || (o.dmgType ? ({ slash: 'slash', bruise: 'blunt' })[autoKind(o.dmgType)] || null : null);
     // cut plane through the contact point: blade axis x travel direction
-    let nOk = false;
-    if (o.axis && dir) { _n.crossVectors(o.axis, dir); const l = _n.length(); if (l > 0.2) { _n.divideScalar(l); nOk = true; } }
+    let nOk = false, along = false;
+    if (o.axis && dir) {
+      _n.crossVectors(o.axis, dir); const l = _n.length();
+      if (l > 0.2) { _n.divideScalar(l); nOk = true; }
+      along = l < 0.35 && o.axis.dot(dir) > 0;               // the blade moves along its own axis, point first: a thrust
+    }
     const mhp = target.maxHp || 100, dmg = o.damage || 0;
     const canCut = nOk && o.authority !== false && typeof target.onCut === 'function';
     let crosses = false, parts = null;
@@ -109,7 +113,7 @@ export class Strike {
     }
     Object.assign(_st, { kind, sharp: o.sharp ?? (kind === 'slash' ? 1 : 0), speed, edge, assist: !!o.assist, lethal: out.lethal,
       crossesLimb: crosses, damage: dmg, hp: target.hp ?? mhp, maxHp: mhp, practice: !!(o.practice || target.practice),
-      force: !!o.force, noCut: !!o.noCut, canCut, thrust: !!o.thrust });
+      force: !!o.force, noCut: !!o.noCut, canCut, thrust: !!o.thrust || (kind === 'slash' && along) });
     const res = strikeOutcome(_st, T);
     const L = this.last;
     L.outcome = res; L.part = part; L.edge = edge; L.speed = speed; L.point.copy(_pt); if (nOk) L.normal.copy(_n);

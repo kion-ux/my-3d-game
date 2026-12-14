@@ -455,7 +455,7 @@ export class Sandbox {
     }
     if (what === 'debris' || what === 'all') {
       n += live(g.pieces)?.clearDebris?.() || 0;
-      try { g.sever?.clear?.('debris'); } catch (e) { /* optional */ }
+      try { const gore = live(g.gore); if (gore?.clear) gore.clear('pieces'); else live(g.sever)?.clear?.(); } catch (e) { g.reportError('sandbox.clear flesh', e); }   // flesh pieces
     }
     if (what === 'all') { this._queue.length = 0; this.batches.clear(); this._order.length = 0; }
     this._prune(true);

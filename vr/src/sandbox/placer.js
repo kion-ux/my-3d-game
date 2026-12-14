@@ -336,7 +336,7 @@ export class Placer {
       const t = th[k];
       if (t.kind !== 'actor') continue;
       const a = t.ref;
-      if (!a.alive || a.removed) continue;
+      if (!a.alive || a.removed || a.team === 'dummy') continue;
       const r = (a.radius || 0.4) * 1.25;
       i = this._box(i, a.position.x, a.position.y + 0.04, a.position.z, r * 2, 0.04, r * 2, Math.PI / 4, SBX.teamColors[a.team] ?? 0xffffff, 0.5);
     }

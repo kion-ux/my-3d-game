@@ -762,3 +762,37 @@ Events: 'gore:level' { level, prev }   'gore:cut' (cut report, src/gore/report.j
   `mode.showPanel` puts 「記録なし（リセット使用）」 first.
 - Strings (`src/ui/strings.js`): `MAP_NAMES`, `MAP_NOTES`, `RESET_TEXT` (the 「リセット」 screen wording). Setting:
   `sandboxMap` ('village').
+
+## 18. Sandbox system (`src/sandbox/`) — spawn registry, placed-thing bookkeeping, placer (SB2 / SB3)
+`game.sandbox` (Sandbox.js, in SYSTEMS after `modes`; `update(dt)` runs right after `ui.update` so the placer consumes
+the placing hand's trigger before gameplay). Also `window.__game.sandbox`.
+- `sandbox.registry` (registry.js, pure): `register(entry)` (throws on invalid / duplicate unless `override`), `tryRegister`,
+  `unregister(id)`, `unregisterNamespace(ns)`, `get(id)`, `list(cat, sub?)` (cached per `version`), `visible(cat, sub, game)`,
+  `categories()` -> `[{id, name, glyph, order, subs:[{id, name, order}]}]`, `registerCategory({id, name, glyph, order, ns})`
+  (<= 8), `registerSub(cat, {id, name, order, ns})` (<= 16), `cleanOpts(entry, opts)` -> SpawnOpts, `version`, `errors`.
+  SpawnEntry shape: header of registry.js (id `'<ns>:<name>'`, cat, sub, name, glyph, desc, footprint, cost, place, params,
+  uses, spawn(ctx, pos, yaw, opts), remove?, available?, source). Core categories: enemy / fighter / object / weapon /
+  target / preset (names in `S.sbx`).
+- Automatic mirrors (`sandbox.sync()`, idempotent): every actor type -> `core:actor.<type>` (namespaced types
+  `mod:x` -> `mod:actor.x`; optional `def.sandbox = {sub, glyph, desc, hidden}`), every blueprint -> `core:bp.<id>`, every
+  non-hidden arsenal def -> `core:arm.<id>` (sub = weapon category, unknown weapon categories get their own sub-tab, or
+  item / tool / spell), every rival profile -> `core:rival.<id>`.
+- Placing: `arm(entryId, opts) -> bool` (ghost + pointing; opts = SpawnOpts + `side`), `disarm()`, `armRemove(side)`,
+  `armed`, `placer.setOpts(opts)`; `placeAt(entryId, pos, yaw, opts) -> batchId | 0` (opts.quiet, opts.now = spawn all units
+  now, opts.mask = bit per formation unit); formations `cluster | line | ring` (formation.js, pure).
+  SpawnOpts `{count 1..12, team 'enemy'|'player'|'red'|'blue', ai, hp 0.25..5, level 1..10, elite, scale, formation, respawn, par}`.
+- Bookkeeping: `things` (`{batch, entry, kind: 'actor'|'structure'|'pieces'|'pickup'|'other', ref, pos, yaw, opts}`),
+  `batches`, `undo() -> bool`, `removeBatch(id) -> n`, `removePointed(origin, dir) -> 'actor'|'batch'|'structure'|'piece'|null`,
+  `clear('enemies'|'allies'|'actors'|'objects'|'debris'|'pickups'|'all') -> n`, `counts()`, `thingOf(ref)`.
+- Caps (`tune.js` SBX, `sandbox.tier` 'quest' | 'desktop'): `canPlace(entry, n) -> {n, reason}` (reused object),
+  `budget()`. Refusals toast 「これ以上は置けません（…）」.
+- Battle (minimal): `battle` ('setup'|'countdown'|'live'), `startBattle(s)`, `freezeAll(on)`, `spectate(on)`, `toggleBattle()`,
+  `holdUntilStart`; `openBook()` (screen `sbx_book` when registered, else the pause menu's sandbox tools).
+- Enable: `enable(on)` (SandboxMode.enter / exit), `enabled` is false while a network session is active.
+- Events: `'sandbox:placed' {batch, entry, n}`, `'sandbox:removed' {batch, n}`, `'sandbox:enabled' {on}`.
+- Engine additions: `actors.remove(a)` (instant, no effects / kill event, props of `a` go too, sets `a.removed`),
+  `actors.budget()` / `actors.maxActors`; `actor.aiPaused` (no think / act / steering; physics, damage, cuts still apply;
+  hook `onAiPaused(on)`, Rival -> `setPassive`); `pieces.removeStructure(structure | id) -> n`, `pieces.clearDebris() -> n`,
+  getters `pieces.staticFree`, `pieces.hullFree`, `pieces.dynamicFree`.
+- Desktop shortcuts while enabled: K book, Z undo, X remove pointed, L 開戦 / AI停止, C cancel, R / Shift+R rotate, wheel = count
+  (UI skips its wheel quick-equip while `placer.capturesWheel`). VR: turn-hand stick click = book; grip of the placing hand cancels.

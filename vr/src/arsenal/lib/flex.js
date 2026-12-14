@@ -155,7 +155,7 @@ const CHAIN_DEFAULTS = {
   pieces: {}, crack: null, wrap: null, reel: null, desktop: 'crack', env: null,
 };
 function solverOpts(c) {
-  return { nodes: c.nodes, length: c.length, mass: c.mass, stiffness: c.stiffness, damping: c.damping, iters: c.iters, sub: c.sub, elastic: c.elastic, bend: c.bend, rigid: c.rigid, radius: c.radius, vmax: c.vmax };
+  return { nodes: c.nodes, length: typeof c.length === 'number' ? c.length : (c.reel ? c.reel.max : 3), mass: c.mass, stiffness: c.stiffness, damping: c.damping, iters: c.iters, sub: c.sub, elastic: c.elastic, bend: c.bend, rigid: c.rigid, radius: c.radius, vmax: c.vmax };
 }
 function tubeOpts(c) {
   const t = c.tube || {};
@@ -196,7 +196,7 @@ export function chain(o = {}) {
       const f = ctx.state.flex = {
         st: createFlex(solverOpts(cfg)), env: createFlexEnv(8, 8), meta: flexMeta(), tube: null, view: null, ownTube: false,
         tip: new THREE.Vector3(), tipPrev: new THREE.Vector3(), tipSpeed: 0, hits: new Map(), touches: new Map(),
-        wrap: null, tension: 0, init: false, spin: 0, len: cfg.length,
+        wrap: null, tension: 0, init: false, spin: 0, len: typeof cfg.length === 'number' ? cfg.length : (cfg.reel ? cfg.reel.max : 3),
       };
       if (cfg.reel) flexSetLength(f.st, f.len = cfg.reel.min);
       // the local held model's FlexView (flexModel) is driven by this sim; otherwise draw our own rope
@@ -248,8 +248,8 @@ export function chain(o = {}) {
         f.init = true; f.tipPrev.set(st.pos[(st.n - 1) * 3], st.pos[(st.n - 1) * 3 + 1], st.pos[(st.n - 1) * 3 + 2]);
       }
       // reel
-      if (cfg.length || cfg.reel) {
-        const target = cfg.length ? cfg.length(ctx) : (ctx.hand?.buttons?.trigger?.pressed ? cfg.reel.max : cfg.reel.min);
+      if (typeof cfg.length === 'function' || cfg.reel) {
+        const target = typeof cfg.length === 'function' ? cfg.length(ctx) : (ctx.hand?.buttons?.trigger?.pressed ? cfg.reel.max : cfg.reel.min);
         const L = f.len + (target - f.len) * Math.min(1, (cfg.reel?.rate ?? 3) * dt);
         if (Math.abs(L - f.len) > 1e-3) { f.len = L; flexSetLength(st, L); }
       }
@@ -347,7 +347,7 @@ function hits(ctx, cfg, f) {
 function tryWrap(ctx, cfg, f) {
   const w = cfg.wrap, st = f.st, n = st.n;
   const want = w.when ? w.when(ctx) : (desktop(ctx) ? ctx.active : !!ctx.hand?.buttons?.trigger?.pressed);
-  if (!want || f.tipSpeed < 2) return;
+  if (!want || f.tipSpeed < 2 || (f.wrapCd && ctx.game.time.now < f.wrapCd)) return;   // no instant re-wrap after a pull / release
   let ci = -1;
   for (let i = n - 2; i >= Math.max(0, n - 4); i--) if (st.touch[i] >= 0) { ci = st.touch[i]; break; }
   if (ci < 0) return;
@@ -404,7 +404,7 @@ function wrapStep(ctx, cfg, f, dt) {
 function unwrap(ctx, cfg) {
   const f = ctx.state.flex; if (!f || !f.wrap) return;
   for (let j = 0; j < 3; j++) flexUnpin(f.st, f.st.n - 1 - j);
-  f.wrap = null;
+  f.wrap = null; f.wrapCd = ctx.game.time.now + 0.8;
   cfg.wrap?.onEnd?.(ctx);
 }
 /** End a chain wrap now (content callbacks). */

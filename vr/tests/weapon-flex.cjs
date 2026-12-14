@@ -79,6 +79,16 @@ H.run('weapon-flex', async () => {
         W.dmg.length = 0;
         W.step(2);
       };
+      // whip crack motion (tuned offline with flexcore at 30/60/72 Hz: 35..41 m/s): rest low in front, fast backswing
+      // up and back (0.2 s) so the thong extends behind, a short hang, forward flick (0.2 s, ~5 m/s) and a stop
+      W.flick = (tt) => {
+        const P0 = [0.25, -0.35, -0.3], PB = [0.25, 0.45, 0.35], PF = [0.25, 0.1, -0.6], PS = [0.25, -0.05, -0.45];
+        const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, k)));
+        let t = tt - 0.8; if (t > 1.4) t -= 1.4;      // two flicks (a crack from a whip lying in a heap is not certain)
+        if (t < 0) return P0; if (t < 0.2) return lerp(P0, PB, t / 0.2); if (t < 0.25) return PB;
+        if (t < 0.45) return lerp(PB, PF, (t - 0.25) / 0.2); if (t < 0.57) return lerp(PF, PS, (t - 0.45) / 0.12);
+        return lerp(PS, P0, (t - 0.57) / 0.4);
+      };
       W.at = (x, y, z) => new T.Vector3(x, y, z).applyAxisAngle(_up, rig.flat.yaw).add(rig.head);
       W.clearNear = (c, r) => { const del = []; g.pieces.forEachInSphere(c, r, (p) => del.push(p)); for (const p of del) g.pieces.remove(p); };
       W.actor = (type, c, team = 'enemy') => {
@@ -139,9 +149,10 @@ H.run('weapon-flex', async () => {
           if (w && !w.absorbs) L.imbue.wardAbsorb(w, null, (p, info) => { W.log.ward.push(info && info.el); if (info && info.el) L.imbue.give(L.imbue.other(ctx), info.el, 5); });
         } }),
         modelOffset: L.AIM_HOLD, mirrorLeft: true, desktopPitch: L.AIM_DESKTOP_PITCH,
-        model: L.makeModel((b) => { b.gripFrame?.(() => {}); b.color('#dfe6ee').shine(0.5).shieldMount?.({ face: 'round', r: 0.32, color: '#dfe6ee' }); }) });
+        model: L.makeModel((b) => { b.gripFrame?.(() => {}); b.color('#dfe6ee').shine(0.5).shieldMount({ color: '#dfe6ee' }); }) });
     }, [DT]);
 
+    await t.eval((s) => { window.__wf.SHOTS = s; }, SHOTS);
     const arch = await t.eval(() => ['wf_probe_whip', 'wf_probe_chain'].map((id) => window.__wf.g.spells.get(id)?.arch));
     H.assert(arch.join() === 'chain,chain', `def.arch stamps (${arch})`);
 
@@ -149,7 +160,7 @@ H.run('weapon-flex', async () => {
     if (want('whip')) {
       const r = await t.eval(() => {
         const W = window.__wf, g = W.g;
-        W.reset(); W.killAll();
+        W.reset(); W.killAll(); W.clearNear(W.at(0, -1, -1), 6);
         const dummy = W.actor('dummy', W.at(0.25, 0, -3.1), 'dummy');
         W.equip('right', 'wf_probe_whip');
         W.fakeXR = true; W.st = 0; W.log.tip.length = 0; W.log.crack.length = 0;
@@ -157,18 +168,10 @@ H.run('weapon-flex', async () => {
         const off = g.events.on?.('spell:cast', (pl) => { if (pl.extra?.crk) casts.push(1); });
         // rest (whip hangs and lies on the ground) -> backswing up/back -> forward flick at ~4 m/s -> stop
         const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, k)));
-        const P0 = [0.25, -0.35, -0.3], P1 = [0.25, 0.35, 0.15], P2 = [0.25, -0.05, -0.55];
-        W.scripts.right = (tt) => {
-          let p = P0;
-          if (tt > 0.8 && tt <= 1.15) p = lerp(P0, P1, (tt - 0.8) / 0.35);
-          else if (tt > 1.15 && tt <= 1.75) p = P1;
-          else if (tt > 1.75 && tt <= 1.95) p = lerp(P1, P2, (tt - 1.75) / 0.2);
-          else if (tt > 1.95) p = P2;
-          return { p, d: [0, 0.2, -1], trig: false };
-        };
-        for (let i = 0; i < 200; i++) { W.step(1); const f = W.ctx('right').state.flex; if (f) maxV = Math.max(maxV, f.tipSpeed); if (i === 118) W.shotWhip = true; }
+        W.scripts.right = (tt) => ({ p: W.flick(tt), d: [0, 0.2, -1], trig: false });
+        const trace = []; for (let i = 0; i < 260; i++) { W.step(1); const f = W.ctx('right').state.flex; if (f) { maxV = Math.max(maxV, f.tipSpeed); if (i === 41) W.pos0 = { pos: Array.from(f.st.pos), prev: Array.from(f.st.prev || []), keys: Object.keys(f.st) }; if (i > 40 && i < 110) trace.push([f.st.ax, f.st.ay, f.st.az, f.tipSpeed, f.st.time, f.st.steps].map((v) => +v.toFixed(3))); } if (i === 118) W.shotWhip = true; }
         const f = W.ctx('right').state.flex;
-        const out = { maxV, crack: W.log.crack.slice(), casts: casts.length, tip: W.log.tip.slice(0, 3), dmg: W.dmg.filter((d) => d.t === 'dummy').length,
+        const out = { pos0: maxV > 28 ? null : W.pos0, env: f ? { caps: f.env.nCaps, boxes: f.env.nBoxes, who: f.meta.c.map((c) => c === g.player ? 'PLAYER' : (c.type || c.kind)), owner: typeof W.ctx('right').owner } : null, trace: maxV > 28 ? null : trace, gy: g.terrain.heightAt(W.home.x, W.home.z), maxV, crack: W.log.crack.slice(), casts: casts.length, tip: W.log.tip.slice(0, 3), dmg: W.dmg.filter((d) => d.t === 'dummy').length,
           len: f ? L_len(f) : 0, finite: f ? f.st.pos.every(Number.isFinite) : false };
         function L_len(f) { let l = 0; const P = f.st.pos; for (let i = 0; i < f.st.n - 1; i++) l += Math.hypot(P[i * 3 + 3] - P[i * 3], P[i * 3 + 4] - P[i * 3 + 1], P[i * 3 + 5] - P[i * 3 + 2]); return l; }
         if (typeof off === 'function') off();
@@ -188,9 +191,8 @@ H.run('weapon-flex', async () => {
           const W = window.__wf; W.reset(); W.equip('right', 'wf_probe_whip'); W.fakeXR = true; W.st = 0;
           W.G.look(-0.5, -0.1);
           const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, k)));
-          const P0 = [0.25, -0.35, -0.3], P1 = [0.25, 0.35, 0.15], P2 = [0.25, -0.05, -0.55];
-          W.scripts.right = (tt) => ({ p: tt < 0.8 ? P0 : tt < 1.15 ? lerp(P0, P1, (tt - 0.8) / 0.35) : tt < 1.75 ? P1 : lerp(P1, P2, (tt - 1.75) / 0.2), d: [0, 0.2, -1] });
-          W.step(112);
+          W.scripts.right = (tt) => ({ p: W.flick(tt), d: [0, 0.2, -1] });
+          W.step(96);
         });
         await shot('whip-flight');
         await t.eval(() => { const W = window.__wf; W.scripts.right = null; W.fakeXR = false; });
@@ -247,7 +249,7 @@ H.run('weapon-flex', async () => {
         // pinned nodes stay on the limb while the golem stands; then pull
         let pinErr = 0;
         if (f.wrap) { W.step(10); const n = f.st.n, w = f.wrap; if (w) { for (let j = n - 3; j < n; j++) pinErr = Math.max(pinErr, new T.Vector3(f.st.pos[j * 3], f.st.pos[j * 3 + 1], f.st.pos[j * 3 + 2]).distanceTo(w.point)); } }
-        if (SHOTS) { W.G.look(0.15, -0.25); W.render(); W.shotChainWrap = true; }
+        if (W.SHOTS) { W.G.look(0.15, -0.25); W.render(); W.shotChainWrap = true; }
         const g0 = golem.position.clone(), toP = g.player.position.clone().sub(g0).setY(0).normalize();
         pullT = W.st;
         W.secs(0.5);
@@ -300,11 +302,11 @@ H.run('weapon-flex', async () => {
       const r = await t.eval(() => {
         const W = window.__wf, g = W.g, T = W.T;
         W.reset(); W.killAll();
-        // light crate 7 m ahead at chest height on a static pedestal
+        // light crate 7 m ahead on the ground
         const c = W.at(0.2, 0, -7); const gy = g.terrain.heightAt(c.x, c.z);
         W.clearNear(c, 2.5);
-        g.pieces.spawnBox({ size: new T.Vector3(0.6, 0.9, 0.6), pos: new T.Vector3(c.x, gy + 0.45, c.z), material: 'stone', static: true });
-        const crate = g.pieces.spawnBox({ size: new T.Vector3(0.45, 0.45, 0.45), pos: new T.Vector3(c.x, gy + 1.13, c.z), material: 'wood', static: false });
+        // (on the ground: on a pedestal the harpoon's hit knocks it down behind the pedestal, which then blocks the reel)
+        const crate = g.pieces.spawnBox({ size: new T.Vector3(0.45, 0.45, 0.45), pos: new T.Vector3(c.x, gy + 0.23, c.z), material: 'wood', static: false });
         W.secs(0.5);
         W.equip('right', 'wf_probe_harpoon');
         W.fakeXR = true; W.st = 0; W.log.yank.length = 0;
@@ -390,7 +392,7 @@ H.run('weapon-flex', async () => {
         const ctx = W.ctx('right');
         const im = L.imbue.get(ctx);
         const a = { absorbed: W.log.absorbed, alive: p.alive, el: im && im.el, n: im && im.n, hpLoss: hp0 - g.player.hp, exploded };
-        if (SHOTS) { W.G.look(-0.35, -0.2); W.render(); }
+        if (W.SHOTS) { W.G.look(-0.35, -0.2); W.render(); }
         return a;
       });
       console.log('absorb', JSON.stringify(r));

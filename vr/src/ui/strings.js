@@ -209,6 +209,27 @@ export const SKY_MOODS = [
   { id: 'ember', label: '残照' }, { id: 'crimson', label: '紅' }, { id: 'night', label: '夜' },
 ];
 
+/** World layouts (maps, sandbox design 2.1): display names, card text, the reset screen's confirmations and results. */
+export const MAP_NAMES = { village: 'はじまりの村', arena: '闘技場' };
+export const MAP_NOTES = {
+  village: '川と丘のある村。家や塔を壊せる',
+  arena: '闘技場 ― 建物のない砂の円形闘技場。地面は深くえぐれ、石壁は崩せる',
+};
+/** Reset (sandbox design 2.6.2): the screen itself is built on worldgen.resetWorld by the spawn-book UI. */
+export const RESET_TEXT = {
+  title: 'リセット',
+  terrain: '地形だけ元に戻す', terrainNote: '地面のえぐれ・盛り上がり・焦げ跡を元に戻します（建物はそのまま）',
+  structures: '建物だけ建て直す', structuresNote: '壊れた建物を建て直し、がれきを片づけます（建物の足元の地面だけ整えます）',
+  all: 'すべて元に戻す', allNote: '地形・建物・がれきをすべて元に戻します',
+  near: '自分のまわりだけ', nearNote: '範囲（地形と建物）',
+  spawned: '置いたものも消す', actors: '敵・味方も消す',
+  kept: '残るもの：自分の位置・装備・時刻',
+  askTerrain: '地形を元に戻しますか？', askStructures: '建物を建て直しますか？', askAll: '世界をすべて元に戻しますか？', askNear: 'まわり{r} mを元に戻しますか？',
+  done: '元に戻しました（建物 {s} 棟・地面 {c} マス）',
+  scoredWarn: 'この挑戦は記録に残らなくなります',
+  assisted: '記録なし（リセット使用）',
+};
+
 /** Room-code alphabet: A-Z 0-9 without the ambiguous I O 0 1. */
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 

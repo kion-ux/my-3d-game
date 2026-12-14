@@ -5,6 +5,7 @@
 // Layout code: trig allowed, positions quantised by worldPlan (1/256 m). The rng is per POI (seed, POI index): layouts may
 // jitter decoration angles, nothing else depends on it. Footprint radii (rowRadius) feed the spacing / streaming rules.
 import { BLUEPRINTS } from './blueprints/index.js';
+import { arenaRows } from './layouts/arena.js';
 
 const TAU = Math.PI * 2;
 /** Point at polar (R, a) of the local frame: a = 0 -> local +Z, a = 90 deg -> local +X. */
@@ -34,15 +35,10 @@ export const PREFABS = {
     ['wall', 4, -10.5, 0, { len: 4, h: 1.5 }, 0],
     ['wall', -4, -10.5, 0, { len: 4, h: 1.5 }, 0],
   ],
-  // 黄昏の闘技場: 8 low walls on a broken ring R 24 (gaps every 45 deg incl. the hub side), 4 lamps outside it at R 27,
-  // 2 signs beside the duel marks (0, +-10).
-  arena: () => {
-    const rows = [];
-    for (let k = 0; k < 8; k++) { const a = k * 45 + 22.5, [x, z] = polar(24, a); rows.push(['wall', x, z, (a * Math.PI) / 180, { len: 6, h: 2.2 }, 0]); }
-    for (let k = 0; k < 4; k++) { const a = k * 90 + 45, [x, z] = polar(27, a); rows.push(['lamp', x, z, (a * Math.PI) / 180 + Math.PI, {}, 0]); }
-    rows.push(['sign', 2.2, 10, 0, {}, 0], ['sign', -2.2, -10, Math.PI, {}, 0]);
-    return rows;
-  },
+  // 黄昏の闘技場: 8 arcs of the colosseum's podium wall on a broken ring R 24.6 (gaps every 45 deg incl. the hub side),
+  // 4 lamps outside it at R 27, 2 signs beside the duel marks (0, +-10). Shared with the classic 'arena' map
+  // (layouts/arena.js arenaRows: 'poi' = this reduced set, 'full' = the whole colosseum).
+  arena: () => arenaRows('poi'),
   // 祠: a ruined altar, a brazier in front of it (the player arrives at (0, 8)), 4 lamps, 4 short walls on the diagonals.
   shrine: () => [
     ['ruins', 0, -4, 0, {}, 0],

@@ -11,10 +11,20 @@
 //   spawnPoints { player, duel[2], pveEnemy[], online[], title }  arenaCenter  titleView { pos, yaw }
 // Additions: instances (stored blueprint instances), anchors { name: Vector3 }, info (river / bridge / fields),
 //   stats { pieces, hulls, loose, buildMs, resetMs, byName }, blueprintNames, events 'world:built' / 'world:reset'.
+// World layouts (sandbox design 2.1, docs/CONTRACTS.md "World layouts and reset"): build(seed) builds the layout named by
+//   `layout` ('village' = the island village below, 'arena' = the colosseum of ./layouts/arena.js, mods: registerLayout);
+//   setLayout(id) -> changed, switchLayout(id) (rebuild now + respawn the player), builtLayout, layoutDef, layoutInfo
+//   { buildings, water, floorY, maxDig }, layoutPoints { player, duel, pveEnemy, online, gates, center, floorR, dojo }.
+// Reset (sandbox design 2.6): resetWorld({ terrain, structures, debris, spawned, actors, center, r }) -> { ms, cells,
+//   structures, pieces, actors }; resetTerrain(center, r), resetStructures(center, r); reset() / rebuildNear(pos, r)
+//   keep their meaning (everything / local repair incl. spawned things).
 import * as THREE from 'three';
 import { clamp01, lerp, smoothstep, fbm2, makeRng, DEG, TAU } from '../core/math.js';
+import { WORLD } from '../core/config.js';
 import { SOIL } from './Terrain.js';
 import { BLUEPRINTS, Builder, DETAIL } from './blueprints/index.js';
+import { LAYOUTS, registerLayout } from './layouts/index.js';
+import './layouts/arena.js';
 
 const PLAZA_Y = 0.8;        // village level (m)
 const BANK_Y = 0.6;         // river bank level
@@ -47,22 +57,83 @@ export class WorldGen {
     this.spawnPoints = { player: point(3.5, PLAZA_Y, 9.5, 0), duel: [point(-10, PLAZA_Y, 0, -Math.PI / 2), point(10, PLAZA_Y, 0, Math.PI / 2)], pveEnemy: [], online: [], title: null };
     this._base = null;                   // pristine grass / soil / wet (terrain.restore only restores heights)
     this._spawnSeq = 0;
+    this._villageTitle = this.titleView;
+    // layout: 'village' unless the URL asks for another map for a non-title mode (debug / tests: ?map=arena&mode=sandbox)
+    this.layout = 'village';
+    this.builtLayout = null;
+    this.layoutDef = null;
+    this.layoutInfo = null;
+    this.layoutPoints = null;
+    const q = game?.params?.get?.('map'), m = game?.params?.get?.('mode');
+    if (q && m && m !== 'title') this.setLayout(q);
   }
 
   init() {}
 
-  // ================================================================== build
-  async build(seed) {
-    const g = this.game, t = g.terrain, t0 = now();
-    if (this._base) this._clear();                          // re-entrant: a second build replaces the world
-    this.seed = seed >>> 0;
-    this.detail = DETAIL[g.qualityName] ?? 1;
-    const map = genMap(this.seed, t.N, t.half);
+  // ================================================================== layouts
+  /**
+   * Select the layout the next build() makes. Unknown id -> 'village' (+ warning); layouts other than 'village' need the
+   * classic world profile (the open world reaches its colosseum as a POI). Returns true when the selection changed.
+   */
+  setLayout(id) {
+    let want = typeof id === 'string' && LAYOUTS.has(id) ? id : null;
+    if (!want) { if (id && id !== 'village') console.warn(`[worldgen] unknown layout "${id}": village`); want = 'village'; }
+    if (want !== 'village' && WORLD.profile !== 'classic') { console.warn(`[worldgen] layout "${want}" needs the classic world profile`); want = 'village'; }
+    if (want === this.layout) return false;
+    this.layout = want;
+    return true;
+  }
+
+  /**
+   * Switch the map now (offline; debug entry __game.worldgen.setLayout, mod tools): select, rebuild with the current
+   * seed, clear actors / projectiles, respawn the player at the new map's spawn. Mode starts use modes.start(id, { map }).
+   * Returns true when a different map was built.
+   */
+  switchLayout(id) {
+    const g = this.game;
+    this.setLayout(id);
+    if (this.builtLayout === this.layout) return false;
+    const safe = (fn) => { try { fn(); } catch (e) { g.reportError?.('worldgen.switchLayout', e); } };
+    safe(() => g.actors?.clear?.());
+    safe(() => g.projectiles?.clear?.());
+    safe(() => g.worldFX?.clear?.());
+    this._build(this.seed);
+    const m = g.modes && !g.modes.__null ? g.modes : null;
+    if (m) safe(() => { m.worldDirty = false; m._points = null; const sp = m.points().player; m.teleportPlayer(sp.pos, sp.yaw || 0, true); });
+    return true;
+  }
+
+  /** A layout this world can build now (registered; other than the village only in the classic profile). */
+  hasLayout(id) { return LAYOUTS.has(id) && (id === 'village' || WORLD.profile === 'classic'); }
+
+  /** The registered definition of the selected layout. */
+  _layoutDef() { return LAYOUTS.get(this.layout) || LAYOUTS.get('village'); }
+
+  /** Village layout (registered below): plan, pads and paint of the island village. */
+  _populateVillage(map) {
+    const t = this.game.terrain;
+    this.titleView = this._villageTitle;
     this._layout(map);
     // --- terrain pads under the structures, then soil / grass
     // pads of every planned instance, including props this tier skips: identical terrain on every tier
     for (const inst of this._plan) this._padMap(map, inst);
     paintMap(map, this._plan, this.info, t.waterLevel);
+  }
+
+  // ================================================================== build
+  async build(seed) { return this._build(seed); }
+
+  /** Synchronous body of build() (mode starts rebuild behind the veil in the same frame). */
+  _build(seed) {
+    const g = this.game, t = g.terrain, t0 = now();
+    if (this._base) this._clear();                          // re-entrant: a second build replaces the world
+    this.seed = seed >>> 0;
+    this.detail = DETAIL[g.qualityName] ?? 1;
+    const L = this._layoutDef();
+    this.layout = L.id; this.layoutDef = L; this.layoutInfo = L.info;
+    for (const k in this.info) delete this.info[k];
+    const map = L.genMap(this.seed, t.N, t.half);
+    L.populate(this, map);
     let i = 0;
     t.generate((x, z, out) => { out.h = map.H[i]; out.soil = map.S[i]; out.grass = map.G[i]; i++; });
     // smooth wetness ramp at the shores (the default hard threshold draws saw-teeth) and golden wheat
@@ -74,6 +145,7 @@ export class WorldGen {
     t.markDirty(0, 0, t.N - 1, t.N - 1, false);
     this._base = { grass: t.grass.slice(), soil: t.soil.slice(), wet: t.wet.slice() };
     this.map = map;
+    this.builtLayout = L.id;
     // --- structures
     for (const inst of this.instances) if (inst.y === undefined) inst.y = t.heightAt(inst.x, inst.z);
     this._spawnAll();
@@ -268,6 +340,40 @@ export class WorldGen {
 
   /** Spawn points on the final terrain. Every point is a Vector3 with an extra .yaw (radians). */
   _placePoints() {
+    const g = this.game;
+    if (this.layoutDef && this.layoutDef.id !== 'village') this._layoutPoints(this.layoutDef);
+    else this._villagePoints();
+    // default spawn until a mode says otherwise: the scenic title viewpoint, or the plaza when a mode is requested
+    const sp = this.spawnPoints, p = g.player;
+    if (p?.spawnPoint) {
+      const mode = g.params?.get?.('mode') || 'title';
+      const s = mode === 'title' ? sp.title : sp.player;
+      // the yaw is left to the mode (it re-spawns the player in the same frame; Player.teleport would add both yaws)
+      p.spawnPoint.copy(s); p.spawnYaw = g.modes && !g.modes.__null ? 0 : s.yaw;
+    }
+  }
+
+  /** Spawn data of a registered layout (LayoutPoints, see ./layouts/index.js) into spawnPoints / arenaCenter / titleView. */
+  _layoutPoints(L) {
+    const t = this.game.terrain, sp = this.spawnPoints;
+    const P = (x, z, yaw = 0) => point(x, t.heightAt(x, z), z, yaw);
+    let lp = null;
+    try { lp = L.points(this, P); } catch (e) { this.game.reportError?.(`worldgen layout ${L.id} points`, e); }
+    lp = lp || {};
+    const c = lp.center || P(0, 0);
+    this.arenaCenter.set(c.x, t.heightAt(c.x, c.z), c.z);
+    sp.player = lp.player || P(c.x, c.z + 8, 0);
+    sp.duel = lp.duel && lp.duel.length >= 2 ? lp.duel : [P(c.x - 10, c.z, -Math.PI / 2), P(c.x + 10, c.z, Math.PI / 2)];
+    sp.pveEnemy = lp.pveEnemy || [];
+    sp.online = lp.online || [];
+    sp.title = lp.title || point(sp.player.x, sp.player.y, sp.player.z, sp.player.yaw);
+    this.titleView = { pos: new THREE.Vector3(sp.title.x, sp.title.y, sp.title.z), yaw: sp.title.yaw };
+    for (const k in this.anchors) this.anchors[k].y = t.heightAt(this.anchors[k].x, this.anchors[k].z);
+    this.layoutPoints = { ...lp, center: this.arenaCenter, floorR: lp.floorR ?? 24, gates: lp.gates || [], dojo: lp.dojo || null, player: sp.player, duel: sp.duel, pveEnemy: sp.pveEnemy, online: sp.online, title: sp.title };
+  }
+
+  /** Spawn data of the village. */
+  _villagePoints() {
     const g = this.game, t = g.terrain, sp = this.spawnPoints;
     const P = (x, z, yaw) => point(x, t.heightAt(x, z), z, yaw ?? facing(x, z) + Math.PI);   // default: look at the plaza
     this.arenaCenter.set(0, t.heightAt(0, 0), 0);
@@ -279,14 +385,8 @@ export class WorldGen {
     tv.pos.y = t.heightAt(tv.pos.x, tv.pos.z);
     sp.title = point(tv.pos.x, tv.pos.y, tv.pos.z, tv.yaw);
     for (const k in this.anchors) this.anchors[k].y = t.heightAt(this.anchors[k].x, this.anchors[k].z);
-    // default spawn until a mode says otherwise: the scenic title viewpoint, or the plaza when a mode is requested
-    const p = g.player;
-    if (p?.spawnPoint) {
-      const mode = g.params?.get?.('mode') || 'title';
-      const s = mode === 'title' ? sp.title : sp.player;
-      // the yaw is left to the mode (it re-spawns the player in the same frame; Player.teleport would add both yaws)
-      p.spawnPoint.copy(s); p.spawnYaw = g.modes && !g.modes.__null ? 0 : s.yaw;
-    }
+    void g;
+    this.layoutPoints = { player: sp.player, duel: sp.duel, pveEnemy: sp.pveEnemy, online: sp.online, gates: [], center: this.arenaCenter, floorR: 10.5, dojo: null, title: sp.title };
   }
 
   /** Nudge a point toward the plaza until it is dry, not steep and not inside a structure footprint. */
@@ -343,57 +443,202 @@ export class WorldGen {
     this.extras.length = 0;
   }
 
-  /** Restore the whole world: terrain (heights + grass / soil / wet), fire, ice, every stored structure. */
-  reset() {
-    const g = this.game, t = g.terrain, t0 = now();
-    this._clear();
-    if (this._base && t) {
-      t.grass.set(this._base.grass); t.soil.set(this._base.soil); t.wet.set(this._base.wet);
+  /**
+   * Restore the world (sandbox design 2.6.1). opts: { terrain = true, structures = true, debris = true, spawned = false,
+   * actors = false, center = null (Vector3: regional reset), r = 16 }.
+   *   terrain     heights, grass / soil / wet, scorch, frozen (full: all cells; regional: disc r + 3)
+   *   structures  rebuild the layout's stored instances (regional: anchor within r), dropping their old pieces
+   *   debris      remove loose (dynamic) pieces (regional: within r + 2)
+   *   spawned     also remove things placed in the sandbox (spawnBlueprint extras, game.sandbox objects / pick-ups)
+   *   actors      also remove actors (game.sandbox.clear('actors'), else every actor)
+   *   user        a reset the player asked for (the 「リセット」 screen): a scored mode's run becomes assisted (記録なし)
+   * Kept always: pieces held by a hand, combatant bodies, the player's state (moved only when a rebuilt piece or the
+   * restored ground would hold it), time of day, the mode. Static pieces that lose / gain their ground through a terrain
+   * restore are released by Pieces' terrain listener. Emits 'world:reset' { worldgen, opts }.
+   * Returns { ms, cells, structures, pieces, actors }.
+   */
+  resetWorld(opts = {}) {
+    const o = Object.assign({ terrain: true, structures: true, debris: true, spawned: false, actors: false, center: null, r: 16 }, opts);
+    const g = this.game, t = g.terrain, base = this._base, t0 = now();
+    const res = { ms: 0, cells: 0, structures: 0, pieces: 0, actors: 0 };
+    if (!t || !base) return res;
+    const P = g.pieces && !g.pieces.__null && Array.isArray(g.pieces.list) ? g.pieces : null;
+    const full = !o.center, c = o.center, r = Math.max(0, +o.r || 0), R = r + 3;
+    const safe = (what, fn) => { try { fn(); } catch (e) { g.reportError?.(`worldgen.resetWorld ${what}`, e); } };
+    const sbx = g.sandbox && !g.sandbox.__null ? g.sandbox : null;
+    // everything at once (the old reset): the fast path that drops every piece
+    if (full && o.terrain && o.structures && o.debris && o.spawned) {
+      const before = P ? P.list.length : 0;
+      this._clear();
+      t.grass.set(base.grass); t.soil.set(base.soil); t.wet.set(base.wet);
       t.restore();                                          // heights, scorch, frozen + full refresh (grass rebuilds)
+      t.editDepth?.fill?.(0);
+      for (const inst of this.instances) inst.structure = null;
+      this._spawnAll();
+      res.cells = t.h.length; res.structures = this.instances.length; res.pieces = before;
+    } else {
+      const touchPieces = o.structures || o.debris || o.spawned;
+      if (touchPieces) safe('telekinesis', () => g.telekinesis?.releaseAll?.());
+      if (o.terrain || o.structures) {
+        if (full) { safe('water', () => g.water?.clear?.()); safe('fire', () => g.fire?.clear?.()); }
+        else safe('fire / ice', () => { g.fire?.extinguish?.(c, R); g.water?.melt?.(c, R); });
+      }
+      // --- terrain
+      if (o.terrain) res.cells = this._restoreTerrain(c, R);
+      // --- pieces: structures to rebuild, loose debris, spawned things
+      if (P) {
+        const redo = !o.structures ? [] : full ? this.instances.slice() : this.instances.filter((inst) => Math.hypot(inst.x - c.x, inst.z - c.z) <= r);
+        const dead = new Set(), layoutS = new Set();
+        for (const inst of redo) if (inst.structure) dead.add(inst.structure);
+        for (const inst of this.instances) if (inst.structure) layoutS.add(inst.structure);
+        const spawnedS = (s) => !!(s && ((s.wg && s.wg.extra) || (sbx && typeof sbx.ownsStructure === 'function' && sbx.ownsStructure(s.id))));
+        const near = (p, d) => full || Math.hypot(p.position.x - c.x, p.position.z - c.z) <= d;
+        const gone = new Set();
+        const list = P.list.slice();
+        for (const p of list) {
+          if (!p.alive || p.combatant || p.heldBy) continue;
+          const s = p.structure, mine = spawnedS(s);
+          let kill = false;
+          if (mine) kill = o.spawned && near(p, r + 2);
+          else if (p.static && s && layoutS.has(s) && !p.rubble) kill = dead.has(s);
+          else kill = o.debris && near(p, r + 2);           // dynamic debris, settled rubble
+          if (kill) { if (mine && s) gone.add(s); P.remove(p); res.pieces++; }
+        }
+        for (const s of dead) P.structures?.delete?.(s);
+        for (const s of gone) if (!s.pieces || s.pieces.size === 0) P.structures?.delete?.(s);
+        if (gone.size) this.extras = this.extras.filter((inst) => !gone.has(inst.structure) || (inst.structure.pieces && inst.structure.pieces.size > 0));
+        for (const inst of redo) this._spawn(inst);
+        res.structures = redo.length;
+        if (redo.length) safe('player', () => this._keepPlayerOut(redo));
+      }
+      if (o.terrain) safe('lift', () => this._liftAboveGround(c, R));
     }
-    this.extras.length = 0;
-    for (const inst of this.instances) inst.structure = null;
-    this._spawnAll();
-    this.stats.resetMs = now() - t0;
-    g.events?.emit?.('world:reset', { worldgen: this });
-    return this.stats.resetMs;
+    // --- sandbox things / actors (game.sandbox when it exists)
+    if (o.spawned && sbx) safe('sandbox', () => { sbx.clear?.('objects'); sbx.clear?.('pickups'); });
+    if (o.actors) {
+      const A = g.actors && !g.actors.__null ? g.actors : null;
+      const n0 = A && Array.isArray(A.list) ? A.list.length : 0;
+      safe('actors', () => { if (sbx && typeof sbx.clear === 'function') sbx.clear('actors'); else A?.clear?.(); });
+      res.actors = Math.max(0, n0 - (A && Array.isArray(A.list) ? A.list.length : 0));
+    }
+    if (full && o.spawned) this.extras.length = 0;
+    if (o.user) { const m = g.modes && !g.modes.__null ? g.modes.current : null; if (m && m.scored) m.assisted = true; }
+    res.ms = now() - t0;
+    this.stats.resetMs = res.ms;
+    this.lastReset = res;
+    g.events?.emit?.('world:reset', { worldgen: this, opts: o, result: res });
+    return res;
   }
+
+  /** Terrain only (heights, grass / soil / wet, scorch, frozen): everything, or the disc r + 3 around center. */
+  resetTerrain(center = null, r = 16) { return this.resetWorld({ terrain: true, structures: false, debris: false, center, r }); }
+
+  /** Structures only (rebuild + clear debris; the ground keeps its craters): everything, or the instances within r. */
+  resetStructures(center = null, r = 16) { return this.resetWorld({ terrain: false, structures: true, debris: true, center, r }); }
+
+  /** Restore the whole world: terrain, fire, ice, every stored structure, sandbox spawns. Returns the ms it took. */
+  reset() { return this.resetWorld({ spawned: true }).ms; }
 
   /**
    * Local repair (duel round reset): restore the terrain within r of pos, remove debris there and rebuild every
    * stored structure whose anchor lies within r. Returns the number of rebuilt structures.
    */
-  rebuildNear(pos, r) {
-    const g = this.game, t = g.terrain, P = g.pieces, base = this._base;
-    if (!t || !base) return 0;
-    const R = r + 3;
-    try { g.fire?.extinguish?.(pos, R); g.water?.melt?.(pos, R); } catch (e) { g.reportError?.('worldgen.rebuildNear', e); }
-    // terrain
-    const N = t.N, x0 = Math.max(0, Math.floor(t.ix(pos.x - R))), x1 = Math.min(N - 1, Math.ceil(t.ix(pos.x + R)));
-    const z0 = Math.max(0, Math.floor(t.iz(pos.z - R))), z1 = Math.min(N - 1, Math.ceil(t.iz(pos.z + R)));
+  rebuildNear(pos, r) { return this.resetWorld({ center: pos, r, spawned: true }).structures; }
+
+  /** Copy the pristine terrain back (null center = all cells, else the disc of radius R). Returns the cell count. */
+  _restoreTerrain(c, R) {
+    const t = this.game.terrain, base = this._base, ed = t.editDepth;
+    if (!c) {
+      t.grass.set(base.grass); t.soil.set(base.soil); t.wet.set(base.wet);
+      t.restore();
+      ed?.fill?.(0);
+      return t.h.length;
+    }
+    const N = t.N, x0 = Math.max(0, Math.floor(t.ix(c.x - R))), x1 = Math.min(N - 1, Math.ceil(t.ix(c.x + R)));
+    const z0 = Math.max(0, Math.floor(t.iz(c.z - R))), z1 = Math.min(N - 1, Math.ceil(t.iz(c.z + R)));
+    let n = 0;
     for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
-      if (Math.hypot(t.xOf(ix) - pos.x, t.zOf(iz) - pos.z) > R) continue;
+      const dx = t.xOf(ix) - c.x, dz = t.zOf(iz) - c.z;
+      if (dx * dx + dz * dz > R * R) continue;
       const i = iz * N + ix;
       t.h[i] = t.base[i]; t.grass[i] = base.grass[i]; t.soil[i] = base.soil[i]; t.wet[i] = base.wet[i];
       t.scorch[i] = 0; t.frozen[i] = 0;
+      if (ed) ed[i] = 0;
+      n++;
     }
     if (x1 >= x0 && z1 >= z0) t.markDirty(x0, z0, x1, z1, true);
-    if (!P || P.__null || !Array.isArray(P.list)) return 0;
-    // structures to rebuild + everything loose in the area (debris, rubble, sandbox spawns)
-    const redo = this.instances.filter((inst) => Math.hypot(inst.x - pos.x, inst.z - pos.z) <= r);
-    const dead = new Set(redo.map((inst) => inst.structure));
-    const kept = new Set(this.instances.filter((inst) => !dead.has(inst.structure)).map((inst) => inst.structure));
-    for (const p of P.list.slice()) {
-      if (!p.alive || p.combatant || p.heldBy) continue;
-      const mine = p.static && p.structure && dead.has(p.structure);
-      const loose = !(p.static && p.structure && kept.has(p.structure)) && Math.hypot(p.position.x - pos.x, p.position.z - pos.z) <= r + 2;
-      if (mine || loose) P.remove(p);
+    return n;
+  }
+
+  /** After a terrain restore: loose pieces, actors and the player below the restored ground come up onto it. */
+  _liftAboveGround(c, R) {
+    const g = this.game, t = g.terrain, P = g.pieces;
+    const inside = (p) => !c || Math.hypot(p.x - c.x, p.z - c.z) <= R + 1;
+    if (P && Array.isArray(P.dyn)) {
+      for (const p of P.dyn) {
+        if (!p.alive || p.heldBy || p.combatant || !p.body || !inside(p.position)) continue;
+        const h = t.heightAt(p.position.x, p.position.z), half = (p.radius || 0.3) * 0.5;
+        if (p.position.y - half < h) {
+          const v = p.body.translation();
+          p.body.setTranslation({ x: v.x, y: h + half + 0.05, z: v.z }, true);
+        }
+      }
     }
-    for (const s of dead) if (s) P.structures?.delete?.(s);
-    for (const inst of redo) this._spawn(inst);
-    return redo.length;
+    const A = g.actors && !g.actors.__null ? g.actors.list : null;
+    if (Array.isArray(A)) for (const a of A) {
+      if (!a || !a.alive || !a.position || !inside(a.position)) continue;
+      const h = t.heightAt(a.position.x, a.position.z);
+      if (a.position.y < h - 0.02) { a.position.y = h + 0.05; a._placeBody?.(true); }
+    }
+    const pl = g.player;
+    if (pl && pl.position && inside(pl.position)) {
+      const h = t.heightAt(pl.position.x, pl.position.z);
+      if (pl.position.y < h - 0.02) this._movePlayer(pl.position.x, h + 0.05, pl.position.z);
+    }
+  }
+
+  /** Rule 6 of the reset: a player standing inside a rebuilt piece is moved to the nearest free spot (8 directions, 1 m steps, 12 m). */
+  _keepPlayerOut(redo) {
+    const g = this.game, pl = g.player, t = g.terrain, P = g.pieces;
+    if (!pl || !pl.position || !P || typeof P.forEachInSphere !== 'function') return false;
+    const rad = (pl.radius ?? 0.28) + 0.3, hgt = pl.height ?? 1.7;
+    const rebuilt = new Set();
+    for (const inst of redo) if (inst.structure) rebuilt.add(inst.structure);
+    const blocked = (x, y, z, any) => {
+      let hit = false;
+      _rv.set(x, y + hgt * 0.5, z);
+      P.forEachInSphere(_rv, hgt * 0.5 + rad + 1.5, (p) => {
+        if (hit || !p.alive || !p.static || (!any && !rebuilt.has(p.structure))) return;
+        const a = p.aabb;
+        if (a[0] < x + rad && a[3] > x - rad && a[2] < z + rad && a[5] > z - rad && a[1] < y + hgt && a[4] > y + 0.15) hit = true;
+      });
+      return hit;
+    };
+    const p0 = pl.position;
+    if (!blocked(p0.x, p0.y, p0.z, false)) return false;
+    for (let d = 1; d <= 12; d++) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4, x = p0.x + Math.sin(a) * d, z = p0.z + Math.cos(a) * d;
+        if (!t.inside(x, z) || t.isWater(x, z)) continue;
+        const y = t.heightAt(x, z);
+        if (!blocked(x, y, z, true)) { this._movePlayer(x, y + 0.05, z); return true; }
+      }
+    }
+    return false;
+  }
+
+  /** Move the player (and the rig with it) without teleport semantics: no yaw change, no veil. */
+  _movePlayer(x, y, z) {
+    const g = this.game, p = g.player, rig = g.rig;
+    const dx = x - p.position.x, dy = y - p.position.y, dz = z - p.position.z;
+    p.position.set(x, y, z);
+    p.velocity?.set?.(0, 0, 0);
+    if (rig?.dolly) { rig.dolly.position.x += dx; rig.dolly.position.y += dy; rig.dolly.position.z += dz; rig.dolly.updateMatrixWorld(true); }
+    p._placeBody?.(true);
   }
 }
+
+const _rv = new THREE.Vector3();
 
 // ====================================================================== helpers (pure functions on the grid)
 
@@ -563,3 +808,17 @@ function paintMap(map, instances, info, wl) {
     }
   }
 }
+
+// ====================================================================== the village layout (the island above)
+registerLayout({
+  id: 'village',
+  name: 'はじまりの村',
+  glyph: '村',
+  genMap,
+  populate: (gen, map) => gen._populateVillage(map),
+  points: (gen) => gen.layoutPoints,          // WorldGen._villagePoints fills the village's spawn data itself
+  info: { buildings: true, water: true, floorY: PLAZA_Y, maxDig: 1.2 },
+});
+
+/** Pure village height map (exported for the layout regression test). */
+export { genMap as genVillageMap };

@@ -4,6 +4,7 @@ import { buildHouse, prepHouse, buildTower, buildWindmill, buildWell, buildStall
 import { buildTree, buildPine, buildBoulder, buildBush } from './nature.js';
 import { buildCrates, buildBarrel, buildFence, buildLamp, buildBench, buildWoodpile, buildHay, buildScarecrow, buildSign, buildCart } from './props.js';
 import { LANDMARKS } from './landmarks.js';
+import { ARENA_BLUEPRINTS } from './arena.js';
 
 export { Builder, DETAIL } from './kit.js';
 
@@ -37,4 +38,6 @@ export const BLUEPRINTS = {
   tent: LANDMARKS.tent,
   campfire: LANDMARKS.campfire,
   seal: LANDMARKS.seal,
+  // colosseum (arena.js): ring wall arc, gate, banner pole, dojo deck
+  ...ARENA_BLUEPRINTS,
 };

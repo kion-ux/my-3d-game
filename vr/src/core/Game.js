@@ -426,6 +426,12 @@ export class Game {
       press(code, down = true) { if (down) g.rig.flat.keys.add(code); else g.rig.flat.keys.delete(code); },
       mouse(button, down = true) { g.rig.flat.mouse[button] = down; },
       swing(dx, dy) { g.rig.flat.mdx += dx; g.rig.flat.mdy += dy; },
+      /** Map switch for tests / tools (sandbox SB1): setLayout(id) rebuilds now on that layout and respawns the player. */
+      worldgen: {
+        setLayout(id) { return g.worldgen?.switchLayout ? g.worldgen.switchLayout(id) : false; },
+        get layout() { return g.worldgen?.builtLayout ?? null; },
+        reset(opts) { return g.worldgen?.resetWorld ? g.worldgen.resetWorld(opts) : null; },
+      },
     };
   }
 }

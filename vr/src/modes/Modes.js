@@ -40,6 +40,8 @@ const _m = new THREE.Matrix4();
 const _mi = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const isVec = (p) => !!p && typeof p === 'object' && typeof p.x === 'number' && typeof p.z === 'number';
+/** Maps a mode may start on (mode class `static maps` overrides; '*' = every registered layout). Others: village only. */
+export const MODE_MAPS = { sandbox: '*' };
 
 export class Modes {
   constructor(game) {
@@ -163,7 +165,15 @@ export class Modes {
     // a result / setup panel of the previous mode must not survive into the next one
     safe(() => { const ui = live(g.ui); if (ui && Array.isArray(ui.stack) && ui.stack.length && ui.stack[ui.stack.length - 1].id === 'result') ui.hideMenu(); });
     safe(() => g.ui?.setObjective?.(''));
-    if (mode.freshWorld && this.worldDirty) this.resetWorld();
+    // map (world layout, sandbox design 2.1.1): rebuild behind the veil when the mode wants another map than the built one
+    const wg = live(g.worldgen), map = this.mapFor(mode);
+    if (wg && typeof wg.setLayout === 'function' && wg.builtLayout && (wg.setLayout(map) || wg.builtLayout !== wg.layout)) {
+      const t0 = performance.now();
+      try { if (typeof wg._build === 'function') wg._build(wg.seed); else wg.build(wg.seed); } catch (e) { g.reportError('modes.map', e); }
+      this.worldDirty = false;
+      this.lastResetMs = performance.now() - t0;
+      if (mode.id === 'sandbox' && g.settings && g.settings.sandboxMap !== wg.layout) { g.settings.sandboxMap = wg.layout; safe(() => g.saveSettings?.()); }
+    } else if (mode.freshWorld && this.worldDirty) this.resetWorld();
     this._points = null;
     safe(() => g.sky?.setMood?.(mode.skyMood, prev ? 2 : 0));
     if (mode.musicScene) safe(() => g.music?.setScene?.(mode.musicScene, { fade: 1.5 }));
@@ -204,6 +214,23 @@ export class Modes {
     }
     p.center.set(p.position.x, p.position.y + p.height * 0.62, p.position.z);
     this.hud.snap();
+  }
+
+  /**
+   * The map (world layout id) a mode starts on: the title and online play always use the village; otherwise
+   * opts.map, the debug URL parameter ?map=, the last sandbox map (settings.sandboxMap), the mode class's static `map`,
+   * 'village' - limited to the mode's allowed maps (static `maps` of the class or MODE_MAPS; '*' = every registered one).
+   */
+  mapFor(mode) {
+    const g = this.game, wg = live(g.worldgen);
+    const has = (id) => !!wg && typeof id === 'string' && (typeof wg.hasLayout !== 'function' || wg.hasLayout(id));
+    if (!mode || mode.id === 'title' || mode.id === 'online' || live(g.net)?.active) return 'village';
+    const C = mode.constructor, allowed = C.maps || MODE_MAPS[mode.id] || (C.map ? [C.map] : ['village']);
+    const ok = (id) => has(id) && (allowed === '*' || allowed.includes(id));
+    const url = g.params?.get?.('map');
+    for (const id of [mode.opts?.map, url, mode.id === 'sandbox' ? g.settings?.sandboxMap : null, C.map]) if (ok(id)) return id;
+    if (url && has(url)) return url;                       // debug: ?map= applies to any offline mode
+    return allowed === '*' ? 'village' : allowed[0] || 'village';
   }
 
   /** Restore the pristine world (structures, terrain, fire, water, grass). */
@@ -275,6 +302,7 @@ export class Modes {
   }
   /** @returns true when it is a new best. */
   setRecord(key, value, higherIsBetter = true) {
+    if (this.current && this.current.assisted) return false;   // a run that used 「リセット」 records nothing (記録なし)
     const old = this._memo[key];
     const better = old === undefined || (higherIsBetter ? value > old : value < old);
     if (better) this._memo[key] = value;

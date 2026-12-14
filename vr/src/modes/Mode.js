@@ -10,6 +10,12 @@ import { ENEMY_INFO, ELITE_INFO } from './waves.js';
 const _v = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+/** Modes that write records (a reset during them marks the run 記録なし). */
+const SCORED = /^(pve|duel|ch_.+)$/;
+/** Progress notes that carry records / medals (skipped for an assisted run). */
+const RECORD_NOTES = new Set(['challenge', 'challengeGold', 'waveClear']);
+/** First line of the result panel of an assisted run. */
+export const ASSISTED_LINE = '記録なし（リセット使用）';
 /** A system that exists and is not a null proxy (Game replaces broken systems by proxies). */
 export const live = (s) => (s && !s.__null ? s : null);
 
@@ -25,6 +31,10 @@ export class Mode {
     this.musicScene = 'explore'; // music scene applied on enter ('' = leave unchanged)
     this.freshWorld = true;      // reset the world on enter when the previous session changed it
     this.combo = false;          // "連鎖 ×N" float text for quick consecutive kills
+    // scored = the mode writes records (試練 / 迎撃 / 決闘; class `static scored` overrides); assisted = the player used
+    // 「リセット」 during this run: records, medals and wave notes are skipped and the result panel says 記録なし
+    this.scored = typeof this.constructor.scored === 'boolean' ? this.constructor.scored : SCORED.test(this.id);
+    this.assisted = false;
     // ---- runtime
     this.time = 0;               // game seconds since enter
     this.state = 'init';
@@ -147,7 +157,9 @@ export class Mode {
   sky(mood, seconds = 3) { try { this.game.sky?.setMood?.(mood, seconds); } catch (e) { /* sky optional */ } }
   haptic(intensity, ms) { const h = this.game.rig?.hands; h?.left?.haptic?.(intensity, ms); h?.right?.haptic?.(intensity, ms); }
   slowMo(seconds = 1, scale = 0.25) { try { this.game.slowMo?.(seconds, scale); } catch (e) { /* optional */ } }
-  note(name, data) { try { this.game.progress?.note?.(name, data); } catch (e) { /* progress optional */ } }
+  note(name, data) {
+    if (this.assisted && RECORD_NOTES.has(name)) return;
+    try { this.game.progress?.note?.(name, data); } catch (e) { /* progress optional */ } }
 
   // ================================================================== actors
   /** Living actors of a team. */
@@ -299,6 +311,7 @@ export class Mode {
   /** Result / choice panel (ui.showResult). Shown on the next tick so it survives the UI closing the previous panel. */
   showPanel({ title, subtitle = '', lines = [], buttons = null } = {}) {
     const m = this.modes;
+    if (this.assisted && this.scored) lines = [ASSISTED_LINE, ...lines];
     this._panel = {
       title, subtitle, lines,
       buttons: buttons || [

@@ -160,8 +160,9 @@ function bookScreen(ui, st) {
     right.push({ type: 'label', box: true, text: list.length ? T.pickCard : T.noEntriesCat, size: 26, align: 'center', color: 'rgba(244,236,220,0.6)' });
   } else {
     const o = optsFor(sbx, sel, cat.id), uses = sel.uses || [];
-    const sub2 = sel.desc || (counts[sel.id] ? `置いた数 ${counts[sel.id]}` : '');
+    const sub2 = counts[sel.id] ? `置いた数 ${counts[sel.id]}` : '';
     right.push({ type: 'button', id: 'sbxHead', label: sel.name, sub: sub2 || undefined, glyph: sel.glyph, glyphColor: cardColor(g, sel), style: 'ghost', align: 'left', h: sub2 ? 92 : 72, size: sub2 ? 30 : 32 });
+    if (sel.desc) right.push({ type: 'label', id: 'sbxDesc', text: sel.desc, size: 23, maxLines: 2, color: 'rgba(244,236,220,0.72)' });
     const maxCount = Math.min(SBX.maxCount, sel.place?.maxCount || SBX.maxCount);
     const steps = [];
     if (uses.includes('count')) steps.push(...stepper('sbxCount', T.count, o.count, 1, maxCount, (v) => setOpt(sbx, cat.id, 'count', v)).items);

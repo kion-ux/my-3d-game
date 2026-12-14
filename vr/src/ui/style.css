@@ -291,3 +291,7 @@ h1 { font-family: var(--serif); letter-spacing: .2em; font-size: 46px; margin: 8
 .mf-favempty { color: rgba(244,236,220,.2); font-weight: 700; }
 .mf-panel.mf-w1440 .mf-field { padding: 3px; background: none; }
 .mf-panel.mf-w1440 .mf-row .mf-seg { flex: 1; }
+/* spawn book 召喚書 (src/sandbox/book.js): compact cards / rows so the desktop panel fits a 720 px high window */
+.mf-panel[data-screen="sbx_book"] .mf-card { min-height: 92px; padding: 6px 4px 4px; gap: 2px; }
+.mf-panel[data-screen="sbx_book"] .mf-field { padding: 1px 3px; }
+.mf-panel[data-screen="sbx_book"] .mf-btn { min-height: 0; padding-top: 7px; padding-bottom: 7px; }

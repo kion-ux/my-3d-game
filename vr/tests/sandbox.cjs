@@ -4,7 +4,8 @@
 //   clear; aiPaused actors stand still but take damage; placer by simulated pointing (desktop mouse + emulated XR
 //   controller): ghost valid / invalid (water, slope, player overlap, budget), press-drag-release facing,
 //   formations (12 units in <= 3 frames), trigger consumption, draw calls, idle cost; no console errors.
-// Options: SBX_ONLY=desktop|xr (run one half), SHOTS_DIR (default: tests/shots).
+// Spawn book (SB4) + reset screen (SB8 UI): bookDesktop / bookXR at the end.
+// Options: SBX_ONLY=desktop|xr|book|book-desktop|book-xr (run one part), SHOTS_DIR (default: tests/shots).
 const path = require('node:path');
 const H = require('./lib/harness.cjs');
 
@@ -551,9 +552,288 @@ async function xr() {
   } finally { await t.close(); }
 }
 
+// ====================================================================================================== spawn book (SB4)
+// The book, clear, world and reset screens driven through the REAL UI: DOM clicks on desktop, the laser pointer of the
+// emulated XR controller on the VR panel. Options: SBX_ONLY=book (both halves) | book-desktop | book-xr.
+const bookShot = (t, name) => t.shot(`book-${name}`);
+
+async function bookDesktop() {
+  const t = await H.start({ query: 'test&mode=sandbox', width: 1280, height: 800 });
+  const click = async (id, n = 2) => { await t.page.click(`.mf-panel [data-id="${id}"]`); await t.step(n); };
+  const has = (id) => t.eval((id) => !!document.querySelector(`.mf-panel [data-id="${id}"]`), id);
+  const top = () => t.eval(() => { const s = window.__game.game.ui.stack; return s.length ? s[s.length - 1].id : null; });
+  try {
+    await t.step(10);
+    await installHelpers(t);
+    await t.eval(() => { const s = window.__sbt.findFlat(8); window.__game.teleport(s.x, s.y + 0.1, s.z); window.__spot = s; });
+    await t.step(4);
+    // ---------------------------------------------------------------- pause rows
+    await t.eval(() => window.__game.game.ui.showPause());
+    await t.step(2);
+    H.assert(await has('sbxBook') && await has('sbxReset'), 'pause menu: 召喚書 and リセット rows (sandbox)');
+    await bookShot(t, 'pause-flat');
+    await click('sbxBook');
+    H.assert(await top() === 'sbx_book', 'pause -> 召喚書 opens sbx_book');
+    const redraw = await t.eval(() => { const ui = window.__game.game.ui; const t0 = performance.now(); ui.refresh(true); return performance.now() - t0; });
+    console.log('book redraw ms', redraw.toFixed(1));
+    H.assert(redraw < 50, `book redraw < 50 ms (${redraw.toFixed(1)} ms)`);
+    // ---------------------------------------------------------------- every category / sub lists its entries (12 per page)
+    const cats = await t.eval(() => { const g = window.__game.game, R = g.sandbox.registry; return R.categories().map((c) => ({ id: c.id, name: c.name, subs: c.subs.map((s) => ({ id: s.id, name: s.name, n: R.visible(c.id, s.id, g).length })), n: R.visible(c.id, null, g).length })); });
+    let listed = 0, bad = [];
+    for (const c of cats) {
+      await click(`tabs:${c.name}`);
+      const n0 = await t.eval(() => document.querySelectorAll('.mf-panel .mf-card').length);
+      if (n0 !== Math.min(12, c.n)) bad.push(`${c.id}: ${n0} cards for ${c.n}`);
+      await bookShot(t, `cat-${c.id}-flat`);
+      const subs = c.subs.filter((s) => s.n > 0);
+      if (subs.length > 1) for (const s of subs) {
+        await click(`chip:${s.name} ${s.n}`);
+        let seen = await t.eval(() => [...document.querySelectorAll('.mf-panel .mf-card')].map((e) => e.dataset.id));
+        const pages = Math.ceil(s.n / 12);
+        for (let p = 1; p < pages; p++) {
+          await click('next');
+          seen = seen.concat(await t.eval(() => [...document.querySelectorAll('.mf-panel .mf-card')].map((e) => e.dataset.id)));
+        }
+        const uniq = new Set(seen).size;
+        if (uniq !== s.n) bad.push(`${c.id}/${s.id}: ${uniq} of ${s.n}`);
+        listed += uniq;
+      } else listed += c.n;
+    }
+    console.log('book categories', cats.map((c) => `${c.id}:${c.n}`).join(' '), 'listed', listed, bad.join(' | '));
+    H.assert(!bad.length && listed > 200, `every category / sub lists all its entries through the pager (${listed})`);
+    // ---------------------------------------------------------------- choose -> options -> 指して置く -> place
+    await click(`tabs:${cats.find((c) => c.id === 'enemy').name}`);
+    await t.eval(() => { const ui = window.__game.game.ui; window.__game.game.sandbox.ui.sub.enemy = null; window.__game.game.sandbox.ui.page['enemy|'] = 0; ui.refresh(); });
+    await t.step(2);
+    await click('card:core:actor.golem');
+    await bookShot(t, 'golem-flat');
+    await click('sbxCount+'); await click('sbxCount+');
+    await click('陣営:紅組'); await click('AI:止める'); await click('体力:×2'); await click('隊形:横一列');
+    await click('sbxLevel+');
+    const o = await t.eval(() => { const sb = window.__game.game.sandbox; return sb.registry.cleanOpts(sb.registry.get('core:actor.golem'), sb.ui.opts.enemy); });
+    console.log('book opts', JSON.stringify(o));
+    H.assert(o.count === 3 && o.team === 'red' && o.ai === false && o.hp === 2 && o.formation === 'line' && o.level === 2, 'options map 1:1 to SpawnOpts');
+    await bookShot(t, 'golem-opts-flat');
+    await click('sbxArm');
+    const armed = await t.eval(() => { const g = window.__game.game, pl = g.sandbox.placer; return { open: g.ui.isMenuOpen(), state: pl.state, id: pl.entry?.id, count: pl.opts?.count, team: pl.opts?.team }; });
+    H.assert(!armed.open && armed.state === 'armed' && armed.id === 'core:actor.golem' && armed.count === 3 && armed.team === 'red', `指して置く arms the placer and closes the book (${JSON.stringify(armed)})`);
+    await t.eval(() => { const s = window.__spot, g = window.__game.game, f = g.rig.headForward.clone(); f.y = 0; f.normalize(); const p = g.rig.head.clone().addScaledVector(f, 6); window.__sbt.aimAt(p.x, g.terrain.heightAt(p.x, p.z), p.z); void s; });
+    await t.step(3);
+    const placed = await t.eval(() => { const G = window.__game, g = G.game, sb = g.sandbox; const n0 = sb.things.length; G.mouse(0, true); G.step(1); G.mouse(0, false); G.step(3);
+      const b = sb.batches.get(sb.placer.lastBatch); return { n: sb.things.length - n0, team: b?.things[0]?.ref.team, frozen: b ? b.things.every((x) => x.ref.aiPaused) : false, hp: b?.things[0]?.ref.hpScale ?? null }; });
+    console.log('placed', JSON.stringify(placed));
+    H.assert(placed.n === 3 && placed.team === 'red' && placed.frozen, 'placed 3 red golems with AI stopped');
+    await t.eval(() => window.__game.game.sandbox.disarm());
+    // ---------------------------------------------------------------- 目の前に置く, ひとつ戻す, もう一度
+    await t.eval(() => window.__game.game.sandbox.openBook());
+    await t.step(2);
+    H.assert(await top() === 'sbx_book', 'K / openBook opens the book directly');
+    await click('card:core:actor.wisp');
+    const n1 = await t.eval(() => window.__game.game.sandbox.things.length);
+    await click('sbxFront', 4);
+    const n2 = await t.eval(() => window.__game.game.sandbox.things.length);
+    H.assert(n2 > n1 && await top() === 'sbx_book', `目の前に置く places at once and keeps the book open (${n1} -> ${n2})`);
+    await click('sbxUndo', 3);
+    const n3 = await t.eval(() => window.__game.game.sandbox.things.length);
+    H.assert(n3 === n1, `ひとつ戻す removes the last batch (${n2} -> ${n3})`);
+    await click('sbxAgain');
+    const again = await t.eval(() => { const pl = window.__game.game.sandbox.placer; return { state: pl.state, id: pl.entry?.id, open: window.__game.game.ui.isMenuOpen() }; });
+    H.assert(again.state === 'armed' && !again.open, `もう一度 re-arms the last entry (${again.id})`);
+    await t.eval(() => window.__game.game.sandbox.disarm());
+    // ---------------------------------------------------------------- weapons: direct equip
+    await t.eval(() => window.__game.game.sandbox.openBook());
+    await t.step(2);
+    await click(`tabs:${cats.find((c) => c.id === 'weapon').name}`);
+    const wid = await t.eval(() => document.querySelector('.mf-panel .mf-card')?.dataset.id?.slice(5));
+    await click(`card:${wid}`);
+    await bookShot(t, 'weapon-flat');
+    await click('sbxEquipR');
+    const eq = await t.eval((wid) => { const g = window.__game.game, e = g.sandbox.registry.get(wid); return { want: e.arsenalId, got: g.ui.registry?.equippedId?.('right') }; }, wid);
+    H.assert(eq.got === eq.want, `武器: 右手に装備 equips ${eq.want} (${eq.got})`);
+    // ---------------------------------------------------------------- 消去… screen
+    await click('sbxClear');
+    H.assert(await top() === 'sbx_clear', '消去… opens sbx_clear');
+    await bookShot(t, 'clear-flat');
+    await click('sbxClear:enemies', 3);
+    const en = await t.eval(() => window.__game.game.sandbox.budget().actors);
+    H.assert(en === 0, `敵を消す clears sandbox enemies (${en})`);
+    await t.eval(() => { const G = window.__game, g = G.game, s = window.__spot; g.sandbox.placeAt('core:bp.crates', new G.THREE.Vector3(s.x + 3, s.y, s.z + 3), 0, { quiet: true, now: true }); });
+    await click('sbxClear:all');
+    await bookShot(t, 'clear-ask-flat');
+    await click('sbxClearYes', 3);
+    const left = await t.eval(() => window.__game.game.sandbox.things.length);
+    H.assert(left === 0, `すべて消す (after はい) clears everything (${left})`);
+    // ---------------------------------------------------------------- legacy 'sandbox' id forwards
+    const legacy = await t.eval(() => { const ui = window.__game.game.ui; ui.hideMenu(); ui.open('sandbox', { tab: 'world', modal: true }); const a = ui.spec?.id; ui.hideMenu(); ui.open('sandbox', { tab: 'build', modal: true }); const b = ui.spec?.id, c = window.__game.game.sandbox.ui.cat; ui.hideMenu(); return { a, b, c }; });
+    H.assert(legacy.a === 'sbx_world' && legacy.b === 'sbx_book' && legacy.c === 'object', `legacy 'sandbox' screen forwards (${JSON.stringify(legacy)})`);
+    // ---------------------------------------------------------------- reset screen: terrain / buildings / near / everything (village)
+    const prep = await t.eval(() => {
+      const G = window.__game, g = G.game, t = g.terrain, W = g.worldgen, P = g.pieces, s = window.__spot;
+      // a crater at the player, another far away, one village structure knocked down
+      t.crater(s.x, s.z, 3, 1.0, {}); t.crater(s.x + 30, s.z, 3, 1.0, {});
+      const inst = [...P.structures.keys()][0];
+      const nStruct = P.structures.size; P.removeStructure(inst);
+      window.__rs = { nStruct, far: [s.x + 30, s.z] };
+      const i = t.indexAt(s.x, s.z);
+      return { d0: i >= 0 ? t.h[i] - t.base[i] : null, nStruct, after: P.structures.size };
+    });
+    console.log('reset prep', JSON.stringify(prep));
+    const dev = () => t.eval(() => { const t = window.__game.game.terrain, s = window.__spot, f = window.__rs.far;
+      const at = (x, z) => { const i = t.indexAt(x, z); return i >= 0 ? Math.abs(t.h[i] - t.base[i]) : -1; };
+      return { here: at(s.x, s.z), far: at(f[0], f[1]), structs: window.__game.game.pieces.structures.size }; });
+    const openReset = async () => { await t.eval(() => window.__game.game.ui.showPause()); await t.step(2); await click('sbxReset'); };
+    await openReset();
+    H.assert(await top() === 'sbx_reset', 'pause -> リセット opens sbx_reset');
+    await bookShot(t, 'reset-flat');
+    await click('sbxReset:structures');
+    await bookShot(t, 'reset-ask-flat');
+    await click('sbxResetYes', 4);
+    const r1 = await dev();
+    console.log('after buildings-only', JSON.stringify(r1));
+    H.assert(r1.structs >= prep.nStruct, `建物だけ: the knocked-down structure stands again (${prep.after} -> ${r1.structs})`);
+    H.assert(r1.far > 0.3, `建物だけ: a crater far from buildings stays (${r1.far.toFixed(2)} m)`);
+    await openReset();
+    await click('segment:8 m'); await click('sbxReset:near'); await click('sbxResetYes', 4);
+    const r2 = await dev();
+    console.log('after near 8 m', JSON.stringify(r2));
+    H.assert(r2.here === 0 && r2.far > 0.3, `自分のまわり 8 m restores here, keeps the far crater (${r2.here}, ${r2.far.toFixed(2)})`);
+    await openReset();
+    await click('sbxReset:terrain'); await click('sbxResetYes', 4);
+    const r3 = await dev();
+    H.assert(r3.far === 0 && r3.structs === r1.structs, `地形だけ restores the far crater, structures untouched (${r3.far}, ${r3.structs})`);
+    await t.eval(() => { const G = window.__game, g = G.game, s = window.__spot; g.sandbox.placeAt('core:actor.golem', new G.THREE.Vector3(s.x + 4, s.y, s.z + 4), 0, { quiet: true, now: true }); });
+    await openReset();
+    await click('toggle:置いたものも消す'); await click('toggle:敵・味方も消す');
+    await click('sbxReset:all'); await click('sbxResetYes', 6);
+    const r4 = await t.eval(() => ({ things: window.__game.game.sandbox.things.length, toast: window.__sbt.toast() }));
+    console.log('after all', JSON.stringify(r4));
+    H.assert(r4.things === 0 && /元に戻しました/.test(r4.toast), `すべて + 置いたものも消す: sandbox things gone, toast (${r4.toast})`);
+    // ---------------------------------------------------------------- world screen: switch map (village -> arena)
+    await t.eval(() => window.__game.game.sandbox.openBook()); await t.step(2);
+    await click('sbxWorld');
+    await bookShot(t, 'world-flat');
+    await click('場所:闘技場', 10);
+    const map = await t.eval(() => ({ layout: window.__game.game.worldgen.layout, mode: window.__game.game.modes.current?.id, set: window.__game.game.settings.sandboxMap }));
+    H.assert(map.layout === 'arena' && map.mode === 'sandbox' && map.set === 'arena', `場所 restarts the sandbox in the arena (${JSON.stringify(map)})`);
+    await t.eval(() => window.__game.game.sandbox.openBook()); await t.step(2);
+    const hold = await t.eval(() => window.__game.game.sandbox.holdUntilStart);
+    H.assert(hold === true, '開戦まで待機 defaults to ON in the arena (sbxHold auto)');
+    await bookShot(t, 'arena-book-flat');
+    await t.eval(() => window.__game.game.ui.hideMenu());
+    // ---------------------------------------------------------------- scored mode: reset allowed, run marked 記録なし
+    await t.eval(() => { window.__game.game.modes.start('pve', { map: 'village' }); }); await t.step(20);
+    await openReset();
+    const warn = await t.eval(() => document.querySelector('.mf-panel')?.textContent.includes('この挑戦は記録に残らなくなります'));
+    await bookShot(t, 'reset-scored-flat');
+    await click('sbxReset:terrain'); await click('sbxResetYes', 4);
+    const asst = await t.eval(() => ({ scored: window.__game.game.modes.current?.scored, assisted: window.__game.game.modes.current?.assisted, book: !!document.querySelector('.mf-panel [data-id="sbxBook"]') }));
+    H.assert(warn && asst.scored && asst.assisted, `迎撃: reset shows the warning and marks the run 記録なし (${JSON.stringify(asst)})`);
+    // ---------------------------------------------------------------- main menu 「場所」 row + settings tab
+    await t.eval(() => { window.__game.game.modes.start('title'); }); await t.step(10);
+    await t.eval(() => window.__game.game.ui.showMainMenu()); await t.step(2);
+    H.assert(await has('サンドボックスの場所:村'), 'main menu: 場所 row under サンドボックス');
+    await bookShot(t, 'main-flat');
+    await click('サンドボックスの場所:村');
+    const sm = await t.eval(() => window.__game.game.settings.sandboxMap);
+    H.assert(sm === 'village', `main menu 場所 sets settings.sandboxMap (${sm})`);
+    await t.eval(() => { const ui = window.__game.game.ui; ui.open('settings'); }); await t.step(2);
+    await click('tabs:サンドボックス');
+    await bookShot(t, 'settings-flat');
+    await click('開戦まで待機:切');
+    H.assert(await t.eval(() => window.__game.game.settings.sbxHold) === 'off', 'settings: 開戦まで待機 stored in settings.sbxHold');
+    await t.eval(() => { const s = window.__game.game.settings; s.sbxHold = 'auto'; s.sandboxMap = 'village'; window.__game.game.saveSettings?.(); });
+    const errs = await t.errors();
+    const consoleErr = t.logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
+    H.assert(errs.length === 0, `no runtime errors: ${errs.join(' | ')}`);
+    H.assert(consoleErr.length === 0, `no console errors: ${consoleErr.slice(0, 5).join(' | ')}`);
+  } finally { await t.close(); }
+}
+
+async function bookXR() {
+  const t = await H.start({ query: 'test&emu=mono&mode=sandbox' });
+  try {
+    await t.eval(async () => { const { enterVR } = await import('/src/main.js'); await enterVR(window.__magia); });
+    await t.step(30);
+    await installHelpers(t);
+    await t.eval(() => { const s = window.__sbt.findFlat(8); window.__game.teleport(s.x, s.y + 0.1, s.z); });
+    await t.step(4);
+    /** Aim the right controller at a panel region (by key) and pull the trigger. */
+    const xrClick = async (key) => {
+      const ok = await t.eval((key) => {
+        const g = window.__game.game, T = window.__game.THREE, pl = g.ui.menuPanel, rig = g.rig;
+        const r = pl.regions.find((x) => x.key === key);
+        if (!r) return false;
+        const pt = new T.Vector3(pl.localX(r.x + r.w / 2), pl.localY(r.y + r.h / 2), 0).applyMatrix4(pl.group.matrixWorld);
+        const local = rig.dolly.worldToLocal(pt.clone()), headLocal = rig.dolly.worldToLocal(rig.head.clone());
+        const pos = headLocal.clone().add(new T.Vector3(0.18, -0.32, -0.25));
+        const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos, local, new T.Vector3(0, 1, 0)));
+        const c = window.__xrDevice.controllers.right;
+        c.position.set(pos.x, pos.y, pos.z); c.quaternion.set(q.x, q.y, q.z, q.w);
+        return true;
+      }, key);
+      if (!ok) return false;
+      await t.page.waitForTimeout(120); await t.step(3);
+      const hover = await t.eval(() => window.__game.game.ui.pointers[1]?.hoverKey);
+      await t.eval(() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 1));
+      await t.page.waitForTimeout(100); await t.step(2);
+      await t.eval(() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 0));
+      await t.page.waitForTimeout(100); await t.step(3);
+      return hover === key;
+    };
+    const top = () => t.eval(() => { const s = window.__game.game.ui.stack; return s.length ? s[s.length - 1].id : null; });
+    const panelH = () => t.eval(() => { const p = window.__game.game.ui.menuPanel; return { usedH: p.usedH, H: p.H, w: p.usedW }; });
+    await t.eval(() => window.__game.game.ui.showPause()); await t.step(4);
+    await bookShot(t, 'pause-xr');
+    H.assert(await xrClick('sbxBook') && await top() === 'sbx_book', 'XR: laser click 召喚書 opens the book');
+    const cats = await t.eval(() => window.__game.game.sandbox.registry.categories().map((c) => ({ id: c.id, name: c.name })));
+    const sizes = [];
+    for (const c of cats) {
+      await t.eval((id) => { window.__game.game.sandbox.ui.cat = id; window.__game.game.ui.refresh(); }, c.id);
+      await t.step(2);
+      // select the first card so the option pane is at its tallest
+      const first = await t.eval(() => window.__game.game.ui.menuPanel.regions.find((r) => r.key.startsWith('card:'))?.key || null);
+      if (first) await xrClick(first);
+      const ph = await panelH();
+      sizes.push(`${c.id}:${ph.usedH}`);
+      H.assert(ph.usedH < ph.H, `XR: book panel for ${c.id} fits (${ph.usedH} < ${ph.H} px)`);
+      await bookShot(t, `cat-${c.id}-xr`);
+    }
+    console.log('xr book heights', sizes.join(' '));
+    await t.eval(() => { window.__game.game.sandbox.ui.cat = 'enemy'; window.__game.game.sandbox.ui.sub.enemy = null; window.__game.game.ui.refresh(); });
+    await t.step(2);
+    H.assert(await xrClick('card:core:actor.golem'), 'XR: card click');
+    H.assert(await xrClick('陣営:蒼組'), 'XR: team segment click');
+    await bookShot(t, 'golem-xr');
+    H.assert(await xrClick('sbxArm'), 'XR: 指して置く click');
+    const armed = await t.eval(() => { const g = window.__game.game, pl = g.sandbox.placer; return { open: g.ui.isMenuOpen(), state: pl.state, team: pl.opts?.team }; });
+    H.assert(!armed.open && armed.state === 'armed' && armed.team === 'blue', `XR: armed from the panel (${JSON.stringify(armed)})`);
+    await t.eval(() => window.__game.game.sandbox.disarm());
+    await t.eval(() => window.__game.game.sandbox.openBook()); await t.step(3);
+    H.assert(await xrClick('sbxClear') && await top() === 'sbx_clear', 'XR: 消去… opens the clear screen');
+    await bookShot(t, 'clear-xr');
+    H.assert(await xrClick('sbxResetLink') && await top() === 'sbx_reset', 'XR: リセット… link opens the reset screen');
+    await bookShot(t, 'reset-xr');
+    H.assert(await xrClick('sbxReset:terrain'), 'XR: 地形だけ click');
+    await bookShot(t, 'reset-ask-xr');
+    H.assert(await xrClick('sbxResetYes') && !(await t.eval(() => window.__game.game.ui.isMenuOpen())), 'XR: はい resets and closes the menu');
+    await t.eval(() => { window.__game.game.ui.showPause(); window.__game.game.ui.open('sbx_world'); }); await t.step(3);
+    await bookShot(t, 'world-xr');
+    await t.eval(() => { const ui = window.__game.game.ui; ui.hideMenu(); ui.open('settings', { modal: true }); ui.stack[ui.stack.length - 1].st.tab = 'sbx'; ui.refresh(true); }); await t.step(3);
+    await bookShot(t, 'settings-xr');
+    await t.eval(() => window.__game.game.ui.hideMenu());
+    const errs = await t.errors();
+    const consoleErr = t.logs.filter((l) => l.startsWith('[error]') || l.startsWith('[pageerror]'));
+    H.assert(errs.length === 0, `no runtime errors: ${errs.join(' | ')}`);
+    H.assert(consoleErr.length === 0, `no console errors: ${consoleErr.slice(0, 5).join(' | ')}`);
+  } finally { await t.close(); }
+}
+
 H.run('sandbox', async () => {
-  if (ONLY !== 'xr') await desktop();
-  if (ONLY !== 'desktop') await xr();
+  const book = ONLY.startsWith('book');
+  if (!book && ONLY !== 'xr') await desktop();
+  if (!book && ONLY !== 'desktop') await xr();
+  if (ONLY === '' || ONLY === 'book' || ONLY === 'book-desktop') await bookDesktop();
+  if (ONLY === '' || ONLY === 'book' || ONLY === 'book-xr') await bookXR();
 });
 
 module.exports = { installHelpers };

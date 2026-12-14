@@ -11,6 +11,7 @@ const _v2 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _qInv = new THREE.Quaternion();
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _sc = new THREE.Vector3();
 const AIM_OFFSET_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55, 0, 0)); // flat-mode aim tilt
 
 export class Button {
@@ -40,7 +41,7 @@ export class Hand {
     this.aimQuat = new THREE.Quaternion();
     this.vel = new THREE.Vector3();      // world-axis velocity relative to the rig (m/s), smoothed
     this.speed = 0;
-    this.localPos = new THREE.Vector3(); // position in rig (dolly) space
+    this.localPos = new THREE.Vector3(); // position in rig (dolly) space (tracking metres: dolly scale divided out)
     this.buttons = {
       trigger: new Button(), grip: new Button(), primary: new Button(), secondary: new Button(),
       stick: new Button(), thumbrest: new Button(),
@@ -98,11 +99,14 @@ export class Hand {
   resetHistory() { this._histCount = 0; this._hasPrev = false; this.vel.set(0, 0, 0); this.speed = 0; }
 
   _updateKinematics(dt, t) {
-    // local position relative to the rig
+    // local position relative to the rig. The dolly scale (morph view scale, Rig.setWorldScale) is divided out so the
+    // history is in tracking space and pastPosition maps it back through the full dolly matrix exactly once; the
+    // velocity is scaled back to world metres (a giant's hand moves s times faster), and a scale ease alone causes none
+    const ds = this.rig.dolly.scale.x || 1;
     _qInv.copy(this.rig.dolly.quaternion).invert();
-    this.localPos.copy(this.pos).sub(this.rig.dolly.position).applyQuaternion(_qInv);
+    this.localPos.copy(this.pos).sub(this.rig.dolly.position).applyQuaternion(_qInv).divideScalar(ds);
     if (this._hasPrev && dt > 0) {
-      _v.copy(this.localPos).sub(this._prevLocal).divideScalar(dt).applyQuaternion(this.rig.dolly.quaternion);
+      _v.copy(this.localPos).sub(this._prevLocal).multiplyScalar(ds / dt).applyQuaternion(this.rig.dolly.quaternion);
       if (_v.lengthSq() > 40 * 40) _v.setLength(40);   // tracking glitch guard
       this.vel.lerp(_v, 1 - Math.exp(-dt * 30));
     }
@@ -148,6 +152,11 @@ export class Rig {
     this.flat = { yaw: 0, pitch: 0, keys: new Set(), mouse: [false, false, false], wheel: 0, locked: false, lagL: new THREE.Vector3(), lagR: new THREE.Vector3(), mdx: 0, mdy: 0 };
     this.eyeHeight = 1.62;
     this.inputBlocked = false;              // set by UI when a modal menu owns the input
+    // morph view scale (setWorldScale): uniform dolly scale + world-y eye shift, eased in real time
+    this.eyeShift = 0;                      // world metres the dolly sits above the feet (Player adds it)
+    this._ws = { from: 1, to: 1, eFrom: 0, eTo: 0, t: 0, dur: 0, near: 0.05, far: 400 };
+    this._fade = null;                      // comfort fade sphere (lazy)
+    this._fadeT = 0; this._fadeDur = 0;
   }
 
   init(scene) {
@@ -220,6 +229,8 @@ export class Rig {
   /** Called at the top of the frame (before any gameplay). */
   update(dt, frame) {
     this.time += dt;
+    if (this._ws.t < this._ws.dur) this._stepScale(dt);
+    if (this._fadeDur > 0) this._stepFade(dt);
     this.dolly.updateMatrixWorld(true);
     if (this.isXR) this._updateXR(dt);
     else this._updateFlat(dt);
@@ -237,7 +248,7 @@ export class Rig {
       _v.setFromMatrixPosition(cams[0].matrixWorld);
       _v2.setFromMatrixPosition(cams[1].matrixWorld);
       this.head.addVectors(_v, _v2).multiplyScalar(0.5);
-      this.headQuat.setFromRotationMatrix(cams[0].matrixWorld);
+      cams[0].matrixWorld.decompose(_v, this.headQuat, _sc);   // decompose: the dolly may carry a uniform scale
     } else {
       this.camera.getWorldPosition(this.head);
       this.camera.getWorldQuaternion(this.headQuat);
@@ -323,7 +334,7 @@ export class Rig {
       const sx = hand.side === 'left' ? -1 : 1;
       const lag = hand.side === 'left' ? f.lagL : f.lagR;
       lag.x = damp(lag.x, swingX, 6, dt); lag.y = damp(lag.y, swingY, 6, dt);
-      _v.set(0.22 * sx + lag.x, -0.28 + lag.y, -0.42).applyQuaternion(this.headQuat).add(this.head);
+      _v.set(0.22 * sx + lag.x, -0.28 + lag.y, -0.42).multiplyScalar(this.worldScale).applyQuaternion(this.headQuat).add(this.head);
       hand.pos.copy(_v);
       hand.quat.copy(this.headQuat).multiply(AIM_OFFSET_Q);
       hand.aimPos.copy(hand.pos);
@@ -364,6 +375,74 @@ export class Rig {
     this.dolly.updateMatrixWorld(true);
     if (!this.isXR) this.flat.yaw += 0; // flat yaw is independent of dolly
     if (resetHistory) { this.hands.left.resetHistory(); this.hands.right.resetHistory(); }
+  }
+
+  // ------------------------------------------------------------------ morph view scale (docs/CONTRACTS.md §Morph)
+  /** Current uniform view scale (1 = human). */
+  get worldScale() { return this.dolly.scale.x; }
+
+  /**
+   * Scale the player's view (stereo baseline, eye height, hand reach) uniformly to `s` (0.2..5) over `ease` seconds
+   * (smoothstep, real time; 0 = now), pivoting on the head so it does not slide sideways. `eyeShift` = world metres
+   * added to the dolly height above the feet (forms with a low / high eye). Camera near / far are divided by the scale
+   * so the clip distances stay the same in world metres.
+   */
+  setWorldScale(s, ease = 0, eyeShift = 0) {
+    const w = this._ws;
+    s = clamp(+s || 1, 0.2, 5);
+    w.from = this.dolly.scale.x; w.to = s; w.eFrom = this.eyeShift; w.eTo = +eyeShift || 0;
+    w.t = 0; w.dur = Math.max(0, +ease || 0);
+    if (w.dur <= 0) { w.dur = 1; w.t = 1; this._applyScale(s, w.eTo); }
+    return s;
+  }
+
+  /** True while a setWorldScale ease is running. */
+  get scaling() { return this._ws.t < this._ws.dur; }
+
+  _stepScale(dt) {
+    const w = this._ws;
+    w.t = Math.min(w.dur, w.t + dt);
+    const x = w.t / w.dur, k = x * x * (3 - 2 * x);
+    this._applyScale(w.from + (w.to - w.from) * k, w.eFrom + (w.eTo - w.eFrom) * k);
+  }
+
+  _applyScale(s, eye) {
+    const d = this.dolly, old = d.scale.x;
+    if (old === 1 && s !== 1) { this._ws.near = this.camera.near; this._ws.far = this.camera.far; }
+    if (s !== old) {
+      // pivot on the head (xz): the head stays above the same world point, the capsule does not have to chase it
+      const k = s / old, p = d.position, hx = this.head.x, hz = this.head.z;
+      p.x = hx + (p.x - hx) * k; p.z = hz + (p.z - hz) * k;
+      d.scale.setScalar(s);
+      this.camera.near = this._ws.near / s; this.camera.far = this._ws.far / s;
+      this.camera.updateProjectionMatrix();
+    }
+    d.position.y += eye - this.eyeShift;
+    this.eyeShift = eye;
+    d.updateMatrixWorld(true);
+  }
+
+  /** Comfort fade-through-tint (r, g, b 0..1): a head-locked veil that peaks at 45 % opacity mid-way. */
+  comfortFade(r, g, b, seconds = 0.5) {
+    if (!this._fade) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+      const m = this._fade = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), mat);
+      m.name = 'morph-fade'; m.renderOrder = 998; m.frustumCulled = false; m.visible = false;
+      this.camera.add(m);
+    }
+    this._fade.material.color.setRGB(r, g, b);
+    this._fadeT = 0; this._fadeDur = Math.max(0.1, seconds);
+    this._fade.visible = true;
+  }
+
+  /** Current comfort fade opacity (tests). */
+  get fadeOpacity() { return this._fade && this._fade.visible ? this._fade.material.opacity : 0; }
+
+  _stepFade(dt) {
+    this._fadeT += dt;
+    const x = this._fadeT / this._fadeDur, m = this._fade;
+    if (x >= 1) { m.material.opacity = 0; m.visible = false; this._fadeDur = 0; return; }
+    m.material.opacity = 0.45 * Math.sin(Math.PI * x);
   }
 
   /** Head position relative to the dolly, in dolly-local XZ (for the body capsule). */

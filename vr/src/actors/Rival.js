@@ -199,6 +199,8 @@ export class Rival extends Actor {
     this.passive = !!b;
     if (this.passive) this._standDown();
   }
+  /** Sandbox AI freeze (Actor.aiPaused) = stand down like a duel countdown. */
+  onAiPaused(on) { this.setPassive(on); }
 
   _standDown() {
     for (const s of SIDES) this._endAction(s);

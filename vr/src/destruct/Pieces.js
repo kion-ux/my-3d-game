@@ -1674,6 +1674,44 @@ export class Pieces {
     this.renderer.clear();
   }
 
+  /**
+   * Remove every piece (static and dynamic, incl. pieces that broke loose and slice halves) of a structure, given as
+   * the structure object or its id; the structure is forgotten. No effects. Returns the number of pieces removed.
+   */
+  removeStructure(s) {
+    if (typeof s === 'number') { let f = null; for (const x of this.structures) if (x.id === s) { f = x; break; } s = f; }
+    if (!s || typeof s !== 'object') return 0;
+    let n = 0;
+    const list = this.list;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const p = list[i];
+      if (p && p.alive && p.structure === s) {
+        this._destroy(p); n++;          // a telekinesis hold on it ends by itself (dead target)
+      }
+    }
+    s.pieces.clear();
+    this.structures.delete(s);
+    this._dirtyStructs.delete(s);
+    return n;
+  }
+
+  /** Remove every dynamic piece not held by telekinesis (sandbox 「破片を消す」). Returns the count. */
+  clearDebris() {
+    let n = 0;
+    const dyn = this.dyn;
+    for (let i = dyn.length - 1; i >= 0; i--) {
+      const p = dyn[i];
+      if (!p || !p.alive || p.heldBy) continue;
+      this._destroy(p); n++;
+    }
+    return n;
+  }
+
+  /** Free static instances / static hull slots / dynamic instances (capacity checks before big spawns). */
+  get staticFree() { return this.renderer.stats().staticFree; }
+  get hullFree() { return this.renderer.stats().staticSlotsFree; }
+  get dynamicFree() { return this.maxDynamic - (this.dyn.length - this._fading); }
+
   stats() {
     const rs = this.renderer.stats();
     return {

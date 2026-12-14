@@ -62,6 +62,8 @@ export class SandboxMode extends Mode {
       else hints.push('左クリック / 右クリックで右手 / 左手の魔法', 'E / Q で念動：瓦礫や敵をつかんで投げつけよう', '1〜8 でお気に入りを装備 ・ B で魔導書・武具庫', 'WASD で移動 ・ Space でジャンプ ・ Shift でダッシュ');
     }
     hints.forEach((h, i) => this.after(3.4 + i * 4.4, () => this.toast(h, 4)));
+    this.sandboxTools = true;
+    try { live(g.sandbox)?.enable?.(true); } catch (e) { g.reportError('sandbox.enable', e); }
     if (opts.dummies === true || (opts.dummies !== false && !g.testMode)) this._spawnDummies();
   }
 
@@ -73,13 +75,17 @@ export class SandboxMode extends Mode {
       _p.set(sp.pos.x - Math.sin(yaw) * d, 0, sp.pos.z - Math.cos(yaw) * d);
       if (!this._validSpawn(_p)) continue;
       const face = Math.atan2(-(sp.pos.x - _p.x), -(sp.pos.z - _p.z));
-      if (!this.spawnActor('dummy', _p, { yaw: face })) break;
+      // through the sandbox bookkeeping when it exists (undo / 「消す」 can take them away), else directly
+      const sbx = live(g.sandbox);
+      if (sbx?.placeAt && sbx.registry?.get?.('core:actor.dummy')) { if (!sbx.placeAt('core:actor.dummy', _p, face, { quiet: true, now: true })) break; }
+      else if (!this.spawnActor('dummy', _p, { yaw: face })) break;
     }
   }
 
   exit() {
     // restore the world rules the sandbox tools may have changed
     const g = this.game;
+    try { live(g.sandbox)?.enable?.(false); } catch (e) { g.reportError('sandbox.disable', e); }
     g.time.scale = 1;
     try { g.physics?.setGravityScale?.(1); } catch (e) { /* ignore */ }
     const fire = live(g.fire);

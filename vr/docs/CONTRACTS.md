@@ -689,3 +689,38 @@ Events: 'gore:level' { level, prev }   'gore:cut' (cut report, src/gore/report.j
   without spawning the flying piece. This supersedes "`settings.dismember === 'off'` disables all of it" in §15.1.
 - Settings row 流血・切断表現 (src/ui/Menus.js): 4-way segment, note per level, 最大 asks first, online note; the
   one-time notice (main menu, skipped in ?test) sets goreSeen.
+
+## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
+- **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
+  ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,
+  map) (fills gen.instances / anchors), points(gen, P) -> LayoutPoints, info: { buildings, water, floorY, maxDig } }`),
+  `getLayout(id)`, `layoutIds()` (village first), `unregisterLayout(id)`. Built-in: `'village'` (はじまりの村, registered by
+  WorldGen.js, output unchanged) and `'arena'` (闘技場, `layouts/arena.js`: sand floor y 6.00 r <= 24, terraced earth
+  bank to a 9.6 m crest, destructible podium wall (20 `arena_wall` arcs) with 4 `arena_gate`s, 12 `banner_pole`s,
+  8 braziers, the dojo deck `dojo_deck` at (-17, 0); no buildings; about 570 static pieces / 50 hulls; `arenaRows('full' |
+  'poi')` is shared with the open world's `PREFABS.arena`).
+- **WorldGen**: `layout` (selected id), `builtLayout`, `layoutDef`, `layoutInfo`, `layoutPoints { player, duel[2],
+  pveEnemy[], online[], gates[], center, floorR, dojo | null, title }` (Vector3 with `.yaw`, yaw 0 looks toward -Z);
+  `setLayout(id) -> changed` (unknown -> village; non-village only in the classic profile), `hasLayout(id)`,
+  `switchLayout(id)` (rebuild now, clear actors / projectiles, respawn the player), `build(seed)` (async wrapper of the
+  synchronous `_build(seed)`). `spawnPoints / arenaCenter / titleView` describe the built layout.
+- **Mode maps**: `modes.start(id, { map })`; `modes.mapFor(mode)`: title / online / net -> village; else `opts.map`, URL
+  `?map=` (debug, any offline mode), `settings.sandboxMap` (sandbox, the last map used), class `static map`; allowed =
+  class `static maps` | `MODE_MAPS[id]` (`sandbox: '*'`) | village. A different map is built in `_prepare` behind the veil.
+  Debug: `window.__game.worldgen.setLayout(id)`, `.layout`, `.reset(opts)`.
+- **Reset**: `worldgen.resetWorld({ terrain = true, structures = true, debris = true, spawned = false, actors = false,
+  center = null, r = 16, user = false }) -> { ms, cells, structures, pieces, actors }`: terrain = heights / grass / soil /
+  wet / scorch / frozen (+ `terrain.editDepth` when present; regional: disc r + 3); structures = rebuild the layout's
+  stored instances (regional: anchor within r) and drop their old pieces; debris = loose pieces (regional: r + 2);
+  spawned = also spawnBlueprint extras + `game.sandbox` objects / pick-ups (`sandbox.ownsStructure(id)` decides what was
+  placed); actors = `sandbox.clear('actors', true)` else `actors.clear()`; user = a player-requested reset: a scored
+  mode's run becomes assisted. Held pieces and combatant bodies are kept; static pieces whose ground changed are released
+  by the Pieces terrain listener; loose pieces / actors / the player under the restored ground are lifted; the player is
+  moved out of a rebuilt piece (8 directions, up to 12 m). Shortcuts: `resetTerrain(center, r)`, `resetStructures(center,
+  r)`, `reset()` (= everything incl. spawned, returns ms), `rebuildNear(pos, r)` (= regional incl. spawned, returns the
+  rebuilt count). Event `'world:reset' { worldgen, opts, result }`.
+- **Records**: `Mode.scored` (pve, duel, ch_*; class `static scored` overrides), `Mode.assisted`: while assisted,
+  `modes.setRecord` writes nothing (returns false), `mode.note` drops 'challenge' / 'challengeGold' / 'waveClear', and
+  `mode.showPanel` puts 「記録なし（リセット使用）」 first.
+- Strings (`src/ui/strings.js`): `MAP_NAMES`, `MAP_NOTES`, `RESET_TEXT` (the 「リセット」 screen wording). Setting:
+  `sandboxMap` ('village').

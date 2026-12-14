@@ -45,6 +45,7 @@ const SYSTEMS = [
   ['progress', '../meta/Progress.js', 'Progress'],
   ['net', '../net/Net.js', 'Net'],
   ['modes', '../modes/Modes.js', 'Modes'],
+  ['sandbox', '../sandbox/Sandbox.js', 'Sandbox'],
   ['ui', '../ui/UI.js', 'UI'],
 ];
 // Japanese loading-screen labels per system (the player never sees the internal ids)
@@ -53,6 +54,7 @@ const SYSTEM_LABELS = {
   fire: '炎', worldgen: '世界', projectiles: '魔法', spells: '魔法', telekinesis: '念動', avatars: '人物モデル', arms: '腕',
   sever: '切断システム', gore: '流血表現', actors: '敵', arsenal: '武具庫', music: '音楽', progress: '記録', net: '通信', modes: 'ゲームモード', ui: 'メニュー',
   world: '世界', far: '遠景', wilds: '野営地', sites: '遭遇地',
+  sandbox: 'サンドボックス',
 };
 // Explicit import map so Vite can bundle every system (dynamic imports with variable paths are not bundled).
 const LOADERS = {
@@ -82,6 +84,7 @@ const LOADERS = {
   '../meta/Progress.js': () => import('../meta/Progress.js'),
   '../net/Net.js': () => import('../net/Net.js'),
   '../modes/Modes.js': () => import('../modes/Modes.js'),
+  '../sandbox/Sandbox.js': () => import('../sandbox/Sandbox.js'),
   '../ui/UI.js': () => import('../ui/UI.js'),
 };
 
@@ -267,6 +270,7 @@ export class Game {
     const R = this._runSys;
     R('rig', this.rig, 'update', dt, xrFrame);
     R('ui.update', this.ui, 'update', dt);
+    R('sandbox', this.sandbox, 'update', dt);   // placer input right after the menu pointers, before gameplay reads the hands
     if (gdt > 0) {
       R('player', this.player, 'update', gdt);
       R('spells', this.spells, 'update', gdt);
@@ -348,6 +352,7 @@ export class Game {
       game: g,
       THREE,
       errors: g.errors,
+      get sandbox() { return g.sandbox; },
       /**
        * Run n frames synchronously with fixed dt (tests). Stops the realtime loop while active. render = false stubs
        * rendering for every frame but the last (fast game-time routes: the fly loops cost CPU time, not SwiftShader

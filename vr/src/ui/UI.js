@@ -261,6 +261,20 @@ export class UI {
     const head = g.rig.head;
     const yaw = Math.atan2(-(head.x - pos.x), -(head.z - pos.z));   // face the player
     let label = id;
+    // forward to the sandbox system (bookkeeping, caps, undo): legacy ids map to the mirrored registry entries
+    const sbx = g.sandbox && !g.sandbox.__null ? g.sandbox : null;
+    const entryId = kind === 'actor' ? `core:actor.${id}` : `core:bp.${id}`;
+    if (sbx?.placeAt && sbx.registry?.get?.(entryId)) {
+      let ok = 0;
+      try { ok = sbx.placeAt(entryId, pos, yaw, { team: 'enemy', quiet: false, now: true }); } catch (e) { this.game.reportError(`ui.spawn ${id}`, e); }
+      if (ok) {
+        label = (kind === 'actor' ? SPAWN_ENEMIES : SPAWN_STRUCTURES).find((e) => e.id === id)?.label || sbx.registry.get(entryId).name;
+        g.particles?.burst?.('magicSparkle', pos, 1);
+        this.toast(`${label} を出現させました`, 1.5);
+      }
+      this.lastSpawn = pos;
+      return;
+    }
     try {
       if (kind === 'actor') {
         label = SPAWN_ENEMIES.find((e) => e.id === id)?.label || id;
@@ -370,7 +384,7 @@ export class UI {
       if (rig.inputBlocked) rig.inputBlocked = false;
     }
     this.wheel.update(dt);
-    if (!open && !this.wheel.isOpen && !xr) this._quickEquip();
+    if (!open && !this.wheel.isOpen && !xr && !(g.sandbox && !g.sandbox.__null && g.sandbox.placer?.capturesWheel)) this._quickEquip();   // placer: wheel = count
   }
 
   lateUpdate(dt) {

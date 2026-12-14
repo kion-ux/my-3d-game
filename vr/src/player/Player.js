@@ -6,6 +6,7 @@ import { PLAYER, WORLD, COLLIDE, GROUP } from '../core/config.js';
 import { clamp, damp } from '../core/math.js';
 import { RAPIER } from '../physics/Physics.js';
 import { levelOf } from '../gore/levels.js';
+import * as morph from '../arsenal/lib/morph.js';
 
 const _v = new THREE.Vector3();
 const _head = new THREE.Vector3();
@@ -65,6 +66,7 @@ export class Player {
     this.noFallDamageUntil = -1;            // game time until which landing damage is ignored (set by movement effects)
     this.body = null; this.collider = null; this.cc = null;
     this.owner = this;                      // physics owner object
+    this.morph = morph.createState();       // transformation state (src/arsenal/lib/morph.js); morph.def null = human
   }
 
   init() {
@@ -99,7 +101,7 @@ export class Player {
     rig.dolly.updateMatrixWorld(true);
     rig.headLocal(_head);
     _v.set(_head.x, 0, _head.z).applyQuaternion(rig.dolly.quaternion);
-    rig.dolly.position.set(this.position.x - _v.x, this.position.y, this.position.z - _v.z);
+    rig.dolly.position.set(this.position.x - _v.x, this.position.y + (rig.eyeShift || 0), this.position.z - _v.z);
     rig.dolly.updateMatrixWorld(true);
     this._placeBody(true);
     rig.hands.left.resetHistory(); rig.hands.right.resetHistory();
@@ -232,6 +234,10 @@ export class Player {
     } else if (g.modes?.allowsAutoRespawn?.() !== false && now - this.deathTime > PLAYER.respawnTime) {
       this.respawn(g.modes?.spawnPointFor?.(this) || this.spawnPoint);
     }
+    // transformation (morph.js): form timers, movement set, revert gesture, attack bindings, body glue; then the
+    // timed effects on others (curses, scales, stone). Both are no-ops (no allocation) when nothing is active.
+    if (this.morph.def || this.morph.pendingEnd) morph.update(this, dt);
+    morph.tick(g, dt);
     // turning
     const smoothTurn = s.turnMode === 'smooth';
     if (!smoothTurn && rig.turnSnap) rig.turn(rig.turnSnap * (s.snapDeg || PLAYER.snapTurnDeg) * Math.PI / 180);
@@ -309,8 +315,8 @@ export class Player {
     if (mo.noFallDamage) this.noFallDamageUntil = Math.max(this.noFallDamageUntil, now + 0.25);
     // consume the per-frame modifiers
     mo.gravityScale = 1; mo.maxFall = 40; mo.speedScale = 1; mo.jumpScale = 1; mo.airControl = 1; mo.airJumps = 0; mo.noFallDamage = false;
-    // keep the dolly so that the head sits above the capsule
-    rig.dolly.position.set(this.position.x - _v.x, this.position.y, this.position.z - _v.z);
+    // keep the dolly so that the head sits above the capsule (eyeShift: morph forms with a lower / higher eye)
+    rig.dolly.position.set(this.position.x - _v.x, this.position.y + (rig.eyeShift || 0), this.position.z - _v.z);
     rig.dolly.updateMatrixWorld(true);
     this._placeBody(false);
     this.center.set(this.position.x, this.position.y + this.height * 0.62, this.position.z);
@@ -353,6 +359,78 @@ export class Player {
     this.vy += (_v.y * speed - this.vy) * k;
     if (this.vy > 0.05) this.grounded = false;
     return d;
+  }
+
+  // ------------------------------------------------------------------ body size (morph forms, docs/CONTRACTS.md §Morph)
+  /**
+   * Rebuild the capsule with a new radius / height (metres; feet stay where they are). The character controller's
+   * autostep / ground snap scale with the height. Returns true when something changed. Rare (form begin / end):
+   * the collider allocation at that moment is fine.
+   */
+  setBody({ radius = PLAYER.radius, height = PLAYER.height } = {}) {
+    const r = clamp(+radius || PLAYER.radius, 0.05, 2.5), h = Math.max(+height || PLAYER.height, 2 * r + 0.05);
+    if (Math.abs(r - this.radius) < 1e-4 && Math.abs(h - this.height) < 1e-4 && this.collider) return false;
+    this.radius = r; this.height = h;
+    if (!this.body) return true;                 // before init(): init builds it with these values
+    const ph = this.game.physics;
+    if (this.collider) ph.removeCollider(this.collider, false);
+    this.capHalf = (h - 2 * r) / 2;
+    this.collider = ph.createCollider(
+      RAPIER.ColliderDesc.capsule(this.capHalf, r).setCollisionGroups(COLLIDE.player)
+        .setActiveCollisionTypes(RAPIER.ActiveCollisionTypes.DEFAULT | RAPIER.ActiveCollisionTypes.KINEMATIC_FIXED),
+      this.body, this);
+    const k = clamp(h / PLAYER.height, 0.25, 3.5);
+    try { this.cc.enableAutostep(0.45 * k, 0.15 * k, false); this.cc.enableSnapToGround(0.3 * Math.max(1, k)); } catch (e) { /* older rapier */ }
+    this._placeBody(true);
+    this.center.set(this.position.x, this.position.y + h * 0.62, this.position.z);
+    return true;
+  }
+
+  /** True when a capsule (r, h) fits with its feet at pos: terrain below and no static pieces (walls, roofs) inside. */
+  bodyFits(pos, r, h) {
+    const g = this.game, ph = g.physics, t = g.terrain;
+    if (t && (!t.inside(pos.x, pos.z) || pos.y < t.heightAt(pos.x, pos.z) - 0.05)) return false;
+    const groups = (((GROUP.PLAYER) << 16) | GROUP.STATIC) >>> 0;
+    const rr = r * 0.95, span = Math.max(0, h - 2 * rr - 0.1), n = Math.max(2, Math.ceil(span / rr) + 1);
+    for (let i = 0; i < n; i++) {
+      _v.set(pos.x, pos.y + rr + 0.08 + i * span / (n - 1), pos.z);
+      if (ph.overlapSphere(_v, rr, groups).length) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Nearest free spot for a capsule (r, h): here, then rings out to 2 radii (4 m when `wide`, used when a form ends),
+   * same height (terrain lifts it). Writes and returns out ({x,y,z}) or null (e.g. under a roof).
+   */
+  findBodySpot(r, h, out, wide = false) {
+    const p = this.position, t = this.game.terrain;
+    const test = (dx, dz) => {
+      _hp.set(p.x + dx, p.y, p.z + dz);
+      if (t && t.inside?.(_hp.x, _hp.z)) _hp.y = Math.max(_hp.y, t.heightAt(_hp.x, _hp.z) + 0.02);
+      if (!this.bodyFits(_hp, r, h)) return false;
+      out.x = _hp.x; out.y = _hp.y; out.z = _hp.z;
+      return true;
+    };
+    if (test(0, 0)) return out;
+    const maxD = wide ? Math.max(4, 2 * r) : Math.max(0.6, 2 * r), rings = wide ? 6 : 3;
+    for (let ring = 1; ring <= rings; ring++) {
+      const d = maxD * ring / rings;
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6;
+        if (test(Math.cos(a) * d, Math.sin(a) * d)) return out;
+      }
+    }
+    return null;
+  }
+
+  /** Move the feet to pos ({x,y,z}) keeping the view (dolly follows), velocities and history. */
+  shiftTo(pos) {
+    const rig = this.game.rig, dx = pos.x - this.position.x, dy = pos.y - this.position.y, dz = pos.z - this.position.z;
+    this.position.set(pos.x, pos.y, pos.z);
+    rig.dolly.position.x += dx; rig.dolly.position.y += dy; rig.dolly.position.z += dz;
+    rig.dolly.updateMatrixWorld(true);
+    if (this.body) this._placeBody(true);
   }
 
   /** True when the capsule fits with its feet at pos (no terrain / static pieces / debris inside). */
@@ -410,6 +488,10 @@ export class Player {
     const g = this.game;
     amount *= this.damageScale * (this.damageTypeScale?.[type] ?? 1);          // buffs (stoneskin, wards …)
     if (!(amount > 0)) return 0;
+    if (this.morph.def) {                    // a form's HP pool absorbs first; the overflow passes x form.bleed
+      amount = morph.absorb(this, amount, type);
+      if (!(amount > 0)) { if (!quiet) { g.rig.hands.left.haptic(0.5, 50); g.rig.hands.right.haptic(0.5, 50); } return 0; }
+    }
     this.hp -= amount;
     this.lastDamageTime = g.time.now;
     if (type === 'fire') { this.status.burn = Math.max(this.status.burn, quiet ? this.status.burn : 2.5); this.status.burnSource = source; }

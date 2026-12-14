@@ -79,7 +79,9 @@ export function loadPreset(id) {
   buildPartsLikeAssets(asset);
   asset.eyeMid = [0, 1, 2].map((k) => (head[idx.LeftEye * 3 + k] + head[idx.RightEye * 3 + k]) / 2);
   asset.mouth = mouthLikeAssets(asset);
-  asset.geo = { skin: { attributes: { position: { array: meshes.lod0_skin.pos }, _PART: { array: meshes.lod0_skin.part } } } };
+  // BufferGeometry-shaped views (what CharAsset.geo holds at runtime: attributes.position.array, index.array)
+  const geo = (m) => ({ attributes: { position: { array: m.pos }, normal: { array: m.nrm }, uv: { array: m.uv }, _PART: { array: m.part } }, index: { array: m.index } });
+  asset.geo = { skin: geo(meshes.lod0_skin), cloth: geo(meshes.lod0_cloth), face: geo(meshes.lod0_face), hair: geo(meshes.lod0_hair), lod1: geo(meshes.lod1) };
   _cache.set(id, asset);
   return asset;
 }

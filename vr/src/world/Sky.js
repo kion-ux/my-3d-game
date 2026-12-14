@@ -398,7 +398,10 @@ export class Sky {
     SHARED.uShadowTint.value.setRGB(1 - st * (1 - (_col.r / lz) * 0.64), 1 - st * (1 - (_col.g / lz) * 0.64), 1 - st * (1 - (_col.b / lz) * 0.64));
     // fog + background follow the horizon haze
     if (scene) {
-      if (scene.fog) { this._c('fog', scene.fog.color); scene.fog.near = this._n('fogNear'); scene.fog.far = this._n('fogFar'); }
+      // fog distances are compared with view-space depth: a scaled view (morph giant / tiny, Rig.setWorldScale) divides
+      // view depth by the scale, so divide the fog range too and keep it the same in world metres
+      const fk = 1 / (this.game?.rig?.dolly?.scale?.x || 1);
+      if (scene.fog) { this._c('fog', scene.fog.color); scene.fog.near = this._n('fogNear') * fk; scene.fog.far = this._n('fogFar') * fk; }
       if (scene.background && scene.background.isColor) this._c('fog', scene.background);
     }
   }

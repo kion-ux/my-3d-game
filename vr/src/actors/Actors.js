@@ -118,6 +118,35 @@ export class Actors {
     this.ghosts.length = 0;
   }
 
+  /**
+   * Remove one actor at once (sandbox undo / remove): no death effects, no 'kill' event, its body and chunk
+   * instances are freed. Props riding on it (the knight's shield) go with it. a.removed = true afterwards.
+   * Returns false when the actor is not in the list.
+   */
+  remove(a) {
+    const list = this.list, i = list.indexOf(a);
+    if (i < 0) return false;
+    list.splice(i, 1);
+    a.removed = true;
+    try { a.dispose(); } catch (e) { this.game.reportError('actors.remove', e); }
+    for (let k = list.length - 1; k >= 0; k--) {
+      const p = list[k];
+      if (p.host !== a) continue;
+      list.splice(k, 1);
+      p.removed = true;
+      try { p.dispose(); } catch (e) { this.game.reportError('actors.remove prop', e); }
+    }
+    return true;
+  }
+
+  /** Capacity left: actor slots (MAX_ACTORS) and free sculpted-chunk instances (stone pool minus the reserve). */
+  budget() {
+    const nf = this.renderer?.nFree;
+    const chunks = nf ? nf[0] : 0;
+    return { count: this.list.length, max: MAX_ACTORS, free: MAX_ACTORS - this.list.length, chunkFree: chunks, chunkReserve: GHOST_RESERVE };
+  }
+  get maxActors() { return MAX_ACTORS; }
+
   update(dt) {
     const t0 = performance.now(), list = this.list, g = this.game;
     for (let i = 0; i < list.length; i++) {

@@ -514,11 +514,11 @@ export class WorldGen {
       if (o.terrain) safe('lift', () => this._liftAboveGround(c, R));
     }
     // --- sandbox things / actors (game.sandbox when it exists)
-    if (o.spawned && sbx) safe('sandbox', () => { sbx.clear?.('objects'); sbx.clear?.('pickups'); });
+    if (o.spawned && sbx) safe('sandbox', () => { sbx.clear?.('objects', true); sbx.clear?.('pickups', true); });
     if (o.actors) {
       const A = g.actors && !g.actors.__null ? g.actors : null;
       const n0 = A && Array.isArray(A.list) ? A.list.length : 0;
-      safe('actors', () => { if (sbx && typeof sbx.clear === 'function') sbx.clear('actors'); else A?.clear?.(); });
+      safe('actors', () => { if (sbx && typeof sbx.clear === 'function') sbx.clear('actors', true); else A?.clear?.(); });
       res.actors = Math.max(0, n0 - (A && Array.isArray(A.list) ? A.list.length : 0));
     }
     if (full && o.spawned) this.extras.length = 0;

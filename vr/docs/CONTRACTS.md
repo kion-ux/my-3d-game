@@ -485,6 +485,51 @@ ALLY ORDERS (allyOrders.js, pure):  ORDER_KINDS follow | hold | stay | guard | f
   ordered (committed attacks). Summon AIs use followTarget() = anchorFor(this), leash = leashFor(this, LEASH).
 ```
 
+### 11.2 Morph core — transformation forms (MS1: `src/arsenal/lib/morph.js`, `Rig.js`, `Player.js`)
+```
+import * as morph from 'src/arsenal/lib/morph.js'  (also `morph` from src/arsenal/lib/index.js)
+morph.registerForm(def) -> frozen def   throws on bad id ([a-z0-9_]{1,24}) / duplicate / unknown kind / body form without
+  body.type / attack without fn.   morph.unregisterForm(id)  morph.formOf(id)  morph.formIds()  morph.active(who) -> def|null
+MorphDef { id, kind 'self'|'body'|'critter', name,
+  body { type (actor type), scale 1, hideNear 0.45, follow 'yaw', fpParts, bind }   (body / critter only)
+  view { scale 1 (0.25..3.5), eye null|world eye m, capsule null|{r,h} (m at view.scale; null = human x scale), fade 0.25,
+         ease 0.6 (s), tint [r,g,b] }
+  motion { speedScale 1, jumpScale 1 (both x max(0.55, sqrt(scale))), gravityScale 1 (min), airControl 1 (x), maxFall 40
+         (min), airJumps 0 (max), noFallDamage false (forced at scale >= 1.8), fly (free data for the def) }
+  hp 0 (form HP pool, 0 = none)  bleed 0.5 (overflow factor)  duration 20|Infinity  upkeep 0 (mana/s)
+  damageTypes {type: factor} (before the pool)  canCast false (true keeps spells / weapons)  canGrip false
+  attacks { key: { on 'trigger'|'hold'|'release'|'grip'|'swing'|'punch', fn(st, who, hand, dt), cd s, speed m/s,
+            hand 'left'|'right' } }   onBegin(st, who)  onEnd(st, who, reason)  tick(st, who, dt) }
+morph.begin(who, id, {scale, duration, hp, source, quiet}) -> MorphState | null; who.morph.lastRefusal =
+  'unknown'|'already'|'dead'|'room' (no room for the bigger capsule, e.g. under a roof)|'slot' (body actor spawn failed).
+  Local player: capsule rebuilt (moved to a free spot next to a wall), rig.setWorldScale(scale, ease, eyeShift),
+  comfort fade (settings.morphComfort), spells suspended unless canCast (localCaster.enabled false, handView hidden),
+  net extras mf = id / sc = scale. Body forms spawn actors.spawn(body.type, feet, {morphHost: who, life: 0, instant}).
+morph.end(who, reason) -> bool   reasons: revert timeout hp death respawn mode mana body net (+ any string). Everything
+  restored (capsule, view, hands, extras); body actor die() on hp / death, expire() otherwise. Ends automatically on
+  'kill' (target), 'player:respawn', 'mode:start' / 'mode:end' (instant view reset), form HP 0, duration, upkeep.
+morph.update(who, dt) (Player.update, before movement; no allocations)  morph.tick(game, dt) (timed effects on others)
+morph.absorb(who, amount, type) -> amount reaching the player (Player.damage calls it after damageScale / types):
+  form type factors, then the pool absorbs; the overflow passes x bleed and the form ends ('hp') on the next update.
+Revert: both tracked hands within 0.26 m x max(0.5, scale) of the head for 0.6 s (after leaving the face once); desktop R.
+morph.curse(actor, critterFormId, t, owner) -> bool  original hidden + aiPaused, critter (team neutral) takes its place,
+  damage to the critter x1.5 to the original, which reappears at the critter's spot (status.dizzy 1 s). Local player:
+  begins that form on itself.
+morph.setScaleTimed(target, s, t, owner) -> bool  actor.setScale (0.3..2) then restored; local player: built-in self form
+  '_scale' (keeps casting).   morph.petrify(target, rate, owner) -> level  actor.addStone, decays 0.25/s when not
+  refreshed, full stone 6 s; players only status.frozen 3 s (never shattered).   morph.timedCount(game)
+morph.ik2(root, target, l1, l2, pole, outMid) -> reach (analytic two-bone IK, plain {x,y,z})
+Events: 'morph:begin' {who,id,scale}  'morph:end' {who,id,reason}  'morph:hit' {who,amount,type,hp}
+  'morph:refuse' {who,id,reason}  'morph:curse' {target,owner,formId,t}
+Rig: rig.setWorldScale(s 0.2..5, ease s, eyeShift m) uniform dolly scale pivoting on the head; camera near / far and Sky fog
+  range are divided by the scale (constant in world metres)   rig.worldScale  rig.scaling  rig.eyeShift (dolly height
+  above the feet; Player adds it)   rig.comfortFade(r, g, b, seconds)  rig.fadeOpacity.
+  Hand.localPos is in tracking metres (dolly scale divided out); vel / pastPosition are world (scaled once).
+Player: setBody({radius, height}) capsule rebuild (feet fixed; autostep / snap scale with the height)  bodyFits(pos, r, h)
+  findBodySpot(r, h, out, wide) -> out|null  shiftTo(pos) (feet + view, keeps velocities)  player.morph (MorphState)
+Settings: morphComfort 'fade'|'none' (default fade), morphFpBody true. Strings: S.morph (src/ui/strings.js).
+```
+
 ## 12. Modes, UI, Net, WorldGen
 ```
 modes.start(id, opts) ids: 'title' 'sandbox' 'pve' 'duel' 'online'   modes.current {id, ...}  modes.update(dt)

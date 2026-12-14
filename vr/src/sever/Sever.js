@@ -58,6 +58,8 @@ export class Sever {
     this.lastCut = null;           // gore G4: { ms, pieces, inner, bones, organs, spilled, cavities, innerCapTris, tissues[], detail }
     this._spillQ = [];             // organ pieces waiting to be spawned (<= TUNE.spillPerFrame per frame)
     this._prebuildT = 0;
+    this.dying = [];               // gore G7: bodies in their death fall { actor, avatar, t } (a cut reaches them at once)
+    this.corpses = 0;              // gore G7: corpses created (counter)
   }
 
   init(scene) {
@@ -124,6 +126,7 @@ export class Sever {
     const t2 = performance.now();
     _n.copy(plane.normal);
     const anatOpts = anat ? { anat, anatIndex: baked.anatIndex, cavIndex: capIndex + 1 } : null;
+    const pinC = opts.pin ? pinComp(comps, opts.pin) : null;
     for (const c of comps) {
       if (c.volume < TUNE.minVolume) { this._puff(_v.fromArray(c.centroid), mode); continue; }
       _lin.copy(opts.vel || _v2.set(0, 0, 0));
@@ -131,13 +134,16 @@ export class Sever {
       _ang.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
       const p = this.flesh.spawn(c, null, null, {
         materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner: opts.owner, sourceAvatar: opts.sourceAvatar, noPlayer: !!opts.noPlayer, ...anatOpts,
+        source: opts.target || null, fixed: c === pinC,
       });
-      if (p) pieces.push(p);
+      if (p) { pieces.push(p); if (p.fixed) p.pinned = true; }
     }
     if (asm) this._queueOrgans(asm.organs, null, null, opts.vel, mats, capIndex, mode, anatOpts, opts, res.pos.length && res.neg.length ? (opts.push ?? TUNE.pushApart) : 0);
     this._account(t0);
     this._noteCut(res, asm, anat, pieces.length, t0);
     this.lastCut.prof = [+(t1 - t0).toFixed(2), +(t2 - t1).toFixed(2), +(performance.now() - t2).toFixed(2)];   // slice / assemble / spawn ms
+    // gore G7: the cut report ('gore:cut'), once per body / limb cut
+    if (opts.report !== false && pieces.length) this._report(opts.reportKind || 'body', opts.target, opts.owner, res, baked.positions, baked.parts, plane.normal.x, plane.normal.y, plane.normal.z, plane.constant, plane.normal.y, capIndex, anat, pieces.length, asm, t0);
     if (opts.fx !== false && pieces.length) {
       const c = opts.center || centerOnPlane(comps, plane, _w);
       this._cutFx(c, plane.normal, mode, 1);
@@ -153,7 +159,7 @@ export class Sever {
     let baked = null;
     try { baked = avatar.bake(this._bakeOpts(avatar)); } catch (e) { this.game.reportError?.('sever.cutAvatar bake', e); return []; }
     const pieces = this.cutBaked(baked, plane, { ...opts, sourceAvatar: avatar });
-    if (pieces.length) avatar.setVisible?.(false);
+    if (pieces.length) { avatar.setVisible?.(false); this._undying(avatar); }
     return pieces;
   }
 
@@ -180,7 +186,7 @@ export class Sever {
     const ids = new Set(chain.map((p) => names.indexOf(p)));
     const sub = filterParts(baked, ids);
     if (!sub) { this._account(t0); return null; }
-    const pieces = this.cutBaked(sub, plane, { ...opts, sourceAvatar: avatar, sides: distalSign > 0 ? 'pos' : 'neg', push: 0, fx: false, partNames: names });
+    const pieces = this.cutBaked(sub, plane, { ...opts, sourceAvatar: avatar, sides: distalSign > 0 ? 'pos' : 'neg', push: 0, fx: false, partNames: names, reportKind: 'limb' });
     this._account(t0);
     let best = null; for (const p of pieces) if (!best || p.volume > best.volume) best = p;
     if (best) {
@@ -196,11 +202,13 @@ export class Sever {
   /** Re-cut live flesh pieces inside the blade region. Returns the number of pieces cut. */
   cutAt(plane, center, radius, opts = {}) {
     const fl = this.flesh;
-    if (!fl.list.length) return 0;
+    let nd = 0;
+    if (this.dying.length) nd = this._cutDying(plane, center, radius, opts);
+    if (!fl.list.length) return nd;
     const t0 = performance.now();
     const cand = [];
     fl.forEachInSphere(center, radius, (p) => { if (Math.abs(plane.distanceToPoint(p.position)) < p.radius) cand.push(p); });
-    if (!cand.length) return 0;
+    if (!cand.length) return nd;
     cand.sort((a, b) => a.position.distanceToSquared(center) - b.position.distanceToSquared(center));
     let n = 0;
     for (const p of cand) {
@@ -210,7 +218,7 @@ export class Sever {
       if (this._recut(p, plane, opts)) n++;
     }
     this._account(t0);
-    return n;
+    return n + nd;
   }
 
   _recut(p, plane, opts) {
@@ -232,7 +240,10 @@ export class Sever {
     const pos = _v.copy(p.position), quat = _q.copy(p.quaternion);
     const mats = p.materials, capIndex = p.capIndex, mode = p.capMode;
     const owner = opts.owner || p.thrower, src = p.sourceAvatar, noPlayer = p.noPlayer;
+    const source = p.source, corpse = !!p.corpse, pinC = p.pinned ? pinComp(comps, 'recut') : null, seared = p.seared;
+    const rP = p.mesh.positions, rParts = p.mesh.parts;           // kept for the report (the arrays outlive the piece)
     this.flesh.remove(p, false);
+    let made = 0;
     for (const c of comps) {
       // world velocity of the new centroid: v + ω × r, plus a push apart
       _w.fromArray(c.centroid).applyQuaternion(quat);
@@ -240,13 +251,15 @@ export class Sever {
       _lin.addScaledVector(plane.normal, c.side * TUNE.recutPush);
       if (c.volume < TUNE.minVolume) { this._puff(_w.add(pos), mode); continue; }
       _ang.set(av.x, av.y, av.z);
-      this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer, ...anatOpts });
+      const np = this.flesh.spawn(c, pos, quat, { materials: mats, capIndex, capMode: mode, linvel: _lin, angvel: _ang, owner, sourceAvatar: src, glow: 1, noPlayer, ...anatOpts, source, fixed: c === pinC });
+      if (np) { made++; if (c === pinC) np.pinned = true; if (seared && mode !== 'magic') this.flesh.setSeared?.(np, seared); }
     }
     if (asm) {
       _v2.set(lv.x, lv.y, lv.z);
       this._queueOrgans(asm.organs, pos, quat, _v2, mats, capIndex, mode, anatOpts, { owner, sourceAvatar: src, noPlayer }, TUNE.recutPush, plane.normal);
       this._noteCut(res, asm, anat, comps.length, tr0);
     }
+    this._report(corpse ? 'corpse' : 'recut', source, owner, res, rP, rParts, _n.x, _n.y, _n.z, d, plane.normal.y, capIndex, anat, made, asm, tr0);
     this._cutFx(_w.copy(p.position), plane.normal, mode, 0.45);
     return true;
   }
@@ -261,14 +274,14 @@ export class Sever {
     const lethal = !combatant || !combatant.alive || hit?.lethal;
     if (lethal) {
       const vel = combatant?.velocity || null;
-      const pieces = this.cutAvatar(avatar, plane, { owner, vel });
+      const pieces = this.cutAvatar(avatar, plane, { owner, vel, target: combatant || null, pin: combatant?.practice ? 'body' : null });
       return pieces.length ? 'body' : null;
     }
     const parts = this.limbsCrossed(avatar, plane, hit);
     let n = 0;
     for (const part of parts) {
       if (n >= TUNE.maxLimbsPerCut) break;
-      if (this.severLimb(avatar, part, plane, { owner, vel: combatant?.velocity })) {
+      if (this.severLimb(avatar, part, plane, { owner, vel: combatant?.velocity, target: combatant || null })) {
         n++;
         // same event the chunk-rig Actor path emits (stats, achievements, tutorial hint); the local player keeps
         // its own 'player:limb' path
@@ -323,6 +336,107 @@ export class Sever {
     }
     return out;
   }
+
+  // ================================================================== corpses, practice, report (gore G7)
+  /** 'gore:cut' report (src/gore/report.js) of one cut; plane in the frame of P. */
+  _report(kind, target, owner, res, P, parts, nx, ny, nz, d, upDot, capIndex, anat, pieces, asm, t0) {
+    const gr = this.game.gore, rep = gr && !gr.__null ? gr.modules?.report : null;
+    if (!rep || typeof rep.emit !== 'function') return;
+    const c = this._repIn || (this._repIn = {});
+    c.kind = kind; c.target = target || null; c.owner = owner || null; c.res = res; c.P = P; c.parts = parts;
+    c.nx = nx; c.ny = ny; c.nz = nz; c.d = d; c.upDot = upDot; c.capIndex = capIndex; c.anat = anat || null;
+    c.pieces = pieces; c.spilled = asm ? asm.stats.spilled : 0; c.ms = performance.now() - t0;
+    try { rep.emit(c); } catch (e) { this.game.reportError?.('sever.report', e); }
+    c.res = null; c.P = null; c.parts = null; c.target = null; c.owner = null; c.anat = null;
+  }
+
+  /**
+   * A body began its death fall (Rival / RemotePlayer, no cut yet): until it becomes a corpse (or dissolves) a cut
+   * that reaches it through cutAt slices it at once (lethal body cut). Returns true when registered.
+   */
+  noteDying(actor, avatar) {
+    if (!avatar || this.mode === 'off') return false;
+    for (const e of this.dying) if (e.avatar === avatar) return true;
+    this.dying.push({ actor: actor || null, avatar, t: this.game.time?.now ?? 0 });
+    return true;
+  }
+
+  _undying(avatar) { for (let i = this.dying.length - 1; i >= 0; i--) if (this.dying[i].avatar === avatar) this.dying.splice(i, 1); }
+
+  _cutDying(plane, center, radius, opts) {
+    let n = 0;
+    for (let i = this.dying.length - 1; i >= 0; i--) {
+      const e = this.dying[i], av = e.avatar;
+      if (!av || av._disposed || !av.visible) { this.dying.splice(i, 1); continue; }
+      const b = av.partBounds?.('chest', _sph) || av.partBounds?.('pelvis', _sph);
+      if (!b) continue;
+      if (_sph.center.distanceTo(center) > radius + 1.0) continue;     // whole body within ~1 m of its chest
+      if (Math.abs(plane.distanceToPoint(_sph.center)) > 1.0) continue;
+      this.dying.splice(i, 1);
+      const pieces = this.cutAvatar(av, plane, { owner: opts.owner || null, target: e.actor });
+      if (pieces.length) { n++; if (e.actor) e.actor._sliced = true; }
+    }
+    return n;
+  }
+
+  /**
+   * Corpse (design 2.10, D13): a human body that died WITHOUT being cut becomes ONE rigid flesh piece (with anatomy)
+   * after its fall; any later cut (sever.cutAt: rift, traced cut, blades) slices it like any flesh piece. Only at
+   * gore levels with corpses (standard / max) and not under heavy PerfGuard load; far (> 25 m) or LOD2 bodies keep
+   * the old dissolve. opts: { seared (fire death: charred caps), owner }. Returns the piece or null (caller dissolves).
+   */
+  makeCorpse(actor, avatar, opts = {}) {
+    const g = this.game, gr = g.gore;
+    this._undying(avatar);
+    if (!avatar || this.mode !== 'full' || !gr || gr.__null || !gr.cfg?.corpse || gr.caps?.corpseDissolve) return null;
+    const cap = gr.caps?.corpses | 0;
+    if (cap <= 0 || avatar.lod >= 2 || avatar._disposed) return null;
+    const cam = g.camera;
+    if (cam && avatar.root) { cam.getWorldPosition(_v); avatar.root.getWorldPosition(_v2); if (_v.distanceTo(_v2) > 25) return null; }
+    const t0 = performance.now();
+    let baked = null;
+    try { baked = avatar.bake(this._bakeOpts(avatar)); } catch (e) { g.reportError?.('sever.makeCorpse bake', e); return null; }
+    if (!baked || !baked.positions?.length) return null;
+    // the oldest corpse makes room (corpse cap of the tier / level)
+    const fl = this.flesh;
+    let live = 0, oldest = null;
+    for (const p of fl.list) if (p.corpse && !p.fading) { live++; if (!oldest || p.bornAt < oldest.bornAt) oldest = p; }
+    if (live >= cap && oldest) fl.remove(oldest, true);
+    // one slice by a plane that misses the body: the same component / anatomy assembly as a cut, everything merged
+    const capIndex = baked.materials ? baked.materials.length : 1;
+    const mats = (baked.materials || []).map((m) => (m === this.capMaterial ? null : m));
+    const anat = baked.anat && baked.elementOf ? baked.anat : null;
+    if (anat) mats[capIndex + 1] = CAV_MAT;
+    let maxY = -Infinity; const P = baked.positions;
+    for (let i = 1; i < P.length; i += 3) if (P[i] > maxY) maxY = P[i];
+    const res = sliceMesh(baked, { nx: 0, ny: -1, nz: 0, d: maxY + 1 }, { capMaterial: capIndex, minVolume: 1e-7, sides: 'pos', ...capOpts(mats, anat, baked.elementOf) });
+    const mergeAll = (l) => (l.length > 1 ? [mergeComponents(l)] : l);
+    let comp = null;
+    if (anat) {
+      const ctx = this._asmCtx(anat, capIndex, baked.anatIndex, 0, -1, 0, maxY + 1, null, false);
+      ctx.spillMax = 0; ctx.merge = mergeAll;
+      const asm = assemble(res, ctx);
+      comp = asm.bodies[0] || null;
+    } else comp = mergeAll(res.pos)[0] || null;
+    if (!comp) return null;
+    _lin.copy(actor?.velocity || _v2.set(0, 0, 0)); _lin.y = Math.min(_lin.y, 0);
+    _ang.set(0, 0, 0);
+    const p = fl.spawn(comp, null, null, {
+      materials: mats, capIndex, capMode: 'full', linvel: _lin, angvel: _ang, owner: opts.owner || null, sourceAvatar: avatar,
+      source: actor || null, anat, anatIndex: baked.anatIndex, cavIndex: capIndex + 1,
+    });
+    if (!p) return null;
+    p.corpse = true;
+    p.life = FLESH.life * (gr.level === 'max' ? 1.6 : 1);           // 25 s standard, 40 s max
+    if (opts.seared) fl.setSeared(p, 1);
+    avatar.setVisible?.(false);
+    this.corpses++;
+    this._account(t0);
+    return p;
+  }
+
+  /** Live corpses. */
+  corpseCount() { let n = 0; for (const p of this.flesh.list) if (p.corpse && !p.fading) n++; return n; }
 
   // ================================================================== anatomy (gore G4)
   /** Bake options for a body cut: the anatomy detail of the gore level / tier / LOD (null at 'magic' / 'off' or over the pool). */
@@ -430,12 +544,25 @@ export class Sever {
   _account(t0) { const ms = performance.now() - t0; this.lastMs = ms; this.totalMs += ms; this.cuts++; }
 
   // ================================================================== lifecycle
-  clear() { this._spillQ.length = 0; this.flesh.clear(); }
+  /**
+   * Remove remains. No filter: everything. filter.source (an actor): only that actor's pieces / corpse / organs /
+   * queued spills / dying entry (the sandbox respawn of the practice body); filter.corpses: only corpses.
+   */
+  clear(filter = null) {
+    if (!filter || (!filter.source && !filter.corpses)) { this._spillQ.length = 0; this.dying.length = 0; this.flesh.clear(); return; }
+    const src = filter.source || null, av = src?.avatar || null;
+    const mine = (p) => (src ? p.source === src || (av && p.sourceAvatar === av) : true) && (!filter.corpses || p.corpse);
+    for (let i = this.flesh.list.length - 1; i >= 0; i--) { const p = this.flesh.list[i]; if (mine(p)) this.flesh.remove(p, !!filter.dissolve); }
+    if (src) {
+      for (let i = this._spillQ.length - 1; i >= 0; i--) { const e = this._spillQ[i]; if (av && e.src === av) this._spillQ.splice(i, 1); }
+      for (let i = this.dying.length - 1; i >= 0; i--) if (this.dying[i].actor === src || (av && this.dying[i].avatar === av)) this.dying.splice(i, 1);
+    }
+  }
 
   stats() {
     const s = this.flesh.stats();
     return { pieces: s.live, tris: s.tris, drawCalls: s.drawCalls, ms: this.lastMs, total: s.pieces, batches: s.batches, cuts: this.cuts, mode: this.mode,
-      organs: s.organs, anatVerts: s.anatVerts, spillQueue: this._spillQ.length, lastCut: this.lastCut };
+      organs: s.organs, anatVerts: s.anatVerts, spillQueue: this._spillQ.length, lastCut: this.lastCut, corpses: this.corpseCount(), corpsesMade: this.corpses, dying: this.dying.length };
   }
 
   update(dt) {
@@ -444,6 +571,7 @@ export class Sever {
     const gr = this.game.gore;
     if (gr && !gr.__null && gr.caps && gr.caps.fleshMax > 0) this.flesh.maxLive = gr.caps.fleshMax;
     if (this._spillQ.length) this._spawnQueued();
+    if (this.dying.length) { const now = this.game.time?.now ?? 0; for (let i = this.dying.length - 1; i >= 0; i--) if (now - this.dying[i].t > 2.5) this.dying.splice(i, 1); }
     this._prebuild(dt);
     this.flesh.update(dt);
   }
@@ -539,6 +667,18 @@ function mergeBySkeleton(comps, names = STANDIN_PARTS) {
   const groups = new Map();
   comps.forEach((c, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(c); });
   return [...groups.values()].map((l) => mergeComponents(l));
+}
+
+/**
+ * gore G7 pinned remains (practice body): the component that stands on the ground (lowest min y, >= 25 % of the
+ * cut's volume) is spawned FIXED, so the standing remainder can be cut again and again from the top down.
+ */
+function pinComp(comps, pin) {
+  if (!pin || !comps.length) return null;
+  let tot = 0; for (const c of comps) tot += c.volume || 0;
+  let best = null;
+  for (const c of comps) if ((c.volume || 0) >= 0.25 * tot && (!best || c.min[1] < best.min[1])) best = c;
+  return best;
 }
 
 function centerOnPlane(comps, plane, out) {

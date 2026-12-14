@@ -32,6 +32,8 @@ const SIDES = ['right', 'left'];
 const SGN = { right: 1, left: -1 };
 const ARM_PARTS = { right: ['upperArmR', 'forearmR', 'handR'], left: ['upperArmL', 'forearmL', 'handL'] };
 const LEG_PARTS = ['thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
+/** gore G7: a part of BOTH leg chains is lost. */
+const legsLost = (L) => (L.has('thighL') || L.has('shinL') || L.has('footL')) && (L.has('thighR') || L.has('shinR') || L.has('footR'));
 const CORE = ['fireball', 'lightning', 'frost', 'gust', 'rift', 'earth', 'gravity', 'ward', 'summon', 'meteor'];
 const SHOULDER_H = 1.42, CHEST_H = 1.25, EYE_H = 1.62;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -226,6 +228,8 @@ export class Rival extends Actor {
     for (const side of SIDES) if (this.armLost(side)) { this._endAction(side); this.hands[side].connected = false; }
     this.avatar?.expression?.('pain', 1);
     if (this.armLost('right') && this.armLost('left')) this._say('low');
+    // gore G7 limb-loss behaviour (design 2.10): both legs lost -> it falls (lethal, becomes a corpse)
+    if (this.alive && legsLost(this.lost)) { try { this.die(this.lastAttacker || null, 'cut'); this._cutPending = 0; this._shatter(null, this.lastAttacker || null); } catch (e) { this.game.reportError('rival.legs', e); } }
   }
 
   // ------------------------------------------------------------------ frame
@@ -237,6 +241,11 @@ export class Rival extends Actor {
     if (!this.passive) this.addUlt(dt * 0.004 * (0.5 + this.difficulty));
     if (!this.avatar) { this._avatarRetry -= dt; if (this._avatarRetry <= 0) { this._avatarRetry = 3; this._tryAvatar(); } }
     if (this.kit && !this._kitModels && this.avatar) attachKitModels(this);   // held kit weapons, also while frozen
+    // gore G7: both arms lost -> it bleeds out (6 % maxHp / s: dead within 17 s; no helpless body is kept alive)
+    if (this.armLost('right') && this.armLost('left') && !this.invulnerable) {
+      this.hp -= this.maxHp * 0.06 * dt;
+      if (this.hp <= 0) { this.hp = 0; this.die(this.lastAttacker || null, 'magic'); return; }
+    }
     this._driveHands(dt);
     this._driveAvatar(dt);
   }
@@ -335,17 +344,10 @@ export class Rival extends Actor {
   }
 
   _noArms(tg, dist) {
-    if (this.hp < this.maxHp * 0.25) {                    // flee
-      this.steer(this.position.x - tg.position.x, this.position.z - tg.position.z, this.def.speed);
-      return;
-    }
-    this.steer(tg.position.x - this.position.x, tg.position.z - this.position.z, this.def.speed * 1.1);
-    this.ramCd -= 1 / this.def.thinkHz;
-    if (dist < 1.3 + (tg.radius || 0.4) && this.ramCd <= 0) {
-      this.ramCd = 1.1;
-      this.meleeHit(tg, 9, 6);
-      this.avatar?.expression?.('shout', 1);
-    }
+    // gore G7 (design 2.10): without arms it stops attacking and backs away while it bleeds out (see update)
+    const sp = this.def.speed * (this.legLost() ? 0.45 : 0.6);
+    this.steer(this.position.x - tg.position.x, this.position.z - tg.position.z, dist < 14 ? sp : 0);
+    this.faceTarget?.();
   }
 
   // ------------------------------------------------------------------ threats / reactions
@@ -502,7 +504,8 @@ export class Rival extends Actor {
 
   _pace() {
     const d = this.difficulty, P = this.pers;
-    this.nextCast = this.game.time.now + lerp(1.7, 0.45, d) * lerp(1.25, 0.75, P.aggression) * (0.75 + Math.random() * 0.5);
+    this.nextCast = this.game.time.now + lerp(1.7, 0.45, d) * lerp(1.25, 0.75, P.aggression) * (0.75 + Math.random() * 0.5)
+      * (this.armLost('right') || this.armLost('left') ? 1.4 : 1);      // gore G7: one hand left -> slower casting
   }
 
   _summonAlive() {
@@ -818,7 +821,11 @@ export class Rival extends Actor {
     this._shattered = true; this._cutPending = 0;
     const g = this.game, av = this.avatar;
     if (av) {
-      if (!this._sliced) { try { av.die?.({ dir: this.lastHitDir, type: this.deathType }); } catch (e) { g.reportError('rival.avatar die', e); } }
+      if (!this._sliced) {
+        try { av.die?.({ dir: this.lastHitDir, type: this.deathType }); } catch (e) { g.reportError('rival.avatar die', e); }
+        // gore G7: during the fall a cut slices the body at once; after it (1.2 s) the body becomes a cuttable corpse
+        if (g.sever && !g.sever.__null && typeof g.sever.noteDying === 'function') { g.sever.noteDying(this, av); this._corpseAt = 1.2; }
+      }
       this._dissolveT = 2.4;
     } else {
       // stand-in: magic sparkle and the cloth figure fades away (no gore, no rubble)
@@ -835,6 +842,13 @@ export class Rival extends Actor {
     this.deadT += dt;
     if (this._cutPending > 0 && --this._cutPending <= 0 && !this._shattered) this._shatter(null, this.killer);
     if (!this._shattered) return false;
+    if (this._corpseAt > 0 && this.deadT >= this._corpseAt) {
+      this._corpseAt = 0;
+      const sev = this.game.sever;
+      if (!this._sliced && this.avatar && sev?.makeCorpse) {
+        try { this.corpse = sev.makeCorpse(this, this.avatar, { seared: this.deathType === 'fire', owner: this.killer }); } catch (e) { this.game.reportError('rival.corpse', e); }
+      }
+    }
     const rig = this.rig, k = 1 - this.deadT / Math.max(0.1, this._dissolveT);
     if (this.placeholder.length) {
       for (const c of this.placeholder) if (c.alive) c.gscale = Math.max(0.01, k);

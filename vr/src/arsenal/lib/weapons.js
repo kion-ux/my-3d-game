@@ -274,14 +274,15 @@ function meleeHitPieces(ctx, cfg, st, k) {
   if (!hit) { _d.subVectors(_tip, _base); const l2 = _d.length(); if (l2 > 1e-4) hit = kit.raycast(g, _base, _d.divideScalar(l2), l2, kit.Q.pieces, ctx.owner); }
   // the swept quad's diagonal (base now -> tip a frame ago): thin targets (a rope, a bamboo) between two blade lines
   if (!hit) { _d.subVectors(st.tip, _base); const l3 = _d.length(); if (l3 > 1e-4) hit = kit.raycast(g, _base, _d.divideScalar(l3), l3, kit.Q.pieces, ctx.owner); }
-  if (!hit || !hit.owner || hit.owner.kind !== 'piece') return 0;
+  if (!hit || !hit.owner || (hit.owner.kind !== 'piece' && hit.owner.kind !== 'flesh')) return 0;
   const piece = hit.owner;
+  const fleshHit = piece.kind === 'flesh';           // gore G7: corpses / flesh pieces are cut along the blade plane (sever.cutAt)
   _p.copy(hit.point);
   _info.point.copy(_p); _info.piece = piece; _info.target = null;
   const speed = _info.speed, E = cfg.edge;
   if (E) E.onQuality?.(ctx, _info.q, _info);
   // stab-and-stick: a thrust (or a wedged bad-edge swing) binds the blade to the piece
-  if (cfg.stick && stickTry(ctx, cfg, 'piece', piece, _p, _info)) {
+  if (!fleshHit && cfg.stick && stickTry(ctx, cfg, 'piece', piece, _p, _info)) {
     if (_info.wedge) emitBlade(ctx, 'blade:wedge', 'piece', piece, null, null);
     cfg.onPiece?.(ctx, piece, _p, k, _info);
     return 1;
@@ -296,9 +297,10 @@ function meleeHitPieces(ctx, cfg, st, k) {
     emitBlade(ctx, 'blade:cut', 'piece', piece, null, _n);          // before the cast: listeners see it before piece:cut
     ctx.cast(_p, _n, k, ex);                                   // replicated world cut (meleeCutExecute)
     ctx.haptic(_info.clean ? 0.6 : 0.7, _info.clean ? 30 : 45);
-    cfg.onPiece?.(ctx, piece, _p, k, _info);
+    if (!fleshHit) cfg.onPiece?.(ctx, piece, _p, k, _info);
     return 1;
   }
+  if (fleshHit) return 0;
   if (E && _info.wedge && cfg.cut && speed >= (cfg.cut.speed ?? 3) && ready(ctx, 'wedge', 0.3)) { emitBlade(ctx, 'blade:wedge', 'piece', piece, null, null); ctx.haptic(0.8, 80); }
   if (cfg.pieceDv && (st.lastPiece !== piece || ready(ctx, 'piece', 0.25))) {
     st.lastPiece = piece;

@@ -80,6 +80,7 @@ export class Tameshigiri {
     ev.on('piece:cut', (e) => this._onPieceCut(e));
     ev.on('actor:limb', (e) => this._onLimb(e));
     ev.on('kill', (e) => this._onKill(e));
+    ev.on('gore:cut', (e) => this._onGoreCut(e));          // gore G7: cut report of the practice body (bones / organs)
     // a world rebuild removed every piece: the targets are gone (the dojo is rebuilt lazily)
     ev.on('world:built', () => this.clear(true));
     ev.on('mode:end', () => { this.course = null; this.respawnDelay = null; });
@@ -189,11 +190,12 @@ export class Tameshigiri {
 
   _respawnBody(t) {
     const g = this.game, A = g.actors;
-    if (t.actor) this._removeActor(t.actor);
-    t.actor = null;
+    if (t.actor) { try { g.sever?.clear?.({ source: t.actor, dissolve: true }); } catch (e) { /* remains only */ } this._removeActor(t.actor); }
+    t.actor = null; t.tGore = -1;
     const a = A.spawn('rival', _f.set(t.pos.x, t.pos.y + 0.12, t.pos.z), { team: 'dummy', yaw: t.yaw, name: TT.body, hpScale: 1, loadout: BODY_LOOK, life: 0 });
     if (!a) return;
     a.noTarget = true; a.aiPaused = true; a.invulnerable = false; a.tameBody = t; a.sbx = t.batch || a.sbx;
+    a.practice = true;      // gore G7: every good blade pass cuts (no hp thresholds), the standing remains are pinned
     t.actor = a; t.state = 'fresh'; t.cuts = 0; t.tDeath = -1; t.tLimb = -1;
     g.events?.emit?.('tame:respawn', { target: t });
   }
@@ -282,7 +284,9 @@ export class Tameshigiri {
     if (!t || t.removed) return;
     t.tLimb = this.game.time.now; t.state = 'cut'; t.cuts++;
     const name = TT.limb[e.limb] || e.limb;
-    this._bodyCut(t, null, TT.limbCut(name));
+    const gl = t.goreLine && this.game.time.now - (t.goreLineT ?? -9) < 0.1 ? t.goreLine : null;   // gore G7 report line
+    t.goreLine = null;
+    this._bodyCut(t, null, gl || TT.limbCut(name));
     this.game.events?.emit?.('tame:body', { target: t, actor: e.actor, what: 'limb', limb: e.limb });
   }
 
@@ -292,6 +296,24 @@ export class Tameshigiri {
     t.tDeath = this.game.time.now; t.state = 'down';
     if (e.type === 'cut') this._bodyCut(t, null, TT.bodyCut);
     this.game.events?.emit?.('tame:body', { target: t, actor: e.target, what: 'death', limb: null });
+  }
+
+  /** gore G7 'gore:cut' on the practice body or its pinned remains: the readout names the bones / organs cut. */
+  _onGoreCut(e) {
+    const t = e && e.target && e.target.tameBody;
+    if (!t || t.removed) return;
+    const now = this.game.time.now;
+    t.tGore = now;
+    const rep = this.game.gore?.modules?.report;
+    const line = rep && typeof rep.line === 'function' ? rep.line(e) : null;
+    if (!line) return;
+    if (e.kind === 'limb') { t.goreLine = line; t.goreLineT = now; return; }       // _onLimb (actor:limb follows) shows it
+    const last = this.log[this.log.length - 1];
+    if (last && last.body && last.target === t && last.label === TT.bodyCut && !last.gore) { last.label = line; last.gore = true; this._readout(t, last); return; }
+    t.cuts++; t.state = 'cut';
+    this._bodyCut(t, null, line);
+    const l2 = this.log[this.log.length - 1];
+    if (l2 && l2.target === t) l2.gore = true;
   }
 
   /** Readout for the practice body (no cleanness score; design 2.8.2). */
@@ -430,7 +452,7 @@ export class Tameshigiri {
     for (const t of this.targets) {
       if (t.removed || !t.respawn) continue;
       if (t.def.kind === 'body') {
-        if (!t.actor || t.actor.removed || (t.tDeath > 0 && now - t.tDeath >= 4) || (t.tLimb > 0 && now - t.tLimb >= 8)) {
+        if (!t.actor || t.actor.removed || (t.tDeath > 0 && now - Math.max(t.tDeath, t.tGore ?? -1) >= 4) || (t.tLimb > 0 && now - t.tLimb >= 8)) {
           if (delay > 0 || !t.actor || t.actor.removed) this._respawnBody(t);
         }
         continue;

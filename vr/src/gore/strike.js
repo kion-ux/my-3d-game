@@ -28,6 +28,7 @@ export function strikeOutcome(s, T) {
       if (s.lethal) return 'cut';
       const mhp = s.maxHp || 100;
       if (s.crossesLimb && (s.force || s.practice || (s.damage || 0) >= 0.22 * mhp || (s.hp ?? mhp) <= 0.5 * mhp)) return 'limb';
+      if (s.practice) return 'cut';           // 稽古体 (G7): a torso / head pass cuts the body through (it dies by the cut)
     }
     // the flat of the blade (edge < edgeMin) only bruises
     return (s.edge ?? 1) < T.edgeMin ? 'bruise' : 'slash';
@@ -49,7 +50,8 @@ export class Strike {
   constructor(game, gore) {
     this.game = game; this.gore = gore;
     this.counters = { strikes: 0, cuts: 0, limbs: 0, slash: 0, stab: 0, bruise: 0 };
-    this.last = { outcome: null, part: -1, edge: 1, speed: 0, normal: new THREE.Vector3(), point: new THREE.Vector3() };
+    this.last = { outcome: null, part: -1, edge: 1, speed: 0, normal: new THREE.Vector3(), point: new THREE.Vector3(),
+      dir: new THREE.Vector3(), t: -1, target: null };       // dir / t / target: read by the cut report (G7, report.js)
   }
   init(gore) {}
 
@@ -118,6 +120,7 @@ export class Strike {
     const res = strikeOutcome(_st, T);
     const L = this.last;
     L.outcome = res; L.part = part; L.edge = edge; L.speed = speed; L.point.copy(_pt); if (nOk) L.normal.copy(_n);
+    L.t = g.time?.now ?? 0; L.target = target; if (dir) L.dir.copy(dir); else L.dir.set(0, 0, 0);
     if (!res) {
       // weapons without a wound kind (fire / shock blades ...): the wound their damage type leaves
       const ak = autoKind(o.dmgType);
@@ -127,6 +130,8 @@ export class Strike {
     const bleeds = !!body.bleed;
     let woundKind = null, size = 1;
     if (res === 'cut' || res === 'limb') {
+      // 稽古体 (practice body, G7): a torso pass kills it by the cut, then the death cut follows the blade plane
+      if (res === 'cut' && target.alive && typeof target.die === 'function') { try { target.die(o.owner || null, 'cut'); } catch (e) { g.reportError?.('gore.strike practice', e); } out.lethal = true; }
       let r = null;
       try { r = target.onCut(_plane, o.owner || null, _hit); } catch (e) { g.reportError?.('gore.strike cut', e); }
       if (res === 'cut' || r === 'limb' || r === 'body') {

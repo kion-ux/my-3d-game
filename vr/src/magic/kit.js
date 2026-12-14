@@ -571,7 +571,7 @@ export function meleeBlade(ctx, opts = {}) {
     if (plen > 1e-3) {
       _c.divideScalar(plen);
       const hit = raycast(g, st.tip, _c, plen + 0.05, Q.pieces, ctx.owner) || raycast(g, _a, _axis, len, Q.pieces, ctx.owner);
-      if (hit && hit.owner && hit.owner.kind === 'piece') {
+      if (hit && hit.owner && (hit.owner.kind === 'piece' || (opts.cut && hit.owner.kind === 'flesh'))) {   // flesh: corpses (gore G7)
         const piece = hit.owner;
         _t.copy(hit.point);
         if (opts.cut && now - st.lastCut > (piece.cutLock ?? opts.cutRate ?? o.cutRate)) {   // piece.cutLock / cutRadius: practice targets (sbtame)

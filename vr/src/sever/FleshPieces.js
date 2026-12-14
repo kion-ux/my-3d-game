@@ -204,16 +204,18 @@ export class FleshPieces {
     p.sourceAvatar = opts.sourceAvatar || null;
     p.noPlayer = !!opts.noPlayer;
     p.bornAt = g.time?.now ?? 0;
+    // gore G7: owning actor (sever.clear({source})), pinned remains (FIXED body: practice body), corpse / life (Sever.makeCorpse)
+    p.source = opts.source || null; p.fixed = !!opts.fixed; p.corpse = false; p.life = 0; p.pinned = false;
     // world transform of the centroid
     const fq = frameQuat || _q.identity();
     _p.set(cx, cy, cz).applyQuaternion(fq);
     if (framePos) _p.add(framePos);
     p.position.copy(_p); p.quaternion.copy(fq);
     // ---- physics
-    const bd = RAPIER.RigidBodyDesc.dynamic().setTranslation(_p.x, _p.y, _p.z).setRotation(fq)
+    const bd = (p.fixed ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic()).setTranslation(_p.x, _p.y, _p.z).setRotation(fq)
       .setLinearDamping(p.organ ? 1.2 : 0.08).setAngularDamping(p.organ ? 1.5 : 0.5).setCcdEnabled(true);
-    if (opts.linvel) bd.setLinvel(opts.linvel.x, opts.linvel.y, opts.linvel.z);
-    if (opts.angvel) bd.setAngvel(opts.angvel);
+    if (opts.linvel && !p.fixed) bd.setLinvel(opts.linvel.x, opts.linvel.y, opts.linvel.z);
+    if (opts.angvel && !p.fixed) bd.setAngvel(opts.angvel);
     const body = ph.createBody(bd);
     const minW = CV.minWidth(shape);
     let cd = null;
@@ -284,11 +286,22 @@ export class FleshPieces {
   _enforceCap() {
     let live = 0;
     for (const p of this.list) if (!p.fading) live++;
-    for (let i = 0; i < this.list.length && live > this.maxLive; i++) {
-      const p = this.list[i];
-      if (p.fading) continue;
-      this.remove(p, true); live--;
+    // gore G7: the oldest NON-corpse pieces dissolve first (pinned remains last of all), then corpses
+    for (let pass = 0; pass < 3 && live > this.maxLive; pass++) {
+      for (let i = 0; i < this.list.length && live > this.maxLive; i++) {
+        const p = this.list[i];
+        if (p.fading) continue;
+        if (pass === 0 && (p.corpse || p.pinned)) continue;
+        if (pass === 1 && p.pinned) continue;
+        this.remove(p, true); live--;
+      }
     }
+  }
+
+  /** gore G7: seared channel of a piece's caps (fire-death corpse: dry, charred cross-sections). */
+  setSeared(p, v) {
+    p.seared = v;
+    for (const s of p.slots) if (s.batch.isCap) s.batch.bm.setColorAt(s.inst, _c.setRGB(p.glow, p.seared, p.anat ? 1 : 0));
   }
 
   /** Lifetimes, dissolve shrink, ember glow cooling. */
@@ -296,7 +309,7 @@ export class FleshPieces {
     const now = this.game.time?.now ?? 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const p = this.list[i];
-      if (!p.fading && now - p.bornAt > FLESH.life) this.remove(p, true);
+      if (!p.fading && now - p.bornAt > (p.life || FLESH.life)) this.remove(p, true);
       if (p.fading) {
         p.fade += dt / FLESH.fadeTime;
         if (p.fade >= 1) { this._destroy(p); continue; }

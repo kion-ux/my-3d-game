@@ -426,6 +426,11 @@ export class RemotePlayer {
 
   // ------------------------------------------------------------------ frame
   update(dt, nowMs) {
+    if (this._corpseAt > 0 && (this.game.time?.now ?? 0) >= this._corpseAt) {
+      this._corpseAt = 0;
+      const sev = this.game.sever;
+      if (!this.alive && !this._cut && this.avatar && this.avatar.visible !== false && sev?.makeCorpse) this._av((a) => sev.makeCorpse(this, a, {}));
+    }
     if (!this.hasData) return;
     this.delay += (interpDelay(this.interval) - this.delay) * Math.min(1, dt * 4);
     this._sample(nowMs - this.delay);
@@ -572,13 +577,18 @@ export class RemotePlayer {
     this.alive = false; this.hp = 0;
     this._cut = !!cut;
     if (cut) { /* sever.handleCut hid / cut the avatar */ }
-    else if (this.avatar && this.avatar.die) this._av((a) => a.die());
+    else if (this.avatar && this.avatar.die) {
+      this._av((a) => a.die());
+      // gore G7: a cut during the fall slices the body; after it the body becomes a local cuttable corpse
+      const sev = this.game.sever;
+      if (sev && !sev.__null && typeof sev.noteDying === 'function') { sev.noteDying(this, this.avatar); this._corpseAt = (this.game.time?.now ?? 0) + 1.2; }
+    }
     else if (this.avatar) this._av((a) => a.setVisible?.(false));
     for (const side of ['left', 'right']) if (this.modelHolders[side]) this.modelHolders[side].visible = false;
   }
 
   _respawn() {
-    this.alive = true; this._cut = false;
+    this.alive = true; this._cut = false; this._corpseAt = 0;
     this.count = Math.min(this.count, 1);   // keep only the newest pose: no interpolation from the death spot
     if (this.avatar) {
       if (typeof this.avatar.respawn === 'function') this._av((a) => a.respawn());

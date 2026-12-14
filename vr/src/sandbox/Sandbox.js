@@ -107,7 +107,13 @@ export class Sandbox {
     on = !!on;
     if (on === this._on) return;
     this._on = on;
-    if (on) { this._forget(); this.battle = 'setup'; this.sync(); }
+    if (on) {
+      this._forget(); this.battle = 'setup'; this.sync();
+      // 開戦まで待機 default from settings.sbxHold ('auto' = ON in the arena) right away, not only when the book opens
+      const hs = this.game.settings?.sbxHold || 'auto';
+      this.holdUntilStart = hs === 'on' || (hs === 'auto' && live(this.game.worldgen)?.layout === 'arena');
+      this._holdMode = this.game.modes?.current || null;
+    }
     else { this.placer.disarm(true); this.spectate(false); }
     this.game.events?.emit?.('sandbox:enabled', { on });
   }
@@ -422,6 +428,7 @@ export class Sandbox {
       if (t.kind === 'structure' && t.ref.id === id) return true;
       if (t.kind === 'pieces' && t.ref.structure && t.ref.structure.id === id) return true;
       if (t.ref && t.ref.kind === 'tameTarget' && t.ref.ownsStructure(id)) return true;   // SB10 targets
+      if (t.ref && t.ref.st && t.ref.st.id === id) return true;                             // pick-up pedestals / toy groups (ref.st): 建物だけ keeps them
     }
     for (const t of this.tame.targets) if (t.ownsStructure(id)) return true;               // SB10 dojo targets
     return false;
@@ -525,13 +532,15 @@ export class Sandbox {
     this._cdShown = -1;
     this._rb.seenRed = this._rb.seenBlue = false;
     this.lastWinner = null;
+    this._actorThings((a) => { a.aiPaused = true; });     // everybody waits for 「はじめ！」 (the countdown is real)
     if (this._cdT <= 0) this._goLive();
   }
 
   _goLive() {
     const g = this.game;
+    if (this._frozeAll) this.freezeAll(false);               // AI停止 also froze actors the sandbox did not place
     this.battle = 'live';
-    this._actorThings((a, t) => { if (t.opts.ai !== false) a.aiPaused = false; });
+    this._actorThings((a, t) => { a.aiPaused = t.opts.ai === false; });
     try { g.ui?.banner?.(T.battleStart, '', 1.2); } catch (e) { this.say(T.battleStart, 1.4); }
     try { g.music?.setIntensity?.(0.6); } catch (e) { /* optional */ }
     this._rb.t = 0;
@@ -542,6 +551,7 @@ export class Sandbox {
   freezeAll(on) {
     const A = live(this.game.actors);
     if (A) for (const a of A.list) if (a.alive && !a.isProp && !a.puppet && !(a.summoner && a.summoner === this.game.player)) a.aiPaused = !!on;
+    this._frozeAll = !!on;
     if (on) this.battle = 'setup';
     else if (this.battle === 'setup') this.battle = 'live';
     return !!on;
@@ -572,7 +582,10 @@ export class Sandbox {
     if (!rb.seenRed || !rb.seenBlue || (red && blue)) return;
     const win = red ? 'red' : blue ? 'blue' : 'draw';
     this.lastWinner = win;
-    this.battle = 'setup';
+    // the fight is over only when no other placed enemy is still fighting (a three-way battle goes on)
+    let others = 0;
+    for (const t of this.things) if (t.kind === 'actor' && this._alive(t) && t.ref.team === 'enemy' && t.opts.ai !== false) others++;
+    if (!others) this.battle = 'setup';
     rb.seenRed = rb.seenBlue = false;
     const g = this.game;
     try { g.ui?.banner?.(T.winner[win], T.winnerSub, 2.5); } catch (e) { this.say(T.winner[win], 2.5); }
@@ -707,8 +720,8 @@ export class Sandbox {
   /** Desktop L: 開戦 when frozen / in setup, AI停止 while live. */
   toggleBattle() {
     if (this.battle === 'live' || this.battle === 'countdown') { this.freezeAll(true); this.battle = 'setup'; this.say(T.frozenAll, 1.4); return 'setup'; }
-    this.freezeAll(false); this.battle = 'setup';
-    this.startBattle(3);
+    this.battle = 'setup';
+    this.startBattle(3);       // wakes everybody (and what AI停止 froze) at 「はじめ！」
     return 'countdown';
   }
 

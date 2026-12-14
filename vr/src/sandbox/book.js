@@ -216,7 +216,7 @@ function bookScreen(ui, st) {
   const live2 = sbx.battle === 'live' || sbx.battle === 'countdown';
   left.push({ type: 'grid', cols: 2, cellH: 60, gap: 10, items: [
     { type: 'button', id: 'sbxBattle', label: live2 ? T.stopAi : T.start, style: live2 ? 'danger' : 'primary', size: 26,
-      action: () => { if (live2) { sbx.freezeAll(true); sbx.battle = 'setup'; ui.toast(T.frozenAll, 1.4); } else { ui.hideMenu(); sbx.freezeAll(false); sbx.battle = 'setup'; sbx.startBattle(3); } } },
+      action: () => { if (live2) { sbx.freezeAll(true); sbx.battle = 'setup'; ui.toast(T.frozenAll, 1.4); } else { ui.hideMenu(); sbx.battle = 'setup'; sbx.startBattle(3); } } },   // startBattle wakes the AI at 「はじめ！」 (not before)
     { type: 'button', id: 'sbxSpectate', label: `${T.spectate}：${sbx.spectating ? T.on : T.off}`, size: 24, selected: !!sbx.spectating,
       action: () => { const on = sbx.spectate(!sbx.spectating); ui.toast(on ? T.spectateOn : T.spectateOff, 1.6); } },
     { type: 'button', id: 'sbxHold', label: `${T.hold}：${sbx.holdUntilStart ? T.on : T.off}`, size: 24, selected: !!sbx.holdUntilStart,

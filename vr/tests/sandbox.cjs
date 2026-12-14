@@ -1472,8 +1472,253 @@ async function mods() {
   } finally { await t.close(); }
 }
 
+// ====================================================================================================== end-to-end loop
+// The whole sandbox as a player, in ONE session (desktop: DOM clicks + keys; XR: laser clicks on the VR panel):
+// title -> 場所 闘技場 -> サンドボックス -> book -> enemies of each kind (兵 / 霊獣 / ボス) -> fighters in 紅組 and 蒼組
+// -> objects (toy + powder keg) -> weapon rack (pointed) -> cutting targets -> 開戦 -> blast craters -> リセット 地形だけ
+// -> 建物だけ -> すべて -> 場所 村 -> 闘技場 again (and place something there). SBX_ONLY=loop | loop-desktop | loop-xr
+async function loopRun(xr) {
+  const tag = xr ? 'xr' : 'desktop';
+  const t = await H.start({ query: xr ? 'test&emu=mono' : 'test', width: 1024, height: 640 });
+  const G = (fn, arg) => t.eval(fn, arg);
+  const top = () => G(() => { const s = window.__game.game.ui.stack; return s.length ? s[s.length - 1].id : null; });
+  const frames = (n) => G((n) => window.__game.step(n, 1 / 72, false), n);
+  let click;
+  if (!xr) {
+    click = async (id, n = 2) => {
+      const ok = await G((id) => !!document.querySelector(`.mf-panel [data-id="${CSS.escape(id)}"]`), id);
+      if (!ok) return false;
+      await t.page.click(`.mf-panel [data-id="${id.replace(/"/g, '\\"')}"]`); await t.step(n); return true;
+    };
+  } else {
+    click = async (key, n = 3) => {
+      const ok = await G((key) => {
+        const g = window.__game.game, T = window.__game.THREE, pl = g.ui.menuPanel, rig = g.rig;
+        const r = pl && pl.regions.find((x) => x.key === key);
+        if (!r) return false;
+        const pt = new T.Vector3(pl.localX(r.x + r.w / 2), pl.localY(r.y + r.h / 2), 0).applyMatrix4(pl.group.matrixWorld);
+        const local = rig.dolly.worldToLocal(pt.clone()), headLocal = rig.dolly.worldToLocal(rig.head.clone());
+        const pos = headLocal.clone().add(new T.Vector3(0.18, -0.32, -0.25));
+        const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos, local, new T.Vector3(0, 1, 0)));
+        const c = window.__xrDevice.controllers.right;
+        c.position.set(pos.x, pos.y, pos.z); c.quaternion.set(q.x, q.y, q.z, q.w);
+        return true;
+      }, key);
+      if (!ok) return false;
+      await t.page.waitForTimeout(100); await t.step(3);
+      const hover = await G(() => window.__game.game.ui.pointers[1]?.hoverKey);
+      await G(() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 1));
+      await t.page.waitForTimeout(80); await t.step(2);
+      await G(() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 0));
+      await t.page.waitForTimeout(80); await t.step(n);
+      return hover === key;
+    };
+  }
+  const must = async (id, what, n) => H.assert(await click(id, n), `${tag}: click ${what || id}`);
+  const shot = async (name) => { await t.page.waitForTimeout(150); await t.step(2); await t.shot(`loop-${tag}-${name}`); };
+  try {
+    if (xr) { await G(async () => { const { enterVR } = await import('/src/main.js'); await enterVR(window.__magia); }); }
+    await t.step(20);
+    await installHelpers(t);
+    // ---------------------------------------------------------------- title -> 場所 闘技場 -> サンドボックス
+    await G(() => { const g = window.__game.game; if (g.modes.current?.id !== 'title') g.modes.start('title'); }); await t.step(10);
+    await G(() => window.__game.game.ui.showMainMenu()); await t.step(3);
+    await must('サンドボックスの場所:闘技場', '場所 闘技場 on the title menu');
+    await must('sandbox', 'サンドボックス', 6);
+    await frames(240);
+    const st0 = await G(() => { const g = window.__game.game; return { mode: g.modes.current?.id, layout: g.worldgen.layout, on: g.sandbox.enabled, hold: g.sandbox.holdUntilStart, open: g.ui.isMenuOpen() }; });
+    console.log(tag, 'start', JSON.stringify(st0));
+    H.assert(st0.mode === 'sandbox' && st0.layout === 'arena' && st0.on && !st0.open, `${tag}: title -> sandbox in the arena (${JSON.stringify(st0)})`);
+    // stand on the floor south of the centre, looking north
+    await G(() => { const G = window.__game, g = G.game; G.teleport(0, g.terrain.heightAt(0, 14) + 0.1, 14); window.__sbt.aimAt(0, g.terrain.heightAt(0, 0) + 1, 0); G.step(4, 1 / 72, false); });
+    // ---------------------------------------------------------------- open the book (K on desktop, pause -> 召喚書 in VR)
+    if (xr) { await G(() => window.__game.game.ui.showPause()); await t.step(3); await must('sbxBook', '召喚書 in the pause menu'); }
+    else { await t.page.keyboard.down('KeyK'); await t.step(3); await t.page.keyboard.up('KeyK'); await t.step(2); }
+    H.assert(await top() === 'sbx_book', `${tag}: the spawn book opens`);
+    /** Select a card of a category (+ sub) and press 目の前に置く with options. */
+    const yawAt = (deg) => G((deg) => { const g = window.__game.game, r = g.rig; if (r.isXR) r.dolly.rotation.y = deg * Math.PI / 180; else r.flat.yaw = deg * Math.PI / 180 - r.dolly.rotation.y; window.__game.step(1, 1 / 72, false); }, deg);
+    const pick = async (cat, sub, id) => {
+      await G(([cat, sub]) => { const sb = window.__game.game.sandbox; sb.ui.cat = cat; sb.ui.sub[cat] = sub; sb.ui.page[`${cat}|${sub || ''}`] = 0; window.__game.game.ui.refresh(); }, [cat, sub]);
+      await t.step(2);
+      let ok = await click(`card:${id}`);
+      for (let p = 0; !ok && p < 12; p++) { if (!(await click('next'))) break; ok = await click(`card:${id}`); }
+      H.assert(ok, `${tag}: card ${id}`);
+    };
+    const front = async (what, deg) => {
+      // the book stays open; the legacy point is 8 m ahead of the head: turn the body first (time is paused by the menu)
+      await yawAt(deg);
+      const n0 = await G(() => window.__game.game.sandbox.things.length);
+      await must('sbxFront', `目の前に置く ${what}`, 3);
+      const n1 = await G(() => window.__game.game.sandbox.things.length);
+      H.assert(n1 > n0, `${tag}: ${what} placed (${n0} -> ${n1})`);
+    };
+    await pick('enemy', 'grunt', 'core:actor.golem');
+    await click('sbxCount+'); await click('sbxCount+');
+    await front('石兵 x3', 0);
+    await pick('enemy', 'spirit', 'core:actor.wolf');
+    await front('霊狼', 25);
+    await pick('enemy', 'boss', 'core:actor.colossus');
+    await front('巨像', -30);
+    await pick('fighter', 'kit', 'core:kit.swordsman');
+    await click('陣営:紅組');
+    await front('剣士 紅組', 50);
+    await pick('fighter', 'kit', 'core:kit.lancer');
+    await click('陣営:蒼組');
+    await front('槍兵 蒼組', 60);
+    await pick('object', 'toy', 'core:toy.blocks');
+    await front('積み木の塔', -60);
+    await pick('object', 'explosive', 'core:exp.keg');
+    await front('火薬樽', -75);
+    await pick('target', 'tame', 'core:tame.mat');
+    await front('巻藁', 90);
+    // weapon rack: 武器 / 刀剣 -> 武器棚を置く arms the placer, the menu closes, point + click places it
+    await G(() => { const sb = window.__game.game.sandbox; sb.ui.cat = 'weapon'; sb.ui.sub.weapon = 'blade'; window.__game.game.ui.refresh(); }); await t.step(2);
+    await yawAt(-100);
+    await must('sbxRack', '武器棚を置く');
+    const armed = await G(() => ({ state: window.__game.game.sandbox.placer.state, open: window.__game.game.ui.isMenuOpen() }));
+    H.assert(armed.state === 'armed' && !armed.open, `${tag}: rack armed, book closed (${JSON.stringify(armed)})`);
+    const rack = await G(async (xr) => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE, rig = g.rig;
+      const n0 = sb.things.length;
+      const tgt = new T.Vector3(-7, 0, 12); tgt.y = g.terrain.heightAt(tgt.x, tgt.z);
+      if (!xr) { window.__sbt.aimAt(tgt.x, tgt.y, tgt.z); G.step(3); G.mouse(0, true); G.step(1); G.mouse(0, false); G.step(3); }
+      else {
+        const c = window.__xrDevice.controllers.right, head = rig.dolly.worldToLocal(rig.head.clone()), loc = rig.dolly.worldToLocal(tgt.clone());
+        const pos = head.clone().add(new T.Vector3(0.2, -0.35, -0.2));
+        const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos, loc, new T.Vector3(0, 1, 0)));
+        c.position.set(pos.x, pos.y, pos.z); c.quaternion.set(q.x, q.y, q.z, q.w);
+        for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 60)); G.step(1); }
+        c.updateButtonValue('trigger', 1); for (let i = 0; i < 3; i++) { await new Promise((r) => setTimeout(r, 60)); G.step(1); }
+        c.updateButtonValue('trigger', 0); for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 60)); G.step(1); }
+      }
+      const n1 = sb.things.length;
+      sb.disarm();
+      return { n: n1 - n0, pickups: sb.things.filter((x) => x.kind === 'pickup').length };
+    }, xr);
+    console.log(tag, 'rack', JSON.stringify(rack));
+    H.assert(rack.pickups >= 5, `${tag}: the weapon rack (5 pedestals) placed by pointing (${JSON.stringify(rack)})`);
+    const placed = await G(() => {
+      const g = window.__game.game, sb = g.sandbox, by = {};
+      for (const th of sb.things) by[th.entry.id] = (by[th.entry.id] || 0) + 1;
+      const acts = sb.things.filter((x) => x.kind === 'actor').map((x) => x.ref);
+      return { by, actors: acts.length, frozen: acts.filter((a) => a.aiPaused).length, red: acts.filter((a) => a.team === 'red').length, blue: acts.filter((a) => a.team === 'blue').length, errs: g.errors.slice() };
+    });
+    console.log(tag, 'placed', JSON.stringify(placed));
+    H.assert(placed.actors >= 7 && placed.frozen === placed.actors, `${tag}: every placed actor waits for 開戦 in the arena (${placed.frozen}/${placed.actors})`);
+    H.assert(placed.red === 1 && placed.blue === 1, `${tag}: fighters in two teams`);
+    H.assert(!placed.errs.length, `${tag}: no errors while placing: ${placed.errs.join(' | ')}`);
+    await G(() => { const g = window.__game.game; window.__sbt.aimAt(0, g.terrain.heightAt(0, 4) + 1.5, 4); }); await frames(20);
+    await shot('placed');
+    // ---------------------------------------------------------------- 開戦 from the book
+    if (xr) { await G(() => window.__game.game.ui.showPause()); await t.step(3); await must('sbxBook'); }
+    else await G(() => window.__game.game.sandbox.openBook());
+    await t.step(2);
+    await G(() => { const g = window.__game.game; window.__dmg = []; g.events.on('damage', (e) => { if (e.target?.kind === 'actor' && window.__dmg.length < 12) window.__dmg.push(`${e.target.type}<-${e.source?.type || e.source?.kind || '?'}:${Math.round(e.amount || 0)}:${g.sandbox.battle}`); }); });
+    await must('sbxBattle', '開戦');
+    const bt = await G(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox;
+      const open = g.ui.isMenuOpen(), s0 = sb.battle;
+      const all0 = sb.things.filter((x) => x.kind === 'actor').map((x) => ({ id: x.entry.id, a: x.ref }));
+      const before = all0.filter((x) => x.a.alive).map((x) => x.id);
+      for (let i = 0; i < 72 * 3 + 4 && sb.battle !== 'live'; i++) G.step(1, 1 / 72, false);
+      const acts = sb.things.filter((x) => x.kind === 'actor').map((x) => x.ref);
+      const lost = all0.filter((x) => !x.a.alive).map((x) => `${x.id}:hp${Math.round(x.a.hp)}:rm${x.a.removed ? 1 : 0}:life${x.a.life}`);
+      G.step(72 * 3, 1 / 72, false);
+      return { open, s0, s1: sb.battle, awake: acts.filter((a) => !a.aiPaused).length, n: acts.length, before: before.length, lost, dmg: window.__dmg, errs: g.errors.slice() };
+    });
+    console.log(tag, 'battle', JSON.stringify(bt));
+    H.assert(!bt.open && bt.s0 === 'countdown' && bt.awake === bt.n, `${tag}: 開戦 closes the book, counts down and wakes every AI (${JSON.stringify(bt)})`);
+    H.assert(bt.before >= 7 && !bt.lost.length, `${tag}: nobody died while frozen / during the countdown (${bt.lost.join(' ')})`);
+    await shot('battle');
+    // ---------------------------------------------------------------- blast craters (an explosion on the floor, one at the wall)
+    const cr = await G(() => {
+      const G = window.__game, g = G.game, t = g.terrain, T = G.THREE;
+      const dip = (x, z) => { const i = t.indexAt(x, z); return t.base[i] - t.h[i]; };
+      const P = g.pieces, s0 = P.structures.size, n0 = P.list.length;
+      g.worldFX.explode(new T.Vector3(10, t.heightAt(10, -2), -2), { radius: 6, force: 14, damage: 0, crater: 3, power: 2 });
+      g.worldFX.explode(new T.Vector3(-12, t.heightAt(-12, -6), -6), { radius: 5, force: 12, damage: 0, crater: 2.5, power: 2 });
+      // the ring wall: blow a hole at its south-east side
+      let wall = null;
+      for (const p of P.list) if (p.structure && !p.dynamic && Math.hypot(p.position?.x ?? p.pos?.x ?? 0, p.position?.z ?? p.pos?.z ?? 0) > 22) { wall = p; break; }
+      const wp = wall ? (wall.position || wall.pos) : new T.Vector3(17, 7, 17);
+      g.worldFX.explode(new T.Vector3(wp.x, wp.y, wp.z), { radius: 4, force: 30, damage: 200, crater: 1.5, power: 2 });
+      for (let i = 0; i < 72 * 2; i++) G.step(1, 1 / 72, false);
+      return { a: dip(10, -2), b: dip(-12, -6), loose: P.dyn.length, wall: !!wall, errs: g.errors.slice() };
+    });
+    console.log(tag, 'craters', JSON.stringify(cr));
+    H.assert(cr.a > 0.8 && cr.b > 0.5, `${tag}: blasts dig craters (${cr.a.toFixed(2)} / ${cr.b.toFixed(2)} m)`);
+    H.assert(!cr.errs.length, `${tag}: no errors in the battle / blasts: ${cr.errs.join(' | ')}`);
+    await G(() => { const g = window.__game.game; window.__sbt.aimAt(0, g.terrain.heightAt(0, -4), -4); }); await frames(8);
+    await shot('craters');
+    // ---------------------------------------------------------------- リセット: 地形だけ -> 建物だけ -> すべて
+    const resetVia = async (what, toggles = []) => {
+      await G(() => window.__game.game.ui.showPause()); await t.step(3);
+      await must('sbxReset', 'リセット in the pause menu');
+      H.assert(await top() === 'sbx_reset', `${tag}: リセット screen`);
+      for (const tg of toggles) await must(tg);
+      await must(`sbxReset:${what}`, `reset ${what}`);
+      await must('sbxResetYes', 'はい', 6);
+      await frames(10);
+    };
+    const probe = () => G(() => {
+      const g = window.__game.game, t = g.terrain, sb = g.sandbox;
+      const dip = (x, z) => { const i = t.indexAt(x, z); return t.base[i] - t.h[i]; };
+      sb._prune(true); const by = {}; for (const th of sb.things) by[th.entry.id.split(/[:.]/).pop()] = (by[th.entry.id.split(/[:.]/).pop()] || 0) + 1;
+      return { by, a: dip(10, -2), b: dip(-12, -6), structs: g.pieces.structures.size, things: sb.things.length, actors: sb.things.filter((x) => x.kind === 'actor').length, wg: g.worldgen.instances?.length ?? null };
+    });
+    const p0 = await probe();
+    await resetVia('terrain');
+    const p1 = await probe();
+    console.log(tag, 'reset terrain', JSON.stringify(p0), '->', JSON.stringify(p1));
+    H.assert(Math.abs(p1.a) < 0.01 && Math.abs(p1.b) < 0.01, `${tag}: 地形だけ fills the craters`);
+    H.assert(p1.things >= p0.things - 2, `${tag}: 地形だけ keeps the placed things (${p0.things} -> ${p1.things})`);
+    // a new crater, then 建物だけ: the wall stands again, the crater stays
+    const p1b = await G(() => { const G = window.__game, g = G.game, t = g.terrain; g.worldFX.explode(new G.THREE.Vector3(10, t.heightAt(10, -2), -2), { radius: 6, damage: 0, crater: 3, power: 2 }); G.step(30, 1 / 72, false); const i = t.indexAt(10, -2); return t.base[i] - t.h[i]; });
+    await resetVia('structures');
+    const p2 = await probe();
+    console.log(tag, 'reset structures', JSON.stringify(p2));
+    H.assert(p2.a > 0.5 && p1b > 0.5, `${tag}: 建物だけ keeps the crater (${p2.a.toFixed(2)})`);
+    H.assert((p2.by.blade || 0) === (p1.by.blade || 0) && (p2.by.blocks || 0) === (p1.by.blocks || 0), `${tag}: 建物だけ keeps the placed rack and toys (${JSON.stringify(p1.by)} -> ${JSON.stringify(p2.by)})`);
+    H.assert(p2.structs >= p0.structs - 12, `${tag}: 建物だけ rebuilds the arena structures (${p0.structs} -> ${p2.structs})`);
+    await resetVia('all', xr ? ['sbxResetSpawned', 'sbxResetActors'] : ['toggle:置いたものも消す', 'toggle:敵・味方も消す']);
+    const p3 = await probe();
+    console.log(tag, 'reset all', JSON.stringify(p3));
+    H.assert(Math.abs(p3.a) < 0.01 && p3.things === 0, `${tag}: すべて + 置いたもの: flat floor, nothing placed left (${JSON.stringify(p3)})`);
+    await shot('reset-all');
+    // ---------------------------------------------------------------- 場所: 村, then back to 闘技場
+    const toMap = async (label, id) => {
+      if (xr) { await G(() => window.__game.game.ui.showPause()); await t.step(3); await must('sbxBook'); }
+      else await G(() => window.__game.game.sandbox.openBook());
+      await t.step(2);
+      await must('sbxWorld', '世界');
+      await must(`場所:${label}`, `場所 ${label}`, 10);
+      await frames(200);
+      const m = await G(() => { const g = window.__game.game; return { layout: g.worldgen.layout, mode: g.modes.current?.id, on: g.sandbox.enabled, things: g.sandbox.things.length, open: g.ui.isMenuOpen(), y: g.player.position.y, errs: g.errors.slice() }; });
+      console.log(tag, 'map', label, JSON.stringify(m));
+      H.assert(m.layout === id && m.mode === 'sandbox' && m.on && !m.errs.length, `${tag}: 場所 ${label} restarts the sandbox there (${JSON.stringify(m)})`);
+      return m;
+    };
+    await toMap('村', 'village');
+    await G(() => { const g = window.__game.game; g.sandbox.placeAt('core:actor.golem', g.player.position.clone().add(new window.__game.THREE.Vector3(0, 0, -6)), 0, { quiet: true, now: true }); window.__game.step(20, 1 / 72, false); });
+    await shot('village');
+    await toMap('闘技場', 'arena');
+    const fin = await G(() => {
+      const G = window.__game, g = G.game, sb = g.sandbox, T = G.THREE;
+      const b = sb.placeAt('core:actor.knight', new T.Vector3(0, g.terrain.heightAt(0, -6), -6), 0, { quiet: true, now: true, team: 'blue' });
+      const r = sb.loadPreset('core:preset.knights_golems', { quiet: true });
+      for (let i = 0; i < 20 && sb._queue.length; i++) G.step(1, 1 / 72, false);
+      return { b, r, hold: sb.holdUntilStart, errs: g.errors.slice() };
+    });
+    H.assert(fin.b > 0 && fin.r && fin.r.refused === 0 && fin.hold, `${tag}: after the round trip placing and presets still work (${JSON.stringify(fin)})`);
+    const errs = await t.errors();
+    const consoleErr = t.logs.filter((l) => (l.startsWith('[error]') || l.startsWith('[pageerror]')) && !/Failed to load resource/.test(l));
+    H.assert(errs.length === 0, `${tag}: no runtime errors: ${errs.join(' | ')}`);
+    H.assert(consoleErr.length === 0, `${tag}: no console errors: ${consoleErr.slice(0, 5).join(' | ')}`);
+  } finally { await t.close(); }
+}
+
 if (require.main === module) H.run('sandbox', async () => {
-  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters') || ONLY === 'battle' || ONLY === 'mods';
+  const book = ONLY.startsWith('book') || ONLY.startsWith('things') || ONLY.startsWith('fighters') || ONLY === 'battle' || ONLY === 'mods' || ONLY.startsWith('loop');
   if (!book && ONLY !== 'xr') await desktop();
   if (!book && ONLY !== 'desktop') await xr();
   if (ONLY === '' || ONLY === 'book' || ONLY === 'book-desktop') await bookDesktop();
@@ -1483,6 +1728,8 @@ if (require.main === module) H.run('sandbox', async () => {
   if (ONLY === '' || ONLY === 'fighters') await fighters();
   if (ONLY === '' || ONLY === 'battle') await battle();
   if (ONLY === '' || ONLY === 'mods') await mods();
+  if (ONLY === '' || ONLY === 'loop' || ONLY === 'loop-desktop') await loopRun(false);
+  if (ONLY === '' || ONLY === 'loop' || ONLY === 'loop-xr') await loopRun(true);
 });
 
 module.exports = { installHelpers };

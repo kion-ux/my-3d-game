@@ -195,6 +195,8 @@ h1 { font-family: var(--serif); letter-spacing: .2em; font-size: 46px; margin: 8
 .mf-seg button, .mf-tabs button { flex: 1; min-width: 56px; padding: 7px 14px; border: 0; border-radius: 20px; background: transparent; outline: none;
   font: 700 15px var(--jp); color: var(--ink); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
 .mf-tabs button { border-radius: 9px; padding: 9px 12px; font-size: 16px; }
+/* gore level row: '魔法（光）' is longer than the other 3 labels, size its buttons by content (gore G1) */
+.mf-seg button[data-id^="流血・切断表現:"] { flex: 1 0 auto; padding: 7px 11px; }
 .mf-seg button:hover:not(.sel), .mf-tabs button:hover:not(.sel) { background: rgba(255,200,120,.12); }
 .mf-seg button.sel, .mf-tabs button.sel { background: linear-gradient(180deg, #ffc66e, #e07a2a); color: #24140a; font-weight: 800; box-shadow: 0 0 12px rgba(255,150,60,.55); cursor: default; }
 .mf-toggle { position: relative; width: 82px; height: 34px; flex: none; border-radius: 17px; border: 1px solid var(--line); background: rgba(0,0,0,.45);

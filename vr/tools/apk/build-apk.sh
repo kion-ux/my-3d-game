@@ -29,7 +29,9 @@ node "$HERE/prepare-www.mjs" "$OUT/assets/www" "$OUT/assets/www.idx" "$HERE/sw.t
 echo "== icon + manifest"
 python3 "$HERE/make-icon.py" "$OUT/res/drawable/icon.png"
 VC="$(git -C "$VR" rev-list --count HEAD 2>/dev/null || echo 1)"
-VN="1.0.$VC"
+# versionName = <major>.<minor> of vr/package.json + commit count (versionCode only grows, so updates install over older builds)
+VMM="$(node -p "require('$VR/package.json').version.split('.').slice(0,2).join('.')")"
+VN="$VMM.$VC"
 sed -e "s/VERSION_CODE/$VC/" -e "s/VERSION_NAME/$VN/" "$HERE/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 
 echo "== compile"

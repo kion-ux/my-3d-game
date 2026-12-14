@@ -1,7 +1,7 @@
 // Global tunables. Systems keep their own detailed tunables in their own modules;
 // this file holds values shared across systems and the quality tiers.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 // bump with any change to what a message means (2: hand quats are grips for flat senders too; crater edits carry
 // flood as a negative depth and receivers apply the dry-land clamp)
 export const NET_PROTOCOL = 2;

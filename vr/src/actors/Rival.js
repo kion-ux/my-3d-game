@@ -599,7 +599,7 @@ export class Rival extends Actor {
     for (const side of SIDES) {
       const h = this.hands[side], s = SGN[side], cur = this.handCur[side];
       _sh.copy(P).addScaledVector(_up, SHOULDER_H).addScaledVector(_r, 0.19 * s);
-      if (this.armLost(side) || !this.alive) {
+      if (this.armLost(side) || this.isDisarmed(side) || !this.alive) {      // isDisarmed: weapon knocked away (Actor timers)
         h.connected = false; h.press('trigger', false); h.press('grip', false);
         if (this.action[side]) this._endAction(side);
         h.setPose(_sh, _f); h.update(dt); cur.copy(_sh);
@@ -608,7 +608,7 @@ export class Rival extends Actor {
       h.connected = true;
       const a = this.action[side];
       let trig = false, grip = false, exact = false;
-      const stunned = this.stunned || this.stagger > 0 || this.held || this.thrown;
+      const stunned = this.stunned || this.stagger > 0 || this.held || this.thrown || this.knocked;
       // rest pose: hands low and a little forward, palms toward the opponent
       _p.copy(_sh).addScaledVector(_up, -0.52 + bob).addScaledVector(_f, 0.22).addScaledVector(_r, 0.06 * s);
       _aim.copy(_f).addScaledVector(_up, -0.15).normalize();

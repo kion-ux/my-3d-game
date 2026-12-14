@@ -477,6 +477,31 @@ export function areaNow(g, owner, authority, point, opts) {
 }
 
 // ------------------------------------------------------------------------------------ melee
+// ------------------------------------------------------------------------------------ blade events
+/**
+ * Shared payload of the 'blade:cut' / 'blade:wedge' events (docs/CONTRACTS.md 'Weapon archetypes'): emitted by the
+ * arsenal melee archetype (src/arsenal/lib/weapons.js) and meleeBlade when an edged blade cuts a piece or strikes a
+ * body. ONE reused object: listeners copy what they need. Vectors are plain [x, y, z] arrays (pure consumers).
+ *   kind 'piece'|'body', side, owner, def, local, authority, speed (m/s tip), k, q (cut quality 0..1), edge, steady,
+ *   clean, wedge, thrust, sharp, wound, hasFlat, dir, axis, point, normal (cut plane), flat, piece, target, time
+ */
+export const BLADE_CUT = {
+  kind: 'piece', side: 'right', owner: null, def: null, local: false, authority: true, speed: 0, k: 1, q: 1, edge: 1, steady: 1,
+  clean: false, wedge: false, thrust: false, sharp: 1, wound: 'slash', hasFlat: false,
+  dir: [0, 0, -1], axis: [0, 0, -1], point: [0, 0, 0], normal: [0, 1, 0], flat: [1, 0, 0], piece: null, target: null, time: 0,
+};
+/** Copy a Vector3 into a 3-array (no allocation). */
+export function setArr3(a, v) { a[0] = v.x; a[1] = v.y; a[2] = v.z; return a; }
+function emitMagicBlade(ctx, kind, piece, target, speed, swing, axis, point, n) {
+  const g = ctx.game, e = BLADE_CUT;
+  if (!g.events) return;
+  e.kind = kind; e.side = ctx.side; e.owner = ctx.owner; e.def = ctx.def || null; e.local = !!ctx.local; e.authority = ctx.authority !== false;
+  e.speed = speed; e.k = 1; e.q = 1; e.edge = 1; e.steady = 1; e.clean = false; e.wedge = false; e.thrust = false; e.sharp = 1; e.wound = 'slash'; e.hasFlat = false;
+  setArr3(e.dir, swing); setArr3(e.axis, axis); setArr3(e.point, point); setArr3(e.normal, n);
+  e.piece = piece; e.target = target; e.time = g.time.now;
+  g.events.emit('blade:cut', e);
+}
+
 const _meleeDefaults = { tipOffset: 0.08, length: 0.9, minSpeed: 3, damage: 25, dmgType: 'cut', cut: false, impulse: 6, axis: null, radius: 0.08, perTarget: 0.45, cutRate: 0.25 };
 const _axis = new THREE.Vector3();
 /**
@@ -520,7 +545,7 @@ export function meleeBlade(ctx, opts = {}) {
       hurt(ctx, c, (opts.damage ?? o.damage) * dmgScale, opts.dmgType ?? o.dmgType, _t, swing);
       const imp = opts.impulse ?? o.impulse;
       if (imp && (ctx.authority !== false || c === g.player)) { _e.copy(swing).multiplyScalar(imp * (c.mass || 80) * 0.5); _e.y += imp * 10; c.applyImpulse?.(_e); }
-      if (opts.cut && c.onCut && (ctx.authority !== false)) { _n.crossVectors(_axis, swing).normalize(); _plane.setFromNormalAndCoplanarPoint(_n, _t); _cutHit.center.copy(_t); _cutHit.radius = Math.max(0.3, (opts.length ?? o.length ?? 0.9) * 0.5); c.onCut(_plane, owner, _cutHit); }
+      if (opts.cut && c.onCut && (ctx.authority !== false)) { _n.crossVectors(_axis, swing).normalize(); _plane.setFromNormalAndCoplanarPoint(_n, _t); _cutHit.center.copy(_t); _cutHit.radius = Math.max(0.3, (opts.length ?? o.length ?? 0.9) * 0.5); emitMagicBlade(ctx, 'body', null, c, tipSpeed, swing, _axis, _t, _n); c.onCut(_plane, owner, _cutHit); }
       h.haptic?.(0.8, 50);
       g.particles?.burst?.('bloodless', _t, 0.7, swing);
       g.audio?.play?.(opts.hitSound || 'melee_hit', _t, { volume: 0.8 });
@@ -540,6 +565,7 @@ export function meleeBlade(ctx, opts = {}) {
           st.lastCut = now;
           _n.crossVectors(_axis, swing).normalize();
           _plane.setFromNormalAndCoplanarPoint(_n, _t);
+          emitMagicBlade(ctx, 'piece', piece, null, tipSpeed, swing, _axis, _t, _n);
           cutWorld(g, _plane, _t, Math.max(0.6, len * 0.8), { owner: ctx.owner, trenchDepth: 0, pushApart: 1 });
           g.audio?.play?.('slash', _t, { volume: 0.7 });
           h.haptic?.(0.6, 40);

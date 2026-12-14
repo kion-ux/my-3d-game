@@ -17,6 +17,7 @@ import {
   animStep, swinging, animating, heldPose, kick, show, fxCtx, throwVelocity, edge, hapticPulse, thrusting, burst, line, arsenalOf,
 } from './core.js';
 import { kFactor, drawAmount, rollOf, clamp, clamp01 } from './pure.js';
+import { edgeQuality, gripsPre, gripsEnd, grip2K, grip2Input, grip2Holding, stickTry, GRIP2, STICK } from './grips.js';
 
 const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _ax = new THREE.Vector3(), _base = new THREE.Vector3(), _tip = new THREE.Vector3();
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3();
@@ -24,8 +25,12 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _plane = new THREE.Plane();
 const _combat = [];
 const _col = new THREE.Color(), _SHAFT = new THREE.Color('#d8c8a0');
-const _info = { k: 1, speed: 0, dir: new THREE.Vector3(), vel: new THREE.Vector3(), thrust: false, upswing: false, point: new THREE.Vector3(), piece: null };
-const CUT_EXTRA = { cut: 1, r: 2 }, SLAM_EXTRA = { slam: 1 };
+const _info = { k: 1, speed: 0, dir: new THREE.Vector3(), vel: new THREE.Vector3(), thrust: false, upswing: false, point: new THREE.Vector3(), piece: null,
+  // weapon archetypes (grips.js) + gore.strike inputs: cut quality, blade segment now (a, b) and one frame earlier (pa, pb)
+  q: 1, edge: 1, steady: 1, flat: null, wedge: false, clean: false, axis: new THREE.Vector3(), sharp: 1, wound: null,
+  a: null, b: null, pa: null, pb: null, side: 'right', def: null, target: null, lever: 1 };
+const CUT_EXTRA = { cut: 1, r: 2 }, CUT_EXTRA_CLEAN = { cut: 1, r: 2, pa: 0.15 }, SLAM_EXTRA = { slam: 1 };
+const _cutN = new THREE.Vector3();
 
 // =====================================================================================================
 // MELEE
@@ -43,6 +48,13 @@ const CUT_EXTRA = { cut: 1, r: 2 }, SLAM_EXTRA = { slam: 1 };
  *   twoHand {dist 0.3, capWithout 0.8} — k is capped unless the other hand is near the grip (greatswords),
  *   swingSound 'sword_swing', hitSound 'sword_hit', color (trail; def.color), trail true, arcDuration 0.24,
  *   arc(ctx) -> 'slash'|'chop'|'upper'|'thrust'... (desktop arc chooser; default from the mouse flick)
+ * Weapon archetypes (grips.js, docs/ARSENAL-IMPL.md 'Weapon archetypes'):
+ *   sharp 0..1 / wound 'slash'|'stab'|'blunt' (gore.strike metadata; defaults from dmgType),
+ *   edge {flat [1,0,0], min 0.55, clean 0.85, wedgeMul 1, cleanMul 1, cleanRadius, cleanPushApart 0.15, lag, maxDeg,
+ *     onQuality(ctx, q, info)} — cut quality q per frame (info.q / info.edge / info.steady / info.wedge / info.clean);
+ *     q < min: no piece cut (wedge), q >= clean: clean cut; 'blade:cut' / 'blade:wedge' events carry q,
+ *   grip2 {shaft [z0,z1], tol, lever [min,max], spacing, capWithout 0.6, droop 0.26, lag 0.06, blend 0.7} — two-hand
+ *     slide grip (info.lever), stick {...grips.STICK} — stab and stick, kMul(ctx, info, k) -> extra k factor.
  * Callbacks: onHit(ctx, target, point, k, info) onPiece(ctx, piece, point, k, info) onSwing(ctx, info) (swing start)
  *   onPress(ctx) -> return false to skip the desktop swing; onHold(ctx, dt); onRelease(ctx); onUpdate(ctx, dt);
  *   onExecute(ctx, pl) (your own ctx.cast payloads; cut/slam payloads are handled here).
@@ -51,11 +63,19 @@ export function melee(o = {}) {
   const cfg = {
     base: 0.1, reach: 0.9, radius: 0.07, damage: 15, dmgType: 'cut', minSpeed: 3, kDiv: 3, kMin: 0.3, kMax: 2,
     perTarget: 0.4, shove: 2, pieceDv: 6, pieceRadius: 0.35, cut: null, slam: null, thrust: null, twoHand: null,
-    swingSound: 'sword_swing', hitSound: 'sword_hit', trail: true, arcDuration: 0.24, ...o,
+    swingSound: 'sword_swing', hitSound: 'sword_hit', trail: true, arcDuration: 0.24, edge: null, grip2: null, stick: null, ...o,
   };
+  if (cfg.edge) cfg.edge = { min: 0.55, clean: 0.85, ...(cfg.edge === true ? {} : cfg.edge) };
+  if (cfg.grip2) cfg.grip2 = { ...GRIP2, ...(cfg.grip2 === true ? {} : cfg.grip2) };
+  if (cfg.stick) cfg.stick = { ...STICK, ...(cfg.stick === true ? {} : cfg.stick) };
+  if (cfg.sharp === undefined) cfg.sharp = cfg.dmgType === 'cut' ? 1 : 0;
+  if (cfg.wound === undefined) cfg.wound = cfg.dmgType === 'cut' ? 'slash' : cfg.dmgType === 'impact' || cfg.dmgType === 'blast' ? 'blunt' : null;
+  const G2 = cfg.grip2;
   return {
+    arch: G2 ? 'grip2' : cfg.stick && cfg.thrust ? 'stick' : 'melee',       // def.arch (sandbox fighter AI scripts)
+    ...(G2 ? { input(ctx) { if (ctx.local) grip2Input(ctx, G2); }, claimsGrip: grip2Holding } : null),
     equip(ctx) { ctx.state.sw = null; },
-    unequip(ctx) { ctx.state.sw = null; if (ctx.state.anim) ctx.state.anim.on = false; heldPose(ctx, 0); },
+    unequip(ctx) { gripsEnd(ctx); ctx.state.sw = null; if (ctx.state.anim) ctx.state.anim.on = false; heldPose(ctx, 0); },
     press(ctx) {
       if (cfg.onPress && cfg.onPress(ctx) === false) return;
       if (desktop(ctx)) startSwing(ctx, cfg.arc ? cfg.arc(ctx) : desktopArc(ctx), cfg.arcDuration);
@@ -64,6 +84,7 @@ export function melee(o = {}) {
     release(ctx) { cfg.onRelease?.(ctx); },
     update(ctx, dt) {
       animStep(ctx, dt);
+      if (G2 || cfg.stick) gripsPre(ctx, cfg, dt);      // two-hand grip / stuck blade (pose override)
       meleeStep(ctx, cfg, dt);
       cfg.onUpdate?.(ctx, dt);
       heldPose(ctx, dt);
@@ -88,7 +109,7 @@ export function meleeStep(ctx, cfg, dt) {
   _tip.copy(_gp).addScaledVector(_ax, cfg.base + cfg.reach);
   // skipped frames (pause, menu, death, severed arm: update was not called) leave a stale sample: no fake speed
   const gap = frameGap(ctx, st);
-  if (gap || !st.has || _tip.distanceToSquared(st.tip) > 0.36) {     // first frame / gap / teleport / snap turn
+  if (gap || !st.has || _tip.distanceToSquared(st.tip) > 0.36 || ctx.state.stuck) {     // first frame / gap / teleport / snap turn / stuck blade
     st.base.copy(_base); st.tip.copy(_tip); st.has = true; st.active = false; return 0;
   }
   // tip velocity relative to the owner's own motion (walking with a sword is not a swing). Tracked local hands
@@ -104,16 +125,20 @@ export function meleeStep(ctx, cfg, dt) {
   if (speed >= cfg.minSpeed && !muted) {
     let k = kFactor(speed, cfg.kDiv, cfg.kMin, cfg.kMax);
     if (cfg.twoHand && !(ctx.otherHand && ctx.otherHand.pos.distanceTo(h.pos) < (cfg.twoHand.dist ?? 0.3))) k = Math.min(k, cfg.twoHand.capWithout ?? 0.8);
+    if (cfg.grip2) { k = grip2K(ctx, cfg.grip2, k); _info.lever = ctx.state.g2?.on ? ctx.state.g2.lever : 1; } else _info.lever = 1;
     _info.k = k; _info.speed = speed; _info.vel.copy(st.vel); _info.dir.copy(st.vel).divideScalar(speed);
     _info.thrust = !!cfg.thrust && st.vel.dot(_ax) > (cfg.thrust.speed ?? 2.5);
     _info.upswing = st.vel.y > 3;
+    meleeInfo(ctx, cfg, st);
+    if (cfg.kMul) { k *= cfg.kMul(ctx, _info, k); _info.k = k; }
     if (!st.active) {
       st.active = true;
       if (ready(ctx, 'swingSnd', 0.22)) g.audio?.play?.(cfg.swingSound, _tip, { volume: clamp(speed / 10, 0.3, 0.9), pitch: 0.85 + Math.min(0.4, speed / 30) });
       cfg.onSwing?.(ctx, _info);
     }
     hits += meleeHitCombatants(ctx, cfg, st, k);
-    hits += meleeHitPieces(ctx, cfg, st, k);
+    if (!ctx.state.stuck) hits += meleeHitPieces(ctx, cfg, st, k);
+    if (cfg.stick?.ground && !ctx.state.stuck) hits += meleeHitGround(ctx, cfg);
     if (cfg.trail !== false && ctx.spells?.fx) {
       colorOf(ctx.def); const c = cfg.color ? (cfg._c || (cfg._c = new THREE.Color(cfg.color))) : ctx.def._col;
       const rib = ctx.spells.fx.ribbons;
@@ -128,6 +153,44 @@ export function meleeStep(ctx, cfg, dt) {
   if (cfg.slam && !locked(ctx, 'slam')) meleeSlam(ctx, cfg, st, speed, desk);
   st.base.copy(_base); st.tip.copy(_tip);
   return hits;
+}
+
+/** Per-frame archetype fields of the shared swing info (edge quality, gore.strike inputs). */
+function meleeInfo(ctx, cfg, st) {
+  _info.side = ctx.side; _info.def = ctx.def; _info.target = null;
+  _info.axis.copy(_ax); _info.a = _base; _info.b = _tip; _info.pa = st.base; _info.pb = st.tip;
+  _info.sharp = cfg.sharp; _info.wound = _info.thrust ? 'stab' : cfg.wound;
+  const E = cfg.edge;
+  if (E) {
+    const eq = edgeQuality(ctx, st, undefined, E);
+    _info.q = eq.q; _info.edge = eq.edge; _info.steady = eq.steady; _info.flat = eq.hasFlat ? eq.flat : null;
+    _info.wedge = !_info.thrust && eq.q < E.min; _info.clean = !_info.thrust && eq.q >= E.clean;
+  } else { _info.q = 1; _info.edge = 1; _info.steady = 1; _info.flat = null; _info.wedge = false; _info.clean = false; }
+}
+
+/** Fill kit.BLADE_CUT from the swing info and emit `name` ('blade:cut' | 'blade:wedge'). n = cut plane normal or null. */
+function emitBlade(ctx, name, kind, piece, target, n) {
+  const g = ctx.game, e = kit.BLADE_CUT;
+  if (!g.events) return;
+  e.kind = kind; e.side = ctx.side; e.owner = ctx.owner; e.def = ctx.def; e.local = !!ctx.local; e.authority = ctx.authority !== false;
+  e.speed = _info.speed; e.k = _info.k; e.q = _info.q; e.edge = _info.edge; e.steady = _info.steady; e.clean = _info.clean; e.wedge = _info.wedge;
+  e.thrust = _info.thrust; e.sharp = _info.sharp; e.wound = _info.wound; e.hasFlat = !!_info.flat;
+  kit.setArr3(e.dir, _info.dir); kit.setArr3(e.axis, _info.axis); kit.setArr3(e.point, _info.point);
+  if (n) kit.setArr3(e.normal, n); else kit.setArr3(e.normal, _info.dir);
+  if (_info.flat) kit.setArr3(e.flat, _info.flat);
+  e.piece = piece; e.target = target; e.time = g.time.now;
+  g.events.emit(name, e);
+}
+
+/** Stick option ground anchor: the tip driven into the terrain. */
+function meleeHitGround(ctx, cfg) {
+  const ter = ctx.game.terrain;
+  if (!ter || !ter.inside?.(_tip.x, _tip.z)) return 0;
+  const y = ter.heightAt(_tip.x, _tip.z);
+  if (_tip.y > y + 0.02) return 0;
+  _p.set(_tip.x, y, _tip.z);
+  _info.point.copy(_p); _info.piece = null;
+  return stickTry(ctx, cfg, 'ground', null, _p, _info) ? 1 : 0;
 }
 
 /**
@@ -161,9 +224,11 @@ function meleeHitCombatants(ctx, cfg, st, k) {
     if (kit.sweepCombatant(c, st.tip, _tip, r) < 0 && kit.sweepCombatant(c, _base, _tip, r) < 0) continue;
     meleeMarkHit(st, c, now, cfg.perTarget);
     kit.aimPointOf(c, _p);
-    _info.point.copy(_p); _info.piece = null;
-    const dmg = cfg.damage * k * (_info.thrust ? (cfg.thrust.damageMul ?? 1.3) : 1);
+    _info.point.copy(_p); _info.piece = null; _info.target = c;
+    const E = cfg.edge;
+    const dmg = cfg.damage * k * (_info.thrust ? (cfg.thrust.damageMul ?? 1.3) : 1) * (E ? (_info.wedge ? (E.wedgeMul ?? 1) : _info.clean ? (E.cleanMul ?? 1) : 1) : 1);
     kit.hurt(ctx, c, dmg, cfg.dmgType, _p, _info.dir);
+    if (E) { E.onQuality?.(ctx, _info.q, _info); if (cfg.dmgType === 'cut') emitBlade(ctx, 'blade:cut', 'body', null, c, swingPlaneN()); }
     if (cfg.shove && (ctx.authority !== false || c === g.player)) {
       _a.copy(_info.dir).multiplyScalar(0.85); _a.y += 0.15; _a.normalize().multiplyScalar(cfg.shove * k * (c.mass || 80));
       c.applyImpulse?.(_a);
@@ -173,10 +238,15 @@ function meleeHitCombatants(ctx, cfg, st, k) {
     ctx.haptic(Math.min(1, 0.45 + 0.25 * k), 45);
     if (ctx.local && !ctx.inExecute) ctx.spells?.broadcastKit?.(ctx, 'melee', _p, _info.dir, { damage: dmg, dmgType: cfg.dmgType });
     cfg.onHit?.(ctx, c, _p, k, _info);
+    if (cfg.stick && c.alive) stickTry(ctx, cfg, 'body', c, _p, _info);
     n++;
+    if (ctx.state.stuck) break;
   }
   return n;
 }
+
+/** Cut-plane normal of the current swing (axis x dir) in a scratch vector; null when degenerate (thrust). */
+function swingPlaneN() { _cutN.crossVectors(_info.axis, _info.dir); const l = _cutN.length(); return l > 1e-4 ? _cutN.divideScalar(l) : null; }
 
 function meleeHitPieces(ctx, cfg, st, k) {
   const g = ctx.game;
@@ -188,18 +258,29 @@ function meleeHitPieces(ctx, cfg, st, k) {
   if (!hit || !hit.owner || hit.owner.kind !== 'piece') return 0;
   const piece = hit.owner;
   _p.copy(hit.point);
-  _info.point.copy(_p); _info.piece = piece;
-  const speed = _info.speed;
-  if (cfg.cut && speed >= (cfg.cut.speed ?? 3) && !locked(ctx, 'cut')) {
-    lock(ctx, 'cut', cfg.cut.lockout ?? 0.3);
-    _n.crossVectors(_ax, _info.dir).normalize();
-    if (_n.lengthSq() < 0.5) return 0;
-    CUT_EXTRA.r = cfg.cut.radius ?? 2;
-    ctx.cast(_p, _n, k, CUT_EXTRA);                            // replicated world cut (meleeCutExecute)
-    ctx.haptic(0.7, 45);
+  _info.point.copy(_p); _info.piece = piece; _info.target = null;
+  const speed = _info.speed, E = cfg.edge;
+  if (E) E.onQuality?.(ctx, _info.q, _info);
+  // stab-and-stick: a thrust (or a wedged bad-edge swing) binds the blade to the piece
+  if (cfg.stick && stickTry(ctx, cfg, 'piece', piece, _p, _info)) {
+    if (_info.wedge) emitBlade(ctx, 'blade:wedge', 'piece', piece, null, null);
     cfg.onPiece?.(ctx, piece, _p, k, _info);
     return 1;
   }
+  if (cfg.cut && speed >= (cfg.cut.speed ?? 3) && !(E && _info.wedge) && !locked(ctx, 'cut')) {
+    lock(ctx, 'cut', piece.cutLock ?? cfg.cut.lockout ?? 0.3);                  // piece.cutLock: practice targets
+    _n.crossVectors(_ax, _info.dir).normalize();
+    if (_n.lengthSq() < 0.5) return 0;
+    const ex = E && _info.clean && E.cleanPushApart !== null ? CUT_EXTRA_CLEAN : CUT_EXTRA;
+    ex.r = piece.cutRadius ?? (ex === CUT_EXTRA_CLEAN ? E.cleanRadius ?? cfg.cut.radius : cfg.cut.radius) ?? 2;   // piece.cutRadius: practice targets
+    if (ex === CUT_EXTRA_CLEAN) ex.pa = E.cleanPushApart ?? 0.15;
+    emitBlade(ctx, 'blade:cut', 'piece', piece, null, _n);          // before the cast: listeners see it before piece:cut
+    ctx.cast(_p, _n, k, ex);                                   // replicated world cut (meleeCutExecute)
+    ctx.haptic(_info.clean ? 0.6 : 0.7, _info.clean ? 30 : 45);
+    cfg.onPiece?.(ctx, piece, _p, k, _info);
+    return 1;
+  }
+  if (E && _info.wedge && cfg.cut && speed >= (cfg.cut.speed ?? 3) && ready(ctx, 'wedge', 0.3)) { emitBlade(ctx, 'blade:wedge', 'piece', piece, null, null); ctx.haptic(0.8, 80); }
   if (cfg.pieceDv && (st.lastPiece !== piece || ready(ctx, 'piece', 0.25))) {
     st.lastPiece = piece;
     g.pieces?.applyImpulseSphere?.(_p, cfg.pieceRadius, cfg.pieceDv * k, { dir: _info.dir, coneCos: -1, owner: ctx.owner, damage: cfg.damage * 0.5 * k, breakStatic: true });
@@ -217,7 +298,7 @@ function meleeHitPieces(ctx, cfg, st, k) {
 export function meleeCutExecute(ctx, pl, cfg) {
   const g = ctx.game;
   _plane.setFromNormalAndCoplanarPoint(pl.dir, pl.origin);
-  const n = kit.cutWorld(g, _plane, pl.origin, pl.extra.r ?? 2, { owner: ctx.owner, pushApart: cfg?.cut?.pushApart ?? 1.5, trenchDepth: cfg?.cut?.trenchDepth ?? 0 });
+  const n = kit.cutWorld(g, _plane, pl.origin, pl.extra.r ?? 2, { owner: ctx.owner, pushApart: pl.extra.pa ?? cfg?.cut?.pushApart ?? 1.5, trenchDepth: cfg?.cut?.trenchDepth ?? 0 });
   g.audio?.play?.('slash', pl.origin, { volume: 0.8 });
   burst(g, 'stoneChips', pl.origin, 0.5, pl.dir);
   return n;
@@ -273,6 +354,7 @@ export function bow(o = {}) {
   const cfg = { drawMin: 0.1, drawMax: 0.75, drawTime: 1, nockRadius: 0.3, minLoose: 0.15, top: [0, 0.72, 0.1], bottom: [0, -0.72, 0.1], restZ: 0.1, assist: 3, fullHold: 0.3, speed: (d) => 20 + 60 * d, ...o };
   const reset = (ctx) => { const st = ctx.state; st.mode = null; st.draw = 0; st.charge = 0; st.fullT = 0; st.fullFx = false; };
   return {
+    arch: 'bow',
     equip: reset,
     unequip(ctx) { reset(ctx); heldPose(ctx, 0); },
     cancel: reset,
@@ -384,6 +466,7 @@ export function gun(o = {}) {
     cfg.onReload?.(ctx);
   };
   return {
+    arch: 'gun',                 // wands built on gun() keep 'gun' (consumers map category 'wand')
     equip(ctx) { ctx.state.ammo = cfg.ammo; ctx.state.emptyAt = null; },
     unequip(ctx) { heldPose(ctx, 0); },
     press(ctx) { gunFire(ctx, cfg, reload); },
@@ -460,6 +543,7 @@ export function thrown(o = {}) {
   const R = cfg.returning ? { after: 0.9, catchRadius: 0.45, desktopCatch: 1.2, curve: 18, life: 6, ...cfg.returning } : null;
   const key = (ctx) => ctx.state._tk || (ctx.state._tk = `${ctx.def.id}:${ctx.side}`);
   return {
+    arch: 'throw',
     equip(ctx) { ctx.state.combo = 0; show(ctx, 0.8); },
     unequip(ctx) {
       const ars = arsenalOf(ctx.game); ars?.entities?.clear(key(ctx), ctx.owner);
@@ -637,6 +721,7 @@ export function shield(o = {}) {
   const cfg = { radius: 0.32, offset: 0.12, parrySpeed: 1.5, parryWindow: 0.25, reflectSpeed: 1.5, reflectPower: 1.5, charges: 3, chargeOnParry: 1, thrustSpeed: 2, ...o };
   const raise = (ctx) => { if (!ctx.hand) return; ctx.cast(ctx.hand.pos, ctx.hand.aimDir, 1, SHIELD_ON); };
   return {
+    arch: 'shield',
     equip(ctx) { ctx.state.charges = 0; raise(ctx); },
     unequip(ctx) { const w = ctx.state.ward; if (w) { ctx.cast(ctx.hand ? ctx.hand.pos : w.center, w.normal, 1, SHIELD_OFF); } heldPose(ctx, 0); },
     press(ctx) {

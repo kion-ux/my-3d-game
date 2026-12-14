@@ -212,7 +212,8 @@ function holdFrame(def, left) {
  * World grip pose including the desktop swing animation and the def's model frame (def.modelOffset): grip-space
  * points of a def (gripPoint / gripDir) are in the space its model is authored in. Writes outPos / outQuat.
  */
-export function gripPose(ctx, outPos, outQuat) {
+export const POSE_RAW = 1, POSE_NOHOLD = 2;     // gripPose flags: skip ctx.state.pose / stop before the def's hold frame
+export function gripPose(ctx, outPos, outQuat, flags = 0) {
   const h = ctx.hand, a = ctx.state.anim;
   outPos.copy(h.pos); outQuat.copy(h.quat);
   // desktop: the held model hangs on the arms' visual grip (a natural fist pose derived from the aim ray),
@@ -229,6 +230,10 @@ export function gripPose(ctx, outPos, outQuat) {
     outQuat.multiply(a.q);
     if (a.push) outPos.addScaledVector(_c.set(0, 0, -1).applyQuaternion(outQuat), a.push);
   }
+  // pose override (grips.js: two-hand slide grip, stuck blade): a grip-local transform {on, p, q} set per frame
+  const ps = ctx.state.pose;
+  if (ps && ps.on && !(flags & POSE_RAW)) { outPos.add(_c.copy(ps.p).applyQuaternion(outQuat)); outQuat.multiply(ps.q); }
+  if (flags & POSE_NOHOLD) return outPos;
   const hf = holdFrame(ctx.def, ctx.side === 'left');
   if (hf) {
     // AIM_HOLD turns a grip into the target-ray frame. AI stand-in hands (VirtualHand: quat == aimQuat, no grip)
@@ -272,6 +277,8 @@ export function heldPose(ctx, dt) {
   const b = m.userData.base, a = st.anim;
   m.quaternion.copy(b.quat);
   m.position.copy(b.pos);
+  const ps = st.pose;
+  if (ps && ps.on) { m.quaternion.premultiply(ps.q); m.position.applyQuaternion(ps.q).add(ps.p); }   // see gripPose
   if (a && a.on) {
     // rotate the model around the grip origin (pre-multiply in parent = grip space)
     m.quaternion.premultiply(a.q);

@@ -109,6 +109,7 @@ export class Actor {
     this.dmgScale = (opts.damageScale ?? 1) * (1 + 0.15 * (this.level - 1)) * (this.scale < 1 ? 0.7 : 1);
     this.alive = true; this.invulnerable = false;
     this._aiPaused = false;           // sandbox freeze (aiPaused accessor below): no think / act / steering
+    this._wfx = null; this.knocked = false;   // weapon effect timers (disarm / pin / bind / knockdown, see below)
     this.position = new THREE.Vector3().copy(pos);
     this.center = new THREE.Vector3();
     this.velocity = new THREE.Vector3();
@@ -220,6 +221,57 @@ export class Actor {
   /** Hook: the AI freeze changed. */
   onAiPaused(on) {}
 
+  // ------------------------------------------------------------------ weapon effect timers (arsenal grips.js)
+  /**
+   * Timers set by weapon mechanics (docs/CONTRACTS.md 'Weapon archetypes'); all no-ops until first used:
+   *   disarm(side 'left'|'right'|'both', s)  isDisarmed(side)   (Rival: that hand drops its entry; creatures ignore it)
+   *   pin(point, by, s = 0.3, dragSpeed = 0) unpin(by?) pinned  (AI still thinks, but its movement is replaced by a pull
+   *       toward point + the offset it had when the pin started, at <= dragSpeed m/s; refresh every frame to hold)
+   *   bind(part, s) isBound(part?)                               (a limb held by a chain / hook: read by AI scripts)
+   *   knockdown(s) knocked                                       (no think / act / steering while > 0, like a stun)
+   */
+  _wfxState() {
+    return this._wfx || (this._wfx = { disarmL: 0, disarmR: 0, pinT: 0, pinBy: null, drag: 0, pin: new THREE.Vector3(), off: new THREE.Vector3(), bindT: 0, bindPart: null, knockT: 0 });
+  }
+  disarm(side = 'both', s = 3) {
+    const w = this._wfxState();
+    if (side !== 'right') w.disarmL = Math.max(w.disarmL, s);
+    if (side !== 'left') w.disarmR = Math.max(w.disarmR, s);
+  }
+  isDisarmed(side) { const w = this._wfx; return !!w && (side === 'left' ? w.disarmL : w.disarmR) > 0; }
+  pin(point, by = null, s = 0.3, dragSpeed = 0) {
+    if (!this.alive || !point) return;
+    const w = this._wfxState();
+    if (!(w.pinT > 0) || w.pinBy !== by) w.off.subVectors(this.position, point);   // a new pin keeps the current offset
+    w.pin.copy(point); w.pinBy = by; w.pinT = s; w.drag = dragSpeed;
+  }
+  unpin(by = null) { const w = this._wfx; if (w && (!by || w.pinBy === by)) { w.pinT = 0; w.pinBy = null; } }
+  get pinned() { const w = this._wfx; return !!w && w.pinT > 0; }
+  bind(part = null, s = 1.5) { const w = this._wfxState(); w.bindPart = part; w.bindT = Math.max(w.bindT, s); }
+  isBound(part = null) { const w = this._wfx; return !!w && w.bindT > 0 && (!part || w.bindPart === part); }
+  knockdown(s = 1.5) { const w = this._wfxState(); w.knockT = Math.max(w.knockT, s); this.knocked = true; }
+  /** Tick the weapon timers: 2 = knocked down (AI skipped), 1 = pinned (movement replaced), 0 = none. */
+  _weaponFxStep(dt) {
+    const w = this._wfx;
+    if (!w) return 0;
+    if (w.disarmL > 0) w.disarmL -= dt;
+    if (w.disarmR > 0) w.disarmR -= dt;
+    if (w.bindT > 0 && (w.bindT -= dt) <= 0) w.bindPart = null;
+    if (w.knockT > 0) w.knockT -= dt;
+    if (w.pinT > 0 && (w.pinT -= dt) <= 0) w.pinBy = null;
+    this.knocked = w.knockT > 0;
+    return this.knocked ? 2 : w.pinT > 0 ? 1 : 0;
+  }
+  /** Pinned movement: toward the pin point + offset at <= dragSpeed (0 = stand still). */
+  _pinWish() {
+    const w = this._wfx, p = this.position;
+    const tx = w.pin.x + w.off.x - p.x, ty = w.pin.y + w.off.y - p.y, tz = w.pin.z + w.off.z - p.z;
+    const d = this.def.flying ? Math.hypot(tx, ty, tz) : Math.hypot(tx, tz);
+    const sp = w.drag > 0 ? Math.min(w.drag, d * 8) : 0;
+    const k = d > 1e-3 ? sp / d : 0;
+    this.wishX = tx * k; this.wishZ = tz * k; this.wishY = this.def.flying ? ty * k : 0;
+  }
+
   // ------------------------------------------------------------------ frame
   update(dt) {
     const st = this.status;
@@ -235,11 +287,13 @@ export class Actor {
     else if (this.thrown) this._updateThrown(dt);
     else {
       const stun = this._stunStep(dt);
-      if (this.rising <= 0 && !stun && this.stagger <= 0 && !this._aiPaused) {
+      const wfx = this._weaponFxStep(dt);           // weapon effects: 2 = knocked down, 1 = pinned
+      if (this.rising <= 0 && !stun && wfx < 2 && this.stagger <= 0 && !this._aiPaused) {
         this.thinkT -= dt;
         if (this.thinkT <= 0) { const iv = 1 / this.def.thinkHz; this.thinkT += iv * (0.85 + Math.random() * 0.3); this.think(iv); }
         this.act(dt);
       } else { this.wishX = this.wishY = this.wishZ = 0; }
+      if (wfx === 1 && this.alive) this._pinWish();
       if (!this.alive) return;
       if (this.def.fixed) this._moveFixed(dt);
       else if (this.def.flying) this._moveFly(dt);

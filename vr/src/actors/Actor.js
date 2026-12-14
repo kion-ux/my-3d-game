@@ -449,9 +449,9 @@ export class Actor {
    * moss / eyes fade; at 1 the actor is PETRIFIED: aiPaused, frozen pose, statuses ignored, damage x STONE_DMG[type]
    * (blades 0: limbs can still be severed, blows / blasts x2.5), and a lethal hit shatters it into stone pieces
    * (no gore: actor.petrified is true in the 'kill' event's target and e.stone = true). Lowering the level below 1
-   * restores aiPaused to what it was. Emits 'actor:petrify' { actor, owner, on }. Returns the level.
+   * restores aiPaused to what it was. Emits 'actor:petrify' { actor, owner, on } (not for carried props). Returns the level.
    */
-  setStone(level, owner = null) {
+  setStone(level, owner = null, carried = false) {
     level = clamp(+level || 0, 0, 1);
     if (!this.alive || !this.rig) return this.stone;
     if (Math.abs(level - this.stone) < 1e-4 && (level < 1) === !this.petrified) return this.stone;
@@ -468,7 +468,7 @@ export class Actor {
     rig.dirty = true;
     this.stone = level;
     const list = this.sys.list;                         // props carried by this actor (the knight's shield) turn too
-    for (let i = 0; i < list.length; i++) if (list[i].host === this && list[i] !== this && list[i].alive) list[i].setStone(level, owner);
+    for (let i = 0; i < list.length; i++) if (list[i].host === this && list[i] !== this && list[i].alive) list[i].setStone(level, owner, true);
     const was = this.petrified;
     this.petrified = level >= 1;
     if (this.petrified && !was) {
@@ -476,10 +476,10 @@ export class Actor {
       this.aiPaused = true;
       this.wishX = this.wishY = this.wishZ = 0; this.mvx = this.mvz = 0;
       const st = this.status; st.burn = 0; st.shock = 0; st.frozen = 0;
-      this.game.events?.emit?.('actor:petrify', { actor: this, owner, on: true });
+      if (!carried) this.game.events?.emit?.('actor:petrify', { actor: this, owner, on: true });
     } else if (!this.petrified && was) {
       this.aiPaused = this._stonePausedBefore;
-      this.game.events?.emit?.('actor:petrify', { actor: this, owner, on: false });
+      if (!carried) this.game.events?.emit?.('actor:petrify', { actor: this, owner, on: false });
     }
     return level;
   }

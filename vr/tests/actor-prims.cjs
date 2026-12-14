@@ -189,7 +189,7 @@ H.run('actor-prims', async () => {
       await shot('stone-statue');
       const s = await t.eval(() => {
         const G = window.__game, g = G.game;
-        const k = g.actors.list.find((a) => a.petrified);
+        const k = g.actors.list.find((a) => a.petrified && a.type === 'knight');
         g.player.invulnerable = false; g.player.hp = 100;
         const p0 = k.position.clone();
         G.step(72 * 2);
@@ -215,7 +215,7 @@ H.run('actor-prims', async () => {
       const c = await t.eval(() => {
         const G = window.__game, g = G.game;
         G.step(72);
-        const k = g.actors.list.find((a) => a.petrified);
+        const k = g.actors.list.find((a) => a.petrified && a.type === 'knight');
         return { stillListed: !!k, n: g.actors.list.length };
       });
       H.assert(!c.stillListed, 'shattered statue removed from the actor list');

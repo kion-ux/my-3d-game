@@ -775,7 +775,9 @@ export class Rival extends Actor {
   // ------------------------------------------------------------------ cuts / death
   onCut(plane, owner, hit) {
     const g = this.game, sev = g.sever, av = this.avatar;
-    const can = av && sev && typeof sev.handleCut === 'function' && g.settings?.dismember !== 'off';
+    // every gore level runs the dismemberment policy (limb loss is gameplay, D10); at 'off' handleCut spawns no
+    // pieces and a lethal cut returns null (the body dissolves)
+    const can = av && sev && typeof sev.handleCut === 'function';
     if (!can) {
       if (!av) super.onCut(plane, owner, hit);                // stand-in figure: chunk logic
       return;                                                   // avatar without dismemberment: dissolve on death

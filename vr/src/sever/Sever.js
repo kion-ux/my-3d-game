@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { sliceMesh, mergeComponents } from './slice.js';
 import { FleshPieces, FLESH } from './FleshPieces.js';
 import { StandinAvatar, PARTS as STANDIN_PARTS, PART_PARENT, chainOf } from './standin.js';
+import { levelOf, legacyDismember } from '../gore/levels.js';
 
 export { PART_PARENT, chainOf };
 
@@ -69,7 +70,8 @@ export class Sever {
     } catch (e) { /* warm-up only */ }
   }
 
-  get mode() { const m = this.game.settings?.dismember; return m === 'magic' || m === 'off' ? m : 'full'; }
+  /** 'full' | 'magic' | 'off' from the gore level (game.gore; 'standard' and 'max' -> 'full'). */
+  get mode() { return legacyDismember(levelOf(this.game)); }
 
   /** Forward the world's impulse / gravity-well primitives to flesh pieces (wraps pieces.* once; see report). */
   _hook() {
@@ -212,7 +214,8 @@ export class Sever {
    * Returns 'body' | 'limb' | null.
    */
   handleCut(combatant, avatar, plane, owner, hit) {
-    if (!avatar || this.mode === 'off') return null;
+    if (!avatar) return null;
+    if (this.mode === 'off') return this._handleCutOff(combatant, avatar, plane, owner, hit);
     const lethal = !combatant || !combatant.alive || hit?.lethal;
     if (lethal) {
       const vel = combatant?.velocity || null;
@@ -231,6 +234,30 @@ export class Sever {
           const kind = /^(thigh|shin|foot)/.test(part) ? 'leg' : 'arm';
           this.game.events?.emit?.('actor:limb', { actor: combatant, limb: part, kind, owner });
         }
+      }
+    }
+    return n ? 'limb' : null;
+  }
+
+  /**
+   * Gore level 'off': limb-loss GAMEPLAY is level-independent (D10), only the presentation changes. A crossed limb is
+   * hidden beyond the plane (seared stump) and fades into light motes; no flesh piece is spawned. A lethal cut returns
+   * null (the caller dissolves the body as before).
+   */
+  _handleCutOff(combatant, avatar, plane, owner, hit) {
+    const lethal = !combatant || !combatant.alive || hit?.lethal;
+    if (lethal || typeof avatar.sever !== 'function') return null;
+    const parts = this.limbsCrossed(avatar, plane, hit);
+    let n = 0;
+    for (const part of parts) {
+      if (n >= TUNE.maxLimbsPerCut) break;
+      const b = avatar.partBounds?.(part, _sph);
+      if (!avatar.sever(part, plane, { seared: true })) continue;
+      n++;
+      if (b) this.game.particles?.burst?.('magicSparkle', _sph.center, 0.6);
+      if (combatant && combatant !== this.game.player) {
+        const kind = /^(thigh|shin|foot)/.test(part) ? 'leg' : 'arm';
+        this.game.events?.emit?.('actor:limb', { actor: combatant, limb: part, kind, owner });
       }
     }
     return n ? 'limb' : null;

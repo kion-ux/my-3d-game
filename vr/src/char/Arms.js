@@ -61,6 +61,7 @@ import { makeCharMaterial, MAT, skinTone, charTime } from './charMaterials.js';
 import { solveTwoBone, frameZY, signedAngle } from './ik.js';
 import { stumpMaterial } from './avatar/materials.js';
 import { FLAT_GRIP } from './gripSpace.js';
+import { levelOf } from '../gore/levels.js';
 
 const LF = 0.26, LU = 0.30;                    // forearm / upper arm length (m) at scale 1
 const UPPER = 0, FORE = 1, TWA = 2, TWB = 3, CUFF = 4, HAND0 = 5;
@@ -498,7 +499,8 @@ export class Arms {
   sever(side, planeWorld) {
     const arm = this.sides[side];
     if (!arm || !planeWorld || !planeWorld.normal) return false;
-    if (!arm.sever(planeWorld, this.game?.settings?.dismember === 'magic')) return false;
+    // seared (glowing) stump at gore levels 'magic' and 'off'; real flesh at 'standard' / 'max'
+    if (!arm.sever(planeWorld, levelOf(this.game) === 'magic' || levelOf(this.game) === 'off')) return false;
     this.severed[side] = true; this.attach[side].visible = false;   // hand, focus and held model are gone
     return true;
   }

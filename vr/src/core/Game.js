@@ -36,6 +36,7 @@ const SYSTEMS = [
   ['avatars', '../char/Avatars.js', 'Avatars'],
   ['arms', '../char/Arms.js', 'Arms'],
   ['sever', '../sever/Sever.js', 'Sever'],
+  ['gore', '../gore/Gore.js', 'Gore'],
   ['actors', '../actors/Actors.js', 'Actors'],
   ['wilds', '../world/Wilds.js', 'Wilds'],
   ['sites', '../world/EncounterSites.js', 'EncounterSites'],
@@ -50,12 +51,13 @@ const SYSTEMS = [
 const SYSTEM_LABELS = {
   sky: '空', water: '水', grass: '草木', particles: 'エフェクト', vfx: 'エフェクト', audio: 'サウンド', pieces: '破壊システム',
   fire: '炎', worldgen: '世界', projectiles: '魔法', spells: '魔法', telekinesis: '念動', avatars: '人物モデル', arms: '腕',
-  sever: '切断システム', actors: '敵', arsenal: '武具庫', music: '音楽', progress: '記録', net: '通信', modes: 'ゲームモード', ui: 'メニュー',
+  sever: '切断システム', gore: '流血表現', actors: '敵', arsenal: '武具庫', music: '音楽', progress: '記録', net: '通信', modes: 'ゲームモード', ui: 'メニュー',
   world: '世界', far: '遠景', wilds: '野営地', sites: '遭遇地',
 };
 // Explicit import map so Vite can bundle every system (dynamic imports with variable paths are not bundled).
 const LOADERS = {
   '../sever/Sever.js': () => import('../sever/Sever.js'),
+  '../gore/Gore.js': () => import('../gore/Gore.js'),
   '../world/Sky.js': () => import('../world/Sky.js'),
   '../world/Water.js': () => import('../world/Water.js'),
   '../world/Grass.js': () => import('../world/Grass.js'),
@@ -277,6 +279,7 @@ export class Game {
       R('progress', this.progress, 'update', gdt);
       R('worldFX', this.worldFX, 'update', gdt);
       R('sever', this.sever, 'update', gdt);
+      R('gore', this.gore, 'update', gdt);
     }
     R('net', this.net, 'update', dt);
     this._stepMs = 0;
@@ -430,5 +433,7 @@ export class Game {
 function loadSettings() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem('magia-settings') || '{}'); } catch (e) { s = {}; }
+  // gore level migration: old saves only have the legacy settings.dismember ('full' | 'magic' | 'off')
+  if (s && s.gore === undefined && typeof s.dismember === 'string') s.gore = s.dismember === 'off' || s.dismember === 'magic' ? s.dismember : 'standard';
   return Object.assign({}, DEFAULT_SETTINGS, s);
 }

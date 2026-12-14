@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PLAYER, WORLD, COLLIDE, GROUP } from '../core/config.js';
 import { clamp, damp } from '../core/math.js';
 import { RAPIER } from '../physics/Physics.js';
+import { levelOf } from '../gore/levels.js';
 
 const _v = new THREE.Vector3();
 const _head = new THREE.Vector3();
@@ -120,8 +121,11 @@ export class Player {
    */
   onCut(plane, owner, hit) {
     const g = this.game;
-    if (!plane || (g.settings?.dismember || 'full') === 'off') return null;
-    if (!this.alive) return this._cutBody(plane, owner) ? 'body' : null;
+    if (!plane) return null;
+    // gore level 'off' only changes the presentation (no piece, light motes); losing the hand is the same at every
+    // level (D10: a display setting must not make a player immune to disarming)
+    const noPieces = levelOf(g) === 'off';
+    if (!this.alive) return !noPieces && this._cutBody(plane, owner) ? 'body' : null;
     const arms = g.arms, rig = g.rig;
     if (!arms || arms.__null || typeof arms.sever !== 'function') return null;
     for (let i = 0; i < 2; i++) {
@@ -131,7 +135,7 @@ export class Player {
       _hp.copy(hand.pos).lerp(this.center, 0.25);
       if (hit && hit.center && hit.center.distanceTo(_hp) > (hit.radius || 0) + 0.45) continue;
       let baked = null;
-      try { baked = arms.bake?.(side) || null; } catch (e) { baked = null; }
+      if (!noPieces) { try { baked = arms.bake?.(side) || null; } catch (e) { baked = null; } }
       if (!arms.sever(side, plane)) continue;
       this.handDisabled[side] = SEVER_HAND_TIME;
       try {

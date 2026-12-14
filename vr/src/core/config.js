@@ -124,6 +124,8 @@ export const DEFAULT_SETTINGS = {
   favorites: null,         // { left: [ids], right: [ids] } spell-wheel favourites (set by the UI / spells)
   favoriteStamps: null,    // per-slot timestamps used by the UI to replace the oldest favourite
   skinTone: 2,             // 0..5 hand/face skin tone of the local player's arms and avatar
-  dismember: 'full',       // 'full' | 'magic' (seared glowing cuts) | 'off' (bodies dissolve instead of being cut)
+  gore: 'standard',        // 'off' | 'magic' | 'standard' | 'max' gore level (src/gore/levels.js; cosmetic and local only)
+  goreSeen: false,         // the one-time gore notice was confirmed
+  dismember: 'full',       // LEGACY mirror of gore (written by game.gore): 'full' | 'magic' | 'off'
   avatar: null,            // avatar customisation { preset, colors } (null = default)
 };

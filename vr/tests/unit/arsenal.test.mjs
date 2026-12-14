@@ -190,10 +190,35 @@ test('bow: a string draw left over from a pause / menu / death is dropped, not l
   assert.equal(run(true), 0, 'release after a gap does not loose');
 });
 
-test('catalogue: 156 unique ids, 10 core, content ids exist in the catalogue', async () => {
+test('catalogue: 301 entries (spell 150 / weapon 100 / item 25 / tool 26), unique ids / names / glyphs, 10 core', async () => {
   const ids = new Set(CATALOGUE.map((c) => c.id));
+  assert.equal(CATALOGUE.length, 301);
   assert.equal(ids.size, CATALOGUE.length);
+  assert.equal(new Set(CATALOGUE.map((c) => c.name)).size, CATALOGUE.length, 'names unique');
+  assert.equal(new Set(CATALOGUE.map((c) => c.glyph)).size, CATALOGUE.length, 'glyphs unique (one kanji per card)');
+  const per = {}; for (const c of CATALOGUE) per[c.kind] = (per[c.kind] || 0) + 1;
+  assert.deepEqual(per, { spell: 150, weapon: 100, item: 25, tool: 26 });
   assert.equal(CATALOGUE.filter((c) => c.core).length, 10);
+});
+
+test('catalogue categories: 17 spell schools, 12 weapon kinds, every category labelled and ordered in the UI', async () => {
+  const { CATEGORIES, CATEGORY_LABELS: GEN_LABELS } = await import('../../src/arsenal/catalogue.js');
+  const { CATEGORY_LABELS, CATEGORY_ORDER } = await import('../../src/ui/strings.js');
+  assert.equal(CATEGORIES.spell.length, 17);
+  assert.equal(CATEGORIES.weapon.length, 12);
+  for (const c of ['time', 'sound', 'metal', 'shadow', 'morph', 'summon']) assert.ok(CATEGORIES.spell.includes(c), c);
+  for (const c of ['axe', 'dagger', 'chain', 'fist']) assert.ok(CATEGORIES.weapon.includes(c), c);
+  const want = { time: '刻', sound: '響', metal: '鋼', shadow: '影', morph: '変', summon: '召', axe: '斧', dagger: '短剣', chain: '鎖鞭', fist: '拳' };
+  for (const [c, l] of Object.entries(want)) { assert.equal(CATEGORY_LABELS[c], l, c); assert.equal(GEN_LABELS[c], l, c); }
+  for (const e of CATALOGUE) {
+    assert.ok(CATEGORIES[e.kind].includes(e.category), `${e.id}: category ${e.category}`);
+    assert.ok(CATEGORY_LABELS[e.category], `${e.id}: no UI label for ${e.category}`);
+    assert.ok(CATEGORY_ORDER.includes(e.category), `${e.id}: ${e.category} not in CATEGORY_ORDER`);
+  }
+  // every category is populated (no empty chip)
+  for (const [k, cats] of Object.entries(CATEGORIES)) for (const c of cats) assert.ok(CATALOGUE.some((e) => e.kind === k && e.category === c), `${k}/${c} empty`);
+  // UI chip order follows the generator order within each kind
+  for (const cats of Object.values(CATEGORIES)) assert.deepEqual(cats.slice().sort((a, b) => CATEGORY_ORDER.indexOf(a) - CATEGORY_ORDER.indexOf(b)), cats);
 });
 
 const { readdirSync } = await import('node:fs');

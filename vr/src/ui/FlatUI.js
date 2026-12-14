@@ -325,7 +325,9 @@ export class FlatUI {
         const p = h('div', 'mf-pager');
         const prev = this._btn('mf-btn', '◀', it.onPrev, it.page <= 0); prev.dataset.id = 'prev';
         const next = this._btn('mf-btn', '▶', it.onNext, it.page >= it.pages - 1); next.dataset.id = 'next';
-        p.append(prev, h('span', 'mf-page', `${it.page + 1} / ${Math.max(1, it.pages)}`), next);
+        const pg = h('span', 'mf-page', `${it.page + 1} / ${Math.max(1, it.pages)}`);
+        if (it.caption) pg.appendChild(h('small', 'mf-page-cap', it.caption));
+        p.append(prev, pg, next);
         return p;
       }
       case 'detail': {

@@ -267,6 +267,7 @@ h1 { font-family: var(--serif); letter-spacing: .2em; font-size: 46px; margin: 8
 .mf-fav { position: absolute; right: 28px; top: 6px; font-size: 13px; color: #ffd27a; }
 .mf-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mf-pager .mf-btn { min-width: 90px; min-height: 38px; }
+.mf-page-cap { display: block; font-size: 12px; opacity: .7; text-align: center; }
 .mf-page { font-weight: 800; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 .mf-detail { padding: 14px 16px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--line-faint); min-height: 220px; }
 .mf-detail-top { display: flex; gap: 16px; align-items: center; }

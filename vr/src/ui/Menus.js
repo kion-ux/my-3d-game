@@ -7,8 +7,13 @@ import { GORE_LEVELS, levelOf, legacyDismember } from '../gore/levels.js';
 import { GORE_LEVEL_KEYS } from './strings.js';
 import { CHALLENGES, MEDALS as CH_MEDALS } from '../modes/challenges/common.js';
 import { PUZZLES } from '../modes/challenges/Forbidden.js';
+import { CATALOGUE } from '../arsenal/catalogue.js';
 
 const CARDS_COLS = 4, CARDS_ROWS = 3, PER_PAGE = CARDS_COLS * CARDS_ROWS;
+// arsenal book at ~300 entries: catalogue size per kind (badge 「魔法 70 / 150」; entries without a content def are
+// not registered, so they never show as cards) and a compact card height once the category chips wrap to 2 rows
+const CAT_KIND_TOTAL = CATALOGUE.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {});
+const CHIPS_ONE_ROW = 11;   // chips (incl. すべて) that fit one row of the 1440 px VR panel with their counts
 const MODE_GLYPHS = { sandbox: ['砕', '#ff8a3d'], pve: ['守', '#8fe3ff'], duel: ['決', '#ff5a6a'], online: ['繋', '#c9b8ff'] };
 const EXTRA_MODES = [{ id: 'tutorial', glyph: '習', color: '#9ad07a' }, { id: 'challenge', glyph: '試', color: '#f2c46d' }];
 const hasProgress = (g) => !!(g.progress && !g.progress.__null && typeof g.progress.summary === 'function');
@@ -378,22 +383,24 @@ export const SCREENS = {
         selected: d.id === st.sel, equippedL: d.id === eqL, equippedR: d.id === eqR, fav: favL.includes(d.id) || favR.includes(d.id),
         stars: pr ? pr.mastery(d.id).stars : 0, isNew: pr ? !!pr.isNew?.(d.id) : false });
     }
-    const total = reg.size;
+    const total = reg.size, kindN = reg.kindCount(st.kind), kindMax = Math.max(CAT_KIND_TOTAL[st.kind] || 0, kindN);
+    const catTotal = Math.max(CATALOGUE.length, total);
+    const first = list.length ? st.page * PER_PAGE + 1 : 0, last = Math.min(list.length, (st.page + 1) * PER_PAGE);
     const selM = pr && sel ? pr.mastery(sel.id) : null;
     const tags = sel ? `${reg.kindLabel(sel.kind || 'spell')} ・ ${reg.categoryLabel(sel.category)}${sel.twoHanded ? ' ・ 両手' : ''}${selM && selM.uses + selM.kills > 0 ? ` ・ ${'★'.repeat(selM.stars)}${'☆'.repeat(Math.max(0, 5 - selM.stars))} 使用${num(selM.uses)}` : ''}` : '';
     const favHandLabel = st.favHand === 'left' ? S.leftHand : S.rightHand;
     return {
-      id: 'arsenal', width: 1440, title: S.arsenalTitle, badge: `${S.count} ${total} / ${Math.max(150, total)}${pr ? `  ・  ${S.tried} ${pr.triedCount?.() ?? 0}` : ''}`,
+      id: 'arsenal', width: 1440, title: S.arsenalTitle, badge: `${S.count} ${reg.kindLabel(st.kind)} ${kindN} / ${kindMax}  ・  ${S.all} ${total} / ${catTotal}${pr ? `  ・  ${S.tried} ${pr.triedCount?.() ?? 0}` : ''}`,
       badgeLeft: reg.isFallback ? '基本魔法のみ' : '',
       items: [
         { type: 'tabs', value: st.kind, options: KINDS.map((k) => ({ label: `${k.label}  ${reg.kindCount(k.id)}`, value: k.id })),
           onChange: (v) => { st.kind = v; st.cat = null; st.page = 0; } },
-        { type: 'chips', value: st.cat || '*', options: [{ label: S.all, value: '*' }, ...cats.map((c) => ({ label: reg.categoryLabel(c), value: c }))],
+        { type: 'chips', value: st.cat || '*', options: [{ label: `${S.all} ${kindN}`, value: '*' }, ...cats.map((c) => ({ label: `${reg.categoryLabel(c)} ${reg.filtered(st.kind, c).length}`, value: c }))],
           onChange: (v) => { st.cat = v === '*' ? null : v; st.page = 0; } },
         { type: 'split', ratio: 0.6, gap: 30,
           left: [
-            { type: 'cards', cols: CARDS_COLS, rows: CARDS_ROWS, cardH: 192, cards, empty: S.noEntries, onPick: (id) => { st.sel = id; } },
-            { type: 'pager', page: st.page, pages, onPrev: () => { st.page = Math.max(0, st.page - 1); }, onNext: () => { st.page = Math.min(pages - 1, st.page + 1); } },
+            { type: 'cards', cols: CARDS_COLS, rows: CARDS_ROWS, cardH: cats.length + 1 > CHIPS_ONE_ROW ? 176 : 192, cards, empty: S.noEntries, onPick: (id) => { st.sel = id; } },
+            { type: 'pager', page: st.page, pages, caption: S.pageRange(first, last, list.length), onPrev: () => { st.page = Math.max(0, st.page - 1); }, onNext: () => { st.page = Math.min(pages - 1, st.page + 1); } },
           ],
           right: [
             { type: 'detail', def: sel, tags, empty: S.selectCard, h: 352 },

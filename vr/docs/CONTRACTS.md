@@ -369,7 +369,7 @@ Exports (trace.js): TRACE, costOf, cooldownOf, angForCost, Stroke, quantDir, deq
 'spell:cast' listeners: payloads with extra.tc are NOT crescents (Serpent / Rival handle them; others ignore extra).
 ```
 
-### 10.1 Arsenal — generic equipment registry (~156 entries: spells, weapons, items, tools)
+### 10.1 Arsenal — generic equipment registry (301 catalogue entries: spells, weapons, items, tools)
 ```
 spells.register(def)  spells.defs (Map)  spells.list (all, ordered)  spells.byKind(kind)  spells.byCategory(cat)
 spells.favorites = { left: [8 ids], right: [8 ids] } (persisted in settings.favorites)
@@ -381,6 +381,9 @@ def: { id, kind: 'spell'|'weapon'|'item'|'tool', category, name (ja), glyph (1 k
        remote(owner, payload) (network replay) }
 categories: spell elements fire frost storm wind earth void light rift water nature arcane |
   weapon blade blunt polearm bow wand throwing shield gun | item potion bomb scroll rune charm | tool build move terrain utility
+  (catalogue 301, 2026-12: spell schools + time sound metal shadow morph summon (刻 響 鋼 影 変 召) = 17;
+   weapon kinds + axe dagger chain fist (斧 短剣 鎖鞭 拳) = 12, chip order = CATEGORY_ORDER in src/ui/strings.js.
+   Catalogue ids without a content def are not registered (hidden from the book / wheel) and listed in arsenal.missing.)
 SpellCaster wraps hooks with mana/cooldown/ult checks, haptics, 'spell:cast' events and net.broadcastCast.
 Helper kit (src/magic/kit.js): shootProjectile, beam, cone, area, meleeBlade (swept blade → hits + optional worldFX.cut), aimGround …
 projectiles.spawn('custom', pos, vel, owner, { radius, color, emissive, style: orb|shard|arrow|bolt|disc|rock, size, gravity,

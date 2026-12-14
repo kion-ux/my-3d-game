@@ -3,15 +3,18 @@
 // then unequip, death / respawn and a mode-change clear. Asserts: no errors / unknown sounds, no NaN, player
 // inside the map, mana / cooldowns sane, motion modifiers back to defaults, arsenal entities / buffs / ghosts,
 // spell effects and wards back to baseline after the clear, per-def frame cost under a generous threshold.
-// Prints coverage N/146 and the worst offenders.  --shots writes tests/shots/arsenal-*.png contact sheets.
-// Run: timeout 900 nice -n 10 node tests/arsenal.cjs [--only id1,id2] [--shots]
+// Prints coverage N/total, the catalogue ids without a content def yet (arsenal.missing) and the worst offenders.
+// Run: timeout 900 nice -n 10 node tests/arsenal.cjs [--only id1,id2] [--kind k] [--cat c] [--shard i/n] [--strict]
+//      [--scripts-only] [--shots]   (options: tests/lib/arsenal-select.cjs; at ~300 entries run 3 shards: 1/3 2/3 3/3)
+// Behaviour scripts: the EX table below + every tests/arsenal-scripts/*.cjs (module.exports = { id: 'code' }), one
+// file per content batch so batch authors never edit the same lines (docs/ARSENAL-IMPL.md 'Tests').
 const H = require('./lib/harness.cjs');
 const path = require('node:path'), fs = require('node:fs');
+const SEL = require('./lib/arsenal-select.cjs');
 
-const argv = process.argv.slice(2);
-const onlyArg = argv.indexOf('--only');
-const ONLY = onlyArg >= 0 ? (argv[onlyArg + 1] || '').split(',').filter(Boolean) : null;
-const SHOTS = argv.includes('--shots');
+const OPT = SEL.parseArgs(process.argv.slice(2));
+const ONLY = OPT.only;
+const SHOTS = OPT.shots;
 const DT = 1 / 60;
 const COST_FAIL_MS = 6;      // avg spells.update ms per frame while a def is exercised (SwiftShader CPU; generous)
 const COST_SPIKE_MS = 60;    // single-frame spike (2nd worst frame: the very first use of a system may compile / allocate)
@@ -125,12 +128,17 @@ H.run('arsenal', async () => {
 
     const info = await t.eval(() => {
       const a = window.__ars.g.arsenal;
-      return { count: a.count, total: a.total, implemented: a.implemented.slice(), missing: a.missing.length, problems: a.problems.slice() };
+      const meta = {};
+      for (const d of window.__ars.g.spells.list) meta[d.id] = { kind: d.kind || 'spell', category: d.category || '' };
+      return { count: a.count, total: a.total, implemented: a.implemented.slice(), missing: a.missing.slice(), problems: a.problems.slice(), meta };
     });
-    console.log(`coverage ${info.count}/${info.total} (missing ${info.missing})`);
+    console.log(`coverage ${info.count}/${info.total} (missing ${info.missing.length})`);
+    if (info.missing.length) console.log(`missing (no content def yet${OPT.strict ? '' : '; listed, not failed: --strict fails'}):\n  ${info.missing.join(' ')}`);
     if (info.problems.length) console.log(`problems:\n  ${info.problems.join('\n  ')}`);
     H.assert(info.problems.length === 0, 'arsenal problems');
-    const ids = ONLY ? ONLY : info.implemented;
+    if (OPT.strict) H.assert(info.missing.length === 0, `--strict: ${info.missing.length} catalogue id(s) without a content def`);
+    const ids = SEL.selectIds(info.implemented, info.meta, OPT);
+    console.log(`selected ${ids.length} id(s)${OPT.shard ? ` (shard ${OPT.shard.i}/${OPT.shard.n})` : ''}${OPT.kinds ? ` kind ${OPT.kinds}` : ''}${OPT.cats ? ` cat ${OPT.cats}` : ''}${OPT.scriptsOnly ? ' (behaviour scripts only)' : ''}`);
     for (const id of ids) H.assert(info.implemented.includes(id), `not registered: ${id}`);
     const base = await t.eval(() => window.__ars.counts());
 
@@ -199,7 +207,7 @@ H.run('arsenal', async () => {
 
     const results = [];
     let shotsPending = [];
-    for (const id of ids) {
+    for (const id of (OPT.scriptsOnly ? [] : ids)) {
       const r0 = await t.eval(() => { const W = window.__ars; W.ms = { sum: 0, n: 0, max: 0, max2: 0 }; W.frameMs = { sum: 0, n: 0 }; W.warns.length = 0; W.g.worldgen?.reset?.(); W.tel = { casts: 0, shots: 0, fizz: {}, dmg: 0, dmgTypes: {} }; W.p0 = W.counts().pieces; return W.g.errors.length; });
       const bad = [];
       for (const side of ['right', 'left']) bad.push(...await battery(id, side));
@@ -279,7 +287,14 @@ H.run('arsenal', async () => {
       frost_pillar_bow: `const pillars = () => { const pp = g.player.position; let bad = 0, n = 0; for (const e of g.arsenal.entities.list) if (e.key === 'frost_spikes') for (const sp of e.data.list) { if (!sp.body) continue; n++; const t = sp.body.translation(); if (Math.hypot(t.x - pp.x, t.z - pp.z) < 0.6) bad++; } return [n, bad]; }; const shot = (pitch) => { G.look(0, pitch); W.secs(0.1); G.mouse(0, true); W.secs(1.2); G.mouse(0, false); W.secs(0.6); }; shot(-0.5); const a = pillars(); ok(a[0] > 0, 'pillars spawn ahead (' + a[0] + ')'); g.arsenal.clear(); W.reset(6); shot(-1.5); const b = pillars(); ok(b[1] === 0, 'no pillar on the shooter (' + b[0] + ' pillars, ' + b[1] + ' on player)');`,
       tow_hook: `G.look(0, -0.25); W.secs(0.1); const p0 = g.player.position.clone(); G.mouse(0, true); W.secs(1.0); const moved = g.player.position.distanceTo(p0); G.mouse(0, false); W.secs(0.5); ok(moved > 1, 'reeled ' + moved.toFixed(1) + ' m');`,
     };
-    const exIds = ids.filter((id) => EX[id]);
+    // per-batch script files (tests/arsenal-scripts/*.cjs) merged after the in-file table
+    const loaded = SEL.loadScripts(path.join(__dirname, 'arsenal-scripts'), EX);
+    if (loaded.files.length) console.log(`behaviour script files: ${loaded.files.join(', ')}`);
+    H.assert(loaded.conflicts.length === 0, `behaviour script conflicts: ${loaded.conflicts.join(' | ')}`);
+    const unknown = Object.keys(loaded.scripts).filter((id) => !info.implemented.includes(id) && !info.missing.includes(id));
+    H.assert(unknown.length === 0, `behaviour scripts for ids not in the catalogue: ${unknown.join(', ')}`);
+    const exIds = ids.filter((id) => loaded.scripts[id]);
+    console.log(`behaviour scripts: ${exIds.length} of the selected ids (${Object.keys(loaded.scripts).length} scripts in total)`);
     for (const id of exIds) {
       const res = await t.eval(([id, code]) => {
         const W = window.__ars, g = W.g, G = W.G, out = [];
@@ -293,7 +308,7 @@ H.run('arsenal', async () => {
         g.spells.localCaster.setSpell('right', 'fireball'); W.secs(0.3);
         g.worldFX.clear(); g.events.emit('mode:start', { mode: g.modes.current }); W.secs(0.2);
         return out;
-      }, [id, EX[id]]);
+      }, [id, loaded.scripts[id]]);
       const fails = res.filter((r) => r.startsWith('FAIL'));
       console.log(`${fails.length ? 'FAIL' : 'ok  '} behaviour ${id.padEnd(24)} ${res.join('; ')}`);
       if (fails.length) results.push({ id: id + ' (behaviour)', avg: 0, bad: fails });

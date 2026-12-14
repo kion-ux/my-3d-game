@@ -177,6 +177,28 @@ costMode: 'channel', ...channel({ interval: 0.1, sound: 'fire_loop', onTick(ctx)
 - `node tests/unit/arsenal.test.mjs` — pure helpers, ModelBuilder, entities/buffs, and every content file (ids, hooks, model builds).
 - Add a behaviour spot check for new mechanics in the `EX` table of `tests/arsenal.cjs` when cheap.
 
+### 6.1 Tests at ~300 entries (catalogue 301: spell 150 / weapon 100 / item 25 / tool 26)
+- **Options** (`tests/lib/arsenal-select.cjs`, unit test `tests/unit/arsenal-select.test.mjs`): `--only id1,id2`,
+  `--kind spell|weapon|item|tool`, `--cat time,sound`, `--shard i/n` (deterministic by a hash of the id: an id keeps its
+  shard when others are added), `--strict` (fail when catalogue ids have no content def yet; default: they are listed as
+  `missing (...)` and not failed), `--scripts-only` (skip the gesture battery, run only behaviour scripts), `--shots`.
+  The whole arsenal no longer fits one 900 s run: use three shards `--shard 1/3`, `2/3`, `3/3` (one at a time).
+- **Behaviour scripts per batch**: put spot checks in YOUR file `tests/arsenal-scripts/<batch>.cjs`
+  (`module.exports = { id: 'code', ... }`, same body form as the in-file `EX` table: `new Function('W','g','G','ok', code)`;
+  right hand equipped with the id, left hand fireball, dummy at 6 m, `W.tel` reset). Files are merged after `EX`; an id
+  scripted twice, or a script for an id outside the catalogue, fails the run. Never edit the `EX` table for a new batch.
+  See `tests/arsenal-scripts/README.md`.
+- **Your batch**: `timeout 900 nice -n 10 node tests/arsenal.cjs --only <your ids> --shots` (+ `--scripts-only` while
+  iterating on a script).
+- **Catalogue ids without a def** are not registered: they never appear in the book, the wheel or the spawn menus, and
+  `arsenal.missing` lists them (the boot is not affected). They appear automatically when your content file registers them.
+- **Categories**: spell schools fire frost storm wind earth void light rift water nature arcane time 刻 sound 響 metal 鋼
+  shadow 影 morph 変 summon 召; weapon kinds blade axe 斧 dagger 短剣 blunt polearm chain 鎖鞭 fist 拳 bow wand throwing
+  shield gun. A new category must be added to `tools/build-catalogue.mjs` (CATEGORIES + CATEGORY_LABELS) AND
+  `src/ui/strings.js` (CATEGORY_LABELS + CATEGORY_ORDER) before regenerating, or the generator silently remaps it.
+  Regenerate with `node tools/build-catalogue.mjs docs/arsenal.json` (idempotent); it must print no `fixed/flagged` lines.
+  `tests/unit/arsenal.test.mjs` asserts the totals, unique ids / names / glyphs and that every category is labelled.
+
 ## 7. Definition of done (per entry)
 1. Spec behaviour + visuals implemented; deviations commented above the def. 2. Works on right AND left hand, desktop and
 VR, and for AI casters. 3. Effects visible to others go through `ctx.cast`/kit. 4. All units per §5. 5. Model: one mesh,

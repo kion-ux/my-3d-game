@@ -8,6 +8,8 @@
 // p = the Progress instance (p.stats, p.triedCount(kind?, cat?), p.masteryCount(minStars), p.records, p.game).
 // Hidden achievements show as 「？？？」 until unlocked.
 
+import { CATALOGUE } from '../arsenal/catalogue.js';
+
 const ENEMY_TYPES = ['golem', 'wisp', 'brute', 'archer', 'bomber', 'knight', 'shaman'];
 const SPELL_CATS = ['fire', 'frost', 'storm', 'wind', 'earth', 'void', 'rift', 'arcane', 'light', 'water', 'nature'];
 const s = (p, k) => p.stats[k] || 0;
@@ -73,7 +75,7 @@ export const ACHIEVEMENTS = [
   // ------------------------------------------------------------------------------------------- discovery / collection
   { id: 'tried_10', cat: 'discovery', name: '好奇心', desc: '10種の魔法・武具を試す', xp: 80, value: (p) => p.triedCount(), goal: 10 },
   { id: 'tried_50', cat: 'discovery', name: '収集家', desc: '50種の魔法・武具を試す', xp: 250, value: (p) => p.triedCount(), goal: 50 },
-  { id: 'tried_all', cat: 'discovery', name: '万象の使い手', desc: '156種すべてを使った', xp: 1500, value: (p) => p.triedCount(), goal: 156 },
+  { id: 'tried_all', cat: 'discovery', name: '万象の使い手', desc: `${CATALOGUE.length}種すべてを使った`, xp: 1500, value: (p) => p.triedCount(), goal: CATALOGUE.length },
   { id: 'all_spells', cat: 'discovery', name: '魔導書の主', desc: '全ての魔法を使った', xp: 600, value: (p) => p.triedCount('spell'), goal: (p) => p.catalogueCount('spell') },
   { id: 'all_weapons', cat: 'discovery', name: '武器庫の主', desc: '全ての武器を使った', xp: 500, value: (p) => p.triedCount('weapon'), goal: (p) => p.catalogueCount('weapon') },
   { id: 'all_blades', cat: 'discovery', name: '剣の目利き', desc: '全ての剣を使った', xp: 200, value: (p) => p.triedCount('weapon', 'blade'), goal: (p) => p.catalogueCount('weapon', 'blade') },

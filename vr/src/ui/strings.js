@@ -60,6 +60,7 @@ export const S = {
   equipRight: '右手に装備', equipLeft: '左手に装備', addFavorite: 'お気に入り登録',
   favSlots: 'お気に入り枠', cost: '消費', cooldown: '再使用', seconds: '秒', ultimate: '奥義',
   selectCard: 'カードを選ぶと詳細が表示されます', page: 'ページ', noEntries: '該当なし',
+  pageRange: (a, b, n) => `${n}件中 ${a}〜${b}`,
   alreadyFav: 'すでに登録済みです', favAdded: 'お気に入りに登録しました', equipped: 'を装備',
   // hud
   hp: '体力', mana: '魔力', ult: '奥義', leftHand: '左手', rightHand: '右手', none: '―',

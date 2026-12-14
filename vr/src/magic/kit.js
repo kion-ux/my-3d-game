@@ -561,12 +561,12 @@ export function meleeBlade(ctx, opts = {}) {
       if (hit && hit.owner && hit.owner.kind === 'piece') {
         const piece = hit.owner;
         _t.copy(hit.point);
-        if (opts.cut && now - st.lastCut > (opts.cutRate ?? o.cutRate)) {
+        if (opts.cut && now - st.lastCut > (piece.cutLock ?? opts.cutRate ?? o.cutRate)) {   // piece.cutLock / cutRadius: practice targets (sbtame)
           st.lastCut = now;
           _n.crossVectors(_axis, swing).normalize();
           _plane.setFromNormalAndCoplanarPoint(_n, _t);
           emitMagicBlade(ctx, 'piece', piece, null, tipSpeed, swing, _axis, _t, _n);
-          cutWorld(g, _plane, _t, Math.max(0.6, len * 0.8), { owner: ctx.owner, trenchDepth: 0, pushApart: 1 });
+          cutWorld(g, _plane, _t, piece.cutRadius ?? Math.max(0.6, len * 0.8), { owner: ctx.owner, trenchDepth: 0, pushApart: 1 });
           g.audio?.play?.('slash', _t, { volume: 0.7 });
           h.haptic?.(0.6, 40);
           hits++;

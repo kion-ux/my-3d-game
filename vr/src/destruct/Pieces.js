@@ -110,6 +110,27 @@ class Piece {
   onContactForce(impulse, other) { if (this.alive && !this.static) this.sys._onContact(this, impulse, other); }
 }
 
+// ---- practice targets (試し斬り, sandbox SB10): pieces tagged piece.tame (target), cutRadius, cutLock, tameAx (unit
+// axis of the cut body, world). A small cut (radius < 0.65 m: melee blades) only slices a tagged piece whose axis line
+// passes within `radius` of the hit point, so one cut slices the touched target only. 'piece:cut' is emitted for tagged
+// pieces only (untagged cuts do no extra work); payload = ONE reused object { piece, tame, plane, a, b, owner }
+// (a = positive-side half or null, b = negative-side half or null).
+const PIECE_CUT = { piece: null, tame: null, plane: null, a: null, b: null, owner: null };
+function emitPieceCut(game, piece, tame, plane, a, b, owner) {
+  const e = PIECE_CUT;
+  e.piece = piece; e.tame = tame; e.plane = plane; e.a = a; e.b = b; e.owner = owner ?? null;
+  game.events?.emit?.('piece:cut', e);
+  e.piece = e.tame = e.plane = e.a = e.b = e.owner = null;
+}
+function tameAway(p, c, r) {
+  const P = p.position, A = p.tameAx;
+  const dx = c.x - P.x, dy = c.y - P.y, dz = c.z - P.z;
+  if (!A || !p.static) return false;                 // loose halves: the normal sphere test only
+  const k = dx * A.x + dy * A.y + dz * A.z;
+  const ex = dx - k * A.x, ey = dy - k * A.y, ez = dz - k * A.z;
+  return ex * ex + ey * ey + ez * ez > r * r;
+}
+
 export class Pieces {
   constructor(game) {
     this.game = game;
@@ -1056,6 +1077,7 @@ export class Pieces {
         const p = cand[i];
         if (!p.alive || p.heldBy || p.fading || (p.combatant && p.combatant.alive && !opts.includeCombatants)
           || Math.abs(plane.distanceToPoint(p.position)) > p.radius) continue;
+        if (p.tame && radius < 0.65 && tameAway(p, center, radius)) continue;   // practice target not touched (sbtame)
         p.cutStamp = stamp;
         cand[m++] = p;
       }
@@ -1114,7 +1136,7 @@ export class Pieces {
     const m = p.material;
     // cut point for effects: piece centre projected on the plane
     const cutPt = _v3.copy(p.position).addScaledVector(plane.normal, -plane.distanceToPoint(p.position)).clone();
-    if (!res.pos && !res.neg) { this._crumble(p, cutPt); return true; }
+    if (!res.pos && !res.neg) { this._crumble(p, cutPt); if (p.tame) emitPieceCut(this.game, p, p.tame, plane, null, null, opts.owner); return true; }
     if (!res.pos || !res.neg) {
       // one side is a sliver: shave it off as dust and keep the bulk side (no corner may poke across the cut,
       // it would key the severed part in place)
@@ -1135,6 +1157,7 @@ export class Pieces {
     const anchors = wasStatic && p.anchors ? p.anchors.slice() : null;
     const grounded = p.grounded, structure = p.structure, rooted = p.rooted;
     const inherit = { thrower: opts.owner || p.thrower, heat: p.heat, burning: p.burning, frozen: p.frozen, char: p.char, wet: p.wet };
+    const tame = p.tame || null, tameR = p.cutRadius, tameL = p.cutLock, tameAx = p.tameAx;   // practice targets (sbtame)
     const hpShare = p.hp / p.maxHp, fric = p.material.friction;
     const color = p.color.clone(), pattern = p.pat;
     this._destroy(p);
@@ -1160,6 +1183,7 @@ export class Pieces {
       np.thrower = inherit.thrower; np.heat = inherit.heat; np.frozen = inherit.frozen; np.char = inherit.char; np.wet = inherit.wet;
       np.hp = Math.max(1, np.maxHp * hpShare);
       if (!wasStatic) np.structure = structure;
+      if (tame) { np.tame = tame; np.cutRadius = tameR; np.cutLock = tameL; np.tameAx = tameAx; }
       if (inherit.burning > 0) { np.burning = inherit.burning; this.burning.add(np); }
       if (np.frozen > 0) this._frosty.add(np);
       if (np.char > 0 || np.frozen > 0 || np.burning > 0) this.renderer.setColor(np);
@@ -1213,6 +1237,7 @@ export class Pieces {
       }
     }
     this._fx(m.fx.burst, m.fx.brk, cutPt, Math.min(1.2, 0.35 + p.radius * 0.4), 0.45);
+    if (tame) emitPieceCut(this.game, p, tame, plane, made[0], made[1], opts.owner);
     return true;
   }
 

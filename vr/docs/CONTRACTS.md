@@ -1028,3 +1028,29 @@ Collider rebuild re-sleep: dynamic pieces asleep before a heightfield rebuild an
 settings.terrainFx 'full' | 'lite' (DEFAULT_SETTINGS; no menu button yet).
 ```
 Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, `tests/craters.cjs`.
+
+## 23. Spawn book 召喚書 and the sandbox / reset screens (`src/sandbox/book.js`) — sandbox SB4 + SB8 UI
+- Screens (merged into `SCREENS` by `registerScreens(extra)`, a new export of `src/ui/Menus.js`; mods / later packages may
+  call it too): `sbx_book` (categories = tabs, subs = chips, cards 12 per page, options, 指して置く / 目の前に置く, battle row
+  開戦 / AI停止 ・ 観戦 ・ 開戦まで待機 ・ 世界, footer ひとつ戻す / 指して消す / 消去… / もう一度), `sbx_clear`, `sbx_world` (the old
+  world tab + 「場所」 = restart the sandbox on another layout), `sbx_reset`. The old id `sandbox` forwards (tab `world` ->
+  `sbx_world`, otherwise `sbx_book`; tab `build` selects the 物 category). `sandbox.openBook()` opens `sbx_book`.
+- Option memory (per session, not persisted): `game.sandbox.ui = { cat, sub:{cat}, page:{'cat|sub'}, sel:{cat}, opts:{cat: raw},
+  last:{id, opts} }`; the shown values are always `registry.cleanOpts(entry, opts[cat])` (1:1 with SpawnOpts).
+- Entry params (`entry.params`) are rendered generically: segment, int (stepper), toggle; `pick` shows its value only.
+  `entry.arsenalId` adds 右手に装備 / 左手に装備 (`ui.equipFromArsenal`) and turns 指して置く into 台座を置く; an entry
+  `core:rack.<sub>` (SB5) shows 「武器棚を置く」 under the cards of that sub.
+- Cards: Panel / FlatUI card fields `noStars` (no rarity stars) and `stat` (text instead of the mana cost) — used for the
+  alive count 「×3」.
+- Pause menu: `pauseRows(ui)` adds 召喚書 (while `sandbox.enabled`) and リセット (every mode except title / online / net active).
+- Reset screen: four actions on `worldgen.resetWorld({..., user: true})` (地形だけ `{terrain:true, structures:false, debris:false}`,
+  建物だけ `{terrain:false}`, すべて `{}`, 自分のまわり `{center: player, r: 8|16|32}`) + toggles `spawned` / `actors`; every
+  action asks はい / いいえ; scored modes show 「この挑戦は記録に残らなくなります」 (resetWorld marks the run assisted);
+  すべて / 建物だけ run behind `modes.hud.fadeIn()` (XR veil). Exported helper `runReset(ui, kind, {r, spawned, actors})`.
+- Main menu: `mainMapRow(ui)` = segment 「サンドボックスの場所」 (村 / 闘技場 / mod layouts, at most 4) writing
+  `settings.sandboxMap` (read by `modes.mapFor`).
+- Settings (DEFAULT_SETTINGS, tab サンドボックス of 設定): `sbxHold` 'auto' | 'on' | 'off' (applied to `sandbox.holdUntilStart`
+  once per mode run when the book first opens; 'auto' = on in the arena), `terrainFx` 'full' | 'lite', `tameReadout`
+  'board' | 'popup' | 'off', `tameRespawn` 1 | 3 | 0 (0 = manual).
+- Strings: `S.sbx.*` (book / clear / world / reset / settings wording), `SPAWN_ENEMIES` gained 霊狼 / 飛竜 / 鎧霊 / 石守.
+- Test: `tests/sandbox.cjs` parts `bookDesktop` / `bookXR` (`SBX_ONLY=book | book-desktop | book-xr`).

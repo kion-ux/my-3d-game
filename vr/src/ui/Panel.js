@@ -660,10 +660,10 @@ export class Panel extends CanvasPlane {
       glyphOrb(ctx, cx + cw / 2, orbY, orbR, c.glyph, c.color);
       ctx.textAlign = 'center'; ctx.font = font(26, '800'); ctx.fillStyle = C.ink;
       ctx.fillText(fit(ctx, c.name, cw - 16), cx + cw / 2, nameY);
-      stars(ctx, cx + 14, statY, c.rarity || 1, 17, rar.color, 5, 'left');
+      if (!c.noStars) stars(ctx, cx + 14, statY, c.rarity || 1, 17, rar.color, 5, 'left');   // noStars / stat: spawn book cards
       ctx.textAlign = 'right'; ctx.font = font(22, '800');
       ctx.fillStyle = c.ult ? '#ffd27a' : '#8fd0ff';
-      ctx.fillText(c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―', cx + cw - 12, statY);
+      ctx.fillText(c.stat !== undefined ? c.stat : c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―', cx + cw - 12, statY);
       // equipped / favourite badges
       if (c.equippedR) this._badge(cx + cw - 30, cy + 10, '右', '#ffb35a');
       if (c.equippedL) this._badge(cx + 8, cy + 10, '左', '#7ae0ff');

@@ -100,6 +100,25 @@ export const S = {
     hintRemoveVR: '引き金：指した物を消す ／ 握る：やめる', hintRemovePC: '左クリック：指した物を消す ／ C：やめる',
     battleStart: 'はじめ！', frozenAll: 'AIを止めました', resumedAll: 'AIを動かしました', spectateOn: '観戦中：敵に狙われません', spectateOff: '観戦をやめました',
     offline: 'サンドボックス道具はオンラインでは使えません',
+    // spawn book / clear / world / reset screens (src/sandbox/book.js)
+    book: '召喚書', bookSub: '敵・戦士・物・武器を選んで置く', all: 'すべて', unavailable: 'サンドボックス道具は準備中です',
+    count: '数', team: '陣営', ai: 'AI', aiMove: '動く', aiStop: '止める', hp: '体力', level: '強さ', elite: '精鋭', formation: '隊形',
+    eliteNames: { none: 'なし', burning: '炎', freezing: '氷', shocking: '雷', armored: '鎧', splitting: '分裂' },
+    formations: { cluster: 'かたまり', line: '横一列', ring: '輪' },
+    armPlace: '指して置く', placeFront: '目の前に置く', again: 'もう一度', pedestal2: '台座を置く', rack: '武器棚を置く',
+    start: '開戦', stopAi: 'AI停止', resumeAi: 'AI再開', spectate: '観戦', hold: '開戦まで待機', on: '入', off: '切', auto: '自動',
+    undo: 'ひとつ戻す', removePointed: '指して消す', clearMenu: '消去…', resetLink: 'リセット…',
+    counter: (n, m) => `体数 ${n} / ${m}`, piecesFree: (n) => `破片の空き ${n.toLocaleString('ja-JP')}`,
+    alive: (n) => `×${n}`, pickCard: 'カードを選ぶと、数や陣営を決めて置けます', noEntriesCat: 'ここに置けるものはまだありません',
+    placedFront: (label) => `${label} を置きました`, nothingAgain: 'まだ何も置いていません',
+    clearTitle: '消去', clearAsk: '置いたものをすべて消しますか？', no: 'いいえ',
+    clearBtns: { enemies: '敵を消す', allies: '味方を消す', objects: '置いた物を消す', pickups: '台座と的を消す', debris: '破片を片づける', all: 'すべて消す' },
+    world: '世界', worldTitle: '世界の設定', map: '場所', mapNote: '場所を変えるとサンドボックスを始め直します', mapNow: (n) => `いまの場所：${n}`,
+    holdNote: '開戦まで待機：置いた敵は「開戦」を押すまで動きません',
+    settingsTab: 'サンドボックス', terrainFx: '地形破壊', terrainFull: '派手', terrainLite: 'ひかえめ',
+    tameReadout: '試し斬りの採点表示', tameBoard: '札と数字', tamePopup: '数字だけ', tameOff: 'なし',
+    tameRespawn: '的の立て直し', respawnFast: 'すぐ', respawnNormal: 'ふつう', respawnManual: '手動',
+    resetRange: '範囲', resetDone: (s, c) => `元に戻しました（建物 ${s} 棟・地面 ${c} マス）`, resetOnline: 'オンラインではリセットできません',
   },
   // transformation magic (src/arsenal/lib/morph.js): refusals, revert hints, HUD form bar
   morph: {
@@ -203,6 +222,10 @@ export const SPAWN_ENEMIES = [
   { id: 'colossus', label: '巨像', glyph: '巨' },
   { id: 'rival', label: '魔導士', glyph: '魔' },
   { id: 'dummy', label: '木人', glyph: '木' },
+  { id: 'wolf', label: '霊狼', glyph: '狼' },
+  { id: 'drake', label: '飛竜', glyph: '竜' },
+  { id: 'spirit_knight', label: '鎧霊', glyph: '鎧' },
+  { id: 'guardian', label: '石守', glyph: '守' },
 ];
 export const SPAWN_STRUCTURES = [
   { id: 'house', label: '家', glyph: '家' },

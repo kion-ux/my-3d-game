@@ -310,7 +310,7 @@ export class FlatUI {
           b.style.setProperty('--r', rar.color);
           b.append(orbEl(c.glyph, c.color, 58), h('span', 'mf-card-name', c.name));
           const foot = h('span', 'mf-card-foot');
-          foot.append(starsEl(c.rarity, rar.color), h('span', `mf-card-cost${c.ult ? ' ult' : ''}`, c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―'));
+          foot.append(c.noStars ? h('span', '', '') : starsEl(c.rarity, rar.color), h('span', `mf-card-cost${c.ult ? ' ult' : ''}`, c.stat !== undefined ? c.stat : c.ult ? '奥義' : c.cost ? `魔${c.cost}` : '―'));
           b.appendChild(foot);
           if (c.equippedR) b.appendChild(h('span', 'mf-tag mf-tag-r', '右'));
           if (c.equippedL) b.appendChild(h('span', 'mf-tag mf-tag-l', '左'));

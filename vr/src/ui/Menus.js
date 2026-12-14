@@ -8,6 +8,7 @@ import { GORE_LEVEL_KEYS } from './strings.js';
 import { CHALLENGES, MEDALS as CH_MEDALS } from '../modes/challenges/common.js';
 import { PUZZLES } from '../modes/challenges/Forbidden.js';
 import { CATALOGUE } from '../arsenal/catalogue.js';
+import { SBX_SCREENS, pauseRows, mainMapRow, settingsRows } from '../sandbox/book.js';
 
 const CARDS_COLS = 4, CARDS_ROWS = 3, PER_PAGE = CARDS_COLS * CARDS_ROWS;
 // arsenal book at ~300 entries: catalogue size per kind (badge 「魔法 70 / 150」; entries without a content def are
@@ -107,7 +108,7 @@ export const SCREENS = {
     return {
       id: 'main', width: 1024, hero: true, title: S.gameTitle, subtitle: S.gameSubtitle, tagline: S.tagline,
       items: [
-        mode('sandbox'), mode('pve'), mode('duel'), mode('online'),
+        mode('sandbox'), ...[mainMapRow(ui)].filter(Boolean), mode('pve'), mode('duel'), mode('online'),
         ...(extra.length ? [{ type: 'row', items: extra }] : []),
         { type: 'gap', h: 2 },
         { type: 'row', items: [
@@ -126,7 +127,7 @@ export const SCREENS = {
     const g = ui.game, s = g.settings;
     const set = (k, v) => { s[k] = v; if (ui.saveSettingsSoon) ui.saveSettingsSoon(); else g.saveSettings?.(); };   // deferred while dragging a slider
     st.tab = st.tab || 'play';
-    const items = [{ type: 'tabs', value: st.tab, options: [{ label: S.tabPlay, value: 'play' }, { label: S.tabAV, value: 'av' }, { label: S.tabData, value: 'data' }], onChange: (v) => { st.tab = v; st.confirm = false; } }];
+    const items = [{ type: 'tabs', value: st.tab, options: [{ label: S.tabPlay, value: 'play' }, { label: S.tabAV, value: 'av' }, { label: S.tabData, value: 'data' }, { label: S.sbx.settingsTab, value: 'sbx' }], onChange: (v) => { st.tab = v; st.confirm = false; } }];
     if (st.tab === 'play') {
       items.push(
         { type: 'segment', label: S.turn, value: s.turnMode, options: [{ label: S.turnSnap, value: 'snap' }, { label: S.turnSmooth, value: 'smooth' }], onChange: (v) => set('turnMode', v) },
@@ -156,6 +157,8 @@ export const SCREENS = {
         );
       }
       items.push({ type: 'button', id: 'playerName', label: `${NAME_LABEL}: ${s.playerName || NAME_DEFAULT}`, size: 28, action: () => ui.open('name') });
+    } else if (st.tab === 'sbx') {
+      items.push(...settingsRows(ui, set));
     } else if (st.tab === 'av') {
       const qualityOpts = Object.keys(QUALITY_LABELS).map((k) => ({ label: QUALITY_LABELS[k], value: k }));
       const pending = (s.quality || 'auto') !== 'auto' ? s.quality !== g.qualityName : false;
@@ -261,7 +264,7 @@ export const SCREENS = {
       { type: 'button', id: 'resume', label: S.resume, style: 'accent', size: 36, action: () => ui.hideMenu() },
       { type: 'button', id: 'arsenal', label: S.arsenal, glyph: '書', glyphColor: '#f2c46d', align: 'left', action: () => ui.open('arsenal', { hand: 'right' }) },
     ];
-    if (id === 'sandbox') items.push({ type: 'button', id: 'sandboxTools', label: S.sandboxTools, glyph: '創', glyphColor: '#9ad07a', action: () => ui.open('sandbox') });
+    items.push(...pauseRows(ui));   // 召喚書 (sandbox tools on) + リセット (every offline mode): src/sandbox/book.js
     items.push({ type: 'row', items: [
       { type: 'button', id: 'settings', label: S.settings, action: () => ui.open('settings') },
       { type: 'button', id: 'howto', label: S.howto, action: () => ui.open('howto') },
@@ -311,36 +314,8 @@ export const SCREENS = {
     return { id: 'lobby', width: 1024, title: S.lobby, items, footer, poll: true };
   },
 
-  // ------------------------------------------------------------------ sandbox tools
-  sandbox(ui, st) {
-    const g = ui.game, p = g.player;
-    st.tab = st.tab || 'enemy';
-    const items = [{ type: 'tabs', value: st.tab, options: [{ label: S.tabSpawnEnemy, value: 'enemy' }, { label: S.tabSpawnBuild, value: 'build' }, { label: S.tabWorld, value: 'world' }], onChange: (v) => { st.tab = v; } }];
-    if (st.tab === 'enemy' || st.tab === 'build') {
-      const list = st.tab === 'enemy' ? SPAWN_ENEMIES : SPAWN_STRUCTURES;
-      items.push({ type: 'grid', cols: 3, cellH: 92, items: list.map((e) => ({
-        type: 'button', id: `spawn:${e.id}`, label: e.label, glyph: e.glyph, glyphColor: st.tab === 'enemy' ? '#ff8a6a' : '#d0a060', size: 32,
-        action: () => ui.spawn(st.tab === 'enemy' ? 'actor' : 'structure', e.id),
-      })) });
-      items.push({ type: 'label', text: S.spawnHint, size: 23, align: 'center' });
-    } else {
-      const grav = g.physics?.world ? Math.round((g.physics.world.gravity.y / WORLD.gravity) * 10) / 10 : 1;
-      items.push({ type: 'row', items: [
-        { type: 'toggle', label: S.infiniteMana, value: !!p.infiniteMana, onChange: (v) => { p.infiniteMana = v; } },
-        { type: 'toggle', label: S.invulnerable, value: !!p.invulnerable, onChange: (v) => { p.invulnerable = v; } },
-      ] });
-      items.push({ type: 'segment', label: S.gravity, value: grav, options: [1, 0.4, 0].map((v) => ({ label: `${v}`, value: v })), onChange: (v) => { g.physics?.setGravityScale?.(v); } });
-      items.push({ type: 'segment', label: S.timeScale, value: g.time.scale, options: [1, 0.5, 0.2].map((v) => ({ label: `×${v}`, value: v })), onChange: (v) => { g.time.scale = v; } });
-      items.push({ type: 'toggle', label: S.fireSpread, value: g.fire?.enabled !== false, onChange: (v) => { if (g.fire && !g.fire.__null) g.fire.enabled = v; } });
-      items.push({ type: 'segment', label: S.sky, value: g.sky?.mood || 'day', options: SKY_MOODS.map((m) => ({ label: m.label, value: m.id, size: 24 })), onChange: (v) => { g.sky?.setMood?.(v, 2.5); if (g.sky && !g.sky.__null && !g.sky.setMood) g.sky.mood = v; }, h: 72 });
-      items.push({ type: 'button', id: 'resetWorld', label: S.resetWorld, style: 'danger', action: () => { g.worldgen?.reset?.(); ui.toast('世界を元に戻しました', 2); } });
-    }
-    return { id: 'sandbox', width: 1024, title: S.sandboxTools, items,
-      footer: [
-        { type: 'button', id: 'arsenal', label: S.arsenal, action: () => ui.open('arsenal', { hand: 'right' }) },
-        { type: 'button', id: 'back', label: ui.stack.length > 1 ? S.back : S.close, action: () => ui.back() },
-      ] };
-  },
+  // sandbox tools: the spawn book, clear / world / reset screens and the legacy 'sandbox' id live in
+  // src/sandbox/book.js (merged below with registerScreens)
 
   // ------------------------------------------------------------------ result
   result(ui, st) {
@@ -424,6 +399,10 @@ export const SCREENS = {
     };
   },
 };
+
+/** Merge extra screens into SCREENS (spawn book and sandbox screens; mods / later packages use the same call). */
+export function registerScreens(extra) { Object.assign(SCREENS, extra); }
+registerScreens(SBX_SCREENS);
 
 /** Display name as stored in settings.playerName ('' = the default name). Net sanitizes again before sending. */
 export function sanitizePlayerName(v, trim = true) {

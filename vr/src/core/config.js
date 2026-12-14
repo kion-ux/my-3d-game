@@ -132,4 +132,7 @@ export const DEFAULT_SETTINGS = {
   morphFpBody: true,       // show the creature's limbs in first person while transformed (body forms)
   terrainFx: 'full',       // 'full' | 'lite': crater ejecta pieces on / off, lite craters x0.7 (SB9, local only)
   sandboxMap: 'village',   // map the sandbox starts on ('village' | 'arena' | mod layout id; the last one used)
+  sbxHold: 'auto',         // 'auto' | 'on' | 'off': spawned actors wait for 開戦 ('auto' = on in the arena) (spawn book, SB4)
+  tameReadout: 'board',    // 'board' | 'popup' | 'off': 試し斬り score display (SB10)
+  tameRespawn: 3,          // seconds until a cut target stands again (1 | 3 | 0 = manual) (SB10)
 };

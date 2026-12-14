@@ -20,6 +20,8 @@ import { RAPIER } from '../physics/Physics.js';
 import { COLLIDE, GROUP, WORLD, groups } from '../core/config.js';
 import { clamp, damp, wrapPI } from '../core/math.js';
 import { ChunkRig } from './ChunkRig.js';
+import { MAT } from './ChunkRender.js';
+import { decoys } from './allyAI.js';
 
 export const ELITES = {
   burning: { label: '炎纏い', color: 0xff6a1e, hp: 1.5 },
@@ -32,6 +34,12 @@ const DMG_COLORS = { fire: '#ffb060', cold: '#9fe8ff', shock: '#d9c8ff', cut: '#
 export const Q_WORLD = groups(0xffff, GROUP.TERRAIN | GROUP.STATIC);
 export const Q_STATIC = groups(0xffff, GROUP.STATIC);
 const CC_GROUPS = groups(GROUP.ACTOR, GROUP.TERRAIN | GROUP.STATIC);
+// driven bodies (setMounted): the collider only meets projectiles (never pushes the rider / the morphing player)
+export const MOUNT_GROUPS = groups(GROUP.ACTOR, GROUP.PROJ);
+// petrified actors: damage multipliers by type (blades skate off stone, blows and blasts crack it)
+export const STONE_DMG = Object.freeze({ cut: 0, impact: 2.5, blast: 2.5, fire: 0.25, cold: 0.25, shock: 0.25, magic: 1, fall: 1 });
+export const SCALE_MIN = 0.2, SCALE_MAX = 5;
+const STONE_GREY = new THREE.Color(0x8c8a84);
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _d = new THREE.Vector3();
 const _mv = { x: 0, y: 0, z: 0 }, _out = { x: 0, y: 0, z: 0 }, _next = { x: 0, y: 0, z: 0 };
@@ -100,6 +108,7 @@ export class Actor {
     this.hp = this.maxHp;
     this.dmgScale = (opts.damageScale ?? 1) * (1 + 0.15 * (this.level - 1)) * (this.scale < 1 ? 0.7 : 1);
     this.alive = true; this.invulnerable = false;
+    this._aiPaused = false;           // sandbox freeze (aiPaused accessor below): no think / act / steering
     this.position = new THREE.Vector3().copy(pos);
     this.center = new THREE.Vector3();
     this.velocity = new THREE.Vector3();
@@ -124,6 +133,10 @@ export class Actor {
     this._numAcc = 0; this._numType = null; this._numLastT = -9;
     this.body = null; this.collider = null; this.owner = { kind: 'actorPart', combatant: this, part: null };
     this.rig = null;
+    // driven bodies / morph / petrify / hidden (see "driven bodies" below)
+    this._mounted = false; this.onMountedDamage = null; this._mlp = null; this.mountGrounded = null;
+    this.morphHost = opts.morphHost || null;
+    this._hidden = false; this.stone = 0; this.petrified = false; this._stoneBase = null; this._stonePausedBefore = false;
     // replication (see PUPPETS above)
     this.puppet = opts.puppet === true;
     this.netOwner = null; this.netUid = 0; this.netF = 0; this.netA = 0; this.netAnim = 0;
@@ -148,6 +161,7 @@ export class Actor {
     }
     this._syncRoot(0);
     this.rig.update(0);
+    if (this.morphHost) this.setMounted(true);
   }
 
   // ------------------------------------------------------------------ hooks for subclasses
@@ -185,10 +199,26 @@ export class Actor {
 
   get grabbable() {
     const gb = this.def.grabbable;
-    return this.alive && !this.puppet && this.rising <= 0 && (gb === true || (gb === 'frozen' && this.status.frozen > 0.3));
+    return this.alive && !this.puppet && !this._mounted && !this._hidden && this.rising <= 0 && (gb === true || (gb === 'frozen' && this.status.frozen > 0.3));
   }
 
   setState(s) { this.state = s; this.stateT = 0; }
+
+  /**
+   * AI freeze (sandbox 配置 -> 開戦, cutting practice on standing enemies): while true think / act / steering are
+   * skipped (the actor stands still, flyers hover); physics, statuses, damage, knockback and cuts still apply.
+   * Subclasses react through onAiPaused(on) (Rival maps it to setPassive).
+   */
+  get aiPaused() { return this._aiPaused; }
+  set aiPaused(v) {
+    const on = !!v;
+    if (on === this._aiPaused) return;
+    this._aiPaused = on;
+    if (on) { this.wishX = this.wishY = this.wishZ = 0; }
+    try { this.onAiPaused(on); } catch (e) { this.game.reportError(`actor ${this.type} onAiPaused`, e); }
+  }
+  /** Hook: the AI freeze changed. */
+  onAiPaused(on) {}
 
   // ------------------------------------------------------------------ frame
   update(dt) {
@@ -200,11 +230,12 @@ export class Actor {
     if (this.rising > 0) this.rising = Math.max(0, this.rising - dt / this.def.rise);
     if (this.stagger > 0) this.stagger -= dt;
     if (this.puppet) this._updatePuppet(dt);
+    else if (this._mounted) this._updateMounted(dt);
     else if (this.held) this._updateHeld(dt);
     else if (this.thrown) this._updateThrown(dt);
     else {
       const stun = this._stunStep(dt);
-      if (this.rising <= 0 && !stun && this.stagger <= 0) {
+      if (this.rising <= 0 && !stun && this.stagger <= 0 && !this._aiPaused) {
         this.thinkT -= dt;
         if (this.thinkT <= 0) { const iv = 1 / this.def.thinkHz; this.thinkT += iv * (0.85 + Math.random() * 0.3); this.think(iv); }
         this.act(dt);
@@ -217,12 +248,188 @@ export class Actor {
     if (!this.alive) return;
     if (this.elite) this._updateElite(dt);
     this._updateVisualState(dt);
-    this.animate(dt);
+    if (!this.petrified) this.animate(dt);         // a statue keeps its last pose
     this._syncRoot(dt);
     this.rig.update(dt);
   }
 
   postStep(dt) {}
+
+  // ------------------------------------------------------------------ driven bodies, scale, hidden, stone (MS2)
+  /**
+   * MOUNTED / DRIVEN BODY (any actor; lifted from Drake): setMounted(true) suspends AI and own movement; the caller
+   * writes position (feet) and yaw every frame (animation fields of the class as documented there); velocity is derived
+   * from the motion (walk cycles / wing beats follow it), grounded = mountGrounded (if the caller sets a boolean) else
+   * feet within 0.2 m x scale of the terrain. While mounted the actor is noTarget, cannot be grabbed or knocked back,
+   * its colliders only meet projectiles (MOUNT_GROUPS), and damage that reaches it (after dmgMul / barrier) goes to
+   * onMountedDamage(amount, type, source, point, dir) if set, else to morphHost.damage(...) (morph bodies), never to
+   * its hp. RemoteAllies does not replicate mounted actors. Subclass hook: onMountChange(on).
+   * opts.morphHost = combatant: the actor is born mounted as that combatant's body (morph forms).
+   */
+  get mounted() { return this._mounted; }
+  set mounted(v) { this.setMounted(v); }
+  setMounted(v) {
+    v = !!v;
+    if (v === this._mounted) return this;
+    this._mounted = v;
+    const grp = v ? MOUNT_GROUPS : COLLIDE.actor;
+    this.collider?.setCollisionGroups?.(grp);
+    if (this.rig) for (const p of this.rig.parts) p.collider?.setCollisionGroups?.(grp);
+    this._refreshNoTarget();
+    this.target = null; this.targetDist = Infinity;
+    this.wishX = this.wishY = this.wishZ = 0;
+    if (!this._mlp) this._mlp = new THREE.Vector3();
+    this._mlp.copy(this.position);
+    if (v) { this.held = null; this.thrown = false; this.extVel.set(0, 0, 0); }
+    try { this.onMountChange(v); } catch (e) { this.game.reportError(`actor ${this.type} onMountChange`, e); }
+    return this;
+  }
+  /** Hook: mounted changed (Drake: state 'mounted' / climb away). */
+  onMountChange(on) {}
+
+  _updateMounted(dt) {
+    const p = this.position, v = this.velocity, l = this._mlp;
+    if (dt > 1e-5) v.set((p.x - l.x) / dt, (p.y - l.y) / dt, (p.z - l.z) / dt);
+    l.copy(p);
+    this.faceYaw = this.yaw;
+    this.mvx = this.wishX = v.x; this.mvz = this.wishZ = v.z; this.wishY = v.y; this.vy = v.y;
+    if (typeof this.mountGrounded === 'boolean') this.grounded = this.mountGrounded;
+    else if (this.def.flying) this.grounded = false;
+    else { const t = this.game.terrain; this.grounded = !t || p.y - t.heightAt(p.x, p.z) < 0.2 * this.scale + 0.05; }
+    this._placeBody(false);
+    this.center.set(p.x, p.y + this.height * this.def.aim, p.z);
+  }
+
+  _mountedHit(amount, type, source, point, dir) {
+    try {
+      if (this.onMountedDamage) this.onMountedDamage(amount, type, source, point, dir);
+      else if (this.morphHost && this.morphHost !== this) this.morphHost.damage?.(amount, type, source, point, dir);
+    } catch (e) { this.game.reportError(`actor ${this.type} mounted damage`, e); }
+    return 0;
+  }
+
+  _refreshNoTarget() { this.noTarget = this._mounted || this._hidden || !!this.def.noTarget; }
+
+  /**
+   * Resize a living actor (giant / shrink spells, sandbox). s is clamped to SCALE_MIN..SCALE_MAX. radius / height /
+   * mass follow def (mass ~ s^3), the hp FRACTION is kept (maxHp ~ s), dmgScale x (s<1 ? s : 0.6+0.4 s) relative to
+   * the old scale, the rig (chunks, gait, IK) scales, and the capsule collider and every part collider are rebuilt
+   * once on their existing bodies (allocation only at this moment). The feet stay where they are. Emits
+   * 'actor:scale' { actor, scale, from }. Returns this.
+   */
+  setScale(s) {
+    s = clamp(+s || 1, SCALE_MIN, SCALE_MAX);
+    const old = this.scale;
+    if (!this.alive || Math.abs(s - old) < 1e-4) return this;
+    const def = this.def, g = this.game, ph = g.physics;
+    const frac = this.maxHp > 0 ? clamp(this.hp / this.maxHp, 0, 1) : 1;
+    const dF = (x) => (x < 1 ? x : 0.6 + 0.4 * x);
+    this.maxHp = Math.max(1, Math.round(this.maxHp * (s / old)));
+    this.hp = Math.max(this.hp > 0 ? 0.5 : 0, frac * this.maxHp);
+    this.dmgScale *= dF(s) / dF(old);
+    this.scale = s;
+    this.radius = def.radius * s; this.height = def.height * s; this.mass = def.mass * s * s * s;
+    const grp = this._mounted ? MOUNT_GROUPS : COLLIDE.actor;
+    if (this.body && ph) {
+      const r = this.radius, h = this.height, tall = h > 2 * r + 0.1;
+      this.capHalf = tall ? (h - 2 * r) / 2 : 0;
+      this.capR = tall ? r : h * 0.5;
+      if (this.collider) ph.removeCollider(this.collider, false);
+      const desc = tall ? RAPIER.ColliderDesc.capsule(this.capHalf, r) : RAPIER.ColliderDesc.ball(this.capR);
+      this.collider = ph.createCollider(desc.setCollisionGroups(grp), this.body, this.owner);
+      if (this._hidden) this.collider.setEnabled(false);
+      this._placeBody(true);
+    }
+    const rig = this.rig;
+    if (rig) {
+      rig.scale = s;
+      for (const p of rig.parts) {
+        p.radius = (p.radius / old) * s;
+        if (p.collider) ph.removeCollider(p.collider, false);
+        p.collider = ph.createCollider(RAPIER.ColliderDesc.ball(p.radius).setCollisionGroups(grp), p.body, p.owner);
+        if (this._hidden) p.collider.setEnabled(false);
+      }
+      rig.dirty = true;
+      rig.update(0);
+    }
+    this.center.set(this.position.x, this.position.y + this.height * def.aim, this.position.z);
+    g.events?.emit?.('actor:scale', { actor: this, scale: s, from: old });
+    return this;
+  }
+
+  /**
+   * hidden = true: every chunk instance is invisible, the colliders are disabled and the actor is noTarget (curses
+   * swap a creature for a critter; the original waits hidden). AI is NOT paused by this (set aiPaused as well). An
+   * actor that dies while hidden is shown again first (its debris appears where it stands: move it before).
+   */
+  get hidden() { return this._hidden; }
+  set hidden(v) { this.setHidden(v); }
+  setHidden(v) {
+    v = !!v;
+    if (v === this._hidden) return this;
+    this._hidden = v;
+    const rig = this.rig;
+    if (rig) {
+      for (const c of rig.chunks) if (c.alive && c.inst >= 0) rig.r.setVisible(c.layer, c.inst, v ? false : c.visible !== false);
+      for (const p of rig.parts) p.collider?.setEnabled?.(!v);
+    }
+    this.collider?.setEnabled?.(!v);
+    if (v) { this.held = null; this.target = null; }
+    this._refreshNoTarget();
+    return this;
+  }
+
+  /**
+   * Petrification level 0..1 (spells accumulate it: addStone(rate)). The body tint lerps to stone grey, crack glow /
+   * moss / eyes fade; at 1 the actor is PETRIFIED: aiPaused, frozen pose, statuses ignored, damage x STONE_DMG[type]
+   * (blades 0: limbs can still be severed, blows / blasts x2.5), and a lethal hit shatters it into stone pieces
+   * (no gore: actor.petrified is true in the 'kill' event's target and e.stone = true). Lowering the level below 1
+   * restores aiPaused to what it was. Emits 'actor:petrify' { actor, owner, on }. Returns the level.
+   */
+  setStone(level, owner = null) {
+    level = clamp(+level || 0, 0, 1);
+    if (!this.alive || !this.rig) return this.stone;
+    if (Math.abs(level - this.stone) < 1e-4 && (level < 1) === !this.petrified) return this.stone;
+    const rig = this.rig, ch = rig.chunks;
+    if (!this._stoneBase) this._stoneBase = ch.map((c) => ({ tint: c.tint.clone(), mat: c.mat, moss: c.moss, glow: c.glow }));
+    const base = this._stoneBase, k = level * 0.9;
+    for (let i = 0; i < ch.length && i < base.length; i++) {
+      const c = ch[i], b = base[i];
+      if (c.layer === 1) { c.glow = b.glow * (1 - level * 0.92); continue; }
+      c.tint.copy(b.tint).lerp(STONE_GREY, k);
+      c.mat = level > 0.6 ? MAT.STONE : b.mat;
+      c.moss = b.moss * (1 - level); c.glow = b.glow * (1 - level);
+    }
+    rig.dirty = true;
+    this.stone = level;
+    const was = this.petrified;
+    this.petrified = level >= 1;
+    if (this.petrified && !was) {
+      this._stonePausedBefore = !!this.aiPaused;
+      this.aiPaused = true;
+      this.wishX = this.wishY = this.wishZ = 0; this.mvx = this.mvz = 0;
+      const st = this.status; st.burn = 0; st.shock = 0; st.frozen = 0;
+      this.game.events?.emit?.('actor:petrify', { actor: this, owner, on: true });
+    } else if (!this.petrified && was) {
+      this.aiPaused = this._stonePausedBefore;
+      this.game.events?.emit?.('actor:petrify', { actor: this, owner, on: false });
+    }
+    return level;
+  }
+  addStone(rate, owner = null) { return this.setStone(this.stone + rate, owner); }
+
+  /**
+   * Break the actor into pieces now. kind 'stone': it is petrified first, so every chunk becomes stone debris (a
+   * statue shattering; no gore). Kills a living actor (one 'kill' event credited to source, type 'blast'); a dead
+   * actor that has not crumbled yet crumbles. The debris is cleaned up by the pieces system like any rubble.
+   */
+  shatter(kind = 'stone', source = null) {
+    if (this.alive) {
+      if (kind === 'stone' && !this.petrified) this.setStone(1, source);
+      this.die(source, 'blast');
+    } else if (!this._shattered) this._shatter(null, source, 3);
+    return this;
+  }
 
   // ------------------------------------------------------------------ replication (puppets)
   /** Owner side: state bits the puppets mirror (ALLY_FLAG in net/protocol.js: 1 attack, 2 air, 4 breath, 8 guard). */
@@ -553,21 +760,24 @@ export class Actor {
     quiet = quiet || this._dot;
     const mul = this.def.dmgMul;
     if (mul && mul[type] !== undefined) amount *= mul[type];
+    if (this.petrified) amount *= STONE_DMG[type] ?? 1;
     const e = this.elite;
     if (e === 'armored' && type !== 'cut' && type !== 'impact') {
       amount *= 0.12;
       if (!quiet && point) { g.particles?.burst?.('shockHit', point, 0.25, null, { color: 0xdde8ff }); g.audio?.play?.('ward_block', point, { volume: 0.35, pitch: 1.5 }); }
     } else if ((e === 'burning' && type === 'fire') || (e === 'freezing' && type === 'cold')) amount = 0;
     if (this.barrier > 0) amount *= 0.35;
-    if (amount > 0) amount = this.absorb(amount, type, source, point, dir);
+    if (amount > 0) amount = this._mounted ? this._mountedHit(amount, type, source, point, dir) : this.absorb(amount, type, source, point, dir);
     if (!(amount > 0)) return 0;
     this.hp -= amount;
     this.lastDamageTime = g.time.now;
     if (source) this.lastAttacker = source;
     const st = this.status;
-    if (type === 'fire' && !quiet && e !== 'burning') { st.burn = Math.max(st.burn, 2.5); st.burnSource = source; }
-    if (type === 'cold' && e !== 'freezing') { st.frozen = Math.max(st.frozen, 1.5); st.burn = 0; }
-    if (type === 'shock') st.shock = Math.max(st.shock, 0.6);
+    if (this.petrified) { /* stone: no burning / freezing / stun */ }
+    else if (type === 'fire' && !quiet && e !== 'burning') { st.burn = Math.max(st.burn, 2.5); st.burnSource = source; }
+    if (this.petrified) { /* (statuses skipped) */ }
+    else if (type === 'cold' && e !== 'freezing') { st.frozen = Math.max(st.frozen, 1.5); st.burn = 0; }
+    if (type === 'shock' && !this.petrified) st.shock = Math.max(st.shock, 0.6);
     if (dir) this.lastHitDir.copy(dir); else if (source && source.position) this.lastHitDir.subVectors(this.position, source.position).setY(0).normalize();
     const local = source && (source === g.player || source.isLocal);
     if (!quiet) {
@@ -623,7 +833,7 @@ export class Actor {
 
   /** Knockback impulse in kg*m/s. */
   applyImpulse(imp) {
-    if (!this.alive || this.def.fixed || this.puppet) return;
+    if (!this.alive || this.def.fixed || this.puppet || this._mounted) return;
     const inv = 1 / this.mass;
     this.extVel.x += imp.x * inv; this.extVel.z += imp.z * inv;
     const up = imp.y * inv;
@@ -827,6 +1037,7 @@ export class Actor {
     this.held = null;                                 // telekinesis drops dead targets by itself
     if (!this.isProp) {
       const e = { target: this, source, type, victim: this, killer: source, actorType: this.type, elite: this.elite };
+      if (this.petrified) e.stone = true;               // statue: stone debris, no gore
       // via = the telekinesis-thrown object (actor or piece) that dealt the killing blow, if it hit just now
       const via = this._thrownVia, now = g.time?.now ?? 0;
       if (via && now - this._thrownViaT <= 0.2 && now >= this._thrownViaT) e.via = via;
@@ -850,6 +1061,11 @@ export class Actor {
     if (this._shattered) return;
     this._shattered = true; this._cutPending = 0;
     const g = this.game;
+    if (this._hidden) this.setHidden(false);
+    if (this.petrified) {                               // a statue breaks into stone, a little harder
+      for (const c of this.rig.chunks) if (c.layer === 0) c.piece = 'stone';
+      burst = Math.max(burst, 3);
+    }
     _v2.copy(this.extVel).multiplyScalar(0.5).addScaledVector(this.lastHitDir, this.deathType === 'expire' ? 0 : 1.6);
     _v2.y = Math.max(0, _v2.y);
     const pieces = this.rig.shatter({ center: this.center, owner, plane, burst, vel: _v2 });
@@ -893,6 +1109,13 @@ export class Actor {
       if (c === this || !c.alive || c.noTarget || !g.isHostile(this, c)) continue;
       let d = c.position.distanceToSquared(this.position);
       if (c === this.target) d *= 0.6;
+      if (d < bd) { bd = d; best = c; }
+    }
+    for (let i = 0; i < decoys.length; i++) {          // mirror doubles / lures (allyAI.addDecoy)
+      const c = decoys[i];
+      if (!c.alive || c.noTarget || !g.isHostile(this, c)) continue;
+      const p = c.position, dx = p.x - this.position.x, dy = p.y - this.position.y, dz = p.z - this.position.z;
+      const d = (dx * dx + dy * dy + dz * dz) * (c === this.target ? 0.6 : 1) * (c.lure ?? 1);
       if (d < bd) { bd = d; best = c; }
     }
     this.target = best;

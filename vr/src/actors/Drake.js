@@ -23,7 +23,9 @@
 // collider only meets projectiles (never pushes the rider or anything else), and incoming damage is passed to
 // drake.onMountedDamage?.(amount, type, source, point, dir) instead of its hp; it still animates (wings, neck and tail
 // lag). A mounted drake is not replicated by RemoteAllies (the rider spell spawns one on every peer). Spawn it with
-// { life: 0 } for no time limit.
+// { life: 0 } for no time limit. The generic part (collider, noTarget, AI off, driven motion, damage forwarding) is
+// Actor.setMounted (any actor can be a driven body); `drake.mounted = v` still works, Drake adds onMountChange.
+// Ally orders (allyOrders.js): anchor / leash / focus follow the summoner's order; default 'follow' = as before.
 //
 // Online puppets (opts.puppet): attitude (bank, pitch, flap, tuck) is derived from the streamed motion; netFlags
 // publishes AIR, ATTACK (rake) and BREATH, netAnim = breath amount while breathing, else the dive tuck.
@@ -32,9 +34,10 @@ import { Actor, Q_WORLD } from './Actor.js';
 import { gen } from './chunks.js';
 import { MAT, GLOW } from './ChunkRender.js';
 import { loft, sheet, part, mirrorParts, toY, fan } from './parts.js';
-import { COLLIDE, GROUP, WORLD, groups } from '../core/config.js';
+import { WORLD } from '../core/config.js';
 import { clamp, damp, lerp, smoothstep, wrapPI } from '../core/math.js';
-import { allyTarget, stillPrey } from './allyAI.js';
+import { allyTarget, keepPrey } from './allyAI.js';
+import { anchorFor, leashFor } from './allyOrders.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2;
 const BODY_Y = 1.05;
@@ -51,7 +54,6 @@ const FIRE_P = { dir: new THREE.Vector3(), spread: 0.14, speed: [8, 12], size: [
 const EMBER_P = { dir: new THREE.Vector3(), spread: 0.35, speed: [3, 7], size: [0.025, 0.05], life: [0.5, 1.0] };
 const SMOKE_P = { dir: new THREE.Vector3(), spread: 0.4, speed: [0.8, 1.6], size: [0.6, 1.1], life: [1.2, 1.8], gravity: -0.15 };
 const IDLE_P = { dir: new THREE.Vector3(0, 1, 0), spread: 0.5, speed: [0.3, 0.8], size: [0.03, 0.06], life: [0.4, 0.8] };
-const MOUNT_GROUPS = groups(GROUP.ACTOR, GROUP.PROJ);
 
 export class Drake extends Actor {
   static def = {
@@ -62,8 +64,6 @@ export class Drake extends Actor {
 
   constructor(sys, type, pos, opts = {}) {
     super(sys, type, pos, { life: 75, ...opts });
-    this._mounted = false;
-    this.onMountedDamage = null;
   }
 
   // ------------------------------------------------------------------ chunks
@@ -366,15 +366,8 @@ export class Drake extends Actor {
   }
 
   // ------------------------------------------------------------------ mounted API
-  get mounted() { return this._mounted; }
-  set mounted(v) {
-    v = !!v;
-    if (v === this._mounted) return;
-    this._mounted = v;
-    this.collider?.setCollisionGroups?.(v ? MOUNT_GROUPS : COLLIDE.actor);
-    this.noTarget = v ? true : this.def.noTarget;
-    this.target = null; this.targetDist = Infinity;
-    this.wishX = this.wishY = this.wishZ = 0;
+  // (Actor.setMounted: collider groups, noTarget, AI / own movement off, driven velocity, damage -> onMountedDamage)
+  onMountChange(v) {
     if (v) { this.setState('mounted'); this._lp.copy(this.position); this.breath = 0; }
     else {
       this.spd = Math.hypot(this.velocity.x, this.velocity.z); this.vy = this.velocity.y; this.faceYaw = this.yaw;
@@ -389,15 +382,10 @@ export class Drake extends Actor {
   saddleWorld(out) { return this._local(this.chest, 0, 0.5, 0.1, out); }
   _local(bone, x, y, z, out) { return out.set(x, y, z).multiplyScalar(this.rig.scale).applyQuaternion(bone.wq).add(bone.wp); }
 
-  absorb(amount, type, source, point, dir) {
-    if (!this._mounted) return amount;
-    try { this.onMountedDamage?.(amount, type, source, point, dir); } catch (e) { this.game.reportError('drake.onMountedDamage', e); }
-    return 0;
-  }
-
   // ------------------------------------------------------------------ AI
-  followTarget() { const s = this.summoner; return s && s.alive !== false && !s.disposed ? s : null; }
-  /** Nearest hostile that can be hurt (skips invulnerable players). */
+  /** Summoner (or the hold point of a hold / stay order). */
+  followTarget() { return anchorFor(this); }
+  /** Nearest hostile that can be hurt (skips invulnerable players; order-aware). */
   findTarget() { return allyTarget(this); }
 
   /** Ground (terrain or water surface) under x, z. */
@@ -417,10 +405,10 @@ export class Drake extends Actor {
     // committed to its prey (re-picking mid-swoop between two foes at similar range made it chase neither)
     const busy = st === 'swoop' || st === 'breath' || st === 'rake', cur = this.target;
     let tg;
-    if (busy && stillPrey(this, cur)) {
+    if (busy && keepPrey(this, cur)) {
       tg = cur; this.targetDist = Math.hypot(cur.position.x - p.x, cur.position.z - p.z);
     } else tg = this.findTarget();
-    if (tg && Math.hypot(tg.position.x - anchor.x, tg.position.z - anchor.z) > LEASH) { tg = this.target = null; }
+    if (tg && Math.hypot(tg.position.x - anchor.x, tg.position.z - anchor.z) > leashFor(this, LEASH)) { tg = this.target = null; }
     if (st === 'swoop' || st === 'breath' || st === 'rake') {
       if (!tg || !tg.alive) this.setState('climb');
       return;
@@ -564,13 +552,7 @@ export class Drake extends Actor {
   // ------------------------------------------------------------------ flight
   _moveFly(dt) {
     const p = this.position, v = this.velocity, def = this.def;
-    if (this._mounted) {                                // the rider spell drives position + yaw
-      if (dt > 1e-5) v.set((p.x - this._lp.x) / dt, (p.y - this._lp.y) / dt, (p.z - this._lp.z) / dt);
-      this._lp.copy(p); this.faceYaw = this.yaw;
-      this._placeBody(false);
-      this.center.set(p.x, p.y + this.height * def.aim, p.z);
-      return;
-    }
+    // (mounted: Actor._updateMounted drives the body instead; this is never reached then)
     if (this.rising > 0) {
       v.set(0, 0, 0); this._lp.copy(p);
       this._placeBody(false); this.center.set(p.x, p.y + this.height * def.aim, p.z);

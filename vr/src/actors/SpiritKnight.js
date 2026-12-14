@@ -29,6 +29,7 @@ import { MAT, GLOW } from './ChunkRender.js';
 import { sheet, part, mirrorParts, toY, aim, fan } from './parts.js';
 import { clamp, damp, lerp, makeRng, wrapPI } from '../core/math.js';
 import { allyTarget } from './allyAI.js';
+import { anchorFor, leashFor, focusOf } from './allyOrders.js';
 
 const H = Math.PI / 2;
 const STEEL = 0xa9b2bd, GOLD = 0xd0ad62, LEATHER = 0x4a3424, SPIRIT = 0xffe3a6;
@@ -323,7 +324,8 @@ export class SpiritKnight extends Actor {
     if (this.puppet) this.setState('puppet');
   }
 
-  followTarget() { const s = this.summoner; return s && s.alive !== false && !s.disposed ? s : null; }
+  /** Summoner (or the hold point of a hold / stay order: allyOrders.js; default follow = as before). */
+  followTarget() { return anchorFor(this); }
   /** Nearest hostile that can be hurt (skips invulnerable players). */
   findTarget() { return allyTarget(this); }
 
@@ -333,7 +335,7 @@ export class SpiritKnight extends Actor {
     const p = this.position, f = this.followTarget();
     let tg = this.findTarget();
     // leash: threats far from the summoner are not ours to chase
-    if (tg && f && tg.position.distanceTo(f.position) > 18) { tg = null; this.target = null; }
+    if (tg && f && tg.position.distanceTo(f.position) > leashFor(this, 18)) { tg = null; this.target = null; }
     this.guarding = !!tg;
     if (!tg) {
       if (!f) { this.stop(); return; }
@@ -348,7 +350,7 @@ export class SpiritKnight extends Actor {
     const tx = tg.position.x - p.x, tz = tg.position.z - p.z, td = this.targetDist;
     const reach = REACH * this.scale + (tg.radius || 0.4);
     const nearSummoner = f ? Math.hypot(tg.position.x - f.position.x, tg.position.z - f.position.z) : 0;
-    const engage = !f || td < 4 || nearSummoner < 5;
+    const engage = !f || td < 4 || nearSummoner < 5 || (focusOf(this) === tg) || f.isOrderAnchor === true;
     if (td <= reach) {
       this.stop(); this.faceTarget(tg);
       if (this.cool <= 0 && Math.abs(wrapPI(this.faceYaw - this.yaw)) < 0.45) this._startSlash();

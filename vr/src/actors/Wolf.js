@@ -17,6 +17,7 @@ import { MAT, GLOW } from './ChunkRender.js';
 import { loft, sheet, part, mirrorParts, toY, aim, lock, fan } from './parts.js';
 import { clamp, damp, lerp, smoothstep, wrapPI } from '../core/math.js';
 import { allyTarget } from './allyAI.js';
+import { anchorFor } from './allyOrders.js';
 
 const H = Math.PI / 2, TAU = Math.PI * 2;
 const CROUCH = 0.3, LUNGE = 0.26, RECOVER = 0.2;
@@ -377,7 +378,8 @@ export class Wolf extends Actor {
   /** Nearest hostile the wolf can actually reach with its jaws (flyers well above the ground are ignored). */
   findTarget() { return allyTarget(this, unreachable); }
 
-  followTarget() { const s = this.summoner; return s && s.alive !== false ? s : null; }
+  /** Summoner (or the hold point of a hold / stay order: allyOrders.js; default follow = as before). */
+  followTarget() { return anchorFor(this); }
 
   think(dt) {
     const st = this.state;

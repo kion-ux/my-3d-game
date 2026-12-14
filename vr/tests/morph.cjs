@@ -95,7 +95,7 @@ H.run('morph', async () => {
           H.assert(b.form === null && b.r === 0.28 && Math.abs(b.eye - 1.62) < 0.02 && b.scale === 1 && b.enabled && b.hands, `${id}: end restores everything`);
           H.assert(Math.abs(b.feet - b.ground) < 0.15, `${id}: back on the ground after the end`);
         }
-        H.assert(sc.t_giant.mid && sc.t_giant.end.fade === 0, 'fade gone after the ease');
+        H.assert(sc.t_giant.fade === 0 && sc.t_tiny.fade === 0, 'fade gone after the ease');
 
         // shots: same spot, three scales, looking at the village
         if (SHOTS) {

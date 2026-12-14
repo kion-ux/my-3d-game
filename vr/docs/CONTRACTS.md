@@ -1202,3 +1202,34 @@ Tests: `tests/unit/crater-dims.test.mjs`, `tests/unit/terrain-limits.test.mjs`, 
   `SUPPORTED_ARCHS` (melee grip2 stick paired gun wand throw shield); bow / chain / tether / items / tools are AI未対応.
   A new weapon gets fighter AI for free by being built with a tagged factory (or carrying `def.ai` for a custom wand).
 - Test: `tests/sandbox.cjs` parts `things` / `things-xr` / `fighters` (`SBX_ONLY=...`; `SBX_KITS=a,b` limits the kit loop).
+
+## 25. 試し斬り practice targets, cut judge and the 試し斬り challenge (`src/sandbox/judge.js` `targets.js` `tameshigiri.js`, `src/modes/challenges/Tameshigiri.js`) — sandbox SB10 / SB11
+- Piece tags (set by `buildTarget`, copied onto both halves of every slice): `piece.tame` (the owning Target),
+  `piece.tameAx` (body axis [x,y,z], arms [1,0,0], disc [0,0,1]), `piece.tameRole` ('rope' | 'disc' | null),
+  `piece.cutRadius` (blade reach for this piece, default 0.3 m) and `piece.cutLock` (blade re-cut lockout, default 0.05 s).
+  `kit.meleeBlade` and the arsenal melee read `cutRadius` / `cutLock` when present. `piece.tameHold` (time): until then
+  `Pieces.slice` skips the piece and blade impulses do not knock it loose (the fresh halves of the same swing).
+- Event `'piece:cut' { piece, tame, plane, a, b, owner }` — emitted by `Pieces` for every slice (or crumble: a/b null) of a
+  piece with `piece.tame`; the payload object is shared and cleared after the emit (copy what you keep).
+- `game.sandbox.tame` (Tameshigiri): `spawn(id, pos, yaw, { socket, respawn, batch })` -> Target | null (ids `tame.mat`
+  `tame.mat3` `tame.matwide` `tame.bamboo` `tame.bamboo5` `tame.rope` `tame.log` `tame.ice` `tame.stone` `tame.figure`
+  `shoot.board` `tame.body`), `remove(t)`, `clear()`, `respawnNow(t?)`, `targets`, `list()`, `log` (last 32 results),
+  `streak` ({ streak, best, lastT, total, cuts }), `course` (`{ wanted: { name?, tilt? } }` | null), `respawnDelay`
+  (null = setting | seconds | 0 manual), `autoDojo`, `dojoLayout()` -> { sockets, front, board, rack }, `setupDojo()`,
+  `setSocket(i, id)`. Spawn-book entries `core:<id>` (cat target, sub tame / shoot). Target ref `kind: 'tameTarget'`.
+- Events: `'tame:judged' { target, result }` (result: id t side blade tilt name label speed hasuji follow clean graze
+  pieces multi multiName score rank angleScore wantedOk spell rope disc streak), `'tame:body' { target, line }`
+  (practice body limb / kill readout), `'tame:respawn' { target }`.
+- Judge (`judge.js`, pure): `judgeCut(cut, ringSamples|null, course, out?)`, `classify`, `rankOf`, `multiName`,
+  `newRing/ringWrite`, `newStreak/updateStreak/missStreak`, `NAMES`, `RANK_COLORS`. Score = 35 % 刃筋 + 25 % 速さ + 25 %
+  角度 + 15 % 抜け (spells: 60 % angle + 40 % clean); a graze (< 4 % volume split) scores 0. Grazes of loose fragments
+  are not judged; a fast blade passing within 0.3 m of a fresh target's core without cutting it breaks the streak.
+- Settings (DEFAULT_SETTINGS): `tameReadout` 'board' | 'popup' | 'off', `tameRespawn` 1 | 3 | 0 (manual).
+- Dojo: the arena's `layoutPoints.dojo` deck gets 6 sockets, a fixed readout board and a blade rack, built lazily when
+  the player comes within 10 m in sandbox mode (offline only, like the rest of the sandbox).
+- Challenge `ch_tameshigiri` (CHALLENGES id 'tameshigiri', map arena): 10 orders (`TAME_ORDERS`), score = sum of the
+  order scores x (1 + 0.1 x final streak, max 2.0); medals `TAME_THRESHOLDS` [500, 900, 1300, 1650]; record key
+  `challenge:tameshigiri:score`. Spell cuts score 0. `orderScore(order, cuts)` is pure. Mode state for tests:
+  `mode.order`, `mode.phase` ('wait' | 'order' | 'gap' | 'done'), `mode.target`, `mode.orderScores`, `mode.finalScore`.
+- Tests: `tests/unit/sandbox-judge.test.mjs`, `tests/tameshigiri.cjs [--only registry,cut,rift,trace,multi,respawn,dojo,
+  judge,challenge] [--shots]`.

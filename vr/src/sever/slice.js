@@ -44,7 +44,7 @@
 //  - inner loops never take part in the body rules (fillHoles coverage, 'shell' coverage, body hole owners) and nest
 //    only with inner loops of the SAME element: a hollow shell (cranium: outer + reversed inner surface) keeps its hole
 //    => ring cap; another element inside it (brain) gets its own disc cap. Holes of inner loops are never filled,
-//  - inner caps: no Steiner points below STEINER_LOOP loop points; same cap material as body caps; the tag is encoded in
+//  - inner caps: plain earcut, no Steiner points (so they never take the body's Steiner budget); same cap material as body caps; the tag is encoded in
 //    the cap normal LENGTH: |n| = 2 + d + 2 * (1 + tag), d = min(0.999, rimDist / 0.05) (body caps keep 2 + rimDist,
 //    decode t = floor((|n| - 2) / 2): 0 body, 1 + tissue inner); cap triangles flagged as inner caps,
 //  - the inner cap AND the inner element's rim vertices are moved by opts.innerOffset (default 0.4 mm) along the cap
@@ -173,7 +173,7 @@ const DIRS = (() => {   // 26 directions (cube faces, edges, corners) for hull p
  * Slice `mesh` by `plane`. opts: { weld (m, default 1e-5), minVolume (1e-7), capMaterial, capUVScale (1 = rim at |uv| 1),
  * mergeContained (true), sides ('both'|'pos'|'neg'), capRoles ([materialIndex] -> 'shell'|'none'|'inner'), fillHoles, capDist,
  * debugLoops (an array that receives { mat, area, n, open, hole } per cut loop; + inner, elem, tag, stray with 'inner'),
- * elementOf (Uint16Array per input vertex: inner element id), innerTag ([element] -> tissue tag; default floor(uv.x)),
+ * elementOf (Uint16Array per input vertex: inner element id; default mesh.elementOf), innerTag ([element] -> tissue tag; default floor(uv.x)),
  * innerOffset (m, default 4e-4) }
  */
 export function sliceMesh(mesh, plane, opts = {}) {
@@ -200,7 +200,7 @@ export function sliceMesh(mesh, plane, opts = {}) {
   let innerMat = null;
   const roles0 = opts.capRoles;
   if (roles0) for (let m = 0; m < roles0.length; m++) if (roles0[m] === 'inner') { if (!innerMat) innerMat = new Uint8Array(Math.max(roles0.length, maxMat + 1)); innerMat[m] = 1; }
-  const EL = innerMat ? (opts.elementOf || null) : null, ITAG = innerMat ? (opts.innerTag || null) : null;
+  const EL = innerMat ? (opts.elementOf || mesh.elementOf || null) : null, ITAG = innerMat ? (opts.innerTag || null) : null;
   // ---- classify
   if (_dist.length < n) { _dist = new Float64Array(n * 1.5 | 0); _map = new Int32Array(n * 1.5 | 0); _mapN = new Int32Array(n * 1.5 | 0); }
   const D = _dist;
@@ -484,8 +484,12 @@ function buildCaps(segA, segB, segM, nx, ny, nz, pd, capMat, uvScale, opts, inn)
   let steinerLeft = STEINER_ALL;
   const ox = -nx * pd, oy = -ny * pd, oz = -nz * pd;          // plane origin (u, v) = (0, 0)
   const addSteiner = (o, ids, holeIdx) => {
+    // inner loops: plain earcut, never Steiner points (earcut + Steiner points can overlap triangles on near-straight
+    // rims; inner pieces must stay closed). Their rim distance is 0; the cap shader has the planar |uv| (0 core..1 rim)
+    if (!o.inner) addSteiner0(o, ids, holeIdx);
+  };
+  const addSteiner0 = (o, ids, holeIdx) => {
     if (!E || steinerLeft <= 0) return;
-    if (o.inner && o.pts.length < STEINER_LOOP) return;          // small inner loops (every anatomy loop): plain earcut
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
     for (const p of o.pts) { u0 = Math.min(u0, U[p]); u1 = Math.max(u1, U[p]); v0 = Math.min(v0, V[p]); v1 = Math.max(v1, V[p]); }
     const h = Math.max(Math.sqrt(o.area / 18), 1e-4);
@@ -782,6 +786,23 @@ function splitComponents(S, side, out, res, minVol, merge, weldCount, capCount, 
     }
     // resolve chains
     for (let c = 0; c < nc; c++) { let t = target[c], g = 0; while (target[t] !== t && g++ < nc) t = target[t]; target[c] = t; }
+  }
+  // 'inner': the inward-facing surface of a hollow element (cranium cavity, negative volume) joins the smallest outer
+  // surface of the SAME element that encloses its bounds (always, independent of mergeContained)
+  if (isInner && nc > 1) {
+    let el0 = null;
+    for (let c = 0; c < nc; c++) {
+      if (!isInner[c] || !(vol[c] < 0)) continue;
+      if (!el0) { el0 = new Int32Array(nc).fill(-1); for (let i = nv - 1; i >= 0; i--) el0[comp[i]] = S.elem.a[i]; }
+      let best = -1, bestVol = Infinity;
+      for (let o = 0; o < nc; o++) {
+        if (o === c || !isInner[o] || !(vol[o] > 0) || el0[o] !== el0[c] || target[o] !== o) continue;
+        let inside = true;
+        for (let k = 0; k < 3 && inside; k++) inside = bmin[c * 3 + k] >= bmin[o * 3 + k] - 1e-4 && bmax[c * 3 + k] <= bmax[o * 3 + k] + 1e-4;
+        if (inside && vol[o] < bestVol) { best = o; bestVol = vol[o]; }
+      }
+      if (best >= 0) target[c] = best;
+    }
   }
   // final component ids
   const fin = new Int32Array(nc).fill(-1); let nf = 0;

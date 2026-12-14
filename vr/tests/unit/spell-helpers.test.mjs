@@ -487,4 +487,20 @@ test('runtime: idle ticker does no work; PieceHistory ring records, interpolates
 });
 
 
+test('PieceHistory.step records 96 pieces without allocating (heap check with --expose-gc)', () => {
+  const h = new PieceHistory();
+  const P = [];
+  for (let i = 0; i < HISTORY.MAX; i++) { const p = { id: i + 1, alive: true, static: false, position: new THREE.Vector3(i, 1, 0), quaternion: new THREE.Quaternion() }; P.push(p); h.track(p, 0); }
+  let t = 0;
+  for (let f = 0; f < 200; f++) { t += 1 / 72; for (const p of P) p.position.y += 0.001; h.step(t); }    // warm
+  if (typeof globalThis.gc !== 'function') { console.log('   (no --expose-gc: heap check skipped)'); return; }
+  globalThis.gc(); const m0 = process.memoryUsage().heapUsed;
+  let recs = 0;
+  for (let f = 0; f < 72 * 600; f++) { const k = f % 792; if (k === 0) h.nextT = 0; const c0 = h.nextT; h.step(k / 72); if (h.nextT !== c0) recs++; }   // 0..11 s windows (inside TRACK_FOR)
+  globalThis.gc(); const m1 = process.memoryUsage().heapUsed;
+  console.log(`   heap delta over 43200 steps (${recs} x 96 recorded samples): ${((m1 - m0) / 1024).toFixed(1)} KB`);
+  assert.ok(recs > 4000);
+  assert.ok(m1 - m0 < 64 * 1024, `history step allocates (${m1 - m0} bytes)`);
+});
+
 console.log(`\n${n} tests passed`);

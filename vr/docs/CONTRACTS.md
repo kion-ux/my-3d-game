@@ -876,3 +876,52 @@ Shared by the weapon batches (details and examples: `docs/ARSENAL-IMPL.md` §9).
   point + start offset), `bind(part, s)` `isBound(part?)`, `knockdown(s)` `knocked` (no AI; Rival hands idle).
 - **assists** (W8): desktop and AI hands get edge q 0.9 (`EDGE_ASSIST`), grip2 = mid-shaft grip without droop.
 - **strings**: `WEAPON_TEXT` in `src/ui/strings.js` (一刀 / 食い込んだ / 武器を落とした / ... / AI未対応).
+
+## 20. Spell helper layer (`src/arsenal/lib/`: stroke charge query rhythm status timefx zones tether spellrt) — spells S1/S2
+All exported from `src/arsenal/lib/index.js`. World-changing helpers are called inside `execute` (every peer); they apply
+the authority rules themselves (puppet actors skipped, each peer moves only its own player, remote players get statuses
+as information only). One runtime ticker (`spellrt.js`, an entity in `spells.effects`, after player.update and before
+actors / projectiles) updates statuses, time scales, zones and tethers; it does nothing while nothing is active and ends
+everything on `mode:start` / `mode:end`, `worldFX.clear`, `spells.clear`, per target on `kill` / `player:respawn`.
+```
+H3 status   applyStatus(ctxOrGame, c, kind, seconds, amount?, owner?) -> seconds applied (0 = refused)
+            kinds slow(amount .5, max .9) root daze blind veil mark(+amount dmg taken, .1) magnet charged
+                  withered(amount of dealt dmg refunded, .3) muddy float(amount 1) stasis
+            hasStatus statusLeft statusAmount statusOwner clearStatus(c, kind?) capStatus PVP_CAP statusCount
+            storage: c.status[kind] = seconds left, c.statusK[kind] = amount, c.statusBy[kind] = owner
+            caps: players root 1.2 s, daze .6 s, stasis 1.2 s, slow amount <= .5; all <= 12 s; actors with finite
+                  def.stunMax: root / daze / stasis <= min(1, stunMax) (def.stasisMax) + def.stunImmune s immunity
+            effects: actor slow = time scale x (1 - amount); root = no steering; daze = stagger + actor.interrupt();
+                  blind = targets within 3 m only; veil = hostile actors target it within 4 m only (Actor.findTarget,
+                  allyAI.allyTarget); float = rises 1.5 m/s to 2.5 m; players: motion speed / jump / gravity,
+                  blind vignette .8, stasis + daze block casting (SpellCaster)
+            events 'status:apply' {target, kind, seconds, amount, owner}  'status:end' {target, kind, reason}
+H7 time     setTimeScale(game, obj, k, seconds, owner?, key?) -> handle{end()}   obj: actor | projectile | dynamic piece
+            freeze(game, obj, seconds, {owner, cap, accumulate=true, key}) actors store damage + impulses (actor._stasis)
+                  and take them as ONE hit when the freeze ends (event 'time:release' {target, damage, hits});
+                  players -> status stasis; projectiles stop; pieces kinematic (pieces.setTimeFreeze)
+            stored(actor) unfreeze(game, obj) setCooldownRate(game, owner, k, seconds, key?) timeScaleOf touchTime timeCount
+            pieceHistory(game) = pieces.history (src/destruct/PieceHistory.js): sample(piece, ago, outPos, outQuat)
+                  has span forEachNear(pos, r, cb) count clear; 10 Hz, 60 samples, 96 pieces, first sample = static pose
+H2 zones    zone(ctx, {key, cap=4, life=8, pos, radius=3, height=3, shape, tags, tick=.1, who, move, onEnter, onTick,
+                  onFrame, onExit, onEnd, mesh 'dome'|'disc'|'column', color, opacity, data}) -> z; zonesAt(game, pos,
+                  tag?) forEachZone zoneCount endZones inZone; 8 live zones max, 8 pooled meshes (1 draw each, none idle)
+H4 tether   tether(ctx, {a, b, mode 'pair'|'leash'|'rope', length, pull=4, life=4, tick, onTick, onMeet, onEnd,
+                  breakAt=18, cuttable, color, width, sag, wobble, key, cap=3}) -> t; tetherRef(thing) (JSON end for
+                  cast extras, resolved to the nearest combatant / piece within 1.5 m) cutTethers(game, a, b, r)
+                  tetherCount endTethers resolveEnd; 6 live tethers max; drawn on the ribbon batch (0 draws)
+H1 stroke   traceGesture(o) hooks (StrokeBuilder sampling, live line, classify + project on release -> onStroke(ctx, res))
+            classifyStroke(pts2, n, out?) -> {kind line|circle|triangle|square|zigzag|loop|null, score, closed, gap,
+                  area, size, centroid, corners, poly, np}; projectStroke(ctx, res, 'plane'|'eye'|'ground', out, max,
+                  range); encodePts / decodePts (cm ints, <= 24 numbers); convexParts(pts2, n, 6); polygonArea
+                  simplifyPoly resample triangulate convexHull2D selfIntersects traceTip
+H6 charge   twoHandCharge({mode 'stages'|'gap'|'lift'|'clap', ...callbacks}) hooks; pure chargeState / chargeStart /
+                  chargeStep / chargeEvents / CHARGE_DEFAULTS
+H5 query    forEachPiece(game, pos, r, cb, {material, dynamic, static, max, metal}) forEachProjectile(game, pos, r,
+                  cb, {owner, hostileTo, parked}) metalOf MATERIAL_PITCH pitchOf pitchMatch matchMaterial
+rhythm      beatClock(bpm, window) -> {start(t), phase(t), beat(t), offset(t), onBeat(t) 1|0|-1, tick(t)}
+```
+Engine hooks: `actor.timeScale` (Actors.update runs `update(dt x k)`, 0 = not updated), `actor._stasis`, `actor.interrupt()`,
+`projectile.timeScale` (reset to 1 at spawn), `pieces.history`, `pieces.setTimeFreeze(p, on)` (`p.timeFrozen`; never
+settles into rubble while frozen), `pieces.settle(p)` (dynamic -> static rubble now), `caster.cooldownRate`.
+SpellCaster emits `'spell:cast'` with the payload (spellId, origin, dir, power, extra, owner, caster) for every cast.

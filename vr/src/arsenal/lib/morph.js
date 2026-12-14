@@ -77,13 +77,14 @@ export function registerForm(def) {
       ease: v.ease === undefined ? 0.6 : Math.max(0, +v.ease),
       tint: Array.isArray(v.tint) ? v.tint.slice(0, 3) : (Array.isArray(def.tint) ? def.tint.slice(0, 3) : null),
     },
+    // all numeric with neutral defaults (no null checks in update: a null|number phi would box doubles every frame)
     motion: {
-      speedScale: m.speedScale === undefined ? null : +m.speedScale,   // null = sqrt(scale)
-      jumpScale: m.jumpScale === undefined ? null : +m.jumpScale,      // null = sqrt(scale)
-      gravityScale: m.gravityScale === undefined ? null : +m.gravityScale,
-      airControl: m.airControl === undefined ? null : +m.airControl,
-      maxFall: m.maxFall === undefined ? null : +m.maxFall,
-      airJumps: m.airJumps === undefined ? null : +m.airJumps,
+      speedScale: m.speedScale === undefined ? 1 : +m.speedScale,      // x max(0.55, sqrt(view scale))
+      jumpScale: m.jumpScale === undefined ? 1 : +m.jumpScale,         // x max(0.55, sqrt(view scale))
+      gravityScale: m.gravityScale === undefined ? 1 : +m.gravityScale,
+      airControl: m.airControl === undefined ? 1 : +m.airControl,
+      maxFall: m.maxFall === undefined ? 40 : +m.maxFall,
+      airJumps: m.airJumps === undefined ? 0 : +m.airJumps,
       noFallDamage: !!m.noFallDamage,
       fly: m.fly || null,
     },
@@ -336,13 +337,13 @@ export function update(who, dt) {
   // movement set: multiplies into the per-frame motion record (consumed by this same Player.update)
   const mo = who.motion;
   if (mo) {
-    const M = def.motion, rs = Math.sqrt(st.scale);
-    mo.speedScale *= M.speedScale === null ? Math.max(0.55, rs) : M.speedScale * rs;
-    mo.jumpScale *= M.jumpScale === null ? Math.max(0.55, rs) : M.jumpScale;
-    if (M.gravityScale !== null) mo.gravityScale = Math.min(mo.gravityScale, M.gravityScale);
-    if (M.airControl !== null) mo.airControl *= M.airControl;
-    if (M.maxFall !== null) mo.maxFall = Math.min(mo.maxFall, M.maxFall);
-    if (M.airJumps !== null) mo.airJumps = Math.max(mo.airJumps, M.airJumps);
+    const M = def.motion, rs = Math.max(0.55, Math.sqrt(st.scale));
+    mo.speedScale *= M.speedScale * rs;
+    mo.jumpScale *= M.jumpScale * rs;
+    mo.gravityScale = Math.min(mo.gravityScale, M.gravityScale);
+    mo.airControl *= M.airControl;
+    mo.maxFall = Math.min(mo.maxFall, M.maxFall);
+    mo.airJumps = Math.max(mo.airJumps, M.airJumps);
     // a big body falls further before it hurts; noFallDamage removes it
     if (M.noFallDamage || st.scale >= 1.8) mo.noFallDamage = true;
   }

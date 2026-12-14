@@ -66,7 +66,7 @@ function fakePlayer(g) {
     findBodySpot(r, h, out) { if (!this.room) return null; out.x = this.position.x + 0.5; out.y = 0; out.z = this.position.z; return out; },
     shiftTo(p) { this.position.x = p.x; this.position.y = p.y; this.position.z = p.z; this.shifted = (this.shifted || 0) + 1; },
     spendMana(c) { if (this.mana < c) return false; this.mana -= c; return true; },
-    resetMotion() { Object.assign(this.motion, { gravityScale: 1, maxFall: 40, speedScale: 1, jumpScale: 1, airControl: 1, airJumps: 0, noFallDamage: false }); },
+    resetMotion() { const m = this.motion; m.gravityScale = 1; m.maxFall = 40; m.speedScale = 1; m.jumpScale = 1; m.airControl = 1; m.airJumps = 0; m.noFallDamage = false; },
   };
   g.player = p;
   return p;
@@ -228,8 +228,8 @@ section('revert gesture');
   check(M.active(p), 'one hand is not enough');
   // giant: radius scales with the view
   M.end(p, 'revert');
-  away(); M.begin(p, 't_giant'); step(p);
   rig.head = { x: 0, y: 4.86, z: 0 };
+  M.begin(p, 't_giant'); away(); step(p);   // hands 3.6 m below the giant's eyes: armed
   L.pos = { x: -0.3, y: 4.7, z: -0.4 }; R.pos = { x: 0.3, y: 4.7, z: -0.4 }; step(p, 1 / 72, 50);
   check(!M.active(p) && p.morph.lastEnd === 'revert', 'giant: face radius x scale');
   rig.isXR = false;
@@ -319,13 +319,20 @@ if (process.env.MORPH_HEAP) {
   M.registerForm({ id: 't_heap', duration: Infinity, hp: 1e9, view: { scale: 2 }, attacks: { right: { on: 'swing', fn() {} } } });
   M.begin(p, 't_heap');
   const dt = 1 / 72;
-  for (let i = 0; i < 300000; i++) { g.time.now += dt; M.update(p, dt); M.tick(g, dt); }   // warm up (JIT tiers allocate code)
-  global.gc(); global.gc();
-  const h0 = process.memoryUsage().heapUsed;
-  for (let i = 0; i < 200000; i++) { g.time.now += dt; M.update(p, dt); M.tick(g, dt); }
-  const h1 = process.memoryUsage().heapUsed;
-  console.log(`  heap delta over 200k updates (no gc): ${((h1 - h0) / 1024).toFixed(1)} KiB`);
-  check(h1 - h0 < 256 * 1024, `update / tick allocate nothing (delta ${h1 - h0} B)`);
+  const step1 = () => { g.time.now += dt; p.resetMotion(); M.update(p, dt); M.tick(g, dt); };
+  for (let i = 0; i < 300000; i++) step1();   // warm up (JIT tiers allocate code)
+  // young-generation bytes used across 2000 frames right after a gc (heapUsed is too coarse: scavenges hide it);
+  // a boxed double per frame would be 32 KB here, the harness itself costs ~2.5 KB
+  const v8 = await import('node:v8');
+  const ns = () => v8.getHeapSpaceStatistics().find((x) => x.space_name === 'new_space').space_used_size;
+  const base = () => { global.gc(); const a = ns(); for (let i = 0; i < 2000; i++) { g.time.now += dt; p.resetMotion(); } return ns() - a; };
+  const b0 = base();
+  global.gc();
+  const h0 = ns();
+  for (let i = 0; i < 2000; i++) step1();
+  const d = ns() - h0;
+  console.log(`  heap delta over 2000 updates: ${d} B (baseline loop ${b0} B)`);
+  check(d < 8192, `update / tick allocate nothing (delta ${d} B, baseline ${b0} B)`);
 } else {
   const r = spawnSync(process.execPath, ['--expose-gc', fileURLToPath(import.meta.url)], { env: { ...process.env, MORPH_HEAP: '1' }, encoding: 'utf8' });
   const line = (r.stdout || '').split('\n').find((l) => l.includes('heap delta')) || '';

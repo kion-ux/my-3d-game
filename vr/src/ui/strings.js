@@ -295,3 +295,18 @@ export const WEAPON_TEXT = {
   reload: '装填', knockdown: '引き倒した', planted: '盾を据えた', recovered: '盾を回収した', pinned: '縫い止めた', tornOut: '引き抜いた',
   noAi: 'AI未対応',
 };
+
+/** 試し斬り (sandbox SB10 / challenge SB11): readout board, dojo, body, challenge orders. */
+export const TAME_TEXT = {
+  board: '採点札', speed: '速さ', hasuji: '刃筋', follow: '抜け', clean: '両断', graze: 'かすり', pieces: (n) => `${n}片`,
+  streak: (n) => `連 ${n}`, today: (s, t) => `今日の最高 連 ${s} / 合計 ${t.toLocaleString('ja-JP')}`, spell: '魔法の太刀',
+  ropeOk: '縄だけを断った', discHit: '的に当たった', na: '—', miss: '空振り',
+  limb: { upperArmL: '左腕', forearmL: '左の前腕', handL: '左手', upperArmR: '右腕', forearmR: '右の前腕', handR: '右手', thighL: '左脚', shinL: '左のすね', footL: '左足', thighR: '右脚', shinR: '右のすね', footR: '右足', head: '首' }, limbCut: (p) => `${p}を切断`,
+  bodyCut: '胴を両断', body: '稽古体', respawn: '的を立て直す', dojo: '稽古場',
+  ch: {
+    name: '試し斬り', desc: '指示どおりの太刀筋で巻藁と青竹を斬れ。刃筋・速さ・正確さで採点',
+    prep: '武器棚から刃物を取れ（「はじめる」ですぐ開始）', start: 'はじめる', order: (i, n, t) => `お題 ${i}/${n}：${t}`,
+    timeUp: '時間切れ', done: '試し斬り 終了', total: '合計', best: '最高の一太刀', noBlade: '刃物を持っていない',
+    orders: ['巻藁を袈裟に斬れ', '逆袈裟', '横一文字', '青竹を斜めに', '一本を三つに（二太刀）', '縄だけを斬れ', '三本束を一太刀で', '竹垣を横一文字で五本', '斬り上げ', '藁人形を好きに斬れ（5秒）'],
+  },
+};

@@ -31,6 +31,7 @@ import { registerToys } from './content/toys.js';
 import { Explosives, registerExplosives } from './content/explosives.js';
 import { Pickups, registerRacks } from './pickups.js';
 import { Fighters } from './fighters.js';
+import { Tameshigiri } from './tameshigiri.js';   // SB10 試し斬り
 
 const T = S.sbx;
 const live = (s) => (s && !s.__null ? s : null);
@@ -59,6 +60,7 @@ export class Sandbox {
     this.pickups = new Pickups(game, this);          // SB5: pedestals / racks (pickups.js)
     this.explosives = new Explosives(game, this);    // SB5: powder kegs / blast stones (content/explosives.js)
     this.fighters = new Fighters(game, this);        // SB6: human fighter kits (fighters.js + actors/rivalScripts.js)
+    this.tame = new Tameshigiri(game, this);         // SB10: 試し斬り targets / judge / board / dojo (tameshigiri.js)
     this.stats = { ms: 0, placed: 0, removed: 0 };
   }
 
@@ -66,6 +68,7 @@ export class Sandbox {
     const g = this.game;
     this.placer.init(scene);
     try { this.pickups.init(scene); this.explosives.init(); } catch (e) { g.reportError('sandbox.things init', e); }
+    try { this.tame.init(scene); } catch (e) { g.reportError('sandbox.tame init', e); }
     this.sync();
     const ev = g.events;
     ev?.on?.('mode:end', () => this._forget());
@@ -80,6 +83,7 @@ export class Sandbox {
     catch (e) { this.game.reportError('sandbox.sync', e); }
     try { registerToys(this.registry); registerExplosives(this.registry); registerRacks(this.registry); this.fighters.registerAll(); }
     catch (e) { this.game.reportError('sandbox.sync things', e); }
+    try { this.tame.registerEntries(this.registry); } catch (e) { this.game.reportError('sandbox.sync tame', e); }
     return this.registry.version;
   }
 
@@ -403,7 +407,9 @@ export class Sandbox {
       if (t.dead) continue;
       if (t.kind === 'structure' && t.ref.id === id) return true;
       if (t.kind === 'pieces' && t.ref.structure && t.ref.structure.id === id) return true;
+      if (t.ref && t.ref.kind === 'tameTarget' && t.ref.ownsStructure(id)) return true;   // SB10 targets
     }
+    for (const t of this.tame.targets) if (t.ownsStructure(id)) return true;               // SB10 dojo targets
     return false;
   }
 
@@ -551,6 +557,7 @@ export class Sandbox {
     this.pickups.update(dt);
     this.explosives.update(g.time.dt);
     this.fighters.update(g.time.dt);
+    this.tame.update(g.time.dt);
     if (this._queue.length) {
       const k = Math.min(SBX.unitsPerFrame, this._queue.length);
       for (let i = 0; i < k; i++) { const q = this._queue.shift(); this._spawnUnit(q.batch, q.entry, q.x, q.y, q.z, q.yaw, q.opts); }

@@ -776,6 +776,29 @@ Events: 'gore:level' { level, prev }   'gore:cut' (cut report, src/gore/report.j
 - Settings row 流血・切断表現 (src/ui/Menus.js): 4-way segment, note per level, 最大 asks first, online note; the
   one-time notice (main menu, skipped in ?test) sets goreSeen.
 
+### 16.1 Procedural anatomy (`src/sever/anatomy.js`, gore G2) — pure data, no three.js
+```
+buildAnatomy(asset, detail = 'A' | 'B') -> {
+  position Float32Array(3n), normal Float32Array(3n)     bind space of the CharAsset (same space as its skin)
+  uv Float32Array(2n)       u = tissue + 0.5 (tissue id per vertex), v = loft parameter 0..1 along the element
+  bone Uint8Array(n)        rig bone index (asset.names order); constant over an element (rigid, no weights)
+  part Uint8Array(n)        body-part id of that bone (the 17 partSeg parts); constant over an element
+  index Uint16Array(3t)     triangles; element e owns index[e.i0 .. e.i1) and vertices [e.v0 .. e.v1)
+  elements [{ id, name, tissue, part, bone, v0, v1, i0, i1, closed: true, spill, center[3], volume }]
+           every element is a closed, outward-oriented 2-manifold (the cranium also carries an inward cavity shell);
+           spill = soft organ (brain, eyes, heart, lungs, liver, stomach, spleen, kidneys, gut) that may fall out of a cut
+  vessels  [{ name, part, bone, a[3], b[3], radius, flow }]   14 segments (aorta thoracic / abdominal; carotid, iliac,
+           brachial, radial, femoral, tibial per side .L / .R) for spurting stumps
+  boneSeg  [{ part, element, a[3], b[3], r }]                  long-bone axes (stump bone ends, cut reports)
+}
+TISSUE { BONE 0, CARTILAGE 1, BRAIN 2, HEART 3, LUNG 4, LIVER 5, STOMACH 6, GUT 7, KIDNEY 8, VESSEL 9, EYE 10 }, TISSUE_NAMES
+ANATOMY_BUDGET { A: { tris 4200, verts 3400 }, B: { tris 1200, verts 1200 } }   anatomyBytes(rec) -> bytes
+```
+- Deterministic (byte-identical per preset); first build of a preset ~16 ms (surface analysis, cached per asset), later
+  builds A ~5.5 ms / B ~2 ms on desktop: build once per preset at load or on first cut, never per frame.
+- Every vertex lies inside the real body surface (skin + cloth + face) of all 9 presets (tests/unit/anatomy.test.mjs).
+- Node loader for tests: `loadPreset(id)` in tests/unit/charglb.mjs.
+
 ## 17. World layouts (maps) and world reset (`src/world/layouts/`, `src/world/WorldGen.js`) — sandbox SB1 / SB8
 - **Layouts** = maps of the classic 128 m window. Registry `src/world/layouts/index.js`: `registerLayout(def)` (`def = { id
   ([a-z0-9_:.-]{1,24}, mods '<modId>:<name>'), name, glyph, genMap(seed, N, half) -> { N, half, H, S, G, T }, populate(gen,

@@ -28,6 +28,18 @@ async function setup(t) {
       flat(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); },
       /** horizontal distance an actor walks in n frames */
       walk(a, n) { const p0 = a.position.clone(); G.step(n); return SH.flat(a.position, p0); },
+      /** Clear the test lane x = 0, z -28..8 (the village has props / structures that may stop a walking golem). */
+      lane() {
+        const T = G.THREE, P = g.pieces, ss = new Set(), loose = [];
+        for (let z = -28; z <= 8; z += 2) {
+          const c = new T.Vector3(0, g.terrain.heightAt(0, z) + 1, z);
+          P.forEachInSphere(c, 3, (pc) => { if (pc.structure) ss.add(pc.structure); else loose.push(pc); });
+        }
+        for (const st of ss) P.removeStructure(st);
+        for (const pc of new Set(loose)) if (pc.alive) P.remove(pc);
+        G.step(2);
+        return ss.size + loose.length;
+      },
       ctx() { return { game: g, owner: g.player, def: { id: 'spell_helpers_test' }, authority: true }; },
     };
   });
@@ -61,7 +73,7 @@ H.run('spell-helpers', async () => {
     if (on('status')) {
       const r = await t.eval(() => {
         const { g, G, L } = SH, p = g.player, out = {};
-        SH.clear();
+        SH.clear(); SH.lane();
         G.teleport(0, null, 0, 0); G.step(10);
         // golem walks toward the player from 24 m
         const a = g.actors.spawn('golem', SH.at(0, -24), { team: 'enemy', instant: true });
@@ -156,7 +168,7 @@ H.run('spell-helpers', async () => {
       // ------------------------------------------------------------------ the player
       const q = await t.eval(() => {
         const { g, G, L } = SH, p = g.player, out = {};
-        SH.clear();
+        SH.clear(); SH.lane();
         G.teleport(0, null, 0, Math.PI); G.step(20);
         const run = (n) => { G.teleport(0, null, 0, Math.PI); G.step(4); const p0 = p.position.clone();   // walk +Z: the sandbox has a prop 1.7 m north of the origin
         G.press('KeyW'); G.step(n); G.press('KeyW', false); G.step(6); return SH.flat(p.position, p0); };
@@ -213,7 +225,7 @@ H.run('spell-helpers', async () => {
     if (on('time')) {
       const r = await t.eval(() => {
         const { g, G, L } = SH, T = G.THREE, p = g.player, out = {};
-        SH.clear();
+        SH.clear(); SH.lane();
         G.teleport(0, null, 0, 0); G.step(10);
         // projectile: 20 m/s at 40 m altitude
         const y = g.terrain.heightAt(0, 0) + 40;
@@ -286,7 +298,7 @@ H.run('spell-helpers', async () => {
     if (on('zone')) {
       const r = await t.eval(() => {
         const { g, G, L } = SH, T = G.THREE, p = g.player, out = {};
-        SH.clear();
+        SH.clear(); SH.lane();
         G.teleport(0, null, 0, 0); G.step(10);   // same lane as the status section (the sandbox has props elsewhere)
         const a = g.actors.spawn('golem', SH.at(0, -24), { team: 'enemy', instant: true });
         G.step(90);

@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:yane/wara"
+ },
+ "result": {
+  "id": "ninkai:yane_wara_oni",
+  "count": 1
+ }
+}

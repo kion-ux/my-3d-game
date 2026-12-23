@@ -42,8 +42,11 @@ public final class Seiden extends Jutsu {
             return;
         }
         LivingEntity target = t;
-        AABB box = t.getBoundingBox().deflate(t.getBbWidth() * 0.12, t.getBbHeight() * 0.18, t.getBbWidth() * 0.12);
-        Vec3 at = new Vec3(Mth.clamp(hand.x, box.minX, box.maxX), Mth.clamp(hand.y, box.minY, box.maxY), Mth.clamp(hand.z, box.minZ, box.maxZ));
+        // 触れる所は体のおもて。少し手前に出して、松葉が体に埋もれないようにする
+        AABB box = t.getBoundingBox();
+        double low = box.minY + t.getBbHeight() * 0.35, high = box.minY + t.getBbHeight() * 0.72;
+        Vec3 heart = new Vec3(t.getX(), Mth.clamp(hand.y, low, high), t.getZ()), toHand = hand.subtract(heart).multiply(1, 0, 1).normalize();
+        Vec3 at = heart.add(toHand.scale(t.getBbWidth() * 0.5 + 0.14));
         boolean wet = NkEffects.isWet(t);
         ctx.fxOn("zap").pos(at).target(t).scale(wet ? 1.55F : 1F).params(wet ? 1 : 0).send();
         ctx.soundAt(at, wet ? "raiton.seiden.wet" : "raiton.seiden.zap", 1F, 0.95F + ctx.random.nextFloat() * 0.1F);

@@ -188,7 +188,7 @@ def air_jump():
     c.key(13, AIR, hips=(-360, 0, 0), ease='inout_sine')
     c.lag(arm_r=.4, arm_l=.4, head=.3)
     c.wrap('hips', 12.9, (360, 0, 0))
-    c.ev([0, 'sound:taijutsu.whoosh_light'], [.5, 'fx:core/air_ring'])
+    c.ev([0, 'sound:taijutsu.whoosh_light'])
     c.cam(rot=[[0, 0, 0, 0], [3, -3, 0, 0, 'out_quad'], [9, 1.2, 0, 0, 'inout_sine'], [13, 0, 0, 0, 'inout_sine']])
     return c
 

@@ -23,6 +23,7 @@ uniform sampler2D SceneColor;
 uniform sampler2D ExtTex;
 uniform float PageSize;
 uniform float NearFade;
+uniform float DepthOnly; // 1=奥行きだけを書く段
 uniform vec4 FogColor;
 uniform vec2 FogRange;
 uniform vec4 ViewRight; // xyz=右, w=時刻(秒)
@@ -217,6 +218,8 @@ void main() {
         o.a = solid + o.a * (1.0 - solid);
     }
 #endif
+
+    if (DepthOnly > 0.5 && (refr ? o.a : alpha) < 0.35) discard;
 
     float fog = clamp((length(vPos) - FogRange.x) / max(FogRange.y - FogRange.x, 0.01), 0.0, 1.0) * FogColor.a;
     o.rgb = mix(o.rgb, FogColor.rgb * o.a, fog);

@@ -38,6 +38,8 @@ wait 20                         # tick
 shot 名前                       # 1枚（撮り終わるまで台本は待つ）
 burst 名前 12 2                 # 12枚を2tickおき（裏で進む。直後に wait 24 を足す）
 record start 名前 [fps] / record stop
+film start 名前 [fps] [crf] [3,8,20…] / film stop   # コマ落ちのない動画。最後に番号を並べると、そのコマだけを描いて時計を進める（8倍ほど速い。jutsu_sheet.py はこれを使う）
+fast 40                         # 描かずに40tick早送り。撮影の合間の待ちは wait ではなくこれを使う
 call dev.kiso.ninkai.xxx.Debug#method 引数…   # クライアント側の public static メソッドを呼ぶ
 expect screen クラス名 / expect noscreen / log 文 / fps / pos / reload / screen inventory|chat|pause / loop n … endloop
 quit

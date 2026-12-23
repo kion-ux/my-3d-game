@@ -73,6 +73,16 @@ public class FxContext {
         return raw.color() == -1 ? fallback : raw.color();
     }
 
+    /** 発火側が選んだ色の階段。系統色ならその系統の階段、色の指定が無ければ fallback */
+    public FxRamp ramp(FxRamp fallback) {
+        int c = raw.color();
+        if (c == -1) return fallback;
+        for (School s : School.values()) {
+            if (s.main == c || s.bright == c) return FxRamp.aura(s);
+        }
+        return FxRamp.of(FxRamp.mix(c, 0x100814, 0.65F), c, FxRamp.mix(c, 0xFFFFFF, 0.6F));
+    }
+
     /** params[i] に入った系統番号（ordinal）。範囲外は fallback */
     public School school(int i, School fallback) {
         int o = Math.round(param(i, -1));

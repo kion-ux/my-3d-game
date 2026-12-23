@@ -17,6 +17,11 @@ public interface FxSurface {
     /** 1格子の幅（ブロック） */
     default float cell() { return 1F; }
 
+    /** 格子点のワールドX。道に沿って曲がる波のように、升目が軸に揃わない面はこの2つを差し替える（origin は使われない） */
+    default double x(int i, int j) { return originX() + i * cell(); }
+
+    default double z(int i, int j) { return originZ() + j * cell(); }
+
     /** 面の高さ（ワールドY）。無い所は NaN */
     double height(int i, int j, float partial);
 

@@ -78,6 +78,26 @@ public final class FxDebris {
         }
     }
 
+    /** 決まった速さで1片だけ飛ばす（壊れたブロックをその場から飛ばす時に）。size は一辺（ブロック） */
+    public static void launch(BlockState state, Vec3 at, Vec3 velocity, float size, int life, RandomSource r) {
+        if (state.getRenderShape() != RenderShape.MODEL || CHUNKS.size() >= FxQuality.maxDebris()) return;
+        Chunk c = new Chunk();
+        c.state = state;
+        c.x = c.ox = at.x;
+        c.y = c.oy = at.y;
+        c.z = c.oz = at.z;
+        c.vx = (float) velocity.x;
+        c.vy = (float) velocity.y;
+        c.vz = (float) velocity.z;
+        c.size = size;
+        c.stretch = 0.8F + 0.4F * r.nextFloat();
+        c.life = life;
+        c.wx = (r.nextFloat() * 2 - 1) * 0.4F;
+        c.wy = (r.nextFloat() * 2 - 1) * 0.4F;
+        c.wz = (r.nextFloat() * 2 - 1) * 0.4F;
+        CHUNKS.add(c);
+    }
+
     /** 足元のブロック。地面の色で塵や破片を作る時に使う */
     @javax.annotation.Nullable
     public static BlockState below(ClientLevel level, Vec3 p) {

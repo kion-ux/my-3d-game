@@ -40,8 +40,10 @@ public final class FxDebug {
         return new Vec3(coord(a[i], p.getX()), coord(a[i + 1], p.getY()), coord(a[i + 2], p.getZ()));
     }
 
+    private static int color = -1;
+
     private static void send(String id, Vec3 pos, Vec3 dir, float scale, int entity, float[] params) {
-        FxRegistry.handle(new FxPayload(NkId.of(id), pos, dir, pos.add(dir.scale(8)), scale, -1, entity, -1, SEED[0]++ * 7919, params));
+        FxRegistry.handle(new FxPayload(NkId.of(id), pos, dir, pos.add(dir.scale(8)), scale, color, entity, -1, SEED[0]++ * 7919, params));
     }
 
     /** play ID x y z [倍率] [params…] : 向きはプレイヤーの視線 */
@@ -66,6 +68,13 @@ public final class FxDebug {
         float[] params = new float[Math.max(0, a.length - 2)];
         for (int i = 0; i < params.length; i++) params[i] = Float.parseFloat(a[i + 2]);
         send(a[0], p.position(), p.getLookAngle(), a.length > 1 ? Float.parseFloat(a[1]) : 1, p.getId(), params);
+    }
+
+    /** selfAs 系統 ID [倍率] [params…] : 系統色を付けて自分に */
+    public static void selfAs(String[] a) {
+        color = School.valueOf(a[0]).main;
+        self(java.util.Arrays.copyOfRange(a, 1, a.length));
+        color = -1;
     }
 
     /** prim 名前 x y z [tick] */
@@ -151,7 +160,7 @@ public final class FxDebug {
         FxContext c = context(vec(new String[] {"~", "~1", "~8"}, 0));
         int n = Integer.parseInt(a[0]);
         c.emit("smoke_loop").ramp(FxRamp.SMOKE).matte().sphere(4).speed(0.01F, 0.05F).turbulence(0.003F, 0.6F).life(80, 120).size(0.3F, 0.6F).core().burst(n / 2);
-        c.emit("fire_spark").ramp(FxRamp.SPARK).sphere(3).speed(0.05F, 0.3F).gravity(0.01F).bounce(0.5F).streak(1).life(80, 120).size(0.05F).core().burst(n / 2);
+        c.emit(FxStyle.spark()).ramp(FxRamp.SPARK).sphere(3).speed(0.05F, 0.3F).gravity(0.01F).bounce(0.5F).streak(1).life(80, 120).size(0.05F).core().burst(n / 2);
         for (int i = 0; i < 4; i++) prim(new String[] {"tornado", "~" + (i * 5 - 8), "~", "~12", "100"});
     }
 
@@ -177,15 +186,15 @@ public final class FxDebug {
 
         @Override
         public double height(int i, int j, float p) {
-            double r = r(i, j), front = Math.min(6.4, age * 0.35);
+            double r = r(i, j), front = Math.min(5.6, age * 0.35);
             return r > 7 ? Double.NaN : c.y + 0.35 + Math.exp(-(r - front) * (r - front) * 1.2) * 1.3 * Math.max(0, 1 - age / 40) + 0.07 * Math.sin(r * 2.4 - age * 0.3) + 0.05 * Math.sin(i * 0.9 + age * 0.17);
         }
 
-        @Override public float depth(int i, int j, float p) { return (float) Mth.clamp((Math.min(6.4, age * 0.35) + 0.8 - r(i, j)) * 1.2, 0, 1); }
+        @Override public float depth(int i, int j, float p) { return (float) Mth.clamp((Math.min(5.6, age * 0.35) + 0.8 - r(i, j)) * 1.2, 0, 1); }
 
         @Override
         public float foam(int i, int j, float p) {
-            double r = r(i, j), front = Math.min(6.4, age * 0.35);
+            double r = r(i, j), front = Math.min(5.6, age * 0.35);
             return (float) Mth.clamp(1.1 - Math.abs(r - front) * 0.8, 0.12 * depth(i, j, p), 1) * depth(i, j, p);
         }
     }

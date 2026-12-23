@@ -1,9 +1,10 @@
 # 開発スクリプト共通設定。source して使う。
 NK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Minecraft本体jar等は、メインのチェックアウトで一度だけ `gradle prepareClientRun createClientLaunchScript downloadAssets` して作る
-NK_MODDEV="${NK_MODDEV:-/home/user/my-3d-game/ninkai-emaki/build/moddev}"
+NK_MAIN="$(git -C "$NK_ROOT" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"
+NK_MODDEV="${NK_MODDEV:-${NK_MAIN:-$NK_ROOT/..}/ninkai-emaki/build/moddev}"
 NK_OUT="$NK_ROOT/build/dev"
-NK_LOCKS="${NK_LOCKS:-/tmp/claude-0/s/128759034667/scratchpad/locks}"
+NK_LOCKS="${NK_LOCKS:-${TMPDIR:-/tmp}/ninkai-locks}"
 mkdir -p "$NK_LOCKS" "$NK_OUT"
 NK_CP="$(sed -n '2p' "$NK_MODDEV/clientRunClasspath.txt" 2>/dev/null)"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS

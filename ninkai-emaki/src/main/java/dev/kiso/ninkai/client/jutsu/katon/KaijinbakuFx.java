@@ -30,9 +30,9 @@ import net.minecraft.world.phys.Vec3;
 final class KaijinbakuFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** 灰: 濃い鼠 → 鼠 → 桜鼠 → 灰白。少し温かい */
-    static final FxRamp ASH = FxRamp.stops(0F, 0x1D1819, 0.22F, 0x3A3333, 0.48F, 0x6B625E, 0.74F, 0x9B9189, 1F, 0xCFC5B8);
+    static final FxRamp ASH = FxRamp.stops(0F, 0x413A3A, 0.16F, 0x565050, 0.36F, 0x756D69, 0.60F, 0x958C85, 0.82F, 0xB0A79E, 1F, 0xCDC4B8);
     /** 埋み火: 塊の割れ目（影の色）だけが赤熱し、面は焦げた灰のまま */
-    private static final FxRamp EMBER = FxRamp.stops(0F, 0xFFD070, 0.09F, 0xFF8A26, 0.19F, 0xDE380E, 0.29F, 0x6E1A12, 0.38F, 0x4A3A37, 0.52F, 0x6B625E, 0.76F, 0x9B9189, 1F, 0xCFC5B8);
+    private static final FxRamp EMBER = FxRamp.stops(0F, 0xFFD070, 0.09F, 0xFF8A26, 0.19F, 0xDE380E, 0.29F, 0x6E1A12, 0.38F, 0x5E5350, 0.60F, 0x958C85, 0.82F, 0xB0A79E, 1F, 0xCDC4B8);
     /** 爆炎: 割れ目は焦げ茶、面は朱から山吹 */
     private static final FxRamp BLAZE = FxRamp.stops(0F, 0x0F090A, 0.13F, 0x2A1A19, 0.26F, 0x4B302B, 0.38F, 0x99260F, 0.54F, 0xF0561A, 0.72F, 0xFF9A2E, 0.88F, 0xFFD872, 1F, 0xFFF7D6);
     private static final int LOBES = 40, FUSE = 8;
@@ -59,6 +59,8 @@ final class KaijinbakuFx {
         private final FxStyle ember = FxStyle.sprite("smoke_loop").ramp(EMBER).glow(0.35F).bloom(0.6F).soft(0.7F).bias(0.03F);
         private final FxStyle blaze = FxStyle.sprite("smoke_loop").ramp(BLAZE).glow(0.22F).bloom(0.45F).soft(0.5F).bias(0.05F);
         private final FxStyle vein = FxStyle.strip().ramp(Homura.SPARKS).heat(0.85F).bloom(0.9F).soft(0).bias(1.1F);
+        private final FxStyle run = Homura.fire(BLAZE, 0.6F, 2.4F, 0.12F).heat(1.45F).edge(0.25F, 0.10F).glow(0.5F).bloom(0.8F).bias(0.9F).soft(0), spark = FxStyle.flare().ramp(Homura.SPARKS).heat(1.05F).bloom(0.9F).bias(1).soft(0);
+        private final FxPath path = new FxPath();
         private final Vec3 mouth, fwd;
         private final float r;
         private int lit = -1;
@@ -82,9 +84,16 @@ final class KaijinbakuFx {
                 double x = c0.x + Mth.cos(an) * rr, z = c0.z + Mth.sin(an) * rr;
                 // 外ほど低く小さい。奥行きのある饅頭形に
                 float dome = 1 - k * k;
-                l.size = 0.80F + 0.62F * dome + 0.35F * q.nextFloat();
+                // 大きな塊3つ、中くらい13、残りは裂け目を埋める小さな塊。粒をそろえると石の山に見える
+                boolean big = i < 3;
+                if (big) {
+                    float s0 = i * 2.1F + q.nextFloat() * 0.7F;
+                    x = c0.x + Mth.cos(s0) * r * 0.42F;
+                    z = c0.z + Mth.sin(s0) * r * 0.42F;
+                }
+                l.size = big ? 2.15F + 0.45F * q.nextFloat() : i < 16 ? 1.15F + 0.45F * q.nextFloat() : 0.50F + 0.42F * q.nextFloat();
                 double gy = g.height(x, z);
-                l.home = new Vec3(x, gy + l.size * 0.42 + dome * (0.15 + 1.25 * q.nextFloat()), z);
+                l.home = new Vec3(x, big ? gy + 0.85 + 0.35 * i : gy + l.size * 0.42 + dome * (0.10 + 1.15 * q.nextFloat()), z);
                 l.seed = q.nextFloat() * 40;
                 l.tone = 0.80F + 0.13F * (float) (l.home.y - gy) + 0.12F * q.nextFloat();
                 l.front = (float) ((x - c0.x) * fwd.x + (z - c0.z) * fwd.z);
@@ -111,7 +120,19 @@ final class KaijinbakuFx {
                     .size(0.30F, 0.50F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.5F)).erode(Curve.of(0, 0, 0.4F, 0.1F, 1, 1)).spin(-4, 4).burst(2);
                 c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.7F).at(mouth).dir(fwd, 16).speed(0.4F, 0.8F).drag(0.92F).gravity(0.02F).life(8, 18).size(0.025F, 0.045F).sizeCurve(Curve.SHRINK).streak(1).burst(3);
             }
+            if (lit >= 0 && age - lit < 5) {
+                // 走る火の先頭からこぼれる火の粉
+                for (int k = -1; k <= 1; k++) c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).bias(0.5F).at(over(k * 2.1F, (age - lit + 0.5F) / 4.5F)).upward(70).speed(0.12F, 0.34F).gravity(0.02F).drag(0.93F).life(8, 18).size(0.03F, 0.055F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(5);
+            }
             if (e.ending() || lit >= 0 || age < 8) return;
+            // 輪郭の外へ流れる灰のベールと、舞い落ちる灰片
+            if (age % 2 == 0) {
+                Lobe l = lobes[3 + c.random.nextInt(LOBES - 3)];
+                Vec3 out = l.home.subtract(e.position()).multiply(1, 0, 1).normalize();
+                c.emit("mist_loop").ramp(ASH).matte().lit(0.8F).heat(0.95F).soft(1.2F).at(l.home.add(out.scale(0.4)).add(0, 0.1 + 0.5 * c.random.nextFloat(), 0)).dir(out.add(0, 0.12, 0), 24).speed(0.025F, 0.06F).drag(0.97F).life(30, 48).size(1.1F, 1.9F).sizeCurve(Curve.of(0, 0.6F, 1, 1.35F)).alpha(0.42F, Curve.PUFF).playSpeed().randomStart().spin(-1, 1).burst(1);
+            }
+            Vec3 above = e.position().add(c.rand(-5.4F, 5.4F), c.rand(2.4F, 3.6F), c.rand(-5.4F, 5.4F));
+            c.emit(FxStyle.disc()).ramp(ASH).matte().heat(0.35F + 0.6F * c.random.nextFloat()).at(above).sphere(0.6F).dir(new Vec3(0, -1, 0), 40).speed(0.012F, 0.035F).turbulence(0.007F, 0.4F).drag(0.985F).gravity(0.0007F).stick().life(50, 90).size(0.022F, 0.050F).alpha(Curve.HOLD_FADE).burst(2);
             // 微かな火の粒が雲の面で明滅する
             for (int i = 0; i < 2; i++) {
                 Lobe l = lobes[c.random.nextInt(LOBES)];
@@ -124,6 +145,12 @@ final class KaijinbakuFx {
                 Vec3 out = l.home.subtract(e.position()).multiply(1, 0, 1).normalize();
                 c.emit("smoke_billow").ramp(ASH).matte().lit(0.85F).soft(0.5F).at(l.home.add(0, -0.2, 0)).dir(out, 20).speed(0.03F, 0.06F).drag(0.96F).life(26, 40).size(0.45F, 0.7F).sizeCurve(Curve.of(0, 0.4F, 1, 1.3F)).erode(Curve.of(0, 0.15F, 1, 1)).alpha(0.85F, Curve.HOLD_FADE).spin(-2, 2).burst(1);
             }
+        }
+
+        /** 雲の背をたどる道。lane=横のずれ、v=手前から奥へ 0..1 */
+        private Vec3 over(float lane, float v) {
+            float z = Mth.lerp(v, -r, r), h = 1 - Math.min(1, (z * z + lane * lane) / (r * r * 1.15F));
+            return e.position().add(fwd.scale(z)).add(-fwd.z * lane, 0.35 + 2.45 * Math.sqrt(Math.max(0, h)), fwd.x * lane);
         }
 
         @Override
@@ -157,6 +184,20 @@ final class KaijinbakuFx {
                 float breath = 0.55F * (float) Math.pow(Math.max(0, Mth.sin(t * 0.085F + l.seed * 3)), 3) * g;
                 float glow = Math.max(breath, wave);
                 if (glow > 0.03F && out < 0.6F) d.billboard(ember.frameAt(frame).heat(l.tone * (1 - 0.42F * wave)).glow(0.25F + 0.35F * wave).erode(out).alpha(glow * (1 - out)), l.now, s * (1 + 0.04F * wave), rot);
+            }
+            if (k >= 0 && k < 8) {
+                // 前触れ: 端から端へ3tで火が走り抜ける
+                float head = Math.min(1, k / 3.6F), rear = CoreCurve.clamp((k - 2.2F) / 5F);
+                for (int j = -1; j <= 1; j++) {
+                    path.clear();
+                    for (int i = 0; i <= 14; i++) {
+                        float v = Mth.lerp(i / 14F, rear, head);
+                        Vec3 p = over(j * 2.1F + 0.35F * Mth.sin(v * 9 + j * 2), v);
+                        path.add(p.x, p.y, p.z, 0.20F * (0.25F + 0.75F * i / 14F) * (1 - rear), 1);
+                    }
+                    d.ribbon(run, path);
+                    if (head < 1) d.billboard(spark, path.point(14), 0.55F, k * 40);
+                }
             }
             if (k >= 0 && k < 17) {
                 // 雲の中を赤い筋が駆け抜ける

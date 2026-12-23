@@ -53,7 +53,7 @@ final class ShakunetsuIbukiFx {
         private final FxStyle outer = Homura.fire(FLAME, 3, 1.6F, 0.10F).calm(0.55F).edge(0, 0.10F).heat(0.92F);
         private final FxStyle mid = Homura.fire(FLAME, 3, 1.3F, 0.13F).edge(0, 0.12F).heat(1.2F);
         private final FxStyle core = Homura.fire(FLAME, 2, 1.0F, 0.16F).edge(0, 0.2F).heat(1.75F).bloom(0.7F);
-        private final FxStyle root = Homura.fire(ROOT, 2, 0.7F, 0.16F).edge(0, 0.35F).heat(1.2F).bloom(0.7F);
+        private final FxStyle root = Homura.fire(ROOT, 2, 0.7F, 0.16F).edge(0, 0.35F).heat(1.2F).bloom(0.7F).bias(0.35F);
         private final FxStyle tongue = Homura.fire(FLAME, 1.3F, 0.5F, 0.06F).calm(0.62F).edge(0.05F, 0);
         private final FxStyle pilot = FxStyle.glow().ramp(ROOT).heat(1.1F).bloom(0.8F).soft(0);
         private final FxStyle burnt = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.7F);

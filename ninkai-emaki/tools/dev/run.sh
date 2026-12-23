@@ -41,7 +41,7 @@ trap 'kill $XP 2>/dev/null; rm -rf "$SNAP"' EXIT
 for i in $(seq 1 50); do [ -e "/tmp/.X11-unix/X$DISP" ] && break; sleep 0.1; done
 export DISPLAY=":$DISP" LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ALSOFT_DRIVERS=null
 M="$SNAP/main"; HN="$SNAP/harness"
-timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xmx2600m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
+timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xms1300m -Xmx2600m -Xmn650m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MetaspaceSize=320m -XX:InitialCodeCacheSize=96m -XX:ReservedCodeCacheSize=240m -XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
   "-Dfml.modFolders=ninkai%%$M/classes:ninkai%%$M/resources:ninkai_dev%%$HN" \
   "-Dninkai.script=$SCRIPT" "-Dninkai.out=$OUT" ${NK_JVM:-} \
   net.neoforged.devlaunch.Main "@$NK_MODDEV/clientRunProgramArgs.txt" --username "$USERN" --width "$W" --height "$H" > "$OUT/client.log" 2>&1 & JP=$!

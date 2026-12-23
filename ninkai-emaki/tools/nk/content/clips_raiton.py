@@ -27,6 +27,7 @@ def raishin_throw():
           reach_r=(7.0, 14.6, .8), reach_l=(-12.6, 21.8, -9.6), reachw_r=1, reachw_l=1, elbow_r=18, elbow_l=10, ease='out_expo')
     c.hold(9.9, 13, dict(reach_l=(-.8, .3, .9), chest=(0, 3, 0)))
     c.key(20, STANCE, reach_r=(5, 17, -5), reach_l=(-5, 17, -6), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
+    c.ev([2.0, 'sound:taijutsu.whoosh_light'], [8.9, 'sound:taijutsu.whoosh_light'])
     c.view('r', [(0, (.6, -3.8, -11.6), (7.4, -9.6, -5.2), 60), (1.6, (-3.0, -3.8, -11.4), (5.4, -8.8, -6.4), 84, 'out_quad'), (2.9, (6.6, -3.0, -13.0), (10.8, -9.4, -5.0), 84, 'out_expo'), (5.6, (7.8, -3.5, -12.4), (11.6, -10, -4.6), 86, 'out_sine'), (9, (9.6, -8.6, -9), (13, -16, -2.4), 60, 'inout_sine'), (18, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, (-2.4, -5.8, -10.4), (-9, -12, -4.8), 50), (3, (-4.6, -7.6, -9.2), (-10.4, -14, -3.6), 50, 'inout_sine'), (8.4, (3.0, -3.8, -11.4), (-5.4, -8.8, -6.4), 84, 'inout_quad'), (9.8, (-6.6, -3.0, -13.0), (-10.8, -9.4, -5.0), 84, 'out_expo'), (13, (-7.8, -3.5, -12.4), (-11.6, -10, -4.6), 86, 'out_sine'), (19, *FP_OFF_L, 'inout_sine')])
     c.cam(rot=[[0, 0, 0, 0], [1.7, 0, 1.0, .5, 'out_quad'], [3.0, -.4, -1.8, -.9, 'out_expo'], [8.4, 0, -1.0, -.5, 'inout_sine'], [9.9, -.4, 1.8, .9, 'out_expo'], [19, 0, 0, 0, 'inout_sine']])

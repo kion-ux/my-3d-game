@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:yane/shu"
+ },
+ "result": {
+  "id": "ninkai:yane_shu_mune",
+  "count": 1
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:yane/rokushou"
+ },
+ "result": {
+  "id": "ninkai:yane_rokushou_yuru",
+  "count": 2
+ }
+}

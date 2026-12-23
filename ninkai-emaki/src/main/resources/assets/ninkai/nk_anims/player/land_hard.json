@@ -23,5 +23,5 @@
  "fp": {
   "cam": {"rot":[[0,0,0,0],[1.2,-3,0,0.8,"out_expo"],[5,0.8,0,0,"inout_sine"],[12,0,0,0,"inout_sine"]],"pos":[[0,0,0,0],[1.2,0,-2.4,0,"out_expo"],[8,0,-1.6,0,"inout_sine"],[18,0,0,0,"inout_sine"]]}
  },
- "events": [[1.2,"fx:core/land_dust"],[1.2,"shake:0.5"],[1.2,"sound:taijutsu.land"]]
+ "events": [[1.2,"fx:core/land_dust@root"],[1.2,"shake:0.5"],[1.2,"sound:taijutsu.land"]]
 }

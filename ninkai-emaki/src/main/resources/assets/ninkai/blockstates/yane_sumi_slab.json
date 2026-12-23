@@ -1,0 +1,1 @@
+{"multipart":[{"when":{"type":"bottom|double"},"apply":{"model":"ninkai:block/yane/sumi/slab"}},{"when":{"type":"top|double"},"apply":{"model":"ninkai:block/yane/sumi/slab_top"}}]}

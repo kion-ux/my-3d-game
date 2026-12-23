@@ -80,10 +80,10 @@ final class RaiyariFx {
                 Vec3[] p = new Vec3[n + 1];
                 for (int i = 0; i <= n; i++) {
                     float t = i / (float) n, a = roll * Mth.DEG_TO_RAD + k * Mth.TWO_PI / 3 + t * 9.5F;
-                    double r = u * (0.075 + 0.085 * RaiBolt.hash(beat * 31 + k * 101 + i * 7)) * Math.min(1, 0.25 + i * 0.5) * (i == n ? 1.9 : 1);
+                    double r = u * (0.055 + 0.060 * RaiBolt.hash(beat * 31 + k * 101 + i * 7)) * Math.min(1, 0.25 + i * 0.5) * (i == n ? 1.9 : 1);
                     p[i] = neck.lerp(butt, t).add(e1.scale(Mth.cos(a) * r)).add(e2.scale(Mth.sin(a) * r));
                 }
-                RaiBolt.line(d, strand, p, 0.075F * u, 0.030F * u, 0, 1);
+                RaiBolt.line(d, strand, p, 0.085F * u, 0.034F * u, 0, 1);
             }
             d.beam(core, neck, butt.lerp(neck, 0.12), 0.05F * u);
             // 石突からほつれる放電
@@ -94,40 +94,42 @@ final class RaiyariFx {
             // 穂先: 平たい直刃。口金の玉と、左右へ開く鎌刃
             float head = len * 0.30F;
             Vec3 mid = tip.subtract(dir.scale(head * 0.5));
-            d.at(mid).standOn(dir).rotY(roll).scale(1, 1, 0.34F).crystal(blade, 0.135F * u, head, 4);
-            d.at(mid).standOn(dir).rotY(roll).scale(1, 1, 0.55F).crystal(spine, 0.05F * u, head * 0.94F, 4);
+            d.at(mid).standOn(dir).rotY(roll).scale(1, 1, 0.34F).crystal(blade, 0.19F * u, head, 4);
+            d.at(mid).standOn(dir).rotY(roll).scale(1, 1, 0.55F).crystal(spine, 0.065F * u, head * 0.94F, 4);
             d.at(neck.add(dir.scale(0.02 * u))).standOn(dir).rotY(roll).crystal(blade, 0.10F * u, 0.20F * u, 6);
             for (int k = -1; k <= 1; k += 2) {
                 if (open <= 0.01F) break;
-                float l = 0.62F * u * open;
-                d.at(neck.add(dir.scale(0.05 * u))).standOn(dir).rotY(roll).rotZ(-k * Mth.lerp(open, 12, 74)).move(0, l * 0.42, 0).scale(1, 1, 0.36F).crystal(blade, 0.085F * u, l, 4).crystal(spine, 0.03F * u, l * 0.92F, 4);
+                float l = 0.86F * u * open;
+                d.at(neck.add(dir.scale(0.05 * u))).standOn(dir).rotY(roll).rotZ(-k * Mth.lerp(open, 12, 74)).move(0, l * 0.42, 0).scale(1, 1, 0.36F).crystal(blade, 0.125F * u, l, 4).crystal(spine, 0.042F * u, l * 0.92F, 4);
                 // 鎌刃の返し
-                d.at(neck.add(dir.scale(0.05 * u))).standOn(dir).rotY(roll).rotZ(-k * Mth.lerp(open, 12, 74)).move(0, l * 0.88, 0).rotZ(k * 46).move(0, l * 0.12, 0).scale(1, 1, 0.36F).crystal(blade, 0.055F * u, l * 0.42F, 4);
+                d.at(neck.add(dir.scale(0.05 * u))).standOn(dir).rotY(roll).rotZ(-k * Mth.lerp(open, 12, 74)).move(0, l * 0.88, 0).rotZ(k * 46).move(0, l * 0.12, 0).scale(1, 1, 0.36F).crystal(blade, 0.08F * u, l * 0.45F, 4);
             }
         }
     }
 
     /** 手の中の槍の向き。一人称は的を指すように画面奥へ、三人称は視線の向き */
     private static Vec3 grip(Entity e, FxPose p, float partial) {
-        return p.view ? new Vec3(-0.17, 0.075, -1).normalize() : e.getViewVector(partial);
+        return p.view ? new Vec3(-0.21, 0.02, -1).normalize() : e.getViewVector(partial);
     }
 
     /** 手にした槍を描く。k=溜め具合 */
     private static void hold(FxDraw d, Spear s, Entity e, FxPose p, float k, float open, float age) {
         FxDraw o = d.anchor(p);
         float u = p.view ? 0.33F : 1, full = open >= 1 ? 1 : 0;
-        Vec3 dir = grip(e, p, d.partial()), at = p.pos();
+        Vec3 dir = grip(e, p, d.partial());
+        // 一人称では拳の上に担ぐ。腕に隠れず、穂先が的の脇を指す
+        Vec3 at = p.view ? p.pos().add(-0.07, 0.15, 0.02) : p.pos().add(0, 0.10, 0);
         float len = LEN * u * (0.24F + 0.76F * CoreCurve.out(k)), jitter = 0.012F * u * (0.5F + full);
         at = at.add(RaiBolt.swing((int) (age * 3)) * jitter, RaiBolt.swing((int) (age * 3) + 9) * jitter, 0);
         int beat = (int) (age / 1.5F);
-        s.draw(o, at.add(dir.scale(len * 0.60)), dir, 90 + 4 * Mth.sin(age * 0.7F), len, u * (0.55F + 0.55F * k), open, beat);
+        s.draw(o, at.add(dir.scale(len * 0.70)), dir, (p.view ? 62 : 90) + 4 * Mth.sin(age * 0.7F), len, u * (0.55F + 0.55F * k), open, beat);
         o.billboard(s.halo.alpha(0.55F + 0.25F * k), at, u * (0.45F + 0.35F * k), 0);
         // 手首へ這い上がる稲妻
         for (int i = 0; i < 3; i++) {
             Vec3 q = at.subtract(p.forward().scale(u * (0.35 + 0.3 * RaiBolt.hash(beat + i * 5)))).add(RaiBolt.across(p.forward(), 0).scale(u * 0.22 * RaiBolt.swing(beat * 3 + i))).add(RaiBolt.across(p.forward(), 1).scale(u * 0.22 * RaiBolt.swing(beat * 5 + i)));
             RaiBolt.line(o, s.strand, RaiBolt.kink(at, q, 4, 0.05 * u, beat * 7 + i), 0.030F * u, 0.006F * u, 0, 1);
         }
-        o.light(at.add(dir.scale(len * 0.4)), p.view ? 2.2F : 7, 0x4E9BFF, 0.8F + 1.8F * k);
+        o.light(at.add(dir.scale(len * 0.4)), p.view ? 1.8F : 6, 0x4E9BFF, (p.view ? 0.16F : 0.6F) * (1 + 1.6F * k));
     }
 
     // ------------------------------------------------------------ 溜め
@@ -139,14 +141,25 @@ final class RaiyariFx {
         FxAnchor hand = c.bone("hand_r");
         FxPose p = new FxPose();
         Spear s = new Spear().front();
-        float[] full = {-1};
-        nodes.add(c.draw(-1, (d, t, age) -> {
+        float[] full = {-1}, seen = {0, -1};
+        FxNode[] me = new FxNode[1];
+        // 溜めが終わっても1tickだけ手に残し、放つ演出の槍へ切れ目なく渡す
+        me[0] = c.draw(-1, (d, t, age) -> {
+            float now = level.at(d.partial());
+            if (now > 0) seen[0] = now;
+            else if (seen[0] > 0 || age > 5) {
+                if (seen[1] < 0) seen[1] = age;
+                if (age - seen[1] > 1.4F) {
+                    me[0].kill();
+                    return;
+                }
+            }
             if (!hand.resolve(d.partial(), p)) return;
-            float k = level.at(d.partial());
+            float k = seen[0];
             hold(d, s, e, p, k, full[0] < 0 ? 0 : CoreCurve.back(Math.min(1, (age - full[0]) / 3)), age);
-        }));
+        });
         FxStyle flash = FxStyle.flare().ramp(KIN).heat(1.4F).bloom(1).soft(0).front();
-        nodes.add(c.every(1, n -> {
+        nodes.add(c.every(-1, n -> {
             float k = level.at(1);
             if (k > 0.98F && full[0] < 0) {
                 // 満ちた合図: 鎌刃が弾けるように開く
@@ -224,7 +237,10 @@ final class RaiyariFx {
 
         Lance(JutsuProjectile e) {
             super(e);
-            last = joint = e.position();
+            // 速すぎて、見え始めた時にはもう遠い。筋は投げた手もとから引く
+            Entity o = e.getOwner();
+            Vec3 from = o == null || o.distanceToSqr(e) > 400 ? e.position() : o.getEyePosition().add(c.dir.scale(0.9)).add(RaiBolt.across(c.dir, 0).scale(0.35)).add(0, -0.15, 0);
+            last = joint = from;
             way = c.dir;
         }
 
@@ -234,7 +250,7 @@ final class RaiyariFx {
             if (v.lengthSqr() > 1.0E-4) way = v.normalize();
             last = at;
             if (from.distanceToSqr(at) < 0.04) return;
-            float w = e.fxScale();
+            float w = e.fxScale(), root = n == 0 ? 0.22F : 1;
             int seed = e.seed() + 57 * n++;
             // 継ぎ目を共有する、荒く折れた太い稲妻。3tickは太く居座り、そこから千切れて落ちる
             Vec3 a = joint, b = at.add(RaiBolt.across(way, 0).scale(RaiBolt.swing(seed) * 0.22)).add(RaiBolt.across(way, 1).scale(RaiBolt.swing(seed + 1) * 0.22));
@@ -245,10 +261,10 @@ final class RaiyariFx {
                 float hold = age < 3 ? 1 - age * 0.10F : 0.7F * (1 - CoreCurve.smooth((age - 3) / 9)), er = age < 3 ? 0 : 0.25F + 0.75F * (age - 3) / 9F;
                 Vec3 fall = new Vec3(0, age < 3 ? 0 : -0.012 * (age - 3) * (age - 3), 0);
                 Vec3[] q = moved(trunk, fall), r = moved(vein, fall);
-                RaiBolt.line(d, body.erode(er), q, 0.36F * w * hold, 0.36F * w * hold, 0, 1);
-                RaiBolt.line(d, thin.erode(er), r, 0.075F * w * hold, 0.075F * w * hold, 0, 1);
+                RaiBolt.line(d, body.erode(er), q, 0.36F * w * hold * root, 0.36F * w * hold, 0, 1);
+                RaiBolt.line(d, thin.erode(er), r, 0.075F * w * hold * root, 0.075F * w * hold, 0, 1);
                 if (age < 3) {
-                    RaiBolt.line(d, core, q, 0.10F * w, 0.10F * w, 0, 1);
+                    RaiBolt.line(d, core, q, 0.10F * w * root, 0.10F * w, 0, 1);
                     RaiBolt.forks(d, thin, q, 2, 1.1, 0.12, 0.06F * w, seed + (int) age * 3);
                     d.light(a.lerp(b, 0.5), 7, 0x4E9BFF, 1.6F);
                 }
@@ -360,7 +376,7 @@ final class RaiyariFx {
                     RaiBolt.line(d, bolt, RaiBolt.kink(b, top, 5, 0.12, i * 17 + beat), 0.07F * (1 - t * 0.6F), 0.006F, 0, 1);
                 }
             }
-            d.light(o.add(0, 1, 0), r * 2.6F, 0x4E9BFF, 3.2F * (1 - t) * (0.75F + 0.25F * RaiBolt.hash(beat)));
+            d.light(o.add(0, 1, 0), r * 2.4F, 0x4E8BFF, 2.0F * (1 - t) * (0.75F + 0.25F * RaiBolt.hash(beat)));
         });
         // 中心から枝先へ跳ねる弧
         c.draw(9, (d, t, age) -> {
@@ -395,8 +411,8 @@ final class RaiyariFx {
             float k = 0.5F + r * 1.05F * CoreCurve.out(t);
             d.groundRing(wave.erode(t * t).alpha(0.9F), c.pos, k * 0.68F, k, 0.75F * (1 - t) + 0.08F, g);
         });
-        c.emit("smoke_billow").ramp(dust).matte().lit(0.9F).soft(1).at(at.add(0, 0.3, 0)).ring(0.6F, 0.6F).dir(n.add(0, 0.6, 0), 48).speed(0.10F, 0.30F).drag(0.87F).life(24, 42).size(0.45F * r / 2, 0.85F * r / 2).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F))
-            .alpha(0.75F, Curve.HOLD_FADE).rotation(-50, 50).burst(9);
+        c.emit("smoke_billow").ramp(dust).matte().lit(0.9F).soft(1).at(at.add(0, 0.2, 0)).ring(r * 0.35F, 0.5F).dir(n.add(0, 0.2, 0), 75).speed(0.08F, 0.22F).drag(0.87F).life(18, 32).size(0.28F * r / 2, 0.52F * r / 2).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F))
+            .alpha(0.65F, Curve.HOLD_FADE).rotation(-50, 50).burst(8);
         c.emit(FxStyle.spark()).ramp(KIN).glow(1).bloom(1.1F).at(at).sphere(0.3F).dir(n.add(0, 0.5, 0), 70).speed(0.3F, 0.9F).gravity(0.035F).drag(0.96F).bounce(0.4F).life(12, 28).size(0.03F, 0.065F).sizeCurve(Curve.SHRINK).streak(1.3F).core().burst(34);
         c.debris(at.add(n.scale(0.3)), n, 0.8F, 0.42F, Math.round(5 * r), 0.22F);
         c.draw(6, (d, t, age) -> d.warpRing(at.add(0, 0.5, 0), r * 1.6F, 0.15F + 0.8F * t, 0.2F, 0.6F * (1 - t)));

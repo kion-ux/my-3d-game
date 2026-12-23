@@ -1,0 +1,15 @@
+{
+ "length": 40,
+ "loop": "loop",
+ "mask": "full",
+ "fade": [4,4],
+ "bones": {
+  "wing_r": {"rot":[[0,0.0,2.0,7.0,"inout_sine"],[10,0.0,2.0,10.0,"inout_sine"],[20,0.0,2.0,7.0,"inout_sine"],[30,0.0,2.0,4.0,"inout_sine"],[40,0.0,2.0,7.0,"inout_sine"]]},
+  "wing_l": {"rot":[[0,0.0,-2.0,-7.0,"inout_sine"],[10,0.0,-2.0,-10.0,"inout_sine"],[20,0.0,-2.0,-7.0,"inout_sine"],[30,0.0,-2.0,-4.0,"inout_sine"],[40,0.0,-2.0,-7.0,"inout_sine"]]},
+  "wrist_r": {"rot":[[0,0.0,0.0,-6.0,"inout_sine"],[10,0.0,0.0,-8.0,"inout_sine"],[20,0.0,0.0,-6.0,"inout_sine"],[30,0.0,0.0,-4.0,"inout_sine"],[40,0.0,0.0,-6.0,"inout_sine"]]},
+  "wrist_l": {"rot":[[0,0.0,0.0,6.0,"inout_sine"],[10,0.0,0.0,8.0,"inout_sine"],[20,0.0,0.0,6.0,"inout_sine"],[30,0.0,0.0,4.0,"inout_sine"],[40,0.0,0.0,6.0,"inout_sine"]]},
+  "tip_r": {"rot":[[0,0.0,0.0,7.0,"inout_sine"],[10,0.0,0.0,10.0,"inout_sine"],[20,0.0,0.0,7.0,"inout_sine"],[30,0.0,0.0,4.0,"inout_sine"],[40,0.0,0.0,7.0,"inout_sine"]]},
+  "tip_l": {"rot":[[0,0.0,0.0,-7.0,"inout_sine"],[10,0.0,0.0,-10.0,"inout_sine"],[20,0.0,0.0,-7.0,"inout_sine"],[30,0.0,0.0,-4.0,"inout_sine"],[40,0.0,0.0,-7.0,"inout_sine"]]},
+  "body": {"rot":[[0,0.0,0.0,9.0,"inout_sine"],[10,0.0,0.0,0.0,"inout_sine"],[20,0.0,0.0,-9.0,"inout_sine"],[30,0.0,0.0,-0.0,"inout_sine"],[40,0.0,0.0,9.0,"inout_sine"]]}
+ }
+}

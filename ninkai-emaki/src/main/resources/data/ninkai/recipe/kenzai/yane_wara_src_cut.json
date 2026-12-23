@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:hay_block"
+ },
+ "result": {
+  "id": "ninkai:yane_wara",
+  "count": 1
+ }
+}

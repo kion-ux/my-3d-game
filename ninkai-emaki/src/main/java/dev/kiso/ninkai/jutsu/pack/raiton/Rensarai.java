@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.raiton;
 
+import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.Flood;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.Targets;
@@ -37,19 +38,37 @@ public final class Rensarai extends Jutsu {
             });
             return;
         }
-        List<LivingEntity> chain = Targets.chain(ctx.caster, first, MOST, JUMP);
+        List<LivingEntity> chain = new ArrayList<>(List.of(first)), source = new ArrayList<>();
+        source.add(null);
+        link(ctx, chain, source);
         List<LivingEntity> bound = new ArrayList<>();
-        int n = chain.size(), end = n * HOP + 2;
+        int n = chain.size(), end = n * HOP + 3;
         float power = 1;
         for (int i = 0; i < n; i++) {
-            LivingEntity t = chain.get(i), from = i == 0 ? null : chain.get(i - 1);
+            LivingEntity t = chain.get(i), from = source.get(i);
             // 濡れた体を通る間は衰えない
             if (i > 0 && !NkEffects.isWet(t)) power *= 0.88F;
             float w = power;
             int order = i;
-            ctx.later(i * HOP, () -> hop(ctx, from, t, w, order, end - order * HOP, bound));
+            // 指が前へ伸びきる1tick後に1人目へ
+            ctx.later(1 + i * HOP, () -> hop(ctx, from, t, w, order, end - 1 - order * HOP, bound));
         }
         if (n > 1) ctx.later(end, () -> haul(ctx, bound));
+    }
+
+    /** 次に跳ぶ相手を決める。今いる相手から近い順に、行き止まりなら前に通った相手から枝分かれして続ける */
+    private static void link(JutsuContext ctx, List<LivingEntity> chain, List<LivingEntity> source) {
+        while (chain.size() < MOST) {
+            LivingEntity next = null, from = null;
+            for (int i = chain.size() - 1; i >= 0 && next == null; i--) {
+                from = chain.get(i);
+                Vec3 c = Targets.center(from);
+                next = Targets.nearest(ctx.level, c, JUMP, t -> !chain.contains(t) && Allies.canHarm(ctx.caster, t) && Targets.lineOfSight(ctx.level, c, t));
+            }
+            if (next == null) return;
+            chain.add(next);
+            source.add(from);
+        }
     }
 
     private static void hop(JutsuContext ctx, LivingEntity from, LivingEntity t, float w, int order, int hold, List<LivingEntity> bound) {
@@ -78,7 +97,7 @@ public final class Rensarai extends Jutsu {
         ctx.soundAt(at, "raiton.rensarai.haul", 1.4F, 1F);
         for (LivingEntity e : bound) {
             double far = e.position().distanceTo(at);
-            Hit.of(ctx).share(0.22F).pull(new Vec3(at.x, e.getY() + 0.4, at.z), Math.min(1.5, 0.35 + far * 0.24)).hitstun(12).effect(NkEffects.PARALYSIS, 24).apply(e);
+            Hit.of(ctx).share(0.22F).pull(new Vec3(at.x, e.getY() + 0.4, at.z), Math.min(1.1, 0.15 + far * 0.17)).hitstun(12).effect(NkEffects.PARALYSIS, 24).apply(e);
         }
     }
 }

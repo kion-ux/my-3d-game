@@ -205,72 +205,164 @@ def turntable(model, path, n=8, pose=None, size=(340, 460), cols=4, pitch=8, tin
     return grid(ims, cols, path)
 
 
+def _qmul_align(a, b):
+    """単位ベクトル a を b へ回す回転軸×角度(rad)"""
+    c = np.cross(a, b)
+    n = np.linalg.norm(c)
+    return c / n * math.atan2(n, float(np.dot(a, b))) if n > 1e-9 else np.zeros(3)
+
+
+def _rodrigues(v):
+    t = np.linalg.norm(v)
+    if t < 1e-9:
+        return np.eye(3)
+    k = v / t
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K
+
+
 class Dyn:
-    """揺れ骨のばね（Java 側エンジンと同じ考え方の簡易版）。step() を1tickごとに呼ぶ。"""
+    """揺れ骨。Java の NkSprings と同じ積分（先端の質点を 1/3 tick 刻みで解く）。step() を時刻順に呼ぶ。"""
+    STEP, K = 1 / 3, .9
 
-    def __init__(self, mesh, sub=2):
-        self.m, self.sub = mesh, sub
-        self.b = [n for n in mesh.names if mesh.model.bones[n].dyn]
-        self.o = {n: np.zeros(3) for n in self.b}
-        self.v = {n: np.zeros(3) for n in self.b}
-        self.last = None
+    def __init__(self, mesh, breeze=1.0):
+        self.m, self.breeze = mesh, breeze
+        mo = mesh.model
+        dyn = {n for n in mesh.names if mo.bones[n].dyn}
+        self.sim = []
+        for n in mesh.names:           # 揺れ骨と、その下にぶら下がる骨
+            if n in dyn or mo.bones[n].parent in self.sim:
+                self.sim.append(n)
+        self.tail_v, self.down = {}, {}
+        rest = skeleton(mesh.bones)
+        for n in self.sim:
+            b = mo.bones[n]
+            v = None
+            for o in mesh.names:
+                if mo.bones[o].parent == n and np.linalg.norm(mo.bones[o].pivot - b.pivot) > .05:
+                    v = mo.bones[o].pivot - b.pivot
+                    break
+            if v is None:
+                v = mesh.rest[n] * 2 if np.linalg.norm(mesh.rest[n] * 2) > .3 else np.array([0, -1.0, 0])
+            self.tail_v[n] = v
+            self.down[n] = rest[n][:3, :3].T @ np.array([0, -1.0, 0])
+        self.tail, self.prev, self.piv, self.rest_q, self.spr, self.delta = {}, {}, {}, {}, {}, {}
+        self.time = None
 
-    def step(self, pose, dt=1.0, wind=(0, 0, 0)):
-        """pose に揺れを足して返す。wind=本人が受ける風(px/tick)。走行中の流れは正面からの風で表す。"""
-        pose = {k: dict(v) for k, v in pose.items()}
-        for n in self.b:
-            pose.setdefault(n, {})
-        for n in self.b:
-            pose[n]['rot'] = np.asarray(pose[n].get('rot', (0, 0, 0)), float) + self.o[n]
-        mats = skeleton(self.m.bones, pose)
-        tips = {n: mats[n][:3, :3] @ (self.m.model.bones[n].pivot + self.m.rest[n]) + mats[n][:3, 3] for n in self.b}
-        if self.last is None:
-            self.last = tips
-        for n in self.b:
-            d, B = self.m.model.bones[n].dyn, self.m.model.bones[n]
-            R = mats[n][:3, :3]
-            vel = (tips[n] - self.last[n]) / max(dt, 1e-6)
-            rd = norm(self.m.rest[n])
-            F = R.T @ ((np.asarray(wind, float) - vel) * d['drag'] * 2.2 + np.array([0, -1, 0]) * d['grav'] * 9)
-            tq = np.cross(rd, F)
-            acc = tq - self.o[n] * d['stiff'] * .55
-            self.v[n] = (self.v[n] + acc * dt * .55) * d['damp'] ** dt
-            o = self.o[n] + self.v[n] * dt
-            lim = np.asarray(d['limit'], float)
-            self.o[n] = np.clip(o, -lim, lim)
-        self.last = tips
+    def _wind(self, t):
+        a = t * .004 + math.sin(t * .0017) * 1.3
+        g = .10 + .07 * math.sin(t * .11) + .05 * math.sin(t * .29) + .2 * max(0, math.sin(t * .021)) ** 6
+        s = g * self.breeze
+        return np.array([math.cos(a) * s, math.sin(t * .17) * s * .15, math.sin(a) * s])
+
+    def step(self, pose_fn, t, move=(0, 0, 0)):
+        """時刻 t(tick) まで進め、揺れを足した姿勢を返す。pose_fn(t)→姿勢、move=体の進む速さ(px/tick, モデル座標。前進は -Z)"""
+        move = np.asarray(move, float)
+        if self.time is None:
+            self._sub(pose_fn(t), move * t, t, True)
+            self.time = t
+        while self.time + self.STEP <= t + 1e-6:
+            self.time += self.STEP
+            self._sub(pose_fn(self.time), move * self.time, self.time, False)
+        pose = {k: dict(v) for k, v in pose_fn(t).items()}
+        from .mathx import to_euler
+        for n in self.sim:
+            if n in self.delta:
+                bind = self.m.model.bones[n].rot
+                cur = euler(bind + np.asarray(pose.get(n, {}).get('rot', (0, 0, 0)), float)) @ self.delta[n]
+                pose.setdefault(n, {})['rot'] = to_euler(cur) - bind
         return pose
 
+    def _sub(self, pose, origin, time, reset):
+        mo = self.m.model
+        mats = skeleton(self.m.bones, pose)
+        wind = self._wind(time)
+        cap = []
+        for c in mo.colliders:
+            M = mats[c['bone']]
+            cap.append((c['bone'], M[:3, :3] @ c['a'] + M[:3, 3] + origin, M[:3, :3] @ c['b'] + M[:3, 3] + origin, c['r']))
+        h2, S = self.STEP ** 2 * self.K, self.STEP
+        for n in self.sim:
+            b = mo.bones[n]
+            par = b.parent
+            if par in self.spr:
+                P, Q = self.piv[par], self.spr[par]
+            else:
+                M = mats[par]
+                P, Q = M[:3, :3] @ mo.bones[par].pivot + M[:3, 3] + origin, M[:3, :3]
+            q0 = pose.get(n, {})
+            p = P + Q @ (b.pivot - mo.bones[par].pivot + np.asarray(q0.get('pos', (0, 0, 0)), float))
+            q = Q @ euler(b.rot + np.asarray(q0.get('rot', (0, 0, 0)), float))
+            tv = self.tail_v[n]
+            ln = np.linalg.norm(tv)
+            tl = tv / ln
+            tr = q @ tl
+            d = b.dyn
+            if not d:
+                self.spr[n], self.piv[n] = q, p
+                continue
+            if reset or n not in self.tail:
+                self.tail[n] = p + tr * ln
+                self.prev[n] = self.tail[n].copy()
+                self.spr[n], self.delta[n] = q, np.eye(3)
+            else:
+                rot = q @ self.rest_q[n].T
+                f = 1 - d['drag']
+                for a in (self.tail, self.prev):
+                    a[n] = a[n] + (p + rot @ (a[n] - self.piv[n]) - a[n]) * f
+                x = self.tail[n] - p
+                u = (self.tail[n] - self.prev[n]) * d['damp'] ** S
+                self.prev[n] = self.tail[n].copy()
+                g = np.array([0, -1.0, 0]) - q @ self.down[n]
+                x = x + u + (tr * ln - x) * max(d['stiff'], .01) * h2 + g * d['grav'] * h2 * ln + wind * h2 * ln * d.get('wind', 1)
+                for (bn, A, B, r) in cap:
+                    if bn == n:
+                        continue
+                    ab = B - A
+                    l2 = ab @ ab
+                    w = 0 if l2 < 1e-9 else np.clip((x + p - A) @ ab / l2, 0, 1)
+                    c = x + p - A - ab * w
+                    ds = np.linalg.norm(c)
+                    if 1e-6 < ds < r:
+                        x = x + c * ((r - ds) / ds)
+                x = norm(x) if np.linalg.norm(x) > 1e-6 else tr
+                v = _qmul_align(tl, q.T @ x)
+                lim = np.radians(d['limit'])
+                k = lim * .7
+                a = np.abs(v)
+                ov = np.maximum(0, (a - k) / np.maximum(lim - k, 1e-9))
+                v = np.where(a <= k, v, np.sign(v) * (k + (lim - k) * ov / (1 + ov)))
+                self.delta[n] = _rodrigues(v)
+                self.spr[n] = q @ self.delta[n]
+                self.tail[n] = p + self.spr[n] @ tl * ln
+            self.rest_q[n], self.piv[n] = q, p
 
-def _frames(model, clip, times, dyn=True, wind=(0, 0, 0), fps=20):
+
+def _frames(model, clip, times, dyn=True, move=(0, 0, 0)):
     from . import anim
     me = model if isinstance(model, Mesh) else Mesh(model)
-    d = Dyn(me) if dyn else None
-    res, L = [], clip['length'] if isinstance(clip, dict) else clip.length
     js = clip if isinstance(clip, dict) else clip.to_json()
-    loop = js.get('loop') == 'loop'
+    L, loop = js['length'], js.get('loop') == 'loop'
+    d = Dyn(me) if dyn and any(b.dyn for b in me.model.bones.values()) else None
+    memo = {}
+
+    def at(t):
+        k = round(t % L if loop and L else max(0.0, min(t, L)), 4)
+        if k not in memo:
+            memo[k] = anim.pose_at(js, k)
+        return memo[k]
+    warm = math.ceil(24 / L) * L if loop and L else 12
     if d:
-        for i in range(int(L) * 2 if loop else 14):       # 助走させて揺れを落ち着かせる
-            d.step(anim.pose_at(js, (i % max(L, 1)) if loop else 0), 1.0, wind)
-    t0 = 0.0
-    for t in times:
-        if d:
-            n = max(1, int(math.ceil((t - t0) * 1.0 - 1e-6)))
-            for i in range(n):
-                q = t0 + (t - t0) * (i + 1) / n
-                p = d.step(anim.pose_at(js, q), max((t - t0) / n, 1e-3) if t > t0 else 1e-3, wind)
-        else:
-            p = anim.pose_at(js, t)
-        t0 = t
-        res.append(p)
-    return me, res, js
+        for i in range(int(warm)):
+            d.step(at, i - warm, move)
+    return me, [d.step(at, t, move) if d else at(t) for t in times], js
 
 
-def clip_sheet(model, clip, path, frames=10, yaws=(20, 90), size=(230, 300), dist=78, target=(0, 15, 0), times=None, wind=(0, 0, 0), pitch=6, dyn=True, cols=None, fov=34):
+def clip_sheet(model, clip, path, frames=10, yaws=(20, 90), size=(230, 300), dist=78, target=(0, 15, 0), times=None, move=(0, 0, 0), pitch=6, dyn=True, cols=None, fov=34):
     L = clip['length'] if isinstance(clip, dict) else clip.length
     loop = (clip if isinstance(clip, dict) else clip.to_json()).get('loop') == 'loop'
     times = times if times is not None else [L * i / (frames if loop else frames - 1) for i in range(frames)]
-    me, ps, js = _frames(model, clip, times, dyn, wind)
+    me, ps, js = _frames(model, clip, times, dyn, move)
     ims = []
     for y in yaws:
         for t, p in zip(times, ps):
@@ -278,7 +370,7 @@ def clip_sheet(model, clip, path, frames=10, yaws=(20, 90), size=(230, 300), dis
     return grid(ims, cols or len(times), path)
 
 
-def clip_gif(model, clip, path, yaw=60, size=(360, 420), dist=78, target=(0, 15, 0), fps=20, speed=1.0, wind=(0, 0, 0), pitch=6, loops=2, spin=0):
+def clip_gif(model, clip, path, yaw=60, size=(360, 420), dist=78, target=(0, 15, 0), fps=20, speed=1.0, move=(0, 0, 0), pitch=6, loops=2, spin=0):
     """path が .mp4 なら ffmpeg で書く。"""
     L = clip['length'] if isinstance(clip, dict) else clip.length
     js = clip if isinstance(clip, dict) else clip.to_json()
@@ -286,7 +378,7 @@ def clip_gif(model, clip, path, yaw=60, size=(360, 420), dist=78, target=(0, 15,
     times = [L * i / n for i in range(n)]
     if js.get('loop') != 'loop':
         times += [L] * int(fps * .4)
-    me, ps, _ = _frames(model, js, times, True, wind)
+    me, ps, _ = _frames(model, js, times, True, move)
     ims = [render([(me, p)], Cam(yaw + spin * i / len(ps), pitch, dist, target, 34), size) for i, p in enumerate(ps)]
     if path.endswith('.mp4'):
         p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-r', str(fps), '-i', '-',

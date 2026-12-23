@@ -37,11 +37,11 @@ class BodyMixin:
         self.ax = x
         m['arm_r'].box((x - a, 18, -a), (x + a, 24, a), skin(skin_r, muscle=.7), name='upperarm')
         m['forearm_r'].box((x - a + .1, 14.9, -a + .1), (x + a - .1, 18.05, a - .1), skin(skin_r, muscle=.5), name='forearm')
-        m['forearm_r'].box((x - a + .3, 17.9, -a + .3), (x + a - .3, 19.7, a - .3), sk, name='elbow')
+        m['forearm_r'].box((x - a + .3, 17.9, -a + .3), (x + a - .3, 19.45, a - .3), sk, name='elbow')
         g = d['leg'] / 2
         m['leg_r'].box((1.95 - g, 5.8, -g), (1.95 + g, 12.2, g), sk, name='thigh')
         m['shin_r'].taper((1.95 - g + .12, .9, -g + .12), (1.95 + g - .12, 6.05, g - .12), sk, bottom=(.78, .78), name='shin')
-        m['shin_r'].box((1.95 - g + .3, 5.9, -g + .3), (1.95 + g - .3, 7.6, g - .3), sk, name='knee')
+        m['shin_r'].box((1.95 - g + .3, 5.9, -g + .3), (1.95 + g - .3, 7.25, g - .3), sk, name='knee')
         self.foot_bone()
         self.hand(gloves or sk)
         return self
@@ -52,21 +52,20 @@ class BodyMixin:
         return self.m['foot_r']
 
     def hand(self, mat, nail=None):
-        """指のある手。指の骨は <指>_r（付け根）と <指>2_r（先）。束縛角は自然に緩めた形。"""
+        """指のある手。指の骨は <指>_1_r（付け根）と <指>_2_r（先）。束縛角は伸ばした形で、曲げは hands.json の形をそのまま足す。"""
         m, h = self.m, self.m['hand_r']
         x = self.ax
         h.pivot = V(6, 15, 0)
         h.box((x - .78, 13.0, -1.46), (x + .78, 15.35, 1.46), mat, name='palm')
-        bend = {'index': (14, 20), 'middle': (18, 24), 'ring': (22, 26), 'pinky': (26, 28)}
         for n, z, y, (l1, l2), w in FINGERS:
-            b = m.bone(f'{n}_r', 'hand_r', (x - .05, y, z), (0, 0, -bend[n][0]))
+            b = m.bone(f'{n}_1_r', 'hand_r', (x - .05, y, z))
             b.box((x - .05 - w / 2, y - l1, z - w / 2), (x - .05 + w / 2, y + .25, z + w / 2), mat, name=n)
-            b2 = m.bone(f'{n}2_r', f'{n}_r', (x - .05, y - l1, z), (0, 0, -bend[n][1]))
+            b2 = m.bone(f'{n}_2_r', f'{n}_1_r', (x - .05, y - l1, z))
             q = w / 2 - .04
             b2.box((x - .05 - q, y - l1 - l2, z - q), (x - .05 + q, y - l1 + .2, z + q), mat, name=n + '2')
-        b = m.bone('thumb_r', 'hand_r', (x - .25, 14.35, -1.15), (34, 0, -8))
+        b = m.bone('thumb_1_r', 'hand_r', (x - .25, 14.35, -1.15), (34, 0, -8))
         b.box((x - .62, 13.15, -1.5), (x + .12, 14.6, -.78), mat, name='thumb')
-        b2 = m.bone('thumb2_r', 'thumb_r', (x - .25, 13.2, -1.14), (-14, 0, -6))
+        b2 = m.bone('thumb_2_r', 'thumb_1_r', (x - .25, 13.2, -1.14), (-14, 0, -6))
         b2.box((x - .57, 12.25, -1.46), (x + .07, 13.35, -.82), mat, name='thumb2')
         return self
 

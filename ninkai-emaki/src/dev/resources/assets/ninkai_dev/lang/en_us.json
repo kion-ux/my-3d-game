@@ -1,0 +1,23 @@
+{
+ "mode.ninkai_dev.slot1": "Great Breakthrough",
+ "mode.ninkai_dev.slot2": "Sickle Weasel Dance",
+ "mode.ninkai_dev.slot3": "Sky Runner",
+ "mode.ninkai_dev.slot1.primary": "Swing",
+ "mode.ninkai_dev.slot1.secondary": "Hold to charge",
+ "mode.ninkai_dev.slot1.special": "Ride",
+ "ninkai_dev.area.sub": "The fire shinobi's hidden village, watched over by a thousand lanterns",
+ "ninkai_dev.mission1": "Crush the Black Rope camp",
+ "ninkai_dev.mission1.goal": "Defeat the lookouts",
+ "ninkai_dev.mission2": "A delivery for the master",
+ "ninkai_dev.mission2.goal": "Meet Sara Kazahaya in Hayate",
+ "ninkai_dev.mission3": "Gather herbs",
+ "ninkai_dev.mission3.goal": "Report back to the office",
+ "ninkai_dev.enemy": "Black Rope Adept",
+ "entity.ninkai.dev_boss": "Shakkaku, the Red Oni",
+ "effect.ninkai.wet": "Soaked",
+ "effect.ninkai.paralysis": "Paralysis",
+ "effect.ninkai.bleed": "Bleeding",
+ "effect.ninkai.sealed": "Sealed",
+ "effect.ninkai.chill": "Chilled",
+ "effect.ninkai.scorch": "Burned"
+}

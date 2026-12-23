@@ -1,0 +1,187 @@
+package dev.kiso.ninkai.client.hud;
+
+import static dev.kiso.ninkai.client.hud.Hud.art;
+import static dev.kiso.ninkai.client.hud.Hud.dt;
+import static dev.kiso.ninkai.client.hud.Hud.ink;
+
+import dev.kiso.ninkai.client.core.CastFeedback;
+import dev.kiso.ninkai.client.gui.kit.Ink;
+import dev.kiso.ninkai.client.gui.kit.InkFont;
+import dev.kiso.ninkai.client.gui.kit.Kit;
+import dev.kiso.ninkai.client.gui.kit.KitDraw;
+import dev.kiso.ninkai.client.gui.kit.Motion;
+import dev.kiso.ninkai.client.gui.kit.Sprite;
+import dev.kiso.ninkai.client.gui.kit.UiSounds;
+import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.JutsuRank;
+import dev.kiso.ninkai.jutsu.School;
+import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+/** 画面中央上の大きな筆文字: 発動した術の名と、里に入った時の題字。 */
+final class TitlePart {
+    // 術名
+    @Nullable private static Jutsu jutsu;
+    private static String name = "";
+    @Nullable private static String user, yomi;
+    private static float age = 99F, hold;
+    private static long seen;
+    @Nullable private static Jutsu lastShown;
+    private static float sinceShown = 99F;
+
+    // 題字
+    @Nullable private static NinkaiHud.Area area;
+    private static String areaName = "", areaSub = "";
+    private static float areaAge;
+
+    private static final Ink.GlyphMotion WRITE = (i, n, g) -> {
+        float t = Motion.clamp((age - i * stepOf(n)) / 0.16F), e = Motion.outCubic(t);
+        g.reveal = HudConfig.calm() ? 1F : e;
+        g.alpha = Motion.clamp(t * 3F);
+        g.scale = HudConfig.calm() ? 1F : 1.38F - 0.38F * e;
+        g.rot = HudConfig.calm() ? 0F : (1F - e) * -7F;
+        g.dx = (1F - e) * 6F;
+    };
+    private static final Ink.GlyphMotion AREA_WRITE = (i, n, g) -> {
+        float t = Motion.clamp((areaAge - 0.25F - i * 0.22F) / 0.42F), e = Motion.smooth(t);
+        g.reveal = HudConfig.calm() ? 1F : e;
+        g.alpha = Motion.clamp(t * 4F);
+        g.scale = 1.10F - 0.10F * Motion.outCubic(t);
+    };
+
+    private TitlePart() {}
+
+    private static float stepOf(int n) {
+        return Math.min(0.055F, 0.30F / Math.max(1, n));
+    }
+
+    static void call(Jutsu j, String text, @Nullable Component by) {
+        // 連射する小技で画面を埋めない: 同じ下位の術は、間が空いた時だけ名を出す
+        boolean small = j.rank().ordinal() <= JutsuRank.D.ordinal();
+        if (by == null && small && j == lastShown && sinceShown < 5F && text.equals(name)) {
+            sinceShown = 0F;
+            return;
+        }
+        jutsu = lastShown = j;
+        name = text;
+        user = by == null ? null : by.getString();
+        HudText.View v = HudText.view(j);
+        yomi = text.equals(v.name) ? v.yomi : null;
+        age = sinceShown = 0F;
+        hold = small ? 0.85F : j.rank().ordinal() >= JutsuRank.A.ordinal() ? 1.75F : 1.2F;
+    }
+
+    static void render(GuiGraphics g) {
+        CastFeedback.LastCast c = CastFeedback.lastCast();
+        sinceShown += dt;
+        if (c != null && c.at() != seen) {
+            seen = c.at();
+            if (c.age() < 1000 && HudConfig.CALLOUT.get()) call(c.jutsu(), c.title().getString(), null);
+        }
+        Hud.on(g);
+        if (jutsu != null) {
+            age += dt;
+            if (age > hold + 0.35F) jutsu = null;
+            else callout();
+        }
+        if (area == null && !NinkaiHud.AREAS.isEmpty() && jutsu == null) {
+            area = NinkaiHud.AREAS.peek();
+            areaName = area.name().getString();
+            areaSub = area.subtitle() == null ? "" : area.subtitle().getString();
+            areaAge = 0F;
+            UiSounds.AREA.play();
+        }
+        if (area != null) {
+            areaAge += dt;
+            if (areaAge > 5.4F) {
+                area = null;
+                NinkaiHud.AREAS.poll();
+            } else {
+                area();
+            }
+        }
+        ink.flush();
+    }
+
+    private static void callout() {
+        School s = jutsu.school();
+        JutsuRank r = jutsu.rank();
+        float k = HudConfig.CALLOUT_SCALE.get().floatValue() * Math.min(1F, Hud.w / 440F + 0.15F);
+        float want = (switch (r) {
+            case E, D -> 25F;
+            case C -> 28F;
+            case B -> 32F;
+            case A -> 39F;
+            case S -> 48F;
+        }) * k;
+        boolean grand = r.ordinal() >= JutsuRank.A.ordinal(), calm = HudConfig.calm();
+        // 上の段（系統の列・ボスの体力）を避け、照準の上に収まる高さ
+        float top = Math.max(Math.max(Hud.headerRowBottom, Hud.bossBottom) + 6F, Hud.h * 0.13F);
+        float size = ink.fit(InkFont.FUDE, name, want, Hud.w * 0.62F);
+        float w = ink.width(InkFont.FUDE, name, size), cx = Hud.w / 2F;
+        float cy = Math.max(top + size * 0.62F, Hud.h * 0.235F);
+        // 左上の詳細と横に重なるなら、右へ寄せる
+        if (Hud.headerBottom > cy - size * 0.6F) cx = Math.max(cx, Math.min(Hud.w - w / 2F - 14F, Hud.infoRight + w / 2F + size * 0.9F));
+        float out = Motion.span(age, hold, hold + 0.35F), a = (1F - out) * HudConfig.opacity();
+        float in = Motion.outCubic(age / 0.22F);
+        int main = Kit.rgb(s.main), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark), 0.45F);
+        float drift = calm ? 0F : age * 1.6F;
+        ink.alpha(a);
+        float sw = w * 1.18F + size * 2.4F, sh = size * 2.5F;
+        // 墨が飛び、その上に系統色の一刷け
+        if (grand) ink.reveal(0F, calm ? 1F : in, 40).center(art.splashWide, cx + drift, cy + size * 0.05F, sw * (0.86F + 0.14F * in), sh * 1.12F, Kit.alpha(dark, 0.86F));
+        ink.reveal(0F, calm ? 1F : in, 26).center(art.fat, cx + drift * 0.5F, cy + size * 0.06F, sw * 0.90F, size * (grand ? 1.45F : 1.30F), Kit.alpha(dark, grand ? 0.80F : 0.86F));
+        ink.reveal(0F, calm ? 1F : Motion.outCubic((age - 0.08F) / 0.3F), 20).center(art.line, cx + size * 0.2F, cy + size * 0.60F, w + size * 1.2F, size * 0.17F, Kit.alpha(main, 0.95F));
+        if (grand && !calm) {
+            float q = Motion.outCubic((age - 0.05F) / 0.55F);
+            for (int i = 0; i < 9; i++) {
+                float ang = i * 2.39996F + r.ordinal(), dist = (0.35F + 0.65F * ((i * 7) % 9) / 9F) * q;
+                float fx = cx + (float) Math.cos(ang) * (w * 0.55F + size) * dist, fy = cy + (float) Math.sin(ang) * size * 1.1F * dist;
+                ink.center(art.blot, fx, fy, size * (0.13F + 0.012F * i), size * (0.13F + 0.012F * i), Kit.alpha(i % 3 == 0 ? main : dark, 0.9F * (1F - q * 0.35F)));
+            }
+        }
+        // 系統の印
+        float is = size * 0.78F, ix = cx - w / 2F - is * 0.80F;
+        float st = calm ? 1F : Motion.stamp((age - 0.16F) / 0.2F);
+        if (age > 0.12F || calm) {
+            ink.center(Kit.frame(s), ix, cy, is * 1.35F * st, is * 1.35F * st, main);
+            ink.center(art.disc, ix, cy, is * 0.96F * st, is * 0.96F * st, Kit.alpha(Kit.mix(0xFF16141A, Kit.rgb(s.dark), 0.5F), 1F));
+            ink.center(Kit.school(s), ix, cy, is * 0.66F * st, is * 0.66F * st, Kit.mix(main, Kit.rgb(s.bright), 0.3F));
+        }
+        ink.outline(Kit.alpha(0xFF0C0A10, 0.9F), Math.max(0.7F, size * 0.045F));
+        ink.glyphs(InkFont.FUDE, name, cx - w / 2F, cy, size, Kit.WASHI, WRITE);
+        ink.outline(Kit.alpha(0xFF0C0A10, 0.8F), 0.6F);
+        float sub = Math.max(6.5F, size * 0.21F), sa = Motion.span(age, 0.2F, 0.4F);
+        if (user != null) ink.textCenter(InkFont.MIDASHI, user, cx, cy - size * 0.66F, sub * 1.1F, Kit.alpha(Kit.SHU_BRIGHT, sa));
+        else if (yomi != null) ink.textCenter(InkFont.MIDASHI, yomi, cx, cy - size * 0.66F, sub, Kit.alpha(Kit.WASHI, 0.85F * sa));
+        ink.flush();
+        if (age > 0.2F) KitDraw.rank(ink, r, cx + w / 2F + size * 0.52F, cy + size * 0.12F, size * 0.62F * (calm ? 1F : Motion.stamp((age - 0.24F) / 0.2F)), Motion.span(age, 0.24F, 0.3F));
+        ink.flush();
+        ink.plain();
+    }
+
+    private static void area() {
+        float in = Motion.outCubic(areaAge / 0.7F), out = Motion.span(areaAge, 4.4F, 5.4F), a = (1F - Motion.smooth(out)) * HudConfig.opacity();
+        float size = ink.fit(InkFont.FUDE, areaName, Math.min(54F, Hud.h * 0.17F) * HudConfig.CALLOUT_SCALE.get().floatValue(), Hud.w * 0.6F);
+        float w = ink.width(InkFont.FUDE, areaName, size), cx = Hud.w / 2F, cy = Math.max(Hud.h * 0.31F, Math.max(Hud.headerRowBottom, Hud.bossBottom) + size * 0.95F);
+        int c = area.argb();
+        ink.alpha(a);
+        ink.reveal(0F, in, 40).center(art.panelSoft, cx, cy + size * 0.12F, w + size * 4.6F, size * 2.7F, Kit.alpha(Kit.SUMI, 0.60F));
+        Sprite crest = area.crest() == null ? art.enso : Kit.sprite("crest_" + area.crest());
+        // 後ろに大きく紋、手前に題字
+        float cs = size * 2.35F, turn = HudConfig.calm() ? 0F : (1F - in) * -14F;
+        ink.reveal(0F, in, 30).rotated(crest, cx, cy, cs, cs, turn, Kit.alpha(Kit.mix(c, 0xFF000000, 0.12F), 0.78F));
+        float line = Motion.outCubic((areaAge - 0.5F) / 0.8F);
+        KitDraw.divider(ink, cx, cy + size * 0.74F, w + size * 2.2F, Kit.alpha(Kit.WASHI, 0.9F), line);
+        ink.outline(Kit.alpha(0xFF0C0A10, 0.92F), Math.max(0.9F, size * 0.04F));
+        ink.glyphs(InkFont.FUDE, areaName, cx - w / 2F, cy, size, Kit.WASHI, AREA_WRITE);
+        if (!areaSub.isEmpty()) {
+            float ss = ink.fit(InkFont.MIDASHI, areaSub, Math.max(9F, size * 0.2F), Hud.w * 0.7F);
+            ink.outline(Kit.alpha(0xFF0C0A10, 0.85F), 0.6F);
+            ink.textCenter(InkFont.MIDASHI, areaSub, cx, cy + size * 1.0F, ss, Kit.alpha(Kit.WASHI, Motion.span(areaAge, 0.9F, 1.5F)));
+        }
+        ink.flush();
+        ink.plain();
+    }
+}

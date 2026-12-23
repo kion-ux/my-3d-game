@@ -45,6 +45,20 @@ final class HudText {
         return s;
     }
 
+    private static String fmtKey = "", fmtText = "";
+    private static int fmtArg;
+
+    /** 数字1つ入りの文言。直前と同じなら作り直さない */
+    static String format(String key, int arg) {
+        check();
+        if (arg != fmtArg || !key.equals(fmtKey)) {
+            fmtKey = key;
+            fmtArg = arg;
+            fmtText = I18n.get(key, arg);
+        }
+        return fmtText;
+    }
+
     /** 文言があればそれ、無ければ null */
     @Nullable
     static String orNull(String key) {

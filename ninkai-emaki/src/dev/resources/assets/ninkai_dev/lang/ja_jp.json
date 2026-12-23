@@ -1,0 +1,23 @@
+{
+ "mode.ninkai_dev.slot1": "大突破",
+ "mode.ninkai_dev.slot2": "鎌鼬の舞",
+ "mode.ninkai_dev.slot3": "天翔け",
+ "mode.ninkai_dev.slot1.primary": "煽ぐ",
+ "mode.ninkai_dev.slot1.secondary": "構えて溜める",
+ "mode.ninkai_dev.slot1.special": "飛び乗る",
+ "ninkai_dev.area.sub": "千の灯籠に守られた、火の忍の隠れ里",
+ "ninkai_dev.mission1": "黒縄の野営を潰せ",
+ "ninkai_dev.mission1.goal": "見張りを倒す",
+ "ninkai_dev.mission2": "師匠への届け物",
+ "ninkai_dev.mission2.goal": "颯ノ里の風早 沙羅に会う",
+ "ninkai_dev.mission3": "薬草集め",
+ "ninkai_dev.mission3.goal": "任務所へ戻って報告",
+ "ninkai_dev.enemy": "黒縄の術者",
+ "entity.ninkai.dev_boss": "赤鬼・灼角",
+ "effect.ninkai.wet": "濡れ",
+ "effect.ninkai.paralysis": "痺れ",
+ "effect.ninkai.bleed": "出血",
+ "effect.ninkai.sealed": "封術",
+ "effect.ninkai.chill": "凍え",
+ "effect.ninkai.scorch": "熱傷"
+}

@@ -35,6 +35,10 @@ final class Hud {
     static float headerRight, headerRowBottom, headerBottom, infoRight;
     /** ボスの体力が並ぶ下端（0=無し）と、バニラの効果アイコンの列数 */
     static float bossBottom;
+    /** 右上の効果アイコンの下端（0=無し） */
+    static float effectBottom;
+    /** 照準の下に積む部品の、次の位置（中心からの距離） */
+    static float below;
     private static long last;
     private static double clock;
 
@@ -58,6 +62,7 @@ final class Hud {
         status = NinjaStatus.of(player);
         cast = CastState.of(player);
         art = KitSprites.get();
+        below = 20F;
         boolean on = status.ninjaMode && HudConfig.ENABLED.get() && MC.gameMode != null && MC.gameMode.getPlayerMode() != GameType.SPECTATOR;
         mode = dev.kiso.ninkai.client.gui.kit.Motion.toward(mode, on ? 1F : 0F, dt * 5F);
         return true;

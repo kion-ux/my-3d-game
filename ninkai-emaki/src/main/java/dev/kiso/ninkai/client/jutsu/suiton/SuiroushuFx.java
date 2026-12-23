@@ -36,7 +36,7 @@ final class SuiroushuFx {
     }
 
     private static final class Orb extends BodyFx<JutsuZone> {
-        private final FxStyle water = Mizu.body(1.3F, 0.9F, 0.010F, -0.016F).alpha(0.13F).heat(1.25F).soft(0.3F), rim = Mizu.lines(3, 1.4F, 0.016F, -0.02F).calm(0.45F).heat(0.60F).fresnel(1, 0.46F).soft(0.2F), film = Mizu.lines(2, 1.6F, -0.014F, 0.012F).heat(1.4F).erode(0.80F).alpha(0.80F).soft(0.2F);
+        private final FxStyle water = Mizu.body(1.0F, 0.45F, 0.010F, -0.016F).alpha(0.13F).heat(1.25F).soft(0.3F), rim = Mizu.lines(2, 0.5F, 0.016F, -0.02F).calm(0.45F).heat(0.60F).fresnel(1, 0.46F).soft(0.2F), film = Mizu.lines(1, 0.34F, -0.014F, 0.006F).heat(1.35F).erode(0.56F).alpha(0.85F).soft(0.2F);
         private final FxStyle lip = Mizu.claws(8, 0.02F), stream = Mizu.lines(2.2F, 0.75F, -0.055F, 0).heat(1.22F).edge(0.12F, 0.06F), spray = Mizu.claws(9, -0.045F).edge(0.10F, 0);
         private final FxStyle rope = Mizu.lines(3.2F, 1, -0.14F, 0.02F).heat(1.2F), hose = Mizu.body(3, 1, -0.10F, 0).alpha(0.40F), glint = Mizu.glint();
         private static final String[] HANDS = {"hand_r", "hand_l"};

@@ -164,7 +164,7 @@ def suyari():
         body = 1 - smooth(d, -.012, .004)
         deep = np.clip(-d / .09, 0, 1)
         r = .90 - .30 * smooth(y, .25, .95) - .12 * deep + .10 * (n - .5)
-        r = np.where((d > -.024) & (d < -.010), .30, r)   # 縁の細い墨
+        r = np.where((d > -.024) & (d < -.008), .10, r)   # 縁の細い墨
         r = np.where((d > -.044) & (d <= -.024), .98, r)  # その内側の胡粉
         a = body * (.80 + .20 * (1 - deep)) * (.86 + .14 * n)
         end = np.clip(np.minimum(x, 3 - x) / 1.2, 0, 1)

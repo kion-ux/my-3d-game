@@ -59,7 +59,7 @@ final class Kiri {
         if (want > 0) sight = Mth.lerp(0.2F, sight, wantSight);
         if (now > 0.02F && ink == null) ink = FxScreen.mode(FxScreen.Grade.SUMIE, 1, -1, 6);
         if (ink != null) {
-            ink.power = 0.42F * now;
+            ink.power = 0.34F * now;
             if (now <= 0.02F) {
                 ink.end();
                 ink = null;
@@ -86,8 +86,8 @@ final class Kiri {
         if (k <= 0.001F) return;
         var level = Minecraft.getInstance().level;
         float day = level == null ? 1 : 0.16F + 0.84F * Mth.clamp(Mth.cos(level.getTimeOfDay((float) e.getPartialTick()) * Mth.TWO_PI) * 2 + 0.5F, 0, 1);
-        e.setRed(Mth.lerp(k, e.getRed(), 0.80F * day));
-        e.setGreen(Mth.lerp(k, e.getGreen(), 0.85F * day));
-        e.setBlue(Mth.lerp(k, e.getBlue(), 0.86F * day + 0.02F));
+        e.setRed(Mth.lerp(k, e.getRed(), 0.64F * day));
+        e.setGreen(Mth.lerp(k, e.getGreen(), 0.71F * day));
+        e.setBlue(Mth.lerp(k, e.getBlue(), 0.75F * day + 0.02F));
     }
 }

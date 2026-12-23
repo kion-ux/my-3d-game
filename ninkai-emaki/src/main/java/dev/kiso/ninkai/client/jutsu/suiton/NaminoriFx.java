@@ -137,7 +137,7 @@ final class NaminoriFx {
             float k = Mth.clamp(Mth.lerp(partial, speedO, speed) / 0.5F, 0, 1.4F), tilt = Mth.lerp(partial, leanO, lean), base = (float) (floorY(at) - at.y);
             // 高く跳んだ時は、波が足元に千切れて付いてくる
             float body = Math.min(-base, 2.3F) * rise, low = -Math.min(-base, 2.3F);
-            float reach = (0.72F + 0.30F * k) * (fp ? 1.55F : 1) + 1.1F * fall, curl = (0.45F + 0.75F * k) * (fp ? 1.7F : 1), long_ = 0.62F + 0.42F * k;
+            float reach = (0.72F + 0.30F * k) * (fp ? 1.55F : 1) + 1.1F * fall, curl = (0.55F + 0.80F * k) * (fp ? 1.15F : 1), long_ = 0.62F + 0.42F * k;
             boolean afloat = -base < 2.6F;
             FxDraw.Cloth skin = (u, v, o) -> {
                 float x = (v - 0.5F) * 2;
@@ -151,11 +151,11 @@ final class NaminoriFx {
             // 波頭: 前縁に沿って泡の爪が立ち、前へ倒れ込む。二枚重ねて奥行きを出す
             for (int i = 1; i >= 0; i--) {
                 int g = i;
-                float tall = (0.55F + 0.50F * k) * (i == 0 ? 1 : 0.8F) * (fp ? 0.85F : 1) * rise * (1 - 0.75F * fall);
+                float tall = (0.72F + 0.58F * k) * (i == 0 ? 1 : 0.8F) * (fp ? 0.62F : 1) * rise * (1 - 0.75F * fall);
                 d.at(at).cloth((i == 0 ? crest : crest2).erode(er), 30, 6, (u, v, o) -> {
                     float x = (u - 0.5F) * 2;
                     section(o, at, fwd, side, 0.56F - 0.05F * g, x, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
-                    float w = tall * (1 - 0.35F * x * x) * (0.88F + 0.12F * Mth.sin(u * 23 + a * 0.3F + g * 2)), out = w * (0.16F * v + 0.88F * v * v), up = w * (1.10F * v - 0.72F * v * v) - 0.05F;
+                    float w = tall * (1 - 0.35F * x * x) * (0.88F + 0.12F * Mth.sin(u * 23 + a * 0.3F + g * 2)), out = w * (0.16F * v + 0.88F * v * v), up = w * (1.45F * v - 0.92F * v * v) - 0.05F;
                     o.x += (float) (fwd.x * out + side.x * x * w * 0.25F * v);
                     o.y += up;
                     o.z += (float) (fwd.z * out + side.z * x * w * 0.25F * v);
@@ -189,8 +189,8 @@ final class NaminoriFx {
             if (y > 1) y = 1 + (y - 1) * curl;
             // 翼のように両端が後ろへ流れ、低くなる
             z -= wing * (0.75F + 0.25F * reach) * Mth.clamp(u * 1.6F, 0, 1);
-            float wide = Mth.lerp(CoreCurve.smooth(u * 1.8F), 0.75F, 1.65F) * (1 + 0.6F * fall) * (fp ? 1.25F : 1), swell = 0.05F * Mth.sin(z * 2.1F - a * 0.45F) + 0.03F * Mth.sin(x * 4 + a * 0.3F);
-            float high = body * (1 - 0.88F * fall) * (y * (1 - 0.72F * wing * ax) + swell * Math.min(1, y * 2)) + tilt * x * wide * 0.55F * y;
+            float wide = Mth.lerp(CoreCurve.out(u * 1.7F), 0.06F, 1.65F) * (1 + 0.6F * fall) * (fp ? 1.25F : 1), swell = 0.05F * Mth.sin(z * 2.1F - a * 0.45F) + 0.03F * Mth.sin(x * 4 + a * 0.3F);
+            float high = body * (1 - 0.88F * fall) * (y * (1 - 0.97F * wing * ax) + swell * Math.min(1, y * 2)) + tilt * x * wide * 0.55F * y;
             double wx = fwd.x * z + side.x * x * wide, wz = fwd.z * z + side.z * x * wide;
             double g = afloat ? Mth.clamp(ground.height(at.x + wx, at.z + wz) - at.y, low - 1.2, low + 1.4) : low;
             o.set((float) wx, (float) Mth.lerp(Mth.clamp(y, 0, 1), g, low) + high + 0.02F, (float) wz);

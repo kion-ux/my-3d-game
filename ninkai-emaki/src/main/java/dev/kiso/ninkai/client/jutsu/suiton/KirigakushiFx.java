@@ -36,7 +36,7 @@ final class KirigakushiFx {
         new Band(8.6F, 1.1F, 12.0F, 2.3F, -0.13F, 1, 60, 10), new Band(9.0F, 3.4F, 11.0F, 2.0F, 0.11F, 2, 250, 14), new Band(8.8F, 0.6F, 11.0F, 2.2F, -0.12F, 0, 170, 12), new Band(9.4F, 2.4F, 10.0F, 2.0F, 0.12F, 0, 330, 13),
         new Band(12.4F, 0.9F, 16.0F, 3.0F, 0.08F, 2, 0, 14), new Band(12.8F, 3.2F, 15.0F, 2.7F, -0.07F, 0, 85, 18), new Band(12.6F, 1.6F, 16.0F, 3.0F, 0.08F, 1, 175, 15), new Band(13.0F, 4.4F, 13.0F, 2.4F, -0.07F, 2, 265, 20), new Band(12.2F, 0.4F, 15.0F, 2.8F, 0.08F, 0, 275, 16)
     };
-    private static final FxRamp KASUMI = FxRamp.stops(0F, 0x4E6472, 0.30F, 0x7E96A2, 0.60F, 0xB9C9CE, 0.85F, 0xE8EFEC, 1F, 0xFBFCF7);
+    private static final FxRamp KASUMI = FxRamp.stops(0F, 0x4E6472, 0.30F, 0x6E8A9A, 0.60F, 0xB4C7CE, 0.85F, 0xE8EFEC, 1F, 0xFBFCF7);
     /** 敵の影: 墨 */
     private static final FxRamp SUMI = FxRamp.stops(0F, 0x0A1018, 0.5F, 0x1C2A38, 1F, 0x4A6072);
 
@@ -49,7 +49,7 @@ final class KirigakushiFx {
     }
 
     private static final class Mist extends BodyFx<JutsuZone> {
-        private final FxStyle band = FxStyle.sprite("suyari").ramp(KASUMI).matte().glow(0).bloom(0).lit(0.85F).soft(0.7F).alpha(0.86F).edgeSoft(0.18F);
+        private final FxStyle band = FxStyle.sprite("suyari").ramp(KASUMI).matte().glow(0).bloom(0).lit(0.85F).soft(0.5F).alpha(0.96F).edgeSoft(0.18F);
         private FxGround ground;
 
         Mist(JutsuZone e) {
@@ -73,14 +73,14 @@ final class KirigakushiFx {
             if (e.ending()) return;
             if (who != null && e.contains(who.position().add(0, who.getBbHeight() * 0.5, 0)) && age > 5) Kiri.veil(who);
             double dx = eye.x - at.x, dz = eye.z - at.z, edge = Math.min(e.radius() - Math.sqrt(dx * dx + dz * dz), at.y + e.height() + 1 - eye.y);
-            if (edge > 0) Kiri.hold(Mth.clamp((float) edge / 2.6F, 0, 1) * Mth.clamp(age / 12F, 0, 1), mine ? 19 : 6.5F);
+            if (edge > 0) Kiri.hold(Mth.clamp((float) edge / 2.6F, 0, 1) * Mth.clamp(age / 12F, 0, 1), mine ? 24 : 6.5F);
             // 帯の間を埋める、低くゆっくりした霧。少なく大きく
             float r = e.radius();
             for (int i = 0; i < 2; i++) {
                 double a = c.rand(0, 6.28F), q = r * Math.sqrt(c.rand(0.05F, 1)), x = at.x + Math.cos(a) * q, z = at.z + Math.sin(a) * q;
                 Vec3 p = new Vec3(x, ground.height(x, z) + c.rand(0.3F, i == 0 ? 1.2F : 3.4F), z);
                 if (p.distanceToSqr(eye) < 9) continue;
-                c.emit("smoke_steam").ramp(KASUMI).matte().soft(1.2F).at(p).dir(new Vec3(-Math.sin(a), 0.03, Math.cos(a)), 20).speed(0.015F, 0.04F).drag(1).life(44, 70).size(1.7F, 2.9F).sizeCurve(Curve.of(0, 0.6F, 0.4F, 1, 1, 1.3F)).alpha(0.40F, Curve.PUFF).erode(Curve.of(0, 0.35F, 0.3F, 0, 0.6F, 0.1F, 1, 1)).rotation(-40, 40).burst(1);
+                c.emit("smoke_steam").ramp(KASUMI).matte().soft(1.2F).at(p).dir(new Vec3(-Math.sin(a), 0.03, Math.cos(a)), 20).speed(0.015F, 0.04F).drag(1).life(44, 70).size(1.7F, 2.9F).sizeCurve(Curve.of(0, 0.6F, 0.4F, 1, 1, 1.3F)).alpha(0.26F, Curve.PUFF).erode(Curve.of(0, 0.35F, 0.3F, 0, 0.6F, 0.1F, 1, 1)).rotation(-40, 40).burst(1);
             }
         }
 
@@ -97,7 +97,7 @@ final class KirigakushiFx {
                 float gone = CoreCurve.smooth(f * 1.7F - 0.05F * i / 2F), span = b.len / b.r * grow, mid = b.yaw * Mth.DEG_TO_RAD + a * b.spin * Mth.DEG_TO_RAD * 0.9F, thin = b.h * (1 - 0.55F * gone);
                 for (int k = 0; k < 2; k++) {
                     int kk = k;
-                    float r = b.r + k * 0.45F, shade = k == 0 ? 1 : 0.70F;
+                    float r = b.r + k * 0.45F, shade = k == 0 ? 1.06F : 0.62F;
                     d.at(at).cloth(band.frame(b.frame).heat(shade).erode(gone), 26, 2, (u, v, o) -> {
                         float an = mid + (u - 0.5F) * span, rr = r + 0.35F * Mth.sin(an * 3 + a * 0.03F);
                         double x = Mth.cos(an) * rr, z = Mth.sin(an) * rr, y = ground.height(at.x + x, at.z + z) - at.y + b.y + (kk == 0 ? 0 : 0.22F) + 0.16F * Mth.sin(u * 5 + a * 0.045F + b.yaw) + (1 - v) * thin - 0.35F * gone;
@@ -117,15 +117,15 @@ final class KirigakushiFx {
             if (who == null || f > 0) return;
             Entity cam = Minecraft.getInstance().getCameraEntity();
             if (age > 5 && e.contains(who.position().add(0, who.getBbHeight() * 0.5, 0)) && !FxAnchor.firstPerson(who)) {
-                ghost(d, who, partial, g -> g.ramp(KASUMI).heat(1.15F).glow(0.02F).bloom(0).fresnel(0.6F, 0.35F).alpha(cam == who ? 0.55F : 0.34F));
+                ghost(d, who, partial, g -> g.ramp(KASUMI).heat(1.15F).glow(0.02F).bloom(0).fresnel(0.6F, 0.35F).alpha(cam == who ? 0.62F : 0.38F));
             }
             if (cam == null || cam != who && !Allies.isAlly(who, cam) || !e.contains(cam.getEyePosition(partial))) return;
-            float breath = 0.46F + 0.08F * Mth.sin((age + partial) * 0.16F);
+            float breath = 0.74F + 0.10F * Mth.sin((age + partial) * 0.16F);
             int left = 14;
             for (LivingEntity t : c.level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(e.position().add(0, 3, 0), 28, 10, 28))) {
                 if (t == who || t == cam || t.isInvisible() || !e.contains(t.position().add(0, t.getBbHeight() * 0.5, 0)) || Allies.isAlly(who, t)) continue;
                 if (left-- <= 0) break;
-                ghost(d, t, partial, g -> g.ramp(SUMI).glow(0).bloom(0).fresnel(0.8F, 0.4F).alpha(breath).bias(0.05F));
+                ghost(d, t, partial, g -> g.ramp(SUMI).glow(0).bloom(0).fresnel(0.8F, 0.4F).alpha(breath).soft(0).bias(0.6F));
             }
         }
 

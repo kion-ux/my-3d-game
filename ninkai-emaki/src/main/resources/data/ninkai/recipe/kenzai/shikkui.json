@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "WWW",
+  "WDW",
+  "WWW"
+ ],
+ "key": {
+  "W": {
+   "item": "ninkai:tsuchikabe"
+  },
+  "D": {
+   "item": "minecraft:white_dye"
+  }
+ },
+ "result": {
+  "id": "ninkai:shikkui",
+  "count": 8
+ }
+}

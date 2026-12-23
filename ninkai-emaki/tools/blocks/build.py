@@ -11,9 +11,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from art.gen import Out  # noqa: E402
-from blocks import yane  # noqa: E402
+from blocks import kabe, yane  # noqa: E402
 
-FAMILIES = [('yane', '屋根', yane)]
+FAMILIES = [('kabe', '壁', kabe), ('yane', '屋根', yane)]
 
 
 def main():

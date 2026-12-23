@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:doronuri"
+ },
+ "result": {
+  "id": "ninkai:doronuri_wall",
+  "count": 1
+ }
+}

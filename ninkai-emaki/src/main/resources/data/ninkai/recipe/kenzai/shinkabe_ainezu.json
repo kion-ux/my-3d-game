@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LPL",
+  "P P",
+  "LPL"
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "P": {
+   "item": "ninkai:shikkui_ainezu"
+  }
+ },
+ "result": {
+  "id": "ninkai:shinkabe_ainezu",
+  "count": 8
+ }
+}

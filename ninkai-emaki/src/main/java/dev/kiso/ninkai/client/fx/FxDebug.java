@@ -105,6 +105,41 @@ public final class FxDebug {
         context(v).draw(Integer.parseInt(a[5]), (d, t, age) -> m.draw(d.at(v), size, s.erode(Math.max(0, t * 4 - 3))));
     }
 
+    /**
+     * serpent 種類(enja) x y z 全長 太さ tick 道(ground=地を這う8の字 / sky=昇って回って降りる / hold=その場) 色階段 [頭のクリップ] : 長い体を動かして見る
+     */
+    public static void serpent(String[] a) {
+        Vec3 v = vec(a, 1);
+        float len = Float.parseFloat(a[4]), r = Float.parseFloat(a[5]);
+        int life = Integer.parseInt(a[6]);
+        String way = a[7];
+        FxModel head = new FxModel("jutsu/" + a[0]);
+        FxRamp ramp = a[8].equals("own") ? null : ramp(a[8]);
+        FxSerpent s = switch (a[0]) {
+            case "enja" -> FxBeasts.enja(head, len, r, ramp == null ? FxBeasts.ENJA : ramp);
+            default -> throw new IllegalArgumentException(a[0]);
+        };
+        if (a.length > 9) head.play(a[9]);
+        context(v).draw(life, (d, t, age) -> s.follow(road(way, v, age * 0.42F, len, r), d.time()).dying(Math.max(0F, t * 5F - 4F)).draw(d));
+    }
+
+    /** 試し用の道。go=進んだ距離 */
+    private static Vec3 road(String way, Vec3 o, float go, float len, float r) {
+        float R = Math.max(3F, len * 0.30F);
+        switch (way) {
+            case "hold": return o.add(Math.min(0, go - len), 0, 0);
+            case "sky": {
+                float k = go / R, h = Math.min(len * 0.55F, go * 0.45F);
+                float dive = Math.max(0, go - len * 1.5F);
+                return o.add(Mth.sin(k) * R, r + h - dive * 0.7F, Mth.cos(k * 0.93F) * R);
+            }
+            default: {
+                float k = go / R * 0.8F;
+                return o.add(Mth.sin(k) * R * 1.3F, r * 0.85F, Mth.sin(k * 2F) * R * 0.62F);
+            }
+        }
+    }
+
     private static FxRamp ramp(String n) {
         return switch (n) {
             case "smoke" -> FxRamp.SMOKE;

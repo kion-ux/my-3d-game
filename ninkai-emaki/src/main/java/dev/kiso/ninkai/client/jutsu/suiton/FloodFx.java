@@ -24,7 +24,7 @@ final class FloodFx extends BodyFx<JutsuZone> implements FxSurface {
     private final double x0, z0;
     private final float[] y, patch, dist;
     private final FxStyle water = FxStyle.tile("water", "noise").uvA(0.23F, 0.23F).scrollA(0.004F, 0.0025F).uvB(0.11F, 0.13F).scrollB(-0.003F, 0.002F).warp(0.45F).calm(0.35F).ramp(Mizu.AI).heat(0.92F).glow(0).bloom(0).refract().alpha(0.46F).lit(0.45F).edgeSoft(0.22F).soft(0.05F);
-    private final FxStyle foam = FxStyle.tile("nami", "foam").uvA(0.16F, 0.30F).scrollA(0.004F, 0.001F).uvB(0.30F, 0.30F).scrollB(-0.003F, 0.004F).warp(0.5F).calm(0.45F).ramp(Mizu.AI).heat(1.42F).glow(0).bloom(0).lit(0.45F).edgeSoft(0.10F).soft(0.04F);
+    private final FxStyle foam = FxStyle.tile("nami", "foam").uvA(0.16F, 0.30F).scrollA(0.004F, 0.001F).uvB(0.30F, 0.30F).scrollB(-0.003F, 0.004F).warp(0.5F).calm(0.45F).ramp(Mizu.AI).heat(1.32F).alpha(0.8F).glow(0).bloom(0).lit(0.45F).edgeSoft(0.30F).soft(0.04F);
     private final FxStyle damp = FxStyle.glow().ramp(Mizu.NURE).glow(0).bloom(0).lit(1);
     private float r, depth, fill, a;
 
@@ -33,7 +33,7 @@ final class FloodFx extends BodyFx<JutsuZone> implements FxSurface {
         // 生まれた時の半径は育つ途中なので、いちばん広がった時の升目を先に用意する
         full = Math.max(1, e.radius()) / 0.3F;
         float real = Math.min(full, 24);
-        cell = real < 3 ? 0.3F : real < 8 ? 0.5F : 1F;
+        cell = real < 3 ? 0.2F : real < 8 ? 0.5F : 1F;
         n = Mth.clamp(Mth.ceil((real + 1) / cell) * 2 + 1, 5, 53);
         Vec3 at = e.position();
         x0 = Math.floor(at.x) + 0.5 - (n - 1) / 2 * cell;
@@ -86,7 +86,7 @@ final class FloodFx extends BodyFx<JutsuZone> implements FxSurface {
         float d = depth(i, j, partial);
         if (d <= 0) return 0;
         float x = (float) x(i, j), z = (float) z(i, j), band = Mth.sin(x * 0.55F + z * 0.85F + 1.6F * Mth.sin(z * 0.45F - a * 0.018F) + a * 0.045F), shore = 1 - Math.abs(d * 2 - 1);
-        return Mth.clamp(0.44F * Math.max(0, band * 2.2F - 1.1F) * d + 0.42F * shore, 0, 0.62F);
+        return Mth.clamp(0.44F * Math.max(0, band * 2.2F - 1.1F) * d + 0.30F * shore, 0, 0.58F);
     }
 
     @Override

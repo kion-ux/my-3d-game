@@ -11,5 +11,6 @@ public final class SuitonFx {
         FxRegistry.registerEntity("suiton/flood", (JutsuZone e) -> new FloodFx(e));
         SuidanFx.register();
         SuijinFx.register();
+        SuiroushuFx.register();
     }
 }

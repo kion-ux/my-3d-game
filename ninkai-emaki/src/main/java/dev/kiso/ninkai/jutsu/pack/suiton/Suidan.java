@@ -27,8 +27,8 @@ public final class Suidan extends Jutsu {
     }
 
     private static void splash(JutsuContext ctx, JutsuProjectile p, Vec3 face) {
-        Vec3 at = p.position(), n = face != null ? face : p.velocity().normalize().scale(-1).add(0, 0.25, 0).normalize();
-        Fx.at(p.serverLevel(), "suiton/suidan/splash", at.add(n.scale(0.05))).dir(n).scale(face == null ? 1.0F : 0.85F).send();
+        Vec3 at = p.position(), n = face != null ? face : p.velocity().normalize().scale(-1).add(0, 0.75, 0).normalize();
+        Fx.at(p.serverLevel(), "suiton/suidan/splash", at.add(n.scale(0.05))).dir(n).scale(face == null ? 1.15F : 0.95F).send();
         ctx.soundAt(at, "suiton.suidan.splash", 1F, 0.95F + ctx.random.nextFloat() * 0.15F);
         Vec3 g = ctx.ground(at.add(n.scale(0.3)), 0.5, 2.6);
         if (g != null) Flood.soak(ctx, g, 1.35F, 0.04F, 130);

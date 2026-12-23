@@ -44,7 +44,7 @@ final class Mizu {
 
     /** 飛ぶ雫。向きへ伸びる */
     static FxEmitter drops(FxContext c, float size) {
-        return c.emit(FxStyle.spark()).ramp(SHIZUKU).glow(0.12F).bloom(0.05F).lit(0.25F).gravity(0.045F).drag(0.985F).life(14, 26).size(size * 0.55F, size * 1.25F).sizeCurve(Curve.of(0, 1, 0.7F, 0.9F, 1, 0.2F)).heat(1.15F).streak(0.9F).dieOnHit();
+        return c.emit(FxStyle.spark()).ramp(SHIZUKU).glow(0.12F).bloom(0.05F).lit(0.25F).gravity(0.045F).drag(0.985F).life(14, 26).size(size * 0.55F, size * 1.25F).sizeCurve(Curve.of(0, 1, 0.7F, 0.9F, 1, 0.2F)).heat(0.98F).streak(0.45F).dieOnHit();
     }
 
     /** 丸く光る大粒 */
@@ -75,20 +75,18 @@ final class Mizu {
      */
     static void crown(FxContext c, Vec3 at, Vec3 n, float size, float claws, boolean onWall) {
         float yaw = c.rand(0, 360), wob = c.rand(0, 6.28F);
-        FxStyle wall = body(claws * 1.5F, 0.9F, 0.02F, -0.10F).alpha(0.72F).heat(1.15F), rim = claws(claws, 0.012F), rim2 = claws(claws, -0.016F).heat(0.86F);
-        c.draw(17, (d, t, age) -> {
-            float up = CoreCurve.out((age + 0.6F) / 4.2F), fall = CoreCurve.in((age - 5) / 12F), h = size * 1.05F * up * (1 - 0.75F * fall), r = size * (0.34F + 0.52F * CoreCurve.out(age / 9F)), er = CoreCurve.smooth((age - 6.5F) / 9.5F);
-            for (int k = 0; k < 2; k++) {
-                float q = k == 0 ? 1 : 0.66F, tilt = k == 0 ? 1 : 0.55F;
-                FxStyle cl = k == 0 ? rim : rim2;
+        FxStyle wall = body(claws * 0.8F, 0.55F, 0.015F, -0.10F).alpha(0.70F).heat(1.12F), rim = claws(claws, 0.010F), rim2 = claws(Math.max(2, claws - 1), -0.014F).heat(0.84F);
+        c.draw(19, (d, t, age) -> {
+            float up = CoreCurve.out((age + 0.7F) / 4.5F), fall = CoreCurve.in((age - 5) / 13F), h = size * 1.30F * up * (1 - 0.80F * fall), r = size * (0.26F + 0.34F * CoreCurve.out(age / 9F)), er = CoreCurve.smooth((age - 7F) / 11F);
+            for (int k = 1; k >= 0; k--) {
+                float q = k == 0 ? 1 : 0.62F, tall = k == 0 ? 1 : 1.12F, spin = yaw + k * 40 + age * (k == 0 ? 1.4F : -2);
                 int kk = k;
-                d.at(at).standOn(n).rotY(yaw + kk * 40 + age * (kk == 0 ? 1.5F : -2)).lathe(wall.erode(0.04F + 0.96F * er), 24, 4, (u, v, o) -> {
-                    float peak = 0.86F + 0.14F * Mth.sin(u * 5 * Mth.TWO_PI + wob + kk);
-                    o.set(r * q * (0.82F + 0.30F * tilt * v * v), h * q * 0.60F * v * peak, 1, 0.70F + 0.75F * v);
-                });
-                d.at(at).standOn(n).rotY(yaw + kk * 40 + age * (kk == 0 ? 1.5F : -2)).lathe(cl.erode(0.02F + 0.98F * er), 32, 5, (u, v, o) -> {
-                    float peak = 0.86F + 0.14F * Mth.sin(u * 5 * Mth.TWO_PI + wob + kk), out = 0.82F + 0.30F * tilt + 0.55F * tilt * v * (0.6F + 0.4F * v);
-                    o.set(r * q * out, h * q * (0.52F * peak + 0.60F * v - 0.20F * v * v * (1 + fall)), 1, 1);
+                // 高さの揃わない縁。どこも同じ高さだと桶に見える
+                java.util.function.DoubleUnaryOperator peak = u -> 0.80 + 0.13 * Math.sin(u * 3 * Mth.TWO_PI + wob + kk) + 0.09 * Math.sin(u * 7 * Mth.TWO_PI - wob);
+                d.at(at).standOn(n).rotY(spin).lathe(wall.erode(0.03F + 0.97F * er), 28, 5, (u, v, o) -> o.set(r * q * (0.86F + 0.42F * v * v), h * q * tall * 0.56F * v * (float) peak.applyAsDouble(u), 1, 0.62F + 0.85F * v * v));
+                d.at(at).standOn(n).rotY(spin).lathe((kk == 0 ? rim : rim2).erode(0.01F + 0.99F * er), 36, 6, (u, v, o) -> {
+                    float p = (float) peak.applyAsDouble(u), w = 0.16F + 0.84F * v;
+                    o.set(r * q * (1.24F + 0.95F * w * w), h * q * tall * (0.47F * p + (0.72F * w - (0.22F + 0.35F * fall) * w * w) * p), 1, 1);
                 });
             }
         });

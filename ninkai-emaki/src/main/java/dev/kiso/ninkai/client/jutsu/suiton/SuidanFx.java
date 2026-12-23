@@ -25,14 +25,14 @@ final class SuidanFx {
     static void register() {
         FxRegistry.register("suiton/suidan/spit", SuidanFx::spit);
         FxRegistry.registerEntity("suiton/suidan/ball", (JutsuProjectile e) -> new Ball(e));
-        FxRegistry.register("suiton/suidan/splash", c -> Mizu.crown(c, c.pos, c.dir, c.scale, 1, Math.abs(c.dir.y) < 0.6));
+        FxRegistry.register("suiton/suidan/splash", c -> Mizu.crown(c, c.pos, c.dir, c.scale, 4, Math.abs(c.dir.y) < 0.3));
     }
 
     /** 口からはじけ出る水の襟 */
     private static void spit(FxContext c) {
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         Vec3 from = c.pos.add(c.dir.scale(fp ? 0.55 : 0.15)).add(0, fp ? -0.24 : 0, 0);
-        FxStyle collar = Mizu.claws(1, 0.03F), sheet = Mizu.body(2, 0.8F, 0.02F, -0.12F);
+        FxStyle collar = Mizu.claws(3, 0.03F), sheet = Mizu.body(2, 0.8F, 0.02F, -0.12F);
         float k0 = fp ? 0.55F : 1;
         c.draw(8, (d, t, age) -> {
             float k = CoreCurve.out((age + 0.7F) / 4F), er = CoreCurve.smooth((age - 2.5F) / 5F);

@@ -71,3 +71,36 @@ def _(k):
     s = .5
     x = tvf(noise(s, 2060 + k, .1), 900, 6400 * np.exp(-T(s) / .12) + 900, res=8) * hit(s, .0006, .045) * 1.8
     return drive(x + slap(s, 2064 + 5 * k, .5, 1.3) * .8 + bubbles(s, 40, 2069 + k, 700, 2400, (.005, .015)) * .5, 1.8)
+
+
+# ---------------------------------------------------------------- 水牢珠
+
+@sound('suiton.suiroushu.cast', ja='水が珠に閉じる', en='Water closes into an orb', dist=36)
+def _(k):
+    s = 1.25
+    t = T(s)
+    c = 260 + 1500 * np.clip(t / .42, 0, 1) ** 1.6
+    rise = tvf(noise(s, 2100, .5), c * .45, c * 1.5, slope=20, res=9) * env(s, (0, 0), (.05, .55), (.42, 1), (.52, .15), (s, 0), curve=1.2) * 1.5
+    gulp = sine(glide(s, 150, 520, .16)) * env(s, (0, 0), (.30, 0), (.44, .9), (.60, .2), (s, 0)) * .9  # 頭上で閉じる一呑み
+    pre = slap(s, 2104, .7) * .8
+    shut = np.roll(slap(s, 2108, 1.2, .7), n(.43)) * 1.0
+    shut[:n(.43)] = 0
+    return drive(rise + gulp + pre + shut + bubbles(s, np.interp(t, [0, .4, .6, s], [20, 60, 90, 25]), 2112) * .6, 1.6)
+
+
+@sound('suiton.suiroushu.loop', ja='珠の中で泡が昇る', en='Bubbles rise in the orb', loop=True, dist=28, vol=.85)
+def _(k):
+    s = 4.4
+    deep = tvf(noise(s, 2120, .9), 170, 420 + 90 * np.sin(2 * np.pi * .7 * T(s)), slope=22, res=9) * wobble(s, 5, .4, 2121) * .9
+    run = bp(noise(s, 2122, .2), 1300, 4200) * wobble(s, 13, .75, 2123) * .16
+    return loop(drive(deep + run + bubbles(s, 26, 2124, 240, 900, (.02, .06)) * .9, 1.3), .5)
+
+
+@sound('suiton.suiroushu.fall', ja='水の珠が崩れ落ちる', en='Water orb collapses', dist=44)
+def _(k):
+    s = 1.9
+    t = T(s)
+    boom = sine(glide(s, 170, 62, .08)) * hit(s, .002, .16) * .9
+    wave = tvf(noise(s, 2130, .6), 200, 700 + 2400 * np.exp(-t / .25), slope=18, res=6) * env(s, (0, 0), (.04, 1), (.35, .6), (s, 0), curve=1.8) * 1.5
+    rain = bubbles(s, np.interp(t, [0, .15, .5, s], [30, 130, 70, 5]), 2131, 500, 2600, (.006, .026)) * .85
+    return drive(slap(s, 2133, 1.8) * 1.3 + boom + wave + rain, 1.8)

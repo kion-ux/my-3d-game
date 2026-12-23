@@ -28,6 +28,7 @@ final class BlockKinds {
         Map.entry("roof", (s, p) -> new SlopeBlock(SlopeBlock.Profile.STEEP, s.str("body", "kawara"), p)),
         Map.entry("roof_low", (s, p) -> new SlopeBlock(SlopeBlock.Profile.LOW, s.str("body", "kawara"), p)),
         Map.entry("batter", (s, p) -> new SlopeBlock(SlopeBlock.Profile.BATTER, s.str("body", "ishi"), p)),
+        Map.entry("maru", (s, p) -> new SlopeBlock(SlopeBlock.Profile.ROUND, s.str("body", "maru"), p)),
         Map.entry("mune", (s, p) -> new RidgeBlock(s.str("body", "kawara"), p)),
         Map.entry("oni", (s, p) -> new RidgeBlock.End(s.str("body", "kawara"), p)),
         Map.entry("frame", (s, p) -> new FrameBlock(p)),

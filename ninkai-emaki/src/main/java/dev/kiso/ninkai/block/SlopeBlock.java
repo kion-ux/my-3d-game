@@ -27,7 +27,9 @@ public class SlopeBlock extends StairBlock {
         /** 緩い屋根。bottom=高さ0→8、top=8→16 */
         LOW(true),
         /** 反りの付いた石垣。1ブロック上がるごとに半ブロック奥へ。bottom=手前半分、top=奥半分 */
-        BATTER(true);
+        BATTER(true),
+        /** 天端の丸い壁。低い側の上の角だけが丸い */
+        ROUND(false);
 
         final boolean halves;
 
@@ -38,6 +40,7 @@ public class SlopeBlock extends StairBlock {
             return switch (this) {
                 case STEEP -> 4 * (n + 1);
                 case LOW -> 2 * (n + 1) + (top ? 8 : 0);
+                case ROUND -> n == 0 ? 12 : 16;
                 case BATTER -> top ? (n < 2 ? 0 : n == 2 ? 8 : 16) : (n == 0 ? 8 : 16);
             };
         }

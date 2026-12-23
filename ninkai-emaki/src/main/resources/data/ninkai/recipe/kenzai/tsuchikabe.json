@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CWC",
+  "SDS",
+  "CWC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:clay_ball"
+  },
+  "W": {
+   "item": "minecraft:wheat"
+  },
+  "S": {
+   "tag": "minecraft:sand"
+  },
+  "D": {
+   "item": "minecraft:dirt"
+  }
+ },
+ "result": {
+  "id": "ninkai:tsuchikabe",
+  "count": 8
+ }
+}

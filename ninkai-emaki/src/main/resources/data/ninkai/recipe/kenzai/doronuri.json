@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:hiboshi_renga"
+  },
+  {
+   "item": "ninkai:hiboshi_renga"
+  },
+  {
+   "item": "ninkai:hiboshi_renga"
+  },
+  {
+   "item": "ninkai:hiboshi_renga"
+  },
+  {
+   "item": "minecraft:clay_ball"
+  }
+ ],
+ "result": {
+  "id": "ninkai:doronuri",
+  "count": 4
+ }
+}

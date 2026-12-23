@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:shinkabe"
+ },
+ "result": {
+  "id": "ninkai:shinkabe_hashira",
+  "count": 1
+ }
+}

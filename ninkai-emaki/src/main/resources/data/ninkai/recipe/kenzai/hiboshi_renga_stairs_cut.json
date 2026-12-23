@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:hiboshi_renga"
+ },
+ "result": {
+  "id": "ninkai:hiboshi_renga_stairs",
+  "count": 1
+ }
+}

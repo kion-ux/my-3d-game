@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PPP",
+  "PCP",
+  "PPP"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "C": {
+   "tag": "minecraft:coals"
+  }
+ },
+ "result": {
+  "id": "ninkai:yakisugi",
+  "count": 8
+ }
+}

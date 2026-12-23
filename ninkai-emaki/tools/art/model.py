@@ -15,6 +15,7 @@
       tone     明るさの倍率
       glow     0..15 発光
       dir      光を拾う向き。省略で法線に一番近い向き
+      lit      その方向の隣の光で照らす。立方体のブロックから少し浮いた斜めの面(板・目地)は、これが無いと実機で真っ黒になる
       when     その方向の隣が「詰まったブロック」の時だけ描く
       skin     when の隣のブロックの絵を貼る（屋根の下の三角の隙間を、下の壁と同じ絵で塞ぐ）
     s.clip((a, b, c, d))      a*x+b*y+c*z >= d の側だけ残す
@@ -160,7 +161,7 @@ class Mesh:
             if flip:
                 p = p[::-1]
                 n = None if n is None else n[::-1]
-            k = {a: (names.get(b, b) if a in ('cull', 'when', 'dir') else b) for a, b in k.items()}
+            k = {a: (names.get(b, b) if a in ('cull', 'when', 'dir', 'lit') else b) for a, b in k.items()}
             o.q.append((p, n, k))
         return o
 

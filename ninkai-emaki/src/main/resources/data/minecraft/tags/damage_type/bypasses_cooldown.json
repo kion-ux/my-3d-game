@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "ninkai:katon",
+    "ninkai:futon",
+    "ninkai:raiton",
+    "ninkai:doton",
+    "ninkai:suiton",
+    "ninkai:kuchiyose",
+    "ninkai:mokuton",
+    "ninkai:taijutsu",
+    "ninkai:eiton",
+    "ninkai:hyoton",
+    "ninkai:saton",
+    "ninkai:fuuin",
+    "ninkai:yoton",
+    "ninkai:ninpo",
+    "ninkai:doujutsu",
+    "ninkai:weapon",
+    "ninkai:bleed",
+    "ninkai:scorch"
+  ]
+}

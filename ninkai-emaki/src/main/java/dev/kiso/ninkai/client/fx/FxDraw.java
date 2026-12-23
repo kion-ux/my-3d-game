@@ -136,6 +136,10 @@ public final class FxDraw {
     /** 局所座標→カメラ相対の行列（モデル描画などの受け渡し用） */
     public Matrix4f matrix() { return m; }
 
+    /** カメラの右向き・上向き（この層の座標で） */
+    public Vec3 right() { return new Vec3(right.x, right.y, right.z); }
+    public Vec3 up() { return new Vec3(up.x, up.y, up.z); }
+
     /** 手や骨に付ける。一人称の自分の手なら手元の層を返すので、必ず戻り値に対して描くこと */
     public FxDraw anchor(FxPose pose) {
         FxDraw d = pose.view == hand ? this : pose.view ? handLayer : world;
@@ -869,7 +873,7 @@ public final class FxDraw {
      * 泡の素材は {@code FxSurface.foam} の大きい所ほど濃く現れる。
      */
     public FxDraw surface(FxStyle s, @javax.annotation.Nullable FxStyle foam, FxSurface f) {
-        at(f.originX() + f.cols() * f.cell() * 0.5, camY, f.originZ() + f.rows() * f.cell() * 0.5);
+        at(f.x(f.cols() / 2, f.rows() / 2), camY, f.z(f.cols() / 2, f.rows() / 2));
         surfacePass(s, f, false);
         if (foam != null) surfacePass(foam, f, true);
         return this;
@@ -878,17 +882,19 @@ public final class FxDraw {
     private void surfacePass(FxStyle s, FxSurface f, boolean foam) {
         use(s);
         int w = f.cols(), h = f.rows();
-        float cell = f.cell();
-        float ox = (float) (f.originX() - camX), oz = (float) (f.originZ() - camZ);
-        float[] y = new float[w * h], d = new float[w * h];
+        float[] x = new float[w * h], y = new float[w * h], z = new float[w * h], d = new float[w * h];
         for (int j = 0; j < h; j++) {
             for (int i = 0; i < w; i++) {
+                int a = j * w + i;
                 double v = f.height(i, j, partial);
-                y[j * w + i] = Double.isNaN(v) ? Float.NaN : (float) (v - camY) + (foam ? 0.02F : 0);
-                d[j * w + i] = foam ? f.foam(i, j, partial) : Mth.clamp(f.depth(i, j, partial), 0, 1);
+                x[a] = (float) (f.x(i, j) - camX);
+                z[a] = (float) (f.z(i, j) - camZ);
+                y[a] = Double.isNaN(v) ? Float.NaN : (float) (v - camY) + (foam ? 0.02F : 0);
+                d[a] = foam ? f.foam(i, j, partial) : Mth.clamp(f.depth(i, j, partial), 0, 1);
             }
         }
-        double wx = f.originX(), wz = f.originZ();
+        // 模様は世界の座標に貼り、格子が動いても滑らない
+        float wx = (float) (camX - Math.floor(camX / 256) * 256), wz = (float) (camZ - Math.floor(camZ / 256) * 256);
         for (int j = 0; j < h - 1; j++) {
             for (int i = 0; i < w - 1; i++) {
                 int a = j * w + i;
@@ -897,14 +903,17 @@ public final class FxDraw {
                 float fx = f.flowX(i, j) * time, fz = f.flowZ(i, j) * time;
                 begin4();
                 for (int k = 0; k < 4; k++) {
-                    int di = k == 1 || k == 2 ? 1 : 0, dj = k >= 2 ? 1 : 0, c = a + di + dj * w;
-                    float px = ox + (i + di) * cell, pz = oz + (j + dj) * cell;
-                    float l = i + di > 0 && !Float.isNaN(y[c - 1]) ? y[c - 1] : y[c], r = i + di < w - 1 && !Float.isNaN(y[c + 1]) ? y[c + 1] : y[c];
-                    float u = j + dj > 0 && !Float.isNaN(y[c - w]) ? y[c - w] : y[c], b = j + dj < h - 1 && !Float.isNaN(y[c + w]) ? y[c + w] : y[c];
-                    tn.set((l - r) / (2 * cell), 1, (u - b) / (2 * cell)).normalize();
-                    // 模様は世界の座標に貼り、格子が動いても滑らない
-                    float su = (float) ((wx + (i + di) * cell) % 256), sv = (float) ((wz + (j + dj) * cell) % 256);
-                    raw(px, y[c], pz, (su - fx) * st.au - offAu, (sv - fz) * st.av - offAv, su * st.bu - offBu, sv * st.bv - offBv, 0.5F, 0.5F,
+                    int c = a + (k == 1 || k == 2 ? 1 : 0) + (k >= 2 ? w : 0);
+                    int l = c % w > 0 && !Float.isNaN(y[c - 1]) ? c - 1 : c, r = c % w < w - 1 && !Float.isNaN(y[c + 1]) ? c + 1 : c;
+                    int u = c >= w && !Float.isNaN(y[c - w]) ? c - w : c, b = c < w * (h - 1) && !Float.isNaN(y[c + w]) ? c + w : c;
+                    // 縦の差×横の差 = 上向きの法線
+                    float ax = x[b] - x[u], ay = y[b] - y[u], az = z[b] - z[u], bx = x[r] - x[l], by = y[r] - y[l], bz = z[r] - z[l];
+                    tn.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+                    if (tn.lengthSquared() < 1e-9F) tn.set(0, 1, 0);
+                    if (tn.y < 0) tn.negate();
+                    tn.normalize();
+                    float su = wx + x[c], sv = wz + z[c];
+                    raw(x[c], y[c], z[c], (su - fx) * st.au - offAu, (sv - fz) * st.av - offAv, su * st.bu - offBu, sv * st.bv - offBv, 0.5F, 0.5F,
                         1, 1 - d[c], 1, tn.x, tn.y, tn.z);
                 }
                 end4();

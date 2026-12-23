@@ -78,6 +78,13 @@ public final class FxStyle {
         return s;
     }
 
+    /** {@link #ring} の半径と太さを変える */
+    public FxStyle a(float radius, float width) {
+        a0 = radius;
+        a1 = width;
+        return this;
+    }
+
     /** 放射状の光条 */
     public static FxStyle spokes(int count, float inner, float uneven) {
         FxStyle s = shape(3).glow(1F);
@@ -91,6 +98,11 @@ public final class FxStyle {
     public FxStyle turn(float v) {
         a1 = v;
         return this;
+    }
+
+    /** 火花の1本（先が明るく尾が細い）。{@link FxEmitter#streak} と組で使う */
+    public static FxStyle spark() {
+        return shape(4).glow(1F);
     }
 
     /** 十字のきらめき */

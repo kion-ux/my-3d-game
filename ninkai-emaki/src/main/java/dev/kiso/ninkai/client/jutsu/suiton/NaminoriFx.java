@@ -42,7 +42,7 @@ final class NaminoriFx {
     private record Mark(Vec3 left, Vec3 right, Vec3 side, float power, int born, boolean cut) {}
 
     private static final class Wave extends BodyFx<JutsuZone> {
-        private final FxStyle glass = Mizu.body(2.2F, 1.4F, 0.030F, 0).alpha(0.58F).heat(1.06F).soft(0.2F), stripe = Mizu.lines(2.0F, 1.6F, 0.045F, 0).heat(1.20F).erode(0.42F).alpha(0.95F);
+        private final FxStyle glass = Mizu.body(1.6F, 0.85F, 0.030F, 0).alpha(0.58F).heat(1.06F).soft(0.2F), stripe = Mizu.lines(1.5F, 1.0F, 0.045F, 0).heat(1.20F).erode(0.42F).alpha(0.95F);
         private final FxStyle crest = Mizu.claws(2, 0.010F).soft(0.02F), crest2 = Mizu.claws(3, -0.014F).heat(0.86F).soft(0.02F), skirt = Mizu.claws(5, 0.05F), wake = Mizu.claws(1, 0).lit(0.4F);
         private final Deque<Mark> marks = new ArrayDeque<>();
         private Vec3 last, way = new Vec3(0, 0, 1), wayO = way;
@@ -152,7 +152,7 @@ final class NaminoriFx {
             for (int i = 1; i >= 0; i--) {
                 int g = i;
                 float tall = (0.72F + 0.58F * k) * (i == 0 ? 1 : 0.8F) * (fp ? 0.62F : 1) * rise * (1 - 0.75F * fall);
-                d.at(at).cloth((i == 0 ? crest : crest2).erode(er), 30, 6, (u, v, o) -> {
+                d.at(at).cloth((i == 0 ? crest : crest2).uvA((fp ? 5 : 3) + i, 0.985F).erode(er), 30, 6, (u, v, o) -> {
                     float x = (u - 0.5F) * 2;
                     section(o, at, fwd, side, 0.56F - 0.05F * g, x, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
                     float w = tall * (1 - 0.35F * x * x) * (0.88F + 0.12F * Mth.sin(u * 23 + a * 0.3F + g * 2)), out = w * (0.16F * v + 0.88F * v * v), up = w * (1.45F * v - 0.92F * v * v) - 0.05F;

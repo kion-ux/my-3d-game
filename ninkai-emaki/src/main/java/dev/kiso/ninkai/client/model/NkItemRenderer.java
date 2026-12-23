@@ -1,0 +1,162 @@
+package dev.kiso.ninkai.client.model;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.util.NkId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
+import org.joml.Matrix4f;
+
+/**
+ * アイテムを nk モデルの本物の3Dで描く。アイテム側は普通の2Dアイコンの {@code models/item/<id>.json} を用意し、クライアント初期化で1行登録するだけ。
+ * <pre>{@code
+ * NkItemRenderer.register(NkItems.KUNAI, "item/kunai");
+ * NkItemRenderer.register(NkItems.OOUGI, "item/oougi", (stack, holder, ctx, m) -> m.animator.play(open(holder) ? "oougi/open" : "oougi/closed"));
+ * }</pre>
+ * 持ち方は {@link NkItemDisplay}。既定では GUI だけ2Dアイコン、ほかは3Dになる。
+ */
+public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
+    @FunctionalInterface
+    public interface State {
+        /** 毎フレーム。@param holder 持ち主（地面・GUI・額縁では null のことがある） */
+        void apply(ItemStack stack, @Nullable LivingEntity holder, ItemDisplayContext context, NkModelInstance m);
+    }
+
+    private record Entry(Supplier<? extends Item> item, ResourceLocation model, @Nullable State state) {}
+
+    private static final List<Entry> ENTRIES = new ArrayList<>();
+    /** いま renderStatic に渡されている持ち主。{@code ItemRendererMixin} が書く */
+    @Nullable private static LivingEntity holder;
+
+    private final Entry entry;
+    /** 揺れもクリップも無い物は1体を全員で使い回す */
+    @Nullable private NkModelInstance shared;
+    private final Matrix4f root = new Matrix4f(), full = new Matrix4f();
+
+    private NkItemRenderer(Entry entry) {
+        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+        this.entry = entry;
+    }
+
+    public static void register(Supplier<? extends Item> item, String model) {
+        register(item, model, null);
+    }
+
+    public static void register(Supplier<? extends Item> item, String model, @Nullable State state) {
+        ENTRIES.add(new Entry(item, NkId.of(model), state));
+    }
+
+    public static void holder(@Nullable LivingEntity e) {
+        holder = e;
+    }
+
+    static void extensions(RegisterClientExtensionsEvent event) {
+        for (Entry e : ENTRIES) {
+            event.registerItem(new IClientItemExtensions() {
+                private NkItemRenderer renderer;
+
+                @Override
+                public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                    if (renderer == null) renderer = new NkItemRenderer(e);
+                    return renderer;
+                }
+            }, e.item.get());
+        }
+    }
+
+    /** 2Dアイコンのモデルを包み、置き場所ごとに2D/3Dを切り替える */
+    static void wrapModels(ModelEvent.ModifyBakingResult event) {
+        for (Entry e : ENTRIES) {
+            ModelResourceLocation key = ModelResourceLocation.inventory(BuiltInRegistries.ITEM.getKey(e.item.get()));
+            BakedModel flat = event.getModels().get(key);
+            if (flat != null) event.getModels().put(key, new Baked(flat, e.model));
+        }
+    }
+
+    private static final class Baked extends BakedModelWrapper<BakedModel> {
+        private final ResourceLocation model;
+
+        Baked(BakedModel flat, ResourceLocation model) {
+            super(flat);
+            this.model = model;
+        }
+
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext ctx, PoseStack pose, boolean left) {
+            // モデルが読めていない時は2Dの絵に戻す（見えない道具になるより良い）
+            if (!originalModel.isCustomRenderer() && (NkModelLibrary.display(model).isFlat(ctx) || !NkModelLibrary.has(model))) return originalModel.applyTransform(ctx, pose, left);
+            return this;
+        }
+
+        @Override
+        public boolean isCustomRenderer() {
+            return true;
+        }
+
+        @Override
+        public boolean isGui3d() {
+            return !NkModelLibrary.display(model).isFlat(ItemDisplayContext.GUI);
+        }
+
+        @Override
+        public boolean usesBlockLight() {
+            return isGui3d();
+        }
+
+        @Override
+        public ItemTransforms getTransforms() {
+            return ItemTransforms.NO_TRANSFORMS;
+        }
+    }
+
+    @Override
+    public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        NkModel model = NkModelLibrary.get(entry.model);
+        if (model == null) return;
+        NkItemDisplay display = NkModelLibrary.display(entry.model);
+        NkModelInstance m = instance(stack, model, display);
+        if (entry.state != null) entry.state.apply(stack, holder, ctx, m);
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F); // ItemRenderer が引いた分を戻す
+        display.matrix(ctx, model, root);
+        // 一人称の手はワールド描画の後に描かれるが、PoseStack は同じくカメラ基準・ワールド軸
+        pose.last().pose().mul(root, full);
+        if (ctx.firstPerson()) NkClock.beginWorld();
+        m.updateFrom(NkClock.now(), full, ctx.firstPerson() ? 0.5F : 1F);
+        MultiBufferSource target = stack.hasFoil() ? type -> type.toString().contains("cutout") ? ItemRenderer.getFoilBufferDirect(buffers, type, false, true) : buffers.getBuffer(type) : buffers;
+        NkDraw.model(m, pose.last().pose(), root, target, light, overlay, NkDraw.Visibility.NORMAL);
+        if (ctx.firstPerson()) NkClock.endWorld();
+        pose.popPose();
+    }
+
+    private NkModelInstance instance(ItemStack stack, NkModel model, NkItemDisplay display) {
+        if (entry.state == null && model.simBones.length == 0 && display.clip.isEmpty()) {
+            if (shared == null) shared = new NkModelInstance(entry.model);
+            return shared;
+        }
+        return NkInstances.of(stack, entry.model, m -> {
+            if (!display.clip.isEmpty()) m.animator.locomotion().idle(m.animator.resolve(display.clip).toString());
+        });
+    }
+
+    @Override
+    public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager) {}
+}

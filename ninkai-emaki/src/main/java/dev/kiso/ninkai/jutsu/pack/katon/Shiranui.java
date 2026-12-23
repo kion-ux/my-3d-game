@@ -48,7 +48,7 @@ public final class Shiranui extends Jutsu {
         ctx.sound("katon.shiranui.omen", 1.2F, 1F);
         for (int i = 0; i < n; i++) {
             int k = i;
-            ctx.later(FIRST + BEAT * i, () -> erupt(ctx, row.get(k), k, n, done));
+            ctx.later(FIRST + BEAT * i, () -> erupt(ctx, row, k, done));
         }
     }
 
@@ -68,16 +68,27 @@ public final class Shiranui extends Jutsu {
         return out;
     }
 
-    private static void erupt(JutsuContext ctx, Vec3 at, int i, int n, Set<Integer> done) {
-        boolean caught = done.isEmpty() && !Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), 1.6, 5).isEmpty();
+    /** その相手に一番近い火柱の番号。手前の小さな柱が先に触れて山場を奪わないようにする */
+    private static int nearest(List<Vec3> row, LivingEntity t) {
+        int best = 0;
+        for (int i = 1; i < row.size(); i++) if (t.distanceToSqr(row.get(i)) < t.distanceToSqr(row.get(best))) best = i;
+        return best;
+    }
+
+    private static void erupt(JutsuContext ctx, List<Vec3> row, int i, Set<Integer> done) {
+        int n = row.size();
+        Vec3 at = row.get(i);
+        List<LivingEntity> prey = new ArrayList<>(Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), 1.7, 6));
+        prey.removeIf(t -> done.contains(t.getId()) || nearest(row, t) != i);
+        boolean caught = done.isEmpty() && !prey.isEmpty();
         boolean last = caught || i == n - 1 && done.isEmpty();
-        float s = caught ? 1.9F : size(i, n);
+        float s = caught ? 1.75F : size(i, n);
         BlockState under = ctx.level.getBlockState(BlockPos.containing(at.x, at.y - 0.05, at.z));
         boolean wet = !under.getFluidState().isEmpty();
         ctx.fx("pillar", at).dir(ctx.forward()).scale(s).params(i, last ? 1 : 0, wet ? 1 : 0).range(112).send();
         ctx.soundAt(at, "katon.shiranui.clap", 1.1F, 0.86F + 0.045F * i);
         ctx.soundAt(at, last ? "katon.shiranui.last" : "katon.shiranui.pillar", last ? 2F : 1.1F, last ? 1F : 1.12F - 0.03F * i);
-        for (LivingEntity t : Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), last ? 2.2 : 1.55, 5.2 * s)) {
+        for (LivingEntity t : prey) {
             if (done.add(t.getId())) dev.kiso.ninkai.combat.Hit.of(ctx).share(last ? 1.25F : 1.05F).from(at).knockback(0.25).launch(last ? 1.05 : 0.88).fire(100).heavy().apply(t);
         }
         if (wet) return;

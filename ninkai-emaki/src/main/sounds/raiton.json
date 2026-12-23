@@ -67,5 +67,75 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "raiton.seiden.zap": {
+    "subtitle": "subtitles.ninkai.raiton.seiden.zap",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/seiden/zap_1"
+      },
+      {
+        "name": "ninkai:raiton/seiden/zap_2"
+      },
+      {
+        "name": "ninkai:raiton/seiden/zap_3"
+      },
+      {
+        "name": "ninkai:raiton/seiden/zap_4"
+      }
+    ]
+  },
+  "raiton.seiden.wet": {
+    "subtitle": "subtitles.ninkai.raiton.seiden.wet",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/seiden/wet_1"
+      },
+      {
+        "name": "ninkai:raiton/seiden/wet_2"
+      }
+    ]
+  },
+  "raiton.raishin.throw": {
+    "subtitle": "subtitles.ninkai.raiton.raishin.throw",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raishin/throw_1"
+      },
+      {
+        "name": "ninkai:raiton/raishin/throw_2"
+      },
+      {
+        "name": "ninkai:raiton/raishin/throw_3"
+      }
+    ]
+  },
+  "raiton.raishin.stick": {
+    "subtitle": "subtitles.ninkai.raiton.raishin.stick",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raishin/stick_1"
+      },
+      {
+        "name": "ninkai:raiton/raishin/stick_2"
+      },
+      {
+        "name": "ninkai:raiton/raishin/stick_3"
+      },
+      {
+        "name": "ninkai:raiton/raishin/stick_4"
+      }
+    ]
+  },
+  "raiton.raishin.sew": {
+    "subtitle": "subtitles.ninkai.raiton.raishin.sew",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raishin/sew_1"
+      },
+      {
+        "name": "ninkai:raiton/raishin/sew_2"
+      }
+    ]
   }
 }

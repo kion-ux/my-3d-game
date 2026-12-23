@@ -3,6 +3,6 @@
   "package": "dev.kiso.ninkai.mixin.fx",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": ["GameRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.kiso.ninkai.mixin.combat",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
-  "client": [],
+  "mixins": ["LivingEntityMixin"],
+  "client": ["LivingEntityRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

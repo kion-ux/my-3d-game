@@ -1,0 +1,33 @@
+{
+ "height": 64,
+ "ramps": {
+  "white": 0,
+  "fire": 1,
+  "fire_toon": 2,
+  "ember": 3,
+  "explosion": 4,
+  "smoke_dark": 5,
+  "smoke_light": 6,
+  "smoke_toon": 7,
+  "dust": 8,
+  "ink": 9,
+  "ink_violet": 10,
+  "shadow_glow": 11,
+  "water": 12,
+  "water_toon": 13,
+  "foam": 14,
+  "ice": 15,
+  "wind": 16,
+  "leaf": 17,
+  "maple": 18,
+  "bolt": 19,
+  "bolt_gold": 20,
+  "rock": 21,
+  "gold": 22,
+  "vermilion": 23,
+  "blossom": 24,
+  "paper": 25,
+  "ki": 26,
+  "blood_moon": 27
+ }
+}

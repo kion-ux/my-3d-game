@@ -1,0 +1,12 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'shirushi'
+
+include 'engine'   // Minecraft非依存の描画・動作エンジン
+include 'lab'      // エンジンを単体で描画して確かめる検証環境

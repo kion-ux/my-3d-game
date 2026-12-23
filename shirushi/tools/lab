@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# エンジンを単体で描いてPNGに保存する。Minecraftは不要。
+#
+#   tools/lab fx j016                         術を時系列で撮る（既定 0.1〜2.4秒を12コマ、三人称）
+#   tools/lab fx j016 --times 0.2,0.6,1.1 --cam first,third,side --size 960x540
+#   tools/lab fx j016 --night --dist 10 --targets 5 --param hold=1.5
+#   tools/lab hands --pose shizuku,wa --view front,side,back
+#   tools/lab anim player:run --frames 8 --view side
+#   tools/lab model e046 --view hero,front,side,back --dist 6 --height 1.2
+#   tools/lab model e046 --anim e046:walk --frames 8
+#   tools/lab screen                           画面演出の見本
+#
+# 共通: --out 保存先.png --size 幅x高さ --cols 列数 --flat(平地) --night(夜) --eye x,y,z --at x,y,z --fov 度
+#
+# 担当ごとに壊し合わないよう、エフェクト(fx/流派/)は流派単位で別々に翻訳する。
+#   --own water   … fx/water だけを翻訳して実行（省略時は術の名前から自動判定。それも無理なら全部）
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+B="$ROOT/build/lab"
+SRC_E="$ROOT/engine/src/main/java"; SRC_L="$ROOT/lab/src/main/java"; RES_L="$ROOT/lab/src/main/resources"
+mkdir -p "$B"
+
+if [ ! -d "$B/libs" ]; then (cd "$ROOT" && ./gradlew -q :lab:labLibs); fi
+CP_LIBS="$(ls "$B"/libs/*.jar | tr '\n' ':')"
+
+SCHOOLS="fire water wind earth thunder illusion stealth medic seal summon"
+own=""; args=(); prev=""
+for x in "$@"; do
+  if [ "$prev" = "--own" ]; then own="$x"; prev=""; continue; fi
+  if [ "$x" = "--own" ]; then prev="--own"; continue; fi
+  args+=("$x")
+done
+if [ -z "$own" ] && [ "${1:-}" = "fx" ] && [ -n "${2:-}" ]; then
+  cls="$(echo "$2" | awk -F_ '{for(i=1;i<=NF;i++) printf toupper(substr($i,1,1)) substr($i,2)}')Fx"
+  for s in $SCHOOLS; do [ -f "$SRC_E/dev/shirushi/engine/fx/$s/$cls.java" ] && own="$s"; done
+fi
+
+# 1) 中核（流派のエフェクト以外）。内容が変わったときだけ、一人ずつ翻訳する
+core_list() { find "$SRC_E" "$SRC_L" -name '*.java' $(for s in $SCHOOLS; do echo "-not -path */engine/fx/$s/*"; done) | sort; }
+(
+  flock 9
+  sum="$(core_list | xargs cat | sha1sum | cut -d' ' -f1)"
+  if [ ! -f "$B/core-$sum/.ok" ]; then
+    rm -rf "$B/tmp-core"; mkdir -p "$B/tmp-core"
+    core_list > "$B/core.txt"
+    javac -nowarn -encoding UTF-8 --release 21 -cp "$CP_LIBS" -d "$B/tmp-core" @"$B/core.txt" 2> >(grep -v "^Picked up" >&2)
+    rm -rf "$B/core-$sum"; mv "$B/tmp-core" "$B/core-$sum"; touch "$B/core-$sum/.ok"
+    ls -dt "$B"/core-*/ | tail -n +4 | xargs -r rm -rf
+  fi
+  echo "$B/core-$sum" > "$B/core-current"
+) 9>"$B/lock"
+CORE="$(cat "$B/core-current")"
+
+# 2) 担当の流派
+CP="$CORE:$RES_L:$CP_LIBS"
+for s in ${own:-$SCHOOLS}; do
+  d="$SRC_E/dev/shirushi/engine/fx/$s"
+  [ -d "$d" ] || continue
+  o="$B/out-$s-$$"; mkdir -p "$o"
+  trap 'rm -rf "$B"/out-*-'$$ EXIT
+  find "$d" -name '*.java' > "$o.txt"
+  if [ -s "$o.txt" ]; then javac -nowarn -encoding UTF-8 --release 21 -cp "$CORE:$CP_LIBS" -d "$o" @"$o.txt" 2> >(grep -v "^Picked up" >&2); CP="$o:$CP"; fi
+  rm -f "$o.txt"
+done
+
+# 3) 仮想画面
+if [ -z "${DISPLAY:-}" ]; then
+  export DISPLAY=:97
+  if ! [ -S /tmp/.X11-unix/X97 ]; then
+    (flock 8; [ -S /tmp/.X11-unix/X97 ] || { nohup Xvfb :97 -screen 0 1280x800x24 +extension GLX >/dev/null 2>&1 & sleep 1; }) 8>"$B/xlock"
+  fi
+fi
+LP_NUM_THREADS="${LP_NUM_THREADS:-3}" java -Xmx1500m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dorg.lwjgl.util.NoChecks=true \
+  -Dshirushi.assets="$ROOT/mod/src/main/resources/assets/shirushi" -cp "$CP" dev.shirushi.lab.Lab "${args[@]}" 2> >(grep -v "^Picked up" >&2)

@@ -1,0 +1,2972 @@
+[
+ {
+  "id": "J001",
+  "name": "火種針",
+  "school": "fire",
+  "rank": "nyumon",
+  "use": "射撃・連携",
+  "seals": [
+   "tomoshi",
+   "kiba"
+  ],
+  "cost": 8,
+  "cooldown": 2,
+  "summon": null,
+  "source": "L03 里の最初の仕事を達成",
+  "effect": "12m先まで火針を飛ばす。濡れた地面に当てると濡れを消費し半径2mの蒸気を3秒残す",
+  "counter": "横移動で避ける。蒸気は術者の視界も遮る"
+ },
+ {
+  "id": "J002",
+  "name": "炭の足跡",
+  "school": "fire",
+  "rank": "nyumon",
+  "use": "追跡",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L03 木人に入門一巻目を実演",
+  "effect": "足元に灰を3m撒く。踏んだ敵は次の5歩だけ発光する足跡を残す",
+  "counter": "跳び越えるか水を踏むと消える"
+ },
+ {
+  "id": "J003",
+  "name": "火箸弾き",
+  "school": "fire",
+  "rank": "nyumon",
+  "use": "防御",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L08 小村の依頼を達成",
+  "effect": "0.5秒間、正面の近接武器を挟んで弾く。成功で相手の次の振りを0.7秒遅らせる",
+  "counter": "攻撃を遅らせるか素手で崩す"
+ },
+ {
+  "id": "J004",
+  "name": "燈芯渡し",
+  "school": "fire",
+  "rank": "shoden",
+  "use": "設置・起爆",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L18 主祭壇の謎を解く",
+  "effect": "地上の2点を最長6mの導火線で結ぶ。3秒後に端から順に地表を焼く",
+  "counter": "炎が届く前に線をまたいで逃げるか水で切る"
+ },
+ {
+  "id": "J005",
+  "name": "焚き染め",
+  "school": "fire",
+  "rank": "shoden",
+  "use": "武器強化",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L18 裏の拓本を発見",
+  "effect": "次の投擲武器1本に火を移す。刺さった壁面から扇状に火の粉を吹き返す",
+  "counter": "壁を背にしない。広い場所では不発"
+ },
+ {
+  "id": "J006",
+  "name": "炉息",
+  "school": "fire",
+  "rank": "shoden",
+  "use": "資源管理",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L18 仕掛けを手本なしで再現",
+  "effect": "2秒静止して周囲4mの自分の残り火を最大3つ吸う。1つにつき体力を1回復",
+  "counter": "吸気中の被弾で中断。火の設置が消える"
+ },
+ {
+  "id": "J007",
+  "name": "灰雁",
+  "school": "fire",
+  "rank": "chuden",
+  "use": "索敵・射撃",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L03 信用20で護送に成功",
+  "effect": "灰の鳥を直進させる。最初に動く敵の頭上で崩れ、1秒後に火粉を垂直に落とす",
+  "counter": "静止してやり過ごすか落下前に屋根へ入る"
+ },
+ {
+  "id": "J008",
+  "name": "狐火巡り",
+  "school": "fire",
+  "rank": "chuden",
+  "use": "迎撃",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L03 信用20で潜入に成功",
+  "effect": "3個の鬼火が半径2mを5秒公転し、横切った敵弾と1対1で消える",
+  "counter": "公転の隙間や真上から撃ち込む"
+ },
+ {
+  "id": "J009",
+  "name": "窯走り",
+  "school": "fire",
+  "rank": "chuden",
+  "use": "移動・分断",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L13 信用25で隠し道を報告",
+  "effect": "地面を6m滑走し、背後に3秒燃える帯を引く。味方は通過できる",
+  "counter": "進路上の段差で止まる。帯は跳躍で越えられる"
+ },
+ {
+  "id": "J010",
+  "name": "熱蜃楼",
+  "school": "fire",
+  "rank": "chuden",
+  "use": "回避・反撃",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L08 信用25で救助に成功",
+  "effect": "2秒間構え、最初の直射攻撃の軸から横へ2mずれる。元の位置に火柱を返す",
+  "counter": "側方に空間がないと移動も反撃も失敗"
+ },
+ {
+  "id": "J011",
+  "name": "炉蓋の月",
+  "school": "fire",
+  "rank": "hiden",
+  "use": "範囲制御",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L23 守護者を鎮める",
+  "effect": "半径4mに熱い環を作る。4秒で中心へ縮み、触れた敵を内側へ1m押す",
+  "counter": "環を跳び越える。水で一部に通路を開ける"
+ },
+ {
+  "id": "J012",
+  "name": "逆焼き",
+  "school": "fire",
+  "rank": "hiden",
+  "use": "罠解除",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L23 ふいごを両方止める",
+  "effect": "8m内の敵の術罠1基を炙り出し、1.5秒後にその罠だけを燃やして発動位置を記録",
+  "counter": "術者は照準を保つ。囮の罠で時間を奪える"
+ },
+ {
+  "id": "J013",
+  "name": "熾火帳",
+  "school": "fire",
+  "rank": "hiden",
+  "use": "蓄積・選択",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L03 信用40と当地の里印を提示",
+  "effect": "5秒間に直撃した火術を最大3回記録。再入力で記録数だけ照準点に火槌を落とす",
+  "counter": "記録中の火術は威力半減。落下点を離れる"
+ },
+ {
+  "id": "J014",
+  "name": "日輪鋳返し",
+  "school": "fire",
+  "rank": "ougi",
+  "use": "奥義・反転",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L03 当地を含む二里印で三術を実演",
+  "effect": "半径7mの自分の火の設置を全て回収。各地点から術者へ炎の刃が1枚ずつ戻る。最大5枚",
+  "counter": "起点と術者の直線から外れる。事前設置が必要"
+ },
+ {
+  "id": "J015",
+  "name": "千灯葬列",
+  "school": "fire",
+  "rank": "ougi",
+  "use": "奥義・誘導",
+  "seals": [
+   "tomoshi",
+   "kiba",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L23 当地を含む三里印で灯籠の列を逆順で灯す",
+  "effect": "照準に沿う全長16mの道に灯籠を6基点灯。敵がどれかを踏むとそこから両端へ順に爆ぜる。待機8秒",
+  "counter": "導火前に水で灯籠を抜くと連鎖を切れる"
+ },
+ {
+  "id": "J016",
+  "name": "雫返し",
+  "school": "water",
+  "rank": "nyumon",
+  "use": "受け流し",
+  "seals": [
+   "shizuku",
+   "wa"
+  ],
+  "cost": 12,
+  "cooldown": 3,
+  "summon": null,
+  "source": "L02 三段の樋を井戸へ通して排水",
+  "effect": "正面に0.6秒だけ水膜を張り、小型の飛び道具1発を反射。足元を4秒濡らす",
+  "counter": "側面、近接、時間差の2発目は防げない"
+ },
+ {
+  "id": "J017",
+  "name": "水引針",
+  "school": "water",
+  "rank": "nyumon",
+  "use": "牽引",
+  "seals": [
+   "shizuku",
+   "wa",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L04 木人に入門一巻目を実演",
+  "effect": "8m先の落ちた自分の投擲武器を水糸で引き寄せる。帰路で敵1体に浅傷を与える",
+  "counter": "障害物で糸が切れる。回収線を避ける"
+ },
+ {
+  "id": "J018",
+  "name": "波紋読み",
+  "school": "water",
+  "rank": "nyumon",
+  "use": "水辺索敵",
+  "seals": [
+   "shizuku",
+   "wa",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L09 小村の依頼を達成",
+  "effect": "接した水面を伝い、12m内で同じ水面に触れる生物の方向を一度読む",
+  "counter": "岸に上がれば映らない。敵味方の区別はつかない"
+ },
+ {
+  "id": "J019",
+  "name": "川床すべり",
+  "school": "water",
+  "rank": "shoden",
+  "use": "移動",
+  "seals": [
+   "shizuku",
+   "wa",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L19 主祭壇の謎を解く",
+  "effect": "濡れた地面か水面を最長10m滑る。入力で一度だけ直角に曲がれる",
+  "counter": "乾いた地面で急停止する"
+ },
+ {
+  "id": "J020",
+  "name": "涙壺",
+  "school": "water",
+  "rank": "shoden",
+  "use": "設置・支援",
+  "seals": [
+   "shizuku",
+   "wa",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L19 裏の拓本を発見",
+  "effect": "足元に壺を5秒置く。最初に触れた味方の炎を消し、その場に濡れを4秒残す",
+  "counter": "先に壺を攻撃されるとその場で割れる"
+ },
+ {
+  "id": "J021",
+  "name": "沈み鈴",
+  "school": "water",
+  "rank": "shoden",
+  "use": "罠",
+  "seals": [
+   "shizuku",
+   "wa",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L19 仕掛けを手本なしで再現",
+  "effect": "濡れた地面に6秒沈む鈴を置く。踏んだ敵の次の跳躍を1回だけ低くする",
+  "counter": "遠距離から鳴らして解除できる"
+ },
+ {
+  "id": "J022",
+  "name": "水鏡廻し",
+  "school": "water",
+  "rank": "chuden",
+  "use": "射線変更",
+  "seals": [
+   "shizuku",
+   "wa",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L04 信用20で護送に成功",
+  "effect": "水盤を壁に4秒貼る。自分の次の小型弾を入射角に応じて1度反射させる",
+  "counter": "水盤を割るか反射先から動く"
+ },
+ {
+  "id": "J023",
+  "name": "落瀬",
+  "school": "water",
+  "rank": "chuden",
+  "use": "対空",
+  "seals": [
+   "shizuku",
+   "wa",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L04 信用20で潜入に成功",
+  "effect": "上空8m以内の敵の頭上に重い水塊を落とし、安全な床まで最大4m引き下ろす",
+  "counter": "横移動で外す。着地済みの敵には効かない"
+ },
+ {
+  "id": "J024",
+  "name": "澪の道",
+  "school": "water",
+  "rank": "chuden",
+  "use": "探索・救出",
+  "seals": [
+   "shizuku",
+   "wa",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L14 信用25で隠し道を報告",
+  "effect": "水中に長さ8m、持続10秒の気泡の道を通す。内部で味方の呼吸を補う",
+  "counter": "急な曲がり角を通せず壁の手前で止まる"
+ },
+ {
+  "id": "J025",
+  "name": "滝裏の幕",
+  "school": "water",
+  "rank": "chuden",
+  "use": "防御・隠蔽",
+  "seals": [
+   "shizuku",
+   "wa",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L09 信用25で救助に成功",
+  "effect": "幅5mの水幕を4秒垂らす。通過する矢を失速させ、双方の索敵を遮る",
+  "counter": "接近して幕を越える。雷を通すと味方にも危険"
+ },
+ {
+  "id": "J026",
+  "name": "逆潮結び",
+  "school": "water",
+  "rank": "hiden",
+  "use": "位置交換",
+  "seals": [
+   "shizuku",
+   "wa",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L24 守護者を鎮める",
+  "effect": "濡れた自分の足跡1つに印を置き、5秒以内に再入力すると元の場所へ最長9m戻る",
+  "counter": "足跡を乾かすか帰還点を塞ぐ。壁は越えない"
+ },
+ {
+  "id": "J027",
+  "name": "潮目割り",
+  "school": "water",
+  "rank": "hiden",
+  "use": "地形連携",
+  "seals": [
+   "shizuku",
+   "wa",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L24 左右の堰を開放",
+  "effect": "半径5mの濡れを左右へ分けて乾いた退路を3秒作り、敵の連鎖雷を遮断する",
+  "counter": "横から再度濡らすと通電する"
+ },
+ {
+  "id": "J028",
+  "name": "深鉢",
+  "school": "water",
+  "rank": "hiden",
+  "use": "拘束・運搬",
+  "seals": [
+   "shizuku",
+   "wa",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L04 信用40と当地の里印を提示",
+  "effect": "小型の敵1体を水鉢へ2秒閉じ込め、照準方向へ最大3m転がす",
+  "counter": "鉢は外から1撃で割れる。大型には鈍足のみ"
+ },
+ {
+  "id": "J029",
+  "name": "海嘯折屏風",
+  "school": "water",
+  "rank": "ougi",
+  "use": "奥義・制圧",
+  "seals": [
+   "shizuku",
+   "wa",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L04 当地を含む二里印で三術を実演",
+  "effect": "幅10mの波を前へ8m流し、再入力で波面を折って敵を中央へ寄せる。崖の手前で停止",
+  "counter": "高所へ登るか波の折り目から後方に抜ける"
+ },
+ {
+  "id": "J030",
+  "name": "月汲みの庭",
+  "school": "water",
+  "rank": "ougi",
+  "use": "奥義・救援",
+  "seals": [
+   "shizuku",
+   "wa",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L24 当地を含む三里印で三つの水面を同時に静める",
+  "effect": "半径6mに月池を8秒張る。味方が最初に受けた一撃の半分を水球へ移し、3秒後に同量を返す。球を割れば返らない",
+  "counter": "水球を放置すると傷が戻る。1人1回限り"
+ },
+ {
+  "id": "J031",
+  "name": "風縫い",
+  "school": "wind",
+  "rank": "nyumon",
+  "use": "霧の操作",
+  "seals": [
+   "hane",
+   "shizuku"
+  ],
+  "cost": 6,
+  "cooldown": 2,
+  "summon": null,
+  "source": "L05 里の最初の仕事を達成",
+  "effect": "自分の蒸気を照準方向へ最大5m流す。霧の寿命は延ばさない",
+  "counter": "蒸気がなければ空振り。風下から離れる"
+ },
+ {
+  "id": "J032",
+  "name": "穂先風",
+  "school": "wind",
+  "rank": "nyumon",
+  "use": "射撃補助",
+  "seals": [
+   "hane",
+   "shizuku",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L05 木人に入門一巻目を実演",
+  "effect": "次の矢1本に横風を加え、飛行中に照準側へ一度だけ最大25度曲げる",
+  "counter": "曲がった後に横へ避ける。壁で止まる"
+ },
+ {
+  "id": "J033",
+  "name": "笛抜け",
+  "school": "wind",
+  "rank": "nyumon",
+  "use": "静音",
+  "seals": [
+   "hane",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L10 小村の依頼を達成",
+  "effect": "2秒間、最初の着地音と足元の砂煙を消す。落下の衝撃は残る",
+  "counter": "目視や足跡で追える"
+ },
+ {
+  "id": "J034",
+  "name": "袖凪",
+  "school": "wind",
+  "rank": "shoden",
+  "use": "弾道妨害",
+  "seals": [
+   "hane",
+   "shizuku",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L20 主祭壇の謎を解く",
+  "effect": "幅3mを一度扇ぎ、接近中の小型弾を左右へ逸らす",
+  "counter": "大型弾や至近の斬撃は逸らせない"
+ },
+ {
+  "id": "J035",
+  "name": "尾羽昇り",
+  "school": "wind",
+  "rank": "shoden",
+  "use": "跳躍",
+  "seals": [
+   "hane",
+   "shizuku",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L20 裏の拓本を発見",
+  "effect": "上昇中の跳躍に風を足し、垂直に最大3m伸ばす。再使用は接地後",
+  "counter": "天井で止まり、下りでは発動しない"
+ },
+ {
+  "id": "J036",
+  "name": "通り風の耳",
+  "school": "wind",
+  "rank": "shoden",
+  "use": "索敵",
+  "seals": [
+   "hane",
+   "shizuku",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L20 仕掛けを手本なしで再現",
+  "effect": "正面20mの扇形から最後に聞こえた足音の地形を石、草、水の3種で知らせる",
+  "counter": "静止されると拾えない。人数は不明"
+ },
+ {
+  "id": "J037",
+  "name": "裂帆",
+  "school": "wind",
+  "rank": "chuden",
+  "use": "対空・移動妨害",
+  "seals": [
+   "hane",
+   "shizuku",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L05 信用20で護送に成功",
+  "effect": "前方6mに逆風を3秒起こし、通過する滑空と突進を地上速度まで落とす",
+  "counter": "風域を横切れば影響が短い"
+ },
+ {
+  "id": "J038",
+  "name": "鎌返り",
+  "school": "wind",
+  "rank": "chuden",
+  "use": "往復射撃",
+  "seals": [
+   "hane",
+   "shizuku",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L05 信用20で潜入に成功",
+  "effect": "風刃を8m放つ。復路は移動後の手元へ向かい、両方当たった敵をよろめかせる",
+  "counter": "往路を防げば復路のよろめきはない"
+ },
+ {
+  "id": "J039",
+  "name": "空井戸",
+  "school": "wind",
+  "rank": "chuden",
+  "use": "設置・落下救助",
+  "seals": [
+   "hane",
+   "shizuku",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L15 信用25で隠し道を報告",
+  "effect": "半径2mの上昇気流を6秒作り、真上から落ちた全員を一度だけ柔らかく着地させる",
+  "counter": "敵も利用でき、斜めから外へ抜けると無効"
+ },
+ {
+  "id": "J040",
+  "name": "鳴子廻し",
+  "school": "wind",
+  "rank": "chuden",
+  "use": "陽動",
+  "seals": [
+   "hane",
+   "shizuku",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L10 信用25で救助に成功",
+  "effect": "12m内にある自分の鳴子や鈴罠を1つ遠隔で鳴らし、付近の警備を誘う",
+  "counter": "交戦中の敵や直前に騙された敵は向かわない"
+ },
+ {
+  "id": "J041",
+  "name": "真空の鞘",
+  "school": "wind",
+  "rank": "hiden",
+  "use": "近接・居合",
+  "seals": [
+   "hane",
+   "shizuku",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L25 守護者を鎮める",
+  "effect": "1.2秒納刀し、次の抜刀で正面5mに空気の裂け目を残す。0.5秒遅れて裂け目が閉じる時にも斬る",
+  "counter": "納刀を妨害するか裂け目に沿って退かず横へ出る"
+ },
+ {
+  "id": "J042",
+  "name": "風車結界",
+  "school": "wind",
+  "rank": "hiden",
+  "use": "支援・弾薬",
+  "seals": [
+   "hane",
+   "shizuku",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L25 帆に二度誘い込む",
+  "effect": "4秒旋回する風車が敵の矢を最大3本捕捉。再入力で足元へ無害に落とし、回収可能な矢だけ返す",
+  "counter": "風車の軸を近接で壊す。魔法弾は素通り"
+ },
+ {
+  "id": "J043",
+  "name": "渡り鳥の列",
+  "school": "wind",
+  "rank": "hiden",
+  "use": "隊列移動",
+  "seals": [
+   "hane",
+   "shizuku",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L05 信用40と当地の里印を提示",
+  "effect": "術者の走路に6秒の追い風を残す。味方は同じ向きに走る間だけ加速し、小段差を越える",
+  "counter": "逆走と急旋回で失速。列を読まれやすい"
+ },
+ {
+  "id": "J044",
+  "name": "天蓋おろし",
+  "school": "wind",
+  "rank": "ougi",
+  "use": "奥義・対空",
+  "seals": [
+   "hane",
+   "shizuku",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L05 当地を含む二里印で三術を実演",
+  "effect": "半径7mを覆う風の天蓋が5秒かけて低くなり、空中の敵を地表へ降ろし跳躍を抑える",
+  "counter": "地上から天蓋の支点を2個壊せば消える"
+ },
+ {
+  "id": "J045",
+  "name": "嵐の目渡り",
+  "school": "wind",
+  "rank": "ougi",
+  "use": "奥義・追撃",
+  "seals": [
+   "hane",
+   "shizuku",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L25 当地を含む三里印で落下せず風門を一周",
+  "effect": "8m内で目視した敵を最大3体印付け。再入力ごとに次の敵の手前へ風で踏み込み1斬。制限4秒",
+  "counter": "対象が遮蔽物へ入ると連続移動はその場で終了"
+ },
+ {
+  "id": "J046",
+  "name": "土留め",
+  "school": "earth",
+  "rank": "nyumon",
+  "use": "防御",
+  "seals": [
+   "iwao",
+   "wa"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L06 里の最初の仕事を達成",
+  "effect": "正面に幅3m、高さ1mの仮の土塁を4秒出し、低い射線を遮る",
+  "counter": "飛び越えるか上から撃つ。空中には置けない"
+ },
+ {
+  "id": "J047",
+  "name": "石つぶて算",
+  "school": "earth",
+  "rank": "nyumon",
+  "use": "射撃・跳弾",
+  "seals": [
+   "iwao",
+   "wa",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L06 木人に入門一巻目を実演",
+  "effect": "石粒を1つ放つ。硬い壁で1回跳ね、跳ねた後だけ盾を大きく押し込む",
+  "counter": "土や砂に当てると跳ねない"
+ },
+ {
+  "id": "J048",
+  "name": "根踏み",
+  "school": "earth",
+  "rank": "nyumon",
+  "use": "踏ん張り",
+  "seals": [
+   "iwao",
+   "wa",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L11 小村の依頼を達成",
+  "effect": "2秒足を固定して押し出しを1回だけ無効化。成功で足元の敵をよろめかせる",
+  "counter": "足を止めるため射撃に弱い"
+ },
+ {
+  "id": "J049",
+  "name": "砂筆",
+  "school": "earth",
+  "rank": "shoden",
+  "use": "目印・道案内",
+  "seals": [
+   "iwao",
+   "wa",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L21 主祭壇の謎を解く",
+  "effect": "通った道の直近32mに味方だけが読める砂文字を60秒残す",
+  "counter": "水場では筆跡が途切れる"
+ },
+ {
+  "id": "J050",
+  "name": "せり石",
+  "school": "earth",
+  "rank": "shoden",
+  "use": "立体移動",
+  "seals": [
+   "iwao",
+   "wa",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L21 裏の拓本を発見",
+  "effect": "足元の石柱で自分を2m持ち上げる。柱は3秒後に沈む",
+  "counter": "頭上の余白が必要。柱は横から壊せる"
+ },
+ {
+  "id": "J051",
+  "name": "泥靴",
+  "school": "earth",
+  "rank": "shoden",
+  "use": "罠・減速",
+  "seals": [
+   "iwao",
+   "wa",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L21 仕掛けを手本なしで再現",
+  "effect": "地面に3mの泥帯を5秒敷く。走って入った敵だけ足を取られ速度を失う",
+  "counter": "歩いて抜けるか飛び越える"
+ },
+ {
+  "id": "J052",
+  "name": "石燕の巣",
+  "school": "earth",
+  "rank": "chuden",
+  "use": "迎撃",
+  "seals": [
+   "iwao",
+   "wa",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L06 信用20で護送に成功",
+  "effect": "壁に4秒だけ巣を作る。正面を最初に横切る敵へ石片を3方向に放つ",
+  "counter": "壁沿いの死角から巣を壊す"
+ },
+ {
+  "id": "J053",
+  "name": "地走り鐘",
+  "school": "earth",
+  "rank": "chuden",
+  "use": "潜伏探知",
+  "seals": [
+   "iwao",
+   "wa",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L06 信用20で潜入に成功",
+  "effect": "地面を打ち、同じ床につながる半径9mの潜伏者の足元を1秒揺らす",
+  "counter": "跳ぶか水上へ逃れる。空洞で振動が途切れる"
+ },
+ {
+  "id": "J054",
+  "name": "陶甲割り",
+  "school": "earth",
+  "rank": "chuden",
+  "use": "防御・反撃",
+  "seals": [
+   "iwao",
+   "wa",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L16 信用25で隠し道を報告",
+  "effect": "腕に陶板を装い、次の一撃を半減。破片は攻撃者側の地面に2秒刺さり踏むと痛む",
+  "counter": "軽い攻撃で先に割るか距離を取る"
+ },
+ {
+  "id": "J055",
+  "name": "砂洲渡し",
+  "school": "earth",
+  "rank": "chuden",
+  "use": "仮設橋",
+  "seals": [
+   "iwao",
+   "wa",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L11 信用25で救助に成功",
+  "effect": "浅い水や小さな裂け目に全長7mの仮橋を10秒架ける。消失2秒前に足元で警告",
+  "counter": "両岸の支点が必要。敵も渡れる"
+ },
+ {
+  "id": "J056",
+  "name": "石臼の輪",
+  "school": "earth",
+  "rank": "hiden",
+  "use": "拘束",
+  "seals": [
+   "iwao",
+   "wa",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L26 守護者を鎮める",
+  "effect": "対向する半円の壁を3秒回して内側の敵を誘導する。開口部は常に2つ",
+  "counter": "開口部の回転に合わせて外へ出る"
+ },
+ {
+  "id": "J057",
+  "name": "山彦杭",
+  "school": "earth",
+  "rank": "hiden",
+  "use": "遅延追撃",
+  "seals": [
+   "iwao",
+   "wa",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L26 縦糸を三本断つ",
+  "effect": "地面に杭を立て、4秒以内の自分の最初の近接打撃を1秒後に同じ地点へ半威力で返す",
+  "counter": "杭を折るか打撃を受けた後すぐ離れる"
+ },
+ {
+  "id": "J058",
+  "name": "岩衣抜け",
+  "school": "earth",
+  "rank": "hiden",
+  "use": "身代わり",
+  "seals": [
+   "iwao",
+   "wa",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L06 信用40と当地の里印を提示",
+  "effect": "最大3秒かけて石像の殻を作る。攻撃を受けると殻を残し指定の横方向へ3m離脱",
+  "counter": "固まる前に攻撃するか逃げ道を塞ぐ"
+ },
+ {
+  "id": "J059",
+  "name": "山の折り本",
+  "school": "earth",
+  "rank": "ougi",
+  "use": "奥義・戦場分割",
+  "seals": [
+   "iwao",
+   "wa",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L06 当地を含む二里印で三術を実演",
+  "effect": "長さ5mの仮壁3枚を順番に立てる。6秒以内の再入力で手前の壁から倒し、前方へ衝撃を伝える",
+  "counter": "横を抜けて背後へ。倒れる向きは壁の傾きで読める"
+ },
+ {
+  "id": "J060",
+  "name": "地脈の天秤",
+  "school": "earth",
+  "rank": "ougi",
+  "use": "奥義・高低差",
+  "seals": [
+   "iwao",
+   "wa",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L26 当地を含む三里印で岩柱を交互に動かして対岸へ",
+  "effect": "8m内の2地点に仮の石床を設置。6秒間、片側に乗ると反対側の床が最大4m上がる",
+  "counter": "敵も床に乗れる。両方に乗ると中段で止まる"
+ },
+ {
+  "id": "J061",
+  "name": "跳ね雷",
+  "school": "thunder",
+  "rank": "nyumon",
+  "use": "射撃・連鎖",
+  "seals": [
+   "kiba",
+   "tomoshi"
+  ],
+  "cost": 18,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L07 里の最初の仕事を達成",
+  "effect": "10mの雷を撃つ。同じ濡れの上の別の敵へ4m以内で最大2回跳び、着弾した濡れを消費",
+  "counter": "乾いた地面へ移るか互いに距離を取る"
+ },
+ {
+  "id": "J062",
+  "name": "針磁し",
+  "school": "thunder",
+  "rank": "nyumon",
+  "use": "投擲補助",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L07 木人に入門一巻目を実演",
+  "effect": "敵に4秒間の磁印を付ける。鉄の投擲武器が近くを通ると一度だけ相手側へ少し曲がる",
+  "counter": "遮蔽物で防げる。木の矢には反応しない"
+ },
+ {
+  "id": "J063",
+  "name": "帯電掌",
+  "school": "thunder",
+  "rank": "nyumon",
+  "use": "近接・妨害",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L12 小村の依頼を達成",
+  "effect": "次の掌打で相手の盾を0.8秒開かせる。構えていない相手には小さな打撃のみ",
+  "counter": "空振りを誘って差し返す"
+ },
+ {
+  "id": "J064",
+  "name": "稲穂足",
+  "school": "thunder",
+  "rank": "shoden",
+  "use": "移動",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L22 主祭壇の謎を解く",
+  "effect": "照準した自分の鉄製投擲具へ最長7m踏み込む。途中に障害物があれば手前で止まる",
+  "counter": "着地点を読んで待ち伏せできる"
+ },
+ {
+  "id": "J065",
+  "name": "灯線",
+  "school": "thunder",
+  "rank": "shoden",
+  "use": "設置・警報",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L22 裏の拓本を発見",
+  "effect": "2つの壁を最長8mの微光線で結ぶ。20秒以内に最初に横切った敵の方角を伝える",
+  "counter": "光線を見て潜るか支点を壊す"
+ },
+ {
+  "id": "J066",
+  "name": "落雷避け",
+  "school": "thunder",
+  "rank": "shoden",
+  "use": "護衛",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L22 仕掛けを手本なしで再現",
+  "effect": "4秒間、半径4m内の最初の敵雷術を地面の導体へ引き込む",
+  "counter": "導体の近くは放電する。先に小技で消費させる"
+ },
+ {
+  "id": "J067",
+  "name": "電文鶴",
+  "school": "thunder",
+  "rank": "chuden",
+  "use": "協力・伝達",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L07 信用20で護送に成功",
+  "effect": "視認した敵1体の現在地を味方に送り、5秒間そこへ向かう距離と高低差を示す",
+  "counter": "位置は更新されない。送信後に移動すれば外せる"
+ },
+ {
+  "id": "J068",
+  "name": "紫電縫合",
+  "school": "thunder",
+  "rank": "chuden",
+  "use": "連携・罠",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L07 信用20で潜入に成功",
+  "effect": "自分の投げた鉄具を近い順に最大4本つなぎ、2秒後に線上だけ放電させる",
+  "counter": "鉄具を回収するか線の隙間へ移る"
+ },
+ {
+  "id": "J069",
+  "name": "雷鳴抜き",
+  "school": "thunder",
+  "rank": "chuden",
+  "use": "奇襲",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L17 信用25で隠し道を報告",
+  "effect": "目の前で刀を抜き、斬撃音だけを10m先の指定点で1秒遅れて鳴らす。警戒中の敵を振り向かせる",
+  "counter": "術者を目視している敵は釣られない"
+ },
+ {
+  "id": "J070",
+  "name": "火花拾い",
+  "school": "thunder",
+  "rank": "chuden",
+  "use": "迎撃・充填",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L12 信用25で救助に成功",
+  "effect": "1秒構えて近くの敵雷術の余波を拾う。成功時は次の通常攻撃が盾越しに低威力の雷を通す",
+  "counter": "元の雷の直撃は防げない。5秒で放電"
+ },
+ {
+  "id": "J071",
+  "name": "雷鼓拍子",
+  "school": "thunder",
+  "rank": "hiden",
+  "use": "連撃",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L27 守護者を鎮める",
+  "effect": "0.7秒間隔の鼓音に合わせ3回まで攻撃。全て命中で相手の次の構えを崩す",
+  "counter": "間合いを切るか1回防御すれば連撃が切れる"
+ },
+ {
+  "id": "J072",
+  "name": "空蝉回路",
+  "school": "thunder",
+  "rank": "hiden",
+  "use": "反撃・牽制",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L27 接地鎖で二度放電",
+  "effect": "4秒だけ自分と自分の囮を接続。敵が囮を殴ると線上を一度だけ電流が戻る",
+  "counter": "囮の横から弓で撃つと線上に立たずに済む"
+ },
+ {
+  "id": "J073",
+  "name": "静電檻",
+  "school": "thunder",
+  "rank": "hiden",
+  "use": "足止め",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L07 信用40と当地の里印を提示",
+  "effect": "半径3mの空間に6秒間電荷を蓄える。中で同じ敵が3回跳躍か突進すると0.8秒足止め",
+  "counter": "歩きで抜ける。境界の外では蓄積が消える"
+ },
+ {
+  "id": "J074",
+  "name": "雲上の槍",
+  "school": "thunder",
+  "rank": "ougi",
+  "use": "奥義・狙撃",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L07 当地を含む二里印で三術を実演",
+  "effect": "空が見える地点へ2秒照準し、落雷を1本落とす。着弾点の自分の鉄具を消磁して十字に放電",
+  "counter": "屋根へ退避するか十字の斜めに逃げる"
+ },
+ {
+  "id": "J075",
+  "name": "百雷渡し",
+  "school": "thunder",
+  "rank": "ougi",
+  "use": "奥義・協力",
+  "seals": [
+   "kiba",
+   "tomoshi",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L27 当地を含む三里印で四つの銅環に順に通電",
+  "effect": "味方最大4人を巡る雷珠を8秒生む。所持者が攻撃を当てると追加の一閃を放ち次の味方へ渡る。単独時は自分の鉄具を経由",
+  "counter": "次の受け手と10m以上離れると途切れる"
+ },
+ {
+  "id": "J076",
+  "name": "影遅れ",
+  "school": "illusion",
+  "rank": "nyumon",
+  "use": "攪乱",
+  "seals": [
+   "wa",
+   "hane"
+  ],
+  "cost": 10,
+  "cooldown": 3,
+  "summon": null,
+  "source": "L28 施設の主試練を達成",
+  "effect": "走行中、0.5秒前の姿勢をなぞる影を3秒重ね、狙いをずらす",
+  "counter": "足元の本物の影と手にした装備で見抜ける"
+ },
+ {
+  "id": "J077",
+  "name": "石鳴らし",
+  "school": "illusion",
+  "rank": "nyumon",
+  "use": "陽動",
+  "seals": [
+   "wa",
+   "hane",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L28 一巻目を稽古台で実演",
+  "effect": "12m内の地面1点から足音を3回鳴らし、未発見の警備を誘う",
+  "counter": "同じ場所で続けると敵は無視する"
+ },
+ {
+  "id": "J078",
+  "name": "匂い刷り",
+  "school": "illusion",
+  "rank": "nyumon",
+  "use": "追跡妨害",
+  "seals": [
+   "wa",
+   "hane",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L28 師範の動きを二度再現",
+  "effect": "足元の草へ自分の匂いを10秒写し、嗅覚で追う獣の目標をずらす",
+  "counter": "視認中の獣や風上からの追跡には効かない"
+ },
+ {
+  "id": "J079",
+  "name": "提灯面",
+  "school": "illusion",
+  "rank": "shoden",
+  "use": "囮",
+  "seals": [
+   "wa",
+   "hane",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L28 裏の部屋の札を回収",
+  "effect": "灯りを持つ人影を1体作り、6m直進させる。敵の最初の索敵を受け持つ",
+  "counter": "影は段差を越えられず被弾で紙に戻る"
+ },
+ {
+  "id": "J080",
+  "name": "迷い畳",
+  "school": "illusion",
+  "rank": "shoden",
+  "use": "距離錯覚",
+  "seals": [
+   "wa",
+   "hane",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L28 二つの練習台を連続通過",
+  "effect": "床に3秒間だけ奥行きのずれた畳目を映す。踏んだ敵AIの初撃が手前へ逸れる",
+  "counter": "実際の床の縁は見える。対人では模様だけ"
+ },
+ {
+  "id": "J081",
+  "name": "墨蝶隠し",
+  "school": "illusion",
+  "rank": "shoden",
+  "use": "隠蔽",
+  "seals": [
+   "wa",
+   "hane",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L28 鏡に映らない偽面を発見",
+  "effect": "宝箱か仕掛けの前に墨蝶を5秒群れさせ、操作中の手元を覆う。操作判定は残す",
+  "counter": "近づけば蝶の隙間から手元が見える"
+ },
+ {
+  "id": "J082",
+  "name": "鏡歩き",
+  "school": "illusion",
+  "rank": "chuden",
+  "use": "囮・連携",
+  "seals": [
+   "wa",
+   "hane",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L28 護送を一件報告",
+  "effect": "4秒間、自分の動きを左右反転する囮を1体作る。攻撃動作も写すが無傷",
+  "counter": "濡れや足跡が付く側が本体。囮は一撃で壊れる"
+ },
+ {
+  "id": "J083",
+  "name": "梟のまばたき",
+  "school": "illusion",
+  "rank": "chuden",
+  "use": "索敵切り",
+  "seals": [
+   "wa",
+   "hane",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L28 潜入を一件報告",
+  "effect": "敵の視線を遮った瞬間に発動すると、3秒だけ敵AIが最後の位置で捜索を続ける",
+  "counter": "次に音を出すか視界に戻ると見破られる"
+ },
+ {
+  "id": "J084",
+  "name": "空矢の群",
+  "school": "illusion",
+  "rank": "chuden",
+  "use": "射撃攪乱",
+  "seals": [
+   "wa",
+   "hane",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L28 異なる祠を二つ報告",
+  "effect": "次の矢に無害な幻の矢を4本添える。本物だけ着弾し、地形で止まる",
+  "counter": "影のある矢を防ぐ。面で張る盾にも弱い"
+ },
+ {
+  "id": "J085",
+  "name": "逆さ灯路",
+  "school": "illusion",
+  "rank": "chuden",
+  "use": "偵察妨害",
+  "seals": [
+   "wa",
+   "hane",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L28 救助を一件報告",
+  "effect": "10秒間、自分の直近6歩と逆方向へ向く偽の足跡を分岐させる",
+  "counter": "実際の足音を追う。水に映らない跡が偽物"
+ },
+ {
+  "id": "J086",
+  "name": "借り声の座",
+  "school": "illusion",
+  "rank": "hiden",
+  "use": "潜入",
+  "seals": [
+   "wa",
+   "hane",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L28 一里印で師範の試験に合格",
+  "effect": "味方1人の同意を得て8秒間その姿を借り、敵AIの追跡先を分散。単独時は自分の囮を使う",
+  "counter": "攻撃か被弾で解ける。名前や陣営表示は変わらない"
+ },
+ {
+  "id": "J087",
+  "name": "残響迷宮",
+  "school": "illusion",
+  "rank": "hiden",
+  "use": "範囲攪乱",
+  "seals": [
+   "wa",
+   "hane",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L28 一里印で足跡だけで囮を選別",
+  "effect": "半径6mに音を返す仮面を3枚配置。6秒間、最初の3回の攻撃音を別々の面から遅れて響かせる",
+  "counter": "面を割れば反響が減る。直接の音は消えない"
+ },
+ {
+  "id": "J088",
+  "name": "死角の座敷",
+  "school": "illusion",
+  "rank": "hiden",
+  "use": "奇襲",
+  "seals": [
+   "wa",
+   "hane",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L28 一里印で三人の番人を別々に誘導",
+  "effect": "正面の敵の背後へ4秒だけ幻の部屋を投影。振り向いた敵AIが立ち止まった間に脇を抜ける",
+  "counter": "見続ける敵には無効。対人では部屋だけ見える"
+ },
+ {
+  "id": "J089",
+  "name": "夢喰い行列",
+  "school": "illusion",
+  "rank": "ougi",
+  "use": "奥義・攪乱",
+  "seals": [
+   "wa",
+   "hane",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L28 二里印で芝居中に演者と入れ替わる",
+  "effect": "自分の直近4秒の移動を記録し、時間差の幻影3体が同じ道を再演。各1回だけ敵AIの照準を引き受ける",
+  "counter": "同じ道を通るので範囲攻撃でまとめて消せる"
+ },
+ {
+  "id": "J090",
+  "name": "千窓の宵",
+  "school": "illusion",
+  "rank": "ougi",
+  "use": "奥義・偽装",
+  "seals": [
+   "wa",
+   "hane",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L28 三里印で当地の三術を連続実演",
+  "effect": "半径8mに幻の窓を4枚浮かべ、6秒間、術者の構えを各窓に映す。術を放つと窓だけが砕ける",
+  "counter": "本体には接地影がある。窓は視線を完全には遮らない"
+ },
+ {
+  "id": "J091",
+  "name": "葦渡り",
+  "school": "stealth",
+  "rank": "nyumon",
+  "use": "移動",
+  "seals": [
+   "hane",
+   "kiba"
+  ],
+  "cost": 8,
+  "cooldown": 3,
+  "summon": null,
+  "source": "L29 施設の主試練を達成",
+  "effect": "照準方向へ水面か草地を4m駆ける。歩ける岸へは1段だけ乗り上げる",
+  "counter": "壁や乾いた石床で止まる。攻撃を受けると沈む"
+ },
+ {
+  "id": "J092",
+  "name": "掌底送り",
+  "school": "stealth",
+  "rank": "nyumon",
+  "use": "近接・押し出し",
+  "seals": [
+   "hane",
+   "kiba",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L29 一巻目を稽古台で実演",
+  "effect": "盾を構えていない敵を掌底で2m押す。壁に当たると短くよろめく",
+  "counter": "盾で受けるか背後の空間を確保する"
+ },
+ {
+  "id": "J093",
+  "name": "枝吊り",
+  "school": "stealth",
+  "rank": "nyumon",
+  "use": "潜伏",
+  "seals": [
+   "hane",
+   "kiba",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L29 師範の動きを二度再現",
+  "effect": "頭上2m以内の枝に5秒ぶら下がり、足音と接地罠を避ける",
+  "counter": "手を使う行動か被弾で落ちる"
+ },
+ {
+  "id": "J094",
+  "name": "帯取り",
+  "school": "stealth",
+  "rank": "shoden",
+  "use": "近接・崩し",
+  "seals": [
+   "hane",
+   "kiba",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L29 裏の部屋の札を回収",
+  "effect": "間合い1.5mで踏み込む敵の腰帯を取り、安全な床があれば前後を入れ替える",
+  "counter": "立ち止まるか後退する。大型の相手には失敗"
+ },
+ {
+  "id": "J095",
+  "name": "石垣蹴り",
+  "school": "stealth",
+  "rank": "shoden",
+  "use": "移動・反転",
+  "seals": [
+   "hane",
+   "kiba",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L29 二つの練習台を連続通過",
+  "effect": "壁に触れた瞬間、逆方向へ最大4m跳ぶ。滞空中は1回だけ",
+  "counter": "先に壁際を押さえる。天井が低いと伸びない"
+ },
+ {
+  "id": "J096",
+  "name": "呼吸盗み",
+  "school": "stealth",
+  "rank": "shoden",
+  "use": "潜入",
+  "seals": [
+   "hane",
+   "kiba",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L29 鈴を鳴らさず橋を横断",
+  "effect": "3秒間、しゃがみ移動による振動を抑え音罠を作動させない",
+  "counter": "走るか攻撃すると解ける。視線や感圧板は避けられない"
+ },
+ {
+  "id": "J097",
+  "name": "鎌足払い",
+  "school": "stealth",
+  "rank": "chuden",
+  "use": "近接・対突進",
+  "seals": [
+   "hane",
+   "kiba",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L29 護送を一件報告",
+  "effect": "低い回転蹴りで走る敵を止め、次の1秒だけ方向転換を遅らせる",
+  "counter": "歩きや跳躍で空振りを誘う"
+ },
+ {
+  "id": "J098",
+  "name": "鍵肩抜き",
+  "school": "stealth",
+  "rank": "chuden",
+  "use": "拘束脱出",
+  "seals": [
+   "hane",
+   "kiba",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L29 潜入を一件報告",
+  "effect": "糸や網による拘束を1つ解き、装着した近接武器を1秒だけ納める",
+  "counter": "解いた直後は武器で反撃できない。封印には無効"
+ },
+ {
+  "id": "J099",
+  "name": "水切り伏せ",
+  "school": "stealth",
+  "rank": "chuden",
+  "use": "回避・接近",
+  "seals": [
+   "hane",
+   "kiba",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L29 異なる祠を二つ報告",
+  "effect": "姿勢を低くして2m前へ滑り、0.4秒だけ胸より上を通る小型弾をかわす",
+  "counter": "足元への射撃と範囲攻撃には無効"
+ },
+ {
+  "id": "J100",
+  "name": "糸巻き投げ",
+  "school": "stealth",
+  "rank": "chuden",
+  "use": "投擲・回収",
+  "seals": [
+   "hane",
+   "kiba",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L29 救助を一件報告",
+  "effect": "小型投擲具に糸を付けて投げる。壁への着弾後2秒以内に再入力するとそこを軸に横へ振り出す",
+  "counter": "糸を切るか軸に近づけば弧の内側へ潜れる"
+ },
+ {
+  "id": "J101",
+  "name": "残し袖",
+  "school": "stealth",
+  "rank": "hiden",
+  "use": "離脱・囮",
+  "seals": [
+   "hane",
+   "kiba",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L29 一里印で師範の試験に合格",
+  "effect": "近接攻撃を受ける直前の0.4秒に発動。袖の囮を1体残し、敵の側面へ最大2m回る",
+  "counter": "溜め攻撃で時機をずらす。囲まれると移れない"
+ },
+ {
+  "id": "J102",
+  "name": "壁走り",
+  "school": "stealth",
+  "rank": "hiden",
+  "use": "立体移動",
+  "seals": [
+   "hane",
+   "kiba",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 12,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L29 一里印で壁際の八枚の札を拾う",
+  "effect": "垂直面を最長1.2秒、8mまで横に走り、離脱時に壁を蹴る。維持に毎秒印力12",
+  "counter": "壁が欠けるか被弾すると落下。着地まで再使用不可"
+ },
+ {
+  "id": "J103",
+  "name": "燕落とし",
+  "school": "stealth",
+  "rank": "hiden",
+  "use": "対空・投げ",
+  "seals": [
+   "hane",
+   "kiba",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L29 一里印で落ちる的を地上から迎撃",
+  "effect": "跳躍して空中の小型敵1体を捕まえ、近くの平地へ一緒に着地して押さえる。落差は最大5m",
+  "counter": "安全な床がないと投げられない。先に着地して回避"
+ },
+ {
+  "id": "J104",
+  "name": "八方崩し",
+  "school": "stealth",
+  "rank": "ougi",
+  "use": "奥義・近接",
+  "seals": [
+   "hane",
+   "kiba",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L29 二里印で目隠しの番人から札を奪う",
+  "effect": "4秒間、異なる方向から来る近接打撃を最大4回さばいて掌打で返す。同じ方向は一度しか防げない",
+  "counter": "連続して同じ側から攻める。射撃も通る"
+ },
+ {
+  "id": "J105",
+  "name": "落葉連舞",
+  "school": "stealth",
+  "rank": "ougi",
+  "use": "奥義・連撃",
+  "seals": [
+   "hane",
+   "kiba",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L29 三里印で当地の三術を連続実演",
+  "effect": "初撃の打ち上げ成功で空中の追撃を解禁。追加入力で蹴り、肘、着地の踵落としへつなぐ",
+  "counter": "初撃を防ぐと終了。大型には地上の連打へ分岐"
+ },
+ {
+  "id": "J106",
+  "name": "脈聴き",
+  "school": "medic",
+  "rank": "nyumon",
+  "use": "負傷者探知",
+  "seals": [
+   "shizuku",
+   "tomoshi"
+  ],
+  "cost": 8,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L30 施設の主試練を達成",
+  "effect": "静止して1秒耳を澄まし、半径12m内で体力が半分以下の最寄りの生物の方角を読む",
+  "counter": "水流や戦闘音で有効距離が半減。陣営は判別不能"
+ },
+ {
+  "id": "J107",
+  "name": "傷口結び",
+  "school": "medic",
+  "rank": "nyumon",
+  "use": "応急手当",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L30 一巻目を稽古台で実演",
+  "effect": "接触を2秒維持して自分か味方の体力を3回復し、出血を1つ止める",
+  "counter": "術者が動くか被弾すると中断"
+ },
+ {
+  "id": "J108",
+  "name": "苦葉噛み",
+  "school": "medic",
+  "rank": "nyumon",
+  "use": "解毒",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L30 師範の動きを二度再現",
+  "effect": "自分の毒の残り時間を最大8秒短くし、その後2秒は走れなくなる",
+  "counter": "毒を重ね直されると効果が薄い"
+ },
+ {
+  "id": "J109",
+  "name": "足音図",
+  "school": "medic",
+  "rank": "shoden",
+  "use": "索敵",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L30 裏の部屋の札を回収",
+  "effect": "3秒間、半径10mの走る生物の足音を方向別に最大4つ表示する",
+  "counter": "しゃがみ移動や滞空中の敵は映らない"
+ },
+ {
+  "id": "J110",
+  "name": "添え木の印",
+  "school": "medic",
+  "rank": "shoden",
+  "use": "移動支援",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L30 二つの練習台を連続通過",
+  "effect": "味方1人の負傷による鈍足を6秒だけ抑え、避難を助ける。終了後は残り時間分再開",
+  "counter": "再負傷すると効果が終了。拘束には効かない"
+ },
+ {
+  "id": "J111",
+  "name": "香の見分け",
+  "school": "medic",
+  "rank": "shoden",
+  "use": "調査",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L30 水音の中で脈の向きを当てる",
+  "effect": "半径6mの毒、治療、幻の設置を香りで分類し、最寄りの種類と方向だけ教える",
+  "counter": "複数の設置があると手前の香りに隠れる"
+ },
+ {
+  "id": "J112",
+  "name": "継ぎ脈",
+  "school": "medic",
+  "rank": "chuden",
+  "use": "回復・分配",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L30 護送を一件報告",
+  "effect": "術者の体力を最大4だけ近くの味方へ渡す。自分の残り体力が4未満になる分は渡せない",
+  "counter": "味方が6mより離れると切れる。過剰回復不可"
+ },
+ {
+  "id": "J113",
+  "name": "水音洗い",
+  "school": "medic",
+  "rank": "chuden",
+  "use": "浄化",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L30 潜入を一件報告",
+  "effect": "味方の濡れを消費し、火傷か帯電を1つ洗い落とす。味方の足元に水滴を残さない",
+  "counter": "濡れを先に乾かされると使えない"
+ },
+ {
+  "id": "J114",
+  "name": "羽虫の診立て",
+  "school": "medic",
+  "rank": "chuden",
+  "use": "弱点発見",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L30 異なる祠を二つ報告",
+  "effect": "敵を2秒間視認し、現在の構えを崩せる行動を防御、回避、妨害のいずれかで示す",
+  "counter": "相手が構えを変えた時点で情報は古くなる"
+ },
+ {
+  "id": "J115",
+  "name": "蛍の添い寝",
+  "school": "medic",
+  "rank": "chuden",
+  "use": "設置・回復",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L30 救助を一件報告",
+  "effect": "半径3mに蛍を6匹放つ。内部で2秒攻撃しなかった味方に1匹ずつ寄り、体力を1回復。持続8秒",
+  "counter": "攻撃を続けると寄らない。蛍は味方同士で共用"
+ },
+ {
+  "id": "J116",
+  "name": "息継ぎ紐",
+  "school": "medic",
+  "rank": "hiden",
+  "use": "救助",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L30 一里印で師範の試験に合格",
+  "effect": "水中の味方1人と8秒間呼吸を共有し、残量の多い側から少ない側へ移す",
+  "counter": "8m以上離れると切れる。総量は増えない"
+ },
+ {
+  "id": "J117",
+  "name": "逆探の砂時計",
+  "school": "medic",
+  "rank": "hiden",
+  "use": "追跡返し",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 34,
+  "cooldown": 14,
+  "summon": null,
+  "source": "L30 一里印で離れた二人へ薬を届ける",
+  "effect": "5秒間の構え中に敵から術で探知されると、相手のおおまかな方角を一度だけ逆に読む",
+  "counter": "普通の目視や足音での追跡には無効"
+ },
+ {
+  "id": "J118",
+  "name": "虚脈払い",
+  "school": "medic",
+  "rank": "hiden",
+  "use": "幻惑解除",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L30 一里印で偽の脈を見抜き治療する",
+  "effect": "味方1人の幻惑を解除。周囲4mに同じ術者の幻影があれば1体だけ輪郭を2秒露出",
+  "counter": "幻影を散らせばまとめて見破られない"
+ },
+ {
+  "id": "J119",
+  "name": "命綱の結び目",
+  "school": "medic",
+  "rank": "ougi",
+  "use": "奥義・救命",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 60,
+  "summon": null,
+  "source": "L30 二里印で三人の負傷者を護送する",
+  "effect": "自分か味方1人に8秒の命綱。致命傷を一度だけ体力1で耐え、3秒間は攻撃不可。再付与まで120秒",
+  "counter": "奈落や強制死亡には無効。発動後の追撃を防げない"
+ },
+ {
+  "id": "J120",
+  "name": "春告げの診屋",
+  "school": "medic",
+  "rank": "ougi",
+  "use": "奥義・拠点支援",
+  "seals": [
+   "shizuku",
+   "tomoshi",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 50,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L30 三里印で当地の三術を連続実演",
+  "effect": "半径5mに10秒の仮診療所を展開。味方は2秒の手当てを完了するごとに体力4回復と弱体1つを除去。全体で3回まで",
+  "counter": "出入口の札を破られると終了。手当て中は無防備"
+ },
+ {
+  "id": "J121",
+  "name": "封じ糸",
+  "school": "seal",
+  "rank": "nyumon",
+  "use": "足止め",
+  "seals": [
+   "wa",
+   "iwao"
+  ],
+  "cost": 10,
+  "cooldown": 3,
+  "summon": null,
+  "source": "L31 施設の主試練を達成",
+  "effect": "地面に杭を打ち、4m内の敵1体を3秒だけ杭につなぐ。移動できる半径は3m",
+  "counter": "杭を壊すか糸を斬れば解ける。大型には減速のみ"
+ },
+ {
+  "id": "J122",
+  "name": "白紙戻し",
+  "school": "seal",
+  "rank": "nyumon",
+  "use": "解除・回収",
+  "seals": [
+   "wa",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 12,
+  "cooldown": 4,
+  "summon": null,
+  "source": "L31 一巻目を稽古台で実演",
+  "effect": "5m内の自分の術設置を1つ即座に畳み、退路を開く。資源は戻らない",
+  "counter": "敵の設置や既に発動した弾には効かない"
+ },
+ {
+  "id": "J123",
+  "name": "封音札",
+  "school": "seal",
+  "rank": "nyumon",
+  "use": "罠封じ",
+  "seals": [
+   "wa",
+   "iwao",
+   "hane"
+  ],
+  "cost": 14,
+  "cooldown": 5,
+  "summon": null,
+  "source": "L31 師範の動きを二度再現",
+  "effect": "接触した音の罠を1基だけ6秒沈黙させ、通り抜けられるようにする",
+  "counter": "札を剥がすと即座に復帰。機械式の罠には無効"
+ },
+ {
+  "id": "J124",
+  "name": "門止め紋",
+  "school": "seal",
+  "rank": "shoden",
+  "use": "対移動",
+  "seals": [
+   "wa",
+   "iwao",
+   "kiba",
+   "wa"
+  ],
+  "cost": 16,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L31 裏の部屋の札を回収",
+  "effect": "幅3mの境界を4秒置き、最初に横切る敵の術による突進を手前で止める",
+  "counter": "歩いて通るか境界を回り込む"
+ },
+ {
+  "id": "J125",
+  "name": "返送の筒",
+  "school": "seal",
+  "rank": "shoden",
+  "use": "捕獲・射撃",
+  "seals": [
+   "wa",
+   "iwao",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 6,
+  "summon": null,
+  "source": "L31 二つの練習台を連続通過",
+  "effect": "1秒構えて敵の小型弾1発を筒へ封じ、3秒以内に別方向へ撃ち直す。追加効果は消える",
+  "counter": "時間切れで筒は空になる。連射には弱い"
+ },
+ {
+  "id": "J126",
+  "name": "墨差し替え",
+  "school": "seal",
+  "rank": "shoden",
+  "use": "設置操作",
+  "seals": [
+   "wa",
+   "iwao",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 7,
+  "summon": null,
+  "source": "L31 偽の蔵印を見破る",
+  "effect": "自分の札罠1つを元の場所から4m内の見える床へ移す。残り時間は引き継ぐ",
+  "counter": "移動中の0.5秒は発動せず、空中には置けない"
+ },
+ {
+  "id": "J127",
+  "name": "叫び壺",
+  "school": "seal",
+  "rank": "chuden",
+  "use": "妨害吸収",
+  "seals": [
+   "wa",
+   "iwao",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 22,
+  "cooldown": 8,
+  "summon": null,
+  "source": "L31 護送を一件報告",
+  "effect": "自分が次に受ける音による幻惑を1回だけ吸う。5秒以内に壺を割ると周囲の敵AIを音源へ誘える",
+  "counter": "視覚の幻惑は防げない。吸う前に壺を割られると消える"
+ },
+ {
+  "id": "J128",
+  "name": "重し印",
+  "school": "seal",
+  "rank": "chuden",
+  "use": "対召喚",
+  "seals": [
+   "wa",
+   "iwao",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 24,
+  "cooldown": 9,
+  "summon": null,
+  "source": "L31 潜入を一件報告",
+  "effect": "敵の召喚獣1体に4秒の重しを付け、主人から6m以上離れると動きを鈍らせる",
+  "counter": "主人が近寄ると鈍足は消える。野生の獣には無効"
+ },
+ {
+  "id": "J129",
+  "name": "二重底の陣",
+  "school": "seal",
+  "rank": "chuden",
+  "use": "遅延・設置",
+  "seals": [
+   "wa",
+   "iwao",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 26,
+  "cooldown": 10,
+  "summon": null,
+  "source": "L31 異なる祠を二つ報告",
+  "effect": "次の自分の札罠を二層化。最初に踏むと音だけ鳴り、1秒後に同じ地点で本来の効果が出る",
+  "counter": "音を聞いてすぐ離れると外れる。重ね掛け不可"
+ },
+ {
+  "id": "J130",
+  "name": "綻び探し",
+  "school": "seal",
+  "rank": "chuden",
+  "use": "結界破り",
+  "seals": [
+   "wa",
+   "iwao",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 28,
+  "cooldown": 11,
+  "summon": null,
+  "source": "L31 救助を一件報告",
+  "effect": "敵の結界を2秒見続けて支点1つを特定。次の通常攻撃だけその支点への損耗を倍にする",
+  "counter": "視線を遮るとやり直し。支点を持たない壁には無効"
+ },
+ {
+  "id": "J131",
+  "name": "貸し印",
+  "school": "seal",
+  "rank": "hiden",
+  "use": "協力・短縮",
+  "seals": [
+   "wa",
+   "iwao",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 18,
+  "cooldown": 12,
+  "summon": null,
+  "source": "L31 一里印で師範の試験に合格",
+  "effect": "同意した味方1人（同行忍も可）が6秒内に結ぶ既習の通常術に限り、最初の印1個を術者が肩代わり。最低1印は本人が結ぶ",
+  "counter": "双方が8m以内にいる必要あり。使用者の消費と再使用待ちは残る"
+ },
+ {
+  "id": "J132",
+  "name": "忘れ貝",
+  "school": "seal",
+  "rank": "hiden",
+  "use": "禁術・解除",
+  "seals": [
+   "wa",
+   "iwao",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 28,
+  "cooldown": 45,
+  "summon": null,
+  "source": "L31 一里印で三つの封を逆順で継ぐ",
+  "effect": "自分の再使用待ち中の通常術1つを選び残りを半減。代償に他の通常術が3秒使えない",
+  "counter": "直後に攻められると手段が限られる。自身と奥義は対象外"
+ },
+ {
+  "id": "J133",
+  "name": "身代わり帳",
+  "school": "seal",
+  "rank": "hiden",
+  "use": "禁術・護衛",
+  "seals": [
+   "wa",
+   "iwao",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 36,
+  "cooldown": 16,
+  "summon": null,
+  "source": "L31 一里印で同行忍に張られた札を外す",
+  "effect": "6秒間、味方1人が受ける攻撃の半分を自分が引き取る。合計6ダメージで破れる",
+  "counter": "離れすぎると解除。転嫁分は再転嫁できず術者の体力1で停止"
+ },
+ {
+  "id": "J134",
+  "name": "無筆の庭",
+  "school": "seal",
+  "rank": "ougi",
+  "use": "奥義・術封じ",
+  "seals": [
+   "wa",
+   "iwao",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 44,
+  "cooldown": 24,
+  "summon": null,
+  "source": "L31 二里印で結界の支点を二つ壊す",
+  "effect": "半径5mに5秒間、敵味方とも新しい札や結界を置けない領域を張る。既存の設置は残る",
+  "counter": "外周の硯を2つ壊すか、領域外から射撃する"
+ },
+ {
+  "id": "J135",
+  "name": "脱殻写し",
+  "school": "seal",
+  "rank": "ougi",
+  "use": "奥義・模倣",
+  "seals": [
+   "wa",
+   "iwao",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 45,
+  "cooldown": 32,
+  "summon": null,
+  "source": "L36 シオンとの決着後、記録を読む",
+  "effect": "直近6秒に目視した他者の最後の通常術を陶蛇の抜け殻から1回だけ半威力・半持続で模倣。習得はしない",
+  "counter": "発動前の1秒に殻を割る。奥義、召喚、再模倣、資源操作は対象外"
+ },
+ {
+  "id": "J136",
+  "name": "軒下の使い",
+  "school": "summon",
+  "rank": "nyumon",
+  "use": "索敵",
+  "seals": [
+   "iwao",
+   "hane"
+  ],
+  "cost": 16,
+  "cooldown": 20,
+  "summon": "E136",
+  "source": "L01 雨樋に落ちた鈴を拾い、軒へ返す",
+  "effect": "雨笠鼬ヒサメを呼ぶ。12秒間、進路上の罠を最大3個示す",
+  "counter": "空中の仕掛けと背後の罠には反応しない"
+ },
+ {
+  "id": "J137",
+  "name": "灯渡し",
+  "school": "summon",
+  "rank": "nyumon",
+  "use": "探索",
+  "seals": [
+   "iwao",
+   "hane",
+   "tomoshi"
+  ],
+  "cost": 18,
+  "cooldown": 25,
+  "summon": "E137",
+  "source": "L09 灯台を直し、ランタンを一つ供える",
+  "effect": "灯籠蛍ホノカを呼ぶ。20秒間、水中の空気溜まりへの方角を示す",
+  "counter": "空気は補充しない。陸では光源のみ"
+ },
+ {
+  "id": "J138",
+  "name": "炭雪の宴",
+  "school": "summon",
+  "rank": "nyumon",
+  "use": "野営",
+  "seals": [
+   "iwao",
+   "hane",
+   "hane"
+  ],
+  "cost": 20,
+  "cooldown": 20,
+  "summon": "E138",
+  "source": "L13 異なる食料を二つ炙る",
+  "effect": "炉腹貉オコゲを呼ぶ。15秒間、焚き火の近くの味方の印力回復を毎秒2増やす",
+  "counter": "被弾中と水中は無効。同種は重複しない"
+ },
+ {
+  "id": "J139",
+  "name": "糸巻き砦",
+  "school": "summon",
+  "rank": "shoden",
+  "use": "防御",
+  "seals": [
+   "iwao",
+   "hane",
+   "kiba",
+   "wa"
+  ],
+  "cost": 24,
+  "cooldown": 16,
+  "summon": "E139",
+  "source": "L16 三本の支柱に糸を掛ける",
+  "effect": "縫甲蟹クチバを呼ぶ。6秒間、二本の支柱間に小弾3発を止める網を張る",
+  "counter": "近接と炎で裂ける。支柱間は6mまで"
+ },
+ {
+  "id": "J140",
+  "name": "涼雨の往診",
+  "school": "summon",
+  "rank": "shoden",
+  "use": "救護",
+  "seals": [
+   "iwao",
+   "hane",
+   "iwao",
+   "kiba"
+  ],
+  "cost": 24,
+  "cooldown": 25,
+  "summon": "E140",
+  "source": "L30 薬湯を整え、包帯を一つ届ける",
+  "effect": "薬背蛙ナズナを呼ぶ。10秒間、負傷者一人を追い、停止時に2HPずつ最大3回回復",
+  "counter": "飛び跳ねている間は治療できない"
+ },
+ {
+  "id": "J141",
+  "name": "凧糸の耳",
+  "school": "summon",
+  "rank": "shoden",
+  "use": "偵察",
+  "seals": [
+   "iwao",
+   "hane",
+   "shizuku",
+   "hane"
+  ],
+  "cost": 26,
+  "cooldown": 20,
+  "summon": "E141",
+  "source": "L10 凧に伝書筒を結び直す",
+  "effect": "伝令蝙蝠ヨイを呼ぶ。15秒間、指定地点で敵の足音の方角を味方に送る",
+  "counter": "静止した敵と壁二枚越しの音は拾えない"
+ },
+ {
+  "id": "J142",
+  "name": "藻舟の背",
+  "school": "summon",
+  "rank": "chuden",
+  "use": "輸送",
+  "seals": [
+   "iwao",
+   "hane",
+   "shizuku",
+   "wa",
+   "kiba"
+  ],
+  "cost": 30,
+  "cooldown": 30,
+  "summon": "E142",
+  "source": "L14 二つの筏を係留し、海草を渡す",
+  "effect": "浮島亀ミオを呼ぶ。25秒間、水面で二人を対岸へ運ぶ",
+  "counter": "陸に乗り上げると動けない。急旋回不可"
+ },
+ {
+  "id": "J143",
+  "name": "錨突き",
+  "school": "summon",
+  "rank": "chuden",
+  "use": "突破",
+  "seals": [
+   "iwao",
+   "hane",
+   "hane",
+   "tomoshi",
+   "iwao"
+  ],
+  "cost": 32,
+  "cooldown": 20,
+  "summon": "E143",
+  "source": "L06 吊り橋を直し重りを運ぶ",
+  "effect": "錘角犀ゴウを呼ぶ。合図後に8m突進し、正面の盾を弾いて敵を押し出す",
+  "counter": "曲がれず、壁に当たると停止"
+ },
+ {
+  "id": "J144",
+  "name": "金糸の落雷",
+  "school": "summon",
+  "rank": "chuden",
+  "use": "誘導",
+  "seals": [
+   "iwao",
+   "hane",
+   "wa",
+   "iwao",
+   "shizuku"
+  ],
+  "cost": 34,
+  "cooldown": 18,
+  "summon": "E144",
+  "source": "L22 三本柱を正順で接地して銅を捧げる",
+  "effect": "銅羽鷺カナエを呼ぶ。8秒間、指定した空き床へ雷撃一つを逸らす",
+  "counter": "着地点に半径2mの放電。室内不可"
+ },
+ {
+  "id": "J145",
+  "name": "逆風の陣",
+  "school": "summon",
+  "rank": "chuden",
+  "use": "制圧",
+  "seals": [
+   "iwao",
+   "hane",
+   "tomoshi",
+   "kiba",
+   "hane"
+  ],
+  "cost": 36,
+  "cooldown": 22,
+  "summon": "E145",
+  "source": "L20 風孔を合わせて風上の旗を取る",
+  "effect": "帆尾狼シグレを呼ぶ。8秒間、幅4mの逆風で前方から来る小弾を半速にする",
+  "counter": "側面は無防備。味方の逆向きの弾も遅くなる"
+ },
+ {
+  "id": "J146",
+  "name": "雲切りの鞍",
+  "school": "summon",
+  "rank": "hiden",
+  "use": "騎乗",
+  "seals": [
+   "iwao",
+   "hane",
+   "iwao",
+   "wa",
+   "hane",
+   "kiba"
+  ],
+  "cost": 40,
+  "cooldown": 45,
+  "summon": "E146",
+  "source": "L25 帆翼鷲を鎮め、甲板の風門三つを順にくぐる",
+  "effect": "大燕アマハを呼ぶ。30秒間、上昇気流を拾って滑空。羽ばたきは最大3回",
+  "counter": "狭い屋内は不可。失速すると強制着陸"
+ },
+ {
+  "id": "J147",
+  "name": "夜更けの返し舞",
+  "school": "summon",
+  "rank": "hiden",
+  "use": "幻術対策",
+  "seals": [
+   "iwao",
+   "hane",
+   "shizuku",
+   "kiba",
+   "tomoshi",
+   "wa"
+  ],
+  "cost": 42,
+  "cooldown": 32,
+  "summon": "E147",
+  "source": "L32 本物の座長に一撃を入れて勝利",
+  "effect": "鈴面貘ユメジを呼ぶ。12秒間、半径6m内の偽像を3秒ごとに一つ吸う",
+  "counter": "実体のある召喚獣や分体には無効"
+ },
+ {
+  "id": "J148",
+  "name": "炉山の大傘",
+  "school": "summon",
+  "rank": "hiden",
+  "use": "守護",
+  "seals": [
+   "iwao",
+   "hane",
+   "hane",
+   "shizuku",
+   "iwao",
+   "tomoshi"
+  ],
+  "cost": 44,
+  "cooldown": 28,
+  "summon": "E148",
+  "source": "L23 炉心獅子を鎮め、消えた炉に炭を戻す",
+  "effect": "灰鱗穿山甲エンを呼ぶ。7秒間、直径6mの傘で上からの落石と火の雨を遮る",
+  "counter": "足元から来る攻撃と横槍に弱い"
+ },
+ {
+  "id": "J149",
+  "name": "海鳴りの行宮",
+  "school": "summon",
+  "rank": "ougi",
+  "use": "大規模救助",
+  "seals": [
+   "iwao",
+   "hane",
+   "tomoshi",
+   "wa",
+   "kiba",
+   "hane",
+   "iwao"
+  ],
+  "cost": 50,
+  "cooldown": 45,
+  "summon": "E149",
+  "source": "L24 潮門鯨を鎮め、舟溝の漂流者二人を救う",
+  "effect": "楼閣鯨ウシオを呼ぶ。15秒間、水中の半径8mに呼吸の泡を作り、味方を水面へ運ぶ",
+  "counter": "深さ4m未満は召喚不可。泡の外へ泳ぐと解除"
+ },
+ {
+  "id": "J150",
+  "name": "忘れ名の渡し",
+  "school": "summon",
+  "rank": "ougi",
+  "use": "契約奥義",
+  "seals": [
+   "iwao",
+   "hane",
+   "wa",
+   "iwao",
+   "shizuku",
+   "tomoshi",
+   "hane"
+  ],
+  "cost": 60,
+  "cooldown": 60,
+  "summon": "E150",
+  "source": "L36 決着後、三本の記憶管の欠片を台座へ戻す",
+  "effect": "白磁大蛇ミシロを呼ぶ。10秒間、指定した味方一人の3秒前の安全な位置を記録し、一度だけ連れ戻す",
+  "counter": "本人の同意と通れる経路が必要。死亡、壁抜け、体力の巻き戻しは不可"
+ }
+]

@@ -1,0 +1,77 @@
+package dev.shirushi.lab;
+
+import dev.shirushi.engine.fx.Fx;
+import dev.shirushi.engine.fx.FxArgs;
+import dev.shirushi.engine.fx.FxAssets;
+import dev.shirushi.engine.fx.FxManager;
+import dev.shirushi.engine.fx.FxPipeline;
+import dev.shirushi.engine.fx.ScreenFx;
+import dev.shirushi.engine.gl.Fbo;
+import dev.shirushi.engine.gl.Tex;
+import dev.shirushi.engine.hand.Mudra;
+import dev.shirushi.engine.math.MathX;
+import dev.shirushi.engine.model.BoxModel;
+import dev.shirushi.engine.model.SkinBody;
+import dev.shirushi.engine.rig.Clip;
+import dev.shirushi.engine.rig.HumanRig;
+import dev.shirushi.engine.rig.Pose;
+import org.joml.Matrix4f;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import static org.lwjgl.opengl.GL32C.*;
+
+/** 模型を撮る。 */
+final class CmdModel extends Stage {
+    CmdModel(Args a) { super(a); }
+
+    void run() throws Exception {
+        String name = a.rest.get(0);
+        BoxModel m = BoxModel.load(src, "geo/" + name + ".json");
+        Tex tex = Tex.load(src, "textures/entity/" + a.str("texture", name) + ".png", false, false, false);
+        String glowPath = "textures/entity/" + a.str("texture", name) + "_glow.png";
+        Tex glow = src.exists(glowPath) ? Tex.load(src, glowPath, false, false, false) : null;
+        Pose pose = new Pose(m.skeleton);
+        Clip clip = null;
+        if (a.has("anim")) {
+            String[] s = a.str("anim", "").split(":");
+            clip = clips(s[0]).get(s[1]);
+            if (clip == null) throw new IllegalArgumentException("動きがありません: " + a.str("anim", ""));
+        }
+        float dist = a.num("dist", 4), height = a.num("height", 1);
+        float scale = a.num("scale", 1f) / 16f;
+        float[] ts = clip == null ? new float[]{0} : a.has("times") ? a.list("times", null) : new Args(new String[]{"--t", "0.." + clip.length + "/" + a.integer("frames", 6)}, 0).list("t", null);
+        Sheet sheet = new Sheet();
+        for (String v : a.str("view", "hero").split(",")) for (float t : ts) {
+            pose.reset();
+            if (clip != null) clip.sample(t, pose, null);
+            pose.compute(new Matrix4f());
+            Vector3d at = new Vector3d(0, height, 0);
+            float yaw = switch (v) { case "front" -> 0; case "hero" -> -38; case "side" -> -90; case "back" -> 180; case "rear" -> 145; case "left" -> 90; case "top" -> 0; case "low" -> -25; default -> Float.parseFloat(v); } * MathX.DEG;
+            double ey = v.equals("top") ? height + dist : v.equals("low") ? 0.25 : height + dist * (v.equals("hero") || v.equals("rear") ? 0.32 : 0.06);
+            double hd = v.equals("top") ? 0.02 : dist;
+            look(new Vector3d(Math.sin(yaw) * hd, ey, Math.cos(yaw) * hd), at, a.num("fov", 45));
+            renderWorld();
+            Matrix4f mm = SceneDraw.camRelative(cam).scale(scale);
+            Vector3f l = world.light(0, 1, 0, new Vector3f());
+            float[] light = {l.x, l.y, l.z}, fog = {0.74f, 0.83f, 1f, 200};
+            m.emit(draw, pose, 0xFFFFFFFF, 0, 0, 0, BoxModel.GLOW | BoxModel.TRANSLUCENT);
+            draw.flush(tex, view, proj, mm, light, fog, 1, true);
+            m.emit(draw, pose, 0xFFFFFFFF, 0, 0, BoxModel.GLOW, 0);
+            draw.flush(tex, view, proj, mm, light, fog, 2, true);
+            m.emit(draw, pose, 0xFFFFFFFF, 0, 0, BoxModel.TRANSLUCENT, BoxModel.GLOW);
+            draw.flush(tex, view, proj, mm, light, fog, 2, true);
+            if (glow != null) {
+                m.emit(draw, pose, 0xFFFFFFFF, 0, 0);
+                draw.flush(glow, view, proj, mm, light, fog, 2, true);
+            }
+            GlWindow.check("model");
+            sheet.add(Sheet.grab(w, h), v + (clip == null ? "" : " " + stamp(t)));
+        }
+        sheet.save(out(name), a.integer("cols", clip == null ? 4 : ts.length));
+    }
+}

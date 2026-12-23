@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""台帳（docs/台帳.csv）を更新する。
+
+  tools/ledger init                          企画書から366件を作る（既にある状態は残す）
+  tools/ledger set J016 試作 --note "…"       状態を変える（未着手/試作/実装/検証済み）
+  tools/ledger summary                       段階と状態の集計を表示し docs/台帳.md を書き出す
+"""
+import argparse, csv, sys
+from collections import Counter, OrderedDict
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'art'))
+import spec
+CSV = ROOT / 'docs/台帳.csv'
+STATES = ['未着手', '試作', '実装', '検証済み']
+M1 = {'L01', 'L02', 'E031', 'E046', 'E081', 'E136', 'W01', 'J016', 'J001', 'J031', 'J061', 'J046', 'J136'}
+WATER_PLACES = ('潮綴の里', '貝灯の村', '藻舟の浮き家', '沈み月の祠', '潮門の海底殿')
+
+
+def stage(kind, r):
+    i = r['id']
+    if i in M1: return 'M1'
+    if kind == 'J' and (16 <= int(i[1:]) <= 30 or i in ('J137', 'J142', 'J149')): return 'M2'
+    if kind == 'L' and i in ('L04', 'L09', 'L14', 'L19', 'L24'): return 'M2'
+    if kind == 'E' and any(p in r['place'] for p in WATER_PLACES): return 'M2'
+    if kind == 'W' and any(p in r['unlock'] for p in ('L04', 'L09', 'L14', 'L19', 'L24')): return 'M2'
+    late = ('L32', 'L33', 'L34', 'L35', 'L36')
+    if i in late or i in ('J135', 'J147', 'J150', 'E045', 'E109', 'E110', 'E125') or (kind == 'E' and 131 <= int(i[1:]) <= 135) or i in ('E147', 'E150'): return 'M4'
+    if kind == 'W' and any(p in r['unlock'] for p in late): return 'M4'
+    return 'M3'
+
+
+def load():
+    if not CSV.exists(): return OrderedDict()
+    with CSV.open(encoding='utf-8') as f: return OrderedDict((r['ID'], r) for r in csv.DictReader(f))
+
+
+def save(rows):
+    with CSV.open('w', encoding='utf-8', newline='') as f:
+        w = csv.DictWriter(f, ['ID', '名称', '段階', '状態', '記録'], lineterminator='\n'); w.writeheader(); w.writerows(rows.values())
+
+
+def main():
+    p = argparse.ArgumentParser(); s = p.add_subparsers(dest='cmd', required=True)
+    s.add_parser('init'); s.add_parser('summary')
+    q = s.add_parser('set'); q.add_argument('ids'); q.add_argument('state', choices=STATES); q.add_argument('--note', default=None)
+    a = p.parse_args(); rows = load()
+    if a.cmd == 'init':
+        new = OrderedDict()
+        for k in 'JEWL':
+            for r in getattr(spec, k):
+                old = rows.get(r['id'], {})
+                new[r['id']] = {'ID': r['id'], '名称': r['name'], '段階': stage(k, r), '状態': old.get('状態', '未着手'), '記録': old.get('記録', '')}
+        rows = new; save(rows)
+    if a.cmd == 'set':
+        for i in a.ids.split(','):
+            rows[i]['状態'] = a.state
+            if a.note is not None: rows[i]['記録'] = a.note
+        save(rows)
+    out = ['# 台帳の集計', '', '全366件。数え方：**未完成のものは公開数に含めない**（企画書【23】）。詳しくは [台帳.csv](台帳.csv)。', '',
+           '| 段階 | ' + ' | '.join(STATES) + ' | 計 |', '|---|' + '---:|' * 5]
+    for m in ('M1', 'M2', 'M3', 'M4'):
+        c = Counter(r['状態'] for r in rows.values() if r['段階'] == m)
+        out.append(f'| {m} | ' + ' | '.join(str(c[x]) for x in STATES) + f' | {sum(c.values())} |')
+    c = Counter(r['状態'] for r in rows.values())
+    out.append('| 計 | ' + ' | '.join(str(c[x]) for x in STATES) + f' | {len(rows)} |')
+    out += ['', '## 手を付けたもの', '', '| ID | 名称 | 段階 | 状態 | 記録 |', '|---|---|---|---|---|']
+    out += [f"| {r['ID']} | {r['名称']} | {r['段階']} | {r['状態']} | {r['記録']} |" for r in rows.values() if r['状態'] != '未着手']
+    (ROOT / 'docs/台帳.md').write_text('\n'.join(out) + '\n', encoding='utf-8')
+    print('\n'.join(out[4:11]))
+
+
+main()

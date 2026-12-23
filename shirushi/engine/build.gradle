@@ -1,0 +1,28 @@
+plugins { id 'java-library' }
+
+repositories { mavenCentral() }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+
+dependencies {
+    // すべて Minecraft 本体が同梱しているので、配布物には含めない
+    compileOnlyApi "org.joml:joml:${joml_version}"
+    compileOnlyApi "com.google.code.gson:gson:${gson_version}"
+    compileOnlyApi "it.unimi.dsi:fastutil:${fastutil_version}"
+    compileOnlyApi "org.lwjgl:lwjgl:${lwjgl_version}"
+    compileOnlyApi "org.lwjgl:lwjgl-opengl:${lwjgl_version}"
+    compileOnlyApi "org.lwjgl:lwjgl-stb:${lwjgl_version}"
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation "org.joml:joml:${joml_version}"
+    testImplementation "com.google.code.gson:gson:${gson_version}"
+    testImplementation "it.unimi.dsi:fastutil:${fastutil_version}"
+}
+
+test { useJUnitPlatform() }

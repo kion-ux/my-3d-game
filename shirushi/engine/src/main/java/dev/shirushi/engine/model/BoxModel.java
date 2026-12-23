@@ -26,10 +26,13 @@ import java.util.Map;
  *       "locators":{ "名前":[x,y,z] } } ] }
  * </pre>
  * 座標は模型の絶対座標[px]。uv はテクスチャの画素。頂点は表から見て反時計回り。
- * flags: 1=発光 2=両面 4=半透明
+ * flags: 1=発光 2=両面 4=半透明  8=近景だけ 16=近景と中景 32=遠景だけ 64=中景と遠景（近い時は描かない）
  */
 public final class BoxModel {
-    public static final int GLOW = 1, DOUBLE = 2, TRANSLUCENT = 4;
+    public static final int GLOW = 1, DOUBLE = 2, TRANSLUCENT = 4, NEAR = 8, MID = 16, FAR = 32, LOW = 64;
+
+    /** 細かさの段（0=16mまで 1=40mまで 2=それ以遠）で描かない面の印。 */
+    public static int lodReject(int lod) { return lod <= 0 ? FAR | LOW : lod == 1 ? NEAR | FAR : NEAR | MID; }
 
     private static final class Part { float[] v; float[] n; int[] flags; int quads; }
 

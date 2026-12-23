@@ -200,9 +200,9 @@ def oofuusha(density=2):
     return m
 
 
-@item({'gui': 'flat', 'firstperson_righthand': P(-1.4, 2.4, -.5, 62, 18, 6, .95), 'thirdperson_righthand': P(0, .4, -3, 90, 0, 0, .9), 'fixed': P(0, 0, 0, 90, 0, 0, .95, True)})
+@item({'gui': 'flat', 'firstperson_righthand': P(-1.4, 4.2, -1.2, -16, 16, 5, .85), 'thirdperson_righthand': P(0, .4, -4, -70, 0, 0, .9), 'fixed': P(0, 0, 0, 0, 0, 0, .95, True)})
 def bakufu(density=4):
-    """爆符。XZ 平面、文字は +Y を向く。上端が -Z。paper_1..3 は風に撓む"""
+    """爆符。XY 平面に立ち、文字は +Z を向く。下(-Y)から燃える"""
     m = Model('item/bakufu', density)
     b = m.bone('root')
     rows = glyph('爆', 21)
@@ -220,11 +220,11 @@ def bakufu(density=4):
     g = []
     for i in range(5):
         t = i / 4
-        z = -H + 2 * H * t
-        g.append([(-W, .05 + .5 * t ** 3, z), (0, .10 + .35 * t ** 3, z), (W, .05 + .65 * t ** 3, z)])
+        y = H - 2 * H * t
+        g.append([(-W, y, .05 + .5 * t ** 3), (0, y, .10 + .35 * t ** 3), (W, y, .05 + .65 * t ** 3)])
     b.surface(g, mat, density=4, name='front', two_sided=False, smooth=True)
-    b.surface([[(x, y - .06, z) for x, y, z in r[::-1]] for r in g], paper(tone=.44), density=2, two_sided=False, smooth=True, name='back')
-    m.locator('fuse', 'root', (W * .7, .4, H * .9))
+    b.surface([[(x, y, z - .06) for x, y, z in r[::-1]] for r in g], paper(tone=.44), density=2, two_sided=False, smooth=True, name='back')
+    m.locator('fuse', 'root', (0, -H, .4))
     return m
 
 
@@ -409,7 +409,7 @@ def scroll_mats():
         else:
             wagara(name, ornament, tone=.56)(c)
     return {
-        'e': dict(body=straw('wara', axis='x', bind=0, tone=.5), cap=L_(wood(0x8E9A4A, tone=.46)), cord=rope('wara', .7), r=1.75, kr=.62),
+        'e': dict(body=straw('wara', axis='x', bind=0, tone=.5), cap=L_(wood(0x9A9440, tone=.5)), cord=rope('wara', .7), r=1.75, kr=.62),
         'd': dict(body=paper('washi', tone=.56) + fine_grain(.08), cap=wood('ki'), cord=rope('ai', .7), r=1.8, kr=.72),
         'c': dict(body=brocade('ai', 'mizu', 'seigaiha'), cap=lacquer('sumi'), cord=rope('shu', .7), r=1.85, kr=.78),
         'b': dict(body=brocade('enji', 'kin', 'shippo'), cap=gold(), cord=rope('hotai', .7), r=1.9, kr=.84),
@@ -483,7 +483,7 @@ def jutsu_makimono(density=3):
         # 封の座。前(-Z)へ向く
         rim = {0: straw('wara', bind=0), 1: wood('ki'), 2: steel(tone=.55)}.get(ri, gold(tone=.55))
         b.lathe([(1.62, R - .05), (1.95, R + .22), (1.95, R + .42), (1.55, R + .5)], rim, axis='z', segs=14, density=4)
-        b.lathe([(1.6, R + .43), (.01, R + .46)], cloth('grey', fold=0, weave=.3, tone=.14) if r != 's' else lacquer('kuro', tone=.35, at=.3), axis='z', segs=14, density=4, tint='school' if r != 's' else None)
+        b.lathe([(.01, R + .46), (1.6, R + .43)], cloth('grey', fold=0, weave=.3, tone=.14) if r != 's' else lacquer('kuro', tone=.35, at=.3), axis='z', segs=14, density=4, tint='school' if r != 's' else None)
     for s in SCHOOLS:
         b = m.bone(f'crest_{s}', 'root')
         rows = crest_rows(s)
@@ -585,6 +585,31 @@ def makimono_open(density=3):
                 b.lathe(q if sg > 0 else q[::-1], mats[r]['cap'], center=(sd * X, 0, 0), segs=10, density=4, smooth=False)
     m.locator('left', 'roll_l', (-X, 0, 0))
     m.locator('right', 'roll_r', (X, 0, 0))
+    return m
+
+
+@item()
+def monshou(density=4):
+    """系統の紋だけ。儀の締めに大きく浮かぶ。+Z を向く。tint 'ink'"""
+    from crest import SCHOOLS
+    m = Model('item/monshou', density)
+    m.tints['ink'] = 0xFFFFFF
+    m.bone('root')
+    for s in SCHOOLS:
+        rows = crest_rows(s)
+
+        def mk(c, rows=rows):
+            c.base('grey', .85)
+            c.edge = 0
+            art(rows, {'#': ('put', 0xFFFFFF)}, k=2)(c)
+            hit = c.rawm.copy()
+            c.rawm[:] = False
+            c.tone[:] = .92 + (c.n3(.5, 3) - .5) * .2
+            c.a[~hit] = 0
+            c.glow[hit] = 1.0
+            c.ga[hit] = .45
+        w = 18 / density / 2
+        m.bone(f'crest_{s}', 'root').surface([[(-w, w, 0), (w, w, 0)], [(-w, -w, 0), (w, -w, 0)]], mk, two_sided=True, smooth=False, tint='ink', occlude=False)
     return m
 
 
@@ -1211,7 +1236,7 @@ def build(names, sheet_path=None):
         write_display(n)
         if sheet_path:
             pose, tints, hide = None, None, []
-            if n in ('jutsu_makimono', 'makimono_open'):
+            if n in ('jutsu_makimono', 'makimono_open', 'monshou'):
                 keep = SHOW_RANK
                 hide = [b for b in m.bones if b.split('_')[0] in ('rank', 'crest', 'back', 'cap') and not (b.endswith('_' + keep[0]) or b == 'crest_' + keep[1])]
                 tints = dict(school=keep[2])

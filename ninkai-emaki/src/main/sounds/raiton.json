@@ -137,5 +137,102 @@
         "name": "ninkai:raiton/raishin/sew_2"
       }
     ]
+  },
+  "raiton.raiyari.charge": {
+    "subtitle": "subtitles.ninkai.raiton.raiyari.charge",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raiyari/charge",
+        "volume": 0.8
+      }
+    ]
+  },
+  "raiton.raiyari.ready": {
+    "subtitle": "subtitles.ninkai.raiton.raiyari.ready",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raiyari/ready"
+      }
+    ]
+  },
+  "raiton.raiyari.throw": {
+    "subtitle": "subtitles.ninkai.raiton.raiyari.throw",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raiyari/throw_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/raiyari/throw_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.raiyari.pierce": {
+    "subtitle": "subtitles.ninkai.raiton.raiyari.pierce",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raiyari/pierce_1"
+      },
+      {
+        "name": "ninkai:raiton/raiyari/pierce_2"
+      }
+    ]
+  },
+  "raiton.raiyari.land": {
+    "subtitle": "subtitles.ninkai.raiton.raiyari.land",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raiyari/land_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/raiyari/land_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.raiyari.shatter": {
+    "subtitle": "subtitles.ninkai.raiton.raiyari.shatter",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raiyari/shatter_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/raiyari/shatter_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.rensarai.hop": {
+    "subtitle": "subtitles.ninkai.raiton.rensarai.hop",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rensarai/hop_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/rensarai/hop_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/rensarai/hop_3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/rensarai/hop_4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.rensarai.haul": {
+    "subtitle": "subtitles.ninkai.raiton.rensarai.haul",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rensarai/haul",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

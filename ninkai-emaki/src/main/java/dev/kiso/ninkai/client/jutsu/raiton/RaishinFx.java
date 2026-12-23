@@ -41,8 +41,8 @@ final class RaishinFx {
 
     /** 針1本ぶんの素材 */
     private static final class Steel {
-        final FxStyle body = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.85F).ramp(SUMIRE).heat(1.30F).glow(0.12F).bloom(0.7F).soft(0);
-        final FxStyle core = FxStyle.tile("flow", "noise").uvA(1, 1).calm(1).ramp(SUMIRE).heat(1.65F).glow(0.5F).bloom(1).soft(0).bias(0.05F);
+        final FxStyle body = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.85F).ramp(SUMIRE).heat(1.05F).glow(0.10F).bloom(0.7F).soft(0);
+        final FxStyle core = FxStyle.tile("flow", "noise").uvA(1, 1).calm(1).ramp(SUMIRE).heat(1.45F).glow(0.4F).bloom(0.9F).soft(0).bias(0.05F);
         final FxStyle eye = RaiBolt.paint(SUMIRE).heat(1.7F), thread = RaiBolt.paint(SUMIRE).heat(1.45F);
 
         Steel front() {
@@ -93,7 +93,7 @@ final class RaishinFx {
             Vec3 before = null;
             for (int i = -1; i <= 1; i++) {
                 Vec3 dir = f.add(side.scale(i * 0.42)).add(up.scale(i == 0 ? 0.12 : 0)).normalize(), tip = at.add(side.scale(i * 0.07 * u)).add(dir.scale(len * 0.95));
-                st.draw(o, tip, dir, len, 0.030F * u, 0);
+                st.draw(o, tip, dir, len, 0.034F * u, 0);
                 if (before != null) RaiBolt.line(o, st.thread, RaiBolt.kink(before, tip, 5, 0.05 * u, seed + i * 9 + (int) age * 3), 0.014F * u, 0.014F * u, 0, 1);
                 before = tip;
             }
@@ -105,14 +105,15 @@ final class RaishinFx {
     // ------------------------------------------------------------ 飛ぶ針
 
     private static final class Needle extends BodyFx<JutsuProjectile> {
-        private static final float LEN = 1.35F, R = 0.042F;
+        private static final float LEN = 1.75F, R = 0.066F;
         private final Steel st = new Steel();
         private final FxStyle glow = FxStyle.glow().ramp(SUMIRE).heat(0.7F).bloom(0.4F).soft(0.5F);
+        private final Vec3 start;
         private Vec3 last, way;
 
         Needle(JutsuProjectile e) {
             super(e);
-            last = e.position();
+            last = start = e.position();
             way = c.dir;
         }
 
@@ -125,32 +126,34 @@ final class RaishinFx {
             // 通った跡に残る一直線の残像。端から千切れて消える
             FxStyle trace = RaiBolt.paint(SUMIRE).heat(1.15F).warp(0.5F).uvB(5, 1);
             Vec3 tail = from.subtract(way.scale(LEN * 0.9));
-            c.draw(8, (d, t, age) -> d.beam(trace.erode(0.10F + 0.90F * t).alpha(0.9F), tail, at.subtract(way.scale(LEN * 0.9)), 0.030F * (1 - 0.6F * t)));
+            Vec3 head = way;
+            if (at.distanceTo(start) > LEN) c.draw(8, (d, t, age) -> d.beam(trace.erode(0.10F + 0.90F * t).alpha(0.9F), tail, at.subtract(head.scale(LEN * 0.9)), 0.042F * (1 - 0.6F * t)));
             c.emit(FxStyle.spark()).ramp(SUMIRE).glow(1).bloom(0.8F).at(from).line(at, 0.04F).dir(way.scale(-1), 70).speed(0.02F, 0.08F).drag(0.88F).life(5, 11).size(0.014F, 0.026F).streak(1.6F).burst(4);
         }
 
         @Override
         public void render(FxDraw d, float partial) {
             float a = age + partial;
-            Vec3 at = e.at(partial).add(way.scale(0.2)), tail = Steel.tail(at, way, LEN);
-            // 糸: 穴から後ろへ、後ろほど大きく波打つ
-            float drawn = Math.min(3.4F, a * 1.6F);
+            Vec3 at = e.at(partial).add(way.scale(0.2));
+            float gone = (float) at.distanceTo(start), len = Math.min(LEN, 0.6F + gone);
+            Vec3 tail = Steel.tail(at, way, len);
+            // 糸: 穴から後ろへ、手もとより後ろへは伸びない
+            float drawn = Math.min(2.6F, gone - len);
             if (drawn > 0.3F) {
                 Vec3 end = tail.subtract(way.scale(drawn)).add(0, -0.10 * drawn, 0);
-                Vec3[] thread = RaiBolt.kink(tail, end, 11, 0.16, e.seed() + (int) (a * 1.3F) * 7);
-                RaiBolt.line(d, st.thread, thread, 0.026F, 0.004F, 0, 1);
+                Vec3[] thread = RaiBolt.kink(tail, end, 13, 0.07, e.seed() + (int) (a * 1.3F) * 7);
+                RaiBolt.line(d, st.thread, thread, 0.024F, 0.006F, 0, 1);
             }
-            for (int i = 2; i >= 1; i--) st.draw(d, at.subtract(way.scale(i * 0.55)).add(RaiBolt.across(way, 1).scale(0.035 * i * Mth.sin(a * 5))), way, LEN, R * (1 - 0.18F * i), 0.25F + 0.22F * i);
-            st.draw(d, at, way, LEN, R, 0);
+            st.draw(d, at, way, len, R, 0);
             d.billboard(glow.alpha(0.55F), at.subtract(way.scale(0.4)), 0.42F, 0);
-            d.light(at, 4.5F, 0xA860FF, 1.1F);
+            if (Math.abs(e.fxParam()) < 0.1F) d.light(at, 4.5F, 0x7A5CFF, 0.8F);
         }
     }
 
     // ------------------------------------------------------------ 刺さって残る針
 
     private static final class Stuck extends BodyFx<JutsuAnchor> {
-        private static final float LEN = 1.05F, R = 0.036F;
+        private static final float LEN = 1.65F, R = 0.062F;
         private final Steel st = new Steel();
         private final FxStyle arc = RaiBolt.paint(SUMIRE).heat(1.5F), bead = FxStyle.glow().ramp(SUMIRE).heat(1.3F).bloom(1).soft(0);
         private boolean broken;
@@ -165,7 +168,11 @@ final class RaishinFx {
         }
 
         private Vec3 tip(float partial) {
-            Vec3 o = out();
+            return tip(e, partial);
+        }
+
+        private static Vec3 tip(JutsuAnchor e, float partial) {
+            Vec3 o = Vec3.directionFromRotation(e.getXRot(), e.getYRot());
             Entity h = e.host();
             float w = h == null ? 0 : h.getBbWidth() * 0.5F;
             Vec3 side = RaiBolt.across(o, 0);
@@ -173,8 +180,13 @@ final class RaishinFx {
             return e.at(partial).add(o.scale(h == null ? -0.16 : w * 0.72)).add(side.scale(e.fxParam() * w * 0.62));
         }
 
-        Vec3 eye(float partial) {
-            return Steel.tail(tip(partial), out().scale(-1), LEN);
+        /** 縫い目の順に、次に刺さった針 */
+        private JutsuAnchor next() {
+            JutsuAnchor best = null;
+            for (JutsuEntity q : JutsuEntity.all(e.level())) {
+                if (q instanceof JutsuAnchor n && n.getId() > e.getId() && (best == null || n.getId() < best.getId()) && n.fxKind().equals(e.fxKind()) && n.getOwner() == e.getOwner() && n.position().distanceToSqr(e.position()) < 14) best = n;
+            }
+            return best;
         }
 
         @Override
@@ -197,22 +209,20 @@ final class RaishinFx {
             Vec3 eye = Steel.tail(tip, axis, LEN);
             int beat = (int) (a / 2);
             // 針穴から地面や体へ時おり落ちる細い放電
-            if (gone <= 0 && RaiBolt.hash(e.seed() + beat) > 0.45F) {
-                Vec3 to = tip.add(RaiBolt.across(o, 0).scale(RaiBolt.swing(e.seed() + beat * 3) * 0.75)).add(RaiBolt.across(o, 1).scale(RaiBolt.swing(e.seed() + beat * 5) * 0.75));
+            if (gone <= 0 && e.host() == null && RaiBolt.hash(e.seed() + beat) > 0.62F) {
+                Vec3 to = tip.add(RaiBolt.across(o, 0).scale(RaiBolt.swing(e.seed() + beat * 3) * 0.5)).add(RaiBolt.across(o, 1).scale(RaiBolt.swing(e.seed() + beat * 5) * 0.5));
                 RaiBolt.line(d, arc, RaiBolt.kink(eye, to, 6, 0.10, e.seed() + beat), 0.018F, 0.006F, 0, 1);
             }
             // 隣の針まで張られた稲妻の糸
-            for (JutsuEntity q : JutsuEntity.all(e.level())) {
-                if (!(q instanceof JutsuAnchor n) || n.getId() <= e.getId() || !n.fxKind().equals(e.fxKind()) || n.getOwner() != e.getOwner() || n.position().distanceToSqr(e.position()) > 14) continue;
-                Vec3 to = n.at(partial).add(Vec3.directionFromRotation(n.getXRot(), n.getYRot()).scale(n.host() == null ? 0.79 : 0.95 + n.host().getBbWidth() * 0.36))
-                    .add(n.host() == null ? Vec3.ZERO : RaiBolt.across(Vec3.directionFromRotation(n.getXRot(), n.getYRot()), 0).scale(n.fxParam() * n.host().getBbWidth() * 0.31));
+            JutsuAnchor n = next();
+            if (n != null) {
+                Vec3 to = Steel.tail(tip(n, partial), Vec3.directionFromRotation(n.getXRot(), n.getYRot()).scale(-1), LEN);
                 float taut = Math.min(1, n.age(partial) / 3F) * (1 - Math.max(er, n.fade(partial)));
-                if (taut <= 0.02F) continue;
-                RaiBolt.line(d, st.thread.erode(Math.max(er, n.fade(partial))), RaiBolt.kink(eye, to, 7, 0.045 + 0.05 * RaiBolt.hash(beat), e.seed() + n.getId() * 7 + beat), 0.020F, 0.020F, 0, taut);
-                d.billboard(bead.alpha(0.9F), eye.lerp(to, (a * 0.11F + e.getId() * 0.37F) % 1F), 0.085F, 0);
+                RaiBolt.line(d, st.thread.erode(Math.max(er, n.fade(partial))), RaiBolt.kink(eye, to, 7, 0.03 + 0.04 * RaiBolt.hash(beat), e.seed() + n.getId() * 7 + beat), 0.022F, 0.022F, 0, taut);
+                if (taut > 0.5F) d.billboard(bead.alpha(0.9F), eye.lerp(to, (a * 0.11F + e.getId() * 0.37F) % 1F), 0.12F, 0);
             }
             st.thread.erode(0);
-            if (gone <= 0) d.light(eye, 3, 0xA860FF, 0.6F);
+            if (gone <= 0 && n == null) d.light(eye, 3.5F, 0x7A5CFF, 0.6F);
         }
     }
 
@@ -231,8 +241,8 @@ final class RaishinFx {
                 d.beam(ray, at.add(q.scale(len * (0.12 + 0.85 * gone))), at.add(q.scale(len)), 0.036F * (1 - t));
             }
             if (age < 3) d.billboard(star, at, 0.7F * (1 - age / 3), 0);
-            d.at(at).face(n).quad(ring.a(0.84F, 0.14F * (1 - t)).alpha(1 - t), 0.15F + 0.6F * CoreCurve.out(t), 0.15F + 0.6F * CoreCurve.out(t));
-            d.light(at, 4, 0xB070FF, 1.8F * (1 - t));
+            if (c.param(0, 0) > 0.5F) d.at(at).face(n).quad(ring.a(0.84F, 0.14F * (1 - t)).alpha(1 - t), 0.15F + 0.6F * CoreCurve.out(t), 0.15F + 0.6F * CoreCurve.out(t));
+            d.light(at, 4, 0x8A66FF, 1.0F * (1 - t));
         });
         c.emit(FxStyle.spark()).ramp(SUMIRE).glow(1).bloom(1).at(at).dir(n, 55).speed(0.10F, 0.34F).gravity(0.022F).drag(0.93F).bounce(0.4F).life(8, 17).size(0.018F, 0.036F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(9);
         if (c.param(0, 0) > 0.5F) {
@@ -257,12 +267,12 @@ final class RaishinFx {
             int beat = (int) (age / 2);
             Vec3[] p = new Vec3[43];
             for (int i = 0; i < p.length; i++) {
-                float q = i / (p.length - 1F), an = q * Mth.TWO_PI * 3.2F + 0.5F - age * 0.05F, r = tight * (1 + 0.16F * RaiBolt.swing(seed + i * 3 + beat * 5));
+                float q = i / (p.length - 1F), an = q * Mth.TWO_PI * 2.3F + 0.5F - age * 0.05F, r = tight * (1 + 0.07F * RaiBolt.swing(seed + i * 3 + beat * 5));
                 p[i] = o.add(Mth.sin(an) * r, h * (0.18 + 0.66 * q) + 0.05 * RaiBolt.swing(seed + i * 7 + beat), Mth.cos(an) * r);
             }
-            RaiBolt.line(d, thread.erode(er), p, 0.034F, 0.034F, 0, CoreCurve.out(age / 4F));
-            RaiBolt.line(d, core.erode(er).alpha(0.8F), p, 0.010F, 0.010F, 0, CoreCurve.out(age / 4F));
-            d.light(o.add(0, h * 0.5, 0), 6, 0xB070FF, 2 * (1 - u));
+            RaiBolt.line(d, thread.erode(er), p, 0.050F, 0.050F, 0, CoreCurve.out(age / 4F));
+            RaiBolt.line(d, core.erode(er).alpha(0.8F), p, 0.014F, 0.014F, 0, CoreCurve.out(age / 4F));
+            d.light(o.add(0, h * 0.5, 0), 6, 0x8A66FF, 1.1F * (1 - u));
         });
         c.ghost(t, FxContext.ghostStyle(SUMIRE, 0.45F).heat(1.4F).fresnel(0.8F, 0.35F), 6);
         c.after(5, () -> c.emit("bolt_spark").ramp(SUMIRE).glow(0.6F).bloom(1).at(t.position().add(0, h * 0.5, 0)).ring(w, 0.2F).outward().speed(0.03F, 0.10F).life(6, 11).size(0.16F, 0.30F).rotation(0, 360).burst(7));

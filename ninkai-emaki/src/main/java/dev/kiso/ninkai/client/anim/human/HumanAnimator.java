@@ -116,8 +116,16 @@ public final class HumanAnimator {
         if (c == null) return;
         double now = NkClock.now();
         stop(id);
+        if (c.mask != Clip.Mask.ADD) {
+            // 術が ctx.anim で自分の動きを流したら、共通の構えに代わってそれを見せる
+            ownAt = now;
+            if (cast != null && phase == CastState.Phase.RELEASE) cast.stop(now);
+        }
         (c.mask == Clip.Mask.ADD ? adds : actions).add(new Playing(c, left(e), speed, now));
     }
+
+    /** 構え以外の動きを最後に始めた時刻 */
+    private double ownAt = -100;
 
     public void stop(ResourceLocation id) {
         ResourceLocation r = resolve(id);
@@ -272,7 +280,7 @@ public final class HumanAnimator {
             String pose = st.jutsu.pose();
             boolean hold = ph != CastState.Phase.RELEASE;
             String name = hold && has(pose + "_hold") ? pose + "_hold" : has(pose) ? pose : hold && has("cast_palm_hold") ? "cast_palm_hold" : "cast_palm";
-            if (has(name)) {
+            if (has(name) && (hold || now - ownAt > 2.5 || now < ownAt)) {
                 if (cast != null) cast.stop(now);
                 casts.add(cast = new Playing(ClipLibrary.get("player/" + name), left(e), 1F, now));
             }

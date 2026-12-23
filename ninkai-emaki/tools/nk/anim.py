@@ -15,6 +15,9 @@
   reach_r / _l    手首の目標 (x,y,z)。胸の座標(束縛姿勢)。 reachw_r で重み(0..1)
   plant_r / _l    手首の目標 (x,y,z)。モデル座標（地面に手をつく等）。 plantw_r で重み
   elbow_r / _l    肘の張り(度, 外が正)
+  aim_r / _l      肩から手首への向き (x,y,z)。モデル座標なので、胸をどれだけ捻っても腕の向きは変わらない。曲げは forearm_r で書く。 aimw_r で重み
+                  elbow_r=90 で肘が上がり手が下を向く、-90 で手が上を向く（腕を真横へ出した時）
+  look            顔の向き(度)。モデル座標。体がどれだけ捻れても視線を保つ。書くと head の代わりになる。 lookw で重み
 時間は tick。補間名は Java の Ease と同じ。
 """
 import json
@@ -303,7 +306,7 @@ def mirror_channels(p):
         base = k.rsplit('_', 1)[0] if k[-2:] in ('_r', '_l') else k
         if base in ('foot',):
             v = (-v[0],) + tuple(v[1:])
-        elif base in ('reach', 'plant') or k.endswith('_pos'):
+        elif base in ('reach', 'plant', 'aim') or k.endswith('_pos'):
             v = (-v[0], v[1], v[2])
         elif isinstance(v, tuple) and len(v) == 3:
             v = (v[0], -v[1], -v[2])
@@ -312,10 +315,10 @@ def mirror_channels(p):
 
 
 class Clip:
-    def __init__(self, path, length, loop='once', mask='auto', fade=(2, 4), step=.5, speed=0.0, air=False):
-        """speed: 走りの速さ(px/tick)。接地中の足がこの速さで後ろへ流れるか検査する。air=True は地面の検査をしない。"""
+    def __init__(self, path, length, loop='once', mask='auto', fade=(2, 4), step=.5, speed=0.0, air=False, sign=0):
+        """sign: 直前に結んだ印をこのtickまで腕に残す。speed: 走りの速さ(px/tick)。接地中の足がこの速さで後ろへ流れるか検査する。air=True は地面の検査をしない。"""
         self.path, self.length, self.loop, self.mask, self.fade, self.step = path, float(length), loop, mask, fade, step
-        self.speed, self.air = speed, air
+        self.speed, self.air, self.sign = speed, air, sign
         self.ch, self.fns, self.delay, self.events, self.wraps = {}, [], {}, [], {}
         self.iks, self.fp = {}, {}
         self.warnings = []
@@ -397,6 +400,28 @@ class Clip:
                 for i, bn in enumerate(bones):
                     v[bn] = v.get(bn, np.zeros(3)) + amp * np.array([math.sin(k * 2.7 + i * 1.7), math.sin(k * 3.9 + i), math.sin(k * 4.7 + i * 2.3)])
         return self.add(f)
+
+    def steps(self, lift=1.5, hold=True):
+        """踏み替えの仕上げ。足を置き直す間だけ、速さに応じて足を浮かせる（床を滑らせない）。
+        hold=True: 2つ目のキー（溜めの頂点）まで足を元の場所に残し、体が動いてから足が出る"""
+        T = sorted({q[0] for ks in self.ch.values() if not callable(ks) for q in ks})
+        for s in 'rl':
+            ks = self.ch.get('foot_' + s)
+            if ks and not callable(ks):
+                if hold and len(T) > 2 and not any(q[0] == T[1] for q in ks):
+                    ks.append((T[1], ks[0][1].copy(), 'linear'))
+                q = sorted(ks, key=lambda k: k[0])
+
+                def f(t, v, q=q, k='foot_' + s):
+                    if v[k][1] < .3:
+                        for a, b in zip(q, q[1:]):
+                            d = math.hypot(b[1][0] - a[1][0], b[1][2] - a[1][2])
+                            if a[0] < t < b[0] and d > .8:
+                                w = v[k] - a[1]
+                                u = min(1, math.hypot(w[0], w[2]) / d)
+                                v[k] = v[k] + np.array([0, min(lift, d * .4) * 4 * u * (1 - u), 0, 0, 0])
+                self.add(f)
+        return self
 
     def lag(self, **d):
         """チャンネルごとの遅れ(tick)。体幹→腕→手の順に遅らせて、振りの余韻を作る。"""
@@ -487,6 +512,23 @@ class Clip:
                 p['scl'] = v[n + '_scl']
             if p:
                 pose[n] = p
+        if 'look' in v or 'aim_r' in v or 'aim_l' in v:
+            C = skeleton(BONES, pose)['chest'][:3, :3]
+            if 'look' in v:
+                w = float(v.get('lookw', [1])[0])
+                h = np.asarray(pose.get('head', {}).get('rot', (0, 0, 0)), float)
+                g = np.clip(to_euler(C.T @ euler(v['look']), near.get('head', np.zeros(3))), (-72, -82, -42), (72, 82, 42))
+                pose.setdefault('head', {})['rot'] = h + (g - h) * w
+            for s in 'rl':
+                w = float(np.clip(v.get('aimw_' + s, [1])[0], 0, 1))
+                if 'aim_' + s not in v or w <= 0:
+                    continue
+                b = float(pose.get('forearm_' + s, {}).get('rot', (0, 0, 0))[0])
+                e = PIV['forearm_' + s] - PIV['arm_' + s] + euler((b, 0, 0)) @ (PIV['hand_' + s] - PIV['forearm_' + s])
+                x = euler((0, (1 if s == 'r' else -1) * float(v.get('elbow_' + s, [0])[0]), 0)) @ np.array([1.0, 0, 0])
+                a0 = np.asarray(pose.get('arm_' + s, {}).get('rot', (0, 0, 0)), float)
+                a1 = to_euler(_align(e, C.T @ np.asarray(v['aim_' + s], float), x), near.get('arm_' + s, a0))
+                pose.setdefault('arm_' + s, {})['rot'] = a1 if w >= 1 else to_euler(slerp_m(euler(a0), euler(a1), w), a1)
         for s in 'rl':
             sg = 1 if s == 'r' else -1
             f = v.get('foot_' + s)
@@ -568,6 +610,8 @@ class Clip:
         if self._js is not None:
             return self._js
         o = {'length': _r(self.length), 'loop': self.loop, 'mask': self.mask, 'fade': list(self.fade), 'bones': self.bake()}
+        if self.sign:
+            o['sign'] = self.sign
         if self.iks:
             o['ik'] = self.iks
         if self.fp:

@@ -1,0 +1,378 @@
+"""雷遁の10枚。紺に近い青紫の地に、淡青→白熱の稲妻。差し色は肌・布の暖色を少しだけ。"""
+from nkicon import *
+
+SC = 'raiton'
+INKC = '#0c0a2a'
+BEAST = ramp('#1c1660 #3830a8 #5a5ae0 #7f92ff #aecaff #dcebff #ffffff')
+
+
+def light_up(l, m, k=.5, col='#8c9cff'):
+    l.tint(m, col, k, 'screen')
+
+
+@icon('raiton/seiden')
+def seiden():
+    # 指先と相手の指先のあいだに走る小さな火花
+    ic = Icon(ink(SC, 3, (38, 25), 'wash', power=1.2))
+    h = Layer()
+    t = hand(h, 'point', (9, 58), 42, 1.12, view='back')
+    tip = t['index']
+    light_up(h, disc(tip, 9), .5)
+    h.rim('#c8d4ff', .55)
+    h.outline(P.EDGE[SC])
+    ic.glow(disc((42, 21), 9), '#5a5cff', 22, .7)
+    ic.put(h)
+    e = (51, 14)
+    p = [tip, (36.4, 26.5), (39, 27.5), (41.8, 20.6), (45, 21.6), e]
+    bolt(ic, [(p, [2.6, 2.2, 1.6]), ([(36.4, 26.5), (34, 21.5), (35.6, 17)], [1.3, .5]), ([(41.8, 20.6), (47, 26), (46.4, 30)], [1.3, .5]), ([(45, 21.6), (44, 15.6), (40.6, 12)], [1.2, .5])],
+         gr=9, gs=.7, halo=1.4)
+    flare(ic, e, 11, n=10, seed=4, rot=14)
+    flare(ic, tip, 5, n=8, seed=2, rot=0, gs=.5)
+    ic.sparks([(57, 25, 1), (43, 8, 1), (58, 8, 0), (36, 11, 1), (54, 30, 0), (30, 22, 0)], '#ffffff', '#6f7cff')
+    return ic
+
+
+@icon('raiton/raishin')
+def raishin():
+    ic = Icon(ink(SC, 12, (36, 26), 'slash', -52))
+    base = (20, 51)
+
+    def needles(l):
+        pass
+    tips = [((25.6, 35), (30.5, 2)), ((29.4, 38.4), (50, 9.5)), ((31.6, 43.2), (62, 27))]
+    m = np.zeros((N, N), np.float32)
+    h = Layer()
+    for a, b in tips:
+        a, b = np.array(a), np.array(b)
+        d = (b - a) / np.linalg.norm(b - a)
+        s = a - d * 7
+        m = union(m, zig([s, a + (b - a) * .55, b], [1.2, 2.6, .4]))
+    ic.glow(grow(m, 1), '#5a5cff', 12, .9)
+    # 残像
+    for (a, b), k in zip(tips, (1, 2, 3)):
+        a, b = np.array(a), np.array(b)
+        q = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a)
+        for o in (3.2, -3.0):
+            swoosh(ic, [tuple(b - (b - a) * .10 + q * o), tuple(a + (b - a) * .35 + q * o)], [1.2, 1.2, .5], P.BOLT, k, .7, .3, alpha=.8)
+
+    def draw(l):
+        for a, b in tips:
+            a, b = np.array(a), np.array(b)
+            d = (b - a) / np.linalg.norm(b - a)
+            s = a - d * 7
+            for w, t in ((6.0, .2), (4.0, .56), (2.2, .99)):
+                l.fill(Ribbon([tuple(s), tuple(a + (b - a) * .4), tuple(b)], [w * .7, w, w * .7, .3]).mask, P.BOLT, t, thr=.42)
+    t = hand(h, 'grip', base, 40, 1.12, holding=draw)
+    light_up(h, disc((31, 35), 12), .35)
+    h.rim('#c8d4ff', .5)
+    h.outline(P.EDGE[SC])
+    ic.put(h)
+    q = [tuple(np.array(a) + (np.array(b) - np.array(a)) * .5) for a, b in tips]
+    bolt(ic, [(jag(q[0], q[1], 4, 2.2, 3), [1.2, 1.2]), (jag(q[1], q[2], 4, 2.2, 7), [1.2, 1.2])], gr=0, halo=.8, mid=.2)
+    for a, b in tips:
+        ic.sparks([(b[0], b[1], 2)], '#ffffff', '#9db8ff')
+    return ic
+
+
+@icon('raiton/raiyari')
+def raiyari():
+    ic = Icon(ink(SC, 22, (40, 24), 'slash', -45, power=1.1))
+    a, b = np.array((5., 59.)), np.array((55., 9.))
+    d = (b - a) / np.linalg.norm(b - a)
+    q = np.array([-d[1], d[0]])
+    P0 = lambda s, o: tuple(a + d * s + q * o)
+    shaft = [P0(-4, 0), P0(7, 2.2), P0(10, -2), P0(22, 1.6), P0(25, -1.6), P0(36, 2), P0(39, -2), P0(47, 0)]
+    head = poly([P0(72, 0), P0(62, 3.2), P0(52, 5.4), P0(47, 4.2), P0(41, 9.4), P0(44, 2.4), P0(42, 0), P0(45, -2.4), P0(47, -8.6), P0(50, -4.4), P0(56, -4.6), P0(63, -2.8)])
+    sm = zig(shaft, [1.6, 4.6, 5.0, 4.4])
+    ic.glow(union(grow(sm, 1), head), '#5a5cff', 13, .95)
+    # 投げる速さの筋
+    for o, s0, s1, k in ((11, 6, 40, 1), (-11, 14, 44, 2), (16, 22, 40, 3), (-15.5, 2, 22, 4)):
+        swoosh(ic, [P0(s1, o), P0((s0 + s1) / 2, o * .97), P0(s0, o)], [2.4, 2, .6], P.BOLT, k, .6, .34)
+    bolt(ic, [(jag(P0(16, 0), P0(24, 17), 4, 3, 2), [1.6, .5]), (jag(P0(32, 0), P0(39, -17), 4, 3, 3), [1.6, .5]), (jag(P0(8, 0), P0(10, -13), 3, 3, 4), [1.4, .5])], gr=5, gs=.5, halo=1.1, mid=.3)
+    l = Layer()
+    allm = union(sm, head)
+    l.fill(grow(allm, 1.0), P.BOLT, .22)
+    l.fill(allm, P.BOLT, .56)
+    l.fill(union(zig(shaft, [.6, 2.2, 2.6, 2.2]), poly([P0(69, 0), P0(61, 1.7), P0(52, 2.6), P0(46, 1), P0(46, -1), P0(52, -2.2), P0(61, -1.5)])), P.BOLT, .99)
+    l.outline(INKC)
+    ic.put(l)
+    # 柄を握る手
+    h = Layer()
+    c = P0(26, 0)
+    hand(h, 'grip', (c[0] - 2.6, c[1] + 12), 12, .86, elbow=6)
+    light_up(h, disc(P0(28, 0), 9), .4)
+    h.rim('#c8d4ff', .5)
+    h.outline(P.EDGE[SC])
+    ic.put(h)
+    flare(ic, P0(68, 0), 6.4, n=8, seed=3, rot=0, gs=.6)
+    return ic
+
+
+@icon('raiton/rensarai')
+def rensarai():
+    ic = Icon(ink(SC, 33, (30, 30), 'ground', power=1.2))
+    foes = [('float', 14, 28, 1.12, True), ('leap', 50, 33, 1.08, False), ('float', 28, 56, .9, True)]
+    hit = [(13.5, 21), (49, 25.5), (28, 50)]
+    for x, y, *_ in hit:
+        ic.glow(oval((x, y + 6), 8, 12), '#6a74ff', 14, .62)
+    for ps, x, y, s, fl in foes:
+        l = Layer()
+        ninja(l, ps, (x, y), s, flip=fl, rmp=P.CLOTH, scarf=None, bias=.04, band=False)
+        light_up(l, disc(hit[foes.index((ps, x, y, s, fl))], 12), .55)
+        l.rim('#dce6ff', .9)
+        l.outline(INKC, 1.0)
+        ic.put(l)
+    segs = [((-3, 2), hit[0], 4.4, 4.6, 4), (hit[0], hit[1], 3.6, 5, 7), (hit[1], hit[2], 2.8, 4.6, 3), (hit[2], (62, 58), 1.8, 3.6, 8)]
+    bs = []
+    for i, (a, b_, w, amp, sd) in enumerate(segs):
+        p = jag(a, b_, 5, amp, sd)
+        bs.append((p, [w, w * .72]))
+        if i > 0:
+            bs += forks(p, 1, 8, sd + 1, 1.2)
+    bolt(ic, bs, gr=7, gs=.6, halo=1.3)
+    for i, h in enumerate(hit):
+        flare(ic, h, [8, 7.4, 6][i], n=8, seed=i + 3, rot=i * 17, gs=.35)
+    ic.sparks([(58, 12, 1), (6, 46, 1), (40, 44, 1), (50, 50, 0), (30, 8, 0)], '#ffffff', '#6f7cff')
+    return ic
+
+
+@icon('raiton/denkou')
+def denkou():
+    ic = Icon(ink(SC, 44, (44, 30), 'slash', -14, power=1.1))
+    # 折れ曲がった一筆の残光。先頭が忍び
+    p = [(3, 9), (33, 14), (9, 31), (41, 33), (14, 53), (47, 47)]
+    p = [(2, 8), (39, 13), (7, 30), (30, 31), (4, 56), (43, 42)]
+    m = zig(p, [2, 5, 5, 6, 6, 9])
+    ic.glow(m, '#5a5cff', 11, .9)
+    for i, (a, b) in enumerate((((40, 8), (6, 24)), ((33, 36), (3, 49)), ((44, 52), (14, 61)))):
+        swoosh(ic, [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1), b], [2.4, 2, .5], P.BOLT, i, .7, .3)
+    l = Layer()
+    l.fill(grow(m, 1.4), P.BOLT, .22)
+    l.fill(m, P.BOLT, .55)
+    l.fill(zig(p, [.8, 2.6, 2.6, 3.2, 3.2, 5]), P.BOLT, .99)
+    ic.put(l)
+    # 残像 → 本体
+    for (x, y, k) in ((27, 45, .45), (35, 41, .65)):
+        g = Layer()
+        ninja(g, 'dash', (x, y), 1.0, -14, rmp=ramp('#2a1f86 #4b46d2 #6f7cff'), scarf=None, skin=False, line=0)
+        ic.put(g, alpha=k)
+    n = Layer()
+    ninja(n, 'dash', (41, 36), 1.18, -16, eyes='#9db8ff', scarf=P.RED, scarf_dir=(-1, -.05))
+    light_up(n, shift(n.hi, 0, 0) * half((44, 42), -16), .35)
+    n.rim('#e4ecff', .8)
+    n.outline(INKC)
+    ic.put(n)
+    ic.sparks([(59, 13, 2), (53, 57, 1), (60, 50, 1), (12, 44, 1), (22, 20, 0)], '#ffffff', '#6f7cff')
+    return ic
+
+
+@icon('raiton/raisou')
+def raisou():
+    ic = Icon(ink(SC, 55, (32, 38), 'slash', 62))
+    # 地に刻まれた五本の溝
+    g = poly([(0, 52), (64, 46), (64, 64), (0, 64)])
+    ic.fill(g, '#0a0820 #14123a #221f58 #35308a', .25 + .5 * streak(-5, 12, 1.4, 4))
+    h = Layer()
+    t = hand(h, 'claw', (43, 14), 208, 1.18, view='back', arm_len=30)
+    names = ('thumb', 'index', 'middle', 'ring', 'pinky')
+    ends = {}
+    ms = []
+    for i, f in enumerate(names):
+        a = np.array(t[f])
+        c = np.array([40., 20.])
+        d = (a - c) / np.linalg.norm(a - c)
+        d = d * .62 + np.array([-.45, .62])
+        d = d / np.linalg.norm(d)
+        L = [13, 20, 23, 21, 17][i]
+        q = np.array([-d[1], d[0]]) * (-1)
+        ends[f] = a + d * L
+        ms.append((a - d * 4, a + d * L * .5 + q * 3.2, a + d * L))
+    tal = [Ribbon([tuple(v) for v in m], lambda u: 6.6 * (1 - u) ** .6 + .3) for m in ms]
+    ic.glow(union(*[r.mask for r in tal]), '#5a5cff', 13, .95)
+    light_up(h, union(*[disc(t[f], 7) for f in names]), .5)
+    h.rim('#c8d4ff', .5)
+    h.outline(P.EDGE[SC])
+    ic.put(h)
+    l = Layer()
+    for r in tal:
+        l.fill(r.mask, P.BOLT, .52, line=1.1, ink='#241a7a')
+        l.fill(r.mask * (r.v < .5) * (r.v > -.95) * (r.u < .96), P.BOLT, .78, thr=.42)
+        l.fill(r.mask * (r.v < .16) * (r.v > -.78) * (r.u < .92), P.BOLT, .99, thr=.42)
+    ic.put(l)
+    bolt(ic, [(jag((10, 38), (24, 34), 4, 2.4, 3), [1.4, .5]), (jag((52, 44), (60, 52), 4, 2.4, 5), [1.4, .5]), (jag((21, 45), (30, 48), 3, 2, 6), [1.2, .8])], gr=4, gs=.4, halo=.8, mid=.2)
+    for i, f in enumerate(names):
+        e = ends[f]
+        flare(ic, e, 4.6, n=7, seed=i, rot=i * 20, gs=.4)
+    ic.sparks([(6, 45, 1), (14, 60, 1), (28, 61, 1), (44, 58, 1), (54, 50, 1), (20, 40, 0), (9, 33, 0)], '#ffffff', '#6f7cff')
+    return ic
+
+
+@icon('raiton/raijuu')
+def raijuu():
+    ic = Icon(ink(SC, 66, (34, 30), 'slash', 18, power=1.1))
+    l = Layer()
+    R = BEAST
+
+    def leg(a, k, b, w=6.0, dim=0.):
+        r = zig([a, k, b], [w, w * .66, 2.0])
+        l.fill(r, R, np.clip(inflate(r, w * .5, .3) * .66 + .06 + dim, .02, .99), line=.9, ink=INKC)
+        if not dim:
+            l.fill(zig([a, k, b], [1.1, .8, .5]) * r, R, .99, thr=.42)
+        d = (np.array(b) - np.array(k)) / (np.linalg.norm(np.array(b) - np.array(k)) + 1e-6)
+        for s in (-.7, 0, .7):
+            c, z = math.cos(s), math.sin(s)
+            v = np.array([d[0] * c - d[1] * z, d[0] * z + d[1] * c])
+            l.fill(Ribbon([tuple(b), tuple(np.array(b) + v * 4)], [1.8, .3]).mask, R, .96, line=.5, ink=INKC, thr=.42)
+    # 奥の三本 → 胴 → 手前の三本 (六本足)
+    leg((42, 32), (49, 40), (58, 41), dim=-.26)
+    leg((31, 33), (31, 43), (39, 48), dim=-.26)
+    leg((18, 33), (10, 40), (12, 49), dim=-.26)
+    # 稲妻の尾
+    tail = zig([(15, 29), (8, 24), (10, 18), (2, 14), (5, 8), (-1, 4)], [6, 5, 3, .6])
+    l.fill(tail, R, .62, line=.9, ink=INKC)
+    l.fill(zig([(14, 28.6), (8.4, 23.4), (9.6, 18.4), (3, 13.6)], [2, 1.6, .5]), R, .99, thr=.4)
+    # 逆立つたてがみ
+    for x, y, a, L in ((16, 26, -128, 10), (21, 24, -122, 13), (26, 22.4, -118, 15), (31, 21, -116, 17), (36, 19.6, -120, 18), (40, 19, -128, 17), (41, 22, -146, 16)):
+        r_ = math.radians(a)
+        e = (x + math.cos(r_) * L, y + math.sin(r_) * L)
+        k = (x + math.cos(r_ + .3) * L * .55, y + math.sin(r_ + .3) * L * .55)
+        l.fill(zig([(x + 2, y + 3), k, e], [6.4, 4.4, .4]), R, .74, line=.8, ink=INKC)
+    bd = blob([(14, 26), (22, 22.4), (32, 21.6), (42, 20), (47, 26), (44, 33), (36, 36), (26, 34), (18, 36), (12, 32)])
+    l.fill(bd, R, np.clip(inflate(bd, 6, .5) * .66 + .02, 0, .99), line=.9, ink=INKC)
+    for p in ([(18, 27), (23, 30), (22, 24), (28, 29), (28, 24), (34, 30)], [(34, 26), (39, 30), (40, 24)]):
+        l.fill(zig(p, .9), R, .99, thr=.4)
+    leg((41, 31), (46, 42), (55, 50), 7)
+    leg((29, 32), (26, 43), (33, 53), 7)
+    leg((18, 31), (9, 37), (3, 48), 7.4)
+    wolf_head(l, (47, 20.5), .72, 14, rmp=R, eye_c=('#fff0a0', '#ffffff'), mouth=ramp('#1c1660 #4030a0 #8068e0'), spikes=.62, bias=-.10, nose=ramp('#1c1660'), teeth=ramp('#ffffff'), line=.8)
+    l.rim('#ffffff', .5)
+    ic.glow(l.hi, '#4a4cff', 13, .95)
+    l.outline(INKC)
+    ic.put(l)
+    # 足もとを走る枝状の電光
+    bolt(ic, [(jag((33, 55), (50, 61), 4, 2, 3), [1.6, .5]), (jag((4, 50), (18, 59), 4, 2, 5), [1.6, .5]), (jag((55, 52), (63, 57), 3, 2, 2), [1.4, .5]), (jag((30, 55), (20, 62), 3, 2, 8), [1.4, .5])],
+         gr=6, gs=.6, halo=1.0, mid=.3)
+    ic.sparks([(56, 8, 1), (61, 30, 1), (24, 7, 1), (10, 60, 0), (46, 5, 0)], '#ffffff', '#6f7cff')
+    return ic
+
+
+@icon('raiton/raigai')
+def raigai():
+    ic = Icon(ink(SC, 77, (32, 34), 'burst', power=1.2))
+    au = Layer()
+    A = ramp('#2a1f86 #4b46d2 #6f7cff #a8c4ff #e4f0ff')
+    t = []
+    for x, y, h, w, lean in ((9, 58, 34, 11, -3), (16, 46, 34, 12, -4), (24, 30, 27, 11, -3), (32, 26, 28, 12, 0), (40, 30, 27, 11, 3), (48, 46, 34, 12, 4), (55, 58, 34, 11, 3)):
+        t.append(([(x, y), (x + lean * .3 + 2, y - h * .4), (x + lean - 2, y - h * .72), (x + lean * 1.6, y - h)], w))
+    m = flame(au, t, A, seed=5, amp=1.2, gain=.9, line=.9, cool=.55)
+    ic.glow(m, '#4a4cff', 12, .95)
+    ic.put(au)
+    # 正面の胸像
+    l = Layer()
+    C = P.NAVY
+    bd = blob([(8, 66, 1), (9, 54), (15, 46.6), (25, 43), (32, 42), (39, 43), (49, 46.6), (55, 54), (56, 66, 1)])
+    l.fill(bd, C, np.clip(inflate(bd, 9, .8) * .8, 0, .99), line=.9)
+    for sg in (-1, 1):
+        for k in range(3):
+            y = 47.5 + k * 5
+            pd = blob([(32 + sg * 11, y - 1), (32 + sg * 19, y), (32 + sg * (25.5 + k), y + 5), (32 + sg * (22 + k), y + 7), (32 + sg * 12, y + 5)])
+            l.fill(pd, P.IRON, np.clip(.66 - .14 * k + .2 * ((YY - y) < 1.8) - (.12 if sg > 0 else 0), 0, .99), line=.7)
+    ch = blob([(22.6, 47, 1), (32, 50), (41.4, 47, 1), (42, 66, 1), (22, 66, 1)])
+    l.fill(ch, P.IRON, np.clip(.60 - .24 * np.abs(XX - 29) / 10 + .15 * np.cos((YY - 50) * .9), 0, .99), line=.8)
+    l.fill(zig([(34.6, 50), (30, 56), (34, 56.6), (29.4, 64)], [2.4, 3, 2.4, .6]), P.BOLT, .97, line=.8, ink='#2a1f86')
+    nk = Ribbon([(32, 36), (32, 46)], 12)
+    l.fill(nk.mask, P.CLOTH, .3, line=.6)
+    # 逆立つ髪
+    H = ramp('#0e0d2c #1c1c50 #34368a #6068d0 #a8b8ff')
+    for a, L in ((-160, 15), (-20, 13), (-142, 20), (-36, 18), (-124, 18), (-54, 22), (-106, 24), (-72, 20), (-88, 23)):
+        r_ = math.radians(a)
+        b = np.array([32 + math.cos(r_) * 5, 26 + math.sin(r_) * 4])
+        e = b + np.array([math.cos(r_), math.sin(r_)]) * L
+        o = np.array([-math.sin(r_), math.cos(r_)]) * (1 if a > -90 else -1)
+        l.fill(Ribbon([tuple(b), tuple(b + (e - b) * .55 + o * 1.8), tuple(e - o * 1.6)], [9, 6.6, .3]).mask, H, np.clip(.42 + .3 * (np.hypot(XX - 32, YY - 26) / 22), 0, .99), line=.8)
+    fc = blob([(22.4, 24), (25, 19), (32, 17.6), (39, 19), (41.6, 24), (40.4, 33), (36.4, 39.4), (32, 41.4), (27.6, 39.4), (23.6, 33)])
+    l.fill(fc, P.SKIN, np.clip(inflate(fc, 8, .8) * .8 + .04, 0, .99), line=.9)
+    mk = blob([(22.8, 30.4, 1), (28, 29), (32, 28), (36, 29), (41.2, 30.4, 1), (39.6, 36), (36, 40.4), (32, 42), (28, 40.4), (24.4, 36)])
+    l.fill(mk, P.CLOTH, np.clip(inflate(mk, 7, .8) * .8, 0, .99), line=.7)
+    l.fill(Ribbon([(32, 28.6), (32, 40)], .7).mask, P.CLOTH, .1, thr=.42)
+    hb = Ribbon([(21.6, 21), (32, 18.6), (42.4, 21)], 4.8)
+    l.fill(hb.mask, P.NAVY, .55 - .2 * hb.v, line=.7)
+    l.fill(poly([(26.4, 16.8), (37.6, 16.8), (38.2, 21.6), (25.8, 21.6)]), P.IRON, np.clip(.5 + .4 * np.sin((XX - YY * .6) * .5), 0, .99), line=.6)
+    for sg in (-1, 1):
+        l.fill(Ribbon([(32 + sg * 2.2, 26.2), (32 + sg * 7.6, 23.8)], [2.2, 1.6]).mask, P.INK, .2, thr=.42)
+        e = blob([(32 + sg * 2.4, 27.2, 1), (32 + sg * 5, 25), (32 + sg * 8, 24.4, 1), (32 + sg * 6.6, 28)])
+        l.fill(e, ramp('#6f7cff #ffffff'), .9, line=.6)
+    light_up(l, cut(bd, grow(bd, -3)), .5)
+    l.rim('#dcebff', .8)
+    l.outline(INKC)
+    ic.put(l)
+    bolt(ic, [([(5, 40), (11, 45), (9, 50), (17, 55), (15, 62)], [1.8, 1.6, .5]), ([(59, 38), (52, 43), (55, 48), (47, 52), (50, 60)], [1.8, 1.6, .5]), ([(43, 20), (48, 24), (46, 29), (51, 34)], [1.6, .5]),
+              ([(20, 30), (15, 28), (16, 23), (10, 20)], [1.6, .5])], gr=5, gs=.6, halo=1.0, mid=.3)
+    return ic
+
+
+@icon('raiton/rairyuu')
+def rairyuu():
+    # 水面を四方へ伝う電流。真ん中に掌を突く忍び
+    ic = Icon(ink(SC, 88, (32, 34), 'calm', rmp='#07061a #0c0d30 #12194c #1b2a6e #2a4696 #4470c0'))
+    c = (32, 33)
+    el = lambda r: np.sqrt((XX - c[0]) ** 2 + ((YY - c[1] - 3) * 1.62) ** 2) / r
+    w = poly([(0, 21), (64, 21), (64, 64), (0, 64)])
+    rp = el(1) + (noise(8, 3, 2) - .5) * 3
+    ic.fill(w, '#0a1038 #10205c #183a88 #2a62b8 #54a0e4', np.clip(.44 - rp / 90 + .16 * (np.sin(rp * .72) > .55) + .1 * (streak(0, 14, 1.3, 5) - .5), 0, .99))
+    ic.glow(oval((32, 38), 22, 11), '#5a70ff', 20, .8)
+    ic.fill(cut(oval((32, 37), 15, 8.4), oval((32, 37.3), 13.4, 7)), '#9db8ff', .5, thr=.4)
+    ic.fill(cut(oval((32, 37), 25, 14.4), oval((32, 37.4), 23.8, 13.2)), '#6f7cff', .5, thr=.4)
+    bs = []
+    rng = np.random.default_rng(4)
+    for i, (a, L, wd) in enumerate(((172, 31, 3.0), (148, 32, 3.2), (118, 27, 3.6), (84, 25, 3.8), (55, 29, 3.4), (28, 32, 3.2), (6, 31, 2.8), (196, 27, 2.2), (-18, 27, 2.2))):
+        r = math.radians(a)
+        e = (32 + math.cos(r) * L, 38 + math.sin(r) * L * (.92 if a > 40 and a < 140 else .8))
+        p = jag((32 + math.cos(r) * 4, 38 + math.sin(r) * 2.4), e, 6, 3.2, i + 11)
+        bs.append((p, [wd * .6, wd * .75, .6]))
+        bs += forks(p, 2, 9, i + 30, 1.4, 48)
+    bolt(ic, bs, gr=8, gs=.85, halo=1.2, mid=.4)
+    n = Layer()
+    ninja(n, 'kneel', (31, 27), 1.12, eyes='#c8dcff', scarf=P.RED)
+    light_up(n, disc((40, 36), 11), .5)
+    n.rim('#dcebff', .8)
+    n.outline(INKC)
+    ic.put(n)
+    flare(ic, (40.6, 35.6), 9, n=10, seed=2, rot=10, gs=.7)
+    ic.sparks([(12, 30, 1), (52, 29, 1), (10, 50, 1), (56, 47, 1), (22, 58, 1), (46, 59, 1)], '#ffffff', '#6f7cff')
+    return ic
+
+
+@icon('raiton/tenrai_kannari')
+def tenrai_kannari():
+    ic = Icon(ink(SC, 99, (32, 24), 'burst', power=1.3))
+    CL = ramp('#0e0c2a #1a1742 #2b2766 #45428e #6c70bc #a4b0ea')
+    # 雲に潜む鵺の目
+    s = Layer()
+    smoke(s, [(8, 6, 11), (56, 6, 11), (22, 3, 10), (43, 3, 10), (32, 6, 9.5), (2, 17, 7), (62, 17, 7)], CL, seed=9, bias=-.06, ink=INKC)
+    ic.put(s)
+    e = Layer()
+    for sg in (-1, 1):
+        m = blob([(32 + sg * 6.4, 13.6, 1), (32 + sg * 11, 9.4), (32 + sg * 19, 5.6, 1), (32 + sg * 16.4, 11.4), (32 + sg * 11, 14)])
+        e.fill(m, P.BOLT, .97, line=1.2, ink='#1a1458')
+        e.fill(oval((32 + sg * 12, 11), 1.0, 2.4, sg * 20), ramp('#1a1458'), .5, thr=.42)
+    ic.glow(e.hi, '#7a80ff', 7, .7)
+    ic.put(e)
+    # 天から落ちる太い一条
+    main = [(32, 9), (27.6, 19), (35, 20.4), (28.6, 31), (36, 32), (32, 45)]
+    side = [([(14, 14), (20, 22), (17, 26), (26, 36), (30, 42)], [2, 2.6, 1.8]), ([(50, 14), (44, 23), (48, 26), (39, 36), (34, 42)], [2, 2.6, 1.8])]
+    ic.glow(oval((32, 30), 8, 22), '#5a5cff', 20, .95)
+    bolt(ic, side + forks(main, 4, 12, 5, 1.5), gr=6, gs=.6, halo=1.2)
+    bolt(ic, [(main, [5, 9, 8, 5])], gr=8, gs=.7, halo=1.8, mid=.7)
+    flare(ic, (32, 43), 14, n=12, seed=5, rot=7, gs=.9)
+    # 天へ向けた両の掌
+    h = Layer()
+    for fl in (False, True):
+        sg = -1 if not fl else 1
+        hand(h, 'spread', (32 + sg * 16.5, 62), -sg * 16, .74, flip=fl, view='palm', arm_len=20)
+    light_up(h, disc((32, 41), 17), .5)
+    h.rim('#dcebff', .75)
+    h.outline(INKC)
+    ic.put(h)
+    ic.sparks([(8, 36, 1), (56, 36, 1), (20, 30, 0), (46, 32, 0), (32, 60, 1)], '#ffffff', '#6f7cff')
+    return ic

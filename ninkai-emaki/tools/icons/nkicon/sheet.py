@@ -19,21 +19,24 @@ def round_crop(im, px):
 
 def sheet(items, out, cols=5, zoom=5):
     """items=[(ラベル, 画像)]。"""
-    cw, ch = 64 * zoom + 12, 64 * zoom + 78
+    small = zoom < 5      # 狭い時は 56/40/28px と明度だけに絞る
+    cw, ch = 64 * zoom + 12, 64 * zoom + 82
     rows = (len(items) + cols - 1) // cols
     bg = Image.new('RGB', (cw * cols, ch * rows), (58, 66, 62))
     d = ImageDraw.Draw(bg)
     for i, (label, im) in enumerate(items):
         x, y = i % cols * cw + 6, i // cols * ch + 6
         bg.paste(im.resize((64 * zoom,) * 2, Image.NEAREST), (x, y))
-        yy = y + 64 * zoom + 4
+        yy = y + 64 * zoom + 2
+        d.text((x + 2, yy), label, font=FONT, fill=(240, 236, 220))
+        yy += 16
         for k, px in enumerate((56, 40, 28)):
             q = round_crop(im, px)
-            bg.paste(q, (x + [0, 60, 104][k], yy), q)
+            bg.paste(q, (x + [0, 58, 100][k], yy), q)
         g = round_crop(im.convert('L').convert('RGB'), 40)
-        bg.paste(g, (x + 138, yy), g)
-        bg.paste(im, (x + 184, yy))
-        d.text((x + 252, yy + 2), label, font=FONT, fill=(240, 236, 220))
+        bg.paste(g, (x + 130, yy), g)
+        if not small:
+            bg.paste(im.resize((56, 56), Image.BILINEAR), (x + 176, yy))
     bg.save(out)
 
 
@@ -78,6 +81,6 @@ def report(items):
             warn.append('縁が明るすぎる')
         if warn:
             print(f'  {lab}: {" / ".join(warn)}')
-    print('似ている組 (小さいほど紛らわしい。0.45 未満は要見直し)')
+    print('似ている組 (小さいほど紛らわしい。0.18 未満は要見直し。それ以上でも一度は並べて目で見る)')
     for s, a, b in similarity(items)[:8]:
         print(f'  {s:.2f}  {a} - {b}')

@@ -11,7 +11,7 @@ def blade(l, base, tip, w=5., rmp=P.IRON, curve_=.06, line=.8, edge=True, hamon=
     d = t - b
     q = np.array([-d[1], d[0]])
     p = [tuple(b), tuple(b + d * .5 + q * curve_), tuple(t)]
-    r = Ribbon(p, lambda u: w if u < .84 else max(w * (1 - (u - .84) / .16) ** .8, .3), cap=False)
+    r = Ribbon(p, lambda u: w if u < .84 else max(w * max(1 - (u - .84) / .16, 0) ** .8, .3), cap=False)
     s = -1 if curve_ >= 0 else 1
     v = r.v * s
     tn = np.where(v < -.1, .86, .40) + .10 * np.sin(r.s * .35) + bias
@@ -114,9 +114,11 @@ def talisman(l, at, ang=0, w=14, h=26, rmp=P.WASHI, ink=P.RED, glyph=None, line=
 
 
 def seal_sign(T, s):
-    """本作の封の式: 菱と三本の払い(文字ではない意匠)。"""
-    return union(Ribbon(T([(0, -.72), (.42, -.42), (0, -.12), (-.42, -.42), (0, -.72)]), 1.3 * s).mask, Ribbon(T([(0, -.16), (0, .74)]), 1.5 * s).mask,
-                 Ribbon(T([(-.5, .06), (.5, .0)]), 1.3 * s).mask, Ribbon(T([(-.08, .2), (-.52, .62)]), [1.5 * s, .7]).mask, Ribbon(T([(.08, .2), (.52, .62)]), [1.5 * s, .7]).mask)
+    """本作の封の式: 天地の太い棒、二重の菱、四隅の点。文字でも人形でもない幾何の意匠。"""
+    dia = lambda k, w: Ribbon(T([(0, -.46 * k, 1), (.56 * k, 0, 1), (0, .46 * k, 1), (-.56 * k, 0, 1), (0, -.46 * k, 1)]), w * s).mask
+    return union(dia(1, 1.5), blob(T([(0, -.18, 1), (.22, 0, 1), (0, .18, 1), (-.22, 0, 1)])),
+                 Ribbon(T([(-.52, -.68), (.52, -.70)]), [1.9 * s, 1.5 * s, 1.0 * s]).mask, Ribbon(T([(-.52, .70), (.52, .68)]), [1.9 * s, 1.5 * s, 1.0 * s]).mask,
+                 *[disc(T([(x, y)])[0], .85 * s) for x in (-.46, .46) for y in (-.42, .42)])
 
 
 def scroll(l, a, b, w=10, rmp=P.WASHI, rod=P.WOOD, cap=P.GOLD, band=P.RED, line=.9):

@@ -82,7 +82,7 @@ def raiyari():
     q = np.array([-d[1], d[0]])
     P0 = lambda s, o: tuple(a + d * s + q * o)
     shaft = [P0(-4, 0), P0(7, 2.2), P0(10, -2), P0(22, 1.6), P0(25, -1.6), P0(36, 2), P0(39, -2), P0(47, 0)]
-    head = poly([P0(72, 0), P0(62, 3.2), P0(52, 5.4), P0(47, 4.2), P0(41, 9.4), P0(44, 2.4), P0(42, 0), P0(45, -2.4), P0(47, -8.6), P0(50, -4.4), P0(56, -4.6), P0(63, -2.8)])
+    head = poly([P0(72, 0), P0(61, 3.4), P0(52, 6.0), P0(48.6, 4.6), P0(39, 10.4), P0(43, 3.2), P0(41, 0), P0(43, -3.2), P0(39, -10.4), P0(48.6, -4.6), P0(52, -6.0), P0(61, -3.4)])
     sm = zig(shaft, [1.6, 4.6, 5.0, 4.4])
     ic.glow(union(grow(sm, 1), head), '#5a5cff', 13, .95)
     # 投げる速さの筋
@@ -118,7 +118,7 @@ def rensarai():
     for ps, x, y, s, fl in foes:
         l = Layer()
         ninja(l, ps, (x, y), s, flip=fl, rmp=P.CLOTH, scarf=None, bias=.04, band=False)
-        light_up(l, disc(hit[foes.index((ps, x, y, s, fl))], 12), .55)
+        light_up(l, disc(hit[foes.index((ps, x, y, s, fl))], 8), .4)
         l.rim('#dce6ff', .9)
         l.outline(INKC, 1.0)
         ic.put(l)

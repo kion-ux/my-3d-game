@@ -418,11 +418,19 @@ class Layer:
             self.rgb = 1 - (1 - self.rgb) * (1 - c * f)
         return self
 
+    def clip(self, m):
+        """図形 m の外へはみ出した分を消す(球の中の人影、鏡の中の顔など)。"""
+        self.a = self.a * crisp(down(m))
+        self.hi = self.hi * m
+        return self
+
     def rim(self, col, strength=.75, lim=None):
         """左上のふちに 1 画素の明るい線。"""
         on = self.a > .6
+        pad = np.pad(on, 1, constant_values=True)   # 画面の外は「続きがある」とみなす
+
         def nb(dx, dy):
-            return ~np.roll(on, (-dy, -dx), (0, 1))
+            return ~pad[1 + dy:1 + dy + W, 1 + dx:1 + dx + W]
         # 左上が空いている画素だけ。右上がりの斜面に点線が出るのを防ぐ
         e = on & nb(-1, -1) & (nb(-1, 0) | nb(0, -1))
         k = e * strength
@@ -490,7 +498,7 @@ class Icon:
         return self
 
     def sparks(self, p, col='#fff6d0', halo='#ff9a30', r=1.):
-        """点在する火花・泡・光点。p は (x, y[, 大きさ])。十字の画素で描く。"""
+        """点在する火花・泡・光点。p は (x, y[, 大きさ 0〜2])。1 以上は十字の画素で光る。"""
         for q in p:
             x, y = int(q[0]), int(q[1])
             k = q[2] if len(q) > 2 else 1
@@ -503,7 +511,7 @@ class Icon:
             if k >= 2:
                 for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
                     dot(x + dx, y + dy, halo, .4)
-            dot(x, y, col, 1 if k >= 1 else .7)
+            dot(x, y, col if k >= 1 else mix(col, halo, .55), 1 if k >= 1 else .8)
         return self
 
     def image(self):

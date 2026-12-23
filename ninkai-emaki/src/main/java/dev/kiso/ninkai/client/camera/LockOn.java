@@ -24,6 +24,8 @@ public final class LockOn {
     private static double hidden;
     private static double flickX, flickY, flickRest;
     private static double lockedAt;
+    /** 自分で視点を回している間（二重に拾わない） */
+    private static boolean nudging;
 
     private LockOn() {}
 
@@ -155,7 +157,7 @@ public final class LockOn {
 
     /** @return true ならマウスの動きをここで消費した */
     public static boolean onMouse(LocalPlayer p, double dx, double dy) {
-        if (target == null) return false;
+        if (target == null || nudging) return false;
         if (dx == 0 && dy == 0) return true;
         if (flickRest <= 0) {
             flickX += dx * 0.15;
@@ -171,7 +173,9 @@ public final class LockOn {
                 flickRest = 0.2;
             }
         }
+        nudging = true;
         p.turn(dx * 0.4, dy * 0.4);
+        nudging = false;
         return true;
     }
 

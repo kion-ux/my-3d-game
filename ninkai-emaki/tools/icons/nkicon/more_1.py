@@ -531,7 +531,7 @@ def oni_face(l, c, s=1., rmp=ROCKY, eye=('#7a1408', '#ff9a30', '#fff0a0'), line=
         l.fill(oval(T([(sx, 4.6)])[0], 1.0 * s, .7 * s), rmp, .02, thr=.42)
 
 
-def rope(l, p, w, rmp=BARK, seed=0, pitch=7., line=1., ink=None, bias=0., grain=.14, hand_=1, leaves=0):
+def rope(l, p, w, rmp=BARK, seed=0, pitch=7., line=1., ink=None, bias=0., grain=.14, hand_=1):
     """よじれ合わさった木(根・樹龍の胴)。より目に沿って明暗が巻く。"""
     r = Ribbon(p, w)
     mw = float(np.max(r.wd))

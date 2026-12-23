@@ -217,8 +217,8 @@ class GearMixin:
             for y in (17.75, 15.35):
                 self.ring('forearm_r', x - a, x + a, -a, a, y, .46, rope(cord, along='x', pitch=.8), .28, name='kotecord')
         if handplate:
-            h.box((x + .72, 13.15, -1.25), (x + 1.02, 15.1, 1.25), steel(plate, angle=80, period=4) + rivets([(.35, .3), (1.8, .3)], 'shinchu'), name='handplate')
-            h.box((x - .88, 13.9, -1.52), (x + .88, 14.35, 1.52), leather('kuri'), name='handstrap')
+            h.box((x + a - .12, 12.7, -a + .5), (x + a + .28, 15.1, a - .5), steel(plate, angle=80, period=4) + rivets([(.35, .3), (1.8, .3)], 'shinchu'), name='handplate')
+            h.box((x - a, 13.6, -a), (x + a, 14.15, a), leather('kuri'), inflate=.06, name='handstrap')
         return self
 
     def arm_wraps(self, r='hotai', upper=False):
@@ -229,9 +229,10 @@ class GearMixin:
             self.m['arm_r'].box((x - a, 19.0, -a), (x + a, 21.4, a), bandage(r, seed=3), inflate=.16, name='armwrap')
         return self
 
-    def fingerless_gloves(self, r='konjo'):
-        a = self.ax
-        self.m['hand_r'].box((a - .78, 13.0, -1.42), (a + .78, 15.35, 1.42), cloth(r, fold=.2), inflate=.12, name='glove')
+    def gloves(self, r='konjo', cuff=13.1):
+        """手の甲から先を出した手袋。cuff=布の終わる高さ"""
+        a, x = self.d['arm'] / 2, self.ax
+        self.m['hand_r'].box((x - a + .1, cuff, -a + .1), (x + a - .1, 15.35, a - .1), cloth(r, fold=.2), inflate=.14, name='glove')
         return self
 
     # ---- 腰・背 -------------------------------------------------------------

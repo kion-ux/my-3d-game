@@ -24,7 +24,6 @@ public final class ClipLibrary extends SimpleJsonResourceReloadListener {
     private static final Logger LOG = LogUtils.getLogger();
 
     private volatile Map<ResourceLocation, Clip> clips = Map.of();
-    private volatile Map<String, HandShape> shapes = Map.of();
     private volatile Map<HandSign, SignPose> signs = Map.of();
     private final Set<String> warned = new HashSet<>();
 
@@ -49,15 +48,6 @@ public final class ClipLibrary extends SimpleJsonResourceReloadListener {
         return INSTANCE.clips.containsKey(id);
     }
 
-    public static HandShape shape(String name) {
-        HandShape s = INSTANCE.shapes.get(name);
-        if (s == null) {
-            if (INSTANCE.warned.add("hand:" + name)) LOG.warn("ninkai: 指の形がありません {}", name);
-            return HandShape.RELAXED;
-        }
-        return s;
-    }
-
     @Nullable
     public static SignPose sign(HandSign sign) {
         return INSTANCE.signs.get(sign);
@@ -66,14 +56,11 @@ public final class ClipLibrary extends SimpleJsonResourceReloadListener {
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         Map<ResourceLocation, Clip> newClips = new HashMap<>();
-        Map<String, HandShape> newShapes = new HashMap<>();
         Map<HandSign, SignPose> newSigns = new EnumMap<>(HandSign.class);
         files.forEach((id, json) -> {
             try {
                 JsonObject o = json.getAsJsonObject();
-                if (id.getPath().equals("hands")) {
-                    o.entrySet().forEach(e -> newShapes.put(e.getKey(), HandShape.parse(e.getValue().getAsJsonObject())));
-                } else if (id.getPath().equals("signs")) {
+                if (id.getPath().equals("signs")) {
                     for (HandSign s : HandSign.values()) {
                         if (o.has(s.getSerializedName())) newSigns.put(s, SignPose.parse(o.getAsJsonObject(s.getSerializedName())));
                     }
@@ -85,9 +72,8 @@ public final class ClipLibrary extends SimpleJsonResourceReloadListener {
             }
         });
         clips = Map.copyOf(newClips);
-        shapes = Map.copyOf(newShapes);
         signs = Map.copyOf(newSigns);
         warned.clear();
-        LOG.info("ninkai: アニメ {}本 / 指の形 {} / 印 {}", clips.size(), shapes.size(), signs.size());
+        LOG.info("ninkai: アニメ {}本 / 印 {}", clips.size(), signs.size());
     }
 }

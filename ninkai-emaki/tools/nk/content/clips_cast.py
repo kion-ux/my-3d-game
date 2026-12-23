@@ -29,11 +29,9 @@ def cast_breath_big_hold():
     c.set(20, 'inout_sine', chest=(13, 0, 0), torso=(8, 0, 0), head=(6, 0, 0), hips_pos=(0, -3.3, 1.2), reach_r=(2.3, 24.6, -7.0), reach_l=(-2.3, 24.6, -7.0))
     c.key(40, P, ease='inout_sine')
     c.tremble(.3, bones=('chest', 'head'))
-    c.hand('rl', (0, 'cup'))
     r, l = ((3.5, -4.3, -9.4), (9.2, -10.5, -4.2), -28), ((-3.5, -4.3, -9.4), (-9.2, -10.5, -4.2), -28)
     c.view('r', [(0, *r), (20, (3.9, -4.6, -9.1), (9.6, -10.8, -4.0), -32, 'inout_sine'), (40, *r, 'inout_sine')])
     c.view('l', [(0, *l), (20, (-3.9, -4.6, -9.1), (-9.6, -10.8, -4.0), -32, 'inout_sine'), (40, *l, 'inout_sine')])
-    c.view_hands('rl', (0, 'cup'))
     c.cam(rot=[[0, 1.2, 0, 0], [20, 2.0, 0, 0, 'inout_sine'], [40, 1.2, 0, 0, 'inout_sine']], pos=[[0, 0, .1, .5], [20, 0, .3, .8, 'inout_sine'], [40, 0, .1, .5, 'inout_sine']])
     return c
 
@@ -48,10 +46,8 @@ def cast_breath_big():
     c.hold(1.8, 11, dict(chest=(2, 0, 0), hips_pos=(0, .3, .5), reach_r=(.4, -.5, .3), reach_l=(-.4, -.5, .3)))
     c.key(22, STANCE, reach_r=(5, 17, -5), reach_l=(-5, 17, -6), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
     c.tremble(.7, 2, 11, bones=('chest', 'head', 'arm_r', 'arm_l'))
-    c.hand('rl', (0, 'cup'), (1.8, 'spread', 'out_expo'), (12, 'open'), (22, 'relaxed'))
     c.view('r', [(0, (3.5, -4.3, -9.4), (9.2, -10.5, -4.2), -28), (1.8, (7.6, -4.6, -10.8), (12.5, -11.5, -3.6), 34, 'out_expo'), (11, (7.9, -5.0, -10.4), (12.8, -12, -3.4), 38, 'out_sine'), (22, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, (-3.5, -4.3, -9.4), (-9.2, -10.5, -4.2), -28), (1.8, (-7.6, -4.6, -10.8), (-12.5, -11.5, -3.6), 34, 'out_expo'), (11, (-7.9, -5.0, -10.4), (-12.8, -12, -3.4), 38, 'out_sine'), (22, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'cup'), (1.8, 'spread', 'out_expo'), (14, 'relaxed'))
     c.cam(rot=[[0, 2.0, 0, 0], [1.8, -2.6, 0, 0, 'out_expo'], [8, .5, 0, 0, 'inout_sine'], [22, 0, 0, 0, 'inout_sine']], pos=[[0, 0, .3, .8], [1.8, 0, -.8, -1.6, 'out_expo'], [11, 0, -.3, -.6, 'out_sine'], [22, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -67,10 +63,8 @@ def cast_palm_hold():
     c.set(20, 'inout_sine', hips_pos=(0, -3.6, 1.5), chest=(-7, -21, 0), reach_r=(6.7, 15.2, -.7), reach_l=(-2.0, 21.7, -10.6))
     c.key(40, P, ease='inout_sine')
     c.tremble(.3, bones=('chest', 'arm_r'))
-    c.hand('r', (0, 'claw')).hand('l', (0, 'open'))
     c.view('r', [(0, (5.4, -5.0, -9.4), (9.8, -11, -2.4), -40), (20, (5.7, -5.2, -9.0), (10, -11.2, -2.1), -44, 'inout_sine'), (40, (5.4, -5.0, -9.4), (9.8, -11, -2.4), -40, 'inout_sine')])
     c.view('l', [(0, (-4.4, -3.6, -13.4), (-9.0, -11, -5.6), 80), (20, (-4.5, -3.7, -13.6), (-9.0, -11, -5.6), 82, 'inout_sine'), (40, (-4.4, -3.6, -13.4), (-9.0, -11, -5.6), 80, 'inout_sine')])
-    c.view_hands('r', (0, 'claw')).view_hands('l', (0, 'open'))
     return c
 
 
@@ -84,10 +78,8 @@ def cast_palm():
     c.hold(1.8, 9, dict(chest=(0, 2, 0), hips_pos=(0, 0, -.4)))
     c.key(18, STANCE, reach_r=(5, 17, -5), reach_l=(-5, 17, -6), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
     c.tremble(.5, 2, 9, bones=('arm_r', 'chest'))
-    c.hand('r', (0, 'claw'), (1.4, 'spread', 'out_expo'), (12, 'open'), (18, 'relaxed')).hand('l', (0, 'open'), (18, 'relaxed'))
     c.view('r', [(0, (5.2, -4.8, -9.0), (9.8, -11, -2.4), -20), (1.8, (1.9, -2.9, -13.6), (5.2, -11.2, -8.4), 88, 'out_expo'), (9, (1.9, -3.1, -13.9), (5.2, -11.4, -8.6), 90, 'out_sine'), (18, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, (-4.4, -3.8, -13), (-9.0, -11, -5.6), 70), (1.8, (-1.8, -5.0, -10.2), (-8.4, -10.6, -5.0), 30, 'out_expo'), (9, (-1.8, -5.1, -10.2), (-8.4, -10.7, -5.0), 30, 'out_sine'), (18, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('r', (0, 'claw'), (1.4, 'spread', 'out_expo'), (14, 'relaxed')).view_hands('l', (0, 'grip_rod'), (14, 'relaxed'))
     c.cam(rot=[[0, 0, 0, 0], [1.8, -.8, 1.4, -.4, 'out_expo'], [9, 0, .3, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, .4], [1.8, 0, 0, -1.2, 'out_expo'], [18, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -105,10 +97,8 @@ def cast_spin():
     c.hold(6, 10, dict(chest=(0, 3, 0), arm_r=(0, 0, -4)))
     c.key(20, STANCE, ease='inout_sine')
     c.lag(forearm_r=.4, hand_r=.7, forearm_l=.5, hand_l=.8)
-    c.hand('r', (0, 'open'), (2, 'spread', 'out_quad'), (12, 'open'), (20, 'relaxed')).hand('l', (0, 'open'), (2, 'spread', 'out_quad'), (20, 'relaxed'))
     c.view('r', [(0, (10.5, -2.6, -8.8), (14, -9, -2), 70), (1.4, (5.4, -1.6, -13.4), (11.4, -7.4, -5.6), 84, 'in_quad'), (3.4, (-4.6, -2.4, -12.6), (4.4, -8.6, -7.2), 96, 'out_quad'), (8, (-6.4, -3.2, -11.4), (2.6, -9.6, -6.6), 100, 'out_sine'), (18, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, (-3.4, -4.4, -11), (-9, -11, -4.8), 60), (2.6, (-9.4, -4.4, -9.4), (-13.6, -11, -2.6), 66, 'out_quart'), (8, (-10, -5.2, -8.6), (-13.8, -12, -2.2), 66, 'out_sine'), (18, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'open'), (1.6, 'spread', 'out_quad'), (12, 'relaxed'))
     c.cam(rot=[[0, 0, -1.6, .8], [2.8, -.6, 2.8, -1.6, 'out_quart'], [9, 0, .6, -.3, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
     c.ev([0, 'sound:taijutsu.whoosh'])
     return c
@@ -129,10 +119,8 @@ def cast_ground():
     c.key(14, low, hips_pos=(0, -7.2, 1.4), chest=(-19, 0, 0), head=(48, 0, 0), ease='inout_sine')
     c.key(26, STANCE, foot_r=(4.0, 0, 4.4, -4, 24), foot_l=(-3.8, 0, -3.0, 0, 14), plantw_r=0, plantw_l=0, plant_r=(4.4, 8, -7), plant_l=(-4.4, 8, -7), ease='inout_cubic')
     c.tremble(.4, 3, 14, bones=('chest', 'head'))
-    c.hand('rl', (0, 'spread'), (15, 'spread'), (19, 'relaxed'), (26, 'relaxed'))
     c.view('r', [(0, (4.6, .6, -10.6), (9.6, -8.6, -5), 80), (2.2, (3.5, -5.6, -11.6), (8.4, -9.4, -5.0), 92, 'in_quad'), (14, (3.5, -5.7, -11.6), (8.4, -9.5, -5.0), 92, 'inout_sine'), (24, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, (-4.6, .6, -10.6), (-9.6, -8.6, -5), 80), (2.2, (-3.5, -5.6, -11.6), (-8.4, -9.4, -5.0), 92, 'in_quad'), (14, (-3.5, -5.7, -11.6), (-8.4, -9.5, -5.0), 92, 'inout_sine'), (24, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'spread'), (16, 'relaxed'))
     c.cam(rot=[[0, 1.4, 0, 0], [2.2, -4.6, 0, 0, 'in_quad'], [6, -2.4, 0, 0, 'out_sine'], [14, -2.0, 0, 0, 'inout_sine'], [24, 0, 0, 0, 'inout_sine']],
           pos=[[0, 0, .6, 0], [2.2, 0, -7.5, -1.0, 'in_quad'], [6, 0, -6.4, -1.0, 'out_sine'], [14, 0, -6.2, -1.0, 'inout_sine'], [24, 0, 0, 0, 'inout_sine']])
     return c
@@ -149,11 +137,9 @@ def cast_sky_receive_hold():
     c.set(20, 'inout_sine', hips_pos=(0, -4.2, .7), chest=(5, 0, 0), arm_r=(164, 0, 18), arm_l=(164, 0, -18), forearm_r=(34, 0, 0), forearm_l=(34, 0, 0), head=(17, 0, 0))
     c.key(40, P, ease='inout_sine')
     c.tremble(.9, bones=('chest', 'arm_r', 'arm_l', 'head'))
-    c.hand('rl', (0, 'spread'), (20, 'claw', 'inout_sine'), (40, 'spread', 'inout_sine'))
     r, l = ((3.9, .5, -10.6), (6.9, -9.4, -7.6), -82), ((-3.9, .5, -10.6), (-6.9, -9.4, -7.6), -82)
     c.view('r', [(0, *r), (20, (4.1, .1, -10.4), (7.0, -9.7, -7.4), -84, 'inout_sine'), (40, *r, 'inout_sine')])
     c.view('l', [(0, *l), (20, (-4.1, .1, -10.4), (-7.0, -9.7, -7.4), -84, 'inout_sine'), (40, *l, 'inout_sine')])
-    c.view_hands('rl', (0, 'spread'), (20, 'claw', 'inout_sine'), (40, 'spread', 'inout_sine'))
     c.cam(rot=[[0, 3.0, 0, 0], [20, 3.6, 0, 0, 'inout_sine'], [40, 3.0, 0, 0, 'inout_sine']], pos=[[0, 0, -1.0, 0], [20, 0, -1.6, 0, 'inout_sine'], [40, 0, -1.0, 0, 'inout_sine']])
     return c
 
@@ -169,10 +155,8 @@ def cast_sky_receive():
     c.key(26, STANCE, ease='inout_sine')
     c.lag(hand_r=.4, hand_l=.4)
     c.tremble(.8, 4, 12, bones=('chest', 'arm_r', 'arm_l', 'head'))
-    c.hand('rl', (0, 'claw'), (3.4, 'spread', 'out_expo'), (16, 'open'), (26, 'relaxed'))
     c.view('r', [(0, (3.6, 1.8, -10.0), (6.6, -8.4, -6.8), -70), (4.0, (4.0, -4.0, -13.4), (9.0, -10.4, -5.6), 86, 'in_cubic'), (14, (4.2, -4.4, -13.0), (9.2, -10.8, -5.4), 88, 'out_sine'), (25, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, (-3.6, 1.8, -10.0), (-6.6, -8.4, -6.8), -70), (4.0, (-4.0, -4.0, -13.4), (-9.0, -10.4, -5.6), 86, 'in_cubic'), (14, (-4.2, -4.4, -13.0), (-9.2, -10.8, -5.4), 88, 'out_sine'), (25, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'claw'), (3.4, 'spread', 'out_expo'), (17, 'relaxed'))
     c.cam(rot=[[0, 4.0, 0, 0], [4.0, -3.4, 0, 0, 'in_cubic'], [10, -.4, 0, 0, 'out_sine'], [25, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, .4], [4.0, 0, -2.6, -1.2, 'in_cubic'], [14, 0, -1.6, -.4, 'out_sine'], [25, 0, 0, 0, 'inout_sine']])
     return c
 

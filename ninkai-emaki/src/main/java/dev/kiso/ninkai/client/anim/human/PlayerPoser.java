@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.anim.human;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.mixin.anim.LivingEntityRendererInvoker;
@@ -11,11 +12,14 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -160,7 +164,7 @@ public final class PlayerPoser {
         return b;
     }
 
-    private static void apply(PlayerModel<?> m, Pose p, boolean gloves) {
+    private static void apply(PlayerModel<?> m, Pose p) {
         write(m.head, p.wrot[Rig.HEAD], p.wpos[Rig.HEAD], p.scl[Rig.HEAD]);
         Quaternionf chest = p.wrot[Rig.CHEST];
         write(m.body, chest, chest.transform(V.set(0, 6, 0)).add(p.wpos[Rig.CHEST]), p.scl[Rig.CHEST]);
@@ -176,8 +180,8 @@ public final class PlayerPoser {
             float side = h == 0 ? -1F : 1F; // バニラは本人の右が -X
             PartBend b = BENDS[1 + h].set(side * (p.slim ? 0.5F : 1F), p.slim ? 3.5F : 4F, 1.6F, 1.2F);
             b.y0 = p.slim ? -0.5F : 0F;
-            b.stretch = p.stretch[h];
-            b.cut = gloves ? p.slim ? 6.5F : 7F : Float.MAX_VALUE;
+            b.upper = p.upper[h];
+            b.lower = p.lower[h];
             set(h == 0 ? m.rightArm : m.leftArm, bend(1 + h, p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L]));
             BENDS[3 + h].set(0F, 6F, 1.7F, 1.7F);
             set(h == 0 ? m.rightLeg : m.leftLeg, bend(3 + h, p.rot[h == 0 ? Rig.SHIN_R : Rig.SHIN_L]));
@@ -213,12 +217,16 @@ public final class PlayerPoser {
 
     /** {@link PlayerModel#setupAnim} の最後に呼ばれる */
     public static void afterSetup(PlayerModel<?> m, LivingEntity e, boolean slim) {
+        if (viewArm >= 0) {
+            viewArm(m, slim);
+            return;
+        }
         if (e != drawing || !(e instanceof AbstractClientPlayer p) || p.isSpectator()) return;
         HumanAnimator a = HumanAnimator.peek(p);
         if (a == null || !a.active() || p.isSleeping() || p.deathTime > 0) return;
         base(m, slim, DRAW);
         a.evaluate(p, DRAW, partial());
-        apply(m, DRAW, a.gloves());
+        apply(m, DRAW);
         current = DRAW;
         if (AnimWorld.inWorld()) {
             Cache c = CACHE.computeIfAbsent(p, k -> new Cache());
@@ -233,21 +241,19 @@ public final class PlayerPoser {
 
     // ------------------------------------------------------------ 部品に付く物
 
-    /** 手に持つ物: 腕の部品の座標から、肘を曲げた先の手の座標へ */
+    /** 手に持つ物: 腕の部品の座標から、肘を曲げた先の拳の座標へ。腕は手首で曲がらないが、持ち物だけは拳を軸に振れる */
     public static void toHand(PoseStack pose, HumanoidArm arm) {
         Pose p = current;
         if (p == null) return;
-        int a = arm == HumanoidArm.RIGHT ? Rig.ARM_R : Rig.ARM_L, hand = a + 2;
-        boolean gloves = drawing != null && HumanAnimator.of(drawing).gloves();
-        float[] pa = Rig.pivot(a, p.slim), ph = Rig.pivot(hand, p.slim);
-        // 腕から見た手: 回転 rel、束縛姿勢の手首 b が d へ動く
+        int a = arm == HumanoidArm.RIGHT ? Rig.ARM_R : Rig.ARM_L, fore = a + 1, hand = a + 2, item = a + 3;
+        float[] pa = Rig.pivot(a, p.slim), ph = Rig.pivot(hand, p.slim), pi = Rig.pivot(item, p.slim);
+        // 腕から見た拳: 回転 rel、束縛姿勢の拳の中心が d へ動く
         Quaternionf rel = p.wrot[a].conjugate(new Quaternionf()).mul(p.wrot[hand]);
-        Vector3f d = p.wrot[a].transformInverse(new Vector3f(p.wpos[hand]).sub(p.wpos[a]));
+        Vector3f d = p.wrot[fore].transform(new Vector3f(0F, pi[1] - ph[1], 0F)).add(p.wpos[hand]).sub(p.wpos[a]);
+        p.wrot[a].transformInverse(d);
         pose.translate(-d.x / 16F, -d.y / 16F, d.z / 16F);
         pose.mulPose(Q.set(-rel.x, -rel.y, rel.z, rel.w));
-        pose.translate((ph[0] - pa[0]) / 16F, (ph[1] - pa[1]) / 16F, 0F);
-        // バニラは拳の下端・手前寄りに持たせる。自作の手では握った拳の中心を通す
-        if (gloves) pose.translate(0F, -0.35F / 16F, 1.1F / 16F);
+        pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, 0F);
     }
 
     /** 背中・肩に付く物: 土台の姿勢から胸がどれだけ動いたか（バニラの模型空間, ブロック） */
@@ -260,6 +266,96 @@ public final class PlayerPoser {
         pose.mulPose(new Quaternionf(-rel.x, -rel.y, rel.z, rel.w));
         pose.translate(BASE_P.x / 16F, -(24F - BASE_P.y) / 16F, -BASE_P.z / 16F);
         return true;
+    }
+
+    // ------------------------------------------------------------ 一人称の腕
+
+    private static final PartBend VIEW = new PartBend().set(0F, 0F, 0.02F, 0.02F);
+    /** 腕の付け根の部品の位置と傾き（PlayerModel#setupAnim の既定値） */
+    private static final float ARM_X = 5F, ARM_LEAN = 0.1F;
+    private static int viewArm = -1;
+
+    /**
+     * 本人のバニラの腕を1本描く。素通しで {@link PlayerRenderer} の一人称用の描画を呼ぶので、
+     * スキンの袖の表示も、腕の見た目を変えるMOD（RenderArmEvent）もそのまま効く。
+     *
+     * @param pose 原点=手首、-Y=腕の先（3px先）、+Y=肘。1=1px
+     */
+    public static void drawViewArm(AbstractClientPlayer p, int h, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r)) return;
+        boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;
+        pose.pushPose();
+        intoPart(pose, h, slim);
+        viewArm = h;
+        try {
+            if (h == 0) r.renderRightHand(pose, buffers, light, p);
+            else r.renderLeftHand(pose, buffers, light, p);
+        } finally {
+            viewArm = -1;
+            restore(r.getModel(), h);
+        }
+        pose.popPose();
+    }
+
+    /** 残像・光の重ね塗り用。色を掛けて腕と袖だけを描く。@param glow {@link PartBend#glow} */
+    public static void drawViewArm(AbstractClientPlayer p, int h, PoseStack pose, VertexConsumer out, int light, int color, float glow) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r)) return;
+        boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;
+        PlayerModel<AbstractClientPlayer> m = r.getModel();
+        pose.pushPose();
+        intoPart(pose, h, slim);
+        viewArm = h;
+        viewArm(m, slim);
+        viewArm = -1;
+        VIEW.glow = glow;
+        ModelPart arm = h == 0 ? m.rightArm : m.leftArm, sleeve = h == 0 ? m.rightSleeve : m.leftSleeve;
+        arm.render(pose, out, light, OverlayTexture.NO_OVERLAY, color);
+        if (p.isModelPartShown(h == 0 ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
+            sleeve.visible = true;
+            sleeve.render(pose, out, light, OverlayTexture.NO_OVERLAY, color);
+        }
+        VIEW.glow = 0F;
+        restore(m, h);
+        pose.popPose();
+    }
+
+    /** 三人称で、いま描いている人の両腕へ光を重ねる */
+    static void glowArms(PlayerModel<AbstractClientPlayer> m, PoseStack pose, VertexConsumer out, int light, int color, float glow) {
+        for (int h = 0; h < 2; h++) {
+            BENDS[1 + h].glow = glow;
+            (h == 0 ? m.rightArm : m.leftArm).render(pose, out, light, OverlayTexture.NO_OVERLAY, color);
+            (h == 0 ? m.rightSleeve : m.leftSleeve).render(pose, out, light, OverlayTexture.NO_OVERLAY, color);
+            BENDS[1 + h].glow = 0F;
+        }
+    }
+
+    /** 手首が原点の座標(px, +Y上) → 部品を描く直前の座標。部品自身の位置と傾きは打ち消しておく */
+    private static void intoPart(PoseStack pose, int h, boolean slim) {
+        float side = h == 0 ? -1F : 1F; // バニラは本人の右が -X
+        pose.scale(-1F, -1F, 1F);
+        pose.translate(-side * (slim ? 0.5F : 1F), -7F, 0F);
+        pose.mulPose(Q.rotationZ(side * ARM_LEAN));
+        pose.translate(-side * ARM_X, slim ? -2.5F : -2F, 0F);
+        pose.scale(16F, 16F, 16F); // 部品の描画は1px=1/16で進む
+    }
+
+    private static void viewArm(PlayerModel<?> m, boolean slim) {
+        ModelPart p = viewArm == 0 ? m.rightArm : m.leftArm;
+        float side = viewArm == 0 ? -1F : 1F;
+        p.setPos(side * ARM_X, slim ? 2.5F : 2F, 0F);
+        p.setRotation(0F, 0F, -side * ARM_LEAN);
+        p.xScale = p.yScale = p.zScale = 1F;
+        p.visible = true;
+        VIEW.lift = 9F;
+        set(p, VIEW);
+        (viewArm == 0 ? m.rightSleeve : m.leftSleeve).copyFrom(p);
+    }
+
+    private static void restore(PlayerModel<?> m, int h) {
+        ModelPart p = h == 0 ? m.rightArm : m.leftArm;
+        set(p, null);
+        p.resetPose();
+        (h == 0 ? m.rightSleeve : m.leftSleeve).copyFrom(p);
     }
 
     // ------------------------------------------------------------ 描いていない時の問い合わせ

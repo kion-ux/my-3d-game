@@ -22,6 +22,5 @@
  "ik": {
   "r": {"pos":[[0,4,-1,1],[1.6,0.5,6.2,0.8,"out_expo"],[9,0.5,5.9,0.8,"out_sine"]],"rot":[[0,130,0,0],[1.6,176,6,8,"out_expo"]],"w":[[0,0.0],[1.2,1,"out_expo"]]}
  },
- "hands": {"r":[[0,"relaxed"],[1.4,"two"]],"l":[[0,"relaxed"],[1.5,"claw"]]},
  "events": [[1,"sound:ninpo.substitute"]]
 }

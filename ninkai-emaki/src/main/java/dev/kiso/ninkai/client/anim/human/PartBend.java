@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -15,25 +16,28 @@ import org.joml.Vector3f;
  * 袖・上着・ズボン・防具は {@link ModelPart#copyFrom} でこの値ごと写るため、同じ形に曲がる。
  */
 public final class PartBend {
-    /** 部品の座標(px, +Y下)での関節の位置。y0 より下は stretch 倍に伸びる。cut より下は描かない（手の模型に置き換わる） */
-    public float jx, jy, y0, stretch = 1F, cut = Float.MAX_VALUE;
+    /** 部品の座標(px, +Y下)での関節の位置。y0 から関節までは upper 倍、関節より下は lower 倍に伸びる */
+    public float jx, jy, y0, upper = 1F, lower = 1F;
+    /** 関節より上の端をこの長さ(px)だけ上へ引き伸ばす。一人称で、画面の端に腕の切れ目を見せないため */
+    public float lift;
     /** 関節より上下それぞれの、曲がる区間の長さ */
     public float above = 1.5F, below = 1.5F;
+    /** 0より大きい間は光の重ね塗り: 腕の先ほど濃く、この値(テクセル)だけ模様をずらして描く */
+    public float glow;
     /** 関節より下の部分の回転（バニラの軸） */
     public final Quaternionf q = new Quaternionf();
     private final Quaternionf tmp = new Quaternionf();
 
     /** 輪切りにした箱。1頂点 = x,y,z,u,v,nx,ny,nz */
     public static final class Mesh {
-        final float jy, above, below, cut;
+        final float jy, above, below;
         final int cubes;
         final float[] v;
 
-        Mesh(float jy, float above, float below, float cut, int cubes, float[] v) {
+        Mesh(float jy, float above, float below, int cubes, float[] v) {
             this.jy = jy;
             this.above = above;
             this.below = below;
-            this.cut = cut;
             this.cubes = cubes;
             this.v = v;
         }
@@ -46,17 +50,17 @@ public final class PartBend {
         this.jy = jy;
         this.above = above;
         this.below = below;
-        this.stretch = 1F;
-        this.y0 = 0F;
-        this.cut = Float.MAX_VALUE;
+        this.upper = this.lower = 1F;
+        this.y0 = this.lift = 0F;
         return this;
     }
 
     /** 部品の局所点(px)を曲げた後の位置へ動かし、そこでの向きを rot に返す */
     public void apply(Vector3f p, Quaternionf rot) {
-        float y = p.y;
-        if (stretch != 1F && y > y0) y += (y - y0) * (stretch - 1F);
-        float j = jy + (jy - y0) * (stretch - 1F);
+        float y = p.y, j = y0 + (jy - y0) * upper;
+        if (y > jy) y = j + (y - jy) * lower;
+        else if (y > y0) y = y0 + (y - y0) * upper;
+        if (lift > 0F && y < jy) y -= (jy - y) * lift * 0.5F;
         float x = p.x - jx, z = p.z;
         if (y <= j - above) {
             rot.identity();
@@ -88,8 +92,9 @@ public final class PartBend {
 
     public void draw(ModelPart part, List<ModelPart.Cube> cubes, PoseStack.Pose pose, VertexConsumer out, int light, int overlay, int color) {
         Bendable b = (Bendable) (Object) part;
-        Mesh m = b.ninkai$mesh();
-        if (m == null || m.jy != jy || m.above != above || m.below != below || m.cut != cut || m.cubes != cubes.size()) b.ninkai$mesh(m = slice(cubes));
+        int slot = lift > 0F ? 1 : 0; // 一人称と三人称で切る位置が違う。同じ模型を交互に描いても作り直さない
+        Mesh m = b.ninkai$mesh(slot);
+        if (m == null || m.jy != jy || m.above != above || m.below != below || m.cubes != cubes.size()) b.ninkai$mesh(slot, m = slice(cubes));
         Matrix4f mat = pose.pose();
         Vector3f p = new Vector3f(), n = new Vector3f();
         float[] v = m.v;
@@ -98,6 +103,11 @@ public final class PartBend {
             tmp.transform(n.set(v[i + 5], v[i + 6], v[i + 7]));
             pose.transformNormal(n, n);
             mat.transformPosition(p.div(16F));
+            if (glow > 0F) {
+                float k = Mth.clamp((v[i + 1] - 0.5F) / 9.5F, 0F, 1F);
+                out.addVertex(p.x, p.y, p.z, FastColor.ARGB32.multiply(color, 0xFF000000 | (int) (k * k * 255F) * 0x010101), v[i + 3], v[i + 4] - glow / 64F, overlay, light, n.x, n.y, n.z);
+                continue;
+            }
             out.addVertex(p.x, p.y, p.z, color, v[i + 3], v[i + 4], overlay, light, n.x, n.y, n.z);
         }
     }
@@ -161,10 +171,10 @@ public final class PartBend {
                 hi = Math.max(hi, v[1]);
             }
             if (hi - lo < 1.0e-3F) {
-                if (lo <= cut) out.addAll(List.of(f)); // 上下の蓋。切り口より下の蓋は手の模型が塞ぐ
+                out.addAll(List.of(f)); // 上下の蓋
                 continue;
             }
-            float from = lo, end = Math.min(hi, cut);
+            float from = lo, end = hi;
             for (int k = 0; k <= STEPS + 1 && from < end - 1.0e-4F; k++) {
                 float to = k > STEPS ? end : Math.min(end, cuts[k]);
                 if (to <= from + 1.0e-4F) continue;
@@ -183,6 +193,6 @@ public final class PartBend {
         }
         float[] v = new float[out.size() * 8];
         for (int i = 0; i < out.size(); i++) System.arraycopy(out.get(i), 0, v, i * 8, 8);
-        return new Mesh(jy, above, below, cut, cubes.size(), v);
+        return new Mesh(jy, above, below, cubes.size(), v);
     }
 }

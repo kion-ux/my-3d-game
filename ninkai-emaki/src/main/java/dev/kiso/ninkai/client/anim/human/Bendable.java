@@ -8,7 +8,8 @@ public interface Bendable {
 
     void ninkai$bend(@Nullable PartBend bend);
 
-    @Nullable PartBend.Mesh ninkai$mesh();
+    /** 輪切りにした箱の控え。0=三人称 / 1=一人称 */
+    @Nullable PartBend.Mesh ninkai$mesh(int slot);
 
-    void ninkai$mesh(PartBend.Mesh mesh);
+    void ninkai$mesh(int slot, PartBend.Mesh mesh);
 }

@@ -2,7 +2,6 @@ package dev.kiso.ninkai.client.anim.human;
 
 import dev.kiso.ninkai.client.anim.clip.Clip;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
-import dev.kiso.ninkai.client.anim.clip.HandShape;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.client.model.NkClipEvents;
@@ -34,10 +33,10 @@ public final class HumanAnimator {
     private static final Map<LivingEntity, HumanAnimator> ALL = new WeakHashMap<>();
     /** 1ループで進む距離(ブロック) */
     private static final float STRIDE = 3.2F;
-    /** 印の手形は模型の手の大きさ(1.16倍)に合わせて広げる */
-    public static final float TP_SCALE = 1.16F;
+    /** 三人称の印は、短い腕でも前腕を立てられるように胸へ寄せて組む（印アンカーからのずれ） */
+    private static final Vector3f TP_SIGN = new Vector3f(0F, 1.0F, 1.8F);
     /** 一人称の印アンカー（視点座標px） */
-    public static final Vector3f FP_ANCHOR = new Vector3f(0F, -3.6F, -9F);
+    public static final Vector3f FP_ANCHOR = new Vector3f(0F, -5F, -12.5F);
 
     private final List<Playing> loco = new ArrayList<>(), actions = new ArrayList<>(), casts = new ArrayList<>(), adds = new ArrayList<>();
     @Nullable private Playing idle, move, cast;
@@ -54,15 +53,14 @@ public final class HumanAnimator {
     private boolean fresh = true;
 
     // デバッグ用の固定
-    @Nullable HandSign forcedSign;
-    @Nullable Playing forced;
-    float forcedTime;
-    boolean forcedNinja;
+    @Nullable private HandSign forcedSign;
+    @Nullable private Playing forced;
+    private float forcedTime;
+    private boolean forcedNinja;
 
     private final Quaternionf q = new Quaternionf();
     private final Vector3f v = new Vector3f();
     private final Vector3f[] basePos = new Vector3f[Rig.COUNT];
-    private final float[] shape = new float[20];
 
     private HumanAnimator() {
         for (int i = 0; i < Rig.COUNT; i++) basePos[i] = new Vector3f();
@@ -103,6 +101,15 @@ public final class HumanAnimator {
 
     // ------------------------------------------------------------ 操作
 
+    /** 開発用: 印を結んだまま、またはクリップの1コマで固定する。どちらも null なら元に戻す */
+    public void freeze(LivingEntity e, @Nullable HandSign sign, @Nullable ResourceLocation clip, float time) {
+        forcedSign = sign;
+        Clip c = clip == null ? null : ClipLibrary.get(resolve(clip));
+        forced = c == null ? null : new Playing(c, left(e), 1F, NkClock.now());
+        forcedTime = time;
+        forcedNinja = sign != null || c != null;
+    }
+
     /** 単発のアニメを重ねる。同じ物を再生中なら頭から再生し直す */
     public void play(LivingEntity e, ResourceLocation id, float speed) {
         Clip c = ClipLibrary.get(resolve(id));
@@ -133,8 +140,8 @@ public final class HumanAnimator {
             || !loco.isEmpty() || !actions.isEmpty() || !casts.isEmpty() || !adds.isEmpty();
     }
 
-    /** 腕の先を自作の手（忍の手甲）に置き換えるか */
-    public boolean gloves() {
+    /** 一人称で両腕を構えて見せるか */
+    public boolean arms() {
         return ninja || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || !casts.isEmpty();
     }
 
@@ -324,8 +331,6 @@ public final class HumanAnimator {
         double now = prepare(e, partial);
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree), st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
-        if (!e.getMainHandItem().isEmpty()) System.arraycopy(ClipLibrary.shape("grip_rod").v, 0, p.fingers[left(e) ? 1 : 0], 0, 20);
-        if (!e.getOffhandItem().isEmpty()) System.arraycopy(ClipLibrary.shape("grip_rod").v, 0, p.fingers[left(e) ? 0 : 1], 0, 20);
         if (st > 0F) walk(e, p, partial, st * mov);
         if (idle != null) layer(p, idle, now, st * (1F - mov), 1F, arms, e);
         for (Playing pl : loco) layer(p, pl, now, pl.weight(now), 1F, arms, e);
@@ -340,16 +345,12 @@ public final class HumanAnimator {
         for (Playing pl : casts) layer(p, pl, now, pl.weight(now), 1F - mov, 1F, e);
         float s = signs.weight;
         if (s > 0F) {
-            // 印を結ぶ体: 胸をわずかに丸め、手元へ気を集める
-            if (casts.isEmpty() && mov < 1F) {
-                p.rot[Rig.CHEST].slerp(q.rotationX(-0.07F), s * 0.6F);
-                p.pos[Rig.CHEST].y -= signs.impact * 0.10F * s;
-            }
-            for (int h = 0; h < 2; h++) {
-                v.set(signs.pos[h]).mul(TP_SCALE);
-                target(p, h, v, signs.rot[h], s);
-                fingers(p.fingers[h], signs.shape[h], s);
-            }
+            // 印を結ぶ体: 胸を丸めて手元へ気を集め、打ち合わせるたびに肩が沈み、左右へ切り返す
+            float body = s * (casts.isEmpty() ? 1F : 0.3F);
+            p.rot[Rig.CHEST].slerp(q.rotationZYX(-signs.sway * 0.05F, signs.sway * 0.10F, -0.10F), body * (1F - mov * 0.5F));
+            p.pos[Rig.CHEST].y -= signs.impact * 0.28F * body;
+            p.rot[Rig.HEAD].premul(q.rotationZYX(signs.sway * 0.04F, -signs.sway * 0.10F, 0.04F - signs.impact * 0.05F).slerp(new Quaternionf(), 1F - body));
+            for (int h = 0; h < 2; h++) target(p, h, signs.wrist(h, p.slim, v).add(TP_SIGN), signs.rot[h], s, 1F);
         }
         if (forced != null) layer(p, forced, now, 1F, 1F, 1F, e);
         for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
@@ -411,10 +412,8 @@ public final class HumanAnimator {
             if (hand != null && hand.pos() != null) {
                 float hw = hand.weight() == null ? 1F : hand.weight().sample(t, v).x;
                 hand(hand, t, pl.mirror);
-                target(p, h, v, q, k * hw);
+                target(p, h, v, q, k * hw, 0F);
             } else if (armBones && !add) p.ikWeight[h] *= 1F - k;
-            Clip.Fingers f = src == 0 ? c.fingersRight : c.fingersLeft;
-            if (f != null) fingers(p.fingers[h], sample(f, t), k);
         }
     }
 
@@ -429,36 +428,16 @@ public final class HumanAnimator {
         }
     }
 
-    private static void target(Pose p, int h, Vector3f pos, Quaternionf rot, float w) {
+    /** @param aim {@link Pose#ikAim} */
+    private static void target(Pose p, int h, Vector3f pos, Quaternionf rot, float w, float aim) {
         if (w <= 0F) return;
         float before = p.ikWeight[h], total = before + (1F - before) * w;
         float k = Math.min(1F, w / Math.max(total, 1.0e-4F));
         if (before < 0.001F) k = 1F;
         p.ikPos[h].lerp(pos, k);
         p.ikRot[h].slerp(rot, k);
+        p.ikAim[h] = Mth.lerp(k, p.ikAim[h], aim);
         p.ikWeight[h] = total;
-    }
-
-    private static void fingers(float[] into, float[] to, float k) {
-        for (int i = 0; i < 20; i++) into[i] += (to[i] - into[i]) * k;
-    }
-
-    private float[] sample(Clip.Fingers f, float t) {
-        int n = f.times().length, hi = 0;
-        while (hi < n && f.times()[hi] <= t) hi++;
-        if (hi == 0) return ClipLibrary.shape(f.poses()[0]).v;
-        if (hi == n) return ClipLibrary.shape(f.poses()[n - 1]).v;
-        float span = f.times()[hi] - f.times()[hi - 1], a = f.eases()[hi].apply(span <= 0F ? 1F : (t - f.times()[hi - 1]) / span);
-        HandShape from = ClipLibrary.shape(f.poses()[hi - 1]), to = ClipLibrary.shape(f.poses()[hi]);
-        for (int i = 0; i < 20; i++) shape[i] = Mth.lerp(a, from.v[i], to.v[i]);
-        return shape;
-    }
-
-    private static boolean grips(@Nullable Clip.Fingers f, float t) {
-        if (f == null) return false;
-        String name = f.poses()[0];
-        for (int i = 0; i < f.times().length && f.times()[i] <= t; i++) name = f.poses()[i];
-        return name.startsWith("grip");
     }
 
     // ------------------------------------------------------------ 一人称
@@ -471,7 +450,6 @@ public final class HumanAnimator {
     public void firstPerson(LivingEntity e, FpFrame out, Pose body, float partial) {
         double now = prepare(e, partial);
         out.busy[0] = out.busy[1] = out.hidden = 0F;
-        out.grip[0] = out.grip[1] = false;
         out.camRot.zero();
         out.camPos.zero();
         float st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
@@ -482,13 +460,11 @@ public final class HumanAnimator {
         float s = signs.weight;
         if (s > 0F) {
             for (int h = 0; h < 2; h++) {
-                out.pos[h].lerp(v.set(signs.pos[h]).add(FP_ANCHOR), s);
+                out.pos[h].lerp(signs.wrist(h, body.slim, v).add(FP_ANCHOR), s);
                 out.rot[h].slerp(signs.rot[h], s);
-                fingers(out.fingers[h], signs.shape[h], s);
                 out.busy[h] += (1F - out.busy[h]) * s;
-                if (s > 0.5F) out.grip[h] = false;
             }
-            out.camRot.x += signs.impact * s * 0.10F;
+            out.camRot.add(signs.impact * s * 0.22F, 0F, signs.sway * s * 0.25F);
         }
         if (forced != null) fpLayer(out, forced, now, 1F, body, true);
     }
@@ -525,12 +501,6 @@ public final class HumanAnimator {
             out.pos[h].lerp(v, k);
             out.rot[h].slerp(q, k);
             if (busy) out.busy[h] += (1F - out.busy[h]) * k;
-            Clip.Fingers f = fp == null ? null : src == 0 ? fp.fingersRight() : fp.fingersLeft();
-            if (f == null) f = src == 0 ? c.fingersRight : c.fingersLeft;
-            if (f != null) {
-                fingers(out.fingers[h], sample(f, t), k);
-                if (busy && k > 0.5F) out.grip[h] = grips(f, t);
-            }
         }
     }
 

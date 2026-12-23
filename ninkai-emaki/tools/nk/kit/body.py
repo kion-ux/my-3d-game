@@ -1,4 +1,4 @@
-"""体・手・顔の土台。"""
+"""体・腕・顔の土台。"""
 import numpy as np
 
 from ..model import Model, V
@@ -13,8 +13,6 @@ BUILDS = {  # 胸の半幅, 胸の半奥行, 腰の半幅, 腕の太さ, 脚の�
     'elder': dict(cw=3.7, cd=1.9, ww=3.5, arm=3.3, leg=3.5),
     'child': dict(cw=3.7, cd=1.9, ww=3.5, arm=3.5, leg=3.6),
 }
-# 指: 名, z中心, 付け根のy, 長さ2節, 太さ
-FINGERS = [('index', -1.08, 13.05, (.95, .85), .68), ('middle', -.36, 12.95, (1.05, .95), .70), ('ring', .36, 13.0, (1.0, .85), .68), ('pinky', 1.06, 13.15, (.75, .7), .60)]
 
 
 class BodyMixin:
@@ -51,22 +49,11 @@ class BodyMixin:
             self.m.bone('foot_r', 'shin_r', (1.95, 1.3, .3))
         return self.m['foot_r']
 
-    def hand(self, mat, nail=None):
-        """指のある手。指の骨は <指>_1_r（付け根）と <指>_2_r（先）。束縛角は伸ばした形で、曲げは hands.json の形をそのまま足す。"""
-        m, h = self.m, self.m['hand_r']
-        x = self.ax
+    def hand(self, mat):
+        """腕の先。バニラと同じく箱のまま（指は作らない）。手甲・手袋はこの箱に重ねる"""
+        a, x, h = self.d['arm'] / 2, self.ax, self.m['hand_r']
         h.pivot = V(6, 15, 0)
-        h.box((x - .78, 13.0, -1.46), (x + .78, 15.35, 1.46), mat, name='palm')
-        for n, z, y, (l1, l2), w in FINGERS:
-            b = m.bone(f'{n}_1_r', 'hand_r', (x - .05, y, z))
-            b.box((x - .05 - w / 2, y - l1, z - w / 2), (x - .05 + w / 2, y + .25, z + w / 2), mat, name=n)
-            b2 = m.bone(f'{n}_2_r', f'{n}_1_r', (x - .05, y - l1, z))
-            q = w / 2 - .04
-            b2.box((x - .05 - q, y - l1 - l2, z - q), (x - .05 + q, y - l1 + .2, z + q), mat, name=n + '2')
-        b = m.bone('thumb_1_r', 'hand_r', (x - .25, 14.35, -1.15), (34, 0, -8))
-        b.box((x - .62, 13.15, -1.5), (x + .12, 14.6, -.78), mat, name='thumb')
-        b2 = m.bone('thumb_2_r', 'thumb_1_r', (x - .25, 13.2, -1.14), (-14, 0, -6))
-        b2.box((x - .57, 12.25, -1.46), (x + .07, 13.35, -.82), mat, name='thumb2')
+        h.box((x - a + .1, 12.0, -a + .1), (x + a - .1, 15.35, a - .1), mat, name='hand')
         return self
 
     def head(self, kind='yuu', eye='kohaku', brow=None, ears=True, nose=False, **face):

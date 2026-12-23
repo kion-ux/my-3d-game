@@ -96,7 +96,8 @@ final class SignPart {
         int n = Math.min(shown.size(), stamped.length);
         float room = Hud.w - 24F;
         float pitch = Math.min(19F * k, room / Math.max(1, n)), d = pitch * 0.92F;
-        float cx = Hud.w / 2F + (broken ? Motion.shake(typing ? wrongAge : wait, 0.35F) * 4F : 0F), cy = Hud.h / 2F + Hud.below + d * 0.55F;
+        // 腕の組み替えを隠さないよう、ホットバーのすぐ上まで下げる（低い画面では中央の下）
+        float cx = Hud.w / 2F + (broken ? Motion.shake(typing ? wrongAge : wait, 0.35F) * 4F : 0F), mid = Hud.h / 2F + Hud.below + d * 0.55F, cy = Math.max(mid, Hud.h - 68F - d * 0.5F);
         float w = pitch * n;
         float a = vis * HudConfig.opacity();
         ink.alpha(a);
@@ -124,7 +125,7 @@ final class SignPart {
             ink.center(art.sealRound, x, cy, d * 1.02F * s, d * 1.02F * s, Kit.alpha(cur ? Kit.mix(col, Kit.SHU_BRIGHT, 0.25F) : col, Math.min(1F, t / 0.05F)));
             ink.textCenter(InkFont.FUDE, shown.get(i).kanji, x, cy, d * 0.66F * s, Kit.alpha(Kit.WASHI, Math.min(1F, t / 0.05F)));
         }
-        Hud.below += (d + 9F) * open;
+        if (cy < mid + d) Hud.below += (d + 9F) * open;
         ink.flush();
     }
 

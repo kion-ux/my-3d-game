@@ -2,10 +2,8 @@ package dev.kiso.ninkai.client.anim;
 
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
 import dev.kiso.ninkai.client.anim.fp.FirstPerson;
-import dev.kiso.ninkai.client.anim.hand.HandLayer;
-import dev.kiso.ninkai.client.anim.hand.HandMesh;
-import dev.kiso.ninkai.client.anim.hand.SkinTone;
 import dev.kiso.ninkai.client.anim.human.AnimWorld;
+import dev.kiso.ninkai.client.anim.human.ChakraArms;
 import dev.kiso.ninkai.client.anim.human.HumanAnimator;
 import dev.kiso.ninkai.client.anim.human.PlayerPoser;
 import net.minecraft.client.Minecraft;
@@ -26,17 +24,16 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-/** プレイヤー/人型の骨格アニメと一人称の手 */
+/** プレイヤー/人型の骨格アニメと一人称の腕 */
 public final class AnimClient {
     private AnimClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
-        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> {
-            e.registerReloadListener(ClipLibrary.INSTANCE);
-            e.registerReloadListener(HandMesh.FIRST_PERSON);
-            e.registerReloadListener(HandMesh.THIRD_PERSON);
+        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(ClipLibrary.INSTANCE));
+        modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
+            PlayerPoser.modelsReloaded();
+            for (PlayerSkin.Model skin : e.getSkins()) if (e.getSkin(skin) instanceof PlayerRenderer r) r.addLayer(new ChakraArms(r));
         });
-        modBus.addListener(EntityRenderersEvent.AddLayers.class, AnimClient::layers);
         PlayerBones.register();
 
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
@@ -59,14 +56,7 @@ public final class AnimClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, RenderHandEvent.class, FirstPerson::hand);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, FirstPerson::camera);
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, e -> {
-            if (!e.getLevel().isClientSide()) return;
-            HumanAnimator.reset();
-            SkinTone.clear();
+            if (e.getLevel().isClientSide()) HumanAnimator.reset();
         });
-    }
-
-    private static void layers(EntityRenderersEvent.AddLayers e) {
-        PlayerPoser.modelsReloaded();
-        for (PlayerSkin.Model skin : e.getSkins()) if (e.getSkin(skin) instanceof PlayerRenderer r) r.addLayer(new HandLayer(r));
     }
 }

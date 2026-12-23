@@ -107,53 +107,6 @@ def _track(js):
     return out
 
 
-# ---- 指の形 -----------------------------------------------------------------
-# hands.json が無い時の見本用。実物は nk_anims/hands.json（人型アニメ担当）が正。
-SHAPES = {
-    'open': [[0, 0, 0, 0], [0, 2, 2, 3], [0, 2, 2, 1], [0, 2, 2, -1], [0, 3, 2, -4]],
-    'relaxed': [[10, 15, 0, 10], [12, 18, 10, 2], [16, 22, 12, 0], [20, 24, 12, -1], [24, 26, 12, -3]],
-    'fist': [[35, 45, 0, 55], [85, 100, 60, 0], [88, 100, 60, 0], [88, 100, 60, 0], [88, 100, 60, 0]],
-    'point': [[35, 45, 0, 50], [0, 2, 0, 0], [86, 100, 60, 0], [88, 100, 60, 0], [88, 100, 60, 0]],
-    'two': [[40, 40, 0, 55], [0, 0, 0, 0], [0, 0, 0, 1], [86, 100, 60, 0], [88, 100, 60, 0]],
-    'claw': [[5, 35, 0, 15], [15, 55, 45, 8], [15, 58, 45, 2], [15, 58, 45, -4], [15, 55, 45, -10]],
-    'chop': [[20, 20, 0, 10], [2, 6, 4, -1], [2, 6, 4, 0], [2, 6, 4, 1], [2, 6, 4, 3]],
-    'grip_rod': [[30, 35, 0, 50], [65, 75, 45, 0], [68, 78, 45, 0], [70, 78, 45, 0], [72, 78, 45, 0]],
-    'grip_scroll': [[25, 25, 0, 45], [45, 55, 35, 0], [48, 56, 35, 0], [50, 56, 35, 0], [52, 56, 35, 0]],
-    'pinch': [[30, 25, 0, 45], [45, 40, 20, 0], [55, 60, 30, 0], [60, 65, 35, 0], [62, 65, 35, 0]],
-    'cup': [[15, 20, 0, 25], [25, 25, 15, 4], [28, 26, 15, 1], [28, 26, 15, -2], [25, 25, 15, -6]],
-    'spread': [[0, 0, 0, -15], [0, 0, 0, 16], [0, 0, 0, 4], [0, 0, 0, -8], [0, 0, 0, -20]],
-}
-FINGER = ('thumb', 'index', 'middle', 'ring', 'pinky')
-_hands_json = None
-
-
-def shape(name):
-    global _hands_json
-    if _hands_json is None:
-        p = os.path.join(ASSETS, 'nk_anims/hands.json')
-        _hands_json = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
-    if name in _hands_json:
-        o = _hands_json[name]
-        return np.array([(list(o[f]) + [0, 0, 0])[:4] for f in FINGER], float)
-    return np.array(SHAPES.get(name, SHAPES['relaxed']), float)
-
-
-def finger_pose(v, side):
-    """指の形(5x4) → 指骨の回転（束縛角からの差）。Java の NkHumanoidPose#fingers と同じ式。骨は <指>_1_r 〜 _3_r。"""
-    sg = 1 if side == 'r' else -1
-    out = {}
-    for i, f in enumerate(FINGER):
-        for j in range(3):
-            c, ex = v[i][j], v[i][3] if j == 0 else 0.0
-            if i == 0:
-                c = 0.0 if j == 2 else c
-                r = (-.35 * c, sg * ex, -sg * c)
-            else:
-                r = (ex, 0, -sg * c)
-            out[f'{f}_{j + 1}_{side}'] = dict(rot=np.array(r))
-    return out
-
-
 # ---- IK ---------------------------------------------------------------------
 def _align(e, d, x):
     """局所ベクトル e を d へ、局所X軸をなるべく x へ向ける回転"""
@@ -320,7 +273,7 @@ def slerp_m(a, b, w):
 
 
 def pose_at(js, t):
-    """Clip JSON の時刻 t の姿勢 {骨: {rot,pos,scl}}。指・印アンカーIKも反映する（三人称）。"""
+    """Clip JSON の時刻 t の姿勢 {骨: {rot,pos,scl}}。印アンカーIKも反映する（三人称）。"""
     L = js['length']
     loop = js.get('loop', 'once') == 'loop'
     if loop and L > 0:
@@ -336,21 +289,7 @@ def pose_at(js, t):
             pos = sample(_track(h['pos']), t, loop) if 'pos' in h else np.zeros(3)
             rot = sample(_track(h['rot']), t, loop) if 'rot' in h else None
             sign_ik(pose, s, pos, rot, w)
-        pose.update(finger_pose(fingers_at(js.get('hands', {}).get(s), t), s))
     return pose
-
-
-def fingers_at(keys, t):
-    if not keys:
-        return shape('relaxed')
-    if t <= keys[0][0]:
-        return shape(keys[0][1])
-    for a, b in zip(keys, keys[1:]):
-        if t < b[0]:
-            e = b[2] if len(b) > 2 else 'inout_sine'
-            w = ease(e, (t - a[0]) / max(b[0] - a[0], 1e-6))
-            return shape(a[1]) * (1 - w) + shape(b[1]) * w
-    return shape(keys[-1][1])
 
 
 # ---- 制作 -------------------------------------------------------------------
@@ -378,7 +317,6 @@ class Clip:
         self.path, self.length, self.loop, self.mask, self.fade, self.step = path, float(length), loop, mask, fade, step
         self.speed, self.air = speed, air
         self.ch, self.fns, self.delay, self.events, self.wraps = {}, [], {}, [], {}
-        self.hands = {}
         self.iks, self.fp = {}, {}
         self.warnings = []
         self._js = None
@@ -470,12 +408,6 @@ class Clip:
         self.wraps[bone] = (t, np.array(rot, float))
         return self
 
-    def hand(self, side, *keys):
-        """指の形。hand('r', (0,'fist'), (4,'open','out_quad'))。side='rl' で両手"""
-        for s in side:
-            self.hands[s] = [list(k) for k in keys]
-        return self
-
     def ev(self, *e):
         self.events += [list(x) for x in e]
         return self
@@ -491,7 +423,7 @@ class Clip:
         return self
 
     def view(self, side, keys, w=None):
-        """一人称の手。keys=[(t, 手首, 肘, ひねり, 補間)…]。手首・肘は視点座標 px（右+X 上+Y 奥-Z）。
+        """一人称の腕。keys=[(t, 手首, 肘, ひねり, 補間)…]。手首・肘は視点座標 px（右+X 上+Y 奥-Z）。
         前腕は肘→手首の向きに置かれる。画面の切れ目を見せないよう、肘は必ず画面の外へ。
         ひねり: 0=親指が上, 90=甲が上, -90=掌が上, 180=親指が下（左右同じ感覚で書ける）"""
         o, near = {'pos': [], 'rot': []}, None
@@ -510,12 +442,6 @@ class Clip:
         if w:
             o['w'] = [list(x) for x in w]
         self.fp[side] = o
-        return self
-
-    def view_hands(self, side, *keys):
-        self.fp.setdefault('hands', {})
-        for s in side:
-            self.fp['hands'][s] = [list(k) for k in keys]
         return self
 
     def cam(self, rot=None, pos=None):
@@ -644,8 +570,6 @@ class Clip:
         o = {'length': _r(self.length), 'loop': self.loop, 'mask': self.mask, 'fade': list(self.fade), 'bones': self.bake()}
         if self.iks:
             o['ik'] = self.iks
-        if self.hands:
-            o['hands'] = self.hands
         if self.fp:
             o['fp'] = self.fp
         if self.events:
@@ -754,15 +678,11 @@ def mirror_json(js):
             for k, v in js[sec].items():
                 if k in 'rl':
                     q['l' if k == 'r' else 'r'] = hd(v)
-                elif k == 'hands':
-                    q[k] = {('l' if a == 'r' else 'r'): b for a, b in v.items()}
                 elif k == 'cam':
                     q[k] = hd(v)
                 else:
                     q[k] = v
             o[sec] = q
-    if 'hands' in js:
-        o['hands'] = {('l' if a == 'r' else 'r'): b for a, b in js['hands'].items()}
     return o
 
 

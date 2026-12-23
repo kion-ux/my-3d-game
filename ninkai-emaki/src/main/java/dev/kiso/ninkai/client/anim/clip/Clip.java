@@ -27,12 +27,8 @@ public final class Clip {
     /** 手首の目標（胸アンカー座標）。weight 0..1 で骨トラックとブレンドする */
     public record Hand(@Nullable Track pos, @Nullable Track rot, @Nullable Track weight) {}
 
-    /** 指の形のキー列 */
-    public record Fingers(float[] times, String[] poses, Ease[] eases) {}
-
     /** 一人称専用の上書き。座標は視点座標(px, +X右 +Y上 -Z前方) */
-    public record FirstPerson(@Nullable Hand right, @Nullable Hand left, @Nullable Fingers fingersRight, @Nullable Fingers fingersLeft,
-                              @Nullable Track camRot, @Nullable Track camPos, boolean hidden) {}
+    public record FirstPerson(@Nullable Hand right, @Nullable Hand left, @Nullable Track camRot, @Nullable Track camPos, boolean hidden) {}
 
     /** 例: [6, "sound:taijutsu.whoosh"] [8, "fx:core/step_dust"] [8, "shake:0.4"] */
     public record Event(float time, String id) {}
@@ -46,8 +42,6 @@ public final class Clip {
     public final Map<String, Bone> bones = new LinkedHashMap<>();
     @Nullable public final Hand handRight;
     @Nullable public final Hand handLeft;
-    @Nullable public final Fingers fingersRight;
-    @Nullable public final Fingers fingersLeft;
     @Nullable public final FirstPerson firstPerson;
     public final List<Event> events = new ArrayList<>();
 
@@ -69,9 +63,6 @@ public final class Clip {
         JsonObject ik = o.has("ik") ? o.getAsJsonObject("ik") : new JsonObject();
         this.handRight = hand(ik, "r", looping);
         this.handLeft = hand(ik, "l", looping);
-        JsonObject fingers = o.has("hands") ? o.getAsJsonObject("hands") : new JsonObject();
-        this.fingersRight = fingers(fingers, "r");
-        this.fingersLeft = fingers(fingers, "l");
         this.firstPerson = o.has("fp") ? firstPerson(o.getAsJsonObject("fp"), looping) : null;
         if (o.has("events")) {
             for (JsonElement e : o.getAsJsonArray("events")) {
@@ -109,27 +100,8 @@ public final class Clip {
         return new Hand(track(h, "pos", loop), track(h, "rot", loop), track(h, "w", loop));
     }
 
-    @Nullable
-    private static Fingers fingers(JsonObject o, String side) {
-        if (!o.has(side)) return null;
-        JsonArray keys = o.getAsJsonArray(side);
-        int n = keys.size();
-        float[] times = new float[n];
-        String[] poses = new String[n];
-        Ease[] eases = new Ease[n];
-        for (int i = 0; i < n; i++) {
-            JsonArray k = keys.get(i).getAsJsonArray();
-            times[i] = k.get(0).getAsFloat();
-            poses[i] = k.get(1).getAsString();
-            eases[i] = k.size() > 2 ? Ease.of(k.get(2).getAsString()) : Ease.INOUT_SINE;
-        }
-        return new Fingers(times, poses, eases);
-    }
-
     private static FirstPerson firstPerson(JsonObject o, boolean loop) {
-        JsonObject fingers = o.has("hands") ? o.getAsJsonObject("hands") : new JsonObject();
         JsonObject cam = o.has("cam") ? o.getAsJsonObject("cam") : new JsonObject();
-        return new FirstPerson(hand(o, "r", loop), hand(o, "l", loop), fingers(fingers, "r"), fingers(fingers, "l"),
-            track(cam, "rot", loop), track(cam, "pos", loop), GsonHelper.getAsBoolean(o, "hidden", false));
+        return new FirstPerson(hand(o, "r", loop), hand(o, "l", loop), track(cam, "rot", loop), track(cam, "pos", loop), GsonHelper.getAsBoolean(o, "hidden", false));
     }
 }

@@ -19,8 +19,8 @@ public final class Rig {
     private static final float[][] SLIM = new float[COUNT][];
     private static final Map<String, Integer> INDEX = new HashMap<>();
 
-    /** 腕の長さ(px) */
-    public static final float UPPER = 4F, LOWER = 3F;
+    /** 肩→肘、肘→手首、手首→腕の先の面(px)。バニラの腕なので、手首から先は前腕とひと続きで曲がらない */
+    public static final float UPPER = 4F, LOWER = 3F, HAND = 3F;
 
     static {
         for (int i = 0; i < COUNT; i++) {

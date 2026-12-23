@@ -23,7 +23,7 @@ public abstract class ModelPartMixin implements Bendable {
     @Shadow @Final private List<ModelPart.Cube> cubes;
     @Shadow @Final private Map<String, ModelPart> children;
     @Unique private PartBend ninkai$bend;
-    @Unique private PartBend.Mesh ninkai$mesh;
+    @Unique private PartBend.Mesh ninkai$body, ninkai$view;
 
     @Shadow public abstract void translateAndRotate(PoseStack pose);
 
@@ -38,13 +38,14 @@ public abstract class ModelPartMixin implements Bendable {
     }
 
     @Override
-    public PartBend.Mesh ninkai$mesh() {
-        return ninkai$mesh;
+    public PartBend.Mesh ninkai$mesh(int slot) {
+        return slot == 0 ? ninkai$body : ninkai$view;
     }
 
     @Override
-    public void ninkai$mesh(PartBend.Mesh mesh) {
-        ninkai$mesh = mesh;
+    public void ninkai$mesh(int slot, PartBend.Mesh mesh) {
+        if (slot == 0) ninkai$body = mesh;
+        else ninkai$view = mesh;
     }
 
     @Inject(method = "copyFrom", at = @At("TAIL"))

@@ -139,7 +139,7 @@ final class CastFx {
 
     // ------------------------------------------------------------ 印
 
-    /** 印を1つ結んだ瞬間。params=[HandSign の番号] */
+    /** 印を1つ結んだ瞬間。params=[HandSign の番号]。一人称は腕の先のすぐ上、他人からは頭の上に灯る（何の術が来るか読める） */
     private static void signFlash(FxContext c) {
         int i = Mth.clamp(Math.round(c.param(0, 12)), 0, HandSign.values().length - 1);
         char kanji = HandSign.values()[i].kanji.charAt(0);
@@ -152,12 +152,14 @@ final class CastFx {
         FxStyle halo = FxStyle.glow().ramp(ramp).heat(0.7F).bloom(0.35F).soft(0).front();
         FxStyle ring = FxStyle.brushRing(0.8F, 0.11F).soft(0).front().bias(0.02F);
         FxStyle pulse = FxStyle.ring(0.86F, 0.1F).ramp(ramp).bloom(0.5F).soft(0).front();
+        Entity e = c.entity();
+        FxAnchor top = e == null ? palms : FxAnchor.body(e, 1);
         c.draw(13, (d, t, age) -> {
             if (!palms.resolve(d.partial(), p)) return;
+            if (!p.view && !top.resolve(d.partial(), p)) return;
             FxDraw o = d.anchor(p);
-            float h = near(p, 0.30F, 0.088F) * s;
-            // 手のすぐ上。一人称では視界の中央より下に収める
-            Vec3 at = p.pos().add(0, near(p, 0.52F, 0.115F), 0);
+            float h = near(p, 0.24F, 0.078F) * s;
+            Vec3 at = p.pos().add(0, near(p, 0.52F * s, 0.125F), 0);
             float write = CoreFx.smooth(age / 2.4F), gone = CoreFx.smooth((age - 7F) / 6F), press = 1 + 0.30F * (1 - CoreFx.out(age / 3F));
             o.billboard(halo.alpha(0.9F * (1 - gone) * CoreFx.out(age / 2)), at, h * 1.9F, 0);
             float r = CoreFx.out(age / 6F);
@@ -173,7 +175,6 @@ final class CastFx {
             o.billboard(ink.erode(er), at, h * press, tilt);
             o.light(at, near(p, 3F, 1.1F), ramp.at(0.55F), 1.1F * (1 - t));
         });
-        Entity e = c.entity();
         float u = e != null && FxAnchor.firstPerson(e) ? 0.3F : 1;
         c.emit(FxStyle.glow()).ramp(ramp).glow(1).bloom(0.9F).at(palms).ring(0.18F * u, 0.1F).speed(0.04F * u, 0.11F * u).lift(0.03F * u).drag(0.9F).life(7, 13).size(0.016F * u, 0.03F * u)
             .sizeCurve(Curve.SHRINK).core().burst(8);

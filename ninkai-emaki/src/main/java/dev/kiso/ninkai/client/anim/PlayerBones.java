@@ -43,17 +43,22 @@ final class PlayerBones implements BoneSource {
         Pose pose = PlayerPoser.pose(p, partial);
         Vector3f v = new Vector3f(), d = new Vector3f();
         if (palms) {
-            // 両手の指の付け根の真ん中
-            for (int h : new int[] {Rig.HAND_R, Rig.HAND_L}) v.add(pose.wrot[h].transform(new Vector3f(0F, -2.6F, 0F)).add(pose.wpos[h]));
+            // 両腕の先の真ん中
+            for (int h = 0; h < 2; h++) v.add(pose.tip(h, new Vector3f()));
             v.mul(0.5F);
             pose.wrot[Rig.CHEST].transform(d.set(0F, 0F, -1F));
         } else {
             boolean mouth = bone.equals("mouth"), eyes = bone.equals("eyes");
             int i = Rig.index(mouth || eyes ? "head" : bone);
             if (i < 0) return false;
-            boolean hand = i == Rig.HAND_R || i == Rig.HAND_L;
-            pose.wrot[i].transform(v.set(0F, mouth ? 2F : eyes ? 4F : hand ? -2.2F : 0F, mouth ? -4.8F : eyes ? -4.2F : 0F)).add(pose.wpos[i]);
-            pose.wrot[i].transform(d.set(0F, hand ? -1F : 0F, hand ? 0F : -1F));
+            if (i == Rig.HAND_R || i == Rig.HAND_L) {
+                // 腕の先と、腕の指す向き
+                pose.tip(i == Rig.HAND_R ? 0 : 1, v);
+                pose.wrot[i - 1].transform(d.set(0F, -1F, 0F));
+            } else {
+                pose.wrot[i].transform(v.set(0F, mouth ? 2F : eyes ? 4F : 0F, mouth ? -4.8F : eyes ? -4.2F : 0F)).add(pose.wpos[i]);
+                pose.wrot[i].transform(d.set(0F, 0F, -1F));
+            }
         }
         Matrix4f root = new Matrix4f();
         PlayerPoser.root(p, partial, root);

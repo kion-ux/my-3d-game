@@ -29,11 +29,9 @@ def combo_1():
     c.hold(2.7, 5.4, dict(chest=(0, 3, 0), arm_r_pos=(0, 0, -.3), hips_pos=(0, 0, -.5)))
     c.key(11, STANCE, hips_pos=(0, -2.0, -1.6), foot_l=(-2.4, 0, -5.6, 0, 4), foot_r=(2.8, 0, 1.6, 0, 30), ease='inout_sine')
     c.lag(forearm_l=.3)
-    c.hand('rl', (0, 'fist'))
     c.ev([2.6, 'hit'], [2.6, 'shake:0.2'], [2.4, 'fx:core/step_dust'])
     c.view('r', [(0, *FP_R), (1.5, (7.4, -5.6, -7.5), (10, -9, -1), 20, 'out_quad'), (2.6, (.8, -2.2, -14.5), (6.5, -6.5, -5), 92, 'out_expo'), (5.4, (.6, -2.3, -14.9), (6.3, -6.6, -5), 95, 'out_sine'), (11, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (1.5, (-4.6, -4.4, -13), (-9, -10, -5), 40, 'out_quad'), (2.6, (-8.4, -7.6, -8.5), (-12, -13, -2), 20, 'out_expo'), (11, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'))
     punch_cam(c, 2.6, 11, -1.0, 1.6, -.6)
     return c
 
@@ -48,11 +46,9 @@ def combo_2():
           foot_l=(-2.8, 0, -7.0, -6, -34), foot_r=(3.2, 0, 3.6, 0, 40), knee_r=10, knee_l=-8, ease='out_expo')
     c.hold(2.8, 5.2, dict(chest=(0, -7, 0), torso=(0, -3, 0), arm_l=(0, 5, 0)))
     c.key(11, STANCE, hips_pos=(0, -2.0, -2.0), foot_l=(-2.6, 0, -6.4, 0, 0), foot_r=(3.0, 0, 1.4, 0, 32), ease='inout_sine')
-    c.hand('rl', (0, 'fist'))
     c.ev([2.7, 'hit'], [2.7, 'shake:0.22'])
     c.view('l', [(0, *FP_L), (1.6, (-10.5, -3.6, -9), (-13, -8, -3), 70, 'out_quad'), (2.2, (-6, -2.2, -13), (-12, -5, -6), 88, 'in_quad'), (2.8, (1.6, -2.0, -12.5), (-6.5, -4.6, -8), 92, 'out_expo'), (5.2, (2.6, -2.3, -12.2), (-5.6, -5.4, -7.6), 94, 'out_sine'), (11, *FP_L, 'inout_sine')])
     c.view('r', [(0, *FP_R), (1.6, (4.6, -4.4, -12), (9, -10, -4), 40, 'out_quad'), (2.8, (7.8, -7, -9), (12, -13, -2), 20, 'out_expo'), (11, *FP_R, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'))
     punch_cam(c, 2.7, 11, -.6, -2.6, 1.4)
     return c
 
@@ -71,11 +67,9 @@ def combo_3():
           footw_r=0, leg_r=(66, 0, 20), shin_r=(-96, 0, 0), ankle_r=(-10, 0, 0), ease='inout_sine')
     c.key(13, STANCE, hips=(0, 14, 0), hips_pos=(0, -2.4, -3.4), chest=(-6, 4, 0), torso=(-4, 2, 0), head=(9, -18, 0), foot_r=(2.8, 0, -7.2, 0, 4), foot_l=(-2.8, 0, -1.6, 0, 46), footw_r=1, leg_r=(40, 0, 4), shin_r=(-40, 0, 0), ankle_r=(0, 0, 0), ease='inout_sine')
     c.lag(arm_r=.4, forearm_r=.7, head=.2)
-    c.hand('rl', (0, 'fist'))
     c.ev([3.3, 'hit'], [3.3, 'shake:0.3'], [2.4, 'sound:taijutsu.whoosh_heavy'])
     c.view('r', [(0, *FP_R), (3.3, (10, -6.5, -9), (14, -12, -3), 80, 'out_expo'), (13, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (2, (-4.2, -4.0, -12.5), (-9, -10, -5), 30, 'out_quad'), (3.3, (-3.4, -3.2, -12.5), (-8.5, -9.5, -5.5), 20, 'out_expo'), (13, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'))
     punch_cam(c, 3.3, 13, .6, 2.8, -2.4, -.8)
     return c
 
@@ -93,11 +87,9 @@ def combo_4():
     c.hold(6.2, 10.5, dict(hips_pos=(0, 0, -.7), arm_r_pos=(0, 0, -.3), arm_l_pos=(0, 0, -.3)))
     c.key(18, STANCE, hips_pos=(0, -1.8, -7.6), foot_r=(3.0, 0, -4.2, 0, 30), foot_l=(-2.6, 0, -11.2, 0, 4), ease='inout_cubic')
     c.lag(hand_r=.2, hand_l=.2)
-    c.hand('rl', (0, 'fist'), (2, 'cup'), (5.2, 'cup'), (6, 'open', 'out_expo'), (12, 'open'), (18, 'relaxed'))
     c.ev([6.1, 'hit'], [5.2, 'sound:taijutsu.whoosh_heavy'], [6.1, 'shake:0.55'], [6.1, 'fx:core/palm_ring@hand_r'], [5.8, 'fx:core/step_dust'])
     c.view('r', [(0, *FP_R), (3.4, (4.8, -6.2, -8.5), (9, -11.5, -2), -40, 'out_cubic'), (5, (5.0, -6.6, -7.8), (9, -12, -1.4), -40, 'linear'), (6.1, (2.2, -4.0, -13.5), (6, -9.6, -6), 6, 'out_expo'), (10.5, (2.2, -4.0, -14), (6, -9.8, -6.3), 6, 'out_sine'), (18, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (3.4, (-4.8, -6.2, -8.5), (-9, -11.5, -2), -40, 'out_cubic'), (5, (-5.0, -6.6, -7.8), (-9, -12, -1.4), -40, 'linear'), (6.1, (-2.2, -4.0, -13.5), (-6, -9.6, -6), 6, 'out_expo'), (10.5, (-2.2, -4.0, -14), (-6, -9.8, -6.3), 6, 'out_sine'), (18, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'), (3, 'cup'), (6, 'open', 'out_expo'), (14, 'open'), (18, 'fist'))
     c.cam(rot=[[0, 0, 0, 0], [3.4, 1.4, 0, 0, 'out_quad'], [6.1, -2.4, 0, 0, 'out_expo'], [18, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [4.8, 0, -1.6, 1.2, 'out_quad'], [6.1, 0, -.6, -2.4, 'out_expo'], [18, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -110,11 +102,9 @@ def air_combo_1():
     c.key(2.8, AIR, hips=(-34, 22, 0), torso=(-18, 12, 0), chest=(-20, 24, 0), head=(32, -44, 0), arm_r=(82, 0, -6), forearm_r=(2, 0, 0), arm_r_pos=(-.3, 0, -1.8), arm_l=(-50, 0, -20), forearm_l=(96, 0, 0), leg_r=(76, 0, 5), shin_r=(-108, 0, 0), leg_l=(2, 0, -5), shin_l=(-40, 0, 0), ease='out_expo')
     c.hold(2.8, 5.2, dict(hips=(-4, 4, 0), arm_r=(-4, 0, 0)))
     c.key(10, AIR, ease='inout_sine')
-    c.hand('rl', (0, 'fist'))
     c.ev([2.7, 'hit'], [2.7, 'shake:0.22'])
     c.view('r', [(0, *FP_R), (1.6, (7.4, 3.2, -8.5), (11, -2.5, -3), 60, 'out_quad'), (2.7, (1.0, -4.4, -13.5), (6.8, -4.4, -4.6), 92, 'out_expo'), (5.2, (.8, -4.9, -13.6), (6.6, -5, -4.6), 94, 'out_sine'), (10, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (2.7, (-8.4, -7.6, -8.5), (-12, -13, -2), 20, 'out_expo'), (10, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'))
     punch_cam(c, 2.7, 10, -2.2, 1.2, -.6)
     return c
 
@@ -130,11 +120,9 @@ def air_combo_2():
     c.key(12, AIR, hips=(0, 360, 0), ankle_r=(0, 0, 0), ease='out_sine')
     c.lag(arm_r=.4, arm_l=.4)
     c.wrap('hips', 11.95, (0, -360, 0))
-    c.hand('rl', (0, 'fist'))
     c.ev([3.2, 'hit'], [3.2, 'shake:0.28'], [1.6, 'sound:taijutsu.whoosh_heavy'])
     c.view('r', [(0, *FP_R), (3.2, (9.6, -5, -9), (14, -10, -4), 90, 'out_expo'), (12, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (3.2, (-4.6, -4, -12), (-9.5, -10, -5), 40, 'out_expo'), (12, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'))
     punch_cam(c, 3.2, 12, -.8, -2.8, 2.4)
     return c
 
@@ -150,11 +138,9 @@ def air_combo_3():
     c.key(15, AIR, hips=(-360, 0, 0), ankle_r=(0, 0, 0), ease='inout_sine')
     c.lag(arm_r=.5, arm_l=.5)
     c.wrap('hips', 14.95, (360, 0, 0))
-    c.hand('rl', (0, 'fist'), (5, 'spread'), (12, 'fist'))
     c.ev([5.8, 'hit'], [5.8, 'shake:0.5'], [4.4, 'sound:taijutsu.whoosh_heavy'])
     c.view('r', [(0, *FP_R), (2.6, (3.6, -3.6, -11), (8, -9.6, -4), 40, 'out_quad'), (5.8, (10, -4, -10), (15, -9, -5), 90, 'out_expo'), (15, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (2.6, (-3.6, -3.6, -11), (-8, -9.6, -4), 40, 'out_quad'), (5.8, (-10, -4, -10), (-15, -9, -5), 90, 'out_expo'), (15, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'), (5, 'spread'), (12, 'fist'))
     c.cam(rot=[[0, 0, 0, 0], [3, 2.4, 0, 0, 'out_quad'], [5.8, -3, 0, 0, 'out_expo'], [15, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -169,11 +155,9 @@ def kick_launch():
     c.key(10.2, STANCE, hips=(-4, 6, 0), hips_pos=(0, -1.6, -2.6), torso=(-8, 0, 0), chest=(-8, 0, 0), head=(14, -2, 0), foot_l=(-1.8, 0, -2.6, 0, 26), footw_r=0, leg_r=(78, 0, 0), shin_r=(-84, 0, 0), ankle_r=(0, 0, 0), arm_r=(10, 0, 30), arm_l=(20, 0, -26), ease='inout_sine')
     c.key(15, STANCE, hips=(0, 10, 0), hips_pos=(0, -2.2, -3.6), chest=(-6, 2, 0), torso=(-4, 2, 0), head=(9, -12, 0), foot_r=(2.8, 0, -7.2, 0, 4), foot_l=(-2.4, 0, -1.4, 0, 36), footw_r=1, leg_r=(40, 0, 0), shin_r=(-40, 0, 0), ankle_r=(0, 0, 0), ease='inout_sine')
     c.lag(arm_r=.5, arm_l=.5, head=.3)
-    c.hand('rl', (0, 'fist'))
     c.ev([4.2, 'hit'], [4.2, 'shake:0.4'], [2.8, 'sound:taijutsu.whoosh_heavy'], [2.9, 'fx:core/step_dust'])
     c.view('r', [(0, *FP_R), (4.2, (9.6, -6, -9.5), (14, -11, -4), 90, 'out_expo'), (15, *FP_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (4.2, (-9.6, -6, -9.5), (-14, -11, -4), 90, 'out_expo'), (15, *FP_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'fist'))
     c.cam(rot=[[0, 0, 0, 0], [2.6, -2, 0, 0, 'out_quad'], [4.2, 3, 0, .6, 'out_expo'], [15, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [2.6, 0, -2, 0, 'out_quad'], [4.2, 0, .8, 0, 'out_expo'], [15, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -197,10 +181,8 @@ def sword_1():
     c.hold(3.8, 7, dict(chest=(-1, 5, 0), arm_r=(-3, 0, -4), hand_r=(4, 0, 0)))
     c.key(12, KATANA, hips=(0, 10, 0), chest=(-8, 14, 0), head=(12, -22, 0), hips_pos=(0, -2.6, -2.4), arm_r=(36, 0, -28), forearm_r=(34, 0, 0), hand_r=(-70, 0, 0), foot_l=(-2.6, 0, -7, 0, 4), foot_r=(2.8, 0, 2.4, -6, 28), ease='inout_sine')
     c.lag(arm_l=.4, forearm_l=.6)
-    c.hand('r', (0, 'grip_rod')).hand('l', (0, 'chop'))
     c.ev([3.0, 'hit'], [2.4, 'sound:sword.swing'], [3, 'shake:0.2'])
     c.view('r', [(0, *FP_K), (2.1, (6.6, 1.8, -8.5), (11, -4, -2.5), -30, 'out_cubic'), (2.8, (3.4, .2, -13), (9, -5.4, -6), 30, 'in_quad'), (3.7, (-4.0, -4.8, -12), (4, -9, -6), 112, 'out_expo'), (7, (-4.8, -5.2, -11.6), (3.2, -9.4, -5.6), 118, 'out_sine'), (12, (-2.6, -5.6, -11.6), (4.6, -11, -5), 84, 'inout_sine')])
-    c.view_hands('r', (0, 'grip_rod'))
     punch_cam(c, 3.1, 12, -1.8, 1.8, -1.4, -.6)
     return c
 
@@ -216,10 +198,8 @@ def sword_2():
     c.hold(3.3, 6.4, dict(chest=(1, -5, 0), arm_r=(4, 0, 4)))
     c.key(12, a, hips=(0, -26, 0), hips_pos=(0, -2.4, -3.4), chest=(-4, -18, 0), torso=(-4, -6, 0), head=(9, 50, 0), arm_r=(60, 0, 40), forearm_r=(50, 0, 0), hand_r=(-50, 0, 0), arm_l=(24, 0, -16), forearm_l=(60, 0, 0), foot_l=(-2.6, 0, -8, 0, 6), foot_r=(3.2, 0, 1.4, 0, 32), ease='inout_sine')
     c.lag(arm_l=.4)
-    c.hand('r', (0, 'grip_rod')).hand('l', (0, 'chop'))
     c.ev([2.6, 'hit'], [1.9, 'sound:sword.swing'], [2.6, 'shake:0.2'])
     c.view('r', [(0, (-2.6, -5.6, -11.6), (4.6, -11, -5), 84), (1.7, (-5.2, -6.2, -10.5), (2.4, -10.5, -5), 128, 'out_cubic'), (2.4, (.4, -3, -13), (6.8, -8.6, -5.8), 60, 'in_quad'), (3.2, (7.4, .8, -11), (11.5, -6, -5), -52, 'out_expo'), (6.4, (7.9, 1.1, -10.7), (12, -6, -5), -58, 'out_sine'), (12, (6.6, -4.2, -11), (11, -10.5, -4), -14, 'inout_sine')])
-    c.view_hands('r', (0, 'grip_rod'))
     punch_cam(c, 2.7, 12, 1.8, -2, 1.4, -.6)
     return c
 
@@ -237,10 +217,8 @@ def sword_3():
     c.key(15, KATANA, hips=(0, 338, 0), hips_pos=(0, -1.8, -5.6), foot_r=(3.4, 0, -2.2, 0, 30), foot_l=(-2.6, 0, -9.2, 0, 4), footw_r=1, footw_l=1, leg_r=(30, 0, 6), shin_r=(-60, 0, 0), leg_l=(40, 0, -6), shin_l=(-50, 0, 0), ease='inout_sine')
     c.lag(arm_l=.5)
     c.wrap('hips', 14.95, (0, -360, 0))
-    c.hand('r', (0, 'grip_rod')).hand('l', (0, 'chop'))
     c.ev([4.2, 'hit'], [2.6, 'sound:sword.swing_heavy'], [4.2, 'shake:0.3'])
     c.view('r', [(0, (6.6, -4.2, -11), (11, -10.5, -4), -14), (2.1, (9.4, -2.6, -9.6), (14, -7.5, -4), -78, 'out_cubic'), (3.5, (5.0, -2.8, -13), (11, -7.4, -6), 10, 'in_quad'), (4.8, (-4.6, -3.6, -12), (4.2, -7.4, -7), 96, 'out_expo'), (8.2, (-5.8, -4, -11.4), (3, -7.9, -6.4), 102, 'out_sine'), (15, *FP_K, 'inout_sine')])
-    c.view_hands('r', (0, 'grip_rod'))
     punch_cam(c, 4.3, 15, -.6, 2.8, -2.2, -.8)
     return c
 
@@ -256,11 +234,9 @@ def sword_4():
     c.key(8.0, a, hips=(-26, 0, 0), hips_pos=(0, -6.8, -4.8), torso=(-24, 0, 0), chest=(-20, 0, 0), head=(52, 0, 0), arm_r=(92, 0, -18), forearm_r=(10, 0, 0), hand_r=(-50, 0, 0), reachw_l=1, reach_l=(1.6, 21.8, -7.4), footw_r=1, footw_l=1, foot_r=(3.6, 0, 1.8, -34, 20), foot_l=(-3.0, 0, -10.2, 0, 8), knee_r=24, knee_l=16, ease='in_cubic')
     c.hold(8.0, 12.2, dict(hips_pos=(0, .5, 0), chest=(2, 0, 0), hand_r=(4, 0, 0)))
     c.key(20, KATANA, hips_pos=(0, -1.8, -5.4), foot_r=(3.4, 0, -1.6, 0, 30), foot_l=(-2.8, 0, -9.0, 0, 4), footw_r=1, footw_l=1, leg_r=(30, 0, 6), shin_r=(-60, 0, 0), leg_l=(40, 0, -6), shin_l=(-50, 0, 0), reachw_l=0, reach_l=(0, 17, -7), elbow_l=0, ease='inout_cubic')
-    c.hand('r', (0, 'grip_rod')).hand('l', (0, 'chop'), (2, 'grip_rod'), (14, 'grip_rod'), (17, 'chop'))
     c.ev([7.8, 'hit'], [6.2, 'sound:sword.swing_heavy'], [7.9, 'shake:0.6'], [7.9, 'fx:core/land_dust'])
     c.view('r', [(0, *FP_K), (2.4, (2.6, -5, -11.5), (7, -11.5, -4.4), 14, 'out_cubic'), (5, (2.0, 4.6, -9.5), (6.4, -2.6, -3.2), 6, 'out_quad'), (6.4, (2.0, 4.9, -9.2), (6.4, -2.4, -3), 6, 'out_sine'), (7.0, (1.7, 1.4, -13), (6.4, -4.8, -6.4), 6, 'in_quad'), (7.8, (1.4, -6.2, -13), (6.2, -7.6, -4.5), 4, 'out_quad'), (12.2, (1.4, -6.0, -13), (6.2, -7.6, -4.5), 4, 'out_sine'), (20, *FP_K, 'inout_sine')])
     c.view('l', [(0, *FP_OFF_L), (2.4, (1.0, -6.4, -10.6), (-6, -11.5, -4), 10, 'out_cubic'), (5, (.9, 3.2, -8.8), (-5.4, -3.4, -3), 6, 'out_quad'), (6.4, (.9, 3.5, -8.5), (-5.4, -3.2, -2.8), 6, 'out_sine'), (7.0, (.8, .1, -12), (-5.6, -5.6, -5.6), 6, 'in_quad'), (7.8, (.5, -7.0, -11.6), (-6, -8.4, -4), 4, 'out_quad'), (12.2, (.5, -6.8, -11.6), (-6, -8.4, -4), 4, 'out_sine'), (17, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('rl', (0, 'grip_rod'))
     c.cam(rot=[[0, 0, 0, 0], [5, 2.6, 0, 0, 'out_quad'], [7.9, -3, 0, 0, 'out_expo'], [20, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [2.4, 0, -1.6, 0, 'out_quad'], [5, 0, 1.6, 0, 'out_quad'], [7.9, 0, -2, -1, 'out_expo'], [20, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -276,10 +252,8 @@ def throw_kunai():
     c.hold(3.0, 5, dict(arm_r=(-10, 0, -6), chest=(0, 4, 0)))
     c.key(9, STANCE, hips_pos=(0, -1.8, -1), foot_l=(-2.6, 0, -4.8, 0, 4), foot_r=(2.8, 0, 2.6, 0, 30), ease='inout_sine')
     c.lag(hand_r=.3, arm_l=.3)
-    c.hand('r', (0, 'grip_rod'), (2.6, 'grip_rod'), (2.9, 'point', 'step'), (9, 'relaxed')).hand('l', (0, 'chop'), (3, 'fist'), (9, 'relaxed'))
     c.ev([2.7, 'release'])
     c.view('r', [(0, *FP_R), (1.7, (7.6, 1.6, -8), (11.5, -4, -2.5), 20, 'out_quad'), (2.7, (1.4, -2.0, -14), (7.2, -6, -5.4), 60, 'out_expo'), (5, (.4, -3.4, -13.6), (6.6, -7, -5), 80, 'out_sine'), (9, *FP_OFF_R, 'inout_sine')])
-    c.view_hands('r', (0, 'grip_rod'), (2.6, 'grip_rod'), (2.8, 'point', 'step'), (9, 'relaxed'))
     punch_cam(c, 2.7, 9, -1, 1.4, -.8, -.5)
     return c
 
@@ -293,10 +267,8 @@ def throw_shuriken():
     c.hold(2.9, 5, dict(arm_r=(0, 0, 9), chest=(0, -4, 0)))
     c.key(9, STANCE, hips_pos=(0, -1.8, -1), foot_l=(-2.6, 0, -4.8, 0, 4), foot_r=(2.8, 0, 2.6, 0, 30), ease='inout_sine')
     c.lag(hand_r=.3)
-    c.hand('r', (0, 'pinch'), (2.4, 'pinch'), (2.8, 'open', 'step'), (9, 'relaxed')).hand('l', (0, 'fist'), (9, 'relaxed'))
     c.ev([2.6, 'release'])
     c.view('r', [(0, *FP_R), (1.6, (-3.4, -3.4, -10), (5, -7, -5.4), 92, 'out_quad'), (2.6, (5.4, -2.8, -13), (9.6, -8, -5.5), 84, 'out_expo'), (5, (6.8, -3.2, -12.4), (10.6, -8.6, -5), 84, 'out_sine'), (9, *FP_OFF_R, 'inout_sine')])
-    c.view_hands('r', (0, 'pinch'), (2.4, 'pinch'), (2.7, 'open', 'step'), (9, 'relaxed'))
     punch_cam(c, 2.6, 9, -.4, -1.8, 1, -.4)
     return c
 
@@ -314,11 +286,9 @@ def throw_big():
     c.key(20, a, hips=(0, 344, 0), hips_pos=(0, -1.9, -5.4), foot_l=(-2.6, 0, -9.0, 0, 4), foot_r=(3.0, 0, -2.0, 0, 30), ease='inout_cubic')
     c.lag(arm_l=.5, head=.2)
     c.wrap('hips', 19.95, (0, -360, 0))
-    c.hand('r', (0, 'grip_rod'), (8.4, 'grip_rod'), (8.8, 'spread', 'step'), (20, 'relaxed')).hand('l', (0, 'open'), (20, 'relaxed'))
     c.ev([8.6, 'release'], [6.4, 'sound:taijutsu.whoosh_heavy'], [8.6, 'shake:0.3'], [8.8, 'fx:core/step_dust'])
     c.view('r', [(0, *FP_R), (4, (10.4, -3.6, -9), (15, -8, -4), -70, 'out_cubic'), (6.8, (10, -3, -10), (15, -7, -5), -50, 'in_quad'), (8.6, (1.4, -2.2, -14.2), (7.2, -6.6, -5.5), 70, 'out_expo'), (13, (.2, -3.6, -13.8), (6.4, -7.6, -5), 86, 'out_sine'), (20, *FP_OFF_R, 'inout_sine')])
     c.view('l', [(0, *FP_L), (4, (-2.4, -3.8, -12.5), (-8.6, -9, -5.5), 60, 'out_cubic'), (8.6, (-9.6, -7, -8.5), (-14, -12, -3), 60, 'out_expo'), (20, *FP_OFF_L, 'inout_sine')])
-    c.view_hands('r', (0, 'grip_rod'), (8.4, 'grip_rod'), (8.8, 'spread', 'step'), (20, 'relaxed')).view_hands('l', (0, 'open'))
     c.cam(rot=[[0, 0, 0, 0], [4.6, .6, 2.8, 1, 'out_quad'], [8.6, -1.2, -2.6, -1.6, 'out_expo'], [20, 0, 0, 0, 'inout_sine']])
     return c
 

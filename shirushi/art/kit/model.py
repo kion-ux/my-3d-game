@@ -130,6 +130,8 @@ class Patch:
         s.cast = True
         s.cols = None     # 曲面で列ごとに角が立つか
         s.poly = None
+        s.skin = None     # 骨 → 重みの格子（皮のように曲がる面）
+        s.NN = None       # 頂点の法線（なめらかな陰影）
 
 
 class Face:
@@ -192,7 +194,7 @@ class Face:
                 return (a * (1 - x) + b * x) * (1 - y) + (c * (1 - x) + d * x) * y
 
             s.P, s.Q = lerp(p.G), lerp(p.GL)
-            s.N = p.GN[cv][:, cu]
+            s.N = p.GN[cv][:, cu] if p.NN is None else _unit(lerp(p.NN))
             s.cu, s.cv = np.broadcast_to(cu, s.u.shape), np.broadcast_to(cv[:, None], s.u.shape)
             if p.ends[0]:
                 s.et = s.v.copy()
@@ -607,6 +609,30 @@ class Model:
     def __getitem__(s, k):
         return s.bones[k]
 
+    def skin(s, G, mat, weights, normals=None, face='side', shape=None, flags=0, lod=None, seed=None, ends=(False, False), cast=True, hard=None):
+        """
+        皮のように曲がる一枚。G[行][列] は静止姿勢での本当の位置（骨の静止の傾きも効いた後）。
+        weights = {骨の名前: 重みの格子(行,列)}。多くても4本へ絞って合計1に直す。normals を渡すとなめらかな陰影になる。
+        """
+        root = next(iter(s.bones.values()))
+        p = root._grid(G, face, mat, shape, flags, lod, seed, hard=hard, ends=ends, cast=cast)
+        if p is None:
+            return None
+        p.bone = '*'
+        names = list(weights)
+        w = np.stack([np.broadcast_to(np.asarray(weights[n], float), p.G.shape[:2]) for n in names], -1).copy()
+        if w.shape[-1] > 4:
+            cut = np.sort(w, -1)[..., -4][..., None]
+            w = np.where(w >= cut, w, 0)
+        t = w.sum(-1, keepdims=True)
+        assert (t > 1e-6).all(), f'{shape}: どの骨にも付いていない頂点がある'
+        w = w / t
+        p.skin = {n: w[..., i] for i, n in enumerate(names) if w[..., i].max() > 1e-4}
+        for n in p.skin:
+            assert n in s.bones, f'骨がない: {n}'
+        p.NN = None if normals is None else np.asarray(normals, float)
+        return p
+
     def _size(s, p, k):
         p.tw, p.th = max(1, round(p.W * k * s.density)), max(1, round(p.H * k * s.density))
 
@@ -636,6 +662,14 @@ class Model:
                     c.G = (p.G * [-1, 1, 1])[:, ::-1]
                     c.U, c.V = p.U[::-1], p.V
                 s.patches.append(c)
+        for p in [p for p in s.patches if p.skin and any(n.endswith(a) for n in p.skin)]:
+            s._n += 1
+            c = Patch('*', p.shape + b, p.face, None, p.flags, p.seed)
+            c.src, c.cast, c.cols = p.src or p, p.cast, p.cols
+            c.G, c.U, c.V = (p.G * [-1, 1, 1])[:, ::-1], p.U[::-1], p.V
+            c.NN = None if p.NN is None else (p.NN * [-1, 1, 1])[:, ::-1]
+            c.skin = {(n[:-len(a)] + b if n.endswith(a) else n): w[:, ::-1] for n, w in p.skin.items()}
+            s.patches.append(c)
         return s
 
     # ---- 行列 ----
@@ -649,6 +683,7 @@ class Model:
             m[:3, :3] = R
             m[:3, 3] = b.pivot - R @ b.pivot
             M[n] = m if b.parent is None else M[b.parent] @ m
+        M['*'] = np.eye(4)
         return M
 
     def _quads(s, p):
@@ -747,9 +782,15 @@ class Model:
             if b.locators:
                 d['locators'] = {k: [_r(x) for x in v] for k, v in b.locators.items()}
             bones.append(d)
-        out(f'geo/{s.id}.json').write_text(json.dumps({'texture': [W, H], 'bones': bones}, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
+        skins = [s._skin_json(p) for p in s.patches if p.skin]
+        nq += sum(len(k['q']) // 4 for k in skins)
+        doc = {'texture': [W, H], 'bones': bones}
+        if skins:
+            doc['skins'] = skins
+        s.doc = doc
         near = sum(len(s._quads(p)) for p in s.patches if not p.flags & (FAR | LOW))
         far = sum(len(s._quads(p)) for p in s.patches if not p.flags & (NEAR | MID))
+        out(f'geo/{s.id}.json').write_text(json.dumps(doc, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
         if not quiet:
             print(f'{s.id}: 骨{len(s.bones)} 面{nq}（近景{near} 遠景{far}） 絵{W}x{H}')
         if check:
@@ -757,12 +798,46 @@ class Model:
                 print('  重なった面:', w)
         return s
 
+    def _skin_json(s, p):
+        """頂点 = x y z nx ny nz u v 骨 重み×4組。面は頂点番号4つ。"""
+        o = p.src or p
+        sx, sy = o.tw / o.W, o.th / o.H
+        names = list(p.skin)
+        N_ = p.NN
+        if N_ is None:
+            N_ = np.zeros(p.G.shape)
+            for a in (0, 1):
+                for b in (0, 1):
+                    N_[a:a + p.GN.shape[0], b:b + p.GN.shape[1]] += p.GN if hasattr(p, 'GN') else 0
+            N_ = _unit(N_)
+        R, C = p.G.shape[:2]
+        v = []
+        for j in range(R):
+            for i in range(C):
+                uu = min(max(p.U[i] * sx, 0.03), o.tw - 0.03) + o.at[0]
+                vv = min(max(p.V[j] * sy, 0.03), o.th - 0.03) + o.at[1]
+                w = sorted(((float(p.skin[n][j, i]), k) for k, n in enumerate(names)), reverse=True)[:4]
+                w += [(0.0, 0)] * (4 - len(w))
+                v += [_r(x) for x in p.G[j, i]] + [_r(x) for x in N_[j, i]] + [_r(uu), _r(vv)]
+                for a, k in w:
+                    v += [k, _r(a)]
+        q = []
+        for j in range(R - 1):
+            for i in range(C - 1):
+                a = [j * C + i, (j + 1) * C + i, (j + 1) * C + i + 1, j * C + i + 1]
+                P = [p.G[j, i], p.G[j + 1, i], p.G[j + 1, i + 1], p.G[j, i + 1]]
+                t, b = np.linalg.norm(P[0] - P[3]) < 1e-5, np.linalg.norm(P[1] - P[2]) < 1e-5
+                if t and b:
+                    continue
+                q += [a[0], a[1], a[2], a[2]] if t else [a[0], a[1], a[3], a[3]] if b else a
+        return {'flags': p.flags, 'bones': names, 'v': v, 'q': q}
+
     def fights(s, eps=0.02, limit=12):
         """同じ平面に重なって、ちらつく恐れのある面を探す。"""
         rest = s._mats()
         L = []
         for p in s.patches:
-            if p.flags & (FAR | LOW):
+            if p.flags & (FAR | LOW) or p.skin:
                 continue
             for v, _ in s._quads(p):
                 w = _apply(rest[p.bone], v)

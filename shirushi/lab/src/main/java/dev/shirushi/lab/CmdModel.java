@@ -56,12 +56,12 @@ final class CmdModel extends Stage {
             pose.reset();
             if (clip != null) clip.sample(t, pose, null);
             pose.compute(new Matrix4f());
-            Vector3d at = new Vector3d(0, height, 0);
+            Vector3d at = a.has("focus") ? vec(a.list("focus", null)) : new Vector3d(0, height, 0);
             float yaw = switch (v) { case "front" -> 0; case "hero" -> -38; case "side" -> -90; case "back" -> 180; case "rear" -> 145; case "left" -> 90; case "top" -> 0; case "low" -> -25; default -> Float.parseFloat(v); } * MathX.DEG;
             if (video != null) yaw -= turn * f / frames * 2 * MathX.PI;
             double ey = v.equals("top") ? height + dist : v.equals("low") ? 0.25 : height + dist * (v.equals("hero") || v.equals("rear") ? 0.32 : 0.06);
             double hd = v.equals("top") ? 0.02 : dist;
-            look(new Vector3d(Math.sin(yaw) * hd, ey, Math.cos(yaw) * hd), at, a.num("fov", 45));
+            look(new Vector3d(at.x + Math.sin(yaw) * hd, at.y - height + ey, at.z + Math.cos(yaw) * hd), at, a.num("fov", 45));
             renderWorld();
             Matrix4f mm = SceneDraw.camRelative(cam).scale(scale);
             Vector3f l = world.light(0, 1, 0, new Vector3f());

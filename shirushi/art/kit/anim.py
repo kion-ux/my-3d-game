@@ -281,13 +281,7 @@ class Anim:
         return s
 
 
-def human():
+def human(fingers=False):
     """人体の骨格（engine の HumanRig と同じ寸法）。"""
-    b = OrderedDict()
-    I = np.eye(3)
-    b['root'] = (None, (0, 0, 0), I); b['hips'] = ('root', (0, 12, 0), I); b['chest'] = ('hips', (0, 17.5, 0), I); b['head'] = ('chest', (0, 24, 0), I)
-    for s, k in (('r', -1), ('l', 1)):
-        b[f'leg_{s}'] = ('hips', (1.9 * k, 12, 0), I); b[f'shin_{s}'] = (f'leg_{s}', (1.9 * k, 6, 0), I)
-        b[f'arm_{s}'] = ('chest', (5 * k, 22, 0), I); b[f'forearm_{s}'] = (f'arm_{s}', (6 * k, 18, 0), I)
-        b[f'hand_{s}'] = (f'forearm_{s}', (6 * k, 14.7, 0), I); b[f'item_{s}'] = (f'hand_{s}', (6 * k, 12.2, .4), I)
-    return Rig(b)
+    from .human import rig
+    return rig(fingers)

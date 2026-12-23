@@ -44,6 +44,8 @@ public final class BoxModel {
     private final Map<String, Locator> locators = new HashMap<>();
     /** 骨ごとの表示切り替え。 */
     public final boolean[] hidden;
+    /** 皮のように曲がる面（無ければ null）。 */
+    public SkinMesh skins;
 
     private BoxModel(Skeleton sk, Part[] parts, int w, int h) { skeleton = sk; this.parts = parts; texW = w; texH = h; hidden = new boolean[sk.size()]; }
 
@@ -93,6 +95,7 @@ public final class BoxModel {
         }
         BoxModel m = new BoxModel(sb.build(), parts.toArray(Part[]::new), tw, th);
         loc.forEach((k, v) -> m.locators.put(k, new Locator(locBone.get(k), v)));
+        if (o.has("skins")) m.skins = SkinMesh.parse(o.getAsJsonArray("skins"), m.skeleton, tw, th);
         return m;
     }
 
@@ -116,6 +119,7 @@ public final class BoxModel {
      * @param require この印がある面だけ @param reject この印がある面は除く
      */
     public void emit(VertexSink out, Pose pose, int argb, int light, int overlay, int require, int reject) {
+        if (skins != null) skins.emit(out, pose, null, false, argb, light, overlay, require, reject);
         Vector3f p = new Vector3f(), n = new Vector3f();
         for (int b = 0; b < parts.length; b++) {
             Part q = parts[b];

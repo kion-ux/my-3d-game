@@ -44,10 +44,10 @@ public final class HandGeo {
         // 手首（前腕の断面から細く絞る）
         slab(out, hand, uv, k, cx + 1.25f * k, cx - 1.15f * k, HumanRig.WRIST_Y + 0.55f, out0, in0, HumanRig.WRIST_Y - 0.35f, -1.55f, 1.55f, -1.85f, 1.9f, 8.0f, 9.0f, 0.86f, 0.95f, argb, light, overlay);
         // 掌
-        slab(out, hand, uv, k, out0, in0, HumanRig.WRIST_Y - 0.35f, out0 - 0.04f * k, in0, HumanRig.KNUCKLE_Y - 0.12f, -1.85f, 1.9f, -1.98f, 1.98f, 9.0f, 10.0f, 0.95f, 1.0f, argb, light, overlay);
+        slab(out, hand, uv, k, out0, in0, HumanRig.WRIST_Y - 0.35f, out0 - 0.04f * k, in0, 12.2f, -1.85f, 1.9f, -1.98f, 1.98f, 9.0f, 10.0f, 0.95f, 1.0f, argb, light, overlay);
         // 四本の指
         for (int f = 0; f < 4; f++) {
-            float z = HumanRig.fingerZ(f), half = HumanRig.FINGER_W * 0.5f * (f == 3 ? 0.90f : 1f);
+            float z = HumanRig.FINGER_Z[f], half = 0.86f * 0.5f * (f == 3 ? 0.90f : 1f);
             for (int j = 0; j < 3; j++) {
                 int bone = sk.bone(HumanRig.FINGERS[f] + (j + 1) + s);
                 Vector3f pv = sk.pivot[bone];

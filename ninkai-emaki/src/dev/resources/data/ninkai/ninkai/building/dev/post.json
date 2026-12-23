@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:dev/post",
+ "size": [
+  1,
+  6,
+  1
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "door": 0,
+ "foundation": "pad"
+}

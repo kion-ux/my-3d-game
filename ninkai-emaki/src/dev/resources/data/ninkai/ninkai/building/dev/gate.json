@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:dev/gate",
+ "size": [
+  15,
+  10,
+  2
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  0,
+  13,
+  1
+ ],
+ "door": 7,
+ "foundation": "pad"
+}

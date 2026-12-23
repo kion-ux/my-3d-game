@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:dev/house_c",
+ "size": [
+  15,
+  11,
+  12
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  13,
+  10
+ ],
+ "door": 7,
+ "foundation": "pad",
+ "roles": [
+  "inn"
+ ],
+ "ropes": [
+  [
+   2,
+   4,
+   11
+  ],
+  [
+   12,
+   4,
+   11
+  ]
+ ]
+}

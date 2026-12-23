@@ -2,7 +2,13 @@
   "required": true,
   "package": "dev.kiso.ninkai.mixin.world",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "ChunkGeneratorMixin",
+    "ConfiguredFeatureMixin",
+    "StructureTemplateAccessor"
+  ],
   "client": [],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

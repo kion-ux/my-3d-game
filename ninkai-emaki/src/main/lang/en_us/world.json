@@ -1,0 +1,14 @@
+{
+ "block.ninkai.hikizuna": "Lantern Rope",
+ "message.ninkai.rope.start": "Holding one end. Right-click another lantern rope to string it",
+ "message.ninkai.rope.far": "Too far for the rope (up to %s blocks)",
+ "message.ninkai.rope.done": "Rope strung",
+ "commands.ninkai.site.here": "%s (%s) centre %s radius %s",
+ "commands.ninkai.site.none": "Nothing found",
+ "commands.ninkai.site.found": "Found %s at %s",
+ "settlement.ninkai.homura": "Homura, the Village of Embers",
+ "settlement.ninkai.jinja.1": "Shrine of the Old Fox",
+ "settlement.ninkai.jinja.2": "Shrine of Ringing Bells",
+ "settlement.ninkai.jinja.3": "Shrine of the Awaited Moon",
+ "settlement.ninkai.jinja.4": "Shrine of the Weathered Rope"
+}

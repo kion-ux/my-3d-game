@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:dev/tree",
+ "size": [
+  9,
+  11,
+  9
+ ],
+ "ground": 1,
+ "lot": [
+  4,
+  4,
+  4,
+  4
+ ],
+ "door": 4,
+ "foundation": "none",
+ "soft": true
+}

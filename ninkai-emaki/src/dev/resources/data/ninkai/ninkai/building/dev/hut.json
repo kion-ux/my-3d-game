@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:dev/hut",
+ "size": [
+  11,
+  6,
+  11
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  9,
+  9
+ ],
+ "door": 5,
+ "foundation": "pad"
+}

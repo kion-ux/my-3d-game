@@ -1,0 +1,14 @@
+{
+ "block.ninkai.hikizuna": "提灯の引き綱",
+ "message.ninkai.rope.start": "綱の端を持った。もう1つの引き綱を右クリックで渡す",
+ "message.ninkai.rope.far": "遠すぎて綱が届かない（%sブロックまで）",
+ "message.ninkai.rope.done": "綱を渡した",
+ "commands.ninkai.site.here": "%s（%s） 中心 %s 半径 %s",
+ "commands.ninkai.site.none": "見つからない",
+ "commands.ninkai.site.found": "%s を %s で見つけた",
+ "settlement.ninkai.homura": "焔ノ里",
+ "settlement.ninkai.jinja.1": "古狐の社",
+ "settlement.ninkai.jinja.2": "鈴鳴りの社",
+ "settlement.ninkai.jinja.3": "月待ちの社",
+ "settlement.ninkai.jinja.4": "朽縄の社"
+}

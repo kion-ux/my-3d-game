@@ -1,0 +1,29 @@
+{
+ "template": "ninkai:dev/house_a",
+ "size": [
+  11,
+  12,
+  11
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  9,
+  9
+ ],
+ "door": 5,
+ "foundation": "pad",
+ "ropes": [
+  [
+   2,
+   5,
+   10
+  ],
+  [
+   8,
+   5,
+   10
+  ]
+ ]
+}

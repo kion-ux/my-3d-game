@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:dev/room",
+ "size": [
+  15,
+  8,
+  15
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  0,
+  14,
+  14
+ ],
+ "door": 7,
+ "foundation": "pad"
+}

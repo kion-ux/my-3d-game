@@ -20,6 +20,7 @@ final class HitFx {
         FxRegistry.register("core/hit_light", HitFx::light);
         FxRegistry.register("core/hit_heavy", HitFx::heavy);
         FxRegistry.register("core/hit_slash", HitFx::slash);
+        FxRegistry.register("core/palm_ring", HitFx::palm);
         FxRegistry.register("core/guard", HitFx::guard);
         FxRegistry.register("core/guard_break", HitFx::guardBreak);
         FxRegistry.register("core/parry", HitFx::parry);
@@ -79,6 +80,21 @@ final class HitFx {
         c.draw(6, (d, t, age) -> d.warpRing(c.pos, 2.2F * s, t * 0.9F, 0.22F, 1.1F * (1 - t)));
         c.light(5.5F * s, ramp.at(0.6F), 2.2F, 7);
         FxScreen.shake(0.28F * Math.min(1.5F, s), 6, c.pos, 14);
+    }
+
+    /** 掌底が空気を打ち抜いた印。当たらなくても出るので、火花は無く風だけ */
+    private static void palm(FxContext c) {
+        float s = c.scale;
+        FxStyle ring = FxStyle.sprite("wind_ring").ramp(FxRamp.WIND).glow(0.4F).bloom(0.25F).lit(0.45F);
+        for (int i = 0; i < 2; i++) {
+            float size = (i == 0 ? 1.05F : 0.6F) * s, reach = i == 0 ? 0.5F : 1.5F;
+            c.draw(i * 2, 8, (d, t, age) -> {
+                float k = CoreFx.out(t);
+                d.at(c.pos.add(c.dir.scale(0.15 + reach * k))).face(c.dir).quad(ring.frameAt(t), size * (0.35F + 0.75F * k), size * (0.35F + 0.75F * k));
+            });
+        }
+        c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().dir(c.dir, 24).speed(0.12F, 0.4F).drag(0.8F).life(7, 12).size(0.1F * s, 0.2F * s).alpha(0.6F, Curve.HOLD_FADE).burst(5);
+        c.draw(6, (d, t, age) -> d.warpRing(c.pos.add(c.dir.scale(0.3)), 1.1F * s, t, 0.25F, 0.6F * (1 - t)));
     }
 
     /** dir=刃が走った向き。無ければ params[0]=傾き(度) */

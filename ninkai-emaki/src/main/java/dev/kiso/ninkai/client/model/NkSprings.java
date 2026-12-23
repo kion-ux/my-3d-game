@@ -35,6 +35,8 @@ final class NkSprings {
     private final Quaternionf[] rest, sprung, delta, deltaPrev;
     /** 束縛姿勢での「下」を骨の局所で表したもの */
     private final Vector3f[] bindDown;
+    /** 鎖の何番目か。根元の揺れが先へ行くほど共振で膨らむのを、深さに応じた減衰で抑える */
+    private final int[] depth;
     // 固定側の親の、前のフレームでのワールド姿勢
     private final double[] anchor;
     private final Quaternionf[] anchorQ;
@@ -62,8 +64,11 @@ final class NkSprings {
         deltaPrev = quaternions(n);
         anchorQ = quaternions(n);
         bindDown = new Vector3f[n];
+        depth = new int[n];
         capsule = new double[model.colliders.size() * 7];
         for (int i = 0; i < n; i++) {
+            int up = model.bones[sim[i]].parent;
+            depth[i] = up >= 0 && slot[up] >= 0 ? depth[slot[up]] + 1 : 0;
             q.identity();
             for (int b = sim[i]; b >= 0; b = model.bones[b].parent) {
                 NkModel.Bone bone = model.bones[b];
@@ -201,12 +206,23 @@ final class NkSprings {
                 rest[i].conjugate(local);
                 q.mul(local, local); // 前の歩からの体の回転
                 carry(tail, o, px, py, pz, 1F - dyn.drag());
+                // v は運んだ後の「完全に付いて行った場合」との差。置いて行かれた分の相対速度になる
+                double fx = px + v.x - tail[o], fy = py + v.y - tail[o + 1], fz = pz + v.z - tail[o + 2];
                 carry(prev, o, px, py, pz, 1F - dyn.drag());
                 float h2 = (float) (STEP * STEP) * K, keep = (float) Math.pow(Mth.clamp(dyn.damp(), 0F, 1F), STEP);
                 double x = tail[o] - px, y = tail[o + 1] - py, z = tail[o + 2] - pz;
                 double ux = (tail[o] - prev[o]) * keep, uy = (tail[o + 1] - prev[o + 1]) * keep, uz = (tail[o + 2] - prev[o + 2]) * keep;
                 float k = Math.max(dyn.stiff(), 0.01F) * h2, gr = dyn.grav() * h2 * len, wi = dyn.wind() * h2 * len;
                 q.transform(g.set(bindDown[i])).negate().add(0, -1, 0); // 束縛姿勢と今の「下」の差
+                // 減衰比の下限。尾や髪(硬さが主)は歩調と共振しやすいので強く、鎖や提灯(重さが主)は振り子として揺らす。先の節ほど強く
+                float st = Math.max(dyn.stiff(), 0.01F), omega = (float) Math.sqrt(K * (st + dyn.grav()));
+                float zeta = Math.min(0.80F, 0.10F + 0.75F * st / (st + dyn.grav()) + 0.09F * depth[i]) - (float) (-Math.log(Mth.clamp(dyn.damp(), 0.01F, 1F)) / (2F * omega));
+                if (zeta > 0F) {
+                    float e = 1F - (float) Math.exp(-2F * zeta * omega * STEP);
+                    ux += (fx - ux) * e;
+                    uy += (fy - uy) * e;
+                    uz += (fz - uz) * e;
+                }
                 prev[o] = tail[o];
                 prev[o + 1] = tail[o + 1];
                 prev[o + 2] = tail[o + 2];
@@ -321,7 +337,7 @@ final class NkSprings {
     /** ゆっくり向きを変えるそよ風と、時々の突風。場所でも位相がずれるので、並んだ提灯が揃って揺れない */
     private void windAt(double time, Vec3 at, float power) {
         double p = at.x * 0.35 + at.z * 0.27, a = time * 0.004 + Math.sin(time * 0.0017) * 1.3;
-        double gust = 0.10 + 0.07 * Math.sin(time * 0.11 + p) + 0.05 * Math.sin(time * 0.29 + p * 1.7) + 0.20 * Math.pow(Math.max(0, Math.sin(time * 0.021 + p * 0.4)), 6);
+        double gust = 0.05 + 0.035 * Math.sin(time * 0.11 + p) + 0.025 * Math.sin(time * 0.29 + p * 1.7) + 0.20 * Math.pow(Math.max(0, Math.sin(time * 0.021 + p * 0.4)), 6);
         float s = (float) gust * power;
         wind.set((float) Math.cos(a) * s, (float) Math.sin(time * 0.17 + p) * s * 0.15F, (float) Math.sin(a) * s);
     }

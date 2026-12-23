@@ -1,0 +1,8 @@
+{
+  "ninkai.config.model.springs": "髪・布・尾の揺れ",
+  "ninkai.config.model.springs.tooltip": "髪や襟巻き、尾、提灯などを風と動きに合わせて揺らします。切ると軽くなります。",
+  "ninkai.config.model.spring_distance": "揺れを計算する距離",
+  "ninkai.config.model.spring_distance.tooltip": "カメラからこの距離（ブロック）より遠いものは揺らしません。",
+  "ninkai.config.model.lod_pixels": "細部を省く大きさ",
+  "ninkai.config.model.lod_pixels.tooltip": "画面上でこの大きさ（ピクセル）より小さくなる部品を描きません。0 ですべて描きます。"
+}

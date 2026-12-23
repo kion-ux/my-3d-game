@@ -1,0 +1,1 @@
+{"length":8,"loop":"once","mask":"add","fade":[0,2],"bones":{"body":{"rot":[[0,0,0,0],[2,6,0,7,"out_quad"],[8,0,0,0,"inout_sine"]]},"neck":{"rot":[[0,0,0,0],[2,16,10,0,"out_quad"],[8,0,0,0,"inout_sine"]]}}}

@@ -1,0 +1,8 @@
+{
+  "ninkai.config.model.springs": "Swaying hair, cloth and tails",
+  "ninkai.config.model.springs.tooltip": "Lets hair, scarves, tails and lanterns sway with wind and movement. Turn off to improve performance.",
+  "ninkai.config.model.spring_distance": "Sway distance",
+  "ninkai.config.model.spring_distance.tooltip": "Anything farther than this many blocks from the camera stays still.",
+  "ninkai.config.model.lod_pixels": "Detail cutoff",
+  "ninkai.config.model.lod_pixels.tooltip": "Parts that would appear smaller than this many pixels are not drawn. Set to 0 to draw everything."
+}

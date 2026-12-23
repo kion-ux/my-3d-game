@@ -5,5 +5,6 @@ public final class KatonFx {
     private KatonFx() {}
 
     public static void init() {
+        GurenOhdamaFx.register();
     }
 }

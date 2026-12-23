@@ -5,5 +5,6 @@ public final class FutonFx {
     private FutonFx() {}
 
     public static void init() {
+        SenpuujinFx.register();
     }
 }

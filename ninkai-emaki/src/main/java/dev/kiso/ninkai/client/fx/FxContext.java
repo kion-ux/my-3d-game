@@ -229,14 +229,17 @@ public class FxContext {
         return ground;
     }
 
+    private static final FxRamp EARTH = FxRamp.stops(0F, 0x4A3524, 0.35F, 0x7D6147, 0.7F, 0xAC9070, 1F, 0xD6C2A0);
+
     /** 足元のブロックの色から作った塵の色階段 */
     public FxRamp dustRamp(Vec3 at) {
         BlockState s = FxDebris.below(level, at);
         if (s == null) return FxRamp.from(0xB8A98A);
         BlockPos p = BlockPos.containing(at.x, at.y - 0.3, at.z);
+        // 地図色のままでは草地が緑の煙になる。土の仲間は土埃の色そのもの
+        if (s.is(net.minecraft.tags.BlockTags.DIRT)) return EARTH;
         int c = s.getMapColor(level, p).col;
-        // 地図色のままでは草地が緑の煙になる。土埃の色へ寄せる
-        return FxRamp.from(FxRamp.mix(c == 0 ? 0xB8A98A : c, 0xC9B28C, s.is(net.minecraft.tags.BlockTags.DIRT) ? 0.72F : 0.35F));
+        return FxRamp.from(FxRamp.mix(c == 0 ? 0xB8A98A : c, 0xC9B28C, 0.35F));
     }
 
     /** 実体を追う目標（{@link FxEmitter#attract} 用） */

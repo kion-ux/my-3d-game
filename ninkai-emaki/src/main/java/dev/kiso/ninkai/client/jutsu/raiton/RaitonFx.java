@@ -5,5 +5,6 @@ public final class RaitonFx {
     private RaitonFx() {}
 
     public static void init() {
+        TenraiKannariFx.register();
     }
 }

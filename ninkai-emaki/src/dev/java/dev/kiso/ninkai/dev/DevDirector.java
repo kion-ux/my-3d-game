@@ -57,6 +57,10 @@ final class DevDirector {
     private boolean blockOnShot;
     private String burstName;
     private int burstLeft, burstInterval, burstTimer, burstIndex;
+    private FilmRecorder film;
+    private int readyLeft, readyCalm;
+    private int turnTicks, turnStart;
+    private float[] turnFrom, turnTo;
     private String recordName;
     private int recordFrame;
     private long recordLast;
@@ -76,6 +80,7 @@ final class DevDirector {
 
     void tick() {
         Minecraft mc = Minecraft.getInstance();
+        DevCamera.tick();
         try {
             switch (phase) {
                 case BOOT -> boot(mc);
@@ -142,7 +147,7 @@ final class DevDirector {
             mc.screen);
     }
 
-    private void run(Minecraft mc) {
+    private void run(Minecraft mc) throws IOException {
         ticks++;
         held.entrySet().removeIf(e -> {
             if (e.getValue() > 0) {
@@ -164,12 +169,23 @@ final class DevDirector {
             if (!pendingShots.isEmpty()) return;
             blockOnShot = false;
         }
+        if (readyLeft > 0) {
+            int cx = mc.player.chunkPosition().x, cz = mc.player.chunkPosition().z, r = Math.max(2, mc.options.getEffectiveRenderDistance() - 2);
+            boolean all = mc.levelRenderer.hasRenderedAllSections();
+            for (int i = -r; i <= r && all; i++) {
+                for (int j = -r; j <= r && all; j++) all = i * i + j * j > r * r || mc.level.getChunkSource().hasChunk(cx + i, cz + j);
+            }
+            readyCalm = all ? readyCalm + 1 : 0;
+            if (--readyLeft > 0 && readyCalm < 5) return;
+            NinkaiDev.log("t={} ready calm={} left={}", ticks, readyCalm, readyLeft);
+            readyLeft = 0;
+        }
         if (wait > 0) {
             wait--;
             return;
         }
         int guard = 0;
-        while (wait == 0 && !blockOnShot && phase == Phase.RUNNING && guard++ < 10_000) {
+        while (wait == 0 && readyLeft == 0 && !blockOnShot && phase == Phase.RUNNING && guard++ < 10_000) {
             if (pc >= lines.size()) {
                 finish(mc, 0);
                 return;
@@ -183,7 +199,7 @@ final class DevDirector {
 
     // ---------------------------------------------------------------- commands
 
-    private void exec(Minecraft mc, String line) throws IllegalStateException {
+    private void exec(Minecraft mc, String line) throws IllegalStateException, IOException {
         String[] a = line.split("\\s+");
         String rest = line.substring(a[0].length()).trim();
         switch (a[0]) {
@@ -214,6 +230,23 @@ final class DevDirector {
                     NinkaiDev.log("recorded {} frames", recordFrame);
                     recordName = null;
                 }
+            }
+            case "ready" -> { // ready [最長tick]: まわりの地形が届いて描き終わるまで待つ
+                readyLeft = a.length > 1 ? Integer.parseInt(a[1]) : 1200;
+                readyCalm = 0;
+            }
+            case "film" -> { // film start 名前 [fps] [crf] / film stop: コマ落ちのない等速の映像を撮る
+                if (a[1].equals("start")) film = new FilmRecorder(out, a[2], a.length > 3 ? Double.parseDouble(a[3]) : 60, a.length > 4 ? Integer.parseInt(a[4]) : 14);
+                else {
+                    film.stop();
+                    film = null;
+                }
+            }
+            case "turn" -> { // turn tick数 yaw pitch: 視線を滑らかに向ける
+                turnTicks = Integer.parseInt(a[1]);
+                turnStart = ticks;
+                turnFrom = new float[] {mc.player.getYRot(), mc.player.getXRot()};
+                turnTo = new float[] {Float.parseFloat(a[2]), Float.parseFloat(a[3])};
             }
             case "view" -> mc.options.setCameraType(switch (a[1]) {
                 case "first" -> CameraType.FIRST_PERSON;
@@ -313,13 +346,26 @@ final class DevDirector {
     private static void camera(Minecraft mc, String[] a) {
         switch (a[1]) {
             case "off" -> DevCamera.off();
+            case "glide" -> { // cam glide tick数 (look|orbit|track) …: いまの構図から滑らかに移る
+                String[] b = new String[a.length - 2];
+                System.arraycopy(a, 2, b, 0, b.length);
+                camera(mc, b, Integer.parseInt(a[2]));
+            }
+            default -> camera(mc, a, 0);
+        }
+    }
+
+    /** a[0] は読み飛ばす */
+    private static void camera(Minecraft mc, String[] a, int ticks) {
+        switch (a[1]) {
             case "at" -> { // cam at x y z yaw pitch
                 DevCamera.fixed(vec(mc, a, 2), Float.parseFloat(a[5]), Float.parseFloat(a[6]));
             }
-            case "look" -> DevCamera.lookAt(vec(mc, a, 2), vec(mc, a, 5)); // cam look x y z  tx ty tz（~相対可）
+            case "look" -> DevCamera.lookAt(vec(mc, a, 2), vec(mc, a, 5), ticks); // cam look x y z  tx ty tz（~相対可）
+            case "track" -> DevCamera.track(vec(mc, a, 2), a.length > 5 ? Double.parseDouble(a[5]) : 1.0, ticks); // cam track x y z [注視の高さ]
             case "orbit" -> // cam orbit 距離 方位(0=正面) 俯角 [高さ] [world]
                 DevCamera.orbit(Double.parseDouble(a[2]), Float.parseFloat(a[3]), Float.parseFloat(a[4]),
-                    a.length > 5 ? Double.parseDouble(a[5]) : 1.0, a.length <= 6 || !a[6].equals("world"));
+                    a.length > 5 ? Double.parseDouble(a[5]) : 1.0, a.length <= 6 || !a[6].equals("world"), ticks);
             default -> throw new IllegalStateException("cam " + a[1]);
         }
     }
@@ -368,6 +414,13 @@ final class DevDirector {
         Minecraft mc = Minecraft.getInstance();
         if (phase != Phase.RUNNING) {
             return;
+        }
+        if (film != null) film.frame();
+        if (turnTicks > 0 && mc.player != null) {
+            float k = Math.min(1F, (ticks + mc.getTimer().getGameTimeDeltaPartialTick(true) - turnStart) / turnTicks), e = k * k * (3 - 2 * k);
+            mc.player.setYRot(turnFrom[0] + net.minecraft.util.Mth.wrapDegrees(turnTo[0] - turnFrom[0]) * e);
+            mc.player.setXRot(turnFrom[1] + (turnTo[1] - turnFrom[1]) * e);
+            if (k >= 1F) turnTicks = 0;
         }
         List<String> names = new ArrayList<>();
         while (!pendingShots.isEmpty()) {

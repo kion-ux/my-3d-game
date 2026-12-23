@@ -3,45 +3,45 @@
     {
       "apply": [
         {
-          "model": "minecraft:block/fire_floor0"
+          "model": "ninkai:block/jutsu_fire/floor0"
         },
         {
-          "model": "minecraft:block/fire_floor1"
+          "model": "ninkai:block/jutsu_fire/floor1"
         }
       ]
     },
     {
       "apply": [
         {
-          "model": "minecraft:block/fire_side0"
+          "model": "ninkai:block/jutsu_fire/side0"
         },
         {
-          "model": "minecraft:block/fire_side1"
+          "model": "ninkai:block/jutsu_fire/side1"
         },
         {
-          "model": "minecraft:block/fire_side_alt0"
+          "model": "ninkai:block/jutsu_fire/side_alt0"
         },
         {
-          "model": "minecraft:block/fire_side_alt1"
+          "model": "ninkai:block/jutsu_fire/side_alt1"
         }
       ]
     },
     {
       "apply": [
         {
-          "model": "minecraft:block/fire_side0",
+          "model": "ninkai:block/jutsu_fire/side0",
           "y": 90
         },
         {
-          "model": "minecraft:block/fire_side1",
+          "model": "ninkai:block/jutsu_fire/side1",
           "y": 90
         },
         {
-          "model": "minecraft:block/fire_side_alt0",
+          "model": "ninkai:block/jutsu_fire/side_alt0",
           "y": 90
         },
         {
-          "model": "minecraft:block/fire_side_alt1",
+          "model": "ninkai:block/jutsu_fire/side_alt1",
           "y": 90
         }
       ]
@@ -49,19 +49,19 @@
     {
       "apply": [
         {
-          "model": "minecraft:block/fire_side0",
+          "model": "ninkai:block/jutsu_fire/side0",
           "y": 180
         },
         {
-          "model": "minecraft:block/fire_side1",
+          "model": "ninkai:block/jutsu_fire/side1",
           "y": 180
         },
         {
-          "model": "minecraft:block/fire_side_alt0",
+          "model": "ninkai:block/jutsu_fire/side_alt0",
           "y": 180
         },
         {
-          "model": "minecraft:block/fire_side_alt1",
+          "model": "ninkai:block/jutsu_fire/side_alt1",
           "y": 180
         }
       ]
@@ -69,19 +69,19 @@
     {
       "apply": [
         {
-          "model": "minecraft:block/fire_side0",
+          "model": "ninkai:block/jutsu_fire/side0",
           "y": 270
         },
         {
-          "model": "minecraft:block/fire_side1",
+          "model": "ninkai:block/jutsu_fire/side1",
           "y": 270
         },
         {
-          "model": "minecraft:block/fire_side_alt0",
+          "model": "ninkai:block/jutsu_fire/side_alt0",
           "y": 270
         },
         {
-          "model": "minecraft:block/fire_side_alt1",
+          "model": "ninkai:block/jutsu_fire/side_alt1",
           "y": 270
         }
       ]

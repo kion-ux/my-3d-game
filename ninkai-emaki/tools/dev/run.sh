@@ -11,7 +11,7 @@ while [ $# -gt 0 ]; do case "$1" in
 W=${SIZE%x*}; H=${SIZE#*x}
 [ -d "$NK_OUT/main/classes" ] && [ -d "$NK_OUT/harness" ] || { echo "先に tools/dev/build.sh を実行してください"; exit 2; }
 nk_slot client ${NK_CLIENTS:-2}
-GD="$NK_ROOT/run/dev"; mkdir -p "$GD/config"; rm -rf "$GD/saves" "$GD/crash-reports" "$GD"/hs_err*; cd "$GD"
+GD="$NK_ROOT/run/dev$NK_SLOT"; mkdir -p "$GD/config"; rm -rf "$GD/saves" "$GD/crash-reports" "$GD"/hs_err*; cd "$GD"
 cat > options.txt <<O
 version:3955
 renderDistance:$RD

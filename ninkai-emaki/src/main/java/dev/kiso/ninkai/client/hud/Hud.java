@@ -46,7 +46,7 @@ final class Hud {
 
     /** フレームの最初の部品が呼ぶ。表示してよい状況なら true */
     static boolean begin(DeltaTracker tracker) {
-        long t = System.nanoTime();
+        long t = net.minecraft.Util.getNanos();
         float step = last == 0 ? 0F : Math.min(0.1F, (t - last) / 1.0E9F);
         last = t;
         player = MC.player;

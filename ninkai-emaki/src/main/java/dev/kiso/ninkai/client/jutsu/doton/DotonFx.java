@@ -5,5 +5,6 @@ public final class DotonFx {
     private DotonFx() {}
 
     public static void init() {
+        IwayariFx.register();
     }
 }

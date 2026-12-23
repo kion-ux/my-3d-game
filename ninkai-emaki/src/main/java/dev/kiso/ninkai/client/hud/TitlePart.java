@@ -109,11 +109,11 @@ final class TitlePart {
         JutsuRank r = jutsu.rank();
         float k = HudConfig.CALLOUT_SCALE.get().floatValue() * Math.min(1F, Hud.w / 440F + 0.15F);
         float want = (switch (r) {
-            case E, D -> 25F;
-            case C -> 28F;
-            case B -> 32F;
-            case A -> 39F;
-            case S -> 48F;
+            case E, D -> 24F;
+            case C -> 27F;
+            case B -> 30F;
+            case A -> 34F;
+            case S -> 39F;
         }) * k;
         boolean grand = r.ordinal() >= JutsuRank.A.ordinal(), calm = HudConfig.calm();
         // 上の段（系統の列・ボスの体力）を避け、照準の上に収まる高さ
@@ -128,7 +128,7 @@ final class TitlePart {
         int main = Kit.rgb(s.main), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark), 0.45F);
         float drift = calm ? 0F : age * 1.6F;
         ink.alpha(a);
-        float sw = w * 1.18F + size * 2.4F, sh = size * 2.5F;
+        float sw = w * 1.18F + size * 2.4F, sh = size * 2.05F; // 放った術そのものを隠さない高さに収める
         // 墨が飛び、その上に系統色の一刷け
         if (grand) ink.reveal(0F, calm ? 1F : in, 40).center(art.splashWide, cx + drift, cy + size * 0.05F, sw * (0.86F + 0.14F * in), sh * 1.12F, Kit.alpha(dark, 0.86F));
         ink.reveal(0F, calm ? 1F : in, 26).center(art.fat, cx + drift * 0.5F, cy + size * 0.06F, sw * 0.90F, size * (grand ? 1.45F : 1.30F), Kit.alpha(dark, grand ? 0.80F : 0.86F));

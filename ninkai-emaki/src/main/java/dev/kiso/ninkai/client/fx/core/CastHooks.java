@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.fx.core;
 
 import dev.kiso.ninkai.client.core.CastWatch;
 import dev.kiso.ninkai.client.fx.FxRegistry;
+import dev.kiso.ninkai.client.jutsu.ChargeFx;
 import dev.kiso.ninkai.fx.FxPayload;
 import dev.kiso.ninkai.jutsu.CastState;
 import dev.kiso.ninkai.jutsu.HandSign;
@@ -28,7 +29,10 @@ public final class CastHooks implements CastWatch {
     public void phase(LivingEntity who, CastState state, CastState.Phase before, CastState.Phase now, @Nullable Jutsu jutsu, boolean broken) {
         if (jutsu == null || jutsu.signs().isEmpty()) return;
         if (before == CastState.Phase.CHARGE) play("core/charge_orb", who, jutsu, 0);
-        if (now == CastState.Phase.CHARGE) play("core/charge_orb", who, jutsu, ORB_TICKS);
+        if (now == CastState.Phase.CHARGE) {
+            // 専用の溜めを持つ術は自前の演出だけにする
+            if (!ChargeFx.has(jutsu)) play("core/charge_orb", who, jutsu, ORB_TICKS);
+        }
         else if (now == CastState.Phase.RELEASE || now == CastState.Phase.CHANNEL) play("core/cast_release", who, jutsu, Math.min(4, jutsu.rank().ordinal()));
     }
 

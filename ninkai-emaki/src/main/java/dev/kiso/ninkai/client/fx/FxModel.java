@@ -48,12 +48,12 @@ public final class FxModel {
     /** 模型の絵の濃淡を色階段で染める素材。流れ・欠け・光り方はこのあと重ねて指定する */
     public FxStyle skin(FxRamp ramp) {
         ResourceLocation t = body.texture != null ? body.texture : body.model() == null ? body.id() : body.model().texture;
-        return FxStyle.ghost(t).ramp(ramp).glow(0.5F);
+        return FxStyle.ghost(t).ramp(ramp).glow(0.5F).solid(true);
     }
 
     /** 模型本来の絵のまま描く素材（岩・木・陶器・鉄など、固有の色を持つ物） */
     public FxStyle plain() {
-        return FxStyle.texture(body.texture != null ? body.texture : body.model() == null ? body.id() : body.model().texture);
+        return FxStyle.texture(body.texture != null ? body.texture : body.model() == null ? body.id() : body.model().texture).solid(true);
     }
 
     /** d の局所座標（+Z が正面、原点は模型の原点）に描く。@param size 模型の 16px を何ブロックにするか。layers は奥から順に重ねる */

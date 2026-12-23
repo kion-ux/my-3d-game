@@ -1,0 +1,66 @@
+{
+  "suiton.suidan.shot": {
+    "subtitle": "subtitles.ninkai.suiton.suidan.shot",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suidan/shot_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:suiton/suidan/shot_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:suiton/suidan/shot_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "suiton.suidan.splash": {
+    "subtitle": "subtitles.ninkai.suiton.suidan.splash",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suidan/splash_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:suiton/suidan/splash_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:suiton/suidan/splash_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "suiton.suijin.slice": {
+    "subtitle": "subtitles.ninkai.suiton.suijin.slice",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suijin/slice_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:suiton/suijin/slice_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "suiton.suijin.cut": {
+    "subtitle": "subtitles.ninkai.suiton.suijin.cut",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suijin/cut_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:suiton/suijin/cut_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:suiton/suijin/cut_3",
+        "attenuation_distance": 32
+      }
+    ]
+  }
+}

@@ -6,5 +6,7 @@ public final class KatonFx {
 
     public static void init() {
         GurenOhdamaFx.register();
+        HibanaFx.register();
+        ShiranuiFx.register();
     }
 }

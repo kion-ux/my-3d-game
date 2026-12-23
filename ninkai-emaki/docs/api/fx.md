@@ -102,6 +102,28 @@ Vec3 mouth = ryuu.at("mouth");                     // 骨・locator の今の場
 - `flow(タイル, 量)` で流れる模様を重ねる（量 0.4〜0.7）。`erode` で欠けて消える。岩・木・陶器のように固有の色を持つ物は `plain()`。
 - 模型だけで終わらせない。輪郭から出る炎の舌・飛沫・火花・尾を引く帯を重ねて、初めて術に見える。長い胴（龍・大蛇）は頭と尾だけ模型にし、胴は通った跡に沿わせる。
 
+### 長い体は `FxSerpent`（龍・大蛇・百足・巻きつく蔓）
+
+頭の場所を毎フレーム渡すと、胴が通った跡をなめらかにたどり、うねる。背が裏返ったり捻れが跳んだりしない（曲がる時は内へ傾き、宙返りの後はゆっくり起き直る）。すぐ使える組み立て見本が `FxBeasts` にある。
+```java
+FxModel head = new FxModel("jutsu/enja").play("slither");                // 頭は模型。口や目の場所は head.at("mouth")
+FxSerpent hebi = new FxSerpent(9F, 0.45F).girth(FxSerpent.SNAKE)         // 全長と一番太い所の半径。形は DRAGON / SNAKE / EVEN / 自作 Curve
+    .back(FxSerpent.skin("jutsu/enja_se", RAMP).flow("flame", 0.5F).uvB(1.3F, 0.55F).scrollB(0, 0.045F).bloom(0.6F)) // 背。scrollB の v は尾へ流れる向き
+    .belly(FxSerpent.skin("jutsu/enja_hara", RAMP))                      // 腹板
+    .fin(new FxSerpent.Fin(FLAME).height(0.7F).range(0, 0.97F).fray(1F)) // 背の炎。何本でも。angle(±90) で脇、angle(180) で腹
+    .head(head, head.skin(RAMP).flow("flame", 0.5F))                     // 大きさは首の太さに自動で合う
+    .slither(0.7F, 3.8F);                                                // 地を這う（前の胴の跡を通る）。空や水中は swim(振れ幅, 波長, 速さ)
+nodes.add(c.draw(-1, (d, t, age) -> hebi.follow(pos(age), d.time()).dying(gone).draw(d)));
+// JutsuSerpent に付ける時（BodyFx の render）: hebi.follow(e, partial).draw(d);   途中から見えても正しい形で現れる
+```
+- `tail(模型, 倍率, 素材…)` 尾びれ、`attach(模型, 0..1の場所, 角度, 倍率, 素材…)` 脚・翼。模型は原点を胴の芯に置き、胴の半径=6px の約束で作る。
+- `start(場所, 向き)` で最初の向きを決める（地面から真上へ出す時など）。何もしなければ **進んだ分だけ伸びて出てくる**。`visible(長さ)` で自分で決めてもよい。
+- `dying(0→1)` は尾から欠けて消える。`shift(x, y, z)` は体ごと動かす（巻きついた相手が動いた時）。`at(距離)` `radiusAt(距離)` で胴の途中の場所が分かるので、火の粉・泡・灯りをそこから出す。
+- 胴は 24〜88 段×12 枚、ひれ1本は段×3 枚。全長18の龍で頭込み約 2,500 枚。
+- 確かめる: `call dev.kiso.ninkai.client.fx.FxDebug#serpent enja x y z 全長 太さ tick ground|sky|hold own [頭のクリップ]`
+
+`FxModel#skin` と `FxSerpent.skin` の素材は **奥行きを書く**（`solid(true)`）。角や牙や翼が、並べ替えの乱れなしに正しく重なる。向こう側を透かしたい時（幽霊・薄い影）は `solid(false)`。
+
 ---
 
 ## 5. 粒子 `c.emit(絵の名 または FxStyle)`

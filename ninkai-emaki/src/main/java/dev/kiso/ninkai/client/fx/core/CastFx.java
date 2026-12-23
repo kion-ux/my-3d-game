@@ -185,7 +185,7 @@ final class CastFx {
     /** 術が放たれた瞬間。params=[術の格 0..4] */
     private static void release(FxContext c) {
         Entity e = c.entity();
-        float tier = Mth.clamp(c.param(0, 1), 0, 4), s = c.scale * (0.8F + 0.18F * tier);
+        float tier = Mth.clamp(c.param(0, 1), 0, 4), s = c.scale * (0.45F + tier * (0.18F + 0.02F * tier)); // 等級でE 0.45 … A・S 1.5。小技は控えめに
         FxRamp ramp = c.ramp(FxRamp.SPARK);
         FxAnchor palms = c.bone("palms");
         FxPose p = new FxPose();

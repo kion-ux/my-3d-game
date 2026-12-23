@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class FxStyle {
     static final int SPRITE = 0, COLOR = 1, SHAPE = 2, TILE = 3, EXT = 4, GHOST = 5, STRIP = 6;
-    static final int F_PIXEL = 16, F_REFRACT = 32, F_FRONT = 64;
+    static final int F_PIXEL = 16, F_REFRACT = 32, F_FRONT = 64, F_SOLID = 128;
 
     int mode = SPRITE;
     FxSprite sprite;
@@ -32,7 +32,7 @@ public final class FxStyle {
     FxRamp ramp = FxRamp.GREY;
     int tint = 0xFFFFFF;
     float alpha = 1, heat = 1, glow = 0.5F, erode, warp, calm, soft = 0.35F, bloom = 0.5F, fresPow = 0.3F, fresAmt, lit, edgeU, edgeV, edgeSoft = 0.35F, bias, frame = -1;
-    boolean refract, front, blend = true;
+    boolean refract, front, solid, blend = true;
 
     private FxStyle() {}
 
@@ -186,7 +186,7 @@ public final class FxStyle {
         s.tileA = tileA; s.tileB = tileB; s.au = au; s.av = av; s.asu = asu; s.asv = asv; s.bu = bu; s.bv = bv; s.bsu = bsu; s.bsv = bsv;
         s.texture = texture; s.ru0 = ru0; s.rv0 = rv0; s.ru1 = ru1; s.rv1 = rv1; s.ramp = ramp; s.tint = tint; s.alpha = alpha; s.heat = heat;
         s.glow = glow; s.erode = erode; s.warp = warp; s.calm = calm; s.soft = soft; s.bloom = bloom; s.fresPow = fresPow; s.fresAmt = fresAmt; s.lit = lit;
-        s.edgeU = edgeU; s.edgeV = edgeV; s.edgeSoft = edgeSoft; s.bias = bias; s.frame = frame; s.refract = refract; s.front = front; s.blend = blend;
+        s.edgeU = edgeU; s.edgeV = edgeV; s.edgeSoft = edgeSoft; s.bias = bias; s.frame = frame; s.refract = refract; s.front = front; s.solid = solid; s.blend = blend;
         return s;
     }
 
@@ -237,6 +237,8 @@ public final class FxStyle {
     public FxStyle refract() { refract = true; return this; }
     /** 目の前でも消さない（手元の玉など） */
     public FxStyle front() { front = true; return this; }
+    /** 自分の向こう側を隠す（奥行きを書く）。角や牙が頭に正しく重なる。{@link FxModel#skin} と {@link FxSerpent} の胴は初めから入っている */
+    public FxStyle solid(boolean v) { solid = v; return this; }
     /** 重なり順の補正（ブロック）。正で手前 */
     public FxStyle bias(float v) { bias = v; return this; }
 

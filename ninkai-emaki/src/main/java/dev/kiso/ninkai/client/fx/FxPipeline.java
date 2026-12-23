@@ -145,12 +145,16 @@ final class FxPipeline {
             GlStateManager._disableCull();
             s.use();
             common(s, viewProj);
-            s.set("LightCount", d.lightCount).setArray4("LightPos", d.lightPos).setArray4("LightCol", d.lightCol)
+            s.set("DepthOnly", 0F).set("LightCount", d.lightCount).setArray4("LightPos", d.lightPos).setArray4("LightCol", d.lightCol)
                 .set("ViewRight", d.right.x, d.right.y, d.right.z, d.time() / 20F).set("ViewUp", d.up.x, d.up.y, d.up.z)
                 .set("NearFade", d.hand ? 0.001F : 0.9F);
             d.quads.draw(id -> {
                 GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 6);
                 GlStateManager._bindTexture(id);
+            }, on -> {
+                GlStateManager._colorMask(!on, !on, !on, !on);
+                GlStateManager._depthMask(on);
+                s.set("DepthOnly", on ? 1F : 0F);
             });
             draws += d.quads.lastDraws;
             if (bloom) bloom(main);
@@ -203,7 +207,7 @@ final class FxPipeline {
         distort.use();
         common(distort, viewProj);
         distort.set("ScreenSize", warpW, warpH).set("LightCount", 0);
-        d.warps.draw(id -> { });
+        d.warps.draw(id -> { }, null);
         copy(main, GL11C.GL_COLOR_BUFFER_BIT);
         main.bindWrite(true);
         GlStateManager._disableBlend();

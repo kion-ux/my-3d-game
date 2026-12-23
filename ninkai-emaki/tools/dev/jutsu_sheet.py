@@ -7,7 +7,7 @@
 溜め・持続の術は押し続けて --hold tick 後に離す。切替の術は最後にもう一度押して切る。術装は 左クリック3回 → F → 解除。
   --follow 20      発動の20tick後に追撃を出す
   --cam "x y z tx ty tz"  三人称カメラ。術者は (0,0,0) から +X を向く。y は地面からの高さ
-  --mobs 0         的を置かない        --keep  動画(mkv, 20fps)を残す        --size 960x540
+  --mobs 0         的を置かない        --keep  動画(mkv, 20fps)を残す（全コマ描くので数倍遅い）        --size 960x540
 """
 import argparse
 import json
@@ -43,6 +43,18 @@ def closeup(o, j, w, h):
     return tuple(round(v) for v in (x0, y0, x0 + cw, y0 + ch))
 
 
+def cells(o, v, lead, total):
+    """一覧に並べるコマの番号。(寄り, 全体)"""
+    n = (16 if v == 'tp' else 8) if len(o.views) > 1 else 24
+    close = [min(total - 1, max(0, lead + x)) for x in (-5, 0, 3, 8)] if v == 'tp' else []  # 1段目は寄り
+    a, m = (lead + 1, n - 4) if v == 'tp' else (max(0, lead - 6), n)
+    # 出だしは細かく、名残は粗く
+    k = np.unique(np.round(a + (total - 1 - a) * np.linspace(0, 1, m) ** 1.45).astype(int))
+    while len(k) < m:
+        k = np.unique(np.append(k, k[-1] - (m - len(k)) * 2 - 1))
+    return close, [int(x) for x in k[:m]]
+
+
 def script(o, jobs):
     L = ['world flat gamemode=creative mobs=false', 'cmd gamerule doDaylightCycle false', 'cmd gamerule doWeatherCycle false', 'cmd gamerule doMobSpawning false', 'cmd gamerule doMobLoot false',
          f'cmd time set {o.time}', 'cmd ninkai learn all', 'cmd ninkai level 60', 'call dev.kiso.ninkai.dev.hud.HudDebug#set extra.notices false', f'cmd tp @s 0.5 {G} 0.5 -90 3', 'ready 200', 'key tap key.ninkai.mode']
@@ -59,7 +71,9 @@ def script(o, jobs):
             else:
                 q = view(o, j)
                 L += ['view back', 'hud off', 'look -90 3', f'cam look {q[0]} {G + q[1]} {q[2]} {q[3]} {G + q[4]} {q[5]}']
-            L += ['wait 12', f'film start {j["file"]}.{v} 20', 'wait 1', D + 'press ' + j['id']]
+            L.append('fast 12')
+            head = len(L)
+            L += ['', 'wait 1', D + 'press ' + j['id']]
             n, t = j['lead'], j['type']
             if t in ('CHARGE', 'CHANNEL'):
                 L += [f'wait {n + o.hold}', D + 'release']
@@ -76,7 +90,10 @@ def script(o, jobs):
                 L += [f'wait {max(10, rest - 20)}', D + 'press ' + j['id'], 'wait 2', D + 'release', 'wait 18']
             else:
                 L += [f'wait {max(10, rest)}']
-            L += ['film stop', D + 'cancel', 'wait 30']
+            total = sum(int(x[5:]) for x in L[head:] if x.startswith('wait '))
+            close, wide = j[v] = cells(o, v, j['lead'], total)
+            L[head] = f'film start {j["file"]}.{v} 20' + ('' if o.keep else ' 14 ' + ','.join(map(str, sorted({*close, *wide}))))
+            L += ['film stop', D + 'cancel', 'fast 30']
     return '\n'.join(L + ['quit']) + '\n'
 
 
@@ -94,26 +111,16 @@ def sheet(o, j, out):
             print('撮れていない:', p)
             continue
         f = frames(p, w, h)
-        n = (16 if v == 'tp' else 8) if len(o.views) > 1 else 24
-        a = max(0, j['lead'] - 6)
-        # 出だしは細かく、名残は粗く
-        k = np.unique(np.round(a + (len(f) - 1 - a) * np.linspace(0, 1, n) ** 1.45).astype(int))
-        while len(k) < n:
-            k = np.unique(np.append(k, k[-1] - (n - len(k)) * 2 - 1))
-        cells = []
-        close = []
-        if v == 'tp':  # 1段目は寄り
-            close = [min(len(f) - 1, max(0, j['lead'] + x)) for x in (-5, 0, 3, 8)]
-            k = np.unique(np.round(j['lead'] + 1 + (len(f) - 2 - j['lead']) * np.linspace(0, 1, n - 4) ** 1.45).astype(int))
-            while len(k) < n - 4:
-                k = np.unique(np.append(k, k[-1] - (n - 4 - len(k)) * 2 - 1))
+        close, wide = j[v]
+        at = {x: x for x in range(len(f))} if o.keep else {x: q for q, x in enumerate(sorted({*close, *wide}))}
         box = closeup(o, j, w, h)
-        for q, i in enumerate(close + list(k[:n - len(close)])):
-            im = Image.fromarray(f[i])
+        pics = []
+        for q, i in enumerate(close + wide):
+            im = Image.fromarray(f[min(at[i], len(f) - 1)])
             im = im.crop(box).resize((480, 270), Image.BICUBIC) if q < len(close) else im.resize((480, 270), Image.BOX if w % 480 == 0 else Image.LANCZOS)
             ImageDraw.Draw(im).text((6, 4), f'{v} {i - j["lead"]:+d}', fill='white', stroke_width=2, stroke_fill='black')
-            cells.append(np.asarray(im))
-        rows += [np.concatenate(cells[q:q + 4], 1) for q in range(0, n, 4)]
+            pics.append(np.asarray(im))
+        rows += [np.concatenate(pics[q:q + 4], 1) for q in range(0, len(pics) // 4 * 4, 4)]
         if not o.keep:
             os.remove(p)
     if rows:

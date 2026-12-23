@@ -256,8 +256,11 @@ public final class MoveEngine {
         return p.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(p);
     }
 
+    /** 術が体の移動を引き受けている間 true（波乗りなど）。その間この機動はすべて休む */
+    public static java.util.function.Predicate<LocalPlayer> carried = p -> false;
+
     static boolean eligible(LocalPlayer p) {
-        return NinjaStatus.of(p).ninjaMode && p.isAlive() && !p.getAbilities().flying && !p.isPassenger() && !p.isFallFlying() && !p.isSpectator()
+        return !carried.test(p) && NinjaStatus.of(p).ninjaMode && p.isAlive() && !p.getAbilities().flying && !p.isPassenger() && !p.isFallFlying() && !p.isSpectator()
             && !p.isSleeping() && !p.isAutoSpinAttack() && !p.hasEffect(MobEffects.LEVITATION) && !p.noPhysics;
     }
 

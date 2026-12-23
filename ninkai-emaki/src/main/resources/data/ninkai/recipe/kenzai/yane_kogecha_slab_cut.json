@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:yane/kogecha"
+ },
+ "result": {
+  "id": "ninkai:yane_kogecha_slab",
+  "count": 2
+ }
+}

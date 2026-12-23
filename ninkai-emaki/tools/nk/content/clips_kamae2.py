@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from .clips_cast import cast
+from .clips_cast import cast, low_holds
 from .clips_kamae import BASE, END, finish, fp, off
 from .poses import *
 
@@ -705,4 +705,4 @@ ALL = [cast_summon, cast_fist, cast_grip, cast_eye_hold, cast_eye, cast_scroll, 
 
 
 def clips():
-    return {c.path: c for c in (f() for f in ALL)}
+    return low_holds({c.path: c for c in (f() for f in ALL)})

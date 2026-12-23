@@ -5,7 +5,7 @@
 腕の向きは aim_r/_l（モデル座標の向き）、顔は look（モデル座標の角度）で書くので、体は思い切り捻ってよい。
 """
 from ..anim import Clip
-from .clips_cast import cast
+from .clips_cast import cast, low_holds
 from .poses import *
 
 # 腕と顔をモデル座標で書く時の土台。最後のキーに END を使うと、腕も顔も構えへ戻る
@@ -37,20 +37,20 @@ def finish(c, settle=1.4, **k):
 # ================================================================ 吐く・撃つ
 
 def cast_breath():
-    """短く鋭く吐く。右手を口の横へ添え、左腕を後ろへ払って顔から突っ込む。"""
+    """短く鋭く吐く。胸を大きく反らして吸い込み、右手を口元に添えたまま顔と胸を前へ突き出す。左手は腰へ。"""
     c = cast('cast_breath', 18, fade=(.5, 5))
-    c.key(0, BASE, hips=(6, -14, 0), hips_pos=(0, -2.0, 1.6), torso=(6, -8, 0), chest=(12, -12, 0), look=(14, 0, 0), foot_r=(3.4, 0, 4.6, 0, 34), foot_l=(-2.6, 0, -3.0, 0, 6),
-          aim_r=(-.42, .30, -1), forearm_r=(34, 0, 0), elbow_r=30, aim_l=(-.35, -.55, -.75), forearm_l=(70, 0, 0))
-    c.set(1.2, 'out_quad', hips_pos=(0, -2.2, 2.1), chest=(17, -14, 0), torso=(9, -8, 0), look=(19, 0, 0))
-    c.key(2.6, BASE, hips=(-16, 14, 0), hips_pos=(-.3, -5.0, -4.0), torso=(-14, 10, 0), chest=(-20, 16, 4), look=(-3, 0, -5), foot_r=(3.4, 0, 7.4, -30, 26), foot_l=(-2.8, 0, -8.2, 0, 2),
-          aim_r=(-.30, .22, -1), forearm_r=(40, 0, 0), elbow_r=40, aim_l=(-.62, -.12, .9), forearm_l=(14, 0, 0), ease='out_expo')
-    c.hold(2.6, 8, dict(chest=(-2, 2, 0), hips_pos=(0, .2, -.5), aim_l=(0, .10, .05), aim_r=(.06, -.04, 0)))
+    c.key(0, BASE, hips=(4, -10, 0), hips_pos=(0, -1.6, 1.4), torso=(8, -6, 0), chest=(14, -10, 0), look=(16, 0, 0), foot_r=(3.4, 0, 4.6, 0, 34), foot_l=(-2.6, 0, -3.0, 0, 6),
+          aim_r=(-.30, .10, -1), forearm_r=(104, 0, 0), elbow_r=40, aim_l=(-.80, -1, .10), forearm_l=(70, 0, 0), elbow_l=-30)
+    c.set(1.4, 'out_quad', hips=(10, -14, 0), hips_pos=(0, -1.0, 2.6), torso=(14, -8, 0), chest=(26, -14, 0), look=(30, 0, 0), aim_r=(.10, .16, -1), aim_l=(-.95, -.70, .60), forearm_l=(84, 0, 0))
+    c.key(2.6, BASE, hips=(-20, 8, 0), hips_pos=(-.2, -4.4, -2.2), torso=(-18, 4, 0), chest=(-22, 10, 0), look=(2, 0, -4), foot_r=(3.4, 0, 7.0, -30, 26), foot_l=(-2.8, 0, -8.0, 0, 2), knee_l=10,
+          aim_r=(-.52, .50, -1), forearm_r=(108, 0, 0), elbow_r=46, aim_l=(-.62, -1, .62), forearm_l=(84, 0, 0), elbow_l=-46, ease='out_expo')
+    c.hold(2.6, 8, dict(chest=(-3, 1, 0), hips_pos=(0, .2, -.5), look=(-2, 0, 0)))
     c.key(18, END, ease='inout_sine')
-    c.tremble(.6, 2.5, 8, bones=('chest', 'arm_r'))
+    c.tremble(.7, 2.5, 8, bones=('chest', 'head'))
     finish(c)
-    fp(c, 'r', (0, (6.4, -5.8, -9.6), (11, -12.5, -3), -10), (1.2, (6.2, -5.6, -9.0), (11, -12.4, -2.6), -14, 'out_quad'), (2.6, (6.4, -6.0, -11.2), (11.6, -12.6, -4), 30, 'out_expo'), (8, (6.8, -6.4, -11), (11.8, -13, -4), 34, 'out_sine'), off(17))
-    fp(c, 'l', (0, (5.6, -7.2, -10), (9.8, -13.5, -3.4), 40), (2.4, (10.5, -11, -7), (14, -17, -1), 60, 'out_expo'), off(17))
-    c.cam(rot=[[0, 1.2, 0, 0], [1.2, 1.8, 0, 0, 'out_quad'], [2.6, -2.2, .6, -.5, 'out_expo'], [8, .2, 0, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
+    fp(c, 'r', (0, (4.6, -5.6, -8.4), (10.6, -11, -3.6), 20), (1.4, (5.4, -5.4, -8.2), (11, -10.8, -3.2), 14, 'out_quad'), (2.6, (4.4, -6.2, -8.6), (11, -9.8, -5.0), 40, 'out_expo'), (8, (4.7, -6.5, -8.5), (11.2, -10.2, -4.9), 42, 'out_sine'), off(17))
+    fp(c, 'l', (0, (8.4, -9.0, -9), (12, -14.6, -2.4), 40), (2.4, *off(0)[1:4], 'out_quad'), off(17))
+    c.cam(rot=[[0, 1.2, 0, 0], [1.4, 3.4, 0, 0, 'out_quad'], [2.6, -2.8, .4, -.5, 'out_expo'], [8, .2, 0, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
     return c
 
 
@@ -414,4 +414,4 @@ ALL = [cast_breath, cast_point, cast_double_palm_hold, cast_double_palm, cast_th
 
 
 def clips():
-    return {c.path: c for c in (f() for f in ALL)}
+    return low_holds({c.path: c for c in (f() for f in ALL)})

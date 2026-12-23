@@ -104,3 +104,62 @@ def _(k):
     wave = tvf(noise(s, 2130, .6), 200, 700 + 2400 * np.exp(-t / .25), slope=18, res=6) * env(s, (0, 0), (.04, 1), (.35, .6), (s, 0), curve=1.8) * 1.5
     rain = bubbles(s, np.interp(t, [0, .15, .5, s], [30, 130, 70, 5]), 2131, 500, 2600, (.006, .026)) * .85
     return drive(slap(s, 2133, 1.8) * 1.3 + boom + wave + rain, 1.8)
+
+
+# ---------------------------------------------------------------- 霧隠れ
+
+@sound('suiton.kirigakushi.cast', ja='霧が湧きわたる', en='Mist wells up', dist=40)
+def _(k):
+    s = 2.4
+    t = T(s)
+    breath = tvf(noise(s, 2200, .55), 260 + 500 * np.exp(-t / .5), 900 + 3200 * np.exp(-t / .45), slope=16, res=5) * env(s, (0, 0), (.10, 1), (.55, .62), (s, 0), curve=1.7) * 1.6
+    chime = sum(sine(np.full(n(s), f)) * hit(s, .004, d) * a for f, d, a in ((587, .7, .34), (881, .5, .20), (1318, .35, .11)))  # 水琴窟の一滴
+    drip = bubbles(s, np.interp(t, [0, .2, .9, s], [22, 40, 10, 2]), 2203, 500, 1600, (.01, .04)) * .5
+    return drive(breath + chime + drip, 1.5)
+
+
+@sound('suiton.kirigakushi.loop', ja='霧がたなびく', en='Mist drifts', loop=True, dist=26, vol=.8)
+def _(k):
+    s = 6.0
+    t = T(s)
+    air = tvf(noise(s, 2210, .6), 260 + 60 * np.sin(2 * np.pi * t / 3), 900 + 320 * np.sin(2 * np.pi * t / 2.3), slope=20, res=6) * wobble(s, 2.2, .55, 2211)
+    drip = bubbles(s, 2.2, 2212, 700, 1700, (.02, .05)) * .7
+    return loop(drive(air + drip, 1.15), .7)
+
+
+@sound('suiton.kirigakushi.ambush', ja='霧の中から斬りつける', en='Strike from the mist', dist=30)
+def _(k):
+    s = .8
+    t = T(s)
+    cut = tvf(noise(s, 2220, .2), 900 + 3000 * np.exp(-t / .05), 2200 + 6000 * np.exp(-t / .07), slope=20, res=5) * hit(s, .003, .09) * 1.4
+    body = sine(glide(s, 520, 190, .05)) * hit(s, .002, .07) * .9
+    return drive(cut + body + slap(s, 2222, .9) * .7, 1.8)
+
+
+# ---------------------------------------------------------------- 波乗り
+
+@sound('suiton.naminori.rise', ja='波が足元から持ち上がる', en='Wave rises underfoot', dist=40)
+def _(k):
+    s = 1.5
+    t = T(s)
+    c = 240 + 1300 * np.clip(t / .5, 0, 1) ** 1.4
+    up = tvf(noise(s, 2300, .6), c * .5, c * 2.0, slope=18, res=7) * env(s, (0, 0), (.06, .5), (.45, 1), (.8, .5), (s, 0), curve=1.4) * 1.6
+    crest = bp(noise(s, 2301), 1400, 4500) * env(s, (0, 0), (.35, .1), (.55, .7), (s, 0), curve=1.8) * .6
+    return drive(up + crest + slap(s, 2303, 1.4) * .9 + bubbles(s, 60, 2304, 350, 1500) * .5, 1.6)
+
+
+@sound('suiton.naminori.loop', ja='波が走る', en='Wave rushes', loop=True, dist=34)
+def _(k):
+    s = 4.4
+    t = T(s)
+    roll = tvf(noise(s, 2310, .75), 200, 760 + 160 * np.sin(2 * np.pi * t / 1.1), slope=18, res=7) * wobble(s, 4, .35, 2311) * 1.3
+    foam = bp(noise(s, 2312, .1), 1500, 4600) * wobble(s, 17, .5, 2313) * .42
+    return loop(drive(roll + foam + bubbles(s, 30, 2314, 400, 1500) * .5, 1.4), .5)
+
+
+@sound('suiton.naminori.fall', ja='波が崩れる', en='Wave breaks', dist=38)
+def _(k):
+    s = 1.8
+    t = T(s)
+    crash = tvf(noise(s, 2320, .6), 230, 900 + 2600 * np.exp(-t / .22), slope=18, res=6) * env(s, (0, 0), (.05, 1), (.4, .5), (s, 0), curve=1.8) * 1.5
+    return drive(slap(s, 2322, 1.3) + crash + bubbles(s, np.interp(t, [0, .3, s], [70, 60, 4]), 2323, 450, 2200, (.008, .03)) * .7, 1.6)

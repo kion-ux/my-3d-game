@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "minecraft:amethyst_shard"
+  },
+  {
+   "item": "ninkai:sumi"
+  }
+ ],
+ "result": {
+  "id": "ninkai:kannoushi",
+  "count": 1
+ }
+}

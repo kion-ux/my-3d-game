@@ -533,3 +533,47 @@ def snout(z0, k, y0=0.0, grow=1.0):
         q[..., 1] = y0 + (q[..., 1] - y0) / g(q[..., 2])
         return q
     return f, inv
+
+
+# ---- 水かきのひれ・水の塗り ------------------------------------------------------
+@layer
+def webfin_mat(c, rays=6, root=.40, tip=.70, web=-.10, line=.20, spots_=0):
+    """水かきのひれの塗り。縦=付け根→縁。rays 本の筋は明るく、膜は薄暗く、縁に白波"""
+    t = c.V
+    c.base(GREY, .5)
+    c.tone[:] = root + (tip - root) * t ** 1.2
+    k = (c.U * (rays - 1))
+    d = np.abs(k - np.round(k))
+    c.tone += np.where(d < .16, line, np.where(d < .30, line * .1, web))
+    c.tone += np.where((t * 6 + np.sin(c.U * 9 + c.seed) * .5) % 1 < .16, -.07, 0) * (d >= .16)
+    c.tone[(t > .90)] += .16
+    c.edge, c.ao = 0, .4
+
+
+def webfin(b, roots, tips, mat, sag=.16, bow=(0, 0, 0), rows=5, **k):
+    """筋の間に膜を張ったひれ。roots[i]→tips[i] が筋。sag=膜の縁の引っ込み、bow=中ほどのふくらみ（ひるがえり）"""
+    roots, tips = np.array(roots, float), np.array(tips, float)
+    n = len(roots)
+    cols = []
+    for i in range(n * 2 - 1):
+        if i % 2 == 0:
+            a, e, f = roots[i // 2], tips[i // 2], 0
+        else:
+            a, e, f = (roots[i // 2] + roots[i // 2 + 1]) / 2, (tips[i // 2] + tips[i // 2 + 1]) / 2, sag
+        cols.append([a + (e - a) * (t * (1 - f)) + V(bow) * math.sin(t * math.pi * .8) * (1 if i % 2 == 0 else .55) for t in np.linspace(0, 1, rows)])
+    g = np.array(cols).transpose(1, 0, 2)
+    k.setdefault('smooth', False)
+    k.setdefault('occlude', False)
+    k.setdefault('two_sided', True)
+    return b.surface(g, mat(n) if not hasattr(mat, 'fns') and callable(mat) else mat, **k)
+
+
+@layer
+def current(c, n=5, amp=.10, freq=.22, width=.22, axis=2):
+    """体に沿って流れる水筋。明るい線と、その下の淡い影。滑らかな体の彫り"""
+    z = c.P[..., axis]
+    q = c.V if c.h > c.w else c.U
+    s = np.arctan2(c.P[..., 0], c.P[..., 1]) * n / math.pi + np.sin(z * freq + c.seed) * .55 + np.sin(z * freq * 2.3 + 1) * .18
+    f = s - np.floor(s)
+    on = noise(np.stack([np.floor(s) * 3.1, z * .13, z * 0], -1), 1, c.seed) > .42
+    c.tone += np.where((f < width) & on, amp * 1.5, 0) + np.where((f > 1 - width * 1.3) & on, -amp, 0)

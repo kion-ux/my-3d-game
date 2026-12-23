@@ -116,11 +116,13 @@ FxSerpent hebi = new FxSerpent(9F, 0.45F).girth(FxSerpent.SNAKE)         // 全�
 nodes.add(c.draw(-1, (d, t, age) -> hebi.follow(pos(age), d.time()).dying(gone).draw(d)));
 // JutsuSerpent に付ける時（BodyFx の render）: hebi.follow(e, partial).draw(d);   途中から見えても正しい形で現れる
 ```
-- `tail(模型, 倍率, 素材…)` 尾びれ、`attach(模型, 0..1の場所, 角度, 倍率, 素材…)` 脚・翼。模型は原点を胴の芯に置き、胴の半径=6px の約束で作る。
+- `tail(模型, 倍率, 素材…)` 尾びれ、`attach(模型, 0..1の場所, 角度, 倍率, 素材…)` 脚・翼（龍の前脚 `jutsu/enryuu_ashi` `jutsu/suiryuu_ashi` は左右一対、clip `drift` / `grab`）。模型は原点を胴の芯に置き、胴の半径=6px の約束で作る。
 - `start(場所, 向き)` で最初の向きを決める（地面から真上へ出す時など）。何もしなければ **進んだ分だけ伸びて出てくる**。`visible(長さ)` で自分で決めてもよい。
+- `rear(0..1, 首の長さ)` 鎌首をもたげる（首の長さは太さの9倍ほど）。頭は渡した場所の**真上**へ上がる。顔を前へ向けるのは頭のクリップ（炎蛇なら `kamakubi` 口を閉じて睨む / `ikaku` 大口で脅す）。頭巾の内側の眼の紋が正面に見える。
 - `dying(0→1)` は尾から欠けて消える。`shift(x, y, z)` は体ごと動かす（巻きついた相手が動いた時）。`at(距離)` `radiusAt(距離)` で胴の途中の場所が分かるので、火の粉・泡・灯りをそこから出す。
-- 胴は 24〜88 段×12 枚、ひれ1本は段×3 枚。全長18の龍で頭込み約 2,500 枚。
-- 確かめる: `call dev.kiso.ninkai.client.fx.FxDebug#serpent enja x y z 全長 太さ tick ground|sky|hold own [頭のクリップ]`
+- 重さの目安（面の数）: 胴は 24〜88 段×12、ひれ1本は段×3。頭つきで炎蛇 約 2,600、四本脚の水龍 約 6,200。同時に何頭も出す術では脚を外す・頭だけにするなどで減らす。
+- 組み立て済み: `FxBeasts.enja` / `enryuu` / `suiryuu`（頭, 全長, 太さ, 色階段）
+- 確かめる: `call dev.kiso.ninkai.client.fx.FxDebug#serpent enja|enryuu|suiryuu x y z 全長 太さ tick ground|rear|sky|hold own [頭のクリップ]`
 
 `FxModel#skin` と `FxSerpent.skin` の素材は **奥行きを書く**（`solid(true)`）。角や牙や翼が、並べ替えの乱れなしに正しく重なる。向こう側を透かしたい時（幽霊・薄い影）は `solid(false)`。
 

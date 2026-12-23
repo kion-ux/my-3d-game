@@ -1,0 +1,23 @@
+{
+ "replace": false,
+ "entries": [
+  "ninkai:satetsu",
+  "ninkai:satetsu_gravel",
+  "ninkai:kohaku",
+  "ninkai:youkai",
+  "ninkai:chest_katon",
+  "ninkai:chest_futon_saton",
+  "ninkai:chest_raiton",
+  "ninkai:chest_doton",
+  "ninkai:chest_suiton",
+  "ninkai:chest_kuchiyose",
+  "ninkai:chest_mokuton",
+  "ninkai:chest_taijutsu",
+  "ninkai:chest_eiton",
+  "ninkai:chest_hyoton",
+  "ninkai:chest_fuuin",
+  "ninkai:chest_yoton",
+  "ninkai:chest_ninpo",
+  "ninkai:chest_common"
+ ]
+}

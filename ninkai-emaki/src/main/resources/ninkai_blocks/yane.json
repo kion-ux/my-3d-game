@@ -1,0 +1,361 @@
+{
+ "blocks": {
+  "yane_sumi": {
+   "kind": "roof",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_sumi_noki": {
+   "kind": "roof",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_sumi_yuru": {
+   "kind": "roof_low",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_sumi_yuru_noki": {
+   "kind": "roof_low",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_sumi_mune": {
+   "kind": "mune",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_sumi_oni": {
+   "kind": "oni",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_sumi_slab": {
+   "kind": "slab",
+   "map": "black",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu": {
+   "kind": "roof",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu_noki": {
+   "kind": "roof",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu_yuru": {
+   "kind": "roof_low",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu_yuru_noki": {
+   "kind": "roof_low",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu_mune": {
+   "kind": "mune",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu_oni": {
+   "kind": "oni",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_shu_slab": {
+   "kind": "slab",
+   "map": "red",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori": {
+   "kind": "roof",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori_noki": {
+   "kind": "roof",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori_yuru": {
+   "kind": "roof_low",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori_yuru_noki": {
+   "kind": "roof_low",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori_mune": {
+   "kind": "mune",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori_oni": {
+   "kind": "oni",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_aomidori_slab": {
+   "kind": "slab",
+   "map": "teal",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha": {
+   "kind": "roof",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha_noki": {
+   "kind": "roof",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha_yuru": {
+   "kind": "roof_low",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha_yuru_noki": {
+   "kind": "roof_low",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha_mune": {
+   "kind": "mune",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha_oni": {
+   "kind": "oni",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_kogecha_slab": {
+   "kind": "slab",
+   "map": "brown",
+   "body": "kawara",
+   "sound": "tile",
+   "hardness": 1.4,
+   "needs_tool": true
+  },
+  "yane_rokushou": {
+   "kind": "roof",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_rokushou_noki": {
+   "kind": "roof",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_rokushou_yuru": {
+   "kind": "roof_low",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_rokushou_yuru_noki": {
+   "kind": "roof_low",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_rokushou_mune": {
+   "kind": "mune",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_rokushou_oni": {
+   "kind": "oni",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_rokushou_slab": {
+   "kind": "slab",
+   "map": "copper",
+   "body": "douban",
+   "sound": "copper",
+   "hardness": 2,
+   "needs_tool": true
+  },
+  "yane_wara": {
+   "kind": "roof",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_wara_noki": {
+   "kind": "roof",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_wara_yuru": {
+   "kind": "roof_low",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_wara_yuru_noki": {
+   "kind": "roof_low",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_wara_mune": {
+   "kind": "mune",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_wara_oni": {
+   "kind": "oni",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_wara_slab": {
+   "kind": "slab",
+   "map": "yellow",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  }
+ }
+}

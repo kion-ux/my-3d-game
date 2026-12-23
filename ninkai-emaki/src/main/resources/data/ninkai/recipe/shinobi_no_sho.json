@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "ninkai:aizome"
+  },
+  {
+   "item": "ninkai:kinuito"
+  }
+ ],
+ "result": {
+  "id": "ninkai:shinobi_no_sho",
+  "count": 1
+ }
+}

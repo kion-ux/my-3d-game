@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "tag": "minecraft:small_flowers"
+  },
+  {
+   "item": "minecraft:fermented_spider_eye"
+  },
+  {
+   "item": "minecraft:sugar"
+  },
+  {
+   "item": "ninkai:kinuito"
+  }
+ ],
+ "result": {
+  "id": "ninkai:kitsukegusuri",
+  "count": 1
+ }
+}

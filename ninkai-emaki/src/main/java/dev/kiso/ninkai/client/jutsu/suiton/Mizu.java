@@ -65,8 +65,18 @@ final class Mizu {
 
     /** 地面に広がる波紋 */
     static void ripple(FxContext c, Vec3 at, float size, int delay, int life) {
-        FxStyle s = FxStyle.sprite("water_ripple").ramp(SHIZUKU).glow(0.05F).bloom(0).lit(0.4F).alpha(0.85F);
-        c.draw(delay, life, (d, t, age) -> d.decal(s.frameAt(t), at, size, 0, 0.7F));
+        if (size < 1.6F) {
+            FxStyle s = FxStyle.sprite("water_ripple").ramp(SHIZUKU).glow(0.05F).bloom(0).lit(0.4F).alpha(0.85F);
+            c.draw(delay, life, (d, t, age) -> d.decal(s.frameAt(t), at, size, 0, 0.7F));
+            return;
+        }
+        // 大きな輪は泡の爪で描く。地面の起伏に沿って走り、ちぎれて消える
+        dev.kiso.ninkai.client.fx.FxGround g = dev.kiso.ninkai.client.fx.FxGround.around(c.level, at, size * 0.6F + 1);
+        FxStyle s = claws(Math.max(2, Math.round(size * 1.1F)), 0.006F).lit(0.4F);
+        c.draw(delay, life, (d, t, age) -> {
+            float r = size * 0.52F * CoreCurve.out((age + 1.5F) / (life * 0.9F));
+            d.groundRing(s.erode(CoreCurve.smooth((t - 0.15F) / 0.85F)), at, r * 0.92F - 0.04F, r + 0.16F + 0.05F * size * (1 - t), 0.05F, g);
+        });
     }
 
     /**

@@ -164,5 +164,26 @@ def cast_sky_receive():
 ALL = [cast_breath_big_hold, cast_breath_big, cast_palm_hold, cast_palm, cast_spin, cast_ground, cast_sky_receive_hold, cast_sky_receive]
 
 
+# 溜め・維持の輪は何秒も続くので、一人称の腕を画面の下1/4（掲げた腕は画面の端）まで退かせる。
+# 名前: (右dx, 右dy, 左dx, 左dy) px。dx は外へ、dy は上へ。放つクリップの出だし(t=0)にも同じだけ効かせて繋ぐ
+LOW = dict(cast_breath_big=(0, -2.8, 0, -2.8), cast_palm=(0, -2.4, 0, -4.8), cast_sky_receive=(6.6, 0, 6.6, 0), cast_ground=(0, -1.2, 0, -1.2),
+           cast_clap=(1.6, -2.8, 1.6, -2.8), cast_double_palm=(0, -3.2, 0, -1.2), cast_throw=(0, -4.8, 0, -2.8), cast_sky=(0, 0, 4.4, 1.0), cast_dive=(0, -2.8, 0, -2.8),
+           cast_embrace=(4.6, .8, 0, -1.6), cast_eye=(0, 0, 0, -3.2), cast_heal=(0, -1.6, 0, -2.8), cast_lift=(3.8, 1.4, 3.8, 1.4), cast_meditate=(0, -.4, 0, -.4), cast_orb=(0, 0, 0, -4.0),
+           cast_orb_raise=(4.0, 1.4, 0, -1.2), cast_slash_big=(0, -2.0, 0, 0), tai_hyakuretsu=(0, -3.2, 0, -3.2), tai_senkai=(0, -2.4, 0, -2.8), tai_tetsuzan=(0, 0, 0, -.4))
+
+
+def low_holds(out):
+    for name, d in LOW.items():
+        for full in (True, False):
+            c = out.get('player/' + name + ('_hold' if full else ''))
+            if c is None or name == 'cast_dive' and not full:
+                continue
+            for s, sg, dx, dy in (('r', 1, d[0], d[1]), ('l', -1, d[2], d[3])):
+                for k in c.fp.get(s, {}).get('pos', []):
+                    if full or k[0] == 0:
+                        k[1], k[2] = round(k[1] + sg * dx, 3), round(k[2] + dy, 3)
+    return out
+
+
 def clips():
-    return {c.path: c for c in (f() for f in ALL)}
+    return low_holds({c.path: c for c in (f() for f in ALL)})

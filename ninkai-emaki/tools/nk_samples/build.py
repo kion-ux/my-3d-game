@@ -356,7 +356,7 @@ def kitsune():
         ev = [[round(((.25 - ph) % 1) * length, 2), 'sound:entity.step'] for ph in ()]
         clip(name, length, b, loop='loop', events=ev or None)
     quad('kitsune/walk', 20, 24, 42, .35, {'leg_l': 0, 'fore_l': .25, 'leg_r': .5, 'fore_r': .75})
-    quad('kitsune/run', 10, 46, 62, 1.1, {'leg_l': .06, 'leg_r': 0, 'fore_l': .52, 'fore_r': .44}, pitch=-3, spine=9)
+    quad('kitsune/run', 10, 46, 62, 1.1, {'leg_l': .06, 'leg_r': 0, 'fore_l': .52, 'fore_r': .44}, pitch=-3, spine=5.5)
     clip('kitsune/attack', 16, {
         'body': {'pos': [[0, 0, 0, 0], [5, 0, -1.4, 2.2, 'out_quad'], [8, 0, .8, -4.0, 'out_expo'], [16, 0, 0, 0, 'inout_sine']],
                  'rot': [[0, 0, 0, 0], [5, 7, 0, 0, 'out_quad'], [8, -8, 0, 0, 'out_expo'], [16, 0, 0, 0, 'inout_sine']]},

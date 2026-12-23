@@ -7,6 +7,7 @@ import math
 
 import numpy as np
 
+from .clips_cast import low_holds
 from .clips_kamae import BASE, END, finish, fp, off
 from .clips_tai import tai
 from .poses import *
@@ -432,4 +433,4 @@ ALL = [tai_renga, tai_shunpo, tai_senkai_hold, tai_senkai, tai_shouryuu, tai_dro
 
 
 def clips():
-    return {c.path: c for c in (f() for f in ALL)}
+    return low_holds({c.path: c for c in (f() for f in ALL)})

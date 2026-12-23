@@ -31,7 +31,9 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 final class DenkouFx {
     /** 山吹の稲妻: 焦げ茶 → 柿 → 山吹 → 練色 */
-    private static final FxRamp YAMABUKI = FxRamp.stops(0F, 0x2E0F00, 0.18F, 0x9C3E00, 0.40F, 0xF79A00, 0.62F, 0xFFD43C, 0.82F, 0xFFF5B4, 1F, 0xFFFFFF);
+    private static final FxRamp YAMABUKI = FxRamp.stops(0F, 0x3A1C00, 0.18F, 0xA85A00, 0.38F, 0xFFC400, 0.62F, 0xFFE23A, 0.82F, 0xFFF9BE, 1F, 0xFFFFFF);
+    /** 帯の縁取り */
+    private static final FxRamp FUCHI = FxRamp.stops(0F, 0x4A1E00, 0.5F, 0x8A4200, 1F, 0xC26A00);
     /** 石火: 臙脂 → 朱 → 橙 → 白茶 */
     private static final FxRamp SHU = FxRamp.stops(0F, 0x3A0500, 0.25F, 0xC22A06, 0.5F, 0xFF6A1E, 0.75F, 0xFFC27A, 1F, 0xFFFBF0);
     /** 稲妻になっている間、体を描かない者 → 期限のゲーム時刻 */
@@ -84,23 +86,45 @@ final class DenkouFx {
 
     // ------------------------------------------------------------ 折れ帯
 
+    /** 帯の塗り: 焦げ茶の縁取り、山吹の面、白い芯。ぼかさず、染め抜いた文様のように縁を立てる */
+    private static final class Ink {
+        final FxStyle rim, face, core;
+
+        Ink(float bias) {
+            rim = flat(FUCHI).bias(bias);
+            face = flat(YAMABUKI).heat(1.18F).glow(0.12F).bloom(0.55F).bias(bias + 0.04F);
+            core = RaiBolt.light(YAMABUKI).heat(1.2F).bloom(0.8F).bias(bias + 0.08F);
+        }
+
+        private static FxStyle flat(FxRamp ramp) {
+            return FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.92F).ramp(ramp).heat(1).glow(0).bloom(0).soft(0);
+        }
+
+        /** @param from,to 描く範囲 0..1 @param er 欠け具合 @param hot 芯の明るさ */
+        void draw(FxDraw d, Vec3[] p, float w, float from, float to, float er, float hot) {
+            band(d, rim.erode(er), p, w * 1.42F, w * 0.22F, from, to);
+            band(d, face.erode(er), p, w, 0, from, to);
+            if (hot > 0.02F) band(d, core.erode(er).alpha(hot), p, w * 0.55F, 0, from, to);
+        }
+    }
+
     /**
-     * 筆で一息に引いたような楔の節を連ねた帯。節の入りは細く、角へ向かって太り、角で鋭く折り返す。
-     * @param from,to 描く範囲 0..1 @param w 最大の幅
+     * 楔の節を連ねた帯。節の入りは針のように細く、角の手前で最も太り、角で鋭く折り返す。
+     * @param w 最大の幅 @param over 節の両端を余分に伸ばす長さ
      */
-    private static void band(FxDraw d, FxStyle s, Vec3[] p, float w, float from, float to) {
+    private static void band(FxDraw d, FxStyle s, Vec3[] p, float w, float over, float from, float to) {
         int n = p.length - 1;
         for (int i = 0; i < n; i++) {
             float a = i / (float) n, b = (i + 1) / (float) n;
             if (b <= from || a >= to) continue;
             float u0 = Mth.clamp((from - a) * n, 0, 1), u1 = Mth.clamp((to - a) * n, 0, 1);
-            Vec3 v = p[i + 1].subtract(p[i]), over = v.normalize().scale(w * 0.35);
+            Vec3 v = p[i + 1].subtract(p[i]), dir = v.normalize(), back = dir.scale(-w * 0.45 - over), on = dir.scale(w * 0.40 + over);
             FxPath path = new FxPath();
-            for (int k = 0; k <= 4; k++) {
-                float u = Mth.lerp(k / 4F, u0, u1), wide = 0.30F + 0.70F * (float) Math.sin(Math.min(1, 0.12F + u * 1.05F) * Mth.PI * 0.62F);
-                if (k == 4 && u1 >= 1) wide *= 0.55F;
-                path.add(p[i].add(v.scale(u)).add(over.scale(k == 0 && u0 <= 0 ? -1 : k == 4 && u1 >= 1 ? 1 : 0)), w * wide);
-            }
+            if (u0 <= 0) path.add(p[i].add(back), 0.01F);
+            path.add(p[i].add(v.scale(u0)), w * 0.42F);
+            path.add(p[i].add(v.scale(Mth.lerp(0.80F, u0, u1))), w);
+            path.add(p[i].add(v.scale(u1)), w * 0.62F);
+            if (u1 >= 1) path.add(p[i + 1].add(on), 0.01F);
             d.ribbon(s, path);
         }
     }
@@ -108,15 +132,15 @@ final class DenkouFx {
     /** 稲妻文様の道筋: 大きく角ばった2段の折れ */
     private static Vec3[] fold(Vec3 a, Vec3 b, int seed) {
         Vec3 v = b.subtract(a), e = RaiBolt.across(v.lengthSqr() < 1.0E-4 ? RaiBolt.UP : v.normalize(), 0);
-        double len = v.length(), amp = Mth.clamp(len * 0.16, 0.35, 1.0), s = RaiBolt.hash(seed) > 0.5F ? 1 : -1;
-        int folds = len > 6 ? 5 : 3;
+        double len = v.length(), amp = Mth.clamp(len * 0.15, 0.40, 0.95), s = RaiBolt.hash(seed) > 0.5F ? 1 : -1;
+        int folds = len > 5 ? 7 : 5;
         Vec3[] p = new Vec3[folds + 1];
         p[0] = a;
         p[folds] = b;
-        // 進んでは少し戻る、文様どおりの鋭い折り返し
+        // 進んでは少し戻る、文様どおりの鋭い折り返し。横からも上からも折れて見えるように斜めへ振る
         for (int i = 1; i < folds; i++) {
-            double t = (i + (i % 2 == 1 ? 0.42 : -0.42)) / folds;
-            p[i] = a.add(v.scale(t)).add(e.scale(amp * s * (i % 2 == 1 ? 1 : -1))).add(0, amp * 0.55 * (i % 2 == 1 ? 1 : -0.6), 0);
+            double t = (i + (i % 2 == 1 ? 0.55 : -0.55)) / folds, k = (i % 2 == 1 ? 1 : -1) * amp * (0.85 + 0.3 * RaiBolt.hash(seed + i));
+            p[i] = a.add(v.scale(t)).add(0, k * 0.85, 0).add(e.scale(s * k * 0.55));
         }
         return p;
     }
@@ -143,19 +167,20 @@ final class DenkouFx {
         BANDS.computeIfAbsent(e.getId(), k -> new ArrayList<>()).add(cut);
         if (body != null && !body.isEmpty() && !(fp && n == 0)) {
             FxCapture shape = body;
-            FxStyle s = FxStyle.ghost(body.texture).ramp(YAMABUKI).glow(0.22F).heat(1.15F).bloom(0.4F).fresnel(0.55F, 0.45F);
+            FxStyle s = FxStyle.ghost(body.texture).ramp(YAMABUKI).glow(0.10F).heat(0.95F).bloom(0.3F).fresnel(0.5F, 0.55F);
             c.draw(24, (d, t, age) -> {
                 float er = cut[0] < 0 ? 0.12F + 0.35F * t : 1;
                 if (er < 1) d.at(c.pos).captured(s.erode(er).alpha(0.95F - 0.4F * t), shape);
             });
         }
         Vec3[] p = fold(a, b, seed);
-        FxStyle wide = RaiBolt.paint(YAMABUKI).heat(1.25F).warp(0.6F), edge = RaiBolt.paint(SHU).heat(1.0F).warp(0.8F), core = RaiBolt.light(YAMABUKI).heat(1.1F);
+        Ink ink = new Ink(0);
+        FxStyle wide = RaiBolt.paint(YAMABUKI).heat(1.4F), core = RaiBolt.light(YAMABUKI).heat(1.1F);
         // 術者そのものである光の筋（真っすぐ、ごく短い）
         c.draw(3, (d, t, age) -> {
             float h = CoreCurve.out((age + 0.7F) / 1.8F), tail = Math.max(0, (age - 0.8F) / 2.2F);
-            d.beam(core, a.lerp(b, tail), a.lerp(b, h), 0.34F * (1 - t * 0.6F));
-            d.light(a.lerp(b, h), 8, 0xFFC04A, 2.0F * (1 - t));
+            d.beam(core, a.lerp(b, tail), a.lerp(b, h), 0.22F * (1 - t * 0.6F));
+            d.light(a.lerp(b, h), 7, 0xFFC04A, 1.1F * (1 - t));
         });
         // 折れ帯は宙に残り、斬り痕が開く時に一斉に砕ける
         c.draw(30, (d, t, age) -> {
@@ -163,15 +188,13 @@ final class DenkouFx {
             float gone = cut[0] < 0 ? 0 : Mth.clamp((age - cut[0]) / 6F, 0, 1);
             if (cut[0] >= 0 && gone >= 1) return;
             float late = CoreCurve.smooth((age - 22) / 8), er = Math.max(late, gone * gone), flick = 0.9F + 0.1F * Mth.sin(age * 3 + n);
-            float w = (0.46F - 0.18F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
+            float w = (0.40F - 0.15F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
             Vec3[] q = p;
             if (cut[0] >= 0) {
                 q = new Vec3[p.length];
                 for (int i = 0; i < p.length; i++) q[i] = p[i].add(RaiBolt.swing(seed + i * 3) * gone * 0.7, RaiBolt.swing(seed + i * 5) * gone * 0.7, RaiBolt.swing(seed + i * 7) * gone * 0.7);
             }
-            band(d, edge.erode(Math.min(1, er + 0.12F)), q, w * 1.5F, 0, grow);
-            band(d, wide.erode(er), q, w, 0, grow);
-            if (age < 3 || cut[0] >= 0) band(d, core.erode(er), q, w * 0.3F, 0, grow);
+            ink.draw(d, q, w, 0, grow, er, age < 3 || cut[0] >= 0 ? 1 : 0.35F + 0.25F * Mth.sin(age * 2.3F + n));
             // 帯の縁を走る細かな火
             int beat = (int) (age / 2);
             if (gone <= 0) for (int i = 0; i < 3; i++) {
@@ -253,10 +276,10 @@ final class DenkouFx {
         int seed = c.raw.seed();
         Vec3 off = t == null ? Vec3.ZERO : c.pos.subtract(t.position());
         float flip = RaiBolt.hash(seed) > 0.5F ? 1 : -1, lean = RaiBolt.swing(seed + 1) * 0.25F;
-        FxStyle wide = RaiBolt.paint(YAMABUKI).heat(1.35F).warp(0.7F).bias(0.6F), edge = RaiBolt.paint(SHU).heat(1.1F).warp(0.9F).bias(0.55F), core = RaiBolt.light(YAMABUKI).bias(0.65F);
+        Ink ink = new Ink(0.6F);
         FxStyle star = FxStyle.flare().ramp(YAMABUKI).heat(1.4F).bloom(1).soft(0).bias(0.7F), cross = RaiBolt.paint(SHU).heat(1.4F).bias(0.5F);
         // 右上から左下へ、鋭く折り返す3画
-        float[][] shape = {{0.62F, 1.45F}, {-0.52F, 0.16F}, {0.50F, 0.10F}, {-0.60F, -1.40F}};
+        float[][] shape = {{0.80F, 1.55F}, {-0.62F, 0.02F}, {0.62F, 0.26F}, {-0.75F, -1.50F}};
         c.draw(15, (d, u, age) -> {
             Vec3 o = t == null || t.isRemoved() ? c.pos : t.getPosition(d.partial()).add(off);
             float g = Math.min(1, (age + 0.5F) / 1.6F), pop = 1 + 0.25F * (float) Math.exp(-age * 0.7F), gone = CoreCurve.smooth((age - 6) / 8.5F), split = CoreCurve.out((age - 4) / 9) * 0.35F;
@@ -265,10 +288,8 @@ final class DenkouFx {
                 float x = (shape[i][0] * flip + lean * shape[i][1]) * s * pop, y = shape[i][1] * s * pop;
                 p[i] = o.add(d.right().scale(x)).add(d.up().scale(y)).add(d.right().scale((i < 2 ? 1 : -1) * split * flip));
             }
-            float w = 0.52F * s * (1 - 0.55F * CoreCurve.smooth((age - 2) / 9));
-            band(d, edge.erode(Math.min(1, gone + 0.08F)), p, w * 1.55F, 0, g);
-            band(d, wide.erode(gone), p, w, 0, g);
-            if (age < 6) band(d, core, p, w * 0.32F * (1 - age / 6), 0, g);
+            float w = 0.50F * s * (1 - 0.6F * CoreCurve.smooth((age - 2) / 9));
+            ink.draw(d, p, w, 0, g, gone, 1 - age / 7);
             if (age < 4) {
                 d.billboard(star, o, 2.3F * s * (1 - age / 4), 0);
                 d.billboard(star, o, 1.5F * s * (1 - age / 4), 45);
@@ -279,7 +300,7 @@ final class DenkouFx {
                 Vec3 q = d.right().scale(Mth.cos(an)).add(d.up().scale(Mth.sin(an)));
                 d.beam(cross, o.add(q.scale(r0)), o.add(q.scale(r1)), 0.07F * s * (1 - u));
             }
-            d.light(o, 8, 0xFFC04A, 2.2F * (1 - u));
+            d.light(o, 8, 0xFFC04A, 1.2F * (1 - u));
         });
         c.emit(FxStyle.spark()).ramp(SHU).glow(1).bloom(1.1F).at(c.pos).sphere(0.3F).outward().speed(0.20F, 0.65F).lift(0.06F).gravity(0.032F).drag(0.94F).bounce(0.45F).life(12, 28).size(0.026F, 0.060F).sizeCurve(Curve.SHRINK).streak(1.4F).core().burst(30);
         if (t == null) return;

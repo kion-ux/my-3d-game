@@ -136,7 +136,7 @@ public final class Denkou extends Jutsu {
             look = mid.scale(1.0 / run.cut.size()).subtract(me.position()).multiply(1, 0, 1);
             look = look.lengthSqr() < 0.04 ? ctx.forward() : look.normalize();
             step(ctx, me.position(), look);
-            Mobility.launch(me, look.scale(-0.42), 30);
+            Mobility.launch(me, look.scale(-0.62), 30);
         }
         ctx.fxOn("land").pos(me.position()).dir(look).send();
         ctx.sound("raiton.denkou.land", 1F, 1F);

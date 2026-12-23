@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:bowl"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:soba"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:soba"
+  ]
+ }
+}

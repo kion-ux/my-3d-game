@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "ninkai:tamahagane"
+  },
+  {
+   "item": "ninkai:tamahagane"
+  },
+  {
+   "item": "minecraft:amethyst_shard"
+  },
+  {
+   "item": "minecraft:amethyst_shard"
+  },
+  {
+   "item": "minecraft:lapis_lazuli"
+  },
+  {
+   "item": "minecraft:lapis_lazuli"
+  }
+ ],
+ "result": {
+  "id": "ninkai:kikou",
+  "count": 1
+ }
+}

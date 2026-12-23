@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:charcoal"
+  },
+  {
+   "item": "minecraft:bone_meal"
+  },
+  {
+   "item": "minecraft:bone_meal"
+  }
+ ],
+ "result": {
+  "id": "ninkai:sumi",
+  "count": 2
+ }
+}

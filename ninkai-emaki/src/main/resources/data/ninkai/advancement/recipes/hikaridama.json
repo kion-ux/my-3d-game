@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:glowstone_dust"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:hikaridama"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:hikaridama"
+  ]
+ }
+}

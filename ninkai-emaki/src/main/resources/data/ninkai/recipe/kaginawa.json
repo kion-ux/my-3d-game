@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "NNN",
+  " R ",
+  "R  "
+ ],
+ "key": {
+  "N": {
+   "item": "minecraft:iron_nugget"
+  },
+  "R": {
+   "item": "ninkai:aranawa"
+  }
+ },
+ "result": {
+  "id": "ninkai:kaginawa",
+  "count": 1
+ }
+}

@@ -41,11 +41,14 @@ def _(k):
     return drive(whoosh(s, 1380, 380, 3400, .45, .9, .5) + tear(s, 1390, 260, .3) * .4 * swell(s, .5), 1.4)
 
 
-@sound('raiton.tenrai_kannari.strike', ja='天雷が落ちる', en='Heavenly thunder crashes down', dist=128)
+@sound('raiton.tenrai_kannari.strike', ja='天雷が落ちる', en='Heavenly thunder crashes down', dist=128, dens=3.4)
 def _(k):
     s = 5.2
-    # 着弾の直前、空気が吸い込まれる一瞬
-    return mix(s, (thunder(s, 1400, 1.5), 0, 1), (thunder(1.6, 1470, .7), .16, .45))
+    # 天が裂ける一撃: 裂け目の高い音、胸を打つ胴、大太鼓の皮、遠くへ転がる尾
+    split = bp(noise(.5, 1480, .2), 900, 9000) * hit(.5, .0004, .040) * 2.2
+    body = drive(sine(glide(1.4, 165, 46, .10)) * hit(1.4, .0008, .34) * 2.2 + bp(noise(1.4, 1481, .8), 140, 1500) * hit(1.4, .001, .16) * 2.0, 2.2)
+    skin = modes(1.8, 58 * np.array([1, 1.59, 2.14, 2.65, 3.16, 4.1]), [.60, .34, .22, .15, .10, .06], [1, .7, .5, .35, .25, .15], 1482, bend=.4, bend_tau=.05)
+    return mix(s, (thunder(s, 1400, 1.5), 0, 1), (split, 0, 1), (body, .004, 1), (skin, .004, 1.3), (thunder(1.6, 1470, .7), .16, .5), (thunder(2.2, 1475, .9), .62, .35))
 
 
 @sound('raiton.tenrai_kannari.drum', ja='雷神の太鼓', en="Thunder god's drum", var=3, dist=48)

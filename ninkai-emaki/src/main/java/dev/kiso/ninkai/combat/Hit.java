@@ -223,6 +223,7 @@ public final class Hit {
         source.school = school;
         source.weapon = weapon;
         source.unblockable = unblockable;
+        source.quiet = style == Style.NONE || rehitTicks > 0 && rehitTicks < 16;
         source.guardDamage = guardDamage;
 
         float before = target.getHealth() + target.getAbsorptionAmount();

@@ -4,7 +4,7 @@ from nksound import sound
 from score import *
 
 
-@sound('music.battle', ja='戦の調べ', en='Music: battle', stream=True, q=5, field='music')
+@sound('music.battle', ja='戦の調べ', en='Music: battle', stream=True, loop=True, q=5, field='music')
 def _(k):
     """戦: 8小節の導入 → 主題 → 掛け合い → 主題（厚く）。輪になる"""
     b = Band(150, 40)

@@ -53,6 +53,8 @@ public final class NkDamage {
         public boolean unblockable;
         /** 受けた側のスタミナ削りの倍率 */
         public float guardDamage = 1F;
+        /** 続けて当たる術の1回ぶん。悲鳴を毎回は鳴らさない */
+        public boolean quiet;
         Guard.Result guard = Guard.Result.NONE;
 
         Source(net.minecraft.core.Holder<DamageType> type, @Nullable Entity direct, @Nullable Entity cause, @Nullable Vec3 from) {

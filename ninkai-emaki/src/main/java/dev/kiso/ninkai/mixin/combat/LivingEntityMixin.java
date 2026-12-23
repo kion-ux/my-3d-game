@@ -1,6 +1,8 @@
 package dev.kiso.ninkai.mixin.combat;
 
 import dev.kiso.ninkai.combat.CombatState;
+import dev.kiso.ninkai.combat.NkDamage;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,5 +23,11 @@ abstract class LivingEntityMixin {
     private void ninkai$holdLegs(float speed, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level().isClientSide && CombatState.stiff(self)) ci.cancel();
+    }
+
+    /** 竜巻や毒霧のように続けて当たる術では、悲鳴を毎回は上げさせない */
+    @Inject(method = "playHurtSound", at = @At("HEAD"), cancellable = true)
+    private void ninkai$quietHurt(DamageSource source, CallbackInfo ci) {
+        if (source instanceof NkDamage.Source s && s.quiet && !CombatState.rehit((LivingEntity) (Object) this, "voice", 16)) ci.cancel();
     }
 }

@@ -227,8 +227,9 @@ def mix(sec, *parts):
 def fade(x, a=.001, b=.02):
     x = x.copy()
     i, j = min(len(x), n(a)), min(len(x), n(b))
-    x[:i] *= np.linspace(0, 1, i)
-    x[-j:] *= np.linspace(1, 0, j)
+    up, down = np.linspace(0, 1, i), np.linspace(1, 0, j)
+    x[:i] *= up if x.ndim == 1 else up[:, None]
+    x[-j:] *= down if x.ndim == 1 else down[:, None]
     return x
 
 

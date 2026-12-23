@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "W ",
+  " W",
+  "W "
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:wheat"
+  }
+ },
+ "result": {
+  "id": "ninkai:aranawa",
+  "count": 2
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "  W",
+  " W ",
+  "S  "
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:wheat"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "ninkai:dango",
+  "count": 1
+ }
+}

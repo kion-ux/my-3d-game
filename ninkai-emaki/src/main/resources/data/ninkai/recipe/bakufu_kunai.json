@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "equipment",
+ "ingredients": [
+  {
+   "item": "ninkai:kunai"
+  },
+  {
+   "item": "ninkai:bakufu"
+  }
+ ],
+ "result": {
+  "id": "ninkai:bakufu_kunai",
+  "count": 1
+ }
+}

@@ -69,7 +69,7 @@ final class IwayariFx {
         BlockPos at = BlockPos.containing(c.pos);
         FxStyle rock = FxStyle.block(state, at).lit(1).glow(0).bloom(0);
         FxStyle earth = FxStyle.block(soil == null || soil.is(Blocks.GRASS_BLOCK) ? Blocks.DIRT.defaultBlockState() : soil, at).lit(1).glow(0).bloom(0);
-        FxStyle vein = FxStyle.tile("crack", "noise").uvA(0.9F, 0.9F).uvB(0.6F, 0.6F).ramp(OCHRE).heat(1.25F).glow(1).bloom(0.9F).soft(0);
+        FxStyle vein = FxStyle.tile("crack", "noise").uvA(0.9F, 0.9F).uvB(0.6F, 0.6F).ramp(OCHRE).heat(1.05F).glow(0.75F).bloom(0.7F).soft(0);
         FxRamp dust = c.dustRamp(c.pos);
         Vec3 base = c.pos.subtract(0, 0.3, 0);
         float twin = c.rand(0.45F, 0.62F), turn = c.rand(0, 6.28F), lx = (float) c.dir.x / (float) Math.max(0.3, c.dir.y), lz = (float) c.dir.z / (float) Math.max(0.3, c.dir.y);
@@ -77,10 +77,10 @@ final class IwayariFx {
         // 一気に突き出て行き過ぎ、わずかに沈んで止まる。最後は震えて崩れ落ちる
         c.draw(life, (d, t, age) -> {
             float up = age < 2.4F ? 1.14F * CoreCurve.out(age / 2.4F) : 1.14F - 0.14F * CoreCurve.smooth((age - 2.4F) / 3F), sink = CoreCurve.in((age - stay) / 9F);
-            float k = up * (1 - sink), jolt = age > stay - 8 ? 0.02F * Mth.sin(age * 9 + seed) : 0, hh = h * k, hot = 1 - CoreCurve.smooth((age - 3) / 20F);
+            float k = up * (1 - sink), jolt = age > stay - 8 ? 0.02F * Mth.sin(age * 9 + seed) : 0, hh = h * k, hot = 1 - CoreCurve.smooth((age - 2) / 15F);
             if (k <= 0.02F) return;
             for (int layer = 0; layer < (hot > 0.02F ? 2 : 1); layer++) {
-                FxStyle s = layer == 0 ? rock : vein.erode(1 - hot * 0.92F);
+                FxStyle s = layer == 0 ? rock : vein.erode(1 - hot * 0.78F);
                 float fat = layer == 0 ? 1 : 1.015F;
                 d.at(base.add(jolt, 0, -jolt)).crag(s, r * 1.30F * (0.75F + 0.25F * k) * fat, hh * fat, sides, lx * hh, lz * hh, seed);
                 // 根元に寄り添う小さな槍。外へ傾いて束になる
@@ -95,7 +95,7 @@ final class IwayariFx {
                 float a = turn + i * 1.047F + 0.3F, q = r * (0.75F + 0.35F * Mth.sin(seed + i * 2.7F));
                 d.at(base.add(Mth.cos(a) * r * 1.35F, 0.12, Mth.sin(a) * r * 1.35F)).crag(earth, r * 0.42F, (0.42F + q) * lift, 4, Mth.cos(a) * q * 1.1F, Mth.sin(a) * q * 1.1F, seed + i * 13);
             }
-            if (hot > 0.02F) d.light(c.pos.add(0, h * 0.35, 0), 3.5F + h, 0xFFB040, 1.2F * hot);
+            if (hot > 0.02F) d.light(c.pos.add(0, h * 0.35, 0), 3F + h * 0.8F, 0xFFA040, 0.36F * hot);
         });
         // 土煙: 槍に沿って吹き上がる分と、根元で這う分
         c.emit("smoke_poof_b").ramp(dust).matte().soft(0.4F).at(c.pos.add(0, 0.2, 0)).ring(r, 0.2F).upward(16).speed(0.12F, 0.16F + h * 0.09F).drag(0.84F).life(14, 26).size(0.26F + r * 0.5F, 0.5F + r * 0.8F).rotation(-40, 40).burst(great ? 9 : 4);

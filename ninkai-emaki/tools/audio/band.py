@@ -22,11 +22,12 @@ def hz(name):
 # ---------------------------------------------------------------- 楽器（1音ずつ。同じ音は使い回す）
 @functools.lru_cache(None)
 def odaiko(k=0):
-    """大太鼓"""
-    s, f = 1.7, [57, 60, 54][k % 3]
-    skin = modes(s, f * np.array([1, 1.59, 2.14, 2.65, 3.16, 3.5]), [.50, .24, .17, .12, .08, .06], [1, .55, .42, .28, .2, .12], k, bend=.45, bend_tau=.05)
-    hit_ = bp(noise(s, 40 + k, .5), 180, 2400) * hit(s, .0008, .018) * 1.4 + bp(noise(s, 45 + k), 2200, 6000) * hit(s, .0004, .005) * .35
-    return drive(skin * 1.35 + hit_, 2.0)
+    """大太鼓。胴鳴りを 150–900Hz にも持たせ、小さなスピーカーでも「ドン」と聞こえるようにする"""
+    s, f = 1.3, [70, 74, 66][k % 3]
+    skin = modes(s, f * np.array([1, 1.59, 2.14, 2.65, 3.16, 3.5, 4.1]), [.26, .20, .17, .13, .10, .08, .06], [1, .85, .75, .55, .42, .30, .2], k, bend=.55, bend_tau=.045)
+    thud = bp(noise(s, 40 + k, .5), 160, 1100) * hit(s, .0008, .050) * 1.5
+    stick = bp(noise(s, 45 + k), 1400, 6500) * hit(s, .0004, .007) * .55
+    return drive(hp(skin, 45) * 1.1 + thud + stick, 2.4)
 
 
 @functools.lru_cache(None)
@@ -57,6 +58,18 @@ def kane(k=0):
     s = .5
     f = 2350 * np.array([1, 1.012, 1.52, 2.31, 2.87, 3.9])
     return modes(s, f, np.array([.16, .16, .10, .07, .05, .03]) * (1 if k == 0 else .35), [1, .8, .6, .4, .3, .2], k + 40)
+
+
+@functools.lru_cache(None)
+def suzu(k=0):
+    """神楽鈴: 小さな鈴がいくつも鳴る、きらりとした刻み"""
+    s = .22
+    r = rng(70 + k)
+    y = 0
+    for i in range(7):
+        g = modes(s, r.uniform(4200, 9800, 3), [.05, .035, .025], [1, .6, .4], 71 + i)
+        y = y + np.roll(g, n(r.uniform(0, .018))) * r.uniform(.4, 1)
+    return y / np.abs(y).max() * .8
 
 
 @functools.lru_cache(None)
@@ -145,9 +158,9 @@ def shaku_line(notes, spb):
 
 # ---------------------------------------------------------------- 合奏
 class Band:
-    PAN = dict(odaiko=0, chudo=-.18, shime=.28, rim=.40, kane=-.45, crash=.1, shamisen=-.30, koto=.42, shaku=.06, chugL=-.72, chugR=.72, bass=0, pad=0, rin=.2)
-    GAIN = dict(odaiko=.95, chudo=.58, shime=.34, rim=.26, kane=.13, crash=.34, shamisen=.46, koto=.40, shaku=.40, chugL=.27, chugR=.27, bass=.42, pad=.20, rin=.22)
-    WET = dict(odaiko=.10, chudo=.08, shime=.12, rim=.16, kane=.18, crash=.12, shamisen=.14, koto=.30, shaku=.38, chugL=.03, chugR=.03, bass=0, pad=.2, rin=.5)
+    PAN = dict(suzu=.5, odaiko=0, chudo=-.18, shime=.28, rim=.40, kane=-.45, crash=.1, shamisen=-.30, koto=.42, shaku=.06, chugL=-.72, chugR=.72, bass=0, pad=0, rin=.2)
+    GAIN = dict(odaiko=.62, chudo=.46, shime=.58, rim=.52, kane=.20, suzu=.30, crash=.60, shamisen=.95, koto=.90, shaku=.62, chugL=.30, chugR=.30, bass=.30, pad=.36, rin=.30)
+    WET = dict(suzu=.10, odaiko=.10, chudo=.08, shime=.12, rim=.16, kane=.18, crash=.12, shamisen=.14, koto=.30, shaku=.38, chugL=.03, chugR=.03, bass=0, pad=.2, rin=.5)
 
     def __init__(self, bpm, bars, tail=2.5, beats=4):
         self.spb, self.beats = 60 / bpm, beats
@@ -171,6 +184,7 @@ class Band:
     def shime(self, b, v=1.0): self.put('shime', b, shime(int(b * 4) % 3), v)
     def rim(self, b, v=1.0): self.put('rim', b, rim(int(b * 4) % 3), v)
     def kane(self, b, v=1.0, closed=False): self.put('kane', b, kane(int(closed)), v)
+    def suzu(self, b, v=1.0): self.put('suzu', b, suzu(int(b * 4) % 4), v)
     def crash(self, b, v=1.0): self.put('crash', b, crash(), v)
     def shamisen(self, b, nm, d=.5, v=1.0): self.put('shamisen', b, shamisen_note(hz(nm), d * self.spb, v < .6), v)
     def koto(self, b, nm, d=1, v=1.0): self.put('koto', b, koto_note(hz(nm), d * self.spb), v)
@@ -230,16 +244,28 @@ class Band:
             tail = out[L:].copy()
             out = out[:L]
             out[:len(tail)] += tail[:L]
-        # まとめ: 低域を整え、軽く潰して音圧をそろえる
-        for c in (0, 1):
-            y = hp(out[:, c], 32)
-            out[:, c] = y - bp(y, 220, 420) * .16
+        out = self._tone(np.stack([hp(out[:, c], 34) for c in (0, 1)], 1))
         e = np.abs(out).max(1)
-        g = sg.lfilter([1 - np.exp(-1 / (.12 * SR))], [1, -np.exp(-1 / (.12 * SR))], e)
-        g = 1 / np.maximum(1, g / .38) ** .45
+        g = sg.lfilter([1 - np.exp(-1 / (.10 * SR))], [1, -np.exp(-1 / (.10 * SR))], e)
+        g = 1 / np.maximum(1, g / (np.percentile(g, 60) + 1e-9)) ** .5
         out = out * g[:, None]
-        out = np.tanh(out / np.percentile(np.abs(out), 99.9) * dens)
+        out = np.tanh(out / np.percentile(np.abs(out), 99.7) * dens)
         return out / np.abs(out).max() * 10 ** (db / 20)
+
+    @staticmethod
+    def _tone(x, limit=8.0):
+        """平均スペクトルを、ロックの仕上がりに近い傾き（低音から高音へなだらかに下がる）へ寄せる直線位相EQ"""
+        f, P = sg.welch(x.mean(1), SR, nperseg=8192)
+        cen = 40 * 2 ** (np.arange(0, 25) / 3)
+        have = np.array([10 * np.log10(P[(f >= c * .8) & (f < c * 1.26)].mean() * c + 1e-12) for c in cen])
+        want = np.interp(np.log2(cen), np.log2([40, 70, 120, 300, 800, 2500, 6000, 11000]), [-7, 0, 0, -2.0, -3.0, -5.0, -9.5, -15])
+        gain = want - have
+        gain = np.clip(gain - np.median(gain), -limit, limit)
+        gain = np.convolve(np.pad(gain, 1, 'edge'), [.25, .5, .25], 'valid')
+        grid = np.linspace(0, SR / 2, 2049)
+        curve = 10 ** (np.interp(np.log2(np.maximum(grid, 20)), np.log2(cen), gain) / 20)
+        fir = sg.firwin2(4095, grid / (SR / 2), curve)
+        return np.stack([sg.fftconvolve(x[:, c], fir, 'same') for c in (0, 1)], 1)
 
     @staticmethod
     def _ir(seed, sec=1.9):

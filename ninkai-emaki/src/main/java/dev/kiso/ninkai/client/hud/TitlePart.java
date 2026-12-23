@@ -104,6 +104,7 @@ final class TitlePart {
         ink.flush();
     }
 
+    /** 術名は画面右端に縦書きで出す。術そのもの（画面の中央）と手元を隠さない */
     private static void callout() {
         School s = jutsu.school();
         JutsuRank r = jutsu.rank();
@@ -112,53 +113,73 @@ final class TitlePart {
             case E, D -> 24F;
             case C -> 27F;
             case B -> 30F;
-            case A -> 34F;
-            case S -> 39F;
+            case A -> 33F;
+            case S -> 37F;
         }) * k;
         boolean grand = r.ordinal() >= JutsuRank.A.ordinal(), calm = HudConfig.calm();
-        // 上の段（系統の列・ボスの体力）を避け、照準の上に収まる高さ
-        float top = Math.max(Math.max(Hud.headerRowBottom, Hud.bossBottom) + 6F, Hud.h * 0.13F);
-        float size = ink.fit(InkFont.FUDE, name, want, Hud.w * 0.62F);
-        float w = ink.width(InkFont.FUDE, name, size), cx = Hud.w / 2F;
-        float cy = Math.max(top + size * 0.62F, Hud.h * 0.235F);
-        // 左上の詳細と横に重なるなら、右へ寄せる
-        if (Hud.headerBottom > cy - size * 0.6F) cx = Math.max(cx, Math.min(Hud.w - w / 2F - 14F, Hud.infoRight + w / 2F + size * 0.9F));
+        int[] cs = name.codePoints().toArray();
+        int n = Math.max(1, cs.length);
+        float size = Math.min(want, Hud.h * 0.60F / (n * STEP + 1.6F)), len = n * size * STEP;
+        float cx = Hud.w - size * 1.55F - Hud.w * 0.012F, top = Math.max(Hud.h * 0.075F + size * 1.25F, Hud.h * 0.42F - len / 2F), mid = top + len / 2F;
         float out = Motion.span(age, hold, hold + 0.35F), a = (1F - out) * HudConfig.opacity();
         float in = Motion.outCubic(age / 0.22F);
         int main = Kit.rgb(s.main), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark), 0.45F);
         float drift = calm ? 0F : age * 1.6F;
         ink.alpha(a);
-        float sw = w * 1.18F + size * 2.4F, sh = size * 2.05F; // 放った術そのものを隠さない高さに収める
-        // 墨が飛び、その上に系統色の一刷け
-        if (grand) ink.reveal(0F, calm ? 1F : in, 40).center(art.splashWide, cx + drift, cy + size * 0.05F, sw * (0.86F + 0.14F * in), sh * 1.12F, Kit.alpha(dark, 0.86F));
-        ink.reveal(0F, calm ? 1F : in, 26).center(art.fat, cx + drift * 0.5F, cy + size * 0.06F, sw * 0.90F, size * (grand ? 1.45F : 1.30F), Kit.alpha(dark, grand ? 0.80F : 0.86F));
-        ink.reveal(0F, calm ? 1F : Motion.outCubic((age - 0.08F) / 0.3F), 20).center(art.line, cx + size * 0.2F, cy + size * 0.60F, w + size * 1.2F, size * 0.17F, Kit.alpha(main, 0.95F));
+        float sl = len * 1.16F + size * 2.5F;
+        // 上から下へ一息に刷く。墨のしぶき → 系統の色を帯びた太い筆 → 傍らの細い線
+        if (grand) ink.reveal(0F, calm ? 1F : in, 40).rotated(art.splashWide, cx - size * 0.04F, mid + drift, sl * (0.86F + 0.14F * in), size * 2.25F, 90F, Kit.alpha(dark, 0.86F));
+        ink.reveal(0F, calm ? 1F : in, 26).rotated(art.fat, cx - size * 0.04F, mid + drift * 0.5F, sl * 0.90F, size * (grand ? 1.50F : 1.36F), 90F, Kit.alpha(dark, grand ? 0.80F : 0.86F));
+        ink.reveal(0F, calm ? 1F : Motion.outCubic((age - 0.08F) / 0.3F), 20).rotated(art.line, cx - size * 0.66F, mid + size * 0.2F, len + size * 1.2F, size * 0.17F, 90F, Kit.alpha(main, 0.95F));
         if (grand && !calm) {
             float q = Motion.outCubic((age - 0.05F) / 0.55F);
             for (int i = 0; i < 9; i++) {
                 float ang = i * 2.39996F + r.ordinal(), dist = (0.35F + 0.65F * ((i * 7) % 9) / 9F) * q;
-                float fx = cx + (float) Math.cos(ang) * (w * 0.55F + size) * dist, fy = cy + (float) Math.sin(ang) * size * 1.1F * dist;
+                float fx = cx + (float) Math.cos(ang) * size * 1.25F * dist, fy = mid + (float) Math.sin(ang) * (len * 0.55F + size) * dist;
                 ink.center(art.blot, fx, fy, size * (0.13F + 0.012F * i), size * (0.13F + 0.012F * i), Kit.alpha(i % 3 == 0 ? main : dark, 0.9F * (1F - q * 0.35F)));
             }
         }
-        // 系統の印
-        float is = size * 0.78F, ix = cx - w / 2F - is * 0.80F;
-        float st = calm ? 1F : Motion.stamp((age - 0.16F) / 0.2F);
-        if (age > 0.12F || calm) {
-            ink.center(Kit.frame(s), ix, cy, is * 1.35F * st, is * 1.35F * st, main);
-            ink.center(art.disc, ix, cy, is * 0.96F * st, is * 0.96F * st, Kit.alpha(Kit.mix(0xFF16141A, Kit.rgb(s.dark), 0.5F), 1F));
-            ink.center(Kit.school(s), ix, cy, is * 0.66F * st, is * 0.66F * st, Kit.mix(main, Kit.rgb(s.bright), 0.3F));
+        // 系統の印を頭に
+        float is = size * 0.80F, iy = top - is * 0.72F;
+        float st = calm ? 1F : Motion.stamp((age - 0.10F) / 0.2F);
+        if (age > 0.08F || calm) {
+            ink.center(Kit.frame(s), cx, iy, is * 1.35F * st, is * 1.35F * st, main);
+            ink.center(art.disc, cx, iy, is * 0.96F * st, is * 0.96F * st, Kit.alpha(Kit.mix(0xFF16141A, Kit.rgb(s.dark), 0.5F), 1F));
+            ink.center(Kit.school(s), cx, iy, is * 0.66F * st, is * 0.66F * st, Kit.mix(main, Kit.rgb(s.bright), 0.3F));
         }
         ink.outline(Kit.alpha(0xFF0C0A10, 0.9F), Math.max(0.7F, size * 0.045F));
-        ink.glyphs(InkFont.FUDE, name, cx - w / 2F, cy, size, Kit.WASHI, WRITE);
+        column(InkFont.FUDE, cs, cx, top, size, STEP, Kit.WASHI, WRITE);
+        // 読みは右脇に小さく（縦書きのふりがな）
+        float sub = Math.max(5.6F, size * 0.20F), sa = Motion.span(age, 0.2F, 0.4F);
         ink.outline(Kit.alpha(0xFF0C0A10, 0.8F), 0.6F);
-        float sub = Math.max(6.5F, size * 0.21F), sa = Motion.span(age, 0.2F, 0.4F);
-        if (user != null) ink.textCenter(InkFont.MIDASHI, user, cx, cy - size * 0.66F, sub * 1.1F, Kit.alpha(Kit.SHU_BRIGHT, sa));
-        else if (yomi != null) ink.textCenter(InkFont.MIDASHI, yomi, cx, cy - size * 0.66F, sub, Kit.alpha(Kit.WASHI, 0.85F * sa));
+        if (yomi != null && user == null) {
+            int[] ys = yomi.codePoints().toArray();
+            float ystep = Math.min(1.12F, len / (Math.max(1, ys.length) * sub));
+            column(InkFont.MIDASHI, ys, cx + size * 0.70F, mid - ys.length * sub * ystep / 2F, sub, ystep, Kit.alpha(Kit.WASHI, 0.88F * sa), STILL);
+        }
+        if (user != null) ink.textRight(InkFont.MIDASHI, user, Math.min(Hud.w - 5F, cx + ink.width(InkFont.MIDASHI, user, sub * 1.2F) / 2F), top + len + size * 1.05F, sub * 1.2F, Kit.alpha(Kit.SHU_BRIGHT, sa));
         ink.flush();
-        if (age > 0.2F) KitDraw.rank(ink, r, cx + w / 2F + size * 0.52F, cy + size * 0.12F, size * 0.62F * (calm ? 1F : Motion.stamp((age - 0.24F) / 0.2F)), Motion.span(age, 0.24F, 0.3F));
+        if (age > 0.2F) KitDraw.rank(ink, r, cx, top + len + size * 0.34F, size * 0.62F * (calm ? 1F : Motion.stamp((age - 0.24F) / 0.2F)), Motion.span(age, 0.24F, 0.3F));
         ink.flush();
         ink.plain();
+    }
+
+    /** 縦書きの字送り */
+    private static final float STEP = 1.05F;
+    private static final Ink.GlyphMotion STILL = (i, n, g) -> {};
+
+    /** 一文字ずつ上から下へ。伸ばし棒などは寝かせる */
+    private static void column(InkFont f, int[] chars, float cx, float top, float size, float step, int argb, Ink.GlyphMotion motion) {
+        int n = chars.length;
+        for (int i = 0; i < n; i++) {
+            int at = i;
+            String c = Character.toString(chars[i]);
+            boolean lie = "ー〜～―…（）()".contains(c);
+            ink.glyphs(f, c, cx - ink.width(f, c, size) / 2F, top + size * step * (i + 0.5F), size, argb, (j, m, g) -> {
+                motion.apply(at, n, g);
+                if (lie) g.rot += 90F;
+            });
+        }
     }
 
     private static void area() {

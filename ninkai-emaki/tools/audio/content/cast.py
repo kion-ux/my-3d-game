@@ -3,14 +3,17 @@ from dsp import *
 from nksound import sound
 
 
-@sound('cast.sign', ja='印を結ぶ', en='Hand sign', var=4)
+@sound('cast.sign', ja='印を結ぶ', en='Hand sign', var=4, low=.35)
 def _(k):
-    s = .26
-    slap = bp(noise(s, 10 + k, .4), 600, 4200) * hit(s, .0008, .016)
-    palm = sine(glide(s, 230 + 14 * k, 120, .02)) * hit(s, .001, .030)
-    cloth = tvf(noise(s, 20 + k), 2400, 9000) * swell(s, .22, 1.2, 2.6)
-    wood = modes(s, [1210 * (1 + .03 * k), 2710, 4180], [.030, .018, .010], [1, .5, .25], k)
-    return reverb(slap * 1.3 + palm * .9 + cloth * .16 + wood * .34, .5, .14)
+    """袖がはためき、掌が鋭く打ち合わさる。小さな拍子木のような芯を持たせて歯切れよく"""
+    s = .30
+    at = lambda x, d, g=1.0: np.roll(x, n(d)) * g
+    snap = bp(noise(s, 10 + k), 1700, 7800) * hit(s, .0004, .009)
+    clap = sum(at(bp(noise(s, 14 + k + 9 * i, .3), 650, 3000) * hit(s, .0006, .011), .004 + .006 * i, (1, .7, .45)[i]) for i in range(3))
+    wood = modes(s, np.array([1480, 2630, 4210, 5900]) * (1 + .035 * k), [.038, .024, .015, .009], [1, .75, .5, .3], k)
+    cloth = tvf(noise(s, 20 + k), 1500, np.interp(T(s), [0, .05, .3], [9000, 6000, 2200])) * swell(s, .05, 1.0, 3.0)
+    palm = sine(glide(s, 260 + 14 * k, 150, .02)) * hit(s, .001, .022)
+    return reverb(snap * 1.25 + clap * 1.1 + wood * .55 + cloth * .30 + palm * .45, .55, .16)
 
 
 @sound('cast.release', ja='術を放つ', en='Technique released', var=2)

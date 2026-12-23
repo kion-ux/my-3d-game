@@ -1,0 +1,11 @@
+{
+  "music.battle": {
+    "subtitle": "subtitles.ninkai.music.battle",
+    "sounds": [
+      {
+        "name": "ninkai:music/battle",
+        "stream": true
+      }
+    ]
+  }
+}

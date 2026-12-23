@@ -39,6 +39,7 @@ def groove(b, bar, level=1.0, busy=1):
         b.rim(o + 3, .9 * level)
         for i in range(8):
             b.kane(o + i / 2, level * (.8 if i % 2 else .45), closed=i % 2 == 0)
+            b.suzu(o + i / 2, level * (.95 if i % 2 else .5))
     if busy > 1:
         for x in (.5, 1.25, 2.25, 3.25):
             b.naka(o + x, .6 * level)

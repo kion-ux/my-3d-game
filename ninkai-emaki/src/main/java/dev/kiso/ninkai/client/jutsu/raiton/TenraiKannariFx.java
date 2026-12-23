@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 final class TenraiKannariFx {
     private static final int BLUE = 0x8FC4FF;
     /** 暗雲。稲光で内側から照らされた時だけ青白くなる */
-    private static final FxRamp CLOUD = FxRamp.stops(0F, 0x0A0B14, 0.35F, 0x1A1E30, 0.62F, 0x39425F, 0.82F, 0x6E7FAE, 1F, 0xC8DCFF);
+    private static final FxRamp CLOUD = FxRamp.stops(0F, 0x0E1022, 0.16F, 0x1A1E38, 0.32F, 0x272D4C, 0.48F, 0x363E64, 0.66F, 0x5A6699, 0.84F, 0x9CB2EA, 1F, 0xE6F0FF);
     /** 雷の色: 藍紫 → 青 → 白 */
     static final FxRamp RAI = FxRamp.stops(0F, 0x0B0A2A, 0.2F, 0x2A2390, 0.42F, 0x4A5CF0, 0.62F, 0x6FB4FF, 0.82F, 0xCDEBFF, 1F, 0xFFFFFF);
     /** 太鼓の胴: 漆の濃藍 */
@@ -106,29 +106,47 @@ final class TenraiKannariFx {
         }
     }
 
-    /** 渦を巻く雷雲。中心に目があり、腕がねじれながら垂れ下がる */
+    /** 渦を巻く雷雲。積乱雲の塊が3本の腕をなして目のまわりを回り、稲光のそばの塊だけが内側から光る */
     private static final class Vortex {
-        private final FxStyle cloud = FxStyle.tile("smoke", "noise").uvA(7, 1.5F).scrollA(0.0022F, -0.004F).uvB(5, 1.2F).scrollB(0.0035F, -0.006F).ramp(CLOUD).glow(0.05F).bloom(0).lit(0).soft(2.5F).edge(0, 0.26F).edgeSoft(0.28F);
+        private static final int ARMS = 3, STEPS = 15, PUFFS = ARMS * STEPS;
+        private final FxStyle deck = FxStyle.tile("smoke", "noise").uvA(4, 1).scrollA(0.0015F, 0).uvB(3, 0.8F).scrollB(0.0025F, 0).calm(0.72F).ramp(CLOUD).glow(0).bloom(0).lit(0).soft(3).edge(0, 0.42F).edgeSoft(0.36F);
+        private final FxStyle puff = FxStyle.sprite("smoke_poof").ramp(CLOUD).glow(0).bloom(0.10F).lit(0).soft(2);
+        private final FxStyle mist = FxStyle.sprite("mist_loop").ramp(CLOUD).glow(0).bloom(0).lit(0).soft(3);
         private final FxStyle inside = FxStyle.glow().ramp(RAI).heat(0.8F).bloom(0.5F).soft(3), arc = bolt();
 
         void draw(FxDraw d, Vec3 at, float size, float age, float k, float lit, int seed) {
-            for (int i = 0; i < 3; i++) {
-                int q = i;
-                float in = size * (0.10F + 0.10F * i), out = size * (1 - 0.17F * i);
-                d.at(at.add(0, i * size * 0.09, 0)).lathe(cloud.erode(0.90F - 0.66F * k + 0.05F * i).heat(0.72F + 0.85F * lit), 40, 9, (u, v, o) -> {
-                    float lump = 1 + 0.16F * Mth.sin(u * 5 * Mth.TWO_PI + v * 7 - age * 0.05F + q) + 0.10F * Mth.sin(u * 11 * Mth.TWO_PI - v * 5 + q * 2);
-                    o.set(in + (out - in) * v, -Mth.sin(v * Mth.PI) * size * 0.17F * lump - (1 - v) * size * 0.10F, 1, 1.15F - 0.45F * v);
-                    o.du = v * (0.55F + 0.12F * q) + age * 0.0016F * (3 - q);
-                });
+            if (k <= 0.01F) return;
+            // 奥の暗い天蓋。塊の隙間を埋める
+            d.at(at.add(0, size * 0.10, 0)).lathe(deck.erode(1 - 0.80F * k).heat(0.34F + 0.5F * lit), 36, 6, (u, v, o) -> {
+                o.set(size * (0.16F + 0.98F * v), size * 0.10F * v * (1 + 0.3F * Mth.sin(u * 4 * Mth.TWO_PI + age * 0.03F)), 1, 1);
+                o.du = v * 0.5F;
+            });
+            d.billboard(inside.alpha(k * (0.18F + 0.82F * Math.min(1, lit))), at.add(0, size * 0.06, 0), size * 0.50F, 0);
+            // 稲光の居場所。数tickごとに飛び移る
+            int slot = seed + (int) (age / 4F) * 31;
+            float beat = 1 - age / 4F % 1F, fa = hash(slot) * Mth.TWO_PI, fr = size * (0.30F + 0.45F * hash(slot + 7));
+            double fx = Math.sin(fa) * fr, fz = Math.cos(fa) * fr;
+            // 外の高い塊から、目のそばで垂れ下がる塊へ。下から見て手前になる順
+            for (int j = STEPS - 1; j >= 0; j--) {
+                for (int arm = 0; arm < ARMS; arm++) {
+                    int n = j * ARMS + arm;
+                    float q = (j + 0.5F) / STEPS, w = hash(seed + n * 3 + 1), born = CoreCurve.clamp(k * 1.9F - q * 0.9F);
+                    if (born <= 0.02F) continue;
+                    float an = arm * Mth.TWO_PI / ARMS + q * 4.4F + w * 0.35F + age * (0.050F - 0.030F * q), rad = size * (0.17F + 0.86F * (float) Math.pow(q, 0.85));
+                    double x = Math.sin(an) * rad, z = Math.cos(an) * rad, y = size * (-0.13F + 0.17F * q + 0.05F * (w - 0.5F));
+                    float spot = (float) Math.exp(-((x - fx) * (x - fx) + (z - fz) * (z - fz)) / (size * size * 0.045)) * beat;
+                    float bright = 0.36F + 0.10F * w + 0.70F * lit * (1.15F - 0.45F * q) + 0.75F * spot * k, big = size * (0.205F + 0.150F * q) * (0.85F + 0.35F * w) * (0.6F + 0.4F * born);
+                    puff.frame(6.5F + 2.2F * w + 0.8F * Mth.sin(age * 0.06F + n)).heat(bright).erode(1 - born);
+                    d.billboard(puff, at.add(x, y, z), big, w * 70 - 35);
+                    // 塊と塊のあいだを霧でつなぎ、岩のような硬さを消す
+                    if (n % 2 == 0) d.billboard(mist.frame((age * 0.5F + w * 32) % 32).heat(bright * 1.25F).alpha(0.75F * born), at.add(x * 0.96, y - size * 0.03, z * 0.96), big * 1.45F, w * 360 + age * 0.6F);
+                }
             }
-            d.billboard(inside.alpha(k * (0.25F + 0.75F * lit)), at.add(0, size * 0.05, 0), size * 0.62F, 0);
             // 雲の腹を走る稲妻
-            for (int i = 0; i < 3; i++) {
-                int n = seed + i * 57 + (int) ((age + i * 5) / 7F) * 31;
-                float a = hash(n) * Mth.TWO_PI, w = (age + i * 5) / 7F % 1F;
-                if (w > 0.45F || k < 0.5F) continue;
-                Vec3 p = at.add(Math.sin(a) * size * 0.25, -size * 0.16, Math.cos(a) * size * 0.25), q = at.add(Math.sin(a + 0.9) * size * 0.72, -size * 0.13, Math.cos(a + 0.9) * size * 0.72);
-                d.bolt(arc.alpha(1 - w * 2), p, q, size * 0.012F, 0.16F, 3, n);
+            if (k > 0.5F && beat > 0.35F) {
+                Vec3 p = at.add(fx * 0.5, -size * 0.17, fz * 0.5), q = at.add(Math.sin(fa + 0.9) * size * 0.74, -size * 0.10, Math.cos(fa + 0.9) * size * 0.74);
+                d.bolt(arc.alpha(beat), p, q, size * 0.012F, 0.16F, 4, slot);
+                if (hash(slot + 3) > 0.4F) d.bolt(arc, p, at.add(Math.sin(fa - 1.1) * size * 0.60, -size * 0.12, Math.cos(fa - 1.1) * size * 0.60), size * 0.009F, 0.18F, 3, slot + 5);
             }
         }
     }

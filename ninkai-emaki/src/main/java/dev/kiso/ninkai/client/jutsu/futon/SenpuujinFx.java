@@ -79,7 +79,7 @@ final class SenpuujinFx {
             super(e);
             LoopSound.follow(e, "futon.senpuujin.loop", 1.4F, () -> !e.ending()).fade(8, 12);
             dust = c.dustRamp(e.position());
-            skirt = FxStyle.tile("smoke", "noise").uvA(6, 0.8F).uvB(4, 0.7F).scrollA(0.045F, 0.012F).scrollB(0.07F, 0.02F).ramp(dust).calm(0.30F).matte().alpha(0.92F).edge(0, 0.46F).edgeSoft(0.34F).soft(0.7F);
+            skirt = FxStyle.tile("wind", "noise").uvA(3, 0.7F).uvB(4, 0.9F).scrollA(0.060F, 0.006F).scrollB(0.085F, 0.014F).warp(0.12F).ramp(dust).calm(0.15F).matte().alpha(0.94F).edge(0, 0.44F).edgeSoft(0.22F).soft(0.6F);
             swirl = FxStyle.sprite("wind_swirl").ramp(GALE).heat(1.1F).glow(0.1F).bloom(0).lit(0.6F).alpha(0.85F);
             chunk = FxStyle.block(Blocks.DIRT.defaultBlockState(), e.blockPosition()).lit(1).glow(0).bloom(0);
         }
@@ -105,8 +105,8 @@ final class SenpuujinFx {
             float r = e.radius(1), h = e.height(1);
             if (e.ending()) return;
             // 足元で巻く土煙
-            c.emit("smoke_loop").ramp(dust).matte().soft(0.6F).at(at.add(0, 0.3, 0)).ring(r * 0.95F, 0.35F).orbit(UP, -13).speed(0.02F, 0.10F).lift(0.045F).drag(0.93F).life(16, 28).size(0.55F, 1.05F)
-                .sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.5F, 0.08F, 1, 1)).alpha(0.9F, Curve.HOLD_FADE).rotation(-60, 60).randomStart().burst(3);
+            c.emit("smoke_loop").ramp(dust).matte().soft(0.6F).at(at.add(0, 0.3, 0)).ring(r * 0.95F, 0.35F).orbit(UP, -13).speed(0.02F, 0.10F).lift(0.05F).drag(0.93F).life(12, 22).size(0.30F, 0.72F)
+                .sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.35F)).erode(Curve.of(0, 0, 0.35F, 0.10F, 1, 1)).alpha(0.85F, Curve.HOLD_FADE).rotation(-60, 60).randomStart().burst(2);
             // 吸い上げられる小石・草・花びら。軌跡が渦の速さを見せる
             c.emit("rock_pebble").ramp(dust).matte().at(at).ring(r * 0.6F, 0.4F).orbit(UP, -17).lift(0.17F).speed(0, 0.03F).life(30, 46).size(0.05F, 0.12F).playSpeed().randomStart().burst(2);
             c.emit("leaf_" + (1 + age % 4)).ramp(GREEN).matte().at(at.add(0, 0.3, 0)).ring(r * 0.8F, 0.4F).orbit(UP, -15).lift(0.15F).speed(0, 0.05F).life(34, 52).size(0.10F, 0.18F).tumble().randomStart().burst(2);
@@ -126,11 +126,13 @@ final class SenpuujinFx {
             float gone = 1 - er;
             // 渦を巻く土の面と、転がる土煙の輪
             d.decal(swirl.frame((a * 0.9F) % 24).erode(er), at, r * 2.1F, a * 11, 1.4F);
-            for (int k = 0; k < 2; k++) {
-                float ring = r * (0.62F + 0.34F * k), w = r * (0.36F + 0.06F * k), hh = h * (0.17F - 0.05F * k), wob = k * 2.1F;
-                d.at(at).lathe(skirt.erode(0.30F + 0.14F * k + (0.70F - 0.14F * k) * er), 36, 6, (u, v, o) -> {
-                    float fi = v * Mth.PI, lump = 1 + 0.22F * Mth.sin(u * 5 * Mth.TWO_PI + a * 0.5F + wob);
-                    o.set(ring + Mth.cos(fi) * w * lump, Mth.sin(fi) * hh * lump, 1, 1);
+            for (int k = 2; k >= 0; k--) {
+                float in = r * (0.30F + 0.10F * k), out = r * (0.80F + 0.36F * k), hh = h * (0.26F - 0.075F * k), wob = k * 2.1F;
+                d.at(at).lathe(skirt.heat(1.1F - 0.10F * k).erode(0.26F + 0.10F * k + (0.74F - 0.10F * k) * er), 36, 7, (u, v, o) -> {
+                    // 吸い寄せられて芯へ駆け上がる裾。外ほど低く、縁は千切れる
+                    float lump = 1 + 0.16F * Mth.sin(u * 4 * Mth.TWO_PI + a * 0.45F + wob);
+                    o.set(in + (out - in) * (float) Math.pow(1 - v, 1.6) * lump, hh * (float) Math.pow(v, 1.5) * lump, 1, 0.62F + 0.48F * v);
+                    o.du = -0.9F * v;
                 });
             }
             // 深い翠の胴。奥の帯・胴・手前の帯の順に重なって厚みが出る

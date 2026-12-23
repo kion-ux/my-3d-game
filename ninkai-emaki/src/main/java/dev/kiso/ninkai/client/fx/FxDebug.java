@@ -106,7 +106,7 @@ public final class FxDebug {
     }
 
     /**
-     * serpent 種類(enja) x y z 全長 太さ tick 道(ground=地を這う8の字 / sky=昇って回って降りる / hold=その場) 色階段 [頭のクリップ] : 長い体を動かして見る
+     * serpent 種類(enja/enryuu) x y z 全長 太さ tick 道(ground=地を這う8の字 / sky=昇って回って降りる / hold=その場) 色階段 [頭のクリップ] : 長い体を動かして見る
      */
     public static void serpent(String[] a) {
         Vec3 v = vec(a, 1);
@@ -117,6 +117,7 @@ public final class FxDebug {
         FxRamp ramp = a[8].equals("own") ? null : ramp(a[8]);
         FxSerpent s = switch (a[0]) {
             case "enja" -> FxBeasts.enja(head, len, r, ramp == null ? FxBeasts.ENJA : ramp);
+            case "enryuu" -> FxBeasts.enryuu(head, len, r, ramp == null ? FxBeasts.ENJA : ramp);
             default -> throw new IllegalArgumentException(a[0]);
         };
         if (a.length > 9) head.play(a[9]);

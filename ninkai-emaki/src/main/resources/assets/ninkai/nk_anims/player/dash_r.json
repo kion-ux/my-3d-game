@@ -22,5 +22,5 @@
  "fp": {
   "cam": {"rot":[[0,0,0.0,0.0],[1.2,0,0.0,-2.2,"out_expo"],[9,0,0.0,0.0,"inout_sine"]]}
  },
- "events": [[0,"sound:taijutsu.whoosh_light"],[0.5,"fx:core/step_dust"]]
+ "events": [[0,"sound:taijutsu.whoosh_light"],[0.5,"fx:core/step_dust@root"]]
 }

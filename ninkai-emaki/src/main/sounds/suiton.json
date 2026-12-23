@@ -62,5 +62,33 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "suiton.suiroushu.cast": {
+    "subtitle": "subtitles.ninkai.suiton.suiroushu.cast",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiroushu/cast",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "suiton.suiroushu.loop": {
+    "subtitle": "subtitles.ninkai.suiton.suiroushu.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiroushu/loop",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "suiton.suiroushu.fall": {
+    "subtitle": "subtitles.ninkai.suiton.suiroushu.fall",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiroushu/fall",
+        "attenuation_distance": 44
+      }
+    ]
   }
 }

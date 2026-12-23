@@ -22,9 +22,9 @@ public final class Shiranui extends Jutsu {
         super(p);
     }
 
-    /** 奥の火柱ほど大きい。最後の1本はひときわ高い */
+    /** 奥の火柱ほど大きい。山場は敵を最初に捉えた1本（いなければ最後の1本） */
     private static float size(int i, int n) {
-        return i == n - 1 ? 1.45F : 0.62F + 0.05F * i;
+        return i == n - 1 ? 1.5F : 0.80F + 0.055F * i;
     }
 
     @Override
@@ -69,14 +69,15 @@ public final class Shiranui extends Jutsu {
     }
 
     private static void erupt(JutsuContext ctx, Vec3 at, int i, int n, Set<Integer> done) {
-        float s = size(i, n);
-        boolean last = i == n - 1;
+        boolean caught = done.isEmpty() && !Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), 1.6, 5).isEmpty();
+        boolean last = caught || i == n - 1 && done.isEmpty();
+        float s = caught ? 1.9F : size(i, n);
         BlockState under = ctx.level.getBlockState(BlockPos.containing(at.x, at.y - 0.05, at.z));
         boolean wet = !under.getFluidState().isEmpty();
         ctx.fx("pillar", at).dir(ctx.forward()).scale(s).params(i, last ? 1 : 0, wet ? 1 : 0).range(112).send();
         ctx.soundAt(at, "katon.shiranui.clap", 1.1F, 0.86F + 0.045F * i);
         ctx.soundAt(at, last ? "katon.shiranui.last" : "katon.shiranui.pillar", last ? 2F : 1.1F, last ? 1F : 1.12F - 0.03F * i);
-        for (LivingEntity t : Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), last ? 2.1 : 1.35, 5.2 * s)) {
+        for (LivingEntity t : Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), last ? 2.2 : 1.55, 5.2 * s)) {
             if (done.add(t.getId())) dev.kiso.ninkai.combat.Hit.of(ctx).share(last ? 1.25F : 1.05F).from(at).knockback(0.25).launch(last ? 1.05 : 0.88).fire(100).heavy().apply(t);
         }
         if (wet) return;

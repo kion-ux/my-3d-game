@@ -25,8 +25,10 @@ def off(t, e='inout_sine'):
     return (t, (9, -13, -7), (12, -20, -1), 40, e)
 
 
-def finish(c, *a, **k):
-    """全クリップ共通の仕上げ: 頭が先に動き、腕が体に遅れる"""
+def finish(c, settle=1.4, **k):
+    """全クリップ共通の仕上げ: 頭が先に動き、腕が体に遅れ、決めた後に揺り戻す"""
+    if settle:
+        c.settle(settle)
     d = dict(look=-.3, aim_r=.25, aim_l=.4, forearm_r=.45, forearm_l=.6)
     d.update(k)
     return c.steps().lag(**d)
@@ -102,7 +104,7 @@ def cast_double_palm():
     fp(c, 'r', (0, (6.4, -7.0, -8.6), (10.4, -13, -2), -20), (1.5, (7.4, -7.6, -7.4), (11, -13.6, -1.2), -34, 'out_quad'), (3.0, *DP_R, 'out_expo'), (10, (4.6, -5.6, -13.6), (9.6, -10.8, -4.4), 78, 'out_sine'), off(19))
     fp(c, 'l', (0, (1.6, -7.6, -9.6), (7.6, -13.4, -3.4), 30), (1.5, (-.6, -8.4, -8.6), (6.0, -14.4, -2.6), 20, 'out_quad'), (3.0, *DP_L, 'out_expo'), (10, (4.4, -7.4, -13), (9.2, -13, -4.2), 62, 'out_sine'), off(19))
     c.cam(rot=[[0, 0, 0, 0], [1.5, .8, -1.2, .8, 'out_quad'], [3.0, -1.4, .6, -.6, 'out_expo'], [10, 0, 0, 0, 'inout_sine'], [20, 0, 0, 0, 'inout_sine']])
-    c.ev([2.6, 'fx:core/step_dust'])
+    c.ev([2.6, 'fx:core/step_dust@root'])
     return c
 
 
@@ -141,7 +143,7 @@ def cast_throw():
     fp(c, 'r', (0, *TH_R), (1.1, (9.2, -1.8, -8), (14.6, -6.8, -1), 10, 'out_quad'), (2.0, (7.2, .6, -11), (13, -5.4, -3.4), 50, 'in_quad'), (2.9, (3.6, -4.8, -14.4), (9.6, -8.6, -5), 92, 'out_expo'), (5.2, (-1.6, -9.0, -12), (6.2, -12.4, -4.6), 104, 'out_quad'), (9, (-2.2, -10.4, -11), (6, -13.8, -4), 104, 'out_sine'), off(18))
     fp(c, 'l', (0, *TH_L), (1.1, (5.8, -5.8, -13.4), (9.6, -11.4, -4.2), 92, 'out_quad'), (2.8, (10.5, -10, -8), (14, -16, -1.4), 60, 'out_quart'), off(18))
     c.cam(rot=[[0, .4, -.6, .8], [1.1, 1.4, -1.4, 1.4, 'out_quad'], [2.8, -2.4, 1.8, -1.6, 'out_expo'], [6, -1.0, .8, -.6, 'out_sine'], [19, 0, 0, 0, 'inout_sine']])
-    c.ev([1.2, 'sound:taijutsu.whoosh_heavy'], [2.3, 'fx:core/step_dust'])
+    c.ev([1.2, 'sound:taijutsu.whoosh_heavy'], [2.3, 'fx:core/step_dust@root'])
     return c
 
 
@@ -160,7 +162,7 @@ def cast_throw_side():
     fp(c, 'r', (0, (-1.6, -5.6, -10), (6.6, -10.4, -4), 90), (1.3, (-3.4, -5.9, -9), (5.4, -10.6, -3.2), 96, 'out_quad'), (2.5, (7.4, -5.0, -13.4), (11.6, -10.2, -4.4), 90, 'out_expo'), (4.5, (10.4, -5.0, -11.2), (13.4, -10.8, -2.8), 92, 'out_sine'), (8, (10.8, -5.6, -10.8), (13.8, -11.4, -2.6), 92, 'out_sine'), off(16))
     fp(c, 'l', (0, (5.0, -6.2, -12), (9.4, -12, -4), 80), (1.3, (4.6, -6.0, -12.6), (9.2, -11.8, -4.2), 84, 'out_quad'), (2.6, *off(0)[1:4], 'out_expo'), off(16))
     c.cam(rot=[[0, 0, .6, -.4], [1.3, 0, 1.4, -1.0, 'out_quad'], [2.5, -.3, -1.6, 1.2, 'out_expo'], [8, 0, -.4, .2, 'inout_sine'], [17, 0, 0, 0, 'inout_sine']])
-    c.ev([1.0, 'sound:taijutsu.whoosh'])
+    c.ev([1.0, 'sound:taijutsu.whoosh_light'])
     return c
 
 
@@ -181,7 +183,7 @@ def cast_sweep():
     fp(c, 'r', (0, (-2.4, -7.6, -10), (5.6, -11.6, -4), 90), (1.5, (-5.2, -8.8, -9), (3.6, -12.8, -3.6), 96, 'out_quad'), (2.3, (2.0, -4.6, -13.6), (9.2, -8.8, -5), 70, 'in_quad'), (3.1, (9.2, -1.4, -11.6), (14, -6.8, -3), 40, 'out_quad'), (5.2, (11.4, -.6, -9.2), (15.4, -6.6, -1.6), 30, 'out_sine'), (9, (11.8, -1.2, -8.8), (15.8, -7.2, -1.4), 30, 'out_sine'), off(17))
     fp(c, 'l', (0, (6.4, -8.4, -9.6), (10.4, -14.4, -3), 40), (2.8, *off(0)[1:4], 'out_quad'), off(17))
     c.cam(rot=[[0, -.4, .8, -.6], [1.5, -.9, 1.6, -1.4, 'out_quad'], [2.9, .8, -1.8, 1.8, 'out_quart'], [9, .2, -.4, .4, 'inout_sine'], [19, 0, 0, 0, 'inout_sine']])
-    c.ev([1.4, 'sound:taijutsu.whoosh'])
+    c.ev([1.4, 'sound:taijutsu.whoosh_light'])
     return c
 
 
@@ -194,17 +196,17 @@ def cast_ground_one():
           aim_r=(.45, .72, -.45), forearm_r=(66, 0, 0), elbow_r=-20, aim_l=(-.30, -.10, -1), forearm_l=(40, 0, 0), plant_r=(3.4, 4, -9), plantw_r=0)
     c.set(1.3, 'out_quad', hips_pos=(0, -1.6, 1.6), chest=(8, -26, -6), aim_r=(.62, .95, -.05), forearm_r=(80, 0, 0))
     low = dict(BASE, hips=(-34, 28, 0), hips_pos=(.4, -7.4, -2.0), torso=(-20, 14, 0), chest=(-18, 22, 6), look=(4, 0, 4), foot_r=(3.6, 0, 6.8, -52, 18), foot_l=(-3.4, 0, -5.2, 0, 14), knee_l=26, knee_r=6,
-               aim_r=(-.05, -1, -.40), forearm_r=(10, 0, 0), plant_r=(2.6, 2.7, -8.8), plantw_r=1, aim_l=(-.95, .62, .45), forearm_l=(12, 0, 0))
+               aim_r=(-.05, -1, -.40), forearm_r=(10, 0, 0), plant_r=(2.6, 2.7, -8.8), plantw_r=1, aim_l=(-1, .72, .22), forearm_l=(12, 0, 0))
     c.key(2.8, low, ease='in_quad')
-    c.set(3.8, 'out_quad', hips_pos=(.4, -7.0, -2.0), chest=(-15, 23, 6), aim_l=(-.90, .92, .30))
-    c.key(12, low, hips_pos=(.4, -7.3, -2.1), chest=(-17, 24, 6), aim_l=(-.98, .72, .36), ease='inout_sine')
+    c.set(3.8, 'out_quad', hips_pos=(.4, -7.0, -2.0), chest=(-15, 23, 6), aim_l=(-.92, .98, .10))
+    c.key(12, low, hips_pos=(.4, -7.3, -2.1), chest=(-17, 24, 6), aim_l=(-1, .80, .16), ease='inout_sine')
     c.key(24, END, foot_r=(3.2, 0, 3.6, 0, 28), foot_l=(-3.0, 0, -4.6, 0, 8), plant_r=(4.4, 8, -7), plantw_r=0, ease='inout_cubic')
     c.tremble(.35, 3, 12, bones=('chest', 'arm_l'))
-    finish(c, aim_r=0, forearm_r=0)
+    finish(c, 0, aim_r=0, forearm_r=0)
     fp(c, 'r', (0, (7.4, -1.4, -9.4), (12.6, -8, -3), 60), (1.3, (8.4, .6, -8.4), (13.4, -6.4, -2.2), 50, 'out_quad'), (2.8, (3.8, -7.2, -12.2), (8.6, -10.6, -4.6), 92, 'in_quad'), (12, (3.8, -7.4, -12.2), (8.6, -10.8, -4.6), 92, 'inout_sine'), off(22))
     fp(c, 'l', (0, (6.0, -6.4, -11.4), (9.8, -12.4, -4), 60), (2.8, (11, -9, -8), (15, -14, -1.4), 70, 'in_quad'), off(22))
     c.cam(rot=[[0, .6, -.6, .4], [1.3, 1.4, -1.0, .8, 'out_quad'], [2.8, -4.4, .8, -1.2, 'in_quad'], [6, -2.0, .4, -.6, 'out_sine'], [12, -1.6, .3, -.4, 'inout_sine'], [22, 0, 0, 0, 'inout_sine']])
-    c.ev([2.7, 'fx:core/step_dust'])
+    c.ev([2.7, 'fx:core/step_dust@root'])
     return c
 
 
@@ -241,7 +243,7 @@ def cast_raise():
     fp(c, 'r', (0, (5.0, -8.6, -10), (9.4, -14, -3.4), -60), (1.7, (5.6, -10.4, -10.6), (9.8, -15.4, -4), -80, 'out_quad'), (3.4, (7.6, -.6, -12), (10.8, -9.4, -5), -84, 'out_back'), (10, (7.8, -.2, -11.8), (11, -9.2, -4.8), -86, 'out_sine'), off(20))
     fp(c, 'l', (0, (4.8, -8.4, -10.4), (9.2, -13.8, -3.6), -50), (1.7, (5.0, -10, -10.8), (9.4, -15, -4), -76, 'out_quad'), (3.4, (7.4, -5.6, -11.4), (11.4, -12, -4), -80, 'out_back'), (10, (7.6, -5.4, -11.2), (11.6, -12, -4), -82, 'out_sine'), off(20))
     c.cam(rot=[[0, -.8, 0, 0], [1.7, -2.4, 0, .6, 'out_quad'], [3.4, 2.8, 0, -.8, 'out_cubic'], [10, 1.2, 0, 0, 'inout_sine'], [21, 0, 0, 0, 'inout_sine']])
-    c.ev([2.2, 'sound:taijutsu.whoosh'])
+    c.ev([2.2, 'sound:taijutsu.whoosh_light'])
     return c
 
 
@@ -322,7 +324,7 @@ def cast_dash_claw():
     fp(c, 'r', (0, *CL_R), (.9, (8.6, -9.8, -8), (13.2, -13.8, -1.4), -40, 'out_quad'), (2.2, (4.4, -5.8, -14.4), (9.4, -10.4, -4.6), 84, 'out_expo'), (6.5, (4.4, -6.0, -14.8), (9.4, -10.6, -4.8), 88, 'out_sine'), (8.6, (-6.4, -8.0, -10), (3.4, -11.6, -4), 100, 'out_quad'), (14, (-7.4, -9.6, -9), (2.6, -13, -3.6), 100, 'out_sine'), off(22))
     fp(c, 'l', (0, *CL_L), (2.2, *off(0)[1:4], 'out_expo'), off(22))
     c.cam(rot=[[0, -.6, 0, .8], [.9, .8, 0, 1.4, 'out_quad'], [2.2, -1.6, 0, -2.2, 'out_expo'], [6.5, -.6, 0, -1.4, 'out_sine'], [9, .4, 1.0, 1.0, 'out_quad'], [22, 0, 0, 0, 'inout_sine']])
-    c.ev([.9, 'sound:taijutsu.whoosh_heavy'], [1.2, 'fx:core/step_dust'], [7.2, 'fx:core/step_dust'], [8.6, 'fx:core/step_dust'])
+    c.ev([.9, 'sound:taijutsu.whoosh_heavy'], [1.2, 'fx:core/step_dust@root'], [7.2, 'fx:core/step_dust@root'], [8.6, 'fx:core/step_dust@root'])
     return c
 
 
@@ -340,11 +342,12 @@ def cast_aura():
     c.set(14, 'inout_sine', chest=(10, 6, 0), look=(4, -2, -2), hips_pos=(0, -3.2, -.7), aim_r=(.84, -.66, .16), aim_l=(-.84, -.62, .12))
     c.key(26, END, foot_r=(3.6, 0, 3.0, 0, 30), foot_l=(-3.4, 0, -3.2, 0, 8), arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0), ease='inout_sine')
     c.tremble(1.0, 3.5, 13, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    c.held = (3.6, 15)
     finish(c, aim_l=.25, forearm_l=.45)
     for s in 'rl':
         fp(c, s, (0, (1.6, -7.0, -9.4), (9.0, -11, -4), 80), (2.0, (.2, -7.6, -8.8), (8.4, -11.6, -3.4), 84, 'out_quad'), (3.6, (9.2, -6.0, -10.6), (13.2, -12.4, -3), 20, 'out_expo'), (14, (9.0, -6.6, -10.4), (13, -13, -3), 24, 'out_sine'), off(24))
     c.cam(rot=[[0, -.8, 0, 0], [2.0, -2.2, 0, 0, 'out_quad'], [3.6, 2.4, 0, 0, 'out_expo'], [6, .8, .4, .5, 'inout_sine'], [9, 1.0, -.3, -.4, 'inout_sine'], [14, .6, 0, 0, 'inout_sine'], [25, 0, 0, 0, 'inout_sine']])
-    c.ev([3.2, 'fx:core/step_dust'])
+    c.ev([3.2, 'fx:core/step_dust@root'])
     return c
 
 
@@ -383,7 +386,7 @@ def cast_clap():
     for s in 'rl':
         fp(c, s, (0, *CP_S), (1.8, (11.4, -2.6, -10), (15, -8.8, -2.2), -8, 'out_quad'), (3.2, (3.0, -7.0, -12), (9.6, -12.4, -4.8), 0, 'in_quad'), (4.0, (3.6, -6.8, -12), (10, -12.2, -4.8), -4, 'out_quad'), (5.4, (3.0, -7.0, -12), (9.6, -12.4, -4.8), 0, 'inout_sine'), (16, (3.0, -7.3, -11.8), (9.6, -12.8, -4.8), 0, 'inout_sine'), off(26))
     c.cam(rot=[[0, .8, 0, 0], [1.8, 1.8, 0, 0, 'out_quad'], [3.2, -2.6, 0, 0, 'in_quad'], [4.4, .6, 0, .6, 'out_quad'], [6, -.6, 0, -.3, 'inout_sine'], [16, -.2, 0, 0, 'inout_sine'], [26, 0, 0, 0, 'inout_sine']])
-    c.ev([1.9, 'sound:taijutsu.whoosh_heavy'], [3.1, 'shake:0.35'], [3.2, 'fx:core/step_dust'])
+    c.ev([1.9, 'sound:taijutsu.whoosh_heavy'], [3.1, 'shake:0.35'], [3.2, 'fx:core/step_dust@root'])
     return c
 
 

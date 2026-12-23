@@ -77,7 +77,7 @@ final class SeidenFx {
     /** 触れた所に咲く松葉 */
     private static void bloom(FxContext c, Entity t, Vec3 off, float s, boolean wet) {
         Entity e = c.entity();
-        int seed = c.raw.seed(), n = wet ? 34 : 24;
+        int seed = c.raw.seed(), n = wet ? 44 : 32;
         Vec3 here = at(c, t, off, 1), back = e == null ? c.dir.scale(-1) : e.getEyePosition().subtract(here).normalize();
         FxStyle cold = RaiBolt.paint(ICE).heat(1.7F), warm = RaiBolt.paint(EMBER).heat(1.6F);
         FxStyle bead = FxStyle.disc().ramp(EMBER).glow(0.4F).heat(1.25F).bloom(1).soft(0).bias(0.35F), halo = FxStyle.glow().ramp(ICE).heat(0.9F).bloom(0.6F).soft(0);
@@ -88,17 +88,17 @@ final class SeidenFx {
                 d.billboard(star, o, s * 0.95F * (1 - age / 4F), 45);
                 d.billboard(star, o, s * 1.35F * (1 - age / 4F), 0);
             }
-            d.billboard(halo.alpha(0.55F * (1 - u)), o, s * (0.75F - 0.3F * u), 0);
+            d.billboard(halo.alpha(0.6F * (1 - u)), o, s * (1.05F - 0.4F * u), 0);
             float drop = CoreCurve.smooth((age - 17) / 4F);
-            d.billboard(bead, o, s * (0.085F + 0.022F * Mth.sin(age * 2.6F)) * (1 - 0.4F * drop), 0);
+            d.billboard(bead, o, s * (0.115F + 0.03F * Mth.sin(age * 2.6F)) * (1 - 0.4F * drop), 0);
             for (int i = 0; i < n; i++) {
-                boolean first = i < n / 2;
-                float birth = first ? RaiBolt.hash(seed + i) * 0.8F : 1.5F + RaiBolt.hash(seed + i * 3) * 14F, k = RaiBolt.life(age, birth, first ? 5.5F : 3.6F + 2 * RaiBolt.hash(seed + i * 5));
+                boolean first = i < n * 2 / 5;
+                float birth = first ? RaiBolt.hash(seed + i) * 0.8F : 2F + RaiBolt.hash(seed + i * 3) * 14F, k = RaiBolt.life(age, birth, first ? 6.5F : 5.2F + 2 * RaiBolt.hash(seed + i * 5));
                 if (k <= 0 || k >= 1) continue;
-                Vec3 dir = new Vec3(RaiBolt.swing(seed + i * 7), RaiBolt.swing(seed + i * 11), RaiBolt.swing(seed + i * 13)).normalize().add(back.scale(0.55)).add(0, 0.18, 0).normalize();
-                pine(d, first || age < 8 ? cold : warm, o, dir, s * (first ? 0.62F + 0.55F * RaiBolt.hash(seed + i * 17) : 0.34F + 0.42F * RaiBolt.hash(seed + i * 17)), k, s * (first ? 0.030F : 0.022F), seed + i * 19);
+                Vec3 dir = new Vec3(RaiBolt.swing(seed + i * 7), RaiBolt.swing(seed + i * 11), RaiBolt.swing(seed + i * 13)).normalize().add(back.scale(0.45)).add(0, 0.18, 0).normalize();
+                pine(d, first || age < 8 ? cold : warm, o, dir, s * (first ? 0.80F + 0.70F * RaiBolt.hash(seed + i * 17) : 0.60F + 0.55F * RaiBolt.hash(seed + i * 17)), k, s * (first ? 0.050F : 0.040F), seed + i * 19);
             }
-            d.light(o, 5 + 2 * s, age < 8 ? 0x9CD8FF : 0xFFB060, (age < 2 ? 2.6F : 1.3F * (1 - u)) * (0.8F + 0.2F * Mth.sin(age * 4)));
+            d.light(o, 5 + 2 * s, age < 8 ? 0x9CD8FF : 0xFFB060, (age < 2 ? 1.7F : 1.1F * (1 - u)) * (0.8F + 0.2F * Mth.sin(age * 4)));
         });
         // 冷めた火の玉がぽとりと落ち、地面で小さく弾ける
         c.after(19, () -> {

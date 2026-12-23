@@ -29,8 +29,11 @@ final class RaiBolt {
         return FxStyle.strip().ramp(ramp).glow(1).heat(1.2F).bloom(1).soft(0);
     }
 
+    /** 0..1。術の種（大きな整数）を足しても偏らない */
     static float hash(int n) {
-        return Mth.frac(Mth.sin(n * 12.9898F + 4.1F) * 43758.547F);
+        int h = (n ^ n >>> 15) * 0x2C1B3C6D;
+        h = (h ^ h >>> 12) * 0x297A2D39;
+        return (h >>> 15 & 0xFFFF) / 65536F;
     }
 
     /** -1..1 */

@@ -49,8 +49,8 @@ public final class Raishin extends Jutsu {
         ctx.sound("raiton.raishin.throw", 1F, right ? 1F : 1.12F);
         for (int k = -1; k <= 1; k++) {
             // 1投目は▽、2投目は△に散る。的の所での開きは距離によらず一定
-            Vec3 off = side.scale(k * 0.34).add(up.scale((k == 0 ? -0.36 : 0.24) * (right ? 1 : -1)));
-            JutsuProjectile.make(ctx, "raiton/raishin/needle").from(hand.add(side.scale(k * 0.14))).aim(aim.add(off)).speed(2F).radius(0.30F).life(18).param(k)
+            Vec3 off = side.scale(k * 0.40).add(up.scale((k == 0 ? -0.36 : 0.24) * (right ? 1 : -1)));
+            JutsuProjectile.make(ctx, "raiton/raishin/needle").from(hand.add(side.scale(k * 0.26))).aim(aim.add(off)).speed(2F).radius(0.34F).life(18).param(k)
                 .onHitEntity((p, t) -> pierce(ctx, n, p, t))
                 .onHitBlock((p, h) -> plant(ctx, n, p, h.getLocation()))
                 .shoot();
@@ -95,7 +95,7 @@ public final class Raishin extends Jutsu {
     }
 
     private static void shock(JutsuContext ctx, JutsuAnchor a, LivingEntity t) {
-        a.hit().share(0.05F).knockback(0).effect(NkEffects.PARALYSIS, 12).silent().every("raishin", 10).apply(t);
+        a.hit().share(0.05F).knockback(0).effect(NkEffects.PARALYSIS, 12).silent().every("raishin", 16).apply(t);
     }
 
     /** 濡れた所へ刺されば水を伝う */

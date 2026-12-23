@@ -55,11 +55,11 @@ public final class Kaijinbaku extends Jutsu {
         if (ctx.player() == null) ctx.later(30, () -> ignite(ctx, true));
     }
 
-    /** 雲の中心。5.5先まで足元をたどり、壁や崖の手前で止める */
+    /** 雲の中心。6.6先まで足元をたどり、壁や崖の手前で止める */
     private static Vec3 center(JutsuContext ctx) {
         Vec3 f = ctx.forward(), base = ctx.caster.position(), best = base.add(f.scale(1.5));
         double y = base.y;
-        for (double d = 1.5; d <= 5.6; d += 0.8) {
+        for (double d = 1.5; d <= 6.6; d += 0.85) {
             Vec3 p = base.add(f.scale(d)), g = ctx.surface(new Vec3(p.x, y + 0.4, p.z), 1.6, 4);
             if (g == null || !Targets.clear(ctx.level, ctx.eye(), g.add(0, 1.3, 0), ctx.caster)) break;
             best = g;

@@ -32,9 +32,9 @@ final class KaijinbakuFx {
     /** 灰: 濃い鼠 → 鼠 → 桜鼠 → 灰白。少し温かい */
     static final FxRamp ASH = FxRamp.stops(0F, 0x1D1819, 0.22F, 0x3A3333, 0.48F, 0x6B625E, 0.74F, 0x9B9189, 1F, 0xCFC5B8);
     /** 埋み火: 塊の割れ目（影の色）だけが赤熱し、面は焦げた灰のまま */
-    private static final FxRamp EMBER = FxRamp.stops(0F, 0xFFE08A, 0.10F, 0xFF9A30, 0.22F, 0xE8400F, 0.36F, 0x7A130A, 0.52F, 0x33201F, 0.78F, 0x5E504B, 1F, 0x8A7B72);
+    private static final FxRamp EMBER = FxRamp.stops(0F, 0xFFD070, 0.09F, 0xFF8A26, 0.19F, 0xDE380E, 0.29F, 0x6E1A12, 0.38F, 0x4A3A37, 0.52F, 0x6B625E, 0.76F, 0x9B9189, 1F, 0xCFC5B8);
     /** 爆炎: 割れ目は焦げ茶、面は朱から山吹 */
-    private static final FxRamp BLAZE = FxRamp.stops(0F, 0x120707, 0.18F, 0x431009, 0.36F, 0xA62410, 0.54F, 0xF0561A, 0.72F, 0xFF9A2E, 0.88F, 0xFFD872, 1F, 0xFFF7D6);
+    private static final FxRamp BLAZE = FxRamp.stops(0F, 0x0F090A, 0.13F, 0x2A1A19, 0.26F, 0x4B302B, 0.38F, 0x99260F, 0.54F, 0xF0561A, 0.72F, 0xFF9A2E, 0.88F, 0xFFD872, 1F, 0xFFF7D6);
     private static final int LOBES = 40, FUSE = 8;
 
     private KaijinbakuFx() {}
@@ -147,16 +147,16 @@ final class KaijinbakuFx {
                 if (boom >= 0) {
                     // 膨れ上がって火の玉になり、黒く冷えながら昇って崩れる
                     float pop = boom < 2.2F ? 1 + 0.75F * CoreCurve.out(boom / 2.2F) : 1.75F - 0.20F * CoreCurve.smooth((boom - 2.2F) / 5) + 0.012F * boom;
-                    float heat = boom < 2 ? 1.75F : 1.75F * (float) Math.exp(-(boom - 2) * 0.085F), gone = CoreCurve.smooth((boom - 6 - l.seed % 5) / 20F);
+                    float heat = boom < 2 ? 1.36F : 1.36F * (float) Math.exp(-(boom - 2) * 0.095F), gone = CoreCurve.smooth((boom - 6 - l.seed % 5) / 20F);
                     if (gone >= 0.99F) continue;
-                    d.billboard(blaze.frameAt(frame).heat(Math.max(0.24F, heat)).glow(0.22F * Math.min(1, heat)).bloom(0.45F * Math.min(1, heat)).erode(gone).alpha(1), l.now.add(0, 0.045 * boom + 0.0012 * boom * boom, 0), s * pop, rot + boom * 2);
+                    d.billboard(blaze.frameAt(frame).heat(Math.max(0.27F, heat)).glow(0.22F * Math.min(1, heat)).bloom(0.32F * Math.min(1, heat)).erode(gone).alpha(1), l.now.add(0, 0.045 * boom + 0.0012 * boom * boom, 0), s * pop, rot + boom * 2);
                     continue;
                 }
                 float wave = k < 0 ? 0 : CoreCurve.smooth((k - (l.front + r) * 0.55F) / 4F);
                 d.billboard(ash.frameAt(frame).heat(l.tone).erode(out).alpha(1), l.now.add(0, up, 0), s, rot);
                 float breath = 0.55F * (float) Math.pow(Math.max(0, Mth.sin(t * 0.085F + l.seed * 3)), 3) * g;
                 float glow = Math.max(breath, wave);
-                if (glow > 0.03F && out < 0.6F) d.billboard(ember.frameAt(frame).heat(1 - 0.35F * wave).glow(0.25F + 0.35F * wave).erode(out).alpha(glow * (1 - out)), l.now, s * (1 + 0.04F * wave), rot);
+                if (glow > 0.03F && out < 0.6F) d.billboard(ember.frameAt(frame).heat(l.tone * (1 - 0.42F * wave)).glow(0.25F + 0.35F * wave).erode(out).alpha(glow * (1 - out)), l.now, s * (1 + 0.04F * wave), rot);
             }
             if (k >= 0 && k < 17) {
                 // 雲の中を赤い筋が駆け抜ける
@@ -218,11 +218,11 @@ final class KaijinbakuFx {
             float a = i * 2.4F + c.rand(0, 1), rr = i == 0 ? 0 : s * c.rand(0.6F, 1.1F), z = c.rand(0, 360), sz = s * (i == 0 ? 1.9F : c.rand(1.0F, 1.5F));
             Vec3 at = mid.add(Mth.cos(a) * rr, c.rand(-0.2F, 0.7F) * s, Mth.sin(a) * rr);
             FxStyle b = body.copy();
-            c.draw(i, 15, (d, t, age) -> d.billboard(b.frameAt(0.10F + 0.85F * (float) Math.pow(t, 0.8)).heat(1.25F - 0.75F * t), at.add(0, 0.05 * age, 0), sz * (0.55F + 0.55F * CoreCurve.out(age / 3)), z));
+            c.draw(i, 15, (d, t, age) -> d.billboard(b.frameAt(0.10F + 0.85F * (float) Math.pow(t, 0.8)).heat(1.12F - 0.70F * t), at.add(0, 0.05 * age, 0), sz * (0.55F + 0.55F * CoreCurve.out(age / 3)), z));
         }
         // 焼けた炭が黒煙の尾を引いて飛び出す
-        FxStyle tail = FxStyle.strip().ramp(FxRamp.stops(0F, 0x140C0C, 0.5F, 0x3A2A28, 0.8F, 0x7A2A14, 1F, 0xFF8A34)).heat(0.9F).glow(0.05F).bloom(0.1F).lit(0.4F).soft(0.2F);
-        c.emit("rock_chip_1").ramp(EMBER).glow(0.4F).bloom(0.5F).at(mid).sphere(0.3F).upward(68).speed(0.34F * s, 0.72F * s).gravity(0.045F).drag(0.975F).bounce(0.25F).life(24, 42).size(0.07F, 0.13F).tumble().spin(-20, 20).trail(tail, 0.10F, 8).burst(core ? 13 : 5);
+        FxStyle tail = FxStyle.tile("smoke", "noise").uvA(1, 1.4F).uvB(1, 1.1F).warp(0.3F).ramp(FxRamp.stops(0F, 0x140C0C, 0.45F, 0x3A2C2A, 0.8F, 0x6E5A52, 1F, 0x9A867A)).matte().edge(0.42F, 0.30F).edgeSoft(0.25F).erode(0.22F).soft(0.2F);
+        c.emit("rock_chip_1").ramp(EMBER).glow(0.4F).bloom(0.5F).at(mid).sphere(0.3F).upward(68).speed(0.34F * s, 0.72F * s).gravity(0.045F).drag(0.975F).bounce(0.25F).life(24, 42).size(0.07F, 0.13F).tumble().spin(-20, 20).trail(tail, 0.22F, 7).burst(core ? 11 : 3);
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(mid).sphere(0.3F).upward(80).speed(0.3F, 0.9F * s).gravity(0.03F).drag(0.95F).life(12, 26).size(0.03F, 0.06F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(core ? 26 : 9);
         // 低く走る灰の輪
         FxGround ground = c.ground(5 * s);
@@ -235,7 +235,7 @@ final class KaijinbakuFx {
             d.light(mid, 6 + 4 * s, 0xFF7A2C, 3.2F * (1 - t) * (1 - t));
             if (core) d.warpRing(mid, 8, t, 0.22F, 1.3F * (1 - t));
         });
-        c.decal(FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.85F), g, 2.2F * s, 0, 260);
+        c.decal(FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.42F), g, 2.2F * s, 0, 260);
         c.debris(g.add(0, 0.2, 0), UP, 0.9F, 0.34F * s, core ? 16 : 5, 0.17F);
         FxScreen.shake(core ? 0.75F : 0.22F, core ? 16 : 6, g, core ? 28 : 14);
         if (!core) return;

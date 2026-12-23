@@ -99,167 +99,137 @@ def both(m, **k):
 
 # ================================================================ 1. 炎蛇
 def enja():
-    """炎の大蛇の頭。扁平な毒蛇の頭に、張り出した眉角と、眼の紋のある頸の幕。"""
+    """炎の大蛇の頭。角も鬣もない、ひと目で蛇。平たく丸い三角の頭、横へ張る縦長の瞳、長い二本の牙、両側へ広がる頭巾と炎の眼の紋。"""
     m = Model('jutsu/enja', density=3, seed=11, max_size=1024)
-    head = m.bone('head')
-    jaw = m.bone('jaw', 'head', (0, -1.4, -3.5))
-    up = Form([(-24.6, .5, 2.2, 1.3, 1.3, .45), (-23.2, .8, 3.7, 2.5, 1.9, .40), (-19, 1.0, 4.4, 3.2, 2.1, .30), (-15.5, 1.2, 5.3, 4.1, 2.2, .26),
-               (-11, 1.3, 7.4, 4.7, 2.4, .20), (-6.5, 1.1, 9.2, 4.9, 2.6, .14), (-2.5, .7, 8.4, 4.8, 3.2, .10), (1.5, .1, 6.6, 5.4, 4.8, 0), (5, 0, 5.8, 5.9, 5.7, 0)])
-    lo = Form([(-23.2, -2.5, 2.7, .8, 1.0, .40), (-19, -2.7, 4.0, 1.0, 1.7, .30), (-13, -2.9, 5.9, 1.2, 2.3, .22), (-7, -3.0, 8.2, 1.4, 2.8, .12),
-               (-2.5, -2.6, 7.6, 1.4, 3.2, .06), (2.5, -1.8, 5.6, 1.4, 3.7, 0)])
+    neck = m.bone('neck')
+    head = m.bone('head', 'neck', (0, 0, 2.5))
+    ring = [(math.cos(a), math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 7)]
+    neck.lathe([(.05 + 4.9 * u, 2.5 + 4.9 * v) for u, v in ring[::-1]], base(.54) + scale3(2.4, 2.2), axis='z', center=(0, -.7, 0), segs=10, density=2, name='joint')
+    jaw = m.bone('jaw', 'head', (0, -1.4, -3.0))
+    up = Form([(-22.8, .2, 1.7, 1.0, .9, .10), (-21.8, .4, 3.3, 1.9, 1.5, .12), (-19.0, .6, 4.9, 2.6, 1.9, .12), (-15, .8, 6.4, 3.2, 2.1, .10), (-10.5, .9, 8.1, 3.8, 2.4, .08),
+               (-6, .8, 9.3, 4.2, 2.8, .06), (-2, .5, 8.6, 4.6, 3.4, .04), (2, .1, 6.7, 5.3, 4.8, 0), (5.5, 0, 5.8, 5.9, 5.7, 0)])
+    lo = Form([(-21.2, -2.0, 1.9, .6, .8, .10), (-18.5, -2.2, 3.3, .8, 1.3, .10), (-14, -2.4, 5.2, 1.0, 1.7, .08), (-8, -2.6, 8.0, 1.2, 2.3, .06), (-2.5, -2.3, 7.8, 1.4, 3.0, .03), (3, -1.5, 5.6, 1.4, 3.8, 0)])
 
     def skull(c):
         x, y, z = (c.P[..., i] for i in range(3))
-        top = smoothstep(2.4, 5.2, y)
-        c.tone += .10 * top - .16 * smoothstep(.5, -1.6, y)
-        c.tone += .07 * smoothstep(-14, -22, z)
-    sk = base(.46) + scale3(2.3, 2.2, d=.13, keel=.07) + L(skull) + strokes(4, .07, .35) \
-        + shade_at((5.7, 3.0, -13.6), 3.3, -.34) + shade_at((2.6, 2.2, -23.6), .95, -.5) + shade_at((4.6, 1.4, -18.6), 1.1, -.42) \
-        + groove([(3.2, .1, -24), (4.7, -.1, -19), (6.4, -.2, -14), (9.0, .1, -7.5), (8.6, 1.6, -3)], .30, .26, .12) \
-        + groove([(5.0, 1.8, -17), (7.6, .9, -11.5), (9.2, 2.2, -5.5)], .30, .20, .12) \
-        + groove([(1.0, 9, -22), (1.5, 9, -17.5), (3.1, 9, -13), (2.6, 9, -7), (.4, 9, -3.6)], .01, 0, 0) + planes(.10)
-    up.loft(head, sk, segs=14, density=4, caps=(True, False), name='skull')
-    jm = base(.40) + scale3(2.6, 2.3, d=.12, keel=.0) + shade_at((0, -6.5, -10), 7, -.14) \
-        + groove([(3.4, -2.6, -22), (5.0, -2.9, -16), (7.6, -3.2, -9), (8.0, -3.0, -3)], .28, .22, .14) + planes(.12)
-    lo.loft(jaw, jm, segs=12, density=3, caps=(True, False), name='jaw')
-
-    # 口の中: 上顎・下顎・喉の奥。奥ほど白熱する
-    hot = ember_mouth((-23, -6))
-    head.surface([[up.at(z, a, .06) for a in (66, 40, 0, -40, -66)] for z in (-23.6, -20, -16, -11, -5)], hot, two_sided=True, occlude=False, density=2, name='palate')
-    jaw.surface([[lo.at(z, a, .06) for a in (114, 145, 180, 215, 246)] for z in (-22.6, -19, -14, -9, -3)], hot, two_sided=True, occlude=False, density=2, name='bed')
-    head.surface([[(-7.4, .8, -4.2), (7.4, .8, -4.2)], [(-6.4, -5, -4.6), (6.4, -5, -4.6)]], core(.98), two_sided=True, occlude=False, density=1, name='throat')
-    # 舌: 二股
-    red = base(.74) + strokes(3, .1, .6)
-    t1 = m.bone('tongue_1', 'jaw', (0, -1.7, -14), dyn=dict(stiff=.30, damp=.78, grav=.05, drag=.5, limit=[30, 40, 20]))
-    t1.tube([(0, -1.6, -12), (0, -1.5, -18), (0, -1.7, -24.5)], [.95, .8, .62], red, segs=5, n=4, squash=.5, density=2)
-    t2 = m.bone('tongue_2', 'tongue_1', (0, -1.7, -24.5), dyn=dict(stiff=.22, damp=.80, grav=.05, drag=.6, limit=[45, 50, 30]))
-    t2.tube([(0, -1.7, -24.2), (0, -1.5, -27.5)], [.62, .55], red, segs=5, n=2, squash=.5, density=2)
+        c.tone += .10 * smoothstep(1.8, 4.6, y) - .10 * smoothstep(.4, -1.6, y)
+        c.tone += scale_field(z, c.s, 2.5, 2.4, 5, .17, .06) * smoothstep(-9, -4, z)
+    sk = base(.52) + L(skull) + strokes(4, .06, .35) + shade_at((7.0, 1.6, -13.2), 2.6, -.24) + shade_at((2.6, 1.3, -21.8), .75, -.55) + shade_at((5.0, .8, -17.6), .85, -.40) \
+        + groove([(3.2, -.2, -21), (5.4, -.4, -17), (7.6, -.4, -12), (9.4, 0, -6), (8.8, 1.4, -2)], .28, .24, .12) + planes(.10)
+    up.loft(head, sk, segs=16, density=4, caps=(True, False), name='skull')
+    jm = base(.58) + add(lambda c: -.10 * ((c.P[..., 2] * .42) % 1 < .22) * (np.abs(c.P[..., 0]) < 4.4)) + groove([(3.4, -2.6, -19), (5.6, -2.9, -13), (7.8, -3.0, -7)], .26, .18, .14) + planes(.10)
+    lo.loft(jaw, jm, segs=14, density=3, caps=(True, False), name='jaw')
+    hot = ember_mouth((-21, -6))
+    head.surface([[up.at(z, a, .06) for a in (66, 40, 0, -40, -66)] for z in (-21.6, -18.5, -15, -10, -4)], hot, two_sided=True, occlude=False, density=2, name='palate')
+    jaw.surface([[lo.at(z, a, .06) for a in (114, 145, 180, 215, 246)] for z in (-20.6, -17.5, -13, -8, -3)], hot, two_sided=True, occlude=False, density=2, name='bed')
+    head.surface([[(-6.0, .6, -2.8), (6.0, .6, -2.8)], [(-4.2, -3.6, -2.8), (4.2, -3.6, -2.8)]], core(.98), two_sided=True, occlude=False, density=1, name='throat')
+    dome(head, (0, .15, -22.6), (0, .12, -1), 1.75, .98, base(.62) + planes(.12), bulge=.9, seg=4, density=4, name='rostral')
+    # 舌: 長い二股
+    red = base(.80) + strokes(3, .1, .6)
+    t1 = m.bone('tongue_1', 'jaw', (0, -1.5, -12), dyn=dict(stiff=.30, damp=.78, grav=.05, drag=.5, limit=[30, 40, 20]))
+    t1.tube([(0, -1.4, -10), (0, -1.3, -16), (0, -1.5, -23.0)], [.85, .72, .56], red, segs=5, n=4, squash=.5, density=2)
+    t2 = m.bone('tongue_2', 'tongue_1', (0, -1.5, -23.0), dyn=dict(stiff=.22, damp=.80, grav=.05, drag=.6, limit=[45, 50, 30]))
+    t2.tube([(0, -1.5, -22.7), (0, -1.3, -27.0)], [.56, .5], red, segs=5, n=2, squash=.5, density=2)
     for s in (1, -1):
-        t2.tube([(0, -1.5, -27.2), (s * 1.0, -1.1, -29.6), (s * 2.6, .4, -32.2)], [.48, .36, .05], red, segs=4, n=4, squash=.6, density=2)
+        t2.tube([(0, -1.3, -26.7), (s * 1.3, -.9, -29.8), (s * 3.6, .8, -33.6)], [.44, .34, .05], red, segs=4, n=4, squash=.6, density=2)
 
-    # 牙と歯
-    ivory = base(.92) + strokes(3, .06, .9)
-    hr = head
-    m.bone('side_r', 'head', (0, 0, 0))
-    m.bone('jside_r', 'jaw', (0, -1.4, -3.5))
-    S, J = m['side_r'], m['jside_r']
-    S.horn([(3.1, -.6, -21.6), (3.7, -3.4, -21.9), (3.7, -6.6, -19.6)], .95, ivory, segs=6, density=4)
-    S.horn([(3.9, -.7, -19.4), (4.4, -2.4, -19.3), (4.4, -3.9, -18.0)], .55, ivory, segs=5, density=3)
-    J.horn([(2.5, -2.4, -22.0), (3.0, -.6, -22.4), (3.0, 1.4, -21.4)], .55, ivory, segs=5, density=3)
-    J.horn([(4.0, -2.4, -18.5), (4.6, -1.0, -18.5), (4.6, .3, -17.9)], .42, ivory, segs=5, density=3)
-    # 眉角: 前から後ろへ跳ね上がる
-    hornm = base(.52) + strokes(4, .14, .9) + L(lambda c: c.__setattr__('tone', c.tone + .22 * c.V)) + planes(.14)
-    S.tube([(3.4, 3.5, -18.6), (5.5, 5.0, -14.8), (7.6, 5.7, -10.4), (9.8, 6.9, -6.2), (11.6, 9.2, -3.0)], [.7, 1.7, 1.75, 1.1, .04], hornm, segs=6, n=9, smooth=False, density=3)
-    S.tube([(6.8, 4.4, -8.5), (8.9, 5.4, -4.6), (10.6, 7.0, -.6)], [1.0, .85, .04], hornm, segs=5, n=5, smooth=False, density=3)
-    # 目
-    e0 = up.at(-13.6, 122, .15)
+    S = m.bone('side_r', 'head', (0, 0, 0))
+    J = m.bone('jside_r', 'jaw', (0, -1.4, -3.0))
+    # 牙: 上あごの二本だけを長く。根元は歯ぐきの鞘
+    ivory = base(.95) + add(lambda c: -.22 * (1 - smoothstep(0, .22, c.V)))
+    S.horn([(3.7, .2, -18.8), (4.3, -3.6, -19.6), (4.4, -7.4, -18.4), (4.1, -10.2, -15.8)], 1.05, ivory, segs=6, n=5, density=4, name='fang')
+    S.tube([(2.9, .5, -18.5), (4.0, -.9, -19.1), (4.25, -2.4, -19.3)], [1.2, 1.4, .95], base(.60) + planes(.1), segs=6, n=3, density=3, name='sheath')
+    J.horn([(1.6, -1.8, -20.0), (1.9, -.6, -20.4), (1.9, .7, -19.9)], .34, ivory, segs=4, n=3, density=3)
 
-    def eye(c):
-        c.put(0x0A0A0A, np.ones((c.h, c.w), bool))
-        x, y = c.U * 2 - 1, c.V * 2 - 1
-        r = x * x + y * y * 1.1
-        c.put(0xFAFAFA, r < .80)
-        c.put(0xD0D0D0, (r < .80) & (y < -.30))
-        c.put(0x080808, (np.abs(x) < .20 * (1 - y * y)) & (r < .7))
-    n = up.n(-13.6, 122)
-    rt = norm(np.cross(V(0, 1, 0), n))
-    dn = np.cross(rt, n)
-    q = [[e0 + rt * (-1.75) - dn * -1.25 * -1, e0 + rt * 1.75 + dn * -1.05], [e0 - rt * 1.55 + dn * 1.15, e0 + rt * 1.9 + dn * .95]]
-    S.surface([[p + n * .42 for p in r] for r in q], L(eye), two_sided=True, smooth=False, occlude=False, density=5, name='eye')
-    S.surface([[e0 - rt * 2.1 - dn * .6 + n * .1, e0 + rt * 2.2 - dn * .5 + n * .1], [e0 - rt * 1.9 + dn * 1.7 + n * .15, e0 + rt * 2.0 + dn * 1.55 + n * .15]], base(.30), two_sided=True, smooth=False, occlude=False, name='socket')
-    # 下まぶたの棘板
-    for i, (z, a) in enumerate(((-16.6, 104), (-14.2, 101), (-11.8, 100))):
-        plate(S, up.patch(z - 1.2, z + 1.2, a - 8, a + 8, .55, 1, 2), .7, base(.56) + planes(.1), density=3)
+    # 目: 頭の横へ張り出し、瞳は縦一文字
+    ec = up.at(-13.0, 112, -.25)
+    en = norm(V(1, .16, -.30))
+    dome(S, ec, en, 2.5, 2.0, base(.24), bulge=.9, seg=3, density=3, name='socket')
+    dome(S, ec + en * .55, en, 2.0, 1.55, eye_mat(iris=.98, pupil=.30, slit=True, white=.80), bulge=1.35, roll=-8, seg=5, density=6, name='eye')
+    # 眼の上の盾鱗: 平たく、わずかに怒る
+    shield = base(.66) + strokes(4, .06, .5) + planes(.14)
+    S.tube([ec + V(-1.7, .5, -4.2), ec + V(.1, 1.0, -2.0), ec + V(.75, 1.5, .4), ec + V(.3, 1.7, 2.8), ec + V(-1.4, 1.5, 5.2)], [.3, 1.1, 1.3, 1.1, .3], shield, segs=6, n=8, squash=.55, up=(0, 1, 0), density=3, name='brow')
 
-    # 唇板: 上下に並ぶ
-    lip = base(.54) + L(lambda c: c.__setattr__('tone', c.tone + .10 * (1 - c.V))) + planes(.10)
+    # 唇板と、頭の盾鱗（低く重ねる）
+    lip = base(.62) + add(lambda c: .10 * (1 - c.V)) + planes(.10)
     for i in range(6):
-        z = -21.4 + i * 2.9
-        plate(S, up.patch(z - 1.35, z + 1.35, 62, 84, .34, 1, 2), .6, lip, density=3)
+        z = -20.0 + i * 2.7
+        plate(S, up.patch(z - 1.28, z + 1.28, 60, 84, .26, 1, 2), .5, lip, density=3)
         if i < 5:
-            plate(J, lo.patch(z - .4, z + 2.1, 100, 118, .30, 1, 2), .5, base(.46) + planes(.1), density=3)
-    # 頭の盾板: 額→頭頂
-    crown = base(.60) + strokes(4, .07, .5) + planes(.12) + L(lambda c: c.__setattr__('tone', c.tone + np.where(np.minimum(np.minimum(c.U, 1 - c.U), np.minimum(c.V, 1 - c.V)) < .12, -.12, 0)))
-    plate(head, up.patch(-23.0, -19.6, 160, 200, .30, 1, 2, (.7, 1)), .5, crown, density=4)
-    plate(head, up.patch(-13.6, -7.4, 157, 203, .38, 2, 4, (1.15, .62)), .6, crown, density=4)
-    for a, b in ((183, 214),):
-        plate(S, up.patch(-19.2, -14.2, 360 - b, 360 - a, .34, 2, 2, (.8, 1.1)), .5, crown, density=4)
-        plate(S, up.patch(-7.0, -1.6, 360 - b - 6, 360 - a, .34, 2, 2, (.8, 1.0)), .5, crown, density=4)
-    # 額の炎の印（光る彫り）
-    f = [(-13.0, 180), (-10.4, 180)]
-    head.surface([[up.at(-13.4, 180, .48), up.at(-13.4, 180, .48)], [up.at(-11.4, 186, .48), up.at(-11.4, 174, .48)], [up.at(-9.4, 183.5, .48), up.at(-9.4, 176.5, .48)], [up.at(-7.8, 180, .48), up.at(-7.8, 180, .48)]],
+            plate(J, lo.patch(z - .2, z + 2.2, 100, 120, .24, 1, 2), .45, base(.56) + planes(.1), density=3)
+    crown = base(.62) + strokes(4, .06, .5) + planes(.10) + add(lambda c: np.where(np.minimum(np.minimum(c.U, 1 - c.U), np.minimum(c.V, 1 - c.V)) < .12, -.12, 0))
+    plate(head, up.patch(-21.4, -18.6, 155, 205, .22, 1, 2, (.6, 1)), .4, crown, density=4)
+    plate(head, up.patch(-13.2, -7.2, 160, 200, .26, 2, 4, (1.15, .62)), .45, crown, density=4)
+    plate(S, up.patch(-18.2, -13.8, 146, 177, .24, 2, 2, (.8, 1.1)), .4, crown, density=4)
+    plate(S, up.patch(-6.8, -1.6, 140, 177, .24, 2, 3, (1.0, .7)), .4, crown, density=4)
+    head.surface([[up.at(-12.6, 180, .36), up.at(-12.6, 180, .36)], [up.at(-11.0, 186, .36), up.at(-11.0, 174, .36)], [up.at(-9.2, 183.5, .36), up.at(-9.2, 176.5, .36)], [up.at(-7.8, 180, .36), up.at(-7.8, 180, .36)]],
                  core(.95), smooth=False, occlude=False, density=3, name='mark')
 
-    # 頸の幕: 肋が縁から棘となって出る。広げると眼の紋
-    hd = m.bone('hood_r', 'head', (4.6, 1.2, 2))
-    zs = np.linspace(-3.5, 21, 9)
-    wide = np.interp(zs, (-3.5, 0, 5, 10, 15, 21), (.6, 6.4, 13.2, 14.2, 9.0, .4))
-    G = []
-    for z, w in zip(zs, wide):
-        row = []
-        for j in range(6):
-            t = j / 5
-            x = 4.4 + w * t
-            y = 2.6 + 1.0 * math.sin(t * math.pi) - 3.4 * t * t - .04 * max(0, z) ** 1.2 * 0
-            row.append((x, y, z + 1.4 * t * t))
-        G.append(row)
+    # 頭巾: 首の肋が左右へ開いた大きな団扇。縁は内（腹の側）へ巻き、両面に炎の眼の紋
+    hd = m.bone('hood_r', 'neck', (4.4, .6, 5))
+    zs = np.linspace(-1.5, 37, 14)
+    wide = np.interp(zs, (-1.5, 1.5, 5, 9, 14, 20, 26, 32, 37), (.4, 7.0, 14.6, 19.2, 20.4, 17.4, 11.2, 4.4, .2))
+    cz, cx, rx, rz = 13.0, 13.6, 5.6, 6.8
+
+    def pos(z, w, t):
+        k = w / 18
+        return V(3.6 + w * t, .8 + 1.5 * math.sin(t * math.pi * .8) * k - 4.6 * t ** 2.2 * k, z + .6 * t)
+    G = [[pos(z, w, j / 7) for j in range(8)] for z, w in zip(zs, wide)]
 
     def hoodp(c):
         x, y, z = (c.P[..., i] for i in range(3))
-        e = c.U if c.P[0, -1, 0] > c.P[0, 0, 0] else 1 - c.U   # 0=付け根 1=縁
-        c.tone += .02 + .10 * smoothstep(.75, 1, e) - .16 * smoothstep(.35, 0, e)
-        k = (c.V * 8 + e * .25) % 1
-        c.tone += np.interp(k, (0, .12, .3, .8, 1), (.16, .10, -.06, -.02, .16)) * smoothstep(.05, .3, e)
-        d = np.hypot((x - 11.6) / 3.8, (z - 7.4) / 4.2)
-        c.tone[d < 1.0] = .74
-        c.tone[d < .70] = .22
-        c.tone[d < .34] = .78
-        m2 = (np.abs(d - 1.12) < .10)
-        c.tone[m2] = .20
-    hd.surface(G, base(.48) + strokes(4, .08, .5) + L(hoodp), smooth=False, two_sided=True, density=3, name='hood')
-    rib = base(.50) + L(lambda c: c.__setattr__('tone', c.tone + .24 * c.V)) + planes(.1)
-    for i, z in enumerate((-.6, 3.6, 7.8, 12.0, 16.0)):
         w = np.interp(z, zs, wide)
-        p = [(4.2 + w * t, 2.6 + 1.0 * math.sin(t * math.pi) - 3.4 * t * t + .45, z + 1.4 * t * t) for t in (0, .35, .7, 1.0)]
-        p.append((4.2 + w * 1.0 + 1.9, p[-1][1] - .7, z + 4.4))
-        hd.tube(p, [.5, .75, .62, .5, .04], rib, segs=5, n=7, smooth=False, density=2)
-    # 顎の付け根の炎の房
-    fl = flame_lick(.34, .56, .70)
-    for i, (p, q, w, sw) in enumerate((((8.4, .8, -4.5), (13.2, 3.0, 3.8), 2.6, .5), ((8.2, -1.6, -4.0), (12.8, -2.4, 4.6), 2.4, -.5), ((7.0, -4.0, -4.0), (10.2, -7.4, 3.8), 2.2, .5))):
-        tuft(S, p, q, w, fl, normal=(.6, .4, -.6), sway=sw, curl=.8, density=3, name='lick')
+        e = np.clip((x - 3.6) / np.maximum(w, .5), 0, 1)
+        c.tone += scale_field(z, x + z * .12, 2.2, 2.0, 4, .10, .03) * smoothstep(1.0, .55, e) - .16 * smoothstep(.40, 0, e)
+        rib = np.abs(((z + 2.6 * e) / 3.1) % 1 - .5) * 2
+        c.tone += np.where(rib > .80, .12, 0) * smoothstep(.2, .5, e) + .14 * smoothstep(.86, .97, e)
+        dx, dz = (x - cx) / rx, (z - cz) / rz
+        d, th = np.hypot(dx, dz), np.arctan2(dz, dx)
+        fl = 1.0 + .22 * np.maximum(0, np.sin(th * 7 + d * 2.4))        # 炎の輪郭
+        c.tone = np.where(d < fl + .16, .20, c.tone)
+        c.tone = np.where(d < fl, .74, c.tone)
+        c.tone = np.where(d < .74, .30, c.tone)
+        c.tone = np.where(d < .56, .84, c.tone)
+        c.tone = np.where((np.abs(dx) < .15 * (1 - (dz / .56) ** 2)) & (d < .56), .10, c.tone)
+    hd.surface(G, base(.50) + strokes(4, .06, .5) + L(hoodp), smooth=False, two_sided=True, density=3, name='hood')
+    hd.tube([pos(z, w, 1.0) for z, w in zip(zs, wide)], [.2, .55, .6, .5, .15], base(.70) + planes(.1), segs=3, n=12, density=2, name='rim')
     both(m)
-    # 背筋の炎の房
-    for i in range(6):
-        z = -3.2 + i * 3.7
-        h = (3.4, 5.0, 5.8, 5.4, 4.4, 3.4)[i]
-        b = m.bone(f'crest_{i + 1}', 'head', (0, 5.0, z), dyn=dict(stiff=.34, damp=.74, grav=.0, drag=.5, limit=[26, 18, 26]))
-        tuft(b, (0, 4.6, z - .6), (0, 5.4 + h, z + 3.4 + h * .35), 3.4, flame_lick(.46, .62, .78), normal=(1, 0, 0), sway=.7, curl=0, density=3, name='crest')
-    m.locator('mouth', 'head', (0, -1.5, -23))
+    m.locator('mouth', 'head', (0, -1.5, -21))
     m.locator('throat', 'head', (0, -1.5, -8))
-    m.locator('eye_r', 'head', e0)
-    m.locator('eye_l', 'head', e0 * V(-1, 1, 1))
+    for sx, n in ((1, 'r'), (-1, 'l')):
+        m.locator('eye_' + n, 'head', (ec + en * 1.8) * V(sx, 1, 1))
+        m.locator('fang_' + n, 'head', (4.1 * sx, -10.2, -15.8))
     return m
 
 
 def enja_clips():
     c = Moves('enja/slither', 24, 'loop')
     c.wave('head', (1.6, 3.2, 2.0), 1).wave('jaw', (1.5, 0, 0), 1, .2, mid=(-2.5, 0, 0))
-    c.wave('hood_r', (0, 3, 5), 1, .1, mid=(0, -8, -16)).wave('hood_l', (0, 3, -5), 1, .1, mid=(0, 8, 16))
+    c.wave('hood_r', (0, 3, 5), 1, .1, mid=(0, 0, -10)).wave('hood_l', (0, 3, -5), 1, .1, mid=(0, 0, 10))
     # 舌: 1周に1度、素早く出し入れして震わせる
-    c.k(0, tongue_1_pos=(0, 0, 13)).k(6, tongue_1_pos=(0, 0, 13)).k(8, 'out_cubic', tongue_1_pos=(0, 0, 0)).k(14, tongue_1_pos=(0, 0, .5)).k(16.5, 'in_cubic', tongue_1_pos=(0, 0, 13)).k(24, tongue_1_pos=(0, 0, 13))
+    c.k(0, tongue_1_pos=(0, 0, 15)).k(6, tongue_1_pos=(0, 0, 15)).k(8, 'out_cubic', tongue_1_pos=(0, 0, 0)).k(14, tongue_1_pos=(0, 0, .5)).k(16.5, 'in_cubic', tongue_1_pos=(0, 0, 15)).k(24, tongue_1_pos=(0, 0, 15))
     c.k(0, tongue_1=(0, 0, 0)).k(8, tongue_1=(6, 0, 0)).k(9.5, tongue_1=(-10, 0, 0)).k(11, tongue_1=(10, 0, 0)).k(12.5, tongue_1=(-8, 0, 0)).k(14, tongue_1=(5, 0, 0)).k(17, tongue_1=(0, 0, 0)).k(24, tongue_1=(0, 0, 0))
     b = Moves('enja/bite', 16, 'once', (1, 4))
-    b.k(0, head=(0, 0, 0), head_pos=(0, 0, 0), jaw=(-3, 0, 0), hood_r=(0, 0, 0), hood_l=(0, 0, 0), tongue_1_pos=(0, 0, 13))
-    b.k(4, 'out_cubic', head=(24, 0, 0), head_pos=(0, 2, 5), jaw=(-40, 0, 0), hood_r=(0, 10, 10), hood_l=(0, -10, -10))
-    b.k(5.5, 'out_sine', head=(27, 0, 0), head_pos=(0, 2.4, 6), jaw=(-52, 0, 0), hood_r=(0, 12, 12), hood_l=(0, -12, -12))
-    b.k(7.5, 'in_cubic', head=(4, 0, 0), head_pos=(0, 0, -6), jaw=(-58, 0, 0))
-    b.k(8.5, 'in_quad', head=(-10, 0, 0), head_pos=(0, -1, -7), jaw=(1, 0, 0), hood_r=(0, -14, -14), hood_l=(0, 14, 14))
+    b.k(0, head=(0, 0, 0), head_pos=(0, 0, 0), jaw=(-3, 0, 0), hood_r=(0, 0, 0), hood_l=(0, 0, 0), tongue_1_pos=(0, 0, 15))
+    b.k(4, 'out_cubic', head=(24, 0, 0), head_pos=(0, 2, 5), jaw=(-52, 0, 0), hood_r=(0, 0, 6), hood_l=(0, 0, -6))
+    b.k(5.5, 'out_sine', head=(27, 0, 0), head_pos=(0, 2.4, 6), jaw=(-68, 0, 0), hood_r=(0, 0, 9), hood_l=(0, 0, -9))
+    b.k(7.5, 'in_cubic', head=(4, 0, 0), head_pos=(0, 0, -6), jaw=(-74, 0, 0))
+    b.k(8.5, 'in_quad', head=(-10, 0, 0), head_pos=(0, -1, -7), jaw=(1, 0, 0), hood_r=(0, -10, -26), hood_l=(0, 10, 26))
     b.k(10, 'out_quad', head=(-13, 0, 4), head_pos=(0, -1, -6), jaw=(-3, 0, 0)).k(12, head=(-9, 0, -4), head_pos=(0, -.5, -4), jaw=(0, 0, 0))
-    b.k(16, 'inout_sine', head=(0, 0, 0), head_pos=(0, 0, 0), jaw=(-3, 0, 0), hood_r=(0, -6, -12), hood_l=(0, 6, 12), tongue_1_pos=(0, 0, 13))
+    b.k(16, 'inout_sine', head=(0, 0, 0), head_pos=(0, 0, 0), jaw=(-3, 0, 0), hood_r=(0, 0, -10), hood_l=(0, 0, 10), tongue_1_pos=(0, 0, 15))
     h = Moves('enja/hiss', 20, 'loop')     # 口を開けたまま威嚇（絡みついて締める間に）
-    h.wave('head', (1.2, 2.5, 1.5), 1, mid=(10, 0, 0)).wave('jaw', (3, 0, 0), 2, mid=(-38, 0, 0))
-    h.wave('hood_r', (0, 2, 3), 2, mid=(0, 8, 8)).wave('hood_l', (0, 2, -3), 2, mid=(0, -8, -8)).wave('tongue_1', (9, 5, 0), 3)
-    return [c, b, h]
+    h.wave('head', (1.2, 2.5, 1.5), 1, mid=(10, 0, 0)).wave('jaw', (3, 0, 0), 2, mid=(-50, 0, 0))
+    h.wave('hood_r', (0, 1, 3), 2, mid=(0, 0, 6)).wave('hood_l', (0, 1, -3), 2, mid=(0, 0, -6)).wave('tongue_1', (9, 5, 0), 3)
+    # 鎌首（FxSerpent#rear(1, 太さ×9) と組で使う）: 首は立ち、顔だけ前を向く
+    k = Moves('enja/kamakubi', 40, 'loop', (5, 5))
+    k.wave('head', (2.5, 6, 2), 1, mid=(-68, 0, 0)).wave('jaw', (1.5, 0, 0), 2, mid=(-3, 0, 0)).wave('hood_r', (0, 2, 3), 2, .1, mid=(0, 0, 9)).wave('hood_l', (0, 2, -3), 2, .1, mid=(0, 0, -9))
+    for i, (t, z) in enumerate(((0, 15), (4, 15), (6, 0), (12, .5), (14.5, 15), (24, 15), (26, 0), (30, .5), (32, 15), (40, 15))):
+        k.k(t, 'out_cubic' if z == 0 else 'smooth', tongue_1_pos=(0, 0, z))
+    for t, a in ((0, 0), (6, 6), (7.5, -10), (9, 10), (10.5, -8), (12, 5), (15, 0), (26, 6), (27.5, -10), (29, 9), (31, 0), (40, 0)):
+        k.k(t, tongue_1=(a, 0, 0))
+    i = Moves('enja/ikaku', 24, 'loop', (4, 5))    # 鎌首のまま大口を開けて脅す
+    i.wave('head', (2, 4, 2.5), 1, mid=(-54, 0, 0)).wave('jaw', (3.5, 0, 0), 3, mid=(-58, 0, 0)).wave('hood_r', (0, 1, 2.5), 3, mid=(0, 0, 13)).wave('hood_l', (0, 1, -2.5), 3, mid=(0, 0, -13)).wave('tongue_1', (9, 5, 0), 4)
+    return [c, b, h, k, i]
 
 
 def enja_skins():
@@ -411,17 +381,17 @@ def enryuu():
     J = m.bone('jside_r', 'jaw', (0, -.4, -2.6))
     ivory = base(.94) + add(lambda c: -.25 * (1 - smoothstep(0, .3, c.V)))
     # 牙
-    S.horn([(3.5, .4, -27.0), (4.3, -2.6, -27.6), (4.3, -5.4, -25.6)], 1.0, ivory, segs=6, density=4)
-    S.horn([(4.3, .2, -16.0), (5.2, -1.8, -16.4), (5.2, -3.8, -15.0)], .75, ivory, segs=5, density=3)
-    J.horn([(3.0, -2.2, -25.0), (3.7, .4, -25.8), (3.9, 3.2, -24.6)], .85, ivory, segs=6, density=4)
+    S.horn([(3.5, .4, -27.0), (4.3, -2.6, -27.6), (4.3, -5.4, -25.6)], 1.0, ivory, segs=6, n=5, density=4)
+    S.horn([(4.3, .2, -16.0), (5.2, -1.8, -16.4), (5.2, -3.8, -15.0)], .75, ivory, segs=5, n=3, density=3)
+    J.horn([(3.0, -2.2, -25.0), (3.7, .4, -25.8), (3.9, 3.2, -24.6)], .85, ivory, segs=6, n=5, density=4)
     for z, l in ((-23.6, 1.7), (-21.8, 1.5), (-20.0, 1.7), (-18.2, 1.5)):
         x = up.at(z, 72)[0]
-        S.horn([(x, .3, z), (x + .2, -.7, z - .1), (x + .1, -.1 - l, z + .4)], .46, ivory, segs=4, density=3)
+        S.horn([(x, .3, z), (x + .2, -.7, z - .1), (x + .1, -.1 - l, z + .4)], .46, ivory, segs=4, n=3, density=3)
     for z, l in ((-22.8, 1.5), (-20.9, 1.6), (-18.9, 1.5), (-16.9, 1.6), (-14.6, 1.3)):
         x = lo.at(z, 112)[0] - .1
-        J.horn([(x, -1.8, z), (x + .15, -.7, z), (x + .1, -.7 + l, z + .3)], .42, ivory, segs=4, density=3)
+        J.horn([(x, -1.8, z), (x + .15, -.7, z), (x + .1, -.7 + l, z + .3)], .42, ivory, segs=4, n=3, density=3)
     for x in (.8, 2.2):
-        S.horn([(x, .9, -29.3), (x, -.2, -29.7), (x, -1.4, -29.3)], .48, ivory, segs=4, density=3)
+        S.horn([(x, .9, -29.3), (x, -.2, -29.7), (x, -1.4, -29.3)], .48, ivory, segs=4, n=3, density=3)
     # 上唇: 波打つめくれ
     lipm = base(.62) + strokes(3, .08, .9) + add(lambda c: .14 * (c.V < .3) - .16 * (c.V > .75)) + planes(.1)
     zs = np.linspace(-29.2, -8, 12)
@@ -561,11 +531,277 @@ def enryuu_skins():
     ridge_skin('jutsu/enryuu_hire')
 
 
+# ================================================================ 4. 水龍
+def suiryuu():
+    """水の龍頭。炎龍と逆に、長く滑らかな口吻、水かきのひれ冠、珊瑚の角、長く流れる髭。角張りや火の房は使わない。"""
+    m = Model('jutsu/suiryuu', density=3, seed=41, max_size=1024)
+    head = m.bone('head')
+    jaw = m.bone('jaw', 'head', (0, -.6, -2.6))
+    up = Form([(-30.6, 2.5, 1.7, 1.0, 1.1, .16), (-29.0, 2.7, 3.1, 2.5, 2.0, .14), (-26.4, 2.3, 3.5, 2.5, 2.1, .12), (-22, 1.5, 3.2, 1.9, 1.9, .10), (-17, 1.4, 3.8, 2.4, 2.1, .08),
+               (-12, 1.8, 5.3, 4.0, 2.5, .06), (-7, 1.8, 6.5, 5.0, 3.2, .04), (-2, 1.1, 6.7, 5.4, 4.4, .02), (2, .3, 6.2, 5.7, 5.4, 0), (5, 0, 5.9, 5.9, 5.8, 0)])
+    lo = Form([(-28.2, -1.2, 1.9, .7, 1.1, .16), (-25.6, -1.5, 2.8, .9, 1.7, .10), (-20, -1.7, 3.0, .9, 1.7, .10), (-13, -1.8, 4.6, 1.2, 2.2, .06), (-7, -1.8, 6.1, 1.4, 3.2, .04), (-2, -1.4, 6.4, 1.5, 4.2, .02), (3, -.8, 5.4, 1.6, 4.9, 0)])
+
+    def skin(c):
+        x, y, z = (c.P[..., i] for i in range(3))
+        c.tone += .10 * smoothstep(1.5, 6.5, y) + scale_field(z, c.s, 3.2, 3.0, 5, .12, .04) * smoothstep(-6, -1, z)
+    sk = base(.52) + current(7, .09, .20) + L(skin)
+    sk = sk + groove([(2.6, 3.6, -28.6), (3.4, 2.4, -24), (3.6, 2.2, -19), (4.8, 2.6, -14), (6.3, 1.4, -9), (6.8, .6, -3)], .34, .22, .22) \
+        + groove([(1.4, 4.6, -26), (1.6, 3.6, -20), (2.6, 4.6, -14), (3.4, 6.2, -8), (3.0, 6.4, -2)], .30, .14, .20) \
+        + groove(spiral((6.6, 1.0, -5.6), 2.4, 1.3, start=2.6), .26, .24, .22) + shade_at((4.8, 3.4, -12.4), 2.6, -.26) \
+        + shade_at((2.7, 3.4, -28.8), .8, -.5) + planes(.08)
+    up.loft(head, sk, segs=14, density=4, caps=(True, False), name='skull')
+    jm = base(.64) + current(5, .07, .2) + groove([(2.6, -2.0, -26), (3.0, -2.2, -19), (4.6, -2.6, -12), (6.2, -2.4, -5)], .30, .2, .16) + planes(.08)
+    lo.loft(jaw, jm, segs=12, density=4, caps=(True, False), name='jaw')
+    pearl = ember_mouth((-28, -8), lo=.55, hi=.94)
+    head.surface([[up.at(z, a, .06) for a in (62, 36, 0, -36, -62)] for z in (-28.6, -24, -18, -12, -5)], pearl, two_sided=True, occlude=False, density=2)
+    jaw.surface([[lo.at(z, a, .06) for a in (116, 146, 180, 214, 244)] for z in (-27.0, -22, -16, -10, -3)], pearl, two_sided=True, occlude=False, density=2)
+    head.surface([[(-5.2, 1.4, -3.6), (5.2, 1.4, -3.6)], [(-3.8, -3.8, -3.6), (3.8, -3.8, -3.6)]], core(.94), two_sided=True, occlude=False, density=1)
+    tg = m.bone('tongue', 'jaw', (0, -1.4, -10))
+    tg.surface([[(-w, y + .2, z), (0, y - .2, z), (w, y + .2, z)] for z, y, w in ((-10, -1.0, 1.7), (-15, -.7, 1.8), (-20, -.8, 1.6), (-24.6, -.5, 1.0), (-27.2, .7, .05))], base(.84) + add(lambda c: -.2 * (np.abs(c.U * 2 - 1) < .16)), two_sided=True, density=3)
+
+    S = m.bone('side_r', 'head', (0, 0, 0))
+    J = m.bone('jside_r', 'jaw', (0, -.6, -2.6))
+    ivory = base(.97) + add(lambda c: -.2 * (1 - smoothstep(0, .2, c.V)))
+    S.horn([(2.6, .9, -28.2), (3.2, -1.2, -28.8), (3.0, -3.3, -27.6)], .62, ivory, segs=5, n=3, density=4)
+    J.horn([(2.2, -1.2, -26.2), (2.8, .6, -26.9), (2.8, 2.4, -26.2)], .50, ivory, segs=5, n=3, density=4)
+    for i in range(7):
+        z = -25.6 + i * 1.9
+        x = up.at(z, 70)[0]
+        S.horn([(x, .1, z), (x + .15, -.5, z - .1), (x, -1.3 - .2 * (i % 2), z + .3)], .30, ivory, segs=4, n=3, density=3)
+        if i < 6:
+            x = lo.at(z + 1, 110)[0] - .1
+            J.horn([(x, -1.4, z + 1), (x + .1, -.7, z + .9), (x, .1, z + 1.2)], .28, ivory, segs=4, n=3, density=3)
+    lipm = base(.68) + strokes(3, .06, .5) + add(lambda c: .10 * (c.V < .35))
+    zs = np.linspace(-29.6, -7, 11)
+    top = [up.at(z, 92, .16) for z in zs]
+    bot = [up.at(z, 68, .45) + V(.1, -.55, 0) for z in zs]
+    S.surface([top, [(a + b) / 2 + V(.30, 0, 0) for a, b in zip(top, bot)], bot], lipm, two_sided=True, smooth=False, density=3)
+    # 鼻: 渦を巻く小波
+    nm = base(.66) + planes(.10)
+    S.tube([(1.2, 4.8, -29.2), (2.6, 5.5, -28.0), (3.5, 5.0, -26.6), (3.4, 3.9, -26.4), (2.8, 3.8, -27.2)], [.35, .75, .62, .45, .12], nm, segs=6, n=8, density=3)
+    # 眉から後ろへ流れる一筋の波
+    bm = base(.70) + strokes(3, .10, .5) + add(lambda c: .12 * c.V)
+    S.tube([(1.8, 4.2, -19.0), (3.9, 6.0, -15.0), (6.2, 7.0, -10.4), (8.0, 7.4, -5.4), (9.6, 9.2, -.6), (11.6, 9.6, 3.4)], [.25, .95, 1.15, .95, .60, .04], bm, segs=6, n=12, squash=.7, density=3)
+    # 目: 大きく切れ長、静かに光る
+    ec = up.at(-12.2, 118, .1)
+    en = norm(up.n(-12.2, 118) + V(.12, -.16, -.34))
+    dome(S, ec, en, 2.7, 1.9, base(.26), bulge=.6, roll=-16, seg=3, density=3)
+    dome(S, ec + en * .4, en, 2.25, 1.45, eye_mat(iris=.50, pupil=.30, slit=True, look=(.10, .05), lid=.20), bulge=.8, roll=-16, seg=4, density=6, name='eye')
+    S.tube([ec + V(-.7, .2, -3.2), ec + V(.6, 1.1, -1.0), ec + V(1.1, 1.6, 1.2), ec + V(.5, 1.2, 3.8)], [.12, .55, .55, .06], bm, segs=5, n=6, density=3)
+    S.tube([ec + V(-.6, -.9, -2.6), ec + V(.6, -1.7, -.3), ec + V(.8, -.8, 2.8)], [.08, .4, .08], bm, segs=5, n=5, density=3)
+
+    # 珊瑚の角: 太さの変わらない枝、こぶ、丸い先
+    def coral(c):
+        c.tone += .24 * smoothstep(.2, 1, c.V) - .16 * (1 - smoothstep(0, .12, c.V))
+        q = _h1(np.floor(c.X * 1.1) * 13.7 + np.floor(c.Y * 1.1), c.seed)
+        c.tone += np.where(q > .82, -.20, np.where(q < .14, .16, 0))
+    cm = base(.58) + L(coral) + planes(.06)
+
+    def branch(pts, r0, r1, **k):
+        n = k.pop('n', len(pts) * 2)
+        rr = [r0 + (r1 - r0) * t + .10 * math.sin(t * 17) for t in np.linspace(0, 1, len(pts) + 1)][:-1]
+        end = V(pts[-1])
+        S.tube(pts, rr + [], cm, segs=5, n=n, density=3, name='coral')
+        dome(S, end - norm(end - V(pts[-2])) * .1, end - V(pts[-2]), rr[-1] * 1.35, rr[-1] * 1.35, core(.80), bulge=rr[-1] * 1.4, seg=3, density=3, up=(1, 0, .2), name='bud')
+        S.elems[-1].two_sided = True
+    branch([(3.0, 5.6, -5.0), (4.6, 9.2, -2.2), (5.4, 12.4, 1.8), (7.0, 15.0, 6.4), (7.6, 18.6, 10.4)], 1.25, .62, n=10)
+    branch([(4.7, 9.4, -2.0), (7.4, 11.4, -2.6), (9.4, 14.2, -1.4)], .85, .55, n=5)
+    branch([(5.5, 12.6, 2.0), (4.0, 15.6, 1.6), (4.2, 18.4, 3.2)], .75, .50, n=5)
+    branch([(6.9, 14.8, 6.0), (10.0, 16.0, 8.4), (11.6, 18.4, 11.4)], .75, .50, n=5)
+    branch([(7.3, 17.0, 8.6), (5.4, 19.4, 10.2)], .60, .45, n=3)
+    branch([(10.2, 16.2, 8.8), (12.8, 15.6, 11.2)], .55, .42, n=3)
+    S.torus((3.1, 5.9, -4.8), 1.35, .45, base(.44), segs=8, ring=4, axis='y', density=3)
+
+    # ひれ冠（耳・頬・顎）: 筋と膜
+    fy = dict(stiff=.30, damp=.78, grav=0, drag=.5, limit=[26, 30, 26])
+
+    def fan(b, center, a0, a1, n, ln, spread=(1, 0, 0), root=1.6, back=(0, 0, 1), up=(0, 1, 0), peak=.45, lean=.35, bow=(0, 0, 0), sag=.17):
+        ro, ti = [], []
+        for i in range(n):
+            t = i / (n - 1)
+            a = math.radians(a0 + (a1 - a0) * t)
+            d = V(back) * math.cos(a) + V(up) * math.sin(a) + V(spread) * lean
+            l = ln * (1 - .55 * abs(t - peak) ** 1.3 / max(peak, 1 - peak) ** 1.3)
+            p = V(center) + V(up) * (math.sin(a) * root) + V(back) * (math.cos(a) * root * .3)
+            ro.append(p)
+            ti.append(p + norm(d) * l)
+        webfin(b, ro, ti, lambda k: webfin_mat(k), sag=sag, bow=bow, density=3, name='fin')
+    ear = m.bone('ear_r', 'head', (6.2, 3.0, -2.6), dyn=dict(fy))
+    fan(ear, (6.0, 3.0, -2.8), 68, -28, 7, 15.5, lean=.62, root=3.0, bow=(1.4, .3, 0), peak=.36)
+    gill = m.bone('gill_r', 'jaw', (6.0, -2.4, -3.4), dyn=dict(fy))
+    fan(gill, (5.8, -2.6, -3.6), 8, -62, 5, 10.5, lean=.50, root=1.9, bow=(1.0, 0, 0), peak=.30)
+    for i, (z, h, l) in enumerate(((-11.0, 6.0, 7.0), (-4.6, 8.4, 9.6), (1.8, 8.6, 10.4))):
+        cb = m.bone(f'crest_{i + 1}', 'head', (0, 5.2, z + 2.6), dyn=dict(fy, limit=[16, 26, 22]))
+        n = 5
+        ro = [(0, up.at(min(z + 5.6 * t, 4.9), 180)[1] - .5, z + 5.6 * t) for t in np.linspace(0, 1, n)]
+        ti = [V(p) + V(0, h * (1 - .35 * t), l * (.55 + .45 * t)) for p, t in zip(ro, np.linspace(0, 1, n))]
+        webfin(cb, ro, ti, lambda k: webfin_mat(k), sag=.20, bow=(.7 * (-1) ** i, 0, 0), density=3, name='crest')
+    bf = m.bone('beard', 'jaw', (0, -3.4, -20), dyn=dict(fy, grav=.05))
+    ro = [(0, lo.at(z, 0)[1] + .4, z) for z in np.linspace(-26, -14, 6)]
+    webfin(bf, ro, [V(p) + V(0, -3.0 - 2.4 * t, 3.4 + 3.6 * t) for p, t in zip(ro, np.linspace(0, 1, 6))], lambda k: webfin_mat(k), sag=.24, density=3)
+
+    # 後ろ頭から流れる水の房（長くゆるいS字）
+    st = flame_lick(.44, .56, .78, .10)
+    sy = dict(stiff=.20, damp=.82, grav=.02, drag=.66, limit=[34, 34, 26])
+    for i, (a, l, w) in enumerate(((152, 13, 2.8), (118, 16, 3.0), (84, 13, 2.7), (50, 11, 2.4))):
+        p, n = up.at(3.4, a, -.3), up.n(3.4, a)
+        b = m.bone(f'stream{i}_r', 'head', p, dyn=dict(sy))
+        tuft(b, p, p + n * l * .40 + V(0, .1 * l, l * .92), w, st, normal=n + V(0, 0, -.4), sway=1.6 * (-1) ** i, curl=1.2, n=8, thick=.45, density=3, name='stream')
+
+    # 髭2対
+    def whisk(tag, pts, r0, segs):
+        P_ = bezier(pts, segs * 7)
+        prev = 'head'
+        for i in range(segs):
+            prev = m.bone(f'{tag}{i}_r', prev, P_[i * 7], dyn=dict(stiff=.34 - .05 * i, damp=.84, grav=.02, drag=.72, limit=[32, 34, 30])).name
+            f = r0 / segs
+            m[prev].tube(P_[i * 7:i * 7 + 8], [r0 - f * i, max(r0 - f * (i + 1), .04)], base(.74) + add(lambda c: .08 * c.V), segs=4, n=7, cap=False, density=2, name='whisker')
+    whisk('whisker', [(3.2, 2.8, -28.0), (7.6, 1.2, -29.0), (11.6, 0, -24.6), (13.0, 2.6, -17), (13.4, 5.6, -8), (17.4, 5.4, 1.0), (20.4, 2.4, 11.0), (19.4, 3.6, 21.0), (16.4, 7.6, 28.0)], .66, 5)
+    whisk('barbel', [(2.4, -2.6, -25.6), (4.8, -5.4, -25.6), (7.0, -7.0, -20.6), (7.6, -6.6, -13.4), (9.2, -8.0, -6.4)], .42, 2)
+    both(m)
+    m.locator('mouth', 'head', (0, -.6, -26))
+    m.locator('throat', 'head', (0, -.6, -8))
+    m.locator('nose', 'head', (0, 3.4, -31))
+    for sx, n in ((1, 'r'), (-1, 'l')):
+        m.locator('eye_' + n, 'head', (ec + en) * V(sx, 1, 1))
+        m.locator('horn_' + n, 'head', (7.6 * sx, 18.6, 10.4))
+    return m
+
+
+def suiryuu_o():
+    """水龍の尾びれ。原点が付け根で +Z へ広がる。鯉と金魚の尾: 上下二葉に、左右の小びれ。"""
+    m = Model('jutsu/suiryuu_o', density=3, seed=43, max_size=512)
+    b = m.bone('tail')
+    b.tube([(0, 0, -7), (0, 0, 0), (0, 0, 8)], [2.6, 2.3, 1.2], base(.54) + scale3(2.4, 2.2), segs=8, n=4, cap=False, density=3)
+    fy = dict(stiff=.26, damp=.80, grav=0, drag=.6, limit=[24, 34, 24])
+    for sg, name in ((1, 'upper'), (-1, 'lower')):
+        f1 = m.bone(name, 'tail', (0, sg * .8, 2), dyn=dict(fy))
+        f2 = m.bone(name + '_tip', name, (0, sg * 9.0, 14), dyn=dict(fy, stiff=.18, limit=[34, 44, 30]))
+        n = 7
+        ang = [math.radians(a) for a in np.linspace(80, 6, n)]
+        ln = [15, 22, 27, 27, 23, 19, 15.5]
+        ro = [V(0, sg * (.4 + 1.6 * math.sin(a)), -3.0 + 7 * (1 - math.sin(a))) for a in ang]
+        ti = [r + V(1.2 * sg * math.sin(i * 1.3), sg * math.sin(a) * l * .78, math.cos(a) * l * .9 + l * .32) for i, (r, a, l) in enumerate(zip(ro, ang, ln))]
+        mid = [r + (t - r) * .56 for r, t in zip(ro, ti)]
+        g1 = webfin_mat(n, .40, .56, line=.20)
+        webfin(f1, ro, mid, L(lambda c, g=g1: (g.fns[0](c), c.__setattr__('tone', np.where(c.V > .9, c.tone - .16, c.tone)))), sag=0, density=3, rows=4, name='fin')
+        # 先半分は別の骨で遅れて揺れる
+        webfin(f2, mid, ti, webfin_mat(n, .56, .80, line=.18), sag=.26, density=3, rows=5, bow=(.9 * sg, 0, 0), name='fintip')
+    s = m.bone('side_r', 'tail', (1.6, 0, -1), dyn=dict(fy))
+    ro = [(1.4, 0, -4 + 1.2 * i) for i in range(5)]
+    ti = [(1.4 + 9.5 * math.cos(a) * (1 - .05 * i), -.6 * i * .3, -4 + 1.2 * i + 3 + 9.5 * math.sin(a)) for i, a in enumerate(np.linspace(.35, 1.25, 5))]
+    webfin(s, ro, ti, webfin_mat(5), sag=.20, bow=(0, .8, 0), density=3)
+    both(m)
+    m.locator('tip', 'tail', (0, 0, 24))
+    return m
+
+
+def ryuu_ashi(kind):
+    """龍の前脚一対（四本指の鉤爪）。原点は胴の芯、胴の半径 6px。FxSerpent#attach(模型, 場所, 0, 1, …) で付ける。kind=enryuu 炎の房 / suiryuu 水かき"""
+    m = Model(f'jutsu/{kind}_ashi', density=3, seed=47, max_size=512)
+    fire = kind == 'enryuu'
+    b = m.bone('body')
+    A = m.bone('arm_r', 'body', (4.6, -2.4, 0))
+    F = m.bone('fore_r', 'arm_r', (11.0, -6.6, 5.2))
+    H = m.bone('hand_r', 'fore_r', (14.6, -11.8, -4.4))
+    sc = base(.54) + add(lambda c: scale_field(c.Y, c.X, 2.2, 2.0, 5, .16, .05)) + planes(.12)
+    A.tube([(3.4, -1.6, -.6), (7.4, -3.4, 1.8), (11.0, -6.6, 5.2), (11.8, -7.4, 5.8)], [3.2, 2.9, 1.9, .9], sc, segs=7, n=5, density=3, name='arm')
+    F.tube([(10.8, -6.4, 5.6), (12.6, -8.4, 2.0), (14.0, -10.8, -2.0), (14.6, -11.8, -4.4)], [1.5, 2.1, 1.45, 1.25], sc, segs=7, n=5, density=3, name='fore')
+    c0 = V(14.7, -12.0, -5.2)
+    dome(H, c0 + V(0, .4, .6), (.15, .9, -.4), 2.3, 2.3, base(.60) + planes(.16), bulge=1.2, density=3, name='palm')
+    dome(H, c0 + V(0, .3, .6), (-.15, -.9, .4), 2.2, 2.2, base(.40) + planes(.12), bulge=1.0, density=3, name='pad')
+    claw = base(.94) + add(lambda c: -.26 * (1 - smoothstep(0, .25, c.V)))
+    tips = []
+    for i, (yaw, ln) in enumerate(((-40, 3.8), (-8, 4.6), (24, 4.2), (165, 3.2))):          # 前に三本、後ろに一本
+        a = math.radians(yaw)
+        d = V(math.sin(a), 0, -math.cos(a))
+        k1 = c0 + d * 1.5
+        k2 = c0 + d * (1.5 + ln * .55) + V(0, 1.5, 0)
+        k3 = c0 + d * (1.5 + ln) + V(0, -.3, 0)
+        g = m.bone(f'finger{i}_r', 'hand_r', k1)
+        g.tube([k1, k2, k3], [1.15, 1.05, .95], sc, segs=5, n=3, density=3, name='finger')
+        g.horn([k3 - d * .3, k3 + d * 2.2 + V(0, -.5, 0), k3 + d * 3.3 + V(0, -3.4, 0)], .95, claw, segs=5, n=4, density=4, name='claw')
+        tips.append((k2, k3))
+    dy = dict(stiff=.26, damp=.80, grav=0, drag=.6, limit=[30, 30, 26])
+    if fire:
+        fl = flame_lick(.36, .62, .86)
+        for i, (p, q, w) in enumerate((((10.6, -5.8, 5.6), (14.0, -3.0, 16.0), 3.4), ((11.4, -7.4, 5.4), (15.4, -8.4, 14.6), 3.2), ((7.2, -1.6, 2.4), (10.4, 2.0, 10.6), 3.0))):
+            tuft(m.bone(f'flame{i}_r', 'arm_r', p, dyn=dict(dy)), p, q, w, fl, normal=(.7, .6, -.1), sway=.9 * (-1) ** i, curl=.8, thick=.45, density=3)
+    else:
+        e = m.bone('fin_r', 'arm_r', (10.8, -6.4, 5.4), dyn=dict(dy))
+        n = 6
+        ro = [V(8.8, -4.2, 3.6) + (V(12.0, -7.8, 4.4) - V(8.8, -4.2, 3.6)) * t for t in np.linspace(0, 1, n)]
+        an = np.linspace(.9, -.45, n)
+        webfin(e, ro, [r + V(2.6, 9.5 * math.sin(a), 10.5 * math.cos(a)) * (1 - .35 * abs(i / (n - 1) - .4)) for i, (r, a) in enumerate(zip(ro, an))], webfin_mat(n), sag=.18, bow=(1.2, 0, 0), density=3)
+        for i in range(2):       # 指の間の水かき
+            (p2, p3), (q2, q3) = tips[i], tips[i + 1]
+            H.surface([[c0 + V(0, .6, 0), c0 + V(0, .6, 0)], [p2, q2], [p3 * .8 + q3 * .2 + V(0, .4, .9), q3 * .8 + p3 * .2 + V(0, .4, .9)]], webfin_mat(3, .40, .64), two_sided=True, smooth=False, density=3)
+    both(m)
+    m.locator('claw_r', 'hand_r', (14.7, -15, -11))
+    m.locator('claw_l', 'hand_l', (-14.7, -15, -11))
+    return m
+
+
+def ryuu_ashi_clips(kind):
+    d = f'{kind}_ashi'
+    w = Moves(d + '/drift', 32, 'loop', (4, 4))      # 泳ぎながら空を掻く。左右は半周ずらす
+    for sd, ph, q in (('r', 0, 1), ('l', .5, -1)):
+        w.wave('arm_' + sd, (12, 6, 5), 1, ph, mid=(14, 0, 0)).wave('fore_' + sd, (14, 0, 0), 1, ph + .16, mid=(-6, 0, 0)).wave('hand_' + sd, (16, 0, 0), 1, ph + .3, mid=(4, 0, 0))
+        for i in range(4):
+            w.wave(f'finger{i}_' + sd, (7, 0, 0), 1, ph + .4 + i * .05)
+    g = Moves(d + '/grab', 16, 'once', (2, 5))
+    fs = [f'finger{i}' for i in range(4)]
+    g.s(0, arm=(0, 0, 0), fore=(0, 0, 0), hand=(0, 0, 0), **{f: (0, 0, 0) for f in fs})
+    g.s(5, 'out_cubic', arm=(34, -14, 12), fore=(18, 0, 0), hand=(28, 0, 0), **{f: (16 if f != 'finger3' else -16, 0, 0) for f in fs})
+    g.s(8, 'in_cubic', arm=(-22, 16, -8), fore=(-16, 0, 0), hand=(-24, 0, 0), **{f: (-38 if f != 'finger3' else 38, 0, 0) for f in fs})
+    g.s(11, 'out_quad', arm=(-26, 18, -10), fore=(-20, 0, 0), hand=(-28, 0, 0))
+    g.s(16, 'inout_sine', arm=(0, 0, 0), fore=(0, 0, 0), hand=(0, 0, 0), **{f: (0, 0, 0) for f in fs})
+    return [w, g]
+
+
+def suiryuu_clips():
+    return ryuu_clips('suiryuu', .92)
+
+
+def suiryuu_o_clips():
+    w = Moves('suiryuu_o/sway', 24, 'loop', (4, 4))
+    w.wave('tail', (0, 9, 0), 1).wave('upper', (0, 10, 0), 1, .18).wave('lower', (0, 10, 0), 1, .14).wave('upper_tip', (0, 16, 4), 1, .34).wave('lower_tip', (0, 16, -4), 1, .30)
+    return [w]
+
+
+def web_skin(name, w=128, h=48, n=4, seed=3, lean=.5):
+    """水かきの背びれの帯。後ろへ寝た筋、薄い膜、波形の縁"""
+    def f(x, up, w, h):
+        p, t = w / n, up / h
+        xx = ((x - t * p * lean) % p) / p
+        d = np.abs(xx - .5) * 2           # 0=筋 1=谷
+        top = .97 - .30 * d ** 1.5
+        a = t < top
+        tone = .40 + .28 * t + np.where(d < .13, .20, 0) - .06 * (d > .3) + np.where(t > top - .09, .16, 0)
+        tone += np.where((np.abs((t * 5 + np.sin(xx * 6.3) * .3) % 1) < .15) & (d > .2), -.07, 0) + (pnoise(x, up, w, .2, .06, seed) - .5) * .12
+        return tone, a
+    return fin_skin(name, w, h, f)
+
+
+def suiryuu_skins():
+    def stripe(x, y, g):          # 背筋の波頭
+        s = np.abs(y - 64) / 64
+        k = .13 + .05 * np.sin(x / 128 * 4 * math.pi)
+        return g + np.where(s < k, .12, 0) + np.where(np.abs(s - k) < .03, .14, 0)
+    back_skin('jutsu/suiryuu_se', 128, 128, pitch=16, width=21.3, seed=8, d=.16, keel=.03, flank=.06, tone=.50, dorsal=stripe)
+    belly_skin('jutsu/suiryuu_hara', 64, 64, 4)
+    web_skin('jutsu/suiryuu_hire')
+
+
 # ================================================================ 書き出しと下見
 BEASTS = {
     'enja': (enja, enja_clips, enja_skins, 'fire'),
     'tsubame': (tsubame, tsubame_clips, None, 'fire'),
     'enryuu': (enryuu, lambda: ryuu_clips('enryuu'), enryuu_skins, 'fire'),
+    'suiryuu': (suiryuu, suiryuu_clips, suiryuu_skins, 'water'),
+    'enryuu_ashi': (lambda: ryuu_ashi('enryuu'), lambda: ryuu_ashi_clips('enryuu'), None, 'fire'),
+    'suiryuu_ashi': (lambda: ryuu_ashi('suiryuu'), lambda: ryuu_ashi_clips('suiryuu'), None, 'water'),
+    'suiryuu_o': (suiryuu_o, suiryuu_o_clips, None, 'water'),
 }
 
 

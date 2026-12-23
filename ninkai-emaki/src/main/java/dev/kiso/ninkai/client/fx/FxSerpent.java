@@ -48,7 +48,7 @@ public final class FxSerpent {
     private Part headPart;
 
     // うねり
-    private float amp, wave = 6F, speed = 0.2F, lift = 0.45F, headSway = 0.12F, breath = 0.03F;
+    private float amp, wave = 6F, speed = 0.2F, lift = 0.45F, headSway = 0.12F, breath = 0.03F, rear, rearNeck = 1F;
     private boolean slither;
     private float dying, visible = -1F, bank = 1F;
 
@@ -151,6 +151,11 @@ public final class FxSerpent {
 
     /** うねりの上下の割合と、頭の揺れの割合（0=渡した場所からずれない） */
     public FxSerpent sway(float vertical, float head) { lift = vertical; headSway = head; return this; }
+    /**
+     * 鎌首をもたげる。amount 0..1（1で約75度まで起きる）、neck=立ち上がる長さ（ブロック。太さの8倍ほど）。
+     * 頭は渡した場所の真上へ上がり、首は長さを変えずに弧を描く。頭の模型は首の向きに付くので、前を向かせるのは模型のクリップの役目
+     */
+    public FxSerpent rear(float amount, float neck) { rear = Mth.clamp(amount, 0F, 1F); rearNeck = neck; return this; }
     /** 曲がる時に体を内へ傾ける量（既定1） */
     public FxSerpent bank(float v) { bank = v; return this; }
     /** 尾から欠けて消える進み 0..1（1で頭まで消える） */
@@ -409,10 +414,15 @@ public final class FxSerpent {
 
     private void spine(float time) {
         int n = rows;
-        float ds = shown / n;
+        float ds = shown / n, neck = Math.min(rearNeck, shown), way = 0F;
         for (int j = 0; j <= n; j++) {
             float s = j * ds;
             dist[j] = s;
+            if (rear > 0F) {
+                // 首が起きた分だけ、跡をたどる距離は短くなる
+                if (j > 0) way += ds * Mth.cos(rise(s - ds * 0.5F, neck));
+                s = way;
+            }
             double f = s < since ? 0 : (s - since) / gap;
             int i = (int) f;
             double k = f - i;
@@ -433,10 +443,18 @@ public final class FxSerpent {
                 for (int c = 0; c < 3; c++) ax[o + 3 + c] = tu[a * 3 + c] + (tu[b * 3 + c] - tu[a * 3 + c]) * (float) k;
             }
             // 太さ。見えている端は丸く閉じる
+            s = dist[j];
             float r = radius * girth.at(s / length);
             float end = Mth.clamp((shown - s) / (radius * 1.8F), 0F, 1F);
             radii[j] = r * (float) Math.sqrt(end * (2F - end)) * (1F + breath * Mth.sin(s * 1.3F - time * 0.22F));
             gone[j] = dying <= 0F ? 0F : Mth.clamp((dying * 1.38F - (1F - j / (float) n)) / 0.38F, 0F, 1F);
+        }
+        if (rear > 0F) {
+            float up = 0F;
+            for (int j = n - 1; j >= 0; j--) {
+                up += ds * Mth.sin(rise((j + 0.5F) * ds, neck));
+                py[j] += up;
+            }
         }
         // 通った跡の角を丸める（太い体ほど広く）
         float sigma = 0.15F + radius * 0.45F;
@@ -479,6 +497,11 @@ public final class FxSerpent {
             if (j > 0) t += ds / r;
             tex[j] = t;
         }
+    }
+
+    /** 頭から s の所の首の起き上がりの角度 */
+    private float rise(float s, float neck) {
+        return rear * 1.31F * (1F - smooth(neck * 0.42F, neck, s));
     }
 
     private int idx(int back) {

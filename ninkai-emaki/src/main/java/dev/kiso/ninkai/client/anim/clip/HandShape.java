@@ -27,6 +27,10 @@ public final class HandShape {
         return new HandShape(v);
     }
 
+    public void copy(float[] out) {
+        System.arraycopy(v, 0, out, 0, 20);
+    }
+
     public static HandShape lerp(HandShape a, HandShape b, float t) {
         if (t <= 0F || a == b) return a;
         if (t >= 1F) return b;

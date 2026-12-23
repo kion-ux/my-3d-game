@@ -1,0 +1,309 @@
+package dev.kiso.ninkai.client.anim.human;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.client.anim.rig.Pose;
+import dev.kiso.ninkai.client.anim.rig.Rig;
+import dev.kiso.ninkai.mixin.anim.LivingEntityRendererInvoker;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/** 人型の姿勢({@link Pose})とバニラの {@link PlayerModel} の橋渡し。 */
+public final class PlayerPoser {
+    /** 描画に使った姿勢。描画していない人（自分の一人称など）は問い合わせ時に計算する */
+    private static final class Cache {
+        final Pose pose = new Pose();
+        int frame = -1;
+    }
+
+    private static final WeakHashMap<AbstractClientPlayer, Cache> CACHE = new WeakHashMap<>();
+    private static int frame;
+
+    /** いま PlayerRenderer が描いている相手。模型は全員で共有しているので、この間だけ姿勢を書き込む */
+    @Nullable private static AbstractClientPlayer drawing;
+    @Nullable private static Pose current;
+
+    private static final PartBend[] BENDS = {new PartBend(), new PartBend(), new PartBend(), new PartBend(), new PartBend()};
+    private static final Pose DRAW = new Pose();
+    /** 土台の姿勢での胸。背中の物を追従させる差分の計算に使う */
+    private static final Quaternionf BASE_Q = new Quaternionf();
+    private static final Vector3f BASE_P = new Vector3f();
+    private static final PlayerModel<?>[] SCRATCH = new PlayerModel<?>[2];
+    private static final Quaternionf Q = new Quaternionf();
+    private static final Vector3f V = new Vector3f();
+    private static final Matrix3f M3 = new Matrix3f();
+
+    private PlayerPoser() {}
+
+    public static void beginFrame() {
+        frame++;
+        drawing = null;
+        current = null;
+    }
+
+    static void clear() {
+        SCRATCH[0] = SCRATCH[1] = null;
+        CACHE.clear();
+    }
+
+    public static void begin(AbstractClientPlayer p) {
+        drawing = p;
+        current = null;
+    }
+
+    public static void end() {
+        drawing = null;
+        current = null;
+    }
+
+    /** いま描いている相手の姿勢。手を加えていなければ null */
+    @Nullable
+    public static Pose current() {
+        return current;
+    }
+
+    @Nullable
+    public static AbstractClientPlayer drawing() {
+        return drawing;
+    }
+
+    // ------------------------------------------------------------ バニラ → 骨格
+
+    private static void read(ModelPart p, int bone, Pose out) {
+        out.wrot[bone].rotationZYX(p.zRot, -p.yRot, -p.xRot);
+        out.wpos[bone].set(-p.x, 24F - p.y, p.z);
+    }
+
+    /** setupAnim 直後の模型から土台の姿勢を作る。何も重ねなければ寸分違わず元の姿に戻る */
+    private static void base(PlayerModel<?> m, boolean slim, Pose p) {
+        p.reset();
+        p.slim = slim;
+        read(m.body, Rig.CHEST, p);
+        BASE_Q.set(p.wrot[Rig.CHEST]);
+        // 胴の部品は上端(y=24)が原点。腰と胸の支点へ直す
+        V.set(p.wpos[Rig.CHEST]);
+        BASE_Q.transform(p.wpos[Rig.CHEST].set(0, -6, 0)).add(V);
+        BASE_P.set(p.wpos[Rig.CHEST]);
+        p.wrot[Rig.TORSO].set(BASE_Q);
+        BASE_Q.transform(p.wpos[Rig.TORSO].set(0, -12, 0)).add(V);
+        p.wrot[Rig.HIPS].identity();
+        p.wpos[Rig.HIPS].set(p.wpos[Rig.TORSO]);
+        p.wrot[Rig.ROOT].identity();
+        p.wpos[Rig.ROOT].zero();
+        read(m.head, Rig.HEAD, p);
+        p.look.set(p.wrot[Rig.HEAD]);
+        p.wrot[Rig.HEAD].identity();
+        read(m.rightArm, Rig.ARM_R, p);
+        read(m.leftArm, Rig.ARM_L, p);
+        read(m.rightLeg, Rig.LEG_R, p);
+        read(m.leftLeg, Rig.LEG_L, p);
+        straight(p, Rig.ARM_R, Rig.FOREARM_R);
+        straight(p, Rig.FOREARM_R, Rig.HAND_R);
+        straight(p, Rig.HAND_R, Rig.ITEM_R);
+        straight(p, Rig.ARM_L, Rig.FOREARM_L);
+        straight(p, Rig.FOREARM_L, Rig.HAND_L);
+        straight(p, Rig.HAND_L, Rig.ITEM_L);
+        straight(p, Rig.LEG_R, Rig.SHIN_R);
+        straight(p, Rig.LEG_L, Rig.SHIN_L);
+        p.localsFromWorld();
+    }
+
+    private static void straight(Pose p, int parent, int child) {
+        float[] a = Rig.pivot(parent, p.slim), b = Rig.pivot(child, p.slim);
+        p.wrot[child].set(p.wrot[parent]);
+        p.wrot[parent].transform(p.wpos[child].set(b[0] - a[0], b[1] - a[1], b[2] - a[2])).add(p.wpos[parent]);
+    }
+
+    // ------------------------------------------------------------ 骨格 → バニラ
+
+    private static void write(ModelPart p, Quaternionf rot, Vector3f pos, Vector3f scl) {
+        p.x = -pos.x;
+        p.y = 24F - pos.y;
+        p.z = pos.z;
+        // R = Rz·Ry·Rx の角度へ。真横(±90°)でも破綻しないように行列から解く
+        M3.rotation(Q.set(-rot.x, -rot.y, rot.z, rot.w));
+        float s = Mth.clamp(-M3.m02, -1F, 1F);
+        p.yRot = (float) Math.asin(s);
+        if (Math.abs(s) < 0.9999F) {
+            p.xRot = (float) Math.atan2(M3.m12, M3.m22);
+            p.zRot = (float) Math.atan2(M3.m01, M3.m00);
+        } else {
+            p.xRot = (float) Math.atan2(-M3.m21, M3.m11);
+            p.zRot = 0F;
+        }
+        p.xScale = scl.x;
+        p.yScale = scl.y;
+        p.zScale = scl.z;
+    }
+
+    private static PartBend bend(int i, Quaternionf rel) {
+        PartBend b = BENDS[i];
+        b.q.set(-rel.x, -rel.y, rel.z, rel.w);
+        return b;
+    }
+
+    private static void apply(PlayerModel<?> m, Pose p, boolean gloves) {
+        write(m.head, p.wrot[Rig.HEAD], p.wpos[Rig.HEAD], p.scl[Rig.HEAD]);
+        Quaternionf chest = p.wrot[Rig.CHEST];
+        write(m.body, chest, chest.transform(V.set(0, 6, 0)).add(p.wpos[Rig.CHEST]), p.scl[Rig.CHEST]);
+        write(m.rightArm, p.wrot[Rig.ARM_R], p.wpos[Rig.ARM_R], p.scl[Rig.ARM_R]);
+        write(m.leftArm, p.wrot[Rig.ARM_L], p.wpos[Rig.ARM_L], p.scl[Rig.ARM_L]);
+        write(m.rightLeg, p.wrot[Rig.LEG_R], p.wpos[Rig.LEG_R], p.scl[Rig.LEG_R]);
+        write(m.leftLeg, p.wrot[Rig.LEG_L], p.wpos[Rig.LEG_L], p.scl[Rig.LEG_L]);
+
+        BENDS[0].set(0F, 6F, 2.2F, 2.2F);
+        Quaternionf rel = chest.conjugate(new Quaternionf()).mul(p.wrot[Rig.TORSO]);
+        set(m.body, bend(0, rel));
+        for (int h = 0; h < 2; h++) {
+            float side = h == 0 ? -1F : 1F; // バニラは本人の右が -X
+            PartBend b = BENDS[1 + h].set(side * (p.slim ? 0.5F : 1F), p.slim ? 3.5F : 4F, 1.6F, 1.2F);
+            b.y0 = p.slim ? -0.5F : 0F;
+            b.stretch = p.stretch[h];
+            b.cut = gloves ? p.slim ? 6.5F : 7F : Float.MAX_VALUE;
+            set(h == 0 ? m.rightArm : m.leftArm, bend(1 + h, p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L]));
+            BENDS[3 + h].set(0F, 6F, 1.7F, 1.7F);
+            set(h == 0 ? m.rightLeg : m.leftLeg, bend(3 + h, p.rot[h == 0 ? Rig.SHIN_R : Rig.SHIN_L]));
+        }
+        overlays(m);
+    }
+
+    private static void set(ModelPart p, @Nullable PartBend b) {
+        ((Bendable) (Object) p).ninkai$bend(b);
+    }
+
+    private static void overlays(PlayerModel<?> m) {
+        m.hat.copyFrom(m.head);
+        m.leftPants.copyFrom(m.leftLeg);
+        m.rightPants.copyFrom(m.rightLeg);
+        m.leftSleeve.copyFrom(m.leftArm);
+        m.rightSleeve.copyFrom(m.rightArm);
+        m.jacket.copyFrom(m.body);
+    }
+
+    /** {@link PlayerModel#setupAnim} の最後に呼ばれる */
+    public static void afterSetup(PlayerModel<?> m, LivingEntity e, boolean slim) {
+        if (((Bendable) (Object) m.body).ninkai$bend() != null) {
+            // 前に描いた人の曲げを消す
+            for (ModelPart p : new ModelPart[] {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
+                set(p, null);
+                p.xScale = p.yScale = p.zScale = 1F;
+            }
+            overlays(m);
+        }
+        if (e != drawing || !(e instanceof AbstractClientPlayer p) || p.isSpectator()) return;
+        HumanAnimator a = HumanAnimator.peek(p);
+        if (a == null || !a.active() || p.isSleeping() || p.deathTime > 0) return;
+        base(m, slim, DRAW);
+        a.evaluate(p, DRAW, partial());
+        apply(m, DRAW, a.gloves());
+        current = DRAW;
+        if (AnimWorld.inWorld()) {
+            Cache c = CACHE.computeIfAbsent(p, k -> new Cache());
+            c.pose.copy(DRAW);
+            c.frame = frame;
+        }
+    }
+
+    static float partial() {
+        return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+    }
+
+    // ------------------------------------------------------------ 部品に付く物
+
+    /** 手に持つ物: 腕の部品の座標から、肘を曲げた先の手の座標へ */
+    public static void toHand(PoseStack pose, HumanoidArm arm) {
+        Pose p = current;
+        if (p == null) return;
+        int a = arm == HumanoidArm.RIGHT ? Rig.ARM_R : Rig.ARM_L, hand = a + 2;
+        boolean gloves = drawing != null && HumanAnimator.of(drawing).gloves();
+        float[] pa = Rig.pivot(a, p.slim), ph = Rig.pivot(hand, p.slim);
+        // 腕から見た手: 回転 rel、束縛姿勢の手首 b が d へ動く
+        Quaternionf rel = p.wrot[a].conjugate(new Quaternionf()).mul(p.wrot[hand]);
+        Vector3f d = p.wrot[a].transformInverse(new Vector3f(p.wpos[hand]).sub(p.wpos[a]));
+        pose.translate(-d.x / 16F, -d.y / 16F, d.z / 16F);
+        pose.mulPose(Q.set(-rel.x, -rel.y, rel.z, rel.w));
+        pose.translate((ph[0] - pa[0]) / 16F, (ph[1] - pa[1]) / 16F, 0F);
+        // バニラは拳の下端・手前寄りに持たせる。自作の手では握った拳の中心を通す
+        if (gloves) pose.translate(0F, -0.35F / 16F, 1.1F / 16F);
+    }
+
+    /** 背中・肩に付く物: 土台の姿勢から胸がどれだけ動いたか（バニラの模型空間, ブロック） */
+    public static boolean chestDelta(PoseStack pose) {
+        Pose p = current;
+        if (p == null) return false;
+        Quaternionf rel = p.wrot[Rig.CHEST].mul(BASE_Q.conjugate(new Quaternionf()), new Quaternionf());
+        Vector3f a = p.wpos[Rig.CHEST];
+        pose.translate(-a.x / 16F, (24F - a.y) / 16F, a.z / 16F);
+        pose.mulPose(new Quaternionf(-rel.x, -rel.y, rel.z, rel.w));
+        pose.translate(BASE_P.x / 16F, -(24F - BASE_P.y) / 16F, -BASE_P.z / 16F);
+        return true;
+    }
+
+    // ------------------------------------------------------------ 描いていない時の問い合わせ
+
+    /** このフレームの姿勢。まだ描かれていなければ、専用の模型で土台から計算する */
+    public static Pose pose(AbstractClientPlayer p, float partial) {
+        if (drawing == p && current != null) return current;
+        Cache c = CACHE.computeIfAbsent(p, k -> new Cache());
+        if (c.frame == frame) return c.pose;
+        boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;
+        @SuppressWarnings("unchecked")
+        PlayerModel<AbstractClientPlayer> m = (PlayerModel<AbstractClientPlayer>) SCRATCH[slim ? 1 : 0];
+        if (m == null) SCRATCH[slim ? 1 : 0] = m = new PlayerModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim);
+        m.attackTime = p.getAttackAnim(partial);
+        m.riding = p.isPassenger() && p.getVehicle() != null && p.getVehicle().shouldRiderSit();
+        m.young = false;
+        m.crouching = p.isCrouching();
+        float body = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot), head = Mth.rotLerp(partial, p.yHeadRotO, p.yHeadRot);
+        float speed = m.riding ? 0F : Math.min(1F, p.walkAnimation.speed(partial)), at = m.riding ? 0F : p.walkAnimation.position(partial);
+        m.prepareMobModel(p, at, speed, partial);
+        AbstractClientPlayer keep = drawing;
+        drawing = null; // 専用の模型には書き込まない（下で自分で計算する）
+        m.setupAnim(p, at, speed, p.tickCount + partial, Mth.wrapDegrees(head - body), Mth.lerp(partial, p.xRotO, p.getXRot()));
+        drawing = keep;
+        Quaternionf bq = new Quaternionf(BASE_Q);
+        Vector3f bp = new Vector3f(BASE_P);
+        base(m, slim, c.pose);
+        BASE_Q.set(bq);
+        BASE_P.set(bp);
+        HumanAnimator a = HumanAnimator.peek(p);
+        if (a != null && a.active()) a.evaluate(p, c.pose, partial);
+        else c.pose.solve();
+        c.frame = frame;
+        return c.pose;
+    }
+
+    /** モデル空間(px) → 足元(補間済み)を原点とするワールド軸(ブロック)。バニラの描画と同じ手順（しゃがみ・泳ぎ・滑空の回転込み） */
+    public static void root(AbstractClientPlayer p, float partial, Matrix4f out) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r)) {
+            out.rotationY((180F - Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot)) * Mth.DEG_TO_RAD).scale(0.9375F / 16F);
+            return;
+        }
+        PoseStack s = new PoseStack();
+        Vec3 off = r.getRenderOffset(p, partial);
+        s.translate(off.x, off.y, off.z);
+        float k = p.getScale();
+        s.scale(k, k, k);
+        ((LivingEntityRendererInvoker) r).ninkai$setupRotations(p, s, p.tickCount + partial, Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot), partial, k);
+        s.scale(-0.9375F, -0.9375F, 0.9375F);
+        s.translate(0F, -1.501F, 0F);
+        out.set(s.last().pose()).mul(MODEL_SPACE);
+    }
+
+    /** モデル空間(px, +Y上) → バニラの模型空間(ブロック, +Y下) */
+    public static final Matrix4f MODEL_SPACE = new Matrix4f().translation(0F, 1.5F, 0F).scale(-1F / 16F, -1F / 16F, 1F / 16F);
+}

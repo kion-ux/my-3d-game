@@ -7,14 +7,17 @@ import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
-/** 他人からも見える忍の状態。変化時に周囲のクライアントへ配信される（保存はしない）。 */
+/**
+ * 他人からも見える忍の状態。変化時に周囲のクライアントへ配信される（保存はしない）。
+ * サーバーで書き換えたら {@link NinjaLogic#syncStatus} を呼ぶ。同じtickの変更は1つのパケットにまとまる。
+ */
 public final class NinjaStatus {
     /** 忍モード（術HUD表示・手甲表示・操作切替） */
     public boolean ninjaMode;
     public MoveState move = MoveState.NONE;
     /** オンになっている TOGGLE 術 */
     public final Set<ResourceLocation> toggles = new LinkedHashSet<>();
-    /** 現在の術装モード */
+    /** 現在の術装モード（{@code JutsuMode.id()}）。定義は {@code JutsuModes.byId} で引ける */
     @Nullable public ResourceLocation mode;
     public int modeSlot;
     public int modeAmmo;
@@ -25,5 +28,10 @@ public final class NinjaStatus {
 
     public boolean toggled(ResourceLocation jutsu) {
         return toggles.contains(jutsu);
+    }
+
+    /** 何も特別な状態でない（追跡開始時に送る必要がない） */
+    public boolean isPlain() {
+        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null;
     }
 }

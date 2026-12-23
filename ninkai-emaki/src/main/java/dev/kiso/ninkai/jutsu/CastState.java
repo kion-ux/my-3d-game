@@ -10,6 +10,9 @@ import net.minecraft.world.entity.Entity;
  * アニメ・HUD・FX はこのオブジェクトを読むだけでよい（両サイドで {@link #of} が使える）。
  */
 public final class CastState {
+    /** RELEASE 段階の長さ。両サイドが自分で数えて NONE へ戻る（パケットは要らない） */
+    public static final int RELEASE_TICKS = 12;
+
     public enum Phase {
         /** 何もしていない */
         NONE,
@@ -30,9 +33,9 @@ public final class CastState {
     public List<HandSign> signs = List.of();
     /** 1つの印にかけるtick（自動結印） */
     public float ticksPerSign = 5F;
-    /** 手動結印中か（この場合 signs の最後の要素が「いまの印」） */
+    /** 手動結印中か（この場合 signs の最後の要素が「いまの印」）。手動で発動した術では溜め・持続の間も true のまま */
     public boolean manual;
-    /** この段階に入ってからの経過tick。両サイドで毎tick加算される */
+    /** この段階に入ってからの経過tick。両サイドで毎tick加算される。手動結印では印を1つ結ぶたびに0へ戻る */
     public int ticks;
     /** 詠唱ごとに増える番号。再生中アニメの取り違え防止に使う */
     public int serial;
@@ -54,6 +57,36 @@ public final class CastState {
     /** 溜め率 0..1 */
     public float charge() {
         return phase == Phase.CHARGE && jutsu != null ? Math.min(1F, ticks / (float) Math.max(1, jutsu.maxChargeTicks())) : 0F;
+    }
+
+    /** 新しい印を受け付けられない段階か（RELEASE の余韻には次の術を重ねてよい） */
+    public boolean busy() {
+        return phase == Phase.SIGNS || phase == Phase.CHARGE || phase == Phase.CHANNEL;
+    }
+
+    /** 自動結印ですべての印を結び終えるまでのtick */
+    public int signTicksTotal() {
+        return (int) Math.ceil(signs.size() * ticksPerSign);
+    }
+
+    /** いまの印がどこまで進んだか 0..1（手の補間・HUDの帯に使う）。手動では結んだ直後が0で、すぐ1になる */
+    public float signProgress(float partial) {
+        if (phase != Phase.SIGNS || signs.isEmpty()) return 0F;
+        float t = ticks + partial;
+        if (manual) return Math.min(1F, t / 3F);
+        return Math.min(1F, t / ticksPerSign - signIndex());
+    }
+
+    /** 毎tick1回、両サイドで呼ばれる */
+    public void tick() {
+        if (phase == Phase.NONE) return;
+        ticks++;
+        if (phase == Phase.RELEASE && ticks >= RELEASE_TICKS) clear();
+    }
+
+    void enter(Phase next) {
+        phase = next;
+        ticks = 0;
     }
 
     public void clear() {

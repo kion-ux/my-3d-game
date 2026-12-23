@@ -5,5 +5,11 @@
   "subtitles.ninkai.suiton.suijin.cut": "水の刃が断つ",
   "subtitles.ninkai.suiton.suiroushu.cast": "水が珠に閉じる",
   "subtitles.ninkai.suiton.suiroushu.loop": "珠の中で泡が昇る",
-  "subtitles.ninkai.suiton.suiroushu.fall": "水の珠が崩れ落ちる"
+  "subtitles.ninkai.suiton.suiroushu.fall": "水の珠が崩れ落ちる",
+  "subtitles.ninkai.suiton.kirigakushi.cast": "霧が湧きわたる",
+  "subtitles.ninkai.suiton.kirigakushi.loop": "霧がたなびく",
+  "subtitles.ninkai.suiton.kirigakushi.ambush": "霧の中から斬りつける",
+  "subtitles.ninkai.suiton.naminori.rise": "波が足元から持ち上がる",
+  "subtitles.ninkai.suiton.naminori.loop": "波が走る",
+  "subtitles.ninkai.suiton.naminori.fall": "波が崩れる"
 }

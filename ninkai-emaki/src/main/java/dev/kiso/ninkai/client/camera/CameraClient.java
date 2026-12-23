@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.camera;
 
+import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.input.MoveClientConfig;
 import dev.kiso.ninkai.client.input.move.MoveEngine;
 import dev.kiso.ninkai.jutsu.CastState;
@@ -35,6 +36,7 @@ public final class CameraClient {
 
     public static void init(IEventBus modBus, ModContainer container) {
         Reticle.register(modBus);
+        FxScreen.shakeSink(CameraShake::timed);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> tick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {
             Minecraft mc = Minecraft.getInstance();
@@ -57,6 +59,13 @@ public final class CameraClient {
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, e -> {
             // 狭い所でカメラが頭に埋まる時は、自分の体で視界を塞がない
             if (e.getEntity() == Minecraft.getInstance().player && ShoulderCamera.active() && !CameraCinematic.playing() && ShoulderCamera.bodyDistance() < 0.75) e.setCanceled(true);
+        });
+        // 段差を一気に上る時、自分の体も視点と同じだけならす
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RenderPlayerEvent.Pre.class, e -> {
+            if (e.getEntity() == Minecraft.getInstance().player) e.getPoseStack().translate(0, ShoulderCamera.stepOffset(e.getPartialTick()), 0);
+        });
+        NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Post.class, e -> {
+            if (e.getEntity() == Minecraft.getInstance().player) e.getPoseStack().translate(0, -ShoulderCamera.stepOffset(e.getPartialTick()), 0);
         });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             ShoulderCamera.clear();

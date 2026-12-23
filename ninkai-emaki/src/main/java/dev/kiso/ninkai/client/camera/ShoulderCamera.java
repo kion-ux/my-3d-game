@@ -146,6 +146,10 @@ public final class ShoulderCamera {
         return (float) (roll * MoveClientConfig.ROLL.get());
     }
 
+    static double stepOffset(float partial) {
+        return Mth.lerp(partial, stepO, step);
+    }
+
     /** 段差ならしと着地の沈みによる、カメラの高さのずれ */
     private static double bodyOffset(double dt, float partial) {
         for (int n = (int) Math.ceil(dt / 0.008); n > 0; n--) {
@@ -153,7 +157,7 @@ public final class ShoulderCamera {
             dipV += (-230 * dip - 22 * dipV) * h;
             dip += dipV * h;
         }
-        return Mth.lerp(partial, stepO, step) + Mth.clamp(dip, -0.55, 0.2) * MoveClientConfig.KICK.get();
+        return stepOffset(partial) + Mth.clamp(dip, -0.55, 0.2) * MoveClientConfig.KICK.get();
     }
 
     // ------------------------------------------------------------ 位置

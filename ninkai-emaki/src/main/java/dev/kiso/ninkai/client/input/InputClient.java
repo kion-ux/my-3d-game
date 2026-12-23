@@ -7,6 +7,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -21,6 +22,7 @@ public final class InputClient {
         container.registerConfig(ModConfig.Type.CLIENT, MoveClientConfig.SPEC, "ninkai/move-client.toml");
         modBus.addListener(NinjaKeys::register);
         MoveFx.register();
+        modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(MoveFx::registerFallbacks));
         // 他MODより先に読む。右クリックなどを横取りする判断は、だれかが消費する前にする必要がある
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ClientTickEvent.Pre.class, e -> InputController.tick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(InputEvent.MouseScrollingEvent.class, InputController::onScroll);

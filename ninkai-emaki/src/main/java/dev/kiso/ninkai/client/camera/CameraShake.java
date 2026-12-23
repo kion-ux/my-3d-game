@@ -16,11 +16,21 @@ import net.minecraft.world.phys.Vec3;
 public final class CameraShake {
     private static double trauma;
     private static double hold;
+    /** 長さを決めた揺れ。trauma とは別に数え、大きいほうを使う */
+    private static double timed, timedRate;
 
     private CameraShake() {}
 
     public static void add(float strength) {
         trauma = Mth.clamp(trauma + strength, 0, 1);
+    }
+
+    /** 長さを決めた揺れ。エフェクトの {@code FxScreen.shake} もここへ届く */
+    public static void timed(float strength, int ticks) {
+        double s = Mth.clamp(strength, 0F, 1F);
+        if (s < timed) return;
+        timed = s;
+        timedRate = s / Math.max(1, ticks) * 20;
     }
 
     public static void at(Vec3 pos, float strength, float radius) {
@@ -41,11 +51,12 @@ public final class CameraShake {
     static void advance(double dt) {
         trauma = Math.max(trauma, hold);
         hold = Math.max(0, hold - dt * 4);
+        timed = Math.max(0, timed - timedRate * dt);
         trauma = Math.max(0, trauma - dt * (0.55 + trauma * 1.1));
     }
 
     private static double level() {
-        return Math.pow(trauma, 1.6) * MoveClientConfig.SHAKE.get();
+        return Math.pow(Math.max(trauma, timed), 1.6) * MoveClientConfig.SHAKE.get();
     }
 
     static float pitch() {
@@ -76,6 +87,6 @@ public final class CameraShake {
     }
 
     static void clear() {
-        trauma = hold = 0;
+        trauma = hold = timed = 0;
     }
 }

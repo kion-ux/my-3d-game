@@ -686,8 +686,8 @@ public final class MoveEngine {
         Vec3 in = normal(w).reverse();
         endWall(0);
         if (top < 0) return airStep(p, new Vec3(0, Math.min(v.y, 0.2), 0));
-        startVault(p, in, 0.26, top);
-        return airStep(p, new Vec3(in.x * 0.05, jumpVelocity(p, top + 0.18), in.z * 0.05));
+        startVault(p, in, Math.max(0.36, running ? runSpeed(p) * 0.85 : 0), top);
+        return airStep(p, new Vec3(in.x * 0.05, jumpVelocity(p, top + 0.08), in.z * 0.05));
     }
 
     private static void startVault(LocalPlayer p, Vec3 dir, double s, double height) {
@@ -730,6 +730,7 @@ public final class MoveEngine {
 
         if (running && !water && MoveClientConfig.AUTO_VAULT.get()) {
             double hop = gapHop(p, h);
+            if (hop <= 0) hop = obstacleHop(p, h);
             if (hop > 0) {
                 startVault(p, h.normalize(), h.length(), 0);
                 return airStep(p, h.add(0, hop, 0));
@@ -749,6 +750,30 @@ public final class MoveEngine {
         startVault(p, wish, Math.max(0.3, h.length()), top);
         p.setDeltaMovement(new Vec3(wish.x * 0.1, jumpVelocity(p, top + 0.1), wish.z * 0.1));
         p.setOnGround(false);
+    }
+
+    /** 進む先に柵や塀があれば、足を止めずに越えられる踏み切りの時機に、要る初速を返す */
+    private static double obstacleHop(LocalPlayer p, Vec3 h) {
+        double s = h.length();
+        if (s < 0.3) return 0;
+        Vec3 dir = h.scale(1 / s);
+        AABB box = p.getBoundingBox().deflate(0.02, 0, 0.02);
+        double near = -1;
+        for (double d = 0.15; d <= s * 4; d += 0.15) {
+            if (!p.level().noBlockCollision(p, box.move(dir.x * d, 1.02, dir.z * d))) {
+                near = d;
+                break;
+            }
+        }
+        if (near < 0) return 0;
+        double top = 0;
+        for (double y = 1.1; y <= 1.65 && top == 0; y += 0.1) {
+            if (p.level().noBlockCollision(p, box.move(dir.x * (near + 0.2), y, dir.z * (near + 0.2)))) top = y;
+        }
+        if (top == 0) return 0;
+        int ticks = (int) (near / s) + 1; // 体が柵に掛かるまでの tick 数
+        double g = p.getGravity(), v0 = (top + 0.03 + g * ticks * (ticks - 1) / 2) / ticks;
+        return ticks <= 3 || v0 < 0.56 ? Mth.clamp(v0, 0.44, 0.72) : 0;
     }
 
     /** 進む先の足場が切れていて、3ブロック以内に着地できる所があれば、跳び越えるのに要る初速を返す */

@@ -17,6 +17,7 @@ public final class NinkaiDev {
     static final Logger LOG = LogUtils.getLogger();
 
     public NinkaiDev(IEventBus modBus) {
+        dev.kiso.ninkai.dev.testjutsu.TestJutsu.init(modBus);
         String script = System.getProperty("ninkai.script");
         if (script == null) {
             return;

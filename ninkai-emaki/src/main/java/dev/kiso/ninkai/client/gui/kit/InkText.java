@@ -38,6 +38,19 @@ public final class InkText {
 
     static void clear() {
         CACHE.clear();
+        SMOOTH.clear();
+    }
+
+    private static final Map<RenderType, Boolean> SMOOTH = new java.util.IdentityHashMap<>();
+
+    /** 輪郭フォントの頁か（赤1色の画像）。名前を調べるので覚えておく */
+    static boolean smooth(RenderType page) {
+        Boolean b = SMOOTH.get(page);
+        if (b == null) {
+            b = page.toString().contains("intensity");
+            SMOOTH.put(page, b);
+        }
+        return b;
     }
 
     @SuppressWarnings("unchecked")

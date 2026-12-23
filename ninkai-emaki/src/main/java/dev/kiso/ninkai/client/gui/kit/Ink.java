@@ -430,7 +430,7 @@ public final class Ink {
                 }
             }
             page.setupRenderState();
-            boolean smooth = page.toString().contains("intensity");
+            boolean smooth = InkText.smooth(page);
             if (smooth) {
                 RenderSystem.bindTexture(RenderSystem.getShaderTexture(0));
                 RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);

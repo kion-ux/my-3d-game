@@ -64,3 +64,84 @@ def _(k):
 def _(k):
     s = .5
     return tvf(noise(s, 400 + k, .8), 180, np.interp(T(s), [0, .06, .5], [900, 3600, 500])) * swell(s, .16, 1, 2) + grains(s, 30, 410 + k, 900, 4000, (.001, .008)) * .4
+
+
+# ---------------------------------------------------------------- 火花散らし
+
+def crackle(s, seed, rate, lo=1500, hi=6500, body=.5):
+    """線香花火の爆ぜ: 短い粒の群れ。粒ごとに胴鳴り(300〜800Hz)を付けて小さなスピーカーでも残す"""
+    return lp(grains(s, rate, seed, lo * .8, hi * .55, (.001, .006), (.3, 1.0)), 4600) + grains(s, np.asarray(rate) * .5, seed + 1, 320, 900, (.004, .012), (.3, .9)) * body * 1.6
+
+
+@sound('katon.hibana.cast', ja='火花が弾ける', en='Sparks scatter', var=3, dist=24)
+def _(k):
+    s = .75
+    t = T(s)
+    q = 500 + 17 * k
+    snap = bp(noise(s, q, .3), 700, 4200) * hit(s, .0005, .012) * 1.9 + sine(glide(s, 640 + 40 * k, 210, .03)) * hit(s, .001, .045) * .9
+    puff = tvf(noise(s, q + 1, .9), 220, np.interp(t, [0, .05, s], [900, 3800, 700])) * env(s, (0, 0), (.02, 1), (.16, .35), (s, 0), curve=1.5) * .9
+    crk = crackle(s, q + 2, np.interp(t, [0, .03, .18, .45, s], [0, 210, 110, 30, 4]), body=.7)
+    return drive(lp(snap + puff + crk * .85, 6000), 1.5)
+
+
+@sound('katon.hibana.pop', ja='火花が爆ぜる', en='Spark pops', var=4, dist=20)
+def _(k):
+    s = .30
+    q = 560 + 13 * k
+    snap = bp(noise(s, q, .4), 800, 3800) * hit(s, .0004, .007) * 1.4 + sine(glide(s, 900 + 90 * k, 330, .02)) * hit(s, .0008, .026) * .8
+    return drive(lp(snap + crackle(s, q + 1, np.interp(T(s), [0, .02, .12, s], [0, 90, 40, 0]), body=.8) * .8, 5200), 1.4)
+
+
+@sound('katon.hibana.drop', ja='火玉が落ちて消える', en='Ember drops and dies', dist=12)
+def _(k):
+    s = .6
+    t = T(s)
+    fall = tvf(noise(s, 600, .4), 1800, np.interp(t, [0, .28, s], [7000, 5200, 2400])) * env(s, (0, 0), (.27, 0), (.29, 1), (.4, .4), (s, 0), curve=1.6)
+    tick = sine(glide(s, 520, 300, .02)) * mix(s, (hit(s - .28, .001, .03), .28, 1))
+    return fall * .8 + tick * .6 + crackle(s, 601, np.interp(t, [0, .28, .35, s], [16, 40, 60, 0])) * .5
+
+
+# ---------------------------------------------------------------- 不知火
+
+@sound('katon.shiranui.omen', ja='青い怪火が並ぶ', en='Blue foxfires light in a row', dist=48)
+def _(k):
+    """ぽっ、ぽっ、と点る小さな火と、りんの細い余韻。潮の引くような息"""
+    s = 1.9
+    t = T(s)
+    y = tvf(noise(s, 620, 1.1), 180, 500 + 500 * np.sin(np.pi * t / s)) * swell(s, .45, 1.4, 1.6) * .8
+    for i in range(10):
+        L, at = .32, .08 + i * .055
+        f = 300 * 2 ** ((0, 2, 5, 7, 9, 12, 14, 17, 19, 24)[i] / 12)
+        y = mix(s, (y, 0, 1), (sine(glide(L, f * .7, f, .02)) * hit(L, .006, .07) * .55 + tvf(noise(L, 630 + i, .6), 300, 2600) * hit(L, .008, .05) * .5, at, .8))
+    b = np.zeros(n(s))
+    for f, a in ((587, .5), (622, .32), (1174, .2)):  # 半音のうなりで怪しく
+        b += sine(np.full(n(s), f) + 3 * np.sin(2 * np.pi * 3.1 * t)) * a
+    return reverb(drive(y + b * env(s, (0, 0), (.25, .5), (.8, .4), (s, 0)) * .5, 1.3), 1.6, .3)
+
+
+@sound('katon.shiranui.clap', ja='拍子木が鳴る', en='Clappers strike', var=2, dist=48)
+def _(k):
+    import parts
+    s = .7
+    return reverb(parts.wood(s, 1080 + 60 * k, 660 + k, .06) * .9 + parts.wood(s, 1330, 664 + k, .05) * .4 + bp(noise(s, 668 + k), 500, 1400) * hit(s, .0005, .018) * .7, 1.0, .22)
+
+
+@sound('katon.shiranui.pillar', ja='火柱が噴き上がる', en='Fire pillar erupts', var=3, dist=48)
+def _(k):
+    s = 1.15
+    t = T(s)
+    q = 680 + 19 * k
+    push = sine(glide(s, 190, 62, .06)) * hit(s, .002, .13) * 1.0 + bp(noise(s, q, .5), 380, 1500) * hit(s, .001, .03) * 1.5
+    roar = tvf(noise(s, q + 1, .8), 160, np.interp(t, [0, .05, .22, .6, s], [600, 5400, 3200, 1500, 400]), res=4) * env(s, (0, 0), (.03, 1), (.3, .62), (s, 0), curve=1.4) * wobble(s, 24, .45, q + 2) * 1.8
+    lift = tvf(noise(s, q + 3, .3), np.interp(t, [0, s], [500, 1900]), np.interp(t, [0, s], [900, 3400]), res=8) * swell(s, .22, 1, 1.8) * .8
+    return drive(push + roar + lift + crackle(s, q + 4, np.interp(t, [0, .1, .5, s], [20, 90, 50, 8])) * .4, 1.8)
+
+
+@sound('katon.shiranui.last', ja='最後の火柱が天を突く', en='Final pillar pierces the sky', dist=80)
+def _(k):
+    s = 2.8
+    t = T(s)
+    drum = modes(s, [74, 118, 163, 221], [.42, .28, .2, .14], [1, .7, .45, .3], 700) * hit(s, .001, .5) * 1.2 + bp(noise(s, 701, .3), 420, 2400) * hit(s, .0005, .022) * 1.6
+    roar = tvf(noise(s, 702, .85), 150, np.interp(t, [0, .06, .4, 1.4, s], [500, 6200, 3400, 1400, 300]), res=4) * env(s, (0, 0), (.04, 1), (.7, .7), (s, 0), curve=1.3) * wobble(s, 20, .5, 703) * 2
+    bell = modes(s, [523, 526, 1240, 1853, 2710], [1.1, 1.1, .7, .5, .3], [.5, .4, .3, .2, .12], 704) * hit(s, .001, 1.0) * .5
+    return reverb(drive(drum + roar + bell + crackle(s, 705, np.interp(t, [0, .3, 1.2, s], [20, 110, 50, 6])) * .4, 1.8), 1.8, .2)

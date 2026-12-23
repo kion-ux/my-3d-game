@@ -7,6 +7,8 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
+import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
+import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 火遁の10術を登録する。 */
@@ -15,6 +17,11 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, GurenOhdama> GUREN_OHDAMA = NkJutsu.register(S, "guren_ohdama",
         () -> new GurenOhdama(Jutsu.props(S, JutsuRank.C, NE, U, TORA).chakra(30).cooldown(80).charge(40).pose("cast_breath_big").ai(6, 24)));
+
+    public static final DeferredHolder<Jutsu, Hibana> HIBANA = NkJutsu.register(S, "hibana",
+        () -> new Hibana(Jutsu.props(S, JutsuRank.E, TORA).chakra(8).cooldown(16).pose("cast_point").ai(0, 7)));
+    public static final DeferredHolder<Jutsu, Shiranui> SHIRANUI = NkJutsu.register(S, "shiranui",
+        () -> new Shiranui(Jutsu.props(S, JutsuRank.B, MI, HITSUJI, INU, TORA).chakra(40).cooldown(160).pose("cast_raise").ai(5, 22)));
 
     private KatonPack() {}
 

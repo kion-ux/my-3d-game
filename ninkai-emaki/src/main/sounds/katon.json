@@ -82,5 +82,100 @@
         "name": "ninkai:katon/fire_small_3"
       }
     ]
+  },
+  "katon.hibana.cast": {
+    "subtitle": "subtitles.ninkai.katon.hibana.cast",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hibana/cast_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:katon/hibana/cast_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:katon/hibana/cast_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "katon.hibana.pop": {
+    "subtitle": "subtitles.ninkai.katon.hibana.pop",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hibana/pop_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:katon/hibana/pop_2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:katon/hibana/pop_3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:katon/hibana/pop_4",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "katon.hibana.drop": {
+    "subtitle": "subtitles.ninkai.katon.hibana.drop",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hibana/drop",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "katon.shiranui.omen": {
+    "subtitle": "subtitles.ninkai.katon.shiranui.omen",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shiranui/omen",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.shiranui.clap": {
+    "subtitle": "subtitles.ninkai.katon.shiranui.clap",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shiranui/clap_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:katon/shiranui/clap_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.shiranui.pillar": {
+    "subtitle": "subtitles.ninkai.katon.shiranui.pillar",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shiranui/pillar_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:katon/shiranui/pillar_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:katon/shiranui/pillar_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.shiranui.last": {
+    "subtitle": "subtitles.ninkai.katon.shiranui.last",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shiranui/last",
+        "attenuation_distance": 80
+      }
+    ]
   }
 }

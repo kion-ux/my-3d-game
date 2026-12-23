@@ -151,7 +151,7 @@ for p, t in CODE.items():
 models = {p.relative_to(A / 'nk_models').with_suffix('').as_posix() for p in (A / 'nk_models').rglob('*.json')}
 for p, t in CODE.items():
     for m in re.finditer(r'(?:new FxModel|NkItemRenderer\.register)\((?:[\w.]+, )?"([a-z0-9_/]+)"', t):
-        if m[1] not in models:
+        if not m[1].endswith('/') and m[1] not in models:
             say('モデル', line(p, m.start()), f'nk_models/{m[1]}.json が無い')
 
 

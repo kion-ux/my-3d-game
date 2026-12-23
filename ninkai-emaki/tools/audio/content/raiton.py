@@ -1,6 +1,7 @@
 """雷遁"""
 from dsp import *
 from nksound import sound
+from parts import drop, metal, smack, thump, whoosh
 
 
 def tear(s, seed, dens=900, tau=.05, hi=11000):
@@ -37,7 +38,6 @@ def _(k):
 @sound('raiton.tenrai_kannari.swing', ja='雷を掲げた手を振り下ろす', en='Hand swings down the lightning', dist=32)
 def _(k):
     s = .7
-    from parts import whoosh
     return drive(whoosh(s, 1380, 380, 3400, .45, .9, .5) + tear(s, 1390, 260, .3) * .4 * swell(s, .5), 1.4)
 
 
@@ -57,3 +57,151 @@ def _(k):
     f = [66, 70, 75][k]
     skin = modes(s, f * np.array([1, 1.59, 2.14, 2.65, 3.16]), [.42, .22, .15, .10, .07], [1, .55, .38, .25, .16], k, bend=.35, bend_tau=.045)
     return reverb(drive(skin * 1.5 + bp(noise(s, 1500 + k, .4), 250, 2600) * hit(s, .0006, .016) * 1.2 + tear(s, 1510 + 9 * k, 500, .06) * .45, 1.8), 1.0, .18)
+
+
+# ---------------------------------------------------------------- 静電
+
+def snap(s, seed, f=2100, tau=.012):
+    """静電気の「ぱちっ」: 乾いた一発と、指先の皮膚を打つ短い胴"""
+    return bp(noise(s, seed, .15), 1300, 7800) * hit(s, .0002, tau) * 2.4 + modes(s, f * np.array([1, 1.63, 2.4]), [.012, .008, .005], [1, .6, .4], seed) * .9 + bp(noise(s, seed + 1, .5), 280, 1100) * hit(s, .0004, tau * 1.7) * 1.5
+
+
+@sound('raiton.seiden.zap', ja='静電気が弾ける', en='Static snaps', var=4)
+def _(k):
+    s, r = .62, rng(2000 + k)
+    y = mix(s, (snap(.2, 2010 + 7 * k, r.uniform(1700, 2500)), 0, .55), (snap(.22, 2040 + 7 * k, r.uniform(1500, 2200), .017), .095, 1.15))
+    # 松葉の火花: だんだんまばらになる爆ぜ
+    pine = grains(s, 190 * np.exp(-np.maximum(0, T(s) - .1) / .16) * (T(s) > .1), 2070 + k, 1800, 8200, (.0008, .006), (.25, 1)) * .8
+    hum = drive(saw(172 + 14 * k, s, k) * wobble(s, 70, 1, 2090 + k), 3) * env(s, (0, .3), (.1, 1), (.2, .25), (s, 0)) * .16
+    return y + pine + bp(hum, 200, 3000)
+
+
+@sound('raiton.seiden.wet', ja='濡れた体に電気が走る', en='Current runs through soaked body', var=2)
+def _(k):
+    s = .95
+    y = mix(s, (snap(.2, 2110 + 7 * k, 1500), 0, .6), (snap(.3, 2120 + 7 * k, 1250, .026), .095, 1.3))
+    fizz = tvf(noise(s, 2130 + k), 900, 2600 + 4200 * np.exp(-T(s) / .2)) * env(s, (0, 0), (.1, 1), (.35, .4), (s, 0)) * wobble(s, 90, .8, 2140 + k) * .9
+    buzz = bp(drive(saw(128 + 10 * k, s, k) * wobble(s, 46, 1, 2150 + k), 4), 220, 2600) * env(s, (0, .2), (.1, 1), (.4, .5), (s, 0)) * .45
+    drips = sum(drop(s, 700 + 260 * i, 1500 + 300 * i, .34 + .11 * i, .03, i) for i in range(3)) * .22
+    return y + fizz + buzz + drips
+
+
+# ---------------------------------------------------------------- 雷針
+
+@sound('raiton.raishin.throw', ja='雷の針が飛ぶ', en='Lightning needles fly', var=3)
+def _(k):
+    s = .5
+    y = np.zeros(n(s))
+    for i in range(3):  # 3本がわずかにずれて空気を縫う
+        L = .30
+        f = (3400 + 420 * i + 160 * k) * np.exp(-T(L) / .30)
+        zip_ = tvf(noise(L, 2200 + 10 * k + i, .1), f * .62, f * 1.5) * swell(L, .16, 1.2, 2.4) + sine(f * .5) * swell(L, .14, 1, 3) * .30
+        y += mix(s, (zip_, .012 + .026 * i, .9 - .12 * i))
+    return y * 1.2 + metal(s, 1850 + 130 * k, 2230 + k, .10, 1) * hit(s, .001, .09) * .30 + bp(noise(s, 2240 + k, .5), 260, 1300) * swell(s, .16, 1.4, 3) * .9 + tear(s, 2250 + 9 * k, 260, .05) * .35
+
+
+@sound('raiton.raishin.stick', ja='雷の針が刺さる', en='Lightning needle pierces', var=4)
+def _(k):
+    s = .55
+    tick = bp(noise(s, 2300 + k, .3), 700, 5200) * hit(s, .0003, .009) * 2.2 + sine(glide(s, 420 + 40 * k, 190, .02)) * hit(s, .0006, .035) * .9
+    # 柄が震える「びぃん」
+    ring = metal(s, 1240 + 170 * k, 2310 + k, .16, .8, 6) * (1 + .7 * np.sin(2 * np.pi * (31 + 3 * k) * T(s))) * hit(s, .001, .17) * .55
+    return tick + ring + grains(s, 120 * np.exp(-T(s) / .1), 2320 + k, 2200, 8000, (.0005, .004)) * .5
+
+
+@sound('raiton.raishin.sew', ja='雷の糸が締まる', en='Lightning thread pulls tight', var=2)
+def _(k):
+    s = .95
+    x = T(s)
+    # 糸が巻き取られて高くなり、ぴんと張って唸る
+    reel = tvf(noise(s, 2400 + k, .2), 500 + 2600 * np.minimum(1, x / .2) ** 2, 1500 + 5200 * np.minimum(1, x / .2) ** 2) * env(s, (0, .1), (.19, 1), (.22, .1), (s, 0)) * wobble(s, 60, .7, 2410 + k)
+    taut = np.zeros(n(s))
+    for i, f in enumerate((311, 466, 622)):
+        p = pluck(f * (1 + .02 * k), s - .2, .994, .8, .09, 2420 + i, buzz=.5)
+        taut += mix(s, (p, .2 + .012 * i, .75 - .15 * i))
+    return reel * 1.1 + taut + mix(s, (tear(.5, 2430 + k, 700, .06), .2, .9))
+
+
+# ---------------------------------------------------------------- 雷槍
+
+def _loop(sec, fn):
+    x = fn(sec + .4)
+    return loop(x, .4)
+
+def ground_run(s, seed, tau=.16, lo=260, hi=3400):
+    """地を走る放電: 太い唸りが細かく途切れながら遠のく"""
+    g = drive(saw(92, s, seed) + .7 * saw(139, s, seed + 1), 5) * np.clip(wobble(s, 38, 1, seed + 2) * 1.5 - .3, 0, 1)
+    return bp(g, lo, hi) * hit(s, .002, tau, .02) * 1.1 + tear(s, seed + 3, 620, tau * .7, 8200) * .7
+
+
+@sound('raiton.raiyari.charge', ja='雷の槍を練る', en='Lightning lance forms', loop=True, vol=.8)
+def _(k):
+    def f(s):
+        t = T(s)
+        coil = drive(saw(110, s) + .8 * saw(165.4, s) + .5 * saw(220.9, s), 3) * (.7 + .3 * np.sin(2 * np.pi * 6 * t))
+        return bp(coil, 260, 2400) * .42 + grains(s, 46, 2500, 1500, 6800, (.0008, .008)) * .75 + bp(noise(s, 2501), 1600, 5200) * wobble(s, 24, .9, 2502) * .16
+    return _loop(3.0, f)
+
+
+@sound('raiton.raiyari.ready', ja='槍の鎌刃が開く', en='Lance blades snap open')
+def _(k):
+    s = .8
+    return metal(s, 880, 2510, .28, 1.1) * .8 + mix(s, (metal(.6, 1320, 2511, .22, 1), .035, .6), (snap(.2, 2512, 1500), 0, .8)) + bp(noise(s, 2513, .3), 900, 4200) * swell(s, .05, 1, 3) * .6
+
+
+@sound('raiton.raiyari.throw', ja='雷の槍が放たれる', en='Lightning lance is hurled', var=2, dist=48)
+def _(k):
+    s = 1.1
+    x = T(s)
+    crack = tear(s, 2520 + 9 * k, 1500, .04) * 1.2 + bp(noise(s, 2521 + k, .4), 320, 1500) * hit(s, .0008, .07) * 2.2
+    body = drive(sine(glide(s, 520, 185, .06)) * hit(s, .001, .10), 2.4) * .55
+    # 空へ抜けていく尾
+    fly = tvf(noise(s, 2530 + k, .3), 900 * np.exp(-x / .5), 5200 * np.exp(-x / .42) + 500) * hit(s, .004, .26, .03) * .9
+    hum = bp(drive(saw(196 * np.exp(-x / 1.6), s, k), 4), 260, 2600) * hit(s, .004, .22) * np.clip(wobble(s, 52, 1, 2533 + k), 0, 1) * .55
+    return drive(squash(crack + body + fly + hum, .8), 1.4)
+
+
+@sound('raiton.raiyari.pierce', ja='雷の槍が貫く', en='Lance runs through', var=2)
+def _(k):
+    s = .6
+    return smack(s, 2540 + k, 420, 3600, .018) * 1.4 + sine(glide(s, 520, 130, .035)) * hit(s, .0008, .06) * 1.1 + metal(s, 720 + 60 * k, 2545 + k, .12, .8) * .4 + tear(s, 2550 + 9 * k, 900, .05) * .9
+
+
+@sound('raiton.raiyari.land', ja='雷が地を走る', en='Lightning rakes the ground', var=2, dist=48)
+def _(k):
+    s = 1.7
+    boom = bp(noise(s, 2560 + k, .7), 150, 1300) * hit(s, .001, .12) * 2.6 + sine(glide(s, 210, 58, .07)) * hit(s, .001, .20) * 1.1
+    stone = grains(s, 95 * np.exp(-T(s) / .28), 2565 + k, 350, 2600, (.004, .03), (.2, 1)) * .8
+    return reverb(drive(squash(tear(s, 2570 + 9 * k, 1500, .06) * 1.1 + boom + ground_run(s, 2580 + k, .30) * 1.0 + stone, .8), 1.7), 1.2, .13, hi=3200)
+
+
+@sound('raiton.raiyari.shatter', ja='雷の槍が砕ける', en='Lightning lance shatters', var=2, dist=40)
+def _(k):
+    s = 1.3
+    glass = sum(mix(s, (metal(.5, f, 2590 + i + 10 * k, .10, 1.1, 6), .012 * i, .5)) for i, f in enumerate((1180, 1570, 2090, 2630)))
+    return reverb(glass + tear(s, 2600 + 9 * k, 1200, .05) + bp(noise(s, 2605 + k, .5), 240, 1500) * hit(s, .001, .08) * 1.8 + ground_run(s, 2610 + k, .20) * .8, .9, .10, hi=4200)
+
+
+# ---------------------------------------------------------------- 連鎖雷
+
+def links(s, seed, count, spread, base=1500):
+    """鎖の輪が鳴る"""
+    r = rng(seed)
+    return sum(mix(s, (metal(.22, base * r.uniform(.8, 1.5), seed + i, r.uniform(.02, .06), 1, 6), r.uniform(0, spread), r.uniform(.3, 1))) for i in range(count))
+
+
+@sound('raiton.rensarai.hop', ja='雷が跳ぶ', en='Lightning leaps', var=4, dist=32)
+def _(k):
+    s = .75
+    f = 1 + .05 * k
+    zap = tear(s, 2700 + 9 * k, 1100, .045) * .9 + bp(noise(s, 2705 + k, .4), 380, 1700) * hit(s, .001, .045) * 1.9
+    leap = bp(drive(saw(glide(s, 620 * f, 190 * f, .06), s, k), 4), 300, 3200) * hit(s, .001, .10) * .6
+    return zap + leap + links(s, 2710 + 20 * k, 8, .22) * .34
+
+
+@sound('raiton.rensarai.haul', ja='雷の鎖が張り詰める', en='Lightning chain hauls taut', dist=40)
+def _(k):
+    s = 1.3
+    drag = links(s, 2800, 22, .17, 1100) * .45
+    taut = mix(s, (metal(1.0, 392, 2830, .30, .9), .17, .9), (metal(.9, 587, 2831, .24, 1), .18, .6), (thump(.5, 190, 70, .05, .10), .17, 1.1), (tear(.8, 2832, 1300, .06), .17, 1.0), (bp(noise(.5, 2833, .5), 260, 1500) * hit(.5, .001, .09), .17, 2.0))
+    return reverb(drag + taut, 1.0, .12, hi=3800)

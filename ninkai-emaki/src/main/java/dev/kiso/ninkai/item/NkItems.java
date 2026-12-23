@@ -1,6 +1,9 @@
 package dev.kiso.ninkai.item;
 
 import dev.kiso.ninkai.Ninkai;
+import dev.kiso.ninkai.item.book.BookItem;
+import dev.kiso.ninkai.item.book.CoinItem;
+import dev.kiso.ninkai.item.book.KannoushiItem;
 import dev.kiso.ninkai.item.food.FoodEffects;
 import dev.kiso.ninkai.item.food.MedicineItem;
 import dev.kiso.ninkai.item.food.NinjaFoodItem;
@@ -76,14 +79,14 @@ public final class NkItems {
     public static final DeferredItem<MedicineItem> HOUTAI = tool("houtai", q -> new MedicineItem(q, MedicineItem.Kind.BANDAGE), p().stacksTo(32));
 
     // ---------------------------------------------------------------- 書物・銭
-    public static final DeferredItem<Item> SHINOBI_NO_SHO = scroll("shinobi_no_sho", Item::new, p().stacksTo(1).rarity(Rarity.UNCOMMON));
-    public static final DeferredItem<Item> KANNOUSHI = scroll("kannoushi", Item::new, p().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> SHINOBI_NO_SHO = scroll("shinobi_no_sho", BookItem::new, p().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> KANNOUSHI = scroll("kannoushi", KannoushiItem::new, p().stacksTo(1).rarity(Rarity.UNCOMMON));
     public static final DeferredItem<Item> NINMUSHO = scroll("ninmusho", Item::new, p().stacksTo(1));
     public static final DeferredItem<Item> SATO_NO_CHIZU = scroll("sato_no_chizu", Item::new, p().stacksTo(1));
     public static final DeferredItem<Item> HAKUSHI_MAKIMONO = scroll("hakushi_makimono", Item::new, p().stacksTo(16));
     public static final DeferredItem<TornMakimonoItem> YABURE_MAKIMONO = ITEMS.registerItem("yabure_makimono", TornMakimonoItem::new, p().stacksTo(16));
-    public static final DeferredItem<Item> MON = tool("mon", Item::new, p());
-    public static final DeferredItem<Item> ZENISASHI = tool("zenisashi", Item::new, p());
+    public static final DeferredItem<Item> MON = tool("mon", q -> new CoinItem(q, 1), p());
+    public static final DeferredItem<Item> ZENISASHI = tool("zenisashi", q -> new CoinItem(q, 100), p());
     /** 忍術の巻物。中身は {@link NkComponents#JUTSU}。作るのは {@code JutsuScrolls} */
     public static final DeferredItem<MakimonoItem> JUTSU_MAKIMONO = ITEMS.registerItem("jutsu_makimono", MakimonoItem::new, p().stacksTo(1));
 

@@ -275,7 +275,6 @@ public final class HumanAnimator {
         CastState.Phase ph = st == null ? CastState.Phase.NONE : st.phase;
         int i = st == null ? -1 : st.signIndex();
         if (i >= 0) signs.show(st.signs.get(i), st.serial * 64L + i, st.manual ? 4F : st.ticksPerSign, left(e), now);
-        else if (signs.on()) signs.release(now);
         if (st != null && ph != CastState.Phase.NONE && (ph != phase || st.serial != serial || st.jutsu != castJutsu && ph != CastState.Phase.SIGNS) && ph != CastState.Phase.SIGNS && st.jutsu != null) {
             String pose = st.jutsu.pose();
             boolean hold = ph != CastState.Phase.RELEASE;
@@ -287,6 +286,7 @@ public final class HumanAnimator {
         } else if (cast != null && ph != phase && (ph == CastState.Phase.SIGNS || phase != CastState.Phase.RELEASE)) {
             cast.stop(now); // 中断・持続の終わり・次の術の印
         }
+        if (i < 0 && signs.on() && (cast == null || cast.stopping() || now - cast.start >= cast.clip.keepSign)) signs.release(now);
         phase = ph;
         serial = st == null ? serial : st.serial;
         castJutsu = st == null ? null : st.jutsu;

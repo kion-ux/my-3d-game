@@ -218,6 +218,7 @@ public final class FxDraw {
         offBv = wrap(s.bsv * time);
         if (s.refract) flags |= FxStyle.F_REFRACT;
         if (s.front || hand) flags |= FxStyle.F_FRONT;
+        if (s.solid) flags |= FxStyle.F_SOLID;
         p1 = mode | flags | s.ramp.row << 8 | la << 16 | lb << 24;
         p2Base = b(hand ? 0 : (float) Math.sqrt(s.soft / 4F)) | b(s.bloom * 0.5F) << 8 | b(s.fresPow) << 16 | b(s.fresAmt) << 24;
         lgt = light(s) | b(s.lit) << 8 | (Math.round(Math.min(0.5F, s.edgeU) * 30) << 4 | Math.round(Math.min(0.5F, s.edgeV) * 30)) << 16 | b(s.edgeSoft) << 24;
@@ -262,7 +263,7 @@ public final class FxDraw {
         kx *= 0.25F;
         ky *= 0.25F;
         kz *= 0.25F;
-        target.key(Mth.sqrt(kx * kx + ky * ky + kz * kz) - st.bias, ext);
+        target.key(Mth.sqrt(kx * kx + ky * ky + kz * kz) - st.bias, ext, st.solid);
     }
 
     /** カメラ相対の頂点。u,v は形の座標（0..1） */
@@ -1055,6 +1056,39 @@ public final class FxDraw {
                 end4();
             }
         }
+    }
+
+    // ------------------------------------------------------------ 頂点の格子（FxSerpent の胴とひれ）
+
+    /** 格子1頂点の要素数: x y z（カメラ相対） nx ny nz u v 濃さ 侵食 熱 */
+    static final int NET = 11;
+
+    /**
+     * 計算済みの頂点を格子に張る。列 i=幅方向、行 j=長さ方向。u,v は絵の繰り返し座標（絵は横=長さ・縦=幅）。
+     * 絵の上に流す模様(flow)は、縦を skin=胴なら長さ方向（尾へ流れる）、ひれなら先の方へ向ける
+     */
+    void net(FxStyle s, float[] v, int cols, int rows, boolean tube) {
+        use(s);
+        boolean ext = st.mode != FxStyle.TILE && st.mode != FxStyle.STRIP;
+        for (int j = 0; j < rows; j++) {
+            for (int i = 0; i < cols; i++) {
+                int a = (j * (cols + 1) + i) * NET, b = a + NET, c = a + (cols + 1) * NET;
+                // 完全に欠けた所は送らない
+                if (v[a + 9] >= 1F && v[b + 9] >= 1F && v[c + 9] >= 1F && v[c + NET + 9] >= 1F) continue;
+                begin4();
+                netVert(v, a, i, j, cols, rows, ext, tube);
+                netVert(v, b, i + 1, j, cols, rows, ext, tube);
+                netVert(v, c + NET, i + 1, j + 1, cols, rows, ext, tube);
+                netVert(v, c, i, j + 1, cols, rows, ext, tube);
+                end4();
+            }
+        }
+    }
+
+    private void netVert(float[] d, int o, int i, int j, int cols, int rows, boolean ext, boolean tube) {
+        float u = d[o + 6], v = d[o + 7], bu = ext && tube ? v : u, bv = !ext ? v : tube ? u : i / (float) cols;
+        raw(d[o], d[o + 1], d[o + 2], ext ? u : u * st.au - offAu, ext ? v : v * st.av - offAv, bu * st.bu - offBu, bv * st.bv - offBv,
+            j / (float) rows, i / (float) cols, d[o + 8], d[o + 9], d[o + 10], d[o + 3], d[o + 4], d[o + 5]);
     }
 
     // ------------------------------------------------------------ 捕まえたモデル

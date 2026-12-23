@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SMS",
+  "MWM",
+  "SMS"
+ ],
+ "key": {
+  "S": {
+   "tag": "minecraft:sand"
+  },
+  "M": {
+   "item": "minecraft:mud"
+  },
+  "W": {
+   "item": "minecraft:wheat"
+  }
+ },
+ "result": {
+  "id": "ninkai:hiboshi_renga",
+  "count": 8
+ }
+}

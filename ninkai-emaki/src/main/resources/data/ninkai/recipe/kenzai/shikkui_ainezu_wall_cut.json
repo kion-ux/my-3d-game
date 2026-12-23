@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:shikkui_ainezu"
+ },
+ "result": {
+  "id": "ninkai:shikkui_ainezu_wall",
+  "count": 1
+ }
+}

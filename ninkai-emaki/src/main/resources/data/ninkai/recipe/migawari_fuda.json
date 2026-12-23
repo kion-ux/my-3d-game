@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "equipment",
+ "ingredients": [
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "ninkai:shuniku"
+  },
+  {
+   "item": "ninkai:kinuito"
+  },
+  {
+   "tag": "minecraft:logs"
+  }
+ ],
+ "result": {
+  "id": "ninkai:migawari_fuda",
+  "count": 1
+ }
+}

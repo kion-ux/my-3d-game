@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:ishigaki"
+ },
+ "result": {
+  "id": "ninkai:ishigaki_slab",
+  "count": 2
+ }
+}

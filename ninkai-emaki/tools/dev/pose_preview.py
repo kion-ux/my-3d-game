@@ -189,6 +189,9 @@ def check(name, js):
     print(f'[check] {name}' + (''.join('\n  注意: ' + m for m in msg) or ' 良し'))
 
 
+from nk.content.clips_cast import low_holds  # noqa: E402
+
+
 def all_clips():
     out = {}
     for f in sorted(os.listdir(os.path.join(ROOT, 'tools/nk/content'))):
@@ -218,7 +221,9 @@ def main():
     for q in a.names:
         n, _, ts = q.partition(':')
         c = clips[n]
-        js = (c() if callable(c) else c).to_json()
+        if callable(c):
+            c = low_holds({'player/' + n: c()})['player/' + n]
+        js = c.to_json()
         check(n, js)
         L = js['length']
         ts = [float(x) for x in ts.split(',')] if ts else [L * i / (a.n if js['loop'] == 'loop' else a.n - 1) for i in range(a.n)] if a.strip else [0, 1, 2, 3, L * .4, L * .75]

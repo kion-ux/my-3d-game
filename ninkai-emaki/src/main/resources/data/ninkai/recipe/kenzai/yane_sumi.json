@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "T  ",
+  "TT ",
+  "TTT"
+ ],
+ "key": {
+  "T": {
+   "item": "minecraft:gray_terracotta"
+  }
+ },
+ "result": {
+  "id": "ninkai:yane_sumi",
+  "count": 8
+ }
+}

@@ -42,6 +42,11 @@ final class RensaraiFx {
         return a.lerp(b, t).add(0, lift * 4 * t * (1 - t), 0);
     }
 
+    /** 一人称の1本目は横へも膨らませる。真正面へ伸びる鎖は点にしか見えないため */
+    private static Vec3 arch(Vec3 a, Vec3 b, double lift, double t, Vec3 side) {
+        return arch(a, b, lift, t).add(side.scale(4 * t * (1 - t)));
+    }
+
     /**
      * 1跳び。entity=術者 pos=出どころの点 target=次の相手
      * params=[出どころの相手の id（術者なら -1）, 太さ, 引き寄せまでの tick, 濡れ]
@@ -73,21 +78,22 @@ final class RensaraiFx {
             // 弧は少しずつ緩み、引き寄せの瞬間に一直線に張る
             double sag = Mth.lerp(CoreCurve.smooth((age - 3) / 6), lift, -0.18 * Math.min(3, far)) * (1 - taut) + Mth.sin(age * 2.4F) * 0.05 * (1 - taut);
             int beat = (int) (age / 1.5F), n = Mth.clamp((int) (a.distanceTo(b) * 2.6), 8, 26);
+            Vec3 side = fp ? RaiBolt.across(b.subtract(a).normalize(), 0).scale(Math.min(1.5, far * 0.16) * (1 - 0.5 * Math.min(1, age / 8))) : Vec3.ZERO;
             // 先頭を走る稲妻（枝が下へ垂れる）
             Vec3[] arc = new Vec3[n + 1], twine = new Vec3[n * 2 + 1];
             Vec3 e1 = RaiBolt.across(b.subtract(a).normalize(), 0), e2 = RaiBolt.across(b.subtract(a).normalize(), 1);
             for (int i = 0; i <= n; i++) {
                 double u = i / (double) n, k = i == 0 || i == n ? 0 : 0.24 * w;
-                arc[i] = arch(a, b, sag, u).add(e1.scale(k * RaiBolt.swing(seed + i * 7 + beat * 131))).add(e2.scale(k * RaiBolt.swing(seed + i * 11 + beat * 131)));
+                arc[i] = arch(a, b, sag, u, side).add(e1.scale(k * RaiBolt.swing(seed + i * 7 + beat * 131))).add(e2.scale(k * RaiBolt.swing(seed + i * 11 + beat * 131)));
             }
-            float bw = 0.17F * w * (age < 4 ? 1 : age < 8 ? 0.55F : 0.4F) * (fp ? 0.6F : 1);
-            float start = fp ? bw * 0.25F : bw;
+            float bw = 0.17F * w * (age < 4 ? 1 : age < 8 ? 0.55F : 0.4F) * (fp ? 0.55F : 1);
+            float start = fp ? 0.010F : bw;
             RaiBolt.line(d, bolt.erode(Math.max(er, age < 4 ? 0 : 0.2F)), arc, start, bw, 0, head);
             if (age < 4) RaiBolt.line(d, core, arc, start * 0.3F, bw * 0.3F, 0, head);
             bolt.erode(er);
             if (age < 7) for (int i = 0; i < 5; i++) {
                 int j = 1 + (int) (RaiBolt.hash(seed + i * 17 + beat) * (n - 2));
-                if (j / (float) n > head) continue;
+                if (j / (float) n > head || fp && j < n / 2) continue;
                 Vec3 fall = new Vec3(RaiBolt.swing(seed + i * 3 + beat) * 0.6, -0.7 - 0.9 * RaiBolt.hash(seed + i * 5 + beat), RaiBolt.swing(seed + i * 9 + beat) * 0.6).scale(w);
                 Vec3[] br = RaiBolt.kink(arc[j], arc[j].add(fall), 5, 0.14, seed + i * 23 + beat);
                 RaiBolt.line(d, bolt, br, bw * 0.55F, 0.006F, 0, 1);
@@ -100,21 +106,30 @@ final class RensaraiFx {
                 float show = src < 0 ? Math.min(head, 1) : CoreCurve.out(age / 3.5F);
                 for (int i = 0; i <= m; i++) {
                     double u = i / (double) m * show;
-                    path.add(arch(a, b, sag, u), 1);
+                    path.add(arch(a, b, sag, u, side), 1);
                 }
-                float lk = (0.40F * w + 0.05F) * (fp ? 0.6F : 1) * (1 - 0.15F * taut);
-                if (path.point(0).distanceTo(path.point(m)) > lk) d.chain(link.erode(er).heat(0.95F + 0.5F * taut + 0.2F * Mth.sin(age * 3)), path, lk);
+                float lk = (0.40F * w + 0.05F) * (fp ? 0.45F : 1) * (1 - 0.15F * taut);
+                if (fp) {
+                    // 目の前の輪ほど小さくして、手もとから奥まで鎖に見えるようにする
+                    int[] cut = {0, 3, 7, m};
+                    float[] size = {0.055F, 0.11F, 0.22F};
+                    for (int k = 0; k < 3; k++) {
+                        FxPath part = new FxPath();
+                        for (int i = cut[k]; i <= cut[k + 1]; i++) part.add(path.point(i), 1);
+                        if (part.point(0).distanceTo(part.point(cut[k + 1] - cut[k])) > size[k]) d.chain(link.erode(er).heat(0.95F + 0.2F * Mth.sin(age * 3)), part, size[k]);
+                    }
+                } else if (path.point(0).distanceTo(path.point(m)) > lk) d.chain(link.erode(er).heat(0.95F + 0.5F * taut + 0.2F * Mth.sin(age * 3)), path, lk);
                 // 鎖に絡みつく細い放電
                 if (age > 3) {
                     int tn = twine.length - 1;
                     for (int i = 0; i <= tn; i++) {
                         double u = i / (double) tn, an = i * 1.9 + beat * 0.9, r = i == 0 || i == tn ? 0 : 0.17 * w * (0.6 + 0.8 * RaiBolt.hash(seed + i + beat * 17));
-                        twine[i] = arch(a, b, sag, u).add(e1.scale(Math.cos(an) * r)).add(e2.scale(Math.sin(an) * r));
+                        twine[i] = arch(a, b, sag, u, side).add(e1.scale(Math.cos(an) * r)).add(e2.scale(Math.sin(an) * r));
                     }
                     RaiBolt.line(d, bolt, twine, 0.035F * w, 0.035F * w, 0, show);
                 }
             }
-            if (age < 8) d.light(arch(a, b, sag, 0.5 * head), 7, 0x3EE6C8, 1.8F * (1 - t));
+            if (age < 8) d.light(arch(a, b, sag, 0.5 * head), 7, 0x3EE6C8, 1.0F * (1 - t));
         });
         c.after(2, () -> burst(c, to, w, wet, seed));
         // 輪が弾け飛ぶ
@@ -151,7 +166,7 @@ final class RensaraiFx {
             if (age < 4) d.billboard(star, o, size * 1.1F * (1 - age / 4), 22);
             float r = size * (0.5F + 1.1F * CoreCurve.out(u));
             d.billboard(ring.a(0.82F, 0.13F * (1 - u)).alpha(1 - u), o, r, 0);
-            d.light(o, 6, 0x3EE6C8, 2.4F * (1 - u));
+            d.light(o, 6, 0x3EE6C8, 1.3F * (1 - u));
         });
         c.ghost(t, FxContext.ghostStyle(ASAGI, 0.42F).heat(1.4F).fresnel(0.8F, 0.35F), 6);
         c.emit(FxStyle.spark()).ramp(ASAGI).glow(1).bloom(1).at(t.position().add(off)).sphere(0.3F).outward().speed(0.14F, 0.42F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 19).size(0.022F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14);
@@ -171,7 +186,7 @@ final class RensaraiFx {
                 Vec3 q = new Vec3(RaiBolt.swing(seed + i * 3), 0.25 + RaiBolt.hash(seed + i * 5), RaiBolt.swing(seed + i * 7)).normalize().scale(1.8 * CoreCurve.out(age / 2.5F));
                 RaiBolt.line(d, ray, RaiBolt.kink(o, o.add(q), 6, 0.2, seed + i * 9 + (int) (age / 2)), 0.12F * (1 - t), 0.01F, 0.9F * CoreCurve.smooth((t - 0.35F) / 0.65F), 1);
             }
-            d.light(o, 9, 0x3EE6C8, 3 * (1 - t));
+            d.light(o, 9, 0x3EE6C8, 1.8F * (1 - t));
         });
         c.after(4, () -> {
             c.draw(6, (d, t, age) -> d.warpRing(o, 2.6F, 0.2F + 0.7F * t, 0.2F, 0.55F * (1 - t)));

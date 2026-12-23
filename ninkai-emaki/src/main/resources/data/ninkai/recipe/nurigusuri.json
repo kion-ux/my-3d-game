@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "tag": "minecraft:small_flowers"
+  },
+  {
+   "tag": "minecraft:small_flowers"
+  },
+  {
+   "item": "minecraft:honeycomb"
+  },
+  {
+   "item": "minecraft:clay_ball"
+  }
+ ],
+ "result": {
+  "id": "ninkai:nurigusuri",
+  "count": 2
+ }
+}

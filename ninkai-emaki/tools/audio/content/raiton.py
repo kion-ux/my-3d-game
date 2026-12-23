@@ -205,3 +205,44 @@ def _(k):
     drag = links(s, 2800, 22, .17, 1100) * .45
     taut = mix(s, (metal(1.0, 392, 2830, .30, .9), .17, .9), (metal(.9, 587, 2831, .24, 1), .18, .6), (thump(.5, 190, 70, .05, .10), .17, 1.1), (tear(.8, 2832, 1300, .06), .17, 1.0), (bp(noise(.5, 2833, .5), 260, 1500) * hit(.5, .001, .09), .17, 2.0))
     return reverb(drag + taut, 1.0, .12, hi=3800)
+
+
+# ---------------------------------------------------------------- 電光石火
+
+def flint(s, seed, f=2600):
+    """火打石を打つ「かっ」"""
+    return modes(s, f * np.array([1, 1.41, 2.17, 2.9]), [.014, .010, .006, .004], [1, .8, .5, .3], seed) + bp(noise(s, seed, .2), 700, 4600) * hit(s, .0002, .012) * 1.8
+
+
+@sound('raiton.denkou.ready', ja='足もとで雷が爆ぜる', en='Lightning coils underfoot', var=2)
+def _(k):
+    s = .5
+    x = T(s)
+    rise = tvf(noise(s, 2900 + k, .3), 300 + 1500 * np.minimum(1, x / .16) ** 2, 900 + 4200 * np.minimum(1, x / .16) ** 2) * env(s, (0, .1), (.15, 1), (.2, .1), (s, 0)) * wobble(s, 70, .8, 2905 + k)
+    return rise * .9 + mix(s, (flint(.2, 2910 + k, 2200), 0, .7), (flint(.2, 2915 + k, 2700), .07, .5)) + tear(s, 2920 + 9 * k, 500, .06) * .5
+
+
+@sound('raiton.denkou.leg', ja='稲妻が駆け抜ける', en='Lightning streaks past', var=4, dist=32)
+def _(k):
+    s = .42
+    x = T(s)
+    f = 1 + .07 * k
+    pass_ = tvf(noise(s, 2930 + k, .3), 900 * f * np.exp(-x / .10) + 260, 5400 * f * np.exp(-x / .09) + 700) * hit(s, .004, .055, .01) * 1.9
+    tone = bp(drive(saw(glide(s, 880 * f, 210 * f, .05), s, k), 4), 320, 3000) * hit(s, .001, .06) * .7
+    return drive(pass_ + tone + flint(s, 2940 + 3 * k, 2300 + 200 * k) * .8 + tear(s, 2950 + 9 * k, 700, .03) * .6, 1.3)
+
+
+@sound('raiton.denkou.land', ja='滑って止まる', en='Skids to a halt')
+def _(k):
+    s = .7
+    skid = bp(noise(s, 2960, .7), 300, 2600) * env(s, (0, .2), (.03, 1), (.28, .5), (.45, 0), (s, 0)) * wobble(s, 48, .7, 2961)
+    return skid * 1.1 + grains(s, 260 * np.exp(-T(s) / .16), 2962, 500, 3600, (.002, .010)) * .7 + mix(s, (bp(drive(saw(147, .4), 4), 300, 2400) * hit(.4, .002, .10) * np.clip(wobble(.4, 55, 1, 2963), 0, 1), .05, .35))
+
+
+@sound('raiton.denkou.open', ja='斬り痕が一斉に開く', en='Every cut bursts open at once', var=2, dist=48)
+def _(k):
+    s = 1.4
+    edge = metal(s, 1480 + 90 * k, 2970 + k, .16, 1.1) * .45 + bp(noise(s, 2972 + k, .2), 1500, 6500) * hit(s, .0004, .03) * 1.2
+    crack = sum(mix(s, (tear(.6, 2980 + 20 * k + i, 1400, .045), .035 * i, .95 - .18 * i)) for i in range(4))
+    body = bp(noise(s, 2990 + k, .5), 240, 1500) * hit(s, .001, .085) * 2.5 + sine(glide(s, 390, 120, .05)) * hit(s, .001, .09) * .9
+    return reverb(drive(squash(edge + crack * .9 + body, .8), 1.6) + mix(s, (flint(.3, 2995, 2500), 0, .7)), 1.0, .12, hi=4200)

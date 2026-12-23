@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:shikkui_tsuchi"
+ },
+ "result": {
+  "id": "ninkai:shikkui_tsuchi_stairs",
+  "count": 1
+ }
+}

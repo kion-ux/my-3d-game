@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"h":"ninkai:block/kabe/hashira","y":"ninkai:block/kabe/nuki","particle":"ninkai:block/kabe/hashira"},"elements":[{"from":[6.6,0,-0.4],"to":[9.4,16,1],"faces":{"north":{"texture":"#h","uv":[6.6,0,9.4,16]},"west":{"texture":"#h","uv":[15.6,0,16,16]},"east":{"texture":"#h","uv":[0,0,0.4,16]}}}]}

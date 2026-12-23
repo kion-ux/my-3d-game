@@ -1,0 +1,40 @@
+{
+ "values": {
+  "ninkai:koshiita": {
+   "burn_time": 300
+  },
+  "ninkai:shitamiita": {
+   "burn_time": 300
+  },
+  "ninkai:yakisugi": {
+   "burn_time": 300
+  },
+  "ninkai:yakisugi_stairs": {
+   "burn_time": 300
+  },
+  "ninkai:yakisugi_slab": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara_noki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara_yuru": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara_yuru_noki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara_mune": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara_oni": {
+   "burn_time": 300
+  },
+  "ninkai:yane_wara_slab": {
+   "burn_time": 300
+  }
+ }
+}

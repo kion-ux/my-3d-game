@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "ninkai:yabure_makimono"
+  }
+ ],
+ "result": {
+  "id": "ninkai:washi",
+  "count": 1
+ }
+}

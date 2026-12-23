@@ -1,0 +1,478 @@
+{
+ "blocks": {
+  "shikkui": {
+   "kind": "cube",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_stairs": {
+   "kind": "stairs",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_slab": {
+   "kind": "slab",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_wall": {
+   "kind": "wall",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_tsuchi": {
+   "kind": "cube",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_tsuchi_stairs": {
+   "kind": "stairs",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_tsuchi_slab": {
+   "kind": "slab",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_tsuchi_wall": {
+   "kind": "wall",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_ainezu": {
+   "kind": "cube",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_ainezu_stairs": {
+   "kind": "stairs",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_ainezu_slab": {
+   "kind": "slab",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shikkui_ainezu_wall": {
+   "kind": "wall",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "tsuchikabe": {
+   "kind": "cube",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "tsuchikabe_stairs": {
+   "kind": "stairs",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "tsuchikabe_slab": {
+   "kind": "slab",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "tsuchikabe_wall": {
+   "kind": "wall",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "shinkabe": {
+   "kind": "frame",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_hashira": {
+   "kind": "frame",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_nuki": {
+   "kind": "frame",
+   "map": "snow",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_tsuchi": {
+   "kind": "frame",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_tsuchi_hashira": {
+   "kind": "frame",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_tsuchi_nuki": {
+   "kind": "frame",
+   "map": "sand",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_ainezu": {
+   "kind": "frame",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_ainezu_hashira": {
+   "kind": "frame",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_ainezu_nuki": {
+   "kind": "frame",
+   "map": "light_blue",
+   "sound": "plaster",
+   "hardness": 1.2
+  },
+  "shinkabe_arakabe": {
+   "kind": "frame",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "shinkabe_arakabe_hashira": {
+   "kind": "frame",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "shinkabe_arakabe_nuki": {
+   "kind": "frame",
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 1.0
+  },
+  "koshiita": {
+   "kind": "cap",
+   "map": "brown",
+   "sound": "wood",
+   "hardness": 1.6,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "shitamiita": {
+   "kind": "cube",
+   "map": "wood",
+   "sound": "wood",
+   "hardness": 1.6,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yakisugi": {
+   "kind": "cube",
+   "map": "black",
+   "sound": "wood",
+   "hardness": 1.6,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yakisugi_stairs": {
+   "kind": "stairs",
+   "map": "black",
+   "sound": "wood",
+   "hardness": 1.6,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yakisugi_slab": {
+   "kind": "slab",
+   "map": "black",
+   "sound": "wood",
+   "hardness": 1.6,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "namako_kabe": {
+   "kind": "cube",
+   "map": "gray",
+   "sound": "plaster",
+   "hardness": 1.8,
+   "needs_tool": true
+  },
+  "hiboshi_renga": {
+   "kind": "cube",
+   "sound": "brick",
+   "hardness": 1.4,
+   "map": "orange"
+  },
+  "hiboshi_renga_stairs": {
+   "kind": "stairs",
+   "sound": "brick",
+   "hardness": 1.4,
+   "map": "orange"
+  },
+  "hiboshi_renga_slab": {
+   "kind": "slab",
+   "sound": "brick",
+   "hardness": 1.4,
+   "map": "orange"
+  },
+  "hiboshi_renga_wall": {
+   "kind": "wall",
+   "sound": "brick",
+   "hardness": 1.4,
+   "map": "orange"
+  },
+  "hiboshi_renga_kado": {
+   "kind": "corner",
+   "sound": "brick",
+   "hardness": 1.4,
+   "map": "orange",
+   "boxes": [
+    [
+     0,
+     0,
+     7,
+     16,
+     16,
+     16
+    ],
+    [
+     7,
+     0,
+     0,
+     16,
+     16,
+     7
+    ],
+    [
+     2.2,
+     0,
+     2.2,
+     7,
+     16,
+     7
+    ]
+   ],
+   "open": true
+  },
+  "hiboshi_renga_maru": {
+   "kind": "maru",
+   "sound": "brick",
+   "hardness": 1.4,
+   "map": "orange"
+  },
+  "doronuri": {
+   "kind": "cube",
+   "sound": "mud",
+   "hardness": 1.4,
+   "map": "sand"
+  },
+  "doronuri_stairs": {
+   "kind": "stairs",
+   "sound": "mud",
+   "hardness": 1.4,
+   "map": "sand"
+  },
+  "doronuri_slab": {
+   "kind": "slab",
+   "sound": "mud",
+   "hardness": 1.4,
+   "map": "sand"
+  },
+  "doronuri_wall": {
+   "kind": "wall",
+   "sound": "mud",
+   "hardness": 1.4,
+   "map": "sand"
+  },
+  "doronuri_kado": {
+   "kind": "corner",
+   "sound": "mud",
+   "hardness": 1.4,
+   "map": "sand",
+   "boxes": [
+    [
+     0,
+     0,
+     7,
+     16,
+     16,
+     16
+    ],
+    [
+     7,
+     0,
+     0,
+     16,
+     16,
+     7
+    ],
+    [
+     2.2,
+     0,
+     2.2,
+     7,
+     16,
+     7
+    ]
+   ],
+   "open": true
+  },
+  "doronuri_maru": {
+   "kind": "maru",
+   "sound": "mud",
+   "hardness": 1.4,
+   "map": "sand"
+  },
+  "ishigaki": {
+   "kind": "cube",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_stairs": {
+   "kind": "stairs",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_slab": {
+   "kind": "slab",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_wall": {
+   "kind": "wall",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_koubai": {
+   "kind": "batter",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone",
+   "body": "ishi"
+  },
+  "ishigaki_uchikomi": {
+   "kind": "cube",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_uchikomi_stairs": {
+   "kind": "stairs",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_uchikomi_slab": {
+   "kind": "slab",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_uchikomi_wall": {
+   "kind": "wall",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_uchikomi_koubai": {
+   "kind": "batter",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone",
+   "body": "ishi"
+  },
+  "ishigaki_kirikomi": {
+   "kind": "cube",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_kirikomi_stairs": {
+   "kind": "stairs",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_kirikomi_slab": {
+   "kind": "slab",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_kirikomi_wall": {
+   "kind": "wall",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishigaki_kirikomi_koubai": {
+   "kind": "batter",
+   "sound": "masonry",
+   "hardness": 2.4,
+   "resistance": 8,
+   "needs_tool": true,
+   "map": "stone",
+   "body": "ishi"
+  }
+ }
+}

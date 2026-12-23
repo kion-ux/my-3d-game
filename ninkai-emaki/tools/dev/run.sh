@@ -10,6 +10,9 @@ while [ $# -gt 0 ]; do case "$1" in
   *) echo "unknown option $1"; exit 2;; esac; done
 W=${SIZE%x*}; H=${SIZE#*x}
 [ -d "$NK_OUT/main/classes" ] && [ -d "$NK_OUT/harness" ] || { echo "先に tools/dev/build.sh を実行してください"; exit 2; }
+# 起動した時点の中身を写し取って使う。順番待ちや撮影の間に build.sh を回しても、この実機には影響しない
+SNAP="$NK_ROOT/run/snap.$$"; mkdir -p "$SNAP/main"; cp -a "$NK_OUT/main/classes" "$NK_OUT/main/resources" "$SNAP/main/"; cp -a "$NK_OUT/harness" "$SNAP/"
+trap 'rm -rf "$SNAP"' EXIT
 nk_slot client ${NK_CLIENTS:-2}
 GD="$NK_ROOT/run/dev$NK_SLOT"; mkdir -p "$GD/config"; rm -rf "$GD/saves" "$GD/crash-reports" "$GD"/hs_err*; cd "$GD"
 cat > options.txt <<O
@@ -34,16 +37,16 @@ printf 'earlyWindowControl = false\n' > config/fml.toml
 LIBS="$(echo "$NK_CP" | tr ':' '\n' | grep -v 'ninkai-emaki/build/\(classes\|resources\)' | paste -sd:)"
 DISP=$((100 + NK_SLOT)); while [ -e "/tmp/.X11-unix/X$DISP" ]; do DISP=$((DISP + 10)); done
 Xvfb ":$DISP" -screen 0 "${W}x${H}x24" +extension GLX -nolisten tcp >/dev/null 2>&1 & XP=$!
-trap 'kill $XP 2>/dev/null' EXIT
+trap 'kill $XP 2>/dev/null; rm -rf "$SNAP"' EXIT
 for i in $(seq 1 50); do [ -e "/tmp/.X11-unix/X$DISP" ] && break; sleep 0.1; done
 export DISPLAY=":$DISP" LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ALSOFT_DRIVERS=null
-M="$NK_OUT/main"; HN="$NK_OUT/harness"
+M="$SNAP/main"; HN="$SNAP/harness"
 timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xmx2600m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
   "-Dfml.modFolders=ninkai%%$M/classes:ninkai%%$M/resources:ninkai_dev%%$HN" \
   "-Dninkai.script=$SCRIPT" "-Dninkai.out=$OUT" ${NK_JVM:-} \
   net.neoforged.devlaunch.Main "@$NK_MODDEV/clientRunProgramArgs.txt" --username "$USERN" --width "$W" --height "$H" > "$OUT/client.log" 2>&1 & JP=$!
 # 起動に失敗するとエラー画面のまま時間切れまで居座るので、見つけ次第止める
-( while kill -0 $JP 2>/dev/null; do sleep 2; grep -q "Mod loading has failed\|Preparing crash report\|---- Minecraft Crash Report" "$OUT/client.log" && { sleep 3; pkill -TERM -P $JP 2>/dev/null; break; }; done ) & WP=$!
+( while kill -0 $JP 2>/dev/null; do sleep 2; grep -q "Mod loading has failed\|Preparing crash report\|---- Minecraft Crash Report" "$OUT/client.log" && { sleep 3; pkill -KILL -P $JP 2>/dev/null; break; }; done ) & WP=$!
 wait $JP; RC=$?; kill $WP 2>/dev/null
 echo "[run] exit=$RC  shots=$(find "$OUT" -maxdepth 1 -name '*.png' -newer "$GD/options.txt" | wc -l)  log=$OUT/client.log"
 grep -E "\[NKDEV\]" "$OUT/client.log" | sed 's/^.*\[NKDEV\]/[NKDEV]/' | tail -${NK_TAIL:-40}

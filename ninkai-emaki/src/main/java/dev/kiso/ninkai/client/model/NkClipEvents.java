@@ -51,6 +51,11 @@ public final class NkClipEvents {
     }
 
     static void fire(String event, NkModelInstance model) {
+        run(event, model.entity(), model::worldPos);
+    }
+
+    /** 人型アニメなど、自作モデル以外からも同じ書式のイベントを実行する。where は骨名（無指定は null）→ ワールド座標 */
+    public static void run(String event, @Nullable Entity entity, java.util.function.Function<String, Vec3> where) {
         int colon = event.indexOf(':');
         String kind = colon < 0 ? event : event.substring(0, colon), arg = colon < 0 ? "" : event.substring(colon + 1);
         Handler h = HANDLERS.get(kind);
@@ -60,10 +65,10 @@ public final class NkClipEvents {
         }
         int at = arg.lastIndexOf('@');
         String bone = at < 0 ? null : arg.substring(at + 1);
-        Vec3 pos = model.worldPos(bone);
+        Vec3 pos = where.apply(bone);
         if (pos == null) return; // GUI の試着人形など、場所の無い所では鳴らさない
         try {
-            h.run(model.entity(), pos, at < 0 ? arg : arg.substring(0, at));
+            h.run(entity, pos, at < 0 ? arg : arg.substring(0, at));
         } catch (RuntimeException e) {
             if (WARNED.add(event)) LOG.error("ninkai: アニメイベント {} に失敗", event, e);
         }

@@ -274,6 +274,12 @@ final class FxParticles {
             float alpha = Curve.sample(e.alpha, t);
             if (trail[i] != null) drawTrail(d, e, i, alpha, px, py, pz);
             if (s <= 0.0005F || alpha <= 0.003F) continue;
+            // 目の前に来た大きな煙や炎は薄くする。視界を丸ごと塞がない
+            if (d == world && s > 0.12F) {
+                float near = (Mth.sqrt(cx * cx + cy * cy + cz * cz) - s * 0.7F - 0.25F) / (s * 1.8F + 0.35F);
+                if (near <= 0.01F) continue;
+                if (near < 1) alpha *= near;
+            }
             if (cx * d.fwd.x + cy * d.fwd.y + cz * d.fwd.z < -s * 2) continue; // カメラの後ろ
             if (bound != e || boundTo != d || trail[i] != null) {
                 d.particleStyle(e.style);

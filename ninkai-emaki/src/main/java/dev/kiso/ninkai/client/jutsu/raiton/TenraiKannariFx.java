@@ -108,7 +108,7 @@ final class TenraiKannariFx {
 
     /** 渦を巻く雷雲。積乱雲の塊が3本の腕をなして目のまわりを回り、稲光のそばの塊だけが内側から光る */
     private static final class Vortex {
-        private static final int ARMS = 3, STEPS = 15, PUFFS = ARMS * STEPS;
+        private static final int ARMS = 4, STEPS = 14, PUFFS = ARMS * STEPS;
         private final FxStyle deck = FxStyle.tile("smoke", "noise").uvA(4, 1).scrollA(0.0015F, 0).uvB(3, 0.8F).scrollB(0.0025F, 0).calm(0.72F).ramp(CLOUD).glow(0).bloom(0).lit(0).soft(3).edge(0, 0.42F).edgeSoft(0.36F);
         private final FxStyle puff = FxStyle.sprite("smoke_poof").ramp(CLOUD).glow(0).bloom(0.10F).lit(0).soft(2);
         private final FxStyle mist = FxStyle.sprite("mist_loop").ramp(CLOUD).glow(0).bloom(0).lit(0).soft(3);
@@ -132,7 +132,7 @@ final class TenraiKannariFx {
                     int n = j * ARMS + arm;
                     float q = (j + 0.5F) / STEPS, w = hash(seed + n * 3 + 1), born = CoreCurve.clamp(k * 1.9F - q * 0.9F);
                     if (born <= 0.02F) continue;
-                    float an = arm * Mth.TWO_PI / ARMS + q * 4.4F + w * 0.35F + age * (0.050F - 0.030F * q), rad = size * (0.17F + 0.86F * (float) Math.pow(q, 0.85));
+                    float an = arm * Mth.TWO_PI / ARMS + q * 4.4F + w * 0.35F + age * (0.050F - 0.030F * q), rad = size * (0.17F + 0.86F * (float) Math.pow(q, 0.85)) * (0.90F + 0.24F * hash(seed + n * 5 + 2));
                     double x = Math.sin(an) * rad, z = Math.cos(an) * rad, y = size * (-0.13F + 0.17F * q + 0.05F * (w - 0.5F));
                     float spot = (float) Math.exp(-((x - fx) * (x - fx) + (z - fz) * (z - fz)) / (size * size * 0.045)) * beat;
                     float bright = 0.36F + 0.10F * w + 0.70F * lit * (1.15F - 0.45F * q) + 0.75F * spot * k, big = size * (0.205F + 0.150F * q) * (0.85F + 0.35F * w) * (0.6F + 0.4F * born);
@@ -255,7 +255,7 @@ final class TenraiKannariFx {
         });
         // 的の真上に口を開ける雷雲。落ちた瞬間に内側から輝き、ほどけて消える
         Vortex vortex = new Vortex();
-        c.draw(56, (d, t, age) -> vortex.draw(d, at.add(0, 21 + 3 * s, 0), 12F * s + 5, age, 1 - CoreCurve.smooth((t - 0.35F) / 0.65F), age < 5 ? 1.6F : 0.9F * (1 - CoreCurve.clamp((age - 5) / 16F)) * (0.7F + 0.3F * hash((int) (age / 2))), c.raw.seed()));
+        c.draw(56, (d, t, age) -> vortex.draw(d, at.add(0, 15.5 + 3 * s, 0), 9.5F * s + 5, age, 1 - CoreCurve.smooth((t - 0.35F) / 0.65F), age < 5 ? 1.6F : 0.9F * (1 - CoreCurve.clamp((age - 5) / 16F)) * (0.7F + 0.3F * hash((int) (age / 2))), c.raw.seed()));
         // 柱を貫いて広がる衝撃の輪
         FxStyle halo = FxStyle.tile("flow", "noise").uvA(6, 0.5F).scrollA(0.02F, 0).uvB(4, 1).calm(0.4F).ramp(RAI).heat(1.3F).glow(0.8F).bloom(0.9F).edge(0, 0.5F).soft(0);
         for (int i = 0; i < 4; i++) {

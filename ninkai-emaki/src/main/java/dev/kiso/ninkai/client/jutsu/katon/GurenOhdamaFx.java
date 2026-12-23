@@ -149,8 +149,8 @@ final class GurenOhdamaFx {
                 .size(0.10F * r + 0.03F, 0.18F * r + 0.04F).heat(Curve.of(0, 1.3F, 0.5F, 1.0F, 1, 0.45F)).erode(Curve.of(0, 0, 0.7F, 0, 1, 1)).tumble().randomStart().burst(2);
             c.emit("fire_tongue").ramp(GUREN).glow(0.4F).bloom(0.45F).at(back).sphere(r * 0.8F, 0.3F).outward().speed(0.02F, 0.08F).inherit(v.scale(0.35)).lift(0.05F).drag(0.92F).life(7, 13)
                 .size(0.22F * r, 0.46F * r).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 0.3F)).heat(Curve.of(0, 1.2F, 1, 0.5F)).erode(Curve.of(0, 0, 0.5F, 0, 1, 1)).rotation(-30, 30).burst(3);
-            // 後ろへ流れる黒煙。熱いうちは赤く光る
-            c.emit("smoke_loop").ramp(FxRamp.stops(0F, 0x0E0809, 0.35F, 0x2A1B1B, 0.6F, 0x5A4038, 0.78F, 0xA0502E, 1F, 0xFF9A48)).glow(0.05F).bloom(0.1F).lit(0.8F).soft(0.7F).at(back.subtract(way.scale(r * 1.6))).sphere(r * 0.5F).speed(0.02F, 0.06F).inherit(v.scale(0.14))
+            // 後ろへ流れる黒煙。熱いうちは赤く光る。撃った本人の一人称では、自分の煙で的が隠れないよう遠ざかってから出す
+            if (age > 9 || !c.mine() || !FxAnchor.firstPerson(c.entity())) c.emit("smoke_loop").ramp(FxRamp.stops(0F, 0x0E0809, 0.35F, 0x2A1B1B, 0.6F, 0x5A4038, 0.78F, 0xA0502E, 1F, 0xFF9A48)).glow(0.05F).bloom(0.1F).lit(0.8F).soft(0.7F).at(back.subtract(way.scale(r * 1.6))).sphere(r * 0.5F).speed(0.02F, 0.06F).inherit(v.scale(0.14))
                 .gravity(-0.004F).drag(0.93F).life(18, 32).size(0.62F * r, 0.95F * r).sizeCurve(Curve.of(0, 0.45F, 0.3F, 0.95F, 1, 1.3F)).heat(Curve.of(0, 1.30F, 0.25F, 0.82F, 1, 0.62F)).erode(Curve.of(0, 0.05F, 0.35F, 0.12F, 1, 1)).alpha(0.80F, Curve.HOLD_FADE).rotation(-60, 60).randomStart().burst(1);
             c.emit(FxStyle.spark()).ramp(CORE).glow(1).bloom(1).at(at).sphere(r * 0.8F).dir(way.scale(-1).add(0, 0.25, 0), 60).speed(0.05F, 0.35F).inherit(v.scale(0.5)).gravity(0.012F).drag(0.95F).life(12, 26)
                 .size(0.025F, 0.065F).sizeCurve(Curve.SHRINK).streak(1).core().burst(5);

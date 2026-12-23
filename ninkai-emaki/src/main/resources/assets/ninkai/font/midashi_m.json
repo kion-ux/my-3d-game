@@ -1,0 +1,4 @@
+{"providers":[
+ {"type":"ttf","file":"ninkai:midashi.ttf","size":10,"oversample":4.4,"shift":[0,0]},
+ {"type":"reference","id":"minecraft:default"}
+]}

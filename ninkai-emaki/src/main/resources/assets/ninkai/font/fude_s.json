@@ -1,0 +1,5 @@
+{"providers":[
+ {"type":"ttf","file":"ninkai:fude_latin.ttf","size":10,"oversample":3.2,"shift":[0,0]},
+ {"type":"ttf","file":"ninkai:fude.ttf","size":10,"oversample":3.2,"shift":[0,0]},
+ {"type":"reference","id":"minecraft:default"}
+]}

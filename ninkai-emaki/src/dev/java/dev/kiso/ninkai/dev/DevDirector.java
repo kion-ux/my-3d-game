@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -59,6 +60,7 @@ final class DevDirector {
     private int burstLeft, burstInterval, burstTimer, burstIndex;
     private FilmRecorder film;
     private int readyLeft, readyCalm;
+    private int fastLeft;
     private int turnTicks, turnStart;
     private float[] turnFrom, turnTo;
     private String recordName;
@@ -235,12 +237,24 @@ final class DevDirector {
                 readyLeft = a.length > 1 ? Integer.parseInt(a[1]) : 1200;
                 readyCalm = 0;
             }
-            case "film" -> { // film start 名前 [fps] [crf] / film stop: コマ落ちのない等速の映像を撮る
-                if (a[1].equals("start")) film = new FilmRecorder(out, a[2], a.length > 3 ? Double.parseDouble(a[3]) : 60, a.length > 4 ? Integer.parseInt(a[4]) : 14);
-                else {
+            case "film" -> { // film start 名前 [fps] [crf] [使うコマ 3,8,…] / film stop: コマ落ちのない等速の映像を撮る
+                endFast(mc);
+                if (a[1].equals("start")) {
+                    BitSet picks = null;
+                    if (a.length > 5) {
+                        picks = new BitSet();
+                        for (String s : a[5].split(",")) picks.set(Integer.parseInt(s));
+                    }
+                    film = new FilmRecorder(out, a[2], a.length > 3 ? Double.parseDouble(a[3]) : 60, a.length > 4 ? Integer.parseInt(a[4]) : 14, picks);
+                } else {
                     film.stop();
                     film = null;
                 }
+            }
+            case "fast" -> { // fast tick数: 描かずに早送りする
+                wait = fastLeft = Integer.parseInt(a[1]);
+                FilmRecorder.clock(20);
+                mc.noRender = true;
             }
             case "turn" -> { // turn tick数 yaw pitch: 視線を滑らかに向ける
                 turnTicks = Integer.parseInt(a[1]);
@@ -409,6 +423,25 @@ final class DevDirector {
     }
 
     // ---------------------------------------------------------------- capture
+
+    /** 何も描かなかった1周の終わり */
+    void unseen() {
+        if (film != null) film.skip();
+        else if (fastLeft > 0) {
+            FilmRecorder.advance();
+            if (--fastLeft == 0) {
+                fastLeft = 1;
+                endFast(Minecraft.getInstance());
+            }
+        }
+    }
+
+    private void endFast(Minecraft mc) {
+        if (fastLeft <= 0) return;
+        fastLeft = 0;
+        FilmRecorder.unclock();
+        mc.noRender = false;
+    }
 
     void frame() {
         Minecraft mc = Minecraft.getInstance();

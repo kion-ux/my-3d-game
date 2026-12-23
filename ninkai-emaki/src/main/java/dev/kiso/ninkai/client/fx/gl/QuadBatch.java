@@ -20,6 +20,9 @@ public final class QuadBatch {
     private int quads;
     private int[] keys = new int[1024];
     private int[] ext = new int[1024];
+    /** 奥行きを書く面か（自分の向こう側を隠す模型） */
+    private boolean[] solid = new boolean[1024];
+    private int solids;
     private int[] order = new int[1024];
     private int[] scratch = new int[1024];
     private final int[] counts = new int[256];
@@ -38,7 +41,7 @@ public final class QuadBatch {
     }
 
     public void clear() {
-        quads = 0;
+        quads = solids = 0;
     }
 
     /** 1枚ぶんの領域を返す。直後に4頂点を書き、最後に {@link #key} で奥行きを決める */
@@ -50,12 +53,15 @@ public final class QuadBatch {
             capacity = cap;
             keys = Arrays.copyOf(keys, cap);
             ext = Arrays.copyOf(ext, cap);
+            solid = Arrays.copyOf(solid, cap);
         }
         return mem + (long) quads * QUAD;
     }
 
     /** @param distance カメラからの距離（重なり順の補正を足した値） @param extTexture 個別テクスチャのGL番号。0=共用の束だけ */
-    public void key(float distance, int extTexture) {
+    public void key(float distance, int extTexture, boolean writesDepth) {
+        solid[quads] = writesDepth;
+        if (writesDepth) solids++;
         // 対数で16bitに詰める。近くほど細かく並ぶ
         float d = Math.max(distance, 0F) + 1F;
         int bits = Float.floatToRawIntBits(d) - Float.floatToRawIntBits(1F);
@@ -86,8 +92,11 @@ public final class QuadBatch {
         return (int) (Math.max(0F, Math.min(1F, v)) * 65535F + 0.5F);
     }
 
-    /** 奥行き順に並べて描く。{@code bindExt} は個別テクスチャの差し替え */
-    public void draw(java.util.function.IntConsumer bindExt) {
+    /**
+     * 奥行き順に並べて描く。{@code bindExt} は個別テクスチャの差し替え。
+     * {@code depthPass} を渡すと、奥行きを書く面だけを先に描く（true で始まり false で終わる）。続く本番では一番手前の面だけが残る。
+     */
+    public void draw(java.util.function.IntConsumer bindExt, @javax.annotation.Nullable it.unimi.dsi.fastutil.booleans.BooleanConsumer depthPass) {
         lastQuads = quads;
         lastDraws = 0;
         if (quads == 0) return;
@@ -101,34 +110,83 @@ public final class QuadBatch {
             idxMem = MemoryUtil.nmemRealloc(idxMem, (long) idxCapacity * 24);
             if (idxMem == 0) throw new OutOfMemoryError("ninkai fx");
         }
+        // 奥行きを書く面は並べ替えが要らないので、テクスチャごとに束ねて先に描く。残りを奥から重ねる
         long q = idxMem;
-        for (int i = 0; i < quads; i++) {
-            int b = order[i] * 4;
-            MemoryUtil.memPutInt(q, b);
-            MemoryUtil.memPutInt(q + 4, b + 1);
-            MemoryUtil.memPutInt(q + 8, b + 2);
-            MemoryUtil.memPutInt(q + 12, b + 2);
-            MemoryUtil.memPutInt(q + 16, b + 3);
-            MemoryUtil.memPutInt(q + 20, b);
-            q += 24;
+        int front = 0, groups = 0;
+        if (depthPass != null && solids > 0) {
+            while (front < solids) {
+                int id = 0, from = front;
+                boolean found = false;
+                for (int i = 0; i < quads; i++) {
+                    if (!solid[i] || !found && grouped(ext[i], groups)) continue;
+                    if (!found) {
+                        found = true;
+                        id = ext[i];
+                    } else if (ext[i] != id) {
+                        continue;
+                    }
+                    q = index(q, i * 4);
+                    front++;
+                }
+                if (groups == groupTex.length) {
+                    groupTex = Arrays.copyOf(groupTex, groups * 2);
+                    groupEnd = Arrays.copyOf(groupEnd, groups * 2);
+                }
+                groupTex[groups] = id;
+                groupEnd[groups++] = front;
+                if (front == from) break;
+            }
         }
+        for (int i = 0; i < quads; i++) if (front == 0 || !solid[order[i]]) q = index(q, order[i] * 4);
         GlStateManager._glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, ibo);
         GL15C.nglBufferData(GL15C.GL_ELEMENT_ARRAY_BUFFER, (long) quads * 24, idxMem, GL15C.GL_STREAM_DRAW);
+        if (front > 0) {
+            depthPass.accept(true);
+            groups(groups, bindExt);
+            depthPass.accept(false);
+            groups(groups, bindExt);
+        }
         // 個別テクスチャが変わる所でだけ分割する。0（共用）はどのテクスチャの途中にも混ぜられる
-        int start = 0, current = 0;
+        int start = front, at = front, current = 0;
         for (int i = 0; i < quads; i++) {
+            if (front > 0 && solid[order[i]]) continue;
             int t = ext[order[i]];
             if (t != 0 && t != current) {
                 if (current != 0) {
-                    range(start, i);
-                    start = i;
+                    range(start, at);
+                    start = at;
                 }
                 bindExt.accept(t);
                 current = t;
             }
+            at++;
         }
-        range(start, quads);
+        range(start, at);
         GlStateManager._glBindVertexArray(0);
+    }
+
+    private int[] groupTex = new int[16], groupEnd = new int[16];
+
+    private boolean grouped(int tex, int n) {
+        for (int i = 0; i < n; i++) if (groupTex[i] == tex) return true;
+        return false;
+    }
+
+    private void groups(int n, java.util.function.IntConsumer bindExt) {
+        for (int i = 0; i < n; i++) {
+            if (groupTex[i] != 0) bindExt.accept(groupTex[i]);
+            range(i == 0 ? 0 : groupEnd[i - 1], groupEnd[i]);
+        }
+    }
+
+    private static long index(long q, int b) {
+        MemoryUtil.memPutInt(q, b);
+        MemoryUtil.memPutInt(q + 4, b + 1);
+        MemoryUtil.memPutInt(q + 8, b + 2);
+        MemoryUtil.memPutInt(q + 12, b + 2);
+        MemoryUtil.memPutInt(q + 16, b + 3);
+        MemoryUtil.memPutInt(q + 20, b);
+        return q + 24;
     }
 
     private void range(int from, int to) {

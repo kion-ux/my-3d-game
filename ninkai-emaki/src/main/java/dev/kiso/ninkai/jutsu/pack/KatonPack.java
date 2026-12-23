@@ -8,6 +8,7 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
+import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
@@ -22,6 +23,8 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, Hibana> HIBANA = NkJutsu.register(S, "hibana",
         () -> new Hibana(Jutsu.props(S, JutsuRank.E, TORA).chakra(8).cooldown(16).pose("cast_point").ai(0, 7)));
+    public static final DeferredHolder<Jutsu, Hitsubame> HITSUBAME = NkJutsu.register(S, "hitsubame",
+        () -> new Hitsubame(Jutsu.props(S, JutsuRank.D, I, TORA).chakra(16).cooldown(40).pose("cast_breath").ai(5, 20)));
     public static final DeferredHolder<Jutsu, Shiranui> SHIRANUI = NkJutsu.register(S, "shiranui",
         () -> new Shiranui(Jutsu.props(S, JutsuRank.B, MI, HITSUJI, INU, TORA).chakra(40).cooldown(160).pose("cast_raise").ai(5, 22)));
 

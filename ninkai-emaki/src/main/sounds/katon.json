@@ -276,5 +276,65 @@
         "attenuation_distance": 56
       }
     ]
+  },
+  "katon.hitsubame.breath": {
+    "subtitle": "subtitles.ninkai.katon.hitsubame.breath",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hitsubame/breath",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "katon.hitsubame.launch": {
+    "subtitle": "subtitles.ninkai.katon.hitsubame.launch",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hitsubame/launch_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/hitsubame/launch_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/hitsubame/launch_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.hitsubame.turn": {
+    "subtitle": "subtitles.ninkai.katon.hitsubame.turn",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hitsubame/turn_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/hitsubame/turn_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/hitsubame/turn_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.hitsubame.burst": {
+    "subtitle": "subtitles.ninkai.katon.hitsubame.burst",
+    "sounds": [
+      {
+        "name": "ninkai:katon/hitsubame/burst_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:katon/hitsubame/burst_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:katon/hitsubame/burst_3",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

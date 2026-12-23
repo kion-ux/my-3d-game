@@ -238,3 +238,52 @@ def _(k):
     push = sine(glide(s, 175, 46, .09)) * hit(s, .002, .22) * 1.2 + bp(noise(s, 860, .4), 420, 2200) * hit(s, .001, .045) * 1.3
     fly = tvf(noise(s, 861, .8), 170, np.interp(t, [0, .05, .4, 1.2, s], [900, 5200, 2300, 900, 300]), res=5) * env(s, (0, 0), (.02, 1), (.4, .6), (s, 0), curve=1.4) * wobble(s, 19, .5, 862) * 1.9
     return reverb(drive(push + fly + grains(s, np.interp(t, [0, .2, .8, s], [30, 80, 25, 2]), 863, 500, 3600, (.001, .014)) * .35, 1.8), 1.1, .14)
+
+
+# ---------------------------------------------------------------- 火燕
+
+def flutter(s, seed, beats, f0=900, f1=2600):
+    """羽音: 速い羽ばたきで刻まれる火の風。beats=1秒の羽ばたき数の推移"""
+    ph = np.cumsum(np.broadcast_to(np.asarray(beats, float), n(s))) / n(1)
+    chop = np.maximum(0, np.sin(2 * np.pi * ph)) ** 2.2
+    return tvf(noise(s, seed, .6), f0 * .35, f0 + (f1 - f0) * chop) * (.12 + .88 * chop)
+
+
+@sound('katon.hitsubame.breath', ja='火の渦が巻く', en='A nest of fire swirls', dist=28)
+def _(k):
+    s = .9
+    t = T(s)
+    return drive(tvf(noise(s, 870, .8), 180, np.interp(t, [0, .06, .4, s], [600, 4200, 1900, 500]), res=4) * env(s, (0, 0), (.04, 1), (.35, .5), (s, 0), curve=1.4) * 1.7 + sine(glide(s, 260, 120, .05)) * hit(s, .002, .08) * .8 + crackle(s, 871, np.interp(t, [0, .1, s], [30, 70, 5])) * .4, 1.6)
+
+
+@sound('katon.hitsubame.launch', ja='火燕が飛び立つ', en='Fire swallow takes wing', var=3, dist=32)
+def _(k):
+    """ばさっ、と羽を打ってから、ぴちっと短い囀りの火鳴り"""
+    s = .7
+    t = T(s)
+    q = 880 + 11 * k
+    wing = flutter(s, q, np.interp(t, [0, .2, s], [13, 18, 22])) * env(s, (0, 0), (.015, 1), (.3, .55), (s, 0), curve=1.3) * 1.6
+    f = np.interp(t, [0, .05, .09, .13, .20, s], [1500, 2500 + 160 * k, 1900, 2900 + 120 * k, 2100, 1900])
+    chirp = sine(f) * env(s, (0, 0), (.04, 0), (.055, 1), (.09, .35), (.12, .9), (.20, 0), (s, 0)) * .28
+    return drive(wing + chirp + crackle(s, q + 1, np.interp(t, [0, .05, .3, s], [60, 60, 20, 0])) * .35, 1.5)
+
+
+@sound('katon.hitsubame.turn', ja='火燕が身を翻す', en='Fire swallow wheels', var=3, dist=32)
+def _(k):
+    s = .6
+    t = T(s)
+    q = 920 + 11 * k
+    f = np.interp(t, [0, .22, s], [700, 2500 + 150 * k, 1100])
+    cut = tvf(noise(s, q, .3), f * .6, f * 1.35, res=10) * swell(s, .36, 1.8, 1.8) * 1.6
+    return drive(cut + flutter(s, q + 1, 24) * swell(s, .5, 1.5, 1.5) * .6, 1.5)
+
+
+@sound('katon.hitsubame.burst', ja='火燕が突き刺さる', en='Fire swallow strikes', var=3, dist=40)
+def _(k):
+    s = .95
+    t = T(s)
+    q = 960 + 13 * k
+    stab = bp(noise(s, q, .3), 700, 3800) * hit(s, .0004, .014) * 1.7 + sine(glide(s, 330, 105, .045)) * hit(s, .0015, .085) * 1.1
+    puff = tvf(noise(s, q + 1, .8), 190, np.interp(t, [0, .04, .25, s], [900, 4600, 1900, 500]), res=3) * env(s, (0, 0), (.02, 1), (.25, .45), (s, 0), curve=1.5) * 1.5
+    fall = flutter(s, q + 2, np.interp(t, [0, s], [16, 7]), 700, 1700) * env(s, (0, 0), (.2, .5), (.5, .3), (s, 0)) * .7
+    return drive(stab + puff + fall + crackle(s, q + 3, np.interp(t, [0, .1, .5, s], [80, 80, 20, 0])) * .45, 1.7)

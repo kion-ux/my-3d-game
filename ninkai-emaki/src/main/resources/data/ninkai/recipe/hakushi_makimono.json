@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SRS",
+  "WWW"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "W": {
+   "item": "ninkai:washi"
+  },
+  "R": {
+   "item": "ninkai:aranawa"
+  }
+ },
+ "result": {
+  "id": "ninkai:hakushi_makimono",
+  "count": 1
+ }
+}

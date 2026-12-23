@@ -1,0 +1,1 @@
+{"gui": "flat", "firstperson_righthand": {"pos": [-1.8, 1.6, -1.6], "rot": [12, 20, 0], "scale": 0.9}, "thirdperson_righthand": {"pos": [0, 0.4, -2.8], "rot": [90, 0, 0], "scale": 0.85}, "fixed": {"pos": [0, 0, 0], "rot": [30, 0, 0], "scale": 0.9, "fit": true}, "ground": {"pos": [0, 2, 0], "rot": [0, 0, 0], "scale": 0.55, "fit": true}}

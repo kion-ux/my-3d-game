@@ -4,7 +4,7 @@
 # 事前に tools/dev/build.sh を通しておくこと。同時起動は全エージェント合計2つまで（自動で順番待ち）。
 source "$(dirname "$0")/env.sh"
 SCRIPT="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
-SIZE=1280x720; TIMEOUT=240; USERN=Kiso; LANGC=ja_jp; RD=6; FPS=20
+SIZE=1280x720; TIMEOUT=240; USERN=Shinobi8; LANGC=ja_jp; RD=6; FPS=20
 while [ $# -gt 0 ]; do case "$1" in
   --size) SIZE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --user) USERN=$2; shift 2;; --lang) LANGC=$2; shift 2;; --rd) RD=$2; shift 2;; --fps) FPS=$2; shift 2;;
   *) echo "unknown option $1"; exit 2;; esac; done
@@ -41,7 +41,7 @@ trap 'kill $XP 2>/dev/null; rm -rf "$SNAP"' EXIT
 for i in $(seq 1 50); do [ -e "/tmp/.X11-unix/X$DISP" ] && break; sleep 0.1; done
 export DISPLAY=":$DISP" LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ALSOFT_DRIVERS=null
 M="$SNAP/main"; HN="$SNAP/harness"
-timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xmx2600m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
+timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xms1300m -Xmx2600m -Xmn650m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MetaspaceSize=320m -XX:InitialCodeCacheSize=96m -XX:ReservedCodeCacheSize=240m -XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
   "-Dfml.modFolders=ninkai%%$M/classes:ninkai%%$M/resources:ninkai_dev%%$HN" \
   "-Dninkai.script=$SCRIPT" "-Dninkai.out=$OUT" ${NK_JVM:-} \
   net.neoforged.devlaunch.Main "@$NK_MODDEV/clientRunProgramArgs.txt" --username "$USERN" --width "$W" --height "$H" > "$OUT/client.log" 2>&1 & JP=$!

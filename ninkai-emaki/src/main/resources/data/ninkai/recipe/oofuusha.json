@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "TLT",
+  "LIL",
+  "TLT"
+ ],
+ "key": {
+  "T": {
+   "item": "ninkai:tamahagane"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  }
+ },
+ "result": {
+  "id": "ninkai:oofuusha",
+  "count": 1
+ }
+}

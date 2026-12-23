@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:yane/aomidori"
+ },
+ "result": {
+  "id": "ninkai:yane_aomidori_yuru_noki",
+  "count": 2
+ }
+}

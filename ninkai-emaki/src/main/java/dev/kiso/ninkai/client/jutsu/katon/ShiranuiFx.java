@@ -42,7 +42,7 @@ final class ShiranuiFx {
     }
 
     private static float size(int i, int n) {
-        return i == n - 1 ? 1.45F : 0.62F + 0.05F * i;
+        return i == n - 1 ? 1.5F : 0.80F + 0.055F * i;
     }
 
     // ------------------------------------------------------------ 親火と、奥へ点っていく種火

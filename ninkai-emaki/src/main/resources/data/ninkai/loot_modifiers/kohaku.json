@@ -1,0 +1,23 @@
+{
+ "type": "neoforge:add_table",
+ "conditions": [
+  {
+   "condition": "minecraft:any_of",
+   "terms": [
+    {
+     "condition": "neoforge:loot_table_id",
+     "loot_table_id": "minecraft:blocks/dark_oak_log"
+    },
+    {
+     "condition": "neoforge:loot_table_id",
+     "loot_table_id": "minecraft:blocks/jungle_log"
+    },
+    {
+     "condition": "neoforge:loot_table_id",
+     "loot_table_id": "minecraft:blocks/cherry_log"
+    }
+   ]
+  }
+ ],
+ "table": "ninkai:inject/kohaku"
+}

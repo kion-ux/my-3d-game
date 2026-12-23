@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "ninkai:sumi"
+  },
+  {
+   "item": "minecraft:gold_ingot"
+  },
+  {
+   "item": "minecraft:glow_ink_sac"
+  }
+ ],
+ "result": {
+  "id": "ninkai:kinzumi",
+  "count": 1
+ }
+}

@@ -107,7 +107,9 @@ def pluck(freq, sec, damp=.996, bright=.5, pick=.13, seed=0, buzz=0.0):
     ex = signal.lfilter(b, a, np.tile(ex, 2))[m:]
     c = max(1, int(m * pick))
     ex = ex - np.roll(ex, c)
-    x = np.zeros(n(sec))
+    # 端数の遅れで生じる音高のずれは、最後に再生の速さで直す
+    fix = (m + np.clip(frac * .5 + .25, .05, .95)) / N
+    x = np.zeros(n(sec * max(1, fix)) + 2)
     x[:m] = ex[:min(m, len(x))]
     g = damp ** (N / SR * 440)  # 音の高さによらず同じ長さで消えるように
     # y[n] = x[n] + g*( (1-s)*y[n-m] + s*y[n-m-1] )
@@ -115,7 +117,8 @@ def pluck(freq, sec, damp=.996, bright=.5, pick=.13, seed=0, buzz=0.0):
     a = np.zeros(m + 2)
     a[0] = 1
     a[m], a[m + 1] = -g * (1 - s), -g * s
-    y = signal.lfilter([1.0], a, x)
+    y = pitch(signal.lfilter([1.0], a, x), fix)
+    y = y[:n(sec)] if len(y) >= n(sec) else np.pad(y, (0, n(sec) - len(y)))
     if buzz:
         y = y + buzz * hp(np.tanh(y * 6) - np.tanh(y * 3), 1800)
     return y / (np.abs(y).max() + 1e-9)
@@ -240,3 +243,16 @@ def loop(x, xf=.25):
     w = np.linspace(0, 1, k)
     y[:k] = x[:k] * np.sqrt(w) + x[-k:] * np.sqrt(1 - w)
     return y
+
+
+def carry(x, share=.5, split=135):
+    """低音の割合を share までに抑え、減らした分を倍音に移す。携帯の小さなスピーカーでも打撃の重さが伝わる"""
+    l = signal.sosfiltfilt(signal.butter(3, split, 'low', fs=SR, output='sos'), x)
+    h = x - l
+    el, eh = (l * l).sum(), (h * h).sum() + 1e-12
+    g = min(1.0, np.sqrt(share / (1 - share) * eh / (el + 1e-12)))
+    if g >= 1:
+        return x
+    m = np.abs(l).max() + 1e-9
+    over = bp(np.tanh(l / m * 3.2) + .45 * np.abs(l / m) ** 1.5, split * 1.25, 950) * m * (1 - g) * .9
+    return h + over + l * g

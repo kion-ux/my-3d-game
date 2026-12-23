@@ -9,19 +9,19 @@ import subprocess
 
 import numpy as np
 
-from dsp import SR, fade, norm
+from dsp import SR, carry, fade, norm
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OGG = os.path.join(ROOT, 'src/main/resources/assets/ninkai/sounds')
 ALL = {}
 
 
-def sound(id, ja, en, var=1, vol=1.0, db=-1.5, field=None, stream=False, dist=None, q=4, loop=False):
+def sound(id, ja, en, var=1, vol=1.0, db=-1.5, field=None, stream=False, dist=None, q=4, loop=False, low=.55, dens=1.8):
     def deco(fn):
         import inspect
         f = field or os.path.basename(inspect.getfile(fn)).removesuffix('.py')
         assert id not in ALL, f'音のIDが重複: {id}'
-        ALL[id] = dict(id=id, fn=fn, ja=ja, en=en, var=var, vol=vol, db=db, field=f, stream=stream, dist=dist, q=q, loop=loop)
+        ALL[id] = dict(id=id, fn=fn, ja=ja, en=en, var=var, vol=vol, db=db, field=f, stream=stream, dist=dist, q=q, loop=loop, low=low, dens=dens)
         return fn
     return deco
 
@@ -45,6 +45,9 @@ def render(id):
     out = []
     for k, f in enumerate(files(s)):
         x = np.asarray(s['fn'](k), float)
+        x = carry(x, s['low']) if x.ndim == 1 else x
+        if not s['loop'] and s['dens'] > 1:
+            x = np.tanh(x / (np.abs(x).max() + 1e-9) * s['dens'])
         x = norm(x if s['loop'] else fade(x, .0008, .02), s['db'])
         encode(x, os.path.join(OGG, f + '.ogg'), s['q'])
         out.append((f, x))

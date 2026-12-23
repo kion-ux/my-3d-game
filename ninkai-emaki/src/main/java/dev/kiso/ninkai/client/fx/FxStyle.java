@@ -31,7 +31,7 @@ public final class FxStyle {
     float ru0, rv0, ru1 = 1, rv1 = 1;
     FxRamp ramp = FxRamp.GREY;
     int tint = 0xFFFFFF;
-    float alpha = 1, heat = 1, glow = 0.5F, erode, warp, soft = 0.35F, bloom = 0.5F, fresPow = 0.3F, fresAmt, lit, edgeU, edgeV, edgeSoft = 0.35F, bias, frame = -1;
+    float alpha = 1, heat = 1, glow = 0.5F, erode, warp, calm, soft = 0.35F, bloom = 0.5F, fresPow = 0.3F, fresAmt, lit, edgeU, edgeV, edgeSoft = 0.35F, bias, frame = -1;
     boolean refract, front, blend = true;
 
     private FxStyle() {}
@@ -185,7 +185,7 @@ public final class FxStyle {
         s.mode = mode; s.sprite = sprite; s.shape = shape; s.a0 = a0; s.a1 = a1; s.b0 = b0; s.b1 = b1;
         s.tileA = tileA; s.tileB = tileB; s.au = au; s.av = av; s.asu = asu; s.asv = asv; s.bu = bu; s.bv = bv; s.bsu = bsu; s.bsv = bsv;
         s.texture = texture; s.ru0 = ru0; s.rv0 = rv0; s.ru1 = ru1; s.rv1 = rv1; s.ramp = ramp; s.tint = tint; s.alpha = alpha; s.heat = heat;
-        s.glow = glow; s.erode = erode; s.warp = warp; s.soft = soft; s.bloom = bloom; s.fresPow = fresPow; s.fresAmt = fresAmt; s.lit = lit;
+        s.glow = glow; s.erode = erode; s.warp = warp; s.calm = calm; s.soft = soft; s.bloom = bloom; s.fresPow = fresPow; s.fresAmt = fresAmt; s.lit = lit;
         s.edgeU = edgeU; s.edgeV = edgeV; s.edgeSoft = edgeSoft; s.bias = bias; s.frame = frame; s.refract = refract; s.front = front; s.blend = blend;
         return s;
     }
@@ -200,6 +200,8 @@ public final class FxStyle {
     public FxStyle scrollB(float u, float v) { bsu = u; bsv = v; return this; }
     /** 模様Bで模様Aを歪ませる量 0..1。{@link #strip} では縁の荒れ */
     public FxStyle warp(float v) { warp = v; return this; }
+    /** 模様の濃淡を均す量 0..1。{@link #tile} で、花弁や鱗など形の陰影の方を見せたい時に */
+    public FxStyle calm(float v) { calm = v; return this; }
     /** コマ番号（小数で前後のコマを混ぜる） */
     public FxStyle frame(float f) { frame = f; return this; }
     /** 0..1 の進みでコマを決める */

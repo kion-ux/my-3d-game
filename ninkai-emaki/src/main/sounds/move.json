@@ -3,24 +3,20 @@
     "subtitle": "subtitles.ninkai.move.dash",
     "sounds": [
       {
-        "name": "minecraft:mob/breeze/slide1",
-        "volume": 0.55,
-        "pitch": 1.35
+        "name": "ninkai:move/dash_1",
+        "volume": 0.8
       },
       {
-        "name": "minecraft:mob/breeze/slide2",
-        "volume": 0.55,
-        "pitch": 1.35
+        "name": "ninkai:move/dash_2",
+        "volume": 0.8
       },
       {
-        "name": "minecraft:mob/breeze/slide3",
-        "volume": 0.55,
-        "pitch": 1.35
+        "name": "ninkai:move/dash_3",
+        "volume": 0.8
       },
       {
-        "name": "minecraft:mob/breeze/slide4",
-        "volume": 0.55,
-        "pitch": 1.35
+        "name": "ninkai:move/dash_4",
+        "volume": 0.8
       }
     ]
   },
@@ -28,14 +24,12 @@
     "subtitle": "subtitles.ninkai.move.air_jump",
     "sounds": [
       {
-        "name": "minecraft:mob/breeze/jump1",
-        "volume": 0.5,
-        "pitch": 1.45
+        "name": "ninkai:move/air_jump_1",
+        "volume": 0.75
       },
       {
-        "name": "minecraft:mob/breeze/jump2",
-        "volume": 0.5,
-        "pitch": 1.45
+        "name": "ninkai:move/air_jump_2",
+        "volume": 0.75
       }
     ]
   },
@@ -43,14 +37,12 @@
     "subtitle": "subtitles.ninkai.move.wall_jump",
     "sounds": [
       {
-        "name": "minecraft:mob/breeze/land1",
-        "volume": 0.8,
-        "pitch": 1.25
+        "name": "ninkai:move/wall_jump_1",
+        "volume": 0.85
       },
       {
-        "name": "minecraft:mob/breeze/land2",
-        "volume": 0.8,
-        "pitch": 1.25
+        "name": "ninkai:move/wall_jump_2",
+        "volume": 0.85
       }
     ]
   },
@@ -58,14 +50,12 @@
     "subtitle": "subtitles.ninkai.move.charge_jump",
     "sounds": [
       {
-        "name": "minecraft:mob/breeze/jump1",
-        "volume": 0.7,
-        "pitch": 0.95
+        "name": "ninkai:move/charge_jump_1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:mob/breeze/jump2",
-        "volume": 0.7,
-        "pitch": 0.95
+        "name": "ninkai:move/charge_jump_2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -73,24 +63,16 @@
     "subtitle": "subtitles.ninkai.move.vault",
     "sounds": [
       {
-        "name": "minecraft:entity/player/attack/weak1",
-        "volume": 0.5,
-        "pitch": 1.3
+        "name": "ninkai:move/vault_1",
+        "volume": 0.6
       },
       {
-        "name": "minecraft:entity/player/attack/weak2",
-        "volume": 0.5,
-        "pitch": 1.3
+        "name": "ninkai:move/vault_2",
+        "volume": 0.6
       },
       {
-        "name": "minecraft:entity/player/attack/weak3",
-        "volume": 0.5,
-        "pitch": 1.3
-      },
-      {
-        "name": "minecraft:entity/player/attack/weak4",
-        "volume": 0.5,
-        "pitch": 1.3
+        "name": "ninkai:move/vault_3",
+        "volume": 0.6
       }
     ]
   },
@@ -98,24 +80,12 @@
     "subtitle": "subtitles.ninkai.move.land_roll",
     "sounds": [
       {
-        "name": "minecraft:step/cloth1",
-        "volume": 0.9,
-        "pitch": 0.85
+        "name": "ninkai:move/land_roll_1",
+        "volume": 0.8
       },
       {
-        "name": "minecraft:step/cloth2",
-        "volume": 0.9,
-        "pitch": 0.85
-      },
-      {
-        "name": "minecraft:step/cloth3",
-        "volume": 0.9,
-        "pitch": 0.85
-      },
-      {
-        "name": "minecraft:step/cloth4",
-        "volume": 0.9,
-        "pitch": 0.85
+        "name": "ninkai:move/land_roll_2",
+        "volume": 0.8
       }
     ]
   },
@@ -123,14 +93,12 @@
     "subtitle": "subtitles.ninkai.move.land_hard",
     "sounds": [
       {
-        "name": "minecraft:mob/breeze/land1",
-        "volume": 0.9,
-        "pitch": 0.7
+        "name": "ninkai:move/land_hard_1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:mob/breeze/land2",
-        "volume": 0.9,
-        "pitch": 0.7
+        "name": "ninkai:move/land_hard_2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -138,19 +106,16 @@
     "subtitle": "subtitles.ninkai.move.splash",
     "sounds": [
       {
-        "name": "minecraft:random/splash",
-        "volume": 0.5,
-        "pitch": 1.25
+        "name": "ninkai:move/splash_1",
+        "volume": 0.8
       },
       {
-        "name": "minecraft:liquid/splash",
-        "volume": 0.5,
-        "pitch": 1.25
+        "name": "ninkai:move/splash_2",
+        "volume": 0.8
       },
       {
-        "name": "minecraft:liquid/splash2",
-        "volume": 0.5,
-        "pitch": 1.25
+        "name": "ninkai:move/splash_3",
+        "volume": 0.8
       }
     ]
   },
@@ -158,19 +123,12 @@
     "subtitle": "subtitles.ninkai.move.substitute",
     "sounds": [
       {
-        "name": "minecraft:mob/breeze/wind_burst1",
-        "volume": 0.6,
-        "pitch": 1.5
+        "name": "ninkai:move/substitute_1",
+        "attenuation_distance": 32
       },
       {
-        "name": "minecraft:mob/breeze/wind_burst2",
-        "volume": 0.6,
-        "pitch": 1.5
-      },
-      {
-        "name": "minecraft:mob/breeze/wind_burst3",
-        "volume": 0.6,
-        "pitch": 1.5
+        "name": "ninkai:move/substitute_2",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -178,34 +136,20 @@
     "subtitle": "subtitles.ninkai.move.wall_step",
     "sounds": [
       {
-        "name": "minecraft:step/stone1",
-        "volume": 0.35,
-        "pitch": 1.3
+        "name": "ninkai:move/wall_step_1",
+        "volume": 0.45
       },
       {
-        "name": "minecraft:step/stone2",
-        "volume": 0.35,
-        "pitch": 1.3
+        "name": "ninkai:move/wall_step_2",
+        "volume": 0.45
       },
       {
-        "name": "minecraft:step/stone3",
-        "volume": 0.35,
-        "pitch": 1.3
+        "name": "ninkai:move/wall_step_3",
+        "volume": 0.45
       },
       {
-        "name": "minecraft:step/stone4",
-        "volume": 0.35,
-        "pitch": 1.3
-      },
-      {
-        "name": "minecraft:step/stone5",
-        "volume": 0.35,
-        "pitch": 1.3
-      },
-      {
-        "name": "minecraft:step/stone6",
-        "volume": 0.35,
-        "pitch": 1.3
+        "name": "ninkai:move/wall_step_4",
+        "volume": 0.45
       }
     ]
   },
@@ -213,44 +157,20 @@
     "subtitle": "subtitles.ninkai.move.water_step",
     "sounds": [
       {
-        "name": "minecraft:liquid/swim5",
-        "volume": 0.22,
-        "pitch": 1.6
+        "name": "ninkai:move/water_step_1",
+        "volume": 0.45
       },
       {
-        "name": "minecraft:liquid/swim6",
-        "volume": 0.22,
-        "pitch": 1.6
+        "name": "ninkai:move/water_step_2",
+        "volume": 0.45
       },
       {
-        "name": "minecraft:liquid/swim7",
-        "volume": 0.22,
-        "pitch": 1.6
+        "name": "ninkai:move/water_step_3",
+        "volume": 0.45
       },
       {
-        "name": "minecraft:liquid/swim8",
-        "volume": 0.22,
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:liquid/swim9",
-        "volume": 0.22,
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:liquid/swim10",
-        "volume": 0.22,
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:liquid/swim11",
-        "volume": 0.22,
-        "pitch": 1.6
-      },
-      {
-        "name": "minecraft:liquid/swim12",
-        "volume": 0.22,
-        "pitch": 1.6
+        "name": "ninkai:move/water_step_4",
+        "volume": 0.45
       }
     ]
   }

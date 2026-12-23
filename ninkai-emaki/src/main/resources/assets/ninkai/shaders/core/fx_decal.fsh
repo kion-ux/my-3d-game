@@ -48,7 +48,14 @@ void main() {
         t = vec4(g * g * 1.3, 1.0, clamp(g + w * 0.4, 0.0, 1.0), g) * smoothstep(1.0, 0.95, r);
     } else if (mode == 3) { // 敷き詰め模様を円で抜く（霜・沼・水たまり）: rect.xy=倍率 rect.zw=ずれ
         t = texture(Tiles, vec3(q * vRect.xy + vRect.zw, float(vP1.z)));
-        t.b = clamp(t.b * 0.45 + (1.0 - r) * 1.1, 0.0, 1.0);
+        if (vP1.w == 255u) {
+            t.b = clamp(t.b * 0.45 + (1.0 - r) * 1.1, 0.0, 1.0);
+        } else {
+            // 2枚目の模様で縁を不揃いに欠けさせ、外へ向かって冷ます
+            float nz = texture(Tiles, vec3(q * 0.42 + vRect.wz * 0.3 + 0.37, float(vP1.w))).b;
+            t.b = clamp((1.0 - r) * 1.55 + (nz - 0.55) * 1.1, 0.0, 1.0);
+            t.r *= mix(0.45, 1.0, smoothstep(0.0, 0.55, t.b - vP0.x));
+        }
         t.a *= smoothstep(1.0, 0.98, r);
     } else {
         vec2 uv = mix(vRect.xy, vRect.zw, suv);
@@ -67,7 +74,8 @@ void main() {
     float add = vP0.z <= 0.5 ? t.g * vP0.z * 2.0 : mix(t.g, 1.0, (vP0.z - 0.5) * 2.0);
     if (mode == 1) add = 0.0;
     rgb *= mix(vLit.rgb, vec3(1.0), add);
-    vec4 o = vec4(rgb * alpha, alpha * (1.0 - add));
+    float cover = add * clamp(max(rgb.r, max(rgb.g, rgb.b)), 0.0, 1.0) * 0.66;
+    vec4 o = vec4(rgb * alpha, alpha * (1.0 - add + cover));
     float fog = clamp((length(p) - FogRange.x) / max(FogRange.y - FogRange.x, 0.01), 0.0, 1.0) * FogColor.a;
     o.rgb = mix(o.rgb, FogColor.rgb * o.a, fog);
     fragColor = o;

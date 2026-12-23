@@ -137,6 +137,8 @@ void main() {
             vec4 a = texture(Tiles, vec3(vUv0 + (b.rb - 0.5) * vWarp * 0.5, float(vP1.z)));
             t = vec4(clamp(a.r * (0.35 + 1.3 * b.r), 0.0, 1.0), max(a.g, b.g), clamp(a.b * 0.6 + b.b * 0.5, 0.0, 1.0), a.a * (0.4 + 0.6 * b.a));
         }
+        // 模様を均して、頂点ごとの熱（形のグラデーション）を見せる
+        t.r = mix(t.r, 0.62, vP0.w);
     } else if (mode == M_STRIP) {
         // 帯の断面: 中央が熱い芯、外へ向かって冷える
         float c = 1.0 - abs(vProf.y * 2.0 - 1.0);
@@ -191,7 +193,9 @@ void main() {
     alpha *= fade;
 
     rgb *= mix(vLight, vec3(1.0), add);
-    vec4 o = vec4(rgb * alpha, alpha * (1.0 - add));
+    // 光は足すだけだと昼の空の前で必ず白く飛ぶ。明るい所ほど背景を隠して、炎の赤や雷の紫を残す
+    float cover = add * clamp(max(rgb.r, max(rgb.g, rgb.b)), 0.0, 1.0) * 0.66;
+    vec4 o = vec4(rgb * alpha, alpha * (1.0 - add + cover));
 
 #ifdef REFRACT
     if (refr) {
@@ -200,9 +204,9 @@ void main() {
         vec2 off = -sn * 0.055 + (vec2(t.r, t.b) - 0.5) * 0.05;
         vec2 suv = clamp(gl_FragCoord.xy / ScreenSize + off / max(dist * 0.28, 0.75), vec2(0.002), vec2(0.998));
         vec3 bg = texture(SceneColor, suv).rgb * mix(vec3(1.0), rampAt(0.62) * vTint.rgb * 1.08, 0.5);
-        float cover = smoothstep(0.0, 0.12, keep * vTint.a * t.a * mask) * fade;
-        o = vec4(bg * cover * (1.0 - o.a) + o.rgb, max(o.a, cover));
-        o.a = cover + o.a * (1.0 - cover);
+        float solid = smoothstep(0.0, 0.12, keep * vTint.a * t.a * mask) * fade;
+        o = vec4(bg * solid * (1.0 - o.a) + o.rgb, max(o.a, solid));
+        o.a = solid + o.a * (1.0 - solid);
     }
 #endif
 

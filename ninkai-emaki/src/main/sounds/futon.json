@@ -1,0 +1,64 @@
+{
+  "futon.gust": {
+    "subtitle": "subtitles.ninkai.futon.gust",
+    "sounds": [
+      {
+        "name": "ninkai:futon/gust_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/gust_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/gust_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.blade": {
+    "subtitle": "subtitles.ninkai.futon.blade",
+    "sounds": [
+      {
+        "name": "ninkai:futon/blade_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/blade_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/blade_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.senpuujin.cast": {
+    "subtitle": "subtitles.ninkai.futon.senpuujin.cast",
+    "sounds": [
+      {
+        "name": "ninkai:futon/senpuujin/cast",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "futon.senpuujin.loop": {
+    "subtitle": "subtitles.ninkai.futon.senpuujin.loop",
+    "sounds": [
+      {
+        "name": "ninkai:futon/senpuujin/loop",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "futon.senpuujin.burst": {
+    "subtitle": "subtitles.ninkai.futon.senpuujin.burst",
+    "sounds": [
+      {
+        "name": "ninkai:futon/senpuujin/burst",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

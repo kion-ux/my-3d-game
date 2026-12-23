@@ -1,0 +1,237 @@
+{
+  "taijutsu.whoosh_light": {
+    "subtitle": "subtitles.ninkai.taijutsu.whoosh_light",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/whoosh_light_1",
+        "volume": 0.7
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_light_2",
+        "volume": 0.7
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_light_3",
+        "volume": 0.7
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_light_4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "taijutsu.whoosh_heavy": {
+    "subtitle": "subtitles.ninkai.taijutsu.whoosh_heavy",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/whoosh_heavy_1",
+        "volume": 0.85
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_heavy_2",
+        "volume": 0.85
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_heavy_3",
+        "volume": 0.85
+      }
+    ]
+  },
+  "taijutsu.whoosh_blade": {
+    "subtitle": "subtitles.ninkai.taijutsu.whoosh_blade",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/whoosh_blade_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_blade_2",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_blade_3",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:taijutsu/whoosh_blade_4",
+        "volume": 0.8
+      }
+    ]
+  },
+  "taijutsu.hit_light": {
+    "subtitle": "subtitles.ninkai.taijutsu.hit_light",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/hit_light_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_light_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_light_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_light_4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_light_5",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "taijutsu.hit_heavy": {
+    "subtitle": "subtitles.ninkai.taijutsu.hit_heavy",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/hit_heavy_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hit_heavy_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hit_heavy_3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hit_heavy_4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "taijutsu.hit_blade": {
+    "subtitle": "subtitles.ninkai.taijutsu.hit_blade",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/hit_blade_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_blade_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_blade_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/hit_blade_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "taijutsu.parry": {
+    "subtitle": "subtitles.ninkai.taijutsu.parry",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/parry_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:taijutsu/parry_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:taijutsu/parry_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "taijutsu.guard_raise": {
+    "subtitle": "subtitles.ninkai.taijutsu.guard_raise",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/guard_raise_1",
+        "volume": 0.6
+      },
+      {
+        "name": "ninkai:taijutsu/guard_raise_2",
+        "volume": 0.6
+      }
+    ]
+  },
+  "taijutsu.guard": {
+    "subtitle": "subtitles.ninkai.taijutsu.guard",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/guard_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/guard_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/guard_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "taijutsu.guard_break": {
+    "subtitle": "subtitles.ninkai.taijutsu.guard_break",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/guard_break",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "taijutsu.land": {
+    "subtitle": "subtitles.ninkai.taijutsu.land",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/land_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:taijutsu/land_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "sword.swing": {
+    "subtitle": "subtitles.ninkai.sword.swing",
+    "sounds": [
+      {
+        "name": "ninkai:sword/swing_1",
+        "volume": 0.85
+      },
+      {
+        "name": "ninkai:sword/swing_2",
+        "volume": 0.85
+      },
+      {
+        "name": "ninkai:sword/swing_3",
+        "volume": 0.85
+      },
+      {
+        "name": "ninkai:sword/swing_4",
+        "volume": 0.85
+      }
+    ]
+  },
+  "sword.swing_heavy": {
+    "subtitle": "subtitles.ninkai.sword.swing_heavy",
+    "sounds": [
+      {
+        "name": "ninkai:sword/swing_heavy_1"
+      },
+      {
+        "name": "ninkai:sword/swing_heavy_2"
+      }
+    ]
+  },
+  "sword.draw": {
+    "subtitle": "subtitles.ninkai.sword.draw",
+    "sounds": [
+      {
+        "name": "ninkai:sword/draw"
+      }
+    ]
+  }
+}

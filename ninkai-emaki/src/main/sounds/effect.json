@@ -1,0 +1,55 @@
+{
+  "effect.exhaust": {
+    "subtitle": "subtitles.ninkai.effect.exhaust",
+    "sounds": [
+      {
+        "name": "ninkai:effect/exhaust",
+        "volume": 0.9
+      }
+    ]
+  },
+  "effect.chill": {
+    "subtitle": "subtitles.ninkai.effect.chill",
+    "sounds": [
+      {
+        "name": "ninkai:effect/chill_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:effect/chill_2",
+        "volume": 0.8
+      }
+    ]
+  },
+  "effect.terror": {
+    "subtitle": "subtitles.ninkai.effect.terror",
+    "sounds": [
+      {
+        "name": "ninkai:effect/terror",
+        "volume": 0.9
+      }
+    ]
+  },
+  "effect.paralysis": {
+    "subtitle": "subtitles.ninkai.effect.paralysis",
+    "sounds": [
+      {
+        "name": "ninkai:effect/paralysis_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:effect/paralysis_2",
+        "volume": 0.8
+      }
+    ]
+  },
+  "ninpo.substitute": {
+    "subtitle": "subtitles.ninkai.ninpo.substitute",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/substitute",
+        "attenuation_distance": 32
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.fx;
 
 import dev.kiso.ninkai.client.fx.core.CastHooks;
+import dev.kiso.ninkai.client.sound.CastSounds;
 import dev.kiso.ninkai.client.fx.core.CoreFx;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -49,6 +50,7 @@ public final class FxClient {
         });
         CoreFx.register();
         CastHooks.init();
+        CastSounds.init();
     }
 
     private static void stage(RenderLevelStageEvent e) {

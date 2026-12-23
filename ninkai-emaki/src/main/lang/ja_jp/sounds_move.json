@@ -1,0 +1,13 @@
+{
+  "subtitles.ninkai.move.dash": "地を蹴る音",
+  "subtitles.ninkai.move.air_jump": "宙を蹴る音",
+  "subtitles.ninkai.move.wall_jump": "壁を蹴る音",
+  "subtitles.ninkai.move.charge_jump": "大きく跳ぶ音",
+  "subtitles.ninkai.move.vault": "飛び越える音",
+  "subtitles.ninkai.move.land_roll": "受け身を取る音",
+  "subtitles.ninkai.move.land_hard": "重い着地音",
+  "subtitles.ninkai.move.splash": "水しぶき",
+  "subtitles.ninkai.move.substitute": "変わり身の煙",
+  "subtitles.ninkai.move.wall_step": "壁を駆ける音",
+  "subtitles.ninkai.move.water_step": "水面を駆ける音"
+}

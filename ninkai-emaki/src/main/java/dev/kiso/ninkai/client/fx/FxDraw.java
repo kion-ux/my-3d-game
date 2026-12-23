@@ -202,6 +202,7 @@ public final class FxDraw {
             case FxStyle.TILE, FxStyle.GHOST -> {
                 la = FxTextures.tile(s.tileA);
                 lb = s.tileB == null ? 255 : FxTextures.tile(s.tileB);
+                if (mode == FxStyle.TILE) blend = s.calm;
                 if (mode == FxStyle.GHOST) ext = FxEngine.textureId(s.texture);
             }
             case FxStyle.EXT -> {
@@ -788,6 +789,141 @@ public final class FxDraw {
         shade = 1;
     }
 
+    // ------------------------------------------------------------ 曲げた布・花弁
+
+    /** 布の1点。局所座標の位置と、濃さ・熱・侵食 */
+    public static final class Node {
+        public float x, y, z, alpha, heat, erode;
+        private float nx, ny, nz;
+
+        public void set(float x, float y, float z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+    }
+
+    /** 布の形。u=幅方向 v=長さ方向（どちらも 0..1）から位置を決める */
+    @FunctionalInterface
+    public interface Cloth {
+        void at(float u, float v, Node out);
+    }
+
+    private Node[] nodes = new Node[0];
+
+    /** 好きな形に曲げた1枚布（花弁・羽・ひれ・外套・紙）。厚みは無く、裏からも見える */
+    public FxDraw cloth(FxStyle s, int cols, int rows, Cloth f) {
+        use(s);
+        int w = cols + 1, h = rows + 1;
+        if (nodes.length < w * h) {
+            nodes = new Node[w * h];
+            for (int i = 0; i < nodes.length; i++) nodes[i] = new Node();
+        }
+        Node[] g = nodes;
+        for (int j = 0; j < h; j++) {
+            for (int i = 0; i < w; i++) {
+                Node n = g[j * w + i];
+                n.alpha = n.heat = 1;
+                n.erode = 0;
+                f.at(i / (float) cols, j / (float) rows, n);
+            }
+        }
+        for (int j = 0; j < h; j++) {
+            for (int i = 0; i < w; i++) {
+                Node n = g[j * w + i], l = g[j * w + Math.max(0, i - 1)], r = g[j * w + Math.min(cols, i + 1)], b = g[Math.max(0, j - 1) * w + i], t = g[Math.min(rows, j + 1) * w + i];
+                float ax = r.x - l.x, ay = r.y - l.y, az = r.z - l.z, bx = t.x - b.x, by = t.y - b.y, bz = t.z - b.z;
+                float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, k = Mth.invSqrt(nx * nx + ny * ny + nz * nz + 1e-12F);
+                n.nx = nx * k;
+                n.ny = ny * k;
+                n.nz = nz * k;
+            }
+        }
+        boolean lit = s.lit > 0;
+        for (int j = 0; j < rows; j++) {
+            for (int i = 0; i < cols; i++) {
+                Node a = g[j * w + i], b = g[j * w + i + 1], c = g[(j + 1) * w + i + 1], e = g[(j + 1) * w + i];
+                m.transformDirection(tn.set(a.nx, a.ny, a.nz)).normalize();
+                shade = lit ? 0.72F + 0.24F * Math.abs(tn.y) + 0.06F * tn.x : 0.84F + 0.16F * Math.abs(tn.y);
+                begin4();
+                node(a, i / (float) cols, j / (float) rows);
+                node(b, (i + 1F) / cols, j / (float) rows);
+                node(c, (i + 1F) / cols, (j + 1F) / rows);
+                node(e, i / (float) cols, (j + 1F) / rows);
+                end4();
+            }
+        }
+        shade = 1;
+        return this;
+    }
+
+    private void node(Node n, float u, float v) {
+        local(n.x, n.y, n.z, u, v, n.alpha, n.erode, n.heat, n.nx, n.ny, n.nz);
+    }
+
+    /**
+     * 花弁1枚。局所原点を根元に +Z の側へ伸びる。open=根元の起き上がり（度。90で真上、0で水平、負で垂れる）、
+     * bend=先までに加わる曲がり（正で内へ閉じ、負で外へ反る）、cup=縁の立ち上がり 0..1、hot=縁の熱さ、burn=先から燃え尽きる進み 0..1。
+     */
+    public FxDraw petal(FxStyle s, float length, float width, float open, float bend, float cup, float hot, float burn) {
+        int rows = 9;
+        float[] cy = new float[rows + 1], cz = new float[rows + 1], an = new float[rows + 1];
+        for (int j = 0; j <= rows; j++) {
+            float v = j / (float) rows;
+            an[j] = (open + bend * v) * Mth.DEG_TO_RAD;
+            if (j > 0) {
+                float mid = (an[j] + an[j - 1]) * 0.5F;
+                cy[j] = cy[j - 1] + Mth.sin(mid) * length / rows;
+                cz[j] = cz[j - 1] + Mth.cos(mid) * length / rows;
+            }
+        }
+        return cloth(s, 6, rows, (u, v, o) -> {
+            int j = Math.round(v * rows);
+            float x = u * 2 - 1, w = width * (0.20F * (1 - v) + 2.49F * (float) (Math.pow(v, 0.55) * Math.pow(1 - v, 0.8))) * 0.5F, lift = cup * w * x * x;
+            o.set(x * w, cy[j] + Mth.cos(an[j]) * lift, cz[j] - Mth.sin(an[j]) * lift);
+            // 根元は明るく、中ほどは深く、縁だけ細く光る。中央には溝の影
+            float e = Math.abs(x), g = 1 - e;
+            o.heat = 1.35F - 1.22F * v + 0.50F * v * v - 0.12F * g * g * g * v + hot * e * e * e * e;
+            o.erode = Mth.clamp(burn * (0.45F + 1.25F * v), 0, 1);
+        });
+    }
+
+    /** 花弁を n 枚、+Y の軸のまわりに円く並べる。root=軸から根元までの距離 */
+    public FxDraw petals(FxStyle s, int n, float root, float length, float width, float open, float bend, float cup, float hot, float burn) {
+        for (int i = 0; i < n; i++) push().rotY(i * 360F / n).move(0, 0, root).petal(s, length, width, open, bend, cup, hot, burn).pop();
+        return this;
+    }
+
+    // ------------------------------------------------------------ 岩
+
+    /** 欠けた岩の槍。段ごとに太さと向きが不揃いで、面が荒く割れている。局所原点から +Y へ伸びる */
+    public FxDraw crag(FxStyle s, float radius, float length, int sides, float leanX, float leanZ, int seed) {
+        use(s);
+        int rows = 4;
+        float[] hs = {0, 0.26F, 0.54F, 0.80F, 1F}, rs = {1F, 0.80F, 0.56F, 0.27F, 0.015F};
+        for (int j = 0; j < rows; j++) {
+            for (int i = 0; i < sides; i++) {
+                cragPoint(radius, length, sides, leanX, leanZ, seed, hs[j], rs[j], j, i, 0);
+                cragPoint(radius, length, sides, leanX, leanZ, seed, hs[j], rs[j], j, i + 1, 3);
+                cragPoint(radius, length, sides, leanX, leanZ, seed, hs[j + 1], rs[j + 1], j + 1, i + 1, 6);
+                cragPoint(radius, length, sides, leanX, leanZ, seed, hs[j + 1], rs[j + 1], j + 1, i, 9);
+                float u0 = (i % 2) * 0.5F, v1 = 1 - (j % 2) * 0.5F;
+                facet(cp[0], cp[1], cp[2], cp[3], cp[4], cp[5], cp[6], cp[7], cp[8], cp[9], cp[10], cp[11], u0, v1 - 0.5F, u0 + 0.5F, v1);
+            }
+        }
+        return this;
+    }
+
+    private final float[] cp = new float[12];
+
+    private void cragPoint(float radius, float length, int sides, float leanX, float leanZ, int seed, float h, float r, int row, int i, int o) {
+        int k = Math.floorMod(i, sides);
+        float jr = 0.80F + 0.42F * hash(seed + row * 53 + k * 19), ja = (hash(seed + row * 31 + k * 7) - 0.5F) * 0.42F, jh = row == 0 || row == 4 ? 0 : (hash(seed + row * 11 + k * 3) - 0.5F) * 0.12F;
+        float a = (k + ja + row * 0.22F) * Mth.TWO_PI / sides, y = h + jh, l = y * y;
+        cp[o] = Mth.sin(a) * radius * r * jr + leanX * l;
+        cp[o + 1] = length * y;
+        cp[o + 2] = Mth.cos(a) * radius * r * jr + leanZ * l;
+    }
+
     /** 角錐の棘（岩槍・氷柱・剣山）。局所原点から +Y へ伸びる */
     public FxDraw spike(FxStyle s, float radius, float length, int sides, float leanX, float leanZ) {
         use(s);
@@ -1042,7 +1178,7 @@ public final class FxDraw {
         } else {
             mode = 2;
         }
-        int packed = p1 & 0xFF30 | mode | layer << 16;
+        int packed = p1 & 0xFF30 | mode | layer << 16 | (s.mode == FxStyle.TILE ? p1 & 0xFF000000 : 0xFF000000);
         // 地面の明るさ。塗りの跡が夜に浮かないように
         float lv = s.lit <= 0 ? 1 : FxEngine.lightLevel(lgt & 255);
         int lit = b(lv) * 0x010101;

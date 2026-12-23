@@ -1,0 +1,71 @@
+{
+  "raiton.spark": {
+    "subtitle": "subtitles.ninkai.raiton.spark",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/spark_1"
+      },
+      {
+        "name": "ninkai:raiton/spark_2"
+      },
+      {
+        "name": "ninkai:raiton/spark_3"
+      },
+      {
+        "name": "ninkai:raiton/spark_4"
+      }
+    ]
+  },
+  "raiton.bolt": {
+    "subtitle": "subtitles.ninkai.raiton.bolt",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/bolt_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/bolt_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/bolt_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.tenrai_kannari.swing": {
+    "subtitle": "subtitles.ninkai.raiton.tenrai_kannari.swing",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tenrai_kannari/swing",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.tenrai_kannari.strike": {
+    "subtitle": "subtitles.ninkai.raiton.tenrai_kannari.strike",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tenrai_kannari/strike",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "raiton.tenrai_kannari.drum": {
+    "subtitle": "subtitles.ninkai.raiton.tenrai_kannari.drum",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tenrai_kannari/drum_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/tenrai_kannari/drum_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/tenrai_kannari/drum_3",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "ui.select": {
+    "subtitle": "subtitles.ninkai.ui.select",
+    "sounds": [
+      {
+        "name": "ninkai:ui/select",
+        "volume": 0.5
+      }
+    ]
+  },
+  "ui.click": {
+    "subtitle": "subtitles.ninkai.ui.click",
+    "sounds": [
+      {
+        "name": "ninkai:ui/click",
+        "volume": 0.6
+      }
+    ]
+  },
+  "ui.tab": {
+    "subtitle": "subtitles.ninkai.ui.tab",
+    "sounds": [
+      {
+        "name": "ninkai:ui/tab_1",
+        "volume": 0.7
+      },
+      {
+        "name": "ninkai:ui/tab_2",
+        "volume": 0.7
+      }
+    ]
+  },
+  "ui.open": {
+    "subtitle": "subtitles.ninkai.ui.open",
+    "sounds": [
+      {
+        "name": "ninkai:ui/open",
+        "volume": 0.8
+      }
+    ]
+  },
+  "ui.close": {
+    "subtitle": "subtitles.ninkai.ui.close",
+    "sounds": [
+      {
+        "name": "ninkai:ui/close",
+        "volume": 0.75
+      }
+    ]
+  },
+  "ui.stamp": {
+    "subtitle": "subtitles.ninkai.ui.stamp",
+    "sounds": [
+      {
+        "name": "ninkai:ui/stamp",
+        "volume": 0.95
+      }
+    ]
+  },
+  "ui.deny": {
+    "subtitle": "subtitles.ninkai.ui.deny",
+    "sounds": [
+      {
+        "name": "ninkai:ui/deny",
+        "volume": 0.7
+      }
+    ]
+  },
+  "ui.notice": {
+    "subtitle": "subtitles.ninkai.ui.notice",
+    "sounds": [
+      {
+        "name": "ninkai:ui/notice",
+        "volume": 0.6
+      }
+    ]
+  },
+  "ui.ready": {
+    "subtitle": "subtitles.ninkai.ui.ready",
+    "sounds": [
+      {
+        "name": "ninkai:ui/ready",
+        "volume": 0.45
+      }
+    ]
+  },
+  "ui.level_up": {
+    "subtitle": "subtitles.ninkai.ui.level_up",
+    "sounds": [
+      {
+        "name": "ninkai:ui/level_up",
+        "volume": 0.9
+      }
+    ]
+  },
+  "ui.area": {
+    "subtitle": "subtitles.ninkai.ui.area",
+    "sounds": [
+      {
+        "name": "ninkai:ui/area",
+        "volume": 0.8
+      }
+    ]
+  }
+}

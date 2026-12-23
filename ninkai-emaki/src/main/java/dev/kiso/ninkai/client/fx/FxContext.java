@@ -180,8 +180,9 @@ public class FxContext {
 
     public FxNode decal(FxStyle style, Vec3 at, Vec3 normal, float size, float yaw, int life) {
         FxStyle s = style.copy();
+        float base = style.erode;
         return draw(life, (d, t, age) -> {
-            s.erode(Mth.clamp((t - 0.65F) / 0.35F, 0, 1));
+            s.erode(base + (1 - base) * Mth.clamp((t - 0.65F) / 0.35F, 0, 1));
             float grow = Math.min(1F, 0.55F + age / 4F);
             d.decal(s, at, normal, size * grow, size * grow, yaw, Math.max(1.2F, size * 0.5F));
         });

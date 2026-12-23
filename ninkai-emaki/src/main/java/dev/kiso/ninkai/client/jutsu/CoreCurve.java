@@ -23,4 +23,10 @@ public final class CoreCurve {
         t = clamp(t);
         return t * t * t;
     }
+
+    /** 行き過ぎてから戻る（花が開く、槍が突き出る） */
+    public static float back(float t) {
+        t = clamp(t) - 1;
+        return 1 + 2.1F * t * t * t + 1.1F * t * t;
+    }
 }

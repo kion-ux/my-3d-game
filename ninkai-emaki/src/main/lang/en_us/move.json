@@ -27,16 +27,6 @@
   "key.ninkai.chakra": "Gather Chakra (hold)",
   "key.ninkai.list": "Open Technique Scroll",
   "msg.ninkai.stamina": "Not enough stamina",
-  "subtitles.ninkai.move.dash": "Flash step",
-  "subtitles.ninkai.move.air_jump": "Air jump",
-  "subtitles.ninkai.move.wall_jump": "Wall kick",
-  "subtitles.ninkai.move.charge_jump": "Great leap",
-  "subtitles.ninkai.move.vault": "Vault",
-  "subtitles.ninkai.move.land_roll": "Landing roll",
-  "subtitles.ninkai.move.land_hard": "Heavy landing",
-  "subtitles.ninkai.move.splash": "Water splash",
-  "subtitles.ninkai.move.substitute": "Substitution",
-  "subtitles.ninkai.move.wall_step": "Wall steps",
   "ninkai.configuration.move_client.input": "Input",
   "ninkai.configuration.move_client.toggleWeave": "Toggle weaving",
   "ninkai.configuration.move_client.toggleChakra": "Toggle chakra gathering",
@@ -92,6 +82,5 @@
   "ninkai.configuration.move_server.substitute": "Substitution",
   "ninkai.configuration.move_server.window": "Input window",
   "ninkai.configuration.move_server.chakra": "Chakra cost",
-  "ninkai.configuration.move_server.refund": "Damage refund",
-  "subtitles.ninkai.move.water_step": "Steps on water"
+  "ninkai.configuration.move_server.refund": "Damage refund"
 }

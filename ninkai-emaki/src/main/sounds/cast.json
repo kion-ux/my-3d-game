@@ -1,0 +1,86 @@
+{
+  "cast.sign": {
+    "subtitle": "subtitles.ninkai.cast.sign",
+    "sounds": [
+      {
+        "name": "ninkai:cast/sign_1"
+      },
+      {
+        "name": "ninkai:cast/sign_2"
+      },
+      {
+        "name": "ninkai:cast/sign_3"
+      },
+      {
+        "name": "ninkai:cast/sign_4"
+      }
+    ]
+  },
+  "cast.release": {
+    "subtitle": "subtitles.ninkai.cast.release",
+    "sounds": [
+      {
+        "name": "ninkai:cast/release_1"
+      },
+      {
+        "name": "ninkai:cast/release_2"
+      }
+    ]
+  },
+  "cast.fizzle": {
+    "subtitle": "subtitles.ninkai.cast.fizzle",
+    "sounds": [
+      {
+        "name": "ninkai:cast/fizzle_1"
+      },
+      {
+        "name": "ninkai:cast/fizzle_2"
+      }
+    ]
+  },
+  "cast.charge": {
+    "subtitle": "subtitles.ninkai.cast.charge",
+    "sounds": [
+      {
+        "name": "ninkai:cast/charge",
+        "volume": 0.7
+      }
+    ]
+  },
+  "cast.charge_fire": {
+    "subtitle": "subtitles.ninkai.cast.charge_fire",
+    "sounds": [
+      {
+        "name": "ninkai:cast/charge_fire",
+        "volume": 0.85
+      }
+    ]
+  },
+  "cast.charge_wind": {
+    "subtitle": "subtitles.ninkai.cast.charge_wind",
+    "sounds": [
+      {
+        "name": "ninkai:cast/charge_wind",
+        "volume": 0.75
+      }
+    ]
+  },
+  "cast.charge_lightning": {
+    "subtitle": "subtitles.ninkai.cast.charge_lightning",
+    "sounds": [
+      {
+        "name": "ninkai:cast/charge_lightning",
+        "volume": 0.75
+      }
+    ]
+  },
+  "cast.charge_earth": {
+    "subtitle": "subtitles.ninkai.cast.charge_earth",
+    "sounds": [
+      {
+        "name": "ninkai:cast/charge_earth",
+        "volume": 0.85
+      }
+    ]
+  }
+}

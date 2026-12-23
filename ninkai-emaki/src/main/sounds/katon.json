@@ -1,0 +1,86 @@
+{
+  "katon.breath": {
+    "subtitle": "subtitles.ninkai.katon.breath",
+    "sounds": [
+      {
+        "name": "ninkai:katon/breath_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/breath_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.burst": {
+    "subtitle": "subtitles.ninkai.katon.burst",
+    "sounds": [
+      {
+        "name": "ninkai:katon/burst_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/burst_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:katon/burst_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.burst_large": {
+    "subtitle": "subtitles.ninkai.katon.burst_large",
+    "sounds": [
+      {
+        "name": "ninkai:katon/burst_large_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:katon/burst_large_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "katon.guren_ohdama.breath": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.breath",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/breath",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.guren_ohdama.fly": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.fly",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/fly",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.guren_ohdama.burst": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.burst",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/burst",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "katon.fire_small": {
+    "subtitle": "subtitles.ninkai.katon.fire_small",
+    "sounds": [
+      {
+        "name": "ninkai:katon/fire_small_1"
+      },
+      {
+        "name": "ninkai:katon/fire_small_2"
+      },
+      {
+        "name": "ninkai:katon/fire_small_3"
+      }
+    ]
+  }
+}

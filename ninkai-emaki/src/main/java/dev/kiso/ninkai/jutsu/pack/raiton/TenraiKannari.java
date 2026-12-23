@@ -18,6 +18,7 @@ public final class TenraiKannari extends Jutsu {
     public void execute(JutsuContext ctx) {
         Vec3 at = ctx.aimGround(48);
         float s = ctx.byCharge(0.7F, 1.35F);
+        ctx.fxOn("call").dir(ctx.forward()).scale(ctx.byCharge(0F, 1F)).send();
         ctx.sound("raiton.tenrai_kannari.swing", 1.4F, 0.8F);
         // 掌が振り下ろされるのに合わせて落とす
         ctx.later(4, () -> strike(ctx, at, s));

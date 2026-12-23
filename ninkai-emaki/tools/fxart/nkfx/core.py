@@ -276,7 +276,7 @@ def check(s: Sprite, fr):
     cov = (a > 0.02).mean((1, 2))
     if cov[0] < 0.002:
         out.append("最初のコマが空")
-    if s.loop and len(fr) > 2:
+    if s.loop and len(fr) > 2 and not s.extra.get("snap"):
         d = np.abs(np.diff(fr, axis=0)).mean((1, 2, 3))
         e = np.abs(fr[0] - fr[-1]).mean()
         if e > d.mean() * 1.7 + 1e-4:

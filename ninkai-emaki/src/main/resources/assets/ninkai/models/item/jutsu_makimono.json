@@ -1,0 +1,548 @@
+{
+ "parent": "item/generated",
+ "textures": {
+  "layer0": "ninkai:item/hakushi_makimono"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "ninkai:makimono": 0.01
+   },
+   "model": "ninkai:item/makimono/e_katon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.02
+   },
+   "model": "ninkai:item/makimono/e_futon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.03
+   },
+   "model": "ninkai:item/makimono/e_raiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.04
+   },
+   "model": "ninkai:item/makimono/e_doton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.05
+   },
+   "model": "ninkai:item/makimono/e_suiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.06
+   },
+   "model": "ninkai:item/makimono/e_kuchiyose"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.07
+   },
+   "model": "ninkai:item/makimono/e_mokuton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.08
+   },
+   "model": "ninkai:item/makimono/e_taijutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.09
+   },
+   "model": "ninkai:item/makimono/e_eiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.1
+   },
+   "model": "ninkai:item/makimono/e_hyoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.11
+   },
+   "model": "ninkai:item/makimono/e_saton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.12
+   },
+   "model": "ninkai:item/makimono/e_fuuin"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.13
+   },
+   "model": "ninkai:item/makimono/e_yoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.14
+   },
+   "model": "ninkai:item/makimono/e_ninpo"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.15
+   },
+   "model": "ninkai:item/makimono/e_doujutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.16
+   },
+   "model": "ninkai:item/makimono/d_katon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.17
+   },
+   "model": "ninkai:item/makimono/d_futon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.18
+   },
+   "model": "ninkai:item/makimono/d_raiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.19
+   },
+   "model": "ninkai:item/makimono/d_doton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.2
+   },
+   "model": "ninkai:item/makimono/d_suiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.21
+   },
+   "model": "ninkai:item/makimono/d_kuchiyose"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.22
+   },
+   "model": "ninkai:item/makimono/d_mokuton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.23
+   },
+   "model": "ninkai:item/makimono/d_taijutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.24
+   },
+   "model": "ninkai:item/makimono/d_eiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.25
+   },
+   "model": "ninkai:item/makimono/d_hyoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.26
+   },
+   "model": "ninkai:item/makimono/d_saton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.27
+   },
+   "model": "ninkai:item/makimono/d_fuuin"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.28
+   },
+   "model": "ninkai:item/makimono/d_yoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.29
+   },
+   "model": "ninkai:item/makimono/d_ninpo"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.3
+   },
+   "model": "ninkai:item/makimono/d_doujutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.31
+   },
+   "model": "ninkai:item/makimono/c_katon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.32
+   },
+   "model": "ninkai:item/makimono/c_futon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.33
+   },
+   "model": "ninkai:item/makimono/c_raiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.34
+   },
+   "model": "ninkai:item/makimono/c_doton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.35
+   },
+   "model": "ninkai:item/makimono/c_suiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.36
+   },
+   "model": "ninkai:item/makimono/c_kuchiyose"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.37
+   },
+   "model": "ninkai:item/makimono/c_mokuton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.38
+   },
+   "model": "ninkai:item/makimono/c_taijutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.39
+   },
+   "model": "ninkai:item/makimono/c_eiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.4
+   },
+   "model": "ninkai:item/makimono/c_hyoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.41
+   },
+   "model": "ninkai:item/makimono/c_saton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.42
+   },
+   "model": "ninkai:item/makimono/c_fuuin"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.43
+   },
+   "model": "ninkai:item/makimono/c_yoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.44
+   },
+   "model": "ninkai:item/makimono/c_ninpo"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.45
+   },
+   "model": "ninkai:item/makimono/c_doujutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.46
+   },
+   "model": "ninkai:item/makimono/b_katon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.47
+   },
+   "model": "ninkai:item/makimono/b_futon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.48
+   },
+   "model": "ninkai:item/makimono/b_raiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.49
+   },
+   "model": "ninkai:item/makimono/b_doton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.5
+   },
+   "model": "ninkai:item/makimono/b_suiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.51
+   },
+   "model": "ninkai:item/makimono/b_kuchiyose"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.52
+   },
+   "model": "ninkai:item/makimono/b_mokuton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.53
+   },
+   "model": "ninkai:item/makimono/b_taijutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.54
+   },
+   "model": "ninkai:item/makimono/b_eiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.55
+   },
+   "model": "ninkai:item/makimono/b_hyoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.56
+   },
+   "model": "ninkai:item/makimono/b_saton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.57
+   },
+   "model": "ninkai:item/makimono/b_fuuin"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.58
+   },
+   "model": "ninkai:item/makimono/b_yoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.59
+   },
+   "model": "ninkai:item/makimono/b_ninpo"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.6
+   },
+   "model": "ninkai:item/makimono/b_doujutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.61
+   },
+   "model": "ninkai:item/makimono/a_katon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.62
+   },
+   "model": "ninkai:item/makimono/a_futon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.63
+   },
+   "model": "ninkai:item/makimono/a_raiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.64
+   },
+   "model": "ninkai:item/makimono/a_doton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.65
+   },
+   "model": "ninkai:item/makimono/a_suiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.66
+   },
+   "model": "ninkai:item/makimono/a_kuchiyose"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.67
+   },
+   "model": "ninkai:item/makimono/a_mokuton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.68
+   },
+   "model": "ninkai:item/makimono/a_taijutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.69
+   },
+   "model": "ninkai:item/makimono/a_eiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.7
+   },
+   "model": "ninkai:item/makimono/a_hyoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.71
+   },
+   "model": "ninkai:item/makimono/a_saton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.72
+   },
+   "model": "ninkai:item/makimono/a_fuuin"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.73
+   },
+   "model": "ninkai:item/makimono/a_yoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.74
+   },
+   "model": "ninkai:item/makimono/a_ninpo"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.75
+   },
+   "model": "ninkai:item/makimono/a_doujutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.76
+   },
+   "model": "ninkai:item/makimono/s_katon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.77
+   },
+   "model": "ninkai:item/makimono/s_futon"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.78
+   },
+   "model": "ninkai:item/makimono/s_raiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.79
+   },
+   "model": "ninkai:item/makimono/s_doton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.8
+   },
+   "model": "ninkai:item/makimono/s_suiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.81
+   },
+   "model": "ninkai:item/makimono/s_kuchiyose"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.82
+   },
+   "model": "ninkai:item/makimono/s_mokuton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.83
+   },
+   "model": "ninkai:item/makimono/s_taijutsu"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.84
+   },
+   "model": "ninkai:item/makimono/s_eiton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.85
+   },
+   "model": "ninkai:item/makimono/s_hyoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.86
+   },
+   "model": "ninkai:item/makimono/s_saton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.87
+   },
+   "model": "ninkai:item/makimono/s_fuuin"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.88
+   },
+   "model": "ninkai:item/makimono/s_yoton"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.89
+   },
+   "model": "ninkai:item/makimono/s_ninpo"
+  },
+  {
+   "predicate": {
+    "ninkai:makimono": 0.9
+   },
+   "model": "ninkai:item/makimono/s_doujutsu"
+  }
+ ]
+}

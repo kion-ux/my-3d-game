@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "P",
+  "W",
+  "G"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:pink_petals"
+  },
+  "W": {
+   "item": "minecraft:wheat"
+  },
+  "G": {
+   "tag": "minecraft:leaves"
+  }
+ },
+ "result": {
+  "id": "ninkai:dango",
+  "count": 2
+ }
+}

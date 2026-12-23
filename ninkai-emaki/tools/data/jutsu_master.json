@@ -10,7 +10,7 @@
   "type": "INSTANT",
   "chakra": 8,
   "cooldown": 16,
-  "pose": "cast_palm",
+  "pose": "cast_point",
   "ai": [
    0,
    7

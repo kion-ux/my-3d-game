@@ -1,0 +1,12 @@
+{
+ "type": "minecraft:blasting",
+ "category": "misc",
+ "ingredient": {
+  "item": "ninkai:satetsu"
+ },
+ "result": {
+  "id": "ninkai:tamahagane"
+ },
+ "experience": 0.8,
+ "cookingtime": 300
+}

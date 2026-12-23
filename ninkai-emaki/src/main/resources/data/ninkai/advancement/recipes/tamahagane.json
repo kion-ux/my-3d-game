@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "ninkai:satetsu"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:tamahagane"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:tamahagane"
+  ]
+ }
+}

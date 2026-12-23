@@ -33,7 +33,7 @@ final class SuidanFx {
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         Vec3 from = c.pos.add(c.dir.scale(fp ? 0.55 : 0.15)).add(0, fp ? -0.24 : 0, 0);
         FxStyle collar = Mizu.claws(3, 0.03F), sheet = Mizu.body(2, 0.8F, 0.02F, -0.12F);
-        float k0 = fp ? 0.55F : 1;
+        float k0 = (fp ? 0.55F : 1) * c.scale;
         c.draw(8, (d, t, age) -> {
             float k = CoreCurve.out((age + 0.7F) / 4F), er = CoreCurve.smooth((age - 2.5F) / 5F);
             d.at(from).standOn(c.dir).lathe(sheet.erode(0.1F + 0.9F * er), 18, 3, (u, v, o) -> o.set(k0 * (0.05F + 0.20F * k * v), k0 * (0.34F * k * v), 1, 0.8F + 0.6F * v));
@@ -64,7 +64,10 @@ final class SuidanFx {
         @Override
         public void render(FxDraw d, float partial) {
             float a = age + partial, r = 0.36F * e.fxScale() * CoreCurve.back((a + 1.2F) / 4F), wob = 0.10F + 0.20F * (float) Math.exp(-a * 0.10F);
-            Vec3 at = e.at(partial), v = e.velocity(), way = v.lengthSqr() < 1.0E-5 ? c.dir : v.normalize();
+            Vec3 at = e.at(partial), v = e.velocity();
+            // 撃った本人の目の前では小さく。的を隠さない
+            r *= Mth.clamp((float) at.distanceTo(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) / 3.2F - 0.12F, 0.18F, 1);
+            Vec3 way = v.lengthSqr() < 1.0E-5 ? c.dir : v.normalize();
             // 後ろへ伸びてちぎれる水の尾と、遅れて付いてくる小玉
             if (trail[2] != null) {
                 FxPath p = new FxPath().add(at, r * 0.72F);

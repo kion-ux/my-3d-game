@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:fern"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:matcha_from_fern"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:matcha_from_fern"
+  ]
+ }
+}

@@ -27,14 +27,13 @@ import net.minecraft.world.phys.Vec3;
 final class RaishinFx {
     /** 紫の針: 茄子紺 → 菫 → 藤 → 白 */
     static final FxRamp SUMIRE = FxRamp.stops(0F, 0x16042E, 0.20F, 0x46109A, 0.40F, 0x8F2CF0, 0.60F, 0xCB86FF, 0.80F, 0xF1DBFF, 1F, 0xFFFFFF);
-    private static final String STUCK = "raiton/raishin/stuck";
 
     private RaishinFx() {}
 
     static void register() {
         FxRegistry.register("raiton/raishin/hold", RaishinFx::hold);
         FxRegistry.registerEntity("raiton/raishin/needle", (JutsuProjectile e) -> new Needle(e));
-        FxRegistry.registerEntity(STUCK, (JutsuAnchor e) -> new Stuck(e));
+        FxRegistry.registerEntity("raiton/raishin/stuck", (JutsuAnchor e) -> new Stuck(e));
         FxRegistry.register("raiton/raishin/prick", RaishinFx::prick);
         FxRegistry.register("raiton/raishin/sew", RaishinFx::sew);
     }

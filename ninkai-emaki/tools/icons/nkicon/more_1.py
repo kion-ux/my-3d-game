@@ -145,7 +145,10 @@ def chunk(l, c, r, seed=0, rmp=ROCKY, n=7, line=.9, ink=None, bias=0., squash=1.
     out = [np.array([c[0] + math.cos(a) * r * k, c[1] + math.sin(a) * r * k * squash]) for a, k in zip(A, rng.uniform(.80, 1.08, n))]
     ctr = np.array(c, float)
     # 内側の面(こちらを向いた平ら)
-    inn = [ctr + (p - ctr) * rng.uniform(.40, .62) + np.array([-.06, -.10]) * r for p in out]
+    if r > 7:
+        inn = [ctr + (p - ctr) * rng.uniform(.34, .66) + np.array([-.17, -.20]) * r for p in out]
+    else:
+        inn = [ctr + (p - ctr) * rng.uniform(.40, .62) + np.array([-.06, -.10]) * r for p in out]
     m = poly(out)
     l.fill(m, rmp, .4, line=line, ink=ink)
     L = np.array([-.62, -.78])
@@ -165,6 +168,16 @@ def chunk(l, c, r, seed=0, rmp=ROCKY, n=7, line=.9, ink=None, bias=0., squash=1.
             q = (p0 + p1) / 2 + rng.uniform(-.16, .16, 2) * r
             l.fill(zig([out[i], p0, q, p1], [.9, 1.1, .4]) * m, rmp, .05, thr=.45)
     # 左上の稜の明線
+    if r > 7:
+        # 正面の面を二つに割り、割れ口に小さな欠け
+        k = int(rng.integers(n))
+        half_ = [inn[(k + i) % n] for i in range(n // 2 + 1)]
+        l.fill(poly(half_), rmp, np.clip(.74 + bias, 0, .97))
+        l.fill(zig([half_[0], half_[-1]], .9), rmp, np.clip(.36 + bias, 0, .97), thr=.45)
+        l.fill(zig([inn[(k + 1) % n], inn[(k + 2) % n]], .8), rmp, .97, thr=.45)
+        q = ctr + np.array([.30, .34]) * r
+        l.fill(poly([q, q + np.array([.26, .04]) * r, q + np.array([.10, .22]) * r]), rmp, .10)
+        return m
     for i in range(n):
         j = (i + 1) % n
         mid = (inn[i] + inn[j]) / 2 - ctr
@@ -271,7 +284,7 @@ def foliage(l, c, r, rmp=YOUNG, seed=0, line=.9, ink=None, bias=0., n=11, amp=1.
     return m
 
 
-def bamboo(l, base, tip, w, seed=0, rmp=BAMBOO, seg=11., line=.9, ink=None, bias=0., cutang=52, hollow=True, phase=0.):
+def bamboo(l, base, tip, w, seed=0, rmp=BAMBOO, seg=11., line=.9, ink=None, bias=0., cutang=44, hollow=True, phase=0.):
     """竹。節の白い粉の輪、斜めに削いだ鋭い口。"""
     b, t = np.array(base, float), np.array(tip, float)
     d = t - b
@@ -440,3 +453,129 @@ def dust(l, lobes, rmp=P.SMOKE, seed=0, line=.9, ink=None, bias=0., puff=6):
     ik = hexrgb(ink) if ink is not None else rmp[0] * .45
     l.fill(k.hi, np.stack([ik, ik]), .5, line=line, ink=ik)
     l._over(k.rgb, k.a)
+
+
+def slab(l, p, inset=1.8, rmp=ROCKY, seed=0, line=.9, ink=None, bias=0., crack=0, face=.60, k=.34, grain=.10, rot=0.):
+    """面取りした石板・岩の塊。p=外周の点列(凸に近い形)。ふちの面が光の向きで明暗に割れ、表に割れ目が入る。"""
+    rng = np.random.default_rng(seed)
+    p = [np.array(q[:2], float) for q in p]
+    m = poly(p)
+    c = sum(p) / len(p)
+    inn = []
+    for q in p:
+        d = c - q
+        L = np.linalg.norm(d)
+        inn.append(q + d / (L + 1e-6) * min(inset * rng.uniform(.8, 1.35), L * .6))
+    lt = np.array([-.62, -.78])
+    l.fill(m, rmp, .4, line=line, ink=ink)
+    n = len(p)
+    for i in range(n):
+        j = (i + 1) % n
+        e = p[j] - p[i]
+        nn = np.array([e[1], -e[0]]) / (np.linalg.norm(e) + 1e-6)
+        if nn @ ((p[i] + p[j]) / 2 - c) < 0:
+            nn = -nn
+        l.fill(poly([p[i], p[j], inn[j], inn[i]]), rmp, np.clip(.50 + k * 1.15 * float(nn @ lt) + bias, .04, .97))
+    size = math.sqrt(max(float(m.sum()) / S / S, 1))
+    f = noise(max(size * .4, 2), seed + 3, 2)
+    t = face + bias - .20 * ((XX - c[0]) * .6 + (YY - c[1]) * .8) / size + (f - .5) * 2 * grain
+    l.fill(poly(inn), rmp, np.clip(t, .05, .95))
+    for i in range(crack):
+        a = inn[int(rng.integers(n))]
+        b = c + rng.uniform(-.22, .22, 2) * size
+        q = (a + b) / 2 + rng.uniform(-.10, .10, 2) * size
+        l.fill(zig([a, q, b], [1.2, .9, .3]) * m, rmp, .06, thr=.45)
+        l.fill(shift(zig([a, q, b], [1.2, .9, .3]), .8, .8) * poly(inn) * (1 - zig([a, q, b], [1.4, 1.0, .4])), rmp, np.clip(.84 + bias, 0, .98), thr=.5)
+    return m
+
+
+def quad(c, w, h, rot=0, seed=0, jit=.10, n=4):
+    """slab 用の、少しいびつな四角(または n 角)。"""
+    rng = np.random.default_rng(seed)
+    q = [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)] if n == 4 else \
+        [(-.5, -.30), (-.28, -.5), (.30, -.5), (.5, -.26), (.5, .30), (.26, .5), (-.32, .5), (-.5, .24)]
+    return move([((x + rng.uniform(-jit, jit)) * w, (y + rng.uniform(-jit, jit)) * h) for x, y in q], c, rot)
+
+
+def oni_face(l, c, s=1., rmp=ROCKY, eye=('#7a1408', '#ff9a30', '#fff0a0'), line=.9, ink=None, bias=0.):
+    """鬼瓦の顔(正面)。つの・怒り眉・大きな鼻・牙。幅およそ 34*s。"""
+    T = lambda p, f=False: move(p, c, 0, s, f)
+
+    def part(p, r, b=0., f=False, ln=line):
+        m = blob(T(p, f))
+        l.fill(m, rmp, np.clip(inflate(m, r * s, .4, amb=.08) * .86 + .04 + b + bias, .03, .98), line=ln, ink=ink)
+        return m
+    for f in (False, True):
+        # つの・耳の巻き毛
+        part([(-6, -9, 1), (-9, -15), (-15, -20, 1), (-15.4, -13), (-12, -7), (-8, -5, 1)], 3, .08, f)
+        part([(-11, -3), (-16.6, -5), (-18, 0), (-15, 2.4), (-18, 6), (-14, 9.6), (-10, 7)], 2.6, -.06, f)
+    part([(0, -10.6), (-8, -9), (-13, -3), (-13.4, 5), (-10, 11.6), (-4, 15), (0, 15.6), (4, 15), (10, 11.6), (13.4, 5), (13, -3), (8, -9)], 5, -.05)
+    # 目のくぼみと眼光
+    for f in (False, True):
+        l.fill(blob(T([(-1.8, 0, 1), (-5, -4), (-11, -4.6), (-12, -.6), (-8, 3), (-3, 2.6)], f)), rmp, .03)
+        e = blob(T([(-2.8, .6, 1), (-6, -1.8), (-10.4, -2.4, 1), (-8.6, 1.4), (-5, 2.2)], f))
+        l.fill(e, ramp(*eye), .5, line=.4)
+        l.fill(disc(T([(-6.6, .2)], f)[0], 1.2 * s), ramp(*eye), .95, thr=.42)
+    # 口
+    l.fill(blob(T([(-9, 7.4, 1), (-4, 5.8), (0, 6.6), (4, 5.8), (9, 7.4, 1), (7, 12), (0, 13.4), (-7, 12)])), rmp, .02, line=.5, ink=ink)
+    for x in (-3.4, -1.1, 1.1, 3.4):
+        l.fill(poly(T([(x - 1.0, 6.4), (x + 1.0, 6.4), (x + .8, 9.2), (x - .8, 9.2)])), P.BONE, .72, thr=.45)
+    for f in (False, True):
+        for x, y0, y1, w in ((-6.4, 6.0, 12.4, 3.0), (-3.8, 13.0, 8.6, 2.4)):
+            l.fill(poly(T([(x - w / 2, y0), (x + w / 2, y0), (x + .1, y1)], f)), P.BONE, .84 if not f else .70, line=.5, ink=ink)
+        # 眉・頬
+        part([(-1, -2.6, 1), (-4, -7), (-10, -9.4), (-15, -8, 1), (-12, -4.6), (-7, -3.6)], 2, .12, f, line * .8)
+        part([(-8, 4.6), (-12, 3.4), (-12.6, 7.4), (-10, 9.6), (-8, 7.4)], 2, .05, f, line * .6)
+    part([(0, -4), (-2.4, 1), (-4.8, 3.4), (-3.4, 6), (0, 5.4), (3.4, 6), (4.8, 3.4), (2.4, 1)], 2.4, .10, ln=line * .8)
+    for sx in (-2.2, 2.2):
+        l.fill(oval(T([(sx, 4.6)])[0], 1.0 * s, .7 * s), rmp, .02, thr=.42)
+
+
+def rope(l, p, w, rmp=BARK, seed=0, pitch=7., line=1., ink=None, bias=0., grain=.14, hand_=1):
+    """よじれ合わさった木(根・樹龍の胴)。より目に沿って明暗が巻く。"""
+    r = Ribbon(p, w)
+    mw = float(np.max(r.wd))
+    x = (r.s / pitch + hand_ * r.v * .62 + (noise(6, seed + 1, 2) - .5) * .25) % 1
+    b = inflate(r.mask, mw * .5, .4, amb=.08) * .72 + .04
+    f = flow(r, seed, max(2.4, mw * .3), 9)
+    t = b + .20 * np.sin(np.clip((x - .10) / .9, 0, 1) * math.pi) - .08 + (f - .5) * 2 * grain + bias
+    t = np.where(x < .13, .06, t)
+    t = np.where((x > .24) & (x < .36) & (r.v * 1. < .5), t + .12, t)
+    l.fill(r.mask, rmp, np.clip(t, .03, .98), line=line, ink=ink, thr=.46)
+    return r
+
+
+def portrait(l, c=(32, 32), s=1., cloth=P.CLOTH, skin=P.SKIN, plate=P.IRON, band=P.NAVY, ink=None, line=.9, eyes=None, grain=None, clip=None):
+    """正面の忍びの胸像(頭巾・覆面・額当て)。grain を渡すと全体に木目などの模様を足す。clip で半面だけ描ける。"""
+    k = Layer()
+    T = lambda p: [(c[0] + q[0] * s, c[1] + q[1] * s, *q[2:]) for q in p]
+
+    def part(p, rmp, r, b=0., ln=line, gr=1.):
+        m = blob(T(p))
+        t = inflate(m, r * s, .6) * .82 + .02 + b
+        if grain is not None:
+            t = t + (grain - .5) * .5 * gr
+        k.fill(m, rmp, np.clip(t, .02, .98), line=ln, ink=ink)
+        return m
+    part([(-25, 35, 1), (-23, 23), (-15, 16), (-6, 13), (0, 14), (6, 13), (15, 16), (23, 23), (25, 35, 1)], cloth, 9)
+    for sg in (-1, 1):
+        k.fill(Ribbon(T([(sg * 9, 14), (sg * 4, 22), (-sg * 3, 32)]), 2.6 * s).mask, cloth, .86, line=.6, ink=ink)
+    part([(0, -20), (-9, -17.6), (-13.4, -9), (-12.6, 2), (-9, 10), (-4, 15), (0, 16), (4, 15), (9, 10), (12.6, 2), (13.4, -9), (9, -17.6)], cloth, 8, .03)
+    part([(-9.6, -5), (0, -7), (9.6, -5), (9, 2.4), (0, 4), (-9, 2.4)], skin, 6, .06, .7, .6)
+    part([(-10.6, 1.8, 1), (-5, .4), (0, -.4), (5, .4), (10.6, 1.8, 1), (9, 8), (4.6, 13), (0, 14.4), (-4.6, 13), (-9, 8)], cloth, 7, .05, .7)
+    for sg in (-1, 1):
+        e = blob(T([(sg * 1.8, -.8, 1), (sg * 4, -2.8), (sg * 7.8, -3.8, 1), (sg * 7, -.6), (sg * 4.2, .4)]))
+        if eyes is None:
+            k.fill(e, '#ffffff', .9, line=.5, ink='#120a14')
+            k.fill(disc(T([(sg * 4.6, -1.5)])[0], 1.15 * s), P.INK, .1, thr=.4)
+        else:
+            k.fill(e, ramp(eyes, '#ffffff'), .4, line=.5, ink='#0a1408')
+        k.fill(Ribbon(T([(sg * 1.6, -2.8), (sg * 5, -4.6), (sg * 8.6, -5.4)]), 1.3 * s).mask, P.INK, .2, thr=.42)
+    hb = Ribbon(T([(-13.6, -8.6), (0, -11.6), (13.6, -8.6)]), 5.4 * s)
+    k.fill(hb.mask, band, np.clip(.55 - .2 * hb.v + (0 if grain is None else (grain - .5) * .5), 0, .95), line=.7, ink=ink)
+    k.fill(poly(T([(-6.6, -14), (6.6, -14), (7.2, -8.2), (-7.2, -8.2)])), plate, np.clip(.56 + (.34 * np.sin((XX - YY * .6) * .5) if grain is None else (grain - .5) * .6), 0, .98), line=.6, ink=ink)
+    if clip is not None:
+        k.clip(clip)
+    l._over(k.rgb, k.a)
+    l.hi = np.maximum(l.hi, k.hi)
+    return k

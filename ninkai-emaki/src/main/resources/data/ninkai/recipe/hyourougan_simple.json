@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:sugar"
+  },
+  {
+   "item": "minecraft:wheat_seeds"
+  },
+  {
+   "item": "minecraft:wheat_seeds"
+  },
+  {
+   "tag": "minecraft:small_flowers"
+  },
+  {
+   "item": "minecraft:brown_mushroom"
+  }
+ ],
+ "result": {
+  "id": "ninkai:hyourougan",
+  "count": 1
+ }
+}

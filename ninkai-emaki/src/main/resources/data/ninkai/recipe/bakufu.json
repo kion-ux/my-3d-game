@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "equipment",
+ "ingredients": [
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "ninkai:washi"
+  },
+  {
+   "item": "minecraft:gunpowder"
+  },
+  {
+   "item": "ninkai:shuniku"
+  }
+ ],
+ "result": {
+  "id": "ninkai:bakufu",
+  "count": 2
+ }
+}

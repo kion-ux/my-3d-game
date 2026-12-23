@@ -234,5 +234,58 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "raiton.denkou.ready": {
+    "subtitle": "subtitles.ninkai.raiton.denkou.ready",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/denkou/ready_1"
+      },
+      {
+        "name": "ninkai:raiton/denkou/ready_2"
+      }
+    ]
+  },
+  "raiton.denkou.leg": {
+    "subtitle": "subtitles.ninkai.raiton.denkou.leg",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/denkou/leg_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/denkou/leg_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/denkou/leg_3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/denkou/leg_4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.denkou.land": {
+    "subtitle": "subtitles.ninkai.raiton.denkou.land",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/denkou/land"
+      }
+    ]
+  },
+  "raiton.denkou.open": {
+    "subtitle": "subtitles.ninkai.raiton.denkou.open",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/denkou/open_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/denkou/open_2",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

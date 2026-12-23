@@ -8,5 +8,8 @@ public final class KatonFx {
         GurenOhdamaFx.register();
         HibanaFx.register();
         ShiranuiFx.register();
+        HitsubameFx.register();
+        KaijinbakuFx.register();
+        ShakunetsuIbukiFx.register();
     }
 }

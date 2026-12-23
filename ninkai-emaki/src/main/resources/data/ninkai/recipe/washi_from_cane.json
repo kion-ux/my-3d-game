@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:sugar_cane"
+  },
+  {
+   "item": "minecraft:sugar_cane"
+  },
+  {
+   "item": "minecraft:sugar_cane"
+  },
+  {
+   "item": "minecraft:bamboo"
+  }
+ ],
+ "result": {
+  "id": "ninkai:washi",
+  "count": 3
+ }
+}

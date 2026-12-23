@@ -26,5 +26,5 @@
   "l": {"pos":[[0,-6.0,-5.2,-12.5,"smooth"],[3.4,-4.8,-6.2,-8.5,"out_cubic"],[5,-5.0,-6.6,-7.8,"linear"],[6.1,-2.2,-4.0,-13.5,"out_expo"],[10.5,-2.2,-4.0,-14.0,"out_sine"],[18,-6.0,-5.2,-12.5,"inout_sine"]],"rot":[[0,131.86,3.54,-31.18,"smooth"],[3.4,91.22,-46.12,49.92,"out_cubic"],[5,93.1,-46.32,49.19,"linear"],[6.1,125.98,-23.44,-5.44,"out_expo"],[10.5,126.28,-22.81,-5.39,"out_sine"],[18,131.86,3.54,-31.18,"inout_sine"]]},
   "cam": {"rot":[[0,0,0,0],[3.4,1.4,0,0,"out_quad"],[6.1,-2.4,0,0,"out_expo"],[18,0,0,0,"inout_sine"]],"pos":[[0,0,0,0],[4.8,0,-1.6,1.2,"out_quad"],[6.1,0,-0.6,-2.4,"out_expo"],[18,0,0,0,"inout_sine"]]}
  },
- "events": [[0,"sound:taijutsu.whoosh_light"],[5.2,"sound:taijutsu.whoosh_heavy"],[5.8,"fx:core/step_dust"],[6.1,"hit"],[6.1,"shake:0.55"],[6.1,"fx:core/palm_ring@hand_r"]]
+ "events": [[0,"sound:taijutsu.whoosh_light"],[5.2,"sound:taijutsu.whoosh_heavy"],[5.8,"fx:core/step_dust@root"],[6.1,"hit"],[6.1,"shake:0.55"],[6.1,"fx:core/palm_ring@hand_r"]]
 }

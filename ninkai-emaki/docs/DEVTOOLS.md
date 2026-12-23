@@ -8,11 +8,12 @@
 
 ## ビルド
 ```bash
-tools/dev/build.sh                 # 全体（約15〜30秒）
+tools/dev/build.sh                 # 全体（約7秒。常駐コンパイラを全員で使い回す。最初の1回だけ遅い）
 tools/dev/build.sh --res           # リソースだけ更新（テクスチャ/JSON/音）
 tools/dev/build.sh --check 源パス…  # 指定した .java だけ型検査（速い）
 ```
 実機（`run.sh`・`jutsu_sheet.py`）は**起動を命じた時点のビルドを写し取って**使う。命じた後は、順番待ちや撮影の間でも `build.sh` を回してよい。
+常駐コンパイラ(`tools/dev/javacd`)は自動で起動し、30分使われなければ終わる。様子がおかしい時は `NK_JAVACD=0 tools/dev/build.sh` で普通の javac を使う。
 Gradle は使わない（統合担当だけが使う）。CPUは4つを全員で分け合う。1分以上フルに回す Python 処理は `tools/dev/heavy.sh python3 …` で順番待ちさせる。
 
 ## 実機で動かして撮る

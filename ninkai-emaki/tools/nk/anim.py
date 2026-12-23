@@ -345,6 +345,7 @@ class Clip:
 
     def hold(self, a, b, drift=None):
         """a の姿勢を b まで保つ。drift={チャンネル: 差分} でわずかに流し続ける（止め絵にしない）"""
+        self.held = (a, b)
         for k, ks in list(self.ch.items()):
             v = [q for q in ks if abs(q[0] - a) < 1e-6]
             if v:
@@ -388,6 +389,28 @@ class Clip:
             s, c = math.sin(w * t + phase), math.sin(w * t + phase - .9)
             for k, d in (('chest', (1.6 * s, 0, 0)), ('torso', (-.5 * s, 0, 0)), ('head', (-1.1 * c, 0, 0)), ('hips_pos', (0, .16 * s, 0)), ('arm_r', (1.0 * c, 0, 1.3 * s)), ('arm_l', (1.0 * c, 0, -1.3 * s))):
                 v[k] = v.get(k, np.zeros(3)) + np.array(d) * amp
+        return self.add(f)
+
+    def settle(self, amp=1.0, at=None, end=None):
+        """決めの直後の余勢。勢いが 体→腕→頭 の順に抜けて2回ほど揺り戻し、そのあとも呼吸で流れ続ける。at..end を省くと最後の hold() の区間"""
+        a, b = (at, end) if at is not None else self.held
+        L = self.length
+
+        def f(t, v):
+            x = t - a
+            if x <= 0:
+                return
+            out = 1.0 if t < b else max(0.0, 1 - (t - b) / max(1e-6, (L - b) * .7))
+            q = lambda d: 0.0 if x <= d else math.exp(-(x - d) * .30) * math.sin((x - d) * 1.15) * out * amp
+            br = (.5 - .5 * math.cos(min(x, 40) * .42)) * out * amp
+            for k, d in (('hips_pos', (0, .75 * q(0) + .35 * br, 0)), ('hips', (1.2 * q(0), 0, 0)), ('torso', (1.8 * q(.4) + .8 * br, 0, 0)), ('chest', (3.2 * q(.8) + 2.2 * br, 1.6 * q(.8), 0))):
+                if k in v:
+                    v[k] = v[k] + np.array(d)
+            for k, d, y in (('aim_r', 1.3, .085), ('aim_l', 1.8, .11)):
+                if k in v:
+                    v[k] = v[k] + np.array([0, y * q(d) + .035 * br, 0]) * np.linalg.norm(v[k])
+            if 'look' in v:
+                v['look'] = v['look'] + np.array([1.6 * q(2.0), 0, 0])
         return self.add(f)
 
     def tremble(self, amp=.6, a=0, b=1e9, bones=('chest', 'arm_r', 'arm_l', 'head')):

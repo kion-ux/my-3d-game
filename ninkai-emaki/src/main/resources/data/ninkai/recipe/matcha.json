@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:bowl"
+  },
+  {
+   "item": "minecraft:bamboo"
+  },
+  {
+   "item": "minecraft:azalea_leaves"
+  }
+ ],
+ "result": {
+  "id": "ninkai:matcha",
+  "count": 1
+ }
+}

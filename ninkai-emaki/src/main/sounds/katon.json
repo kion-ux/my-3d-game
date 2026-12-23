@@ -177,5 +177,104 @@
         "attenuation_distance": 80
       }
     ]
+  },
+  "katon.kaijinbaku.breath": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.breath",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/breath",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.kaijinbaku.settle": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.settle",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/settle",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "katon.kaijinbaku.loop": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.loop",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/loop",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "katon.kaijinbaku.flint": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.flint",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/flint",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.kaijinbaku.fuse": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.fuse",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/fuse",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.kaijinbaku.blast": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.blast",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/blast_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:katon/kaijinbaku/blast_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:katon/kaijinbaku/blast_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "katon.kaijinbaku.core": {
+    "subtitle": "subtitles.ninkai.katon.kaijinbaku.core",
+    "sounds": [
+      {
+        "name": "ninkai:katon/kaijinbaku/core",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "katon.shakunetsu_ibuki.start": {
+    "subtitle": "subtitles.ninkai.katon.shakunetsu_ibuki.start",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shakunetsu_ibuki/start",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "katon.shakunetsu_ibuki.loop": {
+    "subtitle": "subtitles.ninkai.katon.shakunetsu_ibuki.loop",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shakunetsu_ibuki/loop",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "katon.shakunetsu_ibuki.gust": {
+    "subtitle": "subtitles.ninkai.katon.shakunetsu_ibuki.gust",
+    "sounds": [
+      {
+        "name": "ninkai:katon/shakunetsu_ibuki/gust",
+        "attenuation_distance": 56
+      }
+    ]
   }
 }

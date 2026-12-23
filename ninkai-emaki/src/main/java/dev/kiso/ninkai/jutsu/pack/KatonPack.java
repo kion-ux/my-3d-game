@@ -8,6 +8,8 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
+import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
+import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -22,6 +24,11 @@ public final class KatonPack {
         () -> new Hibana(Jutsu.props(S, JutsuRank.E, TORA).chakra(8).cooldown(16).pose("cast_point").ai(0, 7)));
     public static final DeferredHolder<Jutsu, Shiranui> SHIRANUI = NkJutsu.register(S, "shiranui",
         () -> new Shiranui(Jutsu.props(S, JutsuRank.B, MI, HITSUJI, INU, TORA).chakra(40).cooldown(160).pose("cast_raise").ai(5, 22)));
+
+    public static final DeferredHolder<Jutsu, Kaijinbaku> KAIJINBAKU = NkJutsu.register(S, "kaijinbaku",
+        () -> new Kaijinbaku(Jutsu.props(S, JutsuRank.C, USHI, INU, TORA).chakra(28).cooldown(120).pose("cast_breath").ai(3, 14)));
+    public static final DeferredHolder<Jutsu, ShakunetsuIbuki> SHAKUNETSU_IBUKI = NkJutsu.register(S, "shakunetsu_ibuki",
+        () -> new ShakunetsuIbuki(Jutsu.props(S, JutsuRank.C, MI, TATSU, TORA).chakra(12).cooldown(100).channel(80, 18).pose("cast_breath_big").ai(0, 9)));
 
     private KatonPack() {}
 

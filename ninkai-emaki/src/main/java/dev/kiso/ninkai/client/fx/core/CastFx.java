@@ -139,7 +139,7 @@ final class CastFx {
 
     // ------------------------------------------------------------ 印
 
-    /** 印を1つ結んだ瞬間。params=[HandSign の番号]。一人称は腕の先のすぐ上、他人からは頭の上に灯る（何の術が来るか読める） */
+    /** 印を1つ結んだ瞬間。params=[HandSign の番号]。一人称は照準の少し上の決まった所、他人からは頭の上に灯る（何の術が来るか読める） */
     private static void signFlash(FxContext c) {
         int i = Mth.clamp(Math.round(c.param(0, 12)), 0, HandSign.values().length - 1);
         char kanji = HandSign.values()[i].kanji.charAt(0);
@@ -153,13 +153,13 @@ final class CastFx {
         FxStyle ring = FxStyle.brushRing(0.8F, 0.11F).soft(0).front().bias(0.02F);
         FxStyle pulse = FxStyle.ring(0.86F, 0.1F).ramp(ramp).bloom(0.5F).soft(0).front();
         Entity e = c.entity();
-        FxAnchor top = e == null ? palms : FxAnchor.body(e, 1);
+        FxAnchor over = e == null ? palms : FxAnchor.body(e, 1);
         c.draw(13, (d, t, age) -> {
-            if (!palms.resolve(d.partial(), p)) return;
-            if (!p.view && !top.resolve(d.partial(), p)) return;
+            if (e != null && FxAnchor.firstPerson(e)) p.set(true, 0, -0.30, -0.78).look(0, 0, -1);
+            else if (!over.resolve(d.partial(), p)) return;
             FxDraw o = d.anchor(p);
             float h = near(p, 0.24F, 0.078F) * s;
-            Vec3 at = p.pos().add(0, near(p, 0.52F * s, 0.125F), 0);
+            Vec3 at = p.pos().add(0, 0.52 * s, 0);
             float write = CoreFx.smooth(age / 2.4F), gone = CoreFx.smooth((age - 7F) / 6F), press = 1 + 0.30F * (1 - CoreFx.out(age / 3F));
             o.billboard(halo.alpha(0.9F * (1 - gone) * CoreFx.out(age / 2)), at, h * 1.9F, 0);
             float r = CoreFx.out(age / 6F);

@@ -1,0 +1,172 @@
+{
+ "blocks": {
+  "yane_sumi": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_sumi_noki": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_sumi_yuru": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_sumi_yuru_noki": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_sumi_mune": {
+   "kind": "mune",
+   "body": "kawara"
+  },
+  "yane_sumi_oni": {
+   "kind": "oni",
+   "body": "kawara"
+  },
+  "yane_sumi_slab": {
+   "kind": "slab",
+   "body": "kawara"
+  },
+  "yane_shu": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_shu_noki": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_shu_yuru": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_shu_yuru_noki": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_shu_mune": {
+   "kind": "mune",
+   "body": "kawara"
+  },
+  "yane_shu_oni": {
+   "kind": "oni",
+   "body": "kawara"
+  },
+  "yane_shu_slab": {
+   "kind": "slab",
+   "body": "kawara"
+  },
+  "yane_aomidori": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_aomidori_noki": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_aomidori_yuru": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_aomidori_yuru_noki": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_aomidori_mune": {
+   "kind": "mune",
+   "body": "kawara"
+  },
+  "yane_aomidori_oni": {
+   "kind": "oni",
+   "body": "kawara"
+  },
+  "yane_aomidori_slab": {
+   "kind": "slab",
+   "body": "kawara"
+  },
+  "yane_kogecha": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_kogecha_noki": {
+   "kind": "roof",
+   "body": "kawara"
+  },
+  "yane_kogecha_yuru": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_kogecha_yuru_noki": {
+   "kind": "roof_low",
+   "body": "kawara"
+  },
+  "yane_kogecha_mune": {
+   "kind": "mune",
+   "body": "kawara"
+  },
+  "yane_kogecha_oni": {
+   "kind": "oni",
+   "body": "kawara"
+  },
+  "yane_kogecha_slab": {
+   "kind": "slab",
+   "body": "kawara"
+  },
+  "yane_rokushou": {
+   "kind": "roof",
+   "body": "douban"
+  },
+  "yane_rokushou_noki": {
+   "kind": "roof",
+   "body": "douban"
+  },
+  "yane_rokushou_yuru": {
+   "kind": "roof_low",
+   "body": "douban"
+  },
+  "yane_rokushou_yuru_noki": {
+   "kind": "roof_low",
+   "body": "douban"
+  },
+  "yane_rokushou_mune": {
+   "kind": "mune",
+   "body": "douban"
+  },
+  "yane_rokushou_oni": {
+   "kind": "oni",
+   "body": "douban"
+  },
+  "yane_rokushou_slab": {
+   "kind": "slab",
+   "body": "douban"
+  },
+  "yane_wara": {
+   "kind": "roof",
+   "body": "kaya"
+  },
+  "yane_wara_noki": {
+   "kind": "roof",
+   "body": "kaya"
+  },
+  "yane_wara_yuru": {
+   "kind": "roof_low",
+   "body": "kaya"
+  },
+  "yane_wara_yuru_noki": {
+   "kind": "roof_low",
+   "body": "kaya"
+  },
+  "yane_wara_mune": {
+   "kind": "mune",
+   "body": "kaya"
+  },
+  "yane_wara_oni": {
+   "kind": "oni",
+   "body": "kaya"
+  },
+  "yane_wara_slab": {
+   "kind": "slab",
+   "body": "kaya"
+  }
+ }
+}

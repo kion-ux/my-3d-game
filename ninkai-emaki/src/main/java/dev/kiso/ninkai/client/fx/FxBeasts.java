@@ -25,4 +25,17 @@ public final class FxBeasts {
             .head(head, burning(head.skin(ramp)))
             .slither(radius * 1.5F, length * 0.42F);
     }
+
+    /** 炎の龍。頭の clip: fly / roar / bite。口は head.at("mouth")、喉の奥は "throat" */
+    public static FxSerpent enryuu(FxModel head, float length, float radius, FxRamp ramp) {
+        FxStyle flames = FxStyle.tile("flame", "noise").uvA(1F, 0.7F).scrollA(0.02F, 0.05F).uvB(1.6F, 0.9F).scrollB(0.03F, 0.08F).warp(0.4F).ramp(ramp).heat(1.25F).glow(0.35F).edgeSoft(0.12F).bloom(0.7F);
+        FxStyle ridge = burning(FxSerpent.skin("jutsu/enryuu_hire", ramp)).heat(1.2F);
+        return new FxSerpent(length, radius).girth(FxSerpent.DRAGON)
+            .back(burning(FxSerpent.skin("jutsu/enryuu_se", ramp)))
+            .belly(FxSerpent.skin("jutsu/enryuu_hara", ramp).flow("flame", 0.35F).uvB(0.8F, 0.6F).scrollB(0F, 0.04F).heat(1.25F).bloom(0.5F))
+            .fin(new FxSerpent.Fin(ridge).height(radius * 1.25F).range(0F, 0.95F).rake(0.4F).flutter(0.08F, 1.6F, 0.25F).tile(radius * 4F))
+            .fin(new FxSerpent.Fin(flames).height(radius * 1.7F).range(0F, 0.98F).rake(1.2F).flutter(0.35F, 2.2F, 0.45F).heat(0.95F, 0.5F).fray(1F))
+            .head(head, burning(head.skin(ramp)))
+            .swim(radius * 1.1F, length * 0.45F, 0.16F);
+    }
 }

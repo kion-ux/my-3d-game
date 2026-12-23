@@ -18,6 +18,10 @@ public final class DevCamera {
 
     private DevCamera() {}
 
+    public static boolean active() {
+        return mode != Mode.OFF;
+    }
+
     public static void off() {
         mode = Mode.OFF;
     }

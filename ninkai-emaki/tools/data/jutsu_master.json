@@ -1,0 +1,3728 @@
+[
+ {
+  "id": "katon/hibana",
+  "school": "katon",
+  "name": "hibana",
+  "ja": "火花散らし",
+  "yomi": "ひばなちらし",
+  "en": "Scattering Sparks",
+  "rank": "E",
+  "type": "INSTANT",
+  "chakra": 8,
+  "cooldown": 16,
+  "pose": "cast_palm",
+  "ai": [
+   0,
+   7
+  ],
+  "desc": "指先から火花を散弾のように弾き飛ばす、火遁の基本。",
+  "brief": "前方45度へ火花12発を扇状に散らす短射程術。火花は放物線で跳ね、当たると小爆ぜ＋着火2秒。線香花火のように枝分かれする橙の火花、着地点に小さな焦げ跡。連打できる軽快さ。",
+  "signs": [
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/hitsubame",
+  "school": "katon",
+  "name": "hitsubame",
+  "ja": "火燕",
+  "yomi": "ひつばめ",
+  "en": "Fire Swallows",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 16,
+  "cooldown": 40,
+  "pose": "cast_breath",
+  "ai": [
+   5,
+   20
+  ],
+  "desc": "炎の燕を放つ。燕は弧を描いて敵を追う。",
+  "brief": "口元から燕形の炎5羽を時間差で放ち、大きく散開→敵へ急旋回して追尾。翼をはばたく燕シルエットの炎（芯は白黄、縁は朱）＋燕尾の二股リボン軌跡。命中で羽根状の火の粉が散る。",
+  "signs": [
+   "I",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/guren_ohdama",
+  "school": "katon",
+  "name": "guren_ohdama",
+  "ja": "紅蓮大玉",
+  "yomi": "ぐれんおおだま",
+  "en": "Crimson Great Orb",
+  "rank": "C",
+  "type": "CHARGE",
+  "charge": 40,
+  "chakra": 30,
+  "cooldown": 80,
+  "pose": "cast_breath_big",
+  "ai": [
+   6,
+   24
+  ],
+  "desc": "胸いっぱいに練った気を巨大な火球に変えて吐き出す。溜めるほど大きい。",
+  "brief": "溜め中は口元に渦を巻いて火が集まり、離すと直径2〜6ブロックの火球が転がるように前進。表面は対流する溶けた炎（スクロールする2層ノイズ＋黒煙の筋）、進路の地面を焦がし、着弾で火柱と衝撃波、周囲に延焼（復元あり）。一人称では両手の輪の向こうに火球が膨らむ。",
+  "signs": [
+   "NE",
+   "U",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/kaijinbaku",
+  "school": "katon",
+  "name": "kaijinbaku",
+  "ja": "灰燼爆",
+  "yomi": "かいじんばく",
+  "en": "Cinder Detonation",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 120,
+  "pose": "cast_breath",
+  "ai": [
+   3,
+   14
+  ],
+  "desc": "熱い灰の雲を吐いて敵を包む。左クリックで着火し、雲ごと爆ぜさせる。",
+  "brief": "前方へ低く広がる灰色の火山灰雲（視界阻害＋鈍足）を吐く。追撃受付6秒：左クリックで歯を鳴らして火花→雲の内部を赤い光が走り、連鎖爆発で橙の炎塊に。雲の中では微小な赤い粒が明滅。",
+  "signs": [
+   "USHI",
+   "INU",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/shakunetsu_ibuki",
+  "school": "katon",
+  "name": "shakunetsu_ibuki",
+  "ja": "灼熱の息吹",
+  "yomi": "しゃくねつのいぶき",
+  "en": "Scorching Breath",
+  "rank": "C",
+  "type": "CHANNEL",
+  "channel": 80,
+  "upkeep": 18,
+  "chakra": 12,
+  "cooldown": 100,
+  "pose": "cast_breath_big",
+  "ai": [
+   0,
+   9
+  ],
+  "desc": "炎を吐き続ける。押している間、扇状に焼き払う。",
+  "brief": "口元から長さ9の火炎放射。根元は細い青白、先端へ橙→赤→黒煙に変わる連続フリップブック＋陽炎の歪み。地面をなめる炎は左右に割れ、壁に当たると広がる。照準に少し遅れて追従する慣性。",
+  "signs": [
+   "MI",
+   "TATSU",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/enja_baku",
+  "school": "katon",
+  "name": "enja_baku",
+  "ja": "炎蛇縛",
+  "yomi": "えんじゃばく",
+  "en": "Fire Serpent Bind",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 140,
+  "pose": "cast_ground_one",
+  "ai": [
+   4,
+   18
+  ],
+  "desc": "炎の蛇が地を這って敵に迫り、巻きついて締め上げる。",
+  "brief": "地面を蛇行する炎の大蛇（頭部モデル＋うろこ状の帯メッシュ）が最寄りの敵へ。到達すると螺旋に巻きつき3秒拘束＋継続炎上、最後に締め上げて破裂。通った地面に蛇行する焦げ跡デカール。",
+  "signs": [
+   "USHI",
+   "TORI",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/shiranui",
+  "school": "katon",
+  "name": "shiranui",
+  "ja": "不知火",
+  "yomi": "しらぬい",
+  "en": "Phantom Foxfire Row",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 160,
+  "pose": "cast_raise",
+  "ai": [
+   5,
+   22
+  ],
+  "desc": "海上に連なる怪火のごとく、火柱が一直線に立ち上る。",
+  "brief": "前方へ直線10本の火柱が拍子木のリズム（3tick間隔）で次々噴き上がる。青い種火→橙の柱→渦巻く火の粉の三段。足元に円い焼き印デカールが先行して灯るので避けられる。打ち上げ効果。",
+  "signs": [
+   "MI",
+   "HITSUJI",
+   "INU",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/enryu_houkou",
+  "school": "katon",
+  "name": "enryu_houkou",
+  "ja": "炎龍咆哮",
+  "yomi": "えんりゅうほうこう",
+  "en": "Roar of the Flame Dragons",
+  "rank": "A",
+  "type": "CHANNEL",
+  "channel": 60,
+  "upkeep": 25,
+  "chakra": 40,
+  "cooldown": 300,
+  "pose": "cast_breath_big",
+  "ai": [
+   8,
+   28
+  ],
+  "desc": "龍の頭をかたどった業火を次々と撃ち出す。",
+  "brief": "角と髭のある炎の龍頭を0.4秒おきに連射（最大7頭）。左右へ弧を描いて収束し、着弾で龍が噛みつくように顎を閉じて爆発。龍頭は専用モデル＋発光目＋たてがみ状の炎の尾。最後の1頭は倍の大きさ。",
+  "signs": [
+   "TORI",
+   "U",
+   "UMA",
+   "U",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/suzaku",
+  "school": "katon",
+  "name": "suzaku",
+  "ja": "朱雀天翔",
+  "yomi": "すざくてんしょう",
+  "en": "Ascent of the Vermilion Bird",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 55,
+  "cooldown": 400,
+  "pose": "cast_sky",
+  "ai": [
+   6,
+   26
+  ],
+  "desc": "炎の神鳥が天へ舞い上がり、敵を目がけて急降下する。",
+  "brief": "術者の背から翼長8の朱雀が羽化するように現れ、らせん上昇→照準地点へ急降下→着弾点で翼を広げた十字の火柱。羽根一枚ずつが燃え落ちる尾羽リボン5本。術者は燃え残りの羽で3秒再生。",
+  "signs": [
+   "USHI",
+   "TORI",
+   "UMA",
+   "HITSUJI",
+   "TORA"
+  ]
+ },
+ {
+  "id": "katon/insei_otoshi",
+  "school": "katon",
+  "name": "insei_otoshi",
+  "ja": "隕星落とし",
+  "yomi": "いんせいおとし",
+  "en": "Fall of the Burning Stars",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 90,
+  "cooldown": 900,
+  "pose": "cast_sky",
+  "ai": [
+   10,
+   40
+  ],
+  "desc": "天を裂き、燃える星々を呼び落とす火遁の極み。",
+  "brief": "空が夕焼け色に染まり（画面の色調変化）、雲を割って大小12個の隕石が降る。落下点に収縮する影と警告の輪、尾は火と黒煙の二重リボン。最後に特大の一星が落ち、地形破壊（復元）＋焦土＋衝撃波で画面が大きく揺れる。",
+  "signs": [
+   "GASSHO",
+   "SARU",
+   "UMA",
+   "HITSUJI",
+   "TATSU",
+   "I",
+   "TORA"
+  ]
+ },
+ {
+  "id": "futon/kuudan",
+  "school": "futon",
+  "name": "kuudan",
+  "ja": "空弾",
+  "yomi": "くうだん",
+  "en": "Air Bullet",
+  "rank": "E",
+  "type": "INSTANT",
+  "chakra": 7,
+  "cooldown": 12,
+  "pose": "cast_palm",
+  "ai": [
+   0,
+   16
+  ],
+  "desc": "掌で圧した空気を撃ち出す。",
+  "brief": "ほぼ見えない空気の塊（屈折の歪み＋薄い白輪3つ）が高速直進。命中で押し飛ばし、着弾に草や砂の円形の吹き払い。軽く速く、体勢を崩す用途。",
+  "signs": [
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/kamaitachi",
+  "school": "futon",
+  "name": "kamaitachi",
+  "ja": "鎌鼬",
+  "yomi": "かまいたち",
+  "en": "Sickle Wind",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 15,
+  "cooldown": 36,
+  "pose": "cast_sweep",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "三日月の風刃を三つ放つ。",
+  "brief": "腕の一振りごとに三日月形の風刃が3枚、角度違いで飛ぶ（縦・斜め・横）。刃は薄い翡翠色の芯＋白い縁＋背後の空気の筋。草花や蜘蛛の巣、葉を刈り取る。貫通あり。",
+  "signs": [
+   "TATSU",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/kazenori",
+  "school": "futon",
+  "name": "kazenori",
+  "ja": "風乗り",
+  "yomi": "かぜのり",
+  "en": "Wind Rider",
+  "rank": "D",
+  "type": "TOGGLE",
+  "upkeep": 8,
+  "chakra": 10,
+  "cooldown": 60,
+  "pose": "cast_raise",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "上昇気流に乗って舞い上がり、滑空する。",
+  "brief": "発動で足元に渦が立ち高く跳躍、以後オンの間は落下が緩やかになり向いた方へ滑空。着地か再使用で解除。足元と両腕に流線リボン、下降時に地面へ円形の風紋。",
+  "signs": [
+   "HITSUJI",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/senpuujin",
+  "school": "futon",
+  "name": "senpuujin",
+  "ja": "旋風陣",
+  "yomi": "せんぷうじん",
+  "en": "Whirlwind Array",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 120,
+  "pose": "cast_spin",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "旋風を前へ走らせ、触れたものを巻き上げる。",
+  "brief": "高さ6の竜巻が照準方向へゆっくり進み、敵・落ち物・落ち葉を巻き上げて回す。漏斗メッシュ2層（逆回転）＋巻き込んだブロック片が周回。消える時に外へ弾ける。",
+  "signs": [
+   "MI",
+   "NE",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/daitoppuu",
+  "school": "futon",
+  "name": "daitoppuu",
+  "ja": "大突風",
+  "yomi": "だいとっぷう",
+  "en": "Great Gale",
+  "rank": "C",
+  "type": "CHANNEL",
+  "channel": 50,
+  "upkeep": 20,
+  "chakra": 16,
+  "cooldown": 130,
+  "pose": "cast_breath_big",
+  "ai": [
+   0,
+   14
+  ],
+  "desc": "息とともに暴風を吹きつけ、すべてを吹き飛ばす。",
+  "brief": "前方の円錐へ暴風。白い筆の払いのような風の帯が何本も走り、草木がなびく方向へ粒子、軽いブロック（葉・カーペット・提灯・屋台の布）は吹き飛ぶ（復元）。炎に当てると燃え広がる連携。敵は後退し続け、壁に当たると追加ダメージ。",
+  "signs": [
+   "SARU",
+   "TORA",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/ohougi",
+  "school": "futon",
+  "name": "ohougi",
+  "ja": "大扇・三日月紋",
+  "yomi": "おおおうぎ・みかづきもん",
+  "en": "Great War Fan",
+  "rank": "B",
+  "type": "MODE",
+  "upkeep": 3,
+  "chakra": 35,
+  "cooldown": 200,
+  "pose": "cast_scroll",
+  "ai": [
+   2,
+   14
+  ],
+  "desc": "巻物から身の丈ほどの大扇を口寄せし、振るうたび風を操る。",
+  "brief": "術装モード。巻物を広げる→刀印→煙とともに巨大な扇が出現（専用3Dモデル：黒漆の骨、朱の地紙に金箔の波、白い月紋が最大3つ）。スロット1「薙風」=横一閃の風刃、2「裂嵐」=前方の切り刻む竜巻、3「颪（おろし）」=扇を全開にして天から叩きつける爆風で地形も削る。選ぶ段階で扇の開き具合が1/3→全開に変わる。",
+  "signs": [
+   "HITSUJI",
+   "MI",
+   "USHI",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/hanafubuki",
+  "school": "futon",
+  "name": "hanafubuki",
+  "ja": "花吹雪",
+  "yomi": "はなふぶき",
+  "en": "Petal Storm",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 27,
+  "cooldown": 140,
+  "pose": "cast_spin",
+  "ai": [
+   0,
+   12
+  ],
+  "desc": "刃のような花びらが渦を巻き、姿を隠しながら切り裂く。",
+  "brief": "術者を中心に桜の花びら数百枚が渦巻き（2秒は身を隠す）、その後照準方向へ奔流となって飛ぶ。花びらは1枚ずつ回転する小片、風の筋は淡い桃と白。命中で花びらが弾ける。",
+  "signs": [
+   "HITSUJI",
+   "UMA",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/shinkuuken",
+  "school": "futon",
+  "name": "shinkuuken",
+  "ja": "真空圏",
+  "yomi": "しんくうけん",
+  "en": "Vacuum Sphere",
+  "rank": "A",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 48,
+  "cooldown": 260,
+  "pose": "cast_embrace",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "一点の空気を抜き、吸い寄せてから一気に弾けさせる。",
+  "brief": "照準点に黒みを帯びた屈折球が生まれ、周囲の空気・敵・粒子を1.5秒吸い込む（内向きの速度線、音が遠のく）→完全な無音→白い球状衝撃波で爆散。中心ほど大ダメージ。",
+  "signs": [
+   "USHI",
+   "UMA",
+   "I",
+   "NE",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/rasen_kazaguruma",
+  "school": "futon",
+  "name": "rasen_kazaguruma",
+  "ja": "螺旋風車",
+  "yomi": "らせんかざぐるま",
+  "en": "Spiral Pinwheel",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 50,
+  "chakra": 85,
+  "cooldown": 700,
+  "pose": "cast_orb_raise",
+  "ai": [
+   10,
+   36
+  ],
+  "desc": "掌に風車を編み上げ、投げ放つ。触れた場所に斬撃の世界が開く。",
+  "brief": "頭上に掲げた掌に水色の玉→四枚の巨大な風車の羽（和風の風車＝かざぐるまの反った羽根形）が伸び高速回転、甲高い唸り。投げると緩く弧を描き、着弾で半径9の半透明の球が開き、内部で無数の細い斬撃線が走る（3秒）→収縮→大爆発と破壊（復元）。球の輪郭はフレネル発光。",
+  "signs": [
+   "GASSHO",
+   "TATSU",
+   "NE",
+   "TORA",
+   "UMA",
+   "TORA",
+   "TORI"
+  ]
+ },
+ {
+  "id": "futon/tenshou_tatsumaki",
+  "school": "futon",
+  "name": "tenshou_tatsumaki",
+  "ja": "天昇大竜巻",
+  "yomi": "てんしょうおおたつまき",
+  "en": "Heaven-Rising Tempest",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 90,
+  "cooldown": 900,
+  "pose": "cast_sky",
+  "ai": [
+   8,
+   40
+  ],
+  "desc": "雲を引き降ろし、天と地をつなぐ大竜巻を起こす。",
+  "brief": "高さ40の巨大竜巻が照準地点に立ち10秒居座る。雲が渦を巻いて降りてくる、根元で地面のブロック片・草・屋根瓦が舞い、稲光が内部で明滅。敵を螺旋で巻き上げ、最後に上空から放り出す。",
+  "signs": [
+   "GASSHO",
+   "SARU",
+   "I",
+   "TORA",
+   "INU",
+   "TATSU",
+   "TORI"
+  ]
+ },
+ {
+  "id": "raiton/seiden",
+  "school": "raiton",
+  "name": "seiden",
+  "ja": "静電",
+  "yomi": "せいでん",
+  "en": "Static Touch",
+  "rank": "E",
+  "type": "INSTANT",
+  "chakra": 7,
+  "cooldown": 14,
+  "pose": "cast_palm",
+  "ai": [
+   0,
+   5
+  ],
+  "desc": "指先の火花で痺れさせる。",
+  "brief": "近距離5ブロックの最寄りの敵へ細い放電1本。小さなジグザグの稲妻＋接触点の青白い火花。0.5秒の痺れ。水に濡れた相手には倍。",
+  "signs": [
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/raishin",
+  "school": "raiton",
+  "name": "raishin",
+  "ja": "雷針",
+  "yomi": "らいしん",
+  "en": "Lightning Needles",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 15,
+  "cooldown": 36,
+  "pose": "cast_throw_side",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "雷を針のように尖らせ、三本ずつ投げ打つ。",
+  "brief": "指の間に光の針を挟み、3本×2投。針は紫白の細い線＋残像、刺さった場所に2秒残って放電。鈍足と麻痺の蓄積。",
+  "signs": [
+   "TORA",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/raiyari",
+  "school": "raiton",
+  "name": "raiyari",
+  "ja": "雷槍",
+  "yomi": "らいそう",
+  "en": "Thunder Lance",
+  "rank": "C",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 28,
+  "cooldown": 80,
+  "pose": "cast_throw",
+  "ai": [
+   6,
+   30
+  ],
+  "desc": "雷を槍に練り上げて投じる。貫いた先でさらに走る。",
+  "brief": "溜めると掌に長さ2.5の稲妻の槍が伸びる。投擲は超高速・貫通、軌跡に3tick残る太い電光。刺さった地点から地面を這う枝状の放電が半径4。",
+  "signs": [
+   "I",
+   "UMA",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/rensarai",
+  "school": "raiton",
+  "name": "rensarai",
+  "ja": "連鎖雷",
+  "yomi": "れんさらい",
+  "en": "Chain Lightning",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 90,
+  "pose": "cast_point",
+  "ai": [
+   3,
+   16
+  ],
+  "desc": "敵から敵へと跳ね移る雷。",
+  "brief": "最初の標的から最大6体へ0.15秒間隔で跳躍。跳ぶたび少し細くなる枝付き稲妻、各標的に放射状の閃光。濡れた相手には減衰しない。",
+  "signs": [
+   "TORA",
+   "UMA",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/denkou",
+  "school": "raiton",
+  "name": "denkou",
+  "ja": "電光石火",
+  "yomi": "でんこうせっか",
+  "en": "Flash Step Lightning",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 24,
+  "cooldown": 80,
+  "pose": "cast_dash_claw",
+  "ai": [
+   3,
+   14
+  ],
+  "desc": "稲妻と化して敵の間を縫い、すれ違いざまに斬る。",
+  "brief": "術者が光の線になり、照準付近の敵最大4体をジグザグに通過（各0.1秒）。通り道に折れ線の稲妻残光と術者の残像、最後に背後へ着地してワンテンポ遅れて全員に放電ダメージ。",
+  "signs": [
+   "NE",
+   "TORA",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/raisou",
+  "school": "raiton",
+  "name": "raisou",
+  "ja": "雷爪",
+  "yomi": "らいそう・つめ",
+  "en": "Thunder Talon",
+  "rank": "B",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 38,
+  "cooldown": 140,
+  "pose": "cast_dash_claw",
+  "ai": [
+   3,
+   16
+  ],
+  "desc": "片手に雷を握り込み、地を裂きながら突き抜ける。",
+  "brief": "溜め中、下げた片手に爪状の雷5本が伸び、地面を引っかいて火花と溝の焦げ跡。離すと直線突進（溜めで6〜16m）、命中の瞬間に0.1秒のヒットストップ＋白黒の衝撃フレーム→背後へ突き抜ける紫電。鳥の声ではなく、低い唸りと金属的な高音の二重音。",
+  "signs": [
+   "TORA",
+   "MI",
+   "NE",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/raijuu",
+  "school": "raiton",
+  "name": "raijuu",
+  "ja": "雷獣召来",
+  "yomi": "らいじゅうしょうらい",
+  "en": "Thunder Beast",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 200,
+  "pose": "cast_ground",
+  "ai": [
+   5,
+   26
+  ],
+  "desc": "雷の獣を地に走らせる。",
+  "brief": "掌を地につけると、雷でできた六本足の獣（伝承の雷獣：イタチ＋狼、棘のたてがみ）が走り出し敵を追跡、飛びかかって爆ぜる。地面に走る枝状の電光、足跡が光る。最大5秒。",
+  "signs": [
+   "U",
+   "HITSUJI",
+   "TORA",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/raigai",
+  "school": "raiton",
+  "name": "raigai",
+  "ja": "雷鎧",
+  "yomi": "らいがい",
+  "en": "Lightning Armor",
+  "rank": "B",
+  "type": "TOGGLE",
+  "upkeep": 14,
+  "chakra": 30,
+  "cooldown": 120,
+  "pose": "cast_aura",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "雷を身にまとい、神速を得る。触れた者は感電する。",
+  "brief": "オンの間、移動・攻撃速度上昇、近接に雷追撃、殴ってきた敵を痺れさせる。身体の輪郭に青白い炎状オーラ＋不規則に走る小さな稲妻、髪や布が逆立つ風、足跡の放電。",
+  "signs": [
+   "NE",
+   "I",
+   "SARU",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/rairyuu",
+  "school": "raiton",
+  "name": "rairyuu",
+  "ja": "放電流",
+  "yomi": "ほうでんりゅう",
+  "en": "Discharge Current",
+  "rank": "A",
+  "type": "CHANNEL",
+  "channel": 70,
+  "upkeep": 26,
+  "chakra": 34,
+  "cooldown": 260,
+  "pose": "cast_ground",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "全身から雷を放ち、地と水を伝わせる。",
+  "brief": "自分を中心に半径8へ枝分かれする電流が地面を這い続ける。<b>水面や水浸しの場所があると、その全域へ一気に伝わる</b>（水遁との連携の要）。水面は青白く光り、無数の細い稲妻が走る。刀を持っていれば刀身から放つ。",
+  "signs": [
+   "MI",
+   "NE",
+   "TORA",
+   "TATSU",
+   "USHI"
+  ]
+ },
+ {
+  "id": "raiton/tenrai_kannari",
+  "school": "raiton",
+  "name": "tenrai_kannari",
+  "ja": "天雷・神鳴",
+  "yomi": "てんらい・かんなり",
+  "en": "Heaven's Thunder",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 60,
+  "chakra": 95,
+  "cooldown": 1000,
+  "pose": "cast_sky_receive",
+  "ai": [
+   8,
+   40
+  ],
+  "desc": "両の掌に天の雷を受け、地へ叩き落とす。",
+  "brief": "空が暗くなり雷鳴、掲げた両掌に雲から幾筋もの雷が落ちて集束（一人称で両掌を上に向ける所作）→振り下ろすと雲間から巨大な雷の獣（鵺＝虎の四肢・蛇の尾・猿の顔）が光の速さで降り、照準地点を白く塗りつぶす。半径8、残留電撃、水浸しの場所なら全域へ感電。直後に遅れて轟音。",
+  "signs": [
+   "GASSHO",
+   "INU",
+   "U",
+   "INU",
+   "HITSUJI",
+   "NE",
+   "USHI"
+  ]
+ },
+ {
+  "id": "doton/ishitsubute",
+  "school": "doton",
+  "name": "ishitsubute",
+  "ja": "石礫",
+  "yomi": "いしつぶて",
+  "en": "Stone Pellets",
+  "rank": "E",
+  "type": "INSTANT",
+  "chakra": 7,
+  "cooldown": 14,
+  "pose": "cast_palm",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "足元の石を浮かせ、弾いて飛ばす。",
+  "brief": "足元から小石6個が浮き、順に射出。<b>足元のブロックの見た目の石</b>になる（砂なら砂岩、雪なら氷塊）。転がって消える。",
+  "signs": [
+   "I"
+  ]
+ },
+ {
+  "id": "doton/tsuchikabe",
+  "school": "doton",
+  "name": "tsuchikabe",
+  "ja": "土壁",
+  "yomi": "つちかべ",
+  "en": "Earthen Wall",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 18,
+  "cooldown": 100,
+  "pose": "cast_ground",
+  "ai": [
+   2,
+   12
+  ],
+  "desc": "大地を立ち上げて盾とする。",
+  "brief": "前方に幅7×高さ4の壁が地面からせり上がる（一時ブロック・12秒で崩れて復元）。表面は鬼瓦の顔が彫られた専用ブロック。せり上がりに合わせて土煙と亀裂、上の敵は打ち上げられる。",
+  "signs": [
+   "SARU",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/ganken",
+  "school": "doton",
+  "name": "ganken",
+  "ja": "岩拳",
+  "yomi": "がんけん",
+  "en": "Stone Fist",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 17,
+  "cooldown": 44,
+  "pose": "cast_fist",
+  "ai": [
+   0,
+   6
+  ],
+  "desc": "岩の拳を打ち込む。",
+  "brief": "腕に合わせて地面から巨大な岩の拳（専用モデル、指の節や亀裂まで造形）が斜めに突き出て殴る。命中で岩片が砕け散り、大きく吹き飛ばす。",
+  "signs": [
+   "TATSU",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/iwayari",
+  "school": "doton",
+  "name": "iwayari",
+  "ja": "岩槍",
+  "yomi": "いわやり",
+  "en": "Stone Lances",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 100,
+  "pose": "cast_ground",
+  "ai": [
+   3,
+   16
+  ],
+  "desc": "敵の足元から岩の槍を突き上げる。",
+  "brief": "術者から敵へ向かって大小の岩槍が波のように次々と突き出す（円錐状の扇）。槍は現地ブロックのテクスチャで作る鋭い角柱、4秒後に砕けて粉塵に。打ち上げ＋出血。",
+  "signs": [
+   "TATSU",
+   "INU",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/moguri",
+  "school": "doton",
+  "name": "moguri",
+  "ja": "土竜潜り",
+  "yomi": "もぐらくぐり",
+  "en": "Mole Descent",
+  "rank": "C",
+  "type": "CHANNEL",
+  "channel": 80,
+  "upkeep": 10,
+  "chakra": 20,
+  "cooldown": 120,
+  "pose": "cast_dive",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "地中へ潜って進み、不意に飛び出す。",
+  "brief": "地面に飛び込み、地中を高速移動（外からは盛り上がる土の筋だけが見える、本人の視点は低く土の縁取り）。離すと真上へ飛び出し、岩片とともに昇り拳。地中では攻撃を受けない。",
+  "signs": [
+   "USHI",
+   "HITSUJI",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/doronuma",
+  "school": "doton",
+  "name": "doronuma",
+  "ja": "泥沼",
+  "yomi": "どろぬま",
+  "en": "Mire",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 160,
+  "pose": "cast_ground_one",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "地面を底なしの泥に変える。",
+  "brief": "半径5の地面が泥の渦に変わり（ゆっくり沈む表面＋泡＋波紋）、敵は徐々に沈んで動けなくなる。8秒。火で焼くと固まり、完全拘束に変わる連携。",
+  "signs": [
+   "U",
+   "TORA",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/iwayoroi",
+  "school": "doton",
+  "name": "iwayoroi",
+  "ja": "岩鎧",
+  "yomi": "いわよろい",
+  "en": "Rock Armor",
+  "rank": "C",
+  "type": "TOGGLE",
+  "upkeep": 8,
+  "chakra": 22,
+  "cooldown": 80,
+  "pose": "cast_aura",
+  "ai": [
+   0,
+   6
+  ],
+  "desc": "岩を鎧として身にまとう。",
+  "brief": "オンの間、身体の各部位に岩の装甲板が地面から飛んできて組み上がる（部位ごとの専用モデル）。被ダメージ大幅減・押されない・足は少し遅い・着地で震動。被弾で岩片がこぼれる。",
+  "signs": [
+   "INU",
+   "MI",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/jiware",
+  "school": "doton",
+  "name": "jiware",
+  "ja": "地割れ",
+  "yomi": "じわれ",
+  "en": "Earth Rift",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 42,
+  "cooldown": 220,
+  "pose": "cast_ground",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "大地を裂き、敵を呑んで閉じる。",
+  "brief": "前方へ長さ16の亀裂が走り、幅3・深さ4まで開く（一時的に掘り下げ、復元）。割れ目の縁の土がめくれ上がり、底は暗く赤い。2秒後に轟音とともに閉じ、挟まれた敵へ大ダメージ＋吐き出し。",
+  "signs": [
+   "TORI",
+   "UMA",
+   "NE",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/fugangun",
+  "school": "doton",
+  "name": "fugangun",
+  "ja": "浮岩群",
+  "yomi": "ふがんぐん",
+  "en": "Orbiting Boulders",
+  "rank": "B",
+  "type": "MODE",
+  "upkeep": 3,
+  "chakra": 36,
+  "cooldown": 180,
+  "pose": "cast_raise",
+  "ai": [
+   4,
+   22
+  ],
+  "desc": "岩塊を浮かせてまとい、意のままに撃つ。",
+  "brief": "術装モード（弾数6）。足元の地面をえぐって大岩6つが浮かび術者の周りを公転。左クリックで1つずつ射出、右クリックで前面に集めて盾、Fで全弾発射。岩は現地ブロックの塊。",
+  "signs": [
+   "USHI",
+   "MI",
+   "U",
+   "I"
+  ]
+ },
+ {
+  "id": "doton/yamakuzushi",
+  "school": "doton",
+  "name": "yamakuzushi",
+  "ja": "山崩し",
+  "yomi": "やまくずし",
+  "en": "Mountain Breaker",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 50,
+  "chakra": 88,
+  "cooldown": 900,
+  "pose": "cast_lift",
+  "ai": [
+   8,
+   36
+  ],
+  "desc": "山を持ち上げ、叩き落とす。",
+  "brief": "照準の空に巨大な岩山（直径12、松の木や鳥居まで乗った小さな山のモデル）が影を落としながら出現し、ゆっくり加速して落下。影の輪が先に広がる。着地で大地がうねる波紋、地形破壊（復元）、山は砕けて岩が転がる。",
+  "signs": [
+   "GASSHO",
+   "HITSUJI",
+   "INU",
+   "U",
+   "HITSUJI",
+   "TORI",
+   "I"
+  ]
+ },
+ {
+  "id": "suiton/suidan",
+  "school": "suiton",
+  "name": "suidan",
+  "ja": "水弾",
+  "yomi": "すいだん",
+  "en": "Water Bullet",
+  "rank": "E",
+  "type": "INSTANT",
+  "chakra": 7,
+  "cooldown": 12,
+  "pose": "cast_breath",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "口から水の弾を撃つ。",
+  "brief": "拳大の水球を連射可能。飛行中に揺れて形が変わる水玉（屈折＋白いハイライト）、着弾で王冠状のしぶきと濡れ跡。相手を「濡れ」にする。",
+  "signs": [
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/suijin",
+  "school": "suiton",
+  "name": "suijin",
+  "ja": "水刃",
+  "yomi": "すいじん",
+  "en": "Water Edge",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 16,
+  "cooldown": 40,
+  "pose": "cast_sweep",
+  "ai": [
+   3,
+   20
+  ],
+  "desc": "極限まで圧した水の線で断つ。",
+  "brief": "指先から細い水流を出し、振った軌跡の面を切断。細い高圧の線＋飛沫、通った壁に濡れた切り筋デカール。貫通する。",
+  "signs": [
+   "HITSUJI",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/kirigakushi",
+  "school": "suiton",
+  "name": "kirigakushi",
+  "ja": "霧隠し",
+  "yomi": "きりがくし",
+  "en": "Veil of Mist",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 20,
+  "cooldown": 200,
+  "pose": "cast_seal_hold",
+  "ai": [
+   0,
+   16
+  ],
+  "desc": "濃い霧であたりを包み、姿を隠す。",
+  "brief": "半径14に10秒の濃霧。敵は標的を見失い、術者は半透明化。層になって流れる霧の帯、遠景が水墨画のように淡くなる。術者本人には敵の輪郭がほのかに見える。",
+  "signs": [
+   "TORA",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/naminori",
+  "school": "suiton",
+  "name": "naminori",
+  "ja": "波乗り",
+  "yomi": "なみのり",
+  "en": "Wave Rider",
+  "rank": "D",
+  "type": "TOGGLE",
+  "upkeep": 9,
+  "chakra": 12,
+  "cooldown": 60,
+  "pose": "cast_raise",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "足元に波を起こし、その上に乗って駆ける。",
+  "brief": "オンの間、足元に高さ1.5の波が生まれ滑るように高速移動（段差を越え、水上はさらに速い）。敵に当たると押し流す。波は盛り上がる水面メッシュ＋白い波頭＋後ろに引く航跡。",
+  "signs": [
+   "U",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/mizukagami",
+  "school": "suiton",
+  "name": "mizukagami",
+  "ja": "水鏡",
+  "yomi": "みずかがみ",
+  "en": "Water Mirror",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 160,
+  "pose": "cast_double_palm",
+  "ai": [
+   2,
+   14
+  ],
+  "desc": "水の鏡を立て、飛んでくるものを映し返す。",
+  "brief": "前方に直径4の円い水鏡（縁は波打ち、中心は静かな鏡面で背景が反転して映る屈折）。飛び道具や術の弾を跳ね返し、近接した敵の姿を映した水の分身が一撃だけ反撃して崩れる。6秒。",
+  "signs": [
+   "MI",
+   "HITSUJI",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/suiroushu",
+  "school": "suiton",
+  "name": "suiroushu",
+  "ja": "水牢珠",
+  "yomi": "すいろうじゅ",
+  "en": "Orb of Drowning",
+  "rank": "C",
+  "type": "CHANNEL",
+  "channel": 100,
+  "upkeep": 12,
+  "chakra": 24,
+  "cooldown": 180,
+  "pose": "cast_palm",
+  "ai": [
+   3,
+   14
+  ],
+  "desc": "水の珠に敵を閉じ込める。手をかざす間、逃れられない。",
+  "brief": "標的を直径3の水球に封じて浮かせる。保持中は溺水ダメージ＋拘束、水球の中で敵がゆっくり回り泡が昇る。術者の手から水の帯が球へつながる。離すと水が落ちて濡れ＋小さな波。",
+  "signs": [
+   "I",
+   "NE",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/uzushio",
+  "school": "suiton",
+  "name": "uzushio",
+  "ja": "渦潮",
+  "yomi": "うずしお",
+  "en": "Maelstrom",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 220,
+  "pose": "cast_ground",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "大地に渦潮を生み、敵を中心へ引きずり込む。",
+  "brief": "半径7の渦が地面に出現（漏斗状にへこんで見える回転水面メッシュ＋白い泡の筋）。中心へ引き寄せ続け、5秒後に水柱となって噴き上がり打ち上げる。落ち物も回る。",
+  "signs": [
+   "USHI",
+   "TORA",
+   "NE",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/suiryuu_shouten",
+  "school": "suiton",
+  "name": "suiryuu_shouten",
+  "ja": "水龍昇天",
+  "yomi": "すいりゅうしょうてん",
+  "en": "Ascending Water Dragon",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 54,
+  "cooldown": 340,
+  "pose": "cast_raise",
+  "ai": [
+   6,
+   28
+  ],
+  "desc": "水脈から龍を呼び起こし、天から敵を呑ませる。",
+  "brief": "地面から水柱→長さ18の龍が立ち上がる（頭部専用モデル＋鱗が流れる胴体スプライン＋ひれ、体内を泡が流れる半透明）。術者の周りを一周して昇り、照準へ急降下して呑み込む。周囲は水浸しになり、雷遁で感電する。",
+  "signs": [
+   "NE",
+   "HITSUJI",
+   "SARU",
+   "INU",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/daikaishou",
+  "school": "suiton",
+  "name": "daikaishou",
+  "ja": "大海嘯",
+  "yomi": "だいかいしょう",
+  "en": "Great Tidal Flood",
+  "rank": "A",
+  "type": "CHANNEL",
+  "channel": 60,
+  "upkeep": 28,
+  "chakra": 46,
+  "cooldown": 400,
+  "pose": "cast_breath_big",
+  "ai": [
+   4,
+   24
+  ],
+  "desc": "海を吐くがごとき奔流で、道も家も水に沈める。",
+  "brief": "口元から吐いた水が足元で膨れ上がり、<b>地形に沿って流れ広がる巨大な水面（奔流サージ）</b>となって前方20へ押し寄せる。白波の波頭、家屋の間を抜け、低い所にたまる。敵を押し流し、20秒間その一帯は深さ約1の「水浸し」になって残る。術者は水面を走れる。雷遁で全域感電。",
+  "signs": [
+   "UMA",
+   "NE",
+   "UMA",
+   "SARU",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "suiton/kaiou_gunko",
+  "school": "suiton",
+  "name": "kaiou_gunko",
+  "ja": "海皇・群鯱",
+  "yomi": "かいおう・ぐんこ",
+  "en": "Sovereign Sea: Orca Host",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 92,
+  "cooldown": 1000,
+  "pose": "cast_clap",
+  "ai": [
+   0,
+   30
+  ],
+  "desc": "あたり一面を海に変え、鯱の群れに狩らせる。",
+  "brief": "半径16を満たす水の丘が盛り上がり（外縁は崩れる大波）、術者は水柱の上に立つ。水でできた鯱6頭（専用モデル：白黒の模様が泡の濃淡で浮く）が泳ぎ回り、跳躍して敵に喰らいつく。12秒。終わりに海が中心へ引き、巨大な水柱。",
+  "signs": [
+   "GASSHO",
+   "U",
+   "HITSUJI",
+   "SARU",
+   "USHI",
+   "TORA",
+   "TATSU"
+  ]
+ },
+ {
+  "id": "kuchiyose/ninkarasu",
+  "school": "kuchiyose",
+  "name": "ninkarasu",
+  "ja": "忍鴉",
+  "yomi": "にんがらす",
+  "en": "Ninja Crows",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 300,
+  "pose": "cast_summon",
+  "ai": [
+   4,
+   24
+  ],
+  "desc": "鴉の群れを呼び、敵の目をくらませる。",
+  "brief": "煙とともに鴉12羽が飛び立ち、敵の頭上を旋回して代わるがわるついばむ（盲目付与）。黒い羽根が舞う。30秒で煙になって消える。Shift+発動で「鴉の目」=上空からの偵察視点。",
+  "signs": [
+   "I",
+   "UMA",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/hakurou",
+  "school": "kuchiyose",
+  "name": "hakurou",
+  "ja": "白狼",
+  "yomi": "はくろう",
+  "en": "White Wolf",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 400,
+  "pose": "cast_summon",
+  "ai": [
+   3,
+   20
+  ],
+  "desc": "忍具をまとった白狼を相棒として呼ぶ。",
+  "brief": "体高1.4の白狼（専用モデル：首に朱の布、背に小さな巻物、口に短刀）。匂いで隠れた敵を光らせ、短刀で斬り抜ける。ともに走るときは並走。2分。",
+  "signs": [
+   "I",
+   "TORA",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/hakuja",
+  "school": "kuchiyose",
+  "name": "hakuja",
+  "ja": "白蛇",
+  "yomi": "はくじゃ",
+  "en": "White Serpent",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 500,
+  "pose": "cast_summon",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "大白蛇が敵を締め上げ、毒の牙を立てる。",
+  "brief": "長さ12の白蛇（多関節・鱗の光沢・赤い目・注連縄の首飾り）。地をうねり、巻きつき→毒牙。術者が頭に乗って移動もできる。1分。",
+  "signs": [
+   "NE",
+   "MI",
+   "TATSU",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/ohgame",
+  "school": "kuchiyose",
+  "name": "ohgame",
+  "ja": "大亀",
+  "yomi": "おおがめ",
+  "en": "Fortress Tortoise",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 42,
+  "cooldown": 600,
+  "pose": "cast_summon",
+  "ai": [
+   2,
+   14
+  ],
+  "desc": "苔むした大亀が盾となり、甲羅で守る。",
+  "brief": "甲羅に小さな祠と松を背負った大亀（専用モデル）。敵の注意を引き、甲羅にこもって回転攻撃、近くの味方の被ダメージを肩代わり。甲羅に乗れる。1分。",
+  "signs": [
+   "TATSU",
+   "UMA",
+   "NE",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/bakedanuki",
+  "school": "kuchiyose",
+  "name": "bakedanuki",
+  "ja": "化け狸",
+  "yomi": "ばけだぬき",
+  "en": "Shape-Shifting Tanuki",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 38,
+  "cooldown": 500,
+  "pose": "cast_summon",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "腹鼓で敵を踊らせ、化けて惑わす狸の親分。",
+  "brief": "笠と徳利を持つ大狸（専用モデル）。腹鼓を打つたび音の輪が広がり敵の足が勝手に踊る（混乱）。葉っぱを頭に乗せて敵の姿に化け、同士討ちを誘う。愛嬌のあるアニメ重視。1分。",
+  "signs": [
+   "U",
+   "NE",
+   "TATSU",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/ohtaka",
+  "school": "kuchiyose",
+  "name": "ohtaka",
+  "ja": "大鷹",
+  "yomi": "おおたか",
+  "en": "Great Hawk",
+  "rank": "B",
+  "type": "MODE",
+  "upkeep": 2,
+  "chakra": 44,
+  "cooldown": 400,
+  "pose": "cast_summon",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "大鷹の背に乗り、空を翔ける。",
+  "brief": "騎乗モード。翼開長9の大鷹（専用モデル：羽根一枚ずつの層、風切羽の動き）。視線の方向へ飛び、スロット1=爪の急降下攻撃、2=羽の矢の斉射、3=急加速。降りると上空で待機。",
+  "signs": [
+   "NE",
+   "I",
+   "TORA",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/ohgama",
+  "school": "kuchiyose",
+  "name": "ohgama",
+  "ja": "大蝦蟇",
+  "yomi": "おおがま",
+  "en": "Giant Toad",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 60,
+  "cooldown": 700,
+  "pose": "cast_summon",
+  "ai": [
+   3,
+   22
+  ],
+  "desc": "脇差を差した大蝦蟇の親分を呼び出す。",
+  "brief": "高さ5の蝦蟇（専用モデル：いぼ、腹掛け、煙管、脇差、まぶた・喉袋の動き）。大跳躍の踏みつぶし、舌で捕獲、油を吐き火遁で引火させる連携。頭に乗れる。出現時の白煙と地響きは特大。90秒。",
+  "signs": [
+   "U",
+   "I",
+   "TATSU",
+   "TORI",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/ohmukade",
+  "school": "kuchiyose",
+  "name": "ohmukade",
+  "ja": "大百足",
+  "yomi": "おおむかで",
+  "en": "Giant Centipede",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 56,
+  "cooldown": 700,
+  "pose": "cast_summon",
+  "ai": [
+   4,
+   24
+  ],
+  "desc": "地を穿つ大百足が、敵を足元から襲う。",
+  "brief": "長さ16・節ごとに動く大百足（専用モデル：赤黒い甲殻、無数の脚の波打ち、毒顎）。地中に潜って飛び出し、身体で囲んで締める。土煙と穴デカール。1分。",
+  "signs": [
+   "U",
+   "I",
+   "TORI",
+   "INU",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/kimenshuu",
+  "school": "kuchiyose",
+  "name": "kimenshuu",
+  "ja": "鬼面衆",
+  "yomi": "きめんしゅう",
+  "en": "Demon-Masked Guard",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 58,
+  "cooldown": 800,
+  "pose": "cast_summon",
+  "ai": [
+   3,
+   22
+  ],
+  "desc": "赤・青・黄の鬼面の武者三人が馳せ参じる。",
+  "brief": "3体同時召喚（専用モデル：武者鎧＋鬼面、赤=大金棒/青=薙刀/黄=弓）。それぞれ役割が違い、息の合った連携技（打ち上げ→薙ぎ→射抜き）を出す。登場と退場は紙の人形（ひとがた）に戻る演出。1分。",
+  "signs": [
+   "UMA",
+   "TORI",
+   "HITSUJI",
+   "UMA",
+   "SARU"
+  ]
+ },
+ {
+  "id": "kuchiyose/tamamo",
+  "school": "kuchiyose",
+  "name": "tamamo",
+  "ja": "妖狐・玉藻",
+  "yomi": "ようこ・たまも",
+  "en": "Tamamo the Nine-Tailed Fox",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 110,
+  "cooldown": 1800,
+  "pose": "cast_summon",
+  "ai": [
+   4,
+   30
+  ],
+  "desc": "九つの尾を持つ伝説の妖狐が降り立つ。",
+  "brief": "体高6の白金の妖狐（専用モデル：九本の尾が独立して揺れる物理、隈取り、狐火、金の装身具）。尾ごとに違う攻撃（狐火弾・薙ぎ払い・突き・光線）、咆哮で敵を魅了。召喚は鳥居が地面から立ち並び、奥から歩み出る演出。40秒。",
+  "signs": [
+   "GASSHO",
+   "TORI",
+   "NE",
+   "U",
+   "UMA",
+   "NE",
+   "SARU"
+  ]
+ },
+ {
+  "id": "mokuton/tsurushibari",
+  "school": "mokuton",
+  "name": "tsurushibari",
+  "ja": "蔓縛り",
+  "yomi": "つるしばり",
+  "en": "Vine Snare",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 15,
+  "cooldown": 70,
+  "pose": "cast_ground_one",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "地面から蔓を伸ばし、敵を絡めとる。",
+  "brief": "標的の足元から葉の付いた蔓が5本巻き上がり、2.5秒拘束＋少しずつ体力吸収。蔓は節ごとに伸びる帯＋若葉、解けると枯れて落ち葉に。",
+  "signs": [
+   "HITSUJI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/shushi_bakudan",
+  "school": "mokuton",
+  "name": "shushi_bakudan",
+  "ja": "種子爆弾",
+  "yomi": "しゅしばくだん",
+  "en": "Seed Bomb",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 16,
+  "cooldown": 50,
+  "pose": "cast_throw",
+  "ai": [
+   4,
+   18
+  ],
+  "desc": "種を植えつけ、花を咲かせて爆ぜさせる。",
+  "brief": "放物線で種を3つ投げる。敵や地面に刺さり、芽→つぼみ→大輪の花へ1.5秒で育ち、花粉の衝撃波で爆発。花の色は毎回違う。",
+  "signs": [
+   "TORI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/jusou",
+  "school": "mokuton",
+  "name": "jusou",
+  "ja": "樹槍",
+  "yomi": "じゅそう",
+  "en": "Wooden Spears",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 27,
+  "cooldown": 100,
+  "pose": "cast_double_palm",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "掌から枝を伸ばし、槍として貫く。",
+  "brief": "両掌から太い枝が枝分かれしながら瞬時に伸び、扇状に7本刺し貫く。樹皮のテクスチャ、先端は鋭く、刺さった後に小枝と葉が芽吹いてから砕ける。",
+  "signs": [
+   "TATSU",
+   "TORI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/kodama",
+  "school": "mokuton",
+  "name": "kodama",
+  "ja": "木霊の癒し",
+  "yomi": "こだまのいやし",
+  "en": "Kodama Blessing",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 30,
+  "cooldown": 260,
+  "pose": "cast_clap",
+  "ai": [
+   0,
+   12
+  ],
+  "desc": "森の精・木霊を呼び、傷を癒す。",
+  "brief": "半径8に小さな木霊6体（専用モデル：白く丸い頭、首をかしげてカラカラ鳴る）が生え出て、周囲の味方を8秒間癒す。足元に若草と小花が咲く（一時的）。",
+  "signs": [
+   "SARU",
+   "TORI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/chikurinsou",
+  "school": "mokuton",
+  "name": "chikurinsou",
+  "ja": "竹林槍",
+  "yomi": "ちくりんそう",
+  "en": "Bamboo Thicket",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 120,
+  "pose": "cast_raise",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "一瞬で竹林を生やし、敵を突き上げる。",
+  "brief": "照準の半径4に竹が30本、節を伸ばしながら高さ6まで一斉に突き出る。打ち上げ＋出血。10秒残って足場や目隠しになり、最後は斜めに切れて崩れる。",
+  "signs": [
+   "U",
+   "TORI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/mokujin",
+  "school": "mokuton",
+  "name": "mokujin",
+  "ja": "木人",
+  "yomi": "もくじん",
+  "en": "Wooden Puppet Self",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 38,
+  "cooldown": 300,
+  "pose": "cast_seal_hold",
+  "ai": [
+   2,
+   16
+  ],
+  "desc": "自分そっくりの木の人形を生み出し、ともに戦わせる。",
+  "brief": "地面から生えた木が自分の姿（装備も木彫り調に再現）になり、殴る・盾になる。倒されると蔓を出して敵を縛る。体力は多め。45秒。",
+  "signs": [
+   "NE",
+   "SARU",
+   "NE",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/kafun_tobari",
+  "school": "mokuton",
+  "name": "kafun_tobari",
+  "ja": "花粉の帳",
+  "yomi": "かふんのとばり",
+  "en": "Pollen Shroud",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 36,
+  "cooldown": 260,
+  "pose": "cast_raise",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "巨大な花を咲かせ、眠りを誘う花粉で満たす。",
+  "brief": "照準に直径5の大輪（専用モデル：幾重の花弁が開く）が咲き、金色の花粉が半径8に漂う。敵は眠気→3秒で眠る。花粉は火で爆発する。",
+  "signs": [
+   "USHI",
+   "UMA",
+   "HITSUJI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/ouka_kekkai",
+  "school": "mokuton",
+  "name": "ouka_kekkai",
+  "ja": "桜花結界",
+  "yomi": "おうかけっかい",
+  "en": "Cherry Blossom Sanctum",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 44,
+  "cooldown": 400,
+  "pose": "cast_ground",
+  "ai": [
+   0,
+   14
+  ],
+  "desc": "桜の大樹が咲き、花の下にいる味方を守る。",
+  "brief": "高さ10の桜が一気に育つ（一時ブロック＋満開の花びらFX）。半径8の結界内で味方は再生＋被ダメージ減、敵には花びらの刃。15秒で一斉に散る演出が見せ場。",
+  "signs": [
+   "HITSUJI",
+   "NE",
+   "USHI",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/juryuu_aoarashi",
+  "school": "mokuton",
+  "name": "juryuu_aoarashi",
+  "ja": "樹龍・青嵐",
+  "yomi": "じゅりゅう・あおあらし",
+  "en": "Timber Dragon",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 56,
+  "cooldown": 360,
+  "pose": "cast_ground",
+  "ai": [
+   5,
+   26
+  ],
+  "desc": "大樹がねじれて龍となり、敵を締め上げて力を吸う。",
+  "brief": "木がより合わさった龍（頭部専用モデル＋樹皮の胴スプライン＋たてがみは青葉）が地面から伸び、敵に巻きついて4秒拘束＋チャクラ/体力吸収。最後に花が咲いて枯れる。",
+  "signs": [
+   "U",
+   "UMA",
+   "SARU",
+   "U",
+   "MI"
+  ]
+ },
+ {
+  "id": "mokuton/daijukai",
+  "school": "mokuton",
+  "name": "daijukai",
+  "ja": "大樹海",
+  "yomi": "だいじゅかい",
+  "en": "Boundless Forest",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 40,
+  "chakra": 96,
+  "cooldown": 1100,
+  "pose": "cast_clap",
+  "ai": [
+   4,
+   36
+  ],
+  "desc": "見渡す限りを森に変え、すべてを呑み込む。",
+  "brief": "術者を起点に幅30・奥行30へ、巨木・根・蔓が津波のようにうねり出る（根の帯メッシュ＋一時ブロックの巨木8本）。敵を持ち上げ、根で拘束し、締める。20秒残り、葉が光になって消え、地形は元に戻る。",
+  "signs": [
+   "GASSHO",
+   "TORA",
+   "TORI",
+   "USHI",
+   "NE",
+   "I",
+   "MI"
+  ]
+ },
+ {
+  "id": "taijutsu/renga",
+  "school": "taijutsu",
+  "name": "renga",
+  "ja": "連牙",
+  "yomi": "れんが",
+  "en": "Fang Rush",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 10,
+  "cooldown": 30,
+  "pose": "tai_renga",
+  "ai": [
+   0,
+   5
+  ],
+  "desc": "踏み込みながら拳と蹴りを五連打する。",
+  "brief": "前進しつつ左拳→右拳→肘→回し蹴り→掌底の5連（0.7秒）。各打に短い弧の打撃線と空気の輪、最後の掌底で相手が吹き飛び壁に当たると壁に円形のひび。ヒットストップと打撃音が命。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/shunpo",
+  "school": "taijutsu",
+  "name": "shunpo",
+  "ja": "瞬歩",
+  "yomi": "しゅんぽ",
+  "en": "Flicker Step",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 12,
+  "cooldown": 30,
+  "pose": "tai_shunpo",
+  "ai": [
+   4,
+   14
+  ],
+  "desc": "一瞬で敵の背後へ回り込む。",
+  "brief": "姿が残像と足元の砂煙を残して消え、標的の背後1.5に出現して手刀の構え。次の一撃に会心。標的なしなら向きへ8移動。残像は術者のポーズを写した半透明の複製が崩れて消える。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/senkaikyaku",
+  "school": "taijutsu",
+  "name": "senkaikyaku",
+  "ja": "旋回脚",
+  "yomi": "せんかいきゃく",
+  "en": "Whirling Heel",
+  "rank": "C",
+  "type": "CHANNEL",
+  "channel": 30,
+  "upkeep": 20,
+  "chakra": 14,
+  "cooldown": 80,
+  "pose": "tai_senkai",
+  "ai": [
+   0,
+   5
+  ],
+  "desc": "竜巻のように回転し、蹴り払い続ける。",
+  "brief": "押している間、片脚を伸ばして回転（最大1.5秒）。脚の軌跡に円弧のリボン、足元の落ち葉や砂が巻く。飛び道具を弾き、最後の一回転で大きく薙ぎ払う。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/shouryuukyaku",
+  "school": "taijutsu",
+  "name": "shouryuukyaku",
+  "ja": "昇竜脚",
+  "yomi": "しょうりゅうきゃく",
+  "en": "Rising Dragon Kick",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 18,
+  "cooldown": 70,
+  "pose": "tai_shouryuu",
+  "ai": [
+   0,
+   5
+  ],
+  "desc": "敵を蹴り上げ、空中で追い打ちをかける。",
+  "brief": "かがみ→真上へ蹴り上げ（敵と術者が高さ6へ）。追撃受付：左クリックで空中3連撃→かかと落とし。蹴り上げの軌跡に昇る龍の形をした気の帯、着地に亀裂デカール。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/goutai",
+  "school": "taijutsu",
+  "name": "goutai",
+  "ja": "剛体",
+  "yomi": "ごうたい",
+  "en": "Iron Body",
+  "rank": "C",
+  "type": "TOGGLE",
+  "upkeep": 6,
+  "chakra": 16,
+  "cooldown": 60,
+  "pose": "cast_aura",
+  "ai": [
+   0,
+   5
+  ],
+  "desc": "気を巡らせ、体を鋼のように硬くする。",
+  "brief": "オンの間、被ダメージ減・のけぞらない。攻撃を受けた瞬間に使うと「弾き」：金属音と火花で完全防御し相手を崩す。肌に黒鉄色の筋が走る見た目（体に沿うオーラ、磨いた鋼の反射）。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/tetsuzan",
+  "school": "taijutsu",
+  "name": "tetsuzan",
+  "ja": "鉄山",
+  "yomi": "てつざん",
+  "en": "Iron Mountain",
+  "rank": "B",
+  "type": "CHARGE",
+  "charge": 24,
+  "chakra": 30,
+  "cooldown": 110,
+  "pose": "tai_tetsuzan",
+  "ai": [
+   0,
+   6
+  ],
+  "desc": "背と肩に全身の重みを乗せ、ぶつける。",
+  "brief": "深く沈む溜め→肩からの体当たり。足元の地面が割れて石が跳ね、前方に衝撃波の円錐。敵は砲弾のように飛び、後ろのブロックを突き破る（復元）。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/hyakuretsushou",
+  "school": "taijutsu",
+  "name": "hyakuretsushou",
+  "ja": "百裂掌",
+  "yomi": "ひゃくれつしょう",
+  "en": "Hundred Palm Barrage",
+  "rank": "B",
+  "type": "CHANNEL",
+  "channel": 50,
+  "upkeep": 24,
+  "chakra": 20,
+  "cooldown": 140,
+  "pose": "tai_hyakuretsu",
+  "ai": [
+   0,
+   5
+  ],
+  "desc": "目にも留まらぬ掌打を浴びせ続ける。",
+  "brief": "押している間、残像の腕が何十本も現れて連打（腕の複製が前方の扇に多重描画）。相手は宙に縫い止められ、終わりの双掌打で衝撃の輪が背中側に抜ける。打点に小さな気の花。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/tentsui",
+  "school": "taijutsu",
+  "name": "tentsui",
+  "ja": "天墜",
+  "yomi": "てんつい",
+  "en": "Heavenfall",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 44,
+  "cooldown": 240,
+  "pose": "tai_tentsui",
+  "ai": [
+   3,
+   16
+  ],
+  "desc": "天高く跳び、隕石のごとく踏み落ちる。",
+  "brief": "真上へ15跳躍（速度線）→照準地点へ蹴りの姿勢で急降下、摩擦で足先が赤熱、着地でクレーター（地形が円錐状にへこみ岩がめくれる・復元）＋同心円の衝撃波。落下中に狙いを動かせる。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/renki_kaihou",
+  "school": "taijutsu",
+  "name": "renki_kaihou",
+  "ja": "練気開放",
+  "yomi": "れんきかいほう",
+  "en": "Unbound Vigor",
+  "rank": "A",
+  "type": "TOGGLE",
+  "upkeep": 10,
+  "chakra": 40,
+  "cooldown": 300,
+  "pose": "cast_aura",
+  "ai": [
+   0,
+   8
+  ],
+  "desc": "体の枷を外し、力を引き出す。段階が進むほど強く、そして命を削る。",
+  "brief": "オンの間、使い続けると一の段→二の段→三の段と上がる（各10秒）。段ごとにオーラが白→翠→紅に変わり、髪と小石が浮き、血管のような光が走る。攻撃・速度・跳躍が大幅上昇、三の段では体力が減り続ける。解除後は疲労。",
+  "signs": []
+ },
+ {
+  "id": "taijutsu/muhyoushi",
+  "school": "taijutsu",
+  "name": "muhyoushi",
+  "ja": "極意・無拍子",
+  "yomi": "ごくい・むひょうし",
+  "en": "Secret Art: No-Beat",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 80,
+  "cooldown": 900,
+  "pose": "tai_muhyoushi",
+  "ai": [
+   0,
+   8
+  ],
+  "desc": "拍子を消した一撃。気づいたときには、すべてが終わっている。",
+  "brief": "世界が白黒になり音が消える（0.6秒の時間停止演出）→術者だけが動き、敵の周りに十数回の打撃点が墨の点で刻まれる→背を向けて残心→一拍おいて全打撃が同時に炸裂し色が戻る。墨しぶきと「無」の一文字。",
+  "signs": []
+ },
+ {
+  "id": "eiton/kageba",
+  "school": "eiton",
+  "name": "kageba",
+  "ja": "影刃",
+  "yomi": "かげば",
+  "en": "Shadow Blade",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 60,
+  "pose": "cast_sweep",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "影から刃を引き抜き、足元から斬り上げる。",
+  "brief": "術者の影が伸びて敵の足元へ走り、地面の影から黒い刃が3枚斬り上がる。刃は光を吸う黒＋紫の縁光。闇の中ほど強い（明るさで威力変化）。",
+  "signs": [
+   "U",
+   "UMA",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kagemogumi",
+  "school": "eiton",
+  "name": "kagemogumi",
+  "ja": "影潜み",
+  "yomi": "かげひそみ",
+  "en": "Shadow Lurk",
+  "rank": "C",
+  "type": "TOGGLE",
+  "upkeep": 7,
+  "chakra": 18,
+  "cooldown": 100,
+  "pose": "cast_seal_hold",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "影に溶け込み、姿を消す。",
+  "brief": "オンの間、術者は地面の影だけになって移動（本体は見えず、足元に人型の影が滑る）。敵の標的から外れ、解除直後の一撃は大ダメージ。出入りは影の水面に沈む/浮かぶ演出。",
+  "signs": [
+   "UMA",
+   "U",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kagewatari",
+  "school": "eiton",
+  "name": "kagewatari",
+  "ja": "影渡り",
+  "yomi": "かげわたり",
+  "en": "Shadow Crossing",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 22,
+  "cooldown": 70,
+  "pose": "cast_ground_one",
+  "ai": [
+   5,
+   20
+  ],
+  "desc": "影から影へと渡り、敵の背に現れる。",
+  "brief": "自分の影に沈み、照準の敵の影（または照準地点）から浮かび上がる。両地点の地面に黒い水たまり状の影と波紋、手が伸びて出てくる。",
+  "signs": [
+   "SARU",
+   "I",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kageshuriken",
+  "school": "eiton",
+  "name": "kageshuriken",
+  "ja": "影手裏剣・乱舞",
+  "yomi": "かげしゅりけん・らんぶ",
+  "en": "Shadow Shuriken Barrage",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 110,
+  "pose": "cast_throw_side",
+  "ai": [
+   5,
+   26
+  ],
+  "desc": "投げた一枚の手裏剣が、影を重ねて幾十にも増える。",
+  "brief": "手裏剣1枚を投げて印を結ぶと、飛行中に2→4→8…→32枚に分裂し、面で襲う。本物の金属の手裏剣モデル＋黒い残影、刺さった先でしばらく残り紫煙になって消える。騎乗中も使える。",
+  "signs": [
+   "TORI",
+   "MI",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kagenui",
+  "school": "eiton",
+  "name": "kagenui",
+  "ja": "影縫い",
+  "yomi": "かげぬい",
+  "en": "Shadow Stitch",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 36,
+  "cooldown": 200,
+  "pose": "cast_seal_hold",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "影を伸ばして敵の影とつなぎ、動きを封じる。",
+  "brief": "術者の影が細く地を走り（地形に沿うデカール帯）、敵の影に触れると黒い針が影を縫い止める。4秒完全拘束。追撃：左クリックで影の手が敵を締め上げる。",
+  "signs": [
+   "TORI",
+   "TORA",
+   "TATSU",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kagebunshin",
+  "school": "eiton",
+  "name": "kagebunshin",
+  "ja": "影分身",
+  "yomi": "かげぶんしん",
+  "en": "Shadow Doubles",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 42,
+  "cooldown": 300,
+  "pose": "cast_seal_cross",
+  "ai": [
+   3,
+   20
+  ],
+  "desc": "実体を持つ分身を生み、共に戦う。",
+  "brief": "白煙とともに術者そっくりの分身3体（スキン・装備・アニメも同じ）。それぞれが殴る・手裏剣を投げる・一部の術を真似る。一撃で煙になる。20秒。倒された分身の経験値が本人に入る。",
+  "signs": [
+   "USHI",
+   "UMA",
+   "SARU",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kokuken",
+  "school": "eiton",
+  "name": "kokuken",
+  "ja": "黒犬",
+  "yomi": "くろいぬ",
+  "en": "Black Hounds",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 260,
+  "pose": "cast_ground",
+  "ai": [
+   5,
+   28
+  ],
+  "desc": "影から三頭の黒犬を放ち、獲物を追わせる。",
+  "brief": "影の水たまりから黒犬3頭（専用モデル：輪郭が煙のように揺らぐ黒、紫の目）が走り出し執拗に追跡、噛みついて引き倒す。壁も影を伝って越える。12秒。",
+  "signs": [
+   "HITSUJI",
+   "TORI",
+   "I",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/kagegui",
+  "school": "eiton",
+  "name": "kagegui",
+  "ja": "影喰い",
+  "yomi": "かげぐい",
+  "en": "Shadow Devourer",
+  "rank": "A",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 52,
+  "cooldown": 320,
+  "pose": "cast_embrace",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "影が巨大な顎となり、敵を呑み込む。",
+  "brief": "敵の足元に巨大な影の円が広がり、ギザギザの歯を持つ顎が地面から閉じる。中の敵は2秒消えて（影に呑まれ）継続ダメージ→吐き出される。奪った分だけ術者が回復。",
+  "signs": [
+   "INU",
+   "TORA",
+   "TATSU",
+   "USHI",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/tokoyami",
+  "school": "eiton",
+  "name": "tokoyami",
+  "ja": "常闇",
+  "yomi": "とこやみ",
+  "en": "Eternal Dark",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 56,
+  "cooldown": 460,
+  "pose": "cast_clap",
+  "ai": [
+   0,
+   16
+  ],
+  "desc": "光を奪う闇の帳を下ろす。中で見えるのは術者だけ。",
+  "brief": "半径12の闇のドームが降りる（外からは黒い半球に星屑のような紫の粒、中では極端に暗く、敵の輪郭だけが術者に赤く見える）。敵は盲目、術者は速度と会心上昇。10秒。",
+  "signs": [
+   "USHI",
+   "I",
+   "MI",
+   "U",
+   "NE"
+  ]
+ },
+ {
+  "id": "eiton/hyakkiyakou",
+  "school": "eiton",
+  "name": "hyakkiyakou",
+  "ja": "百鬼夜行",
+  "yomi": "ひゃっきやこう",
+  "en": "Night Parade of Shadows",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 95,
+  "cooldown": 1200,
+  "pose": "cast_scroll",
+  "ai": [
+   6,
+   36
+  ],
+  "desc": "影絵の妖が百の列をなし、行く手のすべてを踏みしだく。",
+  "brief": "巻物から墨と影でできた妖怪の行列があふれ出す：一つ目、唐傘、提灯お化け、骸骨武者、牛鬼、巨大な大入道（影絵シルエットの専用スプライト＋一部3D）。前方へ幅10の行列が8秒間行進し、触れた敵を轢いて恐慌に。太鼓と笛の囃子が鳴る。",
+  "signs": [
+   "GASSHO",
+   "USHI",
+   "UMA",
+   "TORA",
+   "I",
+   "SARU",
+   "NE"
+  ]
+ },
+ {
+  "id": "hyoton/hyoushin",
+  "school": "hyoton",
+  "name": "hyoushin",
+  "ja": "氷針",
+  "yomi": "ひょうしん",
+  "en": "Ice Needles",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 15,
+  "cooldown": 36,
+  "pose": "cast_throw_side",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "空気中の水を凍らせ、針の雨とする。",
+  "brief": "肩の後ろに氷の針12本が結晶の音とともに並び、順に射出。刺さると小さな霜の花が咲き、鈍足が重なる。3重で凍結。",
+  "signs": [
+   "TORA",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/shimobashiri",
+  "school": "hyoton",
+  "name": "shimobashiri",
+  "ja": "霜走り",
+  "yomi": "しもばしり",
+  "en": "Frost Trail",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 24,
+  "cooldown": 80,
+  "pose": "cast_ground_one",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "霜が地を走り、触れたものを凍てつかせる。",
+  "brief": "前方へ幅3の霜の筋が16走り、氷の棘が左右に逆立つ。水面は凍って道になる（一時ブロック）。敵の足を凍らせ1.5秒停止。術者は霜の上を滑るように速く走れる。",
+  "signs": [
+   "SARU",
+   "I",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/tsurara_otoshi",
+  "school": "hyoton",
+  "name": "tsurara_otoshi",
+  "ja": "氷柱落とし",
+  "yomi": "つららおとし",
+  "en": "Icicle Fall",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 27,
+  "cooldown": 100,
+  "pose": "cast_sweep_down",
+  "ai": [
+   5,
+   24
+  ],
+  "desc": "頭上に氷柱を生み、降らせる。",
+  "brief": "照準の上空に雪雲が渦を巻き、大小14本の氷柱が影の印とともに降って刺さる。透き通った氷の多面体（内部に気泡と青い屈折）、割れると破片が跳ねる。",
+  "signs": [
+   "INU",
+   "TORA",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/hyoukajun",
+  "school": "hyoton",
+  "name": "hyoukajun",
+  "ja": "氷華盾",
+  "yomi": "ひょうかじゅん",
+  "en": "Ice Blossom Shield",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 160,
+  "pose": "cast_double_palm",
+  "ai": [
+   1,
+   12
+  ],
+  "desc": "氷の花を盾として咲かせ、砕いて返す。",
+  "brief": "前方に直径4の氷の花（八重の花弁が外へ開く専用モデル）が咲いて攻撃を受け止める。耐久が尽きるか追撃（左クリック）で花弁が破片となって前方へ飛び散る。",
+  "signs": [
+   "INU",
+   "MI",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/hyoujintou",
+  "school": "hyoton",
+  "name": "hyoujintou",
+  "ja": "氷刃刀",
+  "yomi": "ひょうじんとう",
+  "en": "Frost Katana",
+  "rank": "C",
+  "type": "MODE",
+  "upkeep": 4,
+  "chakra": 24,
+  "cooldown": 120,
+  "pose": "cast_draw",
+  "ai": [
+   0,
+   6
+  ],
+  "desc": "氷の太刀を鞘走らせ、凍てつく剣技を振るう。",
+  "brief": "術装モード。手の中に霜が集まり透明な太刀が伸びる（専用モデル・刃文は霜模様）。スロット1「霜月」=三連斬り、2「氷渡り」=滑走しながら居合、3「霧氷」=地に突き立て周囲を凍結。",
+  "signs": [
+   "HITSUJI",
+   "TORA",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/hyouzoushin",
+  "school": "hyoton",
+  "name": "hyouzoushin",
+  "ja": "氷像身",
+  "yomi": "ひょうぞうしん",
+  "en": "Ice Effigy",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 36,
+  "cooldown": 240,
+  "pose": "cast_seal_hold",
+  "ai": [
+   0,
+   14
+  ],
+  "desc": "氷の身代わりを残して離れる。触れた者は凍りつく。",
+  "brief": "術者の姿を写した氷像（スキンの形をした透き通る氷）を残し、本人は後方へ滑る。敵が殴ると砕け散り、周囲を凍らせる。光を受けてきらめく屈折。",
+  "signs": [
+   "MI",
+   "TATSU",
+   "I",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/fubuki",
+  "school": "hyoton",
+  "name": "fubuki",
+  "ja": "吹雪",
+  "yomi": "ふぶき",
+  "en": "Blizzard",
+  "rank": "B",
+  "type": "CHANNEL",
+  "channel": 90,
+  "upkeep": 18,
+  "chakra": 24,
+  "cooldown": 240,
+  "pose": "cast_double_palm",
+  "ai": [
+   0,
+   14
+  ],
+  "desc": "猛吹雪を吹きつけ、体の芯まで凍らせる。",
+  "brief": "前方の円錐へ雪と氷片の奔流。地面に雪が積もり（一時）、敵は徐々に青白く霜に覆われ（凍結ゲージ）最後に氷漬け。画面端に霜がつく。",
+  "signs": [
+   "MI",
+   "USHI",
+   "INU",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/hyougarou",
+  "school": "hyoton",
+  "name": "hyougarou",
+  "ja": "氷牙狼",
+  "yomi": "ひょうがろう",
+  "en": "Ice-Fang Pack",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 260,
+  "pose": "cast_ground",
+  "ai": [
+   5,
+   26
+  ],
+  "desc": "氷から削り出した狼の群れを走らせる。",
+  "brief": "氷の狼5頭（専用モデル：角ばった結晶の体、内側が光る）が扇状に走り、跳びかかって砕け、破片と凍結を残す。走った跡に霜の足跡。",
+  "signs": [
+   "TATSU",
+   "NE",
+   "HITSUJI",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/hyoubaku",
+  "school": "hyoton",
+  "name": "hyoubaku",
+  "ja": "氷瀑",
+  "yomi": "ひょうばく",
+  "en": "Frozen Cascade",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 54,
+  "cooldown": 360,
+  "pose": "cast_raise",
+  "ai": [
+   4,
+   24
+  ],
+  "desc": "凍った大瀑布を噴き上げ、敵を氷に閉じ込める。",
+  "brief": "前方へ高さ8の氷の波が次々と立ち上がり、凍った滝の姿で静止する（せり出した氷の襞・氷柱の専用メッシュ＋一時の氷ブロック）。中に捕らわれた敵が透けて見え、4秒後に全体が崩壊。",
+  "signs": [
+   "NE",
+   "MI",
+   "SARU",
+   "TORA",
+   "U"
+  ]
+ },
+ {
+  "id": "hyoton/hakugin_sekai",
+  "school": "hyoton",
+  "name": "hakugin_sekai",
+  "ja": "白銀世界",
+  "yomi": "はくぎんせかい",
+  "en": "Silver World",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 92,
+  "cooldown": 1100,
+  "pose": "cast_clap",
+  "ai": [
+   0,
+   24
+  ],
+  "desc": "音も熱も凍る、白銀の世界を開く。",
+  "brief": "合掌の音で波紋が広がり、半径20の地形が雪と氷に塗り替わる（一時）。空気が止まり、ダイヤモンドダストが舞い、敵は時間が凍ったように停止。5秒後、指を鳴らす（追撃）と敵を覆う氷が一斉に砕ける。画面は青白い静寂の色調。",
+  "signs": [
+   "GASSHO",
+   "I",
+   "USHI",
+   "I",
+   "HITSUJI",
+   "USHI",
+   "U"
+  ]
+ },
+ {
+  "id": "saton/sarekidan",
+  "school": "saton",
+  "name": "sarekidan",
+  "ja": "砂礫弾",
+  "yomi": "されきだん",
+  "en": "Grit Volley",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 14,
+  "cooldown": 34,
+  "pose": "cast_palm",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "砂を固めた弾を連ねて撃つ。",
+  "brief": "足元から砂が巻き上がり手の周りで弾に固まり、7連射。着弾で砂がはじけ目つぶし（命中低下/盲目0.5秒）。",
+  "signs": [
+   "NE",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/suna_no_te",
+  "school": "saton",
+  "name": "suna_no_te",
+  "ja": "砂掌握",
+  "yomi": "すなしょうあく",
+  "en": "Sand Grasp",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 140,
+  "pose": "cast_grip",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "砂の手が敵をつかみ、握り潰す。",
+  "brief": "敵の足元の砂が巨大な手（指の形がはっきり分かる砂のモデル、表面は流れ落ちる砂）となって握り、3秒拘束。術者の手の握りと連動。追撃：左クリックで握り潰し。",
+  "signs": [
+   "SARU",
+   "TATSU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/sunatate",
+  "school": "saton",
+  "name": "sunatate",
+  "ja": "砂盾",
+  "yomi": "すなたて",
+  "en": "Living Sand Shield",
+  "rank": "C",
+  "type": "TOGGLE",
+  "upkeep": 7,
+  "chakra": 20,
+  "cooldown": 80,
+  "pose": "cast_aura",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "砂が意志を持つかのように主を守る。",
+  "brief": "オンの間、背に砂の瓢箪が現れ（専用モデル）、飛び道具や近接攻撃の方向へ砂の壁が自動で伸びて防ぐ。防ぐたび砂が消費され、砂地では消費なし。",
+  "signs": [
+   "MI",
+   "SARU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/sunagumo",
+  "school": "saton",
+  "name": "sunagumo",
+  "ja": "砂雲",
+  "yomi": "すなぐも",
+  "en": "Sand Cloud",
+  "rank": "C",
+  "type": "MODE",
+  "upkeep": 5,
+  "chakra": 24,
+  "cooldown": 100,
+  "pose": "cast_raise",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "砂の雲に乗り、宙に浮かぶ。",
+  "brief": "騎乗モード。足元に砂の円盤雲（渦を巻き端から砂がこぼれる）、ゆっくり自由飛行。スロット1=砂礫の雨、2=急降下で砂煙。砂地では速い。",
+  "signs": [
+   "UMA",
+   "SARU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/ryuusa",
+  "school": "saton",
+  "name": "ryuusa",
+  "ja": "流砂",
+  "yomi": "りゅうさ",
+  "en": "Antlion Sinkhole",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 27,
+  "cooldown": 160,
+  "pose": "cast_ground_one",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "地面をすり鉢状の流砂に変え、引きずり込む。",
+  "brief": "半径5の地面がすり鉢状に回転して沈む（へこんだ砂の渦メッシュ）。中央から砂の大顎が何度も噛みつく。出ようとしても滑り落ちる。",
+  "signs": [
+   "NE",
+   "SARU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/jikai",
+  "school": "saton",
+  "name": "jikai",
+  "ja": "磁界",
+  "yomi": "じかい",
+  "en": "Magnetic Field",
+  "rank": "B",
+  "type": "CHANNEL",
+  "channel": 80,
+  "upkeep": 16,
+  "chakra": 26,
+  "cooldown": 200,
+  "pose": "cast_double_palm",
+  "ai": [
+   2,
+   14
+  ],
+  "desc": "鉄を引き寄せ、また撥ね返す。",
+  "brief": "押している間、半径10の鉄製の落ち物・飛び道具・鉄装備の敵を引き寄せ（しゃがみで反発）。磁力線が弧を描く砂鉄の筋として見え、集まった鉄は最後に一塊の弾として撃ち出す。",
+  "signs": [
+   "INU",
+   "U",
+   "TORA",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/kurogane_hariame",
+  "school": "saton",
+  "name": "kurogane_hariame",
+  "ja": "黒鉄の針雨",
+  "yomi": "くろがねのはりあめ",
+  "en": "Black-Iron Needle Rain",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 42,
+  "cooldown": 240,
+  "pose": "cast_sweep_down",
+  "ai": [
+   5,
+   26
+  ],
+  "desc": "砂鉄を針に変え、空から降り注がせる。",
+  "brief": "黒い砂鉄の雲が頭上に集まり、磁力で逆立つ棘（磁性流体のような造形）→一斉に数百本の細い針が降る。刺さった地面が黒い剣山になり、しばらく出血地帯。",
+  "signs": [
+   "TORA",
+   "TORI",
+   "MI",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/kurogane_ootachi",
+  "school": "saton",
+  "name": "kurogane_ootachi",
+  "ja": "黒鉄の大太刀",
+  "yomi": "くろがねのおおだち",
+  "en": "Black-Iron Greatblade",
+  "rank": "A",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 54,
+  "cooldown": 340,
+  "pose": "cast_slash_big",
+  "ai": [
+   3,
+   16
+  ],
+  "desc": "砂鉄を束ねた巨大な刃で薙ぎ払う。",
+  "brief": "砂鉄が渦巻いて長さ14の黒い大太刀になり、術者の腕の振りに合わせて横薙ぎ→振り下ろし。刃先は絶えず砂鉄が流れ、火花が散る。建物も斜めに断ち切れる（復元）。",
+  "signs": [
+   "TATSU",
+   "TORA",
+   "NE",
+   "TORI",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/suna_kyojin",
+  "school": "saton",
+  "name": "suna_kyojin",
+  "ja": "砂の守人",
+  "yomi": "すなのもりびと",
+  "en": "Sand Colossus",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 58,
+  "cooldown": 700,
+  "pose": "cast_ground",
+  "ai": [
+   3,
+   20
+  ],
+  "desc": "砂漠が立ち上がり、巨人となって主に従う。",
+  "brief": "高さ7の砂の巨人（専用モデル：崩れては再生する体、胸に「砂」の紋、流れ落ちる砂の滝）。両腕の叩きつけ、砂嵐の咆哮。倒れると砂山になる。40秒。",
+  "signs": [
+   "UMA",
+   "TORA",
+   "INU",
+   "SARU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "saton/sunatsunami",
+  "school": "saton",
+  "name": "sunatsunami",
+  "ja": "砂津波",
+  "yomi": "すなつなみ",
+  "en": "Sand Tsunami",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 40,
+  "chakra": 94,
+  "cooldown": 1100,
+  "pose": "cast_clap",
+  "ai": [
+   6,
+   40
+  ],
+  "desc": "合掌ひとつで大地の砂を立ち上げ、町ごと呑み込む大波とする。追撃で、押し固めて葬る。",
+  "brief": "合掌→足元から砂があふれ、<b>地形に沿って進む高さ7・幅24の砂の大波（奔流サージ）</b>が前方40へ。家々の間を埋め、軽いブロックを巻き込んで流し、通った後は砂丘として残る（復元）。追撃「砂葬」：左クリックで掌を地に押し当てると砂丘全体が沈み込んで圧縮→地面が割れて大爆発。画面全体が砂煙に。",
+  "signs": [
+   "GASSHO",
+   "U",
+   "MI",
+   "USHI",
+   "SARU",
+   "NE",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "fuuin/shouyu",
+  "school": "fuuin",
+  "name": "shouyu",
+  "ja": "掌癒",
+  "yomi": "しょうゆ",
+  "en": "Healing Palm",
+  "rank": "D",
+  "type": "CHANNEL",
+  "channel": 100,
+  "upkeep": 14,
+  "chakra": 6,
+  "cooldown": 40,
+  "pose": "cast_heal",
+  "ai": [
+   0,
+   4
+  ],
+  "desc": "掌の気で傷を癒す。味方に向ければ味方を癒す。",
+  "brief": "両掌にあたたかな若草色の光（柔らかい霞と細い光の糸が傷口を縫う）。押している間、自分または見ている味方を回復。体のまわりに小さな光の粒が昇る。",
+  "signs": [
+   "TATSU",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/bakufu",
+  "school": "fuuin",
+  "name": "bakufu",
+  "ja": "爆符",
+  "yomi": "ばくふ",
+  "en": "Blast Tag",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 14,
+  "cooldown": 24,
+  "pose": "cast_throw",
+  "ai": [
+   5,
+   18
+  ],
+  "desc": "爆ぜる札を貼りつける。",
+  "brief": "札を投げて壁・床・敵に貼る（同時に6枚まで）。朱と墨で「爆」と書かれた札がひらめいて張り付き、端からチリチリ燃える。敵が近づくか追撃（左クリック）で全て起爆。",
+  "signs": [
+   "HITSUJI",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/fuujifuda",
+  "school": "fuuin",
+  "name": "fuujifuda",
+  "ja": "封じ札",
+  "yomi": "ふうじふだ",
+  "en": "Sealing Tag",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 28,
+  "cooldown": 200,
+  "pose": "cast_point",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "術を封じる札を額に貼る。",
+  "brief": "札が3枚飛んで標的の額・両腕に張り付き、墨の文字が体に広がる。8秒間、術と特殊攻撃を封印し、強化効果をはがす。",
+  "signs": [
+   "TORA",
+   "MI",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/jiu",
+  "school": "fuuin",
+  "name": "jiu",
+  "ja": "慈雨",
+  "yomi": "じう",
+  "en": "Merciful Rain",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 30,
+  "cooldown": 260,
+  "pose": "cast_sky",
+  "ai": [
+   0,
+   14
+  ],
+  "desc": "癒しの雨を降らせ、傷と毒を洗い流す。",
+  "brief": "半径8に淡い光を帯びた細雨が8秒。落ちた水滴が若草色の波紋になり、味方を回復・悪い効果を浄化・火を消す。作物も育つ。敵は濡れる（雷・氷の連携）。",
+  "signs": [
+   "MI",
+   "TORI",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/shihou_kekkai",
+  "school": "fuuin",
+  "name": "shihou_kekkai",
+  "ja": "四方結界",
+  "yomi": "しほうけっかい",
+  "en": "Four-Corner Barrier",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 42,
+  "cooldown": 360,
+  "pose": "cast_clap",
+  "ai": [
+   0,
+   12
+  ],
+  "desc": "四隅に柱を立て、内と外を隔てる結界を張る。",
+  "brief": "注連縄を巻いた四本の柱（専用モデル）が地面から立ち、間に朱の透明な壁（麻の葉文様が浮かび、触れた所が波打つ）。一辺10。敵と攻撃を通さない。15秒。中央に墨の封印式。",
+  "signs": [
+   "SARU",
+   "TORA",
+   "UMA",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/bakusajin",
+  "school": "fuuin",
+  "name": "bakusajin",
+  "ja": "縛鎖陣",
+  "yomi": "ばくさじん",
+  "en": "Chain-Bind Array",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 240,
+  "pose": "cast_ground",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "封印式から鎖を放ち、縛り上げる。",
+  "brief": "照準の地面に墨の封印式（筆文字の同心円・回転）が書かれ、8本の鉄鎖（輪の連なりを1つずつ描く）が飛び出し周囲の敵を中心へ引き寄せて縛る。5秒。鎖が軋む音。",
+  "signs": [
+   "MI",
+   "USHI",
+   "NE",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/kaeshi_kagami",
+  "school": "fuuin",
+  "name": "kaeshi_kagami",
+  "ja": "返し鏡",
+  "yomi": "かえしかがみ",
+  "en": "Returning Mirror",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 38,
+  "cooldown": 300,
+  "pose": "cast_double_palm",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "受けた傷を、そのまま相手へ返す。",
+  "brief": "背後に銅鏡（専用モデル：文様の彫り込み）が浮かぶ。6秒間、受けたダメージの半分を無効にし同じだけを相手へ光の筋で返す。鏡面に攻撃者の顔が映ってひび割れる。",
+  "signs": [
+   "TORA",
+   "SARU",
+   "TATSU",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/sosei_tomoshibi",
+  "school": "fuuin",
+  "name": "sosei_tomoshibi",
+  "ja": "蘇りの灯",
+  "yomi": "よみがえりのともしび",
+  "en": "Lantern of Return",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 70,
+  "cooldown": 2400,
+  "pose": "cast_heal",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "命の灯をともし、一度だけ死の淵から引き戻す。",
+  "brief": "胸元に小さな灯籠の火がともり（120秒）、致死ダメージを受けると火が燃え上がって復活：周囲に光の輪と舞い上がる灯籠、体力半分回復＋3秒無敵。味方にも使える。",
+  "signs": [
+   "U",
+   "TATSU",
+   "NE",
+   "UMA",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/kotodama_shi",
+  "school": "fuuin",
+  "name": "kotodama_shi",
+  "ja": "言霊・止",
+  "yomi": "ことだま・し",
+  "en": "Word-Spirit: Halt",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 60,
+  "cooldown": 500,
+  "pose": "cast_word",
+  "ai": [
+   2,
+   20
+  ],
+  "desc": "「止」の一字で、あらゆる動きを縫い止める。",
+  "brief": "巨大な筆文字「止」が空中に一画ずつ書かれ、書き終わりとともに衝撃の波紋。半径14の敵・飛び道具・落下物が3秒静止（色が抜けて墨絵になる）。筆の一画ごとに太鼓が鳴る。",
+  "signs": [
+   "TORI",
+   "NE",
+   "TATSU",
+   "SARU",
+   "INU"
+  ]
+ },
+ {
+  "id": "fuuin/dai_fuuin",
+  "school": "fuuin",
+  "name": "dai_fuuin",
+  "ja": "大封印・天網",
+  "yomi": "だいふういん・てんもう",
+  "en": "Grand Seal: Net of Heaven",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 40,
+  "chakra": 96,
+  "cooldown": 1300,
+  "pose": "cast_sky",
+  "ai": [
+   6,
+   32
+  ],
+  "desc": "天を覆う封印の網を降ろし、すべてを封じ込める。",
+  "brief": "空に直径24の巨大な封印式（筆文字と鎖の輪が何重にも回転）が一画ずつ書き上がり、ゆっくり降りて敵を地面に押しつける。格子状の光の網→「封」の大印が押されて轟音。弱った敵（ボス以外）は封印の巻物になって落ちる。",
+  "signs": [
+   "GASSHO",
+   "TORI",
+   "SARU",
+   "MI",
+   "TORA",
+   "TORI",
+   "INU"
+  ]
+ },
+ {
+  "id": "yoton/yougandan",
+  "school": "yoton",
+  "name": "yougandan",
+  "ja": "熔岩弾",
+  "yomi": "ようがんだん",
+  "en": "Magma Shot",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 60,
+  "pose": "cast_breath",
+  "ai": [
+   5,
+   20
+  ],
+  "desc": "煮えたぎる熔岩の塊を吐く。",
+  "brief": "重い放物線で飛ぶ熔岩玉3つ（黒い殻が割れて中が橙に輝く、滴が糸を引く）。着弾で熔岩だまり（一時・6秒）が残り、飛沫が跳ねる。",
+  "signs": [
+   "TORA",
+   "HITSUJI",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/youganken",
+  "school": "yoton",
+  "name": "youganken",
+  "ja": "熔岩拳",
+  "yomi": "ようがんけん",
+  "en": "Magma Knuckle",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 27,
+  "cooldown": 80,
+  "pose": "cast_fist",
+  "ai": [
+   0,
+   6
+  ],
+  "desc": "灼けた岩の拳を叩き込む。",
+  "brief": "腕に黒岩が固まり割れ目が赤熱、突進して殴ると拳から熔岩が扇状に噴き出す。残った拳の形の岩が冷えて灰色になり崩れる。",
+  "signs": [
+   "MI",
+   "TORA",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/kazanbai",
+  "school": "yoton",
+  "name": "kazanbai",
+  "ja": "火山灰",
+  "yomi": "かざんばい",
+  "en": "Volcanic Ash",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 200,
+  "pose": "cast_breath",
+  "ai": [
+   0,
+   14
+  ],
+  "desc": "灼けた灰で空を覆い、息も光も奪う。",
+  "brief": "広い範囲に灰雲が立ちこめ、火山雷が走る。敵は咳き込み盲目・鈍足・継続熱傷。地面に灰が積もる。10秒。",
+  "signs": [
+   "USHI",
+   "NE",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/youtetsuben",
+  "school": "yoton",
+  "name": "youtetsuben",
+  "ja": "熔鉄鞭",
+  "yomi": "ようてつべん",
+  "en": "Molten Iron Whip",
+  "rank": "B",
+  "type": "MODE",
+  "upkeep": 5,
+  "chakra": 34,
+  "cooldown": 160,
+  "pose": "cast_whip",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "熔けた鉄を鞭にして打ち据える。",
+  "brief": "術装モード。手から長さ9の赤熱の鞭（節のある鉄が輝くリボン、しなりを物理計算）。スロット1=薙ぎ払い、2=巻きつけて引き寄せ、3=頭上で回して灼熱の輪。触れた地面に焦げ筋。",
+  "signs": [
+   "USHI",
+   "INU",
+   "NE",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/shakugan_yoroi",
+  "school": "yoton",
+  "name": "shakugan_yoroi",
+  "ja": "灼岩鎧",
+  "yomi": "しゃくがんよろい",
+  "en": "Scorched-Rock Armor",
+  "rank": "B",
+  "type": "TOGGLE",
+  "upkeep": 12,
+  "chakra": 34,
+  "cooldown": 160,
+  "pose": "cast_aura",
+  "ai": [
+   0,
+   8
+  ],
+  "desc": "熔岩を鎧に変え、触れるものを焼く。",
+  "brief": "オンの間、黒曜の装甲の割れ目に熔岩が流れる（部位装甲モデル＋発光）。近接してきた敵を燃やし、熔岩の中を泳げる。歩いた跡が一瞬赤熱する。水に入ると水蒸気。",
+  "signs": [
+   "INU",
+   "HITSUJI",
+   "TORI",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/kokuyousou",
+  "school": "yoton",
+  "name": "kokuyousou",
+  "ja": "黒曜槍",
+  "yomi": "こくようそう",
+  "en": "Obsidian Javelin",
+  "rank": "B",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 38,
+  "cooldown": 140,
+  "pose": "cast_throw",
+  "ai": [
+   6,
+   30
+  ],
+  "desc": "熔岩を急冷した漆黒の槍。砕けて無数の刃となる。",
+  "brief": "掌の熔岩が一気に冷えてガラス質の黒い槍（鋭い貝殻状断口、縁が透ける紫）になる音と蒸気。貫通後、2回目の衝突で爆ぜて破片の扇。",
+  "signs": [
+   "USHI",
+   "MI",
+   "I",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/youganryuu",
+  "school": "yoton",
+  "name": "youganryuu",
+  "ja": "熔岩流",
+  "yomi": "ようがんりゅう",
+  "en": "Lava Torrent",
+  "rank": "A",
+  "type": "CHANNEL",
+  "channel": 60,
+  "upkeep": 26,
+  "chakra": 44,
+  "cooldown": 400,
+  "pose": "cast_ground",
+  "ai": [
+   4,
+   22
+  ],
+  "desc": "大地の割れ目から熔岩の川をあふれさせる。",
+  "brief": "足元の亀裂から<b>地形に沿って流れる熔岩の奔流（サージ）</b>。表面は黒い殻が割れながら動き、縁が赤熱。冷えると黒い岩（一時ブロック）に固まる。木や草に延焼（復元）。",
+  "signs": [
+   "I",
+   "INU",
+   "I",
+   "TATSU",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/jigokugama",
+  "school": "yoton",
+  "name": "jigokugama",
+  "ja": "地獄釜",
+  "yomi": "じごくがま",
+  "en": "Hell's Cauldron",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 56,
+  "cooldown": 420,
+  "pose": "cast_grip",
+  "ai": [
+   4,
+   20
+  ],
+  "desc": "敵の足元に煮えたぎる大釜を開く。",
+  "brief": "地面が沈み、鬼の顔が鋳込まれた巨大な鉄釜の縁（専用モデル）がせり上がって敵を煮込む。泡が弾け、鬼の手が縁から出て引きずり戻す。5秒後に噴きこぼれて爆発。",
+  "signs": [
+   "MI",
+   "USHI",
+   "MI",
+   "I",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/yougan_kyojin",
+  "school": "yoton",
+  "name": "yougan_kyojin",
+  "ja": "熔岩大入道",
+  "yomi": "ようがんおおにゅうどう",
+  "en": "Magma Colossus",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 60,
+  "cooldown": 800,
+  "pose": "cast_ground",
+  "ai": [
+   3,
+   22
+  ],
+  "desc": "熔岩の大入道を立ち上がらせる。",
+  "brief": "上半身だけが熔岩だまりから生えた高さ8の巨人（専用モデル：黒岩の皮膚、割れ目の光、口から炎）。拳の叩きつけ・熔岩吐き・火山弾。場所に固定、25秒。",
+  "signs": [
+   "TORA",
+   "HITSUJI",
+   "TATSU",
+   "USHI",
+   "UMA"
+  ]
+ },
+ {
+  "id": "yoton/daifunka",
+  "school": "yoton",
+  "name": "daifunka",
+  "ja": "大噴火",
+  "yomi": "だいふんか",
+  "en": "Grand Eruption",
+  "rank": "S",
+  "type": "CHARGE",
+  "charge": 50,
+  "chakra": 96,
+  "cooldown": 1300,
+  "pose": "cast_ground",
+  "ai": [
+   8,
+   40
+  ],
+  "desc": "大地を持ち上げ、火山を生み出す。",
+  "brief": "照準の地面が盛り上がって高さ10の火山になり（一時ブロック＋メッシュ）、鳴動→大噴火：火柱、降り注ぐ火山弾、斜面を下る熔岩流、火山雷、黒煙の柱。15秒。終わると冷えて崩れ、地形は元に戻る。",
+  "signs": [
+   "GASSHO",
+   "NE",
+   "I",
+   "MI",
+   "TORA",
+   "NE",
+   "UMA"
+  ]
+ },
+ {
+  "id": "ninpo/utsusemi",
+  "school": "ninpo",
+  "name": "utsusemi",
+  "ja": "空蝉",
+  "yomi": "うつせみ",
+  "en": "Cicada Shell",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 14,
+  "cooldown": 120,
+  "pose": "cast_seal_hold",
+  "ai": [
+   0,
+   8
+  ],
+  "desc": "攻撃を受ける瞬間、丸太と入れ替わる。",
+  "brief": "1秒間の構え。その間に攻撃を受けると煙とともに丸太（専用モデル：上着が巻かれた木）に入れ替わり、敵の背後上方へ移動。被弾直後にQ（瞬身）でも発動。丸太が転がって落ちる。",
+  "signs": [
+   "USHI",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/zanzou_bunshin",
+  "school": "ninpo",
+  "name": "zanzou_bunshin",
+  "ja": "残像分身",
+  "yomi": "ざんぞうぶんしん",
+  "en": "Afterimage Doubles",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 12,
+  "cooldown": 100,
+  "pose": "cast_seal_cross",
+  "ai": [
+   2,
+   16
+  ],
+  "desc": "実体のない分身で惑わす。",
+  "brief": "左右に4体の幻の分身が並び、術者の動きを左右逆や時間差でまねる。攻撃力はないが敵の狙いを散らし、斬られると煙。8秒。",
+  "signs": [
+   "MI",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/itoguri",
+  "school": "ninpo",
+  "name": "itoguri",
+  "ja": "糸繰り",
+  "yomi": "いとぐり",
+  "en": "Thread Weaving",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 22,
+  "cooldown": 80,
+  "pose": "cast_grip",
+  "ai": [
+   3,
+   20
+  ],
+  "desc": "見えない糸で絡めとり、手繰り寄せる。",
+  "brief": "指先から5本の光る細糸（わずかに虹色に光る線）が飛び、敵を絡めて引き寄せる。地形に当たれば自分がそこへ飛ぶ（高速移動）。追撃：糸を伝って火花を走らせ爆発。",
+  "signs": [
+   "TORA",
+   "SARU",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/orizuru",
+  "school": "ninpo",
+  "name": "orizuru",
+  "ja": "折鶴の舞",
+  "yomi": "おりづるのまい",
+  "en": "Dance of Paper Cranes",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 27,
+  "cooldown": 120,
+  "pose": "cast_scroll",
+  "ai": [
+   4,
+   22
+  ],
+  "desc": "紙吹雪が折鶴へと姿を変え、刃となって舞う。",
+  "brief": "懐の紙束が宙に散り、一枚ずつ折られて鶴になる（折る過程を4段階で見せる）。30羽が周回して防御→照準へ波状攻撃。千代紙の柄つき。足場として一瞬乗ることもできる。",
+  "signs": [
+   "MI",
+   "TATSU",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/shukuchi_shirube",
+  "school": "ninpo",
+  "name": "shukuchi_shirube",
+  "ja": "縮地・標",
+  "yomi": "しゅくち・しるべ",
+  "en": "Waymark Step",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 30,
+  "cooldown": 60,
+  "pose": "cast_point",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "標を打った場所へ、一足で跳ぶ。",
+  "brief": "標のない時：足元か投げたクナイに墨の標を打つ（最大3つ、筆文字の印が淡く光る）。しゃがみ以外で発動すると標へ瞬間移動（視界が墨の筋になって流れ、到着地に墨しぶき）。戦闘中は敵に標を打てる。",
+  "signs": [
+   "UMA",
+   "U",
+   "INU",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/hakujiryuu",
+  "school": "ninpo",
+  "name": "hakujiryuu",
+  "ja": "白磁竜",
+  "yomi": "はくじりゅう",
+  "en": "White Porcelain Dragon",
+  "rank": "A",
+  "type": "MODE",
+  "upkeep": 3,
+  "chakra": 60,
+  "cooldown": 700,
+  "pose": "cast_mold",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "白磁の土をこねて竜を焼き上げ、その背に乗る。尾の節を爆ぜる弾として撃つ。",
+  "brief": "騎乗モード（弾数6＝尾の節の数）。掌の土をこねる→投げる→白煙→翼のある白磁の竜（専用モデル：艶のある白い陶器に藍色の唐草の染付、関節の継ぎ目、金継ぎ）。スロット1=尾の節を口から小竜として発射（追尾→陶器が割れる大爆発）、2=地雷を撒く、F=全弾斉射。撃つほど尾が短くなり、しばらくで再生。",
+  "signs": [
+   "USHI",
+   "MI",
+   "NE",
+   "UMA",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/sumiemaki",
+  "school": "ninpo",
+  "name": "sumiemaki",
+  "ja": "墨絵巻",
+  "yomi": "すみえまき",
+  "en": "Living Ink Scroll",
+  "rank": "A",
+  "type": "MODE",
+  "upkeep": 3,
+  "chakra": 56,
+  "cooldown": 500,
+  "pose": "cast_brush",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "巻物に筆で獣を描き、命を吹き込む。",
+  "brief": "発動時に描く獣を選ぶ（群雀/虎/鷹/蛇、F で切替）。一人称で巻物を広げ筆で一画ずつ描く→刀印→絵が巻物から飛び出す。鷹は騎乗飛行モードになり、騎乗中は1=群雀（追尾小鳥）2=墨虎（地上へ放つ）3=墨蛇（拘束）4=墨爆（着弾で墨が爆ぜる）5=影手裏剣。すべて白地に筆致のある専用モデル、動くたび墨が散る。",
+  "signs": [
+   "MI",
+   "INU",
+   "TORI",
+   "HITSUJI",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/uzudama",
+  "school": "ninpo",
+  "name": "uzudama",
+  "ja": "渦玉",
+  "yomi": "うずだま",
+  "en": "Vortex Orb",
+  "rank": "A",
+  "type": "CHARGE",
+  "charge": 30,
+  "chakra": 48,
+  "cooldown": 200,
+  "pose": "cast_orb",
+  "ai": [
+   0,
+   8
+  ],
+  "desc": "掌に気を渦巻かせ、叩き込む。",
+  "brief": "片手の上に、もう片方の手でこねるように気を注ぐ→青白い球の中を三つ巴の渦が高速回転、風が吹き出す。溜め終えて接触すると敵が球とともに回転しながら押し込まれ、螺旋の衝撃波で吹き飛ぶ。壁を螺旋状にえぐる（復元）。",
+  "signs": [
+   "SARU",
+   "USHI",
+   "TORI",
+   "INU",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/karakuri",
+  "school": "ninpo",
+  "name": "karakuri",
+  "ja": "傀儡操り",
+  "yomi": "くぐつあやつり",
+  "en": "Karakuri Puppetry",
+  "rank": "A",
+  "type": "MODE",
+  "upkeep": 4,
+  "chakra": 54,
+  "cooldown": 600,
+  "pose": "cast_scroll",
+  "ai": [
+   2,
+   18
+  ],
+  "desc": "巻物から仕掛け人形を呼び、糸で操る。",
+  "brief": "術装モード。等身大のからくり人形（専用モデル：木の関節、割れる顎、背の仕掛け箱、四本腕）を十指の糸で操る。スロット1=仕込み刃の連撃、2=腕から毒針、3=胸を開いて敵を閉じ込める、F=自爆。糸が指から人形へ見える。",
+  "signs": [
+   "USHI",
+   "NE",
+   "I",
+   "U",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "ninpo/senkikou",
+  "school": "ninpo",
+  "name": "senkikou",
+  "ja": "仙気功",
+  "yomi": "せんきこう",
+  "en": "Hermit Breath",
+  "rank": "S",
+  "type": "TOGGLE",
+  "upkeep": 0,
+  "chakra": 0,
+  "cooldown": 1200,
+  "pose": "cast_meditate",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "自然の気を取り込み、人の域を超える。動けば気は散る。",
+  "brief": "座禅を組んで静止8秒（葉や光の粒、小鳥まで集まってくる）→開眼：目の周りに隈取り、背に淡い光輪、髪が揺れる。60秒間、全能力大幅上昇・術の消費半減・周囲の敵を感知。集気中に動くと失敗し石化のひびが走る。",
+  "signs": [
+   "SARU",
+   "U",
+   "TORA",
+   "SARU",
+   "HITSUJI",
+   "TATSU",
+   "GASSHO"
+  ]
+ },
+ {
+  "id": "doujutsu/madoibana",
+  "school": "doujutsu",
+  "name": "madoibana",
+  "ja": "惑い花",
+  "yomi": "まどいばな",
+  "en": "Bewildering Blossom",
+  "rank": "D",
+  "type": "INSTANT",
+  "chakra": 15,
+  "cooldown": 90,
+  "pose": "cast_eye",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "花の幻で敵と味方の区別を失わせる。",
+  "brief": "敵の頭上に紫の花が咲き花びらが散る。6秒間、敵は最も近い別の敵を襲う（一体なら放心）。目には花の形の光。",
+  "signs": [
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/senrigan",
+  "school": "doujutsu",
+  "name": "senrigan",
+  "ja": "千里眼",
+  "yomi": "せんりがん",
+  "en": "Thousand-Mile Eye",
+  "rank": "C",
+  "type": "TOGGLE",
+  "upkeep": 4,
+  "chakra": 14,
+  "cooldown": 40,
+  "pose": "cast_eye",
+  "ai": [
+   0,
+   0
+  ],
+  "desc": "壁の向こうも、遠い彼方も見通す。",
+  "brief": "オンの間、半径48の生き物が輪郭で透けて見える（敵=赤、味方=青、宝箱・巻物=金）。右クリック保持で望遠。視界の端に放射状の血管のような線、色彩が淡く反転気味に。",
+  "signs": [
+   "I",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/shinkirou",
+  "school": "doujutsu",
+  "name": "shinkirou",
+  "ja": "蜃気楼",
+  "yomi": "しんきろう",
+  "en": "Mirage",
+  "rank": "C",
+  "type": "INSTANT",
+  "chakra": 26,
+  "cooldown": 180,
+  "pose": "cast_seal_hold",
+  "ai": [
+   0,
+   16
+  ],
+  "desc": "陽炎の中に姿を隠し、偽りの己を立たせる。",
+  "brief": "術者は揺らぐ空気に溶けて5秒透明、その場には本物そっくりの幻が残って歩き・構える。幻を斬ると陽炎になって揺らぎ、敵は0.5秒固まる。",
+  "signs": [
+   "TORA",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/mikiri",
+  "school": "doujutsu",
+  "name": "mikiri",
+  "ja": "見切りの瞳",
+  "yomi": "みきりのひとみ",
+  "en": "Eye of Foresight",
+  "rank": "B",
+  "type": "TOGGLE",
+  "upkeep": 12,
+  "chakra": 26,
+  "cooldown": 100,
+  "pose": "cast_eye",
+  "ai": [
+   0,
+   10
+  ],
+  "desc": "動きの先を読み、紙一重でかわす。",
+  "brief": "オンの間、敵の攻撃の軌道が赤い線で先に見え、飛び道具が遅く見える。近接攻撃を25%で自動回避（残像）。敵の体力・系統・次に結ぶ印が頭上に表示。片目に三重の輪紋が光る。",
+  "signs": [
+   "SARU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/kyouka_suigetsu",
+  "school": "doujutsu",
+  "name": "kyouka_suigetsu",
+  "ja": "鏡花水月",
+  "yomi": "きょうかすいげつ",
+  "en": "Flower in the Mirror",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 36,
+  "cooldown": 260,
+  "pose": "cast_eye",
+  "ai": [
+   0,
+   8
+  ],
+  "desc": "斬られたのは幻。真の己は背後にいる。",
+  "brief": "5秒間、次に受ける攻撃が幻になる：体が水面の月のように波紋になって崩れ、敵の背後に現れて反撃の会心。発動の瞬間、世界が水鏡のように上下反転して見える。",
+  "signs": [
+   "TATSU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/akumu",
+  "school": "doujutsu",
+  "name": "akumu",
+  "ja": "悪夢",
+  "yomi": "あくむ",
+  "en": "Nightmare",
+  "rank": "B",
+  "type": "INSTANT",
+  "chakra": 40,
+  "cooldown": 280,
+  "pose": "cast_eye",
+  "ai": [
+   3,
+   18
+  ],
+  "desc": "目を合わせた者を、覚めない悪夢へ落とす。",
+  "brief": "敵の周りに墨の目玉が無数に開き、黒い手が伸びる幻。5秒間恐慌で動けず精神ダメージ。対象がプレイヤーなら画面に専用演出（視界が歪み、囁き声の音）。",
+  "signs": [
+   "MI",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/kochou_no_yume",
+  "school": "doujutsu",
+  "name": "kochou_no_yume",
+  "ja": "胡蝶の夢",
+  "yomi": "こちょうのゆめ",
+  "en": "Butterfly's Dream",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 52,
+  "cooldown": 420,
+  "pose": "cast_eye",
+  "ai": [
+   3,
+   20
+  ],
+  "desc": "蝶の群れが夢へ誘い、命の力を吸う。",
+  "brief": "術者の体がほどけて数百の光る蝶になり、敵の群れを通り抜ける（通過中無敵）。触れた敵は眠り、体力が光の鱗粉となって術者へ流れる。別の場所で蝶が集まり人の姿に戻る。",
+  "signs": [
+   "SARU",
+   "INU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/meika",
+  "school": "doujutsu",
+  "name": "meika",
+  "ja": "冥火",
+  "yomi": "めいか",
+  "en": "Netherflame",
+  "rank": "A",
+  "type": "INSTANT",
+  "chakra": 58,
+  "cooldown": 460,
+  "pose": "cast_eye",
+  "ai": [
+   4,
+   26
+  ],
+  "desc": "睨んだ先に、消えることのない黒い炎を灯す。",
+  "brief": "視線の先の標的に黒い炎（中心は墨色、縁だけが青紫に光る）。水でも消えず10秒燃え続け、近くの敵に燃え移る。術者は使うたび少し体力を失い、目から血の筋。",
+  "signs": [
+   "INU",
+   "MI",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/kokuuketsu",
+  "school": "doujutsu",
+  "name": "kokuuketsu",
+  "ja": "虚空穴",
+  "yomi": "こくうけつ",
+  "en": "Void Aperture",
+  "rank": "A",
+  "type": "CHANNEL",
+  "channel": 60,
+  "upkeep": 26,
+  "chakra": 44,
+  "cooldown": 420,
+  "pose": "cast_eye",
+  "ai": [
+   3,
+   22
+  ],
+  "desc": "虚空に穴を開け、呑み込み、吐き返す。",
+  "brief": "照準点に空間のねじれ（重力レンズのような歪み＋黒い円＋縁の光の輪）。飛び道具・術の弾・敵を吸い込み、離すと呑み込んだものを一気に撃ち返す。周囲の光や粒子が渦を巻いて落ちる。",
+  "signs": [
+   "TORI",
+   "TATSU",
+   "HITSUJI"
+  ]
+ },
+ {
+  "id": "doujutsu/muken_jigoku",
+  "school": "doujutsu",
+  "name": "muken_jigoku",
+  "ja": "無間地獄",
+  "yomi": "むけんじごく",
+  "en": "Endless Hell",
+  "rank": "S",
+  "type": "INSTANT",
+  "chakra": 95,
+  "cooldown": 1300,
+  "pose": "cast_eye",
+  "ai": [
+   0,
+   22
+  ],
+  "desc": "現を塗り替え、果てのない地獄絵図へ引きずり込む。",
+  "brief": "半径18の世界が地獄絵の巻物に変わる：空は朱、地面は墨の池と針の山の影、巨大な閻魔の影が見下ろす。敵は現実の時間で8秒、幻の責め苦（血の池・針・炎）を受け続け、術者は自由に動ける。解ける瞬間、絵巻が巻き戻るように世界が戻る。",
+  "signs": [
+   "TORI",
+   "I",
+   "USHI",
+   "HITSUJI"
+  ]
+ }
+]

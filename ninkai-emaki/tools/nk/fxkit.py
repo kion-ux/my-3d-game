@@ -433,3 +433,103 @@ def feather(b, base, tip, width, mat, normal=(0, 1, 0), curl=0.0, bend=0.0, cup=
     k.setdefault('smooth', False)
     k.setdefault('occlude', False)
     return b.surface(G, mat, **k)
+
+
+def dome(b, center, n, rx, ry, mat, bulge=.5, up=(0, 1, 0), roll=0.0, seg=4, **k):
+    """面に貼る丸い盛り上がり（目玉・宝珠・こぶ）。n=外向き。絵の上が up の側。両側で使う目は side_r に置いて mirror する"""
+    c, n = V(center), norm(V(n))
+    y = V(up) - n * (n @ V(up))
+    y = norm(y)
+    x = np.cross(y, n)
+    a = math.radians(roll)
+    x, y = x * math.cos(a) + y * math.sin(a), y * math.cos(a) - x * math.sin(a)
+    g = []
+    for i in range(seg + 1):
+        row = []
+        for j in range(seg + 1):
+            u, v = j / seg * 2 - 1, i / seg * 2 - 1
+            # 正方形の格子を円へ
+            p, q = u * math.sqrt(1 - v * v / 2), v * math.sqrt(1 - u * u / 2)
+            h = math.sqrt(max(0, 1 - (p * p + q * q) * .98))
+            row.append(c + x * p * rx - y * q * ry + n * bulge * h)
+        g.append(row)
+    G = np.array(g)
+    if np.cross(G[1, 0] - G[0, 0], G[0, 1] - G[0, 0]) @ n < 0 and np.cross(G[-1, seg // 2] - G[0, seg // 2], G[seg // 2, -1] - G[seg // 2, 0]) @ n < 0:
+        G = G[:, ::-1]
+    k.setdefault('smooth', False)
+    k.setdefault('occlude', False)
+    return b.surface(G, mat, two_sided=False, **k)
+
+
+def eye_mat(iris=.62, pupil=.20, slit=False, look=(0, 0), lid=.0, white=.98):
+    """目の塗り。白く光る目玉に瞳。lid=上まぶたの影 0..1"""
+    def f(c):
+        x, y = c.U * 2 - 1, c.V * 2 - 1
+        if np.linalg.norm(c.P[0, -1] - c.P[0, 0]) and c.P[0, -1, 2] > c.P[0, 0, 2]:
+            x = -x       # 右から見て前(-Z)を常に x<0 …左右で瞳の向きを揃える
+        r = np.hypot(x, y)
+        core(white).fns[0](c)
+        k = np.hypot(x - look[0], (y - look[1]) * (1 if not slit else .55))
+        dark(.10, lambda c: r > .86).fns[0](c)
+        core(iris, lambda c: (np.abs(k - pupil - .16) < .09) & (r < .8)).fns[0](c)
+        if slit:
+            dark(.04, lambda c: (np.abs(x - look[0]) < pupil * (1 - .7 * y * y)) & (r < .8)).fns[0](c)
+        else:
+            dark(.04, lambda c: k < pupil).fns[0](c)
+        if lid:
+            dark(.12, lambda c: y < -1 + 2 * lid * (.8 + .35 * x)).fns[0](c)
+    return L(f)
+
+
+def spiral(center, r, turns=1.4, n=14, flat='x', start=0.0, squash=1.0):
+    """彫り物の渦の道（groove へ渡す点列）。flat=渦の面に直角な軸"""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a, q = start + turns * 2 * math.pi * t, r * (1 - t) ** .8
+        u, v = math.cos(a) * q, math.sin(a) * q * squash
+        out.append(V(center) + {'x': V(0, v, u), 'y': V(u, 0, v), 'z': V(u, v, 0)}[flat])
+    return out
+
+
+def warp(m, f, inv):
+    """できあがった形を丸ごと変形する（鼻面を詰める・頭を大きくする）。塗りは変形前の座標のまま効く。
+    f / inv は (...,3) の点を受け取る式とその逆。左右対称に作り、finish() の前（mirror の後）に呼ぶ。rot 付きの部品には使わない"""
+    def paint(mat):
+        def g(c):
+            keep = c.P
+            c.P = inv(keep)
+            mat(c)
+            c.P = keep
+        return g
+    seen = {}
+    for e in m.elems():
+        for p in e.patches:
+            p.grid = f(p.grid)
+            if p.src is None:
+                p.mat = seen.setdefault(id(p.mat), paint(p.mat))
+    for b in m.bones.values():
+        b.pivot = f(V(b.pivot))
+    for l in m.locators.values():
+        l['pos'] = [round(float(v), 3) for v in f(V(l['pos']))]
+    return m
+
+
+def snout(z0, k, y0=0.0, grow=1.0):
+    """warp に渡す組。z0 より前を長さ k 倍に詰め、鼻先へ向けて縦を grow 倍にする"""
+    def g(z):
+        return 1 + (grow - 1) * np.clip((z0 - z) / 16, 0, 1)
+
+    def f(p):
+        q = np.array(p, float)
+        s = g(q[..., 2])
+        q[..., 1] = y0 + (q[..., 1] - y0) * s
+        q[..., 2] = np.where(q[..., 2] < z0, z0 + (q[..., 2] - z0) * k, q[..., 2])
+        return q
+
+    def inv(p):
+        q = np.array(p, float)
+        q[..., 2] = np.where(q[..., 2] < z0, z0 + (q[..., 2] - z0) / k, q[..., 2])
+        q[..., 1] = y0 + (q[..., 1] - y0) / g(q[..., 2])
+        return q
+    return f, inv

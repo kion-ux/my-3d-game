@@ -19,7 +19,7 @@ public final class KatonPack {
         () -> new GurenOhdama(Jutsu.props(S, JutsuRank.C, NE, U, TORA).chakra(30).cooldown(80).charge(40).pose("cast_breath_big").ai(6, 24)));
 
     public static final DeferredHolder<Jutsu, Hibana> HIBANA = NkJutsu.register(S, "hibana",
-        () -> new Hibana(Jutsu.props(S, JutsuRank.E, TORA).chakra(8).cooldown(16).pose("cast_palm").ai(0, 7)));
+        () -> new Hibana(Jutsu.props(S, JutsuRank.E, TORA).chakra(8).cooldown(16).pose("cast_point").ai(0, 7)));
     public static final DeferredHolder<Jutsu, Shiranui> SHIRANUI = NkJutsu.register(S, "shiranui",
         () -> new Shiranui(Jutsu.props(S, JutsuRank.B, MI, HITSUJI, INU, TORA).chakra(40).cooldown(160).pose("cast_raise").ai(5, 22)));
 

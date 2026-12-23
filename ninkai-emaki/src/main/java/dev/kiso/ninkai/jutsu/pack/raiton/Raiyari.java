@@ -28,13 +28,14 @@ public final class Raiyari extends Jutsu {
     /** 1投ぶんの覚え書き */
     private static final class Throw {
         Vec3 first;
+        boolean bent;
     }
 
     @Override
     public void execute(JutsuContext ctx) {
         float k = ctx.charge, size = ctx.byCharge(0.55F, 1F);
         ctx.fxOn("throw").pos(ctx.rightHand()).params(k).send();
-        ctx.later(2, () -> {
+        ctx.later(1, () -> {
             Vec3 hand = ctx.rightHand();
             Throw mark = new Throw();
             ctx.sound("raiton.raiyari.throw", 1.3F, 1.12F - 0.14F * k);
@@ -50,7 +51,10 @@ public final class Raiyari extends Jutsu {
         ctx.fx("pierce", at).dir(dir).target(t).scale(p.fxScale()).send();
         ctx.soundAt(at, "raiton.raiyari.pierce", 1.2F, 0.95F + ctx.random.nextFloat() * 0.1F);
         p.hit().share(ctx.byCharge(0.35F, 0.78F)).dir(dir).knockback(0.5 + 0.7 * p.fxScale()).launch(0.12).hitstun(10).hitstop(3).heavy().effect(NkEffects.PARALYSIS, 20).apply(t);
-        if (mark.first != null) return;
+        if (mark.first != null || mark.bent) return;
+        // 貫いた後は穂先が沈み、数ブロック先の地面へ突き立つ
+        mark.bent = true;
+        if (dir.y > -0.2) p.setVelocity(dir.add(0, -0.24, 0).normalize().scale(p.velocity().length()));
         // 最初に貫いた相手の足もとから雷が地へ抜ける
         Vec3 g = ctx.ground(t.position(), 1, 3);
         if (g == null) return;
@@ -62,9 +66,17 @@ public final class Raiyari extends Jutsu {
         Vec3 at = h.getLocation(), n = Vec3.atLowerCornerOf(h.getDirection().getNormal()), back = p.velocity().normalize().scale(-1);
         float r = ctx.byCharge(2F, 4F);
         if (mark.first == null || mark.first.distanceToSqr(at) > 9) discharge(ctx, at, n, "land", r, ctx.byCharge(0.18F, 0.42F));
-        if (ctx.charge > 0.7F && n.y > 0.5) Terrain.by(ctx).lining(Terrain.SCORCHED).debris(5, 0.4F).crater(at, 1.1, 0.7);
-        JutsuAnchor.make(ctx, "raiton/raiyari/stuck").facing(back).life(STAND).fade(4).scale(p.fxScale()).param(STAND).place(at);
-        ctx.later(STAND, () -> discharge(ctx, at, back, "shatter", r * 0.7F, ctx.byCharge(0.10F, 0.22F)));
+        if (ctx.charge > 0.7F && n.y > 0.5) Terrain.by(ctx).lining(Terrain.SCORCHED).debris(5, 0.4F).crater(at.add(dirFlat(back).scale(-0.9)), 1.1, 0.6);
+        // 地面には立つように、壁には真っすぐ刺さる
+        if (n.y > 0.5) back = back.scale(0.55).add(n.scale(0.8)).normalize();
+        Vec3 axis = back;
+        JutsuAnchor.make(ctx, "raiton/raiyari/stuck").facing(axis).life(STAND).fade(4).scale(p.fxScale()).param(STAND).place(at);
+        ctx.later(STAND, () -> discharge(ctx, at, axis, "shatter", r * 0.7F, ctx.byCharge(0.10F, 0.22F)));
+    }
+
+    private static Vec3 dirFlat(Vec3 v) {
+        Vec3 f = v.multiply(1, 0, 1);
+        return f.lengthSqr() < 1.0E-4 ? Vec3.ZERO : f.normalize();
     }
 
     /** 地を這う放電。濡れていれば水のつながりをどこまでも走る */

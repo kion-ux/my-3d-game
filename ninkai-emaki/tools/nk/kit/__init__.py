@@ -24,6 +24,11 @@ class Kit(BodyMixin, HairMixin, WearMixin, GearMixin):
     def finish(self, **k):
         if not self._done:
             self.m.mirror()
+            d = self.d
+            self.m.collider('chest', (0, 22.2, .2), (0, 19, .2), d['cd'] + 1.0)
+            self.m.collider('torso', (0, 17, .1), (0, 12.5, .1), d['cd'] + .7)
+            for s, g in (('r', 1), ('l', -1)):
+                self.m.collider('leg_' + s, (g * 1.9, 11, 0), (g * 1.9, 6.5, 0), d['leg'] / 2 + .2)
             for f in self.late:
                 f()
             self._done = True
@@ -60,6 +65,9 @@ def rescale(m, body, head):
                 p.box = (f[n](p.box[0]), f[n](p.box[1]))
             if e.kind == 'cube':
                 e.frm, e.to, e.inflate = f[n](e.frm), f[n](e.to), e.inflate * k
+    for c in m.colliders:
+        g = f[c['bone']]
+        c['a'], c['b'], c['r'] = [round(float(v), 3) for v in g(V(c['a']))], [round(float(v), 3) for v in g(V(c['b']))], c['r'] * body
     for l in m.locators.values():
         l['pos'] = [round(float(v), 3) for v in f[l['bone']](V(l['pos']))]
 

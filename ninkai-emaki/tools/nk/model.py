@@ -421,7 +421,7 @@ class Model:
     def __init__(self, path, density=2, seed=1, max_size=512):
         self.path, self.density, self.seed, self.max_size = path, density, seed, max_size
         self.bones, self.order = {}, []
-        self.locators = {}
+        self.locators, self.colliders = {}, []
         self.image = self.glow = None
         self.size = None
         self.tints = {}         # プレビュー用の既定色 {枠: 0xRRGGBB}。JSON の "tints" にも書く
@@ -457,6 +457,10 @@ class Model:
 
     def locator(self, name, bone, pos, rot=(0, 0, 0)):
         self.locators[name] = dict(bone=bone, pos=[round(float(v), 3) for v in pos], rot=[round(float(v), 2) for v in rot])
+
+    def collider(self, bone, a, b, r):
+        """揺れ骨が中へ入らないカプセル。a,b=束縛座標の両端, r=半径(px)"""
+        self.colliders.append(dict(bone=bone, a=[round(float(v), 3) for v in a], b=[round(float(v), 3) for v in b], r=round(float(r), 3)))
 
     def bone_list(self):
         return [(n, self.bones[n].parent, self.bones[n].pivot, self.bones[n].rot) for n in self.order]
@@ -849,6 +853,8 @@ class Model:
         out['bones'] = bones
         if self.locators:
             out['locators'] = self.locators
+        if self.colliders:
+            out['colliders'] = self.colliders
         return out
 
     def save(self, assets=ASSETS):

@@ -8,10 +8,9 @@ import math
 import numpy as np
 
 from art.mat import *  # noqa: F403
-from art.model import Mesh
+from art.gen import SHAPES, Y, v
+from art.model import Mesh, _path
 from art.tex import Tex, smooth
-
-COLORS = {'sumi': 'k_sumi', 'shu': 'k_shu', 'aomidori': 'k_aomidori', 'kogecha': 'k_kogecha'}
 
 
 # ---- 絵: 64x64 に部品をまとめる。R[名] = (x0,y0,x1,y1) px --------------------------------
@@ -127,8 +126,19 @@ def tile_sheet(color, var=0, rows=3, gloss=1.0):
 class Prof:
     """折れ線の斜面。pts=[(d,h)…] 手前から奥へ。段(course)の境目もこの点に置く"""
 
-    def __init__(self, *pts):
+    def __init__(self, *pts, end=None):
         self.p = np.array(pts, float)
+        self.end = end                  # 奥に続く斜面の傾き(dh/dd)。厚みの向きをそちらに合わせ、裏の継ぎ目を閉じる
+
+    def off(self, i):
+        """折れ目 i で厚み 1 ぶん表へ離れる向き。前後の面の中間を取るので、反った裏にも隙間が出ない"""
+        n = len(self)
+        if i == n and self.end is not None:
+            L = math.hypot(1, self.end)
+            return np.array([0, 1 / L, self.end / L])
+        a, b = self.seg(max(i - 1, 0))[2], self.seg(min(i, n - 1))[2]
+        m = a + b
+        return m * 2 / (m @ m)
 
     def seg(self, i):
         (d0, h0), (d1, h1) = self.p[i], self.p[i + 1]
@@ -143,8 +153,8 @@ class Prof:
 
 STEEP = Prof((0, 0), (8, 8), (16, 16))
 LOW_B, LOW_T = Prof((0, 0), (8, 4), (16, 8)), Prof((0, 8), (8, 12), (16, 16))
-NOKI = Prof((0, 2.4), (7.4, 7.7), (16, 16))
-NOKI_LOW = Prof((0, 1.4), (7.6, 4.3), (16, 8))
+NOKI = Prof((0, 2.4), (7.4, 7.7), (16, 16), end=1)
+NOKI_LOW = Prof((0, 1.4), (7.6, 4.3), (16, 8), end=.5)
 
 
 class Body:
@@ -157,7 +167,7 @@ class Body:
 
 KAWARA = Body('kawara')
 DOUBAN = Body('douban', rows=2, halfw=.95, high=1.35, top=.72, lift=.22, disk=1.25, drop=2.6, hip=(1.7, 1.7))
-KAYA = Body('kaya', rows=0, lift=1.5, slab=8.5, hip=(3.2, 2.2))
+KAYA = Body('kaya', rows=0, lift=.7, slab=8.5, hip=(3.2, 2.2))
 
 
 def tiles(m, prof, B=KAWARA, front=0.):
@@ -201,13 +211,15 @@ def kv(name, a=0., b=0., c=1., d=1.):
     return ((x0 + (x1 - x0) * a) / 4, (y0 + (y1 - y0) * b) / 4, (x0 + (x1 - x0) * c) / 4, (y0 + (y1 - y0) * d) / 4)
 
 
-def under(m, prof, thick, back=True, front=True):
+def under(m, prof, thick, back=True, front=True, over=0.):
     """野地板の裏・破風・木口"""
     n = len(prof)
     ex = np.array([16., 0, 0])
     for c in range(n):
         a, b, N, T, L = prof.seg(c)
-        p0, p1 = a - N * thick, b - N * thick
+        p0, p1 = a - prof.off(c) * thick, b - prof.off(c + 1) * thick
+        if c == n - 1:                          # 軒の薄い板を、奥の斜面の中へ差し込む
+            p1 = p1 + T * over
         k = kv('ura', 0, 1 - (c + 1) / n, 1, 1 - c / n)
         m.quad([(*p0, k[0], k[3]), (*p1, k[0], k[1]), (*(p1 + ex), k[2], k[1]), (*(p0 + ex), k[2], k[3])], 'w', dir='down')
     k = kv('kiri')
@@ -220,7 +232,7 @@ def under(m, prof, thick, back=True, front=True):
     return m
 
 
-def verge(m, prof, B=KAWARA, side='both', out=.55):
+def verge(m, prof, B=KAWARA, side='both', out=.55, front=0.):
     """けらば（屋根の横の端）。破風板と、その上に被さる袖瓦。隣に同じ斜面が続く時は間引かれる"""
     if B is KAYA:
         return verge_kaya(m, prof, side)
@@ -228,11 +240,14 @@ def verge(m, prof, B=KAWARA, side='both', out=.55):
     for c in range(n):
         a, b, N, T, L = prof.seg(c)
         i, j = uv('edge', c / n, 0, (c + 1) / n, 1), kv('hafu', c / n, 0, c / n + .5, 1)
+        if c == 0:
+            a = a - T * front
+        Na, Nb = prof.off(c), prof.off(c + 1)
         for x, f in ((0, 'west'), (16, 'east')):
             if side not in ('both', f):
                 continue
             s = -1 if x == 0 else 1
-            P = lambda e, q, o: (*(e + N * q + [x + s * o, 0, 0]),)
+            P = lambda e, q, o: (*(e + (Na if e is a else Nb) * q + [x + s * o, 0, 0]),)
             def strip(o, hi, lo, k, t, inward=False, **kw):
                 q = [(*P(b, hi, o), k[2], k[1]), (*P(b, lo, o), k[2], k[3]), (*P(a, lo, o), k[0], k[3]), (*P(a, hi, o), k[0], k[1])]
                 m.quad(q[::-1] if (s > 0) != inward else q, t, cull=f, ao=False, **kw)
@@ -242,6 +257,7 @@ def verge(m, prof, B=KAWARA, side='both', out=.55):
             strip(out + .5, 1.35, -1.1, i, 't')
             cap(1.35, -1.6, out + .5, (i[0], i[1], i[2], i[1] + .5), 't')
             strip(-1.6, 1.35, 0, (i[0], i[1], i[2], i[1] + .5), 't', True)
+            cap(-1.1, out - .05, out + .5, (i[0], i[3] - .3, i[2], i[3]), 't', False)
             strip(out, -1.1, -thick - .9, j, 'w')
             strip(-.9, -thick, -thick - .9, (j[0], j[3] - .4, j[2], j[3]), 'w', True)
             cap(-thick - .9, -.9, out, (j[0], j[3] - .4, j[2], j[3]), 'w', False)
@@ -253,7 +269,7 @@ def bottom_line(prof, thick):
     out = []
     for c in range(len(prof)):
         a, b, N, T, L = prof.seg(c)
-        out += [a - N * thick, b - N * thick]
+        out += [a - prof.off(c) * thick, b - prof.off(c + 1) * thick]
     f = lambda z: float(np.interp(-z, [-q[2] for q in out], [q[1] for q in out]))
     zs = [0] + [q[2] for q in out if 0 < q[2] < 16]
     pts = [(z, f(z)) for z in sorted(set(zs))]
@@ -417,6 +433,7 @@ def noki_trim(prof, B=KAWARA):
     k = kv('hana')
     m.quad([(0, y1, z1, k[0], k[1]), (0, y0, z1, k[0], k[3]), (16, y0, z1, k[2], k[3]), (16, y1, z1, k[2], k[1])], 'w', dir='south')
     m.quad([(0, y0, z1, k[0], k[1]), (0, y0, z0, k[0], k[3]), (16, y0, z0, k[2], k[3]), (16, y0, z1, k[2], k[1])], 'w', dir='down')
+    m.quad([(16, y1, z0, k[0], k[1]), (16, y0, z0, k[0], k[3]), (0, y0, z0, k[2], k[3]), (0, y1, z0, k[2], k[1])], 'w', dir='north')
     return m
 
 
@@ -429,10 +446,9 @@ def taruki(prof, rows=3, deep=2.5, wide=1.15, start=1.5, board=1.7):
         cx = (i + .5) * p
         for c in range(len(prof)):
             a, b, N, T, L = prof.seg(c)
-            a0, b0 = a - N * board, b - N * board
-            if c == 0:
-                a0 = a0 + T * start
-            a1, b1 = a0 - N * deep, b0 - N * deep
+            Na, Nb = prof.off(c), prof.off(c + 1)
+            a0, b0 = a - Na * board + (T * start if c == 0 else 0), b - Nb * board
+            a1, b1 = a0 - Na * deep, b0 - Nb * deep
             for s in (-1, 1):
                 k = kv('yoko', c / 2, 0, c / 2 + .5, 1)
                 X = ex * (cx + s * wide)
@@ -450,11 +466,11 @@ def taruki(prof, rows=3, deep=2.5, wide=1.15, start=1.5, board=1.7):
 
 def noki(prof, shape='straight', B=KAWARA):
     inner, thick = shape == 'inner', B.slab - 2.7
-    m = under(tiles(Mesh(TEX), prof, B, front=.8), prof, thick, front=False).add(noki_trim(prof, B), taruki(prof, board=thick))
+    m = under(tiles(Mesh(TEX), prof, B, front=.8), prof, thick, front=False, over=1.5).add(noki_trim(prof, B), taruki(prof, board=thick))
     if shape == 'straight':
-        return fill(verge(m, prof, B), prof, thick)
+        return fill(verge(m, prof, B, front=1.3), prof, thick)
     m = pairs(m, inner)
-    e = verge(Mesh(TEX), prof, B, 'east' if inner else 'west')
+    e = verge(Mesh(TEX), prof, B, 'east' if inner else 'west', front=1.3)
     m.add(e, e.swap_xz(), corner_fill(prof, inner, thick))
     return m if inner else m.add(hip(prof, B))
 
@@ -469,7 +485,8 @@ def verge_kaya(m, prof, side):
         for x, f in ((0, 'west'), (16, 'east')):
             if side in ('both', f):
                 X = np.array([x, 0, 0])
-                q = [(*(b + N * .8 + X), k[2], k[1]), (*(b - N * KAYA.slab + X), k[2], k[3]), (*(a - N * KAYA.slab + X), k[0], k[3]), (*(a + N * .8 + X), k[0], k[1])]
+                Na, Nb = prof.off(c), prof.off(c + 1)
+                q = [(*(b + Nb * .6 + X), k[2], k[1]), (*(b - Nb * KAYA.slab + X), k[2], k[3]), (*(a - Na * KAYA.slab + X), k[0], k[3]), (*(a + Na * .6 + X), k[0], k[1])]
                 m.quad(q if x == 0 else q[::-1], 't', cull=f, ao=False)
     return m
 
@@ -569,14 +586,14 @@ def mune_kaya(apex, x0=0., x1=16.):
         c = uv('crown')
         q = [(z - .9, y - .5), (z - .5, y + .7), (z + .5, y + .7), (z + .9, y - .5)]
         loft(m, q, [(-.9, .3), (-.4, .9), (.4, .9), (.9, .3)], [0, .3, .7, 1], 't', lambda a, b: uv('crown', x0 / 16, a, x1 / 16, b), x0, x1, ao=False)
-    for cx in (3.2, 12.8):                                       # 千木: 棟を挟んで交差する丸太
+    for cx in (8,):                                              # 千木: 棟を挟んで交差する丸太
         for s in (-1, 1):
             d = np.array([0, .82, -s * .57])
             n = np.array([0, .57, s * .82])
             o = np.array([cx + s * .95, A + 3.2, 8.0])
             lo, hi = o - d * 9.5, o + d * 5.2
             X = np.array([.95, 0, 0])
-            kk = kv('yoko')
+            kk = kv('yoko', 0, 0, .8, .8)
             faces = [(-X + n * .95, X + n * .95), (X + n * .95, X - n * .95), (X - n * .95, -X - n * .95), (-X - n * .95, -X + n * .95)]
             for e0, e1 in faces:
                 q = [(*(hi + e0), kk[2], kk[1]), (*(lo + e0), kk[0], kk[1]), (*(lo + e1), kk[0], kk[3]), (*(hi + e1), kk[2], kk[3])]
@@ -584,59 +601,61 @@ def mune_kaya(apex, x0=0., x1=16.):
                 if np.cross(p3[2] - p3[0], p3[3] - p3[1]) @ (e0 + e1) < 0:
                     q = q[::-1]
                 m.quad(q, 'w', ao=False)
-            q = [(*(hi - X + n * .95), 8, 5), (*(hi - X - n * .95), 8, 6.5), (*(hi + X - n * .95), 9.5, 6.5), (*(hi + X + n * .95), 9.5, 5)]
+            e = kv('hana', 0, .15, .12, .8)
+            q = [(*(hi - X + n * .95), e[0], e[1]), (*(hi - X - n * .95), e[0], e[3]), (*(hi + X - n * .95), e[2], e[3]), (*(hi + X + n * .95), e[2], e[1])]
             p3 = np.array([r[:3] for r in q])
             m.quad(q if np.cross(p3[2] - p3[0], p3[3] - p3[1]) @ d > 0 else q[::-1], 'w', ao=False)
     return m
 
 
 # ---- 鬼瓦 -------------------------------------------------------------------------
+ONI = """
+............5677
+..........567777
+........56775555
+.......567533333
+......5675322222
+.....56753222233
+....567532223455
+....567582222344
+...5675288222455
+...5675288882455
+...5675228888834
+...5675211888882
+...5675219911887
+...5675219901187
+...5675341999157
+...5675455111568
+...5675566654688
+...5675566546899
+...5675565468898
+....567554261178
+....567542887666
+...5676428777777
+..56766418900909
+.567776518900000
+5677677518900222
+5764467528202333
+5746746752277333
+5747646755777777
+5764467645566666
+5677776756454444
+.56665.565.54444
+................
+""".split()
+
+
 def oni_tex(color):
-    """鬼瓦の顔 32x32（下 20px が顔、周りは巻き上がる雲）。黒に近い色は抜き"""
+    """鬼瓦の顔 32x32。左半分を手で打った点描（0=影 9=明）を鏡に写し、左からの光を足す"""
     t = Tex(32, 32, color, seed=41, wrap=False, steps=10, tone=.5)
-    X, Y = np.abs(t.X + .5 - 16), t.Y + .5
-    body = ((X / 10.6) ** 2.6 + (np.abs(Y - 15.5) / 14.2) ** 2.6 < 1) & (Y < 29)
-    fin = (np.hypot(X - 11.6, Y - 24.5) < 4.4) | ((X < 13) & (Y > 22) & (Y < 29.5)) | (np.hypot(X - 12.2, Y - 15.6) < 3.1)
-    m = body | fin
-    t.a[~m] = 0
-    t.tone[m] = (.56 - .010 * (Y - 16) - .012 * (t.X - 16))[m]
-    # 縁の太い玉縁
-    e = m & ~(t.shift(m, 2, 0) & t.shift(m, -2, 0) & t.shift(m, 0, 2) & t.shift(m, 0, -2))
-    t.tone[e] += .10
-    inner = m & ~e
-    t.tone[inner & (~t.shift(inner, 0, 1) | ~t.shift(inner, 1, 0))] -= .22
-    # 雲の渦
-    for cx, cy, r in ((11.6, 24.5, 3.2), (12.2, 15.6, 2.1)):
-        d = np.hypot(X - cx, Y - cy)
-        a = np.arctan2(Y - cy, X - cx)
-        t.tone[(d < r) & (np.mod(d / 1.7 - a / (2 * np.pi), 1) < .45)] -= .24
-    # 額と眉: 太く吊り上がる
-    brow = (Y > 9.2 - X * .38 + 3.0) & (Y < 13.4 - X * .52 + 2.0) & (X > 1) & (X < 8.4)
-    t.tone[brow] += .20
-    t.tone[t.shift(brow, 0, 1) & ~brow & body] -= .20
-    t.tone[body & (X < 1) & (Y > 6) & (Y < 13)] -= .15
-    for i in range(3):                               # 額の皺
-        w = (np.abs(Y - (5.0 + i * 1.9 + X * .12)) < .5) & (X < 4.6 - i * .6)
-        t.tone[w] -= .17
-    # 目
-    eye = (np.hypot((X - 4.6) / 2.5, (Y - (15.0 - X * .12)) / 1.55) < 1)
-    t.tone[eye] = .84
-    t.tone[eye & (np.hypot(X - 4.1, Y - 14.6) < .95)] = .06
-    ring = (np.hypot((X - 4.6) / 3.3, (Y - (15.0 - X * .12)) / 2.4) < 1) & ~eye
-    t.tone[ring] = .20
-    # 鼻と頬
-    nose = (np.hypot(X / 2.9, (Y - 18.6) / 1.9) < 1) | ((X < 1.3) & (Y > 13) & (Y < 18))
-    t.tone[nose] += .16
-    t.tone[(np.hypot(X - 1.6, Y - 19.6) < .8)] = .10
-    t.tone[t.shift(nose, 0, 1) & ~nose & body] -= .16
-    # 口と牙
-    mouth = (Y > 21.2 + X * -.10) & (Y < 26.2 - X * .26) & (X < 7.2)
-    t.tone[mouth] = .08
-    teeth = mouth & (Y < 22.6) & (np.mod(X, 2) < 1.4) & (X < 5)
-    t.tone[teeth] = .80
-    fang = (X > 4.8) & (X < 6.5) & (Y > 20.2) & (Y < 25.4 - (X - 4.8) * .5)
-    t.tone[fang] = .88
-    t.tone[body & (Y > 27) & (Y < 28)] -= .1
+    lv = dict(zip('0123456789', (.03, .13, .23, .31, .39, .47, .55, .64, .75, .90)))
+    for y, row in enumerate(ONI):
+        for x, c in enumerate(row):
+            for q in (x, 31 - x):
+                if c == '.':
+                    t.a[y, q] = 0
+                else:
+                    t.tone[y, q] = lv[c] - .006 * (q - 16)
     t.keep[:] = True
     return t
 
@@ -650,7 +669,7 @@ def oni(pair=False, B=KAWARA):
     f = Mesh(m.textures)
     cy, cz = A - 6.6, 8
     P = lambda u, v: (cy + (32 - v) / 2 * s, cz + (16 - u) / 2 * s)       # 絵の px → (y, z)。外から見て左が南…
-    for x, d in ((17.4, 'east'), (15.0, 'west')):
+    for x, d in ((17.4, 'east'), (14.6, 'west')):
         y1, z1 = P(0, 0)
         y0, z0 = P(32, 32)
         q = [(x, y1, z1, 0, 0), (x, y0, z1, 0, 16), (x, y0, z0, 16, 16), (x, y1, z0, 16, 0)]
@@ -668,12 +687,30 @@ def oni(pair=False, B=KAWARA):
             uvs = [(k[0], k[1]), (k[2], k[1]), (k[2], k[1] + .5), (k[0], k[1] + .5)]
             q = [(*a, *b) for a, b in zip(q, uvs)]
             f.quad(q if n @ np.array(want) > 0 else q[::-1], 'o', dir=dd, ao=False, tone=side)
-    lump(7, 9, 15, 13, 18.5)
-    lump(17, 9, 25, 13, 18.5)
-    lump(13, 16, 19, 21, 19.1)
-    lump(6, 20, 26, 23, 18.2)
-    lump(2, 22, 7, 27, 18.4)
-    lump(25, 22, 30, 27, 18.4)
+    steps = ((.6, 10.2), (2.4, 8), (4, 6.2), (6, 4.3), (8, 3.3), (22.6, 1), (30.2, None))          # 輪郭に沿った厚み: (上の行, 左の列)
+    for i, (v0, u0) in enumerate(steps[:-1]):
+        (ya, za), (yb, zb) = P(u0, v0), P(32 - u0, steps[i + 1][0])
+        prev = steps[i - 1][1] if i else 16
+        f.quad([(14.7, ya, za, 2.1, 5), (14.7, yb, za, 2.1, 9), (17.3, yb, za, 3, 9), (17.3, ya, za, 3, 5)], 'o', dir='south', ao=False)
+        f.quad([(17.3, ya, zb, 2.1, 5), (17.3, yb, zb, 2.1, 9), (14.7, yb, zb, 3, 9), (14.7, ya, zb, 3, 5)], 'o', dir='north', ao=False)
+        for z0, z1 in ((zb, zb + (prev - u0) / 2), (za - (prev - u0) / 2, za)):
+            f.quad([(14.7, ya, z0, 2.1, 5), (14.7, ya, z1, 2.1, 9), (17.3, ya, z1, 3, 9), (17.3, ya, z0, 3, 5)], 'o', dir='up', ao=False)
+    for g in (lambda a, b: (a, b), lambda a, b: (32 - b, 32 - a)):       # 左右
+        def two(a, y0, b, y1, x1):
+            (p, q) = g(a, b)
+            lump(p, y0, q, y1, x1)
+        two(7, 7, 10, 10, 18.2)                                   # 眉の跳ね→眉根
+        two(9, 9, 13, 12, 18.6)
+        two(12, 10, 15, 14, 19.0)
+        two(6, 15, 10, 19, 18.3)                                  # 頬
+        two(0, 23, 5, 30, 18.6)                                   # 雲の渦
+        two(4, 25, 8, 30, 18.1)
+        two(8, 21, 10, 26, 18.7)                                  # 牙
+    lump(12, 15, 20, 20, 19.4)
+    lump(14, 13, 18, 16, 18.9)
+    lump(9, 20, 23, 22, 18.8)
+    lump(9, 26, 23, 29, 18.5)
+    lump(12, 0, 20, 2, 18.2)
     for sg in (-1, 1):                                        # 角: 2 節で上へ反る
         q = [((17.2, A + 6.6, 8 + sg * 3.0), 1.15), ((18.2, A + 9.0, 8 + sg * 4.4), .85), ((18.0, A + 11.4, 8 + sg * 4.7), .15)]
         for i in range(2):
@@ -682,11 +719,9 @@ def oni(pair=False, B=KAWARA):
             for n0 in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)):
                 n0 = np.array(n0, float)
                 t0 = np.array([n0[2], 0, n0[0]])
-                r = [(*(p1 + n0 * w1 - t0 * w1), 1, 13), (*(p0 + n0 * w0 - t0 * w0), 1, 14), (*(p0 + n0 * w0 + t0 * w0), 2, 14), (*(p1 + n0 * w1 + t0 * w1), 2, 13)]
+                r = [(*(p1 + n0 * w1 - t0 * w1), 2, 5), (*(p0 + n0 * w0 - t0 * w0), 2, 7), (*(p0 + n0 * w0 + t0 * w0), 3.4, 7), (*(p1 + n0 * w1 + t0 * w1), 3.4, 5)]
                 p3 = np.array([a[:3] for a in r])
-                f.quad(r if np.cross(p3[2] - p3[0], p3[3] - p3[1]) @ n0 > 0 else r[::-1], 'h', ao=False)
-    f.textures['h'] = '#t'
-    f.q = [(np.c_[p[:, :3], (p[:, 3:] - [1, 13]) * [1, 1] + [uv('noshi')[0] + 1, uv('noshi')[1] + .3]] if k['tex'] == 'h' else p, n, {**k, 'tex': 't' if k['tex'] == 'h' else k['tex']}) for p, n, k in f.q]
+                f.quad(r if np.cross(p3[2] - p3[0], p3[3] - p3[1]) @ n0 > 0 else r[::-1], 'o', ao=False)
     if pair:
         f = f.move(dz=8).clip((0, 0, -1, -16))
     return m.add(f)
@@ -717,7 +752,7 @@ def copper_sheet(color='k_rokushou', var=0):
     def region(n):
         x0, y0, x1, y1 = R[n]
         return t.rect(x0, y0, x1, y1), t.X - x0, t.Y - y0, x1 - x0, y1 - y0
-    streak = t.noise(3, 26, 4 + var * 3) * .06 + t.noise(9, 30, 6 + var) * .05
+    streak = t.noise(5, 40, 4 + var * 3) * .035 + t.noise(12, 40, 6 + var) * .035
     m, x, y, w, h = region('pan')
     t.tone[m] = (.50 + streak)[m]
     t.tone[m & (y == 0)] -= .16
@@ -726,8 +761,10 @@ def copper_sheet(color='k_rokushou', var=0):
     d = np.abs(np.mod(x + .5, 16) - 8)
     t.tone[m & (d < 3.2)] -= .13
     t.tone[m & (d >= 3.2) & (d < 4.2)] -= .06
-    raw = m & (t.noise(6, 9, 12 + var) + t.noise(3, 5, 13) * .4 > .74) & (y > 3) & (d > 4)
-    t.fill('dou', raw, .40)
+    if var:                                            # 継ぎ当てた、少し新しい板が 1 枚
+        p = m & (x >= 8) & (x < 24)
+        t.tone[p] += .045
+        t.tone[p & (y == 2)] -= .05
     for i in range(3):
         m, x, y, w, h = region(f'cover{i}')
         u = (x + .5) / w
@@ -775,19 +812,25 @@ def kaya_sheet(color='k_wara', var=0):
     def region(n):
         x0, y0, x1, y1 = R[n]
         return t.rect(x0, y0, x1, y1), t.X - x0, t.Y - y0, x1 - x0, y1 - y0
-    s = Tex(32, 24, color, seed=62, var=var)            # 横につながる茎
-    w = s.noise(8, 24, 8) * 1.4
-    straw = np.round(s.noise(1.3, 9, 1, dx=w) * 3) / 3 * .11 + s.noise(3.5, 20, 2, dx=w) * .10
+    s = Tex(32, 24, color, seed=62 + var)               # 横につながる茎。1本ずつ上から下へ重ねる
+    straw = s.noise(9, 24, 2) * .05
+    q = np.random.default_rng(620 + var)
+    for i in range(210):
+        cx, y1, L = q.uniform(0, 32), q.uniform(2, 27), q.uniform(5, 12)
+        lean = q.uniform(-.10, .10)
+        col = np.abs((s.X + .5 - cx - lean * (s.Y - y1) + 16) % 32 - 16) < .55
+        k = (s.Y + .5 > y1 - L) & (s.Y + .5 <= y1)
+        z = q.choice([-.10, -.05, .0, .05, .10])
+        straw = np.where(col & k, z + .05 * (s.Y - y1 + L) / L, straw)
+        straw = np.where(col & (np.floor(y1) == s.Y), z + .12, straw)          # 切り口の明るい先
+        straw = np.where(np.roll(col, 1, 1) & k & (s.Y > y1 - 2), straw - .035, straw)
     y0 = R['pan'][1]
-    t.tone[y0:y0 + 24, 0:32] = .54 + straw + (s.Y / 24 - .5) * .10
+    t.tone[y0:y0 + 24, 0:32] = .52 + straw
     m, x, y, w, h = region('pan')
-    t.tone[m & (y < 1)] -= .24
-    t.tone[m & (y >= 1) & (y < 3)] -= .13
-    end = 21.5 + s.noise(2.2, 24, 9)[0]                 # 段の下端は茎先が不揃い
-    e = np.zeros_like(m)
-    e[y0:y0 + 24, 0:32] = s.Y > end[None]
-    t.tone[e] += .13
-    t.tone[m & (y == h - 1) & ~e] -= .1
+    edge = np.zeros_like(t.tone)
+    edge[y0:y0 + 24, 0:32] = 1.5 + s.noise(3.2, 24, 9)[0][None] * 1.4          # 段の影は波打つ
+    t.tone[m & (y < edge)] -= .13
+    t.tone[m & (y >= edge) & (y < edge + 1.5)] -= .05
     def cut(n, layers, base):
         m, x, y, w, h = region(n)
         g = Tex(32, 32, color, seed=63)
@@ -810,3 +853,100 @@ def kaya_sheet(color='k_wara', var=0):
     t.tone[m] = b.tone[v[m], (t.X.astype(int) - x0)[m]] + .06
     t.keep[:] = True
     return t
+
+
+# ---- 書き出し -------------------------------------------------------------------------
+P = 'ninkai:block/yane/'
+KINDS = dict(                               # 色: (部材, 階調, 日本語, 英語, 材料, 地図の色)
+    sumi=(KAWARA, 'k_sumi', '墨瓦', 'Ink Tile', 'minecraft:gray_terracotta', 'black'),
+    shu=(KAWARA, 'k_shu', '朱瓦', 'Vermilion Tile', 'minecraft:red_terracotta', 'red'),
+    aomidori=(KAWARA, 'k_aomidori', '青緑瓦', 'Teal Tile', 'minecraft:cyan_terracotta', 'teal'),
+    kogecha=(KAWARA, 'k_kogecha', '焦茶瓦', 'Umber Tile', 'minecraft:brown_terracotta', 'brown'),
+    rokushou=(DOUBAN, 'k_rokushou', '銅緑', 'Verdigris Copper', '#ninkai:copper_sheets', 'copper'),
+    wara=(KAYA, 'k_wara', '茅葺き', 'Thatch', 'minecraft:hay_block', 'yellow'))
+PARTS = dict(                               # 接尾: (種類, 日本語, 英語, 石切台で1個から, 用途)
+    _=('roof', 'の屋根', 'Roof', 1, '45度の斜面。1段で1ブロック上がる'),
+    _noki=('roof', 'の軒', 'Eave', 1, '斜面の一番下。軒丸瓦と白い木口の垂木が付き、壁より1ブロック外へ出す'),
+    _yuru=('roof_low', 'の緩い屋根', 'Gentle Roof', 2, '22.5度。half=bottom の奥に half=top を置いて2ブロックで1段上がる'),
+    _yuru_noki=('roof_low', 'の緩い軒', 'Gentle Eave', 2, '緩い屋根の一番下。half=bottom で置く'),
+    _mune=('mune', 'の棟', 'Ridge', 1, '頂に跨る棟。幅が奇数なら1列(pair=none)、偶数なら隣り合う2列が1本になる(pair=相方の向き)'),
+    _oni=('oni', 'の鬼瓦', 'Ogre Ridge-End', 1, '棟の両端。facing=外を向く側'),
+    _slab=('slab', 'の平屋根', 'Roof Slab', 2, '平らな瓦の半ブロック。塀や庇の上に'))
+ST = dict(roof='facing(上る向き) shape half(常に bottom) waterlogged', roof_low='facing half shape waterlogged', mune='axis pair waterlogged',
+          oni='facing pair waterlogged', slab='type waterlogged')
+
+
+def roof_states(name, lo, hi):
+    """lo/hi = half ごとの名前。name(部品名) → 変化つきのモデル一覧"""
+    out = {}
+    for f, y in Y.items():
+        for h, n in (('bottom', lo), ('top', hi)):
+            for s in SHAPES:
+                k = s.split('_')[0] + ('_r' if s.endswith('right') else '')
+                out[f'facing={f},half={h},shape={s}'] = [v(m, y, weight=w) for m, w in name(f'{n}_{k}')]
+    return out
+
+
+def build(o):
+    kigumi().save(P + 'kigumi')
+    put = lambda m, r: o.put(_path(P + r), m.json(), True)
+    for B in (KAWARA, DOUBAN, KAYA):
+        n = B.name + '/'
+        for nm, (pr, f) in dict(slope=(STEEP, 0), noki=(NOKI, 1), yuru_b=(LOW_B, 0), yuru_t=(LOW_T, 0), yuru_noki=(NOKI_LOW, 1)).items():
+            for shp in ('straight', 'inner', 'outer'):
+                m = noki(pr, shp, B) if f else straight(pr, B) if shp == 'straight' else corner(pr, shp == 'inner', B)
+                put(m, n + nm + '_' + shp)
+                if shp != 'straight':
+                    put(m.mirror_x(), n + f'{nm}_{shp}_r')
+        put(mune(False, B), n + 'mune')
+        put(mune(True, B), n + 'mune_pair')
+        put(oni(False, B), n + 'oni')
+        put(oni(True, B), n + 'oni_pair')
+        put(oni(True, B).mirror_z(), n + 'oni_pair_r')
+        put(flat(0, B), n + 'slab')
+        put(flat(8, B), n + 'slab_top')
+    for c, (B, ramp, ja, en, src, mapc) in KINDS.items():
+        make = {'kawara': tile_sheet, 'douban': copper_sheet, 'kaya': kaya_sheet}[B.name]
+        for i in (0, 1):
+            make(ramp, i).save(f'{P}{c}_{i}')
+        oni_tex('k_kogecha' if B is KAYA else ramp).save(f'{P}oni_{c}')
+        done = {}
+
+        def mod(name, i=0):
+            if (name, i) not in done:
+                done[name, i] = o.model(f'{P}{c}/{name}' + (f'_{i}' if i else ''), f'{P}{B.name}/{name}',
+                                        {'t': f'{P}{c}_{i}', 'particle': f'{P}{c}_{i}', **({'o': f'{P}oni_{c}'} if name.startswith('oni') else {})})
+            return done[name, i]
+        two = lambda n: [(mod(n), 3), (mod(n, 1), 1)]
+        solo = lambda n: [(mod(n), None)]
+        base = 'yane_' + c
+        phys = dict(sound='tile', hardness=1.4, needs_tool=True, tool='pickaxe') if B is KAWARA else dict(sound='copper', hardness=2, needs_tool=True, tool='pickaxe') \
+            if B is DOUBAN else dict(sound='straw', hardness=.8, tool='hoe', fire=[30, 60], fuel=300)
+        for sfx, (kind, pj, pe, cnt, use) in PARTS.items():
+            i = base + sfx.rstrip('_')
+            o.block(i, ja + pj, f'{en} {pe}', kind, map=mapc, body=B.name, use=use, states=ST[kind], mates=f'yane_{c}_*',
+                    itags=[] if cnt > 1 else [f'ninkai:yane/{c}'], btags=['ninkai:yane'] + (['minecraft:slabs'] if kind == 'slab' else ['minecraft:stairs'] if kind == 'roof' else []), **phys)
+            o.cut(i, cnt, f'#ninkai:yane/{c}')
+        o.shaped(base, 8, ['T  ', 'TT ', 'TTT'], T=src)
+        o.cut(base, 1, src, base + '_src')
+        o.variants(base, roof_states(two, 'slope', 'slope'))
+        o.variants(base + '_noki', roof_states(solo, 'noki', 'noki'))
+        o.variants(base + '_yuru', roof_states(two, 'yuru_b', 'yuru_t'))
+        o.variants(base + '_yuru_noki', roof_states(solo, 'yuru_noki', 'yuru_noki'))
+        a, b = mod('mune'), mod('mune_pair')
+        o.variants(base + '_mune', {'axis=x,pair=none': v(a), 'axis=z,pair=none': v(a, 90), 'axis=x,pair=south': v(b), 'axis=x,pair=north': v(b, 180),
+                                    'axis=z,pair=west': v(b, 90), 'axis=z,pair=east': v(b, 270)}
+                   | {f'axis=x,pair={p}': v(a) for p in ('east', 'west')} | {f'axis=z,pair={p}': v(a, 90) for p in ('north', 'south')})
+        q = {}
+        cw = dict(north='east', east='south', south='west', west='north')
+        for f in Y:
+            y = Y[f] - 90
+            q |= {f'facing={f},pair=none': v(mod('oni'), y), f'facing={f},pair={cw[f]}': v(mod('oni_pair'), y), f'facing={f},pair={cw[cw[cw[f]]]}': v(mod('oni_pair_r'), y),
+                  f'facing={f},pair={f}': v(mod('oni'), y), f'facing={f},pair={cw[cw[f]]}': v(mod('oni'), y)}
+        o.variants(base + '_oni', q)
+        o.state(base + '_slab', {'multipart': [{'when': {'type': 'bottom|double'}, 'apply': v(mod('slab'))}, {'when': {'type': 'top|double'}, 'apply': v(mod('slab_top'))}]})
+        front = {'gui': {'rotation': [30, 45, 0], 'translation': [0, 0, 0], 'scale': [.6, .6, .6]}}
+        for sfx, m, d in (('', 'slope_straight', front), ('_noki', 'noki_straight', front), ('_yuru', 'yuru_b_straight', front), ('_yuru_noki', 'yuru_noki_straight', front),
+                          ('_mune', 'mune', None), ('_oni', 'oni', {'gui': {'rotation': [20, 135, 0], 'translation': [0, -1, 0], 'scale': [.6, .6, .6]}}), ('_slab', 'slab', None)):
+            o.item(base + sfx, mod(m), d)
+    o.tag('item', 'ninkai:copper_sheets', *('minecraft:' + a + 'cut_copper' for a in ('', 'exposed_', 'weathered_', 'oxidized_', 'waxed_', 'waxed_exposed_', 'waxed_weathered_', 'waxed_oxidized_')))

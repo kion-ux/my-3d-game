@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:gray_terracotta"
+ },
+ "result": {
+  "id": "ninkai:yane_sumi",
+  "count": 1
+ }
+}

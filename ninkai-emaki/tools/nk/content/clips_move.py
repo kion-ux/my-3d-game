@@ -246,7 +246,7 @@ def land_hard():
           foot_r=(4.2, 0, 5.4, -42, 24), foot_l=(-3.8, 0, -4.2, 0, 14), knee_r=34, knee_l=24)
     c.key(20, STANCE, foot_r=(4.2, 0, 5.4, -4, 24), foot_l=(-3.8, 0, -4.2, 0, 14), plantw_r=0, plant_r=(4.6, 6, -6), ease='inout_cubic')
     c.lag(arm_l=.5, forearm_l=.8)
-    c.ev([1.2, 'fx:core/land_dust'], [1.2, 'shake:0.5'], [1.2, 'sound:taijutsu.land'])
+    c.ev([1.2, 'fx:core/land_dust@root'], [1.2, 'shake:0.5'], [1.2, 'sound:taijutsu.land'])
     c.cam(rot=[[0, 0, 0, 0], [1.2, -3, 0, .8, 'out_expo'], [5, .8, 0, 0, 'inout_sine'], [12, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.2, 0, -2.4, 0, 'out_expo'], [8, 0, -1.6, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -323,7 +323,7 @@ def down():
     c.key(11, LYING, ease='in_quad')
     c.key(14, LYING, ease='out_sine')
     c.lag(arm_r=.6, arm_l=.9, forearm_r=1, forearm_l=1.2, head=.4)
-    c.ev([4, 'fx:core/land_dust'], [4, 'sound:taijutsu.land'], [4, 'shake:0.35'])
+    c.ev([4, 'fx:core/land_dust@root'], [4, 'sound:taijutsu.land'], [4, 'shake:0.35'])
     return c
 
 

@@ -83,8 +83,24 @@
 | `chain(s, 経路, 環)` | 鎖 |
 | `surface(s, 泡, 面)` | 水面・溶岩・沼 |
 | `captured(s, 写し)` | 相手や自分の姿を写した残像・石化・墨絵化 |
+| `FxModel`（下の節） | 龍頭・鯱・狼・手・巨人など、術でできた生き物や物 |
 | `warpRing warpHeat warpLens` | 空気の歪み |
 | `decal(s, 位置, 大きさ, 向き, 深さ)` `light(位置, 半径, rgb, 強さ)` | 投影と灯り |
+
+### 生き物・器物は模型で作る `FxModel`
+
+`nk_models` の模型（Python の `tools/nk` で作る。`docs/api/model.md` `docs/api/rig.md`）を、骨・クリップ・揺れ骨ごと炎や水の素材で描く。粒子や布を寄せ集めて動物に見せようとしない。
+```java
+FxModel ryuu = new FxModel("jutsu/enryu");        // 1体につき1つ。レシピの先頭で作り、使い回す
+FxStyle fire = ryuu.skin(RAMP).flow("flame", 0.6F).uvB(1.2F, 0.8F).scrollB(0.01F, 0.05F).bloom(0.6F);
+ryuu.play("bite");                                 // nk_anims/enryu/bite.json
+nodes.add(c.draw(-1, (d, t, age) -> ryuu.draw(d.at(pos).face(dir), 1.4F, fire.erode(gone(t)))));
+Vec3 mouth = ryuu.at("mouth");                     // 骨・locator の今の場所（描いた後に使える）
+```
+- 原点と縮尺: 模型の (0,0,0) が `d.at` の点、正面(-Z)が `d.face` の向き。`size` は 16px を何ブロックにするか。
+- 術用の模型の絵は **灰色** で描く。色は色階段が決める。明るさ 0.2=影 / 0.45=胴 / 0.65=照り。0.9 以上は「芯」として光るので、目・口の奥・背筋の線だけに使う（白く塗ると真っ白に飛ぶ）。
+- `flow(タイル, 量)` で流れる模様を重ねる（量 0.4〜0.7）。`erode` で欠けて消える。岩・木・陶器のように固有の色を持つ物は `plain()`。
+- 模型だけで終わらせない。輪郭から出る炎の舌・飛沫・火花・尾を引く帯を重ねて、初めて術に見える。長い胴（龍・大蛇）は頭と尾だけ模型にし、胴は通った跡に沿わせる。
 
 ---
 
@@ -109,9 +125,10 @@ c.emit("smoke_billow").ramp(dust).matte().soft(1).at(p).ring(1.6F, 0.7F).upward(
 ## 6. 仕上げの確認（全部やってから完了とする）
 
 1. `tools/dev/build.sh`
-2. 実機で撮って**自分の目で見る**: 昼と夕方、横から1枚、一人称1枚。1つの術につき最低でも 予兆・最大・名残 の3コマ。
+2. 実機で撮って**自分の目で見る**: `python3 tools/dev/jutsu_sheet.py 出力先 katon/xxx …`（印から名残まで、術者の寄り・三人称・一人称を1枚に並べる）。部品だけ見る時は台本で:
    ```
    call dev.kiso.ninkai.client.fx.FxDebug#playDir katon/xxx/burst x y z dx dy dz 1   # 見た目だけ
+   call dev.kiso.ninkai.client.fx.FxDebug#model jutsu/xxx x y z 大きさ tick KATON クリップ flame   # 模型を術の素材で
    call dev.kiso.ninkai.dev.CastDebug#press katon/xxx                                 # 印から通しで
    ```
 3. 次のどれかに当てはまったら直す: 白く飛んでいる／縞や大理石に見える／四角い板の縁が見える／形が何か分からない／いきなり消える／地面から浮いている／一人称で前が見えない。

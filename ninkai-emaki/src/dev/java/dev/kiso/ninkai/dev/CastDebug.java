@@ -238,6 +238,17 @@ public final class CastDebug {
         NinkaiDev.log("{} chakra drift {} < {}", d < Float.parseFloat(a[0]) ? "PASS" : "FAIL", d, a[0]);
     }
 
+    /** 撮影台を元に戻す: 術で変えた地形・残っている演出 */
+    public static void restore() {
+        onServer(p -> dev.kiso.ninkai.combat.terrain.TempBlocks.restoreNow(p.serverLevel(), null));
+        dev.kiso.ninkai.client.fx.FxEngine.clear();
+    }
+
+    /** 術を選ぶだけ（画面の表示をそろえる） */
+    public static void select(String[] a) {
+        dev.kiso.ninkai.client.input.JutsuSelection.select(NkJutsu.REGISTRY.get(id(a[0])));
+    }
+
     // ------------------------------------------------------------ サーバー側の準備
 
     /** 自分に固定ダメージ（無敵時間なし） */

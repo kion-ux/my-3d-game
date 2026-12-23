@@ -202,6 +202,8 @@ public final class FxStyle {
     public FxStyle warp(float v) { warp = v; return this; }
     /** 模様の濃淡を均す量 0..1。{@link #tile} で、花弁や鱗など形の陰影の方を見せたい時に */
     public FxStyle calm(float v) { calm = v; return this; }
+    /** {@link #ghost} に流れる模様（{@code flame flow water noise …}）を掛ける。動きは uvB / scrollB、amount=濃淡の揺れ 0..1 */
+    public FxStyle flow(String tile, float amount) { tileB = tile; calm = amount; return this; }
     /** コマ番号（小数で前後のコマを混ぜる） */
     public FxStyle frame(float f) { frame = f; return this; }
     /** 0..1 の進みでコマを決める */

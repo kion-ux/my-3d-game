@@ -95,6 +95,16 @@ public final class FxDebug {
         context(v).draw(Integer.parseInt(a[5]), (d, t, age) -> d.billboard(s.frameAt(t), v, size, 0));
     }
 
+    /** model 模型 x y z 大きさ tick 色階段(plain=本来の絵) [クリップ] [模様] : 模型を術の素材で描く */
+    public static void model(String[] a) {
+        Vec3 v = vec(a, 1);
+        float size = Float.parseFloat(a[4]);
+        FxModel m = new FxModel(a[0]);
+        FxStyle s = a[6].equals("plain") ? m.plain() : m.skin(ramp(a[6])).flow(a.length > 8 ? a[8] : "flame", 0.7F).uvB(1.3F, 0.9F).scrollB(0.01F, 0.05F).bloom(0.8F);
+        if (a.length > 7) m.play(a[7]);
+        context(v).draw(Integer.parseInt(a[5]), (d, t, age) -> m.draw(d.at(v), size, s.erode(Math.max(0, t * 4 - 3))));
+    }
+
     private static FxRamp ramp(String n) {
         return switch (n) {
             case "smoke" -> FxRamp.SMOKE;

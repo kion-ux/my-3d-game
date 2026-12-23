@@ -3,7 +3,7 @@
 
     python3 tools/dev/jutsu_sheet.py 出力先 katon/hibana [katon/hitsubame …] [--views tp,fp] [--len 70] [--hold 40] [--dist 9] [--time 6000]
 
-上4段=三人称、下2段=一人称。数字は発動からの tick（印の終わり頃から並べる）。1回の起動で何術でも撮れる（1術あたり約15秒）。
+1段目=術者の寄り（印の終わり〜放つ姿）、2〜4段目=三人称の全体、下2段=一人称。数字は発動からの tick。1回の起動で何術でも撮れる（1術あたり約15〜20秒）。
 溜め・持続の術は押し続けて --hold tick 後に離す。切替の術は最後にもう一度押して切る。術装は 左クリック3回 → F → 解除。
   --follow 20      発動の20tick後に追撃を出す
   --cam "x y z tx ty tz"  三人称カメラ。術者は (0,0,0) から +X を向く。y は地面からの高さ
@@ -23,6 +23,26 @@ G = -60
 D = 'call dev.kiso.ninkai.dev.CastDebug#'
 
 
+def view(o, j):
+    f = j['far']
+    return [float(x) for x in o.cam.split()] if o.cam else [-2.5 - f * .6, 2.8 + f * .3, 5.5 + f, o.dist * .45, 1.3 + f * .15, 0]
+
+
+def closeup(o, j, w, h):
+    """三人称カメラから見た術者の位置に合わせた切り抜き枠"""
+    q = np.array(view(o, j))
+    c, t, d = q[:3], q[3:], np.array([.5, 1.05, .5]) - q[:3]
+    f = (t - c) / np.linalg.norm(t - c)
+    r = np.cross(f, (0, 1, 0))
+    r /= np.linalg.norm(r)
+    k = h / 2 / np.tan(np.radians(35)) / (d @ f)
+    x, y = w / 2 + d @ r * k, h / 2 - d @ np.cross(r, f) * k
+    ch = min(h, max(k * 1.8 / .5, h / 5))
+    cw = ch * w / h
+    x0, y0 = min(max(0, x - cw / 2), w - cw), min(max(0, y - ch / 2), h - ch)
+    return tuple(round(v) for v in (x0, y0, x0 + cw, y0 + ch))
+
+
 def script(o, jobs):
     L = ['world flat gamemode=creative mobs=false', 'cmd gamerule doDaylightCycle false', 'cmd gamerule doWeatherCycle false', 'cmd gamerule doMobSpawning false', 'cmd gamerule doMobLoot false',
          f'cmd time set {o.time}', 'cmd ninkai learn all', 'cmd ninkai level 60', 'call dev.kiso.ninkai.dev.hud.HudDebug#set extra.notices false', f'cmd tp @s 0.5 {G} 0.5 -90 3', 'ready 200', 'key tap key.ninkai.mode']
@@ -31,14 +51,13 @@ def script(o, jobs):
           f'cmd place feature minecraft:cherry_bees_005 23 {G} -4', f'cmd place feature minecraft:oak 21 {G} 11']
     for j in jobs:
         for v in o.views:
-            L += ['cam off', 'cmd kill @e[type=!player]', f'cmd tp @s 0.5 {G} 0.5 -90 3', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s', 'cmd effect give @s minecraft:resistance 1000000 4 true']
+            L += ['cam off', D + 'restore', 'cmd kill @e[type=!player]',D + 'select ' + j['id'], f'cmd tp @s 0.5 {G} 0.5 -90 3', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s', 'cmd effect give @s minecraft:resistance 1000000 4 true']
             for i in range(o.mobs):
                 L.append(f'cmd summon husk {o.dist + (i > 0) * 2 + .5} {G} {(0, 2.5, -2.5, 5, -5)[i % 5] + .5} {{Rotation:[90f,0f],attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f,PersistenceRequired:1b}}')
             if v == 'fp':
                 L += ['view first', 'hud on', 'look -90 3']
             else:
-                c = o.cam or f'{-3.5 - j["far"] * .5} {3.4 + j["far"] * .25} {7.5 + j["far"]} {o.dist * .5} 1.4 0'
-                q = [float(x) for x in c.split()]
+                q = view(o, j)
                 L += ['view back', 'hud off', 'look -90 3', f'cam look {q[0]} {G + q[1]} {q[2]} {q[3]} {G + q[4]} {q[5]}']
             L += ['wait 12', f'film start {j["file"]}.{v} 20', 'wait 1', D + 'press ' + j['id']]
             n, t = j['lead'], j['type']
@@ -61,20 +80,20 @@ def script(o, jobs):
     return '\n'.join(L + ['quit']) + '\n'
 
 
-def frames(path):
-    w, h = 480, 270
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', f'scale={w}:{h}:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+def frames(path, w, h):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
     return np.frombuffer(r, np.uint8).reshape(-1, h, w, 3)
 
 
 def sheet(o, j, out):
     rows = []
+    w, h = map(int, o.size.split('x'))
     for v in o.views:
         p = f'{out}/{j["file"]}.{v}.mkv'
         if not os.path.exists(p):
             print('撮れていない:', p)
             continue
-        f = frames(p)
+        f = frames(p, w, h)
         n = (16 if v == 'tp' else 8) if len(o.views) > 1 else 24
         a = max(0, j['lead'] - 6)
         # 出だしは細かく、名残は粗く
@@ -82,8 +101,16 @@ def sheet(o, j, out):
         while len(k) < n:
             k = np.unique(np.append(k, k[-1] - (n - len(k)) * 2 - 1))
         cells = []
-        for i in k[:n]:
+        close = []
+        if v == 'tp':  # 1段目は寄り
+            close = [min(len(f) - 1, max(0, j['lead'] + x)) for x in (-5, 0, 3, 8)]
+            k = np.unique(np.round(j['lead'] + 1 + (len(f) - 2 - j['lead']) * np.linspace(0, 1, n - 4) ** 1.45).astype(int))
+            while len(k) < n - 4:
+                k = np.unique(np.append(k, k[-1] - (n - 4 - len(k)) * 2 - 1))
+        box = closeup(o, j, w, h)
+        for q, i in enumerate(close + list(k[:n - len(close)])):
             im = Image.fromarray(f[i])
+            im = im.crop(box).resize((480, 270), Image.BICUBIC) if q < len(close) else im.resize((480, 270), Image.BOX if w % 480 == 0 else Image.LANCZOS)
             ImageDraw.Draw(im).text((6, 4), f'{v} {i - j["lead"]:+d}', fill='white', stroke_width=2, stroke_fill='black')
             cells.append(np.asarray(im))
         rows += [np.concatenate(cells[q:q + 4], 1) for q in range(0, n, 4)]

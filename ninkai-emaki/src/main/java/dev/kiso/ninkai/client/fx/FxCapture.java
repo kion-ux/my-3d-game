@@ -2,6 +2,8 @@ package dev.kiso.ninkai.client.fx;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.kiso.ninkai.client.model.NkDraw;
+import dev.kiso.ninkai.client.model.NkModelInstance;
 import java.util.Arrays;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
@@ -12,6 +14,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import org.joml.Matrix4f;
 
 /**
  * ふつうのモデル描画を横取りして頂点だけを採る。採った形は {@link FxDraw#captured} で炎・水・影・氷の素材に着せ替えられる。
@@ -51,6 +54,14 @@ public final class FxCapture implements MultiBufferSource, VertexConsumer {
     public FxCapture model(BiConsumer<PoseStack, MultiBufferSource> body) {
         size = 0;
         body.accept(new PoseStack(), this);
+        finish();
+        return this;
+    }
+
+    /** 模型の今の姿勢を採り直す。@param pose モデル座標(px) → 描く側の局所座標 */
+    public FxCapture shape(NkModelInstance m, Matrix4f pose) {
+        size = 0;
+        NkDraw.shape(m, pose, this);
         finish();
         return this;
     }

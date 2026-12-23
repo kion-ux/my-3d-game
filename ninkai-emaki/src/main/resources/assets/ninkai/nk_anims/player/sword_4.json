@@ -25,5 +25,5 @@
   "l": {"pos":[[0,-9.0,-13.0,-7.0,"smooth"],[2.4,1.0,-6.4,-10.6,"out_cubic"],[5,0.9,3.2,-8.8,"out_quad"],[6.4,0.9,3.5,-8.5,"out_sine"],[7.0,0.8,0.1,-12.0,"in_quad"],[7.8,0.5,-7.0,-11.6,"out_quad"],[12.2,0.5,-6.8,-11.6,"out_sine"],[17,-9.0,-13.0,-7.0,"inout_sine"]],"rot":[[0,141.65,4.16,-26.48,"smooth"],[2.4,126.15,-41.36,-11.79,"out_cubic"],[5,132.3,-43.51,-6.55,"out_quad"],[6.4,132.97,-43.95,-6.55,"out_sine"],[7.0,126.86,-41.59,-6.79,"in_quad"],[7.8,101.3,-39.87,-5.16,"out_quad"],[12.2,102.41,-39.79,-5.14,"out_sine"],[17,141.65,4.16,-26.48,"inout_sine"]]},
   "cam": {"rot":[[0,0,0,0],[5,2.6,0,0,"out_quad"],[7.9,-3,0,0,"out_expo"],[20,0,0,0,"inout_sine"]],"pos":[[0,0,0,0],[2.4,0,-1.6,0,"out_quad"],[5,0,1.6,0,"out_quad"],[7.9,0,-2,-1,"out_expo"],[20,0,0,0,"inout_sine"]]}
  },
- "events": [[0,"sound:taijutsu.whoosh"],[6.2,"sound:sword.swing_heavy"],[7.8,"hit"],[7.9,"shake:0.6"],[7.9,"fx:core/land_dust"]]
+ "events": [[0,"sound:taijutsu.whoosh_light"],[6.2,"sound:sword.swing_heavy"],[7.8,"hit"],[7.9,"shake:0.6"],[7.9,"fx:core/land_dust"]]
 }

@@ -276,7 +276,7 @@ def cast_sweep_down():
     c = cast('cast_sweep_down', 24, fade=(.5, 6))
     c.key(0, BASE, hips=(2, 8, 0), hips_pos=(0, -2.0, .6), torso=(4, 6, 0), chest=(6, 10, 0), look=(12, 0, 0), foot_r=(3.4, 0, 2.6, 0, 30), foot_l=(-2.8, 0, -2.6, 0, 6),
           aim_l=(-.30, .55, -.90), forearm_l=(50, 0, 0), elbow_l=0, aim_r=(.20, -.50, -.80), forearm_r=(72, 0, 0))
-    c.set(2.2, 'out_cubic', hips=(10, 26, 0), hips_pos=(.6, .2, 1.0), torso=(10, 12, 0), chest=(14, 22, 8), look=(26, 0, 6), foot_l=(-3.2, 3.2, -3.4, 10, 6), aim_l=(-.62, 1, .10), forearm_l=(8, 0, 0), aim_r=(.10, .20, -1), forearm_r=(24, 0, 0))
+    c.set(2.2, 'out_cubic', hips=(10, 26, 0), hips_pos=(.6, .2, 1.0), torso=(10, 12, 0), chest=(14, 22, 8), look=(26, 0, 6), foot_l=(-3.2, 3.2, -3.4, 10, 6), aim_l=(-.95, 1, .10), forearm_l=(8, 0, 0), aim_r=(.10, .20, -1), forearm_r=(24, 0, 0))
     c.key(4.2, BASE, hips=(-20, -24, 0), hips_pos=(.4, -6.4, -3.0), torso=(-18, -12, -4), chest=(-20, -22, -8), look=(-8, 0, -6), foot_r=(4.4, 0, 5.4, -24, 26), foot_l=(-3.6, 0, -7.4, 0, 8), knee_r=16, knee_l=24,
           aim_l=(.36, -.72, -.90), forearm_l=(4, 0, 0), elbow_l=0, arm_l_pos=(.4, 0, -1.4), aim_r=(.80, .10, .75), forearm_r=(34, 0, 0), ease='in_cubic')
     c.set(5.6, 'out_quad', aim_l=(.72, -.95, -.45), chest=(-23, -27, -9), hips_pos=(.4, -6.8, -3.0), aim_r=(.70, .42, .85))

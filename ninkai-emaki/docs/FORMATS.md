@@ -42,6 +42,7 @@ Python の制作ツール（`tools/`）と Java のエンジンは、この文�
   "loop": "once",                     // once=終わったら外れる / loop / hold=最後の姿勢で止まる
   "mask": "auto",                     // auto=移動中は上半身だけ / full / upper / arms / add=加算
   "fade": [2, 4],                     // 入り・抜けのブレンドtick
+  "sign": 17,                         // 省略可。直前に結んだ印をこのtickまで両腕に残す（cast_seal_hold）
   "bones": {
     "chest": {"rot": [[0,0,0,0], [3,-12,20,0,"out_cubic"], [20,0,0,0,"inout_sine"]], "pos": [...], "scl": [...]}
   },

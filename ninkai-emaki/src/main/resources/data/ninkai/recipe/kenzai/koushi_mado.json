@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LSL",
+  "SPS",
+  "LSL"
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:planks"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  }
+ },
+ "result": {
+  "id": "ninkai:koushi_mado",
+  "count": 4
+ }
+}

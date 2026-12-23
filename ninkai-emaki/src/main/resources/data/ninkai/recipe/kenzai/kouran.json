@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GDG",
+  "RRR"
+ ],
+ "key": {
+  "R": {
+   "item": "ninkai:rankan"
+  },
+  "D": {
+   "item": "minecraft:red_dye"
+  },
+  "G": {
+   "item": "minecraft:gold_nugget"
+  }
+ },
+ "result": {
+  "id": "ninkai:kouran",
+  "count": 6
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SPS",
+  "SPS",
+  "GPG"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "G": {
+   "item": "minecraft:lapis_lazuli"
+  }
+ },
+ "result": {
+  "id": "ninkai:fusuma_nami",
+  "count": 3
+ }
+}

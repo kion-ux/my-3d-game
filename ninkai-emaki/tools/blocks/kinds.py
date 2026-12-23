@@ -23,7 +23,7 @@ KINDS = {  # 種類: 性質の既定値
     'stairs': _ST, 'slab': {'type': 'bottom', **WET}, 'roof': _ST, 'roof_low': _ST, 'batter': _ST, 'maru': _ST,
     'wall': {'up': 'true', **{k: 'none' for k in NSWE}, **WET}, 'fence': {**LINK, **WET},
     'mune': {'axis': 'x', 'pair': 'none', **WET}, 'oni': {'facing': 'east', 'pair': 'none', **WET},
-    'shaped': WET, 'facing': {'facing': 'north', **WET}, 'corner': {'facing': 'north', **WET}, 'noren': {'facing': 'north', **WET},
+    'post': {'axis': 'y', **WET}, 'shaped': WET, 'facing': {'facing': 'north', **WET}, 'corner': {'facing': 'north', **WET}, 'noren': {'facing': 'north', **WET},
     'frame': {k: 'false' for k in D6}, 'cap': {'up': 'false'}, 'window': {'facing': 'north', 'lit': 'false', **WET},
     'slide': _DOOR, 'slide_lit': {**_DOOR, 'lit': 'false'}, 'tatami': {'facing': 'north', 'part': 'single', **WET},
     'blind': {'facing': 'north', 'open': 'false', 'up': 'false', 'down': 'false', **WET},

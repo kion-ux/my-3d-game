@@ -190,7 +190,7 @@ def _crater(name, doc_hand=1.0):
     c.key(26, E0, foot_r=(2.8, 0, -7.6, 0, 6), foot_l=(-2.8, 0, -.6, 0, 40), hips=(0, 14, 0), hips_pos=(0, -2.0, -4), chest=(-6, 4, 0), torso=(-4, 2, 0), head=(9, -18, 0), plantw_l=0, plant_l=(-4.4, 8, -9), ease='inout_cubic')
     c.tremble(1.0, 1, 7, bones=('chest', 'torso'))
     c.steps(hold=False).lag(aim_r=.4, look=-.2)
-    c.ev([0, 'hit'], [0, 'shake:0.8'], [0, 'sound:taijutsu.land'], [.4, 'fx:core/land_dust'])
+    c.ev([0, 'hit'], [0, 'shake:0.8'], [0, 'sound:taijutsu.land'], [.4, 'fx:core/land_dust@root'])
     fp(c, 'r', (0, (10.4, -1.0, -8.8), (14, -8.4, -2.4), 60), (1, (10.6, -7.0, -8.6), (14.2, -12.6, -2.2), 70, 'out_expo'), (2.4, (10.6, -5.4, -8.6), (14.2, -11, -2.2), 70, 'out_quad'), (14, (10.4, -6.8, -8.8), (14, -12.4, -2.4), 70, 'inout_sine'), (26, *R0, 'inout_sine'))
     fp(c, 'l', (0, (10.4, -1.0, -8.8), (14, -8.4, -2.4), 60), (1, (3.8, -7.4, -11.6), (8.8, -11, -4.4), 92, 'out_expo'), (14, (3.8, -7.8, -11.4), (8.8, -11.4, -4.2), 92, 'inout_sine'), (26, *L0, 'inout_sine'))
     c.cam(rot=[[0, -4.6, 0, 1.6], [2, -1.0, 0, -.8, 'out_quad'], [5, -2.0, 0, .3, 'inout_sine'], [14, -.8, 0, 0, 'inout_sine'], [25, 0, 0, 0, 'inout_sine']])
@@ -233,10 +233,10 @@ def tai_tetsuzan():
     c.key(26, E0, root=(0, 0, 0), foot_r=(3.0, 0, -5.6, 0, 10), foot_l=(-2.8, 0, 1.4, 0, 40), hips=(0, 14, 0), hips_pos=(0, -2.0, -2), chest=(-6, 4, 0), torso=(-4, 2, 0), head=(9, -18, 0), ease='inout_cubic')
     c.tremble(1.2, 3.2, 8, bones=('chest', 'torso'))
     c.steps().settle(1.5).lag(look=-.1, aim_l=.5, forearm_l=.7)
-    c.ev([3.2, 'hit'], [2.6, 'fx:core/land_dust'], [2.6, 'sound:taijutsu.land'], [1.8, 'sound:taijutsu.whoosh_heavy'], [3.2, 'shake:0.8'])
+    c.ev([3.2, 'hit'], [2.6, 'fx:core/land_dust@root'], [2.6, 'sound:taijutsu.land'], [1.8, 'sound:taijutsu.whoosh_heavy'], [3.2, 'shake:0.8'])
     fp(c, 'l', (0, (.6, -7.0, -10.6), (8.0, -11.2, -4.6), 60), (1.4, (0, -7.8, -9.8), (7.8, -12, -4.2), 60, 'out_quad'), (3.0, *HIDE, 'out_quad'), (14, *HIDE), (26, *L0, 'inout_sine'))
-    # 右腕は肘から先を畳み、肩が画面の右下から突き出して見える
-    fp(c, 'r', (0, (3.6, -9.0, -9.6), (10, -13.4, -3.4), 40), (1.4, (4.0, -9.6, -8.8), (10.4, -14, -3), 40, 'out_quad'), (3.2, (9.0, -13.5, -9.0), (7.4, -7.4, -12.6), 90, 'out_expo'), (6, (10, -17, -8.6), (8.8, -11, -12.4), 90, 'out_quad'), (10, (10, -17.4, -8.6), (8.8, -11.4, -12.4), 90, 'out_sine'), (26, *R0, 'inout_sine'))
+    # 畳んだ右肘が画面の下から突き出し、すぐ沈む
+    fp(c, 'r', (0, (3.6, -9.0, -9.6), (10, -13.4, -3.4), 40), (1.4, (4.0, -9.6, -8.8), (10.4, -14, -3), 40, 'out_quad'), (3.2, (11.4, -9.4, -7.4), (3.8, -8.0, -13.2), 90, 'out_expo'), (6, (11.8, -11.6, -7.2), (4.6, -10.4, -12.8), 90, 'out_quad'), (10, (11.8, -12, -7.2), (4.8, -10.9, -12.6), 90, 'out_sine'), (26, *R0, 'inout_sine'))
     c.cam(rot=[[0, -.8, -.6, .8], [1.4, -1.6, -1.6, 1.6, 'out_quad'], [3.2, -2.6, 2.6, -3.6, 'out_expo'], [6, .2, 1.0, -1.4, 'out_quad'], [10, 0, .6, -.8, 'inout_sine'], [25, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -306,7 +306,7 @@ def tai_hyakuretsu():
     c.key(24, E0, hips_pos=(0, -1.8, -4.8), foot_l=(-2.6, 0, -9.6, 0, 4), foot_r=(3.0, 0, -1.8, 0, 30), arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0), ease='inout_cubic')
     c.tremble(1.0, 4, 9, bones=('chest', 'arm_r', 'arm_l'))
     c.settle(1.5).lag(look=-.2, forearm_r=.2, forearm_l=.2)
-    c.ev([4.0, 'hit'], [4.0, 'shake:0.7'], [2.8, 'sound:taijutsu.whoosh_heavy'], [3.6, 'fx:core/land_dust'], [4.0, 'fx:core/palm_ring@hand_r'])
+    c.ev([4.0, 'hit'], [4.0, 'shake:0.7'], [2.8, 'sound:taijutsu.whoosh_heavy'], [3.6, 'fx:core/land_dust@root'], [4.0, 'fx:core/palm_ring@hand_r'])
     fp(c, 'r', (0, (7.0, -6.8, -9), (10.8, -12.8, -2.4), 20), (2, (7.8, -7.6, -7.6), (11.6, -13.4, -1.4), -30, 'out_quad'), (4, (3.4, -5.0, -14.8), (8.8, -10.4, -5), 60, 'out_expo'), (11, (3.4, -5.4, -15.1), (8.8, -10.8, -5.2), 60, 'out_sine'), (24, *R0, 'inout_sine'))
     c.view('l', [(0, (-4.0, -5.0, -13), (-9, -10.8, -4.6), 60), (2, (4.4, -7.8, -9.2), (-5.6, -12.6, -4.2), 30, 'out_quad'), (4, (-3.0, -6.8, -14.2), (-8.6, -12, -4.8), 60, 'out_expo'), (11, (-3.0, -7.0, -14.5), (-8.6, -12.2, -5), 60, 'out_sine'), (24, *FP_L, 'inout_sine')])
     c.cam(rot=[[0, 0, 0, 0], [2, .6, -2.2, 1.4, 'out_quad'], [4, -3.4, .6, -.6, 'out_expo'], [7, .4, .2, 0, 'out_quad'], [23, 0, 0, 0, 'inout_sine']])
@@ -326,7 +326,7 @@ def tai_tentsui():
     c.key(20, AR, hips=(-20, -20, 0), hips_pos=(0, 1, 0), torso=(-22, -8, 0), chest=(-20, -10, 0), look=(-50, 0, 0), leg_r=(116, 0, 4), shin_r=(-136, 0, 0), leg_l=(92, 0, -6), shin_l=(-128, 0, 0), aim_r=(.90, .50, .40), forearm_r=(40, 0, 0), arm_r_pos=(0, 0, 0), aim_l=(-.90, .40, .30), forearm_l=(44, 0, 0), ease='inout_sine')
     c.key(24, AR, hips=(-22, -22, 0), hips_pos=(0, 1, 0), torso=(-22, -8, 0), chest=(-22, -10, 0), look=(-54, 0, 0), leg_r=(118, 0, 4), shin_r=(-138, 0, 0), leg_l=(94, 0, -6), shin_l=(-130, 0, 0), aim_r=(.90, .62, .42), forearm_r=(36, 0, 0), aim_l=(-.90, .52, .32), forearm_l=(40, 0, 0), ease='out_sine')
     c.lag(aim_l=.5, look=-.3)
-    c.ev([4.4, 'sound:taijutsu.whoosh_heavy'], [4.8, 'shake:0.6'], [4.8, 'fx:core/land_dust'])
+    c.ev([4.4, 'sound:taijutsu.whoosh_heavy'], [4.8, 'shake:0.6'], [4.8, 'fx:core/land_dust@root'])
     fp(c, 'r', (0, *R0), (3.2, (10.4, -10.4, -6.6), (13.6, -16, -1), 50, 'out_cubic'), (4.5, (10.4, -10.6, -6.6), (13.6, -16, -1), 50), (5.5, (8.4, 1.8, -10.4), (11, -7.6, -5.4), 10, 'out_expo'), (13, (8.8, 1.2, -10.2), (11.4, -8, -5.2), 10, 'out_sine'), (20, (10.2, -3.0, -9.4), (13.8, -9.4, -2.8), 60, 'inout_sine'), (24, (10.3, -2.6, -9.3), (13.9, -9.2, -2.7), 60))
     fp(c, 'l', (0, *L0), (3.2, (10.4, -10.4, -6.6), (13.6, -16, -1), 50, 'out_cubic'), (4.5, (10.4, -10.6, -6.6), (13.6, -16, -1), 50), (5.5, *HIDE, 'out_quad'), (13, *HIDE), (20, (10.2, -4.0, -9.4), (13.8, -10.2, -2.8), 60, 'inout_sine'), (24, (10.3, -3.6, -9.3), (13.9, -10, -2.7), 60))
     c.cam(rot=[[0, 0, 0, 0], [3.4, -3.2, 0, 0, 'out_quad'], [4.5, -3.4, 0, 0], [5.5, 4.8, 0, 0, 'out_expo'], [13, 1.6, 0, 0, 'inout_sine'], [20, -2.0, 0, 0, 'inout_sine'], [24, -2.2, 0, 0]])

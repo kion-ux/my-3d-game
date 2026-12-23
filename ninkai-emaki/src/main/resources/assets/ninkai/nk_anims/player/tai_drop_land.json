@@ -24,5 +24,5 @@
   "l": {"pos":[[0,-10.4,-1.0,-8.8,"smooth"],[1,-3.8,-7.4,-11.6,"out_expo"],[14,-3.8,-7.8,-11.4,"inout_sine"],[26,-6.0,-5.2,-12.5,"inout_sine"]],"rot":[[0,140.09,16.9,-39.61,"smooth"],[1,126.35,19.38,-78.51,"out_expo"],[14,126.35,19.38,-78.51,"inout_sine"],[26,131.86,3.54,-31.18,"inout_sine"]]},
   "cam": {"rot":[[0,-4.6,0,1.6],[2,-1.0,0,-0.8,"out_quad"],[5,-2.0,0,0.3,"inout_sine"],[14,-0.8,0,0,"inout_sine"],[25,0,0,0,"inout_sine"]]}
  },
- "events": [[0,"hit"],[0,"shake:0.8"],[0,"sound:taijutsu.land"],[0.4,"fx:core/land_dust"]]
+ "events": [[0,"hit"],[0,"shake:0.8"],[0,"sound:taijutsu.land"],[0.4,"fx:core/land_dust@root"]]
 }

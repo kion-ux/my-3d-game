@@ -1,0 +1,101 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+    id 'idea'
+}
+
+version = "${minecraft_version}-${mod_version}"
+group = mod_group_id
+
+base { archivesName = 'ninkai-emaki' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    // 開発専用の自動操縦・撮影ハーネス（配布jarには入らない）
+    dev {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    devImplementation.extendsFrom implementation
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo sourceSets.dev
+
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
+}
+
+// neoforge.mods.toml の変数展開
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+                 neo_version: neo_version, neo_version_range: neo_version_range,
+                 loader_version_range: loader_version_range, mod_id: mod_id, mod_name: mod_name,
+                 mod_license: mod_license, mod_version: mod_version, mod_authors: mod_authors]
+    inputs.properties props
+    expand props
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+
+// 分野ごとに分割した言語/サウンド定義を1ファイルへ統合する（tools/dev/gen.py と同じ処理）
+def mergeFragments = tasks.register('mergeFragments') {
+    def langDir = file('src/main/lang')
+    def soundDir = file('src/main/sounds')
+    def outDir = file("$buildDir/generated/fragments")
+    def modId = project.mod_id
+    inputs.dir langDir
+    inputs.dir soundDir
+    outputs.dir outDir
+    doLast {
+        def merge = { File dir ->
+            def merged = new TreeMap()
+            (dir.listFiles() ?: []).findAll { it.name.endsWith('.json') }.sort { it.name }.each { f ->
+                new JsonSlurper().parse(f, 'UTF-8').each { k, v ->
+                    if (merged.containsKey(k)) throw new GradleException("重複キー: $k ($f)")
+                    merged[k] = v
+                }
+            }
+            merged
+        }
+        def write = { File f, Object o ->
+            f.parentFile.mkdirs()
+            f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(o)), 'UTF-8')
+        }
+        (langDir.listFiles() ?: []).findAll { it.directory }.each { d ->
+            write(new File(outDir, "assets/$modId/lang/${d.name}.json"), merge(d))
+        }
+        write(new File(outDir, "assets/$modId/sounds.json"), merge(soundDir))
+    }
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+sourceSets.main.resources.srcDir mergeFragments
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+jar {
+    from('LICENSE') { rename { "LICENSE_ninkai-emaki" } }
+}

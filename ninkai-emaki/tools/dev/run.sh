@@ -1,0 +1,52 @@
+#!/bin/bash
+# 実クライアントを仮想ディスプレイで起動し、台本どおりに操作してスクリーンショットを撮る。
+#   tools/dev/run.sh <台本.txt> <出力ディレクトリ> [--size 1280x720] [--timeout 秒] [--user 名前] [--lang ja_jp]
+# 事前に tools/dev/build.sh を通しておくこと。同時起動は全エージェント合計2つまで（自動で順番待ち）。
+source "$(dirname "$0")/env.sh"
+SCRIPT="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
+SIZE=1280x720; TIMEOUT=240; USERN=Kiso; LANGC=ja_jp; RD=6
+while [ $# -gt 0 ]; do case "$1" in
+  --size) SIZE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --user) USERN=$2; shift 2;; --lang) LANGC=$2; shift 2;; --rd) RD=$2; shift 2;;
+  *) echo "unknown option $1"; exit 2;; esac; done
+W=${SIZE%x*}; H=${SIZE#*x}
+[ -d "$NK_OUT/main/classes" ] && [ -d "$NK_OUT/harness" ] || { echo "先に tools/dev/build.sh を実行してください"; exit 2; }
+nk_slot client ${NK_CLIENTS:-2}
+GD="$NK_ROOT/run/dev"; mkdir -p "$GD/config"; rm -rf "$GD/saves" "$GD/crash-reports" "$GD"/hs_err*; cd "$GD"
+cat > options.txt <<O
+version:3955
+renderDistance:$RD
+simulationDistance:5
+graphicsMode:1
+maxFps:60
+enableVsync:false
+guiScale:2
+onboardAccessibility:false
+tutorialStep:none
+skipMultiplayerWarning:true
+joinedFirstServer:true
+narrator:0
+lang:$LANGC
+pauseOnLostFocus:false
+soundCategory_master:1.0
+fovEffectScale:1.0
+O
+printf 'earlyWindowControl = false\n' > config/fml.toml
+LIBS="$(echo "$NK_CP" | tr ':' '\n' | grep -v 'ninkai-emaki/build/\(classes\|resources\)' | paste -sd:)"
+DISP=$((100 + NK_SLOT)); while [ -e "/tmp/.X11-unix/X$DISP" ]; do DISP=$((DISP + 10)); done
+Xvfb ":$DISP" -screen 0 "${W}x${H}x24" +extension GLX -nolisten tcp >/dev/null 2>&1 & XP=$!
+trap 'kill $XP 2>/dev/null' EXIT
+for i in $(seq 1 50); do [ -e "/tmp/.X11-unix/X$DISP" ] && break; sleep 0.1; done
+export DISPLAY=":$DISP" LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ALSOFT_DRIVERS=null
+M="$NK_OUT/main"; HN="$NK_OUT/harness"
+timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xmx2600m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
+  "-Dfml.modFolders=ninkai%%$M/classes:ninkai%%$M/resources:ninkai_dev%%$HN" \
+  "-Dninkai.script=$SCRIPT" "-Dninkai.out=$OUT" ${NK_JVM:-} \
+  net.neoforged.devlaunch.Main "@$NK_MODDEV/clientRunProgramArgs.txt" --username "$USERN" --width "$W" --height "$H" > "$OUT/client.log" 2>&1
+RC=$?
+echo "[run] exit=$RC  shots=$(find "$OUT" -maxdepth 1 -name '*.png' -newer "$GD/options.txt" | wc -l)  log=$OUT/client.log"
+grep -E "\[NKDEV\]" "$OUT/client.log" | sed 's/^.*\[NKDEV\]/[NKDEV]/' | tail -${NK_TAIL:-40}
+if [ $RC -ne 0 ]; then echo "[run] --- 異常終了。末尾:"; grep -v "^\s*at \(java\|jdk\|cpw\|net.neoforged.fml\)" "$OUT/client.log" | tail -45; fi
+[ -d crash-reports ] && for f in crash-reports/*; do [ -f "$f" ] && { echo "[run] CRASH: $f"; head -60 "$f"; }; done
+grep -E "(ERROR|WARN)\]" "$OUT/client.log" | grep -i -E "ninkai|nk_" | grep -v -E "yggdrasil" | sort | uniq -c | sort -rn | head -${NK_ERRS:-25}
+grep -n -E "Exception|Error:" "$OUT/client.log" | grep -v -i -E "yggdrasil|mojang\.com|minecraftservices|UnknownHost|MinecraftClientException" | head -15
+exit $RC

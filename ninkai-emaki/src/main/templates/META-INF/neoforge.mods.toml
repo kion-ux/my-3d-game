@@ -1,0 +1,51 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+description='''印を結び、忍術を放て。'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[mixins]]
+config="ninkai.core.mixins.json"
+
+[[mixins]]
+config="ninkai.input.mixins.json"
+
+[[mixins]]
+config="ninkai.anim.mixins.json"
+
+[[mixins]]
+config="ninkai.model.mixins.json"
+
+[[mixins]]
+config="ninkai.fx.mixins.json"
+
+[[mixins]]
+config="ninkai.camera.mixins.json"
+
+[[mixins]]
+config="ninkai.world.mixins.json"
+
+[[mixins]]
+config="ninkai.entity.mixins.json"
+
+[[mixins]]
+config="ninkai.item.mixins.json"

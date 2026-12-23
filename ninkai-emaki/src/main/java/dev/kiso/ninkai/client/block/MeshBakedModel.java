@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -36,13 +37,18 @@ import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 final class MeshBakedModel implements IDynamicBakedModel {
     /** 向きごとの隣のブロック。塞ぐ相手にならない所は null */
     private static final ModelProperty<BlockState[]> AROUND = new ModelProperty<>();
+    /** 向きごとの隣の光。立方体から少し浮いた面は、バニラの計算だと中身の暗さを拾って真っ黒になるので、こちらで焼く */
+    private static final ModelProperty<int[]> LIGHT = new ModelProperty<>();
     private static final Direction[] LOOK = {Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
     private record Cond(MeshModel.Face face, @Nullable BakedQuad quad, Direction when) {}
 
+    private record Lit(BakedQuad quad, Direction from, @Nullable Direction cull) {}
+
     private final Map<Direction, List<BakedQuad>> culled = MeshModel.sides();
     private final List<BakedQuad> free = new ArrayList<>();
     private final List<Cond> cond = new ArrayList<>();
+    private final List<Lit> lit = new ArrayList<>();
     private final Map<BlockState, Map<Direction, TextureAtlasSprite>> skins = new ConcurrentHashMap<>();
     private final boolean ao, blockLight, gui3d;
     private final ItemTransforms transforms;
@@ -65,6 +71,8 @@ final class MeshBakedModel implements IDynamicBakedModel {
         BakedQuad q = sprite == null ? null : quad(f, sprite);
         if (when != null) {
             cond.add(new Cond(f, q, when));
+        } else if (f.lit() != null) {
+            lit.add(new Lit(q, f.lit(), f.cull()));
         } else if (f.cull() != null) {
             culled.get(f.cull()).add(q);
         } else {
@@ -102,6 +110,16 @@ final class MeshBakedModel implements IDynamicBakedModel {
     // ---- 隣を見る面
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+        if (!lit.isEmpty()) {
+            int[] light = new int[6];
+            for (Lit q : lit) {
+                int d = q.from.ordinal();
+                if (light[d] == 0) {
+                    light[d] = LevelRenderer.getLightColor(level, pos.relative(q.from));
+                }
+            }
+            data = data.derive().with(LIGHT, light).build();
+        }
         if (cond.isEmpty()) {
             return data;
         }
@@ -120,11 +138,22 @@ final class MeshBakedModel implements IDynamicBakedModel {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType type) {
         List<BakedQuad> base = side == null ? free : culled.get(side);
+        List<BakedQuad> out = null;
+        if (!lit.isEmpty()) {
+            int[] light = data.get(LIGHT);
+            for (Lit q : lit) {
+                if (q.cull == side) {
+                    if (out == null) {
+                        out = new ArrayList<>(base);
+                    }
+                    out.add(light == null ? q.quad : relit(q.quad, light[q.from.ordinal()]));
+                }
+            }
+        }
         BlockState[] around = cond.isEmpty() ? null : data.get(AROUND);
         if (around == null) {
-            return base;
+            return out == null ? base : out;
         }
-        List<BakedQuad> out = null;
         for (Cond c : cond) {
             BlockState o = around[c.when.ordinal()];
             if (o != null && c.face.cull() == side) {
@@ -135,6 +164,14 @@ final class MeshBakedModel implements IDynamicBakedModel {
             }
         }
         return out == null ? base : out;
+    }
+
+    private static BakedQuad relit(BakedQuad q, int light) {
+        int[] a = q.getVertices().clone();
+        for (int v = 0; v < 4; v++) {
+            a[v * 8 + 6] = light;
+        }
+        return new BakedQuad(a, -1, q.getDirection(), q.getSprite(), false, false);
     }
 
     /** 隣のブロックの、その向きの面の絵 */

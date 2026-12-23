@@ -31,11 +31,11 @@ import org.joml.Vector4f;
  */
 public final class MeshModel implements IUnbakedGeometry<MeshModel> {
     /** 性質が同じ面のまとまり */
-    record Group(String texture, float[][] quads, @Nullable float[][] normals, @Nullable Direction cull, @Nullable Direction when, @Nullable Direction dir,
+    record Group(String texture, float[][] quads, @Nullable float[][] normals, @Nullable Direction cull, @Nullable Direction when, @Nullable Direction dir, @Nullable Direction lit,
                  boolean skin, boolean ao, float tone, int glow) {}
 
     /** 回転まで済ませた面。絵を隣から借りる物(skin)は絵だけ後で決まる */
-    record Face(float[] pos, float[] uv, int[] color, int[] normal, Direction dir, @Nullable Direction cull, boolean ao, int glow) {}
+    record Face(float[] pos, float[] uv, int[] color, int[] normal, Direction dir, @Nullable Direction cull, @Nullable Direction lit, boolean ao, int glow) {}
 
     private final List<Group> groups;
 
@@ -94,7 +94,7 @@ public final class MeshModel implements IUnbakedGeometry<MeshModel> {
                 worldUv(dir, pos, uv, v);
             }
         }
-        return new Face(pos, uv, color, normal, dir, g.cull == null ? null : t.rotateTransform(g.cull), g.ao, g.glow);
+        return new Face(pos, uv, color, normal, dir, g.cull == null ? null : t.rotateTransform(g.cull), g.lit == null ? null : t.rotateTransform(g.lit), g.ao, g.glow);
     }
 
     private static void put(float[] a, int v, Vector3f n) {
@@ -128,7 +128,7 @@ public final class MeshModel implements IUnbakedGeometry<MeshModel> {
             for (var e : GsonHelper.getAsJsonArray(json, "groups")) {
                 JsonObject g = e.getAsJsonObject();
                 out.add(new Group(GsonHelper.getAsString(g, "texture", "#particle"), floats(g.getAsJsonArray("quads")),
-                    g.has("normals") ? floats(g.getAsJsonArray("normals")) : null, dir(g, "cull"), dir(g, "when"), dir(g, "dir"),
+                    g.has("normals") ? floats(g.getAsJsonArray("normals")) : null, dir(g, "cull"), dir(g, "when"), dir(g, "dir"), dir(g, "lit"),
                     GsonHelper.getAsBoolean(g, "skin", false), GsonHelper.getAsBoolean(g, "ao", true), GsonHelper.getAsFloat(g, "tone", 1F), GsonHelper.getAsInt(g, "glow", 0)));
             }
             return new MeshModel(List.copyOf(out));

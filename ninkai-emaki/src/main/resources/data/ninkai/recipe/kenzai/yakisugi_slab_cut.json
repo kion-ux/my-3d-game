@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:yakisugi"
+ },
+ "result": {
+  "id": "ninkai:yakisugi_slab",
+  "count": 2
+ }
+}

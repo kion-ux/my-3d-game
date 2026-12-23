@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LPL",
+  "P P",
+  "LPL"
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "P": {
+   "item": "ninkai:tsuchikabe"
+  }
+ },
+ "result": {
+  "id": "ninkai:shinkabe_arakabe",
+  "count": 8
+ }
+}

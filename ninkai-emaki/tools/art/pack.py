@@ -65,11 +65,11 @@ FACE_VERTS = [  # (x,y,z) の各成分が 0=from 1=to
 class Quads:
     """焼いた面の並び（配列の構造体）"""
     FIELDS = dict(P=((4, 3), float), UV=((4, 2), float), tex=((), int), d=((), int), cull=((), int), tone=((4,), float),
-                  ao=((), bool), glow=((), int), tint=((), int), when=((), int), skin=((), bool))
+                  ao=((), bool), glow=((), int), tint=((), int), when=((), int), skin=((), bool), lit=((), int))
 
     def __init__(self, rows):
         for k, (sh, ty) in self.FIELDS.items():
-            setattr(self, k, np.array([r[k] for r in rows], ty).reshape((len(rows),) + sh))
+            setattr(self, k, np.array([r.get(k, -1) for r in rows], ty).reshape((len(rows),) + sh))
 
     def __len__(self):
         return len(self.tex)
@@ -237,7 +237,7 @@ class Pack:
                 skin = bool(g.get('skin'))
                 rows.append(dict(P=p, UV=default_uv(dd, p) if skin else q[:, 3:] / 16, tex=t, d=dd, cull=rdir[DI[g['cull']]] if 'cull' in g else -1,
                                  tone=tone * g.get('tone', 1), ao=m['ao'] and g.get('ao', True), glow=g.get('glow', 0), tint=-1,
-                                 when=rdir[DI[g['when']]] if 'when' in g else -1, skin=skin))
+                                 when=rdir[DI[g['when']]] if 'when' in g else -1, skin=skin, lit=rdir[DI[g['lit']]] if 'lit' in g else -1))
         return Quads(rows)
 
     # ---- 状態

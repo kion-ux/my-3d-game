@@ -1,5 +1,20 @@
 {
  "values": {
+  "ninkai:koshiita": {
+   "burn_time": 300
+  },
+  "ninkai:shitamiita": {
+   "burn_time": 300
+  },
+  "ninkai:yakisugi": {
+   "burn_time": 300
+  },
+  "ninkai:yakisugi_stairs": {
+   "burn_time": 300
+  },
+  "ninkai:yakisugi_slab": {
+   "burn_time": 300
+  },
   "ninkai:yane_wara": {
    "burn_time": 300
   },

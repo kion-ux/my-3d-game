@@ -59,7 +59,7 @@ class Out:
     def __init__(self):
         self.groups, self.cur, self.names = {}, None, {}
         self.info, self.lang, self.tags, self.files = {}, {'ja_jp': {}, 'en_us': {}}, {}, []
-        self.fuel = {}
+        self.fuel, self.done = {}, set()
 
     # ---- 登録
     def group(self, name, ja):

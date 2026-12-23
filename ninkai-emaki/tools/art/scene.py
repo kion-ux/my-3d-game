@@ -13,6 +13,7 @@
 - 速さ: 10万ブロックで数秒（最初の1回だけ numba の準備に20秒ほど。以後はキャッシュ）。
 - 座標はブロック単位。+X=東 +Y=上 +Z=南。time は 'day' 'dusk' 'night' か、空の明るさ 0..1。
 """
+import json
 import math
 
 import numpy as np
@@ -339,7 +340,7 @@ def _light(G, op, emit, occ, sky0):
 
 
 @njit(cache=True, parallel=True)
-def _shade(iq, ib, B, org, S, G, P, qd, qtone, qao, qglow, aodark, solid, L, lut, out):
+def _shade(iq, ib, B, org, S, G, P, qd, qtone, qao, qglow, qlit, aodark, solid, L, lut, out):
     """頂点ごとの色 = 向きの陰影 × 隅の影 × lightmap"""
     TA = np.array([[0, 2], [0, 2], [0, 1], [0, 1], [2, 1], [2, 1]])
     AX = np.array([1, 1, 2, 2, 0, 0])
@@ -355,11 +356,16 @@ def _shade(iq, ib, B, org, S, G, P, qd, qtone, qao, qglow, aodark, solid, L, lut
                 flush = False
         c = np.array([b[0], b[1], b[2]])
         n = c + _dv[d]
+        if not flush:                       # 立方体のブロックでは、軸に沿った面なら縁から離れていても隣の光を使う（実機と同じ）
+            g = G[c[0], c[1], c[2]]
+            flush = g >= 0 and solid[g] and abs(P[q, 0, ax] - P[q, 1, ax]) < 1e-5 and abs(P[q, 0, ax] - P[q, 2, ax]) < 1e-5 and abs(P[q, 0, ax] - P[q, 3, ax]) < 1e-5
         base = n if flush else c
+        if qlit[q] >= 0:
+            base = c + _dv[qlit[q]]
         # 中心の明るさ
         gn = G[n[0], n[1], n[2]]
         lc = n if (flush or gn < 0 or not solid[gn]) else c
-        if not qao[q]:
+        if not qao[q] or qlit[q] >= 0:
             lc = base
             s0, b0 = float(L[0, lc[0], lc[1], lc[2]]), float(L[1, lc[0], lc[1], lc[2]])
             b0 = max(b0, float(qglow[q]))
@@ -608,6 +614,16 @@ def _textures(pk):
     return _texbuf['v']
 
 
+def dump(blocks, path):
+    """実機に同じ物を建てるための書き出し（dev.kiso.ninkai.dev.blocks.BlockStage#build が読む）"""
+    pal, out = {}, []
+    for (x, y, z), t in blocks.items():
+        if t:
+            out.append([int(x), int(y), int(z), pal.setdefault(t if ':' in t.split('[')[0] else 'minecraft:' + t, len(pal))])
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({'palette': list(pal), 'blocks': out}, f)
+
+
 def render(blocks, camera=None, size=(1280, 720), time='day', ss=2, bg=None, fog=0.0, sun=False, sun_dir=(-.45, .8, .4), info=None):
     """blocks: {(x,y,z): 'id[状態]'}。返り値は PIL.Image。fog=1ブロックあたりの霞み(0.004くらい)。info に dict を渡すと統計を返す"""
     pk, camera = pack(), camera or iso()
@@ -634,7 +650,7 @@ def render(blocks, camera=None, size=(1280, 720), time='day', ss=2, bg=None, fog
     f = SKY[time][2] if isinstance(time, str) else float(time)
     L = _light(G, tb.op, tb.emit, tb.occ, 15)
     col = np.empty((m, 4, 3))
-    _shade(iq, ib, B, org, S, G, q.P, q.d, q.tone, q.ao, q.glow, tb.aodark, tb.solid, L, lightmap(f), col)
+    _shade(iq, ib, B, org, S, G, q.P, q.d, q.tone, q.ao, q.glow, q.lit, tb.aodark, tb.solid, L, lightmap(f), col)
     tint = np.ones((m, 3))
     ti = np.nonzero(q.tint[iq] >= 0)[0]
     c = tb.tint[S[ib[ti]]]

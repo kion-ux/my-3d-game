@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PTP",
+  "T T",
+  "PTP"
+ ],
+ "key": {
+  "P": {
+   "item": "ninkai:shikkui"
+  },
+  "T": {
+   "item": "minecraft:gray_terracotta"
+  }
+ },
+ "result": {
+  "id": "ninkai:namako_kabe",
+  "count": 8
+ }
+}

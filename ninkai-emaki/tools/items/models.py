@@ -178,9 +178,9 @@ def oofuusha(density=2):
         y = .72 - i * .48
         k = m.bone(f'blade_{i + 1}', 'root', (0, 0, 0))
         # 反りのある鎌形。前縁は研ぎ、背は黒い焼き
-        lead = [(1.0, -.8), (3.1, -4.2), (3.6, -8.4), (2.3, -13.4), (-1.6, -L)]
-        back = [(-1.1, -.8), (-1.5, -4.0), (-1.9, -8.2), (-2.2, -13.0), (-1.6, -L)]
-        mid = [(.0, -.8), (.9, -4.1), (1.1, -8.3), (.3, -13.2), (-1.6, -L)]
+        lead = [(1.2, -.8), (4.1, -4.4), (5.0, -8.8), (3.5, -14.0), (-2.4, -L)]
+        back = [(-1.2, -.8), (-1.9, -4.0), (-2.5, -8.2), (-3.1, -13.2), (-2.4, -L)]
+        mid = [(.0, -.8), (1.1, -4.2), (1.4, -8.5), (.4, -13.6), (-2.4, -L)]
         for sy in (1, -1):
             g1 = [[(a[0], y + .24 * sy, a[1]), (c[0], y, c[1])] for a, c in zip(mid, lead)]
             g2 = [[(c[0], y + .10 * sy, c[1]), (a[0], y + .24 * sy, a[1])] for a, c in zip(mid, back)]
@@ -189,8 +189,8 @@ def oofuusha(density=2):
             k.surface(g1, st + hem(delta=.40, sides='l' if sy > 0 else 'r', line=False), density=3, two_sided=False, smooth=False, name='ha')
             k.surface(g2, steel('kuro', tone=.55, period=11, seed=i), density=3, two_sided=False, smooth=False, name='se')
             # 青緑の漆で入れた風の筋
-            w = [(.35, -4.6), (.55, -7.6), (.25, -10.8), (-.35, -13.4)]
-            g3 = [[(x - .34 * (1 - abs(j - 1.5) / 2.4), y + .245 * sy, z), (x + .34 * (1 - abs(j - 1.5) / 2.4), y + .245 * sy, z)] for j, (x, z) in enumerate(w)]
+            w = [(-.35, -3.4), (-.45, -6.2), (-.7, -9.4), (-1.3, -12.6)]
+            g3 = [[(x - q, y + (.10 + .05) * sy + .05 * sy, z), (x + q, y + .25 * sy, z)] for (x, z), q in zip(w, (.15, .75, .75, .15))]
             if sy < 0:
                 g3 = [r[::-1] for r in g3]
             k.surface(g3, lacquer(0x2F7F72, tone=.55), density=4, two_sided=False, smooth=False, name='kaze', occlude=False)
@@ -392,6 +392,7 @@ def L_(*a):
 
 # ---------------------------------------------------------------- 巻物
 RANKS = 'edcbas'
+SHOW_RANK = ('s', 'katon', 0xE0541E)
 SCROLL_HOLD = {'gui': 'flat', 'firstperson_righthand': P(-1.6, 2.0, 0, 30, 34, 58, .92), 'thirdperson_righthand': P(0, 0, -1.0, 0, 90, 0, .9), 'fixed': P(0, 0, 0, 0, 0, 35, .95, True),
                'ground': P(0, 2, 0, 0, 0, 0, .6, True)}
 
@@ -417,6 +418,14 @@ def scroll_mats():
     }
 
 
+@layer
+def spiral(c, r, step=.34):
+    """X軸に巻いた紙の小口"""
+    c.base(r, .56)
+    y, z = c.P[..., 1], c.P[..., 2]
+    c.tone += np.where((np.hypot(y, z) / step + np.arctan2(y, z) / 6.283) % 1 < .42, -.24, .08)
+
+
 def crest_rows(s):
     from crest import CREST
     return CREST[s]
@@ -438,10 +447,7 @@ def jutsu_makimono(density=3):
         # 巻いた紙の胴。端に渦が見える
         b.lathe([(R, H), (R, -H)], s['body'], axis='x', segs=12, density=4)
 
-        def swirl(c, r=r):
-            c.base('washi' if r not in 'e' else 'wara', .55)
-            d = np.hypot(c.U - .5, c.V - .5) * 2
-            c.tone += np.where((d * 4.2) % 1 < .45, -.22, .08)
+        swirl = spiral('washi' if r != 'e' else 'wara')
         for sg in (-1, 1):
             b.lathe([(.01, sg * (H + .02)), (R * .98, sg * (H + .02))][::sg], swirl, axis='x', segs=12, density=4, smooth=False)
             # 系統色の表装
@@ -491,8 +497,8 @@ def jutsu_makimono(density=3):
             c.tone[:] = .95
             c.a[~hit] = 0
             c.glow[hit] = 1.0
-            c.ga[hit] = .55
-        w = 9 / 8.0
+            c.ga[hit] = .35
+        w = 9 / 7.0
         z = -(2.05 + .56)
         b.surface([[(w, w, z), (-w, w, z)], [(w, -w, z), (-w, -w, z)]], mk, density=4, two_sided=False, smooth=False, name='crest', tint='glow', occlude=False)
     return m
@@ -504,9 +510,7 @@ def plain_scroll(name, mats, torn=False, density=3):
     H, R = 5.0, 1.75
     b.lathe([(R, H), (R, -H)], mats['body'], axis='x', segs=12, density=4)
 
-    def swirl(c):
-        c.base('washi' if not torn else 'wara', .5)
-        c.tone += np.where((np.hypot(c.U - .5, c.V - .5) * 8.4) % 1 < .45, -.22, .08)
+    swirl = spiral('washi' if not torn else 'wara')
     for sg in (-1, 1):
         b.lathe([(.01, sg * H), (R * .98, sg * H)][::sg], swirl, axis='x', segs=12, density=4, smooth=False)
         q = [(.6, sg * H), (.66, sg * (H + .3)), (.62, sg * (H + 1.3)), (.01, sg * (H + 1.5))]
@@ -1009,8 +1013,8 @@ def nurigusuri(density=3):
     p.lathe([(.01, 1.15), (.8, 1.25), (1.6, .95), (2.35, .85), (2.6, .6)], lacquer(0x5E9A5A, tone=.5) + fine_grain(.1, .9), segs=12, density=4)
     k = m.bone('lid', 'root', (0, 1.0, 2.9), rot=(0, 0, 0))
     prof = [(3.0, 1.0), (2.8, 1.7), (2.1, 2.5), (1.1, 3.0), (.01, 3.1)][::-1]
-    k.lathe(prof, shell_mat, segs=14, density=4, rot=(-112, 0, 0), pivot=(0, 1.0, 2.9))
-    k.lathe([(2.95, 1.0), (2.65, 1.6), (2.0, 2.2), (.01, 2.7)], porcelain(tone=.56), segs=14, density=3, rot=(-112, 0, 0), pivot=(0, 1.0, 2.9))
+    k.lathe(prof, shell_mat, segs=14, density=4, rot=(105, 0, 0), pivot=(0, 1.0, 2.9))
+    k.lathe([(2.95, 1.0), (2.65, 1.6), (2.0, 2.2), (.01, 2.7)], porcelain(tone=.56), segs=14, density=3, rot=(105, 0, 0), pivot=(0, 1.0, 2.9))
     return m
 
 
@@ -1049,7 +1053,7 @@ def houtai(density=3):
     b = m.bone('root')
 
     def side(c):
-        c.base('hotai', .56)
+        c.base('hotai', .70)
         d = np.hypot(c.U - .5, c.V - .5) * 2
         c.tone += np.where((d * 5.2 + np.arctan2(c.V - .5, c.U - .5) / 6.283) % 1 < .4, -.20, .06)
         c.fill('sumi', d < .14, .2)
@@ -1135,7 +1139,12 @@ def kohaku(density=3):
         c.fill('kuri', (c.n3(1.1, 6) > .76), .5)
         c.glow[:] = rgb(0xC87A1C)
         c.ga[:] = .16
-    b.lathe([(.01, 3.6), (.7, 2.6), (1.7, .9), (2.0, -.6), (1.5, -1.8), (.01, -2.2)], amb, segs=10, density=4)
+    rg = np.random.default_rng(11)
+    g = []
+    for r, y in [(.01, 3.0), (1.1, 2.7), (2.0, 1.4), (2.4, -.1), (2.0, -1.5), (1.1, -2.1), (.01, -2.2)]:
+        row = [(-math.sin(2 * math.pi * i / 9) * r * rg.uniform(.86, 1.12), y + .5 * math.sin(i * .7) * (r > .1), -math.cos(2 * math.pi * i / 9) * r * rg.uniform(.78, 1.0)) for i in range(9)]
+        g.append(row + [row[0]])
+    b.surface(g, amb, density=4, two_sided=False, name='kohaku')
     return m
 
 
@@ -1172,9 +1181,26 @@ def kinzumi(density=3):
     return m
 
 
+def sheet_row(m, n, pose=None, hide=(), yaws=(25, 115, 205, 300), size=(230, 200), pitch=24, tints=None):
+    """1品を4方向から。地面は品の底に合わせる"""
+    from nk.render import Cam, Mesh, bounds, grid, render
+    from PIL import ImageDraw
+    me = Mesh(m)
+    off = set()
+    for b in m.order:
+        if b in hide or m.bones[b].parent in off:
+            off.add(b)
+    me.P[np.isin(np.array(me.names)[me.bi], list(off))] = 0
+    lo, hi = bounds(me, pose)
+    c = (lo + hi) / 2
+    d = float(np.linalg.norm(hi - lo)) / 2 / math.tan(math.radians(17)) * .92
+    t = grid([render([(me, pose)], Cam(y, p, d, c, 34), size, ground=float(lo[1]) if p > 0 else False, tints=tints) for y, p in zip(yaws, (pitch, pitch, pitch, -20))], 4)
+    ImageDraw.Draw(t).text((4, 2), n, fill=(30, 26, 22))
+    return t
+
+
 def build(names, sheet_path=None):
-    from nk.render import turntable
-    from PIL import Image, ImageDraw
+    from PIL import Image
     ims = []
     for n, fn in ITEMS.items():
         if names and n not in names:
@@ -1184,11 +1210,18 @@ def build(names, sheet_path=None):
         m.save()
         write_display(n)
         if sheet_path:
-            t = turntable(m, None, n=4, size=(170, 170), cols=4, pitch=28, yaws=[25, 115, 205, 300])
-            ImageDraw.Draw(t).text((4, 2), n, fill=(30, 26, 22))
-            ims.append(t)
+            pose, tints, hide = None, None, []
+            if n in ('jutsu_makimono', 'makimono_open'):
+                keep = SHOW_RANK
+                hide = [b for b in m.bones if b.split('_')[0] in ('rank', 'crest', 'back', 'cap') and not (b.endswith('_' + keep[0]) or b == 'crest_' + keep[1])]
+                tints = dict(school=keep[2])
+            if n in ('onigiri', 'manjuu', 'senbei'):
+                hide = ['b', 'c']
+            if n == 'oofuusha':
+                pose = {f'blade_{i + 1}': dict(rot=(0, 90 * i, 0)) for i in range(4)}
+            ims.append(sheet_row(m, n, pose, hide, tints=tints))
     if ims:
-        c = 2
+        c = 1 if len(ims) < 7 else 2
         w, h = ims[0].size
         out = Image.new('RGB', (w * c, h * ((len(ims) + c - 1) // c)))
         for i, t in enumerate(ims):

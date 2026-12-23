@@ -6,6 +6,15 @@ import dev.kiso.ninkai.item.food.MedicineItem;
 import dev.kiso.ninkai.item.food.NinjaFoodItem;
 import dev.kiso.ninkai.item.scroll.MakimonoItem;
 import dev.kiso.ninkai.item.scroll.TornMakimonoItem;
+import dev.kiso.ninkai.item.tool.BallItem;
+import dev.kiso.ninkai.item.tool.Balls;
+import dev.kiso.ninkai.item.tool.CaltropsItem;
+import dev.kiso.ninkai.item.tool.GrappleItem;
+import dev.kiso.ninkai.item.tool.PaperBombItem;
+import dev.kiso.ninkai.item.tool.ThrowingItem;
+import dev.kiso.ninkai.item.tool.ThrownTool;
+import dev.kiso.ninkai.item.tool.WindmillItem;
+import dev.kiso.ninkai.item.tool.WireItem;
 import java.util.function.Function;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -19,17 +28,17 @@ public final class NkItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Ninkai.MOD_ID);
 
     // ---------------------------------------------------------------- 忍具
-    public static final DeferredItem<Item> KUNAI = tool("kunai", Item::new, p().stacksTo(16));
-    public static final DeferredItem<Item> SHURIKEN = tool("shuriken", Item::new, p().stacksTo(64));
-    public static final DeferredItem<Item> SENBON = tool("senbon", Item::new, p().stacksTo(64));
-    public static final DeferredItem<Item> OOFUUSHA = tool("oofuusha", Item::new, p().durability(320).rarity(Rarity.UNCOMMON));
-    public static final DeferredItem<Item> BAKUFU = tool("bakufu", Item::new, p().stacksTo(16));
-    public static final DeferredItem<Item> BAKUFU_KUNAI = tool("bakufu_kunai", Item::new, p().stacksTo(16));
-    public static final DeferredItem<Item> KEMURIDAMA = tool("kemuridama", Item::new, p().stacksTo(16));
-    public static final DeferredItem<Item> HIKARIDAMA = tool("hikaridama", Item::new, p().stacksTo(16));
-    public static final DeferredItem<Item> MAKIBISHI = tool("makibishi", Item::new, p().stacksTo(32));
-    public static final DeferredItem<Item> KAGINAWA = tool("kaginawa", Item::new, p().durability(200));
-    public static final DeferredItem<Item> KOUSEN = tool("kousen", Item::new, p().stacksTo(16));
+    public static final DeferredItem<Item> KUNAI = tool("kunai", q -> new ThrowingItem(q, ThrownTool.Kind.KUNAI, 3, 5), p().stacksTo(16));
+    public static final DeferredItem<Item> SHURIKEN = tool("shuriken", q -> new ThrowingItem(q, ThrownTool.Kind.SHURIKEN, 5, 4), p().stacksTo(64));
+    public static final DeferredItem<Item> SENBON = tool("senbon", q -> new ThrowingItem(q, ThrownTool.Kind.SENBON, 7, 4), p().stacksTo(64));
+    public static final DeferredItem<Item> OOFUUSHA = tool("oofuusha", WindmillItem::new, p().durability(320).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> BAKUFU = tool("bakufu", PaperBombItem::new, p().stacksTo(16));
+    public static final DeferredItem<Item> BAKUFU_KUNAI = tool("bakufu_kunai", q -> new ThrowingItem(q, ThrownTool.Kind.BAKUFU_KUNAI, 1, 14), p().stacksTo(16));
+    public static final DeferredItem<Item> KEMURIDAMA = tool("kemuridama", q -> new BallItem(q, "item/kemuridama", Balls::smoke, 30), p().stacksTo(16));
+    public static final DeferredItem<Item> HIKARIDAMA = tool("hikaridama", q -> new BallItem(q, "item/hikaridama", Balls::flash, 40), p().stacksTo(16));
+    public static final DeferredItem<Item> MAKIBISHI = tool("makibishi", CaltropsItem::new, p().stacksTo(32));
+    public static final DeferredItem<Item> KAGINAWA = tool("kaginawa", GrappleItem::new, p().durability(200));
+    public static final DeferredItem<Item> KOUSEN = tool("kousen", WireItem::new, p().stacksTo(16));
     public static final DeferredItem<Item> MIGAWARI_FUDA = tool("migawari_fuda", Item::new, p().stacksTo(4).rarity(Rarity.UNCOMMON));
 
     // ---------------------------------------------------------------- 素材
@@ -56,7 +65,8 @@ public final class NkItems {
     public static final DeferredItem<NinjaFoodItem> ODEN = tool("oden", q -> new NinjaFoodItem(q, FoodEffects::oden).leaves(() -> Items.STICK).bites(3), food(8, 0.7F));
     public static final DeferredItem<NinjaFoodItem> SAKURAMOCHI = tool("sakuramochi", q -> new NinjaFoodItem(q, FoodEffects::sakuramochi), food(5, 0.6F));
     public static final DeferredItem<NinjaFoodItem> MATCHA = tool("matcha", q -> new NinjaFoodItem(q, FoodEffects::matcha).leaves(() -> Items.BOWL).drink(), always(2, 0.6F).stacksTo(16));
-    public static final DeferredItem<NinjaFoodItem> AMAZAKE = tool("amazake", q -> new NinjaFoodItem(q, FoodEffects::amazake).leaves(() -> Items.GLASS_BOTTLE).drink(), always(3, 0.6F).stacksTo(16));
+    public static final DeferredItem<NinjaFoodItem> AMAZAKE =
+        tool("amazake", q -> new NinjaFoodItem(q, FoodEffects::amazake).leaves(() -> Items.GLASS_BOTTLE).drink(), always(3, 0.6F).stacksTo(16));
 
     // ---------------------------------------------------------------- 薬
     public static final DeferredItem<NinjaFoodItem> HYOUROUGAN =

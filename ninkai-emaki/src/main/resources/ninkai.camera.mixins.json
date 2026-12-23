@@ -3,6 +3,6 @@
   "package": "dev.kiso.ninkai.mixin.camera",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": ["CameraMixin", "GameRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

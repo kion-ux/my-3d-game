@@ -39,3 +39,6 @@ if __name__ == '__main__':
     if a and a[0] == 'data':
         import data
         data.main([n for m in MODULES for n in importlib.import_module(m).ITEMS])
+    if a and a[0] == 'model':
+        import models
+        models.build(a[1:], out)

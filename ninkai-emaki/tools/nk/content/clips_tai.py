@@ -8,7 +8,7 @@ from .poses import *
 
 def tai(name, L, air=False, mask='auto', fade=(.8, 3)):
     c = Clip('player/' + name, L, mask=mask, fade=fade, air=air)
-    c.ev([0, 'sound:taijutsu.whoosh'])
+    c.ev([0, 'sound:taijutsu.whoosh_light'])
     return c
 
 

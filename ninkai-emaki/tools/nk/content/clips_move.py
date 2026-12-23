@@ -136,7 +136,7 @@ def dash_f():
     c.key(7, RUNISH, ease='inout_sine')
     c.key(9, STANCE, ease='inout_sine')
     c.lag(arm_r=.4, arm_l=.4, hand_r=.8, hand_l=.8)
-    c.ev([0, 'sound:taijutsu.whoosh'], [1, 'fx:core/step_dust'])
+    c.ev([0, 'sound:taijutsu.whoosh_light'], [1, 'fx:core/step_dust'])
     c.cam(rot=[[0, 0, 0, 0], [1.2, -1.6, 0, 0, 'out_expo'], [9, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.2, 0, -.6, -.8, 'out_expo'], [9, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -156,7 +156,7 @@ def dash_b():
           foot_r=(3.2, 0, 5.2, -8, 26), foot_l=(-2.8, 0, -4.8, 0, 4), knee_r=14, knee_l=10, ease='out_quad')
     c.key(9, STANCE, ease='inout_sine')
     c.lag(arm_r=.5, arm_l=.7, head=.3)
-    c.ev([0, 'sound:taijutsu.whoosh'], [.5, 'fx:core/step_dust'], [6, 'fx:core/step_dust'])
+    c.ev([0, 'sound:taijutsu.whoosh_light'], [.5, 'fx:core/step_dust'], [6, 'fx:core/step_dust'])
     c.cam(rot=[[0, 0, 0, 0], [1.2, 1.4, 0, 0, 'out_expo'], [9, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -171,7 +171,7 @@ def dash_l():
     c.key(6.6, STANCE, hips_pos=(-.8, -3.8, 0), hips=(-6, -8, 8), torso=(-12, 0, 6), chest=(-10, -4, 4), head=(24, 16, -12), foot_l=(-3.6, 0, -2.6, 0, 14), foot_r=(4.0, 0, 3.4, -6, 26), arm_r=(-30, 0, 40), ease='out_quad')
     c.key(9, STANCE, ease='inout_sine')
     c.lag(arm_r=.6, arm_l=.4, head=.3, foot_r=.2)
-    c.ev([0, 'sound:taijutsu.whoosh'], [.5, 'fx:core/step_dust'])
+    c.ev([0, 'sound:taijutsu.whoosh_light'], [.5, 'fx:core/step_dust'])
     c.cam(rot=[[0, 0, 0, 0], [1.2, 0, 0, 2.2, 'out_expo'], [9, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -188,7 +188,7 @@ def air_jump():
     c.key(13, AIR, hips=(-360, 0, 0), ease='inout_sine')
     c.lag(arm_r=.4, arm_l=.4, head=.3)
     c.wrap('hips', 12.9, (360, 0, 0))
-    c.ev([0, 'sound:taijutsu.whoosh'], [.5, 'fx:core/air_ring'])
+    c.ev([0, 'sound:taijutsu.whoosh_light'], [.5, 'fx:core/air_ring'])
     c.cam(rot=[[0, 0, 0, 0], [3, -3, 0, 0, 'out_quad'], [9, 1.2, 0, 0, 'inout_sine'], [13, 0, 0, 0, 'inout_sine']])
     return c
 
@@ -341,7 +341,7 @@ def getup():
     c.hold(9.6, 11.6, dict(hips_pos=(0, .3, 0), head=(4, 0, 0)))
     c.key(18, STANCE, footw_r=1, footw_l=1, foot_r=(3.4, 0, 2.6, 0, 26), foot_l=(-3.2, 0, -2.8, 0, 8), ease='inout_cubic')
     c.lag(arm_r=.4, arm_l=.4)
-    c.ev([7, 'sound:taijutsu.whoosh'], [9.4, 'fx:core/step_dust'])
+    c.ev([7, 'sound:taijutsu.whoosh_light'], [9.4, 'fx:core/step_dust'])
     return c
 
 

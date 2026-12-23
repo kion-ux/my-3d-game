@@ -13,24 +13,24 @@ HIDE = off(0)[1:4]
 # ================================================================ 召喚・拳・握り
 
 def cast_summon():
-    """跳び上がって体ごと右の掌を地へ叩き込む。左手は右腕を押さえ、右脚が横へ長く流れる。"""
+    """跳び上がって体ごと右の掌を地へ叩き込む。左腕は反動で高く跳ね、右脚が横へ長く流れる。"""
     c = cast('cast_summon', 32, mask='full', fade=(.5, 6))
     c.key(0, BASE, hips=(-8, -10, 0), hips_pos=(0, -4.2, .4), torso=(-10, -6, 0), chest=(-10, -8, 0), look=(-6, 0, 0), foot_r=(3.2, 0, 2.6, 0, 28), foot_l=(-2.8, 0, -3.0, 0, 8), knee_r=16, knee_l=14,
-          aim_r=(.30, -.70, -.70), forearm_r=(50, 0, 0), aim_l=(-.20, -.40, -1), forearm_l=(56, 0, 0), plant_r=(.6, 5, -9), plant_l=(-2, 7, -9), plantw_r=0, plantw_l=0)
+          aim_r=(.30, -.70, -.70), forearm_r=(50, 0, 0), aim_l=(-.20, -.40, -1), forearm_l=(56, 0, 0), plant_r=(.6, 5, -9), plantw_r=0)
     c.set(2.2, 'out_cubic', hips=(16, -28, 0), hips_pos=(0, 3.6, .6), torso=(12, -10, 0), chest=(14, -22, -6), look=(-14, 0, 0), aim_r=(.22, 1, .18), forearm_r=(34, 0, 0), aim_l=(-.35, .10, -1), forearm_l=(20, 0, 0),
           foot_r=(4.0, 4.6, 4.6, -40, 30), foot_l=(-2.8, 5.6, -.6, -20, 6))
-    low = dict(BASE, hips=(-40, 22, 0), hips_pos=(-.8, -7.8, -1.2), torso=(-24, 10, 0), chest=(-22, 14, 4), look=(-34, 0, 0), foot_r=(9.6, 0, 3.4, -6, 58), foot_l=(-4.2, 0, -3.4, 0, 20), knee_r=-10, knee_l=34,
-               aim_r=(-.35, -1, -.35), forearm_r=(8, 0, 0), aim_l=(.5, -.6, -.7), forearm_l=(40, 0, 0), plant_r=(.4, 2.7, -9.6), plantw_r=1, plant_l=(-.6, 6.6, -9.8), plantw_l=1)
+    low = dict(BASE, hips=(-34, 26, 0), hips_pos=(1.4, -8.0, 1.6), torso=(-20, 14, 4), chest=(-20, 20, 8), look=(-26, -4, 4), foot_r=(10.4, .9, 5.4, -14, 62), foot_l=(-4.6, 0, -5.4, 0, 14), knee_r=-14, knee_l=30,
+               aim_r=(-.20, -1, -.42), forearm_r=(4, 0, 0), aim_l=(-.95, .62, .62), forearm_l=(22, 0, 0), elbow_l=0, plant_r=(1.6, 2.7, -9.0), plantw_r=1)
     c.key(4.4, low, ease='in_cubic')
-    c.set(5.4, 'out_quad', hips_pos=(-.8, -7.0, -1.2), chest=(-17, 14, 4), torso=(-21, 10, 0))
-    c.set(7.2, 'inout_sine', hips_pos=(-.8, -7.7, -1.2), chest=(-22, 14, 4), torso=(-24, 10, 0), look=(-26, 0, 0))
-    c.set(12, 'inout_sine', look=(8, 2, 0), chest=(-19, 14, 4))
-    c.key(18, low, look=(12, 2, 0), hips_pos=(-.8, -7.4, -1.3), chest=(-18, 15, 4), ease='inout_sine')
-    c.key(32, END, foot_r=(3.6, 0, 3.4, 0, 30), foot_l=(-3.2, 0, -3.6, 0, 8), plant_r=(4.4, 8, -7), plant_l=(-4.4, 8, -7), plantw_r=0, plantw_l=0, ease='inout_cubic')
+    c.set(5.4, 'out_quad', hips_pos=(1.4, -7.2, 1.6), chest=(-15, 20, 8), torso=(-17, 14, 4), aim_l=(-.90, .85, .55))
+    c.set(7.4, 'inout_sine', hips_pos=(1.4, -7.9, 1.6), chest=(-20, 20, 8), torso=(-20, 14, 4), look=(-20, -4, 4), aim_l=(-.95, .58, .70))
+    c.set(12, 'inout_sine', look=(6, 0, 4), chest=(-17, 21, 8))
+    c.key(18, low, look=(9, 0, 4), hips_pos=(1.4, -7.6, 1.5), chest=(-16, 22, 8), aim_l=(-.95, .48, .75), ease='inout_sine')
+    c.key(32, END, foot_r=(3.6, 0, 3.4, 0, 30), foot_l=(-3.2, 0, -3.6, 0, 8), plant_r=(4.4, 8, -7), plantw_r=0, ease='inout_cubic')
     c.tremble(.7, 4.5, 10, bones=('chest', 'torso'))
     c.lag(look=-.3)
     fp(c, 'r', (0, (5.0, -8.0, -10), (9.4, -13.6, -3.4), 30), (2.2, (7.6, 1.0, -9.4), (11.4, -7, -3.2), 40, 'out_cubic'), (4.4, (2.4, -6.6, -12.4), (7.8, -10.2, -4.8), 92, 'in_cubic'), (5.4, (2.4, -6.2, -12.4), (7.8, -9.9, -4.8), 92, 'out_quad'), (18, (2.4, -6.9, -12.2), (7.8, -10.5, -4.6), 92, 'inout_sine'), off(29))
-    fp(c, 'l', (0, (5.0, -8.0, -10), (9.4, -13.6, -3.4), 30), (2.2, (7.4, -5.0, -11.4), (10.8, -11.6, -4), 60, 'out_cubic'), (4.4, (2.8, -7.4, -9.6), (8.8, -11.0, -3.4), 92, 'in_cubic'), (18, (2.8, -7.7, -9.4), (8.8, -11.3, -3.2), 92, 'inout_sine'), off(29))
+    fp(c, 'l', (0, (5.0, -8.0, -10), (9.4, -13.6, -3.4), 30), (2.2, (7.4, -5.0, -11.4), (10.8, -11.6, -4), 60, 'out_cubic'), (4.2, *HIDE, 'in_cubic'), off(29))
     c.cam(rot=[[0, -.6, 0, 0], [2.2, 3.0, -.6, .8, 'out_cubic'], [4.4, -5.0, .4, -1.6, 'in_cubic'], [6, -1.2, 0, .8, 'out_quad'], [8, -2.6, 0, -.3, 'inout_sine'], [18, -1.4, 0, 0, 'inout_sine'], [29, 0, 0, 0, 'inout_sine']])
     c.ev([1.0, 'sound:taijutsu.whoosh_heavy'], [4.4, 'shake:0.5'], [4.4, 'sound:taijutsu.land'], [4.5, 'fx:core/step_dust@root'])
     return c
@@ -175,7 +175,7 @@ def cast_word():
     B = dict(BASE, hips_pos=(0, -2.6, 0), foot_r=(3.8, 0, 3.4, 0, 30), foot_l=(-3.4, 0, -4.2, 0, 8), knee_r=14, knee_l=12, aim_l=(-.42, -.75, .45), forearm_l=(88, 0, 0), elbow_l=-40)
     c.key(0, B, hips=(2, -10, 0), torso=(2, -6, 0), chest=(4, -14, 0), aim_r=(.10, .30, -.9), forearm_r=(70, 0, 0))
     # (時刻, 腕の向き, 腰の捻り, 前屈み, 傾き, 沈み, 補間)
-    S = ((1.6, (.02, 1, -.75), -16, 12, 0, -1.2, 'out_quad'), (3.2, (-.02, -.45, -1), 6, -14, 0, -4.8, 'in_quad'), (4.6, (.02, .10, -1), 4, 0, 2, -3.0, 'inout_sine'), (6.2, (.86, .16, -.70), -22, 0, -6, -3.6, 'in_quad'),
+    S = ((1.6, (.34, 1, -.70), -16, 12, 0, -1.2, 'out_quad'), (3.2, (-.02, -.45, -1), 6, -14, 0, -4.8, 'in_quad'), (4.6, (.02, .10, -1), 4, 0, 2, -3.0, 'inout_sine'), (6.2, (.86, .16, -.70), -22, 0, -6, -3.6, 'in_quad'),
          (7.6, (-.62, .52, -1), 20, 6, 4, -2.0, 'inout_sine'), (9.2, (-.66, -.50, -1), 24, -12, 6, -5.0, 'in_quad'), (10.8, (-1, -.36, -.66), 40, -10, 9, -5.4, 'inout_sine'), (13.4, (1, -.30, -.52), -34, -6, -9, -5.0, 'inout_cubic'),
          (15.8, (.70, -.05, .45), -46, 4, -8, -3.8, 'out_quad'))
     for t, a, y, p, z, h, e in S:
@@ -212,7 +212,7 @@ def cast_mold():
             v['chest'] = v['chest'] + np.array([0, 3 * math.cos(a), 2 * math.sin(a / 2)]) * w
             v['hips_pos'] = v['hips_pos'] + np.array([.4 * math.sin(a / 2), .25 * math.sin(a), 0]) * w
     c.set(13.2, 'out_quad', hips=(-12, -20, 0), hips_pos=(.6, -4.6, .8), chest=(-14, -18, -4), torso=(-10, -8, 0), look=(-10, 0, 0), aim_r=(.30, -.95, -.20), forearm_r=(24, 0, 0), aim_l=(-.10, -.40, -1), forearm_l=(40, 0, 0))
-    c.key(15.2, B, hips=(6, 14, 0), hips_pos=(-.2, -.2, -1.4), torso=(6, 8, 0), chest=(10, 12, 4), look=(24, 0, -5), foot_r=(3.2, 0, 3.4, -30, 30), foot_l=(-2.8, 0, -4.2, 0, 6), aim_r=(.12, 1, -.60), forearm_r=(10, 0, 0), elbow_r=0, aim_l=(-.75, -.50, -.30), forearm_l=(34, 0, 0), elbow_l=0, ease='out_expo')
+    c.key(15.2, B, hips=(6, 14, 0), hips_pos=(-.2, -.2, -1.4), torso=(6, 8, 0), chest=(10, 12, 4), look=(24, 0, -5), foot_r=(3.2, 0, 3.4, -30, 30), foot_l=(-2.8, 0, -4.2, 0, 6), aim_r=(.40, 1, -.50), forearm_r=(10, 0, 0), elbow_r=0, aim_l=(-.75, -.50, -.30), forearm_l=(34, 0, 0), elbow_l=0, ease='out_expo')
     c.hold(15.2, 21, dict(look=(6, 0, 0), aim_r=(.06, 0, .10)))
     c.key(32, END, ease='inout_sine')
     c.add(knead)
@@ -223,7 +223,7 @@ def cast_mold():
         a = i * 2 * math.pi / 3.6
         K.append((i, (3.2 + .9 * math.cos(a), -6.4 + .4 * math.sin(a), -11.6 - .8 * math.sin(a)), (9.2, -11.6, -4.6), 86, 'smooth'))
         J.append((i, (3.0 - .9 * math.cos(a), -8.2 - .3 * math.sin(a), -11.4 + .8 * math.sin(a)), (8.8, -13.4, -4.4), -80, 'smooth'))
-    fp(c, 'r', *K, (13.2, (5.8, -9.6, -10.6), (10.2, -14.6, -4), -70, 'out_quad'), (15.2, (6.6, -.2, -13.4), (10.2, -8.6, -5.2), -70, 'out_expo'), (21, (6.8, .2, -13.2), (10.4, -8.4, -5), -70, 'out_sine'), off(30))
+    fp(c, 'r', *K, (13.2, (5.8, -9.6, -10.6), (10.2, -14.6, -4), -70, 'out_quad'), (15.2, (8.4, .4, -13), (11.4, -8.2, -5), -70, 'out_expo'), (21, (8.6, .6, -12.8), (11.6, -8, -4.8), -70, 'out_sine'), off(30))
     fp(c, 'l', *J, (13.4, (7.0, -9.0, -10), (11, -14.4, -3.6), -60, 'out_quad'), (15.2, *HIDE, 'inout_sine'), off(30))
     c.cam(rot=[[0, -.8, 0, .4], [11, -1.2, 0, .8, 'inout_sine'], [13.2, -1.8, 0, .4, 'out_quad'], [15.2, 2.4, 0, -.6, 'out_expo'], [21, 1.4, 0, -.2, 'inout_sine'], [30, 0, 0, 0, 'inout_sine']])
     c.ev([14, 'sound:taijutsu.whoosh_light'])
@@ -276,7 +276,7 @@ def cast_sweep_down():
     c = cast('cast_sweep_down', 24, fade=(.5, 6))
     c.key(0, BASE, hips=(2, 8, 0), hips_pos=(0, -2.0, .6), torso=(4, 6, 0), chest=(6, 10, 0), look=(12, 0, 0), foot_r=(3.4, 0, 2.6, 0, 30), foot_l=(-2.8, 0, -2.6, 0, 6),
           aim_l=(-.30, .55, -.90), forearm_l=(50, 0, 0), elbow_l=0, aim_r=(.20, -.50, -.80), forearm_r=(72, 0, 0))
-    c.set(2.2, 'out_cubic', hips=(10, 26, 0), hips_pos=(.6, .2, 1.0), torso=(10, 12, 0), chest=(14, 22, 8), look=(26, 0, 6), foot_l=(-3.2, 3.2, -3.4, 10, 6), aim_l=(-.24, 1, .24), forearm_l=(8, 0, 0), aim_r=(.10, .20, -1), forearm_r=(24, 0, 0))
+    c.set(2.2, 'out_cubic', hips=(10, 26, 0), hips_pos=(.6, .2, 1.0), torso=(10, 12, 0), chest=(14, 22, 8), look=(26, 0, 6), foot_l=(-3.2, 3.2, -3.4, 10, 6), aim_l=(-.62, 1, .10), forearm_l=(8, 0, 0), aim_r=(.10, .20, -1), forearm_r=(24, 0, 0))
     c.key(4.2, BASE, hips=(-20, -24, 0), hips_pos=(.4, -6.4, -3.0), torso=(-18, -12, -4), chest=(-20, -22, -8), look=(-8, 0, -6), foot_r=(4.4, 0, 5.4, -24, 26), foot_l=(-3.6, 0, -7.4, 0, 8), knee_r=16, knee_l=24,
           aim_l=(.36, -.72, -.90), forearm_l=(4, 0, 0), elbow_l=0, arm_l_pos=(.4, 0, -1.4), aim_r=(.80, .10, .75), forearm_r=(34, 0, 0), ease='in_cubic')
     c.set(5.6, 'out_quad', aim_l=(.72, -.95, -.45), chest=(-23, -27, -9), hips_pos=(.4, -6.8, -3.0), aim_r=(.70, .42, .85))
@@ -294,7 +294,7 @@ def cast_sweep_down():
 
 
 HE = dict(BASE, hips=(-4, -10, 0), hips_pos=(0, -2.4, .4), torso=(-8, -4, 0), chest=(-10, -4, 3), look=(-16, 0, 9), foot_r=(2.8, 0, 3.0, 0, 34), foot_l=(-2.4, 0, -3.0, 0, 6), knee_r=10, knee_l=10,
-          aim_r=(-.24, -.42, -1), forearm_r=(26, 0, 0), elbow_r=20, aim_l=(.26, -.16, -1), forearm_l=(30, 0, 0), elbow_l=20)
+          aim_r=(-.20, -.34, -1), forearm_r=(12, 0, 0), elbow_r=20, aim_l=(.22, -.14, -1), forearm_l=(14, 0, 0), elbow_l=20)
 HE_R, HE_L = ((4.4, -7.2, -12.4), (9.6, -12.6, -4.4), 84), ((3.8, -6.4, -13.6), (9.0, -11.8, -5), 84)
 
 
@@ -302,7 +302,7 @@ def cast_heal_hold():
     """首を傾け、重ねた掌をそっとかざし続ける。呼吸に合わせて手がふわりと浮き沈みする。"""
     c = cast('cast_heal_hold', 56, 'loop', fade=(4, 3))
     c.key(0, HE)
-    c.set(28, 'inout_sine', hips_pos=(0, -3.0, .2), chest=(-13, -3, 3), look=(-18, 1, 11), aim_r=(-.22, -.28, -1), aim_l=(.24, -.04, -1), forearm_r=(32, 0, 0), forearm_l=(36, 0, 0))
+    c.set(28, 'inout_sine', hips_pos=(0, -3.0, .2), chest=(-13, -3, 3), look=(-18, 1, 11), aim_r=(-.18, -.20, -1), aim_l=(.20, -.02, -1), forearm_r=(18, 0, 0), forearm_l=(20, 0, 0))
     c.key(56, HE, ease='inout_sine')
     c.lag(aim_r=2, aim_l=3.5, forearm_r=4, forearm_l=5.5)
     fp(c, 'r', (0, *HE_R), (28, (4.5, -6.7, -12.6), (9.6, -12.2, -4.5), 88, 'inout_sine'), (56, *HE_R, 'inout_sine'))
@@ -332,7 +332,7 @@ def cast_seal_cross():
     c.key(0, BASE, hips=(2, -6, 0), hips_pos=(0, -1.6, .8), torso=(4, -2, 0), chest=(6, -2, 0), look=(2, 0, 0), foot_r=(3.0, 0, 2.6, 0, 30), foot_l=(-2.6, 0, -2.6, 0, 8), aim_r=(.45, .04, -1), forearm_r=(60, 0, 0), aim_l=(-.45, .04, -1), forearm_l=(60, 0, 0))
     c.set(1.4, 'out_quad', hips_pos=(0, -1.0, 1.4), chest=(12, -2, 0), look=(5, 0, 0), aim_r=(.95, .24, -.50), forearm_r=(66, 0, 0), aim_l=(-.95, .24, -.50), forearm_l=(66, 0, 0), elbow_r=-20, elbow_l=-20)
     c.key(2.8, BASE, hips=(-6, 14, 0), hips_pos=(0, -5.2, -.6), torso=(-8, 4, 0), chest=(-10, 4, 0), look=(-6, -2, -5), foot_r=(5.2, 0, 2.8, 0, 34), foot_l=(-5.0, 0, -2.6, 0, 22), knee_r=24, knee_l=24,
-          aim_r=(-.70, -.06, -1), forearm_r=(46, 0, 0), elbow_r=20, arm_r_pos=(0, 0, -.2), aim_l=(.56, -.20, -1), forearm_l=(46, 0, 0), elbow_l=20, arm_l_pos=(0, 0, -2.4), ease='in_quad')
+          aim_r=(-.10, -.42, -1), forearm_r=(100, 0, 0), elbow_r=52, arm_r_pos=(0, 0, 0), aim_l=(.10, -.30, -1), forearm_l=(92, 0, 0), elbow_l=52, arm_l_pos=(0, 0, -2.6), ease='in_quad')
     c.hold(2.8, 11, dict(chest=(3, 0, 0), look=(3, 0, 0), hips_pos=(0, .8, 0)))
     c.set(16, 'inout_sine', aim_r=(.02, -.40, -1), aim_l=(-.02, -.40, -1))
     c.key(22, END, arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0), foot_r=(3.4, 0, 3.2, 0, 30), foot_l=(-3.2, 0, -3.0, 0, 8), ease='inout_sine')
@@ -379,9 +379,9 @@ def cast_orb_raise():
     c.key(0, OR)
     c.set(1.8, 'out_quad', hips=(10, -40, 0), hips_pos=(1.0, -3.6, 3.0), torso=(10, -16, 0), chest=(16, -30, -10), look=(8, 0, -4), aim_r=(.62, .95, .72), forearm_r=(44, 0, 0), aim_l=(-.10, .50, -1), forearm_l=(10, 0, 0), elbow_l=0, foot_l=(-3.2, 2.6, -5.0, 14, 4))
     c.set(2.8, 'in_quad', hips=(-2, 10, 0), hips_pos=(.2, -2.6, -1.6), torso=(0, 0, 0), chest=(4, -4, -4), aim_r=(.24, 1, -.10), forearm_r=(20, 0, 0), foot_l=(-3.0, 0, -8.4, 0, 2), foot_r=(3.6, 0, 4.4, -24, 34), aim_l=(-.60, .10, -.9))
-    c.key(3.8, BASE, hips=(-30, 40, 0), hips_pos=(-.4, -4.8, -5.4), torso=(-20, 16, 4), chest=(-16, 26, 8), look=(0, 0, 6), foot_l=(-3.0, 0, -8.6, 0, 0), foot_r=(3.0, .8, 6.6, -52, 14), knee_r=0,
+    c.key(3.8, BASE, hips=(-18, 40, 0), hips_pos=(-.4, -4.8, -5.0), torso=(-14, 16, 4), chest=(-14, 26, 8), look=(0, 0, 6), foot_l=(-3.0, 0, -8.6, 0, 0), foot_r=(3.0, .8, 6.6, -52, 14), knee_r=0,
           aim_r=(-.10, .12, -1), forearm_r=(2, 0, 0), arm_r_pos=(0, .2, -1.8), aim_l=(-.85, -.10, .70), forearm_l=(30, 0, 0), ease='out_cubic')
-    c.set(5.6, 'out_quad', aim_r=(-.38, -.42, -1), forearm_r=(8, 0, 0), chest=(-22, 32, 9), hips_pos=(-.4, -4.4, -5.8), foot_r=(2.4, 2.6, 8.0, -60, 12))
+    c.set(5.6, 'out_quad', aim_r=(-.38, -.42, -1), forearm_r=(8, 0, 0), chest=(-20, 32, 9), hips_pos=(-.4, -4.6, -5.4), foot_r=(2.4, 2.6, 8.0, -60, 12))
     c.hold(5.6, 10, dict(chest=(-2, 2, 0)))
     c.key(24, END, hips_pos=(0, -1.8, -4.6), foot_l=(-2.6, 0, -8.4, 0, 4), foot_r=(3.0, 0, -1.2, 0, 30), arm_r_pos=(0, 0, 0), ease='inout_sine')
     finish(c, 1.0, aim_r=.15, forearm_r=.3)
@@ -393,7 +393,7 @@ def cast_orb_raise():
 
 
 LI = dict(BASE, hips=(4, -6, 0), hips_pos=(0, -5.6, 1.0), torso=(8, -2, 0), chest=(10, -3, 0), look=(20, 0, 0), foot_r=(5.4, 0, 2.2, 0, 34), foot_l=(-5.2, 0, -1.4, 0, 28), knee_r=24, knee_l=24,
-          aim_r=(1, .66, -.36), forearm_r=(84, 0, 0), elbow_r=-90, aim_l=(-1, .58, -.36), forearm_l=(84, 0, 0), elbow_l=-90)
+          aim_r=(.62, 1, -.20), forearm_r=(46, 0, 0), elbow_r=-90, aim_l=(-.66, 1, -.20), forearm_l=(46, 0, 0), elbow_l=-90)
 LI_S = ((8.4, .2, -10.8), (12.2, -7.4, -4.0), -86)
 
 
@@ -401,8 +401,8 @@ def cast_lift_hold():
     """山を担ぐ。割った両膝の上で肘を張り、頭上の重みに全身で耐えながらじりじり持ち上げる。"""
     c = cast('cast_lift_hold', 48, 'loop', fade=(5, 1))
     c.key(0, LI)
-    c.set(16, 'inout_sine', hips_pos=(.6, -4.6, .8), chest=(8, -6, -4), aim_r=(1, .92, -.32), aim_l=(-1, .70, -.36), forearm_r=(72, 0, 0), look=(24, 0, -4))
-    c.set(32, 'inout_sine', hips_pos=(-.5, -5.0, .9), chest=(9, 0, 4), aim_r=(1, .74, -.36), aim_l=(-1, .88, -.32), forearm_l=(72, 0, 0), look=(22, 0, 4))
+    c.set(16, 'inout_sine', hips_pos=(.6, -4.6, .8), chest=(8, -6, -4), aim_r=(.50, 1, -.18), aim_l=(-.72, .96, -.22), forearm_r=(36, 0, 0), look=(24, 0, -4))
+    c.set(32, 'inout_sine', hips_pos=(-.5, -5.0, .9), chest=(9, 0, 4), aim_r=(.70, .96, -.22), aim_l=(-.52, 1, -.18), forearm_l=(36, 0, 0), look=(22, 0, 4))
     c.key(48, LI, ease='inout_sine')
     c.tremble(1.2, bones=('chest', 'arm_r', 'arm_l', 'head', 'torso'))
     fp(c, 'r', (0, *LI_S), (16, (8.4, 1.0, -10.8), (12.2, -6.8, -4.0), -86, 'inout_sine'), (32, (8.6, .2, -10.6), (12.3, -7.4, -3.9), -86, 'inout_sine'), (48, *LI_S, 'inout_sine'))
@@ -415,7 +415,7 @@ def cast_lift():
     """担いだ山を、膝を伸ばし切って差し上げ、上体ごと前へ投げ落とす(5)。"""
     c = cast('cast_lift', 30, mask='full', fade=(.5, 6))
     c.key(0, LI)
-    c.set(1.4, 'out_quad', hips_pos=(0, -7.4, 1.2), chest=(4, -3, 0), look=(12, 0, 0), aim_r=(1, .50, -.36), aim_l=(-1, .44, -.36))
+    c.set(1.4, 'out_quad', hips_pos=(0, -7.4, 1.2), chest=(4, -3, 0), look=(12, 0, 0), aim_r=(1, .72, -.26), aim_l=(-1, .66, -.26), forearm_r=(80, 0, 0), forearm_l=(80, 0, 0))
     c.set(3.4, 'out_cubic', hips=(8, 0, 0), hips_pos=(0, .4, .4), torso=(8, 0, 0), chest=(14, 0, 0), look=(26, 0, 0), aim_r=(.34, 1, .10), forearm_r=(8, 0, 0), elbow_r=-20, aim_l=(-.34, 1, .10), forearm_l=(8, 0, 0), elbow_l=-20, foot_r=(5.0, 0, 2.6, -34, 30), foot_l=(-4.8, 0, -1.6, -30, 24), knee_r=8, knee_l=8)
     c.key(5.4, BASE, hips=(-30, 0, 0), hips_pos=(0, -6.4, -1.4), torso=(-24, 0, 0), chest=(-26, 0, 0), look=(0, 0, 0), foot_r=(5.4, 0, 4.2, -8, 32), foot_l=(-5.2, 0, -4.2, 0, 22), knee_r=26, knee_l=26,
           aim_r=(.30, -.70, -.90), forearm_r=(4, 0, 0), elbow_r=0, aim_l=(-.30, -.60, -.95), forearm_l=(4, 0, 0), elbow_l=0, ease='in_cubic')
@@ -460,7 +460,8 @@ def cast_slash_big():
           aim_r=(-.52, .06, -1), forearm_r=(4, 0, 0), elbow_r=20, arm_r_pos=(0, 0, -1.4), aim_l=(-.62, .02, -.80), forearm_l=(24, 0, 0), elbow_l=20, ease='out_quart')
     c.set(4.8, 'out_quad', hips=(-8, 38, 0), chest=(-4, 46, 8), aim_r=(-.92, .06, -.52), aim_l=(-1, .10, -.10), look=(0, 6, 2))
     # 頭上へ
-    c.set(8.2, 'inout_sine', hips=(10, -4, 0), hips_pos=(0, .2, -.4), torso=(10, -2, 0), chest=(16, -4, 0), look=(10, 0, 0), aim_r=(-.16, 1, .26), forearm_r=(34, 0, 0), elbow_r=0, arm_r_pos=(0, .8, 0), aim_l=(.16, 1, .26), forearm_l=(34, 0, 0), elbow_l=0,
+    c.set(6.6, 'inout_sine', hips=(4, 16, 0), chest=(8, 18, 4), aim_r=(-.40, .62, -1), forearm_r=(8, 0, 0), aim_l=(-.22, .66, -.9), forearm_l=(20, 0, 0))
+    c.set(8.2, 'inout_sine', hips=(10, -4, 0), hips_pos=(0, .2, -.4), torso=(10, -2, 0), chest=(16, -4, 0), look=(10, 0, 0), aim_r=(.10, 1, .22), forearm_r=(38, 0, 0), elbow_r=0, arm_r_pos=(0, .8, 0), aim_l=(-.10, 1, .22), forearm_l=(38, 0, 0), elbow_l=0,
           foot_r=(3.8, 0, 3.4, -30, 24), foot_l=(-3.4, 2.4, -6.0, 10, 6))
     c.key(10.4, BASE, hips=(-34, 0, 0), hips_pos=(0, -6.8, -2.8), torso=(-22, 0, 0), chest=(-22, 0, 0), look=(-2, 0, 0), foot_r=(4.4, 0, 5.2, -30, 24), foot_l=(-4.0, 0, -8.4, 0, 10), knee_r=14, knee_l=26,
           aim_r=(-.20, -.42, -1), forearm_r=(4, 0, 0), elbow_r=0, arm_r_pos=(0, 0, -1.2), aim_l=(.20, -.42, -1), forearm_l=(4, 0, 0), elbow_l=0, ease='in_cubic')
@@ -472,8 +473,8 @@ def cast_slash_big():
     c.held = (10.6, 19)
     c.tremble(.9, 10.4, 14, bones=('chest', 'torso'))
     finish(c, 1.0, aim_r=.15, aim_l=.15, forearm_r=.2, forearm_l=.2)
-    c.view('r', [(0, *SB_R), (1.4, (10.6, -6.0, -8.8), (14.6, -11, -1.8), 94, 'out_quad'), (3.2, (.2, -5.6, -13.2), (8, -10.2, -5), 90, 'out_quart'), (4.8, (-6.4, -5.8, -11.4), (3.4, -10.6, -5), 92, 'out_quad'), (8.2, (3.0, 3.6, -10), (8.2, -6.6, -5.4), 10, 'inout_sine'), (10.4, (2.4, -7.0, -13), (8.0, -11.4, -5), 40, 'in_cubic'), (11.6, (2.4, -8.6, -12), (8.0, -13, -4.6), 40, 'out_quad'), (19, (2.4, -8.8, -11.8), (8.0, -13.2, -4.6), 40, 'inout_sine'), (30, *FP_OFF_R, 'inout_sine')])
-    c.view('l', [(0, (4.8, -7.8, -10.4), (-4.6, -13.4, -4.6), 90), (1.4, (5.6, -8.2, -9.6), (-4.2, -13.8, -4.2), 92, 'out_quad'), (3.2, (-3.6, -7.0, -12), (-9.6, -12, -4.4), 90, 'out_quart'), (4.8, (-9.4, -6.6, -10), (-13.6, -11.6, -2.6), 92, 'out_quad'), (8.2, (-3.0, 3.6, -10), (-8.2, -6.6, -5.4), 10, 'inout_sine'), (10.4, (-2.4, -7.0, -13), (-8.0, -11.4, -5), 40, 'in_cubic'), (11.6, (-2.4, -8.6, -12), (-8.0, -13, -4.6), 40, 'out_quad'), (19, (-2.4, -8.8, -11.8), (-8.0, -13.2, -4.6), 40, 'inout_sine'), (30, *FP_OFF_L, 'inout_sine')])
+    c.view('r', [(0, *SB_R), (1.4, (10.6, -6.0, -8.8), (14.6, -11, -1.8), 94, 'out_quad'), (3.2, (.2, -5.6, -13.2), (8, -10.2, -5), 90, 'out_quart'), (4.8, (-6.4, -5.8, -11.4), (3.4, -10.6, -5), 92, 'out_quad'), (6.4, (8.0, -11.5, -8), (12, -16, -2), 40, 'in_quad'), (8.4, (5.4, 6.6, -9.6), (11.4, -2.4, -5.0), 10, 'out_quad'), (10.4, (2.4, -7.0, -13), (8.0, -11.4, -5), 40, 'in_cubic'), (11.6, (2.4, -8.6, -12), (8.0, -13, -4.6), 40, 'out_quad'), (19, (2.4, -8.8, -11.8), (8.0, -13.2, -4.6), 40, 'inout_sine'), (30, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, (4.8, -7.8, -10.4), (-4.6, -13.4, -4.6), 90), (1.4, (5.6, -8.2, -9.6), (-4.2, -13.8, -4.2), 92, 'out_quad'), (3.2, (-3.6, -7.0, -12), (-9.6, -12, -4.4), 90, 'out_quart'), (4.8, (-9.4, -6.6, -10), (-13.6, -11.6, -2.6), 92, 'out_quad'), (6.4, (-9.0, -11.5, -8), (-13, -16, -2), 40, 'in_quad'), (8.4, (-5.4, 6.6, -9.6), (-11.4, -2.4, -5.0), 10, 'out_quad'), (10.4, (-2.4, -7.0, -13), (-8.0, -11.4, -5), 40, 'in_cubic'), (11.6, (-2.4, -8.6, -12), (-8.0, -13, -4.6), 40, 'out_quad'), (19, (-2.4, -8.8, -11.8), (-8.0, -13.2, -4.6), 40, 'inout_sine'), (30, *FP_OFF_L, 'inout_sine')])
     c.cam(rot=[[0, 0, -.6, .8], [1.4, 0, -1.6, 1.6, 'out_quad'], [3.2, -.4, 2.4, -2.0, 'out_quart'], [4.8, 0, 1.8, -1.2, 'out_quad'], [8.2, 3.2, 0, 0, 'inout_sine'], [10.4, -4.4, 0, 0, 'in_cubic'], [12, -1.4, 0, .8, 'out_quad'], [19, -1.0, 0, 0, 'inout_sine'], [31, 0, 0, 0, 'inout_sine']])
     c.ev([2.0, 'sound:taijutsu.whoosh_heavy'], [9.2, 'sound:taijutsu.whoosh_heavy'], [3.0, 'fx:core/step_dust@root'], [10.4, 'fx:core/step_dust@root'], [10.4, 'shake:0.5'])
     return c
@@ -482,12 +483,12 @@ def cast_slash_big():
 def cast_draw():
     """居合。鞘を左手で押さえて沈み(〜3)、一息に抜き放つ(4.4)。刃は右前へ水平に残る。"""
     c = cast('cast_draw', 24, fade=(.8, 6))
-    iai = dict(BASE, hips=(-16, 26, 0), hips_pos=(-.4, -5.8, .6), torso=(-12, 14, 0), chest=(-12, 22, 6), look=(-2, 0, 0), foot_r=(3.2, 0, -5.4, 0, 6), foot_l=(-3.4, 0, 5.4, -20, 40), knee_r=14, knee_l=10,
+    iai = dict(BASE, hips=(-16, 26, 0), hips_pos=(-.4, -5.8, .6), torso=(-12, 14, 0), chest=(-12, 22, 6), look=(-2, 0, 0), foot_r=(4.4, 0, -6.0, 0, 10), foot_l=(-5.0, 0, 5.8, -20, 44), knee_r=14, knee_l=10,
                aim_r=(-.95, -.52, -.62), forearm_r=(44, 0, 0), elbow_r=40, aim_l=(-.28, -.95, .22), forearm_l=(54, 0, 0), elbow_l=-20)
     c.key(0, iai, hips=(-6, 12, 0), hips_pos=(0, -2.6, .4), chest=(-6, 10, 2), torso=(-4, 6, 0), foot_r=(3.0, 0, -2.6, 0, 14), foot_l=(-3.0, 0, 2.8, 0, 40), aim_r=(-.50, -.50, -.9), aim_l=(-.10, -.80, -.55))
     c.key(1.8, iai, ease='out_cubic')
     c.set(3.0, 'inout_sine', hips_pos=(-.8, -6.6, 1.2), chest=(-15, 28, 8))
-    c.key(4.4, BASE, hips=(-14, -20, -4), hips_pos=(1.0, -5.0, -3.4), torso=(-8, -12, -4), chest=(-4, -20, -8), look=(0, 0, 5), foot_r=(4.0, 0, -8.6, 0, 14), foot_l=(-3.6, 0, 6.0, -28, 40), knee_r=20, knee_l=4,
+    c.key(4.4, BASE, hips=(-14, -20, -4), hips_pos=(1.0, -5.0, -3.4), torso=(-8, -12, -4), chest=(-4, -20, -8), look=(0, 0, 5), foot_r=(5.0, 0, -9.0, 0, 16), foot_l=(-5.0, 0, 6.0, -28, 44), knee_r=20, knee_l=4,
           aim_r=(.90, .14, -.72), forearm_r=(2, 0, 0), elbow_r=30, arm_r_pos=(.4, .2, -1.0), aim_l=(-.60, -.78, .62), forearm_l=(46, 0, 0), elbow_l=0, ease='out_expo')
     c.hold(4.4, 12, dict(aim_r=(.10, .05, .12), chest=(2, -4, 0), hips_pos=(0, .5, 0)))
     c.key(24, END, foot_r=(3.0, 0, -1.4, 0, 28), foot_l=(-2.6, 0, .4, 0, 12), arm_r_pos=(0, 0, 0), ease='inout_sine')
@@ -558,7 +559,7 @@ def cast_orb():
     c = cast('cast_orb', 24, mask='full', fade=(.5, 6))
     c.key(0, UZ)
     c.set(1.6, 'out_quad', hips=(-8, -42, 0), hips_pos=(1.0, -5.8, 2.6), chest=(-12, -32, -8), look=(-2, 0, 0), aim_r=(.62, -.80, .30), forearm_r=(40, 0, 0), aim_l=(.40, .06, -1), forearm_l=(20, 0, 0), elbow_l=20)
-    c.key(3.2, BASE, hips=(-22, 40, 0), hips_pos=(0, -5.6, -5.4), torso=(-12, 16, 6), chest=(-6, 28, 12), look=(3, 0, 8), foot_r=(3.2, 0, 6.2, -44, 14), foot_l=(-2.9, 0, -9.4, 0, 0), knee_r=0, knee_l=10,
+    c.key(3.2, BASE, hips=(-14, 40, 0), hips_pos=(0, -5.6, -5.0), torso=(-8, 16, 6), chest=(-6, 28, 12), look=(3, 0, 8), foot_r=(3.2, 0, 6.2, -44, 14), foot_l=(-2.9, 0, -9.4, 0, 0), knee_r=0, knee_l=10,
           aim_r=(-.12, .20, -1), forearm_r=(4, 0, 0), elbow_r=-60, arm_r_pos=(0, .2, -2.2), aim_l=(.42, -.28, -1), forearm_l=(50, 0, 0), elbow_l=30, ease='out_expo')
     c.hold(3.2, 11, dict(hips_pos=(0, .2, -.9), chest=(2, 4, 2), aim_r=(0, .06, 0)))
     c.key(24, END, hips_pos=(0, -1.8, -4.6), foot_l=(-2.6, 0, -8.6, 0, 4), foot_r=(3.0, 0, -1.4, 0, 30), arm_r_pos=(0, 0, 0), ease='inout_sine')

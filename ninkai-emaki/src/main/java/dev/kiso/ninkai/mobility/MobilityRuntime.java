@@ -1,0 +1,41 @@
+package dev.kiso.ninkai.mobility;
+
+import dev.kiso.ninkai.ninja.MoveState;
+import net.minecraft.world.phys.Vec3;
+
+/** サーバーが1人（1体）ごとに持つ機動の作業データ。時刻はすべて gameTime。 */
+final class MobilityRuntime {
+    // ---- 移動状態
+    /** クライアントが申告した状態。検証に通っている間だけ NinjaStatus.move へ反映される */
+    MoveState claimed = MoveState.NONE;
+    int stateTicks;
+    /** 壁や水が見つからなかった連続tick */
+    int missing;
+    /** まだ払っていない消費（毎tick同期しないよう、まとめて払う） */
+    float owedChakra, owedStamina;
+
+    // ---- 瞬身・跳躍
+    long dashReadyAt;
+    long invulnerableUntil;
+    int airJumpsUsed;
+    boolean airDashUsed;
+    /** 術が許可した滑空 */
+    boolean glide;
+    /** 術による突進が続く間は、瞬身の制限時間で打ち切らない */
+    long rushUntil;
+    /** 受け身の申告を受けた時刻（落下処理のパケットと前後してもよいよう幅を持たせて見る） */
+    long rollAt = Long.MIN_VALUE / 2;
+    /** この時刻までは落下ダメージを受けない（術による打ち上げ・変わり身の直後） */
+    long noFallUntil;
+
+    // ---- 変わり身
+    long hurtAt = Long.MIN_VALUE / 2;
+    int attackerId = -1;
+    float hurtAmount;
+    long substituteReadyAt;
+
+    // ---- 照準（肩越しカメラの位置。目からのずれ）
+    Vec3 aimOffset = Vec3.ZERO;
+    int lockedId = -1;
+
+}

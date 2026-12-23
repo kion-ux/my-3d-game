@@ -3,6 +3,6 @@
   "package": "dev.kiso.ninkai.mixin.model",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": ["ItemRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

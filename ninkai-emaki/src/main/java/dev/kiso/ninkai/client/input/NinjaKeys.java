@@ -1,0 +1,57 @@
+package dev.kiso.ninkai.client.input;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.kiso.ninkai.jutsu.School;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.KeyMapping;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import org.lwjgl.glfw.GLFW;
+
+/** 忍モードのキー割り当て。名前は {@code key.ninkai.<x>}、設定画面では1つの分類にまとまる。 */
+public final class NinjaKeys {
+    private static final List<NinjaKey> ALL = new ArrayList<>();
+
+    public static final NinjaKey MODE = key("mode", GLFW.GLFW_KEY_R, true);
+    public static final NinjaKey BOOK = key("book", GLFW.GLFW_KEY_H, true);
+    /** 15系統。添字は {@link School} の順 */
+    public static final List<NinjaKey> SCHOOLS = schools();
+    public static final NinjaKey WEAVE = key("weave", GLFW.GLFW_KEY_G, false);
+    public static final NinjaKey DASH = key("dash", GLFW.GLFW_KEY_Q, false);
+    public static final NinjaKey GUARD = key("guard", GLFW.GLFW_KEY_F, false);
+    public static final NinjaKey PREV = key("prev", GLFW.GLFW_KEY_Z, false);
+    public static final NinjaKey CANCEL = key("cancel", GLFW.GLFW_KEY_X, false);
+    public static final NinjaKey VIEW = key("view", GLFW.GLFW_KEY_V, false);
+    public static final NinjaKey CHAKRA = key("chakra", GLFW.GLFW_KEY_LEFT_ALT, false);
+    public static final NinjaKey LIST = key("list", GLFW.GLFW_KEY_TAB, false);
+    public static final NinjaKey LOCK = add(new NinjaKey("lock", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, false));
+
+    private NinjaKeys() {}
+
+    private static List<NinjaKey> schools() {
+        List<NinjaKey> list = new ArrayList<>();
+        for (School s : School.values()) list.add(key("school_" + (s.ordinal() + 1), s.defaultKey, false));
+        return List.copyOf(list);
+    }
+
+    private static NinjaKey key(String name, int code, boolean always) {
+        return add(new NinjaKey(name, InputConstants.Type.KEYSYM, code, always));
+    }
+
+    private static NinjaKey add(NinjaKey k) {
+        ALL.add(k);
+        return k;
+    }
+
+    public static NinjaKey school(School s) {
+        return SCHOOLS.get(s.ordinal());
+    }
+
+    public static List<NinjaKey> all() {
+        return ALL;
+    }
+
+    static void register(RegisterKeyMappingsEvent e) {
+        for (KeyMapping k : ALL) e.register(k);
+    }
+}

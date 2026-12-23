@@ -1,0 +1,257 @@
+package dev.kiso.ninkai.client.camera;
+
+import dev.kiso.ninkai.client.input.MoveClientConfig;
+import dev.kiso.ninkai.client.input.move.MoveEngine;
+import dev.kiso.ninkai.ninja.MoveState;
+import dev.kiso.ninkai.ninja.NinjaStatus;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 肩越し三人称と、全視点に共通の「体の動きに応じたカメラの動き」（段差ならし・着地の沈み・傾き）。
+ * カメラの向きは常にプレイヤーの視線と同じ。位置だけを肩へずらす。
+ */
+public final class ShoulderCamera {
+    private static final double RADIUS = 0.2;
+
+    /** 利用者が肩越しを選んでいるか。F5 で視点を変えたら解除される */
+    private static boolean shoulder;
+    private static boolean wantShoulder;
+    private static CameraType before = CameraType.FIRST_PERSON;
+
+    // ---- なめらかに動く値
+    private static Vec3 anchor;
+    private static double side, distance = 3, roll;
+    private static boolean swapped;
+    private static double sideBlocked, sideFree, sinceSwap = 10;
+    private static double softUntil = -1;
+
+    // ---- 段差と着地
+    private static double step, stepO;
+    private static boolean stepGround;
+    private static double dip, dipV;
+
+    private static double lastDistance = 4;
+
+    private ShoulderCamera() {}
+
+    // ------------------------------------------------------------ 切り替え
+
+    /** V: 一人称 ↔ 肩越し */
+    public static void cycle() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean on = !(shoulder && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK);
+        wantShoulder = on;
+        set(mc, on);
+    }
+
+    private static void set(Minecraft mc, boolean on) {
+        shoulder = on;
+        apply(mc, on ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        if (on) {
+            distance = 0.6; // 目の位置から後ろへ引いていく
+            side = 0;
+            anchor = null;
+            swapped = false;
+        }
+    }
+
+    private static void apply(Minecraft mc, CameraType type) {
+        CameraType old = mc.options.getCameraType();
+        if (old == type) return;
+        mc.options.setCameraType(type);
+        if (old.isFirstPerson() != type.isFirstPerson()) mc.gameRenderer.checkEntityPostEffect(type.isFirstPerson() ? mc.getCameraEntity() : null);
+        mc.levelRenderer.needsUpdate();
+    }
+
+    public static void ninjaModeChanged(boolean on) {
+        Minecraft mc = Minecraft.getInstance();
+        if (on) {
+            before = mc.options.getCameraType();
+            if (MoveClientConfig.SHOULDER.get() && before == CameraType.FIRST_PERSON && (wantShoulder || MoveClientConfig.SHOULDER_BY_DEFAULT.get())) set(mc, true);
+        } else if (shoulder) {
+            shoulder = false;
+            apply(mc, before); // 忍モードの外の視点は、入る前のまま返す
+        }
+    }
+
+    /** 術装モードなどが三人称を求める時。終わったら restore() で戻す */
+    public static void requestThirdPerson() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.getCameraType().isFirstPerson()) set(mc, true);
+    }
+
+    public static void restoreFirstPerson() {
+        if (shoulder && !wantShoulder) set(Minecraft.getInstance(), false);
+    }
+
+    /** いま肩越しで描いているか */
+    public static boolean active() {
+        Minecraft mc = Minecraft.getInstance();
+        return shoulder && MoveClientConfig.SHOULDER.get() && mc.player != null && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK
+            && mc.getCameraEntity() == mc.player && NinjaStatus.of(mc.player).ninjaMode;
+    }
+
+    /** カメラと体の距離。近すぎる時は体を描かない */
+    static double bodyDistance() {
+        return lastDistance;
+    }
+
+    // ------------------------------------------------------------ 体の動きへの反応
+
+    /** 着地。strength 0..1.4 */
+    public static void landed(float strength) {
+        dipV -= strength * 3.2;
+    }
+
+    /** 瞬間移動の直後、カメラを一瞬で飛ばさず素早く滑らせる */
+    public static void snapSoft() {
+        softUntil = CameraClock.seconds() + 0.35;
+    }
+
+    static void tick(Minecraft mc) {
+        if (shoulder && mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
+            shoulder = false; // F5 で変えられた。以後はバニラの視点に従う
+            wantShoulder = false;
+        }
+        LocalPlayer p = mc.player;
+        stepO = step;
+        step *= 0.58;
+        if (Math.abs(step) < 0.002) step = 0;
+        if (p != null) {
+            double dy = p.getY() - p.yo;
+            boolean ground = p.onGround();
+            if (MoveClientConfig.STEP_SMOOTH.get() && NinjaStatus.of(p).ninjaMode && ground && stepGround && Math.abs(dy) > 0.2 && Math.abs(dy) < 1.3) {
+                step = Mth.clamp(step - dy * 0.75, -1.2, 1.2);
+            }
+            stepGround = ground;
+        }
+    }
+
+    /** 一人称・三人称共通: 傾き（度） */
+    static float roll(double dt, LocalPlayer p) {
+        double target = 0;
+        if (NinjaStatus.of(p).ninjaMode) {
+            MoveState s = MoveEngine.state();
+            if (s == MoveState.WALL_RUN_LEFT) target = 11;
+            else if (s == MoveState.WALL_RUN_RIGHT) target = -11;
+        }
+        roll += (target - roll) * CameraClock.approach(target == 0 ? 7 : 11, dt);
+        return (float) (roll * MoveClientConfig.ROLL.get());
+    }
+
+    static double stepOffset(float partial) {
+        return Mth.lerp(partial, stepO, step);
+    }
+
+    /** 段差ならしと着地の沈みによる、カメラの高さのずれ */
+    private static double bodyOffset(double dt, float partial) {
+        for (int n = (int) Math.ceil(dt / 0.008); n > 0; n--) {
+            double h = dt / Math.ceil(dt / 0.008);
+            dipV += (-230 * dip - 22 * dipV) * h;
+            dip += dipV * h;
+        }
+        return stepOffset(partial) + Mth.clamp(dip, -0.55, 0.2) * MoveClientConfig.KICK.get();
+    }
+
+    // ------------------------------------------------------------ 位置
+
+    /**
+     * {@code Camera.setup} の最後に呼ばれ、カメラの位置を決める。
+     * @param eye 補間済みの目の位置 @param current バニラが決めた位置
+     */
+    static Vec3 position(LocalPlayer p, Vec3 eye, Vec3 current, float yaw, float pitch, float partial, double dt) {
+        double lift = bodyOffset(dt, partial);
+        if (!active()) {
+            anchor = null;
+            boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+            if (first && lift != 0) return current.add(0, clearance(p, current, lift), 0);
+            return current;
+        }
+        double smooth = MoveClientConfig.FOLLOW_SMOOTH.get();
+        if (anchor == null || anchor.distanceToSqr(eye) > (softUntil > CameraClock.seconds() ? 40 * 40 : 6 * 6)) anchor = eye;
+        boolean soft = softUntil > CameraClock.seconds();
+        double kh = soft ? 14 : Mth.lerp(smooth, 60, 17), kv = soft ? 14 : Mth.lerp(smooth, 45, 11);
+        double fh = smooth <= 0 && !soft ? 1 : CameraClock.approach(kh, dt), fv = smooth <= 0 && !soft ? 1 : CameraClock.approach(kv, dt);
+        anchor = new Vec3(Mth.lerp(fh, anchor.x, eye.x), Mth.lerp(fv, anchor.y, eye.y), Mth.lerp(fh, anchor.z, eye.z));
+        if (!soft) { // 速くても体が画面から逃げないよう、遅れに上限を付ける
+            Vec3 lag = anchor.subtract(eye);
+            double max = 0.9 * smooth + 0.05;
+            if (lag.lengthSqr() > max * max) anchor = eye.add(lag.normalize().scale(max));
+        }
+
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
+        double height = MoveClientConfig.SHOULDER_HEIGHT.get();
+        Vec3 pivot = anchor.add(0, clearance(p, anchor, height + lift * 0.6), 0);
+
+        double want = MoveClientConfig.SHOULDER_SIDE.get() * (MoveClientConfig.SHOULDER_LEFT.get() ? -1 : 1);
+        updateSwap(p, pivot, right, want, dt);
+        double sideWant = swapped ? -want : want;
+        side += (sideWant - side) * CameraClock.approach(9, dt);
+        Vec3 sidePoint = pivot.add(right.scale(side * sweep(p, pivot, right.scale(side))));
+
+        double speed = Mth.clamp((MoveEngine.speed() - 0.2) / 0.4, 0, 1.5);
+        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0);
+        double free = wantDist * sweep(p, sidePoint, look.scale(-wantDist));
+        // 壁が来たら即座に寄り、離れたらゆっくり戻る。逆にすると壁の中が見えてしまう
+        distance = free < distance ? free : distance + (free - distance) * CameraClock.approach(5.5, dt);
+        Vec3 out = sidePoint.subtract(look.scale(distance));
+        lastDistance = out.distanceTo(eye);
+        return out;
+    }
+
+    /** カメラ側の肩に壁があれば反対の肩へ移り、空いたら戻る */
+    private static void updateSwap(LocalPlayer p, Vec3 pivot, Vec3 right, double want, double dt) {
+        sinceSwap += dt;
+        if (!MoveClientConfig.SHOULDER_AUTO_SWAP.get() || Math.abs(want) < 0.05) {
+            swapped = false;
+            return;
+        }
+        MoveState s = MoveEngine.state();
+        boolean wallOnHome = want > 0 ? s == MoveState.WALL_RUN_RIGHT : s == MoveState.WALL_RUN_LEFT;
+        double home = sweep(p, pivot, right.scale(want * 1.25)), other = sweep(p, pivot, right.scale(-want * 1.25));
+        boolean blocked = home < 0.7 || wallOnHome;
+        sideBlocked = blocked ? sideBlocked + dt : 0;
+        sideFree = blocked ? 0 : sideFree + dt;
+        if (!swapped && other > home && (sideBlocked > 0.18 || wallOnHome) && sinceSwap > 0.6) {
+            swapped = true;
+            sinceSwap = 0;
+        } else if (swapped && (sideFree > 0.9 || other < 0.5 && home > other) && sinceSwap > 0.6) {
+            swapped = false;
+            sinceSwap = 0;
+        }
+    }
+
+    /** 太さのある線で d だけ動かし、ぶつからずに進める割合を返す */
+    static double sweep(Entity e, Vec3 from, Vec3 d) {
+        double len = d.length();
+        if (len < 1.0E-4) return 1;
+        Vec3 dir = d.scale(1 / len);
+        Vec3 u = Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 a = dir.cross(u).normalize().scale(RADIUS * 0.7), b = dir.cross(a.normalize()).scale(RADIUS * 0.7);
+        double best = len;
+        for (int i = 0; i < 5; i++) {
+            Vec3 o = i == 0 ? Vec3.ZERO : a.scale((i & 1) == 0 ? 1 : -1).add(b.scale((i & 2) == 0 ? 1 : -1));
+            HitResult hit = e.level().clip(new ClipContext(from.add(o), from.add(o).add(dir.scale(len + RADIUS)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, e));
+            if (hit.getType() != HitResult.Type.MISS) best = Math.min(best, Math.max(0, hit.getLocation().distanceTo(from.add(o)) - RADIUS));
+        }
+        return best / len;
+    }
+
+    private static double clearance(Entity e, Vec3 from, double lift) {
+        return Math.abs(lift) < 1.0E-4 ? 0 : lift * sweep(e, from, new Vec3(0, lift, 0));
+    }
+
+    static void clear() {
+        anchor = null;
+        shoulder = false;
+        step = stepO = dip = dipV = roll = 0;
+    }
+}

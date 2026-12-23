@@ -1,0 +1,257 @@
+{
+  "move.dash": {
+    "subtitle": "subtitles.ninkai.move.dash",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/slide1",
+        "volume": 0.55,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:mob/breeze/slide2",
+        "volume": 0.55,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:mob/breeze/slide3",
+        "volume": 0.55,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:mob/breeze/slide4",
+        "volume": 0.55,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "move.air_jump": {
+    "subtitle": "subtitles.ninkai.move.air_jump",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/jump1",
+        "volume": 0.5,
+        "pitch": 1.45
+      },
+      {
+        "name": "minecraft:mob/breeze/jump2",
+        "volume": 0.5,
+        "pitch": 1.45
+      }
+    ]
+  },
+  "move.wall_jump": {
+    "subtitle": "subtitles.ninkai.move.wall_jump",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/land1",
+        "volume": 0.8,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:mob/breeze/land2",
+        "volume": 0.8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "move.charge_jump": {
+    "subtitle": "subtitles.ninkai.move.charge_jump",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/jump1",
+        "volume": 0.7,
+        "pitch": 0.95
+      },
+      {
+        "name": "minecraft:mob/breeze/jump2",
+        "volume": 0.7,
+        "pitch": 0.95
+      }
+    ]
+  },
+  "move.vault": {
+    "subtitle": "subtitles.ninkai.move.vault",
+    "sounds": [
+      {
+        "name": "minecraft:entity/player/attack/weak1",
+        "volume": 0.5,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:entity/player/attack/weak2",
+        "volume": 0.5,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:entity/player/attack/weak3",
+        "volume": 0.5,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:entity/player/attack/weak4",
+        "volume": 0.5,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "move.land_roll": {
+    "subtitle": "subtitles.ninkai.move.land_roll",
+    "sounds": [
+      {
+        "name": "minecraft:step/cloth1",
+        "volume": 0.9,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:step/cloth2",
+        "volume": 0.9,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:step/cloth3",
+        "volume": 0.9,
+        "pitch": 0.85
+      },
+      {
+        "name": "minecraft:step/cloth4",
+        "volume": 0.9,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "move.land_hard": {
+    "subtitle": "subtitles.ninkai.move.land_hard",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/land1",
+        "volume": 0.9,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:mob/breeze/land2",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "move.splash": {
+    "subtitle": "subtitles.ninkai.move.splash",
+    "sounds": [
+      {
+        "name": "minecraft:random/splash",
+        "volume": 0.5,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:liquid/splash",
+        "volume": 0.5,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:liquid/splash2",
+        "volume": 0.5,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "move.substitute": {
+    "subtitle": "subtitles.ninkai.move.substitute",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/wind_burst1",
+        "volume": 0.6,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst2",
+        "volume": 0.6,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst3",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "move.wall_step": {
+    "subtitle": "subtitles.ninkai.move.wall_step",
+    "sounds": [
+      {
+        "name": "minecraft:step/stone1",
+        "volume": 0.35,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:step/stone2",
+        "volume": 0.35,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:step/stone3",
+        "volume": 0.35,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:step/stone4",
+        "volume": 0.35,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:step/stone5",
+        "volume": 0.35,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:step/stone6",
+        "volume": 0.35,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "move.water_step": {
+    "subtitle": "subtitles.ninkai.move.water_step",
+    "sounds": [
+      {
+        "name": "minecraft:liquid/swim5",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim6",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim7",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim8",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim9",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim10",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim11",
+        "volume": 0.22,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:liquid/swim12",
+        "volume": 0.22,
+        "pitch": 1.6
+      }
+    ]
+  }
+}

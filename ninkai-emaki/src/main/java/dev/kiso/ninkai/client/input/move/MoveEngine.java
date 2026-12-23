@@ -1,0 +1,1018 @@
+package dev.kiso.ninkai.client.input.move;
+
+import dev.kiso.ninkai.client.camera.CameraKick;
+import dev.kiso.ninkai.client.camera.CameraShake;
+import dev.kiso.ninkai.client.camera.ShoulderCamera;
+import dev.kiso.ninkai.client.input.MoveClientConfig;
+import dev.kiso.ninkai.jutsu.CastState;
+import dev.kiso.ninkai.mobility.Mobility;
+import dev.kiso.ninkai.mobility.MobilityConfig;
+import dev.kiso.ninkai.mobility.MobilityNet.ActionPayload;
+import dev.kiso.ninkai.mobility.MobilityNet.CommandPayload;
+import dev.kiso.ninkai.mobility.MobilityNet.StatePayload;
+import dev.kiso.ninkai.mobility.MoveAction;
+import dev.kiso.ninkai.mobility.WallProbe;
+import dev.kiso.ninkai.mobility.WaterSurface;
+import dev.kiso.ninkai.ninja.MoveState;
+import dev.kiso.ninkai.ninja.NinjaData;
+import dev.kiso.ninkai.ninja.NinjaStatus;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * 本人の移動の先読み。忍モード中の走り・跳躍・壁・水面・瞬身をここで計算し、結果の位置はバニラの移動パケットで届く。
+ *
+ * <p>方針: 忍の動きをしていない時（歩き・しゃがみ・水泳・はしご・飛行・エリトラ・騎乗）は {@link #travel} が false を返し、
+ * バニラの計算をそのまま使う。忍の動きの間、速度は {@code deltaMovement} に「実際に動く量」で持つので、
+ * ノックバックなど外からの速度変更もそのまま効く。
+ */
+public final class MoveEngine {
+    private static final int BUFFER = 5;
+    private static final int COYOTE = 4;
+    private static final int DASH_TICKS = 5;
+    /** 瞬身の速度配分。立ち上がりが最速で、最後は走りの速さへ溶ける */
+    private static final double[] DASH_CURVE = {1.35, 1.25, 1.0, 0.8, 0.6};
+    private static final int CHARGE_MIN = 5;
+    private static final int CHARGE_FULL = 20;
+
+    // ---- 入力
+    private static Vec3 wish = Vec3.ZERO;
+    private static float forward;
+    private static boolean jumpHeld, sneakHeld;
+    private static int jumpBuffer, dashBuffer;
+    private static boolean wantCharge;
+
+    // ---- 状態
+    private static MoveState state = MoveState.NONE;
+    private static MoveState sent = MoveState.NONE;
+    private static int stateTicks;
+    private static boolean running;
+    /** 忍の空中制御・慣性が続いているか */
+    private static boolean momentum;
+    private static boolean handled;
+    private static Vec3 lastPos = Vec3.ZERO;
+    private static boolean wasGrounded = true;
+    private static boolean onWater;
+    private static int coyote, airTicks, sinceJump;
+    private static double apexY;
+    private static int airJumps;
+    private static boolean airDash;
+    private static int sneakTicks;
+
+    private static Vec3 dashDir = Vec3.ZERO;
+    private static int dashTick, dashCooldown;
+    private static boolean dashFromGround;
+    private static Vec3 rushVel = Vec3.ZERO;
+    private static int rushTicks;
+    private static float rushKeep;
+
+    @Nullable private static Direction wall;
+    private static Vec3 tangent = Vec3.ZERO;
+    private static int wallMiss, wallBan, waterBan, climbs;
+    private static final int[] WALL_COOLDOWN = new int[4];
+
+    private static Vec3 vaultDir = Vec3.ZERO;
+    private static double vaultSpeed;
+    private static int vaultTicks;
+    private static int popOut;
+
+    private static int root, hover, substitute;
+    private static boolean glide;
+    private static double speed;
+
+    private MoveEngine() {}
+
+    // ------------------------------------------------------------ HUD・カメラが読むもの
+
+    public static MoveState state() { return state; }
+    public static int stateTicks() { return stateTicks; }
+    /** 直前のtickに水平に動いた量（ブロック/tick） */
+    public static double speed() { return speed; }
+    /** 溜め跳躍の溜まり具合 0..1（溜めていなければ 0） */
+    public static float jumpCharge() { return Mth.clamp((sneakTicks - CHARGE_MIN) / (float) (CHARGE_FULL - CHARGE_MIN), 0F, 1F); }
+    /** 瞬身が使えるまで 1→0 */
+    public static float dashCooldown() { return dashCooldown / (float) Math.max(1, MobilityConfig.dashCooldown()); }
+    public static int airJumpsLeft(Player p) { return Math.max(0, Mobility.maxAirJumps(p) - airJumps); }
+    /** 変わり身の受付の残りtick。0 なら受付外（HUDの「Q 変わり身」表示用） */
+    public static int substituteWindow() { return substitute; }
+    /** 触れている壁の方向（壁の動きの間だけ） */
+    @Nullable public static Direction wall() { return wall; }
+    public static boolean onWater() { return onWater; }
+    public static boolean airborne() { return !wasGrounded; }
+    /** 忍の空中制御が続いているか */
+    public static boolean inFlow() { return momentum || state != MoveState.NONE; }
+
+    // ------------------------------------------------------------ 操作の入口
+
+    public static void requestDash() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null) return;
+        if (substitute > 0) {
+            substitute = 0;
+            PacketDistributor.sendToServer(new ActionPayload(MoveAction.SUBSTITUTE, Vec3.ZERO, 0F));
+            return;
+        }
+        dashBuffer = BUFFER;
+    }
+
+    /** @return 練る姿勢に入れる状態なら true */
+    public static boolean setCharging(boolean on) {
+        wantCharge = on;
+        return !on || root == 0;
+    }
+
+    public static void onCommand(CommandPayload c) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null) return;
+        switch (c.command()) {
+            case LAUNCH -> {
+                endWall(0);
+                dashTick = rushTicks = 0;
+                momentum = true;
+                handled = true;
+                p.setDeltaMovement(c.v());
+                if (c.v().y > 0) {
+                    p.setOnGround(false);
+                    jumped(p);
+                }
+            }
+            case RUSH -> {
+                endWall(0);
+                dashTick = 0;
+                rushVel = c.v();
+                rushTicks = Math.max(1, c.ticks());
+                rushKeep = c.a();
+                setState(MoveState.DASH);
+            }
+            case ROOT -> root = c.ticks();
+            case GLIDE -> glide = c.a() > 0F;
+            case REJECT -> {
+                // 見た目だけ取り消し、位置は引き戻さない（ガクつかせるより、特典を失うほうが自然）
+                if (onWall()) {
+                    endWall(0);
+                    wallBan = 25;
+                }
+                if (state == MoveState.WATER_RUN) waterBan = 40;
+                if (dashTick > 0) {
+                    dashTick = 0;
+                    p.setDeltaMovement(p.getDeltaMovement().multiply(0.3, 1, 0.3));
+                }
+                state = MoveState.NONE;
+                sent = MoveState.NONE;
+                NinjaStatus.of(p).move = MoveState.NONE;
+            }
+            case SUBSTITUTE_WINDOW -> substitute = c.ticks();
+            case BLINKED -> {
+                endWall(0);
+                dashTick = rushTicks = dashBuffer = jumpBuffer = 0;
+                hover = c.ticks();
+                momentum = false;
+                airJumps = 0;
+                airDash = false;
+                apexY = p.getY();
+                airTicks = 0;
+                p.setDeltaMovement(Vec3.ZERO);
+                lastPos = p.position();
+                ShoulderCamera.snapSoft();
+                CameraKick.add(3F, 0F, 6F);
+            }
+            case REFRESH -> {
+                airJumps = 0;
+                airDash = false;
+            }
+        }
+    }
+
+    public static void reset() {
+        state = sent = MoveState.NONE;
+        running = momentum = handled = onWater = glide = wantCharge = airDash = false;
+        wall = null;
+        jumpBuffer = dashBuffer = dashTick = rushTicks = root = hover = substitute = vaultTicks = popOut = sneakTicks = 0;
+        airJumps = climbs = wallBan = waterBan = dashCooldown = 0;
+        wasGrounded = true;
+    }
+
+    // ------------------------------------------------------------ 入力
+
+    /** {@code LocalPlayer.aiStep} の中、バニラが入力を使う直前 */
+    public static void onInput(LocalPlayer p, Input in) {
+        boolean pressed = in.jumping && !jumpHeld;
+        jumpHeld = in.jumping;
+        sneakHeld = in.shiftKeyDown;
+        if (!eligible(p)) {
+            jumpBuffer = 0;
+            wish = Vec3.ZERO;
+            return;
+        }
+        if (pressed) jumpBuffer = BUFFER;
+
+        boolean rooted = root > 0 || hover > 0 || state == MoveState.CHAKRA_CHARGE || !Mobility.canAct(p);
+        if (rooted) {
+            in.leftImpulse = 0F;
+            in.forwardImpulse = 0F;
+            in.jumping = false;
+            if (root > 0 || state == MoveState.CHAKRA_CHARGE) jumpBuffer = 0;
+        }
+        forward = in.forwardImpulse;
+        double len = Math.sqrt(in.leftImpulse * in.leftImpulse + in.forwardImpulse * in.forwardImpulse);
+        if (len < 1.0E-3) {
+            wish = Vec3.ZERO;
+        } else {
+            float s = Mth.sin(p.getYRot() * Mth.DEG_TO_RAD), c = Mth.cos(p.getYRot() * Mth.DEG_TO_RAD);
+            wish = new Vec3((in.leftImpulse * c - in.forwardImpulse * s) / len, 0, (in.forwardImpulse * c + in.leftImpulse * s) / len);
+        }
+
+        // しゃがみのキーは壁では「張り付く」、瞬身中は無視。バニラのしゃがみ姿勢や縁の踏みとどまりを起こさない
+        if (onWall() || state == MoveState.DASH) in.shiftKeyDown = false;
+        if (in.jumping && ownsJump(p)) in.jumping = false;
+    }
+
+    /** 跳躍を自分で扱うか。false ならバニラの跳躍（歩き・水中・クリエイティブ飛行・エリトラ）に任せる */
+    private static boolean ownsJump(LocalPlayer p) {
+        if (inFluid(p) && popOut == 0) return false;
+        if (p.onClimbable() && !onWall()) return false;
+        if (onWall() || state == MoveState.DASH || glide) return true;
+        if (p.onGround()) return running || momentum || sneakTicks >= CHARGE_MIN || vaultTicks > 0;
+        if (elytraReady(p)) return false;
+        // 空中跳躍を使い切ったら、2度押しをバニラへ返す（クリエイティブの飛行を始められるように）
+        return airJumps < Mobility.maxAirJumps(p) || momentum && !p.getAbilities().mayfly;
+    }
+
+    private static boolean elytraReady(LocalPlayer p) {
+        return p.getItemBySlot(EquipmentSlot.CHEST).canElytraFly(p);
+    }
+
+    static boolean eligible(LocalPlayer p) {
+        return NinjaStatus.of(p).ninjaMode && p.isAlive() && !p.getAbilities().flying && !p.isPassenger() && !p.isFallFlying() && !p.isSpectator()
+            && !p.isSleeping() && !p.isAutoSpinAttack() && !p.hasEffect(MobEffects.LEVITATION) && !p.noPhysics;
+    }
+
+    private static boolean inFluid(LocalPlayer p) {
+        return p.isInWater() || p.isInLava() || p.isInFluidType();
+    }
+
+    private static boolean onWall() {
+        return switch (state) {
+            case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING -> true;
+            default -> false;
+        };
+    }
+
+    // ------------------------------------------------------------ 移動の本体
+
+    /** @return true なら移動を済ませた。false ならバニラの計算を使う */
+    public static boolean travel(LocalPlayer p) {
+        Vec3 moved = p.position().subtract(lastPos);
+        speed = moved.lengthSqr() > 100 ? 0 : moved.horizontalDistance();
+        lastPos = p.position();
+        timers();
+        if (!eligible(p)) {
+            if (handled || state != MoveState.NONE) softReset(p);
+            wasGrounded = p.onGround();
+            apexY = p.getY();
+            return false;
+        }
+
+        Vec3 v = p.getDeltaMovement();
+        // バニラの速度は摩擦を掛けた後の値なので、引き継ぐ瞬間だけ実際の速さに直す
+        if (!handled && speed > v.horizontalDistance() && speed < 1.0 && v.horizontalDistance() > 0.01) {
+            v = new Vec3(moved.x, v.y, moved.z);
+        }
+        boolean ground = p.onGround();
+        updateGroundInfo(p, ground);
+        updateRunning(p);
+        boolean result = step(p, v, ground);
+        afterStep(p, ground, v.y);
+        handled = result;
+        publish(p);
+        if (result) p.calculateEntityAnimation(false);
+        return result;
+    }
+
+    private static void timers() {
+        stateTicks++;
+        sinceJump++;
+        if (jumpBuffer > 0) jumpBuffer--;
+        if (dashBuffer > 0) dashBuffer--;
+        if (dashCooldown > 0) dashCooldown--;
+        if (coyote > 0) coyote--;
+        if (wallBan > 0) wallBan--;
+        if (waterBan > 0) waterBan--;
+        if (root > 0) root--;
+        if (substitute > 0) substitute--;
+        if (popOut > 0) popOut--;
+        if (vaultTicks > 0) vaultTicks--;
+        for (int i = 0; i < 4; i++) if (WALL_COOLDOWN[i] > 0) WALL_COOLDOWN[i]--;
+    }
+
+    private static void updateGroundInfo(LocalPlayer p, boolean ground) {
+        if (ground) {
+            airJumps = 0;
+            airDash = false;
+            climbs = 0;
+        }
+        sneakTicks = ground && sneakHeld && !onWall() && state != MoveState.CHAKRA_CHARGE && !inFluid(p) ? sneakTicks + 1 : 0;
+    }
+
+    private static void updateRunning(LocalPlayer p) {
+        boolean can = wish != Vec3.ZERO && !sneakHeld && !p.isUsingItem() && root == 0 && (p.getFoodData().getFoodLevel() > 6 || p.getAbilities().mayfly)
+            && !p.hasEffect(MobEffects.BLINDNESS);
+        if (!can) {
+            running = false;
+        } else if (p.isSprinting() || Minecraft.getInstance().options.keySprint.isDown() || MoveClientConfig.AUTO_RUN.get() && forward > 0) {
+            running = true;
+        }
+        if (running && !p.isSprinting()) p.setSprinting(true); // 壁に触れた程度で走りを止めない
+    }
+
+    private static boolean step(LocalPlayer p, Vec3 v, boolean ground) {
+        if (hover > 0) {
+            hover--;
+            if (jumpBuffer > 0 || dashBuffer > 0) hover = 0;
+            if (hover == 0) momentum = true;
+            setState(MoveState.NONE);
+            move(p, Vec3.ZERO, 0);
+            return true;
+        }
+        // ---- 術などによる突進
+        if (rushTicks > 0) {
+            setState(MoveState.DASH);
+            move(p, rushVel, 0);
+            if (--rushTicks == 0) {
+                momentum = true;
+                p.setDeltaMovement(rushVel.scale(rushKeep));
+                setState(MoveState.NONE);
+            }
+            return true;
+        }
+        // ---- 瞬身
+        if (dashBuffer > 0 && tryDash(p, ground)) return dashStep(p);
+        if (dashTick > 0) return dashStep(p);
+
+        boolean fluid = inFluid(p);
+        if (fluid && popOut == 0) {
+            if (jumpBuffer > 0 && canStandOnWater(p) && p.isInWater() && !p.isUnderWater() && !p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
+                // 水に浸かった所から水面へ跳び上がる
+                jumpBuffer = 0;
+                popOut = 9;
+                momentum = true;
+                jumped(p);
+                MoveFx.act(p, MoveAction.SPLASH, Vec3.ZERO, 0.6F);
+                return airStep(p, new Vec3(v.x, 0.46, v.z));
+            }
+            endWall(0);
+            momentum = false;
+            setState(MoveState.NONE);
+            return false;
+        }
+        if (p.onClimbable() && !onWall()) {
+            momentum = false;
+            setState(MoveState.NONE);
+            return false;
+        }
+        // ---- チャクラを練る
+        if (wantCharge && ground && Mobility.canAct(p) && !CastState.of(p).active()) {
+            setState(MoveState.CHAKRA_CHARGE);
+            running = false;
+            move(p, new Vec3(v.x * 0.55, v.y, v.z * 0.55), gravity(p));
+            momentum = false;
+            return true;
+        } else if (state == MoveState.CHAKRA_CHARGE) {
+            setState(MoveState.NONE);
+        }
+        if (!Mobility.canAct(p)) {
+            endWall(0);
+            momentum = false;
+            setState(MoveState.NONE);
+            return false;
+        }
+
+        // ---- 跳躍
+        if (jumpBuffer > 0) {
+            Vec3 j = tryJump(p, v, ground);
+            if (j != null) {
+                jumpBuffer = 0;
+                return airStep(p, j);
+            }
+            if (!handled && ground) jumpBuffer = 0; // バニラの跳躍に任せた
+        }
+
+        // ---- 壁
+        if (onWall()) return wallStep(p, v);
+        if (tryWall(p, v, ground)) return wallStep(p, v);
+
+        return ground ? groundStep(p, v) : airStep(p, v);
+    }
+
+    // ------------------------------------------------------------ 瞬身
+
+    private static boolean tryDash(LocalPlayer p, boolean ground) {
+        if (dashCooldown > 0 || root > 0 || !Mobility.canAct(p) || inFluid(p) && popOut == 0) return false;
+        if (!ground && airDash) {
+            dashBuffer = 0;
+            return false;
+        }
+        if (!p.isCreative() && NinjaData.of(p).stamina < MobilityConfig.dashStamina()) {
+            dashBuffer = 0;
+            fail(p, "msg.ninkai.stamina");
+            return false;
+        }
+        dashBuffer = 0;
+        Vec3 dir = wish;
+        if (dir == Vec3.ZERO) {
+            dir = Vec3.directionFromRotation(0, p.getYRot()).scale(MoveClientConfig.NEUTRAL_DASH_BACK.get() ? -1 : 1);
+        }
+        if (wall != null && dir.dot(normal(wall)) < 0) dir = normal(wall); // 壁に向かっては飛べないので、離れる側へ
+        endWall(6);
+        dashDir = dir;
+        dashTick = DASH_TICKS;
+        dashFromGround = ground;
+        dashCooldown = MobilityConfig.dashCooldown();
+        airDash = !ground;
+        setState(MoveState.DASH);
+        MoveFx.act(p, MoveAction.DASH, dir, 0F);
+        CameraKick.add(0F, 0F, (float) (dir.dot(right(p)) * 3.5));
+        return true;
+    }
+
+    private static boolean dashStep(LocalPlayer p) {
+        if (jumpBuffer > 0 && dashFromGround && dashTick < DASH_TICKS) { // 瞬身から跳ぶと、勢いを乗せた大跳躍になる
+            jumpBuffer = 0;
+            dashTick = 0;
+            momentum = true;
+            setState(MoveState.NONE);
+            jumped(p);
+            p.jumpFromGround();
+            return airStep(p, dashDir.scale(0.82).add(0, 0.5, 0));
+        }
+        double sum = 0;
+        for (double w : DASH_CURVE) sum += w;
+        double s = DASH_CURVE[DASH_TICKS - dashTick] / sum * MobilityConfig.dashDistance();
+        boolean ground = p.onGround();
+        move(p, new Vec3(dashDir.x * s, ground ? -0.0784 : 0, dashDir.z * s), 0);
+        if (--dashTick == 0) {
+            momentum = true;
+            boolean carry = wish != Vec3.ZERO && !sneakHeld;
+            if (carry && wish.dot(dashDir) > 0.3 && forward > 0) running = true; // 前へ出た瞬身はそのまま走りへ
+            Vec3 out = dashDir.scale(carry ? runSpeed(p) : 0.2);
+            p.setDeltaMovement(out.x, ground ? -0.0784 : 0, out.z);
+            setState(MoveState.NONE);
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ 跳躍
+
+    /** @return 跳んだ後の速度。跳ばない（またはバニラに任せる）なら null */
+    @Nullable
+    private static Vec3 tryJump(LocalPlayer p, Vec3 v, boolean ground) {
+        double boost = p.getJumpBoostPower() + (p.getAttributeValue(Attributes.JUMP_STRENGTH) - 0.42);
+        if (onWall()) return wallJump(p, v, boost);
+        if (ground || coyote > 0) {
+            Vec3 h = new Vec3(v.x, 0, v.z);
+            if (sneakTicks >= CHARGE_MIN) {
+                float c = jumpCharge();
+                double up = Mth.lerp(Math.sqrt(c), 0.60, MobilityConfig.chargedJump());
+                Vec3 out = wish == Vec3.ZERO ? Vec3.ZERO : wish.scale(Mth.lerp(c, 0.38, 0.92));
+                p.jumpFromGround();
+                jumped(p);
+                sneakTicks = 0;
+                MoveFx.act(p, MoveAction.CHARGE_JUMP, out.add(0, up, 0).normalize(), c);
+                CameraKick.add(-2F - 4F * c, 0F, 0F);
+                return out.add(0, up + boost, 0);
+            }
+            if (running || momentum || onWater && !ground) {
+                p.jumpFromGround();
+                jumped(p);
+                double s = Math.min(0.78, Math.max(h.length(), running ? runSpeed(p) * 0.9 : 0) + 0.04);
+                Vec3 dir = wish != Vec3.ZERO ? wish : h.lengthSqr() > 1.0E-4 ? h.normalize() : Vec3.ZERO;
+                return dir.scale(dir == Vec3.ZERO ? 0 : s).add(0, 0.50 + boost, 0);
+            }
+            if (!ground) { // 歩いて縁を踏み外した直後でも跳べる
+                p.jumpFromGround();
+                jumped(p);
+                momentum = false;
+                Vec3 d = p.getDeltaMovement();
+                return new Vec3(d.x, d.y, d.z);
+            }
+            return null;
+        }
+        Direction near = MobilityConfig.wallMoves() && wallBan == 0 ? WallProbe.find(p, wish != Vec3.ZERO ? wish.reverse() : look(p).reverse(), 0.35) : null;
+        if (near != null && WALL_COOLDOWN[near.get2DDataValue()] == 0) {
+            wall = near;
+            tangent = Vec3.ZERO;
+            return wallJump(p, v, boost);
+        }
+        if (elytraReady(p) || airJumps >= Mobility.maxAirJumps(p) || sinceJump < 3) return null;
+        // 着地寸前なら空中跳躍を使わず、着地と同時の跳躍に回す
+        if (v.y < -0.1 && WallProbe.groundBelow(p, p.getBoundingBox(), 0.9) < Math.min(0.85, -v.y * 2)) return null;
+        airJumps++;
+        jumped(p);
+        Vec3 h = new Vec3(v.x, 0, v.z);
+        double s = Math.max(h.length(), wish != Vec3.ZERO ? runSpeed(p) * 0.92 : 0);
+        Vec3 out = wish == Vec3.ZERO ? h.scale(0.8) : h.scale(0.25).add(wish.scale(s * 0.85));
+        MoveFx.act(p, MoveAction.AIR_JUMP, out.lengthSqr() > 1.0E-3 ? out.normalize() : new Vec3(0, 1, 0), 0F);
+        setState(MoveState.AIR_JUMP);
+        CameraKick.add(-1.5F, 0F, 0F);
+        return out.add(0, 0.54 + boost, 0);
+    }
+
+    private static Vec3 wallJump(LocalPlayer p, Vec3 v, double boost) {
+        Direction w = wall;
+        Vec3 n = normal(w);
+        boolean running = state == MoveState.WALL_RUN_LEFT || state == MoveState.WALL_RUN_RIGHT;
+        boolean cling = state == MoveState.WALL_CLING;
+        Vec3 look = look(p);
+        Vec3 h;
+        double up = 0.54;
+        int cooldown = 9;
+        if (running) {
+            h = tangent.scale(Math.max(0.42, v.dot(tangent))).add(n.scale(wish.dot(n) > 0.3 ? 0.46 : 0.32));
+        } else if (cling && wish.dot(n) <= 0.2 && look.dot(n) < 0.35) {
+            // 張り付いたまま、もう一段上へよじ登る
+            h = n.scale(-0.05);
+            up = 0.60;
+            cooldown = 0;
+        } else {
+            Vec3 aim = wish.dot(n) > 0.1 ? wish : look.dot(n) > 0.1 ? look : n;
+            h = n.scale(0.35).add(aim).normalize().scale(cling ? 0.74 : 0.58);
+            if (cling) up = Mth.clamp(0.50 - p.getXRot() * 0.006, 0.46, 0.80); // 見上げて跳ぶほど高く
+        }
+        endWall(cooldown);
+        if (cooldown > 0) airJumps = Math.min(airJumps, Math.max(0, Mobility.maxAirJumps(p) - 1));
+        airDash = false;
+        momentum = true;
+        jumped(p);
+        MoveFx.act(p, MoveAction.WALL_JUMP, h.add(0, up, 0).normalize(), 0F);
+        if (cooldown > 0) setState(MoveState.AIR_JUMP);
+        return h.add(0, up + boost, 0);
+    }
+
+    private static void jumped(LocalPlayer p) {
+        coyote = 0;
+        sinceJump = 0;
+        momentum = true;
+        vaultTicks = 0;
+        apexY = Math.max(apexY, p.getY());
+    }
+
+    // ------------------------------------------------------------ 壁
+
+    private static boolean tryWall(LocalPlayer p, Vec3 v, boolean ground) {
+        if (!MobilityConfig.wallMoves() || wallBan > 0 || vaultTicks > 0 || popOut > 0 || !p.isCreative() && NinjaData.of(p).stamina < 2F) return false;
+        if (sneakHeld) {
+            if (ground || v.y > 0.45) return false;
+            Direction w = WallProbe.find(p, wish != Vec3.ZERO ? wish : look(p), 0.28);
+            if (w == null || WALL_COOLDOWN[w.get2DDataValue()] > 0) return false;
+            attach(p, w, MoveState.WALL_CLING);
+            return true;
+        }
+        if (wish == Vec3.ZERO || !running && !momentum) return false;
+        Direction w = WallProbe.find(p, wish, ground ? 0.1 : 0.2);
+        if (w == null || WALL_COOLDOWN[w.get2DDataValue()] > 0) return false;
+        double into = -wish.dot(normal(w));
+        if (into < 0.08) return false;
+        if (into > 0.78) {
+            if (climbs >= 1 && w == wall || climbs >= 2 || ground && !(MoveClientConfig.AUTO_WALL.get() && running && WallProbe.solid(p, w, 0.1, 1.6, 2.3))) return false;
+            if (!WallProbe.solid(p, w, 0.2, 1.0, 1.7)) return false;
+            climbs++;
+            attach(p, w, MoveState.WALL_CLIMB);
+            return true;
+        }
+        if (ground || v.y < -0.75) return false;
+        Vec3 n = normal(w);
+        Vec3 t = wish.subtract(n.scale(wish.dot(n))).normalize();
+        if (WallProbe.groundBelow(p, p.getBoundingBox(), 0.6) < 0.5 && v.y <= 0) return false; // 着地寸前
+        tangent = t;
+        attach(p, w, w.getStepX() * t.z - w.getStepZ() * t.x > 0 ? MoveState.WALL_RUN_LEFT : MoveState.WALL_RUN_RIGHT);
+        return true;
+    }
+
+    private static void attach(LocalPlayer p, Direction w, MoveState s) {
+        wall = w;
+        wallMiss = 0;
+        momentum = true;
+        jumpBuffer = 0;
+        setState(s);
+        stateTicks = 0;
+        MoveFx.wallTouch(p, w);
+    }
+
+    private static boolean wallStep(LocalPlayer p, Vec3 v) {
+        Direction w = wall;
+        if (w == null) {
+            setState(MoveState.NONE);
+            return airStep(p, v);
+        }
+        Vec3 in = normal(w).reverse();
+        if (sneakHeld && state != MoveState.WALL_CLING && WallProbe.touching(p, w, 0.3)) {
+            setState(MoveState.WALL_CLING);
+            stateTicks = 0;
+        }
+        switch (state) {
+            case WALL_CLING -> {
+                if (!sneakHeld || !WallProbe.solid(p, w, 0.35, 0.9, 1.7) || p.onGround()) {
+                    endWall(4);
+                    return airStep(p, new Vec3(0, 0, 0));
+                }
+                boolean tired = !p.isCreative() && NinjaData.of(p).stamina < 1.5F;
+                double keep = stateTicks < 3 ? 0.4 : 0; // ぴたりと止まる前に、わずかに滑る
+                move(p, new Vec3(in.x * 0.03, tired ? -0.09 : v.y * keep, in.z * 0.03), 0);
+                p.setDeltaMovement(0, tired ? -0.09 : v.y * keep, 0);
+                return true;
+            }
+            case WALL_CLIMB -> {
+                if (!WallProbe.solid(p, w, 0.3, 1.0, 1.75)) return ledge(p, w, v);
+                int max = (int) (15 * Mobility.agility(p));
+                double t = stateTicks / (double) max;
+                if (t >= 1 || wish.dot(in) < 0.3 || p.verticalCollision && !p.onGround() && stateTicks > 1) {
+                    endWall(10);
+                    coyote = 0;
+                    return airStep(p, new Vec3(0, Math.min(0.12, v.y), 0));
+                }
+                double up = 0.52 * (1 - t * t) + 0.10;
+                move(p, new Vec3(in.x * 0.06, up, in.z * 0.06), 0);
+                p.setDeltaMovement(0, up, 0);
+                return true;
+            }
+            default -> {
+                wallMiss = WallProbe.solid(p, w, 0.3, 0.3, 1.5) ? 0 : wallMiss + 1;
+                int max = (int) (44 * Mobility.agility(p));
+                double s = Math.max(0.3, v.dot(tangent));
+                double target = runSpeed(p) * 1.08;
+                s = s < target ? Math.min(target, s + 0.05) : Math.max(target, s - 0.015);
+                // 上へ弧を描き、頂点を過ぎたらゆっくり下り始める
+                double up = stateTicks <= 1 ? Mth.clamp(v.y, 0.20, 0.36) : v.y - 0.0165 - Mth.clamp(p.getXRot(), -40F, 40F) * 0.00012;
+                boolean blocked = stateTicks > 1 && speed < 0.12;
+                if (wallMiss > 3 || stateTicks > max || up < -0.24 || wish == Vec3.ZERO || wish.dot(tangent) < -0.2 || p.onGround()) {
+                    endWall(10);
+                    return airStep(p, tangent.scale(s).add(0, Math.max(up, -0.1), 0));
+                }
+                if (blocked) { // 入り隅。正面の壁を駆け上がりに切り替える
+                    Direction front = Direction.getNearest(tangent.x, 0, tangent.z);
+                    endWall(10);
+                    if (climbs < 2 && WallProbe.touching(p, front, 0.25)) {
+                        climbs++;
+                        attach(p, front, MoveState.WALL_CLIMB);
+                        return wallStep(p, v);
+                    }
+                    return airStep(p, new Vec3(0, up, 0));
+                }
+                double press = wallMiss > 0 ? 0 : 0.05;
+                move(p, new Vec3(tangent.x * s + in.x * press, up, tangent.z * s + in.z * press), 0);
+                p.setDeltaMovement(tangent.x * s, p.verticalCollision && up > 0 ? 0 : up, tangent.z * s);
+                return true;
+            }
+        }
+    }
+
+    /** 壁の上端に手が届いた。縁を越えて上に降り立つ */
+    private static boolean ledge(LocalPlayer p, Direction w, Vec3 v) {
+        double top = WallProbe.obstacleTop(p, w, 0.45, 2.4);
+        Vec3 in = normal(w).reverse();
+        endWall(0);
+        if (top < 0) return airStep(p, new Vec3(0, Math.min(v.y, 0.2), 0));
+        startVault(p, in, Math.max(0.36, running ? runSpeed(p) * 0.85 : 0), top);
+        return airStep(p, new Vec3(in.x * 0.05, jumpVelocity(p, top + 0.08), in.z * 0.05));
+    }
+
+    private static void startVault(LocalPlayer p, Vec3 dir, double s, double height) {
+        jumped(p);
+        vaultDir = dir;
+        vaultSpeed = s;
+        vaultTicks = 12;
+        MoveFx.act(p, MoveAction.VAULT, dir, (float) height);
+    }
+
+    /** @param cooldown 同じ壁にもう一度触れられるまで（tick） */
+    private static void endWall(int cooldown) {
+        if (wall != null && onWall()) {
+            WALL_COOLDOWN[wall.get2DDataValue()] = cooldown;
+            setState(MoveState.NONE);
+        }
+    }
+
+    // ------------------------------------------------------------ 地上
+
+    private static boolean groundStep(LocalPlayer p, Vec3 v) {
+        Vec3 h = new Vec3(v.x, 0, v.z);
+        double s = h.length();
+        boolean water = onWater;
+        if (!running && !water && s < 0.24) {
+            momentum = false;
+            setState(MoveState.NONE);
+            return waterAhead(p, h) && airStep(p, v);
+        }
+        if (!running && !water && !momentum) {
+            setState(MoveState.NONE);
+            return false; // 忍の動きの続きでなければ、氷の上の滑りなども含めてバニラに任せる
+        }
+        BlockPos below = p.getBlockPosBelowThatAffectsMyMovement();
+        float friction = water ? 0.6F : p.level().getBlockState(below).getFriction(p.level(), below, p);
+        double slip = Mth.clamp((friction - 0.6) / 0.38, 0, 1);
+        double target = running ? runSpeed(p) * (forward < 0 ? 0.8 : 1) : wish != Vec3.ZERO ? 0.21 * speedRatio(p) * (sneakHeld ? 0.3 : 1) : 0;
+        h = steer(h, wish, target, Mth.lerp(slip, 0.065, 0.02), Mth.lerp(slip, 50, 10), Mth.lerp(slip, 0.70, 0.96));
+        setState(water ? MoveState.WATER_RUN : running ? MoveState.NINJA_RUN : MoveState.NONE);
+
+        if (running && !water && MoveClientConfig.AUTO_VAULT.get()) {
+            double hop = gapHop(p, h);
+            if (hop <= 0) hop = obstacleHop(p, h);
+            if (hop > 0) {
+                startVault(p, h.normalize(), h.length(), 0);
+                return airStep(p, h.add(0, hop, 0));
+            }
+        }
+        move(p, new Vec3(h.x, water ? -0.02 : Math.min(v.y, -0.0784), h.z), gravity(p));
+        if (p.horizontalCollision && running && wish != Vec3.ZERO) fenceVault(p, h);
+        return true;
+    }
+
+    /** 柵・塀・1.5段の段差に当たったら、勢いを保ったまま飛び越える */
+    private static void fenceVault(LocalPlayer p, Vec3 h) {
+        if (!MoveClientConfig.AUTO_VAULT.get()) return;
+        Direction d = Direction.getNearest(wish.x, 0, wish.z);
+        double top = WallProbe.obstacleTop(p, d, 0.4, 1.7);
+        if (top <= 1.0) return;
+        startVault(p, wish, Math.max(0.3, h.length()), top);
+        p.setDeltaMovement(new Vec3(wish.x * 0.1, jumpVelocity(p, top + 0.1), wish.z * 0.1));
+        p.setOnGround(false);
+    }
+
+    /** 進む先に柵や塀があれば、足を止めずに越えられる踏み切りの時機に、要る初速を返す */
+    private static double obstacleHop(LocalPlayer p, Vec3 h) {
+        double s = h.length();
+        if (s < 0.3) return 0;
+        Vec3 dir = h.scale(1 / s);
+        AABB box = p.getBoundingBox().deflate(0.02, 0, 0.02);
+        double near = -1;
+        for (double d = 0.15; d <= s * 4; d += 0.15) {
+            if (!p.level().noBlockCollision(p, box.move(dir.x * d, 1.02, dir.z * d))) {
+                near = d;
+                break;
+            }
+        }
+        if (near < 0) return 0;
+        double top = 0;
+        for (double y = 1.1; y <= 1.65 && top == 0; y += 0.1) {
+            if (p.level().noBlockCollision(p, box.move(dir.x * (near + 0.2), y, dir.z * (near + 0.2)))) top = y;
+        }
+        if (top == 0) return 0;
+        int ticks = (int) (near / s) + 1; // 体が柵に掛かるまでの tick 数
+        double g = p.getGravity(), v0 = (top + 0.03 + g * ticks * (ticks - 1) / 2) / ticks;
+        return ticks <= 3 || v0 < 0.56 ? Mth.clamp(v0, 0.44, 0.72) : 0;
+    }
+
+    /** 進む先の足場が切れていて、3ブロック以内に着地できる所があれば、跳び越えるのに要る初速を返す */
+    private static double gapHop(LocalPlayer p, Vec3 h) {
+        double s = h.length();
+        if (s < 0.3) return 0;
+        AABB box = p.getBoundingBox();
+        AABB next = box.move(h.x, 0, h.z);
+        if (WallProbe.groundBelow(p, next, 1.06) < 1.06 || waterAt(p, next, 1.1)) return 0;
+        Vec3 dir = h.scale(1 / s);
+        for (double d = 1.0; d <= 3.7; d += 0.3) {
+            AABB far = box.move(dir.x * d, 0.3, dir.z * d);
+            if (!p.level().noBlockCollision(p, far)) return 0;
+            if (WallProbe.groundBelow(p, far, 1.35) < 1.35) {
+                double t = (d + 0.3) / s;
+                return Mth.clamp(0.04 * t + 0.02, 0.17, 0.42);
+            }
+        }
+        return 0;
+    }
+
+    // ------------------------------------------------------------ 空中
+
+    private static boolean airStep(LocalPlayer p, Vec3 v) {
+        Vec3 h = new Vec3(v.x, 0, v.z);
+        double g = gravity(p);
+        if (glide && v.y < 0.05) {
+            momentum = true;
+            setState(MoveState.GLIDE);
+            Vec3 dir = wish != Vec3.ZERO ? wish : look(p);
+            h = steer(h, dir, sneakHeld ? 0.8 : 0.58, 0.03, 8, 0.99);
+            double fall = sneakHeld ? -0.55 : -0.115;
+            move(p, new Vec3(h.x, Mth.lerp(0.25, v.y, fall), h.z), 0);
+            return true;
+        }
+        if (state == MoveState.GLIDE) setState(MoveState.NONE);
+        if (vaultTicks > 0) {
+            h = vaultDir.scale(vaultSpeed);
+        } else if (momentum) {
+            if (wish == Vec3.ZERO) h = h.scale(0.965);
+            else h = steer(h, wish, Math.max(h.length() * 0.997, runSpeed(p) * 0.85), 0.024, 11, 0.95);
+        } else {
+            boolean toWater = waterAt(p, p.getBoundingBox().move(h.x, 0, h.z), Math.max(0.1, -v.y + 0.1)) && v.y <= 0;
+            if (!toWater) {
+                if (state != MoveState.NONE && state != MoveState.AIR_JUMP) setState(MoveState.NONE);
+                return false;
+            }
+        }
+        if (state == MoveState.AIR_JUMP && stateTicks > 9 || state != MoveState.AIR_JUMP) {
+            setState(running && !onWater ? MoveState.NINJA_RUN : onWater && airTicks < 3 && v.y <= 0 ? MoveState.WATER_RUN : MoveState.NONE);
+        }
+        // 頂点でふわりと浮く時間を作る。跳んだ高さが読め、次の手を選ぶ余裕になる
+        if (jumpHeld && Math.abs(v.y) < 0.11 && momentum) g *= 0.55;
+        move(p, new Vec3(h.x, v.y, h.z), g);
+        return true;
+    }
+
+    // ------------------------------------------------------------ 物理の部品
+
+    /** 1tick動かし、重力を掛けた次の速度を残す。水面と下り段差もここで扱う */
+    private static void move(LocalPlayer p, Vec3 v, double gravity) {
+        boolean ground = p.onGround();
+        double feet = p.getY();
+        boolean water = false;
+        if (v.y <= 0.02 && popOut < 5 && canStandOnWater(p)) {
+            AABB next = p.getBoundingBox().move(v.x, 0, v.z);
+            double s = WaterSurface.find(p, next, feet + v.y - 0.03, feet + (onWater ? 0.5 : 0.06));
+            if (s != WaterSurface.NONE && feet + v.y <= s + WaterSurface.SKIN + 0.001) {
+                v = new Vec3(v.x, s + WaterSurface.SKIN - feet, v.z);
+                water = true;
+            }
+        }
+        p.setDeltaMovement(v);
+        p.move(MoverType.SELF, v);
+        Vec3 a = p.getDeltaMovement();
+        if (water && !p.onGround()) {
+            p.setOnGround(true);
+            p.fallDistance = 0F;
+        }
+        onWater = water;
+        // 階段や坂を下る時に宙へ浮かないよう、足場へ吸い付ける
+        if (ground && !p.onGround() && v.y <= 0 && v.y > -0.3 && (running || momentum) && vaultTicks == 0 && dashTick == 0) {
+            double drop = WallProbe.groundBelow(p, p.getBoundingBox(), 1.05);
+            if (drop < 1.05 && !(canStandOnWater(p) && waterAt(p, p.getBoundingBox(), drop))) {
+                p.setPos(p.getX(), p.getY() - drop, p.getZ());
+                p.setOnGround(true);
+            }
+        }
+        // 魂の砂などの減速は、忍の足では3割だけ受ける
+        double want = v.horizontalDistance(), got = a.horizontalDistance();
+        if (!p.horizontalCollision && want > 0.05 && got < want * 0.98) {
+            double k = got / want;
+            a = new Vec3(v.x * (k + (1 - k) * 0.7), a.y, v.z * (k + (1 - k) * 0.7));
+        }
+        double y = water ? 0 : a.y;
+        p.setDeltaMovement(a.x, water ? 0 : (y - gravity) * (gravity == 0 ? 1 : 0.98), a.z);
+    }
+
+    /** 速度の向きを wish へ回しながら目標の速さへ近づける。急に曲がるほど少し速さを失う */
+    private static Vec3 steer(Vec3 h, Vec3 wish, double target, double accel, double turnDeg, double brake) {
+        double s = h.length();
+        if (wish == Vec3.ZERO || target <= 0) return h.scale(brake);
+        if (s < 0.06) return wish.scale(Math.min(target, s + accel * 2));
+        Vec3 dir = h.scale(1 / s);
+        double angle = Math.toDegrees(Math.atan2(dir.x * wish.z - dir.z * wish.x, dir.x * wish.x + dir.z * wish.z));
+        if (Math.abs(angle) > 125) { // 切り返し: 踏ん張ってから反対へ
+            double left = s - Math.max(accel * 2.4, 0.05);
+            return left <= 0.12 ? wish.scale(0.12) : dir.scale(left);
+        }
+        double turn = Mth.clamp(angle, -turnDeg, turnDeg);
+        double r = Math.toRadians(turn), c = Math.cos(r), n = Math.sin(r);
+        dir = new Vec3(dir.x * c - dir.z * n, 0, dir.x * n + dir.z * c);
+        s *= 1 - 0.10 * Math.abs(turn) / 90;
+        s = s < target ? Math.min(target, s + accel) : Math.max(target, s - 0.004 - (s - target) * 0.12);
+        return dir.scale(s);
+    }
+
+    /** 走りの速さ。移動速度の属性（ポーション・装備・術の補正）も反映する */
+    private static double runSpeed(LocalPlayer p) {
+        return MobilityConfig.runSpeed() * Mobility.agility(p) * speedRatio(p);
+    }
+
+    private static double speedRatio(LocalPlayer p) {
+        double r = p.getAttributeValue(Attributes.MOVEMENT_SPEED) / 0.1 / (p.isSprinting() ? 1.3 : 1);
+        return Mth.clamp(r < 1 ? r : Math.pow(r, 0.7), 0.05, 2.2);
+    }
+
+    private static double gravity(LocalPlayer p) {
+        double g = p.getGravity();
+        return p.getDeltaMovement().y <= 0 && p.hasEffect(MobEffects.SLOW_FALLING) ? Math.min(g, 0.01) : g;
+    }
+
+    /** 高さ h に届くのに要る初速 */
+    static double jumpVelocity(LocalPlayer p, double h) {
+        double g = p.getGravity();
+        for (double v0 = 0.1; v0 < 1.6; v0 += 0.02) {
+            double y = 0, v = v0;
+            while (v > 0) {
+                y += v;
+                v = (v - g) * 0.98;
+            }
+            if (y >= h) return v0;
+        }
+        return 1.6;
+    }
+
+    private static boolean canStandOnWater(LocalPlayer p) {
+        return MobilityConfig.waterRun() && waterBan == 0 && !sneakHeld && !p.isUnderWater() && (p.isCreative() || NinjaData.of(p).chakra > 1F) && Mobility.canAct(p);
+    }
+
+    private static boolean waterAt(LocalPlayer p, AABB box, double depth) {
+        return canStandOnWater(p) && WaterSurface.find(p, box, box.minY - depth, box.minY + 0.06) != WaterSurface.NONE;
+    }
+
+    /** 歩いて岸から水面へ踏み出す瞬間 */
+    private static boolean waterAhead(LocalPlayer p, Vec3 h) {
+        AABB next = p.getBoundingBox().move(wish.scale(0.25));
+        return wish != Vec3.ZERO && waterAt(p, next, 0.2) && WallProbe.groundBelow(p, next, 0.3) >= 0.3;
+    }
+
+    private static Vec3 normal(Direction wall) {
+        return new Vec3(-wall.getStepX(), 0, -wall.getStepZ());
+    }
+
+    private static Vec3 look(LocalPlayer p) {
+        return Vec3.directionFromRotation(0, p.getYRot());
+    }
+
+    private static Vec3 right(LocalPlayer p) {
+        return Vec3.directionFromRotation(0, p.getYRot() + 90);
+    }
+
+    // ------------------------------------------------------------ 着地・公開
+
+    private static void afterStep(LocalPlayer p, boolean wasGround, double vyBefore) {
+        boolean ground = p.onGround();
+        if (ground) {
+            if (!wasGrounded && airTicks > 2) land(p, apexY - p.getY(), vyBefore);
+            airTicks = 0;
+            apexY = p.getY();
+        } else {
+            if (wasGrounded && sinceJump > 1) coyote = COYOTE;
+            airTicks++;
+            apexY = onWall() ? p.getY() : Math.max(apexY, p.getY());
+        }
+        wasGrounded = ground;
+    }
+
+    private static void land(LocalPlayer p, double height, double vy) {
+        ShoulderCamera.landed((float) Mth.clamp(-vy * 0.9 + height * 0.02, 0, 1.4));
+        if (onWater) {
+            MoveFx.act(p, MoveAction.SPLASH, wish, (float) Mth.clamp(0.35 + height * 0.12, 0.35, 2));
+            return;
+        }
+        if (inFluid(p) || height < 3.2) return;
+        if (wish != Vec3.ZERO && (momentum || running)) {
+            MoveFx.act(p, MoveAction.LAND_ROLL, wish, (float) height);
+        } else {
+            MoveFx.act(p, MoveAction.LAND_HARD, Vec3.ZERO, (float) height);
+            if (height > 7) {
+                root = Math.max(root, 4);
+                CameraShake.add((float) Math.min(0.45, height * 0.02));
+            }
+        }
+    }
+
+    private static void setState(MoveState s) {
+        if (state != s) {
+            state = s;
+            stateTicks = 0;
+            LocalPlayer p = Minecraft.getInstance().player;
+            if (p != null) NinjaStatus.of(p).move = s; // 段差の高さなど、この後の計算が見る
+        }
+    }
+
+    private static void softReset(LocalPlayer p) {
+        endWall(0);
+        running = momentum = handled = onWater = false;
+        dashTick = rushTicks = vaultTicks = popOut = sneakTicks = 0;
+        setState(MoveState.NONE);
+        publish(p);
+    }
+
+    private static void publish(LocalPlayer p) {
+        NinjaStatus.of(p).move = state;
+        if (state != sent) {
+            sent = state;
+            PacketDistributor.sendToServer(new StatePayload(state));
+        }
+    }
+
+    /** クライアントtickの最後。サーバーからの古い状態で上書きされていたら、先読みの値に戻す */
+    public static void afterTick(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.isPaused()) return;
+        if (NinjaStatus.of(mc.player).ninjaMode) NinjaStatus.of(mc.player).move = state;
+        MoveFx.tick(mc.player);
+    }
+
+    private static void fail(LocalPlayer p, String key) {
+        p.displayClientMessage(Component.translatable(key), true);
+    }
+}

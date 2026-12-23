@@ -491,12 +491,22 @@ class Clip:
         return self
 
     def view(self, side, keys, w=None):
-        """一人称の手。keys=[(t, (x,y,z), (rx,ry,rz), 補間)…] 視点座標 px"""
-        o = {'pos': [], 'rot': []}
+        """一人称の手。keys=[(t, 手首, 肘, ひねり, 補間)…]。手首・肘は視点座標 px（右+X 上+Y 奥-Z）。
+        前腕は肘→手首の向きに置かれる。画面の切れ目を見せないよう、肘は必ず画面の外へ。
+        ひねり: 0=親指が上, 90=甲が上, -90=掌が上, 180=親指が下（左右同じ感覚で書ける）"""
+        o, near = {'pos': [], 'rot': []}, None
+        sg = 1 if side == 'r' else -1
         for k in keys:
-            e = k[3] if len(k) > 3 else 'smooth'
-            o['pos'].append([k[0], *k[1], e])
-            o['rot'].append([k[0], *k[2], e])
+            t, wr, el, roll = k[0], np.asarray(k[1], float), np.asarray(k[2], float), k[3]
+            e = k[4] if len(k) > 4 else 'smooth'
+            y = norm(el - wr)                       # 手の +Y は肘の方
+            z = np.array([0, -1.0, 0]) + y * y[1]   # 親指(-Z)が上
+            z = norm(z) if np.linalg.norm(z) > 1e-3 else np.array([0, 0, 1.0])
+            R = np.stack([np.cross(y, z), y, z], 1) @ euler((0, sg * roll, 0))
+            r = to_euler(R, near if near is not None else (100, 0, 0))
+            near = r
+            o['pos'].append([t, *[round(float(v), 3) for v in wr], e])
+            o['rot'].append([t, *[round(float(v), 2) for v in r], e])
         if w:
             o['w'] = [list(x) for x in w]
         self.fp[side] = o

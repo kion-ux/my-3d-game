@@ -1,0 +1,87 @@
+package dev.kiso.ninkai.jutsu.pack.katon;
+
+import dev.kiso.ninkai.combat.Targets;
+import dev.kiso.ninkai.combat.terrain.Terrain;
+import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.JutsuContext;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+
+/** 火遁・不知火: 青い怪火が一直線に並び、手前から拍子木の間で火柱になる。焼き印が先に灯るので、見てから避けられる。 */
+public final class Shiranui extends Jutsu {
+    private static final int COUNT = 10, FIRST = 11, BEAT = 3;
+    private static final double START = 3.2, STEP = 1.9;
+
+    public Shiranui(Properties p) {
+        super(p);
+    }
+
+    /** 奥の火柱ほど大きい。最後の1本はひときわ高い */
+    private static float size(int i, int n) {
+        return i == n - 1 ? 1.45F : 0.62F + 0.05F * i;
+    }
+
+    @Override
+    public void execute(JutsuContext ctx) {
+        List<Vec3> row = row(ctx);
+        if (row.isEmpty()) {
+            ctx.fizzle(null);
+            return;
+        }
+        int n = row.size();
+        Set<Integer> done = new HashSet<>();
+        float[] xyz = new float[n * 3];
+        Vec3 from = ctx.caster.position();
+        for (int i = 0; i < n; i++) {
+            Vec3 r = row.get(i).subtract(from);
+            xyz[i * 3] = (float) r.x;
+            xyz[i * 3 + 1] = (float) r.y;
+            xyz[i * 3 + 2] = (float) r.z;
+        }
+        ctx.fxOn("omen").pos(from).dir(ctx.forward()).params(xyz).range(96).send();
+        ctx.sound("katon.shiranui.omen", 1.2F, 1F);
+        for (int i = 0; i < n; i++) {
+            int k = i;
+            ctx.later(FIRST + BEAT * i, () -> erupt(ctx, row.get(k), k, n, done));
+        }
+    }
+
+    /** 足元の起伏をたどる10か所。崖の切れ目は飛び越え、壁に当たればそこまで */
+    private static List<Vec3> row(JutsuContext ctx) {
+        List<Vec3> out = new ArrayList<>();
+        Vec3 fwd = ctx.forward(), base = ctx.caster.position(), last = base.add(0, 1.2, 0);
+        double y = base.y;
+        for (int i = 0; i < COUNT; i++) {
+            Vec3 at = base.add(fwd.scale(START + STEP * i)), g = ctx.surface(new Vec3(at.x, y + 0.4, at.z), 2.4, 6);
+            if (g == null) continue;
+            if (!Targets.clear(ctx.level, last, g.add(0, 1.2, 0), ctx.caster)) break;
+            out.add(g);
+            y = g.y;
+            last = g.add(0, 1.2, 0);
+        }
+        return out;
+    }
+
+    private static void erupt(JutsuContext ctx, Vec3 at, int i, int n, Set<Integer> done) {
+        float s = size(i, n);
+        boolean last = i == n - 1;
+        BlockState under = ctx.level.getBlockState(BlockPos.containing(at.x, at.y - 0.05, at.z));
+        boolean wet = !under.getFluidState().isEmpty();
+        ctx.fx("pillar", at).dir(ctx.forward()).scale(s).params(i, last ? 1 : 0, wet ? 1 : 0).range(112).send();
+        ctx.soundAt(at, "katon.shiranui.clap", 1.1F, 0.86F + 0.045F * i);
+        ctx.soundAt(at, last ? "katon.shiranui.last" : "katon.shiranui.pillar", last ? 2F : 1.1F, last ? 1F : 1.12F - 0.03F * i);
+        for (LivingEntity t : Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 0.6, 0), last ? 2.1 : 1.35, 5.2 * s)) {
+            if (done.add(t.getId())) dev.kiso.ninkai.combat.Hit.of(ctx).share(last ? 1.25F : 1.05F).from(at).knockback(0.25).launch(last ? 1.05 : 0.88).fire(100).heavy().apply(t);
+        }
+        if (wet) return;
+        Terrain.by(ctx).clearPlants(at, 1.2);
+        Terrain.by(ctx).surface(at, last ? 1.7 : 0.9, Terrain.SCORCHED);
+        Terrain.by(ctx).ignite(at, last ? 2 : 1, 0.12F);
+    }
+}

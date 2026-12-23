@@ -31,9 +31,9 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 final class DenkouFx {
     /** 山吹の稲妻: 焦げ茶 → 柿 → 山吹 → 練色 */
-    private static final FxRamp YAMABUKI = FxRamp.stops(0F, 0x3A1C00, 0.18F, 0xA85A00, 0.38F, 0xFFC400, 0.62F, 0xFFE23A, 0.82F, 0xFFF9BE, 1F, 0xFFFFFF);
+    private static final FxRamp YAMABUKI = FxRamp.stops(0F, 0x3A1C00, 0.18F, 0xB45400, 0.40F, 0xFFA800, 0.66F, 0xFFD42A, 0.86F, 0xFFF9BE, 1F, 0xFFFFFF);
     /** 帯の縁取り */
-    private static final FxRamp FUCHI = FxRamp.stops(0F, 0x4A1E00, 0.5F, 0x8A4200, 1F, 0xC26A00);
+    private static final FxRamp FUCHI = FxRamp.stops(0F, 0x3A1400, 0.5F, 0x6E2C00, 1F, 0xA84E00);
     /** 石火: 臙脂 → 朱 → 橙 → 白茶 */
     private static final FxRamp SHU = FxRamp.stops(0F, 0x3A0500, 0.25F, 0xC22A06, 0.5F, 0xFF6A1E, 0.75F, 0xFFC27A, 1F, 0xFFFBF0);
     /** 稲妻になっている間、体を描かない者 → 期限のゲーム時刻 */
@@ -92,7 +92,7 @@ final class DenkouFx {
 
         Ink(float bias) {
             rim = flat(FUCHI).bias(bias);
-            face = flat(YAMABUKI).heat(1.18F).glow(0.12F).bloom(0.55F).bias(bias + 0.04F);
+            face = flat(YAMABUKI).heat(0.86F).glow(0.16F).bloom(0.6F).bias(bias + 0.04F);
             core = RaiBolt.light(YAMABUKI).heat(1.2F).bloom(0.8F).bias(bias + 0.08F);
         }
 
@@ -102,9 +102,9 @@ final class DenkouFx {
 
         /** @param from,to 描く範囲 0..1 @param er 欠け具合 @param hot 芯の明るさ */
         void draw(FxDraw d, Vec3[] p, float w, float from, float to, float er, float hot) {
-            band(d, rim.erode(er), p, w * 1.42F, w * 0.22F, from, to);
+            band(d, rim.erode(er), p, w * 1.5F, w * 0.15F, from, to);
             band(d, face.erode(er), p, w, 0, from, to);
-            if (hot > 0.02F) band(d, core.erode(er).alpha(hot), p, w * 0.55F, 0, from, to);
+            if (hot > 0.02F) band(d, core.erode(er).alpha(hot), p, w * 0.42F, 0, from, to);
         }
     }
 
@@ -118,12 +118,14 @@ final class DenkouFx {
             float a = i / (float) n, b = (i + 1) / (float) n;
             if (b <= from || a >= to) continue;
             float u0 = Mth.clamp((from - a) * n, 0, 1), u1 = Mth.clamp((to - a) * n, 0, 1);
-            Vec3 v = p[i + 1].subtract(p[i]), dir = v.normalize(), back = dir.scale(-w * 0.45 - over), on = dir.scale(w * 0.40 + over);
+            Vec3 v = p[i + 1].subtract(p[i]), dir = v.normalize(), back = dir.scale(-w * 0.5 - over), on = dir.scale(w * 0.9 + over);
+            // 全体の両端は針先、途中は角ごとに棘を残して折れる
+            float in = i == 0 ? 0.10F : 0.62F, out = i == n - 1 ? 0.10F : 1;
             FxPath path = new FxPath();
             if (u0 <= 0) path.add(p[i].add(back), 0.01F);
-            path.add(p[i].add(v.scale(u0)), w * 0.42F);
-            path.add(p[i].add(v.scale(Mth.lerp(0.80F, u0, u1))), w);
-            path.add(p[i].add(v.scale(u1)), w * 0.62F);
+            path.add(p[i].add(v.scale(u0)), w * Mth.lerp(u0, in, out));
+            if (i == 0 || i == n - 1) path.add(p[i].add(v.scale(Mth.lerp(0.5F, u0, u1))), w * 0.80F);
+            path.add(p[i].add(v.scale(u1)), w * Mth.lerp(u1, in, out));
             if (u1 >= 1) path.add(p[i + 1].add(on), 0.01F);
             d.ribbon(s, path);
         }
@@ -188,7 +190,7 @@ final class DenkouFx {
             float gone = cut[0] < 0 ? 0 : Mth.clamp((age - cut[0]) / 6F, 0, 1);
             if (cut[0] >= 0 && gone >= 1) return;
             float late = CoreCurve.smooth((age - 22) / 8), er = Math.max(late, gone * gone), flick = 0.9F + 0.1F * Mth.sin(age * 3 + n);
-            float w = (0.40F - 0.15F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
+            float w = (0.25F - 0.09F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
             Vec3[] q = p;
             if (cut[0] >= 0) {
                 q = new Vec3[p.length];
@@ -272,7 +274,8 @@ final class DenkouFx {
     /** 相手の体に開く稲妻形の斬り痕 */
     private static void open(FxContext c) {
         Entity t = c.targetEntity();
-        float s = c.scale;
+        // 目の前で開く痕は画面を塞がない大きさに
+        float s = c.scale * Mth.clamp((float) Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(c.pos) / 5F, 0.55F, 1);
         int seed = c.raw.seed();
         Vec3 off = t == null ? Vec3.ZERO : c.pos.subtract(t.position());
         float flip = RaiBolt.hash(seed) > 0.5F ? 1 : -1, lean = RaiBolt.swing(seed + 1) * 0.25F;
@@ -288,7 +291,7 @@ final class DenkouFx {
                 float x = (shape[i][0] * flip + lean * shape[i][1]) * s * pop, y = shape[i][1] * s * pop;
                 p[i] = o.add(d.right().scale(x)).add(d.up().scale(y)).add(d.right().scale((i < 2 ? 1 : -1) * split * flip));
             }
-            float w = 0.50F * s * (1 - 0.6F * CoreCurve.smooth((age - 2) / 9));
+            float w = 0.34F * s * (1 - 0.6F * CoreCurve.smooth((age - 2) / 9));
             ink.draw(d, p, w, 0, g, gone, 1 - age / 7);
             if (age < 4) {
                 d.billboard(star, o, 2.3F * s * (1 - age / 4), 0);

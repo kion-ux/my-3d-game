@@ -4,7 +4,7 @@
 # 事前に tools/dev/build.sh を通しておくこと。同時起動は全エージェント合計2つまで（自動で順番待ち）。
 source "$(dirname "$0")/env.sh"
 SCRIPT="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
-SIZE=1280x720; TIMEOUT=240; USERN=Kiso; LANGC=ja_jp; RD=6; FPS=20
+SIZE=1280x720; TIMEOUT=240; USERN=Shinobi8; LANGC=ja_jp; RD=6; FPS=20
 while [ $# -gt 0 ]; do case "$1" in
   --size) SIZE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --user) USERN=$2; shift 2;; --lang) LANGC=$2; shift 2;; --rd) RD=$2; shift 2;; --fps) FPS=$2; shift 2;;
   *) echo "unknown option $1"; exit 2;; esac; done

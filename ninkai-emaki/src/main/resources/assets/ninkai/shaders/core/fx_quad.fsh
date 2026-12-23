@@ -150,8 +150,16 @@ void main() {
     } else {
         vec4 tex = texture(ExtTex, vUv0);
         float nz = texture(Tiles, vec3(vUv1, float(vP1.z))).b;
-        t = vec4(dot(tex.rgb, vec3(0.35, 0.5, 0.15)), 0.0, nz, tex.a);
         if (tex.a < 0.1) discard;
+        float lum = dot(tex.rgb, vec3(0.35, 0.5, 0.15));
+        t = vec4(lum, smoothstep(0.72, 0.95, lum), nz, tex.a);
+        // 流れる模様で明暗を揺らす（炎や水でできた生き物）。目や芯のように明るく描いた所は揺らさない
+        if (vP1.w != 255u) {
+            vec4 f = texture(Tiles, vec3(vUv1, float(vP1.w)));
+            t.r *= mix(1.0, 0.35 + 1.25 * f.r, vP0.w * (1.0 - t.g));
+            t.r *= mix(0.80 + 0.26 * n.y - 0.08 * abs(n.x), 1.0, t.g); // 面の向きの明暗。形が平らに潰れないように
+            t.b = t.b * 0.55 + f.b * 0.45;
+        }
     }
 
     // 縁はただ薄くせず「侵食」で欠けさせる。筆の掠れ・炎の舌の形になる

@@ -72,6 +72,14 @@ public final class NkDraw {
         }
     }
 
+    /** 形だけを流す（炎や水の素材で塗り直す時）。裏向きの面も省かず、発光の重ね描きもしない */
+    public static void shape(NkModelInstance m, Matrix4f pose, VertexConsumer out) {
+        NkModel model = m.model();
+        if (model == null) return;
+        BASE.set(pose);
+        pass(m, model, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, m.color, 0F, false, Kind.ALL);
+    }
+
     private enum Kind { SOLID, TRANSLUCENT, ALL, GLOW, DISSOLVE }
 
     private static int gray(float v) {

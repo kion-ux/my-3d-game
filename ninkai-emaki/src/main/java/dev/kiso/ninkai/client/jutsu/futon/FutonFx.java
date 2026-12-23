@@ -1,0 +1,9 @@
+package dev.kiso.ninkai.client.jutsu.futon;
+
+/** 風遁の演出レシピ登録（クライアント専用） */
+public final class FutonFx {
+    private FutonFx() {}
+
+    public static void init() {
+    }
+}

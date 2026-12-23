@@ -16,7 +16,7 @@ Gradle は使わない（統合担当だけが使う）。CPUは4つを全員で
 
 ## 実機で動かして撮る
 ```bash
-tools/dev/run.sh 台本.txt 出力先 [--size 1280x720] [--timeout 240] [--lang ja_jp] [--rd 6]
+tools/dev/run.sh 台本.txt 出力先 [--size 1280x720] [--timeout 240] [--lang ja_jp] [--rd 6] [--fps 20]
 tools/dev/sheet.py -o sheet.png --cols 4 --width 480 [--crop x,y,w,h] 出力先/*.png   # 1枚にまとめて Read で見る
 ```
 仮想画面＋ソフトウェア描画で本物のクライアントを起動する（起動約20秒、全員で同時2つまで・自動で順番待ち）。画像は必ず **Read で開いて自分の目で確認** する。`run.sh` は最後に自MODのエラーと警告をまとめて出す。
@@ -41,7 +41,7 @@ call dev.kiso.ninkai.xxx.Debug#method 引数…   # クライアント側の pub
 expect screen クラス名 / expect noscreen / log 文 / fps / pos / reload / screen inventory|chat|pause / loop n … endloop
 quit
 ```
-コツ: 1回の起動で何十枚も撮る。昼(6000)と夜(18000)の両方を見る。暗い所では `cmd effect give @s night_vision` を使わない（実際の見え方を確かめる）。平地の地面は y=-60。
+コツ: 1回の起動で何十枚も撮る（起動枠は全員で取り合う）。試行中は `--size 960x540`、仕上げの確認だけ 1280x720 にすると速い。描画は既定で20fpsに抑えてある（1秒20tickなので足りる。`record` で滑らかに撮る時だけ `--fps 60`）。昼(6000)と夜(18000)の両方を見る。暗い所では `cmd effect give @s night_vision` を使わない（実際の見え方を確かめる）。平地の地面は y=-60。
 
 ## コミット
 自分のブランチ（`wt/<担当名>`）へこまめにコミットする。push はしない。メッセージは日本語で、末尾に次の2行を付ける。モデル名など他の識別子は書かない。

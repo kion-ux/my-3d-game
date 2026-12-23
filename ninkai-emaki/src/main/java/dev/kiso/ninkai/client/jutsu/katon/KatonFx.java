@@ -1,0 +1,9 @@
+package dev.kiso.ninkai.client.jutsu.katon;
+
+/** 火遁の演出レシピ登録（クライアント専用） */
+public final class KatonFx {
+    private KatonFx() {}
+
+    public static void init() {
+    }
+}

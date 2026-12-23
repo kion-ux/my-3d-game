@@ -1,0 +1,9 @@
+package dev.kiso.ninkai.client.jutsu.raiton;
+
+/** 雷遁の演出レシピ登録（クライアント専用） */
+public final class RaitonFx {
+    private RaitonFx() {}
+
+    public static void init() {
+    }
+}

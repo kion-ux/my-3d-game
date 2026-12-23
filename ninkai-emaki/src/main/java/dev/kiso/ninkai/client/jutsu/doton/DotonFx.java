@@ -1,0 +1,9 @@
+package dev.kiso.ninkai.client.jutsu.doton;
+
+/** 土遁の演出レシピ登録（クライアント専用） */
+public final class DotonFx {
+    private DotonFx() {}
+
+    public static void init() {
+    }
+}

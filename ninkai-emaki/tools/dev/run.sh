@@ -1,12 +1,12 @@
 #!/bin/bash
 # 実クライアントを仮想ディスプレイで起動し、台本どおりに操作してスクリーンショットを撮る。
-#   tools/dev/run.sh <台本.txt> <出力ディレクトリ> [--size 1280x720] [--timeout 秒] [--user 名前] [--lang ja_jp]
+#   tools/dev/run.sh <台本.txt> <出力ディレクトリ> [--size 1280x720] [--timeout 秒] [--user 名前] [--lang ja_jp] [--rd 6] [--fps 20]
 # 事前に tools/dev/build.sh を通しておくこと。同時起動は全エージェント合計2つまで（自動で順番待ち）。
 source "$(dirname "$0")/env.sh"
 SCRIPT="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
-SIZE=1280x720; TIMEOUT=240; USERN=Kiso; LANGC=ja_jp; RD=6
+SIZE=1280x720; TIMEOUT=240; USERN=Kiso; LANGC=ja_jp; RD=6; FPS=20
 while [ $# -gt 0 ]; do case "$1" in
-  --size) SIZE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --user) USERN=$2; shift 2;; --lang) LANGC=$2; shift 2;; --rd) RD=$2; shift 2;;
+  --size) SIZE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --user) USERN=$2; shift 2;; --lang) LANGC=$2; shift 2;; --rd) RD=$2; shift 2;; --fps) FPS=$2; shift 2;;
   *) echo "unknown option $1"; exit 2;; esac; done
 W=${SIZE%x*}; H=${SIZE#*x}
 [ -d "$NK_OUT/main/classes" ] && [ -d "$NK_OUT/harness" ] || { echo "先に tools/dev/build.sh を実行してください"; exit 2; }
@@ -17,7 +17,7 @@ version:3955
 renderDistance:$RD
 simulationDistance:5
 graphicsMode:1
-maxFps:60
+maxFps:$FPS
 enableVsync:false
 guiScale:2
 onboardAccessibility:false

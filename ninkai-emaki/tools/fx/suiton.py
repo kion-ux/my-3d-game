@@ -6,6 +6,7 @@
 tile/nami   波の胴を走る藍の縞。u=流れの向き
 tile/tsume  波頭の泡の爪。v=0 が根元の泡、v=1 が爪の先。u 方向に継ぎ目なし
 mizu_hikari 水玉の窓の照り返し
+suyari      すやり霞の帯が縦に3種。指のように丸く伸びた端（絵巻の霞）
 mizu_kire   壁に残る濡れた切り筋（横一文字。下へ滴る）
 """
 import json
@@ -141,6 +142,39 @@ def kire():
     return save('mizu_kire', r, np.zeros((n, n)), b, a, {'cols': 1, 'rows': 1, 'frames': 1, 'fps': 1, 'loop': True, 'mode': 'ramp', 'filter': 'nearest'})
 
 
+def suyari():
+    """横に長い丸棒を何段か重ね、隣どうしのくびれを丸くつなぐ。上は白く、下へ青鼠が溜まる"""
+    W, H, S = 384, 128, 2
+    y, x = (np.mgrid[0:H * S, 0:W * S] + .5) / (H * S)  # y 0..1, x 0..3
+    rows = [
+        [(.20, .85, 2.20, .085), (.37, .30, 2.62, .095), (.55, .62, 2.86, .095), (.72, .16, 1.95, .085), (.86, .95, 2.35, .060)],
+        [(.24, .20, 1.70, .090), (.41, .55, 2.80, .100), (.60, .14, 2.45, .100), (.78, 1.05, 2.84, .085)],
+        [(.18, 1.25, 2.50, .070), (.33, .45, 2.84, .090), (.51, .85, 2.30, .095), (.68, .14, 2.66, .090), (.84, .50, 1.60, .070)],
+    ]
+    out = []
+    for i, bars in enumerate(rows):
+        d = np.full_like(x, 9.0)
+        for cy, x0, x1, r in bars:
+            r += .022
+            q = np.hypot(np.maximum(np.maximum(x0 + r - x, x - x1 + r), 0), y - cy) - r
+            h = np.clip(.5 + .5 * (d - q) / .055, 0, 1)
+            d = d * (1 - h) + q * h - .055 * h * (1 - h)  # くびれを丸める
+        rng = np.random.default_rng(700 + i)
+        n = norm(np.kron(fbm(rng, 4, 4, 4), np.ones((S, S)))) if N == 128 else norm(np.asarray(Image.fromarray(fbm(rng, 4, 4, 4).astype(np.float32)).resize((W * S, H * S), Image.BICUBIC)))
+        body = 1 - smooth(d, -.012, .004)
+        deep = np.clip(-d / .09, 0, 1)
+        r = .90 - .30 * smooth(y, .25, .95) - .12 * deep + .10 * (n - .5)
+        r = np.where((d > -.024) & (d < -.010), .30, r)   # 縁の細い墨
+        r = np.where((d > -.044) & (d <= -.024), .98, r)  # その内側の胡粉
+        a = body * (.80 + .20 * (1 - deep)) * (.86 + .14 * n)
+        end = np.clip(np.minimum(x, 3 - x) / 1.2, 0, 1)
+        order = np.clip(.12 + .55 * end + .33 * n, .03, 1)
+        box = lambda v: v.reshape(H, S, W, S).mean((1, 3))
+        out.append([box(v) for v in (r, order, a)])
+    r, b, a = (np.concatenate([o[k] for o in out], 0) for k in range(3))
+    return save('suyari', r, np.zeros_like(r), b, a, {'cols': 1, 'rows': 3, 'frames': 3, 'fps': 1, 'loop': True, 'mode': 'ramp', 'filter': 'linear'})
+
+
 AI = [(0, 0x050D24), (.16, 0x0C2350), (.34, 0x1A4C8C), (.52, 0x3A86B8), (.68, 0x84C6D8), (.84, 0xDDF0EA), (1, 0xFFFDF4)]
 
 
@@ -162,6 +196,6 @@ def preview(items, path):
 
 
 if __name__ == '__main__':
-    out = [nami(), tsume(), hikari(), kire()]
+    out = [nami(), tsume(), hikari(), kire(), suyari()]
     if len(sys.argv) > 1:
         preview(out, sys.argv[1])

@@ -36,9 +36,10 @@ final class SuiroushuFx {
     }
 
     private static final class Orb extends BodyFx<JutsuZone> {
-        private final FxStyle water = Mizu.body(2.2F, 1.5F, 0.010F, -0.016F).alpha(0.26F).heat(1.25F).soft(0.3F), rim = Mizu.lines(3, 1.4F, 0.016F, -0.02F).calm(0.45F).heat(0.60F).fresnel(1, 0.46F).soft(0.2F), film = Mizu.lines(2, 1.6F, -0.014F, 0.012F).heat(1.4F).erode(0.70F).alpha(0.85F).soft(0.2F);
+        private final FxStyle water = Mizu.body(1.3F, 0.9F, 0.010F, -0.016F).alpha(0.13F).heat(1.25F).soft(0.3F), rim = Mizu.lines(3, 1.4F, 0.016F, -0.02F).calm(0.45F).heat(0.60F).fresnel(1, 0.46F).soft(0.2F), film = Mizu.lines(2, 1.6F, -0.014F, 0.012F).heat(1.4F).erode(0.80F).alpha(0.80F).soft(0.2F);
         private final FxStyle lip = Mizu.claws(8, 0.02F), stream = Mizu.lines(2.2F, 0.75F, -0.055F, 0).heat(1.22F).edge(0.12F, 0.06F), spray = Mizu.claws(9, -0.045F).edge(0.10F, 0);
         private final FxStyle rope = Mizu.lines(3.2F, 1, -0.14F, 0.02F).heat(1.2F), hose = Mizu.body(3, 1, -0.10F, 0).alpha(0.40F), glint = Mizu.glint();
+        private static final String[] HANDS = {"hand_r", "hand_l"};
         private final FxPose hand = new FxPose();
         private final float seed = (e.seed() & 255) * 0.0246F, r = e.fxScale();
         private Vec3 from;
@@ -136,7 +137,13 @@ final class SuiroushuFx {
                 Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
                 from = cam.getPosition().add(new Vec3(cam.getLookVector()).scale(0.85)).add(new Vec3(cam.getLeftVector()).scale(-0.30)).add(new Vec3(cam.getUpVector()).scale(-0.36));
             } else {
-                from = c.bone("hand_r").resolve(partial, hand) && !hand.view ? hand.pos().add(who.getViewVector(partial).scale(0.18)) : who.getEyePosition(partial).subtract(0, 0.4, 0);
+                // 構えで前に出ている方の手から
+                Vec3 look = who.getViewVector(partial), best = null;
+                for (String b : HANDS) {
+                    if (!c.bone(b).resolve(partial, hand) || hand.view) continue;
+                    if (best == null || hand.pos().subtract(best).dot(look) > 0) best = hand.pos();
+                }
+                from = best != null ? best.add(look.scale(0.12)) : who.getEyePosition(partial).subtract(0, 0.4, 0);
             }
             Vec3 way = at.subtract(from);
             double len = way.length() - size * 0.9;

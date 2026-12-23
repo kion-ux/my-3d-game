@@ -12,5 +12,7 @@ public final class SuitonFx {
         SuidanFx.register();
         SuijinFx.register();
         SuiroushuFx.register();
+        KirigakushiFx.register();
+        NaminoriFx.register();
     }
 }

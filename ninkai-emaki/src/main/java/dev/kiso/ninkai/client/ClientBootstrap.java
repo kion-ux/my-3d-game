@@ -9,6 +9,7 @@ import net.neoforged.fml.ModContainer;
  */
 enum ClientBootstrap {
     CORE((bus, c) -> dev.kiso.ninkai.client.core.CoreClient.init(bus, c)),
+    COMBAT((bus, c) -> dev.kiso.ninkai.client.combat.CombatClient.init(bus, c)),
     INPUT((bus, c) -> dev.kiso.ninkai.client.input.InputClient.init(bus, c)),
     CAMERA((bus, c) -> dev.kiso.ninkai.client.camera.CameraClient.init(bus, c)),
     MODEL((bus, c) -> dev.kiso.ninkai.client.model.ModelClient.init(bus, c)),

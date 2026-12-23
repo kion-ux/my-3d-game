@@ -27,6 +27,9 @@ description='''印を結び、忍術を放て。'''
 config="ninkai.core.mixins.json"
 
 [[mixins]]
+config="ninkai.combat.mixins.json"
+
+[[mixins]]
 config="ninkai.input.mixins.json"
 
 [[mixins]]

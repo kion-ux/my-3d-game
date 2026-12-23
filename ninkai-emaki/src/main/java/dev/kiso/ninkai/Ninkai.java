@@ -18,6 +18,7 @@ public final class Ninkai {
         NkAttachments.TYPES.register(modBus);
         dev.kiso.ninkai.fx.FxInit.init(modBus, container);
         dev.kiso.ninkai.core.CoreInit.init(modBus, container);
+        dev.kiso.ninkai.combat.CombatInit.init(modBus, container);
         dev.kiso.ninkai.mobility.MobilityInit.init(modBus, container);
         dev.kiso.ninkai.sound.SoundInit.init(modBus, container);
         dev.kiso.ninkai.block.BlockInit.init(modBus, container);

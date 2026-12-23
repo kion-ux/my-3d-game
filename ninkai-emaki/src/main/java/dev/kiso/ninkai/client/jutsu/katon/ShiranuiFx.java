@@ -83,7 +83,7 @@ final class ShiranuiFx {
             }
             if (tail < n) d.ribbon(run, path);
         });
-        FxStyle ripple = FxStyle.ring(0.82F, 0.10F).ramp(SEED).heat(0.9F).bloom(0.3F);
+        FxStyle ripple = FxStyle.ring(0.86F, 0.07F).ramp(SEED).heat(0.62F).bloom(0.2F);
         FxStyle ball = FxStyle.disc().ramp(SEED).heat(1.5F).glow(0.5F).bloom(0.9F).soft(0);
         for (int i = 0; i < n; i++) {
             int k = i;
@@ -99,12 +99,12 @@ final class ShiranuiFx {
                 float y = (0.55F + 0.10F * Mth.sin(age * 0.33F + z)) * (1 - sink);
                 Vec3 f = g.add(0, y, 0);
                 float w = 1.25F * s * CoreCurve.out(age / 5F);
-                d.decal(mark.heat(0.85F + 0.12F * Mth.sin(age * 0.5F)).alpha(1 - sink), g, w, -age * 1.4F, 1.4F);
+                d.decal(mark.heat(0.62F + 0.10F * Mth.sin(age * 0.5F)).alpha(0.9F * (1 - sink)), g, w, -age * 1.4F, 1.4F);
                 if (sink > 0.01F) d.decal(hot.heat(0.7F + 0.6F * sink).alpha(sink), g, w * (1 + 0.12F * sink), -age * 1.4F, 1.4F);
                 // 水面のような波紋が足元へ広がる
                 for (int j = 0; j < 2; j++) {
                     float m = Mth.frac(age / 16F + j * 0.5F);
-                    d.decal(rp.alpha((1 - m) * 0.75F * on), g, w * (0.7F + 1.25F * m), 0, 1.4F);
+                    d.decal(rp.alpha((1 - m) * 0.55F * on), g, w * (0.7F + 1.25F * m), 0, 1.4F);
                 }
                 d.billboard(h.alpha(0.42F * on), f.add(0, 0.16 * r, 0), 0.80F * r, 0);
                 Homura.body(d.at(f.add(0, -0.10 * r, 0)), b.erode(0.04F), 12, 8, 0.23F * r, 1.10F * r, age * 1.1F, z, 0.4F, 1.1F, 0.5F, 0.5F);
@@ -122,8 +122,8 @@ final class ShiranuiFx {
         float s = c.scale, z = c.rand(0, 6);
         boolean last = c.param(1, 0) > 0.5F, wet = c.param(2, 0) > 0.5F;
         Vec3 g = c.pos;
-        float h = (last ? 6.6F : 5.6F) * s, r = 0.74F * s;
-        int life = last ? 40 : 27, hold = last ? 17 : 10;
+        float h = (last ? 6.8F : 6.0F) * s, r = 0.60F * s;
+        int life = last ? 40 : 23, hold = last ? 17 : 8;
         FxStyle outer = Homura.fire(FLAME, 3, 1.5F, 0.085F).heat(0.94F), mid = Homura.fire(FLAME, 3, 1.2F, 0.11F).heat(1.25F), core = Homura.fire(FLAME, 2, 0.9F, 0.13F).heat(1.75F).bloom(0.7F);
         FxStyle root = Homura.fire(SEED, 4, 0.7F, 0.07F).heat(1.05F).edge(0, 0.34F).bloom(0.5F), tongue = Homura.fire(FLAME, 1.4F, 0.5F, 0.05F).calm(0.62F).edge(0.05F, 0);
         FxStyle flash = FxStyle.glow().ramp(SEED).heat(1.1F).bloom(0.7F).soft(0);
@@ -137,7 +137,7 @@ final class ShiranuiFx {
             Homura.body(o, core.erode(er), 12, 9, rr * 0.42F, hh * 0.66F, age, z + 2, 0.6F, 1.1F, 0.72F, 0.35F);
             Homura.body(o, mid.erode(0.10F + 0.90F * er), 16, 11, rr * 0.72F, hh * 0.84F, age, z + 1, -0.7F, 1.12F, 0.66F, 0.55F);
             Homura.body(o, outer.erode(0.30F + 0.70F * er), 18, 13, rr, hh, age, z, 0.9F, 1.15F, 0.52F, 0.60F);
-            Homura.curls(d.at(g.add(0, foot, 0)), tongue.heat(1.05F), last ? 9 : 6, rr, hh, age + z * 4, 0.055F, (last ? 1.75F : 1.45F) * s * Math.min(1, up), er);
+            Homura.curls(d.at(g.add(0, foot, 0)), tongue.heat(1.05F), last ? 9 : 5, rr, hh, age + z * 4, 0.055F, (last ? 1.7F : 1.25F) * s * Math.min(1, up), er);
             // 巻き上がる二筋の炎
             for (int k = 0; k < 2; k++) {
                 float a0 = k * Mth.PI + z + age * 0.52F;

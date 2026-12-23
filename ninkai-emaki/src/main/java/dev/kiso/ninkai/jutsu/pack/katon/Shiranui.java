@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /** 火遁・不知火: 青い怪火が一直線に並び、手前から拍子木の間で火柱になる。焼き印が先に灯るので、見てから避けられる。 */
 public final class Shiranui extends Jutsu {
     private static final int COUNT = 10, FIRST = 11, BEAT = 3;
-    private static final double START = 3.2, STEP = 1.9;
+    private static final double START = 3.2, STEP = 2.0;
 
     public Shiranui(Properties p) {
         super(p);

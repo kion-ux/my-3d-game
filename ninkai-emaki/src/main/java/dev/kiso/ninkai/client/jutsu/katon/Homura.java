@@ -52,13 +52,14 @@ final class Homura {
         }
     }
 
-    private static final FxPath PATH = new FxPath();
+    private static final FxPath PATH = new FxPath(), WIDE = new FxPath();
+    private static final float[] WIDTHS = new float[8];
 
     /**
      * 線香花火の松葉。中心から弾けた線が、先で割れ、さらに割れて、根元から順に消える。
-     * axis のまわり wide°×tall° に n 本（axis=null なら四方八方）。k=進み 0..1
+     * under は昼の明るい背景でも線を読ませる焦げた下描き（要らなければ null）。axis のまわり wide°×tall° に n 本（axis=null なら四方八方）。k=進み 0..1
      */
-    static void needles(FxDraw d, FxStyle s, Vec3 at, Vec3 axis, float wide, float tall, int n, float len, float width, float k, int seed) {
+    static void needles(FxDraw d, FxStyle under, FxStyle s, Vec3 at, Vec3 axis, float wide, float tall, int n, float len, float width, float k, int seed) {
         if (k <= 0 || k >= 1) return;
         Random r = new Random(seed * 7919L + 17);
         Vec3 side = null, up = null;
@@ -74,11 +75,11 @@ final class Homura {
                 double y = Math.toRadians(((i + r.nextFloat()) / n - 0.5) * wide), p = Math.toRadians((r.nextFloat() - 0.5) * tall);
                 dir = axis.add(side.scale(Math.tan(y))).add(up.scale(Math.tan(p))).normalize();
             }
-            needle(d, s, at, dir, len * (0.55F + 0.45F * r.nextFloat()), width, k * (1.12F - 0.12F * r.nextFloat()), r, 0);
+            needle(d, under, s, at, dir, len * (0.55F + 0.45F * r.nextFloat()), width, k * (1.12F - 0.12F * r.nextFloat()), r, 0);
         }
     }
 
-    private static void needle(FxDraw d, FxStyle s, Vec3 at, Vec3 dir, float len, float width, float k, Random r, int depth) {
+    private static void needle(FxDraw d, FxStyle under, FxStyle s, Vec3 at, Vec3 dir, float len, float width, float k, Random r, int depth) {
         float head = CoreCurve.out(k / 0.55F), tail = CoreCurve.smooth((k - 0.22F) / 0.62F);
         Vec3 e = dir.add(0, -0.10 * len, 0).scale(len);
         if (head - tail > 0.02F && k > 0) {
@@ -86,8 +87,10 @@ final class Homura {
             int m = depth == 0 ? 4 : 2;
             for (int j = 0; j <= m; j++) {
                 float q = tail + (head - tail) * j / m;
-                PATH.add(at.x + e.x * q, at.y + dir.y * len * q - 0.10 * len * len * q * q, at.z + e.z * q, width * (0.35F + 0.65F * j / m) * (1 - 0.6F * k), 1);
+                WIDTHS[j] = width * (0.35F + 0.65F * j / m) * (1 - 0.6F * k);
+                PATH.add(at.x + e.x * q, at.y + dir.y * len * q - 0.10 * len * len * q * q, at.z + e.z * q, WIDTHS[j], 1);
             }
+            if (under != null) d.ribbon(under, wide(PATH, depth));
             d.ribbon(s, PATH);
         }
         if (depth == 2) return;
@@ -97,9 +100,19 @@ final class Homura {
             Vec3 off = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).scale(0.42);
             float l = len * (0.26F + 0.16F * r.nextFloat());
             float kk = (k - 0.24F) / 0.76F;
-            if (kk > 0) needle(d, s, tip, dir.add(off).normalize(), l, width * 0.72F, kk, r, depth + 1);
+            if (kk > 0) needle(d, under, s, tip, dir.add(off).normalize(), l, width * 0.72F, kk, r, depth + 1);
             else skip(r, depth + 1);
         }
+    }
+
+    /** 下描きは芯より太く。細い枝ほど比を上げて潰れないようにする */
+    private static FxPath wide(FxPath p, int depth) {
+        WIDE.clear();
+        for (int i = 0; i < p.size(); i++) {
+            Vec3 v = p.point(i);
+            WIDE.add(v.x, v.y, v.z, WIDTHS[i] * (2.3F + 0.3F * depth), 0.85F);
+        }
+        return WIDE;
     }
 
     /** まだ出ない枝の分だけ乱数を進める。形が時間で変わらないように */

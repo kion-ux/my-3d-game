@@ -34,7 +34,12 @@ final class HibanaFx {
     }
 
     private static FxStyle line() {
-        return FxStyle.strip().ramp(Homura.SPARKS).heat(1.15F).bloom(0.7F).soft(0);
+        return FxStyle.strip().ramp(Homura.SPARKS).heat(1.0F).bloom(0.7F).soft(0).bias(0.02F);
+    }
+
+    /** 線の下に敷く焦げた朱。昼の空や草の上でも枝の形が読める */
+    private static FxStyle under() {
+        return FxStyle.strip().ramp(Homura.SPARKS).heat(0.42F).glow(0.12F).bloom(0.25F).soft(0);
     }
 
     private static void flick(FxContext c) {
@@ -42,12 +47,12 @@ final class HibanaFx {
         boolean fp = e != null && FxAnchor.firstPerson(e);
         FxAnchor hand = c.bone("hand_r");
         FxPose p = new FxPose();
-        FxStyle needle = line(), thick = line().heat(1.0F).bloom(0.9F);
+        FxStyle needle = line(), thick = line().bloom(0.9F), under = under();
         FxStyle ball = FxStyle.sprite("fire_ball_small").ramp(Homura.SPARKS).glow(0.6F).bloom(1F).soft(0).front(), halo = FxStyle.glow().ramp(Homura.SPARKS).heat(0.7F).bloom(0.5F).soft(0).front();
-        FxStyle flower = FxStyle.sprite("matsuba").ramp(Homura.SPARKS).heat(1.2F).glow(0.85F).bloom(0.8F).soft(0);
+        FxStyle flower = FxStyle.sprite("matsuba").ramp(Homura.SPARKS).heat(0.78F).glow(0.4F).bloom(0.7F).soft(0);
         int seed = c.random.nextInt(9999);
         Vec3 from = c.pos.add(c.dir.scale(fp ? 0.35 : 0.15));
-        c.draw(13, (d, t, age) -> {
+        c.draw(15, (d, t, age) -> {
             // 指先の火玉。弾いた瞬間にしぼみ、あとは余熱で震える
             if (hand.resolve(d.partial(), p)) {
                 FxDraw o = d.anchor(p);
@@ -57,10 +62,10 @@ final class HibanaFx {
                 o.billboard(ball.frame((age * 1.4F) % 16), at, s * 1.5F, 0);
             }
             // 扇に開く大きな松葉。二拍に分けて弾ける
-            Homura.needles(d, thick, from, c.dir, 50, 20, 12, fp ? 3.4F : 3.0F, 0.030F, age / 10F, seed);
-            Homura.needles(d, needle, from, c.dir, 74, 34, 11, 1.9F, 0.020F, (age - 2.2F) / 9F, seed + 7);
+            Homura.needles(d, under, thick, from, c.dir, 58, 26, 13, 3.9F, 0.034F, age / 13F, seed);
+            Homura.needles(d, under, needle, from, c.dir, 84, 44, 11, 2.3F, 0.024F, (age - 2.2F) / 11F, seed + 7);
             if (age < 5) d.billboard(flower.frameAt(0.05F + age / 8F), from.add(c.dir.scale(0.25)), fp ? 0.34F : 0.62F, seed % 360);
-            d.light(from.add(c.dir.scale(1.2)), 6.5F, 0xFF9A3C, 2.2F * (1 - t));
+            d.light(from.add(c.dir.scale(1.2)), 6.5F, 0xFF8A34, 1.5F * (1 - t));
         });
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(from).dir(c.dir, 30).speed(0.35F, 0.95F).drag(0.90F).gravity(0.02F).bounce(0.4F).life(9, 20).size(0.022F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).core().burst(16);
         // 硝煙が細く流れる
@@ -96,7 +101,7 @@ final class HibanaFx {
     // ------------------------------------------------------------ 跳ねる火花
 
     private static final class Spark extends BodyFx<JutsuProjectile> {
-        private final FxStyle tail = line(), head = FxStyle.glow().ramp(Homura.SPARKS).heat(1.1F).bloom(0.7F).soft(0), needle = line().heat(1.05F);
+        private final FxStyle tail = line(), head = FxStyle.glow().ramp(Homura.SPARKS).heat(1.1F).bloom(0.7F).soft(0), needle = line(), under = under();
         private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
         private final FxPath path = new FxPath();
         private final int beat = Math.round(e.fxParam());
@@ -112,10 +117,10 @@ final class HibanaFx {
             trail.addLast(at);
             if (trail.size() > 7) trail.removeFirst();
             // 飛びながら小さな松葉を吹く
-            if ((age + beat) % 3 == 1) matsuba(at, v.scale(0.35), 0.34F + 0.16F * c.random.nextFloat(), 6, 8);
+            if ((age + beat) % 3 == 1) matsuba(at, v.scale(0.35), 0.55F + 0.30F * c.random.nextFloat(), 6, 10);
             if (before.y < -0.02 && v.y > 0.02) {
                 scorch(c, at.subtract(0, 0.1, 0), 0.26F);
-                matsuba(at, Vec3.ZERO, 0.62F, 8, 8);
+                matsuba(at, Vec3.ZERO, 0.95F, 8, 10);
                 c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(at).upward(60).speed(0.08F, 0.26F).gravity(0.025F).life(6, 13).size(0.018F, 0.035F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(4);
             }
             before = v;
@@ -123,8 +128,8 @@ final class HibanaFx {
 
         private void matsuba(Vec3 at, Vec3 drift, float len, int n, int life) {
             int seed = c.random.nextInt(99999);
-            FxStyle s = needle.copy();
-            c.draw(life, (d, t, a) -> Homura.needles(d, s, at.add(drift.scale(a)), null, 0, 0, n, len, 0.013F, 0.04F + 0.96F * t, seed));
+            FxStyle s = needle.copy(), u = under.copy();
+            c.draw(life, (d, t, a) -> Homura.needles(d, u, s, at.add(drift.scale(a)), null, 0, 0, n, len, 0.017F, 0.04F + 0.96F * t, seed));
         }
 
         @Override
@@ -134,9 +139,9 @@ final class HibanaFx {
             int n = trail.size(), i = 0;
             for (Vec3 q : trail) {
                 float k = (i++ + 1F) / (n + 1);
-                path.add(q.x, q.y, q.z, 0.034F * k, k);
+                path.add(q.x, q.y, q.z, 0.050F * k, k);
             }
-            path.add(now.x, now.y, now.z, 0.030F, 1);
+            path.add(now.x, now.y, now.z, 0.046F, 1);
             d.ribbon(tail, path);
             float f = 0.8F + 0.3F * Mth.sin((age + partial) * 5 + beat * 2);
             d.billboard(head, now, 0.16F * f, 0);
@@ -147,12 +152,12 @@ final class HibanaFx {
 
     private static void pop(FxContext c) {
         int seed = c.random.nextInt(9999);
-        FxStyle flower = FxStyle.sprite("matsuba").ramp(Homura.SPARKS).heat(1.15F).glow(0.85F).bloom(0.7F).soft(0), needle = line();
-        float turn = c.rand(0, 360), size = c.rand(0.55F, 0.80F);
+        FxStyle flower = FxStyle.sprite("matsuba").ramp(Homura.SPARKS).heat(0.85F).glow(0.4F).bloom(0.7F).soft(0), needle = line(), under = under();
+        float turn = c.rand(0, 360), size = c.rand(0.75F, 1.05F);
         boolean lit = c.random.nextInt(3) == 0;
         c.draw(11, (d, t, age) -> {
             d.billboard(flower.frameAt(0.1F + 0.9F * t), c.pos, size * (0.85F + 0.25F * CoreCurve.out(t)), turn);
-            Homura.needles(d, needle, c.pos, null, 0, 0, 7, 0.85F, 0.018F, 0.05F + 0.95F * t, seed);
+            Homura.needles(d, under, needle, c.pos, null, 0, 0, 8, 1.15F, 0.022F, 0.05F + 0.95F * t, seed);
             if (lit) d.light(c.pos, 3.5F, 0xFF9A3C, 1.6F * (1 - t));
         });
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(c.pos).outward().speed(0.12F, 0.34F).gravity(0.022F).drag(0.95F).bounce(0.4F).life(9, 18).size(0.018F, 0.04F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(6);

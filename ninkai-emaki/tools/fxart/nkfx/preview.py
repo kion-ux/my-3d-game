@@ -26,7 +26,7 @@ RAMPS = {
     "petal": ["9A3A5E", "D8708E", "F4A8BC", "FFD8E2", "FFFFFF"],
     "maple": ["5A140E", "A82A14", "E0561E", "F89A3A", "FFE098"],
     "shadow": ["07050E", "1B1030", "4A2E7A", "8A5CC8", "E8D0FF"],
-    "ink": ["08070A", "141318", "26242C", "4A4652", "8A8692"],
+    "ink": ["08070A", "1C1A22", "3A3742", "6B6672", "A8A4AC"],
     "chakra": ["0E3A78", "2C80D8", "5CC0FF", "C0F0FF", "FFFFFF"],
     "gold": ["7A3A12", "C27A20", "F2B840", "FFE896", "FFFFFF"],
     "seal": ["3A0A0C", "8A1A18", "D8433B", "FF9A70", "FFF0D8"],

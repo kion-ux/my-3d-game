@@ -56,8 +56,12 @@ public final class PlayerPoser {
     }
 
     static void clear() {
-        SCRATCH[0] = SCRATCH[1] = null;
         CACHE.clear();
+    }
+
+    /** リソースの読み直しで模型が作り直された */
+    public static void modelsReloaded() {
+        SCRATCH[0] = SCRATCH[1] = null;
     }
 
     public static void begin(AbstractClientPlayer p) {
@@ -194,16 +198,21 @@ public final class PlayerPoser {
         m.jacket.copyFrom(m.body);
     }
 
+    /**
+     * {@link PlayerModel#setupAnim} の最初に呼ばれる。バニラは頭と胴の X/Z など一部の値を毎回は入れ直さないので、
+     * 前に描いた人の姿勢が残っていれば初期姿勢へ戻してから計算させる。
+     */
+    public static void beforeSetup(PlayerModel<?> m) {
+        if (((Bendable) (Object) m.body).ninkai$bend() == null) return;
+        for (ModelPart p : new ModelPart[] {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
+            set(p, null);
+            p.resetPose();
+        }
+        overlays(m);
+    }
+
     /** {@link PlayerModel#setupAnim} の最後に呼ばれる */
     public static void afterSetup(PlayerModel<?> m, LivingEntity e, boolean slim) {
-        if (((Bendable) (Object) m.body).ninkai$bend() != null) {
-            // 前に描いた人の曲げを消す
-            for (ModelPart p : new ModelPart[] {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
-                set(p, null);
-                p.xScale = p.yScale = p.zScale = 1F;
-            }
-            overlays(m);
-        }
         if (e != drawing || !(e instanceof AbstractClientPlayer p) || p.isSpectator()) return;
         HumanAnimator a = HumanAnimator.peek(p);
         if (a == null || !a.active() || p.isSleeping() || p.deathTime > 0) return;

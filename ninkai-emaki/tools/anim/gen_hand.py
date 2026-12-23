@@ -2,7 +2,7 @@
 """手と「忍の手甲」のモデルとテクスチャを作る。
 
 出力:
-  nk_models/player/hand_fp.json / hand_tp.json   … 一人称用（高精細）と三人称用（軽量）
+  nk_hands/hand_fp.json / hand_tp.json   … 一人称用（高精細）と三人称用（軽量）
   textures/nk/player/hand.png / hand_lo.png      … 共通のアトラスと、遠目用の縮小版
 """
 import json
@@ -525,7 +525,7 @@ def main():
     print('atlas used rows', A.y + A.row)
     for fp, name, t in ((True, 'hand_fp', 'hand'), (False, 'hand_tp', 'hand_lo')):
         m = build(fp, rects)
-        export(m, bake_ao(m), RES / f'nk_models/player/{name}.json', f'textures/nk/player/{t}.png', 1.0 if fp else TP_SCALE)
+        export(m, bake_ao(m), RES / f'nk_hands/{name}.json', f'textures/nk/player/{t}.png', 1.0 if fp else TP_SCALE)
 
 
 if __name__ == '__main__':

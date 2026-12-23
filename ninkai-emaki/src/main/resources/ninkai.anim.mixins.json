@@ -3,6 +3,12 @@
   "package": "dev.kiso.ninkai.mixin.anim",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "LivingEntityRendererInvoker",
+    "ModelPartMixin",
+    "PlayerModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

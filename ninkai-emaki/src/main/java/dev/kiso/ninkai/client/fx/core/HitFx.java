@@ -28,7 +28,6 @@ final class HitFx {
         FxRegistry.register("core/shatter", HitFx::shatter);
         FxRegistry.register("core/ice_break", HitFx::shatter);
         FxRegistry.register("core/conduct", HitFx::conduct);
-        FxRegistry.register("core/melee_swing", HitFx::swing);
     }
 
     /** 打点の星。1コマ目が最も大きく、すぐ痩せる */

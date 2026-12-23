@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.fx;
 
+import dev.kiso.ninkai.client.fx.core.CastHooks;
 import dev.kiso.ninkai.client.fx.core.CoreFx;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,7 @@ public final class FxClient {
             e.setRoll(e.getRoll() + FxEngine.SCREEN.shakeAngle(2, p) * 0.7F);
         });
         CoreFx.register();
+        CastHooks.init();
     }
 
     private static void stage(RenderLevelStageEvent e) {

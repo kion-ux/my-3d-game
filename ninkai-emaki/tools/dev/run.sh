@@ -41,8 +41,10 @@ M="$NK_OUT/main"; HN="$NK_OUT/harness"
 timeout -k 5 "$TIMEOUT" "$JAVA_HOME/bin/java" -Xmx2600m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp "$LIBS" "@$NK_MODDEV/clientRunVmArgs.txt" \
   "-Dfml.modFolders=ninkai%%$M/classes:ninkai%%$M/resources:ninkai_dev%%$HN" \
   "-Dninkai.script=$SCRIPT" "-Dninkai.out=$OUT" ${NK_JVM:-} \
-  net.neoforged.devlaunch.Main "@$NK_MODDEV/clientRunProgramArgs.txt" --username "$USERN" --width "$W" --height "$H" > "$OUT/client.log" 2>&1
-RC=$?
+  net.neoforged.devlaunch.Main "@$NK_MODDEV/clientRunProgramArgs.txt" --username "$USERN" --width "$W" --height "$H" > "$OUT/client.log" 2>&1 & JP=$!
+# 起動に失敗するとエラー画面のまま時間切れまで居座るので、見つけ次第止める
+( while kill -0 $JP 2>/dev/null; do sleep 2; grep -q "Mod loading has failed\|Preparing crash report\|---- Minecraft Crash Report" "$OUT/client.log" && { sleep 3; pkill -TERM -P $JP 2>/dev/null; break; }; done ) & WP=$!
+wait $JP; RC=$?; kill $WP 2>/dev/null
 echo "[run] exit=$RC  shots=$(find "$OUT" -maxdepth 1 -name '*.png' -newer "$GD/options.txt" | wc -l)  log=$OUT/client.log"
 grep -E "\[NKDEV\]" "$OUT/client.log" | sed 's/^.*\[NKDEV\]/[NKDEV]/' | tail -${NK_TAIL:-40}
 if [ $RC -ne 0 ]; then echo "[run] --- 異常終了。末尾:"; grep -v "^\s*at \(java\|jdk\|cpw\|net.neoforged.fml\)" "$OUT/client.log" | tail -45; fi

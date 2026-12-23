@@ -56,7 +56,7 @@ def raster(X, Y, Z, UV, C, tex, img, dep, ss):
 
 class Model:
     def __init__(self, name):
-        o = json.loads((RES / f'nk_models/player/{name}.json').read_text())
+        o = json.loads((RES / f'nk_hands/{name}.json').read_text())
         v = np.array(o['verts'], float).reshape(-1, 11)
         self.bones, self.scale = o['bones'], o['scale']
         self.b = v[:, 0].astype(int); self.p = v[:, 1:4]; self.uv = v[:, 4:6]; self.n = v[:, 6:9]; self.ao = v[:, 9]; self.mat = v[:, 10].astype(int)

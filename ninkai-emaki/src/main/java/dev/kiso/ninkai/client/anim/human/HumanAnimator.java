@@ -78,8 +78,27 @@ public final class HumanAnimator {
         return ALL.get(e);
     }
 
-    static void clearAll() {
+    /** ワールドを離れた */
+    public static void reset() {
         ALL.clear();
+        PlayerPoser.clear();
+    }
+
+    /** 毎tick、プレイヤー1人ぶん。忍モードでも詠唱中でもない人には何も作らない */
+    public static void tickPlayer(LivingEntity e) {
+        HumanAnimator a = peek(e);
+        if (a == null) {
+            CastState c = e.getExistingDataOrNull(NkAttachments.CAST);
+            if (!status(e).ninjaMode && status(e).move == MoveState.NONE && (c == null || c.phase == CastState.Phase.NONE)) return;
+            a = of(e);
+        }
+        a.tick(e);
+        if (a.facesAim()) e.yBodyRot = Mth.approachDegrees(e.yBodyRot, e.yHeadRot, 25F);
+    }
+
+    /** 忍モードへの切り替わり 0..1（滑らか） */
+    public float stance(float partial) {
+        return SignLayer.smooth(Math.max(Mth.lerp(partial, stanceO, stance), signs.weight));
     }
 
     // ------------------------------------------------------------ 操作
@@ -129,10 +148,6 @@ public final class HumanAnimator {
     }
 
     // ------------------------------------------------------------ 毎tick
-
-    static void tickAll() {
-        ALL.entrySet().removeIf(en -> en.getKey().isRemoved());
-    }
 
     void tick(LivingEntity e) {
         double now = NkClock.now();

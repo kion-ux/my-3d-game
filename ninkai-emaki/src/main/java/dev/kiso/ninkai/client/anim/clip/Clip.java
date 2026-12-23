@@ -30,7 +30,7 @@ public final class Clip {
     /** 一人称専用の上書き。座標は視点座標(px, +X右 +Y上 -Z前方) */
     public record FirstPerson(@Nullable Hand right, @Nullable Hand left, @Nullable Track camRot, @Nullable Track camPos, boolean hidden) {}
 
-    /** 例: [6, "sound:taijutsu.whoosh"] [8, "fx:core/step_dust"] [8, "shake:0.4"] */
+    /** 例: [6, "sound:taijutsu.whoosh_light"] [8, "fx:core/step_dust"] [8, "shake:0.4"] */
     public record Event(float time, String id) {}
 
     public final ResourceLocation id;

@@ -1,0 +1,390 @@
+"""火遁の10枚。暗い臙脂の地に、朱→橙→黄→白熱の炎。冷たい差し色は種火の青と煙の灰だけ。"""
+from nkicon import *
+
+SC = 'katon'
+
+
+@icon('katon/hibana')
+def hibana():
+    # 指先から扇に散る線香花火の枝
+    ic = Icon(ink(SC, 4, (38, 26), 'burst', power=1.1))
+    tip = (25, 39)
+    rng = np.random.default_rng(12)
+    rays = []
+    ends = []
+    for i, a in enumerate(np.linspace(-98, 8, 8)):
+        L = [23, 31, 27, 36, 31, 37, 27, 24][i]
+        r = math.radians(a)
+        d = np.array([math.cos(r), math.sin(r)])
+        q = np.array([-d[1], d[0]])
+        c = np.array(tip, float)
+        e = c + d * L + np.array([0, L * .09])
+        rays.append(([tuple(c + d * 6), tuple(c + d * L * .6 - q * 1.4), tuple(e)], 2.5))
+        ends.append((e, a))
+    ic.glow(disc((40, 24), 13), '#ff5a14', 22, .55)
+    m = np.zeros((N, N), np.float32)
+    l = Layer()
+    for p, w in rays:
+        r = Ribbon(p, [w * .7, w, .8])
+        m = union(m, r.mask)
+        l.fill(r.mask, P.FIRE, .55 + .42 * (1 - np.abs(r.v)), line=.7, ink='#5a0c16', thr=.42)
+    for k, (e, a) in enumerate(ends):
+        big = k % 2 == 1
+        n = 8 if big else 6
+        R = 7.2 if big else 4.6
+        for j in range(n):
+            b = math.radians(a + 360 / n * j + 12)
+            v = np.array([math.cos(b), math.sin(b)])
+            rr = R * (1 if j % 2 == 0 else .72)
+            l.fill(Ribbon([tuple(e + v * 1), tuple(e + v * rr)], [1.5, .7]).mask, P.FIRE, .74, thr=.36)
+        l.fill(disc(e, 2.0 if big else 1.4), P.FIRE, .99, line=.6, ink='#ff8520')
+    ic.glow(union(*[disc(e, 3) for e, _ in ends]), '#ff8a20', 7, .55)
+    ic.put(l)
+    embers(ic, tip, 38, 16, -46, 62, 5, rmin=.55)
+    h = Layer()
+    hand(h, 'seal', (6, 60), 42, .92, view='palm')
+    h.tint(disc((29, 36), 9), '#ff7a28', .55, 'screen')
+    h.rim('#ffca80', .55)
+    h.outline(P.EDGE[SC])
+    ic.put(h)
+    flare(ic, (28.5, 34.5), 5.6, P.FIRE, 8, 3, 20, '#ff9030', .55)
+    return ic
+
+
+def _swallow(l, at, ang, s, rmp=P.FIRE, beat=0.):
+    """上から見た燕: 鎌形の翼と二股の尾。ang=進む向き。"""
+    T = lambda p: move(p, at, ang, s)
+    for sg in (1, -1):
+        R = Ribbon(T([(-6, 1.4 * sg), (-15, 3.4 * sg), (-24, 8.5 * sg), (-31, 11 * sg)]), [4 * s, 4.4 * s, 3 * s, .4])
+        l.fill(R.mask, rmp, np.clip(.62 - .4 * R.u + .3 * (1 - np.abs(R.v)), 0, .99), line=.8, ink='#5a0c16')
+    for sg in (1, -1):
+        w = [(6, 1.5 * sg, 1), (5, 9 * sg), (-1, 18 * sg), (-13, (28 + beat * sg) * sg, 1), (-8, 17 * sg), (-6.4, 9 * sg), (-6, 2 * sg, 1)]
+        m = blob(T(w))
+        d = np.sqrt((XX - at[0]) ** 2 + (YY - at[1]) ** 2) / (30 * s)
+        t = inflate(m, 3.4 * s, .4) * .36 + .62 - .52 * d
+        l.fill(m, rmp, np.clip(t, .05, .99), line=.8, ink='#5a0c16')
+        for k in (.35, .55, .75):
+            a, b = (2 - k * 9, (4 + k * 20) * sg), (-9 - k * 3, (3 + k * 21) * sg)
+            l.fill(both(m, Ribbon(T([a, b]), .7).mask), rmp, .28, thr=.45)
+    body = blob(T([(13.5, 0, 1), (9.6, 2.8), (4, 3.9), (-4, 3), (-9, 0), (-4, -3), (4, -3.9), (9.6, -2.8)]))
+    l.fill(body, rmp, np.clip(inflate(body, 3 * s, .3) * .4 + .58, 0, .99), line=.7, ink='#a8201c')
+    l.fill(blob(T([(8, 0), (3, 1.7), (-4, 1), (-7, 0), (-4, -1), (3, -1.7)])), rmp, .99)
+    hd = blob(T([(18, 0, 1), (14, 1.3), (12.6, 3.2), (9, 3.6), (7, 0), (9, -3.6), (12.6, -3.2), (14, -1.3)]))
+    l.fill(hd, rmp, np.clip(inflate(hd, 2.6 * s, .3) * .5 + .34, 0, .99), line=.7, ink='#a8201c')
+    for sg in (1, -1):
+        l.fill(disc(T([(11.4, 2.1 * sg)])[0], .75 * s), ramp('#3a0a16'), .5, thr=.4)
+    return T([(10, 0)])[0]
+
+
+@icon('katon/hitsubame')
+def hitsubame():
+    ic = Icon(ink(SC, 11, (36, 34), 'slash', 40))
+    # 二股リボンの軌跡
+    for p, w, s in (([(4, 6), (12, 9), (22, 18), (33, 30)], 5, 1), ([(2, 22), (10, 20), (20, 24), (31, 32)], 4, 2)):
+        swoosh(ic, p[::-1], [w, w, 1], P.EMBER, s, .7, .5)
+    sm = Layer()
+    _swallow(sm, (49, 14), 34, .42, P.FIRE)
+    _swallow(sm, (15, 49), 52, .40, P.FIRE)
+    sm.outline('#3a0a16')
+    ic.glow(sm.hi, '#ff4a14', 6, .5)
+    ic.put(sm)
+    l = Layer()
+    _swallow(l, (39, 38), 42, 1.0)
+    ic.glow(l.hi, '#ff4a10', 12, .75)
+    l.outline('#3a0a16')
+    ic.put(l)
+    embers(ic, (36, 32), 34, 15, -135, 60, 8)
+    return ic
+
+
+@icon('katon/guren_ohdama')
+def guren_ohdama():
+    ic = Icon(ink(SC, 21, (42, 22), 'slash', 32, power=1.1))
+    c, R = (40, 24), 19.5
+    ic.glow(disc(c, R), '#ff3a0c', 20, .9)
+    l = Layer()
+    # 転がる向き(右上)の逆へ、炎が剥がれてなびく
+    t = []
+    for a, k, w in ((52, 9, 9), (80, 17, 11), (104, 27, 12), (126, 24, 9), (146, 36, 13), (170, 27, 10), (190, 33, 12), (212, 20, 10), (238, 14, 9)):
+        r = math.radians(a)
+        o = np.array([math.cos(r), math.sin(r)])
+        p0 = np.array(c) + o * R * .80
+        d = np.array([-.80, .60])
+        v = o * .5 + d * .7
+        v = v / np.linalg.norm(v)
+        q = np.array([-v[1], v[0]])
+        t.append(([tuple(p0), tuple(p0 + o * 4 + v * k * .25), tuple(p0 + o * 3 + v * k * .65 + q * 2), tuple(p0 + v * k - q * 2.4)], w))
+    flame(l, t, seed=3, gain=.80, line=.8, amp=1.8, cell=8, cool=.55)
+    b = warp(disc(c, R), 1.6, 6, 2)
+    hx, hy = c[0] - 3.5, c[1] - 3
+    rr = np.clip(np.sqrt((XX - c[0]) ** 2 + (YY - c[1]) ** 2) / R, 0, 1)
+    er = np.sqrt((XX - hx) ** 2 + (YY - hy) ** 2) / R
+    l.fill(b, P.FIRE, np.clip(1.06 - er * .78 - rr ** 5 * .12 + (noise(7, 5, 2) - .5) * .2, .2, .99), line=.6, ink='#8c1420')
+    # 表面を巻いて流れる炎の帯(明)と黒煙の筋(暗)を、芯のまわりへ三日月で置く
+    for rad, a0, a1, w, t in ((15.6, 40, 175, 5.6, .30), (16.4, 200, 300, 4.6, .42), (11.4, 285, 415, 5, .46), (12.4, 95, 200, 4, .72), (16, 318, 372, 4, .70),
+                              (8.4, 30, 140, 3.6, .58), (12, 215, 280, 3.2, .92), (17.4, 90, 140, 2.4, .62)):
+        p = arc((hx + (c[0] - hx) * rad / R, hy + (c[1] - hy) * rad / R), rad, a0, a1, 24)
+        r = Ribbon(p, lambda u, w=w: max(w * math.sin(min(max(u, .03), .97) * math.pi) ** .8, .4))
+        l.fill(warp(r.mask, 1.0, 5, int(rad)) * b, P.FIRE, np.clip(t - .10 * r.v, .1, .99))
+    for rad, a0, a1, w in ((17.2, 20, 88, 3.6), (13.6, 130, 190, 2.8), (17.6, 235, 275, 2.6), (9.6, 335, 392, 2.2)):
+        p = arc((hx + (c[0] - hx) * rad / R, hy + (c[1] - hy) * rad / R), rad, a0, a1, 24)
+        r = Ribbon(p, lambda u, w=w: max(w * math.sin(min(max(u, .03), .97) * math.pi), .3))
+        l.fill(warp(r.mask, 1.0, 5, int(rad)) * b, ramp('#3a0a18 #641020 #8c1a20'), .3 + .5 * (r.v < 0), thr=.45)
+    e = cut(b, shift(b, 1.3, 1.5))
+    l.fill(e, P.FIRE, .86)
+    l.outline('#30081a')
+    ic.put(l)
+    embers(ic, c, 36, 14, 145, 60, 3, rmin=.7)
+    # 大きさの物差し: 手前で吐く忍び
+    ic.dark(poly([(0, 61), (64, 60), (64, 64), (0, 64)]), .8)
+    n = Layer()
+    ninja(n, 'breath', (12.5, 47.5), .82, bias=.0, rmp=P.CLOTH)
+    n.rim('#ff9040', .35)
+    n.outline('#12060e')
+    ic.put(n)
+    return ic
+
+
+@icon('katon/kaijinbaku')
+def kaijinbaku():
+    ASH = ramp('#201620 #382a32 #564850 #7c6e6e #a69a92 #d2c8ba')
+    ic = Icon(ink(SC, 31, (32, 34), 'burst', power=.9, rmp='#0e090e #1a1118 #2c1a20 #45282a #633830 #86503a'))
+    # 灰の雲(左上に高く湧き、右へ流れる)
+    l = Layer()
+    smoke(l, [(50, 17, 9, -.05), (22, 13, 11), (36, 11, 9), (55, 29, 9, -.05), (9, 25, 9.5), (9, 41, 8.5, -.06), (54, 45, 9, -.1)], ASH, seed=4, ink='#1a1018')
+    ic.put(l)
+    # 雲の内側から裂けて噴く爆炎
+    ic.glow(disc((33, 35), 12), '#ff4a10', 22, .95)
+    f = Layer()
+    f.fill(warp(burst((33, 35), 13, 25, 9, 5, -8, .30, .5), 2.0, 7, 3), P.FIRE, np.clip(.14 + .86 * radial((33, 35), 25), 0, .99), line=.9, ink='#4a0c18')
+    f.fill(warp(burst((33, 35), 8, 16, 9, 8, 12, .25, .5), 1.4, 5, 5), P.FIRE, np.clip(.52 + .7 * radial((33, 35), 17), 0, .99))
+    f.fill(warp(disc((32.4, 34.4), 5.8), 1.2, 5, 6), P.FIRE, .99)
+    ic.put(f)
+    g = Layer()
+    smoke(g, [(24, 57, 8), (41, 58, 8.5), (12, 51, 8.6), (55, 55, 7), (17, 30, 5.4), (47, 20, 5.6)], ASH, seed=14, bias=-.04, ink='#1a1018')
+    # 炎に照らされる内側のふち
+    g.tint(both(disc((33, 35), 22), g.hi), '#ff5a18', .55, 'screen')
+    ic.put(g)
+    rng = np.random.default_rng(7)
+    ic.sparks([(33 + math.cos(a) * d, 35 + math.sin(a) * d, k) for a, d, k in zip(rng.uniform(0, 6.28, 22), rng.uniform(16, 30, 22), rng.choice([0, 1, 1, 2], 22))], '#fff0a0', '#ff4a18')
+    return ic
+
+
+@icon('katon/shakunetsu_ibuki')
+def shakunetsu_ibuki():
+    ic = Icon(ink(SC, 41, (44, 38), 'slash', 28))
+    m0 = (23.5, 29.5)
+    tg = []
+    rng = np.random.default_rng(3)
+    for i, a in enumerate(np.linspace(-13, 58, 9)):
+        L = 47 - abs(i - 4) * 2.2
+        r = math.radians(a)
+        d = np.array([math.cos(r), math.sin(r)])
+        q = np.array([-d[1], d[0]])
+        c = np.array(m0)
+        k = rng.uniform(-3, 3)
+        tg.append(([tuple(c), tuple(c + d * L * .35), tuple(c + d * L * .72 + q * k), tuple(c + d * L - q * k)], 14))
+    ic.glow(poly([(24, 29), (62, 14), (64, 62), (36, 62)]), '#ff4a10', 14, .85)
+    l = Layer()
+    r = Ribbon([m0, (31, 33.5), (42, 39.5), (57, 47)], [3, 16, 33, 40], cap=False)
+    turb = noise(11, 17, 3)
+    f = np.clip(1.12 - np.abs(r.v) ** 1.8 * .75 - r.u * .55 + (turb - .5) * (.25 + 1.2 * r.u), 0, 1) * r.mask * (r.u < .97)
+    flame(l, tg, seed=7, amp=2.2, cell=9, cool=.66, gain=.9, line=.9, cutoff=.08)
+    m = warp((f > .10).astype(np.float32), 2.2, 9, 7)
+    l.fill(m, P.FIRE, np.clip(.16 + f * .84, 0, .99))
+    for k, (p, w) in enumerate(tg[1::2]):
+        flame(l, [(p, 9)], seed=k, amp=1.8, cool=.62, gain=1.08)
+    # 根元の細い青白い炎
+    flame(l, [([m0, (30, 32.4), (37, 36), (45, 41)], 8.4), ([m0, (31, 30), (38, 31), (44, 32)], 5), ([m0, (28, 34.6), (33, 41), (36, 47)], 5)], P.BLUEFIRE, seed=9, amp=.8, cool=.5, gain=1.25)
+    ic.put(l)
+    # 先の黒煙
+    s = Layer()
+    smoke(s, [(60, 58, 5.5), (52, 61, 4.5)], seed=3, bias=-.12)
+    s.tint(disc((48, 48), 16), '#ff5a18', .5, 'screen')
+    ic.put(s)
+    embers(ic, (40, 38), 26, 12, 25, 50, 5)
+    # 覆面を下ろした忍びの横顔
+    h = Layer()
+    for p, w in (([(6, 15), (0, 12), (-8, 17)], 5), ([(6, 19), (0, 20), (-6, 27)], 4.4)):
+        R = Ribbon(p, [w, w * .9, 2])
+        h.fill(R.mask, P.NAVY, .6 - .3 * R.v, line=.7)
+    face = blob([(6, 14), (12, 7.6), (18, 7.4), (22.4, 12, 1), (23.2, 16), (25.8, 21.6, 1), (23.6, 23.4, 1), (24.6, 26, 1), (21.4, 29.2, 1), (23.4, 32.6), (21, 37.4), (14, 38.6), (8, 34), (4, 24)])
+    h.fill(face, P.SKIN, np.clip(inflate(face, 7, .7) * .7 + .16, 0, .99), line=.8)
+    hood = blob([(1, 26), (0, 14), (6, 6), (14, 3.4), (20.6, 6), (22.6, 12, 1), (15, 12.4), (13.4, 17), (12, 25), (15, 33), (20.6, 38, 1), (22, 45), (17, 52), (0, 56), (-2, 40)])
+    h.fill(hood, P.CLOTH, np.clip(inflate(hood, 8, .8) * .85, 0, .99), line=.8, grain=.07, gang=70)
+    for p in ([(4, 40), (12, 41), (20, 45)], [(2, 47), (10, 48), (19, 50)], [(3, 33), (9, 36), (15, 38)]):
+        h.fill(Ribbon(p, .9).mask, P.CLOTH, .1, inside=True, thr=.42)
+    bd = Ribbon([(1, 17), (9, 13.6), (22.8, 13.4)], 5.6, cap=False)
+    h.fill(bd.mask, P.NAVY, .55 - .25 * bd.v, line=.6)
+    pl = poly([(12, 11), (22.6, 10.6), (23.6, 16), (13, 16.6)])
+    h.fill(pl, P.IRON, np.clip(.45 + .5 * np.abs(np.sin((XX - YY * .5) * .33)), 0, .99), line=.5)
+    h.fill(poly([(17.6, 19.4), (22.6, 19.6), (22.4, 21.6), (18.4, 21.2)]), ramp('#ffffff'), .5, line=.4)
+    h.fill(disc((21, 20.4), 1), P.INK, .1, thr=.35)
+    h.fill(Ribbon([(16.4, 18.6), (20, 17.8), (23.4, 19)], 1.3).mask, P.INK, .2, thr=.42)
+    h.fill(blob([(19.6, 28), (24.2, 26.2), (25, 29.6), (22.6, 31.8), (20, 31)]), ramp('#3a0a18'), .5)
+    h.tint(half((18.5, 24), 98), '#ff8a30', .0)
+    h.tint(blob([(18, 24), (27, 20), (27, 40), (17, 40), (18, 32)]), '#ff9a40', .5, 'screen')
+    h.rim('#ffb070', .5)
+    h.outline(P.EDGE[SC])
+    ic.put(h)
+    ic.glow(disc((25, 29.5), 2.4), '#c8f0ff', 5, .9)
+    ic.add(disc((25.4, 29.6), 1.8), '#ffffff', 1)
+    return ic
+
+
+@icon('katon/enja_baku')
+def enja_baku():
+    ic = Icon(ink(SC, 51, (30, 30), 'ground'))
+    B = ramp('#ff8520 #ffc040 #ffe272 #fffbe2')
+    ic.glow(oval((32, 40), 22, 18), '#ff3a10', 14, .75)
+    bk = Layer()
+    for cy, rx, w in ((36, 14, 6.4), (47, 18, 7)):
+        scaled_body(bk, arc((28, cy), rx, 180, 360, 40, ry=4.6, rot=8), w, P.FIRE, bias=-.36, seed=1)
+    bk.outline('#30081a')
+    ic.put(bk)
+    # 締め上げられた敵(上半身は見せる)
+    n = Layer()
+    ninja(n, 'bound', (27, 43), 1.72, rmp=ramp('#0c0a16 #1a1a2c #2e2a46 #484262 #6c6488 #948ab0'), scarf=None, skin=False, eyes='#ffffff')
+    n.tint(half((27, 34), 0), '#ff6a20', .3, 'screen')
+    n.rim('#ff9a50', .6)
+    n.outline('#0c0610')
+    ic.put(n)
+    f = Layer()
+    scaled_body(f, arc((29, 54), 21, 0, 186, 40, ry=5.4, rot=6), 9.6, P.FIRE, bias=.02, line=.9, belly=B, side=-1, pitch=4.6)
+    scaled_body(f, arc((28, 43), 17.5, 40, 186, 40, ry=6.4, rot=8), 9, P.FIRE, bias=.02, line=.9, belly=B, side=-1, pitch=4.6)
+    scaled_body(f, [(33, 50), (42, 47.6), (50, 42), (54.5, 33), (53, 24), (48, 18)], [9, 9, 8.8, 8.4, 8, 7.6], P.FIRE, bias=.02, line=.9, belly=B, side=-1, pitch=4.6)
+    flame(f, [([(8, 52), (3, 46), (3, 39)], 5), ([(57, 38), (62, 32), (62, 24)], 5.4), ([(11, 41), (6, 36), (7, 29)], 4.6)], seed=2, gain=.85, line=.7)
+    snake_head(f, (45, 17), .86, 0, True, P.FIRE, eye_c=('#c8f4ff', '#ffffff'), open_=.8, bias=.06)
+    f.rim('#fff6c0', .5)
+    f.outline('#30081a')
+    ic.put(f)
+    embers(ic, (32, 34), 30, 12, -90, 80, 6, rmin=.6)
+    return ic
+
+
+@icon('katon/shiranui')
+def shiranui():
+    ic = Icon(ink(SC, 61, (18, 40), 'sky', 2, rmp='#0a0716 #140c24 #241234 #3c183a #5e2038 #86302e'))
+    # 暗い海の照り返し
+    sea = poly([(0, 49), (64, 40), (64, 64), (0, 64)])
+    ic.fill(sea, '#0c0a1c #16122c #2a1a3a #4a2238', .2 + .5 * streak(-6, 14, 1.2, 3))
+    spec = [(56.5, 40.5, 14, 4.2, 0), (47.6, 42.6, 21, 6, 1), (36, 45.6, 31, 8.6, 2), (19.5, 50.5, 44, 13.5, 3)]
+    for i, (x, y, h, w, s) in enumerate(spec):
+        k = w / 13.5
+        ic.fill(oval((x, y + 1.6 * k), w * .95, w * .30), P.EMBER, .55)
+        ic.fill(oval((x, y + 1.6 * k), w * .6, w * .17), P.FIRE, .85)
+        ic.glow(oval((x, y - h * .45), w * .4, h * .5), '#ff4a14', 10 * k + 3, .75)
+        l = Layer()
+        rng = np.random.default_rng(s + 5)
+        t = [([(x, y + 1), (x - w * .12, y - h * .35), (x + w * .14, y - h * .7), (x - w * .05, y - h)], w * 1.15)]
+        for sg in (-1, 1):
+            t.append(([(x + sg * w * .2, y + 1), (x + sg * w * .55, y - h * .25), (x + sg * w * .30, y - h * .52), (x + sg * w * .55, y - h * .74)], w * .6))
+            t.append(([(x + sg * w * .3, y + 1), (x + sg * w * .72, y - h * .13), (x + sg * w * .66, y - h * .34)], w * .44))
+        flame(l, t, seed=s + 2, amp=1.3 * k + .3, cell=6, line=.8, cool=.62, gain=1.2)
+        flame(l, [([(x - w * .3, y + 1.4 * k), (x - w * .34, y - h * .10), (x - w * .2, y - h * .2)], w * .34), ([(x + w * .3, y + 1.4 * k), (x + w * .36, y - h * .1), (x + w * .24, y - h * .2)], w * .34),
+                  ([(x, y + 1.8 * k), (x, y - h * .08), (x, y - h * .18)], w * .5)], P.BLUEFIRE, amp=.4, seed=3, cool=.5, gain=1.15)
+        ic.put(l)
+    embers(ic, (24, 26), 28, 16, -80, 90, 9, rmin=.2)
+    return ic
+
+
+@icon('katon/enryu_houkou')
+def enryu_houkou():
+    ic = Icon(ink(SC, 71, (40, 34), 'burst', power=1.2))
+    ic.glow(oval((34, 32), 26, 17, 10), '#ff3a0c', 18, .85)
+    l = Layer()
+    tail = [([(26, 28), (14, 22), (6, 25), (-3, 17)], 15), ([(26, 34), (14, 34), (5, 38), (-4, 34)], 16), ([(28, 40), (17, 46), (9, 46), (0, 53)], 14),
+            ([(24, 24), (15, 14), (8, 12), (2, 4)], 11), ([(30, 44), (22, 54), (14, 56), (8, 63)], 10)]
+    flame(l, tail, seed=5, amp=2, gain=.72, line=.9, cool=.6)
+    r = dragon_head(l, (36, 32), 1.18, 6, rmp=P.FIRE, horn=ramp('#4a0c18 #8c1420 #c92a1c #ff8520 #ffd060'), mane=P.FIRE, eye_c=('#c8f4ff', '#ffffff'), teeth=ramp('#ffd070 #fff0b0 #ffffff'))
+    l.rim('#fff2b0', .55)
+    l.outline('#30081a')
+    ic.put(l)
+    # 喉の奥の白熱
+    c = r['front']
+    ic.glow(disc((c[0] - 3, c[1] + 1), 5), '#ffb030', 12, .9)
+    m = Layer()
+    flame(m, fan((c[0] - 9, c[1] + .6), 12, 16, 4, 19, 8, 3), seed=3, amp=.9, cool=.4, gain=1.3)
+    ic.put(m)
+    embers(ic, (44, 38), 22, 12, 20, 70, 2)
+    return ic
+
+
+@icon('katon/suzaku')
+def suzaku():
+    # 翼を高く打ち上げて昇る神鳥。長い首と流れる五本の尾羽
+    ic = Icon(ink(SC, 81, (33, 24), 'burst', power=1.35))
+    ic.glow(oval((33, 24), 25, 17), '#ff4a10', 20, .85)
+    l = Layer()
+    PH = ramp('#5a0c1c #a01822 #d8321e #ff6a1a #ffa62a #ffd860 #fff6c0')
+    TIP = ramp('#7a1020 #b01c20 #d8321e #f0531a')
+    for p, b in (([(34, 38), (28, 46), (18, 48), (9, 43)], -.2), ([(34, 38), (41, 47), (50, 50), (58, 46)], -.2), ([(34, 38), (28, 50), (19, 55), (11, 54)], -.08),
+                 ([(34, 38), (38, 51), (47, 58), (54, 57)], -.08), ([(34, 38), (32, 50), (27, 58), (31, 66)], .06)):
+        r = Ribbon(p, [3, 4.2, 5.0, .5])
+        l.fill(r.mask, PH, np.clip(.66 - .22 * r.v - .1 * r.u + b, 0, .99), line=.8)
+        l.fill(Ribbon(p, .7).mask * (r.u < .7), PH, .96 + b, thr=.45)
+        c, _, _ = r.at(.80)
+        l.fill(disc(c, 2.0), ramp('#1c6ab8 #62c4ff #e0f8ff'), .5 + .4 * ((XX - c[0]) + (YY - c[1]) < 0), line=.5, ink='#5a0c1c')
+    for sg in (-1, 1):
+        wing(l, (33 + sg * 2.2, 29), -90 + sg * 30, 34 if sg < 0 else 31, PH, 6, 82, flip=sg < 0, w=8.4, curl=-.10, line=.8, bias=-.02 - (.05 if sg > 0 else 0), tipc=TIP)
+    bd = blob([(33, 21), (37, 25), (38, 32), (36, 38), (34, 42, 1), (30.6, 37), (29, 31), (30, 24)])
+    l.fill(bd, PH, np.clip(inflate(bd, 4.4, .4) * .55 + .36, 0, .99), line=.8)
+    for y in (29, 32.5, 36):
+        l.fill(Ribbon([(29.6, y), (33.4, y + 1.8), (37, y)], .8).mask, PH, .42, inside=True, thr=.42)
+    # S字の首・頭・冠
+    nk = Ribbon([(33.6, 27), (35.4, 20), (32, 14.6), (28.6, 10.6)], [7.6, 5.4, 4.4, 4.6])
+    l.fill(nk.mask, PH, np.clip(inflate(nk.mask, 2.6, .3) * .5 + .44, 0, .99), line=.8)
+    for x, y, bx in ((38, 1.6, 2), (41, 6, 2.4), (32.6, -.6, 1)):
+        l.fill(Ribbon([(29, 8), ((29 + x) / 2 + .4, 3.6 + (y - 2) * .3), (x, y)], [2.2, 2, .6]).mask, PH, .82, line=.7, thr=.42)
+    hd = blob([(24.6, 10), (26.4, 6.8), (30, 6.4), (32.2, 9.4), (31, 12.8), (27.4, 13.6)])
+    l.fill(hd, PH, np.clip(inflate(hd, 3, .3) * .5 + .46, 0, .99), line=.7)
+    l.fill(blob([(26, 8.4, 1), (22, 9), (18.6, 12.8, 1), (22.4, 12.2), (25.4, 13, 1)]), P.GOLDEN, .5 + .3 * (YY < 11), line=.7)
+    l.fill(oval((27.4, 9.6), 1.2, .9, -15), P.INK, .1, thr=.4)
+    l.rim('#fff6c0', .45)
+    l.outline('#30081a')
+    ic.put(l)
+    embers(ic, (33, 34), 30, 14, 90, 100, 4)
+    return ic
+
+
+@icon('katon/insei_otoshi')
+def insei_otoshi():
+    ic = Icon(ink(SC, 91, (22, 44), 'slash', -48, rmp='#170814 #2e0f20 #541a26 #86281f #b8421e #e07228'))
+    # 燃える雲
+    for x, y, r in ((6, 12, 6), (16, 9, 7), (56, 34, 6), (62, 28, 6)):
+        ic.fill(warp(oval((x, y), r * 1.7, r * .6), 1.2, 5, int(x)), '#5a1822 #8c2a24 #c04a24', .2 + .8 * grad((x, y + r), (x, y - r)))
+    # 小さな星
+    for x, y, r, L in ((12, 25, 2.2, 15), (54, 47, 2.4, 17), (30, 8.6, 1.7, 10)):
+        l = Layer()
+        flame(l, [([(x, y), (x + L * .5, y - L * .55), (x + L, y - L * 1.05)], r * 2.6)], seed=int(x), amp=.4, gain=1.1, cool=.5)
+        l.fill(disc((x, y), r), P.EARTH, inflate(disc((x, y), r), r, .3) * .7, line=.6)
+        l.outline('#3a0c18', .8)
+        ic.put(l)
+    c = (24, 38)
+    ic.glow(disc(c, 13), '#ff5a14', 20, .95)
+    l = Layer()
+    bk = Layer()
+    smoke(bk, [(61, 4, 7), (52, 6, 6.6), (60, 15, 6), (46, 9, 5.4), (56, 24, 4.6)], seed=6, bias=-.12)
+    bk.tint(disc((40, 20), 20), '#ff5a18', .5, 'screen')
+    ic.put(bk)
+    t = [([(20, 40), (38, 22), (50, 12), (62, -2)], 26), ([(16, 32), (24, 18), (36, 9), (42, 1)], 12), ([(30, 46), (44, 38), (54, 27), (63, 20)], 12),
+         ([(13, 38), (13, 26), (20, 16), (24, 11)], 7), ([(26, 50), (38, 50), (48, 42), (54, 38)], 7)]
+    flame(l, t, seed=11, amp=1.8, gain=1.02, line=.9, cool=.66)
+    m = warp(disc(c, 12.4), 1.8, 7, 5)
+    RK = ramp('#1c0c16 #341420 #542426 #7a3628 #a85a30 #dc9048')
+    rock(l, m, RK, 12, 8, glow=P.LAVA, spread=-.30, ink='#4a0c18', crack=.7, bias=.13)
+    for x, y, r in ((22, 32.6, 2.6), (30, 40, 2.0)):
+        l.fill(oval((x, y), r, r * .8, -20), RK, .24)
+        l.fill(cut(oval((x, y), r, r * .8, -20), oval((x + .8, y - .9), r, r * .8, -20)), RK, .9, thr=.4)
+    # 進む側の白熱
+    e = cut(m, shift(m, 2.6, -2.6))
+    l.fill(e, P.FIRE, .92)
+    e = cut(m, shift(m, 1.2, -1.2))
+    l.fill(e, P.FIRE, .99)
+    l.outline('#30081a')
+    ic.put(l)
+    # 地平の山影
+    ic.fill(blob([(0, 57, 1), (8, 53), (15, 56), (24, 58), (34, 55), (44, 57), (54, 53), (64, 57, 1), (64, 66, 1), (0, 66, 1)]), '#12060e #1e0a14', .4)
+    ic.glow(oval((13, 55), 9, 2.4), '#ff8a30', 6, .8)
+    embers(ic, c, 26, 14, 135, 120, 4, rmin=.6)
+    return ic

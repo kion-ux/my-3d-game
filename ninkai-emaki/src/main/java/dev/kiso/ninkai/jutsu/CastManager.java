@@ -44,7 +44,7 @@ public final class CastManager {
     /** 最大まで溜めたまま構えていられる時間 */
     private static final int CHARGE_HOLD = 200;
     /** 印の途中でボタンを離していても、持続の術は最低これだけ出る */
-    private static final int MIN_CHANNEL = 8;
+    public static final int MIN_CHANNEL = 8;
     /** 手動結印で次の印を待つ上限 */
     private static final int MANUAL_TIMEOUT = 200;
     static final int MAX_MANUAL_SIGNS = 12;
@@ -378,7 +378,7 @@ public final class CastManager {
         }
         s.budget = Math.min(PACKET_BURST, s.budget + PACKET_REFILL);
         if (s.idle() && !st.active()) return;
-        if (!who.isAlive()) {
+        if (!who.isAlive() || who.isSpectator()) {
             cleanup(who, true);
             return;
         }

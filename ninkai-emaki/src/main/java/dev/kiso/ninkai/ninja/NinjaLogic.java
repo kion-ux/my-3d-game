@@ -354,19 +354,29 @@ public final class NinjaLogic {
         if ((d.chakra < d.maxChakra() || d.stamina < d.maxStamina()) && (p.tickCount + p.getId()) % 20 == 0) d.dirty |= NinjaData.DIRTY_VITALS;
     }
 
+    /** 待たずにいま送る。クライアントの本人が作り直された直後（ログイン・復活・次元移動）用。地形の生成でtickが長引いてもHUDが空にならない */
+    public static void syncNow(ServerPlayer p) {
+        NinjaData.of(p).dirty |= NinjaData.DIRTY_ALL;
+        flush(p);
+        STATUS_DIRTY.remove(p);
+        CoreNet.toTrackingAndSelf(p, StatusPayload.of(p));
+    }
+
+    private static void flush(ServerPlayer p) {
+        NinjaData d = NinjaData.of(p);
+        if (d.dirty == 0) return;
+        if ((d.dirty & NinjaData.DIRTY_ALL) != 0) {
+            CoreNet.toPlayer(p, new NinjaSyncPayload(d, d.chakraDelay, d.staminaDelay));
+        } else {
+            if ((d.dirty & NinjaData.DIRTY_VITALS) != 0) CoreNet.toPlayer(p, new VitalsPayload(d.chakra, d.stamina, d.chakraDelay, d.staminaDelay));
+            if ((d.dirty & NinjaData.DIRTY_PROGRESS) != 0) CoreNet.toPlayer(p, new ProgressPayload(d.level, d.exp, d.points, d.mon));
+        }
+        d.dirty = 0;
+    }
+
     /** サーバーtickの終わりにまとめて送る */
     public static void flush(List<ServerPlayer> players) {
-        for (ServerPlayer p : players) {
-            NinjaData d = NinjaData.of(p);
-            if (d.dirty == 0) continue;
-            if ((d.dirty & NinjaData.DIRTY_ALL) != 0) {
-                CoreNet.toPlayer(p, new NinjaSyncPayload(d, d.chakraDelay, d.staminaDelay));
-            } else {
-                if ((d.dirty & NinjaData.DIRTY_VITALS) != 0) CoreNet.toPlayer(p, new VitalsPayload(d.chakra, d.stamina, d.chakraDelay, d.staminaDelay));
-                if ((d.dirty & NinjaData.DIRTY_PROGRESS) != 0) CoreNet.toPlayer(p, new ProgressPayload(d.level, d.exp, d.points, d.mon));
-            }
-            d.dirty = 0;
-        }
+        players.forEach(NinjaLogic::flush);
         if (STATUS_DIRTY.isEmpty()) return;
         List<Entity> changed = List.copyOf(STATUS_DIRTY);
         STATUS_DIRTY.clear();

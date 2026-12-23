@@ -102,8 +102,7 @@ final class CoreEvents {
     private static void refresh(Player player) {
         if (!(player instanceof ServerPlayer p)) return;
         NinjaLogic.applyHealth(p);
-        NinjaLogic.sync(p);
-        NinjaLogic.syncStatus(p);
+        NinjaLogic.syncNow(p);
         CastManager.broadcast(p);
     }
 

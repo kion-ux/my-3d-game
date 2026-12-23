@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.core;
 
 import dev.kiso.ninkai.jutsu.CastFail;
 import dev.kiso.ninkai.jutsu.CastRules;
+import dev.kiso.ninkai.jutsu.CastManager;
 import dev.kiso.ninkai.jutsu.CastState;
 import dev.kiso.ninkai.jutsu.CastType;
 import dev.kiso.ninkai.jutsu.HandSign;
@@ -47,6 +48,8 @@ public final class CastControl {
     private static int serial;
     /** 発動キーを押しているか（最後の press 以降に release が来ていない） */
     private static boolean held;
+    /** 持続の術でキーを離した。最短の長さに達したら、サーバーの返事を待たずに体を戻す */
+    private static boolean letGo;
     /** 予測で始めて、まだサーバーの返事が無い */
     private static boolean predicted;
     private static int predictedTicks;
@@ -117,6 +120,7 @@ public final class CastControl {
         st.ticks = 0;
         predicted = true;
         predictedTicks = 0;
+        letGo = false;
         PacketDistributor.sendToServer(new CastStartPayload(jutsu, serial));
         if (j.signs().isEmpty()) endSigns(st);
         watch(p, st, false);
@@ -138,7 +142,16 @@ public final class CastControl {
             st.phase = CastState.Phase.RELEASE;
             st.ticks = 0;
         }
+        letGo = st.jutsu != null && st.jutsu.castType() == CastType.CHANNEL;
+        endLetGo(st);
         watch(p, st, false);
+    }
+
+    private static void endLetGo(CastState st) {
+        if (!st.busy()) letGo = false;
+        if (!letGo || st.phase != CastState.Phase.CHANNEL || st.ticks < CastManager.MIN_CHANNEL) return;
+        st.clear();
+        letGo = false;
     }
 
     /** 詠唱・持続・術装モードの中断 */
@@ -301,6 +314,7 @@ public final class CastControl {
             predicted = false;
         }
         if (st.phase == CastState.Phase.SIGNS && st.jutsu != null && !st.manual && st.ticks >= st.signTicksTotal()) endSigns(st);
+        endLetGo(st);
         watch(p, st, false);
 
         if (queued != null) {
@@ -330,6 +344,7 @@ public final class CastControl {
 
     static void reset() {
         held = false;
+        letGo = false;
         predicted = false;
         queued = null;
         pendingSlot = -1;

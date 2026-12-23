@@ -468,7 +468,7 @@ public final class HumanAnimator {
         float s = signs.weight;
         if (s > 0F) {
             // 印を結んだまま保つ構え(sign)では、手を画面の下へ降ろして前を見せる
-            float low = cast == null || cast.clip.keepSign <= 0F ? 0F : SignLayer.smooth(Mth.clamp((float) (now - cast.start) / 4F, 0F, 1F)) * 3.4F;
+            float low = cast == null || cast.clip.keepSign <= 0F ? 0F : SignLayer.smooth(Mth.clamp((float) (now - cast.start) / 4F, 0F, 1F)) * 6.4F;
             for (int h = 0; h < 2; h++) {
                 out.pos[h].lerp(signs.wrist(h, body.slim, v).add(FP_ANCHOR).sub(0F, low, 0F), s);
                 out.rot[h].slerp(signs.rot[h], s);

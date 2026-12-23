@@ -45,6 +45,7 @@
 ## 付録: 構えの一覧（master の `pose` は全部そろっている）
 
 数字はクリップの tick。**決め** = 手が最後の形に着く時で、弾・範囲はその 0.5 tick 前〜同時に出すと手と術がつながる。`○` は `<名前>_hold`（溜め・持続の輪）あり。輪の姿勢 = 放つクリップの出だしなので、いつ離しても跳ばない。
+溜め(CHARGE)は放つと `<pose>` が自動で流れる。**持続(CHANNEL)は終わっても流れない**ので、締めの動きが要る術（tai_senkai・tai_hyakuretsu・cast_dive など）は `channelEnd` で `NkAnim.play(ctx.caster, "tai_senkai")` を呼ぶ。
 輪の一人称の腕は画面の下1/4か端に退いている（`clips_cast.py` の `LOW`）。確かめる時は `python3 tools/dev/pose_preview.py 出力.png 名前:tick,tick`（実機と同じ見た目を数秒で描く。`--strip` で動き、`--slim` で細腕）。
 
 | pose | 気分 | 長さ | 決め | 輪 | 主の手 | 術が現れる所 |

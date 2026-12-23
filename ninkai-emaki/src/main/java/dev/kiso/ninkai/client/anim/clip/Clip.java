@@ -39,6 +39,8 @@ public final class Clip {
     public final float fadeOut;
     public final Loop loop;
     public final Mask mask;
+    /** 直前に結んだ印を、このtickまで両腕に残す（0=すぐ解く） */
+    public final float keepSign;
     public final Map<String, Bone> bones = new LinkedHashMap<>();
     @Nullable public final Hand handRight;
     @Nullable public final Hand handLeft;
@@ -53,6 +55,7 @@ public final class Clip {
         JsonArray fade = o.has("fade") ? o.getAsJsonArray("fade") : null;
         this.fadeIn = fade == null ? 2F : fade.get(0).getAsFloat();
         this.fadeOut = fade == null ? 4F : fade.get(1).getAsFloat();
+        this.keepSign = GsonHelper.getAsFloat(o, "sign", 0F);
         boolean looping = loop == Loop.LOOP;
         if (o.has("bones")) {
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("bones").entrySet()) {

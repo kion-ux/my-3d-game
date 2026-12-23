@@ -25,5 +25,5 @@
   "l": {"pos":[[0,-6.0,-5.2,-12.5,"smooth"],[4,-2.4,-3.8,-12.5,"out_cubic"],[8.6,-9.6,-7.0,-8.5,"out_expo"],[20,-9.0,-13.0,-7.0,"inout_sine"]],"rot":[[0,131.86,3.54,-31.18,"smooth"],[4,139.13,-0.94,-49.2,"out_cubic"],[8.6,140.3,4.54,-45.11,"out_expo"],[20,141.65,4.16,-26.48,"inout_sine"]]},
   "cam": {"rot":[[0,0,0,0],[4.6,0.6,2.8,1,"out_quad"],[8.6,-1.2,-2.6,-1.6,"out_expo"],[20,0,0,0,"inout_sine"]]}
  },
- "events": [[0,"sound:taijutsu.whoosh"],[6.4,"sound:taijutsu.whoosh_heavy"],[8.6,"release"],[8.6,"shake:0.3"],[8.8,"fx:core/step_dust"]]
+ "events": [[0,"sound:taijutsu.whoosh_light"],[6.4,"sound:taijutsu.whoosh_heavy"],[8.6,"release"],[8.6,"shake:0.3"],[8.8,"fx:core/step_dust"]]
 }

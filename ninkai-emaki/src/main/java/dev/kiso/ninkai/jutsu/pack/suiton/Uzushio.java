@@ -127,11 +127,11 @@ public final class Uzushio extends Jutsu {
         return x * x + z * z < RADIUS * RADIUS && y > -DEPTH - 2.5 && y < 2.6;
     }
 
-    /** 渦に乗せる: 胸まで沈めて回し、内ほど速く、中心へ寄せる */
+    /** 渦に乗せる: 腰まで沈めて回し、内ほど速く、中心へ寄せる */
     private static void drag(Entity t, Vec3 c, float open, float gulp, double hold) {
         double x = t.getX() - c.x, z = t.getZ() - c.z, r = Math.max(0.25, Math.sqrt(x * x + z * z)), q = r / RADIUS;
         double spin = (0.26 + 0.34 * (1 - q)) * Math.min(1, r / 0.9) * open, in = r < 1.05 - 0.5 * gulp ? 0 : (0.050 + 0.045 * (1 - q) + 0.10 * gulp) * open;
-        double y = c.y + surface((float) q, open, gulp) - Math.min(1.15, t.getBbHeight() * 0.55), dy = Mth.clamp((y - t.getY()) * 0.32, -0.40, 0.34);
+        double y = c.y + surface((float) q, open, gulp) - Math.min(0.75, t.getBbHeight() * 0.38), dy = Mth.clamp((y - t.getY()) * 0.32, -0.40, 0.34);
         Vec3 want = new Vec3(-z / r * spin - x / r * in, dy, x / r * spin - z / r * in);
         if (hold < 1) want = t.getDeltaMovement().lerp(new Vec3(want.x, t.getDeltaMovement().y, want.z), hold);
         t.setDeltaMovement(want);

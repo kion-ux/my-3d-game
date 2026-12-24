@@ -38,7 +38,10 @@ public final class HudClient {
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(EventPriority.HIGH, RenderGuiLayerEvent.Pre.class, HudClient::hideOthers);
         bus.addListener(EventPriority.HIGH, CustomizeGuiOverlayEvent.BossEventProgress.class, BossPart::bar);
-        bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> BossPart.clear());
+        bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            BossPart.clear();
+            MidarePart.clear();
+        });
     }
 
     private static void layers(RegisterGuiLayersEvent e) {
@@ -46,6 +49,8 @@ public final class HudClient {
         e.registerAbove(VanillaGuiLayers.CROSSHAIR, NkId.of("hud_center"), layer(CenterPart::render));
         e.registerAbove(VanillaGuiLayers.AIR_LEVEL, NkId.of("hud_status"), layer(StatusPart::effects));
         e.registerAbove(VanillaGuiLayers.AIR_LEVEL, NkId.of("hud_gauge"), layer(GaugePart::render));
+        e.registerAbove(NkId.of("hud_gauge"), NkId.of("hud_midare"), layer(MidarePart::own));
+        e.registerAbove(NkId.of("hud_nameplate"), NkId.of("hud_midare_foes"), layer(MidarePart::foes));
         e.registerBelow(VanillaGuiLayers.EFFECTS, NkId.of("hud_header"), layer(g -> {
             HeaderPart.render(g);
             StatusPart.toggles(g);

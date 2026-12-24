@@ -1,0 +1,13 @@
+{
+  "item.ninkai.uchikomi_mokujin": "Training Post",
+  "item.ninkai.uchikomi_mokujin.tip": "A sparring partner to set down. Strike it in ninja mode and it strikes back",
+  "entity.ninkai.uchikomi_mokujin": "Training Post",
+  "entity.ninkai.uchikomi_mokujin.yasashii": "Gentle",
+  "entity.ninkai.uchikomi_mokujin.futsuu": "Steady",
+  "entity.ninkai.uchikomi_mokujin.kibishii": "Harsh",
+  "message.ninkai.mokujin.grade": "Practice tag: %s",
+  "gui.ninkai.hud.kimete": "Finish",
+  "ninkai.configuration.clash": "Blade clashes",
+  "ninkai.configuration.vanillaExchange": "Vanilla foes trade blows too",
+  "ninkai.configuration.foesDeflect": "Foes deflect your blows"
+}

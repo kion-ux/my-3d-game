@@ -81,7 +81,7 @@ public final class FirstPerson {
         live = true;
         int h = (e.getHand() == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT) ? 0 : 1;
         SHOWN[h] = false;
-        if (!e.getItemStack().isEmpty() && FRAME.busy[h] < BUSY) return;
+        if (!e.getItemStack().isEmpty() && FRAME.busy[h] < BUSY && !dev.kiso.ninkai.client.combat.melee.Bosom.hides(p, e.getItemStack())) return;
         e.setCanceled(true);
         if (FRAME.hidden > 0.98F || p.isInvisible()) return;
         SHOWN[h] = true;

@@ -98,18 +98,19 @@ def blocked():
 
 
 def wire():
-    """鉤の掛かる所: 欠けた筆の輪に、下向きの鉤の一払い。左=地形（生成り） 右=生き物（朱）"""
+    """鉤の掛かる所: 左右から挟む二つの爪の払いと、真ん中の一点。左=地形（生成り） 右=生き物（朱）"""
     n = 36
     sheet = Image.new("RGBA", (n * 2, n))
     for k in range(2):
         a = canvas(n)
-        pts = [(18 + 11.5 * math.cos(math.radians(d)), 18 + 11.5 * math.sin(math.radians(d))) for d in np.linspace(-62, 214, 40)]
-        stroke(a, pts, 3.6, 0.8, 0.8, 11 + k)
+        for m in (-1, 1):
+            pts = [(18 + m * 10.5 * math.cos(math.radians(d)), 18 + 11.5 * math.sin(math.radians(d))) for d in np.linspace(-58, 50, 26)]
+            stroke(a, pts, 4.6, 0.7, 0.9, 11 + k * 3 + m)
         if k == 0:
-            stroke(a, [(18, 9), (18, 14), (18.4, 19), (20, 22), (22.6, 21), (23, 18.6)], 2.8, 0.9)
+            stroke(a, [(17.2, 15.4), (18, 18), (18.6, 20.4)], 4.4, 0.8)
         else:
-            stroke(a, [(18, 11.5), (18, 24.5)], 3.0, 0.9)
-            stroke(a, [(12.6, 16.6), (18, 18), (23.4, 16.6)], 2.6, 1.0)
+            stroke(a, [(18, 11.5), (18, 24.5)], 3.2, 0.9)
+            stroke(a, [(12.8, 16.6), (18, 18), (23.2, 16.6)], 2.8, 1.0)
         im = finish(a, n, 0.9)
         if k:
             px = np.asarray(im, float).copy()

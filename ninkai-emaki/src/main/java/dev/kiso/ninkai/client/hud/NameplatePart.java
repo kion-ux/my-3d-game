@@ -57,6 +57,19 @@ final class NameplatePart {
         return false;
     }
 
+    /** この相手の名札が出ているか。乱れの目盛りが下に付く */
+    static boolean shows(LivingEntity e) {
+        return e == target && show > 0.3F && placed;
+    }
+
+    static float x() {
+        return x;
+    }
+
+    static float y() {
+        return y;
+    }
+
     private static float ratio(LivingEntity t) {
         return Motion.clamp(t.getHealth() / Math.max(1F, t.getMaxHealth()));
     }

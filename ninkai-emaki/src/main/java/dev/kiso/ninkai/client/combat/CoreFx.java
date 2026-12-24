@@ -22,6 +22,7 @@ final class CoreFx {
     static void fill() {
         MeleeTrails.common(MeleeArcs::play);
         FxRegistry.register("core/melee_swing", MeleeTrails::play);
+        dev.kiso.ninkai.client.combat.melee.Kiken.register();
         add("core/melee_charge", c -> {});
         add("core/hit_light", c -> burst(c, ParticleTypes.CRIT, 7, 0.28));
         add("core/hit_heavy", c -> {

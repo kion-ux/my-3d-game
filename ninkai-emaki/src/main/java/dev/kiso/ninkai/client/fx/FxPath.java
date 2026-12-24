@@ -49,6 +49,11 @@ public final class FxPath {
         return new Vec3(x[i], y[i], z[i]);
     }
 
+    /** 点の太さ */
+    public float w(int i) {
+        return w[i];
+    }
+
     /** 0..1 の位置 */
     public Vec3 at(float t) {
         float f = Math.max(0, Math.min(1, t)) * (n - 1);

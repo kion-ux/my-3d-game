@@ -58,7 +58,7 @@ final class WireMark {
         float[] s = Reticle.project(p, g);
         if (s == null || s[2] < 0.5F || s[0] < 6 || s[1] < 6 || s[0] > g.guiWidth() - 6 || s[1] > g.guiHeight() - 6) return;
         double d = p.distanceTo(mc.gameRenderer.getMainCamera().getPosition());
-        float k = (float) Mth.clamp(1.15 - d * 0.012, 0.62, 1.05) * (1.35F - 0.35F * a) * (1F + 0.35F * Mth.lerp(partial, popO, pop));
+        float k = (float) Mth.clamp(1.3 - d * 0.012, 0.8, 1.2) * (1.35F - 0.35F * a) * (1F + 0.35F * Mth.lerp(partial, popO, pop));
         g.pose().pushPose();
         g.pose().translate(s[0], s[1], 0F);
         g.pose().scale(k, k, 1F);

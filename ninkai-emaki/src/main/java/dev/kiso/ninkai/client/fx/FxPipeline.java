@@ -192,7 +192,7 @@ final class FxPipeline {
         // 足し込みすぎて白飛びしない「スクリーン」合成
         GlStateManager._blendFuncSeparate(1, GL11C.GL_ONE_MINUS_SRC_COLOR, 0, 1);
         bind(0, mipTex[0]);
-        up.set("Texel", 1F / mipW[0], 1F / mipH[0]).set("Gain", 0.34F);
+        up.set("Texel", 1F / mipW[0], 1F / mipH[0]).set("Gain", 0.34F * dev.kiso.ninkai.client.fx.stage.Stage.bloomGain());
         GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
         draws += BLOOM_LEVELS * 2;
     }
@@ -397,8 +397,9 @@ final class FxPipeline {
     void captureFog() {
         float[] c = RenderSystem.getShaderFogColor();
         System.arraycopy(c, 0, fogColor, 0, 4);
-        fogStart = RenderSystem.getShaderFogStart();
-        fogEnd = RenderSystem.getShaderFogEnd();
+        float far = dev.kiso.ninkai.client.fx.stage.Stage.fogStretch(); // 奥義の大物は遠くても霧に沈めない
+        fogStart = RenderSystem.getShaderFogStart() * far;
+        fogEnd = RenderSystem.getShaderFogEnd() * far;
     }
 
     void noFog() {

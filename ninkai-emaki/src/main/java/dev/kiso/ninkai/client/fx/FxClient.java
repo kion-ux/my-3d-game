@@ -39,6 +39,7 @@ public final class FxClient {
             protected void apply(FxTextures.Prepared data, ResourceManager rm, ProfilerFiller p) {
                 FxTextures.upload(data);
                 FxPipeline.INSTANCE.reload(rm);
+                dev.kiso.ninkai.client.fx.stage.StageGl.reload(rm);
             }
         }));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> FxEngine.tick());
@@ -52,6 +53,7 @@ public final class FxClient {
             e.setPitch(e.getPitch() + FxEngine.SCREEN.shakeAngle(1, p));
             e.setRoll(e.getRoll() + FxEngine.SCREEN.shakeAngle(2, p) * 0.7F);
         });
+        dev.kiso.ninkai.client.fx.stage.Stage.init();
         CoreFx.register();
         CastHooks.init();
         CastSounds.init();

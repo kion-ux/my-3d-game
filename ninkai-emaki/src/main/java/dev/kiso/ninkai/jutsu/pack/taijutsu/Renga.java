@@ -78,7 +78,7 @@ public final class Renga extends Jutsu {
         boolean landed = false;
         for (LivingEntity t : near) {
             Hit h = Hit.of(ctx).share(SHARE[n] * (t == main ? 1 : 0.6F)).from(ctx.caster.position()).dir(r.dir).silent();
-            if (palm) h.knockback(2.1).launch(0.36).hitstop(5).guardBreak(1.8F);
+            if (palm) h.knockback(1.3).launch(0.36).hitstop(5).guardBreak(1.8F);
             else if (kick) h.knockback(0.20).launch(0.10).hitstop(3).hitstun(10).guardBreak(1.3F);
             else h.knockback(0.22).hitstop(1).hitstun(8);
             if (!h.apply(t).landed()) continue;

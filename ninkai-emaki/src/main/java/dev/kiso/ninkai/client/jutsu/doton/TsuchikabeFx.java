@@ -27,6 +27,8 @@ final class TsuchikabeFx {
     /** 鬼の眼の底で燃える黄土の火 */
     private static final FxRamp EYE = FxRamp.stops(0F, 0x2A0E02, 0.35F, 0xA8480A, 0.65F, 0xF2A02A, 0.88F, 0xFFE08A, 1F, 0xFFF8DC);
     private static final float FACE = 1.06F;
+    /** 鬼瓦のうち素焼きの肌を見せる部品（眉・瞼・頬・鼻・唇）。角・牙・宝珠・地板は灰の釉薬のまま */
+    private static final int BARE = 0x5dcb8;
 
     private TsuchikabeFx() {}
 
@@ -44,6 +46,8 @@ final class TsuchikabeFx {
         Vec3 f = c.dir.normalize(), side = new Vec3(-f.z, 0, f.x);
         BlockState stone = IwayariFx.stone(c, c.pos);
         FxStyle skin = RockMesh.skin(stone, c.pos), soil = RockMesh.skin(RockMesh.soil(c, c.pos), c.pos);
+        // 石の肌の時だけ、焼き締めた土の赤茶をのせる（氷や砂岩はその色のまま）
+        FxStyle bare = stone.is(net.minecraft.world.level.block.Blocks.STONE) ? skin.copy().tint(0xFFC49C) : skin;
         FxRamp dust = c.dustRamp(c.pos), chip = FxRamp.from(stone.getMapColor(c.level, BlockPos.containing(c.pos)).col);
         FxGround g = c.ground(7);
         int seed = c.raw.seed(), start = Tsuchikabe.DELAY + Tsuchikabe.RISE + 6;
@@ -76,7 +80,7 @@ final class TsuchikabeFx {
                 Vec3 n = k == 0 ? f : f.scale(-1);
                 float gone = fell[2 * N + 1 + k];
                 d.at(c.pos.add(n.scale(0.50)).add(side.scale(tremble)).add(0, H * (up - 1) + 0.02, 0)).face(n).litFrom(c.pos.add(n.scale(1.6)).add(0, 1.2, 0)).scale(FACE);
-                if (gone < 0) oni.draw(d, skin);
+                if (gone < 0) oni.draw(d, skin, bare, BARE);
                 else oni.shatter(d, skin, age - gone, 40, new Vec3(0, 0.02, 0.09), 0.09F, new Vec3(0, -1, 0), seed + k * 50);
             }
             // 両端の石柱と、裾の石積み
@@ -178,17 +182,23 @@ final class TsuchikabeFx {
     /** 鬼の口から土煙の息が吹き出し、地面を這って広がる */
     private static void roar(FxContext c, Vec3 f, FxRamp dust) {
         Vec3 mouth = c.pos.add(f.scale(1.35)).add(0, 0.62, 0);
-        FxStyle breath = FxStyle.tile("smoke", "noise").uvA(3, 1).uvB(2, 1).scrollA(0.01F, -0.06F).ramp(dust).matte().calm(0.35F).edge(0, 0.42F).edgeSoft(0.25F).soft(0.4F);
+        // 声の輪: 口から順に押し出される、ちぎれた細い土の輪
+        FxStyle breath = FxStyle.tile("smoke", "noise").uvA(5, 1).uvB(3, 1).scrollA(0.03F, 0).ramp(dust).matte().calm(0.55F).edge(0, 0.46F).edgeSoft(0.25F).soft(0.4F);
         for (int i = 0; i < 3; i++) {
-            float late = i * 2.2F, wide = 1 + 0.35F * i;
-            c.draw(16, (d, t, age) -> {
+            float late = i * 1.8F, wide = 1 + 0.25F * i;
+            c.draw(13, (d, t, age) -> {
                 float a = age - late;
                 if (a <= 0) return;
-                float k = CoreCurve.out(a / 11F), r = (0.45F + 1.5F * k) * wide;
-                d.at(mouth.add(f.scale(0.2 + 2.3 * k)).add(0, 0.35 * k, 0)).standOn(f).scale(1.35F, 1, 1).wave(breath.erode(0.05F + 0.95F * CoreCurve.clamp(a / 13F)).alpha(0.8F), r, r * 0.55F, 0.35F + 0.4F * k);
+                float k = CoreCurve.out(a / 9F), r = (0.35F + 0.95F * k) * wide;
+                d.at(mouth.add(f.scale(0.15 + 2.6 * k)).add(0, 0.40 * k, 0)).standOn(f).rotY(i * 70).ring(breath.erode(0.15F + 0.85F * CoreCurve.smooth(a / 9.5F)).alpha(0.85F), r * 0.76F, r);
             });
         }
-        c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(mouth).sphere(0.25F).dir(f, 24).speed(0.26F, 0.62F).drag(0.86F).life(18, 32).size(0.40F, 1.0F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.35F)).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).rotation(-40, 40).burst(11);
+        // 息の本流は地面を這って、前へ三筋に分かれて転がっていく
+        for (int i = -1; i <= 1; i++) {
+            Vec3 way = f.yRot(i * 0.42F);
+            c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(c.pos.add(f.scale(1.5)).add(0, 0.35, 0)).sphere(0.25F).dir(way, 9).speed(0.22F, 0.66F).drag(0.88F).life(20, 36).size(0.35F, 0.85F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.35F)).erode(Curve.of(0, 0, 0.45F, 0.15F, 1, 1)).rotation(-40, 40).burst(5);
+        }
+        c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(mouth).sphere(0.25F).dir(f, 24).speed(0.26F, 0.62F).drag(0.86F).life(18, 32).size(0.40F, 1.0F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.35F)).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).rotation(-40, 40).burst(6);
         c.emit("rock_pebble").ramp(dust).matte().at(mouth).sphere(0.2F).dir(f, 20).speed(0.4F, 0.8F).gravity(0.035F).drag(0.96F).bounce(0.4F).life(16, 28).size(0.03F, 0.06F).playSpeed().randomStart().burst(10);
         c.draw(9, (d, t, age) -> d.warpRing(mouth.add(f.scale(0.6 + 1.6 * t)), 3.0F, t, 0.22F, 0.8F * (1 - t)));
         FxScreen.shake(0.25F, 8, c.pos, 12);

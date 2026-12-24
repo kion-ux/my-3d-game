@@ -85,6 +85,11 @@ final class RockMesh {
         d.mesh(s, parts[part]);
     }
 
+    /** 部品ごとに素材を塗り分ける。bits の立っている部品だけ other で描く */
+    void draw(FxDraw d, FxStyle s, FxStyle other, int bits) {
+        for (int i = 0; i < parts.length; i++) d.mesh((bits >> i & 1) != 0 ? other : s, parts[i]);
+    }
+
     /**
      * 部品ごとに砕けて飛ぶ。d は模型の原点・向き・大きさまで決めた状態で渡す。
      * @param age 砕けてからの tick @param push 模型の座標での勢い（ブロック/tick） @param burst 中心から外への勢い @param floor 地面の高さ（模型の座標の up 方向ではなくワールドの重力で落とすため、down は模型の座標で表した真下）

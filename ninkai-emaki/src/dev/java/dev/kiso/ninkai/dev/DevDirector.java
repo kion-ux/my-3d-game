@@ -126,6 +126,12 @@ final class DevDirector {
                 return;
             }
         }
+        if (opts.get("type").equals("server")) {
+            phase = Phase.LOADING;
+            bootTicks = 0;
+            joinServer(mc);
+            return;
+        }
         boolean flat = opts.get("type").equals("flat");
         long seed = Long.parseLong(opts.getOrDefault("seed", "20250101"));
         boolean structures = Boolean.parseBoolean(opts.getOrDefault("structures", flat ? "false" : "true"));
@@ -149,6 +155,13 @@ final class DevDirector {
                 .getHolderOrThrow(flat ? WorldPresets.FLAT : opts.get("type").equals("large") ? WorldPresets.LARGE_BIOMES : WorldPresets.NORMAL)
                 .value().createWorldDimensions(),
             mc.screen);
+    }
+
+    /** run.sh --server が立てた専用サーバーへつなぐ */
+    private static void joinServer(Minecraft mc) {
+        String at = System.getProperty("ninkai.server");
+        var data = new net.minecraft.client.multiplayer.ServerData("nkdev", at, net.minecraft.client.multiplayer.ServerData.Type.OTHER);
+        net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new TitleScreen(), mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(at), data, false, null);
     }
 
     private void run(Minecraft mc) throws IOException {
@@ -211,6 +224,16 @@ final class DevDirector {
             case "wait" -> wait = Integer.parseInt(a[1]);
             case "log" -> NinkaiDev.log("t={} {}", ticks, rest);
             case "cmd" -> server(mc, src -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(src, rest));
+            case "console" -> Files.writeString(Path.of(System.getProperty("ninkai.console")), rest + "\n", java.nio.file.StandardOpenOption.APPEND);
+            case "send" -> mc.player.connection.sendCommand(rest); // 本人の権限で打つ
+            case "rejoin" -> {
+                mc.level.disconnect();
+                mc.disconnect();
+                joinServer(mc);
+                bootTicks = 0;
+                phase = Phase.LOADING;
+                return;
+            }
             case "say" -> mc.player.connection.sendChat(rest);
             case "shot" -> {
                 pendingShots.add(a[1]);

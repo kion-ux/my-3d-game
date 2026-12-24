@@ -68,6 +68,9 @@ public final class AffinityChoice {
         }
         p.sendSystemMessage(Component.translatable("message.ninkai.kannou.ask"));
         p.sendSystemMessage(row);
+        Component[] name = candidates.stream().map(s -> Component.translatable("school.ninkai." + s.getSerializedName()).withColor(s.bright)).toArray(Component[]::new);
+        p.sendSystemMessage(Component.translatable("message.ninkai.kannou.how", Component.keybind("key.use"), name[0], Component.keybind("key.sneak"), name[1])
+            .withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /** 選んだ系統を授ける。候補の浮かんだ紙を持っていなければ何もしない */

@@ -172,6 +172,7 @@
  "message.ninkai.scroll.review": "「%s」を読み返した（熟練 +%s）",
  "message.ninkai.welcome": "忍の書と感応紙を手にした。感応紙に気を流し、自らの系統を知れ。",
  "message.ninkai.kannou.ask": "紙に二つの色が浮かんだ。どちらを己の系統とする？",
+ "message.ninkai.kannou.how": "感応紙を持って %1$s → %2$s　/　%3$s ＋ %1$s → %4$s",
  "message.ninkai.kannou.choice": "［ %s ］",
  "message.ninkai.kannou.hover": "%s を己の系統に選ぶ",
  "message.ninkai.kannou.done": "そなたの系統は「%s」。",

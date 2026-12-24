@@ -61,6 +61,7 @@ public final class KannoushiItem extends ToolItem {
             List<School> c = AffinityChoice.candidates(level.random);
             stack.set(NkComponents.CANDIDATES, c);
             AffinityChoice.ask(p, c);
+            p.getCooldowns().addCooldown(this, 40); // 押し続けていた右クリックが、そのまま片方を選んでしまわないように
             NkSounds.play(p, "item.scroll_letter", 1F, 1.2F);
         }
         return stack;

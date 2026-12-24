@@ -82,6 +82,10 @@ public final class WorldInit {
         });
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToClient(SettlementPayload.TYPE, SettlementPayload.STREAM_CODEC,
             (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.world.CurrentSettlement.set(p))));
+        // 建材タブは block の持ち物なので、あとから足す
+        modBus.addListener(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent.class, e -> {
+            if (e.getTabKey().location().equals(dev.kiso.ninkai.util.NkId.of("kenzai"))) e.accept(ROPE_HOOK_ITEM);
+        });
         WorldEvents.init();
     }
 }

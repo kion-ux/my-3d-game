@@ -17,7 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 風遁・風乗り: 肩に担いだ風袋に風を孕ませて舞い上がり、見た方へ滑空する。
+ * 風遁・風乗り: 風袋に風を孕ませて舞い上がり、見た方へ滑空する。
  * 下を向けば速くなり、上を向けばその速さで昇る。袋には三息ぶんの風が入っていて、跳ぶ操作で一息ずつ吹き出して昇る。
  * 火や溶岩の上では熱に持ち上げられる。しゃがむと袋を畳んで急降下し、着地の風で周りを押しのける。
  * 体の動きは操作する側で計算する（client/jutsu/futon/KazenoriRide）。ここは風の当たりと後始末だけを受け持つ。
@@ -58,7 +58,7 @@ public final class Kazenori extends Jutsu {
         Mobility.noFall(ctx.caster, 60);
         ctx.later(CROUCH, () -> {
             Vec3 at = ctx.groundOr(ctx.caster.position(), 1, 3);
-            ctx.fx("rise", at).dir(ctx.forward()).scale(1).send();
+            ctx.fxOn("rise").pos(at).dir(ctx.forward()).scale(1).send();
             ctx.sound("futon.kazenori.rise", 1.1F, 1F);
             shove(ctx, at, 3.0, 0.35F, 0.75, 0.42);
         });
@@ -92,7 +92,7 @@ public final class Kazenori extends Jutsu {
         if (ctx.tick > 14 && f.puff == 0 && f.breaths > 0 && step.y - f.vy > 0.26 && step.y > 0.30) {
             f.puff = 9;
             f.bag.setParam(--f.breaths);
-            ctx.fx("puff", at).dir(step.normalize()).send();
+            ctx.fxOn("puff").pos(at).dir(step.normalize()).send();
             ctx.sound("futon.kazenori.puff", 1F, 0.94F + 0.09F * f.breaths);
             for (LivingEntity t : ctx.enemies(at.subtract(0, 2, 0), 2.6)) Hit.of(ctx).share(0.25F).push(new Vec3(0, -0.4, 0)).knockback(0.5).apply(t);
         }
@@ -129,7 +129,7 @@ public final class Kazenori extends Jutsu {
         Vec3 at = ctx.ground(ctx.caster.position(), 0.5, 1.5);
         if (f.landed && at != null) {
             float hard = Mth.clamp((float) (f.fastest - 0.25) / 0.8F, 0, 1);
-            ctx.fx("land", at).scale(0.75F + 0.75F * hard).params(hard).send();
+            ctx.fxOn("land").pos(at).scale(0.75F + 0.75F * hard).params(hard).send();
             ctx.soundAt(at, "futon.kazenori.land", 0.8F + 0.5F * hard, 1.08F - 0.16F * hard);
             if (hard > 0.35F) shove(ctx, at, 2.6 + 1.6 * hard, 0.35F + 0.45F * hard, 0.6 + 0.7 * hard, 0.32 + 0.2 * hard);
         } else {

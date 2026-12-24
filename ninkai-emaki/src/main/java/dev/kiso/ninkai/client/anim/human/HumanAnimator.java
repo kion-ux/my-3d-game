@@ -302,6 +302,11 @@ public final class HumanAnimator {
         }
         // 忍モードの立ち姿
         String kamae = wield != null && has(wield.stance) ? wield.stance : "idle_ninja";
+        // 8秒なにも起きなければ気を抜く。敵が近い・傷を負った・動いた時はすぐ構え直す
+        boolean calm = wield == null && moving < 0.05F && actions.isEmpty() && casts.isEmpty() && m == MoveState.NONE && phase == CastState.Phase.NONE && e.hurtTime == 0 && !e.swinging && !e.isUsingItem() && !e.isCrouching();
+        quiet = calm ? quiet + 1 : 0;
+        if (quiet > 0 && quiet % 20 == 0 && threatened(e)) quiet = 1;
+        if (quiet > 160 && has("idle_ninja_yasumi")) kamae = "idle_ninja_yasumi";
         if (idle != null && !idle.clip.id.getPath().endsWith("/" + kamae)) {
             idle.stop(now);
             oldIdle.add(idle);
@@ -309,6 +314,13 @@ public final class HumanAnimator {
         }
         if (idle == null && stance > 0F && has(kamae)) idle = new Playing(ClipLibrary.get("player/" + kamae), left(e), 1F, now);
         if (stance <= 0F && stanceO <= 0F) idle = null;
+    }
+
+    private int quiet;
+
+    /** 敵対する生き物がそばにいるか */
+    private static boolean threatened(LivingEntity e) {
+        return !e.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(12), o -> o != e && o.isAlive() && o instanceof net.minecraft.world.entity.monster.Enemy).isEmpty();
     }
 
     private static boolean has(String name) {

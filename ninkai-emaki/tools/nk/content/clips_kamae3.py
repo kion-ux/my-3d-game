@@ -213,6 +213,16 @@ def guard_walk():
 
 # ---------------------------------------------------------------- 崩れる
 
+REST_R, REST_L = ((8.6, -8.2, -13.0), (11.6, -14.5, -6.6)), ((-9.0, -7.8, -13.6), (-11.6, -14.5, -7.0))
+
+
+def _sees(c, *ks):
+    """一人称の両腕。ks=(時刻, 右の拳のずれ, 左の拳のずれ, 補間)。ずれは待機の位置から(px)。肘は半分だけ付いていく"""
+    for side, rest, i in (('r', REST_R, 1), ('l', REST_L, 2)):
+        c.view(side, [(k[0], tuple(np.add(rest[0], k[i])), tuple(np.add(rest[1], np.multiply(k[i], (.55, .35, .3)))), 14, k[3]) for k in ks])
+    return c
+
+
 def hurt_heavy():
     """重い被弾。胸から折れて足が後ろへ流れ、腕と首が遅れて前へ残る。沈んで踏みとどまり、睨み返して構える。"""
     c = Clip('player/hurt_heavy', 22, mask='full', fade=(.5, 4))
@@ -227,6 +237,7 @@ def hurt_heavy():
     c.steps(lift=1.2, hold=False)
     c.lag(look=.6, forearm_r=.7, forearm_l=.9, arm_l=.3)
     c.cam(rot=[[0, 0, 0, 0], [1.4, 3, -.8, 1.8, 'out_expo'], [8, -1.8, 0, -.4, 'inout_sine'], [22, 0, 0, 0, 'inout_sine']])
+    _sees(c, (0, (0, 0, 0), (0, 0, 0), 'smooth'), (1.6, (1.6, 4.0, -2.0), (-2.0, 4.6, -2.4), 'out_quart'), (4, (2.2, 5.0, -2.6), (-2.8, 5.6, -3.0), 'out_sine'), (10, (-.6, -4.2, 1.0), (.6, -3.4, 1.2), 'inout_sine'), (13, (-.4, -3.6, .8), (.4, -2.6, .8), 'inout_sine'), (22, (0, 0, 0), (0, 0, 0), 'inout_sine'))
     return c
 
 
@@ -260,6 +271,7 @@ def stagger():
         'head': v['head'] + V(12 * s(t, 1, .02), 9 * s(t, 1, -.2), 15 * s(t, 1, -.22)),
         'arm_r': v['arm_r'] + V(14 * s(t, 1, -.08), 0, 10 * s(t, 1, -.2)), 'arm_l': v['arm_l'] + V(14 * s(t, 1, .06), 0, 10 * s(t, 1, -.2)),
         'forearm_r': v['forearm_r'] + V(10 * s(t, 1, -.24), 0, 0), 'forearm_l': v['forearm_l'] + V(10 * s(t, 1, -.02), 0, 0)}))
+    _sees(c, *[(t, (1.2 * math.sin(TAU * t / 32), -4.6 + .9 * math.sin(TAU * t / 32 + .8), .8), (1.2 * math.sin(TAU * t / 32 - .5), -4.0 + .9 * math.sin(TAU * t / 32 + 2.2), .8), 'smooth') for t in range(0, 33, 4)])
     return c
 
 
@@ -283,6 +295,7 @@ def down():
     c.key(44, LYING, head=(-4, 18, 0), ease='inout_sine')
     c.lag(arm_r=.6, arm_l=.9, forearm_r=1, forearm_l=1.2, head=.4)
     c.ev([4, 'fx:core/land_dust@root'], [4, 'sound:taijutsu.land'], [4, 'shake:0.35'])
+    _sees(c, (0, (0, 0, 0), (0, 0, 0), 'smooth'), (3.6, (2.6, 5.4, -1.0), (-2.6, 6.2, -1.0), 'out_quad'), (9.4, (5.0, -1.6, 2.0), (-4.4, -1.0, 2.0), 'in_quad'), (20, (5.0, -4.6, 2.0), (-4.4, -4.2, 2.0), 'inout_sine'), (44, (5.0, -4.6, 2.0), (-4.4, -4.2, 2.0), 'linear'))
     return c
 
 
@@ -304,6 +317,7 @@ def getup():
     c.key(22, k, head=(20, 34, 0), footw_r=1, footw_l=1, foot_r=(3.4, 0, 3.6, 0, 40), foot_l=(-3.0, 0, -3.6, 0, 8), ease='inout_cubic')
     c.lag(arm_r=.4, arm_l=.6, forearm_r=.7, forearm_l=.9)
     c.ev([8, 'sound:taijutsu.whoosh_light'], [10.8, 'fx:core/step_dust@root'])
+    _sees(c, (0, (5.0, -4.6, 2.0), (-4.4, -4.2, 2.0), 'smooth'), (5, (3.4, -5.0, 2.0), (-3.4, -5.0, 2.0), 'inout_sine'), (8, (1.0, 3.6, -1.4), (-1.0, 4.4, -1.8), 'inout_sine'), (12, (1.0, -3.4, .4), (-1.2, -2.6, 0), 'inout_sine'), (22, (0, 0, 0), (0, 0, 0), 'inout_sine'))
     return c
 
 
@@ -325,6 +339,8 @@ def land_hard():
     c.lag(arm_l=.6, forearm_l=1.0, look=.5)
     c.ev([1.2, 'fx:core/land_dust@root'], [1.2, 'shake:0.5'], [1.2, 'sound:taijutsu.land'])
     c.cam(rot=[[0, 0, 0, 0], [1.4, -3, 0, .8, 'out_expo'], [5, .8, 0, 0, 'inout_sine'], [12, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.4, 0, -2.4, 0, 'out_expo'], [8, 0, -1.6, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
+    # 右の拳が画面の下中央へ打ち込まれ、左腕は横へ流れて釣り合う
+    _sees(c, (0, (.6, 3.0, 0), (-1.6, 3.6, 0), 'smooth'), (1.8, (-5.6, -3.0, -1.6), (-2.6, .8, .4), 'out_quart'), (3.6, (-5.2, -2.3, -1.4), (-3.2, 2.0, .2), 'inout_sine'), (10, (-5.3, -2.5, -1.4), (-2.6, .9, .4), 'inout_sine'), (14, (-4.6, -2.6, -1.0), (-1.4, -1.4, .4), 'inout_sine'), (20, (-.8, -2.2, .4), (0, -1.2, 0), 'inout_sine'), (27, (0, 0, 0), (0, 0, 0), 'inout_sine'))
     return c
 
 
@@ -337,6 +353,7 @@ def land_soft():
     c.key(14, KAMAE, ease='inout_sine')
     c.lag(arm_r=.5, arm_l=.7, forearm_r=.9, forearm_l=1.1)
     c.ev([1.0, 'fx:core/step_dust@root'])
+    _sees(c, (0, (.8, 2.4, 0), (-.8, 2.8, 0), 'smooth'), (2.4, (.6, -3.6, .4), (-.6, -2.6, 0), 'out_quart'), (5, (.4, -2.2, .2), (-.4, -1.6, 0), 'inout_sine'), (14, (0, 0, 0), (0, 0, 0), 'inout_sine'))
     return c
 
 

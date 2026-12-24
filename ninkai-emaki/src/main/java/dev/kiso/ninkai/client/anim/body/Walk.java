@@ -26,6 +26,7 @@ public final class Walk {
             float ph = h == 0 ? t : t + Mth.PI, s = Mth.sin(ph);
             // 足が前へ運ばれている間だけ膝を畳む。踵が着く頃には伸び、体重が乗ると少し沈む
             float carry = Math.max(0F, s), knee = (carry * carry * 26F + carry * 44F + 7F * Math.max(0F, -s)) * a + 5F * a;
+            p.rot[h == 0 ? Rig.LEG_R : Rig.LEG_L].slerp(Q.identity(), 0.2F * Math.min(1F, w) * a); // バニラの振りは開きすぎる
             p.rot[h == 0 ? Rig.LEG_R : Rig.LEG_L].rotateX(carry * 13F * a * k);
             p.rot[h == 0 ? Rig.SHIN_R : Rig.SHIN_L].rotateX(-knee * k);
             p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L].rotateX((13F + 24F * a - 10F * Mth.cos(ph) * a) * k * arms);

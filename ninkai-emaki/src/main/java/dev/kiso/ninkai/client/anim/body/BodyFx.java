@@ -41,9 +41,9 @@ final class BodyFx {
         boolean[] done = {false};
         int id = s.scrapeId;
         // 溝: 足の通った所だけ黒く沈む。硬い床では浅い擦り跡
-        FxStyle groove = FxStyle.sprite("shadow_pool").ramp(SOIL).glow(0).bloom(0).lit(1).alpha(soft ? 0.95F : 0.5F);
-        float wide = soft ? 0.13F : 0.09F, wob = c.rand(-3F, 3F);
-        c.draw(soft ? 110 : 60, (d, t, age) -> {
+        FxStyle groove = FxStyle.sprite("shadow_pool").ramp(SOIL).glow(0).bloom(0).lit(1).alpha(soft ? 0.72F : 0.4F);
+        float wide = soft ? 0.095F : 0.07F, wob = c.rand(-3F, 3F);
+        c.draw(soft ? 80 : 50, (d, t, age) -> {
             if (!done[0]) {
                 if (s.scrapeId != id || !s.scraping || age > 26) done[0] = true;
                 else if (s.footKnown) {

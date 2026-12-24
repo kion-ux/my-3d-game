@@ -126,6 +126,19 @@ final class IshitsubuteFx {
         float s = c.scale;
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         FxRamp dust = c.dustRamp(c.entity() == null ? c.pos : c.entity().position());
+        // 石の通った跡に残る土の筋。手元から千切れていく
+        FxStyle streak = FxStyle.tile("smoke", "noise").uvA(2.2F, 0.7F).uvB(1.3F, 0.6F).scrollA(-0.02F, 0).ramp(dust).matte().calm(0.6F).edge(0.16F, 0.46F).edgeSoft(0.28F).soft(0.2F);
+        FxPath way = new FxPath();
+        float long_ = s > 0.5F ? 5.4F : 4.4F, off = fp ? 1.6F : 0.1F, wob = c.rand(0, 6);
+        c.draw(13, (d, t, age) -> {
+            way.clear();
+            float head = Math.min(long_, off + 1.7F * (age + 0.4F));
+            for (int k = 0; k <= 8; k++) {
+                float u = k / 8F, l = Mth.lerp(u, off, head), z = s * (fp ? 0.42F : 0.62F) * (0.35F + 0.65F * Mth.sin(3.0F * u + 0.14F)) * (1 + 0.9F * t);
+                way.add(c.pos.x + f.x * l, c.pos.y + f.y * l + 0.05F * t * Mth.sin(u * 7 + wob) - 0.0005 * l * l, c.pos.z + f.z * l, z, 1 - 0.4F * u);
+            }
+            d.ribbon(streak.erode(0.12F + 0.88F * CoreCurve.smooth((t - 0.15F) / 0.85F)).alpha(fp ? 0.6F : 0.92F), way);
+        });
         // 弾いた後ろへ、つぶれた土の輪がひとつ抜ける
         FxStyle ring = FxStyle.tile("smoke", "noise").uvA(3, 1).uvB(2, 1).scrollA(0.02F, 0).ramp(dust).matte().calm(0.6F).edge(0, 0.45F).edgeSoft(0.2F).soft(0);
         if (!fp || s > 0.5F) c.draw(fp ? 5 : 7, (d, t, age) -> {

@@ -253,6 +253,10 @@ def ganken():
             a = .9 + q * 1.57 + j * .5
             n, m = V(math.cos(a), math.sin(a), 0), V(math.cos(a + .5), math.sin(a + .5), 0)
             s.hull([(n * r0 * .84 + V(0, 0, z0 + .06), .13, .09), (norm(n + m) * (r0 + r1) * .475 + V(0, 0, (z0 + z1) / 2), .19, .12), (m * r1 * .80 + V(0, 0, z1 - .04), .10, .07)], 6, .3, .014, up=n)
+    # 拳は腕より誇張して大きく。後ろから見ても拳と分かる輪郭にする
+    o = V(0, 0, -.62)
+    for p in s.parts[:8]:
+        p[:] = [((q - o) * 1.42 + o, sh) for q, sh in p]
     return s
 
 

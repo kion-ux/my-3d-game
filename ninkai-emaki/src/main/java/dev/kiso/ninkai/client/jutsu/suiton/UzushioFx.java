@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.jutsu.suiton;
 
 import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
@@ -98,6 +99,8 @@ final class UzushioFx {
         /** 掘れる前の地面（縁はここに載る）と、いまの地面 */
         private final FxGround bank;
         private FxGround ground;
+        /** 波の高さ。術者の目からは低くして、呑まれていく相手を隠さない */
+        private float tall = 1.15F;
         private float a, open, gulp, er, turn;
         private int gulpAt = -1;
 
@@ -159,7 +162,7 @@ final class UzushioFx {
             boolean front = v <= 0;
             v = Math.max(0, (v - WALL) / (1 - WALL));
             // 波頭は切り立ち、背はなだらかに次の波の足元へ下る
-            float body = Mth.sin(Mth.PI * (float) Math.pow(Mth.clamp((q - 0.05F) / 0.95F, 0, 1), 0.72)), back = (float) Math.pow(1 - v, 2.2), h = 1.15F * body * (front ? -0.10F : back) + 0.07F * Mth.sin(u * 19 + v * 7 - a * 0.4F) * body;
+            float body = Mth.sin(Mth.PI * (float) Math.pow(Mth.clamp((q - 0.05F) / 0.95F, 0, 1), 0.72)), back = (float) Math.pow(1 - v, 2.2), h = tall * body * (front ? -0.10F : back) + 0.07F * Mth.sin(u * 19 + v * 7 - a * 0.4F) * body;
             float y = Uzushio.surface(q, open, gulp) + h * open * (1 - 0.6F * er) - 1.4F * er * (1 - q);
             float g = (float) (ground.height(at.x + x, at.z + z) - at.y);
             if (q > 0.80F) y = Mth.lerp((q - 0.80F) / 0.20F, y, (float) (bank.height(at.x + x, at.z + z) - at.y) + 0.10F + h * 0.4F);
@@ -171,6 +174,7 @@ final class UzushioFx {
         @Override
         public void render(FxDraw d, float partial) {
             a = age + partial;
+            tall = FxAnchor.firstPerson(e.getOwner()) ? 0.62F : 1.15F;
             er = e.fade(partial);
             open = CoreCurve.back((a + 1) / Uzushio.OPEN);
             gulp = gulpAt < 0 ? 0 : CoreCurve.in((a - gulpAt) / Uzushio.GULP);
@@ -197,7 +201,7 @@ final class UzushioFx {
                     boolean hang = i == 0;
                     d.at(at).cloth((hang ? crest : crest2).erode(gone), 46, 5, (u, v, o) -> {
                         arm(o, n, u * 0.90F, WALL, 0);
-                        float r = Mth.sqrt(o.x * o.x + o.z * o.z) + 1e-3F, q = r / (R * open), w = (hang ? 1.35F : 1.10F) * open * Mth.sin(Mth.PI * Mth.clamp(q * 0.88F + 0.06F, 0, 1)) * (0.86F + 0.14F * Mth.sin(u * 31 - a * 0.35F + (hang ? 0 : 2)));
+                        float r = Mth.sqrt(o.x * o.x + o.z * o.z) + 1e-3F, q = r / (R * open), w = (hang ? 1.35F : 1.10F) * tall / 1.15F * open * Mth.sin(Mth.PI * Mth.clamp(q * 0.88F + 0.06F, 0, 1)) * (0.86F + 0.14F * Mth.sin(u * 31 - a * 0.35F + (hang ? 0 : 2)));
                         // 前 = 回る向き（角度の減る側）と、少し内側
                         float fx = -o.z / r - 0.35F * o.x / r, fz = o.x / r - 0.35F * o.z / r;
                         float out = hang ? w * (0.95F * v - 0.10F * v * v) : w * (0.05F + 0.75F * v * v), up = hang ? w * (0.50F * v - 1.15F * v * v) + 0.05F : w * (0.95F * v - 0.42F * v * v) - 0.04F;

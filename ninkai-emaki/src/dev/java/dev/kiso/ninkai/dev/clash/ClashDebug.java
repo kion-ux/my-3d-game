@@ -19,10 +19,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** 弾き合いの撮影用の自動操縦。{@code call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|off [先に打つ回数]} */
+/** 弾き合いの撮影用の自動操縦。{@code call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|off [打つ回数の上限] [保つ間合い]} */
 public final class ClashDebug {
     private static boolean deflect, attack, face, ready;
-    private static int raised = -1, rest, blows, limit = 99, clock;
+    private static int raised = -1, rest, blows, limit = 99, string, wait;
+    private static float gap = 2.6F;
 
     private ClashDebug() {}
 
@@ -32,7 +33,8 @@ public final class ClashDebug {
         attack = m.equals("on") || m.equals("attack");
         face = !m.equals("off");
         limit = a.length > 1 ? Integer.parseInt(a[1]) : 99;
-        blows = 0;
+        blows = string = wait = 0;
+        gap = a.length > 2 ? Float.parseFloat(a[2]) : 2.6F;
         rest = 4;
         if (ready) return;
         ready = true;
@@ -71,6 +73,16 @@ public final class ClashDebug {
         });
     }
 
+    /** 今の体力・乱れ・位置を記録へ書く（数の確かめ用） */
+    public static void see(String[] a) {
+        run(p -> {
+            LivingEntity foe = foe(p);
+            ExchangeBrain b = foe == null ? null : ExchangeBrain.get(foe);
+            com.mojang.logging.LogUtils.getLogger().info("[hajiki] {} hp={} midare={} broken={} | foe={} hp={} midare={} broken={} phase={} dist={}", a.length > 0 ? a[0] : "", p.getHealth(), Midare.ratio(p) * 100, Midare.broken(p),
+                foe == null ? "-" : foe.getType().toShortString(), foe == null ? 0 : foe.getHealth(), foe == null ? 0 : Midare.ratio(foe) * 100, foe != null && Midare.broken(foe), b == null ? "-" : b.phase(), foe == null ? 0 : p.distanceTo(foe));
+        });
+    }
+
     private static void run(java.util.function.Consumer<ServerPlayer> f) {
         var s = Minecraft.getInstance().getSingleplayerServer();
         s.execute(() -> f.accept(s.getPlayerList().getPlayers().get(0)));
@@ -83,7 +95,6 @@ public final class ClashDebug {
     private static void tick(java.util.List<ServerPlayer> all) {
         if (all.isEmpty() || !face) return;
         ServerPlayer p = all.get(0);
-        clock++;
         LivingEntity foe = foe(p);
         if (foe == null) return;
         ExchangeBrain b = ExchangeBrain.get(foe);
@@ -105,9 +116,14 @@ public final class ClashDebug {
             return;
         }
         boolean mine = b == null || b.phase() != ExchangeBrain.Phase.ATTACK;
-        if (attack && mine && blows < limit && raised < 0 && --rest <= 0 && !Melee.busy(p)) {
+        // 三つ打ったら相手の番を待つ。崩れたら打ち込む
+        if (!mine) string = wait = 0;
+        if (string >= 3 && !Midare.broken(foe) && ++wait < 34) return;
+        if (string >= 3) string = wait = 0;
+        if (attack && mine && p.distanceTo(foe) < 3.6F && blows < limit && raised < 0 && --rest <= 0 && !Melee.busy(p)) {
             Melee.press(p, false, MeleeDir.STAND);
             blows++;
+            string++;
             rest = 1;
         }
     }
@@ -116,6 +132,7 @@ public final class ClashDebug {
         LocalPlayer p = Minecraft.getInstance().player;
         if (!face || p == null) return;
         LivingEntity foe = foe(p);
+        Minecraft.getInstance().options.keyUp.setDown(foe != null && p.distanceTo(foe) > gap + 0.5F);
         if (foe == null) return;
         double dx = foe.getX() - p.getX(), dz = foe.getZ() - p.getZ();
         p.setYRot(Mth.approachDegrees(p.getYRot(), (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG), 14F));

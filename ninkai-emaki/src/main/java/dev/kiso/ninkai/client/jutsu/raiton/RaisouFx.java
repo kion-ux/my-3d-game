@@ -33,9 +33,9 @@ final class RaisouFx {
     /** 牡丹の紫電: 黒紫 → 葡萄 → 牡丹 → 桜 → 白 */
     private static final FxRamp BOTAN = FxRamp.stops(0F, 0x16031C, 0.20F, 0x5C0A66, 0.42F, 0xC41EB4, 0.62F, 0xFF78D8, 0.82F, 0xFFE0F6, 1F, 0xFFFFFF);
     /** 爪の胴: 漆黒 → 黒紫 → 茄子紺 → 刃先の牡丹 */
-    private static final FxRamp TSUME = FxRamp.stops(0F, 0x050207, 0.35F, 0x140A1E, 0.60F, 0x35164A, 0.80F, 0x9A2C9C, 0.93F, 0xFFA0E4, 1F, 0xFFF4FC);
+    private static final FxRamp TSUME = FxRamp.stops(0F, 0x07030B, 0.30F, 0x1A0B28, 0.55F, 0x40185A, 0.76F, 0xA02CA6, 0.92F, 0xFF9CE4, 1F, 0xFFF4FC);
     /** 裂けた土の焦げ */
-    private static final FxRamp KOGE = FxRamp.stops(0F, 0x1C1410, 0.4F, 0x120C0C, 1F, 0x050304);
+    private static final FxRamp KOGE = FxRamp.stops(0F, 0x3A2A1E, 0.3F, 0x2A1C16, 0.6F, 0x140C0C, 1F, 0x060304);
     private static final int AKARI = 0xB03CFF;
 
     private RaisouFx() {}
@@ -64,8 +64,9 @@ final class RaisouFx {
          * 握った拳の先に、扇に開いた五本の鉤爪。
          * @param at 拳 @param way 爪の伸びる向き @param curl 爪の先が曲がり込む向き @param len 中指の爪の長さ @param grow 0..1 を超えると伸びきり。一本ずつ順に伸びる
          */
-        void draw(FxDraw d, Vec3 at, Vec3 way, Vec3 curl, float len, float grow, float er, float shake, int beat) {
+        void draw(FxDraw d, Vec3 at, Vec3 way, Vec3 curl, float len, float grow, float er, float shake, double floor, int beat) {
             Vec3 side = way.cross(curl).normalize(), in = side.cross(way).normalize();
+            float hold = d.hand ? 0.95F : 0.74F;
             body.erode(er);
             edge.erode(er);
             for (int i = 0; i < 5; i++) {
@@ -74,17 +75,18 @@ final class RaisouFx {
                 tips[i] = at;
                 if (g < 0.02F) continue;
                 Vec3 root = at.add(side.scale(a * 0.17 * len)).subtract(in.scale(0.05 * len * (1 - a * a)));
-                Vec3 out = way.add(side.scale(a * 0.42)).subtract(in.scale(0.34)).normalize();
+                Vec3 out = way.add(side.scale(a * 0.62)).subtract(in.scale(0.42)).normalize();
                 FxPath p = new FxPath(), q = new FxPath();
                 for (int j = 0; j <= 9; j++) {
-                    float t = j / 9F, w = 0.105F * len * (float) Math.pow(1 - t, 0.75) * (0.55F + 0.9F * Mth.sin(Mth.PI * Math.min(1, 0.25F + t * 0.8F)) * 0.6F);
+                    float t = j / 9F, w = 0.100F * len * (float) Math.pow(1 - t, 0.75) * (0.55F + 0.9F * Mth.sin(Mth.PI * Math.min(1, 0.25F + t * 0.8F)) * 0.6F);
                     // 根元は外へ張り、先は内へ鋭く曲がり込む
-                    Vec3 v = root.add(out.scale(l * t)).add(in.scale(l * 0.62 * t * t)).add(side.scale(RaiBolt.swing(beat + i * 9) * shake * t * len));
+                    Vec3 v = root.add(out.scale(l * t)).add(in.scale(l * 0.78 * t * t)).add(side.scale(RaiBolt.swing(beat + i * 9) * shake * t * len));
+                    if (v.y < floor) v = new Vec3(v.x, floor, v.z);
                     p.add(v, Math.max(0.002F, w));
-                    q.add(v.add(in.scale(w * 0.9)), Math.max(0.003F, w * (0.30F + 0.5F * t)));
+                    q.add(v.add(in.scale(w * 0.85)), Math.max(0.004F, w * (0.55F + 0.85F * t)));
                     if (j == 9) tips[i] = v;
                 }
-                d.tube(body.heat(0.9F), p, 6);
+                d.tube(body.heat(hold), p, 7);
                 d.ribbon(edge, q);
             }
             // 爪と爪の間に走る放電
@@ -103,7 +105,7 @@ final class RaisouFx {
         boolean fp = FxAnchor.firstPerson(e);
         FxAnchor hand = c.bone("hand_r");
         FxPose p = new FxPose();
-        Talons claw = new Talons().front();
+        Talons claw = fp ? new Talons().front() : new Talons();
         FxStyle flash = FxStyle.flare().ramp(BOTAN).heat(1.4F).bloom(1).soft(0).front();
         Vec3[] tip = {null};
         float[] full = {-1};
@@ -113,20 +115,23 @@ final class RaisouFx {
             FxDraw h = d.anchor(p);
             Vec3 at = p.pos(), way, curl;
             float len;
+            double floor = -1.0E9;
             if (p.view) {
                 // 一人称: 右下の拳から前へ。先は内側へ曲がって的を挟む
-                way = new Vec3(-0.10, 0.42, -0.90).normalize();
-                curl = new Vec3(-0.62, -0.55, -0.2);
-                len = 0.34F + 0.10F * k;
+                way = new Vec3(0.10, 0.80, -0.60).normalize();
+                curl = new Vec3(-0.75, -0.10, -0.55);
+                len = 0.42F + 0.16F * k;
             } else {
                 Vec3 f = Vec3.directionFromRotation(0, e.getViewYRot(d.partial())), r = f.cross(RaiBolt.UP);
-                way = r.scale(0.28).add(f.scale(-0.20)).add(0, -0.94, 0).normalize();
-                curl = f;
+                // 拳から斜め後ろへ大きく張り出し、先が地面を掻く
+                way = r.scale(0.50).add(f.scale(-0.78)).add(0, -0.16, 0).normalize();
+                curl = new Vec3(0, -1, 0).add(f.scale(0.15));
                 double gy = Targets.groundY(c.level, at.x, at.y, at.z, 0, 2);
                 // 先が地面をわずかに掻く長さ
-                len = Double.isNaN(gy) ? 1.1F : Mth.clamp((float) (at.y - gy) * 1.22F + 0.12F, 0.7F, 1.5F);
+                len = 1.05F + 0.55F * k;
+                if (!Double.isNaN(gy)) floor = gy + 0.02;
             }
-            claw.draw(h, at, way, curl, len, 0.12F + 0.9F * k, 0, shake, (int) (age / 1.5F));
+            claw.draw(h, at, way, curl, len, 0.12F + 0.9F * k, 0, shake, floor, (int) (age / 1.5F));
             if (!p.view) tip[0] = claw.tips[2];
             h.light(at, fp ? 2 : 6, AKARI, 0.5F + 1.2F * k + (full[0] >= 0 ? 0.3F * Mth.sin(age * 2.6F) : 0));
             if (full[0] >= 0 && age - full[0] < 6) {
@@ -135,13 +140,13 @@ final class RaisouFx {
             }
         }));
         // 五筋の溝が、掻くたびに後ろへ伸びる
-        FxStyle groove = FxStyle.sprite("raisou_mizo").ramp(KOGE).glow(0).bloom(0).lit(0.8F), hot = FxStyle.sprite("raisou_mizo").ramp(BOTAN).glow(0.5F).bloom(0.5F);
+        FxStyle groove = FxStyle.sprite("raisou_mizo").ramp(KOGE).glow(0).bloom(0).lit(0.8F), hot = FxStyle.sprite("raisou_netsu").ramp(BOTAN).glow(0.5F).bloom(0.5F);
         nodes.add(c.draw(-1, (d, t, age) -> {
             if (tip[0] == null) return;
-            float k = level.at(d.partial()), yaw = -e.getViewYRot(d.partial()), h = 0.22F + 0.62F * k;
+            float k = level.at(d.partial()), yaw = -e.getViewYRot(d.partial()), h = 0.25F + 0.85F * k;
             Vec3 back = Vec3.directionFromRotation(0, e.getViewYRot(d.partial())).scale(-h * 0.75), q = tip[0].add(back);
-            d.decal(groove, q, RaiBolt.UP, 0.42F, h, yaw, 0.8F);
-            d.decal(hot.heat(0.55F + 0.35F * k + 0.12F * Mth.sin(age * 1.7F)).erode(0.25F), q, RaiBolt.UP, 0.42F, h, yaw, 0.8F);
+            d.decal(groove, q, RaiBolt.UP, 0.75F, h, yaw, 0.8F);
+            d.decal(hot.heat(0.52F + 0.40F * k + 0.12F * Mth.sin(age * 1.7F)).erode(0.15F), q, RaiBolt.UP, 0.75F, h, yaw, 0.8F);
         }));
         nodes.add(c.every(-1, n -> {
             float k = level.at(1);
@@ -197,7 +202,7 @@ final class RaisouFx {
         // 前へ突き出した爪
         FxAnchor hand = c.bone("hand_r");
         FxPose p = new FxPose();
-        Talons claw = new Talons().front();
+        Talons claw = fp ? new Talons().front() : new Talons();
         Vec3[] fist = {null};
         c.draw(24, (d, t, age) -> {
             float gone = end[0] < 0 ? CoreCurve.smooth((age - 15) / 5) : CoreCurve.smooth((age - end[0] + 2) / 5);
@@ -205,11 +210,11 @@ final class RaisouFx {
             FxDraw h = d.anchor(p);
             Vec3 way = p.view ? new Vec3(-0.22, 0.30, -0.95).normalize() : age < 9 ? dir : p.forward(), curl = p.view ? new Vec3(-0.7, -0.6, 0) : new Vec3(0, -1, 0).add(side.scale(-0.3));
             if (!p.view) fist[0] = p.pos();
-            if (gone < 1) claw.draw(h, p.pos(), way, curl, (p.view ? 0.40F : 1.15F + 0.35F * k), 1.1F, gone, 0.03F, (int) (age / 1.5F));
+            if (gone < 1) claw.draw(h, p.pos(), way, curl, (p.view ? 0.48F : 1.35F + 0.45F * k), 1.1F, gone, 0.03F, -1.0E9, (int) (age / 1.5F));
             if (age < 12) h.light(p.pos(), p.view ? 2 : 8, AKARI, 1.6F * (1 - age / 12));
         });
         // 宙に残る五筋。根元から千切れていく
-        FxStyle dark = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.85F), hot = RaiBolt.paint(BOTAN).heat(1.45F).bias(0.05F);
+        FxStyle dark = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.85F), hot = RaiBolt.paint(BOTAN).heat(1.12F).bias(0.05F);
         c.draw(30, (d, t, age) -> {
             int m = path.size();
             if (m < 2) return;
@@ -225,17 +230,17 @@ final class RaisouFx {
                 for (int j = 0; j < line.length; j++) {
                     Vec3 q = j == line.length - 1 ? now : path.get(j / 3).lerp(path.get(j / 3 + 1), (j % 3) / 3.0);
                     double w = j == 0 ? 0 : 0.05 + 0.09 * die;
-                    line[j] = q.add(side.scale(off * (fp ? 2.6 : 1) + RaiBolt.swing(seed + i * 31 + j * 7 + beat * 5) * w)).add(0, (fp ? up * 0.35 : up) + RaiBolt.swing(seed + i * 17 + j * 3 + beat * 5) * w, 0);
+                    line[j] = q.add(side.scale(off * (fp ? 4.2 : 1) + RaiBolt.swing(seed + i * 31 + j * 7 + beat * 5) * w)).add(0, (fp ? up * 0.35 : up) + RaiBolt.swing(seed + i * 17 + j * 3 + beat * 5) * w, 0);
                 }
                 float from = Math.max(die, (float) Mth.clamp((total - 11) / total, 0, 0.8)), w = (0.15F - 0.018F * Math.abs(i - 2)) * (fp ? 0.6F : 1) * (1 - 0.4F * die);
-                RaiBolt.line(d, dark.erode(die), line, 0.02F, w * 1.9F, from, 1);
+                if (!fp) RaiBolt.line(d, dark.erode(die), line, 0.02F, w * 1.9F, from, 1);
                 RaiBolt.line(d, hot.erode(die), line, 0.006F, w * 0.85F, from, 1);
             }
         });
         // 蹴り足: 土が後ろへ噴く
         Vec3 o = c.pos, back = flat.scale(-1);
         c.debris(o.add(0, 0.2, 0), back.add(0, 0.7, 0), 34, 0.30F + 0.22F * k, 10 + (int) (8 * k), 0.14F);
-        c.emit("smoke_poof").ramp(c.dustRamp(o)).matte().soft(0.8F).at(o.add(0, 0.2, 0)).ring(0.5F, 0.4F).dir(back.add(0, 0.45, 0), 38).speed(0.12F, 0.34F).drag(0.86F).life(16, 30).size(0.45F, 0.95F).rotation(-40, 40).alpha(0.8F, Curve.HOLD_FADE).burst(8);
+        c.emit("smoke_poof").ramp(c.dustRamp(o)).matte().soft(0.8F).at(o.add(0, 0.2, 0)).ring(0.5F, 0.4F).dir(back.add(0, 0.45, 0), 38).speed(0.14F, 0.40F).drag(0.86F).life(14, 26).size(0.6F, 1.25F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.5F, 0.2F, 1, 1)).rotation(-40, 40).alpha(0.62F, Curve.HOLD_FADE).burst(5);
         FxStyle ring = FxStyle.ring(0.82F, 0.10F).ramp(BOTAN).bloom(0.6F).soft(0.2F);
         if (!fp) c.draw(6, (d, t, age) -> d.at(o.add(flat.scale(0.6)).add(0, 0.9, 0)).face(dir).quad(ring.a(0.82F, 0.12F * (1 - t)).alpha(1 - t), 0.5F + 1.5F * CoreCurve.out(t), 0.5F + 1.5F * CoreCurve.out(t)));
         if (c.mine()) {
@@ -252,11 +257,11 @@ final class RaisouFx {
         if (Double.isNaN(gy)) return;
         Vec3 g = new Vec3(mid.x, gy, mid.z), side = flat.cross(RaiBolt.UP);
         float h = (float) a.distanceTo(b) * 0.5F + 0.12F, w = 0.78F + 0.30F * k, yaw = (float) (Mth.atan2(flat.x, flat.z) * Mth.RAD_TO_DEG);
-        FxStyle groove = FxStyle.sprite("raisou_mizo").ramp(KOGE).glow(0).bloom(0).lit(0.8F), hot = FxStyle.sprite("raisou_mizo").ramp(BOTAN).glow(0.45F).bloom(0.5F), crawl = RaiBolt.paint(BOTAN).heat(1.35F).bias(0.1F);
+        FxStyle groove = FxStyle.sprite("raisou_mizo").ramp(KOGE).glow(0).bloom(0).lit(0.8F), hot = FxStyle.sprite("raisou_netsu").ramp(BOTAN).glow(0.45F).bloom(0.5F), crawl = RaiBolt.paint(BOTAN).heat(1.35F).bias(0.1F);
         c.draw(150, (d, t, age) -> {
             d.decal(groove.erode(CoreCurve.smooth((age - 105) / 45)), g, RaiBolt.UP, w, h, yaw, 1.3F);
             float cool = age / 52;
-            if (cool < 1) d.decal(hot.heat(Mth.lerp(CoreCurve.out(cool), 1.35F, 0.42F)).erode(CoreCurve.smooth((cool - 0.35F) / 0.65F)), g, RaiBolt.UP, w, h, yaw, 1.3F);
+            if (cool < 1) d.decal(hot.heat(Mth.lerp(CoreCurve.out(cool), 1.25F, 0.42F)).erode(CoreCurve.smooth((cool - 0.35F) / 0.65F)), g, RaiBolt.UP, w, h, yaw, 1.3F);
             // 溝の中を走る残り雷
             if (age > 2 && age < 46) {
                 int beat = (int) (age / 3);
@@ -285,11 +290,11 @@ final class RaisouFx {
         int seed = c.raw.seed();
         Vec3 off = t == null ? Vec3.ZERO : c.pos.subtract(t.position());
         if (first) {
-            if (c.mine() || FxScreen.near(c.pos, 16) > 0.35F) FxScreen.impact(2, false);
+            if (c.mine() || FxScreen.near(c.pos, 16) > 0.35F) c.after(1, () -> FxScreen.impact(2, false));
             FxScreen.shake(0.55F + 0.25F * k, 10, c.pos, 22);
             if (c.mine()) FxScreen.chroma(0.5F, 6);
         }
-        FxStyle rim = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.7F).bias(0.6F), face = RaiBolt.paint(BOTAN).heat(1.15F).bias(0.64F), core = RaiBolt.light(BOTAN).heat(1.3F).bias(0.68F);
+        FxStyle rim = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.7F).bias(0.6F), face = RaiBolt.paint(BOTAN).heat(0.92F).bias(0.64F), core = RaiBolt.light(BOTAN).heat(1.3F).bias(0.68F);
         FxStyle star = FxStyle.flare().ramp(BOTAN).heat(1.4F).bloom(1).soft(0).bias(0.7F);
         c.draw(16, (d, u, age) -> {
             Vec3 o = t == null || t.isRemoved() ? c.pos : t.getPosition(d.partial()).add(off), look = eye().subtract(o);
@@ -299,17 +304,17 @@ final class RaisouFx {
             for (int i = 0; i < 5; i++) {
                 float a = i - 2, g = Mth.clamp((age + 0.6F - Math.abs(a) * 0.35F) / 1.5F, 0, 1), gone = CoreCurve.smooth((age - 4 - Math.abs(a) * 0.4F) / 9), slide = CoreCurve.out((age - 3) / 8) * (i % 2 == 0 ? 0.30F : -0.24F);
                 if (g <= 0) continue;
-                float len = s * (1.75F - 0.17F * a * a), w = s * (0.19F - 0.022F * Math.abs(a)) * (1 - 0.45F * u);
+                float len = s * (1.75F - 0.17F * a * a), w = s * (0.17F - 0.020F * Math.abs(a)) * (1 - 0.45F * u);
                 Vec3[] q = new Vec3[13];
                 float[] fat = new float[13];
                 for (int j = 0; j <= 12; j++) {
                     float x = j / 12F * 2 - 1;
-                    q[j] = o.add(along.scale(len * x + slide * s)).add(across.scale(s * (a * (0.36F + 0.10F * gone) + 0.30F * (1 - x * x))));
+                    q[j] = o.add(along.scale(len * x + slide * s)).add(across.scale(s * (a * (0.50F + 0.12F * gone) + 0.34F * (1 - x * x))));
                     fat[j] = (float) Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x), 2.4)), 0.8) * (0.55F + 0.45F * (x + 1) * 0.5F);
                 }
-                talonCut(d, rim.erode(gone), q, fat, w * 2.1F, g);
+                talonCut(d, rim.erode(gone), q, fat, w * 1.75F, g);
                 talonCut(d, face.erode(gone), q, fat, w * 1.25F, g);
-                if (age < 9) talonCut(d, core.erode(gone).alpha(1 - age / 9), q, fat, w * 0.45F, g);
+                if (age < 9) talonCut(d, core.erode(gone).alpha(1 - age / 9), q, fat, w * 0.36F, g);
             }
             if (age < 4) d.billboard(star, o, 2.4F * s * (1 - age / 4), 38);
             d.light(o, 9, AKARI, 2.0F * (1 - u));
@@ -341,11 +346,12 @@ final class RaisouFx {
         Vec3 o = t == null || t.isRemoved() ? c.pos : t.position().add(off), dir = c.dir, side = dir.cross(RaiBolt.UP).normalize();
         double gy = Targets.groundY(c.level, o.x, o.y, o.z, 1, 3);
         float far = 4 + 3.5F * k;
-        FxStyle dark = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.8F), hot = RaiBolt.paint(BOTAN).heat(1.35F).bias(0.05F), core = RaiBolt.light(BOTAN).bias(0.09F);
+        boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
+        FxStyle dark = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.8F), hot = RaiBolt.paint(BOTAN).heat(1.12F).bias(0.05F), core = RaiBolt.light(BOTAN).bias(0.09F);
         Vec3[] ends = new Vec3[5];
         for (int i = 0; i < 5; i++) {
             float a = i - 2;
-            Vec3 v = dir.scale(Math.cos(a * 0.21)).add(side.scale(Math.sin(a * 0.21))).normalize();
+            Vec3 v = dir.scale(Math.cos(a * 0.27)).add(side.scale(Math.sin(a * 0.27))).normalize();
             Vec3 q = o.add(v.scale(far * (1 - 0.06 * a * a)));
             double g = Targets.groundY(c.level, q.x, o.y, q.z, 2, 3);
             ends[i] = new Vec3(q.x, Double.isNaN(g) ? q.y + 0.2 * (2 - Math.abs(a)) : g + 0.08, q.z);
@@ -353,17 +359,19 @@ final class RaisouFx {
         c.draw(13, (d, u, age) -> {
             int beat = (int) (age / 2);
             float g = CoreCurve.out((age + 0.7F) / 2.2F), die = CoreCurve.smooth((age - 4) / 9);
+            // 術者自身の目には、通り抜ける足もとの帯が視界を塞がないよう細く、先の方だけを見せる
+            float slim = fp ? 0.42F : 1, start = fp ? Math.max(die * 0.8F, 0.30F) : die * 0.8F;
             for (int i = 0; i < 5; i++) {
-                float w = (0.34F - 0.045F * Math.abs(i - 2)) * (0.75F + 0.25F * k) * (1 - 0.6F * u);
+                float w = slim * (0.34F - 0.045F * Math.abs(i - 2)) * (0.75F + 0.25F * k) * (1 - 0.6F * u);
                 Vec3[] p = RaiBolt.kink(o, ends[i], 9, 0.34, seed + i * 41 + beat * 101);
                 // 腰の高さを保って飛び、先だけが地へ落ちる
                 for (int j = 1; j < 9; j++) {
                     double x = j / 9.0;
                     p[j] = p[j].add(0, (o.y - ends[i].y) * (x - x * x * x * x) * 0.8, 0);
                 }
-                RaiBolt.line(d, dark.erode(die), p, w * 1.9F, 0.05F, die * 0.8F, g);
-                RaiBolt.line(d, hot.erode(die), p, w, 0.03F, die * 0.8F, g);
-                if (age < 5) RaiBolt.line(d, core, p, w * 0.35F, 0.01F, 0, g);
+                RaiBolt.line(d, dark.erode(die), p, w * 1.9F, 0.05F, start, g);
+                RaiBolt.line(d, hot.erode(die), p, w, 0.03F, start, g);
+                if (age < 5) RaiBolt.line(d, core, p, w * 0.35F, 0.01F, start, g);
                 if (age < 8) RaiBolt.forks(d, hot, p, 2, 1.1, 0.12, w * 0.4F, seed + i * 53 + beat * 17);
             }
             d.light(o.add(dir.scale(far * 0.5)), 11, AKARI, 2.4F * (1 - u));

@@ -26,6 +26,7 @@ public final class MobilityConfig {
     private static final ModConfigSpec.DoubleValue WIRE_CHAKRA;
     private static final ModConfigSpec.DoubleValue WIRE_PEG_CHAKRA;
     private static final ModConfigSpec.IntValue WIRE_PEGS;
+    private static final ModConfigSpec.IntValue WIRE_LEVEL;
     private static final ModConfigSpec.IntValue SUBSTITUTE_WINDOW;
     private static final ModConfigSpec.IntValue SUBSTITUTE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue SUBSTITUTE_CHAKRA;
@@ -64,6 +65,7 @@ public final class MobilityConfig {
         WIRE_CHAKRA = b.comment("糸を1本放つチャクラ消費").translation(T + "wireChakra").defineInRange("chakra", 1.0, 0.0, 50.0);
         WIRE_PEG_CHAKRA = b.comment("空杭・糸引きのチャクラ消費").translation(T + "wirePegChakra").defineInRange("pegChakra", 6.0, 0.0, 100.0);
         WIRE_PEGS = b.comment("地面か壁に触れるまでに打てる空杭の数").translation(T + "wirePegs").defineInRange("pegs", 3, 0, 20);
+        WIRE_LEVEL = b.comment("鉤糸を覚える忍レベル（1=初めから使える）").translation(T + "wireLevel").defineInRange("level", 5, 1, 100);
         b.pop().translation(T + "substitute").push("substitute");
         SUBSTITUTE_WINDOW = b.comment("被弾後、変わり身を受け付ける時間（tick）").translation(T + "window").defineInRange("window", 8, 1, 40);
         SUBSTITUTE_COOLDOWN = b.comment("変わり身の再使用まで（tick）").translation(T + "cooldown").defineInRange("cooldown", 240, 0, 12000);
@@ -99,6 +101,7 @@ public final class MobilityConfig {
     public static double wireSpeed() { return get(WIRE_SPEED); }
     public static float wireChakra() { return get(WIRE_CHAKRA).floatValue(); }
     public static float wirePegChakra() { return get(WIRE_PEG_CHAKRA).floatValue(); }
+    public static int wireLevel() { return get(WIRE_LEVEL); }
     public static int wirePegs() { return get(WIRE_PEGS); }
     public static int substituteWindow() { return get(SUBSTITUTE_WINDOW); }
     public static int substituteCooldown() { return get(SUBSTITUTE_COOLDOWN); }

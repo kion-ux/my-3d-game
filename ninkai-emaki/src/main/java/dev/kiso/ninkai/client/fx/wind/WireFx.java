@@ -35,7 +35,7 @@ public final class WireFx extends FxNode {
     private static final int POINTS = 30;
 
     private final FxStyle rim = FxStyle.strip().ramp(FxRamp.INK).glow(0F).bloom(0F).lit(0F).edgeSoft(0.35F);
-    private final FxStyle core = FxStyle.strip().ramp(STEEL).glow(0.05F).bloom(0F).lit(0.55F).edgeSoft(0.4F).bias(0.01F);
+    private final FxStyle core = FxStyle.strip().ramp(STEEL).glow(0.10F).bloom(0F).lit(0.35F).edgeSoft(0.4F).bias(0.01F);
     private final FxStyle glint = FxStyle.strip().ramp(FxRamp.WHITE).glow(0.75F).bloom(0.35F).edgeSoft(0.6F).bias(0.02F);
     private final FxStyle iron = FxStyle.disc().ramp(STEEL).matte().heat(0.35F);
     private final FxStyle stake = FxStyle.disc().ramp(CHAKRA).glow(0.25F).bloom(0.1F).lit(0.5F);
@@ -105,9 +105,9 @@ public final class WireFx extends FxNode {
             path.add(p.x, p.y, p.z, 0F, 1F);
         }
         float alpha = 1 - ease * 0.6F;
-        width(o, path, 0.0125 * nearScale, 0.0024, alpha * 0.85F);
+        width(o, path, 0.022 * nearScale, 0.0046, alpha * 0.85F);
         o.ribbon(rim, path);
-        width(o, path, 0.0066 * nearScale, 0.0013, alpha);
+        width(o, path, 0.013 * nearScale, 0.0028, alpha);
         o.ribbon(core, path);
         // 光が手元から先へ走る。張った瞬間は明るい一筋、その後はときおり
         double run = Double.isNaN(s.bite) || !s.bitten ? -1 : (now - s.bite) / 5.0;
@@ -119,7 +119,7 @@ public final class WireFx extends FxNode {
                 Vec3 p = path.at((float) t);
                 spark.add(p.x, p.y, p.z, 0F, (float) Math.sin(Math.PI * i / 10));
             }
-            width(o, spark, 0.011 * nearScale, 0.0021, 1F);
+            width(o, spark, 0.022 * nearScale, 0.0042, 1F);
             o.ribbon(glint, spark);
         }
         if (!pose.view || s.kind != WireKind.ENTITY) hook(d, s, s.atO.lerp(s.at, partial), w.owner.getPosition(partial).add(0, WireRules.GRIP, 0), reach, gone, now);

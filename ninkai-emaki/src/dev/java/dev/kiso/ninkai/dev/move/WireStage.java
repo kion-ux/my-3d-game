@@ -169,6 +169,8 @@ public final class WireStage {
         swings = wait = held = 0;
         peak = 0;
         on = true;
+        MoveDebug.ninja(new String[] {"on"});
+        MoveDebug.k(new String[] {"ctrl", "down"});
         MoveDebug.k(new String[] {"w", "down"});
     }
 
@@ -176,6 +178,7 @@ public final class WireStage {
         on = false;
         wire(false);
         MoveDebug.k(new String[] {"w", "up"});
+        MoveDebug.k(new String[] {"ctrl", "up"});
     }
 
     private static void wire(boolean d) {
@@ -191,7 +194,7 @@ public final class WireStage {
         peak = Math.max(peak, v.length());
         double height = p.getY() - (G + 1);
         // 視線は大路の先。横へ流れたら真ん中へ戻す。上り下りにゆっくり追う
-        double want = -90 + Mth.clamp(p.getZ() * 1.5 + v.z * 16, -24, 24), look = Mth.clamp(-6 - v.y * 14, -20, 14);
+        double want = -90 - Mth.clamp(p.getZ() * 1.5 + v.z * 16, -24, 24), look = Mth.clamp(-6 - v.y * 14, -20, 14);
         yawV += (Mth.wrapDegrees(want - yaw) * 0.10 - yawV) * 0.25;
         yaw += yawV;
         pitch += (look - pitch) * 0.10;
@@ -199,7 +202,7 @@ public final class WireStage {
         p.setXRot((float) pitch);
         if (wait > 0) wait--;
         if (!down) {
-            boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.4 : v.y < -0.12 && height < 30 || v.y < 0 && height < 8;
+            boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.33 : v.y < -0.12 && height < 30 || v.y < 0 && height < 8;
             if (swings < max && wait == 0 && ready) {
                 wire(true);
                 held = 0;
@@ -208,7 +211,7 @@ public final class WireStage {
         } else {
             held++;
             boolean swing = MoveEngine.state() == MoveState.SWING;
-            if (swing && held > 7 && v.y > 0.42 || held > 45 || held > 8 && !WireEngine.any()) {
+            if (swing && held > 7 && v.y > 0.55 || held > 45 || held > 8 && !WireEngine.any()) {
                 wire(false);
                 wait = 5;
             }

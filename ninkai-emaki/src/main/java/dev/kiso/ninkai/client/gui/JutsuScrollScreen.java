@@ -28,7 +28,7 @@ import org.lwjgl.glfw.GLFW;
  */
 final class JutsuScrollScreen extends NkScreen {
     /** 本紙の上での墨の色 */
-    static final int INK = 0xFF26222A, INK_DIM = 0xFF6B6055, INK_FAINT = 0xFF9C8F7C;
+    static final int INK = 0xFF26222A, INK_DIM = 0xFF6B6055, INK_FAINT = 0xFF83766A;
 
     private School school;
     /** いま見えている紙の位置（系統の番号）。{@link #school} を追いかける */
@@ -344,23 +344,24 @@ final class JutsuScrollScreen extends NkScreen {
         else shadow(ink, v, s, ix, iy, ic, a);
 
         float rank = small ? h * 0.72F : Math.min(15F, h * 0.40F);
-        float tx = ix + ic / 2F + 5F, right = x + w - 2F, tw = right - rank - 3F - tx;
+        float tx = ix + ic / 2F + 5F, right = x + w - 2F, tw = right - rank - 5F - tx;
         int text = known ? INK : INK_FAINT;
         KitDraw.rank(ink, j.rank(), right - rank / 2F, small ? iy : y + h * 0.33F, rank, known ? a : 0.45F * a);
 
         float size = small ? h * 0.62F : Math.min(17F, h * 0.36F), ny = small ? iy : y + h * (v.reading == null ? 0.40F : 0.35F);
         float fit = ink.fit(InkFont.FUDE, v.name, size, tw);
-        if (fit < size * 0.72F && !small) {
+        boolean two = fit < size * 0.72F && !small;
+        if (two) {
             // 長い英名は2行に割る
             int cut = split(v.name);
-            String one = v.name.substring(0, cut).trim(), two = v.name.substring(cut).trim();
-            float f2 = Math.min(ink.fit(InkFont.MIDASHI, one, size * 0.72F, tw), ink.fit(InkFont.MIDASHI, two, size * 0.72F, tw));
+            String one = v.name.substring(0, cut).trim(), rest = v.name.substring(cut).trim();
+            float f2 = Math.min(ink.fit(InkFont.MIDASHI, one, size * 0.72F, tw), ink.fit(InkFont.MIDASHI, rest, size * 0.72F, tw));
             ink.text(InkFont.MIDASHI, one, tx, y + h * 0.27F, f2, Kit.alpha(text, a));
-            ink.text(InkFont.MIDASHI, two, tx, y + h * 0.27F + f2 * 1.02F, f2, Kit.alpha(text, a));
+            ink.text(InkFont.MIDASHI, rest, tx, y + h * 0.27F + f2 * 1.02F, f2, Kit.alpha(text, a));
         } else {
             ink.text(InkFont.FUDE, v.name, tx, ny, fit, Kit.alpha(text, a));
         }
-        float under = small ? y + h - 1.2F : y + h * 0.35F + size * 0.62F;
+        float under = small ? y + h - 1.2F : two ? y + h * 0.63F : y + h * 0.35F + size * 0.62F;
         if (!small) {
             float ry = y + h * 0.76F, rs = Math.min(8F, h * 0.19F);
             float bead = rs * 0.72F, bx = right - bead * 0.6F;

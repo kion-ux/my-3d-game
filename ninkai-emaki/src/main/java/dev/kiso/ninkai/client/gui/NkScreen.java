@@ -18,6 +18,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -50,6 +51,7 @@ abstract class NkScreen extends Screen {
     private List<Zone> zones = new ArrayList<>(), next = new ArrayList<>();
     private final Map<String, Float> heat = new HashMap<>();
     @Nullable private String hover, sounded;
+    @Nullable private ItemStack tip;
     private final ArrayDeque<float[]> clips = new ArrayDeque<>();
     private float clipTop = Float.NEGATIVE_INFINITY, clipBottom = Float.POSITIVE_INFINITY;
 
@@ -119,12 +121,14 @@ abstract class NkScreen extends Screen {
         super.render(g, mouseX, mouseY, partial);
 
         next.clear();
+        tip = null;
         g.pose().pushPose();
         g.pose().scale(k, k, 1F);
         Ink ink = Ink.on(g).zoom(k);
         paint(ink);
         ink.flush();
         g.pose().popPose();
+        if (tip != null) g.renderTooltip(font, tip, mouseX, mouseY);
         List<Zone> t = zones;
         zones = next;
         next = t;
@@ -174,6 +178,20 @@ abstract class NkScreen extends Screen {
         float[] back = clips.pop();
         clipTop = back[0];
         clipBottom = back[1];
+    }
+
+    /** アイテムを中心 (cx,cy)、1辺 size で描く。かざすと名前と説明が出る */
+    void item(Ink ink, ItemStack stack, float cx, float cy, float size, boolean count) {
+        ink.flush();
+        GuiGraphics g = ink.gui();
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0F);
+        g.pose().scale(size / 16F, size / 16F, 1F);
+        g.pose().translate(-8F, -8F, 0F);
+        g.renderItem(stack, 0, 0);
+        if (count) g.renderItemDecorations(font, stack, 0, 0);
+        g.pose().popPose();
+        if (Math.abs(mx - cx) < size / 2F && Math.abs(my - cy) < size / 2F) tip = stack;
     }
 
     /** 下端の操作案内。鍵=割り当て名（"Esc" のように名前でなければそのまま）、文=言語キー を交互に */

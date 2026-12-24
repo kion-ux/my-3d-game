@@ -21,6 +21,7 @@ import dev.kiso.ninkai.item.tool.ThrownTool;
 import dev.kiso.ninkai.item.tool.Windmill;
 import dev.kiso.ninkai.util.NkId;
 import java.util.ArrayDeque;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -83,7 +84,7 @@ final class ToolFx {
         FxStyle ring = FxStyle.brushRing(0.86F, 0.10F).ramp(ItemBrush.SHU).glow(0.1F).bloom(0.2F).soft(0).bias(0.5F), blot = FxStyle.sprite("ink_blot").ramp(ItemBrush.SUMI).glow(0).bloom(0).alpha(0.7F);
         c.draw(30, (d, t, age) -> {
             float gone = CoreCurve.smooth((age - 20) / 10F), in = CoreCurve.out(age / 3F);
-            Vec3 now = e.getPosition(d.partial()), chest = now.add(0, h * 0.62, 0);
+            Vec3 now = e.getPosition(d.partial()), core = now.add(0, h * 0.62, 0), chest = core.add(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(core).normalize().scale(w * 0.5 + 0.35));
             d.decal(blot.frameAt(0.9F).erode(gone), foot, w * 1.5F * CoreCurve.out(age / 5F), turn, 1);
             for (int i = 0; i < 3; i++) {
                 double a = Math.toRadians(turn + i * 120);
@@ -201,7 +202,7 @@ final class ToolFx {
             d.at(new Vec3(foot.x, floor + y, foot.z)).rotY(yaw).move(0, 0, roll * 0.0040).rotX(tilt).rotY(roll);
             d.push().lathe(bark, 10, 1, (u, v, m) -> m.set(r * (1 + 0.04F * Mth.sin(u * Mth.TWO_PI * 3)), (v - 0.5F) * 2 * half, 1, 1)).pop();
             for (int i = -1; i <= 1; i += 2) d.push().move(0, i * half, 0).rotX(-90 * i).quad(butt, r, r).pop();
-            d.push().move(0, 0.05, r + 0.02).rotZ(8).quad(paper, 0.15F, 0.30F).pop();
+            ItemBrush.plate(d.push().move(0, 0.05, r + 0.02).rotZ(8), paper, 0.15F, 0.30F).pop();
         });
         c.after(3 + Mth.ceil(fall), () -> {
             c.emit("dust_kick").ramp(c.dustRamp(foot)).matte().soft(0.4F).at(foot.add(0, 0.1, 0)).ring(0.35F, 0.2F).outward().speed(0.06F, 0.14F).drag(0.86F).life(12, 20).size(0.16F, 0.28F).alpha(0.7F, Curve.PUFF).burst(8);

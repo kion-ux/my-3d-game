@@ -326,5 +326,92 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "taijutsu.shunpo.vanish": {
+    "subtitle": "subtitles.ninkai.taijutsu.shunpo.vanish",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shunpo/vanish_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:taijutsu/shunpo/vanish_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "taijutsu.shunpo.appear": {
+    "subtitle": "subtitles.ninkai.taijutsu.shunpo.appear",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shunpo/appear_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:taijutsu/shunpo/appear_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "taijutsu.shunpo.crit": {
+    "subtitle": "subtitles.ninkai.taijutsu.shunpo.crit",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shunpo/crit_1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:taijutsu/shunpo/crit_2",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "taijutsu.shouryuu.kick": {
+    "subtitle": "subtitles.ninkai.taijutsu.shouryuu.kick",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shouryuu/kick_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/shouryuu/kick_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "taijutsu.shouryuu.dragon": {
+    "subtitle": "subtitles.ninkai.taijutsu.shouryuu.dragon",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shouryuu/dragon",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "taijutsu.shouryuu.heel": {
+    "subtitle": "subtitles.ninkai.taijutsu.shouryuu.heel",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shouryuu/heel_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/shouryuu/heel_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "taijutsu.shouryuu.crash": {
+    "subtitle": "subtitles.ninkai.taijutsu.shouryuu.crash",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/shouryuu/crash_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:taijutsu/shouryuu/crash_2",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -39,7 +40,7 @@ public final class Raisou extends Jutsu {
         final List<Vec3> path = new ArrayList<>();
         Vec3 dir, last;
         double left, speed;
-        int go, pause, still, idle;
+        int go, pause, idle;
         boolean caught, done;
     }
 
@@ -63,7 +64,7 @@ public final class Raisou extends Jutsu {
         ctx.sound("raiton.raisou.dash", 1.3F, 1.1F - 0.16F * ctx.charge);
         ctx.later(1, () -> {
             go(ctx, run);
-            ctx.every(22, i -> step(ctx, run));
+            ctx.every(28, i -> step(ctx, run));
         });
     }
 
@@ -90,6 +91,7 @@ public final class Raisou extends Jutsu {
     private static void step(JutsuContext ctx, Run run) {
         if (run.done) return;
         if (run.pause > 0) {
+            if (!(ctx.caster instanceof ServerPlayer)) ctx.caster.setDeltaMovement(Vec3.ZERO);
             if (--run.pause == 0) {
                 go(ctx, run);
                 run.idle = 0;
@@ -119,7 +121,12 @@ public final class Raisou extends Jutsu {
             run.idle = 0;
         } else run.idle++;
         run.last = now;
-        if (run.pause == 0 && (run.left < 0.4 || run.idle > 3)) finish(ctx, run);
+        // NPC は地面の摩擦で止まってしまうので、毎tick 押し続ける
+        if (!(me instanceof ServerPlayer) && run.pause == 0 && run.left > 0.4) {
+            me.setDeltaMovement(run.dir.scale(Math.min(run.speed, run.left)));
+            me.hasImpulse = true;
+        }
+        if (run.pause == 0 && (run.left < 0.4 || run.idle > (run.path.size() > 1 ? 5 : 14))) finish(ctx, run);
     }
 
     private static void rake(JutsuContext ctx, Run run, LivingEntity t, boolean first) {

@@ -93,6 +93,7 @@ public final class AffinityChoice {
         p.displayClientMessage(Component.translatable("message.ninkai.kannou.next", Component.keybind("key.ninkai.mode"), Component.keybind("key.use"),
             Component.keybind("key.attack"), Component.keybind("key.ninkai.dash"), Component.keybind("key.ninkai.book")).withStyle(net.minecraft.ChatFormatting.GRAY), false);
         Fx.on(p, "item/scroll/burn").params(school.ordinal(), 3).send();
+        NkSounds.play(p, "item.scroll_burn", 0.8F, 1F);
         NkSounds.play(p, "item.kannou_done", 1F, 1F);
         return true;
     }

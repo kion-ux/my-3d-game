@@ -57,14 +57,14 @@ public final class Ishitsubute extends Jutsu {
                 else p.hit().share(0.155F).knockback(0.10).hitstop(1).apply(t);
             })
             .onHitBlock((p, h) -> {
-                ctx.fx("tap", h.getLocation()).dir(Vec3.atLowerCornerOf(h.getDirection().getNormal())).scale(p.fxScale()).send();
+                ctx.fx("tap", h.getLocation()).entity(ctx.caster).dir(Vec3.atLowerCornerOf(h.getDirection().getNormal())).scale(p.fxScale()).send();
                 ctx.soundAt(h.getLocation(), "doton.ishitsubute.tap", 0.7F, (big ? 0.72F : 1F) + 0.05F * i);
             })
             .onImpact(p -> {
-                ctx.fx("hit", p.position()).dir(p.velocity()).scale(p.fxScale()).params(i).send();
+                ctx.fx("hit", p.position()).entity(ctx.caster).dir(p.velocity()).scale(p.fxScale()).params(i).send();
                 ctx.soundAt(p.position(), big ? "doton.ishitsubute.thud" : "doton.ishitsubute.hit", big ? 1.1F : 0.85F, big ? 1F : 0.94F + 0.04F * i);
             }).burstOnExpire().shoot();
-        ctx.fx("flick", from).dir(dir).scale(size(i)).send();
+        ctx.fx("flick", from).entity(ctx.caster).dir(dir).scale(size(i)).send();
         ctx.soundAt(from, "doton.ishitsubute.flick", big ? 1.1F : 0.85F, big ? 0.72F : 0.94F + 0.05F * i);
     }
 }

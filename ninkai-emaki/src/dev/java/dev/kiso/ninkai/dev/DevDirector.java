@@ -130,14 +130,16 @@ final class DevDirector {
         long seed = Long.parseLong(opts.getOrDefault("seed", "20250101"));
         boolean structures = Boolean.parseBoolean(opts.getOrDefault("structures", flat ? "false" : "true"));
         GameRules rules = new GameRules();
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(Boolean.parseBoolean(opts.getOrDefault("mobs", "false")), null);
-        rules.getRule(GameRules.RULE_DO_PATROL_SPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_DO_TRADER_SPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_DOINSOMNIA).set(false, null);
-        rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
-        rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
+        if (!opts.getOrDefault("rules", "dev").equals("default")) {
+            rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(Boolean.parseBoolean(opts.getOrDefault("mobs", "false")), null);
+            rules.getRule(GameRules.RULE_DO_PATROL_SPAWNING).set(false, null);
+            rules.getRule(GameRules.RULE_DO_TRADER_SPAWNING).set(false, null);
+            rules.getRule(GameRules.RULE_DOINSOMNIA).set(false, null);
+            rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
+            rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
+        }
         GameType mode = GameType.byName(opts.getOrDefault("gamemode", "creative"));
         LevelSettings settings = new LevelSettings("nkdev", mode, false, Difficulty.byName(opts.getOrDefault("difficulty", "normal")), true, rules, WorldDataConfiguration.DEFAULT);
         phase = Phase.LOADING;

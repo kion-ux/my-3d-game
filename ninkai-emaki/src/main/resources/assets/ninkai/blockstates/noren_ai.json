@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/tategu/noren_ai","y":180},"facing=east":{"model":"ninkai:block/tategu/noren_ai","y":270},"facing=south":{"model":"ninkai:block/tategu/noren_ai"},"facing=west":{"model":"ninkai:block/tategu/noren_ai","y":90}}}

@@ -22,6 +22,7 @@ final class BlockKinds {
         Map.entry("slab", (s, p) -> new SlabBlock(p)),
         Map.entry("wall", (s, p) -> new WallBlock(p)),
         Map.entry("fence", (s, p) -> new FenceBlock(p)),
+        Map.entry("post", (s, p) -> new PostBlock(s.shape(), p)),
         Map.entry("shaped", (s, p) -> new WetBlock(s.shape(), s.flag("floor"), p)),
         Map.entry("facing", (s, p) -> new FacingBlock(s.shape(), s.flag("floor"), p)),
         Map.entry("corner", (s, p) -> new CornerBlock(s.shape(), s.flag("floor"), p)),

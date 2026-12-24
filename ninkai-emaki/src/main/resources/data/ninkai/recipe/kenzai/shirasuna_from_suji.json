@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:shirasuna_suji"
+  }
+ ],
+ "result": {
+  "id": "ninkai:shirasuna",
+  "count": 1
+ }
+}

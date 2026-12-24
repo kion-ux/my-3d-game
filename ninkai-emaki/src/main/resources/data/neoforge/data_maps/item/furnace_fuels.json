@@ -35,6 +35,78 @@
   },
   "ninkai:yane_wara_slab": {
    "burn_time": 300
+  },
+  "ninkai:shouji": {
+   "burn_time": 200
+  },
+  "ninkai:fusuma_kumo": {
+   "burn_time": 200
+  },
+  "ninkai:fusuma_matsu": {
+   "burn_time": 200
+  },
+  "ninkai:fusuma_nami": {
+   "burn_time": 200
+  },
+  "ninkai:koushido": {
+   "burn_time": 200
+  },
+  "ninkai:amado": {
+   "burn_time": 200
+  },
+  "ninkai:koushi_mado": {
+   "burn_time": 200
+  },
+  "ninkai:renji_mado": {
+   "burn_time": 200
+  },
+  "ninkai:noren_ai": {
+   "burn_time": 100
+  },
+  "ninkai:noren_shu": {
+   "burn_time": 100
+  },
+  "ninkai:noren_matsu": {
+   "burn_time": 100
+  },
+  "ninkai:noren_kaki": {
+   "burn_time": 100
+  },
+  "ninkai:noren_murasaki": {
+   "burn_time": 100
+  },
+  "ninkai:noren_muji": {
+   "burn_time": 100
+  },
+  "ninkai:misu": {
+   "burn_time": 100
+  },
+  "ninkai:rankan": {
+   "burn_time": 300
+  },
+  "ninkai:kouran": {
+   "burn_time": 300
+  },
+  "ninkai:hashira": {
+   "burn_time": 300
+  },
+  "ninkai:hashira_shu": {
+   "burn_time": 300
+  },
+  "ninkai:engawa_ita": {
+   "burn_time": 150
+  },
+  "ninkai:tatami": {
+   "burn_time": 150
+  },
+  "ninkai:tatami_ryukyu": {
+   "burn_time": 150
+  },
+  "ninkai:itanoma": {
+   "burn_time": 300
+  },
+  "ninkai:itanoma_stairs": {
+   "burn_time": 300
   }
  }
 }

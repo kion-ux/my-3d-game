@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "WWW",
+  "WWW"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:wheat"
+  }
+ },
+ "result": {
+  "id": "ninkai:tatami_ryukyu",
+  "count": 4
+ }
+}

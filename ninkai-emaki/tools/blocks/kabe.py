@@ -11,7 +11,7 @@ P = 'ninkai:block/kabe/'
 
 
 # ---- 絵 --------------------------------------------------------------------------
-def nuri(ramp, i, tone=.62, depth=.016, seed=11, n=7):
+def nuri(ramp, i, tone=.66, depth=.016, seed=11, n=7):
     """漆喰: ほとんど平らな面に、鏝を引いた長い弧と、ごく淡い染み"""
     t = Tex(32, 32, ramp, seed=seed, var=i, tone=tone, steps=22)
     t.tone += t.noise(32, 24, 1) * depth * 1.1 + t.noise(12, 10, 2) * depth * .9
@@ -86,10 +86,9 @@ def yaki(i, vertical=True):
             t.tone[m] -= .20
             t.tone[t.shift(m, 1, 0) & (t.Y > y0) & (t.Y < y1 - 1)] += .10
             x += fixed.uniform(3.2, 6)
-        if t.rng.random() < .3:                               # 炭の落ちた所に赤い木肌
-            x0 = t.inner(9)[0]
-            m = t.disc(x0, y0 + 4.5, 3.4, 1.1)
-            t.fill('kogecha', m, .42)
+        if t.rng.random() < .13:                              # 炭の落ちた所に、くすんだ赤い木肌がまれに覗く
+            m = t.disc(t.rng.uniform(8, 24), y0 + t.rng.uniform(3, 5.5), t.rng.uniform(1.6, 5), t.rng.uniform(.6, 1.3))
+            t.fill('kogecha', m, .30)
     return transpose(t) if vertical else t
 
 
@@ -214,6 +213,9 @@ def frame_parts(o, tag, tex='ninkai:block/kabe/hashira', yoko='ninkai:block/kabe
     put('post', [((-p, -e, -p), (2.75, 16 + e, 2.75), 'h', ('down', 'up'))])
     put('rail', [((0, 13.4, -r), (16, 16 + e, 1), 'y', ('south', 'east', 'west', 'up'))])
     put('sill', [((0, -e, -r - .3), (16, 3, 1), 'y', ('south', 'east', 'west'))])
+    q = p - .02                                            # 開口の角: 縦の部材が鴨居・敷居の端まで通る
+    put('post_up', [((-q, 16, -q), (2.73, 18.9, 2.73), 'h', ('down',))])
+    put('post_down', [((-q, -2.9, -q), (2.73, 0, 2.73), 'h', ('up',))])
     put('mid', [((6.6, 0, -r + .1), (9.4, 16, 1), 'h', ('south', 'up', 'down'))])
     put('nuki', [((0, 6.9, -r + .15), (16, 9.1, 1), 'y', ('south', 'east', 'west'))])
     return out
@@ -226,6 +228,8 @@ def frame_state(o, id, base, parts, extra):
         y = Y[f]
         prev = {b: a for a, b in cw.items()}[f]
         mp.append({'when': {f: 'false', prev: 'false'}, 'apply': v(parts['post'], y)})
+        for s in ('up', 'down'):
+            mp.append({'when': {f: 'false', prev: 'false', s: 'true'}, 'apply': v(parts['post_' + s], y)})
         mp.append({'when': {f: 'false', 'up': 'false'}, 'apply': v(parts['rail'], y)})
         mp.append({'when': {f: 'false', 'down': 'false'}, 'apply': v(parts['sill'], y)})
         for e in extra:

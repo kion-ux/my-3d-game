@@ -1,0 +1,363 @@
+{
+ "blocks": {
+  "shouji": {
+   "kind": "slide_lit",
+   "slide": "shouji",
+   "sound": "paper",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ],
+   "light": {
+    "level": 11,
+    "when": {
+     "lit": "true"
+    }
+   }
+  },
+  "fusuma_kumo": {
+   "kind": "slide",
+   "slide": "fusuma",
+   "sound": "paper",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "fusuma_matsu": {
+   "kind": "slide",
+   "slide": "fusuma",
+   "sound": "paper",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "fusuma_nami": {
+   "kind": "slide",
+   "slide": "fusuma",
+   "sound": "paper",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "koushido": {
+   "kind": "slide",
+   "slide": "koushido",
+   "sound": "paper",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "amado": {
+   "kind": "slide",
+   "slide": "amado",
+   "sound": "paper",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "koushi_mado": {
+   "kind": "window",
+   "sound": "wood",
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     4
+    ]
+   ],
+   "light": {
+    "level": 11,
+    "when": {
+     "lit": "true"
+    }
+   },
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "renji_mado": {
+   "kind": "window",
+   "sound": "wood",
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     4
+    ]
+   ],
+   "light": {
+    "level": 11,
+    "when": {
+     "lit": "true"
+    }
+   },
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "noren_ai": {
+   "kind": "noren",
+   "map": "blue",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_shu": {
+   "kind": "noren",
+   "map": "red",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_matsu": {
+   "kind": "noren",
+   "map": "green",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_kaki": {
+   "kind": "noren",
+   "map": "orange",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_murasaki": {
+   "kind": "noren",
+   "map": "purple",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_muji": {
+   "kind": "noren",
+   "map": "sand",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "misu": {
+   "kind": "blind",
+   "sound": "bamboo",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     0,
+     7.5,
+     16,
+     16,
+     8.5
+    ]
+   ]
+  },
+  "rankan": {
+   "kind": "fence",
+   "sound": "wood",
+   "hardness": 1.6,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "kouran": {
+   "kind": "fence",
+   "sound": "wood",
+   "hardness": 1.6,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "hashira": {
+   "kind": "post",
+   "sound": "wood",
+   "hardness": 2,
+   "map": "brown",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ],
+   "boxes": [
+    [
+     4,
+     0,
+     4,
+     12,
+     16,
+     12
+    ]
+   ]
+  },
+  "hashira_shu": {
+   "kind": "post",
+   "sound": "wood",
+   "hardness": 2,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ],
+   "boxes": [
+    [
+     2.8,
+     0,
+     2.8,
+     13.2,
+     16,
+     13.2
+    ]
+   ]
+  },
+  "engawa_ita": {
+   "kind": "axis_slab",
+   "sound": "wood",
+   "hardness": 1.6,
+   "map": "wood",
+   "fire": [
+    5,
+    20
+   ]
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SSS",
+  "SDS",
+  "SSS"
+ ],
+ "key": {
+  "S": {
+   "tag": "minecraft:sand"
+  },
+  "D": {
+   "item": "minecraft:white_dye"
+  }
+ },
+ "result": {
+  "id": "ninkai:shirasuna",
+  "count": 8
+ }
+}

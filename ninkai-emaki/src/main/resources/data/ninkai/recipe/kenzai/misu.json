@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "TTT",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "T": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "id": "ninkai:misu",
+  "count": 4
+ }
+}

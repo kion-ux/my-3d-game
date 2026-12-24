@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PP",
+  "PP"
+ ],
+ "key": {
+  "P": {
+   "item": "ninkai:engawa_ita"
+  }
+ },
+ "result": {
+  "id": "ninkai:itanoma",
+  "count": 4
+ }
+}

@@ -92,7 +92,7 @@ public final class WireFx extends FxNode {
         double tip = reach * (1 - ease);
         Vec3 dir = all.scale(1 / full), side = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), lift = side.cross(dir).normalize();
         float taut = s.taut(partial) * (1 - gone);
-        double extra = Math.max(0, s.span - full), slack = (1 - taut) * Math.min(full * 0.22, Math.sqrt(0.375 * full * (extra + 0.02 * full))) * reach;
+        double extra = Math.max(0, s.span - full), slack = (1 - taut) * Math.min(full * 0.22, Math.sqrt(0.375 * full * (extra + 0.02 * full))) * reach * (s.bitten ? 1 : 0.18); // 飛んでいる間は鉤が糸を引くので、垂れない
         double wave = (reach < 1 ? 0.22 * (1 - reach) : 0) + gone * (1 - gone) * 1.5;
         double shake = s.shiver * (0.05 + full * 0.0022) + taut * 0.006;
         path.clear();

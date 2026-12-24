@@ -303,6 +303,10 @@ public final class WireEngine {
         Line main = null;
         for (Line l : LINES) if (l.on && l.attached && (main == null || l.age < main.age)) main = l;
         if (main == null) return false;
+        if (main.age == 0) { // このtickに掛かった: 蹴り出した勢いから始める
+            v = p.getDeltaMovement();
+            ground = p.onGround();
+        }
         if (MoveClientConfig.WIRE_TOGGLE.get()) {
             // 切替式では、跳躍キーの短い一押しで離す
             if (MoveEngine.jumpHeld) tapTicks++;
@@ -377,7 +381,7 @@ public final class WireEngine {
             Vec3 flat = dir.lengthSqr() > 0.01 ? dir.normalize() : Vec3.ZERO;
             Vec3 v = p.getDeltaMovement();
             l.haul = 8;
-            p.setDeltaMovement(v.x + flat.x * 0.30, 0.50, v.z + flat.z * 0.30);
+            p.setDeltaMovement(v.x + flat.x * 0.26, 0.46, v.z + flat.z * 0.26);
             p.setOnGround(false);
             MoveEngine.launched();
         }

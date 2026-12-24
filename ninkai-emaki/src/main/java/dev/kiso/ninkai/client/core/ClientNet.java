@@ -113,6 +113,8 @@ public final class ClientNet {
         st.mode = p.mode();
         st.modeSlot = p.modeSlot();
         st.modeAmmo = p.modeAmmo();
+        st.back = p.back();
+        st.backInk = p.backInk();
     }
 
     // ------------------------------------------------------------ CastWatch への通知

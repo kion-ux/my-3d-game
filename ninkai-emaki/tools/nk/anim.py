@@ -192,8 +192,8 @@ def apply_arm_ik(pose, side, target, hand_rot, w, space='chest', elbow=0.0, stre
 SIGN_ANCHOR = np.array([0, 18.5, -8.0])
 
 
-def sign_ik(pose, side, pos, rot, w):
-    """印アンカー座標の手首へ腕を届かせる。Java の NkHumanoidPose#solve と同じ手順（肘は外側の下、足りなければ肩を最大2.5px、残りは1.25倍まで伸ばす）。"""
+def sign_ik(pose, side, pos, rot, w, world=None, ext=0.0):
+    """印アンカー座標の手首へ腕を届かせる。Java の NkHumanoidPose#solve と同じ手順（肘は外側の下、足りなければ肩を最大2.5px、残りは1.25倍まで伸ばす）。world=モデル座標の目標"""
     if w <= .01:
         return
     s = 1 if side == 'r' else -1
@@ -202,12 +202,12 @@ def sign_ik(pose, side, pos, rot, w):
     C = M['chest']
     CR = C[:3, :3]
     anchor = (C @ np.append(SIGN_ANCHOR, 1))[:3]
-    target = anchor + CR @ np.asarray(pos, float)
+    target = anchor + CR @ np.asarray(pos, float) if world is None else np.asarray(world, float)
     A = M[ar]
     sh = (A @ np.append(PIV[ar], 1))[:3]
     ax = A[:3, 0].copy()
     ox = PIV[fr][0] - PIV[ar][0]
-    U, Lw = abs(PIV[fr][1] - PIV[ar][1]), abs(PIV[hr][1] - PIV[fr][1])
+    U, Lw = abs(PIV[fr][1] - PIV[ar][1]), abs(PIV[hr][1] - PIV[fr][1]) + ext      # ext=3 で腕の先の面までを一本として届かせる
     reach, up, shift, stretch = U + Lw, sh.copy(), 0.0, 1.0
     for k in range(4):
         base = up + ox * ax

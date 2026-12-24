@@ -39,7 +39,12 @@ public final class HumanAnimator {
     public static final Vector3f FP_ANCHOR = new Vector3f(0F, -5F, -12.5F);
 
     private final List<Playing> loco = new ArrayList<>(), actions = new ArrayList<>(), casts = new ArrayList<>(), adds = new ArrayList<>();
-    @Nullable private Playing idle, move, cast;
+    @Nullable private Playing idle, move, cast, seal;
+    /** 構え替えで抜けていく前の構え */
+    private final List<Playing> oldIdle = new ArrayList<>();
+    /** 両手で扱う得物を持っているか */
+    @Nullable private Wield wield;
+    private float grip, gripO;
     private String moveName = "";
     public final SignLayer signs = new SignLayer();
     private boolean ninja;
@@ -87,7 +92,7 @@ public final class HumanAnimator {
         HumanAnimator a = peek(e);
         if (a == null) {
             CastState c = e.getExistingDataOrNull(NkAttachments.CAST);
-            if (!status(e).ninjaMode && status(e).move == MoveState.NONE && (c == null || c.phase == CastState.Phase.NONE)) return;
+            if (Wield.of(e) == null && !status(e).ninjaMode && status(e).move == MoveState.NONE && (c == null || c.phase == CastState.Phase.NONE)) return;
             a = of(e);
         }
         a.tick(e);
@@ -150,13 +155,13 @@ public final class HumanAnimator {
 
     /** 姿勢に手を加える必要があるか。false の相手はバニラのまま描く */
     public boolean active() {
-        return ninja || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || stance > 0.001F || stanceO > 0.001F
+        return ninja || wield != null || gripO > 0.001F || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || stance > 0.001F || stanceO > 0.001F
             || !loco.isEmpty() || !actions.isEmpty() || !casts.isEmpty() || !adds.isEmpty();
     }
 
     /** 一人称で両腕を構えて見せるか。忍モードの外でも、巻物を読む・忍具を投げるなど手を使う動きの間は見せる */
     public boolean arms() {
-        if (ninja || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || !casts.isEmpty()) return true;
+        if (ninja || wield != null || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || !casts.isEmpty()) return true;
         for (Playing p : actions) if (p.clip.handRight != null || p.clip.handLeft != null || p.clip.firstPerson != null) return true;
         return false;
     }
@@ -167,6 +172,7 @@ public final class HumanAnimator {
      * @param h 0=右手 1=左手
      */
     public boolean stowed(int h) {
+        if (wield != null && castJutsu instanceof dev.kiso.ninkai.jutsu.Jutsu j && j.style() != null) return false; // 流派の術は得物で放つ
         if (signs.weight > 0.3F) return true;
         double now = NkClock.now();
         for (Playing p : casts) {
@@ -210,7 +216,10 @@ public final class HumanAnimator {
         boolean using = e.isUsingItem() || e.swinging || e.isVisuallySwimming() || e.isFallFlying();
         armsFree += ((using ? 0F : 1F) - armsFree) * (using ? 0.8F : 0.3F);
         stanceO = stance;
-        stance = Mth.approach(stance, ninja || forcedNinja ? 1F : 0F, 0.2F);
+        stance = Mth.approach(stance, ninja || wield != null || forcedNinja ? 1F : 0F, 0.2F);
+        gripO = grip;
+        grip = Mth.approach(grip, wield != null ? 1F : 0F, 0.34F);
+        oldIdle.removeIf(p -> p.dead(now));
 
         // 旋回と横移動で体を傾ける
         leanO = lean;
@@ -238,7 +247,7 @@ public final class HumanAnimator {
         String want = "";
         boolean mirror = false;
         switch (m) {
-            case NINJA_RUN -> want = "ninja_run";
+            case NINJA_RUN -> want = wield != null && has(wield.run) ? wield.run : "ninja_run";
             case WATER_RUN -> want = has("water_run") ? "water_run" : "ninja_run";
             case WALL_RUN_LEFT -> want = "wall_run_left";
             case WALL_RUN_RIGHT -> {
@@ -278,7 +287,13 @@ public final class HumanAnimator {
             p.phase += Math.max(d, 0.02F) / STRIDE * p.clip.length;
         }
         // 忍モードの立ち姿
-        if (idle == null && stance > 0F && has("idle_ninja")) idle = new Playing(ClipLibrary.get("player/idle_ninja"), left(e), 1F, now);
+        String kamae = wield != null && has(wield.stance) ? wield.stance : "idle_ninja";
+        if (idle != null && !idle.clip.id.getPath().endsWith("/" + kamae)) {
+            idle.stop(now);
+            oldIdle.add(idle);
+            idle = null;
+        }
+        if (idle == null && stance > 0F && has(kamae)) idle = new Playing(ClipLibrary.get("player/" + kamae), left(e), 1F, now);
         if (stance <= 0F && stanceO <= 0F) idle = null;
     }
 
@@ -291,6 +306,7 @@ public final class HumanAnimator {
     /** 印と術の構えを今の CastState に合わせる。描画の直前にも呼ぶので、入力した次のフレームには手が動き出す */
     void refresh(LivingEntity e, double now) {
         ninja = status(e).ninjaMode;
+        wield = Wield.of(e);
         CastState st = e.getExistingDataOrNull(NkAttachments.CAST);
         if (forcedSign != null) {
             signs.show(forcedSign, forcedSign.ordinal() - 1000L, 5F, left(e), now);
@@ -299,7 +315,15 @@ public final class HumanAnimator {
         }
         CastState.Phase ph = st == null ? CastState.Phase.NONE : st.phase;
         int i = st == null ? -1 : st.signIndex();
-        if (i >= 0) signs.show(st.signs.get(i), st.serial * 64L + i, st.manual ? 4F : st.ticksPerSign, left(e), now);
+        Clip in = wield == null || st == null || st.jutsu == null || st.jutsu.style() == null ? null : Wield.clip(wield.seal);
+        if (seal != null && (i < 0 || in == null)) {
+            seal.stop(now);
+            seal = null;
+        }
+        if (in != null) {
+            // 流派の術は、印を手で結ばず得物で切る
+            if (i >= 0 && seal == null) casts.add(seal = new Playing(in, left(e), 1F, now));
+        } else if (i >= 0) signs.show(st.signs.get(i), st.serial * 64L + i, st.manual ? 4F : st.ticksPerSign, left(e), now);
         if (st != null && ph != CastState.Phase.NONE && (ph != phase || st.serial != serial || st.jutsu != castJutsu && ph != CastState.Phase.SIGNS) && ph != CastState.Phase.SIGNS && st.jutsu != null) {
             String pose = st.jutsu.pose();
             boolean hold = ph != CastState.Phase.RELEASE;
@@ -365,7 +389,8 @@ public final class HumanAnimator {
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree), st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
         if (st > 0F) walk(e, p, partial, st * mov);
-        if (idle != null) layer(p, idle, now, st * (1F - mov), 1F, arms, e);
+        for (Playing pl : oldIdle) layer(p, pl, now, st * (1F - mov) * pl.weight(now), 1F, arms, e);
+        if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F : 1F - mov), 1F - mov, arms, e);
         for (Playing pl : loco) layer(p, pl, now, pl.weight(now), 1F, arms, e);
         float ln = Mth.lerp(partial, leanO, lean);
         if (move != null && Math.abs(ln) > 0.05F) {
@@ -388,6 +413,14 @@ public final class HumanAnimator {
         if (forced != null) layer(p, forced, now, 1F, 1F, 1F, e);
         for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
         p.solve();
+        if (wield != null) {
+            int lead = left(e) ? 1 : 0;
+            float g = stowed(lead) ? 0F : Mth.lerp(partial, gripO, grip) * Mth.clamp(p.scl[lead == 0 ? Rig.ITEM_L : Rig.ITEM_R].x, 0F, 1F);
+            if (g > 0.001F) {
+                wield.reach(p, lead, g);
+                p.solve();
+            }
+        }
     }
 
     /** 忍モードの歩き: バニラの足の振りに膝と肘の曲げを足す */
@@ -438,6 +471,11 @@ public final class HumanAnimator {
             } else if (!add) p.pos[i].lerp(basePos[i], k);
             if (b.scl() != null) p.scl[i].lerp(b.scl().sample(t, v), k);
         }
+        // 得物を知らない動き（投げる・飲む・ほかの流派の技）が反対の腕を使う間は、柄から手を離す
+        if (wield != null && !add && c.mask != Clip.Mask.ADD && !c.bones.containsKey("item_l")) {
+            int o = left(e) ? Rig.ITEM_R : Rig.ITEM_L;
+            if (c.handLeft != null || c.bones.containsKey(pl.mirror == left(e) ? "arm_l" : "arm_r")) p.scl[o].x *= 1F - w;
+        }
         for (int h = 0; h < 2; h++) {
             int src = pl.mirror ? 1 - h : h;
             Clip.Hand hand = src == 0 ? c.handRight : c.handLeft;
@@ -483,10 +521,13 @@ public final class HumanAnimator {
     public void firstPerson(LivingEntity e, FpFrame out, Pose body, float partial) {
         double now = prepare(e, partial);
         out.busy[0] = out.busy[1] = out.hidden = 0F;
+        out.item[0].identity();
+        out.item[1].identity();
+        fpGrip = 1F;
         out.camRot.zero();
         out.camPos.zero();
         float st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
-        if (idle != null && idle.clip.firstPerson != null) fpLayer(out, idle, now, st, body, false);
+        if (idle != null && idle.clip.firstPerson != null) fpLayer(out, idle, now, st * idle.weight(now), body, wield != null);
         for (Playing p : loco) if (p.clip.firstPerson != null) fpLayer(out, p, now, p.weight(now), body, false);
         for (Playing p : actions) fpLayer(out, p, now, p.weight(now), body, true);
         for (Playing p : casts) fpLayer(out, p, now, p.weight(now), body, true);
@@ -502,7 +543,16 @@ public final class HumanAnimator {
             out.camRot.add(signs.impact * s * 0.22F, 0F, signs.sway * s * 0.25F);
         }
         if (forced != null) fpLayer(out, forced, now, 1F, body, true);
+        if (wield != null) {
+            int lead = left(e) ? 1 : 0;
+            float g = stowed(lead) ? 0F : Mth.lerp(partial, gripO, grip) * fpGrip;
+            out.busy[lead] = Math.max(out.busy[lead], Mth.lerp(partial, gripO, grip));
+            if (g > 0.001F) wield.reach(out, lead, g);
+        }
     }
+
+    /** 一人称で、反対の手が柄を握っている度合い */
+    private float fpGrip = 1F;
 
     private void fpLayer(FpFrame out, Playing pl, double now, float w, Pose body, boolean busy) {
         if (w <= 0.001F) return;
@@ -516,6 +566,11 @@ public final class HumanAnimator {
                 out.camRot.add(v.x * w, (pl.mirror ? -v.y : v.y) * w, (pl.mirror ? -v.z : v.z) * w);
             }
             if (fp.camPos() != null) out.camPos.fma(w, fp.camPos().sample(t, v));
+        }
+        if (wield != null) {
+            Clip.Bone il = c.bones.get("item_l");
+            float hold = fp != null && fp.left() != null ? 0F : il != null && il.scl() != null ? Mth.clamp(il.scl().sample(t, v).x, 0F, 1F) : 1F;
+            fpGrip = Mth.lerp(Math.min(1F, w), fpGrip, hold);
         }
         for (int h = 0; h < 2; h++) {
             int src = pl.mirror ? 1 - h : h;
@@ -537,6 +592,11 @@ public final class HumanAnimator {
             }
             out.pos[h].lerp(v, k);
             out.rot[h].slerp(q, k);
+            if (hand != null && hand.item() != null) {
+                SignLayer.euler(hand.item().sample(t, v), q);
+                if (pl.mirror) SignLayer.mirror(q);
+                out.item[h].slerp(q, k);
+            } else out.item[h].slerp(q.identity(), k);
             if (busy) out.busy[h] += (1F - out.busy[h]) * k;
         }
     }

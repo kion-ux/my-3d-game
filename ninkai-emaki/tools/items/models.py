@@ -1253,3 +1253,8 @@ def build(names, sheet_path=None):
             out.paste(t, (i % c * w, i // c * h))
         out.save(sheet_path)
     print(f'[items] 模型 {len(ims) or "ok"}')
+
+
+import hiden_models  # noqa: E402
+
+item({'gui': 'flat', 'firstperson_righthand': P(-1.6, 1.5, 0, 30, 24, 0, .8), 'ground': P(0, 2, 0, 8, 0, 0, .9, True), 'fixed': P(0, 0, 0, 0, 90, 45, 1.25, True)})(hiden_models.oofude)

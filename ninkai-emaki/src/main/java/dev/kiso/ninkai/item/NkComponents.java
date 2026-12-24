@@ -33,5 +33,9 @@ public final class NkComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WireAnchor>> WIRE =
         TYPES.registerComponentType("wire", b -> b.persistent(WireAnchor.CODEC).networkSynchronized(WireAnchor.STREAM_CODEC));
 
+    /** 大筆が含んでいる墨 0〜100 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> INK =
+        TYPES.registerComponentType("ink", b -> b.persistent(com.mojang.serialization.Codec.intRange(0, 100)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
     private NkComponents() {}
 }

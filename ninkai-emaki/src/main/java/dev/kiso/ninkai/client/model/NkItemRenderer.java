@@ -132,7 +132,7 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
         NkModel model = NkModelLibrary.get(entry.model);
         if (model == null) return;
         NkItemDisplay display = NkModelLibrary.display(entry.model);
-        NkModelInstance m = instance(stack, model, display);
+        NkModelInstance m = instance(stack, model, display, ctx);
         if (entry.state != null) entry.state.apply(stack, holder, ctx, m);
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F); // ItemRenderer が引いた分を戻す
@@ -147,14 +147,22 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.popPose();
     }
 
-    private NkModelInstance instance(ItemStack stack, NkModel model, NkItemDisplay display) {
+    /** 手に持っている物は、中身(データ)が書き換わって ItemStack が入れ替わっても同じ1体を使い続ける。揺れが途切れない */
+    private final java.util.Map<LivingEntity, NkModelInstance[]> held = new java.util.WeakHashMap<>();
+
+    private NkModelInstance instance(ItemStack stack, NkModel model, NkItemDisplay display, ItemDisplayContext ctx) {
         if (entry.state == null && model.simBones.length == 0 && display.clip.isEmpty()) {
             if (shared == null) shared = new NkModelInstance(entry.model);
             return shared;
         }
-        return NkInstances.of(stack, entry.model, m -> {
+        java.util.function.Consumer<NkModelInstance> setup = m -> {
             if (!display.clip.isEmpty()) m.animator.locomotion().idle(m.animator.resolve(display.clip).toString());
-        });
+        };
+        int hand = ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND ? 0 : ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? 1 : -1;
+        if (hand < 0 || holder == null || model.simBones.length == 0 || holder.isUsingItem()) return NkInstances.of(stack, entry.model, setup);
+        NkModelInstance[] h = held.computeIfAbsent(holder, k -> new NkModelInstance[2]);
+        if (h[hand] == null || !h[hand].id().equals(entry.model)) setup.accept(h[hand] = new NkModelInstance(entry.model));
+        return h[hand];
     }
 
     @Override

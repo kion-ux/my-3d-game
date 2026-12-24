@@ -7,6 +7,8 @@ import org.joml.Vector3f;
 public final class FpFrame {
     public final Vector3f[] pos = {new Vector3f(), new Vector3f()};
     public final Quaternionf[] rot = {new Quaternionf(), new Quaternionf()};
+    /** 拳に対する持ち物の傾き */
+    public final Quaternionf[] item = {new Quaternionf(), new Quaternionf()};
     /** 待機の位置から離れて「使っている」度合い 0..1。1に近いほどバニラの持ち物を隠す */
     public final float[] busy = new float[2];
     /** 腕を画面外へ下げる度合い */

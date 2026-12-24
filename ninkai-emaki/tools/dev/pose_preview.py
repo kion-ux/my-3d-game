@@ -131,9 +131,53 @@ class ViewArm:
 VIEW = {s: ViewArm(s) for s in 'rl'}
 
 
-def first_person(js, t, size, guide=True):
+class Held:
+    """手に持った品（nk.wield の得物）。tools/items/hiden_models の関数名で選ぶ"""
+
+    def __init__(self, name='oofude', show='4'):
+        sys.path.insert(0, os.path.join(ROOT, 'tools/items'))
+        import hiden_models
+        m = getattr(hiden_models, name)()
+        m.finish(verbose=False)
+        self.me, off = R.Mesh(m), set()
+        for b in m.order:
+            if b[-3:-1] == '_s' and b[-1] != show or m.bones[b].parent in off:
+                off.add(b)
+        self.me.P[np.isin(np.array(self.me.names)[self.me.bi], list(off))] = 0
+        self.tex, self.glow, self.t = self.me.tex, self.me.glow, self.me.t
+        self.m = np.eye(4)
+        self.base = self.me.posed(None)
+
+    def tint(self, x):
+        return self.me.tint(x)
+
+    def posed(self, _):
+        P, N = self.base[0], self.base[1]
+        return P @ self.m[:3, :3].T + self.m[:3, 3], N @ self.m[:3, :3].T, {}
+
+
+HELD = {}
+
+
+def held(c):
+    n = getattr(c, 'item', 'oofude') if getattr(c, 'wield', False) else None
+    if n and n not in HELD:
+        HELD[n] = Held(n)
+    return HELD.get(n)
+
+
+def first_person(js, t, size, guide=True, hold=None):
     fp = js.get('fp', {})
     items = []
+    if hold and 'r' in fp:
+        from nk.wield import eye_parts
+        hold.m, L, _ = eye_parts(js, t, sample, _track)
+        items.append(hold)
+        if L is not None:
+            a = ViewArm.__new__(ViewArm)
+            a.__dict__.update(VIEW['l'].__dict__)
+            a.m = L
+            items.append(a)
     for s in 'rl':
         h = fp.get(s)
         if not h:
@@ -225,15 +269,22 @@ def main():
             c = low_holds({'player/' + n: c()})['player/' + n]
         js = c.to_json()
         check(n, js)
+        hold = held(clips[n])
         L = js['length']
         ts = [float(x) for x in ts.split(',')] if ts else [L * i / (a.n if js['loop'] == 'loop' else a.n - 1) for i in range(a.n)] if a.strip else [0, 1, 2, 3, L * .4, L * .75]
         row = []
         for y in [a.yaw] + ([a.yaw2] if a.yaw2 is not None else []):
             for t in ts:
-                row.append(R.label(R.render([(body, pose_at(js, t))], R.Cam(y, 6, a.dist, (0, a.up, 0), 34), S), f'{n} {t:.1f}'))
+                pose, parts = pose_at(js, t), []
+                if hold:
+                    from nk.wield import item_matrix, left_hand
+                    hold.m = item_matrix(pose)
+                    left_hand(pose)
+                    parts = [(hold,)]
+                row.append(R.label(R.render([(body, pose)] + parts, R.Cam(y, 6, a.dist, (0, a.up, 0), 34), S), f'{n} {t:.1f}'))
         if not a.strip and not a.no_fp:
             for t in ts:
-                fp = first_person(js, t, (S[0], int(S[0] * 9 / 16)))
+                fp = first_person(js, t, (S[0], int(S[0] * 9 / 16)), True, hold)
                 im = Image.new('RGB', S, (40, 40, 44))
                 im.paste(fp, (0, (S[1] - fp.height) // 2))
                 row.append(R.label(im, f'fp {t:.1f}', fill=(230, 230, 230)))

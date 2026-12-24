@@ -21,6 +21,10 @@ public final class NinjaStatus {
     @Nullable public ResourceLocation mode;
     public int modeSlot;
     public int modeAmmo;
+    /** 背に負っている得物（秘伝の得物を持っているが、手にはしていない時）。{@code jutsu.hiden.HidenBack} が決める */
+    @Nullable public ResourceLocation back;
+    /** 背の大筆が含んでいる墨 0〜100 */
+    public int backInk;
 
     public static NinjaStatus of(Entity entity) {
         return entity.getData(NkAttachments.STATUS);
@@ -32,6 +36,6 @@ public final class NinjaStatus {
 
     /** 何も特別な状態でない（追跡開始時に送る必要がない） */
     public boolean isPlain() {
-        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null;
+        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null && back == null;
     }
 }

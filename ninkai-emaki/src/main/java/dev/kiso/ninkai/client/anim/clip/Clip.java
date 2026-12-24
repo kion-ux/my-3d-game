@@ -24,8 +24,8 @@ public final class Clip {
 
     public record Bone(@Nullable Track rot, @Nullable Track pos, @Nullable Track scl) {}
 
-    /** 手首の目標（胸アンカー座標）。weight 0..1 で骨トラックとブレンドする */
-    public record Hand(@Nullable Track pos, @Nullable Track rot, @Nullable Track weight) {}
+    /** 手首の目標（胸アンカー座標）。weight 0..1 で骨トラックとブレンドする。item は拳に対する持ち物の傾き（一人称だけ） */
+    public record Hand(@Nullable Track pos, @Nullable Track rot, @Nullable Track weight, @Nullable Track item) {}
 
     /** 一人称専用の上書き。座標は視点座標(px, +X右 +Y上 -Z前方) */
     public record FirstPerson(@Nullable Hand right, @Nullable Hand left, @Nullable Track camRot, @Nullable Track camPos, boolean hidden) {}
@@ -100,7 +100,7 @@ public final class Clip {
     private static Hand hand(JsonObject o, String side, boolean loop) {
         if (!o.has(side)) return null;
         JsonObject h = o.getAsJsonObject(side);
-        return new Hand(track(h, "pos", loop), track(h, "rot", loop), track(h, "w", loop));
+        return new Hand(track(h, "pos", loop), track(h, "rot", loop), track(h, "w", loop), track(h, "item", loop));
     }
 
     private static FirstPerson firstPerson(JsonObject o, boolean loop) {

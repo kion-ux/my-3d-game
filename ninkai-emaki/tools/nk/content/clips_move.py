@@ -1,21 +1,10 @@
-"""移動の動き（FORMATS §3 の「移動」一式）。"""
+"""移動の動き（FORMATS §3 の「移動」一式）。立ち姿・受け・崩れ・着地は clips_kamae3.py。"""
 import math
 
 import numpy as np
 
 from ..anim import Clip
 from .poses import *
-
-
-def idle_ninja():
-    c = Clip('player/idle_ninja', 64, 'loop', fade=(4, 5))
-    c.key(0, STANCE)
-    c.set(18, hips_pos=(.25, -1.75, .1), chest=(-8.5, -8, .6), head=(11, 29, -.6), arm_r=(-13, 0, 16.5), arm_l=(33, 0, -14.5), forearm_l=(61, 0, 0), forearm_r=(55, 0, 0))
-    c.set(34, hips_pos=(-.15, -1.45, .25), chest=(-6, -10, -.6), head=(8.5, 31, 1), arm_r=(-17, 0, 14.5), arm_l=(28.5, 0, -12.5), forearm_l=(56, 0, 0), forearm_r=(51, 0, 0))
-    c.set(50, hips_pos=(-.2, -1.7, .15), chest=(-8, -9.5, -.3), head=(10.5, 30, .5), arm_r=(-14, 0, 16), arm_l=(32, 0, -14), forearm_l=(60, 0, 0), forearm_r=(54, 0, 0))
-    c.key(64, STANCE)
-    c.lag(arm_r=1.5, arm_l=2, forearm_r=3, forearm_l=3.5, head=1)
-    return c
 
 
 RUN_FOOT = [(.00, 1.5, 0, -6.6, 14), (.13, 1.4, 0, -.2, 0), (.27, 1.4, .35, 7.2, -38), (.41, 1.7, 5.2, 11.4, -72), (.57, 2.0, 8.0, 6.0, -62), (.73, 2.0, 6.6, -4.0, -22), (.88, 1.7, 2.8, -9.4, 14)]
@@ -232,39 +221,6 @@ def fall():
     return c
 
 
-def land_hard():
-    """強い着地。拳を地に突き、膝を折って衝撃を殺し、ゆっくり顔を上げてから立つ。"""
-    c = Clip('player/land_hard', 20, mask='full', fade=(.5, 4), air=False)
-    c.key(0, hips=(-10, 0, 0), hips_pos=(0, -2, 0), torso=(-10, 0, 0), chest=(-10, 0, 0), head=(-6, 0, 0), arm_r=(130, 0, 18), forearm_r=(40, 0, 0), arm_l=(-20, 0, -80), forearm_l=(20, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0),
-          foot_r=(3.2, 0, 3, -20, 10), foot_l=(-3.0, 0, -2.2, 0, 8), knee_r=20, knee_l=14, plant_r=(4.6, 3.0, -7.0), plantw_r=0)
-    low = dict(hips=(-26, -8, 0), hips_pos=(0, -7.6, 1.2), torso=(-24, -6, 0), chest=(-20, -8, 4), head=(8, 8, 0), arm_r=(70, 0, 0), forearm_r=(10, 0, 0), arm_l=(-66, 0, -42), forearm_l=(14, 0, 0), hand_r=(0, 0, 0), hand_l=(-10, 0, 0),
-               foot_r=(4.2, 0, 5.4, -42, 24), foot_l=(-3.8, 0, -4.2, 0, 14), knee_r=34, knee_l=24, plant_r=(4.8, 3.1, -7.2), plantw_r=1)
-    c.key(1.2, low, ease='out_expo')
-    c.set(2.6, 'out_quad', hips_pos=(0, -7.0, 1.2), chest=(-17, -8, 4), arm_l=(-74, 0, -50), head=(2, 8, 0))
-    c.set(7, 'inout_sine', hips_pos=(0, -7.2, 1.2), chest=(-18, -8, 4), arm_l=(-70, 0, -46), head=(14, 10, 0), plantw_r=1, plant_r=(4.8, 3.1, -7.2), hips=(-26, -8, 0), torso=(-24, -6, 0))
-    c.set(10, 'inout_sine', head=(46, 12, 0), hips_pos=(0, -7.0, 1.2), plantw_r=1, plant_r=(4.8, 3.2, -7.2), hips=(-26, -8, 0), torso=(-24, -6, 0), chest=(-18, -8, 4), arm_l=(-60, 0, -40), arm_r=(70, 0, 0), forearm_r=(10, 0, 0),
-          foot_r=(4.2, 0, 5.4, -42, 24), foot_l=(-3.8, 0, -4.2, 0, 14), knee_r=34, knee_l=24)
-    c.key(20, STANCE, foot_r=(4.2, 0, 5.4, -4, 24), foot_l=(-3.8, 0, -4.2, 0, 14), plantw_r=0, plant_r=(4.6, 6, -6), ease='inout_cubic')
-    c.lag(arm_l=.5, forearm_l=.8)
-    c.ev([1.2, 'fx:core/land_dust@root'], [1.2, 'shake:0.5'], [1.2, 'sound:taijutsu.land'])
-    c.cam(rot=[[0, 0, 0, 0], [1.2, -3, 0, .8, 'out_expo'], [5, .8, 0, 0, 'inout_sine'], [12, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.2, 0, -2.4, 0, 'out_expo'], [8, 0, -1.6, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
-    return c
-
-
-def guard():
-    """受け。前腕を立てて重ね、腰を沈めて顔を守る。"""
-    c = Clip('player/guard', 40, 'hold', mask='auto', fade=(1.5, 3))
-    c.key(0, STANCE, reach_r=(4, 20, -5), reach_l=(-4, 20, -5), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0)
-    g = dict(STANCE, hips_pos=(0, -3.0, .8), torso=(-9, -4, 0), chest=(-10, 2, 0), head=(5, 18, 0), reach_r=(1.0, 24.6, -5.6), reach_l=(-1.2, 25.0, -7.2), reachw_r=1, reachw_l=1, elbow_r=-14, elbow_l=-14, hand_r=(18, 0, 0), hand_l=(18, 0, 0),
-             foot_r=(3.4, 0, 4.6, 0, 30), foot_l=(-2.8, 0, -3.8, 0, 4))
-    c.key(2, g, ease='out_back')
-    c.key(20, g, hips_pos=(0, -3.3, .9), chest=(-12, 2, 0), ease='inout_sine')
-    c.key(40, g, ease='inout_sine')
-    c.view('r', [(0, *FP_OFF_R), (2, (-1.0, -1.4, -11.2), (6.6, -6.4, -6.6), 20, 'out_back'), (20, (-1.0, -1.7, -11), (6.6, -6.7, -6.5), 20, 'inout_sine'), (40, (-1.0, -1.4, -11.2), (6.6, -6.4, -6.6), 20, 'inout_sine')])
-    c.view('l', [(0, *FP_OFF_L), (2, (1.4, -2.0, -12.8), (-6.4, -6.8, -7.4), 20, 'out_back'), (20, (1.4, -2.3, -12.6), (-6.4, -7.1, -7.3), 20, 'inout_sine'), (40, (1.4, -2.0, -12.8), (-6.4, -6.8, -7.4), 20, 'inout_sine')])
-    return c
-
-
 def parry():
     """弾き。左の手刀で外へ払い、体ごと開いて止める。"""
     c = Clip('player/parry', 10, mask='auto', fade=(.5, 3))
@@ -280,69 +236,6 @@ def parry():
     return c
 
 
-def hurt_heavy():
-    """重い被弾。胸を撃ち抜かれて反り、足を滑らせながら踏みとどまる。"""
-    c = Clip('player/hurt_heavy', 15, mask='full', fade=(.5, 4))
-    c.key(0, STANCE)
-    c.key(1.5, hips=(12, -6, 0), hips_pos=(0, -1.6, 3.2), torso=(18, 4, 4), chest=(24, 8, 6), head=(-30, 10, -6), arm_r=(64, 0, 30), forearm_r=(24, 0, 0), arm_l=(74, 0, -34), forearm_l=(18, 0, 0), hand_r=(-20, 0, 0), hand_l=(-20, 0, 0),
-          foot_r=(3.2, 0, 6.2, 0, 26), foot_l=(-2.8, .8, -3.0, 24, 6), knee_r=10, knee_l=8, arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0), ease='out_expo')
-    c.hold(1.5, 3.5, dict(torso=(3, 0, 0), chest=(4, 0, 0), arm_r=(8, 0, 6), arm_l=(8, 0, -6)))
-    c.key(7.5, hips=(-16, -12, 0), hips_pos=(0, -4.6, 3.4), torso=(-24, -2, 0), chest=(-22, -4, 0), head=(-4, 8, 0), arm_r=(20, 0, 10), forearm_r=(66, 0, 0), arm_l=(34, 0, -8), forearm_l=(70, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0),
-          foot_r=(3.6, 0, 7.4, -4, 28), foot_l=(-3.0, 0, -1.6, 0, 8), knee_r=16, knee_l=12, ease='inout_sine')
-    c.key(15, STANCE, hips_pos=(0, -1.8, 1.6), foot_r=(3.6, 0, 7.0, 0, 28), foot_l=(-3.0, 0, -1.6, 0, 8), ease='inout_sine')
-    c.lag(head=.6, forearm_r=.6, forearm_l=.6, hand_r=1, hand_l=1)
-    c.cam(rot=[[0, 0, 0, 0], [1.2, 3, -.8, 1.6, 'out_expo'], [7, -1.4, 0, 0, 'inout_sine'], [15, 0, 0, 0, 'inout_sine']])
-    return c
-
-
-def stagger():
-    """崩し。膝が笑い、上体が円を描いて揺れる。"""
-    c = Clip('player/stagger', 32, 'loop', mask='full', fade=(2, 4))
-    P = dict(hips=(-8, 0, 0), hips_pos=(0, -3.4, .8), foot_r=(3.6, 0, 2.6, 0, 24), foot_l=(-3.2, 0, -1.8, 0, 14), knee_r=2, knee_l=2)
-    c.key(0, P)
-    c.add(lambda t, v: v.update({
-        'hips': _v(-9 + 2 * _s(t, 32, 1, .1), 0, 4 * _s(t, 32, 1, 0)), 'hips_pos': _v(1.0 * _s(t, 32, 1, 0), -3.6 + .5 * _s(t, 32, 2, .1), .9 + .6 * _s(t, 32, 1, .25)),
-        'torso': _v(-14 + 4 * _s(t, 32, 1, .2), 0, 7 * _s(t, 32, 1, -.05)), 'chest': _v(-18 + 5 * _s(t, 32, 1, .15), 4 * _s(t, 32, 1, 0), 9 * _s(t, 32, 1, -.10)), 'head': _v(-10 + 9 * _s(t, 32, 1, .05), 8 * _s(t, 32, 1, -.2), 13 * _s(t, 32, 1, -.2)),
-        'arm_r': _v(28 + 8 * _s(t, 32, 1, -.05), 0, 10 + 9 * _s(t, 32, 1, -.18)), 'arm_l': _v(26 + 8 * _s(t, 32, 1, .1), 0, -10 + 9 * _s(t, 32, 1, -.18)), 'forearm_r': _v(16 + 7 * _s(t, 32, 1, -.2), 0, 0), 'forearm_l': _v(22 + 7 * _s(t, 32, 1, 0), 0, 0)}))
-    return c
-
-
-LYING = dict(hips=(88, 0, 0), hips_pos=(0, -10.0, -4), torso=(0, 0, 0), chest=(1, 0, 0), head=(-4, 16, 0), arm_r=(6, 0, 58), forearm_r=(22, 0, 0), arm_l=(4, 0, -44), forearm_l=(34, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0),
-             foot_r=(3.4, .6, -14.6, 46, 24), foot_l=(-2.6, 0, -11.4, 20, 14), knee_r=6, knee_l=14)
-
-
-def down():
-    """倒れる。背中から落ちて一度跳ね、手足が遅れて着く。"""
-    c = Clip('player/down', 14, 'hold', mask='full', fade=(1, 3), air=True)
-    c.key(0, hips=(14, 0, 0), hips_pos=(0, -1.5, 0), torso=(14, 0, 0), chest=(18, 0, 0), head=(-22, 0, 0), arm_r=(50, 0, 30), forearm_r=(30, 0, 0), arm_l=(60, 0, -30), forearm_l=(30, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0),
-          foot_r=(2.6, 0, -1, 0, 10), foot_l=(-2.6, 1.0, -4, 20, 8), knee_r=6, knee_l=6)
-    c.key(4, LYING, hips=(84, 0, 0), hips_pos=(0, -9.4, -3), torso=(-6, 0, 0), chest=(-6, 0, 0), head=(-20, 0, 0), arm_r=(64, 0, 40), arm_l=(70, 0, -40), foot_r=(3.2, 6.4, -12.6, 40, 16), foot_l=(-2.6, 7.6, -11.0, 30, 10), ease='in_quad')
-    c.key(6.2, LYING, hips=(88, 0, 0), hips_pos=(0, -8.6, -4), head=(8, 6, 0), arm_r=(30, 0, 56), arm_l=(34, 0, -44), foot_r=(3.4, 4.0, -14.0, 44, 20), foot_l=(-2.6, 4.4, -11.8, 28, 12), ease='out_quad')
-    c.key(8.4, LYING, ease='in_quad')
-    c.key(9.6, LYING, hips_pos=(0, -9.75, -4), foot_r=(3.4, 1.2, -14.6, 46, 24), ease='out_quad')
-    c.key(11, LYING, ease='in_quad')
-    c.key(14, LYING, ease='out_sine')
-    c.lag(arm_r=.6, arm_l=.9, forearm_r=1, forearm_l=1.2, head=.4)
-    c.ev([4, 'fx:core/land_dust@root'], [4, 'sound:taijutsu.land'], [4, 'shake:0.35'])
-    return c
-
-
-def getup():
-    """跳ね起き。脚を振り上げて反動で起き、低く着地して構える。"""
-    c = Clip('player/getup', 18, mask='full', fade=(1, 4), air=True)
-    c.key(0, LYING, footw_r=1, footw_l=1, leg_r=(60, 0, 4), shin_r=(-60, 0, 0), leg_l=(60, 0, -4), shin_l=(-60, 0, 0))
-    c.key(4.5, hips=(138, 0, 0), hips_pos=(0, -5.6, 1.5), torso=(-20, 0, 0), chest=(-22, 0, 0), head=(-34, 0, 0), arm_r=(150, 0, 24), forearm_r=(80, 0, 0), arm_l=(150, 0, -24), forearm_l=(80, 0, 0), hand_r=(-50, 0, 0), hand_l=(-50, 0, 0),
-          foot_r=(2.6, 9, 6, 0, 0), foot_l=(-2.6, 9, 6, 0, 0), footw_r=0, footw_l=0, leg_r=(64, 0, 5), shin_r=(-70, 0, 0), leg_l=(64, 0, -5), shin_l=(-70, 0, 0), knee_r=8, knee_l=8, ease='inout_sine')
-    c.key(7.2, hips=(66, 0, 0), hips_pos=(0, -1.0, -2.5), torso=(16, 0, 0), chest=(16, 0, 0), head=(-6, 0, 0), arm_r=(150, 0, 18), forearm_r=(16, 0, 0), arm_l=(150, 0, -18), forearm_l=(16, 0, 0), hand_r=(-20, 0, 0), hand_l=(-20, 0, 0),
-          foot_r=(3, 3, -7, 0, 0), foot_l=(-3, 3, -7, 0, 0), footw_r=0, footw_l=0, leg_r=(-4, 0, 6), shin_r=(-28, 0, 0), leg_l=(-4, 0, -6), shin_l=(-28, 0, 0), ease='in_quad')
-    crouch = dict(hips=(-24, 0, 0), hips_pos=(0, -6.4, .6), torso=(-22, 0, 0), chest=(-18, 0, 0), head=(44, 0, 0), arm_r=(30, 0, 34), forearm_r=(36, 0, 0), arm_l=(44, 0, -22), forearm_l=(40, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0),
-                  foot_r=(3.4, 0, 2.6, -14, 24), foot_l=(-3.2, 0, -2.8, 0, 12), footw_r=1, footw_l=1, leg_r=(60, 0, 5), shin_r=(-100, 0, 0), leg_l=(60, 0, -5), shin_l=(-100, 0, 0), knee_r=24, knee_l=22)
-    c.key(9.6, crouch, ease='out_quad')
-    c.hold(9.6, 11.6, dict(hips_pos=(0, .3, 0), head=(4, 0, 0)))
-    c.key(18, STANCE, footw_r=1, footw_l=1, foot_r=(3.4, 0, 2.6, 0, 26), foot_l=(-3.2, 0, -2.8, 0, 8), ease='inout_cubic')
-    c.lag(arm_r=.4, arm_l=.4)
-    c.ev([7, 'sound:taijutsu.whoosh_light'], [9.4, 'fx:core/step_dust@root'])
-    return c
 
 
 def substitute():
@@ -356,7 +249,7 @@ def substitute():
     return c
 
 
-ALL = [idle_ninja, ninja_run, water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, chakra_charge, fall, land_hard, guard, parry, hurt_heavy, stagger, down, getup, substitute]
+ALL = [ninja_run, water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, chakra_charge, fall, parry, substitute]
 
 
 def clips():

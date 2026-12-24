@@ -56,7 +56,9 @@ final class ShakunetsuIbukiFx {
         private final FxStyle root = Homura.fire(ROOT, 2, 0.7F, 0.16F).edge(0, 0.12F).heat(1.2F).bloom(0.7F).bias(0.35F);
         private final FxStyle tongue = Homura.fire(FLAME, 1.3F, 0.5F, 0.06F).calm(0.62F).edge(0.05F, 0);
         private final FxStyle pilot = FxStyle.glow().ramp(ROOT).heat(1.1F).bloom(0.8F).soft(0);
-        private final FxStyle burnt = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.7F);
+        private final FxStyle burnt = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.40F);
+
+        private final FxStyle cinder = FxStyle.glow().ramp(FLAME).heat(0.75F).glow(0.25F).bloom(0.3F);
 
         Jet(JutsuBeam e) {
             super(e);
@@ -103,7 +105,11 @@ final class ShakunetsuIbukiFx {
                 float r = width(reach(d));
                 if (p.y - gy < r * 1.1F) {
                     Vec3 g = new Vec3(p.x, gy + 0.05, p.z), side = new Vec3(-vel.z, 0, vel.x).normalize();
-                    if (age % 3 == 0) c.decal(burnt, g, r * 1.4F, c.rand(0, 360), 200);
+                    if (age % 3 == 0) {
+                        Vec3 s = g.add(side.scale(c.rand(-1, 1) * r)).add(vel.scale(c.rand(-0.8F, 0.8F)));
+                        c.decal(burnt, s, r * c.rand(0.45F, 1.0F), c.rand(0, 360), 240);
+                        c.decal(cinder, s, r * c.rand(0.25F, 0.5F), c.rand(0, 360), 45);
+                    }
                     for (int k = -1; k <= 1; k += 2) {
                         c.emit("fire_tongue").ramp(FLAME).glow(0.15F).bloom(0.4F).soft(0.25F).at(g.add(side.scale(k * r * 0.8)).add(0, 0.25, 0)).dir(side.scale(k).add(vel.scale(0.7)).normalize(), 14).speed(0.10F, 0.20F).drag(0.88F).slide().life(9, 16).size(0.32F, 0.55F).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 0.6F)).rotation(-12, 12).burst(1);
                     }

@@ -76,7 +76,10 @@ public final class CombatState {
     public final long[] ccLast = new long[3];
     public final long[] ccSince = new long[3];
     int guardSince, guardReleased = -100;
-    float guardStamina = 60F;
+    /** 弾きの受付の長さ（{@link #guardSince} から） */
+    int guardWindow;
+    /** 動作が終わりしだい構える */
+    boolean guardWish;
     long lastHitFx;
     /** 何の術で拘束されているか（木遁の蔓は火で燃え落ちる） */
     @Nullable dev.kiso.ninkai.jutsu.School boundBy;

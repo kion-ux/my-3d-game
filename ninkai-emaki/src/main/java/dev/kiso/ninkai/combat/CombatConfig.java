@@ -7,7 +7,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CombatConfig {
     static final ModConfigSpec SPEC;
     private static final ModConfigSpec.DoubleValue DAMAGE, PVP, NPC_TO_PLAYER, BOSS_CAP, TAIJUTSU;
-    private static final ModConfigSpec.BooleanValue FRIENDLY_FIRE, TERRAIN_BY_NPC;
+    private static final ModConfigSpec.BooleanValue FRIENDLY_FIRE, TERRAIN_BY_NPC, VANILLA_EXCHANGE, FOES_DEFLECT;
     private static final ModConfigSpec.EnumValue<TerrainMode> TERRAIN;
     private static final ModConfigSpec.IntValue RESTORE_SECONDS, TERRAIN_BUDGET;
 
@@ -26,6 +26,10 @@ public final class CombatConfig {
         RESTORE_SECONDS = b.comment("TEMPORARY の時、元に戻るまでの秒数 / Seconds until terrain is restored").defineInRange("restoreSeconds", 90, 5, 3600);
         TERRAIN_BUDGET = b.comment("1tickに変更するブロック数の上限 / Block edits per tick").defineInRange("blocksPerTick", 400, 50, 4000);
         TERRAIN_BY_NPC = b.comment("敵の術でも地形が変わる（mobGriefing が無効なら変わらない）/ Mobs' techniques edit terrain").define("mobTechniques", true);
+        b.pop().push("clash");
+        VANILLA_EXCHANGE = b.comment("得物を持ったバニラの敵（ヴィンディケーター・ウィザースケルトン・ピグリンブルート・剣を持つゾンビ）も、忍モードの相手と弾き合う",
+            "Armed vanilla monsters trade deflected blows with players in ninja mode").define("vanillaExchange", true);
+        FOES_DEFLECT = b.comment("敵もこちらの攻めを弾く / Foes deflect your blows").define("foesDeflect", true);
         b.pop();
         SPEC = b.build();
     }
@@ -45,5 +49,7 @@ public final class CombatConfig {
     public static TerrainMode terrain() { return get(TERRAIN); }
     public static int restoreTicks() { return get(RESTORE_SECONDS) * 20; }
     public static int terrainBudget() { return get(TERRAIN_BUDGET); }
+    public static boolean vanillaExchange() { return get(VANILLA_EXCHANGE); }
+    public static boolean foesDeflect() { return get(FOES_DEFLECT); }
     public static boolean terrainByMobs() { return get(TERRAIN_BY_NPC); }
 }

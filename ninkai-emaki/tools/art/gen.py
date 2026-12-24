@@ -55,6 +55,21 @@ def one(vs):
     return vs[0] if len(vs) == 1 else vs
 
 
+def unlock(name, o):
+    """材料のどれか一つを手にすればレシピ本に載る、という進捗"""
+    found = []
+    def walk(v):
+        if isinstance(v, dict):
+            if isinstance(v.get('item'), str): found.append(v['item'])
+            elif isinstance(v.get('tag'), str): found.append('#' + v['tag'])
+            else: [walk(x) for x in v.values()]
+        elif isinstance(v, list): [walk(x) for x in v]
+    walk({k: o[k] for k in ('key', 'ingredients', 'ingredient') if k in o})
+    crit = {f'has_{i}': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': n}]}} for i, n in enumerate(dict.fromkeys(found))}
+    crit['made'] = {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipe': f'ninkai:kenzai/{name}'}}
+    return {'parent': 'minecraft:recipes/root', 'criteria': crit, 'requirements': [list(crit)], 'rewards': {'recipes': [f'ninkai:kenzai/{name}']}}
+
+
 class Out:
     def __init__(self):
         self.groups, self.cur, self.names = {}, None, {}
@@ -163,6 +178,7 @@ class Out:
 
     def _recipe(self, name, o):
         self.put(f'{DATA}/ninkai/recipe/kenzai/{name}.json', o)
+        self.put(f'{DATA}/ninkai/advancement/recipes/kenzai/{name}.json', unlock(name, o))
 
     def shaped(self, id, n, rows, name=None, **key):
         self._recipe(name or id, {'type': 'minecraft:crafting_shaped', 'category': 'building', 'pattern': list(rows), 'key': {k: ing(i) for k, i in key.items()}, 'result': {'id': nk(id), 'count': n}})

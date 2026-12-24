@@ -36,6 +36,7 @@ key tap key.ninkai.mode         # tap | down | up | hold <tick>  … KeyMapping 
 raw 71                          # 画面(Screen)へ GLFW キーコード / type 文字列 / click x y [btn] / scroll x y d
 look <yaw> <pitch>
 wait 20                         # tick
+world server                    # run.sh --server の専用サーバーへつなぐ（1行目に書く）。console 命令 / send 命令(本人の権限で) / rejoin
 shot 名前                       # 1枚（撮り終わるまで台本は待つ）
 burst 名前 12 2                 # 12枚を2tickおき（裏で進む。直後に wait 24 を足す）
 record start 名前 [fps] / record stop
@@ -46,6 +47,12 @@ expect screen クラス名 / expect noscreen / log 文 / fps / pos / reload / sc
 quit
 ```
 コツ: 1回の起動で何十枚も撮る（起動枠は全員で取り合う）。試行中は `--size 960x540`、仕上げの確認だけ 1280x720 にすると速い。描画は既定で20fpsに抑えてある（1秒20tickなので足りる。`record` で滑らかに撮る時だけ `--fps 60`）。昼(6000)と夜(18000)の両方を見る。暗い所では `cmd effect give @s night_vision` を使わない（実際の見え方を確かめる）。平地の地面は y=-60。
+
+## 配布前の点検
+```bash
+python3 tools/dev/check_assets.py    # 名前・モデル・画像・レシピ・戦利品の抜け（1秒）
+```
+台本からは `call dev.kiso.ninkai.dev.BetaCheck#registry|recipes|chests 300|drops 300|castAll 場面 50 none|leftovers|compare …`。
 
 ## コミット
 自分のブランチへこまめにコミットする。push は統合担当だけが行う。メッセージは日本語。

@@ -215,7 +215,8 @@ def raigai_kote():
     for i, (y, z, dx, dy, dz) in enumerate(((13.6, -1.2, 2.2, 6.0, 1.0), (15.4, .9, 3.0, 6.4, 1.6), (17.2, 2.0, 2.6, 5.6, 2.6))):
         q = V(8.5, y, z)
         bolt(f, q, q + V(dx, dy, dz), 1.7, bm, normal=(.3, 0, -1) if i != 1 else (.3, 0, 1), density=4, name='toge')
-    dome(f, (6, 14.2, -2.75), (0, 0, -1), 1.35, 1.35, lacquer(.44) + tomoe((6, 14.2, 0), 1.2, axes=(0, 1)), bulge=.45, seg=3, density=6, name='kohaze')
+    # 手甲の稲妻紋。一人称で真上から見えるので、大きく一筆で
+    bolt(f, (6.7, 19.0, -3.2), (5.4, 12.0, -3.0), 2.0, bolt_mat(.62, .98, .16), normal=(0, 0, -1), density=6, name='mon')
     return both(m)
 
 

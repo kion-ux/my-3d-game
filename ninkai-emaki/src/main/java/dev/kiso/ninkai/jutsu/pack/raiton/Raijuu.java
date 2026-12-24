@@ -63,7 +63,7 @@ public final class Raijuu extends Jutsu {
         ctx.sound("raiton.raijuu.palm", 1.1F, 1F);
         // 掌が地に着く時に割れ目が走り、獣が躍り出る
         ctx.later(1, () -> {
-            Vec3 me = ctx.groundOr(ctx.caster.position(), 1, 3), hole = footing(ctx, me, h.dir, 2.6);
+            Vec3 me = ctx.groundOr(ctx.caster.position(), 1, 3), hole = footing(ctx, me, h.dir, 3.6);
             if (hole == null) hole = me;
             ctx.fxOn("call").pos(me).target(hole).dir(h.dir).range(80).send();
             ctx.soundAt(hole, "raiton.raijuu.call", 1.7F, 1F);
@@ -220,7 +220,7 @@ public final class Raijuu extends Jutsu {
             return;
         }
         int n = h.t - CROUCH;
-        Vec3 jaws = h.prey.position().subtract(h.dir.scale(1.25 + h.prey.getBbWidth() * 0.35));
+        Vec3 jaws = h.prey.position().subtract(h.dir.scale(2.15 + h.prey.getBbWidth() * 0.35));
         if (n < 0) {
             h.from = at;
             run(ctx, h, z, at, 0.10);
@@ -236,7 +236,7 @@ public final class Raijuu extends Jutsu {
             return;
         }
         LivingEntity t = h.prey;
-        if (t.position().distanceTo(at) < 3.6) {
+        if (t.position().distanceTo(at) < 4.2) {
             ctx.fxOn(t, "bite").pos(Targets.center(t)).dir(h.dir).scale(Mth.clamp(t.getBbHeight() / 1.9F, 0.8F, 2F)).send();
             ctx.soundAt(Targets.center(t), "raiton.raijuu.bite", 1.5F, 1F);
             Hit.of(ctx).share(0.35F).dir(h.dir).knockback(0.1).hitstun(GATHER + 4).hitstop(3).heavy().effect(NkEffects.PARALYSIS, 30).apply(t);

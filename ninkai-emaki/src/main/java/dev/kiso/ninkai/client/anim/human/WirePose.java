@@ -31,7 +31,7 @@ final class WirePose {
 
     /** 移動のクリップの代わりに使う名前。糸と関係なければ null */
     static String clip(LivingEntity e, MoveState m) {
-        if (m == MoveState.WIRE_AIR) return "wire_air";
+        if (m == MoveState.WIRE_AIR) return e.getY() - e.yo < -0.75 ? "wire_dive" : "wire_air";
         Wires w = Wires.peek(e);
         return w == null ? "wire_air" : w.bow() ? "wire_bow" : w.zip() ? "wire_zip" : "wire_swing";
     }

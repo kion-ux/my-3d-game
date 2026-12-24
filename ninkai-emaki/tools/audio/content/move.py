@@ -131,6 +131,16 @@ def _(k):
     return drive(smack(s, 2650 + k, 700, 3800, .005) * 1.1 + _steel(s, 640 - 40 * k, 2652 + k, .035) * .4 + tvf(noise(s, 2654 + k, .3), f * .7, f * 1.4, res=8) * hit(s, .002, .06) * .9, 1.5)
 
 
+@sound('move.wire_none', ja='鉤が空を切る', en='Hook finds no hold', var=2, vol=.7)
+def _(k):
+    # 掛かる所がない: 短く空を切って、手元の金具がかちりと戻る
+    s = .3
+    f = np.interp(T(s), [0, .05, s], [1500, 2300, 900])
+    air = tvf(noise(s, 2690 + k, .3), f * .7, f * 1.4, res=6) * hit(s, .004, .05) * 1.1
+    click = modes(s, [980 + 40 * k, 1730, 2600], [.018, .014, .010], [1, .7, .5], seed=2692 + k)
+    return drive(air + np.roll(click * .7 + smack(s, 2694 + k, 700, 2600, .006) * .8, int(.075 * len(T(s)) / s)), 1.3)
+
+
 @sound('move.wire_peg', ja='空に杭を打つ', en='Peg set in the air', var=2, vol=.9, dist=32)
 def _(k):
     s = .7

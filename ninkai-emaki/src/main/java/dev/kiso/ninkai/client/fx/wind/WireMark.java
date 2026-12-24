@@ -7,6 +7,7 @@ import dev.kiso.ninkai.client.input.move.WireEngine;
 import dev.kiso.ninkai.client.input.move.WireSearch;
 import dev.kiso.ninkai.mobility.wire.WireKind;
 import javax.annotation.Nullable;
+import dev.kiso.ninkai.client.model.NkClock;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,11 +24,32 @@ final class WireMark {
     @Nullable private static Vec3 at, atO;
     private static float show, showO, pop, popO;
     private static boolean enemy;
+    private static double missed = -100;
 
     private WireMark() {}
 
     static void register(IEventBus modBus) {
         modBus.addListener(RegisterGuiLayersEvent.class, e -> e.registerBelow(VanillaGuiLayers.CROSSHAIR, NkId.of("wire_mark"), WireMark::draw));
+    }
+
+    /** 何にも掛からなかった。照準の所で爪が閉じ、右へ左へ小さく振れて消える */
+    static void miss() {
+        missed = NkClock.now();
+    }
+
+    private static void drawMiss(GuiGraphics g) {
+        float t = (float) ((NkClock.now() - missed) / 9);
+        if (t < 0 || t >= 1) return;
+        float x = g.guiWidth() / 2F + (float) Math.sin(t * 19) * 5F * (1 - t) * (1 - t), k = 2.1F - 0.6F * Math.min(1, t * 4);
+        g.pose().pushPose();
+        g.pose().translate(x, g.guiHeight() / 2F, 0F);
+        g.pose().scale(k * (0.55F + 0.45F * (1 - Math.min(1, t * 4))), k, 1F);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(0.72F, 0.74F, 0.78F, Math.min(1, (1 - t) * 2.2F) * 0.95F);
+        g.blit(MARK, -9, -9, 18, 18, 0F, 0F, 36, 36, 72, 36);
+        g.setColor(1F, 1F, 1F, 1F);
+        g.pose().popPose();
     }
 
     static void tick(Minecraft mc) {
@@ -51,6 +73,7 @@ final class WireMark {
 
     private static void draw(GuiGraphics g, DeltaTracker time) {
         Minecraft mc = Minecraft.getInstance();
+        if (!mc.options.hideGui && mc.player != null) drawMiss(g);
         if (at == null || atO == null || mc.options.hideGui || mc.player == null) return;
         float partial = time.getGameTimeDeltaPartialTick(true), a = Mth.lerp(partial, showO, show);
         if (a <= 0.01F) return;

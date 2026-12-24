@@ -139,7 +139,8 @@ public final class WireEngine {
         }
         if (s == null) {
             if (buffer > 0) return false;
-            tell(p, p.onGround() || pegsLeft() > 0 ? "msg.ninkai.wire.none" : "msg.ninkai.wire.no_peg");
+            tell(p, p.onGround() || pegsLeft() > 0 || MobilityConfig.wirePegs() == 0 ? "msg.ninkai.wire.none" : "msg.ninkai.wire.no_peg");
+            WireFx.nothing(p);
             return true;
         }
         // 掛ける所が体の反対側なら、そちらの手で放つ（腕が体を横切らない）
@@ -451,7 +452,7 @@ public final class WireEngine {
         } else if (MoveEngine.sneakHeld) {
             l.len = l.goal = Math.min(MobilityConfig.wireRange(), l.len + 0.42);
         } else if (l.len > l.goal) {
-            l.len = Math.max(l.goal, l.len - Mth.clamp((l.len - l.goal) * 0.18, 0.10, 0.75));
+            l.len = Math.max(l.goal, l.len - Mth.clamp((l.len - l.goal) * 0.20, 0.10, Math.max(0.75, -v.y)));
         }
         if (l.haul > 0) { // 地を蹴った直後: 糸に引かれて斜め上へ浮き、そのまま弧へ入る
             if (--l.haul < 6 && ground || MoveEngine.sneakHeld) l.haul = 0;
@@ -504,7 +505,7 @@ public final class WireEngine {
             t = s > 1.0E-4 ? vel.normalize() : Vec3.ZERO;
             double a = s / d, cos = Math.cos(a), sin = Math.sin(a);
             Vec3 n2 = n.scale(cos).add(t.scale(sin));
-            double pull = Mth.clamp(d - l.len, -0.2, 0.85), dist = d - Math.max(pull, 0);
+            double pull = Mth.clamp(d - l.len, -0.2, 1.1), dist = d - Math.max(pull, 0);
             move = l.pivot.add(n2.scale(dist)).subtract(grip);
             after = t.scale(cos).subtract(n.scale(sin)).scale(s).subtract(n2.scale(reel ? Math.max(pull, 0) * 0.75 : Math.max(pull, 0) * 0.25));
         } else {

@@ -143,6 +143,5 @@ final class GankenFx {
         c.emit("rock_pebble").ramp(chip).matte().at(c.pos).sphere(0.4F * s).dir(f, 60).speed(0.25F, 0.7F).gravity(0.04F).drag(0.98F).bounce(0.45F).life(20, 40).size(0.04F, 0.10F).playSpeed().randomStart().burst(18);
         dev.kiso.ninkai.client.fx.FxDebris.burst(c.level, stone, c.pos, f.add(0, 0.3, 0), 1.0F, 0.5F, 12, 0.24F, c.random);
         FxScreen.shake(0.55F, 9, c.pos, 14);
-        if (c.mine()) FxScreen.radialBlur(0.35F, 6);
     }
 }

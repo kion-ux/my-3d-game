@@ -149,6 +149,12 @@ public final class HumanAnimator {
         for (List<Playing> l : List.of(actions, adds)) for (Playing p : l) if (p.clip.id.equals(r)) p.stop(now);
     }
 
+    /** いま再生中の単発の動きに、名前の終わりがこれの物があるか */
+    public boolean playing(String suffix) {
+        for (Playing p : actions) if (p.clip.id.getPath().endsWith(suffix) && !p.stopping()) return true;
+        return false;
+    }
+
     /** "cast_palm" → "player/cast_palm" */
     public static ResourceLocation resolve(ResourceLocation id) {
         return id.getPath().indexOf('/') >= 0 ? id : id.withPrefix("player/");

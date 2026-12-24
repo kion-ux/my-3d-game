@@ -77,6 +77,7 @@ public final class Hit {
     @Nullable private String sound;
     private boolean combo = true;
     private boolean unblockable;
+    private boolean plain;
     private boolean force;
     private float guardDamage = 1F;
     @Nullable private String rehitKey;
@@ -154,6 +155,8 @@ public final class Hit {
     /** 相手が動けない短い怯み。連打の間に逃がさないために使う */
     public Hit hitstun(int ticks) { this.hitstun = ticks; return this; }
     public Hit color(int rgb) { this.color = rgb; return this; }
+    /** 当たりの絵だけを出さない（音・止め・ひるみは残る）。呼ぶ側が自分の絵を出す時に */
+    public Hit plain() { this.plain = true; return this; }
     public Hit sound(String id) { this.sound = id; return this; }
 
     /** 属性の連携（濡れ×雷など）を起こさない */
@@ -385,7 +388,7 @@ public final class Hit {
     private void effects(ServerLevel level, LivingEntity target, Vec3 origin, int stop, boolean shatter, float dealt) {
         Vec3 c = contact(target, origin);
         if (sound != null) NkSounds.play(level, c, sound, 1F, 1F, 0.06F);
-        if (style == Style.NONE) return;
+        if (style == Style.NONE || plain) return;
         // 多段の術で光が重なって白く潰れないよう、1体につき2tickに1回まで
         long now = level.getGameTime();
         CombatState s = CombatState.of(target);
@@ -403,7 +406,7 @@ public final class Hit {
     }
 
     /** 相手の体の表面で、攻撃の来た側に最も近い点 */
-    static Vec3 contact(LivingEntity target, Vec3 origin) {
+    public static Vec3 contact(LivingEntity target, Vec3 origin) {
         AABB bb = target.getBoundingBox();
         double y = Mth.clamp(origin.y + 1.1, bb.minY + bb.getYsize() * 0.35, bb.minY + bb.getYsize() * 0.85);
         double cx = (bb.minX + bb.maxX) * 0.5, cz = (bb.minZ + bb.maxZ) * 0.5;

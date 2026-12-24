@@ -451,6 +451,8 @@ public final class Melee {
             if (m.style == Hit.Style.HEAVY || m.finisher) h.guardBreak(1.6F);
             if (m.kind == MeleeMove.Kind.SLAM) h.push(new Vec3(0, -1.5, 0)).hitstop(5);
             if (m.kind == MeleeMove.Kind.SPRINT && target == main) h.stagger(12);
+            // 気拳の時は、当たりの絵を拳の側でまとめて描く
+            if (sw.chi) h.plain();
             hooks.prepare(sw, target, h);
             Hit.Result r = h.apply(target);
             if (!r.landed()) continue;
@@ -471,6 +473,13 @@ public final class Melee {
             if (!m.finisher && m.chain == 0) chainAt = hitAt + MeleeStyle.FLOW;
         }
         if (m.kind == MeleeMove.Kind.SLAM && !sw.landed) crash(level, who, 1.6);
+        if (sw.chi) {
+            // 気拳: params = [型の中の手, 当たったか, 締めか, 溜めの深さ]
+            Vec3 at = main != null && struck.contains(main) ? Hit.contact(main, who.position()) : origin.add(dir.scale(Math.min(1.5, m.reach * 0.45)));
+            Fx.on(who, "melee/kiken").pos(at).dir(dir).color(MeleeWatch.color(sw.school)).params(set.indexOf(m), sw.landed ? 1 : 0, m.finisher ? 1 : 0, sw.charge).range(72).send();
+            NkSounds.play(level, at, "taijutsu.chi_blow", sw.landed ? 0.95F : 0.55F, m.finisher ? 0.86F : 1F, 0.08F);
+        }
+        if (m.quake > 0) quake(level, m, dir, struck);
         hooks.afterStrike(sw, struck);
     }
 
@@ -500,6 +509,25 @@ public final class Melee {
                 });
             }
             default -> { }
+        }
+    }
+
+    /** 締めの叩きつけ: 拳の落ちた所から地が割れ、まわりの者を浮かせる（地形は壊さない） */
+    private void quake(ServerLevel level, MeleeMove m, Vec3 dir, List<LivingEntity> struck) {
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        flat = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, who.getYRot()) : flat.normalize();
+        boolean slam = m.kind != MeleeMove.Kind.CHARGED;
+        Vec3 p = who.position().add(flat.scale(slam ? 1.05 : 0.4));
+        double y = Targets.groundY(level, p.x, who.getY() + 0.6, p.z, 1, 2);
+        if (Double.isNaN(y)) return;
+        p = new Vec3(p.x, y, p.z);
+        double r = m.quake * (1 + swing.charge * 0.5);
+        // params = [気を纏うか, 締めの叩きつけか]。scale=割れの長さ
+        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(swing.chi ? MeleeWatch.color(swing.school) : -1).params(swing.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
+        NkSounds.play(level, p, "taijutsu.ground_slam", slam ? 1F : 0.6F, slam ? 1F : 1.15F, 0.05F);
+        for (LivingEntity t : Targets.sphere(who, level, p, r)) {
+            if (struck.contains(t) || !t.onGround()) continue;
+            Hit.by(who).school(School.TAIJUTSU).damage(base() * 0.35F).from(p).knockback(0.45).launch(0.34).silent().apply(t);
         }
     }
 

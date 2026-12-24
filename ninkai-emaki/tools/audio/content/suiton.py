@@ -217,3 +217,162 @@ def _(k):
     hitw = np.roll(slap(s, 2443, 1.2), n(.16))
     hitw[:n(.16)] = 0
     return drive(suikin(s, 494, .35, .35) + sheet + hitw * 1.1 + bubbles(s, np.interp(t, [0, .2, .6, s], [20, 110, 40, 4]), 2446, 500, 2400, (.006, .026)) * .7, 1.6)
+
+
+# ---------------------------------------------------------------- 渦潮
+
+def later(y, sec):
+    """sec だけ遅らせる（長さはそのまま）"""
+    k = n(sec)
+    z = np.zeros_like(y)
+    z[k:] = y[:len(y) - k]
+    return z
+
+
+def growl(s, f, seed, rough=.5):
+    """水を含んだ喉鳴り: 低い声の倍音を、泡の粒で震わせる"""
+    f = np.broadcast_to(np.asarray(f, float), (n(s),))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    v = sum(np.sin(ph * k + k) / k ** .75 for k in range(1, 12))
+    return v * (1 - rough + rough * wobble(s, 34, 1, seed)) * .35
+
+
+@sound('suiton.uzushio.cast', ja='水脈が地を走る', en='Water races underground', dist=36)
+def _(k):
+    s = 1.1
+    t = T(s)
+    c = 320 + 900 * np.clip(t / .35, 0, 1)
+    run = tvf(noise(s, 2500, .6), c * .5, c * 1.9, slope=18, res=8) * env(s, (0, 0), (.05, .9), (.30, 1), (.55, .25), (s, 0), curve=1.4) * 1.5
+    crack = bp(noise(s, 2501, .2), 900, 3800) * wobble(s, 38, 1, 2502) * env(s, (0, .8), (.35, .6), (.6, 0), (s, 0)) * .8
+    return drive(slap(s, 2503, .9) * 1.1 + run + crack + bubbles(s, np.interp(t, [0, .3, s], [60, 90, 6]), 2504, 380, 1500) * .6, 1.6)
+
+
+@sound('suiton.uzushio.open', ja='大地が渦に変わる', en='Ground turns to whirlpool', dist=56)
+def _(k):
+    s = 2.2
+    t = T(s)
+    boom = sine(glide(s, 190, 74, .12)) * hit(s, .003, .22) * .8
+    # 回りながら開く: 高さと強さが二度うねる
+    c = 420 + 520 * np.exp(-t / .7) + 200 * np.sin(2 * np.pi * 2.1 * t)
+    whirl = tvf(noise(s, 2510, .6), c * .5, c * 2, slope=18, res=8) * (.7 + .3 * np.sin(2 * np.pi * 2.1 * t)) * env(s, (0, 0), (.07, 1), (.8, .7), (s, 0), curve=1.5) * 1.6
+    spray = bp(noise(s, 2511), 1500, 5200) * env(s, (0, 0), (.03, .8), (.35, .4), (s, 0), curve=1.8) * .55
+    return drive(slap(s, 2512, 1.8) * 1.2 + boom + whirl + spray + bubbles(s, 90, 2513, 380, 1900) * .55, 1.8)
+
+
+@sound('suiton.uzushio.loop', ja='渦潮が轟々と巻く', en='Maelstrom churns', loop=True, dist=46)
+def _(k):
+    s = 5.0
+    t = T(s)
+    # 三本の波頭が通り過ぎるうねり
+    beat = .62 + .38 * np.maximum(0, np.sin(2 * np.pi * t * .8 - .9 * np.sin(2 * np.pi * t * .8))) ** 1.3
+    roll = tvf(noise(s, 2520, .7), 210, 620 + 300 * beat, slope=18, res=7) * beat * 1.4
+    foam = bp(noise(s, 2521, .1), 1500, 4800) * beat ** 2 * wobble(s, 15, .4, 2522) * .5
+    throat = tvf(noise(s, 2523, .5), 280, 430 + 50 * np.sin(2 * np.pi * t * .4), slope=26, res=14) * .55  # 芯が空気を吸う唸り
+    return loop(drive(roll + foam + throat + bubbles(s, 34, 2524, 300, 1300, (.012, .05)) * .6, 1.5), .5)
+
+
+@sound('suiton.uzushio.gulp', ja='渦が息を呑む', en='Maelstrom draws in', dist=46)
+def _(k):
+    s = .75
+    t = T(s)
+    c = 380 + 1900 * (t / s) ** 2
+    pull = tvf(noise(s, 2530, .5), c * .55, c * 1.7, slope=20, res=11) * env(s, (0, .15), (.38, 1), (.44, .1), (s, 0), curve=.8) * 1.7
+    gulp = sine(glide(s, 680, 150, .16)) * env(s, (0, 0), (.05, .7), (.36, .9), (.46, 0), (s, 0)) * .9
+    return drive(pull + gulp + bubbles(s, 70, 2532, 300, 900, (.02, .06)) * .7, 1.7)
+
+
+@sound('suiton.uzushio.erupt', ja='潮が天へ噴き上がる', en='Water column erupts', dist=80)
+def _(k):
+    s = 3.2
+    t = T(s)
+    boom = sine(glide(s, 210, 60, .12)) * hit(s, .002, .26) * 1.0
+    taiko = sine(glide(s, 320, 172, .05)) * hit(s, .001, .13) * .8
+    c = 700 + 2600 * np.exp(-((t - .16) / .22) ** 2)
+    jet = tvf(noise(s, 2540, .5), c * .32, c * 1.9, slope=16, res=6) * env(s, (0, 0), (.03, 1), (.45, .8), (.9, .25), (s, 0), curve=1.5) * 1.7
+    land = later(slap(s, 2541, 2.0, .8), 1.12) * 1.1
+    rain = bubbles(s, np.interp(t, [0, .5, 1.1, 1.5, s], [30, 40, 130, 100, 8]), 2542, 600, 2900, (.005, .02)) * .8
+    return drive(slap(s, 2543, 2.0, 1.2) * 1.4 + boom + taiko + jet + land + rain, 1.9)
+
+
+# ---------------------------------------------------------------- 水龍昇天
+
+@sound('suiton.suiryuu_shouten.call', ja='地の底で水脈が目覚める', en='Water vein awakens', dist=36)
+def _(k):
+    s = 1.0
+    t = T(s)
+    bell = suikin(s, 392, .5, .5, .02) + suikin(s, 587, .35, .25, .06)
+    c = 300 + 1500 * np.clip(t / .22, 0, 1) ** 1.6
+    up = tvf(noise(s, 2600, .6), c * .5, c * 1.6, slope=20, res=9) * env(s, (0, .1), (.18, 1), (.34, .25), (s, 0), curve=1.2) * 1.4
+    return drive(bell + up + bubbles(s, 70, 2602, 280, 1000, (.015, .05)) * .7, 1.5)
+
+
+@sound('suiton.suiryuu_shouten.rise', ja='水龍が地を割って昇る', en='Water dragon bursts forth', dist=80)
+def _(k):
+    s = 2.8
+    t = T(s)
+    boom = sine(glide(s, 190, 64, .10)) * hit(s, .002, .22) * .9
+    c = 520 + 1500 * np.clip(t / .8, 0, 1) - 900 * np.clip((t - .9) / 1.5, 0, 1)
+    climb = tvf(noise(s, 2610, .55), c * .45, c * 1.9, slope=17, res=8) * env(s, (0, 0), (.04, 1), (.9, .85), (s, 0), curve=1.4) * 1.5
+    voice = growl(s, 118 + 70 * np.clip(t / .5, 0, 1) - 40 * np.clip((t - .6) / 1.2, 0, 1), 2611, .55)
+    voice = tvf(voice, 220, 900 + 1500 * np.exp(-((t - .4) / .3) ** 2), slope=16, res=8) * env(s, (0, 0), (.10, .6), (.45, 1), (1.2, .2), (s, 0)) * 1.4
+    return drive(slap(s, 2612, 2.0, 1.1) * 1.3 + boom + climb + voice + bubbles(s, np.interp(t, [0, .3, s], [120, 90, 10]), 2613, 420, 2200) * .55, 1.8)
+
+
+@sound('suiton.suiryuu_shouten.loop', ja='水龍が宙を泳ぐ', en='Water dragon swims', loop=True, dist=48)
+def _(k):
+    s = 4.0
+    t = T(s)
+    sway = .65 + .35 * np.sin(2 * np.pi * t * .75)
+    flow = tvf(noise(s, 2620, .6), 240, 760 + 380 * sway, slope=18, res=8) * sway * 1.3
+    spray = bp(noise(s, 2621, .1), 1700, 5000) * wobble(s, 16, .6, 2622) * .4
+    purr = tvf(growl(s, np.full(n(s), 92.) + 7 * np.sin(2 * np.pi * t * .75), 2623, .7), 230, 820, slope=18, res=7) * .55
+    return loop(drive(flow + spray + purr + bubbles(s, 40, 2624, 350, 1500) * .5, 1.5), .5)
+
+
+@sound('suiton.suiryuu_shouten.roar', ja='水龍が天に吼える', en='Water dragon roars', dist=110)
+def _(k):
+    s = 2.6
+    t = T(s)
+    f = 96 + 150 * np.clip(t / .28, 0, 1) ** .8 - 105 * np.clip((t - .55) / 1.3, 0, 1)
+    f = f * (1 + .035 * np.sin(2 * np.pi * 7.3 * t))
+    g = growl(s, f, 2630, .45) + .6 * growl(s, f * 1.498, 2631, .6)
+    form = 620 + 900 * np.exp(-((t - .38) / .30) ** 2)
+    throat = tvf(g, form * .42, form * 1.35, slope=15, res=10) * 1.9 + tvf(g, 1700, 3600, slope=18, res=6) * .55
+    e = env(s, (0, 0), (.06, .45), (.30, 1), (.85, .85), (1.6, .18), (s, 0), curve=1.3)
+    breath = tvf(noise(s, 2632, .3), 700, 2300 + 1400 * np.exp(-((t - .4) / .3) ** 2), res=6) * e * .7
+    gong = sum(sine(np.full(n(s), q)) * hit(s, .004, d) * a for q, d, a in ((172, 1.0, .30), (263, .8, .22), (411, .55, .14)))  # 遠くの銅鑼
+    return drive(throat * e + breath + gong + bubbles(s, 60, 2633, 300, 1100, (.015, .05)) * e * .6, 2.0)
+
+
+@sound('suiton.suiryuu_shouten.dive', ja='水龍が真っ逆さまに落ちる', en='Water dragon plunges', dist=80)
+def _(k):
+    s = .80
+    t = T(s)
+    c = 900 + 2600 * (t / s) ** 1.7
+    fall = tvf(noise(s, 2640, .4), c * .4, c * 1.5, slope=18, res=9) * env(s, (0, .05), (.40, 1), (.46, .3), (s, 0), curve=.9) * 1.7
+    cry = tvf(growl(s, 150 + 240 * t / s, 2641, .5), 380, 1900, slope=16, res=8) * env(s, (0, .2), (.38, 1), (.5, 0), (s, 0)) * 1.1
+    return drive(fall + cry, 1.7)
+
+
+@sound('suiton.suiryuu_shouten.swallow', ja='水龍が獲物を呑み込む', en='Water dragon swallows prey', dist=100)
+def _(k):
+    s = 3.0
+    t = T(s)
+    boom = sine(glide(s, 230, 52, .11)) * hit(s, .0015, .30) * 1.1
+    taiko = sine(glide(s, 350, 165, .05)) * hit(s, .001, .15) * 1.0
+    jaw = bp(noise(s, 2650, 0), 1200, 5200) * hit(s, .0005, .022) * 1.6
+    wave = tvf(noise(s, 2651, .6), 210, 780 + 3000 * np.exp(-t / .28), slope=17, res=6) * env(s, (0, 0), (.03, 1), (.7, .62), (1.3, .25), (s, 0), curve=1.6) * 1.7
+    gulps = sum(later(sine(glide(s, 470 - 60 * i, 170, .10)) * hit(s, .006, .10), .22 + .17 * i) * .55 for i in range(3))  # 胴が流れ込む喉の音
+    rain = bubbles(s, np.interp(t, [0, .2, .8, s], [40, 150, 90, 6]), 2653, 480, 2600, (.006, .028)) * .75
+    return drive(slap(s, 2654, 2.3, 1.2) * 1.4 + boom + taiko + jaw + wave + gulps + rain, 2.0)
+
+
+@sound('suiton.suiryuu_shouten.geyser', ja='地の底から潮が返る', en='Water surges back up', dist=64)
+def _(k):
+    s = 2.6
+    t = T(s)
+    c = 600 + 2300 * np.exp(-((t - .12) / .20) ** 2)
+    jet = tvf(noise(s, 2660, .5), c * .35, c * 1.8, slope=16, res=7) * env(s, (0, 0), (.03, 1), (.35, .7), (.8, .15), (s, 0), curve=1.5) * 1.5
+    rain = bubbles(s, np.interp(t, [0, .6, 1.1, s], [30, 90, 110, 12]), 2662, 800, 3200, (.004, .016)) * .8
+    hiss = bp(noise(s, 2663, .1), 2200, 6000) * env(s, (0, 0), (.6, .30), (1.4, .22), (s, 0)) * .4
+    return drive(slap(s, 2664, 1.5) * 1.2 + jet + rain + hiss, 1.7)

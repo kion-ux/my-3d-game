@@ -52,6 +52,10 @@ def main():
     for j in json.loads(MASTER.read_text(encoding='utf-8')):
         order.append(j['id'])
         ja[j['id']] = j['ja']
+    for k in icons:                             # 秘伝は150術の外。名は言語ファイルから
+        if k.startswith('hiden/'):
+            order.append(k)
+            ja[k] = json.loads((HERE.parents[1] / 'src/main/lang/ja_jp/hiden.json').read_text(encoding='utf-8')).get('jutsu.ninkai.' + k.replace('/', '.'), k)
     bad = [k for k in icons if k not in order]
     if bad:
         sys.exit('マスター表に無い名前: ' + ', '.join(bad))

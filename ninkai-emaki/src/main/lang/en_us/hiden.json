@@ -11,5 +11,15 @@
  "gui.ninkai.find.hiden": "Only granted to those a founder has acknowledged.",
  "death.attack.ninkai.hiden": "%1$s fell to a secret art",
  "death.attack.ninkai.hiden.player": "%1$s fell to %2$s's secret art",
- "death.attack.ninkai.hiden.jutsu": "%1$s fell to %2$s's %3$s"
+ "death.attack.ninkai.hiden.jutsu": "%1$s fell to %2$s's %3$s",
+
+ "item.ninkai.oofude": "Great Brush",
+ "item.ninkai.oofude.ink": "Ink held: %s",
+ "item.ninkai.oofude.hint": "Hold right click to soak up ink. Kneading chakra fills it too. Water washes it out",
+ "item.ninkai.oofude.no_ink": "No ink to soak up",
+ "item.ninkai.sumi_no_kubimaki": "Ink Scarf",
+ "item.ninkai.sumi_no_kubimaki.lore": "Black with a vermilion hem. The faster you run, the longer the stroke it draws.",
+ "jutsu.ninkai.hiden.sumi_tora": "Three Ink Tigers",
+ "jutsu.ninkai.hiden.sumi_tora.yomi": "Sumitora Sanren",
+ "jutsu.ninkai.hiden.sumi_tora.desc": "Sweep an arch of ink with the great brush. Beneath it three tigers are painted stroke by stroke, then tear through the wet ink, pounce, bite, and burst into a splash that blinds. Uses the ink in the brush; with too little, the tigers come out thin."
 }

@@ -11,7 +11,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-MODULES = ('tools_art', 'material_art', 'food_art', 'book_art')
+MODULES = ('tools_art', 'material_art', 'food_art', 'book_art', 'hiden_art')
 
 
 def art(names, out):

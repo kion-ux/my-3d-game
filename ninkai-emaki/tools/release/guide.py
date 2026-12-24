@@ -52,9 +52,10 @@ KEYS = [('R', '忍モードの入・切。切っている間は、いつもの�
         ('中クリック', '照準の固定'),
         ('Z / X', '直前の術へ戻す / 術や術装をやめる')]
 
-FIND = [('どの系統でも', '普通のモンスターの部屋、村の家、ゾンビやスケルトンなどの敵'), ('火遁', '荒廃したポータル'), ('風遁・砂遁', '砂漠の寺院'), ('雷遁', 'ピリジャーの前哨基地'), ('土遁', '廃坑'),
-        ('水遁', '難破船、海底遺跡、埋もれた宝'), ('氷遁', 'イグルー、古代都市の氷室'), ('木遁', 'ジャングルの寺院'), ('影遁', '古代都市'), ('熔遁', 'ネザー要塞、砦の遺跡'),
-        ('封印・医療', '要塞の図書室と通路'), ('体術', 'トライアルチャンバー、村の武器鍛冶'), ('口寄せ', '森の洋館'), ('忍法', 'エンドシティ')]
+FIND = [('', 'どの系統でも', '普通のモンスターの部屋、村の家、ゾンビやスケルトンなどの敵'), ('katon', '火遁', '荒廃したポータル'), ('futon', '風遁', '砂漠の寺院'), ('saton', '砂遁', '砂漠の寺院'),
+        ('raiton', '雷遁', 'ピリジャーの前哨基地'), ('doton', '土遁', '廃坑'), ('suiton', '水遁', '難破船、海底遺跡、埋もれた宝'), ('hyoton', '氷遁', 'イグルー、古代都市の氷室'), ('mokuton', '木遁', 'ジャングルの寺院'),
+        ('eiton', '影遁', '古代都市'), ('yoton', '熔遁', 'ネザー要塞、砦の遺跡'), ('fuuin', '封癒術', '要塞の図書室と通路'), ('taijutsu', '体術', 'トライアルチャンバー、村の武器鍛冶'), ('kuchiyose', '口寄せ', '森の洋館'),
+        ('ninpo', '忍法', 'エンドシティ')]
 
 COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ試したい時に）'), ('/ninkai learn katon', '系統ごとに覚える。術ひとつなら katon/guren_ohdama のように書く'), ('/ninkai level 60', '忍レベルを決める'),
             ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る')]
@@ -79,6 +80,12 @@ def registered():
         if m:
             ids |= {f'{m[1].lower()}/{r}' for r in re.findall(r'register\(S, "(\w+)"', t)}
     return ids
+
+
+def found(ids):
+    """巻物の在りか。この版に術がある系統だけを並べる"""
+    have = {i.split('/')[0] for i in ids}
+    return [(a, c) for s, a, c in FIND if not s or s in have]
 
 
 class Book:
@@ -185,7 +192,7 @@ def markdown(b, by, info, extra, fill):
         if by[s]:
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
             L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(' ' + KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
-    L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in FIND] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
+    L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in found(registered())] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
     for title, ids in (('忍具', TOOLS), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
         L += [f'## {title}', '', '| 名前 | 使い方 | 作り方 |', '|---|---|---|']
         L += [f"| {b.t['item.ninkai.' + k]} | {b.use(k) or '—'} | {b.recipe(k) or '—'} |" for k in ids] + ['']
@@ -271,7 +278,7 @@ def page(b, by, info, extra, fill, out, shots):
                 w(f'<li>{icon("jutsu", j["id"])}<div><h4>{esc(j["ja"])}<small>{esc(j["yomi"])}</small><b>{j["rank"]}</b></h4><p class="sg">{sg}</p><p>{esc(j["desc"])}{esc(k + "。") if k else ""}</p></div></li>')
             w('</ul>')
     w('<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'jutsu') + '</div></section>')
-    w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in FIND) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
+    w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in found(registered())) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
     w('<section id="tools"><h2>忍具と薬</h2>')
     for title, ids in (('忍具', TOOLS), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
         w(f'<h3>{title}</h3><ul class="items">')

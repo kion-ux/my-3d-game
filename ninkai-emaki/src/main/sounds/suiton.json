@@ -199,5 +199,113 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "suiton.uzushio.cast": {
+    "subtitle": "subtitles.ninkai.suiton.uzushio.cast",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/uzushio/cast",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "suiton.uzushio.open": {
+    "subtitle": "subtitles.ninkai.suiton.uzushio.open",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/uzushio/open",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "suiton.uzushio.loop": {
+    "subtitle": "subtitles.ninkai.suiton.uzushio.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/uzushio/loop",
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "suiton.uzushio.gulp": {
+    "subtitle": "subtitles.ninkai.suiton.uzushio.gulp",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/uzushio/gulp",
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "suiton.uzushio.erupt": {
+    "subtitle": "subtitles.ninkai.suiton.uzushio.erupt",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/uzushio/erupt",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.call": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.call",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/call",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.rise": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.rise",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/rise",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.loop": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/loop",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.roar": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.roar",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/roar",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.dive": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.dive",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/dive",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.swallow": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.swallow",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/swallow",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "suiton.suiryuu_shouten.geyser": {
+    "subtitle": "subtitles.ninkai.suiton.suiryuu_shouten.geyser",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suiryuu_shouten/geyser",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

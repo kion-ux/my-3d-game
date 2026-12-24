@@ -11,6 +11,7 @@ import dev.kiso.ninkai.jutsu.JutsuContext;
 import dev.kiso.ninkai.mobility.Mobility;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -48,7 +49,7 @@ public final class Denkou extends Jutsu {
             int n = i;
             ctx.later(READY + i * LEG, () -> {
                 if (marks.isEmpty()) dash(ctx);
-                else leg(ctx, run, marks.get(n), n);
+                else leg(ctx, run, marks.get(n), n + 1 < marks.size() ? marks.get(n + 1) : null, n);
             });
         }
         ctx.later(READY + legs * LEG, () -> land(ctx, run));
@@ -76,7 +77,7 @@ public final class Denkou extends Jutsu {
     }
 
     /** t の脇をすり抜けて、その背後へ。左右交互に抜けるので道筋が折れ線になる */
-    private static void leg(JutsuContext ctx, Run run, LivingEntity t, int n) {
+    private static void leg(JutsuContext ctx, Run run, LivingEntity t, @Nullable LivingEntity next, int n) {
         if (!t.isAlive() || t.isRemoved()) return;
         LivingEntity me = ctx.caster;
         Vec3 from = me.position(), d = t.position().subtract(from).multiply(1, 0, 1);
@@ -88,7 +89,9 @@ public final class Denkou extends Jutsu {
         for (double[] q : new double[][] {{w + 1.1, 0.9}, {w + 0.6, 0.6}, {w + 0.8, -0.8}, {0.2, w + 0.5}, {0.2, -w - 0.5}, {-w - 0.4, 0}}) {
             Vec3 g = ctx.ground(t.position().add(d.scale(q[0])).add(side.scale(q[1])), 1.3, 3);
             Vec3 p = g == null ? t.position().add(d.scale(q[0])).add(side.scale(q[1])) : g;
-            if (step(ctx, p, d)) {
+            // 抜けた先では、もう次の獲物を睨んでいる（一人称で的を見失わない）
+            Vec3 gaze = next == null ? d : next.position().subtract(p).multiply(1, 0, 1);
+            if (step(ctx, p, gaze.lengthSqr() < 0.04 ? d : gaze)) {
                 to = p;
                 break;
             }

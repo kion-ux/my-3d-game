@@ -1,0 +1,111 @@
+package dev.kiso.ninkai.client.jutsu.doton;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.kiso.ninkai.Ninkai;
+import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxDebris;
+import dev.kiso.ninkai.client.fx.FxDraw;
+import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.util.NkId;
+import java.io.Reader;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 岩の彫刻。形とくぼみの陰だけを持ち、肌はその場のブロックの絵を貼る（tools/nk/content/fx_doton.py で作る）。
+ * 部品ごとに分かれているので、{@link #shatter} でそのまま岩片になって砕け散る。
+ */
+final class RockMesh {
+    private static final Map<String, RockMesh> CACHE = new HashMap<>();
+
+    private final float[][] parts;
+    /** 部品の重心 */
+    private final float[][] center;
+
+    private RockMesh(float[][] parts, float[][] center) {
+        this.parts = parts;
+        this.center = center;
+    }
+
+    static RockMesh of(String name) {
+        return CACHE.computeIfAbsent(name, RockMesh::load);
+    }
+
+    private static RockMesh load(String name) {
+        try (Reader r = Minecraft.getInstance().getResourceManager().openAsReader(NkId.of("fx_mesh/doton/" + name + ".json"))) {
+            JsonArray a = JsonParser.parseReader(r).getAsJsonObject().getAsJsonArray("parts");
+            float[][] parts = new float[a.size()][], center = new float[a.size()][3];
+            for (int i = 0; i < parts.length; i++) {
+                JsonObject o = a.get(i).getAsJsonObject();
+                for (int k = 0; k < 3; k++) center[i][k] = o.getAsJsonArray("c").get(k).getAsInt() / 512F;
+                JsonArray v = o.getAsJsonArray("v");
+                float[] f = parts[i] = new float[v.size()];
+                int n = 0;
+                for (JsonElement q : v) f[n] = q.getAsInt() / (n++ % 6 < 3 ? 512F : 255F);
+            }
+            return new RockMesh(parts, center);
+        } catch (Exception e) {
+            Ninkai.LOG.error("岩の彫刻 {} が読めない", name, e);
+            return new RockMesh(new float[0][], new float[0][]);
+        }
+    }
+
+    /** その場のブロックの肌 */
+    static FxStyle skin(BlockState s, Vec3 at) {
+        return FxStyle.block(s, BlockPos.containing(at)).lit(1).glow(0).bloom(0).soft(0).solid(true);
+    }
+
+    /** 土の肌。草や道は中の土の色にする */
+    static BlockState soil(FxContext c, Vec3 at) {
+        BlockState s = FxDebris.below(c.level, at);
+        if (s == null) return Blocks.DIRT.defaultBlockState();
+        if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.FARMLAND) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM)) return Blocks.DIRT.defaultBlockState();
+        return s.is(BlockTags.SNOW) ? Blocks.SNOW_BLOCK.defaultBlockState() : s;
+    }
+
+    int size() {
+        return parts.length;
+    }
+
+    void draw(FxDraw d, FxStyle s) {
+        for (float[] p : parts) d.mesh(s, p);
+    }
+
+    void draw(FxDraw d, FxStyle s, int part) {
+        d.mesh(s, parts[part]);
+    }
+
+    /**
+     * 部品ごとに砕けて飛ぶ。d は模型の原点・向き・大きさまで決めた状態で渡す。
+     * @param age 砕けてからの tick @param push 模型の座標での勢い（ブロック/tick） @param burst 中心から外への勢い @param floor 地面の高さ（模型の座標の up 方向ではなくワールドの重力で落とすため、down は模型の座標で表した真下）
+     */
+    void shatter(FxDraw d, FxStyle s, float age, float life, Vec3 push, float burst, Vec3 down, int seed) {
+        float keep = 1 - Mth.clamp((age - life * 0.55F) / (life * 0.45F), 0, 1);
+        if (keep <= 0) return;
+        float slow = (1 - (float) Math.pow(0.93, age)) / 0.07F, fall = 0.024F * age * age;
+        for (int i = 0; i < parts.length; i++) {
+            float[] c = center[i];
+            float h1 = hash(seed + i * 17), h2 = hash(seed + i * 31 + 3), h3 = hash(seed + i * 47 + 5), l = Mth.sqrt(c[0] * c[0] + c[1] * c[1] + 0.04F);
+            float vx = c[0] / l * burst * (0.6F + h1) + (float) push.x * (0.5F + h2), vy = c[1] / l * burst * (0.6F + h2) + (float) push.y * (0.5F + h3) + burst * 0.4F,
+                vz = (h3 - 0.35F) * burst + (float) push.z * (0.3F + h1);
+            d.push().move(c[0] + vx * slow + down.x * fall, c[1] + vy * slow + down.y * fall, c[2] + vz * slow + down.z * fall)
+                .rotX((h1 - 0.5F) * 34 * slow).rotZ((h2 - 0.5F) * 30 * slow).scale(keep * (0.94F - 0.012F * Math.min(age, 20))).move(-c[0], -c[1], -c[2]).mesh(s, parts[i]).pop();
+        }
+    }
+
+    static float hash(int i) {
+        int h = i * 374761393;
+        h = (h ^ h >>> 13) * 1274126177;
+        return (h >>> 8 & 0xFFFF) / 65535F;
+    }
+}

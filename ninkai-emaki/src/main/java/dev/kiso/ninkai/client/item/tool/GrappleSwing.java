@@ -1,10 +1,12 @@
 package dev.kiso.ninkai.client.item.tool;
 
+import dev.kiso.ninkai.item.NkItems;
 import dev.kiso.ninkai.item.tool.GrappleHook;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -15,11 +17,23 @@ final class GrappleSwing {
     private static final double GRIP = 1.35, MIN = 1.6, REEL = 0.62;
     @Nullable private static GrappleHook hook;
     private static double length;
+    private static boolean held;
 
     private GrappleSwing() {}
 
+    /** 使う鍵を押したまま、もう一度は使わない。ぶら下がる間に握り続けても鉤が外れないように */
+    static void press(InputEvent.InteractionKeyMappingTriggered e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (!e.isUseItem() || p == null || !p.getItemInHand(e.getHand()).is(NkItems.KAGINAWA.get())) return;
+        if (held) {
+            e.setSwingHand(false);
+            e.setCanceled(true);
+        } else if (!p.getCooldowns().isOnCooldown(NkItems.KAGINAWA.get())) held = true;
+    }
+
     static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof LocalPlayer p) || p != Minecraft.getInstance().player) return;
+        if (!Minecraft.getInstance().options.keyUse.isDown()) held = false;
         GrappleHook now = GrappleHook.of(p);
         if (now == null || now.state() != GrappleHook.State.HOOKED) {
             // 外れた瞬間: 上向きの勢いに少しだけ足して、跳び移りやすくする

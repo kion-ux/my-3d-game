@@ -37,8 +37,12 @@ public final class GrappleHook extends Entity {
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(GrappleHook.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(GrappleHook.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> OFFHAND = SynchedEntityData.defineId(GrappleHook.class, EntityDataSerializers.BOOLEAN);
-    /** 持ち主 → 出している鉤（サーバー・クライアントそれぞれの実体で引く） */
-    private static final Map<LivingEntity, GrappleHook> OUT = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    /** 持ち主 → 出している鉤。実体の等しさは番号だけで決まり、一人用では両側の同じ人が同じ鍵になるので、側ごとに分ける */
+    private static final Map<LivingEntity, GrappleHook> SERVER = java.util.Collections.synchronizedMap(new WeakHashMap<>()), CLIENT = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static Map<LivingEntity, GrappleHook> out(LivingEntity who) {
+        return who.level().isClientSide ? CLIENT : SERVER;
+    }
 
     @Nullable private LivingEntity owner;
     @Nullable private LivingEntity caught;
@@ -59,7 +63,7 @@ public final class GrappleHook extends Entity {
         setPos(from);
         setDeltaMovement(velocity);
         turn(velocity);
-        OUT.put(owner, this);
+        out(owner).put(owner, this);
     }
 
     @Override
@@ -72,7 +76,7 @@ public final class GrappleHook extends Entity {
     /** 出している鉤。無ければ null */
     @Nullable
     public static GrappleHook of(LivingEntity who) {
-        GrappleHook h = OUT.get(who);
+        GrappleHook h = out(who).get(who);
         return h == null || h.isRemoved() || h.level() != who.level() ? null : h;
     }
 
@@ -83,7 +87,7 @@ public final class GrappleHook extends Entity {
     public LivingEntity owner() {
         if (owner == null && level().getEntity(entityData.get(OWNER)) instanceof LivingEntity l) {
             owner = l;
-            OUT.put(l, this);
+            out(l).put(l, this);
         }
         return owner;
     }
@@ -206,7 +210,7 @@ public final class GrappleHook extends Entity {
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        if (owner != null) OUT.remove(owner, this);
+        if (owner != null) out(owner).remove(owner, this);
     }
 
     @Override

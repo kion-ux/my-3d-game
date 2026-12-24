@@ -244,6 +244,12 @@ public final class BetaCheck {
         });
     }
 
+    /** サーバー側の重い点検が終わるまで await させる */
+    public static void sync() {
+        starting = true;
+        server(p -> starting = false);
+    }
+
     static boolean running() {
         return starting || runner != null;
     }

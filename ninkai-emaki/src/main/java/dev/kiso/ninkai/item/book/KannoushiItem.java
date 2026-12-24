@@ -20,6 +20,8 @@ import net.minecraft.world.level.Level;
 /** 感応紙。気を流すと二つの系統の色が滲み、片方を選ぶ */
 public final class KannoushiItem extends ToolItem {
     public static final int SOAK = 44;
+    /** 滲み終わってからも右クリックを押し続けている人と、最後に押されていた時刻（サーバー） */
+    private static final java.util.Map<Player, Long> HELD = new java.util.WeakHashMap<>();
 
     public KannoushiItem(Properties p) {
         super(p);
@@ -35,6 +37,12 @@ public final class KannoushiItem extends ToolItem {
         }
         List<School> c = stack.get(NkComponents.CANDIDATES);
         if (c != null && c.size() >= 2) {
+            // 押し続けている間は4tickごとに呼ばれ続ける。一度離してから押し直すまで、片方を選んだことにしない
+            Long last = level.isClientSide ? null : HELD.get(p);
+            if (last != null && level.getGameTime() - last < 9) {
+                HELD.put(p, level.getGameTime());
+                return InteractionResultHolder.consume(stack);
+            }
             if (p instanceof ServerPlayer sp) AffinityChoice.choose(sp, c.get(p.isSecondaryUseActive() ? 1 : 0));
             return InteractionResultHolder.consume(p.getItemInHand(hand));
         }
@@ -61,7 +69,7 @@ public final class KannoushiItem extends ToolItem {
             List<School> c = AffinityChoice.candidates(level.random);
             stack.set(NkComponents.CANDIDATES, c);
             AffinityChoice.ask(p, c);
-            p.getCooldowns().addCooldown(this, 40); // 押し続けていた右クリックが、そのまま片方を選んでしまわないように
+            HELD.put(p, level.getGameTime());
             NkSounds.play(p, "item.scroll_letter", 1F, 1.2F);
         }
         return stack;

@@ -11,12 +11,12 @@ import dev.kiso.ninkai.jutsu.JutsuContext;
 import dev.kiso.ninkai.mobility.Mobility;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 雷遁・電光石火: 身を稲妻に変え、敵から敵へ折れ線を描いて抜ける。抜け終えて振り返った時、斬った痕が一斉に開く。

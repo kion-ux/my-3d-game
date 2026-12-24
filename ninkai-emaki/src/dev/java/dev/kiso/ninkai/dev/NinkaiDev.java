@@ -26,6 +26,7 @@ public final class NinkaiDev {
         if (script == null) {
             return;
         }
+        dev.kiso.ninkai.client.fx.FxDebug.auto(new String[] {"off"});
         director = new DevDirector(java.nio.file.Path.of(script), java.nio.file.Path.of(System.getProperty("ninkai.out", ".")));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> director.tick());
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> {

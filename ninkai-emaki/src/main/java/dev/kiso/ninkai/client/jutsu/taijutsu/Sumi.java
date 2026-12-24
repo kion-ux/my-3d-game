@@ -3,11 +3,11 @@ package dev.kiso.ninkai.client.jutsu.taijutsu;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
-import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.combat.CombatState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,27 +25,73 @@ final class Sumi {
 
     private Sumi() {}
 
+    /** 墨の弧。熱い所（穂先の縁）だけ朱がのぞく */
+    static final FxRamp SHUZUMI = FxRamp.stops(0F, 0x0B0A10, 0.40F, 0x1A1921, 0.56F, 0x35171A, 0.66F, 0xA2241C, 0.82F, 0xE2553A, 1F, 0xFFD6AC);
+    /** 縁は墨、中は骨の白 */
+    static final FxRamp KIBA = FxRamp.stops(0F, 0x0B0A10, 0.24F, 0x17161D, 0.30F, 0x6E5F50, 0.42F, 0xC4B698, 0.62F, 0xF3EAD6, 1F, 0xFFFDF6);
+    /** 縁は墨、中は朱。歯茎・目 */
+    static final FxRamp HAGUKI = FxRamp.stops(0F, 0x0B0A10, 0.24F, 0x17161D, 0.30F, 0x5A1012, 0.48F, 0xAE281E, 0.72F, 0xDF5238, 1F, 0xFFB98C);
+
+    /** 筆の跡。毛の筋に沿って掠れる */
     static FxStyle brush(FxRamp ramp) {
-        return FxStyle.tile("slash", "noise").uvA(1, 1).uvB(2.2F, 0.7F).calm(0.35F).ramp(ramp).heat(1).glow(0).bloom(0).lit(0.25F).edge(0.16F, 0.12F).edgeSoft(0.12F).soft(0);
+        return FxStyle.tile("fude").uvA(0.9F, 0.55F).calm(0.45F).ramp(ramp).heat(1.6F).glow(0).bloom(0).lit(0.25F).edge(0.06F, 0.02F).edgeSoft(0.06F).soft(0);
     }
 
-    /** 牙の肌。模様はほとんど見せず、筆の掠れだけ残す */
-    static FxStyle bone(FxRamp ramp) {
-        return FxStyle.tile("noise", "slash").uvA(0.8F, 0.5F).uvB(1, 1).calm(0.82F).ramp(ramp).heat(1).glow(0).bloom(0).lit(0.35F).edge(0.02F, 0.10F).edgeSoft(0.10F).soft(0);
+    /** 模様をほとんど見せない塗り（牙・歯茎） */
+    static FxStyle paint(FxRamp ramp) {
+        return FxStyle.tile("fude").uvA(0.5F, 0.4F).calm(0.86F).ramp(ramp).heat(1.6F).glow(0).bloom(0).lit(0.30F).edgeSoft(0.06F).soft(0);
+    }
+
+    interface Line {
+        Vec3 at(float u);
+    }
+
+    interface Num {
+        float at(float u);
+    }
+
+    /** 帯の断面 {位置 -1..1, 熱}。外の2列が墨の縁になる */
+    private static final float[] RIM = {-1, -0.70F, -0.62F, 0, 0.62F, 0.70F, 1}, RIM_HEAT = {0.10F, 0.24F, 0.52F, 1.0F, 0.80F, 0.24F, 0.10F};
+    private static final float[] FLAT = {-1, -0.4F, 0.3F, 0.72F, 1}, FLAT_HEAT = {0.30F, 0.34F, 0.42F, 0.78F, 0.62F};
+
+    /** カメラへ向いた、太さの変わる一筆。rim=墨の縁取りあり */
+    static void stroke(FxDraw d, FxStyle s, int n, boolean rim, Line line, Num width, Num erode) {
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), o = line.at(0.5F);
+        float[] at = rim ? RIM : FLAT, heat = rim ? RIM_HEAT : FLAT_HEAT;
+        Vec3[] p = new Vec3[n + 1], q = new Vec3[n + 1];
+        for (int i = 0; i <= n; i++) p[i] = line.at(i / (float) n);
+        for (int i = 0; i <= n; i++) {
+            Vec3 t = p[Math.min(n, i + 1)].subtract(p[Math.max(0, i - 1)]);
+            q[i] = t.cross(cam.subtract(p[i])).normalize().scale(width.at(i / (float) n));
+        }
+        d.at(o).cloth(s, n, at.length - 1, (u, v, c) -> {
+            int i = Math.round(u * n), j = Math.round(v * (at.length - 1));
+            Vec3 x = p[i].subtract(o).add(q[i].scale(at[j]));
+            c.set((float) x.x, (float) x.y, (float) x.z);
+            c.heat = heat[j];
+            c.erode = erode == null ? 0 : erode.at(u);
+        });
     }
 
     static boolean held(Entity e) {
         return e instanceof LivingEntity l && CombatState.stiff(l);
     }
 
-    /** 筆で一息に引いた三日月。局所の XZ 面。head=筆の先(0..1) gone=尾から乾いて消える量 */
-    static void crescent(FxDraw d, FxStyle ink, FxStyle core, float r, float width, float from, float to, float head, float gone) {
-        float a0 = Mth.lerp(Math.max(0, gone * 0.85F), from, to), a1 = Mth.lerp(head, from, to);
-        if (Math.abs(a1 - a0) < 3) return;
-        float w = width * (1 - gone * 0.55F);
-        d.slash(ink.erode(gone * 0.8F), r - w, r, a0, a1);
-        // 朱の細い芯は先の方だけに乗る
-        d.slash(core.erode(Math.min(1, 0.05F + gone * 1.3F)), r - w * 0.34F, r - w * 0.08F, Mth.lerp(0.35F, a0, a1), a1);
+    /** 筆で一息に引いた三日月。局所の XZ 面、角度 0=正面 正=右。head=筆の先(0..1) gone=尾から乾いて消える量 */
+    static void crescent(FxDraw d, FxStyle ink, float r, float width, float from, float to, float head, float gone) {
+        float a0 = Mth.lerp(Math.max(0, gone * 0.6F), from, to), a1 = Mth.lerp(head, from, to);
+        if (Math.abs(a1 - a0) < 4) return;
+        float w = width * (1 - gone * 0.35F);
+        int n = Math.max(8, (int) (Math.abs(a1 - a0) / 8));
+        d.cloth(ink.erode(gone * 0.55F), n, 4, (u, v, o) -> {
+            float a = Mth.lerp(u, a0, a1) * Mth.DEG_TO_RAD, body = (float) Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.80F + 0.04F)), 0.7), x = FLAT[Math.round(v * 4)] * 0.5F + 0.5F;
+            float rr = r - w * body * (1 - x);
+            // 横から見ても線にならないよう、内へ向かって反らせる
+            o.set(-Mth.sin(a) * rr, (1 - x) * w * body * 0.85F, Mth.cos(a) * rr);
+            o.heat = FLAT_HEAT[Math.round(v * 4)] * (0.55F + 0.6F * u);
+            // 尾と内側は掠れて紙が見える
+            o.erode = Mth.clamp((1 - u) * (1 - u) * 0.60F + (1 - x) * 0.24F * (1 - 0.6F * u) - 0.10F + gone * (1 - u) * 0.6F, 0, 1);
+        });
     }
 
     /** 打点の一瞬。1コマ目だけ墨の大きな飛沫、その中に朱、すぐ点になって散る */
@@ -71,7 +117,7 @@ final class Sumi {
             float k = CoreCurve.out(t), r = from + (to - from) * k;
             d.at(at.add(dir.scale(push * k))).face(dir).quad(ring.frameAt(0.30F + 0.45F * t).alpha(alpha).erode(t * t), r, r);
         });
-        c.draw(delay, life, (d, t, age) -> d.warpRing(at.add(dir.scale(push * t)), to * 1.35F, t * 0.9F, 0.2F, 0.26F * alpha * (1 - t)));
+        c.draw(delay, 3, (d, t, age) -> d.warpRing(at.add(dir.scale(push * t * 0.5)), to * 1.2F, 0.25F + t * 0.6F, 0.18F, 0.13F * alpha * (1 - t)));
     }
 
     /** 爪先と踵が蹴った土 */
@@ -83,20 +129,10 @@ final class Sumi {
             .life(12, 24).size(0.025F, 0.06F).playSpeed().randomStart().burst(n);
     }
 
-    /** 牙1本。根元 root から tip へ、bow の向きに反る。墨で縁取った和紙の白 */
-    static void fang(FxDraw d, FxPath p, FxStyle ink, FxStyle ivory, FxStyle gum, Vec3 root, Vec3 tip, Vec3 bow, float width, float grown) {
-        int n = 12;
-        for (int layer = 0; layer < 3; layer++) {
-            p.clear();
-            float from = layer == 1 ? 0.04F : -0.04F, to = layer == 0 ? 1.06F : layer == 1 ? 0.94F : 0.30F;
-            for (int i = 0; i <= n; i++) {
-                float u = Mth.lerp(i / (float) n, from, to), g = u * grown;
-                double b = Math.sin(Math.PI * Mth.clamp(g, 0, 1)) * 0.9;
-                float w = width * (float) Math.pow(Math.max(0, 1 - u * (layer == 0 ? 0.94F : 1.05F)), 0.72);
-                Vec3 q = root.lerp(tip, g).add(bow.scale(b));
-                p.add(q.x, q.y, q.z, layer == 0 ? w + width * 0.40F : layer == 1 ? w * 0.92F : w * 0.95F, 1);
-            }
-            d.ribbon(layer == 0 ? ink : layer == 1 ? ivory : gum, p);
-        }
+    /** 牙1本。根元 root から tip へ、bow の向きに反る。墨で縁取った骨の白に、根元だけ朱の歯茎 */
+    static void fang(FxDraw d, FxStyle ivory, FxStyle gum, Vec3 root, Vec3 tip, Vec3 bow, float width) {
+        Line l = u -> root.lerp(tip, u).add(bow.scale(Math.sin(Math.PI * Mth.clamp(u, 0, 1)) * 0.9));
+        stroke(d, ivory, 10, true, l, u -> width * (float) Math.pow(Math.max(0, 1 - u * 0.985F), 0.62) * Math.min(1, 0.35F + u * 9), null);
+        if (gum != null) stroke(d, gum, 4, true, u -> l.at(-0.06F + u * 0.30F), u -> width * (1.16F - 0.16F * u) * (float) Math.sqrt(Math.min(1, 0.03F + u * 3.2F)), u -> Mth.clamp((u - 0.45F) * 1.5F, 0, 0.8F));
     }
 }

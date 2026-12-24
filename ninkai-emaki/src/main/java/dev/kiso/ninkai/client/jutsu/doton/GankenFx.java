@@ -97,12 +97,12 @@ final class GankenFx {
         // こぼれる砂と、砕け落ちる時の土煙
         c.every(BREAK, age -> {
             if (age < 5) return;
-            Vec3 p = c.pos.add(dir.scale(c.rand(1.0F, reach + 0.6F)));
+            Vec3 p = c.pos.add(dir.scale(c.rand(1.0F, reach + 0.9F)));
             c.emit("sand_grain").ramp(dust).matte().at(p.add(0, -0.5, 0)).sphere(0.4F).speed(0, 0.02F).gravity(0.03F).life(12, 20).size(0.03F, 0.06F).burst(3);
         });
         c.after(BREAK, () -> {
             for (int i = fp ? 1 : 0; i < 4; i++) {
-                Vec3 p = c.pos.add(dir.scale(0.7 + (reach - 0.3) * i / 3));
+                Vec3 p = c.pos.add(dir.scale(0.7 + (reach + 0.3) * i / 3));
                 c.emit("smoke_poof_b").ramp(dust).matte().soft(0.5F).at(p).sphere(0.45F).speed(0.02F, 0.09F).drag(0.87F).gravity(0.004F).life(16, 32).size(0.4F, 0.95F).erode(Curve.of(0, 0, 0.45F, 0.15F, 1, 1)).rotation(-40, 40).burst(fp ? 2 : 3);
                 c.emit("rock_pebble").ramp(chip).matte().at(p).sphere(0.5F).upward(75).speed(0.06F, 0.22F).gravity(0.045F).bounce(0.4F).life(18, 34).size(0.04F, 0.09F).playSpeed().randomStart().burst(4);
             }
@@ -127,9 +127,9 @@ final class GankenFx {
         c.draw(10, (d, t, age) -> {
             float open = CoreCurve.out(age / 2.2F);
             d.at(c.pos.add(f.scale(0.35))).standOn(f);
-            for (int k = 0; k < 13; k++) {
-                float l = s * (0.9F + 1.7F * RockMesh.hash(seed + k * 7)) * open;
-                d.push().rotY(k * 27.7F + 12 * RockMesh.hash(seed + k)).move(0, 0, s * 0.95F * open).petal(star.heat(0.95F - 0.45F * t), l, l * 0.15F, 8 + 30 * RockMesh.hash(seed + k * 3), -14, 0.2F, 0.3F, CoreCurve.smooth((t - 0.15F) / 0.85F)).pop();
+            for (int k = 0; k < 16; k++) {
+                float l = s * (0.7F + 1.05F * RockMesh.hash(seed + k * 7)) * open;
+                d.push().rotY(k * 22.5F + 12 * RockMesh.hash(seed + k)).move(0, 0, s * 0.95F * open).petal(star.heat(0.95F - 0.45F * t), l, l * 0.13F, 6 + 30 * RockMesh.hash(seed + k * 3), -14, 0.2F, 0.3F, CoreCurve.smooth((t - 0.15F) / 0.85F)).pop();
             }
             if (age < 7) d.warpRing(c.pos, 4.6F * s, age / 7F, 0.24F, 1.4F * (1 - age / 7F));
             d.light(c.pos, 4, 0xFFE0A8, 1.2F * (1 - t));
@@ -143,6 +143,5 @@ final class GankenFx {
         c.emit("rock_pebble").ramp(chip).matte().at(c.pos).sphere(0.4F * s).dir(f, 60).speed(0.25F, 0.7F).gravity(0.04F).drag(0.98F).bounce(0.45F).life(20, 40).size(0.04F, 0.10F).playSpeed().randomStart().burst(18);
         dev.kiso.ninkai.client.fx.FxDebris.burst(c.level, stone, c.pos, f.add(0, 0.3, 0), 1.0F, 0.5F, 12, 0.24F, c.random);
         FxScreen.shake(0.55F, 9, c.pos, 14);
-        if (c.mine()) FxScreen.radialBlur(0.35F, 6);
     }
 }

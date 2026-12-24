@@ -64,5 +64,7 @@
   "ninkai.configuration.hud_client.nameplate": "Target nameplate",
   "ninkai.configuration.hud_client.missions": "Mission tracker",
   "ninkai.configuration.hud_client.notices": "Notices",
-  "ninkai.configuration.hud_client.bossBar": "Brush boss bars"
+  "ninkai.configuration.hud_client.bossBar": "Brush boss bars",
+  "hud.ninkai.fx_lighter": "Effects lightened",
+  "hud.ninkai.fx_lighter.detail": "Techniques were slowing the game. Can be turned off in the settings"
 }

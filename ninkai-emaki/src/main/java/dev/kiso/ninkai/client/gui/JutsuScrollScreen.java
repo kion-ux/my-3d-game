@@ -196,7 +196,8 @@ final class JutsuScrollScreen extends NkScreen {
         roller(ink, left, sy, rw, sh, spin, false);
         roller(ink, right - rw, sy, rw, sh, spin, true);
         tabs(ink, o, sy);
-        hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "key.attack", "gui.ninkai.hint.drag", "key.use", "gui.ninkai.hint.hide", "Esc", "gui.ninkai.hint.close");
+        if (vw < 520F) hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "Esc", "gui.ninkai.hint.close");
+        else hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "key.attack", "gui.ninkai.hint.drag", "key.use", "gui.ninkai.hint.hide", "Esc", "gui.ninkai.hint.close");
     }
 
     private void paper(Ink ink, float x, float y, float w, float h, float silk) {
@@ -276,7 +277,7 @@ final class JutsuScrollScreen extends NkScreen {
         boolean title = w > 330F;
         float tw = title ? Math.min(46F, w * 0.082F) : 0F;
         if (title) title(ink, s, x, y, tw, h, in);
-        float dw = Math.max(128F, Math.min(300F, (w - tw) * 0.475F));
+        float dw = Math.max(128F, Math.min(300F, (w - tw) * 0.49F));
         float dx = x + w - dw;
         float lx = x + tw + 2F, lw = dx - lx - 6F;
         float bar = 14F;
@@ -307,7 +308,8 @@ final class JutsuScrollScreen extends NkScreen {
     private void title(Ink ink, School s, float x, float y, float w, float h, float in) {
         String name = Lang.school(s);
         boolean vertical = Lang.cjk(name);
-        String big = vertical ? name : s.kanji;
+        boolean find = s == school && query != null && !query.isBlank();
+        String big = find ? "探" : vertical ? name : s.kanji;
         float size = Math.min(w * 0.94F, h * 0.2F), cx = x + w / 2F - 1F, yy = y + size * 0.62F;
         ink.brush(Motion.clamp(in * 1.2F), 0.28F);
         for (int i = 0; i < big.length(); i++) {
@@ -333,7 +335,7 @@ final class JutsuScrollScreen extends NkScreen {
         ink.reveal(Motion.outCubic(in)).center(k.enso, cx, cy, d, d, Kit.alpha(Kit.mix(INK, Kit.rgb(s.dark), 0.4F), 0.30F));
         ink.center(Kit.school(s), cx, cy - d * 0.13F, d * 0.32F, d * 0.32F, Kit.alpha(Kit.mix(INK, Kit.rgb(s.dark), 0.5F), 0.55F * in));
         String line = Lang.of("gui.ninkai.scroll.unwritten", Lang.school(s));
-        float size = ink.fit(InkFont.FUDE, line, Math.min(20F, h * 0.105F), w * 0.9F);
+        float size = ink.fit(InkFont.FUDE, line, Math.min(20F, h * 0.105F), w * 0.82F);
         ink.brush(in, 0.2F);
         ink.textCenter(InkFont.FUDE, line, cx, cy + d * 0.17F, size, Kit.alpha(INK, in));
         ink.plain();
@@ -352,11 +354,12 @@ final class JutsuScrollScreen extends NkScreen {
         boolean live = s == school;
         float cy = y + 5.5F, size = 7.5F;
         String f = Lang.of("gui.ninkai.filter." + (live ? filter : 0));
-        float fw = ink.width(InkFont.MIDASHI, f, size) + 9F, sw = w - fw - 5F;
+        float fw = ink.width(InkFont.MIDASHI, f, size) + 14F, sw = w - fw - 5F;
         KitSprites k = KitSprites.get();
         float hf = live ? zone("filter", x + w - fw, y - 1F, fw, 13F, this::nextFilter) : 0F;
-        ink.draw(k.smudge, x + w - fw, y - 1F, fw, 13F, Kit.alpha(filter != 0 && live ? Kit.SHU : 0xFF8A7A60, (0.28F + 0.3F * hf) * in));
-        ink.textCenter(InkFont.MIDASHI, f, x + w - fw / 2F, cy, size, Kit.alpha(filter != 0 && live ? 0xFFA32A20 : INK_DIM, in));
+        ink.draw(k.smudge, x + w - fw, y - 1F, fw, 13F, Kit.alpha(filter != 0 && live ? Kit.SHU : 0xFF6B5A44, (0.30F + 0.3F * hf) * in));
+        ink.rotated(k.chevron, x + w - 5F, cy + 0.3F, 5F, 3.5F, 180F, Kit.alpha(filter != 0 && live ? Kit.SHU : INK_DIM, in));
+        ink.textCenter(InkFont.MIDASHI, f, x + w - fw / 2F - 3F, cy, size, Kit.alpha(filter != 0 && live ? 0xFFA32A20 : INK_DIM, in));
 
         boolean on = live && query != null;
         float hs = live ? zone("search", x, y - 1F, sw, 13F, () -> {

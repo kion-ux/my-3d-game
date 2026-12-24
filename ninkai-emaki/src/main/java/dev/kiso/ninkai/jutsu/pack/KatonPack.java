@@ -6,6 +6,7 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.katon.EnjaBaku;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
@@ -32,6 +33,8 @@ public final class KatonPack {
         () -> new Kaijinbaku(Jutsu.props(S, JutsuRank.C, USHI, INU, TORA).chakra(28).cooldown(120).pose("cast_breath").ai(3, 14)));
     public static final DeferredHolder<Jutsu, ShakunetsuIbuki> SHAKUNETSU_IBUKI = NkJutsu.register(S, "shakunetsu_ibuki",
         () -> new ShakunetsuIbuki(Jutsu.props(S, JutsuRank.C, MI, TATSU, TORA).chakra(12).cooldown(100).channel(80, 18).pose("cast_breath_big").ai(0, 9)));
+    public static final DeferredHolder<Jutsu, EnjaBaku> ENJA_BAKU = NkJutsu.register(S, "enja_baku",
+        () -> new EnjaBaku(Jutsu.props(S, JutsuRank.C, USHI, TORI, TORA).chakra(26).cooldown(140).pose("cast_ground_one").ai(4, 18)));
 
     private KatonPack() {}
 

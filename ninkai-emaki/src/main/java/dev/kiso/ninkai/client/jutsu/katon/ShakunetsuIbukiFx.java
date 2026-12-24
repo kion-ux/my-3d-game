@@ -56,7 +56,9 @@ final class ShakunetsuIbukiFx {
         private final FxStyle root = Homura.fire(ROOT, 2, 0.7F, 0.16F).edge(0, 0.12F).heat(1.2F).bloom(0.7F).bias(0.35F);
         private final FxStyle tongue = Homura.fire(FLAME, 1.3F, 0.5F, 0.06F).calm(0.62F).edge(0.05F, 0);
         private final FxStyle pilot = FxStyle.glow().ramp(ROOT).heat(1.1F).bloom(0.8F).soft(0);
-        private final FxStyle burnt = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.7F);
+        private final FxStyle burnt = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.40F);
+
+        private final FxStyle cinder = FxStyle.glow().ramp(FLAME).heat(0.75F).glow(0.25F).bloom(0.3F);
 
         Jet(JutsuBeam e) {
             super(e);
@@ -103,7 +105,11 @@ final class ShakunetsuIbukiFx {
                 float r = width(reach(d));
                 if (p.y - gy < r * 1.1F) {
                     Vec3 g = new Vec3(p.x, gy + 0.05, p.z), side = new Vec3(-vel.z, 0, vel.x).normalize();
-                    if (age % 3 == 0) c.decal(burnt, g, r * 1.4F, c.rand(0, 360), 200);
+                    if (age % 3 == 0) {
+                        Vec3 s = g.add(side.scale(c.rand(-1, 1) * r)).add(vel.scale(c.rand(-0.8F, 0.8F)));
+                        c.decal(burnt, s, r * c.rand(0.45F, 1.0F), c.rand(0, 360), 240);
+                        c.decal(cinder, s, r * c.rand(0.25F, 0.5F), c.rand(0, 360), 45);
+                    }
                     for (int k = -1; k <= 1; k += 2) {
                         c.emit("fire_tongue").ramp(FLAME).glow(0.15F).bloom(0.4F).soft(0.25F).at(g.add(side.scale(k * r * 0.8)).add(0, 0.25, 0)).dir(side.scale(k).add(vel.scale(0.7)).normalize(), 14).speed(0.10F, 0.20F).drag(0.88F).slide().life(9, 16).size(0.32F, 0.55F).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 0.6F)).rotation(-12, 12).burst(1);
                     }
@@ -168,7 +174,7 @@ final class ShakunetsuIbukiFx {
             layer(d, outer, partial, now, lo, hi, 1.0F, 18, 20, 1.60F, 0.30F, 4, open);
             curls(d, partial, now, lo, hi);
             if (endAge < 0) {
-                layer(d, root, partial, now, 0, Math.min(hi, fp ? 0.26F : 0.48F), 1F, 12, 8, 1.25F, 0.55F, 9, open);
+                layer(d, root, partial, now, 0, Math.min(hi, fp ? 0.20F : 0.42F), 1F, 12, 8, 1.25F, 0.55F, 9, open);
                 Vec3 m = point(0, partial);
                 d.billboard(pilot.alpha(0.8F), m, (fp ? 0.16F : 0.30F) * (0.9F + 0.15F * Mth.sin(now * 2.3F)), now * 20);
                 d.light(point(hi * 0.35F, partial), 7, 0xFF9A40, 2.0F * open);
@@ -191,14 +197,14 @@ final class ShakunetsuIbukiFx {
                 x[j] = new Vec3(-f.z, 0, f.x).normalize();
                 y[j] = x[j].cross(f).normalize();
                 float puff = 1 + 0.20F * Mth.sin((now - q) * 1.7F + seed) * Math.min(1, dist / 3);
-                r[j] = (seed == 9 ? 0.05F + 0.13F * v * (1.6F - v) : width(dist) * k * Mth.lerp(CoreCurve.smooth(q / 1.1F), 0.62F, 1F)) * puff * (0.6F + 0.4F * open) + Math.max(0, dist - cap) * 0.42F * k;
+                r[j] = (seed == 9 ? (0.05F + 0.13F * v * (1.6F - v)) * (fp ? 0.24F : 1) : width(dist) * k * Mth.lerp(CoreCurve.smooth(q / 1.1F), 0.62F, 1F)) * puff * (0.6F + 0.4F * open) + Math.max(0, dist - cap) * 0.42F * k;
             }
             Vec3 o = p[0];
             d.at(o).cloth(s, cols, rows, (u, v, n) -> {
                 int j = Math.round(v * rows);
                 float a = u * Mth.TWO_PI, b = now - tau[j], w = v * v;
                 float lump = 1 + 0.15F * Mth.sin(a * 3 + b * 1.3F + seed) + 0.10F * Mth.sin(a * 5 - b * 2.1F + seed * 2);
-                float fan = CoreCurve.smooth(v / 0.5F), cx = Mth.cos(a) * r[j] * lump * (1 + 0.32F * fan), cy = Mth.sin(a) * r[j] * lump * (1 - (fp ? 0.42F : 0.20F) * fan);
+                float fan = fp ? v : CoreCurve.smooth(v / 0.5F), cx = Mth.cos(a) * r[j] * lump * (1 + (fp ? 0.95F : 0.32F) * fan), cy = Mth.sin(a) * r[j] * lump * (1 - (fp ? 0.42F : 0.20F) * fan);
                 double px = p[j].x + x[j].x * cx + y[j].x * cy, py = p[j].y + x[j].y * cx + y[j].y * cy, pz = p[j].z + x[j].z * cx + y[j].z * cy;
                 if (ground != null) {
                     double gy = ground.height(px, pz) + 0.06 + 0.05 * k;
@@ -225,7 +231,7 @@ final class ShakunetsuIbukiFx {
                 if (q < Math.max(lo, 0.7F) || q > hi || i < 0) continue;
                 float dist = reach(q), k = q / LIVE, grow = CoreCurve.smooth(k / 0.35F), burn = CoreCurve.smooth((k - 0.60F) / 0.40F);
                 if (burn > 0.97F || dist > cap(q, partial)) continue;
-                float an = i * 137.5F, r = width(dist) * (1 + 0.28F * Mth.abs(Mth.sin(an * Mth.DEG_TO_RAD))), size = (0.45F + (0.95F + 0.55F * Mth.frac(i * 0.37F)) * grow) * (fp ? 0.6F : 1);
+                float an = i * 137.5F, r = width(dist) * (1 + (fp ? 0.9F : 0.28F) * Mth.abs(Mth.sin(an * Mth.DEG_TO_RAD))), size = (0.45F + (0.95F + 0.55F * Mth.frac(i * 0.37F)) * grow) * (fp ? 0.6F : 1);
                 Vec3 p = point(q, partial);
                 if (ground != null && p.y - ground.height(p.x, p.z) < 0.25) p = new Vec3(p.x, ground.height(p.x, p.z) + 0.25, p.z);
                 d.at(p).standOn(heading(q, partial)).rotY(an).move(0, 0, r * 0.66F).petal(tongue.heat(1.40F - 0.86F * k), size, size * 0.24F, 80 - 8 * k, -25 - 120 * k * (0.4F + 0.9F * Mth.frac(i * 0.61F)), 0.30F, 0.40F, burn);

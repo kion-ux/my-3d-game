@@ -126,6 +126,19 @@ final class IshitsubuteFx {
         float s = c.scale;
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         FxRamp dust = c.dustRamp(c.entity() == null ? c.pos : c.entity().position());
+        // 石の通った跡に残る土の筋。手元から千切れていく
+        FxStyle streak = FxStyle.tile("smoke", "noise").uvA(2.2F, 0.7F).uvB(1.3F, 0.6F).scrollA(-0.02F, 0).ramp(dust).matte().calm(0.6F).edge(0.16F, 0.46F).edgeSoft(0.28F).soft(0.2F);
+        FxPath way = new FxPath();
+        float long_ = s > 0.5F ? 5.4F : 4.4F, off = fp ? 1.6F : 0.1F, wob = c.rand(0, 6);
+        c.draw(13, (d, t, age) -> {
+            way.clear();
+            float head = Math.min(long_, off + 1.7F * (age + 0.4F));
+            for (int k = 0; k <= 8; k++) {
+                float u = k / 8F, l = Mth.lerp(u, off, head), z = s * (fp ? 0.42F : 0.62F) * (0.35F + 0.65F * Mth.sin(3.0F * u + 0.14F)) * (1 + 0.9F * t);
+                way.add(c.pos.x + f.x * l, c.pos.y + f.y * l + 0.05F * t * Mth.sin(u * 7 + wob) - 0.0005 * l * l, c.pos.z + f.z * l, z, 1 - 0.4F * u);
+            }
+            d.ribbon(streak.erode(0.12F + 0.88F * CoreCurve.smooth((t - 0.15F) / 0.85F)).alpha(fp ? 0.6F : 0.92F), way);
+        });
         // 弾いた後ろへ、つぶれた土の輪がひとつ抜ける
         FxStyle ring = FxStyle.tile("smoke", "noise").uvA(3, 1).uvB(2, 1).scrollA(0.02F, 0).ramp(dust).matte().calm(0.6F).edge(0, 0.45F).edgeSoft(0.2F).soft(0);
         if (!fp || s > 0.5F) c.draw(fp ? 5 : 7, (d, t, age) -> {
@@ -220,12 +233,12 @@ final class IshitsubuteFx {
             float open = CoreCurve.out(age / 2.2F);
             d.at(c.pos).standOn(back).rotY(turn);
             for (int k = 0; k < rays; k++) {
-                float l = s * (1.25F + 1.0F * RockMesh.hash(seed + k)) * open;
+                float l = s * (1.6F + 1.3F * RockMesh.hash(seed + k)) * open;
                 d.push().rotY(k * 360F / rays + 14 * RockMesh.hash(seed + k + 40)).move(0, 0, s * 0.3F * open).petal(star.heat(1.15F - 0.5F * t), l, l * 0.17F, 26, -10, 0.2F, 0.3F, CoreCurve.smooth((t - 0.2F) / 0.8F)).pop();
             }
         });
-        c.emit("smoke_poof_b").ramp(dust).matte().soft(0.3F).at(c.pos).sphere(s * 0.3F).dir(back, 80).speed(0.04F, 0.16F).drag(0.84F).life(11, 22).size(s * 0.5F, s * 1.15F).rotation(-40, 40).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).burst(big ? 7 : 3);
-        c.emit("rock_pebble").ramp(chip).matte().at(c.pos).sphere(s * 0.25F).dir(back, 70).speed(0.12F, 0.34F).gravity(0.045F).drag(0.98F).bounce(0.45F).life(18, 34).size(0.03F, 0.075F).playSpeed().randomStart().burst(big ? 12 : 5);
+        c.emit("smoke_poof_b").ramp(dust).matte().soft(0.3F).at(c.pos).sphere(s * 0.3F).dir(back, 80).speed(0.04F, 0.16F).drag(0.84F).life(11, 22).size(s * 0.62F, s * 1.45F).rotation(-40, 40).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).burst(big ? 7 : 3);
+        c.emit("rock_pebble").ramp(chip).matte().at(c.pos).sphere(s * 0.25F).dir(back, 70).speed(0.12F, 0.34F).gravity(0.045F).drag(0.98F).bounce(0.45F).life(18, 34).size(0.03F, 0.075F).playSpeed().randomStart().burst(big ? 14 : 8);
         if (big) {
             FxGround g = c.ground(4);
             c.draw(8, (d, t, age) -> d.warpRing(c.pos, 2.2F, t, 0.22F, 0.6F * (1 - t)));

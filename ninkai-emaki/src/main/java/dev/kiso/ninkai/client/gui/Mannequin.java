@@ -34,8 +34,8 @@ final class Mannequin {
             var look = p.getEntityData().getNonDefaultValues(); // 肌の重ね着の表示などを本人に合わせる
             if (look != null) body.getEntityData().assignValues(look);
             body.setPose(net.minecraft.world.entity.Pose.STANDING);
-            body.setPos(p.position());
         }
+        body.setPos(p.getX(), p.getY() - 500D, p.getZ()); // 遠くに居ることにして、名札を出させない
         return body;
     }
 

@@ -164,6 +164,12 @@ public final class FxDebug {
         FxQuality.override(a[0].equals("config") ? null : FxQuality.valueOf(a[0].toUpperCase(Locale.ROOT)));
     }
 
+    /** auto on|off : 重い時に自動で軽くする番人（撮影では普段は止めてある） */
+    public static void auto(String[] a) {
+        FxGovernor.enabled = a[0].equals("on");
+        FxGovernor.reset();
+    }
+
     public static void clear(String[] a) {
         FxEngine.clear();
     }
@@ -201,6 +207,12 @@ public final class FxDebug {
             a.length > 0 ? a[0] : "", FxEngine.PARTICLES.size(), FxEngine.NODES.size(), FxDebris.size(), FxEngine.WORLD.quads.lastQuads, FxEngine.HAND.quads.lastQuads,
             FxEngine.WORLD.warps.size(), FxEngine.WORLD.lights.size(), FxPipeline.INSTANCE.draws,
             String.format(Locale.ROOT, "%.2f", FxEngine.collectNanos / 1e6), String.format(Locale.ROOT, "%.2f", FxEngine.drawNanos / 1e6), Minecraft.getInstance().getFps());
+    }
+
+    /** 直前のフレームの負荷: 粒子, 部品, 破片, 四角形, 歪み, 灯り, 描画回数, 集める ms, 描く ms */
+    public static double[] load() {
+        return new double[] {FxEngine.PARTICLES.size(), FxEngine.NODES.size(), FxDebris.size(), FxEngine.WORLD.quads.lastQuads + FxEngine.HAND.quads.lastQuads,
+            FxEngine.WORLD.warps.size(), FxEngine.WORLD.lights.size(), FxPipeline.INSTANCE.draws, FxEngine.collectNanos / 1e6, FxEngine.drawNanos / 1e6};
     }
 
     /** stress 粒子数 : 上限いっぱいの粒子とメッシュ */

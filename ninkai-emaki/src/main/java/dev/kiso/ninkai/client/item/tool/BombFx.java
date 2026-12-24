@@ -14,6 +14,7 @@ import dev.kiso.ninkai.client.item.ItemBrush;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.combat.Targets;
+import dev.kiso.ninkai.combat.entity.JutsuProjectile;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.item.tool.PaperBomb;
 import net.minecraft.client.Camera;
@@ -37,6 +38,8 @@ final class BombFx {
         FxRegistry.register("item/flash", BombFx::flash);
         FxRegistry.register("item/bakufu/burst", BombFx::burst);
         FxRegistry.registerEntity("item/smoke", (JutsuZone e) -> new Bank(e));
+        FxRegistry.registerEntity("item/kemuridama", (JutsuProjectile e) -> new Ball(e, false));
+        FxRegistry.registerEntity("item/hikaridama", (JutsuProjectile e) -> new Ball(e, true));
         FxRegistry.registerEntity("item/bakufu", (PaperBomb e) -> new Fuse(e));
     }
 
@@ -58,6 +61,31 @@ final class BombFx {
         ItemBrush.scraps(c, 0.035F, 0.07F).at(at.add(0, 0.2, 0)).upward(60).speed(0.12F, 0.30F).burst(9);
         ItemBrush.sparks(c, ItemBrush.STEEL).at(at.add(0, 0.15, 0)).upward(70).speed(0.10F, 0.28F).burst(8);
         c.decal(FxStyle.sprite("ink_blot").ramp(ItemBrush.SOOT).glow(0).bloom(0).lit(0.8F).alpha(0.6F).frameAt(0.7F), at, 0.7F, c.rand(0, 360), 240);
+    }
+
+    /** 投げた玉の導火線。火の粉をこぼし、煙の細い筋を引く。閃光玉は芯が白く瞬く */
+    private static final class Ball extends BodyFx<JutsuProjectile> {
+        private final boolean flash;
+        private final FxStyle dot;
+
+        Ball(JutsuProjectile e, boolean flash) {
+            super(e);
+            this.flash = flash;
+            dot = FxStyle.glow().ramp(flash ? FLASH : KAYAKU).heat(1.1F).bloom(0.8F).soft(0).bias(0.1F);
+        }
+
+        @Override
+        protected void update() {
+            Vec3 at = e.position().add(0, 0.2, 0);
+            ItemBrush.sparks(c, flash ? FLASH : KAYAKU).at(at).upward(60).speed(0.02F, 0.08F).life(4, 9).size(0.010F, 0.022F).burst(2);
+            c.emit("smoke_steam").ramp(ItemBrush.KEMURI).matte().at(at).upward(30).speed(0.004F, 0.014F).life(12, 20).size(0.06F, 0.12F).sizeCurve(Curve.of(0, 0.5F, 1, 1.6F)).alpha(0.5F, Curve.PUFF).burst(1);
+        }
+
+        @Override
+        public void render(FxDraw d, float partial) {
+            float beat = 0.6F + 0.4F * Mth.sin((age + partial) * (flash ? 2.6F : 1.5F));
+            d.billboard(dot.alpha(beat), e.at(partial).add(0, 0.2, 0), (flash ? 0.16F : 0.11F) * beat, 0);
+        }
     }
 
     /** 煙の溜まり。大きな塊を球の中に積み、塊ごとにゆっくり湧き返す。中に入った目の前だけ薄く空ける */
@@ -106,13 +134,13 @@ final class BombFx {
                 double px = at.x + sx * r * 0.80, pz = at.z + sz * r * 0.80, py = ground.height(px, pz) + 0.35 + y[i] * r * 0.78 * grow + 0.10 * Mth.sin(a * 0.05F + seed[i] * 2);
                 Vec3 p = new Vec3(px, py, pz);
                 double near = eye.distanceTo(p);
-                float clear = Mth.clamp(1.25F - (float) (near - s * 0.5) / 2.2F, 0, 1), late = CoreCurve.smooth(end * 1.7F - 0.7F * (1 - y[i]) * Mth.frac(seed[i]));
-                float gone = Math.max(Math.max(clear, late), 0.40F * inside);
+                float clear = Mth.clamp(1.2F - (float) (near - s * 0.45) / 1.5F, 0, 1), late = CoreCurve.smooth(end * 1.7F - 0.7F * (1 - y[i]) * Mth.frac(seed[i]));
+                float gone = Math.max(Math.max(clear, late), 0.30F * inside);
                 if (gone >= 0.99F) continue;
                 // 上ほど明るく、裾は青みの影。塊どうしに明暗の差を付けて量感を出す
                 float heat = 0.62F + 0.40F * y[i] + 0.10F * Mth.sin(seed[i]);
                 FxStyle st = (i & 3) == 3 ? top.frame(9 + (seed[i] % 4)) : puff.frame((a * 0.22F + seed[i]) % 32);
-                d.billboard(st.heat(heat).alpha(0.97F - 0.55F * inside).erode(gone), p, s * (1 + 0.35F * end), turn[i] + Mth.sin(a * 0.02F + seed[i]) * 7);
+                d.billboard(st.heat(heat).alpha(0.97F - 0.42F * inside).erode(gone), p, s * (1 + 0.35F * end), turn[i] + Mth.sin(a * 0.02F + seed[i]) * 7);
             }
         }
     }

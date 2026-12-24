@@ -6,13 +6,15 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class FxConfig {
     static final ModConfigSpec SPEC;
     static final ModConfigSpec.EnumValue<FxQuality> QUALITY;
-    static final ModConfigSpec.BooleanValue BLOOM, DISTORTION, LIGHTS;
+    static final ModConfigSpec.BooleanValue AUTO, BLOOM, DISTORTION, LIGHTS;
     static final ModConfigSpec.DoubleValue PARTICLES, SHAKE;
     static final ModConfigSpec.BooleanValue PHOTOSENSITIVE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         QUALITY = b.comment("演出の品質 / Effect quality").translation("config.ninkai.fx.quality").defineEnum("quality", FxQuality.HIGH);
+        AUTO = b.comment("術で画面が重くなったら、演出を自動で軽くする / Lighten effects automatically when techniques slow the game down")
+            .translation("config.ninkai.fx.auto").define("auto", true);
         BLOOM = b.comment("光のにじみ / Glow bloom").translation("config.ninkai.fx.bloom").define("bloom", true);
         DISTORTION = b.comment("陽炎と衝撃波の歪み / Heat and shockwave distortion").translation("config.ninkai.fx.distortion").define("distortion", true);
         LIGHTS = b.comment("術が周囲を照らす / Techniques light up their surroundings").translation("config.ninkai.fx.lights").define("lights", true);

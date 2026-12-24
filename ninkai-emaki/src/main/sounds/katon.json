@@ -336,5 +336,67 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "katon.enja_baku.cast": {
+    "subtitle": "subtitles.ninkai.katon.enja_baku.cast",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enja_baku/cast",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.enja_baku.slither": {
+    "subtitle": "subtitles.ninkai.katon.enja_baku.slither",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enja_baku/slither",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "katon.enja_baku.coil": {
+    "subtitle": "subtitles.ninkai.katon.enja_baku.coil",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enja_baku/coil",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "katon.enja_baku.squeeze": {
+    "subtitle": "subtitles.ninkai.katon.enja_baku.squeeze",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enja_baku/squeeze_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:katon/enja_baku/squeeze_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:katon/enja_baku/squeeze_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "katon.enja_baku.crush": {
+    "subtitle": "subtitles.ninkai.katon.enja_baku.crush",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enja_baku/crush",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.enja_baku.burst": {
+    "subtitle": "subtitles.ninkai.katon.enja_baku.burst",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enja_baku/burst",
+        "attenuation_distance": 80
+      }
+    ]
   }
 }

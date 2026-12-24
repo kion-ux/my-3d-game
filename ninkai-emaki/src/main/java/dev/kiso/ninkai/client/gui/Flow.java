@@ -17,7 +17,16 @@ import java.util.List;
  * 日本語はどこでも、英語は語の切れ目で折る。句読点と閉じ括弧は行頭に置かない。
  */
 final class Flow {
-    static final float SIZE = 8.8F, LINE = 12F, KEY = 10F;
+    /** 字・行・札の高さ。1単位が3画素以上ある画面では少し詰めても十分に読める */
+    static float SIZE = 8.8F, LINE = 12F, KEY = 10F;
+
+    static void tune(double pixels) {
+        boolean fine = pixels >= 2.9D;
+        SIZE = fine ? 7.8F : 8.8F;
+        LINE = fine ? 10.6F : 12F;
+        KEY = fine ? 9F : 10F;
+    }
+
     private static final String NO_HEAD = "、。，．・：；？！）」』】〉》ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々…,.!?:;)%";
     private static final String NO_TAIL = "（「『【〈《(";
 
@@ -44,7 +53,19 @@ final class Flow {
 
     static List<Line> wrap(Ink ink, String text, float max) {
         List<Line> out = new ArrayList<>();
-        for (String para : text.split("\n", -1)) para(ink, para, max, out);
+        for (String para : text.split("\n", -1)) {
+            List<Line> best = new ArrayList<>();
+            para(ink, para, max, best);
+            // 最後の行に一、二字だけ落ちるなら、行数を変えずに少し狭く組んで字を送る
+            int rows = best.size();
+            for (float m = max - 3F; rows > 1 && m > max * 0.7F && best.get(rows - 1).width < SIZE * 2.6F; m -= 3F) {
+                List<Line> tight = new ArrayList<>();
+                para(ink, para, m, tight);
+                if (tight.size() > rows) break;
+                best = tight;
+            }
+            out.addAll(best);
+        }
         return out;
     }
 
@@ -58,6 +79,11 @@ final class Flow {
             float need = u.w;
             // 次が行頭に置けない字なら、合わせて収まるかを見る
             for (int n = i + 1; n < units.size() && head(units.get(n)); n++) need += units.get(n).w;
+            // キーの札は、すぐ後の語と離さない
+            if (u.key) for (int n = i + 1; n < units.size(); n++) {
+                need += units.get(n).w;
+                if (!units.get(n).space) break;
+            }
             boolean glued = head(u) && !row.isEmpty();
             if (x + need > max + 0.01F && !row.isEmpty() && !u.space && !glued) {
                 Unit carry = null;

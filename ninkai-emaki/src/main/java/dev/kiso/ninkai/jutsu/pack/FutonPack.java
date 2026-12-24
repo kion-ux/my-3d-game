@@ -6,9 +6,12 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.futon.Daitoppuu;
+import dev.kiso.ninkai.jutsu.pack.futon.Hanafubuki;
 import dev.kiso.ninkai.jutsu.pack.futon.Kamaitachi;
 import dev.kiso.ninkai.jutsu.pack.futon.Kazenori;
 import dev.kiso.ninkai.jutsu.pack.futon.Kuudan;
+import dev.kiso.ninkai.jutsu.pack.futon.Ohougi;
 import dev.kiso.ninkai.jutsu.pack.futon.Senpuujin;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -24,6 +27,15 @@ public final class FutonPack {
         () -> new Kamaitachi(Jutsu.props(S, JutsuRank.D, TATSU, TORI).chakra(15).cooldown(36).pose("cast_sweep").ai(3, 18)));
     public static final DeferredHolder<Jutsu, Kazenori> KAZENORI = NkJutsu.register(S, "kazenori",
         () -> new Kazenori(Jutsu.props(S, JutsuRank.D, HITSUJI, TORI).chakra(10).cooldown(60).toggle(8).pose("cast_raise").noAi()));
+
+    public static final DeferredHolder<Jutsu, Hanafubuki> HANAFUBUKI = NkJutsu.register(S, "hanafubuki",
+        () -> new Hanafubuki(Jutsu.props(S, JutsuRank.C, HITSUJI, UMA, TORI).chakra(27).cooldown(140).pose("cast_spin").ai(0, 12)));
+
+    public static final DeferredHolder<Jutsu, Daitoppuu> DAITOPPUU = NkJutsu.register(S, "daitoppuu",
+        () -> new Daitoppuu(Jutsu.props(S, JutsuRank.C, SARU, TORA, TORI).chakra(16).cooldown(130).channel(50, 20).pose("cast_breath_big").ai(0, 14)));
+
+    public static final DeferredHolder<Jutsu, Ohougi> OHOUGI = NkJutsu.register(S, "ohougi",
+        () -> new Ohougi(Jutsu.props(S, JutsuRank.B, HITSUJI, MI, USHI, TORI).chakra(35).cooldown(200).mode(3).pose("cast_scroll").ai(2, 14)));
 
     private FutonPack() {}
 

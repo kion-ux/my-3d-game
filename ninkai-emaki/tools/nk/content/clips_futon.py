@@ -63,7 +63,123 @@ def kazenori_l():
     return _kazenori('kazenori_l', -1)
 
 
-ALL = [kamaitachi, kazenori, kazenori_r, kazenori_l]
+# ---- 大扇。扇そのものの向きは OugiFan(Java) が持つ。ここでは要を握る右手の置き場所と、体の捻りを作る
+
+KATSUGI = dict(BASE, hips=(-2, -20, 0), hips_pos=(.2, -2.0, .2), torso=(-2, -8, 0), chest=(-3, -12, -2), look=(0, 0, 0), foot_r=(3.6, 0, 4.0, 0, 38), foot_l=(-3.0, 0, -3.4, 0, 2),
+               aim_r=(.86, -.50, -.62), forearm_r=(104, 0, 0), elbow_r=34, aim_l=(-.42, -.78, -.52), forearm_l=(62, 0, 0), elbow_l=0)
+FP_KATSUGI = ((11.0, -8.4, -11.2), (15.4, -15, -4), 30)
+
+
+def ougi_hold():
+    """大扇を右肩へ担いだ構え。息に合わせて重みがゆっくり沈む"""
+    c = Clip('player/ougi_hold', 48, 'loop', mask='upper', fade=(5, 5))
+    c.key(0, KATSUGI)
+    c.key(24, KATSUGI, chest=(-5, -13, -3), hips_pos=(.3, -2.4, .2), aim_r=(.85, -.55, -.60), aim_l=(-.44, -.80, -.48), ease='inout_sine')
+    c.key(48, KATSUGI, ease='inout_sine')
+    p, e, r = FP_KATSUGI
+    fp(c, 'r', (0, p, e, r), (24, (11.2, -8.9, -11.1), (15.6, -15.4, -4), 32, 'inout_sine'), (48, p, e, r, 'inout_sine'))
+    fp(c, 'l', (0, *off(0)[1:4]), (48, *off(0)[1:4]))
+    return c
+
+
+def ougi_nagi_r():
+    """薙風・右へ。左腰の後ろまで扇を引き絞り(2)、腰から回して横一文字に薙ぐ(4)。重い扇に体ごと持って行かれる"""
+    c = cast('ougi_nagi_r', 16, fade=(1, 5))
+    c.key(0, KATSUGI)
+    c.key(2.2, BASE, hips=(-8, 38, 4), hips_pos=(-1.4, -4.6, .8), torso=(-8, 16, 2), chest=(-8, 26, 6), look=(0, 0, 0), foot_r=(3.2, 0, -3.0, 0, 8), foot_l=(-4.2, 0, 3.6, 0, 48),
+          aim_r=(-.92, -.10, -.42), forearm_r=(30, 0, 0), elbow_r=60, aim_l=(-.70, -.50, .10), forearm_l=(50, 0, 0), ease='out_cubic')
+    c.key(4.4, BASE, hips=(-6, -34, -8), hips_pos=(2.0, -5.0, -1.8), torso=(-2, -20, -4), chest=(2, -34, -8), look=(2, 0, 6), foot_r=(6.0, 0, -4.6, 0, 30), foot_l=(-5.4, 0, 5.4, -22, 42),
+          aim_r=(.98, .06, -.34), forearm_r=(4, 0, 0), elbow_r=20, aim_l=(-.74, -.30, .55), forearm_l=(30, 0, 0), ease='out_quart')
+    c.hold(4.4, 7.5, dict(aim_r=(-.04, .16, .60), chest=(2, -10, -2), hips=(0, -6, 0)))
+    c.key(16, KATSUGI, ease='inout_sine')
+    finish(c, aim_r=.1, forearm_r=.3)
+    p, e, r = FP_KATSUGI
+    fp(c, 'r', (0, p, e, r), (2.2, (-7.4, -8.2, -9.6), (2.6, -13.4, -3.6), 92, 'out_cubic'), (4.4, (10.6, -6.6, -11.6), (15, -12, -3), 80, 'out_quart'), (7.5, (12.8, -6.6, -9.0), (16.4, -12, -2), 70, 'out_sine'), (16, p, e, r, 'inout_sine'))
+    fp(c, 'l', (0, *off(0)[1:4]), (16, *off(0)[1:4]))
+    c.cam(rot=[[0, 0, 0, 0], [2.2, -.4, 1.4, -1.0, 'out_cubic'], [4.4, .3, -1.8, 1.6, 'out_quart'], [8, 0, -.5, .5, 'out_sine'], [16, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def ougi_nagi_l():
+    """薙風・左へ。右の後ろから振り戻す"""
+    c = cast('ougi_nagi_l', 16, fade=(1, 5))
+    c.key(0, KATSUGI)
+    c.key(2.2, BASE, hips=(-6, -40, -4), hips_pos=(1.6, -4.4, 1.0), torso=(-4, -16, -2), chest=(-2, -30, -6), look=(0, 0, 0), foot_r=(4.4, 0, 4.2, 0, 54), foot_l=(-3.2, 0, -3.8, 0, -6),
+          aim_r=(.92, .10, .50), forearm_r=(26, 0, 0), elbow_r=20, aim_l=(-.30, -.50, -.80), forearm_l=(56, 0, 0), ease='out_cubic')
+    c.key(4.4, BASE, hips=(-8, 36, 7), hips_pos=(-1.8, -5.2, -2.6), torso=(-6, 18, 4), chest=(-6, 34, 8), look=(2, 0, -6), foot_r=(4.6, 0, 5.0, -20, 24), foot_l=(-5.6, 0, -4.6, 0, -26),
+          aim_r=(-.86, .04, -.58), forearm_r=(10, 0, 0), elbow_r=66, aim_l=(-.80, -.44, .46), forearm_l=(40, 0, 0), ease='out_quart')
+    c.hold(4.4, 7.5, dict(aim_r=(-.10, .12, .28), chest=(0, 8, 1), hips=(0, 4, 0)))
+    c.key(16, KATSUGI, ease='inout_sine')
+    finish(c, aim_r=.1, forearm_r=.3)
+    p, e, r = FP_KATSUGI
+    fp(c, 'r', (0, p, e, r), (2.2, (13.4, -6.2, -8.4), (17, -12, -1), 66, 'out_cubic'), (4.4, (-5.6, -7.4, -11.4), (4.4, -12.6, -4), 92, 'out_quart'), (7.5, (-7.8, -7.8, -9.6), (2.4, -13, -3.4), 96, 'out_sine'), (16, p, e, r, 'inout_sine'))
+    fp(c, 'l', (0, *off(0)[1:4]), (16, *off(0)[1:4]))
+    c.cam(rot=[[0, 0, 0, 0], [2.2, -.4, -1.4, 1.0, 'out_cubic'], [4.4, .3, 1.8, -1.6, 'out_quart'], [8, 0, .5, -.5, 'out_sine'], [16, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def ougi_ren():
+    """裂嵐。頭上で扇をひと回しして風を絡め取り(2-6)、踏み込んで切っ先ごと前へ突き放つ(8)"""
+    c = cast('ougi_ren', 24, fade=(1, 6))
+    c.key(0, KATSUGI)
+    c.key(2.4, BASE, hips=(0, -26, -3), hips_pos=(.8, -2.4, 1.0), torso=(4, -12, -4), chest=(8, -20, -6), look=(4, 0, 0), foot_r=(3.8, 0, 4.4, 0, 44), foot_l=(-3.0, 0, -3.2, 0, 0),
+          aim_r=(.70, .80, .10), forearm_r=(30, 0, 0), elbow_r=20, aim_l=(-.60, -.10, -.80), forearm_l=(24, 0, 0), ease='out_cubic')
+    c.set(3.8, 'linear', aim_r=(.10, 1, -.50), chest=(8, -4, 2))
+    c.set(5.0, 'linear', aim_r=(-.40, .90, .10), chest=(12, 2, 4))
+    c.key(6.4, BASE, hips=(-2, -40, -4), hips_pos=(1.0, -4.2, 1.6), torso=(0, -16, -4), chest=(0, -30, -6), look=(2, 0, 0), foot_r=(4.2, 0, 4.8, 0, 52), foot_l=(-3.0, 0, -2.6, 0, 0),
+          aim_r=(.80, .02, .56), forearm_r=(76, 0, 0), elbow_r=30, aim_l=(-.24, .05, -1), forearm_l=(6, 0, 0), ease='inout_quad')
+    c.key(8.0, BASE, hips=(-16, 26, 0), hips_pos=(-.4, -5.6, -4.4), torso=(-10, 14, 0), chest=(-8, 24, 2), look=(2, 0, 0), foot_r=(3.8, 0, 7.0, -34, 24), foot_l=(-3.4, 0, -7.4, 0, 0),
+          aim_r=(.02, .02, -1), forearm_r=(2, 0, 0), elbow_r=20, arm_r_pos=(0, 0, -1.2), aim_l=(-.80, -.40, .55), forearm_l=(40, 0, 0), ease='out_expo')
+    c.hold(8, 15, dict(chest=(3, -2, 0), hips_pos=(0, .4, .6)))
+    c.key(24, KATSUGI, arm_r_pos=(0, 0, 0), ease='inout_sine')
+    finish(c, aim_r=.05, forearm_r=.2)
+    p, e, r = FP_KATSUGI
+    fp(c, 'r', (0, p, e, r), (2.4, (9.4, 1.0, -9.6), (14.6, -9, -3), 40, 'out_cubic'), (5.0, (4.4, 3.4, -9.4), (11.6, -8.4, -3), 20, 'inout_sine'), (6.4, (11.6, -5.4, -7.4), (15.6, -11.6, -1), 60, 'inout_quad'), (8.0, (5.4, -6.8, -14.4), (10.6, -12, -5), 88, 'out_expo'), (15, (5.6, -7.0, -13.6), (10.8, -12.2, -4.8), 88, 'out_sine'), (24, p, e, r, 'inout_sine'))
+    fp(c, 'l', (0, *off(0)[1:4]), (24, *off(0)[1:4]))
+    c.cam(rot=[[0, 0, 0, 0], [2.4, .8, -.8, .8, 'out_cubic'], [5, 1.0, .8, -.8, 'inout_sine'], [6.4, .4, -1.2, 1.0, 'inout_quad'], [8, -1.4, .4, -.4, 'out_expo'], [15, -.3, 0, 0, 'out_sine'], [24, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def ougi_oroshi():
+    """颪。沈んで(2)跳び、宙で弓なりに反って両手の扇を天へ開き切り(9)、体を二つに折って叩き下ろす(12)。低く着地(15)"""
+    c = cast('ougi_oroshi', 32, fade=(1, 7), air=True)
+    up = dict(BASE, foot_r=None, foot_l=None)
+    up = {k: v for k, v in up.items() if v is not None and k not in ('knee_r', 'knee_l')}
+    c.key(0, KATSUGI)
+    c.key(2.2, BASE, hips=(-16, -12, 0), hips_pos=(0, -7.0, .8), torso=(-10, -6, 0), chest=(-10, -10, 0), look=(6, 0, 0), foot_r=(3.4, 0, 2.8, 0, 30), foot_l=(-3.2, 0, -2.6, 0, 6),
+          aim_r=(.40, -.80, .55), forearm_r=(20, 0, 0), elbow_r=10, aim_l=(-.40, -.80, .40), forearm_l=(24, 0, 0), ease='out_cubic')
+    c.key(5.0, BASE, hips=(6, 0, 0), hips_pos=(0, 0, 0), torso=(8, 0, 0), chest=(12, 0, 0), look=(6, 0, 0), foot_r=(2.6, .5, 1.6, -40, 14), foot_l=(-2.6, .5, .6, -40, 4),
+          aim_r=(.16, 1, -.10), forearm_r=(16, 0, 0), elbow_r=20, aim_l=(-.10, 1, -.16), forearm_l=(24, 0, 0), elbow_l=20, ease='out_quart')
+    c.key(9.6, BASE, hips=(18, 0, 0), hips_pos=(0, 1.0, 0), torso=(12, 0, 0), chest=(20, 0, 0), look=(-8, 0, 0), foot_r=(2.8, 4.4, 6.4, -70, 14), foot_l=(-2.8, 3.0, 5.0, -66, 4),
+          aim_r=(.14, 1, .46), forearm_r=(34, 0, 0), elbow_r=20, aim_l=(-.08, 1, .40), forearm_l=(42, 0, 0), elbow_l=20, ease='inout_sine')
+    c.key(12.0, BASE, hips=(-34, 0, 0), hips_pos=(0, -4.0, 1.0), torso=(-22, 0, 0), chest=(-22, 0, 0), look=(-4, 0, 0), foot_r=(3.4, 1.0, 5.6, -46, 24), foot_l=(-3.2, 1.6, -4.4, 10, 4),
+          aim_r=(.06, -.62, -1), forearm_r=(4, 0, 0), elbow_r=20, aim_l=(.06, -.66, -1), forearm_l=(10, 0, 0), elbow_l=20, ease='out_expo')
+    c.key(15.0, BASE, hips=(-26, 0, 0), hips_pos=(0, -8.0, -1.0), torso=(-18, 0, 0), chest=(-18, 0, 0), look=(4, 0, 0), foot_r=(4.0, 0, 6.6, -40, 28), foot_l=(-3.8, 0, -5.6, 0, 2),
+          aim_r=(.10, -.70, -.90), forearm_r=(10, 0, 0), elbow_r=20, aim_l=(.02, -.74, -.90), forearm_l=(16, 0, 0), elbow_l=20, ease='out_quad')
+    c.hold(15, 22, dict(chest=(4, 0, 0), hips_pos=(0, 1.0, 0)))
+    c.key(32, KATSUGI, ease='inout_sine')
+    finish(c, aim_r=.05, forearm_r=.15)
+    p, e, r = FP_KATSUGI
+    fp(c, 'r', (0, p, e, r), (2.2, (10.4, -12, -8), (14, -18, -2), 30, 'out_cubic'), (5.0, (5.4, 4.4, -9.6), (11, -6, -3), 10, 'out_quart'), (9.6, (5.2, 6.2, -7.6), (10.8, -3.6, -1.6), 8, 'inout_sine'), (12.0, (3.8, -7.6, -13.4), (9.0, -13, -4.6), 10, 'out_expo'), (22, (4.0, -8.4, -12.6), (9.2, -13.8, -4.4), 12, 'out_sine'), (32, p, e, r, 'inout_sine'))
+    fp(c, 'l', (0, *off(0)[1:4]), (2.2, *off(0)[1:4]), (5.0, (3.6, 3.6, -9.4), (10, -6, -3), 10, 'out_quart'), (9.6, (3.4, 5.6, -7.4), (10, -4, -1.6), 8, 'inout_sine'), (12.0, (3.0, -8.6, -12.8), (8.6, -14, -4.2), 10, 'out_expo'), (22, (3.2, -9.4, -12.2), (8.8, -14.8, -4), 12, 'out_sine'), (30, *off(0)[1:4], 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [2.2, -1.2, 0, 0, 'out_cubic'], [5, 1.4, 0, 0, 'out_quart'], [9.6, 2.2, 0, 0, 'inout_sine'], [12, -2.6, 0, 0, 'out_expo'], [18, -.6, 0, 0, 'out_sine'], [32, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def ougi_tate():
+    """扇の盾。開き切った扇を体の前へ立て、左手で骨を支えて踏ん張る"""
+    c = Clip('player/ougi_tate', 24, 'loop', mask='upper', fade=(2, 4))
+    k = dict(BASE, hips=(-6, 14, 0), hips_pos=(0, -4.2, -.6), torso=(-6, 8, 0), chest=(-6, 12, 0), look=(0, 0, 0), foot_r=(3.6, 0, 4.4, 0, 34), foot_l=(-3.2, 0, -4.4, 0, 0),
+             aim_r=(.10, -.44, -1), forearm_r=(26, 0, 0), elbow_r=30, aim_l=(-.10, -.06, -1), forearm_l=(20, 0, 0), elbow_l=20)
+    c.key(0, k)
+    c.key(12, k, chest=(-4, 12, 0), hips_pos=(0, -4.5, -.5), ease='inout_sine')
+    c.key(24, k, ease='inout_sine')
+    fp(c, 'r', (0, (4.4, -8.6, -11.8), (10, -14, -4), 60), (12, (4.4, -8.9, -11.7), (10, -14.2, -4), 60, 'inout_sine'), (24, (4.4, -8.6, -11.8), (10, -14, -4), 60, 'inout_sine'))
+    fp(c, 'l', (0, (7.6, -7.0, -12.4), (12, -13, -4), 60), (24, (7.6, -7.0, -12.4), (12, -13, -4), 60))
+    return c
+
+
+ALL = [kamaitachi, kazenori, kazenori_r, kazenori_l, ougi_hold, ougi_nagi_r, ougi_nagi_l, ougi_ren, ougi_oroshi, ougi_tate]
 
 
 def clips():

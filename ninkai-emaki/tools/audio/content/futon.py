@@ -162,3 +162,128 @@ def _(k):
 def _(k):
     s = .8
     return drive(flap(s, 1480, .0, 300, .05) + flap(s, 1483, .11, 380, .035) * .7 + flap(s, 1486, .20, 460, .03) * .4 + whoosh(s, 1489, 1500, 500, .2, .3, .4, 1, 2) * .6, 1.3)
+
+
+# ---- 花吹雪: 何百枚もの薄い花びらが擦れ合う。葉擦れの細かい粒と、桜の季節の鈴と琴
+
+def rustle(s, seed, rate=260, lo=950, hi=4800):
+    """花びらが擦れる、乾いて柔らかい粒"""
+    return grains(s, rate, seed, lo, hi, (.002, .014), (.15, 1.0), 3.0)
+
+
+@sound('futon.hanafubuki.veil', ja='花びらが身を包む', en='Petals wrap around', dist=36)
+def _(k):
+    s = 1.7
+    rise = whoosh(s, 1500, 320, 2400, .30, 1.1, .4, 1.7, 1.6)
+    leaf = rustle(s, 1501) * env(s, (0, 0), (.35, 1), (1.0, .55), (s, 0)) * .9
+    x = mix(s, (rise + leaf, 0, 1), (bell(1174.7, 1.2, 1502, .5), .10, .20), (bell(1760, 1.2, 1503, .5), .19, .16), (bell(1568, 1.2, 1504, .6), .30, .16))
+    return reverb(drive(x, 1.4), .9, .16)
+
+
+@sound('futon.hanafubuki.loop', ja='花びらが舞う', en='Petals swirl', loop=True, dist=28, vol=.8)
+def _(k):
+    s = 3.4
+    spin = .60 + .40 * np.sin(2 * np.pi * (5 / (s - .5)) * T(s))
+    x = tvf(noise(s, 1510, .4), 380 + 160 * spin, 1300 + 700 * spin, res=5) * spin * 1.7 + rustle(s, 1511, 210) * (.25 + .35 * spin)
+    return loop(drive(x, 1.3), .5)
+
+
+@sound('futon.hanafubuki.launch', ja='花の奔流が放たれる', en='Petals surge forth', dist=44)
+def _(k):
+    s = 1.5
+    x = whoosh(s, 1520, 260, 3400, .14, 1.1, .6, 1.0, 2.0) * 1.4 + thump(s, 330, 90, .05, .13) * .8 + rustle(s, 1521, 420) * env(s, (0, .2), (.12, 1), (.7, .5), (s, 0)) * 1.0
+    x = mix(s, (x, 0, 1), (koto(880, .9, 1522), .0, .22), (koto(1174.7, .9, 1523), .045, .22), (koto(1318.5, .9, 1524), .09, .20), (koto(1760, .9, 1525), .135, .18))
+    return reverb(drive(x, 1.5), .8, .12)
+
+
+@sound('futon.hanafubuki.stream', ja='花の川が流れる', en='River of petals rushes', loop=True, dist=36)
+def _(k):
+    s = 2.4
+    w = wobble(s, 7, .35, 1531)
+    x = tvf(noise(s, 1530, .3), 520, 2600, res=4) * w * 1.2 + rustle(s, 1532, 420, 1000, 5000) * .7 + lp(noise(s, 1533, 1.2), 320) * .9 * w
+    return loop(drive(x, 1.4), .4)
+
+
+@sound('futon.hanafubuki.cut', ja='花びらが切り裂く', en='Petals cut', var=4, dist=28)
+def _(k):
+    s = .5
+    x = np.zeros(n(s))
+    for i in range(4):
+        x = mix(s, (x, 0, 1), (tvf(noise(.2, 1540 + 9 * k + i), 2400 + 500 * i, 8200, res=9) * hit(.2, .001, .022), .028 * i + .004 * k, .8), (smack(.2, 1560 + 9 * k + i, 900, 4600, .008), .028 * i + .004 * k, .5))
+    return drive(x + thump(s, 460, 180, .02, .035) * .4, 1.5)
+
+
+@sound('futon.hanafubuki.bloom', ja='花が咲いて弾ける', en='Blossom bursts open', var=3, dist=36)
+def _(k):
+    s, f = 1.3, (1, 1.122, 1.335)[k]
+    x = thump(s, 520 - 30 * k, 150, .03, .07) * .9 + smack(s, 1580 + k, 700, 4200, .012) * .8 + whoosh(s, 1583 + k, 420, 3600, .08, .6, .6, .8, 2.4) * .9 + rustle(s, 1586 + k, 520) * hit(s, .004, .30)
+    x = mix(s, (x, 0, 1), (bell(1174.7 * f, 1.1, 1590 + k, .5), .01, .26), (bell(1760 * f, 1.1, 1593 + k, .4), .05, .18))
+    return reverb(drive(x, 1.5), .8, .14)
+
+
+@sound('futon.hanafubuki.scatter', ja='花びらが散る', en='Petals scatter', dist=36)
+def _(k):
+    s = 2.0
+    x = whoosh(s, 1600, 300, 2600, .10, 1.0, .5, .9, 2.2) * .9 + rustle(s, 1601, 480) * env(s, (0, .4), (.06, 1), (.6, .45), (s, 0), curve=1.4) + thump(s, 300, 110, .03, .07) * .5
+    return reverb(drive(x, 1.3), .9, .12)
+
+
+# ---- 大突風: 胸いっぱいに吸い、息ひとつが野分になる
+
+def gale(s, seed, f=360):
+    """家を揺らす暴風。息の唸り(200〜900Hz)と、隙間を抜ける笛鳴り"""
+    t = T(s)
+    gust = wobble(s, 3.2, .45, seed + 5)
+    a = f * (1 + .28 * np.sin(2 * np.pi * .9 * t) + .12 * np.sin(2 * np.pi * 2.3 * t + 1))
+    x = tvf(noise(s, seed, .5), a * .60, a * 2.4, slope=20, res=5) * gust * 1.5
+    pipe = tvf(noise(s, seed + 1, .3), a * 3.1, a * 3.7, slope=34, res=16) * wobble(s, 5, .8, seed + 6) * .55
+    air = bp(noise(s, seed + 2), 1900, 7000) * (.10 + .16 * gust)
+    low = lp(noise(s, seed + 3, 1.5), 170) * gust * 2.0
+    return x + pipe + air + low
+
+
+@sound('futon.daitoppuu.inhale', ja='大きく息を吸う', en='Deep breath drawn', dist=24)
+def _(k):
+    s = .55
+    t = T(s)
+    x = tvf(noise(s, 1700, .2), 500 + 1500 * (t / s) ** 2, 1500 + 3600 * (t / s) ** 2, res=7) * env(s, (0, 0), (.40, 1), (.47, .7), (s, 0), curve=1.5)
+    return drive(x + tvf(noise(s, 1701), 260, 760, res=8) * env(s, (0, 0), (.38, 1), (s, 0)) * .7, 1.5)
+
+
+@sound('futon.daitoppuu.blow', ja='暴風が吹き出す', en='Gale erupts', dist=56)
+def _(k):
+    s = 1.7
+    x = gale(s, 1710, 420) * env(s, (0, 1), (.10, 1), (.6, .6), (s, 0), curve=1.2) + thump(s, 240, 62, .05, .18) * 1.3 + smack(s, 1716, 300, 2600, .03) * 1.2 + whoosh(s, 1717, 240, 3200, .08, 1.1, .5, .8, 2.0) * 1.2
+    return reverb(drive(x, 1.9), .9, .12)
+
+
+@sound('futon.daitoppuu.loop', ja='暴風が吹き荒れる', en='Gale roars', loop=True, dist=48)
+def _(k):
+    s = 5.0
+    x = gale(s, 1720)
+    for i in range(6):       # はためく紙と、飛んでいく木の葉
+        x = mix(s, (x, 0, 1), (paper(.35, 1730 + i, 240, 4800) * hit(.35, .02, .10), .5 + .62 * i, .35))
+    x += grains(s, 60, 1740, 1200, 5200, (.002, .012)) * .22
+    return loop(drive(x, 1.6), .7)
+
+
+@sound('futon.daitoppuu.end', ja='風が吹き抜ける', en='Gale passes', dist=40)
+def _(k):
+    s = 1.9
+    x = gale(s, 1750, 400) * env(s, (0, .8), (.15, 1), (s, 0), curve=1.8)
+    return reverb(drive(x, 1.4), 1.1, .18)
+
+
+@sound('futon.daitoppuu.slam', ja='壁に叩きつけられる', en='Slammed into the wall', var=3, dist=32)
+def _(k):
+    s = .9
+    x = thump(s, 210 + 14 * k, 66, .03, .12) * 1.3 + smack(s, 1760 + k, 420, 3400, .030) * 2.2 + wood(s, 240 + 30 * k, 1764 + k, .07) * 1.0 + grains(s, 110, 1768 + k, 500, 3600, (.002, .014)) * hit(s, .01, .20) * .8
+    return reverb(drive(x, 1.9), .5, .10)
+
+
+@sound('futon.daitoppuu.kindle', ja='風に煽られ火が燃え広がる', en='Wind fans the flames', dist=40)
+def _(k):
+    s = 1.5
+    t = T(s)
+    roar = tvf(noise(s, 1780, .5), 180, 900 + 1500 * np.exp(-t / .3), res=3) * wobble(s, 13, .6, 1781) * env(s, (0, 0), (.12, 1), (s, 0), curve=1.3) * 1.6
+    return drive(roar + grains(s, 90, 1782, 1200, 6000, (.001, .006)) * hit(s, .05, .5) * .9 + whoosh(s, 1783, 300, 2600, .14, .8, .4, 1, 2) * .8, 1.7)

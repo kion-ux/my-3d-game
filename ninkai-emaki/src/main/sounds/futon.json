@@ -212,5 +212,151 @@
         "attenuation_distance": 28
       }
     ]
+  },
+  "futon.hanafubuki.veil": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.veil",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/veil",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "futon.hanafubuki.loop": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.loop",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/loop",
+        "volume": 0.8,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "futon.hanafubuki.launch": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.launch",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/launch",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "futon.hanafubuki.stream": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.stream",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/stream",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "futon.hanafubuki.cut": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.cut",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/cut_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/hanafubuki/cut_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/hanafubuki/cut_3",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/hanafubuki/cut_4",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "futon.hanafubuki.bloom": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.bloom",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/bloom_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:futon/hanafubuki/bloom_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:futon/hanafubuki/bloom_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "futon.hanafubuki.scatter": {
+    "subtitle": "subtitles.ninkai.futon.hanafubuki.scatter",
+    "sounds": [
+      {
+        "name": "ninkai:futon/hanafubuki/scatter",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "futon.daitoppuu.inhale": {
+    "subtitle": "subtitles.ninkai.futon.daitoppuu.inhale",
+    "sounds": [
+      {
+        "name": "ninkai:futon/daitoppuu/inhale",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "futon.daitoppuu.blow": {
+    "subtitle": "subtitles.ninkai.futon.daitoppuu.blow",
+    "sounds": [
+      {
+        "name": "ninkai:futon/daitoppuu/blow",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "futon.daitoppuu.loop": {
+    "subtitle": "subtitles.ninkai.futon.daitoppuu.loop",
+    "sounds": [
+      {
+        "name": "ninkai:futon/daitoppuu/loop",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.daitoppuu.end": {
+    "subtitle": "subtitles.ninkai.futon.daitoppuu.end",
+    "sounds": [
+      {
+        "name": "ninkai:futon/daitoppuu/end",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "futon.daitoppuu.slam": {
+    "subtitle": "subtitles.ninkai.futon.daitoppuu.slam",
+    "sounds": [
+      {
+        "name": "ninkai:futon/daitoppuu/slam_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/daitoppuu/slam_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/daitoppuu/slam_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.daitoppuu.kindle": {
+    "subtitle": "subtitles.ninkai.futon.daitoppuu.kindle",
+    "sounds": [
+      {
+        "name": "ninkai:futon/daitoppuu/kindle",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

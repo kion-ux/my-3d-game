@@ -118,8 +118,12 @@ final class OpenScroll {
         else if (stack.getItem() instanceof TornMakimonoItem) torn(s.torn, f.half, m, pose, buffers, light);
         else {
             ItemLooks.ink(stack, s.paper);
-            draw(s.paper, m.translate(0F, 1F, 0F).scale(1.1F), pose, buffers, light);
+            draw(s.paper, m.translate(0F, 1F, 0F).rotateX(78F * Mth.DEG_TO_RAD).scale(fp(who) ? 0.95F : 1.1F), pose, buffers, light);
         }
+    }
+
+    private static boolean fp(LivingEntity who) {
+        return who instanceof AbstractClientPlayer p && FxAnchor.firstPerson(p);
     }
 
     private static void scroll(Sheet s, @Nullable Jutsu j, float half, float age, Matrix4f m, PoseStack pose, MultiBufferSource buffers, int light) {

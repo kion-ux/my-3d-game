@@ -139,6 +139,9 @@ def main():
     a.add_argument('--keep', action='store_true')
     a.add_argument('--size', default='960x540')
     o = a.parse_args()
+    if not os.environ.get('NK_CHILD'): # 4分で終わらなければ一度戻る。同じコマンドで続きを待てる
+        w = ROOT + '/tools/dev/patient.sh'
+        os.execv(w, [w, o.out, sys.executable, os.path.abspath(__file__), *sys.argv[1:]])
     o.views = o.views.split(',')
     master = {x['id']: x for x in json.load(open(ROOT + '/tools/data/jutsu_master.json', encoding='utf-8'))}
     jobs = []

@@ -135,12 +135,12 @@ final class BombFx {
                 Vec3 p = new Vec3(px, py, pz);
                 double near = eye.distanceTo(p);
                 float clear = Mth.clamp(1.2F - (float) (near - s * 0.45) / 1.5F, 0, 1), late = CoreCurve.smooth(end * 1.7F - 0.7F * (1 - y[i]) * Mth.frac(seed[i]));
-                float gone = Math.max(Math.max(clear, late), 0.30F * inside);
+                float gone = Math.max(Math.max(clear, late), 0.22F * inside);
                 if (gone >= 0.99F) continue;
                 // 上ほど明るく、裾は青みの影。塊どうしに明暗の差を付けて量感を出す
                 float heat = 0.62F + 0.40F * y[i] + 0.10F * Mth.sin(seed[i]);
                 FxStyle st = (i & 3) == 3 ? top.frame(9 + (seed[i] % 4)) : puff.frame((a * 0.22F + seed[i]) % 32);
-                d.billboard(st.heat(heat).alpha(0.97F - 0.42F * inside).erode(gone), p, s * (1 + 0.35F * end), turn[i] + Mth.sin(a * 0.02F + seed[i]) * 7);
+                d.billboard(st.heat(heat).alpha(0.97F - 0.30F * inside).erode(gone), p, s * (1 + 0.35F * end), turn[i] + Mth.sin(a * 0.02F + seed[i]) * 7);
             }
         }
     }

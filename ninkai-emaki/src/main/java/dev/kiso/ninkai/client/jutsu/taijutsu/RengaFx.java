@@ -33,7 +33,7 @@ final class RengaFx {
     /** 術者ごとの、宙に残っている牙 */
     private static final Map<Entity, List<FxNode>> FANGS = new WeakHashMap<>();
     /** 牙の生える場所 {右, 上}。打った順に 左上・右上・左下・右下 */
-    private static final float[][] SOCKET = {{-0.62F, 1}, {0.62F, 1}, {-0.62F, -1}, {0.62F, -1}};
+    private static final float[][] SOCKET = {{-0.78F, 1}, {0.78F, 1}, {-0.78F, -1}, {0.78F, -1}};
 
     private RengaFx() {}
 
@@ -132,7 +132,7 @@ final class RengaFx {
             Vec3 o = (foe == null ? Vec3.ZERO : foe.getPosition(d.partial())).add(off);
             float k = CoreCurve.back(age / 2.4F), gone = CoreCurve.smooth((age - 18) / 8);
             float tremble = 0.02F * Mth.sin(age * 2.4F + seed);
-            tooth(d, path, ink.erode(gone), ivory.erode(gone), gum.erode(gone), o, j, SOCKET[n][0], (int) SOCKET[n][1], 1.02F + tremble, 0.95F * k, 0.15F, 0.10F * (n % 2));
+            tooth(d, path, ink.erode(gone), ivory.erode(gone), gum.erode(gone), o, j, SOCKET[n][0], (int) SOCKET[n][1], (SOCKET[n][1] > 0 ? 1.55F : 1.25F) + tremble, 1.5F * k, 0.24F, 0.12F * (n % 2));
         }));
     }
 
@@ -154,13 +154,12 @@ final class RengaFx {
             if (old != null) old.forEach(FxNode::kill);
         }
         Vec3 at = c.pos;
-        boolean own = e != null && FxAnchor.firstPerson(e);
-        Jaw j = new Jaw(new Vec3(-c.dir.z, 0, c.dir.x), c.dir, c.scale * 1.15F);
+        Jaw j = new Jaw(new Vec3(-c.dir.z, 0, c.dir.x), c.dir, c.scale * 1.55F);
         FxPath path = new FxPath();
         FxStyle ink = bone(INK), ivory = bone(WASHI).heat(1.15F), gum = bone(SHU), line = brush(INK).edge(0.1F, 0.2F), lip = brush(SHU).edge(0.1F, 0.2F).heat(0.9F);
         // 歯列: 左右の牙が大きく、間に小さな前歯。奥歯は後ろへ回り込む
         float[] lat = {-1, -0.62F, -0.36F, -0.12F, 0.12F, 0.36F, 0.62F, 1}, len = {0.42F, 1.02F, 0.40F, 0.34F, 0.34F, 0.40F, 1.02F, 0.42F};
-        int hold = landed ? 9 : 5;
+        int hold = landed ? 11 : 6;
         c.draw(hold, (d, t, age) -> {
             // 1tickで噛み合い、わずかに跳ね返る。止まっている間は震える
             float shut = age < 1.3F ? CoreCurve.in(age / 1.3F) : 1 - 0.10F * Mth.sin(Math.min(1, (age - 1.3F) / 2F) * 3.14F);
@@ -179,7 +178,7 @@ final class RengaFx {
                 }
                 for (int i = 0; i < 8; i++) {
                     float x = lat[i];
-                    tooth(d, path, ink, ivory, gum, at, j, x, up, open, len[i], len[i] > 0.9F ? 0.17F : 0.10F, -0.75F * x * x + 0.24F);
+                    tooth(d, path, ink, ivory, gum, at, j, x, up, open, len[i], len[i] > 0.9F ? 0.185F : 0.11F, -0.75F * x * x + 0.24F);
                 }
             }
         });
@@ -209,7 +208,15 @@ final class RengaFx {
             .size(0.28F, 0.62F).sizeCurve(Curve.of(0, 0.4F, 0.35F, 1, 1, 1.3F)).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).rotation(-50, 50).burst(11);
         c.debris(feet.add(c.dir.scale(0.7)).add(0, 0.1, 0), c.dir.add(0, 0.8, 0).normalize(), 0.6F, 0.26F, 6, 0.10F);
         FxScreen.shake(0.42F, 8, c.pos, 14);
-        if (own) FxScreen.speedLines(0.55F, 6, 0x17161D);
+        // 押し抜いた向きへ、墨の裂け目が地を走る
+        FxStyle split = FxStyle.sprite("rock_crack_2").ramp(FxRamp.INK).glow(0).bloom(0).lit(1).alpha(0.95F), blot = FxStyle.sprite("ink_splash_3").ramp(INK).glow(0).bloom(0).lit(1).alpha(0.85F);
+        Vec3 mark = feet.add(c.dir.scale(1.5));
+        float yaw = c.rand(0, 360);
+        c.draw(110, (d, t, age) -> {
+            float gone = CoreCurve.smooth((t - 0.7F) / 0.3F), k = Math.min(1, 0.5F + age / 3F);
+            d.decal(blot.frameAt(Math.min(0.97F, age / 4F)).erode(Math.min(1, t * 1.3F)), mark, 1.35F * k, yaw + 60, 1.4F);
+            d.decal(split.frameAt(Math.min(0.99F, age / 4F)).erode(gone), mark, 1.9F * k, yaw, 1.4F);
+        });
     }
 
     /** 壁に円くひびが入る。dir=壁の法線 */

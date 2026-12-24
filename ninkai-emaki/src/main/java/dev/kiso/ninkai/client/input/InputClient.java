@@ -24,6 +24,9 @@ public final class InputClient {
         MoveFx.register();
         modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(MoveFx::registerFallbacks));
         // 他MODより先に読む。右クリックなどを横取りする判断は、だれかが消費する前にする必要がある
+        dev.kiso.ninkai.client.core.CastFeedback.onNotice(n -> {
+            if (n.jutsu() != null && n.kind() == dev.kiso.ninkai.net.NoticePayload.Kind.LEARNED) JutsuSelection.learned(n.jutsu());
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ClientTickEvent.Pre.class, e -> InputController.tick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(InputEvent.MouseScrollingEvent.class, InputController::onScroll);
         // 他MODが入力を書き換えた後の値を使う

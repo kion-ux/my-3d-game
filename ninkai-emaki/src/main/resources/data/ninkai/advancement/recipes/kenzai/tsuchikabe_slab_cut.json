@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_0": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "ninkai:tsuchikabe"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:kenzai/tsuchikabe_slab_cut"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_0",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:kenzai/tsuchikabe_slab_cut"
+  ]
+ }
+}

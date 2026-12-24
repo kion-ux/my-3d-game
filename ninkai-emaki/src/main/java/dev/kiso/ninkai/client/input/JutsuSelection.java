@@ -45,6 +45,8 @@ public final class JutsuSelection {
     private static int cacheTick = -1;
     private static int saveIn = -1;
     private static boolean loaded;
+    /** 自動で選んだ時刻。続けて届く次の術（最初の術と連牙）で上書きしない */
+    private static int autoTick = -1;
 
     private JutsuSelection() {}
 
@@ -136,6 +138,14 @@ public final class JutsuSelection {
     public static void swapPrevious() {
         Jutsu p = previous();
         if (p != null) select(p);
+    }
+
+    /** 術を覚えた時、選んでいる系統が空なら覚えた術へ移る（最初の術が R と右クリックだけで出せるように） */
+    static void learned(Jutsu j) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || autoTick >= 0 && Math.abs(p.tickCount - autoTick) < 40 || !ring(school()).isEmpty()) return;
+        autoTick = p.tickCount;
+        select(j);
     }
 
     // ------------------------------------------------------------ 並べ替え

@@ -61,6 +61,7 @@ final class DevDirector {
     private FilmRecorder film;
     private int readyLeft, readyCalm;
     private int fastLeft;
+    private int waitLimit = -1;
     private int turnTicks, turnStart;
     private float[] turnFrom, turnTo;
     private String recordName;
@@ -226,6 +227,15 @@ final class DevDirector {
             case "cmd" -> server(mc, src -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(src, rest));
             case "console" -> Files.writeString(Path.of(System.getProperty("ninkai.console")), rest + "\n", java.nio.file.StandardOpenOption.APPEND);
             case "send" -> mc.player.connection.sendCommand(rest); // 本人の権限で打つ
+            case "await" -> { // await 最長tick: BetaCheck の続け撃ちが終わるまで待つ
+                if (waitLimit < 0) waitLimit = Integer.parseInt(a[1]);
+                if (BetaCheck.running() && --waitLimit > 0) {
+                    pc--;
+                    wait = 1;
+                } else {
+                    waitLimit = -1;
+                }
+            }
             case "rejoin" -> {
                 mc.level.disconnect();
                 mc.disconnect();

@@ -57,7 +57,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * 製品には入らない。結果は [NKDEV] の行に出る。
  */
 public final class BetaCheck {
-    private static Runner runner;
+    private static volatile Runner runner;
+    private static volatile boolean starting;
     private static Map<BlockPos, BlockState> before = new HashMap<>();
     private static List<String> attributes = List.of();
 
@@ -235,10 +236,16 @@ public final class BetaCheck {
      * (none | kill | nether | overworld | interrupt | sleep | hurt | spectator)
      */
     public static void castAll(String[] a) {
+        starting = true;
         server(p -> {
+            starting = false;
             runner = new Runner(a[0], Integer.parseInt(a[1]), a.length > 2 ? a[2] : "none");
             attributes = attributes(p);
         });
+    }
+
+    static boolean running() {
+        return starting || runner != null;
     }
 
     private static final class Runner {

@@ -75,6 +75,7 @@ final class DaitoppuuFx {
         private static final int STROKES = 16;
         private final FxStyle stroke = Kaze.brush(NOWAKI, 1.0F, 0.85F, -0.10F).calm(0.22F).edge(0.02F, 0.16F).edgeSoft(0.12F).heat(1.12F).lit(0.35F), hair = Kaze.brush(NOWAKI, 1.4F, 0.4F, -0.14F).edge(0.16F, 0.2F).heat(1.35F);
         private final FxStyle straw = FxStyle.tile("fude", "noise").uvA(1, 9).uvB(1, 6).calm(0.15F).ramp(WARA).matte().lit(0.9F).soft(0).solid(true);
+        private final FxStyle shell = Kaze.brush(NOWAKI, 7, 1.1F, 0).scrollA(0.02F, -0.05F).scrollB(-0.015F, -0.08F).calm(0.26F).edge(0, 0.10F).edgeSoft(0.16F).heat(1.05F).lit(0.25F);
         private final Hanabira kaishi = new Hanabira(64, "kaishi", WASHI, e.seed());
         private final Map<Long, Optional<FxRamp>> soil = new HashMap<>();
         private final FxStyle[] kusa = new FxStyle[4];
@@ -152,10 +153,32 @@ final class DaitoppuuFx {
             boolean fp = fp(), wall = e.blocked();
             float full = (float) Daitoppuu.REACH, reach = wall ? (float) at.distanceTo(tip) : full, front = Math.min(reach, 0.6F + a * (float) Daitoppuu.FRONT * 1.2F), tail = te < 0 ? 0 : te * 1.3F;
             strokes(d, at, a, te, fp, front, tail, reach, wall);
+            walls(d, at, a, te, fp, reach);
             papers(d, at, a, te, fp, reach, wall);
             if (!fp) hat(d, at, a);
             grass(d, at, a, te, front, tail);
             if (te < 0) d.warpHeat(at.add(f.scale(Math.min(front, 6))), 3.4F, 0.40F);
+        }
+
+        /** 空気の壁。息の一押しごとに、押し固められた空気が前へ膨らんだ椀になって走る。縁だけが白く破れる */
+        private void walls(FxDraw d, Vec3 at, float a, float te, boolean fp, float reach) {
+            for (int i = 0; i < 6; i++) {
+                float born = i * 9.5F, t = a - born;
+                if (t < 0 || te >= 0 && born > stop) continue;
+                float s = 0.5F + 1.25F * t, over = CoreCurve.smooth((s - reach + 4.2F) / 4.2F), big = 0.25F + s * TAN * (i == 0 ? 1.12F : 0.98F), ph = i * 1.9F;
+                boolean first = i == 0;
+                if (over >= 1) continue;
+                Vec3 p = at.add(f.scale(Math.min(s, reach)));
+                d.at(p).standOn(f).lathe(shell.erode(0.10F + 0.90F * over), 44, 7, (u, v, o) -> {
+                    float lump = 1 + 0.07F * Mth.sin(u * 5 * Mth.TWO_PI + ph + t * 0.4F) + 0.04F * Mth.sin(u * 11 * Mth.TWO_PI - ph * 2), q = 0.42F + 0.58F * v;
+                    o.set(big * q * lump, big * (0.62F * (1 - q * q) - (v > 0.8F ? (v - 0.8F) * 1.1F : 0)), 1, 0.60F + 0.75F * v * v);
+                    // 真ん中は澄んで、縁へ向かって濃い。一人称では的を隠さない
+                    // 輪は閉じない。三つの弧に破れて、息ごとに違う所が切れる
+                    float gap = CoreCurve.smooth((0.02F - 0.55F * Mth.sin(u * 3 * Mth.TWO_PI + ph * 2.3F) - 0.35F * Mth.sin(u * Mth.TWO_PI + ph)) / 0.7F);
+                    o.erode = Mth.clamp((fp ? 1.45F : 0.86F) * (1 - v) + (v > 0.92F ? 0.25F : 0) + 0.72F * gap + 0.6F * (1 - CoreCurve.clamp(t / 4F)) * (first ? 0 : 1), 0, 1);
+                });
+                d.warpRing(p, big * 1.25F, 0.72F, 0.16F, (first ? 0.55F : 0.22F) * (1 - over));
+            }
         }
 
         /** 大筆の払い。起筆は太く重く、走るほど割れて掠れ、終いは波頭のように巻く */
@@ -173,10 +196,10 @@ final class DaitoppuuFx {
                 int fat = i / 5 * 2 + i % 5;
                 float ang = (thin ? Mth.frac(i * 0.381966F + turn * 0.27F) : (fat + 0.35F * Mth.frac(seed * 0.44F) + turn * 0.37F) / 7F) * Mth.TWO_PI, rho = thin ? 0.35F + 0.65F * Mth.frac(seed * 0.618F) : 0.74F + 0.26F * Mth.frac(seed * 0.618F), wid = (thin ? 0.10F : 0.62F + 0.42F * Mth.frac(seed * 0.347F)) * (fp ? 0.6F : 1), bend = (Mth.frac(seed * 0.71F) - 0.5F) * 0.7F, curl = 0.46F + 0.34F * Mth.frac(seed * 0.29F);
                 if (fp) rho = 0.95F + 0.35F * Mth.frac(seed * 0.618F);
-                float s0 = (fp ? 1.6F : 0.15F) + (thin ? 2.6F : 0.7F) * Mth.frac(seed * 0.53F), s1 = Math.min(reach + 1.2F, (thin ? 7F : 8.5F) + 4.5F * Mth.frac(seed * 0.83F)), head = 1.05F * CoreCurve.out(q * 2.1F), end = CoreCurve.smooth((q - 0.42F) / 0.58F), rr = rho, aa = ang, ph = i;
+                float s0 = (fp ? 1.6F : 0.02F) + (thin ? 2.6F : 0.4F) * Mth.frac(seed * 0.53F), s1 = Math.min(reach + 1.2F, (thin ? 7F : 8.5F) + 4.5F * Mth.frac(seed * 0.83F)), head = 1.05F * CoreCurve.out(q * 2.1F), end = CoreCurve.smooth((q - 0.42F) / 0.58F), rr = rho, aa = ang, ph = i;
                 boolean roll = !thin && !wall;
                 d.at(at).cloth((thin ? hair : stroke).erode(0.03F + 0.72F * end), 40, thin ? 2 : 5, (w, v, o) -> {
-                    float k = Math.min(1, w / 0.66F), s = s0 + (s1 - s0) * k + 2.2F * q, side = (v - 0.5F) * wid * (0.30F + 1.0F * Mth.sin(Mth.PI * Mth.clamp(0.16F + w * 0.80F, 0, 1))) * (1 + s * 0.05F);
+                    float k = Math.min(1, w / 0.66F), s = s0 + (s1 - s0) * k + 2.2F * q, side = (v - 0.5F) * wid * (0.30F + 1.0F * Mth.sin(Mth.PI * Mth.clamp(0.16F + w * 0.80F, 0, 1))) * (1 + s * 0.05F) * (w > 0.62F ? 1 - 0.90F * CoreCurve.smooth((w - 0.62F) / 0.38F) : 1);
                     float an = aa + bend * k * k + 0.05F * Mth.sin(s * 0.9F - a * 0.7F + ph), rad = 0.06F + s * TAN * rr * (0.82F + 0.18F * k) + 0.10F * Mth.sin(s * 1.1F - a * 0.8F + ph * 2), z = s;
                     if (w > 0.66F && roll) {
                         // 波頭の巻き。外へ起き上がって内へ巻き込む
@@ -188,7 +211,7 @@ final class DaitoppuuFx {
                     float ca = Mth.cos(an), sa = Mth.sin(an), x = ca * rad - sa * side, y = sa * rad + ca * side;
                     o.set((float) (r.x * x + u.x * y + f.x * z), (float) (r.y * x + u.y * y + f.y * z), (float) (r.z * x + u.z * y + f.z * z));
                     o.heat = 0.52F + 0.55F * k + 0.25F * (v - 0.5F);
-                    o.erode = w > head || z < tail || z > front + 1.5F ? 1 : 0.42F * w * w * w + 0.55F * CoreCurve.clamp(end * 1.6F - w);
+                    o.erode = w > head || z < tail || z > front + 1.5F ? 1 : 0.42F * w * w * w + 0.55F * CoreCurve.clamp(end * 1.6F - w) + (w > 0.55F ? (w - 0.55F) * (0.5F + 0.5F * Mth.sin(v * 17 + ph * 3)) * 0.9F : 0);
                 });
             }
         }

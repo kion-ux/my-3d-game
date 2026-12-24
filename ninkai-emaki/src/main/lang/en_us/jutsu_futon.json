@@ -21,5 +21,18 @@
   "jutsu.ninkai.futon.tenshou_tatsumaki.yomi": "Heaven-Rising Tempest",
   "jutsu.ninkai.futon.kazenori.mounted": "You cannot shoulder the wind sack while riding",
   "jutsu.ninkai.futon.kazenori.wet": "The sack is wet and holds no wind",
-  "jutsu.ninkai.futon.hanafubuki.follow": "Release the petals"
+  "jutsu.ninkai.futon.hanafubuki.follow": "Release the petals",
+  "mode.ninkai.ohougi": "Great War Fan",
+  "mode.ninkai.ohougi.slot1": "Sweeping Gale",
+  "mode.ninkai.ohougi.slot1.primary": "Sweep (hold to chain)",
+  "mode.ninkai.ohougi.slot1.secondary": "Fan shield",
+  "mode.ninkai.ohougi.slot1.special": "Soar",
+  "mode.ninkai.ohougi.slot2": "Rending Storm",
+  "mode.ninkai.ohougi.slot2.primary": "Thrust a tornado",
+  "mode.ninkai.ohougi.slot2.secondary": "Fan shield",
+  "mode.ninkai.ohougi.slot2.special": "Soar",
+  "mode.ninkai.ohougi.slot3": "Mountain Downdraft",
+  "mode.ninkai.ohougi.slot3.primary": "Slam from the sky",
+  "mode.ninkai.ohougi.slot3.secondary": "Fan shield",
+  "mode.ninkai.ohougi.slot3.special": "Soar"
 }

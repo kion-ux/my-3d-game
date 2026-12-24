@@ -9,7 +9,6 @@ import dev.kiso.ninkai.client.fx.FxDebris;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxNode;
-import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
@@ -78,7 +77,7 @@ final class RengaFx {
         int n = (int) c.param(0, 0);
         boolean own = FxAnchor.firstPerson(e), kick = n == 3;
         float yaw = (float) (Mth.atan2(c.dir.x, c.dir.z) * Mth.RAD_TO_DEG);
-        FxStyle ink = brush(INK), core = brush(SHU).heat(1.1F);
+        FxStyle ink = brush(SHUZUMI);
         float[][] shape = {{12, -125, 12, 1.30F, 0.30F, 1.28F}, {-14, 125, -12, 1.35F, 0.32F, 1.30F}, {-62, -120, 40, 1.25F, 0.40F, 1.20F}, {-14, 150, -85, 2.05F, 0.62F, 1.25F}, {0, 0, 0, 0, 0, 1.2F}};
         float[] q = shape[n];
         if (n == 4) {
@@ -104,7 +103,7 @@ final class RengaFx {
             if (head <= 0 || gone >= 1) return;
             Vec3 o = e.getPosition(d.partial()).add(0, own ? 1.12 : q[5], 0).add(c.dir.scale(own ? 0.25 : 0.1));
             d.at(o).rotY(yaw).rotZ(q[0]);
-            crescent(d, ink, core, q[3], q[4] * (own ? 0.55F : 1), q[1], q[2], head, gone);
+            crescent(d, ink, q[3], q[4] * (own ? 0.55F : 1), q[1], q[2], head, gone);
         });
         kickDust(c, e.position(), c.dir.scale(kick ? 0.2 : -1), kick ? 1.1F : 0.6F, kick ? 7 : 3);
     }
@@ -124,25 +123,30 @@ final class RengaFx {
 
         Jaw j = new Jaw(new Vec3(-c.dir.z, 0, c.dir.x), c.dir, c.scale);
         Vec3 off = c.pos.subtract(foe == null ? Vec3.ZERO : foe.position());
-        FxPath path = new FxPath();
-        FxStyle ink = bone(INK), ivory = bone(WASHI).heat(1.15F), gum = bone(SHU);
+        FxStyle ivory = paint(KIBA), gum = paint(HAGUKI);
         float seed = c.rand(0, 6);
         List<FxNode> mine = FANGS.computeIfAbsent(e, k -> new ArrayList<>());
         mine.add(c.draw(26, (d, t, age) -> {
             Vec3 o = (foe == null ? Vec3.ZERO : foe.getPosition(d.partial())).add(off);
             float k = CoreCurve.back(age / 2.4F), gone = CoreCurve.smooth((age - 18) / 8);
             float tremble = 0.02F * Mth.sin(age * 2.4F + seed);
-            tooth(d, path, ink.erode(gone), ivory.erode(gone), gum.erode(gone), o, j, SOCKET[n][0], (int) SOCKET[n][1], (SOCKET[n][1] > 0 ? 1.55F : 1.25F) + tremble, 1.5F * k, 0.24F, 0.12F * (n % 2));
+            tooth(d, ivory.erode(gone), gum.erode(gone), o, j, SOCKET[n][0], (int) SOCKET[n][1], (SOCKET[n][1] > 0 ? 1.55F : 1.25F) + tremble, 1.5F * k, 0.24F, 0.12F * (n % 2));
         }));
     }
 
-    /** 顎に生えた歯1本。lat=左右 up=上下 open=歯茎の高さ len=長さ */
-    private static void tooth(FxDraw d, FxPath path, FxStyle ink, FxStyle ivory, FxStyle gum, Vec3 o, Jaw j, float lat, int up, float open, float len, float width, float ahead) {
+    /** 相手を挟んで生えた牙1本。lat=左右 up=上下 open=歯茎の高さ len=長さ */
+    private static void tooth(FxDraw d, FxStyle ivory, FxStyle gum, Vec3 o, Jaw j, float lat, int up, float open, float len, float width, float ahead) {
         float s = j.s;
         Vec3 root = o.add(j.right.scale(lat * s)).add(j.fwd.scale((ahead - 0.18) * s)).add(0, up * open * s, 0);
         Vec3 tip = root.add(0, -up * len * s, 0).add(j.fwd.scale(-0.22 * len * s)).add(j.right.scale(-lat * 0.25 * len * s));
         Vec3 bow = j.fwd.scale(0.20 * len * s).add(j.right.scale(lat * 0.18 * len * s));
-        fang(d, path, ink, ivory, gum, root, tip, bow, width * s, 1);
+        fang(d, ivory, gum, root, tip, bow, width * s);
+    }
+
+    /** 顎のU字の上の点。t=-1..1（左の奥歯→前歯→右の奥歯） angle=蝶番の開き */
+    private static Vec3 arch(Jaw j, Vec3 hinge, float t, int up, float angle, float lift) {
+        float a = t * 1.45F, x = Mth.sin(a) * 0.80F, z = 0.15F + 1.55F * (float) Math.pow(Math.max(0, Mth.cos(a)), 0.7), sn = Mth.sin(angle), cs = Mth.cos(angle);
+        return hinge.add(j.right.scale(x * j.s)).add(j.fwd.scale((z * cs - lift * sn) * j.s)).add(0, up * (z * sn + lift * cs) * j.s, 0);
     }
 
     /** 掌底。顎が噛み合い、砕けて散る */
@@ -154,32 +158,34 @@ final class RengaFx {
             if (old != null) old.forEach(FxNode::kill);
         }
         Vec3 at = c.pos;
-        Jaw j = new Jaw(new Vec3(-c.dir.z, 0, c.dir.x), c.dir, c.scale * 1.55F);
-        FxPath path = new FxPath();
-        FxStyle ink = bone(INK), ivory = bone(WASHI).heat(1.15F), gum = bone(SHU), line = brush(INK).edge(0.1F, 0.2F), lip = brush(SHU).edge(0.1F, 0.2F).heat(0.9F);
-        // 歯列: 左右の牙が大きく、間に小さな前歯。奥歯は後ろへ回り込む
-        float[] lat = {-1, -0.62F, -0.36F, -0.12F, 0.12F, 0.36F, 0.62F, 1}, len = {0.42F, 1.02F, 0.40F, 0.34F, 0.34F, 0.40F, 1.02F, 0.42F};
+        Jaw j = new Jaw(new Vec3(-c.dir.z, 0, c.dir.x), c.dir, c.scale * 1.35F);
+        FxStyle ivory = paint(KIBA), gum = paint(HAGUKI), eye = paint(KIBA).heat(1.8F), brow = brush(INK);
+        // 歯列: 前寄りの犬歯が大きく、奥へ行くほど小さい
+        float[] seat = {-0.92F, -0.72F, -0.52F, -0.30F, -0.10F, 0.10F, 0.30F, 0.52F, 0.72F, 0.92F}, len = {0.26F, 0.36F, 0.46F, 1.0F, 0.34F, 0.34F, 1.0F, 0.46F, 0.36F, 0.26F};
         int hold = landed ? 11 : 6;
         c.draw(hold, (d, t, age) -> {
             // 1tickで噛み合い、わずかに跳ね返る。止まっている間は震える
-            float shut = age < 1.3F ? CoreCurve.in(age / 1.3F) : 1 - 0.10F * Mth.sin(Math.min(1, (age - 1.3F) / 2F) * 3.14F);
-            float open = Mth.lerp(shut, 1.55F, 0.72F) + (age > 1.3F ? 0.015F * Mth.sin(age * 9) : 0), gone = CoreCurve.in((age - hold + 3.2F) / 3.2F);
-            ink.erode(gone); ivory.erode(gone); gum.erode(gone);
+            float shut = age < 1.3F ? CoreCurve.in(age / 1.3F) : 1 - 0.16F * Mth.sin(Math.min(1, (age - 1.3F) / 2.4F) * 3.14F);
+            float gone = CoreCurve.in((age - hold + 3.4F) / 3.4F), angle = Mth.lerp(shut, 0.95F, 0.20F) + (age > 1.3F ? 0.012F * Mth.sin(age * 9) : 0) + gone * 0.25F;
+            Vec3 hinge = at.subtract(c.dir.scale(1.05 * j.s));
+            ivory.erode(gone);
+            gum.erode(gone);
             for (int up = -1; up <= 1; up += 2) {
-                // 歯茎の弧（U字）
-                for (int layer = 0; layer < 2; layer++) {
-                    path.clear();
-                    for (int i = 0; i <= 14; i++) {
-                        float x = i / 7F - 1, z = -0.75F * x * x + 0.10F;
-                        Vec3 p = at.add(j.right.scale(x * 1.08 * j.s)).add(j.fwd.scale(z * j.s)).add(0, up * (open + 0.07F + 0.10F * (1 - x * x)) * j.s, 0);
-                        path.add(p.x, p.y, p.z, (layer == 0 ? 0.24F : 0.13F) * j.s * (0.45F + 0.55F * (1 - x * x)), 1);
-                    }
-                    d.ribbon((layer == 0 ? line : lip).erode(gone), path);
+                int w = up;
+                for (int i = 0; i < seat.length; i++) {
+                    Vec3 root = arch(j, hinge, seat[i], w, angle, 0.40F), tip = arch(j, hinge, seat[i] * 0.94F, w, angle, 0.40F - len[i]);
+                    fang(d, ivory, null, root, tip, c.dir.scale(0.12 * len[i] * j.s), (len[i] > 0.9F ? 0.165F : 0.05F + 0.15F * len[i]) * j.s);
                 }
-                for (int i = 0; i < 8; i++) {
-                    float x = lat[i];
-                    tooth(d, path, ink, ivory, gum, at, j, x, up, open, len[i], len[i] > 0.9F ? 0.185F : 0.11F, -0.75F * x * x + 0.24F);
-                }
+                stroke(d, gum, 18, true, u -> arch(j, hinge, u * 2 - 1, w, angle, 0.46F + 0.03F * Mth.sin(u * 40)), u -> (0.10F + 0.09F * Mth.sin(3.14F * u)) * j.s, null);
+                // 鼻面の輪郭: 歯茎の外に、墨の太い一筆
+                stroke(d, brow.erode(gone), 16, false, u -> arch(j, hinge, u * 1.8F - 0.9F, w, angle, 0.74F - 0.12F * w), u -> (0.05F + 0.13F * Mth.sin(3.14F * u)) * j.s, u -> 0.25F + 0.5F * Math.abs(u * 2 - 1));
+            }
+            // 山犬の目。上顎の上に吊り上がった二筆
+            for (int k = -1; k <= 1; k += 2) {
+                int w = k;
+                Line lid = u -> hinge.add(j.right.scale(w * (0.20 + 0.40 * u) * j.s)).add(c.dir.scale((0.80 - 0.45 * u) * j.s)).add(0, (Math.sin(angle) * (0.80 - 0.3 * u) + 0.70 + 0.24 * u) * j.s, 0);
+                stroke(d, brow, 8, false, u -> lid.at(u * 1.2F - 0.1F).add(0, 0.075 * j.s, 0), u -> 0.12F * j.s * Mth.sin(3.14F * Math.min(1, u * 0.8F + 0.2F)), u -> 0.3F * u);
+                stroke(d, eye.erode(gone), 8, true, lid, u -> 0.055F * j.s * (float) Math.pow(Mth.sin(3.14F * Math.min(1, u * 0.86F + 0.1F)), 0.8), null);
             }
         });
         flash(c, at.subtract(c.dir.scale(0.3)), c.dir, landed ? 1.35F : 0.6F, true);

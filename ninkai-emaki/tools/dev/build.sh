@@ -19,6 +19,7 @@ if [ "$1" = "--check" ]; then
 fi
 
 mkdir -p "$NK_OUT/main/classes" "$NK_OUT/main/resources" "$NK_OUT/harness"
+: > "$NK_OUT/.busy"; trap 'rm -f "$NK_OUT/.busy"' EXIT # 撮影側が作りかけを写し取らないための目印
 python3 "$NK_ROOT/tools/dev/mirror.py" "$NK_ROOT/src/main/resources" "$NK_OUT/main/resources" assets/ninkai/lang assets/ninkai/sounds.json META-INF/neoforge.mods.toml
 python3 "$NK_ROOT/tools/dev/gen.py" "$NK_ROOT" "$NK_OUT/main/resources"
 [ "$1" = "--res" ] && { echo "[build] resources ok"; exit 0; }

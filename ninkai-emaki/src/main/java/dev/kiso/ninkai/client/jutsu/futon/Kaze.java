@@ -38,6 +38,31 @@ final class Kaze {
         });
     }
 
+    /**
+     * 三日月。局所 XZ 面で +Z が背。両端が細り、内は墨の色、外の刃だけが白く冴える
+     * @param r 背の半径 thick 一番厚い所の割合 fromDeg→toDeg 引いた向き（toDeg 側が後に描かれる）
+     */
+    static FxDraw crescent(FxDraw d, FxStyle s, float r, float thick, float fromDeg, float toDeg) {
+        float mid = (fromDeg + toDeg) / 2, half = Math.max(1, Math.abs(toDeg - fromDeg) / 2);
+        return d.cloth(s, 34, 5, (u, v, o) -> {
+            float deg = fromDeg + (toDeg - fromDeg) * u, q = Mth.clamp(Math.abs(deg - mid) / half, 0, 1), w = thick * (float) Math.pow(1 - q * q, 0.8), k = r * (1 - w * (1 - v)), an = deg * Mth.DEG_TO_RAD;
+            o.set(Mth.sin(an) * k, 0, Mth.cos(an) * k);
+            o.heat = 0.50F + 1.05F * v * v * v;
+            o.erode = 0.34F * (1 - v) * (1 - v) + 0.25F * q * q * q;
+        });
+    }
+
+    /** 一筆の円相。局所 XY 面。draw 0→1 で書き進み、終わりは掠れて細る */
+    static FxDraw enso(FxDraw d, FxStyle s, float r, float draw) {
+        float span = 338 * Mth.clamp(draw, 0.02F, 1);
+        return d.cloth(s, 48, 5, (u, v, o) -> {
+            float w = r * (0.17F + 0.26F * (float) Math.pow(1 - u, 1.2)) * Mth.clamp(u * 14, 0.45F, 1), k = r * (1 + 0.035F * Mth.sin(u * 9)) + (v - 0.5F) * w, an = u * span * Mth.DEG_TO_RAD;
+            o.set(Mth.sin(an) * k, Mth.cos(an) * k, 0);
+            o.heat = 0.78F + 0.34F * v;
+            o.erode = 0.40F * u * u * u;
+        });
+    }
+
     static FxStyle ring(FxRamp ramp, float around, float roll) {
         return FxStyle.tile("fude", "noise").uvA(around, 1).scrollA(0.02F, roll).uvB(around * 1.5F, 1).scrollB(-0.015F, roll * 1.3F).calm(0.35F).ramp(ramp).glow(0.05F).bloom(0.10F).lit(0.35F).edgeSoft(0.10F).soft(0.15F);
     }

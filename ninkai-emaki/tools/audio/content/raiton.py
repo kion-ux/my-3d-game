@@ -1,7 +1,7 @@
 """雷遁"""
 from dsp import *
 from nksound import sound
-from parts import drop, metal, smack, thump, whoosh
+from parts import bell, drop, metal, smack, thump, whoosh
 
 
 def tear(s, seed, dens=900, tau=.05, hi=11000):
@@ -311,3 +311,152 @@ def _(k):
     s = 1.0
     skid = bp(noise(s, 3100, .6), 320, 2800) * env(s, (0, .3), (.03, 1), (.24, .5), (.42, 0), (s, 0)) * wobble(s, 62, .8, 3101)
     return lp(skid, 3000) * 1.4 + lp(grains(s, 300 * np.exp(-T(s) / .2), 3102, 420, 3000, (.003, .016)), 3600) * .9 + mix(s, (talon(.8, 3103, 1320, .20), .03, .38)) + mix(s, (tear(.5, 3105, 420, .12), .18, .5))
+
+
+# ---------------------------------------------------------------- 雷獣召来
+
+def smoothstep(a, b, x):
+    q = np.clip((x - a) / (b - a), 0, 1)
+    return q * q * (3 - 2 * q)
+
+
+def beast_voice(s, seed, f0, open_, rough=31):
+    """獣の喉。割れた低い声を、口の開き(open_ 0..1)で母音のように変える"""
+    x = T(s)
+    ph = np.cumsum(f0 * (1 + .03 * wobble(s, 14, 1, seed))) / SR
+    throat = np.sign(np.sin(2 * np.pi * ph)) * .5 + (2 * (ph % 1) - 1) + .7 * (2 * ((ph * 1.503) % 1) - 1)
+    rasp = .60 + .40 * np.sin(2 * np.pi * rough * x + 2.2 * np.sin(2 * np.pi * 7.3 * x))
+    v = drive(lp(throat, 5200) * rasp + bp(noise(s, seed + 1, .3), 500, 4200) * .55, 3)
+    return tvf(v, 190 + 260 * open_, 700 + 2600 * open_) + bp(v, 850, 1500) * .55 * open_
+
+
+@sound('raiton.raijuu.palm', ja='掌を地につける', en='Palms slam the earth', dist=24)
+def _(k):
+    s = .5
+    return smack(s, 3200, 320, 2600, .024) * 1.9 + sine(glide(s, 420, 170, .04)) * hit(s, .001, .06) * .7 + bp(noise(s, 3203, .4), 260, 1100) * hit(s, .001, .08) * 2.4 + mix(s, (tear(.35, 3202, 700, .05), .02, .7))
+
+
+@sound('raiton.raijuu.call', ja='雷獣が躍り出る', en='Thunder beast bursts from the ground', dist=48)
+def _(k):
+    s = 1.7
+    x = T(s)
+    split = bp(noise(s, 3210, .6), 200, 1700) * hit(s, .001, .11) * 2.2 + grains(s, 520 * np.exp(-x / .22), 3211, 350, 3000, (.003, .02), (.2, 1)) * .9
+    voice = beast_voice(s, 3212, 92 + 70 * np.exp(-((x - .30) / .16) ** 2), np.clip(1.2 - np.abs(x - .32) / .30, 0, 1)) * env(s, (0, 0), (.08, .3), (.26, 1), (.55, .5), (1.0, 0), (s, 0)) * 1.1
+    return reverb(drive(squash(split + voice + mix(s, (ground_run(.9, 3214, .24), .02, 1.1)), .8), 1.6), 1.1, .12, hi=3400)
+
+
+@sound('raiton.raijuu.run', ja='雷獣が駆ける', en='Thunder beast gallops', loop=True, vol=.9, dist=32)
+def _(k):
+    # 六本脚の襲歩: 三つ連なる足音が一周期に二度。クリップ(12tick を 1.7 倍速)に合わせる
+    cyc = 12 / 1.7 / 20
+    n_ = 8
+    s = cyc * n_
+    out = np.zeros(n(s + .4))
+    r = rng(3220)
+    for c_ in range(n_ + 2):
+        for i, u in enumerate((.02, .09, .32, .40, .62, .70)):
+            at = (c_ + u) * cyc
+            if at > s + .15:
+                continue
+            q = .22
+            paw = sine(glide(q, 300 + 40 * (i % 2), 120, .03)) * hit(q, .001, .028) * .9 + bp(noise(q, 3221 + i, .3), 500, 2600) * hit(q, .001, .016) * 1.2 + tear(q, 3230 + i, 520, .022, 7000) * .55
+            out += mix(s + .4, (paw, at, r.uniform(.7, 1)))
+    x = T(s + .4)
+    out += bp(drive(saw(88, s + .4) + .6 * saw(133, s + .4), 5) * np.clip(wobble(s + .4, 30, 1, 3240) * 1.5 - .5, 0, 1), 260, 2600) * .30
+    out += beast_voice(s + .4, 3242, np.full(len(x), 74.), np.full(len(x), .18)) * (.5 + .5 * np.sin(2 * np.pi * x / (cyc * 2))) * .30
+    return loop(out, .4)
+
+
+@sound('raiton.raijuu.leap', ja='雷獣が跳びかかる', en='Thunder beast pounces', dist=40)
+def _(k):
+    s = 1.0
+    x = T(s)
+    v = beast_voice(s, 3250, 110 + 120 * np.exp(-((x - .26) / .14) ** 2), np.clip(1.25 - np.abs(x - .28) / .26, 0, 1), 37) * env(s, (0, .2), (.10, .4), (.22, 1), (.48, .6), (.66, 0), (s, 0))
+    return drive(squash(v * 1.1 + whoosh(s, 3251, 380, 2600, .32) * .9 + mix(s, (tear(.6, 3252, 800, .08), .14, .7)), .8), 1.4)
+
+
+@sound('raiton.raijuu.bite', ja='雷獣が噛みつく', en='Thunder beast bites down', dist=40)
+def _(k):
+    s = .7
+    jaw = mix(s, (smack(.4, 3260, 420, 3600, .014), 0, 1.6), (smack(.4, 3261, 300, 2200, .024), .018, 1.2))
+    return drive(squash(jaw * 1.3 + sine(glide(s, 480, 150, .05)) * hit(s, .001, .08) * .8 + bp(noise(s, 3264, .4), 260, 1200) * hit(s, .001, .08) * 1.3 + tear(s, 3262, 1200, .06) + beast_voice(s, 3263, np.full(n(s), 86.), np.full(n(s), .25)) * hit(s, .02, .16) * .6, .8), 1.6)
+
+
+@sound('raiton.raijuu.graze', ja='雷獣の体が掠める', en='Beast hide shocks', var=2)
+def _(k):
+    s = .5
+    return tear(s, 3270 + 9 * k, 900, .045) + bp(noise(s, 3274 + k, .4), 320, 1700) * hit(s, .001, .05) * 1.3 + ground_run(s, 3276 + k, .07) * .7
+
+
+@sound('raiton.raijuu.howl', ja='雷獣が天へ吠える', en='Thunder beast howls at the sky', dist=80)
+def _(k):
+    # 0.4秒で放電: それまでは息を吸って低く唸り、毛の先へ電気が集まる
+    s = 2.0
+    x = T(s)
+    u = smoothstep(.36, .46, x)
+    f0 = 70 + u * (205 + 45 * np.exp(-((x - .75) / .25) ** 2)) - 90 * smoothstep(1.15, 1.7, x) * u
+    v = beast_voice(s, 3280, f0, .10 + .85 * u * (1 - smoothstep(1.1, 1.7, x)), 24) * env(s, (0, .35), (.30, .5), (.40, .35), (.47, 1), (1.15, .75), (1.75, 0), (s, 0))
+    rise = tvf(noise(s, 3282, .2), 300 + 1500 * np.clip(x / .4, 0, 1) ** 2, 1200 + 4200 * np.clip(x / .4, 0, 1) ** 2) * env(s, (0, .05), (.38, .9), (.42, 0), (s, 0)) * wobble(s, 60, .8, 3283)
+    return reverb(drive(squash(v * 1.2 + rise * .9, .8), 1.5), 1.6, .20, hi=3600)
+
+
+@sound('raiton.raijuu.burst', ja='雷獣が雷になって天へ帰る', en='Beast turns to lightning and rises', dist=96, dens=3.0)
+def _(k):
+    s = 3.0
+    first = bp(noise(s, 3290, .6), 180, 1600) * hit(s, .001, .13) * 2.6 + sine(glide(s, 210, 48, .08)) * hit(s, .001, .24) * 1.2 + tear(s, 3291, 1500, .07) + ground_run(s, 3292, .30) * 1.0
+    up = mix(s, (thunder(2.5, 3300, .8), .30, .95))
+    return carry(drive(squash(first + up, .55), 1.3) * env(s, (0, 1), (.27, .5), (.33, 1), (.8, .8), (1.7, .4), (s, 0)), .35, 230)
+
+
+# ---------------------------------------------------------------- 雷鎧
+
+def clack(s, seed, f=900):
+    """漆を塗った鉄の板が噛み合う: 短い木と鉄の間の音"""
+    return metal(s, f, seed, .045, .8, 6) * .9 + smack(s, seed + 1, 420, 2600, .012) * 1.2 + bp(noise(s, seed + 2, .3), 700, 3000) * hit(s, .0005, .018) * .9
+
+
+@sound('raiton.raigai.don', ja='雷の鎧が噛み合う', en='Lightning armor locks together', dist=40)
+def _(k):
+    # 板が閉じる時刻（tick）は RaigaiFx の PIECES と同じ。最後に兜
+    s = 1.8
+    x = T(s)
+    y = sum(mix(s, (clack(.4, 3400 + 9 * i, f), at / 20, g)) for i, (at, f, g) in enumerate(((1.6, 760, .8), (2.4, 900, .85), (3.2, 620, 1.1), (4.3, 1010, .95), (5.0, 1180, .9), (6.0, 540, 1.5))))
+    gust = whoosh(s, 3460, 300, 2200, .14) * 1.1
+    seal = mix(s, (tear(1.0, 3461, 1100, .09), .30, 1.0), (ground_run(1.2, 3463, .32), .30, 1.0), (metal(1.2, 640, 3465, .34, 1, 8), .30, .45))
+    # 兜の緒が締まる鈴の一打
+    ring_ = mix(s, (bell(1320, 1.3, 3466, .5), .40, .30))
+    return reverb(drive(squash(y * 1.1 + gust + seal + ring_, .8), 1.4), .9, .10, hi=3800)
+
+
+@sound('raiton.raigai.loop', ja='鎧を雷が走る', en='Armor hums with lightning', loop=True, vol=.6, dist=16)
+def _(k):
+    def f(s):
+        t = T(s)
+        hum = bp(drive(saw(110, s) + .7 * saw(165, s) + .4 * saw(220.7, s), 4) * (.72 + .28 * np.sin(2 * np.pi * 5 * t)), 220, 1400) * .34
+        flick = grains(s, 26, 3480, 1400, 6000, (.001, .006), (.2, 1)) * .7
+        zaps = sum(mix(s, (tear(.25, 3481 + i, 600, .025, 8000), at, .5)) for i, at in enumerate((.31, .94, 1.52, 2.37, 2.88)))
+        wind = bp(noise(s, 3490, .5), 320, 1300) * (.6 + .4 * np.sin(2 * np.pi * .5 * t + 1)) * .30
+        return hum + flick + zaps + wind
+    return _loop(3.0, f)
+
+
+@sound('raiton.raigai.chase', ja='鎧の雷が追いかける', en='Armor lightning follows the blow', var=3, dist=32)
+def _(k):
+    s = .55
+    return drive(squash(snap(s, 3500 + 5 * k, 1700 + 160 * k, .016) * 1.1 + tear(s, 3502 + 9 * k, 1000, .045) + bp(noise(s, 3504 + k, .4), 300, 1500) * hit(s, .001, .055) * 1.7, .85), 1.4)
+
+
+@sound('raiton.raigai.retort', ja='触れた者が感電する', en='Attacker is shocked', var=2, dist=24)
+def _(k):
+    s = .7
+    buzz = bp(drive(saw(132 + 14 * k, s) * np.clip(wobble(s, 44, 1, 3520 + k) * 1.6 - .3, 0, 1), 5), 320, 2800) * env(s, (0, .8), (.03, 1), (.28, .6), (.45, 0), (s, 0)) * .9
+    return buzz + tear(s, 3522 + 7 * k, 900, .06) + smack(s, 3526 + k, 350, 2200, .02) * .9
+
+
+@sound('raiton.raigai.off', ja='雷の鎧が弾け飛ぶ', en='Lightning armor bursts apart', dist=40)
+def _(k):
+    s = 1.6
+    pop = bp(noise(s, 3540, .5), 240, 1800) * hit(s, .001, .10) * 2.3 + tear(s, 3541, 1200, .07)
+    r = rng(3542)
+    falls = sum(mix(s, (clack(.35, 3543 + 5 * i, r.uniform(700, 1700)), .06 + .52 * (i / 9) ** .8, .8 * (1 - i / 12))) for i in range(9))
+    return reverb(drive(squash(pop + falls + mix(s, (ground_run(.9, 3590, .22), .02, .8)), .8), 1.5), .9, .10, hi=3800)

@@ -266,7 +266,7 @@ def page(b, by, info, extra, fill, out, shots):
     w('<nav class="scroll"><a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a><a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">忍具と薬</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
     w('<section id="what"><h2>この版でできること</h2><ul class="have">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['have']) + '</ul><h3>まだ入っていないもの</h3><ul class="notyet">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['notyet']) + '</ul></section>')
     w('<section id="in"><h2>入れ方</h2><ol class="steps">' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install']) + '</ol><ul>' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install_notes']) + '</ul></section>')
-    w('<section id="first"><h2>最初の10分</h2><ol class="steps">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['first']) + '</ol>' + fig('signs') + '</section>')
+    w('<section id="first"><h2>最初の10分</h2><ol class="steps">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['first']) + '</ol><div class="shots">' + fig('kannou') + fig('signs') + '</div></section>')
     w('<section id="keys"><h2>基本操作</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in KEYS) + '</dl><p>キーはすべて「設定 → 操作設定 → 忍界絵巻」で変えられます。</p></section>')
     w(f'<section id="jutsu" class="dark"><h2>忍術</h2><p>この版で使えるのは{info["n"]}術です。完成形は150術で、残りは版を重ねて入れていきます。等級は E、D、C、B、A、S の順に強くなります。</p>' + fig('emaki'))
     for s, ja, key, col in SCHOOLS:
@@ -287,7 +287,7 @@ def page(b, by, info, extra, fill, out, shots):
             w(f'<li>{icon("item", k)}<div><h4>{esc(b.t["item.ninkai." + k])}</h4>' + (f'<p>{esc(u)}。</p>' if u else '') + (f'<p class="r">{esc(r)}</p>' if r else '') + '</div></li>')
         w('</ul>')
     w('</section>')
-    w(f'<section id="build"><h2>建材</h2><p>{esc(fill(extra["build"]))}</p>' + fig('build') + '</section>')
+    w(f'<section id="build"><h2>建材</h2><p>{esc(fill(extra["build"]))}</p><div class="shots">' + fig('build') + fig('build_night') + '</div></section>')
     w('<section id="more"><h2>コマンドと設定</h2><dl class="cmd">' + ''.join(f'<div><dt><code>{esc(a)}</code></dt><dd>{esc(c)}</dd></div>' for a, c in COMMANDS) + f'</dl><p>{esc(extra["command_note"])}</p><p>{esc(extra["config"])}</p></section>')
     w('<section id="beta" class="red"><h2>確かめてほしいこと</h2><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['check']) + '</ul><h3>分かっていること</h3><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['known']) + '</ul></section>')
     w('<section id="terms"><h2>利用規約</h2><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['terms']) + '</ul></section>')

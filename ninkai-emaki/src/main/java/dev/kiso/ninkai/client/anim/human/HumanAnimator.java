@@ -522,6 +522,8 @@ public final class HumanAnimator {
                     if (hand.weight() != null) k *= hand.weight().sample(t, v).x;
                     hand(hand, t, pl.mirror);
                     v.add(FP_ANCHOR);
+                } else if (fp != null && (src == 0 ? fp.left() : fp.right()) != null) {
+                    continue; // 片腕だけの一人称が書かれた動き。もう片方は体の腕をなぞらず、構えのまま（袖が視界をふさぐため）
                 } else if (busy && (c.bones.containsKey(src == 0 ? "arm_r" : "arm_l") || c.bones.containsKey(src == 0 ? "forearm_r" : "forearm_l"))) mirrorBody(body, h);
                 else continue;
             }

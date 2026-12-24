@@ -104,8 +104,12 @@ public final class NkTooltips {
     /** 長い文は折り返す（日本語は空白が無くても折れる） */
     private static void wrap(Component text, List<Component> out) {
         Font font = Minecraft.getInstance().font;
-        if (font == null || font.width(text) <= WIDTH) {
+        if (font == null || font.width(text) <= WIDTH + 14) {
             out.add(text);
+            return;
+        }
+        if (text.getString().codePoints().anyMatch(ch -> ch >= 0x3040 && ch < 0xA000)) {
+            japanese(font, text, out);
             return;
         }
         for (FormattedText line : font.getSplitter().splitLines(text, WIDTH, Style.EMPTY)) {
@@ -116,5 +120,42 @@ public final class NkTooltips {
             }, Style.EMPTY);
             out.add(c);
         }
+    }
+
+    /** 行の頭に置けない字と、行の尻に置けない字 */
+    private static final String NO_HEAD = "。、）」』］・ーっゃゅょぁぃぅぇぉッャュョ＋", NO_TAIL = "「（『［＋";
+
+    /** 和文の折り返し。鍵の名と欧文は切らず、句読点は前の字に付ける */
+    private static void japanese(Font font, Component text, List<Component> out) {
+        List<MutableComponent> words = new ArrayList<>();
+        String[] last = {""};
+        text.visit((style, s) -> {
+            boolean key = style.getColor() != null && style.getColor().getValue() == KEY;
+            for (int i = 0, n; i < s.length(); i += n) {
+                n = key ? s.length() : Character.charCount(s.codePointAt(i));
+                if (!key && s.charAt(i) < 0x80) while (i + n < s.length() && s.charAt(i + n) < 0x80 && s.charAt(i + n - 1) != ' ') n++;
+                String w = s.substring(i, i + n);
+                MutableComponent c = Component.literal(w).withStyle(style);
+                if (!words.isEmpty() && (NO_HEAD.indexOf(w.charAt(0)) >= 0 || !last[0].isEmpty() && NO_TAIL.indexOf(last[0].charAt(last[0].length() - 1)) >= 0)) words.getLast().append(c);
+                else words.add(c);
+                last[0] = w;
+            }
+            return java.util.Optional.empty();
+        }, Style.EMPTY);
+        MutableComponent line = Component.empty();
+        int w = 0, total = font.width(text), rows = (total + WIDTH - 1) / WIDTH;
+        // 最後の行に一、二文字だけ残さないよう、行の長さをならす
+        int limit = Math.min(WIDTH, total / rows + 16);
+        for (MutableComponent c : words) {
+            int cw = font.width(c);
+            if (w > 0 && w + cw > limit) {
+                out.add(line);
+                line = Component.empty();
+                w = 0;
+            }
+            line.append(c);
+            w += cw;
+        }
+        out.add(line);
     }
 }

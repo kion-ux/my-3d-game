@@ -114,7 +114,7 @@ final class ItemFx {
         int seed = c.random.nextInt(9999);
         c.draw(22, (d, t, age) -> {
             if (!mid.resolve(d.partial(), p)) return;
-            Vec3 at = p.pos().add(0, 0.03 * k, 0);
+            Vec3 at = p.pos().add(0, fp ? 0.10 : 0.03, fp ? 0.10 : 0);
             FxDraw o = d.anchor(p);
             Vec3 r = o.right(), u = o.up();
             float gone = CoreCurve.smooth((age - 11) / 11F), run = CoreCurve.out(age / 5F);
@@ -173,7 +173,7 @@ final class ItemFx {
 
     /** 一人称: 体に巻く気は目に入らないので、手元から粒を立ち昇らせる */
     private static void atHands(FxContext c, FxRamp ramp) {
-        c.emit("chakra_mote").ramp(ramp).glow(0.5F).bloom(0.5F).at(c.bone("palms")).sphere(0.14F).upward(40).speed(0.006F, 0.022F).life(14, 26).size(0.010F, 0.020F).sizeCurve(Curve.BELL).rate(1.1F, 18);
+        c.emit("chakra_mote").ramp(ramp).glow(0.5F).bloom(0.5F).at(c.bone("palms")).sphere(0.14F).upward(40).speed(0.006F, 0.022F).life(14, 26).size(0.016F, 0.032F).sizeCurve(Curve.BELL).rate(1.4F, 18);
     }
 
     // ------------------------------------------------------------ 薬

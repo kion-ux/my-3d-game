@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 墨染流・墨虎三連の見た目。
  * 題: 「絵の虎が、描き終えた途端に走り出した」。輪郭は引かず、薄墨のにじみと掠れた縞だけで虎を見せる。尾は筆で、走ると空に一筆を引く。
- * 流れ: 跳びながら引く大きな弧(7〜10) → 弧の下に薄墨の体がにじみ出て、頭から尻へ縞が一筆ずつ入る(9〜18) → 弧が破れて墨の粒になり、三頭が続けて躍り出る(18/20/22) → 襲歩 → 沈んで跳ぶ(8) → 抱えて噛む(13) → 棘の立った墨の飛沫
+ * 流れ: 跳びながら引く大きな弧(7〜10) → 弧の下に紙の白の体がにじみ出て、頭から尻へ縞が一筆ずつ入る(9〜18) → 弧が破れて墨の粒になり、三頭が続けて躍り出る(18/20/22) → 襲歩 → 沈んで跳ぶ(8) → 抱えて噛む(13) → 棘の立った墨の飛沫
  * 見せ場: 弧の下で縞が入りきり、白い目が開いた次の瞬間に三頭が弧を破る所
  */
 public final class SumiToraFx {
@@ -111,11 +111,14 @@ public final class SumiToraFx {
         private final BrushTrail tail = SumiInk.trail(true, 8), back = SumiInk.trail(true, 5);
         private final boolean[] down = new boolean[FEET.length];
         private int phase = -1, since, shown;
+        /** 墨が足りないまま描いた虎。縞が半分しか入らない */
+        private final boolean thin;
         private float bank, bankO, pitch, pitchO;
         private Vec3 dir = new Vec3(0, 0, 1), dirO = dir;
 
         Tiger(JutsuZone e) {
             super(e);
+            thin = e.fxParam() % 1 > 0.25F;
             Vec3 v = e.velocity().multiply(1, 0, 1);
             if (v.lengthSqr() > 1.0E-6) dir = dirO = v.normalize();
             // 描き上がるまで縞は無い。途中から見えた虎は、もう描き上がっている
@@ -130,6 +133,7 @@ public final class SumiToraFx {
 
         /** 縞を一筆の半分ずつ。a=背から腹の中ほど b=腹 */
         private void stripe(int k, boolean on) {
+            on &= !thin || k % 2 == 0;
             String n = "shima" + k / 2 + (k % 2 == 0 ? "a_" : "b_");
             for (String p : PARTS) {
                 tora.body.visible(n + p + "_r", on);
@@ -177,7 +181,7 @@ public final class SumiToraFx {
             Vec3 at = e.position();
             if (phase == SumiTora.PAINT) {
                 // 一筆ずつ。頭から尻へ
-                int want = Mth.clamp((int) ((since - 0.5F) * 1.9F), 0, STROKES * 2);
+                int want = Mth.clamp((int) ((since - 1.2F) * 1.9F), 0, STROKES * 2);
                 while (shown < want) stripe(shown++, true);
                 if (since % 2 == 1 && since < 9) SumiInk.drops(c, at.add(dir.scale(1.3 - since * 0.35)).add(0, 1.5, 0), 0.35F, new Vec3(0, -0.4, 0), 70, 0.02F, 0.12F, 0.04F, 0.09F, 3);
                 return;
@@ -204,16 +208,14 @@ public final class SumiToraFx {
 
         @Override
         public void render(FxDraw d, float partial) {
-            float t = Math.max(0, age - 1 + partial), now = since + partial;
+            float t = Math.max(0, age - 1 + partial);
             Vec3 at = e.at(partial), f = dirO.lerp(dir, partial).normalize();
             float gone;
             if (e.ending()) gone = 0.25F + 0.75F * CoreCurve.out(e.fade(partial) * 1.6F);
-            else if (phase == SumiTora.PAINT) gone = 0.98F - 0.70F * CoreCurve.smooth(t / 6.5F);
-            else if (phase == SumiTora.EMERGE) gone = 0.28F * (1 - CoreCurve.smooth(now / 4F));
+            else if (phase == SumiTora.PAINT) gone = 0.98F * (1 - CoreCurve.smooth(t / 4.5F)); // 紙の白が先に滲み、顔の墨が最後に入る
             else gone = 0;
             if (gone >= 1) return;
-            float thin = e.fxParam() % 1 > 0.25F ? 0.22F : 0;
-            tora.draw(d.at(at).face(f).rotX(-Mth.lerp(partial, pitchO, pitch)).rotZ(Mth.lerp(partial, bankO, bank)), SIZE * (e.ending() ? 1 + 0.25F * gone : 1), skin.erode(Math.max(thin, gone)));
+            tora.draw(d.at(at).face(f).rotX(-Mth.lerp(partial, pitchO, pitch)).rotZ(Mth.lerp(partial, bankO, bank)), SIZE * (e.ending() ? 1 + 0.25F * gone : 1), skin.tint(e.ending() ? 0x17151C : 0xFFFFFF).erode(gone)); // 砕ける時は墨に戻る
             // 尾は筆。走った跡に、細い一筆が残る
             Vec3 ho = tora.at("ho"), sh = tora.at("shiri");
             boolean fast = !e.ending() && (phase == SumiTora.RUN || phase == SumiTora.EMERGE || phase == SumiTora.LEAP);

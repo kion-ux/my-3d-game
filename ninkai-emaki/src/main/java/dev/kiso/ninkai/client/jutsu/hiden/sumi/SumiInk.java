@@ -41,7 +41,7 @@ final class SumiInk {
 
     /** 飛び散る墨の粒。長く尾を引いて落ち、地に点を残す */
     static void drops(FxContext c, Vec3 at, float r, Vec3 dir, float spread, float slow, float fast, float min, float max, int n) {
-        c.emit("ink_drip").ramp(KOI).matte().lit(0.35F).at(at).sphere(r).dir(dir, spread).speed(slow, fast).gravity(0.045F).drag(0.95F).life(10, 26).size(min, max).sizeCurve(Curve.SHRINK).rotation(0, 360).streak(0.75F).pickFrame().dieOnHit().burst(n);
+        c.emit("water_droplet").ramp(KOI).matte().lit(0.35F).at(at).sphere(r).dir(dir, spread).speed(slow, fast).gravity(0.045F).drag(0.95F).life(10, 26).size(min, max).sizeCurve(Curve.SHRINK).rotation(0, 360).streak(0.75F).pickFrame().dieOnHit().burst(n);
     }
 
     /** 薄墨の霧。水に落とした墨のように広がって消える */

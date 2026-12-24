@@ -57,7 +57,7 @@ public final class OofudeFx {
         Wield.register(new Wield(HidenStyle.SUMIZOME::is).stance("fude_kamae").run("fude_run").grip(8F).seal("fude_in"));
         NkItemRenderer.register(HidenItems.OOFUDE, "item/oofude", (stack, holder, ctx, m) -> {
             soak(m, OofudeItem.ink(stack));
-            m.visible("himo1", !ctx.firstPerson()); // 房は目の前を塞ぐので、一人称では出さない
+            m.visible("himo1", !NkItemRenderer.eye() && !ctx.firstPerson()); // 房は目の前を塞ぐので、一人称では出さない
             if (holder != null && (ctx.firstPerson() || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) HELD.put(holder, m);
         });
         NkWearables.item(HidenItems.SUMI_NO_KUBIMAKI, EquipmentSlot.HEAD, "wear/sumi_no_kubimaki");
@@ -197,7 +197,7 @@ public final class OofudeFx {
             Vec3 p = tip(e);
             if (p == null) return;
             // 気の墨が四方から穂へ寄り、吸われて消える
-            c.emit("ink_drip").ramp(SumiInk.KOI).matte().lit(0.35F).at(p).sphere(0.75F, 0.8F).inward().speed(0.05F, 0.11F).attract(() -> tip(e) == null ? p : tip(e), 0.05F, 0.10F).drag(0.9F).life(6, 11).size(0.05F, 0.12F).streak(0.9F).rotation(0, 360).pickFrame().burst(4);
+            c.emit("water_droplet").ramp(SumiInk.KOI).matte().lit(0.35F).at(p).sphere(0.75F, 0.8F).inward().speed(0.05F, 0.11F).attract(() -> tip(e) == null ? p : tip(e), 0.05F, 0.10F).drag(0.9F).life(6, 11).size(0.05F, 0.12F).streak(0.9F).rotation(0, 360).pickFrame().burst(4);
             if (i == 3) SumiInk.mist(c, p, 0.12F, Vec3.ZERO, 0.25F, 0.5F, 3, 0.6F);
             if (i == 6) SumiInk.drops(c, p, 0.10F, new Vec3(0, -0.6, 0), 60, 0.02F, 0.10F, 0.04F, 0.08F, 5);
         });

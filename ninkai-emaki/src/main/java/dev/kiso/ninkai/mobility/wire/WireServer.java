@@ -81,7 +81,7 @@ public final class WireServer {
     }
 
     private static boolean able(ServerPlayer p) {
-        return MobilityConfig.wire() && NinjaStatus.of(p).ninjaMode && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !p.isFallFlying() && Mobility.canAct(p);
+        return MobilityConfig.wire() && WireRules.learned(p) && NinjaStatus.of(p).ninjaMode && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !p.isFallFlying() && Mobility.canAct(p);
     }
 
     /** そこに掛けられるか。良ければ代金も払う */

@@ -115,6 +115,18 @@ public final class Midare {
         return m != null && m.engaged;
     }
 
+    /** いま迫っている、受けられない攻めの種類。無ければ NORMAL */
+    public static Beat.Kind warning(Entity e) {
+        Midare m = get(e);
+        return m == null || m.warnUntil <= e.level().getGameTime() ? Beat.Kind.NORMAL : Beat.Kind.by(m.warn);
+    }
+
+    /** 弾きの受付を狭める記録を消す */
+    public void calm() {
+        waste = 0;
+        wasteAt = -100;
+    }
+
     public int series() {
         return series;
     }

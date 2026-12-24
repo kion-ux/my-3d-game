@@ -443,6 +443,42 @@ public final class HumanAnimator {
         }
     }
 
+    private double foeAt = Double.NaN;
+    private float foeStance;
+
+    /** バニラの敵に流れている動きがあるか */
+    boolean acting() {
+        return !actions.isEmpty() || !adds.isEmpty() || foeStance > 0.001F;
+    }
+
+    /**
+     * バニラの人型の敵の姿勢に、サーバーから流された動きと打ち合いの構えを重ねる（{@link Pose#solve} は呼ばない）。
+     *
+     * @param engaged 打ち合いの構えに入っているか
+     * @param mov     歩いている度合い
+     * @return 体が動きに使われている度合い 0..1
+     */
+    float foe(LivingEntity e, Pose p, boolean engaged, float mov) {
+        double now = NkClock.now();
+        float dt = Double.isNaN(foeAt) ? 0F : Mth.clamp((float) (now - foeAt), 0F, 4F);
+        foeAt = now;
+        foeStance = Mth.approach(foeStance, engaged ? 1F : 0F, dt * 0.16F);
+        actions.removeIf(x -> x.dead(now));
+        adds.removeIf(x -> x.dead(now));
+        for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
+        if (idle == null && foeStance > 0F && has("kamae_teki")) idle = new Playing(ClipLibrary.get("player/kamae_teki"), left(e), 1F, now);
+        float st = SignLayer.smooth(foeStance), busy = st * 0.35F;
+        if (idle != null) layer(p, idle, now, st, 1F - mov, 1F, e);
+        if (foeStance <= 0F) idle = null;
+        for (Playing pl : actions) {
+            float w = pl.weight(now);
+            layer(p, pl, now, w, 1F - mov * 0.6F, 1F, e);
+            busy = Math.max(busy, w);
+        }
+        for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
+        return busy;
+    }
+
     /** 忍モードの外のプレイヤー: バニラの姿勢に、控えめな重さだけを足す */
     static void plain(LivingEntity e, Pose p, float partial) {
         float mov = Walk.amount(e, partial), k = BodyConfig.strength();

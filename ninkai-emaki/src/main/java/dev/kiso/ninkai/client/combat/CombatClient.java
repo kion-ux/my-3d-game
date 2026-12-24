@@ -46,6 +46,7 @@ public final class CombatClient {
         modBus.addListener(EventPriority.LOWEST, FMLLoadCompleteEvent.class, e -> e.enqueueWork(CoreFx::fill));
 
         IEventBus bus = NeoForge.EVENT_BUS;
+        dev.kiso.ninkai.client.combat.clash.ClashClient.init(modBus, bus);
         bus.addListener(CombatClient::tick);
         bus.addListener(CombatClient::render);
         bus.addListener(CombatClient::input);

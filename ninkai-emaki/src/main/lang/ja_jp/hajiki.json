@@ -1,0 +1,13 @@
+{
+  "item.ninkai.uchikomi_mokujin": "打ち込み木人",
+  "item.ninkai.uchikomi_mokujin.tip": "置いて使う稽古の相手。忍モードで叩くと打ち返してくる",
+  "entity.ninkai.uchikomi_mokujin": "打ち込み木人",
+  "entity.ninkai.uchikomi_mokujin.yasashii": "やさしい",
+  "entity.ninkai.uchikomi_mokujin.futsuu": "ふつう",
+  "entity.ninkai.uchikomi_mokujin.kibishii": "きびしい",
+  "message.ninkai.mokujin.grade": "稽古の札: %s",
+  "gui.ninkai.hud.kimete": "決め手",
+  "ninkai.configuration.clash": "弾き合い",
+  "ninkai.configuration.vanillaExchange": "バニラの敵とも弾き合う",
+  "ninkai.configuration.foesDeflect": "敵もこちらの攻めを弾く"
+}

@@ -165,6 +165,33 @@ def _(c):
             c.poly([(x + np.cos(t) * 22, y + np.sin(t) * 22), (x + np.cos(t + .8) * 7, y + np.sin(t + .8) * 7), (x + np.cos(t - .8) * 7, y + np.sin(t - .8) * 7)], (.25, .27, .32), .95, .5)
 
 
+@pic('clash')
+def _(c):
+    ground(c, 290, 19)
+    ninja(c, 214, 288, 6.3, 66, lean=8, look=(-14, -6), ra=(96, 10, 44), la=(48, 6, 74), rl=(30, 5, 28), ll=(-30, 5, 8), scarf=1.1, seed=41)
+    ninja(c, 438, 288, 6.3, -66, lean=-15, look=(12, 8), ra=(150, 22, 20), la=(-24, 34, 30), rl=(-24, 5, 10), ll=(26, 5, 30), scarf=0, seed=47)
+    x, y = 326, 146                                                  # 刃と刃のぶつかる所
+    for a, b, w in (((254, 214), (352, 96), 7), ((452, 86), (330, 150), 7)):
+        c.brush([a, ((a[0] + b[0]) / 2 + 3, (a[1] + b[1]) / 2 - 2), b], w + 4, SUMI, .95, int(a[0]), .1, lambda s: 1 - s * .5)
+        c.brush([a, ((a[0] + b[0]) / 2 + 3, (a[1] + b[1]) / 2 - 2), b], w - 2, (0xDD, 0xE2, 0xE6), 1, int(b[0]), .1, lambda s: 1 - s * .4)
+    c.brush(curve((404, 44), (330, 34), (262, 92)), 26, (0xF4, 0xF0, 0xE4), .95, 5, .35, swell)
+    c.brush(curve((404, 40), (330, 28), (256, 90)), 4, SUMI, .55, 6, .6, swell)
+    c.wash(x, y, 46, 40, KIN, .55, 9, .5)
+    r = rng(12)
+    for i in range(26):                                              # 散る火花
+        t = np.radians(360 * i / 26 + 9 * r.random())
+        l0, l1 = 14 + 8 * r.random(), 34 + 62 * r.random() ** 1.6
+        p0, p1 = np.array([np.cos(t), np.sin(t) * .8]) * l0, np.array([np.cos(t), np.sin(t) * .8]) * l1
+        c.brush([(x + p0[0], y + p0[1]), (x + (p0[0] + p1[0]) / 2, y + (p0[1] + p1[1]) / 2 + 2), (x + p1[0], y + p1[1] + l1 * .12)], 5 if i % 3 else 7, SHU if i % 2 else (0xD8, 0x7A, 0x2A), .95, 60 + i, .2, tail)
+    for q in (0, 90, 45, 135):
+        k = 30 if q % 90 == 0 else 16
+        t = np.radians(q + 8)
+        c.brush([(x - np.cos(t) * k, y - np.sin(t) * k), (x, y), (x + np.cos(t) * k, y + np.sin(t) * k)], 9, (0xFF, 0xFA, 0xEC), 1, q, .05, swell)
+    for xs, d in ((120, -1), (536, 1)):                              # 踏ん張る足の土煙
+        for k in range(3):
+            c.brush(spiral(xs + d * k * 22, 280 - k * 5, 17 - k * 3, .9, 90, d, .3, 40), 3, SUMI, .4, 90 + k, .8, swell)
+
+
 @pic('move')
 def _(c):
     for i in range(6):                                              # 右の石垣

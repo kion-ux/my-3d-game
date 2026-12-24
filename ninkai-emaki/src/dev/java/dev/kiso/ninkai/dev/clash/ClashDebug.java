@@ -1,0 +1,123 @@
+package dev.kiso.ninkai.dev.clash;
+
+import dev.kiso.ninkai.combat.Guard;
+import dev.kiso.ninkai.combat.clash.ExchangeBrain;
+import dev.kiso.ninkai.combat.clash.Midare;
+import dev.kiso.ninkai.combat.clash.Mokujin;
+import dev.kiso.ninkai.combat.clash.Pattern;
+import dev.kiso.ninkai.combat.clash.Rank;
+import dev.kiso.ninkai.combat.melee.Melee;
+import dev.kiso.ninkai.combat.melee.MeleeDir;
+import java.util.Comparator;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/** 弾き合いの撮影用の自動操縦。{@code call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|off [先に打つ回数]} */
+public final class ClashDebug {
+    private static boolean deflect, attack, face, ready;
+    private static int raised = -1, rest, blows, limit = 99, clock;
+
+    private ClashDebug() {}
+
+    public static void auto(String[] a) {
+        String m = a.length > 0 ? a[0] : "on";
+        deflect = m.equals("on") || m.equals("deflect");
+        attack = m.equals("on") || m.equals("attack");
+        face = !m.equals("off");
+        limit = a.length > 1 ? Integer.parseInt(a[1]) : 99;
+        blows = 0;
+        rest = 4;
+        if (ready) return;
+        ready = true;
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, e -> tick(e.getServer().getPlayerList().getPlayers()));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> look());
+    }
+
+    /** 木人の手ごわさ 0..2 */
+    public static void grade(String[] a) {
+        run(p -> {
+            for (LivingEntity l : p.serverLevel().getEntitiesOfClass(Mokujin.class, p.getBoundingBox().inflate(16))) {
+                var t = new net.minecraft.nbt.CompoundTag();
+                l.addAdditionalSaveData(t);
+                t.putByte("Grade", Byte.parseByte(a[0]));
+                l.readAdditionalSaveData(t);
+            }
+        });
+    }
+
+    /** いちばん近い相手に、決まった型で打たせる */
+    public static void pattern(String[] a) {
+        run(p -> {
+            LivingEntity foe = foe(p);
+            ExchangeBrain b = foe == null ? null : ExchangeBrain.get(foe);
+            if (b == null) return;
+            for (Pattern q : Rank.JOUNIN.patterns()) if (q.name().equals(a[0])) b.begin(q, 0);
+            for (Pattern q : Rank.GENIN.patterns()) if (q.name().equals(a[0])) b.begin(q, 0);
+        });
+    }
+
+    /** 乱れを足す。 me|foe 量 */
+    public static void midare(String[] a) {
+        run(p -> {
+            LivingEntity who = a[0].equals("me") ? p : foe(p);
+            if (who != null) Midare.add(who, Float.parseFloat(a[1]), a[0].equals("me") ? foe(p) : p);
+        });
+    }
+
+    private static void run(java.util.function.Consumer<ServerPlayer> f) {
+        var s = Minecraft.getInstance().getSingleplayerServer();
+        s.execute(() -> f.accept(s.getPlayerList().getPlayers().get(0)));
+    }
+
+    private static LivingEntity foe(Player p) {
+        return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(9), e -> e != p && e.isAlive()).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+    }
+
+    private static void tick(java.util.List<ServerPlayer> all) {
+        if (all.isEmpty() || !face) return;
+        ServerPlayer p = all.get(0);
+        clock++;
+        LivingEntity foe = foe(p);
+        if (foe == null) return;
+        ExchangeBrain b = ExchangeBrain.get(foe);
+        int hit = b == null ? -1 : b.hitIn();
+        if (raised >= 0 && ++raised > 3 && hit < 0) {
+            Guard.set(p, false);
+            raised = -1;
+            rest = 3;
+        }
+        if (deflect && hit >= 0 && hit <= 2) {
+            // 人の指のように、一打ごとに押し直す
+            if (raised < 0 || raised > 2) {
+                Melee.cancel(p);
+                Guard.set(p, false);
+                Midare.of(p).calm();
+                Guard.set(p, true);
+                raised = 0;
+            }
+            return;
+        }
+        boolean mine = b == null || b.phase() != ExchangeBrain.Phase.ATTACK;
+        if (attack && mine && blows < limit && raised < 0 && --rest <= 0 && !Melee.busy(p)) {
+            Melee.press(p, false, MeleeDir.STAND);
+            blows++;
+            rest = 1;
+        }
+    }
+
+    private static void look() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (!face || p == null) return;
+        LivingEntity foe = foe(p);
+        if (foe == null) return;
+        double dx = foe.getX() - p.getX(), dz = foe.getZ() - p.getZ();
+        p.setYRot(Mth.approachDegrees(p.getYRot(), (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG), 14F));
+    }
+}

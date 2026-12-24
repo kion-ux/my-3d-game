@@ -24,7 +24,7 @@ import org.joml.Vector3f;
  * 1本ごとに角度・太さ・長さ・寿命が違い、縁に近いほど太い。
  */
 public final class WindLines {
-    private static final int MAX = 46;
+    private static final int MAX = 118;
     /** 手の層の視野角（バニラの固定値） */
     private static final double HAND_TAN = Math.tan(Math.toRadians(35));
     private static float worldTan = 0.7F, power;
@@ -59,7 +59,7 @@ public final class WindLines {
         Minecraft mc = Minecraft.getInstance();
         float option = MoveClientConfig.SPEED_LINES.get().floatValue();
         float want = option <= 0F || quiet > 0 || mc.player == null || mc.getCameraEntity() != mc.player || mc.options.getCameraType().isMirrored() ? 0F
-            : Mth.clamp((float) ((FlightCamera.rush() - 14) / 20), 0F, 1F);
+            : Mth.clamp((float) ((FlightCamera.rush() - 14) / 11), 0F, 1F);
         double now = FlightCamera.seconds();
         float dt = (float) Mth.clamp(now - last, 0, 0.1);
         last = now;
@@ -88,21 +88,21 @@ public final class WindLines {
     private static void draw(float w, float h, float t, float option) {
         float ox = (cx * 0.5F + 0.5F) * w, oy = (0.5F - cy * 0.5F) * h, unit = h / 720F;
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        int count = Math.round(12 + power * (MAX - 12));
+        int count = Math.round(26 + power * (MAX - 26));
         for (int i = 0; i < count; i++) {
             float period = 3.2F + 4.2F * hash(i, 7), clock = t / period + hash(i, 3) * 9;
             int turn = (int) clock;
             float u = clock - turn;
             float r0 = hash(i, turn * 5 + 11), r1 = hash(i, turn * 5 + 12), r2 = hash(i, turn * 5 + 13), r3 = hash(i, turn * 5 + 14);
             if (r3 > 0.45F + power * 0.5F) continue; // 休む筋。まばらと密が入れ替わる
-            float ang = (i + r0 * 0.95F) / count * Mth.TWO_PI, dx = Mth.cos(ang), dy = Mth.sin(ang);
+            float ang = (i + r0 * 2.6F) / count * Mth.TWO_PI, dx = Mth.cos(ang), dy = Mth.sin(ang);
             // 縁までの距離
             float ex = dx > 0 ? (w - ox) / dx : dx < 0 ? -ox / dx : 1.0E9F, ey = dy > 0 ? (h - oy) / dy : dy < 0 ? -oy / dy : 1.0E9F, edge = Math.min(ex, ey);
-            float len = (0.10F + 0.34F * r1 * r1 + 0.16F * power * r2) * (0.75F + 0.35F * power);
+            float len = (0.07F + 0.30F * r1 * r1 * r1 + 0.12F * power * r2) * (0.75F + 0.35F * power);
             // 奥から縁へ流れ去る
             float inner = edge * (1F - len * (1.15F - 0.75F * u)), outer = edge * 1.06F;
-            float thick = unit * (1.6F + 10F * r2 * r2 * (0.5F + 0.8F * power)) * (0.55F + 0.45F * Mth.sin(u * Mth.PI));
-            float a = option * Mth.clamp(power * 1.5F + 0.12F, 0F, 1F) * (0.38F + 0.52F * r1) * Mth.sin(Mth.PI * Mth.clamp(u * 0.92F + 0.08F, 0F, 1F));
+            float thick = unit * (1.1F + 8.5F * r2 * r2 * r2 * (0.5F + 0.7F * power)) * (0.55F + 0.45F * Mth.sin(u * Mth.PI));
+            float a = option * Mth.clamp(power * 1.5F + 0.12F, 0F, 1F) * (0.55F + 0.45F * r1) * Mth.sin(Mth.PI * Mth.clamp(u * 0.92F + 0.08F, 0F, 1F));
             blade(b, ox + 1.5F * unit, oy + 1.5F * unit, dx, dy, inner, outer, thick * 1.12F, 0x20, 0x22, 0x28, a * 0.22F);
             blade(b, ox, oy, dx, dy, inner, outer, thick, 0xFB, 0xFA, 0xF4, a);
         }

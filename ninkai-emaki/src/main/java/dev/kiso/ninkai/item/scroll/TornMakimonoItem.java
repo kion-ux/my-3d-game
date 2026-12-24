@@ -15,14 +15,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-/** 破れた巻物。同じ等級を三枚継げば、その等級の巻物が一本よみがえる */
+/** 破れた巻物。同じ等級を何枚か継げば、その等級の巻物が一本よみがえる。上の等級ほど切れ端は多く要る */
 public final class TornMakimonoItem extends Item {
-    public static final int NEEDED = 3;
+    private static final int[] NEEDED = {3, 3, 3, 4, 6, 8};
     /** 継ぎ終わるまで */
     public static final int JOIN = 32;
 
     public TornMakimonoItem(Properties p) {
         super(p);
+    }
+
+    /** 一本に継ぐのに要る枚数 */
+    public static int needed(JutsuRank rank) {
+        return NEEDED[rank.ordinal()];
     }
 
     @Override
@@ -34,8 +39,9 @@ public final class TornMakimonoItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         ItemStack stack = p.getItemInHand(hand);
-        if (stack.getCount() < NEEDED) {
-            if (!level.isClientSide) p.displayClientMessage(Component.translatable("message.ninkai.scroll.torn", NEEDED - stack.getCount()), true);
+        int need = needed(JutsuScrolls.rank(stack));
+        if (stack.getCount() < need) {
+            if (!level.isClientSide) p.displayClientMessage(Component.translatable("message.ninkai.scroll.torn", need - stack.getCount()), true);
             return InteractionResultHolder.fail(stack);
         }
         p.startUsingItem(hand);
@@ -57,10 +63,10 @@ public final class TornMakimonoItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity who) {
-        if (!(level instanceof ServerLevel server) || !(who instanceof Player p) || stack.getCount() < NEEDED) return stack;
         JutsuRank r = JutsuScrolls.rank(stack);
+        if (!(level instanceof ServerLevel server) || !(who instanceof Player p) || stack.getCount() < needed(r)) return stack;
         ItemStack made = JutsuScrolls.random(level.random, null, r, r, 0);
-        stack.consume(NEEDED, p);
+        stack.consume(needed(r), p);
         Fx.on(p, "item/scroll/join").params(r.ordinal()).send();
         NkSounds.play(server, p.position().add(0, 1.2, 0), "item.scroll_join", 1F, 1F);
         if (stack.isEmpty()) return made;

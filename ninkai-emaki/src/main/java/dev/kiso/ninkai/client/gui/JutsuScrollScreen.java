@@ -352,11 +352,12 @@ final class JutsuScrollScreen extends NkScreen {
         boolean live = s == school;
         float cy = y + 5.5F, size = 7.5F;
         String f = Lang.of("gui.ninkai.filter." + (live ? filter : 0));
-        float fw = ink.width(InkFont.MIDASHI, f, size) + 9F, sw = w - fw - 5F;
+        float fw = ink.width(InkFont.MIDASHI, f, size) + 14F, sw = w - fw - 5F;
         KitSprites k = KitSprites.get();
         float hf = live ? zone("filter", x + w - fw, y - 1F, fw, 13F, this::nextFilter) : 0F;
-        ink.draw(k.smudge, x + w - fw, y - 1F, fw, 13F, Kit.alpha(filter != 0 && live ? Kit.SHU : 0xFF8A7A60, (0.28F + 0.3F * hf) * in));
-        ink.textCenter(InkFont.MIDASHI, f, x + w - fw / 2F, cy, size, Kit.alpha(filter != 0 && live ? 0xFFA32A20 : INK_DIM, in));
+        ink.draw(k.smudge, x + w - fw, y - 1F, fw, 13F, Kit.alpha(filter != 0 && live ? Kit.SHU : 0xFF6B5A44, (0.30F + 0.3F * hf) * in));
+        ink.rotated(k.chevron, x + w - 5F, cy + 0.3F, 5F, 3.5F, 180F, Kit.alpha(filter != 0 && live ? Kit.SHU : INK_DIM, in));
+        ink.textCenter(InkFont.MIDASHI, f, x + w - fw / 2F - 3F, cy, size, Kit.alpha(filter != 0 && live ? 0xFFA32A20 : INK_DIM, in));
 
         boolean on = live && query != null;
         float hs = live ? zone("search", x, y - 1F, sw, 13F, () -> {

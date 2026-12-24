@@ -133,6 +133,11 @@ public final class ExchangeBrain {
         return target;
     }
 
+    /** いま振っている一打が当たるまでの tick。振っていなければ -1 */
+    public int hitIn() {
+        return awake() && phase == Phase.ATTACK && swinging ? untilHit : -1;
+    }
+
     /** この数tickの間に {@link #tick} されているか */
     public boolean awake() {
         return self.level().getGameTime() - tickAt < 4;

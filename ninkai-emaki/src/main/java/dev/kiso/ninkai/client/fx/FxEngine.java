@@ -153,6 +153,7 @@ public final class FxEngine {
     static void renderHand(Matrix4f viewProj, boolean handVisible, float partial) {
         if (collected && handVisible) FxPipeline.INSTANCE.drawLayer(HAND, viewProj);
         collected = false;
+        dev.kiso.ninkai.client.fx.stage.StageGl.afterHand(partial);
         FxPipeline.INSTANCE.drawPost(SCREEN, partial);
     }
 

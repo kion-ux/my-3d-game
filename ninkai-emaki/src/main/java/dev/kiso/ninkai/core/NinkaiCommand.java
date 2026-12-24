@@ -18,6 +18,8 @@ import dev.kiso.ninkai.jutsu.CastOptions;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.hiden.Hiden;
+import dev.kiso.ninkai.jutsu.hiden.HidenStyle;
 import dev.kiso.ninkai.ninja.NinjaData;
 import dev.kiso.ninkai.ninja.NinjaLogic;
 import dev.kiso.ninkai.ninja.NinjaStat;
@@ -112,6 +114,7 @@ final class NinkaiCommand {
                     String f = StringArgumentType.getString(c, "faction");
                     return ok(c, "reputation", p.getDisplayName(), f, NinjaLogic.setReputation(p, f, IntegerArgumentType.getInteger(c, "value")));
                 }))))
+            .then(hiden())
             .then(target(Commands.literal("info"), NinkaiCommand::info)));
     }
 
@@ -169,7 +172,7 @@ final class NinkaiCommand {
     /** 術ID / 系統名 / all を術の一覧へ */
     private static List<Jutsu> resolve(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ResourceLocation id = ResourceLocationArgument.getId(c, "what");
-        if (id.getPath().equals("all")) return NkJutsu.REGISTRY.stream().toList();
+        if (id.getPath().equals("all")) return NkJutsu.REGISTRY.stream().filter(j -> !j.school().secret()).toList(); // 秘伝は learn hiden か hiden <流派>
         for (School s : School.values()) {
             if (s.getSerializedName().equals(id.getPath())) return NkJutsu.bySchool(s);
         }
@@ -209,9 +212,21 @@ final class NinkaiCommand {
         }));
     }
 
+    /** 秘伝の流派を、流祖の影に授かったのと同じ手順で授ける */
+    private static LiteralArgumentBuilder<CommandSourceStack> hiden() {
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("hiden");
+        for (HidenStyle s : HidenStyle.values()) {
+            root.then(target(Commands.literal(s.id), (c, p) -> {
+                Hiden.teach(p, s, null);
+                return ok(c, "hiden", p.getDisplayName(), s.displayName());
+            }));
+        }
+        return root;
+    }
+
     private static LiteralArgumentBuilder<CommandSourceStack> affinity() {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("affinity");
-        for (School s : School.values()) {
+        for (School s : School.OPEN) {
             root.then(target(Commands.literal(s.getSerializedName()), (c, p) -> {
                 NinjaLogic.setAffinity(p, s);
                 return ok(c, "affinity", p.getDisplayName(), s.displayName());

@@ -9,6 +9,7 @@ import dev.kiso.ninkai.jutsu.School;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -41,6 +42,9 @@ public final class NkTabs {
             for (Jutsu j : scrolls()) out.accept(JutsuScrolls.of(j));
         }).build());
 
+    /** 秘伝の巻物を見せてよいか。クライアントが、知っている術に合わせて差し替える */
+    public static BooleanSupplier secrets = () -> false;
+
     private NkTabs() {}
 
     public static DeferredHolder<CreativeModeTab, CreativeModeTab> tab(String id, Supplier<ItemStack> icon, List<Supplier<ItemStack>> content) {
@@ -52,6 +56,7 @@ public final class NkTabs {
     private static List<Jutsu> scrolls() {
         List<Jutsu> out = new ArrayList<>();
         for (School s : School.values()) {
+            if (s.secret() && !secrets.getAsBoolean()) continue;
             List<Jutsu> of = new ArrayList<>(NkJutsu.bySchool(s));
             of.sort(Comparator.comparing(Jutsu::rank));
             out.addAll(of);

@@ -33,8 +33,8 @@ def models(names):
         for si, s in enumerate(SCHOOLS):
             k = f'{r}_{s}'
             write(f'{ASSETS}/models/item/makimono/{k}.json', {'parent': 'item/generated', 'textures': {'layer0': f'ninkai:item/makimono/{k}'}})
-            # 番号 = 等級×15+系統+1。client.item.MakimonoLook と揃える
-            over.append({'predicate': {'ninkai:makimono': (ri * 15 + si + 1) / 100}, 'model': f'ninkai:item/makimono/{k}'})
+            # 番号 = 等級×系統の数+系統+1。client.item.MakimonoLook と揃える
+            over.append({'predicate': {'ninkai:makimono': (ri * len(SCHOOLS) + si + 1) / 100}, 'model': f'ninkai:item/makimono/{k}'})
     write(f'{ASSETS}/models/item/jutsu_makimono.json', {'parent': 'item/generated', 'textures': {'layer0': 'ninkai:item/hakushi_makimono'}, 'overrides': over})
 
 
@@ -188,6 +188,7 @@ def loot():
         ('chest_fuuin', ['stronghold_library', 'stronghold_corridor'], 'fuuin', 'd', 'a', .7),
         ('chest_yoton', ['nether_bridge', 'bastion_treasure', 'bastion_other'], 'yoton', 'd', 'a', .35),
         ('chest_ninpo', ['end_city_treasure'], 'ninpo doujutsu', 'c', 's', .5),
+        ('chest_hiden', ['ancient_city', 'end_city_treasure', 'stronghold_library'], 'hiden', 'e', 's', .06),
         ('chest_village', [f'village/village_{v}' for v in ('plains_house', 'desert_house', 'savanna_house', 'snowy_house', 'taiga_house', 'temple', 'toolsmith')], '', 'e', 'd', .22),
         ('chest_common', ['simple_dungeon'], '', 'e', 'c', .5)):
         inject(name, [C + t for t in tables], [pool(ch, scroll(schools, lo, hi, 3, .45), it('yabure_makimono', w=1) | {'functions': [

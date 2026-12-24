@@ -56,6 +56,7 @@ SCHOOL = {
     'saton': (0x5C4A2C, 0xDDB765, 0xFFEFC2), 'fuuin': (0x5E1016, 0xD8433B, 0xFFE3B8),
     'yoton': (0x3A0C06, 0xFF7A1A, 0xFFF08A), 'ninpo': (0x2B2A33, 0xE9E2D0, 0xFFFFFF),
     'doujutsu': (0x4A0F3E, 0xD04A9A, 0xFFC4E6),
+    'hiden': (0x16121A, 0xB3263A, 0xF6E6C4),
 }
 
 # 背景の墨。系統の暗色を青紫へ寄せた 6 段
@@ -75,6 +76,7 @@ BG = {
     'yoton': ramp('#0e0508 #1c080a #300c0c #4a130e #6a2010 #903614'),
     'ninpo': ramp('#0a0a10 #14141c #22212c #353340 #4c4a58 #6a6674'),
     'doujutsu': ramp('#0e0614 #1c0a22 #301034 #4a184a #6a2662 #8e3c7e'),
+    'hiden': ramp('#0b080e #17121a #2a1c26 #47222c #6c2a30 #94423a'),
 }
 # 縁取りの色(背景より暗い同系色)
 EDGE = {k: v[0] * .75 for k, v in BG.items()}

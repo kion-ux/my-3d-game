@@ -154,5 +154,63 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "futon.kazenori.rise": {
+    "subtitle": "subtitles.ninkai.futon.kazenori.rise",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kazenori/rise",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "futon.kazenori.puff": {
+    "subtitle": "subtitles.ninkai.futon.kazenori.puff",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kazenori/puff_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:futon/kazenori/puff_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:futon/kazenori/puff_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "futon.kazenori.loop": {
+    "subtitle": "subtitles.ninkai.futon.kazenori.loop",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kazenori/loop",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "futon.kazenori.land": {
+    "subtitle": "subtitles.ninkai.futon.kazenori.land",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kazenori/land_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/kazenori/land_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.kazenori.fold": {
+    "subtitle": "subtitles.ninkai.futon.kazenori.fold",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kazenori/fold",
+        "attenuation_distance": 28
+      }
+    ]
   }
 }

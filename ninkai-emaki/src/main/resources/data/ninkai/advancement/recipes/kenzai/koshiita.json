@@ -1,0 +1,43 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_0": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "#minecraft:wooden_slabs"
+     }
+    ]
+   }
+  },
+  "has_1": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "#minecraft:planks"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:kenzai/koshiita"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_0",
+   "has_1",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:kenzai/koshiita"
+  ]
+ }
+}

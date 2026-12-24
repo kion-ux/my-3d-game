@@ -5,5 +5,6 @@ public final class TaijutsuFx {
     private TaijutsuFx() {}
 
     public static void init() {
+        RengaFx.register();
     }
 }

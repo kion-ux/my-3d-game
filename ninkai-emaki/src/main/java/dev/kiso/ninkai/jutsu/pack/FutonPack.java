@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.futon.Kamaitachi;
+import dev.kiso.ninkai.jutsu.pack.futon.Kazenori;
 import dev.kiso.ninkai.jutsu.pack.futon.Kuudan;
 import dev.kiso.ninkai.jutsu.pack.futon.Senpuujin;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -21,6 +22,8 @@ public final class FutonPack {
         () -> new Kuudan(Jutsu.props(S, JutsuRank.E, TORI).chakra(7).cooldown(12).pose("cast_palm").ai(0, 16)));
     public static final DeferredHolder<Jutsu, Kamaitachi> KAMAITACHI = NkJutsu.register(S, "kamaitachi",
         () -> new Kamaitachi(Jutsu.props(S, JutsuRank.D, TATSU, TORI).chakra(15).cooldown(36).pose("cast_sweep").ai(3, 18)));
+    public static final DeferredHolder<Jutsu, Kazenori> KAZENORI = NkJutsu.register(S, "kazenori",
+        () -> new Kazenori(Jutsu.props(S, JutsuRank.D, HITSUJI, TORI).chakra(10).cooldown(60).toggle(8).pose("cast_raise").noAi()));
 
     private FutonPack() {}
 

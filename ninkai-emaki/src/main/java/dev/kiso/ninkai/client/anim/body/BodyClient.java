@@ -13,6 +13,7 @@ public final class BodyClient {
 
     public static void init(ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, BodyConfig.SPEC, "ninkai/body-client.toml");
+        BodyFx.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && !mc.isPaused() && mc.level.tickRateManager().runsNormally()) BodyState.tickAll();

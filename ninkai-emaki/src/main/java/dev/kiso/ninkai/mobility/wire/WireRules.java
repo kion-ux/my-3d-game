@@ -1,6 +1,8 @@
 package dev.kiso.ninkai.mobility.wire;
 
 import dev.kiso.ninkai.combat.Boss;
+import dev.kiso.ninkai.mobility.MobilityConfig;
+import dev.kiso.ninkai.ninja.NinjaData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,6 +21,11 @@ public final class WireRules {
 
     public static Vec3 grip(Entity e) {
         return e.position().add(0, GRIP * e.getBbHeight() / 1.8, 0);
+    }
+
+    /** 鉤糸を覚えているか。初めは忍具の鉤縄だけで、忍レベルが上がると身につく */
+    public static boolean learned(Player p) {
+        return p.isCreative() || NinjaData.of(p).level >= MobilityConfig.wireLevel();
     }
 
     /** 糸が届くまでの tick */

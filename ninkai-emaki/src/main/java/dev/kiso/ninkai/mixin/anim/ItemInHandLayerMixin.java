@@ -18,6 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemInHandLayerMixin {
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
     private void ninkai$stow(LivingEntity entity, ItemStack stack, ItemDisplayContext where, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (dev.kiso.ninkai.client.combat.melee.Bosom.hides(entity, stack)) {
+            ci.cancel();
+            return;
+        }
         HumanAnimator a = stack.isEmpty() ? null : HumanAnimator.peek(entity);
         if (a != null && a.stowed(arm == HumanoidArm.RIGHT ? 0 : 1)) ci.cancel();
     }

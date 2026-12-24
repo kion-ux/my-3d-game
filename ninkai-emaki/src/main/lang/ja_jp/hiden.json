@@ -1,0 +1,15 @@
+{
+ "school.ninkai.hiden": "秘伝",
+ "key.ninkai.school_16": "系統: 秘伝（授かった者だけ）",
+ "style.ninkai.sumizome": "墨染流",
+ "style.ninkai.juunikoku": "十二刻流",
+ "style.ninkai.kyouei": "鏡影流",
+ "style.ninkai.hiryuu": "緋龍流",
+ "fail.ninkai.no_weapon": "流派の得物を手にしていない（%s）",
+ "message.ninkai.hiden.taught": "流祖の影から %s を授かった",
+ "commands.ninkai.hiden": "%s に %s を授けました",
+ "gui.ninkai.find.hiden": "流祖に認められた者だけが授かる。",
+ "death.attack.ninkai.hiden": "%1$sは秘伝の技に敗れた",
+ "death.attack.ninkai.hiden.player": "%1$sは%2$sの秘伝に敗れた",
+ "death.attack.ninkai.hiden.jutsu": "%1$sは%2$sの「%3$s」に散った"
+}

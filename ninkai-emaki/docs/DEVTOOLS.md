@@ -50,6 +50,16 @@ quit
 ```
 コツ: 1回の起動で何十枚も撮る（起動枠は全員で取り合う）。試行中は `--size 960x540`、仕上げの確認だけ 1280x720 にすると速い。描画は既定で20fpsに抑えてある（1秒20tickなので足りる。`record` で滑らかに撮る時だけ `--fps 60`）。昼(6000)と夜(18000)の両方を見る。暗い所では `cmd effect give @s night_vision` を使わない（実際の見え方を確かめる）。平地の地面は y=-60。
 
+## 動きを実機なしで見る・調べる
+```bash
+python3 tools/nk/film.py out.mp4 idle_ninja@20 combo_1@9 combo_2@10 combo_3 idle_ninja@30   # 60fps の動画（3tick で溶け合う）
+python3 tools/nk/film.py out.png combo_1@9 combo_2@10 --yaws 30,100                         # 1/12秒おきの一覧（手本の一覧と同じ間隔）
+python3 tools/nk/smooth.py combo_1 'sword_*'            # 引っかかり・足の滑り・止まり・速すぎを挙げる（MOTION.md 2-2）
+python3 tools/nk/smooth.py --chain combo_1@9 combo_2    # つなぎ目も調べる
+```
+書き方は `名前[@流すtick][*速さ][!左右反転]`。`--live tai` を付けると、書き出す前の `clips_tai.py` をそのまま使う。`--sword` で刀、`--slow 4` で 1/4 の速さ。
+登録するクリップは `smooth.py` が「よし」になるまで直す。体の物理の層（骨盤のばね・被弾・足の接地）は実機だけで掛かる。
+
 ## 配布前の点検
 ```bash
 python3 tools/dev/check_assets.py    # 名前・モデル・画像・レシピ・戦利品の抜け（1秒）

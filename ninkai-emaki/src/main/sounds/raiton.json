@@ -355,5 +355,138 @@
         "name": "ninkai:raiton/raisou/halt"
       }
     ]
+  },
+  "raiton.raijuu.palm": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.palm",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/palm",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "raiton.raijuu.call": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.call",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/call",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.raijuu.run": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.run",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/run",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.raijuu.leap": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.leap",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/leap",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.raijuu.bite": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.bite",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/bite",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.raijuu.graze": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.graze",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/graze_1"
+      },
+      {
+        "name": "ninkai:raiton/raijuu/graze_2"
+      }
+    ]
+  },
+  "raiton.raijuu.howl": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.howl",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/howl",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "raiton.raijuu.burst": {
+    "subtitle": "subtitles.ninkai.raiton.raijuu.burst",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raijuu/burst",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "raiton.raigai.don": {
+    "subtitle": "subtitles.ninkai.raiton.raigai.don",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigai/don",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.raigai.loop": {
+    "subtitle": "subtitles.ninkai.raiton.raigai.loop",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigai/loop",
+        "volume": 0.6,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "raiton.raigai.chase": {
+    "subtitle": "subtitles.ninkai.raiton.raigai.chase",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigai/chase_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/raigai/chase_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/raigai/chase_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.raigai.retort": {
+    "subtitle": "subtitles.ninkai.raiton.raigai.retort",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigai/retort_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:raiton/raigai/retort_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "raiton.raigai.off": {
+    "subtitle": "subtitles.ninkai.raiton.raigai.off",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigai/off",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

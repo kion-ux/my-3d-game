@@ -9,6 +9,7 @@ import dev.kiso.ninkai.Ninkai;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.hiden.Hiden;
 import dev.kiso.ninkai.ninja.NinjaData;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -33,6 +34,7 @@ import net.neoforged.fml.loading.FMLPaths;
 public final class JutsuSelection {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    private static final List<School> ALL_SCHOOLS = List.of(School.values());
     private static School school = School.KATON;
     /** 系統ごとに最後に選んだ術。いま使えなくなっていても覚えておき、習得し直したら戻る */
     private static final Map<School, ResourceLocation> CHOSEN = new EnumMap<>(School.class);
@@ -54,7 +56,13 @@ public final class JutsuSelection {
 
     public static School school() {
         load();
-        return school;
+        return school.secret() && !schools().contains(school) ? School.KATON : school;
+    }
+
+    /** 並べて見せる系統。秘伝は、秘伝の術を一つでも知るまで入らない（いつも末尾） */
+    public static List<School> schools() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p != null && Hiden.knows(NinjaData.of(p)) ? ALL_SCHOOLS : School.OPEN;
     }
 
     /** 系統キーで順送りになる術（習得済みで、利用者が隠していないもの）。利用者の並び順 */
@@ -126,6 +134,7 @@ public final class JutsuSelection {
     public static void press(School s) {
         List<Jutsu> ring = ring(s);
         if (ring.isEmpty()) {
+            if (s.secret() && !schools().contains(s)) return;
             school = s;
             changed();
             return;

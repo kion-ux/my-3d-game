@@ -97,5 +97,11 @@
   "ninkai.configuration.move_server.substitute": "変わり身",
   "ninkai.configuration.move_server.window": "受付時間",
   "ninkai.configuration.move_server.chakra": "チャクラ消費",
-  "ninkai.configuration.move_server.refund": "帳消しの割合"
+  "ninkai.configuration.move_server.refund": "帳消しの割合",
+  "ninkai.configuration.move_client.cuts": "奥義のカット割り",
+  "ninkai.configuration.move_client.cuts.tooltip": "三人称で奥義を放った時の、映画のような構図の切り替え。X かスニークでいつでも抜けられます。",
+  "ninkai.configuration.move_client.cuts.all": "すべて",
+  "ninkai.configuration.move_client.cuts.s_only": "S級だけ",
+  "ninkai.configuration.move_client.cuts.off": "切",
+  "hud.ninkai.cut.skip": "%s / %s で飛ばす"
 }

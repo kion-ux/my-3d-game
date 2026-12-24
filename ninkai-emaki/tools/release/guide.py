@@ -16,7 +16,7 @@ ASSETS = RES / 'assets/ninkai'
 DATA = RES / 'data/ninkai'
 
 SCHOOLS = [('katon', '火遁', '1', '#d9471f'), ('futon', '風遁', '2', '#2f9c86'), ('raiton', '雷遁', '3', '#6d63d8'), ('doton', '土遁', '4', '#a8762c'),
-           ('suiton', '水遁', '5', '#2a7fc4'), ('kuchiyose', '口寄せ', 'C', '#9a7b52'), ('mokuton', '木遁', 'B', '#4d8a35'), ('taijutsu', '体術', 'N', '#c8553d'),
+           ('suiton', '水遁', '5', '#2a7fc4'), ('kuchiyose', '口寄せ', 'P', '#9a7b52'), ('mokuton', '木遁', 'B', '#4d8a35'), ('taijutsu', '体術', 'N', '#c8553d'),
            ('eiton', '影遁', 'J', '#5b4a86'), ('hyoton', '氷遁', 'K', '#4aa3c7'), ('saton', '砂遁', 'L', '#b8904a'), ('fuuin', '封印・医療', 'Y', '#a8324a'),
            ('yoton', '熔遁', 'U', '#cf5a1b'), ('ninpo', '忍法', 'I', '#5c6470'), ('doujutsu', '瞳術', 'O', '#b04a8f')]
 SIGNS = dict(NE='子', USHI='丑', TORA='寅', U='卯', TATSU='辰', MI='巳', UMA='午', HITSUJI='未', SARU='申', TORI='酉', INU='戌', I='亥', GASSHO='合掌')
@@ -40,7 +40,7 @@ MATERIALS = ['satetsu', 'tamahagane', 'kikou', 'washi', 'sumi', 'shuniku', 'kinz
 KEYS = [('R', '忍モードの入・切。切っている間は、いつものマイクラの操作のまま'),
         ('右クリック', '選んだ術を使う。印は自動で結ばれる。溜める術・続く術は押し続ける'),
         ('左クリック', '体術と武器の連撃。術のあとの「追撃」もこれ'),
-        ('1〜5、C B N J K L Y U I O', '系統を選ぶ。同じキーをもう一度で、その系統の次の術'),
+        ('1〜5、P B N J K L Y U I O', '系統を選ぶ。同じキーをもう一度で、その系統の次の術'),
         ('Tab', '忍術絵巻（覚えた術、印、説明を見て選ぶ）'),
         ('H', '忍の書（自分の状態と手引き）'),
         ('G を押しながら', '自分で印を結ぶ。上の段 Q W E R＝子丑寅卯、中の段 A S D F＝辰巳午未、下の段 Z X C V＝申酉戌亥、Space＝合掌。離すと術が出る。威力1.25倍・消費0.8倍'),
@@ -182,12 +182,23 @@ def signs(j):
     return ''.join(SIGNS[s] if s != 'GASSHO' else '合掌' for s in j['signs']) if len(j['signs']) < 2 or 'GASSHO' not in j['signs'] else '・'.join(SIGNS[s] for s in j['signs'])
 
 
+def news(extra, info):
+    """この版で変わったこと。見出しと箇条書きの組。版の番号が合わない時は出さない"""
+    n = extra.get('news') or {}
+    if n.get('ver') != info['ver']:
+        return []
+    parts = [('### 直したところ', n.get('fixed')), ('### 足したもの', n.get('added')), ('### 変わったところ', n.get('changed'))]
+    return [('## この版で変わったこと', [])] + [p for p in parts if p[1]]
+
+
 # ------------------------------------------------------------ README.md
 def markdown(b, by, info, extra, fill):
     L = ['# 忍界絵巻 -NINKAI EMAKI-  ベータ版 ' + info['ver'], '', extra['lead'], '',
          f"- 対応: Minecraft Java Edition **1.21.1** ／ **NeoForge 21.1.x**（21.1.268 で確認）", f"- 制作: きそ", '']
     if info['url']:
         L += [f"**ダウンロード**: [ninkai-emaki-1.21.1-{info['ver']}.jar]({info['url']})", '']
+    for t, x in news(extra, info):
+        L += [t, ''] + ['- ' + fill(i) for i in x] + ['']
     L += ['## この版に入っているもの', ''] + ['- ' + fill(x) for x in extra['have']] + ['', '### まだ入っていないもの', ''] + ['- ' + fill(x) for x in extra['notyet']] + ['']
     L += ['## 導入', ''] + [f'{i}. {fill(x)}' for i, x in enumerate(extra['install'], 1)] + [''] + ['- ' + fill(x) for x in extra['install_notes']] + ['']
     L += ['## 最初の10分', ''] + [f'{i}. {fill(x)}' for i, x in enumerate(extra['first'], 1)] + ['']
@@ -273,7 +284,10 @@ def page(b, by, info, extra, fill, out, shots):
     get = f'<a class="get" href="{esc(info["url"])}">ベータ版をダウンロード<small>jar・約{extra["size"]}</small></a>' if info['url'] else ''
     w(f'<header>{hero}<div class="in"><h1><img src="logo.png" width="960" height="300" alt="忍界絵巻"></h1><p>{esc(extra["lead"])}</p>{get}</div></header>')
     w(f'<p class="facts"><span><b>1.21.1</b>Minecraft Java版</span><span><b>21.1.x</b>NeoForge</span><span><b>{info["n"]}</b>使える忍術</span><span><b>{len(TOOLS)}</b>忍具</span><span><b>{info["blocks"]}</b>和の建材</span></p>')
-    w('<nav class="scroll"><a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a><a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">忍具と薬</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a><a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">忍具と薬</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    nw = news(extra, info)
+    if nw:
+        w('<section id="new">' + ''.join((f'<h2>{esc(t[3:])}</h2>' if t.startswith('## ') else f'<h3>{esc(t[4:])}</h3>') + ('<ul>' + ''.join(f'<li>{esc(fill(i))}</li>' for i in x) + '</ul>' if x else '') for t, x in nw) + '</section>')
     w('<section id="what"><h2>この版でできること</h2><ul class="have">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['have']) + '</ul><h3>まだ入っていないもの</h3><ul class="notyet">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['notyet']) + '</ul></section>')
     w('<section id="in"><h2>入れ方</h2><ol class="steps">' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install']) + '</ol><ul>' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install_notes']) + '</ul></section>')
     w('<section id="first"><h2>最初の10分</h2><ol class="steps">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['first']) + '</ol><div class="shots">' + fig('kannou') + fig('signs') + '</div></section>')

@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.anim.rig;
 
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -24,9 +25,13 @@ public final class Pose {
     public final float[] ikAim = new float[2];
     /** 上腕と前腕の伸び（1=そのまま） */
     public final float[] upper = {1F, 1F}, lower = {1F, 1F};
+    /** 腿とすねの伸び（1=そのまま） */
+    public final float[] thigh = {1F, 1F}, shin = {1F, 1F};
     /** 視線。頭の向きは「骨の回転 × 視線」 */
     public final Quaternionf look = new Quaternionf();
     public boolean slim;
+    /** 足首で曲がらない（すねと足がひと続きの模型） */
+    public boolean stiffFeet;
 
     private static final Quaternionf IDENTITY = new Quaternionf();
     private final ArmIk ik = new ArmIk();
@@ -51,7 +56,7 @@ public final class Pose {
         }
         for (int h = 0; h < 2; h++) {
             ikWeight[h] = ikAim[h] = 0F;
-            upper[h] = lower[h] = 1F;
+            upper[h] = lower[h] = thigh[h] = shin[h] = 1F;
         }
         look.identity();
     }
@@ -71,9 +76,12 @@ public final class Pose {
             ikAim[h] = o.ikAim[h];
             upper[h] = o.upper[h];
             lower[h] = o.lower[h];
+            thigh[h] = o.thigh[h];
+            shin[h] = o.shin[h];
         }
         look.set(o.look);
         slim = o.slim;
+        stiffFeet = o.stiffFeet;
     }
 
     /** モデル空間の値(wrot,wpos)から局所値を逆算する。バニラの姿勢を土台として取り込む時に使う */
@@ -113,6 +121,69 @@ public final class Pose {
         for (int i = 0; i < Rig.COUNT; i++) fk(i);
         for (int h = 0; h < 2; h++) if (ikWeight[h] > 0.001F) arm(h);
         wrot[Rig.HEAD].mul(look);
+    }
+
+    /** 腰と脚だけを合成する（クリップの足の位置を知るため） */
+    public void solveLegs() {
+        fk(Rig.ROOT);
+        fk(Rig.HIPS);
+        for (int i = Rig.LEG_R; i < Rig.COUNT; i++) fk(i);
+    }
+
+    private final Vector3f n = new Vector3f(), f = new Vector3f(), t = new Vector3f();
+    private final Matrix3f m = new Matrix3f();
+
+    /**
+     * 脚を2本骨IKで解く。{@link #solve} の後に呼ぶ。膝の向きは今の腿の向きから取る。
+     *
+     * @param ankle 足首の目標（モデル空間）
+     * @param foot  足の向き（モデル空間）。すねから limit 度より離れない
+     */
+    public void leg(int h, Vector3f ankle, Quaternionf foot, float limit) {
+        int a = h == 0 ? Rig.LEG_R : Rig.LEG_L, s = a + 1, k = Rig.FOOT_R + h;
+        if (stiffFeet) foot.transform(t.set(0F, -Rig.SOLE, 0F)).add(ankle, ankle); // 足首の無い模型: 足の裏までを1本のすねとして解く
+        float shinLen = stiffFeet ? Rig.SHIN + Rig.SOLE : Rig.SHIN;
+        ankle.sub(wpos[a], n);
+        float d = n.length(), reach = (Rig.THIGH + shinLen) * 0.9995F;
+        if (d < 1.0e-3F) return;
+        n.div(d);
+        float stretch = Mth.clamp(d / reach, 1F, 1.1F), up = Rig.THIGH * stretch, lo = shinLen * stretch;
+        d = Mth.clamp(d, 2.4F, up + lo - 1.0e-3F);
+        // 膝の向き: 腿の前。真上へ蹴り上げた時など、脚と重なる時は足の甲の側から取る
+        wrot[a].transform(f.set(0F, 0F, -1F));
+        if (Math.abs(f.dot(n)) > 0.98F) wrot[a].transform(f.set(0F, 1F, 0F));
+        f.fma(-f.dot(n), n).normalize();
+        float cos = Mth.clamp((up * up + d * d - lo * lo) / (2F * up * d), -1F, 1F), sin = Mth.sqrt(1F - cos * cos);
+        // 腿: 下向き = n*cos + f*sin
+        basis(n, f, cos, sin, wrot[a]);
+        wrot[a].transform(wpos[s].set(0F, -up, 0F)).add(wpos[a]);
+        ankle.sub(wpos[s], t).normalize();
+        float c2 = Mth.clamp(t.dot(n), -1F, 1F), s2 = t.dot(f);
+        float len = Mth.sqrt(c2 * c2 + s2 * s2);
+        basis(n, f, c2 / len, s2 / len, wrot[s]);
+        wrot[s].transform(wpos[k].set(0F, -lo, 0F)).add(wpos[s]);
+        // 足首
+        wrot[s].conjugate(q).mul(foot, rot[k]);
+        clamp(rot[k], stiffFeet ? 0F : limit);
+        wrot[s].mul(rot[k], wrot[k]);
+        wrot[Rig.HIPS].conjugate(q).mul(wrot[a], rot[a]);
+        wrot[a].conjugate(q).mul(wrot[s], rot[s]);
+        thigh[h] = shin[h] = stretch;
+    }
+
+    /** 下向きが n*cos+f*sin、前向きがその垂直になる回転 */
+    private void basis(Vector3f n, Vector3f f, float cos, float sin, Quaternionf out) {
+        float yx = -(n.x * cos + f.x * sin), yy = -(n.y * cos + f.y * sin), yz = -(n.z * cos + f.z * sin);
+        float zx = -(f.x * cos - n.x * sin), zy = -(f.y * cos - n.y * sin), zz = -(f.z * cos - n.z * sin);
+        m.set(yy * zz - yz * zy, yz * zx - yx * zz, yx * zy - yy * zx, yx, yy, yz, zx, zy, zz);
+        out.setFromNormalized(m);
+    }
+
+    /** 回転の大きさを limit 度までに抑える */
+    public static void clamp(Quaternionf r, float limit) {
+        if (r.w < 0F) r.set(-r.x, -r.y, -r.z, -r.w);
+        float half = (float) Math.acos(Math.min(1F, r.w)), max = limit * Mth.DEG_TO_RAD * 0.5F;
+        if (half > max) r.slerp(IDENTITY, 1F - max / half);
     }
 
     /** 骨の局所(原点=支点) → モデル空間 */

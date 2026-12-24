@@ -7,12 +7,14 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.katon.EnjaBaku;
+import dev.kiso.ninkai.jutsu.pack.katon.EnryuHoukou;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
+import dev.kiso.ninkai.jutsu.pack.katon.Suzaku;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 火遁の10術を登録する。 */
@@ -35,6 +37,11 @@ public final class KatonPack {
         () -> new ShakunetsuIbuki(Jutsu.props(S, JutsuRank.C, MI, TATSU, TORA).chakra(12).cooldown(100).channel(80, 18).pose("cast_breath_big").ai(0, 9)));
     public static final DeferredHolder<Jutsu, EnjaBaku> ENJA_BAKU = NkJutsu.register(S, "enja_baku",
         () -> new EnjaBaku(Jutsu.props(S, JutsuRank.C, USHI, TORI, TORA).chakra(26).cooldown(140).pose("cast_ground_one").ai(4, 18)));
+
+    public static final DeferredHolder<Jutsu, EnryuHoukou> ENRYU_HOUKOU = NkJutsu.register(S, "enryu_houkou",
+        () -> new EnryuHoukou(Jutsu.props(S, JutsuRank.A, TORI, U, UMA, U, TORA).chakra(40).cooldown(300).channel(60, 25).pose("cast_breath_big").ai(8, 28)));
+    public static final DeferredHolder<Jutsu, Suzaku> SUZAKU = NkJutsu.register(S, "suzaku",
+        () -> new Suzaku(Jutsu.props(S, JutsuRank.A, USHI, TORI, UMA, HITSUJI, TORA).chakra(55).cooldown(400).pose("cast_sky").ai(6, 26)));
 
     private KatonPack() {}
 

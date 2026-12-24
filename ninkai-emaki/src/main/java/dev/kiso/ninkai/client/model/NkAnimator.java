@@ -130,6 +130,13 @@ public final class NkAnimator {
         return false;
     }
 
+    /** 動作（攻撃・術・受け）が体を決めている強さ 0..1 */
+    float actionWeight() {
+        float w = 0F;
+        for (Playing p : actions) if (p.over == null && p.clip.mask != Clip.Mask.ARMS) w = Math.max(w, Mth.clamp(p.weight, 0F, 1F));
+        return w;
+    }
+
     /** 全身・脚まで支配する動作の強さ 0..1（手続き歩行が引っ込む目安） */
     float fullBody() {
         float w = 0F;
@@ -269,7 +276,10 @@ public final class NkAnimator {
         if (humanoid != null) humanoid.applyClips(model, actions);
         look(m, dt);
         for (NkProcedural p : procedurals) p.apply(model, model.motion, time, dt);
-        if (humanoid != null) humanoid.applyHands(model);
+        if (humanoid != null) {
+            humanoid.applyHands(model);
+            humanoid.body(model, this);
+        }
     }
 
     private void bindPose(NkModel m) {

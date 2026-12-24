@@ -142,6 +142,9 @@ public final class JutsuSerpent extends MovingJutsu {
 
     // ------------------------------------------------------------ サーバー
 
+    /** onTick から呼ぶ: このtickの進み（向きと速さ）を直接決める。行き先（経由点・追尾・steer）を持たない蛇で、緩急のある道を描かせる時に */
+    public void drive(Vec3 perTick) { this.cruise = perTick; }
+
     @Nullable public LivingEntity prey() { return prey; }
     public void setPrey(@Nullable LivingEntity t) { this.prey = t; }
     /** 予定の経由点をすべて通り終えたか */

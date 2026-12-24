@@ -97,5 +97,11 @@
   "ninkai.configuration.move_server.substitute": "Substitution",
   "ninkai.configuration.move_server.window": "Input window",
   "ninkai.configuration.move_server.chakra": "Chakra cost",
-  "ninkai.configuration.move_server.refund": "Damage refund"
+  "ninkai.configuration.move_server.refund": "Damage refund",
+  "ninkai.configuration.move_client.cuts": "Ougi camera cuts",
+  "ninkai.configuration.move_client.cuts.tooltip": "Film-like camera cuts when you unleash a great technique in third person. Press X or sneak to skip at any time.",
+  "ninkai.configuration.move_client.cuts.all": "All",
+  "ninkai.configuration.move_client.cuts.s_only": "S-rank only",
+  "ninkai.configuration.move_client.cuts.off": "Off",
+  "hud.ninkai.cut.skip": "%s / %s to skip"
 }

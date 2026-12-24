@@ -44,7 +44,8 @@ final class OugiFan {
         return k(t, Mth.sin(a), rise, Mth.cos(a), Mth.cos(a), 0.12F, -Mth.sin(a));
     }
 
-    private static final Key REST = k(0, 0.42F, 0.90F, -0.26F, 0.06F, 0.06F, 1);
+    /** 担いだ形。朱の表は後ろへ見せ、夜空の裏を敵へ向ける */
+    private static final Key REST = k(0, 0.42F, 0.90F, -0.26F, -0.16F, -0.10F, -1);
 
     private static Key rest(float t) { return new Key(t, REST.q); }
 

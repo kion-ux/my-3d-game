@@ -63,3 +63,50 @@ Terrain.by(ctx).ignite(at, 5, 0.25F);
 ```
 
 味方を助ける術は `ctx.allies(at, r)` と `Allies.canHelp`。敵味方の区別は自分で書かない。
+
+---
+
+## 得物の型 `MeleeStyle`（通常攻撃）
+
+左クリックの連撃は、手に持った物の**型**が決める。型は `combat.melee.MeleeStyle` を組み立てて `MeleeStyles.register` で登録する。どのパッケージからでも足せる（登録は両サイドで通る初期化で。クライアント専用クラスに書かない）。
+組み込みの型: `MeleeStyles.GOU`（素手）`SWORD`（`#ninkai:combat/sword`）`KUNAI`（`…/kunai`）`HEAVY`（`…/heavy`）。タグにアイテムを足すだけなら登録は要らない。
+
+```java
+public static final MeleeStyle FUDE = MeleeStyles.register(MeleeStyle.of("sumizome/fude")
+    .item(MyItems.OOFUDE)                              // または .tag(TAG) / .when(stack -> …)。priority(既定10)が大きいほど先
+    .timing(MeleeStyle.Timing.HEAVY)                   // 入力→当たり / 当たりの間隔 / 締めまで / 残心（MOTION.md 2-1）
+    .ground(                                           // その場の連撃。最後は finish
+        MeleeMove.strike("fude_1", Hit.Style.SLASH).power(1.4).reach(3.9).arc(90).step(0.3).track(6).crowd(0.9),
+        MeleeMove.strike("fude_2", Hit.Style.SLASH).power(1.4).reach(3.9).arc(90),
+        MeleeMove.finish("fude_3", Hit.Style.HEAVY).power(2.8).reach(4.2).arc(100).knockback(1.4).quake(3))
+    .ground(MeleeDir.FORWARD, …).ground(MeleeDir.BACK, …)   // 任意。前/後ろへ動きながらの枝。何手目かは枝を移っても続く
+    .air(MeleeMove.air("fude_air_1", …), …).slam(MeleeMove.slam("fude_air_3"))   // 空中の連撃と叩き落とし
+    .launcher(MeleeMove.launcher("kick_launch"))       // しゃがみ攻撃
+    .sprint(MeleeMove.sprint("fude_dash", …).step(1.2).track(8))
+    .charged(MeleeMove.charged("fude_tame", …))        // 任意。長押しで溜める。溜めの間は "fude_tame_hold"（loop）を繰り返す
+    .edge("item_r:6,34")                               // 軌跡を描く骨と、骨の先の範囲(px)
+    .color(0x26242C)
+    .flourish("fude_draw", "fude_rest")                // 任意。手に取った時 / 戦い終えた時の見得
+    .hooks(new MeleeHooks() {                          // 必要な物だけ書く
+        public void prepare(MeleeSwing s, LivingEntity target, Hit hit) { hit.effect(NkEffects.BLEED, 60); }
+        public void afterStrike(MeleeSwing s, List<LivingEntity> struck) { if (s.move.isFinisher()) s.fx("sumizome/fude/splash").send(); }
+    }).build());
+```
+
+- 呼ばれる順: `onStart`（動き出し）→ `onStrike`（当たる瞬間。空振りでも）→ 相手ごとに `prepare` → `onHit` → `afterStrike` → `onEnd`（次の手へ移った・解けた・打ち切り `cut`）。`MeleeSwing` に、相手 `focus`・向き `aim`・何手目 `step`・溜め `charge`・自由な控え `data` が入っている。
+- **クリップの約束**: `nk_anims/player/<名前>.json` に `hit` イベントを書く。サーバーがそれを読み、間の表の時刻に当たるよう再生の速さ（0.6〜2.0倍）を決める。連撃の途中の手は「間隔 − 4」tick 目、最初の手は `first` tick 目に当たる。`hit` を「間隔 − 4」に置いて作れば、流れの中では等倍になる。
+- **中立に戻さない**: 当たりの 2tick 後（止めを除く）に次の手が始まり、`fade=(3, 4)` で溶け合う。クリップの 0 tick の姿勢は構えではなく、もう溜めに入った姿勢にする。
+- 当たりの止めは自動（並 2・重い 3・締め 4 tick）。その間、全身の動きも止まる。
+- 地に足を据えた手の間は、本人の歩みが 3 割になる。残心は 6 tick 過ぎれば、歩き・術・次の一撃で抜けられる。
+- `Melee.press(who, sneak[, dir])` は NPC からも呼べる（枝は気まぐれに選ぶ）。`Melee.swing(who)` でいまの1手、`Melee.cancel(who)` で打ち切り。
+
+### 軌跡の絵 `client.combat.melee.MeleeTrails`（クライアント）
+
+登録の無い型は共通の軌跡になる。型ごとに替えるには:
+```java
+MeleeTrails.register("sumizome/fude", cut -> {
+    MeleeTrails.common().play(cut);                    // 共通の軌跡に重ねるなら
+    cut.draw(12, (d, age) -> { … });                   // 当たりの 12tick 後まで毎フレーム。age は動き出しからの tick、当たりは cut.hit。止めの間は進まない
+});
+```
+`cut.fx` は普通の `FxContext`（`emit` `light` `decal` など）。`cut.move` `cut.step` `cut.color` `cut.chi`（気を纏うか）`cut.charge` `cut.own()`（自分の一人称か）で描き分ける。

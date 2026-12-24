@@ -12,6 +12,8 @@ import dev.kiso.ninkai.jutsu.pack.suiton.Suiroushu;
 import dev.kiso.ninkai.jutsu.pack.suiton.Kirigakushi;
 import dev.kiso.ninkai.jutsu.pack.suiton.Mizukagami;
 import dev.kiso.ninkai.jutsu.pack.suiton.Naminori;
+import dev.kiso.ninkai.jutsu.pack.suiton.SuiryuuShouten;
+import dev.kiso.ninkai.jutsu.pack.suiton.Uzushio;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 水遁の10術を登録する。 */
@@ -31,6 +33,11 @@ public final class SuitonPack {
 
     public static final DeferredHolder<Jutsu, Mizukagami> MIZUKAGAMI = NkJutsu.register(S, "mizukagami",
         () -> new Mizukagami(Jutsu.props(S, JutsuRank.C, MI, HITSUJI, TATSU).chakra(26).cooldown(160).pose("cast_double_palm").ai(2, 14)));
+
+    public static final DeferredHolder<Jutsu, Uzushio> UZUSHIO = NkJutsu.register(S, "uzushio",
+        () -> new Uzushio(Jutsu.props(S, JutsuRank.B, USHI, TORA, NE, TATSU).chakra(40).cooldown(220).pose("cast_ground").ai(4, 20)));
+    public static final DeferredHolder<Jutsu, SuiryuuShouten> SUIRYUU_SHOUTEN = NkJutsu.register(S, "suiryuu_shouten",
+        () -> new SuiryuuShouten(Jutsu.props(S, JutsuRank.A, NE, HITSUJI, SARU, INU, TATSU).chakra(54).cooldown(340).pose("cast_raise").ai(6, 28)));
 
     private SuitonPack() {}
 

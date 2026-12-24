@@ -33,6 +33,7 @@ public final class CombatState {
             buf.writeVarInt(s.effects);
             buf.writeByte(s.chill);
             buf.writeBoolean(s.guarding);
+            buf.writeByte(s.chi);
         }
 
         @Override
@@ -41,6 +42,7 @@ public final class CombatState {
             s.effects = buf.readVarInt();
             s.chill = buf.readByte();
             s.guarding = buf.readBoolean();
+            s.chi = buf.readByte();
             return s;
         }
     };
@@ -54,6 +56,8 @@ public final class CombatState {
     int chill;
     /** 受けの構え中（この間 "guard" アニメ） */
     boolean guarding;
+    /** 拳に灯る気。0=なし 1=無系統 2+=School の番号+2 */
+    byte chi;
 
     // ---- 両サイド（クライアントは演出用パケットで受け取る）
     /** この時刻まで動きが止まる（ヒットストップ） */
@@ -76,7 +80,10 @@ public final class CombatState {
     public final long[] ccLast = new long[3];
     public final long[] ccSince = new long[3];
     int guardSince, guardReleased = -100;
-    float guardStamina = 60F;
+    /** 弾きの受付の長さ（{@link #guardSince} から） */
+    int guardWindow;
+    /** 動作が終わりしだい構える */
+    boolean guardWish;
     long lastHitFx;
     /** 何の術で拘束されているか（木遁の蔓は火で燃え落ちる） */
     @Nullable dev.kiso.ninkai.jutsu.School boundBy;
@@ -110,6 +117,20 @@ public final class CombatState {
     public static boolean guarding(Entity e) {
         CombatState s = get(e);
         return s != null && s.guarding;
+    }
+
+    /** 拳に灯る気（両サイド）。0=なし 1=無系統 2+=School の番号+2 */
+    public static int chi(Entity e) {
+        CombatState s = get(e);
+        return s == null ? 0 : s.chi;
+    }
+
+    /** 拳の気を灯す・消す。NPCにも使える */
+    public static void setChi(Entity e, int chi) {
+        CombatState s = chi == 0 ? get(e) : of(e);
+        if (s == null || s.chi == chi) return;
+        s.chi = (byte) chi;
+        sync(e);
     }
 
     public int effectBits() {

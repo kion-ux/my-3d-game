@@ -4,6 +4,7 @@ import dev.kiso.ninkai.combat.effect.EffectEvents;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.entity.JutsuEntities;
 import dev.kiso.ninkai.combat.melee.Melee;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.combat.terrain.TempBlocks;
 import dev.kiso.ninkai.combat.terrain.Terrain;
 import dev.kiso.ninkai.combat.terrain.TerrainEvents;
@@ -33,9 +34,11 @@ public final class CombatInit {
         NkEffects.EFFECTS.register(modBus);
         JutsuEntities.TYPES.register(modBus);
         Terrain.register(modBus);
+        MeleeStyles.init();
         modBus.addListener(RegisterPayloadHandlersEvent.class, CombatNet::register);
 
         IEventBus bus = NeoForge.EVENT_BUS;
+        dev.kiso.ninkai.combat.clash.ClashInit.init(modBus, bus);
         EffectEvents.register(bus);
         TerrainEvents.register(bus);
         bus.addListener(LevelTickEvent.Post.class, e -> {
@@ -63,7 +66,8 @@ public final class CombatInit {
             e.setCanceled(true);
             return;
         }
-        if (g == Guard.Result.BLOCKED) e.setAmount(e.getAmount() * 0.2F);
+        if (g == Guard.Result.BROKEN) e.setAmount(e.getAmount() * 0.5F);
+        if (g == Guard.Result.BLOCKED) e.setAmount(e.getAmount() * Guard.THROUGH);
         float left = Defense.apply(who, e.getSource(), e.getAmount());
         if (left < 0) e.setCanceled(true);
         else if (left != e.getAmount()) e.setAmount(left);
@@ -73,7 +77,12 @@ public final class CombatInit {
     private static void projectileImpact(ProjectileImpactEvent e) {
         Projectile p = e.getProjectile();
         if (p.level().isClientSide || !(e.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity who)) return;
-        if (!Guard.parrying(who) || p.getOwner() == who) return;
+        if (p.getOwner() == who) return;
+        if (dev.kiso.ninkai.combat.clash.Defend.swats(who, p)) {
+            e.setCanceled(true);
+            return;
+        }
+        if (!Guard.parrying(who)) return;
         if (Guard.intercept(who, who.damageSources().thrown(p, p.getOwner()), 0) == Guard.Result.PARRIED) e.setCanceled(true);
     }
 

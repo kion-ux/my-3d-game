@@ -107,7 +107,7 @@ public final class AffinityChoice {
         e.getDispatcher().register(Commands.literal(COMMAND).then(Commands.argument("school", StringArgumentType.word()).executes(c -> {
             ServerPlayer p = c.getSource().getPlayerOrException();
             String id = StringArgumentType.getString(c, "school");
-            for (School s : School.values()) if (s.getSerializedName().equals(id)) return choose(p, s) ? 1 : 0;
+            for (School s : School.OPEN) if (s.getSerializedName().equals(id)) return choose(p, s) ? 1 : 0;
             return 0;
         })));
     }

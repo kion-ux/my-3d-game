@@ -18,14 +18,16 @@ CREST = {
     'yoton': ['....#....', '..#.##.#.', '....##...', '...#..#..', '...#.##..', '..##..##.', '..#.#..#.', '.##.##.##', '#########'],
     'ninpo': ['....#....', '....##...', '....##...', '.######..', '###.#.###', '..######.', '...##....', '...##....', '....#....'],
     'doujutsu': ['....#....', '.#..#..#.', '..#####..', '.#.....#.', '#..###..#', '#..#.#..#', '#..###..#', '.#.....#.', '..#####..'],
+    'hiden': ['......###', '.....##..', '.#####...', '##.#####.', '#.##...##', '.#####.##', '...#####.', '..##.....', '###......'],
 }
 SCHOOLS = list(CREST)     # School 列挙と同じ並び
-SCHOOLS.sort(key=['katon', 'futon', 'raiton', 'doton', 'suiton', 'kuchiyose', 'mokuton', 'taijutsu', 'eiton', 'hyoton', 'saton', 'fuuin', 'yoton', 'ninpo', 'doujutsu'].index)
+SCHOOLS.sort(key=['katon', 'futon', 'raiton', 'doton', 'suiton', 'kuchiyose', 'mokuton', 'taijutsu', 'eiton', 'hyoton', 'saton', 'fuuin', 'yoton', 'ninpo', 'doujutsu', 'hiden'].index)
 COLORS = {  # (暗, 主, 明)  School.java と同じ
     'katon': (0x7A1408, 0xFF5A1E, 0xFFD36B), 'futon': (0x14584F, 0x5FE0C0, 0xE6FFF5), 'raiton': (0x2A2378, 0x7C8CFF, 0xEAF2FF), 'doton': (0x54331A, 0xC98A3C, 0xF6D79A),
     'suiton': (0x0E3A78, 0x3AA0F0, 0xC9F4FF), 'kuchiyose': (0x6B3A12, 0xE8B04A, 0xFFF0C4), 'mokuton': (0x2C4A17, 0x7BC043, 0xE2F7A6), 'taijutsu': (0x6E2A1E, 0xF08A5D, 0xFFE9D2),
     'eiton': (0x1B1030, 0x8A5CC8, 0xD9B8FF), 'hyoton': (0x245A86, 0x7FD8F5, 0xF2FDFF), 'saton': (0x5C4A2C, 0xDDB765, 0xFFEFC2), 'fuuin': (0x5E1016, 0xD8433B, 0xFFE3B8),
     'yoton': (0x3A0C06, 0xFF7A1A, 0xFFF08A), 'ninpo': (0x2B2A33, 0xE9E2D0, 0xFFFFFF), 'doujutsu': (0x4A0F3E, 0xD04A9A, 0xFFC4E6),
+    'hiden': (0x16121A, 0xB3263A, 0xF6E6C4),
 }
 RANKS = 'edcbas'
 

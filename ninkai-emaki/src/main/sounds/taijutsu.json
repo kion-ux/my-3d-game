@@ -413,5 +413,92 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "taijutsu.fist_bump": {
+    "subtitle": "subtitles.ninkai.taijutsu.fist_bump",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/fist_bump_1",
+        "volume": 0.7
+      },
+      {
+        "name": "ninkai:taijutsu/fist_bump_2",
+        "volume": 0.7
+      }
+    ]
+  },
+  "taijutsu.cloth": {
+    "subtitle": "subtitles.ninkai.taijutsu.cloth",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/cloth_1",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:taijutsu/cloth_2",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:taijutsu/cloth_3",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:taijutsu/cloth_4",
+        "volume": 0.55
+      }
+    ]
+  },
+  "taijutsu.chi_blow": {
+    "subtitle": "subtitles.ninkai.taijutsu.chi_blow",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/chi_blow_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:taijutsu/chi_blow_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:taijutsu/chi_blow_3",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:taijutsu/chi_blow_4",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "taijutsu.chi_gather": {
+    "subtitle": "subtitles.ninkai.taijutsu.chi_gather",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/chi_gather_1",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:taijutsu/chi_gather_2",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "taijutsu.ground_slam": {
+    "subtitle": "subtitles.ninkai.taijutsu.ground_slam",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/ground_slam_1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "ninkai:taijutsu/ground_slam_2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "ninkai:taijutsu/ground_slam_3",
+        "attenuation_distance": 52
+      }
+    ]
   }
 }

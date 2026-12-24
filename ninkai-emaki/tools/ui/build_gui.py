@@ -352,6 +352,16 @@ def frame(kind):
         out = R + 3 + 25 * np.clip(1 - np.abs(q - .5) * 4.2, 0, 1) ** 1.25
     elif kind == 'doujutsu':                             # 瞼
         out = R + 2 + 26 * np.abs(np.cos(th)) ** 7 + 2
+    elif kind == 'hiden':                                # 組紐。左右に撚れ、下で結んで房を垂らす
+        q = u(20)
+        out = R + 7.5 + 3.6 * np.abs(np.sin(np.pi * q)) ** .6
+        for s in (-1, 1):                                # 結びの輪と房
+            dx, dy = x - s * 13, y - (R + 13)
+            ring = np.abs(np.hypot(dx * np.cos(.5 * s) + dy * np.sin(.5 * s), (dy * np.cos(.5 * s) - dx * np.sin(.5 * s)) * 1.7) - 11)
+            out = np.where((ring < 3.4) & (r > R), 999, out)
+            tx = np.abs(x - s * (6 + .34 * (y - R - 6)))
+            out = np.where((tx < 2.2 + .10 * (y - R)) & (y > R + 6) & (y < R + 29 + 2 * np.sin(x * 2.2)), 999, out)
+        out = np.where(np.hypot(x, y - R - 9) < 6.4, 999, out)
     wob = (noise(n, n, 16, len(kind) * 7 + ord(kind[0]), 3) - .5) * 2.4
     a = ss(out + .9, out - .9, r + wob) * ss(R - 5.6, R - 4.2, r + wob * .4)
     gap = 1 - ss(1.8, .8, np.abs(r - (R + 1.4) + wob * .3)) * (.80 if kind not in ('taijutsu',) else .3)  # 内輪と飾りの間の細い隙間
@@ -359,6 +369,8 @@ def frame(kind):
     t = .5 + .20 * np.cos(th + 2.2) + (noise(n, n, 8, 3, 2) - .5) * .12
     if kind == 'taijutsu':
         t += np.where(np.abs(u(12) - .16) < .05, -.3, 0)
+    if kind == 'hiden':                                  # 撚りの目
+        t = t + .16 * np.sign(np.sin(np.pi * 2 * (u(40) + (r - R) / 13))) * (r > R)
     if kind == 'yoton':
         t = t - .15
     return mask(a, t, ang / 360)

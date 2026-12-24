@@ -18,148 +18,12 @@ def punch_cam(c, t, L, x=-1.4, y=0.0, z=0.0, push=-1.2):
           pos=[[0, 0, 0, 0], [t, 0, 0, push, 'out_expo'], [L, 0, 0, 0, 'inout_sine']])
 
 
-def combo_1():
-    """初撃: 踏み込みの右直突き。肩を肩甲骨ごと送り込む。"""
-    c = tai('combo_1', 11)
-    c.key(0, STANCE)
-    c.key(1.6, STANCE, hips=(0, -30, 0), hips_pos=(0, -2.6, .8), torso=(-4, -14, 0), chest=(-4, -20, 0), head=(6, 58, 0), arm_r=(-38, 0, 18), forearm_r=(118, 0, 0), arm_r_pos=(0, 0, 1.0), arm_l=(80, 0, 6), forearm_l=(20, 0, 0), ease='out_quad')
-    ext = dict(STANCE, hips=(-10, 26, 0), hips_pos=(0, -4.0, -3.4), torso=(-10, 14, 0), chest=(-9, 26, 0), head=(20, -58, 0), arm_r=(98, -4, -6), forearm_r=(2, 0, 0), hand_r=(0, 0, 0), arm_r_pos=(-.3, .3, -2.2), arm_l=(-46, 0, -16), forearm_l=(118, 0, 0),
-               foot_l=(-2.4, 0, -8.4, 0, 2), foot_r=(2.6, 0, 6.4, -34, 24), knee_r=4, knee_l=6)
-    c.key(2.7, ext, ease='out_expo')
-    c.hold(2.7, 5.4, dict(chest=(0, 3, 0), arm_r_pos=(0, 0, -.3), hips_pos=(0, 0, -.5)))
-    c.key(11, STANCE, hips_pos=(0, -2.0, -1.6), foot_l=(-2.4, 0, -5.6, 0, 4), foot_r=(2.8, 0, 1.6, 0, 30), ease='inout_sine')
-    c.lag(forearm_l=.3)
-    c.ev([2.6, 'hit'], [2.6, 'shake:0.2'], [2.4, 'fx:core/step_dust@root'])
-    c.view('r', [(0, *FP_R), (1.5, (7.4, -5.6, -7.5), (10, -9, -1), 20, 'out_quad'), (2.6, (.8, -2.2, -14.5), (6.5, -6.5, -5), 92, 'out_expo'), (5.4, (.6, -2.3, -14.9), (6.3, -6.6, -5), 95, 'out_sine'), (11, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (1.5, (-4.6, -4.4, -13), (-9, -10, -5), 40, 'out_quad'), (2.6, (-8.4, -7.6, -8.5), (-12, -13, -2), 20, 'out_expo'), (11, *FP_L, 'inout_sine')])
-    punch_cam(c, 2.6, 11, -1.0, 1.6, -.6)
-    return c
 
 
-def combo_2():
-    """二撃: 腰を切る左の鉤突き。軌道は外から内へ。"""
-    c = tai('combo_2', 11)
-    c.key(0, STANCE, hips_pos=(0, -2.0, -1.6), foot_l=(-2.4, 0, -5.6, 0, 4), foot_r=(2.8, 0, 1.6, 0, 30))
-    c.key(1.7, STANCE, hips=(-4, 30, 0), hips_pos=(-.4, -3.2, -1.2), torso=(-6, 16, -4), chest=(-6, 24, -6), head=(12, -56, 4), arm_l=(30, 0, -62), forearm_l=(84, 0, 0), arm_l_pos=(0, 0, .8), arm_r=(50, 0, 6), forearm_r=(112, 0, 0),
-          foot_l=(-2.8, 0, -5.8, 0, 6), foot_r=(2.8, 0, 2.6, 0, 26), knee_r=10, knee_l=14, ease='out_quad')
-    c.key(2.8, STANCE, hips=(-6, -34, 0), hips_pos=(.5, -3.6, -3.0), torso=(-6, -20, 4), chest=(-6, -34, 6), head=(14, 72, -4), arm_l=(86, 22, -48), forearm_l=(76, 0, 0), arm_l_pos=(.8, .2, -1.6), arm_r=(20, 0, 14), forearm_r=(124, 0, 0),
-          foot_l=(-2.8, 0, -7.0, -6, -34), foot_r=(3.2, 0, 3.6, 0, 40), knee_r=10, knee_l=-8, ease='out_expo')
-    c.hold(2.8, 5.2, dict(chest=(0, -7, 0), torso=(0, -3, 0), arm_l=(0, 5, 0)))
-    c.key(11, STANCE, hips_pos=(0, -2.0, -2.0), foot_l=(-2.6, 0, -6.4, 0, 0), foot_r=(3.0, 0, 1.4, 0, 32), ease='inout_sine')
-    c.ev([2.7, 'hit'], [2.7, 'shake:0.22'])
-    c.view('l', [(0, *FP_L), (1.6, (-10.5, -3.6, -9), (-13, -8, -3), 70, 'out_quad'), (2.2, (-6, -2.2, -13), (-12, -5, -6), 88, 'in_quad'), (2.8, (1.6, -2.0, -12.5), (-6.5, -4.6, -8), 92, 'out_expo'), (5.2, (2.6, -2.3, -12.2), (-5.6, -5.4, -7.6), 94, 'out_sine'), (11, *FP_L, 'inout_sine')])
-    c.view('r', [(0, *FP_R), (1.6, (4.6, -4.4, -12), (9, -10, -4), 40, 'out_quad'), (2.8, (7.8, -7, -9), (12, -13, -2), 20, 'out_expo'), (11, *FP_R, 'inout_sine')])
-    punch_cam(c, 2.7, 11, -.6, -2.6, 1.4)
-    return c
 
 
-def combo_3():
-    """三撃: 軸足を返す右の回し蹴り。脛を水平に振り抜く。"""
-    c = tai('combo_3', 13, mask='full')
-    c.key(0, STANCE, hips_pos=(0, -2.0, -2.0), foot_l=(-2.6, 0, -6.4, 0, 0), foot_r=(3.0, 0, 1.4, 0, 32), footw_r=1, leg_r=(20, 0, 20), shin_r=(-60, 0, 0), ankle_r=(0, 0, 0))
-    c.key(2.0, STANCE, hips=(0, -26, -6), hips_pos=(-1.0, -2.0, -2.4), torso=(-6, -10, 4), chest=(-6, -14, 4), head=(8, 48, 0), arm_r=(56, 0, 20), forearm_r=(80, 0, 0), arm_l=(40, 0, -30), forearm_l=(80, 0, 0),
-          foot_l=(-1.8, 0, -4.6, 0, 40), foot_r=(3.0, 2, 3, -40, 32), footw_r=0, leg_r=(46, 0, 46), shin_r=(-112, 0, 0), ankle_r=(-30, 0, 0), knee_l=10, ease='out_quad')
-    ext = dict(STANCE, hips=(6, 66, 34), hips_pos=(-1.8, -.3, -3.6), torso=(4, -20, -13), chest=(2, -24, -11), head=(4, -26, -6), arm_r=(-52, 0, 34), forearm_r=(18, 0, 0), arm_l=(62, 0, -20), forearm_l=(104, 0, 0),
-               foot_l=(-1.8, 0, -4.6, 0, 116), footw_r=0, leg_r=(38, 0, 96), shin_r=(-2, 0, 0), ankle_r=(-38, 0, 0), knee_l=0)
-    c.key(3.4, ext, ease='out_expo')
-    c.hold(3.4, 5.6, dict(hips=(0, 10, 0), leg_r=(6, 0, 3), arm_r=(-8, 0, 4)))
-    c.key(8.2, STANCE, hips=(-6, 52, 4), hips_pos=(-.8, -2.6, -3.2), torso=(-10, -10, 0), chest=(-8, -14, 0), head=(16, -28, 0), arm_r=(-10, 0, 26), forearm_r=(60, 0, 0), arm_l=(40, 0, -18), forearm_l=(86, 0, 0), foot_l=(-1.8, 0, -4.6, 0, 70),
-          footw_r=0, leg_r=(66, 0, 20), shin_r=(-96, 0, 0), ankle_r=(-10, 0, 0), ease='inout_sine')
-    c.key(13, STANCE, hips=(0, 14, 0), hips_pos=(0, -2.4, -3.4), chest=(-6, 4, 0), torso=(-4, 2, 0), head=(9, -18, 0), foot_r=(2.8, 0, -7.2, 0, 4), foot_l=(-2.8, 0, -1.6, 0, 46), footw_r=1, leg_r=(40, 0, 4), shin_r=(-40, 0, 0), ankle_r=(0, 0, 0), ease='inout_sine')
-    c.lag(arm_r=.4, forearm_r=.7, head=.2)
-    c.ev([3.3, 'hit'], [3.3, 'shake:0.3'], [2.4, 'sound:taijutsu.whoosh_heavy'])
-    c.view('r', [(0, *FP_R), (3.3, (10, -6.5, -9), (14, -12, -3), 80, 'out_expo'), (13, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (2, (-4.2, -4.0, -12.5), (-9, -10, -5), 30, 'out_quad'), (3.3, (-3.4, -3.2, -12.5), (-8.5, -9.5, -5.5), 20, 'out_expo'), (13, *FP_L, 'inout_sine')])
-    punch_cam(c, 3.3, 13, .6, 2.8, -2.4, -.8)
-    return c
 
 
-def combo_4():
-    """締め: 深く沈んでから両掌を突き出す発勁。"""
-    c = tai('combo_4', 18, mask='full')
-    c.key(0, STANCE, hips=(0, 14, 0), hips_pos=(0, -2.4, -3.4), chest=(-6, 4, 0), torso=(-4, 2, 0), head=(9, -18, 0), foot_r=(2.8, 0, -7.2, 0, 4), foot_l=(-2.8, 0, -1.6, 0, 46))
-    c.key(3.4, STANCE, hips=(-14, 34, 0), hips_pos=(-.6, -5.6, -1.6), torso=(-14, 14, 0), chest=(-12, 18, 0), head=(38, -58, 0), arm_r=(-20, 0, 12), forearm_r=(126, 0, 0), hand_r=(50, 0, 0), arm_l=(-14, 0, -12), forearm_l=(122, 0, 0), hand_l=(50, 0, 0),
-          foot_r=(2.8, 0, -7.0, 0, 6), foot_l=(-2.8, 0, 2.4, 0, 56), knee_r=16, knee_l=20, arm_r_pos=(0, 0, .8), arm_l_pos=(0, 0, .8), ease='out_cubic')
-    c.hold(3.4, 5.0, dict(hips_pos=(0, -.5, .4), chest=(-3, 4, 0)))
-    ext = dict(STANCE, hips=(-16, 0, 0), hips_pos=(0, -5.0, -7.2), torso=(-8, 0, 0), chest=(-4, 0, 0), head=(26, 0, 0), arm_r=(92, 0, -14), forearm_r=(4, 0, 0), hand_r=(78, 0, 0), arm_r_pos=(-.6, .3, -1.6), arm_l=(92, 0, 14), forearm_l=(4, 0, 0), hand_l=(78, 0, 0), arm_l_pos=(.6, .3, -1.6),
-               foot_r=(2.6, 0, -12.6, 0, 4), foot_l=(-2.8, 0, 4.4, -30, 20), knee_r=8, knee_l=0)
-    c.key(6.2, ext, ease='out_expo')
-    c.hold(6.2, 10.5, dict(hips_pos=(0, 0, -.7), arm_r_pos=(0, 0, -.3), arm_l_pos=(0, 0, -.3)))
-    c.key(18, STANCE, hips_pos=(0, -1.8, -7.6), foot_r=(3.0, 0, -4.2, 0, 30), foot_l=(-2.6, 0, -11.2, 0, 4), ease='inout_cubic')
-    c.lag(hand_r=.2, hand_l=.2)
-    c.ev([6.1, 'hit'], [5.2, 'sound:taijutsu.whoosh_heavy'], [6.1, 'shake:0.55'], [6.1, 'fx:core/palm_ring@hand_r'], [5.8, 'fx:core/step_dust@root'])
-    c.view('r', [(0, *FP_R), (3.4, (4.8, -6.2, -8.5), (9, -11.5, -2), -40, 'out_cubic'), (5, (5.0, -6.6, -7.8), (9, -12, -1.4), -40, 'linear'), (6.1, (2.2, -4.0, -13.5), (6, -9.6, -6), 6, 'out_expo'), (10.5, (2.2, -4.0, -14), (6, -9.8, -6.3), 6, 'out_sine'), (18, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (3.4, (-4.8, -6.2, -8.5), (-9, -11.5, -2), -40, 'out_cubic'), (5, (-5.0, -6.6, -7.8), (-9, -12, -1.4), -40, 'linear'), (6.1, (-2.2, -4.0, -13.5), (-6, -9.6, -6), 6, 'out_expo'), (10.5, (-2.2, -4.0, -14), (-6, -9.8, -6.3), 6, 'out_sine'), (18, *FP_L, 'inout_sine')])
-    c.cam(rot=[[0, 0, 0, 0], [3.4, 1.4, 0, 0, 'out_quad'], [6.1, -2.4, 0, 0, 'out_expo'], [18, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [4.8, 0, -1.6, 1.2, 'out_quad'], [6.1, 0, -.6, -2.4, 'out_expo'], [18, 0, 0, 0, 'inout_sine']])
-    return c
-
-
-def air_combo_1():
-    """空中一: 体を反らせて溜め、右拳を斜め下へ叩き込む。"""
-    c = tai('air_combo_1', 10, True, 'full')
-    c.key(0, AIR)
-    c.key(1.7, AIR, hips=(16, -20, 0), torso=(12, -10, 0), chest=(14, -20, 0), head=(-16, 44, 0), arm_r=(150, 0, 26), forearm_r=(78, 0, 0), arm_l=(76, 0, -4), forearm_l=(26, 0, 0), leg_r=(-22, 0, 5), shin_r=(-70, 0, 0), leg_l=(-6, 0, -5), shin_l=(-58, 0, 0), ease='out_quad')
-    c.key(2.8, AIR, hips=(-34, 22, 0), torso=(-18, 12, 0), chest=(-20, 24, 0), head=(32, -44, 0), arm_r=(82, 0, -6), forearm_r=(2, 0, 0), arm_r_pos=(-.3, 0, -1.8), arm_l=(-50, 0, -20), forearm_l=(96, 0, 0), leg_r=(76, 0, 5), shin_r=(-108, 0, 0), leg_l=(2, 0, -5), shin_l=(-40, 0, 0), ease='out_expo')
-    c.hold(2.8, 5.2, dict(hips=(-4, 4, 0), arm_r=(-4, 0, 0)))
-    c.key(10, AIR, ease='inout_sine')
-    c.ev([2.7, 'hit'], [2.7, 'shake:0.22'])
-    c.view('r', [(0, *FP_R), (1.6, (7.4, 3.2, -8.5), (11, -2.5, -3), 60, 'out_quad'), (2.7, (1.0, -4.4, -13.5), (6.8, -4.4, -4.6), 92, 'out_expo'), (5.2, (.8, -4.9, -13.6), (6.6, -5, -4.6), 94, 'out_sine'), (10, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (2.7, (-8.4, -7.6, -8.5), (-12, -13, -2), 20, 'out_expo'), (10, *FP_L, 'inout_sine')])
-    punch_cam(c, 2.7, 10, -2.2, 1.2, -.6)
-    return c
-
-
-def air_combo_2():
-    """空中二: 一回転して踵を突き込む後ろ回し蹴り。"""
-    c = tai('air_combo_2', 12, True, 'full')
-    c.key(0, AIR)
-    c.key(1.8, AIR, hips=(-6, 70, 0), torso=(-14, 16, 0), chest=(-12, 22, 0), head=(12, 20, 0), arm_r=(56, 0, -4), forearm_r=(104, 0, 0), arm_l=(40, 0, 2), forearm_l=(110, 0, 0), leg_r=(92, 0, 3), shin_r=(-124, 0, 0), leg_l=(20, 0, -3), shin_l=(-74, 0, 0), ease='in_quad')
-    c.key(3.4, AIR, hips=(-46, 196, 0), torso=(4, -8, 0), chest=(6, -16, 0), head=(-4, -62, 0), arm_r=(-20, 0, 56), forearm_r=(26, 0, 0), arm_l=(44, 0, -34), forearm_l=(62, 0, 0), leg_r=(-66, 0, 5), shin_r=(-1, 0, 0), ankle_r=(34, 0, 0), leg_l=(66, 0, -5), shin_l=(-104, 0, 0), ease='out_cubic')
-    c.hold(3.4, 5.6, dict(hips=(-4, 8, 0), leg_r=(-6, 0, 0)))
-    c.key(8, AIR, hips=(-8, 300, 0), leg_r=(40, 0, 8), shin_r=(-84, 0, 0), ankle_r=(0, 0, 0), arm_r=(10, 0, 40), arm_l=(20, 0, -40), ease='inout_sine')
-    c.key(12, AIR, hips=(0, 360, 0), ankle_r=(0, 0, 0), ease='out_sine')
-    c.lag(arm_r=.4, arm_l=.4)
-    c.wrap('hips', 11.95, (0, -360, 0))
-    c.ev([3.2, 'hit'], [3.2, 'shake:0.28'], [1.6, 'sound:taijutsu.whoosh_heavy'])
-    c.view('r', [(0, *FP_R), (3.2, (9.6, -5, -9), (14, -10, -4), 90, 'out_expo'), (12, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (3.2, (-4.6, -4, -12), (-9.5, -10, -5), 40, 'out_expo'), (12, *FP_L, 'inout_sine')])
-    punch_cam(c, 3.2, 12, -.8, -2.8, 2.4)
-    return c
-
-
-def air_combo_3():
-    """空中三: 前宙から踵を落とす。伸び切った脚が弧を描く。"""
-    c = tai('air_combo_3', 15, True, 'full')
-    c.key(0, AIR)
-    c.key(2.6, AIR, hips=(-120, 0, 0), hips_pos=(0, 4, 0), torso=(-26, 0, 0), chest=(-24, 0, 0), head=(-18, 0, 0), arm_r=(64, 0, 8), forearm_r=(90, 0, 0), arm_l=(64, 0, -8), forearm_l=(90, 0, 0), leg_r=(96, 0, 4), shin_r=(-118, 0, 0), leg_l=(100, 0, -4), shin_l=(-124, 0, 0), ease='in_quad')
-    c.key(4.6, AIR, hips=(-262, 0, 0), hips_pos=(0, 5, 0), torso=(-10, 0, 0), chest=(-8, 0, 0), head=(6, 0, 0), arm_r=(10, 0, 60), forearm_r=(26, 0, 0), arm_l=(10, 0, -60), forearm_l=(26, 0, 0), leg_r=(66, 0, 4), shin_r=(-4, 0, 0), ankle_r=(24, 0, 0), leg_l=(84, 0, -5), shin_l=(-116, 0, 0), ease='linear')
-    c.key(6.0, AIR, hips=(-352, 0, 0), hips_pos=(0, 1, 0), torso=(-28, 0, 0), chest=(-26, 0, 0), head=(28, 0, 0), arm_r=(-58, 0, 52), forearm_r=(10, 0, 0), arm_l=(-58, 0, -52), forearm_l=(10, 0, 0), leg_r=(62, 0, 3), shin_r=(-1, 0, 0), ankle_r=(30, 0, 0), leg_l=(-20, 0, -5), shin_l=(-86, 0, 0), ease='out_quad')
-    c.hold(6.0, 9, dict(hips=(-6, 0, 0), leg_r=(-14, 0, 0), arm_r=(-6, 0, 4), arm_l=(-6, 0, -4)))
-    c.key(15, AIR, hips=(-360, 0, 0), ankle_r=(0, 0, 0), ease='inout_sine')
-    c.lag(arm_r=.5, arm_l=.5)
-    c.wrap('hips', 14.95, (360, 0, 0))
-    c.ev([5.8, 'hit'], [5.8, 'shake:0.5'], [4.4, 'sound:taijutsu.whoosh_heavy'])
-    c.view('r', [(0, *FP_R), (2.6, (3.6, -3.6, -11), (8, -9.6, -4), 40, 'out_quad'), (5.8, (10, -4, -10), (15, -9, -5), 90, 'out_expo'), (15, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (2.6, (-3.6, -3.6, -11), (-8, -9.6, -4), 40, 'out_quad'), (5.8, (-10, -4, -10), (-15, -9, -5), 90, 'out_expo'), (15, *FP_L, 'inout_sine')])
-    c.cam(rot=[[0, 0, 0, 0], [3, 2.4, 0, 0, 'out_quad'], [5.8, -3, 0, 0, 'out_expo'], [15, 0, 0, 0, 'inout_sine']])
-    return c
-
-
-def kick_launch():
-    """打ち上げ蹴り。沈み込みから真上へ踵を突き上げる。"""
-    c = tai('kick_launch', 15, mask='full')
-    c.key(0, STANCE, footw_r=1, leg_r=(20, 0, 4), shin_r=(-40, 0, 0), ankle_r=(0, 0, 0))
-    c.key(2.6, STANCE, hips=(-20, -10, 0), hips_pos=(0, -6.2, .6), torso=(-18, -4, 0), chest=(-16, -4, 0), head=(46, 18, 0), arm_r=(-30, 0, 18), forearm_r=(50, 0, 0), arm_l=(44, 0, -10), forearm_l=(60, 0, 0), knee_r=18, knee_l=14, footw_r=1, leg_r=(20, 0, 4), shin_r=(-90, 0, 0), foot_r=(3, 0, 5, -20, 28), ease='out_cubic')
-    c.key(4.4, STANCE, hips=(46, 10, 0), hips_pos=(0, 1.0, -2.6), torso=(16, 4, 0), chest=(14, 6, 0), head=(-10, -14, 0), arm_r=(-22, 0, 62), forearm_r=(12, 0, 0), arm_l=(-30, 0, -56), forearm_l=(12, 0, 0), foot_l=(-1.6, 0, -2.6, -14, 30), footw_r=0, leg_r=(122, 0, -4), shin_r=(-2, 0, 0), ankle_r=(20, 0, 0), knee_l=0, ease='out_expo')
-    c.hold(4.4, 7.4, dict(hips=(4, 0, 0), leg_r=(4, 0, 0), arm_r=(-4, 0, 6), arm_l=(-4, 0, -6), hips_pos=(0, .3, 0)))
-    c.key(10.2, STANCE, hips=(-4, 6, 0), hips_pos=(0, -1.6, -2.6), torso=(-8, 0, 0), chest=(-8, 0, 0), head=(14, -2, 0), foot_l=(-1.8, 0, -2.6, 0, 26), footw_r=0, leg_r=(78, 0, 0), shin_r=(-84, 0, 0), ankle_r=(0, 0, 0), arm_r=(10, 0, 30), arm_l=(20, 0, -26), ease='inout_sine')
-    c.key(15, STANCE, hips=(0, 10, 0), hips_pos=(0, -2.2, -3.6), chest=(-6, 2, 0), torso=(-4, 2, 0), head=(9, -12, 0), foot_r=(2.8, 0, -7.2, 0, 4), foot_l=(-2.4, 0, -1.4, 0, 36), footw_r=1, leg_r=(40, 0, 0), shin_r=(-40, 0, 0), ankle_r=(0, 0, 0), ease='inout_sine')
-    c.lag(arm_r=.5, arm_l=.5, head=.3)
-    c.ev([4.2, 'hit'], [4.2, 'shake:0.4'], [2.8, 'sound:taijutsu.whoosh_heavy'], [2.9, 'fx:core/step_dust@root'])
-    c.view('r', [(0, *FP_R), (4.2, (9.6, -6, -9.5), (14, -11, -4), 90, 'out_expo'), (15, *FP_R, 'inout_sine')])
-    c.view('l', [(0, *FP_L), (4.2, (-9.6, -6, -9.5), (-14, -11, -4), 90, 'out_expo'), (15, *FP_L, 'inout_sine')])
-    c.cam(rot=[[0, 0, 0, 0], [2.6, -2, 0, 0, 'out_quad'], [4.2, 3, 0, .6, 'out_expo'], [15, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [2.6, 0, -2, 0, 'out_quad'], [4.2, 0, .8, 0, 'out_expo'], [15, 0, 0, 0, 'inout_sine']])
-    return c
 
 
 # ---- 剣 ----------------------------------------------------------------------------------------
@@ -293,7 +157,7 @@ def throw_big():
     return c
 
 
-ALL = [combo_1, combo_2, combo_3, combo_4, air_combo_1, air_combo_2, air_combo_3, kick_launch, sword_1, sword_2, sword_3, sword_4, throw_kunai, throw_shuriken, throw_big]
+ALL = [sword_1, sword_2, sword_3, sword_4, throw_kunai, throw_shuriken, throw_big]
 
 
 def clips():

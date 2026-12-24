@@ -27,6 +27,7 @@ public final class CastRules {
     public static CastFail check(Player p, Jutsu j, boolean manual) {
         NinjaData d = NinjaData.of(p);
         if (!d.knows(j.id())) return CastFail.of(CastFail.Reason.NOT_LEARNED, j);
+        if (j.style() != null && !j.style().wields(p)) return CastFail.weapon(j);
         CastFail body = checkBody(p, j);
         if (body != null) return body;
         CastFail chakra = checkChakra(p, j, JutsuMath.compute(p, j, manual).cost);

@@ -57,7 +57,7 @@ final class ScrollFx {
     }
 
     private static float letterSize(int n) {
-        return Math.min(2.9F, 9.4F / Math.max(1, n - 1)); // 隣の字と重ならない大きさ
+        return Math.min(2.9F, 6.9F / Math.max(1, n - 1)); // 隣の字と重ならない大きさ
     }
 
     // ------------------------------------------------------------ 読む: 字が一つずつ灯る

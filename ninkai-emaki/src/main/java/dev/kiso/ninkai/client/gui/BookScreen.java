@@ -9,6 +9,7 @@ import dev.kiso.ninkai.client.gui.kit.KitDraw;
 import dev.kiso.ninkai.client.gui.kit.KitSprites;
 import dev.kiso.ninkai.client.gui.kit.Motion;
 import dev.kiso.ninkai.client.gui.kit.UiSounds;
+import dev.kiso.ninkai.client.input.JutsuSelection;
 import dev.kiso.ninkai.client.input.NinjaKeys;
 import dev.kiso.ninkai.core.CoreRules;
 import dev.kiso.ninkai.jutsu.Jutsu;
@@ -129,7 +130,7 @@ final class BookScreen extends NkScreen {
             }
             case SCHOOLS -> {
                 schools(ink, 0, 8, lx, py, pw, ph, a);
-                schools(ink, 8, 15, rx, py, pw, ph, a);
+                schools(ink, 8, JutsuSelection.schools().size(), rx, py, pw, ph, a);
             }
             case GUIDE -> {
                 int s = spread();
@@ -366,7 +367,7 @@ final class BookScreen extends NkScreen {
         if (from == 0) {
             heading(ink, Lang.of("gui.ninkai.book.schools.head"), x, y, w, a);
         } else {
-            List<Jutsu> every = NkJutsu.REGISTRY.stream().toList();
+            List<Jutsu> every = NkJutsu.REGISTRY.stream().filter(j -> !j.school().secret()).toList();
             long known = every.stream().filter(j -> d.knows(j.id())).count(), top = every.stream().filter(j -> d.masteryStage(j.id()) == Mastery.KAIDEN && d.knows(j.id())).count();
             String sum = Lang.of("gui.ninkai.book.schools.sum", known, every.size(), top);
             ink.text(InkFont.MIDASHI, sum, x + 1F, y + 8F, ink.fit(InkFont.MIDASHI, sum, 9F, w - 2F), Kit.alpha(INK, a));

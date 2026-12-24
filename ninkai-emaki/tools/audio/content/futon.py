@@ -277,7 +277,7 @@ def _(k):
 @sound('futon.daitoppuu.slam', ja='壁に叩きつけられる', en='Slammed into the wall', var=3, dist=32)
 def _(k):
     s = .9
-    x = thump(s, 210 + 14 * k, 66, .03, .12) * 1.3 + smack(s, 1760 + k, 420, 3400, .030) * 2.2 + wood(s, 240 + 30 * k, 1764 + k, .07) * 1.0 + grains(s, 110, 1768 + k, 500, 3600, (.002, .014)) * hit(s, .01, .20) * .8
+    x = thump(s, 240 + 14 * k, 108, .03, .08) * .85 + smack(s, 1760 + k, 420, 3400, .040) * 3.0 + wood(s, 240 + 30 * k, 1764 + k, .07) * 1.0 + grains(s, 110, 1768 + k, 500, 3600, (.002, .014)) * hit(s, .01, .20) * .8
     return reverb(drive(x, 1.9), .5, .10)
 
 
@@ -287,3 +287,151 @@ def _(k):
     t = T(s)
     roar = tvf(noise(s, 1780, .5), 180, 900 + 1500 * np.exp(-t / .3), res=3) * wobble(s, 13, .6, 1781) * env(s, (0, 0), (.12, 1), (s, 0), curve=1.3) * 1.6
     return drive(roar + grains(s, 90, 1782, 1200, 6000, (.001, .006)) * hit(s, .05, .5) * .9 + whoosh(s, 1783, 300, 2600, .14, .8, .4, 1, 2) * .8, 1.7)
+
+
+# ---- 大扇。骨は黒漆の竹、紙は張りのある地紙。開く時は「ぱららっ」と一折りずつ弾ける
+
+def ribs(s, n, seed, gap=.018, first=.02, base=620):
+    """骨と紙が一折りずつ弾けて開く"""
+    x = np.zeros(int(s * SR))
+    for i in range(n):
+        q = i / max(1, n - 1)
+        hitv = wood(.10, base * (1 + .5 * q), seed + i, .018) * .8 + smack(.10, seed + 40 + i, 900, 4200, .010) * .9 + paper(.10, seed + 80 + i, 420, 5200) * hit(.10, .002, .03) * .6
+        x = mix(s, (x, 0, 1), (hitv, first + gap * i * (1 - .35 * q), .55 + .45 * q))
+    return x
+
+
+@sound('futon.ohougi.scroll', ja='巻物が開く', en='Scroll unrolls', dist=24)
+def _(k):
+    s = .9
+    x = whoosh(s, 1800, 700, 3600, .24, .5, .5, 1.4, 2) * .8 + paper(s, 1801, 300, 4600) * env(s, (0, 0), (.06, 1), (.30, .5), (.5, 0), curve=1.2) * 1.4
+    stamp = thump(.4, 260, 120, .03, .06) * .7 + smack(.4, 1804, 500, 3000, .02) * 1.1
+    return drive(mix(s, (x, 0, 1), (stamp, .40, 1)), 1.4)
+
+
+@sound('futon.ohougi.appear', ja='大扇が現れる', en='War fan appears', dist=32)
+def _(k):
+    s = 1.4
+    puff = tvf(noise(s, 1810, .4), 260, 2600 * np.exp(-T(s) / .35) + 700, res=2) * hit(s, .006, .22) * 1.5
+    x = puff + thump(s, 230, 110, .04, .10) * .9 + wood(s, 330, 1812, .08) * 1.0 + bell(1240, s, 1813, .5) * hit(s, .002, .5) * .10
+    return reverb(drive(x, 1.5), .9, .16)
+
+
+@sound('futon.ohougi.open', ja='大扇を開く', en='War fan snaps open', dist=32)
+def _(k):
+    s = .9
+    x = ribs(s, 11, 1820, .020) * 1.3 + whoosh(s, 1822, 420, 2800, .20, .5, .5, 1.2, 2.2) * .7
+    last = smack(.4, 1824, 500, 3800, .03) * 1.4 + wood(.4, 420, 1825, .06)
+    return reverb(drive(mix(s, (x, 0, 1), (last, .20, 1.1)), 1.7), .5, .10)
+
+
+@sound('futon.ohougi.snap', ja='扇の骨が鳴る', en='Fan ribs click', var=3, dist=24)
+def _(k):
+    s = .45
+    return drive(ribs(s, 5 + k, 1840 + 10 * k, .017, .006, 680 + 40 * k) * 1.3 + whoosh(s, 1846 + k, 700, 2600, .10, .4, .4) * .35, 1.5)
+
+
+@sound('futon.ohougi.fold', ja='大扇を閉じる', en='War fan folds', dist=24)
+def _(k):
+    s = .9
+    x = ribs(s, 9, 1850, .016, .01, 900)[::-1].copy()
+    x = np.concatenate([x[int(.55 * SR):], np.zeros(int(.55 * SR))])[:int(s * SR)]
+    end = wood(.5, 460, 1853, .07) * 1.3 + smack(.5, 1854, 500, 3200, .014) * 1.2
+    puff = tvf(noise(.7, 1855, .4), 300, 1500, res=2) * hit(.7, .02, .16) * .7
+    return drive(mix(s, (x, 0, .9), (end, .30, 1), (puff, .33, 1)), 1.5)
+
+
+@sound('futon.ohougi.swing', ja='大扇を振る', en='War fan swings', var=3, dist=32)
+def _(k):
+    s = .8
+    big = whoosh(s, 1860 + 10 * k, 240, 1700, .24, 1.0, .3, 1.5, 1.8) * 1.3
+    flap = tvf(noise(s, 1864 + k, .4), 500, 2400, res=3) * hit(s, .10, .10) * (.6 + .4 * np.sin(2 * np.pi * (46 + 4 * k) * T(s))) * .9
+    return drive(big + flap + ribs(s, 4, 1866 + 10 * k, .022, .03) * .5, 1.5)
+
+
+@sound('futon.ohougi.nagi', ja='薙ぐ風が走る', en='Sweeping gale', var=3, dist=48)
+def _(k):
+    s = 1.2
+    front = whoosh(s, 1890 + 10 * k, 380, 3200, .10, 1.0, .6, .8, 1.9) * 1.5
+    t = T(s)
+    pleat = tvf(noise(s, 1893 + k, .3), 700, 3000 * np.exp(-t / .5) + 700, res=5) * hit(s, .02, .34) * (.55 + .45 * np.sin(2 * np.pi * (30 - 9 * t) * t))
+    return reverb(drive(front + pleat * 1.2 + thump(s, 250, 100, .05, .09) * .7, 1.7), .7, .12)
+
+
+@sound('futon.ohougi.cut', ja='風に斬られる', en='Wind cuts', var=3, dist=24)
+def _(k):
+    s = .4
+    x = whoosh(s, 1920 + k, 1300, 5200, .06, .3, .8, .8, 2.4) * .8 + smack(s, 1925 + k, 600, 4600, .016) * 1.5 + paper(s, 1928 + k, 380, 5400) * hit(s, .003, .05) * .8
+    return drive(x, 1.5)
+
+
+@sound('futon.ohougi.whirl', ja='扇が風を巻き取る', en='Fan winds up the air', dist=32)
+def _(k):
+    s = 1.0
+    t = T(s)
+    x = tvf(noise(s, 1940, .4), 260 + 260 * t, 700 + 2400 * t, res=4) * env(s, (0, 0), (.12, .6), (.40, 1), (.62, 0), curve=1.3) * (.5 + .5 * np.sin(2 * np.pi * (4 + 9 * t) * t))
+    return drive(x * 1.8 + whoosh(s, 1942, 420, 2600, .36, .6, .5, 2, 2) * .8, 1.5)
+
+
+@sound('futon.ohougi.ren', ja='竜巻を突き放つ', en='Tornado thrusts forth', dist=56)
+def _(k):
+    s = 1.6
+    x = hp(howl(s, 1950, 620, 260, 2.2), 210) * env(s, (0, 0), (.04, 1), (.6, .7), (s, 0), curve=1.3) * 1.5 + whoosh(s, 1956, 420, 3600, .07, .9, .7, .7, 2) * 1.8 + thump(s, 250, 120, .05, .09) * .5 + smack(s, 1958, 400, 3200, .03) * 1.6
+    return reverb(drive(x, 1.8), .9, .12)
+
+
+@sound('futon.ohougi.ren_loop', ja='竜巻が掘り進む', en='Tornado drills', loop=True, dist=48, vol=.9)
+def _(k):
+    s = 4.0
+    t = T(s)
+    drill = tvf(noise(s, 1970, .3), 620 + 180 * np.sin(2 * np.pi * 1.5 * t), 2600 + 700 * np.sin(2 * np.pi * 1.5 * t + 1), res=5) * (.55 + .45 * np.sin(2 * np.pi * 9 * t)) * 1.3
+    x = howl(s, 1974, 480, 200, 1.0) * .8 + drill + grains(s, 120, 1979, 700, 4200, (.002, .012)) * .3
+    return loop(drive(x, 1.6), .6)
+
+
+@sound('futon.ohougi.burst', ja='竜巻が弾ける', en='Tornado bursts', dist=56)
+def _(k):
+    s = 1.6
+    x = thump(s, 230, 76, .05, .14) * 1.0 + smack(s, 1990, 360, 3600, .04) * 2.0 + whoosh(s, 1991, 300, 3600, .06, 1.1, .6, .6, 2) * 1.5 + ribs(s, 14, 1992, .012, .01) * .8 + grains(s, 70, 1994, 700, 3800, (.002, .014)) * hit(s, .02, .35) * .8
+    return reverb(drive(x, 1.8), 1.0, .14)
+
+
+@sound('futon.ohougi.leap', ja='扇で跳び上がる', en='Leaps with the fan', dist=32)
+def _(k):
+    s = .8
+    return drive(whoosh(s, 2000, 300, 2600, .18, .8, .5, 1.0, 1.8) * 1.3 + smack(s, 2002, 300, 2200, .02) * .9 + grains(s, 70, 2003, 600, 3000, (.002, .012)) * hit(s, .01, .14) * .6, 1.4)
+
+
+@sound('futon.ohougi.sky', ja='天に大扇が開く', en='A vast fan opens in the sky', dist=64)
+def _(k):
+    s = 1.0
+    t = T(s)
+    x = ribs(s, 14, 2010, .024, .01, 420) * 1.5 + tvf(noise(s, 2012, .5), 220 + 200 * t, 700 + 2200 * t, res=3) * env(s, (0, 0), (.42, 1), (.56, 0), curve=1.6) * 1.6
+    for i, f in enumerate((587.3, 698.5, 880.0)):       # 月が満ちる
+        x = mix(s, (x, 0, 1), (bell(f, .7, 2014 + i, .4), .04 + .11 * i, .13))
+    return reverb(drive(x, 1.5), .8, .14)
+
+
+@sound('futon.ohougi.oroshi', ja='空から風が叩き落とされる', en='The sky slams down', dist=72)
+def _(k):
+    s = 2.6
+    t = T(s)
+    slam = thump(s, 170, 52, .07, .24) * 1.5 + smack(s, 2020, 260, 3200, .05) * 2.6 + smack(s, 2021, 700, 4600, .02) * 1.4
+    rush = gale(s, 2022, 380) * env(s, (0, 1), (.25, .8), (s, 0), curve=1.7) * 1.1
+    earth = grains(s, 90, 2030, 400, 3000, (.003, .02)) * hit(s, .03, .55) * 1.1
+    cold = tvf(noise(s, 2033, .2), 1800, 6000 * np.exp(-t / .8) + 1500, res=3) * hit(s, .05, .6) * .5
+    return reverb(drive(slam + rush + earth + cold, 2.1), 1.5, .16)
+
+
+@sound('futon.ohougi.aori', ja='足元を煽って舞い上がる', en='Fans the ground and soars', dist=48)
+def _(k):
+    s = 1.2
+    x = whoosh(s, 2040, 300, 3000, .10, 1.0, .5, .8, 1.8) * 1.5 + thump(s, 240, 120, .05, .09) * .5 + smack(s, 2042, 360, 2800, .03) * 1.5 + hp(howl(s, 2043, 620, 200, 1.6), 210) * env(s, (0, 0), (.15, .7), (s, 0), curve=1.4) * .7
+    return reverb(drive(x, 1.6), .7, .12)
+
+
+@sound('futon.ohougi.guard', ja='扇が受け流す', en='Fan deflects', var=3, dist=32)
+def _(k):
+    s = .6
+    x = smack(s, 2060 + k, 500, 3800, .022) * 1.6 + wood(s, 380 + 30 * k, 2064 + k, .06) * 1.1 + whoosh(s, 2067 + k, 500, 3400, .08, .6, .6, .8, 2.2) * 1.0 + thump(s, 240, 130, .03, .05) * .6
+    return reverb(drive(x, 1.6), .4, .10)

@@ -41,6 +41,7 @@ public final class NkClipEvents {
             FxRegistry.handle(new FxPayload(NkId.of(arg), pos, dir, Vec3.ZERO, e == null ? 1F : Math.max(0.5F, e.getBbHeight() / 1.8F), -1, e == null ? -1 : e.getId(), -1,
                 level.random.nextInt(), new float[0]));
         });
+        register("release", (e, pos, arg) -> { }); // 忍具が手を離れる目安。投げる判定はサーバーが持つ
         register("hit", (e, pos, arg) -> { }); // 当たりの目安。判定はサーバーが持つので描画側では何もしない
     }
 

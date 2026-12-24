@@ -36,6 +36,7 @@ public final class CameraClient {
 
     public static void init(IEventBus modBus, ModContainer container) {
         Reticle.register(modBus);
+        CameraCinematic.init();
         FxScreen.shakeSink(CameraShake::timed);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> tick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {
@@ -54,7 +55,7 @@ public final class CameraClient {
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, e -> {
             if (!e.usedConfiguredFov()) return;
             CameraCinematic.Pose pose = CameraCinematic.pose();
-            e.setFOV(e.getFOV() * CameraKick.fovScale() * (pose == null ? 1 : 1 + pose.fov() * pose.weight()));
+            e.setFOV(e.getFOV() * CameraKick.fovScale() * (pose == null ? 1 : 1 + pose.fov() * pose.weight()) * (1 + CameraCinematic.fov()));
         });
         NeoForge.EVENT_BUS.addListener(ComputeFovModifierEvent.class, CameraClient::speedFov);
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, e -> {
@@ -105,6 +106,7 @@ public final class CameraClient {
     private static void angles(ViewportEvent.ComputeCameraAngles e) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || e.getCamera().getEntity() != p) return;
+        CameraCinematic.eyes(e);
         e.setPitch(e.getPitch() + CameraShake.pitch() + CameraKick.get(0));
         e.setYaw(e.getYaw() + CameraShake.yaw() + CameraKick.get(1));
         e.setRoll(e.getRoll() + CameraShake.roll() + CameraKick.get(2) + ShoulderCamera.roll(frameDt, p));
@@ -139,6 +141,13 @@ public final class CameraClient {
             pos = pos.add(d.scale(ShoulderCamera.sweep(p, pos, d)));
         }
 
+        Result cut = CameraCinematic.place(p, cam, pos, detached);
+        if (cut != null) return cut;
+        double push = CameraCinematic.push();
+        if (Math.abs(push) > 1.0E-3) {
+            Vec3 d = new Vec3(cam.getLookVector()).multiply(1, 0, 1).normalize().scale(-push);
+            pos = pos.add(d.scale(ShoulderCamera.sweep(p, pos, d)));
+        }
         CameraCinematic.Pose c = CameraCinematic.pose();
         if (c == null) return new Result(pos, 0, 0, 0, false, detached);
         double w = c.weight();
@@ -156,7 +165,10 @@ public final class CameraClient {
             case SHAKE -> CameraShake.at(c.pos(), c.a(), c.b());
             case KICK -> CameraKick.add(c.a(), c.b(), c.c());
             case FOV -> CameraKick.fov(c.a(), (int) c.b());
-            case CINEMATIC -> CameraCinematic.play(c.shot());
+            case CINEMATIC -> {
+                if (c.shot().isEmpty()) CameraCinematic.stop(); // 守りが破られた
+                else CameraCinematic.play(c.shot());
+            }
         }
     }
 }

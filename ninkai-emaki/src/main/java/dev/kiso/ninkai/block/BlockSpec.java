@@ -84,7 +84,8 @@ public record BlockSpec(String id, JsonObject json) {
 
     private static boolean matches(BlockState s, JsonObject when) {
         for (Map.Entry<String, JsonElement> e : when.entrySet()) {
-            Property<?> p = s.getBlock().getStateDefinition().getProperty(e.getKey());
+            // 状態を組み立てている最中にも呼ばれるので、ブロックの定義ではなく状態そのものに尋ねる
+            Property<?> p = s.getProperties().stream().filter(x -> x.getName().equals(e.getKey())).findFirst().orElse(null);
             if (p == null || !s.getValue(p).toString().toLowerCase(Locale.ROOT).equals(e.getValue().getAsString())) {
                 return false;
             }

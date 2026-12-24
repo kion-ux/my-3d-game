@@ -39,7 +39,7 @@ final class JutsuSheet {
     private float target;
     private final List<Item> rows = new ArrayList<>();
     private float content;
-    private float px, py, pw, ph;
+    private float px, py, pw, ph, room;
     private final Mannequin doll;
     private NkScreen screen;
     private float age;
@@ -61,7 +61,7 @@ final class JutsuSheet {
     static String signature(Jutsu j, float w) {
         LocalPlayer p = Minecraft.getInstance().player;
         NinjaData d = NinjaData.of(p);
-        return j.id() + "|" + (int) w + "|" + Kit.epoch() + "|" + d.knows(j.id()) + "|" + d.mastery(j.id()) + "|" + d.level + "|"
+        return j.id() + "|" + (int) w + "|" + Flow.SIZE + "|" + Kit.epoch() + "|" + d.knows(j.id()) + "|" + d.mastery(j.id()) + "|" + d.level + "|"
             + Math.round(JutsuMath.cost(p, j)) + "|" + KeyLabels.of(Lang.key(j.school()), "") + KeyLabels.of("key.use", "") + KeyLabels.of("key.ninkai.weave", "");
     }
 
@@ -289,22 +289,24 @@ final class JutsuSheet {
         float a = Motion.clamp(age / 0.12F);
 
         // ---- 見出し
-        float ic = 34F, ix = x + 12F + ic / 2F, iy = y + 11F + ic / 2F, tx = ix + ic / 2F + 7F, right = x + w - 12F;
+        boolean low = h < 200F; // 低い画面では見出しを詰めて、本文に場所を譲る
+        float ic = low ? 28F : 34F, ix = x + 12F + ic / 2F, iy = y + (low ? 9F : 11F) + ic / 2F, tx = ix + ic / 2F + 7F, right = x + w - 12F;
         ink.reveal(Motion.outCubic(age / 0.3F)).center(k.splashWide, x + w * 0.55F, iy + 1F, w * 0.86F, 32F, Kit.alpha(Kit.mix(Kit.rgb(s.main), 0xFFF2E6CC, 0.2F), 0.26F * a));
         if (known) KitDraw.jutsuIcon(ink, v.icon, s, ix, iy, ic, a);
         else JutsuScrollScreen.shadow(ink, v, s, ix, iy, ic, a);
-        float rank = 17F;
-        KitDraw.rank(ink, jutsu.rank(), right - rank / 2F, y + 11F + rank / 2F, rank * Motion.stamp(Motion.clamp(age / 0.2F)), a);
+        float rank = low ? 15F : 17F, room0 = right - rank - 4F - tx;
+        KitDraw.rank(ink, jutsu.rank(), right - rank / 2F, y + (low ? 9F : 11F) + rank / 2F, rank * Motion.stamp(Motion.clamp(age / 0.2F)), a);
         String small = Lang.school(s) + "　" + Lang.of("rank.ninkai." + jutsu.rank().getSerializedName());
-        ink.text(InkFont.MIDASHI, small, tx, y + 15F, ink.fit(InkFont.MIDASHI, small, 7.5F, right - rank - 4F - tx), Kit.alpha(DIM, a));
+        ink.text(InkFont.MIDASHI, small, tx, y + (low ? 11.5F : 15F), ink.fit(InkFont.MIDASHI, small, low ? 7F : 7.5F, room0), Kit.alpha(DIM, a));
         ink.brush(Motion.clamp(age / 0.22F), 0.12F);
-        ink.text(InkFont.FUDE, v.name, tx, y + 28F, ink.fit(InkFont.FUDE, v.name, 18F, right - tx), Kit.alpha(INK, a));
+        ink.text(InkFont.FUDE, v.name, tx, y + (low ? 22.5F : 28F), ink.fit(InkFont.FUDE, v.name, low ? 15F : 18F, room0), Kit.alpha(INK, a));
         ink.plain();
-        if (v.reading != null) ink.text(InkFont.MIDASHI, v.reading, tx, y + 42F, ink.fit(InkFont.MIDASHI, v.reading, 7.5F, right - tx), Kit.alpha(DIM, a));
-        KitDraw.divider(ink, x + w / 2F, y + 50F, w - 20F, Kit.alpha(0xFF8A6A3C, 0.9F * a), Motion.outCubic(age / 0.25F));
+        if (v.reading != null) ink.text(InkFont.MIDASHI, v.reading, tx, y + (low ? 34F : 42F), ink.fit(InkFont.MIDASHI, v.reading, low ? 7F : 7.5F, right - tx), Kit.alpha(DIM, a));
+        KitDraw.divider(ink, x + w / 2F, y + (low ? 41F : 50F), w - 20F, Kit.alpha(0xFF8A6A3C, 0.9F * a), Motion.outCubic(age / 0.25F));
 
         // ---- 本文
-        float top = y + 55F, room = y + h - 10F - top;
+        float top = y + (low ? 45F : 55F);
+        room = y + h - 10F - top;
         target = Math.max(0F, Math.min(content - room, target));
         scroll = Motion.approach(scroll, target, screen.dt, 18F);
         screen.clip(ink, x + 8F, top - 1F, w - 16F, room + 1F);
@@ -335,7 +337,7 @@ final class JutsuSheet {
 
     /** 送れたら true。端まで来ていても札の上なら true（系統がめくれてしまわないように） */
     boolean scroll(float by) {
-        if (content <= ph - 65F + 1F) return false;
+        if (content <= room + 1F) return false;
         target -= by * 22F;
         return true;
     }

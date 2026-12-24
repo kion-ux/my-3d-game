@@ -75,6 +75,7 @@ abstract class NkScreen extends Screen {
         double gs = minecraft.getWindow().getGuiScale();
         int want = (int) Math.min(minecraft.getWindow().getWidth() / 560F, minecraft.getWindow().getHeight() / 315F);
         k = (float) Math.max(1D, want / gs);
+        Flow.tune(gs * k);
         vw = width / k;
         vh = height / k;
     }

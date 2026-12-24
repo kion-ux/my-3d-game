@@ -50,14 +50,19 @@ final class CoreEvents {
         bus.addListener(ServerTickEvent.Post.class, e -> NinjaLogic.flush(e.getServer().getPlayerList().getPlayers()));
 
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer p) CoreNet.toPlayer(p, CoreRules.server());
+            if (e.getEntity() instanceof ServerPlayer p) {
+                CoreNet.toPlayer(p, CoreRules.server());
+                NinjaLogic.restoreMode(p);
+            }
             refresh(e.getEntity());
         });
         bus.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> respawned(e.getEntity(), !e.isEndConquered()));
         bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, e -> refresh(e.getEntity()));
         bus.addListener(PlayerEvent.Clone.class, e -> {
             // 復活しても忍モードはそのまま（死ぬたびに R を押し直させない）
-            NinjaStatus.of(e.getEntity()).ninjaMode = NinjaStatus.of(e.getOriginal()).ninjaMode;
+            boolean on = NinjaStatus.of(e.getOriginal()).ninjaMode;
+            NinjaStatus.of(e.getEntity()).ninjaMode = on;
+            NinjaLogic.keepMode(e.getEntity(), on);
         });
         bus.addListener(PlayerEvent.StartTracking.class, CoreEvents::startTracking);
 

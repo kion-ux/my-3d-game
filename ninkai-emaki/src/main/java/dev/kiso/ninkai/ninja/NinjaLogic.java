@@ -326,10 +326,23 @@ public final class NinjaLogic {
 
     // ------------------------------------------------------------ 忍モード
 
+    /** 忍モードのまま世界を出たことを覚えておく印。入り直しても R を押し直させない */
+    private static final String MODE_KEPT = "ninkai_mode";
+
+    public static void keepMode(net.minecraft.world.entity.player.Player player, boolean on) {
+        player.getPersistentData().putBoolean(MODE_KEPT, on);
+    }
+
+    /** 世界へ入り直した時に、出た時の忍モードへ戻す */
+    public static void restoreMode(ServerPlayer player) {
+        if (player.getPersistentData().getBoolean(MODE_KEPT)) setNinjaMode(player, true);
+    }
+
     public static void setNinjaMode(ServerPlayer player, boolean on) {
         NinjaStatus st = NinjaStatus.of(player);
         if (st.ninjaMode == on) return;
         st.ninjaMode = on;
+        keepMode(player, on);
         syncStatus(player);
         // 専用操作が効かなくなるので、術装だけは畳む（切替の術は続く）
         if (!on) dev.kiso.ninkai.jutsu.CastManager.exitMode(player);

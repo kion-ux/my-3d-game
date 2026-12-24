@@ -399,6 +399,139 @@
       }
     ]
   },
+  "katon.enryu_houkou.rise": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.rise",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/rise",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "katon.enryu_houkou.loop": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.loop",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/loop",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "katon.enryu_houkou.bark": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.bark",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/bark_1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:katon/enryu_houkou/bark_2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:katon/enryu_houkou/bark_3",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "katon.enryu_houkou.bite": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.bite",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/bite_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:katon/enryu_houkou/bite_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:katon/enryu_houkou/bite_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.enryu_houkou.gather": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.gather",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/gather",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "katon.enryu_houkou.launch": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.launch",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/launch",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "katon.enryu_houkou.fall": {
+    "subtitle": "subtitles.ninkai.katon.enryu_houkou.fall",
+    "sounds": [
+      {
+        "name": "ninkai:katon/enryu_houkou/fall",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "katon.suzaku.unfold": {
+    "subtitle": "subtitles.ninkai.katon.suzaku.unfold",
+    "sounds": [
+      {
+        "name": "ninkai:katon/suzaku/unfold",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "katon.suzaku.loop": {
+    "subtitle": "subtitles.ninkai.katon.suzaku.loop",
+    "sounds": [
+      {
+        "name": "ninkai:katon/suzaku/loop",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.suzaku.pass": {
+    "subtitle": "subtitles.ninkai.katon.suzaku.pass",
+    "sounds": [
+      {
+        "name": "ninkai:katon/suzaku/pass",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "katon.suzaku.cry": {
+    "subtitle": "subtitles.ninkai.katon.suzaku.cry",
+    "sounds": [
+      {
+        "name": "ninkai:katon/suzaku/cry",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "katon.suzaku.fall": {
+    "subtitle": "subtitles.ninkai.katon.suzaku.fall",
+    "sounds": [
+      {
+        "name": "ninkai:katon/suzaku/fall",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "katon.suzaku.mercy": {
+    "subtitle": "subtitles.ninkai.katon.suzaku.mercy",
+    "sounds": [
+      {
+        "name": "ninkai:katon/suzaku/mercy",
+        "attenuation_distance": 20
+      }
+    ]
+  },
   "katon.guren_ohdama.saku": {
     "subtitle": "subtitles.ninkai.katon.guren_ohdama.saku",
     "sounds": [

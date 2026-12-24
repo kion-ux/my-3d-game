@@ -46,6 +46,10 @@ public final class WireEngine {
         int fly, age, bends;
         /** いまの糸の長さと、落ち着かせたい長さ（底で地面をこすらない長さ） */
         double len, goal;
+        /** 振り子の中心。鉤の先を、進む線の側へ寄せた点（壁に掛けても、体は壁へ吸い込まれず大路に沿って振れる） */
+        Vec3 pivot = Vec3.ZERO;
+        /** 地面から掛けた直後、弧に乗る前に体を引き上げている残り */
+        int haul;
     }
 
     private static final Line[] LINES = {new Line(), new Line()};
@@ -55,6 +59,7 @@ public final class WireEngine {
     private static boolean wasDown, flight;
     private static int pegs, sinceRelease = 100, reelTicks, tapTicks, buffer, styleCount, stuck;
     private static boolean bow;
+    private static int knownLevel = -1;
     private static int bowTicks;
     private static int scanAt;
     @Nullable private static WireSearch.Spot spot;
@@ -93,6 +98,10 @@ public final class WireEngine {
     public static void key(LocalPlayer p, boolean pressed, boolean down) {
         boolean toggle = MoveClientConfig.WIRE_TOGGLE.get();
         if (ManualWeave.active() || !MobilityConfig.wire()) pressed = down = false;
+        if (pressed && !WireRules.learned(p)) {
+            p.displayClientMessage(Component.translatable("msg.ninkai.wire.level", MobilityConfig.wireLevel()), true);
+            pressed = down = false;
+        }
         if (pressed) buffer = 4;
         if (buffer > 0) {
             buffer--;
@@ -159,7 +168,8 @@ public final class WireEngine {
         l.block = s.block();
         l.entity = s.entity() == null ? -1 : s.entity().getId();
         l.fly = WireRules.flight(dist);
-        l.age = l.bends = 0;
+        l.age = l.bends = l.haul = 0;
+        l.pivot = l.at;
         l.len = l.goal = dist;
         bow = false;
         Wires.shoot(p, h, l.kind, l.at, l.entity, l.fly);
@@ -338,7 +348,8 @@ public final class WireEngine {
     /** 鉤が掛かった */
     private static void grab(LocalPlayer p, Line l, int h, boolean ground) {
         Vec3 grip = WireRules.grip(p);
-        l.len = l.goal = Math.max(MIN_LEN, grip.distanceTo(l.at));
+        l.pivot = l.kind == WireKind.ENTITY ? l.at : centre(p, l);
+        l.len = l.goal = Math.max(MIN_LEN, grip.distanceTo(l.pivot));
         reelTicks = tapTicks = stuck = 0;
         if (l.kind == WireKind.ENTITY) {
             if (p.level().getEntity(l.entity) instanceof LivingEntity t && WireRules.light(t)) {
@@ -361,14 +372,37 @@ public final class WireEngine {
             BlockHitResult r = p.level().clip(new ClipContext(q, q.add(0, -60, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
             if (r.getType() != HitResult.Type.MISS && r.getLocation().y < q.y - 0.01) floor = Math.max(floor, r.getLocation().y);
         }
-        l.goal = Mth.clamp(l.at.y - floor - WireRules.GRIP - 1.1, 3.5, l.len);
+        l.goal = Mth.clamp(l.at.y - floor - WireRules.GRIP - 2.3, 3.5, l.len);
         if (ground) { // 立ったまま放った: 地を蹴って弧に乗る
             Vec3 flat = dir.lengthSqr() > 0.01 ? dir.normalize() : Vec3.ZERO;
             Vec3 v = p.getDeltaMovement();
-            p.setDeltaMovement(v.x + flat.x * 0.34, 0.56, v.z + flat.z * 0.34);
+            l.haul = 8;
+            p.setDeltaMovement(v.x + flat.x * 0.30, 0.50, v.z + flat.z * 0.30);
             p.setOnGround(false);
             MoveEngine.launched();
         }
+    }
+
+    /** いまの進みたい向きから見て、鉤の先の横のずれを三割まで詰めた点 */
+    private static Vec3 centre(LocalPlayer p, Line l) {
+        Vec3 v = p.getDeltaMovement(), dir = MoveEngine.wish.lengthSqr() > 1.0E-4 ? MoveEngine.wish : Vec3.directionFromRotation(0, p.getYRot());
+        dir = dir.normalize().scale(0.6).add(new Vec3(v.x, 0, v.z));
+        if (dir.lengthSqr() < 1.0E-4) return l.at;
+        dir = dir.normalize();
+        Vec3 d = l.at.subtract(WireRules.grip(p));
+        double side = d.x * -dir.z + d.z * dir.x;
+        return l.at.add(dir.z * side * 0.72, 0, -dir.x * side * 0.72);
+    }
+
+    /** 速さを保ったまま、水平の向きを行きたい方へ少しずつ回す */
+    private static Vec3 steer(Vec3 v, double max) {
+        Vec3 w = MoveEngine.wish;
+        double h = v.horizontalDistance();
+        if (w.lengthSqr() < 1.0E-4 || h < 0.2) return v;
+        double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(w.z, w.x) - Math.atan2(v.z, v.x)));
+        if (Math.abs(turn) > 110) return v; // 戻りたい時は、振り子が返るのに任せる
+        double a = Math.toRadians(Mth.clamp(turn * 0.22, -max, max)), c = Math.cos(a), s = Math.sin(a);
+        return new Vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
     }
 
     /** 糸が建物の角に触れたら、そこを新しい支点にする */
@@ -385,7 +419,8 @@ public final class WireEngine {
         }
         l.at = at;
         l.block = r.getBlockPos();
-        l.len = Math.max(MIN_LEN, Math.max(l.len - cut, at.distanceTo(grip)));
+        l.pivot = centre(p, l);
+        l.len = Math.max(MIN_LEN, l.pivot.distanceTo(grip));
         l.goal = Math.max(MIN_LEN, Math.min(l.goal, l.len));
         Wires.bend(p, h, at);
         PacketDistributor.sendToServer(new WireNet.Shot((byte) h, WireKind.BEND, l.at, l.block, -1));
@@ -395,8 +430,14 @@ public final class WireEngine {
 
     private static boolean swing(LocalPlayer p, Vec3 v, Line l, boolean ground) {
         int h = l == LINES[0] ? 0 : 1;
-        Vec3 grip = WireRules.grip(p), r = grip.subtract(l.at);
-        double d = Math.max(r.length(), 0.01), before = l.len;
+        Vec3 grip = WireRules.grip(p);
+        double was = grip.distanceTo(l.pivot);
+        l.pivot = l.pivot.lerp(centre(p, l), 0.18);
+        Vec3 r = grip.subtract(l.pivot);
+        double d = Math.max(r.length(), 0.01);
+        l.len = Math.max(MIN_LEN, l.len + d - was); // 中心が動いた分は、糸を引かずに長さで受ける
+        double before = l.len;
+        v = steer(v, 4.5);
         boolean reel = MoveEngine.jumpHeld && !(MoveClientConfig.WIRE_TOGGLE.get() && tapTicks < 5);
         reelTicks = reel ? reelTicks + 1 : 0;
         MoveEngine.jumpBuffer = 0;
@@ -406,7 +447,24 @@ public final class WireEngine {
         } else if (MoveEngine.sneakHeld) {
             l.len = l.goal = Math.min(MobilityConfig.wireRange(), l.len + 0.42);
         } else if (l.len > l.goal) {
-            l.len = Math.max(l.goal, l.len - Mth.clamp((l.len - l.goal) * 0.16, 0.10, 0.55));
+            l.len = Math.max(l.goal, l.len - Mth.clamp((l.len - l.goal) * 0.18, 0.10, 0.75));
+        }
+        if (l.haul > 0) { // 地を蹴った直後: 糸に引かれて斜め上へ浮き、そのまま弧へ入る
+            if (--l.haul < 6 && ground || MoveEngine.sneakHeld) l.haul = 0;
+            Vec3 pull = r.scale(-1 / d);
+            Vec3 m = v.add(pull.scale(0.075)).add(MoveEngine.wish.scale(0.03));
+            MoveEngine.setState(MoveState.SWING);
+            MoveEngine.momentum = true;
+            Vec3 from = p.position();
+            p.setDeltaMovement(m);
+            p.move(MoverType.SELF, m);
+            Vec3 got = p.position().subtract(from);
+            if (got.distanceToSqr(m) > 1.0E-5) m = slide(p, l, m, got, m);
+            p.setDeltaMovement(m.x, m.y - MoveEngine.gravity(p) * 0.6, m.z);
+            l.len = Math.min(l.len, Math.max(MIN_LEN, WireRules.grip(p).distanceTo(l.pivot)));
+            Wires.feel(p, h, WireRules.grip(p).distanceTo(l.at), 1F);
+            Wires.mode(p, true, false);
+            return true;
         }
         if (ground && !reel && d <= l.len + 0.05) { // 足がついていて糸が緩い: 普通に歩ける
             Wires.feel(p, h, l.len, 0F);
@@ -443,7 +501,7 @@ public final class WireEngine {
             double a = s / d, cos = Math.cos(a), sin = Math.sin(a);
             Vec3 n2 = n.scale(cos).add(t.scale(sin));
             double pull = Mth.clamp(d - l.len, -0.2, 0.85), dist = d - Math.max(pull, 0);
-            move = l.at.add(n2.scale(dist)).subtract(grip);
+            move = l.pivot.add(n2.scale(dist)).subtract(grip);
             after = t.scale(cos).subtract(n.scale(sin)).scale(s).subtract(n2.scale(reel ? Math.max(pull, 0) * 0.75 : Math.max(pull, 0) * 0.25));
         } else {
             move = after = v.add(MoveEngine.wish.scale(0.018));
@@ -457,8 +515,12 @@ public final class WireEngine {
         else stuck = 0;
         p.setDeltaMovement(after.x * 0.9985, (after.y - MoveEngine.gravity(p)) * 0.9985, after.z * 0.9985);
         MoveEngine.onWater = false;
-        double now = WireRules.grip(p).distanceTo(l.at);
-        Wires.feel(p, h, Math.max(l.len, now), taut ? 1F : Mth.clamp((float) (1 - (l.len - now) * 0.5), 0F, 0.6F));
+        double now = WireRules.grip(p).distanceTo(l.at), loose = Math.max(0, l.len - WireRules.grip(p).distanceTo(l.pivot));
+        if (now > MobilityConfig.wireRange() + 6) {
+            release(p, true);
+            return true;
+        }
+        Wires.feel(p, h, now + loose, taut ? 1F : Mth.clamp((float) (1 - loose * 0.5), 0F, 0.6F));
         Wires.mode(p, reel && taut && reelTicks > 3 && got.normalize().dot(l.at.subtract(grip).normalize()) > 0.5, false);
         return true;
     }
@@ -471,7 +533,7 @@ public final class WireEngine {
         double keep = left.length();
         if (y == 0 && move.y < 0) l.goal = Math.max(MIN_LEN, Math.min(l.goal, l.len - 0.5)); // 床をこすった: 糸を詰めて浮かせる
         if (got.lengthSqr() < 0.0025) {
-            if (++stuck > 8) l.len = l.goal = Math.max(l.len, WireRules.grip(p).distanceTo(l.at)); // 引っ掛かったまま引き続けない
+            if (++stuck > 8) l.len = l.goal = Math.max(l.len, WireRules.grip(p).distanceTo(l.pivot)); // 引っ掛かったまま引き続けない
         } else stuck = 0;
         if (keep < 1.0E-3) return after.scale(-0.12);
         if (keep > before * 0.45) return left.scale(Math.min(before * 0.93, keep * 1.4) / keep);
@@ -545,7 +607,12 @@ public final class WireEngine {
 
     static void afterTick(LocalPlayer p) {
         if (!MoveEngine.eligible(p) && any()) drop(p);
-        boolean want = MoveClientConfig.WIRE_MARK.get() && MobilityConfig.wire() && MoveEngine.eligible(p) && !ManualWeave.active() && (MoveEngine.airborne() || MoveEngine.running || any());
+        int level = NinjaData.of(p).level, need = MobilityConfig.wireLevel();
+        if (knownLevel > 0 && knownLevel < need && level >= need && MobilityConfig.wire()) {
+            p.displayClientMessage(Component.translatable("msg.ninkai.wire.learned", dev.kiso.ninkai.client.input.NinjaKeys.WIRE.getTranslatedKeyMessage()), false);
+        }
+        knownLevel = level;
+        boolean want = MoveClientConfig.WIRE_MARK.get() && MobilityConfig.wire() && WireRules.learned(p) && MoveEngine.eligible(p) && !ManualWeave.active() && (MoveEngine.airborne() || MoveEngine.running || any());
         if (!want) {
             spot = null;
         } else if (--scanAt <= 0) {
@@ -559,6 +626,7 @@ public final class WireEngine {
         for (Line l : LINES) l.on = l.attached = false;
         flight = wasDown = bow = false;
         pegs = buffer = 0;
+        knownLevel = -1;
         spot = null;
     }
 }

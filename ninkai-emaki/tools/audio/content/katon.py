@@ -1,6 +1,7 @@
 """火遁"""
 from dsp import *
 from nksound import sound
+from parts import bell, koto
 
 
 def breath(s, seed, weight=1.0):
@@ -389,3 +390,185 @@ def _(k):
     s = 5.0
     low = drive(sine(glide(2.0, 170, 36, .15)) * hit(2.0, .001, .52, .05) * 2.4 + bp(noise(2.0, 395, .8), 130, 1200) * hit(2.0, .001, .22) * 2.0, 2.4)
     return mix(s, (blast(s, 396, 1.9), 0, 1), (low, .002, .9), (blast(2.6, 397, .9), .19, .45), (breath(2.4, 398, 1.4) * env(2.4, (0, 0), (.4, 1), (2.4, 0)), .25, .5))
+
+
+# ---------------------------------------------------------------- 炎龍咆哮
+
+def ryuu(s, seed, pts, f, rough=1.0, open_=None):
+    """龍の声。喉の唸り（ざらついた鋸波）を、口の開きに合わせて動く二つの共鳴に通す。pts=時刻、f=高さ(Hz)"""
+    t = T(s)
+    jit = 1 + .045 * rough * (wobble(s, 31, 1, seed) - .5) + .02 * (wobble(s, 7, 1, seed + 1) - .5)
+    f0 = np.interp(t, pts, f) * jit
+    o = np.interp(t, pts, open_ if open_ else [1.0] * len(pts))
+    v = saw(f0) + .8 * saw(f0 * .5) + .45 * saw(f0 * 1.507) + noise(s, seed + 2, .4) * .55
+    v = v * (1 - .55 * rough * (.5 + .5 * sine(f0 * .25)))  # 喉の震え
+    low, mid = tvf(v, 170 + 60 * o, 420 + 520 * o, res=5), tvf(v, 700 + 500 * o, 1500 + 1700 * o, res=7)
+    return drive(low * 1.1 + mid * 1.25 + tvf(noise(s, seed + 3), 1800, 5200) * .12 * o, 2.4)
+
+
+def jaws(s, seed, size=1.0):
+    """噛み合う牙。硬い当たりが続けて四つ、少しずれて鳴る"""
+    out = np.zeros(n(s))
+    for i, (a, g) in enumerate(((0, 1.0), (.011, .7), (.026, .5), (.041, .3))):
+        out = mix(s, (out, 0, 1), (modes(min(s, .4), [f / size for f in (610, 1130, 1740, 2680, 3900)], (.05, .035, .025, .015, .010), (1, .9, .8, .5, .35), seed + i), a, g))
+    return out + bp(noise(s, seed + 9, .2), 500, 4200) * hit(s, .0004, .012) * 1.2
+
+
+@sound('katon.enryu_houkou.rise', ja='炎龍が地を割って立つ', en='A flame dragon rears from the earth', dist=64)
+def _(k):
+    s = 2.0
+    t = T(s)
+    crack = bp(noise(s, 1700, .4), 380, 3400) * hit(s, .0005, .022) * 1.6 + sine(glide(s, 230, 66, .06)) * hit(s, .0015, .16) * 1.3
+    rubble = grains(s, np.interp(t, [0, .06, .4, 1.0, s], [0, 210, 90, 14, 0]), 1701, 260, 2600, (.002, .020)) * .8
+    fire = tvf(noise(s, 1702, .9), 160, np.interp(t, [0, .12, .5, s], [500, 4300, 1700, 420]), res=3) * env(s, (0, 0), (.06, .4), (.18, 1), (.7, .45), (s, 0), curve=1.3) * 1.5
+    voice = ryuu(1.7, 1703, [0, .18, .5, 1.0, 1.7], [70, 118, 150, 104, 72], 1.0, [.1, .5, 1, .5, .1]) * env(1.7, (0, 0), (.16, .7), (.45, 1), (1.0, .5), (1.7, 0))
+    return reverb(drive(crack + rubble + fire + mix(s, (voice, .12, .95)) + crackle(s, 1704, np.interp(t, [0, .2, s], [10, 70, 8])) * .4, 1.7), .9, .14, tail=False)
+
+
+@sound('katon.enryu_houkou.loop', ja='炎龍が喉を鳴らす', en='The flame dragon rumbles', loop=True, dist=36)
+def _(k):
+    s = 2.8
+    t = T(s)
+    fire = tvf(noise(s, 1720, .9), 170, 1500) * wobble(s, 13, .6, 1721) + tvf(noise(s, 1722, .3), 1500, 4600) * wobble(s, 17, .8, 1723) * .28
+    purr = ryuu(s, 1724, [0, s * .5, s], [84, 96, 84], 1.1, [.15, .45, .15]) * (.5 + .3 * np.sin(2 * np.pi * t / s))
+    return loop(drive(fire * .9 + purr * .55 + crackle(s, 1725, np.full(n(s), 30.0)) * .45, 1.5))
+
+
+@sound('katon.enryu_houkou.bark', ja='炎龍が吼える', en='The flame dragon roars', var=3, dist=56)
+def _(k):
+    s = .95
+    t = T(s)
+    q = 1740 + 20 * k
+    f = 1 + .07 * (k - 1)
+    voice = ryuu(s, q, [0, .05, .18, .5, s], [120 * f, 215 * f, 180 * f, 120 * f, 78 * f], .9, [.3, 1, 1, .5, .1]) * env(s, (0, 0), (.012, .9), (.10, 1), (.35, .6), (s, 0), curve=1.4)
+    puff = tvf(noise(s, q + 5, .7), 260, np.interp(t, [0, .04, .3, s], [900, 4600, 1500, 500]), res=3) * env(s, (0, 0), (.02, 1), (.3, .4), (s, 0), curve=1.5) * 1.3
+    kick = sine(glide(s, 240, 88, .04)) * hit(s, .001, .08) * 1.1 + bp(noise(s, q + 6, .4), 420, 3000) * hit(s, .0005, .012)
+    return reverb(drive(voice * 1.1 + puff + kick + crackle(s, q + 7, np.interp(t, [0, .1, s], [20, 70, 5])) * .35, 1.8), .7, .12)
+
+
+@sound('katon.enryu_houkou.bite', ja='龍の顎が閉じて爆ぜる', en='Dragon jaws snap shut', var=3, dist=48)
+def _(k):
+    s = 1.1
+    q = 1800 + 20 * k
+    snap = jaws(s, q, 1.0 + .09 * k) * 1.2
+    body = tvf(noise(s, q + 13, .6), 260, 1900, res=3) * hit(s, .002, .13) * 1.5  # 顎の中で火が爆ぜる胴鳴り
+    return mix(1.4, (snap, 0, 1.0), (carry(blast(s, q + 11, .55 + .05 * k), .30), .012, .85), (body, .02, .9))
+
+
+@sound('katon.enryu_houkou.gather', ja='龍の口に火が集まる', en='Fire gathers in the dragon\'s maw', dist=56)
+def _(k):
+    s = .62
+    t = T(s)
+    e = env(s, (0, 0), (.50, 1), (.56, .8), (s, 0), curve=1.7)
+    suck = tvf(noise(s, 1870, .4), np.interp(t, [0, .56, s], [240, 1700, 1900]), np.interp(t, [0, .56, s], [650, 5600, 5600]), res=7) * e * 1.4
+    tone = saw(np.interp(t, [0, .56, s], [92, 392, 392])) * e * .20 + sine(np.interp(t, [0, .56, s], [240, 980, 980])) * e * .22
+    drops = np.zeros(n(s))
+    for i in range(5):  # 赤い火の玉が一つずつ飲まれる
+        drops = mix(s, (drops, 0, 1), (sine(glide(.12, 420 + 110 * i, 900 + 160 * i, .05)) * hit(.12, .004, .035), .09 + .085 * i, .5))
+    growl = ryuu(s, 1871, [0, .56, s], [72, 150, 150], 1.0, [.1, .7, .7]) * e * .45
+    return drive(suck + tone + drops + growl + crackle(s, 1872, np.interp(t, [0, .55, s], [10, 130, 10])) * .4, 1.7)
+
+
+@sound('katon.enryu_houkou.launch', ja='炎龍が咆哮して飛び込む', en='The flame dragon lunges with a roar', dist=96)
+def _(k):
+    s = 2.2
+    t = T(s)
+    voice = ryuu(s, 1890, [0, .06, .3, .9, 1.5, s], [150, 262, 236, 190, 110, 76], 1.0, [.4, 1, 1, .9, .4, .1]) * env(s, (0, 0), (.010, .9), (.12, 1), (.9, .8), (1.5, .3), (s, 0))
+    high = ryuu(s, 1896, [0, .06, .3, .9, s], [310, 540, 470, 360, 180], .7, [.6, 1, 1, .7, .2]) * env(s, (0, 0), (.03, .8), (.5, .7), (1.2, .1), (s, 0)) * .45
+    rush = tvf(noise(s, 1891, .7), np.interp(t, [0, .3, s], [420, 260, 160]), np.interp(t, [0, .05, .4, s], [1400, 6200, 2600, 500]), res=3) * env(s, (0, 0), (.02, 1), (.5, .6), (s, 0), curve=1.3) * 1.3
+    drum = sine(glide(s, 178, 72, .07)) * hit(s, .001, .36) * 1.2 + bp(noise(s, 1892, .3), 360, 2600) * hit(s, .0005, .022) * 1.3
+    return reverb(drive(voice * 1.15 + high + rush + drum, 1.9), 1.3, .18)
+
+
+@sound('katon.enryu_houkou.fall', ja='大龍の牙が天地から噛み合う', en='Heaven and earth bite down', dist=112)
+def _(k):
+    s = 3.0
+    t = T(s)
+    snap = mix(s, (jaws(1.0, 1910, 1.9), 0, 1.5), (jaws(1.0, 1920, 1.35), .02, .9))
+    drum = sine(glide(s, 150, 58, .09)) * hit(s, .001, .5) * 1.2 + bp(noise(s, 1930, .4), 320, 1900) * hit(s, .001, .05) * 1.0
+    soar = mix(s, (ryuu(1.9, 1931, [0, .5, 1.1, 1.9], [150, 300, 250, 120], .9, [.3, 1, .8, .1]) * env(1.9, (0, 0), (.4, 1), (1.0, .6), (1.9, 0)), .22, .55))
+    rock = grains(s, np.interp(t, [0, .1, .5, 1.6, s], [0, 150, 70, 16, 0]), 1932, 260, 2800, (.002, .02)) * .6
+    return mix(4.4, (snap, 0, .9), (carry(blast(s, 1933, 1.15), .42), .07, 1.0), (drive(drum + soar + rock, 1.6), .06, .8))
+
+
+# ---------------------------------------------------------------- 朱雀天翔
+
+def tori(s, seed, pts, f, bright=1.0):
+    """神鳥の声。笙のように重なった倍音に、篳篥のざらつきと細かな震えを足す"""
+    t = T(s)
+    f0 = np.interp(t, pts, f) * (1 + .012 * np.sin(2 * np.pi * 7.5 * t) + .02 * (wobble(s, 23, 1, seed) - .5))
+    v = sine(f0) + .55 * sine(f0 * 1.5) + .42 * sine(f0 * 2.003) + .25 * sine(f0 * 3.01) + .22 * bright * tvf(saw(f0), 900, 5200)
+    return v * .5 + bp(noise(s, seed + 1), 1800, 5600) * .10
+
+
+def wing(s, seed, size=1.0, peak_at=.35):
+    """大きな翼の一打ち。布を張る低い風と、羽根のそよぎ"""
+    t = T(s)
+    e = swell(s, peak_at, 2.0, 1.7)
+    body = tvf(noise(s, seed, .8), 150 / size, np.interp(t, [0, s * peak_at, s], [380, 1700 / size ** .5, 420]), res=4) * e * 1.6
+    air = tvf(noise(s, seed + 1, .1), 1300, 5200) * e ** 1.6 * (.6 + .4 * np.sign(sine(np.full(n(s), 46.0 / size)))) * .45
+    return body + air
+
+
+@sound('katon.suzaku.unfold', ja='朱雀が翼をひらく', en='The vermilion bird unfolds', dist=56)
+def _(k):
+    s = 1.9
+    t = T(s)
+    sizzle = crackle(s, 2001, np.interp(t, [0, .3, .5, s], [30, 120, 60, 8])) * .5
+    rise = tvf(noise(s, 2002, .5), 380, np.interp(t, [0, .32, .5, s], [700, 3800, 2200, 700]), res=5) * env(s, (0, 0), (.30, .8), (.36, 1), (.9, .3), (s, 0), curve=1.4) * 1.2
+    clap = bp(noise(s, 2003, .3), 420, 3800) * hit(s, .0005, .02) * 1.4 + sine(glide(s, 260, 96, .05)) * hit(s, .001, .12)
+    voice = tori(1.0, 2004, [0, .1, .4, 1.0], [520, 880, 1040, 760]) * swell(1.0, .3, 1.5, 1.6)
+    return reverb(drive(sizzle + rise + mix(s, (clap, .30, 1.1), (wing(.7, 2005, 1.0), .26, 1.2), (wing(.7, 2008, 1.1), .82, .9), (voice, .34, .42)), 1.6), 1.0, .16, tail=False)
+
+
+@sound('katon.suzaku.loop', ja='燃える翼がはためく', en='Burning wings beat', loop=True, dist=48)
+def _(k):
+    s = 2.4
+    beats = np.zeros(n(s))
+    for i in range(3):
+        beats = mix(s, (beats, 0, 1), (wing(.78, 2020 + 3 * i, 1.15, .4), i * .8, 1.0))
+    fire = tvf(noise(s, 2030, .7), 260, 2400) * wobble(s, 14, .6, 2031) * .55
+    return loop(drive(beats + fire + crackle(s, 2032, np.full(n(s), 34.0)) * .45, 1.5))
+
+
+@sound('katon.suzaku.pass', ja='朱雀が頭上を渡る', en='The vermilion bird sweeps overhead', dist=72)
+def _(k):
+    s = 1.7
+    t = T(s)
+    bend = np.interp(t, [0, .5, .9, s], [1.12, 1.06, .84, .78])  # 通り過ぎると音が下がる
+    wind = tvf(noise(s, 2040, .6), 260 * bend, np.interp(t, [0, .55, 1.0, s], [900, 4800, 1500, 500]), res=5) * swell(s, .36, 2.4, 1.6) * 1.8
+    hum = (saw(118 * bend) + .7 * saw(177 * bend)) * swell(s, .38, 2.2, 1.8) * .30
+    feather = tvf(noise(s, 2042), 2200, 6000) * swell(s, .38, 3, 2) * (.6 + .4 * np.sign(sine(41 * bend))) * .5
+    return drive(wind + hum + feather + crackle(s, 2043, np.interp(t, [0, .6, s], [8, 90, 10])) * .45, 1.7)
+
+
+@sound('katon.suzaku.cry', ja='朱雀が天で鳴く', en='The vermilion bird cries from the sky', dist=96)
+def _(k):
+    s = 1.0
+    a = tori(s, 2060, [0, .05, .22, .5, s], [760, 1180, 1320, 1220, 640], 1.2) * env(s, (0, 0), (.02, .9), (.2, 1), (.55, .7), (s, 0))
+    b = tori(s, 2064, [0, .07, .25, .5, s], [505, 785, 880, 812, 430], 1.4) * env(s, (0, 0), (.05, .8), (.3, 1), (.55, .6), (s, 0)) * .8
+    sun = bell(440, s, 2068, .7) * .5
+    suck = tvf(noise(s, 2069, .4), 400, 4200, res=4) * env(s, (0, 0), (.2, .2), (.62, 1), (.72, 0), (s, 0), curve=1.6) * .6
+    return reverb(drive(a + b + sun + suck, 1.7), 1.4, .24)
+
+
+@sound('katon.suzaku.fall', ja='朱雀が天から落ちる', en='The vermilion bird crashes down', dist=112)
+def _(k):
+    s = 3.0
+    t = T(s)
+    gong = mix(s, (bell(196, 2.8, 2080, 1.5), 0, .55), (bell(294, 2.4, 2084, 1.1), .01, .35))
+    drum = sine(glide(s, 162, 62, .08)) * hit(s, .001, .45) * 1.2 + bp(noise(s, 2085, .3), 400, 3200) * hit(s, .0005, .03) * 1.2
+    wings = mix(s, (wing(.9, 2086, 1.5, .25), .03, 1.4), (wing(.8, 2089, 1.6, .4), .75, .7))
+    voice = mix(s, (tori(1.4, 2090, [0, .1, .6, 1.4], [660, 1100, 1240, 700], 1.3) * swell(1.4, .3, 1.5, 1.8), .12, .42))
+    ash = grains(s, np.interp(t, [0, .3, 1.0, s], [0, 40, 70, 0]), 2094, 1600, 5200, (.004, .03)) * .4
+    return mix(4.4, (blast(s, 2095, 1.1), 0, 1.0), (drive(gong + drum + wings + voice + ash, 1.5), 0, .85))
+
+
+@sound('katon.suzaku.mercy', ja='燃え残りの羽が傷を癒やす', en='Smouldering feathers mend wounds', dist=20)
+def _(k):
+    s = 2.6
+    out = np.zeros(n(s))
+    for i, f in enumerate((587, 659, 880, 988, 1175, 880)):  # 羽が触れるたびに、細い鈴の音
+        out = mix(s, (out, 0, 1), (bell(f, 1.1, 2110 + i, .45), .05 + .33 * i, .42), (koto(f / 2, 1.0, 2120 + i, .4), .06 + .33 * i, .35))
+    warm = tvf(noise(s, 2130, .8), 240, 1100) * swell(s, .3, 1.5, 1.5) * .30
+    return reverb(out + warm + crackle(s, 2131, np.interp(T(s), [0, .4, s], [4, 22, 3])) * .30, 1.4, .25)

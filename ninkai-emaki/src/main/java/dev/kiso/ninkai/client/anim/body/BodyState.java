@@ -1,7 +1,6 @@
 package dev.kiso.ninkai.client.anim.body;
 
 import dev.kiso.ninkai.client.anim.rig.Rig;
-import dev.kiso.ninkai.client.model.NkClipEvents;
 import dev.kiso.ninkai.client.model.NkClock;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -30,10 +29,10 @@ public final class BodyState {
     final Spring shiftX = new Spring(2.2F, 0.5F), shiftZ = new Spring(2.2F, 0.5F);
     final Spring hipYaw = new Spring(2.3F, 0.85F), chestYaw = new Spring(4.0F, 0.9F);
     // ゆっくり効く量 0..1
-    final Spring air = new Spring(2.6F, 1F), reach = new Spring(3.0F, 1F), rise = new Spring(2.2F, 1F), kneel = new Spring(2.4F, 0.8F), skid = new Spring(3.2F, 0.9F), brake = new Spring(2.6F, 0.75F);
+    final Spring air = new Spring(2.6F, 1F), reach = new Spring(3.0F, 1F), rise = new Spring(2.2F, 1F), kneel = new Spring(2.4F, 0.8F), skid = new Spring(3.2F, 0.9F), brake = new Spring(2.9F, 0.72F), blown = new Spring(3.0F, 0.85F);
     final Spring tired = new Spring(0.8F, 1F), slump = new Spring(0.35F, 1F), all = new Spring(3F, 1F), upper = new Spring(3F, 1F);
     private final Spring[] springs = {pelvis, stepY, leanP, leanR, chestP, chestR, chestY, lowP, lowR, headP, headR, headY, armP, armR, armOut, shiftX, shiftZ, hipYaw, chestYaw,
-        air, reach, rise, kneel, skid, brake, tired, slump, all, upper};
+        air, reach, rise, kneel, skid, brake, blown, tired, slump, all, upper};
 
     // 足
     static final int FREE = 0, LOCKED = 1, STEPPING = 2;
@@ -58,7 +57,14 @@ public final class BodyState {
     private int hitAge = 100, kneelT, twist = 1, mergeAge = 100;
     private float mergeS;
     private float health = Float.NaN;
-    private int dust;
+    private int brakeT, skidT;
+    /** 踏ん張って滑った向き（ワールド） */
+    float brakeX, brakeZ, flyX, flyZ;
+    /** 押された後の折れが残る量(度)。飛ばされている間は体がほどけない */
+    private float holdP, holdR, holdB, holdS;
+    /** 足で土を削っている間 */
+    boolean scraping;
+    int scrapeId;
 
     private BodyState() {
         all.to = all.x = upper.to = upper.x = 1F;
@@ -66,6 +72,11 @@ public final class BodyState {
 
     static BodyState of(LivingEntity e) {
         return ALL.computeIfAbsent(e, k -> new BodyState());
+    }
+
+    @Nullable
+    static BodyState peek(LivingEntity e) {
+        return ALL.get(e);
     }
 
     public static void clear() {
@@ -115,9 +126,17 @@ public final class BodyState {
         // 上体と腕は遅れて残る
         chestP.hit(df * 14F * grip);
         if (g && wasGround && df < -0.09F && speed + len > 0.2F) {
-            brake.hit(Mth.clamp(-df * 5F, 0F, 1F));
-            if (speed + len > 0.24F && dust <= 0) dust = 5;
+            float was = Mth.sqrt(pvx * pvx + pvz * pvz);
+            if (was > 0.2F && brakeT <= 0) { // 急停止: 踵を立てて滑り、腰が後ろへ残る
+                brakeT = 4 + Math.round(Math.min(was, 0.6F) * 13F);
+                brakeX = pvx / was;
+                brakeZ = pvz / was;
+                brake.hit(0.55F);
+                if (was > 0.24F) scrape(e, brakeX, brakeZ, Mth.clamp(was * 2.6F, 0.6F, 1.3F));
+            }
         }
+        if (brakeT > 0 && (!g || speed > 0.16F && df > 0.02F)) brakeT = 0; // また走り出した
+        brake.to = --brakeT > 0 ? 1F : 0F;
 
         // 上下
         boolean climbing = e.onClimbable(), wet = e.isInWater() || e.isInLava();
@@ -149,7 +168,7 @@ public final class BodyState {
         mergeAge++;
         float hp = e.getHealth();
         if (!Float.isNaN(health) && hp < health - 0.01F && mergeAge <= 3) { // 傷の深さは体力の減りで後から分かる
-            float s = Mth.clamp(0.3F + (health - hp) / Math.max(8F, Math.min(40F, e.getMaxHealth())) * 1.7F, 0F, 1F);
+            float s = Mth.clamp(0.4F + (health - hp) / Math.max(8F, Math.min(40F, e.getMaxHealth())) * 1.7F, 0F, 1F);
             if (s > mergeS) {
                 float more = s - mergeS;
                 mergeS = s;
@@ -161,9 +180,28 @@ public final class BodyState {
         kneelT--;
         kneel.to = kneelT > 0 && g ? 1F : 0F;
         boolean pushed = hitAge < 26 && vx * hitX + vz * hitZ > 0.1F;
-        skid.to = pushed && g && hitAge > 1 ? Mth.clamp((speed - 0.08F) * 7F, 0F, 1F) : 0F;
-        if (g && (skid.x > 0.4F && speed > 0.12F || dust > 0) && e.tickCount % 2 == 0) scrape(e);
-        dust--;
+        skidT--;
+        skid.to = g && skidT > 0 ? Mth.clamp(0.55F + speed * 3F, 0F, 1F) : pushed && g && hitAge > 4 ? Mth.clamp((speed - 0.05F) * 8F, 0F, 1F) : 0F;
+        if (skid.to > 0.35F && !scraping && speed > 0.05F) scrape(e, (float) hitX, (float) hitZ, 0.7F + skid.to * 0.6F);
+        scraping = g && (brakeT > 0 && speed > 0.02F || skid.to > 0F && speed > 0.02F);
+        // 飛ばされている間: 打たれた所を先頭に体が弓なりになり、手足は後に残る
+        boolean fly = hitAge < 16 && !g && !climbing && !wet && !flying;
+        blown.to = fly ? 1F : 0F;
+        if (fly) {
+            flyX = (float) hitX;
+            flyZ = (float) hitZ;
+        }
+        float keep = !g ? 0.94F : skidT > 0 ? 0.86F : 0.62F;
+        holdP *= keep;
+        holdR *= keep;
+        holdB *= keep;
+        holdS *= keep;
+        chestP.to = holdP;
+        chestR.to = holdR;
+        lowP.to = holdB;
+        lowR.to = holdS;
+        armP.to = holdP * -0.9F;
+        armR.to = holdR * 0.8F;
         tired.to = hp > 0F && hp < e.getMaxHealth() * 0.25F ? 1F : 0F;
 
         // 向きの遅れ
@@ -209,7 +247,9 @@ public final class BodyState {
         health = e.getHealth();
         clock = NkClock.now();
         hitAge = mergeAge = 100;
-        kneelT = 0;
+        kneelT = brakeT = skidT = 0;
+        holdP = holdR = holdB = holdS = 0F;
+        scraping = false;
         speed = forward = right = 0F;
     }
 
@@ -221,9 +261,13 @@ public final class BodyState {
         chestP.hit(-15F * k);
         headP.hit(-9F * k);
         armOut.hit(24F * k);
+        if (hitAge > 3 && hitAge < 40) { // 飛ばされて着いた: 低く沈み、両足で地面を掻いて止まる
+            skidT = 5 + Math.round(4F * mergeS);
+            pelvis.hit(-1.2F - 1.6F * mergeS);
+            if (mergeS >= 0.75F) kneelT = Math.max(kneelT, 7);
+        }
         if (k > 0.75F) {
             kneelT = Math.max(kneelT, 5);
-            dust = 2;
         }
     }
 
@@ -263,9 +307,13 @@ public final class BodyState {
         float r = e.yBodyRot * Mth.DEG_TO_RAD, sin = Mth.sin(r), cos = Mth.cos(r), side = 1F - down;
         float f = (float) (-sin * hitX + cos * hitZ) * side, rt = (float) (-cos * hitX - sin * hitZ) * side;
         // 上を打たれれば押された側へ反り、腹なら打たれた側へ折れ、足なら足が持っていかれる
-        float up = Mth.clamp((h - 0.5F) / 0.2F, -1F, 1F), k = 0.35F + 0.65F * s, a = s <= 0F ? 0F : k * Math.min(1F, s * 2F);
-        chestP.hit(-f * 25F * a * up);
-        chestR.hit(-rt * 27F * a * up);
+        float up = Mth.clamp((h - 0.5F) / 0.2F, -1F, 1F), k = 0.5F + 0.5F * s, a = s <= 0F ? 0F : k * Math.min(1F, s * 2F);
+        chestP.hit(-f * 27F * a * up);
+        chestR.hit(-rt * 30F * a * up);
+        holdP = Mth.clamp(holdP - f * 19F * a * up - 11F * a * down, -26F, 26F);
+        holdR = Mth.clamp(holdR - rt * 20F * a * up, -24F, 24F);
+        holdB = Mth.clamp(holdB + (up > 0F ? -f * 7F : f * 13F) * a, -16F, 16F);
+        holdS = Mth.clamp(holdS + (up > 0F ? -rt * 8F : rt * 12F) * a, -14F, 14F);
         lowP.hit((up > 0F ? -f * 9F : f * 17F) * a);
         lowR.hit((up > 0F ? -rt * 10F : rt * 16F) * a);
         shiftX.hit(rt * 2.6F * a);
@@ -318,16 +366,16 @@ public final class BodyState {
             else if (from.y > at.y + tall * 0.95) dir = new Vec3(dir.x * 0.3, -tall, dir.z * 0.3);
         } else if (from.y > at.y + tall) dir = new Vec3(dir.x * 0.3, -tall, dir.z * 0.3);
         if (dir.lengthSqr() < 1.0e-4) dir = Vec3.directionFromRotation(0, e.yBodyRot).scale(-1);
-        hit(e, dir, h, 0.42F);
+        hit(e, dir, h, 0.55F);
     }
 
-    /** 両足から土煙。踏ん張って滑る時の2本の筋 */
-    private void scrape(LivingEntity e) {
-        if (e.isInvisible() || !footKnown) return;
-        for (int h = 0; h < 2; h++) {
-            Vec3 at = new Vec3(footX[h], e.getY() + 0.05, footZ[h]);
-            NkClipEvents.run("fx:core/step_dust", e, b -> at);
-        }
+    /** 両足が土を削り始める。2本の溝と土煙 */
+    private void scrape(LivingEntity e, float dx, float dz, float power) {
+        scraping = true;
+        scrapeId++;
+        if (e.isInvisible() || !footKnown || e.isInWater()) return;
+        Vec3 dir = new Vec3(dx, 0, dz);
+        for (int h = 0; h < 2; h++) BodyFx.start(e, h, new Vec3(footX[h], e.getY() + 0.02, footZ[h]), dir, power);
     }
 
     // ------------------------------------------------------------ 描く時刻まで進める

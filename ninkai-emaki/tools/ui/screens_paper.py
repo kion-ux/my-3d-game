@@ -53,7 +53,7 @@ def _(t):
     n = noise(H, W, 44, 5, 5) * .75 + noise(H, W, 8, 6, 2) * .25
     # 上と右下の角から焼けていく
     f = np.minimum(np.hypot(x - W * .96, y - 4) / 250, np.hypot(x - 6, y - H * .99) / 250) + (n - .5) * .5
-    q = (f - (t * .62 - .16)) * 170                                 # 0 が焼け際、正が残った紙
+    q = (f - (t * .52 - .16)) * 170                                 # 0 が焼け際、正が残った紙
     flick = .75 + .25 * np.sin(t * 40 + n * 20)
     scorch = np.exp(-np.maximum(q, 0) / 26)[..., None]
     c = c * (1 - scorch * np.array([.30, .52, .74]))
@@ -74,11 +74,11 @@ def _(t):
     q = (t * 1.12 - .10 - f) * 150                                   # 正が濡れた所
     wet = ss(-1, 5, q)[..., None]
     pool = noise(H, W, 34, 18, 4)
-    blue = np.array([.42, .60, .70]) * (.86 + .3 * pool[..., None])
+    blue = np.array([.46, .60, .68]) * (.84 + .3 * pool[..., None])
     c = c * (1 - wet * (1 - blue))
     c *= 1 - (np.exp(-((q - 1.5) / 2.4) ** 2) * .30)[..., None]       # 染みの縁
     gx = np.gradient(nd.gaussian_filter(pool, 3), axis=0) - np.gradient(nd.gaussian_filter(pool, 3), axis=1)
-    c += (np.clip(gx * 22, 0, .5) * wet[..., 0])[..., None] * np.array([.8, .95, 1.])
+    c += (np.clip(gx * 13, 0, .22) * wet[..., 0])[..., None] * np.array([.8, .95, 1.])
     r = rng(4)
     drop = np.zeros((H, W))
     for i in range(15):                                             # 下へ伝う滴
@@ -113,11 +113,11 @@ def _(t):
         cc = np.clip(c + torn * .10, 0, 1)
         cc = cc * (1 - np.exp(-np.maximum(m - 3, 0) / 9)[..., None] * .16 * min(1, t * 4))
         im = np.dstack([cc, a])
-        ang = g * 4.6 * k * (1 if i % 2 else -1.25)
+        ang = g * 3.0 * k * (1 if i % 2 else -1.25)
         th = np.radians(ang)
         M = np.array([[np.cos(th), np.sin(th)], [-np.sin(th), np.cos(th)]])
         ctr = np.array([H / 2 + g * 46, W / 2 + g * 28])
-        mv = np.array([g * 9.5 * k, g * 6.5 * k + (3 if i % 2 else -3) * k])
+        mv = np.array([g * 5.2 * k, g * 3.4 * k + (3 if i % 2 else -3) * k])
         off = ctr - M @ (ctr + mv)
         pm = np.dstack([im[..., :3] * im[..., 3:], im[..., 3]])
         r = np.dstack([nd.affine_transform(pm[..., q], M, off, order=1) for q in range(4)])
@@ -170,10 +170,10 @@ def _(t):
     k = np.clip(t * 1.25, 0, 1) ** .6
     f = g[ids]
     slope = (y - p[ids][..., 0]) * f[..., 0] + (x - p[ids][..., 1]) * f[..., 1]
-    light = np.clip(1 + (f[..., 0] * -.24 + f[..., 1] * -.15 + slope * .0022) * k, .5, 1.25)
-    c = c * light[..., None]
+    light = np.clip(1 + (f[..., 0] * -.24 + f[..., 1] * -.15 + slope * .0022) * k, .5, 1.10)
+    c = c * (1 - .10 * k) * light[..., None]
     c = c * (1 - (np.exp(-e / 1.1) * .34 * k)[..., None])
-    c += (np.exp(-((e - 1.8) / 1.) ** 2) * .16 * k)[..., None]
+    c += (np.exp(-((e - 1.8) / 1.) ** 2) * .09 * k)[..., None]
     # 紙を縮めて輪郭をくしゃくしゃに
     z = 1 + .16 * k
     crump = (noise(H, W, 24, 47, 3) - .5) * 26 * k

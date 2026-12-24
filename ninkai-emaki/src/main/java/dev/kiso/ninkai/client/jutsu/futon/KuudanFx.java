@@ -48,7 +48,7 @@ final class KuudanFx {
             d.at(o).standOn(f);
             Kaze.torus(d, ring.erode(0.12F + 0.88F * er), s * (0.12F + 0.52F * open), s * 0.075F * (1 - 0.5F * open), 24, 0.18F, age);
             // 掌から袖のように開く空気の襟
-            d.at(o).standOn(f).rotY(age * 16).lathe(cuff.erode(0.50F + 0.50F * er), 20, 4, (u, v, m) -> m.set(s * (0.07F + (0.12F + 0.42F * open) * v * v), s * (0.55F * v * (0.4F + 0.6F * open)), 1, 0.9F + 0.2F * v));
+            d.at(o).standOn(f).rotY(age * 16).lathe(cuff.alpha(0.5F).erode(0.55F + 0.45F * er), 20, 4, (u, v, m) -> m.set(s * (0.07F + (0.12F + 0.42F * open) * v * v), s * (0.55F * v * (0.4F + 0.6F * open)), 1, 0.9F + 0.2F * v));
         });
         c.draw(6, (d, t, age) -> d.warpRing(o.add(f.scale(0.2)), 1.5F * s, t, 0.3F, 0.8F * (1 - t)));
         if (!fp) {
@@ -105,7 +105,7 @@ final class KuudanFx {
     private static void hit(FxContext c) {
         Vec3 f = c.dir.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : c.dir.normalize(), at = c.pos;
         float s = c.scale, turn = c.rand(0, 360);
-        FxStyle enso = Kaze.brush(GOFUN, 1.6F, 1, 0).heat(1.75F).edge(0.02F, 0.16F).lit(0.25F).soft(0).bias(0.5F);
+        FxStyle enso = Kaze.brush(GOFUN, 1.6F, 1, 0).heat(2.5F).edge(0.02F, 0.16F).lit(0.25F).soft(0).bias(0.5F);
         FxStyle ring = Kaze.ring(Kaze.AIR, 5, 0.14F), jet = Kaze.brush(Kaze.AIR, 1.2F, 2.4F, 0).uvA(2.4F, 1.0F).scrollA(0, -0.16F).edge(0, 0.42F);
         FxStyle ball = lens();
         // 正面: 一筆の円相
@@ -118,6 +118,8 @@ final class KuudanFx {
             float open = CoreCurve.out(t), er = CoreCurve.smooth((t - 0.25F) / 0.75F);
             if (age < 3) d.at(at).standOn(f).scale(1, 0.45F, 1).sphere(ball, s * (0.4F + 0.55F * open));
             Kaze.torus(d.at(at).standOn(f), ring.erode(0.1F + 0.9F * er), s * (0.35F + 1.05F * open), s * 0.15F * (1 - 0.6F * t), 30, 0.22F, age);
+            // 相手の背中へ抜けていく輪
+            Kaze.torus(d.at(at.add(f.scale(s * (0.5 + 2.3 * open)))).standOn(f), ring.erode(0.04F + 0.96F * er), s * (0.30F + 0.62F * open), s * 0.13F * (1 - 0.5F * t), 28, 0.14F, age + 7);
             d.at(at.add(f.scale(0.2))).face(f).rotZ(age * 13).cone(jet.erode(0.22F + 0.78F * er), s * 0.26F, s * (0.5F + 0.45F * open), s * 2.6F * CoreCurve.out(age / 4F));
         });
         c.draw(8, (d, t, age) -> d.warpRing(at, 3.4F * s, t, 0.25F, 1.0F * (1 - t)));

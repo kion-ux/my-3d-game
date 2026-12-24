@@ -51,6 +51,8 @@
   "ninkai.configuration.mobTechniques.tooltip": "Mobs' techniques edit terrain",
   "config.ninkai.fx.quality": "Effect quality",
   "config.ninkai.fx.quality.tooltip": "Effect quality",
+  "config.ninkai.fx.auto": "Lighten automatically",
+  "config.ninkai.fx.auto.tooltip": "Lowers effect quality one step when techniques slow the game down (until you restart)",
   "config.ninkai.fx.bloom": "Glow bloom",
   "config.ninkai.fx.bloom.tooltip": "Glow bloom",
   "config.ninkai.fx.distortion": "Heat and shockwave distortion",

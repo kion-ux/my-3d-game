@@ -44,8 +44,11 @@ abstract class NkScreen extends Screen {
     /** 開いてからの秒数と、前の描画からの秒数 */
     protected float time, dt;
     protected float mx, my;
+    /** 最後に押したキーと一緒に押されていた修飾キー */
+    protected boolean shift, control;
 
-    private final KeyMapping toggle;
+    /** 開いたキー。無ければ Esc だけで閉じる */
+    @Nullable private final KeyMapping toggle;
     private boolean armed;
     private long openedAt = -1L, lastAt;
     private List<Zone> zones = new ArrayList<>(), next = new ArrayList<>();
@@ -55,7 +58,7 @@ abstract class NkScreen extends Screen {
     private final ArrayDeque<float[]> clips = new ArrayDeque<>();
     private float clipTop = Float.NEGATIVE_INFINITY, clipBottom = Float.POSITIVE_INFINITY;
 
-    NkScreen(Component title, KeyMapping toggle) {
+    NkScreen(Component title, @Nullable KeyMapping toggle) {
         super(title);
         this.toggle = toggle;
     }
@@ -66,12 +69,13 @@ abstract class NkScreen extends Screen {
     protected void init() {
         if (openedAt < 0L) {
             openedAt = lastAt = Util.getMillis();
-            armed = !held(toggle);
+            armed = toggle == null || !held(toggle);
             UiSounds.OPEN.play();
         }
         double gs = minecraft.getWindow().getGuiScale();
         int want = (int) Math.min(minecraft.getWindow().getWidth() / 560F, minecraft.getWindow().getHeight() / 315F);
         k = (float) Math.max(1D, want / gs);
+        Flow.tune(gs * k);
         vw = width / k;
         vh = height / k;
     }
@@ -216,7 +220,7 @@ abstract class NkScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        if (armed && toggle.matchesMouse(button)) {
+        if (toggle != null && armed && toggle.matchesMouse(button)) {
             onClose();
             return true;
         }
@@ -231,22 +235,24 @@ abstract class NkScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (toggle.matches(key, scan)) {
+        if (toggle != null && toggle.matches(key, scan)) {
             if (armed) onClose();
             return true;
         }
-        if (key != GLFW.GLFW_KEY_ESCAPE && pressed(key, scan)) return true;
+        shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+        control = (mods & GLFW.GLFW_MOD_CONTROL) != 0;
+        if (pressed(key, scan)) return true;
         return key == GLFW.GLFW_KEY_TAB || super.keyPressed(key, scan, mods);
     }
 
-    /** 画面ごとのキー。処理したら true */
+    /** 画面ごとのキー。Esc も先にここへ来る。処理したら true */
     protected boolean pressed(int key, int scan) {
         return false;
     }
 
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
-        if (toggle.matches(key, scan)) armed = true;
+        if (toggle != null && toggle.matches(key, scan)) armed = true;
         return super.keyReleased(key, scan, mods);
     }
 }

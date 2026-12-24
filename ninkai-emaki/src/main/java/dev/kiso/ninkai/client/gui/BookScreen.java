@@ -109,13 +109,13 @@ final class BookScreen extends NkScreen {
         flip += dt;
         float o = open();
         float tab = Math.min(52F, vw * 0.115F);
-        float bw = Math.min(vw - 14F - tab, 700F), bh = Math.min(vh - 22F, 402F);
+        float bw = Math.min(vw - 8F - tab, 700F), bh = Math.min(vh - 22F, 402F);
         bw = Math.min(bw, bh * 1.9F);
         bh = Math.min(bh, bw / 1.36F);
         float bx = (vw - tab - bw) / 2F, by = (vh - 14F - bh) / 2F + (1F - o) * 14F;
         ink.alpha(Motion.clamp(time / 0.14F));
 
-        cloths(ink, bx + bw * 0.985F, by + bh * 0.06F, tab, bh);
+        cloths(ink, bx + bw * 1.012F, by + bh * 0.06F, tab, bh);
         Art.draw(ink, "book", bx - bw * 0.012F, by - bh * 0.02F, bw * 1.024F, bh * 1.04F, 0xFFFFFFFF);
 
         float pw = bw * 0.405F, ph = bh * 0.845F, py = by + bh * 0.062F;
@@ -163,19 +163,23 @@ final class BookScreen extends NkScreen {
         ink.fill(c > 0F ? mid : mid - pw, top, pw, hh, Kit.alpha(0xFF1A120C, 0.10F + 0.34F * (1F - Math.abs(c))));
     }
 
-    private void cloths(Ink ink, float x, float y, float w, float bh) {
+    /** @param edge 本の右の縁。札はそこから下へ少し差し込む */
+    private void cloths(Ink ink, float edge, float y, float w, float bh) {
+        float x = edge - 11F;
         float h = Math.min(30F, bh * 0.135F), pitch = h * 1.14F;
         for (Chapter c : Chapter.values()) {
             float in = Motion.outCubic(Motion.span(time, 0.10F + c.ordinal() * 0.03F, 0.30F + c.ordinal() * 0.03F));
             boolean on = c == chapter;
             float hot = zone("chapter/" + c, x + 4F, y + c.ordinal() * pitch, w, h, () -> open(c));
-            float out = (on ? 0F : -w * 0.16F + hot * w * 0.09F) - (1F - in) * w * 0.8F, yy = y + c.ordinal() * pitch;
+            float out = (on ? 0F : -w * 0.10F + hot * w * 0.06F) - (1F - in) * w * 0.8F, yy = y + c.ordinal() * pitch;
             int col = on ? Kit.mix(c.color, 0xFFFFE9C8, 0.10F) : Kit.mix(c.color, 0xFF15121A, 0.30F - 0.2F * hot);
             Art.draw(ink, "cloth", x + out, yy, w * 1.03F, h * 1.08F, 0F, 0F, 1F, 1F, col);
             String s = c.title();
-            float size = ink.fit(InkFont.MIDASHI, s, 9F, w * 0.72F);
+            // 本の縁から出ている分の真ん中に書く
+            float from = edge + 1F, to = x + out + w * 0.97F;
+            float size = ink.fit(InkFont.MIDASHI, s, 9F, to - from - 5F);
             ink.outline(0x90140E10, 0.5F);
-            ink.textCenter(InkFont.MIDASHI, s, x + out + w * 0.51F, yy + h * 0.48F, size, Kit.alpha(on ? 0xFFFFF3DA : Kit.WASHI_DIM, in));
+            ink.textCenter(InkFont.MIDASHI, s, (from + to) / 2F, yy + h * 0.48F, size, Kit.alpha(on ? 0xFFFFF3DA : Kit.WASHI_DIM, in));
             ink.plain();
         }
     }
@@ -252,7 +256,7 @@ final class BookScreen extends NkScreen {
         ink.text(InkFont.MIDASHI, value, x + 17F, y + 8.5F, ink.fit(InkFont.MIDASHI, value, 9F, w - 17F), Kit.alpha(INK, a));
     }
 
-    private static void frame(Ink ink, float x, float y, float w, float h, float a) {
+    static void frame(Ink ink, float x, float y, float w, float h, float a) {
         int c = Kit.alpha(0xFF5A4632, 0.9F * a);
         float t = Math.max(ink.px(), 0.7F);
         ink.fill(x, y, w, t, c);
@@ -271,13 +275,13 @@ final class BookScreen extends NkScreen {
     void figure(Ink ink, LocalPlayer p, float cx, float feet, float size, float x, float y, float w, float h) {
         clip(ink, x + 1F, y + 1F, w - 2F, h - 2F);
         float ax = (float) Math.atan((cx - mx) / 40F), ay = (float) Math.atan((feet - size * 1.6F - my) / 40F);
-        Quaternionf turn = new Quaternionf().rotateZ((float) Math.PI), tilt = new Quaternionf().rotateX(ay * 12F * (float) (Math.PI / 180));
+        Quaternionf turn = new Quaternionf().rotateZ((float) Math.PI), tilt = new Quaternionf().rotateX(ay * 7F * (float) (Math.PI / 180));
         turn.mul(tilt);
         float body = p.yBodyRot, bodyO = p.yBodyRotO, yaw = p.getYRot(), yawO = p.yRotO, pitch = p.getXRot(), pitchO = p.xRotO, headO = p.yHeadRotO, head = p.yHeadRot;
         p.yBodyRot = p.yBodyRotO = 180F + ax * 16F;
         p.setYRot(180F + ax * 34F);
         p.yRotO = p.getYRot();
-        p.setXRot(-ay * 18F);
+        p.setXRot(-ay * 11F);
         p.xRotO = p.getXRot();
         p.yHeadRot = p.yHeadRotO = p.getYRot();
         InventoryScreen.renderEntityInInventory(ink.gui(), cx, feet, size / p.getScale(), new Vector3f(), turn, tilt, p);
@@ -306,7 +310,8 @@ final class BookScreen extends NkScreen {
         ink.textRight(InkFont.MIDASHI, lab, x + w - seal - 3F, y + 8F, 7F, Kit.alpha(DIM, a));
 
         int cap = CoreRules.of(minecraft.player.level()).statCap();
-        float foot = 23F, row = Math.min(40F, (h - 23F - foot) / 6F), yy = y + 22F;
+        List<Flow.Line> note = Flow.wrap(ink, Lang.of(d.points > 0 ? "gui.ninkai.book.points.spend" : "gui.ninkai.book.points.none"), w);
+        float foot = note.size() * Flow.LINE + 1F, row = Math.min(40F, (h - 23F - foot) / 6F), yy = y + 22F;
         for (NinjaStat s : NinjaStat.values()) {
             int i = s.ordinal(), v = d.stat(s);
             shown[i] = shown[i] < 0F ? 0F : Motion.approach(shown[i], v, dt, 9F);
@@ -336,10 +341,8 @@ final class BookScreen extends NkScreen {
             }
             yy += row;
         }
-        String note = Lang.of(d.points > 0 ? "gui.ninkai.book.points.spend" : "gui.ninkai.book.points.none");
-        List<Flow.Line> lines = Flow.wrap(ink, note, w);
-        yy = y + h - lines.size() * Flow.LINE + 4F;
-        for (Flow.Line l : lines) {
+        yy = y + h - note.size() * Flow.LINE + 6F;
+        for (Flow.Line l : note) {
             l.draw(ink, x, yy, DIM, a);
             yy += Flow.LINE;
         }
@@ -403,7 +406,7 @@ final class BookScreen extends NkScreen {
     private void build(Ink ink, float w, float h) {
         StringBuilder keys = new StringBuilder();
         for (KeyMapping m : NinjaKeys.all()) keys.append(KeyLabels.of(m.getName(), "")).append(',');
-        String now = (int) w + "x" + (int) h + "/" + Kit.epoch() + keys;
+        String now = (int) w + "x" + (int) h + "/" + Flow.SIZE + "/" + Kit.epoch() + keys;
         if (now.equals(built)) return;
         built = now;
         guide = Guide.guide(ink, w, h);
@@ -422,7 +425,7 @@ final class BookScreen extends NkScreen {
         for (int i = 0; i < Guide.TOPICS.length; i++) {
             int at = i;
             int where = 0;
-            for (int n = 0; n < guide.size(); n++) if (guide.get(n).topic() == i) where = n;
+            for (int n = 0; n < guide.size(); n++) if (guide.get(n).topics().contains(i)) where = n;
             int to = (where + 1) / 2;
             float hot = zone("topic/" + i, x, yy, w, row, () -> go(to)), cy = yy + row / 2F;
             String s = Lang.of("gui.ninkai.guide." + Guide.TOPICS[at]), num = Integer.toString(where + 1);
@@ -441,11 +444,11 @@ final class BookScreen extends NkScreen {
         int s = spread();
         if (s > 0) {
             float hot = zone("prev", lx - 6F, y + h - 7F, 24F, 14F, () -> go(s - 1));
-            ink.flipped(k.chevron, lx - hot * 2F, y + h - 4.5F, 6F, 9F, Kit.alpha(Kit.mix(DIM, Kit.SHU, hot), a));
+            ink.rotated(k.chevron, lx + 4F - hot * 2F, y + h, 10F, 7F, -90F, Kit.alpha(Kit.mix(DIM, Kit.SHU, hot), a));
         }
         if (s < spreads() - 1) {
             float hot = zone("next", rx + w - 18F, y + h - 7F, 24F, 14F, () -> go(s + 1));
-            ink.draw(k.chevron, rx + w - 6F + hot * 2F, y + h - 4.5F, 6F, 9F, Kit.alpha(Kit.mix(DIM, Kit.SHU, hot), a));
+            ink.rotated(k.chevron, rx + w - 4F + hot * 2F, y + h, 10F, 7F, 90F, Kit.alpha(Kit.mix(DIM, Kit.SHU, hot), a));
         }
     }
 

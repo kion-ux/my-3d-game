@@ -17,6 +17,7 @@ final class Guide {
         Doc d = new Doc(ink, w, h);
         for (int i = 0; i < TOPICS.length; i++) {
             String id = "guide." + TOPICS[i];
+            if (TOPICS[i].equals("keys")) d.turn();
             d.topic(i, t(id));
             if (!TOPICS[i].equals("craft") && !TOPICS[i].equals("keys")) d.figure(TOPICS[i]);
             switch (TOPICS[i]) {

@@ -74,7 +74,7 @@ final class Lang {
             }
             v.romaji = b.toString();
             String y = j.langKey() + ".yomi";
-            v.yomi = I18n.exists(y) ? I18n.get(y) : null;
+            v.yomi = I18n.exists(y) && !I18n.get(y).equalsIgnoreCase(v.name) ? I18n.get(y) : null;
             v.reading = v.yomi != null ? v.yomi : v.romaji.equalsIgnoreCase(v.name) ? null : v.romaji;
             v.icon = MipTexture.icon(j.icon());
             VIEWS.put(j, v);

@@ -23,7 +23,12 @@ public enum FxQuality {
         if (override != null) return override;
         FxQuality q = FxConfig.loaded() ? FxConfig.QUALITY.get() : HIGH;
         // 「処理優先」を選んだ人には最高品質を押し付けない
-        return q == HIGH && Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST ? MEDIUM : q;
+        return FxGovernor.limit(q == HIGH && Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST ? MEDIUM : q);
+    }
+
+    /** 撮影・検証で品質を固定しているか */
+    static boolean pinned() {
+        return override != null;
     }
 
     /** 撮影・検証用。null で設定に戻す */

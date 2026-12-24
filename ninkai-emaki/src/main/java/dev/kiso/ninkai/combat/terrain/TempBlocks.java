@@ -156,8 +156,13 @@ public final class TempBlocks {
         // 覆われた草は、戻る頃には枯れて土になっている。下の草も覚えておいて一緒に戻す
         BlockPos under = pos.below();
         BlockState turf = chunk.getBlockState(under);
-        if (state.canOcclude() && soil(turf) && !turf.is(Blocks.DIRT) && !l.entries.containsKey(under.asLong())) {
-            l.entries.put(under.asLong(), new Entry(turf, turf, restoreAt, false));
+        if (state.canOcclude() || !state.getFluidState().isEmpty()) {
+            Entry below = l.entries.get(under.asLong());
+            if (below != null) {
+                if (soil(below.original)) below.restoreAt = Math.max(below.restoreAt, restoreAt);
+            } else if (soil(turf) && !turf.is(Blocks.DIRT)) {
+                l.entries.put(under.asLong(), new Entry(turf, turf, restoreAt, false));
+            }
         }
         l.nextDue = Math.min(l.nextDue, restoreAt);
         level.setBlock(pos, state, QUIET);

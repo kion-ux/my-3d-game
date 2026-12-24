@@ -310,7 +310,8 @@ final class BookScreen extends NkScreen {
         ink.textRight(InkFont.MIDASHI, lab, x + w - seal - 3F, y + 8F, 7F, Kit.alpha(DIM, a));
 
         int cap = CoreRules.of(minecraft.player.level()).statCap();
-        float foot = 23F, row = Math.min(40F, (h - 23F - foot) / 6F), yy = y + 22F;
+        List<Flow.Line> note = Flow.wrap(ink, Lang.of(d.points > 0 ? "gui.ninkai.book.points.spend" : "gui.ninkai.book.points.none"), w);
+        float foot = note.size() * Flow.LINE + 1F, row = Math.min(40F, (h - 23F - foot) / 6F), yy = y + 22F;
         for (NinjaStat s : NinjaStat.values()) {
             int i = s.ordinal(), v = d.stat(s);
             shown[i] = shown[i] < 0F ? 0F : Motion.approach(shown[i], v, dt, 9F);
@@ -340,10 +341,8 @@ final class BookScreen extends NkScreen {
             }
             yy += row;
         }
-        String note = Lang.of(d.points > 0 ? "gui.ninkai.book.points.spend" : "gui.ninkai.book.points.none");
-        List<Flow.Line> lines = Flow.wrap(ink, note, w);
-        yy = y + h - lines.size() * Flow.LINE + 4F;
-        for (Flow.Line l : lines) {
+        yy = y + h - note.size() * Flow.LINE + 6F;
+        for (Flow.Line l : note) {
             l.draw(ink, x, yy, DIM, a);
             yy += Flow.LINE;
         }
@@ -407,7 +406,7 @@ final class BookScreen extends NkScreen {
     private void build(Ink ink, float w, float h) {
         StringBuilder keys = new StringBuilder();
         for (KeyMapping m : NinjaKeys.all()) keys.append(KeyLabels.of(m.getName(), "")).append(',');
-        String now = (int) w + "x" + (int) h + "/" + Kit.epoch() + keys;
+        String now = (int) w + "x" + (int) h + "/" + Flow.SIZE + "/" + Kit.epoch() + keys;
         if (now.equals(built)) return;
         built = now;
         guide = Guide.guide(ink, w, h);

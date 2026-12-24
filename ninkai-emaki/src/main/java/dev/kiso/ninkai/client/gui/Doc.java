@@ -134,7 +134,7 @@ final class Doc {
             RecipeHolder<?> r = manager.byKey(NkId.of(id)).orElse(null);
             if (r != null && r.value() instanceof CraftingRecipe c) found.add(c);
         }
-        int cols = w >= 150F ? 2 : 1;
+        int cols = w >= 142F ? 2 : 1;
         for (int n = 0; n < found.size(); n += cols) {
             List<CraftingRecipe> row = found.subList(n, Math.min(found.size(), n + cols));
             items.add(new Item(49F, false, (screen, i, x, y, ww, a) -> {

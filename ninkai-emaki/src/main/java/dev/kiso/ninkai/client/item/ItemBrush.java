@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.item;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxEmitter;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxStyle;
@@ -46,6 +47,11 @@ public final class ItemBrush {
     /** 塗りの炎。模様は +v（根元→先）へ流れる */
     public static FxStyle flame(FxRamp r, float u, float v, float speed) {
         return FxStyle.tile("flame", "noise").uvA(u, v).scrollA(0.004F, speed).uvB(u + 1, v * 1.4F).scrollB(-0.006F, speed * 1.5F).warp(0.45F).calm(0.5F).ramp(r).glow(0.12F).bloom(0.35F).edgeSoft(0.10F);
+    }
+
+    /** 字や紋を +Z 側から正しい向きで読める板にする（quad は左右が逆） */
+    public static FxDraw plate(FxDraw d, FxStyle s, float w, float h) {
+        return d.push().scale(-1, 1, 1).quad(s, w, h).pop();
     }
 
     static FxStyle mon(School s, FxRamp r) {

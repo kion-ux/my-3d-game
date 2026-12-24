@@ -88,8 +88,8 @@ final class ScrollFx {
                 int f = Math.max(0, FxGlyph.ORDER.indexOf(text[i]));
                 float size = px * at.px(), flare = Math.max(0, 1 - Math.abs(k - 0.9F) / 1.1F), breath = 0.10F * Mth.sin(now * 0.35F + i);
                 FxDraw o = d.anchor(p);
-                o.quad(FxGlyph.write(ink.frame(f), Math.min(1, k)).erode(Math.max(gone[0], 1 - Math.min(1, k))), size, size);
-                o.quad(lit.frame(f).heat(0.62F + breath + 0.75F * flare).alpha(0.75F + 0.25F * flare).erode(Math.max(gone[0], 1 - Math.min(1, k))), size, size);
+                ItemBrush.plate(o, ink.frame(f).erode(Math.max(gone[0], 1 - Math.min(1, k))), size, size);
+                ItemBrush.plate(o, lit.frame(f).heat(0.62F + breath + 0.75F * flare).alpha(0.75F + 0.25F * flare).erode(Math.max(gone[0], 1 - Math.min(1, k))), size, size);
                 if (flare > 0) o.billboard(halo.alpha(0.42F * flare), at.pos(), size * 2.1F, 0);
                 if (!rang[i] && k > 0.7F) {
                     rang[i] = true;
@@ -181,7 +181,7 @@ final class ScrollFx {
         int n = text.length;
         FxStyle ink = FxStyle.sprite("glyph").ramp(ItemBrush.SUMI).glow(0).bloom(0).soft(0).front(), lit = FxStyle.sprite("glyph").ramp(fire).glow(0.45F).bloom(0.9F).soft(0).front().bias(0.02F);
         FxStyle tail = FxStyle.strip().ramp(fire).heat(0.85F).glow(0.45F).bloom(0.6F).soft(0).front(), under = FxStyle.strip().ramp(fire).heat(0.22F).glow(0).bloom(0).soft(0).front();
-        FxStyle mon = ItemBrush.mon(s, fire).glow(0.4F).bloom(0.8F).soft(0).front(), shade = ItemBrush.mon(s, ItemBrush.SUMI).glow(0).bloom(0).soft(0).front();
+        FxStyle mon = ItemBrush.mon(s, fire).glow(0.35F).bloom(0.7F).soft(0).front().bias(0.06F), shade = ItemBrush.mon(s, ItemBrush.SUMI).glow(0).bloom(0).soft(0).front();
         FxPose p = new FxPose();
         FxPath path = new FxPath(), wide = new FxPath();
         float big = fp ? 0.075F : 0.17F;
@@ -241,11 +241,13 @@ final class ScrollFx {
         FxStyle st = tile(s, fire).edge(0.10F, 0.20F).soft(0.3F);
         float turn = i * 360F / 3 + c.rand(0, 40), h = 1.5F + 1.6F * grand, r0 = 0.95F + 0.5F * grand;
         int life = SLAM + 16;
+        // 一人称では帯を腰より下に留めて、前を塞がない
+        boolean low = FxAnchor.firstPerson(e);
         c.draw(3 + i * 2, life, (d, t, age) -> {
             float head = 1.35F * CoreCurve.out(age / (SLAM + 2F)), gone = CoreCurve.smooth((age - SLAM) / 14F);
             d.at(e.getPosition(d.partial())).rotY(turn + age * 9).cloth(st.erode(gone), 26, 3, (u, v, o) -> {
                 float k = u * 1.15F, a = k * 4.9F, r = r0 * (1 - 0.35F * k) + 0.10F * v + 0.25F * gone, w = (0.16F + 0.14F * grand) * (float) Math.sin(Math.PI * Math.min(1, u * 0.97F + 0.03F));
-                o.set(Mth.sin(a) * r, 0.06F + h * k * k * 0.9F + (v - 0.5F) * 2 * w, Mth.cos(a) * r);
+                o.set(Mth.sin(a) * r, 0.06F + (low ? 0.55F * k * k : h * k * k * 0.9F) + (v - 0.5F) * 2 * w, Mth.cos(a) * r);
                 o.heat = 0.42F + 0.55F * u - 0.25F * Math.abs(v - 0.5F);
                 o.erode = Mth.clamp((u - head) * 5 + 0.2F, 0, 1);
             });
@@ -276,7 +278,7 @@ final class ScrollFx {
         FxContext o = c.with(chest, Vec3.directionFromRotation(0, e.getYRot()), 1);
         FxPose p = new FxPose();
         // 胸の焼き紋と、輪になって走る筆の円
-        FxStyle ring = FxStyle.brushRing(0.80F, 0.14F).ramp(fire).heat(0.85F).glow(0.3F).bloom(0.6F).soft(0).front(), core = FxStyle.glow().ramp(fire).heat(1.1F).bloom(0.8F).soft(0).front();
+        FxStyle ring = FxStyle.brushRing(0.88F, 0.06F).ramp(fire).heat(0.7F).glow(0.3F).bloom(0.6F).soft(0).front(), core = FxStyle.glow().ramp(fire).heat(1.1F).bloom(0.8F).soft(0).front();
         FxStyle star = FxStyle.sprite("blast_spike").ramp(fire).glow(0.4F).bloom(0.7F).soft(0).front();
         c.draw(12, (d, t, age) -> {
             if (fp) p.set(true, 0, -0.50, -0.62);
@@ -286,12 +288,14 @@ final class ScrollFx {
             float k = CoreCurve.out(t), z = fp ? 0.40F : 1F;
             q.billboard(core.alpha(0.7F * (1 - t)), p.pos(), (0.45F + 0.5F * grand) * z * (0.6F + 0.7F * k), 0);
             if (age < 7) q.billboard(star.frameAt(0.02F + age / 20F), p.pos(), (0.62F + 0.4F * grand) * z, 20);
-            q.billboard(ring.brush(1, 0.1F).erode(CoreCurve.smooth(t * 1.1F - 0.1F)), p.pos(), (0.5F + (1.0F + 0.8F * grand) * k) * z, 40);
+            q.billboard(ring.brush(1, 0.1F).erode(CoreCurve.smooth(t * 1.5F - 0.1F)), p.pos(), (0.5F + (1.0F + 0.8F * grand) * k) * z, 40);
         });
         // 光背: 背に開く系統の紋
-        FxStyle shade = ItemBrush.mon(s, ItemBrush.SUMI).glow(0).bloom(0).soft(0.2F), mon = ItemBrush.mon(s, fire).glow(0.30F).bloom(0.75F).soft(0.2F).bias(0.03F);
+        FxStyle shade = ItemBrush.mon(s, ItemBrush.SUMI).glow(0).bloom(0).soft(0.2F), mon = ItemBrush.mon(s, fire).glow(0.18F).bloom(0.55F).soft(0.2F).bias(0.06F);
         FxStyle petals = ItemBrush.flame(fire, 1.0F, 0.6F, 0.05F).edge(0.08F, 0).heat(0.95F);
         int hold = 22 + rank * 5;
+        // 白に近い系統の色は、地面を白く飛ばさないよう灯りを絞る
+        float dim = 1.25F - 0.75F * ((s.main >> 16 & 255) + (s.main >> 8 & 255) + (s.main & 255)) / 765F;
         c.draw(hold, (d, t, age) -> {
             float open = CoreCurve.back(age / 7F), gone = CoreCurve.smooth((age - hold + 13F) / 13F);
             place(p, e, d.partial(), false, 0, 1.42 + 0.18 * grand, -0.55);
@@ -300,15 +304,15 @@ final class ScrollFx {
             FxDraw q = d.at(p.pos()).face(e instanceof LivingEntity l ? Vec3.directionFromRotation(0, Mth.rotLerp(d.partial(), l.yBodyRotO, l.yBodyRot)) : face);
             // 紋を縁取る火炎の舌
             int n = 11 + rank * 2;
-            q.push().rotX(90).rotY(age * 0.8F).petals(petals.erode(Math.max(gone, 0.05F)), n, r * 0.88F, r * (0.36F + 0.08F * Mth.sin(age * 0.6F)), r * 0.26F, 6, 18, 0.2F, 0.7F, 0.25F).pop();
-            q.push().move(0, -0.02 * big, -0.02).quad(shade.alpha(0.85F).erode(gone), r * 1.03F, r * 1.03F).pop();
-            q.quad(mon.heat(0.72F + 0.9F * (1 - CoreCurve.out(age / 9F)) + 0.06F * Mth.sin(age * 0.5F)).erode(gone), r, r);
-            d.light(p.pos(), 5 + 5 * grand, fire.at(0.6F), (2.0F + grand) * (1 - gone) * Math.min(1, age / 2F));
+            q.push().rotX(90).rotY(age * 0.8F).petals(petals.erode(Math.max(gone, 0.05F)), n, r * 0.80F, r * (0.46F + 0.06F * Mth.sin(age * 0.6F)), r * 0.34F, 6, 18, 0.2F, 0.7F, 0.25F).pop();
+            ItemBrush.plate(q.push().move(0, -0.02 * big, -0.03), shade.alpha(0.85F).erode(gone), r * 1.03F, r * 1.03F).pop();
+            ItemBrush.plate(q, mon.heat(0.60F + 0.7F * (1 - CoreCurve.out(age / 9F)) + 0.05F * Mth.sin(age * 0.5F)).erode(gone), r, r);
+            d.light(p.pos(), 5 + 5 * grand, fire.at(0.6F), (1.5F + 0.6F * grand) * dim * (1 - gone) * Math.min(1, age / 2F));
         });
         // 地に焼き付く紋と、走る輪
         o.decal(FxStyle.sprite("ink_blot").ramp(ItemBrush.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.75F).frameAt(0.9F), foot, big * 1.05F, c.rand(0, 360), 90 + rank * 12);
-        FxStyle brand = ItemBrush.mon(s, fire).glow(0.35F).bloom(0.6F);
-        c.draw(46 + rank * 8, (d, t, age) -> d.decal(brand.heat(1.4F - 1.0F * CoreCurve.smooth(t * 1.3F)).erode(CoreCurve.smooth(t * 1.5F - 0.5F)), foot, big * 1.15F * CoreCurve.back(age / 5F), 180 - e.getYRot(), 1.2F));
+        FxStyle brand = ItemBrush.mon(s, fire).glow(0.08F).bloom(0.35F);
+        c.draw(46 + rank * 8, (d, t, age) -> d.decal(brand.heat(0.95F - 0.65F * CoreCurve.smooth(t * 1.3F)).erode(CoreCurve.smooth(t * 1.5F - 0.5F)), foot, big * 1.15F * CoreCurve.back(age / 5F), 180 - e.getYRot(), 1.2F));
         FxStyle run = tile(s, fire).edge(0, 0.3F).soft(0.2F);
         var ground = o.ground(5);
         c.draw(13, (d, t, age) -> {
@@ -345,22 +349,27 @@ final class ScrollFx {
             d.at(foot).rotY(age * 7).lathe(out.erode(gone), 20, 9, (u, v, o) -> {
                 float swirl = 0.5F + 0.5F * Mth.sin(u * Mth.TWO_PI * 3 + v * 7);
                 o.set(r * (1.35F - 0.45F * v) * (1 + 0.5F * gone), h * v * up, 1, 0.35F + 0.5F * swirl);
-                o.erode = Mth.clamp((swirl < 0.45F ? 0.9F : 0.18F) + 0.7F * v * v + (fp ? 0.25F : 0), 0, 1);
+                o.erode = Mth.clamp((swirl < 0.45F ? 0.9F : 0.18F) + 0.7F * v * v + (fp ? 0.45F : 0) + 0.9F * open(h * v), 0, 1);
                 o.du = v * 0.6F;
             });
             if (!fp) d.at(foot).rotY(-age * 11).lathe(in.erode(Math.min(1, gone * 1.2F)), 14, 8, (u, v, o) -> {
                 float swirl = 0.5F + 0.5F * Mth.sin(u * Mth.TWO_PI * 2 - v * 9);
                 o.set(r * (0.95F - 0.6F * v), h * 0.86F * v * up, 1, 0.9F - 0.5F * v);
-                o.erode = Mth.clamp((swirl < 0.62F ? 1.0F : 0.2F) + 0.6F * v * v, 0, 1);
+                o.erode = Mth.clamp((swirl < 0.62F ? 1.0F : 0.2F) + 0.6F * v * v + 1.2F * open(h * v), 0, 1);
             });
-            d.light(foot.add(0, 2, 0), top ? 13 : 9, fire.at(0.65F), 2.6F * (1 - gone));
+            d.light(foot.add(0, 3, 0), top ? 12 : 9, fire.at(0.5F), 1.3F * (1 - gone));
         });
+    }
+
+    /** 高さ y に立つ人の姿があるか 0..1。そこは柱を割って見せる */
+    private static float open(float y) {
+        return Mth.clamp((y - 0.25F) / 0.35F, 0, 1) * Mth.clamp((2.7F - y) / 0.8F, 0, 1);
     }
 
     /** S の巻物: 足元に十二支の字が時計回りに灯る */
     private static void zodiac(FxContext c, Entity e, FxRamp fire) {
-        FxStyle ink = FxStyle.sprite("glyph").ramp(ItemBrush.SUMI).glow(0).bloom(0), lit = FxStyle.sprite("glyph").ramp(fire).glow(0.4F).bloom(0.8F);
-        FxStyle circle = FxStyle.brushRing(0.90F, 0.045F).ramp(fire).heat(0.8F).glow(0.35F).bloom(0.6F), inner = FxStyle.brushRing(0.66F, 0.03F).ramp(ItemBrush.SUMI).glow(0).bloom(0);
+        FxStyle ink = FxStyle.sprite("glyph").ramp(ItemBrush.SUMI).glow(0).bloom(0), lit = FxStyle.sprite("glyph").ramp(fire).glow(0.10F).bloom(0.5F);
+        FxStyle circle = FxStyle.brushRing(0.90F, 0.045F).ramp(fire).heat(0.6F).glow(0.1F).bloom(0.4F), inner = FxStyle.brushRing(0.66F, 0.03F).ramp(ItemBrush.SUMI).glow(0).bloom(0);
         Vec3 at = e.position();
         double g = Targets.groundY(c.level, at.x, at.y + 0.2, at.z, 0, 3);
         Vec3 foot = new Vec3(at.x, Double.isNaN(g) ? at.y : g, at.z);
@@ -375,8 +384,8 @@ final class ScrollFx {
                 Vec3 q = foot.add(Math.sin(a) * 2.95, 0, -Math.cos(a) * 2.95);
                 int f = FxGlyph.ORDER.indexOf(ZODIAC.charAt(i));
                 float hit = Math.max(0, 1 - Math.abs(age - SLAM - 1) / 6F), size = 0.42F * CoreCurve.back(k);
-                d.decal(ink.frame(f).alpha(0.9F).erode(gone), q, size * 1.08F, i * 30 + spin, 1.5F);
-                d.decal(lit.frame(f).heat(0.7F + 0.8F * Math.max(hit, 1 - Math.min(1, k * 0.5F))).erode(gone), q, size, i * 30 + spin, 1.5F);
+                d.decal(ink.frame(f).alpha(0.9F).erode(gone), q, size * 1.08F, -i * 30 - spin, 1.5F);
+                d.decal(lit.frame(f).heat(0.58F + 0.5F * Math.max(hit, 1 - Math.min(1, k * 0.5F))).erode(gone), q, size, -i * 30 - spin, 1.5F);
             }
         });
     }

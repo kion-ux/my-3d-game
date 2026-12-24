@@ -246,3 +246,68 @@ def _(k):
     crack = sum(mix(s, (tear(.6, 2980 + 20 * k + i, 1400, .045), .035 * i, .95 - .18 * i)) for i in range(4))
     body = bp(noise(s, 2990 + k, .5), 240, 1500) * hit(s, .001, .085) * 2.5 + sine(glide(s, 390, 120, .05)) * hit(s, .001, .09) * .9
     return reverb(drive(squash(edge + crack * .9 + body, .8), 1.6) + mix(s, (flint(.3, 2995, 2500), 0, .7)), 1.0, .12, hi=4200)
+
+
+# ---------------------------------------------------------------- 雷爪
+
+def talon(s, seed, f=1900, tau=.22):
+    """研いだ鉄の爪が擦れて鳴く高い声。わずかにずれた2つの高さがうなる"""
+    m = metal(s, f, seed, tau, 1.0, 6) + metal(s, f * 1.034, seed + 1, tau * .9, .9, 6) * .8
+    return m * (1 + .35 * np.sin(2 * np.pi * 17 * T(s)))
+
+
+@sound('raiton.raisou.charge', ja='雷の爪が低く唸る', en='Thunder talons growl', loop=True, vol=.85)
+def _(k):
+    def f(s):
+        t = T(s)
+        # 獣の喉の唸り（粗い断続）と、鉄が擦れる細い高音の二重音
+        rasp = .55 + .45 * np.sign(np.sin(2 * np.pi * 27 * t + 1.4 * np.sin(2 * np.pi * 1.0 * t))) * .8
+        growl = bp(drive(saw(74, s) + .8 * saw(111.5, s) + .5 * saw(149, s), 5) * lp(rasp, 400), 170, 1500) * .62
+        whine = (sine(np.full(len(t), 2090.)) + .7 * sine(np.full(len(t), 2161.)) + .35 * sine(np.full(len(t), 3320.))) * (.6 + .4 * np.sin(2 * np.pi * 3 * t)) * .085
+        scrape = bp(noise(s, 3001, .3), 1500, 4600) * np.clip(wobble(s, 13, 1, 3002) * 1.6 - .5, 0, 1) * .34
+        grit = grains(s, 60, 3003, 500, 3000, (.002, .012), (.2, 1)) * .5
+        return growl + whine + scrape + grit
+    return _loop(3.0, f)
+
+
+@sound('raiton.raisou.full', ja='五本の爪が伸びきる', en='Five talons lock out')
+def _(k):
+    s = .8
+    y = sum(mix(s, (metal(.6, f, 3010 + i, .16, 1, 6), .028 * i, .42)) for i, f in enumerate((1180, 1420, 1690, 2010, 2390)))
+    return y + mix(s, (snap(.2, 3016, 1700), .11, 1)) + bp(noise(s, 3017, .4), 300, 1500) * hit(s, .002, .08) * 1.0
+
+
+@sound('raiton.raisou.dash', ja='雷の爪が地を裂いて走る', en='Talons tear along the ground', var=2, dist=48)
+def _(k):
+    s = 1.2
+    x = T(s)
+    kick = sine(glide(s, 260, 62, .05)) * hit(s, .001, .10) * 1.2 + bp(noise(s, 3020 + k, .5), 220, 1400) * hit(s, .001, .07) * 2.2
+    rip = tvf(noise(s, 3022 + k, .4), 420 + 500 * np.exp(-x / .2), 1500 + 3600 * np.exp(-x / .25)) * env(s, (0, .2), (.05, 1), (.30, .7), (.6, .1), (s, 0)) * wobble(s, 85, .85, 3024 + k) * 1.5
+    stone = grains(s, 420 * np.exp(-x / .25), 3026 + k, 380, 3200, (.003, .018), (.2, 1)) * .8
+    return drive(squash(kick * 1.2 + lp(rip + stone + tear(s, 3028 + 9 * k, 1000, .09) * .6, 4200) + talon(s, 3030 + k, 2050, .20) * .26, .8), 1.5)
+
+
+@sound('raiton.raisou.rake', ja='雷の爪が食い込む', en='Talons rake flesh', var=3, dist=40)
+def _(k):
+    s = .8
+    # 五本が続けざまに入る
+    cuts = sum(mix(s, (bp(noise(.2, 3040 + 7 * k + i, .3), 900 + 180 * i, 5200) * hit(.2, .0004, .018), .009 * i, 1.0 - .12 * i)) for i in range(5))
+    body = smack(s, 3050 + k, 300, 2200, .030) * 1.5 + sine(glide(s, 340, 88, .045)) * hit(s, .0008, .11) * 1.3
+    return drive(squash(cuts * 1.2 + body + talon(s, 3055 + 2 * k, 1560 + 90 * k, .20) * .50, .85), 1.6)
+
+
+@sound('raiton.raisou.pierce', ja='紫電が背後へ噴き抜ける', en='Violet lightning bursts through', var=2, dist=64)
+def _(k):
+    s = 1.7
+    x = T(s)
+    boom = bp(noise(s, 3070 + k, .6), 180, 1500) * hit(s, .001, .13) * 2.7 + sine(glide(s, 230, 52, .07)) * hit(s, .001, .22) * 1.2
+    fan = sum(mix(s, (tear(.8, 3080 + 20 * k + i, 1500, .06), .022 * i, .8 - .09 * i)) for i in range(5))
+    away = tvf(noise(s, 3090 + k, .3), 500 * np.exp(-x / .4) + 160, 5000 * np.exp(-x / .30) + 700) * hit(s, .004, .30, .03)
+    return reverb(drive(squash(boom + fan * .8 + away + ground_run(s, 3095 + k, .30) * .9, .8), 1.8), 1.3, .15, hi=3400)
+
+
+@sound('raiton.raisou.halt', ja='爪を立てて止まる', en='Talons dig in to a stop')
+def _(k):
+    s = 1.0
+    skid = bp(noise(s, 3100, .6), 320, 2800) * env(s, (0, .3), (.03, 1), (.24, .5), (.42, 0), (s, 0)) * wobble(s, 62, .8, 3101)
+    return lp(skid, 3000) * 1.4 + lp(grains(s, 300 * np.exp(-T(s) / .2), 3102, 420, 3000, (.003, .016)), 3600) * .9 + mix(s, (talon(.8, 3103, 1320, .20), .03, .38)) + mix(s, (tear(.5, 3105, 420, .12), .18, .5))

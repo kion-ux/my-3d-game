@@ -18,6 +18,10 @@
   "ninkai:chest_fuuin",
   "ninkai:chest_yoton",
   "ninkai:chest_ninpo",
-  "ninkai:chest_common"
+  "ninkai:chest_village",
+  "ninkai:chest_common",
+  "ninkai:mob_common",
+  "ninkai:mob_elite",
+  "ninkai:mob_boss"
  ]
 }

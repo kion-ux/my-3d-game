@@ -13,6 +13,8 @@ tools/dev/build.sh --res           # リソースだけ更新（テクスチャ/
 tools/dev/build.sh --check 源パス…  # 指定した .java だけ型検査（速い）
 ```
 実機（`run.sh`・`jutsu_sheet.py`）は**起動を命じた時点のビルドを写し取って**使う。命じた後は、順番待ちや撮影の間でも `build.sh` を回してよい。
+
+**撮影は4分で一度戻る。** 順番待ちや撮影が長引くと `[待ち] まだ終わらない` と出て終了コード75で戻る。**同じコマンドをもう一度実行すれば、並び直さずに続きを待てる。** 待つ間は手を止めず、次の術の設計・音・絵を進める（ビルドし直してから同じコマンドを実行すれば、新しい中身で撮る）。`sleep` で長く待たない。
 常駐コンパイラ(`tools/dev/javacd`)は自動で起動し、30分使われなければ終わる。様子がおかしい時は `NK_JAVACD=0 tools/dev/build.sh` で普通の javac を使う。
 Gradle は使わない（統合担当だけが使う）。CPUは4つを全員で分け合う。1分以上フルに回す Python 処理は `tools/dev/heavy.sh python3 …` で順番待ちさせる。
 
@@ -36,6 +38,7 @@ key tap key.ninkai.mode         # tap | down | up | hold <tick>  … KeyMapping 
 raw 71                          # 画面(Screen)へ GLFW キーコード / type 文字列 / click x y [btn] / scroll x y d
 look <yaw> <pitch>
 wait 20                         # tick
+world server                    # run.sh --server の専用サーバーへつなぐ（1行目に書く）。console 命令 / send 命令(本人の権限で) / rejoin
 shot 名前                       # 1枚（撮り終わるまで台本は待つ）
 burst 名前 12 2                 # 12枚を2tickおき（裏で進む。直後に wait 24 を足す）
 record start 名前 [fps] / record stop
@@ -46,6 +49,12 @@ expect screen クラス名 / expect noscreen / log 文 / fps / pos / reload / sc
 quit
 ```
 コツ: 1回の起動で何十枚も撮る（起動枠は全員で取り合う）。試行中は `--size 960x540`、仕上げの確認だけ 1280x720 にすると速い。描画は既定で20fpsに抑えてある（1秒20tickなので足りる。`record` で滑らかに撮る時だけ `--fps 60`）。昼(6000)と夜(18000)の両方を見る。暗い所では `cmd effect give @s night_vision` を使わない（実際の見え方を確かめる）。平地の地面は y=-60。
+
+## 配布前の点検
+```bash
+python3 tools/dev/check_assets.py    # 名前・モデル・画像・レシピ・戦利品の抜け（1秒）
+```
+台本からは `call dev.kiso.ninkai.dev.BetaCheck#registry|recipes|chests 300|drops 300|castAll 場面 50 none|leftovers|compare …`。
 
 ## コミット
 自分のブランチへこまめにコミットする。push は統合担当だけが行う。メッセージは日本語。

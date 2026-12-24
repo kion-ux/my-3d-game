@@ -29,6 +29,7 @@ public final class ItemClient {
         MakimonoLook.register(modBus);
         // NkItemRenderer が3Dの模型で包んだ後に、その上から絵柄の切り替えを被せる
         modBus.addListener(EventPriority.LOWEST, ModelEvent.ModifyBakingResult.class, MakimonoLook::wrap);
+        dev.kiso.ninkai.client.model.NkClipEvents.register("release", (e, pos, arg) -> {}); // 手を離れる目安。物はサーバーが放つ
         NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, NkTooltips::add);
         // 土台(FirstPerson)が腕を描いた後に、手の中の物を足す
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, RenderHandEvent.class, HeldView::hand);

@@ -39,7 +39,7 @@ final class HitsubameFx {
     private static final class Swallow extends BodyFx<JutsuProjectile> {
         private final FxModel bird = new FxModel("jutsu/tsubame");
         private final FxStyle skin = bird.skin(WING).flow("flame", 0.55F).uvB(1.4F, 1.4F).scrollB(0, -0.05F).glow(0.32F).bloom(0.7F);
-        private final FxStyle streak = Homura.fire(WING, 0.5F, 3.0F, 0.05F).edge(0.30F, 0.05F).heat(0.92F).bloom(0.45F), wisp = FxStyle.strip().ramp(Homura.SPARKS).heat(0.72F).glow(0.5F).bloom(0.5F).soft(0);
+        private final FxStyle streak = Homura.fire(WING, 0.28F, 2.2F, 0.05F).calm(0.78F).edge(0.22F, 0.05F).heat(0.92F).bloom(0.45F), wisp = FxStyle.strip().ramp(Homura.SPARKS).heat(0.72F).glow(0.5F).bloom(0.5F).soft(0);
         private final Vec3[][] tail = new Vec3[2][KEEP], wing = new Vec3[2][KEEP];
         private final FxPath path = new FxPath();
         private int count;
@@ -110,7 +110,7 @@ final class HitsubameFx {
             path.clear();
             int n = Math.min(count, keep);
             for (int i = n - 1; i >= 1; i--) {
-                float k = i / (float) keep, o = sway * k * 2.4F;
+                float k = i / (float) (n - 1), o = sway * i / keep * 2.4F;
                 path.add(h[i].x + Mth.sin(t * 0.5F + i * 0.9F) * o, h[i].y + 0.02 * i + Mth.cos(t * 0.4F + i * 0.8F) * o, h[i].z + Mth.sin(t * 0.45F + i * 1.1F) * o, w * (float) Math.pow(1 - k, 1.1) * Math.min(1, 0.45F + i * 0.3F), 1 - k * k);
             }
             path.add(now.x, now.y, now.z, w * 0.25F, 1);
@@ -145,8 +145,8 @@ final class HitsubameFx {
         Vec3 f = c.dir.lengthSqr() < 1e-6 ? UP : c.dir.normalize(), at = c.pos;
         FxStyle plume = Homura.fire(WING, 1.1F, 0.6F, 0.05F).calm(0.62F), flash = FxStyle.flare().ramp(Homura.SPARKS).heat(1).bloom(0.8F).soft(0);
         float z = c.rand(0, 360);
-        c.draw(13, (d, t, age) -> {
-            float open = CoreCurve.back(age / 3.5F), gone = CoreCurve.smooth((t - 0.35F) / 0.65F);
+        c.draw(15, (d, t, age) -> {
+            float open = 1.35F * CoreCurve.back(age / 3.5F), gone = CoreCurve.smooth((t - 0.35F) / 0.65F);
             // 二枚の翼が左右へ振り抜ける形。中央の羽は短く、両端は長い
             d.at(at).standOn(f.scale(-1).add(0, 0.5, 0).normalize()).rotY(z);
             for (int i = 0; i < 10; i++) {
@@ -157,7 +157,7 @@ final class HitsubameFx {
             d.light(at, 6, 0xFF8234, 2.2F * (1 - t));
         });
         c.emit("feather").ramp(WING).glow(0.3F).bloom(0.5F).at(at).sphere(0.25F).dir(UP, 85).speed(0.08F, 0.26F).drag(0.88F).gravity(0.006F).turbulence(0.010F, 0.5F).life(26, 48).size(0.13F, 0.24F).sizeCurve(Curve.of(0, 0.6F, 0.15F, 1, 0.7F, 0.9F, 1, 0))
-            .heat(Curve.of(0, 1.2F, 0.5F, 0.8F, 1, 0.3F)).playSpeed().randomStart().spin(-8, 8).burst(9);
+            .heat(Curve.of(0, 1.2F, 0.5F, 0.8F, 1, 0.3F)).playSpeed().randomStart().spin(-8, 8).burst(12);
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(at).sphere(0.15F).upward(90).speed(0.2F, 0.55F).drag(0.92F).gravity(0.025F).life(8, 18).size(0.025F, 0.05F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(10);
         c.emit("smoke_poof_small").ramp(FxRamp.DARK_SMOKE).matte().soft(0.3F).at(at).sphere(0.2F).upward(40).speed(0.03F, 0.08F).drag(0.92F).life(12, 20).size(0.22F, 0.36F).alpha(0.6F, Curve.PUFF).after(3).burst(2);
         FxScreen.shake(0.14F, 4, at, 9);

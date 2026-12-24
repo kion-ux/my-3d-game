@@ -27,7 +27,7 @@ final class WorldCommands {
     private WorldCommands() {}
 
     static void register(CommandDispatcher<CommandSourceStack> d, CommandBuildContext ctx) {
-        d.register(Commands.literal("ninkai").then(Commands.literal("site").requires(s -> s.hasPermission(2))
+        d.register(Commands.literal("ninkai").requires(s -> s.hasPermission(2)).then(Commands.literal("site").requires(s -> s.hasPermission(2))
             .then(Commands.literal("here").executes(WorldCommands::here))
             .then(Commands.literal("list").executes(WorldCommands::list))
             .then(Commands.literal("point").then(Commands.argument("name", StringArgumentType.word()).executes(WorldCommands::point)))

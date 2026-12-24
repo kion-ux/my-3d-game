@@ -137,10 +137,11 @@ def cond_table(*ids):
 GLM = []
 
 
-def inject(name, tables, pools):
+def inject(name, tables, pools, killed=False):
     """バニラの表に、自分の表を足す"""
     write(f'{DATA}/ninkai/loot_table/inject/{name}.json', {'type': 'minecraft:generic', 'pools': pools})
-    write(f'{DATA}/ninkai/loot_modifiers/{name}.json', {'type': 'neoforge:add_table', 'conditions': cond_table(*tables), 'table': f'ninkai:inject/{name}'})
+    write(f'{DATA}/ninkai/loot_modifiers/{name}.json', {'type': 'neoforge:add_table', 'conditions': cond_table(*tables) + ([{'condition': 'minecraft:killed_by_player'}] if killed else []),
+                                                         'table': f'ninkai:inject/{name}'})
     GLM.append(f'ninkai:{name}')
 
 
@@ -182,16 +183,26 @@ def loot():
         ('chest_kuchiyose', ['woodland_mansion'], 'kuchiyose', 'c', 'a', .6),
         ('chest_mokuton', ['jungle_temple'], 'mokuton', 'e', 'b', .9),
         ('chest_taijutsu', ['trial_chambers/reward', 'village/village_weaponsmith'], 'taijutsu', 'e', 'b', .4),
-        ('chest_eiton', ['ancient_city'], 'eiton doton', 'c', 'a', .4),
+        ('chest_eiton', ['ancient_city'], 'eiton doton', 'c', 's', .6),
         ('chest_hyoton', ['igloo_chest', 'ancient_city_ice_box'], 'hyoton', 'e', 'b', .9),
         ('chest_fuuin', ['stronghold_library', 'stronghold_corridor'], 'fuuin', 'd', 'a', .7),
         ('chest_yoton', ['nether_bridge', 'bastion_treasure', 'bastion_other'], 'yoton', 'd', 'a', .35),
-        ('chest_ninpo', ['end_city_treasure'], 'ninpo doujutsu', 'c', 'a', .4),
+        ('chest_ninpo', ['end_city_treasure'], 'ninpo doujutsu', 'c', 's', .5),
+        ('chest_village', [f'village/village_{v}' for v in ('plains_house', 'desert_house', 'savanna_house', 'snowy_house', 'taiga_house', 'temple', 'toolsmith')], '', 'e', 'd', .22),
         ('chest_common', ['simple_dungeon'], '', 'e', 'c', .5)):
         inject(name, [C + t for t in tables], [pool(ch, scroll(schools, lo, hi, 3, .45), it('yabure_makimono', w=1) | {'functions': [
             {'function': 'ninkai:random_jutsu', 'min': lo, 'max': hi, 'torn': 1.0}]}),
             pool(.35, it('kunai', 2, 6, 4), it('shuriken', 4, 12, 4), it('senbon', 4, 12, 2), it('bakufu', 1, 3, 2), it('kemuridama', 1, 3, 2), it('hikaridama', 1, 2), it('tamahagane', 1, 3, 2),
                  it('hyourougan', 1, 3, 2), it('nurigusuri', 1, 2, 2), it('mon', 8, 40, 5), it('zenisashi', w=1), it('kohaku'))])
+    # 倒した敵が隠し持っていた巻物。宝箱が見つからなくても、戦っていれば必ず術が増える
+    def torn(lo, hi, w):
+        return it('yabure_makimono', w=w) | {'functions': [{'function': 'ninkai:random_jutsu', 'min': lo, 'max': hi, 'torn': 1.0}]}
+    E = 'minecraft:entities/'
+    inject('mob_common', [E + e for e in ('zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged', 'spider', 'cave_spider', 'creeper', 'zombified_piglin', 'piglin')],
+           [pool(.06, torn('e', 'c', 3), scroll('', 'e', 'c', 2)), pool(.12, it('mon', 1, 6))], True)
+    inject('mob_elite', [E + e for e in ('witch', 'enderman', 'pillager', 'vindicator', 'evoker', 'ravager', 'piglin_brute', 'wither_skeleton', 'blaze', 'breeze')],
+           [pool(.12, torn('d', 'a', 2), scroll('', 'd', 'a', 2)), pool(.25, it('mon', 4, 20))], True)
+    inject('mob_boss', [E + e for e in ('elder_guardian', 'warden', 'wither')], [pool(1, scroll('', 'a', 'a', 3), scroll('', 's', 's', 2)), pool(1, it('zenisashi', 1, 3))], True)
     write(f'{DATA}/neoforge/loot_modifiers/global_loot_modifiers.json', {'replace': False, 'entries': GLM})
 
 
@@ -210,7 +221,8 @@ def tags():
 
 
 def main(names):
-    for d in ('ninkai/loot_table/inject', 'ninkai/loot_modifiers', 'ninkai/advancement/recipes'):
+    # hikizuna と kenzai/ の進捗は建築・建材の持ち物なので残す
+    for d in ('ninkai/loot_table/inject', 'ninkai/loot_modifiers'):
         shutil.rmtree(f'{DATA}/{d}', ignore_errors=True)
     models(names)
     recipes()

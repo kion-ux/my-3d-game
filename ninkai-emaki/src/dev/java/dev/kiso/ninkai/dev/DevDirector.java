@@ -61,6 +61,7 @@ final class DevDirector {
     private FilmRecorder film;
     private int readyLeft, readyCalm;
     private int fastLeft;
+    private int waitLimit = -1;
     private int turnTicks, turnStart;
     private float[] turnFrom, turnTo;
     private String recordName;
@@ -126,18 +127,26 @@ final class DevDirector {
                 return;
             }
         }
+        if (opts.get("type").equals("server")) {
+            phase = Phase.LOADING;
+            bootTicks = 0;
+            joinServer(mc);
+            return;
+        }
         boolean flat = opts.get("type").equals("flat");
         long seed = Long.parseLong(opts.getOrDefault("seed", "20250101"));
         boolean structures = Boolean.parseBoolean(opts.getOrDefault("structures", flat ? "false" : "true"));
         GameRules rules = new GameRules();
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(Boolean.parseBoolean(opts.getOrDefault("mobs", "false")), null);
-        rules.getRule(GameRules.RULE_DO_PATROL_SPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_DO_TRADER_SPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_DOINSOMNIA).set(false, null);
-        rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
-        rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
+        if (!opts.getOrDefault("rules", "dev").equals("default")) {
+            rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(Boolean.parseBoolean(opts.getOrDefault("mobs", "false")), null);
+            rules.getRule(GameRules.RULE_DO_PATROL_SPAWNING).set(false, null);
+            rules.getRule(GameRules.RULE_DO_TRADER_SPAWNING).set(false, null);
+            rules.getRule(GameRules.RULE_DOINSOMNIA).set(false, null);
+            rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
+            rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(Boolean.parseBoolean(opts.getOrDefault("feedback", "false")), null);
+        }
         GameType mode = GameType.byName(opts.getOrDefault("gamemode", "creative"));
         LevelSettings settings = new LevelSettings("nkdev", mode, false, Difficulty.byName(opts.getOrDefault("difficulty", "normal")), true, rules, WorldDataConfiguration.DEFAULT);
         phase = Phase.LOADING;
@@ -147,6 +156,13 @@ final class DevDirector {
                 .getHolderOrThrow(flat ? WorldPresets.FLAT : opts.get("type").equals("large") ? WorldPresets.LARGE_BIOMES : WorldPresets.NORMAL)
                 .value().createWorldDimensions(),
             mc.screen);
+    }
+
+    /** run.sh --server が立てた専用サーバーへつなぐ */
+    private static void joinServer(Minecraft mc) {
+        String at = System.getProperty("ninkai.server");
+        var data = new net.minecraft.client.multiplayer.ServerData("nkdev", at, net.minecraft.client.multiplayer.ServerData.Type.OTHER);
+        net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new TitleScreen(), mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(at), data, false, null);
     }
 
     private void run(Minecraft mc) throws IOException {
@@ -209,6 +225,25 @@ final class DevDirector {
             case "wait" -> wait = Integer.parseInt(a[1]);
             case "log" -> NinkaiDev.log("t={} {}", ticks, rest);
             case "cmd" -> server(mc, src -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(src, rest));
+            case "console" -> Files.writeString(Path.of(System.getProperty("ninkai.console")), rest + "\n", java.nio.file.StandardOpenOption.APPEND);
+            case "send" -> mc.player.connection.sendCommand(rest); // 本人の権限で打つ
+            case "await" -> { // await 最長tick: BetaCheck の続け撃ちが終わるまで待つ
+                if (waitLimit < 0) waitLimit = Integer.parseInt(a[1]);
+                if (BetaCheck.running() && --waitLimit > 0) {
+                    pc--;
+                    wait = 1;
+                } else {
+                    waitLimit = -1;
+                }
+            }
+            case "rejoin" -> {
+                mc.level.disconnect();
+                mc.disconnect();
+                joinServer(mc);
+                bootTicks = 0;
+                phase = Phase.LOADING;
+                return;
+            }
             case "say" -> mc.player.connection.sendChat(rest);
             case "shot" -> {
                 pendingShots.add(a[1]);

@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 final class ShakunetsuIbukiFx {
     /** 縁は葡萄色で締め、朱 → 橙 → 山吹 */
     private static final FxRamp FLAME = FxRamp.stops(0F, 0x16050A, 0.16F, 0x570C14, 0.34F, 0xB81C12, 0.54F, 0xF04E16, 0.72F, 0xFF962A, 0.88F, 0xFFD46A, 1F, 0xFFFADC);
-    private static final FxRamp ROOT = FxRamp.stops(0F, 0x12309A, 0.30F, 0x2F6CF0, 0.55F, 0x7CC4FF, 0.80F, 0xDDF3FF, 1F, 0xFFFFFF);
+    private static final FxRamp ROOT = FxRamp.stops(0F, 0x7A1C10, 0.20F, 0xD8501C, 0.36F, 0xB98AA8, 0.55F, 0x7C9CFF, 0.80F, 0xE4EEFF, 1F, 0xFFFFFF);
     private static final FxRamp SOOT_FIRE = FxRamp.stops(0F, 0x0C0708, 0.32F, 0x271A1A, 0.56F, 0x51403C, 0.74F, 0x9C3A1C, 0.88F, 0xF06A22, 1F, 0xFFC060);
     /** 炎の一粒が先端で消えるまでの時間と、そこまでの距離 */
     private static final float LIVE = 8.5F, REACH = 9.6F;
@@ -53,7 +53,7 @@ final class ShakunetsuIbukiFx {
         private final FxStyle outer = Homura.fire(FLAME, 3, 1.6F, 0.10F).calm(0.55F).edge(0, 0.10F).heat(0.92F);
         private final FxStyle mid = Homura.fire(FLAME, 3, 1.3F, 0.13F).edge(0, 0.12F).heat(1.2F);
         private final FxStyle core = Homura.fire(FLAME, 2, 1.0F, 0.16F).edge(0, 0.2F).heat(1.75F).bloom(0.7F);
-        private final FxStyle root = Homura.fire(ROOT, 2, 0.7F, 0.16F).edge(0, 0.35F).heat(1.2F).bloom(0.7F).bias(0.35F);
+        private final FxStyle root = Homura.fire(ROOT, 2, 0.7F, 0.16F).edge(0, 0.12F).heat(1.2F).bloom(0.7F).bias(0.35F);
         private final FxStyle tongue = Homura.fire(FLAME, 1.3F, 0.5F, 0.06F).calm(0.62F).edge(0.05F, 0);
         private final FxStyle pilot = FxStyle.glow().ramp(ROOT).heat(1.1F).bloom(0.8F).soft(0);
         private final FxStyle burnt = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.7F);
@@ -91,7 +91,7 @@ final class ShakunetsuIbukiFx {
             Vec3 end = point(tip * 0.92F, 1), vel = dir[Math.min(filled - 1, 5)];
             if (age > 4) {
                 c.emit("smoke_billow").ramp(SOOT_FIRE).glow(0.06F).bloom(0.12F).lit(0.75F).soft(0.7F).at(end.add(0, 0.25, 0)).sphere(0.45F).dir(vel.scale(0.6).add(0, 0.7, 0).normalize(), 24).speed(0.10F, 0.20F).drag(0.93F).gravity(-0.004F).life(18, 32)
-                    .size(0.50F, 0.85F).sizeCurve(Curve.of(0, 0.4F, 0.35F, 0.95F, 1, 1.4F)).heat(Curve.of(0, 1.45F, 0.2F, 1.0F, 0.45F, 0.6F, 1, 0.45F)).erode(Curve.of(0, 0.05F, 0.4F, 0.15F, 1, 1)).spin(-3, 3).burst(1);
+                    .size(0.55F, 1.25F).alpha(Curve.of(0, 0.8F, 1, 0.8F)).sizeCurve(Curve.of(0, 0.4F, 0.35F, 0.95F, 1, 1.6F)).heat(Curve.of(0, 1.45F, 0.25F, 1.05F, 0.5F, 0.7F, 1, 0.6F)).erode(Curve.of(0, 0.10F, 0.3F, 0.34F, 1, 1)).spin(-3, 3).burst(1);
             }
             Vec3 q = point(c.rand(1, tip), 1);
             c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(q).sphere(0.35F).dir(vel, 38).speed(0.25F, 0.6F).lift(0.02F).drag(0.94F).turbulence(0.02F, 0.8F).life(10, 22).size(0.025F, 0.05F).sizeCurve(Curve.SHRINK).streak(1.1F).burst(3);
@@ -130,7 +130,7 @@ final class ShakunetsuIbukiFx {
         }
 
         private float width(float d) {
-            return (0.07F + 0.062F * d + 0.0072F * d * d) * (fp ? 0.72F : 1);
+            return (0.07F + 0.085F * d + 0.0105F * d * d) * (fp ? 0.85F : 1);
         }
 
         private float at(float tau, float partial) {
@@ -168,7 +168,7 @@ final class ShakunetsuIbukiFx {
             layer(d, outer, partial, now, lo, hi, 1.0F, 18, 20, 1.60F, 0.30F, 4, open);
             curls(d, partial, now, lo, hi);
             if (endAge < 0) {
-                layer(d, root, partial, now, 0, Math.min(hi, fp ? 0.55F : 0.95F), 1F, 12, 8, 1.25F, 0.55F, 9, open);
+                layer(d, root, partial, now, 0, Math.min(hi, fp ? 0.20F : 0.42F), 1F, 12, 8, 1.25F, 0.55F, 9, open);
                 Vec3 m = point(0, partial);
                 d.billboard(pilot.alpha(0.8F), m, (fp ? 0.16F : 0.30F) * (0.9F + 0.15F * Mth.sin(now * 2.3F)), now * 20);
                 d.light(point(hi * 0.35F, partial), 7, 0xFF9A40, 2.0F * open);
@@ -191,14 +191,14 @@ final class ShakunetsuIbukiFx {
                 x[j] = new Vec3(-f.z, 0, f.x).normalize();
                 y[j] = x[j].cross(f).normalize();
                 float puff = 1 + 0.20F * Mth.sin((now - q) * 1.7F + seed) * Math.min(1, dist / 3);
-                r[j] = (seed == 9 ? 0.05F + 0.13F * v * (1.6F - v) : width(dist) * k * Mth.lerp(CoreCurve.smooth(q / 1.1F), 0.62F, 1F)) * puff * (0.6F + 0.4F * open) + Math.max(0, dist - cap) * 0.42F * k;
+                r[j] = (seed == 9 ? (0.05F + 0.13F * v * (1.6F - v)) * (fp ? 0.24F : 1) : width(dist) * k * Mth.lerp(CoreCurve.smooth(q / 1.1F), 0.62F, 1F)) * puff * (0.6F + 0.4F * open) + Math.max(0, dist - cap) * 0.42F * k;
             }
             Vec3 o = p[0];
             d.at(o).cloth(s, cols, rows, (u, v, n) -> {
                 int j = Math.round(v * rows);
                 float a = u * Mth.TWO_PI, b = now - tau[j], w = v * v;
                 float lump = 1 + 0.15F * Mth.sin(a * 3 + b * 1.3F + seed) + 0.10F * Mth.sin(a * 5 - b * 2.1F + seed * 2);
-                float cx = Mth.cos(a) * r[j] * lump, cy = Mth.sin(a) * r[j] * lump;
+                float fan = fp ? v : CoreCurve.smooth(v / 0.5F), cx = Mth.cos(a) * r[j] * lump * (1 + (fp ? 0.95F : 0.32F) * fan), cy = Mth.sin(a) * r[j] * lump * (1 - (fp ? 0.42F : 0.20F) * fan);
                 double px = p[j].x + x[j].x * cx + y[j].x * cy, py = p[j].y + x[j].y * cx + y[j].y * cy, pz = p[j].z + x[j].z * cx + y[j].z * cy;
                 if (ground != null) {
                     double gy = ground.height(px, pz) + 0.06 + 0.05 * k;
@@ -225,7 +225,7 @@ final class ShakunetsuIbukiFx {
                 if (q < Math.max(lo, 0.7F) || q > hi || i < 0) continue;
                 float dist = reach(q), k = q / LIVE, grow = CoreCurve.smooth(k / 0.35F), burn = CoreCurve.smooth((k - 0.60F) / 0.40F);
                 if (burn > 0.97F || dist > cap(q, partial)) continue;
-                float an = i * 137.5F, r = width(dist), size = (0.45F + (0.95F + 0.55F * Mth.frac(i * 0.37F)) * grow) * (fp ? 0.6F : 1);
+                float an = i * 137.5F, r = width(dist) * (1 + (fp ? 0.9F : 0.28F) * Mth.abs(Mth.sin(an * Mth.DEG_TO_RAD))), size = (0.45F + (0.95F + 0.55F * Mth.frac(i * 0.37F)) * grow) * (fp ? 0.6F : 1);
                 Vec3 p = point(q, partial);
                 if (ground != null && p.y - ground.height(p.x, p.z) < 0.25) p = new Vec3(p.x, ground.height(p.x, p.z) + 0.25, p.z);
                 d.at(p).standOn(heading(q, partial)).rotY(an).move(0, 0, r * 0.66F).petal(tongue.heat(1.40F - 0.86F * k), size, size * 0.24F, 80 - 8 * k, -25 - 120 * k * (0.4F + 0.9F * Mth.frac(i * 0.61F)), 0.30F, 0.40F, burn);
@@ -262,8 +262,8 @@ final class ShakunetsuIbukiFx {
             d.light(o.add(f.scale(go)), 8, 0xFF7A30, 2.4F * (1 - t));
         });
         c.draw(8, (d, t, age) -> d.warpRing(o.add(f.scale(1 + age)), 4, t, 0.22F, 1.1F * (1 - t)));
-        c.emit("smoke_billow").ramp(SOOT_FIRE).glow(0.06F).bloom(0.1F).lit(0.75F).soft(0.7F).at(o.add(f.scale(2.4))).sphere(0.7F).dir(f, 20).speed(0.45F, 0.95F).drag(0.88F).gravity(-0.003F).life(24, 42).size(0.45F, 0.85F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.4F))
-            .heat(Curve.of(0, 1.4F, 0.18F, 0.95F, 0.4F, 0.6F, 1, 0.45F)).erode(Curve.of(0, 0.05F, 0.45F, 0.12F, 1, 1)).spin(-3, 3).after(4).burst(7);
+        c.emit("smoke_billow").ramp(SOOT_FIRE).glow(0.06F).bloom(0.1F).lit(0.75F).soft(0.7F).at(o.add(f.scale(2.4))).sphere(0.7F).dir(f, 20).speed(0.45F, 0.95F).drag(0.88F).gravity(-0.003F).life(24, 42).size(0.5F, 1.5F).alpha(Curve.of(0, 0.8F, 1, 0.8F)).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.6F))
+            .heat(Curve.of(0, 1.45F, 0.25F, 1.05F, 0.5F, 0.72F, 1, 0.6F)).erode(Curve.of(0, 0.10F, 0.3F, 0.36F, 1, 1)).spin(-3, 3).after(4).burst(5);
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(o.add(f)).dir(f, 24).speed(0.5F, 1.1F).drag(0.93F).gravity(0.01F).life(12, 26).size(0.03F, 0.06F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(26);
         FxScreen.shake(0.35F, 8, c.pos, 12);
     }

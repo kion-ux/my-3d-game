@@ -3,6 +3,8 @@
 #   tools/dev/run.sh <台本.txt> <出力ディレクトリ> [--size 1280x720] [--timeout 秒] [--user 名前] [--lang ja_jp] [--rd 6] [--fps 20] [--server]
 # --server: 専用サーバーも一緒に起動し、台本の1行目を `world server` にするとそこへ接続する。`console 命令` でサーバーの操作盤に打ち込む。
 # 事前に tools/dev/build.sh を通しておくこと。同時起動は全エージェント合計2つまで（自動で順番待ち）。
+# 4分で終わらない時は一度戻る。同じコマンドをもう一度実行すれば続きを待てる（tools/dev/patient.sh）。
+if [ -z "$NK_CHILD" ] && [ $# -ge 2 ]; then D="$(cd "$(dirname "$0")" && pwd)"; exec "$D/patient.sh" "$2" "$D/run.sh" "$@"; fi
 source "$(dirname "$0")/env.sh"
 SCRIPT="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
 SIZE=1280x720; TIMEOUT=240; USERN=Shinobi8; LANGC=ja_jp; RD=6; FPS=20; SERVER=
@@ -12,9 +14,15 @@ while [ $# -gt 0 ]; do case "$1" in
 W=${SIZE%x*}; H=${SIZE#*x}
 [ -d "$NK_OUT/main/classes" ] && [ -d "$NK_OUT/harness" ] || { echo "先に tools/dev/build.sh を実行してください"; exit 2; }
 # 起動した時点の中身を写し取って使う。順番待ちや撮影の間に build.sh を回しても、この実機には影響しない
-SNAP="$NK_ROOT/run/snap.$$"; mkdir -p "$SNAP/main"; cp -a "$NK_OUT/main/classes" "$NK_OUT/main/resources" "$SNAP/main/"; cp -a "$NK_OUT/harness" "$SNAP/"
-trap 'rm -rf "$SNAP"' EXIT
+SNAP="$NK_ROOT/run/snap.$$"
+snap() { rm -rf "$SNAP"; mkdir -p "$SNAP/main"; cp -a "$NK_OUT/main/classes" "$NK_OUT/main/resources" "$SNAP/main/"; cp -a "$NK_OUT/harness" "$SNAP/"; }
+snap; trap 'rm -rf "$SNAP"' EXIT
 nk_slot client ${NK_CLIENTS:-2}
+if [ -n "$NK_JOB" ]; then
+  : > "$NK_JOB.started"
+  # 並んでいる間にビルドし直していたら、新しい中身で撮る（ビルドの途中なら終わるのを待つ）
+  if [ -f "$NK_JOB.refresh" ]; then for i in $(seq 1 60); do [ -f "$NK_OUT/.busy" ] || break; sleep 1; done; [ -f "$NK_OUT/.busy" ] || snap; fi
+fi
 GD="$NK_ROOT/run/dev$NK_SLOT"; mkdir -p "$GD/config"; rm -rf "$GD/saves" "$GD/crash-reports" "$GD"/hs_err*; cd "$GD"
 cat > options.txt <<O
 version:3955

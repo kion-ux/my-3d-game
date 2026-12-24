@@ -294,7 +294,7 @@ final class JutsuSheet {
         ink.reveal(Motion.outCubic(age / 0.3F)).center(k.splashWide, x + w * 0.55F, iy + 1F, w * 0.86F, 32F, Kit.alpha(Kit.mix(Kit.rgb(s.main), 0xFFF2E6CC, 0.2F), 0.26F * a));
         if (known) KitDraw.jutsuIcon(ink, v.icon, s, ix, iy, ic, a);
         else JutsuScrollScreen.shadow(ink, v, s, ix, iy, ic, a);
-        float rank = low ? 15F : 17F, room0 = right - rank - 4F - tx;
+        float rank = low ? 15F : 17F, room0 = right - rank - 6F - tx;
         KitDraw.rank(ink, jutsu.rank(), right - rank / 2F, y + (low ? 9F : 11F) + rank / 2F, rank * Motion.stamp(Motion.clamp(age / 0.2F)), a);
         String small = Lang.school(s) + "　" + Lang.of("rank.ninkai." + jutsu.rank().getSerializedName());
         ink.text(InkFont.MIDASHI, small, tx, y + (low ? 11.5F : 15F), ink.fit(InkFont.MIDASHI, small, low ? 7F : 7.5F, room0), Kit.alpha(DIM, a));

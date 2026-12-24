@@ -196,7 +196,8 @@ final class JutsuScrollScreen extends NkScreen {
         roller(ink, left, sy, rw, sh, spin, false);
         roller(ink, right - rw, sy, rw, sh, spin, true);
         tabs(ink, o, sy);
-        hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "key.attack", "gui.ninkai.hint.drag", "key.use", "gui.ninkai.hint.hide", "Esc", "gui.ninkai.hint.close");
+        if (vw < 520F) hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "Esc", "gui.ninkai.hint.close");
+        else hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "key.attack", "gui.ninkai.hint.drag", "key.use", "gui.ninkai.hint.hide", "Esc", "gui.ninkai.hint.close");
     }
 
     private void paper(Ink ink, float x, float y, float w, float h, float silk) {
@@ -276,7 +277,7 @@ final class JutsuScrollScreen extends NkScreen {
         boolean title = w > 330F;
         float tw = title ? Math.min(46F, w * 0.082F) : 0F;
         if (title) title(ink, s, x, y, tw, h, in);
-        float dw = Math.max(128F, Math.min(300F, (w - tw) * 0.475F));
+        float dw = Math.max(128F, Math.min(300F, (w - tw) * 0.49F));
         float dx = x + w - dw;
         float lx = x + tw + 2F, lw = dx - lx - 6F;
         float bar = 14F;
@@ -307,7 +308,8 @@ final class JutsuScrollScreen extends NkScreen {
     private void title(Ink ink, School s, float x, float y, float w, float h, float in) {
         String name = Lang.school(s);
         boolean vertical = Lang.cjk(name);
-        String big = vertical ? name : s.kanji;
+        boolean find = s == school && query != null && !query.isBlank();
+        String big = find ? "探" : vertical ? name : s.kanji;
         float size = Math.min(w * 0.94F, h * 0.2F), cx = x + w / 2F - 1F, yy = y + size * 0.62F;
         ink.brush(Motion.clamp(in * 1.2F), 0.28F);
         for (int i = 0; i < big.length(); i++) {
@@ -333,7 +335,7 @@ final class JutsuScrollScreen extends NkScreen {
         ink.reveal(Motion.outCubic(in)).center(k.enso, cx, cy, d, d, Kit.alpha(Kit.mix(INK, Kit.rgb(s.dark), 0.4F), 0.30F));
         ink.center(Kit.school(s), cx, cy - d * 0.13F, d * 0.32F, d * 0.32F, Kit.alpha(Kit.mix(INK, Kit.rgb(s.dark), 0.5F), 0.55F * in));
         String line = Lang.of("gui.ninkai.scroll.unwritten", Lang.school(s));
-        float size = ink.fit(InkFont.FUDE, line, Math.min(20F, h * 0.105F), w * 0.9F);
+        float size = ink.fit(InkFont.FUDE, line, Math.min(20F, h * 0.105F), w * 0.82F);
         ink.brush(in, 0.2F);
         ink.textCenter(InkFont.FUDE, line, cx, cy + d * 0.17F, size, Kit.alpha(INK, in));
         ink.plain();

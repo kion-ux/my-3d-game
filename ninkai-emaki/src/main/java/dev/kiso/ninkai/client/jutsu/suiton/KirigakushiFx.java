@@ -58,6 +58,7 @@ final class KirigakushiFx {
 
     private static final class Mist extends BodyFx<JutsuZone> {
         private final FxStyle band = FxStyle.sprite("suyari").ramp(KASUMI).matte().glow(0).bloom(0).lit(0.85F).soft(0.5F).alpha(0.96F).edgeSoft(0.18F);
+        private final FxStyle bank = FxStyle.tile("smoke", "smoke").scrollA(0.0008F, 0.0010F).scrollB(-0.0010F, 0.0006F).calm(0.88F).ramp(TSUTSUMI).matte().glow(0).bloom(0).lit(0.9F).soft(1.4F);
         private final FxStyle wash = FxStyle.tile("smoke", "smoke").scrollA(0.0006F, 0).scrollB(-0.0009F, 0.0004F).calm(0.45F).ramp(SUIBOKU).matte().glow(0).bloom(0).lit(0.85F).soft(1).edge(0, 0.2F).edgeSoft(0.5F);
         private final FxStyle pine = FxStyle.sprite("matsukage").ramp(MATSU).matte().glow(0).bloom(0).lit(0.8F).soft(0.6F).edgeSoft(0.12F);
         private FxGround ground;
@@ -83,6 +84,14 @@ final class KirigakushiFx {
             Entity cam = Minecraft.getInstance().getCameraEntity();
             Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             boolean mine = who != null && cam != null && (cam == who || Allies.isAlly(who, cam));
+            double off = Math.hypot(eye.x - at.x, eye.z - at.z);
+            if (!e.ending() && off > e.radius() - 1 && off < 70) for (int i = 0; i < 4; i++) {
+                // 外からは、縁で湧いては崩れる霧の塊が見える
+                double b = c.rand(0, 6.28F), q = e.radius() * Math.sqrt(c.rand(0.25F, 1));
+                Vec3 p = new Vec3(at.x + Math.cos(b) * q, 0, at.z + Math.sin(b) * q);
+                p = new Vec3(p.x, ground.height(p.x, p.z) + c.rand(0.6F, 3.8F), p.z);
+                if (p.distanceToSqr(eye) > 20) c.emit("smoke_steam").ramp(TSUTSUMI).matte().soft(1.6F).at(p).dir(new Vec3(-Math.sin(b), 0.10, Math.cos(b)), 25).speed(0.02F, 0.05F).drag(1).life(40, 64).size(2.4F, 4.4F).sizeCurve(Curve.of(0, 0.5F, 0.4F, 1, 1, 1.3F)).alpha(0.50F, Curve.PUFF).erode(Curve.of(0, 0.3F, 0.3F, 0, 0.6F, 0.1F, 1, 1)).rotation(-40, 40).burst(1);
+            }
             if (e.ending()) return;
             if (who != null && e.contains(who.position().add(0, who.getBbHeight() * 0.5, 0)) && age > 5) Kiri.veil(who);
             double dx = eye.x - at.x, dz = eye.z - at.z, edge = Math.min(e.radius() - Math.sqrt(dx * dx + dz * dz), at.y + e.height() + 1 - eye.y);
@@ -120,11 +129,28 @@ final class KirigakushiFx {
                         o.erode = Mth.clamp(1.15F - (float) (near - 1.6) / 2.8F, 0, 1);
                         // 斜めから見た帯は櫛の歯のような筋に潰れるので、霧へ溶かす
                         double ex = eye.x - at.x - x, ez = eye.z - at.z - z, flat = Math.max(0.01, Math.hypot(ex, ez));
-                        o.alpha = CoreCurve.smooth(((float) near - 2.5F) / 6) * CoreCurve.smooth((float) (Math.abs(ex * Mth.cos(an) + ez * Mth.sin(an)) / flat - 0.30) / 0.38F);
+                        o.alpha = CoreCurve.smooth(((float) near - 2.5F) / 6) * CoreCurve.smooth((float) (Math.abs(ex * Mth.cos(an) + ez * Mth.sin(an)) / flat - 0.30) / 0.38F) * (kk == 0 ? 1 - 0.55F * v * v : 0.45F * (1 - v));
                         // 片端から筆で引くように伸びる
                         if (grow < 1) o.erode = Math.max(o.erode, Mth.clamp((u - grow * 1.25F + 0.12F) * 6, 0, 1));
                     });
                 }
+            }
+            // 外から見た霧の塊。低くうねる二重の丘。中へ入るほど薄れ、代わりに視界の霧が包む
+            double ox = eye.x - at.x, oz = eye.z - at.z;
+            float away = CoreCurve.smooth((float) (Math.max(Math.hypot(ox, oz) - e.radius() + 1, eye.y - at.y - e.height()) / 4));
+            if (away > 0.01F) for (int i = 0; i < 3; i++) {
+                int k = i;
+                float swell = CoreCurve.out((a - 3 - 3 * i) / 26F), gone = CoreCurve.smooth(f * 1.5F - 0.1F * i), rr = (14.5F - 3.2F * i) * swell, tall = (2.0F + 1.2F * i) * CoreCurve.smooth(a / 22F) * (1 - 0.6F * gone);
+                float drift = (i % 2 == 0 ? 0.0017F : -0.0022F) * a + i;
+                d.at(at).cloth(bank.uvA(5 - i, 1.3F).uvB(7 - i, 1.7F).alpha(0.70F * away).erode(gone), 60, 12, (u, v, o) -> {
+                    float an = u * Mth.TWO_PI + drift, lump = 1 + 0.10F * Mth.sin(an * 3 + k) + 0.07F * Mth.sin(an * 7 - k * 2 + a * 0.02F), c0 = (float) Math.pow(Math.max(0, Mth.cos(v * Mth.HALF_PI)), 0.62), s0 = Mth.sin(v * Mth.HALF_PI);
+                    float ca = Mth.cos(an), sa = Mth.sin(an), x = rr * lump * c0 * ca, z = rr * lump * c0 * sa, y = tall * s0 * (1 + 0.28F * Mth.sin(an * 4 + k * 2 + v * 3) * Mth.sin(an * 2 + a * 0.015F)) - 0.3F;
+                    o.set(x, y, z);
+                    o.heat = 0.62F + 0.36F * s0;
+                    // 輪郭に近いほど薄く。硬い縁を見せない
+                    Vec3 see = eye.subtract(at.x + x, at.y + y, at.z + z).normalize(), up = new Vec3(ca * c0 * tall, s0 * rr, sa * c0 * tall).normalize();
+                    o.alpha = CoreCurve.smooth((float) Math.abs(see.dot(up)) * 2.2F);
+                });
             }
             // 墨の濃淡の層。大きな滲みが高さを変えながら、互いに逆へゆっくり流れる
             for (int i = 0; i < 3; i++) {
@@ -137,7 +163,7 @@ final class KirigakushiFx {
                     float swell = 0.62F + 0.38F * Mth.sin(an * 3 + k * 2.1F) * Mth.sin(an + a * 0.01F);
                     o.set((float) x, (float) (ground.height(at.x + x, at.z + z) - at.y) - 0.2F + up * tall * swell, (float) z);
                     double near = Math.hypot(eye.x - at.x - x, eye.z - at.z - z);
-                    o.alpha = come * 0.55F * CoreCurve.smooth(v * 1.5F) * CoreCurve.smooth(((float) near - 2) / 5);
+                    o.alpha = come * (1 - away) * 0.55F * CoreCurve.smooth(v * 1.5F) * CoreCurve.smooth(((float) near - 2) / 5);
                 });
             }
             for (float[] p : PINES) {

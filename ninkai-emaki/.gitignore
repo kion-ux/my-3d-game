@@ -1,9 +1,9 @@
-build/
+/build/
 .gradle/
-run/
-runs/
+/run/
+/runs/
 .idea/
 *.iml
-out/
+/out/
 __pycache__/
 *.pyc

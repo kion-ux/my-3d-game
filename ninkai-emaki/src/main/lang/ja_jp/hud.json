@@ -64,5 +64,7 @@
   "ninkai.configuration.hud_client.nameplate": "狙った相手の名札",
   "ninkai.configuration.hud_client.missions": "任務の控え",
   "ninkai.configuration.hud_client.notices": "習得などの知らせ",
-  "ninkai.configuration.hud_client.bossBar": "ボスの筆の体力帯"
+  "ninkai.configuration.hud_client.bossBar": "ボスの筆の体力帯",
+  "hud.ninkai.fx_lighter": "演出を軽くした",
+  "hud.ninkai.fx_lighter.detail": "術で画面が重くなったため。設定で切れる"
 }

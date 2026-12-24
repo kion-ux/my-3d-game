@@ -118,6 +118,8 @@ final class KuudanFx {
             float open = CoreCurve.out(t), er = CoreCurve.smooth((t - 0.25F) / 0.75F);
             if (age < 3) d.at(at).standOn(f).scale(1, 0.45F, 1).sphere(ball, s * (0.4F + 0.55F * open));
             Kaze.torus(d.at(at).standOn(f), ring.erode(0.1F + 0.9F * er), s * (0.35F + 1.05F * open), s * 0.15F * (1 - 0.6F * t), 30, 0.22F, age);
+            // 相手の背中へ抜けていく輪
+            Kaze.torus(d.at(at.add(f.scale(s * (0.5 + 2.3 * open)))).standOn(f), ring.erode(0.04F + 0.96F * er), s * (0.30F + 0.62F * open), s * 0.13F * (1 - 0.5F * t), 28, 0.14F, age + 7);
             d.at(at.add(f.scale(0.2))).face(f).rotZ(age * 13).cone(jet.erode(0.22F + 0.78F * er), s * 0.26F, s * (0.5F + 0.45F * open), s * 2.6F * CoreCurve.out(age / 4F));
         });
         c.draw(8, (d, t, age) -> d.warpRing(at, 3.4F * s, t, 0.25F, 1.0F * (1 - t)));

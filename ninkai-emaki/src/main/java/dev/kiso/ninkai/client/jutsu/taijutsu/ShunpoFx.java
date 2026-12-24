@@ -11,6 +11,7 @@ import dev.kiso.ninkai.client.fx.FxNode;
 import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
+import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import java.util.Map;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 final class ShunpoFx {
     private static final FxRamp SUMI_BAN = FxRamp.stops(0F, 0x0C0B11, 0.35F, 0x2B2933, 0.65F, 0x6E6871, 0.88F, 0xC9BFAC, 1F, 0xF2E9D4);
     private static final FxRamp SHU_BAN = FxRamp.stops(0F, 0x6E1512, 0.4F, 0xC23A2C, 0.75F, 0xEC7A55, 1F, 0xFFD9B0);
-    private static final FxRamp AI_BAN = FxRamp.stops(0F, 0x101A3A, 0.4F, 0x27457E, 0.75F, 0x5C86BC, 1F, 0xC4DCEB);
+    private static final FxRamp AI_BAN = FxRamp.stops(0F, 0x0D1530, 0.45F, 0x1F3766, 0.8F, 0x4A72A6, 1F, 0xA9C6DC);
 
     /** 狙った相手ごとの、残っている隙の印 */
     private static final Map<Entity, FxNode> MARKS = new WeakHashMap<>();
@@ -54,13 +55,16 @@ final class ShunpoFx {
         FxCapture cap = e == null ? null : FxCapture.entity(e, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
         if (cap != null && !cap.isEmpty()) {
             FxStyle[] ban = {plate(cap, AI_BAN), plate(cap, SHU_BAN), plate(cap, SUMI_BAN)};
-            float[] lag = {0.34F, -0.30F, 0}, last = {13, 15, 21};
+            ban[0].bias(-0.25F);
+            ban[1].bias(-0.15F);
+            ban[2].bias(0.2F);
+            float[] lag = {0.15F, -0.15F, 0}, last = {13, 15, 21};
             c.draw(21, (d, t, age) -> {
                 float off = CoreCurve.back(age / 4F) + age * 0.02F;
                 for (int i = 0; i < 3; i++) {
                     float k = age / last[i], gone = CoreCurve.in((k - 0.2F) / 0.8F);
                     if (k >= 1) continue;
-                    Vec3 p = from.add(side.scale(lag[i] * off)).add(go.scale(0.10 * i * off)).add(0, i == 2 ? 0 : -0.03 * off, 0);
+                    Vec3 p = from.add(d.right().scale(lag[i] * off * (1 + age * 0.05))).add(0, i == 2 ? 0 : -0.03 * off, 0);
                     d.at(p).captured(ban[i].erode(gone).alpha(i == 2 ? 0.95F : 0.88F), cap);
                 }
             });
@@ -81,7 +85,7 @@ final class ShunpoFx {
 
         // 筆の一線。相手の脇を回り込んで背後へ
         FxPath path = new FxPath();
-        FxStyle ink = FxStyle.sprite("ink_trail").ramp(INK).glow(0).bloom(0).soft(0).lit(0.25F), red = brush(SHU).edge(0.3F, 0.3F);
+        FxStyle ink = FxStyle.sprite("ink_trail").ramp(INK).glow(0).bloom(0).soft(0).lit(0.25F), red = brush(SHU).edge(0.3F, 0.3F).heat(1.2F);
         c.draw(13, (d, t, age) -> {
             float head = CoreCurve.out(age / 2.2F), tail = CoreCurve.smooth((age - 2) / 11F);
             if (head - tail < 0.02F) return;
@@ -97,6 +101,22 @@ final class ShunpoFx {
                 d.ribbon(layer == 2 ? red.erode(tail) : ink.erode(CoreCurve.in(tail)), path);
             }
         });
+
+        // 一人称: 景色が筆の筋になって横へ流れ、背中に変わる
+        if (own) {
+            FxScreen.speedLines(0.85F, 4, 0x17161D);
+            FxScreen.radialBlur(0.45F, 3);
+            FxStyle band = brush(INK).front(), thin = brush(SHUZUMI).front();
+            c.draw(4, (d, t, age) -> {
+                Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), look = d.right().cross(d.up()).scale(-1);
+                for (int i = 0; i < 6; i++) {
+                    float y = (i - 2.5F) * 0.21F + (i % 2) * 0.05F, x = -2.2F + 4.6F * CoreCurve.out(age / 3) - (i % 3) * 0.35F;
+                    boolean shu = i % 3 == 1, odd = i % 2 == 1;
+                    Line l = u -> eye.add(look.scale(1.0)).add(d.up().scale(y)).add(d.right().scale(x - 1.9 * (1 - u)));
+                    stroke(d, (shu ? thin : band).erode(0.25F + 0.6F * t), 10, false, l, u -> (shu ? 0.03F : (odd ? 0.075F : 0.055F)) * (0.3F + 0.7F * u), u -> 0.5F * (1 - u));
+                }
+            });
+        }
 
         // 砂煙: 去った所は後ろへ蹴り、着いた所は滑って止まる
         kickDust(c, from, go.scale(-1), 1.5F, 12);
@@ -138,10 +158,10 @@ final class ShunpoFx {
         int life = Math.round(c.param(0, 36));
         FxStyle red = FxStyle.sprite("ink_stroke_3").ramp(SHU).heat(4).glow(0.1F).bloom(0.35F).soft(0).bias(0.6F).front(), ink = FxStyle.sprite("ink_stroke_3").ramp(INK).glow(0).bloom(0).soft(0).bias(0.5F).front();
         float s = Mth.clamp(foe.getBbWidth() / 0.6F, 0.8F, 2.6F);
-        FxNode old = MARKS.put(foe, c.draw(3, life, (d, t, age) -> {
+        FxNode old = MARKS.put(foe, c.draw(4, life, (d, t, age) -> {
             Vec3 p = foe.getPosition(d.partial()).add(0, foe.getBbHeight() * 0.80, 0);
             Vec3 toCam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(p).normalize().scale(foe.getBbWidth() * 0.62);
-            float draw = Math.min(0.95F, age / 4F), gone = CoreCurve.in((t - 0.6F) / 0.4F), beat = 1 + 0.10F * Mth.sin(age * 0.9F) * (1 - gone), z = 0.30F * s * beat;
+            float draw = Math.min(0.95F, age / 4F), gone = CoreCurve.in((t - 0.6F) / 0.4F), beat = 1 + 0.10F * Mth.sin(age * 0.9F) * (1 - gone), z = 0.24F * s * beat;
             d.billboard(ink.frameAt(draw).erode(gone), p.add(toCam), z * 1.14F, 18);
             d.billboard(red.frameAt(draw).erode(gone), p.add(toCam), z, 18);
         }));
@@ -155,20 +175,14 @@ final class ShunpoFx {
         if (mark != null) mark.kill();
         float s = c.scale;
         Vec3 side = new Vec3(-c.dir.z, 0, c.dir.x);
-        FxPath path = new FxPath();
-        FxStyle ink = brush(INK), red = brush(SHU).heat(1.15F), paper = brush(WASHI).heat(1.2F).glow(0.2F).bloom(0.4F);
+        FxStyle ink = brush(INK), red = paint(HAGUKI).heat(1.9F), paper = paint(WASHI).heat(1.5F).glow(0.2F).bloom(0.4F);
+        Line cut = u -> c.pos.add(side.scale((u * 2 - 1) * 2.0 * s)).add(0, 0.34 * (u * 2 - 1) * s, 0).add(c.dir.scale(-0.45 * s + 0.35 * (u * 2 - 1) * (u * 2 - 1)));
         c.draw(10, (d, t, age) -> {
             float head = CoreCurve.out(age / 1.6F), gone = CoreCurve.in((age - 3) / 7F);
-            for (int layer = 0; layer < 3; layer++) {
-                if (layer == 2 && age > 3) continue;
-                path.clear();
-                for (int i = 0; i <= 16; i++) {
-                    float u = i / 16F * head, x = (u - 0.5F) * 2;
-                    float w = (layer == 0 ? 0.26F : layer == 1 ? 0.15F : 0.06F) * s * (float) Math.pow(Math.max(0, 1 - x * x), 0.6) * (1 - 0.5F * gone);
-                    path.add(c.pos.x + side.x * x * 1.9 * s, c.pos.y + 0.34 * x * s, c.pos.z + side.z * x * 1.9 * s, w, 1);
-                }
-                d.ribbon((layer == 0 ? ink : layer == 1 ? red : paper).erode(gone), path);
-            }
+            Num body = u -> s * (1 - 0.5F * gone) * (float) Math.pow(Math.max(0, Mth.sin(3.14F * Math.min(1, u * 0.96F + 0.02F))), 0.7);
+            stroke(d, ink.erode(gone), 18, false, u -> cut.at(u * head).add(0, -0.05 * s, 0), u -> 0.30F * body.at(u), u -> 0.45F * (1 - u));
+            stroke(d, red.erode(gone), 18, true, u -> cut.at(u * head), u -> 0.17F * body.at(u), null);
+            if (age < 3) stroke(d, paper, 18, false, u -> cut.at(u * head), u -> 0.05F * body.at(u), null);
         });
         flash(c, c.pos, c.dir, 0.95F * s, true);
         ring(c, 0, c.pos, c.dir, 0.15F, 1.25F * s, 0.4F, 8, 0.95F);

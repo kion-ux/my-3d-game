@@ -75,7 +75,7 @@ public final class EnjaBaku extends Jutsu {
         ctx.soundAt(at, "katon.enja_baku.burst", 2F, 1F);
         Hit.of(ctx).share(0.62F).from(at).knockback(0.5).launch(0.42).fire(100).heavy().apply(t);
         for (LivingEntity e : ctx.enemies(at, 3.2)) {
-            if (e != t) Hit.of(ctx).share(0.35F).from(at).knockback(0.9).launch(0.25).fire(60).apply(e);
+            if (e != t) Hit.of(ctx).share(0.35F).from(at).knockback(0.6).launch(0.2).fire(60).apply(e);
         }
         Terrain b = Terrain.by(ctx);
         b.clearPlants(at, 2.2);

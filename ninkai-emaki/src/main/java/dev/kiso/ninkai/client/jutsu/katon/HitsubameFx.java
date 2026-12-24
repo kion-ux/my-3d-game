@@ -146,7 +146,7 @@ final class HitsubameFx {
         FxStyle plume = Homura.fire(WING, 1.1F, 0.6F, 0.05F).calm(0.62F), flash = FxStyle.flare().ramp(Homura.SPARKS).heat(1).bloom(0.8F).soft(0);
         float z = c.rand(0, 360);
         c.draw(15, (d, t, age) -> {
-            float open = 1.35F * CoreCurve.back(age / 3.5F), gone = CoreCurve.smooth((t - 0.35F) / 0.65F);
+            float open = 1.6F * CoreCurve.back(age / 3F), gone = CoreCurve.smooth((t - 0.35F) / 0.65F);
             // 二枚の翼が左右へ振り抜ける形。中央の羽は短く、両端は長い
             d.at(at).standOn(f.scale(-1).add(0, 0.5, 0).normalize()).rotY(z);
             for (int i = 0; i < 10; i++) {
@@ -156,8 +156,8 @@ final class HitsubameFx {
             if (age < 2.5F) d.billboard(flash.alpha(1 - age / 2.5F), at, 0.8F + age * 0.15F, z);
             d.light(at, 6, 0xFF8234, 2.2F * (1 - t));
         });
-        c.emit("feather").ramp(WING).glow(0.3F).bloom(0.5F).at(at).sphere(0.25F).dir(UP, 85).speed(0.08F, 0.26F).drag(0.88F).gravity(0.006F).turbulence(0.010F, 0.5F).life(26, 48).size(0.13F, 0.24F).sizeCurve(Curve.of(0, 0.6F, 0.15F, 1, 0.7F, 0.9F, 1, 0))
-            .heat(Curve.of(0, 1.2F, 0.5F, 0.8F, 1, 0.3F)).playSpeed().randomStart().spin(-8, 8).burst(12);
+        c.emit("feather").ramp(WING).glow(0.3F).bloom(0.5F).at(at).sphere(0.25F).dir(UP, 85).speed(0.10F, 0.36F).drag(0.87F).gravity(0.006F).turbulence(0.010F, 0.5F).life(28, 54).size(0.17F, 0.36F).sizeCurve(Curve.of(0, 0.6F, 0.15F, 1, 0.7F, 0.9F, 1, 0))
+            .heat(Curve.of(0, 1.2F, 0.5F, 0.8F, 1, 0.3F)).playSpeed().randomStart().spin(-8, 8).burst(16);
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(at).sphere(0.15F).upward(90).speed(0.2F, 0.55F).drag(0.92F).gravity(0.025F).life(8, 18).size(0.025F, 0.05F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(10);
         c.emit("smoke_poof_small").ramp(FxRamp.DARK_SMOKE).matte().soft(0.3F).at(at).sphere(0.2F).upward(40).speed(0.03F, 0.08F).drag(0.92F).life(12, 20).size(0.22F, 0.36F).alpha(0.6F, Curve.PUFF).after(3).burst(2);
         FxScreen.shake(0.14F, 4, at, 9);

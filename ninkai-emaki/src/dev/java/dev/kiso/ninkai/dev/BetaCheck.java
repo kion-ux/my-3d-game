@@ -254,6 +254,12 @@ public final class BetaCheck {
         return starting || runner != null;
     }
 
+    /** 今試している術。何も試していなければ null */
+    static String current() {
+        Runner r = runner;
+        return r == null || r.at < 0 || r.at >= r.list.size() ? null : r.list.get(r.at).id().getPath();
+    }
+
     private static final class Runner {
         final String label, act;
         final int per;

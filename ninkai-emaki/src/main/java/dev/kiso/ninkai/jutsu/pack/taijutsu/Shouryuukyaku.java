@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
  * 当たれば追撃の受付が開き、左クリックで空中の三連打、三打目からかかと落としへつながる。
  */
 public final class Shouryuukyaku extends Jutsu {
-    private static final double RISE = 1.14;
+    private static final double RISE = 0.97;
     private static final AttributeModifier FLOAT = new AttributeModifier(NkId.of("shouryuu_float"), -0.86, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     public Shouryuukyaku(Properties p) {
@@ -35,6 +35,8 @@ public final class Shouryuukyaku extends Jutsu {
         int clock, stage, next, queued;
         /** 空中で漂っていられる残り */
         int hang;
+        /** 踵を当ててから自分が落ち始めるまで。相手が先に地に着く */
+        int sink;
         boolean kicked, dropping, floating, over;
     }
 
@@ -68,8 +70,9 @@ public final class Shouryuukyaku extends Jutsu {
         if (t == 4) kick(ctx, a);
         if (t <= 4) return;
         w.fallDistance = 0;
-        if (t == 5) HitStop.set(w, new Vec3(a.dir.x * 0.06, a.kicked ? RISE : 0.72, a.dir.z * 0.06));
-        if (t < 8) return;
+        // 相手の体が先に浮く。追いかけて並ぶ
+        if (t == (a.kicked ? 7 : 5)) HitStop.set(w, new Vec3(a.dir.x * 0.06, a.kicked ? RISE : 0.72, a.dir.z * 0.06));
+        if (t < 10) return;
 
         // 頂の近くでは二人とも漂う
         if (a.kicked && !a.dropping && a.hang > 0 && a.foe.isAlive() && a.foe.level() == w.level()) {
@@ -82,14 +85,15 @@ public final class Shouryuukyaku extends Jutsu {
             return;
         }
         if (a.dropping) {
-            if (a.next == 0 && !w.onGround() && !w.isInWater()) HitStop.set(w, new Vec3(a.dir.x * 0.05, -1.7, a.dir.z * 0.05));
+            if (a.sink > 0) a.sink--;
+            else if (a.next == 0 && !w.onGround() && !w.isInWater()) HitStop.set(w, new Vec3(a.dir.x * 0.05, -1.7, a.dir.z * 0.05));
             else if (a.next == 0) {
                 heel(ctx, w.position(), a);
                 finish(a, w);
                 return;
             }
         }
-        if (t > 9 && a.next == 0 && !a.dropping && (w.onGround() || w.isInWater() || w.onClimbable())) {
+        if (t > 11 && a.next == 0 && !a.dropping && (w.onGround() || w.isInWater() || w.onClimbable())) {
             Vec3 g = ctx.ground(w.position().add(0, 0.3, 0), 0.5, 1.2);
             if (g != null) ctx.fx("touch", g).send();
             finish(a, w);
@@ -101,7 +105,7 @@ public final class Shouryuukyaku extends Jutsu {
         List<LivingEntity> near = Karada.front(w, a.dir, 2.7, 58, a.foe);
         LivingEntity main = near.isEmpty() ? null : near.getFirst();
         for (LivingEntity t : near) {
-            Hit h = Hit.of(ctx).share(t == main ? 0.36F : 0.24F).from(w.position()).dir(a.dir).knockback(t == main ? 0.02 : 0.35).launch(t == main ? RISE + 0.02 : 0.6).hitstop(4).hitstun(t == main ? 26 : 8).guardBreak(1.6F).silent();
+            Hit h = Hit.of(ctx).share(t == main ? 0.36F : 0.24F).from(w.position()).dir(a.dir).knockback(t == main ? 0.02 : 0.35).launch(t == main ? RISE + 0.04 : 0.6).hitstop(4).hitstun(t == main ? 26 : 8).guardBreak(1.6F).silent();
             if (h.apply(t).landed() && t == main) a.kicked = true;
         }
         if (a.kicked) a.foe = main;
@@ -163,7 +167,7 @@ public final class Shouryuukyaku extends Jutsu {
         a.hang = Math.max(a.hang, 26);
         a.dir = Karada.toward(w, a.foe, a.dir);
         Karada.face(w, a.dir);
-        Vec3 want = a.foe.position().subtract(a.dir.scale(1.15 + a.foe.getBbWidth() * 0.4)).add(0, -0.15, 0).subtract(w.position());
+        Vec3 want = a.foe.position().subtract(a.dir.scale(1.5 + a.foe.getBbWidth() * 0.4)).add(0, -0.35, 0).subtract(w.position());
         HitStop.set(w, want.scale(1.0 / (a.next + 0.6)));
         ctx.anim(a.stage == 2 ? "air_combo_2" : "air_combo_1");
         ctx.fxOn("air_swing").dir(a.dir).params(a.stage).send();
@@ -179,6 +183,8 @@ public final class Shouryuukyaku extends Jutsu {
             if (near) {
                 Hit.of(ctx).share(0.34F).from(w.position()).dir(a.dir).push(new Vec3(a.dir.x * 0.12, -2.0, a.dir.z * 0.12)).hitstop(5).hitstun(16).guardBreak(2).silent().apply(f);
                 HitStop.apply(ctx.level, 5, w);
+                a.sink = 3;
+                HitStop.set(w, new Vec3(0, 0.12, 0));
                 fall(ctx, a, f);
             }
             ctx.fx("spike", at).entity(w).dir(a.dir).params(near ? 1 : 0).send();
@@ -201,8 +207,8 @@ public final class Shouryuukyaku extends Jutsu {
             a.dropping = true;
             a.next = 6;
             lift(a, w, true);
-            Vec3 up = f.position().subtract(a.dir.scale(0.8)).add(0, 1.0, 0).subtract(w.position());
-            HitStop.set(w, new Vec3(up.x * 0.22, Mth.clamp(up.y * 0.22, 0.05, 0.4), up.z * 0.22));
+            Vec3 up = f.position().subtract(a.dir.scale(0.8)).add(0, 1.5, 0).subtract(w.position());
+            HitStop.set(w, new Vec3(up.x * 0.22, Mth.clamp(up.y * 0.27, 0.10, 0.6), up.z * 0.22));
             ctx.anim("tai_drop");
             ctx.fxOn("heel_swing").dir(a.dir).send();
         } else if (a.queued > 0) {
@@ -232,7 +238,7 @@ public final class Shouryuukyaku extends Jutsu {
 
     private void crash(JutsuContext ctx, Vec3 at, LivingEntity center, float s) {
         Vec3 g = ctx.groundOr(at.add(0, 0.4, 0), 0.5, 1.5);
-        ctx.fx("crash", g).scale(s).send();
+        ctx.fx("crash", g).dir(Karada.toward(ctx.caster, center, ctx.forward())).scale(s).send();
         ctx.soundAt(g, "taijutsu.shouryuu.crash", 1.1F, 1F);
         for (LivingEntity t : ctx.enemies(g, 3)) {
             if (t != center) Hit.of(ctx).share(0.16F).from(g).knockback(0.6).launch(0.32).hitstop(2).silent().apply(t);

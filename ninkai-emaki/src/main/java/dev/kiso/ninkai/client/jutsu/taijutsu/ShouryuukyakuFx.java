@@ -4,7 +4,6 @@ import static dev.kiso.ninkai.client.jutsu.taijutsu.Sumi.*;
 
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
-import dev.kiso.ninkai.client.fx.FxBeasts;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxModel;
@@ -45,16 +44,35 @@ final class ShouryuukyakuFx {
         return (float) (Mth.atan2(d.x, d.z) * Mth.RAD_TO_DEG);
     }
 
+    /** 墨の胴に、朱の鬣 */
+    private static FxSerpent ryuu(FxModel head, float length, float radius) {
+        FxModel tail = new FxModel("jutsu/suiryuu_o").play("sway"), fore = new FxModel("jutsu/suiryuu_ashi").play("drift"), hind = new FxModel("jutsu/suiryuu_ashi").play("drift", 0.9F);
+        FxStyle web = FxSerpent.skin("jutsu/suiryuu_hire", HAGUKI).flow("fude", 0.35F).uvB(0.8F, 0.6F).heat(1.7F).glow(0).bloom(0).lit(0.3F);
+        FxStyle mane = brush(SHUZUMI).uvA(0.5F, 0.8F).scrollA(0.03F, 0).heat(1.5F);
+        return new FxSerpent(length, radius).girth(FxSerpent.DRAGON).back(sumi(FxSerpent.skin("jutsu/suiryuu_se", RYUU))).belly(FxSerpent.skin("jutsu/suiryuu_hara", RYUU).heat(1.6F).glow(0).bloom(0).lit(0.35F))
+            .fin(new FxSerpent.Fin(web).height(radius * 1.7F).range(0F, 0.96F).rake(0.8F).flutter(0.18F, 1.8F, 0.3F).tile(radius * 4.4F))
+            .fin(new FxSerpent.Fin(mane).height(radius * 2.0F).range(0F, 0.55F).rake(1.7F).flutter(0.35F, 2.4F, 0.4F).heat(0.9F, 0.35F).fray(1F))
+            .head(head, sumi(head.skin(RYUU)).heat(1.2F)).tail(tail, 1.1F, sumi(tail.skin(HAGUKI)).heat(1.5F))
+            .attach(fore, 0.22F, 0F, 1.05F, sumi(fore.skin(RYUU))).attach(hind, 0.60F, 0F, 1F, sumi(hind.skin(RYUU)));
+    }
+
+    private static FxStyle sumi(FxStyle s) {
+        return s.flow("fude", 0.45F).uvB(0.8F, 0.6F).scrollB(0.002F, 0.015F).glow(0).bloom(0).lit(0.35F);
+    }
+
     /** 沈む。足元へ墨と塵が巻き込まれる */
     private static void coil(FxContext c) {
         Entity e = c.entity();
         if (e == null) return;
-        FxStyle whirl = FxStyle.brushRing(0.72F, 0.20F).ramp(INK).glow(0).bloom(0).lit(1).alpha(0.9F), inner = FxStyle.brushRing(0.60F, 0.14F).ramp(SHU).glow(0).bloom(0).lit(1).alpha(0.85F);
+        // 三つの墨の尾が、足元へ巻き込まれる
+        FxStyle tail = brush(SHUZUMI).soft(0.15F);
         c.draw(9, (d, t, age) -> {
             Vec3 p = e.getPosition(d.partial());
-            float in = CoreCurve.smooth(age / 4.5F), gone = CoreCurve.in((age - 4.5F) / 4.5F);
-            d.decal(whirl.brush(Math.min(1, age / 3F), age * 0.09F).erode(gone), p, 1.9F - 0.75F * in, age * 24, 1.0F);
-            d.decal(inner.brush(Math.min(1, age / 3.5F), 0.5F + age * 0.09F).erode(gone), p, 1.35F - 0.6F * in, age * 24, 1.0F);
+            float in = CoreCurve.smooth(age / 4.5F), gone = CoreCurve.in((age - 4) / 5F), r = 1.75F - 0.85F * in;
+            for (int i = 0; i < 3; i++) {
+                d.at(p.x, p.y + 0.05, p.z).rotY(-(i * 120 + age * age * 5));
+                crescent(d, tail, r, 0.42F, -110, 0, Math.min(1, age / 2F), gone);
+            }
         });
         c.emit("smoke_poof_b").ramp(c.dustRamp(e.position())).matte().soft(0.4F).at(e.position().add(0, 0.12, 0)).ring(1.35F, 0.2F).inward().speed(0.10F, 0.2F).orbit(11).drag(0.95F).life(7, 11).size(0.14F, 0.28F).rotation(-50, 50).burst(9);
     }
@@ -69,7 +87,7 @@ final class ShouryuukyakuFx {
 
         // 龍: 地面から相手のまわりを巻き昇る。止まっている間はゆっくり、明けた瞬間に一気に
         FxModel head = new FxModel("jutsu/suiryuu").play("roar");
-        FxSerpent ryuu = FxBeasts.suiryuu(head, own ? 7.5F : 7F, own ? 0.30F : 0.27F, RYUU).start(o.subtract(0, 0.4, 0), new Vec3(side.x, 0.5, side.z)).swim(0.10F, 3F, 0.25F);
+        FxSerpent ryuu = ryuu(head, own ? 7.5F : 7.4F, own ? 0.30F : 0.29F).start(o.subtract(0, 0.4, 0), new Vec3(side.x, 0.5, side.z)).swim(0.10F, 3F, 0.25F);
         Vec3 axis = foe == null ? e.position().add(c.dir.scale(0.6)) : foe.position().lerp(e.position(), own ? 0.8 : 0.45);
         float r0 = own ? 2.3F : 1.35F, top = hit ? 8.6F : 5.2F;
         int life = 34;
@@ -87,14 +105,14 @@ final class ShouryuukyakuFx {
         });
 
         // 蹴りの弧: 足元から天へ
-        FxStyle ink = brush(INK), core = brush(SHU).heat(1.1F);
+        FxStyle ink = brush(SHUZUMI);
         int[] clock = {0};
         c.every(16, i -> { if (!held(e)) clock[0]++; });
         c.draw(16, (d, t, age) -> {
             float a = Math.min(clock[0] + (held(e) ? 0 : d.partial()), age), h = CoreCurve.out((age + 1F) / 2F), gone = CoreCurve.smooth((a - 1) / 6F);
             if (gone >= 1) return;
             d.at(e.getPosition(d.partial()).add(0, own ? 0.9 : 1.15, 0)).rotY(yaw).rotZ(90);
-            crescent(d, ink, core, own ? 1.9F : 2.25F, own ? 0.35F : 0.62F, 105, -88, h, gone);
+            crescent(d, ink, own ? 1.9F : 2.25F, own ? 0.35F : 0.62F, 105, -88, h, gone);
         });
         // 昇る線
         FxStyle line = FxStyle.sprite("ink_trail").ramp(INK).glow(0).bloom(0).soft(0).lit(0.2F);
@@ -141,12 +159,12 @@ final class ShouryuukyakuFx {
         int n = (int) c.param(0, 1);
         boolean own = FxAnchor.firstPerson(e);
         float yaw = yaw(c.dir), tilt = n == 1 ? 40 : n == 2 ? -20 : -48, s = n == 2 ? -1 : 1;
-        FxStyle ink = brush(INK), core = brush(SHU).heat(1.1F);
+        FxStyle ink = brush(SHUZUMI);
         c.draw(9, (d, t, age) -> {
             float h = CoreCurve.out((age - 0.6F) / 1.8F), gone = CoreCurve.smooth((age - 3) / 6F);
             if (h <= 0) return;
             d.at(e.getPosition(d.partial()).add(0, own ? 1.15 : 1.3, 0)).rotY(yaw).rotZ(tilt);
-            crescent(d, ink, core, 1.55F, own ? 0.22F : 0.46F, 125 * s, -35 * s, h, gone);
+            crescent(d, ink, 1.55F, own ? 0.22F : 0.46F, 125 * s, -35 * s, h, gone);
         });
     }
 
@@ -162,14 +180,14 @@ final class ShouryuukyakuFx {
         if (e == null) return;
         boolean own = FxAnchor.firstPerson(e);
         float yaw = yaw(c.dir);
-        FxStyle ink = brush(INK), core = brush(SHU).heat(1.15F);
+        FxStyle ink = brush(SHUZUMI);
         int[] clock = {0};
         c.every(30, i -> { if (!held(e)) clock[0]++; });
         c.draw(30, (d, t, age) -> {
             float a = Math.min(clock[0] + (held(e) ? 0 : d.partial()), age), h = CoreCurve.out((a - 3.2F) / 2F), gone = CoreCurve.smooth((a - 6.5F) / 6F);
             if (h <= 0 || gone >= 1) return;
             d.at(e.getPosition(d.partial()).add(0, 1.0, 0)).rotY(yaw).rotZ(90);
-            crescent(d, ink, core, own ? 2.0F : 2.4F, own ? 0.4F : 0.85F, -150, 62, h, gone);
+            crescent(d, ink, own ? 2.0F : 2.4F, own ? 0.4F : 0.85F, -150, 62, h, gone);
         });
     }
 
@@ -212,7 +230,7 @@ final class ShouryuukyakuFx {
             d.decal(crack.frameAt(Math.min(0.99F, age / 3F)).erode(gone), o, 2.9F * k, yaw, 1.8F);
             d.decal(crack2.frameAt(Math.min(0.99F, age / 5F)).erode(gone), o, 1.9F * k, yaw + 90, 1.8F);
         });
-        flash(c, o.add(0, 0.6, 0), UP, 1.1F * s, true);
+        flash(c, o.add(0, 0.6, 0).add(c.dir.multiply(1.4, 0, 1.4)), UP, 0.95F * s, true);
         ring(c, 0, o.add(0, 0.5, 0), UP, 0.3F, 2.1F * s, 1.4F, 10, 0.9F);
         c.emit("smoke_billow").ramp(dust).matte().soft(0.8F).at(o.add(0, 0.2, 0)).ring(0.9F * s, 0.5F).upward(42).speed(0.10F, 0.34F).drag(0.86F).life(24, 46).size(0.5F * s, 1.05F * s)
             .sizeCurve(Curve.of(0, 0.4F, 0.35F, 1, 1, 1.3F)).erode(Curve.of(0, 0, 0.45F, 0.15F, 1, 1)).rotation(-50, 50).burst(10);

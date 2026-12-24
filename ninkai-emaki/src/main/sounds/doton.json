@@ -164,5 +164,67 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "doton.tsuchikabe.rise": {
+    "subtitle": "subtitles.ninkai.doton.tsuchikabe.rise",
+    "sounds": [
+      {
+        "name": "ninkai:doton/tsuchikabe/rise",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doton.tsuchikabe.roar": {
+    "subtitle": "subtitles.ninkai.doton.tsuchikabe.roar",
+    "sounds": [
+      {
+        "name": "ninkai:doton/tsuchikabe/roar",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "doton.tsuchikabe.fall": {
+    "subtitle": "subtitles.ninkai.doton.tsuchikabe.fall",
+    "sounds": [
+      {
+        "name": "ninkai:doton/tsuchikabe/fall",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "doton.ganken.rise": {
+    "subtitle": "subtitles.ninkai.doton.ganken.rise",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ganken/rise",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "doton.ganken.hit": {
+    "subtitle": "subtitles.ninkai.doton.ganken.hit",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ganken/hit_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doton/ganken/hit_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doton/ganken/hit_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doton.ganken.swing": {
+    "subtitle": "subtitles.ninkai.doton.ganken.swing",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ganken/swing",
+        "attenuation_distance": 28
+      }
+    ]
   }
 }

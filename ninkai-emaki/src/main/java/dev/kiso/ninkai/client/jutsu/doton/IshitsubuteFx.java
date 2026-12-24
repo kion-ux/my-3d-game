@@ -68,7 +68,7 @@ final class IshitsubuteFx {
         Vec3[] from = new Vec3[n];
         for (int i = 0; i < n; i++) {
             Vec3 s = Ishitsubute.slot(Vec3.ZERO, f0, i);
-            Vec3 at = c.pos.add(s.x * 0.92, 0, s.z * 0.92).add(f0.scale(i == n - 1 ? 0.35 : 0.0));
+            Vec3 at = c.pos.add(s.x * 0.86, 0, s.z * 0.86).add(f0.scale(i == n - 1 ? 0.35 : 0.0));
             from[i] = new Vec3(at.x, g.height(at.x, at.z), at.z);
         }
         c.draw(Ishitsubute.shotAt(n - 1) + 1, (d, t, age) -> {
@@ -127,24 +127,24 @@ final class IshitsubuteFx {
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         FxRamp dust = c.dustRamp(c.entity() == null ? c.pos : c.entity().position());
         // 弾いた後ろへ、つぶれた土の輪がひとつ抜ける
-        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(3, 1).uvB(2, 1).scrollA(0.02F, 0).ramp(dust).matte().edge(0, 0.45F).edgeSoft(0.2F).soft(0);
-        c.draw(7, (d, t, age) -> {
-            float r = s * (0.45F + 1.15F * CoreCurve.out(t));
-            d.at(c.pos.subtract(f.scale(0.1 + 0.25 * t))).standOn(f).wave(ring.erode(0.1F + 0.9F * t).alpha(fp ? 0.6F : 0.9F), r, r * 0.5F, s * 0.25F);
+        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(3, 1).uvB(2, 1).scrollA(0.02F, 0).ramp(dust).matte().calm(0.6F).edge(0, 0.45F).edgeSoft(0.2F).soft(0);
+        if (!fp || s > 0.5F) c.draw(fp ? 5 : 7, (d, t, age) -> {
+            float r = s * (0.45F + (fp ? 0.5F : 1.15F) * CoreCurve.out(t));
+            d.at(c.pos.add(f.scale(fp ? 0.5 + 0.8 * t : -0.1 - 0.25 * t))).standOn(f).wave(ring.erode(0.1F + 0.9F * t).alpha(fp ? 0.45F : 0.9F), r, r * (fp ? 0.25F : 0.5F), s * 0.25F);
         });
-        c.emit("smoke_poof_small").ramp(dust).matte().at(c.pos).sphere(s * 0.2F).dir(f.scale(-1), 34).speed(0.03F, 0.10F).drag(0.84F).life(7, 13).size(s * 0.30F, s * 0.62F).rotation(-40, 40).burst(fp ? 1 : 3);
+        c.emit("smoke_poof_small").ramp(dust).matte().at(c.pos).sphere(s * 0.2F).dir(f.scale(-1), 34).speed(0.03F, 0.10F).drag(0.84F).life(7, 13).size(s * 0.30F, s * 0.62F).rotation(-40, 40).burst(fp ? 0 : 3);
         if (s > 0.5F && c.mine()) FxScreen.shake(0.16F, 4);
     }
 
     // ------------------------------------------------------------ 飛ぶ石
 
     private static final class Stone extends BodyFx<JutsuProjectile> {
-        private static final int KEEP = 7;
+        private static final int KEEP = 8;
         private final int i = Math.round(e.fxParam());
         private final RockMesh mesh = mesh(i);
         private final FxStyle skin = RockMesh.skin(stone(c), e.position());
         private final FxRamp dust = c.dustRamp(c.entity() == null ? e.position() : c.entity().position());
-        private final FxStyle tail = FxStyle.tile("smoke", "noise").uvA(1.4F, 0.8F).uvB(0.9F, 0.7F).scrollA(-0.06F, 0).ramp(dust).matte().calm(0.4F).edge(0.30F, 0.42F).edgeSoft(0.25F).soft(0);
+        private final FxStyle tail = FxStyle.tile("smoke", "noise").uvA(1.4F, 0.8F).uvB(0.9F, 0.7F).scrollA(-0.06F, 0).ramp(dust).matte().calm(0.62F).edge(0.30F, 0.42F).edgeSoft(0.25F).soft(0);
         private final FxStyle line = FxStyle.strip().ramp(FxRamp.stops(0F, 0x4A3A2A, 0.4F, 0xB59A74, 0.75F, 0xF1E2C4, 1F, 0xFFFBF0)).heat(0.85F).glow(0.15F).bloom(0).soft(0);
         private final Vec3[] past = new Vec3[KEEP];
         private final FxPath path = new FxPath();
@@ -160,7 +160,7 @@ final class IshitsubuteFx {
             past[0] = e.position();
             count = Math.min(KEEP, count + 1);
             float s = e.fxScale();
-            if (age > 0) c.emit("smoke_poof_small").ramp(dust).matte().at(e.position()).sphere(s * 0.15F).speed(0, 0.03F).inherit(e.velocity().scale(0.10)).drag(0.86F).life(8, 15).size(s * 0.34F, s * 0.66F).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 1.2F))
+            if (age > 0) c.emit("smoke_poof_small").ramp(dust).matte().at(e.position()).sphere(s * 0.15F).speed(0, 0.03F).inherit(e.velocity().scale(0.10)).drag(0.86F).life(10, 20).size(s * 0.42F, s * 0.95F).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 1.2F))
                 .erode(Curve.of(0, 0.1F, 1, 1)).rotation(-40, 40).burst(1);
         }
 
@@ -169,7 +169,7 @@ final class IshitsubuteFx {
             Vec3 at = e.at(partial), v = e.velocity();
             float s = e.fxScale(), t = Math.max(0, age - 1 + partial);
             path.clear();
-            for (int k = count - 1; k >= 1; k--) path.add(past[k].x, past[k].y, past[k].z, s * 0.62F * (float) Math.pow(1 - k / (float) KEEP, 0.8), 1 - k / (float) KEEP);
+            for (int k = count - 1; k >= 1; k--) path.add(past[k].x, past[k].y, past[k].z, s * 0.85F * (float) Math.pow(1 - k / (float) KEEP, 0.8), 1 - k / (float) KEEP);
             path.add(at.x, at.y, at.z, s * 0.34F, 1);
             if (path.size() > 1) d.ribbon(tail.alpha(0.8F), path);
             // 石の縁から流れる細い速度の筋

@@ -8,5 +8,11 @@
   "subtitles.ninkai.doton.ishitsubute.flick": "Stone is flicked",
   "subtitles.ninkai.doton.ishitsubute.hit": "Stone pellet hits",
   "subtitles.ninkai.doton.ishitsubute.tap": "Stone skips",
-  "subtitles.ninkai.doton.ishitsubute.thud": "Heavy stone slams home"
+  "subtitles.ninkai.doton.ishitsubute.thud": "Heavy stone slams home",
+  "subtitles.ninkai.doton.tsuchikabe.rise": "Earthen wall heaves up",
+  "subtitles.ninkai.doton.tsuchikabe.roar": "Demon tile bellows",
+  "subtitles.ninkai.doton.tsuchikabe.fall": "Earthen wall collapses",
+  "subtitles.ninkai.doton.ganken.rise": "Stone arm breaks ground",
+  "subtitles.ninkai.doton.ganken.hit": "Stone fist lands",
+  "subtitles.ninkai.doton.ganken.swing": "Stone fist swings wide"
 }

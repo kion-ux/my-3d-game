@@ -35,7 +35,7 @@ public final class Ishitsubute extends Jutsu {
     public static Vec3 slot(Vec3 feet, Vec3 forward, int i) {
         float a = ARC[i] * Mth.DEG_TO_RAD;
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
-        return feet.add(forward.scale(i == STONES - 1 ? 1.12 : 0.98)).add(right.scale(Mth.sin(a) * 1.02)).add(0, 1.36 + Mth.cos(a) * 0.86, 0);
+        return feet.add(forward.scale(i == STONES - 1 ? 1.45 : 1.22)).add(right.scale(Mth.sin(a) * 1.08)).add(0, 1.38 + Mth.cos(a) * 0.84, 0);
     }
 
     @Override

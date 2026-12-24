@@ -228,10 +228,10 @@ final class EnjaBakuFx {
                 way[i] = b.add(Mth.cos(an) * r, Mth.lerp(in, ground, 0.26F) + (top - 0.26F) * up, Mth.sin(an) * r);
             }
             // 鎌首: 獲物の背後でいったん外へ反り、頭越しに術者の側へ身を乗り出す
-            float an = a0 + spin * sweep, lean = an + spin * (0.45F + 0.09F * Mth.sin(now * 0.21F)), strike = CoreCurve.smooth((now - (HOLD - 9)) / 7F);
+            float an = a0 + spin * sweep, lean = an + spin * (0.60F + 0.09F * Mth.sin(now * 0.21F)), strike = CoreCurve.smooth((now - (HOLD - 9)) / 7F);
             Vec3 E = way[body], t = E.subtract(way[body - 1]).normalize(), out = new Vec3(Mth.cos(lean), 0, Mth.sin(lean));
-            Vec3 H = b.add(out.scale(w * 0.5F + 0.42F - 0.20F * strike)).add(0, tall + 0.42F + 0.05F * Mth.sin(now * 0.3F) - 0.22F * strike, 0), rise = UP.subtract(out.scale(0.95)).normalize();
-            Vec3 P1 = E.add(t.scale(0.55)).add(out.scale(0.45)), P2 = H.subtract(rise.scale(1.05));
+            Vec3 H = b.add(out.scale(w * 0.5F + 0.50F - 0.25F * strike)).add(0, tall + 0.98F + 0.05F * Mth.sin(now * 0.3F) - 0.35F * strike, 0), rise = UP.subtract(out.scale(0.75)).normalize();
+            Vec3 P1 = E.add(t.scale(0.55)).add(out.scale(0.50)).add(0, 0.1, 0), P2 = H.subtract(rise.scale(1.05));
             for (int i = body + 1; i <= STEPS; i++) {
                 double q = (i - body) / (double) (STEPS - body), u = 1 - q;
                 way[i] = E.scale(u * u * u).add(P1.scale(3 * u * u * q)).add(P2.scale(3 * u * q * q)).add(H.scale(q * q * q));
@@ -285,7 +285,7 @@ final class EnjaBakuFx {
             for (int s : SQUEEZE) press = Math.max(press, pulse(now - s + 1));
             // 締めるたびに腹と鱗のすき間が内側から光る
             trail.back.heat(0.80F + 0.40F * press + 0.9F * hot).bloom(0.4F + 0.5F * hot);
-            trail.belly.heat(1.45F + 1.2F * press + 1.2F * hot).bloom(0.6F + 0.5F * press);
+            trail.belly.heat(1.45F + 0.5F * press + 0.8F * hot).bloom(0.6F + 0.5F * press);
             trail.body.dying(gone).draw(d);
             d.light(b.add(0, 1, 0), 7 + 3 * hot, 0xFF7A2A, (2.0F + 0.3F * Mth.sin(now * 1.1F) + 2.2F * hot) * (1 - gone));
             if (gone < 0.5F) d.warpHeat(b.add(0, 2.4, 0), 1.2F, 0.22F);
@@ -359,7 +359,7 @@ final class EnjaBakuFx {
         // とぐろの形の焦げ跡
         for (int i = 0; i < 3; i++) c.decal(FxStyle.brushRing(0.86F, 0.15F).brush(0.86F, i * 0.31F).ramp(Homura.SOOT).glow(0).bloom(0).lit(0.6F).alpha(0.9F), o.add(0, 0.05, 0), 0.75F + 0.62F * i, z + i * 110, 320);
         c.decal(FxStyle.glow().ramp(FLAME).heat(0.85F).glow(0.3F).bloom(0.3F), o.add(0, 0.05, 0), 1.6F, z, 50);
-        c.emit("smoke_billow").ramp(Homura.SOOT).matte().lit(0.7F).soft(0.7F).at(mid).sphere(0.7F).upward(50).speed(0.05F, 0.14F).drag(0.92F).gravity(-0.004F).life(34, 60).size(0.6F, 1.6F).alpha(Curve.of(0, 0.8F, 1, 0.7F)).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.5F)).erode(Curve.of(0, 0.08F, 0.35F, 0.32F, 1, 1)).spin(-2, 2).after(5).burst(4);
+        c.emit("smoke_billow").ramp(Homura.SOOT).matte().lit(0.7F).soft(0.7F).at(mid).sphere(0.7F).upward(50).speed(0.05F, 0.14F).drag(0.92F).gravity(-0.004F).life(34, 60).size(0.6F, 1.6F).alpha(Curve.of(0, 0.8F, 1, 0.7F)).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.5F)).erode(Curve.of(0, 0.22F, 0.35F, 0.42F, 1, 1)).spin(-2, 2).after(5).burst(3);
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(mid).sphere(0.5F).upward(85).speed(0.2F, 0.65F).drag(0.92F).gravity(0.016F).life(14, 32).size(0.025F, 0.06F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(34);
         c.debris(o.add(0, 0.1, 0), UP, 60, 0.32F, 10, 0.13F);
         FxScreen.shake(0.42F, 9, o, 14);

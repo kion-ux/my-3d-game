@@ -11,6 +11,7 @@ public final class FxInit {
     private FxInit() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
+        CutGuard.init(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
             PayloadRegistrar r = e.registrar("1");
             // ハンドラ本体はクライアント専用クラス。ラムダの中でだけ参照するので専用サーバーでは読み込まれない

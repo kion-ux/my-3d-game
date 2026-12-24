@@ -192,7 +192,7 @@ public final class Shouryuukyaku extends Jutsu {
             if (ctx.player() != null) CameraCue.kick(ctx.player(), 4F, 0, -1F);
             return;
         }
-        if (f.isAlive() && f.distanceToSqr(w) < 3.6 * 3.6) {
+        if (f.isAlive() && f.distanceToSqr(w) < 4.4 * 4.4) {
             Vec3 at = Targets.center(f).add(0, 0.2, 0);
             boolean hit = Hit.of(ctx).share(0.12F).from(w.position()).dir(a.dir).knockback(0.12).launch(0.10).hitstop(2).hitstun(24).silent().apply(f).landed();
             ctx.fx("air_hit", at).entity(w).target(f).dir(a.dir).params(a.stage).send();

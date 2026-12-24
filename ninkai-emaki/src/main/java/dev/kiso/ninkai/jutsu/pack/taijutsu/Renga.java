@@ -65,7 +65,8 @@ public final class Renga extends Jutsu {
         if (r.focus != null && r.focus.isAlive()) {
             // 相手が流れていく分も見込む
             double drift = Karada.still(r.focus) ? 0 : Math.max(0, r.focus.getDeltaMovement().dot(r.dir)) * 2.5;
-            d = Karada.gap(ctx.caster, r.focus) - 0.75 + drift;
+            // 掌底は腕を伸ばしきる間合い。近すぎると顎が見えない
+            d = Karada.gap(ctx.caster, r.focus) - (r.blow == 4 ? 1.3 : 0.75) + drift;
         }
         Karada.slide(ctx, r.dir, d, max);
     }
@@ -77,7 +78,7 @@ public final class Renga extends Jutsu {
         boolean landed = false;
         for (LivingEntity t : near) {
             Hit h = Hit.of(ctx).share(SHARE[n] * (t == main ? 1 : 0.6F)).from(ctx.caster.position()).dir(r.dir).silent();
-            if (palm) h.knockback(2.1).launch(0.36).hitstop(5).guardBreak(1.8F);
+            if (palm) h.knockback(1.3).launch(0.36).hitstop(5).guardBreak(1.8F);
             else if (kick) h.knockback(0.20).launch(0.10).hitstop(3).hitstun(10).guardBreak(1.3F);
             else h.knockback(0.22).hitstop(1).hitstun(8);
             if (!h.apply(t).landed()) continue;

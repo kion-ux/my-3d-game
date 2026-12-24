@@ -32,8 +32,8 @@ import org.joml.Vector3f;
  * 見せ場: 三人称=身の丈を超える朱と金の扇と、それを丸ごと写した風。一人称=画面を横切る地紙と、遠ざかる折り目の波
  */
 final class OhougiFx {
-    /** 月夜の風: 藍 → 縹 → 月白 */
-    private static final FxRamp TSUKI = FxRamp.stops(0F, 0x1B2650, 0.18F, 0x35548E, 0.36F, 0x7FA3C4, 0.54F, 0xC6D8DC, 0.74F, 0xF3F2E6, 1F, 0xFFFFFF);
+    /** 月夜の風: 藍墨 → 銀鼠 → 月白 → 金の淡み。水に見えないよう、青は谷の底だけに残す */
+    private static final FxRamp TSUKI = FxRamp.stops(0F, 0x262C48, 0.17F, 0x4E5872, 0.34F, 0x929AA4, 0.52F, 0xCCCCC0, 0.72F, 0xF2ECD6, 0.88F, 0xFFF6D6, 1F, 0xFFFFFF);
     private static final FxRamp MOON = FxRamp.stops(0F, 0x6C7FA4, 0.40F, 0xB4C2D0, 0.65F, 0xE4E6DC, 0.85F, 0xFBF7E6, 1F, 0xFFFFFF);
     private static final FxRamp WASHI = FxRamp.stops(0F, 0x4A3A34, 0.35F, 0xA8957A, 0.62F, 0xE0D3B6, 0.85F, 0xF8F1DE, 1F, 0xFFFDF4);
     private static final FxRamp HAKU = FxRamp.stops(0F, 0x7A4E1A, 0.40F, 0xC8963E, 0.70F, 0xF4CF74, 1F, 0xFFF6CE);
@@ -131,7 +131,7 @@ final class OhougiFx {
         });
         c.after(9, () -> {
             Vec3 o = h == null ? at : h.position(), p = o.add(r.scale(0.55)).add(0, 1.2, 0);
-            c.emit("smoke_billow").ramp(KEMURI).matte().soft(0.4F).at(p).sphere(0.45F).outward().speed(0.10F, 0.24F).drag(0.84F).life(15, 26).size(0.55F, 0.95F).sizeCurve(Curve.of(0, 0.35F, 0.25F, 1, 1, 1.5F)).erode(Curve.of(0, 0, 0.35F, 0.2F, 1, 1)).rotation(-80, 80).burst(fp ? 7 : 15);
+            c.emit("smoke_billow").ramp(KEMURI).matte().soft(0.4F).at(p).sphere(0.45F).outward().speed(0.10F, 0.24F).drag(0.84F).life(12, 20).size(0.45F, 0.80F).sizeCurve(Curve.of(0, 0.35F, 0.25F, 1, 1, 1.5F)).erode(Curve.of(0, 0, 0.35F, 0.2F, 1, 1)).rotation(-80, 80).burst(fp ? 6 : 11);
             Kaze.dust(c, c.dustRamp(o), 0.8F).at(o.add(0, 0.15, 0)).ring(0.7F, 0.2F).outward().speed(0.12F, 0.22F).burst(10);
             haku(c, p, Kaze.UP, 80, 0.32F, 22);
             c.light(6, 0xDDE6F0, 0.8F, 10);
@@ -219,7 +219,7 @@ final class OhougiFx {
         FxStyle wind = kaze(5), rim = Kaze.brush(TSUKI, 5, 0.6F, 0.02F).edge(0.02F, 0.10F).heat(1.5F).glow(0.12F);
         float fly = reach / Ohougi.NAGI_SPEED, tilt = -7 * hand;
         c.draw(Math.round(fly) + 9, (d, t, age) -> {
-            float front = Math.min(reach, 1.4F + Ohougi.NAGI_SPEED * age) + 0.5F * CoreCurve.out((age - fly) / 6), thick = Math.min(front * 0.62F, 3.7F), gone = CoreCurve.smooth((age - fly + 1.5F) / 8F), draw = hand * Math.max(0.02F, CoreCurve.out((age + 0.6F) / 2.6F)), fold = 0.050F + 0.010F * Mth.sin(age * 0.9F);
+            float front = Math.min(reach, 1.4F + Ohougi.NAGI_SPEED * age) + 0.5F * CoreCurve.out((age - fly) / 6), thick = Math.min(front * 0.62F, 3.7F), gone = CoreCurve.smooth((age - fly + 1.5F) / 8F), draw = hand * Math.max(0.02F, CoreCurve.out((age + 0.6F) / 2.6F)), fold = 0.030F + 0.008F * Mth.sin(age * 0.9F);
             at(d, at, dir, up).rotY(tilt);
             sen(d, wind.erode(0), Math.max(0.3F, front - thick), front, spread, 13, fold, draw, 0.06F + 0.94F * gone);
             // 冴えた刃先
@@ -377,10 +377,13 @@ final class OhougiFx {
             d.decal(moon(q, 0.85F).glow(0.15F).erode(0.6F * CoreCurve.clamp(age - hit)), at.add(0, 0.05, 0), size, (float) (Mth.atan2(f.x, f.z) * Mth.RAD_TO_DEG), 2.5F);
         });
         // 天の大扇。手前の低みを要に立ち上がり、開き切って、蠅叩きのように真上から倒れ込む
-        Vec3 hinge = at.subtract(f.scale(7.2)).add(0, 1.1, 0);
-        float big = 11.5F;
+        // 一人称では頭の後ろの高みを要にして、的を隠さず頭越しに倒れてくる
+        boolean fp = c.mine() && c.entity() != null && FxAnchor.firstPerson(c.entity());
+        Vec3 hinge = fp ? at.subtract(f.scale(10.5)).add(0, 5.5, 0) : at.subtract(f.scale(7.2)).add(0, 1.1, 0);
+        float big = fp ? 14.5F : 11.5F, down = fp ? -24 : -3;
+        FxStyle bone = Kaze.brush(TSUKI, 1, 0.5F, 0).edge(0, 0.10F).heat(0.34F).glow(0);
         c.draw(hit + 9, (d, t, age) -> {
-            float wide = 152 * CoreCurve.back((age + 0.4F) / 6F), lift = age < hit - 2.2F ? Mth.lerp(CoreCurve.out(age / (hit - 2.2F)), 58, 112) : Mth.lerp(CoreCurve.in((age - hit + 2.2F) / 2.2F), 112, -3), a = lift * Mth.DEG_TO_RAD, burn = CoreCurve.smooth((age - hit) / 7F), rise = CoreCurve.out((age + 1) / 5F);
+            float wide = 152 * CoreCurve.back((age + 0.4F) / 6F), lift = age < hit - 2.2F ? Mth.lerp(CoreCurve.out(age / (hit - 2.2F)), 58, 112) : Mth.lerp(CoreCurve.in((age - hit + 2.2F) / 2.2F), 112, down), a = lift * Mth.DEG_TO_RAD, burn = CoreCurve.smooth((age - hit) / 7F), rise = CoreCurve.out((age + 1) / 5F);
             Vec3 up = f.scale(Mth.cos(a)).add(0, Mth.sin(a), 0), face = f.scale(Mth.sin(a)).add(0, -Mth.cos(a), 0);
             float len = big * (0.55F + 0.45F * rise);
             at(d, hinge, up, face);
@@ -389,23 +392,23 @@ final class OhougiFx {
             // 骨
             for (int i = 0; i <= 14; i++) {
                 float deg = (i / 14F - 0.5F) * wide;
-                d.push().rotZ(-deg).cloth(rim.erode(0.12F + 0.88F * burn), 1, 8, (u, v, o) -> {
+                d.push().rotZ(-deg).cloth(bone.erode(0.05F + 0.95F * burn), 1, 8, (u, v, o) -> {
                     o.set((u - 0.5F) * len * 0.018F * (1 + v), v * len * 0.40F, 0);
                     o.erode = 0.5F * (1 - v);
                 }).pop();
             }
-            for (int i = -1; i <= 1; i++) crest(d, len * 0.70F, i * wide * 0.33F, len * 0.115F, i < 0 ? 0.1F : i == 0 ? 0.5F : 1, burn, len * 0.05F);
+            for (int i = -1; i <= 1; i++) crest(d, len * 0.70F, i * wide * 0.33F, len * 0.115F, i < 0 ? 0.27F : i == 0 ? 0.55F : 1, burn, len * 0.05F);
         });
         // 叩き落とされた冷たい風の柱
         FxStyle fall = Kaze.brush(TSUKI, 7, 1.2F, 0).scrollA(0.004F, 0.22F).scrollB(-0.004F, 0.28F).calm(0.22F).edge(0, 0.16F).edgeSoft(0.14F).heat(1.05F);
         c.draw(hit - 2, 13, (d, t, age) -> {
             float drop = CoreCurve.in((age + 0.6F) / 2.4F), low = 11 * (1 - drop), top = 11 - 8 * CoreCurve.smooth((age - 3) / 9F), burn = CoreCurve.smooth((age - 3) / 9F);
             for (int k = 0; k < 2; k++) {
-                float kk = 1 - 0.38F * k;
-                d.at(at).rotY(k * 20 + age * (k == 0 ? 1.5F : -2)).lathe(fall.erode(0.16F + 0.12F * k + 0.8F * burn), 40, 8, (u, v, o) -> {
-                    float m = Math.round(u * 40) % 2 == 0 ? 1 : -1, y = Mth.lerp(v, low, top), flare = 1 + 0.55F * drop * (float) Math.pow(1 - v, 5);
+                float kk = 1 - 0.38F * k, shift = k * 0.31F;
+                d.at(at).rotY(k * 20 + age * (k == 0 ? 1.5F : -2)).lathe(fall.erode(0.34F + 0.10F * k + 0.62F * burn), 40, 8, (u, v, o) -> {
+                    float m = Math.round(u * 40) % 2 == 0 ? 1 : -1, rag = 0.42F + 0.58F * Mth.frac(Math.round(u * 40) % 40 * 0.618F + shift), y = Mth.lerp(v, low, Math.max(low, top * rag)), flare = 1 + 0.55F * drop * (float) Math.pow(1 - v, 5);
                     o.set(R * 0.80F * kk * flare * (1 + 0.045F * m), y, 1, 0.62F + 0.24F * m + 0.35F * (1 - v));
-                    o.erode = 0.55F * v * v;
+                    o.erode = 0.85F * v * v;
                 });
             }
         });
@@ -446,6 +449,7 @@ final class OhougiFx {
         }
         c.draw(10, (d, t, age) -> d.warpRing(at.add(0, 0.8, 0), R * 2.1F, t, 0.20F, 1.7F * (1 - t)));
         c.light(R * 2.6F, 0xD8E6F6, 1.5F, 14);
+        FxScreen.impact(2, false);
         FxScreen.shake(0.75F, 13, at, 20);
         if (c.mine()) FxScreen.radialBlur(0.16F, 8);
     }

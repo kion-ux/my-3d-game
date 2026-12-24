@@ -5,9 +5,13 @@
   "mixins": [],
   "client": [
     "ItemInHandLayerMixin",
+    "LivingEntityDamageMixin",
     "LivingEntityRendererInvoker",
+    "LivingEntityRendererMixin",
+    "MobHandMixin",
     "ModelPartMixin",
-    "PlayerModelMixin"
+    "PlayerModelMixin",
+    "RenderLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

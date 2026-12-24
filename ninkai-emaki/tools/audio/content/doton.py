@@ -156,3 +156,177 @@ def _(k):
 def _(k):
     s = .75
     return drive(whoosh(s, 1540, 220, 1700, .2) * 1.2 + thump(s, 140, 60, .06, .12) * .6 + grains(s, np.interp(T(s), [0, .1, s], [60, 160, 0]), 1541, 500, 2800, (.002, .012)) * .5, 1.4)
+
+
+# ---------------------------------------------------------------- 土竜潜り
+def dig(s, seed, amp=1.0):
+    """土を一掻きする「ザッ」: 湿った土の擦れ＋こぼれる小石"""
+    return (tvf(noise(s, seed, .5), 240, np.interp(T(s), [0, .05, s], [900, 2600, 500]), slope=18) * swell(s, .22, 1.2, 2.2) * 1.3
+            + grains(s, np.interp(T(s), [0, .05, s], [120, 380, 20]), seed + 1, 500, 3600, (.002, .012)) * .8) * amp
+
+
+@sound('doton.moguri.dive', ja='土の中へ飛び込む', en='Dives into the earth', dist=28)
+def _(k):
+    s = 1.35
+    claws = mix(s, *[(pebble(.2, 3000 + i, 420 + 70 * i, .035), .02 + .035 * i, .5) for i in range(4)])
+    leap = whoosh(.42, 3010, 260, 1500, .7, .7, .3)
+    plunge = mix(s, (thump(.6, 150, 44, .05, .16), .30, 1.5), (bp(noise(.4, 3011, .7), 220, 1900) * hit(.4, .001, .07), .30, 1.4), (dig(.45, 3012), .30, 1.0), (dig(.4, 3014), .52, .6))
+    fall = grains(s, np.interp(T(s), [0, .32, .42, .8, s], [0, 0, 340, 90, 0]), 3016, 350, 3200, (.002, .014)) * .55
+    return drive(claws + mix(s, (leap, 0, .7)) + plunge + fall, 1.6)
+
+
+@sound('doton.moguri.loop', ja='土の下を何かが走る', en='Something tunnels below', loop=True, dist=26)
+def _(k):
+    s = 3.6
+    roll = tvf(noise(s, 3030, .9), 130, 520, slope=18, res=5) * wobble(s, 7, .5, 3031) * 1.2
+    scoops = mix(s, *[(dig(.42, 3040 + 3 * i, .75 + .2 * (i % 2)), .45 * i, 1) for i in range(8)])
+    paws = mix(s, *[(thump(.2, 125, 66, .03, .05), .05 + .45 * i, .55) for i in range(8)])
+    return loop(drive(roll + scoops + paws, 1.4), .4)
+
+
+@sound('doton.moguri.trip', ja='足元の土が跳ね上がる', en='Ground bucks underfoot', var=3, dist=24)
+def _(k):
+    s = .7
+    return drive(mix(s, (thump(.4, 170, 60, .04, .09), 0, 1.2), (lp(dig(.4, 3070 + 5 * k), 4200), 0, 1.0), (crack(.5, 3080 + 40 * k, 1.2), .01, .5)), 1.5)
+
+
+@sound('doton.moguri.burst', ja='土竜の手が地を突き破る', en='Mole claw bursts from the earth', dist=44)
+def _(k):
+    s = 1.9
+    blow = mix(s, (crack(1.1, 3101, 1.5), .012, 1.0), (thump(.8, 165, 38, .05, .24), .012, 1.5), (bp(noise(.5, 3150, .6), 260, 2800) * hit(.5, .0008, .10), .012, 1.3))
+    lift = whoosh(.55, 3151, 300, 1700, .3, .7, .35)
+    rain = grains(s, np.interp(T(s), [0, .15, .6, 1.2, s], [0, 180, 240, 70, 0]), 3152, 240, 3400, (.002, .018)) * .6
+    crumble = mix(s, *[(pebble(.25, 3160 + i, 260 + 60 * (i % 4), .05), .72 + .07 * i, .42 - .03 * i) for i in range(9)])
+    return reverb(drive(mix(s, (lift, .01, .7)) + blow + rain + crumble, 1.7), .8, .10, hi=3200)
+
+
+# ---------------------------------------------------------------- 泥沼
+def glop(s, f0, f1, seed, wet=1.0):
+    """泥の泡がごぽりと弾ける。粘って上がり、口が開く時だけ湿った音が立つ"""
+    t = T(s)
+    up = f0 + (f1 - f0) * (t / s) ** 2.2
+    b = np.sin(2 * np.pi * np.cumsum(up) / 48000) * swell(s, .72, 1.5, 2.4)
+    b2 = np.sin(2 * np.pi * np.cumsum(up * 2.03) / 48000) * swell(s, .78, 2.2, 3) * .35
+    pop = bp(noise(s, seed), 500, 2600) * env(s, (0, 0), (s * .70, 0), (s * .76, 1), (s, 0)) * .5 * wet
+    return b + b2 + pop
+
+
+def glops(s, rate, seed, lo=90, hi=330):
+    r = rng(seed)
+    return mix(s, *[(glop(d, f, f * r.uniform(1.5, 2.4), seed + 7 * i), r.uniform(0, s - d), r.uniform(.35, 1)) for i in range(int(s * rate)) for d, f in [(r.uniform(.09, .26), r.uniform(lo, hi))]])
+
+
+def squelch(s, seed, lo=220, hi=1700):
+    """ぬかるみを掴む・引き抜く音"""
+    return tvf(noise(s, seed, .5), lo, np.interp(T(s), [0, s * .4, s], [hi * .4, hi, hi * .35]), slope=14, res=12) * swell(s, .4, 1.4, 1.8) * (1 + .7 * np.sin(2 * np.pi * np.cumsum(np.interp(T(s), [0, s], [22, 46])) / 48000)) * .8
+
+
+@sound('doton.doronuma.cast', ja='掌の下で土が溶ける', en='Earth melts under the palms', dist=28)
+def _(k):
+    s = 1.0
+    return drive(mix(s, (thump(.5, 130, 48, .05, .13), 0, 1.3), (smack(.2, 3200, 300, 2200, .025), 0, 1.0), (squelch(.6, 3201), .05, 1.2), (slap(.6, 3206), 0, 1.3), (glop(.18, 150, 330, 3202), .22, .7), (glop(.15, 210, 460, 3203), .42, .55), (glop(.13, 260, 560, 3204), .60, .45)), 1.5)
+
+
+@sound('doton.doronuma.open', ja='地面が泥の渦に呑まれる', en='Ground sinks into a mud whirl', dist=44)
+def _(k):
+    s = 2.2
+    sink = sine(glide(s, 120, 46, .5)) * env(s, (0, 0), (.06, 1), (.9, .4), (s, 0)) * .55
+    pour = tvf(noise(s, 3210, .8), 170, np.interp(T(s), [0, .3, s], [1500, 900, 380]), slope=16, res=7) * env(s, (0, 0), (.08, 1), (.9, .55), (s, 0)) * wobble(s, 9, .45, 3211) * 1.3
+    rub = grains(s, np.interp(T(s), [0, .05, .5, s], [60, 260, 60, 0]), 3212, 220, 2600, (.002, .02)) * .5
+    return drive(sink + pour + rub + mix(s, (squelch(.9, 3213, 200, 1500), .1, 1.0), (glops(2.0, 11, 3214), .15, .9), (mouth(.9, 3216), .75, .45), (slap(1.6, 3217), 0, 1.6), (slap(1.0, 3219), .5, 1.0)), 1.2)
+
+
+def slap(s, seed, amp=1.0):
+    """濡れた泥の表面が鳴る「ぴちゃ・ねちゃ」。泥の音に輪郭を付ける高い層"""
+    return (bp(noise(s, seed, .1), 1500, 4200) * hit(s, .001, .035) + grains(s, np.interp(T(s), [0, .06, s], [90, 200, 10]), seed + 1, 1100, 4000, (.004, .018)) * .7) * amp
+
+
+def mouth(s, seed):
+    """大鯰が喉を鳴らす「ぐぼぉ」"""
+    t = T(s)
+    f = np.interp(t, [0, s * .3, s], [62, 88, 54])
+    v = saw(f, seed=seed) * swell(s, .35, 1.2, 1.6)
+    v = v * (1 + .5 * np.sin(2 * np.pi * 27 * t))
+    a = np.interp(t, [0, s * .4, s], [280, 620, 300])
+    return tvf(v, 90, a, slope=18, res=14) * 1.1 + bp(v, 700, 1500) * .3
+
+
+@sound('doton.doronuma.loop', ja='泥の渦がうごめく', en='Mud whirl churns', loop=True, dist=30)
+def _(k):
+    s = 5.2
+    run = tvf(noise(s, 3220, .9), 160, 480 + 130 * np.sin(2 * np.pi * T(s) / 1.3), slope=20, res=8) * wobble(s, 4, .4, 3221) * 1.1
+    wet = bp(noise(s, 3222, .3), 1200, 3400) * wobble(s, 15, .7, 3223) * .75
+    return loop(drive(run + wet + glops(s, 7, 3224) * .9, 1.35), .6)
+
+
+@sound('doton.doronuma.gulp', ja='大鯰が泥を呑む', en='Giant catfish gulps', var=3, dist=34)
+def _(k):
+    s = .95
+    return drive(mix(s, (mouth(.5, 3240 + k), 0, .45), (slap(.6, 3270 + 2 * k), .27, 1.7), (thump(.4, 190, 58, .06, .11), .27, 1.4), (smack(.2, 3245 + k, 260, 1900, .03), .27, 1.0), (glop(.22, 120 + 18 * k, 300, 3250 + k), .36, 1.0), (squelch(.45, 3255 + k), .28, .8), (glops(.5, 12, 3260 + 20 * k, 180, 420), .42, .5)), 1.6)
+
+
+@sound('doton.doronuma.spit', ja='大鯰が泥ごと吐き出す', en='Catfish spews the mire', dist=48)
+def _(k):
+    s = 1.9
+    blow = mix(s, (mouth(.45, 3300), 0, .9), (thump(.8, 170, 40, .06, .22), .10, 1.6), (tvf(noise(1.0, 3301, .5), 260, np.interp(T(1.0), [0, .1, 1], [900, 2700, 500]), slope=14) * env(1.0, (0, 0), (.02, 1), (1.0, 0), curve=1.8), .10, 1.7))
+    rain = mix(s, *[(smack(.12, 3310 + i, 260, 1700, .018), .55 + rng(3310 + i).uniform(0, .95), rng(3340 + i).uniform(.15, .5)) for i in range(22)])
+    return reverb(drive(blow + rain + mix(s, (glops(1.4, 14, 3305), .3, .6), (slap(1.6, 3306), .10, 1.8), (slap(1.2, 3308), .6, 1.2)), 1.6), .7, .08, hi=3000)
+
+
+@sound('doton.doronuma.bake', ja='泥が素焼きに焼き固まる', en='Mire bakes to clay', dist=44)
+def _(k):
+    s = 1.7
+    rush = tvf(noise(s, 3400, .4), 260, np.interp(T(s), [0, .35, .8, s], [900, 4200, 2200, 700]), slope=16) * env(s, (0, 0), (.30, 1), (.55, .7), (s, 0)) * 1.1
+    low = sine(glide(s, 70, 130, .3)) * env(s, (0, 0), (.3, 1), (.6, 0), (s, 0)) * .7
+    tick = mix(s, *[(pebble(.16, 3410 + i, 900 + 160 * (i * 5 % 7), .03), .30 + 1.1 * (i / 26) ** 1.5, .65 - .018 * i) for i in range(26)])
+    return reverb(drive(rush + low + tick + mix(s, (crack(.8, 3450, .8), .36, .6)), 1.5), .6, .08)
+
+
+@sound('doton.doronuma.shatter', ja='素焼きの沼が砕け散る', en='Clay mire shatters', dist=48)
+def _(k):
+    s = 1.8
+    shard = mix(s, *[(modes(.4, np.array([1, 1.51, 2.7, 4.1]) * rng(3500 + i).uniform(420, 1500), [.05, .04, .025, .015], [1, .7, .5, .3], 3530 + i), 0 if i < 5 else rng(3560 + i).uniform(.04, 1.1), .7 if i < 5 else rng(3600 + i).uniform(.12, .45)) for i in range(36)])
+    return reverb(drive(shard + mix(s, (thump(.8, 180, 42, .05, .2), 0, 1.4), (bp(noise(.5, 3650, .4), 400, 4200) * hit(.5, .0006, .08), 0, 1.2)) + grains(s, np.interp(T(s), [0, .1, .6, s], [200, 300, 90, 0]), 3651, 500, 4400, (.002, .014)) * .5, 1.6), .8, .1)
+
+
+# ---------------------------------------------------------------- 岩鎧
+def clack(s, seed, base=300, amp=1.0):
+    """厚い石板が噛み合う「ガッ」。重い鳴りは短く、石粉がこぼれる"""
+    return (modes(s, np.array([1, 1.47, 2.12, 3.3, 4.7, 6.9]) * base * rng(seed).uniform(.94, 1.06), [.075, .055, .035, .02, .012, .008], [1, .85, .7, .5, .35, .25], seed, bend=.05)
+            + bp(noise(s, seed + 1), 700, 4800) * hit(s, .0004, .012) * 1.5 + grains(s, np.interp(T(s), [0, .03, s], [100, 200, 0]), seed + 2, 700, 3800, (.002, .010)) * .4) * amp
+
+
+@sound('doton.iwayoroi.don', ja='岩の板が地から剥がれる', en='Stone plates tear free', dist=32)
+def _(k):
+    s = 1.3
+    return reverb(drive(mix(s, (crack(1.0, 3700, 1.2), 0, 1.0), (thump(.6, 140, 46, .05, .15), 0, 1.2), (tvf(noise(.9, 3750, .7), 200, np.interp(T(.9), [0, .4, .9], [500, 2000, 700]), slope=18) * swell(.9, .45), .1, .8), *[(pebble(.2, 3760 + i, 380 + 60 * i, .04), .12 + .05 * i, .4) for i in range(6)]), 1.6), .5, .08)
+
+
+@sound('doton.iwayoroi.lock', ja='岩の鎧が噛み合う', en='Stone armor locks in place', var=4, dist=26)
+def _(k):
+    s = .55
+    return drive(mix(s, (clack(.45, 3800 + 10 * k, 300 + 34 * k), .012, 1.2), (clack(.3, 3805 + 10 * k, 470 + 40 * k), 0, .5), (thump(.3, 160, 78, .03, .055), .01, 1.1)), 1.7)
+
+
+@sound('doton.iwayoroi.chip', ja='岩の鎧が割れ落ちる', en='Armor plate breaks off', var=3, dist=28)
+def _(k):
+    s = 1.0
+    return drive(mix(s, (crack(.7, 3900 + 40 * k, .8), 0, 1.0), (clack(.4, 3910 + 40 * k, 250), 0, .8), *[(pebble(.2, 3920 + 40 * k + i, 420 + 90 * (i * 3 % 5), .04), .16 + .10 * i * (1 - .05 * i), .5 - .07 * i) for i in range(6)]), 1.6)
+
+
+@sound('doton.iwayoroi.clink', ja='岩の鎧が弾く', en='Stone armor turns the blow', var=3, dist=24)
+def _(k):
+    s = .5
+    return drive(mix(s, (clack(.45, 4000 + 10 * k, 540 + 60 * k), 0, 1.1), (thump(.25, 190, 95, .02, .04), 0, .9), (pebble(.2, 4005 + k, 900, .03), .09, .35)), 1.6)
+
+
+@sound('doton.iwayoroi.quake', ja='岩の巨体が着地する', en='Stone bulk lands', var=2, dist=36)
+def _(k):
+    s = 1.2
+    return reverb(drive(mix(s, (thump(.8, 150, 38, .06, .2), 0, 1.6), (crack(.9, 4100 + 40 * k, 1.5), .01, .7), (bp(noise(.4, 4110 + k, .7), 240, 1800) * hit(.4, .001, .07), 0, 1.2), (clack(.3, 4120 + k, 260), .02, .5)) + grains(s, np.interp(T(s), [0, .08, .4, s], [80, 260, 70, 0]), 4130 + k, 260, 3000, (.002, .016)) * .5, 1.6), .6, .08, hi=2800)
+
+
+@sound('doton.iwayoroi.off', ja='岩の鎧が弾け飛ぶ', en='Stone armor bursts apart', dist=40)
+def _(k):
+    s = 1.6
+    return reverb(drive(mix(s, (thump(.7, 175, 44, .05, .18), .01, 1.4), (crack(1.0, 4201, 1.0), .01, .9), (whoosh(.5, 4202, 400, 2600, .2, .6, .4), .01, .7), *[(clack(.35, 4210 + 5 * i, 260 + 45 * (i * 3 % 7)), (.02 * i if i < 5 else .25 + .09 * i), .6 if i < 5 else .34) for i in range(12)]), 1.6), .6, .09)

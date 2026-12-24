@@ -1,0 +1,111 @@
+package dev.kiso.ninkai.client.anim.human;
+
+import dev.kiso.ninkai.client.anim.body.BodyLayer;
+import dev.kiso.ninkai.client.anim.body.Walk;
+import dev.kiso.ninkai.client.anim.rig.Pose;
+import dev.kiso.ninkai.client.anim.rig.Rig;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.IllagerModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.AbstractIllager;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * バニラの人型の敵に、肘と膝の曲げ・体の重さ・足の接地を足す（docs/MOTION.md 1-5）。
+ * 模型の角度が全部決まった後に手を加え、描き終えたら元の値へ戻すので、ほかの仕組みには何も残らない。
+ */
+public final class VanillaMobs {
+    private static final Set<EntityType<?>> TYPES = Set.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.DROWNED, EntityType.ZOMBIE_VILLAGER, EntityType.SKELETON, EntityType.STRAY, EntityType.BOGGED,
+        EntityType.WITHER_SKELETON, EntityType.PIGLIN, EntityType.PIGLIN_BRUTE, EntityType.ZOMBIFIED_PIGLIN, EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.EVOKER, EntityType.ILLUSIONER);
+
+    private record Saved(ModelPart part, PartPose pose, float sx, float sy, float sz) {}
+
+    private static final List<Saved> SAVED = new ArrayList<>();
+    private static final Pose POSE = new Pose();
+    private static EntityModel<?> posed;
+
+    private VanillaMobs() {}
+
+    private static boolean ours(EntityModel<?> m) {
+        return !(m instanceof PlayerModel) && (m instanceof HumanoidModel || m instanceof IllagerModel) && m.getClass().getName().startsWith("net.minecraft.");
+    }
+
+    private static Parts parts(EntityModel<?> m) {
+        return m instanceof HumanoidModel<?> h ? Parts.of(h) : Parts.of((IllagerModel<?>) m);
+    }
+
+    private static void save(Parts p) {
+        for (ModelPart x : p.all()) SAVED.add(new Saved(x, x.storePose(), x.xScale, x.yScale, x.zScale));
+    }
+
+    /** {@code setupAnim} の直後 */
+    public static void begin(LivingEntity e, EntityModel<?> model) {
+        if (!TYPES.contains(e.getType()) || !ours(model) || !AnimWorld.inWorld() || !BodyLayer.mobs() || !BodyLayer.wanted(e) || e.deathTime > 0) return;
+        float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        Parts parts = parts(model);
+        save(parts);
+        posed = model;
+        Pose p = POSE;
+        PlayerPoser.base(parts, false, p);
+        Vector3f chest0 = new Vector3f(p.wpos[Rig.CHEST]);
+        Quaternionf chestQ = new Quaternionf(p.wrot[Rig.CHEST]);
+        boolean aim = BodyLayer.aiming(e), illager = e instanceof AbstractIllager;
+        float mov = Walk.amount(e, partial), arms = aim ? 0F : 1F, slack = arms * (illager ? 0.5F : 1F);
+        Walk.apply(e, p, partial, mov * (illager ? 0.6F : 1F), arms);
+        // だらりとした肘
+        double t = (e.tickCount + partial) * 0.09 + e.getId();
+        for (int h = 0; h < 2; h++) p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L].rotateX((13F + 4F * (float) Math.sin(t + h * 1.9)) * slack * Mth.DEG_TO_RAD);
+        BodyLayer.Mix m = BodyLayer.MIX.clear();
+        m.partial = partial;
+        m.walk = mov;
+        m.busy = e instanceof Mob mob && mob.getAttackAnim(partial) > 0F ? 0.35F : 0F;
+        m.headYaw = HumanAnimator.headYaw(e, partial);
+        BodyLayer.apply(p, e, m);
+        PlayerPoser.apply(parts, p);
+        if (parts.hat() != null) parts.hat().copyFrom(parts.head());
+        if (parts.crossed() != null) { // 組んだ腕は胸に付いていく
+            ModelPart c = parts.crossed();
+            Quaternionf d = p.wrot[Rig.CHEST].mul(chestQ.conjugate(), new Quaternionf());
+            Vector3f v = new Vector3f(-c.x, 24F - c.y, c.z).sub(chest0);
+            d.transform(v).add(p.wpos[Rig.CHEST]);
+            PlayerPoser.write(c, d.mul(new Quaternionf().rotationZYX(c.zRot, -c.yRot, -c.xRot)), v, new Vector3f(1));
+        }
+        PlayerPoser.mob(p);
+    }
+
+    /** 重ね着の模型（ドラウンドの外皮・ストレイの衣）へ、本体の姿勢を写す */
+    public static void copy(EntityModel<?> from, EntityModel<?> to) {
+        if (posed == null || from != posed || !(to instanceof HumanoidModel<?> h)) return;
+        Parts a = parts(from), b = Parts.of(h);
+        save(b);
+        ModelPart[] x = a.all(), y = b.all();
+        for (int i = 0; i < Math.min(x.length, y.length); i++) y[i].copyFrom(x[i]);
+    }
+
+    /** 描き終えた */
+    public static void end() {
+        if (SAVED.isEmpty()) return;
+        for (Saved s : SAVED) {
+            s.part.loadPose(s.pose);
+            s.part.xScale = s.sx;
+            s.part.yScale = s.sy;
+            s.part.zScale = s.sz;
+            ((Bendable) (Object) s.part).ninkai$bend(null);
+        }
+        SAVED.clear();
+        posed = null;
+        PlayerPoser.end();
+    }
+}

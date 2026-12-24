@@ -1,13 +1,18 @@
 package dev.kiso.ninkai.client.model;
 
+import dev.kiso.ninkai.client.anim.body.BodyLayer;
 import dev.kiso.ninkai.client.anim.clip.Clip;
 import dev.kiso.ninkai.client.anim.clip.Track;
 import dev.kiso.ninkai.client.anim.human.SignLayer;
 import dev.kiso.ninkai.client.anim.rig.ArmIk;
+import dev.kiso.ninkai.client.anim.rig.Pose;
+import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.jutsu.HandSign;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -61,6 +66,7 @@ public final class NkHumanoidPose {
         int chest = m.boneIndex("chest");
         if (chest < 0 || r.hand < 0 || r.forearm < 0 || r.arm < 0 || l.hand < 0 || l.forearm < 0 || l.arm < 0) return null;
         NkHumanoidPose h = new NkHumanoidPose(m, r, l, chest);
+        for (int i = 0; i < Rig.COUNT; i++) h.rig[i] = m.boneIndex(Rig.NAMES[i]);
         if (old != null) h.sign(old.sign);
         return h;
     }
@@ -114,6 +120,37 @@ public final class NkHumanoidPose {
             a.rot.slerp(NkModel.euler(v.x, v.y, v.z, q), k);
         }
         a.weight = Mth.lerp(w, a.weight, goal);
+    }
+
+    // ------------------------------------------------------------ 体の物理
+
+    private final int[] rig = new int[Rig.COUNT];
+    private static final Pose BODY = new Pose();
+
+    /** 姿勢の最後に、プレイヤーと同じ体の重さ（着地・傾き・被弾・足の接地）を足す */
+    void body(NkModelInstance m, NkAnimator animator) {
+        if (!(m.entity() instanceof LivingEntity e) || !NkClock.inWorld() || !BodyLayer.wanted(e) || e.deathTime > 0) return;
+        Pose p = BODY;
+        p.reset();
+        for (int i = 0; i < Rig.COUNT; i++) {
+            if (rig[i] < 0) continue;
+            p.rot[i].set(m.rot[rig[i]]);
+            p.pos[i].set(m.pos[rig[i]]);
+        }
+        p.slim = false;
+        p.stiffFeet = rig[Rig.FOOT_R] < 0;
+        BodyLayer.Mix x = BodyLayer.MIX.clear();
+        x.partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        x.busy = Math.max(animator.actionWeight(), signs.weight * 0.5F);
+        x.loco = animator.locomotion().stateWeight();
+        x.walk = Mth.clamp(Math.abs(m.motion.speed) / 0.11F, 0F, 1F) * (1F - x.loco) * (m.motion.onGround ? 1F : 0F);
+        x.headYaw = m.motion.headYaw;
+        BodyLayer.apply(p, e, x);
+        for (int i = 0; i < Rig.COUNT; i++) {
+            if (rig[i] < 0) continue;
+            m.rot[rig[i]].set(p.rot[i]);
+            m.pos[rig[i]].set(p.pos[i]);
+        }
     }
 
     private float sample(@Nullable Track track, float t, float fallback) {

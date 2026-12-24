@@ -9,5 +9,8 @@ public final class DotonFx {
         IshitsubuteFx.register();
         TsuchikabeFx.register();
         GankenFx.register();
+        MoguriFx.register();
+        DoronumaFx.register();
+        IwayoroiFx.register();
     }
 }

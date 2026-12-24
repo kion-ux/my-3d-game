@@ -21,7 +21,7 @@ public enum School implements StringRepresentable {
     RAITON("raiton", "雷", '3', 0x7C8CFF, 0xEAF2FF, 0x2A2378),
     DOTON("doton", "土", '4', 0xC98A3C, 0xF6D79A, 0x54331A),
     SUITON("suiton", "水", '5', 0x3AA0F0, 0xC9F4FF, 0x0E3A78),
-    KUCHIYOSE("kuchiyose", "口", 'C', 0xE8B04A, 0xFFF0C4, 0x6B3A12),
+    KUCHIYOSE("kuchiyose", "口", 'P', 0xE8B04A, 0xFFF0C4, 0x6B3A12),
     MOKUTON("mokuton", "木", 'B', 0x7BC043, 0xE2F7A6, 0x2C4A17),
     TAIJUTSU("taijutsu", "体", 'N', 0xF08A5D, 0xFFE9D2, 0x6E2A1E),
     EITON("eiton", "影", 'J', 0x8A5CC8, 0xD9B8FF, 0x1B1030),

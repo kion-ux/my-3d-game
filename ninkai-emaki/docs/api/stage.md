@@ -1,0 +1,53 @@
+# 奥義の舞台装置とカット割り
+
+空の塗り替え・光の溢れ・体の照り返し・影絵・無音・カット割り・帯・筆跡。`docs/MOTION.md` 四の「七つの場面」を組むための道具。
+すべて**見た目のレシピ（クライアント）から**呼ぶ。`c` は `FxContext`。手本: `client/jutsu/raiton/TenraiKannariFx`、`client/jutsu/katon/GurenOhdamaFx`。
+
+| 道具 | 一行で |
+|---|---|
+| `Stage.sky(中心, 届く距離, SkyTone, 入り, 保ち, 戻り)` | 近くの全員の空・霧・雲・地面の光を塗り替える。昼・夜・雨・地下・ネザーで働き、重なれば混ざる。`.glowAt(点)` 光と筋の集まる点、`.power` 毎フレームの強さ、`.end()`（保ちを負で始めた時） |
+| `SkyTone.of(天頂, 中, 地平)` | `.glow(色,量)` `.streak(色,量)` 放射の筆筋 `.swirl(量)` 渦 `.cloud(量,影,縁)` 墨の雲 `.stars(量)` `.land(色,染め,夜の底上げ)` `.dim(量)` 地面を沈める `.haze(量)` 遠くを溶かす |
+| `Stage.shine(点, 距離, 色, 強さ, 入り, 保ち, 戻り)` | 生き物と術の模型の、光の側の面と**輪郭**が光り、反対側が沈む。逆光は光を体の後ろに置くだけ。同時に4つまで |
+| `Stage.bloom(c, 点, 距離, 色, 強さ, 入り, 保ち, 戻り)` | 画面の明るい所がにじむ。使えない環境では加算の板になる |
+| `Stage.kage(Kage, 点)` | 影絵。`Kage.of(地, 影, 光, tick).flip(tick).then(…)`。**`if (c.mine())` で囲む** |
+| `Stage.hush(4)` | 音が消える。爆発の直前に。`if (c.mine())` で囲む |
+| `CutList` | カット割り（三人称）と視線（一人称）。本人だけに掛かるので囲まなくてよい |
+| `CutGuard.offer(ctx, tick)` | **サーバー側**。カットが実際に流れている間だけ術者を守る。対人の攻めは通り、当たると守りもカットも終わる |
+| `Ribbon` | 節を結んだ布の帯（吹き流し・天衣・尾）。`root(点, 出る向き).draw(d, 素材…)` |
+| `BrushTrail` | 空に残る太い筆跡。`add(d.time(), 先, 幅の向き, 幅).draw(d)`、離す時は `lift()` |
+
+## 例: S級の骨組み
+
+```java
+// サーバー: execute の先頭
+CutGuard.offer(ctx, 96);                       // カットの合計 + 戻り
+ctx.fxOn("call").target(at).send();
+
+// クライアント: レシピ
+static final SkyTone ARASHI = SkyTone.of(0x080A1C, 0x1D2550, 0x8093D8).cloud(0.95F, 0x12152E, 0x86A0F0).swirl(0.8F)
+    .glow(0xBFD4FF, 0.7F).land(0x8FA6E8, 0.62F, 0.30F).dim(0.45F);
+static final Kage AO = Kage.of(0x2A3FB0, 0x07060F, 0xE6F0FF, 2).flip(1);
+
+static void call(FxContext c) {
+    Vec3 top = c.target.add(0, 40, 0);
+    Stage.sky(c.pos, 140, ARASHI, 8, 70, 60).glowAt(top);
+    Stage.shine(() -> top, 90, 0x9CC0FF, 1.2F, 6, 60, 20);
+    if (c.mine()) Stage.kage(AO, () -> top);
+    if (!(c.entity() instanceof LivingEntity e)) return;
+    CutList cuts = CutList.of(e, JutsuRank.S);
+    cuts.cut(12).from(cuts.me(1.6, 0.5, 3.4)).to(cuts.me(1.1, 0.4, 2.7)).look(cuts.me(0, 1.5, 0)).roll(-6, -2);  // 正面・低い
+    cuts.cut(26).from(cuts.me(-1.2, 0.5, -4.5)).to(cuts.me(-1.5, 0.4, -5.5)).look(() -> top).fov(0.10F, 0.25F);  // 後ろから見上げる
+    cuts.cut(20).from(cuts.aim(c.target, 10, 4, 9)).look(CutList.at(c.target)).free();                          // 的
+    cuts.gaze(2, 8, () -> top, 0.85F).gaze(38, 5, null, 0, 0, 1.2F).gaze(48, 14, null, 0);                       // 一人称: 見上げる → 爆風で押される → 戻る
+    cuts.play();
+}
+```
+
+## 決まり
+
+- **場所** `me(右, 高さ, 前)` は始めた瞬間の向きで固定、位置は術者に付く。`aim(的, 右, 高さ, 手前)`、`CutList.at(点)`、`() -> 動く物` も渡せる。術者から離して空中に置くカットには `.free()`。
+- カメラは壁の手前で止まる。`X`・スニーク・殴る で抜けられる。設定「奥義のカット割り」（すべて / S級だけ / 切）。一人称では `gaze` だけが掛かる。
+- 見ている人には、空・光・模型だけが見える。影絵・無音・カットは本人だけ。
+- 遠い大物が霧に沈まないよう、空を塗っている間は術の層だけ霧が4倍遠くなる。巨大な模型は `FxModel`（視錐台で消えない）で描き、奥行きを書く素材（`skin` `plain`）を使う。
+- 光過敏の設定では影絵を出さず、光の溢れを弱める。影MODのシェーダーパック使用中は、空は全体の色寄せ、光の溢れは加算の板に代わる。
+- 部品だけ確かめる: `call dev.kiso.ninkai.dev.stage.StageDebug#sky arashi|hi|kin 60` / `#light rgb 前 上 右 tick` / `#kage 地 影 光 tick` / `#cloth` / `#cuts`

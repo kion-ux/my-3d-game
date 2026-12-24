@@ -658,11 +658,18 @@ def kannoushi(density=4):
 
     def face(c):
         (paper(tone=.62) + fine_grain(.06, 2.4))(c)
-        q = np.arctan2(c.V - .5, c.U - .5)
+        # 五つの質の色を、五行の順に輪へ置く。真ん中は空けておき、気を流すとそこへ滲みが出る
         d = np.hypot(c.U - .5, c.V - .5)
-        c.fill('sumi', np.abs(((q / (2 * math.pi) * 3 + d * 4.2) % 1) - .5) < np.where(d < .22, .16, 0), .3)
-        c.fill('sumi', d < .03, .1)
-        c.fill('ai', (np.abs(d - .44) < .012), .5)
+        q = (np.arctan2(c.V - .5, c.U - .5) / (2 * math.pi) + .25) % 1  # 上から時計回りに 0〜1
+        # 墨の円相（色の下を通る）: 入りは太く、終わりはかすれて抜ける
+        w = .026 * (1 - q) + .013
+        c.fill('sumi', (np.abs(d - .315) < w) & ((q < .62) | (noise(c.P * [1, 1, 1], 2.6, 5) > .36)), .25)
+        for i, col in enumerate(('shu', 'uguisu', 'fuji', 'kuri', 'ai')):
+            t = (i / 5 - .25) * 2 * math.pi
+            e = np.hypot(c.U - .5 - .315 * math.cos(t), c.V - .5 - .315 * math.sin(t)) + (noise(c.P * [1, 1, 1], .9, 11 + i) - .5) * .05
+            c.fill(col, e < .125, .82)
+            c.fill(col, e < .095, .55)
+            c.fill(col, e < .045, .34)
     b.surface(g, face, density=4, two_sided=False, name='front')
     b.surface([[(x, y - .05, z) for x, y, z in r[::-1]] for r in g], paper(tone=.44), density=3, two_sided=False, name='back')
 

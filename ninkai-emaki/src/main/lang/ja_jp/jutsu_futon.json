@@ -31,5 +31,18 @@
   "jutsu.ninkai.futon.rasen_kazaguruma.desc": "掌に風車を編み上げ、投げ放つ。触れた場所に斬撃の世界が開く。",
   "jutsu.ninkai.futon.tenshou_tatsumaki": "天昇大竜巻",
   "jutsu.ninkai.futon.tenshou_tatsumaki.yomi": "てんしょうおおたつまき",
-  "jutsu.ninkai.futon.tenshou_tatsumaki.desc": "雲を引き降ろし、天と地をつなぐ大竜巻を起こす。"
+  "jutsu.ninkai.futon.tenshou_tatsumaki.desc": "雲を引き降ろし、天と地をつなぐ大竜巻を起こす。",
+  "mode.ninkai.ohougi": "大扇・三日月紋",
+  "mode.ninkai.ohougi.slot1": "薙風",
+  "mode.ninkai.ohougi.slot1.primary": "薙ぐ（押し続けて連撃）",
+  "mode.ninkai.ohougi.slot1.secondary": "扇の盾",
+  "mode.ninkai.ohougi.slot1.special": "舞い上がる",
+  "mode.ninkai.ohougi.slot2": "裂嵐",
+  "mode.ninkai.ohougi.slot2.primary": "竜巻を突き放つ",
+  "mode.ninkai.ohougi.slot2.secondary": "扇の盾",
+  "mode.ninkai.ohougi.slot2.special": "舞い上がる",
+  "mode.ninkai.ohougi.slot3": "颪",
+  "mode.ninkai.ohougi.slot3.primary": "空から叩き落とす",
+  "mode.ninkai.ohougi.slot3.secondary": "扇の盾",
+  "mode.ninkai.ohougi.slot3.special": "舞い上がる"
 }

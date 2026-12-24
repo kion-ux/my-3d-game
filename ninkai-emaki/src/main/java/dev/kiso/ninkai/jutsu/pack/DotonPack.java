@@ -6,9 +6,12 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.doton.Doronuma;
 import dev.kiso.ninkai.jutsu.pack.doton.Ganken;
 import dev.kiso.ninkai.jutsu.pack.doton.Ishitsubute;
 import dev.kiso.ninkai.jutsu.pack.doton.Iwayari;
+import dev.kiso.ninkai.jutsu.pack.doton.Iwayoroi;
+import dev.kiso.ninkai.jutsu.pack.doton.Moguri;
 import dev.kiso.ninkai.jutsu.pack.doton.Tsuchikabe;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -26,6 +29,15 @@ public final class DotonPack {
         () -> new Tsuchikabe(Jutsu.props(S, JutsuRank.D, SARU, I).chakra(18).cooldown(100).pose("cast_ground").ai(2, 12)));
     public static final DeferredHolder<Jutsu, Ganken> GANKEN = NkJutsu.register(S, "ganken",
         () -> new Ganken(Jutsu.props(S, JutsuRank.D, TATSU, I).chakra(17).cooldown(44).pose("cast_fist").ai(0, 6)));
+
+    public static final DeferredHolder<Jutsu, Moguri> MOGURI = NkJutsu.register(S, "moguri",
+        () -> new Moguri(Jutsu.props(S, JutsuRank.C, USHI, HITSUJI, I).chakra(20).channel(80, 10).cooldown(120).pose("cast_dive").ai(0, 10)));
+
+    public static final DeferredHolder<Jutsu, Doronuma> DORONUMA = NkJutsu.register(S, "doronuma",
+        () -> new Doronuma(Jutsu.props(S, JutsuRank.C, U, TORA, I).chakra(26).cooldown(160).pose("cast_ground_one").ai(4, 20)));
+
+    public static final DeferredHolder<Jutsu, Iwayoroi> IWAYOROI = NkJutsu.register(S, "iwayoroi",
+        () -> new Iwayoroi(Jutsu.props(S, JutsuRank.C, INU, MI, I).chakra(22).toggle(8).cooldown(80).pose("cast_aura").ai(0, 6)));
 
     private DotonPack() {}
 

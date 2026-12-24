@@ -23,6 +23,7 @@ public final class InputClient {
         modBus.addListener(NinjaKeys::register);
         MoveFx.register();
         modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(MoveFx::registerFallbacks));
+        modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(() -> NinjaKeys.settle(Minecraft.getInstance().options)));
         // 他MODより先に読む。右クリックなどを横取りする判断は、だれかが消費する前にする必要がある
         dev.kiso.ninkai.client.core.CastFeedback.onNotice(n -> {
             if (n.jutsu() != null && n.kind() == dev.kiso.ninkai.net.NoticePayload.Kind.LEARNED) JutsuSelection.learned(n.jutsu());

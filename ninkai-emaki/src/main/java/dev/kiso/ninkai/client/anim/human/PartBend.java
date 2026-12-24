@@ -26,15 +26,23 @@ public final class PartBend {
     public float glow;
     /** 関節より下の部分の回転（バニラの軸） */
     public final Quaternionf q = new Quaternionf();
-    private final Quaternionf tmp = new Quaternionf();
+    /** 端の関節（足首・腰の縁）。ey より下が eq だけ、すねや腹からさらに曲がる。NaN なら無し */
+    public float ey = Float.NaN, eAbove = 1.6F, eBelow = 1.2F;
+    public final Quaternionf eq = new Quaternionf();
+    /** 0より大きければ、付け根の断面を tq だけ体の側へ残し、この長さ(px)で自分の向きへ移る（股の隙間を閉じる） */
+    public float top;
+    public final Quaternionf tq = new Quaternionf();
+    private final Quaternionf tmp = new Quaternionf(), end = new Quaternionf();
 
     /** 輪切りにした箱。1頂点 = x,y,z,u,v,nx,ny,nz */
     public static final class Mesh {
-        final float jy, above, below;
+        final float jy, above, below, ey, top;
         final int cubes;
         final float[] v;
 
-        Mesh(float jy, float above, float below, int cubes, float[] v) {
+        Mesh(float jy, float above, float below, float ey, float top, int cubes, float[] v) {
+            this.ey = ey;
+            this.top = top;
             this.jy = jy;
             this.above = above;
             this.below = below;
@@ -51,12 +59,46 @@ public final class PartBend {
         this.above = above;
         this.below = below;
         this.upper = this.lower = 1F;
-        this.y0 = this.lift = 0F;
+        this.y0 = this.lift = this.top = 0F;
+        this.ey = Float.NaN;
         return this;
     }
 
     /** 部品の局所点(px)を曲げた後の位置へ動かし、そこでの向きを rot に返す */
     public void apply(Vector3f p, Quaternionf rot) {
+        float at = p.y;
+        if (at > ey - eAbove) { // NaN なら常に偽
+            joint(p, ey, eAbove, eBelow, eq, end);
+            q.transform(p.set(p.x - jx, (p.y - jy) * lower, p.z)).add(jx, y0 + (jy - y0) * upper, 0F);
+            q.mul(end, rot);
+            return;
+        }
+        if (at < top) {
+            float x = p.x, z = p.z, t = 1F - Mth.clamp(at / top, 0F, 1F);
+            rot.identity().slerp(tq, t * t * (3F - 2F * t));
+            rot.transform(p.set(x, 0F, z)).add(0F, Math.max(at, 0F) * upper, 0F);
+            if (at < 0F) p.add(rot.transform(new Vector3f(0F, at, 0F)));
+            return;
+        }
+        main(p, rot);
+    }
+
+    /** 1つの関節で曲げる（伸び無し） */
+    private void joint(Vector3f p, float j, float above, float below, Quaternionf q, Quaternionf rot) {
+        float x = p.x - jx, y = p.y, z = p.z;
+        if (y >= j + below) {
+            rot.set(q);
+            q.transform(p.set(x, y - j, z)).add(jx, j, 0F);
+            return;
+        }
+        float t = Mth.clamp((y - j + above) / (above + below), 0F, 1F), s = 1F - t;
+        rot.identity().slerp(q, t * t * (3F - 2F * t));
+        rot.transform(p.set(x, 0F, z));
+        float a = below <= 0F ? -above * s : s * s * -above, b = t * t * below;
+        p.add(jx + b * 2F * (q.x * q.y - q.w * q.z), j + a + b * (1F - 2F * (q.x * q.x + q.z * q.z)), b * 2F * (q.y * q.z + q.w * q.x));
+    }
+
+    private void main(Vector3f p, Quaternionf rot) {
         float y = p.y, j = y0 + (jy - y0) * upper;
         if (y > jy) y = j + (y - jy) * lower;
         else if (y > y0) y = y0 + (y - y0) * upper;
@@ -94,7 +136,7 @@ public final class PartBend {
         Bendable b = (Bendable) (Object) part;
         int slot = lift > 0F ? 1 : 0; // 一人称と三人称で切る位置が違う。同じ模型を交互に描いても作り直さない
         Mesh m = b.ninkai$mesh(slot);
-        if (m == null || m.jy != jy || m.above != above || m.below != below || m.cubes != cubes.size()) b.ninkai$mesh(slot, m = slice(cubes));
+        if (m == null || m.jy != jy || m.above != above || m.below != below || m.top != top || Float.compare(m.ey, ey) != 0 || m.cubes != cubes.size()) b.ninkai$mesh(slot, m = slice(cubes));
         Matrix4f mat = pose.pose();
         Vector3f p = new Vector3f(), n = new Vector3f();
         float[] v = m.v;
@@ -161,8 +203,13 @@ public final class PartBend {
         PoseStack.Pose id = new PoseStack().last();
         for (ModelPart.Cube cube : cubes) cube.compile(id, c, 0, 0, -1);
         List<float[]> out = new ArrayList<>();
-        float[] cuts = new float[STEPS + 1];
-        for (int k = 0; k <= STEPS; k++) cuts[k] = jy - above + (above + below) * k / STEPS;
+        boolean e = !Float.isNaN(ey);
+        float[] cuts = new float[(STEPS + 1) * (1 + (e ? 1 : 0) + (top > 0F ? 1 : 0))];
+        int c0 = 0;
+        for (int k = 0; k <= STEPS; k++) cuts[c0++] = jy - above + (above + below) * k / STEPS;
+        for (int k = 0; e && k <= STEPS; k++) cuts[c0++] = ey - eAbove + (eAbove + eBelow) * k / STEPS;
+        for (int k = 0; top > 0F && k <= STEPS; k++) cuts[c0++] = top * k / STEPS;
+        java.util.Arrays.sort(cuts);
         for (int i = 0; i + 3 < c.verts.size(); i += 4) {
             float[][] f = {c.verts.get(i), c.verts.get(i + 1), c.verts.get(i + 2), c.verts.get(i + 3)};
             float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
@@ -175,8 +222,8 @@ public final class PartBend {
                 continue;
             }
             float from = lo, end = hi;
-            for (int k = 0; k <= STEPS + 1 && from < end - 1.0e-4F; k++) {
-                float to = k > STEPS ? end : Math.min(end, cuts[k]);
+            for (int k = 0; k <= cuts.length && from < end - 1.0e-4F; k++) {
+                float to = k == cuts.length ? end : Math.min(end, cuts[k]);
                 if (to <= from + 1.0e-4F) continue;
                 for (int v = 0; v < 4; v++) {
                     float[] me = f[v], next = f[(v + 1) % 4], prev = f[(v + 3) % 4];
@@ -193,6 +240,6 @@ public final class PartBend {
         }
         float[] v = new float[out.size() * 8];
         for (int i = 0; i < out.size(); i++) System.arraycopy(out.get(i), 0, v, i * 8, 8);
-        return new Mesh(jy, above, below, cubes.size(), v);
+        return new Mesh(jy, above, below, ey, top, cubes.size(), v);
     }
 }

@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.anim.human;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.kiso.ninkai.client.anim.body.BodyLayer;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.mixin.anim.LivingEntityRendererInvoker;
@@ -78,6 +79,11 @@ public final class PlayerPoser {
         current = null;
     }
 
+    /** バニラの敵を描いている間の姿勢（手の物を付けるため） */
+    static void mob(Pose p) {
+        current = p;
+    }
+
     /** いま描いている相手の姿勢。手を加えていなければ null */
     @Nullable
     public static Pose current() {
@@ -97,10 +103,10 @@ public final class PlayerPoser {
     }
 
     /** setupAnim 直後の模型から土台の姿勢を作る。何も重ねなければ寸分違わず元の姿に戻る */
-    private static void base(PlayerModel<?> m, boolean slim, Pose p) {
+    static void base(Parts m, boolean slim, Pose p) {
         p.reset();
         p.slim = slim;
-        read(m.body, Rig.CHEST, p);
+        read(m.body(), Rig.CHEST, p);
         BASE_Q.set(p.wrot[Rig.CHEST]);
         // 胴の部品は上端(y=24)が原点。腰と胸の支点へ直す
         V.set(p.wpos[Rig.CHEST]);
@@ -112,13 +118,13 @@ public final class PlayerPoser {
         p.wpos[Rig.HIPS].set(p.wpos[Rig.TORSO]);
         p.wrot[Rig.ROOT].identity();
         p.wpos[Rig.ROOT].zero();
-        read(m.head, Rig.HEAD, p);
+        read(m.head(), Rig.HEAD, p);
         p.look.set(p.wrot[Rig.HEAD]);
         p.wrot[Rig.HEAD].identity();
-        read(m.rightArm, Rig.ARM_R, p);
-        read(m.leftArm, Rig.ARM_L, p);
-        read(m.rightLeg, Rig.LEG_R, p);
-        read(m.leftLeg, Rig.LEG_L, p);
+        read(m.rightArm(), Rig.ARM_R, p);
+        read(m.leftArm(), Rig.ARM_L, p);
+        read(m.rightLeg(), Rig.LEG_R, p);
+        read(m.leftLeg(), Rig.LEG_L, p);
         straight(p, Rig.ARM_R, Rig.FOREARM_R);
         straight(p, Rig.FOREARM_R, Rig.HAND_R);
         straight(p, Rig.HAND_R, Rig.ITEM_R);
@@ -127,6 +133,8 @@ public final class PlayerPoser {
         straight(p, Rig.HAND_L, Rig.ITEM_L);
         straight(p, Rig.LEG_R, Rig.SHIN_R);
         straight(p, Rig.LEG_L, Rig.SHIN_L);
+        straight(p, Rig.SHIN_R, Rig.FOOT_R);
+        straight(p, Rig.SHIN_L, Rig.FOOT_L);
         p.localsFromWorld();
     }
 
@@ -138,7 +146,7 @@ public final class PlayerPoser {
 
     // ------------------------------------------------------------ 骨格 → バニラ
 
-    private static void write(ModelPart p, Quaternionf rot, Vector3f pos, Vector3f scl) {
+    static void write(ModelPart p, Quaternionf rot, Vector3f pos, Vector3f scl) {
         p.x = -pos.x;
         p.y = 24F - pos.y;
         p.z = pos.z;
@@ -164,29 +172,49 @@ public final class PlayerPoser {
         return b;
     }
 
-    private static void apply(PlayerModel<?> m, Pose p) {
-        write(m.head, p.wrot[Rig.HEAD], p.wpos[Rig.HEAD], p.scl[Rig.HEAD]);
+    private static void vanilla(Quaternionf q, Quaternionf out) {
+        out.set(-q.x, -q.y, q.z, q.w);
+    }
+
+    /** 隣の部品の向きへ part だけ寄せる。角度は limit 度まで */
+    private static void near(Quaternionf rel, float part, float limit, Quaternionf out) {
+        Pose.clamp(rel, limit / part);
+        vanilla(new Quaternionf().slerp(rel, part), out);
+    }
+
+    static void apply(Parts m, Pose p) {
+        write(m.head(), p.wrot[Rig.HEAD], p.wpos[Rig.HEAD], p.scl[Rig.HEAD]);
         Quaternionf chest = p.wrot[Rig.CHEST];
-        write(m.body, chest, chest.transform(V.set(0, 6, 0)).add(p.wpos[Rig.CHEST]), p.scl[Rig.CHEST]);
-        write(m.rightArm, p.wrot[Rig.ARM_R], p.wpos[Rig.ARM_R], p.scl[Rig.ARM_R]);
-        write(m.leftArm, p.wrot[Rig.ARM_L], p.wpos[Rig.ARM_L], p.scl[Rig.ARM_L]);
-        write(m.rightLeg, p.wrot[Rig.LEG_R], p.wpos[Rig.LEG_R], p.scl[Rig.LEG_R]);
-        write(m.leftLeg, p.wrot[Rig.LEG_L], p.wpos[Rig.LEG_L], p.scl[Rig.LEG_L]);
+        write(m.body(), chest, chest.transform(V.set(0, 6, 0)).add(p.wpos[Rig.CHEST]), p.scl[Rig.CHEST]);
+        write(m.rightArm(), p.wrot[Rig.ARM_R], p.wpos[Rig.ARM_R], p.scl[Rig.ARM_R]);
+        write(m.leftArm(), p.wrot[Rig.ARM_L], p.wpos[Rig.ARM_L], p.scl[Rig.ARM_L]);
+        write(m.rightLeg(), p.wrot[Rig.LEG_R], p.wpos[Rig.LEG_R], p.scl[Rig.LEG_R]);
+        write(m.leftLeg(), p.wrot[Rig.LEG_L], p.wpos[Rig.LEG_L], p.scl[Rig.LEG_L]);
 
         BENDS[0].set(0F, 6F, 2.2F, 2.2F);
         Quaternionf rel = chest.conjugate(new Quaternionf()).mul(p.wrot[Rig.TORSO]);
-        set(m.body, bend(0, rel));
+        BENDS[0].ey = 12F;
+        BENDS[0].eAbove = 3F;
+        BENDS[0].eBelow = 0F;
+        near(p.wrot[Rig.TORSO].conjugate(new Quaternionf()).mul(p.wrot[Rig.HIPS]), 1F, 60F, BENDS[0].eq);
+        set(m.body(), bend(0, rel));
         for (int h = 0; h < 2; h++) {
             float side = h == 0 ? -1F : 1F; // バニラは本人の右が -X
             PartBend b = BENDS[1 + h].set(side * (p.slim ? 0.5F : 1F), p.slim ? 3.5F : 4F, 1.6F, 1.2F);
             b.y0 = p.slim ? -0.5F : 0F;
             b.upper = p.upper[h];
             b.lower = p.lower[h];
-            set(h == 0 ? m.rightArm : m.leftArm, bend(1 + h, p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L]));
-            BENDS[3 + h].set(0F, 6F, 1.7F, 1.7F);
-            set(h == 0 ? m.rightLeg : m.leftLeg, bend(3 + h, p.rot[h == 0 ? Rig.SHIN_R : Rig.SHIN_L]));
+            set(h == 0 ? m.rightArm() : m.leftArm(), bend(1 + h, p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L]));
+            int leg = h == 0 ? Rig.LEG_R : Rig.LEG_L;
+            PartBend l = BENDS[3 + h].set(0F, 6F, 1.7F, 1.7F);
+            l.upper = p.thigh[h];
+            l.lower = p.shin[h];
+            l.top = 2.6F;
+            near(p.wrot[leg].conjugate(rel).mul(p.wrot[Rig.HIPS]), 0.62F, 62F, l.tq);
+            l.ey = 10F;
+            vanilla(p.rot[Rig.FOOT_R + h], l.eq);
+            set(h == 0 ? m.rightLeg() : m.leftLeg(), bend(3 + h, p.rot[h == 0 ? Rig.SHIN_R : Rig.SHIN_L]));
         }
-        overlays(m);
     }
 
     private static void set(ModelPart p, @Nullable PartBend b) {
@@ -223,10 +251,13 @@ public final class PlayerPoser {
         }
         if (e != drawing || !(e instanceof AbstractClientPlayer p) || p.isSpectator()) return;
         HumanAnimator a = HumanAnimator.peek(p);
-        if (a == null || !a.active() || p.isSleeping() || p.deathTime > 0) return;
-        base(m, slim, DRAW);
-        a.evaluate(p, DRAW, partial());
-        apply(m, DRAW);
+        boolean on = a != null && a.active();
+        if (p.isSleeping() || p.deathTime > 0 || !on && !(AnimWorld.inWorld() && BodyLayer.wanted(p))) return;
+        base(Parts.of(m), slim, DRAW);
+        if (on) a.evaluate(p, DRAW, partial());
+        else HumanAnimator.plain(p, DRAW, partial());
+        apply(Parts.of(m), DRAW);
+        overlays(m);
         current = DRAW;
         if (AnimWorld.inWorld()) {
             Cache c = CACHE.computeIfAbsent(p, k -> new Cache());
@@ -382,11 +413,12 @@ public final class PlayerPoser {
         drawing = keep;
         Quaternionf bq = new Quaternionf(BASE_Q);
         Vector3f bp = new Vector3f(BASE_P);
-        base(m, slim, c.pose);
+        base(Parts.of(m), slim, c.pose);
         BASE_Q.set(bq);
         BASE_P.set(bp);
         HumanAnimator a = HumanAnimator.peek(p);
         if (a != null && a.active()) a.evaluate(p, c.pose, partial);
+        else if (BodyLayer.wanted(p) && !p.isSleeping() && p.deathTime <= 0) HumanAnimator.plain(p, c.pose, partial);
         else c.pose.solve();
         c.frame = frame;
         return c.pose;

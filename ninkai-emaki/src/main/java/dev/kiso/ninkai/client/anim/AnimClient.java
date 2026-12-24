@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.anim;
 
+import dev.kiso.ninkai.client.anim.body.BodyClient;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
 import dev.kiso.ninkai.client.anim.fp.FirstPerson;
 import dev.kiso.ninkai.client.anim.human.AnimWorld;
@@ -35,6 +36,7 @@ public final class AnimClient {
             for (PlayerSkin.Model skin : e.getSkins()) if (e.getSkin(skin) instanceof PlayerRenderer r) r.addLayer(new ChakraArms(r));
         });
         PlayerBones.register();
+        BodyClient.init(container);
 
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             Minecraft mc = Minecraft.getInstance();

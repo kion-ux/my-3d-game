@@ -1,5 +1,8 @@
 package dev.kiso.ninkai.client.anim.human;
 
+import dev.kiso.ninkai.client.anim.body.BodyConfig;
+import dev.kiso.ninkai.client.anim.body.BodyLayer;
+import dev.kiso.ninkai.client.anim.body.Walk;
 import dev.kiso.ninkai.client.anim.clip.Clip;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
 import dev.kiso.ninkai.client.anim.rig.Pose;
@@ -364,7 +367,7 @@ public final class HumanAnimator {
         double now = prepare(e, partial);
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree), st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
-        if (st > 0F) walk(e, p, partial, st * mov);
+        Walk.apply(e, p, partial, Mth.lerp(st, 0.55F * BodyConfig.strength(), 1F) * mov, arms);
         if (idle != null) layer(p, idle, now, st * (1F - mov), 1F, arms, e);
         for (Playing pl : loco) layer(p, pl, now, pl.weight(now), 1F, arms, e);
         float ln = Mth.lerp(partial, leanO, lean);
@@ -387,20 +390,40 @@ public final class HumanAnimator {
         }
         if (forced != null) layer(p, forced, now, 1F, 1F, 1F, e);
         for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
-        p.solve();
+        body(e, p, partial, now, st, mov);
     }
 
-    /** 忍モードの歩き: バニラの足の振りに膝と肘の曲げを足す */
-    private void walk(LivingEntity e, Pose p, float partial, float w) {
-        if (w <= 0.01F || e.isPassenger() || e.isVisuallySwimming() || e.isFallFlying()) return;
-        float a = Math.min(1F, e.walkAnimation.speed(partial)), t = e.walkAnimation.position(partial) * 0.6662F;
-        for (int h = 0; h < 2; h++) {
-            float ph = h == 0 ? t : t + Mth.PI;
-            // 足が前へ運ばれている間だけ膝を畳む
-            float knee = Math.max(0F, Mth.sin(ph)) * 62F * a + 6F * a;
-            p.rot[h == 0 ? Rig.SHIN_R : Rig.SHIN_L].rotateX(-knee * w * Mth.DEG_TO_RAD);
-            p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L].rotateX((14F + 22F * a) * w * Mth.DEG_TO_RAD);
-        }
+    /** 忍モードの外のプレイヤー: バニラの姿勢に、控えめな重さだけを足す */
+    static void plain(LivingEntity e, Pose p, float partial) {
+        float mov = Walk.amount(e, partial), k = BodyConfig.strength();
+        boolean arms = !(e.isUsingItem() || e.swinging);
+        Walk.apply(e, p, partial, 0.55F * k * mov, arms ? 1F : 0F);
+        BodyLayer.Mix m = BodyLayer.MIX.clear();
+        m.strength = 0.62F;
+        m.walk = mov;
+        m.partial = partial;
+        m.world = AnimWorld.inWorld() || PlayerPoser.drawing() == null;
+        m.headYaw = headYaw(e, partial);
+        BodyLayer.apply(p, e, m);
+    }
+
+    /** 体に対する頭の向き(度、+=左) */
+    public static float headYaw(LivingEntity e, float partial) {
+        return -Mth.wrapDegrees(Mth.rotLerp(partial, e.yHeadRotO, e.yHeadRot) - Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot));
+    }
+
+    /** 体の物理の層。姿勢を解くところまで */
+    private void body(LivingEntity e, Pose p, float partial, double now, float st, float mov) {
+        BodyLayer.Mix m = BodyLayer.MIX.clear();
+        m.partial = partial;
+        m.strength = forced != null || forcedSign != null ? 0F : Mth.lerp(st, 0.62F, 1F);
+        for (List<Playing> l : List.of(actions, casts)) for (Playing pl : l) m.busy = Math.max(m.busy, pl.weight(now) * (pl.clip.mask == Clip.Mask.ARMS ? 0.3F : 1F));
+        m.busy = Math.max(m.busy, signs.weight * 0.5F);
+        for (Playing pl : loco) m.loco = Math.max(m.loco, pl.weight(now));
+        m.walk = mov * (1F - m.loco);
+        m.world = AnimWorld.inWorld() || PlayerPoser.drawing() == null;
+        m.headYaw = headYaw(e, partial);
+        BodyLayer.apply(p, e, m);
     }
 
     private void layer(Pose p, Playing pl, double now, float w, float lower, float arms, LivingEntity e) {

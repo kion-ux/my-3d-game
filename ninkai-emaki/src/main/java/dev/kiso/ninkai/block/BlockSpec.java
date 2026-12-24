@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -82,12 +81,12 @@ public record BlockSpec(String id, JsonObject json) {
         return p;
     }
 
+    /** ブロックの組み立て中にも呼ばれ、その時はまだ Block 側の状態定義が無い。状態が自分で持つ値だけを見る */
     private static boolean matches(BlockState s, JsonObject when) {
         for (Map.Entry<String, JsonElement> e : when.entrySet()) {
-            Property<?> p = s.getBlock().getStateDefinition().getProperty(e.getKey());
-            if (p == null || !s.getValue(p).toString().toLowerCase(Locale.ROOT).equals(e.getValue().getAsString())) {
-                return false;
-            }
+            boolean ok = s.getValues().entrySet().stream().anyMatch(v -> v.getKey().getName().equals(e.getKey())
+                && v.getValue().toString().toLowerCase(Locale.ROOT).equals(e.getValue().getAsString()));
+            if (!ok) return false;
         }
         return true;
     }

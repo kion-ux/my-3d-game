@@ -35,6 +35,8 @@ final class MizukagamiFx {
     private static final int COLS = 64;
     /** 夜の水面 */
     private static final FxRamp YORU = FxRamp.stops(0F, 0x040A1C, 0.30F, 0x0A1C40, 0.55F, 0x15396C, 0.78F, 0x3C7FAE, 1F, 0x9ED4DC);
+    /** 術者の目から透かして見る面。向こうが見えるように淡く */
+    private static final FxRamp SUKASHI = FxRamp.stops(0F, 0x1A3A66, 0.30F, 0x5E93B4, 0.62F, 0xC4E2EA, 1F, 0xF0FBFA);
     /** 水に映る月 */
     private static final FxRamp TSUKI = FxRamp.stops(0F, 0x3A6A94, 0.35F, 0x9FC6CF, 0.62F, 0xEFE9C8, 0.85F, 0xFFF9E4, 1F, 0xFFFFFF);
     /** 映った姿 */
@@ -54,9 +56,9 @@ final class MizukagamiFx {
 
     private static final class Mirror extends BodyFx<JutsuZone> {
         private final Vec3 n, side;
-        private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(0.5F, 0.35F).scrollA(0.002F, 0.001F).uvB(0.8F, 0.6F).scrollB(-0.003F, 0.002F).calm(0.82F).ramp(YORU).glow(0).bloom(0).refract().lit(0.25F).soft(0.05F);
-        private final FxStyle moon = FxStyle.tile("noise").uvA(0.7F, 0.7F).calm(0.72F).ramp(TSUKI).glow(0.10F).bloom(0.18F).lit(0.10F).soft(0).bias(0.05F), cloud = FxStyle.sprite("suyari").ramp(YORU).heat(0.80F).glow(0).bloom(0).lit(0.2F).soft(0).bias(0.10F).edge(0.2F, 0);
-        private final FxStyle rope = Mizu.lines(5, 0.8F, 0.055F, 0.01F).heat(0.95F).soft(0.05F), petals = Mizu.claws(8, 0.012F), back = Mizu.claws(8, -0.016F).heat(0.80F), inner = Mizu.claws(12, 0.02F).heat(0.92F), wave = Mizu.claws(5, 0.01F).bias(0.08F);
+        private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(0.5F, 0.35F).scrollA(0.002F, 0.001F).uvB(0.8F, 0.6F).scrollB(-0.003F, 0.002F).calm(0.82F).ramp(YORU).glow(0).bloom(0).refract().lit(0.25F).soft(0.05F), clear = deep.ramp(SUKASHI).alpha(0.16F);
+        private final FxStyle moon = FxStyle.tile("noise").uvA(0.35F, 0.35F).calm(0.90F).ramp(TSUKI).glow(0.22F).bloom(0.30F).lit(0).soft(0).bias(0.05F), cloud = FxStyle.sprite("suyari").ramp(YORU).heat(0.70F).glow(0).bloom(0).lit(0.2F).soft(0).bias(0.10F).edge(0.35F, 0.1F).edgeSoft(0.5F);
+        private final FxStyle rope = Mizu.lines(3, 0.55F, 0.038F, 0.008F).heat(0.95F).soft(0.05F), petals = Mizu.claws(5, 0.008F), back = Mizu.claws(5, -0.011F).heat(0.80F), inner = Mizu.claws(9, 0.014F).heat(0.92F), wave = Mizu.claws(5, 0.01F).bias(0.08F);
         private final FxStyle shaft = Mizu.lines(1.4F, 0.6F, -0.09F, 0).heat(1.15F).edge(0.1F, 0.1F);
         private final List<Ring> rings = new ArrayList<>();
         private final Vec3 home;
@@ -152,8 +154,7 @@ final class MizukagamiFx {
             float low = -R - 0.12F - bob;
             // 静かな水面。縁は明るく、奥は夜の藍。外から見るほど濃い
             if (fill > 0) {
-                float solid = fp ? 0.34F : 0.88F;
-                d.at(mid).cloth(deep.alpha(solid).erode(er), 40, 9, (u, v, o) -> {
+                d.at(mid).cloth((fp ? clear : deep.alpha(0.88F)).erode(er), 40, 9, (u, v, o) -> {
                     float th = u * Mth.TWO_PI, r = R * (1 - (1 - v) * fill) * 1.0F, x = Mth.cos(th) * r, y = Mth.sin(th) * r, h = ripple(x, y, a);
                     y -= fall * (0.9F + 0.5F * Mth.sin(x * 5 + 1)) * (y + R) * 0.9F;
                     put(o, x * (1 + 0.15F * fall), Math.max(low, y), h * 0.10F);
@@ -164,15 +165,15 @@ final class MizukagamiFx {
             if (full > 0.01F) {
                 // 水月: 横の筋ごとに揺れ、乱されると細くちぎれる
                 float mr = 0.74F, broken = Mth.clamp(stirred * 0.5F, 0, 1);
-                d.at(mid.add(0, 0.52, 0)).cloth(moon.alpha(fp ? 0.42F : 0.96F).erode(1 - full), 14, 40, (u, v, o) -> {
+                d.at(mid.add(0, 0.52, 0)).cloth(moon.alpha(fp ? 0.20F : 1).erode(1 - full), 14, 40, (u, v, o) -> {
                     float y = (v - 0.5F) * 2, w = Mth.sqrt(Math.max(0, 1 - y * y)), band = Mth.sin(y * 17 - a * 0.42F), wob = (0.018F + 0.34F * broken) * Mth.sin(y * 11 + a * 0.55F) * (0.4F + 0.6F * Math.abs(y));
                     put(o, ((u - 0.5F) * 2 * w * (1 - 0.30F * broken * (0.5F + 0.5F * band)) + wob) * mr, y * mr * (1 + 0.25F * broken), face * 0.05F);
-                    o.heat = 0.92F - 0.16F * (0.5F - y * 0.5F) - 0.20F * broken * (0.5F + 0.5F * band);
+                    o.heat = 1.22F - 0.22F * (0.5F - y * 0.5F) - 0.20F * broken * (0.5F + 0.5F * band);
                     o.erode = broken * Mth.clamp(0.75F * band + 0.15F, 0, 1);
                 });
                 if (!fp) for (int i = 0; i < 2; i++) {
                     float dx = (i == 0 ? -0.25F : 0.30F) + 0.10F * Mth.sin(a * 0.02F + i * 2), y0 = i == 0 ? 0.26F : 0.86F, w = i == 0 ? 1.05F : 0.80F;
-                    d.at(mid).cloth(cloud.frame(i).alpha(0.90F).erode(1 - full), 10, 2, (u, v, o) -> put(o, dx + (u - 0.5F) * 2 * w, y0 + (0.5F - v) * 0.44F + 0.02F * Mth.sin(u * 6 + a * 0.1F), face * 0.08F));
+                    d.at(mid).cloth(cloud.frame(i).alpha(0.62F).erode(1 - full), 10, 2, (u, v, o) -> put(o, dx + (u - 0.5F) * 2 * w, y0 + (0.5F - v) * 0.44F + 0.02F * Mth.sin(u * 6 + a * 0.1F), face * 0.08F));
                 }
                 if (!fp) reflect(d, mid, eye, face, partial, a, full);
             }
@@ -202,7 +203,7 @@ final class MizukagamiFx {
             }
             for (int k = 2; k >= 0; k--) {
                 int kk = k;
-                float tall = (k == 2 ? 0.34F : k == 1 ? 0.62F : 0.74F) * CoreCurve.back((a - 1) / 9F) * (1 - 0.7F * fall), lean = k == 0 ? 0.30F : k == 1 ? -0.30F : 0;
+                float tall = (k == 2 ? 0.34F : k == 1 ? 0.62F : 0.74F) * CoreCurve.back((a - 1) / 9F) * (1 - 0.7F * fall), lean = k == 0 ? 0.52F : k == 1 ? -0.52F : 0;
                 if (tall <= 0) continue;
                 d.at(mid).cloth((k == 0 ? petals : k == 1 ? back : inner).erode(er), COLS, 5, (u, v, o) -> {
                     float th = -Mth.HALF_PI + (u * 2 - 1) * reach * Mth.TWO_PI, w = tall * (0.42F + 0.75F * lobe(th + (kk == 1 ? 0.39F : 0), a));
@@ -296,8 +297,8 @@ final class MizukagamiFx {
                 d.at(at).face(c.dir).rotX(lean).scale(fat * (1 + 0.7F * melt), fat * (1 - 0.88F * melt), fat * thick * (1 + 0.7F * melt)).rotY(turn - (float) Math.toDegrees(Math.atan2(c.dir.x, c.dir.z))).captured((k == 0 ? body : shell).erode(er), cap);
             }
             // 鏡と背中をつなぐ水の尾
-            if (age < strike + 5) d.at(c.pos).cloth(sheet.erode(CoreCurve.smooth((age - strike) / 5F)), 10, 6, (u, v, o) -> {
-                float q = u * go, y = h * (0.12F + 0.76F * v), w = (float) gap * q;
+            if (age < strike + 5) d.at(c.pos).cloth(sheet.erode(0.54F + 0.46F * CoreCurve.smooth((age - strike) / 6F)), 10, 6, (u, v, o) -> {
+                float q = u * go, y = h * (0.5F + (v - 0.5F) * (0.95F - 0.45F * u)), w = (float) gap * q;
                 o.set((float) (c.dir.x * w), y * (1 - 0.12F * Mth.sin(u * Mth.PI)), (float) (c.dir.z * w));
                 float x = 0.22F * Mth.sin(v * 7 + age * 0.6F) * Mth.sin(u * Mth.PI);
                 o.x += (float) side.x * x;

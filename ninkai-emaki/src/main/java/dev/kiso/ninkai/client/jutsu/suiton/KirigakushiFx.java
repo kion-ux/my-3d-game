@@ -41,6 +41,8 @@ final class KirigakushiFx {
     /** 敵の影: 墨 */
     private static final FxRamp SUMI = FxRamp.stops(0F, 0x0A1018, 0.5F, 0x131E2A, 1F, 0x2C3E4E);
 
+    /** 水墨の滲み */
+    private static final FxRamp SUIBOKU = FxRamp.stops(0F, 0x46585F, 0.35F, 0x72868E, 0.65F, 0xA9BAC0, 1F, 0xE2EAEA);
     /** 霧の果ての松影 */
     private static final FxRamp MATSU = FxRamp.stops(0F, 0x070D12, 0.45F, 0x1B2A33, 1F, 0x4E626C);
     /** 松の立つ所: 角度・距離・丈・絵・現れる時 */
@@ -56,6 +58,7 @@ final class KirigakushiFx {
 
     private static final class Mist extends BodyFx<JutsuZone> {
         private final FxStyle band = FxStyle.sprite("suyari").ramp(KASUMI).matte().glow(0).bloom(0).lit(0.85F).soft(0.5F).alpha(0.96F).edgeSoft(0.18F);
+        private final FxStyle wash = FxStyle.tile("smoke", "smoke").scrollA(0.0006F, 0).scrollB(-0.0009F, 0.0004F).calm(0.45F).ramp(SUIBOKU).matte().glow(0).bloom(0).lit(0.85F).soft(1).edge(0, 0.2F).edgeSoft(0.5F);
         private final FxStyle pine = FxStyle.sprite("matsukage").ramp(MATSU).matte().glow(0).bloom(0).lit(0.8F).soft(0.6F).edgeSoft(0.12F);
         private FxGround ground;
 
@@ -115,11 +118,27 @@ final class KirigakushiFx {
                         // 目の前に来るほど薄れ、横切る時はちぎれて道を空ける
                         double near = eye.distanceTo(at.add(x, y, z));
                         o.erode = Mth.clamp(1.15F - (float) (near - 1.6) / 2.8F, 0, 1);
-                        o.alpha = CoreCurve.smooth(((float) near - 2.5F) / 6);
+                        // 斜めから見た帯は櫛の歯のような筋に潰れるので、霧へ溶かす
+                        double ex = eye.x - at.x - x, ez = eye.z - at.z - z, flat = Math.max(0.01, Math.hypot(ex, ez));
+                        o.alpha = CoreCurve.smooth(((float) near - 2.5F) / 6) * CoreCurve.smooth((float) (Math.abs(ex * Mth.cos(an) + ez * Mth.sin(an)) / flat - 0.30) / 0.38F);
                         // 片端から筆で引くように伸びる
                         if (grow < 1) o.erode = Math.max(o.erode, Mth.clamp((u - grow * 1.25F + 0.12F) * 6, 0, 1));
                     });
                 }
+            }
+            // 墨の濃淡の層。大きな滲みが高さを変えながら、互いに逆へゆっくり流れる
+            for (int i = 0; i < 3; i++) {
+                float come = CoreCurve.smooth((a - 10 - 5 * i) / 24F) * (1 - CoreCurve.smooth(f * 1.4F)), rr = 7.2F + 2.9F * i, tall = 3.4F + 1.3F * i, spin = (i % 2 == 0 ? 1 : -1) * a * (0.0032F - 0.0006F * i) + i * 2;
+                if (come <= 0) continue;
+                int k = i;
+                d.at(at).cloth(wash.uvA(3 + i, 1).uvB(5 + i, 1.6F).heat(1.15F - 0.22F * i), 56, 6, (u, v, o) -> {
+                    float an = u * Mth.TWO_PI + spin, q = rr + 0.6F * Mth.sin(an * 2 + a * 0.012F + k), up = 1 - v;
+                    double x = Mth.cos(an) * q, z = Mth.sin(an) * q;
+                    float swell = 0.62F + 0.38F * Mth.sin(an * 3 + k * 2.1F) * Mth.sin(an + a * 0.01F);
+                    o.set((float) x, (float) (ground.height(at.x + x, at.z + z) - at.y) - 0.2F + up * tall * swell, (float) z);
+                    double near = Math.hypot(eye.x - at.x - x, eye.z - at.z - z);
+                    o.alpha = come * 0.55F * CoreCurve.smooth(v * 1.5F) * CoreCurve.smooth(((float) near - 2) / 5);
+                });
             }
             for (float[] p : PINES) {
                 float come = CoreCurve.smooth((a - p[4]) / 18F), gone = CoreCurve.smooth(f * 1.5F), an = p[0] * Mth.DEG_TO_RAD, breath = 0.10F * Mth.sin(a * 0.035F + p[0]);

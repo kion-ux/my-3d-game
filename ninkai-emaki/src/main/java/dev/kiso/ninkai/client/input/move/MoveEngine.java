@@ -50,23 +50,24 @@ public final class MoveEngine {
     private static final int CHARGE_FULL = 20;
 
     // ---- 入力
-    private static Vec3 wish = Vec3.ZERO;
-    private static float forward;
-    private static boolean jumpHeld, sneakHeld;
-    private static int jumpBuffer, dashBuffer;
+    static Vec3 wish = Vec3.ZERO;
+    static float forward;
+    static boolean jumpHeld, sneakHeld;
+    static int jumpBuffer;
+    private static int dashBuffer;
     private static boolean wantCharge;
 
     // ---- 状態
     private static MoveState state = MoveState.NONE;
     private static MoveState sent = MoveState.NONE;
     private static int stateTicks;
-    private static boolean running;
+    static boolean running;
     /** 忍の空中制御・慣性が続いているか */
-    private static boolean momentum;
+    static boolean momentum;
     private static boolean handled;
     private static Vec3 lastPos = Vec3.ZERO;
     private static boolean wasGrounded = true;
-    private static boolean onWater;
+    static boolean onWater;
     private static int coyote, airTicks, sinceJump;
     private static double apexY;
     private static int airJumps;
@@ -93,6 +94,8 @@ public final class MoveEngine {
     private static int root, hover, substitute;
     private static boolean glide;
     private static double speed;
+    /** 前のtickと今のtickに動いた量（傾き・視野・風の演出が読む） */
+    private static Vec3 motion = Vec3.ZERO, motionO = Vec3.ZERO;
 
     private MoveEngine() {}
 
@@ -102,6 +105,9 @@ public final class MoveEngine {
     public static int stateTicks() { return stateTicks; }
     /** 直前のtickに水平に動いた量（ブロック/tick） */
     public static double speed() { return speed; }
+    /** 直前のtickに動いた量（ブロック/tick、上下も含む） */
+    public static Vec3 motion() { return motion; }
+    public static Vec3 motionO() { return motionO; }
     /** 溜め跳躍の溜まり具合 0..1（溜めていなければ 0） */
     public static float jumpCharge() { return Mth.clamp((sneakTicks - CHARGE_MIN) / (float) (CHARGE_FULL - CHARGE_MIN), 0F, 1F); }
     /** 瞬身が使えるまで 1→0 */
@@ -140,6 +146,7 @@ public final class MoveEngine {
         if (p == null) return;
         switch (c.command()) {
             case LAUNCH -> {
+                WireEngine.drop(p);
                 endWall(0);
                 dashTick = rushTicks = 0;
                 momentum = true;
@@ -151,6 +158,7 @@ public final class MoveEngine {
                 }
             }
             case RUSH -> {
+                WireEngine.drop(p);
                 endWall(0);
                 dashTick = 0;
                 rushVel = c.v();
@@ -177,6 +185,7 @@ public final class MoveEngine {
             }
             case SUBSTITUTE_WINDOW -> substitute = c.ticks();
             case BLINKED -> {
+                WireEngine.drop(p);
                 endWall(0);
                 dashTick = rushTicks = dashBuffer = jumpBuffer = 0;
                 hover = c.ticks();
@@ -204,6 +213,8 @@ public final class MoveEngine {
         jumpBuffer = dashBuffer = dashTick = rushTicks = root = hover = substitute = vaultTicks = popOut = sneakTicks = 0;
         airJumps = climbs = wallBan = waterBan = dashCooldown = 0;
         wasGrounded = true;
+        motion = motionO = Vec3.ZERO;
+        WireEngine.reset();
     }
 
     // ------------------------------------------------------------ 入力
@@ -237,7 +248,7 @@ public final class MoveEngine {
         }
 
         // しゃがみのキーは壁では「張り付く」、瞬身中は無視。バニラのしゃがみ姿勢や縁の踏みとどまりを起こさない
-        if (onWall() || state == MoveState.DASH) in.shiftKeyDown = false;
+        if (onWall() || state == MoveState.DASH || state == MoveState.SWING) in.shiftKeyDown = false;
         if (in.jumping && ownsJump(p)) in.jumping = false;
     }
 
@@ -245,7 +256,7 @@ public final class MoveEngine {
     private static boolean ownsJump(LocalPlayer p) {
         if (inFluid(p) && popOut == 0) return false;
         if (p.onClimbable() && !onWall()) return false;
-        if (onWall() || state == MoveState.DASH || glide) return true;
+        if (onWall() || state == MoveState.DASH || state == MoveState.SWING || glide) return true;
         if (p.onGround()) return running || momentum || sneakTicks >= CHARGE_MIN || vaultTicks > 0;
         if (elytraReady(p)) return false;
         // 空中跳躍を使い切ったら、2度押しをバニラへ返す（クリエイティブの飛行を始められるように）
@@ -281,9 +292,12 @@ public final class MoveEngine {
     public static boolean travel(LocalPlayer p) {
         Vec3 moved = p.position().subtract(lastPos);
         speed = moved.lengthSqr() > 100 ? 0 : moved.horizontalDistance();
+        motionO = motion;
+        motion = moved.lengthSqr() > 100 ? Vec3.ZERO : moved;
         lastPos = p.position();
         timers();
         if (!eligible(p)) {
+            if (WireEngine.any()) WireEngine.drop(p);
             if (handled || state != MoveState.NONE) softReset(p);
             wasGrounded = p.onGround();
             apexY = p.getY();
@@ -366,6 +380,12 @@ public final class MoveEngine {
         if (dashBuffer > 0 && tryDash(p, ground)) return dashStep(p);
         if (dashTick > 0) return dashStep(p);
 
+        // ---- 鉤糸
+        if (WireEngine.any() && !Mobility.canAct(p)) WireEngine.drop(p);
+        if (WireEngine.step(p, v, ground)) return true;
+        if (!v.equals(p.getDeltaMovement())) v = p.getDeltaMovement(); // 糸を離した勢い
+        if (state == MoveState.SWING) setState(MoveState.NONE);
+
         boolean fluid = inFluid(p);
         if (fluid && popOut == 0) {
             if (jumpBuffer > 0 && canStandOnWater(p) && p.isInWater() && !p.isUnderWater() && !p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
@@ -441,6 +461,7 @@ public final class MoveEngine {
         }
         if (wall != null && dir.dot(normal(wall)) < 0) dir = normal(wall); // 壁に向かっては飛べないので、離れる側へ
         endWall(6);
+        WireEngine.drop(p);
         dashDir = dir;
         dashTick = DASH_TICKS;
         dashFromGround = ground;
@@ -816,7 +837,8 @@ public final class MoveEngine {
         if (vaultTicks > 0) {
             h = vaultDir.scale(vaultSpeed);
         } else if (momentum) {
-            if (wish == Vec3.ZERO) h = h.scale(0.965);
+            if (WireEngine.flying() && h.length() > 0.55) h = wish == Vec3.ZERO ? h.scale(0.995) : steer(h, wish, h.length() * 0.998, 0.02, 7, 0.97); // 糸の勢いは空では落ちない
+            else if (wish == Vec3.ZERO) h = h.scale(0.965);
             else h = steer(h, wish, Math.max(h.length() * 0.997, runSpeed(p) * 0.85), 0.024, 11, 0.95);
         } else {
             boolean toWater = waterAt(p, p.getBoundingBox().move(h.x, 0, h.z), Math.max(0.1, -v.y + 0.1)) && v.y <= 0;
@@ -826,10 +848,11 @@ public final class MoveEngine {
             }
         }
         if (state == MoveState.AIR_JUMP && stateTicks > 9 || state != MoveState.AIR_JUMP) {
-            setState(running && !onWater ? MoveState.NINJA_RUN : onWater && airTicks < 3 && v.y <= 0 ? MoveState.WATER_RUN : MoveState.NONE);
+            if (WireEngine.flying()) setState(MoveState.WIRE_AIR);
+            else setState(running && !onWater ? MoveState.NINJA_RUN : onWater && airTicks < 3 && v.y <= 0 ? MoveState.WATER_RUN : MoveState.NONE);
         }
         // 頂点でふわりと浮く時間を作る。跳んだ高さが読め、次の手を選ぶ余裕になる
-        if (jumpHeld && Math.abs(v.y) < 0.11 && momentum) g *= 0.55;
+        if ((jumpHeld || WireEngine.flying()) && Math.abs(v.y) < 0.11 && momentum) g *= 0.55;
         move(p, new Vec3(h.x, v.y, h.z), g);
         return true;
     }
@@ -904,7 +927,7 @@ public final class MoveEngine {
         return Mth.clamp(r < 1 ? r : Math.pow(r, 0.7), 0.05, 2.2);
     }
 
-    private static double gravity(LocalPlayer p) {
+    static double gravity(LocalPlayer p) {
         double g = p.getGravity();
         return p.getDeltaMovement().y <= 0 && p.hasEffect(MobEffects.SLOW_FALLING) ? Math.min(g, 0.01) : g;
     }
@@ -967,6 +990,8 @@ public final class MoveEngine {
 
     private static void land(LocalPlayer p, double height, double vy) {
         ShoulderCamera.landed((float) Mth.clamp(-vy * 0.9 + height * 0.02, 0, 1.4));
+        dev.kiso.ninkai.client.fx.wind.WindClient.landed(p, motion);
+        WireEngine.landed();
         if (onWater) {
             MoveFx.act(p, MoveAction.SPLASH, wish, (float) Mth.clamp(0.35 + height * 0.12, 0.35, 2));
             return;
@@ -983,7 +1008,21 @@ public final class MoveEngine {
         }
     }
 
-    private static void setState(MoveState s) {
+    /** 糸に取られて宙へ出た。着地の受け身・踏み外しの猶予を仕切り直す */
+    static void launched() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null) jumped(p);
+    }
+
+    /** 鉤が固い所に掛かった: 空中跳躍と空中瞬身が戻る */
+    static void airReset(boolean full) {
+        endWall(6);
+        if (!full) return;
+        airJumps = 0;
+        airDash = false;
+    }
+
+    static void setState(MoveState s) {
         if (state != s) {
             state = s;
             stateTicks = 0;
@@ -1012,6 +1051,7 @@ public final class MoveEngine {
     public static void afterTick(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         if (NinjaStatus.of(mc.player).ninjaMode) NinjaStatus.of(mc.player).move = state;
+        WireEngine.afterTick(mc.player);
         MoveFx.tick(mc.player);
     }
 

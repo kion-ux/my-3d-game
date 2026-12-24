@@ -46,6 +46,7 @@ public final class CameraClient {
             frameDt = CameraClock.advance(partial);
             CameraShake.advance(frameDt);
             CameraKick.advance(frameDt);
+            FlightCamera.advance(frameDt, mc.player, partial);
             CameraCinematic.advance(frameDt);
             if (mc.screen == null) LockOn.frame(mc.player, partial, frameDt);
         });
@@ -72,6 +73,7 @@ public final class CameraClient {
             ShoulderCamera.clear();
             CameraShake.clear();
             CameraKick.clear();
+            FlightCamera.clear();
             CameraCinematic.clear();
             LockOn.clear();
             ClientAim.reset();
@@ -113,9 +115,8 @@ public final class CameraClient {
     /** バニラのダッシュによる急な視野変化を、実際の速さに応じたなめらかな変化に置き換える */
     private static void speedFov(ComputeFovModifierEvent e) {
         if (!(e.getPlayer() instanceof LocalPlayer p) || !NinjaStatus.of(p).ninjaMode || p.isUsingItem() || p.isScoping() || p.getAbilities().flying || p.isFallFlying()) return;
-        double fast = Mth.clamp((MoveEngine.speed() - 0.22) / 0.42, 0, 1.8);
         float scale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
-        e.setNewFovModifier((float) (1 + fast * 0.16 * scale * MoveClientConfig.SPEED_FOV.get()));
+        e.setNewFovModifier((float) (1 + FlightCamera.wide() * scale * MoveClientConfig.SPEED_FOV.get()));
     }
 
     // ------------------------------------------------------------ CameraMixin から

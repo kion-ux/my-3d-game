@@ -112,6 +112,7 @@ public final class MobilityNet {
 
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("1");
+        dev.kiso.ninkai.mobility.wire.WireNet.register(r);
         r.playToServer(StatePayload.TYPE, StatePayload.CODEC, (p, c) -> MobilityServer.onState((ServerPlayer) c.player(), p));
         r.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, (p, c) -> MobilityServer.onAction((ServerPlayer) c.player(), p));
         r.playToServer(AimPayload.TYPE, AimPayload.CODEC, (p, c) -> MobilityServer.onAim((ServerPlayer) c.player(), p));

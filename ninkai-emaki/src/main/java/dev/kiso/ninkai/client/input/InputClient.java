@@ -22,6 +22,7 @@ public final class InputClient {
         container.registerConfig(ModConfig.Type.CLIENT, MoveClientConfig.SPEC, "ninkai/move-client.toml");
         modBus.addListener(NinjaKeys::register);
         MoveFx.register();
+        dev.kiso.ninkai.client.fx.wind.WindClient.init(modBus);
         modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(MoveFx::registerFallbacks));
         modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(() -> NinjaKeys.settle(Minecraft.getInstance().options)));
         // 他MODより先に読む。右クリックなどを横取りする判断は、だれかが消費する前にする必要がある

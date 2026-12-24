@@ -173,5 +173,139 @@
         "volume": 0.45
       }
     ]
+  },
+  "move.wire_shot": {
+    "subtitle": "subtitles.ninkai.move.wire_shot",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_shot_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/wire_shot_2",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/wire_shot_3",
+        "volume": 0.8
+      }
+    ]
+  },
+  "move.wire_bite": {
+    "subtitle": "subtitles.ninkai.move.wire_bite",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_bite_1",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:move/wire_bite_2",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:move/wire_bite_3",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "move.wire_taut": {
+    "subtitle": "subtitles.ninkai.move.wire_taut",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_taut_1",
+        "volume": 0.6
+      },
+      {
+        "name": "ninkai:move/wire_taut_2",
+        "volume": 0.6
+      },
+      {
+        "name": "ninkai:move/wire_taut_3",
+        "volume": 0.6
+      }
+    ]
+  },
+  "move.wire_leave": {
+    "subtitle": "subtitles.ninkai.move.wire_leave",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_leave_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/wire_leave_2",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/wire_leave_3",
+        "volume": 0.8
+      }
+    ]
+  },
+  "move.wire_snap": {
+    "subtitle": "subtitles.ninkai.move.wire_snap",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_snap_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/wire_snap_2",
+        "volume": 0.8
+      }
+    ]
+  },
+  "move.wire_peg": {
+    "subtitle": "subtitles.ninkai.move.wire_peg",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_peg_1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:move/wire_peg_2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "move.wire_sling": {
+    "subtitle": "subtitles.ninkai.move.wire_sling",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_sling_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:move/wire_sling_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "move.wire_land": {
+    "subtitle": "subtitles.ninkai.move.wire_land",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_land_1",
+        "volume": 0.9
+      },
+      {
+        "name": "ninkai:move/wire_land_2",
+        "volume": 0.9
+      }
+    ]
+  },
+  "move.wind_loop": {
+    "subtitle": "subtitles.ninkai.move.wind_loop",
+    "sounds": [
+      {
+        "name": "ninkai:move/wind_loop",
+        "volume": 0.8
+      }
+    ]
   }
 }

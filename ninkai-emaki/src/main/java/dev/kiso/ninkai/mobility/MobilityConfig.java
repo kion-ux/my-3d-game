@@ -20,6 +20,12 @@ public final class MobilityConfig {
     private static final ModConfigSpec.DoubleValue WALL_STAMINA;
     private static final ModConfigSpec.DoubleValue SAFE_FALL;
     private static final ModConfigSpec.DoubleValue FALL_MULTIPLIER;
+    private static final ModConfigSpec.BooleanValue WIRE;
+    private static final ModConfigSpec.DoubleValue WIRE_RANGE;
+    private static final ModConfigSpec.DoubleValue WIRE_SPEED;
+    private static final ModConfigSpec.DoubleValue WIRE_CHAKRA;
+    private static final ModConfigSpec.DoubleValue WIRE_PEG_CHAKRA;
+    private static final ModConfigSpec.IntValue WIRE_PEGS;
     private static final ModConfigSpec.IntValue SUBSTITUTE_WINDOW;
     private static final ModConfigSpec.IntValue SUBSTITUTE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue SUBSTITUTE_CHAKRA;
@@ -51,6 +57,13 @@ public final class MobilityConfig {
         b.pop().translation(T + "fall").push("fall");
         SAFE_FALL = b.comment("忍モード中に無傷で降りられる高さ").translation(T + "safeDistance").defineInRange("safeDistance", 10.0, 3.0, 256.0);
         FALL_MULTIPLIER = b.comment("それを超えた分の落下ダメージ倍率（受け身を取るとさらに半分）").translation(T + "multiplier").defineInRange("multiplier", 0.35, 0.0, 1.0);
+        b.pop().translation(T + "wire").push("wire");
+        WIRE = b.comment("鉤糸を許可").translation(T + "wireOn").define("enabled", true);
+        WIRE_RANGE = b.comment("鉤糸の届く距離（ブロック）").translation(T + "wireRange").defineInRange("range", 48.0, 8.0, 96.0);
+        WIRE_SPEED = b.comment("鉤糸で出せる最大の速さ（ブロック/tick。2.0=秒速40）").translation(T + "wireSpeed").defineInRange("maxSpeed", 2.0, 0.8, 4.0);
+        WIRE_CHAKRA = b.comment("糸を1本放つチャクラ消費").translation(T + "wireChakra").defineInRange("chakra", 1.0, 0.0, 50.0);
+        WIRE_PEG_CHAKRA = b.comment("空杭・糸引きのチャクラ消費").translation(T + "wirePegChakra").defineInRange("pegChakra", 6.0, 0.0, 100.0);
+        WIRE_PEGS = b.comment("地面か壁に触れるまでに打てる空杭の数").translation(T + "wirePegs").defineInRange("pegs", 3, 0, 20);
         b.pop().translation(T + "substitute").push("substitute");
         SUBSTITUTE_WINDOW = b.comment("被弾後、変わり身を受け付ける時間（tick）").translation(T + "window").defineInRange("window", 8, 1, 40);
         SUBSTITUTE_COOLDOWN = b.comment("変わり身の再使用まで（tick）").translation(T + "cooldown").defineInRange("cooldown", 240, 0, 12000);
@@ -81,6 +94,12 @@ public final class MobilityConfig {
     public static float wallStamina() { return get(WALL_STAMINA).floatValue(); }
     public static float safeFall() { return get(SAFE_FALL).floatValue(); }
     public static float fallMultiplier() { return get(FALL_MULTIPLIER).floatValue(); }
+    public static boolean wire() { return get(WIRE); }
+    public static double wireRange() { return get(WIRE_RANGE); }
+    public static double wireSpeed() { return get(WIRE_SPEED); }
+    public static float wireChakra() { return get(WIRE_CHAKRA).floatValue(); }
+    public static float wirePegChakra() { return get(WIRE_PEG_CHAKRA).floatValue(); }
+    public static int wirePegs() { return get(WIRE_PEGS); }
     public static int substituteWindow() { return get(SUBSTITUTE_WINDOW); }
     public static int substituteCooldown() { return get(SUBSTITUTE_COOLDOWN); }
     public static float substituteChakra() { return get(SUBSTITUTE_CHAKRA).floatValue(); }

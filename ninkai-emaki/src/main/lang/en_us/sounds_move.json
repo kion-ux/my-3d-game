@@ -9,5 +9,14 @@
   "subtitles.ninkai.move.splash": "Splash",
   "subtitles.ninkai.move.substitute": "Body replacement",
   "subtitles.ninkai.move.wall_step": "Runs along the wall",
-  "subtitles.ninkai.move.water_step": "Runs on water"
+  "subtitles.ninkai.move.water_step": "Runs on water",
+  "subtitles.ninkai.move.wire_shot": "Hook line flies",
+  "subtitles.ninkai.move.wire_bite": "Hook bites",
+  "subtitles.ninkai.move.wire_taut": "Line snaps taut",
+  "subtitles.ninkai.move.wire_leave": "Leaps off the line",
+  "subtitles.ninkai.move.wire_snap": "Line snaps",
+  "subtitles.ninkai.move.wire_peg": "Peg set in the air",
+  "subtitles.ninkai.move.wire_sling": "Slung from twin lines",
+  "subtitles.ninkai.move.wire_land": "Skids to a landing",
+  "subtitles.ninkai.move.wind_loop": "Wind rushes by"
 }

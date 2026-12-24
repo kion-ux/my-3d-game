@@ -19,11 +19,17 @@ public final class MobilityInit {
 
     private MobilityInit() {}
 
+    /** 鉤糸の作業データ（{@code mobility.wire} だけが使う） */
+    public static dev.kiso.ninkai.mobility.wire.WireHold wire(net.minecraft.world.entity.player.Player p) {
+        return p.getData(RUNTIME).wire;
+    }
+
     public static void init(IEventBus modBus, ModContainer container) {
         TYPES.register(modBus);
         // SERVER型にするのは、接続先の調整値がクライアントの先読み計算へ自動で配られるため
         container.registerConfig(ModConfig.Type.SERVER, MobilityConfig.SPEC, "ninkai/move-server.toml");
         modBus.addListener(MobilityNet::register);
         MobilityServer.register();
+        dev.kiso.ninkai.mobility.wire.WireServer.register();
     }
 }

@@ -143,7 +143,10 @@ public final class ShoulderCamera {
             else if (s == MoveState.WALL_RUN_RIGHT) target = -11;
         }
         roll += (target - roll) * CameraClock.approach(target == 0 ? 7 : 11, dt);
-        return (float) (roll * MoveClientConfig.ROLL.get());
+        double k = MoveClientConfig.ROLL.get();
+        boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        double max = (first ? FlightCamera.FIRST : FlightCamera.THIRD) * Math.max(1, k);
+        return (float) Mth.clamp((roll + FlightCamera.roll()) * k, -max, max);
     }
 
     static double stepOffset(float partial) {
@@ -188,17 +191,18 @@ public final class ShoulderCamera {
 
         Vec3 look = Vec3.directionFromRotation(pitch, yaw);
         Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
-        double height = MoveClientConfig.SHOULDER_HEIGHT.get();
+        double fly = FlightCamera.away(); // 飛ぶほど引いて、体を画面の真ん中へ
+        double height = MoveClientConfig.SHOULDER_HEIGHT.get() + fly * 0.35;
         Vec3 pivot = anchor.add(0, clearance(p, anchor, height + lift * 0.6), 0);
 
         double want = MoveClientConfig.SHOULDER_SIDE.get() * (MoveClientConfig.SHOULDER_LEFT.get() ? -1 : 1);
         updateSwap(p, pivot, right, want, dt);
-        double sideWant = swapped ? -want : want;
+        double sideWant = (swapped ? -want : want) * (1 - fly * 0.85);
         side += (sideWant - side) * CameraClock.approach(9, dt);
         Vec3 sidePoint = pivot.add(right.scale(side * sweep(p, pivot, right.scale(side))));
 
         double speed = Mth.clamp((MoveEngine.speed() - 0.2) / 0.4, 0, 1.5);
-        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0);
+        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0) + fly * 2.9;
         double free = wantDist * sweep(p, sidePoint, look.scale(-wantDist));
         // 壁が来たら即座に寄り、離れたらゆっくり戻る。逆にすると壁の中が見えてしまう
         distance = free < distance ? free : distance + (free - distance) * CameraClock.approach(5.5, dt);

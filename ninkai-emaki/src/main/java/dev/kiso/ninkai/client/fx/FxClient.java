@@ -72,6 +72,7 @@ public final class FxClient {
                 FxEngine.renderSolid(e.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(), cam.getPosition(), partial);
             } else if (st == RenderLevelStageEvent.Stage.AFTER_LEVEL && p.ready()) {
                 p.draws = 0;
+                dev.kiso.ninkai.client.fx.wind.WindLines.projection(e.getProjectionMatrix());
                 FxEngine.renderWorld(viewProj(e), cam.getPosition(), cam.rotation(), partial);
             }
         } catch (RuntimeException ex) {
@@ -90,6 +91,7 @@ public final class FxClient {
         if (!p.ready() || Minecraft.getInstance().level == null) return;
         try {
             FxEngine.renderHand(handViewProj, handVisible, partial);
+            dev.kiso.ninkai.client.fx.wind.WindLines.render(partial);
         } catch (RuntimeException ex) {
             p.fail("hand", ex);
             p.restore();

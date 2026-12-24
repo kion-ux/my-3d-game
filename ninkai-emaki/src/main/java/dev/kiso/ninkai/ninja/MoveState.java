@@ -21,5 +21,9 @@ public enum MoveState {
     /** 滑空 */
     GLIDE,
     /** チャクラを練っている */
-    CHAKRA_CHARGE
+    CHAKRA_CHARGE,
+    /** 鉤糸につかまって振られている・巻き取っている */
+    SWING,
+    /** 鉤糸を離し、勢いのまま宙を行く */
+    WIRE_AIR
 }

@@ -39,6 +39,7 @@ final class JutsuScrollScreen extends NkScreen {
 
     private float stamped = 9F;
     @Nullable private JutsuSheet sheet;
+    private final Mannequin doll = new Mannequin();
     private float sheetAge, turn;
     private float listScroll, listTarget;
 
@@ -250,7 +251,7 @@ final class JutsuScrollScreen extends NkScreen {
         String sign = JutsuSheet.signature(j, dw);
         if (sheet == null || !sheet.signature.equals(sign)) {
             boolean other = sheet == null || sheet.jutsu != j;
-            sheet = new JutsuSheet(ink, j, dw, sign, other ? 0F : sheet.scroll);
+            sheet = new JutsuSheet(ink, j, dw, sign, other ? 0F : sheet.scroll, doll);
             if (other) sheetAge = 0F;
         }
         sheetAge += dt;

@@ -216,3 +216,52 @@ def _(k):
     split = grains(s, 520 * np.exp(-T(s) / .09), 2495 + k, 420, 3800, (.001, .012)) * .9
     fall = grains(s, 110 * swell(s, .35, 1.2, 1.6), 2498 + k, 600, 3200, (.002, .016)) * .6
     return reverb(drive(x + split, 1.8) + fall, .6, .14, hi=4000)
+
+
+# ---- 剛の型と気拳（打撃の重なり: 布 → 風 → 打 → 罅 → 低い響き） ------------------------------------
+def cloth(s, seed, at=.0, tau=.05):
+    """袖や裾が張って鳴る「ばっ」"""
+    n = tvf(noise(s, seed, .3), 420, 2600 + 1800 * np.exp(-T(s) / tau)) * hit(s, .006, tau) * (1 + .6 * np.sin(2 * np.pi * 47 * T(s)))
+    return mix(s, (n, at, 1.0))
+
+
+@sound('taijutsu.fist_bump', ja='両拳を打ち合わせる', en='Fists bump', var=2, vol=.7)
+def _(k):
+    s = .4
+    return reverb(drive(thump(s, 360 - 20 * k, 170, .02, .035) * .5 + modes(s, [410 + 30 * k, 760, 1240], [.05, .03, .02], [.7, .5, .3], 2508 + k) + smack(s, 2510 + k, 500, 3400, .016) * 1.8 + cloth(s, 2513 + k, .0, .06) * .35, 1.4), .3, .1, hi=3600)
+
+
+@sound('taijutsu.cloth', ja='袖が鳴る', en='Sleeve snaps', var=4, vol=.55)
+def _(k):
+    s = .26
+    return cloth(s, 2520 + k, .01, .045 + .008 * k) + tvf(noise(s, 2526 + k, .8), 180, 700) * swell(s, .3, 1.2, 2) * .5
+
+
+@sound('taijutsu.chi_blow', ja='気を乗せた一撃', en='Chi-laden blow', var=4, dist=36)
+def _(k):
+    s = .95
+    x = thump(s, 260 - 12 * k, 96, .035, .08, 3) * .7 + smack(s, 2540 + 7 * k, 380, 4200, .024, 4) * 1.7 + modes(s, [318 + 14 * k, 540, 910], [.07, .05, .03], [.8, .6, .35], 2543 + k)
+    burst = tvf(noise(s, 2545 + k, .4), 260 + 900 * np.exp(-T(s) / .07), 700 + 5200 * np.exp(-T(s) / .09)) * hit(s, .002, .15) * 2.2
+    tear = grains(s, 420 * np.exp(-T(s) / .06), 2550 + k, 900, 5200, (.001, .007)) * .9
+    hum = modes(s, [172 + 6 * k, 259 + 9 * k, 388], [.26, .20, .12], [.5, .34, .2], 2555 + k) * (1 + .4 * np.sin(2 * np.pi * 17 * T(s)))
+    return reverb(drive(x + burst + tear + hum * .7, 1.8), .7, .18, hi=4600)
+
+
+@sound('taijutsu.chi_gather', ja='拳に気が満ちる', en='Chi gathers in the fists', var=2, vol=.7, dist=20)
+def _(k):
+    s = 1.1
+    x = T(s) / s
+    draw = tvf(noise(s, 2570 + k, .4), 300 + 900 * x, 900 + 3000 * x) * swell(s, .7, 1.6, 2.2) * wobble(s, 15, .5, 2571)
+    tone = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * x)) / SR) * a for f, a in ((174, .5), (261, .36), (349, .22))) * swell(s, .72, 1.8, 2.4)
+    return reverb(draw * .9 + tone * .5, .6, .18, hi=4200)
+
+
+@sound('taijutsu.ground_slam', ja='拳が地を割る', en='Fists split the ground', var=3, dist=52)
+def _(k):
+    s = 2.0
+    x = thump(s, 190 - 10 * k, 46, .06, .22, 3.2) * 1.25 + smack(s, 2590 + 7 * k, 240, 2600, .030, 4.5) + modes(s, [142, 236, 398, 655], [.22, .15, .09, .05], [1, .8, .5, .3], 2594 + k) * .9
+    split = grains(s, 620 * np.exp(-T(s) / .10), 2597 + k, 380, 4200, (.001, .012)) * .95
+    run = mix(s, (grains(1.0, 260 * swell(1.0, .2, 1, 2), 2601 + k, 700, 5200, (.0008, .006)), .10, .55))
+    air = tvf(noise(s, 2604 + k, .9), 90, 260 + 2400 * np.exp(-T(s) / .09)) * hit(s, .003, .22)
+    fall = mix(s, (grains(1.4, 90 * swell(1.4, .3, 1.1, 1.8), 2607 + k, 520, 3000, (.002, .016)), .35, .6))
+    return reverb(drive(x + split + air, 1.9) + run + fall, 1.0, .18, hi=4200)

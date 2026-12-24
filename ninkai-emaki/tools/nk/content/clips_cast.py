@@ -182,6 +182,11 @@ def low_holds(out):
                 for k in c.fp.get(s, {}).get('pos', []):
                     if full or k[0] == 0:
                         k[1], k[2] = round(k[1] + sg * dx, 3), round(k[2] + dy, 3)
+    # 輪の抜けはゆっくり。放つクリップは上に重なるので邪魔にならず、持続の終わりや中断でも姿勢が跳ばない
+    # （持続の締めは NkAnim で通信の分だけ遅れて届く。その間、棒立ちが挟まらない）
+    for name, c in out.items():
+        if name.endswith('_hold') and c.loop == 'loop':
+            c.fade = (c.fade[0], max(c.fade[1], 3 if '/tai_' in name else 5))
     return out
 
 

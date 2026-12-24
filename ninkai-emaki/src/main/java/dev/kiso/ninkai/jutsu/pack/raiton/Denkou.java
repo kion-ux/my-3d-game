@@ -89,8 +89,8 @@ public final class Denkou extends Jutsu {
         for (double[] q : new double[][] {{w + 1.1, 0.9}, {w + 0.6, 0.6}, {w + 0.8, -0.8}, {0.2, w + 0.5}, {0.2, -w - 0.5}, {-w - 0.4, 0}}) {
             Vec3 g = ctx.ground(t.position().add(d.scale(q[0])).add(side.scale(q[1])), 1.3, 3);
             Vec3 p = g == null ? t.position().add(d.scale(q[0])).add(side.scale(q[1])) : g;
-            // 抜けた先では、もう次の獲物を睨んでいる（一人称で的を見失わない）
-            Vec3 gaze = next == null ? d : next.position().subtract(p).multiply(1, 0, 1);
+            // 抜けた先では、もう次の獲物を睨んでいる。最後の1体は振り返って見据える（一人称で的を見失わない）
+            Vec3 gaze = (next == null ? t : next).position().subtract(p).multiply(1, 0, 1);
             if (step(ctx, p, gaze.lengthSqr() < 0.04 ? d : gaze)) {
                 to = p;
                 break;

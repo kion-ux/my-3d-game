@@ -160,8 +160,8 @@ public final class Mokujin extends Mob implements ExchangeBrain.Body {
 
     @Override
     public boolean swing(Beat b, int hitIn) {
-        // 腕が受ける人の左から来るなら、胴は上から見て右回り
-        int spin = b.at().side < 0 ? -1 : 1;
+        // 腕が受ける人の左（自分の右前）から正面を通るなら、胴は上から見て左回り
+        int spin = b.at().side < 0 ? 1 : -1;
         entityData.set(TURN, turn() + spin);
         send(b.power() >= 0.75F ? Move.HEAVY : Move.STRIKE, spin, hitIn);
         NkSounds.play(this, "hajiki.ki_kishimi", 0.5F, 1F);
@@ -175,7 +175,7 @@ public final class Mokujin extends Mob implements ExchangeBrain.Body {
             case DEFLECT_STRONG -> send(Move.STRONG_DEFLECT, q.side, 0);
             case RECOIL, RECOIL_STRONG -> {
                 // 弾かれた腕は、来た方へ跳ね返る
-                int spin = q.side < 0 ? 1 : -1;
+                int spin = q.side < 0 ? -1 : 1;
                 entityData.set(TURN, turn() + spin);
                 send(act == Clash.Act.RECOIL ? Move.BOUNCE : Move.STRONG_BOUNCE, spin, 0);
             }

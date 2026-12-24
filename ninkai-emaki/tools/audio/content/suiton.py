@@ -163,3 +163,57 @@ def _(k):
     t = T(s)
     crash = tvf(noise(s, 2320, .6), 230, 900 + 2600 * np.exp(-t / .22), slope=18, res=6) * env(s, (0, 0), (.05, 1), (.4, .5), (s, 0), curve=1.8) * 1.5
     return drive(slap(s, 2322, 1.3) + crash + bubbles(s, np.interp(t, [0, .3, s], [70, 60, 4]), 2323, 450, 2200, (.008, .03)) * .7, 1.6)
+
+
+# ---------------------------------------------------------------- 水鏡
+
+def suikin(s, f, d, a, at=0.0):
+    """水琴窟の一滴: 澄んだ響きが甕の中で揺れる"""
+    t = T(s) - at
+    on = (t >= 0) * np.exp(-np.maximum(t, 0) / d) * np.minimum(1, np.maximum(t, 0) / .003)
+    return sum(np.sin(2 * np.pi * f * r * np.maximum(t, 0)) * on ** p * g for r, p, g in ((1, 1, 1), (1.503, 1.3, .42), (2.76, 2, .30), (4.1, 3, .14))) * a
+
+
+@sound('suiton.mizukagami.rise', ja='水の鏡が立ち上がる', en='Water mirror rises', dist=36)
+def _(k):
+    s = 1.9
+    t = T(s)
+    c = 300 + 1700 * np.clip(t / .40, 0, 1) ** 1.3
+    up = tvf(noise(s, 2400, .5), c * .5, c * 1.7, slope=18, res=8) * env(s, (0, 0), (.04, .6), (.36, 1), (.50, .22), (s, 0), curve=1.5) * 1.4
+    still = suikin(s, 587, .55, .50, .40) + suikin(s, 880, .40, .24, .47)  # 面が静まる
+    return drive(up + slap(s, 2403, .8) * .8 + still + bubbles(s, np.interp(t, [0, .4, .6, s], [50, 70, 12, 2]), 2405, 500, 1900) * .5, 1.5)
+
+
+@sound('suiton.mizukagami.loop', ja='水鏡が静かに揺れる', en='Water mirror shimmers', loop=True, dist=20, vol=.7)
+def _(k):
+    s = 5.0
+    run = tvf(noise(s, 2410, .6), 320, 1000 + 160 * np.sin(2 * np.pi * T(s) / 2.5), slope=20, res=7) * wobble(s, 4, .5, 2411) * .8
+    drops = suikin(s, 784, .30, .16, .7) + suikin(s, 1047, .26, .12, 2.4) + suikin(s, 659, .30, .14, 3.5)
+    return loop(drive(run + drops + bubbles(s, 9, 2412, 600, 1700) * .5, 1.2), .6)
+
+
+@sound('suiton.mizukagami.shine', ja='水鏡が映し返す', en='Water mirror returns the blow', var=3, dist=40)
+def _(k):
+    s = 1.2
+    f = (740, 831, 660)[k % 3]
+    ring = suikin(s, f, .34, .85) + suikin(s, f * 1.335, .22, .34, .03)
+    return drive(ring + slap(s, 2420 + 5 * k, .7, 1.4) * 1.0 + bubbles(s, np.interp(T(s), [0, .1, s], [70, 60, 3]), 2424 + k, 700, 2600, (.006, .02)) * .6, 1.6)
+
+
+@sound('suiton.mizukagami.clone', ja='映った姿が歩み出る', en='Reflection steps out', dist=30)
+def _(k):
+    s = .75
+    t = T(s)
+    pull = tvf(noise(s, 2430, .5), 260 + 900 * t / s, 900 + 3600 * np.clip(t / .25, 0, 1) ** 2, slope=20, res=9) * env(s, (0, 0), (.22, 1), (.30, .3), (s, 0), curve=1.4) * 1.4
+    gulp = sine(glide(s, 520, 190, .12)) * env(s, (0, 0), (.02, .8), (.24, .4), (s, 0)) * .7
+    return drive(pull + gulp + bubbles(s, 60, 2433, 420, 1500) * .5, 1.6)
+
+
+@sound('suiton.mizukagami.fall', ja='水鏡が崩れ落ちる', en='Water mirror collapses', dist=36)
+def _(k):
+    s = 1.7
+    t = T(s)
+    sheet = tvf(noise(s, 2440, .5), 260, 800 + 3000 * np.exp(-t / .20), slope=18, res=6) * env(s, (0, 0), (.06, .8), (.22, 1), (.5, .3), (s, 0), curve=1.7) * 1.4
+    hitw = np.roll(slap(s, 2443, 1.2), n(.16))
+    hitw[:n(.16)] = 0
+    return drive(suikin(s, 494, .35, .35) + sheet + hitw * 1.1 + bubbles(s, np.interp(t, [0, .2, .6, s], [20, 110, 40, 4]), 2446, 500, 2400, (.006, .026)) * .7, 1.6)

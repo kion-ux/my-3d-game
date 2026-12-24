@@ -145,5 +145,59 @@
         "attenuation_distance": 38
       }
     ]
+  },
+  "suiton.mizukagami.rise": {
+    "subtitle": "subtitles.ninkai.suiton.mizukagami.rise",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/mizukagami/rise",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "suiton.mizukagami.loop": {
+    "subtitle": "subtitles.ninkai.suiton.mizukagami.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/mizukagami/loop",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "suiton.mizukagami.shine": {
+    "subtitle": "subtitles.ninkai.suiton.mizukagami.shine",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/mizukagami/shine_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:suiton/mizukagami/shine_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:suiton/mizukagami/shine_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "suiton.mizukagami.clone": {
+    "subtitle": "subtitles.ninkai.suiton.mizukagami.clone",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/mizukagami/clone",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "suiton.mizukagami.fall": {
+    "subtitle": "subtitles.ninkai.suiton.mizukagami.fall",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/mizukagami/fall",
+        "attenuation_distance": 36
+      }
+    ]
   }
 }

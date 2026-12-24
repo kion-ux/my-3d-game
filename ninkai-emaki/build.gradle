@@ -98,4 +98,5 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 jar {
     from('LICENSE') { rename { "LICENSE_ninkai-emaki" } }
+    from('docs/CREDITS.md') { rename { "CREDITS_ninkai-emaki.md" } }
 }

@@ -7,7 +7,15 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
-description='''印を結び、忍術を放て。'''
+logoFile="ninkai_logo.png"
+logoBlur=true
+credits="題字・見出しの書体: 佑字 朴 / Reggae One / 解星 特ミン（SIL Open Font License 1.1。全文は licenses/）"
+description='''
+印を結び、忍術を放て。
+十二支の印を組み、巻物を探し、忍の体で駆ける、和の忍術アドベンチャー。
+
+Weave hand signs. Unleash ninjutsu. Run like a shinobi.
+'''
 
 [[dependencies.${mod_id}]]
     modId="neoforge"

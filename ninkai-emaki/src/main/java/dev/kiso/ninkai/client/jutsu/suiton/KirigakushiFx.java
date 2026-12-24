@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 霧隠れ。
- * 題: 絵巻の「すやり霞」。指のように丸く伸びた霞の帯が何段にもたなびき、奥の景色が墨の濃淡へ溶ける。
+ * 題: 絵巻の「すやり霞」。指のように丸く伸びた霞の帯が何段にもたなびき、奥の景色が墨の濃淡へ溶ける。霧の果てには松林の影が立つ。
  * 流れ: 足元から霧が湧いて走る(16) → 帯が端から端へするすると伸びる(12〜30) → 高さごとに逆向きに流れ続ける(〜200) → 帯が細くちぎれ、地を這って引く(36)
  * 見せ場: 三人称=重なる霞の帯の間に淡く透ける術者。一人称=白い奥行きの中、敵だけが墨の影で浮かぶ
  */
@@ -37,8 +37,14 @@ final class KirigakushiFx {
         new Band(12.4F, 0.9F, 16.0F, 3.0F, 0.08F, 2, 0, 14), new Band(12.8F, 3.2F, 15.0F, 2.7F, -0.07F, 0, 85, 18), new Band(12.6F, 1.6F, 16.0F, 3.0F, 0.08F, 1, 175, 15), new Band(13.0F, 4.4F, 13.0F, 2.4F, -0.07F, 2, 265, 20), new Band(12.2F, 0.4F, 15.0F, 2.8F, 0.08F, 0, 275, 16)
     };
     private static final FxRamp KASUMI = FxRamp.stops(0F, 0x4E6472, 0.30F, 0x6E8A9A, 0.60F, 0xB4C7CE, 0.85F, 0xE8EFEC, 1F, 0xFBFCF7);
+    private static final FxRamp TSUTSUMI = FxRamp.stops(0F, 0x9FB2BA, 0.40F, 0xC3D0D3, 0.75F, 0xE6ECEA, 1F, 0xFBFCF9);
     /** 敵の影: 墨 */
     private static final FxRamp SUMI = FxRamp.stops(0F, 0x0A1018, 0.5F, 0x131E2A, 1F, 0x2C3E4E);
+
+    /** 霧の果ての松影 */
+    private static final FxRamp MATSU = FxRamp.stops(0F, 0x070D12, 0.45F, 0x1B2A33, 1F, 0x4E626C);
+    /** 松の立つ所: 角度・距離・丈・絵・現れる時 */
+    private static final float[][] PINES = {{12, 11.5F, 7.6F, 0, 16}, {24, 13.0F, 6.2F, 1, 22}, {78, 12.4F, 7.0F, 2, 19}, {131, 11.8F, 7.8F, 1, 17}, {143, 13.2F, 6.0F, 0, 24}, {202, 12.2F, 7.2F, 2, 18}, {214, 13.4F, 6.4F, 0, 25}, {271, 12.0F, 7.4F, 0, 20}, {322, 12.8F, 6.8F, 1, 21}, {334, 11.6F, 5.8F, 2, 26}};
 
     private KirigakushiFx() {}
 
@@ -50,6 +56,7 @@ final class KirigakushiFx {
 
     private static final class Mist extends BodyFx<JutsuZone> {
         private final FxStyle band = FxStyle.sprite("suyari").ramp(KASUMI).matte().glow(0).bloom(0).lit(0.85F).soft(0.5F).alpha(0.96F).edgeSoft(0.18F);
+        private final FxStyle pine = FxStyle.sprite("matsukage").ramp(MATSU).matte().glow(0).bloom(0).lit(0.8F).soft(0.6F).edgeSoft(0.12F);
         private FxGround ground;
 
         Mist(JutsuZone e) {
@@ -64,7 +71,10 @@ final class KirigakushiFx {
             LivingEntity who = e.owner();
             if (age == 0) {
                 // 足元から湧いて走る
-                c.emit("smoke_steam").ramp(KASUMI).matte().soft(1).at(at.add(0, 0.7, 0)).ring(0.8F, 0.6F).outward().speed(0.34F, 0.66F).drag(0.93F).lift(0.02F).life(34, 60).size(1.3F, 2.4F).sizeCurve(Curve.of(0, 0.3F, 0.3F, 1, 1, 1.6F)).alpha(0.75F, Curve.PUFF).erode(Curve.of(0, 0, 0.55F, 0.1F, 1, 1)).rotation(-50, 50).burst(34);
+                // 低い霧の堤が輪になって押し寄せ、その上へ柔らかな塊が巻き上がる
+                for (int k = 0; k < 2; k++) {
+                    c.emit(k == 0 ? "smoke_billow" : "smoke_steam").ramp(TSUTSUMI).matte().soft(1.2F).at(at.add(0, 0.5 + 0.5 * k, 0)).ring(0.9F, 0.4F).outward().speed(0.42F + 0.2F * k, 0.62F + 0.3F * k).drag(0.945F).lift(0.004F + 0.008F * k).life(26, 46).size(1.5F, 2.7F).sizeCurve(Curve.of(0, 0.25F, 0.25F, 0.9F, 1, 1.7F)).alpha(0.62F, Curve.PUFF).erode(Curve.of(0, 0, 0.45F, 0.12F, 1, 1)).rotation(-40, 40).after(k * 2).burst(22);
+                }
                 Mizu.drops(c, 0.035F).at(at.add(0, 0.6, 0)).ring(0.7F, 0.4F).upward(50).speed(0.08F, 0.22F).burst(16);
             }
             Entity cam = Minecraft.getInstance().getCameraEntity();
@@ -94,19 +104,35 @@ final class KirigakushiFx {
                 float grow = CoreCurve.out((a - b.delay) / 26F);
                 if (grow <= 0) continue;
                 // 引き際は外の帯から順に細くちぎれる
-                float gone = CoreCurve.smooth(f * 1.7F - 0.05F * i / 2F), span = b.len / b.r * grow, mid = b.yaw * Mth.DEG_TO_RAD + a * b.spin * Mth.DEG_TO_RAD * 0.9F, thin = b.h * (1 - 0.55F * gone);
+                float gone = CoreCurve.smooth(f * 1.7F - 0.05F * i / 2F), span = b.len / b.r, mid = b.yaw * Mth.DEG_TO_RAD + a * b.spin * Mth.DEG_TO_RAD * 0.9F, thin = b.h * (1 - 0.55F * gone);
                 for (int k = 0; k < 2; k++) {
                     int kk = k;
-                    float r = b.r + k * 0.45F, shade = k == 0 ? 1.06F : 0.62F;
+                    float r = b.r + k * 0.45F, shade = k == 0 ? 1.16F : 0.70F;
                     d.at(at).cloth(band.frame(b.frame).heat(shade).erode(gone), 26, 2, (u, v, o) -> {
                         float an = mid + (u - 0.5F) * span, rr = r + 0.35F * Mth.sin(an * 3 + a * 0.03F);
                         double x = Mth.cos(an) * rr, z = Mth.sin(an) * rr, y = ground.height(at.x + x, at.z + z) - at.y + b.y + (kk == 0 ? 0 : 0.22F) + 0.16F * Mth.sin(u * 5 + a * 0.045F + b.yaw) + (1 - v) * thin - 0.35F * gone;
                         o.set((float) x, (float) y, (float) z);
-                        // 目の前を横切る時は、ちぎれて道を空ける
+                        // 目の前に来るほど薄れ、横切る時はちぎれて道を空ける
                         double near = eye.distanceTo(at.add(x, y, z));
-                        o.erode = Mth.clamp(1.15F - (float) (near - 1.0) / 2.8F, 0, 1);
+                        o.erode = Mth.clamp(1.15F - (float) (near - 1.6) / 2.8F, 0, 1);
+                        o.alpha = CoreCurve.smooth(((float) near - 2.5F) / 6);
+                        // 片端から筆で引くように伸びる
+                        if (grow < 1) o.erode = Math.max(o.erode, Mth.clamp((u - grow * 1.25F + 0.12F) * 6, 0, 1));
                     });
                 }
+            }
+            for (float[] p : PINES) {
+                float come = CoreCurve.smooth((a - p[4]) / 18F), gone = CoreCurve.smooth(f * 1.5F), an = p[0] * Mth.DEG_TO_RAD, breath = 0.10F * Mth.sin(a * 0.035F + p[0]);
+                if (come <= 0) continue;
+                double x = Mth.cos(an) * p[1], z = Mth.sin(an) * p[1];
+                Vec3 foot = new Vec3(at.x + x, ground.height(at.x + x, at.z + z) - 0.1, at.z + z), to = eye.subtract(foot);
+                double len = Math.max(0.01, Math.hypot(to.x, to.z)), sx = -to.z / len, sz = to.x / len;
+                float w = p[2] * 0.42F, near = Mth.clamp(((float) len - 3) / 3, 0, 1);
+                if (near <= 0) continue;
+                d.at(foot).cloth(pine.frame((int) p[3]).erode(Mth.clamp(1 - come + 0.05F + breath + gone, 0, 1)).alpha(near), 6, 6, (u, v, o) -> {
+                    float sway = 0.10F * Mth.sin(a * 0.05F + p[0]) * (1 - v) * (1 - v);
+                    o.set((float) (sx * ((u - 0.5F) * 2 * w + sway)), (1 - v) * p[2], (float) (sz * ((u - 0.5F) * 2 * w + sway)));
+                });
             }
             figures(d, partial, f);
         }

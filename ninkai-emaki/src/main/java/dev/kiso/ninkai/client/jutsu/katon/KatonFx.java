@@ -12,5 +12,7 @@ public final class KatonFx {
         KaijinbakuFx.register();
         ShakunetsuIbukiFx.register();
         EnjaBakuFx.register();
+        EnryuHoukouFx.register();
+        SuzakuFx.register();
     }
 }

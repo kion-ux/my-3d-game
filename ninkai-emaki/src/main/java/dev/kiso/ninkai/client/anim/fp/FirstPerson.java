@@ -19,6 +19,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -32,6 +33,8 @@ public final class FirstPerson {
 
     private static final FpFrame FRAME = new FpFrame();
     private static boolean live;
+    /** 本人の腕を描いた側 */
+    private static final boolean[] SHOWN = new boolean[2];
 
     /** 残像: 少し前の両腕。印を速く結ぶほど尾を引く */
     private static final int TRAIL = 24;
@@ -63,15 +66,17 @@ public final class FirstPerson {
         LocalPlayer p = Minecraft.getInstance().player;
         HumanAnimator a = p == null ? null : HumanAnimator.peek(p);
         if (a == null || !a.arms() || p.isScoping()) {
-            live = false;
+            live = SHOWN[0] = SHOWN[1] = false;
             return;
         }
         if (e.getHand() == InteractionHand.MAIN_HAND || !live) frame(p, a, e.getPartialTick());
         live = true;
         int h = (e.getHand() == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT) ? 0 : 1;
+        SHOWN[h] = false;
         if (!e.getItemStack().isEmpty() && FRAME.busy[h] < BUSY) return;
         e.setCanceled(true);
         if (FRAME.hidden > 0.98F || p.isInvisible()) return;
+        SHOWN[h] = true;
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
         pose.scale(1F / 16F, 1F / 16F, 1F / 16F);
@@ -139,6 +144,13 @@ public final class FirstPerson {
             default -> v.add(tip(0, new Vector3f())).add(tip(1, new Vector3f())).mul(0.5F);
         }
         out.set(true, v.x / 16F, v.y / 16F, v.z / 16F).look(d.x, d.y, d.z);
+        return true;
+    }
+
+    /** 画面に見えている前腕（0=右 1=左）の骨の行列。骨の局所(px) → 視点座標(ブロック)。腕に重ねる鎧などに使う。その腕を描いていなければ false */
+    public static boolean arm(int h, Matrix4f out) {
+        if (!live || !SHOWN[h]) return false;
+        out.scaling(1F / 16F).translate(FRAME.pos[h]).rotate(FRAME.rot[h]).translate(0F, Rig.LOWER, 0F);
         return true;
     }
 

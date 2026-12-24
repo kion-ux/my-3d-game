@@ -312,7 +312,7 @@ final class ScrollFx {
         // 地に焼き付く紋と、走る輪
         o.decal(FxStyle.sprite("ink_blot").ramp(ItemBrush.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.75F).frameAt(0.9F), foot, big * 1.05F, c.rand(0, 360), 90 + rank * 12);
         FxStyle brand = ItemBrush.mon(s, fire).glow(0.08F).bloom(0.35F);
-        c.draw(46 + rank * 8, (d, t, age) -> d.decal(brand.heat(0.95F - 0.65F * CoreCurve.smooth(t * 1.3F)).erode(CoreCurve.smooth(t * 1.5F - 0.5F)), foot, big * 1.15F * CoreCurve.back(age / 5F), 180 - e.getYRot(), 1.2F));
+        c.draw(46 + rank * 8, (d, t, age) -> d.decal(brand.heat(0.82F - 0.54F * CoreCurve.smooth(t * 1.3F)).erode(CoreCurve.smooth(t * 1.5F - 0.5F)), foot, big * 1.15F * CoreCurve.back(age / 5F), 180 - e.getYRot(), 1.2F));
         FxStyle run = tile(s, fire).edge(0, 0.3F).soft(0.2F);
         var ground = o.ground(5);
         c.draw(13, (d, t, age) -> {
@@ -401,6 +401,7 @@ final class ScrollFx {
             }
             case RAITON -> {
                 FxStyle bolt = FxStyle.strip().ramp(fire).heat(1.2F).bloom(0.8F).soft(0), edge = FxStyle.strip().ramp(fire).heat(0.35F).glow(0).bloom(0).soft(0);
+                boolean near = FxAnchor.firstPerson(c.entity());
                 int k = 5 + Math.round(4 * grand), seed = c.random.nextInt(9999);
                 c.draw(12, (d, t, age) -> {
                     int beat = (int) (age / 2);
@@ -409,8 +410,10 @@ final class ScrollFx {
                         double a = i * Mth.TWO_PI / k + 0.3;
                         float r = 1.5F + 1.4F * grand;
                         Vec3 to = foot.add(Math.cos(a) * r, 0.06, Math.sin(a) * r);
-                        d.bolt(edge, mid, to, 0.07F * (1 - t), 0.35F, 0, seed + i * 31 + beat);
-                        d.bolt(bolt, mid, to, 0.026F * (1 - t), 0.35F, 1, seed + i * 31 + beat);
+                        // 一人称では目の前を塞がないよう、足元の外側から走らせる
+                        Vec3 from = near ? foot.add(Math.cos(a) * 1.0, 0.1, Math.sin(a) * 1.0) : mid;
+                        d.bolt(edge, from, to, 0.07F * (1 - t), 0.35F, 0, seed + i * 31 + beat);
+                        d.bolt(bolt, from, to, 0.026F * (1 - t), 0.35F, 1, seed + i * 31 + beat);
                     }
                 });
                 ItemBrush.sparks(c, fire).at(mid).outward().speed(0.12F, 0.36F).burst(n + 6);

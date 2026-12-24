@@ -10,7 +10,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record CombatInputPayload(byte action) implements CustomPacketPayload {
     public static final byte ATTACK = 0, ATTACK_SNEAK = 1, GUARD_ON = 2, GUARD_OFF = 3,
         /** 凍結・拘束中のもがき */
-        STRUGGLE = 4;
+        STRUGGLE = 4,
+        /** 攻撃の長押しが始まった / 終わった */
+        HOLD_ON = 5, HOLD_OFF = 6;
+    /** 下位4ビット=操作。攻撃では、その上の2ビットに移動入力（MeleeDir の番号）を入れる */
+    public static final int ACTION = 15, DIR_SHIFT = 4;
     public static final Type<CombatInputPayload> TYPE = new Type<>(NkId.of("combat/input"));
     public static final StreamCodec<ByteBuf, CombatInputPayload> STREAM_CODEC =
         StreamCodec.composite(ByteBufCodecs.BYTE, CombatInputPayload::action, CombatInputPayload::new);

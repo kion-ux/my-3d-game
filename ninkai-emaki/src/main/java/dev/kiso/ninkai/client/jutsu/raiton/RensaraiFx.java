@@ -22,8 +22,10 @@ import net.minecraft.world.phys.Vec3;
  * 見せ場: 敵から敵へ渡された鎖の弧と、張り詰めて全員が中心へ引かれる一瞬。一人称では右手の指先から鎖が伸びていく。
  */
 final class RensaraiFx {
-    /** 青白い放電: 濃紺 → 鋼青 → 白藍 → 白 */
-    private static final FxRamp SHIRAAI = FxRamp.stops(0F, 0x0A1230, 0.20F, 0x2A4A9E, 0.42F, 0x86B4F2, 0.62F, 0xCFE6FF, 0.82F, 0xF4FAFF, 1F, 0xFFFFFF);
+    /** 青白い放電: 藍墨 → 藍 → 瑠璃 → 白藍 → 白 */
+    private static final FxRamp SHIRAAI = FxRamp.stops(0F, 0x080A2C, 0.20F, 0x2430A0, 0.44F, 0x5A78F4, 0.64F, 0xB4C8FF, 0.84F, 0xEEF2FF, 1F, 0xFFFFFF);
+    /** 地面を照らす藍。草の緑を持ち上げないよう、緑の成分を抑えてある */
+    private static final int AKARI = 0x5C48FF;
     /** 鎖の鉄: 墨 → 黒鉄 → 鋼 → 雷に照らされた縁 */
     private static final FxRamp KUROGANE = FxRamp.stops(0F, 0x05060A, 0.30F, 0x141821, 0.55F, 0x2C3444, 0.78F, 0x5F718E, 0.92F, 0xBCD4F4, 1F, 0xFFFFFF);
 
@@ -88,9 +90,9 @@ final class RensaraiFx {
                 double u = i / (double) n, k = i == 0 || i == n ? 0 : 0.24 * w;
                 arc[i] = arch(a, b, sag, u, side).add(e1.scale(k * RaiBolt.swing(seed + i * 7 + beat * 131))).add(e2.scale(k * RaiBolt.swing(seed + i * 11 + beat * 131)));
             }
-            float bw = 0.17F * w * (age < 4 ? 1 : age < 8 ? 0.55F : 0.4F) * (fp ? 0.55F : 1);
+            float bw = 0.17F * w * (age < 4 ? 1 : age < 8 ? 0.45F : 0.22F) * (fp ? 0.55F : 1);
             float start = fp ? 0.010F : bw;
-            RaiBolt.line(d, bolt.erode(Math.max(er, age < 4 ? 0 : 0.2F)), arc, start, bw, 0, head);
+            RaiBolt.line(d, bolt.erode(Math.max(er, age < 4 ? 0 : 0.3F)), arc, start, bw, 0, head);
             if (age < 4) RaiBolt.line(d, core, arc, start * 0.3F, bw * 0.3F, 0, head);
             bolt.erode(er);
             if (age < 7) for (int i = 0; i < 5; i++) {
@@ -110,7 +112,7 @@ final class RensaraiFx {
                     double u = i / (double) m * show;
                     path.add(arch(a, b, sag, u, side), 1);
                 }
-                float lk = (0.40F * w + 0.05F) * (fp ? 0.45F : 1) * (1 - 0.15F * taut);
+                float lk = (0.56F * w + 0.06F) * (fp ? 0.45F : 1) * (1 - 0.15F * taut);
                 if (fp) {
                     // 目の前の輪ほど小さくして、手もとから奥まで鎖に見えるようにする
                     int[] cut = {0, 3, 7, m};
@@ -131,7 +133,7 @@ final class RensaraiFx {
                     RaiBolt.line(d, bolt, twine, 0.035F * w, 0.035F * w, 0, show);
                 }
             }
-            if (age < 8) d.light(arch(a, b, sag, 0.5 * head), 7, 0xA9C8FF, 1.0F * (1 - t));
+            if (age < 8) d.light(arch(a, b, sag, 0.5 * head), 7, AKARI, 1.0F * (1 - t));
         });
         c.after(2, () -> burst(c, to, w, wet, seed));
         // 輪が弾け飛ぶ
@@ -140,11 +142,16 @@ final class RensaraiFx {
             FxStyle ring = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.55F).ramp(KUROGANE).heat(0.95F).glow(0).bloom(0.2F).soft(0.1F);
             Vec3[] vel = new Vec3[9];
             for (int i = 0; i < 9; i++) vel[i] = new Vec3(RaiBolt.swing(seed + i * 3), 0.7 + RaiBolt.hash(seed + i * 5), RaiBolt.swing(seed + i * 7)).scale(0.13);
-            c.draw(16, (d, t, age) -> {
+            double floor = Math.min(from.getY(), to.getY()) + 0.05;
+            c.draw(34, (d, t, age) -> {
                 for (int i = 0; i < 9; i++) {
-                    Vec3 q = a.lerp(b, (i + 0.5) / 9).add(vel[i].scale(age)).add(0, -0.016 * age * age, 0);
-                    float l = 0.34F * w + 0.05F, h = l * 0.085F * 1.6F, x = l * 0.30F, y = l * 0.5F;
-                    d.at(q).rotX(age * (20 + 9 * i)).rotZ(age * (13 + 7 * i)).push().move(x, 0, 0).box(ring.erode(CoreCurve.smooth((t - 0.45F) / 0.55F)), h, h, y).move(-2 * x, 0, 0).box(ring, h, h, y).move(x, 0, y).box(ring, x, h, h).pop();
+                    Vec3 q = a.lerp(b, (i + 0.5) / 9).add(vel[i].scale(Math.min(age, 14))).add(0, -0.020 * age * age, 0);
+                    boolean down = q.y < floor;
+                    if (down) q = new Vec3(q.x, floor, q.z);
+                    float l = 0.46F * w + 0.06F, h = l * 0.085F * 1.6F, x = l * 0.30F, y = l * 0.5F;
+                    d.at(q).rotY(i * 67);
+                    if (down) d.rotZ(90); else d.rotX(age * (20 + 9 * i)).rotZ(age * (13 + 7 * i));
+                    d.push().move(x, 0, 0).box(ring.erode(CoreCurve.smooth((t - 0.65F) / 0.35F)), h, h, y).move(-2 * x, 0, 0).box(ring, h, h, y).move(x, 0, y).box(ring, x, h, h).pop();
                 }
             });
         });
@@ -168,11 +175,15 @@ final class RensaraiFx {
             if (age < 4) d.billboard(star, o, size * 1.1F * (1 - age / 4), 22);
             float r = size * (0.5F + 1.1F * CoreCurve.out(u));
             d.billboard(ring.a(0.82F, 0.13F * (1 - u)).alpha(1 - u), o, r, 0);
-            d.light(o, 6, 0xA9C8FF, 1.3F * (1 - u));
+            d.light(o, 6, AKARI, 1.3F * (1 - u));
         });
         c.ghost(t, FxContext.ghostStyle(SHIRAAI, 0.42F).heat(1.4F).fresnel(0.8F, 0.35F), 6);
         c.emit(FxStyle.spark()).ramp(SHIRAAI).glow(1).bloom(1).at(t.position().add(off)).sphere(0.3F).outward().speed(0.14F, 0.42F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 19).size(0.022F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14);
         c.emit("dust_kick").ramp(c.dustRamp(t.position())).matte().at(t.position().add(0, 0.08, 0)).ring(0.4F, 0.3F).outward().speed(0.06F, 0.13F).lift(0.02F).drag(0.85F).life(10, 16).size(0.2F, 0.36F).burst(5);
+        // 足もとに雷の焼けと、しばらく消えない藍の残り火
+        Vec3 foot = t.position();
+        c.decal(FxStyle.sprite("ink_blot").ramp(FxRamp.INK).glow(0).bloom(0).lit(0.7F).alpha(0.6F).frameAt(0.8F), foot, 0.95F * size, seed % 360, 120);
+        c.decal(FxStyle.tile("crack", "noise").uvA(0.8F, 0.8F).ramp(SHIRAAI).heat(0.85F).glow(0.8F).bloom(0.5F).erode(0.40F), foot, 1.05F * size, seed % 360, 26);
         if (wet) c.emit("water_droplet").ramp(FxRamp.WATER).glow(0.1F).at(t.position().add(off)).sphere(0.4F).outward().speed(0.12F, 0.30F).lift(0.08F).gravity(0.03F).drag(0.96F).life(12, 22).size(0.05F, 0.10F).burst(14);
     }
 
@@ -188,7 +199,7 @@ final class RensaraiFx {
                 Vec3 q = new Vec3(RaiBolt.swing(seed + i * 3), 0.25 + RaiBolt.hash(seed + i * 5), RaiBolt.swing(seed + i * 7)).normalize().scale(1.8 * CoreCurve.out(age / 2.5F));
                 RaiBolt.line(d, ray, RaiBolt.kink(o, o.add(q), 6, 0.2, seed + i * 9 + (int) (age / 2)), 0.12F * (1 - t), 0.01F, 0.9F * CoreCurve.smooth((t - 0.35F) / 0.65F), 1);
             }
-            d.light(o, 9, 0xA9C8FF, 1.8F * (1 - t));
+            d.light(o, 9, AKARI, 1.8F * (1 - t));
         });
         c.after(4, () -> {
             c.draw(6, (d, t, age) -> d.warpRing(o, 2.6F, 0.2F + 0.7F * t, 0.2F, 0.55F * (1 - t)));
@@ -219,7 +230,7 @@ final class RensaraiFx {
             }
             d.chain(link.erode(er), path, fp ? 0.22F : 0.36F);
             RaiBolt.line(d, bolt.erode(er), arc, fp ? 0.03F : 0.10F, 0.10F, 0, 1);
-            d.light(b, 6, 0xA9C8FF, 1.6F * (1 - t));
+            d.light(b, 6, AKARI, 1.6F * (1 - t));
         });
         c.after(3, () -> c.emit(FxStyle.spark()).ramp(SHIRAAI).glow(1).bloom(1).at(c.pos).sphere(0.1F).outward().speed(0.1F, 0.35F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 18).size(0.02F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14));
     }

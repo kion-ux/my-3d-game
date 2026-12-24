@@ -1,4 +1,6 @@
 """風遁だけの動き"""
+from ..anim import Clip
+from .clips_move import _s, _v
 from .clips_kamae import BASE, END, cast, finish, fp, off
 
 
@@ -30,7 +32,38 @@ def kamaitachi():
     return c
 
 
-ALL = [kamaitachi]
+def _kazenori(name, bank):
+    """風袋を担いで風に乗る。両手で袋の口を握って吊られ、体は斜め前へ流れ、足が後ろでなびく。bank=右への傾き"""
+    c = Clip('player/' + name, 32, 'loop', mask='full', fade=(5, 6), air=True)
+    k = -bank  # 模型の回転は左へ倒れるのが正
+    c.add(lambda t, v: v.update({
+        'hips': _v(-40 + 2.5 * _s(t, 32, 1, 0) + 4 * abs(k), -10 * k, 24 * k + 2.0 * _s(t, 32, 1, .2)), 'hips_pos': _v(0, -1.2 + .8 * _s(t, 32, 1, .1), 0),
+        'torso': _v(8, -5 * k, 5 * k), 'chest': _v(15 + 1.5 * _s(t, 32, 2, 0), -7 * k, 6 * k), 'head': _v(16 + 1.5 * _s(t, 32, 1, .6), 8 * k, -16 * k),
+        'arm_r': _v(-20 + 3 * _s(t, 32, 2, .1), -10, 138 + 3 * _s(t, 32, 1, .35) + 10 * k), 'arm_l': _v(-20 + 3 * _s(t, 32, 2, .3), 10, -138 + 3 * _s(t, 32, 1, .35) + 10 * k),
+        'forearm_r': _v(20 + 4 * _s(t, 32, 2, 0) + 12 * max(k, 0), 0, 0), 'forearm_l': _v(20 + 4 * _s(t, 32, 2, .2) + 12 * max(-k, 0), 0, 0),
+        'leg_r': _v(-6 + 7 * _s(t, 32, 2, .4) + 24 * max(k, 0), 0, 6), 'leg_l': _v(14 + 7 * _s(t, 32, 2, .6) + 24 * max(-k, 0), 0, -6),
+        'shin_r': _v(-30 + 8 * _s(t, 32, 2, .3) - 34 * max(k, 0), 0, 0), 'shin_l': _v(-62 + 8 * _s(t, 32, 2, .5) - 20 * max(-k, 0), 0, 0),
+        'ankle_r': _v(-32, 0, 0), 'ankle_l': _v(-36, 0, 0)}))
+    # 一人称では、袋の口を握った手が画面の下の両端にある
+    r, l = 1.6 * max(bank, 0), 1.6 * max(-bank, 0)
+    c.view('r', [(0, (10.2, -6.2 - r, -10.8), (13.6, -13.2, -3.6), 62), (16, (10.5, -5.7 - r, -10.6), (13.9, -12.8, -3.6), 68, 'inout_sine'), (32, (10.2, -6.2 - r, -10.8), (13.6, -13.2, -3.6), 62, 'inout_sine')])
+    c.view('l', [(0, (-10.2, -5.8 - l, -10.8), (-13.6, -12.9, -3.6), 62), (16, (-10.5, -6.3 - l, -10.6), (-13.9, -13.3, -3.6), 56, 'inout_sine'), (32, (-10.2, -5.8 - l, -10.8), (-13.6, -12.9, -3.6), 62, 'inout_sine')])
+    return c
+
+
+def kazenori():
+    return _kazenori('kazenori', 0)
+
+
+def kazenori_r():
+    return _kazenori('kazenori_r', 1)
+
+
+def kazenori_l():
+    return _kazenori('kazenori_l', -1)
+
+
+ALL = [kamaitachi, kazenori, kazenori_r, kazenori_l]
 
 
 def clips():

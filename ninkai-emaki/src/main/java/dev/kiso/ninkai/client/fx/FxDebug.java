@@ -203,6 +203,12 @@ public final class FxDebug {
             String.format(Locale.ROOT, "%.2f", FxEngine.collectNanos / 1e6), String.format(Locale.ROOT, "%.2f", FxEngine.drawNanos / 1e6), Minecraft.getInstance().getFps());
     }
 
+    /** 直前のフレームの負荷: 粒子, 部品, 破片, 四角形, 歪み, 灯り, 描画回数, 集める ms, 描く ms */
+    public static double[] load() {
+        return new double[] {FxEngine.PARTICLES.size(), FxEngine.NODES.size(), FxDebris.size(), FxEngine.WORLD.quads.lastQuads + FxEngine.HAND.quads.lastQuads,
+            FxEngine.WORLD.warps.size(), FxEngine.WORLD.lights.size(), FxPipeline.INSTANCE.draws, FxEngine.collectNanos / 1e6, FxEngine.drawNanos / 1e6};
+    }
+
     /** stress 粒子数 : 上限いっぱいの粒子とメッシュ */
     public static void stress(String[] a) {
         FxContext c = context(vec(new String[] {"~", "~1", "~8"}, 0));

@@ -196,7 +196,7 @@ def markdown(b, by, info, extra, fill):
     for s, ja, key, _ in SCHOOLS:
         if by[s]:
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
-            L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(' ' + KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
+            L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
     L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in found(registered())] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
     for title, ids in (('忍具', TOOLS), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
         L += [f'## {title}', '', '| 名前 | 使い方 | 作り方 |', '|---|---|---|']

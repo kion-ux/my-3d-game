@@ -233,12 +233,12 @@ final class IshitsubuteFx {
             float open = CoreCurve.out(age / 2.2F);
             d.at(c.pos).standOn(back).rotY(turn);
             for (int k = 0; k < rays; k++) {
-                float l = s * (1.25F + 1.0F * RockMesh.hash(seed + k)) * open;
+                float l = s * (1.6F + 1.3F * RockMesh.hash(seed + k)) * open;
                 d.push().rotY(k * 360F / rays + 14 * RockMesh.hash(seed + k + 40)).move(0, 0, s * 0.3F * open).petal(star.heat(1.15F - 0.5F * t), l, l * 0.17F, 26, -10, 0.2F, 0.3F, CoreCurve.smooth((t - 0.2F) / 0.8F)).pop();
             }
         });
-        c.emit("smoke_poof_b").ramp(dust).matte().soft(0.3F).at(c.pos).sphere(s * 0.3F).dir(back, 80).speed(0.04F, 0.16F).drag(0.84F).life(11, 22).size(s * 0.5F, s * 1.15F).rotation(-40, 40).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).burst(big ? 7 : 3);
-        c.emit("rock_pebble").ramp(chip).matte().at(c.pos).sphere(s * 0.25F).dir(back, 70).speed(0.12F, 0.34F).gravity(0.045F).drag(0.98F).bounce(0.45F).life(18, 34).size(0.03F, 0.075F).playSpeed().randomStart().burst(big ? 12 : 5);
+        c.emit("smoke_poof_b").ramp(dust).matte().soft(0.3F).at(c.pos).sphere(s * 0.3F).dir(back, 80).speed(0.04F, 0.16F).drag(0.84F).life(11, 22).size(s * 0.62F, s * 1.45F).rotation(-40, 40).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).burst(big ? 7 : 3);
+        c.emit("rock_pebble").ramp(chip).matte().at(c.pos).sphere(s * 0.25F).dir(back, 70).speed(0.12F, 0.34F).gravity(0.045F).drag(0.98F).bounce(0.45F).life(18, 34).size(0.03F, 0.075F).playSpeed().randomStart().burst(big ? 14 : 8);
         if (big) {
             FxGround g = c.ground(4);
             c.draw(8, (d, t, age) -> d.warpRing(c.pos, 2.2F, t, 0.22F, 0.6F * (1 - t)));

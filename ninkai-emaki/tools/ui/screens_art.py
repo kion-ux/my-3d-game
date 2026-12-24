@@ -351,7 +351,7 @@ def _():                                                # 栞の布札（色を�
 
 # ------------------------------------------------------------------ 背景
 
-@job('backdrop')
+@job('backdrop', 0)
 def _():                                                # 夜の山水。月明かりの峰と霧
     h, w = 576, 1024
     y, x = np.mgrid[0:h, 0:w].astype(float)
@@ -360,7 +360,7 @@ def _():                                                # 夜の山水。月明�
     c = top + (bot - top) * (ss(0, h * .9, y) * .9 + (n - .5) * .5)[..., None]
     d = np.hypot(x - 792, y - 118)
     over(c, np.exp(-d / 170) * .42, rgb(0x8C8FA6))
-    over(c, ss(47, 45, d) * (.62 + .22 * n2), rgb(0xE9DEC4))
+    over(c, ss(47, 45, d) * (.80 - .30 * ss(.42, .70, noise(h, w, 34, 23, 4))), rgb(0xE9DEC4))     # 月の海をうっすら
     cv = Canvas(h, w)
     for base, amp, cell, seed, col, a, fade in ((270, 90, 230, 7, 0x6C7086, .42, 90), (350, 100, 190, 17, 0x454A62, .72, 120), (430, 90, 170, 27, 0x25283A, .95, 200)):
         r = noise(2, w, cell, seed, 5)[0]

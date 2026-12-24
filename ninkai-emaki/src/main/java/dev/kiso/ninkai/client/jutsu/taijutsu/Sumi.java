@@ -71,7 +71,7 @@ final class Sumi {
             float k = CoreCurve.out(t), r = from + (to - from) * k;
             d.at(at.add(dir.scale(push * k))).face(dir).quad(ring.frameAt(0.30F + 0.45F * t).alpha(alpha).erode(t * t), r, r);
         });
-        c.draw(delay, life, (d, t, age) -> d.warpRing(at.add(dir.scale(push * t)), to * 1.35F, t * 0.9F, 0.2F, 0.75F * alpha * (1 - t)));
+        c.draw(delay, life, (d, t, age) -> d.warpRing(at.add(dir.scale(push * t)), to * 1.35F, t * 0.9F, 0.2F, 0.26F * alpha * (1 - t)));
     }
 
     /** 爪先と踵が蹴った土 */
@@ -94,7 +94,7 @@ final class Sumi {
                 double b = Math.sin(Math.PI * Mth.clamp(g, 0, 1)) * 0.9;
                 float w = width * (float) Math.pow(Math.max(0, 1 - u * (layer == 0 ? 0.94F : 1.05F)), 0.72);
                 Vec3 q = root.lerp(tip, g).add(bow.scale(b));
-                p.add(q.x, q.y, q.z, layer == 0 ? w + width * 0.24F : layer == 1 ? w * 0.92F : w * 0.95F, 1);
+                p.add(q.x, q.y, q.z, layer == 0 ? w + width * 0.40F : layer == 1 ? w * 0.92F : w * 0.95F, 1);
             }
             d.ribbon(layer == 0 ? ink : layer == 1 ? ivory : gum, p);
         }

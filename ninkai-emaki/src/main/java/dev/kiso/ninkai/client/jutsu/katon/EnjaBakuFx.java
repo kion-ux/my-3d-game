@@ -27,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 火遁・炎蛇縛の見た目。
  * 題: とぐろを巻く火の大蛇。絵巻の「清姫」が鐘を巻いて焼く場面のように、獲物を柱に見立てて巻き上がる。
- * 流れ: 掌の先の土が割れて頭が飛び出す(2) → 大きく蛇行して這い寄る → 跳びかかって下から二巻き半(14) → 鎌首をもたげて顔を覗き込み、三度締める → 白く焼けて縮み(8)、とぐろのまま弾け飛んで鱗が舞う → とぐろと蛇行の形の焦げ跡。
- * 見せ場: 巻き上げた胴の上で、鎌首が獲物と鼻先で睨み合う1枚。
+ * 流れ: 掌の先の土が割れて頭が飛び出す(2) → 大きく蛇行して這い寄る → 跳びかかって下から二巻き半(14) → 背後から鎌首をもたげ、頭越しに大口で威嚇しながら三度締める → 白く焼けて縮み(8)、とぐろのまま弾け飛んで鱗が舞う → とぐろと蛇行の形の焦げ跡。
+ * 見せ場: 縛られた獲物の頭上に、眼の紋の頭巾を広げた大蛇がのしかかる1枚。
  */
 final class EnjaBakuFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -36,7 +36,8 @@ final class EnjaBakuFx {
     private static final FxRamp SKIN = FxRamp.stops(0F, 0x1C0306, 0.18F, 0x64100C, 0.38F, 0xC42C0C, 0.58F, 0xF8701A, 0.78F, 0xFFBE4A, 1F, 0xFFF8DC);
     private static final FxRamp FLAME = FxRamp.stops(0F, 0x2A0508, 0.20F, 0x8A150E, 0.42F, 0xE2400F, 0.64F, 0xFF8A22, 0.84F, 0xFFCF60, 1F, 0xFFFAE0);
     private static final FxStyle CHAR = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.72F);
-    private static final float LENGTH = 10.5F, GIRTH = 0.29F;
+    private static final FxStyle EMBER = FxStyle.glow().ramp(FLAME).heat(0.62F).glow(0.2F).bloom(0.3F).alpha(0.8F);
+    private static final float LENGTH = 12F, GIRTH = 0.34F;
     /** 締める時刻と終わり。サーバーの EnjaBaku と同じ値 */
     private static final int[] SQUEEZE = {20, 32, 44};
     private static final int HOLD = 60, WIND = 14;
@@ -58,11 +59,10 @@ final class EnjaBakuFx {
     }
 
     /** 背は暗く腹は明るい。巻いた胴が重なっても、一巻きずつ境目が読める */
-    private static FxSerpent snake(FxModel head) {
+    private static FxSerpent snake(FxModel head, FxStyle back, FxStyle belly) {
         FxStyle flames = Homura.fire(FLAME, 1.4F, 0.7F, 0.07F).calm(0.3F).heat(1.05F).glow(0.3F).bloom(0.6F);
         return new FxSerpent(LENGTH, GIRTH).girth(FxSerpent.SNAKE)
-            .back(FxSerpent.skin("jutsu/enja_se", SKIN).flow("flame", 0.40F).uvB(1.3F, 0.55F).scrollB(0.006F, 0.045F).heat(0.80F).bloom(0.4F))
-            .belly(FxSerpent.skin("jutsu/enja_hara", SKIN).flow("flame", 0.30F).uvB(0.8F, 0.6F).scrollB(0, 0.04F).heat(1.45F).bloom(0.6F))
+            .back(back).belly(belly)
             .fin(new FxSerpent.Fin(flames).height(GIRTH * 0.95F).range(0.14F, 0.97F).rake(1.3F).flutter(0.35F, 2.2F, 0.45F).heat(0.95F, 0.45F).fray(1F))
             .head(head, 1.25F, FxBeasts.burning(head.skin(SKIN)).heat(0.92F)).slither(0, 4);
     }
@@ -70,7 +70,9 @@ final class EnjaBakuFx {
     /** 蛇の体と、頭が通った道 */
     private static final class Trail {
         final FxModel head = new FxModel("jutsu/enja").play("slither");
-        final FxSerpent body = snake(head);
+        final FxStyle back = FxSerpent.skin("jutsu/enja_se", SKIN).flow("flame", 0.40F).uvB(1.3F, 0.55F).scrollB(0.006F, 0.045F).heat(0.80F).bloom(0.4F);
+        final FxStyle belly = FxSerpent.skin("jutsu/enja_hara", SKIN).flow("flame", 0.30F).uvB(0.8F, 0.6F).scrollB(0, 0.04F).heat(1.45F).bloom(0.6F);
+        final FxSerpent body = snake(head, back, belly);
         final List<Vec3> road = new ArrayList<>();
 
         /** 道の i 番目の区間の途中 k。左右のうねりは道に焼き付いていて動かない */
@@ -134,8 +136,11 @@ final class EnjaBakuFx {
             Vec3 h = trail.at(n - 2, 0.5F), v = e.velocity();
             FxGround g = FxGround.around(e.level(), h, 2);
             Vec3 floor = new Vec3(h.x, g.height(h.x, h.z) + 0.04, h.z);
-            c.decal(CHAR, floor, 0.46F, c.rand(0, 360), 260);
-            c.decal(FxStyle.glow().ramp(FLAME).heat(0.8F).glow(0.25F).bloom(0.3F), floor, 0.30F, c.rand(0, 360), 34);
+            for (int k = 0; k < 2; k++) {
+                Vec3 q = trail.at(n - 3 + k, 0.5F * k + 0.25F), m = new Vec3(q.x, g.height(q.x, q.z) + 0.04, q.z);
+                c.decal(CHAR, m, 0.44F, c.rand(0, 360), 260);
+                c.decal(EMBER, m, 0.42F, c.rand(0, 360), 34);
+            }
             Vec3 side = new Vec3(-v.z, 0, v.x).normalize();
             if (age % 2 == 0) {
                 int k = age % 4 == 0 ? 1 : -1;
@@ -191,11 +196,11 @@ final class EnjaBakuFx {
             a0 = (float) Mth.atan2(h.z, h.x);
             ground = (float) h.y;
             spin = (e.seed() & 1) == 0 ? 1 : -1;
-            // 鎌首は、術者から見て斜め手前で止まる（横顔が見える）
+            // 巻き終わりは獲物の背後。そこから鎌首が立つので、術者には頭巾の眼の紋が正面に見える
             Vec3 o = e.owner() == null ? h : e.owner().position().subtract(b);
-            float want = (float) Mth.atan2(o.z, o.x) + spin * 0.30F, turn = spin * (want - a0);
+            float want = (float) Mth.atan2(o.z, o.x) + Mth.PI - spin * 0.75F, turn = spin * (want - a0);
             while (turn < 0) turn += Mth.TWO_PI;
-            while (turn < 2.05F * Mth.TWO_PI) turn += Mth.TWO_PI;
+            while (turn < 1.7F * Mth.TWO_PI) turn += Mth.TWO_PI;
             sweep = turn;
             trail.head.play("bite", 1.2F);
         }
@@ -214,7 +219,7 @@ final class EnjaBakuFx {
         private void wind(Vec3 b, float now) {
             Entity h = e.host();
             float w = h == null ? 0.6F : h.getBbWidth(), tall = h == null ? 1.8F : h.getBbHeight(), k = tight(now);
-            float R = (w * 0.5F + GIRTH * 0.95F + 0.05F) * k, top = Math.max(0.9F, tall * 0.76F), lead = Mth.PI * 0.6F;
+            float R = (w * 0.5F + GIRTH * 0.95F + 0.05F) * k, top = Math.max(0.8F, tall * 0.68F), lead = Mth.PI * 0.6F;
             float breathe = 0.03F * Mth.sin(now * 0.35F);
             int body = STEPS * 5 / 6;
             for (int i = 0; i <= body; i++) {
@@ -222,12 +227,11 @@ final class EnjaBakuFx {
                 float an = a0 + spin * a;
                 way[i] = b.add(Mth.cos(an) * r, Mth.lerp(in, ground, 0.26F) + (top - 0.26F) * up, Mth.sin(an) * r);
             }
-            // 鎌首: いったん外へ反って、獲物の顔を覗き込む
-            float an = a0 + spin * sweep, sway = 0.10F * Mth.sin(now * 0.21F);
-            Vec3 E = way[body], t = E.subtract(way[body - 1]).normalize(), out = new Vec3(Mth.cos(an + spin * (0.55F + sway)), 0, Mth.sin(an + spin * (0.55F + sway)));
-            float back = 1 - CoreCurve.smooth((now - (HOLD - 9)) / 7F) * 0.35F;
-            Vec3 face = b.add(0, tall * 0.86, 0), H = b.add(out.scale(w * 0.5F + 0.98F * back)).add(0, top + 0.62F + 0.05F * Mth.sin(now * 0.3F), 0), look = face.subtract(H).normalize();
-            Vec3 P1 = E.add(t.scale(0.7)).add(out.scale(0.35)).add(0, 0.15, 0), P2 = H.subtract(look.scale(0.75)).add(0, 0.25, 0);
+            // 鎌首: 獲物の背後でいったん外へ反り、頭越しに術者の側へ身を乗り出す
+            float an = a0 + spin * sweep, lean = an + spin * (0.45F + 0.09F * Mth.sin(now * 0.21F)), strike = CoreCurve.smooth((now - (HOLD - 9)) / 7F);
+            Vec3 E = way[body], t = E.subtract(way[body - 1]).normalize(), out = new Vec3(Mth.cos(lean), 0, Mth.sin(lean));
+            Vec3 H = b.add(out.scale(w * 0.5F + 0.42F - 0.20F * strike)).add(0, tall + 0.42F + 0.05F * Mth.sin(now * 0.3F) - 0.22F * strike, 0), rise = UP.subtract(out.scale(0.95)).normalize();
+            Vec3 P1 = E.add(t.scale(0.55)).add(out.scale(0.45)), P2 = H.subtract(rise.scale(1.05));
             for (int i = body + 1; i <= STEPS; i++) {
                 double q = (i - body) / (double) (STEPS - body), u = 1 - q;
                 way[i] = E.scale(u * u * u).add(P1.scale(3 * u * u * q)).add(P2.scale(3 * u * q * q)).add(H.scale(q * q * q));
@@ -242,8 +246,7 @@ final class EnjaBakuFx {
                 if (endAge < 0) endAge = age;
                 return;
             }
-            if (age == 10) trail.head.play("hiss");
-            if (age == HOLD - 9) trail.head.play("bite", 0.8F);
+            if (age == 9) trail.head.play("ikaku");
             Vec3 b = e.at(1);
             float len = trail.body.shown();
             if (len > 1) {
@@ -274,12 +277,16 @@ final class EnjaBakuFx {
             float x = CoreCurve.clamp(now / WIND), go = STEPS * (1 - (float) Math.pow(1 - x, 1.7));
             trail.lay(trail.road.size() - 1);
             float t = 100;
-            for (int i = 1; i <= go; i++) trail.body.follow(way[i], t += 0.5F);
+            for (int i = 1; i <= go; i++) trail.body.follow(way[i], t += i > STEPS * 5 / 6 ? 3F : 0.5F);
             int i = Math.min(STEPS - 1, (int) go);
             trail.body.follow(way[i].lerp(way[i + 1], go - i), t + 0.5F);
             float gone = endAge < 0 ? 0 : CoreCurve.clamp((now - endAge + 1) / 9F);
+            float hot = CoreCurve.in((now - (HOLD - 9)) / 9F), press = 0;
+            for (int s : SQUEEZE) press = Math.max(press, pulse(now - s + 1));
+            // 締めるたびに腹と鱗のすき間が内側から光る
+            trail.back.heat(0.80F + 0.40F * press + 0.9F * hot).bloom(0.4F + 0.5F * hot);
+            trail.belly.heat(1.45F + 1.2F * press + 1.2F * hot).bloom(0.6F + 0.5F * press);
             trail.body.dying(gone).draw(d);
-            float hot = CoreCurve.in((now - (HOLD - 9)) / 9F);
             d.light(b.add(0, 1, 0), 7 + 3 * hot, 0xFF7A2A, (2.0F + 0.3F * Mth.sin(now * 1.1F) + 2.2F * hot) * (1 - gone));
             if (gone < 0.5F) d.warpHeat(b.add(0, 2.4, 0), 1.2F, 0.22F);
         }
@@ -299,7 +306,7 @@ final class EnjaBakuFx {
             d.light(hole.add(0, 0.5, 0), 6, 0xFF8030, 2.2F * (1 - t));
         });
         c.debris(hole.add(0, 0.1, 0), UP.add(f.scale(0.4)), 45, 0.26F, 12, 0.13F);
-        c.emit("smoke_poof").ramp(c.dustRamp(g)).matte().soft(0.4F).at(hole).ring(0.4F, 0.1F).upward(60).speed(0.05F, 0.14F).drag(0.88F).life(16, 28).size(0.3F, 0.7F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.5F, 0.2F, 1, 1)).burst(6);
+        c.emit("smoke_poof").ramp(c.dustRamp(g)).matte().soft(0.4F).at(hole).ring(0.4F, 0.1F).upward(60).speed(0.05F, 0.14F).drag(0.88F).life(16, 30).size(0.5F, 1.1F).alpha(Curve.of(0, 0.55F, 1, 0.45F)).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.4F)).erode(Curve.of(0, 0.10F, 0.4F, 0.35F, 1, 1)).burst(3);
         c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(hole).upward(36).speed(0.18F, 0.45F).drag(0.92F).gravity(0.018F).life(10, 22).size(0.02F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(16);
     }
 
@@ -309,30 +316,30 @@ final class EnjaBakuFx {
         float w = c.param(0, 0.6F), tall = c.param(1, 1.9F), R = w * 0.5F + 0.25F, z = c.rand(0, 360);
         Vec3 o = c.pos, mid = o.add(0, tall * 0.5, 0);
         FxGround ground = c.ground(5);
-        FxStyle shed = FxStyle.tile("scales", "flame").uvA(16, 1.4F).scrollA(0.02F, 0).uvB(7, 1.1F).scrollB(0.03F, 0.03F).warp(0.12F).calm(0.35F).ramp(SKIN).glow(0.12F).bloom(0.5F).edge(0.03F, 0.10F).edgeSoft(0.10F);
-        FxStyle fire = Homura.fire(FLAME, 9, 0.8F, 0.08F).edge(0.03F, 0.22F), tongue = Homura.fire(FLAME, 1.2F, 0.5F, 0.06F).calm(0.62F).edge(0.05F, 0), plate = FxStyle.tile("scales").uvA(1, 1).calm(0.5F).ramp(SKIN).glow(0.15F).bloom(0.4F).edgeSoft(0.06F);
-        FxStyle flash = FxStyle.flare().ramp(Homura.SPARKS).heat(1).bloom(0.9F).soft(0), dust = FxStyle.tile("smoke", "noise").uvA(6, 0.8F).uvB(9, 1).warp(0.3F).ramp(c.dustRamp(o)).matte().edgeSoft(0.3F);
+        FxStyle shed = FxStyle.tile("scales", "flame").uvA(1.6F, 18).scrollA(0, 0.02F).uvB(1.1F, 7).scrollB(0.02F, 0.03F).warp(0.12F).calm(0.12F).ramp(SKIN).glow(0.08F).bloom(0.45F).edge(0.20F, 0.04F).edgeSoft(0.08F);
+        FxStyle fire = Homura.fire(FLAME, 1.2F, 8, 0.10F).calm(0.35F).edge(0.32F, 0.04F), tongue = Homura.fire(FLAME, 1.2F, 0.5F, 0.06F).calm(0.62F).edge(0.05F, 0), plate = FxStyle.tile("scales").uvA(1, 1).calm(0.5F).ramp(SKIN).glow(0.15F).bloom(0.4F).edgeSoft(0.06F);
+        FxStyle flash = FxStyle.flare().ramp(Homura.SPARKS).heat(1).bloom(0.9F).soft(0), dust = FxStyle.tile("smoke", "noise").uvA(6, 0.8F).uvB(9, 1).warp(0.3F).ramp(c.dustRamp(o)).matte().heat(0.7F).alpha(0.75F).edgeSoft(0.4F);
         c.draw(20, (d, t, age) -> {
             float out = CoreCurve.out(age / 9F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F);
             // 抜け殻のように、巻いた形のまま大きくほどけていく
             for (int k = 0; k < 2; k++) {
                 int lay = k;
                 d.at(o).rotY(z + age * (k == 0 ? 7 : -5));
-                d.cloth((k == 0 ? shed : fire).heat((k == 0 ? 1.45F : 1.25F) - 0.65F * t), 6, 64, (u, v, n) -> {
-                    float a = v * 2.6F * Mth.TWO_PI * (lay == 0 ? 1 : -1), r = R + (lay == 0 ? 2.5F : 1.7F) * out * (0.55F + 0.45F * Mth.sin(v * 9 + 1)) + 0.25F * (float) Math.pow(2 * u - 1, 2);
+                d.cloth((k == 0 ? shed : fire).heat((k == 0 ? 1.10F : 1.20F) - 0.55F * t), 6, 64, (u, v, n) -> {
+                    float a = v * 2.6F * Mth.TWO_PI * (lay == 0 ? 1 : -1), r = R + (lay == 0 ? 2.3F : 1.6F) * out * (0.40F + 0.70F * Mth.sin(Mth.PI * v)) * (1 + 0.10F * Mth.sin(a * 2.3F + age * 0.5F) + 0.06F * Mth.sin(a * 5.1F - age * 0.8F)) + 0.25F * (float) Math.pow(2 * u - 1, 2);
                     float h = (0.62F + 0.35F * out) * Mth.sin(Mth.PI * Math.min(1, 0.12F + v) ) ;
-                    n.set(Mth.cos(a) * r, 0.15F + v * tall * (1 + 0.55F * out) + (u - 0.5F) * h, Mth.sin(a) * r);
-                    n.erode = Mth.clamp(gone * 1.15F + 0.25F * Math.abs(2 * v - 1) * gone, 0, 1);
+                    n.set(Mth.cos(a) * r, 0.15F + v * tall * (1 + 0.55F * out) + 0.14F * out * Mth.sin(a * 3.1F + age * 0.6F) + (u - 0.5F) * h, Mth.sin(a) * r);
+                    n.erode = Mth.clamp(0.16F * out + gone * 1.1F + 0.30F * Math.abs(2 * v - 1) * out, 0, 1);
                     n.heat = 1.1F - 0.45F * Math.abs(2 * u - 1);
                 });
             }
             // 蛇の舌のように外へ反る炎
-            for (int i = 0; i < 11; i++) {
-                float q = Mth.frac(i * 0.618F), l = (0.9F + 1.1F * q) * CoreCurve.back(age / 3.5F);
+            for (int i = 0; i < 13; i++) {
+                float q = Mth.frac(i * 0.618F), l = (1.0F + 1.5F * q) * CoreCurve.back(age / 3.5F);
                 d.at(o).rotY(z + i * 360F / 11 + 10 * q).move(0, 0.1F + tall * 0.55F * q, R * 0.8F + 0.9F * out).petal(tongue.heat(1.3F - 0.6F * t), l, l * 0.26F, 30 + 34 * q, -40 - 50 * t, 0.3F, 0.4F, gone);
             }
             if (age < 3) d.billboard(flash.alpha(1 - age / 3F), mid, 1.7F + age * 0.3F, z);
-            if (age < 12) d.groundRing(dust.erode(CoreCurve.smooth(age / 12F)), o, R + 2.6F * out * 0.8F, R + 0.7F + 2.9F * out, 0.45F, ground);
+            if (age < 12) d.groundRing(dust.erode(0.28F + 0.72F * CoreCurve.smooth(age / 12F)), o, R + 2.6F * out * 0.8F, R + 0.7F + 2.9F * out, 0.45F, ground);
             d.light(mid, 11, 0xFF8234, 3.6F * (1 - t) * (1 - t));
         });
         // 剥がれて飛ぶ鱗

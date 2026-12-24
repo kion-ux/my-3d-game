@@ -1,5 +1,8 @@
 package dev.kiso.ninkai.client.gui;
 
+import dev.kiso.ninkai.client.gui.kit.Kit;
+import dev.kiso.ninkai.client.input.InputHooks;
+import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 
@@ -8,6 +11,7 @@ public final class GuiClient {
     private GuiClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
-        dev.kiso.ninkai.client.gui.kit.Kit.init(modBus);
+        Kit.init(modBus);
+        InputHooks.onList(() -> Minecraft.getInstance().setScreen(new JutsuScrollScreen()));
     }
 }

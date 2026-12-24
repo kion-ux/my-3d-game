@@ -577,3 +577,117 @@ def current(c, n=5, amp=.10, freq=.22, width=.22, axis=2):
     f = s - np.floor(s)
     on = noise(np.stack([np.floor(s) * 3.1, z * .13, z * 0], -1), 1, c.seed) > .42
     c.tone += np.where((f < width) & on, amp * 1.5, 0) + np.where((f > 1 - width * 1.3) & on, -amp, 0)
+
+
+# ---- 雷・毛 ----------------------------------------------------------------
+def bolt(b, base, tip, width, mat, normal=(1, 0, 0), jag=.34, steps=3, thick=.35, **k):
+    """稲妻の形の毛・棘。まっすぐ伸びては横へ折れ、段ごとに細くなって尖る。normal=面の向き"""
+    base, tip = V(base), V(tip)
+    ax = tip - base
+    nr = V(normal)
+    nr = norm(nr - norm(ax) * (nr @ norm(ax)))
+    sd = np.cross(norm(ax), nr)
+    rows = []
+    for i in range(steps):
+        t0, t1 = i / steps, (i + 1) / steps
+        o = (-1) ** i * jag * width * .5
+        w0, w1 = width / 2 * (1 - t0 * .78), width / 2 * (1 - t1 * .86)
+        rows.append((t0 + (.055 if i else 0), o * (.1 if i == 0 else 1.15), w0 * (1.18 if i else 1)))
+        rows.append((t1 if i < steps - 1 else 1.0, o * .5 if i < steps - 1 else o * .5, w1 * .92 if i < steps - 1 else .02))
+    g = []
+    for t, o, w in rows:
+        c = base + ax * t + sd * o
+        g.append([c - sd * w, c + nr * thick * width * (1 - t) * .5, c + sd * w])
+    G = np.array(g)
+    if np.cross(G[1, 0] - G[0, 0], G[0, -1] - G[0, 0]) @ nr < 0:
+        G = G[:, ::-1]
+    k.setdefault('smooth', False)
+    return b.surface(G, mat, **k)
+
+
+@layer
+def bolt_mat(c, root=.44, tip=.86, spine=.24):
+    """稲妻の毛の塗り: 根元は暗く、芯に明線、先は白む"""
+    t = c.V
+    c.base(GREY, .5)
+    c.tone[:] = root + (tip - root) * t ** 1.3
+    x = np.abs(c.U * 2 - 1)
+    c.tone += np.where(x < .22, spine * (1 - .5 * t), 0) + np.where(x > .80, .10, -.02)
+    c.edge, c.ao = 0, .4
+
+
+@layer
+def fur(c, flow=(0, -.2, 1), l=3.4, w=.8, amp=.13):
+    """毛並み。flow=毛の流れる向き。細長い房を千鳥に重ねる"""
+    f = norm(V(flow))
+    t = c.P @ f
+    q = np.cross(f, V(0, 1, 0) if abs(f[1]) < .8 else V(1, 0, 0))
+    s = c.P @ norm(q) + (c.P @ np.cross(norm(q), f)) * .73
+    col = np.floor(s / w)
+    ph = _hash1(col, c.seed + 3)
+    k = (t / l + ph) % 1
+    x = np.abs(s / w - col - .5) * 2
+    c.tone += amp * (1.1 * k - .55) + np.where(k > .82 - .25 * x, -amp * 1.5, 0) + (_hash1(col * 3 + np.floor(t / l + ph), c.seed) - .5) * amp * .9
+
+
+@layer
+def glowline(c, pts=(), w=.35, val=.95, halo=.10, both=True):
+    """光る線（稲妻の筋・背の芯）。両側に淡い明るみ"""
+    P_ = np.abs(c.P) * V(1, 0, 0) + c.P * V(0, 1, 1) if both else c.P
+    d, _ = _seg_dist(P_, np.array(pts, float))
+    c.tone += halo * np.clip(1 - (d - w) / (w * 3), 0, 1)
+    g = int(np.clip(val, 0, 1) * 255)
+    c.put((g << 16) | (g << 8) | g, d < w)
+
+
+@layer
+def tomoe(c, center=(0, 0, 0), r=2.4, val=.93, axes=(2, 1)):
+    """三つ巴の紋（雷神の太鼓）。axes=(横, 縦) の座標軸に描く"""
+    x, y = (c.P[..., axes[0]] - center[axes[0]]) / r, (c.P[..., axes[1]] - center[axes[1]]) / r
+    d, a = np.hypot(x, y), np.arctan2(y, x)
+    on = np.zeros(d.shape, bool)
+    for i in range(3):
+        b = i * 2 * math.pi / 3
+        on |= np.hypot(x - .46 * math.cos(b), y - .46 * math.sin(b)) < .27
+        q = (a - b) % (2 * math.pi)
+        on |= (q < 1.9) & (np.abs(d - (.60 + .10 * q)) < .17 * (1 - q / 1.9))
+    c.tone = np.where(d < 1.08, .24, c.tone)
+    c.tone = np.where(np.abs(d - 1.02) < .09, .80, c.tone)
+    g = int(val * 255)
+    c.put((g << 16) | (g << 8) | g, on & (d < .95))
+
+
+def leg_ik(hip, knee, ankle, target, bend=None):
+    """二関節の脚を target(y,z) へ届かせる X 回転（度）。hip/knee/ankle は束縛位置の (y,z)。返り値 (上, 下) は束縛からの回転で、下は上に対する相対"""
+    h, k, a, T = (np.array(v, float) for v in (hip, knee, ankle, target))
+    u, l = k - h, a - k
+    lu, ll = np.linalg.norm(u), np.linalg.norm(l)
+    d = T - h
+    D = np.clip(np.linalg.norm(d), abs(lu - ll) + .05, lu + ll - .05)
+    base = math.atan2(d[1], d[0])
+    c = math.acos(np.clip((lu * lu + D * D - ll * ll) / (2 * lu * D), -1, 1))
+    side = np.sign(u[0] * l[1] - u[1] * l[0]) if bend is None else bend     # 膝の曲がる向きは束縛の姿勢から
+    au = base - side * c
+    kn = np.array([math.cos(au), math.sin(au)]) * lu
+    an = d / max(np.linalg.norm(d), 1e-6) * D
+    al = math.atan2(*(an - kn)[::-1])
+    du, dl = au - math.atan2(u[1], u[0]), al - math.atan2(l[1], l[0])
+    w = lambda x: (math.degrees(x) + 180) % 360 - 180
+    return w(du), w(dl - du)
+
+
+def foil(b, lead, trail, thick, mat, n=6, normal=(0, 1, 0), **k):
+    """厚みのあるひれ・翼（魚・鯨・鮫）。lead / trail = 前縁・後縁の制御点（根元→先）。thick=根元の厚み"""
+    A, B = np.array(bezier(lead, n)), np.array(bezier(trail, n))
+    nr = norm(V(normal))
+    k.setdefault('smooth', False)
+    for s in (1, -1):
+        g = []
+        for i in range(n + 1):
+            a, q = A[i], B[i]
+            h = thick / 2 * (1 - (i / n) ** 1.6) + .02
+            g.append([a, a + (q - a) * .28 + nr * s * h, a + (q - a) * .66 + nr * s * h * .62, q])
+        G = np.array(g)
+        if np.cross(G[1, 0] - G[0, 0], G[0, -1] - G[0, 0]) @ (nr * s) < 0:
+            G = G[:, ::-1]
+        b.surface(G, mat, two_sided=False, **k)

@@ -21,7 +21,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** 左上: 15系統の列と、選択中の術。術装モード中は {@link ModePart} に席を譲る。 */
+/** 左上: 15系統（秘伝を知る者には16）の列と、選択中の術。術装モード中は {@link ModePart} に席を譲る。 */
 final class HeaderPart {
     private static final int N = School.values().length;
     private static final School[] SCHOOLS = School.values();
@@ -37,6 +37,8 @@ final class HeaderPart {
     @Nullable private static Jutsu selected, previous;
     private static int gather;
     private static int knownCount = -1;
+    /** いま並べている系統の数。秘伝は知るまで数に入れない */
+    private static int row = N - 1;
 
     // 動き
     private static final float[] sel = new float[N];
@@ -67,6 +69,7 @@ final class HeaderPart {
                 count[i] = ring.size();
                 index[i] = Math.max(0, ring.indexOf(JutsuSelection.selected(SCHOOLS[i])));
             }
+            row = JutsuSelection.schools().size();
         }
         for (int i = 0; i < N; i++) {
             Jutsu j = count[i] == 0 ? null : JutsuSelection.selected(SCHOOLS[i]);
@@ -145,15 +148,15 @@ final class HeaderPart {
             shakeAge = 0F;
         }
         shakeAge += dt;
-        float pitch = Math.min(22.5F, Math.max(15F, (room - GROUP_GAP - 4F) / N));
+        float pitch = Math.min(22.5F, Math.max(15F, (room - GROUP_GAP * (row > 15 ? 2F : 1F) - 4F) / row));
         float d = pitch - 3.4F;
         float cy = 3F + 22.5F * 0.5F;
-        float rowW = pitch * N + GROUP_GAP;
+        float rowW = pitch * row + GROUP_GAP * (row > 15 ? 2F : 1F);
         boolean calm = HudConfig.calm();
         // 列の後ろの薄墨
         ink.draw(art.smudge, -14F, cy - 17F, rowW + 60F, 40F, Kit.alpha(Kit.SUMI, HudConfig.HIGH_CONTRAST.get() ? 0.75F : 0.42F));
         float open = Motion.outCubic(Hud.mode);
-        for (int i = 0; i < N; i++) {
+        for (int i = 0; i < row; i++) {
             boolean on = i == school;
             float before = sel[i];
             sel[i] = Motion.approach(sel[i], on ? 1F : 0F, dt, 16F);
@@ -165,13 +168,14 @@ final class HeaderPart {
         icon(school, cx(school, pitch) + (1F - open) * -(6F + school * 3F), cy, d, calm);
         float gapX = pitch * 5 + GROUP_GAP / 2F;
         ink.rotated(art.tick, gapX, cy, 13F, 2.4F, 90F, Kit.alpha(Kit.WASHI_DIM, 0.55F));
+        if (row > 15) ink.rotated(art.tick, pitch * 15 + GROUP_GAP * 1.5F, cy, 13F, 2.4F, 90F, Kit.alpha(Kit.WASHI_DIM, 0.55F));
         Hud.headerRight = x0 + (rowW + 4F) * k;
         Hud.headerRowBottom = y0 + (cy + d * 0.5F + 11F) * k;
         info(cy + d / 2F + 12F, room, x0, y0, k);
     }
 
     private static float cx(int i, float pitch) {
-        return pitch * (i + 0.5F) + (i >= 5 ? GROUP_GAP : 0F);
+        return pitch * (i + 0.5F) + (i >= 5 ? GROUP_GAP : 0F) + (i >= 15 ? GROUP_GAP : 0F);
     }
 
     private static void icon(int i, float cx, float cy, float d, boolean calm) {

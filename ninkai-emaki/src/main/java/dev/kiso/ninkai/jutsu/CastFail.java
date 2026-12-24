@@ -34,6 +34,8 @@ public record CastFail(Reason reason, @Nullable ResourceLocation jutsu, float ne
         COOLDOWN,
         /** 術ごとの条件（custom） */
         CONDITION,
+        /** 秘伝: 流派の得物を持っていない（custom=得物の名） */
+        NO_WEAPON,
         /** 別の術を結んでいる最中 */
         BUSY,
         /** 手動結印の列に一致する術がない */
@@ -60,6 +62,10 @@ public record CastFail(Reason reason, @Nullable ResourceLocation jutsu, float ne
         return new CastFail(Reason.CONDITION, jutsu == null ? null : jutsu.id(), 0F, 0F, text);
     }
 
+    public static CastFail weapon(Jutsu jutsu) {
+        return new CastFail(Reason.NO_WEAPON, jutsu.id(), 0F, 0F, Component.translatable("item.ninkai." + jutsu.style().weapon.getPath()));
+    }
+
     /** 画面に出す1行（言語キー {@code fail.ninkai.*}） */
     public MutableComponent message() {
         String key = "fail.ninkai." + reason.name().toLowerCase(Locale.ROOT);
@@ -68,6 +74,7 @@ public record CastFail(Reason reason, @Nullable ResourceLocation jutsu, float ne
             case NO_CHAKRA -> Component.translatable(key, Mth.ceil(need), Mth.floor(have));
             case COOLDOWN -> Component.translatable(key, String.format(Locale.ROOT, "%.1f", Math.max(0.1F, need)));
             case CONDITION -> custom != null ? custom.copy() : Component.translatable(key);
+            case NO_WEAPON -> Component.translatable(key, custom == null ? "" : custom);
             default -> Component.translatable(key);
         };
     }

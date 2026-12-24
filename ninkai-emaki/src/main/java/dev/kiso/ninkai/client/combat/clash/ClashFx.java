@@ -355,7 +355,7 @@ final class ClashFx {
         FxStyle circle = FxStyle.brushRing(0.8F, 0.17F).ramp(SHU).heat(1.15F).glow(0.15F).bloom(0.3F).soft(0).bias(0.9F);
         c.draw(5, 44, (d, t, age) -> {
             if (!Midare.broken(e) || !e.isAlive() || firstPerson(e)) return;
-            Vec3 cam = d.camera();
+            Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             Vec3 o = e.getPosition(d.partial()).add(0, e.getBbHeight() * 0.52, 0);
             Vec3 to = flat(cam.subtract(o));
             o = o.add(to.scale(e.getBbWidth() * 0.5 + 0.22));

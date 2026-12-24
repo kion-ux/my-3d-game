@@ -44,7 +44,19 @@ final class Flow {
 
     static List<Line> wrap(Ink ink, String text, float max) {
         List<Line> out = new ArrayList<>();
-        for (String para : text.split("\n", -1)) para(ink, para, max, out);
+        for (String para : text.split("\n", -1)) {
+            List<Line> best = new ArrayList<>();
+            para(ink, para, max, best);
+            // 最後の行に一、二字だけ落ちるなら、行数を変えずに少し狭く組んで字を送る
+            int rows = best.size();
+            for (float m = max - 3F; rows > 1 && m > max * 0.7F && best.get(rows - 1).width < SIZE * 3.2F; m -= 3F) {
+                List<Line> tight = new ArrayList<>();
+                para(ink, para, m, tight);
+                if (tight.size() > rows) break;
+                best = tight;
+            }
+            out.addAll(best);
+        }
         return out;
     }
 

@@ -324,7 +324,7 @@ public class JutsuContext {
         return out;
     }
 
-    /** 円錐の中の敵（近い順）。{@code degrees} は中心線からの角度 */
+    /** 円錐の中の敵（近い順）。{@code degrees} は中心線からの角度。壁の向こうの相手は入らない */
     public List<LivingEntity> enemiesInCone(Vec3 origin, Vec3 dir, double range, float degrees) {
         double cos = Math.cos(Math.toRadians(degrees));
         List<LivingEntity> out = enemies(origin, range);
@@ -332,9 +332,18 @@ public class JutsuContext {
             Vec3 to = e.getBoundingBox().getCenter().subtract(origin);
             double len = to.length();
             // 密着した相手は角度に関係なく当てる。大きな相手は体の幅のぶん甘く見る
-            return len > e.getBbWidth() * 0.5 + 0.8 && to.dot(dir) / len < cos - e.getBbWidth() * 0.25 / len;
+            return len > e.getBbWidth() * 0.5 + 0.8 && to.dot(dir) / len < cos - e.getBbWidth() * 0.25 / len || !open(origin, e);
         });
         return out;
+    }
+
+    /** 起点から相手の胴か目まで、壁に遮られずに届くか。起点が壁や床に少し埋まっていても数えない */
+    private boolean open(Vec3 origin, LivingEntity e) {
+        for (Vec3 at : new Vec3[] {e.getBoundingBox().getCenter(), e.getEyePosition()}) {
+            BlockHitResult hit = level.clip(new ClipContext(at, origin, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+            if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(origin) < 1) return true;
+        }
+        return false;
     }
 
     /** 半径内の仲間（自分を含む） */

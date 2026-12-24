@@ -30,7 +30,8 @@ final class NaminoriRide {
     private NaminoriRide() {}
 
     static void init() {
-        MoveEngine.carried = NaminoriRide::active;
+        var before = MoveEngine.carried;
+        MoveEngine.carried = q -> before.test(q) || active(q);
         NeoForge.EVENT_BUS.addListener(MovementInputUpdateEvent.class, NaminoriRide::input);
     }
 

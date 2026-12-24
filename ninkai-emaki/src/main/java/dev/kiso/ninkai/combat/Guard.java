@@ -5,7 +5,7 @@ import dev.kiso.ninkai.combat.clash.Defend;
 import dev.kiso.ninkai.combat.clash.ExchangeBrain;
 import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.combat.melee.Melee;
-import dev.kiso.ninkai.combat.melee.WeaponSet;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.sound.NkSounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +54,7 @@ public final class Guard {
         s.guardWish = false;
         if (on == s.guarding) return;
         int now = who.tickCount;
-        boolean blade = WeaponSet.of(who.getMainHandItem()) != WeaponSet.FISTS;
+        boolean blade = MeleeStyles.of(who).armed;
         if (on) {
             if (CombatState.incapacitated(who) || who.isSpectator() || !who.isAlive()) return;
             s.guarding = true;

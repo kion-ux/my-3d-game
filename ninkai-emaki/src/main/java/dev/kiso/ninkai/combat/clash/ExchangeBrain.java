@@ -10,7 +10,7 @@ import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.NkDamage;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.melee.AnimTiming;
-import dev.kiso.ninkai.combat.melee.WeaponSet;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.ninja.MoveState;
@@ -268,7 +268,7 @@ public final class ExchangeBrain {
             return;
         }
         double atk = self.getAttribute(Attributes.ATTACK_DAMAGE) == null ? 4 : self.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        boolean armed = WeaponSet.of(self.getMainHandItem()) != WeaponSet.FISTS, heavy = b.power() >= 0.75F;
+        boolean armed = MeleeStyles.of(self).armed, heavy = b.power() >= 0.75F;
         float amount = (float) atk * b.power();
         if (self instanceof Body body && body.spares()) amount = Math.min(amount, Math.max(0F, foe.getHealth() - 1.5F));
         Hit h = Hit.by(self).damage(amount).from(self.position()).dir(dir).style(armed ? Hit.Style.SLASH : heavy ? Hit.Style.HEAVY : Hit.Style.LIGHT)

@@ -4,6 +4,7 @@ import dev.kiso.ninkai.combat.effect.EffectEvents;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.entity.JutsuEntities;
 import dev.kiso.ninkai.combat.melee.Melee;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.combat.terrain.TempBlocks;
 import dev.kiso.ninkai.combat.terrain.Terrain;
 import dev.kiso.ninkai.combat.terrain.TerrainEvents;
@@ -33,6 +34,7 @@ public final class CombatInit {
         NkEffects.EFFECTS.register(modBus);
         JutsuEntities.TYPES.register(modBus);
         Terrain.register(modBus);
+        MeleeStyles.init();
         modBus.addListener(RegisterPayloadHandlersEvent.class, CombatNet::register);
 
         IEventBus bus = NeoForge.EVENT_BUS;

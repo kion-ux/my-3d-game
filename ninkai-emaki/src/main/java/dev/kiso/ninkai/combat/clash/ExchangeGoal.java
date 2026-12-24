@@ -1,6 +1,6 @@
 package dev.kiso.ninkai.combat.clash;
 
-import dev.kiso.ninkai.combat.melee.WeaponSet;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
 import net.minecraft.util.Mth;
@@ -28,7 +28,7 @@ public class ExchangeGoal extends Goal {
 
     private boolean fits(double range) {
         LivingEntity t = mob.getTarget();
-        return t != null && t.isAlive() && !mob.isBaby() && WeaponSet.of(mob.getMainHandItem()) != WeaponSet.FISTS && allowed.getAsBoolean() && mob.distanceToSqr(t) < range * range && mob.hasLineOfSight(t);
+        return t != null && t.isAlive() && !mob.isBaby() && MeleeStyles.of(mob).armed && allowed.getAsBoolean() && mob.distanceToSqr(t) < range * range && mob.hasLineOfSight(t);
     }
 
     @Override

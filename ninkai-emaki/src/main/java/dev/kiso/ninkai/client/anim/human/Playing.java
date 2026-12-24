@@ -26,7 +26,28 @@ public final class Playing {
         this.start = now;
     }
 
+    /** 止め(ヒットストップ)で時計が止まる区間 */
+    private double haltFrom = Double.NaN, haltTo;
+
+    /** now から ticks の間、ほとんど動かずに待つ。その分だけ続きは後へずれる */
+    void halt(double now, float ticks) {
+        if (stopping()) return;
+        if (!Double.isNaN(haltFrom)) {
+            if (now < haltTo) {
+                haltTo = Math.max(haltTo, now + ticks);
+                return;
+            }
+            start += (haltTo - haltFrom) * (1 - CREEP);
+        }
+        haltFrom = now;
+        haltTo = now + ticks;
+    }
+
+    /** 止めの間もわずかに食い込む */
+    private static final double CREEP = 0.06;
+
     float elapsed(double now) {
+        if (!Double.isNaN(haltFrom) && now > haltFrom) now -= (Math.min(now, haltTo) - haltFrom) * (1 - CREEP);
         return Float.isNaN(phase) ? Math.max(0F, (float) (now - start)) * speed : phaseO + (phase - phaseO) * partial;
     }
 
@@ -44,7 +65,7 @@ public final class Playing {
     }
 
     public float weight(double now) {
-        if (Double.isNaN(stop) && Float.isNaN(phase) && clip.finished(elapsed(now))) stop = start + clip.length / speed;
+        if (Double.isNaN(stop) && Float.isNaN(phase) && clip.finished(elapsed(now))) stop = start + clip.length / speed + (Double.isNaN(haltFrom) ? 0 : (haltTo - haltFrom) * (1 - CREEP));
         float in = clip.fadeIn <= 0F ? 1F : SignLayer.smooth((float) (now - start) / clip.fadeIn);
         float out = Double.isNaN(stop) ? 1F : clip.fadeOut <= 0F ? 0F : SignLayer.smooth(1F - (float) (now - stop) / clip.fadeOut);
         return in * out * (gainO + (gain - gainO) * partial);

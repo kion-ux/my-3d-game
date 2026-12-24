@@ -4,7 +4,9 @@ import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.effect.NkEffects;
-import dev.kiso.ninkai.combat.melee.WeaponSet;
+import dev.kiso.ninkai.combat.melee.MeleeDir;
+import dev.kiso.ninkai.combat.melee.MeleeStyle;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.combat.net.CombatInputPayload;
 import dev.kiso.ninkai.ninja.NinjaStatus;
 import net.minecraft.client.Minecraft;
@@ -23,6 +25,10 @@ public final class CombatControl {
     private static final double THREAT_RANGE = 5.5;
     private static boolean guarding;
     private static boolean jumpWas;
+    /** 攻撃ボタンを押し続けている tick。0=押していない */
+    private static int held;
+    /** これだけ押し続ければ溜めになる */
+    private static final int HOLD = 6;
 
     private CombatControl() {}
 
@@ -32,15 +38,18 @@ public final class CombatControl {
         if (p == null || p.isSpectator() || !NinjaStatus.of(p).ninjaMode) return false;
         if (CombatState.incapacitated(p)) return true;
         if (!isCombat(p)) return false;
-        PacketDistributor.sendToServer(new CombatInputPayload(p.input.shiftKeyDown ? CombatInputPayload.ATTACK_SNEAK : CombatInputPayload.ATTACK));
+        MeleeDir dir = p.input.forwardImpulse > 0.05F ? MeleeDir.FORWARD : p.input.forwardImpulse < -0.05F ? MeleeDir.BACK : MeleeDir.STAND;
+        int code = (p.input.shiftKeyDown ? CombatInputPayload.ATTACK_SNEAK : CombatInputPayload.ATTACK) | dir.ordinal() << CombatInputPayload.DIR_SHIFT;
+        PacketDistributor.sendToServer(new CombatInputPayload((byte) code));
+        if (held == 0) held = 1;
         return true;
     }
 
     /** 左クリックを攻撃として扱う状況か。素手・刀・クナイなら常に、道具なら敵が近い時だけ */
     public static boolean isCombat(LocalPlayer p) {
         ItemStack held = p.getMainHandItem();
-        WeaponSet set = WeaponSet.of(held);
-        if (held.isEmpty() || set == WeaponSet.SWORD || set == WeaponSet.KUNAI) return true;
+        MeleeStyle style = MeleeStyles.of(held);
+        if (held.isEmpty() || style.armed && style.always) return true;
         if (threatNear(p)) return true;
         HitResult hit = Minecraft.getInstance().hitResult;
         return hit == null || hit.getType() != HitResult.Type.BLOCK;
@@ -62,6 +71,15 @@ public final class CombatControl {
     }
 
     static void tick(LocalPlayer p) {
+        if (held > 0) {
+            boolean down = Minecraft.getInstance().options.keyAttack.isDown() && Minecraft.getInstance().screen == null;
+            if (down) {
+                if (++held == HOLD) PacketDistributor.sendToServer(new CombatInputPayload(CombatInputPayload.HOLD_ON));
+            } else {
+                if (held >= HOLD) PacketDistributor.sendToServer(new CombatInputPayload(CombatInputPayload.HOLD_OFF));
+                held = 0;
+            }
+        }
         // 凍結・拘束中はジャンプ連打でもがく
         boolean jump = Minecraft.getInstance().options.keyJump.isDown();
         if (jump && !jumpWas && (CombatState.has(p, NkEffects.FROZEN) || CombatState.has(p, NkEffects.BOUND))) {
@@ -73,5 +91,6 @@ public final class CombatControl {
 
     static void reset() {
         guarding = false;
+        held = 0;
     }
 }

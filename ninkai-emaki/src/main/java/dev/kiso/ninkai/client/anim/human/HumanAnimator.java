@@ -124,6 +124,12 @@ public final class HumanAnimator {
         (c.mask == Clip.Mask.ADD ? adds : actions).add(new Playing(c, left(e), speed, now));
     }
 
+    /** 当たりの止め。単発の動きを ticks だけ止める */
+    public void halt(float ticks) {
+        double now = NkClock.now();
+        for (Playing p : actions) p.halt(now, ticks);
+    }
+
     /** 構え以外の動きを最後に始めた時刻 */
     private double ownAt = -100;
 

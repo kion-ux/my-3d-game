@@ -4,7 +4,7 @@ import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.melee.Melee;
-import dev.kiso.ninkai.combat.melee.WeaponSet;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.sound.NkSounds;
 import javax.annotation.Nullable;
@@ -30,7 +30,7 @@ public final class Clash {
 
     public static Matter matter(LivingEntity who) {
         if (who instanceof ExchangeBrain.Body b && b.matter() != null) return b.matter();
-        return WeaponSet.of(who.getMainHandItem()) == WeaponSet.FISTS ? Matter.CHI : Matter.STEEL;
+        return !MeleeStyles.of(who).armed ? Matter.CHI : Matter.STEEL;
     }
 
     /** 攻めがどこへ来るか。分からない相手は、前と違う側 */
@@ -58,7 +58,7 @@ public final class Clash {
     /** 姿勢。自前の体を持つ相手には任せ、人型にはクリップを流す */
     static void stance(LivingEntity who, Act act, Quarter q, float speed) {
         if (who instanceof ExchangeBrain.Body b && b.act(act, q)) return;
-        boolean armed = WeaponSet.of(who.getMainHandItem()) != WeaponSet.FISTS;
+        boolean armed = MeleeStyles.of(who).armed;
         String clip = switch (act) {
             case DEFLECT -> (armed ? "hajiki_" : "hajiki_te_") + q.key;
             case DEFLECT_STRONG -> armed ? "hajiki_tsuyoi" : "hajiki_te_tsuyoi";

@@ -10,7 +10,7 @@ import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.Later;
 import dev.kiso.ninkai.combat.NkDamage;
 import dev.kiso.ninkai.combat.Targets;
-import dev.kiso.ninkai.combat.melee.WeaponSet;
+import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.ninja.Aim;
@@ -58,7 +58,7 @@ public final class Kimete {
     private static void run(ServerLevel level, LivingEntity who, LivingEntity foe) {
         long now = level.getGameTime();
         RUNNING.put(who, now + END);
-        boolean blade = WeaponSet.of(who.getMainHandItem()) != WeaponSet.FISTS;
+        boolean blade = MeleeStyles.of(who).armed;
         int variant = VARIANT.merge(who, 1, Integer::sum) & 1;
         Defense.add(who, "kimete", END, (w, src, amount) -> Defense.BLOCK);
         Midare.of(foe).brokenUntil = now + END + 8;

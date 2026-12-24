@@ -44,7 +44,7 @@ public final class Uzushio extends Jutsu {
     /** 中心からの割合 q(0..1) での水面の高さ。縁が盛り上がり、中心へ漏斗に落ちる。演出と流れの両方が使う */
     public static float surface(float q, float open, float gulp) {
         float lip = q < 0.84F ? smooth(q / 0.84F) : 1 - smooth((q - 0.84F) / 0.16F), in = Mth.clamp(1 - q / 0.86F, 0, 1);
-        return (0.55F * lip - DEPTH * (1 + 0.45F * gulp) * (float) Math.pow(in, 1.75)) * open;
+        return (0.38F * lip - DEPTH * (1 + 0.45F * gulp) * (float) Math.pow(in, 1.75)) * open;
     }
 
     private static float smooth(float t) {
@@ -153,6 +153,6 @@ public final class Uzushio extends Jutsu {
             i.hurtMarked = true;
         }
         // 柱が落ちきった所から、一面が水浸しになる
-        ctx.detached(11, 1, 1, i -> Flood.soak(ctx, ctx.groundOr(c.add(RADIUS * 0.85, 0.5, 0), 1, 3).with(net.minecraft.core.Direction.Axis.X, c.x), RADIUS, 0.12F, 240));
+        ctx.detached(7, 1, 1, i -> Flood.soak(ctx, ctx.groundOr(c.add(RADIUS * 0.85, 0.5, 0), 1, 3).with(net.minecraft.core.Direction.Axis.X, c.x), RADIUS, 0.34F, 240));
     }
 }

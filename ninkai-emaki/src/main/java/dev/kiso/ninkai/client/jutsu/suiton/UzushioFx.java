@@ -95,6 +95,8 @@ final class UzushioFx {
         private final FxStyle damp = FxStyle.glow().ramp(Mizu.NURE).glow(0).bloom(0).lit(1);
         private final FxStyle hole = FxStyle.tile("nami", "noise").uvA(3, 1.2F).scrollA(0.05F, 0.02F).uvB(2, 1).scrollB(0.06F, 0.03F).warp(0.1F).ramp(FUKAMI).glow(0).bloom(0).lit(0.2F).edgeSoft(0.05F);
         private final FxStyle clod;
+        /** 掘れる前の地面（縁はここに載る）と、いまの地面 */
+        private final FxGround bank;
         private FxGround ground;
         private float a, open, gulp, er, turn;
         private int gulpAt = -1;
@@ -102,7 +104,7 @@ final class UzushioFx {
         Whirl(JutsuZone e) {
             super(e);
             at = e.position();
-            ground = FxGround.around(c.level, at, R + 2);
+            bank = ground = FxGround.around(c.level, at, R + 2);
             clod = FxStyle.block(Blocks.DIRT.defaultBlockState(), e.blockPosition()).lit(1).glow(0).bloom(0);
             LoopSound.follow(e, "suiton.uzushio.loop", 1.7F, () -> !e.ending()).fade(6, 5).pitch(() -> gulpAt < 0 ? 1 : 1.25);
         }
@@ -157,10 +159,10 @@ final class UzushioFx {
             boolean front = v <= 0;
             v = Math.max(0, (v - WALL) / (1 - WALL));
             // 波頭は切り立ち、背はなだらかに次の波の足元へ下る
-            float body = Mth.sin(Mth.PI * Mth.clamp((q - 0.06F) / 0.94F, 0, 1)), back = (float) Math.pow(1 - v, 2.2), h = 1.15F * body * (front ? -0.10F : back) + 0.07F * Mth.sin(u * 19 + v * 7 - a * 0.4F) * body;
+            float body = Mth.sin(Mth.PI * (float) Math.pow(Mth.clamp((q - 0.05F) / 0.95F, 0, 1), 0.72)), back = (float) Math.pow(1 - v, 2.2), h = 1.15F * body * (front ? -0.10F : back) + 0.07F * Mth.sin(u * 19 + v * 7 - a * 0.4F) * body;
             float y = Uzushio.surface(q, open, gulp) + h * open * (1 - 0.6F * er) - 1.4F * er * (1 - q);
             float g = (float) (ground.height(at.x + x, at.z + z) - at.y);
-            if (q > 0.86F) y = Mth.lerp((q - 0.86F) / 0.14F, y, g + 0.08F + h * 0.4F);
+            if (q > 0.80F) y = Mth.lerp((q - 0.80F) / 0.20F, y, (float) (bank.height(at.x + x, at.z + z) - at.y) + 0.10F + h * 0.4F);
             o.set(x, Math.max(y, g + 0.07F) + lift, z);
             // 芯ほど暗く、波頭ほど明るい
             o.heat = (0.42F + 0.62F * CoreCurve.smooth(q * 1.25F)) * (front ? 0.55F : 0.66F + 0.74F * back);
@@ -177,7 +179,7 @@ final class UzushioFx {
             d.decal(damp.alpha(0.62F * pop * (1 - 0.6F * er)), at, R * 1.35F * Math.min(1, open), 0, 3.2F);
             // 裾: 地面へ寄せては返す泡の爪。外へ向いて回る
             float wide = R * open * (1 - 0.20F * gulp);
-            for (int k = 1; k >= 0; k--) d.groundRing(rim.erode(CoreCurve.clamp(0.10F + 0.22F * k + 0.90F * gone)), at, wide * (0.955F + 0.03F * k), wide * (1.09F + 0.10F * k + 0.03F * Mth.sin(a * 0.22F + k * 2)), 0.10F + 0.10F * (1 - k), ground);
+            for (int k = 1; k >= 0; k--) d.groundRing(rim.erode(CoreCurve.clamp(0.10F + 0.22F * k + 0.90F * gone)), at, wide * (0.955F + 0.03F * k), wide * (1.09F + 0.10F * k + 0.03F * Mth.sin(a * 0.22F + k * 2)), 0.10F + 0.10F * (1 - k), bank);
             for (int k = 0; k < ARMS; k++) {
                 int n = k;
                 d.at(at).cloth(deep.erode(gone), 44, 12, (u, v, o) -> arm(o, n, u, v, 0));

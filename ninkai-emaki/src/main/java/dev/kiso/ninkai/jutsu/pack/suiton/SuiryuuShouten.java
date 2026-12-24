@@ -52,7 +52,7 @@ public final class SuiryuuShouten extends Jutsu {
             f.right = new Vec3(-f.fwd.z, 0, f.fwd.x);
         }
         // 天井の低い所では、龍も低く舞う
-        f.top = Math.min(14, Math.min(room(ctx, f.home), room(ctx, f.goal)) - 1.6);
+        f.top = Math.min(11.5, Math.min(room(ctx, f.home), room(ctx, f.goal)) - 1.6);
         f.top = Math.max(3.2, f.top);
         f.spring = ctx.groundOr(ring(f, 46, 5.1, 0.6), 2, 5);
         ctx.fx("call", f.spring).dir(f.fwd).send();
@@ -85,12 +85,13 @@ public final class SuiryuuShouten extends Jutsu {
 
     /** 龍の道。t=地を割ってからの tick。通る点を時刻つきで並べ、間は滑らかな曲線（速さも切れ目なくつながる） */
     private static Vec3 way(Flight f, double t) {
-        double h = f.top, low = Math.min(1, h / 9), far = f.goal.subtract(f.home).horizontalDistance(), ahead = Mth.clamp(far * 0.42, 2.5, 9);
-        Vec3 crown = f.home.add(f.fwd.scale(ahead)).add(f.right.scale(1.6)).add(0, h, 0), hang = f.home.add(f.fwd.scale(ahead + 2.6)).add(f.right.scale(-0.8)).add(0, h + 0.6, 0);
+        double h = f.top, low = Math.min(1, h / 9), far = f.goal.subtract(f.home).horizontalDistance(), ahead = Mth.clamp(far + 3, 8, 14);
+        // 的の向こうの空まで抜けて、こちらへ身を返す（術者の視界に、吼える顔が見える）
+        Vec3 crown = f.home.add(f.fwd.scale(ahead)).add(f.right.scale(2.8)).add(0, h, 0), hang = f.home.add(f.fwd.scale(ahead - 0.8)).add(f.right.scale(-2.4)).add(0, h + 0.3, 0);
         double[] at = {0, 3, 8, 13, 18, 23, 28, 34, DIVE, STRIKE, STRIKE + 3};
         Vec3 dive = f.goal.subtract(hang).normalize().add(0, -0.9, 0).normalize();
-        Vec3[] p = {f.spring.subtract(0, 3, 0), new Vec3(f.spring.x, f.home.y + 3.4 * low, f.spring.z), ring(f, 98, 4.7, 4.4 * low), ring(f, 165, 4.6, 3.4 * low), ring(f, 235, 4.8, 3.8 * low), ring(f, 302, 5.0, 6.2 * low),
-            ring(f, 362, 5.2, Math.min(h, 9.6)), crown, hang, f.goal, f.goal.add(dive.scale(6.5))};
+        Vec3[] p = {f.spring.subtract(0, 3, 0), new Vec3(f.spring.x, f.home.y + 3.4 * low, f.spring.z), ring(f, 98, 4.7, 4.4 * low), ring(f, 165, 4.6, 3.4 * low), ring(f, 235, 4.8, 3.8 * low), ring(f, 304, 5.4, 5.6 * low),
+            ring(f, 356, 7.2, Math.min(h, 7.8)), crown, hang, f.goal, f.goal.add(dive.scale(6.5))};
         int i = 0;
         while (i < at.length - 2 && t >= at[i + 1]) i++;
         double d = at[i + 1] - at[i], k = Mth.clamp((t - at[i]) / d, 0, 1), k2 = k * k, k3 = k2 * k;

@@ -64,7 +64,7 @@ final class SuiryuuShoutenFx {
         c.debris(at, UP, 0.5F, 0.6F, 20, 0.22F);
         Mizu.drops(c, 0.10F).at(at).sphere(1.0F).dir(UP, 16).speed(0.5F, 1.0F).life(22, 36).burst(46);
         Mizu.haze(c, 1.7F).at(at.add(0, 0.8, 0)).ring(1.4F, 0.5F).outward().speed(0.08F, 0.20F).lift(0.05F).burst(7);
-        mouth(c, at, 1.35F, 17, 12);
+        mouth(c, at, 1.35F, 14, 9);
         FxScreen.shake(0.55F, 12, at, 24);
         if (FxScreen.near(at, 14) > 0.35F) {
             FxScreen.speedLines(0.35F, 7, 0xDDF0F6);

@@ -8,7 +8,9 @@ import dev.kiso.ninkai.client.gui.kit.KitSprites;
 import dev.kiso.ninkai.client.gui.kit.Motion;
 import dev.kiso.ninkai.client.gui.kit.UiSounds;
 import dev.kiso.ninkai.client.input.JutsuSelection;
+import dev.kiso.ninkai.client.input.ManualWeave;
 import dev.kiso.ninkai.client.input.NinjaKeys;
+import dev.kiso.ninkai.jutsu.HandSign;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.ninja.Mastery;
@@ -272,7 +274,9 @@ final class JutsuScrollScreen extends NkScreen {
         NinjaData d = data();
         int known = (int) list(s).stream().filter(j -> d.knows(j.id())).count();
         KitDraw.divider(ink, cx, yy - size * 0.28F, w * 0.8F, Kit.alpha(Kit.SHU, in), in);
-        ink.textCenter(InkFont.MIDASHI, known + "/" + list(s).size(), cx, yy + size * 0.04F, 8F, Kit.alpha(INK_DIM, in));
+        String a = Lang.of("gui.ninkai.scroll.known", known), b = Lang.of("gui.ninkai.scroll.of", list(s).size());
+        ink.textCenter(InkFont.MIDASHI, a, cx, yy + size * 0.10F, ink.fit(InkFont.MIDASHI, a, 8F, w), Kit.alpha(INK, in));
+        ink.textCenter(InkFont.MIDASHI, b, cx, yy + size * 0.10F + 9.5F, ink.fit(InkFont.MIDASHI, b, 7F, w), Kit.alpha(INK_DIM, in));
         KitSprites k = KitSprites.get();
         float seal = Math.min(18F, w * 0.6F);
         ink.center(k.seal, cx, y + h - seal * 0.75F, seal, seal, Kit.alpha(Kit.SHU, 0.92F * in));
@@ -356,13 +360,13 @@ final class JutsuScrollScreen extends NkScreen {
             // 長い英名は2行に割る
             int cut = split(v.name);
             String one = v.name.substring(0, cut).trim(), rest = v.name.substring(cut).trim();
-            float f2 = Math.min(ink.fit(InkFont.MIDASHI, one, size * 0.72F, tw), ink.fit(InkFont.MIDASHI, rest, size * 0.72F, tw));
-            ink.text(InkFont.MIDASHI, one, tx, y + h * 0.27F, f2, Kit.alpha(text, a));
-            ink.text(InkFont.MIDASHI, rest, tx, y + h * 0.27F + f2 * 1.02F, f2, Kit.alpha(text, a));
+            float f2 = Math.min(ink.fit(InkFont.MIDASHI, one, size * 0.68F, tw), ink.fit(InkFont.MIDASHI, rest, size * 0.68F, tw));
+            ink.text(InkFont.MIDASHI, one, tx, y + h * 0.22F, f2, Kit.alpha(text, a));
+            ink.text(InkFont.MIDASHI, rest, tx, y + h * 0.22F + f2 * 0.98F, f2, Kit.alpha(text, a));
         } else {
             ink.text(InkFont.FUDE, v.name, tx, ny, fit, Kit.alpha(text, a));
         }
-        float under = small ? y + h - 1.2F : two ? y + h * 0.63F : y + h * 0.35F + size * 0.62F;
+        float under = small ? y + h - 1.2F : two ? y + h * 0.64F : ny + size * 0.66F;
         if (!small) {
             float ry = y + h * 0.76F, rs = Math.min(8F, h * 0.19F);
             float bead = rs * 0.72F, bx = right - bead * 0.6F;
@@ -437,8 +441,23 @@ final class JutsuScrollScreen extends NkScreen {
         show(all[Math.floorMod(school.ordinal() + by, all.length)]);
     }
 
+    /** 手動で結ぶ時の印のキー。系統のキーと重なっていたら系統を優先する */
+    @Nullable
+    private static HandSign sign(int key, int scan) {
+        for (School s : School.values()) if (NinjaKeys.school(s).matches(key, scan)) return null;
+        String name = key == GLFW.GLFW_KEY_SPACE ? Lang.of("key.keyboard.space") : GLFW.glfwGetKeyName(key, scan);
+        if (name == null) return null;
+        for (HandSign s : HandSign.values()) if (ManualWeave.keyLabel(s).getString().equalsIgnoreCase(name)) return s;
+        return null;
+    }
+
     @Override
     protected boolean pressed(int key, int scan) {
+        HandSign sign = sign(key, scan);
+        if (sign != null && sheet != null) {
+            sheet.practise(sign);
+            return true;
+        }
         switch (key) {
             case GLFW.GLFW_KEY_UP -> step(-1);
             case GLFW.GLFW_KEY_DOWN -> step(1);

@@ -163,5 +163,7 @@
  "gui.ninkai.kannou.suiton": "流れを変える質。濡らし、呑み、連携を生む。",
  "gui.ninkai.kannou.futon": "軽やかな質。切り裂き、吹き飛ばし、舞い上がる。",
  "gui.ninkai.kannou.doton": "揺るがぬ質。壁を築き、大地ごと打ち砕く。",
- "gui.ninkai.kannou.raiton": "疾い質。一瞬で貫き、痺れさせる。"
+ "gui.ninkai.kannou.raiton": "疾い質。一瞬で貫き、痺れさせる。",
+ "gui.ninkai.scroll.known": "習得 %s",
+ "gui.ninkai.scroll.of": "全%s術"
 }

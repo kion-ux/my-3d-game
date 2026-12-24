@@ -10,7 +10,6 @@ import dev.kiso.ninkai.client.gui.kit.UiSounds;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.net.AffinityNet;
 import java.util.List;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -21,7 +20,6 @@ import org.lwjgl.glfw.GLFW;
  * 一度目に押すと筆の輪で囲み、もう一度押すと印を捺して決まる（取り返しのつかない選択なので二度聞く）。
  */
 final class AffinityScreen extends NkScreen {
-    private static final KeyMapping NONE = new KeyMapping("key.ninkai.none", GLFW.GLFW_KEY_UNKNOWN, "key.categories.ninkai");
     private static final int FRAMES = 12;
     /** 紙が応え始めるまでと、応え切るまでの秒数 */
     private static final float REACT_AT = 0.55F, REACT = 1.5F;
@@ -34,7 +32,7 @@ final class AffinityScreen extends NkScreen {
     private float decidedAge;
 
     AffinityScreen(School a, School b) {
-        super(Component.translatable("gui.ninkai.kannou"), NONE);
+        super(Component.translatable("gui.ninkai.kannou"), null);
         two = List.of(a, b);
     }
 

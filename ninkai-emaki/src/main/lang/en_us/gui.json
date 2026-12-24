@@ -163,5 +163,7 @@
  "gui.ninkai.kannou.suiton": "Water turns the tide: soak, swallow, combine.",
  "gui.ninkai.kannou.futon": "Wind is light: slice, blow away, and soar.",
  "gui.ninkai.kannou.doton": "Earth stands firm: raise walls, break the ground.",
- "gui.ninkai.kannou.raiton": "Lightning is swift: pierce and paralyse in a flash."
+ "gui.ninkai.kannou.raiton": "Lightning is swift: pierce and paralyse in a flash.",
+ "gui.ninkai.scroll.known": "%s learned",
+ "gui.ninkai.scroll.of": "of %s"
 }

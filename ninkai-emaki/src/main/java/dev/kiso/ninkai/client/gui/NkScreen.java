@@ -45,7 +45,8 @@ abstract class NkScreen extends Screen {
     protected float time, dt;
     protected float mx, my;
 
-    private final KeyMapping toggle;
+    /** 開いたキー。無ければ Esc だけで閉じる */
+    @Nullable private final KeyMapping toggle;
     private boolean armed;
     private long openedAt = -1L, lastAt;
     private List<Zone> zones = new ArrayList<>(), next = new ArrayList<>();
@@ -55,7 +56,7 @@ abstract class NkScreen extends Screen {
     private final ArrayDeque<float[]> clips = new ArrayDeque<>();
     private float clipTop = Float.NEGATIVE_INFINITY, clipBottom = Float.POSITIVE_INFINITY;
 
-    NkScreen(Component title, KeyMapping toggle) {
+    NkScreen(Component title, @Nullable KeyMapping toggle) {
         super(title);
         this.toggle = toggle;
     }
@@ -66,7 +67,7 @@ abstract class NkScreen extends Screen {
     protected void init() {
         if (openedAt < 0L) {
             openedAt = lastAt = Util.getMillis();
-            armed = !held(toggle);
+            armed = toggle == null || !held(toggle);
             UiSounds.OPEN.play();
         }
         double gs = minecraft.getWindow().getGuiScale();
@@ -216,7 +217,7 @@ abstract class NkScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        if (armed && toggle.matchesMouse(button)) {
+        if (toggle != null && armed && toggle.matchesMouse(button)) {
             onClose();
             return true;
         }
@@ -231,7 +232,7 @@ abstract class NkScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (toggle.matches(key, scan)) {
+        if (toggle != null && toggle.matches(key, scan)) {
             if (armed) onClose();
             return true;
         }
@@ -246,7 +247,7 @@ abstract class NkScreen extends Screen {
 
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
-        if (toggle.matches(key, scan)) armed = true;
+        if (toggle != null && toggle.matches(key, scan)) armed = true;
         return super.keyReleased(key, scan, mods);
     }
 }

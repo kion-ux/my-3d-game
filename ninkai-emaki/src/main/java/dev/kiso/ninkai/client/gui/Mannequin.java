@@ -21,7 +21,8 @@ import org.lwjgl.opengl.GL11;
 
 /** 手本の人形。本人と同じ姿で、術の印と構えを順に演じて見せる。ワールドには居ない。 */
 final class Mannequin {
-    private static final float SIGN = 0.46F, REST = 0.55F;
+    static final float SIGN = 0.46F;
+    private static final float REST = 0.55F;
     @Nullable private RemotePlayer body;
 
     @Nullable

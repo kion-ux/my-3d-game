@@ -165,5 +165,13 @@
  "gui.ninkai.kannou.doton": "Earth stands firm: raise walls, break the ground.",
  "gui.ninkai.kannou.raiton": "Lightning is swift: pierce and paralyse in a flash.",
  "gui.ninkai.scroll.known": "%s learned",
- "gui.ninkai.scroll.of": "of %s"
+ "gui.ninkai.scroll.of": "of %s",
+ "gui.ninkai.search.hint": "Search  /",
+ "gui.ninkai.search.none": "No technique matches",
+ "gui.ninkai.filter.0": "All",
+ "gui.ninkai.filter.1": "Learned",
+ "gui.ninkai.filter.2": "Not learned",
+ "gui.ninkai.hint.search": "Search",
+ "gui.ninkai.hint.drag": "Drag to reorder",
+ "gui.ninkai.hint.hide": "Skip in cycle"
 }

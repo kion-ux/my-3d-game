@@ -165,5 +165,13 @@
  "gui.ninkai.kannou.doton": "揺るがぬ質。壁を築き、大地ごと打ち砕く。",
  "gui.ninkai.kannou.raiton": "疾い質。一瞬で貫き、痺れさせる。",
  "gui.ninkai.scroll.known": "習得 %s",
- "gui.ninkai.scroll.of": "全%s術"
+ "gui.ninkai.scroll.of": "全%s術",
+ "gui.ninkai.search.hint": "探す　/",
+ "gui.ninkai.search.none": "当てはまる術がない",
+ "gui.ninkai.filter.0": "すべて",
+ "gui.ninkai.filter.1": "習得済み",
+ "gui.ninkai.filter.2": "未習得",
+ "gui.ninkai.hint.search": "探す",
+ "gui.ninkai.hint.drag": "つまんで並べ替え",
+ "gui.ninkai.hint.hide": "順送りから外す"
 }

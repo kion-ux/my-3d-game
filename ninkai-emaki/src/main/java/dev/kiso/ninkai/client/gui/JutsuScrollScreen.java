@@ -45,6 +45,15 @@ final class JutsuScrollScreen extends NkScreen {
     private float sheetAge, turn;
     private float listScroll, listTarget;
 
+    /** 探す言葉。null なら探していない */
+    @Nullable private String query;
+    /** 0=すべて 1=習得済み 2=未習得 */
+    private int filter;
+    /** 押している札と、押した所。離すまでに動かせば並べ替え、動かさなければ選ぶ */
+    @Nullable private Jutsu grab;
+    private float grabX, grabY;
+    private boolean dragging;
+
     // 一覧の置き方（描くたびに決まる）
     private int columns = 1;
     private float listX, listW, listTop, listH;
@@ -78,7 +87,15 @@ final class JutsuScrollScreen extends NkScreen {
             NinjaData d = data();
             List<Jutsu> out = new ArrayList<>();
             List<Jutsu> rest = new ArrayList<>();
-            for (Jutsu j : JutsuSelection.all(k)) (d.knows(j.id()) ? out : rest).add(j);
+            boolean find = k == school && query != null && !query.isBlank();
+            // 探している間は、すべての系統から集める
+            for (School from : find ? School.values() : new School[] {k}) {
+                for (Jutsu j : JutsuSelection.all(from)) {
+                    boolean knows = d.knows(j.id());
+                    if (k == school && (filter == 1 && !knows || filter == 2 && knows) || find && !Finder.match(j, query)) continue;
+                    (knows ? out : rest).add(j);
+                }
+            }
             out.addAll(rest);
             return out;
         });
@@ -92,17 +109,38 @@ final class JutsuScrollScreen extends NkScreen {
         return l.isEmpty() ? null : l.get(0);
     }
 
+    private boolean searching() {
+        return query != null || filter != 0;
+    }
+
+    private void refresh() {
+        listTick = -1;
+        listScroll = listTarget = 0F;
+    }
+
+    private void search(@Nullable String q) {
+        Jutsu j = focused(school);
+        query = q;
+        refresh();
+        if (q == null && j != null && j.school() != school) { // 見つけた術の巻へ移る
+            focus.put(j.school(), j);
+            school = j.school();
+        }
+    }
+
     private void show(School s) {
         if (s == school) return;
         school = s;
-        listScroll = listTarget = 0F;
+        query = null;
+        filter = 0;
+        refresh();
         UiSounds.TAB.play();
     }
 
     private void focus(Jutsu j) {
-        if (focused(j.school()) == j) return;
-        focus.put(j.school(), j);
-        reveal(list(j.school()).indexOf(j));
+        if (focused(school) == j) return;
+        focus.put(school, j);
+        reveal(list(school).indexOf(j));
     }
 
     /** 押した時: 札をめくり、習得済みならそのまま唱える術にする */
@@ -158,7 +196,7 @@ final class JutsuScrollScreen extends NkScreen {
         roller(ink, left, sy, rw, sh, spin, false);
         roller(ink, right - rw, sy, rw, sh, spin, true);
         tabs(ink, o, sy);
-        hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "Esc", "gui.ninkai.hint.close");
+        hints(ink, vw / 2F, vh - 7F, "↑↓", "gui.ninkai.hint.move", "←→", "gui.ninkai.hint.school", "Enter", "gui.ninkai.hint.choose", "/", "gui.ninkai.hint.search", "key.attack", "gui.ninkai.hint.drag", "key.use", "gui.ninkai.hint.hide", "Esc", "gui.ninkai.hint.close");
     }
 
     private void paper(Ink ink, float x, float y, float w, float h, float silk) {
@@ -231,7 +269,7 @@ final class JutsuScrollScreen extends NkScreen {
     private void contents(Ink ink, School s, float x, float y, float w, float h) {
         float in = Motion.span(time, 0.12F, 0.34F);
         List<Jutsu> l = list(s);
-        if (l.isEmpty()) {
+        if (l.isEmpty() && !(s == school && searching())) {
             unwritten(ink, s, x, y, w, h, in);
             return;
         }
@@ -241,7 +279,13 @@ final class JutsuScrollScreen extends NkScreen {
         float dw = Math.max(128F, Math.min(300F, (w - tw) * 0.475F));
         float dx = x + w - dw;
         float lx = x + tw + 2F, lw = dx - lx - 6F;
-        rows(ink, s, l, lx, y, lw, h, in);
+        float bar = 14F;
+        strip(ink, s, lx, y, lw, in);
+        rows(ink, s, l, lx, y + bar, lw, h - bar, in);
+        if (l.isEmpty()) {
+            String none = Lang.of("gui.ninkai.search.none");
+            ink.textCenter(InkFont.FUDE, none, lx + lw / 2F, y + h * 0.45F, ink.fit(InkFont.FUDE, none, 13F, lw - 8F), Kit.alpha(INK_DIM, in));
+        }
 
         Jutsu j = focused(s);
         if (j == null) return;
@@ -303,6 +347,99 @@ final class JutsuScrollScreen extends NkScreen {
 
     // ------------------------------------------------------------ 一覧
 
+    /** 一覧の上の細い帯。左に探す言葉、右に絞り込み */
+    private void strip(Ink ink, School s, float x, float y, float w, float in) {
+        boolean live = s == school;
+        float cy = y + 5.5F, size = 7.5F;
+        String f = Lang.of("gui.ninkai.filter." + (live ? filter : 0));
+        float fw = ink.width(InkFont.MIDASHI, f, size) + 9F, sw = w - fw - 5F;
+        KitSprites k = KitSprites.get();
+        float hf = live ? zone("filter", x + w - fw, y - 1F, fw, 13F, this::nextFilter) : 0F;
+        ink.draw(k.smudge, x + w - fw, y - 1F, fw, 13F, Kit.alpha(filter != 0 && live ? Kit.SHU : 0xFF8A7A60, (0.28F + 0.3F * hf) * in));
+        ink.textCenter(InkFont.MIDASHI, f, x + w - fw / 2F, cy, size, Kit.alpha(filter != 0 && live ? 0xFFA32A20 : INK_DIM, in));
+
+        boolean on = live && query != null;
+        float hs = live ? zone("search", x, y - 1F, sw, 13F, () -> {
+            if (query == null) search("");
+            UiSounds.CLICK.play();
+        }) : 0F;
+        // 虫眼鏡は筆の輪と一画で
+        ink.center(k.enso, x + 5F, cy - 0.5F, 8F, 8F, Kit.alpha(on ? Kit.SHU : INK_DIM, in));
+        ink.rotated(k.bar, x + 9.4F, cy + 3.6F, 4.4F, 1.6F, 45F, Kit.alpha(on ? Kit.SHU : INK_DIM, in));
+        String text = on ? query : Lang.of("gui.ninkai.search.hint");
+        float tw = sw - 17F, width = ink.width(InkFont.MIDASHI, text, size), shift = 0F;
+        if (on) {
+            clip(ink, x + 13F, y - 2F, tw + 3F, 15F);
+            shift = Math.max(0F, width - tw + 2F);
+        }
+        ink.text(InkFont.MIDASHI, text, x + 14F - shift, cy, on ? size : ink.fit(InkFont.MIDASHI, text, size, tw), Kit.alpha(on ? INK : INK_FAINT, in));
+        if (on) {
+            if (time % 1F < 0.55F) ink.fill(x + 14.8F - shift + width, cy - 4F, 0.8F, 8F, Kit.SHU);
+            unclip(ink);
+        }
+        ink.draw(k.line, x + 12F, y + 9.6F, sw - 13F, 2F, Kit.alpha(on ? Kit.SHU : INK_FAINT, (0.45F + 0.4F * Math.max(hs, on ? 1F : 0F)) * in));
+    }
+
+    private void nextFilter() {
+        filter = (filter + 1) % 3;
+        refresh();
+        UiSounds.CLICK.play();
+    }
+
+    /** つまんだ札がいま重なっている札。並べ替えられない所なら null */
+    @Nullable
+    private Jutsu under() {
+        if (searching()) return null;
+        List<Jutsu> l = list(school);
+        float pitch = listPitch(), cw = listW / columns;
+        int i = (int) ((my - listTop + listScroll) / pitch) * columns + Math.max(0, Math.min(columns - 1, (int) ((mx - listX) / cw)));
+        if (my < listTop || my >= listTop + listH || i < 0 || i >= l.size()) return null;
+        return data().knows(l.get(i).id()) ? l.get(i) : null;
+    }
+
+    /** a を b の所へ */
+    private void place(Jutsu a, Jutsu b) {
+        List<Jutsu> l = list(school);
+        boolean down = l.indexOf(a) < l.indexOf(b);
+        List<Jutsu> rest = JutsuSelection.all(school);
+        rest.remove(a);
+        JutsuSelection.move(a, rest.indexOf(b) + (down ? 1 : 0));
+        listTick = -1;
+        UiSounds.SELECT.play(1.2F);
+    }
+
+    private void hide(Jutsu j) {
+        if (!data().knows(j.id())) return;
+        JutsuSelection.setHidden(j, !JutsuSelection.hidden(j));
+        UiSounds.CLICK.play(JutsuSelection.hidden(j) ? 0.8F : 1.1F);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (button != 0 || grab == null) return super.mouseDragged(x, y, button, dx, dy);
+        mx = (float) x / k;
+        my = (float) y / k;
+        if (!dragging && Math.abs(mx - grabX) + Math.abs(my - grabY) > 5F && !searching() && data().knows(grab.id())) dragging = true;
+        if (dragging) {
+            Jutsu over = under();
+            if (over != null && over != grab) place(grab, over);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        if (button == 0 && grab != null) {
+            Jutsu j = grab;
+            grab = null;
+            if (dragging) UiSounds.CLICK.play();
+            else choose(j);
+            dragging = false;
+            return true;
+        }
+        return super.mouseReleased(x, y, button);
+    }
+
     private void rows(Ink ink, School s, List<Jutsu> l, float x, float y, float w, float h, float in) {
         int cols = w >= 150F ? 2 : 1;
         int lines = (l.size() + cols - 1) / cols;
@@ -337,7 +474,17 @@ final class JutsuScrollScreen extends NkScreen {
         School s = j.school();
         boolean known = d.knows(j.id());
         String id = "jutsu/" + j.id().getPath();
-        float hot = live ? zone(id, x, y, w, h, () -> choose(j)) : 0F;
+        float hot = live ? zone(id, x, y, w, h, () -> {
+            grab = j;
+            grabX = mx;
+            grabY = my;
+        }, () -> hide(j)) : 0F;
+        if (dragging && j == grab) {
+            // つまんだ札は紙から浮く
+            y -= 2.5F;
+            x += 1.5F;
+            ink.center(KitSprites.get().glow, x + w / 2F, y + h / 2F + 4F, w * 1.1F, h * 1.4F, 0x60201408);
+        }
         Lang.View v = Lang.view(j);
         boolean small = h < 24F;
 
@@ -382,12 +529,13 @@ final class JutsuScrollScreen extends NkScreen {
         float line = Math.max(focused ? 1F : 0F, Motion.smooth(hot));
         if (line > 0.01F) ink.reveal(line).draw(k.line, tx - 3F, under - 1.2F, w - (tx - x) - rank - 1F, 3F, Kit.alpha(focused ? Kit.SHU : Kit.mix(INK, Kit.rgb(s.main), 0.5F), 0.9F * a));
 
+        if (!known) return;
         if (equipped(j)) {
             float t = Motion.clamp(stamped / 0.22F), z = Math.max(9F, ic * 0.46F) * (live ? Motion.stamp(t) : 1F);
             ink.flush();
             ink.center(k.seal, ix + ic * 0.34F, iy + ic * 0.30F, z, z, Kit.alpha(Kit.SHU, a * Math.min(1F, t * 2F)));
             ink.textCenter(InkFont.FUDE, "唱", ix + ic * 0.34F, iy + ic * 0.30F, z * 0.72F, Kit.alpha(0xFFF9EFD9, a * Math.min(1F, t * 2F)));
-        } else if (known && JutsuSelection.hidden(j)) {
+        } else if (JutsuSelection.hidden(j)) {
             ink.flush();
             ink.center(k.cross, ix + ic * 0.34F, iy + ic * 0.30F, ic * 0.4F, ic * 0.4F, Kit.alpha(Kit.SUMI, a));
         }
@@ -432,6 +580,10 @@ final class JutsuScrollScreen extends NkScreen {
         int i = Math.max(0, l.indexOf(focused(school)));
         int to = Math.max(0, Math.min(l.size() - 1, i + by));
         if (to == i) return;
+        if (shift && !searching()) { // Shift を添えると、札そのものを動かす
+            if (data().knows(l.get(i).id()) && data().knows(l.get(to).id())) place(l.get(i), l.get(to));
+            return;
+        }
         focus(l.get(to));
         UiSounds.SELECT.play();
     }
@@ -439,6 +591,20 @@ final class JutsuScrollScreen extends NkScreen {
     private void turnTo(int by) {
         School[] all = School.values();
         show(all[Math.floorMod(school.ordinal() + by, all.length)]);
+    }
+
+    /** 探し始めた「/」そのものは言葉に入れない */
+    private boolean swallow;
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        if (swallow) {
+            swallow = false;
+            if (c == '/') return true;
+        }
+        if (query == null || c < ' ' || c == 127 || query.length() >= 24) return false;
+        search(query + c);
+        return true;
     }
 
     /** 手動で結ぶ時の印のキー。系統のキーと重なっていたら系統を優先する */
@@ -453,6 +619,24 @@ final class JutsuScrollScreen extends NkScreen {
 
     @Override
     protected boolean pressed(int key, int scan) {
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            if (!searching()) return false;
+            filter = 0;
+            search(null);
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_SLASH && query == null || key == GLFW.GLFW_KEY_F && control) {
+            swallow = key == GLFW.GLFW_KEY_SLASH;
+            if (query == null) search("");
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_BACKSPACE && query != null) {
+            if (query.isEmpty()) search(null);
+            else search(control ? "" : query.substring(0, query.offsetByCodePoints(query.length(), -1)));
+            return true;
+        }
+        boolean typing = query != null && key < GLFW.GLFW_KEY_ESCAPE;
+        if (typing) return true; // 文字は charTyped で受ける
         HandSign sign = sign(key, scan);
         if (sign != null && sheet != null) {
             sheet.practise(sign);

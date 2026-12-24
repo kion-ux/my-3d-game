@@ -44,6 +44,8 @@ abstract class NkScreen extends Screen {
     /** 開いてからの秒数と、前の描画からの秒数 */
     protected float time, dt;
     protected float mx, my;
+    /** 最後に押したキーと一緒に押されていた修飾キー */
+    protected boolean shift, control;
 
     /** 開いたキー。無ければ Esc だけで閉じる */
     @Nullable private final KeyMapping toggle;
@@ -236,11 +238,13 @@ abstract class NkScreen extends Screen {
             if (armed) onClose();
             return true;
         }
-        if (key != GLFW.GLFW_KEY_ESCAPE && pressed(key, scan)) return true;
+        shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+        control = (mods & GLFW.GLFW_MOD_CONTROL) != 0;
+        if (pressed(key, scan)) return true;
         return key == GLFW.GLFW_KEY_TAB || super.keyPressed(key, scan, mods);
     }
 
-    /** 画面ごとのキー。処理したら true */
+    /** 画面ごとのキー。Esc も先にここへ来る。処理したら true */
     protected boolean pressed(int key, int scan) {
         return false;
     }

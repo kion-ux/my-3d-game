@@ -7,6 +7,7 @@ import dev.kiso.ninkai.client.gui.kit.KitDraw;
 import dev.kiso.ninkai.client.gui.kit.KitSprites;
 import dev.kiso.ninkai.client.gui.kit.KeyLabels;
 import dev.kiso.ninkai.client.gui.kit.Motion;
+import dev.kiso.ninkai.client.gui.kit.UiSounds;
 import dev.kiso.ninkai.client.input.ManualWeave;
 import dev.kiso.ninkai.combat.Element;
 import dev.kiso.ninkai.jutsu.CastType;
@@ -39,8 +40,16 @@ final class JutsuSheet {
     private final List<Item> rows = new ArrayList<>();
     private float content;
     private float px, py, pw, ph;
+    private final Mannequin doll;
+    private NkScreen screen;
+    private float age;
+    /** 試し結び: ここまで正しく結んだ数と、最後に触ってからの秒数 */
+    private int tried;
+    private boolean missed;
+    private float triedAge = 9F;
 
-    JutsuSheet(Ink ink, Jutsu j, float width, String signature, float scroll) {
+    JutsuSheet(Ink ink, Jutsu j, float width, String signature, float scroll, Mannequin doll) {
+        this.doll = doll;
         this.jutsu = j;
         this.signature = signature;
         this.scroll = target = scroll;
@@ -81,7 +90,7 @@ final class JutsuSheet {
         if (f != null) para(ink, w, Lang.of("gui.ninkai.use.follow", Lang.of(f.langKey())), INK);
         gap(3F);
 
-        if (!jutsu.signs().isEmpty()) signs(ink, w);
+        signs(ink, w);
         numbers(w, p, type);
         matchup(ink, w, s);
         if (known) mastery(w, d);
@@ -105,26 +114,74 @@ final class JutsuSheet {
         for (Flow.Line l : Flow.wrap(ink, text, w)) rows.add(new Item(Flow.LINE, (i, x, y, ww, a) -> l.draw(i, x, y + 5.5F, color, a)));
     }
 
-    /** 印の並び。上に漢字、下に手動で結ぶ時のキー */
+    /** 印と構え。左の小窓で手本の人形が演じ、右に印の並び（上に漢字、下に手動で結ぶ時のキー） */
     private void signs(Ink ink, float w) {
-        head("gui.ninkai.sheet.signs");
         List<HandSign> signs = jutsu.signs();
-        float step = Math.min(22F, w / signs.size()), box = Math.min(17F, step * 0.86F);
-        rows.add(new Item(box + 12F, (i, x, y, ww, a) -> {
+        head(signs.isEmpty() ? "gui.ninkai.sheet.pose" : "gui.ninkai.sheet.signs");
+        float fw = Math.min(64F, w * 0.36F), gap = 7F, room = w - fw - gap;
+        int per = Math.max(3, Math.min(signs.size() <= 4 ? 4 : signs.size() <= 6 && room > 88F ? 3 : 4, (int) (room / 17F)));
+        float step = Math.min(24F, room / per), box = Math.min(18F, step * 0.84F), line = box + 11F;
+        List<Flow.Line> text = Flow.wrap(ink, Lang.of(signs.isEmpty() ? "gui.ninkai.use.signless" : "gui.ninkai.use.weave"), room);
+        int lines = (signs.size() + per - 1) / per;
+        float below = lines * line + (lines > 0 ? 2F : 0F), high = Math.max(76F, below + text.size() * Flow.LINE);
+        School s = jutsu.school();
+        rows.add(new Item(high + 4F, (i, x, y, ww, a) -> {
             KitSprites k = KitSprites.get();
-            float cx = x + box / 2F + 1F;
+            i.fill(x, y, fw, high, Kit.alpha(0xFFF9F1DE, 0.75F * a));
+            float sh = Math.min(high, fw * 0.8F), su = fw / (sh * 1024F / 384F);
+            Art.draw(i, "scene/" + s.getSerializedName(), x, y + high - sh, fw, sh, 0F, 0F, Math.min(1F, su), 1F, Kit.alpha(0x9CFFFFFF, a));
+            i.center(k.enso, x + fw / 2F, y + high / 2F, fw * 1.02F, fw * 1.02F, Kit.alpha(INK, 0.20F * a));
+            screen.clip(i, x + 0.8F, y + 0.8F, fw - 1.6F, high - 1.6F);
+            if (a > 0.5F) doll.draw(i, jutsu, trying(), x, y, fw, high);
+            screen.unclip(i);
+            BookScreen.frame(i, x, y, fw, high, a);
+            int now = tried > 0 ? -1 : Mannequin.sign(jutsu, age);
+            float flash = 1F - Motion.span(triedAge, 0F, 0.5F), bad = missed ? flash : 0F;
             for (int n = 0; n < signs.size(); n++) {
                 boolean last = n == signs.size() - 1;
-                i.center(last ? k.sealRound : k.beadRing, cx, y + box / 2F, box, box, Kit.alpha(last ? Kit.SHU : 0xFF4A434A, a));
-                i.textCenter(InkFont.FUDE, signs.get(n).kanji, cx, y + box / 2F, box * 0.66F, Kit.alpha(last ? 0xFFF9EFD9 : INK, a));
+                float cx = x + fw + gap + box / 2F + n % per * step, cy = y + box / 2F + 0.5F + n / per * line;
+                boolean done = n < tried;
+                float light = done ? 0.40F + (n == tried - 1 || tried == signs.size() ? 0.45F * flash : 0F) : n == now ? 0.55F : 0F;
+                if (light > 0F) i.center(k.glow, cx, cy, box * 2.3F, box * 2.3F, Kit.alpha(done ? Kit.KIN_BRIGHT : Kit.SHU_BRIGHT, light * a));
+                if (bad > 0F) cx += (float) Math.sin(triedAge * 60F) * 1.5F * bad;
+                float z = n == now ? box * 1.10F : done && n == tried - 1 ? box * (1F + 0.25F * flash) : box;
+                i.center(last ? k.sealRound : k.beadRing, cx, cy, z, z, Kit.alpha(last ? Kit.SHU : 0xFF4A434A, a));
+                i.textCenter(InkFont.FUDE, signs.get(n).kanji, cx, cy, z * 0.66F, Kit.alpha(last ? 0xFFF9EFD9 : INK, a));
                 String key = ManualWeave.keyLabel(signs.get(n)).getString();
-                i.textCenter(InkFont.MIDASHI, key, cx, y + box + 5F, i.fit(InkFont.MIDASHI, key, 7F, step - 2F), Kit.alpha(DIM, a));
-                if (!last) i.center(k.chevron, cx + step / 2F, y + box / 2F, 3.5F, 5F, Kit.alpha(0xFFB39C78, a));
-                cx += step;
+                i.textCenter(InkFont.MIDASHI, key, cx, cy + box / 2F + 5F, i.fit(InkFont.MIDASHI, key, 7.5F, step - 2F), Kit.alpha(done ? 0xFFA32A20 : DIM, a));
+                if (!last && n % per < per - 1) i.center(k.chevron, cx + step / 2F, cy, 3.5F, 5F, Kit.alpha(0xFFB39C78, a));
+            }
+            float ty = y + below + 5.5F;
+            for (Flow.Line l : text) {
+                l.draw(i, x + fw + gap, ty, DIM, a);
+                ty += Flow.LINE;
             }
         }));
-        para(ink, w, Lang.of("gui.ninkai.use.weave"), DIM);
-        gap(3F);
+        gap(1F);
+    }
+
+    /** 人形に見せる時刻。試し結びの間は、最後に結んだ印で待つ */
+    private float trying() {
+        int n = jutsu.signs().size();
+        if (tried == 0) return age;
+        return tried < n ? (tried - 0.5F) * Mannequin.SIGN : n * Mannequin.SIGN + Math.min(triedAge, Mannequin.length(jutsu) - n * Mannequin.SIGN - 0.02F);
+    }
+
+    /** 試し結び。印のキーを順に押すと灯っていき、揃えば人形が術の構えを取る */
+    void practise(HandSign sign) {
+        List<HandSign> signs = jutsu.signs();
+        if (signs.isEmpty()) return;
+        if (tried == signs.size()) tried = 0;
+        triedAge = 0F;
+        missed = signs.get(tried) != sign;
+        if (missed) {
+            tried = 0;
+            UiSounds.DENY.play();
+            return;
+        }
+        tried++;
+        if (tried == signs.size()) UiSounds.READY.play();
+        else UiSounds.SELECT.play(0.9F + 0.08F * tried);
     }
 
     private void numbers(float w, LocalPlayer p, CastType type) {
@@ -215,6 +272,10 @@ final class JutsuSheet {
     // ------------------------------------------------------------ 描く
 
     void draw(NkScreen screen, Ink ink, float x, float y, float w, float h, float age, float stamped) {
+        this.screen = screen;
+        this.age = age;
+        triedAge += screen.dt;
+        if (tried > 0 && triedAge > (tried == jutsu.signs().size() ? 3F : 5F)) tried = 0;
         px = x;
         py = y;
         pw = w;

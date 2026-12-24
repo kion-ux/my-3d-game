@@ -17,7 +17,7 @@ import java.util.List;
  * 日本語はどこでも、英語は語の切れ目で折る。句読点と閉じ括弧は行頭に置かない。
  */
 final class Flow {
-    static final float SIZE = 8F, LINE = 11.5F, KEY = 9.5F;
+    static final float SIZE = 8.8F, LINE = 12F, KEY = 10F;
     private static final String NO_HEAD = "、。，．・：；？！）」』】〉》ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々…,.!?:;)%";
     private static final String NO_TAIL = "（「『【〈《(";
 
@@ -28,7 +28,7 @@ final class Flow {
         void draw(Ink ink, float x, float y, int argb, float alpha) {
             for (Piece p : pieces) {
                 if (p.key) KitDraw.binding(ink, p.text, "?", x + p.x, y, KEY, false, alpha);
-                else ink.text(InkFont.BODY, p.text, x + p.x, y, SIZE, Kit.alpha(p.strong ? 0xFFA32A20 : argb, alpha));
+                else ink.text(InkFont.MIDASHI, p.text, x + p.x, y, SIZE, Kit.alpha(p.strong ? 0xFFA32A20 : argb, alpha));
             }
         }
     }
@@ -92,7 +92,7 @@ final class Flow {
         for (Unit u : row) {
             if (!run.isEmpty() && (u.key || u.strong != strong)) {
                 pieces.add(new Piece(start, run.toString(), false, strong));
-                x = start + ink.width(InkFont.BODY, run.toString(), SIZE);
+                x = start + ink.width(InkFont.MIDASHI, run.toString(), SIZE);
                 run.setLength(0);
             }
             if (u.key) {
@@ -107,7 +107,7 @@ final class Flow {
         }
         if (!run.isEmpty()) {
             pieces.add(new Piece(start, run.toString(), false, strong));
-            x = start + ink.width(InkFont.BODY, run.toString(), SIZE);
+            x = start + ink.width(InkFont.MIDASHI, run.toString(), SIZE);
         }
         return new Line(pieces, x);
     }
@@ -130,7 +130,7 @@ final class Flow {
                 }
             } else if (c == ' ' || c > 0x2E80) {
                 word(ink, word, strong, out);
-                out.add(new Unit(String.valueOf(c), ink.width(InkFont.BODY, String.valueOf(c), SIZE), false, strong, c == ' ' || c == '　'));
+                out.add(new Unit(String.valueOf(c), ink.width(InkFont.MIDASHI, String.valueOf(c), SIZE), false, strong, c == ' ' || c == '　'));
             } else {
                 word.append(c);
             }
@@ -143,6 +143,6 @@ final class Flow {
         if (w.isEmpty()) return;
         String s = w.toString();
         w.setLength(0);
-        out.add(new Unit(s, ink.width(InkFont.BODY, s, SIZE), false, strong, false));
+        out.add(new Unit(s, ink.width(InkFont.MIDASHI, s, SIZE), false, strong, false));
     }
 }

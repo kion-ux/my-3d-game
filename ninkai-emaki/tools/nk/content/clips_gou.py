@@ -26,6 +26,11 @@ LAG = dict(hips=0, hips_pos=0, torso=.35, chest=.7, look=.3, aim_r=1.0, aim_l=1.
 OVER = dict(hips=.12, hips_pos=.10, torso=.16, chest=.18, aim_r=.10, aim_l=.10, arm_r_pos=.15, arm_l_pos=.15, leg_r=.08, leg_l=.08, kick_r=.10, kick_l=.10)
 
 
+# 連撃の一つ前の手。足は前の手が置いた所から歩き出す（つなぎ目で床を滑らせない）
+PREV = dict(combo_2='combo_1', combo_3='combo_2', combo_4='combo_3', combo_5='combo_4', combo_f2='combo_f1', combo_f3='combo_f2', combo_f4='combo_f3', combo_b2='combo_b1', combo_b3='combo_b2', combo_b4='combo_b3')
+FEET = {}
+
+
 def swing(name, W, H, h=6, L=None, S=None, O=None, A=None, E=None, lag=None, over=1.0, run=1.7, via=(), hold=3.0, osc=1.0, air=False, fade=(3, 4), limb=None):
     """W=溜め H=当たり O=行き過ぎ(差分) A=収まり(差分) S=0tick(差分。省くと W の6割) E=最後の姿勢(差分)
     limb: 打つ手足。'arm_r' 'arm_l' 'leg_r' 'leg_l'。そのひと続きだけ最後に着き、ほかは胸と同じ早さで動く"""
@@ -33,6 +38,10 @@ def swing(name, W, H, h=6, L=None, S=None, O=None, A=None, E=None, lag=None, ove
     c = Clip('player/' + name, L, mask='full', fade=fade, step=.25, air=air)
     w, H_ = {**G, **W}, {**G, **W, **H}
     s = {k: np.atleast_1d(np.asarray(G[k], float)) * .4 + np.atleast_1d(np.asarray(w[k], float)) * .6 for k in G} if S is None else {**w, **S}
+    for q, v in FEET.get(PREV.get(name), {}).items():
+        s['foot_' + q], s['footw_' + q] = v, (1,)
+    done = {**H_, **(A or {})}
+    FEET[name] = {q: done['foot_' + q] for q in 'rl' if float(np.atleast_1d(H_['footw_' + q])[0]) > .5}
     e = {**G, **(E or {})}
     lags = {**LAG, **(lag or {})}
     if limb:
@@ -167,7 +176,7 @@ HIKITE_L = dict(aim_l=(-.34, -.60, .52), forearm_l=(102, 0, 0), elbow_l=(0,))
 # ---------------------------------------------------------------- その場
 def combo_1():
     """右の直突き。後ろ足のかかとが浮き、腰が切れ、肩ごと前へ送り込む。"""
-    W = dict(hips=(2, -52, 2), hips_pos=(.6, -3.4, 2.4), torso=(-2, -16, 2), chest=(-2, -24, 4), **HIKITE_R, aim_l=(.02, .12, -1), forearm_l=(34, 0, 0), elbow_l=(20,), arm_r_pos=(0, 0, 1.6), arm_l_pos=(0, 0, -1),
+    W = dict(hips=(2, -52, 2), hips_pos=(.6, -3.4, 2.4), torso=(-2, -14, 2), chest=(-2, -14, 4), **HIKITE_R, aim_l=(.02, .12, -1), forearm_l=(34, 0, 0), elbow_l=(20,), arm_r_pos=(0, 0, 1.6), arm_l_pos=(0, 0, -1),
              foot_r=(3.4, 0, 6.0, 0, 48), foot_l=(-2.6, 0, -4.0, 6, 6), knee_r=(20,))
     H = dict(hips=(-12, 38, 0), hips_pos=(-.4, -4.2, -3.6), torso=(-9, 14, 0), chest=(-8, 26, -2), aim_r=(-.03, .03, -1), forearm_r=(2, 0, 0), elbow_r=(10,), **HIKITE_L, arm_r_pos=(-.5, .3, -3.0), arm_l_pos=(0, 0, 1),
              foot_l=(-2.8, 0, -8.2, 0, 4), foot_r=(2.8, 0, 5.4, -40, 18), knee_r=(2,), knee_l=(6,))
@@ -202,9 +211,9 @@ def combo_4():
     """左の上段回し蹴り。軸足が返り、上体は右へ大きく倒れて、足先は頭より高く抜ける。"""
     W = dict(hips=(-6, 40, 4), hips_pos=(1.0, -2.8, -2.0), torso=(-6, 12, 2), chest=(-4, 18, 4), aim_l=(-.5, .15, -.6), forearm_l=(76, 0, 0), elbow_l=(30,), **GUARD_R, foot_r=(2.0, 0, -3.6, 0, 36), knee_r=(12,),
              footw_l=(0,), kick_l=(-.62, .10, -.42), kickx_l=(0, -1, -.3), shin_l=(-122, 0, 0), foot_l=(-3.6, 1.0, 2.4, -30, 36), ankle_l=(-20, 0, 0))
-    H = dict(hips=(4, -58, -44), hips_pos=(1.6, 1.4, -2.6), torso=(4, 10, -8), chest=(4, 12, -8), aim_l=(-.72, -.30, .62), forearm_l=(26, 0, 0), elbow_l=(20,), aim_r=(.1, .35, -.5), forearm_r=(112, 0, 0), elbow_r=(24,), look=(0, 0, 8),
-             foot_r=(1.6, 1.2, -3.4, -40, 138), knee_r=(0,), footw_l=(0,), kick_l=(-.10, .84, -.54), kickx_l=(-.2, -.7, -.7), shin_l=(-4, 0, 0), ankle_l=(-42, 0, 0))
-    O = dict(kick_l=(.46, .80, -.40), hips=(4, -78, -40))
+    H = dict(hips=(4, -58, -44), hips_pos=(1.6, 2.0, -2.6), torso=(4, 10, -8), chest=(4, 12, -8), aim_l=(-.72, -.30, .62), forearm_l=(26, 0, 0), elbow_l=(20,), aim_r=(.1, .35, -.5), forearm_r=(112, 0, 0), elbow_r=(24,), look=(0, 0, 8),
+             foot_r=(1.6, 1.8, -3.4, -46, 138), knee_r=(0,), footw_l=(0,), kick_l=(-.10, .96, -.40), kickx_l=(-.2, -.7, -.7), shin_l=(-4, 0, 0), ankle_l=(-42, 0, 0))
+    O = dict(kick_l=(.44, .92, -.32), hips=(4, -78, -40))
     A = dict(hips=(-2, -92, -20), kick_l=(.30, .12, -.90), shin_l=(-92, 0, 0), hips_pos=(1.8, -.4, -2.6), torso=(-2, 8, -4), chest=(-4, 10, -2), foot_r=(1.8, 0, -3.4, 0, 130))
     E = dict(foot_r=(3.2, 0, 3.6, -8, 44), foot_l=(-2.6, 0, -5.6, 0, 6), kick_l=(-.1, -.8, -.5))
     c = swing('combo_4', W, H, A=A, O=O, E=E, limb='leg_l', S=dict(footw_l=(.55,), hips=(-4, 34, 0), kick_l=(-.4, -.7, -.1), kickx_l=(.6, -.6, -.2), shin_l=(-70, 0, 0), foot_l=(-3.2, 0, 4.6, -20, 42)), L=20,
@@ -253,11 +262,13 @@ def combo_f3():
              footw_l=(0,), leg_l=(152, 0, -6), shin_l=(-8, 0, 0), ankle_l=(10, 0, 0), foot_l=(-2.6, 1, 3, -30, 20), look=(0, 0, 0))
     H = dict(hips=(-20, 4, 2), hips_pos=(.4, -2.8, -5.6), torso=(-16, 0, 0), chest=(-14, 0, 0), aim_r=(.55, -.35, .8), aim_l=(-.55, -.35, .8), forearm_r=(20, 0, 0), forearm_l=(20, 0, 0), foot_r=(1.8, 0, -3.6, -10, 40), knee_r=(16,),
              footw_l=(0,), leg_l=(96, 0, -4), shin_l=(-2, 0, 0), ankle_l=(24, 0, 0), look=(6, 0, 0))
-    O = dict(leg_l=(58, 0, -4), hips=(-28, 6, 0), hips_pos=(.2, -4.6, -6.4), shin_l=(-14, 0, 0))
-    A = dict(leg_l=(62, 0, -4), shin_l=(-40, 0, 0), hips=(-22, 10, 0), hips_pos=(0, -4.0, -6.0), footw_l=(1,), foot_l=(-2.6, 0, -11, 0, 6))
+    O = dict(leg_l=(80, 0, -4), hips=(-28, 6, 0), hips_pos=(.2, -4.6, -6.4), shin_l=(-14, 0, 0))
+    A = dict(leg_l=(80, 0, -4), shin_l=(-20, 0, 0), hips=(-22, 10, 0), hips_pos=(0, -4.2, -6.8), footw_l=(1,), foot_l=(-3.0, 0, -14.5, 0, 6))
     c = swing('combo_f3', W, H, limb='leg_l', S=dict(footw_l=(.5,), hips=(-4, 14, 0), hips_pos=(.4, -1.6, -3.2), leg_l=(30, 0, -6), shin_l=(-50, 0, 0)), O=O, A=A, E=dict(foot_l=(-2.6, 0, -6.4, 0, 6)), run=2.0, L=20, lag=dict(leg_l=1.5),
               via=[(2.2, dict(leg_l=(104, 0, -8), shin_l=(-46, 0, 0)))])
-    c.set(9.4, 'inout_sine', footw_l=(1,))
+    c.set(6.8, 'linear', footw_l=(0,))
+    c.set(8.0, 'inout_sine', footw_l=(1,))
+    c.set(6.8, 'linear', foot_l=(-3.2, 0, -14.5, 0, 6))
     return fp(c, 6, c.length, r=('hiraki', 'hiraki', 'hiraki'), l=('hiraki', 'hiraki', 'hiraki'), cam=(-4.4, 0, 0), sink=3, push=-1.4)
 
 
@@ -313,10 +324,12 @@ def combo_b4():
     H = dict(hips=(-58, 196, 0), hips_pos=(-.4, -.6, -2.2), torso=(4, -6, 0), chest=(14, -14, 0), aim_r=(.62, .1, .55), forearm_r=(30, 0, 0), aim_l=(-.5, .2, .8), forearm_l=(60, 0, 0), look=(0, 62, 0), foot_l=(-1.0, 0, -1.6, -20, -170), knee_l=(0,),
              footw_r=(0,), leg_r=(-48, 0, 4), shin_r=(-2, 0, 0), ankle_r=(50, 0, 0))
     A = dict(hips=(-46, 204, 0), leg_r=(-30, 0, 4), shin_r=(-20, 0, 0))
-    E = dict(hips=(-4, 360 - 24, 0), foot_r=(3.2, 0, 5.2, -14, 42), foot_l=(-2.6, 0, -4.4, 0, 6))
+    E = dict(hips=(-4, 360 - 24, 0), look=(0, 360, 0), foot_r=(3.2, 0, 5.2, -14, 42), foot_l=(-2.6, 0, -4.4, 0, 6))
     c = swing('combo_b4', W, H, h=8, L=30, limb='leg_r', S=dict(hips=(-10, 66, 0), look=(0, 0, 0), footw_r=(.4,), foot_l=(-2.2, 0, -4, 0, -50), leg_r=(40, 0, 4), shin_r=(-70, 0, 0)), A=A, E=E, hold=6, lag=dict(look=-.6), osc=.8)
     c.set(17, 'inout_sine', footw_r=(0,))
-    c.set(20, 'inout_sine', look=(0, 0, 0), hips=(-14, 270, 0), leg_r=(40, 0, 6), shin_r=(-70, 0, 0), foot_l=(-2, 0, -3, 0, -80))
+    c.set(17.6, 'inout_sine', look=(0, 236, 0))
+    c.set(22, 'inout_sine', look=(0, 352, 0))
+    c.set(20, 'inout_sine', hips=(-14, 270, 0), leg_r=(40, 0, 6), shin_r=(-70, 0, 0), foot_l=(-2, 0, -3, 0, -80))
     return fp(c, 8, c.length, r=('chuudan', 'hiraki', 'hiraki'), l=('chuudan', 'hiraki', 'hiraki'), cam=(1.6, 5.0, 3.0), push=1.6, hold=6)
 
 
@@ -355,7 +368,7 @@ def air_combo_3():
 def kick_launch():
     """打ち上げ蹴り。沈みきってから、右の踵を真上へ突き上げ、両腕は後ろへ流れる。"""
     W = dict(hips=(-24, -22, 0), hips_pos=(0, -6.8, .4), torso=(-18, -6, 0), chest=(-14, -6, 0), aim_r=(.35, -.55, .7), aim_l=(-.05, -.1, -.9), forearm_r=(40, 0, 0), forearm_l=(60, 0, 0), elbow_l=(20,), look=(2, 0, 0), foot_l=(-2.4, 0, -3.6, 0, 12), knee_l=(16,),
-             footw_r=(0,), leg_r=(-6, 0, 6), shin_r=(-66, 0, 0), foot_r=(3, 0, 5.4, -34, 28))
+             footw_r=(0,), leg_r=(-20, 0, 6), shin_r=(-88, 0, 0), foot_r=(3, 1.5, 6.4, -50, 28))
     H = dict(hips=(44, 14, -4), hips_pos=(0, 1.2, -3.0), torso=(12, 4, 0), chest=(6, 6, 0), aim_r=(.75, -.10, .55), aim_l=(-.75, -.20, .60), forearm_r=(16, 0, 0), forearm_l=(16, 0, 0), elbow_r=(20,), elbow_l=(20,), look=(-6, 0, 0), foot_l=(-1.4, .6, -3.0, -44, 40), knee_l=(0,),
              footw_r=(0,), leg_r=(116, 0, -4), shin_r=(-2, 0, 0), ankle_r=(18, 0, 0))
     A = dict(leg_r=(108, 0, -2), shin_r=(-60, 0, 0), hips=(20, 12, 0), torso=(2, 0, 0))

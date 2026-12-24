@@ -197,7 +197,7 @@ final class ShakunetsuIbukiFx {
                 x[j] = new Vec3(-f.z, 0, f.x).normalize();
                 y[j] = x[j].cross(f).normalize();
                 float puff = 1 + 0.20F * Mth.sin((now - q) * 1.7F + seed) * Math.min(1, dist / 3);
-                r[j] = (seed == 9 ? (0.05F + 0.13F * v * (1.6F - v)) * (fp ? 0.24F : 1) : width(dist) * k * Mth.lerp(CoreCurve.smooth(q / 1.1F), 0.62F, 1F)) * puff * (0.6F + 0.4F * open) + Math.max(0, dist - cap) * 0.42F * k;
+                r[j] = (seed == 9 ? (0.05F + 0.13F * v * (1.6F - v)) * (fp ? 0.24F : 1) : width(dist) * k * Mth.lerp(CoreCurve.smooth(q / 1.1F), 0.62F, 1F)) * puff * (0.6F + 0.4F * open) + Math.max(0, dist - cap) * 0.17F * k;
             }
             Vec3 o = p[0];
             d.at(o).cloth(s, cols, rows, (u, v, n) -> {

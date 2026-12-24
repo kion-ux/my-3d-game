@@ -73,6 +73,8 @@ public final class JutsuScrolls {
     @Nullable
     public static Jutsu pick(RandomSource random, @Nullable Collection<School> schools, JutsuRank min, JutsuRank max, int level) {
         List<Jutsu> pool = pool(schools, min, max);
+        // その系統の術がまだ世に無い時は、ほかの系統から。宝箱を空振りにしない
+        if (pool.isEmpty()) pool = pool(null, min, max);
         float total = 0F;
         for (Jutsu j : pool) total += weight(j.rank(), level);
         float r = random.nextFloat() * total;

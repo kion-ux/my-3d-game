@@ -12,7 +12,7 @@
       {
        "function": "ninkai:random_jutsu",
        "min": "c",
-       "max": "a",
+       "max": "s",
        "schools": [
         "eiton",
         "doton"
@@ -29,7 +29,7 @@
       {
        "function": "ninkai:random_jutsu",
        "min": "c",
-       "max": "a",
+       "max": "s",
        "torn": 1.0
       }
      ]
@@ -38,7 +38,7 @@
    "conditions": [
     {
      "condition": "minecraft:random_chance",
-     "chance": 0.4
+     "chance": 0.6
     }
    ]
   },

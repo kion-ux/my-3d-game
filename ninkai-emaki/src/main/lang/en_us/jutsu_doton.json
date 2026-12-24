@@ -18,5 +18,8 @@
   "jutsu.ninkai.doton.fugangun": "Orbiting Boulders",
   "jutsu.ninkai.doton.fugangun.yomi": "Orbiting Boulders",
   "jutsu.ninkai.doton.yamakuzushi": "Mountain Breaker",
-  "jutsu.ninkai.doton.yamakuzushi.yomi": "Mountain Breaker"
+  "jutsu.ninkai.doton.yamakuzushi.yomi": "Mountain Breaker",
+  "jutsu.ninkai.doton.moguri.mounted": "You cannot burrow while riding",
+  "jutsu.ninkai.doton.moguri.noground": "There is no ground to dive into",
+  "jutsu.ninkai.doton.doronuma.noground": "There is no ground to turn into mire"
 }

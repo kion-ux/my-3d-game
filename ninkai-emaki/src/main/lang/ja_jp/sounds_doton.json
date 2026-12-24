@@ -14,5 +14,22 @@
   "subtitles.ninkai.doton.tsuchikabe.fall": "土の壁が崩れ落ちる",
   "subtitles.ninkai.doton.ganken.rise": "岩の腕が地を割る",
   "subtitles.ninkai.doton.ganken.hit": "岩の拳がめり込む",
-  "subtitles.ninkai.doton.ganken.swing": "岩の拳が空を切る"
+  "subtitles.ninkai.doton.ganken.swing": "岩の拳が空を切る",
+  "subtitles.ninkai.doton.moguri.dive": "土の中へ飛び込む",
+  "subtitles.ninkai.doton.moguri.loop": "土の下を何かが走る",
+  "subtitles.ninkai.doton.moguri.trip": "足元の土が跳ね上がる",
+  "subtitles.ninkai.doton.moguri.burst": "土竜の手が地を突き破る",
+  "subtitles.ninkai.doton.doronuma.cast": "掌の下で土が溶ける",
+  "subtitles.ninkai.doton.doronuma.open": "地面が泥の渦に呑まれる",
+  "subtitles.ninkai.doton.doronuma.loop": "泥の渦がうごめく",
+  "subtitles.ninkai.doton.doronuma.gulp": "大鯰が泥を呑む",
+  "subtitles.ninkai.doton.doronuma.spit": "大鯰が泥ごと吐き出す",
+  "subtitles.ninkai.doton.doronuma.bake": "泥が素焼きに焼き固まる",
+  "subtitles.ninkai.doton.doronuma.shatter": "素焼きの沼が砕け散る",
+  "subtitles.ninkai.doton.iwayoroi.don": "岩の板が地から剥がれる",
+  "subtitles.ninkai.doton.iwayoroi.lock": "岩の鎧が噛み合う",
+  "subtitles.ninkai.doton.iwayoroi.chip": "岩の鎧が割れ落ちる",
+  "subtitles.ninkai.doton.iwayoroi.clink": "岩の鎧が弾く",
+  "subtitles.ninkai.doton.iwayoroi.quake": "岩の巨体が着地する",
+  "subtitles.ninkai.doton.iwayoroi.off": "岩の鎧が弾け飛ぶ"
 }

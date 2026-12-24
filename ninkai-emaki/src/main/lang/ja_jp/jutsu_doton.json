@@ -28,5 +28,8 @@
   "jutsu.ninkai.doton.fugangun.desc": "岩塊を浮かせてまとい、意のままに撃つ。",
   "jutsu.ninkai.doton.yamakuzushi": "山崩し",
   "jutsu.ninkai.doton.yamakuzushi.yomi": "やまくずし",
-  "jutsu.ninkai.doton.yamakuzushi.desc": "山を持ち上げ、叩き落とす。"
+  "jutsu.ninkai.doton.yamakuzushi.desc": "山を持ち上げ、叩き落とす。",
+  "jutsu.ninkai.doton.moguri.mounted": "乗り物の上では潜れない",
+  "jutsu.ninkai.doton.moguri.noground": "足元に潜れる土がない",
+  "jutsu.ninkai.doton.doronuma.noground": "泥に変えられる地面がない"
 }

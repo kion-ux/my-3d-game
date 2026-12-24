@@ -79,5 +79,90 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "doton.ishitsubute.rise": {
+    "subtitle": "subtitles.ninkai.doton.ishitsubute.rise",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ishitsubute/rise",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "doton.ishitsubute.flick": {
+    "subtitle": "subtitles.ninkai.doton.ishitsubute.flick",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ishitsubute/flick_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/flick_2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/flick_3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/flick_4",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "doton.ishitsubute.hit": {
+    "subtitle": "subtitles.ninkai.doton.ishitsubute.hit",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ishitsubute/hit_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/hit_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/hit_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/hit_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "doton.ishitsubute.tap": {
+    "subtitle": "subtitles.ninkai.doton.ishitsubute.tap",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ishitsubute/tap_1",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/tap_2",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/tap_3",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/tap_4",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "doton.ishitsubute.thud": {
+    "subtitle": "subtitles.ninkai.doton.ishitsubute.thud",
+    "sounds": [
+      {
+        "name": "ninkai:doton/ishitsubute/thud_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:doton/ishitsubute/thud_2",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

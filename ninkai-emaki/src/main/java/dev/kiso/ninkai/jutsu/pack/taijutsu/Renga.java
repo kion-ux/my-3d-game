@@ -51,27 +51,34 @@ public final class Renga extends Jutsu {
             if (r.focus == null || !r.focus.isAlive()) r.focus = ctx.target(5, 60);
             r.dir = Karada.toward(ctx.caster, r.focus, ctx.forward());
             Karada.face(ctx.caster, r.dir);
-            if (r.blow > 0) approach(ctx, r, 0.7);
+            if (r.blow > 0) approach(ctx, r, r.blow == 4 ? 1.1 : 0.7);
             ctx.fxOn("swing").dir(r.dir).params(r.blow).send();
         }
+        // 当たる直前にもう一度詰める。前の一打で相手が離れていても、最後の掌底まで届く
+        if (r.blow > 0 && t == AT[r.blow] - 1) approach(ctx, r, r.blow == 4 ? 1.3 : 0.9);
         if (t == AT[r.blow]) blow(ctx, r, r.blow++);
     }
 
     /** 拳の届く所まで踏み込む。相手がいなければ前へ出る */
     private static void approach(JutsuContext ctx, Rush r, double max) {
-        double d = r.focus != null && r.focus.isAlive() ? Karada.gap(ctx.caster, r.focus) - 0.75 : 0.75;
+        double d = 0.75;
+        if (r.focus != null && r.focus.isAlive()) {
+            // 相手が流れていく分も見込む
+            double drift = Karada.still(r.focus) ? 0 : Math.max(0, r.focus.getDeltaMovement().dot(r.dir)) * 2.5;
+            d = Karada.gap(ctx.caster, r.focus) - 0.75 + drift;
+        }
         Karada.slide(ctx, r.dir, d, max);
     }
 
     private void blow(JutsuContext ctx, Rush r, int n) {
         boolean kick = n == 3, palm = n == 4;
-        List<LivingEntity> near = Karada.front(ctx.caster, r.dir, kick ? 3.0 : 2.7, kick ? 75 : 50, r.focus);
+        List<LivingEntity> near = Karada.front(ctx.caster, r.dir, kick ? 3.0 : palm ? 3.3 : 2.7, kick ? 75 : 50, r.focus);
         LivingEntity main = near.isEmpty() ? null : near.getFirst();
         boolean landed = false;
         for (LivingEntity t : near) {
             Hit h = Hit.of(ctx).share(SHARE[n] * (t == main ? 1 : 0.6F)).from(ctx.caster.position()).dir(r.dir).silent();
             if (palm) h.knockback(2.1).launch(0.36).hitstop(5).guardBreak(1.8F);
-            else if (kick) h.knockback(0.30).launch(0.12).hitstop(3).hitstun(10).guardBreak(1.3F);
+            else if (kick) h.knockback(0.20).launch(0.10).hitstop(3).hitstun(10).guardBreak(1.3F);
             else h.knockback(0.22).hitstop(1).hitstun(8);
             if (!h.apply(t).landed()) continue;
             landed = true;

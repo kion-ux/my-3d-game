@@ -188,7 +188,7 @@ final class RengaFx {
                 stroke(d, eye.erode(gone), 8, true, lid, u -> 0.055F * j.s * (float) Math.pow(Mth.sin(3.14F * Math.min(1, u * 0.86F + 0.1F)), 0.8), null);
             }
         });
-        flash(c, at.subtract(c.dir.scale(0.3)), c.dir, landed ? 1.35F : 0.6F, true);
+        if (landed) flash(c, at.subtract(c.dir.scale(0.3)), c.dir, 1.35F, true);
         ring(c, 0, at, c.dir, 0.2F, 1.7F, 0.9F, 9, 0.95F);
         ring(c, 2, at.add(c.dir.scale(0.5)), c.dir, 0.15F, 1.05F, 2.1F, 9, 0.8F);
         // 砕けた牙の欠片と墨

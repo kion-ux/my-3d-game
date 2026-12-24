@@ -973,6 +973,27 @@ public final class FxDraw {
         return this;
     }
 
+    /** 面の荒い固体（岩の彫刻など）。v は1面=4頂点×6個（x y z u v 陰）を局所座標で並べた物。陰 0..1 は素材の色に掛ける暗さ */
+    public FxDraw mesh(FxStyle s, float[] v) {
+        use(s);
+        for (int i = 0; i + 24 <= v.length; i += 24) {
+            tn.set(v[i + 12] - v[i], v[i + 13] - v[i + 1], v[i + 14] - v[i + 2]).cross(v[i + 18] - v[i + 6], v[i + 19] - v[i + 7], v[i + 20] - v[i + 8]);
+            float l = Mth.invSqrt(tn.lengthSquared() + 1e-12F), nx = tn.x * l, ny = tn.y * l, nz = tn.z * l, sun = 1;
+            if (s.lit > 0) {
+                m.transformDirection(tn.set(nx, ny, nz)).normalize();
+                sun = 0.70F + 0.30F * Math.max(-0.6F, tn.y) + 0.14F * tn.x * tn.x + 0.06F * tn.z;
+            }
+            begin4();
+            for (int k = i; k < i + 24; k += 6) {
+                shade = Mth.clamp(sun * v[k + 5], 0, 1);
+                local(v[k], v[k + 1], v[k + 2], v[k + 3], v[k + 4], 1, 0, 1, nx, ny, nz);
+            }
+            end4();
+        }
+        shade = 1;
+        return this;
+    }
+
     /** 鎖。経路に沿って輪を1つずつ、90度ずつ向きを変えて並べる。link=輪の長さ */
     public FxDraw chain(FxStyle s, FxPath p, float link) {
         double total = 0;

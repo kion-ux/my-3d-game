@@ -132,6 +132,7 @@ public final class FxEngine {
         FxPipeline.INSTANCE.drawLayer(WORLD, viewProj);
         collectNanos = t1 - t0;
         drawNanos = System.nanoTime() - t1;
+        FxGovernor.frame(WORLD.quads.lastQuads);
     }
 
     private static void collect(List<FxNode> list, float partial) {

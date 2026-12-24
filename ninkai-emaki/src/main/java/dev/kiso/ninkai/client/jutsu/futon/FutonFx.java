@@ -6,5 +6,7 @@ public final class FutonFx {
 
     public static void init() {
         SenpuujinFx.register();
+        KuudanFx.register();
+        KamaitachiFx.register();
     }
 }

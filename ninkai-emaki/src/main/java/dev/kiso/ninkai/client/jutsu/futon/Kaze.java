@@ -1,0 +1,123 @@
+package dev.kiso.ninkai.client.jutsu.futon;
+
+import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxDebris;
+import dev.kiso.ninkai.client.fx.FxDraw;
+import dev.kiso.ninkai.client.fx.FxEmitter;
+import dev.kiso.ninkai.client.fx.FxGround;
+import dev.kiso.ninkai.client.fx.FxRamp;
+import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.jutsu.CoreCurve;
+import javax.annotation.Nullable;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/** 風遁で使い回す絵筆。風そのものは見えないので、曲がった景色・渦の輪・伏した草で見せる */
+final class Kaze {
+    static final Vec3 UP = new Vec3(0, 1, 0);
+    /** 圧した空気の色。白くは塗らず、青みの灰から生成りへ */
+    static final FxRamp AIR = FxRamp.stops(0F, 0x46555F, 0.26F, 0x7D9098, 0.50F, 0xB9C7C8, 0.74F, 0xE6ECE8, 0.90F, 0xFAFBF6, 1F, 0xFFFFFF);
+
+    private Kaze() {}
+
+    /** 筆の払い。u=走る向き */
+    static FxStyle brush(FxRamp ramp, float u, float v, float flow) {
+        return FxStyle.tile("fude", "noise").uvA(u, v).scrollA(flow, 0).uvB(u * 1.4F, v * 0.8F).scrollB(flow * 1.2F, 0).calm(0.30F).ramp(ramp).glow(0.04F).bloom(0.08F).lit(0.35F).edge(0.20F, 0.12F).edgeSoft(0.08F).soft(0.2F);
+    }
+
+    /** 空気の筋が内へ巻き込む輪（煙草の輪と同じ動き）。局所の XZ 面に寝る */
+    static FxDraw torus(FxDraw d, FxStyle s, float ring, float tube, int segs, float wob, float a) {
+        return d.lathe(s, segs, 7, (u, v, o) -> {
+            float t = v * Mth.TWO_PI, k = tube * (1 + wob * Mth.sin(u * 5 * Mth.TWO_PI + a * 0.5F) + wob * 0.6F * Mth.sin(u * 3 * Mth.TWO_PI - a * 0.33F));
+            o.set(ring + k * Mth.cos(t), k * Mth.sin(t), 1, 0.74F + 0.34F * Mth.sin(t + 0.6F));
+        });
+    }
+
+    static FxStyle ring(FxRamp ramp, float around, float roll) {
+        return FxStyle.tile("fude", "noise").uvA(around, 1).scrollA(0.02F, roll).uvB(around * 1.5F, 1).scrollB(-0.015F, roll * 1.3F).calm(0.35F).ramp(ramp).glow(0.05F).bloom(0.10F).lit(0.35F).edgeSoft(0.10F).soft(0.15F);
+    }
+
+    /** その場所の地面が草なら、草の色階段。違えば null */
+    @Nullable
+    static FxRamp grass(FxContext c, Vec3 at) {
+        BlockState s = FxDebris.below(c.level, at.add(0, 0.2, 0));
+        if (!s.is(Blocks.GRASS_BLOCK) && !s.is(Blocks.MOSS_BLOCK) && !s.is(Blocks.SHORT_GRASS)) return null;
+        int rgb = s.is(Blocks.MOSS_BLOCK) ? 0x7A9A3C : BiomeColors.getAverageGrassColor(c.level, BlockPos.containing(at));
+        return FxRamp.stops(0F, FxRamp.mix(rgb, 0x0C1A10, 0.78F), 0.4F, FxRamp.mix(rgb, 0x142A12, 0.40F), 0.72F, FxRamp.mix(rgb, 0xFFFFFF, 0.06F), 1F, FxRamp.mix(rgb, 0xF4FFD0, 0.55F));
+    }
+
+    static FxRamp leafy(FxContext c, Vec3 at) {
+        FxRamp g = grass(c, at);
+        return g != null ? g : c.dustRamp(at);
+    }
+
+    static FxStyle kusa(FxRamp ramp, int kind) {
+        return FxStyle.sprite("kusa").frame(kind & 3).ramp(ramp).matte().soft(0);
+    }
+
+    /**
+     * 風に伏した草を1株。way=倒れる水平の向き、lie 0=立つ 1=べたりと寝る
+     */
+    static void tuft(FxDraw d, FxStyle s, Vec3 at, float wayX, float wayZ, float size, float lie) {
+        float yaw = (float) Mth.atan2(wayX, wayZ) * Mth.RAD_TO_DEG + 90, h = size * Mth.lerp(lie, 1.35F, 0.34F), w = size * Mth.lerp(lie, 0.62F, 1.08F);
+        for (int k = 0; k < 2; k++) d.at(at).rotY(yaw).rotX(k == 0 ? 34 : -34).move(-w * 0.94F, h * 0.62F, 0).quad(s, w, h);
+    }
+
+    /** 乾いた薄い土煙。大きく柔らかい塊を少しだけ */
+    static FxEmitter dust(FxContext c, FxRamp ramp, float size) {
+        return c.emit("smoke_poof").ramp(ramp).matte().soft(0.5F).drag(0.86F).life(14, 26).size(size * 0.7F, size * 1.25F).sizeCurve(Curve.of(0, 0.45F, 0.3F, 1, 1, 1.4F)).erode(Curve.of(0, 0.05F, 0.4F, 0.2F, 1, 1)).alpha(0.8F, Curve.HOLD_FADE).rotation(-70, 70);
+    }
+
+    /** 中心から外へ円く草が伏せ、しばらく風の形のまま残ってから起き直る。草地でなければ砂の輪だけになる */
+    static void parted(FxContext c, Vec3 foot, float radius, int life) {
+        FxGround g = c.ground(radius + 2);
+        FxRamp dust = c.dustRamp(foot);
+        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(Math.round(radius * 5), 1).uvB(Math.round(radius * 3), 1).scrollA(0, -0.03F).ramp(dust).matte().edge(0, 0.48F).edgeSoft(0.22F).soft(0.4F);
+        c.draw(15, (d, t, age) -> {
+            float k = radius * (0.3F + 1.15F * CoreCurve.out(t));
+            d.groundRing(ring.erode(0.25F + 0.75F * t).alpha(0.7F), foot, k * 0.66F, k, 0.34F * (1 - t) * radius + 0.05F, g);
+        });
+        int rows = Math.max(2, Math.round(radius * 1.5F));
+        int total = 0;
+        for (int i = 0; i < rows; i++) total += 7 + i * 6;
+        float[] x = new float[total], z = new float[total], y = new float[total], s = new float[total], dl = new float[total];
+        FxRamp[] ramps = new FxRamp[total];
+        int n = 0;
+        for (int i = 0; i < rows; i++) {
+            float r = radius * (0.22F + 0.78F * i / (rows - 1F));
+            int m = 7 + i * 6;
+            for (int j = 0; j < m; j++) {
+                float an = (j + c.rand(-0.3F, 0.3F)) / m * Mth.TWO_PI + i * 0.4F, q = r + c.rand(-0.12F, 0.12F);
+                Vec3 p = foot.add(Mth.sin(an) * q, 0, Mth.cos(an) * q);
+                double h = g.height(p.x, p.z);
+                FxRamp gr = Math.abs(h - foot.y) > 1.6 ? null : grass(c, new Vec3(p.x, h, p.z));
+                if (gr == null) continue;
+                x[n] = (float) p.x;
+                y[n] = (float) h;
+                z[n] = (float) p.z;
+                s[n] = c.rand(0.26F, 0.44F);
+                dl[n] = q / radius * 2.2F;
+                ramps[n++] = gr;
+            }
+        }
+        if (n == 0) return;
+        int count = n;
+        FxStyle[] st = new FxStyle[count];
+        for (int i = 0; i < count; i++) st[i] = kusa(ramps[i], i);
+        c.draw(life, (d, t, age) -> {
+            for (int i = 0; i < count; i++) {
+                float q = age - dl[i];
+                if (q < 0) continue;
+                // 一気に寝て、弾んでから少しずつ起きる
+                float lie = CoreCurve.back(q / 3F) - 0.28F * Mth.sin(q * 0.9F + i) * (float) Math.exp(-q * 0.16F) - 0.55F * CoreCurve.smooth((t - 0.45F) / 0.55F), er = CoreCurve.smooth((t - 0.72F) / 0.28F);
+                float dx = x[i] - (float) foot.x, dz = z[i] - (float) foot.z, l = Mth.sqrt(dx * dx + dz * dz) + 1.0E-3F;
+                tuft(d, st[i].erode(er), new Vec3(x[i], y[i], z[i]), dx / l, dz / l, s[i] * CoreCurve.out((q + 0.6F) / 2F), Mth.clamp(lie, 0, 1.12F));
+            }
+        });
+    }
+}

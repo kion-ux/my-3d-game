@@ -35,6 +35,12 @@ public final class FxPath {
         return this;
     }
 
+    /** 点の太さと濃さだけを書き換える（同じ道筋を太さを変えて重ねる時） */
+    public void weight(int i, float width, float alpha) {
+        w[i] = width;
+        a[i] = alpha;
+    }
+
     public FxPath add(Vec3 p, float width) {
         return add(p.x, p.y, p.z, width, 1F);
     }

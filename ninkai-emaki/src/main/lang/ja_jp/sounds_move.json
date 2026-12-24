@@ -9,5 +9,14 @@
   "subtitles.ninkai.move.splash": "水しぶき",
   "subtitles.ninkai.move.substitute": "変わり身の煙",
   "subtitles.ninkai.move.wall_step": "壁を駆ける音",
-  "subtitles.ninkai.move.water_step": "水面を駆ける音"
+  "subtitles.ninkai.move.water_step": "水面を駆ける音",
+  "subtitles.ninkai.move.wire_shot": "鉤糸が飛ぶ",
+  "subtitles.ninkai.move.wire_bite": "鉤が食い込む",
+  "subtitles.ninkai.move.wire_taut": "糸が張る",
+  "subtitles.ninkai.move.wire_leave": "糸を離して飛ぶ",
+  "subtitles.ninkai.move.wire_snap": "糸が切れる",
+  "subtitles.ninkai.move.wire_peg": "空に杭を打つ",
+  "subtitles.ninkai.move.wire_sling": "両の糸で撃ち出る",
+  "subtitles.ninkai.move.wire_land": "勢いを殺して降り立つ",
+  "subtitles.ninkai.move.wind_loop": "耳元を過ぎる風"
 }

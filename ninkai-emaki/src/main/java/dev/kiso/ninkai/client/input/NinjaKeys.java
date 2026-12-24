@@ -18,6 +18,7 @@ public final class NinjaKeys {
     public static final List<NinjaKey> SCHOOLS = schools();
     public static final NinjaKey WEAVE = key("weave", GLFW.GLFW_KEY_G, false);
     public static final NinjaKey DASH = key("dash", GLFW.GLFW_KEY_Q, false);
+    public static final NinjaKey WIRE = key("wire", GLFW.GLFW_KEY_C, false);
     public static final NinjaKey GUARD = key("guard", GLFW.GLFW_KEY_F, false);
     public static final NinjaKey PREV = key("prev", GLFW.GLFW_KEY_Z, false);
     public static final NinjaKey CANCEL = key("cancel", GLFW.GLFW_KEY_X, false);

@@ -34,6 +34,9 @@ final class MobilityRuntime {
     float hurtAmount;
     long substituteReadyAt;
 
+    // ---- 鉤糸
+    final dev.kiso.ninkai.mobility.wire.WireHold wire = new dev.kiso.ninkai.mobility.wire.WireHold();
+
     // ---- 照準（肩越しカメラの位置。目からのずれ）
     Vec3 aimOffset = Vec3.ZERO;
     int lockedId = -1;

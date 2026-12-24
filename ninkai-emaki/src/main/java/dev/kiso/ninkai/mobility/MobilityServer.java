@@ -6,6 +6,7 @@ import dev.kiso.ninkai.fx.FxPayload;
 import dev.kiso.ninkai.mobility.MobilityNet.ActionPayload;
 import dev.kiso.ninkai.mobility.MobilityNet.AimPayload;
 import dev.kiso.ninkai.mobility.MobilityNet.StatePayload;
+import dev.kiso.ninkai.mobility.wire.WireServer;
 import dev.kiso.ninkai.ninja.MoveState;
 import dev.kiso.ninkai.ninja.NinjaData;
 import dev.kiso.ninkai.ninja.NinjaLogic;
@@ -70,6 +71,8 @@ final class MobilityServer {
             case WATER_RUN -> MobilityConfig.waterRun();
             case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING -> MobilityConfig.wallMoves();
             case GLIDE -> rt.glide;
+            case SWING -> WireServer.allowed(p, true, 0);
+            case WIRE_AIR -> WireServer.allowed(p, false, rt.stateTicks);
             default -> true;
         };
     }
@@ -168,6 +171,7 @@ final class MobilityServer {
             rt.airJumpsUsed = 0;
             rt.airDashUsed = false;
         }
+        WireServer.tick(p);
         MoveState s = rt.claimed;
         if (s == MoveState.NONE) return;
         rt.stateTicks++;
@@ -195,7 +199,7 @@ final class MobilityServer {
                     return;
                 }
             }
-            case GLIDE -> p.fallDistance = 0F;
+            case GLIDE, SWING -> p.fallDistance = 0F;
             case DASH -> {
                 p.fallDistance = 0F;
                 if (rt.stateTicks > 14 && p.level().getGameTime() > rt.rushUntil) {
@@ -268,7 +272,7 @@ final class MobilityServer {
         if (who.level().isClientSide || !who.hasData(MobilityInit.RUNTIME)) return;
         MobilityRuntime rt = who.getData(MobilityInit.RUNTIME);
         long now = who.level().getGameTime();
-        if (rt.noFallUntil > now) {
+        if (rt.noFallUntil > now || who instanceof ServerPlayer w && WireServer.softens(w)) {
             e.setDamageMultiplier(0F);
             return;
         }

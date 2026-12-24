@@ -18,6 +18,8 @@ public final class MoveClientConfig {
     public static final ModConfigSpec.BooleanValue NEUTRAL_DASH_BACK;
     public static final ModConfigSpec.BooleanValue AUTO_WALL;
     public static final ModConfigSpec.BooleanValue AUTO_VAULT;
+    public static final ModConfigSpec.BooleanValue WIRE_TOGGLE;
+    public static final ModConfigSpec.BooleanValue WIRE_MARK;
 
     // ---- カメラ
     public static final ModConfigSpec.BooleanValue SHOULDER;
@@ -32,6 +34,8 @@ public final class MoveClientConfig {
     public static final ModConfigSpec.DoubleValue KICK;
     public static final ModConfigSpec.DoubleValue SPEED_FOV;
     public static final ModConfigSpec.DoubleValue ROLL;
+    public static final ModConfigSpec.DoubleValue SPEED_LINES;
+    public static final ModConfigSpec.DoubleValue WIND;
     public static final ModConfigSpec.BooleanValue STEP_SMOOTH;
     public static final ModConfigSpec.BooleanValue CINEMATIC;
 
@@ -59,6 +63,8 @@ public final class MoveClientConfig {
         NEUTRAL_DASH_BACK = b.comment("方向を入れずに瞬身した時: true=後ろへ下がる、false=前へ出る").translation(T + "neutralDashBack").define("neutralDashBack", true);
         AUTO_WALL = b.comment("壁へ走り込むと自動で駆け上がる").translation(T + "autoWall").define("autoWall", true);
         AUTO_VAULT = b.comment("忍者走り中、柵や小さな隙間を自動で飛び越える").translation(T + "autoVault").define("autoVault", true);
+        WIRE_TOGGLE = b.comment("鉤糸: true=押すたびに次の手で掛け替え、跳躍キーの短い一押しで離す、false=押している間つかまる").translation(T + "wireToggle").define("wireToggle", false);
+        WIRE_MARK = b.comment("鉤の掛かる所に筆の印を出す").translation(T + "wireMark").define("wireMark", true);
         b.pop().translation(T + "camera").push("camera");
         SHOULDER = b.comment("肩越し視点を使う。他のカメラMODと重なる時は false にする（照準の一致はどちらでも働く）").translation(T + "shoulder").define("shoulder", true);
         SHOULDER_BY_DEFAULT = b.comment("忍モードに入った時、自動で肩越し視点にする").translation(T + "shoulderByDefault").define("shoulderByDefault", false);
@@ -71,7 +77,9 @@ public final class MoveClientConfig {
         SHAKE = b.comment("画面の揺れの強さ（0=なし）").translation(T + "shake").defineInRange("shake", 1.0, 0.0, 2.0);
         KICK = b.comment("反動・着地の視点の動きの強さ").translation(T + "kick").defineInRange("kick", 1.0, 0.0, 2.0);
         SPEED_FOV = b.comment("速さに応じた視野の広がり（バニラの「視野角の変化」設定とも掛け合わさる）").translation(T + "speedFov").defineInRange("speedFov", 1.0, 0.0, 2.0);
-        ROLL = b.comment("壁走りなどでの視点の傾き").translation(T + "roll").defineInRange("roll", 1.0, 0.0, 2.0);
+        ROLL = b.comment("鉤糸・壁走り・急な曲がりでの視点の傾き（0=なし、1=三人称は最大32度・一人称は最大14度）").translation(T + "roll").defineInRange("roll", 1.0, 0.0, 2.0);
+        SPEED_LINES = b.comment("速く動く時に画面の縁から出る白い筋の強さ（0=なし）").translation(T + "speedLines").defineInRange("speedLines", 1.0, 0.0, 1.0);
+        WIND = b.comment("速さで変わる風の音の大きさ（0=なし）").translation(T + "wind").defineInRange("wind", 1.0, 0.0, 1.0);
         STEP_SMOOTH = b.comment("段差を上り下りする時の視点の跳ねをならす").translation(T + "stepSmooth").define("stepSmooth", true);
         CINEMATIC = b.comment("大技の短いカメラ演出").translation(T + "cinematic").define("cinematic", true);
         b.pop().translation(T + "lock").push("lock");

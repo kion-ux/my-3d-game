@@ -250,6 +250,10 @@ public final class HumanAnimator {
             case AIR_JUMP -> want = "air_jump";
             case GLIDE -> want = "glide";
             case CHAKRA_CHARGE -> want = "chakra_charge";
+            case SWING, WIRE_AIR -> {
+                want = WirePose.clip(e, m);
+                mirror = WirePose.left(e);
+            }
             default -> { }
         }
         if (!want.isEmpty() && !has(want)) want = "";
@@ -262,12 +266,17 @@ public final class HumanAnimator {
                 move = new Playing(ClipLibrary.get("player/" + want), mirror, 1F, now);
                 boolean run = want.endsWith("run") || want.startsWith("wall_run") || want.equals("wall_climb");
                 if (run) move.phase = move.phaseO = 0F;
+                if (want.equals("wire_swing")) move.phase = move.phaseO = WirePose.phase(e) * move.clip.length;
                 loco.add(move);
             }
         }
         for (Playing p : loco) {
             if (Float.isNaN(p.phase)) continue;
             p.phaseO = p.phase;
+            if (p.clip.id.getPath().endsWith("wire_swing")) { // 時間ではなく、振り子のどこにいるかで進む
+                p.phase = WirePose.phase(e) * p.clip.length;
+                continue;
+            }
             float d = p.clip.id.getPath().endsWith("wall_climb") ? (float) Math.abs(e.getY() - e.yo) : dist;
             p.phase += Math.max(d, 0.02F) / STRIDE * p.clip.length;
         }
@@ -381,6 +390,7 @@ public final class HumanAnimator {
         }
         if (forced != null) layer(p, forced, now, 1F, 1F, 1F, e);
         for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
+        WirePose.apply(e, p, partial);
         p.solve();
     }
 
@@ -484,6 +494,7 @@ public final class HumanAnimator {
         for (Playing p : loco) if (p.clip.firstPerson != null) fpLayer(out, p, now, p.weight(now), body, false);
         for (Playing p : actions) fpLayer(out, p, now, p.weight(now), body, true);
         for (Playing p : casts) fpLayer(out, p, now, p.weight(now), body, true);
+        WirePose.firstPerson(e, out);
         float s = signs.weight;
         if (s > 0F) {
             // 印を結んだまま保つ構え(sign)では、手を画面の下へ降ろして前を見せる

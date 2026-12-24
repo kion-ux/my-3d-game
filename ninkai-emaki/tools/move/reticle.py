@@ -97,10 +97,34 @@ def blocked():
     finish(a, n, 0.9).save(OUT / "blocked.png")
 
 
+def wire():
+    """鉤の掛かる所: 欠けた筆の輪に、下向きの鉤の一払い。左=地形（生成り） 右=生き物（朱）"""
+    n = 36
+    sheet = Image.new("RGBA", (n * 2, n))
+    for k in range(2):
+        a = canvas(n)
+        pts = [(18 + 11.5 * math.cos(math.radians(d)), 18 + 11.5 * math.sin(math.radians(d))) for d in np.linspace(-62, 214, 40)]
+        stroke(a, pts, 3.6, 0.8, 0.8, 11 + k)
+        if k == 0:
+            stroke(a, [(18, 9), (18, 14), (18.4, 19), (20, 22), (22.6, 21), (23, 18.6)], 2.8, 0.9)
+        else:
+            stroke(a, [(18, 11.5), (18, 24.5)], 3.0, 0.9)
+            stroke(a, [(12.6, 16.6), (18, 18), (23.4, 16.6)], 2.6, 1.0)
+        im = finish(a, n, 0.9)
+        if k:
+            px = np.asarray(im, float).copy()
+            lum = px[..., :3].mean(2, keepdims=True) / 255
+            px[..., :3] = px[..., :3] * (1 - lum) + lum * np.array([0xE8, 0x5A, 0x3C])
+            im = Image.fromarray(px.round().astype("uint8"), "RGBA")
+        sheet.paste(im, (n * k, 0))
+    sheet.save(OUT / "wire.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     reticle()
     lock_ring()
     lock_mark()
     blocked()
+    wire()
     print("ok", OUT)

@@ -84,3 +84,79 @@ def _(k):
     r = rng(2460 + k)
     x = tvf(noise(s, 2465 + k, .3), 700, 5200) * hit(s, .003, .030) * .7
     return x + drop(s, r.uniform(380, 520), r.uniform(1000, 1500), .004, .020) * .7 + drop(s, r.uniform(700, 900), r.uniform(1700, 2300), .055, .012) * .3
+
+
+# ------------------------------------------------------------------ 鉤糸
+
+def _steel(s, f, seed, tau=.05):
+    """張った鋼の糸のうなり"""
+    return modes(s, [f, f * 2.02, f * 3.07, f * 4.18, f * 5.35], [tau, tau * .8, tau * .6, tau * .45, tau * .3], [.5, 1, .8, .5, .35], seed=seed)
+
+
+@sound('move.wire_shot', ja='鉤糸が飛ぶ', en='Hook line flies', var=3, vol=.8)
+def _(k):
+    s = .36
+    f = np.interp(T(s), [0, .03, .14, s], [900, 2400 + 150 * k, 3600, 1500])
+    zip_ = tvf(noise(s, 2600 + k, .3), f * .75, f * 1.3, res=10) * hit(s, .003, .075) * 1.7
+    reel = grains(s, 220 * np.exp(-T(s) / .12), 2605 + k, 1400, 3600, (.0008, .003)) * .55
+    return drive(smack(s, 2608 + k, 500, 2600, .010) * .7 + zip_ + reel + _steel(s, 520 + 20 * k, 2610 + k, .03) * .16, 1.3)
+
+
+@sound('move.wire_bite', ja='鉤が食い込む', en='Hook bites', var=3, vol=.95, dist=32)
+def _(k):
+    s = .5
+    hitm = modes(s, [640 + 30 * k, 1510, 2270, 3380], [.05, .045, .03, .02], [.7, 1, .8, .45], seed=2620 + k)
+    grit = grains(s, 190 * np.exp(-T(s) / .06), 2622 + k, 500, 3000, (.001, .006)) * .6
+    return reverb(drive(thump(s, 230, 95, .012, .03) * .8 + smack(s, 2624 + k, 500, 3600, .008) * .9 + hitm * .42 + grit, 1.7), .35, .10, hi=4200)
+
+
+@sound('move.wire_taut', ja='糸が張る', en='Line snaps taut', var=3, vol=.6)
+def _(k):
+    s = .42
+    creak = tvf(noise(s, 2630 + k, .5), 500, 1500, res=6) * wobble(s, 60, .9, 2632 + k) * hit(s, .010, .07)
+    return drive(_steel(s, 300 + 24 * k, 2634 + k, .07) * .55 + creak * .8 + thump(s, 190, 110, .02, .04) * .5, 1.4)
+
+
+@sound('move.wire_leave', ja='糸を離して飛ぶ', en='Leaps off the line', var=3, vol=.8)
+def _(k):
+    s = .55
+    cloth = tvf(noise(s, 2640 + k, .6), 350, 1500) * wobble(s, 26, .8, 2642 + k) * swell(s, .22, 1, 2)
+    return drive(whoosh(s, 2644 + 4 * k, 380, 2500 + 120 * k, .22, .8, .4, 1, 2.2) + cloth * .8 + _steel(s, 430, 2646 + k, .025) * .14, 1.3)
+
+
+@sound('move.wire_snap', ja='糸が切れる', en='Line snaps', var=2, vol=.8)
+def _(k):
+    s = .4
+    f = np.interp(T(s), [0, .12, s], [2600, 1100, 700])
+    return drive(smack(s, 2650 + k, 700, 3800, .005) * 1.1 + _steel(s, 640 - 40 * k, 2652 + k, .035) * .4 + tvf(noise(s, 2654 + k, .3), f * .7, f * 1.4, res=8) * hit(s, .002, .06) * .9, 1.5)
+
+
+@sound('move.wire_peg', ja='空に杭を打つ', en='Peg set in the air', var=2, vol=.9, dist=32)
+def _(k):
+    s = .7
+    # 木の芯に響く拍子木のような一打と、薄い余韻
+    knock = wood(.5, 520 + 30 * k, 2660 + k, .05)
+    return reverb(drive(mix(s, (knock, 0, 1.0), (wood(.4, 780, 2662 + k, .03), .012, .4)) + thump(s, 260, 130, .015, .05) * .6 + swell(s, .12, 1, 3) * bp(noise(s, 2664 + k, .4), 900, 2400) * .22, 1.4), .8, .22, hi=3800)
+
+
+@sound('move.wire_sling', ja='両の糸で撃ち出る', en='Slung from twin lines', var=2, dist=32)
+def _(k):
+    s = .8
+    return drive(_steel(s, 196 + 12 * k, 2670 + k, .11) * .6 + thump(s, 180, 62, .03, .08) * .9 + whoosh(s, 2672 + 5 * k, 300, 3100, .18, 1, .4, 1, 2) * 1.2 + smack(s, 2676 + k, 400, 2800, .012) * .6, 1.6)
+
+
+@sound('move.wire_land', ja='勢いを殺して降り立つ', en='Skids to a landing', var=2, vol=.9)
+def _(k):
+    s = .62
+    skid = tvf(noise(s, 2680 + k, .5), 380, np.interp(T(s), [0, s], [2900, 900])) * hit(s, .008, .13) * 1.1
+    return drive(thump(s, 140, 58, .025, .05) + smack(s, 2682 + k, 300, 2200, .012) * .6 + skid + grains(s, 170 * np.exp(-T(s) / .14), 2684 + k, 500, 3000, (.001, .008)) * .5, 1.5)
+
+
+@sound('move.wind_loop', ja='耳元を過ぎる風', en='Wind rushes by', vol=.8, loop=True)
+def _(k):
+    s = 4.25
+    t = T(s)
+    c = 760 * 2 ** (.55 * np.sin(2 * np.pi * t / 4) + .35 * np.sin(2 * np.pi * t * .75 + 1.2))
+    body = tvf(noise(s, 2690, .5), c * .5, c * 2.1) * (.75 + .25 * wobble(s, 5, .9, 2692))
+    flutter = tvf(noise(s, 2694, .4), 900, 2600) * wobble(s, 17, .9, 2696) * .35
+    return loop(body + flutter + bp(noise(s, 2698, .9), 180, 420) * .35)

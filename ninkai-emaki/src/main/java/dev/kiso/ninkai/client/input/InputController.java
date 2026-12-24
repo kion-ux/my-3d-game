@@ -6,6 +6,7 @@ import dev.kiso.ninkai.client.camera.ShoulderCamera;
 import dev.kiso.ninkai.client.combat.CombatControl;
 import dev.kiso.ninkai.client.core.CastControl;
 import dev.kiso.ninkai.client.input.move.MoveEngine;
+import dev.kiso.ninkai.client.input.move.WireEngine;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuMode;
 import dev.kiso.ninkai.jutsu.NkJutsu;
@@ -105,6 +106,9 @@ public final class InputController {
             if (inMode(p) && slots > 1) CastControl.modeSlot((NinjaStatus.of(p).modeSlot + 1) % slots);
             else MoveEngine.requestDash();
         }
+        boolean wire = false;
+        while (NinjaKeys.WIRE.takePress()) wire = true;
+        WireEngine.key(p, wire, NinjaKeys.WIRE.isDown());
         while (NinjaKeys.PREV.takePress()) JutsuSelection.swapPrevious();
         while (NinjaKeys.CANCEL.takePress()) CastControl.cancel();
         while (NinjaKeys.VIEW.takePress()) ShoulderCamera.cycle();

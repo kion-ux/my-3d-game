@@ -33,7 +33,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class Doronuma extends Jutsu {
     public static final float RADIUS = 5F;
     /** 地面が本当に掘れる深さと半径。敵はこの分だけ沈む */
-    public static final double DEEP = 2, BOWL = 3.5;
+    public static final double DEEP = 2, BOWL = 3.3;
     public static final int LIFE = 160;
     /** 焼き固まってから砕けるまで */
     public static final int BAKED = 90;

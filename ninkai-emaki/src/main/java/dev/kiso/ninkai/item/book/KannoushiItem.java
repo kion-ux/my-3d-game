@@ -39,7 +39,7 @@ public final class KannoushiItem extends ToolItem {
         if (c != null && c.size() >= 2) {
             // 押し続けている間は4tickごとに呼ばれ続ける。一度離してから押し直すまで、片方を選んだことにしない
             Long last = level.isClientSide ? null : HELD.get(p);
-            if (last != null && level.getGameTime() - last < 9) {
+            if (last != null && level.getGameTime() - last < 14) {
                 HELD.put(p, level.getGameTime());
                 return InteractionResultHolder.consume(stack);
             }

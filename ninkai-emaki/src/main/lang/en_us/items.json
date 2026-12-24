@@ -176,6 +176,7 @@
  "message.ninkai.kannou.choice": "[ %s ]",
  "message.ninkai.kannou.hover": "Choose %s as your school",
  "message.ninkai.kannou.done": "Your school is %s.",
+ "message.ninkai.kannou.next": "[%1$s] enters ninja mode: [%2$s] casts, [%3$s] strikes, [%4$s] flash-steps. [%5$s] opens the Shinobi Book.",
  "message.ninkai.kannou.have": "Your school is already set: %s",
  "message.ninkai.mon.gain": "Pocketed %s mon (you have %s)",
  "message.ninkai.kousen.first": "One end is tied. Pick a place for the other",

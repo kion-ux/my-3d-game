@@ -107,6 +107,10 @@ final class KazenoriFx {
                 System.arraycopy(trail[k], 0, trail[k], 1, KEEP - 1);
                 trail[k][0] = tip[k];
             }
+            // 急に向きを変えても折れ線にならないよう、少しずつ均す
+            for (int k = 0; k < 2; k++) {
+                for (int i = 1; i < Math.min(KEEP, count) - 1; i++) trail[k][i] = trail[k][i].lerp(trail[k][i - 1].add(trail[k][i + 1]).scale(0.5), 0.45);
+            }
             count = jump ? 1 : Math.min(KEEP, count + 1);
             if (e.ending() || h == null) return;
             boolean fp = FxAnchor.firstPerson(h);
@@ -184,7 +188,7 @@ final class KazenoriFx {
             cloth.erode(gone < 0.02F ? 0 : 0.10F + 0.90F * CoreCurve.smooth(gone));
             for (int k = 0; k < 2; k++) {
                 float side = k == 0 ? -1 : 1;
-                d.at(mid).cloth(cloth, 20, 14, (u, v, o) -> {
+                d.at(mid).cloth(cloth, 48, 14, (u, v, o) -> {
                     float w = v * v * (3 - 2 * v) * 0.35F + v * 0.65F, phi = w * Mth.HALF_PI, ca = Mth.cos(phi), sa = Mth.sin(phi);
                     // 弧の中心線: 真ん中が一番高く、手元へ絞られる
                     float hx = side * (sa * out - (out - (float) reach) * w * w * w), hy = bow * (float) Math.pow(Math.max(0, ca), 0.72) + rise;
@@ -196,10 +200,14 @@ final class KazenoriFx {
                     float an = u * Mth.TWO_PI, kr = body * pleat, cy = Mth.cos(an), cz = Mth.sin(an);
                     // 断面は弧に直角
                     float nx = side * sa * cy, ny = ca * cy;
-                    float px = hx + nx * kr, py = hy + ny * kr + (cy < 0 ? 0.10F * fat * -cy * ca : 0), pz = cz * kr * 1.06F + 0.03F * Mth.sin(a * 0.4F + v * 6);
+                    // 腹は風を抱えて内へ凹み、その縁がはためく
+                    float hollow = cy < 0 ? cy * cy * (0.25F + 0.75F * ca) : 0, hem = Math.max(0, 1 - Math.abs(cy + 0.25F) * 2.6F) * ca;
+                    float px = hx + nx * kr, py = hy + ny * kr + hollow * fat * 1.15F, pz = cz * kr * 1.12F + (0.03F + 0.05F * hem) * Mth.sin(a * 0.95F + v * 9 + u * 6);
                     o.set((float) (s.x * px + up.x * py + n.x * pz), (float) (s.y * px + up.y * py + n.y * pz), (float) (s.z * px + up.z * py + n.z * pz));
+                    // 八枚はぎの縫い目
+                    float seam = (float) Math.pow(Math.abs(Mth.cos(u * 4 * Mth.TWO_PI)), 22);
                     float light = (float) (s.y * nx + up.y * ny + n.y * cz);
-                    o.heat = Mth.clamp(0.90F + 0.26F * light + 0.55F * (pleat - 1) - 0.10F * w, 0.42F, 1.22F);
+                    o.heat = Mth.clamp(0.90F + 0.26F * light + 0.9F * (pleat - 1) - 0.10F * w - 0.42F * seam - 0.46F * hollow, 0.34F, 1.22F);
                 });
             }
         }
@@ -318,7 +326,7 @@ final class KazenoriFx {
                 float q = age - (i % 3) * 1.3F, tall = i % 3 == 0 ? 5.6F : i % 3 == 1 ? 3.9F : 2.5F, root = 0.95F + 0.28F * (i % 3);
                 if (q < 0) continue;
                 float head = 1.05F * CoreCurve.out(q / 9F), tail = CoreCurve.smooth((q - 9) / 13F);
-                curl(d, stroke.erode(0.04F + 0.75F * CoreCurve.smooth((q - 11) / 12F)), at, yaw + i * 30 + q * 3.2F, fp ? root + 0.7F : root, tall * (0.75F + 0.25F * CoreCurve.out(q / 14F)), 0.62F - 0.12F * (i % 3), 0.30F, head, tail, 1.5F);
+                curl(d, stroke.erode(0.04F + 0.75F * CoreCurve.smooth((q - 11) / 12F)), at, yaw + i * 30 + q * 3.2F, fp ? root + 1.3F : root, tall * (0.75F + 0.25F * CoreCurve.out(q / 14F)), 0.62F - 0.12F * (i % 3), fp ? 0.13F : 0.30F, head, tail, 1.5F);
             }
             d.at(at).rotY(age * 24).lathe(skirt.erode(0.25F + 0.75F * t), 30, 5, (u, v, o) -> o.set(0.7F + (0.5F + 1.9F * CoreCurve.out(t)) * (1 - v), 0.05F + 0.9F * v * v * (1 - 0.6F * t), 1, 0.8F + 0.3F * v));
         });
@@ -333,24 +341,32 @@ final class KazenoriFx {
 
     /** 袋の口から一息。下へ抜ける風と、宙に残る円相 */
     private static void puff(FxContext c) {
-        Vec3 at = c.pos.add(0, -0.2, 0), way = c.dir.lengthSqr() < 1.0E-6 ? Kaze.UP : c.dir.normalize(), down = way.scale(-1);
+        Entity who = c.entity();
+        // 吹いた本人の今の場所から。輪は少しだけ付いてきてから宙に残る
+        Vec3 at = (who != null ? who.position() : c.pos).add(0, -0.2, 0), run = who == null ? Vec3.ZERO : who.position().subtract(who.xOld, who.yOld, who.zOld).multiply(1, 0, 1), way = c.dir.lengthSqr() < 1.0E-6 ? Kaze.UP : c.dir.normalize().add(0, 0.8, 0).normalize(), down = way.scale(-1);
         FxStyle ring = Kaze.ring(SORA, 5, 0.12F), jet = Kaze.brush(SORA, 2.6F, 1.0F, 0).scrollA(0, -0.15F).edge(0, 0.42F), stroke = Kaze.brush(SORA, 1.3F, 0.8F, -0.05F).edge(0.02F, 0.12F).heat(1.1F);
         float yaw = c.rand(0, 360);
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         c.draw(13, (d, t, age) -> {
-            float open = CoreCurve.out(t), er = CoreCurve.smooth((t - 0.25F) / 0.75F);
-            Kaze.torus(d.at(at.add(down.scale(1.6 * open))).standOn(way), ring.erode(0.05F + 0.95F * er), 0.55F + 1.35F * open, 0.19F * (1 - 0.5F * t), 32, 0.2F, age);
-            Kaze.torus(d.at(at.add(down.scale(2.6 * open))).standOn(way), ring.erode(0.25F + 0.75F * er), 0.35F + 0.80F * open, 0.13F * (1 - 0.5F * t), 28, 0.25F, age + 4);
-            if (!fp) d.at(at).face(down).rotZ(age * 15).cone(jet.erode(0.30F + 0.70F * er), 0.30F, 0.95F, 3.2F * CoreCurve.out(age / 4F));
+            float open = CoreCurve.out(t), er = CoreCurve.smooth((t - 0.35F) / 0.65F);
+            Vec3 o = at.add(run.scale(3.2 * open));
+            Kaze.torus(d.at(o.add(down.scale(1.4 * open))).standOn(way), ring.erode(0.05F + 0.95F * er), 0.50F + 1.45F * open, 0.17F * (1 - 0.5F * t), 36, 0.12F, age);
+            Kaze.torus(d.at(o.add(down.scale(2.5 * open))).standOn(way), ring.erode(0.25F + 0.75F * er), 0.35F + 0.85F * open, 0.12F * (1 - 0.5F * t), 30, 0.14F, age + 4);
+            if (!fp) d.at(o).face(down).rotZ(age * 15).cone(jet.erode(0.52F + 0.48F * er).alpha(0.8F), 0.22F, 0.62F, 2.6F * CoreCurve.out(age / 4F));
         });
         c.draw(18, (d, t, age) -> {
-            for (int i = 0; i < 4; i++) curl(d, stroke.erode(0.05F + 0.9F * CoreCurve.smooth((t - 0.4F) / 0.6F)), at.add(0, -1.6, 0), yaw + i * 90 + age * 4, 0.9F, 1.5F, 0.42F, 0.20F, 1.05F * CoreCurve.out(age / 7F), CoreCurve.smooth((age - 7) / 11F), 1.1F);
+            if (fp) return;
+            for (int i = 0; i < 6; i++) curl(d, stroke.erode(0.05F + 0.9F * CoreCurve.smooth((t - 0.4F) / 0.6F)), at.add(run.scale(3.2 * CoreCurve.out(t))).add(0, -2.4, 0), yaw + i * 60 + age * 4, 1.5F, 1.3F + 0.5F * (i % 2), 0.40F, 0.15F, 1.05F * CoreCurve.out(age / 7F), CoreCurve.smooth((age - 7) / 11F), 1.1F);
         });
         for (int i = 1; i <= 4; i++) c.emit("feather").ramp(FUKURO).matte().at(at).sphere(0.5F).dir(down, 50).speed(0.08F, 0.26F).lift(0.02F).gravity(0.008F).drag(0.90F).turbulence(0.010F, 0.6F).life(20, 36).size(0.06F, 0.11F).tumble().randomStart().burst(2);
         c.draw(7, (d, t, age) -> d.warpRing(at.add(0, -0.8, 0), 3.0F, t, 0.25F, 0.8F * (1 - t)));
         double y = Targets.groundY(c.level, at.x, at.y, at.z, 1, 7);
         if (!Double.isNaN(y)) print(c, new Vec3(at.x, y, at.z), 2.2F, 0.9F, 22);
-        if (c.mine()) FxScreen.shake(0.10F, 5, at, 6);
+        if (c.mine()) {
+            FxScreen.shake(0.12F, 5, at, 6);
+            FxScreen.speedLines(0.30F, 7, 0xF4F4EA);
+            FxScreen.radialBlur(0.16F, 6);
+        }
     }
 
     /** 着地。袋に残った風が四方へ逃げ、先の巻いた風が低く走る */
@@ -359,12 +375,13 @@ final class KazenoriFx {
         float hard = c.param(0, 0), s = c.scale;
         FxStyle stroke = Kaze.brush(SORA, 1.3F, 0.8F, -0.05F).edge(0.02F, 0.12F).heat(1.1F).lit(0.25F);
         int n = 5 + Math.round(5 * hard);
+        boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         float yaw = c.rand(0, 360);
         c.draw(18, (d, t, age) -> {
             for (int i = 0; i < n; i++) {
-                float k = 0.5F * s + 1.8F * s * CoreCurve.out(t);
+                float k = (fp ? 1.9F : 0.5F) * s + 1.8F * s * CoreCurve.out(t);
                 Vec3 p = at.add(Mth.sin((yaw + i * 360F / n) * Mth.DEG_TO_RAD) * k, 0.02, Mth.cos((yaw + i * 360F / n) * Mth.DEG_TO_RAD) * k);
-                curl(d, stroke.erode(0.04F + 0.96F * CoreCurve.smooth((t - 0.35F) / 0.65F)), p, yaw + i * 360F / n, 0.25F, (0.45F + 0.5F * hard + 0.12F * (i % 2)) * s, (0.24F + 0.06F * (i % 3)) * s, 0.20F * s, 1.05F * CoreCurve.out(age / 6F), CoreCurve.smooth((age - 7) / 11F), 0.3F);
+                curl(d, stroke.erode(0.04F + 0.96F * CoreCurve.smooth((t - 0.35F) / 0.65F)), p, yaw + i * 360F / n, 0.25F, (0.45F + 0.5F * hard + 0.12F * (i % 2)) * s, (0.24F + 0.06F * (i % 3)) * s, (fp ? 0.09F : 0.20F) * s, 1.05F * CoreCurve.out(age / 6F), CoreCurve.smooth((age - 7) / 11F), 0.3F);
             }
         });
         print(c, at, 2.2F * s, 1, 28);

@@ -9,15 +9,21 @@ mkdir -p "$NK_LOCKS" "$NK_OUT"
 NK_CP="$(sed -n '2p' "$NK_MODDEV/clientRunClasspath.txt" 2>/dev/null)"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 
-# nk_slot <種類> <同時実行数>: 空いている枠を1つ確保（flock）。確保した番号を NK_SLOT に入れる。スクリプト終了で自動解放。
+# nk_slot <種類> <同時実行数>: 空いている枠を1つ確保（flock）。並んだ順に入る（NK_PRIO が小さいほど先。既定5）。
+# 確保した番号を NK_SLOT に入れる。スクリプト終了で自動解放。
 nk_slot() {
-  local kind=$1 n=$2 i
+  local kind=$1 n=$2 i p first q="$NK_LOCKS/queue.$1" t
+  mkdir -p "$q"; t="${NK_PRIO:-5}.$(date +%s%N).$$"; : > "$q/$t"
   while true; do
-    for ((i = 0; i < n; i++)); do
-      exec {NK_FD}>"$NK_LOCKS/$kind.$i.lock"
-      if flock -n "$NK_FD"; then NK_SLOT=$i; return 0; fi
-      exec {NK_FD}>&-
-    done
+    first=
+    for p in $(ls "$q"); do kill -0 "${p##*.}" 2>/dev/null && { first=$p; break; }; rm -f "$q/$p"; done # 持ち主の消えた札は捨てる
+    if [ "$first" = "$t" ]; then
+      for ((i = 0; i < n; i++)); do
+        exec {NK_FD}>"$NK_LOCKS/$kind.$i.lock"
+        if flock -n "$NK_FD"; then NK_SLOT=$i; rm -f "$q/$t"; return 0; fi
+        exec {NK_FD}>&-
+      done
+    fi
     sleep 1
   done
 }

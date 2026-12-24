@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.anim.human;
 
 import dev.kiso.ninkai.client.anim.body.BodyLayer;
 import dev.kiso.ninkai.client.anim.body.Walk;
+import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import java.util.ArrayList;
@@ -52,7 +53,12 @@ public final class VanillaMobs {
 
     /** {@code setupAnim} の直後 */
     public static void begin(LivingEntity e, EntityModel<?> model) {
-        if (!TYPES.contains(e.getType()) || !ours(model) || !AnimWorld.inWorld() || !BodyLayer.mobs() || !BodyLayer.wanted(e) || e.deathTime > 0) return;
+        if (!TYPES.contains(e.getType()) || !ours(model) || !AnimWorld.inWorld() || e.deathTime > 0) return;
+        HumanAnimator anim = HumanAnimator.peek(e);
+        boolean engaged = Midare.engaged(e), physics = BodyLayer.mobs() && BodyLayer.wanted(e);
+        if (engaged && anim == null) anim = HumanAnimator.of(e);
+        boolean acting = engaged || anim != null && anim.acting();
+        if (!physics && !acting) return;
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         Parts parts = parts(model);
         save(parts);
@@ -67,10 +73,12 @@ public final class VanillaMobs {
         // だらりとした肘
         double t = (e.tickCount + partial) * 0.09 + e.getId();
         for (int h = 0; h < 2; h++) p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L].rotateX((13F + 4F * (float) Math.sin(t + h * 1.9)) * slack * Mth.DEG_TO_RAD);
+        float act = acting ? anim.foe(e, p, engaged, mov) : 0F;
         BodyLayer.Mix m = BodyLayer.MIX.clear();
         m.partial = partial;
         m.walk = mov;
-        m.busy = e instanceof Mob mob && mob.getAttackAnim(partial) > 0F ? 0.35F : 0F;
+        if (!physics) m.strength = 0F;
+        m.busy = Math.max(act, e instanceof Mob mob && mob.getAttackAnim(partial) > 0F ? 0.35F : 0F);
         m.headYaw = HumanAnimator.headYaw(e, partial);
         BodyLayer.apply(p, e, m);
         PlayerPoser.apply(parts, p);

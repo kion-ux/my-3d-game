@@ -4,7 +4,9 @@ import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.combat.terrain.Terrain;
+import dev.kiso.ninkai.fx.CutGuard;
 import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.CastManager;
 import dev.kiso.ninkai.jutsu.JutsuContext;
 import java.util.HashSet;
 import java.util.Set;
@@ -45,9 +47,17 @@ public final class Suzaku extends Jutsu {
         LivingEntity prey = ctx.target(REACH, 14);
         Vec3 at = prey != null ? ctx.groundOr(prey.position(), 1, 12) : ctx.aimGround(REACH);
         double room = Math.min(headroom(ctx.level, ctx.eye(), SKY), headroom(ctx.level, at.add(0, 1, 0), SKY));
+        CutGuard.offer(ctx, PASS + 8);
         ctx.sound("katon.suzaku.unfold", 1.6F, 1F);
+        // 天を指したまま見送り、落とす時に腕を振り下ろす
+        ctx.later(18, () -> pose(ctx, "cast_sky_hold"));
+        ctx.later(DIVE - 4, () -> pose(ctx, "cast_sweep_down"));
         ctx.later(PASS - 9, () -> ctx.sound("katon.suzaku.pass", 2.2F, 1F));
         JutsuZone.make(ctx, "katon/suzaku/bird").cylinder(3, 4).param((float) room).life(HIT + 20).fade(10).onTick(z -> fly(ctx, z, prey)).place(at);
+    }
+
+    private static void pose(JutsuContext ctx, String clip) {
+        if (ctx.caster.isAlive() && !CastManager.isBusy(ctx.caster) && !ctx.caster.swinging) ctx.anim(clip);
     }
 
     private static void fly(JutsuContext ctx, JutsuZone z, LivingEntity prey) {

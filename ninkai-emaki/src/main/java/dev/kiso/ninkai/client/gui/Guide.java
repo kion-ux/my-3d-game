@@ -5,7 +5,7 @@ import java.util.List;
 
 /** 手引きと「ベータ版について」の中身。文は言語ファイル gui.ninkai.guide.* / gui.ninkai.beta.* にある。 */
 final class Guide {
-    static final String[] TOPICS = {"start", "cast", "weave", "guard", "move", "combo", "scroll", "craft", "keys"};
+    static final String[] TOPICS = {"start", "cast", "weave", "guard", "clash", "move", "combo", "scroll", "craft", "keys"};
 
     private Guide() {}
 
@@ -33,6 +33,10 @@ final class Guide {
                     d.head(t(id + ".wheel"));
                     d.wheel();
                     d.para(t(id + ".wheel.1"));
+                }
+                case "clash" -> {
+                    body(d, id);
+                    d.recipes("uchikomi_mokujin");
                 }
                 default -> body(d, id);
             }

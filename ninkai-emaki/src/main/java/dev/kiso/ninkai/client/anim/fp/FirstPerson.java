@@ -81,7 +81,7 @@ public final class FirstPerson {
         live = true;
         int h = (e.getHand() == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT) ? 0 : 1;
         SHOWN[h] = false;
-        if (!e.getItemStack().isEmpty() && FRAME.busy[h] < BUSY) return;
+        if (!e.getItemStack().isEmpty() && FRAME.busy[h] < BUSY && !dev.kiso.ninkai.client.combat.melee.Bosom.hides(p, e.getItemStack())) return;
         e.setCanceled(true);
         if (FRAME.hidden > 0.98F || p.isInvisible()) return;
         SHOWN[h] = true;
@@ -176,6 +176,7 @@ public final class FirstPerson {
         }
         Pose body = PlayerPoser.pose(p, partial);
         a.firstPerson(p, FRAME, body, partial);
+        dev.kiso.ninkai.client.anim.body.BodyView.apply(p, FRAME);
         for (int h = 0; h < 2; h++) FRAME.pos[h].y -= FRAME.hidden * 11F;
         head = (head + 1) % TRAIL;
         PAST_AT[head] = NkClock.now();

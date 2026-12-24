@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.jutsu.katon;
 
+import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
@@ -12,11 +13,16 @@ import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxSerpent;
 import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.fx.stage.Kage;
+import dev.kiso.ninkai.client.fx.stage.Sky;
+import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
 import dev.kiso.ninkai.combat.entity.JutsuProjectile;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.pack.katon.EnryuHoukou;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,6 +44,9 @@ final class EnryuHoukouFx {
     private static final FxRamp BLAST = FxRamp.stops(0F, 0x0E0708, 0.24F, 0x340A0C, 0.44F, 0xA81A10, 0.62F, 0xF0581A, 0.82F, 0xFFC04C, 1F, 0xFFF9DC);
     private static final FxRamp SMOKE = FxRamp.stops(0F, 0x0A0607, 0.32F, 0x221719, 0.56F, 0x4A3733, 0.72F, 0x7C5A4C, 0.84F, 0xC0602E, 1F, 0xFFB45C);
     private static final FxStyle CHAR = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.8F);
+    /** 火山の夜のような煤の空。龍の背の側から赤く照る */
+    private static final SkyTone SUSU = SkyTone.of(0x16060A, 0x4A1410, 0xD8602A).cloud(0.85F, 0x1C0A0C, 0xFF7A34).swirl(0.35F).glow(0xFF8A3C, 0.55F).land(0xFFA066, 0.50F, 0.26F).dim(0.36F);
+    private static final Kage AKA = Kage.of(0xC4200E, 0x0E0406, 0xFFE4A0, 2).flip(1);
     private static final float LENGTH = 17F, GIRTH = 1.0F;
     /** 立っている龍を、飛び込む龍へ引き渡す（loom の実体番号 → 龍） */
     private static final Map<Integer, Dragon> READY = new LinkedHashMap<>() {
@@ -133,6 +142,7 @@ final class EnryuHoukouFx {
         private final Vec3[] way = new Vec3[6];
         private Vec3 f, hole;
         private int barks, barkAt = -99, gatherAt = -1, endAge = -1;
+        private Sky sky;
         private final FxStyle red = FxStyle.disc().ramp(FxRamp.stops(0F, 0x5A0408, 0.5F, 0xD8140C, 0.8F, 0xFF5A20, 1F, 0xFFB060)).glow(0.15F).bloom(0.7F).soft(0), wisp = Homura.fire(MANE, 1.4F, 1F, 0.1F).heat(1.1F).glow(0.4F).bloom(0.6F).edge(0.1F, 0.3F),
             orb = FxStyle.tile("flame", "noise").uvA(3, 2).scrollA(0.05F, 0.03F).uvB(4, 3).scrollB(-0.07F, 0.05F).warp(0.4F).calm(0.6F).ramp(Homura.SPARKS).heat(1.7F).glow(0.4F).bloom(1.0F), glare = FxStyle.glow().ramp(MANE).heat(1.0F).glow(0.75F).bloom(0.5F).soft(0),
             tongue = Homura.fire(MANE, 1.2F, 0.55F, 0.06F).calm(0.60F).edge(0.05F, 0);
@@ -179,9 +189,10 @@ final class EnryuHoukouFx {
                     gatherAt = age;
                     ryuu.head.play("roar", 1.6F);
                     Vec3 m = mouth();
+                    stage();
                     FxStyle line = FxStyle.spark();
                     // 周りの火の粉が口へ吸われる
-                    c.emit(line).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(m).sphere(4.2F, 0.5F).inward().speed(0.05F, 0.12F).attract(this::mouth, 0.10F, 0.35F).life(8, 12).size(0.03F, 0.06F).streak(1.5F).core().rate(9, 7);
+                    c.emit(line).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(m).sphere(4.2F, 0.5F).inward().speed(0.05F, 0.12F).attract(this::mouth, 0.10F, 0.35F).life(8, 12).size(0.03F, 0.06F).streak(1.5F).core().rate(9, 9);
                     c.emit("smoke_trail").ramp(SMOKE).matte().at(m).sphere(4.5F, 0.5F).inward().speed(0.05F, 0.1F).attract(this::mouth, 0.08F, 0.5F).life(8, 12).size(0.3F, 0.6F).alpha(0.5F, Curve.BELL).rate(2, 6);
                 }
             } else if (p > barks) {
@@ -194,17 +205,40 @@ final class EnryuHoukouFx {
                 FxScreen.shake(0.16F, 5, m, 12);
             }
             if (e.ending()) {
-                if (endAge < 0) endAge = age;
+                if (endAge < 0) {
+                    endAge = age;
+                    if (sky != null) sky.end();
+                }
                 return;
             }
             if (hole == null) return;
+            if (sky == null) {
+                Vec3 far = hole.add(f.scale(-34)).add(0, 9, 0), low = hole.add(f.scale(-1.5)).add(0, 1.6, 0);
+                sky = Stage.sky(hole, 110, SUSU, 9, 105, 60).glowAt(far);
+                // 裂け目の火が、龍と術者を下と後ろから照らす
+                Stage.shine(() -> low, 26, 0xFF7A2C, 1.25F, 5, 70, 14);
+            }
+            if (gatherAt >= 0 && age == gatherAt + EnryuHoukou.GATHER - 4 && c.mine()) Stage.hush(4);
             if (age <= 2) erupt();
             Vec3 lip = new Vec3(hole.x, e.owner() == null ? hole.y : hole.y, hole.z);
             // 裂け目から立つ炎と黒煙
             c.emit("fire_tongue_b").ramp(MANE).glow(0.2F).bloom(0.4F).at(lip).ring(1.5F, 0.3F).upward(16).speed(0.05F, 0.14F).lift(0.01F).drag(0.93F).life(9, 16).size(0.45F, 0.95F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 0.5F)).erode(Curve.of(0, 0, 0.6F, 0.1F, 1, 1)).randomStart().burst(2);
-            if (age % 3 == 0) c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).lit(0.8F).soft(0.8F).at(lip.add(0, 0.4, 0)).ring(1.7F, 0.4F).upward(30).speed(0.05F, 0.11F).drag(0.95F).life(26, 44).size(0.6F, 1.5F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.5F)).heat(Curve.of(0, 1.25F, 0.25F, 0.8F, 1, 0.5F)).alpha(0.75F, Curve.HOLD_FADE).erode(Curve.of(0, 0.15F, 0.4F, 0.3F, 1, 1)).rotation(-60, 60).burst(1);
+            if (age % 5 == 0) c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).lit(0.8F).soft(0.8F).at(lip.add(0, 0.4, 0)).ring(1.7F, 0.4F).upward(30).speed(0.05F, 0.11F).drag(0.95F).life(30, 52).size(1.0F, 2.6F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.6F)).heat(Curve.of(0, 1.25F, 0.25F, 0.8F, 1, 0.5F)).alpha(0.55F, Curve.HOLD_FADE).erode(Curve.of(0, 0.25F, 0.4F, 0.40F, 1, 1)).rotation(-60, 60).burst(1);
             Vec3 on = ryuu.body.at(c.rand(0.5F, 7));
             c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(on).sphere(0.9F).upward(60).speed(0.04F, 0.14F).lift(0.015F).drag(0.95F).turbulence(0.02F, 0.6F).life(14, 30).size(0.02F, 0.05F).sizeCurve(Curve.SHRINK).streak(0.8F).burst(3);
+        }
+
+        /** 溜め: 光が口へ集まり、三人称は龍の正面、撃ってからは背を追う2枚のカット */
+        private void stage() {
+            Stage.shine(this::mouth, 18, 0xFFC878, 1.9F, 9, 6, 6);
+            Stage.bloom(c, this::mouth, 30, 0xFFC070, 0.55F, 9, 5, 8);
+            if (!(e.owner() instanceof LivingEntity who)) return;
+            CutList cuts = CutList.of(who, JutsuRank.A);
+            cuts.cut(EnryuHoukou.GATHER).from(cuts.me(3.4, 0.45, 8.6)).to(cuts.me(2.5, 0.35, 7.2)).look(cuts.me(0, 3.7, 0.6)).roll(-6, -2).fov(0.06F, -0.06F);
+            cuts.cut(15).from(cuts.me(-4.2, 2.0, -6.0)).to(cuts.me(-3.0, 2.8, -4.4)).look(() -> ryuu.base.add(0, 0.6, 0)).fov(0.16F, 0.04F).roll(4, 0);
+            cuts.out(7);
+            cuts.gaze(0, 8, this::mouth, 0.32F).gaze(EnryuHoukou.GATHER, 3, () -> ryuu.base, 0.35F, 0, 0.8F).gaze(EnryuHoukou.GATHER + 12, 10, null, 0);
+            cuts.play();
         }
 
         private Vec3 mouth() {
@@ -343,8 +377,9 @@ final class EnryuHoukouFx {
             LivingEntity who = e.owner();
             Vec3 m = e.position();
             // 撃った瞬間: 影絵2こまと、口から前へ抜ける圧の輪
-            float near = FxScreen.near(m, 30);
-            if (near > 0.2F) FxScreen.impact(2, false);
+            if (c.mine()) Stage.kage(AKA, () -> m);
+            Stage.bloom(c, () -> m, 40, 0xFFC070, 0.9F, 1, 3, 10);
+            Stage.shine(e::position, 26, 0xFF8A38, 1.5F, 1, 14, 8);
             FxScreen.shake(0.7F, 12, m, 30);
             if (c.mine()) {
                 FxScreen.radialBlur(0.45F, 9);
@@ -378,6 +413,7 @@ final class EnryuHoukouFx {
             // 着弾の後も、胴が最後まで爆心へなだれ込む
             float sink = endAge < 0 ? 0 : now - endAge + 1, gone = CoreCurve.clamp((sink - 5) / 12F);
             if (sink > 0) base = base.add(way.scale(sink * 0.9)).add(0, -sink * 0.55, 0);
+            ryuu.base = base;
             ryuu.body.follow(base, d.time());
             ryuu.draw(d, d.time(), gone);
             if (sink <= 0) {
@@ -446,6 +482,12 @@ final class EnryuHoukouFx {
 
     // ------------------------------------------------------------ 大龍の着弾: 天と地から牙が閉じ、二匹の昇り龍になって爆ぜる
 
+    /** 昇り龍の通り道。渦を巻いて昇りながら広がる */
+    private static Vec3 climb(Vec3 o, float z, int k, float w) {
+        double a = Math.toRadians(z) + k * Math.PI + w * 0.36, r = 1.0 + 2.6 * Math.sin(Math.min(1, w / 16) * Math.PI * 0.72), y = -1.5 + 17.5 * (1 - Math.pow(1 - Math.min(1, w / 30), 1.7));
+        return o.add(Math.cos(a) * r, y, Math.sin(a) * r);
+    }
+
     private static void fall(FxContext c) {
         boolean grounded = c.param(0, 1) > 0.5F;
         Vec3 o = c.pos, mid = o.add(0, 2.2, 0);
@@ -464,29 +506,38 @@ final class EnryuHoukouFx {
                 d.billboard(flash.frameAt(q), mid, 7.5F + 3F * CoreCurve.out(q), 14);
             }
         });
-        // 二匹の昇り龍: 絡み合って昇り、先から欠ける
-        FxStyle coil = FxStyle.tile("scales", "flame").uvA(9, 2).scrollA(-0.05F, 0).uvB(3, 1.2F).scrollB(-0.09F, 0.01F).warp(0.2F).calm(0.25F).ramp(RYUU).glow(0.12F).bloom(0.45F).edgeSoft(0.10F), sheath = Homura.fire(MANE, 2, 3, 0.10F).calm(0.35F).glow(0.15F).edgeSoft(0.14F), column = Homura.fire(MANE, 4, 2.2F, -0.08F).calm(0.45F).glow(0.2F);
-        c.draw(3, 38, (d, t, age) -> {
-            float rise = CoreCurve.out(age / 13F), gone = CoreCurve.smooth((t - 0.42F) / 0.58F);
+        // 二匹の昇り龍: 爆心から絡み合って天へ昇り、尾から欠ける
+        Dragon[] pair = {new Dragon(12.5F, 0.72F, false), new Dragon(10F, 0.56F, false)};
+        for (Dragon r : pair) {
+            r.head.play("roar", 1.3F);
+            r.body.swim(0.16F, 4.2F, 0.4F);
+        }
+        c.draw(2, 38, (d, t, age) -> {
             for (int k = 0; k < 2; k++) {
-                float ph = k * Mth.PI + z;
-                d.at(o).cloth(coil.heat(1.25F - 0.55F * t), 8, 40, (u, v, n) -> {
-                    float y = v * 15F * rise, a = ph + v * 7.4F + age * 0.16F, R = (1.5F + 1.7F * Mth.sin(Mth.PI * Math.min(1, v * 1.15F))) * (1 + 0.5F * t), w = 0.78F * (float) Math.pow(Math.max(0, 1 - v), 0.5) * (0.5F + 0.5F * CoreCurve.smooth(v / 0.1F));
-                    float b = u * Mth.TWO_PI, cx = Mth.cos(a), sz = Mth.sin(a);
-                    n.set(cx * (R + Mth.cos(b) * w), y + Mth.sin(b) * w, sz * (R + Mth.cos(b) * w));
-                    n.heat = 1.0F + 0.45F * Mth.cos(b) * -1 - 0.25F * v;
-                    n.erode = Mth.clamp(gone * 1.3F + 0.35F * v * v, 0, 1);
-                });
+                Dragon r = pair[k];
+                float w = Math.max(0, age - k * 2.5F), gone = CoreCurve.smooth((w - 17) / 14F);
+                if (w <= 0.2F || gone >= 0.99F) continue;
+                r.body.start(climb(o, z, k, 0), UP);
+                float clock = 0, step = Math.max(0.25F, w / 34F);
+                for (float q = step; q < w; q += step) r.body.follow(climb(o, z, k, q), clock += 0.5F);
+                r.body.follow(climb(o, z, k, w), clock + 0.5F);
+                r.heat(1.30F - 0.36F * CoreCurve.smooth(w / 10F));
+                r.draw(d, age + k * 7, gone);
             }
-            Homura.body(d.at(o), column.heat(1.2F - 0.5F * t).erode(0.10F + 0.9F * gone), 18, 14, 2.0F, 13F * rise, age, z, 1.2F, 1.35F, 0.45F, 0.5F);
-            d.at(o).rotY(-age * 11);
-            Homura.curls(d, sheath.heat(1.1F - 0.4F * t), 14, 2.3F, 13F * rise, age, 0.035F, 2.8F, gone);
+        });
+        // 龍を押し上げる火柱。細く、龍より先に千切れる
+        FxStyle column = Homura.fire(MANE, 4, 2.2F, -0.08F).calm(0.45F).glow(0.2F), sheath = Homura.fire(MANE, 1.2F, 0.6F, 0.08F).calm(0.6F).glow(0.1F).edge(0.05F, 0);
+        c.draw(3, 24, (d, t, age) -> {
+            float rise = CoreCurve.out(age / 8F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F);
+            Homura.body(d.at(o), column.heat(1.25F - 0.55F * t).erode(0.10F + 0.9F * gone), 18, 14, 1.7F * (1 + 0.5F * t), 9F * rise, age, z, 1.2F, 1.35F, 0.45F, 0.6F);
+            Homura.curls(d.at(o).rotY(-age * 9), sheath.heat(1.15F - 0.45F * t), 12, 2.0F, 9F * rise, age, 0.035F, 2.8F, gone);
         });
         // 白 → 金 → 橙 → 赤 → 黒煙
-        c.emit("blast_round").ramp(BLAST).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 1.0, 0)).ring(2.0F, 0.6F).outward().speed(0.28F, 0.60F).lift(0.08F).drag(0.84F).gravity(-0.004F).life(18, 34).size(1.3F, 2.9F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.25F)).rotation(-70, 70).after(2).burst(10);
+        c.emit("blast_round").ramp(BLAST).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 1.0, 0)).ring(2.0F, 0.6F).outward().speed(0.28F, 0.60F).lift(0.08F).drag(0.84F).gravity(-0.004F).life(12, 20).size(2.2F, 4.2F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.25F)).rotation(-70, 70).after(2).burst(5);
+        c.emit("blast_round").ramp(BLAST).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 0.6, 0)).ring(3.2F, 0.5F).outward().speed(0.30F, 0.7F).drag(0.84F).life(9, 16).size(0.8F, 1.7F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.2F)).rotation(-70, 70).after(3).burst(6);
         Curve cool = Curve.of(0, 1.35F, 0.16F, 0.95F, 0.36F, 0.70F, 1, 0.55F), tear = Curve.of(0, 0.05F, 0.5F, 0.12F, 1, 1), puff = Curve.of(0, 0.4F, 0.25F, 0.9F, 1, 1.45F);
         for (int i = 0; i < 4; i++) c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).bloom(0.1F).lit(0.8F).soft(1).at(o.add(0, 2.4 + i * 3.2, 0)).sphere(1.4F + 0.3F * i).upward(30).speed(0.08F, 0.20F).drag(0.94F).gravity(-0.003F).turbulence(0.004F, 0.3F).life(60, 100).size(1.6F + 0.2F * i, 3.2F + 0.4F * i).sizeCurve(puff).heat(cool).erode(tear).alpha(0.92F, Curve.HOLD_FADE).rotation(-40, 40).after(12 + i * 3).burst(2 + i / 2);
-        c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).lit(0.8F).soft(0.8F).at(o.add(0, 0.7, 0)).ring(4.2F, 0.4F).outward().speed(0.16F, 0.32F).lift(0.02F).drag(0.90F).life(34, 60).size(1.0F, 2.1F).sizeCurve(puff).heat(cool).erode(tear).alpha(0.85F, Curve.HOLD_FADE).rotation(-60, 60).after(8).burst(9);
+        c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).lit(0.8F).soft(0.8F).at(o.add(0, 0.7, 0)).ring(4.2F, 0.4F).outward().speed(0.16F, 0.32F).lift(0.02F).drag(0.90F).life(34, 60).size(1.4F, 3.6F).sizeCurve(puff).heat(cool).erode(tear).alpha(0.72F, Curve.HOLD_FADE).rotation(-60, 60).after(8).burst(6);
         FxStyle dust = FxStyle.tile("smoke", "noise").uvA(18, 1).uvB(13, 1).scrollA(0, -0.02F).ramp(c.dustRamp(o)).matte().edge(0, 0.48F).edgeSoft(0.2F).soft(0.5F), ring = Homura.fire(MANE, 22, 0.8F, 0.05F).edge(0, 0.45F).glow(0.25F).bloom(0.5F);
         if (grounded) {
             // 二重の衝撃波
@@ -521,6 +572,8 @@ final class EnryuHoukouFx {
             FxScreen.shake(1.0F, 24, o, 60);
             if (near > 0.35F) FxScreen.chroma(0.6F * near, 10);
         });
-        if (near > 0.15F) FxScreen.mode(FxScreen.Grade.SUNSET, 3, 16, 50).power = 0.55F * near;
+        Stage.sky(o, 120, SUSU, 2, 24, 60).glowAt(mid);
+        Stage.shine(() -> mid, 44, 0xFF9A48, 2.4F, 1, 6, 26);
+        Stage.bloom(c, () -> mid, 60, 0xFFC890, 1.0F, 1, 5, 16);
     }
 }

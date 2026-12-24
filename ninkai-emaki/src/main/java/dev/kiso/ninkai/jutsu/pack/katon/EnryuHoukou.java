@@ -7,6 +7,8 @@ import dev.kiso.ninkai.combat.entity.JutsuProjectile;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.combat.terrain.Terrain;
 import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.fx.CutGuard;
+import dev.kiso.ninkai.jutsu.CastManager;
 import dev.kiso.ninkai.jutsu.JutsuContext;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * 吼え切ると炎龍は口に火を集め、最後の1頭として自分から飛び込む。早く離せば頭の数は減るが、締めはその場で撃てる。
  */
 public final class EnryuHoukou extends Jutsu {
-    public static final int FIRST = 8, EVERY = 8, HEADS = 6, GATHER = 11;
+    public static final int FIRST = 8, EVERY = 8, HEADS = 6, GATHER = 14;
     /** loom の param: 0..6=吼えた回数 / 100=溜めている */
     public static final int GATHERING = 100;
     private static final double REACH = 32;
@@ -105,6 +107,7 @@ public final class EnryuHoukou extends Jutsu {
             return;
         }
         d.loom.setParam(GATHERING);
+        CutGuard.offer(ctx, GATHER + 24);
         ctx.sound("katon.enryu_houkou.gather", 2F, 1F);
         ctx.later(GATHER, () -> launch(ctx, d));
     }
@@ -120,6 +123,10 @@ public final class EnryuHoukou extends Jutsu {
                 Vec3 at = p.position(), g = ctx.ground(at, 0.8, 3), o = g == null ? at : g;
                 ctx.fx("fall", o).dir(p.velocity()).params(g == null ? 0 : 1).range(160).send();
                 ctx.soundAt(at, "katon.enryu_houkou.fall", 3F, 1F);
+                // 残心: 噛み砕くのを肩越しに見やり、腕を組む。もう次の動きに入っていれば出さない
+                ctx.later(3, () -> {
+                    if (!CastManager.isBusy(ctx.caster) && ctx.caster.onGround() && !ctx.caster.swinging) ctx.anim("enryu_zanshin");
+                });
                 for (LivingEntity t : ctx.enemies(at, 5.4)) {
                     if (Targets.lineOfSight(ctx.level, at.add(0, 0.6, 0), t)) Hit.of(ctx).via(p).share(0.62F).from(at).knockback(1.5).launch(0.68).fire(140).heavy().apply(t);
                 }

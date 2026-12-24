@@ -63,8 +63,8 @@ final class RaijuuFx {
 
     /** 雷雲の塊。大小を大きく変え、崩れながら流れる */
     private static void cloud(FxContext c, Vec3 at, float r, int n, float min, float max, Vec3 way) {
-        c.emit("smoke_billow").ramp(CLOUD).matte().lit(0.55F).soft(0.6F).at(at).ring(r, r * 0.6F).outward().speed(0.02F, 0.09F).inherit(way).lift(0.03F).gravity(-0.001F).drag(0.90F).turbulence(0.004F, 0.4F).life(16, 34).size(min, max).sizeCurve(Curve.of(0, 0.45F, 0.3F, 1, 1, 1.25F))
-            .alpha(0.86F, Curve.of(0, 1, 1, 1)).erode(Curve.of(0, 0.04F, 0.45F, 0.22F, 1, 1)).rotation(-60, 60).spin(-1.2F, 1.2F).burst(n);
+        c.emit("smoke_poof").ramp(CLOUD).matte().lit(0.55F).soft(1F).at(at).ring(r, r * 0.6F).outward().speed(0.02F, 0.09F).inherit(way).lift(0.03F).gravity(-0.001F).drag(0.90F).turbulence(0.004F, 0.4F).life(16, 34).size(min, max).sizeCurve(Curve.of(0, 0.45F, 0.3F, 1, 1, 1.25F))
+            .alpha(0.55F, Curve.HOLD_FADE).erode(Curve.of(0, 0.10F, 0.45F, 0.35F, 1, 1)).rotation(-60, 60).spin(-1.2F, 1.2F).burst(n);
     }
 
     private static void sparks(FxContext c, Vec3 at, int n, float power, float r) {
@@ -81,13 +81,13 @@ final class RaijuuFx {
     // ------------------------------------------------------------ 獣
 
     private static final class Beast extends BodyFx<JutsuZone> {
-        private static final int KEEP = 11;
+        private static final int KEEP = 8;
         private final FxModel beast = new FxModel("jutsu/raijuu").wind(0.6F);
         private final FxStyle fur = beast.skin(STORM).flow("noise", 0.26F).uvB(1.6F, 1.6F).scrollB(0.02F, -0.07F).glow(0.12F).bloom(0.35F);
         private final FxStyle arc = RaiBolt.paint(BOLT), core = RaiBolt.light(BOLT), eye = FxStyle.glow().ramp(EYE).glow(1).heat(1.1F).bloom(0.9F).soft(0), gaze = FxStyle.strip().ramp(EYE).glow(0.55F).heat(1.1F).bloom(0.8F).soft(0);
         private final FxStyle mane = FxStyle.strip().ramp(BOLT).glow(0.35F).heat(1.05F).bloom(0.6F).warp(0.18F).soft(0);
-        /** 眼・尾・背の跡。走る速さが線になって残る */
-        private static final String[] TRACE = {"eye_r", "eye_l", "tail_tip", "m30_r", "m30_l", "ridge2"};
+        /** 眼・鬣・背の跡。走る速さが線になって残る */
+        private static final String[] TRACE = {"eye_r", "eye_l", "m30_r", "m30_l", "ridge2"};
         private final Vec3[][] trail = new Vec3[TRACE.length][KEEP];
         private final FxPath path = new FxPath();
         private final boolean[] down = new boolean[FEET.length];
@@ -144,8 +144,8 @@ final class RaijuuFx {
             // 体から千切れる雷雲と、毛先から散る火花
             if (phase != Raijuu.HOWL && age % 2 == 0) {
                 Vec3 back = at.add(dir.scale(-1.1)).add(0, 0.95, 0);
-                c.emit("smoke_billow").ramp(CLOUD).matte().lit(0.5F).at(back).sphere(0.45F).speed(0.01F, 0.05F).inherit(v.scale(0.30)).lift(0.02F).drag(0.90F).turbulence(0.004F, 0.5F).life(9, 19).size(0.22F, 0.55F).sizeCurve(Curve.of(0, 0.6F, 0.3F, 1, 1, 1.2F)).alpha(0.75F, Curve.of(0, 1, 1, 1))
-                    .erode(Curve.of(0, 0.15F, 1, 1)).rotation(-60, 60).burst(fast ? 2 : 1);
+                c.emit("smoke_poof").ramp(CLOUD).matte().lit(0.5F).soft(1F).at(back).sphere(0.45F).speed(0.01F, 0.05F).inherit(v.scale(0.30)).lift(0.02F).drag(0.90F).turbulence(0.004F, 0.5F).life(9, 17).size(0.5F, 0.95F).sizeCurve(Curve.of(0, 0.6F, 0.3F, 1, 1, 1.2F)).alpha(0.42F, Curve.HOLD_FADE)
+                    .erode(Curve.of(0, 0.15F, 1, 1)).rotation(-60, 60).burst(1);
             }
             if (age % 2 == 1) sparks(c, at.add(dir.scale(c.rand(-1.6F, 1.4F))).add(0, 1.4, 0), 2, 0.7F, 0.35F);
         }
@@ -206,7 +206,7 @@ final class RaijuuFx {
             if (gone < 0.5F) glint(d, t, f);
             traces(d, partial, 1 - end);
             crackle(d, t, at, f, end);
-            d.light(at.add(0, 1.2, 0), 6.5F, 0x86B4FF, (1.5F + 0.5F * Mth.sin(t * 2.3F)) * (1 - end * 0.6F));
+            d.light(at.add(0, 1.2, 0), 6.5F, 0x9A84FF, (0.95F + 0.35F * Mth.sin(t * 2.3F)) * (1 - end * 0.6F));
         }
 
         private void glint(FxDraw d, float t, Vec3 f) {
@@ -231,12 +231,15 @@ final class RaijuuFx {
                         n = 0;
                     }
                     float u = i / (float) KEEP;
-                    path.add(q.x, q.y, q.z, (k < 2 ? 0.045F : 0.055F) * (1 - u) * (1 - u) * keep + 0.002F, 1 - u);
+                    path.add(q.x, q.y, q.z, 1, 1);
                     n++;
                 }
                 if (n < 2) continue;
-                path.add(now.x, now.y, now.z, (k < 2 ? 0.05F : 0.03F) * keep, 1);
-                d.ribbon(k < 2 ? gaze : mane, path);
+                path.add(now.x, now.y, now.z, 1, 1);
+                Vec3[] pts = new Vec3[path.size()];
+                for (int i = 0; i < pts.length; i++) pts[i] = path.point(i);
+                float w = (k < 2 ? 0.085F : 0.075F) * keep;
+                d.ribbon(k < 2 ? gaze : mane, FxPath.spline(pts, 4, u -> w * u * u + 0.001F));
             }
         }
 
@@ -282,11 +285,11 @@ final class RaijuuFx {
             d.decal(burn.erode(CoreCurve.smooth((t - 0.6F) / 0.4F)), hole, 2.2F * open, h, 1.2F);
             if (age < 16) d.decal(glow.heat(1.5F - age * 0.06F).erode(CoreCurve.smooth((age - 5) / 11F)), hole, 2.2F * open, h, 1.2F);
         });
-        cloud(c, hole.add(0, 0.25, 0), 0.8F, fp ? 6 : 9, 0.35F, 0.95F, f.scale(0.03));
-        c.emit("smoke_billow").ramp(c.dustRamp(hole)).matte().soft(0.6F).at(hole.add(0, 0.1, 0)).ring(0.9F, 0.5F).outward().speed(0.05F, 0.16F).lift(0.04F).drag(0.88F).life(18, 34).size(0.35F, 0.8F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.5F, 0.2F, 1, 1)).rotation(-50, 50).burst(6);
+        cloud(c, hole.add(0, 0.25, 0), 0.8F, fp ? 3 : 5, 0.8F, 1.5F, f.scale(0.03));
+        c.emit("smoke_poof").ramp(c.dustRamp(hole)).matte().soft(1F).at(hole.add(0, 0.1, 0)).ring(0.9F, 0.5F).outward().speed(0.05F, 0.16F).lift(0.04F).drag(0.88F).life(18, 34).size(0.7F, 1.2F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.5F, 0.25F, 1, 1)).alpha(0.6F, Curve.HOLD_FADE).rotation(-50, 50).burst(5);
         c.debris(hole.add(0, 0.2, 0), new Vec3(f.x * 0.5, 1, f.z * 0.5), 0.8F, 0.36F, 16, 0.13F);
         sparks(c, hole.add(0, 0.3, 0), 22, 1, 0.5F);
-        c.light(FxAnchor.at(hole.add(0, 0.8, 0)), 8, 0x86B4FF, 3, 9);
+        c.light(FxAnchor.at(hole.add(0, 0.8, 0)), 8, 0x9A84FF, 1.9F, 9);
         FxScreen.shake(0.22F, 8, hole, 16);
     }
 
@@ -369,7 +372,7 @@ final class RaijuuFx {
         c.draw(6, 15, (d, t, age) -> {
             float rise = CoreCurve.out((age + 0.7F) / 3F), from = CoreCurve.smooth((age - 5) / 9F) * 0.96F, w = 1 - 0.55F * t;
             Vec3[] l = RaiBolt.kink(at.add(0, 0.2, 0), top, 11, 1.25, seed + (age < 6 ? (int) (age / 2) * 17 : 51));
-            RaiBolt.line(d, edge, l, 0.95F * w, 0.42F * w, from, rise);
+            RaiBolt.line(d, edge, l, 0.82F * w, 0.36F * w, from, rise);
             RaiBolt.line(d, arc.heat(1.35F), l, 0.66F * w, 0.28F * w, from, rise);
             RaiBolt.line(d, thin, l, 0.20F * w, 0.08F * w, from, rise);
             if (age > 1 && age < 9) RaiBolt.forks(d, arc.heat(1.2F), l, 7, 3.4, 0.6, 0.15F * w, seed + (int) (age / 2) * 17);
@@ -379,13 +382,13 @@ final class RaijuuFx {
             FxScreen.shake(0.30F, 9, at, 26);
         });
         // 吹き飛ばされる雷雲・土・火花
-        c.emit("smoke_billow").ramp(CLOUD).matte().lit(0.55F).soft(0.8F).at(at.add(0, 0.35, 0)).ring(1.6F, 0.8F).outward().speed(0.10F, 0.26F).lift(0.03F).drag(0.87F).life(24, 46).size(0.5F, 1.35F).sizeCurve(Curve.of(0, 0.4F, 0.35F, 1, 1, 1.3F)).erode(Curve.of(0, 0.04F, 0.45F, 0.22F, 1, 1)).rotation(-60, 60).burst(13);
-        c.emit("smoke_billow").ramp(c.dustRamp(at)).matte().soft(0.8F).at(at.add(0, 0.15, 0)).ring(1.0F, 0.6F).outward().speed(0.16F, 0.40F).lift(0.02F).drag(0.86F).life(20, 38).size(0.4F, 1.0F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.5F, 0.2F, 1, 1)).rotation(-50, 50).burst(10);
+        c.emit("smoke_poof").ramp(CLOUD).matte().lit(0.55F).soft(1F).at(at.add(0, 0.35, 0)).ring(1.6F, 0.8F).outward().speed(0.10F, 0.26F).lift(0.03F).drag(0.87F).life(24, 46).size(1.1F, 2.1F).sizeCurve(Curve.of(0, 0.4F, 0.35F, 1, 1, 1.3F)).erode(Curve.of(0, 0.08F, 0.45F, 0.32F, 1, 1)).alpha(0.58F, Curve.HOLD_FADE).rotation(-60, 60).burst(8);
+        c.emit("smoke_poof").ramp(c.dustRamp(at)).matte().soft(1F).at(at.add(0, 0.15, 0)).ring(1.0F, 0.6F).outward().speed(0.16F, 0.40F).lift(0.02F).drag(0.86F).life(20, 38).size(0.9F, 1.6F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.5F, 0.25F, 1, 1)).alpha(0.68F, Curve.HOLD_FADE).rotation(-50, 50).burst(8);
         sparks(c, at.add(0, 0.9, 0), 50, 1.5F, 0.6F);
         c.debris(at.add(0, 0.3, 0), RaiBolt.UP, 0.9F, 0.5F, 22, 0.15F);
         c.draw(8, (d, t, age) -> d.warpRing(at.add(0, 1, 0), 6.5F, t, 0.20F, 1.1F * (1 - t)));
-        c.light(FxAnchor.at(at.add(0, 1.6, 0)), 15, 0x9CC2FF, 4.5F, 16);
-        c.light(FxAnchor.at(at.add(0, 7, 0)), 20, 0xBFD8FF, 3.0F, 20);
+        c.light(FxAnchor.at(at.add(0, 1.6, 0)), 14, 0xA892FF, 2.6F, 14);
+        c.light(FxAnchor.at(at.add(0, 7, 0)), 18, 0xB4A4FF, 1.5F, 16);
         // 名残: 焼け跡に、しばらく小さな放電が這う
         c.every(46, i -> {
             if (i < 14 || c.random.nextFloat() > 0.34F) return;

@@ -63,7 +63,7 @@
  "gui.ninkai.book.stamina": "スタミナ",
  "gui.ninkai.book.training": "修練",
  "gui.ninkai.book.points": "修練点",
- "gui.ninkai.book.points.spend": "押すと1点、Shiftを添えると5点振る。*戻せない。*",
+ "gui.ninkai.book.points.spend": "押すと1点、Shiftで5点振る。*戻せない。*",
  "gui.ninkai.book.points.none": "忍レベルが上がるごとに、修練点が1つ手に入る。",
  "gui.ninkai.book.schools.head": "術の進み",
  "gui.ninkai.book.schools.sum": "習得 %s / %s　皆伝 %s",

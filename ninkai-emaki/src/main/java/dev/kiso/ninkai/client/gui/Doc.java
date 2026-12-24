@@ -44,6 +44,7 @@ final class Doc {
     private final Ink ink;
     private final float w, h;
     private final List<Item> items = new ArrayList<>();
+    private int turnAt = -1;
 
     Doc(Ink ink, float w, float h) {
         this.ink = ink;
@@ -79,7 +80,21 @@ final class Doc {
     }
 
     void para(String text, int color) {
-        for (Flow.Line l : Flow.wrap(ink, text, w)) items.add(new Item(Flow.LINE, false, (screen, i, x, y, ww, a) -> l.draw(i, x, y + 5.5F, color, a)));
+        List<Flow.Line> lines = Flow.wrap(ink, text, w);
+        for (int n = 0; n < lines.size(); n++) {
+            Flow.Line l = lines.get(n);
+            items.add(new Item(Flow.LINE, tied(n, lines.size()), (screen, i, x, y, ww, a) -> l.draw(i, x, y + 5.5F, color, a)));
+        }
+    }
+
+    /** 段落の最初と最後の1行だけが、頁の端に取り残されないように */
+    private static boolean tied(int n, int size) {
+        return size > 1 && (n == 0 || n == size - 2);
+    }
+
+    /** 次の段を新しい頁から始める */
+    void turn() {
+        turnAt = items.size();
     }
 
     /** ・で始まる箇条書き */
@@ -88,7 +103,7 @@ final class Doc {
         for (int n = 0; n < lines.size(); n++) {
             Flow.Line l = lines.get(n);
             boolean first = n == 0;
-            items.add(new Item(Flow.LINE, false, (screen, i, x, y, ww, a) -> {
+            items.add(new Item(Flow.LINE, tied(n, lines.size()), (screen, i, x, y, ww, a) -> {
                 if (first) i.center(KitSprites.get().dot, x + 3F, y + 5.5F, 4F, 4F, Kit.alpha(Kit.SHU, a));
                 l.draw(i, x + 9F, y + 5.5F, INK, a);
             }));
@@ -179,7 +194,7 @@ final class Doc {
             Item it = items.get(i);
             float need = it.h;
             for (int n = i; items.get(n).keep && n + 1 < items.size(); n++) need += items.get(n + 1).h;
-            if (y > 0F && (y + need > h + 0.5F || it.topic >= 0 && y > h * 0.34F)) {
+            if (y > 0F && (y + need > h + 0.5F || i == turnAt || it.topic >= 0 && y > h * 0.34F)) {
                 pages.add(new Page(tops, blocks, topics));
                 tops = new ArrayList<>();
                 blocks = new ArrayList<>();

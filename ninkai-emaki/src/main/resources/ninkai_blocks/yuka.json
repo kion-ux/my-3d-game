@@ -1,0 +1,183 @@
+{
+ "blocks": {
+  "tatami": {
+   "kind": "tatami",
+   "sound": "straw",
+   "hardness": 0.8,
+   "map": "grass",
+   "fire": [
+    30,
+    40
+   ]
+  },
+  "tatami_ryukyu": {
+   "kind": "facing",
+   "sound": "straw",
+   "hardness": 0.8,
+   "map": "grass",
+   "fire": [
+    30,
+    40
+   ]
+  },
+  "itanoma": {
+   "kind": "axis",
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "brown",
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "itanoma_stairs": {
+   "kind": "stairs",
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "brown",
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "ishidatami": {
+   "kind": "cube",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishidatami_stairs": {
+   "kind": "stairs",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishidatami_slab": {
+   "kind": "slab",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishidatami_koke": {
+   "kind": "cube",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishidatami_koke_stairs": {
+   "kind": "stairs",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "ishidatami_koke_slab": {
+   "kind": "slab",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "shikiishi": {
+   "kind": "cube",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "shikiishi_stairs": {
+   "kind": "stairs",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "shikiishi_slab": {
+   "kind": "slab",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
+  "tamajari": {
+   "kind": "cube",
+   "map": "gray",
+   "sound": "gravel",
+   "hardness": 0.6
+  },
+  "tobiishi": {
+   "kind": "shaped",
+   "open": true,
+   "floor": true,
+   "boxes": [
+    [
+     2,
+     0,
+     2,
+     14,
+     2.2,
+     14
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.0,
+   "resistance": 6,
+   "needs_tool": false,
+   "map": "stone"
+  },
+  "michi_tsuchi": {
+   "kind": "shaped",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     15,
+     16
+    ]
+   ],
+   "map": "dirt",
+   "sound": "mud",
+   "hardness": 0.6
+  },
+  "shirasuna": {
+   "kind": "cube",
+   "sound": "sand",
+   "hardness": 0.5,
+   "map": "quartz"
+  },
+  "shirasuna_suji": {
+   "kind": "axis",
+   "sound": "sand",
+   "hardness": 0.5,
+   "map": "quartz"
+  },
+  "shirasuna_magari": {
+   "kind": "corner",
+   "sound": "sand",
+   "hardness": 0.5,
+   "map": "quartz"
+  },
+  "shirasuna_wa": {
+   "kind": "cube",
+   "sound": "sand",
+   "hardness": 0.5,
+   "map": "quartz"
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SSS"
+ ],
+ "key": {
+  "S": {
+   "tag": "minecraft:stone_crafting_materials"
+  }
+ },
+ "result": {
+  "id": "ninkai:tobiishi",
+  "count": 6
+ }
+}

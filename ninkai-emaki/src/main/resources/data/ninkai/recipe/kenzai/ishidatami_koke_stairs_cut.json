@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:ishidatami_koke"
+ },
+ "result": {
+  "id": "ninkai:ishidatami_koke_stairs",
+  "count": 1
+ }
+}

@@ -82,7 +82,7 @@ class Info:
 
     def occlude(self, p, d):
         """塞ぐ範囲 16x16。None=モデルの面から決める"""
-        if self.kind in ('cube', 'pillar', 'axis', 'frame', 'cap') and not self.no_occlude:
+        if (self.kind in ('cube', 'pillar', 'axis', 'frame', 'cap', 'tatami') or self.kind in ('corner', 'facing') and 'boxes' not in self.spec) and not self.no_occlude:
             return np.ones((16, 16), bool)
         if self.kind == 'roof':
             k = slope_profile(p, D6[d])
@@ -145,7 +145,7 @@ def settle(blocks, pk):
         if o is None:
             return False
         k = kind(o)
-        if k in ('cube', 'pillar', 'axis', 'frame', 'cap'):
+        if k in ('cube', 'pillar', 'axis', 'frame', 'cap', 'tatami') or k in ('corner', 'facing') and 'boxes' not in o.info.spec:
             return True
         if k in STAIRISH:
             return o.props['facing'] == OPP[d] and o.props.get('shape', 'straight') != 'outer_left'

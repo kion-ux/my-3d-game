@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:ishidatami"
+  },
+  {
+   "item": "minecraft:vine"
+  }
+ ],
+ "result": {
+  "id": "ninkai:ishidatami_koke",
+  "count": 1
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "ninkai:shirasuna"
+ },
+ "result": {
+  "id": "ninkai:shirasuna_suji",
+  "count": 1
+ }
+}

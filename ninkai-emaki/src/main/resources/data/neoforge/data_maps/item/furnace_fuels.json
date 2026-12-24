@@ -95,6 +95,18 @@
   },
   "ninkai:engawa_ita": {
    "burn_time": 150
+  },
+  "ninkai:tatami": {
+   "burn_time": 150
+  },
+  "ninkai:tatami_ryukyu": {
+   "burn_time": 150
+  },
+  "ninkai:itanoma": {
+   "burn_time": 300
+  },
+  "ninkai:itanoma_stairs": {
+   "burn_time": 300
   }
  }
 }

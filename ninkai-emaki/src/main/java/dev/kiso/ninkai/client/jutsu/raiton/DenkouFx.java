@@ -104,7 +104,12 @@ final class DenkouFx {
         void draw(FxDraw d, Vec3[] p, float w, float from, float to, float er, float hot) {
             band(d, rim.erode(er), p, w * 1.5F, w * 0.15F, from, to);
             band(d, face.erode(er), p, w, 0, from, to);
-            if (hot > 0.02F) band(d, core.erode(er).alpha(hot), p, w * 0.42F, 0, from, to);
+            if (hot > 0.02F) hot(d, p, w, from, to, er, hot);
+        }
+
+        /** 白く灼けた芯だけを描く */
+        void hot(FxDraw d, Vec3[] p, float w, float from, float to, float er, float hot) {
+            band(d, core.erode(er).alpha(hot), p, w * 0.42F, 0, from, to);
         }
     }
 
@@ -191,19 +196,25 @@ final class DenkouFx {
             if (cut[0] >= 0 && gone >= 1) return;
             float late = CoreCurve.smooth((age - 22) / 8), er = Math.max(late, gone * gone), flick = 0.9F + 0.1F * Mth.sin(age * 3 + n);
             float w = (0.25F - 0.09F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
-            Vec3[] q = p;
+            // 留まっている間も、2tick ごとに角がぴくりと跳ねる
+            int beat = (int) (age / 2);
+            Vec3[] q = new Vec3[p.length];
+            for (int i = 0; i < p.length; i++) q[i] = p[i].add(RaiBolt.swing(seed + i * 3 + beat * 41) * 0.07, RaiBolt.swing(seed + i * 5 + beat * 41) * 0.09, RaiBolt.swing(seed + i * 7 + beat * 41) * 0.07);
             if (cut[0] >= 0) {
-                q = new Vec3[p.length];
                 for (int i = 0; i < p.length; i++) q[i] = p[i].add(RaiBolt.swing(seed + i * 3) * gone * 0.7, RaiBolt.swing(seed + i * 5) * gone * 0.7, RaiBolt.swing(seed + i * 7) * gone * 0.7);
             }
             ink.draw(d, q, w, 0, grow, er, age < 3 || cut[0] >= 0 ? 1 : 0.35F + 0.25F * Mth.sin(age * 2.3F + n));
+            // 白い電流が道筋どおりに何度も駆け抜ける
+            if (gone <= 0 && age >= 2) {
+                float run = (age * 0.17F + n * 0.25F) % 1.35F;
+                ink.hot(d, q, w * 1.9F, Math.max(0, run - 0.30F), Math.min(1, run), er, 1);
+            }
             // 帯の縁を走る細かな火
-            int beat = (int) (age / 2);
-            if (gone <= 0) for (int i = 0; i < 3; i++) {
-                if (RaiBolt.hash(seed + i + beat * 7) < 0.45F) continue;
+            if (gone <= 0) for (int i = 0; i < 5; i++) {
+                if (RaiBolt.hash(seed + i + beat * 7) < 0.35F) continue;
                 int k = 1 + (int) (RaiBolt.hash(seed + i * 5 + beat) * (p.length - 1));
                 Vec3 o = p[Math.min(k, p.length - 1)];
-                RaiBolt.line(d, wide, RaiBolt.kink(o, o.add(RaiBolt.swing(seed + i + beat) * 0.5, RaiBolt.swing(seed + i * 3 + beat) * 0.5, RaiBolt.swing(seed + i * 9 + beat) * 0.5), 3, 0.08, i + beat), 0.045F, 0.006F, 0, 1);
+                RaiBolt.line(d, wide, RaiBolt.kink(o, o.add(RaiBolt.swing(seed + i + beat) * 0.5, RaiBolt.swing(seed + i * 3 + beat) * 0.5, RaiBolt.swing(seed + i * 9 + beat) * 0.5), 4, 0.12, i + beat), 0.055F, 0.006F, 0, 1);
             }
         });
         // 角ごとの石火
@@ -282,9 +293,12 @@ final class DenkouFx {
         Ink ink = new Ink(0.6F);
         FxStyle star = FxStyle.flare().ramp(YAMABUKI).heat(1.4F).bloom(1).soft(0).bias(0.7F), cross = RaiBolt.paint(SHU).heat(1.4F).bias(0.5F);
         // 右上から左下へ、鋭く折り返す3画
-        float[][] shape = {{0.80F, 1.55F}, {-0.62F, 0.02F}, {0.62F, 0.26F}, {-0.75F, -1.50F}};
+        float[][] shape = {{0.85F, 1.45F}, {-0.60F, -0.12F}, {0.60F, 0.22F}, {-0.80F, -1.40F}};
         c.draw(15, (d, u, age) -> {
             Vec3 o = t == null || t.isRemoved() ? c.pos : t.getPosition(d.partial()).add(off);
+            // 体の手前の面に開く
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(o);
+            if (t != null) o = o.add(eye.normalize().scale(Math.min(t.getBbWidth() * 0.95, eye.length() * 0.4)));
             float g = Math.min(1, (age + 0.5F) / 1.6F), pop = 1 + 0.25F * (float) Math.exp(-age * 0.7F), gone = CoreCurve.smooth((age - 6) / 8.5F), split = CoreCurve.out((age - 4) / 9) * 0.35F;
             Vec3[] p = new Vec3[4];
             for (int i = 0; i < 4; i++) {

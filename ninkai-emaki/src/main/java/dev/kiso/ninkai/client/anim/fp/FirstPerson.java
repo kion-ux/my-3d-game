@@ -176,6 +176,7 @@ public final class FirstPerson {
         }
         Pose body = PlayerPoser.pose(p, partial);
         a.firstPerson(p, FRAME, body, partial);
+        dev.kiso.ninkai.client.anim.body.BodyView.apply(p, FRAME);
         for (int h = 0; h < 2; h++) FRAME.pos[h].y -= FRAME.hidden * 11F;
         head = (head + 1) % TRAIL;
         PAST_AT[head] = NkClock.now();

@@ -2,6 +2,7 @@ package dev.kiso.ninkai.combat;
 
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.melee.Melee;
+import dev.kiso.ninkai.combat.melee.MeleeDir;
 import dev.kiso.ninkai.combat.net.CombatInputPayload;
 import dev.kiso.ninkai.combat.net.DebrisPayload;
 import dev.kiso.ninkai.combat.net.HitStopPayload;
@@ -26,12 +27,15 @@ final class CombatNet {
         r.playToClient(DebrisPayload.TYPE, DebrisPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.combat.DebrisRenderer.handle(p)));
     }
 
-    private static void input(ServerPlayer p, byte action) {
+    private static void input(ServerPlayer p, byte code) {
         if (!p.isAlive() || p.isSpectator()) return;
+        int action = code & CombatInputPayload.ACTION;
         switch (action) {
             case CombatInputPayload.ATTACK, CombatInputPayload.ATTACK_SNEAK -> {
-                if (NinjaStatus.of(p).ninjaMode) Melee.press(p, action == CombatInputPayload.ATTACK_SNEAK);
+                if (NinjaStatus.of(p).ninjaMode) Melee.press(p, action == CombatInputPayload.ATTACK_SNEAK, MeleeDir.of(code >> CombatInputPayload.DIR_SHIFT & 3));
             }
+            case CombatInputPayload.HOLD_ON -> Melee.hold(p, NinjaStatus.of(p).ninjaMode);
+            case CombatInputPayload.HOLD_OFF -> Melee.hold(p, false);
             case CombatInputPayload.GUARD_ON -> {
                 if (NinjaStatus.of(p).ninjaMode && !Melee.busy(p)) Guard.set(p, true);
             }

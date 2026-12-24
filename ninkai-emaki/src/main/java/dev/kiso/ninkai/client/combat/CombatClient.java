@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.entity.JutsuEntities;
@@ -10,6 +11,7 @@ import dev.kiso.ninkai.util.NkId;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -80,6 +82,7 @@ public final class CombatClient {
         RiseRenderer.tick(level);
         IceShards.tick();
         MeleeArcs.tick();
+        MeleeTrails.tick();
         StatusFx.tick(level);
         ScreenFx.tick(mc.player);
     }
@@ -89,6 +92,7 @@ public final class CombatClient {
         RiseRenderer.clear();
         IceShards.clear();
         MeleeArcs.clear();
+        MeleeTrails.clear();
         ScreenFx.clear();
         CombatControl.reset();
     }
@@ -126,6 +130,11 @@ public final class CombatClient {
     /** 幻惑: 進む向きがゆっくり揺らぐ */
     private static void input(MovementInputUpdateEvent e) {
         Player p = e.getEntity();
+        if (p instanceof LocalPlayer me) {
+            float k = MeleeTrails.stride(me);
+            e.getInput().forwardImpulse *= k;
+            e.getInput().leftImpulse *= k;
+        }
         if (!CombatState.has(p, NkEffects.CONFUSION)) return;
         Input in = e.getInput();
         if (in.forwardImpulse == 0 && in.leftImpulse == 0) return;

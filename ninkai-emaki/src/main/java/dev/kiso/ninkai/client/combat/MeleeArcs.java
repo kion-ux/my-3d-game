@@ -2,7 +2,7 @@ package dev.kiso.ninkai.client.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.combat.melee.MeleeCut;
 import dev.kiso.ninkai.combat.CombatState;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,17 +58,17 @@ final class MeleeArcs {
         }
     }
 
-    static void play(FxContext ctx) {
-        Entity e = ctx.entity();
-        if (e == null) return;
-        int hit = Math.max(1, (int) ctx.param(0, 3)), set = (int) ctx.param(1, 0), step = Math.max(1, (int) ctx.param(2, 1)), kind = (int) ctx.param(3, 0);
-        Shape s;
-        if (kind == 1) s = LAUNCH;
-        else if (kind == 2) s = SLAM;
-        else if (set == 0) s = kind == 3 ? FIST[3] : FIST[Math.min(step, 4) - 1];
-        else s = kind == 3 ? SWORD[2] : SWORD[Math.min(step, 4) - 1];
-        Vec3 d = ctx.dir;
-        ARCS.add(new Arc(e, s, hit, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Math.asin(Mth.clamp(d.y, -1, 1)) * Mth.RAD_TO_DEG),
+    static void play(MeleeCut c) {
+        Entity e = c.who;
+        int set = c.style.net, step = Math.min(c.step, 4);
+        Shape s = switch (c.move.kind) {
+            case LAUNCH -> LAUNCH;
+            case SLAM -> SLAM;
+            case SPRINT -> set == 0 ? FIST[3] : SWORD[2];
+            default -> set == 0 ? FIST[step - 1] : SWORD[step - 1];
+        };
+        Vec3 d = c.fx.dir;
+        ARCS.add(new Arc(e, s, c.hit, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Math.asin(Mth.clamp(d.y, -1, 1)) * Mth.RAD_TO_DEG),
             (set == 2 ? 0.72F : set == 3 ? 1.12F : 1F) * Mth.clamp(e.getBbHeight() / 1.8F, 0.6F, 3F)));
     }
 

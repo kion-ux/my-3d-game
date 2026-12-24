@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 雷遁・雷爪の見た目。
  * 題: 雷獣の五本の鉤爪。漆黒の反った爪に牡丹色の刃先。すべてを「五筋」で描く（掻き傷・軌跡・溝・背後へ抜ける紫電）。
- * 流れ: 下げた手から爪が一本ずつ伸びて地を掻く 30tick → 五筋の溝を裂いて突進 5tick → 食い込んで 2tick 止まり墨絵の一瞬 → 爪痕がずれて割れ、背後へ五条の紫電 → 焼けた溝に雷が残り、冷えて黒くなる。
+ * 流れ: 下げた手から爪が一本ずつ伸びて地を掻く 30tick → 五筋の溝を裂いて突進 5tick → 食い込んで 2tick 止まり墨絵の一瞬 → 突き抜けた後も五本の傷が宙に止まり、6tick 後にそこから五条の紫電 → 焼けた溝に雷が残り、冷えて黒くなる。
  * 見せ場: 白黒の一瞬に開く斜めの五本傷。一人称では右下から伸びる黒い爪と、遠ざかる五筋の溝。
  */
 final class RaisouFx {
@@ -36,7 +36,11 @@ final class RaisouFx {
     private static final FxRamp TSUME = FxRamp.stops(0F, 0x07030B, 0.30F, 0x1A0B28, 0.55F, 0x40185A, 0.76F, 0xA02CA6, 0.92F, 0xFF9CE4, 1F, 0xFFF4FC);
     /** 裂けた土の焦げ */
     private static final FxRamp KOGE = FxRamp.stops(0F, 0x3A2A1E, 0.3F, 0x2A1C16, 0.6F, 0x140C0C, 1F, 0x060304);
+    /** 傷の芯の墨 */
+    private static final FxRamp SUMI = FxRamp.stops(0F, 0x040107, 0.5F, 0x09040E, 1F, 0x140A1C);
     private static final int AKARI = 0xB03CFF;
+    /** 当たってから爪痕が爆ぜるまで（サーバーの Raisou と同じ） */
+    private static final int BURST = 8;
 
     private RaisouFx() {}
 
@@ -294,34 +298,74 @@ final class RaisouFx {
             FxScreen.shake(0.55F + 0.25F * k, 10, c.pos, 22);
             if (c.mine()) FxScreen.chroma(0.5F, 6);
         }
-        FxStyle rim = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.7F).bias(0.6F), face = RaiBolt.paint(BOTAN).heat(0.92F).bias(0.64F), core = RaiBolt.light(BOTAN).heat(1.3F).bias(0.68F);
+        // 墨の黒い芯を、紫の縁が光って囲む
+        FxStyle rim = RaiBolt.paint(BOTAN).heat(0.80F).bloom(0.7F).bias(0.60F), hot = RaiBolt.paint(BOTAN).heat(1.30F).bias(0.62F), ink = FxStyle.strip().ramp(SUMI).glow(0).bloom(0).heat(1).soft(0).bias(0.66F), arc = RaiBolt.paint(BOTAN).heat(1.4F).bias(0.70F);
         FxStyle star = FxStyle.flare().ramp(BOTAN).heat(1.4F).bloom(1).soft(0).bias(0.7F);
-        c.draw(16, (d, u, age) -> {
-            Vec3 o = t == null || t.isRemoved() ? c.pos : t.getPosition(d.partial()).add(off), look = eye().subtract(o);
-            if (t != null) o = o.add(look.normalize().scale(Math.min(t.getBbWidth() * 0.9, look.length() * 0.4)));
-            // 右上から左下へ掻き下ろす。止めが解けると、傷はずれながら根元から千切れる
+        // 術者の目には、止まっている間だけ目の前いっぱいに傷が開く。動き出せばその中を抜けていく
+        boolean own = c.entity() != null && FxAnchor.firstPerson(c.entity());
+        if (own) for (FxStyle q : new FxStyle[] {rim, hot, ink}) q.front();
+        // 最初の1体の傷は宙に刻まれたまま止まり、BURST tick で爆ぜる。続く相手の傷はすぐに千切れる
+        float hold = first ? BURST : 3;
+        c.draw(own ? 5 : (int) hold + 7, (d, u, age) -> {
+            Vec3 o = t == null || t.isRemoved() ? c.pos : first ? c.pos : t.getPosition(d.partial()).add(off), look = eye().subtract(o);
+            if (t != null) o = o.add(look.normalize().scale(Math.min(t.getBbWidth() * 1.1, look.length() * 0.4)));
+            // 右上から左下へ掻き下ろす
             Vec3 along = d.right().scale(-0.62).add(d.up().scale(-0.78)).normalize(), across = d.right().scale(0.78).add(d.up().scale(-0.62)).normalize();
+            float flare = age < hold - 1 ? 0 : Math.max(0, 1 - Math.abs(age - hold) / 1.8F), pop = 1 + 0.16F * (float) Math.exp(-age * 0.8F) + 0.22F * flare;
+            int beat = (int) (age / 1.5F);
             for (int i = 0; i < 5; i++) {
-                float a = i - 2, g = Mth.clamp((age + 0.6F - Math.abs(a) * 0.35F) / 1.5F, 0, 1), gone = CoreCurve.smooth((age - 4 - Math.abs(a) * 0.4F) / 9), slide = CoreCurve.out((age - 3) / 8) * (i % 2 == 0 ? 0.30F : -0.24F);
+                float a = i - 2, g = Mth.clamp((age + 0.6F - Math.abs(a) * 0.35F) / 1.5F, 0, 1), gone = own ? CoreCurve.smooth((age - 2.6F) / 2) : CoreCurve.smooth((age - hold - Math.abs(a) * 0.3F) / 5), slide = CoreCurve.out((age - hold) / 6) * (i % 2 == 0 ? 0.42F : -0.34F);
                 if (g <= 0) continue;
-                float len = s * (1.75F - 0.17F * a * a), w = s * (0.17F - 0.020F * Math.abs(a)) * (1 - 0.45F * u);
-                Vec3[] q = new Vec3[13];
-                float[] fat = new float[13];
-                for (int j = 0; j <= 12; j++) {
-                    float x = j / 12F * 2 - 1;
-                    q[j] = o.add(along.scale(len * x + slide * s)).add(across.scale(s * (a * (0.50F + 0.12F * gone) + 0.34F * (1 - x * x))));
+                float len = s * (first ? 2.15F : 1.5F) * (1 - 0.09F * a * a), w = s * (0.27F - 0.030F * Math.abs(a)) * pop * (first ? 1 : 0.75F) * (1 - 0.35F * gone);
+                Vec3[] q = new Vec3[15];
+                float[] fat = new float[15];
+                for (int j = 0; j <= 14; j++) {
+                    float x = j / 14F * 2 - 1;
+                    q[j] = o.add(along.scale(len * x + slide * s)).add(across.scale(s * (a * (0.52F + 0.12F * gone) + 0.42F * (1 - x * x))));
                     fat[j] = (float) Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x), 2.4)), 0.8) * (0.55F + 0.45F * (x + 1) * 0.5F);
                 }
-                talonCut(d, rim.erode(gone), q, fat, w * 1.75F, g);
-                talonCut(d, face.erode(gone), q, fat, w * 1.25F, g);
-                if (age < 9) talonCut(d, core.erode(gone).alpha(1 - age / 9), q, fat, w * 0.36F, g);
+                talonCut(d, rim.erode(gone), q, fat, w * 1.9F, g);
+                if (age < 2.5F || flare > 0) talonCut(d, hot.erode(gone), q, fat, w * 1.45F, g);
+                talonCut(d, ink.erode(gone), q, fat, w * 1.02F, g);
+                // 止まっている傷の間を、細い放電がじりじりと渡る
+                if (!own && first && i < 4 && age > 2 && age < hold && RaiBolt.hash(seed + beat * 5 + i) > 0.35F) {
+                    int j = 3 + (int) (RaiBolt.hash(seed + beat * 3 + i * 7) * 8);
+                    Vec3 to = q[j].add(across.scale(s * 0.52F));
+                    RaiBolt.line(d, arc, RaiBolt.kink(q[j], to, 4, 0.10, seed + beat * 11 + i), 0.05F * s, 0.02F * s, 0, 1);
+                }
             }
             if (age < 4) d.billboard(star, o, 2.4F * s * (1 - age / 4), 38);
-            d.light(o, 9, AKARI, 2.0F * (1 - u));
+            if (flare > 0 && !own) d.billboard(star, o, 3.4F * s * flare, 38);
+            d.light(o, 9, AKARI, age < 3 ? 2.0F : 0.8F + 2.2F * flare);
         });
+        if (own && first) across(c);
         if (t != null) c.ghost(t, FxContext.ghostStyle(TSUME, 0.1F).heat(1.1F).fresnel(0.8F, 0.4F), 7);
         c.emit(FxStyle.spark()).ramp(BOTAN).glow(1).bloom(1.1F).at(c.pos).sphere(0.3F).dir(c.dir.add(0, 0.25, 0), 60).speed(0.20F, 0.70F).gravity(0.03F).drag(0.94F).bounce(0.45F).life(11, 26).size(0.024F, 0.055F).sizeCurve(Curve.SHRINK).streak(1.4F).core().burst(first ? 30 : 16);
-        if (first) c.after(2, () -> burst(c, t, off, k, seed));
+        if (first) c.after(BURST, () -> burst(c, t, k, s, seed));
+    }
+
+    /** 一人称: 突き抜ける瞬間、画面の右上から左下へ五本の爪痕が端から端まで走る */
+    private static void across(FxContext c) {
+        FxPose view = new FxPose().set(true, 0, 0, -1);
+        FxStyle rim = RaiBolt.paint(BOTAN).heat(0.85F).front(), ink = FxStyle.strip().ramp(SUMI).glow(0).bloom(0).soft(0).bias(0.05F).front();
+        c.draw(2, 4, (d, t, age) -> {
+            FxDraw h = d.anchor(view);
+            Vec3 along = new Vec3(-0.83, -0.56, 0), side = new Vec3(0.56, -0.83, 0);
+            for (int i = 0; i < 5; i++) {
+                float a = i - 2, g = Mth.clamp((age + 0.9F - Math.abs(a) * 0.25F) / 1.3F, 0, 1), gone = CoreCurve.smooth((age - 1.6F) / 2.4F);
+                if (g <= 0 || gone >= 1) continue;
+                Vec3[] q = new Vec3[15];
+                float[] fat = new float[15];
+                for (int j = 0; j <= 14; j++) {
+                    float x = j / 14F * 2 - 1;
+                    q[j] = new Vec3(0, 0, -1).add(along.scale(1.75 * x)).add(side.scale(a * 0.27 + 0.16 * (1 - x * x) - 0.08));
+                    fat[j] = (float) Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x), 3)), 0.8);
+                }
+                float w = (0.115F - 0.012F * Math.abs(a)) * (1 - 0.4F * gone);
+                talonCut(h, rim.erode(gone), q, fat, w, g);
+                talonCut(h, ink.erode(gone), q, fat, w * 0.55F, g);
+            }
+        });
     }
 
     private static Vec3 eye() {
@@ -342,10 +386,10 @@ final class RaisouFx {
     }
 
     /** 体を貫いて、背後へ五条の紫電が扇に噴き抜ける */
-    private static void burst(FxContext c, Entity t, Vec3 off, float k, int seed) {
-        Vec3 o = t == null || t.isRemoved() ? c.pos : t.position().add(off), dir = c.dir, side = dir.cross(RaiBolt.UP).normalize();
+    private static void burst(FxContext c, Entity t, float k, float s, int seed) {
+        Vec3 o = c.pos, dir = c.dir, side = dir.cross(RaiBolt.UP).normalize();
         double gy = Targets.groundY(c.level, o.x, o.y, o.z, 1, 3);
-        float far = 4 + 3.5F * k;
+        float far = 4.5F + 4 * k;
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         FxStyle dark = RaiBolt.paint(TSUME).glow(0).bloom(0).heat(0.8F), hot = RaiBolt.paint(BOTAN).heat(1.12F).bias(0.05F), core = RaiBolt.light(BOTAN).bias(0.09F);
         Vec3[] ends = new Vec3[5];
@@ -356,14 +400,19 @@ final class RaisouFx {
             double g = Targets.groundY(c.level, q.x, o.y, q.z, 2, 3);
             ends[i] = new Vec3(q.x, Double.isNaN(g) ? q.y + 0.2 * (2 - Math.abs(a)) : g + 0.08, q.z);
         }
-        c.draw(13, (d, u, age) -> {
+        if (t != null) c.ghost(t, FxContext.ghostStyle(BOTAN, 0.4F).heat(1.3F).fresnel(0.8F, 0.35F), 6);
+        FxScreen.shake(0.5F + 0.25F * k, 10, o, 24);
+        if (c.mine()) FxScreen.flash(0xF3B8FF, 0.16F, 4);
+        c.draw(15, (d, u, age) -> {
+            // 五条はそれぞれ、宙に残った傷の1本ずつから噴き出す
+            Vec3 across = d.right().scale(0.78).add(d.up().scale(-0.62)).normalize();
             int beat = (int) (age / 2);
-            float g = CoreCurve.out((age + 0.7F) / 2.2F), die = CoreCurve.smooth((age - 4) / 9);
+            float g = CoreCurve.out((age + 0.7F) / 2.2F), die = CoreCurve.smooth((age - 6) / 9);
             // 術者自身の目には、通り抜ける足もとの帯が視界を塞がないよう細く、先の方だけを見せる
-            float slim = fp ? 0.42F : 1, start = fp ? Math.max(die * 0.8F, 0.30F) : die * 0.8F;
+            float slim = fp ? 0.42F : 1, start = fp ? Math.max(die * 0.8F, 0.45F) : die * 0.8F;
             for (int i = 0; i < 5; i++) {
-                float w = slim * (0.34F - 0.045F * Math.abs(i - 2)) * (0.75F + 0.25F * k) * (1 - 0.6F * u);
-                Vec3[] p = RaiBolt.kink(o, ends[i], 9, 0.34, seed + i * 41 + beat * 101);
+                float w = slim * (0.52F - 0.055F * Math.abs(i - 2)) * (0.75F + 0.25F * k) * (1 - 0.6F * u);
+                Vec3[] p = RaiBolt.kink(o.add(across.scale(s * (i - 2) * 0.5)), ends[i], 9, 0.34, seed + i * 41 + beat * 101);
                 // 腰の高さを保って飛び、先だけが地へ落ちる
                 for (int j = 1; j < 9; j++) {
                     double x = j / 9.0;
@@ -380,7 +429,7 @@ final class RaisouFx {
         for (int i = 0; i < 5; i++) {
             Vec3 q = ends[i];
             c.decal(FxStyle.sprite("ink_blot").ramp(KOGE).glow(0).bloom(0).lit(0.7F).alpha(0.7F).frameAt(0.8F), q, 0.7F, seed + i * 70, 130);
-            c.decal(FxStyle.tile("crack", "noise").uvA(0.9F, 0.9F).ramp(BOTAN).heat(0.9F).glow(0.8F).bloom(0.5F).erode(0.38F), q, 0.95F, seed + i * 50, 30);
+            c.decal(FxStyle.tile("crack", "noise").uvA(0.9F, 0.9F).ramp(BOTAN).heat(0.62F).glow(0.6F).bloom(0.4F).erode(0.52F), q, 0.80F, seed + i * 50, 30);
             c.after(1, () -> {
                 c.debris(q, dir.scale(0.4).add(0, 1, 0), 30, 0.26F, 4, 0.11F);
                 c.emit("smoke_poof_small").ramp(c.dustRamp(q)).matte().soft(0.5F).at(q.add(0, 0.15, 0)).ring(0.3F, 0.4F).upward(40).speed(0.05F, 0.15F).drag(0.87F).life(14, 26).size(0.3F, 0.55F).rotation(-40, 40).alpha(0.75F, Curve.HOLD_FADE).burst(2);
@@ -390,6 +439,6 @@ final class RaisouFx {
         if (Double.isNaN(gy)) return;
         Vec3 foot = new Vec3(o.x, gy, o.z);
         c.debris(foot.add(0, 0.2, 0), dir.scale(0.7).add(0, 0.8, 0), 36, 0.45F, 14, 0.16F);
-        c.emit("smoke_billow").ramp(c.dustRamp(foot)).matte().soft(1).at(foot.add(dir.scale(0.6)).add(0, 0.3, 0)).ring(0.7F, 0.5F).dir(dir.add(0, 0.35, 0), 36).speed(0.14F, 0.40F).drag(0.87F).life(22, 42).size(0.6F, 1.35F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.3F)).erode(Curve.of(0, 0, 0.6F, 0.1F, 1, 1)).rotation(-50, 50).burst(9);
+        c.emit("smoke_billow").ramp(c.dustRamp(foot)).matte().soft(1).at(foot.add(dir.scale(0.6)).add(0, 0.3, 0)).ring(0.7F, 0.5F).dir(dir.add(0, 0.35, 0), 36).speed(0.18F, 0.52F).drag(0.87F).life(18, 34).size(0.7F, 1.5F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.35F)).erode(Curve.of(0, 0.05F, 0.5F, 0.25F, 1, 1)).alpha(0.62F, Curve.HOLD_FADE).rotation(-50, 50).burst(5);
     }
 }

@@ -73,7 +73,7 @@ final class Kaze {
         BlockState s = FxDebris.below(c.level, at.add(0, 0.2, 0));
         if (!s.is(Blocks.GRASS_BLOCK) && !s.is(Blocks.MOSS_BLOCK) && !s.is(Blocks.SHORT_GRASS)) return null;
         int rgb = s.is(Blocks.MOSS_BLOCK) ? 0x7A9A3C : BiomeColors.getAverageGrassColor(c.level, BlockPos.containing(at));
-        return FxRamp.stops(0F, FxRamp.mix(rgb, 0x0C1A10, 0.78F), 0.4F, FxRamp.mix(rgb, 0x142A12, 0.40F), 0.72F, FxRamp.mix(rgb, 0xFFFFFF, 0.06F), 1F, FxRamp.mix(rgb, 0xF4FFD0, 0.55F));
+        return FxRamp.stops(0F, FxRamp.mix(rgb, 0x0C1A10, 0.78F), 0.4F, FxRamp.mix(rgb, 0x142A12, 0.40F), 0.76F, FxRamp.mix(rgb, 0x203A14, 0.12F), 1F, FxRamp.mix(rgb, 0xF4FFD0, 0.26F));
     }
 
     static FxRamp leafy(FxContext c, Vec3 at) {
@@ -109,13 +109,13 @@ final class Kaze {
         });
         int rows = Math.max(2, Math.round(radius * 1.5F));
         int total = 0;
-        for (int i = 0; i < rows; i++) total += 7 + i * 6;
+        for (int i = 0; i < rows; i++) total += 9 + i * 8;
         float[] x = new float[total], z = new float[total], y = new float[total], s = new float[total], dl = new float[total];
         FxRamp[] ramps = new FxRamp[total];
         int n = 0;
         for (int i = 0; i < rows; i++) {
             float r = radius * (0.22F + 0.78F * i / (rows - 1F));
-            int m = 7 + i * 6;
+            int m = 9 + i * 8;
             for (int j = 0; j < m; j++) {
                 float an = (j + c.rand(-0.3F, 0.3F)) / m * Mth.TWO_PI + i * 0.4F, q = r + c.rand(-0.12F, 0.12F);
                 Vec3 p = foot.add(Mth.sin(an) * q, 0, Mth.cos(an) * q);
@@ -125,7 +125,7 @@ final class Kaze {
                 x[n] = (float) p.x;
                 y[n] = (float) h;
                 z[n] = (float) p.z;
-                s[n] = c.rand(0.26F, 0.44F);
+                s[n] = c.rand(0.20F, 0.36F);
                 dl[n] = q / radius * 2.2F;
                 ramps[n++] = gr;
             }

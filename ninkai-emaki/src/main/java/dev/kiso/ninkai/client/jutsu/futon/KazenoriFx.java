@@ -102,11 +102,12 @@ final class KazenoriFx {
             puffed = left;
             fill = Mth.lerp(age < 8 ? 0.45F : 0.24F, fill, want);
             for (int k = 0; k < 2; k++) {
-                if (tip[k] == null) continue;
+                // 描く回数に左右されないよう、袋の肩の場所は体の位置から求める
+                tip[k] = at.add(way.scale(-0.55 - 0.7 * Math.min(1, speed))).add(new Vec3(-way.z, 0, way.x).scale((k == 0 ? -1 : 1) * 0.95)).add(0, 2.45 + (k == 0 ? 1 : -1) * lean * 0.7, 0);
                 System.arraycopy(trail[k], 0, trail[k], 1, KEEP - 1);
                 trail[k][0] = tip[k];
             }
-            if (tip[0] != null) count = jump ? 1 : Math.min(KEEP, count + 1);
+            count = jump ? 1 : Math.min(KEEP, count + 1);
             if (e.ending() || h == null) return;
             boolean fp = FxAnchor.firstPerson(h);
             // 眼下の風紋。低いほどはっきりする
@@ -117,7 +118,7 @@ final class KazenoriFx {
                 if (age % 7 == 0 && (fall > 0.02F || high < 2.5F)) print(c, foot, 1.3F + 1.5F * near, 0.35F + 0.65F * near, 22);
                 if (high < 3.2F && speed > 0.25F) {
                     c.emit("leaf_2").ramp(Kaze.leafy(c, foot)).matte().at(foot.add(0, 0.12, 0)).ring(0.7F, 0.6F).upward(40).speed(0.08F, 0.22F).inherit(step.scale(0.45)).gravity(0.014F).drag(0.92F).turbulence(0.006F, 0.6F).life(18, 32).size(0.05F, 0.10F).tumble().randomStart().burst(3);
-                    if (age % 2 == 0) Kaze.dust(c, c.dustRamp(foot), 0.5F).alpha(0.42F, Curve.HOLD_FADE).at(foot.add(0, 0.2, 0)).ring(0.7F, 0.4F).outward().speed(0.06F, 0.14F).inherit(step.scale(0.4)).burst(2);
+                    if (age % 2 == 0) Kaze.dust(c, c.dustRamp(foot), 0.95F).alpha(0.26F, Curve.HOLD_FADE).at(foot.add(0, 0.2, 0)).ring(0.7F, 0.4F).outward().speed(0.06F, 0.14F).inherit(step.scale(0.4)).burst(2);
                 }
             }
             if (fp && speed > 0.95F && age % 4 == 0) FxScreen.radialBlur(Math.min(0.20F, (speed - 0.8F) * 0.3F), 6);
@@ -200,7 +201,6 @@ final class KazenoriFx {
                     float light = (float) (s.y * nx + up.y * ny + n.y * cz);
                     o.heat = Mth.clamp(0.90F + 0.26F * light + 0.55F * (pleat - 1) - 0.10F * w, 0.42F, 1.22F);
                 });
-                if (gone <= 0) tip[k] = mid.add(s.scale(side * (out * 0.80 + fat * 0.6))).add(up.scale(bow * 0.62));
             }
         }
 
@@ -228,8 +228,8 @@ final class KazenoriFx {
                 cloth.erode(gone < 0.02F ? 0 : 0.10F + 0.90F * CoreCurve.smooth(gone));
                 v0.at(p).cloth(cloth, 20, 12, (u, v, o) -> {
                     // 手から外の上へ立ち上がり、画面の外で袋につながる
-                    float w = 1 - v, cx = side * (0.05F + 0.30F * w + 0.42F * w * w), cy = 0.02F + 1.15F * w, cz = -0.02F + 0.16F * w, an = u * Mth.TWO_PI;
-                    float kr = (0.030F + (0.10F + 0.36F * full) * (float) Math.pow(w, 1.25)) * (1 + (0.24F - 0.16F * w) * Mth.cos(u * 11 * Mth.TWO_PI)) * (1 + 0.05F * Mth.sin(a * 0.6F + w * 6)) + (v > 0.92F ? (v - 0.92F) * 0.7F : 0);
+                    float w = 1 - v, cx = side * (0.06F + 0.46F * w + 0.46F * w * w), cy = 0.02F + 1.10F * w, cz = -0.02F + 0.16F * w, an = u * Mth.TWO_PI;
+                    float kr = (0.030F + (0.08F + 0.32F * full) * (float) Math.pow(w, 1.35)) * (1 + (0.24F - 0.16F * w) * Mth.cos(u * 11 * Mth.TWO_PI)) * (1 + 0.05F * Mth.sin(a * 0.6F + w * 6)) + (v > 0.92F ? (v - 0.92F) * 0.7F : 0);
                     float ca = Mth.cos(an), sa = Mth.sin(an);
                     o.set(cx + ca * kr, cy + ca * kr * -0.30F * side, cz + sa * kr);
                     o.heat = Mth.clamp(0.86F + 0.20F * sa - 0.14F * side * ca + 0.16F * Mth.cos(u * 11 * Mth.TWO_PI), 0.42F, 1.2F);
@@ -259,6 +259,23 @@ final class KazenoriFx {
         FxRamp sand = c.dustRamp(foot);
         FxRamp pale = FxRamp.stops(0F, FxRamp.mix(sand.at(0.2F), 0x1C2A1C, 0.35F), 0.4F, FxRamp.mix(sand.at(0.6F), 0xE8E4D0, 0.35F), 0.75F, 0xF1EEDF, 1F, 0xFFFFFF);
         FxStyle line = Kaze.brush(pale, 4, 0.7F, 0.02F).edge(0, 0.30F).edgeSoft(0.10F).lit(0.6F).soft(0.05F);
+        // 木の根元や段差では、帯が引き伸ばされて破れるので投影に替える
+        double lo = foot.y, hi = foot.y;
+        for (int i = 0; i < 16; i++) {
+            double h = ground.height(foot.x + Math.sin(i * 0.785) * radius * (i < 8 ? 0.7 : 1.4), foot.z + Math.cos(i * 0.785) * radius * (i < 8 ? 0.7 : 1.4));
+            lo = Math.min(lo, h);
+            hi = Math.max(hi, h);
+        }
+        if (hi - lo > 0.8) {
+            FxStyle flat = FxStyle.brushRing(0.86F, 0.10F).ramp(pale).heat(1.1F).glow(0).bloom(0).lit(0.6F).alpha(power);
+            c.draw(life, (d, t, age) -> {
+                for (int i = 0; i < 3; i++) {
+                    float q = CoreCurve.clamp((age - i * 2.4F) / (life - 5F));
+                    if (q > 0) d.decal(flat.brush(1, 0).erode(0.10F + 0.90F * CoreCurve.smooth(q)), foot, radius * (0.28F + 1.25F * CoreCurve.out(q)), i * 110, 1.3F);
+                }
+            });
+            return;
+        }
         c.draw(life, (d, t, age) -> {
             for (int i = 0; i < 3; i++) {
                 float q = age - i * 2.4F;

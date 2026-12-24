@@ -15,13 +15,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * アニメの JSON から "hit" イベントの時刻を読む。jar に入っている資産なので専用サーバーでも読める。
  * アニメ担当が長さを変えても、当たりの瞬間と絵がずれないようにするため。
  */
-final class AnimTiming {
+public final class AnimTiming {
     private static final Map<String, Float> HITS = new ConcurrentHashMap<>();
 
     private AnimTiming() {}
 
     /** "hit" の時刻（tick）。書かれていなければ fallback */
-    static float hit(String anim, float fallback) {
+    public static float hit(String anim, float fallback) {
         float v = HITS.computeIfAbsent(anim, AnimTiming::read);
         return v <= 0 ? fallback : v;
     }

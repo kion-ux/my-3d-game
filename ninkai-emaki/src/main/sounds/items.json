@@ -1,0 +1,676 @@
+{
+  "item.kunai_throw": {
+    "subtitle": "subtitles.ninkai.item.kunai_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/kunai_throw_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:item/kunai_throw_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:item/kunai_throw_3",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "item.shuriken_throw": {
+    "subtitle": "subtitles.ninkai.item.shuriken_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/shuriken_throw_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:item/shuriken_throw_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:item/shuriken_throw_3",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "item.needle_throw": {
+    "subtitle": "subtitles.ninkai.item.needle_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/needle_throw_1",
+        "volume": 0.65,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:item/needle_throw_2",
+        "volume": 0.65,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:item/needle_throw_3",
+        "volume": 0.65,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "item.fan_ready": {
+    "subtitle": "subtitles.ninkai.item.fan_ready",
+    "sounds": [
+      {
+        "name": "ninkai:item/fan_ready_1",
+        "volume": 0.55,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "ninkai:item/fan_ready_2",
+        "volume": 0.55,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "item.ball_throw": {
+    "subtitle": "subtitles.ninkai.item.ball_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/ball_throw_1",
+        "volume": 0.65,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:item/ball_throw_2",
+        "volume": 0.65,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "item.bakufu_throw": {
+    "subtitle": "subtitles.ninkai.item.bakufu_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/bakufu_throw_1",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:item/bakufu_throw_2",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "item.makibishi_throw": {
+    "subtitle": "subtitles.ninkai.item.makibishi_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/makibishi_throw_1",
+        "volume": 0.75,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:item/makibishi_throw_2",
+        "volume": 0.75,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "item.makibishi_land": {
+    "subtitle": "subtitles.ninkai.item.makibishi_land",
+    "sounds": [
+      {
+        "name": "ninkai:item/makibishi_land_1",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:item/makibishi_land_2",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:item/makibishi_land_3",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "item.makibishi_step": {
+    "subtitle": "subtitles.ninkai.item.makibishi_step",
+    "sounds": [
+      {
+        "name": "ninkai:item/makibishi_step_1",
+        "volume": 0.85,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:item/makibishi_step_2",
+        "volume": 0.85,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "item.blade_hit": {
+    "subtitle": "subtitles.ninkai.item.blade_hit",
+    "sounds": [
+      {
+        "name": "ninkai:item/blade_hit_1",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:item/blade_hit_2",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:item/blade_hit_3",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "item.needle_hit": {
+    "subtitle": "subtitles.ninkai.item.needle_hit",
+    "sounds": [
+      {
+        "name": "ninkai:item/needle_hit_1",
+        "volume": 0.7,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:item/needle_hit_2",
+        "volume": 0.7,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:item/needle_hit_3",
+        "volume": 0.7,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "item.needle_bind": {
+    "subtitle": "subtitles.ninkai.item.needle_bind",
+    "sounds": [
+      {
+        "name": "ninkai:item/needle_bind",
+        "volume": 0.85,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "item.stick": {
+    "subtitle": "subtitles.ninkai.item.stick",
+    "sounds": [
+      {
+        "name": "ninkai:item/stick_1",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:item/stick_2",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:item/stick_3",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "item.needle_stick": {
+    "subtitle": "subtitles.ninkai.item.needle_stick",
+    "sounds": [
+      {
+        "name": "ninkai:item/needle_stick_1",
+        "volume": 0.6,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:item/needle_stick_2",
+        "volume": 0.6,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:item/needle_stick_3",
+        "volume": 0.6,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "item.clink": {
+    "subtitle": "subtitles.ninkai.item.clink",
+    "sounds": [
+      {
+        "name": "ninkai:item/clink_1",
+        "volume": 0.9,
+        "attenuation_distance": 26
+      },
+      {
+        "name": "ninkai:item/clink_2",
+        "volume": 0.9,
+        "attenuation_distance": 26
+      },
+      {
+        "name": "ninkai:item/clink_3",
+        "volume": 0.9,
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "item.pickup": {
+    "subtitle": "subtitles.ninkai.item.pickup",
+    "sounds": [
+      {
+        "name": "ninkai:item/pickup_1",
+        "volume": 0.5,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:item/pickup_2",
+        "volume": 0.5,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "item.windmill_open": {
+    "subtitle": "subtitles.ninkai.item.windmill_open",
+    "sounds": [
+      {
+        "name": "ninkai:item/windmill_open",
+        "volume": 0.9,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "item.windmill_throw": {
+    "subtitle": "subtitles.ninkai.item.windmill_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/windmill_throw",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "item.windmill_spin": {
+    "subtitle": "subtitles.ninkai.item.windmill_spin",
+    "sounds": [
+      {
+        "name": "ninkai:item/windmill_spin_1",
+        "volume": 0.8,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:item/windmill_spin_2",
+        "volume": 0.8,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:item/windmill_spin_3",
+        "volume": 0.8,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "item.windmill_cut": {
+    "subtitle": "subtitles.ninkai.item.windmill_cut",
+    "sounds": [
+      {
+        "name": "ninkai:item/windmill_cut_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:item/windmill_cut_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:item/windmill_cut_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "item.windmill_clang": {
+    "subtitle": "subtitles.ninkai.item.windmill_clang",
+    "sounds": [
+      {
+        "name": "ninkai:item/windmill_clang",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "item.windmill_catch": {
+    "subtitle": "subtitles.ninkai.item.windmill_catch",
+    "sounds": [
+      {
+        "name": "ninkai:item/windmill_catch",
+        "volume": 0.95,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "item.bakufu_stick": {
+    "subtitle": "subtitles.ninkai.item.bakufu_stick",
+    "sounds": [
+      {
+        "name": "ninkai:item/bakufu_stick_1",
+        "volume": 0.85,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:item/bakufu_stick_2",
+        "volume": 0.85,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "item.bakufu_fuse": {
+    "subtitle": "subtitles.ninkai.item.bakufu_fuse",
+    "sounds": [
+      {
+        "name": "ninkai:item/bakufu_fuse",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "item.bakufu_burst": {
+    "subtitle": "subtitles.ninkai.item.bakufu_burst",
+    "sounds": [
+      {
+        "name": "ninkai:item/bakufu_burst_1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:item/bakufu_burst_2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:item/bakufu_burst_3",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "item.kemuri_burst": {
+    "subtitle": "subtitles.ninkai.item.kemuri_burst",
+    "sounds": [
+      {
+        "name": "ninkai:item/kemuri_burst_1",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:item/kemuri_burst_2",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "item.hikari_burst": {
+    "subtitle": "subtitles.ninkai.item.hikari_burst",
+    "sounds": [
+      {
+        "name": "ninkai:item/hikari_burst",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "item.grapple_throw": {
+    "subtitle": "subtitles.ninkai.item.grapple_throw",
+    "sounds": [
+      {
+        "name": "ninkai:item/grapple_throw_1",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:item/grapple_throw_2",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "item.grapple_bite": {
+    "subtitle": "subtitles.ninkai.item.grapple_bite",
+    "sounds": [
+      {
+        "name": "ninkai:item/grapple_bite_1",
+        "volume": 0.95,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:item/grapple_bite_2",
+        "volume": 0.95,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "item.grapple_return": {
+    "subtitle": "subtitles.ninkai.item.grapple_return",
+    "sounds": [
+      {
+        "name": "ninkai:item/grapple_return",
+        "volume": 0.7,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "item.kousen_tie": {
+    "subtitle": "subtitles.ninkai.item.kousen_tie",
+    "sounds": [
+      {
+        "name": "ninkai:item/kousen_tie_1",
+        "volume": 0.65,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:item/kousen_tie_2",
+        "volume": 0.65,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "item.kousen_twang": {
+    "subtitle": "subtitles.ninkai.item.kousen_twang",
+    "sounds": [
+      {
+        "name": "ninkai:item/kousen_twang_1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:item/kousen_twang_2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "item.kousen_cut": {
+    "subtitle": "subtitles.ninkai.item.kousen_cut",
+    "sounds": [
+      {
+        "name": "ninkai:item/kousen_cut_1",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:item/kousen_cut_2",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "item.kousen_snap": {
+    "subtitle": "subtitles.ninkai.item.kousen_snap",
+    "sounds": [
+      {
+        "name": "ninkai:item/kousen_snap",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "item.scroll_open": {
+    "subtitle": "subtitles.ninkai.item.scroll_open",
+    "sounds": [
+      {
+        "name": "ninkai:item/scroll_open",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "item.scroll_close": {
+    "subtitle": "subtitles.ninkai.item.scroll_close",
+    "sounds": [
+      {
+        "name": "ninkai:item/scroll_close",
+        "volume": 0.75,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "item.scroll_letter": {
+    "subtitle": "subtitles.ninkai.item.scroll_letter",
+    "sounds": [
+      {
+        "name": "ninkai:item/scroll_letter_1",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:item/scroll_letter_2",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:item/scroll_letter_3",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "item.scroll_burn": {
+    "subtitle": "subtitles.ninkai.item.scroll_burn",
+    "sounds": [
+      {
+        "name": "ninkai:item/scroll_burn",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "item.scroll_join": {
+    "subtitle": "subtitles.ninkai.item.scroll_join",
+    "sounds": [
+      {
+        "name": "ninkai:item/scroll_join",
+        "volume": 0.9,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "item.scroll_refuse": {
+    "subtitle": "subtitles.ninkai.item.scroll_refuse",
+    "sounds": [
+      {
+        "name": "ninkai:item/scroll_refuse",
+        "volume": 0.7,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "item.kannou_soak": {
+    "subtitle": "subtitles.ninkai.item.kannou_soak",
+    "sounds": [
+      {
+        "name": "ninkai:item/kannou_soak",
+        "volume": 0.8,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "item.kannou_done": {
+    "subtitle": "subtitles.ninkai.item.kannou_done",
+    "sounds": [
+      {
+        "name": "ninkai:item/kannou_done",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "item.coin": {
+    "subtitle": "subtitles.ninkai.item.coin",
+    "sounds": [
+      {
+        "name": "ninkai:item/coin_1",
+        "volume": 0.75,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "ninkai:item/coin_2",
+        "volume": 0.75,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "ninkai:item/coin_3",
+        "volume": 0.75,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "item.ki_up": {
+    "subtitle": "subtitles.ninkai.item.ki_up",
+    "sounds": [
+      {
+        "name": "ninkai:item/ki_up",
+        "volume": 0.8,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "item.salve": {
+    "subtitle": "subtitles.ninkai.item.salve",
+    "sounds": [
+      {
+        "name": "ninkai:item/salve",
+        "volume": 0.7,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "item.smelling": {
+    "subtitle": "subtitles.ninkai.item.smelling",
+    "sounds": [
+      {
+        "name": "ninkai:item/smelling",
+        "volume": 0.75,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "item.bandage": {
+    "subtitle": "subtitles.ninkai.item.bandage",
+    "sounds": [
+      {
+        "name": "ninkai:item/bandage",
+        "volume": 0.75,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "item.migawari": {
+    "subtitle": "subtitles.ninkai.item.migawari",
+    "sounds": [
+      {
+        "name": "ninkai:item/migawari",
+        "volume": 0.95,
+        "attenuation_distance": 28
+      }
+    ]
+  }
+}

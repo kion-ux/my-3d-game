@@ -39,6 +39,11 @@ public class ThrowingItem extends ToolItem implements ProjectileItem {
         return kind;
     }
 
+    /** 長押しで一度に投げる本数 */
+    public int fan() {
+        return fan;
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         player.startUsingItem(hand);

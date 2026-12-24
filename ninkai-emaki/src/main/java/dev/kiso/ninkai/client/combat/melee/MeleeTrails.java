@@ -40,6 +40,7 @@ public final class MeleeTrails {
         if (cut == null) return;
         LIVE.removeIf(o -> o.who == cut.who && o.age > o.hit);
         LIVE.add(cut);
+        Bosom.touch(cut.who);
         ALL.getOrDefault(cut.style.id, common).play(cut);
     }
 

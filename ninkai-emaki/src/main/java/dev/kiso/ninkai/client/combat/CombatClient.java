@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.combat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.client.combat.melee.KikenAura;
 import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.effect.NkEffects;
@@ -83,6 +84,7 @@ public final class CombatClient {
         IceShards.tick();
         MeleeArcs.tick();
         MeleeTrails.tick();
+        KikenAura.tick(level);
         StatusFx.tick(level);
         ScreenFx.tick(mc.player);
     }
@@ -93,6 +95,7 @@ public final class CombatClient {
         IceShards.clear();
         MeleeArcs.clear();
         MeleeTrails.clear();
+        KikenAura.clear();
         ScreenFx.clear();
         CombatControl.reset();
     }

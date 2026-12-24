@@ -53,6 +53,14 @@ public final class FirstPerson {
         }
     }
 
+    /** 一人称の腕に重ねて描く物（籠手・術の鎧など）。pose は手首の支点が原点の骨座標(px、腕は +Y が肘の側、-Y が腕の先) */
+    @FunctionalInterface
+    public interface ArmLayer {
+        void draw(LocalPlayer p, int hand, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light, float partial);
+    }
+
+    public static final java.util.List<ArmLayer> LAYERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private FirstPerson() {}
 
     /** 前腕が肘→手首に沿い、甲が上を向いた向き */
@@ -83,6 +91,7 @@ public final class FirstPerson {
         pose.pushPose();
         place(pose, FRAME.pos[h], FRAME.rot[h]);
         PlayerPoser.drawViewArm(p, h, pose, e.getMultiBufferSource(), e.getPackedLight());
+        for (ArmLayer l : LAYERS) l.draw(p, h, pose, e.getMultiBufferSource(), e.getPackedLight(), e.getPartialTick());
         int glow = ChakraArms.color(a, e.getPartialTick());
         if (glow != 0) PlayerPoser.drawViewArm(p, h, pose, e.getMultiBufferSource().getBuffer(ChakraArms.TYPE), e.getPackedLight(), glow, ChakraArms.flow());
         pose.popPose();

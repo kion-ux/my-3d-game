@@ -89,6 +89,9 @@ public final class AffinityChoice {
         Jutsu renga = NkJutsu.REGISTRY.get(NkId.of("taijutsu/renga"));
         if (renga != null) NinjaLogic.grant(p, renga, true);
         p.displayClientMessage(Component.translatable("message.ninkai.kannou.done", Component.translatable("school.ninkai." + school.getSerializedName()).withColor(school.bright)), false);
+        // 次に何をすればよいかを、いまのキー割り当てのまま伝える
+        p.displayClientMessage(Component.translatable("message.ninkai.kannou.next", Component.keybind("key.ninkai.mode"), Component.keybind("key.use"),
+            Component.keybind("key.attack"), Component.keybind("key.ninkai.dash"), Component.keybind("key.ninkai.book")).withStyle(net.minecraft.ChatFormatting.GRAY), false);
         Fx.on(p, "item/scroll/burn").params(school.ordinal(), 3).send();
         NkSounds.play(p, "item.kannou_done", 1F, 1F);
         return true;

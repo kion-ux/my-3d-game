@@ -176,6 +176,7 @@
  "message.ninkai.kannou.choice": "［ %s ］",
  "message.ninkai.kannou.hover": "%s を己の系統に選ぶ",
  "message.ninkai.kannou.done": "そなたの系統は「%s」。",
+ "message.ninkai.kannou.next": "［%1$s］で忍モードへ。［%2$s］で術、［%3$s］で体術、［%4$s］で瞬身。詳しくは［%5$s］忍の書。",
  "message.ninkai.kannou.have": "系統はすでに「%s」に定まっている",
  "message.ninkai.mon.gain": "%s 文を懐に入れた（所持 %s 文）",
  "message.ninkai.kousen.first": "片端を結んだ。もう片端を張る場所を選べ",

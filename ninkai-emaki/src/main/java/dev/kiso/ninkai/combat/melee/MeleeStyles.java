@@ -25,16 +25,26 @@ public final class MeleeStyles {
     private static final Map<Integer, MeleeStyle> BY_NET = new HashMap<>();
     private static final Hit.Style L = Hit.Style.LIGHT, H = Hit.Style.HEAVY, S = Hit.Style.SLASH;
 
-    /** 剛: 素手・手甲。型の無い物を持っていても、敵が目の前なら拳と蹴りで戦う */
-    public static final MeleeStyle GOU = register(MeleeStyle.of("gou").net(0).bare().unarmed().timing(MeleeStyle.Timing.FIST).color(0xFFE9B8)
-        .ground(MeleeMove.strike("combo_1", L).power(1.35).reach(2.9).arc(55).step(0.20),
-            MeleeMove.strike("combo_2", L).power(1.35).reach(2.9).arc(55).step(0.20),
-            MeleeMove.strike("combo_3", L).power(1.8).reach(3.1).arc(80).step(0.26).crowd(0.7).knockback(0.18),
-            MeleeMove.finish("combo_4", H).power(2.9).reach(3.4).arc(70).step(0.42).track(5.5).crowd(0.8).knockback(1.25).launch(0.28))
-        .air(MeleeMove.air("air_combo_1", L).power(1.1).reach(3.2).arc(70).track(6).crowd(0.5), MeleeMove.air("air_combo_2", L).power(1.15).reach(3.2).arc(70).track(6).crowd(0.5))
-        .slam(MeleeMove.slam("air_combo_3").power(2).reach(3.6).arc(80).track(6).crowd(0.8))
-        .launcher(MeleeMove.launcher("kick_launch").power(1.4).reach(3.2).arc(65).step(0.30).track(4.5).crowd(0.6))
-        .sprint(MeleeMove.sprint("combo_4", H).power(2).reach(3.3).step(1.05).track(7.5).crowd(0.8).knockback(1.5).launch(0.3))
+    /** 剛: 素手・手甲。型の無い物を持っていても、敵が目の前なら拳と蹴りで戦う。その場は重ねて締めで地を打ち、前へは踏み込み、後ろへは間を切る蹴り */
+    public static final MeleeStyle GOU = register(MeleeStyle.of("gou").net(0).bare().unarmed().timing(MeleeStyle.Timing.FIST).color(0xFFF1D6).flourish("gou_kamae", null)
+        .ground(MeleeMove.strike("combo_1", L).power(1.25).reach(2.9).arc(55).step(0.22),
+            MeleeMove.strike("combo_2", L).power(1.25).reach(2.8).arc(65).step(0.18).edge("hand_l"),
+            MeleeMove.strike("combo_3", L).power(1.5).reach(3.1).arc(85).step(0.24).crowd(0.7).knockback(0.12),
+            MeleeMove.strike("combo_4", H).power(1.7).reach(3.2).arc(80).step(0.26).crowd(0.7).knockback(0.16).edge("shin_l"),
+            MeleeMove.finish("combo_5", H).power(2.6).reach(3.3).arc(75).step(0.40).track(5.5).crowd(0.8).knockback(1.1).launch(0.36).edge("hand_r+hand_l").quake(3.4))
+        .ground(MeleeDir.FORWARD, MeleeMove.strike("combo_f1", L).power(1.3).reach(3.4).arc(50).step(0.46).track(5.5).edge("hand_l"),
+            MeleeMove.strike("combo_f2", H).power(1.5).reach(2.8).arc(60).step(0.34).track(5).edge("shin_r").knockback(0.10),
+            MeleeMove.strike("combo_f3", H).power(1.6).reach(3.1).arc(60).step(0.30).track(5).edge("shin_l").knockback(0.10),
+            MeleeMove.finish("combo_f4", H).power(2.8).reach(3.7).arc(65).step(0.62).track(6.5).crowd(0.8).knockback(1.7).launch(0.24).edge("hand_r+hand_l"))
+        .ground(MeleeDir.BACK, MeleeMove.strike("combo_b1", H).power(1.2).reach(3.3).arc(55).step(0).edge("shin_l").knockback(0.55),
+            MeleeMove.strike("combo_b2", L).power(1.3).reach(3.1).arc(110).step(0.10).crowd(0.8).edge("shin_r").knockback(0.10),
+            MeleeMove.strike("combo_b3", H).power(1.6).reach(2.8).arc(60).step(0.24).knockback(0.10).launch(0.30),
+            MeleeMove.finish("combo_b4", H).power(2.7).reach(3.6).arc(60).step(0.34).track(5).knockback(1.9).launch(0.20).edge("shin_r"))
+        .air(MeleeMove.air("air_combo_1", L).power(1.1).reach(3.2).arc(70).track(6).crowd(0.5), MeleeMove.air("air_combo_2", L).power(1.15).reach(3.2).arc(70).track(6).crowd(0.5).edge("shin_r"))
+        .slam(MeleeMove.slam("air_combo_3").power(2).reach(3.6).arc(80).track(6).crowd(0.8).edge("shin_r"))
+        .launcher(MeleeMove.launcher("kick_launch").power(1.4).reach(3.2).arc(65).step(0.30).track(4.5).crowd(0.6).edge("shin_r"))
+        .sprint(MeleeMove.sprint("combo_dash", H).power(2).reach(3.4).step(1.05).track(7.5).crowd(0.8).knockback(1.5).launch(0.3).edge("shin_r"))
+        .charged(MeleeMove.charged("tame_tsuki", H).power(2.4).reach(3.7).arc(60).step(0.75).track(6).crowd(0.9).knockback(1.8).launch(0.28).quake(2.4))
         .build());
 
     public static final MeleeStyle SWORD = register(MeleeStyle.of("katana").net(1).priority(0).tag(SWORD_TAG).timing(MeleeStyle.Timing.SWORD)

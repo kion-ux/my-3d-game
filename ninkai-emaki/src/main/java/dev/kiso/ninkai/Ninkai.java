@@ -23,6 +23,7 @@ public final class Ninkai {
         dev.kiso.ninkai.sound.SoundInit.init(modBus, container);
         dev.kiso.ninkai.block.BlockInit.init(modBus, container);
         dev.kiso.ninkai.item.ItemInit.init(modBus, container);
+        dev.kiso.ninkai.net.AffinityNet.init(modBus);
         dev.kiso.ninkai.entity.EntityInit.init(modBus, container);
         dev.kiso.ninkai.world.WorldInit.init(modBus, container);
         NkJutsu.init(modBus);

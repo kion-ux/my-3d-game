@@ -126,6 +126,10 @@ final class DenkouFx {
             Vec3 v = p[i + 1].subtract(p[i]), dir = v.normalize(), back = dir.scale(-w * 0.5 - over), on = dir.scale(w * 0.9 + over);
             // 全体の両端は針先、途中は角ごとに棘を残して折れる
             float in = i == 0 ? 0.10F : 0.62F, out = i == n - 1 ? 0.10F : 1;
+            // 目の前を横切る帯は細くして、振り返った時の視界を塞がない
+            float far = (float) p[i].lerp(p[i + 1], 0.5).distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()), near = Mth.clamp((far - 0.8F) / 5.5F, 0.06F, 1);
+            float wide = w;
+            w *= near;
             FxPath path = new FxPath();
             if (u0 <= 0) path.add(p[i].add(back), 0.01F);
             path.add(p[i].add(v.scale(u0)), w * Mth.lerp(u0, in, out));
@@ -133,6 +137,7 @@ final class DenkouFx {
             path.add(p[i].add(v.scale(u1)), w * Mth.lerp(u1, in, out));
             if (u1 >= 1) path.add(p[i + 1].add(on), 0.01F);
             d.ribbon(s, path);
+            w = wide;
         }
     }
 
@@ -195,7 +200,7 @@ final class DenkouFx {
             float gone = cut[0] < 0 ? 0 : Mth.clamp((age - cut[0]) / 6F, 0, 1);
             if (cut[0] >= 0 && gone >= 1) return;
             float late = CoreCurve.smooth((age - 22) / 8), er = Math.max(late, gone * gone), flick = 0.9F + 0.1F * Mth.sin(age * 3 + n);
-            float w = (0.25F - 0.09F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
+            float w = (0.25F - 0.11F * calm) * flick * (1 + 0.5F * (cut[0] >= 0 ? 1 - gone : 0));
             // 留まっている間も、2tick ごとに角がぴくりと跳ねる
             int beat = (int) (age / 2);
             Vec3[] q = new Vec3[p.length];
@@ -203,7 +208,7 @@ final class DenkouFx {
             if (cut[0] >= 0) {
                 for (int i = 0; i < p.length; i++) q[i] = p[i].add(RaiBolt.swing(seed + i * 3) * gone * 0.7, RaiBolt.swing(seed + i * 5) * gone * 0.7, RaiBolt.swing(seed + i * 7) * gone * 0.7);
             }
-            ink.draw(d, q, w, 0, grow, er, age < 3 || cut[0] >= 0 ? 1 : 0.35F + 0.25F * Mth.sin(age * 2.3F + n));
+            ink.draw(d, q, w, 0, grow, er, age < 3 || cut[0] >= 0 ? 1 : 0.75F + 0.25F * Mth.sin(age * 2.3F + n));
             // 白い電流が道筋どおりに何度も駆け抜ける
             if (gone <= 0 && age >= 2) {
                 float run = (age * 0.17F + n * 0.25F) % 1.35F;
@@ -286,7 +291,7 @@ final class DenkouFx {
     private static void open(FxContext c) {
         Entity t = c.targetEntity();
         // 目の前で開く痕は画面を塞がない大きさに
-        float s = c.scale * Mth.clamp((float) Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(c.pos) / 5F, 0.55F, 1);
+        float s = c.scale * Mth.clamp((float) Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(c.pos) / 7F, 0.32F, 1);
         int seed = c.raw.seed();
         Vec3 off = t == null ? Vec3.ZERO : c.pos.subtract(t.position());
         float flip = RaiBolt.hash(seed) > 0.5F ? 1 : -1, lean = RaiBolt.swing(seed + 1) * 0.25F;

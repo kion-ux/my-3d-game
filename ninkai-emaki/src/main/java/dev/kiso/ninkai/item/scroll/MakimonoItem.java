@@ -83,13 +83,23 @@ public final class MakimonoItem extends Item {
         if (t == 1) {
             NkAnim.play(who, "read_scroll");
             NkSounds.play(who, "item.scroll_open", 1F, 1F);
+            Fx.on(who, "item/scroll/read").params(marks(j)).send();
         }
         int n = j.signs().size();
         for (int i = 0; i < n; i++) if (t == Math.round(letterAt(i, n))) NkSounds.play(who, "item.scroll_letter", 0.9F, 0.9F + 0.35F * i / Math.max(1, n));
         if (t == BURN) {
-            Fx.on(who, "item/scroll/burn").params(j.school().ordinal(), j.rank().ordinal()).send();
+            Fx.on(who, "item/scroll/burn").params(marks(j)).send();
             NkSounds.play(who, "item.scroll_burn", 1F, 1F);
         }
+    }
+
+    /** 効果へ渡す: 系統・等級・印の並び */
+    private static float[] marks(Jutsu j) {
+        float[] out = new float[2 + j.signs().size()];
+        out[0] = j.school().ordinal();
+        out[1] = j.rank().ordinal();
+        for (int i = 2; i < out.length; i++) out[i] = j.signs().get(i - 2).ordinal();
+        return out;
     }
 
     @Override

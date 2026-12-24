@@ -98,3 +98,121 @@ def _(k):
     s = 1.1
     sl = tvf(noise(s, 2120), 1500 + 5200 * np.minimum(1, T(s) / .26), 13000) * env(s, (0, 0), (.02, .5), (.24, 1), (.30, 0), (s, 0)) * .8
     return reverb(sl + mix(s, (metal(.8, 2900, 2125, .42, 1.2) * .5, .23, 1)) + wood(s, 900, 2128, .02) * .5, .9, .2, hi=9000)
+
+
+# ------------------------------------------------------------ 術
+
+@sound('taijutsu.breath', ja='鋭く息を吐く', en='Sharp breath', var=3, vol=.8, dist=16)
+def _(k):
+    s = .30
+    air = tvf(noise(s, 2210 + 9 * k, .5), 500 + 120 * k, 2600 - 900 * T(s) / s) * env(s, (0, 0), (.012, 1), (.07, .55), (.20, .12), (s, 0))
+    voice = sine(glide(s, 215 + 14 * k, 120, .06)) * hit(s, .006, .045) * .55
+    cloth = tvf(noise(s, 2215 + k), 1800, 5200) * hit(s, .001, .018) * .5
+    return drive(air * 1.3 + voice + cloth, 1.6)
+
+
+@sound('taijutsu.renga.fist', ja='拳が骨を打つ', en='Knuckles crack home', var=4, dist=24)
+def _(k):
+    s = .34
+    bone = modes(s, [460 + 38 * k, 905 + 61 * k, 1690 + 90 * k, 2650], [.030, .022, .013, .008], [1, .8, .55, .3], 2230 + k)
+    x = smack(s, 2235 + 7 * k, 520, 3800, .011) + bone * .9 + thump(s, 330 + 22 * k, 170, .020, .030) * .5
+    cloth = tvf(noise(s, 2238 + k), 1500, 4800) * env(s, (0, 0), (.03, 0), (.045, .5), (.13, 0), (s, 0)) * .30
+    return reverb(drive(x, 1.7) + cloth, .22, .09, hi=4200)
+
+
+@sound('taijutsu.renga.kick', ja='回し蹴りが薙ぎ倒す', en='Roundhouse lands', var=3, dist=28)
+def _(k):
+    s = .60
+    shin = modes(s, [310 + 22 * k, 640 + 30 * k, 1180, 2100], [.055, .038, .020, .012], [1, .8, .5, .3], 2260 + k)
+    x = thump(s, 270 - 9 * k, 132, .030, .055, 2.6) * .7 + smack(s, 2263 + 7 * k, 420, 3300, .018, 3.5) + shin * .9
+    flap = tvf(noise(s, 2268 + k), 900, 3600) * wobble(s, 46, .9, 2269 + k) * env(s, (0, 0), (.05, .7), (.24, .25), (s, 0)) * .45
+    return reverb(drive(x, 1.8) + flap, .4, .12, hi=3600)
+
+
+@sound('taijutsu.renga.palm', ja='掌底が空気ごと打ち抜く', en='Palm blasts through the air', var=2, dist=36)
+def _(k):
+    s = .95
+    x = thump(s, 230, 105, .045, .10, 3) * .8 + smack(s, 2290 + 7 * k, 330, 3000, .024, 4) + mix(s, (smack(.3, 2294 + k, 800, 4600, .012), .016, .6))
+    drum = modes(s, [238, 402, 566, 742], [.17, .11, .07, .05], [1, .6, .4, .25], 2297)
+    air = tvf(noise(s, 2299 + k, .6), 220, 500 + 3200 * np.exp(-T(s) / .07)) * hit(s, .003, .12)
+    return reverb(drive(x + drum * .7 + air * .9, 1.8), .6, .15, hi=3600)
+
+
+@sound('taijutsu.renga.bite', ja='顎が噛み合う', en='Fangs snap shut', dist=28)
+def _(k):
+    s = .62
+    clack = wood(s, 980, 2310, .050) + mix(s, (wood(.4, 1240, 2312, .040), .010, .8), (wood(.4, 760, 2313, .060), .021, .55))
+    gnash = grains(s, 210 * np.exp(-T(s) / .06), 2315, 900, 4200, (.001, .006)) * .5
+    return reverb(drive(clack + gnash + smack(s, 2316, 700, 4200, .008) * .6, 1.5), .5, .17, hi=5600)
+
+
+@sound('taijutsu.renga.wall', ja='体が壁にめり込む', en='Body cracks the wall', var=2, dist=32)
+def _(k):
+    s = 1.3
+    x = thump(s, 165, 46, .04, .12, 3) + smack(s, 2330 + 5 * k, 300, 2600, .026, 4)
+    split = grains(s, 460 * np.exp(-T(s) / .07), 2333 + k, 500, 4200, (.001, .010)) * .9
+    fall = grains(s, 90 * swell(s, .35, 1.2, 1.6), 2336 + k, 700, 3600, (.002, .014)) * .55
+    return reverb(drive(x + split, 1.8) + fall, .6, .14, hi=4200)
+
+
+@sound('taijutsu.shunpo.vanish', ja='姿がかき消える', en='Vanishes in a flicker', var=2, dist=20)
+def _(k):
+    s = .42
+    suck = tvf(noise(s, 2360 + 5 * k, .3), 420 + 2600 * (T(s) / s) ** 1.4, 1300 + 5200 * (T(s) / s) ** 1.2) * env(s, (0, 0), (.09, 1), (.13, .05), (s, 0))
+    snap = mix(s, (smack(.2, 2364 + k, 900, 5200, .006), .125, .9), (tvf(noise(.25, 2366 + k), 1200, 4200) * hit(.25, .001, .03), .13, .6))
+    scuff = grains(s, 300 * np.exp(-T(s) / .10), 2368 + k, 700, 3600, (.001, .008)) * .5
+    return drive(suck * 1.2 + snap + scuff, 1.4)
+
+
+@sound('taijutsu.shunpo.appear', ja='背後の気配', en='A presence behind you', var=2, dist=20)
+def _(k):
+    s = .55
+    flap = tvf(noise(s, 2380 + 5 * k), 500, 3400) * wobble(s, 38, .9, 2381 + k) * env(s, (0, 0), (.006, 1), (.12, .35), (s, 0))
+    slide = tvf(noise(s, 2384 + k, .5), 380, 1900) * env(s, (0, .5), (.05, .7), (.30, 0), (s, 0)) * .8 + grains(s, 170 * np.exp(-T(s) / .15), 2386 + k, 600, 3000, (.001, .010)) * .5
+    return drive(flap * .8 + slide + smack(s, 2388 + k, 500, 2600, .012) * .6, 1.4)
+
+
+@sound('taijutsu.shunpo.crit', ja='隙を断つ一撃', en='Opening struck', var=2, dist=30)
+def _(k):
+    s = .9
+    x = smack(s, 2400 + 5 * k, 600, 5200, .012, 4) + modes(s, [520, 1130, 1980, 3050], [.06, .045, .03, .02], [1, .8, .6, .4], 2403 + k)
+    hyoshi = wood(s, 1320, 2406, .055) * .8
+    air = tvf(noise(s, 2408 + k), 900 + 3600 * np.exp(-T(s) / .05), 9000) * hit(s, .001, .07) * .7
+    return reverb(drive(x + hyoshi + air + thump(s, 260, 128, .03, .05) * .6, 1.7), .6, .18, hi=5600)
+
+
+@sound('taijutsu.shouryuu.kick', ja='踵が天へ突き抜ける', en='Heel launches skyward', var=2, dist=32)
+def _(k):
+    s = .85
+    x = thump(s, 250, 128, .035, .08, 3) * .8 + smack(s, 2430 + 5 * k, 360, 3200, .022, 4) + modes(s, [330, 610, 1080, 1900], [.07, .05, .03, .015], [1, .8, .5, .3], 2433 + k)
+    up = tvf(noise(s, 2436 + k, .3), 350 + 2400 * np.minimum(1, T(s) / .45), 900 + 4200 * np.minimum(1, T(s) / .45)) * env(s, (0, 0), (.03, .8), (.35, .45), (s, 0)) * .8
+    return reverb(drive(x, 1.8) + up, .5, .14, hi=4200)
+
+
+@sound('taijutsu.shouryuu.dragon', ja='墨の龍が昇る', en='Ink dragon ascends', dist=36)
+def _(k):
+    s = 1.6
+    x = T(s) / s
+    roar = saw(glide(s, 150, 330, .5) * (1 + .03 * np.sin(2 * np.pi * 23 * T(s))), seed=2450)
+    roar = tvf(roar, 280, 700 + 1500 * np.sin(np.pi * x) ** 1.5, res=5) * env(s, (0, 0), (.10, .7), (.55, 1), (1.1, .3), (s, 0))
+    wind = tvf(noise(s, 2452, .3), 400 + 1700 * x, 1200 + 4200 * x) * swell(s, .42, 1.6, 1.4) * wobble(s, 13, .6, 2453)
+    brush_ = tvf(noise(s, 2455), 1600, 5200) * wobble(s, 30, .9, 2456) * swell(s, .22, 1, 1.8) * .4
+    drum = mix(s, (modes(.9, [236, 398, 560], [.20, .12, .08], [1, .6, .35], 2457), .02, .6))
+    return reverb(drive(roar * .55 + wind + brush_ + drum, 1.4), .9, .2, hi=5200)
+
+
+@sound('taijutsu.shouryuu.heel', ja='踵が落ちる', en='Axe kick drops', var=2, dist=32)
+def _(k):
+    s = .8
+    x = thump(s, 270, 142, .04, .08, 3) * .75 + smack(s, 2470 + 5 * k, 320, 3000, .024, 4.5) + modes(s, [290, 520, 990, 1700], [.08, .05, .03, .015], [1, .8, .5, .3], 2473 + k)
+    down = tvf(noise(s, 2476 + k, .3), 300 + 2600 * np.exp(-T(s) / .14), 900 + 5000 * np.exp(-T(s) / .14)) * hit(s, .002, .16) * .8
+    return reverb(drive(x + down, 1.8), .45, .13, hi=3800)
+
+
+@sound('taijutsu.shouryuu.crash', ja='地が円く割れる', en='Ground cracks open', var=2, dist=40)
+def _(k):
+    s = 1.5
+    x = thump(s, 210, 92, .05, .12, 3) + smack(s, 2490 + 5 * k, 280, 2400, .030, 4) + modes(s, [252, 415, 700], [.12, .08, .05], [1, .7, .4], 2493)
+    split = grains(s, 520 * np.exp(-T(s) / .09), 2495 + k, 420, 3800, (.001, .012)) * .9
+    fall = grains(s, 110 * swell(s, .35, 1.2, 1.6), 2498 + k, 600, 3200, (.002, .016)) * .6
+    return reverb(drive(x + split, 1.8) + fall, .6, .14, hi=4000)

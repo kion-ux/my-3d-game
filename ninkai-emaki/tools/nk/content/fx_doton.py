@@ -361,6 +361,27 @@ def munagawara():
     return s
 
 
+# ================================================================ 土壁の石柱と裾の石積み
+def hashira():
+    """切石を積んだ柱。幅.7 高さ4 奥行.3。背は z=0"""
+    s = Sculpt(51, .014)
+    y = -.25
+    for i, h in enumerate((.95, .80, .86, .74, .90)):
+        w = (.40, .35, .37, .35, .39)[i]
+        s.part().hull([(V(0, y + .015, 0), w - .05, .24), (V(0, y + .09, 0), w, .29), (V(0, y + h - .09, 0), w, .29), (V(0, y + h - .015, 0), w - .05, .24)], 8, .9, up=V(0, 0, 1))
+        y += h
+    return s
+
+
+def ishizue():
+    """幅1の石積み（裾）と、軒下の長押石。背は z=0"""
+    s = Sculpt(52, .016)
+    for x, w, h in ((-.27, .24, .52), (.24, .26, .44)):
+        s.part().hull([(V(x, -.2, 0), w, .24), (V(x, h - .12, 0), w, .24), (V(x, h, 0), w - .06, .15)], 8, .8, up=V(0, 0, 1))
+    s.part().hull([(V(-.5, 3.62, .02), .13, .16, V(1, 0, 0)), (V(.5, 3.62, .02), .13, .16, V(1, 0, 0))], 8, .85, up=V(0, 0, 1))
+    return s
+
+
 # ================================================================ 石礫: 角の取れた平たい川石
 def tsubute(seed):
     def f():
@@ -403,7 +424,7 @@ def mogura():
     return s
 
 
-MESHES = {'ganken': ganken, 'onigawara': onigawara, 'munagawara': munagawara, 'mogura': mogura,
+MESHES = {'ganken': ganken, 'onigawara': onigawara, 'munagawara': munagawara, 'mogura': mogura, 'hashira': hashira, 'ishizue': ishizue,
           'tsubute_1': tsubute(31), 'tsubute_2': tsubute(32), 'tsubute_3': tsubute(37), 'ita_1': ita(41), 'ita_2': ita(43), 'ita_3': ita(47)}
 
 if __name__ == '__main__':

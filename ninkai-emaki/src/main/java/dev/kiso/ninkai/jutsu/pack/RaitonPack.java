@@ -8,6 +8,7 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.raiton.Denkou;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raishin;
+import dev.kiso.ninkai.jutsu.pack.raiton.Raisou;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raiyari;
 import dev.kiso.ninkai.jutsu.pack.raiton.Rensarai;
 import dev.kiso.ninkai.jutsu.pack.raiton.Seiden;
@@ -32,6 +33,9 @@ public final class RaitonPack {
 
     public static final DeferredHolder<Jutsu, Denkou> DENKOU = NkJutsu.register(S, "denkou",
         () -> new Denkou(Jutsu.props(S, JutsuRank.C, NE, TORA, USHI).chakra(24).cooldown(80).pose("cast_dash_claw").ai(3, 14)));
+
+    public static final DeferredHolder<Jutsu, Raisou> RAISOU = NkJutsu.register(S, "raisou",
+        () -> new Raisou(Jutsu.props(S, JutsuRank.B, TORA, MI, NE, USHI).chakra(38).cooldown(140).charge(30).pose("cast_dash_claw").ai(3, 16)));
 
     public static final DeferredHolder<Jutsu, TenraiKannari> TENRAI_KANNARI = NkJutsu.register(S, "tenrai_kannari",
         () -> new TenraiKannari(Jutsu.props(S, JutsuRank.S, GASSHO, INU, U, INU, HITSUJI, NE, USHI).chakra(95).cooldown(1000).charge(60).pose("cast_sky_receive").ai(8, 40)));

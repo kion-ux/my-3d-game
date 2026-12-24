@@ -84,7 +84,16 @@ public final class Allies {
         }
         // 幻惑された者には敵味方の区別がつかない
         if (attacker instanceof LivingEntity l && NkEffects.has(l, NkEffects.CONFUSION)) return true;
-        return CombatConfig.friendlyFire() || !isAlly(ra, target) && !isAlly(ra, rt);
+        return CombatConfig.friendlyFire() || !isAlly(ra, target) && !isAlly(ra, rt) && !(ra instanceof Player && isBystander(ra, target));
+    }
+
+    /** 巻き添えにしたくない相手: 村人と行商人、人に飼われた獣、人の作ったゴーレム。向こうから襲ってくる間は別 */
+    private static boolean isBystander(Entity player, Entity target) {
+        if (target instanceof net.minecraft.world.entity.Mob m && m.getTarget() == player) return false;
+        return target instanceof net.minecraft.world.entity.npc.AbstractVillager
+            || target instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame() && (t.getOwner() == null || t.getOwner() instanceof Player)
+            || target instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h && h.isTamed()
+            || target instanceof net.minecraft.world.entity.animal.IronGolem g && g.isPlayerCreated();
     }
 
     /** 癒し・加護の対象にしてよいか（自分を含む） */

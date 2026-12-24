@@ -1,0 +1,56 @@
+{
+ "type": "minecraft:generic",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:jutsu_makimono",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "a",
+       "max": "a"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:jutsu_makimono",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "s",
+       "max": "s"
+      }
+     ]
+    }
+   ],
+   "conditions": []
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:zenisashi",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": []
+  }
+ ]
+}

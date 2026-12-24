@@ -123,7 +123,7 @@ public final class NkTooltips {
     }
 
     /** 行の頭に置けない字と、行の尻に置けない字 */
-    private static final String NO_HEAD = "。、）」』］・ーっゃゅょぁぃぅぇぉッャュョ", NO_TAIL = "「（『［＋";
+    private static final String NO_HEAD = "。、）」』］・ーっゃゅょぁぃぅぇぉッャュョ＋", NO_TAIL = "「（『［＋";
 
     /** 和文の折り返し。鍵の名と欧文は切らず、句読点は前の字に付ける */
     private static void japanese(Font font, Component text, List<Component> out) {
@@ -143,10 +143,12 @@ public final class NkTooltips {
             return java.util.Optional.empty();
         }, Style.EMPTY);
         MutableComponent line = Component.empty();
-        int w = 0;
+        int w = 0, total = font.width(text), rows = (total + WIDTH - 1) / WIDTH;
+        // 最後の行に一、二文字だけ残さないよう、行の長さをならす
+        int limit = Math.min(WIDTH, total / rows + 16);
         for (MutableComponent c : words) {
             int cw = font.width(c);
-            if (w > 0 && w + cw > WIDTH) {
+            if (w > 0 && w + cw > limit) {
                 out.add(line);
                 line = Component.empty();
                 w = 0;

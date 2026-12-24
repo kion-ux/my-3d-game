@@ -17,7 +17,7 @@ nav a{flex:none;padding:12px 10px;font-size:15px;text-decoration:none}nav a:hove
 section{padding:clamp(36px,6vw,72px) max(5vw,16px)}section>*{max-width:1080px;margin-inline:auto}
 h2,h3{font-family:"Yuji Boku","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:400;line-height:1.2}
 h2{font-size:clamp(32px,6vw,46px);margin-block:0 20px}h3{font-size:26px;margin-block:40px 12px}
-ul,ol{padding-left:1.3em}li{margin:.35em 0}p{max-width:62em}code{background:var(--chip);border-radius:3px;padding:.1em .4em;font-size:.92em;overflow-wrap:anywhere}
+ul,ol{padding-left:1.3em}li{margin:.35em 0}section>p{padding-right:max(0px,min(100%,1080px) - 50em)}code{background:var(--chip);border-radius:3px;padding:.1em .4em;font-size:.92em;overflow-wrap:anywhere}
 .have{columns:2;column-gap:48px}.have li{break-inside:avoid}.notyet{color:var(--sub)}
 .steps{list-style:none;padding:0;counter-reset:s;display:grid;gap:14px}.steps li{counter-increment:s;margin:0;padding-left:56px;position:relative;min-height:40px;padding-top:5px}
 .steps li::before{content:counter(s,cjk-decimal);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--shu);color:#fff;display:grid;place-items:center;font:22px "Yuji Boku",serif}

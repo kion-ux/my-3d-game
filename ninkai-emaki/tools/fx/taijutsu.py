@@ -39,7 +39,7 @@ def jiware(name, seed, n=256, s=4):
     k = 5 + seed % 2
     for i in range(k):
         a = (i + r.uniform(-.28, .28)) / k * 2 * np.pi
-        run(d, r, (c, c), a, r.uniform(3.6, 6.0), n * r.uniform(.40, .62), 1, n, s)
+        run(d, r, (c, c), a, r.uniform(3.0, 5.0), n * r.uniform(.40, .62), 1, n, s)
     # 拳の当たった所は、角の立った穴
     m = 13
     d.polygon([(c + np.cos(j / m * 2 * np.pi) * q, c + np.sin(j / m * 2 * np.pi) * q) for j, q in enumerate(r.uniform(5, 13, m) * s)], fill=255)

@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 from ink import tint, hexrgb
 
 SC = dict(katon=0xFF5A1E, futon=0x5FE0C0, raiton=0x7C8CFF, doton=0xC98A3C, suiton=0x3AA0F0, kuchiyose=0xE8B04A, mokuton=0x7BC043, taijutsu=0xF08A5D,
-          eiton=0x8A5CC8, hyoton=0x7FD8F5, saton=0xDDB765, fuuin=0xD8433B, yoton=0xFF7A1A, ninpo=0xE9E2D0, doujutsu=0xD04A9A)
+          eiton=0x8A5CC8, hyoton=0x7FD8F5, saton=0xDDB765, fuuin=0xD8433B, yoton=0xFF7A1A, ninpo=0xE9E2D0, doujutsu=0xD04A9A, hiden=0xB3263A)
 
 
 def sheet(spr, meta, path, W=2000):

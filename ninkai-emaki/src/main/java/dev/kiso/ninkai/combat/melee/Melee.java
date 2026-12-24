@@ -8,6 +8,8 @@ import dev.kiso.ninkai.combat.Guard;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.Later;
+import dev.kiso.ninkai.combat.clash.Kimete;
+import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.combat.NkDamage;
 import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.effect.NkEffects;
@@ -102,6 +104,7 @@ public final class Melee {
      */
     public static void press(LivingEntity who, boolean sneak, MeleeDir dir) {
         if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator() || CombatState.incapacitated(who)) return;
+        if (Midare.attackLocked(who) || Kimete.begin(who)) return;
         Melee m = ACTIVE.computeIfAbsent(who, Melee::new);
         if (m.charging >= 0) return;
         if (m.move != null && m.t < m.chainAt) {
@@ -177,7 +180,7 @@ public final class Melee {
     // ------------------------------------------------------------ 状態機械
 
     private void begin(boolean sneak, MeleeDir dir, boolean flowing) {
-        if (CombatState.guarding(who)) Guard.set(who, false);
+        Guard.lower(who);
         MeleeStyle now = MeleeStyles.of(who);
         if (now != set) {
             step = airStep = 0;

@@ -53,3 +53,64 @@ def raisou_mizo(n=96, s=4):
 
 
 raisou_mizo()
+
+
+def _save(name, heat, add, order, a):
+    img = np.stack([heat, add, order, a], -1)
+    Image.fromarray((np.clip(img, 0, 1) * 255).round().astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'))
+    json.dump({'cols': 1, 'rows': 1, 'frames': 1, 'fps': 1, 'loop': True, 'mode': 'ramp', 'filter': 'nearest'}, open(os.path.join(OUT, name + '.json'), 'w'), separators=(',', ':'))
+
+
+def _limb(d, r, p, a, w, step, left, depth, s):
+    """雷が木の根のように枝分かれする一本。先へ行くほど細く、折れながら外へ"""
+    while left > 0 and w > .35:
+        q = (p[0] + np.cos(a) * step * s, p[1] + np.sin(a) * step * s)
+        d.line([p, q], fill=int(min(255, 90 + 34 * w)), width=max(1, round(w * s * .62)))
+        d.ellipse([q[0] - w * s * .28, q[1] - w * s * .28, q[0] + w * s * .28, q[1] + w * s * .28], fill=int(min(255, 90 + 34 * w)))
+        p = q
+        left -= step
+        a += r.normal(0, .30 if depth else .20)
+        w *= .955
+        if depth < 3 and r.random() < (.34 if depth else .42):
+            side = r.choice((-1, 1))
+            _limb(d, r, p, a + side * r.uniform(.45, 1.05), w * r.uniform(.45, .72), step * .85, left * r.uniform(.4, .75), depth + 1, s)
+
+
+def raijuu_eda(n=160, s=4):
+    """落雷が地面へ焼き付ける、羊歯の葉のような枝模様"""
+    from PIL import ImageDraw
+    r = np.random.default_rng(29)
+    im = Image.new('L', (n * s, n * s), 0)
+    d = ImageDraw.Draw(im)
+    c = n * s / 2
+    for i in range(8):
+        a = i / 8 * 2 * np.pi + r.uniform(-.25, .25)
+        _limb(d, r, (c, c), a, r.uniform(4.2, 6.4), 4.2, n * r.uniform(.33, .47), 0, s)
+    d.ellipse([c - 7 * s, c - 7 * s, c + 7 * s, c + 7 * s], fill=255)
+    g = np.asarray(im, float).reshape(n, s, n, s).mean((1, 3)) / 255
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+    far = np.sqrt(x * x + y * y)
+    _save('raijuu_eda', np.clip(g * 1.15 - .25 * far, 0, 1), np.clip((g - .6) * 2, 0, 1), np.clip(1.02 - far * .85 + .16 * (smooth(n, 30, 7) - .5), .03, 1), np.where(g > .13, np.clip(g * 2.2, 0, 1), 0))
+
+
+def raijuu_ashi(n=64, s=4):
+    """雷獣の足跡: 三つの爪と肉球、縁から小さな放電"""
+    from PIL import ImageDraw
+    r = np.random.default_rng(8)
+    im = Image.new('L', (n * s, n * s), 0)
+    d = ImageDraw.Draw(im)
+    u = n * s / 64
+    for i in range(7):
+        a = i / 7 * 2 * np.pi + r.uniform(-.3, .3)
+        _limb(d, r, (32 * u, 36 * u), a, 2.4, 2.6, r.uniform(17, 28), 1, s)
+    oval = lambda x, y, a, b, v: d.ellipse([(x - a) * u, (y - b) * u, (x + a) * u, (y + b) * u], fill=v)
+    oval(32, 41, 9.5, 7.5, 250)
+    for x, y, t in ((20.5, 28.5, -3.5), (32, 23.5, 0), (43.5, 28.5, 3.5)):
+        oval(x, y, 4.6, 6.2, 235)
+        d.polygon([((x - 2.6) * u, (y - 5) * u), ((x + 2.6) * u, (y - 5) * u), ((x + t) * u, (y - 16) * u)], fill=255)
+    g = np.asarray(im, float).reshape(n, s, n, s).mean((1, 3)) / 255
+    _save('raijuu_ashi', np.clip(g, 0, 1), np.clip((g - .7) * 2, 0, 1), np.clip(.2 + .5 * smooth(n, 16, 9) + .35 * g, .03, 1), np.where(g > .2, np.clip(g * 1.8, 0, 1), 0))
+
+
+raijuu_eda()
+raijuu_ashi()

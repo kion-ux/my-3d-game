@@ -76,6 +76,11 @@ final class JutsuScrollScreen extends NkScreen {
         return NinjaData.of(Minecraft.getInstance().player);
     }
 
+    /** 見せてよい系統。秘伝は末尾なので、添字はいつも {@link School} の順のまま */
+    private static School[] schools() {
+        return JutsuSelection.schools().toArray(School[]::new);
+    }
+
     /** 習得済みを先に、それぞれ利用者の並び順のまま */
     private List<Jutsu> list(School s) {
         int now = minecraft.player == null ? 0 : minecraft.player.tickCount;
@@ -89,7 +94,7 @@ final class JutsuScrollScreen extends NkScreen {
             List<Jutsu> rest = new ArrayList<>();
             boolean find = k == school && query != null && !query.isBlank();
             // 探している間は、すべての系統から集める
-            for (School from : find ? School.values() : new School[] {k}) {
+            for (School from : find ? schools() : new School[] {k}) {
                 for (Jutsu j : JutsuSelection.all(from)) {
                     boolean knows = d.knows(j.id());
                     if (k == school && (filter == 1 && !knows || filter == 2 && knows) || find && !Finder.match(j, query)) continue;
@@ -185,7 +190,7 @@ final class JutsuScrollScreen extends NkScreen {
         clip(ink, left + rw / 2F, sy - 2F, right - left - rw, sh + 8F);
         paper(ink, sx, sy, sw, sh, silk);
         float ix = sx + rw + 6F, iw = sw - rw * 2F - 12F, iy = sy + silk + 3F, ih = sh - silk * 2F - 6F;
-        for (School s : School.values()) {
+        for (School s : schools()) {
             float off = (s.ordinal() - at) * sw;
             if (Math.abs(off) >= sw) continue;
             contents(ink, s, ix + off, iy, iw, ih);
@@ -202,10 +207,10 @@ final class JutsuScrollScreen extends NkScreen {
 
     private void paper(Ink ink, float x, float y, float w, float h, float silk) {
         float ph = h - silk * 2F, tile = ph * 1024F / 448F, shift = at * w;
-        School near = School.values()[Math.max(0, Math.min(School.values().length - 1, Math.round(at)))];
+        School near = School.values()[Math.max(0, Math.min(schools().length - 1, Math.round(at)))];
         Art.shade(ink, x, y + h, w, 6F, 0x70000000, 0x00000000);
         Art.tile(ink, "paper", x, y + silk, w, ph, tile, shift, 0F, 1F, 0xFFFFFFFF);
-        for (School s : School.values()) {
+        for (School s : schools()) {
             float off = (s.ordinal() - at) * w;
             if (Math.abs(off) >= w) continue;
             float sceneH = Math.min(ph, w * 0.375F);
@@ -222,7 +227,7 @@ final class JutsuScrollScreen extends NkScreen {
     }
 
     private void roller(Ink ink, float x, float y, float w, float h, float spin, boolean mirror) {
-        School near = School.values()[Math.max(0, Math.min(School.values().length - 1, Math.round(at)))];
+        School near = School.values()[Math.max(0, Math.min(schools().length - 1, Math.round(at)))];
         int cloth = Kit.mix(Kit.rgb(near.dark), Kit.rgb(near.main), 0.14F);
         float rod = w * 1.05F, rh = rod * 160F / 128F, cx = x + w / 2F;
         // 絵は中央に軸の細い所がある。胴に少し隠れる位置まで差し込む
@@ -241,7 +246,7 @@ final class JutsuScrollScreen extends NkScreen {
     // ------------------------------------------------------------ 系統の札
 
     private void tabs(Ink ink, float o, float sy) {
-        School[] all = School.values();
+        School[] all = schools();
         float step = Math.min(27F, (vw - 26F) / all.length), d = Math.min(18F, step * 0.86F);
         float x = vw / 2F - step * (all.length - 1) / 2F, y = 13F;
         NinjaData data = data();
@@ -592,7 +597,7 @@ final class JutsuScrollScreen extends NkScreen {
     }
 
     private void turnTo(int by) {
-        School[] all = School.values();
+        School[] all = schools();
         show(all[Math.floorMod(school.ordinal() + by, all.length)]);
     }
 
@@ -658,7 +663,7 @@ final class JutsuScrollScreen extends NkScreen {
                 else UiSounds.DENY.play();
             }
             default -> {
-                for (School s : School.values()) {
+                for (School s : schools()) {
                     if (NinjaKeys.school(s).matches(key, scan)) {
                         if (s == school) {
                             // 忍モードと同じ操作: 同じ系統のキーでもう一度押すと次の術へ

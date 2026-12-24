@@ -243,8 +243,8 @@ final class HanafubukiFx {
     // ------------------------------------------------------------ 花の奔流
 
     private static final class Stream extends BodyFx<JutsuProjectile> {
-        private static final float LAG = 8.5F;
-        private final Hanabira hana = new Hanabira(560, "hanabira", Hanabira.SAKURA, e.seed());
+        private static final float LAG = 10F;
+        private final Hanabira hana = new Hanabira(760, "hanabira", Hanabira.SAKURA, e.seed());
         private final FxStyle core = field(1.4F, 1, -0.13F, 0.02F).edge(0.16F, 0).edgeSoft(0.10F).heat(0.80F), band = Kaze.brush(KASUMI, 1.3F, 0.7F, -0.12F).edge(0.22F, 0.16F).heat(1.15F);
         private final List<Vec3> way = new ArrayList<>();
         private int stop = -1;
@@ -294,7 +294,7 @@ final class HanafubukiFx {
 
         /** 川の太さ。頭は細く、すぐ後ろが一番太い */
         private static float wide(float lag) {
-            return 0.10F + 1.02F * CoreCurve.out(lag / 2.4F) * (1 - 0.30F * CoreCurve.smooth((lag - 3) / 6F));
+            return 0.16F + 1.20F * CoreCurve.out(lag / 2.0F) * (1 - 0.22F * CoreCurve.smooth((lag - 4) / 6F));
         }
 
         @Override

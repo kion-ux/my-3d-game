@@ -114,7 +114,7 @@ final class ItemFx {
         int seed = c.random.nextInt(9999);
         c.draw(22, (d, t, age) -> {
             if (!mid.resolve(d.partial(), p)) return;
-            Vec3 at = p.pos().add(0, fp ? 0.10 : 0.03, fp ? 0.10 : 0);
+            Vec3 at = p.pos().add(0, fp ? 0.17 : 0.03, fp ? 0.10 : 0);
             FxDraw o = d.anchor(p);
             Vec3 r = o.right(), u = o.up();
             float gone = CoreCurve.smooth((age - 11) / 11F), run = CoreCurve.out(age / 5F);

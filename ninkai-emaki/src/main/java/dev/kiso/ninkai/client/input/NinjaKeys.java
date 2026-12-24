@@ -54,4 +54,21 @@ public final class NinjaKeys {
     static void register(RegisterKeyMappingsEvent e) {
         for (KeyMapping k : ALL) e.register(k);
     }
+
+    /**
+     * 初めのベータ版では口寄せが C だった。その設定が残っていて、C を使う別の忍のキーとぶつかる時だけ、今の初期値へ移す。
+     * 遊ぶ人が自分で選んだ割り当て（ぶつからない物）には触らない。
+     */
+    static void settle(net.minecraft.client.Options options) {
+        NinjaKey summon = school(School.KUCHIYOSE);
+        InputConstants.Key old = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_C);
+        if (!summon.getKey().equals(old)) return;
+        for (NinjaKey k : ALL) {
+            if (k == summon || !k.getKey().equals(old)) continue;
+            summon.setKey(summon.getDefaultKey());
+            KeyMapping.resetMapping();
+            options.save();
+            return;
+        }
+    }
 }

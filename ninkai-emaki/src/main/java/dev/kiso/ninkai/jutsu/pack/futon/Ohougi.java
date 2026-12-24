@@ -89,19 +89,6 @@ public final class Ohougi extends Jutsu {
         });
         ctx.later(DRAWN, () -> ctx.sound("futon.ohougi.open", 1.1F, 1F));
         ctx.later(17, () -> { if (o.action == HOLD) ctx.anim("ougi_hold"); });
-        if (!(ctx.caster instanceof ServerPlayer)) act(ctx, o);
-    }
-
-    /** 忍者NPC: 二度薙いでから、間合いに応じた大技をひとつ */
-    private static void act(JutsuContext ctx, Ougi o) {
-        ctx.every(1, i -> o.now = i);
-        ctx.later(17, () -> nagi(ctx, o));
-        ctx.later(31, () -> nagi(ctx, o));
-        ctx.later(48, () -> {
-            o.slot = ctx.random.nextBoolean() ? 1 : 2;
-            if (o.slot == 1) ren(ctx, o); else oroshi(ctx, o);
-        });
-        ctx.later(92, () -> { if (o.fan != null) o.fan.finish(); });
     }
 
     @Override

@@ -1,0 +1,15 @@
+{
+ "school.ninkai.hiden": "Secret Arts",
+ "key.ninkai.school_16": "School: Secret Arts (initiates only)",
+ "style.ninkai.sumizome": "Sumizome Style",
+ "style.ninkai.juunikoku": "Juunikoku Style",
+ "style.ninkai.kyouei": "Kyouei Style",
+ "style.ninkai.hiryuu": "Hiryuu Style",
+ "fail.ninkai.no_weapon": "You are not holding the style's weapon (%s)",
+ "message.ninkai.hiden.taught": "The founder's shade has passed %s on to you",
+ "commands.ninkai.hiden": "Taught %s the %s",
+ "gui.ninkai.find.hiden": "Only granted to those a founder has acknowledged.",
+ "death.attack.ninkai.hiden": "%1$s fell to a secret art",
+ "death.attack.ninkai.hiden.player": "%1$s fell to %2$s's secret art",
+ "death.attack.ninkai.hiden.jutsu": "%1$s fell to %2$s's %3$s"
+}

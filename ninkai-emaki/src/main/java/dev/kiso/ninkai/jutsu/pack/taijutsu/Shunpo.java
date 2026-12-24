@@ -106,7 +106,7 @@ public final class Shunpo extends Jutsu {
     private static Vec3 behind(JutsuContext ctx, LivingEntity t) {
         float yaw = t instanceof Mob ? t.yBodyRot : t.getYHeadRot();
         Vec3 back = Vec3.directionFromRotation(0, yaw).scale(-1);
-        double r = 1.5 + Math.max(0, t.getBbWidth() - 0.6) * 0.6;
+        double r = 2.1 + Math.max(0, t.getBbWidth() - 0.6) * 0.6;
         for (double k : new double[] {r, r * 0.75, r * 1.35}) {
             for (int a : new int[] {0, 28, -28, 56, -56, 90, -90, 125, -125}) {
                 Vec3 p = safe(ctx, t.position().add(back.yRot(a * Mth.DEG_TO_RAD).scale(k)), t.onGround() ? 1.3 : 0.4, t.onGround() ? 3 : 0.4, !t.onGround());

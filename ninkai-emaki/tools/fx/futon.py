@@ -22,6 +22,7 @@ from PIL import Image
 
 from tiles import N, X, Y, even, fbm, norm, smooth
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src/main/resources/assets/ninkai/textures/fx')
 
 
@@ -257,7 +258,90 @@ def fbm_small(rng, F):
     return v
 
 
+def mode_icons():
+    """術装・大扇の三つの技のしるし（HUD のスロット用）。扇の折り目がそのまま風になる"""
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'icons'))
+    from nkicon import P, Icon, Layer, Ribbon, XX, YY, arc, disc, ink, poly, ramp
+    from nkicon.more_1 import wind
+    INKC = '#04161a'
+    WIND = ramp('#14204a #35548e #7fa3c4 #c6d8dc #f3f2e6 #ffffff')
+    PAPER = ramp('#3a0a1c #6e1424 #a42428 #cc3e2e #e86848 #ffa078')
+    LIGHT = ramp('#b8a494 #e6dccc #fffaf0 #ffffff')
+
+    def fan(l, pv, r0, r1, a0, a1, n, rmp, tone=.62, gold=True):
+        x, y = XX - pv[0], YY - pv[1]
+        r, th = np.hypot(x, y), np.degrees(np.arctan2(y, x))
+        th = (th - a0) % 360 + a0
+        k = (th - a0) / (a1 - a0) * n
+        fr = k - np.floor(k)
+        edge = r1 + 1.4 * np.where(fr < .5, fr * 2, 2 - fr * 2)
+        m = ((th > a0) & (th < a1) & (r > r0) & (r < edge)).astype(np.float32)
+        l.fill(m, rmp, np.clip(tone + np.where(fr < .5, .17, -.17) + .2 * (r - r0) / (r1 - r0), .04, .97), line=1.1, ink='#0a0a1e')
+        if gold:
+            l.fill(m * (r > edge - 2.2), P.GOLD, .72, thr=.45)
+        return m
+
+    def crescent(l, c, q, rot=0):
+        o = (c[0] + math.cos(math.radians(rot)) * q * .55, c[1] + math.sin(math.radians(rot)) * q * .55)
+        l.fill(np.clip(disc(c, q) - disc(o, q * .92), 0, 1), LIGHT, .8, line=.7, ink='#0a1230')
+
+    def nagi():
+        ic = Icon(ink('futon', 71, (32, 34), 'slash', -8, power=1.1))
+        l = Layer()
+        fan(l, (32, 66), 34, 52, -152, -28, 15, WIND, .60, False)
+        fan(l, (32, 66), 12, 28, -146, -34, 11, PAPER)
+        l.fill(disc((32, 62), 3.4), P.GOLD, .7, line=.9, ink='#16060e')
+        crescent(l, (32, 23), 5.4, -40)
+        l.outline('#0a0a10', 1.2)
+        ic.put(l)
+        f = Layer()
+        wind(f, [(4, 40), (14, 18), (34, 8), (58, 16)], 4.4, seed=3, line=.9, ink=INKC, tone=.85)
+        ic.put(f)
+        return ic
+
+    def ren():
+        ic = Icon(ink('futon', 72, (32, 32), 'slash', -35, power=1.1))
+        l = Layer()
+        ax = np.array([.80, -.60])
+        nm = np.array([.60, .80])
+        for i in range(6):
+            c = np.array([13., 48.]) + ax * i * 8.6
+            w = 19 - i * 3.0
+            p = [tuple(c + nm * w * math.cos(t) + ax * w * .42 * math.sin(t)) for t in np.linspace(-.25, math.pi + .5, 14)]
+            wind(l, p, 7.2 - i * .75, rmp=WIND, seed=20 + i, line=1., ink=INKC, tone=.44 + .09 * i)
+        l.fill(poly([(63, 5), (52, 11), (56, 18)]), WIND, .9, line=.9, ink=INKC)
+        crescent(l, (17, 25), 5.2, 20)
+        crescent(l, (40, 52), 4.4, 60)
+        l.outline('#0a0a10', 1.2)
+        ic.put(l)
+        return ic
+
+    def oroshi():
+        ic = Icon(ink('futon', 73, (32, 40), 'splash', 0, power=1.1))
+        l = Layer()
+        fan(l, (32, -4), 14, 34, 22, 158, 13, PAPER, .58)
+        for i, (x, w) in enumerate(((18, 5.5), (32, 7.5), (46, 5.5))):
+            wind(l, [(x, 30), (32 + (x - 32) * 1.05, 42), (32 + (x - 32) * 1.35, 55)], w, rmp=WIND, seed=30 + i, line=1., ink=INKC, tone=.72)
+        l.fill(disc((32, 19), 5.2), LIGHT, .8, line=.7, ink='#0a1230')
+        for s in (-1, 1):
+            wind(l, [(32 + s * 6, 58), (32 + s * 18, 60), (32 + s * 27, 54), (32 + s * 24, 47)], 5.4, rmp=WIND, seed=36 + s, line=1., ink=INKC, tone=.66)
+        l.outline('#0a0a10', 1.2)
+        ic.put(l)
+        return ic
+    d = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai/textures/jutsu/mode')
+    os.makedirs(d, exist_ok=True)
+    out = []
+    for i, f in enumerate((nagi, ren, oroshi)):
+        im = f().image()
+        im.save(f'{d}/ohougi_{i + 1}.png')
+        out.append(im)
+    return out
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['mode']:
+        mode_icons()
+        sys.exit()
     made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki()]
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1300, 800), (70, 100, 70))

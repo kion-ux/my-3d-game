@@ -55,11 +55,11 @@ public final class JutsuScrolls {
         return stack.getOrDefault(NkComponents.RANK, JutsuRank.E);
     }
 
-    /** 条件に合う術をすべて返す。schools が null か空なら全系統 */
+    /** 条件に合う術をすべて返す。schools が null か空なら秘伝を除く全系統。秘伝は名指しした時だけ */
     public static List<Jutsu> pool(@Nullable Collection<School> schools, JutsuRank min, JutsuRank max) {
         List<Jutsu> out = new ArrayList<>();
         for (Jutsu j : NkJutsu.REGISTRY) {
-            if (schools != null && !schools.isEmpty() && !schools.contains(j.school())) continue;
+            if (schools == null || schools.isEmpty() ? j.school().secret() : !schools.contains(j.school())) continue;
             if (j.rank().ordinal() >= min.ordinal() && j.rank().ordinal() <= max.ordinal()) out.add(j);
         }
         return out;

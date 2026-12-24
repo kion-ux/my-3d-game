@@ -181,6 +181,7 @@ public final class NinjaLogic {
     }
 
     public static void setAffinity(ServerPlayer player, @Nullable School school) {
+        if (school != null && school.secret()) return; // 秘伝は生まれ持つ質ではない
         NinjaData d = NinjaData.of(player);
         d.affinity = school;
         d.dirty |= NinjaData.DIRTY_ALL;

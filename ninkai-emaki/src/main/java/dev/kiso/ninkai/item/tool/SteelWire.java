@@ -117,7 +117,8 @@ public final class SteelWire extends Entity {
     }
 
     private boolean held(Vec3 at, Direction face) {
-        BlockPos p = BlockPos.containing(at.subtract(Vec3.atLowerCornerOf(face.getNormal()).scale(0.1)));
+        // 床に結んだ端は杭の分だけ浮いている(WireItem)ので、深めに探る
+        BlockPos p = BlockPos.containing(at.subtract(Vec3.atLowerCornerOf(face.getNormal()).scale(face == Direction.UP ? 0.3 : 0.1)));
         return !level().isLoaded(p) || !level().getBlockState(p).getShape(level(), p).isEmpty();
     }
 

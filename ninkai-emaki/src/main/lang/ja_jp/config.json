@@ -51,6 +51,8 @@
   "ninkai.configuration.mobTechniques.tooltip": "敵の術でも地形が変わる（mobGriefing が無効なら変わらない）",
   "config.ninkai.fx.quality": "演出の品質",
   "config.ninkai.fx.quality.tooltip": "演出の品質",
+  "config.ninkai.fx.auto": "重い時は自動で軽くする",
+  "config.ninkai.fx.auto.tooltip": "術で画面が重くなったら、演出の品質を自動で一段下げる（その回の起動の間だけ）",
   "config.ninkai.fx.bloom": "光のにじみ",
   "config.ninkai.fx.bloom.tooltip": "光のにじみ",
   "config.ninkai.fx.distortion": "陽炎と衝撃波の歪み",

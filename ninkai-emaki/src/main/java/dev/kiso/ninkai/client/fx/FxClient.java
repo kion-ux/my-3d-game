@@ -11,6 +11,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -25,6 +26,9 @@ public final class FxClient {
 
     public static void init(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, FxConfig.SPEC, "ninkai/fx-client.toml");
+        modBus.addListener(ModConfigEvent.Reloading.class, e -> {
+            if (e.getConfig().getSpec() == FxConfig.SPEC) FxGovernor.reset();
+        });
         modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(new SimplePreparableReloadListener<FxTextures.Prepared>() {
             @Override
             protected FxTextures.Prepared prepare(ResourceManager rm, ProfilerFiller p) {

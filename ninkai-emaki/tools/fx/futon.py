@@ -8,8 +8,12 @@ tile/fude   乾いた大筆の払い。u=筆の走る向き。毛の筋ごとに
 tile/nuno   風をはらんだ薄絹。v 方向の襞と、裾の波模様（v=1 が裾）
 kusa        風に伏した草の株（4種）。絵の左が根元、右が穂先
 sakura      正面を向いた一重の桜（4段階に散る）
+hanabira    桜の花びら1枚を大きく（4種。絵の下が根元、上に切れ込み）。FxDraw#mesh で折って使う
+kaishi      風に飛ぶ懐紙（4種。白紙・走り書き・絵・破れ）
+tsuki       満ちてゆく月（8コマ。三日月→満月）
 """
 import json
+import math
 import os
 import sys
 
@@ -162,8 +166,99 @@ def sakura():
     return save('sakura', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
 
 
+def hanabira():
+    F, S = 32, 8
+    M = F * S
+    out = [np.zeros((F, F * 4)) for _ in range(4)]
+    y, x = (np.mgrid[0:M, 0:M] + .5) / M * 2 - 1
+    for k in range(4):
+        rng = np.random.default_rng(60 + k)
+        wid, lean = (1.0, .86, .94, .74)[k], (0, .10, -.08, .05)[k]
+        px, py = (x - lean * (1 - y * y)) / wid, -y / .97
+        ins, _ = petal_field(px, py)
+        t = (py + 1) / 2
+        an = np.arctan2(px, t + .25)
+        vein = np.abs(((an * 5.2 + .5) % 1) - .5) < .07
+        tone = .34 + .60 * t ** .8 - .10 * vein * t - .12 * (np.abs(px) < .045) * (1 - t) + .06 * np.sign(px) - .30 * np.exp(-(t / .16) ** 2)
+        order = np.clip(.25 + .5 * t + .2 * rng.random(), 0, 1)
+        box = lambda v: v.reshape(F, S, F, S).mean((1, 3))
+        A = box(ins.astype(float))
+        for o, v in zip(out, (np.round(box(tone * ins) / np.maximum(A, 1e-3) * 14) / 14, np.zeros((F, F)), box(order * ins) / np.maximum(A, 1e-3), (A > .5).astype(float))):
+            o[:, k * F:(k + 1) * F] = v
+    return save('hanabira', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def kaishi():
+    """薄い和紙。漉きむらと折り目、走り書きの墨"""
+    F = 48
+    out = [np.zeros((F, F * 4)) for _ in range(4)]
+    y, x = (np.mgrid[0:F, 0:F] + .5) / F
+    for k in range(4):
+        rng = np.random.default_rng(70 + k)
+        fib = np.zeros((F, F))
+        for _ in range(40):
+            cx, cy, an = rng.random(), rng.random(), rng.random() * 3.1
+            d = np.abs((x - cx) * np.sin(an) - (y - cy) * np.cos(an)) + .8 * np.maximum(0, np.abs((x - cx) * np.cos(an) + (y - cy) * np.sin(an)) - .06)
+            fib = np.maximum(fib, d < .012)
+        tone = .86 - .05 * fib + .05 * (y < .5) - .10 * (np.abs(y - .5) < .013) - .06 * (np.abs(x - .5) < .013)
+        mask = (x > .04) & (x < .96) & (y > .04) & (y < .96)
+        if k in (1, 3):          # 縦書きの草書
+            for c in range(4):
+                cx, yy = .80 - .19 * c, .16
+                end = rng.uniform(.62, .90)
+                while yy < end:
+                    w = .035 + .03 * rng.random()
+                    wob = cx + .035 * np.sin((y - yy) * 60 + c) * rng.uniform(.4, 1.2)
+                    h = rng.uniform(.05, .13)
+                    tone = np.where((np.abs(x - wob) < w * .5) & (y > yy) & (y < yy + h), .10, tone)
+                    tone = np.where((np.abs(y - yy - h * .4) < .012) & (np.abs(x - cx) < w * 1.5), .16, tone)
+                    yy += h + rng.uniform(.02, .05)
+        if k == 2:               # 墨絵の山と朱印のあたり
+            r1 = y > .62 - .30 * np.exp(-((x - .42) / .20) ** 2) - .12 * np.exp(-((x - .75) / .12) ** 2)
+            tone = np.where(r1 & (y < .72), .16 + 1.6 * np.clip(y - .40, 0, .3), tone)
+            tone = np.where((np.hypot(x - .72, y - .22) < .09) & (np.hypot(x - .72, y - .22) > .06), .30, tone)
+        if k == 3:
+            mask &= (x + y * .5 + .05 * np.sin(y * 40)) < 1.18
+        for o, v in zip(out, (tone, np.zeros((F, F)), np.clip(norm(fbm_small(rng, F)) * .9 + .05, 0, 1), mask.astype(float))):
+            o[:, k * F:(k + 1) * F] = v
+    return save('kaishi', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def tsuki():
+    """満ちてゆく月。8コマで三日月から満月へ。欠けた側は細い輪だけ残す"""
+    F = 64
+    out = [np.zeros((F, F * 8)) for _ in range(4)]
+    y, x = (np.mgrid[0:F, 0:F] + .5) / F * 2 - 1
+    y = -y
+    a = math.radians(24)
+    u, v = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+    R = .90
+    d = np.hypot(x, y)
+    sea = norm(fbm_small(np.random.default_rng(12), F))
+    for k in range(8):
+        phase = (k + .7) / 7.7                      # 1 で満月
+        c = math.cos(math.pi * phase)               # 明暗境界の楕円
+        lit = (d < R) & (u > c * np.sqrt(np.clip(R * R - v * v, 0, None)) - (.02 if k < 7 else 9))
+        ring = (d < R) & (d > R - .045)
+        tone = .90 - .30 * (sea > .58) * (d < .78) - .10 * (sea > .74) + .08 * (d > R - .10)
+        tone = np.where(ring & ~lit, .52, tone)
+        for o, w in zip(out, (tone, np.zeros((F, F)), np.clip(sea * .9 + .05, 0, 1), (lit | ring).astype(float))):
+            o[:, k * F:(k + 1) * F] = w
+    return save('tsuki', *out, {'cols': 8, 'rows': 1, 'frames': 8, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def fbm_small(rng, F):
+    v = np.zeros((F, F))
+    for f in (3, 6, 12):
+        g = rng.random((f + 1, f + 1))
+        i = np.linspace(0, f - 1e-6, F)
+        a, b = i.astype(int), i % 1
+        v += (g[np.ix_(a, a)] * np.outer(1 - b, 1 - b) + g[np.ix_(a, a + 1)] * np.outer(1 - b, b) + g[np.ix_(a + 1, a)] * np.outer(b, 1 - b) + g[np.ix_(a + 1, a + 1)] * np.outer(b, b)) / f
+    return v
+
+
 if __name__ == '__main__':
-    made = [hana(), fude(), nuno(), kusa(), sakura()]
+    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki()]
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1300, 800), (70, 100, 70))
         x = y = 0

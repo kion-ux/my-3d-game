@@ -164,6 +164,12 @@ public final class FxDebug {
         FxQuality.override(a[0].equals("config") ? null : FxQuality.valueOf(a[0].toUpperCase(Locale.ROOT)));
     }
 
+    /** auto on|off : 重い時に自動で軽くする番人（撮影では普段は止めてある） */
+    public static void auto(String[] a) {
+        FxGovernor.enabled = a[0].equals("on");
+        FxGovernor.reset();
+    }
+
     public static void clear(String[] a) {
         FxEngine.clear();
     }

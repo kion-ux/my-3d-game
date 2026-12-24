@@ -44,7 +44,7 @@ public final class Raisou extends Jutsu {
         LivingEntity aim;
         double left, speed;
         int go, pause, idle, wait;
-        boolean caught, done;
+        boolean ground, caught, done;
     }
 
     @Override
@@ -54,6 +54,7 @@ public final class Raisou extends Jutsu {
         run.left = ctx.byCharge(6F, 16F);
         run.dir = heading(ctx, run.left);
         run.speed = run.left / 5;
+        run.ground = me.onGround() && Math.abs(run.dir.y) < 0.01;
         run.last = run.swept = me.position();
         run.path.add(run.last);
         // 1段の段差は駆け上がる
@@ -94,12 +95,18 @@ public final class Raisou extends Jutsu {
                 run.aim = t;
                 run.go = Math.max(1, (int) Math.ceil(gap / run.speed));
                 run.wait = run.go + 1;
-                Mobility.rush(ctx.caster, run.dir.scale(gap / run.go), run.go, 0);
+                Mobility.rush(ctx.caster, push(run, gap / run.go), run.go, 0);
                 return;
             }
         }
         run.go = Mth.clamp((int) Math.ceil(run.left / run.speed), 1, 6);
-        Mobility.rush(ctx.caster, run.dir.scale(run.left / run.go), run.go, 0.10F);
+        Mobility.rush(ctx.caster, push(run, run.left / run.go), run.go, 0.10F);
+    }
+
+    /** 地を駆ける時はわずかに下へ押しつける。足が地に着いていないと、続く段差を上れない */
+    private static Vec3 push(Run run, double speed) {
+        Vec3 v = run.dir.scale(speed);
+        return run.ground ? v.add(0, -0.22, 0) : v;
     }
 
     /** 毎tick: 通った所を掃いて当てる。止まりきったら終わり */

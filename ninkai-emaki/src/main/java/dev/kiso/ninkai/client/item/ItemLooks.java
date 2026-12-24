@@ -96,14 +96,17 @@ final class ItemLooks {
     /** 畳んでいれば羽は重なり、構えれば十字に開く */
     private static void wheel(ItemStack stack, @Nullable LivingEntity holder, ItemDisplayContext ctx, NkModelInstance m) {
         float[] deg = OPEN.computeIfAbsent(m, k -> {
-            float[] v = new float[1];
+            float[] v = new float[2];
             k.animator.add((mm, motion, time, dt) -> {
                 for (int i = 1; i <= 4; i++) mm.rotate(mm.bone("blade_" + i), 0F, v[0] * (i - 1), 0F);
+                mm.rotate(mm.bone("root"), 0F, v[1], 0F);
             });
             return v;
         });
         boolean wide = ctx == ItemDisplayContext.FIXED || HeldView.showing(holder, stack);
         float k = wide ? 1F : using(stack, holder) ? WindmillItem.open(holder.getTicksUsingItem() + partial()) : 0F;
+        // 一人称で畳んで持つ時は、重ねた刃を視界の右下に立てる
+        deg[1] = ctx.firstPerson() ? -66F * (1F - k) : 0F;
         // 開き切る手前で少し行き過ぎてから止まる
         deg[0] = 6F + 84F * k + (k > 0F && k < 1F ? 14F * Mth.sin(k * Mth.PI) * k : 0F);
     }

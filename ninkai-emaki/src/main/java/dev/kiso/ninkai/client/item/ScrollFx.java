@@ -53,11 +53,11 @@ final class ScrollFx {
 
     /** 紙の上の i 番目の字の場所。右から左へ書く */
     private static float column(int i, int n) {
-        return n == 1 ? 0 : 0.70F - 1.40F * i / (n - 1);
+        return n == 1 ? 0 : 0.76F - 1.52F * i / (n - 1);
     }
 
     private static float letterSize(int n) {
-        return Math.min(2.9F, 9.5F / Math.max(2, n));
+        return Math.min(2.9F, 6.9F / Math.max(1, n - 1)); // 隣の字と重ならない大きさ
     }
 
     // ------------------------------------------------------------ 読む: 字が一つずつ灯る

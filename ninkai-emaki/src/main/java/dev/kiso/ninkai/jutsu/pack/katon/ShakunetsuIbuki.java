@@ -2,6 +2,7 @@ package dev.kiso.ninkai.jutsu.pack.katon;
 
 import dev.kiso.ninkai.combat.Hands;
 import dev.kiso.ninkai.combat.Hit;
+import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.entity.JutsuBeam;
 import dev.kiso.ninkai.combat.terrain.Terrain;
 import dev.kiso.ninkai.jutsu.Jutsu;
@@ -48,7 +49,7 @@ public final class ShakunetsuIbuki extends Jutsu {
         Vec3 from = b.jet.position(), dir = b.jet.direction();
         double reach = Math.min(REACH, b.ticks * 1.5);
         if (b.ticks % 4 == 0) {
-            for (LivingEntity t : ctx.enemiesInCone(from, dir, reach, SPREAD)) {
+            for (LivingEntity t : Targets.cone(ctx.caster, from, dir, reach, SPREAD)) {
                 Hit.of(ctx).via(b.jet).share(0.11F).from(from).dir(dir).knockback(0.10).fire(80).every("ibuki", 4).silent().apply(t);
             }
         }
@@ -75,7 +76,7 @@ public final class ShakunetsuIbuki extends Jutsu {
         // 吐き切り
         ctx.fxOn("gust").pos(from).dir(dir).send();
         ctx.sound("katon.shakunetsu_ibuki.gust", 1.7F, 1F);
-        for (LivingEntity t : ctx.enemiesInCone(from, dir, REACH + 1, SPREAD + 6)) {
+        for (LivingEntity t : Targets.cone(ctx.caster, from, dir, REACH + 1, SPREAD + 6)) {
             Hit.of(ctx).share(0.45F).from(from).dir(dir).knockback(1.2).launch(0.3).fire(120).heavy().apply(t);
         }
     }

@@ -285,8 +285,25 @@ def i_doujutsu():
     return m
 
 
+def i_hiden():
+    """結び文。人に見せない文を、細く折って結んだ形"""
+    m = blank()
+    layer(m, "M4 10 L22 2 C31 18 41 31 53 40 L41 53 C25 42 12 28 4 10 Z", .56, rough=.25, seed=3)            # 左上の端
+    layer(m, "M96 8 L79 1 C70 17 58 31 43 43 L55 55 C73 43 88 27 96 8 Z", .74, rough=.25, seed=5)           # 右上の端
+    layer(m, "M12 50 C22 38 36 32 50 32 C66 32 80 39 89 51 C79 64 66 71 50 71 C34 71 21 63 12 50 Z", .84, rough=.2, seed=7)
+    layer(m, "M12 50 C24 54 36 60 47 71 C33 71 21 63 12 50 Z", .34, rough=.1, seed=2)                       # 折り返しの影
+    layer(m, "M89 51 C76 53 64 59 54 71 C67 70 80 63 89 51 Z", .46, rough=.1, seed=4)
+    layer(m, "M35 34 C44 43 57 48 71 37 C62 58 40 60 35 34 Z", .30, rough=.1, seed=6)                       # 結び目の奥
+    layer(m, "M40 66 L50 58 L61 66 L69 97 L51 88 L33 97 Z", .62, rough=.25, seed=9)                         # 下へ抜けた端
+    layer(m, "M50 58 L61 66 L69 97 L51 88 Z", .42, rough=.1, seed=11)
+    line(m, [(24, 47), (38, 41), (52, 40)], 3.4, 8, .52, .3)
+    line(m, [(9, 12), (22, 27), (36, 40)], 2.6, 9, .74, .3)
+    line(m, [(90, 11), (78, 26), (64, 38)], 2.6, 10, .92, .3)
+    return m
+
+
 SCHOOLS = {k: globals()['i_' + k] for k in
-           'katon futon raiton doton suiton kuchiyose mokuton taijutsu eiton hyoton saton fuuin yoton ninpo doujutsu'.split()}
+           'katon futon raiton doton suiton kuchiyose mokuton taijutsu eiton hyoton saton fuuin yoton ninpo doujutsu hiden'.split()}
 
 # ------------------------------------------------------------------ 里の紋（192px）
 

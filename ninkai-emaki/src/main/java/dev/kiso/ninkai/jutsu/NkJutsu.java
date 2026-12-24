@@ -45,6 +45,7 @@ public final class NkJutsu {
         dev.kiso.ninkai.jutsu.pack.YotonPack.init();
         dev.kiso.ninkai.jutsu.pack.NinpoPack.init();
         dev.kiso.ninkai.jutsu.pack.DoujutsuPack.init();
+        dev.kiso.ninkai.jutsu.pack.HidenPack.init();
         JUTSU.register(modBus);
     }
 }

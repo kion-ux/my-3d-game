@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.combat;
 
+import dev.kiso.ninkai.client.anim.human.HumanAnimator;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.net.HitStopPayload;
 import net.minecraft.client.Minecraft;
@@ -8,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ヒットストップの見た目。アニメを再生する側は {@link #timeScale} を時計に掛ければ、当たった瞬間に体が止まる。
+ * ヒットストップの見た目。人型の単発の動きは {@link HumanAnimator#halt} で止まる。ほかのアニメを再生する側は {@link #timeScale} を時計に掛ける。
  * バニラの描画（歩き・呼吸）はこちらの mixin が止める。
  */
 public final class HitStopClient {
@@ -18,7 +19,11 @@ public final class HitStopClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(p.entityId()) instanceof LivingEntity e)) return;
         CombatState s = CombatState.of(e);
-        s.hitstopUntil = Math.max(s.hitstopUntil, mc.level.getGameTime() + p.ticks());
+        long until = mc.level.getGameTime() + p.ticks();
+        if (until <= s.hitstopUntil) return;
+        s.hitstopUntil = until;
+        HumanAnimator a = HumanAnimator.peek(e);
+        if (a != null) a.halt(p.ticks());
     }
 
     /** アニメの進む速さ。止まっている間は 0（ほんのわずかに動かしたければ呼び出し側で max を取る） */

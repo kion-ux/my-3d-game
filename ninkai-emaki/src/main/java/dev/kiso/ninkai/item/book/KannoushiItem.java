@@ -35,7 +35,7 @@ public final class KannoushiItem extends ToolItem {
         }
         List<School> c = stack.get(NkComponents.CANDIDATES);
         if (c != null && c.size() >= 2) {
-            if (p instanceof ServerPlayer sp) AffinityChoice.choose(sp, c.get(p.isSecondaryUseActive() ? 1 : 0));
+            if (p instanceof ServerPlayer sp) AffinityChoice.ask(sp, c); // 選ばずに閉じても、使い直せばまた浮かぶ
             return InteractionResultHolder.consume(p.getItemInHand(hand));
         }
         p.startUsingItem(hand);

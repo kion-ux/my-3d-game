@@ -8,5 +8,6 @@ public final class FutonFx {
         SenpuujinFx.register();
         KuudanFx.register();
         KamaitachiFx.register();
+        KazenoriFx.register();
     }
 }

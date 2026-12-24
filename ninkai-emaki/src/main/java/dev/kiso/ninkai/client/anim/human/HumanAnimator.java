@@ -153,6 +153,23 @@ public final class HumanAnimator {
         return ninja || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || !casts.isEmpty();
     }
 
+    /**
+     * 術の間は手の物をしまい、印と腕の動きを見せる。印を結ぶ手と、術を放つのに使う腕だけ。刀や体術の動きでは消さない。
+     *
+     * @param h 0=右手 1=左手
+     */
+    public boolean stowed(int h) {
+        if (signs.weight > 0.3F) return true;
+        double now = NkClock.now();
+        for (Playing p : casts) {
+            boolean right = p.mirror ? h == 1 : h == 0;
+            Clip c = p.clip;
+            boolean uses = (right ? c.handRight : c.handLeft) != null || c.bones.containsKey(right ? "arm_r" : "arm_l");
+            if (uses && p.weight(now) > 0.3F) return true;
+        }
+        return false;
+    }
+
     public int auraColor() {
         return auraColor;
     }
@@ -505,6 +522,8 @@ public final class HumanAnimator {
                     if (hand.weight() != null) k *= hand.weight().sample(t, v).x;
                     hand(hand, t, pl.mirror);
                     v.add(FP_ANCHOR);
+                } else if (fp != null && (src == 0 ? fp.left() : fp.right()) != null) {
+                    continue; // 片腕だけの一人称が書かれた動き。もう片方は体の腕をなぞらず、構えのまま（袖が視界をふさぐため）
                 } else if (busy && (c.bones.containsKey(src == 0 ? "arm_r" : "arm_l") || c.bones.containsKey(src == 0 ? "forearm_r" : "forearm_l"))) mirrorBody(body, h);
                 else continue;
             }

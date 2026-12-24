@@ -288,11 +288,15 @@ def _(k):
 
 @sound('item.scroll_burn', ja='紋が身に焼き付く', en='Crest sears into the body', vol=1, dist=28)
 def _(k):
-    s = 1.9
-    drum = thump(s, 128, 62, .06, .22, 2.6) + smack(s, 4740, 260, 1500, .02) * .8 + wood(s, 210, 4741, .05) * .6
-    sear = tvf(noise(s, 4743), 1400, env(s, (0, 9000), (.8, 3200), (s, 1600))) * env(s, (0, 0), (.02, 1), (.4, .4), (s, 0)) * .55
-    emb = grains(s, env(s, (0, 260), (.6, 70), (s, 0)), 4746, 1400, 7500, (.0008, .005)) * .6
-    return reverb(drum + sear + emb + mix(s, (bell(880, 1.7, 4748, .7), .02, .34), (koto(293.7, 1.4, 4749), .01, .4)), 1.2, .2)
+    # 0秒=紙が燃え上がる → 字が巡って昂ぶる → 0.6秒=紋が胸へ打ち込まれる（ScrollFx.SLAM と同じ時刻）
+    s, hit = 2.6, .6
+    catch = tvf(noise(s, 4738), 900, env(s, (0, 1200), (.12, 6500), (hit, 9500), (hit + .05, 2000), (s, 1200))) * env(s, (0, 0), (.03, .8), (.2, .35), (hit - .04, .9), (hit, .1), (hit + .12, 0), (s, 0)) * .5
+    rise = mix(s, *[(koto(f, .7, 4730 + i, .5), .06 + .09 * i, .22 + .05 * i) for i, f in enumerate([293.7, 349.2, 440, 523.3, 587.3])])
+    b = 1.9
+    drum = thump(b, 128, 62, .06, .22, 2.6) + smack(b, 4740, 260, 1500, .02) * .8 + wood(b, 210, 4741, .05) * .6
+    sear = tvf(noise(b, 4743), 1400, env(b, (0, 9000), (.8, 3200), (b, 1600))) * env(b, (0, 0), (.02, 1), (.4, .4), (b, 0)) * .55
+    emb = grains(b, env(b, (0, 260), (.6, 70), (b, 0)), 4746, 1400, 7500, (.0008, .005)) * .6
+    return reverb(catch + rise + mix(s, (drum + sear + emb, hit, 1), (bell(880, 1.7, 4748, .7), hit + .02, .34), (koto(293.7, 1.4, 4749), hit, .45)), 1.2, .2)
 
 
 @sound('item.scroll_join', ja='切れ端が一つになる', en='Fragments become whole', vol=.9, dist=20)

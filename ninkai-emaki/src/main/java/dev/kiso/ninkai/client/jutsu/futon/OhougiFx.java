@@ -397,18 +397,18 @@ final class OhougiFx {
                     o.erode = 0.5F * (1 - v);
                 }).pop();
             }
-            for (int i = -1; i <= 1; i++) crest(d, len * 0.70F, i * wide * 0.33F, len * 0.115F, i < 0 ? 0.1F : i == 0 ? 0.5F : 1, burn, len * 0.05F);
+            for (int i = -1; i <= 1; i++) crest(d, len * 0.70F, i * wide * 0.33F, len * 0.115F, i < 0 ? 0.27F : i == 0 ? 0.55F : 1, burn, len * 0.05F);
         });
         // 叩き落とされた冷たい風の柱
         FxStyle fall = Kaze.brush(TSUKI, 7, 1.2F, 0).scrollA(0.004F, 0.22F).scrollB(-0.004F, 0.28F).calm(0.22F).edge(0, 0.16F).edgeSoft(0.14F).heat(1.05F);
         c.draw(hit - 2, 13, (d, t, age) -> {
             float drop = CoreCurve.in((age + 0.6F) / 2.4F), low = 11 * (1 - drop), top = 11 - 8 * CoreCurve.smooth((age - 3) / 9F), burn = CoreCurve.smooth((age - 3) / 9F);
             for (int k = 0; k < 2; k++) {
-                float kk = 1 - 0.38F * k;
+                float kk = 1 - 0.38F * k, shift = k * 0.31F;
                 d.at(at).rotY(k * 20 + age * (k == 0 ? 1.5F : -2)).lathe(fall.erode(0.34F + 0.10F * k + 0.62F * burn), 40, 8, (u, v, o) -> {
-                    float m = Math.round(u * 40) % 2 == 0 ? 1 : -1, y = Mth.lerp(v, low, top), flare = 1 + 0.55F * drop * (float) Math.pow(1 - v, 5);
+                    float m = Math.round(u * 40) % 2 == 0 ? 1 : -1, rag = 0.42F + 0.58F * Mth.frac(Math.round(u * 40) % 40 * 0.618F + shift), y = Mth.lerp(v, low, Math.max(low, top * rag)), flare = 1 + 0.55F * drop * (float) Math.pow(1 - v, 5);
                     o.set(R * 0.80F * kk * flare * (1 + 0.045F * m), y, 1, 0.62F + 0.24F * m + 0.35F * (1 - v));
-                    o.erode = 0.55F * v * v;
+                    o.erode = 0.85F * v * v;
                 });
             }
         });

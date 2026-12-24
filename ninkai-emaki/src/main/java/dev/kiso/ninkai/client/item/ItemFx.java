@@ -142,7 +142,7 @@ final class ItemFx {
         if (e == null) return;
         Vec3 foot = foot(c, e);
         FxStyle enso = FxStyle.brushRing(0.86F, 0.12F).ramp(ItemBrush.KI).heat(0.72F).glow(0.3F).bloom(0.5F), ink = FxStyle.brushRing(0.86F, 0.15F).ramp(ItemBrush.SUMI).glow(0).bloom(0);
-        FxStyle band = FxStyle.tile("flow", "noise").uvA(1.6F, 1).scrollA(-0.05F, 0).warp(0.3F).calm(0.55F).ramp(ItemBrush.KI).glow(0.2F).bloom(0.45F).edge(0.12F, 0.22F).edgeSoft(0.1F);
+        FxStyle band = FxStyle.tile("flow", "noise").uvA(1.6F, 1).scrollA(-0.05F, 0).warp(0.3F).calm(0.55F).ramp(ItemBrush.KI).glow(0.3F).bloom(0.6F).edge(0.12F, 0.12F).edgeSoft(0.1F);
         FxStyle glow = FxStyle.glow().ramp(ItemBrush.KI).heat(0.7F).bloom(0.5F).soft(0);
         boolean fp = FxAnchor.firstPerson(e);
         c.draw(34, (d, t, age) -> {
@@ -153,8 +153,8 @@ final class ItemFx {
             for (int i = 0; i < 3; i++) {
                 int q = i;
                 float head = 1.4F * CoreCurve.out((age - q * 2) / 13F), tail = CoreCurve.smooth((age - 9 - q * 2) / 15F);
-                d.at(at).rotY(q * 120 + age * 8).cloth(band.heat(0.95F), 24, 2, (u, v, o) -> {
-                    float a = u * 4.6F, r = 0.62F - 0.20F * u + 0.04F * Mth.sin(u * 9 + age * 0.5F), w = 0.085F * (float) Math.sin(Math.PI * (0.06 + 0.94 * u));
+                d.at(at).rotY(q * 120 + age * 8).cloth(band.heat(1.25F), 24, 2, (u, v, o) -> {
+                    float a = u * 4.6F, r = 0.62F - 0.20F * u + 0.04F * Mth.sin(u * 9 + age * 0.5F), w = 0.15F * (float) Math.sin(Math.PI * (0.06 + 0.94 * u));
                     o.set(Mth.sin(a) * r, 0.10F + (h + 0.25F) * u + (v - 0.5F) * 2 * w, Mth.cos(a) * r);
                     o.heat = 0.45F + 0.55F * u;
                     o.erode = Mth.clamp(Math.max((u - head) * 6 + 0.15F, (tail - u) * 5 + 0.1F), 0, 1);
@@ -187,13 +187,13 @@ final class ItemFx {
         float h = e.getBbHeight(), w = e.getBbWidth();
         Vec3 foot = foot(c, e);
         FxStyle ring = FxStyle.sprite("water_ripple").ramp(HERB).heat(0.7F).glow(0.15F).bloom(0.3F);
-        FxStyle band = FxStyle.tile("flow", "noise").uvA(1.3F, 1).scrollA(-0.03F, 0).warp(0.3F).calm(0.6F).ramp(HERB).glow(0.12F).bloom(0.35F).edge(0.16F, 0.25F).edgeSoft(0.1F);
+        FxStyle band = FxStyle.tile("flow", "noise").uvA(1.3F, 1).scrollA(-0.03F, 0).warp(0.3F).calm(0.6F).ramp(HERB).heat(1.35F).glow(0.22F).bloom(0.5F).edge(0.16F, 0.12F).edgeSoft(0.1F);
         c.draw(30, (d, t, age) -> {
             for (int i = 0; i < 2; i++) d.decal(ring.frameAt(Mth.clamp((age - i * 7) / 22F, 0, 1)), foot, 0.9F + 0.2F * i, 0, 1.2F);
             float head = 1.3F * CoreCurve.out(age / 14F), tail = CoreCurve.smooth((age - 10) / 18F);
             d.at(e.getPosition(d.partial())).rotY(age * 7).cloth(band, 24, 2, (u, v, o) -> {
                 float a = -u * 6.6F, r = w * 0.85F + 0.12F * Mth.sin(u * 3.1F);
-                o.set(Mth.sin(a) * r, 0.12F + h * 0.9F * u + (v - 0.5F) * 0.22F * (float) Math.sin(Math.PI * (0.05 + 0.95 * u)), Mth.cos(a) * r);
+                o.set(Mth.sin(a) * r, 0.12F + h * 0.9F * u + (v - 0.5F) * 0.36F * (float) Math.sin(Math.PI * (0.05 + 0.95 * u)), Mth.cos(a) * r);
                 o.heat = 0.45F + 0.5F * u;
                 o.erode = Mth.clamp(Math.max((u - head) * 6 + 0.12F, (tail - u) * 5 + 0.08F), 0, 1);
             });

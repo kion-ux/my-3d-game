@@ -5,6 +5,7 @@ import dev.kiso.ninkai.client.fx.EntityFx;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
+import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
@@ -206,6 +207,7 @@ final class BombFx {
         FxStyle outer = petal(0.95F), inner = petal(1.35F), soot = FxStyle.tile("smoke", "noise").uvA(1, 0.7F).calm(0.55F).ramp(ASH).matte().edge(0.10F, 0);
         FxStyle heart = FxStyle.disc().ramp(KAYAKU).heat(1.5F).glow(0.5F).bloom(1.0F).soft(0.2F), ray = FxStyle.strip().ramp(KAYAKU).heat(1.1F).glow(0.5F).bloom(0.7F).soft(0), rayInk = FxStyle.strip().ramp(KAYAKU).heat(0.12F).glow(0).bloom(0).soft(0);
         float turn = c.rand(0, 360), lean = c.rand(-14, 14);
+        FxPath line = new FxPath();
         int rays = 15, seed = c.random.nextInt(9999);
         Vec3[] dir = new Vec3[rays];
         for (int i = 0; i < rays; i++) {
@@ -220,37 +222,45 @@ final class BombFx {
             if (burn < 1) {
                 d.at(at).rotY(turn).rotX(lean);
                 for (int k = 0; k < 3; k++) {
-                    float len = (1.75F - 0.30F * k) * s * open, wide = (0.42F - 0.05F * k) * s;
-                    d.push().rotY(k * 13).petals((k == 2 ? inner : outer).heat((k == 2 ? 1.35F : 1.0F) * cool).erode(Math.max(0.03F, burn)), 13 - 2 * k, 0.12F * s, len, wide, 8 + k * 27, -26 - 12 * k, 0.45F, 0.9F, 0.35F).pop();
+                    float len = (2.55F - 0.35F * k) * s * open, wide = (0.74F - 0.08F * k) * s;
+                    d.push().rotY(k * 13).petals((k == 2 ? inner : outer).heat((k == 2 ? 1.35F : 1.0F) * cool).erode(Math.max(0.03F, burn)), 13 - 2 * k, 0.12F * s, len, wide, 14 + k * 28, -22 - 12 * k, 0.45F, 0.9F, 0.35F).pop();
                     if (!low) d.push().rotX(180).rotY(k * 13).petals(outer.heat(cool).erode(Math.max(0.03F, burn)), 11, 0.12F * s, len, wide, 8 + k * 27, -26, 0.45F, 0.9F, 0.35F).pop();
                 }
             }
             if (age > 2.5F && age < 20) {
                 float gone = CoreCurve.smooth((age - 8) / 12F);
-                d.at(at).rotY(turn + 9).rotX(lean).petals(soot.erode(Math.max(0.15F, gone)), 12, 0.2F * s, (1.35F + 0.4F * t) * s, 0.44F * s, 20 + 22 * t, 20, 0.4F, 0.5F, 0.3F);
+                d.at(at).rotY(turn + 9).rotX(lean).petals(soot.erode(Math.max(0.15F, gone)), 11, 0.2F * s, (1.25F + 0.4F * t) * s, 0.60F * s, 34 + 22 * t, -30, 0.4F, 0.5F, 0.3F);
             }
             // 折れた火の筋が四方へ突き抜ける
             if (age < 9) for (int i = 0; i < rays; i++) {
                 float k = CoreCurve.out(age / 6F), len = (2.3F + 1.3F * Mth.frac(i * 0.618F)) * s, tail = CoreCurve.smooth(age / 9F);
                 Vec3 a = at.add(dir[i].scale(len * tail)), b = at.add(dir[i].scale(len * k));
-                float w = 0.050F * s * (1 - tail);
-                d.beam(rayInk, a, b, w * 2.1F);
-                d.beam(ray, a, b, w);
+                float w = 0.060F * s * (1 - tail);
+                line.clear();
+                for (int j = 0; j <= 4; j++) line.add(a.lerp(b, j / 4.0), w * 1.7F * (1 - j / 4F));
+                d.ribbon(rayInk, line);
+                line.clear();
+                for (int j = 0; j <= 4; j++) line.add(a.lerp(b, j / 4.0), w * (1 - j / 4F));
+                d.ribbon(ray, line);
             }
             if (age < 8) d.warpRing(at, 4.2F * s, 0.15F + 0.10F * age, 0.12F, 0.7F * (1 - age / 8F));
             d.light(at, 13 * s, 0xFF9A3C, 5F * (1 - CoreCurve.smooth(t * 1.3F)));
         });
-        c.draw(18, (d, t, age) -> d.billboard(spike.frameAt(0.10F + 0.9F * t), at, 1.55F * s * (0.9F + 0.2F * t), turn + 30));
+        FxStyle ball = FxStyle.sprite("blast_round").ramp(KAYAKU).glow(0.12F).bloom(0.5F).soft(0.5F);
+        Vec3 heartAt = at.add(0, low ? 0.55 * s : 0, 0);
+        // 火の玉の胴。黒く煮えながら昇る
+        c.draw(24, (d, t, age) -> d.billboard(ball.frameAt(0.08F + 0.9F * t), heartAt.add(0, 0.9 * s * t, 0), 2.0F * s * (0.85F + 0.25F * CoreCurve.out(t)), turn * 0.1F));
+        c.draw(16, (d, t, age) -> d.billboard(spike.frameAt(0.06F + 0.9F * t), heartAt, 2.7F * s * (0.9F + 0.2F * t), turn + 30));
         // 黒煙は冷えながら昇って崩れる
         c.emit("smoke_ash").ramp(ASH).matte().soft(0.8F).at(at).sphere(0.5F * s).outward().speed(0.05F * s, 0.13F * s).lift(0.05F).drag(0.90F).gravity(-0.0015F).life(30, 52).size(0.55F * s, 1.0F * s).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.5F)).rotation(-40, 40).after(3).burst(9);
         c.emit(FxStyle.spark()).ramp(KAYAKU).glow(1).bloom(0.9F).at(at).outward().speed(0.25F * s, 0.75F * s).drag(0.92F).gravity(0.022F).bounce(0.4F).life(12, 28).size(0.022F, 0.048F).sizeCurve(Curve.SHRINK).streak(1.3F).core().burst(26);
         // 燃え残りの札
-        ItemBrush.scraps(c, 0.045F, 0.10F).at(at).sphere(0.3F).outward().speed(0.16F * s, 0.42F * s).lift(0.10F).life(44, 90).burst(24);
+        ItemBrush.scraps(c, 0.055F, 0.12F).at(heartAt).sphere(0.3F).outward().speed(0.08F * s, 0.24F * s).lift(0.09F).life(44, 90).burst(26);
         c.emit("fire_ember").ramp(KAYAKU).glow(0.7F).bloom(0.6F).at(at).sphere(0.8F * s).upward(40).speed(0.03F, 0.10F).gravity(-0.001F).turbulence(0.014F, 0.8F).life(24, 50).size(0.02F, 0.045F).after(2).burst(14);
         if (low) {
             FxGround ground = c.ground(5);
             FxRamp dust = c.dustRamp(foot);
-            FxStyle ring = FxStyle.tile("smoke", "noise").uvA(8, 1).scrollA(0, 0.05F).ramp(dust).matte().calm(0.45F).edge(0, 0.35F).soft(0.5F);
+            FxStyle ring = FxStyle.tile("smoke", "noise").uvA(8, 1).scrollA(0, 0.05F).ramp(dust).heat(0.8F).matte().calm(0.45F).edge(0, 0.35F).soft(0.5F);
             c.draw(16, (d, t, age) -> {
                 float r = 0.5F + 3.6F * s * CoreCurve.out(t);
                 d.groundRing(ring.erode(0.1F + 0.9F * t * t), foot, Math.max(0.1F, r - 0.9F * s), r, 0.55F * s * (1 - t * 0.6F), ground);

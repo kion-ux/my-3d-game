@@ -287,5 +287,73 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "raiton.raisou.charge": {
+    "subtitle": "subtitles.ninkai.raiton.raisou.charge",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raisou/charge",
+        "volume": 0.85
+      }
+    ]
+  },
+  "raiton.raisou.full": {
+    "subtitle": "subtitles.ninkai.raiton.raisou.full",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raisou/full"
+      }
+    ]
+  },
+  "raiton.raisou.dash": {
+    "subtitle": "subtitles.ninkai.raiton.raisou.dash",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raisou/dash_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/raisou/dash_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.raisou.rake": {
+    "subtitle": "subtitles.ninkai.raiton.raisou.rake",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raisou/rake_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/raisou/rake_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/raisou/rake_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.raisou.pierce": {
+    "subtitle": "subtitles.ninkai.raiton.raisou.pierce",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raisou/pierce_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:raiton/raisou/pierce_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.raisou.halt": {
+    "subtitle": "subtitles.ninkai.raiton.raisou.halt",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raisou/halt"
+      }
+    ]
   }
 }

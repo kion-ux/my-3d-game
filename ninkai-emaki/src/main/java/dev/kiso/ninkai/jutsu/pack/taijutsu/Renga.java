@@ -65,7 +65,8 @@ public final class Renga extends Jutsu {
         if (r.focus != null && r.focus.isAlive()) {
             // 相手が流れていく分も見込む
             double drift = Karada.still(r.focus) ? 0 : Math.max(0, r.focus.getDeltaMovement().dot(r.dir)) * 2.5;
-            d = Karada.gap(ctx.caster, r.focus) - 0.75 + drift;
+            // 掌底は腕を伸ばしきる間合い。近すぎると顎が見えない
+            d = Karada.gap(ctx.caster, r.focus) - (r.blow == 4 ? 1.3 : 0.75) + drift;
         }
         Karada.slide(ctx, r.dir, d, max);
     }

@@ -114,11 +114,11 @@ final class ClashFx {
         FxRamp ramp = mat == Clash.Matter.CHI ? CHI : mat == Clash.Matter.WOOD ? WOOD : IRON;
 
         // 芯: 白い星。1コマ目がいちばん大きい
-        FxStyle star = FxStyle.sprite("blast_flash").ramp(ramp).heat(1.3F).glow(0.9F).bloom(1.1F).soft(0).bias(0.7F).front();
+        FxStyle star = FxStyle.sprite("blast_flash").ramp(ramp).heat(strong ? 1.1F : 1.3F).glow(0.9F).bloom(strong ? 0.75F : 1.05F).soft(0).bias(0.7F).front();
         float rot = c.rand(0, 360);
-        c.draw(strong ? 6 : 4, (d, t, age) -> d.billboard(star.frameAt(0.1F + t * 0.9F), at, (strong ? 0.74F : 0.66F) * s * (1 - 0.35F * t), rot));
+        c.draw(strong ? 6 : 4, (d, t, age) -> d.billboard(star.frameAt(0.1F + t * 0.9F), at, (strong ? 0.60F : 0.64F) * s * (1 - 0.35F * t), rot));
         FxStyle dot = FxStyle.glow().ramp(ramp).heat(1.7F).glow(1).bloom(1.3F).soft(0).bias(0.8F).front();
-        c.draw(3, (d, t, age) -> d.billboard(dot.alpha(1 - t * 0.6F), at, (strong ? 0.44F : 0.36F) * s * (1 - 0.5F * t), 0));
+        c.draw(3, (d, t, age) -> d.billboard(dot.alpha(1 - t * 0.6F), at, (strong ? 0.30F : 0.34F) * s * (1 - 0.5F * t), 0));
 
         // 横一筋の光。画面に対して真横へ、強い弾きは3ブロック
         float reach = (strong ? 1.75F : 0.80F + 0.12F * tier) * c.scale * (own || near ? 0.7F : 1F), lean = c.rand(-5, 5) * (strong ? 0.4F : 1F);

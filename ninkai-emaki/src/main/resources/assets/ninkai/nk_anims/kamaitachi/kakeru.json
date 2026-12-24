@@ -1,0 +1,18 @@
+{
+ "length": 8,
+ "loop": "loop",
+ "mask": "full",
+ "fade": [1,2],
+ "bones": {
+  "body": {"rot":[[0,6.0,0.0,0.0,"inout_sine"],[4,-3.0,0.0,0.0,"inout_sine"],[8,6.0,0.0,0.0,"inout_sine"]],"pos":[[0,0.0,1.0,0.0,"inout_sine"],[4,0.0,-0.5,0.0,"inout_sine"],[8,0.0,1.0,0.0,"inout_sine"]]},
+  "chest": {"rot":[[0,-20.0,0.0,0.0,"inout_sine"],[4,7.0,0.0,0.0,"inout_sine"],[8,-20.0,0.0,0.0,"inout_sine"]]},
+  "head": {"rot":[[0,12.0,0.0,0.0,"inout_sine"],[4,-6.0,0.0,0.0,"inout_sine"],[8,12.0,0.0,0.0,"inout_sine"]]},
+  "hip": {"rot":[[0,26.0,0.0,0.0,"inout_sine"],[4,-9.0,0.0,0.0,"inout_sine"],[8,26.0,0.0,0.0,"inout_sine"]]},
+  "arm_r": {"rot":[[0,30.0,-24.0,0.0,"inout_sine"],[4,6.0,-8.0,0.0,"inout_sine"],[8,30.0,-24.0,0.0,"inout_sine"]]},
+  "arm_l": {"rot":[[0,30.0,24.0,0.0,"inout_sine"],[4,6.0,8.0,0.0,"inout_sine"],[8,30.0,24.0,0.0,"inout_sine"]]},
+  "kama_r": {"rot":[[0,12.0,-10.0,18.0,"inout_sine"],[4,0.0,4.0,26.0,"inout_sine"],[8,12.0,-10.0,18.0,"inout_sine"]]},
+  "kama_l": {"rot":[[0,12.0,10.0,-18.0,"inout_sine"],[4,0.0,-4.0,-26.0,"inout_sine"],[8,12.0,10.0,-18.0,"inout_sine"]]},
+  "leg_r": {"rot":[[0,-52.0,0.0,0.0,"inout_sine"],[4,24.0,0.0,0.0,"inout_sine"],[8,-52.0,0.0,0.0,"inout_sine"]]},
+  "leg_l": {"rot":[[0,-52.0,0.0,0.0,"inout_sine"],[4,24.0,0.0,0.0,"inout_sine"],[8,-52.0,0.0,0.0,"inout_sine"]]}
+ }
+}

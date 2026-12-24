@@ -60,5 +60,99 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "futon.kuudan.fire": {
+    "subtitle": "subtitles.ninkai.futon.kuudan.fire",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kuudan/fire_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/kuudan/fire_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/kuudan/fire_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "futon.kuudan.hit": {
+    "subtitle": "subtitles.ninkai.futon.kuudan.hit",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kuudan/hit_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/kuudan/hit_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/kuudan/hit_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.kamaitachi.slash": {
+    "subtitle": "subtitles.ninkai.futon.kamaitachi.slash",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kamaitachi/slash_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/kamaitachi/slash_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/kamaitachi/slash_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.kamaitachi.cut": {
+    "subtitle": "subtitles.ninkai.futon.kamaitachi.cut",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kamaitachi/cut_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/kamaitachi/cut_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/kamaitachi/cut_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "futon.kamaitachi.scar": {
+    "subtitle": "subtitles.ninkai.futon.kamaitachi.scar",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kamaitachi/scar_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/kamaitachi/scar_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:futon/kamaitachi/scar_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "futon.kamaitachi.wound": {
+    "subtitle": "subtitles.ninkai.futon.kamaitachi.wound",
+    "sounds": [
+      {
+        "name": "ninkai:futon/kamaitachi/wound",
+        "attenuation_distance": 36
+      }
+    ]
   }
 }

@@ -22,8 +22,10 @@ import net.minecraft.world.phys.Vec3;
  * 見せ場: 敵から敵へ渡された鎖の弧と、張り詰めて全員が中心へ引かれる一瞬。一人称では右手の指先から鎖が伸びていく。
  */
 final class RensaraiFx {
-    /** 青磁の鎖: 黒緑 → 青緑 → 浅葱 → 白 */
-    private static final FxRamp ASAGI = FxRamp.stops(0F, 0x01211F, 0.20F, 0x045E5A, 0.42F, 0x08C0A6, 0.62F, 0x62F4DA, 0.82F, 0xE0FFF6, 1F, 0xFFFFFF);
+    /** 青白い放電: 濃紺 → 鋼青 → 白藍 → 白 */
+    private static final FxRamp SHIRAAI = FxRamp.stops(0F, 0x0A1230, 0.20F, 0x2A4A9E, 0.42F, 0x86B4F2, 0.62F, 0xCFE6FF, 0.82F, 0xF4FAFF, 1F, 0xFFFFFF);
+    /** 鎖の鉄: 墨 → 黒鉄 → 鋼 → 雷に照らされた縁 */
+    private static final FxRamp KUROGANE = FxRamp.stops(0F, 0x05060A, 0.30F, 0x141821, 0.55F, 0x2C3444, 0.78F, 0x5F718E, 0.92F, 0xBCD4F4, 1F, 0xFFFFFF);
 
     private RensaraiFx() {}
 
@@ -60,8 +62,8 @@ final class RensaraiFx {
         boolean wet = c.param(3, 0) > 0.5F, fp = src < 0 && me != null && FxAnchor.firstPerson(me);
         FxAnchor hand = src < 0 ? c.bone("hand_r") : null;
         FxPose p = new FxPose();
-        FxStyle bolt = RaiBolt.paint(ASAGI).heat(1.45F).warp(0.5F), core = RaiBolt.light(ASAGI);
-        FxStyle link = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.9F).ramp(ASAGI).heat(0.95F).glow(0.10F).bloom(0.6F).soft(0);
+        FxStyle bolt = RaiBolt.paint(SHIRAAI).heat(1.45F).warp(0.5F), core = RaiBolt.light(SHIRAAI);
+        FxStyle link = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.55F).ramp(KUROGANE).heat(0.95F).glow(0).bloom(0.3F).soft(0);
         if (fp) {
             bolt.front();
             core.front();
@@ -129,13 +131,13 @@ final class RensaraiFx {
                     RaiBolt.line(d, bolt, twine, 0.035F * w, 0.035F * w, 0, show);
                 }
             }
-            if (age < 8) d.light(arch(a, b, sag, 0.5 * head), 7, 0x3EE6C8, 1.0F * (1 - t));
+            if (age < 8) d.light(arch(a, b, sag, 0.5 * head), 7, 0xA9C8FF, 1.0F * (1 - t));
         });
         c.after(2, () -> burst(c, to, w, wet, seed));
         // 輪が弾け飛ぶ
         if (from != null) c.after(life - 5, () -> {
             Vec3 a = heart(from, 1), b = heart(to, 1);
-            FxStyle ring = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.9F).ramp(ASAGI).heat(1F).glow(0.1F).bloom(0.5F).soft(0.1F);
+            FxStyle ring = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.55F).ramp(KUROGANE).heat(0.95F).glow(0).bloom(0.2F).soft(0.1F);
             Vec3[] vel = new Vec3[9];
             for (int i = 0; i < 9; i++) vel[i] = new Vec3(RaiBolt.swing(seed + i * 3), 0.7 + RaiBolt.hash(seed + i * 5), RaiBolt.swing(seed + i * 7)).scale(0.13);
             c.draw(16, (d, t, age) -> {
@@ -151,7 +153,7 @@ final class RensaraiFx {
     /** 当たった相手の体から八方へ開く放射の閃き */
     private static void burst(FxContext c, Entity t, float w, boolean wet, int seed) {
         Vec3 off = new Vec3(0, t.getBbHeight() * 0.58, 0);
-        FxStyle wedge = RaiBolt.paint(ASAGI).heat(1.6F), ring = FxStyle.ring(0.82F, 0.12F).ramp(ASAGI).heat(1.1F).bloom(0.8F).soft(0), star = FxStyle.flare().ramp(ASAGI).heat(1.3F).bloom(1).soft(0).bias(0.4F);
+        FxStyle wedge = RaiBolt.paint(SHIRAAI).heat(1.6F), ring = FxStyle.ring(0.82F, 0.12F).ramp(SHIRAAI).heat(1.1F).bloom(0.8F).soft(0), star = FxStyle.flare().ramp(SHIRAAI).heat(1.3F).bloom(1).soft(0).bias(0.4F);
         float size = w * (wet ? 1.35F : 1);
         c.draw(9, (d, u, age) -> {
             Vec3 o = t.getPosition(d.partial()).add(off);
@@ -166,10 +168,10 @@ final class RensaraiFx {
             if (age < 4) d.billboard(star, o, size * 1.1F * (1 - age / 4), 22);
             float r = size * (0.5F + 1.1F * CoreCurve.out(u));
             d.billboard(ring.a(0.82F, 0.13F * (1 - u)).alpha(1 - u), o, r, 0);
-            d.light(o, 6, 0x3EE6C8, 1.3F * (1 - u));
+            d.light(o, 6, 0xA9C8FF, 1.3F * (1 - u));
         });
-        c.ghost(t, FxContext.ghostStyle(ASAGI, 0.42F).heat(1.4F).fresnel(0.8F, 0.35F), 6);
-        c.emit(FxStyle.spark()).ramp(ASAGI).glow(1).bloom(1).at(t.position().add(off)).sphere(0.3F).outward().speed(0.14F, 0.42F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 19).size(0.022F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14);
+        c.ghost(t, FxContext.ghostStyle(SHIRAAI, 0.42F).heat(1.4F).fresnel(0.8F, 0.35F), 6);
+        c.emit(FxStyle.spark()).ramp(SHIRAAI).glow(1).bloom(1).at(t.position().add(off)).sphere(0.3F).outward().speed(0.14F, 0.42F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 19).size(0.022F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14);
         c.emit("dust_kick").ramp(c.dustRamp(t.position())).matte().at(t.position().add(0, 0.08, 0)).ring(0.4F, 0.3F).outward().speed(0.06F, 0.13F).lift(0.02F).drag(0.85F).life(10, 16).size(0.2F, 0.36F).burst(5);
         if (wet) c.emit("water_droplet").ramp(FxRamp.WATER).glow(0.1F).at(t.position().add(off)).sphere(0.4F).outward().speed(0.12F, 0.30F).lift(0.08F).gravity(0.03F).drag(0.96F).life(12, 22).size(0.05F, 0.10F).burst(14);
     }
@@ -178,7 +180,7 @@ final class RensaraiFx {
     private static void haul(FxContext c) {
         Vec3 o = c.pos;
         int seed = c.raw.seed();
-        FxStyle ray = RaiBolt.paint(ASAGI).heat(1.5F), ring = FxStyle.ring(0.8F, 0.12F).ramp(ASAGI).heat(1.1F).bloom(0.7F).soft(0.2F);
+        FxStyle ray = RaiBolt.paint(SHIRAAI).heat(1.5F), ring = FxStyle.ring(0.8F, 0.12F).ramp(SHIRAAI).heat(1.1F).bloom(0.7F).soft(0.2F);
         // 内へ縮む輪と、中心へ吸い込まれる稲妻
         c.draw(6, (d, t, age) -> d.at(o.x, o.y - 0.9, o.z).standOn(RaiBolt.UP).rotX(90).quad(ring.a(0.8F, 0.05F + 0.10F * t), 4.2F * (1 - CoreCurve.out(t)) + 0.5F, 4.2F * (1 - CoreCurve.out(t)) + 0.5F));
         c.draw(4, 9, (d, t, age) -> {
@@ -186,7 +188,7 @@ final class RensaraiFx {
                 Vec3 q = new Vec3(RaiBolt.swing(seed + i * 3), 0.25 + RaiBolt.hash(seed + i * 5), RaiBolt.swing(seed + i * 7)).normalize().scale(1.8 * CoreCurve.out(age / 2.5F));
                 RaiBolt.line(d, ray, RaiBolt.kink(o, o.add(q), 6, 0.2, seed + i * 9 + (int) (age / 2)), 0.12F * (1 - t), 0.01F, 0.9F * CoreCurve.smooth((t - 0.35F) / 0.65F), 1);
             }
-            d.light(o, 9, 0x3EE6C8, 1.8F * (1 - t));
+            d.light(o, 9, 0xA9C8FF, 1.8F * (1 - t));
         });
         c.after(4, () -> {
             c.draw(6, (d, t, age) -> d.warpRing(o, 2.6F, 0.2F + 0.7F * t, 0.2F, 0.55F * (1 - t)));
@@ -202,7 +204,7 @@ final class RensaraiFx {
         FxAnchor hand = c.bone("hand_r");
         FxPose p = new FxPose();
         int seed = c.raw.seed();
-        FxStyle bolt = RaiBolt.paint(ASAGI).front(), link = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.9F).ramp(ASAGI).heat(0.95F).glow(0.1F).bloom(0.6F).soft(0).front();
+        FxStyle bolt = RaiBolt.paint(SHIRAAI).front(), link = FxStyle.tile("flow", "noise").uvA(1, 1).calm(0.55F).ramp(KUROGANE).heat(0.95F).glow(0).bloom(0.3F).soft(0).front();
         c.draw(13, (d, t, age) -> {
             if (!hand.resolve(d.partial(), p)) return;
             Vec3 a = RaiBolt.world(p), b = c.pos;
@@ -217,8 +219,8 @@ final class RensaraiFx {
             }
             d.chain(link.erode(er), path, fp ? 0.22F : 0.36F);
             RaiBolt.line(d, bolt.erode(er), arc, fp ? 0.03F : 0.10F, 0.10F, 0, 1);
-            d.light(b, 6, 0x3EE6C8, 1.6F * (1 - t));
+            d.light(b, 6, 0xA9C8FF, 1.6F * (1 - t));
         });
-        c.after(3, () -> c.emit(FxStyle.spark()).ramp(ASAGI).glow(1).bloom(1).at(c.pos).sphere(0.1F).outward().speed(0.1F, 0.35F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 18).size(0.02F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14));
+        c.after(3, () -> c.emit(FxStyle.spark()).ramp(SHIRAAI).glow(1).bloom(1).at(c.pos).sphere(0.1F).outward().speed(0.1F, 0.35F).gravity(0.025F).drag(0.93F).bounce(0.4F).life(9, 18).size(0.02F, 0.045F).sizeCurve(Curve.SHRINK).streak(1.3F).burst(14));
     }
 }

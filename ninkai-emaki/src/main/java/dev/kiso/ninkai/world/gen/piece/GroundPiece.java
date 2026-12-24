@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -165,7 +164,7 @@ public final class GroundPiece extends StructurePiece {
             min = Math.min(min, now[k + d]);
         }
         // 掘る / 木や岩を除く
-        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        int top = Worldgen.top(level, x, z);
         boolean clear = (flag & SiteGrid.CLEAR) != 0 && Cells.weight(c) == 15 || y != a;
         for (int yy = y + 1; yy <= Math.max(top, a); yy++) {
             BlockState s = level.getBlockState(m.set(x, yy, z));

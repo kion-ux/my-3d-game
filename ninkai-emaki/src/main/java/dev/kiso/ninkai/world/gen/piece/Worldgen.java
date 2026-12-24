@@ -2,6 +2,7 @@ package dev.kiso.ninkai.world.gen.piece;
 
 import dev.kiso.ninkai.world.data.States;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelAccessor;
@@ -54,7 +55,7 @@ public final class Worldgen {
 
     /** 木や草を除いた、自然の一番上の固い地面 */
     static int ground(LevelAccessor level, int x, int z, BlockPos.MutableBlockPos m) {
-        int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+        int y = level.getHeight(level instanceof WorldGenRegion ? Heightmap.Types.OCEAN_FLOOR_WG : Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
         int min = level.getMinBuildHeight();
         while (y > min) {
             BlockState s = level.getBlockState(m.set(x, y, z));
@@ -64,6 +65,11 @@ public final class Worldgen {
             y--;
         }
         return y;
+    }
+
+    /** 木の葉まで含めた一番上。生成用の高さの表は、出来上がったチャンク(/place)には無い */
+    static int top(LevelAccessor level, int x, int z) {
+        return level.getHeight(level instanceof WorldGenRegion ? Heightmap.Types.WORLD_SURFACE_WG : Heightmap.Types.WORLD_SURFACE, x, z);
     }
 
     static boolean soil(BlockState s) { return s.is(BlockTags.DIRT) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM); }

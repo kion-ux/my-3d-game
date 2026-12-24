@@ -7,7 +7,7 @@
 
 **ダウンロード**: [ninkai-emaki-1.21.1-0.1.1-beta.jar](https://github.com/kion-ux/my-3d-game/raw/claude/zealous-thompson-mhzkv5/ninkai-emaki/release/ninkai-emaki-1.21.1-0.1.1-beta.jar)
 
-## 0.1.1で変わったこと
+## この版で変わったこと
 
 
 ### 直したところ

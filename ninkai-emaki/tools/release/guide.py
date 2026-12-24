@@ -188,7 +188,7 @@ def news(extra, info):
     if n.get('ver') != info['ver']:
         return []
     parts = [('### 直したところ', n.get('fixed')), ('### 足したもの', n.get('added')), ('### 変わったところ', n.get('changed'))]
-    return [('## ' + info['ver'].split('-')[0] + 'で変わったこと', [])] + [p for p in parts if p[1]]
+    return [('## この版で変わったこと', [])] + [p for p in parts if p[1]]
 
 
 # ------------------------------------------------------------ README.md

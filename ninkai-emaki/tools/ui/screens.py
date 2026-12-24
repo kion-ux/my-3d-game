@@ -11,6 +11,8 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import screens_scenes as sc
 import screens_art as art
+import screens_guide as gd
+import screens_paper as sp
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
 A = os.path.join(ROOT, 'src/main/resources/assets/ninkai')
@@ -34,7 +36,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('names', nargs='*')
     args = ap.parse_args()
-    jobs = {'scene/' + k: (lambda k=k: sc.paint(k)) for k in sc.SCENES} | art.JOBS
+    jobs = {'scene/' + k: (lambda k=k: sc.paint(k)) for k in sc.SCENES} | art.JOBS | {"guide/" + k: (lambda k=k: gd.paint(k)) for k in gd.GUIDE} | {"paper/" + k: (lambda k=k: sp.paint(k)) for k in sp.PAPER}
     for k, fn in jobs.items():
         if args.names and not any(n in k for n in args.names):
             continue

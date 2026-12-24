@@ -109,7 +109,7 @@ final class ToolRenderers {
         @Override
         public Vec3 getRenderOffset(ThrownTool e, float partial) {
             Entity h = e.host();
-            return h == null ? Vec3.ZERO : e.hostedPos(h.getPosition(partial), bodyYaw(h, partial)).subtract(e.getPosition(partial));
+            return h == null ? Vec3.ZERO : e.hostedPos(h.getPosition(partial), ToolRenderers.bodyYaw(h, partial)).subtract(e.getPosition(partial));
         }
 
         @Override
@@ -117,7 +117,7 @@ final class ToolRenderers {
             float yaw = e.getViewYRot(partial), pitch = e.getViewXRot(partial), age = e.tickCount + partial, quiver = 0;
             Entity h = e.host();
             if (h != null) {
-                Vec3 d = e.hostedDir(bodyYaw(h, partial));
+                Vec3 d = e.hostedDir(ToolRenderers.bodyYaw(h, partial));
                 yaw = Throwing.yaw(d);
                 pitch = Throwing.pitch(d);
             }
@@ -187,7 +187,7 @@ final class ToolRenderers {
         @Override
         public Vec3 getRenderOffset(PaperBomb e, float partial) {
             Entity h = e.host();
-            return h == null ? Vec3.ZERO : e.hostedPos(h.getPosition(partial), bodyYaw(h, partial)).subtract(e.getPosition(partial));
+            return h == null ? Vec3.ZERO : e.hostedPos(h.getPosition(partial), ToolRenderers.bodyYaw(h, partial)).subtract(e.getPosition(partial));
         }
 
         @Override
@@ -233,7 +233,7 @@ final class ToolRenderers {
                 float a = i * 2.4F + (h & 255) / 255F, r = (0.18F + 0.92F * Mth.sqrt((i + 0.5F) / Caltrops.SPIKES)) * open;
                 double x = Mth.cos(a) * r, z = Mth.sin(a) * r, y = 0;
                 if (e.onGround()) {
-                    double g = Targets.groundY(e.level(), at.x + x, at.y, at.z + z, 0.9, 1.6);
+                    double g = Targets.groundY(e.level(), at.x + x, at.y, at.z + z, 1, 2);
                     if (!Double.isNaN(g)) y = g - at.y;
                 } else y = ((h >> 8 & 255) / 255F - 0.5F) * 0.5F;
                 one.translation((float) x, (float) y, (float) z).rotateY((h >> 16 & 1023) * 0.006F);

@@ -28,7 +28,7 @@ public final class InputHooks {
         USE_ITEM.add(condition);
     }
 
-    static void openBook() {
+    public static void openBook() {
         book.run();
     }
 

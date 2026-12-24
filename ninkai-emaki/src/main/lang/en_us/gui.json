@@ -151,5 +151,15 @@
  "gui.ninkai.beta.note.1": "・Please *back up* any world you care about.",
  "gui.ninkai.beta.note.2": "・The strength of techniques and how you learn them may still change.",
  "gui.ninkai.beta.note.3": "・If something looks wrong, tell the author what you were doing when it happened.",
- "gui.ninkai.beta.note.4": "・Camera shake and the HUD can be adjusted in the mod settings."
+ "gui.ninkai.beta.note.4": "・Camera shake and the HUD can be adjusted in the mod settings.",
+ "gui.ninkai.kannou": "Affinity Paper",
+ "gui.ninkai.kannou.title": "The paper answers with two colours",
+ "gui.ninkai.kannou.decided": "Your nature is set",
+ "gui.ninkai.kannou.hint": "Choose the sheet that is yours.  Esc closes; use the paper again to return.",
+ "gui.ninkai.kannou.again": "Press again to seal your choice. It cannot be undone.",
+ "gui.ninkai.kannou.katon": "Fire spreads. Burn them down and press on.",
+ "gui.ninkai.kannou.suiton": "Water turns the tide: soak, swallow, combine.",
+ "gui.ninkai.kannou.futon": "Wind is light: slice, blow away, and soar.",
+ "gui.ninkai.kannou.doton": "Earth stands firm: raise walls, break the ground.",
+ "gui.ninkai.kannou.raiton": "Lightning is swift: pierce and paralyse in a flash."
 }

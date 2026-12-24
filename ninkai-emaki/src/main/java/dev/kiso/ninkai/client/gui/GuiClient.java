@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.gui;
 
 import dev.kiso.ninkai.client.gui.kit.Kit;
 import dev.kiso.ninkai.client.input.InputHooks;
+import dev.kiso.ninkai.jutsu.School;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -21,5 +22,10 @@ public final class GuiClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RenderGuiEvent.Pre.class, e -> {
             if (Minecraft.getInstance().screen instanceof NkScreen) e.setCanceled(true);
         });
+    }
+
+    /** 感応紙に二つの系統が浮かんだ（サーバーからの知らせ） */
+    public static void affinity(School a, School b) {
+        Minecraft.getInstance().setScreen(new AffinityScreen(a, b));
     }
 }

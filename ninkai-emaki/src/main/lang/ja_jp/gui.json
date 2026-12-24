@@ -151,5 +151,15 @@
  "gui.ninkai.beta.note.1": "・大切なワールドで遊ぶ前に、必ず*控え*を取ってください。",
  "gui.ninkai.beta.note.2": "・術の強さや習得の手順は、これから変わることがあります。",
  "gui.ninkai.beta.note.3": "・おかしな所を見つけたら、何をした時に起きたかを添えて、作者に知らせてください。",
- "gui.ninkai.beta.note.4": "・画面の揺れやHUDの見え方は、Modの設定で変えられます。"
+ "gui.ninkai.beta.note.4": "・画面の揺れやHUDの見え方は、Modの設定で変えられます。",
+ "gui.ninkai.kannou": "感応紙",
+ "gui.ninkai.kannou.title": "紙が、二つの色に応えた",
+ "gui.ninkai.kannou.decided": "己の質、ここに定まる",
+ "gui.ninkai.kannou.hint": "己の質とする紙を選ぶ　（Escで閉じても、紙を使えばまた選べる）",
+ "gui.ninkai.kannou.again": "もう一度押すと、印を捺して決まる。決めた質は変えられない",
+ "gui.ninkai.kannou.katon": "燃え広がる攻めの質。焼き払い、押し切る。",
+ "gui.ninkai.kannou.suiton": "流れを変える質。濡らし、呑み、連携を生む。",
+ "gui.ninkai.kannou.futon": "軽やかな質。切り裂き、吹き飛ばし、舞い上がる。",
+ "gui.ninkai.kannou.doton": "揺るがぬ質。壁を築き、大地ごと打ち砕く。",
+ "gui.ninkai.kannou.raiton": "疾い質。一瞬で貫き、痺れさせる。"
 }

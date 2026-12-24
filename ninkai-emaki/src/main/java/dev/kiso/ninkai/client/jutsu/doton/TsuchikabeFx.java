@@ -47,7 +47,7 @@ final class TsuchikabeFx {
         FxRamp dust = c.dustRamp(c.pos), chip = FxRamp.from(stone.getMapColor(c.level, BlockPos.containing(c.pos)).col);
         FxGround g = c.ground(7);
         int seed = c.raw.seed(), start = Tsuchikabe.DELAY + Tsuchikabe.RISE + 6;
-        RockMesh oni = RockMesh.of("onigawara"), roof = RockMesh.of("munagawara");
+        RockMesh oni = RockMesh.of("onigawara"), roof = RockMesh.of("munagawara"), post = RockMesh.of("hashira"), base = RockMesh.of("ishizue");
         // 崩れ始めた時刻。0..6=屋根 7,8=表と裏の顔。支えのブロックが消えた所から落ちる
         float[] fell = new float[2 * N + 3];
         java.util.Arrays.fill(fell, -1);
@@ -67,7 +67,7 @@ final class TsuchikabeFx {
             for (int i = -N; i <= N; i++) {
                 float up = out(age, i), gone = fell[i + N];
                 if (up <= 0.02F) continue;
-                d.at(c.pos.add(side.scale(i + tremble)).add(0, H * up, 0)).face(f);
+                d.at(c.pos.add(side.scale(i + tremble)).add(0, H * up, 0)).face(f).litFrom(c.pos.add(side.scale(i)).add(0, H + 1, 0));
                 if (gone < 0) roof.draw(d, skin);
                 else roof.shatter(d, skin, age - gone, 34, Vec3.ZERO, 0.10F, new Vec3(0, -1, 0), seed + i);
             }
@@ -75,9 +75,22 @@ final class TsuchikabeFx {
             if (up > 0.02F) for (int k = 0; k < 2; k++) {
                 Vec3 n = k == 0 ? f : f.scale(-1);
                 float gone = fell[2 * N + 1 + k];
-                d.at(c.pos.add(n.scale(0.50)).add(side.scale(tremble)).add(0, H * (up - 1) + 0.02, 0)).face(n).scale(FACE);
+                d.at(c.pos.add(n.scale(0.50)).add(side.scale(tremble)).add(0, H * (up - 1) + 0.02, 0)).face(n).litFrom(c.pos.add(n.scale(1.6)).add(0, 1.2, 0)).scale(FACE);
                 if (gone < 0) oni.draw(d, skin);
                 else oni.shatter(d, skin, age - gone, 40, new Vec3(0, 0.02, 0.09), 0.09F, new Vec3(0, -1, 0), seed + k * 50);
+            }
+            // 両端の石柱と、裾の石積み
+            for (int k = -1; k <= 1; k += 2) for (int i = -N; i <= N; i++) {
+                float rise = out(age, i), gone = fell[i + N];
+                if (Math.abs(i) < 2 || rise <= 0.02F) continue;
+                Vec3 n = f.scale(k), at = c.pos.add(side.scale(i + tremble)).add(n.scale(0.5)).add(0, H * (rise - 1), 0), lit = c.pos.add(side.scale(i)).add(n.scale(1.4)).add(0, 1.2, 0);
+                d.at(at).face(n).litFrom(lit);
+                if (gone < 0) base.draw(d, skin);
+                else base.shatter(d, skin, age - gone, 30, new Vec3(0, 0, 0.05), 0.06F, new Vec3(0, -1, 0), seed + i * 9 + k);
+                if (Math.abs(i) < N) continue;
+                d.at(at.add(side.scale(i > 0 ? 0.22 : -0.22))).face(n).litFrom(lit);
+                if (gone < 0) post.draw(d, skin);
+                else post.shatter(d, skin, age - gone, 36, new Vec3(0, 0, 0.07), 0.07F, new Vec3(0, -1, 0), seed + i * 5 + k);
             }
             // 根元でめくれ上がった土の板
             for (int i = 0; i < 18; i++) {
@@ -87,7 +100,7 @@ final class TsuchikabeFx {
                 float lift = CoreCurve.back((age - Tsuchikabe.DELAY - Math.abs(u) * 0.7F) / 4F) * (gone < 0 ? 1 : 1 - CoreCurve.in((age - gone) / 12F));
                 if (lift <= 0.02F) continue;
                 Vec3 at = c.pos.add(side.scale(u)).add(f.scale(k * (0.62 + 0.14 * h)));
-                d.at(at.x, g.height(at.x, at.z) - 0.08, at.z).face(f.scale(k)).rotY((h - 0.5F) * 50).rotX(26 + 26 * h).scale(0.55F + 0.25F * h, (0.40F + 0.42F * h) * lift, 0.7F);
+                d.at(at.x, g.height(at.x, at.z) - 0.08, at.z).litFrom(at.add(f.scale(k * 0.8)).add(0, 0.7, 0)).face(f.scale(k)).rotY((h - 0.5F) * 50).rotX(26 + 26 * h).scale(0.55F + 0.25F * h, (0.40F + 0.42F * h) * lift, 0.7F);
                 RockMesh.of("ita_" + (1 + i % 3)).draw(d, soil);
             }
             eyes(d, c, f, age, up, fell[2 * N + 1]);
@@ -109,14 +122,15 @@ final class TsuchikabeFx {
         if (up < 0.5F || gone >= 0) return;
         // 現れた時に燃え、吼える時に最も強く、あとは熾火になる
         float flare = CoreCurve.clamp((age - 5) / 3) * (1 - 0.74F * CoreCurve.smooth((age - 16) / 26F)), pulse = 0.92F + 0.08F * Mth.sin(age * 0.21F);
-        FxStyle glow = FxStyle.glow().ramp(EYE).heat(0.95F).glow(0.8F).bloom(0.8F).soft(0).bias(0.05F).alpha(flare * pulse), core = FxStyle.disc().ramp(EYE).heat(1.0F).glow(0.5F).bloom(0.6F).soft(0).alpha(Math.min(1, flare * 1.4F));
+        FxStyle glow = FxStyle.glow().ramp(EYE).heat(0.95F).glow(0.8F).bloom(0.8F).soft(0).bias(0.05F).alpha(flare * pulse), core = FxStyle.disc().ramp(EYE).heat(0.82F).glow(0.25F).bloom(0.35F).soft(0).alpha(Math.min(1, flare * 1.5F)), slit = FxStyle.disc().ramp(FxRamp.INK).glow(0).bloom(0).soft(0).alpha(Math.min(1, flare * 3));
         for (int k = 0; k < 2; k++) {
             Vec3 n = k == 0 ? f : f.scale(-1);
             for (int e = -1; e <= 1; e += 2) {
                 d.at(c.pos.add(n.scale(0.50)).add(0, H * (up - 1), 0)).face(n).scale(FACE);
                 Vec3 p = d.toWorld(0.53F * e, 1.56F, 0.835F);
-                d.at(p).face(n).quad(core, 0.075F, 0.085F);
-                d.billboard(glow, p.add(n.scale(0.05)), 0.30F * (0.7F + 0.3F * flare), 0);
+                d.at(p).face(n).quad(core, 0.155F, 0.155F);
+                d.at(p.add(n.scale(0.012))).face(n).quad(slit, 0.050F, 0.155F);
+                d.billboard(glow.alpha(0.42F * flare * pulse), p.add(n.scale(0.05)), 0.42F, 0);
             }
         }
         d.light(c.pos.add(f.scale(1.9)).add(0, 1.7, 0), 4.5F, 0xFFA040, 0.8F * flare);

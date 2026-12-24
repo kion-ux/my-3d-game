@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class GankenFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final int BREAK = Ganken.STRIKE + 11, FALL = 30;
+    private static final int BREAK = Ganken.STRIKE + 14, FALL = 30;
 
     private GankenFx() {}
 
@@ -55,7 +55,7 @@ final class GankenFx {
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         c.draw(BREAK + FALL, (d, t, age) -> {
             float go = thrust(age, reach), roll = -95 * (1 - CoreCurve.out((age - 1.2F) / 3.2F)), jolt = age > 4 && age < 9 ? 0.05F * (1 - (age - 4) / 5F) * Mth.sin(age * 9) : age > BREAK - 4 && age < BREAK ? 0.03F * Mth.sin(age * 11) : 0;
-            d.at(c.pos.add(dir.scale(go))).face(dir).move(jolt, -jolt, 0).rotZ(age < BREAK ? roll : 0).scale(size);
+            d.at(c.pos.add(dir.scale(go))).face(dir).litFrom(hole.add(0, 1.3, 0)).move(jolt, -jolt, 0).rotZ(age < BREAK ? roll : 0).scale(size);
             if (age < BREAK) fist.draw(d, skin);
             else fist.shatter(d, skin, age - BREAK, FALL, new Vec3(0, 0, 0.05), 0.085F, down, seed);
             // 割れてめくれた地面。腕のまわりに花のように立つ
@@ -64,14 +64,14 @@ final class GankenFx {
                 float h = RockMesh.hash(seed + i * 3), a = i * 40 + 22 * h;
                 float ring = 0.92F + 0.22F * h;
                 Vec3 p = hole.add(Mth.sin(a * Mth.DEG_TO_RAD) * ring, 0, Mth.cos(a * Mth.DEG_TO_RAD) * ring);
-                d.at(p.x, g.height(p.x, p.z) - 0.10, p.z).rotY(a).rotX(56 - 26 * lift + 14 * h).scale(0.62F + 0.25F * h, (0.52F + 0.36F * h) * lift, 0.8F);
+                d.at(p.x, g.height(p.x, p.z) - 0.10, p.z).litFrom(p.add(0, 0.9, 0)).rotY(a).rotX(56 - 26 * lift + 14 * h).scale(0.56F + 0.25F * h, (0.36F + 0.40F * h) * lift, 0.8F);
                 RockMesh.of("ita_" + (1 + i % 3)).draw(d, soil);
             }
         });
         // 予兆: ひびが足元から拳の出口へ走る
-        FxStyle crack = FxStyle.sprite("rock_crack_3").ramp(FxRamp.INK).glow(0).bloom(0).lit(1).alpha(0.9F);
+        FxStyle crack = FxStyle.sprite("rock_crack_1").ramp(FxRamp.INK).glow(0).bloom(0).lit(1).alpha(0.9F);
         float yaw = c.rand(0, 360);
-        c.draw(120, (d, t, age) -> d.decal(crack.frameAt(Math.min(0.99F, age / 3F)).erode(CoreCurve.smooth((t - 0.7F) / 0.3F)), hole, 2.5F, yaw, 1.8F));
+        c.draw(120, (d, t, age) -> d.decal(crack.frameAt(Math.min(0.99F, age / 3F)).erode(CoreCurve.smooth((t - 0.7F) / 0.3F)), hole, 2.7F, yaw, 1.8F));
         c.emit("rock_pebble").ramp(chip).matte().at(hole.add(0, 0.06, 0)).ring(0.9F, 0.6F).upward(14).speed(0.12F, 0.26F).gravity(0.045F).bounce(0.5F).life(14, 26).size(0.03F, 0.075F).playSpeed().randomStart().burst(12);
         // 突き破る
         c.after(2, () -> {
@@ -80,7 +80,7 @@ final class GankenFx {
                 float k = 0.6F + 2.7F * CoreCurve.out(t);
                 d.groundRing(wave.erode(0.1F + 0.9F * t).alpha(0.9F), hole, k * 0.64F, k, 0.5F * (1 - t) + 0.06F, g);
             });
-            c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(hole.add(0, 0.2, 0)).ring(0.8F, 0.3F).upward(48).speed(0.08F, 0.22F).drag(0.84F).life(18, 32).size(0.45F, 0.95F).sizeCurve(Curve.of(0, 0.45F, 0.4F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.5F, 0.12F, 1, 1)).rotation(-50, 50).burst(fp ? 5 : 9);
+            c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(hole.add(0, 0.2, 0)).ring(1.15F, 0.2F).outward().speed(0.08F, 0.20F).lift(0.02F).drag(0.84F).life(14, 26).size(0.32F, 0.78F).sizeCurve(Curve.of(0, 0.45F, 0.4F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).rotation(-50, 50).burst(fp ? 3 : 7);
             c.emit("rock_pebble").ramp(chip).matte().at(hole.add(0, 0.2, 0)).ring(0.6F, 0.3F).dir(dir, 34).speed(0.25F, 0.6F).gravity(0.045F).drag(0.98F).bounce(0.4F).life(18, 34).size(0.04F, 0.09F).playSpeed().randomStart().burst(12);
             c.debris(hole.add(0, 0.3, 0), dir, 0.7F, 0.38F, 7, 0.20F);
             // 腕を抜けていく土の輪。勢いの筋
@@ -101,7 +101,7 @@ final class GankenFx {
             c.emit("sand_grain").ramp(dust).matte().at(p.add(0, -0.5, 0)).sphere(0.4F).speed(0, 0.02F).gravity(0.03F).life(12, 20).size(0.03F, 0.06F).burst(3);
         });
         c.after(BREAK, () -> {
-            for (int i = 0; i < 4; i++) {
+            for (int i = fp ? 1 : 0; i < 4; i++) {
                 Vec3 p = c.pos.add(dir.scale(0.7 + (reach - 0.3) * i / 3));
                 c.emit("smoke_poof_b").ramp(dust).matte().soft(0.5F).at(p).sphere(0.45F).speed(0.02F, 0.09F).drag(0.87F).gravity(0.004F).life(16, 32).size(0.4F, 0.95F).erode(Curve.of(0, 0, 0.45F, 0.15F, 1, 1)).rotation(-40, 40).burst(fp ? 2 : 3);
                 c.emit("rock_pebble").ramp(chip).matte().at(p).sphere(0.5F).upward(75).speed(0.06F, 0.22F).gravity(0.045F).bounce(0.4F).life(18, 34).size(0.04F, 0.09F).playSpeed().randomStart().burst(4);
@@ -123,13 +123,13 @@ final class GankenFx {
         BlockState stone = c.entity() == null ? IwayariFx.stone(c, c.pos) : IwayariFx.stone(c, c.entity().position());
         FxRamp dust = c.dustRamp(c.entity() == null ? c.pos : c.entity().position()), chip = FxRamp.from(stone.getMapColor(c.level, BlockPos.containing(c.pos)).col);
         // 石の粉の星。放射の筋は一度に開いて、すぐ千切れる
-        FxStyle star = FxStyle.tile("smoke", "noise").uvA(1, 0.7F).uvB(0.8F, 0.5F).ramp(FxRamp.stops(0F, 0x4A3826, 0.32F, 0x9A7C56, 0.62F, 0xE0C896, 0.86F, 0xFFF2D0, 1F, 0xFFFDF4)).calm(0.72F).matte().glow(0.15F).soft(0);
+        FxStyle star = FxStyle.tile("smoke", "noise").uvA(1, 0.7F).uvB(0.8F, 0.5F).ramp(FxRamp.stops(0F, 0x4A3826, 0.32F, 0x9A7C56, 0.62F, 0xE0C896, 0.86F, 0xFFF2D0, 1F, 0xFFFDF4)).calm(0.72F).matte().glow(0).soft(0);
         c.draw(10, (d, t, age) -> {
             float open = CoreCurve.out(age / 2.2F);
-            d.at(c.pos).standOn(f);
+            d.at(c.pos.add(f.scale(0.35))).standOn(f);
             for (int k = 0; k < 13; k++) {
-                float l = s * (1.3F + 1.9F * RockMesh.hash(seed + k * 7)) * open;
-                d.push().rotY(k * 27.7F + 12 * RockMesh.hash(seed + k)).move(0, 0, s * 0.55F * open).petal(star.heat(1.2F - 0.6F * t), l, l * 0.13F, 16 + 30 * RockMesh.hash(seed + k * 3), -14, 0.2F, 0.3F, CoreCurve.smooth((t - 0.15F) / 0.85F)).pop();
+                float l = s * (0.9F + 1.7F * RockMesh.hash(seed + k * 7)) * open;
+                d.push().rotY(k * 27.7F + 12 * RockMesh.hash(seed + k)).move(0, 0, s * 0.95F * open).petal(star.heat(0.95F - 0.45F * t), l, l * 0.15F, 8 + 30 * RockMesh.hash(seed + k * 3), -14, 0.2F, 0.3F, CoreCurve.smooth((t - 0.15F) / 0.85F)).pop();
             }
             if (age < 7) d.warpRing(c.pos, 4.6F * s, age / 7F, 0.24F, 1.4F * (1 - age / 7F));
             d.light(c.pos, 4, 0xFFE0A8, 1.2F * (1 - t));

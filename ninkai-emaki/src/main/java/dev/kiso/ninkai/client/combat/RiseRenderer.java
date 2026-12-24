@@ -64,7 +64,8 @@ public final class RiseRenderer {
             }
             // 立ち上がりは本物が届いてから消す。届かない場合も居残らせない
             boolean landed = !level.getBlockState(b).isAir() || run > a.ticks + 8;
-            if (run >= a.ticks && (a.sink || landed)) ACTIVE.remove(i);
+            // 本物が届いても、その区画の描き直しが済むまで少し重ねておく（一瞬の穴を防ぐ）
+            if (run >= a.ticks + (a.sink ? 0 : 4) && (a.sink || landed)) ACTIVE.remove(i);
         }
     }
 

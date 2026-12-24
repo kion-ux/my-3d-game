@@ -28,8 +28,10 @@ import net.minecraft.world.phys.Vec3;
  */
 final class NaminoriFx {
     /** 波を横から見た線（前への距離・高さ）。尾 → 背 → 波頭 → 巻いた内側 → 裾 */
-    private static final float[][] LINE = {{-3.8F, 0}, {-2.7F, 0.16F}, {-1.6F, 0.52F}, {-0.6F, 0.88F}, {0.3F, 1.00F}, {1.0F, 1.12F}, {1.6F, 1.24F}, {2.05F, 1.16F}, {1.90F, 0.90F}, {1.50F, 0.55F}, {1.45F, 0.22F}, {1.9F, -0.03F}};
-    private static final int COLS = 33;
+    private static final float[][] LINE = {{-3.8F, 0}, {-2.7F, 0.16F}, {-1.6F, 0.50F}, {-0.7F, 0.90F}, {-0.3F, 0.99F}, {0.5F, 1.00F}, {1.1F, 1.16F}, {1.7F, 1.38F}, {2.35F, 1.42F}, {2.85F, 1.24F}, {3.0F, 0.98F}, {2.65F, 1.02F}, {2.0F, 1.00F}, {1.6F, 0.72F}, {1.45F, 0.35F}, {1.9F, -0.03F}};
+    /** 線の上での、波頭のいちばん高い所と、かぶさった先端 */
+    private static final float TOP = 7.7F / 15, TIP = 10F / 15;
+    private static final int COLS = 46;
 
     private NaminoriFx() {}
 
@@ -42,8 +44,8 @@ final class NaminoriFx {
     private record Mark(Vec3 left, Vec3 right, Vec3 side, float power, int born, boolean cut) {}
 
     private static final class Wave extends BodyFx<JutsuZone> {
-        private final FxStyle glass = Mizu.body(1.6F, 0.85F, 0.030F, 0).alpha(0.58F).heat(1.06F).soft(0.2F), stripe = Mizu.lines(1.5F, 1.0F, 0.045F, 0).heat(1.20F).erode(0.42F).alpha(0.95F);
-        private final FxStyle crest = Mizu.claws(2, 0.010F).soft(0.02F), crest2 = Mizu.claws(3, -0.014F).heat(0.86F).soft(0.02F), skirt = Mizu.claws(5, 0.05F), wake = Mizu.claws(1, 0).lit(0.4F);
+        private final FxStyle glass = Mizu.lines(1.6F, 0.85F, 0.030F, 0).calm(0.35F).heat(0.62F).alpha(0.90F).fresnel(0.10F, 0.5F).soft(0.15F), stripe = Mizu.lines(1.5F, 1.0F, 0.045F, 0).heat(1.25F).erode(0.46F).alpha(0.95F);
+        private final FxStyle crest = Mizu.claws(2, 0.010F).soft(0.02F), crest2 = Mizu.claws(3, -0.014F).heat(0.86F).soft(0.02F), skirt = Mizu.claws(5, 0.05F), wake = Mizu.claws(1, 0).lit(0.4F), wash = Mizu.lines(2.4F, 0.9F, 0, 0).heat(1.5F).lit(0.4F).soft(0.02F);
         private final Deque<Mark> marks = new ArrayDeque<>();
         private Vec3 last, way = new Vec3(0, 0, 1), wayO = way;
         private float speed, speedO, lean, leanO;
@@ -106,7 +108,7 @@ final class NaminoriFx {
                 return;
             }
             boolean fp = h != null && FxAnchor.firstPerson(h);
-            Vec3 lip = at.add(way.scale(fp ? 3.0 : 1.7 + 0.4 * k)).add(0, 0.25, 0), run = way.scale(speed);
+            Vec3 lip = at.add(way.scale((fp ? 1.45 : 1) * (1.9 + 0.7 * k))).add(0, 0.45, 0), run = way.scale(speed);
             int n = Math.round(2 + 6 * k);
             Mizu.drops(c, 0.050F).at(FxAnchor.at(lip.add(side.scale(-1.3)))).line(lip.add(side.scale(1.3)), 0.15F).dir(way.scale(0.3).add(0, 1, 0), 38).speed(0.05F, 0.10F + 0.14F * k).inherit(run.scale(0.75)).burst(n);
             for (int s = -1; s <= 1; s += 2) {
@@ -136,36 +138,38 @@ final class NaminoriFx {
             boolean fp = h != null && FxAnchor.firstPerson(h);
             float k = Mth.clamp(Mth.lerp(partial, speedO, speed) / 0.5F, 0, 1.4F), tilt = Mth.lerp(partial, leanO, lean), base = (float) (floorY(at) - at.y);
             // 高く跳んだ時は、波が足元に千切れて付いてくる
-            float body = Math.min(-base, 2.3F) * rise, low = -Math.min(-base, 2.3F);
-            float reach = (0.72F + 0.30F * k) * (fp ? 1.55F : 1) + 1.1F * fall, curl = (0.55F + 0.80F * k) * (fp ? 1.15F : 1), long_ = 0.62F + 0.42F * k;
+            float body = Math.min(-base, 2.3F) * rise * 0.955F, low = -Math.min(-base, 2.3F);
+            float reach = (0.66F + 0.26F * k) * (fp ? 1.45F : 1) + 1.1F * fall, curl = (0.85F + 0.60F * k) * (fp ? 1.10F : 1), long_ = 0.62F + 0.42F * k;
             boolean afloat = -base < 2.6F;
             FxDraw.Cloth skin = (u, v, o) -> {
                 float x = (v - 0.5F) * 2;
                 section(o, at, fwd, side, u, x, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
             };
             d.at(at).cloth(glass.erode(er), COLS, 12, skin);
-            d.at(at).cloth(stripe.erode(0.42F + 0.58F * er), COLS, 12, (u, v, o) -> {
+            d.at(at).cloth(stripe.erode(0.46F + 0.54F * er), COLS, 12, (u, v, o) -> {
                 skin.at(u, v, o);
                 o.y += 0.02F;
             });
-            // 波頭: 前縁に沿って泡の爪が立ち、前へ倒れ込む。二枚重ねて奥行きを出す
+            // 波頭: いちばん高い所に立つ爪(1)と、かぶさった先端から垂れて掴みかかる爪(0)
             for (int i = 1; i >= 0; i--) {
-                int g = i;
-                float tall = (0.72F + 0.58F * k) * (i == 0 ? 1 : 0.8F) * (fp ? 0.62F : 1) * rise * (1 - 0.75F * fall);
-                d.at(at).cloth((i == 0 ? crest : crest2).uvA((fp ? 5 : 3) + i, 0.985F).erode(er), 30, 6, (u, v, o) -> {
+                boolean hang = i == 0;
+                float tall = (0.62F + 0.46F * k) * (hang ? 1 : 0.78F) * (fp ? 0.62F : 1) * rise * (1 - 0.75F * fall);
+                d.at(at).cloth((hang ? crest : crest2).uvA((fp ? 5 : 3) + i, 0.985F).erode(er), 34, 6, (u, v, o) -> {
                     float x = (u - 0.5F) * 2;
-                    section(o, at, fwd, side, 0.56F - 0.05F * g, x, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
-                    float w = tall * (1 - 0.35F * x * x) * (0.88F + 0.12F * Mth.sin(u * 23 + a * 0.3F + g * 2)), out = w * (0.16F * v + 0.88F * v * v), up = w * (1.45F * v - 0.92F * v * v) - 0.05F;
+                    section(o, at, fwd, side, hang ? TIP - 0.045F : TOP, x, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
+                    float w = tall * (1 - 0.35F * x * x) * (0.86F + 0.14F * Mth.sin(u * 23 + a * 0.3F + (hang ? 0 : 2)));
+                    float out = hang ? w * (0.75F * v - 0.10F * v * v) : w * (0.10F * v + 0.95F * v * v), up = hang ? w * (0.42F * v - 1.05F * v * v) + 0.04F : w * (1.35F * v - 0.85F * v * v) - 0.05F;
                     o.x += (float) (fwd.x * out + side.x * x * w * 0.25F * v);
                     o.y += up;
                     o.z += (float) (fwd.z * out + side.z * x * w * 0.25F * v);
+                    o.heat = 1;
                 });
             }
             // 両脇の裾に立つ泡
             for (int s = -1; s <= 1; s += 2) {
                 int sg = s;
                 d.at(at).cloth(skirt.erode(er), 26, 3, (u, v, o) -> {
-                    section(o, at, fwd, side, 0.10F + 0.72F * u, sg * 1.0F, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
+                    section(o, at, fwd, side, 0.06F + 0.58F * u, sg * 1.0F, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
                     float w = (0.22F + 0.26F * k) * Mth.sin(Mth.PI * Mth.clamp(0.10F + 0.86F * u, 0, 1)) * rise;
                     o.x += (float) side.x * sg * w * 0.9F * v;
                     o.z += (float) side.z * sg * w * 0.9F * v;
@@ -189,12 +193,14 @@ final class NaminoriFx {
             if (y > 1) y = 1 + (y - 1) * curl;
             // 翼のように両端が後ろへ流れ、低くなる
             z -= wing * (0.75F + 0.25F * reach) * Mth.clamp(u * 1.6F, 0, 1);
-            float wide = Mth.lerp(CoreCurve.out(u * 1.7F), 0.06F, 1.65F) * (1 + 0.6F * fall) * (fp ? 1.25F : 1), swell = 0.05F * Mth.sin(z * 2.1F - a * 0.45F) + 0.03F * Mth.sin(x * 4 + a * 0.3F);
+            float wide = Mth.lerp(CoreCurve.out(u * 1.7F), 0.06F, 1.65F) * (1 + 0.6F * fall) * (fp ? 1.55F : 1), swell = 0.05F * Mth.sin(z * 2.1F - a * 0.45F) + 0.03F * Mth.sin(x * 4 + a * 0.3F);
             float high = body * (1 - 0.88F * fall) * (y * (1 - 0.97F * wing * ax) + swell * Math.min(1, y * 2)) + tilt * x * wide * 0.55F * y;
+            // 一人称では両端の波頭が左右の下から立ち上がり、行く手を挟む
+            if (fp) high += body * 0.42F * wing * Mth.clamp((u - 0.36F) * 7, 0, 1) * (1 - Mth.clamp((u - 0.70F) * 6, 0, 1)) * (1 - fall);
             double wx = fwd.x * z + side.x * x * wide, wz = fwd.z * z + side.z * x * wide;
             double g = afloat ? Mth.clamp(ground.height(at.x + wx, at.z + wz) - at.y, low - 1.2, low + 1.4) : low;
             o.set((float) wx, (float) Mth.lerp(Mth.clamp(y, 0, 1), g, low) + high + 0.02F, (float) wz);
-            o.heat = 0.55F + 0.55F * Mth.clamp(y, 0, 1.2F) - (u > 0.68F ? 0.25F : 0);
+            o.heat = u > TIP ? 0.50F : 0.62F + 0.50F * Mth.clamp(y, 0, 1.2F);
         }
 
         /** 二筋の航跡。泡の線が開きながら千切れていく */
@@ -204,6 +210,14 @@ final class NaminoriFx {
             while (n < m.length && !m[n].cut) n++;
             if (n < 4) return;
             int len = n;
+            d.at(m[0].left).cloth(wash, len - 1, 3, (u, v, o) -> {
+                int i = Math.min(len - 1, Math.round(u * (len - 1)));
+                Mark q = m[i];
+                float old = Math.max(0, a - q.born), x = (v - 0.5F) * 2 * (1 + 0.012F * old);
+                Vec3 mid = q.left.add(q.right).scale(0.5), half = q.left.subtract(q.right).scale(0.5 * x);
+                o.set((float) (mid.x + half.x - m[0].left.x), (float) (mid.y - m[0].left.y) + 0.012F, (float) (mid.z + half.z - m[0].left.z));
+                o.erode = Math.max(q.power < 0.08F ? 1 : 0, Mth.clamp(0.50F + old / 46F + 0.25F * Math.abs(x), 0, 1));
+            });
             for (int s = -1; s <= 1; s += 2) {
                 int sg = s;
                 d.at(Vec3.ZERO).at(m[0].left).cloth(wake.uvA(len * 0.10F, 0.985F), len - 1, 2, (u, v, o) -> {

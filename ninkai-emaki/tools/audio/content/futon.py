@@ -115,3 +115,50 @@ def _(k):
         q = tvf(noise(.5, 1370 + i), 1500 + 500 * i, 7800, res=8) * hit(.5, .001, .06)
         x = mix(s, (x, 0, 1), (q, at, 1.1), (metal(.6, 1500 + 420 * i, 1380 + i, .22, 1.1, 6), at, .24), (yip(.3, 0, 1500 + 260 * i), at + .10, .5))
     return reverb(drive(x + thump(s, 380, 110, .04, .10) * .8 + whoosh(s, 1390, 420, 3000, .14, .6, .5, 1, 2.4) * .8, 1.6), .7, .12)
+
+
+# ---- 風乗り: 風を孕む大きな布袋
+
+def flap(s, seed, at=0.0, f=260, tau=.05):
+    """厚い布がひとつ、ばさりと煽られる"""
+    q = .32
+    x = tvf(noise(q, seed, .5), f * .7, f * 5, slope=18, res=4) * hit(q, .006, tau) * 1.2 + smack(q, seed + 1, 700, 3600, .010) * .5
+    return mix(s, (x, at, 1))
+
+
+@sound('futon.kazenori.rise', ja='風袋が膨らみ舞い上がる', en='Wind sack swells and lifts', dist=40)
+def _(k):
+    s = 1.5
+    up = tvf(noise(s, 1400, .3), 240 + 900 * T(s) / s, 900 + 2600 * T(s) / s, slope=20, res=7) * env(s, (0, 0), (.09, 1), (.5, .7), (s, 0), curve=1.3)
+    body = flap(s, 1402, 0, 230, .09) * 1.5 + flap(s, 1404, .13, 300, .05) * .8 + flap(s, 1406, .30, 340, .04) * .5
+    return drive(up * 1.1 + body + whoosh(s, 1408, 320, 2600, .10, .8, .5, .9, 2.2) * 1.2 + thump(s, 260, 90, .04, .10) * .7, 1.5)
+
+
+@sound('futon.kazenori.puff', ja='風袋が一息吹く', en='Wind sack puffs', var=3, dist=36)
+def _(k):
+    s = .95
+    lip = tvf(noise(s, 1420 + k), 620 + 60 * k, 1500 + 1500 * np.exp(-T(s) / .12), slope=24, res=10) * hit(s, .010, .20) * 1.1
+    return drive(lip + flap(s, 1424 + 5 * k, .0, 250, .06) * 1.2 + flap(s, 1426 + 5 * k, .20, 330, .04) * .5 + whoosh(s, 1430 + k, 380, 2900, .14, .5, .5, .9, 2.3) * .9, 1.5)
+
+
+@sound('futon.kazenori.loop', ja='風を切って滑空する', en='Gliding on the wind', loop=True, dist=24, vol=.8)
+def _(k):
+    s = 4.6
+    t = T(s)
+    a = 520 + 130 * np.sin(2 * np.pi * .37 * t) + 60 * np.sin(2 * np.pi * .9 * t)
+    whistle = tvf(noise(s, 1440, .3), a * .86, a * 1.18, slope=30, res=13) * .55 + tvf(noise(s, 1441), a * 2.4, a * 3.1, slope=30, res=11) * .16
+    air = bp(noise(s, 1442, .6), 220, 1500) * wobble(s, 3, .35, 1443) * .9 + bp(noise(s, 1444), 1800, 6000) * wobble(s, 5, .5, 1445) * .16
+    cloth = sum(flap(s, 1450 + 3 * i, at, 260 + 30 * (i % 3), .035) * (.20 + .08 * (i % 2)) for i, at in enumerate((.3, .72, 1.25, 1.6, 2.2, 2.55, 3.1, 3.7)))
+    return loop(drive(whistle + air + cloth, 1.3), .6)
+
+
+@sound('futon.kazenori.land', ja='風を散らして降り立つ', en='Lands in a gust', var=2, dist=32)
+def _(k):
+    s = 1.0
+    return drive(whoosh(s, 1470 + k, 260, 1900, .10, .8, .4, .8, 2.4) * 1.2 + thump(s, 240, 95, .03, .07) * .7 + flap(s, 1474 + k, .03, 240, .06) + grains(s, 90, 1478 + k, 1500, 6000, (.001, .006)) * hit(s, .02, .22) * .4, 1.5)
+
+
+@sound('futon.kazenori.fold', ja='風袋がほどける', en='Wind sack unravels', dist=28)
+def _(k):
+    s = .8
+    return drive(flap(s, 1480, .0, 300, .05) + flap(s, 1483, .11, 380, .035) * .7 + flap(s, 1486, .20, 460, .03) * .4 + whoosh(s, 1489, 1500, 500, .2, .3, .4, 1, 2) * .6, 1.3)

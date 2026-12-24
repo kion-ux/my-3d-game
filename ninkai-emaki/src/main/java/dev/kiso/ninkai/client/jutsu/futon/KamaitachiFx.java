@@ -69,12 +69,11 @@ final class KamaitachiFx {
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
         Vec3 f = c.dir.normalize(), o = fp ? c.pos.add(f.scale(0.5)).add(0, -0.35, 0) : c.pos;
         float r = fp ? 1.25F : 1.35F;
-        FxStyle arc = edge(1.0F), thin = rim();
+        FxStyle arc = edge(1.0F);
         c.draw(7, (d, t, age) -> {
             float head = -86 + 172 * CoreCurve.out((age + 0.8F) / 2.4F), tail = -96 + 172 * CoreCurve.smooth((age - 0.6F) / 5F), er = CoreCurve.smooth((t - 0.35F) / 0.65F);
             if (head - tail < 4) return;
-            d.at(o).face(f).rotZ(tilt).slash(arc.erode(0.10F + 0.90F * er), r * 0.80F, r, tail * way, head * way);
-            d.at(o).face(f).rotZ(tilt).slash(thin.alpha(1 - t), r * 0.97F, r * 1.02F, tail * way, head * way);
+            Kaze.crescent(d.at(o).face(f).rotZ(tilt), arc.erode(0.06F + 0.94F * er), r, 0.30F, tail * way, head * way);
         });
     }
 
@@ -92,7 +91,7 @@ final class KamaitachiFx {
         }
 
         private float size(float t) {
-            return 1.12F * (0.22F + 0.78F * CoreCurve.back((t + 0.5F) / 5F));
+            return 1.32F * (0.22F + 0.78F * CoreCurve.back((t + 0.5F) / 5F));
         }
 
         private float roll(float t) {
@@ -136,12 +135,10 @@ final class KamaitachiFx {
             s *= near;
             for (int k = 0; k < 4; k++) if (count > 2) ribbon(d, k, a, partial, near);
             // 背後の空気の筋 → 刃 → 白い縁
-            d.at(at).face(f).rotZ(roll).slash(back, s * 0.34F, s * 0.98F, -112, 112);
-            d.at(at).face(f).rotZ(roll).slash(blade.heat(1.0F), s * 0.72F, s, -98, 98);
-            d.at(at).face(f).rotZ(roll).slash(blade.heat(1.0F), s * 0.72F, s, 98, -98);
-            d.at(at).face(f).rotZ(roll).slash(rim, s * 0.955F, s * 1.03F, -92, 92);
-            d.at(at).face(f).rotZ(roll).slash(rim, s * 0.955F, s * 1.03F, 92, -92);
-            itachi.draw(d.at(at.subtract(f.scale(s * 0.52))).face(f).rotZ(roll), 0.72F * s, fur);
+            Kaze.crescent(d.at(at.subtract(f.scale(s * 0.22))).face(f).rotZ(roll), back, s * 0.96F, 0.55F, -118, 118);
+            Kaze.crescent(d.at(at).face(f).rotZ(roll), blade, s, 0.34F, -108, 108);
+            d.at(at).face(f).rotZ(roll).slash(rim, s * 0.985F, s * 1.025F, -80, 80);
+            itachi.draw(d.at(at.subtract(f.scale(s * 0.62))).face(f).rotZ(roll), 0.62F * s, fur);
         }
 
         private void ribbon(FxDraw d, int k, float a, float partial, float near) {
@@ -166,7 +163,7 @@ final class KamaitachiFx {
         FxStyle arc = edge(1.1F), thin = rim();
         c.draw(9, (d, t, age) -> {
             float k = s * (0.95F + 0.55F * CoreCurve.out(t)), er = CoreCurve.smooth((t - 0.2F) / 0.8F);
-            d.at(at.subtract(f.scale(0.75 * s)).add(f.scale(0.5 * t))).face(f).rotZ(tilt).slash(arc.erode(0.04F + 0.96F * er), k * 0.80F, k, -84, 84);
+            Kaze.crescent(d.at(at.subtract(f.scale(0.75 * s)).add(f.scale(0.5 * t))).face(f).rotZ(tilt), arc.erode(0.04F + 0.96F * er), k, 0.32F, -88, 88);
             d.at(at.subtract(f.scale(0.75 * s)).add(f.scale(0.5 * t))).face(f).rotZ(tilt).slash(thin.alpha(1 - er), k * 0.97F, k * 1.03F, -80, 80);
         });
         c.emit("wind_streak").ramp(JADE).heat(1.3F).glow(0.15F).at(at).sphere(0.3F).dir(f, 24).speed(0.3F, 0.65F).drag(0.85F).life(6, 11).size(0.28F, 0.5F).alpha(0.9F, Curve.FADE).burst(5);

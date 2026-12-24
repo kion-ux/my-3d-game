@@ -148,9 +148,11 @@ public final class HumanAnimator {
             || !loco.isEmpty() || !actions.isEmpty() || !casts.isEmpty() || !adds.isEmpty();
     }
 
-    /** 一人称で両腕を構えて見せるか */
+    /** 一人称で両腕を構えて見せるか。忍モードの外でも、巻物を読む・忍具を投げるなど手を使う動きの間は見せる */
     public boolean arms() {
-        return ninja || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || !casts.isEmpty();
+        if (ninja || forcedNinja || forcedSign != null || forced != null || signs.on() || signs.weight > 0.001F || !casts.isEmpty()) return true;
+        for (Playing p : actions) if (p.clip.handRight != null || p.clip.handLeft != null || p.clip.firstPerson != null) return true;
+        return false;
     }
 
     /**

@@ -151,7 +151,7 @@ final class NaminoriFx {
                 section(o, at, fwd, side, u, x, a, body, low, reach, curl, long_, tilt, fall, afloat, fp);
             };
             d.at(at).cloth(glass.erode(er), COLS, 12, skin);
-            d.at(at).cloth(stripe.erode(0.60F + 0.40F * er), COLS, 12, (u, v, o) -> {
+            d.at(at).cloth(stripe.erode(Mth.lerp(er, fp ? 0.68F : 0.74F, 1)), COLS, 12, (u, v, o) -> {
                 skin.at(u, v, o);
                 o.y += 0.02F;
             });

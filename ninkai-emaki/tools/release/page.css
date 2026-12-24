@@ -26,7 +26,7 @@ figure{margin:32px auto 0}figure img{width:100%;border-radius:4px}figcaption{fon
 .dark{background:#12141b;color:#eceae4;--sub:#aab0bd;--line:#2c313c}.dark h3{color:#fff;border-bottom:3px solid var(--c);padding-bottom:8px}
 kbd{font:700 14px/1 ui-monospace,Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:3px 7px;margin-left:12px;vertical-align:middle;opacity:.75}
 .jutsu,.items{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:22px 32px}
-.jutsu li,.items li{display:flex;gap:16px;margin:0}.jutsu li>img,.items li>img{flex:none;width:64px;height:64px}.items li>img{image-rendering:pixelated;background:var(--chip);border-radius:6px;padding:6px}
+.jutsu li,.items li{display:flex;gap:16px;margin:0}.ic{flex:none;width:64px;height:64px;background:url(icons.webp) 0 0/640px auto no-repeat;border-radius:6px}.items .ic{background-color:var(--chip)}
 .jutsu h4,.items h4{margin:0;font-size:18px;line-height:1.35;font-weight:700}.jutsu h4 small{font-weight:400;font-size:13px;color:var(--sub);margin-left:.6em}.jutsu h4 b{color:#fff;background:var(--c);border-radius:3px;font-size:14px;padding:1px 7px;margin-left:.6em}
 .jutsu p,.items p{margin:4px 0 0;font-size:15px;line-height:1.65}.sg i{font:20px "Yuji Boku",serif;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2a2f3b;margin-right:4px}.sg em{font-style:normal;color:var(--sub);font-size:14px}
 .items p.r{color:var(--sub)}.items p.r::before{content:"作り方　";font-weight:700}

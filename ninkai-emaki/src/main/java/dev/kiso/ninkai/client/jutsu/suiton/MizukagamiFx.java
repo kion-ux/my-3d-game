@@ -56,7 +56,7 @@ final class MizukagamiFx {
 
     private static final class Mirror extends BodyFx<JutsuZone> {
         private final Vec3 n, side;
-        private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(0.5F, 0.35F).scrollA(0.002F, 0.001F).uvB(0.8F, 0.6F).scrollB(-0.003F, 0.002F).calm(0.82F).ramp(YORU).glow(0).bloom(0).refract().lit(0.25F).soft(0.05F), clear = deep.ramp(SUKASHI).alpha(0.16F);
+        private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(0.5F, 0.35F).scrollA(0.002F, 0.001F).uvB(0.8F, 0.6F).scrollB(-0.003F, 0.002F).calm(0.82F).ramp(YORU).glow(0).bloom(0).refract().lit(0.25F).soft(0.05F), clear = deep.copy().ramp(SUKASHI).alpha(0.16F);
         private final FxStyle moon = FxStyle.tile("noise").uvA(0.35F, 0.35F).calm(0.90F).ramp(TSUKI).glow(0.22F).bloom(0.30F).lit(0).soft(0).bias(0.05F), cloud = FxStyle.sprite("suyari").ramp(YORU).heat(0.70F).glow(0).bloom(0).lit(0.2F).soft(0).bias(0.10F).edge(0.35F, 0.1F).edgeSoft(0.5F);
         private final FxStyle rope = Mizu.lines(3, 0.55F, 0.038F, 0.008F).heat(0.95F).soft(0.05F), petals = Mizu.claws(5, 0.008F), back = Mizu.claws(5, -0.011F).heat(0.80F), inner = Mizu.claws(9, 0.014F).heat(0.92F), wave = Mizu.claws(5, 0.01F).bias(0.08F);
         private final FxStyle shaft = Mizu.lines(1.4F, 0.6F, -0.09F, 0).heat(1.15F).edge(0.1F, 0.1F);

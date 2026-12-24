@@ -223,10 +223,6 @@ def shot(src, dst, width, q=82):
 
 
 def page(b, by, info, extra, fill, out, shots):
-    icons = out / 'i'
-    if icons.exists():
-        shutil.rmtree(icons)
-    icons.mkdir()
     figs = {}
     if shots:
         for f in extra['shots']:
@@ -244,6 +240,8 @@ def page(b, by, info, extra, fill, out, shots):
         f, w, h = figs[k]
         return f'<figure><img src="{k}.jpg" width="{w}" height="{h}" alt="{esc(f["alt"])}" loading="lazy"><figcaption>{esc(f["alt"])}</figcaption></figure>'
 
+    sheet = {}
+
     def icon(kind, k):
         p = ASSETS / f'textures/{kind}/{k}.png'
         if not p.exists():
@@ -252,9 +250,16 @@ def page(b, by, info, extra, fill, out, shots):
         im = Image.open(p).convert('RGBA')
         if im.height > im.width:
             im = im.crop((0, 0, im.width, im.width))
-        im = im.resize((128, 128), Image.NEAREST if im.width <= 32 else Image.LANCZOS)
-        im.save(icons / n, optimize=True)
-        return f'<img src="i/{n}" width="64" height="64" alt="" loading="lazy">'
+        if im.width <= 32:
+            dot, im = im.resize((96, 96), Image.NEAREST), Image.new('RGBA', (128, 128))
+            im.paste(dot, (16, 16))
+        else:
+            im = im.resize((128, 128), Image.LANCZOS)
+        # 絵柄は一枚の icons.webp に並べる（術が150になってもファイルが増えない）
+        if n not in sheet:
+            sheet[n] = im
+        i = list(sheet).index(n)
+        return f'<i class="ic" style="background-position:-{i % 10 * 64}px -{i // 10 * 64}px"></i>'
 
     H = []
     w = H.append
@@ -297,6 +302,10 @@ def page(b, by, info, extra, fill, out, shots):
     w('<section id="beta" class="red"><h2>確かめてほしいこと</h2><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['check']) + '</ul><h3>まだ分かっていないこと、直っていないこと</h3><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['known']) + '</ul></section>')
     w('<section id="terms"><h2>利用規約</h2><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['terms']) + '</ul></section>')
     w(f'</main><footer>忍界絵巻 {esc(info["ver"])}　制作: きそ</footer></body></html>')
+    board = Image.new('RGBA', (1280, 128 * ((len(sheet) + 9) // 10)))
+    for i, im in enumerate(sheet.values()):
+        board.paste(im, (i % 10 * 128, i // 10 * 128))
+    board.save(out / 'icons.webp', quality=92, method=6)
     return '\n'.join(H)
 
 

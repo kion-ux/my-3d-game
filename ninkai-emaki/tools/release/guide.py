@@ -182,12 +182,23 @@ def signs(j):
     return ''.join(SIGNS[s] if s != 'GASSHO' else '合掌' for s in j['signs']) if len(j['signs']) < 2 or 'GASSHO' not in j['signs'] else '・'.join(SIGNS[s] for s in j['signs'])
 
 
+def news(extra, info):
+    """この版で変わったこと。見出しと箇条書きの組。版の番号が合わない時は出さない"""
+    n = extra.get('news') or {}
+    if n.get('ver') != info['ver']:
+        return []
+    parts = [('### 直したところ', n.get('fixed')), ('### 足したもの', n.get('added')), ('### 変わったところ', n.get('changed'))]
+    return [('## ' + info['ver'].split('-')[0] + 'で変わったこと', [])] + [p for p in parts if p[1]]
+
+
 # ------------------------------------------------------------ README.md
 def markdown(b, by, info, extra, fill):
     L = ['# 忍界絵巻 -NINKAI EMAKI-  ベータ版 ' + info['ver'], '', extra['lead'], '',
          f"- 対応: Minecraft Java Edition **1.21.1** ／ **NeoForge 21.1.x**（21.1.268 で確認）", f"- 制作: きそ", '']
     if info['url']:
         L += [f"**ダウンロード**: [ninkai-emaki-1.21.1-{info['ver']}.jar]({info['url']})", '']
+    for t, x in news(extra, info):
+        L += [t, ''] + ['- ' + fill(i) for i in x] + ['']
     L += ['## この版に入っているもの', ''] + ['- ' + fill(x) for x in extra['have']] + ['', '### まだ入っていないもの', ''] + ['- ' + fill(x) for x in extra['notyet']] + ['']
     L += ['## 導入', ''] + [f'{i}. {fill(x)}' for i, x in enumerate(extra['install'], 1)] + [''] + ['- ' + fill(x) for x in extra['install_notes']] + ['']
     L += ['## 最初の10分', ''] + [f'{i}. {fill(x)}' for i, x in enumerate(extra['first'], 1)] + ['']
@@ -273,7 +284,10 @@ def page(b, by, info, extra, fill, out, shots):
     get = f'<a class="get" href="{esc(info["url"])}">ベータ版をダウンロード<small>jar・約{extra["size"]}</small></a>' if info['url'] else ''
     w(f'<header>{hero}<div class="in"><h1><img src="logo.png" width="960" height="300" alt="忍界絵巻"></h1><p>{esc(extra["lead"])}</p>{get}</div></header>')
     w(f'<p class="facts"><span><b>1.21.1</b>Minecraft Java版</span><span><b>21.1.x</b>NeoForge</span><span><b>{info["n"]}</b>使える忍術</span><span><b>{len(TOOLS)}</b>忍具</span><span><b>{info["blocks"]}</b>和の建材</span></p>')
-    w('<nav class="scroll"><a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a><a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">忍具と薬</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a><a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">忍具と薬</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    nw = news(extra, info)
+    if nw:
+        w('<section id="new">' + ''.join((f'<h2>{esc(t[3:])}</h2>' if t.startswith('## ') else f'<h3>{esc(t[4:])}</h3>') + ('<ul>' + ''.join(f'<li>{esc(fill(i))}</li>' for i in x) + '</ul>' if x else '') for t, x in nw) + '</section>')
     w('<section id="what"><h2>この版でできること</h2><ul class="have">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['have']) + '</ul><h3>まだ入っていないもの</h3><ul class="notyet">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['notyet']) + '</ul></section>')
     w('<section id="in"><h2>入れ方</h2><ol class="steps">' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install']) + '</ol><ul>' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install_notes']) + '</ul></section>')
     w('<section id="first"><h2>最初の10分</h2><ol class="steps">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['first']) + '</ol><div class="shots">' + fig('kannou') + fig('signs') + '</div></section>')

@@ -183,8 +183,8 @@ def _raijin(path, keep):
         p = bezier(np.array([(-.7, 46.0, -8.9), (-2.6, 47.0, -9.0), (-4.8, 48.4, -7.6), (-6.2, 49.6, -5.4)], float), 5)[i]
         bolt(S, p, p + V(-1.6 - 3.4 * t, 2.9 + 1.9 * t, .4 + 1.2 * t), 1.7, brow, normal=(-.3, .2, -1), jag=.4, steps=2, density=4)
     en = norm(V(-.30, -.05, -1))
-    dome(S, V(-3.0, 43.9, -6.35), en, 2.2, 1.35, base(.07), bulge=.4, roll=16, seg=4, density=5, name='socket')
-    dome(S, V(-3.0, 43.9, -6.35) + en * .35, en, 1.85, 1.08, eye_mat(iris=.80, pupil=.17, white=.99, look=(.12, .04)), bulge=.6, roll=16, seg=4, density=8, name='eye')
+    dome(S, V(-3.0, 43.9, -6.35), en, 2.5, 1.35, base(.05), bulge=.4, roll=22, seg=4, density=5, name='socket')
+    dome(S, V(-3.0, 43.9, -6.35) + en * .35, en, 1.95, .92, eye_mat(iris=.99, pupil=.12, white=.99, look=(.18, .02)), bulge=.55, roll=24, seg=4, density=8, name='eye')
     # 額の稲光の印
     head.surface([[(-.75, 51.2, -6.55), (.75, 51.2, -6.55)], [(-1.0, 49.4, -7.0), (.35, 49.4, -7.0)], [(-.2, 49.0, -7.05), (1.1, 49.0, -7.05)], [(-.1, 46.9, -7.35), (.1, 46.9, -7.35)]], base(.98), two_sided=True, smooth=False, density=3, occlude=False, name='mark')
     # 角（大きく前へ巻く。段の刻み）
@@ -310,7 +310,7 @@ def raijin_clips():
 
 
 # ================================================================ 紅蓮の大蓮
-RINGS = ((6, 0, 3.0, 25, 12.5, 3.4), (8, 22, 4.2, 30, 14.5, 4.0), (10, 8, 5.4, 34, 15.0, 4.0), (8, 30, 6.2, 31, 12.0, 3.0))  # 枚数, ずらし, 根元の半径, 長さ, 幅, 腹のふくらみ
+RINGS = ((6, 0, 3.0, 25, 12.5, 3.4), (9, 22, 4.2, 30, 14.0, 4.2), (11, 8, 5.4, 34, 14.5, 4.6), (12, 30, 6.4, 33, 13.0, 4.0))  # 枚数, ずらし, 根元の半径, 長さ, 幅, 腹のふくらみ
 
 
 def renge():
@@ -336,14 +336,14 @@ def renge():
         for i in range(n):
             rg = np.random.default_rng(k * 31 + i)
             yb = m.bone(f'y{k}_{i}', 'root', (0, 0, 0), rot=(0, off + 360 * i / n + rg.uniform(-4, 4), 0))
-            p = m.bone(f'p{k}_{i}', f'y{k}_{i}', (0, 1.0 + .8 * (3 - k), -rad * .72))
+            p = m.bone(f'p{k}_{i}', f'y{k}_{i}', (0, 1.0 + .4 * (3 - k), -rad * .72))
             L_, W_ = ln * rg.uniform(.93, 1.07), w * rg.uniform(.94, 1.06)
             tw = rg.uniform(-1.4, 1.4)
             g = []
             for a in range(10):
                 t = 1 - a / 9
                 hw = W_ / 2 * float(np.interp(t, (0, .10, .28, .52, .74, .88, .96, 1), (.34, .52, .82, 1.0, .86, .54, .24, .02)))
-                y = 1.0 + .8 * (3 - k) + L_ * (t - .10 * math.sin(math.pi * t))
+                y = 1.0 + .4 * (3 - k) + L_ * (t - .10 * math.sin(math.pi * t))
                 z = -rad * .72 - belly * math.sin(math.pi * min(1, t * .92)) * 1.25 + 3.6 * smoothstep(.55, 1, t) - 1.9 * smoothstep(.90, 1, t)
                 row = []
                 for b in range(7):
@@ -374,7 +374,7 @@ def renge():
 
 def renge_clips():
     """open: 0-9 咲く → 9-14 震える → 14-19 すぼむ（炎を吸う） → 19-24 吹き飛ぶ。idle: 半ば開いて揺れる（弾・飾り用）"""
-    FULL = (16, 38, 60, 82)
+    FULL = (14, 33, 52, 70)
     c = Moves('guren_renge/open', 44, 'hold', (0, 3))
     c.k(0, root_scl=(.30, .30, .30), root=(0, -60, 0), shibe_scl=(.2, .3, .2))
     c.k(9, 'out_cubic', root_scl=(1.05, 1.0, 1.05), root=(0, 0, 0), shibe_scl=(1.1, 1.1, 1.1))

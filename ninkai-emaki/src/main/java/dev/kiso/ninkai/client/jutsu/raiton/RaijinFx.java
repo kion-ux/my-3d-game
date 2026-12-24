@@ -48,8 +48,8 @@ final class RaijinFx {
         Vec3 at = c.target, f = at.subtract(c.pos).multiply(1, 0, 1);
         f = f.lengthSqr() < 1 ? c.dir.multiply(1, 0, 1).normalize() : f.normalize();
         Vec3 fwd = f, right = new Vec3(-f.z, 0, f.x);
-        float size = 5.4F + 1.6F * CoreCurve.clamp((c.scale - 0.7F) / 0.65F);
-        Vec3 base = at.add(f.scale(size * 3.7)).add(0, size * 1.35, 0), chest = base.add(0, size * 1.75, 0), back = base.add(f.scale(size * 1.8)).add(0, size * 2.9, 0);
+        float size = 6.6F + 1.8F * CoreCurve.clamp((c.scale - 0.7F) / 0.65F);
+        Vec3 base = at.add(f.scale(size * 3.3)).add(0, size * 1.05, 0), chest = base.add(0, size * 1.75, 0), back = base.add(f.scale(size * 1.8)).add(0, size * 2.9, 0);
         if (c.mine()) {
             Stage.kage(AO, () -> chest);
             c.after(UCHI - 4, () -> Stage.hush(4));
@@ -57,7 +57,7 @@ final class RaijinFx {
         }
         Stage.sky(at, 150, ARASHI, 4, 74, 60).glowAt(chest);
         // 逆光: 雷神の後ろの稲光。体と太鼓の縁が青白く光る
-        Stage.shine(() -> back, 90, BLUE, 1.5F, 6, 66, 24);
+        Stage.shine(() -> back, 90, BLUE, 0.55F, 6, 66, 24);
         Stage.bloom(c, () -> chest, 110, BLUE, 0.35F, 8, 34, 14);
         raijin(c, base, fwd, size);
         clouds(c, base, size);
@@ -78,8 +78,8 @@ final class RaijinFx {
         FxStyle gold = deco.skin(URUSHI).glow(0.02F).bloom(0.25F).lit(0).soft(0);
         FxStyle arc = FxStyle.strip().ramp(RAI).heat(1.15F).bloom(1.1F).soft(0), orb = FxStyle.sprite("bolt_orb").ramp(RAI).glow(1).bloom(1.3F).soft(0), halo = FxStyle.glow().ramp(RAI).heat(0.9F).bloom(0.9F).soft(0);
         // 肩から流れる天衣。雲の風に大きくなびく
-        Ribbon[] ten = {new Ribbon(16, size * 4.2F), new Ribbon(16, size * 4.2F)};
-        for (Ribbon r : ten) r.width(Curve.of(0, size * 0.10F, 0.5F, size * 0.20F, 0.85F, size * 0.17F, 1, size * 0.02F)).wind(size * 0.55F, new Vec3(0, 0.35, 0).add(f.scale(0.8))).gravity(1.2).drag(3).stiff(0.12);
+        Ribbon[] ten = {new Ribbon(16, size * 3.4F), new Ribbon(16, size * 3.4F)};
+        for (Ribbon r : ten) r.width(Curve.of(0, size * 0.14F, 0.5F, size * 0.26F, 0.85F, size * 0.20F, 1, size * 0.02F)).wind(size * 0.55F, new Vec3(0, 0.35, 0).add(f.scale(0.8))).gravity(3.5).drag(3.4).stiff(0.12);
         FxStyle nuno = FxStyle.tile("flow", "noise").uvA(5, 1).scrollA(-0.010F, 0).uvB(3, 1).calm(0.62F).ramp(FxRamp.stops(0F, 0x16060C, 0.3F, 0x6E1420, 0.55F, 0xC43A28, 0.8F, 0xF0A050, 1F, 0xFFF0C8)).glow(0.04F).bloom(0.15F).lit(0).soft(0).edge(0.02F, 0.06F);
         Vec3 side = new Vec3(-f.z, 0, f.x), roots = base.add(0, size * 1.9, 0);
         c.draw(1, 104, (d, t, age) -> {
@@ -151,7 +151,7 @@ final class RaijinFx {
     /** 腰を包む雷雲。手前の塊が腰の切れ目を隠し、太鼓が鳴るたびに内から光る */
     private static void clouds(FxContext c, Vec3 base, float size) {
         FxStyle puff = FxStyle.sprite("smoke_poof").ramp(KUMO).glow(0).bloom(0.10F).lit(0).soft(2), mist = FxStyle.sprite("mist_loop").ramp(KUMO).glow(0).bloom(0).lit(0).soft(3), flash = FxStyle.glow().ramp(RAI).heat(0.8F).bloom(0.5F).soft(3);
-        int n = 46, seed = c.raw.seed() & 1023;
+        int n = 60, seed = c.raw.seed() & 1023;
         c.draw(112, (d, t, age) -> {
             float in = CoreCurve.out(age / 9), gone = CoreCurve.smooth((age - 82) / 30);
             int slot = seed + (int) (age / 3);
@@ -159,9 +159,9 @@ final class RaijinFx {
             d.billboard(flash.alpha(in * (1 - gone) * (0.35F + 0.5F * hit)), base.subtract(0, size * 0.2, 0), size * 3.4F, 0);
             for (int i = 0; i < n; i++) {
                 float w = hash(seed + i * 3), q = hash(seed + i * 5 + 1), an = i * 2.39996F + age * 0.006F * (1.4F - q), rad = size * (0.75F + 3.1F * (float) Math.sqrt((i + 0.5F) / n)) * (0.55F + 0.45F * in);
-                float y = size * (-0.30F + 0.42F * (w - 0.5F) - 0.10F * (rad / size) + (1 - in) * -0.8F), big = size * (0.62F + 0.40F * q) * (0.55F + 0.45F * in);
+                float y = size * (0.10F + 0.62F * (w - 0.5F) - 0.17F * (rad / size) + (1 - in) * -0.8F), big = size * (0.38F + 0.72F * q * q) * (0.55F + 0.45F * in);
                 double x = Math.sin(an) * rad, z = Math.cos(an) * rad;
-                float near = Mth.cos(an - fa), bright = 0.30F + 0.14F * w + 0.62F * beat * Math.max(0, near) * near + 0.75F * hit * (1.1F - rad / size * 0.2F), er = Math.max(CoreCurve.clamp(1 - age / (3 + 6 * q)), CoreCurve.clamp(gone * 1.6F - 0.6F * q));
+                float near = Mth.cos(an - fa), bright = 0.24F + 0.34F * w + 0.62F * beat * Math.max(0, near) * near + 0.75F * hit * (1.1F - rad / size * 0.2F), er = Math.max(CoreCurve.clamp(1 - age / (3 + 6 * q)), CoreCurve.clamp(gone * 1.6F - 0.6F * q));
                 Vec3 p = base.add(x, y, z);
                 d.billboard(puff.frame(6.5F + 2.2F * w + 0.8F * Mth.sin(age * 0.06F + i)).heat(bright).erode(er), p, big, w * 70 - 35);
                 if (i % 2 == 0) d.billboard(mist.frame((age * 0.5F + w * 32) % 32).heat(bright * 1.2F).alpha(0.6F * (1 - er)), p.add(0, -size * 0.18, 0), big * 1.5F, w * 360 + age * 0.5F);
@@ -199,18 +199,25 @@ final class RaijinFx {
         // 一: 正面の低い所から、振り下ろす術者
         l.cut(9).from(l.me(1.5, 0.5, 3.4)).to(l.me(1.1, 0.4, 2.7)).look(l.me(0, 1.5, 0)).roll(-6, -2).fov(-0.05F, -0.12F);
         // 二: 背中越しに見上げる。小さな術者と、雲を割る雷神
-        l.cut(24).from(l.me(-1.3, 0.7, -4.2)).to(l.me(-1.9, 0.5, -5.6)).look(() -> e.position().add(0, 1.6, 0).lerp(chest, far > 24 ? 0.55 : 0.42)).lookTo(CutList.at(chest.add(0, -size * 0.35, 0))).fov(0.06F, 0.20F);
+        l.cut(24).from(l.me(-1.2, 0.6, -3.4)).to(l.me(-1.7, 0.45, -4.4)).look(() -> e.position().add(0, 1.6, 0).lerp(chest, far > 24 ? 0.55 : 0.42)).lookTo(CutList.at(chest.add(0, -size * 0.15, 0))).fov(0.02F, -0.06F);
         // 三: 桴を掲げる顔へ寄る
         Vec3 f = new Vec3(right.z, 0, -right.x);
-        l.cut(UCHI - 4 - 33).from(CutList.at(face.subtract(f.scale(size * 3.0)).add(right.scale(size * 0.9)).add(0, -size * 1.5, 0))).to(CutList.at(face.subtract(f.scale(size * 2.3)).add(right.scale(size * 0.6)).add(0, -size * 1.35, 0)))
-            .look(CutList.at(face.add(0, size * 0.35, 0))).roll(7, 3).fov(-0.05F, -0.16F).ease(CutList::linear).free();
+        l.cut(UCHI - 4 - 33).from(CutList.at(face.subtract(f.scale(size * 5.2)).add(right.scale(size * 1.7)).add(0, -size * 2.0, 0))).to(CutList.at(face.subtract(f.scale(size * 3.7)).add(right.scale(size * 1.2)).add(0, -size * 1.7, 0)))
+            .look(CutList.at(face.add(0, size * 0.45, 0))).roll(7, 2).fov(-0.02F, -0.10F).ease(CutList::linear).free();
+        int lr = l.side(at, size * 3, size * 0.4, size * 2, chest);
         // 四: 横からの引き。打ち下ろしと爆発を一枚で
-        l.cut(27).from(l.aim(at, size * 4.6, size * 0.55, size * 1.8)).to(l.aim(at, size * 5.6, size * 0.75, size * 2.3)).look(CutList.at(at.add(f.scale(size * 1.0)).add(0, size * 1.7, 0))).lookTo(CutList.at(at.add(f.scale(size * 0.6)).add(0, size * 1.4, 0))).fov(0.10F, 0.18F).free();
-        // 五: 術者の見得
-        l.cut(20).from(l.me(1.2, 0.45, 2.9)).to(l.me(1.7, 0.6, 3.7)).look(l.me(0, 1.45, 0)).roll(-3, 0).fov(-0.08F, -0.02F);
+        l.cut(27).from(l.aim(at, lr * size * 2.7, size * 0.30, size * 1.7)).to(l.aim(at, lr * size * 3.5, size * 0.45, size * 2.3)).look(CutList.at(at.add(f.scale(size * 1.1)).add(0, size * 1.75, 0))).lookTo(CutList.at(at.add(f.scale(size * 0.6)).add(0, size * 1.5, 0))).fov(0.18F, 0.22F).free();
+        // 五: 見得を切る術者の肩越しに、立ちのぼる雲と、薄れていく雷神
+        l.cut(24).from(l.me(1.8, 0.4, -3.0)).to(l.me(2.4, 0.55, -3.9)).look(() -> e.position().add(0, 1.9, 0).lerp(chest, 0.22)).roll(-4, 0).fov(0.02F, 0.10F);
+        // 逆光で術者の縁を立てる。金と青の粒が降る
+        c.after(UCHI + 20, () -> {
+            Stage.shine(() -> e.position().add(f.scale(5)).add(0, 3.5, 0), 12, BLUE, 0.7F, 5, 26, 24);
+            c.emit(FxStyle.glow()).ramp(FxRamp.GOLD).glow(1).bloom(1).at(e.position().add(f.scale(3)).add(0, 4, 0)).box(7, 3, 7).upward(180).speed(0.01F, 0.04F).gravity(0.0012F).turbulence(0.006F, 0.5F).drag(0.98F).life(50, 110).size(0.02F, 0.05F).alpha(Curve.BELL).burst(46);
+            c.emit(FxStyle.spark()).ramp(RAI).glow(1).bloom(1).at(e.position().add(f.scale(3)).add(0, 4, 0)).box(7, 3, 7).upward(180).speed(0.02F, 0.06F).gravity(0.002F).drag(0.98F).life(30, 80).size(0.02F, 0.04F).streak(2).alpha(Curve.BELL).burst(26);
+        });
         l.out(10);
         // 一人称: 雷神を見上げる → 打ち下ろしを目で追う → 爆風で押される → 戻る
-        l.gaze(2, 9, () -> chest, 0.80F, 2, 0).gaze(30, 10, () -> face.add(0, size * 0.5, 0), 0.72F, -2, -0.15F).gaze(43, 4, () -> at.add(0, size * 0.35, 0), 0.85F).gaze(47, 4, () -> at.add(0, size * 0.6, 0), 0.6F, 3, 1.3F).gaze(60, 18, null, 0);
+        l.gaze(2, 9, () -> chest, 0.95F, 2, 0).gaze(30, 10, () -> face.add(0, size * 0.3, 0), 0.90F, -2, -0.15F).gaze(43, 4, () -> at.add(0, size * 0.35, 0), 0.85F).gaze(47, 4, () -> at.add(0, size * 0.6, 0), 0.6F, 3, 1.3F).gaze(60, 18, null, 0);
         l.play();
     }
 }

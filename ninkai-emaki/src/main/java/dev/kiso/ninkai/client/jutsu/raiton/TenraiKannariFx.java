@@ -28,8 +28,6 @@ import net.minecraft.world.phys.Vec3;
 /** 雷遁・天雷神鳴の見た目。背に雷神の連太鼓が灯り、放つと太鼓は空へ昇って雷神の背へ渡る。奥義の場面は {@link RaijinFx} */
 final class TenraiKannariFx {
     private static final int BLUE = 0x8FC4FF;
-    /** 暗雲。稲光で内側から照らされた時だけ青白くなる */
-    private static final FxRamp CLOUD = FxRamp.stops(0F, 0x0E1022, 0.16F, 0x1A1E38, 0.32F, 0x272D4C, 0.48F, 0x363E64, 0.66F, 0x5A6699, 0.84F, 0x9CB2EA, 1F, 0xE6F0FF);
     /** 雷の色: 藍紫 → 青 → 白 */
     static final FxRamp RAI = FxRamp.stops(0F, 0x0B0A2A, 0.2F, 0x2A2390, 0.42F, 0x4A5CF0, 0.62F, 0x6FB4FF, 0.82F, 0xCDEBFF, 1F, 0xFFFFFF);
     /** 太鼓の胴: 漆の濃藍 */
@@ -114,51 +112,6 @@ final class TenraiKannariFx {
         }
     }
 
-    /** 渦を巻く雷雲。積乱雲の塊が3本の腕をなして目のまわりを回り、稲光のそばの塊だけが内側から光る */
-    private static final class Vortex {
-        private static final int ARMS = 4, STEPS = 14, PUFFS = ARMS * STEPS;
-        private final FxStyle deck = FxStyle.tile("smoke", "noise").uvA(4, 1).scrollA(0.0015F, 0).uvB(3, 0.8F).scrollB(0.0025F, 0).calm(0.72F).ramp(CLOUD).glow(0).bloom(0).lit(0).soft(3).edge(0, 0.42F).edgeSoft(0.36F);
-        private final FxStyle puff = FxStyle.sprite("smoke_poof").ramp(CLOUD).glow(0).bloom(0.10F).lit(0).soft(2);
-        private final FxStyle mist = FxStyle.sprite("mist_loop").ramp(CLOUD).glow(0).bloom(0).lit(0).soft(3);
-        private final FxStyle inside = FxStyle.glow().ramp(RAI).heat(0.8F).bloom(0.5F).soft(3), arc = bolt();
-
-        void draw(FxDraw d, Vec3 at, float size, float age, float k, float lit, int seed) {
-            if (k <= 0.01F) return;
-            // 奥の暗い天蓋。塊の隙間を埋める
-            d.at(at.add(0, size * 0.10, 0)).lathe(deck.erode(1 - 0.80F * k).heat(0.34F + 0.5F * lit), 36, 6, (u, v, o) -> {
-                o.set(size * (0.16F + 0.98F * v), size * 0.10F * v * (1 + 0.3F * Mth.sin(u * 4 * Mth.TWO_PI + age * 0.03F)), 1, 1);
-                o.du = v * 0.5F;
-            });
-            d.billboard(inside.alpha(k * (0.18F + 0.82F * Math.min(1, lit))), at.add(0, size * 0.06, 0), size * 0.50F, 0);
-            // 稲光の居場所。数tickごとに飛び移る
-            int slot = seed + (int) (age / 4F) * 31;
-            float beat = 1 - age / 4F % 1F, fa = hash(slot) * Mth.TWO_PI, fr = size * (0.30F + 0.45F * hash(slot + 7));
-            double fx = Math.sin(fa) * fr, fz = Math.cos(fa) * fr;
-            // 外の高い塊から、目のそばで垂れ下がる塊へ。下から見て手前になる順
-            for (int j = STEPS - 1; j >= 0; j--) {
-                for (int arm = 0; arm < ARMS; arm++) {
-                    int n = j * ARMS + arm;
-                    float q = (j + 0.5F) / STEPS, w = hash(seed + n * 3 + 1), born = CoreCurve.clamp(k * 1.9F - q * 0.9F);
-                    if (born <= 0.02F) continue;
-                    float an = arm * Mth.TWO_PI / ARMS + q * 4.4F + w * 0.35F + age * (0.050F - 0.030F * q), rad = size * (0.17F + 0.86F * (float) Math.pow(q, 0.85)) * (0.90F + 0.24F * hash(seed + n * 5 + 2));
-                    double x = Math.sin(an) * rad, z = Math.cos(an) * rad, y = size * (-0.13F + 0.17F * q + 0.05F * (w - 0.5F));
-                    float spot = (float) Math.exp(-((x - fx) * (x - fx) + (z - fz) * (z - fz)) / (size * size * 0.045)) * beat;
-                    float bright = 0.36F + 0.10F * w + 0.70F * lit * (1.15F - 0.45F * q) + 0.75F * spot * k, big = size * (0.205F + 0.150F * q) * (0.85F + 0.35F * w) * (0.6F + 0.4F * born);
-                    puff.frame(6.5F + 2.2F * w + 0.8F * Mth.sin(age * 0.06F + n)).heat(bright).erode(1 - born);
-                    d.billboard(puff, at.add(x, y, z), big, w * 70 - 35);
-                    // 塊と塊のあいだを霧でつなぎ、岩のような硬さを消す
-                    if (n % 2 == 0) d.billboard(mist.frame((age * 0.5F + w * 32) % 32).heat(bright * 1.25F).alpha(0.75F * born), at.add(x * 0.96, y - size * 0.03, z * 0.96), big * 1.45F, w * 360 + age * 0.6F);
-                }
-            }
-            // 雲の腹を走る稲妻
-            if (k > 0.5F && beat > 0.35F) {
-                Vec3 p = at.add(fx * 0.5, -size * 0.17, fz * 0.5), q = at.add(Math.sin(fa + 0.9) * size * 0.74, -size * 0.10, Math.cos(fa + 0.9) * size * 0.74);
-                d.bolt(arc.alpha(beat), p, q, size * 0.012F, 0.16F, 4, slot);
-                if (hash(slot + 3) > 0.4F) d.bolt(arc, p, at.add(Math.sin(fa - 1.1) * size * 0.60, -size * 0.12, Math.cos(fa - 1.1) * size * 0.60), size * 0.009F, 0.18F, 3, slot + 5);
-            }
-        }
-    }
-
     private static float hash(int n) {
         return Mth.frac(Mth.sin(n * 12.9898F) * 43758.547F);
     }
@@ -170,18 +123,16 @@ final class TenraiKannariFx {
         boolean fp = FxAnchor.firstPerson(e), mine = c.mine();
         FxAnchor palms = c.bone("palms");
         FxPose p = new FxPose();
-        Vec3 sky = c.pos.add(0, 17, 0);
+        Vec3 sky = c.pos.add(0, 36, 0);
         // 空は溜めるほど嵐になる。溜めが終われば自分で戻る（放てば RaijinFx の空へ引き継ぐ）
         Sky storm = Stage.sky(c.pos, 140, RaijinFx.ARASHI, 14, 4, 24).glowAt(sky);
         Glow lamp = Stage.shine(() -> palms.resolve(1, p) ? p.pos().add(0, 0.3, 0) : c.pos.add(0, 2.4, 0), 14, BLUE, 0.6F, 8, 4, 10);
         nodes.add(c.every(6000, i -> {
             storm.power = 0.35F + 0.55F * level.at(1);
             storm.hold(4);
-            lamp.power = 0.5F + 0.9F * level.at(1);
+            lamp.power = fp ? 0.25F + 0.35F * level.at(1) : 0.5F + 0.8F * level.at(1);
             lamp.hold(4);
         }));
-        Vortex vortex = new Vortex();
-        nodes.add(c.draw(-1, (d, t, age) -> vortex.draw(d, sky, 15F, age, CoreCurve.smooth(age / 16F), hash(Mth.floor(age / 3F)) > 0.72F ? 1 : 0.12F, c.raw.seed())));
         // 連太鼓: 溜めるごとに1つずつ灯る。灯るたびに稲妻が走る
         Drums drums = new Drums();
         nodes.add(c.draw(-1, (d, t, age) -> drums.draw(d, e, fp, age, level.at(d.partial()) * DRUMS, 0, CoreCurve.back(age / 9F))));
@@ -220,11 +171,11 @@ final class TenraiKannariFx {
                 if (!palms.resolve(1, p)) return;
                 Vec3 hand = e == null ? c.pos.add(0, 2.4, 0) : e.position().add(0, e.getBbHeight() + 0.55, 0);
                 float w = 0.05F + n * 0.013F;
-                double ang = c.rand(0, 6.28F), rr = c.rand(0.5F, 4.5F);
+                double ang = c.rand(0, 6.28F), rr = c.rand(1, 11);
                 Vec3 from = sky.add(Math.cos(ang) * rr, 0, Math.sin(ang) * rr);
                 nodes.add(c.draw(6, (d, t, age) -> {
                     if (t > 0.35F && t < 0.5F) return;
-                    d.bolt(bolt().alpha(1 - t * t), from, hand, w, 0.10F, 4, (int) (age / 2) + n * 13 + c.raw.seed());
+                    d.bolt(bolt().alpha(1 - t * t), from, hand, w * 1.3F, 0.09F, 6, (int) (age / 2) + n * 13 + c.raw.seed());
                     d.light(from, 18, BLUE, 3 * (1 - t));
                 }));
                 nodes.add(c.emit("bolt_spark").ramp(RAI).glow(1).bloom(1).at(hand).sphere(0.2F).outward().speed(0.10F, 0.3F).gravity(0.02F).drag(0.92F).life(6, 13).size(0.08F, 0.18F).burst(7));
@@ -237,7 +188,7 @@ final class TenraiKannariFx {
         nodes.add(c.emit("rock_pebble").ramp(c.dustRamp(c.pos)).matte().at(c.pos).ring(1.7F, 0.9F).upward(6).speed(0.02F, 0.06F).gravity(-0.0015F).life(26, 44).size(0.04F, 0.09F).alpha(Curve.HOLD_FADE).playSpeed().randomStart()
             .rate(0.8F, 600));
         if (mine) nodes.add(c.every(600, i -> {
-            if (i % 5 == 0) FxScreen.mode(FxScreen.Grade.STORM, 10, 8, 14);
+            if (i % 5 == 0) FxScreen.mode(FxScreen.Grade.STORM, 10, 6, 5);
         }));
     }
 
@@ -307,7 +258,7 @@ final class TenraiKannariFx {
         FxStyle pillar = FxStyle.tile("flow", "noise").uvA(3, 1).scrollA(0, -0.2F).uvB(2, 1).scrollB(0.03F, -0.12F).ramp(RAI).heat(1.9F).bloom(1.2F).edge(0, 0.6F);
         c.draw(11, (d, t, age) -> d.at(at).rotY(age * 30).cylinder(pillar.erode(CoreCurve.smooth(t)), 1.9F * s * (1 - t * 0.5F), 1.2F * s * (1 - t), 40));
         // 白 → 空色 → 藍 → 墨の雲
-        Bakuen.saku(c, at, 7.4F * s, Bakuen.RAI);
+        Bakuen.saku(c, at, 9.0F * s, Bakuen.RAI);
         // 地を這って広がる雷。3回、だんだん遠くへ
         for (int wave = 0; wave < 3; wave++) {
             int w = wave;

@@ -33,6 +33,8 @@ public final class Bakuen {
     public static final Iro RAI = new Iro(FxRamp.stops(0F, 0x2A2390, 0.3F, 0x4A6CF4, 0.6F, 0x86C0FF, 0.85F, 0xDDF2FF, 1F, 0xFFFFFF),
         FxRamp.stops(0F, 0x07070F, 0.16F, 0x10121F, 0.30F, 0x1E2342, 0.44F, 0x2E3A86, 0.58F, 0x4A6CDC, 0.72F, 0x86B6FA, 0.86F, 0xD6ECFF, 1F, 0xFFFFFF), 0x9CC0FF);
 
+    private static final int LOBES = 12;
+
     private Bakuen() {}
 
     private static float out(float t) {
@@ -88,18 +90,40 @@ public final class Bakuen {
             d.billboard(glare.alpha((1 - t) * 0.8F), mid, r * (2.4F + t), 0);
         });
         // 二〜四段目: 煮え立つ殻。明るい色から主の色へ冷めながら、内から欠けて煙に譲る
-        FxStyle shell = FxStyle.tile("smoke", "flame").uvA(5, 2).scrollA(0.004F, -0.030F).uvB(4, 2).scrollB(-0.006F, -0.05F).warp(0.35F).calm(0.30F).ramp(iro.cool).glow(0.12F).bloom(0.5F).soft(1.2F).edgeSoft(0.10F);
+        FxStyle shell = FxStyle.tile("smoke", "flame").uvA(5, 2).scrollA(0.004F, -0.030F).uvB(4, 2).scrollB(-0.006F, -0.05F).warp(0.35F).calm(0.30F).ramp(iro.cool).glow(0.12F).bloom(0.5F).soft(1.2F).edgeSoft(0.22F);
         FxStyle inner = FxStyle.tile("flame", "noise").uvA(5, 2.4F).scrollA(0.01F, -0.06F).uvB(4, 2).scrollB(-0.01F, -0.08F).warp(0.4F).ramp(iro.hot).glow(0.45F).bloom(0.7F).soft(0.8F);
         float seed = c.rand(0, 6.28F);
+        float[] lz = new float[LOBES], le = new float[LOBES], ls = new float[LOBES], la = new float[LOBES];
+        for (int i = 0; i < LOBES; i++) {
+            boolean low = i < 7;
+            lz[i] = seed + (low ? i / 7F : i / 4F + 0.1F) * Mth.TWO_PI + c.rand(-0.25F, 0.25F);
+            le[i] = low ? c.rand(0.12F, 0.42F) : i < LOBES - 1 ? c.rand(0.75F, 1.05F) : 1.5F;
+            ls[i] = low ? c.rand(0.30F, 0.42F) : c.rand(0.36F, 0.50F);
+            la[i] = low ? c.rand(0, 1.5F) : c.rand(1, 3);
+        }
         c.draw(26, (d, t, age) -> {
             float k = out(age / 9), rr = r * (0.34F + 0.66F * k), h = r * (0.42F + 0.86F * k) + r * 0.016F * age, cool = Mth.clamp(1.42F - age * 0.062F, 0.24F, 1.4F);
-            d.at(at.subtract(0, r * 0.10, 0)).rotY(age * 1.4F);
-            if (age < 15) d.lathe(inner.heat(1.35F - age * 0.05F).erode(smooth((age - 5) / 10)), 26, 9, (u, v, o) -> o.set(rr * 0.88F * Mth.sin(Mth.PI * (0.52F + 0.48F * v)), h * 0.90F * (float) Math.pow(v, 0.8), 1, 1));
-            d.lathe(shell.heat(cool).erode(0.16F + 0.84F * smooth((age - 9) / 17)), 34, 12, (u, v, o) -> {
-                // もこもことした塊の輪郭。上へ行くほど膨らんでから閉じる
-                float a = u * Mth.TWO_PI, lump = 1 + 0.10F * Mth.sin(a * 5 + seed + v * 5) + 0.07F * Mth.sin(a * 9 - seed * 2 + v * 11 - age * 0.10F);
-                o.set(rr * lump * Mth.sin(Mth.PI * (0.40F + 0.60F * v)) * 1.02F, h * (float) Math.pow(v, 0.86) * (0.94F + 0.06F * lump), 1, 1.12F - 0.34F * v + 0.6F * (lump - 1));
+            d.at(at.subtract(0, r * 0.12, 0)).rotY(age * 1.4F);
+            if (age < 15) d.lathe(inner.heat(1.35F - age * 0.05F).erode(smooth((age - 5) / 10)), 26, 9, (u, v, o) -> o.set(rr * 0.84F * Mth.cos(Mth.HALF_PI * v), h * 0.84F * Mth.sin(Mth.HALF_PI * v), 1, 1));
+            float er = 0.10F + 0.72F * smooth((age - 11) / 15);
+            shell.alpha(1 - smooth((age - 15) / 10));
+            d.lathe(shell.heat(cool).erode(er), 34, 12, (u, v, o) -> {
+                // もこもことした塊の輪郭。丸い肩を作ってから閉じる
+                float a = u * Mth.TWO_PI, q = Mth.HALF_PI * v, lump = 1 + 0.09F * Mth.sin(a * 5 + seed + v * 5) + 0.06F * Mth.sin(a * 9 - seed * 2 + v * 11 - age * 0.10F);
+                o.set(rr * lump * (float) Math.pow(Mth.cos(q), 0.72), h * Mth.sin(q) * (0.94F + 0.06F * lump), 1, 1.14F - 0.36F * v + 0.7F * (lump - 1));
             });
+            // 殻から押し出される大きな瘤。下は熱く、上は冷えて、立体の陰影になる
+            for (int i = 0; i < LOBES; i++) {
+                float b = Mth.clamp((age - la[i]) / 8, 0, 1), big = r * ls[i] * (0.35F + 0.65F * out(b)) * (1 + 0.012F * age);
+                if (b <= 0) continue;
+                float far = rr * (0.42F + 0.36F * out(b)) * Mth.cos(le[i]), up = h * (0.10F + 0.92F * Mth.sin(le[i])) * (0.75F + 0.25F * out(b)) - big * 0.8F + age * r * 0.006F;
+                d.at(at.add(Math.cos(lz[i]) * far, up, Math.sin(lz[i]) * far)).rotY(age * 1.4F + i * 71);
+                float hot = cool * (1.08F - 0.14F * Mth.sin(le[i]));
+                d.lathe(shell.heat(hot).erode(Math.min(1, er * (0.85F + 0.3F * ls[i]))), 18, 9, (u, v, o) -> {
+                    float a = u * Mth.TWO_PI, q = Mth.PI * v, lump = 1 + 0.08F * Mth.sin(a * 4 + seed + v * 6) + 0.05F * Mth.sin(a * 7 + v * 9 + seed);
+                    o.set(big * lump * Mth.sin(q), big * (1 - Mth.cos(q)), 1, 1.30F - 0.62F * v);
+                });
+            }
         });
         // 塊: 殻を破って転がり出る。熱いうちは明るく、煙になるほど大きく暗く
         Curve cool = Curve.of(0, 1.02F, 0.14F, 0.80F, 0.32F, 0.56F, 0.55F, 0.32F, 1, 0.16F), tear = Curve.of(0, 0, 0.5F, 0.03F, 1, 1), puff = Curve.of(0, 0.42F, 0.25F, 0.92F, 1, 1.55F);
@@ -132,7 +156,7 @@ public final class Bakuen {
         }
         FxStyle tail = FxStyle.tile("smoke", "noise").uvA(2.5F, 1).uvB(3, 1).scrollA(-0.03F, 0).ramp(iro.cool).glow(0.1F).bloom(0.35F).edge(0.06F, 0.38F).edgeSoft(0.16F).soft(0);
         FxStyle coal = FxStyle.glow().ramp(iro.hot).heat(1.3F).glow(1).bloom(1).soft(0);
-        c.draw(1, 34, (d, t, age) -> {
+        c.draw(1, 26, (d, t, age) -> {
             for (int i = 0; i < n; i++) {
                 FxPath p = new FxPath();
                 double cx = Math.cos(az[i]) * Math.cos(el[i]) * sp[i], cz = Math.sin(az[i]) * Math.cos(el[i]) * sp[i], cy = Math.sin(el[i]) * sp[i], fall = r * 0.0040;
@@ -144,7 +168,7 @@ public final class Bakuen {
                     head = new Vec3(mid.x + cx * dr, mid.y + cy * dr - fall * q * q, mid.z + cz * dr);
                     p.add(head.x, head.y, head.z, r * 0.050F * (float) (0.35 + 1.3 * (1 - j / 9.0)) * (1 - 0.4F * t), 1F);
                 }
-                d.ribbon(tail.heat(0.62F - 0.40F * t).erode(0.12F + 0.88F * smooth((t - 0.35F) / 0.65F)), p);
+                d.ribbon(tail.heat(0.62F - 0.36F * t).alpha(1 - smooth((t - 0.45F) / 0.5F)).erode(0.10F + 0.45F * smooth((t - 0.35F) / 0.65F)), p);
                 if (age < 20) d.billboard(coal.alpha(1 - age / 20), head, r * 0.085F * (1 - age / 26), 0);
             }
         });
@@ -152,7 +176,7 @@ public final class Bakuen {
         c.emit(FxStyle.spark()).ramp(iro.hot).glow(1).bloom(1.1F).at(mid).sphere(r * 0.3F).upward(80).speed(r * 0.05F, r * 0.17F).gravity(0.030F).drag(0.96F).bounce(0.35F).life(18, 46).size(0.05F, 0.12F).sizeCurve(Curve.SHRINK).streak(1.2F).core().burst(56);
         c.emit(FxStyle.glow()).ramp(iro.hot).glow(1).bloom(0.9F).at(mid).sphere(r * 1.4F).upward(40).speed(0.02F, 0.10F).gravity(-0.0016F).turbulence(0.007F, 0.5F).drag(0.98F).life(60, 130).size(0.03F, 0.075F).alpha(Curve.BELL).after(10).burst(60);
         c.draw(40, (d, t, age) -> d.light(mid, r * 3.4F, iro.light, (age < 3 ? 6F : 3.4F * (1 - t) * (1 - t)) * (0.92F + 0.08F * Mth.sin(age * 2.3F))));
-        Stage.shine(() -> mid, r * 6, iro.light, 2.6F, 1, 5, 26);
+        Stage.shine(() -> mid, r * 3.6F, iro.light, 1.9F, 1, 4, 24);
         Stage.bloom(c, () -> mid, r * 9, iro.light, 1F, 1, 4, 22);
         float near = FxScreen.near(at, 24 + r * 6);
         FxScreen.flash(0xFFFFFF, 0.65F * near, 4);

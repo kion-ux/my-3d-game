@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu;
 
+import dev.kiso.ninkai.jutsu.hiden.HidenStyle;
 import dev.kiso.ninkai.util.NkId;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -36,6 +37,8 @@ public abstract class Jutsu {
     }
 
     public final School school() { return props.school; }
+    /** 秘伝の流派。ふつうの術なら null。流派の得物を持っていなければ使えない */
+    @Nullable public final HidenStyle style() { return props.style; }
     public final JutsuRank rank() { return props.rank; }
     public final List<HandSign> signs() { return props.signs; }
     /** 発動時の消費チャクラ（補正前） */
@@ -130,6 +133,7 @@ public abstract class Jutsu {
         String pose = "cast_palm";
         float aiMin = 0;
         float aiMax = 16;
+        @Nullable HidenStyle style;
 
         Properties(School school, JutsuRank rank, List<HandSign> signs) {
             this.school = school;
@@ -146,6 +150,7 @@ public abstract class Jutsu {
         public Properties mode(float chakraPerSecond) { this.type = CastType.MODE; this.upkeep = chakraPerSecond; return this; }
         public Properties pose(String animation) { this.pose = animation; return this; }
         public Properties ai(float minRange, float maxRange) { this.aiMin = minRange; this.aiMax = maxRange; return this; }
+        public Properties style(HidenStyle s) { this.style = s; return this; }
         public Properties noAi() { this.aiMax = 0; return this; }
     }
 }

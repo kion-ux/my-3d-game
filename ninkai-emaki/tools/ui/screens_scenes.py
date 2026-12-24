@@ -517,6 +517,45 @@ def _(c):
     c.wash(520, 380, 360, 40, col, .2, 8)
 
 
+@scene('hiden')
+def _(c):
+    """水の原に三つの得物。大筆の円相、刻針、鏡の欠片"""
+    dk, red, gold = (0x1E, 0x1A, 0x24), (0xA8, 0x2A, 0x2A), (0xA8, 0x7E, 0x36)
+    r = rng(21)
+    c.ridge(316, 26, 150, 3, dk, .20, 40)
+    for i, (x, k) in enumerate(((452, .52), (548, .74), (690, 1.12))):               # 遠くから手前へ並ぶ鳥居
+        b, h, w = 336 + 26 * k, 128 * k, 62 * k
+        a = .30 + .30 * k
+        for s in (-1, 1):
+            c.poly([(x + s * w * .80 - 4 * k, b), (x + s * w * .80 + 4 * k, b), (x + s * w * .70 + 3.4 * k, b - h), (x + s * w * .70 - 3.4 * k, b - h)], red, a)
+        c.poly([(x - w, b - h * .74), (x + w, b - h * .74), (x + w, b - h * .66), (x - w, b - h * .66)], red, a)
+        c.poly(list(curve((x - w * 1.34, b - h * 1.10), (x, b - h * .98), (x + w * 1.34, b - h * 1.10))) + [(x + w * 1.2, b - h * .92), (x, b - h * .87), (x - w * 1.2, b - h * .92)], red, a)
+        c.poly(list(curve((x - w * 1.44, b - h * 1.18), (x, b - h * 1.04), (x + w * 1.44, b - h * 1.18))) + [(x + w * 1.34, b - h * 1.09), (x, b - h * .97), (x - w * 1.34, b - h * 1.09)], dk, a)
+        for q in range(4):                                                            # 水の映り込み
+            c.brush([(x - w * (.9 - q * .1), b + 6 + q * 7 * k), (x + w * (.8 - q * .12), b + 7 + q * 7 * k)], 3.2 * k, red, a * .5 / (1 + q * .6), q, 1, swell)
+    c.brush(spiral(168, 196, 128, .985, -58, 1, .93, 90), 34, dk, .56, 6, .95, lambda s: .35 + .65 * np.sin(np.clip(s * 1.1, 0, 1) * 3.0) ** .5)
+    c.brush(spiral(168, 196, 118, .99, -40, 1, .84, 90), 9, dk, .30, 9, 1.2, swell)
+    c.drops(46, (40, 60, 330, 330), 4, dk, .5, .8, 3.2)
+    p, e = np.array([236., 330.]), np.array([.42, -.907])                             # 円相に立つ大筆
+    f = np.array([-e[1], e[0]])
+    c.poly([p + e * 78 - f * 5, p + e * 78 + f * 5, p + e * 300 + f * 4, p + e * 300 - f * 4], dk, .9, 1)
+    for q in (80, 96, 292):
+        c.poly([p + e * q - f * 9, p + e * q + f * 9, p + e * (q + 8) + f * 9, p + e * (q + 8) - f * 9], red, .85, 1)
+    c.poly([p + e * 78 - f * 10, p + e * 46 - f * 17, p + e * 14 - f * 9, p - e * 14, p + e * 14 + f * 9, p + e * 46 + f * 17, p + e * 78 + f * 10], dk, .85, 1)
+    for i in range(12):                                                               # 時の目盛りと二本の針
+        q = np.radians(i * 30)
+        o, d = np.array([872., 176.]), np.array([np.cos(q), np.sin(q)])
+        c.brush([o + d * 104, o + d * (122 if i % 3 else 134)], 6 if i % 3 else 9, gold, .55, i, .3, None)
+    c.brush(spiral(872, 176, 96, 1, 0, 1, .99, 80), 4, gold, .42, 3, .6, None)
+    c.brush([(872, 196), (872, 60)], 9, dk, .62, 4, .2, tail)
+    c.brush([(860, 186), (936, 214)], 11, dk, .62, 5, .2, tail)
+    for i in range(16):                                                               # 鏡の欠片
+        x, y, s, q = 560 + 230 * r.random(), 40 + 150 * r.random(), 7 + 17 * r.random() ** 2, 6.28 * r.random()
+        k = [(x + s * m * np.cos(q + a), y + s * m * np.sin(q + a)) for a, m in ((0, 1.7), (1.9, .7), (3.3, 1.2), (4.7, .6))]
+        c.poly(k, (0x5C, 0x7A, 0x88), .30, .6)
+        c.poly([k[0], k[1], k[2]], (0xEE, 0xF4, 0xF4), .55, .6)
+
+
 def paint(name):
     c = Canvas()
     SCENES[name](c)

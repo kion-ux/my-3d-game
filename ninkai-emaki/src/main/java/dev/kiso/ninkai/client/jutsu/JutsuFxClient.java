@@ -23,5 +23,6 @@ public final class JutsuFxClient {
         dev.kiso.ninkai.client.jutsu.yoton.YotonFx.init();
         dev.kiso.ninkai.client.jutsu.ninpo.NinpoFx.init();
         dev.kiso.ninkai.client.jutsu.doujutsu.DoujutsuFx.init();
+        dev.kiso.ninkai.client.jutsu.hiden.HidenPackFx.register();
     }
 }

@@ -29,7 +29,7 @@ final class AffinityScreen extends NkScreen {
     private int picked = -1;
     private float pickedAge;
     private boolean decided;
-    private float decidedAge;
+    private float decidedAge, pickedAt, decidedAt;
 
     AffinityScreen(School a, School b) {
         super(Component.translatable("gui.ninkai.kannou"), null);
@@ -50,8 +50,8 @@ final class AffinityScreen extends NkScreen {
 
     @Override
     protected void paint(Ink ink) {
-        pickedAge += dt;
-        if (decided) decidedAge += dt;
+        pickedAge = time - pickedAt;
+        decidedAge = time - decidedAt;
         String title = Lang.of(decided ? "gui.ninkai.kannou.decided" : "gui.ninkai.kannou.title");
         float in = Motion.span(time, 0.15F, 0.65F), size = ink.fit(InkFont.FUDE, title, Math.min(24F, vh * 0.085F), vw - 40F), ty = Math.max(17F, vh * 0.085F);
         ink.reveal(in).center(KitSprites.get().smudge, vw / 2F, ty, ink.width(InkFont.FUDE, title, size) + 70F, size * 2F, Kit.alpha(Kit.SUMI, 0.55F * in));
@@ -123,7 +123,7 @@ final class AffinityScreen extends NkScreen {
         ink.plain();
         float line = Math.max(Motion.smooth(hot), mine ? 1F : 0F);
         ink.reveal(line).center(k.line, cx, y + 9.5F, nw + 26F, 4F, Kit.alpha(Kit.SHU_BRIGHT, text));
-        List<Flow.Line> lines = Flow.wrap(ink, Lang.of("gui.ninkai.kannou." + s.getSerializedName()), Math.min(gap - 12F, 170F));
+        List<Flow.Line> lines = Flow.wrap(ink, Lang.of("gui.ninkai.kannou." + s.getSerializedName()), Math.min(gap - 10F, 190F));
         y += 20F;
         for (Flow.Line l : lines) {
             l.draw(ink, cx - l.width() / 2F, y, Kit.WASHI, text);
@@ -182,11 +182,12 @@ final class AffinityScreen extends NkScreen {
         if (decided) return;
         if (picked != i) {
             picked = i;
-            pickedAge = 0F;
+            pickedAt = time;
             UiSounds.CLICK.play();
             return;
         }
         decided = true;
+        decidedAt = time;
         UiSounds.STAMP.play(0.85F);
         PacketDistributor.sendToServer(new AffinityNet.Choose(two.get(i)));
     }

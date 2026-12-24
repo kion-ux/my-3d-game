@@ -149,7 +149,7 @@ final class JutsuSheet {
                 i.textCenter(InkFont.FUDE, signs.get(n).kanji, cx, cy, z * 0.66F, Kit.alpha(last ? 0xFFF9EFD9 : INK, a));
                 String key = ManualWeave.keyLabel(signs.get(n)).getString();
                 i.textCenter(InkFont.MIDASHI, key, cx, cy + box / 2F + 5F, i.fit(InkFont.MIDASHI, key, 7.5F, step - 2F), Kit.alpha(done ? 0xFFA32A20 : DIM, a));
-                if (!last && n % per < per - 1) i.center(k.chevron, cx + step / 2F, cy, 3.5F, 5F, Kit.alpha(0xFFB39C78, a));
+                if (!last && n % per < per - 1) i.rotated(k.chevron, cx + step / 2F, cy, 5.5F, 4F, 90F, Kit.alpha(0xFFB39C78, a));
             }
             float ty = y + below + 5.5F;
             for (Flow.Line l : text) {

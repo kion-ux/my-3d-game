@@ -22,11 +22,18 @@ final class Doc {
         void draw(NkScreen screen, Ink ink, float x, float y, float w, float a);
     }
 
-    /** @param keep 次の段と離さない（見出し） */
-    private record Item(float h, boolean keep, Block block) {}
+    /**
+     * @param keep 次の段と離さない（見出し）
+     * @param topic 項目の頭ならその番号。それ以外は -1
+     */
+    private record Item(float h, boolean keep, int topic, Block block) {
+        Item(float h, boolean keep, Block block) {
+            this(h, keep, -1, block);
+        }
+    }
 
-    /** 1頁ぶん。項目の頭がこの頁にあれば topic にその番号 */
-    record Page(List<Float> tops, List<Block> blocks, int topic) {
+    /** 1頁ぶん。topics はこの頁で始まる項目の番号 */
+    record Page(List<Float> tops, List<Block> blocks, List<Integer> topics) {
         void draw(NkScreen screen, Ink ink, float x, float y, float w, float a) {
             for (int i = 0; i < blocks.size(); i++) blocks.get(i).draw(screen, ink, x, y + tops.get(i), w, a);
         }
@@ -37,8 +44,6 @@ final class Doc {
     private final Ink ink;
     private final float w, h;
     private final List<Item> items = new ArrayList<>();
-    private final List<Page> pages = new ArrayList<>();
-    private int topic = -1;
 
     Doc(Ink ink, float w, float h) {
         this.ink = ink;
@@ -46,12 +51,10 @@ final class Doc {
         this.h = h;
     }
 
-    /** 新しい頁から始める項目。大きな筆の見出しが付く */
+    /** 項目の頭。大きな筆の見出しが付く。前の項目が頁の上の方で終わっていなければ、新しい頁から始める */
     void topic(int number, String title) {
-        page();
-        topic = number;
         float size = ink.fit(InkFont.FUDE, title, Math.min(20F, h * 0.115F), w - 20F);
-        items.add(new Item(size + 11F, true, (screen, i, x, y, ww, a) -> {
+        items.add(new Item(size + 11F, true, number, (screen, i, x, y, ww, a) -> {
             KitSprites k = KitSprites.get();
             i.reveal(a).center(k.splashWide, x + ww * 0.45F, y + size * 0.55F, ww * 0.9F, size * 1.5F, Kit.alpha(0xFFC79A45, 0.22F * a));
             KitDraw.roundSeal(i, Integer.toString(number + 1), x + 6F, y + size * 0.55F, 12F, Kit.SHU, a);
@@ -116,7 +119,7 @@ final class Doc {
             i.center(KitSprites.get().enso, cx, cy, d * 0.86F, d * 0.86F, Kit.alpha(INK, 0.20F * a));
             for (int n = 0; n < 5; n++) {
                 double t = Math.PI * 2 * n / 5 - Math.PI / 2, m = t + Math.PI / 5;
-                i.rotated(KitSprites.get().chevron, cx + (float) Math.cos(m) * r, cy + (float) Math.sin(m) * r, d * 0.075F, d * 0.11F, (float) Math.toDegrees(m) + 90F, Kit.alpha(Kit.SHU, a));
+                i.rotated(KitSprites.get().chevron, cx + (float) Math.cos(m) * r, cy + (float) Math.sin(m) * r, d * 0.075F, d * 0.11F, (float) Math.toDegrees(m) + 180F, Kit.alpha(Kit.SHU, a));
                 KitDraw.schoolIcon(i, order[n], cx + (float) Math.cos(t) * r, cy + (float) Math.sin(t) * r, d * 0.22F, 0F, a, true);
             }
             i.textCenter(InkFont.FUDE, "相剋", cx, cy, d * 0.13F, Kit.alpha(INK, 0.85F * a));
@@ -151,7 +154,7 @@ final class Doc {
             ink.fill(x, top + i * cell, cell * 3F, 0.6F, Kit.alpha(0xFF8F7A55, 0.8F * a));
         }
         float cx = x + cell * 3F + 3F, mid = top + cell * 1.5F;
-        ink.center(KitSprites.get().chevron, cx + 4F, mid, 6F, 9F, Kit.alpha(Kit.SHU, a));
+        ink.rotated(KitSprites.get().chevron, cx + 4F, mid, 10F, 7F, 90F, Kit.alpha(Kit.SHU, a));
         ink.center(KitSprites.get().disc, cx + 20F, mid, 23F, 23F, Kit.alpha(0xFFB9A37A, 0.6F * a));
         if (a < 0.6F) return;
         List<Ingredient> in = r.getIngredients();
@@ -166,33 +169,31 @@ final class Doc {
 
     // ------------------------------------------------------------ 頁に割る
 
-    private void page() {
-        if (items.isEmpty()) return;
+    List<Page> pages() {
+        List<Page> pages = new ArrayList<>();
         List<Float> tops = new ArrayList<>();
         List<Block> blocks = new ArrayList<>();
+        List<Integer> topics = new ArrayList<>();
         float y = 0F;
-        int first = topic;
         for (int i = 0; i < items.size(); i++) {
             Item it = items.get(i);
             float need = it.h;
             for (int n = i; items.get(n).keep && n + 1 < items.size(); n++) need += items.get(n + 1).h;
-            if (y + need > h + 0.5F && y > 0F) {
-                pages.add(new Page(tops, blocks, first));
+            if (y > 0F && (y + need > h + 0.5F || it.topic >= 0 && y > h * 0.34F)) {
+                pages.add(new Page(tops, blocks, topics));
                 tops = new ArrayList<>();
                 blocks = new ArrayList<>();
+                topics = new ArrayList<>();
                 y = 0F;
-                first = -1;
+            } else if (it.topic >= 0 && y > 0F) {
+                y += 8F;
             }
+            if (it.topic >= 0) topics.add(it.topic);
             tops.add(y);
             blocks.add(it.block);
             y += it.h;
         }
-        pages.add(new Page(tops, blocks, first));
-        items.clear();
-    }
-
-    List<Page> pages() {
-        page();
+        if (!blocks.isEmpty()) pages.add(new Page(tops, blocks, topics));
         return pages;
     }
 }

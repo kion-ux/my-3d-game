@@ -20,7 +20,7 @@ public final class Ganken extends Jutsu {
     /** 当たりのtick。体の拳が伸び切る時と同じ */
     public static final int STRIKE = 4;
     /** 岩の腕の倍率と、拳が出ていける距離 */
-    public static final float SIZE = 1.5F, REACH = 4.4F;
+    public static final float SIZE = 1.5F, REACH = 3.9F;
 
     public Ganken(Properties p) {
         super(p);
@@ -39,23 +39,23 @@ public final class Ganken extends Jutsu {
         Vec3 dir = new Vec3(d.x, rise, d.z).normalize();
         // 壁があればそこまで
         Vec3 from = base.add(dir.scale(1.6)).add(0, 0.2, 0);
-        BlockHitResult wall = ctx.level.clip(new ClipContext(from, base.add(dir.scale(REACH + 1.2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));
+        BlockHitResult wall = ctx.level.clip(new ClipContext(from, base.add(dir.scale(REACH + 2.0)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));
         boolean blocked = wall.getType() != HitResult.Type.MISS;
-        float reach = blocked ? (float) Math.max(1.4, wall.getLocation().distanceTo(base) - 1.1) : REACH;
-        ctx.fx("arm", base).dir(dir).scale(SIZE).params(reach).range(64).send();
+        float reach = blocked ? (float) Math.max(1.4, wall.getLocation().distanceTo(base) - 1.9) : REACH;
+        ctx.fx("arm", base).entity(ctx.caster).dir(dir).scale(SIZE).params(reach).range(64).send();
         ctx.soundAt(base, "doton.ganken.rise", 1.1F, 1F);
         ctx.later(STRIKE, () -> {
-            Vec3 tip = base.add(dir.scale(reach + 1.1));
+            Vec3 tip = base.add(dir.scale(reach + 1.9));
             Set<Integer> hit = new HashSet<>();
             boolean any = false;
-            for (double s = 0.9; s <= reach + 1.0; s += 0.8) for (LivingEntity t : ctx.enemies(base.add(dir.scale(s)), 1.35)) {
+            for (double s = 0.9; s <= reach + 1.7; s += 0.8) for (LivingEntity t : ctx.enemies(base.add(dir.scale(s)), 1.35)) {
                 if (!hit.add(t.getId())) continue;
                 any = true;
                 Vec3 at = t.position().add(0, t.getBbHeight() * 0.55, 0);
                 Hit.of(ctx).share(1.1F).from(base).dir(new Vec3(dir.x, 0, dir.z).add(f.scale(0.15)).normalize()).knockback(1.75).launch(Mth.clamp(0.30 + dir.y * 0.55, 0.38, 0.95)).heavy().hitstop(5).guardBreak(1.6F).apply(t);
-                ctx.fx("impact", at.subtract(dir.scale(0.4))).dir(dir).scale(1F).send();
+                ctx.fx("impact", at.subtract(dir.scale(0.4))).entity(ctx.caster).dir(dir).scale(1F).send();
             }
-            if (blocked) ctx.fx("impact", tip).dir(dir).scale(0.8F).params(1).send();
+            if (blocked) ctx.fx("impact", tip).entity(ctx.caster).dir(dir).scale(0.8F).params(1).send();
             ctx.soundAt(tip, any || blocked ? "doton.ganken.hit" : "doton.ganken.swing", any ? 1.4F : 1F, 1F);
         });
         ctx.later(STRIKE + 14, () -> ctx.soundAt(base.add(dir.scale(2)), "doton.crumble", 1F, 0.95F));

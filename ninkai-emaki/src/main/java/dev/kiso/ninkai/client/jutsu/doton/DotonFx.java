@@ -6,5 +6,8 @@ public final class DotonFx {
 
     public static void init() {
         IwayariFx.register();
+        IshitsubuteFx.register();
+        TsuchikabeFx.register();
+        GankenFx.register();
     }
 }

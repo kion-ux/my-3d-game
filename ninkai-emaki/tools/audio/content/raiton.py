@@ -460,3 +460,41 @@ def _(k):
     r = rng(3542)
     falls = sum(mix(s, (clack(.35, 3543 + 5 * i, r.uniform(700, 1700)), .06 + .52 * (i / 9) ** .8, .8 * (1 - i / 12))) for i in range(9))
     return reverb(drive(squash(pop + falls + mix(s, (ground_run(.9, 3590, .22), .02, .8)), .8), 1.5), .9, .10, hi=3800)
+
+
+# ---------------------------------------------------------------- 天雷神鳴の奥義（雷神の登場・溜め・神鳴り）
+
+@sound('raiton.tenrai_kannari.raijin', ja='雲を割って雷神が吼える', en='The thunder god splits the clouds and roars', dist=128)
+def _(k):
+    s = 3.4
+    t = T(s)
+    # 雲が裂ける転がり → 喉の奥の吼え（三つの声を重ね、母音の山を動かす） → 遠くへ
+    e = env(s, (0, 0), (.16, 0), (.42, 1), (1.3, .8), (2.1, 0), (s, 0), curve=1.3)
+    f = np.interp(t, [0, .3, .7, 1.6, s], [70, 96, 118, 82, 60])
+    v = sum(drive(saw(f * r, s, 1600 + i) * wobble(s, 31 + 6 * i, .55, 1610 + i), 3.4) for i, r in enumerate((1, .503, 1.26)))
+    open_ = np.interp(t, [0, .3, .8, 2.0], [420, 560, 980, 480])
+    voice = (tvf(v, 160, open_, res=7) + bp(v, 1000, 2300) * .34 + tvf(noise(s, 1620, .7), 300, open_ * 2.2, res=3) * .8 * wobble(s, 27, .7, 1621)) * e
+    split = thunder(2.6, 1630, 1.0)
+    skin = modes(1.6, 52 * np.array([1, 1.59, 2.14, 2.65, 3.16]), [.55, .30, .2, .14, .1], [1, .6, .45, .3, .2], 1640, bend=.4, bend_tau=.05)
+    return reverb(drive(mix(s, (split, 0, .85), (skin, .02, 1.0), (voice, 0, 1.15)), 1.7), 2.4, .22, hi=3600)
+
+
+@sound('raiton.tenrai_kannari.tame', ja='雷が桴へ吸い込まれる', en='Lightning gathers in the drumsticks', dist=96)
+def _(k):
+    s = 1.05                                                    # 最後の0.2秒は無音に渡すので、ぷつりと切る
+    t = T(s)
+    up = (t / s) ** 2.2
+    buzz = drive(saw(70 * 2 ** (2.3 * up), s, 1650) * wobble(s, 48, .8, 1651), 3) * .5
+    air = tvf(noise(s, 1652, .5), 200 + 500 * up, 700 + 6400 * up, res=4) * 1.3
+    ticks = tear(s, 1653, 60, 9) * .5 + grains(s, 20 + 260 * up, 1654, 900, 5200, (.0006, .006)) * .9
+    return drive((buzz + air + ticks) * env(s, (0, 0), (.1, .25), (s * .9, 1), (s - .03, 1), (s, 0), curve=1.4), 1.6)
+
+
+@sound('raiton.tenrai_kannari.kannari', ja='神鳴りが天地を打つ', en='Divine thunder strikes heaven and earth', dist=192, dens=3.4)
+def _(k):
+    s = 6.4
+    low = drive(sine(glide(2.4, 190, 38, .16)) * hit(2.4, .001, .62, .05) * 2.6 + bp(noise(2.4, 1660, .8), 120, 1300) * hit(2.4, .001, .26) * 2.3, 2.6)
+    skin = modes(2.6, 46 * np.array([1, 1.59, 2.14, 2.65, 3.16, 4.1]), [.95, .5, .32, .22, .15, .1], [1, .75, .55, .4, .28, .16], 1661, bend=.5, bend_tau=.06)
+    split = bp(noise(.7, 1662, .2), 800, 8600) * hit(.7, .0004, .06) * 2.6
+    deb = grains(3.2, np.interp(T(3.2), [0, .3, .7, 3.2], [0, 90, 120, 0]), 1663, 260, 3400, (.002, .024)) * .9
+    return mix(s, (thunder(s, 1670, 2.0), 0, 1), (split, 0, 1.1), (low, .003, 1.1), (skin, .003, 1.5), (thunder(2.4, 1680, .9), .22, .55), (thunder(3.0, 1690, 1.2), .85, .5), (deb, .35, .5))

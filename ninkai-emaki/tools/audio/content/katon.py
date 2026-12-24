@@ -363,3 +363,29 @@ def _(k):
     scales = grains(s, np.interp(t, [0, .08, .4, 1.3, s], [0, 130, 60, 14, 0]), 1631, 1700, 5200, (.004, .03)) * .55
     drum = sine(glide(s, 172, 74, .07)) * hit(s, .001, .34) * 1.1 + bp(noise(s, 1632), 380, 1100) * hit(s, .001, .05) * .7
     return mix(4.2, (blast(s, 1633, .8), 0, 1.0), (drive(whip + drum, 1.5), 0, .75), (scales, 0, 1))
+
+
+# ---------------------------------------------------------------- 紅蓮大玉・満開
+
+@sound('katon.guren_ohdama.saku', ja='紅い蓮が咲く', en='A crimson lotus blooms', dist=96)
+def _(k):
+    """花弁が風を切って開き（重い布の羽ばたき）、息を吸うようにすぼんで切れる"""
+    s = 1.0
+    t = T(s)
+    flap = sum(mix(s, (whoosh_(.34, 380 + i, 260 + 60 * i, 2100 + 300 * i), .02 + .05 * i, .9 - .08 * i)) for i in range(5))
+    boom = sine(glide(s, 150, 44, .10)) * hit(s, .003, .22) * 1.5 + tvf(noise(s, 390, 1.0), 90, 260 + 2600 * np.exp(-t / .12)) * hit(s, .003, .16) * 1.5
+    u = np.clip((t - .46) / .5, 0, 1)
+    suck = tvf(noise(s, 391, .6), 180 + 500 * u, 500 + 5200 * u ** 1.6, res=5) * u ** 1.8 * (t < s - .03) * 1.5
+    pitch_ = drive(saw(62 * 2 ** (1.6 * u), s, 392), 3) * u ** 2 * .35
+    return drive((flap + boom + suck + pitch_) * env(s, (0, 1), (s - .035, 1), (s, 0)), 1.5)
+
+
+def whoosh_(s, seed, lo, hi):
+    return tvf(noise(s, seed, .8), lo * .4, lo + (hi - lo) * swell(s, .3), res=3) * swell(s, .3, 1.6, 2.2) * 2
+
+
+@sound('katon.guren_ohdama.mankai', ja='満開の蓮が爆ぜる', en='The full bloom explodes', dist=128)
+def _(k):
+    s = 5.0
+    low = drive(sine(glide(2.0, 170, 36, .15)) * hit(2.0, .001, .52, .05) * 2.4 + bp(noise(2.0, 395, .8), 130, 1200) * hit(2.0, .001, .22) * 2.0, 2.4)
+    return mix(s, (blast(s, 396, 1.9), 0, 1), (low, .002, .9), (blast(2.6, 397, .9), .19, .45), (breath(2.4, 398, 1.4) * env(2.4, (0, 0), (.4, 1), (2.4, 0)), .25, .5))

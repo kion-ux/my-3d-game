@@ -398,5 +398,23 @@
         "attenuation_distance": 80
       }
     ]
+  },
+  "katon.guren_ohdama.saku": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.saku",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/saku",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "katon.guren_ohdama.mankai": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.mankai",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/mankai",
+        "attenuation_distance": 128
+      }
+    ]
   }
 }

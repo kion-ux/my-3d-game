@@ -132,7 +132,7 @@
  "gui.ninkai.guide.scroll.1": "New techniques are learned from *technique scrolls*. Hold one and keep {key.use} pressed to read it.",
  "gui.ninkai.guide.scroll.2": "They sleep in chests in ruins, shipwrecks and mineshafts all over the world. The Technique Scroll {key.ninkai.list} tells you where each school is found.",
  "gui.ninkai.guide.scroll.3": "・Each rank needs a certain ninja level.",
- "gui.ninkai.guide.scroll.4": "・*Torn scrolls*: gather three of one rank and hold {key.use} to join them into one.",
+ "gui.ninkai.guide.scroll.4": "・*Torn scrolls*: gather three to eight of one rank (more for higher ranks) and hold {key.use} to join them into one.",
  "gui.ninkai.guide.scroll.5": "・Reading the scroll of a technique you know deepens your mastery.",
  "gui.ninkai.guide.craft": "Making tools",
  "gui.ninkai.guide.craft.1": "The first tools, all made at a crafting table.",

@@ -132,7 +132,7 @@
  "gui.ninkai.guide.scroll.1": "新しい術は、*忍術の巻物*を読んで覚える。手に持って{key.use}を長押しする。",
  "gui.ninkai.guide.scroll.2": "巻物は、世界中の遺跡や難破船、廃坑などの箱に眠っている。どこにどの系統があるかは、忍術絵巻{key.ninkai.list}の未習得の札に書いてある。",
  "gui.ninkai.guide.scroll.3": "・等級ごとに、要る忍レベルがある。",
- "gui.ninkai.guide.scroll.4": "・*破れた巻物*は、同じ等級を三枚集めて{key.use}を長押しすると、一本に継げる。",
+ "gui.ninkai.guide.scroll.4": "・*破れた巻物*は、同じ等級を三枚から八枚(上の等級ほど多い)集めて{key.use}を長押しすると、一本に継げる。",
  "gui.ninkai.guide.scroll.5": "・覚えた術の巻物をもう一度読むと、熟練が深まる。",
  "gui.ninkai.guide.craft": "忍具を作る",
  "gui.ninkai.guide.craft.1": "作業台で作れる、はじめの忍具。",

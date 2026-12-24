@@ -30,6 +30,23 @@ float inkEdge(vec2 p) {
     return (abs(a - d) + abs(b - c)) / (m + 0.06);
 }
 
+// 草や砂の細かい模様に負けないよう、周りをならした明るさ
+float calm(vec2 p, vec2 r) {
+    return 0.25 * (lum(tex(p + vec2(r.x * 0.4, r.y))) + lum(tex(p + vec2(-r.x, r.y * 0.4))) + lum(tex(p + vec2(-r.x * 0.4, -r.y))) + lum(tex(p + vec2(r.x, -r.y * 0.4))));
+}
+
+// 白と黒の分かれ目。画面の20か所を見て、その明るさの物が少ない所を選ぶ（草原や空がまだらに割れない）
+float valley() {
+    float s[20], best = 1e9, cut = 0.44;
+    for (int i = 0; i < 20; i++) s[i] = lum(tex(vec2((float(i % 5) + 0.5) / 5.0, (float(i / 5) + 0.5) / 4.0))) * 1.15;
+    for (int k = 0; k < 6; k++) {
+        float c = 0.30 + 0.07 * float(k), n = abs(c - 0.44) * 5.0;
+        for (int i = 0; i < 20; i++) n += max(0.0, 1.0 - abs(s[i] - c) / 0.11);
+        if (n < best) { best = n; cut = c; }
+    }
+    return cut;
+}
+
 void main() {
     vec2 aspect = vec2(ScreenSize.x / ScreenSize.y, 1.0);
     vec2 p = uv;
@@ -124,8 +141,11 @@ void main() {
         float cell = floor(an * n), h = hash12(vec2(mod(cell, n), Impact.z));
         float ray = step(0.6, h) * smoothstep(0.35 + 0.3 * hash12(vec2(cell, 3.0 + Impact.z)), 1.0, length(d)) * smoothstep(1.0, 0.2, abs(fract(an * n) - 0.5) * 2.0);
         float grain = tile(uv * aspect * 2.2 + Impact.z * 0.13) - 0.5;
-        float v = smoothstep(0.40, 0.47, l * 1.15 + grain * 0.30 - ray * Impact.w);
-        v *= 1.0 - smoothstep(0.55, 1.1, inkEdge(p)) * 0.9;
+        vec2 px = vec2(ScreenSize.y / 720.0) / ScreenSize, q = px * 3.0, r = px * 3.4;
+        float ca = calm(p - q, r), cb = calm(p + vec2(q.x, -q.y), r), cc = calm(p + vec2(-q.x, q.y), r), cd = calm(p + q, r);
+        float m = (ca + cb + cc + cd) * 0.25, line = (abs(ca - cd) + abs(cb - cc)) / (m + 0.08);
+        float cut = valley(), v = smoothstep(cut - 0.035, cut + 0.035, mix(m, l, 0.15) * 1.15 + grain * 0.12 - ray * Impact.w);
+        v = mix(v, 1.0 - v, smoothstep(0.30, 0.62, line) * 0.95); // 輪郭は地と反対の色。人も敵も地に溶けない
         v = mix(v, 1.0 - v, Impact.y);
         c = mix(c, mix(vec3(0.05, 0.045, 0.065), vec3(0.97, 0.94, 0.87), v), Impact.x);
     }

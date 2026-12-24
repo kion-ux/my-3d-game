@@ -7,6 +7,7 @@ import dev.kiso.ninkai.client.anim.human.PlayerPoser;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.client.model.NkHeldItems;
+import dev.kiso.ninkai.combat.melee.WeaponSet;
 import dev.kiso.ninkai.item.food.MedicineItem;
 import dev.kiso.ninkai.item.tool.ThrowingItem;
 import dev.kiso.ninkai.item.tool.ToolItem;
@@ -90,6 +91,7 @@ public final class HeldView {
             if (s.hand == e.getHand()) stack = s.stack;
         } else if (p.isUsingItem() && p.getUsedItemHand() == e.getHand() && (p.getUseItem().getItem() instanceof ToolItem || p.getUseItem().getItem() instanceof MedicineItem)
             && !OpenScroll.reading(p)) stack = p.getUseItem();
+        else if (WeaponSet.of(e.getItemStack()) != WeaponSet.FISTS && !stowed(p, e.getHand())) stack = e.getItemStack(); // 刀や忍具の連撃。印と術の間はしまう
         if (stack.isEmpty()) return;
         if (!frame(p, e.getPartialTick(), FRAME)) return;
         int h = (e.getHand() == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT) ? 0 : 1;
@@ -104,6 +106,11 @@ public final class HeldView {
             NkHeldItems.render(p, stack, h == 0 ? HumanoidArm.RIGHT : HumanoidArm.LEFT, pose, grip, e.getMultiBufferSource(), e.getPackedLight());
             pose.popPose();
         }
+    }
+
+    private static boolean stowed(LocalPlayer p, InteractionHand hand) {
+        HumanAnimator a = HumanAnimator.peek(p);
+        return a == null || a.stowed((hand == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT) ? 0 : 1);
     }
 
     /** 長押しで扇に開いた本数 */

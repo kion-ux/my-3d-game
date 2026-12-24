@@ -287,3 +287,79 @@ def _(k):
     puff = tvf(noise(s, q + 1, .8), 190, np.interp(t, [0, .04, .25, s], [900, 4600, 1900, 500]), res=3) * env(s, (0, 0), (.02, 1), (.25, .45), (s, 0), curve=1.5) * 1.5
     fall = flutter(s, q + 2, np.interp(t, [0, s], [16, 7]), 700, 1700) * env(s, (0, 0), (.2, .5), (.5, .3), (s, 0)) * .7
     return drive(stab + puff + fall + crackle(s, q + 3, np.interp(t, [0, .1, .5, s], [80, 80, 20, 0])) * .45, 1.7)
+
+
+# ---------------------------------------------------------------- 炎蛇縛
+
+def rustle(s, seed, rate=17):
+    """鱗が土をこする音。ざらついた帯域雑音を、胴のくねりで波打たせる"""
+    return (tvf(noise(s, seed, .4), 900, 3600) * wobble(s, rate, .85, seed + 1) ** 1.5 + bp(noise(s, seed + 2, .8), 260, 850) * wobble(s, rate * .4, .7, seed + 3) * 1.2 + grains(s, 90, seed + 4, 1200, 4800, (.001, .006)) * .5)
+
+
+def hiss(s, seed, peak_at=.25):
+    """蛇の威嚇。舌の震えが混じる"""
+    x = tvf(noise(s, seed), 2300, 7200) * (.75 + .25 * np.sign(sine(np.full(n(s), 38.0))))
+    return x * swell(s, peak_at, 1.6, 1.4) + bp(noise(s, seed + 1), 700, 1900) * swell(s, peak_at, 2, 2) * .5
+
+
+@sound('katon.enja_baku.cast', ja='炎の大蛇が土を割る', en='A fire serpent breaks the ground', dist=48)
+def _(k):
+    s = 1.5
+    t = T(s)
+    slap = bp(noise(s, 1500, .4), 420, 3600) * hit(s, .0004, .016) * 1.7 + sine(glide(s, 260, 74, .05)) * hit(s, .0015, .12) * 1.3
+    split = grains(s, np.interp(t, [0, .07, .3, .8, s], [0, 190, 90, 12, 0]), 1501, 300, 2800, (.002, .018)) * .8
+    roar = tvf(noise(s, 1502, .9), 170, np.interp(t, [0, .1, .4, s], [600, 4200, 1900, 400]), res=3) * env(s, (0, 0), (.08, .3), (.16, 1), (.6, .5), (s, 0), curve=1.3) * 1.6
+    snake = mix(s, (hiss(1.0, 1503), .22, .9))
+    return drive(slap + split + roar + snake + crackle(s, 1504, np.interp(t, [0, .2, s], [10, 60, 8])) * .4, 1.8)
+
+
+@sound('katon.enja_baku.slither', ja='大蛇の鱗が地をこする', en='Burning scales rasp', loop=True, dist=28)
+def _(k):
+    s = 2.4
+    fire = tvf(noise(s, 1521, 1), 150, 1500) * wobble(s, 15, .6, 1522) * .9
+    return loop(drive(rustle(s, 1520) * .8 + fire + crackle(s, 1523, np.full(n(s), 26.0)) * .4, 1.5))
+
+
+@sound('katon.enja_baku.coil', ja='大蛇が巻きつく', en='The serpent coils tight', dist=40)
+def _(k):
+    s = 1.5
+    t = T(s)
+    q = noise(s, 1540, .3)
+    out = np.zeros(n(s))
+    for i, a in enumerate((0, .16, .30, .43)):  # 一巻きごとに短く高く締まる
+        L = .34 - .03 * i
+        out = mix(s, (out, 0, 1), (tvf(noise(L, 1541 + i, .3), 420 + 160 * i, 2100 + 420 * i, res=5) * swell(L, .4, 1.8, 1.8), a, 1.5), (sine(glide(L, 240 + 26 * i, 118, .05)) * hit(L, .003, .07), a + .1, .9))
+    rope = tvf(q, np.interp(t, [0, .5, .8, s], [300, 520, 900, 600]), np.interp(t, [0, .5, .8, s], [700, 1100, 1900, 1100]), res=9) * wobble(s, 44, .9, 1546) * env(s, (0, 0), (.45, .3), (.7, 1), (1.1, .2), (s, 0)) * .8
+    bite = bp(noise(s, 1549, .35), 480, 3400) * hit(s, .0004, .02) * 1.5 + sine(glide(s, 290, 120, .04)) * hit(s, .001, .08)
+    return drive(bite + out + rope + mix(s, (hiss(.9, 1547, .35), .55, .8)) + crackle(s, 1548, np.full(n(s), 30.0)) * env(s, (0, 1), (s, 0)) * .4, 1.7)
+
+
+@sound('katon.enja_baku.squeeze', ja='大蛇が締め上げる', en='Coils constrict', var=3, dist=36)
+def _(k):
+    s = .8
+    t = T(s)
+    q = 1570 + 11 * k
+    creak = tvf(noise(s, q, .3), np.interp(t, [0, .12, .4, s], [260, 620 + 40 * k, 480, 300]), np.interp(t, [0, .12, .4, s], [520, 1300 + 90 * k, 900, 600]), res=13) * wobble(s, 52, .95, q + 1) * env(s, (0, 0), (.02, .7), (.12, 1), (.4, .4), (s, 0)) * 1.7
+    grip = sine(glide(s, 210, 92, .06)) * hit(s, .003, .13) * 1.1 + bp(noise(s, q + 2, .5), 380, 2200) * hit(s, .001, .03) * 1.1
+    vent = tvf(noise(s, q + 3, .5), 900, 4600) * env(s, (0, 0), (.10, 0), (.15, 1), (.45, .2), (s, 0)) * .8
+    return drive(creak + grip + vent + crackle(s, q + 4, np.interp(t, [0, .15, s], [10, 90, 5])) * .5, 1.8)
+
+
+@sound('katon.enja_baku.crush', ja='大蛇の体が白く灼ける', en='The coils burn white', dist=48)
+def _(k):
+    s = .62
+    t = T(s)
+    e = env(s, (0, 0), (.40, 1), (.46, .9), (s, 0), curve=1.8)
+    rise = tvf(noise(s, 1610, .5), np.interp(t, [0, .45, s], [260, 1500, 1500]), np.interp(t, [0, .45, s], [700, 5200, 4000]), res=6) * e * 1.5
+    tone = saw(np.interp(t, [0, .45, s], [90, 330, 330])) * e * .22
+    return drive(rise + tone + hiss(s, 1611, .7) * .7 + crackle(s, 1612, np.interp(t, [0, .45, s], [10, 120, 20])) * .5, 1.8)
+
+
+@sound('katon.enja_baku.burst', ja='とぐろが弾け飛ぶ', en='The coils burst apart', dist=80)
+def _(k):
+    s = 2.4
+    t = T(s)
+    whip = mix(s, (tvf(noise(.4, 1630, .3), 500, np.interp(T(.4), [0, .1, .4], [1200, 4600, 900]), res=6) * swell(.4, .2, 1.4, 2), 0, 1.4))
+    scales = grains(s, np.interp(t, [0, .08, .4, 1.3, s], [0, 130, 60, 14, 0]), 1631, 1700, 5200, (.004, .03)) * .55
+    drum = sine(glide(s, 172, 74, .07)) * hit(s, .001, .34) * 1.1 + bp(noise(s, 1632), 380, 1100) * hit(s, .001, .05) * .7
+    return mix(4.2, (blast(s, 1633, .8), 0, 1.0), (drive(whip + drum, 1.5), 0, .75), (scales, 0, 1))

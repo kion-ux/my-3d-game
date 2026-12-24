@@ -7,6 +7,7 @@ tile/nami   波の胴を走る藍の縞。u=流れの向き
 tile/tsume  波頭の泡の爪。v=0 が根元の泡、v=1 が爪の先。u 方向に継ぎ目なし
 mizu_hikari 水玉の窓の照り返し
 suyari      すやり霞の帯が縦に3種。指のように丸く伸びた端（絵巻の霞）
+matsukage   霧の奥の松の影が横に3本。立てた筆で掃いた墨の濃淡
 mizu_kire   壁に残る濡れた切り筋（横一文字。下へ滴る）
 """
 import json
@@ -147,9 +148,9 @@ def suyari():
     W, H, S = 384, 128, 2
     y, x = (np.mgrid[0:H * S, 0:W * S] + .5) / (H * S)  # y 0..1, x 0..3
     rows = [
-        [(.20, .85, 2.20, .085), (.37, .30, 2.62, .095), (.55, .62, 2.86, .095), (.72, .16, 1.95, .085), (.86, .95, 2.35, .060)],
-        [(.24, .20, 1.70, .090), (.41, .55, 2.80, .100), (.60, .14, 2.45, .100), (.78, 1.05, 2.84, .085)],
-        [(.18, 1.25, 2.50, .070), (.33, .45, 2.84, .090), (.51, .85, 2.30, .095), (.68, .14, 2.66, .090), (.84, .50, 1.60, .070)],
+        [(.17, 1.30, 2.10, .050), (.36, .50, 2.70, .130), (.60, .16, 2.30, .110), (.82, 1.10, 2.86, .075)],
+        [(.27, .20, 2.05, .140), (.55, .75, 2.84, .125), (.80, .35, 1.55, .070)],
+        [(.20, 1.55, 2.60, .060), (.42, .30, 2.40, .145), (.68, .95, 2.86, .100), (.86, .55, 1.40, .045)],
     ]
     out = []
     for i, bars in enumerate(rows):
@@ -164,7 +165,7 @@ def suyari():
         body = 1 - smooth(d, -.012, .004)
         deep = np.clip(-d / .09, 0, 1)
         r = .90 - .30 * smooth(y, .25, .95) - .12 * deep + .10 * (n - .5)
-        r = np.where((d > -.024) & (d < -.008), .10, r)   # 縁の細い墨
+        r = np.where((d > -.024) & (d < -.008), .46, r)   # 縁の細い墨
         r = np.where((d > -.044) & (d <= -.024), .98, r)  # その内側の胡粉
         a = body * (.80 + .20 * (1 - deep)) * (.86 + .14 * n)
         end = np.clip(np.minimum(x, 3 - x) / 1.2, 0, 1)
@@ -173,6 +174,53 @@ def suyari():
         out.append([box(v) for v in (r, order, a)])
     r, b, a = (np.concatenate([o[k] for o in out], 0) for k in range(3))
     return save('suyari', r, np.zeros_like(r), b, a, {'cols': 1, 'rows': 3, 'frames': 3, 'fps': 1, 'loop': True, 'mode': 'ramp', 'filter': 'linear'})
+
+
+def matsukage():
+    """霧の奥の松: 傾いた細い幹に、下から上へ掃いた筆の束が何段も重なる。墨が薄い所から先に消える"""
+    from PIL import ImageDraw
+    W, H, S = 128, 160, 4
+    out = []
+    for i, (lean, tall, seed) in enumerate(((.16, .82, 3), (-.22, .72, 8), (.05, .80, 21))):
+        rng = np.random.default_rng(seed)
+        dark = np.zeros((H * S, W * S))
+
+        def stroke(im, x, y, a, L, w, v):
+            # 入りが太く、抜けが細い一筆
+            nx, ny = -np.sin(a), np.cos(a)
+            tip = (x + np.cos(a) * L, y + np.sin(a) * L)
+            im.polygon([((x + nx * w) * S, (y + ny * w) * S), (tip[0] * S, tip[1] * S), ((x - nx * w) * S, (y - ny * w) * S)], fill=v)
+        x0 = W * (.5 - lean * .5)
+        spine = lambda t: (x0 + W * lean * t + 5 * np.sin(t * 5 + seed), H * (1 - .03 - tall * t))
+        layers = []
+        im = Image.new('L', (W * S, H * S)); dr = ImageDraw.Draw(im)
+        for q in np.linspace(0, .97, 60):
+            (x, y), (x2, y2) = spine(q), spine(q + .02)
+            dr.line([x * S, y * S, x2 * S, y2 * S], fill=170, width=int((3.4 * (1 - q) + .9) * S))
+        for c in np.linspace(.40, 1.0, 6):  # 葉の段
+            cx, cy = spine(c)
+            r = (30 * (1 - (c - .36) / .64 * .62)) * rng.uniform(.8, 1.15)
+            for sgn in (-1, 1):
+                if rng.random() < .22 and c < .9:
+                    continue
+                ox = sgn * r * rng.uniform(.45, 1.15) * (1 if c < .95 else .3)
+                dr.line([cx * S, (cy + 5) * S, (cx + ox) * S, (cy + 1) * S], fill=150, width=int(1.4 * S))
+                tone = int(rng.uniform(120, 250))
+                for _ in range(46):
+                    px = cx + ox + rng.normal(0, r * .34)
+                    py = cy + abs(px - cx - ox) * .22 + rng.normal(2, 2.4)
+                    stroke(dr, px, py, -np.pi / 2 + (px - cx - ox) / r * .9 + rng.normal(0, .16), rng.uniform(6, 14) * (.6 + r / 60), rng.uniform(.6, 1.3), max(60, int(tone * rng.uniform(.6, 1))))
+        for _ in range(26):  # 根元の下草
+            stroke(dr, x0 + rng.normal(0, 16), H * .975, -np.pi / 2 + rng.normal(0, .5), rng.uniform(5, 13), .9, int(rng.uniform(70, 160)))
+        v = np.asarray(im).astype(float) / 255
+        v = v.reshape(H, S, W, S).mean((1, 3))
+        y, x = np.mgrid[0:H, 0:W] / np.array([H, W]).reshape(2, 1, 1)
+        n = norm(fbm(rng, 6, 6, 4))
+        n = np.asarray(Image.fromarray(n.astype(np.float32)).resize((W, H), Image.BICUBIC))
+        a = np.clip(v * 1.25, 0, 1) * (.55 + .45 * n) * (1 - .55 * smooth(y, .72, 1))
+        out.append((np.clip(.75 - v * .75, 0, 1), np.clip(.10 + .55 * v + .35 * n, .03, 1), a))
+    r, b, a = (np.concatenate([o[k] for o in out], 1) for k in range(3))
+    return save('matsukage', r, np.zeros_like(r), b, a, {'cols': 3, 'rows': 1, 'frames': 3, 'fps': 1, 'loop': True, 'mode': 'ramp', 'filter': 'linear'})
 
 
 AI = [(0, 0x050D24), (.16, 0x0C2350), (.34, 0x1A4C8C), (.52, 0x3A86B8), (.68, 0x84C6D8), (.84, 0xDDF0EA), (1, 0xFFFDF4)]
@@ -196,6 +244,6 @@ def preview(items, path):
 
 
 if __name__ == '__main__':
-    out = [nami(), tsume(), hikari(), kire(), suyari()]
+    out = [nami(), tsume(), hikari(), kire(), suyari(), matsukage()]
     if len(sys.argv) > 1:
         preview(out, sys.argv[1])

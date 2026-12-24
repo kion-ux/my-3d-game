@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -152,6 +153,17 @@ public final class TempBlocks {
             e.restoreAt = Math.max(e.restoreAt, restoreAt);
             e.raised = raised;
         }
+        // 覆われた草は、戻る頃には枯れて土になっている。下の草も覚えておいて一緒に戻す
+        BlockPos under = pos.below();
+        BlockState turf = chunk.getBlockState(under);
+        if (state.canOcclude() || !state.getFluidState().isEmpty()) {
+            Entry below = l.entries.get(under.asLong());
+            if (below != null) {
+                if (soil(below.original)) below.restoreAt = Math.max(below.restoreAt, restoreAt);
+            } else if (soil(turf) && !turf.is(Blocks.DIRT)) {
+                l.entries.put(under.asLong(), new Entry(turf, turf, restoreAt, false));
+            }
+        }
         l.nextDue = Math.min(l.nextDue, restoreAt);
         level.setBlock(pos, state, QUIET);
         chunk.setUnsaved(true);
@@ -162,7 +174,12 @@ public final class TempBlocks {
     /** 台帳の変更がまだそのまま残っているか（空気・水・火・草など、上に自然に来た物は無視する） */
     private static boolean untouched(ServerLevel level, BlockPos pos, Entry e, BlockState now) {
         return now == e.placed || now.isAir() || now.canBeReplaced() || !now.getFluidState().isEmpty() && now.liquid()
-            || now.is(e.placed.getBlock()) && !now.hasBlockEntity();
+            || now.is(e.placed.getBlock()) && !now.hasBlockEntity() || soil(now) && soil(e.placed);
+    }
+
+    /** 置いた土に草が広がる、覆われた草が枯れる。時間とともにひとりでに入れ替わる物は同じとみなす */
+    private static boolean soil(BlockState s) {
+        return s.is(Blocks.DIRT) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.MYCELIUM) || s.is(Blocks.PODZOL);
     }
 
     @Nullable
@@ -180,7 +197,7 @@ public final class TempBlocks {
     /** 術が置いたブロックそのものか（壊しても何も落とさない） */
     static boolean isPlaced(ServerLevel level, BlockPos pos, BlockState now) {
         Entry e = entry(level, pos);
-        return e != null && !now.isAir() && (now == e.placed || now.is(e.placed.getBlock())) && !e.original.is(now.getBlock());
+        return e != null && !now.isAir() && (now == e.placed || now.is(e.placed.getBlock()) || soil(now) && soil(e.placed)) && !e.original.is(now.getBlock());
     }
 
     /** 本来のブロック。変わっていなければ今のブロック */

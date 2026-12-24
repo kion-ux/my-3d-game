@@ -159,7 +159,7 @@ final class RengaFx {
         }
         Vec3 at = c.pos;
         Jaw j = new Jaw(new Vec3(-c.dir.z, 0, c.dir.x), c.dir, c.scale * 1.35F);
-        FxStyle ivory = paint(KIBA), gum = paint(HAGUKI), eye = brush(HAGUKI).heat(1.9F), brow = brush(INK);
+        FxStyle ivory = paint(KIBA), gum = paint(HAGUKI), eye = paint(KIBA).heat(1.8F), brow = brush(INK);
         // 歯列: 前寄りの犬歯が大きく、奥へ行くほど小さい
         float[] seat = {-0.92F, -0.72F, -0.52F, -0.30F, -0.10F, 0.10F, 0.30F, 0.52F, 0.72F, 0.92F}, len = {0.26F, 0.36F, 0.46F, 1.0F, 0.34F, 0.34F, 1.0F, 0.46F, 0.36F, 0.26F};
         int hold = landed ? 11 : 6;
@@ -183,9 +183,9 @@ final class RengaFx {
             // 山犬の目。上顎の上に吊り上がった二筆
             for (int k = -1; k <= 1; k += 2) {
                 int w = k;
-                Line lid = u -> hinge.add(j.right.scale(w * (0.24 + 0.44 * u) * j.s)).add(c.dir.scale((0.95 - 0.55 * u) * j.s)).add(0, (Math.sin(angle) * (0.95 - 0.4 * u) + 0.98 + 0.34 * u) * j.s, 0);
-                stroke(d, brow, 8, false, u -> lid.at(u * 1.2F - 0.1F).add(0, 0.10 * j.s, 0), u -> 0.13F * j.s * Mth.sin(3.14F * Math.min(1, u * 0.8F + 0.2F)), u -> 0.3F * u);
-                stroke(d, eye.erode(gone), 8, true, lid, u -> 0.085F * j.s * (float) Math.pow(Mth.sin(3.14F * Math.min(1, u * 0.86F + 0.1F)), 0.8), null);
+                Line lid = u -> hinge.add(j.right.scale(w * (0.20 + 0.40 * u) * j.s)).add(c.dir.scale((0.80 - 0.45 * u) * j.s)).add(0, (Math.sin(angle) * (0.80 - 0.3 * u) + 0.70 + 0.24 * u) * j.s, 0);
+                stroke(d, brow, 8, false, u -> lid.at(u * 1.2F - 0.1F).add(0, 0.075 * j.s, 0), u -> 0.12F * j.s * Mth.sin(3.14F * Math.min(1, u * 0.8F + 0.2F)), u -> 0.3F * u);
+                stroke(d, eye.erode(gone), 8, true, lid, u -> 0.055F * j.s * (float) Math.pow(Mth.sin(3.14F * Math.min(1, u * 0.86F + 0.1F)), 0.8), null);
             }
         });
         flash(c, at.subtract(c.dir.scale(0.3)), c.dir, landed ? 1.35F : 0.6F, true);

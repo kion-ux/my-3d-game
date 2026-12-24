@@ -107,6 +107,12 @@ public final class Ink {
         return this;
     }
 
+    /** PoseStack を k 倍に拡大して描く時に呼ぶ。字の版と線の太さを、拡大後の画素に合わせる */
+    public Ink zoom(float k) {
+        guiScale *= k;
+        return this;
+    }
+
     public float alpha() {
         return alpha;
     }

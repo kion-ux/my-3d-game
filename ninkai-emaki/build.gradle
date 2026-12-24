@@ -47,12 +47,14 @@ neoForge {
     }
 }
 
-// neoforge.mods.toml の変数展開
+// neoforge.mods.toml の変数展開。gradle.properties は Latin-1 として読まれるので、日本語の名前は UTF-8 に読み直す
+def utf8 = { String v -> new String(v.getBytes('ISO-8859-1'), 'UTF-8') }
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    filteringCharset = 'UTF-8'
     var props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
                  neo_version: neo_version, neo_version_range: neo_version_range,
-                 loader_version_range: loader_version_range, mod_id: mod_id, mod_name: mod_name,
-                 mod_license: mod_license, mod_version: mod_version, mod_authors: mod_authors]
+                 loader_version_range: loader_version_range, mod_id: mod_id, mod_name: utf8(mod_name),
+                 mod_license: mod_license, mod_version: mod_version, mod_authors: utf8(mod_authors)]
     inputs.properties props
     expand props
     from 'src/main/templates'

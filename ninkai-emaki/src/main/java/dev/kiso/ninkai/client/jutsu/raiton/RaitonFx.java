@@ -10,6 +10,7 @@ public final class RaitonFx {
         RaiyariFx.register();
         RensaraiFx.register();
         DenkouFx.register();
+        RaisouFx.register();
         TenraiKannariFx.register();
     }
 }

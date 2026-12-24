@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
  * 当たれば追撃の受付が開き、左クリックで空中の三連打、三打目からかかと落としへつながる。
  */
 public final class Shouryuukyaku extends Jutsu {
-    private static final double RISE = 1.03;
+    private static final double RISE = 0.97;
     private static final AttributeModifier FLOAT = new AttributeModifier(NkId.of("shouryuu_float"), -0.86, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     public Shouryuukyaku(Properties p) {
@@ -207,8 +207,8 @@ public final class Shouryuukyaku extends Jutsu {
             a.dropping = true;
             a.next = 6;
             lift(a, w, true);
-            Vec3 up = f.position().subtract(a.dir.scale(0.8)).add(0, 1.0, 0).subtract(w.position());
-            HitStop.set(w, new Vec3(up.x * 0.22, Mth.clamp(up.y * 0.22, 0.05, 0.4), up.z * 0.22));
+            Vec3 up = f.position().subtract(a.dir.scale(0.8)).add(0, 1.5, 0).subtract(w.position());
+            HitStop.set(w, new Vec3(up.x * 0.22, Mth.clamp(up.y * 0.27, 0.10, 0.6), up.z * 0.22));
             ctx.anim("tai_drop");
             ctx.fxOn("heel_swing").dir(a.dir).send();
         } else if (a.queued > 0) {

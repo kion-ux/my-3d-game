@@ -87,10 +87,10 @@ final class Sumi {
             float a = Mth.lerp(u, a0, a1) * Mth.DEG_TO_RAD, body = (float) Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.80F + 0.04F)), 0.7), x = FLAT[Math.round(v * 4)] * 0.5F + 0.5F;
             float rr = r - w * body * (1 - x);
             // 横から見ても線にならないよう、内へ向かって反らせる
-            o.set(-Mth.sin(a) * rr, (1 - x) * w * body * 0.55F, Mth.cos(a) * rr);
+            o.set(-Mth.sin(a) * rr, (1 - x) * w * body * 0.85F, Mth.cos(a) * rr);
             o.heat = FLAT_HEAT[Math.round(v * 4)] * (0.55F + 0.6F * u);
             // 尾と内側は掠れて紙が見える
-            o.erode = Mth.clamp((1 - u) * 0.62F + (1 - x) * 0.34F * (1 - 0.6F * u) - 0.12F + gone * (1 - u) * 0.6F, 0, 1);
+            o.erode = Mth.clamp((1 - u) * (1 - u) * 0.60F + (1 - x) * 0.24F * (1 - 0.6F * u) - 0.10F + gone * (1 - u) * 0.6F, 0, 1);
         });
     }
 
@@ -132,7 +132,7 @@ final class Sumi {
     /** 牙1本。根元 root から tip へ、bow の向きに反る。墨で縁取った骨の白に、根元だけ朱の歯茎 */
     static void fang(FxDraw d, FxStyle ivory, FxStyle gum, Vec3 root, Vec3 tip, Vec3 bow, float width) {
         Line l = u -> root.lerp(tip, u).add(bow.scale(Math.sin(Math.PI * Mth.clamp(u, 0, 1)) * 0.9));
-        stroke(d, ivory, 10, true, l, u -> width * (float) Math.pow(Math.max(0, 1 - u * 0.985F), 0.62), null);
-        if (gum != null) stroke(d, gum, 4, true, u -> l.at(-0.06F + u * 0.30F), u -> width * (1.16F - 0.16F * u), u -> Mth.clamp((u - 0.45F) * 1.5F, 0, 0.8F));
+        stroke(d, ivory, 10, true, l, u -> width * (float) Math.pow(Math.max(0, 1 - u * 0.985F), 0.62) * Math.min(1, 0.35F + u * 9), null);
+        if (gum != null) stroke(d, gum, 4, true, u -> l.at(-0.06F + u * 0.30F), u -> width * (1.16F - 0.16F * u) * (float) Math.sqrt(Math.min(1, 0.03F + u * 3.2F)), u -> Mth.clamp((u - 0.45F) * 1.5F, 0, 0.8F));
     }
 }

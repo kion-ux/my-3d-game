@@ -38,6 +38,31 @@ final class Kaze {
         });
     }
 
+    /**
+     * 三日月。局所 XZ 面で +Z が背。両端が細り、内は墨の色、外の刃だけが白く冴える
+     * @param r 背の半径 thick 一番厚い所の割合 fromDeg→toDeg 引いた向き（toDeg 側が後に描かれる）
+     */
+    static FxDraw crescent(FxDraw d, FxStyle s, float r, float thick, float fromDeg, float toDeg) {
+        float mid = (fromDeg + toDeg) / 2, half = Math.max(1, Math.abs(toDeg - fromDeg) / 2);
+        return d.cloth(s, 34, 5, (u, v, o) -> {
+            float deg = fromDeg + (toDeg - fromDeg) * u, q = Mth.clamp(Math.abs(deg - mid) / half, 0, 1), w = thick * (float) Math.pow(1 - q * q, 0.8), k = r * (1 - w * (1 - v)), an = deg * Mth.DEG_TO_RAD;
+            o.set(Mth.sin(an) * k, 0, Mth.cos(an) * k);
+            o.heat = 0.50F + 1.05F * v * v * v;
+            o.erode = 0.34F * (1 - v) * (1 - v) + 0.25F * q * q * q;
+        });
+    }
+
+    /** 一筆の円相。局所 XY 面。draw 0→1 で書き進み、終わりは掠れて細る */
+    static FxDraw enso(FxDraw d, FxStyle s, float r, float draw) {
+        float span = 338 * Mth.clamp(draw, 0.02F, 1);
+        return d.cloth(s, 48, 5, (u, v, o) -> {
+            float w = r * (0.17F + 0.26F * (float) Math.pow(1 - u, 1.2)) * Mth.clamp(u * 14, 0.45F, 1), k = r * (1 + 0.035F * Mth.sin(u * 9)) + (v - 0.5F) * w, an = u * span * Mth.DEG_TO_RAD;
+            o.set(Mth.sin(an) * k, Mth.cos(an) * k, 0);
+            o.heat = 0.78F + 0.34F * v;
+            o.erode = 0.40F * u * u * u;
+        });
+    }
+
     static FxStyle ring(FxRamp ramp, float around, float roll) {
         return FxStyle.tile("fude", "noise").uvA(around, 1).scrollA(0.02F, roll).uvB(around * 1.5F, 1).scrollB(-0.015F, roll * 1.3F).calm(0.35F).ramp(ramp).glow(0.05F).bloom(0.10F).lit(0.35F).edgeSoft(0.10F).soft(0.15F);
     }
@@ -48,7 +73,7 @@ final class Kaze {
         BlockState s = FxDebris.below(c.level, at.add(0, 0.2, 0));
         if (!s.is(Blocks.GRASS_BLOCK) && !s.is(Blocks.MOSS_BLOCK) && !s.is(Blocks.SHORT_GRASS)) return null;
         int rgb = s.is(Blocks.MOSS_BLOCK) ? 0x7A9A3C : BiomeColors.getAverageGrassColor(c.level, BlockPos.containing(at));
-        return FxRamp.stops(0F, FxRamp.mix(rgb, 0x0C1A10, 0.78F), 0.4F, FxRamp.mix(rgb, 0x142A12, 0.40F), 0.72F, FxRamp.mix(rgb, 0xFFFFFF, 0.06F), 1F, FxRamp.mix(rgb, 0xF4FFD0, 0.55F));
+        return FxRamp.stops(0F, FxRamp.mix(rgb, 0x0C1A10, 0.78F), 0.4F, FxRamp.mix(rgb, 0x142A12, 0.40F), 0.76F, FxRamp.mix(rgb, 0x203A14, 0.12F), 1F, FxRamp.mix(rgb, 0xF4FFD0, 0.26F));
     }
 
     static FxRamp leafy(FxContext c, Vec3 at) {
@@ -84,13 +109,13 @@ final class Kaze {
         });
         int rows = Math.max(2, Math.round(radius * 1.5F));
         int total = 0;
-        for (int i = 0; i < rows; i++) total += 7 + i * 6;
+        for (int i = 0; i < rows; i++) total += 9 + i * 8;
         float[] x = new float[total], z = new float[total], y = new float[total], s = new float[total], dl = new float[total];
         FxRamp[] ramps = new FxRamp[total];
         int n = 0;
         for (int i = 0; i < rows; i++) {
             float r = radius * (0.22F + 0.78F * i / (rows - 1F));
-            int m = 7 + i * 6;
+            int m = 9 + i * 8;
             for (int j = 0; j < m; j++) {
                 float an = (j + c.rand(-0.3F, 0.3F)) / m * Mth.TWO_PI + i * 0.4F, q = r + c.rand(-0.12F, 0.12F);
                 Vec3 p = foot.add(Mth.sin(an) * q, 0, Mth.cos(an) * q);
@@ -100,7 +125,7 @@ final class Kaze {
                 x[n] = (float) p.x;
                 y[n] = (float) h;
                 z[n] = (float) p.z;
-                s[n] = c.rand(0.26F, 0.44F);
+                s[n] = c.rand(0.20F, 0.36F);
                 dl[n] = q / radius * 2.2F;
                 ramps[n++] = gr;
             }

@@ -8,6 +8,8 @@
   "jutsu.ninkai.futon.kazenori": "風乗り",
   "jutsu.ninkai.futon.kazenori.yomi": "かぜのり",
   "jutsu.ninkai.futon.kazenori.desc": "上昇気流に乗って舞い上がり、滑空する。",
+  "jutsu.ninkai.futon.kazenori.mounted": "何かに乗ったままでは風袋を担げない",
+  "jutsu.ninkai.futon.kazenori.wet": "袋が濡れて風を孕まない",
   "jutsu.ninkai.futon.senpuujin": "旋風陣",
   "jutsu.ninkai.futon.senpuujin.yomi": "せんぷうじん",
   "jutsu.ninkai.futon.senpuujin.desc": "旋風を前へ走らせ、触れたものを巻き上げる。",

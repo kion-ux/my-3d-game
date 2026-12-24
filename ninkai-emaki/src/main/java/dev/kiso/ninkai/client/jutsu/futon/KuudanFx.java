@@ -48,18 +48,18 @@ final class KuudanFx {
             d.at(o).standOn(f);
             Kaze.torus(d, ring.erode(0.12F + 0.88F * er), s * (0.12F + 0.52F * open), s * 0.075F * (1 - 0.5F * open), 24, 0.18F, age);
             // 掌から袖のように開く空気の襟
-            d.at(o).standOn(f).rotY(age * 16).lathe(cuff.erode(0.25F + 0.75F * er), 20, 4, (u, v, m) -> m.set(s * (0.07F + (0.12F + 0.42F * open) * v * v), s * (0.55F * v * (0.4F + 0.6F * open)), 1, 0.9F + 0.2F * v));
+            d.at(o).standOn(f).rotY(age * 16).lathe(cuff.alpha(0.5F).erode(0.55F + 0.45F * er), 20, 4, (u, v, m) -> m.set(s * (0.07F + (0.12F + 0.42F * open) * v * v), s * (0.55F * v * (0.4F + 0.6F * open)), 1, 0.9F + 0.2F * v));
         });
         c.draw(6, (d, t, age) -> d.warpRing(o.add(f.scale(0.2)), 1.5F * s, t, 0.3F, 0.8F * (1 - t)));
         if (!fp) {
             Vec3 foot = c.entity() != null ? c.entity().position() : c.pos.subtract(0, 1.2, 0);
-            Kaze.dust(c, c.dustRamp(foot), 0.22F).at(foot.add(0, 0.12, 0).subtract(f.scale(0.4))).dir(f.scale(-1).add(0, 0.25, 0), 34).speed(0.08F, 0.20F).burst(5);
+            Kaze.dust(c, c.dustRamp(foot), 0.62F).alpha(0.40F, Curve.HOLD_FADE).at(foot.add(0, 0.16, 0).subtract(f.scale(0.3))).dir(f.scale(-1).add(0, 0.12, 0), 30).speed(0.08F, 0.20F).burst(3);
         }
     }
 
     private static final class Ball extends BodyFx<JutsuProjectile> {
-        private final FxStyle lens = lens(), film = Kaze.ring(Kaze.AIR, 1, -0.10F).uvA(2, 1).erode(0.42F).fresnel(1, 0.30F).alpha(0.9F), ring = Kaze.ring(Kaze.AIR, 3, 0.16F), core = Kaze.ring(GOFUN, 2, 0.2F);
-        private final FxStyle wake = Kaze.brush(Kaze.AIR, 0.7F, 0.6F, -0.10F).edge(0.28F, 0.22F).erode(0.30F);
+        private final FxStyle lens = lens(), film = Kaze.ring(Kaze.AIR, 1, -0.10F).uvA(2, 1).erode(0.60F).fresnel(1, 0.30F).alpha(0.75F), ring = Kaze.ring(Kaze.AIR, 3, 0.16F), core = Kaze.ring(GOFUN, 2, 0.2F);
+        private final FxStyle wake = Kaze.brush(Kaze.AIR, 0.7F, 0.6F, -0.10F).edge(0.28F, 0.22F).erode(0.58F).heat(0.8F);
         private Vec3 start;
 
         Ball(JutsuProjectile e) {
@@ -91,27 +91,27 @@ final class KuudanFx {
             d.at(at).standOn(way).rotY(-a * 30).scale(1, 0.80F, 1).sphere(film, r * 1.16F);
             // 三つの輪。後ろほど大きく、ほどけている
             for (int i = 0; i < 3; i++) {
-                float back = 0.10F + i * 0.52F;
+                float back = 0.12F + i * (0.74F + 0.08F * i);
                 if (flown < back) continue;
-                float w = r * (1.18F + 0.44F * i) * (1 + 0.06F * Mth.sin(a * 1.7F - i * 1.4F));
+                float w = r * (1.26F + 0.50F * i) * (1 + 0.06F * Mth.sin(a * 1.7F - i * 1.4F));
                 d.at(at.subtract(way.scale(back))).standOn(way).rotY(a * (i % 2 == 0 ? 14 : -11) + i * 60);
-                Kaze.torus(d, (i == 0 ? core : ring).erode(0.04F + 0.17F * i), w, r * (0.27F - 0.055F * i), 26, 0.10F + 0.07F * i, a + i * 3);
+                Kaze.torus(d, (i == 0 ? core : ring).erode(0.02F + 0.13F * i), w, r * (0.30F - 0.050F * i), 28, 0.10F + 0.07F * i, a + i * 3);
             }
-            float tail = Math.min(2.6F, flown);
-            if (tail > 0.6F) d.at(at).face(way.scale(-1)).rotZ(a * 25).cone(wake, r * 0.95F, r * 1.9F, tail);
+            float tail = Math.min(3.0F, flown);
+            if (tail > 0.6F) d.at(at).face(way.scale(-1)).rotZ(a * 25).cone(wake, r * 0.8F, r * 1.5F, tail);
         }
     }
 
     private static void hit(FxContext c) {
         Vec3 f = c.dir.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : c.dir.normalize(), at = c.pos;
         float s = c.scale, turn = c.rand(0, 360);
-        FxStyle enso = FxStyle.brushRing(0.78F, 0.13F).ramp(GOFUN).heat(1.15F).glow(0.06F).bloom(0.15F).lit(0.2F).soft(0).bias(0.5F);
+        FxStyle enso = Kaze.brush(GOFUN, 1.6F, 1, 0).heat(2.5F).edge(0.02F, 0.16F).lit(0.25F).soft(0).bias(0.5F);
         FxStyle ring = Kaze.ring(Kaze.AIR, 5, 0.14F), jet = Kaze.brush(Kaze.AIR, 1.2F, 2.4F, 0).uvA(2.4F, 1.0F).scrollA(0, -0.16F).edge(0, 0.42F);
         FxStyle ball = lens();
         // 正面: 一筆の円相
         c.draw(15, (d, t, age) -> {
-            float k = s * (0.62F + 0.66F * CoreCurve.back(age / 5F));
-            d.at(at.subtract(f.scale(0.45))).face(f.scale(-1)).rotZ(turn).quad(enso.brush(CoreCurve.out((age + 0.8F) / 3F), 0).erode(CoreCurve.smooth((t - 0.32F) / 0.68F)), k, k);
+            float k = s * (0.60F + 0.62F * CoreCurve.back(age / 5F));
+            Kaze.enso(d.at(at.subtract(f.scale(0.45))).face(f.scale(-1)).rotZ(turn), enso.erode(CoreCurve.smooth((t - 0.30F) / 0.70F)), k, CoreCurve.out((age + 0.8F) / 3F));
         });
         // 押し潰れて広がる輪と、背中へ抜ける風
         c.draw(11, (d, t, age) -> {

@@ -240,6 +240,12 @@ public final class FxDraw {
         return frameLight;
     }
 
+    /** 直前の {@link #at} の物を、ここの明るさで描く。壁や地面に埋まった岩が真っ黒にならないように使う */
+    public FxDraw litFrom(Vec3 p) {
+        if (!hand) frameLight = lightAt(p);
+        return this;
+    }
+
     static int lightAt(Vec3 p) {
         return lightAt(p.x, p.y, p.z);
     }

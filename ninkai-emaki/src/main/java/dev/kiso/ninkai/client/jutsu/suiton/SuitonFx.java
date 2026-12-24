@@ -14,5 +14,6 @@ public final class SuitonFx {
         SuiroushuFx.register();
         KirigakushiFx.register();
         NaminoriFx.register();
+        MizukagamiFx.register();
     }
 }

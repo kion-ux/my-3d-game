@@ -111,7 +111,7 @@ final class ShouryuukyakuFx {
         c.draw(16, (d, t, age) -> {
             float a = Math.min(clock[0] + (held(e) ? 0 : d.partial()), age), h = CoreCurve.out((age + 1F) / 2F), gone = CoreCurve.smooth((a - 1) / 6F);
             if (gone >= 1) return;
-            d.at(e.getPosition(d.partial()).add(0, own ? 0.9 : 1.15, 0)).rotY(yaw).rotZ(90);
+            d.at(e.getPosition(d.partial()).add(0, own ? 0.9 : 1.15, 0)).rotY(yaw).rotZ(own ? 54 : 90);
             crescent(d, ink, own ? 1.9F : 2.25F, own ? 0.35F : 0.62F, 105, -88, h, gone);
         });
         // 昇る線
@@ -186,7 +186,7 @@ final class ShouryuukyakuFx {
         c.draw(30, (d, t, age) -> {
             float a = Math.min(clock[0] + (held(e) ? 0 : d.partial()), age), h = CoreCurve.out((a - 3.2F) / 2F), gone = CoreCurve.smooth((a - 6.5F) / 6F);
             if (h <= 0 || gone >= 1) return;
-            d.at(e.getPosition(d.partial()).add(0, 1.0, 0)).rotY(yaw).rotZ(90);
+            d.at(e.getPosition(d.partial()).add(0, 1.0, 0)).rotY(yaw).rotZ(own ? 126 : 90);
             crescent(d, ink, own ? 2.0F : 2.4F, own ? 0.4F : 0.85F, -150, 62, h, gone);
         });
     }

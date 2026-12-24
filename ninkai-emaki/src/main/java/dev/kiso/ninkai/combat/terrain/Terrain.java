@@ -466,6 +466,10 @@ public final class Terrain {
         AABB box = new AABB(c.base()).expandTowards(0, c.states().length - 1, 0);
         double top = box.maxY;
         List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, box.deflate(0.02), e -> !e.isSpectator() && !e.noPhysics);
+        // 重い物の下で草や道は土に変わってしまうので、下も預かっておき、一緒に元へ戻す
+        BlockPos under = c.base().below();
+        BlockState soil = level.getBlockState(under);
+        if ((soil.getBlock() instanceof net.minecraft.world.level.block.SpreadingSnowyDirtBlock || soil.is(Blocks.DIRT_PATH)) && c.states()[0].canOcclude()) TempBlocks.put(level, under, Blocks.DIRT.defaultBlockState(), until, false);
         for (int i = 0; i < c.states().length; i++) {
             BlockPos p = c.base().above(i);
             BlockState now = level.getBlockState(p);

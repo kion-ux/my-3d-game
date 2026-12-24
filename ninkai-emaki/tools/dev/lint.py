@@ -103,6 +103,8 @@ used = set()
 for p, t in CODE.items():
     for m in re.finditer(r'"([a-z]+(?:\.[a-z0-9_]+)+)"', t):
         s = m[1]
+        if s.startswith('item.ninkai.'):  # 訳文の鍵（item.ninkai.*）は音の名前ではない
+            continue
         if s.split('.')[0] in space:
             used.add(s)
             if s not in sounds and not any(k.startswith(s) for k in sounds if s.endswith('.')):

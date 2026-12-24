@@ -16,7 +16,7 @@ ASSETS = RES / 'assets/ninkai'
 DATA = RES / 'data/ninkai'
 
 SCHOOLS = [('katon', '火遁', '1', '#d9471f'), ('futon', '風遁', '2', '#2f9c86'), ('raiton', '雷遁', '3', '#6d63d8'), ('doton', '土遁', '4', '#a8762c'),
-           ('suiton', '水遁', '5', '#2a7fc4'), ('kuchiyose', '口寄せ', 'C', '#9a7b52'), ('mokuton', '木遁', 'B', '#4d8a35'), ('taijutsu', '体術', 'N', '#c8553d'),
+           ('suiton', '水遁', '5', '#2a7fc4'), ('kuchiyose', '口寄せ', 'P', '#9a7b52'), ('mokuton', '木遁', 'B', '#4d8a35'), ('taijutsu', '体術', 'N', '#c8553d'),
            ('eiton', '影遁', 'J', '#5b4a86'), ('hyoton', '氷遁', 'K', '#4aa3c7'), ('saton', '砂遁', 'L', '#b8904a'), ('fuuin', '封印・医療', 'Y', '#a8324a'),
            ('yoton', '熔遁', 'U', '#cf5a1b'), ('ninpo', '忍法', 'I', '#5c6470'), ('doujutsu', '瞳術', 'O', '#b04a8f')]
 SIGNS = dict(NE='子', USHI='丑', TORA='寅', U='卯', TATSU='辰', MI='巳', UMA='午', HITSUJI='未', SARU='申', TORI='酉', INU='戌', I='亥', GASSHO='合掌')
@@ -40,7 +40,7 @@ MATERIALS = ['satetsu', 'tamahagane', 'kikou', 'washi', 'sumi', 'shuniku', 'kinz
 KEYS = [('R', '忍モードの入・切。切っている間は、いつものマイクラの操作のまま'),
         ('右クリック', '選んだ術を使う。印は自動で結ばれる。溜める術・続く術は押し続ける'),
         ('左クリック', '体術と武器の連撃。術のあとの「追撃」もこれ'),
-        ('1〜5、C B N J K L Y U I O', '系統を選ぶ。同じキーをもう一度で、その系統の次の術'),
+        ('1〜5、P B N J K L Y U I O', '系統を選ぶ。同じキーをもう一度で、その系統の次の術'),
         ('Tab', '忍術絵巻（覚えた術、印、説明を見て選ぶ）'),
         ('H', '忍の書（自分の状態と手引き）'),
         ('G を押しながら', '自分で印を結ぶ。上の段 Q W E R＝子丑寅卯、中の段 A S D F＝辰巳午未、下の段 Z X C V＝申酉戌亥、Space＝合掌。離すと術が出る。威力1.25倍・消費0.8倍'),

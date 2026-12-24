@@ -358,5 +358,199 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "futon.ohougi.scroll": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.scroll",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/scroll",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "futon.ohougi.appear": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.appear",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/appear",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.ohougi.open": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.open",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/open",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.ohougi.snap": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.snap",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/snap_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:futon/ohougi/snap_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:futon/ohougi/snap_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "futon.ohougi.fold": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.fold",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/fold",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "futon.ohougi.swing": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.swing",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/swing_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/ohougi/swing_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/ohougi/swing_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.ohougi.nagi": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.nagi",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/nagi_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:futon/ohougi/nagi_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:futon/ohougi/nagi_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.ohougi.cut": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.cut",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/cut_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:futon/ohougi/cut_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:futon/ohougi/cut_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "futon.ohougi.whirl": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.whirl",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/whirl",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.ohougi.ren": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.ren",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/ren",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "futon.ohougi.ren_loop": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.ren_loop",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/ren_loop",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.ohougi.burst": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.burst",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/burst",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "futon.ohougi.leap": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.leap",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/leap",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.ohougi.sky": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.sky",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/sky",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "futon.ohougi.oroshi": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.oroshi",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/oroshi",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "futon.ohougi.aori": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.aori",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/aori",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.ohougi.guard": {
+    "subtitle": "subtitles.ninkai.futon.ohougi.guard",
+    "sounds": [
+      {
+        "name": "ninkai:futon/ohougi/guard_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/ohougi/guard_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/ohougi/guard_3",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -60,7 +60,7 @@ public final class NkItems {
     public static final DeferredItem<Item> YOUKAI_NO_AKASHI = tool("youkai_no_akashi", Item::new, p().rarity(Rarity.RARE).fireResistant());
 
     // ---------------------------------------------------------------- 食べ物
-    public static final DeferredItem<NinjaFoodItem> ONIGIRI = tool("onigiri", q -> new NinjaFoodItem(q, FoodEffects::onigiri), food(6, 0.8F));
+    public static final DeferredItem<NinjaFoodItem> ONIGIRI = tool("onigiri", q -> new NinjaFoodItem(q, FoodEffects::onigiri).bites(2), food(6, 0.8F));
     public static final DeferredItem<NinjaFoodItem> DANGO = tool("dango", q -> new NinjaFoodItem(q, FoodEffects::dango).leaves(() -> Items.STICK).bites(3), food(5, 0.5F));
     public static final DeferredItem<NinjaFoodItem> SOBA = tool("soba", q -> new NinjaFoodItem(q, FoodEffects::soba).leaves(() -> Items.BOWL), food(9, 0.8F).stacksTo(16));
     public static final DeferredItem<NinjaFoodItem> MANJUU = tool("manjuu", q -> new NinjaFoodItem(q, FoodEffects::manjuu), food(5, 0.5F));

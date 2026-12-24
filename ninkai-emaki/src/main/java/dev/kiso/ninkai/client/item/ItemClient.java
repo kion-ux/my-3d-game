@@ -1,20 +1,48 @@
 package dev.kiso.ninkai.client.item;
 
+import dev.kiso.ninkai.client.input.InputHooks;
+import dev.kiso.ninkai.client.item.tool.ToolClient;
+import dev.kiso.ninkai.item.book.BookItem;
+import dev.kiso.ninkai.item.book.CoinItem;
+import dev.kiso.ninkai.item.food.MedicineItem;
+import dev.kiso.ninkai.item.food.NinjaFoodItem;
+import dev.kiso.ninkai.item.scroll.MakimonoItem;
+import dev.kiso.ninkai.item.scroll.TornMakimonoItem;
+import dev.kiso.ninkai.item.tool.ToolHooks;
+import dev.kiso.ninkai.item.tool.ToolItem;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-/** アイテムの描画設定 */
+/** アイテムの描画・操作・効果の結び付け */
 public final class ItemClient {
     private ItemClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
+        ItemLooks.register();
         MakimonoLook.register(modBus);
         // NkItemRenderer が3Dの模型で包んだ後に、その上から絵柄の切り替えを被せる
         modBus.addListener(EventPriority.LOWEST, ModelEvent.ModifyBakingResult.class, MakimonoLook::wrap);
         NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, NkTooltips::add);
+        // 土台(FirstPerson)が腕を描いた後に、手の中の物を足す
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, RenderHandEvent.class, HeldView::hand);
+        NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Post.class, OpenScroll::player);
+        ToolHooks.onThrown(HeldView::thrown);
+        ToolHooks.onBook(p -> InputHooks.openBook());
+        InputHooks.useItemWhen(p -> uses(p.getMainHandItem()) || uses(p.getOffhandItem()));
+        ToolClient.init(modBus);
+        ItemFx.register();
+    }
+
+    /** 忍モードでも右クリックで使う物 */
+    private static boolean uses(ItemStack s) {
+        return s.getItem() instanceof ToolItem || s.getItem() instanceof MakimonoItem || s.getItem() instanceof TornMakimonoItem || s.getItem() instanceof MedicineItem
+            || s.getItem() instanceof NinjaFoodItem || s.getItem() instanceof BookItem || s.getItem() instanceof CoinItem;
     }
 }

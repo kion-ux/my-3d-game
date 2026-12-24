@@ -2,6 +2,8 @@
 """アイテムの絵・模型・レシピなどを書き出す。
     python3 tools/items/build.py art [名前…] [--sheet 出力.png]   # 32x32 の絵
     python3 tools/items/build.py data                               # models/item・レシピ・戦利品・タグ
+    python3 tools/items/build.py model [名前…] [--sheet 出力.png]   # 立体
+    python3 tools/items/build.py cord                               # 縄と糸の絵
 """
 import importlib
 import os
@@ -39,6 +41,9 @@ if __name__ == '__main__':
     if a and a[0] == 'data':
         import data
         data.main([n for m in MODULES for n in importlib.import_module(m).ITEMS])
+    if a and a[0] == 'cord':
+        import cord
+        cord.main()
     if a and a[0] == 'model':
         import models
         models.build(a[1:], out)

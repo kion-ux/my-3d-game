@@ -87,6 +87,7 @@ public final class AffinityChoice {
         if (renga != null) NinjaLogic.grant(p, renga, true);
         p.displayClientMessage(Component.translatable("message.ninkai.kannou.done", Component.translatable("school.ninkai." + school.getSerializedName()).withColor(school.bright)), false);
         Fx.on(p, "item/scroll/burn").params(school.ordinal(), 3).send();
+        NkSounds.play(p, "item.scroll_burn", 0.8F, 1F);
         NkSounds.play(p, "item.kannou_done", 1F, 1F);
         return true;
     }

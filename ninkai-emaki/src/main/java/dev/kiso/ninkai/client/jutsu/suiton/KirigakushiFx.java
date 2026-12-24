@@ -38,7 +38,7 @@ final class KirigakushiFx {
     };
     private static final FxRamp KASUMI = FxRamp.stops(0F, 0x4E6472, 0.30F, 0x6E8A9A, 0.60F, 0xB4C7CE, 0.85F, 0xE8EFEC, 1F, 0xFBFCF7);
     /** 敵の影: 墨 */
-    private static final FxRamp SUMI = FxRamp.stops(0F, 0x0A1018, 0.5F, 0x1C2A38, 1F, 0x4A6072);
+    private static final FxRamp SUMI = FxRamp.stops(0F, 0x0A1018, 0.5F, 0x131E2A, 1F, 0x2C3E4E);
 
     private KirigakushiFx() {}
 

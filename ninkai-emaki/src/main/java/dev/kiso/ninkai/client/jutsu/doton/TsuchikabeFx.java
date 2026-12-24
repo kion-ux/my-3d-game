@@ -185,12 +185,12 @@ final class TsuchikabeFx {
         // 声の輪: 口から順に押し出される、ちぎれた細い土の輪
         FxStyle breath = FxStyle.tile("smoke", "noise").uvA(5, 1).uvB(3, 1).scrollA(0.03F, 0).ramp(dust).matte().calm(0.55F).edge(0, 0.46F).edgeSoft(0.25F).soft(0.4F);
         for (int i = 0; i < 3; i++) {
-            float late = i * 1.8F, wide = 1 + 0.25F * i;
+            float late = i * 1.8F, wide = 1 + 0.25F * i, turn = i * 70;
             c.draw(13, (d, t, age) -> {
                 float a = age - late;
                 if (a <= 0) return;
                 float k = CoreCurve.out(a / 9F), r = (0.35F + 0.95F * k) * wide;
-                d.at(mouth.add(f.scale(0.15 + 2.6 * k)).add(0, 0.40 * k, 0)).standOn(f).rotY(i * 70).ring(breath.erode(0.15F + 0.85F * CoreCurve.smooth(a / 9.5F)).alpha(0.85F), r * 0.76F, r);
+                d.at(mouth.add(f.scale(0.15 + 2.6 * k)).add(0, 0.40 * k, 0)).standOn(f).rotY(turn).ring(breath.erode(0.15F + 0.85F * CoreCurve.smooth(a / 9.5F)).alpha(0.85F), r * 0.76F, r);
             });
         }
         // 息の本流は地面を這って、前へ三筋に分かれて転がっていく

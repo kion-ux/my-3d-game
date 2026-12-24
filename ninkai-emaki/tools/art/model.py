@@ -64,7 +64,8 @@ class Boxes:
     def box(self, a, b, tex, uv=None, cull=False, rot=None, only=None, skip=(), rotuv=None, shade=True, glow=0):
         """tex: 名前 か {面: 名前}（'side'=横4面 'all'=残り全部）。uv: {面: [u0,v0,u1,v1]}（省略で位置どおり）。
         rot=(軸, 角度, 原点)  角度は ±22.5 か ±45"""
-        e = {'from': [num(v) for v in a], 'to': [num(v) for v in b], 'faces': {}}
+        # ゲームが読める範囲は -16〜32。重ね合わせの僅かなはみ出しで読み込みに失敗しないよう収める
+        e = {'from': [num(min(32, max(-16, v))) for v in a], 'to': [num(min(32, max(-16, v))) for v in b], 'faces': {}}
         if rot:
             e['rotation'] = {'origin': [num(v) for v in rot[2]], 'axis': rot[0], 'angle': rot[1]}
         if not shade:

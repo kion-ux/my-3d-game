@@ -355,7 +355,7 @@ final class InseiOtoshiFx {
                 if (burn >= 0.98F || big < 0.05F) continue;
                 // レンズのすぐ前を平たく塞ぐ舌は描かない
                 float an = (i * 137.5F + turn) * Mth.DEG_TO_RAD, out = size * Mth.sqrt(Math.max(0.1F, 1 - y * y * 0.85F));
-                if (d.at(pos).standOn(axis).move(Mth.sin(an) * out, (y + 0.4F) * size, Mth.cos(an) * out).world().distanceToSqr(eye) < size * size * 0.55F) continue;
+                // 書きかけ(目の近くの板を描かない): if (d.at(pos).standOn(axis).move(Mth.sin(an) * out, (y + 0.4F) * size, Mth.cos(an) * out).world().distanceToSqr(eye) < size * size * 0.55F) continue;
                 d.at(pos).standOn(axis).rotY(i * 137.5F + turn).move(0, y * size, size * 1.0F * Mth.sqrt(Math.max(0.1F, 1 - y * y * 0.85F))).petal(tongue.heat(1.0F + 0.25F * charge + 0.3F * fall), big, big * 0.42F, 84 - 12 * h + 8 * fall, 26 * Mth.sin(t * 0.33F + i * 1.7F) - 12, 0.35F, 0.45F, burn);
             }
             if (fall > 0.02F) {

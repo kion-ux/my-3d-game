@@ -78,6 +78,15 @@ public final class Suzaku extends Jutsu {
         }
     }
 
+    /** 着弾点から外へ。術者の側へは飛ばさず、技の進む向きへ寄せる */
+    static Vec3 away(Vec3 at, Vec3 t, Vec3 fwd) {
+        Vec3 d = t.subtract(at).multiply(1, 0, 1);
+        d = d.lengthSqr() < 0.04 ? fwd : d.normalize();
+        double back = d.dot(fwd);
+        if (back < 0) d = d.subtract(fwd.scale(back));
+        return d.add(fwd.scale(0.6)).normalize();
+    }
+
     private static void strike(JutsuContext ctx, Vec3 at) {
         Vec3 f = at.subtract(ctx.caster.position()).multiply(1, 0, 1);
         Vec3 fwd = f.lengthSqr() < 0.5 ? ctx.forward() : f.normalize(), side = new Vec3(-fwd.z, 0, fwd.x), eye = at.add(0, 1, 0);
@@ -89,7 +98,7 @@ public final class Suzaku extends Jutsu {
         for (LivingEntity t : ctx.enemies(eye, CORE)) {
             if (!Targets.lineOfSight(ctx.level, eye, t)) continue;
             done.add(t.getId());
-            Hit.of(ctx).share(0.95F).from(at).knockback(1.2).launch(0.72).fire(140).heavy().apply(t);
+            Hit.of(ctx).share(0.95F).from(at).dir(away(at, t.position(), fwd)).knockback(1.2).launch(0.72).fire(140).heavy().apply(t);
         }
         // 十字に走る炎の翼。先端が届いた順に当たる
         Vec3[] ways = {fwd, fwd.scale(-1), side, side.scale(-1)};
@@ -108,7 +117,8 @@ public final class Suzaku extends Jutsu {
                 if (ctx.level.getFluidState(net.minecraft.core.BlockPos.containing(tip.x, tip.y - 0.1, tip.z)).isEmpty()) g.ignite(tip, 1.2, 0.30F);
             }
         });
-        Terrain.by(ctx).lining(Terrain.SCORCHED).debris(22, 0.75F).crater(at, 3.0, 1.5);
+        // 破片は fall の絵が出す（共通の土煙は、立ち上がる朱雀を隠すので使わない）
+        Terrain.by(ctx).lining(Terrain.SCORCHED).debris(0, 0).crater(at, 3.0, 1.5);
         // 燃え残りの羽が術者に降る
         ctx.later(8, () -> {
             ctx.caster.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 2, false, false, true));

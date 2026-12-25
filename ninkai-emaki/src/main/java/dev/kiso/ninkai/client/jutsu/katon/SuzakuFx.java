@@ -81,7 +81,7 @@ final class SuzakuFx {
         private final FxModel bird = new FxModel("jutsu/suzaku").play("unfold", 1.75F).wind(0.5F);
         private final FxStyle skin = plumage(bird), plume = Homura.fire(HONOO, 1.1F, 0.6F, 0.06F).calm(0.62F).glow(0.12F).bloom(0.4F).edge(0.05F, 0), streamer = FxStyle.tile("flame", "noise").uvA(1.6F, 0.9F).scrollA(-0.05F, 0.004F).uvB(2.3F, 1.3F).scrollB(-0.08F, -0.006F).warp(0.40F).calm(0.45F).ramp(HONOO).glow(0.18F).bloom(0.45F).edge(0.04F, 0.24F).edgeSoft(0.12F),
             shadow = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0), quill = FxStyle.tile("flame", "noise").uvA(1.2F, 0.5F).scrollA(-0.07F, 0).uvB(2, 1).scrollB(-0.1F, 0).calm(0.6F).ramp(KIN).glow(0.35F).bloom(0.5F).edge(0.02F, 0.40F).edgeSoft(0.1F), eye = FxStyle.glow().ramp(KIN).heat(1.1F).glow(1).bloom(0.8F).soft(0),
-            sun = FxStyle.tile("flame", "noise").uvA(5, 1.2F).scrollA(0.01F, 0.02F).uvB(7, 2).scrollB(-0.012F, 0.03F).warp(0.35F).calm(0.82F).ramp(KIN).glow(0.10F).bloom(0.35F).edgeSoft(0.05F), ray = Homura.fire(KIN, 1.2F, 0.6F, 0.05F).calm(0.7F).glow(0.12F).bloom(0.35F).edge(0.05F, 0), rim = FxStyle.brushRing(0.92F, 0.045F).ramp(SHU).heat(0.62F).glow(0).bloom(0.2F).soft(0);
+            sun = FxStyle.tile("flame", "noise").uvA(5, 1.2F).scrollA(0.01F, 0.02F).uvB(7, 2).scrollB(-0.012F, 0.03F).warp(0.35F).calm(0.86F).ramp(KIN).glow(0.42F).bloom(0.7F).edgeSoft(0.05F), ray = Homura.fire(KIN, 1.2F, 0.6F, 0.05F).calm(0.7F).glow(0.12F).bloom(0.35F).edge(0.05F, 0), rim = FxStyle.brushRing(0.92F, 0.030F).ramp(SHU).heat(0.80F).glow(0.2F).bloom(0.4F).soft(0), corona = FxStyle.glow().ramp(KIN).heat(0.95F).glow(0.7F).bloom(0.5F).soft(0);
         /** 尾羽が引く五本の炎の帯。太い帯に細い金の芯を重ねる */
         private final Vec3[] trail = new Vec3[72], line = new Vec3[16];
         private final float[] dist = new float[72];
@@ -172,13 +172,13 @@ final class SuzakuFx {
             if (age >= Suzaku.HIT) return;
             if (age == 9) bird.play("flap", 1.7F);
             if (age == Suzaku.PASS - 6) bird.play("soar", 1.2F);
-            if (age == Suzaku.APEX - 5) bird.play("spread");
+            if (age == Suzaku.APEX - 5) bird.play("tenkai");
             if (age == Suzaku.DIVE) bird.play("dive");
             if (age == 5) burstOut();
             if (bird.at("chest") == null) return;
             if (age == Suzaku.APEX - 3) {
                 // 日輪が背に昇り、翼の縁が金に燃える
-                Stage.shine(this::sun, 60, 0xFFD27A, 1.2F, 4, Suzaku.DIVE - Suzaku.APEX, 4);
+                Stage.shine(this::sun, 60, 0xFFD27A, 1.2F, 4, Suzaku.DIVE - Suzaku.APEX, 4).shade(0.08F);
                 Stage.bloom(c, () -> at, 50, 0xFFD890, 0.45F, 4, 3, 4);
             }
             if (age == Suzaku.HIT - 4 && c.mine()) Stage.hush(4);
@@ -340,14 +340,15 @@ final class SuzakuFx {
         private void sunDisc(FxDraw d, float now) {
             float in = CoreCurve.back((now - (Suzaku.APEX - 3)) / 4F), out = CoreCurve.in((now - (Suzaku.DIVE - 3)) / 3F), k = in * (1 - out);
             if (now < Suzaku.APEX - 3 || k <= 0.02F) return;
-            float R = 1.75F * size * k;
+            float R = 2.15F * size * k;
             Vec3 p = at.add(f.scale(1.3F * size * (1 - out))).add(0, 0.5F * size, 0);
+            d.billboard(corona.alpha(0.85F * Math.min(1, k)), p.add(f.scale(0.2 * R)), R * 2.3F, 0);
             d.at(p).face(f.scale(-1)).rotZ(now * 2.2F);
             for (int i = 0; i < 32; i++) {
                 float l = i % 4 == 0 ? 1.15F : i % 2 == 0 ? 0.62F : 0.34F;
                 d.push().rotZ(i * 11.25F).move(0, R * 1.14F, 0).rotX(-90).petal(ray.heat(1.12F - 0.10F * (i % 2)), R * l, R * (i % 4 == 0 ? 0.085F : 0.05F), 0, 0, 0.1F, 0.55F, 0.02F).pop();
             }
-            d.at(p).face(f.scale(-1)).rotX(90).lathe(sun.heat(1.0F), 40, 5, (u, v, q) -> q.set(R * v, 0.10F * R * (1 - v * v), 1, 1.18F - 0.34F * v * v));
+            d.at(p).face(f.scale(-1)).rotX(90).lathe(sun.heat(1.12F), 48, 6, (u, v, q) -> q.set(R * v, 0.10F * R * (1 - v * v), 1, 1.30F - 0.46F * (float) Math.pow(v, 5)));
             d.at(p.subtract(f.scale(0.12F * R))).face(f.scale(-1)).quad(rim, R * 1.13F, R * 1.13F);
         }
     }
@@ -411,8 +412,7 @@ final class SuzakuFx {
         });
         // 白 → 金 → 橙 → 赤 → 黒煙
         FxRamp blast = FxRamp.stops(0F, 0x120709, 0.24F, 0x3C0A12, 0.44F, 0xB01A18, 0.62F, 0xF4581E, 0.82F, 0xFFC24E, 1F, 0xFFF9DE);
-        c.emit("blast_round").ramp(blast).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 0.8, 0)).ring(1.8F, 0.6F).outward().speed(0.24F, 0.52F).lift(0.05F).drag(0.84F).gravity(-0.004F).life(11, 18).size(1.8F, 3.8F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.35F, 0.15F, 0.75F, 1, 1, 1)).rotation(-70, 70).after(1).burst(5);
-        Homura.pall(c, o, 11F * hs, 2.6F, 26, 66, z);
+        c.emit("blast_round").ramp(blast).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 0.8, 0)).ring(1.8F, 0.6F).outward().speed(0.24F, 0.52F).lift(0.05F).drag(0.84F).gravity(-0.004F).life(8, 13).size(1.4F, 3.0F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.35F, 0.15F, 0.75F, 1, 1, 1)).rotation(-70, 70).after(1).burst(5);
         FxStyle dust = FxStyle.tile("smoke", "noise").uvA(18, 1).uvB(13, 1).scrollA(0, -0.02F).ramp(FxRamp.stops(0F, 0x1A0E0C, 0.4F, 0x4A2E22, 0.75F, 0x8A5C3E, 1F, 0xB98A5C)).matte().edge(0, 0.48F).edgeSoft(0.2F).soft(0.5F), ring = Homura.fire(HONOO, 22, 0.8F, 0.05F).edge(0, 0.45F).glow(0.25F).bloom(0.5F);
         for (int k = 0; k < 2; k++) {
             float big = k == 0 ? 12F : 8F;
@@ -429,9 +429,12 @@ final class SuzakuFx {
             Vec3 p = o.add(ways[k].scale(1.5 + i * 1.8));
             Vec3 q = new Vec3(p.x, g.height(p.x, p.z) + 0.05, p.z);
             c.decal(CHAR, q, 1.9F - 0.18F * i, 0, 460);
-            c.decal(FxStyle.glow().ramp(HONOO).heat(0.75F).glow(0.3F).bloom(0.4F).alpha(0.8F), q, 1.5F - 0.15F * i, 0, 70);
+            c.decal(FxStyle.tile("crack", "noise").uvA(1F, 1F).ramp(HONOO).heat(0.9F).glow(0.8F).bloom(0.6F).erode(0.10F), q, 1.7F - 0.15F * i, z + i * 47 + k * 90, 80);
         }
-        c.debris(o.add(0, 0.4, 0), UP, 60, 0.8F, 36, 0.38F);
+        // 破片は術者の側を避けて、向こうへ扇に飛ぶ
+        c.debris(o.add(0, 0.4, 0), new Vec3(f.x * 0.35, 1, f.z * 0.35), 0.75F, 0.62F, 40, 0.34F);
+        FxStyle crack = FxStyle.sprite("rock_crack_2").ramp(Homura.SOOT).glow(0).bloom(0).lit(1).alpha(0.8F);
+        c.draw(150, (d, t, age) -> d.decal(crack.frameAt(Math.min(0.99F, age / 5F)).erode(CoreCurve.smooth((t - 0.7F) / 0.3F)), o, 5.2F, z, 1.5F));
         // 羽の雨
         c.emit("feather").ramp(SHU).glow(0.25F).bloom(0.45F).at(mid.add(0, 2, 0)).sphere(2.5F).upward(75).speed(0.4F, 1.1F).drag(0.88F).gravity(0.009F).turbulence(0.012F, 0.4F).life(60, 120).size(0.26F, 0.62F).sizeCurve(Curve.of(0, 0.6F, 0.1F, 1, 0.75F, 0.9F, 1, 0)).heat(Curve.of(0, 1.3F, 0.4F, 0.9F, 0.8F, 0.6F, 1, 0.25F)).erode(Curve.of(0, 0, 0.7F, 0.05F, 1, 0.9F)).playSpeed().randomStart().spin(-6, 6).core().after(3).burst(54);
         c.emit("feather").ramp(SHU).glow(0.25F).bloom(0.45F).at(mid.add(0, 7 * hs, 0)).box(9 * hs, 2, 3).speed(0.02F, 0.10F).drag(0.95F).gravity(0.008F).turbulence(0.012F, 0.4F).life(60, 110).size(0.22F, 0.5F).sizeCurve(Curve.of(0, 0.2F, 0.1F, 1, 0.75F, 0.9F, 1, 0)).heat(Curve.of(0, 1.2F, 0.5F, 0.8F, 1, 0.25F)).playSpeed().randomStart().spin(-6, 6).after(20).rate(3, 12);

@@ -39,6 +39,10 @@ final class BlockKinds {
         Map.entry("slide_lit", (s, p) -> new SlidingDoorBlock.Paper(s.str("slide", "shouji"), p)),
         Map.entry("noren", (s, p) -> new NorenBlock(s.shape(), p)),
         Map.entry("blind", (s, p) -> new BlindBlock(s.shape(), p)),
+        Map.entry("lamp", (s, p) -> new LampBlock(s, p)),
+        Map.entry("hang_lamp", (s, p) -> new HangLampBlock(s, p)),
+        Map.entry("tall_lamp", (s, p) -> new TallLampBlock(s, p)),
+        Map.entry("tall", (s, p) -> new TallBlock(s, p)),
         Map.entry("tatami", (s, p) -> new TatamiBlock(s.shape(), p)));
 
     private BlockKinds() {}

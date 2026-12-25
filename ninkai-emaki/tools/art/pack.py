@@ -128,8 +128,12 @@ class Pack:
             a[..., 3], a[:8, :8, 0], a[8:, 8:, 0], a[:8, :8, 2], a[8:, 8:, 2] = 255, 255, 255, 255, 255
         else:
             a = np.asarray(Image.open(io.BytesIO(b)).convert('RGBA'))
-            if a.shape[0] > a.shape[1] and self.read(f'assets/{ns}/textures/{p}.png.mcmeta'):
-                a = a[:a.shape[1]]
+            meta = self.read(f'assets/{ns}/textures/{p}.png.mcmeta')
+            if meta:
+                an = json.loads(meta).get('animation', {})
+                w = an.get('width', a.shape[1] if 'height' in an else min(a.shape[:2]))
+                h = an.get('height', a.shape[0] if 'width' in an else min(a.shape[:2]))
+                a = a[:h, :w]
         self.tex_ids[rid] = len(self.tex)
         self.tex.append(a)
         return self.tex_ids[rid]

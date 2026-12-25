@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "C",
+  "I",
+  "I"
+ ],
+ "key": {
+  "C": {
+   "tag": "minecraft:candles"
+  },
+  "I": {
+   "item": "minecraft:iron_nugget"
+  }
+ },
+ "result": {
+  "id": "ninkai:shokudai",
+  "count": 1
+ }
+}

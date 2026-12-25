@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:andon"
+  }
+ ],
+ "result": {
+  "id": "ninkai:andon_maru",
+  "count": 1
+ }
+}

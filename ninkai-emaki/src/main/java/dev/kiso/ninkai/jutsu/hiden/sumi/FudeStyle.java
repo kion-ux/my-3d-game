@@ -109,7 +109,7 @@ public final class FudeStyle {
         }
     }
 
-    /** 書いた字を前へ飛ばす。印を捺す 4 tick の間があり、壁で止まる */
+    /** 書いた字を前へ飛ばす。印を捺す 6 tick の間があり、壁で止まる */
     private static void tobu(MeleeSwing s, float damage, double reach, float speed, double radius) {
         LivingEntity who = s.who;
         ServerLevel level = s.level;
@@ -121,8 +121,8 @@ public final class FudeStyle {
         Vec3 end = level.clip(new ClipContext(at[0], at[0].add(dir.scale(reach + 1.6)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who)).getLocation();
         double far = end.distanceTo(at[0]);
         double[] gone = {0};
-        Later.run(level, 5, () -> NkSounds.play(who, "hiden.fude.tobu", 1F, 1F));
-        Later.repeat(level, 5, i -> {
+        Later.run(level, 8, () -> NkSounds.play(who, "hiden.fude.tobu", 1F, 1F));
+        Later.repeat(level, 8, i -> {
             if (!who.isAlive() || who.level() != level) return false;
             Vec3 next = at[0].add(dir.scale(Math.min(speed, far - gone[0])));
             for (LivingEntity t : Targets.capsule(who, level, at[0], next, radius)) {

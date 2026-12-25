@@ -3,7 +3,8 @@
 秘伝・墨染流の術と、墨の絵を使いたい時のための早見。
 
 ## 大筆の動き
-- 型は `sumizome/fude`（`jutsu/hiden/sumi/FudeStyle`）。連撃 `fude_1/2/3`・走り込み `fude_dash`・見得 `fude_draw/fude_rest`。墨を 3（止めは 8）使い、墨があれば止めで目を塞ぐ
+- 型は `sumizome/fude`（`jutsu/hiden/sumi/FudeStyle`）。地上は五打 `fude_ten/yoko/tate/hane/harai` で**永**の一字、空中 `fude_air_1/2` と急降下 `fude_air_3`、走り込み `fude_dash`、溜め `fude_tame`（構え `fude_tame_hold`）。見得は `fude_draw/fude_rest`
+- 墨があると一打ごとに点画が宙に残り（`client/…/FudeMoji`）、払いで朱印を捺して字ごと前へ飛ぶ（`FudeStyle.tobu`）。墨が涸れると、ただの筆の打撃になる
 - 術の印は `fude_in`（大筆を一回し）。術の構えは `tools/nk/content/clips_fude.py` に足す（`fude_tora` が手本）。`"hit"` は**穂が届いた 1 tick 後**に置く（止めの絵が、届いた形で止まる）
 - 一人称は `c.eye([...])`。筆は画面の縁を通し、真ん中の的を隠さない
 - 流派の術（`Jutsu.props(...).style(HidenStyle.SUMIZOME)`）では、構えが明けるまで得物を持ったまま見せる
@@ -25,3 +26,18 @@
 - 描かれていく順: `suji0..3`（背すじ）→ `shima<0..6><a|b>_…`（縞）→ `o1..5`（尾）→ `paw_*`（爪）。骨を順に見せる
 - `plain()` の `erode` は**黒い所から先に**欠ける。墨から先に見せたい時は、線だけの模型を先に出し、紙の地をあとから満たす
 - 作り直し: `python3 tools/nk/content/fx_sumi.py`（下見 `--view 出力先 [--quick] [--sen]`）
+
+## 宙に残る筆跡 `FudeMoji`
+- `FudeMoji.paint(d, Shape, seed, at, right, facing, 大きさ, 進み0..1, 乾き0..1, 列)` … 任意の一筆を宙に描く。`Shape.at(t, o)` に中心・向き・半幅を返す（円相の輪も同じ筆）
+- 点画を足す時は `kaku(始点, 制御点, 終点, 幅の節…)`
+
+## 墨すべり・墨染み
+- 墨のある大筆を持って滑ると（しゃがみ走り）線が引かれる。`SumiSuberi`: 味方は速く、敵は鈍り墨染み。8 秒で乾く
+- `SumiShimi.soak(誰が, 相手, tick)` で濡らし、`SumiShimi.burst(誰が, 相手, 威力)` で弾けさせる（濡れていなければ何もしない）。効果は `NkEffects.SUMIZOMI`
+
+## 円相・墨龍 `EnsouBokuryuu`
+- 時間割は `player/fude_ensou` と同じ定数（`DRAW`・`CLOSED`・`THRUST`）。龍の段階は `fxParam`（`SWIM/ROAR/COIL/DIVE`）
+- 模型 `jutsu/bokuryuu`（頭: `fly/roar/bite`、印 `mouth throat eye_r/l whisker_r/l`）・`jutsu/bokuryuu_o`（穂先の尾）。作り直し `python3 tools/nk/content/fx_bokuryuu.py`
+
+## 墨の雨 `SumiNoAme`
+- 術者のまわり半径 12、10 秒。敵は墨染み、術者は雨の中で筆の墨が満ちる。屋根の下の敵は濡れない

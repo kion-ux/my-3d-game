@@ -22,5 +22,11 @@
  "item.ninkai.sumi_no_kubimaki.lore": "黒に朱の縁。走るほどに、空に一筆を引く。",
  "jutsu.ninkai.hiden.sumi_tora": "墨虎三連",
  "jutsu.ninkai.hiden.sumi_tora.yomi": "すみとらさんれん",
- "jutsu.ninkai.hiden.sumi_tora.desc": "大筆で宙に弧を引くと、筆跡の下で三頭の虎が一筆ずつ描き上がり、墨を破って躍り出る。虎は獲物へ跳びかかって噛みつき、飛沫になって目を塞ぐ。大筆に含ませた墨を使い、足りないと虎は痩せる。"
+ "jutsu.ninkai.hiden.sumi_tora.desc": "大筆で宙に弧を引くと、筆跡の下で三頭の虎が一筆ずつ描き上がり、墨を破って躍り出る。虎は獲物へ跳びかかって噛みつき、飛沫になって目を塞ぐ。大筆に含ませた墨を使い、足りないと虎は痩せる。",
+ "jutsu.ninkai.hiden.ensou_bokuryuu": "円相・墨龍",
+ "jutsu.ninkai.hiden.ensou_bokuryuu.yomi": "えんそう・ぼくりゅう",
+ "jutsu.ninkai.hiden.ensou_bokuryuu.desc": "大筆で息ひとつに円相を引き、その芯を穂で突く。輪の中の墨から龍が昇り、しばらく視線の先へ泳ぐ。敵に触れると幾重にも巻き上げ、天から地へ叩きつける。筆の墨を使い、足りないと力が落ちる。",
+ "jutsu.ninkai.hiden.sumi_no_ame": "墨の雨",
+ "jutsu.ninkai.hiden.sumi_no_ame.yomi": "すみのあめ",
+ "jutsu.ninkai.hiden.sumi_no_ame.desc": "穂の墨を天へ撒き上げ、半径12に黒い針の雨を降らせる。辺りは水墨画に変わり、濡れた敵は「墨染み」になって足が鈍る。墨染みは大筆の一打で弾け、まわりも巻き込む。雨の下では筆の墨が満ちていく。"
 }

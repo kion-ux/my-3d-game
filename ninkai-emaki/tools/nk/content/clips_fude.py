@@ -381,11 +381,11 @@ def fude_tame():
 def fude_suberi():
     """墨すべり: 半身で深く沈み、大筆を後ろへ引きずって一本の線を残す"""
     c = fude('fude_suberi', 24, 'loop', mask='full', fade=(3, 4), air=True)
-    a = dict(KAMAE, hips=(-10, -62, 0), hips_pos=(1.4, -10.0, 1.4), torso=(-12, -8, 6), chest=(-12, -4, 8), hand=(8.6, 10.4, 5.4), tip=(.26, -.34, .90), off=0, look=(6, 0, 0),
+    a = dict(KAMAE, hips=(-10, -62, 0), hips_pos=(1.4, -10.0, 1.4), torso=(-12, -8, 6), chest=(-12, -4, 8), hand=(8.6, 9.6, 4.4), tip=(.12, -.56, .82), off=0, look=(6, 0, 0),
              foot_l=(-1.6, 0, -11.6, 6, 14), foot_r=(3.8, 0, 6.6, 0, 74), knee_r=26, knee_l=4, elbow_r=10, arm_l=(44, 0, -30), forearm_l=(24, 0, 0))
     c.key(0, a)
-    c.set(8, hips_pos=(1.7, -10.7, 1.5), chest=(-14, -6, 9), hand=(8.8, 10.0, 5.8), arm_l=(38, 0, -38), look=(5, 1, 0))
-    c.set(16, hips_pos=(1.2, -9.7, 1.2), chest=(-11, -3, 7), hand=(8.4, 10.8, 5.2), arm_l=(48, 0, -26), look=(7, -1, 0))
+    c.set(8, hips_pos=(1.7, -10.7, 1.5), chest=(-14, -6, 9), hand=(8.8, 9.2, 4.8), arm_l=(38, 0, -38), look=(5, 1, 0))
+    c.set(16, hips_pos=(1.2, -9.7, 1.2), chest=(-11, -3, 7), hand=(8.4, 10.0, 4.2), arm_l=(48, 0, -26), look=(7, -1, 0))
     c.key(24, a)
     c.lag(arm_l=2, hand=1)
     e = ((9.6, -9.4, -10.4), (.66, -.24, .70))
@@ -397,7 +397,7 @@ def fude_suberi():
 # ---------------------------------------------------------------- 術の構え
 def fude_ensou():
     """円相: 足元から息ひとつで大輪を引き、芯へ穂を突き入れて龍を呼び、穂で龍を導く"""
-    c = fude('fude_ensou', 104, mask='full', fade=(3, 6), step=.5)
+    c = fude('fude_ensou', 122, mask='full', fade=(3, 6), step=.5)
     lg = dict(footw_r=1, footw_l=1, leg_r=(-14, 0, 12), shin_r=(-40, 0, 0), leg_l=(40, 0, -8), shin_l=(-74, 0, 0))
     st = dict(KAMAE, **lg, look=(2, 0, 0), foot_r=(4.4, 0, 3.4, 0, 56), foot_l=(-3.4, 0, -5.4, 0, 6), knee_r=20, knee_l=14)
     c.key(0, st, hand=(8.4, 13.0, -2), tip=(.60, -.40, -.30))
@@ -416,12 +416,11 @@ def fude_ensou():
     # 立ち上がる龍に合わせて穂を天へ振り上げ、片手で先を差す
     c.key(31, st, hips=(6, -12, 0), hips_pos=(.4, -2.0, -2.4), torso=(6, -4, 0), chest=(12, -10, 3), hand=(8.6, 25.0, -5.4), tip=(.10, .96, -.26), off=0, look=(20, 0, 0), arm_l=(20, 0, -76), forearm_l=(20, 0, 0), foot_l=(-3.4, 0, -9.0, 0, 6), foot_r=(4.4, 0, 2.6, 0, 50), ease='inout_sine')
     c.key(37, st, hips=(-6, 26, 0), hips_pos=(-.4, -4.4, -3.4), torso=(-6, 10, 0), chest=(-8, 30, -3), hand=(7.0, 20.4, -13.0), tip=(.03, .10, -.99), off=0, look=(2, 0, 0), arm_l=(-36, 0, -52), forearm_l=(30, 0, 0), foot_l=(-3.4, 0, -9.0, 0, 6), foot_r=(4.4, 0, 2.6, -24, 50), ease='inout_cubic')
-    for t, s in ((46, 1), (56, -1), (66, 1), (76, -.6)):
+    for t, s in ((46, 1), (57, -1), (69, 1), (80, -.8), (92, .9), (104, -.4)):
         c.set(t, 'inout_sine', hips=(-6, 26 - 8 * s, 0), hips_pos=(-.4 + .8 * s, -4.4 - .4 * s, -3.4), chest=(-8, 30 - 12 * s, -3 * s), hand=(7.0 + 2.2 * s, 20.4 + 1.2 * s, -12.4), tip=(.03 + .20 * s, .10 + .08 * s, -.97), look=(2 + 2 * s, -4 * s, 0), arm_l=(-36 + 6 * s, 0, -52 - 6 * s))
-    c.set(84, 'inout_cubic', hips=(-10, 40, 0), hips_pos=(-.8, -5.4, -3.8), chest=(-14, 40, -4), hand=(3.0, 13.4, -12.4), tip=(-.36, -.40, -.84), look=(-2, 0, 0))
-    c.key(104, KAMAE, **lg, ease='inout_cubic')
+    c.key(122, KAMAE, **lg, ease='inout_cubic')
     c.lag(arm_l=.8)
-    c.ev([4.4, 'sound:hiden.oofude.step'], [21, 'shake:0.3'], [20.4, 'fx:core/step_dust@root'], [82, 'sound:hiden.oofude.swing'])
+    c.ev([4.4, 'sound:hiden.oofude.step'], [21, 'shake:0.3'], [20.4, 'fx:core/step_dust@root'])
     ks = [(0, (8.4, -7.0, -12.6), (.50, -.20, -.70)), (4.4, (2.0, -11.0, -14.4), (-.20, -.36, -.90), 'inout_sine', (10, -20, -3))]
     for i in range(1, 11):
         u = i / 10
@@ -429,10 +428,29 @@ def fude_ensou():
         x, y = math.sin(a), math.cos(a)
         ks.append((5 + 10 * u, (10.6 * x + 1.0, 7.6 * y - 1.4, -13.6), (.80 * x, .72 * y, -.45), 'linear', (12 + 5 * x, -15 + 4 * y, -4)))
     ks += [(19, (11.6, -5.6, -7.4), (.02, .10, -.99), 'inout_sine'), (21, (6.0, -5.4, -17.4), (-.16, .16, -.97), 'in_cubic'), (24, (5.8, -5.4, -18), (-.17, .18, -.97), 'out_cubic'), (31, (11.4, -.6, -12), (.12, .96, -.10), 'inout_sine', FR), (37, (9.4, -6.6, -14.4), (.06, .12, -.99), 'inout_cubic'),
-           (46, (10.8, -6.0, -14), (.18, .20, -.96), 'inout_sine'), (56, (8.6, -7.0, -14.4), (-.04, .06, -1.0), 'inout_sine'), (66, (10.8, -6.0, -14), (.18, .20, -.96), 'inout_sine'), (76, (9.0, -6.8, -14.4), (.0, .10, -1.0), 'inout_sine'), (84, (4.6, -10.4, -14), (-.34, -.24, -.90), 'inout_cubic'), (104, *E_KAMAE, 'inout_cubic')]
+           (46, (10.8, -6.0, -14), (.18, .20, -.96), 'inout_sine'), (57, (8.6, -7.0, -14.4), (-.04, .06, -1.0), 'inout_sine'), (69, (10.8, -6.0, -14), (.18, .20, -.96), 'inout_sine'), (80, (9.0, -6.8, -14.4), (.0, .10, -1.0), 'inout_sine'), (92, (10.6, -6.1, -14), (.17, .19, -.96), 'inout_sine'), (104, (9.2, -6.8, -14.4), (.02, .10, -1.0), 'inout_sine'), (122, *E_KAMAE, 'inout_cubic')]
     c.eye(ks)
-    c.view('l', [(0, (-8.0, -11.0, -12), (-13, -18, -4), 46), (5, (-9.4, -9.6, -11.4), (-14, -18, -4), 46, 'inout_sine'), (15, (-9.0, -8.0, -12), (-14, -17, -4), 46, 'inout_sine'), (21, (-1.0, -8.4, -13), (-10, -17, -4), 56, 'in_cubic'), (24, (-1.0, -8.6, -13), (-10, -17, -4), 56, 'smooth'), (32, (-10.4, -7.4, -11), (-15, -16, -4), 46, 'inout_sine'), (70, (-10.0, -9.0, -11), (-15, -17, -4), 46, 'inout_sine'), (104, (-6, -13, -9), (-12, -20, -2), 40, 'inout_sine')])
-    c.cam(rot=[[0, 0, 0, 0], [5, -1.4, .8, 0, 'inout_sine'], [8, 0, 1.4, -1.4], [11, 1.6, -.6, 1.0], [15, -.8, 0, -.6], [19, .6, -1.0, .6, 'inout_sine'], [21.4, -1.8, 0, 0, 'in_cubic'], [28, .4, 0, 0, 'out_cubic'], [104, 0, 0, 0, 'inout_sine']])
+    c.view('l', [(0, (-8.0, -11.0, -12), (-13, -18, -4), 46), (5, (-9.4, -9.6, -11.4), (-14, -18, -4), 46, 'inout_sine'), (15, (-9.0, -8.0, -12), (-14, -17, -4), 46, 'inout_sine'), (21, (-1.0, -8.4, -13), (-10, -17, -4), 56, 'in_cubic'), (24, (-1.0, -8.6, -13), (-10, -17, -4), 56, 'smooth'), (32, (-10.4, -7.4, -11), (-15, -16, -4), 46, 'inout_sine'), (100, (-10.0, -9.0, -11), (-15, -17, -4), 46, 'inout_sine'), (122, (-6, -13, -9), (-12, -20, -2), 40, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [5, -1.4, .8, 0, 'inout_sine'], [8, 0, 1.4, -1.4], [11, 1.6, -.6, 1.0], [15, -.8, 0, -.6], [19, .6, -1.0, .6, 'inout_sine'], [21.4, -1.8, 0, 0, 'in_cubic'], [28, .4, 0, 0, 'out_cubic'], [122, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def fude_furi():
+    """龍を引きずり下ろす: 差していた穂を天へ返し、体ごと真下へ叩き落とす"""
+    c = fude('fude_furi', 34, mask='full', fade=(4, 6), step=.25)
+    lg = dict(footw_r=1, footw_l=1, leg_r=(-14, 0, 12), shin_r=(-40, 0, 0), leg_l=(40, 0, -8), shin_l=(-74, 0, 0))
+    st = dict(KAMAE, **lg, foot_r=(4.4, 0, 2.6, 0, 50), foot_l=(-3.4, 0, -9.0, 0, 6), knee_r=20, knee_l=14)
+    c.key(0, st, hips=(2, -4, 0), hips_pos=(0, -2.8, -2.6), torso=(2, 0, 0), chest=(2, 4, 0), hand=(8.0, 23.4, -9.0), tip=(.10, .70, -.70), look=(6, 0, 0))
+    c.key(4, st, hips=(14, -14, 0), hips_pos=(.4, -.6, -1.4), torso=(12, -4, 0), chest=(22, -8, 0), hand=(4.6, 29.6, 1.0), tip=(.04, .50, .86), off=.8, look=(16, 0, 0), foot_l=(-3.4, 0, -9.0, -26, 6), ease='inout_sine')
+    _seg(c, (5.6, (-2, 0, 0), (0, -2.4, -2.8), (-6, 0, 0), (2.4, 26.6, -9.6), (0, .46, -.88), dict(ease='in_quad', off=1, look=(0, 0, 0))),
+         (6.8, (-20, 14, 0), (-.4, -7.6, -5.0), (-30, 10, 0), (1.8, 9.6, -12.6), (0, -.62, -.78), dict(off=1, look=(-10, 0, 0), foot_l=(-3.4, 0, -10.6, 0, 6))),
+         (9, (-24, 16, 0), (-.4, -8.8, -5.2), (-34, 12, 0), (1.8, 7.0, -12.0), (0, -.72, -.69), dict(ease='out_cubic')),
+         (19, (-22, 14, 0), (-.4, -8.0, -5.0), (-30, 10, 0), (2.0, 7.8, -12.2), (0, -.68, -.73), dict(ease='inout_sine')))
+    c.key(34, KAMAE, **lg, foot_r=(3.4, 0, 1.2, 0, 40), foot_l=(-2.8, 0, -7.4, 0, 6), hips_pos=(0, -2.2, -3.4), ease='inout_cubic')
+    c.lag(arm_l=.6)
+    c.ev([4, 'sound:hiden.oofude.big'], [6.6, 'shake:0.25'], [6.8, 'fx:core/step_dust@root'])
+    c.eye([(0, (10.0, -3.6, -13), (.10, .70, -.68)), (4, (10.0, 6.4, -11), (.02, .66, .74), 'inout_sine', (20, -3, -3)), (5.6, (7.4, 3.4, -14), (-.05, .60, -.78), 'in_quad', (18, -8, -3)), (6.8, (4.6, -11, -15.6), (-.20, -.22, -.95), 'linear'), (9, (4.2, -13.6, -14.8), (-.20, -.36, -.91), 'out_cubic'), (19, (4.6, -12.8, -14.8), (-.19, -.30, -.93), 'inout_sine'), (34, *E_KAMAE, 'inout_cubic')])
+    c.cam(rot=[[0, 0, 0, 0], [4, 2.6, 0, 0, 'inout_sine'], [6.9, -4.4, 0, 0, 'in_quad'], [14, -1.2, 0, 0, 'out_cubic'], [34, 0, 0, 0, 'inout_sine']])
     return c
 
 
@@ -508,7 +526,7 @@ def fude_fukumu():
     return c
 
 
-ALL = [fude_kamae, fude_run, fude_in, fude_tora, fude_ten, fude_yoko, fude_tate, fude_hane, fude_harai, fude_dash, fude_air_1, fude_air_2, fude_air_3, fude_tame_hold, fude_tame, fude_suberi, fude_ensou, fude_ame, fude_draw, fude_rest, fude_fukumu]
+ALL = [fude_kamae, fude_run, fude_in, fude_tora, fude_ten, fude_yoko, fude_tate, fude_hane, fude_harai, fude_dash, fude_air_1, fude_air_2, fude_air_3, fude_tame_hold, fude_tame, fude_suberi, fude_ensou, fude_furi, fude_ame, fude_draw, fude_rest, fude_fukumu]
 
 
 def clips():

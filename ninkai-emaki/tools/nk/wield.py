@@ -1,6 +1,6 @@
 """両手で扱う得物の姿勢。Java の client.anim.human.Wield と同じ計算を下見で行う。
 
-    c = WieldClip('player/fude_1', 24)
+    c = WieldClip('player/fude_yoko', 24)
     c.key(0, KAMAE, hand=(7.5, 12, -2), tip=(.80, -.42, .25))       # hand=利き手の拳(モデル座標) tip=得物の先の向き(モデル座標)
     c.set(6, off=0)                                                   # off=0 で反対の手を柄から離す（1=握る）
     c.eye([(0, (4.5, -5.5, -14), (.82, .1, -.56)), …])                # 一人称: (時刻, 拳, 先の向き[, 補間])。肘は自動

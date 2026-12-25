@@ -73,7 +73,7 @@ public final class NkEffects {
         .addAttributeModifier(Attributes.ATTACK_DAMAGE, NkId.of("effect.exhaust"), -0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     /** 墨染み: 墨の雨に濡れて足が鈍る。大筆の一打で弾ける（{@code jutsu/hiden/sumi/SumiShimi}） */
     public static final DeferredHolder<MobEffect, MobEffect> SUMIZOMI = add("sumizomi", () -> new NkEffect(0x24222C, null)
-        .addAttributeModifier(Attributes.MOVEMENT_SPEED, NkId.of("effect.sumizomi"), -0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        .addAttributeModifier(Attributes.MOVEMENT_SPEED, NkId.of("sumizomi"), -0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
     public static final int FROZEN_BIT = bit(FROZEN);
     /** 足が止まる状態のビット */

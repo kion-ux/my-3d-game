@@ -169,8 +169,18 @@ public final class OofudeFx {
     private static void hit(FxContext c) {
         float k = c.param(0, 1);
         FxScreen.shake(0.10F * k, 4, c.pos, 8);
-        c.emit(SumiInk.sprite("ink_hit", SumiInk.KAMI)).at(c.pos).life(5, 5).size(0.75F * k).rotation(0, 360).burst(1);
-        c.emit(SumiInk.sprite("ink_hit", SumiInk.KOI)).at(c.pos.add(c.dir.scale(-0.1))).life(8, 8).size(1.05F * k).rotation(0, 360).burst(1);
+        Vec3 f = c.dir.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : c.dir.normalize();
+        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.9F, 0.05F).bias(0.4F), kami = SumiInk.brush(SumiInk.KAMI, 1.1F, 0.05F).lit(0.4F).bias(0.45F);
+        int seed = c.random.nextInt(999);
+        // 打点から放射に開く墨の棘。芯だけ紙の白が一瞬光る
+        c.draw(7, (d, t, age) -> {
+            float open = CoreCurve.out((age + 1) / 2.4F), gone = CoreCurve.smooth((age - 1.2F) / 5F);
+            for (int i = 0; i < 11; i++) {
+                float h = Mth.frac(Mth.sin(seed + i * 12.99F) * 437.5F), len = (0.45F + 0.95F * h * h) * k * open;
+                d.at(c.pos.subtract(f.scale(0.25))).face(f.scale(-1)).rotZ(i * 360F / 11 + 24 * h).rotX(-62).petal(ink.erode(gone), len, 0.15F * k, 0, -18, 0.5F, 0, gone);
+                if (age < 2.6F && i % 2 == 0) d.at(c.pos.subtract(f.scale(0.3))).face(f.scale(-1)).rotZ(i * 360F / 11 + 40).rotX(-66).petal(kami.erode(age / 3F), len * 0.62F, 0.12F * k, 0, -10, 0.5F, 0, age / 3F);
+            }
+        });
         SumiInk.drops(c, c.pos, 0.12F, c.dir.add(0, 0.25, 0), 44, 0.12F, 0.5F, 0.04F, 0.12F, (int) (10 * k));
     }
 

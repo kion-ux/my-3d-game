@@ -24,6 +24,18 @@
 - バニラとの差し替え: `lantern[hanging=true]` → `chouchin_*[face=ceiling]`、`lantern[hanging=false]` → `andon` / `andon_maru`、`white_candle` → `shokudai`、石塀を積んだ灯籠 → `kasuga_dourou` か `yukimi_dourou`。
 - タグ: アイテム `ninkai:akari` `ninkai:chouchin` `ninkai:chouchin_dai` `ninkai:chouchin_ko`、ブロック `ninkai:ishidourou`（石灯籠3種）。
 
+### 作り方と壊し方（灯り）
+| 物 | 作り方（作業台） |
+|---|---|
+| 白い提灯 小・中・大 | 紙・糸・松明（中と大は竹も）で各4つ。`chouchin_ko_shiro` `chouchin_shiro` `chouchin_dai_shiro` が元 |
+| ほかの色・里の紋 | 同じ大きさの提灯＋染料1つで何度でも染め直せる。紋は提灯＋里の素材1つ（焔はブレイズパウダー。ほかは `recipe/kenzai/chouchin_<里>.json`） |
+| `andon` `roji_andon` | 棒・紙・松明・板で2つ。`andon_maru` は `andon` と1対1で入れ替え |
+| `tsuji_andon` | `andon`・原木・石を縦に |
+| `shokudai` `teshoku` `kagaribi` | ろうそくか焚き火と鉄塊 |
+| 石灯籠3種・`tsuridourou` | 石か銅インゴットで松明を囲む |
+
+道具は、提灯・行灯が斧（素手でも落ちる）、燭台・篝火・釣灯籠・石灯籠がツルハシ。落ちるのはいつも1つで、丈のある物はどのマスを壊しても全部外れる。
+
 ## 社と鳴り物 (yashiro)
 ### 鳥居
 大きさは 小 `torii_ko_*`・中 `torii_*`・大 `torii_dai_*`。同じ大きさどうしだけがつながる。
@@ -62,6 +74,13 @@ KKKKKKK
 
 打てる物は、触る・殴る・矢や手裏剣を当てる・レッドストーンの立ち上がりで鳴る。鐘と鈴は打たれた側から揺れる。
 
+### 作り方と壊し方（社）
+- 鳥居: `hashira_shu`（朱の柱）から柱・貫・笠木（笠木は黒の染料も）。中を元に、小は1→3、大は4→1。額は貫・板・黒の染料・金塊。
+- `komainu_*` は石、`kitsune_zou_*` は閃緑岩から石切台で。`daiza` は石。
+- `shimenawa` は小麦と紙、`shimenawa_dai` はそれを3つ撚る。`emakake` は板のハーフと感圧板、`saisenbako` は板・棒・金塊。
+- `taiko` は革・板・糸、`oodaiko` は太鼓2つと原木。`bonshou` は銅ブロック6つ、`hanshou` は銅インゴット5つ、`suzuo` は金インゴット・リード・赤い羊毛。
+- 道具は、木の物が斧、石と金物がツルハシ。注連縄は手で外せる。上から吊る物と注連縄は、支えを外すと1つだけ落ちる。
+
 ## 組物と看板 (kumiki)
 `docs/api/build.md` を見る。`ishidourou`・`oochouchin` は灯りの一族と並べて使える。
 
@@ -69,3 +88,4 @@ KKKKKKK
 - `kind`（`BlockKinds.java`）: `lamp` `hang_lamp` `tall_lamp`（灯り）、`tall`（丈2..3の1つの物。`height` `hang` `boxes_1/2`）、`span`（横へつながる物。`body` が同じ相手とつながり、`string` は宙に渡す物）、`torii_post`、`strike`（鳴り物。`strike` 音、`rim` 縁の音、`reach` 音量、`moving` = `bell`/`rope` で `block/yashiro/<id>/body` が揺れる）、`offering`。
 - 立体は `tools/art/form.py`（`lathe` ろくろ、`tube` 管と縄、`blob` 塊、`beam` 反る梁、`kasa` 笠、`curl` 巻き、`sheet` 紙と布、`obox` 傾けた箱、`tall` 丈のある物を1ブロックずつに切る、`place` 写して置く）。
 - 動く絵は `Tex` を並べて `film()`（`tools/art/tex.py`）。
+- **通し点検**: 台本に `call dev.kiso.ninkai.dev.blocks.BlockCheck#run <一族> …`（平らな世界の広い所で）。1種ずつ、床・天井・壁へ置く、消す・点ける、支えを外す、道具・素手・クリエイティブで全部のマスを壊す、作業台と石切台で作る、を本物の手で試し、`[NKDEV] BLOCK` の行に出す。食い違いは `BLOCK NG`。家具を足したら、コミットの前に1回。

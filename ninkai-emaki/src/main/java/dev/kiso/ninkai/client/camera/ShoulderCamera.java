@@ -214,11 +214,13 @@ public final class ShoulderCamera {
         boolean along = move == MoveState.WALL_RUN_LEFT || move == MoveState.WALL_RUN_RIGHT;
         double aside = MoveEngine.speed() > 0.3 && MoveEngine.inFlow() ? glance(p, sidePoint, boom, right) : 0;
         if (along) aside = move == MoveState.WALL_RUN_RIGHT ? Math.min(aside, -1.05) : Math.max(aside, 1.05); // 壁走り: 壁と反対へ半歩退いて、走る体を画面の真ん中に
-        slip += (aside - slip) * CameraClock.approach(Math.abs(aside) > Math.abs(slip) ? 13 : 4, dt);
+        slip += (aside - slip) * CameraClock.approach(Math.abs(aside) > Math.abs(slip) || aside * slip < 0 ? 20 : 4, dt);
         if (Math.abs(slip) > 0.02) boom = boom.add(right.scale(slip));
         double free = wantDist * sweep(p, sidePoint, boom);
         // 壁が来たら即座に寄り、離れたらゆっくり戻る。逆にすると壁の中が見えてしまう
-        distance = free < distance ? free : distance + (free - distance) * CameraClock.approach(5.5, dt);
+        // ただし、速く駆けていて画面がまだ空いた所にある間は、数こまかけて寄る（柱や角をかすめただけで跳ねない）
+        boolean rush = MoveEngine.speed() > 0.3 && MoveEngine.inFlow() && open(p, sidePoint.add(boom.scale(distance / wantDist)));
+        distance = free < distance ? rush ? distance + (free - distance) * CameraClock.approach(18, dt) : free : distance + (free - distance) * CameraClock.approach(5.5, dt);
         Vec3 out = sidePoint.add(boom.scale(distance / wantDist));
         lastDistance = out.distanceTo(eye);
         return out;
@@ -231,11 +233,16 @@ public final class ShoulderCamera {
     private static double glance(LocalPlayer p, Vec3 from, Vec3 boom, Vec3 right) {
         boolean l = clear(p, from, boom.add(right.scale(-0.55))), r = clear(p, from, boom.add(right.scale(0.55)));
         if (l && r || !l && !r && clear(p, from, boom)) return 0;
-        for (double d = 0.4; d <= 2.4; d += 0.4) {
+        for (double d = 0.4; d <= 3.2; d += 0.4) {
             if (!l && clear(p, from, boom.add(right.scale(d + 0.45)))) return d;
             if (!r && clear(p, from, boom.add(right.scale(-d - 0.45)))) return -d;
         }
         return 0;
+    }
+
+    /** 画面を置く所が、ブロックの中でない */
+    private static boolean open(Entity e, Vec3 at) {
+        return e.level().noBlockCollision(null, net.minecraft.world.phys.AABB.ofSize(at, RADIUS * 2, RADIUS * 2, RADIUS * 2));
     }
 
     private static boolean clear(Entity e, Vec3 from, Vec3 d) {

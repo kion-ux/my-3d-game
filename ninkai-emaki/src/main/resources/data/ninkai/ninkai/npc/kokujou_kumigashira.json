@@ -212,6 +212,46 @@
     "id": "ninkai:suiton/suiroushu",
     "level": 22,
     "weight": 1
+   },
+   {
+    "id": "ninkai:katon/enja_baku",
+    "level": 16,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:katon/shiranui",
+    "level": 28,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:futon/hanafubuki",
+    "level": 12,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:futon/ohougi",
+    "level": 26,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:suiton/uzushio",
+    "level": 26,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:raiton/rairyuu",
+    "level": 34,
+    "weight": 1
+   },
+   {
+    "id": "ninkai:suiton/suiryuu_shouten",
+    "level": 38,
+    "weight": 1
+   },
+   {
+    "id": "ninkai:katon/suzaku",
+    "level": 40,
+    "weight": 1
    }
   ],
   "sign": [

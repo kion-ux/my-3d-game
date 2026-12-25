@@ -321,8 +321,7 @@ public final class Kiken {
 
         // 足元のブロックの欠片と土煙
         c.debris(p.add(0, 0.2, 0), new Vec3(0, 1, 0), slam ? 46 : 38, slam ? 0.42F : 0.28F, slam ? 14 : 7, 0.11F);
-        c.emit("smoke_billow").ramp(dust).matte().soft(0.8F).at(p.add(0, 0.15, 0)).ring(s * 0.42F, 0.7F).outward().lift(0.03F).speed(0.10F * s / 3, 0.30F * s / 3).drag(0.86F).life(12, 24).size(0.28F, 0.62F).sizeCurve(Curve.of(0, 0.5F, 0.35F, 1, 1, 1.35F))
-            .alpha(own ? 0.25F : 0.42F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-50, 50).burst(slam ? 14 : 8);
+        dev.kiso.ninkai.client.fx.core.MoveFx.scour(c, dust, p, s * 0.40F, 0.13F * s, own ? 10 : slam ? 20 : 12);
         FxStyle skirt = FxStyle.tile("smoke", "noise").uvA(6, 1).uvB(4, 1).calm(0.4F).ramp(chi ? ramp : dust).glow(chi ? 0.3F : 0).bloom(chi ? 0.3F : 0).lit(chi ? 0.2F : 1).edge(0, 0.4F).soft(0.3F);
         c.draw(10, (d, t, age) -> {
             float r = s * (0.35F + 1.05F * out(t));

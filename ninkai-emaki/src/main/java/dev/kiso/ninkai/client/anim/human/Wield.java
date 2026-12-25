@@ -31,7 +31,7 @@ public final class Wield {
     /** 忍モードの時だけこの構えになる（刀・斧などのふつうの得物） */
     private boolean ninja;
     @Nullable private net.minecraft.world.item.Item slid;
-    private float slidPx;
+    private float slidPx, swell = 1F;
 
     private final Predicate<ItemStack> match;
     String stance = "idle_ninja", run = "ninja_run";
@@ -91,6 +91,16 @@ public final class Wield {
 
     public float slide(ItemStack stack) {
         return slid != null && stack.is(slid) ? slidPx : 0F;
+    }
+
+    /** 振っている間だけ、得物を握りを中心に k 倍に見せる（重い物の迫力。何で打ったかが読める） */
+    public Wield swell(float k) {
+        swell = k;
+        return this;
+    }
+
+    float swell(LivingEntity e) {
+        return swell > 1F && dev.kiso.ninkai.client.combat.melee.MeleeTrails.swinging(e) ? swell : 1F;
     }
 
     public Wield seal(String clip) {

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.doton;
 
+import net.minecraft.world.entity.player.Player;
 import dev.kiso.ninkai.combat.Defense;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.Targets;
@@ -153,9 +154,10 @@ public final class Iwayoroi extends Jutsu {
     private static void fall(JutsuContext ctx, Suit s, LivingEntity who) {
         if (s.quake > 0) s.quake--;
         if (!who.onGround()) {
-            if (!s.air) s.peak = who.getY();
+            // はしごや飛行でゆっくり降りた分は、落差に数えない
+            boolean soft = who.onClimbable() || who.isInWater() || who.isPassenger() || who instanceof Player p && p.getAbilities().flying;
+            s.peak = !s.air || soft ? who.getY() : Math.max(s.peak, who.getY());
             s.air = true;
-            s.peak = Math.max(s.peak, who.getY());
             Mobility.noFall(who, 4);
             return;
         }

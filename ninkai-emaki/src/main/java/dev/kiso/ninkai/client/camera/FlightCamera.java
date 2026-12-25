@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.camera;
 
+import dev.kiso.ninkai.ninja.NinjaStatus;
 import dev.kiso.ninkai.client.fx.wind.Wires;
 import dev.kiso.ninkai.client.input.move.MoveEngine;
 import dev.kiso.ninkai.mobility.wire.WireRules;
@@ -35,7 +36,9 @@ public final class FlightCamera {
         boolean swing = m == MoveState.SWING, air = m == MoveState.WIRE_AIR;
         Vec3 v = MoveEngine.motionO().lerp(MoveEngine.motion(), partial);
         double speed = v.length();
-        rush += ((swing || air || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20 - rush) * CameraClock.approach(speed * 20 > rush ? 10 : 7, dt);
+        boolean carried = !NinjaStatus.of(p).ninjaMode || p.getAbilities().flying || p.isFallFlying() || p.isPassenger() || p.isSpectator();
+        double go = carried ? 0 : (swing || air || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20;
+        rush += (go - rush) * CameraClock.approach(go > rush ? 10 : 7, dt);
         fly += ((swing || air ? 0.45 + 0.55 * Mth.clamp((speed - 0.4) / 1.0, 0, 1) : 0) - fly) * CameraClock.approach(swing || air ? 3.2 : 4.5, dt);
 
         double want = 0;

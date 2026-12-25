@@ -44,7 +44,7 @@ public final class Guard {
     /** 受けた時に通る割合 */
     static final float THROUGH = 0.25F;
     private static final double FRONT = Math.cos(Math.toRadians(75));
-    private static final Map<ServerLevel, List<LivingEntity>> ACTIVE = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<LivingEntity>> ACTIVE = WorldLeftovers.track(new WeakHashMap<>());
 
     private Guard() {}
 

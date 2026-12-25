@@ -71,8 +71,8 @@ final class MobilityServer {
             case WATER_RUN -> MobilityConfig.waterRun();
             case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING -> MobilityConfig.wallMoves();
             case GLIDE -> rt.glide;
-            case SWING -> WireServer.allowed(p, true, 0);
-            case WIRE_AIR -> WireServer.allowed(p, false, rt.stateTicks);
+            case SWING -> WireServer.allowed(p, true);
+            case WIRE_AIR -> WireServer.allowed(p, false);
             default -> true;
         };
     }
@@ -213,8 +213,13 @@ final class MobilityServer {
             }
             default -> { }
         }
-        // ここまで来た状態は検証済み。張り付きや滑空が長くても「飛行」扱いで追い出されないようにする
-        ((dev.kiso.ninkai.mixin.input.ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0);
+        // 張り付きや滑空が長くても「飛行」扱いで追い出されないようにする。名乗るだけでは裏付けのない状態（忍者走りなど）には与えない
+        boolean proven = switch (s) {
+            case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING, WATER_RUN, GLIDE, SWING, WIRE_AIR -> true;
+            case DASH -> p.level().getGameTime() <= rt.rushUntil;
+            default -> false;
+        };
+        if (proven) ((dev.kiso.ninkai.mixin.input.ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0);
         if (rt.stateTicks % 10 == 0) settle(p, rt);
     }
 

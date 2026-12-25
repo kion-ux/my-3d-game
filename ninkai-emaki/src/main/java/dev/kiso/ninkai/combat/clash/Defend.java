@@ -55,7 +55,7 @@ public final class Defend {
             // 締めの一打を弾くか、五つ続けて弾けば、攻めと受けが入れ替わる
             boolean strong = a == ExchangeBrain.Answer.STRONG || brain == null && foe != null && (other != null && other.closing() || (series(who) + 1) % Clash.STEPS == 0);
             Clash.deflect(level, who, foe, toFoe, strong);
-            if (who instanceof Player) NinjaLogic.spendStamina(who, -6F);
+            if (who instanceof Player p) NinjaLogic.addStamina(p, 6F);
             if (thrown) {
                 Guard.reflect(direct, who);
             } else if (foe != null) {

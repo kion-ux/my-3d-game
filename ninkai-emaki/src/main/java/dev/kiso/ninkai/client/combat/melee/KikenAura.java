@@ -50,7 +50,7 @@ public final class KikenAura {
             if (chi == 0 || !(e instanceof LivingEntity who) || !who.isAlive() || e.distanceToSqr(cam) > 56 * 56) continue;
             Flame f = ALL.get(e.getId());
             if (f != null && f.who == who && f.chi == chi) continue;
-            if (f != null) f.on = false;
+            if (f != null) for (FxNode n : f.nodes) n.kill(); // 色の変わった古い火は、その場で消す
             light(level, who, chi);
         }
         for (Iterator<Flame> it = ALL.values().iterator(); it.hasNext(); ) {

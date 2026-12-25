@@ -1,5 +1,7 @@
 package dev.kiso.ninkai.combat.melee;
 
+import dev.kiso.ninkai.Ninkai;
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatConfig;
@@ -53,7 +55,8 @@ import net.minecraft.world.phys.Vec3;
  * 間は docs/MOTION.md 2-1。当たり → 止め → {@link MeleeStyle#FLOW} tick 後に、予約された次の手の溜めへそのまま流れる。
  */
 public final class Melee {
-    private static final Map<LivingEntity, Melee> ACTIVE = new WeakHashMap<>();
+    private static final Map<LivingEntity, Melee> ACTIVE = WorldLeftovers.track(new WeakHashMap<>());
+    private static final Map<LivingEntity, Long> BARRED = new WeakHashMap<>();
     /** 打ち上げが当たってから、跳んで追いかけられる時間 */
     private static final int FOLLOW_WINDOW = 18;
     /** 連撃の間隔の計算に入れておく止めの長さ */
@@ -106,7 +109,7 @@ public final class Melee {
      */
     public static void press(LivingEntity who, boolean sneak, MeleeDir dir) {
         if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator() || CombatState.incapacitated(who)) return;
-        if (Midare.attackLocked(who) || Kimete.begin(who)) return;
+        if (barred(who) || Midare.attackLocked(who) || Kimete.begin(who)) return;
         Melee m = ACTIVE.computeIfAbsent(who, Melee::new);
         if (m.charging >= 0) return;
         if (m.move != null && m.t < m.chainAt) {
@@ -123,11 +126,22 @@ public final class Melee {
 
     /** 攻撃ボタンの長押し。型に溜め技があれば、いまの手が終わり次第溜めに入り、離すと打つ */
     public static void hold(LivingEntity who, boolean down) {
-        if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator()) return;
+        if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator() || down && barred(who)) return;
         Melee m = down ? ACTIVE.computeIfAbsent(who, Melee::new) : ACTIVE.get(who);
         if (m == null) return;
         m.holding = down && MeleeStyles.of(who).charged != null && !CombatState.incapacitated(who);
         if (m.holding) m.memory = Math.max(m.memory, 10);
+    }
+
+    /** しばらく攻撃ボタンを受け付けない（土に潜っている間など）。続ける間は毎tick呼ぶ。振りかけの一手と溜めは打ち切る */
+    public static void bar(LivingEntity who, int ticks) {
+        BARRED.put(who, who.level().getGameTime() + ticks);
+        if (ACTIVE.containsKey(who)) cancel(who);
+    }
+
+    private static boolean barred(LivingEntity who) {
+        Long until = BARRED.get(who);
+        return until != null && until > who.level().getGameTime();
     }
 
     /** 攻撃動作の最中か（移動・詠唱の可否判定用） */
@@ -168,7 +182,7 @@ public final class Melee {
                 if (m.who.isRemoved()) it.remove();
                 continue;
             }
-            if (m.who.isRemoved() || !m.who.isAlive() || m.move == null && m.charging < 0 && --m.memory <= 0 && m.followWindow <= 0) {
+            if (m.who.isRemoved() || !m.who.isAlive() || m.move == null && m.charging < 0 && !m.holding && --m.memory <= 0 && m.followWindow <= 0) {
                 it.remove();
                 if (m.blows >= 3 && m.who instanceof ServerPlayer p) MeleeWatch.rest(p, m.set);
                 continue;
@@ -176,7 +190,14 @@ public final class Melee {
             if (run == null) run = new ArrayList<>();
             run.add(m);
         }
-        if (run != null) for (Melee m : run) m.update();
+        if (run != null) for (Melee m : run) {
+            try {
+                m.update();
+            } catch (RuntimeException ex) { // 一人の動作の誤りで、世界ごと止めない
+                Ninkai.LOG.error("体術の動作を打ち切りました: {}", m.who, ex);
+                ACTIVE.remove(m.who, m);
+            }
+        }
     }
 
     // ------------------------------------------------------------ 状態機械
@@ -359,7 +380,7 @@ public final class Melee {
             charge();
             return;
         }
-        if (holding && (move == null || t >= chainAt) && who.onGround()) {
+        if (holding && (move == null || t >= chainAt) && who.onGround() && !Kimete.running(who) && !Midare.attackLocked(who)) {
             beginCharge();
             return;
         }
@@ -458,6 +479,7 @@ public final class Melee {
             if (sw.chi) h.plain();
             hooks.prepare(sw, target, h);
             Hit.Result r = h.apply(target);
+            if (move != m || swing != sw) return; // 強く弾かれて、この一手そのものが打ち切られた
             if (!r.landed()) continue;
             struck.add(target);
             if (armed) {
@@ -482,7 +504,8 @@ public final class Melee {
             Fx.on(who, "melee/kiken").pos(at).dir(dir).color(MeleeWatch.color(sw.school)).params(set.indexOf(m), sw.landed ? 1 : 0, m.finisher ? 1 : 0, sw.charge).range(72).send();
             NkSounds.play(level, at, "taijutsu.chi_blow", sw.landed ? 0.95F : 0.55F, m.finisher ? 0.86F : 1F, 0.08F);
         }
-        if (m.quake > 0) quake(level, m, dir, struck);
+        if (m.quake > 0) quake(level, m, sw, dir, struck);
+        if (move != m || swing != sw) return;
         hooks.afterStrike(sw, struck);
     }
 
@@ -518,7 +541,7 @@ public final class Melee {
     }
 
     /** 締めの叩きつけ: 拳の落ちた所から地が割れ、まわりの者を浮かせる（地形は壊さない） */
-    private void quake(ServerLevel level, MeleeMove m, Vec3 dir, List<LivingEntity> struck) {
+    private void quake(ServerLevel level, MeleeMove m, MeleeSwing sw, Vec3 dir, List<LivingEntity> struck) {
         Vec3 flat = new Vec3(dir.x, 0, dir.z);
         flat = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, who.getYRot()) : flat.normalize();
         boolean slam = m.kind != MeleeMove.Kind.CHARGED;
@@ -526,13 +549,15 @@ public final class Melee {
         double y = Targets.groundY(level, p.x, who.getY() + 0.6, p.z, 1, 2);
         if (Double.isNaN(y)) return;
         p = new Vec3(p.x, y, p.z);
-        double r = m.quake * (1 + swing.charge * 0.5);
+        double r = m.quake * (1 + sw.charge * 0.5);
+        float shock = base() * 0.35F;
         // params = [気を纏うか, 締めの叩きつけか]。scale=割れの長さ
-        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(swing.chi ? MeleeWatch.color(swing.school) : -1).params(swing.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
+        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(sw.chi ? MeleeWatch.color(sw.school) : -1).params(sw.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
         NkSounds.play(level, p, "taijutsu.ground_slam", slam ? 1F : 0.6F, slam ? 1F : 1.15F, 0.05F);
         for (LivingEntity t : Targets.sphere(who, level, p, r)) {
             if (struck.contains(t) || !t.onGround()) continue;
-            Hit.by(who).school(School.TAIJUTSU).damage(base() * 0.35F).from(p).knockback(0.45).launch(0.34).silent().apply(t);
+            Hit.by(who).school(School.TAIJUTSU).damage(shock).from(p).knockback(0.45).launch(0.34).silent().apply(t);
+            if (move != m || swing != sw) return;
         }
     }
 

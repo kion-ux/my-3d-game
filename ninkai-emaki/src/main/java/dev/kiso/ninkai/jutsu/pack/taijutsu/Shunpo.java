@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.taijutsu;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.HitEvent;
@@ -35,7 +36,7 @@ public final class Shunpo extends Jutsu {
     /** 術者ごとの、背後を取った相手と期限 */
     private record Opening(int target, long until) {}
 
-    private static final Map<LivingEntity, Opening> OPEN = new WeakHashMap<>();
+    private static final Map<LivingEntity, Opening> OPEN = WorldLeftovers.track(new WeakHashMap<>());
 
     public Shunpo(Properties p) {
         super(p);

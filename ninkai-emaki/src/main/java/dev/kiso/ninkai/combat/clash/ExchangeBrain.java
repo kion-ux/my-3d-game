@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.clash;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatConfig;
@@ -83,7 +84,7 @@ public final class ExchangeBrain {
 
     public enum Answer { NONE, BLOCK, DEFLECT, STRONG }
 
-    private static final Map<LivingEntity, ExchangeBrain> ALL = new WeakHashMap<>();
+    private static final Map<LivingEntity, ExchangeBrain> ALL = WorldLeftovers.track(new WeakHashMap<>());
 
     private final LivingEntity self;
     private Rank rank;
@@ -119,6 +120,10 @@ public final class ExchangeBrain {
     @Nullable
     public static ExchangeBrain get(LivingEntity e) {
         return ALL.get(e);
+    }
+
+    static void forget(LivingEntity e) {
+        ALL.remove(e);
     }
 
     public Phase phase() {

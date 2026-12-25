@@ -48,7 +48,7 @@ def save(name, c):
     def idx(s):
         return pal.setdefault(s, len(pal))
     # 土台から上へ。支えの要る物(灯り・花・絨毯・戸)は最後に置く
-    late = lambda s: s.id.endswith(("lantern", "carpet", "candle", "torch", "ladder", "_door")) or s.id.startswith(("potted", "noren", "flower_pot"))
+    late = lambda s: s.id.endswith(("lantern", "carpet", "candle", "torch", "ladder", "_door")) or s.id.startswith(("potted", "noren", "flower_pot", "chouchin", "oochouchin", "tsuridourou", "andon", "teshoku", "shokudai"))
     for p, s in sorted(c.b.items(), key=lambda t: (late(t[1]), t[0][1], t[0][2], t[0][0])):
         if p in npc:
             continue

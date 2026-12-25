@@ -63,7 +63,7 @@ class Site:
             for i in range(n):
                 t = (i + .5) / n
                 p = (round(x + dx * t), round(y + dy * t - sag * 4 * t * (1 - t) - .7), round(z + dz * t))
-                b.setdefault(p, "minecraft:lantern[hanging=true]")
+                b.setdefault(p, "ninkai:chouchin_aka[face=ceiling,facing=south,lit=true,waterlogged=false]")
 
     def ground(self, x, z):
         """その列で一番上の、立てる段"""

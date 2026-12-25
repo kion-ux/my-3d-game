@@ -133,7 +133,7 @@ class Face:
         for u in us:
             for k in range(drop):
                 self.set(u, y + drop - k, "chain[axis=y]", d)
-            self.set(u, y, self.P.furn("chouchin")[0], d)
+            self.set(u, y, self.P.furn("chouchin")[0], d, facing="out")
 
     def beam(self, u0, u1, y, d=1, type="bottom", wood=None):
         for u in range(u0, u1 + 1):

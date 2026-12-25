@@ -44,10 +44,11 @@ SATO = {      # 里の装い
 
 # 家具・灯り・植木。値は状態、または下から積む一覧。自作の家具が入ったらここを差し替える
 FURN = {
-    "chouchin": "lantern[hanging=true]",          # 軒から吊る提灯
-    "andon": "lantern[hanging=false]",            # 床や台に置く行灯
-    "tourou": "ninkai:ishidourou",                  # 石灯籠(上の1マスは空ける)
-    "rousoku": "white_candle[candles=2,lit=true]",
+    "chouchin": "ninkai:chouchin_{mon}[face=ceiling,lit=true]",     # 軒から吊る提灯(里の紋入り。農村は白)
+    "tsuri": "ninkai:chouchin_shiro[face=ceiling,lit=true]",        # 部屋の灯り
+    "andon": "ninkai:andon[lit=true]", "roji": "ninkai:roji_andon[lit=true]",
+    "tourou": ["ninkai:kasuga_dourou[part=0,lit=true]", "ninkai:kasuga_dourou[part=1,lit=true]"], "kagaribi": ["ninkai:kagaribi[part=0,lit=true]", "ninkai:kagaribi[part=1,lit=true]"],   # 石灯籠・篝火
+    "rousoku": "ninkai:teshoku[lit=true]", "shokudai": "ninkai:shokudai[lit=true]",
     "zabuton": "{accent}_carpet", "futon": "white_wool", "futon_kake": "{accent}_carpet",
     "zen": "dark_oak_slab[type=bottom]",            # 低い膳・卓
     "irori": "campfire[lit=true]", "jizai": "chain[axis=y]",
@@ -84,7 +85,7 @@ class Pal(dict):
         """家具。状態の一覧(下から上)"""
         v = FURN[name]
         v = v if isinstance(v, list) else [v]
-        f = dict(cloth0=self["cloth"][0], cloth1=self["cloth"][1], accent=self["accent"])
+        f = dict(cloth0=self["cloth"][0], cloth1=self["cloth"][1], accent=self["accent"], mon="shiro" if self["sato"] == "nouson" else self["sato"])
         return [S(t.format(**f)) for t in v]
 
 

@@ -349,13 +349,13 @@ def tsuji_no_ie():
         c.set(*p, s)
     for x, z in ((4, 5), (5, 5), (5, 4)):                         # 板場の台
         c.set(x, 0, z, "spruce_planks")
-    c.set(4, 1, 5, "white_candle[candles=3,lit=false]"); c.set(5, 1, 5, "flower_pot"); c.set(5, 1, 4, "potted_bamboo")
+    c.set(4, 1, 5, P.furn("rousoku")[0]); c.set(5, 1, 5, "flower_pot"); c.set(5, 1, 4, "potted_bamboo")
     it.lamp(3, 3, drop=1)
     c.npc(3, 0, 3, "cook", "south", shop="meshi")
     do = Room(c, 5, 3, 9, 9, 0, 4, P)
     for x, z in ((7, 5), (8, 5), (6, 8), (7, 8)):
         do.put(x, z, S("spruce_trapdoor[half=top,open=false,facing=north]"))
-        c.set(x, 1, z, "white_candle[candles=1,lit=true]" if (x + z) % 3 == 0 else "flower_pot" if x == 7 else "air")
+        c.set(x, 1, z, P.furn("rousoku")[0] if (x + z) % 3 == 0 else "flower_pot" if x == 7 else "air")
     for x, z in ((7, 4), (8, 4), (7, 6), (8, 6), (6, 7), (7, 7), (6, 9), (7, 9)):
         do.put(x, z, "spruce_slab[type=bottom]")
     do.lamp(7, 5, drop=1); do.lamp(7, 8, drop=1)

@@ -188,7 +188,7 @@ class Room:
         """戸の少ない壁から順"""
         return sorted(HORIZ, key=lambda d: (sum(p in self.doors for p in self.side(d)), -len(self.side(d))))
 
-    def lamp(self, x=None, z=None, hang="chouchin", drop=0):
+    def lamp(self, x=None, z=None, hang="tsuri", drop=0):
         """天井から灯りを吊る(省略すると部屋の中央)。高い天井では鎖で下げる"""
         x = (self.x0 + self.x1) // 2 if x is None else x
         z = (self.z0 + self.z1) // 2 if z is None else z

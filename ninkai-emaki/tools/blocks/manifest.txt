@@ -60,7 +60,6 @@ src/main/resources/assets/ninkai/blockstates/ishidatami_koke_slab.json
 src/main/resources/assets/ninkai/blockstates/ishidatami_koke_stairs.json
 src/main/resources/assets/ninkai/blockstates/ishidatami_slab.json
 src/main/resources/assets/ninkai/blockstates/ishidatami_stairs.json
-src/main/resources/assets/ninkai/blockstates/ishidourou.json
 src/main/resources/assets/ninkai/blockstates/ishigaki.json
 src/main/resources/assets/ninkai/blockstates/ishigaki_kirikomi.json
 src/main/resources/assets/ninkai/blockstates/ishigaki_kirikomi_koubai.json
@@ -656,7 +655,6 @@ src/main/resources/assets/ninkai/models/block/kumiki/dashigeta_shu.json
 src/main/resources/assets/ninkai/models/block/kumiki/futobashira.json
 src/main/resources/assets/ninkai/models/block/kumiki/futobashira_nemaki.json
 src/main/resources/assets/ninkai/models/block/kumiki/futobashira_shu.json
-src/main/resources/assets/ninkai/models/block/kumiki/ishidourou.json
 src/main/resources/assets/ninkai/models/block/kumiki/kanban_cha.json
 src/main/resources/assets/ninkai/models/block/kumiki/kanban_gofuku.json
 src/main/resources/assets/ninkai/models/block/kumiki/kanban_kaji.json
@@ -1305,7 +1303,6 @@ src/main/resources/assets/ninkai/models/item/ishidatami_koke_slab.json
 src/main/resources/assets/ninkai/models/item/ishidatami_koke_stairs.json
 src/main/resources/assets/ninkai/models/item/ishidatami_slab.json
 src/main/resources/assets/ninkai/models/item/ishidatami_stairs.json
-src/main/resources/assets/ninkai/models/item/ishidourou.json
 src/main/resources/assets/ninkai/models/item/ishigaki.json
 src/main/resources/assets/ninkai/models/item/ishigaki_kirikomi.json
 src/main/resources/assets/ninkai/models/item/ishigaki_kirikomi_koubai.json
@@ -1520,7 +1517,6 @@ src/main/resources/data/ninkai/advancement/recipes/kenzai/ishidatami_koke_stairs
 src/main/resources/data/ninkai/advancement/recipes/kenzai/ishidatami_koke_vine.json
 src/main/resources/data/ninkai/advancement/recipes/kenzai/ishidatami_slab_cut.json
 src/main/resources/data/ninkai/advancement/recipes/kenzai/ishidatami_stairs_cut.json
-src/main/resources/data/ninkai/advancement/recipes/kenzai/ishidourou.json
 src/main/resources/data/ninkai/advancement/recipes/kenzai/ishigaki.json
 src/main/resources/data/ninkai/advancement/recipes/kenzai/ishigaki_andesite.json
 src/main/resources/data/ninkai/advancement/recipes/kenzai/ishigaki_kirikomi_cut.json
@@ -1752,7 +1748,6 @@ src/main/resources/data/ninkai/loot_table/blocks/ishidatami_koke_slab.json
 src/main/resources/data/ninkai/loot_table/blocks/ishidatami_koke_stairs.json
 src/main/resources/data/ninkai/loot_table/blocks/ishidatami_slab.json
 src/main/resources/data/ninkai/loot_table/blocks/ishidatami_stairs.json
-src/main/resources/data/ninkai/loot_table/blocks/ishidourou.json
 src/main/resources/data/ninkai/loot_table/blocks/ishigaki.json
 src/main/resources/data/ninkai/loot_table/blocks/ishigaki_kirikomi.json
 src/main/resources/data/ninkai/loot_table/blocks/ishigaki_kirikomi_koubai.json
@@ -1966,7 +1961,6 @@ src/main/resources/data/ninkai/recipe/kenzai/ishidatami_koke_stairs_cut.json
 src/main/resources/data/ninkai/recipe/kenzai/ishidatami_koke_vine.json
 src/main/resources/data/ninkai/recipe/kenzai/ishidatami_slab_cut.json
 src/main/resources/data/ninkai/recipe/kenzai/ishidatami_stairs_cut.json
-src/main/resources/data/ninkai/recipe/kenzai/ishidourou.json
 src/main/resources/data/ninkai/recipe/kenzai/ishigaki.json
 src/main/resources/data/ninkai/recipe/kenzai/ishigaki_andesite.json
 src/main/resources/data/ninkai/recipe/kenzai/ishigaki_kirikomi_cut.json

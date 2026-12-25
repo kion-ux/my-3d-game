@@ -1,4 +1,6 @@
 """設計図の点検。浮いたブロック・支えの無い物・塞がれた戸・入れない部屋・床の抜け・暗い部屋・屋根の角・人の足元。"""
+import re
+
 from collections import deque
 
 import numpy as np
@@ -30,6 +32,9 @@ def _top(s):
     if n in ("campfire",):
         return .44
     return 1
+
+HANG = re.compile("chouchin_|oochouchin|tsuridourou")                    # 吊る灯り
+STAND = ("andon", "andon_maru", "roji_andon", "shokudai", "teshoku", "kasuga_dourou", "yukimi_dourou", "oki_dourou", "kagaribi", "tsuji_andon")
 
 
 def light(c):
@@ -77,7 +82,7 @@ def walk(c, ground=-1):
             u = at(x, y + k, z)
             if not passable(u) and _top(u) is not None and not (k == 2 and h - y <= .2) and not (u.id.endswith("trapdoor") and u["half"] == "top" and u["open"] == "false" and h == y):
                 return None
-            if k == 1 and u is not None and u.id == "lantern":
+            if k == 1 and u is not None and (u.id == "lantern" or HANG.match(u.id)):
                 return None
         return h
     seen = {}
@@ -137,11 +142,11 @@ def check(c, ground=-1, dark=5, full=True):
         if n.endswith(LEDGE) and not n.endswith("wall_torch") and (_top(dn) or 0) < 1 and not (dn is None and y - 1 <= ground):
             if not (n.endswith("carpet") and dn is not None and dn is not AIR):
                 say("支え", (x, y, z), f"{n} の下が {dn}")
-        if n in ("lantern", "soul_lantern"):
-            if s["hanging"] == "true":
+        if n in ("lantern", "soul_lantern") or HANG.match(n) or n in STAND:
+            if s["hanging"] == "true" or HANG.match(n) and s["face"] in (None, "ceiling"):
                 if up is None or up is AIR or passable(up) or up.id.endswith("slab") and up["type"] == "top" or up.id.endswith("trapdoor") and up["half"] != "bottom" and up["open"] != "true":
                     say("支え", (x, y, z), f"吊り灯りの上が {up}")
-            elif (_top(dn) or 0) < 1 and not (dn is None and y - 1 <= ground):
+            elif s["face"] != "wall" and s["part"] in (None, "0") and (_top(dn) or 0) < 1 and not (dn is None and y - 1 <= ground):
                 say("支え", (x, y, z), f"置き灯りの下が {dn}")
         if n.startswith("noren"):
             f = s["facing"]

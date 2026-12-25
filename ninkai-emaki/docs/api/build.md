@@ -90,4 +90,4 @@ def koya():
 浮き・支えの無い提灯や暖簾／塞がった戸／合わない屋根の角／歩いて入れない部屋／明るさ5未満の床／敵が湧く暗がり／壁の中の人。わざとの物は `meta sealed=[(x0,y0,z0,x1,y1,z1)]`（入れなくてよい所）、`deco_doors=True`。
 
 ## 組物と看板のブロック
-`tools/blocks/kumiki.py`: 太柱3種、斗栱と出桁(黒・朱)、虫籠窓、門扉 `monpi`、里の紋 `mon_*`、袖看板 `kanban_*`(cha gofuku kusuri kaji yado yu yorozu meshi)、反物棚、野点傘、大提灯、石灯籠。大きく張り出す物（紋・傘・大提灯・石灯籠）は、まわりのマスを空けておく。
+`tools/blocks/kumiki.py`: 太柱3種、斗栱と出桁(黒・朱)、虫籠窓、門扉 `monpi`、里の紋 `mon_*`、袖看板 `kanban_*`(cha gofuku kusuri kaji yado yu yorozu meshi)、反物棚、野点傘、大提灯 `oochouchin`。大きく張り出す物（紋・傘・大提灯）は、まわりのマスを空けておく。

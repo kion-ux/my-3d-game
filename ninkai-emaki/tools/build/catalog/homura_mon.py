@@ -101,7 +101,7 @@ def oomon():
     ban.put(-7, 2, ["tansu", "rousoku"], facing="east"); ban.put(-6, 2, "hondana", facing="north")
     ban.block |= {(-7, z) for z in (-2, -1, 0)} | {(-6, z) for z in (-2, -1, 0)}
     c.set(-7, 1, -2, P.furn("ikebana")[0]); c.set(-6, 1, -1, P.furn("zabuton")[0])
-    c.set(-5, 4, 0, "chain[axis=y]"); c.set(-5, 3, 0, P.furn("chouchin")[0]); c.set(-5, 5, 0, "chain[axis=y]")
+    c.set(-5, 4, 0, "chain[axis=y]"); c.set(-5, 3, 0, P.furn("tsuri")[0]); c.set(-5, 5, 0, "chain[axis=y]")
     c.npc(-4, 0, 0, "guard", "east"); c.npc(-2, 0, 5, "guard", "south"); c.npc(2, 0, 5, "guard", "south")
     # 上り口: 折れ曲がる階段
     c.fill(4, -1, -2, 7, -1, 2, P["itanoma"], axis="x")
@@ -120,7 +120,7 @@ def oomon():
     c.set(4, 6, -1, "air"); c.set(4, 6, 1, "spruce_stairs", facing="north", half="top", shape="straight")
     st(4, 6, 0, "south"); st(4, 5, -1, "south"); st(4, 7, 1, "south")
     c.set(7, 0, 2, "barrel[facing=up]"); c.set(7, 0, 1, "barrel[facing=up]"); c.set(7, 1, 2, "barrel[facing=west]"); c.set(7, 0, -2, "barrel[facing=up]"); c.set(7, 1, -2, P.furn("andon")[0])
-    c.set(7, 5, 1, P.furn("chouchin")[0]); c.set(5, 5, 1, P.furn("chouchin")[0])
+    c.set(7, 5, 1, P.furn("tsuri")[0]); c.set(5, 5, 1, P.furn("tsuri")[0])
     # 上の階: 見張りの間
     c.air(-U + 1, 8, -V + 1, U - 1, 10, V - 1)
     c.fill(-U + 1, 11, -V + 1, U - 1, 11, V - 1, P["ceiling"], only="empty")
@@ -138,26 +138,29 @@ def oomon():
     up.block |= {(x, -2) for x in (-1, 0, 1)}                      # 奥の壁の飾り棚
     c.set(0, 8, -2, P.furn("tansu")[0], facing="south"); c.set(-1, 8, -2, P.furn("hondana")[0], facing="south"); c.set(1, 8, -2, P.furn("tansu")[0], facing="south")
     c.set(0, 9, -2, P.furn("bonsai")[0]); c.set(-1, 9, -2, P.furn("rousoku")[0]); c.set(1, 9, -2, P.furn("rousoku")[0])
-    up.lamp(-4, 0); up.lamp(0, 0); up.lamp(6, 1)
+    
+    for x, z in ((-4, 0), (0, 0), (6, 1)):
+        c.set(x, 10, z, "ninkai:tsuridourou[face=ceiling,lit=true]")
     c.npc(-2, 8, 1, "guard", "south")
     c.loot(-6, 8, 0, "ninkai:chests/banya", "barrel", "east")
     # 外の灯り: 柱ごとの提灯と石灯籠
     for z in (Z + 1, -Z - 1):
         for x in (-7, -5, -2, 2, 5, 7):
-            c.set(x, 5, z, P.furn("chouchin")[0])
+            c.set(x, 5, z, P.furn("chouchin")[0], facing="south" if z > 0 else "north")
         for x in (-5, -2, 2, 5):                                  # 上の軒
-            c.set(x, 10, z - (1 if z > 0 else -1), P.furn("chouchin")[0])
+            c.set(x, 10, z - (1 if z > 0 else -1), P.furn("chouchin")[0], facing="south" if z > 0 else "north")
     for x in (-X - 1, X + 1):
         for z in (-2, 0, 2):
-            c.set(x, 5, z, P.furn("chouchin")[0])
+            c.set(x, 5, z, P.furn("chouchin")[0], facing="east" if x > 0 else "west")
     for x in (9, 11):                                             # 高札と、番士の水桶・樽
         c.fill(x, 0, Z + 3, x, 2, Z + 3, "ninkai:hashira[axis=y]")
     c.set(10, 1, Z + 3, "ninkai:shitamiita"); c.set(10, 2, Z + 3, "ninkai:shikkui")
     gable((8, Z + 2, 12, Z + 4), 3, "L", "x").place(c, P["roof"])
     c.set(-7, 0, Z + 1, P.furn("mizugame")[0]); c.set(-6, 0, Z + 1, "barrel[facing=up]"); c.set(-6, 1, Z + 1, P.furn("bonsai")[0])
-    for x in (-5, 5):
-        for z in (Z + 3, -Z - 3):
-            yard.tourou(c, x, 0, z, P)
+    for x in (-5, 5):                                              # 門前に篝火、内側に石灯籠
+        for i, k in enumerate(P.furn("kagaribi")):
+            c.set(x, i, Z + 3, k)
+        yard.tourou(c, x, 0, -Z - 3, P)
     c.mark("rope", -X, 5, Z + 1); c.mark("rope", X, 5, Z + 1)
     c.meta.update(lot=(-X, -Z, X, Z), door=0, cuts=[5, 11], eyes=[("day street", (-6, 1.62, 19), (1, 6.5, 0)), ("passage", (-.5, 1.62, 6.5), (1.5, 2.6, -3)), ("upper", (-5.6, 9.62, 1.6), (4, 8.6, -1)), ("banya", (-4.2, 1.62, 1.8), (-7, .8, -2)), ("day eaves", (-5, 1.62, 9), (3, 7.5, 0))])
     return c

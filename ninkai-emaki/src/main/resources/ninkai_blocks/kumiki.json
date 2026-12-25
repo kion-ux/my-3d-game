@@ -498,24 +498,6 @@
     30,
     40
    ]
-  },
-  "ishidourou": {
-   "kind": "shaped",
-   "sound": "stone",
-   "hardness": 2,
-   "map": "stone",
-   "open": true,
-   "boxes": [
-    [
-     2,
-     0,
-     2,
-     14,
-     16,
-     14
-    ]
-   ],
-   "light": 13
   }
  }
 }

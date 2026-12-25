@@ -384,45 +384,6 @@ def oochouchin():
     return m
 
 
-def ishidourou():
-    """石灯籠: 丈1.9ブロック。基礎・竿・中台・火袋(灯り)・反った笠・宝珠。1マスに置く"""
-    m = Mesh({'s': 'ninkai:block/kabe/ishigaki_kirikomi_0', 'w': P + 'hibukuro', 'particle': 'ninkai:block/kabe/ishigaki_kirikomi_0'})
-
-    def ring(r0, h0, r1, h1, n=6, tx='s', **kw):
-        for i in range(n):
-            a = [2 * np.pi * (j + .5) / n for j in (i, i + 1)]
-            p = lambda j, r, h: (8 + r * np.cos(a[j]), h, 8 + r * np.sin(a[j]))
-            w = 2 * max(r0, r1) * np.sin(np.pi / n)
-            am = (a[0] + a[1]) / 2
-            sl = (r0 - r1) / max(h1 - h0, 1e-3)
-            v0 = (h1 - h0 if abs(h1 - h0) > abs(r1 - r0) else abs(r1 - r0))
-            uv = [(0, 0), (0, 16), (16, 16), (16, 0)] if tx == 'w' else [(i % 3, 2), (i % 3, 2 + v0), (i % 3 + w, 2 + v0), (i % 3 + w, 2)]
-            m.quad([(*p(1, r1, h1), *uv[0]), (*p(1, r0, h0), *uv[1]), (*p(0, r0, h0), *uv[2]), (*p(0, r1, h1), *uv[3])], tx, normals=[(np.cos(am), sl, np.sin(am))] * 4, ao=False, **kw)
-
-    ring(6.4, 0, 6.4, 2); ring(6.4, 2, 3.6, 3.6)
-    ring(2.7, 3.6, 2.3, 12, 8); ring(3.1, 7.2, 3.1, 8.6, 8); ring(3.1, 8.6, 2.4, 8.7, 8); ring(2.4, 7.1, 3.1, 7.2, 8)
-    ring(2.4, 12, 6, 13.6); ring(6, 13.6, 6, 15.2); ring(6, 15.2, 3, 15.3)
-    ring(4.1, 15.2, 4.1, 20.6, tx='w', shade=False, glow=14)
-    ring(3.6, 20.4, 8.6, 20.7); ring(8.6, 20.7, 8.6, 21.9); ring(8.6, 21.9, 5, 23.3); ring(5, 23.3, 2, 25.8); ring(2, 25.8, .4, 26)
-    ring(1.1, 25.6, 1.9, 27.2, 8); ring(1.9, 27.2, 1.5, 28.6, 8); ring(1.5, 28.6, .05, 30, 8)
-    return m
-
-
-def hibukuro_tex():
-    """32x32: 火袋の一面。石の枠に、灯りのもれる四角い窓"""
-    t = Tex(32, 32, 'ishi_ao', seed=171, tone=.52, wrap=False, steps=14)
-    t.tone += t.noise(5, 5, 2) * .07
-    e = np.minimum(np.minimum(t.X, 31 - t.X), np.minimum(t.Y, 31 - t.Y))
-    t.tone[e == 6] -= .22
-    m = e >= 7
-    d = np.hypot(t.X - 15.5, t.Y - 18) / 13
-    g = np.clip(1.1 - d * .75 - ((abs(t.X - 15.5) < 1) | (abs(t.Y - 15.5) < 1)) * .5, 0, 1)
-    c = np.array((190, 92, 32)) / 255 + (np.array((255, 236, 178)) - np.array((190, 92, 32))) / 255 * g[..., None]
-    t.raw[m], t.rawm[m] = c[m], True
-    t.keep[:] = True
-    return t
-
-
 # ---- 登録 ------------------------------------------------------------------------
 def build(o):
     wood = dict(tool='axe', sound='wood', hardness=2, fire=[5, 5], fuel=300)
@@ -513,18 +474,11 @@ def build(o):
     o.shaped('nodate_gasa', 1, ['WRW', 'SBS', ' B '], W='minecraft:paper', R='minecraft:red_dye', S='minecraft:stick', B='minecraft:bamboo')
     # 大きな灯り
     chouchin_tex('enshu', 'k_sumi').save(P + 'oochouchin')
-    hibukuro_tex().save(P + 'hibukuro')
     G = {'gui': {'rotation': [20, 30, 0], 'translation': [0, 5, 0], 'scale': [.40, .40, .40]}, 'ground': {'translation': [0, 5, 0], 'scale': [.2, .2, .2]}, 'fixed': {'translation': [0, 5, 0], 'scale': [.4, .4, .4]},
          'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 4, 0], 'scale': [.25, .25, .25]}, 'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, 4, 0], 'scale': [.25, .25, .25]}}
-    o.block('oochouchin', '大提灯', 'Great Paper Lantern', 'shaped', tool='axe', sound='cloth', hardness=.6, map='red', open=True, boxes=[[0, 0, 0, 16, 16, 16]], light=15, fire=[30, 40], use='門・社・大通りの梁に吊る。下へ1マス半ふくらむ', mates='hashira_shu',
+    o.block('oochouchin', '大提灯', 'Great Paper Lantern', 'shaped', tool='axe', sound='cloth', hardness=.6, map='red', open=True, boxes=[[0, 0, 0, 16, 16, 16]], light=15, fire=[30, 40], use='門・社・大通りの梁に吊る。下へ1マス半ふくらむ', mates='chouchin_dai_homura',
             states='waterlogged')
     o.put(_path(P + 'oochouchin_m'), oochouchin().json(), True)
     o.variants('oochouchin', {'': v(P + 'oochouchin_m')})
     o.item('oochouchin', P + 'oochouchin_m', G)
     o.shaped('oochouchin', 1, ['PBP', 'PTP', 'PBP'], P='ninkai:washi', B='minecraft:bamboo', T='minecraft:lantern')
-    o.block('ishidourou', '石灯籠', 'Stone Garden Lantern', 'shaped', tool='pickaxe', sound='stone', hardness=2, map='stone', open=True, boxes=[[2, 0, 2, 14, 16, 14]], light=13, use='庭・参道・門前。上の1マスは空けておく', mates='ishidatami shirasuna',
-            states='waterlogged')
-    o.put(_path(P + 'ishidourou'), ishidourou().json(), True)
-    o.variants('ishidourou', {'': v(P + 'ishidourou')})
-    o.item('ishidourou', P + 'ishidourou', {k: {**x, 'translation': [0, -4, 0] if k in ('gui', 'fixed') else [0, 2, 0]} for k, x in G.items()})
-    o.shaped('ishidourou', 1, [' S ', 'SGS', ' S '], S='ninkai:ishigaki_kirikomi', G='minecraft:glowstone_dust')

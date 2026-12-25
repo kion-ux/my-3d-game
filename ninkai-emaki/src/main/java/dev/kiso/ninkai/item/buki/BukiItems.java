@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.item.buki;
 
 import dev.kiso.ninkai.Ninkai;
+import dev.kiso.ninkai.combat.clash.Mokujin;
 import dev.kiso.ninkai.combat.melee.MeleeStyle;
 import dev.kiso.ninkai.item.NkItems;
 import dev.kiso.ninkai.item.NkTabs;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -18,6 +20,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.SimpleTier;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -61,5 +64,11 @@ public final class BukiItems {
     public static void init() {
         BukiStyles.init();
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, BukiCarry::tick);
+        // 武器を手にした右クリックは、木人の札ではなく武器の一手になる。札を替えるのは素手か、しゃがんで
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
+            if (!(e.getTarget() instanceof Mokujin) || !(e.getItemStack().getItem() instanceof Buki) || e.getEntity().isShiftKeyDown()) return;
+            e.setCancellationResult(InteractionResult.PASS);
+            e.setCanceled(true);
+        });
     }
 }

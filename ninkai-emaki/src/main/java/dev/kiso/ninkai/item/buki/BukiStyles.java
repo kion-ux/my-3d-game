@@ -46,7 +46,7 @@ public final class BukiStyles {
 
     /** 影抜き: 地を這って相手を抜け、抜ける間は斬られない */
     public static final MeleeStyle NINJATOU = MeleeStyles.register(MeleeStyle.of("ninjatou").priority(FIRST).item(BukiItems.NINJATOU).like(MeleeStyles.SWORD).bareBlade()
-        .timing(new MeleeStyle.Timing(4, 8, 11, 16)).edge("item_r:3,14").whoosh("buki.swing_ninjatou").color(0xDCE6F2)
+        .timing(new MeleeStyle.Timing(4, 8, 11, 16)).edge("item_r:4,13").whoosh("buki.swing_ninjatou").color(0xDCE6F2)
         .ground(MeleeMove.strike("sword_1", SLASH).power(1.1).reach(3.4).arc(75).step(0.32).track(6).crowd(0.7).knockback(0.10),
             MeleeMove.strike("sword_2", SLASH).power(1.1).reach(3.4).arc(85).step(0.32).track(6).crowd(0.7).knockback(0.10),
             MeleeMove.strike("sword_f2", SLASH).power(1.2).reach(3.5).arc(85).step(0.46).track(6.5).crowd(0.9).knockback(0.10),

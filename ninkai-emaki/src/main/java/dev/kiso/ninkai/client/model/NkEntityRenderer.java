@@ -139,7 +139,8 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
         animate(entity, m, partial);
         root(entity, m, partial, root);
         double d = entityRenderDispatcher.camera == null ? 0 : entityRenderDispatcher.distanceToSqr(entity);
-        m.springsEnabled = ModelConfig.springs(d);
+        double near = springRange(entity);
+        m.springsEnabled = ModelConfig.springs(d) && d < near * near;
         Vec3 at = entity.getPosition(partial).add(getRenderOffset(entity, partial));
         m.update(now, inWorld ? at : null, root, wind(entity));
         return m;
@@ -172,6 +173,11 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
         }
         if (gone > 0F || m.autoDissolve) m.dissolve = gone;
         m.autoDissolve = gone > 0F;
+    }
+
+    /** 髪や布の揺れを計算する距離(ブロック)の上限。設定の距離より遠くへは伸びない。大勢出る者は短くする */
+    protected double springRange(T entity) {
+        return Double.MAX_VALUE;
     }
 
     private static float wind(Entity e) {

@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.entity;
 
 import dev.kiso.ninkai.client.entity.look.PeopleModels;
+import dev.kiso.ninkai.client.model.NkClock;
 import dev.kiso.ninkai.client.model.NkHumanoidRenderer;
 import dev.kiso.ninkai.client.model.NkLocomotion;
 import dev.kiso.ninkai.client.model.NkModelInstance;
@@ -116,6 +117,20 @@ public class NpcRenderer<T extends LivingEntity & Dressed> extends NkHumanoidRen
         for (Mood o : MOODS) m.visible(o.bone, o == now);
         boolean armed = entity.getMainHandItem().is(ItemTags.SWORDS);
         m.visible("sword_hilt", !armed); // 抜いていれば鞘だけ残る
+    }
+
+    /** このフレームと前のフレームに描いた人の数。人混みでは、近くの人だけ布と髪を揺らす */
+    private static int frame, crowd, counting;
+
+    @Override
+    protected double springRange(T entity) {
+        if (frame != NkClock.frame()) {
+            frame = NkClock.frame();
+            crowd = counting;
+            counting = 0;
+        }
+        counting++;
+        return crowd < 16 ? 40 : crowd < 36 ? 24 : 15;
     }
 
     @Override

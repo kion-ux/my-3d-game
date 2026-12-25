@@ -58,7 +58,6 @@ public final class LookDebug {
 
     /** ここまでの結果を記録に書く */
     public static void bench() {
-        if (jdk.jfr.FlightRecorder.isInitialized()) try (var r = jdk.jfr.FlightRecorder.getFlightRecorder().takeSnapshot()) { r.dump(java.nio.file.Path.of("/tmp/claude-0/s/128759034667/scratchpad/work/p-npc/prof.jfr")); } catch (Exception x) { x.printStackTrace(); } // TEMP
         LogUtils.getLogger().info("[NKLOOK] {}人/こま 1こま {}ms 1人 {}us / 組み立て {}人 1人 {}ms / 覚えている姿 {}", frames == 0 ? 0 : drawn / frames, f(nanos / 1e6 / Math.max(1, frames)),
             f(nanos / 1e3 / Math.max(1, drawn)), PeopleModels.built, f(PeopleModels.buildNanos / 1e6 / Math.max(1, PeopleModels.built)), PeopleModels.count());
     }

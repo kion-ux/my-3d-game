@@ -1,0 +1,78 @@
+// コントローラー入力の読み取り。OpenXR (Touch) とキーボード+マウスの確認用モードを同じ形にそろえる
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InputCoreTypes.h"
+#include "TWInput.generated.h"
+
+class APlayerController;
+class UEnhancedInputComponent;
+class UInputAction;
+class UInputMappingContext;
+struct FInputActionValue;
+
+struct FTWButton
+{
+	bool bDown = false;
+	bool bPressed = false;                      // このフレームで押した
+	bool bReleased = false;
+	double Held = 0.0;                          // 押し続けている秒数。離したフレームは直前の値
+
+	void Update(bool bNow, double Dt);
+};
+
+struct FTWHandButtons
+{
+	float Grip = 0.0f;                          // 0..1
+	float Trigger = 0.0f;
+	FVector2D Stick = FVector2D::ZeroVector;
+	FTWButton GripButton;                       // しきい値 0.55 で握り、0.35 で離す
+	FTWButton TriggerButton;
+	FTWButton Lower;                            // A / X
+	FTWButton Upper;                            // B / Y
+	FTWButton StickClick;
+};
+
+struct FTWFlatInput
+{
+	FVector2D Move = FVector2D::ZeroVector;
+	FVector2D Look = FVector2D::ZeroVector;     // このフレームの回転量(度)
+	FTWButton Fire;                             // 左クリック
+	FTWButton HookLeft;                         // Q
+	FTWButton HookRight;                        // E / 右クリック
+	FTWButton Reload;                           // R
+	FTWButton Next;                             // 数字・ホイールで持ち替え
+	FTWButton Use;                              // F
+	int32 Slot = INDEX_NONE;                    // 1..5 を押したら 0..4
+};
+
+struct FTWInputFrame
+{
+	FTWHandButtons Hand[2];                     // 0=左 1=右
+	FTWButton Menu;
+	FTWButton Jump;                             // 右スティック上 / Space
+	bool bCrouch = false;
+	bool bSprint = false;
+	FTWFlatInput Flat;
+};
+
+/**
+ * 入力アクションは /Game/TideWall/Input のアセットを使い、無ければ実行時に作る。
+ * Enhanced Input の値と、キーの直接参照のうち大きい方を採るので、どちらの経路で届いても動く。
+ */
+UCLASS()
+class TIDEWALL_API UTWInput : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	void Setup(APlayerController* Controller);
+	void Read(double Dt, bool bFlat, FTWInputFrame& InOut);
+
+private:
+	UPROPERTY(Transient) TObjectPtr<APlayerController> Pc;
+	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Context;
+	UPROPERTY(Transient) TArray<TObjectPtr<UInputAction>> Actions;
+
+	float Axis(int32 Action, const FKey& Key) const;
+};

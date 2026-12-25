@@ -635,7 +635,7 @@ def build_crane(stock, M):
     cr = bool_(stock, yz_prism(crane_outline(0.0), 8.80, 10.63, "web", st), "INTERSECT")
     boss = lathe([(8.76, 0), (8.76, 0.46), (8.78, 0.48), (9.2, 0.48), (9.2, 0)], 28, "X", (0, 0, CYL_Z), mat=st)
     bool_(cr, boss, "UNION")
-    bool_(cr, lathe([(8.0, 0), (8.0, 0.29), (10.55, 0.29), (10.62, 0.35), (11.2, 0.35), (11.2, 0)], 20, "X", (0, 0, CYL_Z), mat=dark))
+    bool_(cr, lathe([(8.0, 0), (8.0, 0.29), (10.02, 0.29), (10.08, 0.345), (11.2, 0.345), (11.2, 0)], 20, "X", (0, 0, CYL_Z), mat=dark))
     return cr
 
 
@@ -793,11 +793,11 @@ def build_loader(M):
         a = TAU * (k + 0.5) / 6
         c.append(cyl(0.62, 3.0, (-0.4, 2.42 * math.sin(a), 2.42 * math.cos(a)), segments=22, mat=pol))
     bool_(b, c)
-    bool_(b, lathe([(-0.16, 0), (-0.16, 0.70), (0.05, 0.70), (0.3, 0.78), (0.3, 0)], 32, "X", mat=pol))
-    lock = yz_prism([((0.60 if i % 2 else 0.44) * math.sin(TAU * i / 12), (0.60 if i % 2 else 0.44) * math.cos(TAU * i / 12)) for i in range(12)], -0.25, -0.06, "lock", br)
-    bool_(b, [lock, screw_x(0.17, (-0.06, 0, 0), st)], "UNION")
+    bool_(b, lathe([(-0.30, 0), (-0.30, 0.70), (0.05, 0.70), (0.3, 0.78), (0.3, 0)], 32, "X", mat=pol))
+    lock = yz_prism([((0.60 if i % 2 else 0.44) * math.sin(TAU * i / 12), (0.60 if i % 2 else 0.44) * math.cos(TAU * i / 12)) for i in range(12)], -0.40, -0.22, "lock", br)
+    bool_(b, [lock, screw_x(0.17, (-0.22, 0, 0), st)], "UNION")
     kn = lathe([(-0.75, 0), (-0.75, 0.62), (-1.10, 0.62), (-1.10, 0.90), (-1.17, 0.98), (-1.98, 0.98), (-2.08, 0.90), (-2.12, 0.74), (-2.08, 0.70), (-2.08, 0)], 48, "X", mat=alu)
-    cap = lathe([(-1.9, 0), (-1.9, 0.655), (-2.10, 0.655), (-2.125, 0.63), (-2.14, 0)], 32, "X", mat=br)
+    cap = lathe([(-1.9, 0), (-1.9, 0.655), (-2.10, 0.655), (-2.125, 0.63), (-2.14, 0)], 32, "X", mat=M["cap"])
     return bool_(b, [kn, cap], "UNION")
 
 
@@ -1081,7 +1081,12 @@ def mat_screw(g):
                 normal=g.bump(g.mul(f, 0.25), HX, 1.0, g.round_edges(0.00025)))
 
 
-def mat_brass(g):
+def mat_cap(g):
+    """ローダーつまみの天面: 打刻は同じ、置き場所だけ違う"""
+    return mat_brass(g, True)
+
+
+def mat_brass(g, cap=False):
     """真鍮: 打刻したハウスマーク、凹みに古色"""
     k = K(g)
     img = mark_img("r44_medal", 512)
@@ -1091,6 +1096,9 @@ def mat_brass(g):
         t = g.stamp(img, cm3(c0.x, sg * 1.5, c0.z), tuple(-AX_U if sg > 0 else AX_U), tuple(AX_S), (0.94 * CM, 0.94 * CM), (0, sg, 0))
         mk = t if mk is None else g.max(mk, t)
     rr = k.hyp(k.dot(AX_U, c0 * CM), k.dot(AX_S, c0 * CM))
+    if cap:
+        mk = g.stamp(img, cm3(-2.14, 0, 0), (0, -1, 0), (0, 0, 1), (0.96 * CM, 0.96 * CM), (-1, 0, 0))
+        rr = k.hyp(k.y, k.z)
     field = g.mul(g.ramp(rr, 0.00535, 0.0055, 1.0, 0.0), g.inv(mk))
     n, f = g.noise(g.pos(190), 1.0, 6, 0.6), g.noise(g.pos(4200), 1.0, 2)
     gr = g.ramp(g.ao(0.0016, 2), 0.40, 0.88, 1.0, 0.0)
@@ -1287,10 +1295,243 @@ def materials():
     P = proc_mat
     return dict(steel=P("R44_Steel", mat_steel), dark=P("R44_Dark", mat_dark), steel_turned=P("R44_Turned", mat_turned), flute=P("R44_Flute", mat_flute),
                 bore=P("R44_Bore", mat_bore), knurl=P("R44_Knurl", mat_knurl), case=P("R44_Case", mat_case), black=P("R44_Black", mat_black), red=P("R44_Red", mat_red),
-                screw=P("R44_Screw", mat_screw), brass=P("R44_Brass", mat_brass), wood=P("R44_Wood", mat_wood), polymer=P("R44_Polymer", mat_polymer),
+                screw=P("R44_Screw", mat_screw), cap=P("R44_Cap", mat_cap), brass=P("R44_Brass", mat_brass), wood=P("R44_Wood", mat_wood), polymer=P("R44_Polymer", mat_polymer),
                 knob=P("R44_Knob", mat_knob))
 
 
 def ammo_materials():
     P = proc_mat
     return dict(brass_case=P("A44_Brass", mat_brass_case), primer=P("A44_Primer", mat_primer), jacket=P("A44_Jacket", mat_jacket), lead=P("A44_Lead", mat_lead))
+
+
+# ================================================================ 共通の仕上げ (gen_blades.py からも使う)
+def triangulate(ob):
+    """ベイクと UE の接線が一致するよう、法線を保ったまま先に三角形化する"""
+    m = ob.modifiers.new("t", "TRIANGULATE")
+    m.min_vertices = 4
+    if hasattr(m, "keep_custom_normals"):
+        m.keep_custom_normals = True
+    return apply_all(ob)
+
+
+def jpegs(name):
+    """中間 PNG を JPEG q95 4:4:4 へ変換して消す"""
+    from PIL import Image
+    for tag in ("BC", "N", "ORM"):
+        p = TEX / f"T_{name}_{tag}.png"
+        if p.exists():
+            Image.open(p).convert("RGB").save(p.with_suffix(".jpg"), quality=95, subsampling=0)
+            p.unlink()
+
+
+def finish_set(objs, name, slot, size, samples, preview=False, reuse=False, weights=None, margin=0.0022, ao=0.02):
+    """UV → 三角形化 → 部品を離して焼く → 焼いた材質へ差し替え。
+    可動部どうしの影を焼き込まないよう、ベイク中だけ離して置く (手続き材質はオブジェクト座標なので影響しない)"""
+    uv_atlas(objs, margin=margin, weights=weights)
+    for o in objs:
+        triangulate(o)
+    sz = 1024 if preview else size
+    print(f"[{name}] tris", {o.name: tris(o) for o in objs}, "px/cm", round(texel_density(objs, sz), 1), flush=True)
+    tag = name + "_pv" if preview else name
+    if not reuse:
+        for i, o in enumerate(objs):
+            o.location = (0, 0, 2.0 * i)
+        bpy.context.view_layer.update()
+        bake_atlas(objs, tag, sz, 3 if preview else samples, ao_dist=ao)
+        for o in objs:
+            o.location = (0, 0, 0)
+        bpy.context.view_layer.update()
+        if not preview:
+            jpegs(name)
+    use_baked(objs, tag, slot)
+    if preview:                                                              # 確認用テクスチャは残さない
+        for im in bpy.data.images:
+            if tag in im.name and im.filepath:
+                im.pack()
+        for t in ("BC", "N", "ORM"):
+            (TEX / f"T_{tag}_{t}.png").unlink(missing_ok=True)
+
+
+def ue(p):
+    """cm (Blender 軸) → UE cm"""
+    return [round(p[0], 3) + 0.0, round(-p[1], 3) + 0.0, round(p[2], 3) + 0.0]
+
+
+def ue_axis(a):
+    """同じ物理回転になる UE 回転軸"""
+    return [round(-a[0], 5) + 0.0, round(a[1], 5) + 0.0, round(-a[2], 5) + 0.0]
+
+
+def part(name, mesh, parent, pivot, parent_pivot, motion=None):
+    """JSON の部品 1 件。motion = (種類, Blender 軸, 最大)"""
+    at = Vector(pivot) - Vector(parent_pivot)
+    m = None
+    if motion:
+        ax = ue(motion[1]) if motion[0] == "translate" else ue_axis(motion[1])
+        m = {"type": motion[0], "axis": ax, "min": 0, "max": motion[2]}
+    return {"name": name, "mesh": mesh, "parent": parent, "attach": ue(at), "motion": m}
+
+
+def oct_hull(name, r, x0, x1, axis="X"):
+    """八角柱の衝突形状 (cm)"""
+    pts = []
+    for x in (x0, x1):
+        for k in range(8):
+            a = TAU * (k + 0.5) / 8
+            q = (r * math.sin(a) * CM, r * math.cos(a) * CM)
+            pts.append((x * CM, *q) if axis == "X" else (q[0], q[1], x * CM))
+    return ucx_hull(name, pts)
+
+
+def load_mesh(name, slot_tex, slot):
+    """書き出した FBX を読み戻し、焼いた材質を付けて返す (原点 = ピボット)"""
+    from twlib.paths import MESH
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=str(MESH / f"{name}.fbx"))
+    ob = None
+    for o in [o for o in bpy.data.objects if o not in before]:
+        if o.type == "MESH" and not o.name.startswith("UCX_"):
+            bpy.context.view_layer.update()
+            o.data.transform(o.matrix_world)
+            o.parent = None
+            o.matrix_world = Matrix.Identity(4)
+            ob = o
+        else:
+            bpy.data.objects.remove(o)
+    ob.name = "chk_" + name
+    use_baked([ob], slot_tex, slot)
+    return ob
+
+
+def assemble(wid, tex, slot, state, extra=()):
+    """JSON と FBX だけから組み立てる。state = {部品名: 操作量}。姿勢の証明に使う。
+    extra = [(メッシュ, アトラス, スロット, 親部品 | None, UE 位置)]"""
+    import json
+    from twlib.paths import DATA
+    J = json.loads((DATA / "weapons" / f"{wid}.json").read_text(encoding="utf-8"))
+    F = Matrix.Diagonal((1, -1, 1, 1))                                       # UE ⇔ Blender
+    W, objs = {}, []
+
+    def loc(p):
+        return Matrix.Translation(Vector(p) * CM)
+    for p in J["parts"]:
+        m = loc(p["attach"])
+        q = state.get(p["name"], 0.0)
+        mo = p["motion"]
+        if mo and q:
+            q = min(q, mo["max"]) if q > 0 else q
+            if mo["type"] == "translate":
+                m = m @ loc(Vector(mo["axis"]) * q)
+            else:                                                            # FQuat(axis, +angle): 成分の式は右手系と同じ
+                m = m @ Matrix.Rotation(math.radians(q), 4, Vector(mo["axis"]))
+        W[p["name"]] = (W[p["parent"]] if p["parent"] else Matrix.Identity(4)) @ m
+        o = load_mesh(p["mesh"], tex, slot)
+        o.matrix_world = F @ W[p["name"]] @ F
+        objs.append(o)
+    for mesh, tx, sl, par, at in extra:
+        o = load_mesh(mesh, tx, sl)
+        o.matrix_world = F @ (W[par] if par else Matrix.Identity(4)) @ loc(at) @ F
+        objs.append(o)
+    bpy.context.view_layer.update()
+    return J, objs, W
+
+
+# ================================================================ R44 の書き出し
+X_HEAD = X_CYL0 - 0.148                                                      # 装填時の薬莢底面 (リム厚ぶん後ろ)
+PIV = {"Frame": (0, 0, 0), "Crane": (9.70, *CRANE_P), "Cylinder": (X_CYL0, 0, CYL_Z), "Ejector": (X_CYL0, 0, CYL_Z),
+       "Hammer": (HAM_P[0], 0, HAM_P[1]), "Trigger": (TRG_P[0], 0, TRG_P[1]), "Latch": (2.0, FW, 7.58)}
+MOVE = {"Crane": ("Frame", ("rotate", (-1, 0, 0), 82)), "Cylinder": ("Crane", ("rotate", (-1, 0, 0), 60)),
+        "Ejector": ("Cylinder", ("translate", (-1, 0, 0), 2.6)), "Hammer": ("Frame", ("rotate", (0, -1, 0), 42)),
+        "Trigger": ("Frame", ("rotate", (0, 1, 0), 22)), "Latch": ("Frame", ("translate", (1, 0, 0), 0.3))}
+
+
+def build_parts(M):
+    fr, stock = build_frame(M)
+    parts = dict(Frame=fr, Crane=build_crane(stock, M), Cylinder=build_cylinder(M), Ejector=build_ejector(M), Hammer=build_hammer(M),
+                 Trigger=build_trigger(M), Latch=build_latch(M))
+    for k, o in parts.items():
+        to_m(o, "SM_R44_" + k)
+    return parts
+
+
+def r44_json():
+    parts = [part("Frame", "SM_R44_Frame", None, (0, 0, 0), (0, 0, 0))]
+    for k, (par, mo) in MOVE.items():
+        parts.append(part(k, "SM_R44_" + k, par, PIV[k], PIV[par], mo))
+    ch = [(X_HEAD - PIV["Cylinder"][0], *chamber_pos(k)) for k in range(6)]
+    # クレーンを開いたときのシリンダー後端中心 (装填位置)
+    op = rot_about((0, *CRANE_P), (-1, 0, 0), 82) @ Vector((X_HEAD, 0, CYL_Z))
+    pts = {"muzzle": ue((X_MUZ, 0, BORE_Z)), "eject": ue(op), "eject_dir": [-1, 0, 0], "sight_rear": ue((2.32, 0, Z_SIGHT)),
+           "sight_front": ue((22.46, 0, Z_SIGHT)), "support": ue((1.6, 1.0, -1.6)), "rack": ue((-0.45, 0, 9.40)), "magwell": ue(op), "magwell_dir": [1, 0, 0],
+           "chamber": ue((X_HEAD, *(0, BORE_Z))), "chambers": [ue(c) for c in ch], "chamber_dir": [1, 0, 0], "chambers_space": "Cylinder",
+           "trigger": ue((5.6, 0, 3.6)), "web": ue((-2.6, 0, 4.2)), "latch_thumb": ue((1.4, FW + 0.6, 7.58)), "ejector_tip": ue((13.95 - X_CYL0, 0, 0)),
+           "lanyard": ue(gp(back_u(S_BUTT) + 1.15, S_BUTT - 0.9))}
+    loader = {"mesh": "SM_R44_Loader", "capacity": 6, "seat": ue((X_HEAD - PIV["Cylinder"][0], 0, 0)), "seat_space": "Cylinder",
+              "rounds": [ue((0, *chamber_pos(k))) for k in range(6)], "round_mesh": "SM_Round_44", "case_mesh": "SM_Case_44", "knob": ue((-1.58, 0, 0)), "insert_dir": [1, 0, 0]}
+    write_json("weapons/R44.json", {"id": "R44", "display_ja": "R44 アンカー", "action": "revolver", "caliber": ".44 MAGNUM", "parts": parts, "points": pts, "mag": loader,
+                                    "sequence": {"note": "chambers[k] is behind the barrel after k shots; reload: Latch 0.3 -> Crane 82 -> Ejector 2.6 -> loader at mag.seat -> Crane 0",
+                                                 "deg_per_shot": 60, "single_action_hammer": 42}})
+
+
+def frame_ucx():
+    c = [ucx_box("a", (0.150, 0.019, 0.039), (0.163, 0, 0.0875)), ucx_box("b", (0.128, 0.0185, 0.056), (0.0425, 0, 0.0785)),
+         ucx_box("d", (0.055, 0.012, 0.028), (0.063, 0, 0.0335))]
+    q = [gp(u, s, v) * CM for u in (-2.6, 2.4) for s in (S_BUTT, 4.2) for v in (-1.45, 1.45)]
+    return c + [ucx_hull("e", q)]
+
+
+def gen_r44(a):
+    M = materials()
+    parts = build_parts(M)
+    objs = list(parts.values())
+    for o in objs:
+        print(o.name, "nonmanifold/degenerate", check_solid(o), "tris", tris(o))
+    finish_set(objs, "R44", "MI_R44", a.size or 4096, 8, a.preview, a.reuse)
+    if a.preview:
+        c = lambda x, y, z: cm3(x, y, z)
+        r = studio(objs, "r44pv", ("hero", "side"), (960, 600), 16, close={"grip": (c(-0.4, 0, -0.5), (-.25, -1, .12), .55), "rear": (c(3, 0, 8), (-.35, -1, .35), .42)})
+        contact(r, "r44pv_sheet.png")
+        return
+    for k, o in parts.items():
+        set_pivot(o, cm3(*PIV[k]))
+        o.location = (0, 0, 0)
+        i = export_fbx(o, collisions=frame_ucx() if k == "Frame" else ())
+        print("export", i["name"], i["tris"], i["size_cm"])
+    r44_json()
+
+
+def gen_ammo(a):
+    M = materials()
+    M.update(ammo_materials())
+    objs = [to_m(build_round(M), "SM_Round_44", 30), to_m(build_round(M, True), "SM_Case_44", 30), to_m(build_loader(M), "SM_R44_Loader", 30)]
+    for o in objs:
+        print(o.name, "nonmanifold/degenerate", check_solid(o), "tris", tris(o))
+    finish_set(objs, "Ammo44", "MI_Ammo44", a.size or 2048, 10, a.preview, a.reuse, weights={"SM_Round_44": 1.25, "SM_Case_44": 1.25}, ao=0.008)
+    if a.preview:
+        for i, o in enumerate(objs):
+            o.location = (0, 0.03 * i, 0)
+        bpy.context.view_layer.update()
+        contact(studio(objs, "am44pv", ("hero", (-1, -0.5, 0.5)), (960, 600), 16), "am44pv_sheet.png")
+        return
+    col = [[oct_hull("r", 0.64, 0, 4.09)], [oct_hull("c", 0.64, 0, 3.27)], [oct_hull("l", 2.0, -2.14, 0.12)]]
+    for o, c in zip(objs, col):
+        i = export_fbx(o, collisions=c)
+        print("export", i["name"], i["tris"], i["size_cm"])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--size", type=int, default=0)
+    ap.add_argument("--reuse", action="store_true", help="既存テクスチャを使い、メッシュと JSON だけ書き直す")
+    a = ap.parse_args()
+    for nm, f in (("r44", gen_r44), ("ammo", gen_ammo)):
+        if not a.only or a.only.lower() == nm:
+            reset(1)
+            mats._CH.clear()
+            f(a)
+
+
+if __name__ == "__main__":
+    main()

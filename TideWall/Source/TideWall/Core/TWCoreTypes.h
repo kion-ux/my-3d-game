@@ -3,8 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TWCoreTypes.generated.h"
 
 /** 足音・弾痕・火花の出し分けに使う材質 */
+UENUM(BlueprintType)
 enum class ETWSurface : uint8
 {
 	Stone,

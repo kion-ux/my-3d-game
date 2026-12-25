@@ -43,6 +43,10 @@ MAG_DX = 0.37                       # 弾倉軸の前寄せ量 (z=0 での x)
 BUTT = ((1.32, -4.93), (-4.42, -4.66))   # 銃把底面の前端・後端
 ROUND_Z = 5.46                      # 装填位置の一番上の実包の高さ
 ROUND_X = 2.105
+ROUND_L = 2.969                     # 実包の全長
+BARREL_PIVOT = (15.2, 0.0, BORE)    # 銃身が傾く支点(銃口のブッシュ)
+MAG_O = (MAG_DX, 0.0, 0.0)          # 弾倉の原点(胴の中央)
+SERIAL = "HW 004217"
 
 
 def gx(z, off=0.0):
@@ -448,13 +452,13 @@ def build_rod(M):
     z = ROD_Z
     rod = lathe([(6.46, 0.0), (6.46, 0.40), (6.50, 0.44), (6.62, 0.44), (6.66, 0.40), (6.66, 0.235), (15.10, 0.235), (15.17, 0.20),
                  (15.17, 0.12), (15.06, 0.11), (15.06, 0.0)], 20, "X", (0, 0, z), "RecoilRod", M["black"])
-    col = lathe([(10.42, 0.24), (10.42, 0.42), (10.60, 0.42), (10.64, 0.38), (10.64, 0.24)], 20, "X", (0, 0, z), "col", M["black"], closed=True)
+    col = lathe([(10.26, 0.24), (10.26, 0.42), (10.44, 0.42), (10.48, 0.38), (10.48, 0.24)], 20, "X", (0, 0, z), "col", M["black"], closed=True)
     pts = []
     n, coils = 14, 11
     for i in range(coils * n + 1):
         t = i / (coils * n)
         a = math.tau * coils * t
-        pts.append((6.70 + t * 3.68, 0.345 * math.cos(a), z + 0.345 * math.sin(a)))
+        pts.append((6.70 + t * 3.52, 0.345 * math.cos(a), z + 0.345 * math.sin(a)))
     sp = sweep(pts, [(-0.075, -0.05), (0.075, -0.05), (0.075, 0.05), (-0.075, 0.05)], "spring", M["spring"], up=(1, 0, 0))
     return join([rod, col, sp], "RecoilRod")
 
@@ -641,10 +645,10 @@ def build_mag(M):
         p = rounded([(c - 2.50 - g, -1.36 - g), (c + 2.42 + lip + g, -1.30 - g), (c + 2.42 + lip + g, 1.30 + g), (c - 2.50 - g, 1.36 + g)],
                     [0.95, 0.95, 0.95, 0.95], 4)
         return [(x, y, butt_z(x) + z + 4.8) for x, y in p]
-    base = loft([fp(-4.83, 0.10, 0.02), fp(-4.90, 0.16, 0.05), fp(-5.05, 0.17, 0.20), fp(-5.24, 0.17, 0.24), fp(-5.35, 0.06, 0.14)], "base", M["polymer"])
+    base = loft([fp(-4.83, 0.10, 0.02), fp(-4.90, 0.16, 0.05), fp(-5.05, 0.17, 0.20), fp(-5.24, 0.17, 0.24), fp(-5.35, 0.06, 0.14)], "base", M["mbase"])
     cut(base, lathe([(-6.0, 0.16), (-5.0, 0.16)], 16, "Z", (gx(-5.2, 0.55), 0, 0)),
         *[loft([[(gx(-5, -0.6) + a * 0.9, sg * 1.78 + c * 0.32, z) for a, c in circle(1.0, 14)] for z in (-6, -4.93)], "scal") for sg in (1, -1)])
-    assign(base, M["polymer"])
+    assign(base, M["mbase"])
     det = lathe([(-5.24, 0.0), (-5.24, 0.10), (-5.20, 0.145), (-5.0, 0.145), (-5.0, 0.0)], 14, "Z", (gx(-5.2, 0.55), 0, 0), "det", M["steel"])
     return join([out, base, det], "Mag")
 
@@ -664,7 +668,7 @@ def build_follower(M):
     sq = rounded([(-1.35, -0.72), (1.35, -0.72), (1.35, 0.72), (-1.35, 0.72)], 0.45, 1)
     n = len(sq)
     for i in range(n * 3 + 1):
-        z = 4.20 - i / (n * 3) * 1.9
+        z = 4.25 - i / (n * 3) * 1.1
         x, y = sq[i % n]
         pts.append((gx(z, MAG_DX) + x, y, z))
     sp = sweep(pts, circle(0.055, 4), "mspring", M["spring"])
@@ -674,9 +678,8 @@ def build_follower(M):
 # ------------------------------------------------------------------ 9mm 実包
 def build_round(M, fired=False):
     """9x19mm: 原点は実包の中心、+X が弾頭側。fired=True は撃ち終えた空薬莢"""
-    seg = 24
-    L = 2.969
-    c = [(0.012, 0.0), (0.012, 0.0)]
+    seg = 20
+    L = ROUND_L
     rim = [(0.0, 0.232), (0.0, 0.455), (0.022, 0.498), (0.110, 0.498), (0.130, 0.470), (0.136, 0.436), (0.205, 0.436), (0.290, 0.4955), (1.895, 0.4835), (1.915, 0.479)]
     if fired:
         prim = [(0.045, 0.0), (0.035, 0.045), (0.010, 0.085), (0.008, 0.195), (0.020, 0.222)]
@@ -691,3 +694,699 @@ def build_round(M, fired=False):
     if not fired:
         assign(ob, M["copper"], [p.index for p in me.polygons if p.center.x > 1.905 - L / 2])
     return ob
+
+
+# ------------------------------------------------------------------ 刻印の原画
+def gate_mark(name, px=256):
+    """社印: 角形の水門枠の下に三段の波。透明でない RGBA の白黒画像"""
+    from PIL import Image, ImageDraw
+    im = Image.new("L", (px, px), 0)
+    d = ImageDraw.Draw(im)
+    k = px / 100.0
+    w = lambda v: max(1, round(v * k))
+    d.rectangle([w(16), w(8), w(84), w(16)], fill=255)                     # 上の梁
+    for x in (18, 72):
+        d.rectangle([w(x), w(16), w(x + 10), w(54)], fill=255)             # 門柱
+    d.rectangle([w(34), w(22), w(66), w(40)], fill=255)                    # 扉板
+    d.rectangle([w(47), w(16), w(53), w(22)], fill=255)
+    for i in range(3):
+        y0 = 62 + i * 13
+        pts = [(w(6 + t * 0.88), w(y0 + 3.2 * math.sin(t / 100 * math.tau * 2.5))) for t in range(101)]
+        d.line(pts, fill=255, width=w(6), joint="curve")
+    p = PREVIEW / "stamps" / f"{name}.png"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    Image.merge("RGBA", (im, im, im, Image.new("L", im.size, 255))).save(p)
+    return p
+
+
+def head_stamp(name, top="H·A·W", bottom="9x19", px=512):
+    """薬莢の底の刻印(円周に沿った文字)。直径 9.96mm を画像いっぱいに割り当てる"""
+    from PIL import Image, ImageChops, ImageDraw, ImageFont
+    im = Image.new("L", (px, px), 0)
+    f = ImageFont.truetype(FONT_COND, round(px * 0.135))
+    rad = 0.345 / 0.996 * px
+    for txt, base, flip in ((top, 90, False), (bottom, 270, True)):
+        n = len(txt)
+        for i, ch in enumerate(txt):
+            off = (i - (n - 1) / 2) * 21.0
+            a = base - off if not flip else base + off
+            t = Image.new("L", (px, px), 0)
+            ImageDraw.Draw(t).text((px / 2, px / 2), ch, fill=255, font=f, anchor="mm")
+            t = t.rotate(a - 90 if not flip else a + 90, resample=Image.BICUBIC)
+            im = ImageChops.lighter(im, ImageChops.offset(t, round(rad * math.cos(math.radians(a))), round(-rad * math.sin(math.radians(a)))))
+    p = PREVIEW / "stamps" / f"{name}.png"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    Image.merge("RGBA", (im, im, im, Image.new("L", im.size, 255))).save(p)
+    return p
+
+
+def put_text(g, name, lines, c, right, up, height, normal, **kw):
+    """文字画像を高さ height(cm) で武器座標 c(cm) へ置いたマスク"""
+    img, asp = text_image("p9_" + name, lines, **kw)
+    return g.stamp(img, [v * 0.01 for v in c], right, up, (height * asp * 0.01, height * 0.01), normal)
+
+
+def put_mark(g, c, right, up, size, normal):
+    return g.stamp(gate_mark("p9_gate"), [v * 0.01 for v in c], right, up, (size * 0.01, size * 0.01), normal)
+
+
+# ------------------------------------------------------------------ 材質 (ベイク元)
+def xyz_cm(g):
+    s = g.node("ShaderNodeSeparateXYZ")
+    g.put(s.inputs[0], g.pos(100.0))
+    return s.outputs
+
+
+def sum_max(g, ms):
+    m = ms[0]
+    for q in ms[1:]:
+        m = g.max(m, q)
+    return m
+
+
+def metal(name, col, rough, bare=(0.46, 0.45, 0.43), wear=0.40, scr=0.35, grain=0.10, direction=(1, 0, 0), dirt=0.6, rad=0.00042, seed=0.0, marks=None,
+          mark_col=(0.40, 0.39, 0.37), mark_deep=2.6, rub=None, lines=0.0):
+    """皮膜つきの鋼。col=(暗, 明), rough=(艶, つや消し)。角の地金露出 → 手擦れの艶 → 擦り傷 → 隅の汚れ の順に重ねる"""
+    def build(g):
+        n1 = g.noise(g.pos(70, (seed, 0, 0)), 1.0, 5.0, 0.6)
+        n2 = g.noise(g.pos(1500, (0, seed, 0)), 1.0, 2.0, 0.5)
+        e = g.wear(rad, wear, 300)
+        sheen = g.ramp(g.edge(rad * 3.5, 4.0, 2), 0.05, 0.8)
+        s = g.scratches(95, direction, 0.03, seed)
+        s2 = g.scratches(140, tuple(1 if d == 0 else 0 for d in direction), 0.02, seed + 5)
+        s = g.max(s, g.mul(s2, 0.6))
+        cav = g.inv(g.ramp(g.ao(0.0016, 3), 0.25, 0.85))
+        base = g.mix(col[0], col[1], g.ramp(n1, 0.3, 0.7))
+        ro = g.add(g.lerp(rough[0], rough[1], g.ramp(n1, 0.3, 0.7)), g.mul(g.sub(n2, 0.5), 0.16))
+        base = g.mix(base, tuple(c * 1.7 for c in col[1]), g.mul(sheen, 0.55))
+        ro = g.sub(ro, g.mul(sheen, 0.09))
+        if rub is not None:
+            rb = g.mul(rub(g), g.ramp(g.noise(g.pos((60, 260, 260), (seed, 2, 0)), 1.0, 5.0, 0.62), 0.42, 0.66))
+            base = g.mix(base, tuple(c * 2.6 for c in col[1]), g.mul(rb, 0.8))
+            ro = g.sub(ro, g.mul(rb, 0.10))
+        bare_f = g.max(e, g.mul(s, scr))
+        base = g.mix(base, bare, bare_f)
+        ro = g.lerp(ro, 0.27, bare_f)
+        grime = g.mul(cav, g.ramp(g.noise(g.pos(420), 1.0, 4.0), 0.25, 0.65))
+        base = g.mix(base, (0.030, 0.026, 0.021), g.mul(grime, dirt))
+        ro = g.lerp(ro, 0.72, g.mul(grime, dirt))
+        h = g.sub(g.mul(n2, grain), g.mul(s, 0.45))
+        if lines:                                                            # 旋盤目
+            ln = g.noise(g.pos((5200, 40, 40)), 1.0, 2.0, 0.5)
+            h = g.add(h, g.mul(ln, lines))
+            ro = g.add(ro, g.mul(g.sub(ln, 0.5), 0.14))
+        mt = 1.0
+        if marks is not None:
+            st = marks(g)
+            base = g.mix(base, mark_col, g.mul(st, 0.85))
+            ro = g.lerp(ro, 0.52, st)
+            h = g.sub(h, g.mul(st, mark_deep))
+        return dict(base=base, rough=g.math("MULTIPLY", ro, 1.0, clamp=True), metal=mt, normal=g.bump(h, 0.00005, 0.9, g.round_edges(rad * 0.8)))
+    return proc_mat("p9_" + name, build)
+
+
+def hex_scales(g, X, Y, Z):
+    """グリップを一周する六角鱗。断面の周長を実寸で測るので、角でも模様がのびない。
+    返り値 (高さ 0..1, 模様の範囲 0..1, 縁取り溝 0..1)"""
+    a = g.sub(g.mul(X, LEAN[2]), g.mul(Z, LEAN[0]))
+    s = g.add(g.mul(X, LEAN[0]), g.mul(Z, LEAN[2]))
+    aa, ay = g.math("ABSOLUTE", a), g.math("ABSOLUTE", Y)
+    phi = g.math("ARCTAN2", g.max(g.sub(aa, 1.3), 0.0), g.max(g.sub(ay, 0.3), 1e-5))
+    u = g.add(g.add(g.min(aa, 1.3), g.mul(phi, 1.2)), g.sub(0.3, g.min(ay, 0.3)))
+    half = 1.3 + 1.2 * math.pi / 2 + 0.3
+    p = 2 * half / 17                                                         # 前後の中心線で左右対称に閉じる
+    q = p * math.sqrt(3)
+
+    def cell(o):
+        x = g.sub(g.math("FLOORED_MODULO", g.add(u, o * p), p), p / 2)
+        y = g.sub(g.math("FLOORED_MODULO", g.add(s, 40 * q + o * q), q), q / 2)
+        return x, y, g.add(g.mul(x, x), g.mul(y, y))
+    x0, y0, d0 = cell(0.0)
+    x1, y1, d1 = cell(0.5)
+    f = g.math("LESS_THAN", d1, d0)
+    x, y = g.math("ABSOLUTE", g.lerp(x0, x1, f)), g.lerp(y0, y1, f)
+    d = g.max(x, g.add(g.mul(x, 0.5), g.mul(g.math("ABSOLUTE", y), math.sqrt(3) / 2)))
+    e = g.sub(p / 2, d)                                                       # 鱗の縁からの距離 (cm)
+    h = g.mul(g.ramp(e, 0.012, 0.062), g.ramp(y, -p * 0.58, p * 0.58, 0.50, 1.0, False))
+    (bx0, bz0), (bx1, bz1) = BUTT
+    k = (bz1 - bz0) / (bx1 - bx0)
+    butt = g.sub(Z, g.add(bz0 - bx0 * k, g.mul(X, k)))
+    m = g.min(g.sub(1.62, s), g.sub(butt, 0.42))
+    pin = g.math("SQRT", g.add(g.pow(g.add(X, 3.80), 2), g.pow(g.add(Z, 4.12), 2)))
+    m = g.min(m, g.sub(pin, 0.30))
+    m = g.min(m, g.sub(2.75, aa))
+    return h, g.ramp(m, 0.11, 0.15), g.mul(g.ramp(m, 0.0, 0.03), g.inv(g.ramp(m, 0.08, 0.11)))
+
+
+def polymer(name, frame=True, col=((0.019, 0.020, 0.022), (0.030, 0.031, 0.034)), rough=(0.50, 0.62), marks=None, tint=None, hand=None):
+    """ガラス繊維入り樹脂。梨地 + (グリップの六角鱗) + 手擦れの艶 + 隅のほこり"""
+    def build(g):
+        X, Y, Z = xyz_cm(g)
+        n1 = g.noise(g.pos(55), 1.0, 5.0, 0.6)
+        n2 = g.noise(g.pos(2600), 1.0, 2.0, 0.6)
+        v = g.ramp(g.voronoi(g.pos(1700), 1.0), 0.15, 0.75)
+        cav = g.inv(g.ramp(g.ao(0.002, 3), 0.30, 0.85))
+        edge = g.ramp(g.edge(0.0009, 5.0, 3), 0.08, 0.8)
+        base = g.mix(col[0], col[1], n1)
+        ro = g.add(g.lerp(rough[0], rough[1], n1), g.mul(g.sub(n2, 0.5), 0.12))
+        h = g.mul(v, 0.55)
+        if frame:
+            hx, zone, rim = hex_scales(g, X, Y, Z)
+            seam = g.mul(g.inv(g.ramp(g.math("ABSOLUTE", Y), 0.012, 0.024)), g.inv(zone))          # 金型の合わせ目
+            h = g.add(g.mul(h, g.lerp(1.0, 0.45, zone)), g.add(g.mul(g.mul(hx, zone), 9.0), g.mul(seam, 0.9)))
+            h = g.sub(h, g.mul(rim, 6.0))
+            top = g.mul(g.ramp(hx, 0.62, 0.95), zone)
+            palm = g.ramp(g.noise(g.pos(38, (4, 1, 2)), 1.0, 3.0), 0.40, 0.62)
+            base = g.mix(base, (0.046, 0.047, 0.050), g.mul(top, g.lerp(0.35, 0.85, palm)))
+            ro = g.sub(ro, g.mul(g.mul(top, palm), 0.10))
+            groove = g.max(g.mul(g.inv(g.ramp(hx, 0.05, 0.45)), zone), rim)
+            dust = g.mul(groove, g.ramp(g.noise(g.pos(150, (1, 7, 3)), 1.0, 5.0), 0.42, 0.72))
+            base = g.mix(base, (0.012, 0.012, 0.013), g.mul(groove, 0.6))
+            base = g.mix(base, (0.085, 0.076, 0.062), g.mul(dust, 0.40))
+            ro = g.lerp(ro, 0.74, g.mul(groove, 0.6))
+        base = g.mix(base, tuple(c * 2.1 for c in col[1]), g.mul(edge, 0.55))
+        ro = g.sub(ro, g.mul(edge, 0.10))
+        grime = g.mul(cav, g.ramp(g.noise(g.pos(300), 1.0, 5.0), 0.35, 0.70))
+        base = g.mix(base, (0.070, 0.062, 0.050), g.mul(grime, 0.40))
+        ro = g.lerp(ro, 0.78, g.mul(grime, 0.7))
+        s = g.scratches(110, (1, 0, 0), 0.02, 2.0)
+        base = g.mix(base, (0.075, 0.075, 0.078), g.mul(s, 0.30))
+        h = g.sub(h, g.mul(s, 0.5))
+        if marks is not None:
+            st = marks(g)
+            h = g.add(h, g.mul(st, 3.2))                                       # 型彫りの浮き文字
+            base = g.mix(base, (0.050, 0.051, 0.054), g.mul(st, 0.7))
+            ro = g.sub(ro, g.mul(st, 0.06))
+        return dict(base=base, rough=ro, metal=0.0, normal=g.bump(h, 0.00005, 0.9, g.round_edges(0.0004)))
+    return proc_mat("p9_" + name, build)
+
+
+LEFT, RIGHT = ((-1, 0, 0), (0, 0, 1)), ((1, 0, 0), (0, 0, 1))                  # 左面 / 右面に読める向き (右方向, 上方向)
+
+
+def materials():
+    """形状が使う材質の一覧。色は 1 か所にまとめる"""
+    M = {}
+
+    def slide_marks(g):
+        L, R = (0, 1, 0), (0, -1, 0)
+        return sum_max(g, [
+            put_mark(g, (9.45, 1.245, 6.20), *LEFT, 1.02, L),
+            put_text(g, "name", "P9 KESTREL", (6.35, 1.245, 6.42), *LEFT, 0.52, L, pad=0.1),
+            put_text(g, "maker", "HOHENWEHR ARSENAL   CAL. 9x19", (6.35, 1.245, 5.86), *LEFT, 0.26, L, pad=0.1),
+            put_text(g, "cal", "9x19", (8.62, -1.245, 6.42), *RIGHT, 0.46, R, pad=0.1),
+            put_text(g, "ser", SERIAL, (8.62, -1.245, 5.92), *RIGHT, 0.27, R, pad=0.1)])
+
+    def holster(g):                                                           # ホルスター擦れ: 銃口寄りの側面と上の稜線
+        X, Y, Z = xyz_cm(g)
+        return g.max(g.ramp(X, 9.5, 15.2, 0.0, 0.75), g.mul(g.ramp(Z, 7.0, 7.7), 0.45))
+
+    M["nitride"] = metal("nitride", ((0.050, 0.051, 0.055), (0.074, 0.076, 0.081)), (0.36, 0.47), wear=0.40, marks=slide_marks, rub=holster)
+    M["plate"] = metal("plate", ((0.060, 0.061, 0.064), (0.085, 0.086, 0.090)), (0.44, 0.56), wear=0.34, scr=0.25, seed=3.0, marks=lambda g: put_text(
+        g, "serial", SERIAL, (1.58, -1.205, 3.79), *RIGHT, 0.23, (0, -1, 0), pad=0.1))
+    M["black"] = metal("black", ((0.045, 0.045, 0.046), (0.065, 0.065, 0.066)), (0.40, 0.52), wear=0.36, seed=5.0)
+    M["sight"] = metal("sight", ((0.040, 0.040, 0.041), (0.055, 0.055, 0.056)), (0.55, 0.66), wear=0.33, scr=0.2, seed=7.0)
+    M["steel"] = metal("steel", ((0.11, 0.11, 0.112), (0.17, 0.168, 0.165)), (0.30, 0.42), wear=0.42, seed=9.0)
+    M["phos"] = metal("phos", ((0.092, 0.093, 0.095), (0.128, 0.128, 0.128)), (0.56, 0.68), wear=0.40, scr=0.25, grain=0.30, seed=11.0)
+    M["alloy"] = metal("alloy", ((0.055, 0.056, 0.060), (0.078, 0.079, 0.084)), (0.42, 0.52), bare=(0.60, 0.60, 0.61), wear=0.36, scr=0.2, direction=(0, 0, 1), seed=13.0)
+    M["blade"] = metal("blade", ((0.40, 0.395, 0.385), (0.50, 0.49, 0.475)), (0.26, 0.38), bare=(0.60, 0.59, 0.57), wear=0.35, direction=(0, 0, 1), seed=15.0)
+    M["spring"] = metal("spring", ((0.34, 0.335, 0.32), (0.46, 0.45, 0.43)), (0.28, 0.40), bare=(0.6, 0.59, 0.56), seed=17.0)
+
+    def barrel(g):
+        X, Y, Z = xyz_cm(g)
+        n1 = g.noise(g.pos(90), 1.0, 5.0)
+        ln = g.noise(g.pos((4200, 60, 60)), 1.0, 2.0, 0.5)
+        n2 = g.noise(g.pos(1300), 1.0, 2.0)
+        r = g.math("SQRT", g.add(g.pow(Y, 2), g.pow(g.sub(Z, BORE), 2)))
+        s = g.scratches(100, (1, 0, 0), 0.03, 21.0)
+        base = g.mix((0.55, 0.54, 0.52), (0.62, 0.61, 0.59), n1)
+        ro = g.add(g.lerp(0.26, 0.36, n1), g.mul(g.sub(ln, 0.5), 0.16))
+        track = g.mul(g.ramp(Z, 6.95, 7.10), g.ramp(g.noise(g.pos((30, 700, 30)), 1.0, 3.0), 0.45, 0.62))   # スライド内面と擦れる筋
+        base = g.mix(base, (0.44, 0.43, 0.41), g.mul(track, 0.5))
+        ro = g.lerp(ro, 0.20, g.mul(track, 0.6))
+        heat = g.mul(g.ramp(X, 10.0, 15.0), g.ramp(g.noise(g.pos(120, (3, 3, 0)), 1.0, 3.0), 0.3, 0.7))
+        base = g.mix(base, (0.52, 0.45, 0.33), g.mul(heat, 0.28))
+        soot = g.max(g.ramp(X, 15.24, 15.36), g.mul(g.ramp(X, 4.35, 3.95), 0.55))
+        soot = g.max(g.mul(soot, g.ramp(n1, 0.2, 0.6)), g.inv(g.ramp(r, 0.45, 0.53)))
+        cav = g.inv(g.ramp(g.ao(0.0015, 3), 0.3, 0.85))
+        soot = g.max(soot, g.mul(cav, 0.55))
+        base = g.mix(base, (0.075, 0.068, 0.060), g.mul(soot, 0.82))
+        ro = g.lerp(ro, 0.55, g.mul(soot, 0.8))
+        R = (0, -1, 0)
+        st = sum_max(g, [put_text(g, "bcal", "9x19", (5.36, -0.925, 6.42), *RIGHT, 0.34, R, pad=0.1), put_mark(g, (6.35, -0.925, 6.42), *RIGHT, 0.40, R),
+                         put_mark(g, (4.45, 0, 7.655), (0, -1, 0), (1, 0, 0), 0.42, (0, 0, 1)),
+                         put_text(g, "btop", SERIAL, (5.75, 0, 7.655), (1, 0, 0), (0, 1, 0), 0.25, (0, 0, 1), pad=0.1)])
+        base = g.mix(base, (0.16, 0.15, 0.14), g.mul(st, 0.8))
+        h = g.sub(g.add(g.mul(ln, 0.22), g.mul(n2, 0.05)), g.add(g.mul(s, 0.4), g.mul(st, 2.6)))
+        return dict(base=base, rough=ro, metal=1.0, normal=g.bump(h, 0.00005, 0.9, g.round_edges(0.0003)))
+    M["stainless"] = proc_mat("p9_stainless", barrel)
+
+    def frame_marks(g):
+        return sum_max(g, [put_text(g, "fmaker", "HOHENWEHR ARSENAL", (11.75, 1.30, 4.545), *LEFT, 0.22, (0, 1, 0), pad=0.1),
+                           put_text(g, "fmat", "P9-F  >PA6-GF30<", (11.75, -1.30, 4.545), *RIGHT, 0.21, (0, -1, 0), pad=0.1)])
+    M["polymer"] = polymer("polymer", marks=frame_marks)
+
+    def base_marks(g):
+        dn = (-0.047, 0, -1)
+        return sum_max(g, [put_mark(g, (-2.45, 0, -5.30), (0, 1, 0), (1, 0, 0), 0.95, dn),
+                           put_text(g, "mbase", "P9-17", (0.80, 0, -5.40), (0, 1, 0), (1, 0, 0), 0.42, dn, pad=0.1)])
+    M["mbase"] = polymer("mbase", False, marks=base_marks)
+    M["orange"] = polymer("orange", False, col=((0.66, 0.150, 0.016), (0.78, 0.195, 0.026)), rough=(0.40, 0.52))
+
+    def mag_marks(g):
+        ms, sl = [], round_slots()
+        for i in range(3, 17):
+            if i % 4 in (0, 3):
+                sg = 1 if i % 2 == 0 else -1
+                x, _, z = sl[i]
+                ms.append(put_text(g, f"n{i + 1}", str(i + 1), (x + 0.02, sg * 1.03, z), *(LEFT if sg > 0 else RIGHT), 0.30, (0, sg, 0), pad=0.1))
+        z = 2.05
+        ms.append(put_text(g, "mcal", "9x19", (gx(z, MAG_DX) + 0.75, 1.03, z - 0.75), *LEFT, 0.30, (0, 1, 0), pad=0.1))
+        return sum_max(g, ms)
+    M["magsteel"] = metal("magsteel", ((0.052, 0.053, 0.058), (0.078, 0.079, 0.084)), (0.28, 0.40), wear=0.42, scr=0.55, direction=(0, 0, 1), seed=23.0, marks=mag_marks,
+                          mark_col=(0.62, 0.61, 0.57), mark_deep=0.3,
+                          rub=lambda g: g.ramp(g.math("ABSOLUTE", xyz_cm(g)[1]), 0.90, 1.03, 0.0, 0.7))
+
+    def shell(col, lo, hi, tarn, marks=None, soot=None, seed=0.0):
+        def build(g):
+            n1 = g.noise(g.pos(260, (seed, 0, 0)), 1.0, 5.0)
+            n2 = g.noise(g.pos((3600, 200, 200)), 1.0, 2.0)
+            s = g.scratches(260, (1, 0, 0), 0.03, seed)
+            cav = g.inv(g.ramp(g.ao(0.0008, 3), 0.3, 0.9))
+            base = g.mix(tuple(c * 0.90 for c in col), tuple(min(1, c * 1.05) for c in col), n1)
+            base = g.mix(base, tarn, g.mul(g.ramp(g.noise(g.pos(420, (seed + 2, 5, 0)), 1.0, 6.0, 0.65), 0.52, 0.74), 0.35))
+            base = g.mix(base, tuple(c * 0.22 for c in tarn), g.mul(cav, 0.75))
+            ro = g.add(g.lerp(lo, hi, n1), g.mul(g.sub(n2, 0.5), 0.10))
+            ro = g.lerp(ro, 0.60, g.mul(cav, 0.6))
+            h = g.sub(g.mul(n2, 0.06), g.mul(s, 0.35))
+            if soot is not None:
+                X, Y, Z = xyz_cm(g)
+                k = g.mul(soot(g, X, Y, Z), g.ramp(g.noise(g.pos((160, 420, 420)), 1.0, 5.0), 0.25, 0.7))
+                base = g.mix(base, (0.045, 0.036, 0.028), g.mul(k, 0.85))
+                ro = g.lerp(ro, 0.68, k)
+            if marks is not None:
+                st = marks(g)
+                h = g.sub(h, g.mul(st, 2.6))
+                base = g.mix(base, tuple(c * 0.35 for c in tarn), g.mul(st, 0.75))
+            return dict(base=base, rough=ro, metal=1.0, normal=g.bump(h, 0.00005, 0.9, g.round_edges(0.00012)))
+        return build
+    hs = lambda g: g.stamp(head_stamp("p9_head"), (-ROUND_L / 200, 0, 0), (0, -1, 0), (0, 0, 1), (0.00996, 0.00996), (-1, 0, 0))
+    BR, TN = (0.78, 0.57, 0.28), (0.50, 0.31, 0.13)
+    M["brass"] = proc_mat("a9_brass", shell(BR, 0.20, 0.32, TN, hs))
+    M["brass_f"] = proc_mat("a9_brass_f", shell(BR, 0.24, 0.38, TN, hs, lambda g, X, Y, Z: g.max(
+        g.ramp(X, -0.05, 0.42), g.inv(g.ramp(g.math("SQRT", g.add(g.pow(Y, 2), g.pow(Z, 2))), 0.445, 0.462))), 4.0))
+    M["copper"] = proc_mat("a9_copper", shell((0.80, 0.46, 0.31), 0.20, 0.30, (0.45, 0.22, 0.13), seed=8.0))
+    M["primer"] = proc_mat("a9_primer", shell((0.66, 0.63, 0.57), 0.22, 0.32, (0.42, 0.38, 0.30), seed=9.0))
+    for k, c in (("red", (0.52, 0.035, 0.015)), ("lume_a", (1.0, 0.40, 0.04)), ("lume_g", (0.12, 0.95, 0.24))):
+        M[k] = proc_mat("p9_" + k, lambda g, c=c: dict(base=g.mix(c, tuple(v * 0.8 for v in c), g.noise(g.pos(900), 1.0, 3.0)), rough=0.38, metal=0.0))
+    return M
+
+
+# ------------------------------------------------------------------ アトラス
+def triangulate(ob):
+    """ベイクと FBX の三角形割りを一致させる(法線は保つ)"""
+    m = ob.modifiers.new("tri", "TRIANGULATE")
+    m.keep_custom_normals = True
+    m.quad_method = "BEAUTY"
+    return apply_all(ob)
+
+
+def seen_fraction(objs, rays=20):
+    """組み上げた状態で、各面の中心から外へ抜ける光線の割合。内側の面を見分ける"""
+    from mathutils.bvhtree import BVHTree
+    vs, fs = [], []
+    for o in objs:
+        b = len(vs)
+        vs += [v.co.copy() for v in o.data.vertices]
+        fs += [[b + i for i in p.vertices] for p in o.data.polygons]
+    tree = BVHTree.FromPolygons(vs, fs)
+    rng = np.random.default_rng(3)
+    d = rng.normal(size=(rays, 3))
+    d = [Vector(v).normalized() for v in d]
+    out = {}
+    for o in objs:
+        r = np.zeros(len(o.data.polygons))
+        for p in o.data.polygons:
+            c = p.center + p.normal * 2e-5
+            r[p.index] = sum(tree.ray_cast(c, v if v.dot(p.normal) > 0 else -v)[0] is None for v in d) / rays
+        out[o.name] = r
+    return out
+
+
+def atlas(objs, seen, low=0.45, floor=None, margin=0.0022, angle=60.0):
+    """見える面ほど広く取るアトラス。島ごとに面積加重の見え方で縮尺を決める"""
+    for o in objs:
+        me = o.data
+        lay = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+        me.uv_layers.active = lay
+    select_only(objs)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o in objs:
+        me = o.data
+        lay = me.uv_layers.active
+        uv = np.empty(len(me.loops) * 2)
+        lay.uv.foreach_get("vector", uv)
+        uv = uv.reshape(-1, 2)
+        par = list(range(len(me.polygons)))
+
+        def find(i):
+            while par[i] != i:
+                par[i] = par[par[i]]
+                i = par[i]
+            return i
+        edge = {}
+        for p in me.polygons:
+            li = list(p.loop_indices)
+            for a, b in zip(li, li[1:] + li[:1]):
+                ka = (me.loops[a].vertex_index, *np.round(uv[a], 6))
+                kb = (me.loops[b].vertex_index, *np.round(uv[b], 6))
+                k = (ka, kb) if ka < kb else (kb, ka)
+                if k in edge:
+                    par[find(p.index)] = find(edge[k])
+                else:
+                    edge[k] = p.index
+        w, a = {}, {}
+        for p in me.polygons:
+            i = find(p.index)
+            w[i] = w.get(i, 0) + p.area * float(sstep(0.02, 0.22, seen[o.name][p.index]))
+            a[i] = a.get(i, 0) + p.area
+        lo = (floor or {}).get(o.name, low)
+        for p in me.polygons:
+            i = find(p.index)
+            uv[list(p.loop_indices)] *= lo + (1 - lo) * w[i] / max(a[i], 1e-12)
+        lay.uv.foreach_set("vector", uv.ravel())
+    select_only(objs)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return objs
+
+
+def bake_set(objs, tex, size, samples, out_dir, jpg=True):
+    """部品どうしの影が焼き付かないよう離して並べ、焼いてから JPEG 4:4:4 にする"""
+    from PIL import Image
+    for i, o in enumerate(objs):
+        o.location = (0, i * 1.0, 0)
+    bpy.context.view_layer.update()
+    fs = bake_atlas(objs, tex, size, samples, ao_dist=0.012, out_dir=out_dir)
+    for o in objs:
+        o.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    if jpg:
+        for f in fs.values():
+            Image.open(f).convert("RGB").save(f.with_suffix(".jpg"), quality=95, subsampling=0)
+            f.unlink()
+
+
+def dress(objs, tex, slot):
+    """焼いたテクスチャの材質へ差し替える。蓄光点だけは MI_Lume を残し、頂点カラーに発光色を持たせる"""
+    lume = None
+    for o in objs:
+        me = o.data
+        names = [m.name if m else "" for m in me.materials]
+        glow = {p.index: names[p.material_index] for p in me.polygons if "lume" in names[p.material_index]}
+        use_baked([o], tex, slot)
+        if glow:
+            if lume is None:
+                lume = tex_mat("MI_Lume", tex, vcol=False, emit=2.5)
+            assign(o, lume, list(glow))
+            lay = me.color_attributes.new("Col", "BYTE_COLOR", "POINT")
+            for d in lay.data:
+                d.color = (1, 1, 1, 1)
+            for f, nm in glow.items():
+                c = (1.0, 0.40, 0.04, 1) if nm.endswith("_a") else (0.12, 0.95, 0.24, 1)
+                for v in me.polygons[f].vertices:
+                    lay.data[v].color = c
+            me.color_attributes.active_color = lay
+
+
+# ------------------------------------------------------------------ 部品表・可動・JSON
+#  名前: (親, 原点 cm, 種類, Blender 空間の軸, 最大, 補足)
+PARTS = {
+    "Frame": (None, (0, 0, 0), None, None, 0, {}),
+    "Slide": (None, (0, 0, BORE), "translate", (-1, 0, 0), TRAVEL, {"lock": LOCK}),
+    "Barrel": (None, BARREL_PIVOT, "rotate", (0, -1, 0), 2.2, {"driver": "Slide", "driver_range": [0.3, 0.9], "recoil": 0.3}),
+    "RecoilRod": (None, (6.46, 0, ROD_Z), None, None, 0, {}),
+    "Trigger": (None, (TRIG[0], 0, TRIG[1]), "rotate", (0, 1, 0), 18.0, {"break_at": 0.72}),
+    "TriggerBlade": ("Trigger", (5.42, 0, 4.24), "rotate", (0, 1, 0), 6.0, {"driver": "Trigger", "driver_range": [0.0, 0.25]}),
+    "SlideStop": (None, (TRIG[0], 0, TRIG[1]), "rotate", (0, 1, 0), 9.0, {}),
+    "MagRelease": (None, (MAGREL[0], 0, MAGREL[1]), "translate", (0, -1, 0), 0.15, {}),
+    "Takedown": (None, (TDOWN[0], 0, TDOWN[1]), "rotate", (0, -1, 0), 88.0, {}),
+}
+FOLLOW_O = (gx(5.2, MAG_DX), 0.0, 5.2)
+
+
+def follower_offsets():
+    """残弾数ごとの送り板の下がり量 (cm, 弾倉の軸に沿う)。山と一番下の実包が触れる位置を解く"""
+    top = [(-0.60, 5.05), (-0.42, 5.10), (-0.10, 5.52), (0.20, 5.60), (0.44, 5.42)]
+    ys = np.linspace(-0.6, 0.44, 105)
+    zs = np.interp(ys, [p[0] for p in top], [p[1] for p in top])
+    out = [0.0]
+    for _, y, z in round_slots():
+        k = np.abs(ys - y) < 0.49
+        lo = z - np.sqrt(0.49 ** 2 - (ys[k] - y) ** 2)
+        out.append(round(max(out[-1], float(np.max(zs[k] - lo))) / LEAN[2], 3))
+    return out
+
+
+def ue_dir(v):
+    v = Vector(v).normalized()
+    return [round(v.x, 5) + 0.0, round(-v.y, 5) + 0.0, round(v.z, 5) + 0.0]
+
+
+def ue_axis(kind, v):
+    v = Vector(v).normalized()
+    q = (v.x, -v.y, v.z) if kind == "translate" else (-v.x, v.y, -v.z)
+    return [round(c, 5) + 0.0 for c in q]
+
+
+def cm(p, base=(0, 0, 0)):
+    return [c + 0.0 for c in ue_loc([(a - b) * 0.01 for a, b in zip(p, base)])]
+
+
+def weapon_json():
+    parts = []
+    for k, (par, o, kind, ax, mx, ex) in PARTS.items():
+        base = PARTS[par][1] if par else (0, 0, 0)
+        mo = {"type": kind, "axis": ue_axis(kind, ax), "min": 0, "max": mx, **ex} if kind else None
+        parts.append({"name": k, "mesh": f"SM_P9_{k}", "parent": par, "attach": cm(o, base), "motion": mo})
+    lean = (LEAN[0], 0, LEAN[2])
+    off = follower_offsets()
+    down = tuple(-c for c in lean)
+    return {
+        "id": "P9", "display_ja": "P9 ケストレル", "display_en": "P9 KESTREL", "action": "striker", "caliber": "9x19", "parts": parts,
+        "points": {
+            "muzzle": cm((MUZZLE, 0, BORE)), "muzzle_dir": [1.0, 0.0, 0.0], "eject": cm((5.35, -1.15, 6.75)), "eject_dir": ue_dir((-0.18, -0.80, 0.57)),
+            "sight_rear": cm((-2.44, 0, SIGHT_Z)), "sight_front": cm((13.92, 0, SIGHT_Z)), "support": cm((3.4, 0, -0.4)),
+            "rack": cm((-1.0, 0, 6.4)), "magwell": cm((gx(-4.8, MAG_DX), 0, -4.8)), "magwell_dir": ue_dir(lean),
+            "chamber": cm((BFACE + ROUND_L / 2, 0, BORE)), "trigger": cm((5.6, 0, 3.6)), "grip": [0.0, 0.0, 0.0], "rail": cm((11.6, 0, 3.7))},
+        "mag": {"mesh": "SM_P9_Mag", "capacity": 17, "seat": cm(MAG_O), "rounds": [cm(p, MAG_O) for p in round_slots()], "round_mesh": "SM_Round_9mm",
+                "follower": {"mesh": "SM_P9_Follower", "attach": cm(FOLLOW_O, MAG_O), "axis": ue_axis("translate", down), "min": 0, "max": off[-1], "offset_by_count": off},
+                "top": cm((gx(5.5, MAG_DX), 0, 5.5), MAG_O), "bottom": cm((gx(-5.2, 0.1), 0, -5.2), MAG_O), "travel_in": 10.5},
+        "round": {"mesh": "SM_Round_9mm", "case_mesh": "SM_Case_9mm"},
+        "materials": {"MI_P9": "T_P9", "MI_P9Mag": "T_P9Mag", "MI_Ammo9": "T_Ammo9", "MI_Lume": "T_P9_BC の色 = 頂点カラー Col.rgb を発光色に使う"},
+    }
+
+
+def grid_pts(ps, base):
+    return [tuple((a - b) * 0.01 for a, b in zip(p, base)) for p in ps]
+
+
+def hulls(name):
+    """手に取る・床に落ちる物だけに簡単な衝突形状を付ける"""
+    o = PARTS[name][1] if name in PARTS else MAG_O if name == "Mag" else (0, 0, 0)
+    pair = lambda x0, x1, y, z0, z1: [(x, s * y, z) for x in (x0, x1) for s in (1, -1) for z in (z0, z1)]
+    if name == "Frame":
+        g = [(gx(z, e), s * 1.4, z) for z in (-4.8, 3.6) for e in (-2.5, 2.5) for s in (1, -1)]
+        return [ucx_hull("a", grid_pts(g, o)), ucx_hull("b", grid_pts(pair(3.0, 9.2, 0.7, 1.55, 4.7), o), 1), ucx_hull("c", grid_pts(pair(-3.7, 14.1, 1.25, 3.5, 4.7), o), 2)]
+    if name == "Slide":
+        return [ucx_hull("a", grid_pts(pair(SL_X0, SL_X1, 1.28, SL_Z0, SL_Z1), o))]
+    if name == "Mag":
+        return [ucx_hull("a", grid_pts([(gx(z, MAG_DX) + e, s * 1.03, z) for z in (-4.9, 5.6) for e in (-1.8, 1.8) for s in (1, -1)], o)),
+                ucx_hull("b", grid_pts([(gx(z, 0) + e, s * 1.45, z) for z in (-5.4, -4.85) for e in (-2.6, 2.6) for s in (1, -1)], o), 1)]
+    if name in ("Round", "Case"):
+        x1 = 0.95 if name == "Round" else 0.43
+        return [ucx_hull("a", grid_pts([(x, *p) for x in (-ROUND_L / 2, x1) for p in circle(0.49, 8)], o))]
+    return []
+
+
+def export_all(sets):
+    """原点をピボットへ移し、FBX と JSON を書く"""
+    rep = []
+    for o in [q for s in sets.values() for q in s]:
+        k = o.name
+        p = PARTS[k][1] if k in PARTS else {"Mag": MAG_O, "Follower": FOLLOW_O}.get(k, (0, 0, 0))
+        set_pivot(o, [c * 0.01 for c in p])
+        n = {"Round": "SM_Round_9mm", "Case": "SM_Case_9mm"}.get(k, f"SM_P9_{k}")
+        col = hulls(k)
+        i = export_fbx(o, n, collisions=col)
+        for c in col:
+            bpy.data.objects.remove(c)
+        chk = [r for r in reimport_check(n) if not r["name"].startswith("UCX")][0]
+        rep.append(f"{n:20s} tris {i['tris']:5d} nonmanifold/degenerate {check_solid(o)} size {i['size_cm']} reimport {[round(v * 100, 2) for v in chk['size_m']]} slots {chk['slots']}")
+    write_json("weapons/P9.json", weapon_json())
+    print("\n".join(rep), flush=True)
+
+
+def from_json(pose=None, rounds=17, chamber=True):
+    """JSON だけを頼りに組み立てる(= エンジン側と同じ手順)。pose={部品名: 0..1}。返り値は表示物の一覧"""
+    J = json.loads((DATA / "weapons" / "P9.json").read_text(encoding="utf-8"))
+    pose = pose or {}
+    bl = lambda p: Vector((p[0], -p[1], p[2])) * 0.01
+    W, out = {}, []
+
+    def show(src, m, nm):
+        o = bpy.data.objects.new("view_" + nm, bpy.data.objects[src].data)
+        link(o).matrix_world = m
+        out.append(o)
+    for p in J["parts"]:
+        m = Matrix.Translation(bl(p["attach"]))
+        mo = p["motion"]
+        if mo and p["name"] in pose:
+            v = pose[p["name"]] * mo["max"]
+            a = mo["axis"]
+            if mo["type"] == "translate":
+                m = Matrix.Translation(bl(a) * v) @ m
+            else:
+                m = Matrix.Translation(Vector((-mo.get("recoil", 0) * 0.01 * pose[p["name"]], 0, 0))) @ m @ Matrix.Rotation(math.radians(v), 4, Vector((-a[0], a[1], -a[2])))
+        W[p["name"]] = m = (W[p["parent"]] if p["parent"] else Matrix.Identity(4)) @ m
+        show(p["name"], m, p["name"])
+    g = J["mag"]
+    if rounds is not None:
+        d = Matrix.Translation(-bl(J["points"]["magwell_dir"]) * pose.get("MagOut", 0.0)) @ Matrix.Translation(bl(g["seat"]))
+        show("Mag", d, "Mag")
+        f = g["follower"]
+        show("Follower", d @ Matrix.Translation(bl(f["attach"]) + bl(f["axis"]) * f["offset_by_count"][rounds]), "Follower")
+        for i, r in enumerate(g["rounds"][:rounds]):
+            show("Round", d @ Matrix.Translation(bl(r)), f"R{i}")
+    if chamber:
+        show("Round", Matrix.Translation(bl(J["points"]["chamber"])), "Rc")
+    bpy.context.view_layer.update()
+    return out
+
+
+def shoot(objs, name, views=(), close=None, res=(900, 560), samples=24, only=None):
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            o.hide_render = o not in objs
+    r = studio(only or objs, name, views, res=res, samples=samples, close=close, lens=70)
+    return r
+
+
+def clear_views():
+    for o in [o for o in bpy.data.objects if o.name.startswith("view_")]:
+        bpy.data.objects.remove(o)
+
+
+def sheets(which="ABCD", samples=24):
+    """確認シート。すべて焼き上がりの材質 + JSON から組んだ姿勢で撮る"""
+    c = lambda *p: tuple(v * 0.01 for v in p)
+    out = []
+    if "A" in which:
+        g = from_json(rounds=17)
+        r = shoot(g, "A", ("side", "side2", "hero", "hero2"), samples=samples)
+        out.append(contact(r, "sheet_A_overall.png"))
+        clear_views()
+    if "B" in which:
+        g = from_json(rounds=17)
+        r = shoot(g, "B", (), {"grip": (c(-1.2, -1.2, -1.2), (-0.5, -1, 0.15), 0.42), "port": (c(5.4, -1.0, 6.3), (0.35, -1, 0.55), 0.34),
+                               "marks": (c(6.2, 1.2, 5.9), (0.1, 1, 0.12), 0.52), "sights": (c(-1.6, 0, 7.4), (-1, -0.35, 0.40), 0.27),
+                               "trig": (c(5.4, 0, 3.4), (0.55, 1, 0.12), 0.38), "muz": (c(14.2, 0, 5.8), (1, -0.55, 0.12), 0.30)}, samples=samples)
+        out.append(contact(r, "sheet_B_close.png"))
+        clear_views()
+    if "C" in which:
+        g = from_json({"Slide": 1.0, "Barrel": 1.0, "Trigger": 1.0, "TriggerBlade": 1.0, "MagRelease": 1.0, "Takedown": 1.0, "MagOut": 5.0}, rounds=16, chamber=False)
+        r = shoot(g, "C1", ("side", "side2"), samples=samples)
+        clear_views()
+        g = from_json({"Slide": LOCK / TRAVEL, "Barrel": 1.0, "SlideStop": 1.0}, rounds=0, chamber=False)
+        r += shoot(g, "C2", ("hero2",), {"open": (c(3.6, -0.6, 6.6), (0.10, -0.75, 1), 0.36)}, samples=samples)
+        out.append(contact(r, "sheet_C_poses.png"))
+        clear_views()
+    if "D" in which:
+        g = from_json(rounds=17, chamber=False)
+        m = [o for o in g if any(o.name.startswith(f"view_{k}") for k in ("Mag.", "Follower", "R")) or o.name == "view_Mag"]
+        m = [o for o in m if not o.name.startswith("view_Recoil") and not o.name.startswith("view_MagRel")]
+        r = shoot(m, "D1", ("hero", "hero3"), {"lips": (c(1.9, 0, 5.2), (0.6, -0.8, 0.8), 0.40)}, samples=samples)
+        clear_views()
+        rd, cs = (bpy.data.objects.new("view_" + k, bpy.data.objects[k].data) for k in ("Round", "Case"))
+        for o, p, a in ((rd, (0, 0, 0), 20), (cs, (-0.004, 0.016, 0), -150)):
+            link(o).matrix_world = Matrix.Translation(p) @ Matrix.Rotation(math.radians(a), 4, "Z")
+        bpy.context.view_layer.update()
+        r += shoot([rd, cs], "D2", (), {"ammo": (c(-0.1, 0.7, 0), (-0.55, -1, 0.55), 0.92)}, samples=samples)
+        out.append(contact(r, "sheet_D_mag_ammo.png"))
+        clear_views()
+    return out
+
+
+# ------------------------------------------------------------------ 本体
+def build_all():
+    M = materials()
+    t, b = build_trigger(M)
+    body = [build_frame(M), build_slide(M), build_barrel(M), build_rod(M), t, b, build_slidestop(M), build_magrel(M), build_takedown(M)]
+    mag = [build_mag(M), build_follower(M)]
+    ammo = [build_round(M), build_round({**M, "brass": M["brass_f"]}, True)]
+    sets = {"body": body, "mag": mag, "ammo": ammo}
+    for o in body + mag + ammo:
+        triangulate(to_m(o))
+    n = {k: sum(tris(o) for o in v) for k, v in sets.items()}
+    print("三角形:", n, {o.name: tris(o) for v in sets.values() for o in v}, "非多様体/縮退:", {o.name: check_solid(o) for v in sets.values() for o in v}, flush=True)
+    return sets
+
+
+CFG = {"body": ("P9", "MI_P9", 4096), "mag": ("P9Mag", "MI_P9Mag", 2048), "ammo": ("Ammo9", "MI_Ammo9", 1024)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--only", choices=list(CFG))
+    ap.add_argument("--no-bake", action="store_true")
+    ap.add_argument("--no-shots", action="store_true")
+    ap.add_argument("--sheets", default="ABCD")
+    ap.add_argument("--samples", type=int, default=8)
+    a = ap.parse_args()
+    t0 = time.time()
+    log = lambda s: print(f"[{time.time() - t0:6.1f}s] {s}", flush=True)
+    reset(1)
+    sets = build_all()
+    log("形状")
+    out = TEX
+    if a.preview:
+        import twlib.mats as tm
+        out = tm.TEX = PREVIEW / "tex"
+        out.mkdir(parents=True, exist_ok=True)
+    whole = seen_fraction(sets["body"] + [sets["mag"][0]])
+    solo = seen_fraction(sets["mag"])
+    for k, objs in sets.items():
+        tex, slot, size = CFG[k]
+        size = size // 2 if a.preview else size
+        seen = whole if k == "body" else solo if k == "mag" else {o.name: np.ones(len(o.data.polygons)) for o in objs}
+        atlas(objs, seen, floor={"Barrel": 0.80, "RecoilRod": 0.55, "Follower": 0.55})
+        log(f"{tex}: {texel_density(objs, size):.1f} px/cm (平均)")
+        if not a.no_bake and a.only in (None, k):
+            bake_set(objs, tex, size, 3 if a.preview else a.samples, out)
+            log(f"{tex}: ベイク完了 {size}")
+        dress(objs, tex, slot)
+    if a.preview:
+        for s in sets.values():
+            for o in s:
+                p = PARTS[o.name][1] if o.name in PARTS else {"Mag": MAG_O, "Follower": FOLLOW_O}.get(o.name, (0, 0, 0))
+                set_pivot(o, [c * 0.01 for c in p])
+        write_json("weapons/P9.json", weapon_json())
+    else:
+        export_all(sets)
+        log("FBX / JSON")
+    if not a.no_shots:
+        for p in sheets(a.sheets, 14 if a.preview else 32):
+            log(str(p))
+
+
+if __name__ == "__main__":
+    main()

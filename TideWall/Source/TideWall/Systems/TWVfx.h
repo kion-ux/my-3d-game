@@ -1,0 +1,89 @@
+// 火花・煙・水しぶき・弾痕・薬莢。Quest で軽く保つため、粒子は種類ごとに 1 つのインスタンスメッシュへまとめる
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "Core/TWCoreTypes.h"
+#include "TWVfx.generated.h"
+
+class UInstancedStaticMeshComponent;
+
+UENUM()
+enum class ETWFx : uint8 { Spark, Smoke, Dust, Muzzle, Glow, Ring, Splash, Tracer, Debris, Count };
+
+UCLASS()
+class TIDEWALL_API ATWVfx : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ATWVfx();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	void Impact(ETWSurface Surface, const FVector& At, const FVector& Normal, const FVector& Dir, UPrimitiveComponent* On);
+	void MuzzleFlash(const FTransform& Muzzle, float Scale);
+	void Tracer(const FVector& From, const FVector& To, const FLinearColor& Color, float Width = 1.2f);
+	void Sparks(const FVector& At, const FVector& Dir, int32 Count, float Speed, const FLinearColor& Color);
+	void Smoke(const FVector& At, const FVector& Velocity, float Size, float Life, float Opacity, const FLinearColor& Color);
+	void Glow(const FVector& At, float Size, float Life, const FLinearColor& Color);
+	void Ring(const FVector& At, const FVector& Normal, float Radius, float Life, const FLinearColor& Color);
+	void Splash(const FVector& At, float Size);
+	void Debris(const FVector& At, const FVector& Normal, int32 Count, const FLinearColor& Color);
+	void Explosion(const FVector& At, float Radius);
+	/** 薬莢を飛ばす。Mesh は SM_Case_9mm など */
+	void Casing(const TCHAR* Mesh, const FTransform& From, const FVector& Velocity);
+	void Decal(const TCHAR* Material, const FVector& At, const FVector& Normal, float Size, UPrimitiveComponent* On);
+
+private:
+	struct FParticle
+	{
+		FVector P = FVector::ZeroVector;
+		FVector V = FVector::ZeroVector;
+		FVector Axis = FVector::ZeroVector;     // 帯状のもの(火花・曳光)の向き。零なら視線を向く
+		FLinearColor Color = FLinearColor::White;
+		float Age = 0.0f;
+		float Life = 1.0f;
+		float Size = 1.0f;
+		float Grow = 0.0f;
+		float Stretch = 0.0f;
+		float Spin = 0.0f;
+		float Gravity = 0.0f;
+		float Drag = 0.0f;
+		float Seed = 0.0f;
+	};
+	struct FPool
+	{
+		TArray<FParticle> Items;
+		int32 Capacity = 0;
+		int32 Shown = 0;
+	};
+	struct FCase
+	{
+		FVector P = FVector::ZeroVector;
+		FVector V = FVector::ZeroVector;
+		FQuat Q = FQuat::Identity;
+		FVector W = FVector::ZeroVector;
+		float Age = 0.0f;
+		int32 Mesh = 0;
+		int32 Bounces = 0;
+		bool bRest = false;
+	};
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Layers;   // ETWFx の順
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> CaseLayers;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> DecalLayers;
+
+	TArray<FPool> Pools;
+	TArray<FCase> Cases;
+	TArray<FName> CaseNames;
+	TArray<FName> DecalNames;
+	TArray<int32> DecalNext;
+	FTWRandom Rng;
+
+	FParticle* Emit(ETWFx Kind);
+	void DrawPool(int32 Kind, const FVector& Eye);
+	void TickCases(float Dt);
+};

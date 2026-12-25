@@ -635,7 +635,7 @@ def rope(c, r='shu', pitch=1.0, tone=.5, seed=0, along='y'):
     """撚り縄。斜めの山を描く。along は縄の伸びる向き（画像の y か x）。"""
     c.base(r, tone)
     a, b = (c.Y, c.X) if along == 'y' else (c.X, c.Y)
-    f = ((a + b * .8) / pitch) % 1
+    f = ((a + b * .8) / max(pitch, getattr(c, 'min_pitch', 0))) % 1
     c.tone += np.interp(f, [0, .15, .45, .8, 1], [-.26, .02, .20, -.02, -.26])
     c.edge = .2
 

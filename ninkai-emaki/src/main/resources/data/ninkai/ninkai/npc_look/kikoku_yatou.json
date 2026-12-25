@@ -1,0 +1,15 @@
+{
+  "name": "鬼哭党 野盗",
+  "include": ["_man", "_kikoku"],
+  "parts": [
+    ["top/sleeveless*2", "under/sarashi", "top/hadanugi", "top/noragi"],
+    ["bottom/kukuri*2", "bottom/half", "bottom/momohiki"],
+    ["obi/rope*2", "obi/leather"],
+    ["neck/fur*2", "none", "armor/plate_half*1.2", "armor/sode*.6"],
+    ["none*2", "head/hachimaki*1.5", "head/hokkamuri*.7", "mask/eyepatch", "mask/oni*.8"],
+    ["arm/fur*1.5", "arm/wrap", "arm/tekkou*.6"],
+    ["leg/fur*1.5", "leg/bandage"],
+    ["feet/waraji", "feet/kegutsu*1.5"],
+    ["gear/kodachi_back*1.5", "gear/sword_waist", "gear/gourd", "gear/chain*.6", "none"]
+  ]
+}

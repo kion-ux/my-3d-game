@@ -1,0 +1,35 @@
+{
+  "name": "黒縄衆 剛力",
+  "include": ["_man"],
+  "build": ["burly*3", "giant"],
+  "height": [1.08, 1.16],
+  "colors": {
+    "cloth": ["2A262E*3", "33302F*2", "3A2E32", "2E3238"],
+    "cloth2": ["201E26*2", "2A2624"],
+    "trim": ["6A5A4A", "4A4048", "8A2A24"],
+    "obi": ["201E26", "3A2A26"],
+    "inner": ["8E8474", "6A6058"],
+    "cord": ["C23A2C*3", "B83226"],
+    "accent": ["5A2420*2", "3E3440", "5E5646"],
+    "haori": ["1E1C24", "2E2A2C"],
+    "plate": ["4A4A52", "5A5450"],
+    "lacquer": ["201C24"],
+    "fitting": ["7A6238", "5A5654"]
+  },
+  "face": {
+    "eye": ["stern", "sanpaku", "bean", "narrow", "fierce"],
+    "brow": ["thick*2", "angry", "wild"],
+    "mouth": ["grit", "firm", "frown"]
+  },
+  "parts": [
+    ["under/sarashi*1.5", "top/hadanugi+under/sarashi", "under/mesh+top/sleeveless"],
+    ["bottom/hakama", "bottom/kukuri*2"],
+    ["obi/cloth", "obi/leather"],
+    ["gear/kurowana"],
+    ["armor/plate_half", "none", "armor/sode"],
+    ["mask/half", "none*1.5", "mask/bandage", "mask/oni*.6"],
+    ["arm/wrap+arm/ring", "arm/kote*1.5"],
+    ["leg/bandage", "leg/suneate*1.5"],
+    ["feet/waraji", "feet/tabi"]
+  ]
+}

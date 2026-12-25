@@ -1,0 +1,16 @@
+{
+  "patterns": {
+    "cloth": ["$pat_soft"],
+    "accent": ["mameshibori:@inner", "none"]
+  },
+  "parts": [
+    ["top/noragi*2", "top/kosode", "top/jinbei"],
+    ["bottom/momohiki*2", "bottom/kukuri"],
+    ["obi/cloth", "obi/front", "obi/rope*.7"],
+    ["none", "head/hokkamuri*1.3", "head/kasa", "head/nejiri*.7", "neck/tenugui"],
+    ["leg/kyahan*2", "none", "leg/bandage*.6"],
+    ["feet/waraji"],
+    ["none*3", "gear/basket", "gear/firewood*.7", "outer/mino*.5", "gear/tools*.6"],
+    ["none*3", "arm/tekkou*.8", "outer/tasuki*.4"]
+  ]
+}

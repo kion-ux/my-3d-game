@@ -1,0 +1,43 @@
+{
+  "name": "里長",
+  "include": ["_woman"],
+  "replace": true,
+  "colors": {
+    "skin": ["B97C52"],
+    "hair": ["D8C49A"],
+    "eye": ["3E8A80"],
+    "cloth": ["D8CCB0"],
+    "cloth2": ["2F5A58"],
+    "trim": ["2F6A66"],
+    "obi": ["C9803A"],
+    "inner": ["EDE2C8"],
+    "haori": ["2F6A66"],
+    "accent": ["2F8A80"],
+    "cord": ["C9803A"]
+  },
+  "face": {
+    "eye": ["keen"],
+    "brow": ["brave"],
+    "mouth": ["smile"],
+    "marks": [["paint_tear"], ["none"]]
+  },
+  "parts": [
+    ["hair/tied_long"],
+    ["under/cloth"],
+    ["top/sleeveless"],
+    ["bottom/kukuri"],
+    ["obi/sash"],
+    ["outer/cape_ragged"],
+    ["neck/scarf"],
+    ["gear/umbrella"],
+    ["arm/ring"],
+    ["leg/bandage"],
+    ["feet/waraji"],
+    ["gear/scroll_belt"]
+  ],
+  "patterns": {
+    "accent": ["nawame:D8CCB0"]
+  },
+  "build": ["slim"],
+  "height": [1.0, 1.0]
+}

@@ -95,6 +95,8 @@ final class Ohnami {
             o.y += u < TOP ? 0.035F : 0;
             float away = CoreCurve.smooth(Math.abs(u - TOP - 0.06F) / 0.26F), back = u < TOP ? CoreCurve.smooth((TOP - u) / (0.75F * TOP)) : 0;
             float near = Mth.lerp(away, 0.32F, 0.70F) + 0.24F * back + (0.16F + 0.14F * back) * Mth.sin(u * (25 + 14 * back) + v * cols * 0.9F - a * 0.12F) * Mth.sin(v * cols * 1.7F + 1.3F + u * 6);
+            // 輪の波は四方を囲むので、縦の筋が揃うと編み籠に見える。前の面の筋も千切る
+            if (closed && u >= TOP) near += 0.16F + 0.20F * Mth.sin(u * 31 + v * cols * 0.45F + a * 0.10F) * Mth.sin(v * cols * 0.8F + u * 9);
             o.erode = Mth.lerp(er, Mth.clamp(near, 0, 1), 1);
         });
         // 垂れて掴みかかる大きな爪、その内に細かい爪、波頭の上に跳ねる爪

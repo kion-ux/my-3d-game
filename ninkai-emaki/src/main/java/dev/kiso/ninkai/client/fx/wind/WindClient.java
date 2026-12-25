@@ -30,12 +30,13 @@ public final class WindClient {
             quiet = 100;
             return;
         }
-        if (!mc.isPaused() && ++quiet > 3) {
+        if (!mc.isPaused() && mc.level.tickRateManager().runsNormally() && ++quiet > 3) {
             quiet = 0;
             FxEngine.add(new WireFx());
         }
         WindLines.tick();
         WindSound.tick(mc);
+        WindStreaks.tick(mc);
         WireMark.tick(mc);
     }
 

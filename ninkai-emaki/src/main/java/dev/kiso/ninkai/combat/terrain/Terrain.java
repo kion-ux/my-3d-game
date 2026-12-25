@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.terrain;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.Ninkai;
 import dev.kiso.ninkai.combat.CombatConfig;
 import dev.kiso.ninkai.combat.Later;
@@ -88,7 +89,7 @@ public final class Terrain {
     /** 赤熱した跡 */
     public static final Palette MOLTEN = (s, r) -> r.nextInt(3) == 0 ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.MAGMA_BLOCK.defaultBlockState();
 
-    private static final Map<ServerLevel, Deque<Job>> JOBS = new WeakHashMap<>();
+    private static final Map<ServerLevel, Deque<Job>> JOBS = WorldLeftovers.track(new WeakHashMap<>());
 
     private record Op(BlockPos pos, @Nullable BlockState state, double order, boolean raised) {}
 

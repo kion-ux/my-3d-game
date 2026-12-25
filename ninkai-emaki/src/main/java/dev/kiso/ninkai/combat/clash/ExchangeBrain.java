@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.clash;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatConfig;
@@ -83,7 +84,7 @@ public final class ExchangeBrain {
 
     public enum Answer { NONE, BLOCK, DEFLECT, STRONG }
 
-    private static final Map<LivingEntity, ExchangeBrain> ALL = new WeakHashMap<>();
+    private static final Map<LivingEntity, ExchangeBrain> ALL = WorldLeftovers.track(new WeakHashMap<>());
 
     private final LivingEntity self;
     private Rank rank;
@@ -98,6 +99,8 @@ public final class ExchangeBrain {
     private int deflects, strongAt;
     /** 続けて打たれるほど、次は弾こうとする */
     private int pressure;
+    /** 立て直せずに続けて食らった数 */
+    private int taken;
     private long tickAt = -100;
     @Nullable private LivingEntity target;
     @Nullable private Pattern previous;
@@ -117,6 +120,10 @@ public final class ExchangeBrain {
     @Nullable
     public static ExchangeBrain get(LivingEntity e) {
         return ALL.get(e);
+    }
+
+    static void forget(LivingEntity e) {
+        ALL.remove(e);
     }
 
     public Phase phase() {
@@ -243,7 +250,7 @@ public final class ExchangeBrain {
         if (!(self instanceof Body body && body.swing(b, untilHit))) NkAnim.play(self, b.anim(), Mth.clamp(natural / untilHit, 0.45F, 2.2F));
         boolean heavy = b.power() >= 0.75F;
         Vec3 dir = Vec3Util.flat(foe.position().subtract(self.position()), self.getLookAngle());
-        Fx.on(self, "clash/swing").dir(dir).params(untilHit, b.at().ordinal(), b.kind().ordinal(), heavy ? 1 : 0, Clash.matter(self).ordinal()).range(56).send();
+        Fx.on(self, "clash/swing").dir(dir).params(untilHit, b.at().ordinal(), b.kind().ordinal(), heavy ? 1 : 0, Clash.matter(self).ordinal()).target(foe).range(56).send();
         if (!b.kind().blockable()) {
             Midare.warn(self, b.kind(), untilHit);
             Fx.on(self, "clash/warn").dir(dir).params(untilHit, b.kind().ordinal()).range(48).send();
@@ -308,6 +315,15 @@ public final class ExchangeBrain {
 
     /** 攻めにどう応えるか。{@link Guard} が当たる直前に尋ねる */
     public Answer answer(DamageSource source, @Nullable LivingEntity foe, boolean projectile) {
+        if (awake() && taken >= rank.endure() && CombatConfig.foesDeflect() && !projectile && !Midare.broken(self) && !CombatState.disabled(self)) {
+            // 打たれっぱなしにはならない: のけぞりから立て直して割り込む
+            taken = 0;
+            CombatState.recover(self);
+            reset(rank.restMin() / 2);
+            pressure = 3;
+            deflects++;
+            return Answer.DEFLECT;
+        }
         if (!awake() || phase == Phase.OPEN || !CombatConfig.foesDeflect() || Midare.broken(self) || CombatState.incapacitated(self)) return Answer.NONE;
         // 自分が打っている最中は、相打ちになる（溜めの間だけは弾ける）
         if (phase == Phase.ATTACK && (swinging && untilHit < 5 || beat > 0)) return Answer.NONE;
@@ -315,6 +331,7 @@ public final class ExchangeBrain {
         float chance = Math.min(0.97F, rank.deflect() + pressure * 0.16F);
         if (random().nextFloat() < chance) {
             pressure = Math.max(0, pressure - 1);
+            taken = 0;
             if (projectile) return Answer.DEFLECT;
             if (++deflects < strongAt) return Answer.DEFLECT;
             deflects = 0;
@@ -349,11 +366,12 @@ public final class ExchangeBrain {
     /** まともに食らった */
     void struck() {
         pressure = Math.min(5, pressure + 1);
+        taken++;
         if (phase == Phase.WATCH) wait = Math.max(4, wait - 3);
     }
 
     void broken() {
         reset(20);
-        deflects = pressure = 0;
+        deflects = pressure = taken = 0;
     }
 }

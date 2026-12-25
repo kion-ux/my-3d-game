@@ -2,7 +2,9 @@ package dev.kiso.ninkai.client.combat.clash;
 
 import dev.kiso.ninkai.client.camera.CameraKick;
 import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxPose;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
@@ -17,12 +19,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** 弾き合いの見た目。火花・一筋の光・薄煙・白い三日月・迫る輪・決め手の墨 */
@@ -33,6 +32,8 @@ final class ClashFx {
     private static final FxRamp CHI = FxRamp.stops(0F, 0x1E3A5C, 0.3F, 0x5E9AD0, 0.6F, 0xB4DCF8, 0.85F, 0xEEFAFF, 1F, 0xFFFFFF);
     /** 樫の芯が擦れる火花 */
     private static final FxRamp WOOD = FxRamp.stops(0F, 0x4A2508, 0.3F, 0xB5701E, 0.6F, 0xF2B45A, 0.85F, 0xFFEBC0, 1F, 0xFFFFFF);
+    private static final FxRamp CHIP = FxRamp.stops(0F, 0x2E1B0C, 0.5F, 0x8A5A2C, 1F, 0xD9AE72);
+    private static final FxRamp WARA = FxRamp.stops(0F, 0x5A4420, 0.5F, 0xB8965A, 1F, 0xE8D29A);
     /** 三日月: 縁に墨の薄い影を残した白 */
     private static final FxRamp CRESCENT = FxRamp.stops(0F, 0x8FA0B4, 0.25F, 0xC9D5E2, 0.5F, 0xF4F8FC, 1F, 0xFFFFFF);
     private static final FxRamp SHU = FxRamp.stops(0F, 0x4A0A06, 0.35F, 0xA81C10, 0.7F, 0xE2401F, 1F, 0xFF7A4A);
@@ -109,18 +110,20 @@ final class ClashFx {
             pos = pos.lerp(want, 0.8);
         }
         final Vec3 at = pos;
-        final float s = c.scale * (0.86F + 0.07F * tier) * (strong ? 1.25F : 1F) * (own ? 0.62F : 1F);
+        // 目の前で弾かれた時は、近すぎて画面を塗りつぶさない大きさに
+        boolean near = !own && foe != null && firstPerson(foe);
+        final float s = c.scale * (0.86F + 0.07F * tier) * (strong ? 1.25F : 1F) * (own ? 0.42F : near ? 0.5F : 1F);
         FxRamp ramp = mat == Clash.Matter.CHI ? CHI : mat == Clash.Matter.WOOD ? WOOD : IRON;
 
         // 芯: 白い星。1コマ目がいちばん大きい
-        FxStyle star = FxStyle.sprite("blast_flash").ramp(ramp).heat(1.3F).glow(0.9F).bloom(1.1F).soft(0).bias(0.7F).front();
+        FxStyle star = FxStyle.sprite("blast_flash").ramp(ramp).heat(strong ? 1.1F : 1.3F).glow(0.9F).bloom(strong ? 0.75F : 1.05F).soft(0).bias(0.7F).front();
         float rot = c.rand(0, 360);
-        c.draw(strong ? 6 : 4, (d, t, age) -> d.billboard(star.frameAt(0.1F + t * 0.9F), at, (strong ? 0.62F : 0.42F) * s * (1 - 0.35F * t), rot));
+        c.draw(strong ? 6 : 4, (d, t, age) -> d.billboard(star.frameAt(0.1F + t * 0.9F), at, (strong ? 0.60F : 0.64F) * s * (1 - 0.35F * t), rot));
         FxStyle dot = FxStyle.glow().ramp(ramp).heat(1.7F).glow(1).bloom(1.3F).soft(0).bias(0.8F).front();
-        c.draw(3, (d, t, age) -> d.billboard(dot.alpha(1 - t * 0.6F), at, (strong ? 0.34F : 0.22F) * s * (1 - 0.5F * t), 0));
+        c.draw(3, (d, t, age) -> d.billboard(dot.alpha(1 - t * 0.6F), at, (strong ? 0.30F : 0.34F) * s * (1 - 0.5F * t), 0));
 
         // 横一筋の光。画面に対して真横へ、強い弾きは3ブロック
-        float reach = (strong ? 1.75F : 0.62F + 0.13F * tier) * c.scale * (own ? 0.7F : 1F), lean = c.rand(-5, 5) * (strong ? 0.4F : 1F);
+        float reach = (strong ? 1.75F : 0.80F + 0.12F * tier) * c.scale * (own || near ? 0.7F : 1F), lean = c.rand(-5, 5) * (strong ? 0.4F : 1F);
         int hold = strong ? 9 : 5;
         FxStyle streak = FxStyle.strip().ramp(ramp).heat(1.5F).glow(1).bloom(1.3F).soft(0).bias(0.75F).front();
         FxPath path = new FxPath();
@@ -131,11 +134,14 @@ final class ClashFx {
         });
 
         // 火花の線。ぶつかった向きへ扇に開き、落ちて跳ねる
-        int n = strong ? 40 : 20 + tier * 4;
+        int n = strong ? 46 : 24 + tier * 4;
         FxStyle spark = FxStyle.spark();
         Vec3 fan = c.dir.add(0, 0.3, 0);
         c.emit(spark).ramp(ramp).glow(1).bloom(1).at(at).dir(fan, strong ? 62 : 50).speed(0.12F, (strong ? 0.62F : 0.36F + 0.04F * tier)).gravity(0.038F).drag(0.94F).bounce(0.46F)
-            .life(8, strong ? 24 : 18).size(0.018F * c.scale, 0.034F * c.scale).sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(1.5F).burst(n);
+            .life(8, strong ? 24 : 18).size(0.024F * c.scale, 0.046F * c.scale).sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(1.7F).burst(n);
+        // 遅れて舞う火の粉。橙に冷えながら、しばらく宙に残る
+        c.emit(spark).ramp(ramp).heat(0.8F).glow(1).bloom(0.8F).at(at).dir(fan, 85).speed(0.06F, 0.24F).gravity(0.009F).drag(0.93F).life(14, strong ? 38 : 28).size(0.016F * c.scale, 0.030F * c.scale)
+            .sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(0.7F).burst(strong ? 22 : 8 + tier * 2);
         // 刃をこすって走る、速くて短い火花
         Vec3 along = right(flat(c.dir)).scale(q.side).add(0, 0.5 * q.height, 0);
         c.emit(spark).ramp(ramp).glow(1).bloom(1.1F).at(at).dir(along, 16).speed(0.35F, 0.7F).gravity(0.02F).drag(0.86F).life(4, 8).size(0.02F * c.scale, 0.03F * c.scale).sizeCurve(Curve.SHRINK)
@@ -145,10 +151,12 @@ final class ClashFx {
         c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().at(at).dir(c.dir.add(0, 0.6, 0), 60).speed(0.02F, 0.07F).drag(0.9F).lift(0.002F).life(12, 22).size(0.10F * s, 0.2F * s)
             .sizeCurve(Curve.of(0, 0.5F, 1, 1.5F)).alpha(own ? 0.2F : 0.42F, Curve.HOLD_FADE).rotation(0, 360).burst(strong ? 7 : 3);
 
+        if (mat == Clash.Matter.CHI && who != null) sleeve(c, q.side < 0 ? "l" : "r", strong, own);
+
         // 弾いた側の刃が残す三日月
         if (who != null && !strong) crescent(c, who, flat(at.subtract(who.position())), -q.side * 0.75F, q.side, q.height > 0 ? 34 * q.side : -26 * q.side, 1.5F * c.scale, 0.15F, q.height > 0 ? 0.76F : 0.56F, 0, null, own ? 0.3F : 0.72F);
         if (strong) strong(c, at, who, foe, q, ramp, s, own);
-        if (mat == Clash.Matter.WOOD) chips(c, at, strong ? 10 : 5);
+        if (mat == Clash.Matter.WOOD) chips(c, at, strong ? 14 : 7, own ? 0.6F : 1F);
         c.light((strong ? 7F : 3.6F + 0.4F * tier) * c.scale, mat == Clash.Matter.CHI ? 0xCDE8FF : 0xFFC98A, strong ? 2.6F : 1.2F + 0.15F * tier, strong ? 7 : 4);
 
         // 当たった側へ、頭がわずかに持っていかれる
@@ -162,11 +170,33 @@ final class ClashFx {
         FxScreen.shake(strong ? 0.24F : 0.05F + 0.02F * tier, strong ? 6 : 3, at, 9);
     }
 
+    /** 素手の弾き: 前腕に薄い気がまといつき、手首の先へ千切れて抜ける */
+    private static void sleeve(FxContext c, String side, boolean strong, boolean own) {
+        FxAnchor hand = c.bone("hand_" + side), fore = c.bone("forearm_" + side);
+        FxPose h = new FxPose(), f = new FxPose();
+        FxStyle wrap = FxStyle.tile("slash", "noise").uvA(0.7F, 1.2F).uvB(1.8F, 1.1F).warp(0.12F).calm(0.3F).ramp(CHI).glow(0.35F).bloom(0.35F).lit(0).edge(0.12F, 0.1F).edgeSoft(0.4F).soft(0.05F).bias(0.15F);
+        FxPath path = new FxPath();
+        float s = (strong ? 1.25F : 1F) * (own ? 0.55F : 1F);
+        c.draw(strong ? 10 : 7, (d, t, age) -> {
+            if (!hand.resolve(d.partial(), h) || !fore.resolve(d.partial(), f)) return;
+            Vec3 to = h.pos(), way = to.subtract(f.pos());
+            if (way.lengthSqr() < 0.01) way = h.forward().scale(0.3);
+            way = way.normalize().scale(0.36 * (own ? 0.7 : 1));
+            path.clear();
+            for (int i = 0; i <= 10; i++) {
+                float u = i / 10F;
+                Vec3 v = to.add(way.scale(u * 1.55 - 1.0 + 0.35 * t));
+                path.add(v.x, v.y, v.z, (0.17F + 0.03F * Mth.sin(age * 2.1F + u * 7)) * s * (float) Math.pow(Math.sin(Math.PI * Mth.clamp(0.12F + u * 0.88F, 0, 0.99F)), 0.6), 1);
+            }
+            d.anchor(h).ribbon(wrap.alpha(0.8F).erode(ease(t * 1.3F - 0.2F)), path);
+        });
+    }
+
     private static void strong(FxContext c, Vec3 at, Entity who, Entity foe, Quarter q, FxRamp ramp, float s, boolean own) {
         // 千切れた小さな輪が一度だけ開く
-        FxStyle ring = FxStyle.brushRing(0.8F, 0.1F).ramp(ramp).heat(1.2F).glow(0.85F).bloom(0.7F).soft(0).bias(0.5F).edgeSoft(0.1F);
+        FxStyle ring = FxStyle.brushRing(0.86F, 0.055F).ramp(ramp).heat(0.95F).glow(0.8F).bloom(0.5F).soft(0).bias(0.5F).edgeSoft(0.08F);
         float start = c.rand(0, 1);
-        c.draw(8, (d, t, age) -> d.billboard(ring.brush(0.55F + 0.4F * out(t * 2), start).erode(ease(t * 1.4F - 0.3F)), at, (0.25F + 0.95F * out(t)) * s, 0));
+        c.draw(8, (d, t, age) -> d.billboard(ring.brush(0.5F + 0.32F * out(t * 2), start).erode(0.42F + 0.58F * ease(t * 1.2F)), at, (0.22F + 0.55F * out(t)) * s, 0));
         c.draw(7, (d, t, age) -> d.warpRing(at, 2F * s, t * 0.9F, 0.2F, 0.7F * (1 - t)));
         // 大きく跳ね上げた刃の跡
         if (who != null) crescent(c, who, flat(c.dir), -0.55F, 1, 74, 2.35F * c.scale, 0.27F, 0.62F, 0, null, own ? 0.32F : 0.92F);
@@ -177,10 +207,12 @@ final class ClashFx {
         }
     }
 
-    private static void chips(FxContext c, Vec3 at, int n) {
+    private static void chips(FxContext c, Vec3 at, int n, float s) {
         for (int i = 0; i < n; i++) {
-            c.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STRIPPED_OAK_WOOD.defaultBlockState()), at.x, at.y, at.z,
-                c.dir.x * 0.12 + c.rand(-0.1F, 0.1F), 0.1 + c.rand(0, 0.12F), c.dir.z * 0.12 + c.rand(-0.1F, 0.1F));
+            // 細く裂けた木端と、巻いた藁の切れ端
+            boolean straw = i % 3 == 0;
+            c.emit(straw ? "leaf_2" : "rock_chip_" + (1 + i % 4)).ramp(straw ? WARA : CHIP).matte().at(at).dir(c.dir.add(0, 0.9, 0), 60).speed(0.07F, 0.24F).gravity(0.035F).drag(0.95F).bounce(0.3F).life(14, 26)
+                .size(0.024F * s, 0.055F * s).tumble().spin(-24, 24).burst(1);
         }
     }
 
@@ -261,6 +293,9 @@ final class ClashFx {
         int delay = Math.max(0, hit - 1);
         Vec3 f = flat(c.dir);
         float size = Mth.clamp(e.getBbHeight() / 1.9F, 0.7F, 2.2F), a = mat == Clash.Matter.STEEL ? 0.95F : 0.62F;
+        // 弧は相手の体の手前を通る（背中まで回り込ませない）
+        Entity at = c.targetEntity();
+        if (at != null) size = Math.min(size, Math.max(0.5F, (float) (Math.sqrt(at.distanceToSqr(e)) - 0.55F) / 2.15F));
         // 受ける人の左へ来る一打は、打つ人の右から出る
         float s = -q.side;
         switch (kind) {
@@ -294,6 +329,36 @@ final class ClashFx {
 
     // ------------------------------------------------------------ 受けられない技
 
+    /** 朱の円相。墨を含んだ太い入りから細り、終わりは筆の毛筋に割れて掠れる。輪は閉じ切らず、終わりがわずかに外へ抜ける */
+    private static final class Enso {
+        private static final int N = 44;
+        /** 掠れの段: ここまでを、この欠け方で塗る。奥の段ほど長く、よく掠れる */
+        private static final float[][] LAYERS = {{1F, 0.66F}, {0.84F, 0.48F}, {0.68F, 0.28F}, {0.5F, 0F}};
+        private final FxStyle ink;
+        private final FxPath path = new FxPath();
+
+        Enso(float bias) {
+            ink = FxStyle.tile("fude", "noise").uvA(0.9F, 0.8F).uvB(2.2F, 0.7F).calm(0.45F).ramp(SHU).heat(0.95F).glow(0.08F).bloom(0.18F).lit(0).edge(0.02F, 0.1F).edgeSoft(0.08F).soft(0).bias(bias);
+        }
+
+        /** start=書き始めの角 0..1、progress=書き進み、dry=終わりの掠れ 0..1 */
+        void draw(FxDraw d, Vec3 at, float radius, float width, float start, float progress, float alpha, float dry) {
+            Vec3 to = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(at).normalize();
+            Vec3 x = Math.abs(to.y) > 0.98 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).cross(to).normalize(), y = to.cross(x);
+            for (float[] l : LAYERS) {
+                float end = Math.min(l[0], progress);
+                path.clear();
+                for (int i = 0; i <= N; i++) {
+                    float u = end * i / N, an = Mth.TWO_PI * (start - u * 0.955F);
+                    float r = radius * (0.97F + 0.05F * u + 0.022F * Mth.sin(u * 9F + start * 7F));
+                    float press = Math.min(1, u / 0.035F) * (0.42F + 0.75F * (float) Math.exp(-u * 3.4F) + 0.16F * u * u);
+                    path.add(at.x + (x.x * Mth.cos(an) + y.x * Mth.sin(an)) * r, at.y + (x.y * Mth.cos(an) + y.y * Mth.sin(an)) * r, at.z + (x.z * Mth.cos(an) + y.z * Mth.sin(an)) * r, width * press, 1);
+                }
+                d.ribbon(ink.erode(l[1] * dry).alpha(alpha), path);
+            }
+        }
+    }
+
     /** 朱の輪が得物のまわりへ静かに締まる。params: 当たりまで, 種類 */
     private static void warn(FxContext c) {
         Entity e = c.entity();
@@ -301,14 +366,14 @@ final class ClashFx {
         int hit = Math.max(4, (int) c.param(0, 14));
         Beat.Kind kind = Beat.Kind.values()[Mth.clamp((int) c.param(1, 1), 0, 3)];
         float size = Mth.clamp(e.getBbHeight() / 1.9F, 0.8F, 2F), start = c.rand(0, 1);
-        FxStyle ring = FxStyle.brushRing(0.86F, 0.07F).ramp(SHU).heat(1.1F).glow(0.3F).bloom(0.45F).soft(0).bias(1.2F);
+        Enso ring = new Enso(1.2F);
         Vec3 f = flat(c.dir), r = right(f);
         c.draw(hit + 1, (d, t, age) -> {
             float k = Mth.clamp(age / hit, 0, 1);
             Vec3 o = e.getPosition(d.partial()).add(0, e.getBbHeight() * (kind == Beat.Kind.SWEEP ? 0.32 : 0.6), 0).add(f.scale(0.42 * size)).add(r.scale((kind == Beat.Kind.GRAB ? -0.3 : 0.34) * size));
             float radius = size * Mth.lerp(ease(k), 1.05F, 0.2F);
-            // 細い筆の輪。締まるほど濃く
-            d.billboard(ring.a(0.86F, 0.05F + 0.09F * k).brush(Math.min(1, 0.25F + age / 4F), start).alpha(0.55F + 0.45F * k), o, radius, 0);
+            // 締まるほど太く濃く、当たる間際に墨を含み直す
+            ring.draw(d, o, radius, radius * 0.09F + 0.05F * k * size, start, Math.min(1, 0.2F + age / 4F), 0.7F + 0.3F * k, 1 - 0.6F * k);
         });
     }
 
@@ -341,9 +406,9 @@ final class ClashFx {
         if (!(c.entity() instanceof LivingEntity e)) return;
         float s = c.scale;
         Vec3 at = e.position().add(0, e.getBbHeight() * 0.62, 0);
-        FxStyle ring = FxStyle.brushRing(0.82F, 0.12F).ramp(CRESCENT).glow(0.3F).bloom(0.4F).soft(0);
+        FxStyle ring = FxStyle.brushRing(0.86F, 0.06F).ramp(CRESCENT).glow(0.3F).bloom(0.4F).soft(0);
         float start = c.rand(0, 1);
-        c.draw(10, (d, t, age) -> d.billboard(ring.brush(Math.min(1, t * 4), start).erode(ease(t * 1.5F - 0.5F)), at, (0.35F + 1.0F * out(t)) * s, 0));
+        c.draw(10, (d, t, age) -> d.billboard(ring.brush(Math.min(0.85F, t * 4), start).erode(0.4F + 0.6F * ease(t * 1.2F)), at, (0.3F + 0.6F * out(t)) * s, 0));
         c.emit("smoke_poof_b").ramp(c.dustRamp(e.position())).matte().at(e.position().add(0, 0.1, 0)).ring(0.35F, 0.2F).outward().speed(0.04F, 0.12F).drag(0.86F).after(8).life(14, 24).size(0.2F, 0.36F)
             .alpha(0.7F, Curve.HOLD_FADE).rotation(0, 360).burst(8);
         if (e == camera()) {
@@ -351,16 +416,16 @@ final class ClashFx {
             CameraKick.add(-2F, 0, 2.2F);
         }
         // 自分に付く印は、自分には見せない（一人称）
-        FxStyle stroke = FxStyle.sprite("ink_stroke_3").ramp(SHU).heat(1.15F).glow(0.15F).bloom(0.3F).soft(0).bias(0.9F);
-        FxStyle circle = FxStyle.brushRing(0.8F, 0.17F).ramp(SHU).heat(1.15F).glow(0.15F).bloom(0.3F).soft(0).bias(0.9F);
+        FxStyle stroke = FxStyle.sprite("ink_stroke_3").ramp(SHU).heat(0.8F).glow(0.12F).bloom(0.15F).soft(0).bias(0.9F);
+        Enso circle = new Enso(0.9F);
         c.draw(5, 44, (d, t, age) -> {
             if (!Midare.broken(e) || !e.isAlive() || firstPerson(e)) return;
             Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            Vec3 o = e.getPosition(d.partial()).add(0, e.getBbHeight() * 0.52, 0);
+            Vec3 o = e.getPosition(d.partial()).add(0, e.getBbHeight() * 0.6, 0);
             Vec3 to = flat(cam.subtract(o));
             o = o.add(to.scale(e.getBbWidth() * 0.5 + 0.22));
-            float pulse = 1 + 0.05F * Mth.sin(age * 0.55F), size = 0.3F * s * pulse;
-            d.billboard(circle.brush(ease(age / 5F), 0.12F), o, size, 0);
+            float pulse = 1 + 0.05F * Mth.sin(age * 0.55F), size = 0.25F * s * pulse;
+            circle.draw(d, o, size * 0.86F, size * 0.17F, 0.62F, ease(age / 5F), 1, 1);
             if (age > 4) d.billboard(stroke.alpha(ease((age - 4) / 2F)), o, size * 0.62F, -58);
         });
     }

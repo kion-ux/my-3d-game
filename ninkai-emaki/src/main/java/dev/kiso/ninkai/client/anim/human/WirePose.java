@@ -31,7 +31,7 @@ final class WirePose {
 
     /** 移動のクリップの代わりに使う名前。糸と関係なければ null */
     static String clip(LivingEntity e, MoveState m) {
-        if (m == MoveState.WIRE_AIR) return "wire_air";
+        if (m == MoveState.WIRE_AIR) return e.getY() - e.yo < -0.75 ? "wire_dive" : "wire_air";
         Wires w = Wires.peek(e);
         return w == null ? "wire_air" : w.bow() ? "wire_bow" : w.zip() ? "wire_zip" : "wire_swing";
     }
@@ -77,6 +77,21 @@ final class WirePose {
         }
     }
 
+    /** 急降下: 体の軸を進む向き v へ倒す（頭が先）。顔は落ちていく先を見る */
+    static void along(LivingEntity e, Pose p, float partial, Vec3 v, float k) {
+        if (v.lengthSqr() < 0.01 || !(e instanceof AbstractClientPlayer pl)) return;
+        PlayerPoser.root(pl, partial, ROOT);
+        ROOT.normal(INV).transpose();
+        toModel(v);
+        float down = Math.max(0F, -V.y);
+        // 真下へ落ちる時も、必ず前へ倒れて頭を下にする（後ろへ折れない）
+        V.z = Math.min(V.z, -0.12F);
+        V.normalize();
+        Quaternionf to = Q.rotationTo(0F, 1F, 0F, V.x, V.y, V.z);
+        p.rot[Rig.HIPS].premul(to.slerp(ID, 1F - k, new Quaternionf()));
+        p.pos[Rig.HIPS].y += 7F * down * k;
+    }
+
     /** ワールドの向き → 模型の向き（正規化） */
     private static void toModel(Vec3 d) {
         INV.transform(V.set((float) d.x, (float) d.y, (float) d.z)).normalize();
@@ -97,8 +112,9 @@ final class WirePose {
             cam.rotation().transformInverse(V.set((float) d.x, (float) d.y, (float) d.z)).normalize();
             float side = h == 0 ? 1F : -1F;
             // 糸の先が画面の外（真上や後ろ）でも、手首は画面の上の縁に残す
-            float x = Mth.clamp(side * 8.5F + V.x * 6F, -14F, 14F), y = Mth.clamp(-5.5F + V.y * 8F, -9F, 3.5F), z = -14.5F + V.z * 2F;
-            Vector3f to = new Vector3f(V.x, V.y, Math.min(V.z, -0.6F)).normalize();
+            float x = Mth.clamp(side * 9.5F + V.x * 5F, -13.5F, 13.5F), y = Mth.clamp(-6F + V.y * 8F, -9F, 1.4F), z = -13F + V.z * 1.2F;
+            // 前腕は、画面の外にある肘から手首へ向ける（腕の切れ目を見せない）。そこへ糸の向きを混ぜて、引かれているように見せる
+            Vector3f to = new Vector3f(V.x, V.y, Math.min(V.z, -0.6F)).normalize().mul(0.4F).add(new Vector3f(x - side * 14F, y + 18F, z + 4F).normalize()).normalize();
             out.pos[h].lerp(new Vector3f(x, y, z), a);
             out.rot[h].slerp(new Quaternionf().rotationTo(0F, -1F, 0F, to.x, to.y, to.z), a);
             out.busy[h] += (1F - out.busy[h]) * a;

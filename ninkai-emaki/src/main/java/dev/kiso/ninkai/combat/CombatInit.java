@@ -38,6 +38,7 @@ public final class CombatInit {
         modBus.addListener(RegisterPayloadHandlersEvent.class, CombatNet::register);
 
         IEventBus bus = NeoForge.EVENT_BUS;
+        WorldLeftovers.init(bus);
         dev.kiso.ninkai.combat.clash.ClashInit.init(modBus, bus);
         EffectEvents.register(bus);
         TerrainEvents.register(bus);

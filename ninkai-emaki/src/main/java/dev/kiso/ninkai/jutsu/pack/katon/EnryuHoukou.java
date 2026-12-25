@@ -19,7 +19,9 @@ import net.minecraft.world.phys.Vec3;
  * 吼え切ると炎龍は口に火を集め、最後の1頭として自分から飛び込む。早く離せば頭の数は減るが、締めはその場で撃てる。
  */
 public final class EnryuHoukou extends Jutsu {
-    public static final int FIRST = 8, EVERY = 8, HEADS = 6, GATHER = 14;
+    public static final int FIRST = 14, EVERY = 8, HEADS = 6, GATHER = 14;
+    /** 立ち上がった龍が、天を仰いで最初に吼える時 */
+    public static final int ROAR = 8;
     /** loom の param: 0..6=吼えた回数 / 100=溜めている */
     public static final int GATHERING = 100;
     private static final double REACH = 32;
@@ -37,7 +39,7 @@ public final class EnryuHoukou extends Jutsu {
     public static Vec3 maw(LivingEntity who, float partial) {
         Vec3 eye = who.getEyePosition(partial), look = who.getViewVector(partial), f = new Vec3(look.x, 0, look.z);
         f = f.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, who.getYRot()) : f.normalize();
-        double up = Mth.clamp(Suzaku.headroom(who.level(), eye, 6) - 2.2, 0.9, 3.3);
+        double up = Mth.clamp(Suzaku.headroom(who.level(), eye, 7) - 2.4, 0.9, 4.0);
         return eye.add(f.scale(2.6)).add(0, up, 0);
     }
 
@@ -57,6 +59,7 @@ public final class EnryuHoukou extends Jutsu {
     public void channelTick(JutsuContext ctx) {
         Dragon d = ctx.data(Dragon.class);
         if (d == null || d.loom == null || d.loom.isRemoved()) return;
+        if (d.ticks == ROAR) ctx.soundAt(maw(ctx.caster, 1), "katon.enryu_houkou.bark", 2.6F, 0.78F);
         int t = d.ticks++ - FIRST;
         if (t < 0 || t % EVERY != 0 || d.shots >= HEADS) return;
         bark(ctx, d.shots++);
@@ -107,7 +110,7 @@ public final class EnryuHoukou extends Jutsu {
             return;
         }
         d.loom.setParam(GATHERING);
-        CutGuard.offer(ctx, GATHER + 24);
+        CutGuard.offer(ctx, GATHER + 36);
         ctx.sound("katon.enryu_houkou.gather", 2F, 1F);
         ctx.later(GATHER, () -> launch(ctx, d));
     }

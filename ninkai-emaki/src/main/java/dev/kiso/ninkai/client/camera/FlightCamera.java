@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.camera;
 
+import dev.kiso.ninkai.ninja.NinjaStatus;
 import dev.kiso.ninkai.client.fx.wind.Wires;
 import dev.kiso.ninkai.client.input.move.MoveEngine;
 import dev.kiso.ninkai.mobility.wire.WireRules;
@@ -18,12 +19,12 @@ public final class FlightCamera {
     /** 傾きの上限（度） */
     static final double FIRST = 14, THIRD = 32;
 
-    private static double roll, rollV, rush, fly;
+    private static double roll, rollV, rush, fly, coil;
 
     private FlightCamera() {}
 
     static void clear() {
-        roll = rollV = rush = fly = 0;
+        roll = rollV = rush = fly = coil = 0;
     }
 
     static void advance(double dt, @Nullable LocalPlayer p, float partial) {
@@ -32,11 +33,15 @@ public final class FlightCamera {
             return;
         }
         MoveState m = MoveEngine.state();
-        boolean swing = m == MoveState.SWING, air = m == MoveState.WIRE_AIR;
+        boolean swing = m == MoveState.SWING, air = m == MoveState.WIRE_AIR, open = m == MoveState.DIVE || m == MoveState.FLOW_AIR;
         Vec3 v = MoveEngine.motionO().lerp(MoveEngine.motion(), partial);
         double speed = v.length();
-        rush += ((swing || air || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20 - rush) * CameraClock.approach(speed * 20 > rush ? 10 : 7, dt);
-        fly += ((swing || air ? 0.45 + 0.55 * Mth.clamp((speed - 0.4) / 1.0, 0, 1) : 0) - fly) * CameraClock.approach(swing || air ? 3.2 : 4.5, dt);
+        boolean carried = !NinjaStatus.of(p).ninjaMode || p.getAbilities().flying || p.isFallFlying() || p.isPassenger() || p.isSpectator();
+        double go = carried ? 0 : (swing || air || open || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20;
+        rush += (go - rush) * CameraClock.approach(go > rush ? 10 : 7, dt);
+        coil += ((m == MoveState.LEAP_CHARGE ? MoveEngine.jumpCharge() : 0) - coil) * CameraClock.approach(m == MoveState.LEAP_CHARGE ? 8 : 16, dt);
+        double far = swing || air ? 0.45 + 0.55 * Mth.clamp((speed - 0.4) / 1.0, 0, 1) : m == MoveState.DIVE ? 0.6 : open ? 0.5 * Mth.clamp((speed - 0.7) / 0.6, 0, 1) : 0;
+        fly += (far - fly) * CameraClock.approach(swing || air ? 3.2 : 4.5, dt);
 
         double want = 0;
         Wires w = Wires.peek(p);
@@ -50,10 +55,12 @@ public final class FlightCamera {
                 // 弧の底ほど強く吊られる
                 double load = w.bow() ? 0 : w.zip() ? 0.5 : 0.72 + 0.38 * Mth.clamp(speed / 1.1, 0, 1);
                 want = Math.toDegrees(Math.atan2(x, y)) * 1.35 * load;
+                // 真上近くに掛かっても、持つ手の側へは少し傾く
+                if (!w.bow()) want += (w.left() ? -5 : 5) * load;
             }
         }
         // 向きが急に変わる時も、曲がる内側へ少し
-        if (swing || air) {
+        if (swing || air || open || m == MoveState.SLIDE) {
             Vec3 o = MoveEngine.motionO(), n = MoveEngine.motion();
             double turn = o.x * n.z - o.z * n.x, len = Math.max(0.05, o.horizontalDistance() * n.horizontalDistance());
             want += Mth.clamp(turn / len, -0.35, 0.35) * 26 * Mth.clamp(speed, 0, 1);
@@ -80,7 +87,7 @@ public final class FlightCamera {
 
     /** 画角の広がり（最大 +22%） */
     static double wide() {
-        return 0.22 * (1 - Math.exp(-Math.max(0, rush / 20 - 0.22) * 2.3));
+        return 0.22 * (1 - Math.exp(-Math.max(0, rush / 20 - 0.22) * 2.3)) - 0.08 * coil;
     }
 
     /** なめらかにした速さ（ブロック/秒） */

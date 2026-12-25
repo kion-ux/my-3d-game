@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
 
 /** 鉤糸の検証用（開発時のみ）: 塔の並ぶ大路を建て、大路に沿って自動で糸を渡っていく。平らな世界（地面 y=-60）の +X へ伸びる。 */
 public final class WireStage {
-    private static final int G = -61, LEN = 250;
+    private static final int G = -61, LEN = 330;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private WireStage() {}
@@ -59,12 +59,12 @@ public final class WireStage {
         });
     }
 
-    private static void set(ServerLevel l, int x, int y, int z, BlockState s) {
+    static void set(ServerLevel l, int x, int y, int z, BlockState s) {
         l.setBlock(new BlockPos(x, y, z), s, FLAGS);
     }
 
     /** 層塔。下の層ほど広く、層ごとに瓦の軒が張り出す */
-    private static void tower(ServerLevel l, int cx, int cz, int half, int tiers, int rise, Random r) {
+    static void tower(ServerLevel l, int cx, int cz, int half, int tiers, int rise, Random r) {
         BlockState post = Blocks.DARK_OAK_LOG.defaultBlockState(), beam = Blocks.DARK_OAK_PLANKS.defaultBlockState();
         BlockState wall = switch (r.nextInt(3)) {
             case 0 -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
@@ -126,7 +126,7 @@ public final class WireStage {
     }
 
     /** 大路をまたぐ朱の大鳥居 */
-    private static void torii(ServerLevel l, int x, int high) {
+    static void torii(ServerLevel l, int x, int high) {
         BlockState red = Blocks.RED_CONCRETE.defaultBlockState(), cap = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
         for (int s = -1; s <= 1; s += 2) {
             for (int y = 0; y < high; y++) for (int dx = 0; dx < 3; dx++) for (int dz = 0; dz < 3; dz++) set(l, x + dx, G + 1 + y, s * 10 + dz - 1, y < 2 ? cap : red);
@@ -142,7 +142,7 @@ public final class WireStage {
         }
     }
 
-    private static void lamp(ServerLevel l, int x, int z) {
+    static void lamp(ServerLevel l, int x, int z) {
         set(l, x, G + 1, z, Blocks.STONE_BRICK_WALL.defaultBlockState());
         set(l, x, G + 2, z, Blocks.OCHRE_FROGLIGHT.defaultBlockState());
         set(l, x, G + 3, z, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState());
@@ -202,7 +202,7 @@ public final class WireStage {
         p.setXRot((float) pitch);
         if (wait > 0) wait--;
         if (!down) {
-            boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.33 : v.y < -0.12 && height < 30 || v.y < 0 && height < 8;
+            boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.33 : v.y < (height > 13 ? -0.45 : 0.12) && height < 34 || v.y < 0 && height < 8;
             if (swings < max && wait == 0 && ready) {
                 wire(true);
                 held = 0;
@@ -211,7 +211,7 @@ public final class WireStage {
         } else {
             held++;
             boolean swing = MoveEngine.state() == MoveState.SWING;
-            if (swing && held > 7 && v.y > 0.55 || held > 45 || held > 8 && !WireEngine.any()) {
+            if (swing && held > 7 && v.y > (height > 12 ? 0.30 : 0.55) || held > 45 || held > 8 && !WireEngine.any()) {
                 wire(false);
                 wait = 5;
             }

@@ -231,6 +231,13 @@ public final class Mokujin extends Mob implements ExchangeBrain.Body {
         b.tick(p);
     }
 
+    /** 丸太なので赤く染まらない */
+    @Override
+    public void handleDamageEvent(DamageSource source) {}
+
+    @Override
+    public void animateHurt(float yaw) {}
+
     /** 叩かれた。傷は付かない */
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {

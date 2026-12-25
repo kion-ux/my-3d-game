@@ -49,7 +49,7 @@ public final class MobilityConfig {
         b.pop().translation(T + "jump").push("jump");
         AIR_JUMPS = b.comment("空中跳躍の最大回数").translation(T + "airJumps").defineInRange("airJumps", 2, 0, 5);
         SECOND_AIR_JUMP_LEVEL = b.comment("2回目の空中跳躍が解放される忍レベル（クリエイティブでは常に解放）").translation(T + "secondAirJumpLevel").defineInRange("secondAirJumpLevel", 10, 1, 100);
-        CHARGED_JUMP = b.comment("溜め跳躍の最大初速（1.15でおよそ7ブロック）").translation(T + "chargedJump").defineInRange("chargedJump", 1.15, 0.5, 2.0);
+        CHARGED_JUMP = b.comment("溜め跳躍の最大初速（1.4でおよそ10ブロック）").translation(T + "chargedJump").defineInRange("chargedJump", 1.4, 0.5, 2.0);
         b.pop().translation(T + "surface").push("surface");
         WATER = b.comment("水上走りを許可").translation(T + "waterRun").define("waterRun", true);
         WALL = b.comment("壁走り・駆け上がり・張り付きを許可").translation(T + "wallMoves").define("wallMoves", true);
@@ -64,7 +64,7 @@ public final class MobilityConfig {
         WIRE_SPEED = b.comment("鉤糸で出せる最大の速さ（ブロック/tick。2.0=秒速40）").translation(T + "wireSpeed").defineInRange("maxSpeed", 2.0, 0.8, 4.0);
         WIRE_CHAKRA = b.comment("糸を1本放つチャクラ消費").translation(T + "wireChakra").defineInRange("chakra", 1.0, 0.0, 50.0);
         WIRE_PEG_CHAKRA = b.comment("空杭・糸引きのチャクラ消費").translation(T + "wirePegChakra").defineInRange("pegChakra", 6.0, 0.0, 100.0);
-        WIRE_PEGS = b.comment("地面か壁に触れるまでに打てる空杭の数").translation(T + "wirePegs").defineInRange("pegs", 3, 0, 20);
+        WIRE_PEGS = b.comment("空杭（掛ける物のない所で、チャクラの杭を宙に打つ）を、地面か壁に触れるまでに打てる数。0=使わない（糸は実物にだけ掛かる）").translation(T + "wirePegs").defineInRange("pegs", 0, 0, 20);
         WIRE_LEVEL = b.comment("鉤糸を覚える忍レベル（1=初めから使える）").translation(T + "wireLevel").defineInRange("level", 5, 1, 100);
         b.pop().translation(T + "substitute").push("substitute");
         SUBSTITUTE_WINDOW = b.comment("被弾後、変わり身を受け付ける時間（tick）").translation(T + "window").defineInRange("window", 8, 1, 40);

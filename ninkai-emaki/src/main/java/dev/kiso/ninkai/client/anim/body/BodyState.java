@@ -29,7 +29,7 @@ public final class BodyState {
     final Spring shiftX = new Spring(2.2F, 0.5F), shiftZ = new Spring(2.2F, 0.5F);
     final Spring hipYaw = new Spring(2.3F, 0.85F), chestYaw = new Spring(4.0F, 0.9F);
     // ゆっくり効く量 0..1
-    final Spring air = new Spring(2.6F, 1F), reach = new Spring(3.0F, 1F), rise = new Spring(2.2F, 1F), kneel = new Spring(2.4F, 0.8F), skid = new Spring(3.2F, 0.9F), brake = new Spring(2.9F, 0.72F), blown = new Spring(3.0F, 0.85F);
+    final Spring air = new Spring(4.0F, 1F), reach = new Spring(3.0F, 1F), rise = new Spring(3.2F, 1F), kneel = new Spring(2.4F, 0.8F), skid = new Spring(3.2F, 0.9F), brake = new Spring(2.9F, 0.72F), blown = new Spring(3.0F, 0.85F);
     final Spring tired = new Spring(0.8F, 1F), slump = new Spring(0.35F, 1F), all = new Spring(3F, 1F), upper = new Spring(3F, 1F);
     private final Spring[] springs = {pelvis, stepY, leanP, leanR, chestP, chestR, chestY, lowP, lowR, headP, headR, headY, armP, armR, armOut, shiftX, shiftZ, hipYaw, chestYaw,
         air, reach, rise, kneel, skid, brake, blown, tired, slump, all, upper};
@@ -144,7 +144,7 @@ public final class BodyState {
             float v = Math.max(-pvy, fallV);
             if (!climbing && !wet && airTicks > 1 && v > 0.12F) land(v);
         } else if (g && Math.abs(vy) > 0.05F && Math.abs(vy) < 0.75F) {
-            stepY.x -= vy * 17.07F; // 段を上る: 腰はなめらかに追いつく
+            stepY.x -= vy * 8.5F; // 段を上る: 腰はなめらかに追いつく
         } else if (!g && wasGround && vy > 0.2F) {
             armOut.hit(-7F);
             chestP.hit(4F);
@@ -258,8 +258,8 @@ public final class BodyState {
         float k = Mth.clamp((v - 0.1F) / 0.85F, 0F, 1.15F);
         pelvis.hit(-Math.min(5.2F, 1.2F * Math.min(1F, k * 5F) + 4.2F * k));
         lowP.hit(-13F * k);
-        chestP.hit(-15F * k);
-        headP.hit(-9F * k);
+        chestP.hit(-12F * k);
+        headP.hit(-5F * k);
         armOut.hit(24F * k);
         if (hitAge > 3 && hitAge < 40) { // 飛ばされて着いた: 低く沈み、両足で地面を掻いて止まる
             skidT = 5 + Math.round(4F * mergeS);
@@ -401,7 +401,7 @@ public final class BodyState {
             armR.limit(40F);
             armOut.limit(60F);
             pelvis.limit(5.5F);
-            stepY.limit(11F);
+            stepY.limit(4.5F);
             shiftX.limit(3.5F);
             shiftZ.limit(3.5F);
             // 胸が動いた分だけ、首と腕は元の所に残ろうとする

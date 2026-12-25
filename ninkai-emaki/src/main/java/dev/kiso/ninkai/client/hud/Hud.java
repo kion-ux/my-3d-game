@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.hud;
 
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.gui.kit.Ink;
 import dev.kiso.ninkai.client.gui.kit.Kit;
 import dev.kiso.ninkai.client.gui.kit.KitSprites;
@@ -64,7 +65,7 @@ final class Hud {
         art = KitSprites.get();
         below = 20F;
         boolean on = status.ninjaMode && HudConfig.ENABLED.get() && MC.gameMode != null && MC.gameMode.getPlayerMode() != GameType.SPECTATOR;
-        mode = dev.kiso.ninkai.client.gui.kit.Motion.toward(mode, on ? 1F : 0F, dt * 5F);
+        mode = dev.kiso.ninkai.client.gui.kit.Motion.toward(mode, on && !Stage.isQuiet() ? 1F : 0F, dt * 5F);
         return true;
     }
 

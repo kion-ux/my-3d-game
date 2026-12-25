@@ -19,7 +19,7 @@ import org.joml.Vector3f;
  * 近接の軌跡。刀は細く鋭い三日月、拳は短い突きの光条、蹴り上げ・叩き落としは縦の弧。
  * アニメの当たりの瞬間にちょうど振り抜かれるよう、サーバーから届いた当たりtickに合わせて描く。
  */
-final class MeleeArcs {
+public final class MeleeArcs {
     private static final List<Arc> ARCS = new ArrayList<>();
 
     private MeleeArcs() {}
@@ -58,15 +58,30 @@ final class MeleeArcs {
         }
     }
 
-    static void play(MeleeCut c) {
-        Entity e = c.who;
+    private static Shape shape(MeleeCut c) {
         int set = c.style.net, step = Math.min(c.step, 4);
-        Shape s = switch (c.move.kind) {
+        return switch (c.move.kind) {
             case LAUNCH -> LAUNCH;
             case SLAM -> SLAM;
             case SPRINT -> set == 0 ? FIST[3] : SWORD[2];
             default -> set == 0 ? FIST[step - 1] : SWORD[step - 1];
         };
+    }
+
+    /** 刃の走る面の傾き（度）。正なら右が上がる */
+    public static float tilt(MeleeCut c) {
+        return shape(c).tilt;
+    }
+
+    /** 右から左へ振る手か */
+    public static boolean leftward(MeleeCut c) {
+        return shape(c).from > shape(c).to;
+    }
+
+    static void play(MeleeCut c) {
+        Entity e = c.who;
+        int set = c.style.net;
+        Shape s = shape(c);
         Vec3 d = c.fx.dir;
         ARCS.add(new Arc(e, s, c.hit, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Math.asin(Mth.clamp(d.y, -1, 1)) * Mth.RAD_TO_DEG),
             (set == 2 ? 0.72F : set == 3 ? 1.12F : 1F) * Mth.clamp(e.getBbHeight() / 1.8F, 0.6F, 3F)));

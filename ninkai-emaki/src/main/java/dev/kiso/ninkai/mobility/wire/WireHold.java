@@ -24,6 +24,8 @@ public final class WireHold {
     boolean flight;
     int landed, tooFast;
     Vec3 last = Vec3.ZERO;
+    /** 前の tick の実時刻 */
+    long nano;
 
     public boolean any() {
         return lines[0].on || lines[1].on;

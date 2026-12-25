@@ -1,5 +1,11 @@
 package dev.kiso.ninkai.client.combat.melee;
 
+import dev.kiso.ninkai.client.model.BoneSources;
+import net.minecraft.world.entity.LivingEntity;
+import dev.kiso.ninkai.sound.NkSounds;
+import dev.kiso.ninkai.client.fx.FxNode;
+import dev.kiso.ninkai.client.fx.FxPose;
+import dev.kiso.ninkai.client.anim.human.HumanAnimator;
 import dev.kiso.ninkai.client.camera.CameraKick;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
@@ -24,12 +30,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Kiken {
     /** 得意の系統が無い者の気。白に近い青 */
-    static final FxRamp PLAIN = FxRamp.stops(0F, 0x0E3558, 0.28F, 0x2F86C4, 0.55F, 0x86D2F4, 0.8F, 0xDDF6FF, 1F, 0xFFFFFF);
+    static final FxRamp PLAIN = FxRamp.stops(0F, 0x1F6096, 0.28F, 0x3C93CE, 0.55F, 0x86D2F4, 0.8F, 0xDDF6FF, 1F, 0xFFFFFF);
     /** 気を纏わない叩きつけの土の色 */
     private static final FxRamp DRY = FxRamp.stops(0F, 0x0B0908, 0.45F, 0x1C1713, 0.75F, 0x5A4C3E, 1F, 0x9A8A74);
     private static final int PLAIN_RGB = 0x9FE6FF;
     /** 割れが残る tick */
     private static final int CRACK_LIFE = 168;
+
+    private static final float[] GROW = {0.66F, 0.76F, 0.92F, 1.08F};
 
     private Kiken() {}
 
@@ -60,8 +68,73 @@ public final class Kiken {
         if (who == null) return;
         boolean own = FxAnchor.firstPerson(who);
         Vec3 look = who.getLookAngle(), at = own ? who.getEyePosition().add(look.scale(0.7)).add(0, -0.22, 0) : c.pos;
-        c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().at(at).dir(look.add(0, -0.25, 0), 14).speed(0.03F, 0.13F).drag(0.86F).lift(0.002F).life(9, 18).size(0.05F, 0.12F).sizeCurve(Curve.of(0, 0.4F, 1, 1.6F)).rotation(0, 360)
-            .alpha(own ? 0.22F : 0.5F, Curve.HOLD_FADE).burst(7);
+        c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().at(at).dir(look.add(0, -0.25, 0), 14).speed(0.05F, 0.19F).drag(0.86F).lift(0.002F).life(13, 24).size(0.08F, 0.19F).sizeCurve(Curve.of(0, 0.4F, 1, 1.7F)).rotation(0, 360)
+            .alpha(own ? 0.26F : 0.75F, Curve.HOLD_FADE).burst(10);
+    }
+
+    // ------------------------------------------------------------ 溜め
+
+    /** 気が拳へ巻き込まれていく。満ちると一度だけ弾けて輪が開く。params = [型, 満ちる tick, 気を纏うか] */
+    public static void charge(FxContext c) {
+        if (!(c.entity() instanceof LivingEntity who)) return;
+        float full = Math.max(6, c.param(1, 26));
+        boolean chi = c.param(2, 0) > 0;
+        FxRamp ramp = chi ? ramp(c) : LimbTrail.KAZE;
+        FxAnchor hand = FxAnchor.bone(who, "hand_r");
+        FxPose pose = new FxPose();
+        FxPath path = new FxPath();
+        FxStyle flow = FxStyle.strip().ramp(ramp).heat(chi ? 0.75F : 0.6F).glow(chi ? 0.5F : 0.1F).bloom(chi ? 0.6F : 0.1F).soft(0);
+        FxStyle core = FxStyle.glow().ramp(ramp).heat(1.4F).bloom(1).soft(0);
+        int n = 9;
+        float[] seed = new float[n * 3];
+        for (int i = 0; i < seed.length; i++) seed[i] = c.random.nextFloat();
+        float[] end = {-1};
+        boolean[] burst = {false};
+        if (chi) NkSounds.play(who, "taijutsu.chi_gather", 0.8F, 1);
+        FxNode[] me = {null};
+        me[0] = c.draw(110, (d, t, age) -> {
+            HumanAnimator a = HumanAnimator.peek(who);
+            if (end[0] < 0 && age > 5 && (a == null || !a.playing("_hold"))) end[0] = age;
+            float fade = end[0] < 0 ? 1 : 1 - (age - end[0]) / 2.5F;
+            if (fade <= 0) {
+                me[0].kill();
+                return;
+            }
+            if (!hand.resolve(d.partial(), pose)) return;
+            float k = Mth.clamp(age / full, 0, 1), size = pose.view ? 0.42F : 1;
+            FxPose at = new FxPose().set(pose.view, pose.x, pose.y, pose.z);
+            at.rot.identity();
+            FxDraw o = d.anchor(at);
+            // 筋は速さを増しながら縮む渦。一本ごとに傾きも始まりも違う
+            for (int i = 0; i < n; i++) {
+                float life = 13 - 5 * k, u = (age / life + seed[i * 3]) % 1F;
+                if (age < seed[i * 3] * 8) continue;
+                double tilt = (seed[i * 3 + 1] - 0.5) * 2.6, spin = seed[i * 3 + 2] * Math.PI * 2 + (int) (age / life + seed[i * 3]) * 2.4;
+                path.clear();
+                for (int j = 0; j <= 14; j++) {
+                    float q = u * 1.35F - 0.35F * j / 14F;
+                    if (q < 0 || q > 1) continue;
+                    double r = (1.25 * Math.pow(1 - q, 1.5) + 0.05) * size, th = spin + q * q * 5.5;
+                    double x = Math.cos(th) * r, z = Math.sin(th) * r;
+                    float w = (chi ? 0.055F : 0.034F) * size * Mth.sin(Mth.PI * (0.04F + 0.92F * j / 14F));
+                    path.add(at.x + x, at.y + z * Math.sin(tilt) + 0.25 * r, at.z + z * Math.cos(tilt), w, fade * (chi ? 0.9F : 0.5F) * Math.min(1, q * 5));
+                }
+                if (path.size() > 1) o.ribbon(flow, path);
+            }
+            if (chi) d.anchor(at).billboard(core.alpha(fade * k * (0.75F + 0.12F * Mth.sin(age * 2.3F))), (0.18F + 0.42F * k) * size, 0);
+            if (k >= 1 && !burst[0]) {
+                burst[0] = true;
+                Vec3 p = BoneSources.pos(who, "hand_r", d.partial(), 0, 0, 0);
+                boolean own = FxAnchor.firstPerson(who);
+                if (chi) {
+                    if (!own) star(c, ramp, p, 0.62F, 4, 0.85F);
+                    for (int i = 0; i < 3; i++) line(c, ramp, p, i > 0, 1.5F, 0.05F, i, 0.8F);
+                    NkSounds.play(who, "taijutsu.chi_gather", 0.6F, 1.5F);
+                }
+                Vec3 feet = who.position().add(0, 0.05, 0);
+                c.emit("smoke_poof_small").ramp(c.dustRamp(feet)).matte().at(feet).ring(0.5F, 0.3F).outward().speed(0.05F, 0.13F).drag(0.86F).life(10, 18).size(0.14F, 0.30F).rotation(0, 360).alpha(0.6F, Curve.HOLD_FADE).burst(10);
+            }
+        });
     }
 
     // ------------------------------------------------------------ 当たり
@@ -72,21 +145,26 @@ public final class Kiken {
         Entity who = c.entity();
         boolean own = who != null && FxAnchor.firstPerson(who);
         FxRamp ramp = ramp(c);
-        float s = c.scale * (last ? 1.42F : 1F) * (landed ? 1F : 0.72F) * (1 + 0.45F * c.param(3, 0));
+        // 一・二打目は小さく、重ねるほど大きく、締めで弾ける
+        MeleeCut cut = who == null ? null : MeleeTrails.of(who);
+        float grow = last ? 1.5F : c.param(3, 0) > 0 || cut == null ? 1F : GROW[Mth.clamp(cut.step - 1, 0, GROW.length - 1)];
+        float s = c.scale * grow * (landed ? 1F : 0.72F) * (1 + 0.45F * c.param(3, 0));
         Vec3 at = c.pos;
         if (own) {
             // 星は画面の真ん中から開く。目の前を塞ぎすぎない大きさに
             Vec3 look = who.getLookAngle();
-            at = at.lerp(who.getEyePosition().add(look.scale(2.5)).add(0, -0.16, 0), 0.85);
-            s *= 0.82F;
+            // 相手の体に埋もれないよう、手前で
+            double far = Mth.clamp(at.distanceTo(who.getEyePosition()) * 0.62, 0.9, 1.9);
+            at = who.getEyePosition().add(look.scale(far)).add(0, -0.10 * far, 0);
+            s *= (float) far * 0.34F;
         }
         final Vec3 p = at;
         final float size = s;
         star(c, ramp, p, 1.34F * s, last ? 6.2F : 4.8F, own ? 0.8F : 1F);
         shell(c, ramp, p, c.dir, 1.18F * s, own ? 0.55F : 0.9F);
         // 綿のような煙が拳の先へ抜ける
-        c.emit("smoke_poof_b").ramp(ramp).glow(0.25F).bloom(0.25F).lit(0.2F).at(p).dir(c.dir, 62).speed(0.06F * s, 0.30F * s).drag(0.80F).life(9, 17).size(0.26F * s, 0.56F * s).rotation(0, 360).heat(Curve.of(0, 1.0F, 0.5F, 0.85F, 1, 0.7F))
-            .alpha(own ? 0.45F : 0.75F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).burst(landed ? 8 : 5);
+        c.emit("smoke_poof_b").ramp(ramp).glow(0.25F).bloom(0.25F).lit(0.2F).at(p).dir(c.dir, 62).speed(0.10F * s, 0.42F * s).drag(0.80F).life(7, 14).size(0.20F * s, 0.50F * s).rotation(0, 360).heat(Curve.of(0, 1.0F, 0.5F, 0.85F, 1, 0.7F))
+            .alpha(own ? 0.35F : 0.6F, Curve.HOLD_FADE).erode(Curve.of(0, 0.1F, 0.4F, 0.35F, 1, 1)).burst(landed ? 8 : 5);
         // 気の筋: 拳のまわりを走る物と、地面を這う物
         int n = last ? 3 : landed ? 2 : 1;
         for (int i = 0; i < n; i++) line(c, ramp, p, i % 2 == (c.random.nextBoolean() ? 0 : 1), (last ? 2.6F : 1.9F) * s, 0.085F * s, 1 + i * 0.7F, own ? 0.75F : 1);
@@ -96,17 +174,17 @@ public final class Kiken {
         // 千切れた気の欠片
         c.emit(FxStyle.spark()).ramp(ramp).glow(0.8F).bloom(0.7F).at(p).dir(c.dir.add(0, 0.2, 0), 66).speed(0.16F, 0.55F).gravity(0.012F).drag(0.88F).life(5, 12).size(0.022F * s, 0.045F * s).sizeCurve(Curve.SHRINK).streak(1.5F).burst(landed ? 14 : 8);
         c.draw(6, (d, t, age) -> d.warpRing(p, 1.9F * size, t * 0.9F, 0.22F, 0.8F * (1 - t)));
-        c.light(FxAnchor.at(p), 6.5F * s, ramp.at(0.6F), last ? 3.2F : 2.2F, 7);
+        c.light(FxAnchor.at(p), 6.5F * s, ramp.at(0.6F), last ? 3.4F : 2.0F * grow, last ? 8 : 5);
         if (c.mine()) {
-            FxScreen.flash(ramp.at(0.55F), last ? 0.16F : 0.08F, 3);
+            FxScreen.flash(ramp.at(0.55F), last ? 0.16F : 0.06F * grow, 3);
             CameraKick.fov(last ? 0.05F : 0.022F, 5);
         }
-        FxScreen.shake((last ? 0.30F : landed ? 0.14F : 0.06F), last ? 7 : 4, p, 12);
+        FxScreen.shake((last ? 0.30F : landed ? 0.14F * grow : 0.05F), last ? 7 : 4, p, 12);
     }
 
     /** 不揃いな星。1.5tick ごとに形が変わり、縁から千切れていく */
     static void star(FxContext c, FxRamp ramp, Vec3 at, float size, float life, float alpha) {
-        FxStyle back = FxStyle.tile("noise", "noise").uvA(1.3F, 0.7F).uvB(2.1F, 1.3F).calm(0.72F).ramp(ramp).glow(0.35F).bloom(0.7F).lit(0).soft(0).bias(0.35F);
+        FxStyle back = FxStyle.tile("noise", "noise").uvA(1.3F, 0.7F).uvB(2.1F, 1.3F).calm(0.8F).ramp(ramp).glow(0.5F).bloom(0.8F).lit(0).soft(0).bias(0.35F);
         FxStyle front = back.copy().heat(1.5F).glow(0.75F).bloom(1.1F).bias(0.5F);
         FxStyle dot = FxStyle.glow().ramp(ramp).heat(1.7F).bloom(1.2F).soft(0).bias(0.55F);
         float[][] spikes = new float[5][];
@@ -118,9 +196,9 @@ public final class Kiken {
             // 1コマ目から大きく、行き過ぎて、痩せる
             float open = age < 0.8F ? 0.72F + 0.42F * out(age / 0.8F) : 1.14F - 0.30F * ease((age - 0.8F) / (life - 0.8F));
             float tear = ease((age - 0.9F) / (life - 0.9F));
-            spiky(d, back.alpha(alpha).erode(0.05F + 0.9F * tear), at, size * open, spikes[f], 0.95F, 0.52F);
-            spiky(d, front.alpha(alpha).erode(Math.min(1, 1.25F * tear)), at, size * open * 0.70F * (1 - 0.3F * tear), spikes[(f + 2) % spikes.length], 1F, 0.8F);
-            d.billboard(dot.alpha(alpha * (1 - tear)), at, size * 0.55F * (1 - 0.5F * tear), 0);
+            spiky(d, back.alpha(alpha).erode(0.05F + 0.9F * tear), at, size * open, spikes[f], 1.0F, 0.66F);
+            spiky(d, front.alpha(alpha).erode(Math.min(1, 1.25F * tear)), at, size * open * 0.70F * (1 - 0.3F * tear), spikes[(f + 2) % spikes.length], 1.15F, 1F);
+            d.billboard(dot.alpha(alpha * (1 - tear)), at, size * 0.78F * (1 - 0.5F * tear), 0);
         });
     }
 
@@ -134,7 +212,7 @@ public final class Kiken {
             float len = r.nextInt(3) == 0 ? 1.05F + r.nextFloat() * 0.45F : 0.62F + r.nextFloat() * 0.30F;
             v[1 + i * 4] = len;
             v[2 + i * 4] = (r.nextFloat() - 0.5F) * 0.55F;
-            v[3 + i * 4] = 0.34F + r.nextFloat() * 0.15F;
+            v[3 + i * 4] = 0.46F + r.nextFloat() * 0.17F;
             v[4 + i * 4] = (r.nextFloat() - 0.5F) * 0.35F;
         }
         return v;
@@ -147,6 +225,7 @@ public final class Kiken {
             float a = v[0] + (i + v[2 + i * 2]) * Mth.TWO_PI / n, r = v[1 + i * 2] * size * w * (w < 0.9F ? 0.86F : 1);
             o.set(Mth.cos(a) * r, Mth.sin(a) * r, 0);
             o.heat = Mth.lerp(w, heat0, heat1);
+            o.alpha = w > 0.9F && i % 2 == 0 ? 0.45F : 1; // 先は光に溶ける
         });
     }
 
@@ -242,8 +321,8 @@ public final class Kiken {
 
         // 足元のブロックの欠片と土煙
         c.debris(p.add(0, 0.2, 0), new Vec3(0, 1, 0), slam ? 46 : 38, slam ? 0.42F : 0.28F, slam ? 14 : 7, 0.11F);
-        c.emit("smoke_billow").ramp(dust).matte().soft(0.8F).at(p.add(0, 0.15, 0)).ring(0.7F, 0.4F).upward(76).speed(0.10F * s / 3, 0.36F * s / 3).drag(0.86F).life(18, 34).size(0.35F, 0.85F).sizeCurve(Curve.of(0, 0.5F, 0.35F, 1, 1, 1.35F))
-            .alpha(own ? 0.4F : 0.7F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-50, 50).burst(slam ? 14 : 8);
+        c.emit("smoke_billow").ramp(dust).matte().soft(0.8F).at(p.add(0, 0.15, 0)).ring(s * 0.42F, 0.7F).outward().lift(0.03F).speed(0.10F * s / 3, 0.30F * s / 3).drag(0.86F).life(12, 24).size(0.28F, 0.62F).sizeCurve(Curve.of(0, 0.5F, 0.35F, 1, 1, 1.35F))
+            .alpha(own ? 0.25F : 0.42F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-50, 50).burst(slam ? 14 : 8);
         FxStyle skirt = FxStyle.tile("smoke", "noise").uvA(6, 1).uvB(4, 1).calm(0.4F).ramp(chi ? ramp : dust).glow(chi ? 0.3F : 0).bloom(chi ? 0.3F : 0).lit(chi ? 0.2F : 1).edge(0, 0.4F).soft(0.3F);
         c.draw(10, (d, t, age) -> {
             float r = s * (0.35F + 1.05F * out(t));
@@ -299,7 +378,7 @@ public final class Kiken {
         for (int i = 0; i < n; i++) {
             float a = turn + (i + c.rand(-0.32F, 0.32F)) * Mth.TWO_PI / n, e = (float) Math.toRadians(i % 3 == 0 ? c.rand(58, 82) : c.rand(14, 48));
             Vec3 way = new Vec3(Mth.cos(a) * Mth.cos(e), Mth.sin(e), Mth.sin(a) * Mth.cos(e));
-            float len = c.rand(11, 19), w = c.rand(0.10F, 0.24F) * (own ? 0.7F : 1), late = c.rand(0, 0.9F);
+            float len = c.rand(11, 19), w = c.rand(0.16F, 0.40F) * (own ? 0.6F : 1), late = c.rand(0, 0.9F);
             FxPath path = new FxPath();
             c.draw(7, (d, t, age) -> {
                 float k = (age - late) / 5.4F;

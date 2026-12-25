@@ -1,5 +1,7 @@
 package dev.kiso.ninkai.client.combat.melee;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.combat.CombatState;
 import java.util.ArrayList;
@@ -60,10 +62,41 @@ public final class MeleeTrails {
         return null;
     }
 
+    /** pos に刃を届かせたばかりの手。無ければ null（術の斬りなど） */
+    @Nullable
+    public static MeleeCut slashing(Vec3 pos, @Nullable net.minecraft.world.entity.Entity struck) {
+        MeleeCut best = null;
+        double near = 5.5 * 5.5;
+        for (MeleeCut c : LIVE) {
+            if (c.who == struck || !c.style.armed || Math.abs(c.age - c.hit) > 3) continue;
+            double d = c.who.position().distanceToSqr(pos);
+            if (d < near) {
+                near = d;
+                best = c;
+            }
+        }
+        return best;
+    }
+
     /** 地に足を据えて打つ間、本人の歩みを抑える割合（1=そのまま） */
     public static float stride(LocalPlayer p) {
         MeleeCut c = of(p);
         if (c == null || !p.onGround() || c.move.kind == dev.kiso.ninkai.combat.melee.MeleeMove.Kind.SPRINT) return 1F;
         return c.age <= c.hit + 2 ? 0.3F : c.age <= c.hit + 5 ? 0.6F : 1F;
+    }
+
+    /** 打っている間、相手がもう目の前か。前へ押し続けても体がめり込まず、拳と蹴りの間合いが残る */
+    public static boolean crowding(LocalPlayer p) {
+        MeleeCut c = of(p);
+        if (c == null || !p.onGround() || c.age > c.hit + 8) return false;
+        Vec3 look = p.getLookAngle().multiply(1, 0, 1);
+        if (look.lengthSqr() < 1.0E-4) return false;
+        look = look.normalize();
+        for (LivingEntity o : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(1.6, 0.2, 1.6), o -> o != p && o.isAlive() && o.isPickable())) {
+            Vec3 to = o.position().subtract(p.position()).multiply(1, 0, 1);
+            double d = to.length();
+            if (d < Math.max(1.8, (o.getBbWidth() + p.getBbWidth()) * 0.5 + 0.9) && to.dot(look) > 0.6 * d) return true;
+        }
+        return false;
     }
 }

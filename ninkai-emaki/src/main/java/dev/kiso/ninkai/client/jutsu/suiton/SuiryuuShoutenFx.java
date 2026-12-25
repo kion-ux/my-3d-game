@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.jutsu.suiton;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.Minecraft;
 import dev.kiso.ninkai.jutsu.JutsuRank;
@@ -28,7 +29,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 題: 絵巻の昇り龍。藍の鱗に白い波頭の鬣、嵐の空で宝珠に雨を集める水の龍。全長54。
+ * 題: 絵巻の昇り龍。藍の鱗に白い波頭の鬣、嵐の空で宝珠に雨を集める水の龍。全長58。
  * 流れ: 指先へ雫が集まる(0-5) → 影絵と共に背後の泉を割って立ち(5-8) → 頭上をかすめて嵐の空へ昇り(25) → 雨を宝珠に吸い集めて吼える(32-39) → 音が消え、真っ逆さまに呑み込む(48) → 長い胴が流れ込み(66) → 潮が噴き、空が晴れて虹が掛かる
  * 見せ場: 三人称は、空いっぱいにうねった龍が口を開けて落ちてくる一枚。一人称は、頭上を越えていく鱗の腹と爪を見上げる一枚。
  */
@@ -37,6 +38,10 @@ final class SuiryuuShoutenFx {
     /** 龍の体。Mizu.AI より影を深く取り、鱗の彫りを見せる */
     static final FxRamp RYUU = FxRamp.stops(0F, 0x03091E, 0.18F, 0x0A2656, 0.36F, 0x1B5A96, 0.52F, 0x3E98BE, 0.68F, 0x93D2DC, 0.84F, 0xE6F6EE, 1F, 0xFFFFFF);
 
+    /** 頭だけの色。口の中の一番明るい所を、深い水の青緑に落とす（大口の奥が白い板に見えないように） */
+    private static final FxRamp KAO = FxRamp.stops(0F, 0x03091E, 0.18F, 0x0A2656, 0.36F, 0x1B5A96, 0.52F, 0x3E98BE, 0.68F, 0x93D2DC, 0.80F, 0xD2ECE6, 0.88F, 0x3F9DBB, 0.945F, 0x1D6F98, 0.975F, 0xE4F6F0, 1F, 0xFFFFFF);
+    /** いま舞っている龍（術者ごと）。カットと視線が頭を追う */
+    private static final java.util.Map<Entity, Ryuu> RYUUS = new java.util.WeakHashMap<>();
     /** 虹。藤 → 藍 → 浅葱 → 萌黄 → 山吹 → 朱。和絵具の濁りを残す */
     private static final FxRamp NIJI = FxRamp.stops(0F, 0x7D63A8, 0.2F, 0x4C78BC, 0.4F, 0x63B9B4, 0.58F, 0xA9C46A, 0.78F, 0xE8BE5A, 1F, 0xDB6A52);
     /** 龍の呼ぶ嵐。藍墨の雲が宝珠の光へ巻き込まれ、地平だけが浅葱に明るい */
@@ -68,14 +73,14 @@ final class SuiryuuShoutenFx {
         Vec3 eye = home.add(fwd.scale(far + 26)).add(0, 12 + 26 * k, 0), over = home.add(fwd.scale(5)).add(0, 3 + 10 * k, 0);
         if (k > 0.3F) {
             Stage.sky(home.add(fwd.scale(far * 0.5)), 150, ARASHI, 9, 58, 60).glowAt(eye);
-            Stage.shine(() -> eye, 130, 0xBFEDEB, 1.25F, 8, 52, 16);
+            Stage.shine(() -> eye, 130, 0xBFEDEB, 1.2F, 8, BURST + STRIKE - 10, 5);
         }
         // 右手の先に灯る水の玉。雫が渦を巻いて寄る
         FxAnchor hand = c.bone("hand_r");
         boolean first = FxAnchor.firstPerson(c.entity());
         Mizu.drops(c, first ? 0.018F : 0.04F).at(hand).local().sphere(first ? 0.5F : 1.5F, 0.6F).inward().speed(first ? 0.06F : 0.16F, first ? 0.10F : 0.26F).orbit(UP, 22).gravity(0).life(5, 8).streak(0.6F).rate(6, 9);
         c.light(hand, 5, 0x9FE4EE, 0.8F, 14);
-        c.after(BURST + 1, () -> {
+        c.after(BURST + 2, () -> {
             if (c.mine()) Stage.kage(AO, () -> over);
             Mizu.haze(c, 1.0F).at(home.add(0, 0.3, 0)).ring(0.9F, 0.3F).outward().speed(0.10F, 0.18F).burst(5);
         });
@@ -85,11 +90,29 @@ final class SuiryuuShoutenFx {
         });
         if (!open || !(c.entity() instanceof LivingEntity e)) return;
         CutList cuts = CutList.of(e, JutsuRank.A);
-        // 低い所から術者を見上げ、背後に立った龍が頭上を越えていく → 横の遠景で、天から落ちる全身
-        cuts.cut(24).from(cuts.me(3.0, 0.35, 6.2)).to(cuts.me(2.2, 0.3, 4.6)).look(cuts.me(0, 2.2, -1.5)).lookTo(cuts.me(0.4, 7.4, -0.5)).fov(0.18F, 0.30F).roll(-4, 3);
-        cuts.cut(38).from(cuts.aim(goal, 27, 2.2, 13)).to(cuts.aim(goal, 17, 1.8, 11)).look(CutList.at(goal.add(0, 15.5, 0))).lookTo(CutList.at(goal.add(0, 4.5, 0))).ease(t -> t * t * (3 - 2 * t)).fov(0.26F, 0.10F).free();
+        // 龍の頭を追う点。地に潜った後は、呑み込んだ穴の上に留まる
+        java.util.function.Supplier<Vec3> face = () -> {
+            Ryuu r = RYUUS.get(c.entity());
+            Vec3 p = r == null || r.gone() ? null : r.face;
+            if (p == null) return over;
+            if (p.y < goal.y + 4 || r.sunk()) return goal.add(0, 4, 0);
+            // 落ちる間は、顔の少し先を見る
+            if (!r.diving()) return p;
+            Vec3 ahead = p.add(goal.subtract(p).normalize().scale(4.5));
+            return new Vec3(ahead.x, Math.max(ahead.y, goal.y + 4), ahead.z);
+        };
+        // 1枚目: 低い所から術者を見上げ、背後に立った龍が頭上を越えていく
+        cuts.cut(23).from(cuts.me(4.6, 0.35, 9.0)).to(cuts.me(3.8, 0.3, 7.6)).look(cuts.me(0, 2.4, -2)).lookTo(cuts.me(0.2, 5.6, -1)).fov(0.12F, 0.24F).roll(-4, 3);
+        // 2枚目: 天で身を返す顔のそばから、落ちる龍と並んで地面まで降りるひと続きの絵
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(16)).add(0, 20, 0), low = goal.add(right.scale(15.5)).add(fwd.scale(-8)).add(0, 1.5, 0);
+        double drop = (BURST + DIVE + 1 - 23) / 41.0, land = (BURST + STRIKE + 1 - 23) / 41.0;
+        cuts.cut(41).from(CutList.at(sky)).to(CutList.at(low)).look(face).ease(t -> {
+            if (t < drop) return 0.10 * t / drop;
+            double q = Math.min(1, (t - drop) / (land - drop));
+            return 0.10 + 0.86 * q * q * (3 - 2 * q) + 0.04 * Math.max(0, (t - land) / (1 - land));
+        }).fov(0.16F, 0.20F).free();
         // 一人称: 頭上を見上げ、天の龍を追い、的へ戻る。着弾で押される
-        cuts.gaze(BURST + 2, 7, () -> over, 0.62F, 4, 0).gaze(BURST + 21, 9, () -> goal.add(0, 9, 0), 0.75F, 0, 0).gaze(BURST + STRIKE, 4, () -> goal.add(0, 1.5, 0), 0.5F, 0, 0.7F).gaze(BURST + STRIKE + 10, 12, null, 0);
+        cuts.gaze(BURST + 2, 6, () -> over, 0.66F, 4, 0).gaze(BURST + 11, 8, face, 0.70F, 0, 0).gaze(BURST + STRIKE, 4, () -> goal.add(0, 2, 0), 0.5F, 0, 0.7F).gaze(BURST + STRIKE + 12, 14, null, 0);
         cuts.play();
     }
 
@@ -131,7 +154,7 @@ final class SuiryuuShoutenFx {
         c.debris(at, UP, 0.6F, 0.8F, 34, 0.28F);
         Mizu.drops(c, 0.13F).at(at).sphere(1.6F * s).dir(UP, 18).speed(0.7F, 1.4F).life(24, 40).burst(56);
         Mizu.haze(c, 2.6F * s).at(at.add(0, 0.8, 0)).ring(2.4F * s, 0.8F).outward().speed(0.12F, 0.30F).lift(0.06F).burst(8);
-        mouth(c, at, 2.35F * s, SuiryuuShouten.STRIKE - 14, 12);
+        mouth(c, at, 2.35F * s, 24, 11);
         surge(c, at, FxGround.around(c.level, at, 11), 8.5F * s, 16, 1.5F * s);
         FxScreen.shake(0.8F, 16, at, 34);
         if (FxScreen.near(at, 18) > 0.35F) FxScreen.speedLines(0.35F, 8, 0xDDF0F6);
@@ -141,15 +164,20 @@ final class SuiryuuShoutenFx {
     private static void mouth(FxContext c, Vec3 at, float r, int hold, int out) {
         FxGround g = FxGround.around(c.level, at, r * 3 + 1);
         float yaw = c.rand(0, 360);
-        FxStyle wall = Mizu.lines(5, 0.8F, 0.05F, -0.03F).ramp(RYUU).lit(0.35F), rim = Mizu.claws(9, 0.02F), rim2 = Mizu.claws(7, -0.02F).heat(0.86F), skirt = Mizu.claws(12, 0.015F).lit(0.4F);
+        FxStyle wall = Mizu.lines(1.1F, 0.55F, -0.05F, 0).ramp(RYUU).lit(0.35F).edge(0.02F, 0.06F), rim = Mizu.claws(9, 0.02F), rim2 = Mizu.claws(7, -0.02F).heat(0.86F), skirt = Mizu.claws(12, 0.015F).lit(0.4F);
         c.draw(hold + out, (d, t, age) -> {
             float up = CoreCurve.back((age + 0.8F) / 5F), fall = CoreCurve.in((age - hold) / (float) out), er = CoreCurve.smooth((age - hold - 1) / (out - 1F)), h = r * 1.15F * up * (1 - 0.9F * fall) * (1 + 0.10F * Mth.sin(age * 0.8F)), w = r * (1 + 0.35F * fall);
             for (int k = 1; k >= 0; k--) {
                 float q = 1 + 0.32F * k, high = 1 - 0.38F * k, wob = k * 2.4F + age * 0.12F;
-                d.at(at).rotY(yaw - age * (13 - 4 * k)).lathe(wall.erode(er), 32, 5, (u, v, o) -> {
-                    o.set(w * q * (0.92F + 0.65F * (1 - v) * (1 - v) + 0.30F * v * v), h * high * v * (1 + 0.18F * Mth.sin(u * 3 * Mth.TWO_PI + wob)), 1, 0.55F + 0.65F * v);
-                    o.du = 0.22F * v;
-                });
+                // 壁は、裾から縁へ斜めに巻き上がる五枚の帯。横縞の輪にしない
+                for (int j = 0; j < 5; j++) {
+                    float a0 = j * Mth.TWO_PI / 5;
+                    d.at(at).rotY(yaw - age * (13 - 4 * k)).cloth(wall.erode(er), 14, 6, (u, v, o) -> {
+                        float an = a0 + u * 1.5F + v * Mth.TWO_PI / 5 * 1.06F, p = 1 + 0.18F * Mth.sin(an * 3 + wob), rr = w * q * (0.92F + 0.65F * (1 - u) * (1 - u) + 0.30F * u * u);
+                        o.set(Mth.sin(an) * rr, h * high * p * u, Mth.cos(an) * rr);
+                        o.heat = 0.55F + 0.65F * u;
+                    });
+                }
                 d.at(at).rotY(yaw - age * (13 - 4 * k)).lathe((k == 0 ? rim : rim2).erode(er), 36, 6, (u, v, o) -> {
                     float p = 1 + 0.18F * Mth.sin(u * 3 * Mth.TWO_PI + wob);
                     o.set(w * q * (1.20F + 0.85F * v), h * high * p + h * 0.75F * (v - 1.05F * v * v), 1, 1);
@@ -176,6 +204,12 @@ final class SuiryuuShoutenFx {
         private int clip;
         private boolean drawn;
         private Vec3 pearl;
+        /** 描いている今の頭の場所 */
+        private Vec3 face;
+
+        boolean gone() { return e.isRemoved(); }
+        boolean diving() { return clip == SuiryuuShouten.BITE; }
+        boolean sunk() { return age > STRIKE; }
 
         Ryuu(JutsuSerpent e) {
             super(e);
@@ -186,7 +220,10 @@ final class SuiryuuShoutenFx {
                 .fin(new FxSerpent.Fin(mane).angle(-38).height(girth * 0.95F).range(0F, 0.92F).rake(0.9F).flutter(0.16F, 0.9F, 0.24F).tile(girth * 3.4F))
                 .fin(new FxSerpent.Fin(drip).angle(118).height(girth * 0.55F).range(0.06F, 0.88F).rake(1.5F).flutter(0.22F, 1.2F, 0.30F).tile(girth * 2.6F))
                 .fin(new FxSerpent.Fin(drip).angle(-118).height(girth * 0.55F).range(0.06F, 0.88F).rake(1.5F).flutter(0.22F, 1.2F, 0.30F).tile(girth * 2.6F))
+                .head(head, head.skin(KAO).flow("water", 0.35F).uvB(1.1F, 0.8F).scrollB(0.01F, 0.05F))
                 .swim(girth * 0.55F, e.length() * 0.30F, 0.15F);
+            RYUUS.values().removeIf(Ryuu::gone);
+            if (e.getOwner() != null) RYUUS.put(e.getOwner(), this);
             LoopSound.follow(e, "suiton.suiryuu_shouten.loop", 2.6F, () -> !e.ending()).fade(3, 8);
         }
 
@@ -222,7 +259,7 @@ final class SuiryuuShoutenFx {
         /** 宝珠: 天に散った雨が鼻先の一点へ渦を巻いて集まり、玉が締まっていく */
         private Vec3 pearl() {
             Vec3 m = head.at("mouth");
-            return m == null ? e.position() : m.add(body.heading().scale(girth * (age < DIVE ? 1.15F : 0.35F)));
+            return m == null ? e.position() : m.add(body.heading().scale(girth * (age < DIVE ? 1.45F : 0.35F)));
         }
 
         /** 真っ逆さま: 顎で宝珠を咥え、空気の輪を抜く */
@@ -267,6 +304,7 @@ final class SuiryuuShoutenFx {
         public void render(FxDraw d, float partial) {
             body.follow(e, partial).dying(CoreCurve.smooth(e.fade(partial))).draw(d);
             drawn = true;
+            face = e.at(partial);
             if (e.ending()) return;
             float a = age + partial;
             // 水を通った光が、下の地面に揺れる
@@ -275,7 +313,7 @@ final class SuiryuuShoutenFx {
             float in = CoreCurve.back((a - SuiryuuShouten.ROAR_AT - 1) / 5F), tight = CoreCurve.smooth((a - DIVE + 3) / 4F);
             if (in <= 0 || a > STRIKE + 0.5F) return;
             pearl = pearl();
-            float r = girth * 0.95F * in * (1 - 0.52F * tight), beat = 1 + 0.06F * Mth.sin(a * 1.7F);
+            float r = girth * 0.66F * in * (1 - 0.42F * tight), beat = 1 + 0.06F * Mth.sin(a * 1.7F);
             d.billboard(core.alpha(0.35F + 0.55F * tight), pearl, r * (1.7F + 0.8F * tight) * beat, 0);
             d.at(pearl).rotY(a * 9).sphere(shell, r * beat);
             for (int k = 0; k < 2; k++) {
@@ -328,15 +366,26 @@ final class SuiryuuShoutenFx {
             }
             d.billboard(star.alpha(0.8F * (1 - t)), at.add(0, 1.2, 0), 3.8F * s, 0);
         });
-        Mizu.crown(c, at, UP, 7.6F * s, 14, false);
-        c.after(3, () -> Mizu.crown(c, at, UP, 5.0F * s, 9, false));
+        // 牙を剥いたような潮の柱が、高さも向きも不揃いに跳ね上がる
+        float[] seed = new float[22];
+        for (int i = 0; i < seed.length; i++) seed[i] = c.random.nextFloat();
+        FxStyle water = Mizu.lines(1.3F, 0.7F, -0.07F, 0).ramp(RYUU).lit(0.35F).edge(0.02F, 0.10F), claw = Mizu.claws(2, -0.03F);
+        c.draw(30, (d, t, age) -> {
+            for (int i = 0; i < 11; i++) {
+                float late = age - 1.6F * seed[i], up = CoreCurve.back((late + 1) / 5.5F), fall = CoreCurve.in((late - 6) / 17F), er = CoreCurve.smooth((late - 11 - 4 * seed[21 - i]) / 11F);
+                if (up <= 0 || er >= 1) continue;
+                float big = i % 3 == 0 ? 1.35F : 0.80F + 0.35F * seed[i];
+                tongue(d, water, claw, at, yaw * Mth.DEG_TO_RAD + (i + 0.55F * seed[21 - i]) * Mth.TWO_PI / 11, 2.0F * s, (3.6F + 3.4F * seed[i + 5]) * s, 8.2F * big * s, 1.05F * big * s, up, fall, er);
+            }
+        });
+        Mizu.crown(c, at, UP, 3.4F * s, 9, false);
         mouth(c, at, 2.5F * s, pour, 13);
         surge(c, at, g, 17F * s, 24, 3.4F * s);
         c.after(5, () -> surge(c, at, g, 11.5F * s, 20, 2.1F * s));
         // 泥を巻いた黒い水煙が立ち、外は白い霧に変わる
         FxRamp silt = FxRamp.stops(0F, 0x0A1420, 0.35F, 0x23404F, 0.65F, 0x6E929B, 1F, 0xD5E4E2);
         c.emit("smoke_billow").ramp(silt).matte().soft(1).at(at.add(0, 1.0, 0)).ring(3.2F * s, 1.2F).outward().speed(0.22F, 0.42F).lift(0.16F).drag(0.88F).life(26, 42).size(1.5F * s, 3.1F * s).sizeCurve(Curve.of(0, 0.35F, 0.3F, 1, 1, 1.35F)).heat(Curve.of(0, 0.5F, 1, 1.0F)).alpha(0.80F, Curve.PUFF).erode(Curve.of(0, 0, 0.45F, 0.12F, 1, 1)).rotation(-50, 50).burst(11);
-        Mizu.drops(c, 0.18F).at(at.add(0, 0.4, 0)).sphere(2.2F * s).dir(UP, 42).speed(0.7F, 1.6F).life(26, 44).burst(80);
+        Mizu.drops(c, 0.13F).at(at.add(0, 0.4, 0)).sphere(2.2F * s).dir(UP, 42).speed(0.7F, 1.6F).life(26, 44).streak(0.3F).burst(80);
         Mizu.beads(c, 0.22F).at(at.add(0, 0.4, 0)).sphere(2.0F * s).dir(UP, 34).speed(0.6F, 1.2F).burst(28);
         c.debris(at.add(0, 0.4, 0), UP, 0.8F, 0.95F, 46, 0.34F);
         Mizu.wet(c, at, UP, 9F * s, 280);
@@ -352,17 +401,48 @@ final class SuiryuuShoutenFx {
         }
     }
 
+    /** 一本の潮。根元から跳ね上がり、先が爪に裂けて外へ垂れる。断面は丸く、筋は先へ向かって走る */
+    private static void tongue(FxDraw d, FxStyle water, FxStyle claw, Vec3 at, float an, float r0, float reach, float high, float wide, float up, float fall, float er) {
+        float sx = Mth.cos(an), sz = -Mth.sin(an), fx = Mth.sin(an), fz = Mth.cos(an);
+        FxDraw.Cloth path = (u, v, o) -> {
+            float t = u * up, r = r0 + reach * (0.25F * t + 0.75F * t * t) * (1 + 0.35F * fall), y = high * (1.95F * t - (1.05F + 0.95F * fall) * t * t), w = wide * (0.95F * (float) Math.pow(1 - u, 0.75) + 0.30F) * (1 + 0.12F * Mth.sin(u * 13 + an * 3)), ph = (v - 0.5F) * 4.4F;
+            float off = w * Mth.sin(ph), back = w * 0.75F * Mth.cos(ph);
+            o.set(fx * (r + back) + sx * off, y + 0.35F * back, fz * (r + back) + sz * off);
+            o.heat = (0.52F + 0.60F * u) * (0.66F + 0.50F * Math.max(0, Mth.cos(ph)));
+        };
+        d.at(at).cloth(water.erode(er), 16, 8, path);
+        // 両脇と先から千切れる泡の爪
+        for (int k = -1; k <= 1; k += 2) {
+            int side = k;
+            d.at(at).cloth(claw.erode(er), 18, 4, (u, v, o) -> {
+                float q = 0.22F + 0.78F * u;
+                path.at(q, side < 0 ? 0.24F : 0.76F, o);
+                float w = wide * (0.65F + 0.75F * u) * v;
+                o.x += sx * side * w * 0.95F + fx * w * 0.35F;
+                o.z += sz * side * w * 0.95F + fz * w * 0.35F;
+                o.y += w * (0.42F - 0.85F * v);
+                o.heat = 1;
+            });
+        }
+    }
+
     /** 走りながら前へ巻く波の輪 */
     private static void surge(FxContext c, Vec3 at, FxGround g, float reach, int life, float high) {
         int n = Math.round(reach * 1.7F);
         float wob = c.rand(0, 6.28F);
-        FxStyle wall = Mizu.lines(n * 0.8F, 0.8F, 0.012F, -0.05F).ramp(RYUU).alpha(0.95F).lit(0.35F), rim = Mizu.claws(n, 0.008F), rim2 = Mizu.claws(n - 3, -0.008F).heat(0.86F), wash = Mizu.claws(n, -0.005F).lit(0.4F);
+        FxStyle wall = Mizu.lines(0.9F, Math.round(n * 0.5F), -0.06F, 0).ramp(RYUU).alpha(0.97F).lit(0.35F).edgeSoft(0), rim = Mizu.claws(n, 0.008F), rim2 = Mizu.claws(n - 3, -0.008F).heat(0.86F), wash = Mizu.claws(n, -0.005F).lit(0.4F);
         c.draw(life + 6, (d, t, age) -> {
             float k = CoreCurve.out((age + 0.7F) / life), run = 1.8F + (reach - 1.8F) * k, h = high * CoreCurve.back((age + 1) / 4.5F) * (float) Math.pow(1 - CoreCurve.clamp(age / (life + 2F)), 0.8), er = CoreCurve.smooth((age - life * 0.42F) / (life * 0.62F));
-            d.at(at).lathe(wall.erode(er), 60, 8, (u, v, o) -> {
-                float an = u * Mth.TWO_PI, p = 1 + 0.16F * Mth.sin(5 * an + wob) + 0.08F * Mth.sin(11 * an - wob), r = run * (1 + 0.03F * Mth.sin(5 * an + wob)) - 2.4F * (1 - v) + 0.45F * (float) Math.pow(v, 4);
-                o.set(Math.max(0.3F, r), ground(g, at, an, r) + h * p * (float) Math.pow(v, 1.9) + 0.05F, 1, 0.52F + 0.72F * v);
-            });
+            // 背はなだらかに登り、前の面は根元からえぐれて波頭へ立つ
+            for (int f = 0; f < 2; f++) {
+                boolean front = f == 1;
+                d.at(at).cloth(wall.erode(er), 9, 72, (u, v, o) -> {
+                    float an = v * Mth.TWO_PI + (front ? -0.05F : 0.10F) * u, p = 1 + 0.16F * Mth.sin(5 * an + wob) + 0.08F * Mth.sin(11 * an - wob), crest = run * (1 + 0.03F * Mth.sin(5 * an + wob)) + 0.42F;
+                    float r = Math.max(0.3F, front ? crest + 0.30F * h * (1 - u) - 0.42F * h * Mth.sin(Mth.PI * (float) Math.pow(u, 0.8)) : crest - (1.6F + 0.75F * h) * (1 - u));
+                    o.set(Mth.sin(an) * r, ground(g, at, an, r) + h * p * (float) Math.pow(u, front ? 1.15 : 1.5) + 0.05F, Mth.cos(an) * r);
+                    o.heat = front ? 0.34F + 0.80F * u * u : 0.50F + 0.74F * u;
+                });
+            }
             for (int i = 1; i >= 0; i--) {
                 boolean hang = i == 0;
                 d.at(at).lathe((hang ? rim : rim2).erode(er), 64, 6, (u, v, o) -> {
@@ -387,24 +467,21 @@ final class SuiryuuShoutenFx {
         Vec3 at = c.pos;
         FxGround g = FxGround.around(c.level, at, 10);
         float yaw = c.rand(0, 360);
-        FxStyle jet = Mizu.lines(4, 1.4F, 0.02F, -0.13F).ramp(RYUU).lit(0.35F), plume = Mizu.claws(7, 0.012F), plume2 = Mizu.claws(5, -0.012F).heat(0.86F);
         float s = 0.55F + 0.45F * Math.min(1, c.param(0, 1) * 1.4F);
-        c.draw(30, (d, t, age) -> {
-            float up = CoreCurve.back((age + 0.8F) / 5F), fall = CoreCurve.in((age - 11) / 16F), h = 13F * s * up * (1 - 0.9F * fall), er = CoreCurve.smooth((age - 13) / 16F);
-            for (int k = 1; k >= 0; k--) {
-                float q = (1 + 0.40F * k) * 1.9F * s, tall = 1 - 0.36F * k;
-                d.at(at.add(0, -1.6, 0)).rotY(yaw + age * (k == 0 ? 9 : -6)).lathe(jet.erode(CoreCurve.clamp(0.08F * k + er)), 32, 12, (u, v, o) -> {
-                    o.set(q * (0.62F + 0.95F * (1 - v) * (1 - v) + 0.35F * v * v) * (1 + 0.10F * Mth.sin(u * 3 * Mth.TWO_PI + v * 8 - age * 0.6F)) * (1 + 0.5F * fall), h * tall * v, 1, 0.52F + 0.72F * v);
-                    o.du = 0.5F * v;
-                });
-                d.at(at.add(0, h * tall - 2.2, 0)).rotY(yaw - age * 4 + k * 50).lathe((k == 0 ? plume : plume2).erode(er), 36, 7, (u, v, o) -> {
-                    float lump = 1 + 0.16F * Mth.sin(u * 3 * Mth.TWO_PI + q * 3), w = (3.2F + 3.0F * CoreCurve.out(age / 9F)) * s;
-                    o.set(q * 0.75F + w * v * lump, w * (0.95F * v - (0.75F + 1.6F * fall) * v * v) * lump, 1, 1);
-                });
+        float[] seed = new float[14];
+        for (int i = 0; i < seed.length; i++) seed[i] = c.random.nextFloat();
+        FxStyle rope = Mizu.lines(1.7F, 0.8F, -0.10F, 0).ramp(RYUU).lit(0.35F).edge(0.02F, 0.08F), claw = Mizu.claws(3, -0.04F);
+        // 真ん中の一本が天を突き、五本が遅れて五弁に折れる
+        c.draw(34, (d, t, age) -> {
+            for (int i = 0; i < 6; i++) {
+                boolean mid = i == 5;
+                float late = age - (mid ? 0 : 1.5F + 2.2F * seed[i]), up = CoreCurve.back((late + 0.8F) / 6F), fall = CoreCurve.in((late - 9) / 18F), er = CoreCurve.smooth((late - 13) / 16F);
+                if (up <= 0 || er >= 1) continue;
+                tongue(d, rope, claw, at.add(0, -1.4, 0), yaw * Mth.DEG_TO_RAD + age * 0.035F + i * Mth.TWO_PI / 5, mid ? 0 : 1.0F * s, (mid ? 1.4F : 4.2F + 1.6F * seed[i + 6]) * s, (mid ? 17F : 10.5F + 2.5F * seed[i]) * s, (mid ? 1.75F : 1.25F) * s, up, fall, er);
             }
         });
         Mizu.crown(c, at, UP, 4.4F * s, 10, false);
-        Mizu.drops(c, 0.14F).at(at).sphere(1.8F * s).dir(UP, 16).speed(0.8F, 1.45F).life(28, 46).burst(56);
+        Mizu.drops(c, 0.11F).streak(0.3F).at(at).sphere(1.8F * s).dir(UP, 16).speed(0.8F, 1.45F).life(28, 46).burst(56);
         Mizu.haze(c, 2.6F * s).at(at.add(0, 0.8, 0)).ring(3.0F * s, 0.9F).outward().speed(0.12F, 0.26F).lift(0.04F).burst(7);
         if (c.param(0, 1) > 0.6F) c.after(20, () -> rainbow(c, at));
         // にわか雨。落ちた所に波紋
@@ -420,13 +497,13 @@ final class SuiryuuShoutenFx {
     /** 雨上がりの虹。古くから虹は天へ帰る龍の姿とされた。龍の通った空を、端から端へ渡って消える */
     private static void rainbow(FxContext c, Vec3 at) {
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), n = new Vec3(eye.x - at.x, 0, eye.z - at.z);
-        Vec3 to = n.lengthSqr() < 4 ? c.dir.scale(-1) : n.normalize(), side = new Vec3(-to.z, 0, to.x), mid = at.add(to.scale(-5)).add(0, -1.5, 0);
+        Vec3 to = n.lengthSqr() < 4 ? c.dir.scale(-1) : n.normalize(), side = new Vec3(-to.z, 0, to.x), mid = at.add(to.scale(-13)).add(0, -2.5, 0);
         FxStyle band = FxStyle.tile("noise").uvA(5, 0.6F).scrollA(0.002F, 0).calm(0.88F).ramp(NIJI).glow(0.45F).bloom(0.1F).lit(0).edge(0.06F, 0.30F).edgeSoft(0.2F).soft(1.5F);
         float dir = c.random.nextBoolean() ? 1 : -1;
         c.draw(110, (d, t, age) -> {
-            float run = CoreCurve.smooth(age / 26F) * 1.25F, out = CoreCurve.smooth((age - 62) / 46F) * 1.25F, breath = 0.42F * Mth.clamp(age / 12F, 0, 1) * (1 - 0.35F * CoreCurve.clamp((age - 70) / 40F));
+            float run = CoreCurve.smooth(age / 26F) * 1.25F, out = CoreCurve.smooth((age - 62) / 46F) * 1.25F, breath = 0.62F * Mth.clamp(age / 12F, 0, 1) * (1 - 0.35F * CoreCurve.clamp((age - 70) / 40F));
             d.at(mid).cloth(band, 56, 8, (u, v, o) -> {
-                float a = Mth.PI * u, r = 15.5F + 2.6F * v;
+                float a = Mth.PI * u, r = 13F + 2.7F * v;
                 o.set((float) side.x * Mth.cos(a) * r * dir, Mth.sin(a) * r, (float) side.z * Mth.cos(a) * r * dir);
                 o.heat = v;
                 o.alpha = breath * CoreCurve.smooth(Mth.sin(a) * 2.6F);

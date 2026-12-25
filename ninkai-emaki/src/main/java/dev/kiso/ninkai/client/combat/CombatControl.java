@@ -9,6 +9,7 @@ import dev.kiso.ninkai.combat.melee.MeleeStyle;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.combat.net.CombatInputPayload;
 import dev.kiso.ninkai.ninja.NinjaStatus;
+import dev.kiso.ninkai.mixin.input.KeyMappingAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,7 +73,8 @@ public final class CombatControl {
 
     static void tick(LocalPlayer p) {
         if (held > 0) {
-            boolean down = Minecraft.getInstance().options.keyAttack.isDown() && Minecraft.getInstance().screen == null;
+            // isDown() は忍の側で受けた押しを隠すので、生の状態を見る
+            boolean down = ((KeyMappingAccess) Minecraft.getInstance().options.keyAttack).ninkai$raw() && Minecraft.getInstance().screen == null;
             if (down) {
                 if (++held == HOLD) PacketDistributor.sendToServer(new CombatInputPayload(CombatInputPayload.HOLD_ON));
             } else {

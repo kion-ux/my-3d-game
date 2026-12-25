@@ -106,7 +106,7 @@ final class MidarePart {
             // 名札の無い遠い相手には、細く短く
             k = Motion.clamp(HudWorld.unit / 34F);
             half *= 0.55F + 0.45F * k;
-            y = Math.max(16F, y);
+            y = Math.max(NameplatePart.top(x, half) - 14F, y);
         }
         ink.alpha(l.show * Hud.mode * HudConfig.opacity() * (0.45F + 0.55F * k));
         if (l.value > 0.004F || l.broken < 2F || l.open) line(l, x, y, half, 3.2F);

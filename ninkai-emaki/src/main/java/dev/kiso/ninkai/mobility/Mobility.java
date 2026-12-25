@@ -18,12 +18,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -229,6 +231,22 @@ public final class Mobility {
             case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING -> true;
             default -> false;
         };
+    }
+
+    /** 滑り込みの間だけ、体の当たりを高さ 0.6 にする（両サイドで呼ぶ） */
+    public static void fitBody(Player p, MoveState s) {
+        MobilityRuntime rt = p.getData(MobilityInit.RUNTIME);
+        boolean low = s == MoveState.SLIDE;
+        if (rt.low == low) return;
+        rt.low = low;
+        // 狭い所でバニラが「這う姿」に変えないよう、姿は立ったまま大きさだけを変える
+        p.setForcedPose(low ? Pose.STANDING : null);
+        p.refreshDimensions();
+    }
+
+    static void onSize(EntityEvent.Size e) {
+        if (!(e.getEntity() instanceof Player p) || e.getPose() != Pose.STANDING || !p.hasData(MobilityInit.RUNTIME) || !p.getData(MobilityInit.RUNTIME).low) return;
+        e.setNewSize(EntityDimensions.scalable(0.6F, 0.6F).withEyeHeight(0.5F));
     }
 
     static void send(ServerPlayer p, MoveCommand c, Vec3 v, float a, int ticks) {

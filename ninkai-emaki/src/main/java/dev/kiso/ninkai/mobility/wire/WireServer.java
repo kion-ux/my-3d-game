@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.mobility.wire;
 
+import net.minecraft.util.Mth;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.mobility.Mobility;
 import dev.kiso.ninkai.mobility.MobilityConfig;
@@ -134,14 +135,18 @@ public final class WireServer {
     // ------------------------------------------------------------ 毎tick
 
     /** 糸に関わる移動状態を名乗ってよいか */
-    public static boolean allowed(ServerPlayer p, boolean swing, int stateTicks) {
+    public static boolean allowed(ServerPlayer p, boolean swing) {
         WireHold h = hold(p);
-        if (swing) return h.any() || p.level().getGameTime() - h.releasedAt < 12;
-        return h.flight && stateTicks < 20 * 20;
+        long since = p.level().getGameTime() - h.releasedAt;
+        return swing ? h.any() || since < 12 : h.flight && since < 20 * 20;
     }
 
     public static void tick(ServerPlayer p) {
         WireHold h = hold(p);
+        // サーバーが重い時は、1tick に何歩ぶんもの移動がまとめて届く。実際に過ぎた時間で割って比べる
+        long nano = System.nanoTime();
+        double beats = Mth.clamp((nano - h.nano) / 5.0E7, 1, 5);
+        h.nano = nano;
         if (!h.any() && !h.flight && h.pegs == 0) return;
         Vec3 pos = p.position();
         double step = pos.distanceTo(h.last);
@@ -156,7 +161,7 @@ public final class WireServer {
             return;
         }
         // 糸は速さの上限を超えて引っ張らない。瞬間移動（step が極端に大きい）は次のtickの距離で切れる
-        h.tooFast = step > MobilityConfig.wireSpeed() + 1.0 ? h.tooFast + 1 : Math.max(0, h.tooFast - 1);
+        h.tooFast = step > (MobilityConfig.wireSpeed() + 1.0) * beats ? h.tooFast + 1 : Math.max(0, h.tooFast - 1);
         for (int i = 0; i < 2; i++) {
             WireHold.Line l = h.lines[i];
             if (!l.on) continue;
@@ -209,7 +214,7 @@ public final class WireServer {
         WireHold.Line l = h.lines[hand];
         boolean was = l.on;
         l.on = false;
-        h.releasedAt = p.level().getGameTime();
+        if (was) h.releasedAt = p.level().getGameTime(); // 掛かってもいない糸で、飛んでよい時間を延ばさせない
         WireNet.Line msg = line(p, hand, l, WireNet.SNAP, -1);
         PacketDistributor.sendToPlayer(p, msg);
         if (was) PacketDistributor.sendToPlayersTrackingEntity(p, msg);

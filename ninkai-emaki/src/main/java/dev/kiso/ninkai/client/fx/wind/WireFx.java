@@ -61,6 +61,7 @@ public final class WireFx extends FxNode {
             for (Strand s : w.loose) one(d, w, s, now);
             for (Strand s : w.hand) if (s != null) one(d, w, s, now);
         }
+        WindStreaks.render(d, now);
     }
 
     private void one(FxDraw d, Wires w, Strand s, double now) {
@@ -92,7 +93,7 @@ public final class WireFx extends FxNode {
         double tip = reach * (1 - ease);
         Vec3 dir = all.scale(1 / full), side = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), lift = side.cross(dir).normalize();
         float taut = s.taut(partial) * (1 - gone);
-        double extra = Math.max(0, s.span - full), slack = (1 - taut) * Math.min(full * 0.22, Math.sqrt(0.375 * full * (extra + 0.02 * full))) * reach;
+        double extra = Math.max(0, s.span - full), slack = (1 - taut) * Math.min(full * 0.22, Math.sqrt(0.375 * full * (extra + 0.02 * full))) * reach * (s.bitten ? 1 : 0.18); // 飛んでいる間は鉤が糸を引くので、垂れない
         double wave = (reach < 1 ? 0.22 * (1 - reach) : 0) + gone * (1 - gone) * 1.5;
         double shake = s.shiver * (0.05 + full * 0.0022) + taut * 0.006;
         path.clear();
@@ -105,9 +106,9 @@ public final class WireFx extends FxNode {
             path.add(p.x, p.y, p.z, 0F, 1F);
         }
         float alpha = 1 - ease * 0.6F;
-        width(o, path, 0.022 * nearScale, 0.0046, alpha * 0.85F);
+        width(o, path, 0.026 * nearScale, 0.0056, alpha * 0.85F);
         o.ribbon(rim, path);
-        width(o, path, 0.013 * nearScale, 0.0028, alpha);
+        width(o, path, 0.016 * nearScale, 0.0036, alpha);
         o.ribbon(core, path);
         // 光が手元から先へ走る。張った瞬間は明るい一筋、その後はときおり
         double run = Double.isNaN(s.bite) || !s.bitten ? -1 : (now - s.bite) / 5.0;
@@ -119,7 +120,7 @@ public final class WireFx extends FxNode {
                 Vec3 p = path.at((float) t);
                 spark.add(p.x, p.y, p.z, 0F, (float) Math.sin(Math.PI * i / 10));
             }
-            width(o, spark, 0.022 * nearScale, 0.0042, 1F);
+            width(o, spark, 0.026 * nearScale, 0.0052, 1F);
             o.ribbon(glint, spark);
         }
         if (!pose.view || s.kind != WireKind.ENTITY) hook(d, s, s.atO.lerp(s.at, partial), w.owner.getPosition(partial).add(0, WireRules.GRIP, 0), reach, gone, now);
@@ -155,6 +156,12 @@ public final class WireFx extends FxNode {
 
     private static FxContext context(Entity e, Vec3 at, Vec3 dir) {
         return new FxContext(new FxPayload(NkId.of("move/wire"), at, dir, Vec3.ZERO, 1F, -1, e.getId(), -1, e.getRandom().nextInt(), new float[0]));
+    }
+
+    /** 掛かる所がなかった: 短い空振りの音と、照準で閉じる爪の印 */
+    public static void nothing(Entity e) {
+        NkSounds.play(e.level(), WireRules.grip(e), "move.wire_none", 0.7F, 1F, 0.05F);
+        WireMark.miss();
     }
 
     static void shot(Entity e, Strand s) {
@@ -201,7 +208,7 @@ public final class WireFx extends FxNode {
         double sp = v.length();
         NkSounds.play(e.level(), WireRules.grip(e), "move.wire_leave", 0.5F + 0.4F * (float) Math.min(1, sp), 0.92F + 0.12F * (float) Math.min(1.5, sp), 0.05F);
         if (sp < 0.7 || own(e)) return;
-        ring(e, v.normalize(), 1.1F, 0.4F);
+        ring(e, v.normalize(), 0.8F, 0.26F);
     }
 
     /** 両の糸の弦から撃ち出される */

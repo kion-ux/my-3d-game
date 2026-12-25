@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.raiton;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.Ninkai;
 import dev.kiso.ninkai.combat.Element;
 import dev.kiso.ninkai.combat.Hit;
@@ -38,7 +39,7 @@ public final class Raigai extends Jutsu {
     public static final int CLOSED = 6;
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Ninkai.MOD_ID, "raigai");
     /** 鎧を着ている者（サーバー側だけ） */
-    private static final Map<LivingEntity, Worn> WORN = new WeakHashMap<>();
+    private static final Map<LivingEntity, Worn> WORN = WorldLeftovers.track(new WeakHashMap<>());
 
     public Raigai(Properties p) {
         super(p);

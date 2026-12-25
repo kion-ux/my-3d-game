@@ -13,7 +13,6 @@ import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.BrushTrail;
 import dev.kiso.ninkai.client.fx.stage.Kage;
-import dev.kiso.ninkai.client.fx.stage.Ribbon;
 import dev.kiso.ninkai.client.fx.stage.Sky;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
 import dev.kiso.ninkai.client.fx.stage.Stage;
@@ -32,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 火遁・朱雀天翔の見た目。
  * 題: 四神図の朱雀。日輪を背に翼を張る、南の空の神鳥。
- * 流れ: 術者の背で身を縮めた鳥が翼をはじき開く(8) → らせんに昇りながら翼長25ブロックへ育つ → 術者の頭上を渡る(27) → 獲物の向こうの空で向き直り、日輪を背に翼を張る(38) → 日輪が胸へ吸い込まれ、翼を畳んで落ちる(43→48) → 影絵2こま、十字に走る炎の翼と火柱、その中から朱雀がもう一度立って羽になって散る → 羽が降り、術者を癒やす。
+ * 流れ: 術者の背で身を縮めた鳥が翼をはじき開く(8) → 術者の前へ躍り出て、大きく輪を描きながら翼長25ブロックへ育つ → 術者の頭上を渡る(27) → 獲物の向こうの空で向き直り、日輪を背に翼を張る(38) → 日輪が胸へ吸い込まれ、翼を畳んで落ちる(43→48) → 影絵2こま、十字に走る炎の翼と火柱、その中から朱雀がもう一度立って羽になって散る → 羽が降り、術者を癒やす。
  * 見せ場: 日輪を背に、画面いっぱいに翼を張ってこちらを見下ろす1枚。
  */
 final class SuzakuFx {
@@ -41,7 +40,6 @@ final class SuzakuFx {
     static final FxRamp SHU = FxRamp.stops(0F, 0x1A0210, 0.15F, 0x560818, 0.32F, 0xA8101E, 0.49F, 0xE4321A, 0.64F, 0xFF6626, 0.80F, 0xFFB43C, 0.92F, 0xFFE58C, 1F, 0xFFFCEC);
     private static final FxRamp HONOO = FxRamp.stops(0F, 0x24040E, 0.20F, 0x84101A, 0.40F, 0xE0341A, 0.60F, 0xFF7A26, 0.80F, 0xFFC650, 1F, 0xFFF8DA);
     private static final FxRamp KIN = FxRamp.stops(0F, 0x8A2A0A, 0.35F, 0xE07A1A, 0.65F, 0xFFC040, 0.88F, 0xFFE99A, 1F, 0xFFFDF0);
-    private static final FxRamp SMOKE = FxRamp.stops(0F, 0x0C0608, 0.32F, 0x26171B, 0.56F, 0x503836, 0.72F, 0x86594C, 0.84F, 0xCC6032, 1F, 0xFFB866);
     /** 南天の夜明け: 葡萄色の天頂から朱、山吹の地平。日輪から金の筋が走る */
     private static final SkyTone NANTEN = SkyTone.of(0x4A1236, 0xC2402E, 0xFFC878).cloud(0.45F, 0x7A2038, 0xFFD890).streak(0xFFD27A, 0.55F).glow(0xFFE0A0, 0.75F).land(0xFFC48A, 0.42F, 0.24F).dim(0.20F);
     private static final Kage HI = Kage.of(0xF2A21E, 0x2A0610, 0xFFF6D8, 2).then(0x2A0610, 0xF04A1E, 0xFFE9A8, 1);
@@ -82,25 +80,21 @@ final class SuzakuFx {
         private static final String[] TAILS = {"tail_1", "tail_2", "tail_3", "tail_4", "tail_5"};
         private final FxModel bird = new FxModel("jutsu/suzaku").play("unfold", 1.75F).wind(0.5F);
         private final FxStyle skin = plumage(bird), plume = Homura.fire(HONOO, 1.1F, 0.6F, 0.06F).calm(0.62F).glow(0.12F).bloom(0.4F).edge(0.05F, 0), streamer = FxStyle.tile("flame", "noise").uvA(1.6F, 0.9F).scrollA(-0.05F, 0.004F).uvB(2.3F, 1.3F).scrollB(-0.08F, -0.006F).warp(0.40F).calm(0.45F).ramp(HONOO).glow(0.18F).bloom(0.45F).edge(0.04F, 0.24F).edgeSoft(0.12F),
-            quill = FxStyle.tile("flame", "noise").uvA(1.2F, 0.5F).scrollA(-0.07F, 0).uvB(2, 1).scrollB(-0.1F, 0).calm(0.6F).ramp(KIN).glow(0.35F).bloom(0.5F).edge(0.02F, 0.40F).edgeSoft(0.1F), eye = FxStyle.glow().ramp(KIN).heat(1.1F).glow(1).bloom(0.8F).soft(0),
-            sun = FxStyle.tile("flame", "noise").uvA(5, 1.2F).scrollA(0.01F, 0.02F).uvB(7, 2).scrollB(-0.012F, 0.03F).warp(0.35F).calm(0.82F).ramp(KIN).glow(0.10F).bloom(0.35F).edgeSoft(0.05F), ray = Homura.fire(KIN, 1.2F, 0.6F, 0.05F).calm(0.7F).glow(0.12F).bloom(0.35F).edge(0.05F, 0), rim = FxStyle.brushRing(0.90F, 0.07F).ramp(SHU).heat(0.8F).glow(0).bloom(0.2F).soft(0);
+            shadow = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0), quill = FxStyle.tile("flame", "noise").uvA(1.2F, 0.5F).scrollA(-0.07F, 0).uvB(2, 1).scrollB(-0.1F, 0).calm(0.6F).ramp(KIN).glow(0.35F).bloom(0.5F).edge(0.02F, 0.40F).edgeSoft(0.1F), eye = FxStyle.glow().ramp(KIN).heat(1.1F).glow(1).bloom(0.8F).soft(0),
+            sun = FxStyle.tile("flame", "noise").uvA(5, 1.2F).scrollA(0.01F, 0.02F).uvB(7, 2).scrollB(-0.012F, 0.03F).warp(0.35F).calm(0.82F).ramp(KIN).glow(0.10F).bloom(0.35F).edgeSoft(0.05F), ray = Homura.fire(KIN, 1.2F, 0.6F, 0.05F).calm(0.7F).glow(0.12F).bloom(0.35F).edge(0.05F, 0), rim = FxStyle.brushRing(0.92F, 0.045F).ramp(SHU).heat(0.62F).glow(0).bloom(0.2F).soft(0);
         /** 尾羽が引く五本の炎の帯。太い帯に細い金の芯を重ねる */
-        private final Ribbon[] tail = new Ribbon[5], core = new Ribbon[5];
+        private final Vec3[] trail = new Vec3[72], line = new Vec3[16];
+        private final float[] dist = new float[72];
         private final BrushTrail[] sweep = {new BrushTrail(KIN, 7), new BrushTrail(KIN, 7)};
         private final float[] when = {0, 8, 11.5F, 15, 18.5F, 22.5F, Suzaku.PASS, 32, Suzaku.APEX, Suzaku.DIVE};
         private final Vec3[] keys = new Vec3[when.length];
         private Vec3 o, f, r, facing, at = Vec3.ZERO, was;
-        private float room = 1, bank, size = 0.3F;
+        private float room = 1, bank, size = 0.3F, drawn;
         private int endAge = -1;
         private Sky sky;
 
         Bird(JutsuZone e) {
             super(e);
-            for (int k = 0; k < 5; k++) {
-                float l = 8.5F + 2.5F * (1 - Math.abs(k - 2) / 2F);
-                tail[k] = new Ribbon(15, l).width(v -> 0.33F * size * (0.30F + 0.70F * Mth.sin(Mth.PI * (float) Math.pow(v, 0.55))) * (1 - v * v * 0.6F)).gravity(1.6).drag(2.4).stiff(0.16).wind(0.55);
-                core[k] = new Ribbon(15, l * 0.8F).width(v -> 0.09F * size * (1 - v)).gravity(1.6).drag(2.4).stiff(0.16).wind(0.55);
-            }
             LoopSound.follow(e, "katon.suzaku.loop", 1.6F, () -> age < Suzaku.DIVE && !e.ending()).fade(6, 4);
         }
 
@@ -109,17 +103,19 @@ final class SuzakuFx {
             return e.position().add(f.scale(9)).add(0, 2 + 13 * room, 0);
         }
 
-        /** 七つの場面のうち、開く・主役。三人称は「背で翼が開く正面」→「頭上を渡る」の2枚、一人称は見上げてから獲物へ戻る */
+        /** 七つの場面のうち、開く・主役。三人称は「背で翼が開く正面」→「頭上を渡る」「獲物の空で翼を張る」の3枚、一人称は見上げてから獲物へ戻る */
         private void stage() {
             sky = Stage.sky(o, 110, NANTEN, 9, Suzaku.HIT + 12, 60).glowAt(this::sun);
             Vec3 back = o.add(f.scale(-2.2)).add(0, 1.7, 0);
-            Stage.shine(() -> back, 14, 0xFFB458, 1.8F, 3, 9, 8);
+            Stage.shine(() -> back, 14, 0xFFB458, 1.1F, 3, 9, 8);
             if (!(e.owner() instanceof LivingEntity who)) return;
             CutList cuts = CutList.of(who, JutsuRank.A);
-            cuts.cut(13).from(cuts.me(1.5, 0.45, 7.4)).to(cuts.me(0.7, 0.35, 5.8)).look(cuts.me(0, 2.1, 0)).roll(5, 0).fov(0.05F, -0.02F);
-            cuts.cut(17).from(cuts.me(-3.0, 0.7, 7.0)).to(cuts.me(-3.8, 0.8, 9.5)).look(() -> at.lerp(o.add(0, 1.4, 0), 0.40)).fov(0.18F, 0.30F).roll(-4, 3);
+            cuts.cut(12).from(cuts.me(1.5, 0.45, 7.6)).to(cuts.me(0.7, 0.35, 6.2)).look(cuts.me(0, 2.3, 0)).roll(5, 0).fov(0.05F, 0.02F);
+            cuts.cut(16).from(cuts.me(12.5, 0.8, -2.5)).to(cuts.me(13.5, 1.2, 2.5)).look(() -> at.lerp(o.add(0, 1.4, 0), 0.38)).fov(0.22F, 0.30F).roll(-3, 3);
+            cuts.cut(Suzaku.HIT - 28).from(cuts.me(2.6, 0.5, -4.2)).to(cuts.me(1.5, 0.5, -3.2)).look(() -> at.lerp(e.position().add(0, 2, 0), 0.22)).fov(0.26F, 0.04F).roll(3, 0);
             cuts.out(6);
-            cuts.gaze(8, 8, cuts.me(0, 11, 7.5), 0.72F).gaze(28, 7, () -> at, 0.42F).gaze(Suzaku.DIVE - 1, 4, null, 0).gaze(Suzaku.HIT, 3, null, 0, -1.5F, 0.9F).gaze(Suzaku.HIT + 7, 10, null, 0);
+            // 一人称: 前へ躍り出た鳥を目で追う → 影が足元をすべり、頭上を抜けるのを見上げる → 日輪の前で翼を張る姿 → 獲物へ
+            cuts.gaze(8, 5, () -> at, 0.62F).gaze(17, 7, cuts.me(0, 9.5, 7.5), 0.70F).gaze(29, 6, () -> at, 0.46F).gaze(Suzaku.DIVE - 1, 4, null, 0).gaze(Suzaku.HIT, 3, null, 0, -1.5F, 0.9F).gaze(Suzaku.HIT + 7, 10, null, 0);
             cuts.play();
         }
 
@@ -149,10 +145,10 @@ final class SuzakuFx {
             float w = 0.45F + 0.55F * room;
             keys[0] = rel(-0.55, 0, 1.25);
             keys[1] = rel(-1.0, 0, 1.6 + 1.7 * w);
-            keys[2] = rel(0.6 * w, 4.0 * w, 1.6 + 4.6 * room);
-            keys[3] = rel(4.6 * w, -0.6 * w, 1.6 + 7.6 * room);
-            keys[4] = rel(0, -6.2 * w, 1.6 + 10.4 * room);
-            keys[5] = rel(-8.6 * w, -1.5 * w, 1.6 + 10.0 * room);
+            keys[2] = rel(4.4 * w, 4.6 * w, 1.6 + 3.8 * room);
+            keys[3] = rel(11.5 * w, 0.6 * w, 1.6 + 7.4 * room);
+            keys[4] = rel(5.0 * w, -9.0 * w, 1.6 + 9.6 * room);
+            keys[5] = rel(-7.6 * w, -4.4 * w, 1.6 + 9.6 * room);
             keys[6] = rel(0.4, 0, 1.6 + 6.6 * room);
             keys[7] = z.lerp(o, 0.12).add(0, 1.6 + 8.0 * room, 0);
             keys[8] = z.add(f.scale(6.6 * w)).add(0, 1.4 + 9.6 * room, 0);
@@ -182,7 +178,7 @@ final class SuzakuFx {
             if (bird.at("chest") == null) return;
             if (age == Suzaku.APEX - 3) {
                 // 日輪が背に昇り、翼の縁が金に燃える
-                Stage.shine(this::sun, 60, 0xFFD27A, 2.1F, 4, Suzaku.DIVE - Suzaku.APEX, 4);
+                Stage.shine(this::sun, 60, 0xFFD27A, 1.2F, 4, Suzaku.DIVE - Suzaku.APEX, 4);
                 Stage.bloom(c, () -> at, 50, 0xFFD890, 0.45F, 4, 3, 4);
             }
             if (age == Suzaku.HIT - 4 && c.mine()) Stage.hush(4);
@@ -225,14 +221,16 @@ final class SuzakuFx {
         public void render(FxDraw d, float partial) {
             if (o == null) return;
             float now = age - 1 + partial;
-            if (now >= Suzaku.HIT || now < 0) return;
+            if (now >= Suzaku.HIT + 1.5F || now < 0) return;
+            now = Math.min(now, Suzaku.HIT);
             Vec3 next = where(now + 0.5F, partial), prev = where(Math.max(0, now - 0.5F), partial), v = next.subtract(prev);
             at = where(now, partial);
             float full = 3.1F * (float) Math.pow(room, 0.75);
-            size = now < 9 ? Mth.lerp(CoreCurve.back((now - 1) / 8F), 0.30F, 1.0F) : Mth.lerp(CoreCurve.smooth((now - 9) / 13F), 1.0F, full);
+            size = now < 9 ? Mth.lerp(CoreCurve.back((now - 1) / 7F), 0.35F, 1.35F) : Mth.lerp(CoreCurve.smooth((now - 9) / 13F), 1.35F, full);
             boolean hover = now >= Suzaku.APEX - 4 && now < Suzaku.DIVE;
             Vec3 want = now < 9 ? f : hover ? f.scale(-1).add(0, -0.10, 0) : now >= Suzaku.DIVE ? e.at(partial).subtract(keys[9]) : v;
-            float step = was == null ? 1 : 0.35F;
+            float step = was == null ? 1 : 1 - (float) Math.pow(0.30, Mth.clamp(now - drawn, 0, 3)), dt = Math.max(0.05F, now - drawn);
+            drawn = now;
             was = at;
             if (want.lengthSqr() > 1e-5) {
                 want = want.normalize();
@@ -240,7 +238,7 @@ final class SuzakuFx {
                 if (facing.dot(want) < -0.6) want = want.add(r.scale(1.2)).normalize();
                 Vec3 turn = facing.lerp(want, step).normalize();
                 float side = (float) turn.cross(facing).y;
-                bank = Mth.lerp(0.2F, bank, Mth.clamp(side * (hover ? 0 : 420), -62, 62));
+                bank = Mth.lerp(1 - (float) Math.pow(0.55, Math.min(dt, 3)), bank, Mth.clamp(side / dt * (hover ? 0 : 420), -62, 62));
                 facing = turn;
             }
             float gone = endAge < 0 ? 0 : CoreCurve.clamp((now - endAge + 1) / 9F), dive = CoreCurve.clamp((now - Suzaku.DIVE) / 4F), hot = 0.96F + 0.5F * dive + 0.35F * (1 - CoreCurve.smooth(now / 12F));
@@ -249,13 +247,14 @@ final class SuzakuFx {
             Vec3 back = facing.scale(-1);
             fringe(d, bird, plume, hover ? UP.scale(-0.8).add(back.scale(0.5)).normalize() : back, size, d.time(), gone, 1.0F + 0.25F * dive);
             // 五本の尾羽が引く炎の帯
-            if (now >= 7) for (int k = 0; k < 5; k++) {
-                Vec3 p = bird.at(TAILS[k]);
-                if (p == null) continue;
-                Vec3 out = back.add(r.scale(0.10 * (k - 2))).add(0, hover ? -0.9 : -0.05, 0);
-                tail[k].side(facing.cross(UP).lengthSqr() < 0.02 ? r : facing.cross(UP).normalize(), 150).root(p, out).draw(d, streamer.erode(0.04F + 0.96F * gone));
-                core[k].side(facing.cross(UP).lengthSqr() < 0.02 ? r : facing.cross(UP).normalize(), 150).root(p, out).draw(d, quill.erode(0.06F + 0.94F * gone));
+            if (now >= 6) {
+                trace(now, partial);
+                for (int k = 0; k < 5; k++) {
+                    Vec3 p = bird.at(TAILS[k]);
+                    if (p != null) train(d, p, k, d.time(), back, gone, CoreCurve.smooth((now - 6) / 5F));
+                }
             }
+            shade(d, now, gone);
             // 頭上を渡る時と急降下で、翼の先が空に金の筆跡を引く
             for (int k = 0; k < 2; k++) {
                 Vec3 p = bird.at(k == 0 ? "tip_r" : "tip_l");
@@ -271,6 +270,72 @@ final class SuzakuFx {
             if (dive > 0) d.warpHeat(at.subtract(facing.scale(2.5F * size)), 1.6F * size, 0.4F);
         }
 
+        /** 飛んできた道筋を、今から遡って控える */
+        private void trace(float now, float partial) {
+            trail[0] = at;
+            dist[0] = 0;
+            for (int i = 1; i < trail.length; i++) {
+                trail[i] = where(Math.max(0, now - i * 0.5F), partial);
+                dist[i] = dist[i - 1] + (float) trail[i].distanceTo(trail[i - 1]);
+            }
+        }
+
+        private Vec3 back(float s) {
+            for (int i = 1; i < trail.length; i++) if (dist[i] >= s) return trail[i - 1].lerp(trail[i], (s - dist[i - 1]) / Math.max(1e-3F, dist[i] - dist[i - 1]));
+            return trail[trail.length - 1].add(facing.scale(-(s - dist[trail.length - 1])));
+        }
+
+        /** 尾羽の炎の帯。飛んだ道筋をなめらかに追い、先ほど細く、薄く、波打つ。地面には触れない */
+        private void train(FxDraw d, Vec3 root, int k, float t, Vec3 back, float gone, float grow) {
+            float L = (3.7F - 0.45F * Math.abs(k - 2)) * size * grow, low = (float) Math.min(o.y, e.position().y) + 0.9F + 0.25F * k;
+            int n = line.length;
+            for (int i = 0; i < n; i++) {
+                float u = i / (n - 1F), s = L * u, w = size * u;
+                Vec3 p = back(s), way = back(s + 0.6F).subtract(p), across = way.cross(UP);
+                across = across.lengthSqr() < 1e-4 ? r : across.normalize();
+                double sway = w * (0.30 * Mth.sin(t * 0.34F - u * 5.2F + k * 1.7F) + 0.24 * (k - 2)), lift = w * (0.22 * Mth.cos(t * 0.29F - u * 4.6F + k * 2.3F) - 0.10);
+                Vec3 q = p.add(root.subtract(at).scale(1 - u * u * (3 - 2 * u) * 0.75)).add(across.scale(sway)).add(0, lift, 0);
+                line[i] = new Vec3(q.x, Math.max(q.y, low), q.z);
+            }
+            line[0] = root;
+            d.at(root);
+            strand(d, streamer.erode(0.04F + 0.96F * gone), root, 0.34F * size, t, k);
+            strand(d, quill.erode(0.06F + 0.94F * gone), root, 0.085F * size, t, k);
+        }
+
+        private void strand(FxDraw d, FxStyle s, Vec3 root, float wide, float t, int k) {
+            int n = line.length;
+            d.at(root).cloth(s, 40, 4, (u, v, q) -> {
+                float x = u * (n - 1);
+                int i = Math.min(n - 2, (int) x);
+                float g = x - i, g2 = g * g, g3 = g2 * g, a = v * 2 - 1;
+                Vec3 p0 = line[Math.max(0, i - 1)], p1 = line[i], p2 = line[i + 1], p3 = line[Math.min(n - 1, i + 2)];
+                Vec3 p = p1.scale(2).add(p2.subtract(p0).scale(g)).add(p0.scale(2).subtract(p1.scale(5)).add(p2.scale(4)).subtract(p3).scale(g2)).add(p1.scale(3).subtract(p0).subtract(p2.scale(3)).add(p3).scale(g3)).scale(0.5);
+                Vec3 way = p2.subtract(p0.equals(p1) ? p1 : p0).lerp(p3.subtract(p1), g).normalize(), side = way.cross(UP);
+                side = side.lengthSqr() < 1e-4 ? r : side.normalize();
+                Vec3 up = side.cross(way);
+                float an = 0.6F * Mth.sin(t * 0.21F - u * 3.4F + k * 1.3F) + 0.5F, h = wide * (0.35F + 0.65F * Mth.sin(Mth.PI * (float) Math.pow(u, 0.55))) * (1 - 0.55F * u);
+                Vec3 z = side.scale(Mth.cos(an) * a * h).add(up.scale((Mth.sin(an) * a + 0.30F * (1 - a * a)) * h));
+                q.set((float) (p.x - root.x + z.x), (float) (p.y - root.y + z.y), (float) (p.z - root.z + z.z));
+                q.heat = 1.18F - 0.66F * u + 0.12F * Mth.sin(u * 15 - t * 0.35F + a * 1.5F);
+                q.erode = 0.55F * CoreCurve.smooth((u - 0.45F) / 0.55F);
+            });
+        }
+
+        /** 地をすべる鳥の影。頭上を過ぎたことが、見上げていなくても分かる */
+        private void shade(FxDraw d, float now, float gone) {
+            float k = CoreCurve.smooth((now - 11) / 5F) * (1 - gone) * (1 - 0.5F * CoreCurve.smooth((now - Suzaku.DIVE) / 4F));
+            double y = Targets.groundY(c.level, at.x, at.y, at.z, 0, 18);
+            if (k <= 0.02F || Double.isNaN(y)) return;
+            Vec3 g = new Vec3(at.x, y + 0.05, at.z), way = facing.multiply(1, 0, 1);
+            if (way.lengthSqr() < 1e-3) way = f;
+            way = way.normalize();
+            Vec3 wing = new Vec3(-way.z, 0, way.x);
+            float yaw = (float) Math.toDegrees(Math.atan2(way.x, way.z));
+            d.decal(shadow.alpha(0.55F * k), g.subtract(way.scale(0.5 * size)), new Vec3(0, 1, 0), 0.55F * size, 2.0F * size, yaw, 3);
+            for (int i = -1; i <= 1; i += 2) d.decal(shadow.alpha(0.42F * k), g.add(wing.scale(1.6 * i * size)), new Vec3(0, 1, 0), 1.9F * size, 0.75F * size, yaw, 3);
+        }
+
         /** 翼を張る朱雀の背に昇る日輪。撃つ直前に胸へ吸い込まれる */
         private void sunDisc(FxDraw d, float now) {
             float in = CoreCurve.back((now - (Suzaku.APEX - 3)) / 4F), out = CoreCurve.in((now - (Suzaku.DIVE - 3)) / 3F), k = in * (1 - out);
@@ -278,8 +343,11 @@ final class SuzakuFx {
             float R = 1.75F * size * k;
             Vec3 p = at.add(f.scale(1.3F * size * (1 - out))).add(0, 0.5F * size, 0);
             d.at(p).face(f.scale(-1)).rotZ(now * 2.2F);
-            for (int i = 0; i < 16; i++) d.push().rotZ(i * 22.5F).move(0, R * 0.96F, 0).rotX(-90).petal(ray.heat((i & 1) == 0 ? 0.95F : 0.75F), R * ((i & 1) == 0 ? 0.62F : 0.38F), R * 0.26F, 0, 0, 0.2F, 0.3F, 0.02F).pop();
-            d.at(p).face(f.scale(-1)).rotX(90).lathe(sun.heat(0.86F), 40, 5, (u, v, q) -> q.set(R * v, 0.10F * R * (1 - v * v), 1, 1.12F - 0.42F * v));
+            for (int i = 0; i < 32; i++) {
+                float l = i % 4 == 0 ? 1.15F : i % 2 == 0 ? 0.62F : 0.34F;
+                d.push().rotZ(i * 11.25F).move(0, R * 1.14F, 0).rotX(-90).petal(ray.heat(1.12F - 0.10F * (i % 2)), R * l, R * (i % 4 == 0 ? 0.085F : 0.05F), 0, 0, 0.1F, 0.55F, 0.02F).pop();
+            }
+            d.at(p).face(f.scale(-1)).rotX(90).lathe(sun.heat(1.0F), 40, 5, (u, v, q) -> q.set(R * v, 0.10F * R * (1 - v * v), 1, 1.18F - 0.34F * v * v));
             d.at(p.subtract(f.scale(0.12F * R))).face(f.scale(-1)).quad(rim, R * 1.13F, R * 1.13F);
         }
     }
@@ -290,6 +358,7 @@ final class SuzakuFx {
         float hs = Math.max(0.35F, c.scale), z = c.rand(0, 360);
         Vec3 o = c.pos, f = c.dir.multiply(1, 0, 1).normalize(), r = new Vec3(-f.z, 0, f.x), mid = o.add(0, 2.4, 0);
         Vec3[] ways = {r, r.scale(-1), f, f.scale(-1)};
+        float[] arm = {Suzaku.ARM, Suzaku.ARM, Suzaku.ARM, c.param(0, Suzaku.ARM)};
         FxGround g = c.ground(Suzaku.ARM + 3);
         FxStyle flash = FxStyle.sprite("blast_flash").ramp(KIN).glow(0.9F).bloom(1.1F).soft(0).bias(0.8F), glare = FxStyle.glow().ramp(KIN).heat(1.0F).bloom(0.6F).soft(0);
         c.draw(6, (d, t, age) -> {
@@ -301,8 +370,9 @@ final class SuzakuFx {
         c.draw(34, (d, t, age) -> {
             float run = CoreCurve.out(age / Suzaku.RUN), gone = CoreCurve.smooth((t - 0.38F) / 0.62F);
             for (int k = 0; k < 4; k++) {
+                if (arm[k] < 1.5F) continue;
                 Vec3 w = ways[k], s = new Vec3(-w.z, 0, w.x);
-                float len = Suzaku.ARM * run, tall = (k < 2 ? 4.4F : 3.2F) * (0.5F + 0.5F * hs) * (1 - 0.45F * t);
+                float len = arm[k] * run, tall = (k < 2 ? 4.4F : 3.2F) * (0.5F + 0.5F * hs) * (1 - 0.45F * t);
                 int no = k;
                 d.at(o).cloth(ridge.heat(1.2F - 0.45F * t), 9, 22, (u, v, n) -> {
                     float x = v * len, a = u * 2 - 1, crest = tall * (float) Math.pow(Math.max(0, 1 - v), 0.55) * (0.78F + 0.30F * Mth.sin(v * 17 - age * 0.8F + no) + 0.16F * Mth.sin(v * 31 + age * 1.3F)) + 0.35F * (1 - v), wide = 1.15F * (1 - 0.55F * v) + 0.15F, up = 1 - (float) Math.pow(Math.abs(a), 1.5);
@@ -314,6 +384,7 @@ final class SuzakuFx {
                 for (int i = 0; i < 9; i++) {
                     float q = (i + 0.6F) / 9.5F, born = CoreCurve.back((age - q * Suzaku.RUN) / 4F);
                     if (age <= q * Suzaku.RUN) continue;
+                    if (q * Suzaku.ARM > arm[k]) break;
                     Vec3 p = o.add(w.scale(q * Suzaku.ARM));
                     float l = (k < 2 ? 5.4F : 3.6F) * (0.5F + 0.5F * hs) * (1 - 0.62F * q) * born;
                     // 翼の羽: 先へ行くほど外へ寝る
@@ -340,23 +411,22 @@ final class SuzakuFx {
         });
         // 白 → 金 → 橙 → 赤 → 黒煙
         FxRamp blast = FxRamp.stops(0F, 0x120709, 0.24F, 0x3C0A12, 0.44F, 0xB01A18, 0.62F, 0xF4581E, 0.82F, 0xFFC24E, 1F, 0xFFF9DE);
-        c.emit("blast_round").ramp(blast).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 0.8, 0)).ring(1.8F, 0.6F).outward().speed(0.24F, 0.52F).lift(0.05F).drag(0.84F).gravity(-0.004F).life(11, 18).size(1.8F, 3.8F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.25F)).rotation(-70, 70).after(1).burst(5);
-        Curve cool = Curve.of(0, 1.35F, 0.16F, 0.95F, 0.36F, 0.70F, 1, 0.55F), tear = Curve.of(0, 0.05F, 0.5F, 0.12F, 1, 1), puff = Curve.of(0, 0.4F, 0.25F, 0.9F, 1, 1.45F);
-        for (int i = 0; i < 3; i++) c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).bloom(0.1F).lit(0.8F).soft(1).at(o.add(0, (3 + i * 4.0) * hs, 0)).sphere(1.4F).upward(30).speed(0.07F, 0.18F).drag(0.94F).gravity(-0.003F).turbulence(0.004F, 0.3F).life(54, 92).size(1.4F, 3.0F).sizeCurve(puff).heat(cool).erode(tear).alpha(0.85F, Curve.HOLD_FADE).rotation(-40, 40).after(16 + i * 3).burst(2);
-        FxStyle dust = FxStyle.tile("smoke", "noise").uvA(18, 1).uvB(13, 1).scrollA(0, -0.02F).ramp(c.dustRamp(o)).matte().edge(0, 0.48F).edgeSoft(0.2F).soft(0.5F), ring = Homura.fire(HONOO, 22, 0.8F, 0.05F).edge(0, 0.45F).glow(0.25F).bloom(0.5F);
+        c.emit("blast_round").ramp(blast).glow(0.15F).bloom(0.35F).lit(0.35F).soft(1F).at(o.add(0, 0.8, 0)).ring(1.8F, 0.6F).outward().speed(0.24F, 0.52F).lift(0.05F).drag(0.84F).gravity(-0.004F).life(11, 18).size(1.8F, 3.8F).sizeCurve(Curve.of(0, 0.4F, 0.22F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.35F, 0.15F, 0.75F, 1, 1, 1)).rotation(-70, 70).after(1).burst(5);
+        Homura.pall(c, o, 11F * hs, 2.6F, 26, 66, z);
+        FxStyle dust = FxStyle.tile("smoke", "noise").uvA(18, 1).uvB(13, 1).scrollA(0, -0.02F).ramp(FxRamp.stops(0F, 0x1A0E0C, 0.4F, 0x4A2E22, 0.75F, 0x8A5C3E, 1F, 0xB98A5C)).matte().edge(0, 0.48F).edgeSoft(0.2F).soft(0.5F), ring = Homura.fire(HONOO, 22, 0.8F, 0.05F).edge(0, 0.45F).glow(0.25F).bloom(0.5F);
         for (int k = 0; k < 2; k++) {
             float big = k == 0 ? 12F : 8F;
             c.draw(k * 5, 18, (d, t, age) -> {
                 float R = 1.5F + big * CoreCurve.out(t);
-                d.groundRing(dust.erode(0.30F + 0.70F * t).alpha(0.6F), o, R * 0.72F, R * 1.05F, 1.3F * (1 - t) + 0.15F, g);
-                if (t < 0.85F) d.groundRing(ring.heat(1.2F - 0.4F * t).erode(0.10F + 1.05F * t), o, R * 0.86F, R, 1.4F * (1 - t), g);
+                d.groundRing(dust.heat(0.80F).erode(0.34F + 0.66F * t).alpha(0.5F), o, R * 0.72F, R * 1.05F, 1.3F * (1 - t) + 0.15F, g);
+                if (t < 0.85F) d.groundRing(ring.heat(0.86F - 0.3F * t).erode(0.10F + 1.05F * t), o, R * 0.86F, R, 1.4F * (1 - t), g);
             });
         }
         // 十字の焼け跡
         c.decal(CHAR, o, 5.6F, 0, 460);
         c.decal(FxStyle.tile("crack", "noise").uvA(2F, 2F).ramp(HONOO).heat(0.95F).glow(0.9F).bloom(0.8F).erode(0.08F), o, 5.2F, z, 140);
-        for (Vec3 w : ways) for (int i = 1; i <= 5; i++) {
-            Vec3 p = o.add(w.scale(1.5 + i * 1.8));
+        for (int k = 0; k < 4; k++) for (int i = 1; i <= 5 && 1.5 + i * 1.8 <= arm[k]; i++) {
+            Vec3 p = o.add(ways[k].scale(1.5 + i * 1.8));
             Vec3 q = new Vec3(p.x, g.height(p.x, p.z) + 0.05, p.z);
             c.decal(CHAR, q, 1.9F - 0.18F * i, 0, 460);
             c.decal(FxStyle.glow().ramp(HONOO).heat(0.75F).glow(0.3F).bloom(0.4F).alpha(0.8F), q, 1.5F - 0.15F * i, 0, 70);
@@ -371,8 +441,8 @@ final class SuzakuFx {
         float near = FxScreen.near(o, 48);
         if (c.mine()) Stage.kage(HI, () -> mid);
         Stage.sky(o, 120, NANTEN, 1, 26, 60).glowAt(o.add(0, 9 * hs, 0));
-        Stage.shine(() -> mid.add(0, 3, 0), 44, 0xFFB050, 2.6F, 1, 6, 28);
-        Stage.bloom(c, () -> mid, 60, 0xFFD090, 1.0F, 1, 5, 16);
+        Stage.shine(() -> mid.add(0, 3, 0), 44, 0xFFB050, 1.2F, 1, 5, 24);
+        Stage.bloom(c, () -> mid, 60, 0xFFD090, 0.7F, 1, 4, 14);
         FxScreen.flash(0xFFC080, 0.35F * near, 7);
         FxScreen.shake(0.95F, 22, o, 60);
         if (near > 0.4F) FxScreen.chroma(0.5F * near, 9);

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.terrain;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.combat.net.RisePayload;
 import dev.kiso.ninkai.fx.Fx;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -125,7 +126,7 @@ public final class TempBlocks {
 
     /** {@code CombatInit} が登録する */
     static Supplier<AttachmentType<Ledger>> type;
-    private static final Map<ServerLevel, Set<LevelChunk>> ACTIVE = new WeakHashMap<>();
+    private static final Map<ServerLevel, Set<LevelChunk>> ACTIVE = WorldLeftovers.track(new WeakHashMap<>());
 
     private TempBlocks() {}
 

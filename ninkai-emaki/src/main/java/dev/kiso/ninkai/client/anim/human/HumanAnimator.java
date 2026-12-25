@@ -149,6 +149,12 @@ public final class HumanAnimator {
         for (List<Playing> l : List.of(actions, adds)) for (Playing p : l) if (p.clip.id.equals(r)) p.stop(now);
     }
 
+    /** いま再生中の単発の動きに、名前の終わりがこれの物があるか */
+    public boolean playing(String suffix) {
+        for (Playing p : actions) if (p.clip.id.getPath().endsWith(suffix) && !p.stopping()) return true;
+        return false;
+    }
+
     /** "cast_palm" → "player/cast_palm" */
     public static ResourceLocation resolve(ResourceLocation id) {
         return id.getPath().indexOf('/') >= 0 ? id : id.withPrefix("player/");
@@ -231,6 +237,8 @@ public final class HumanAnimator {
         float turn = Mth.wrapDegrees(e.yBodyRot - e.yBodyRotO);
         lean += (Mth.clamp(turn * Mth.clamp(dist * 4F, 0F, 1F) * 1.1F, -22F, 22F) - lean) * 0.25F;
 
+        wentO = went;
+        went = went.lerp(new net.minecraft.world.phys.Vec3(dx, Mth.clamp(e.getY() - e.yo, -4, 4), dz), 0.6);
         MoveState m = status(e).move;
         tickLoco(e, m, dist, dx, dz, now);
 
@@ -274,6 +282,13 @@ public final class HumanAnimator {
                 want = WirePose.clip(e, m);
                 mirror = WirePose.left(e);
             }
+            case LEAP_CHARGE -> want = "leap_charge";
+            case FLOW_AIR -> {
+                want = "flow_air";
+                mirror = moveName.startsWith(want) ? moveName.endsWith("*") : swap;
+            }
+            case DIVE -> want = "dive";
+            case SLIDE -> want = lowRoof(e, dx, dz) ? "slide_low" : "slide";
             default -> { }
         }
         if (!want.isEmpty() && !has(want)) want = "";
@@ -287,6 +302,11 @@ public final class HumanAnimator {
                 boolean run = want.endsWith("run") || want.startsWith("wall_run") || want.equals("wall_climb");
                 if (run) move.phase = move.phaseO = 0F;
                 if (want.equals("wire_swing")) move.phase = move.phaseO = WirePose.phase(e) * move.clip.length;
+                if (want.equals("flow_air")) {
+                    swap = !swap; // 跳ぶたびに前へ出る膝を替える
+                    move.phase = move.phaseO = airPhase(e);
+                }
+                if (want.equals("leap_charge")) move.phase = move.phaseO = 3F;
                 loco.add(move);
             }
         }
@@ -297,11 +317,25 @@ public final class HumanAnimator {
                 p.phase = WirePose.phase(e) * p.clip.length;
                 continue;
             }
+            if (p.clip.id.getPath().endsWith("flow_air")) { // 上下の速さで進む
+                p.phase += (airPhase(e) - p.phase) * 0.55F;
+                continue;
+            }
+            if (p.clip.id.getPath().endsWith("leap_charge")) { // 20で溜まり切り、その後は震え続ける
+                crouch = p.phase < 20F ? 0 : crouch + 1;
+                p.phase = p.phase < 20F ? p.phase + 1F : 20F + 4F * (1F - Mth.cos(crouch * 0.9F));
+                continue;
+            }
             float d = p.clip.id.getPath().endsWith("wall_climb") ? (float) Math.abs(e.getY() - e.yo) : dist;
             p.phase += Math.max(d, 0.02F) / STRIDE * p.clip.length;
         }
         // 忍モードの立ち姿
         String kamae = wield != null && has(wield.stance) ? wield.stance : "idle_ninja";
+        // 8秒なにも起きなければ気を抜く。敵が近い・傷を負った・動いた時はすぐ構え直す
+        boolean calm = wield == null && moving < 0.05F && actions.isEmpty() && casts.isEmpty() && m == MoveState.NONE && phase == CastState.Phase.NONE && e.hurtTime == 0 && !e.swinging && !e.isUsingItem() && !e.isCrouching();
+        quiet = calm ? quiet + 1 : 0;
+        if (quiet > 0 && quiet % 20 == 0 && threatened(e)) quiet = 1;
+        if (quiet > 160 && has("idle_ninja_yasumi")) kamae = "idle_ninja_yasumi";
         if (idle != null && !idle.clip.id.getPath().endsWith("/" + kamae)) {
             idle.stop(now);
             oldIdle.add(idle);
@@ -309,6 +343,27 @@ public final class HumanAnimator {
         }
         if (idle == null && stance > 0F && has(kamae)) idle = new Playing(ClipLibrary.get("player/" + kamae), left(e), 1F, now);
         if (stance <= 0F && stanceO <= 0F) idle = null;
+    }
+
+    private int quiet, crouch;
+    private boolean swap;
+    /** 直前と今の tick に動いた量。急降下で体を落ちる向きへ沿わせる */
+    private net.minecraft.world.phys.Vec3 went = net.minecraft.world.phys.Vec3.ZERO, wentO = net.minecraft.world.phys.Vec3.ZERO;
+
+    private static float airPhase(LivingEntity e) {
+        float vy = (float) (e.getY() - e.yo);
+        return Mth.clamp(vy > 0F ? 10F - vy * 20F : 10F - vy * 15F, 0F, 20F);
+    }
+
+    /** 滑っていく先の頭上が低いか */
+    private static boolean lowRoof(LivingEntity e, double dx, double dz) {
+        net.minecraft.world.phys.AABB b = e.getBoundingBox();
+        return !e.level().noBlockCollision(e, new net.minecraft.world.phys.AABB(b.minX + 0.05, b.minY + 0.7, b.minZ + 0.05, b.maxX - 0.05, b.minY + 1.5, b.maxZ - 0.05).expandTowards(dx * 3, 0, dz * 3));
+    }
+
+    /** 敵対する生き物がそばにいるか */
+    private static boolean threatened(LivingEntity e) {
+        return !e.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(12), o -> o != e && o.isAlive() && o instanceof net.minecraft.world.entity.monster.Enemy).isEmpty();
     }
 
     private static boolean has(String name) {
@@ -406,7 +461,11 @@ public final class HumanAnimator {
         Walk.apply(e, p, partial, Mth.lerp(st, 0.55F * BodyConfig.strength(), 1F) * mov, arms);
         for (Playing pl : oldIdle) layer(p, pl, now, st * (1F - mov) * pl.weight(now), 1F, arms, e);
         if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F : 1F - mov), 1F - mov, arms, e);
-        for (Playing pl : loco) layer(p, pl, now, pl.weight(now), 1F, arms, e);
+        for (Playing pl : loco) {
+            float w = pl.weight(now);
+            layer(p, pl, now, w, 1F, arms, e);
+            if (w > 0.001F && pl.clip.id.getPath().endsWith("/dive")) WirePose.along(e, p, partial, wentO.lerp(went, partial), w);
+        }
         float ln = Mth.lerp(partial, leanO, lean);
         if (move != null && Math.abs(ln) > 0.05F) {
             // 曲がる側へ体を倒す（旋回の右=+ で右へ傾く）

@@ -234,6 +234,7 @@ public final class Wires {
             if (!s.bitten && now - s.born >= s.flight - 0.01) {
                 s.bitten = true;
                 s.bite = now;
+                s.taut = s.tautO = Math.max(s.taut, 0.65F); // 食い込んだ瞬間から張る。一度垂れてから張るようには見せない
                 s.shiver = 1F;
                 WireFx.bite(owner, s);
             }
@@ -267,11 +268,11 @@ public final class Wires {
             want = zip ? rope.scale(0.72).add(v.normalize().scale(0.25)).add(0, 0.12, 0) : rope.scale(0.9).add(0, 0.12, 0);
             // 入りでは前へ伏せ、抜けでは仰け反る。振り子の向きだけより一段深く
             double ahead = a.subtract(grip).dot(heading) / Math.max(1, a.distanceTo(grip));
-            want = want.add(heading.scale(ahead * 0.28));
+            want = want.add(heading.scale(ahead * 0.42 + Mth.clamp(sp - 0.4, 0, 1.4) * 0.16));
             if (sp > 0.12) phase += (Mth.clamp((float) (0.5 - ahead * 0.78), 0F, 1F) - phase) * 0.45F;
         } else if (air) {
             double fall = Mth.clamp(-v.y, 0, 1.2);
-            want = UP.add(heading.scale(Mth.clamp(sp, 0, 1.4) * 0.30 + fall * 0.55));
+            want = UP.add(heading.scale(Mth.clamp(sp, 0, 1.6) * 0.42 + fall * 0.75));
             phase += (0.12F - phase) * 0.2F;
         }
         up = up.lerp(want.normalize(), swing ? 0.34 : 0.24).normalize();

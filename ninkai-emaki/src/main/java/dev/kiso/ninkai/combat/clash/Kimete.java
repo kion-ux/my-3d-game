@@ -35,11 +35,16 @@ public final class Kimete {
 
     private Kimete() {}
 
+    /** 決め手の動きの最中か */
+    public static boolean running(LivingEntity who) {
+        Long until = RUNNING.get(who);
+        return until != null && until > who.level().getGameTime();
+    }
+
     /** 攻撃ボタン。崩れた相手が目の前にいれば決め手に入り true */
     public static boolean begin(LivingEntity who) {
         if (!(who.level() instanceof ServerLevel level)) return false;
-        Long until = RUNNING.get(who);
-        if (until != null && until > level.getGameTime()) return true;
+        if (running(who)) return true;
         LivingEntity foe = find(who);
         if (foe == null) return false;
         run(level, who, foe);

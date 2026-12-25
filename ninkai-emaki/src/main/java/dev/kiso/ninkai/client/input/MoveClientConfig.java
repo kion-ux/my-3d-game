@@ -11,7 +11,7 @@ public final class MoveClientConfig {
     public static final ModConfigSpec.BooleanValue TOGGLE_WEAVE;
     public static final ModConfigSpec.BooleanValue TOGGLE_CHAKRA;
     public static final ModConfigSpec.BooleanValue TOGGLE_GUARD;
-    public static final ModConfigSpec.BooleanValue SNEAK_INTERACT;
+    public static final ModConfigSpec.BooleanValue SNEAK_INTERACT, ITEM_FIRST;
     public static final ModConfigSpec.IntValue WEAVE_GRACE;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WEAVE_KEYS;
     public static final ModConfigSpec.BooleanValue AUTO_RUN;
@@ -56,6 +56,7 @@ public final class MoveClientConfig {
         TOGGLE_CHAKRA = b.comment("チャクラを練る: true=押すたびに切替、false=押している間").translation(T + "toggleChakra").define("toggleChakra", false);
         TOGGLE_GUARD = b.comment("受け: true=押すたびに切替、false=押している間").translation(T + "toggleGuard").define("toggleGuard", false);
         SNEAK_INTERACT = b.comment("忍モード中、しゃがみながらの右クリックで扉やチェストを使う").translation(T + "sneakInteract").define("sneakInteract", true);
+        ITEM_FIRST = b.comment("忍モード中でも、食べ物・飲み物・弓・投げる物などを手に持っている間は、右クリックで術より先にそれを使う").translation(T + "itemFirst").define("itemFirst", true);
         WEAVE_GRACE = b.comment("手動結印を終えた後、遅れて押された印のキーを無視する時間（ミリ秒）").translation(T + "weaveGraceMs").defineInRange("weaveGraceMs", 450, 0, 2000);
         WEAVE_KEYS = b.comment("印のキー。子丑寅卯 辰巳午未 申酉戌亥 合 の順。QWERTY配列での位置で書く（AZERTY等でも同じ場所のキーになる）")
             .translation(T + "weaveKeys").defineList("weaveKeys", List.of("q", "w", "e", "r", "a", "s", "d", "f", "z", "x", "c", "v", "space"), () -> "q", o -> o instanceof String);
@@ -78,7 +79,7 @@ public final class MoveClientConfig {
         SHAKE = b.comment("画面の揺れの強さ（0=なし）").translation(T + "shake").defineInRange("shake", 1.0, 0.0, 2.0);
         KICK = b.comment("反動・着地の視点の動きの強さ").translation(T + "kick").defineInRange("kick", 1.0, 0.0, 2.0);
         SPEED_FOV = b.comment("速さに応じた視野の広がり（バニラの「視野角の変化」設定とも掛け合わさる）").translation(T + "speedFov").defineInRange("speedFov", 1.0, 0.0, 2.0);
-        ROLL = b.comment("鉤糸・壁走り・急な曲がりでの視点の傾き（0=なし、1=三人称は最大32度・一人称は最大14度）").translation(T + "roll").defineInRange("roll", 1.0, 0.0, 2.0);
+        ROLL = b.comment("鉤糸・壁走り・急な曲がりでの視点の傾き（0=なし、0.7=三人称は最大22度・一人称は最大10度、1=三人称32度・一人称14度）").translation(T + "roll").defineInRange("roll", 0.7, 0.0, 1.0);
         SPEED_LINES = b.comment("速く動く時に画面の縁から出る白い筋の強さ（0=なし）").translation(T + "speedLines").defineInRange("speedLines", 1.0, 0.0, 1.0);
         WIND = b.comment("速さで変わる風の音の大きさ（0=なし）").translation(T + "wind").defineInRange("wind", 1.0, 0.0, 1.0);
         STEP_SMOOTH = b.comment("段差を上り下りする時の視点の跳ねをならす").translation(T + "stepSmooth").define("stepSmooth", true);

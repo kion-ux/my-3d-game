@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.clash;
 
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.HitEvent;
 import dev.kiso.ninkai.combat.NkDamage;
@@ -23,6 +24,9 @@ public final class ClashInit {
             if (e.getLevel() instanceof ServerLevel level) Midare.tick(level);
         });
         bus.addListener(EntityJoinLevelEvent.class, ExchangeMobs::join);
+        bus.addListener(EntityLeaveLevelEvent.class, e -> {
+            if (!e.getLevel().isClientSide && e.getEntity() instanceof LivingEntity l) ExchangeBrain.forget(l);
+        });
         bus.addListener(HitEvent.Post.class, ClashInit::hit);
         bus.addListener(LivingDamageEvent.Post.class, ClashInit::vanilla);
     }

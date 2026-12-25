@@ -59,6 +59,7 @@ final class MobilityServer {
             return;
         }
         rt.claimed = s;
+        Mobility.fitBody(p, s);
         rt.stateTicks = 0;
         rt.missing = 0;
         publish(p, s);
@@ -71,8 +72,8 @@ final class MobilityServer {
             case WATER_RUN -> MobilityConfig.waterRun();
             case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING -> MobilityConfig.wallMoves();
             case GLIDE -> rt.glide;
-            case SWING -> WireServer.allowed(p, true, 0);
-            case WIRE_AIR -> WireServer.allowed(p, false, rt.stateTicks);
+            case SWING -> WireServer.allowed(p, true);
+            case WIRE_AIR -> WireServer.allowed(p, false);
             default -> true;
         };
     }
@@ -124,14 +125,18 @@ final class MobilityServer {
                     return;
                 }
                 // 真上へ跳んで真下へ降りても無傷でいられるだけの猶予
-                rt.noFallUntil = Math.max(rt.noFallUntil, now + 50);
+                rt.noFallUntil = Math.max(rt.noFallUntil, now + 50 + (int) (50 * clamp01(power)));
                 broadcast(p, msg.action(), dir, clamp01(power));
             }
             case LAND_ROLL -> {
                 rt.rollAt = now;
                 broadcast(p, msg.action(), dir, Math.min(power, 64F));
             }
-            case VAULT, LAND_HARD -> broadcast(p, msg.action(), dir, Math.min(power, 64F));
+            case SLIDE -> {
+                rt.rollAt = now; // 降りた勢いを滑りへ逃がすのも受け身のうち
+                broadcast(p, msg.action(), dir, Math.min(Math.max(power, 0F), 2F));
+            }
+            case VAULT, VAULT_CAT, VAULT_ROLL, LAND_HARD, DIVE -> broadcast(p, msg.action(), dir, Math.max(-64F, Math.min(power, 64F)));
             case SPLASH -> {
                 if (WaterSurface.standing(p, 1.2)) broadcast(p, msg.action(), dir, Math.min(Math.max(power, 0F), 2F));
             }
@@ -207,14 +212,25 @@ final class MobilityServer {
                     return;
                 }
             }
+            case SLIDE -> {
+                if (rt.stateTicks > 20 * 12) {
+                    reject(p, rt);
+                    return;
+                }
+            }
             case CHAKRA_CHARGE -> {
                 // 見た目は1秒ごとに継ぎ足す。途中で状態が変わればそこで途切れる
                 if (rt.stateTicks % 20 == 1) Fx.on(p, "core/chakra_charge").pos(p.position()).params(20F).send();
             }
             default -> { }
         }
-        // ここまで来た状態は検証済み。張り付きや滑空が長くても「飛行」扱いで追い出されないようにする
-        ((dev.kiso.ninkai.mixin.input.ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0);
+        // 張り付きや滑空が長くても「飛行」扱いで追い出されないようにする。名乗るだけでは裏付けのない状態（忍者走りなど）には与えない
+        boolean proven = switch (s) {
+            case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING, WATER_RUN, GLIDE, SWING, WIRE_AIR -> true;
+            case DASH -> p.level().getGameTime() <= rt.rushUntil;
+            default -> false;
+        };
+        if (proven) ((dev.kiso.ninkai.mixin.input.ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0);
         if (rt.stateTicks % 10 == 0) settle(p, rt);
     }
 
@@ -227,6 +243,7 @@ final class MobilityServer {
 
     private static void reject(ServerPlayer p, MobilityRuntime rt) {
         rt.claimed = MoveState.NONE;
+        Mobility.fitBody(p, MoveState.NONE);
         publish(p, MoveState.NONE);
         Mobility.send(p, MoveCommand.REJECT, Vec3.ZERO, 0F, 0);
     }

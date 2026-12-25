@@ -1,10 +1,12 @@
 package dev.kiso.ninkai.client.jutsu.katon;
 
+import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
+import dev.kiso.ninkai.client.fx.FxModel;
 import dev.kiso.ninkai.client.fx.FxNode;
 import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxPose;
@@ -12,15 +14,23 @@ import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.fx.stage.Bakuen;
+import dev.kiso.ninkai.client.fx.stage.Kage;
+import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.ChargeFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
 import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.entity.JutsuProjectile;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** 火遁・紅蓮大玉の見た目。溜めは炎の蕾、飛ぶ間は花弁に包まれた火の玉、着弾で紅い蓮が咲いて燃え尽きる */
@@ -32,6 +42,13 @@ final class GurenOhdamaFx {
     private static final FxRamp SOOT = FxRamp.stops(0F, 0x0B0706, 0.45F, 0x1E1512, 0.8F, 0x4A3A33, 1F, 0x7A675C);
     private static final FxRamp BLAST = FxRamp.stops(0F, 0x120809, 0.25F, 0x3A0A10, 0.45F, 0xB01C14, 0.65F, 0xF4601C, 0.85F, 0xFFC65C, 1F, 0xFFF8D8);
 
+    private static final SkyTone YUUYAKE = SkyTone.of(0x3E0710, 0xB62A18, 0xFFA848).streak(0xFFDCA0, 0.85F).swirl(0.25F).glow(0xFFE2A8, 0.85F).cloud(0.55F, 0x4C0E18, 0xFFA050).land(0xFF9A58, 0.60F, 0.28F).dim(0.28F);
+    private static final Kage AKA = Kage.of(0xC21A10, 0x120406, 0xFFE9B0, 2).flip(1), KIN = Kage.of(0xFFE6A8, 0x2A0608, 0xFF5A20, 1).then(0x8A0E10, 0xFFE6A8, 0xFFFFFF, 1);
+    /** 花弁の色。先の焦げ茶 → 深紅 → 橙 → 芯の白金 */
+    private static final FxRamp HANA = FxRamp.stops(0F, 0x140806, 0.12F, 0x34130C, 0.24F, 0x74101A, 0.38F, 0xC61C22, 0.52F, 0xF04A1E, 0.66F, 0xFF8A2C, 0.80F, 0xFFC860, 0.91F, 0xFFF0B8, 1F, 0xFFFDF2);
+    /** 満開の花が爆ぜる tick（サーバーの GurenOhdama.SAKU と同じ） */
+    private static final int SAKU = 19;
+
     private GurenOhdamaFx() {}
 
     static void register() {
@@ -39,6 +56,7 @@ final class GurenOhdamaFx {
         FxRegistry.register("katon/guren_ohdama/breath", GurenOhdamaFx::breath);
         FxRegistry.registerEntity("katon/guren_ohdama/ball", (JutsuProjectile e) -> new Ball(e));
         FxRegistry.register("katon/guren_ohdama/burst", GurenOhdamaFx::burst);
+        FxRegistry.register("katon/guren_ohdama/mankai", GurenOhdamaFx::mankai);
     }
 
     /** 流れる炎の殻。u は周方向、v は高さ。塗りに近い光なので昼でも紅が飛ばない */
@@ -94,6 +112,13 @@ final class GurenOhdamaFx {
         Entity e = c.entity();
         boolean fp = e != null && FxAnchor.firstPerson(e);
         float r = c.scale;
+        if (c.param(0, 0) > 0) { // 満開: 影絵と、夕焼けのように燃える空
+            Vec3 there = c.pos.add(c.dir.scale(30));
+            Stage.sky(c.pos, 110, YUUYAKE, 7, 40, 50).glowAt(there.add(0, 8, 0));
+            Stage.shine(() -> c.pos.add(c.dir.scale(2.5)), 14, 0xFF7A30, 2.2F, 1, 6, 12);
+            if (c.mine()) Stage.quiet(28);
+            if (c.mine()) Stage.kage(AKA, () -> c.pos.add(c.dir.scale(3)));
+        }
         Vec3 from = c.pos.add(c.dir.scale(fp ? 0.5 : 0.1)).add(0, fp ? -0.28 : 0, 0);
         FxStyle jet = flame(4, 2.6F, -0.16F).heat(1.0F).edge(0.02F, 0.4F);
         FxStyle core = flame(3, 1.8F, -0.2F).ramp(CORE).heat(1.1F).edge(0.02F, 0.35F).bloom(0.6F);
@@ -150,8 +175,9 @@ final class GurenOhdamaFx {
             c.emit("fire_tongue").ramp(GUREN).glow(0.4F).bloom(0.45F).at(back).sphere(r * 0.8F, 0.3F).outward().speed(0.02F, 0.08F).inherit(v.scale(0.35)).lift(0.05F).drag(0.92F).life(7, 13)
                 .size(0.22F * r, 0.46F * r).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 0.3F)).heat(Curve.of(0, 1.2F, 1, 0.5F)).erode(Curve.of(0, 0, 0.5F, 0, 1, 1)).rotation(-30, 30).burst(3);
             // 後ろへ流れる黒煙。熱いうちは赤く光る。撃った本人の一人称では、自分の煙で的が隠れないよう遠ざかってから出す
-            if (age > 9 || !c.mine() || !FxAnchor.firstPerson(c.entity())) c.emit("smoke_loop").ramp(FxRamp.stops(0F, 0x0E0809, 0.35F, 0x2A1B1B, 0.6F, 0x5A4038, 0.78F, 0xA0502E, 1F, 0xFF9A48)).glow(0.05F).bloom(0.1F).lit(0.8F).soft(0.7F).at(back.subtract(way.scale(r * 1.6))).sphere(r * 0.5F).speed(0.02F, 0.06F).inherit(v.scale(0.14))
-                .gravity(-0.004F).drag(0.93F).life(18, 32).size(0.62F * r, 0.95F * r).sizeCurve(Curve.of(0, 0.45F, 0.3F, 0.95F, 1, 1.3F)).heat(Curve.of(0, 1.30F, 0.25F, 0.82F, 1, 0.62F)).erode(Curve.of(0, 0.05F, 0.35F, 0.12F, 1, 1)).alpha(0.80F, Curve.HOLD_FADE).rotation(-60, 60).randomStart().burst(1);
+            if (age % 2 == 0 && age > 4 && !(c.mine() && FxAnchor.firstPerson(c.entity()))) c.emit("smoke_loop").ramp(FxRamp.stops(0F, 0x0E0809, 0.35F, 0x2A1B1B, 0.6F, 0x5A4038, 0.78F, 0xA0502E, 1F, 0xFF9A48)).glow(0.05F).bloom(0.1F).lit(0.8F).soft(0.7F).at(back.subtract(way.scale(r * 1.6))).sphere(r * 0.5F).speed(0.02F, 0.06F).inherit(v.scale(0.14))
+                .gravity(-0.004F).drag(0.93F).life(11, 19).size(0.16F * r, 0.66F * r).sizeCurve(Curve.of(0, 0.45F, 0.3F, 0.95F, 1, 1.5F)).heat(Curve.of(0, 1.30F, 0.25F, 0.82F, 1, 0.62F)).erode(Curve.of(0, 0.18F, 0.3F, 0.36F, 1, 1)).alpha(0.50F, Curve.HOLD_FADE).rotation(-180, 180).randomStart().burst(1 + age / 2 % 2);
+            c.emit("fire_tongue").ramp(GUREN).glow(0.10F).bloom(0.35F).at(back.subtract(way.scale(r * 0.8))).sphere(r * 0.7F, 0.6F).dir(way.scale(-1), 30).speed(0.02F * r, 0.07F * r).inherit(v.scale(0.25)).lift(0.02F).drag(0.92F).life(7, 15).size(0.08F * r, 0.24F * r).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 0.2F)).heat(Curve.of(0, 1.15F, 1, 0.35F)).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).rotation(-180, 180).randomStart().burst(4);
             c.emit(FxStyle.spark()).ramp(CORE).glow(1).bloom(1).at(at).sphere(r * 0.8F).dir(way.scale(-1).add(0, 0.25, 0), 60).speed(0.05F, 0.35F).inherit(v.scale(0.5)).gravity(0.012F).drag(0.95F).life(12, 26)
                 .size(0.025F, 0.065F).sizeCurve(Curve.SHRINK).streak(1).core().burst(5);
             // 地面が近ければ焦がして進む
@@ -186,6 +212,81 @@ final class GurenOhdamaFx {
             d.warpHeat(at.subtract(way.scale(r * 1.4)).add(0, r * 0.5, 0), r * 1.9F, 0.35F);
             d.light(at, 8 + r * 5, 0xFF6424, 2.2F);
         }
+    }
+
+    // ------------------------------------------------------------ 満開: 大蓮が咲き、すぼみ、爆ぜる
+
+    private static void mankai(FxContext c) {
+        float r = c.scale, size = r * 1.85F;
+        boolean ground = c.param(0, 1) > 0;
+        Vec3 foot = c.pos, mid = foot.add(0, r * 1.5, 0);
+        Stage.sky(foot, 120, YUUYAKE, 5, 46, 60).glowAt(mid);
+        // 見ている人から見て花の向こう側に光を置く。芯へ持ち上げられた敵が影絵になる
+        Supplier<Vec3> beyond = () -> foot.subtract(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()).multiply(1, 0, 1).normalize();
+        Stage.shine(() -> foot.add(0, r * 2.2, 0).add(beyond.get().scale(r * 1.8)), r * 12, 0xFF8A38, 2.0F, 3, SAKU - 6, 8);
+        Stage.bloom(c, () -> mid, r * 14, 0xFF8A40, 0.45F, 4, SAKU - 6, 6);
+        // 主役: 花弁32枚の模型。葉脈の走る面は塗り、縁と蕊だけが灼ける
+        FxModel hana = new FxModel("jutsu/guren_renge").play("open");
+        FxStyle skin = hana.skin(HANA).flow("flame", 0.12F).uvB(1.0F, 0.7F).scrollB(0, 0.055F).glow(0.03F).bloom(0.40F).lit(0).soft(0);
+        FxStyle shin = FxStyle.glow().ramp(CORE).heat(0.8F).bloom(0.6F).soft(0), sun = FxStyle.glow().ramp(CORE).heat(1.0F).glow(1).bloom(0.7F).soft(0), hashira = flame(5, 1.4F, -0.10F).ramp(CORE).heat(1.1F).edge(0.02F, 0.5F).bloom(0.7F);
+        float yaw = c.rand(0, 360);
+        c.draw(34, (d, t, age) -> {
+            float suck = CoreCurve.smooth((age - 13) / 6), blow = CoreCurve.smooth((age - SAKU) / 13), glowing = age < SAKU ? 0.17F * (float) Math.pow(0.5F + 0.5F * Mth.sin(age * 1.35F), 3) + 0.40F * suck : 0.7F * (1 - blow);
+            hana.draw(d.at(foot.add(0, 0.1, 0)).rotY(yaw), size * (age < SAKU ? 1 : 1 + 0.5F * CoreCurve.out((age - SAKU) / 10)), skin.heat(1.05F + glowing).erode(age < SAKU ? 0 : 0.10F + 0.90F * blow));
+            d.light(mid, r * 7, 0xFF6A28, 2.2F + 1.6F * suck);
+            // 花の芯: 蕊のあいだで煮える火。花弁の内側を下から照らして見せる
+            if (age < SAKU + 1) {
+                // 花の芯の向こうに白金の火の玉。持ち上げられた敵が、これを背に影絵になる
+                float kk = CoreCurve.out(age / 9) * (1 - 0.25F * suck);
+                Vec3 aka = foot.add(0, r * 1.5, 0).add(beyond.get().scale(r * 0.9));
+                d.billboard(sun.alpha(0.9F * kk), aka, r * 2.1F * kk, 0);
+                d.billboard(shin.alpha(0.45F * kk), aka, r * 3.6F * kk, 0);
+                float k = CoreCurve.out(age / 9) * (1 - 0.35F * suck);
+                d.billboard(shin.alpha(0.75F * k), foot.add(0, r * 0.95, 0), r * 1.9F * k, 0);
+                d.at(foot.add(0, r * 0.35, 0)).rotY(age * 14).cylinder(hashira.erode(0.22F + 0.10F * Mth.sin(age * 1.3F) + 0.3F * suck), r * 0.50F * k, r * (0.95F - 0.5F * suck) * k, r * 2.3F * k);
+            }
+        });
+        // 咲く瞬間: 花の底から広がる熱風の輪と、金の蕊から噴く火花
+        FxGround g = c.ground(r * 5);
+        FxStyle fire = flame(14, 0.8F, -0.05F).heat(1.25F).edge(0, 0.45F).bloom(0.6F), glare = FxStyle.glow().ramp(CORE).heat(1.0F).bloom(0.7F).soft(0);
+        FxStyle dust = FxStyle.tile("smoke", "noise").uvA(Math.round(r * 6), 1).uvB(Math.round(r * 4), 1).scrollA(0, -0.02F).ramp(c.dustRamp(foot)).matte().edge(0, 0.48F).edgeSoft(0.2F).soft(0.5F);
+        c.draw(14, (d, t, age) -> {
+            float k = r * (0.8F + 3.6F * CoreCurve.out(t));
+            if (ground) {
+                d.groundRing(dust.erode(0.2F + 0.8F * t).alpha(0.8F), foot, k * 0.72F, k * 1.05F, r * 0.30F * (1 - t) + 0.1F, g);
+                d.groundRing(fire.erode(0.08F + 0.92F * t), foot, k * 0.84F, k * 0.98F, r * 0.46F * (1 - t), g);
+            }
+            d.billboard(glare.alpha(0.8F * (1 - t)), mid, r * 2.8F, 0);
+        });
+        c.emit(FxStyle.spark()).ramp(FxRamp.GOLD).glow(1).bloom(1.2F).at(foot.add(0, r * 0.8, 0)).ring(r * 0.4F, 0.5F).upward(24).speed(0.35F, 0.5F + 0.26F * r).gravity(0.030F).drag(0.96F).life(12, 26).size(0.05F, 0.11F).sizeCurve(Curve.SHRINK).streak(1.5F).core().after(2).burst(40);
+        for (int i = 0; i < 4; i++) c.emit("petal_" + (i + 1)).ramp(HANA).glow(0.3F).bloom(0.5F).at(mid).sphere(r * 1.6F).upward(64).speed(0.10F * r, 0.26F * r).gravity(0.008F).drag(0.92F).turbulence(0.014F, 0.5F).life(50, 100).size(0.14F, 0.16F + 0.08F * r).heat(Curve.of(0, 1.35F, 0.5F, 1.0F, 1, 0.4F))
+            .erode(Curve.of(0, 0, 0.8F, 0, 1, 1)).tumble().randomStart().slide().after(3 + (i % 2) * SAKU).burst(12);
+        // 咲いている間ずっと、花の内から火の粉と炎の舌が昇り続ける
+        c.emit("fire_ember").ramp(CORE).glow(1).bloom(1).at(foot.add(0, r * 0.9, 0)).ring(r * 1.5F, 0.9F).upward(16).speed(0.10F * r, 0.22F * r).gravity(-0.004F).turbulence(0.012F, 0.6F).drag(0.96F).life(12, 24).size(0.05F, 0.13F).randomStart().after(3).rate(6, SAKU - 5);
+        c.emit("fire_wisp").ramp(GUREN).glow(0.4F).bloom(0.5F).at(foot.add(0, r * 1.0, 0)).ring(r * 0.9F, 0.8F).upward(10).speed(0.08F * r, 0.15F * r).drag(0.95F).life(8, 15).size(0.14F * r, 0.30F * r).sizeCurve(Curve.of(0, 0.3F, 0.4F, 1, 1, 0.3F)).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-25, 25).after(3).rate(2, SAKU - 5);
+        // 溜め: すぼむ花の芯へ、火の粉と光が吸い込まれる
+        c.after(8, () -> Bakuen.suu(c, () -> mid, r * 5, 10, Bakuen.KAEN));
+        if (c.mine()) c.after(SAKU - 4, () -> Stage.hush(4));
+        c.after(SAKU, () -> {
+            if (c.mine()) Stage.kage(KIN, () -> mid);
+            Bakuen.saku(c, foot, r * 3.2F, Bakuen.KAEN);
+            if (!ground) return;
+            c.decal(FxStyle.glow().ramp(SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.9F), foot, r * 3.4F, 0, 460);
+            c.decal(FxStyle.sprite("rock_crack_1").ramp(SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.95F).frame(11.9F), foot, r * 3.0F, c.rand(0, 360), 460);
+            c.decal(FxStyle.tile("crack", "noise").uvA(1.5F, 1.5F).ramp(GUREN).heat(0.95F).glow(1).bloom(0.9F).erode(0.10F), foot, r * 3.2F, c.rand(0, 360), 150);
+            c.debris(foot.add(0, 0.3, 0), new Vec3(0, 1, 0), 0.85F, 0.55F + 0.1F * r, Math.round(10 + r * 8), 0.30F + 0.04F * r);
+        });
+        FxScreen.shake(0.5F, 10, foot, 30);
+        if (c.mine()) Stage.quiet(48);
+        if (!(c.entity() instanceof LivingEntity e)) return;
+        CutList l = CutList.of(e, JutsuRank.A);
+        int lr = l.side(foot, r * 5, r * 1.2, r * 4);
+        // 一: 咲く花を斜め上からのぞき込み、蕊の火を見せながら地面へ降りる
+        l.cut(SAKU).from(l.aim(foot, lr * r * 3.6, r * 5.0, r * 3.0)).to(l.aim(foot, lr * r * 3.3, r * 3.7, r * 2.7)).ease(t -> 0.45 * t + 0.55 * CutList.inOut(t)).look(CutList.at(foot.add(0, r * 1.25, 0))).lookTo(CutList.at(foot.add(0, r * 1.5, 0))).roll(-4, 0).fov(0.10F, 0.02F).free();
+        // 二: 引き。爆発の全体
+        l.cut(22).from(l.aim(foot, lr * r * 4.4, r * 0.9, r * 4.4)).to(l.aim(foot, lr * r * 5.8, r * 1.5, r * 5.8)).look(CutList.at(foot.add(0, r * 1.7, 0))).fov(0.06F, 0.16F).free();
+        l.gaze(1, 8, () -> mid, 0.45F, 0, 0.1F).gaze(SAKU, 3, () -> mid.add(0, r, 0), 0.4F, 3, 1.1F).gaze(SAKU + 12, 14, null, 0);
+        l.play();
     }
 
     // ------------------------------------------------------------ 着弾: 紅い蓮が咲く

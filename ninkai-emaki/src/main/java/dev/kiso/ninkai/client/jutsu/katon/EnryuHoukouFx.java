@@ -42,6 +42,8 @@ final class EnryuHoukouFx {
     static final FxRamp RYUU = FxRamp.stops(0F, 0x100204, 0.15F, 0x3C0508, 0.32F, 0x8C120C, 0.49F, 0xD6360E, 0.66F, 0xFF801E, 0.83F, 0xFFC64C, 1F, 0xFFF8DE);
     /** 頭だけは一番上を白にしない。口の中が金の炉に見え、集まる白い玉が際立つ */
     private static final FxRamp KAO = FxRamp.stops(0F, 0x100204, 0.15F, 0x3C0508, 0.32F, 0x8C120C, 0.49F, 0xD6360E, 0.66F, 0xF9701A, 0.83F, 0xFF9A2C, 1F, 0xFFC04A);
+    /** 溜めの間の頭: 喉の奥が暗い赤から橙へ灼け、白い玉だけが白い */
+    private static final FxRamp NODO = FxRamp.stops(0F, 0x100204, 0.15F, 0x34040A, 0.32F, 0x7A100C, 0.49F, 0xB8280C, 0.66F, 0xD23C0E, 0.83F, 0xE65014, 1F, 0xFF6E1E);
     private static final FxRamp MANE = FxRamp.stops(0F, 0x1E0306, 0.18F, 0x6E0C0C, 0.38F, 0xD02C0C, 0.58F, 0xFF7418, 0.78F, 0xFFC244, 1F, 0xFFF6D2);
     private static final FxRamp BLAST = FxRamp.stops(0F, 0x0E0708, 0.24F, 0x340A0C, 0.44F, 0xA81A10, 0.62F, 0xF0581A, 0.82F, 0xFFC04C, 1F, 0xFFF9DC);
     private static final FxRamp SMOKE = FxRamp.stops(0F, 0x0A0607, 0.32F, 0x221719, 0.56F, 0x4A3733, 0.72F, 0x7C5A4C, 0.84F, 0xC0602E, 1F, 0xFFB45C);
@@ -49,7 +51,7 @@ final class EnryuHoukouFx {
     /** 火山の夜のような煤の空。龍の背の側から赤く照る */
     private static final SkyTone SUSU = SkyTone.of(0x16060A, 0x4A1410, 0xD8602A).cloud(0.85F, 0x1C0A0C, 0xFF7A34).swirl(0.35F).glow(0xFF8A3C, 0.55F).land(0xFFA066, 0.50F, 0.26F).dim(0.36F);
     private static final Kage AKA = Kage.of(0xC4200E, 0x0E0406, 0xFFE4A0, 2).flip(1);
-    private static final float LENGTH = 33F, GIRTH = 1.22F;
+    private static final float LENGTH = 37F, GIRTH = 1.22F;
     /** 立っている龍を、飛び込む龍へ引き渡す（loom の実体番号 → 龍） */
     private static final Map<Integer, Dragon> READY = new LinkedHashMap<>() {
         @Override
@@ -102,6 +104,8 @@ final class EnryuHoukouFx {
         final FxSerpent body;
         final float size;
         final int tufts;
+        /** 吸った息。胸のふくらみ 0..1 */
+        float breath;
         Vec3 base = Vec3.ZERO, seen;
         boolean taken;
 
@@ -109,11 +113,11 @@ final class EnryuHoukouFx {
             size = girth;
             tufts = whole ? 30 : 11;
             FxStyle flames = Homura.fire(MANE, 1.2F, 0.7F, 0.07F).calm(0.35F).heat(1.0F).glow(0.25F).bloom(0.5F).edgeSoft(0.12F);
-            body = new FxSerpent(length, girth).girth(FxSerpent.DRAGON).back(back).belly(belly)
+            body = new FxSerpent(length, girth).girth(u -> FxSerpent.DRAGON.at(u) * (1 + 0.42F * this.breath * (float) Math.exp(-(u - 0.20F) * (u - 0.20F) / 0.007F))).back(back).belly(belly)
                 .fin(new FxSerpent.Fin(ridge).height(girth * 1.2F).range(0F, 0.95F).rake(0.4F).flutter(0.08F, 1.6F, 0.25F).tile(girth * 4F))
                 .fin(new FxSerpent.Fin(flames).height(girth * 1.7F).range(0F, 0.98F).rake(1.2F).flutter(0.35F, 2.2F, 0.45F).heat(0.95F, 0.45F).fray(1F))
                 .head(head, whole ? 1.12F : 1.35F, skin).swim(girth * 0.28F, whole ? 8.8F : length * 0.42F, 0.17F);
-            if (whole) body.attach(claw, 0.145F, 0F, 1.08F, arm);
+            if (whole) body.attach(claw, 0.13F, 0F, 1.08F, arm);
         }
 
         private static FxStyle burn(FxStyle s) {
@@ -143,6 +147,7 @@ final class EnryuHoukouFx {
         private final Dragon ryuu = new Dragon(LENGTH, GIRTH, true);
         private final Vec3[] way = new Vec3[8];
         private Vec3 f, hole;
+        private float drawn, reach = 1;
         private int barks, barkAt = -99, gatherAt = -1, endAge = -1;
         private Sky sky;
         private final java.util.List<dev.kiso.ninkai.client.fx.stage.Glow> fires = new java.util.ArrayList<>();
@@ -160,7 +165,8 @@ final class EnryuHoukouFx {
         private void road(LivingEntity who, float partial, float now, boolean fp) {
             Vec3 look = who.getViewVector(partial), h = new Vec3(look.x, 0, look.z);
             h = h.lengthSqr() < 1e-4 ? f == null ? new Vec3(0, 0, 1) : f : h.normalize();
-            f = f == null ? h : f.lerp(h, 0.18).normalize();
+            f = f == null ? h : f.lerp(h, 1 - Math.pow(0.55, Mth.clamp(now - drawn, 0, 3))).normalize();
+            drawn = now;
             Vec3 eye = who.getEyePosition(partial), side = new Vec3(-f.z, 0, f.x), maw = EnryuHoukou.maw(who, partial);
             float up = (float) (maw.y - eye.y), since = now - barkAt, wind, lunge;
             // 首の山: 引いて息を吸う(wind) → 突き出して吼える(lunge)。吼えるたび左右へ振る
@@ -175,18 +181,23 @@ final class EnryuHoukouFx {
                 wind = since < 1.6F ? 1 - CoreCurve.smooth((since + 0.4F) / 1.6F) : barks < EnryuHoukou.HEADS ? CoreCurve.smooth((since - 3.4F) / 3.6F) : 0.4F * CoreCurve.smooth((since - 3.4F) / 4F);
             }
             float turn = (barks % 2 == 0 ? -1 : 1), swing = barks == 0 || gatherAt >= 0 ? 0 : 1, much = fp ? 0.55F : 1;
+            ryuu.breath = gatherAt >= 0 ? wind * 1.2F : wind;
+            // 放つ間、首は術者の頭上を越えて前へ出る。背中越しの目にも、もたげた頭が画面の上に入る。溜めでは術者の真上へ戻る
+            float front = fp ? 0 : reach * Mth.clamp((up - 1.4F) / 1.6F, 0, 1) * (gatherAt < 0 ? 1 : 1 - CoreCurve.smooth((now - gatherAt) / 4F));
             // 一人称では顎が視界の上の縁にかかる所まで前へ出す
-            double ahead = (fp ? 1.05 : 0.45) + much * (1.35 * lunge - 1.35 * wind), high = (fp ? up * 0.80 : up) + much * (1.15 * wind - 0.55 * lunge) + 0.12 * Mth.sin(now * 0.19F);
-            float lean = much * (0.42F * Mth.sin(now * 0.13F) + swing * turn * (1.15F * lunge - 0.8F * wind));
+            double ahead = (fp ? 1.05 : 0.45 + 4.1 * front) + much * (Mth.lerp(front, 1.35, 1.9) * lunge - Mth.lerp(front, 1.35, 2.0) * wind);
+            double high = (fp ? up * 0.80 : up * (1 - 0.34 * front)) + much * (1.15 * wind - Mth.lerp(front, 0.55, 0.45) * lunge) + 0.12 * Mth.sin(now * 0.19F);
+            float lean = much * (0.42F * Mth.sin(now * 0.13F) + swing * turn * (1.15F * lunge - 0.8F * wind)) + 0.9F * front;
+            float roll = now * 0.17F;
             if (hole == null) hole = eye.add(f.scale(-2.2)).add(side.scale(6.4)).add(0, -who.getEyeHeight(), 0);
             Vec3 o = who.getPosition(partial), deep = new Vec3(hole.x, o.y, hole.z);
             way[0] = deep.add(0, -7, 0);
             way[1] = deep.add(0, -1.3, 0);
-            way[2] = deep.add(f.scale(-2.6)).add(side.scale(-0.9)).add(0, 2.4, 0);
-            way[3] = o.add(f.scale(-7.8)).add(side.scale(0.6)).add(0, 1.15, 0);
-            way[4] = o.add(f.scale(-6.2)).add(side.scale(-5.9)).add(0, 1.5, 0);
-            way[5] = eye.add(f.scale(-1.7 - 0.3 * wind)).add(side.scale(-5.4 - 0.5 * lean)).add(0, up * 0.62, 0);
-            way[6] = eye.add(f.scale(-1.35 + 0.45 * lunge - 0.8 * wind)).add(side.scale(-1.9 + 0.45 * lean)).add(0, high + 0.45 + 0.25 * wind, 0);
+            way[2] = deep.add(f.scale(-2.6)).add(side.scale(-0.9 + 0.5 * Mth.sin(roll))).add(0, 2.4 + 0.8 * Mth.sin(roll + 0.6F), 0);
+            way[3] = o.add(f.scale(-7.8 + 0.7 * Mth.sin(roll - 0.9F))).add(side.scale(0.6)).add(0, 1.45 + 0.5 * Mth.sin(roll - 0.8F), 0);
+            way[4] = o.add(f.scale(-6.2 - 0.9 * wind + 0.9 * lunge)).add(side.scale(-5.9 - 0.6 * Mth.sin(roll - 2.0F))).add(0, 1.7 + 0.5 * Mth.sin(roll - 2.2F) + 0.5 * wind, 0);
+            way[5] = eye.add(f.scale(-1.7 + 0.7 * front - 0.9 * wind + 0.7 * lunge)).add(side.scale(-5.4 - 0.5 * lean)).add(0, up * (0.62 + 0.12 * front) + 0.5 * wind, 0);
+            way[6] = eye.add(f.scale(-1.35 + 2.9 * front + (0.45 + 0.6 * front) * lunge - (0.8 + 0.5 * front) * wind)).add(side.scale(-1.9 - 0.9 * front + 0.45 * lean)).add(0, high + 0.45 + 0.65 * front + 0.25 * wind, 0);
             way[7] = eye.add(f.scale(ahead)).add(side.scale(lean)).add(0, high - 0.12, 0);
         }
 
@@ -234,6 +245,12 @@ final class EnryuHoukouFx {
                 fires.add(Stage.shine(() -> low, 26, 0xFF7A2C, 0.85F, 5, 70, 14));
             }
             if (gatherAt >= 0 && age == gatherAt + EnryuHoukou.GATHER - 4 && c.mine()) Stage.hush(4);
+            if (e.owner() != null) {
+                // 行く手の壁に頭が埋まらないだけ前へ出す
+                Vec3 a = e.owner().getEyePosition().add(0, 1, 0), b = a.add(f.scale(8));
+                double free = c.level.clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e.owner())).getLocation().distanceTo(a);
+                reach = Mth.lerp(0.3F, reach, (float) Mth.clamp((free - 2.5) / 5, 0, 1));
+            }
             if (age <= 2) erupt();
             // 口は吼える4tick前から開き始め、撃った直後に噛み合う
             if (age == 3) ryuu.head.play("roar", 1.6F);
@@ -258,8 +275,8 @@ final class EnryuHoukouFx {
         private void stage() {
             // 影側を沈めると、口の中の白と金まで濁る。溜めの間は沈めない
             for (var g : fires) g.shade(0);
-            Stage.shine(this::mouth, 18, 0xFFC070, 1.05F, 9, 6, 6).shade(0);
-            Stage.bloom(c, this::mouth, 30, 0xFFC070, 0.55F, 9, 5, 8);
+            Stage.shine(this::mouth, 18, 0xFF7A2C, 0.75F, 9, 6, 6).shade(0);
+            Stage.bloom(c, this::mouth, 30, 0xFFA050, 0.55F, 9, 5, 8);
             if (!(e.owner() instanceof LivingEntity who)) return;
             CutList cuts = CutList.of(who, JutsuRank.A);
             cuts.cut(EnryuHoukou.GATHER).from(cuts.me(3.6, 0.45, 8.4)).to(cuts.me(2.5, 0.35, 6.9)).look(cuts.me(-0.8, 4.0, 0.6)).roll(-4, 1).fov(0.06F, -0.06F);
@@ -325,6 +342,7 @@ final class EnryuHoukouFx {
             s.follow(ryuu.base, clock + 0.4F);
             float g = gatherAt < 0 ? 0 : now - gatherAt, since = now - barkAt, flash = since < 0 ? 0 : (float) Math.exp(-since * 0.5F), charge = gatherAt < 0 ? 0 : CoreCurve.smooth(g / 8F);
             ryuu.heat(0.90F + 0.16F * flash + 0.14F * charge);
+            ryuu.skin.ramp(gatherAt >= 0 ? NODO : KAO);
             // 前脚は、近い目からは的をふさぐ（一人称と、背中越しの三人称）。寄るほど炎へほどいて消す
             float close = (float) net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(way[6]);
             ryuu.arm.erode(fp ? 0.999F : 0.999F * (1 - CoreCurve.smooth((close - 8F) / 1.2F)));
@@ -426,6 +444,8 @@ final class EnryuHoukouFx {
             ryuu.heat(1.0F);
             ryuu.head.play("roar", 1.4F);
             ryuu.claw.play("grab");
+            ryuu.skin.ramp(KAO);
+            ryuu.breath = 0;
             ryuu.arm.erode(0);
             ryuu.body.swim(0.55F, 8.5F, 0.42F);
             LivingEntity who = e.owner();

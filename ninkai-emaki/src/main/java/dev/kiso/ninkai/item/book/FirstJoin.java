@@ -12,7 +12,12 @@ public final class FirstJoin {
     private FirstJoin() {}
 
     public static void joined(PlayerEvent.PlayerLoggedInEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !NinjaLogic.firstTime(p, "item/welcome", 0)) return;
+        if (e.getEntity() instanceof ServerPlayer p) welcome(p);
+    }
+
+    /** 初めてこの世へ来た者へ、書と感応紙を渡す。二度目からは何もしない */
+    public static void welcome(ServerPlayer p) {
+        if (!NinjaLogic.firstTime(p, "item/welcome", 0)) return;
         for (ItemStack s : new ItemStack[] {NkItems.SHINOBI_NO_SHO.toStack(), NkItems.KANNOUSHI.toStack()}) {
             if (!p.getInventory().add(s)) p.drop(s, false);
         }

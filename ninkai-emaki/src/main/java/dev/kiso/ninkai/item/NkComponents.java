@@ -37,5 +37,13 @@ public final class NkComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> INK =
         TYPES.registerComponentType("ink", b -> b.persistent(com.mojang.serialization.Codec.intRange(0, 100)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 創造の秘具（勾玉・指貫）が灯っているか */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LIT =
+        TYPES.registerComponentType("lit", b -> b.persistent(com.mojang.serialization.Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** 敵寄せの笛で呼ぶ相手と人数 0〜5 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CALL =
+        TYPES.registerComponentType("call", b -> b.persistent(com.mojang.serialization.Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
     private NkComponents() {}
 }

@@ -24,10 +24,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class NkTabs {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Ninkai.MOD_ID);
+    /** 創造専用の秘具。{@code item.souzou.SouzouItems} が並べる */
+    public static final List<Supplier<ItemStack>> SOUZOU = new ArrayList<>();
     public static final List<Supplier<ItemStack>> TOOLS = new ArrayList<>();
     public static final List<Supplier<ItemStack>> WEAR = new ArrayList<>();
     public static final List<Supplier<ItemStack>> BOOKS = new ArrayList<>();
 
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> HIGU = tab("souzou", () -> dev.kiso.ninkai.item.souzou.SouzouItems.EMAKI.toStack(), SOUZOU);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> NINGU = tab("ningu", () -> NkItems.KUNAI.toStack(), TOOLS);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SHOUZOKU = tab("shouzoku", () -> WEAR.isEmpty() ? NkItems.AIZOME.toStack() : WEAR.get(0).get(), WEAR);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAKIMONO = TABS.register("makimono", () -> CreativeModeTab.builder()

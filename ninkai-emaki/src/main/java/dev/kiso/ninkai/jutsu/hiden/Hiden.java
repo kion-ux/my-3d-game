@@ -43,16 +43,20 @@ public final class Hiden {
     public static int teach(ServerPlayer p, HidenStyle style, @Nullable Entity from) {
         int n = 0;
         for (Jutsu j : of(style)) if (NinjaLogic.grant(p, j, n == 0)) n++;
-        Item weapon = style.item();
-        if (weapon != null && !p.getInventory().hasAnyMatching(style::is)) {
-            ItemStack s = new ItemStack(weapon);
-            if (!p.addItem(s)) p.drop(s, false);
-        }
+        arm(p, style);
         if (n > 0) {
             p.displayClientMessage(Component.translatable("message.ninkai.hiden.taught", style.displayName().withColor(style.main)), false);
             NeoForge.EVENT_BUS.post(new Taught(p, style, from));
         }
         return n;
+    }
+
+    /** 流派の得物が手元に無ければ、ひとつ渡す */
+    public static void arm(ServerPlayer p, HidenStyle style) {
+        Item weapon = style.item();
+        if (weapon == null || p.getInventory().hasAnyMatching(style::is)) return;
+        ItemStack s = new ItemStack(weapon);
+        if (!p.addItem(s)) p.drop(s, false);
     }
 
     /** 流派を授かった（サーバー）。称号・進捗・音楽はここにつなぐ */

@@ -132,13 +132,36 @@ public final class NinjaLogic {
     public static void setLevel(ServerPlayer player, int level) {
         NinjaData d = NinjaData.of(player);
         int old = d.level;
+        place(d, level);
+        if (d.level > old) leveledUp(player, d, old);
+    }
+
+    private static void place(NinjaData d, int level) {
         d.level = Mth.clamp(level, 1, CoreRules.server().maxLevel());
         d.exp = 0;
         int spent = 0;
         for (int s : d.stats) spent += s;
         d.points = Math.max(0, (d.level - 1) * CoreConfig.POINTS_PER_LEVEL.get() - spent);
         d.dirty |= NinjaData.DIRTY_ALL;
-        if (d.level > old) leveledUp(player, d, old);
+    }
+
+    /** 知らせを出さずにレベルだけを決める（創造の印籠が続けて動かす時）。上がれば気は満ちる */
+    public static void stepLevel(ServerPlayer player, int level) {
+        NinjaData d = NinjaData.of(player);
+        int old = d.level;
+        place(d, level);
+        if (d.level <= old) return;
+        d.chakra = d.maxChakra();
+        d.stamina = d.maxStamina();
+        NeoForge.EVENT_BUS.post(new NinjaLevelUpEvent(player, old, d.level));
+    }
+
+    /** {@link #stepLevel} で動かした分を、一枚の知らせにまとめて出す。下がっていれば出さない */
+    public static void announceLevel(ServerPlayer player, int from) {
+        int now = NinjaData.of(player).level;
+        if (now <= from) return;
+        CoreNet.toPlayer(player, new NoticePayload(NoticePayload.Kind.LEVEL_UP, "", from, now));
+        if (NinjaTitle.of(from) != NinjaTitle.of(now)) CoreNet.toPlayer(player, new NoticePayload(NoticePayload.Kind.TITLE, NinjaTitle.of(now).id, from, now));
     }
 
     /** 修練点を能力値へ振る。点か上限が足りなければ false */
@@ -208,6 +231,35 @@ public final class NinjaLogic {
         if (notice) CoreNet.toPlayer(player, new NoticePayload(NoticePayload.Kind.LEARNED, jutsu.id().toString(), 0, 0));
         NeoForge.EVENT_BUS.post(new JutsuLearnedEvent(player, jutsu));
         return true;
+    }
+
+    /** 条件なしで習得させ、熟練も皆伝にする。知らせは出さない（創造の大絵巻）。@return 新しく覚えたか */
+    public static boolean master(ServerPlayer player, Jutsu jutsu) {
+        NinjaData d = NinjaData.of(player);
+        Integer old = d.learned.put(jutsu.id(), Mastery.MAX);
+        d.dirty |= NinjaData.DIRTY_ALL;
+        if (old == null) NeoForge.EVENT_BUS.post(new JutsuLearnedEvent(player, jutsu));
+        return old == null;
+    }
+
+    /** 忍としての歩みをすべて白紙に還す: 術・熟練・レベル・能力値・気質・評判・持ち金・「初めて」の記録（創造の刷毛） */
+    public static void restart(ServerPlayer player) {
+        NinjaData d = NinjaData.of(player), fresh = new NinjaData();
+        d.level = fresh.level;
+        d.exp = fresh.exp;
+        d.points = fresh.points;
+        java.util.Arrays.fill(d.stats, 0);
+        d.learned.clear();
+        d.cooldownUntil.clear();
+        d.cooldownTotal.clear();
+        d.reputation.clear();
+        d.mon = fresh.mon;
+        d.affinity = null;
+        d.firsts.clear();
+        d.chakra = d.maxChakra();
+        d.stamina = d.maxStamina();
+        d.dirty |= NinjaData.DIRTY_ALL;
+        applyHealth(player);
     }
 
     public static boolean forget(ServerPlayer player, ResourceLocation jutsu) {

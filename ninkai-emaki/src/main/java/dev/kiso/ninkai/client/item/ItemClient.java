@@ -47,6 +47,7 @@ public final class ItemClient {
         InputHooks.useItemWhen(p -> uses(p.getMainHandItem()) || uses(p.getOffhandItem()) || MoveClientConfig.ITEM_FIRST.get() && ordinary(p.getMainHandItem()));
         ToolClient.init(modBus);
         ItemFx.register();
+        dev.kiso.ninkai.client.item.souzou.SouzouClient.init(modBus);
     }
 
     /** 利き手に持っている間は、術より先に使う方が自然なふつうの道具。刀や積む物を持っている時は術が出る */

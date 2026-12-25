@@ -193,6 +193,11 @@ public final class ExchangeBrain {
         Midare.engage(self, false);
     }
 
+    /** 少なくとも ticks の間は攻めに出ない（仲間が打っている間・囲んでいる間）。弾きはする */
+    public void hold(int ticks) {
+        if (phase == Phase.WATCH) wait = Math.max(wait, ticks);
+    }
+
     private void reset(int rest) {
         phase = Phase.WATCH;
         wait = rest;

@@ -1,0 +1,60 @@
+{
+ "faction": "kikoku",
+ "role": "captain",
+ "build": "oo",
+ "body": {
+  "level": [
+   15,
+   60
+  ],
+  "health": [
+   78,
+   4.6
+  ],
+  "damage": [
+   5.2,
+   0.24
+  ],
+  "armor": [
+   10,
+   0.1
+  ],
+  "speed": 0.29,
+  "scale": 1.18,
+  "steady": 0.9
+ },
+ "arms": {
+  "rank": "jounin",
+  "pace": 1.08,
+  "patterns": [
+   "oodaiko",
+   "oodaiko_harai",
+   "oodaiko_tsukami"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "ninkai:oodachi",
+     "ninkai:katana",
+     "minecraft:iron_sword"
+    ],
+    "weight": 2
+   },
+   {
+    "items": [
+     "ninkai:kanasaibou",
+     "minecraft:mace"
+    ],
+    "weight": 1
+   }
+  ]
+ },
+ "temper": {
+  "courage": 1,
+  "guard": 0.35,
+  "dodge": 0.05,
+  "smoke": 0.0,
+  "sight": 28
+ },
+ "signature": "toki"
+}

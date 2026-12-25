@@ -1,0 +1,47 @@
+{
+ "faction": "kikoku",
+ "role": "archer",
+ "build": "yase",
+ "body": {
+  "level": [
+   3,
+   35
+  ],
+  "health": [
+   16,
+   1.3
+  ],
+  "damage": [
+   3.4,
+   0.16
+  ],
+  "speed": 0.3
+ },
+ "arms": {
+  "rank": "genin",
+  "pace": 1.1,
+  "patterns": [
+   "harai"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "minecraft:bow"
+    ],
+    "weight": 1
+   }
+  ],
+  "throw_pause": [
+   50,
+   95
+  ]
+ },
+ "temper": {
+  "courage": 0.4,
+  "guard": 0.05,
+  "dodge": 0.5,
+  "smoke": 0.0,
+  "sight": 32
+ },
+ "signature": "kyokusha"
+}

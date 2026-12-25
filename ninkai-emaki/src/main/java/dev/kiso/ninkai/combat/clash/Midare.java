@@ -194,7 +194,7 @@ public final class Midare {
         watch(level, who);
     }
 
-    static void warn(LivingEntity who, Beat.Kind kind, int ticks) {
+    public static void warn(LivingEntity who, Beat.Kind kind, int ticks) {
         if (!(who.level() instanceof ServerLevel level)) return;
         Midare m = of(who);
         m.warn = (byte) kind.ordinal();

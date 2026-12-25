@@ -64,7 +64,7 @@ public final class MobilityConfig {
         WIRE_SPEED = b.comment("鉤糸で出せる最大の速さ（ブロック/tick。2.0=秒速40）").translation(T + "wireSpeed").defineInRange("maxSpeed", 2.0, 0.8, 4.0);
         WIRE_CHAKRA = b.comment("糸を1本放つチャクラ消費").translation(T + "wireChakra").defineInRange("chakra", 1.0, 0.0, 50.0);
         WIRE_PEG_CHAKRA = b.comment("空杭・糸引きのチャクラ消費").translation(T + "wirePegChakra").defineInRange("pegChakra", 6.0, 0.0, 100.0);
-        WIRE_PEGS = b.comment("地面か壁に触れるまでに打てる空杭の数").translation(T + "wirePegs").defineInRange("pegs", 3, 0, 20);
+        WIRE_PEGS = b.comment("空杭（掛ける物のない所で、チャクラの杭を宙に打つ）を、地面か壁に触れるまでに打てる数。0=使わない（糸は実物にだけ掛かる）").translation(T + "wirePegs").defineInRange("pegs", 0, 0, 20);
         WIRE_LEVEL = b.comment("鉤糸を覚える忍レベル（1=初めから使える）").translation(T + "wireLevel").defineInRange("level", 5, 1, 100);
         b.pop().translation(T + "substitute").push("substitute");
         SUBSTITUTE_WINDOW = b.comment("被弾後、変わり身を受け付ける時間（tick）").translation(T + "window").defineInRange("window", 8, 1, 40);

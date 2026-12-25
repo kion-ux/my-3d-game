@@ -59,7 +59,7 @@ public final class WindLines {
         Minecraft mc = Minecraft.getInstance();
         float option = MoveClientConfig.SPEED_LINES.get().floatValue();
         float want = option <= 0F || quiet > 0 || mc.player == null || mc.getCameraEntity() != mc.player || mc.options.getCameraType().isMirrored() ? 0F
-            : Mth.clamp((float) ((FlightCamera.rush() - 14) / 11), 0F, 1F);
+            : Mth.clamp((float) ((FlightCamera.rush() - 14) / 11) * (1F + 0.25F * WindStreaks.open()), 0F, 1.25F);
         double now = FlightCamera.seconds();
         float dt = (float) Mth.clamp(now - last, 0, 0.1);
         last = now;
@@ -88,7 +88,7 @@ public final class WindLines {
     private static void draw(float w, float h, float t, float option) {
         float ox = (cx * 0.5F + 0.5F) * w, oy = (0.5F - cy * 0.5F) * h, unit = h / 720F;
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        int count = Math.round(26 + power * (MAX - 26));
+        int count = Math.min(MAX, Math.round(26 + power * (MAX - 40)));
         for (int i = 0; i < count; i++) {
             float period = 3.2F + 4.2F * hash(i, 7), clock = t / period + hash(i, 3) * 9;
             int turn = (int) clock;

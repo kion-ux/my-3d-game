@@ -57,6 +57,8 @@ public final class HumanAnimator {
     private CastState.Phase phase = CastState.Phase.NONE;
     private int serial = Integer.MIN_VALUE;
     @Nullable private Object castJutsu;
+    /** 最後に放ったのが流派の術（得物で放つ術）か。術が明けても、構えを解くまでは得物を持ったまま */
+    private boolean styled;
     private double x, z;
     private boolean fresh = true;
 
@@ -147,6 +149,12 @@ public final class HumanAnimator {
         for (List<Playing> l : List.of(actions, adds)) for (Playing p : l) if (p.clip.id.equals(r)) p.stop(now);
     }
 
+    /** いま再生中の単発の動きに、名前の終わりがこれの物があるか */
+    public boolean playing(String suffix) {
+        for (Playing p : actions) if (p.clip.id.getPath().endsWith(suffix) && !p.stopping()) return true;
+        return false;
+    }
+
     /** "cast_palm" → "player/cast_palm" */
     public static ResourceLocation resolve(ResourceLocation id) {
         return id.getPath().indexOf('/') >= 0 ? id : id.withPrefix("player/");
@@ -175,7 +183,7 @@ public final class HumanAnimator {
      * @param h 0=右手 1=左手
      */
     public boolean stowed(int h) {
-        if (wield != null && castJutsu instanceof dev.kiso.ninkai.jutsu.Jutsu j && j.style() != null) return false; // 流派の術は得物で放つ
+        if (wield != null && (castJutsu instanceof dev.kiso.ninkai.jutsu.Jutsu j ? j.style() != null : styled && signs.weight <= 0.3F)) return false; // 流派の術は得物で放つ
         if (signs.weight > 0.3F) return true;
         double now = NkClock.now();
         for (Playing p : casts) {
@@ -300,6 +308,11 @@ public final class HumanAnimator {
         }
         // 忍モードの立ち姿
         String kamae = wield != null && has(wield.stance) ? wield.stance : "idle_ninja";
+        // 8秒なにも起きなければ気を抜く。敵が近い・傷を負った・動いた時はすぐ構え直す
+        boolean calm = wield == null && moving < 0.05F && actions.isEmpty() && casts.isEmpty() && m == MoveState.NONE && phase == CastState.Phase.NONE && e.hurtTime == 0 && !e.swinging && !e.isUsingItem() && !e.isCrouching();
+        quiet = calm ? quiet + 1 : 0;
+        if (quiet > 0 && quiet % 20 == 0 && threatened(e)) quiet = 1;
+        if (quiet > 160 && has("idle_ninja_yasumi")) kamae = "idle_ninja_yasumi";
         if (idle != null && !idle.clip.id.getPath().endsWith("/" + kamae)) {
             idle.stop(now);
             oldIdle.add(idle);
@@ -307,6 +320,13 @@ public final class HumanAnimator {
         }
         if (idle == null && stance > 0F && has(kamae)) idle = new Playing(ClipLibrary.get("player/" + kamae), left(e), 1F, now);
         if (stance <= 0F && stanceO <= 0F) idle = null;
+    }
+
+    private int quiet;
+
+    /** 敵対する生き物がそばにいるか */
+    private static boolean threatened(LivingEntity e) {
+        return !e.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(12), o -> o != e && o.isAlive() && o instanceof net.minecraft.world.entity.monster.Enemy).isEmpty();
     }
 
     private static boolean has(String name) {
@@ -343,6 +363,7 @@ public final class HumanAnimator {
             if (has(name) && (hold || now - ownAt > 2.5 || now < ownAt)) {
                 if (cast != null) cast.stop(now);
                 casts.add(cast = new Playing(ClipLibrary.get("player/" + name), left(e), 1F, now));
+                styled = st.jutsu.style() != null;
             }
         } else if (cast != null && ph != phase && (ph == CastState.Phase.SIGNS || phase != CastState.Phase.RELEASE)) {
             cast.stop(now); // 中断・持続の終わり・次の術の印

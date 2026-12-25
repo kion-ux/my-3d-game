@@ -78,7 +78,7 @@ public final class MoveClientConfig {
         SHAKE = b.comment("画面の揺れの強さ（0=なし）").translation(T + "shake").defineInRange("shake", 1.0, 0.0, 2.0);
         KICK = b.comment("反動・着地の視点の動きの強さ").translation(T + "kick").defineInRange("kick", 1.0, 0.0, 2.0);
         SPEED_FOV = b.comment("速さに応じた視野の広がり（バニラの「視野角の変化」設定とも掛け合わさる）").translation(T + "speedFov").defineInRange("speedFov", 1.0, 0.0, 2.0);
-        ROLL = b.comment("鉤糸・壁走り・急な曲がりでの視点の傾き（0=なし、1=三人称は最大32度・一人称は最大14度）").translation(T + "roll").defineInRange("roll", 1.0, 0.0, 2.0);
+        ROLL = b.comment("鉤糸・壁走り・急な曲がりでの視点の傾き（0=なし、0.7=三人称は最大22度・一人称は最大10度、1=三人称32度・一人称14度）").translation(T + "roll").defineInRange("roll", 0.7, 0.0, 1.0);
         SPEED_LINES = b.comment("速く動く時に画面の縁から出る白い筋の強さ（0=なし）").translation(T + "speedLines").defineInRange("speedLines", 1.0, 0.0, 1.0);
         WIND = b.comment("速さで変わる風の音の大きさ（0=なし）").translation(T + "wind").defineInRange("wind", 1.0, 0.0, 1.0);
         STEP_SMOOTH = b.comment("段差を上り下りする時の視点の跳ねをならす").translation(T + "stepSmooth").define("stepSmooth", true);

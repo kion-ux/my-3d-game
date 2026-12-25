@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  " RL",
+  "KFR",
+  "WK "
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "R": {
+   "item": "ninkai:shuniku"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "F": {
+   "item": "ninkai:fude"
+  },
+  "W": {
+   "item": "minecraft:white_wool"
+  }
+ },
+ "result": {
+  "id": "ninkai:oofude",
+  "count": 1
+ }
+}

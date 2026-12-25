@@ -113,7 +113,7 @@ public final class BodyLayer {
             low = Math.min(low, SOLE[h].y);
         }
         // 歩き: 低いほうの足がいつも床に触れるよう、体ごと下げる
-        float hug = Mth.clamp(low, -1F, 5F) * m.walk * k * (1F - air);
+        float hug = Mth.clamp(low, -1F, 3.2F) * m.walk * k * (1F - air);
         for (int h = 0; h < 2; h++) SOLE[h].y -= hug;
 
         // 2. 体幹
@@ -125,7 +125,7 @@ public final class BodyLayer {
         float slump = Mth.clamp(s.slump.at(rest), 0F, 1F) * k;
         float rise = Mth.clamp(s.rise.at(rest), -1F, 1F), reach = Mth.clamp(s.reach.at(rest), 0F, 1F) * air;
         // 空中: 進む向きへ沿う。昇りは伸び、落ちは腹が折れる
-        float flyP = air * (-Mth.clamp(s.forward * 26F, -9F, 13F) + rise * 5F - (rise < 0F ? -rise * 7F : 0F)), flyR = air * Mth.clamp(-s.right * 26F, -11F, 11F);
+        float flyP = air * (-Mth.clamp(s.forward * 26F, -9F, 13F) + rise * 5F - (rise < 0F ? -rise * 11F : 0F)), flyR = air * Mth.clamp(-s.right * 26F, -11F, 11F);
         float sway = (float) Math.sin(now * (0.28 + tired * 0.02)), breath = tired * sway;
         // 向きの遅れ: 胸 → 腰 → 足
         float by = Mth.rotLerp(m.partial, e.yBodyRotO, e.yBodyRot);
@@ -147,9 +147,10 @@ public final class BodyLayer {
         // 腰: 足の上に重さを保つ
         Vector3f hp = p.pos[Rig.HIPS];
         float drop = 0F;
-        if (world) drop = Mth.clamp(Math.min(s.ground[0], s.ground[1]) + 0.6F, -8.2F, 0F) * body * (1F - air);
-        float py = s.pelvis.at(rest) * k * soft + s.stepY.at(rest) * k * (1F - air);
-        hp.y += -hug + drop + py - 4.6F * kneel - 2.9F * brake - 2.6F * skid - 0.8F * tired - 0.5F * slump + 0.35F * breath;
+        if (world) drop = Mth.clamp(Math.min(s.ground[0], s.ground[1]) + 0.6F, Mth.lerp(Math.min(1F, m.walk), -8.2F, -3.2F), 0F) * body * (1F - air);
+        float py = s.pelvis.at(rest) * k * soft, sink = -hug + drop + s.stepY.at(rest) * k * (1F - air);
+        sink = Mth.lerp(Math.min(1F, m.walk), sink, Math.max(sink, -5.2F)); // 段を上る間に腰まで沈まない
+        hp.y += sink + py - 4.6F * kneel - 2.9F * brake - 2.6F * skid - 0.8F * tired - 0.5F * slump + 0.35F * breath;
         hp.x += s.shiftX.at(rest) * k - 11F * Mth.sin(rad(lr * 0.4F)) * 0.45F;
         hp.z += s.shiftZ.at(rest) * k + 11F * Mth.sin(rad(lp * 0.4F)) * 0.55F;
         hp.z += skid * sf * 1.6F + 2.4F * brake * bf - 1.5F * blown * ff;
@@ -160,14 +161,14 @@ public final class BodyLayer {
         C1.set(p.rot[Rig.HIPS]).mul(p.rot[Rig.TORSO]).mul(p.rot[Rig.CHEST]);
         C1.conjugate().mul(C0).mul(p.rot[Rig.HEAD]);
         p.rot[Rig.HEAD].slerp(C1, 0.82F);
-        p.rot[Rig.HEAD].premul(rot(s.headP.at(rest) * up - 7F * tired - 2F * breath - 5F * slump, s.headY.at(rest) * up, s.headR.at(rest) * up));
+        p.rot[Rig.HEAD].premul(rot(s.headP.at(rest) * up * (1F - 0.6F * busy) - 7F * tired - 2F * breath - 5F * slump, s.headY.at(rest) * up, s.headR.at(rest) * up));
         // 腕: 肩からぶらさがって遅れる
         float ap = s.armP.at(rest) * up, ar = s.armR.at(rest) * up, ao = s.armOut.at(rest) * up;
         for (int h = 0; h < 2; h++) {
             float side = h == 0 ? 1F : -1F, w = (1F - busy * 0.72F) * (1F - loco * 0.6F);
             int a = h == 0 ? Rig.ARM_R : Rig.ARM_L;
-            float out = Math.max(ao, -7F) * 0.7F * w + air * uk * (rise < 0F ? -rise * 34F : -rise * 3F) + reach * uk * 16F + 7F * skid + 5F * kneel + uk * brake * (h == 0 ? 34F : 20F) + uk * blown * 16F;
-            float back = ap * 0.75F * w + air * uk * (rise > 0F ? -16F * rise : 12F * -rise) - 6F * tired + uk * brake * (h == 0 ? -26F : 30F) + uk * blown * (h == 0 ? 6F : 20F) * -ff;
+            float out = Math.max(ao, -7F) * 0.7F * w + air * uk * (rise < 0F ? -rise * 58F : -rise * 3F) + reach * uk * 16F + 7F * skid + 5F * kneel + uk * brake * (h == 0 ? 34F : 20F) + uk * blown * 16F;
+            float back = ap * 0.75F * w + air * uk * (rise > 0F ? -16F * rise : (h == 0 ? 8F : 34F) * -rise) - 6F * tired + uk * brake * (h == 0 ? -26F : 30F) + uk * blown * (h == 0 ? 6F : 20F) * -ff;
             p.rot[a].premul(rot(back, 0F, side * out + ar * 0.6F * w));
             p.rot[a + 1].rotateX(rad(Math.min(34F, (Math.abs(ap) * 0.35F + Math.max(ao, 0F) * 0.55F) * w + air * uk * 16F + 10F * tired + 8F * kneel + uk * 16F * brake + uk * 14F * blown)));
             if (tired > 0F) p.pos[a].y += (0.25F + 0.45F * sway) * tired;
@@ -246,7 +247,7 @@ public final class BodyLayer {
                 t.z = Mth.lerp(still, t.z, 0F);
                 t.y = Mth.lerp(still, t.y, 0.6F);
                 t.z += air * (h == back ? 1F : -1F) * 1.6F * flow + air * Mth.clamp(s.forward * 9F, -3F, 3F) * flow * (rise > 0F ? 1F : -0.4F);
-                t.y += air * ((h == back ? 1.2F : 3.4F) * Math.max(0F, -rise) * flow);
+                t.y += air * ((h == back ? 2.2F : 6.0F) * Math.max(0F, -rise) * flow);
                 t.y = Mth.lerp(reach, t.y, h == back ? 0.2F : -0.2F);
                 t.z = Mth.lerp(reach, t.z, h == back ? 1.4F : -2.0F);
             }

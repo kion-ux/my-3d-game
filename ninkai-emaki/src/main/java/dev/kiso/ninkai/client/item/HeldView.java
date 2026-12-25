@@ -7,6 +7,7 @@ import dev.kiso.ninkai.client.anim.human.PlayerPoser;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.client.model.NkHeldItems;
+import dev.kiso.ninkai.client.model.NkItemRenderer;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.item.food.MedicineItem;
 import dev.kiso.ninkai.item.tool.ThrowingItem;
@@ -103,7 +104,9 @@ public final class HeldView {
             pose.scale(1F / 16F, 1F / 16F, 1F / 16F);
             Matrix4f grip = new Matrix4f().translationRotate(FRAME.pos[h].x, FRAME.pos[h].y, FRAME.pos[h].z, FRAME.rot[h]).translate(0F, GRIP, 0F).rotate(FRAME.item[h]);
             if (fan > 1) grip.rotate(new Quaternionf().rotationY((i - (fan - 1) / 2F) * spread(p, e.getPartialTick(), fan) * Mth.DEG_TO_RAD)).translate(0F, i * 0.12F, 0F);
+            NkItemRenderer.eye(true);
             NkHeldItems.render(p, stack, h == 0 ? HumanoidArm.RIGHT : HumanoidArm.LEFT, pose, grip, e.getMultiBufferSource(), e.getPackedLight());
+            NkItemRenderer.eye(false);
             pose.popPose();
         }
     }

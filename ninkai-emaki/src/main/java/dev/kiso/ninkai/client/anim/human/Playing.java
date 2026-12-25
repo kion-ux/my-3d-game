@@ -39,9 +39,18 @@ public final class Playing {
             }
             start += (haltTo - haltFrom) * (1 - CREEP);
         }
+        // 当たりの寸前で止まる時は、当たりの姿まで届かせてから止める（拳や足が相手に触れた形で時が止まる）
+        for (Clip.Event e : clip.events) {
+            if (!e.id().equals("hit")) continue;
+            float left = e.time() - elapsed(now);
+            if (left > 0 && left < SNAP * speed) start -= left / speed;
+        }
         haltFrom = now;
         haltTo = now + ticks;
     }
+
+    /** 当たりの姿まで飛ばしてよい時間(tick)。通信の揺れの分 */
+    private static final float SNAP = 1.6F;
 
     /** 止めの間もわずかに食い込む */
     private static final double CREEP = 0.06;

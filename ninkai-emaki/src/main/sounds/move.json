@@ -258,6 +258,19 @@
       }
     ]
   },
+  "move.wire_none": {
+    "subtitle": "subtitles.ninkai.move.wire_none",
+    "sounds": [
+      {
+        "name": "ninkai:move/wire_none_1",
+        "volume": 0.7
+      },
+      {
+        "name": "ninkai:move/wire_none_2",
+        "volume": 0.7
+      }
+    ]
+  },
   "move.wire_peg": {
     "subtitle": "subtitles.ninkai.move.wire_peg",
     "sounds": [

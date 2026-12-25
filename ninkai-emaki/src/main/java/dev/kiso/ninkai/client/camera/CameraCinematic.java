@@ -12,9 +12,11 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -166,12 +168,26 @@ public final class CameraCinematic {
         Vec3 look = c.look.get().lerp(c.lookTo.get(), k), at = c.from.get().lerp(c.to.get(), k);
         // 壁の向こうへは置かない。塞がれたら、術者（空中のカットは見る点）の側へ寄せる
         Vec3 pivot = c.free ? look : p.getPosition(CutList.partial()).add(0, p.getBbHeight() * 0.8, 0), d = at.subtract(pivot);
-        double free = ShoulderCamera.sweep(p, pivot, d);
+        double free = c.free ? open(p, look, at, d) : ShoulderCamera.sweep(p, pivot, d);
         clear = free < clear ? free : Mth.lerp(0.12, clear, free);
         at = pivot.add(d.scale(Math.max(clear, Math.min(1, 0.9 / Math.max(0.9, d.length())))));
         Vec3 f = look.subtract(at);
         float yaw = (float) (Mth.atan2(f.z, f.x) * Mth.RAD_TO_DEG) - 90, pitch = (float) -(Mth.atan2(f.y, f.horizontalDistance()) * Mth.RAD_TO_DEG);
         return new View(at, yaw, pitch, (float) Mth.lerp(k, c.roll, c.rollTo), (float) Mth.lerp(k, c.fov, c.fovTo));
+    }
+
+    /**
+     * 空中に置くカットの置き場所。屋外では、途中に木が1本あるだけで何十ブロックも寄らないよう、
+     * 置きたい所から見る点へ少しずつ近づけて、最初に見通しの開けた所を採る。屋根の下では壁の手前で止める
+     */
+    private static double open(LocalPlayer p, Vec3 look, Vec3 at, Vec3 d) {
+        double len = d.length(), need = Math.min(7, len * 0.4);
+        if (len < 4 || !p.level().canSeeSky(BlockPos.containing(at)) && !p.level().canSeeSky(p.blockPosition().above())) return ShoulderCamera.sweep(p, look, d);
+        for (double k = 1; k > 0.3; k -= 0.06) {
+            Vec3 q = look.add(d.scale(k));
+            if (p.level().noCollision(AABB.ofSize(q, 0.8, 0.8, 0.8)) && ShoulderCamera.sweep(p, q, d.scale(-need / len)) > 0.99) return k;
+        }
+        return ShoulderCamera.sweep(p, look, d);
     }
 
     private static double cutTime() {

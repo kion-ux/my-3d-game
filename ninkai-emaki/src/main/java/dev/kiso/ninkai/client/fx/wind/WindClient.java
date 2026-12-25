@@ -36,6 +36,7 @@ public final class WindClient {
         }
         WindLines.tick();
         WindSound.tick(mc);
+        WindStreaks.tick(mc);
         WireMark.tick(mc);
     }
 

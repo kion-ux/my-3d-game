@@ -9,6 +9,8 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -126,6 +128,23 @@ public final class CutList {
         Vec3 b = d.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, yaw).scale(-1) : d.normalize();
         Vec3 p = at.add(b.scale(back)).add(new Vec3(b.z, 0, -b.x).scale(right)).add(0, up, 0);
         return () -> p;
+    }
+
+    /** 引きの構図を、的の右(1)と左(-1)のどちらへ置くか。木や壁に遮られにくい方を返す。right up back は {@link #aim} と同じ。also=的のほかに見えていてほしい点 */
+    public int side(Vec3 at, double right, double up, double back, Vec3... also) {
+        return clear(at, right, up, back, also) + 0.05 >= clear(at, -right, up, back, also) ? 1 : -1;
+    }
+
+    private double clear(Vec3 at, double right, double up, double back, Vec3[] also) {
+        Vec3 cam = aim(at, right, up, back).get();
+        double sum = 0;
+        List<Vec3> spots = new ArrayList<>(List.of(also));
+        for (double h : new double[]{1.2, up, up + 3}) spots.add(at.add(0, h, 0));
+        for (Vec3 to : spots) {
+            HitResult r = who.level().clip(new ClipContext(to, cam, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, who));
+            sum += r.getType() == HitResult.Type.MISS ? 1 : r.getLocation().distanceTo(to) / cam.distanceTo(to);
+        }
+        return sum;
     }
 
     /** ワールドの一点 */

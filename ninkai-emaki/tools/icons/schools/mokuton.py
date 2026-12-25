@@ -273,8 +273,8 @@ def mokujin():
     return ic
 
 
-@icon('mokuton/kafun_tobari')
-def kafun_tobari():
+@icon('mokuton/nemu_tobari')
+def nemu_tobari():
     # 菫色の大輪が開き、金の花粉が帳になって垂れこめる
     ic = Icon(ink(SC, 64, (32, 22), 'burst', power=1.0))
     PU = ramp('#2a1048 #4c1f7c #7c3cb4 #ac68dc #d8a4f4 #f6dcff #ffffff')
@@ -348,8 +348,8 @@ def ouka_kekkai():
     return ic
 
 
-@icon('mokuton/juryuu_aoarashi')
-def juryuu_aoarashi():
+@icon('mokuton/jujishi_aoarashi')
+def jujishi_aoarashi():
     # 大樹がよじれて龍となり、青葉のたてがみを逆立てて敵を巻く
     ic = Icon(ink(SC, 84, (28, 24), 'slash', 30, power=1.15))
     ic.glow(oval((28, 26), 22, 18), '#6ab83a', 16, .55)

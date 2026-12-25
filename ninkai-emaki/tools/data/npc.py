@@ -45,7 +45,7 @@ GOGYOU = [  # 術者が生まれ持つ系統の術。中距離で映える物を
     T('doton/ishitsubute', 1, 4), T('doton/tsuchikabe', 5, 1, 6, 14), T('doton/iwayari', 14, 3), T('doton/doronuma', 20, 1),
     T('suiton/suidan', 1, 4), T('suiton/suijin', 5, 4), T('suiton/kirigakushi', 10, 1), T('suiton/suiroushu', 22, 1),
 ]
-KAGE = [T('eiton/kagenui', 1, 2), T('eiton/kagebunshin', 15, 1), T('eiton/kage_shibari', 10, 2), T('eiton/yamihari', 1, 3)]
+KAGE = [T('eiton/kagenui', 1, 2), T('eiton/kageboushi', 15, 1), T('eiton/kage_shibari', 10, 2), T('eiton/yamihari', 1, 3)]
 
 NPC = {
     'kokujou_shitappa': dict(

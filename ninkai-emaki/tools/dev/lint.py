@@ -266,6 +266,28 @@ for p, t in CODE.items():
                     say('約束', f'{r}:{i + 1}', f'術は全員で1個。詠唱ごとの状態は ctx.data へ: {l.strip()}')
                 depth += l.count('{') - l.count('}')
 
+# ------------------------------------------------------------ 止め忘れ
+# 「離すまで続く」動き(loop: hold / loop)を NkAnim.play や ctx.anim で流したら、どこかで NkAnim.stop しないと、体が固まったまま戻らない
+held = {}
+for p in (A / 'nk_anims/player').rglob('*.json'):
+    m = re.search(r'"loop"\s*:\s*"(hold|loop)"', p.read_text(encoding='utf-8')[:400])
+    if m:
+        held[p.relative_to(A / 'nk_anims/player').with_suffix('').as_posix()] = m[1]
+PLAY = re.compile(r'(?:NkAnim\.play|\.anim)\([^;\n]*')
+for k in sorted(held):
+    q = re.compile(r'"(?:player/)?' + re.escape(k) + '"')
+    plays, others = [], 0
+    for p, t in CODE.items():
+        for i, l in enumerate(t.split('\n')):
+            if not q.search(l):
+                continue
+            if any(q.search(c[0]) for c in PLAY.finditer(l)):
+                plays.append(f'{rel(p)}:{i + 1}')
+            elif 'NkAnim.stop' in l or 'NkAnim.stop' in t:
+                others += 1
+    if plays and not others:
+        say('止め忘れ', plays[0], f'{k} は離すまで続く動き。終わりで NkAnim.stop する（または一度きりの動きにする）')
+
 args = [a for a in sys.argv[1:] if not a.startswith('-')]
 n = 0
 for kind, items in out.items():

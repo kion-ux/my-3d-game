@@ -68,7 +68,7 @@ JSON でも書ける: 候補を1つずつにするだけ（`satoosa_homura.json`
 }
 ```
 - 配列は **候補**。`*数` は出やすさ、`none` は「無し」、`$束` は `_sets.json` の束、`a+b` は一緒に着ける組。
-- `parts` は行ごとに1つ選ぶ。`include` した物の行の **後ろに足される**（`"replace": true` で入れ替え）。colors・patterns・face は同じ名前だけ上書き。
+- `parts` は行ごとに1つ選ぶ。`head/` と `mask/` は最後に選ばれた1つだけが残る。`include` した物の行の **後ろに足される**（`"replace": true` で入れ替え）。colors・patterns・face は同じ名前だけ上書き。
 - 色は 16進か `@ほかの枠`。柄は `名前`（共柄）か `名前:色`。
 - `variants`: `[{"w": 3, "include": ["_man", "wear_farmer"]}, …]` から重みで1つ選んで重ねる。`"under": true` ならその下に敷く。
 - `build` は slim normal burly giant child。`height` は背丈の幅（giant は 1.3 前後、child は 0.62〜0.76）。`stoop` は腰の曲がり(度)。

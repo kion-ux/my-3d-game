@@ -37,6 +37,8 @@ public final class Kiken {
     /** 割れが残る tick */
     private static final int CRACK_LIFE = 168;
 
+    private static final float[] GROW = {0.66F, 0.76F, 0.92F, 1.08F};
+
     private Kiken() {}
 
     public static void register() {
@@ -143,7 +145,10 @@ public final class Kiken {
         Entity who = c.entity();
         boolean own = who != null && FxAnchor.firstPerson(who);
         FxRamp ramp = ramp(c);
-        float s = c.scale * (last ? 1.42F : 1F) * (landed ? 1F : 0.72F) * (1 + 0.45F * c.param(3, 0));
+        // 一・二打目は小さく、重ねるほど大きく、締めで弾ける
+        MeleeCut cut = who == null ? null : MeleeTrails.of(who);
+        float grow = last ? 1.5F : c.param(3, 0) > 0 || cut == null ? 1F : GROW[Mth.clamp(cut.step - 1, 0, GROW.length - 1)];
+        float s = c.scale * grow * (landed ? 1F : 0.72F) * (1 + 0.45F * c.param(3, 0));
         Vec3 at = c.pos;
         if (own) {
             // 星は画面の真ん中から開く。目の前を塞ぎすぎない大きさに
@@ -169,12 +174,12 @@ public final class Kiken {
         // 千切れた気の欠片
         c.emit(FxStyle.spark()).ramp(ramp).glow(0.8F).bloom(0.7F).at(p).dir(c.dir.add(0, 0.2, 0), 66).speed(0.16F, 0.55F).gravity(0.012F).drag(0.88F).life(5, 12).size(0.022F * s, 0.045F * s).sizeCurve(Curve.SHRINK).streak(1.5F).burst(landed ? 14 : 8);
         c.draw(6, (d, t, age) -> d.warpRing(p, 1.9F * size, t * 0.9F, 0.22F, 0.8F * (1 - t)));
-        c.light(FxAnchor.at(p), 6.5F * s, ramp.at(0.6F), last ? 3.2F : 2.2F, 7);
+        c.light(FxAnchor.at(p), 6.5F * s, ramp.at(0.6F), last ? 3.4F : 2.0F * grow, last ? 8 : 5);
         if (c.mine()) {
-            FxScreen.flash(ramp.at(0.55F), last ? 0.16F : 0.08F, 3);
+            FxScreen.flash(ramp.at(0.55F), last ? 0.16F : 0.06F * grow, 3);
             CameraKick.fov(last ? 0.05F : 0.022F, 5);
         }
-        FxScreen.shake((last ? 0.30F : landed ? 0.14F : 0.06F), last ? 7 : 4, p, 12);
+        FxScreen.shake((last ? 0.30F : landed ? 0.14F * grow : 0.05F), last ? 7 : 4, p, 12);
     }
 
     /** 不揃いな星。1.5tick ごとに形が変わり、縁から千切れていく */

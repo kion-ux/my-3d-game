@@ -76,10 +76,10 @@ public final class MeleeTrails {
         Vec3 look = p.getLookAngle().multiply(1, 0, 1);
         if (look.lengthSqr() < 1.0E-4) return false;
         look = look.normalize();
-        for (LivingEntity o : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(1.2, 0.2, 1.2), o -> o != p && o.isAlive() && o.isPickable())) {
+        for (LivingEntity o : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(1.6, 0.2, 1.6), o -> o != p && o.isAlive() && o.isPickable())) {
             Vec3 to = o.position().subtract(p.position()).multiply(1, 0, 1);
             double d = to.length();
-            if (d - (o.getBbWidth() + p.getBbWidth()) * 0.5 < 0.85 && to.dot(look) > 0.6 * d) return true;
+            if (d < Math.max(1.8, (o.getBbWidth() + p.getBbWidth()) * 0.5 + 0.9) && to.dot(look) > 0.6 * d) return true;
         }
         return false;
     }

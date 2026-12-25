@@ -41,12 +41,18 @@ public class NkHumanoidRenderer<T extends LivingEntity> extends NkEntityRenderer
         return BodyMoves.Look.SHINOBI;
     }
 
+    /** 立ち姿の並べ方。相手を狙う間だけ構えるなど、何通りも持たせたい時に上書きする */
+    protected void idle(T entity, NkLocomotion loco) {
+        String idle = idleClip(entity);
+        if (ClipLibrary.has(NkId.of(idle))) loco.idle(idle);
+    }
+
     @Override
     protected void setup(T entity, NkModelInstance m) {
         m.animator.look(look(entity));
-        String idle = idleClip(entity), run = runClip(entity);
+        String run = runClip(entity);
         NkLocomotion loco = m.animator.locomotion();
-        if (ClipLibrary.has(NkId.of(idle))) loco.idle(idle);
+        idle(entity, loco);
         // 走りの基準は 0.3ブロック/tick。それより速い/遅い分は再生速度で吸収する
         if (ClipLibrary.has(NkId.of(run))) {
             loco.whenMoving(run, ClipLibrary.get(NkId.of(run)).length * 0.3F, s -> !(run.equals("player/ninja_run") && NkHumanoidPose.moving(m)) && !s.sitting && !s.inWater && s.onGround && Mth.abs(s.speed) > 0.2F * s.scale);

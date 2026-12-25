@@ -88,6 +88,8 @@ Python の制作ツール（`tools/`）と Java のエンジンは、この文�
 - メッシュ: `"translucent":true`、`"rot"`・`"pivot"`（箱と同じ意味）。
 - `dyn`: `"wind"`（風の受けやすさ。既定1）、`"collide":false`（カプセルを無視）、`"tail":[x,y,z]`（骨の先端。省略時は子の支点か形の中心から決める）。
 
+人（里人・忍・敵）は1体ずつのモデルを作らない。部品を人ごとに貼り合わせる → docs/api/people.md（部品 `assets/ninkai/nk_people/`、役の装い `data/ninkai/ninkai/npc_look/`）。
+
 ## 5. エフェクト画像 `assets/ninkai/textures/fx/<名前>.png` ＋ `<名前>.json`
 ```json
 {"cols":8,"rows":4,"frames":32,"fps":30,"loop":false,"mode":"ramp","filter":"nearest"}

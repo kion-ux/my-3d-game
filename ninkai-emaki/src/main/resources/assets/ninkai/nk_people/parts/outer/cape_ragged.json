@@ -1,4 +1,4 @@
-{"texture":"textures/nk/wear/npc/outer/cape_ragged.png","size":[96,40],"bones":[
+{"texture":"textures/nk/npc_part/outer/cape_ragged.png","size":[96,40],"bones":[
 {"name":"root","pivot":[0.0,0.0,0.0]},
 {"name":"hips","parent":"root","pivot":[0.0,12.0,0.0]},
 {"name":"torso","parent":"hips","pivot":[0.0,12.0,0.0]},

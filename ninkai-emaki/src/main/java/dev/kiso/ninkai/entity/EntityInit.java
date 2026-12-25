@@ -82,5 +82,6 @@ public final class EntityInit {
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new ShinobiProfiles()));
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, Patrols::tick);
         NpcSpawner.register(Camps::spawn);
+        dev.kiso.ninkai.entity.look.LookInit.init(modBus);
     }
 }

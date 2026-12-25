@@ -249,16 +249,19 @@ def g_kurowana(k):
     m = k.m
     rp = rope(CO, pitch=2.2)
     m['chest'].tube([(-3.3, 25.0, 1.2), (-3.4, 25.3, -.6), (-2.9, 23.9, -3.0), (-.8, 20.6, -3.75), (1.3, 17.6, -3.7)], .78, rp, segs=6, n=12, smooth=True, cap=False, name='nawa')
-    m['torso'].tube([(1.1, 17.9, -3.72), (3.3, 14.9, -3.2), (4.75, 13.2, -1.6), (5.0, 12.8, .4), (4.3, 13.4, 2.6), (2.6, 15.4, 3.5), (.9, 17.8, 3.7)], .78, rp, segs=6, n=14, smooth=True, cap=False, name='nawa')
-    m['chest'].tube([(1.1, 17.5, 3.72), (-.9, 20.6, 3.75), (-2.8, 23.8, 3.0), (-3.3, 25.1, 1.0)], .78, rp, segs=6, n=10, smooth=True, cap=False, name='nawa')
-    # 胸の結び目と、垂れた二本の端
-    kn = V(-1.5, 21.7, -4.15)
-    m['chest'].cbox(kn, (2.0, 2.0, 1.3), rope(CO, pitch=1.6), rot=(0, 0, 32), name='musubi')
-    m['chest'].cbox(kn + V(0, 0, -.35), (1.1, 2.5, 1.0), rope(CO, pitch=1.6, along='x'), rot=(0, 0, 32), name='musubi')
+    m['torso'].tube([(1.1, 17.9, -3.72), (3.3, 14.9, -3.2), (4.75, 13.2, -1.6), (5.0, 12.8, .4)], .78, rp, segs=6, n=8, smooth=True, cap=False, name='nawa')
+    # 背の半分は、合羽や外套を着れば下に隠れる（それらの drop で消える）
+    lo, up = m.bone('nawa_ushiro_a', 'torso', (0, 12, 0)), m.bone('nawa_ushiro_b', 'chest', (0, 18, 0))
+    lo.tube([(5.0, 12.8, .4), (4.3, 13.4, 2.6), (2.6, 15.4, 3.5), (.9, 17.8, 3.7)], .78, rp, segs=6, n=8, smooth=True, cap=False, name='nawa')
+    up.tube([(1.1, 17.5, 3.72), (-.9, 20.6, 3.75), (-2.8, 23.8, 3.0), (-3.3, 25.1, 1.0)], .78, rp, segs=6, n=10, smooth=True, cap=False, name='nawa')
+    # 右腰の結び目と、短く垂れた二本の端。胸には一本の線だけを残す
+    kn = V(4.55, 13.4, -2.9)
+    m['torso'].cbox(kn, (1.9, 2.2, 1.9), rope(CO, pitch=1.6), rot=(0, 20, 28), name='musubi')
+    m['torso'].cbox(kn + V(0, 0, -.2), (1.1, 2.6, 1.7), rope(CO, pitch=1.6, along='x'), rot=(0, 20, 28), name='musubi')
     for t in range(2):
-        pts = [kn + V(.2 - t * 1.0, -.9 - j * 1.7, -.15) for j in range(4)]
-        bs = m.chain('nawajiri' + 'ab'[t], 'chest', pts, 'tassel')
+        pts = [kn + V(-.5 + t * 1.1, -1.0 - j * 1.35, -.55 + t * .5) for j in range(3)]
+        bs = m.chain('nawajiri' + 'ab'[t], 'torso', pts, 'tassel')
         for j, b in enumerate(bs):
-            b.box(pts[j] + V(-.42, -1.8, -.42), pts[j] + V(.42, .1, .42), rope(CO, pitch=1.6), name='nawajiri')
-            if j == 2:
-                b.taper(pts[j] + V(-.75, -3.0, -.75), pts[j] + V(.75, -1.7, .75), fur(CO, length=1.0) + hole(ragged(.8, 1.4)), top=(.55, .55), name='nawajiri')
+            b.box(pts[j] + V(-.42, -1.45, -.42), pts[j] + V(.42, .1, .42), rope(CO, pitch=1.6), name='nawajiri')
+            if j == len(bs) - 1:
+                b.taper(pts[j] + V(-.7, -2.8, -.7), pts[j] + V(.7, -1.35, .7), fur(CO, length=1.0) + hole(ragged(.8, 1.4)), top=(.55, .55), name='nawajiri')

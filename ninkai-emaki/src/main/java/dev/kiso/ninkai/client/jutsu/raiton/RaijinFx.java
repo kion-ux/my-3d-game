@@ -16,9 +16,14 @@ import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.sound.NkSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * 天雷神鳴の奥義の場面。放つ → 的の向こうの雲を割って雷神が立つ → 八つの太鼓が灯り、桴へ雷が集まる → 音が消える → 打ち下ろす。
@@ -49,8 +54,13 @@ final class RaijinFx {
         f = f.lengthSqr() < 1 ? c.dir.multiply(1, 0, 1).normalize() : f.normalize();
         Vec3 fwd = f, right = new Vec3(-f.z, 0, f.x);
         float size = 6.6F + 1.8F * CoreCurve.clamp((c.scale - 0.7F) / 0.65F);
-        Vec3 base = at.add(f.scale(size * 3.3)).add(0, size * 1.05, 0), chest = base.add(0, size * 1.75, 0), back = base.add(f.scale(size * 1.8)).add(0, size * 2.9, 0);
+        // 屋根の下では、天井と奥の壁に収まる大きさで立つ
+        double up = room(c, at.add(0, 1.2, 0), new Vec3(0, 1, 0), size * 4.4), deep = room(c, at.add(0, 1.2, 0), f, size * 4.6);
+        size = Mth.clamp((float) Math.min(up + 1.2, size * 4.4) / 4.4F, 1.9F, size);
+        double off = Mth.clamp(deep - size * 1.4, -size * 0.6, size * 3.3);
+        Vec3 base = at.add(f.scale(off)).add(0, size * 1.05, 0), chest = base.add(0, size * 1.75, 0), back = base.add(f.scale(size * 1.8)).add(0, size * 2.9, 0);
         if (c.mine()) {
+            Stage.quiet(100);
             Stage.kage(AO, () -> chest);
             c.after(UCHI - 4, () -> Stage.hush(4));
             c.after(UCHI, () -> Stage.kage(SHIRO, () -> at));
@@ -60,12 +70,18 @@ final class RaijinFx {
         Stage.shine(() -> back, 90, BLUE, 0.55F, 6, 66, 24);
         Stage.bloom(c, () -> chest, 110, BLUE, 0.35F, 8, 34, 14);
         raijin(c, base, fwd, size);
-        clouds(c, base, size);
+        clouds(c, base, fwd, size);
         drums(c, base, size, at);
         cage(c, at, c.scale);
         c.after(3, () -> NkSounds.play(c.level, chest, "raiton.tenrai_kannari.raijin", 4F, 0.92F));
         c.after(UCHI - 25, () -> NkSounds.play(c.level, chest, "raiton.tenrai_kannari.tame", 4F, 1F));
         if (c.entity() instanceof LivingEntity e) cuts(e, c, at, chest, right, size);
+    }
+
+    /** at から to の向きへ、壁に当たるまでの距離（最大 max）。葉は数えない */
+    private static double room(FxContext c, Vec3 at, Vec3 to, double max) {
+        HitResult r = c.level.clip(new ClipContext(at, at.add(to.scale(max)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return r.getType() == HitResult.Type.MISS || c.level.getBlockState(BlockPos.containing(r.getLocation().add(to.scale(0.1)))).is(BlockTags.LEAVES) ? max : r.getLocation().distanceTo(at);
     }
 
     // ------------------------------------------------------------ 雷神
@@ -85,13 +101,13 @@ final class RaijinFx {
         c.draw(1, 104, (d, t, age) -> {
             float born = CoreCurve.smooth(age / 8), gone = CoreCurve.smooth((age - 74) / 28), er = Math.max(1 - born, gone);
             // 打つ一拍と、太鼓が鳴るたびに肌が内側から光る
-            float hit = age >= UCHI - 1 ? (float) Math.exp(-(age - UCHI + 1) * 0.16F) : 0, charge = CoreCurve.smooth((age - 22) / 22) * (age < UCHI ? 1 : 0), flick = hash((int) (age / 2) + 3) > 0.72F ? 1 : 0;
-            float heat = 1 + 0.16F * charge + 0.55F * hit + 0.14F * flick;
+            float hit = age >= UCHI - 1 ? (float) Math.exp(-(age - UCHI + 1) * 0.55F) : 0, charge = CoreCurve.smooth((age - 22) / 22) * (age < UCHI ? 1 : 0), flick = hash((int) (age / 2) + 3) > 0.72F ? 1 : 0;
+            float heat = 1 + 0.16F * charge + 0.40F * hit + 0.10F * flick;
             // 溜めの震え
             float tremble = charge * 0.035F * size;
             Vec3 at = base.add(tremble * (hash((int) (age * 3)) - 0.5F), tremble * (hash((int) (age * 3) + 9) - 0.5F), 0);
             body.draw(d.at(at).face(f.scale(-1)), size, skin.heat(heat).erode(er));
-            deco.draw(d.at(at).face(f.scale(-1)), size, gold.heat(1 + 0.12F * charge + 0.4F * hit).erode(er));
+            deco.draw(d.at(at).face(f.scale(-1)), size, gold.heat(1 + 0.12F * charge + 0.25F * hit).erode(er));
             Vec3 neck = deco.at("chest"), sr = body.at("arm_r"), sl = body.at("arm_l");
             if (neck != null && sr != null && sl != null && er < 0.95F) {
                 nuno.erode(er);
@@ -149,19 +165,23 @@ final class RaijinFx {
     }
 
     /** 腰を包む雷雲。手前の塊が腰の切れ目を隠し、太鼓が鳴るたびに内から光る */
-    private static void clouds(FxContext c, Vec3 base, float size) {
+    private static void clouds(FxContext c, Vec3 base, Vec3 f, float size) {
         FxStyle puff = FxStyle.sprite("smoke_poof").ramp(KUMO).glow(0).bloom(0.10F).lit(0).soft(2), mist = FxStyle.sprite("mist_loop").ramp(KUMO).glow(0).bloom(0).lit(0).soft(3), flash = FxStyle.glow().ramp(RAI).heat(0.8F).bloom(0.5F).soft(3);
         int n = 60, seed = c.raw.seed() & 1023;
         c.draw(112, (d, t, age) -> {
             float in = CoreCurve.out(age / 9), gone = CoreCurve.smooth((age - 82) / 30);
             int slot = seed + (int) (age / 3);
             float fa = hash(slot) * Mth.TWO_PI, beat = (1 - age / 3 % 1F) * (age < 60 ? 1 : 0.4F), hit = age >= UCHI ? (float) Math.exp(-(age - UCHI) * 0.12F) : 0;
-            d.billboard(flash.alpha(in * (1 - gone) * (0.35F + 0.5F * hit)), base.subtract(0, size * 0.2, 0), size * 3.4F, 0);
+            d.billboard(flash.alpha(in * (1 - gone) * (0.30F + 0.10F * hit)), base.subtract(0, size * 0.2, 0), size * 3.4F, 0);
             for (int i = 0; i < n; i++) {
                 float w = hash(seed + i * 3), q = hash(seed + i * 5 + 1), an = i * 2.39996F + age * 0.006F * (1.4F - q), rad = size * (0.75F + 3.1F * (float) Math.sqrt((i + 0.5F) / n)) * (0.55F + 0.45F * in);
-                float y = size * (0.10F + 0.62F * (w - 0.5F) - 0.17F * (rad / size) + (1 - in) * -0.8F), big = size * (0.38F + 0.72F * q * q) * (0.55F + 0.45F * in);
+                float y = size * (0.10F + 0.62F * (w - 0.5F) - 0.17F * (rad / size) + (1 - in) * -0.8F - 0.42F * CoreCurve.smooth((age - UCHI + 1) / 5)), big = size * (0.38F + 0.72F * q * q) * (0.55F + 0.45F * in);
                 double x = Math.sin(an) * rad, z = Math.cos(an) * rad;
-                float near = Mth.cos(an - fa), bright = 0.24F + 0.34F * w + 0.62F * beat * Math.max(0, near) * near + 0.75F * hit * (1.1F - rad / size * 0.2F), er = Math.max(CoreCurve.clamp(1 - age / (3 + 6 * q)), CoreCurve.clamp(gone * 1.6F - 0.6F * q));
+                // 術者の側へは張り出さない。肩越しの視点で体と太鼓が雲に埋まるため
+                double over = Math.max(0, -(x * f.x + z * f.z) - size * 1.1);
+                x += f.x * over;
+                z += f.z * over;
+                float near = Mth.cos(an - fa), bright = 0.24F + 0.34F * w + 0.62F * beat * Math.max(0, near) * near + 0.12F * hit * (1.1F - rad / size * 0.2F), er = Math.max(CoreCurve.clamp(1 - age / (3 + 6 * q)), CoreCurve.clamp(gone * 1.6F - 0.6F * q));
                 Vec3 p = base.add(x, y, z);
                 d.billboard(puff.frame(6.5F + 2.2F * w + 0.8F * Mth.sin(age * 0.06F + i)).heat(bright).erode(er), p, big, w * 70 - 35);
                 if (i % 2 == 0) d.billboard(mist.frame((age * 0.5F + w * 32) % 32).heat(bright * 1.2F).alpha(0.6F * (1 - er)), p.add(0, -size * 0.18, 0), big * 1.5F, w * 360 + age * 0.5F);
@@ -199,14 +219,15 @@ final class RaijinFx {
         // 一: 正面の低い所から、振り下ろす術者
         l.cut(9).from(l.me(1.5, 0.5, 3.4)).to(l.me(1.1, 0.4, 2.7)).look(l.me(0, 1.5, 0)).roll(-6, -2).fov(-0.05F, -0.12F);
         // 二: 背中越しに見上げる。小さな術者と、雲を割る雷神
-        l.cut(24).from(l.me(-1.2, 0.6, -3.4)).to(l.me(-1.7, 0.45, -4.4)).look(() -> e.position().add(0, 1.6, 0).lerp(chest, far > 24 ? 0.55 : 0.42)).lookTo(CutList.at(chest.add(0, -size * 0.15, 0))).fov(0.02F, -0.06F);
+        boolean roof = size < 5; // 屋根の下では空中へカメラを出さず、肩越しのまま振り下ろしまで見せる
+        l.cut(roof ? UCHI - 4 - 9 : 24).from(l.me(-1.2, 0.6, -3.4)).to(l.me(-1.7, 0.45, -4.4)).look(() -> e.position().add(0, 1.6, 0).lerp(chest, far > 24 ? 0.55 : 0.42)).lookTo(CutList.at(chest.add(0, -size * 0.15, 0))).fov(-0.06F, -0.24F);
         // 三: 桴を掲げる顔へ寄る
         Vec3 f = new Vec3(right.z, 0, -right.x);
-        l.cut(UCHI - 4 - 33).from(CutList.at(face.subtract(f.scale(size * 5.2)).add(right.scale(size * 1.7)).add(0, -size * 2.0, 0))).to(CutList.at(face.subtract(f.scale(size * 3.7)).add(right.scale(size * 1.2)).add(0, -size * 1.7, 0)))
+        if (!roof) l.cut(UCHI - 4 - 33).from(CutList.at(face.subtract(f.scale(size * 3.9)).add(right.scale(size * 1.3)).add(0, -size * 1.5, 0))).to(CutList.at(face.subtract(f.scale(size * 2.7)).add(right.scale(size * 0.9)).add(0, -size * 1.2, 0)))
             .look(CutList.at(face.add(0, size * 0.45, 0))).roll(7, 2).fov(-0.02F, -0.10F).ease(CutList::linear).free();
         int lr = l.side(at, size * 3, size * 0.4, size * 2, chest);
         // 四: 横からの引き。打ち下ろしと爆発を一枚で
-        l.cut(27).from(l.aim(at, lr * size * 2.7, size * 0.30, size * 1.7)).to(l.aim(at, lr * size * 3.5, size * 0.45, size * 2.3)).look(CutList.at(at.add(f.scale(size * 1.1)).add(0, size * 1.75, 0))).lookTo(CutList.at(at.add(f.scale(size * 0.6)).add(0, size * 1.5, 0))).fov(0.18F, 0.22F).free();
+        l.cut(27).from(l.aim(at, lr * size * 2.6, size * 0.26, size * 1.6)).to(l.aim(at, lr * size * 3.1, size * 0.40, size * 2.1)).look(CutList.at(at.add(f.scale(size * 1.1)).add(0, size * 1.75, 0))).lookTo(CutList.at(at.add(f.scale(size * 0.6)).add(0, size * 1.5, 0))).fov(0.18F, 0.22F).free();
         // 五: 見得を切る術者の肩越しに、立ちのぼる雲と、薄れていく雷神
         l.cut(24).from(l.me(1.8, 0.4, -3.0)).to(l.me(2.4, 0.55, -3.9)).look(() -> e.position().add(0, 1.9, 0).lerp(chest, 0.22)).roll(-4, 0).fov(0.02F, 0.10F);
         // 逆光で術者の縁を立てる。金と青の粒が降る

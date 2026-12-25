@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.hud;
 
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.util.NkId;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
@@ -91,11 +92,11 @@ public final class HudClient {
         NoticePart.tick();
     }
 
-    /** 専用の照準を出す間は、バニラと肩越し用の照準を止める */
+    /** 見せ場の間と、専用の照準を出す間は、バニラと肩越し用の照準を止める */
     private static void hideOthers(RenderGuiLayerEvent.Pre e) {
         ResourceLocation n = e.getName();
         if (!n.equals(VanillaGuiLayers.CROSSHAIR) && !n.equals(AIM_RETICLE) && !n.equals(AIM_LOCK)) return;
-        if (CenterPart.ownCrosshair() && !(n.equals(VanillaGuiLayers.CROSSHAIR) && Hud.debugOpen())) e.setCanceled(true);
+        if (Stage.isQuiet() || CenterPart.ownCrosshair() && !(n.equals(VanillaGuiLayers.CROSSHAIR) && Hud.debugOpen())) e.setCanceled(true);
     }
 
     /** 右上の効果アイコン。系統の列に届くほど並んだら、列の下へ下げる */

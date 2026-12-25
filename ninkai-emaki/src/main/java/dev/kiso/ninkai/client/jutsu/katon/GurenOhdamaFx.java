@@ -223,7 +223,7 @@ final class GurenOhdamaFx {
         Stage.sky(foot, 120, YUUYAKE, 5, 46, 60).glowAt(mid);
         // 見ている人から見て花の向こう側に光を置く。芯へ持ち上げられた敵が影絵になる
         Supplier<Vec3> beyond = () -> foot.subtract(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()).multiply(1, 0, 1).normalize();
-        Stage.shine(() -> foot.add(0, r * 2.2, 0).add(beyond.get().scale(r * 1.8)), r * 12, 0xFF8A38, 2.0F, 3, SAKU - 6, 8);
+        Stage.shine(() -> foot.add(0, r * 2.2, 0).add(beyond.get().scale(r * 1.8)), r * 12, 0xFF8A38, 2.0F, 3, SAKU - 7, 4);
         Stage.bloom(c, () -> mid, r * 14, 0xFF8A40, 0.45F, 4, SAKU - 6, 6);
         // 主役: 花弁32枚の模型。葉脈の走る面は塗り、縁と蕊だけが灼ける
         FxModel hana = new FxModel("jutsu/guren_renge").play("open");
@@ -231,7 +231,7 @@ final class GurenOhdamaFx {
         FxStyle shin = FxStyle.glow().ramp(CORE).heat(0.8F).bloom(0.6F).soft(0), sun = FxStyle.glow().ramp(CORE).heat(1.0F).glow(1).bloom(0.7F).soft(0), hashira = flame(5, 1.4F, -0.10F).ramp(CORE).heat(1.1F).edge(0.02F, 0.5F).bloom(0.7F);
         float yaw = c.rand(0, 360);
         c.draw(34, (d, t, age) -> {
-            float suck = CoreCurve.smooth((age - 13) / 6), blow = CoreCurve.smooth((age - SAKU) / 13), glowing = age < SAKU ? 0.17F * (float) Math.pow(0.5F + 0.5F * Mth.sin(age * 1.35F), 3) + 0.40F * suck : 0.7F * (1 - blow);
+            float suck = CoreCurve.smooth((age - 13) / 6), blow = CoreCurve.smooth((age - SAKU) / 13), glowing = age < SAKU ? 0.17F * (float) Math.pow(0.5F + 0.5F * Mth.sin(age * 1.35F), 3) + 0.40F * suck + 0.55F * CoreCurve.smooth((age - SAKU + 4) / 4) : 1.0F * (float) Math.exp(-(age - SAKU) * 0.34F) + 0.5F * (1 - blow);
             hana.draw(d.at(foot.add(0, 0.1, 0)).rotY(yaw), size * (age < SAKU ? 1 : 1 + 0.5F * CoreCurve.out((age - SAKU) / 10)), skin.heat(1.05F + glowing).erode(age < SAKU ? 0 : 0.10F + 0.90F * blow));
             d.light(mid, r * 7, 0xFF6A28, 2.2F + 1.6F * suck);
             // 花の芯: 蕊のあいだで煮える火。花弁の内側を下から照らして見せる
@@ -281,8 +281,10 @@ final class GurenOhdamaFx {
         if (!(c.entity() instanceof LivingEntity e)) return;
         CutList l = CutList.of(e, JutsuRank.A);
         int lr = l.side(foot, r * 5, r * 1.2, r * 4);
-        // 一: 咲く花を斜め上からのぞき込み、蕊の火を見せながら地面へ降りる
-        l.cut(SAKU).from(l.aim(foot, lr * r * 3.6, r * 5.0, r * 3.0)).to(l.aim(foot, lr * r * 3.3, r * 3.7, r * 2.7)).ease(t -> 0.45 * t + 0.55 * CutList.inOut(t)).look(CutList.at(foot.add(0, r * 1.25, 0))).lookTo(CutList.at(foot.add(0, r * 1.5, 0))).roll(-4, 0).fov(0.10F, 0.02F).free();
+        // 一: 咲く花を斜め上からのぞき込み、蕊の火と、持ち上げられる敵を見せる。術者は画面の外（的が近い時だけ横から、二人とも入れる）
+        boolean apart = e.position().subtract(foot).horizontalDistance() > r * 3.4;
+        l.cut(SAKU).from(apart ? l.aim(foot, lr * r * 2.2, r * 4.8, r * 4.1) : l.aim(foot, lr * r * 3.6, r * 5.0, r * 3.0)).to(apart ? l.aim(foot, lr * r * 1.7, r * 3.6, r * 3.8) : l.aim(foot, lr * r * 3.3, r * 3.7, r * 2.7))
+            .ease(t -> 0.45 * t + 0.55 * CutList.inOut(t)).look(CutList.at(foot.add(0, r * 1.25, 0))).lookTo(CutList.at(foot.add(0, r * 1.5, 0))).roll(-4, 0).fov(0.10F, 0.02F).free();
         // 二: 引き。爆発の全体
         l.cut(22).from(l.aim(foot, lr * r * 4.4, r * 0.9, r * 4.4)).to(l.aim(foot, lr * r * 5.8, r * 1.5, r * 5.8)).look(CutList.at(foot.add(0, r * 1.7, 0))).fov(0.06F, 0.16F).free();
         l.gaze(1, 8, () -> mid, 0.45F, 0, 0.1F).gaze(SAKU, 3, () -> mid.add(0, r, 0), 0.4F, 3, 1.1F).gaze(SAKU + 12, 14, null, 0);

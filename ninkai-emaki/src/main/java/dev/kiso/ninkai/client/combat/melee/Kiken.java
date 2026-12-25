@@ -66,8 +66,8 @@ public final class Kiken {
         if (who == null) return;
         boolean own = FxAnchor.firstPerson(who);
         Vec3 look = who.getLookAngle(), at = own ? who.getEyePosition().add(look.scale(0.7)).add(0, -0.22, 0) : c.pos;
-        c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().at(at).dir(look.add(0, -0.25, 0), 14).speed(0.03F, 0.13F).drag(0.86F).lift(0.002F).life(9, 18).size(0.05F, 0.12F).sizeCurve(Curve.of(0, 0.4F, 1, 1.6F)).rotation(0, 360)
-            .alpha(own ? 0.22F : 0.5F, Curve.HOLD_FADE).burst(7);
+        c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().at(at).dir(look.add(0, -0.25, 0), 14).speed(0.05F, 0.19F).drag(0.86F).lift(0.002F).life(13, 24).size(0.08F, 0.19F).sizeCurve(Curve.of(0, 0.4F, 1, 1.7F)).rotation(0, 360)
+            .alpha(own ? 0.26F : 0.75F, Curve.HOLD_FADE).burst(10);
     }
 
     // ------------------------------------------------------------ 溜め

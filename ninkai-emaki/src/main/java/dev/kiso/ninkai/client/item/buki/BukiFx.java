@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.item.buki;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
@@ -59,38 +60,61 @@ final class BukiFx {
         });
     }
 
-    /** 三日月: 前の半円に、墨の縁を引いた白い弧が開く */
+    /**
+     * 刃の通った面: 両端が針の先になる弧。0度=正面、正=右手側。水平から lean だけ右上がりに傾ける
+     * @param fat いちばん太い所の幅
+     */
+    private static void arc(FxDraw d, FxStyle s, Vec3 at, Vec3 f, double r, double fat, float from, float to, float lean) {
+        double c = Math.cos(Math.toRadians(lean)), k = Math.sin(Math.toRadians(lean));
+        d.at(at).cloth(s, 48, 3, (u, v, n) -> {
+            double a = Math.toRadians(Mth.lerp(u, from, to)), q = r - (1 - v) * fat * Math.pow(Math.sin(Math.PI * Math.pow(Mth.clamp(u, 0.003, 0.997), 1.5)), 0.75);
+            double z = Math.cos(a) * q, x = Math.sin(a) * q;
+            n.set((float) (f.x * z - f.z * x * c), (float) (x * k), (float) (f.z * z + f.x * x * c));
+            n.heat = 0.42F + 0.72F * v;
+        });
+    }
+
+    private static FxStyle sheet(FxRamp r) {
+        return FxStyle.tile("wind", "noise").uvA(1.6F, 0.7F).uvB(2.6F, 1.0F).calm(0.72F).ramp(r).glow(0.25F).bloom(0.28F).lit(0.25F).edge(0.01F, 0.12F).edgeSoft(0.12F).soft(0.06F);
+    }
+
+    /** 外の縁に走る一筋と、内を追う細い風 */
+    private static void sweep(FxDraw d, FxStyle body, FxStyle rim, Vec3 at, Vec3 f, double r, double fat, float from, float to, float lean, float alpha, float gone) {
+        arc(d, rim.alpha(0.35F * alpha * (1 - gone)).erode(gone), at, f, r * 1.02, fat * 1.12, from, to, lean);
+        arc(d, body.alpha(alpha).erode(0.95F * gone), at, f, r, fat * (1 - 0.4 * gone), from, to, lean);
+        arc(d, body.heat(1.35F).alpha(alpha).erode(0.9F * gone), at, f, r + 0.015, 0.09 * (1 - gone), from, to, lean);
+        arc(d, body.heat(1.1F).alpha(0.6F * alpha).erode(gone), at, f, r * 0.76, 0.10 * (1 - gone), from + (to - from) * 0.12F, to - (to - from) * 0.10F, lean);
+    }
+
+    /** 三日月: 前の半円に、白い弧が一息に開く。切っ先の届く所をそのまま示す */
     private static void mikazuki(FxContext c) {
         boolean own = own(c);
         float s = c.scale;
-        FxStyle body = brush(SHIRO), rim = brush(FxRamp.INK).glow(0).bloom(0).bias(-0.05F);
+        FxStyle body = sheet(SHIRO), rim = sheet(FxRamp.INK).glow(0).bloom(0).bias(-0.05F);
         Vec3 at = c.pos.add(0, own ? -0.75 : -0.15, 0);
-        c.draw(12, (d, t, age) -> {
-            float run = out(age / 4F), gone = Mth.clamp((t - 0.3F) / 0.7F, 0, 1), r = s * (0.86F + 0.16F * out(t));
-            // 右から左へ薙ぐ
-            float from = 112, to = 112 - 224 * run;
-            d.at(at).face(c.dir).rotZ(-7).slash(rim.alpha(0.7F).erode(gone), r * 0.66F, r * 1.02F, to, from);
-            d.at(at).face(c.dir).rotZ(-7).slash(body.heat(1.25F - 0.4F * t).erode(0.04F + 0.96F * gone), r * 0.70F, r * 0.99F, to, from);
+        c.draw(11, (d, t, age) -> {
+            float run = out(age / 3.4F), gone = Mth.clamp((t - 0.25F) / 0.75F, 0, 1);
+            // 右から左へ薙ぐ。尾は抜けた側へ吸い込まれる
+            sweep(d, body, rim, at, c.dir, s * (0.76 + 0.10 * out(t)), 0.16 * s, 112 - 90 * gone * gone, 112 - 224 * run, -7, own ? 0.75F : 0.92F, gone);
         });
-        grass(c, s, 14);
+        grass(c, s * 0.8F, 14);
         FxScreen.shake(0.22F, 5, c.pos, 16);
     }
 
-    /** 円月: 足元をひと回りする白い輪と、巻き上がる草と塵 */
+    /** 円月: ひと回りする白い弧と、巻き上がる草と塵 */
     private static void engetsu(FxContext c) {
-        float s = c.scale, start = c.rand(0, 360);
+        float s = c.scale, start = c.rand(-20, 20);
         boolean own = own(c);
-        FxStyle ring = brush(SHIRO).uvA(3, 1).uvB(5, 1), rim = brush(FxRamp.INK).uvA(3, 1).glow(0).bloom(0).bias(-0.05F);
-        c.draw(11, (d, t, age) -> {
-            float gone = Mth.clamp((t - 0.35F) / 0.65F, 0, 1), r = s * (0.80F + 0.22F * out(t)), run = out(age / 5F) * 350;
-            d.at(c.pos).face(c.dir).rotY(start).slash(rim.alpha(own ? 0.45F : 0.7F).erode(gone), r * 0.74F, r * 1.03F, -run, 0);
-            d.at(c.pos).face(c.dir).rotY(start).slash(ring.alpha(own ? 0.7F : 1).heat(1.2F - 0.4F * t).erode(0.05F + 0.95F * gone), r * 0.78F, r, -run, 0);
+        FxStyle ring = sheet(SHIRO), rim = sheet(FxRamp.INK).glow(0).bloom(0).bias(-0.05F);
+        c.draw(10, (d, t, age) -> {
+            float gone = Mth.clamp((t - 0.3F) / 0.7F, 0, 1), run = out(age / 4.2F);
+            sweep(d, ring, rim, c.pos, c.dir, s * (0.78 + 0.10 * out(t)), 0.13 * s, start + 170 - 130 * gone * gone, start + 170 - 345 * run, 4, own ? 0.6F : 0.88F, gone);
         });
         FxGround g = c.ground(s + 1);
         FxStyle dust = FxStyle.tile("smoke", "noise").uvA(6, 1).uvB(4, 1).calm(0.4F).ramp(c.dustRamp(c.pos)).glow(0).bloom(0).lit(1).edge(0, 0.4F).soft(0.3F);
         Vec3 floor = c.entity() == null ? c.pos : c.entity().position();
-        c.draw(9, (d, t, age) -> d.groundRing(dust.alpha(0.6F).erode(0.25F + 0.75F * t), floor, s * (0.5F + 0.45F * out(t)), s * (0.7F + 0.5F * out(t)), 0.4F * (1 - t) + 0.04F, g));
-        grass(c, s, 18);
+        c.draw(9, (d, t, age) -> d.groundRing(dust.alpha(0.45F).erode(0.3F + 0.7F * t), floor, s * (0.45F + 0.40F * out(t)), s * (0.60F + 0.42F * out(t)), 0.3F * (1 - t) + 0.03F, g));
+        grass(c, s * 0.8F, 18);
     }
 
     /** 刈られて舞う草と、裂かれた風の筋 */

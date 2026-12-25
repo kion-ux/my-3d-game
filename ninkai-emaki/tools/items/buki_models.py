@@ -334,6 +334,8 @@ def shift(m, skip, g):
         b.pivot = b.pivot + g
         for e in b.elems:
             e.pivot = e.pivot + g
+            if e.frm is not None:
+                e.frm, e.to = V(e.frm) + g, V(e.to) + g
             for q in e.patches:
                 q.grid = q.grid + g
                 if q.box is not None:
@@ -1071,11 +1073,11 @@ def tekkoukagi():
     return m
 
 
-@wear('tekkoukagi_osame', *HIPS, (3.0, 13.0, 3.0), (0, .55, .83), (0, .83, -.55), 49)
+@wear('tekkoukagi_osame', *HIPS, (0, 10.6, 4.6), (0, .10, .995), (0, .995, -.10), 49)
 def _tek(m, b):
     """腰の後ろに一対を吊る"""
-    for i, x in enumerate((0, -5.6)):
-        h = m.bone(f'k{i}', 'e', (x, 0, 0), rot=(90, 0, 0))
+    for i, x in enumerate((2.5, -2.5)):
+        h = m.bone(f'k{i}', 'e', (x, 0, 0), rot=(0, 0, -6 if i else 6))
         kagi_arm(m, h, x, y0=-2.0, s=1 if i == 0 else -1, w=1.8)
 
 
@@ -1224,16 +1226,16 @@ def main(a):
     import json
     from nk.model import ASSETS
     ims = []
-    for n, fn in {**ITEMS, **WEAR, **PARTS}.items():
+    for n, fn, held in [(n, f, D is ITEMS) for D in (ITEMS, WEAR, PARTS) for n, f in D.items()]:
         if a and not any(n == k or n.startswith(k + '_') for k in a):
             continue
         m = fn()
         m.finish(verbose=False)
         m.save()
-        if n in ITEMS:
+        if held:
             with open(f'{ASSETS}/nk_models/item/{n}.display.json', 'w', encoding='utf-8') as f:
                 json.dump(SHOW[n], f, ensure_ascii=False)
-        if view and n in ITEMS:
+        if view and held:
             ims.append(shots(m, n))
             if n == 'tessen':
                 ims.append(shots(m, n, pose=fan_pose(1)))

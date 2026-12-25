@@ -12,7 +12,8 @@ public final class GaitouStage {
     private GaitouStage() {}
 
     /** 羽織る。名前は yoiyami / hi / tokiwa / karecha / shironeri、off で脱ぐ */
-    public static void wear(String color) {
+    public static void wear(String... a) {
+        String color = a[0];
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.getSingleplayerServer() == null) return;
@@ -25,19 +26,26 @@ public final class GaitouStage {
         });
     }
 
+    /** 布の重さ: 前に呼んだ時からの、1人1こまの平均を記録に書く */
+    public static void cost() {
+        long n = dev.kiso.ninkai.client.cloth.Cloths.drawn, t = dev.kiso.ninkai.client.cloth.Cloths.spent;
+        com.mojang.logging.LogUtils.getLogger().info("[布] {} 人こま, 平均 {} マイクロ秒", n, n == 0 ? 0 : t / n / 1000);
+        dev.kiso.ninkai.client.cloth.Cloths.drawn = dev.kiso.ninkai.client.cloth.Cloths.spent = 0;
+    }
+
     /** 本人を右(+)か左(-)へ、1tick に deg 度ずつ ticks のあいだ回す */
-    public static void turn(String deg, String ticks) {
-        rate = Float.parseFloat(deg);
-        left = Integer.parseInt(ticks);
+    public static void turn(String... a) {
+        rate = Float.parseFloat(a[0]);
+        left = Integer.parseInt(a[1]);
         hook();
     }
 
     /** 見る高さを pitch へ、ticks かけて移す */
-    public static void pitch(String to, String ticks) {
+    public static void pitch(String... a) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null) return;
-        pitchLeft = Math.max(1, Integer.parseInt(ticks));
-        pitchRate = (Float.parseFloat(to) - p.getXRot()) / pitchLeft;
+        pitchLeft = Math.max(1, Integer.parseInt(a[1]));
+        pitchRate = (Float.parseFloat(a[0]) - p.getXRot()) / pitchLeft;
         hook();
     }
 

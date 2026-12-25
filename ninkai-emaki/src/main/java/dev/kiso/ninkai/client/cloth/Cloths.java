@@ -72,6 +72,7 @@ public final class Cloths {
         Minecraft mc = Minecraft.getInstance();
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(mc.level == null || !mc.level.tickRateManager().isEntityFrozen(e));
         Vec3 feet = e.getPosition(partial);
+        long from = System.nanoTime();
         pose.mul(model, DRAW);
         boolean real = NkClock.inWorld();
         float far = real ? (float) Math.sqrt(DRAW.m30() * DRAW.m30() + DRAW.m31() * DRAW.m31() + DRAW.m32() * DRAW.m32()) : 0F;
@@ -88,7 +89,12 @@ public final class Cloths {
             s.update(e, feet, NkClock.now(), NkClock.frame(), PLACE, bones, far, real);
             draw(e, s, new Matrix4f(DRAW).mul(s.drawn()), buffers, light, overlay, vis, far);
         }
+        spent += System.nanoTime() - from;
+        drawn++;
     }
+
+    /** 重さを測るための、積み上げた時間(ナノ秒)と人数 */
+    public static long spent, drawn;
 
     static void draw(LivingEntity e, ClothState s, Matrix4f m, MultiBufferSource buffers, int light, int overlay, NkDraw.Visibility vis, float far) {
         int lod = far < 14F ? 0 : far < 34F ? 1 : 2;

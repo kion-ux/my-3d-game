@@ -112,6 +112,7 @@ public final class ClothState {
             }
             meshes[i].unit = sx;
         }
+        body.margin = outfit.over;
         body.shapes(bones, root, 1F);
 
         // ---- 体の回り

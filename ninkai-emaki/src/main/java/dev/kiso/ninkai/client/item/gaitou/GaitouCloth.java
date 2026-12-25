@@ -32,7 +32,7 @@ public final class GaitouCloth {
     }
 
     /** {@link ClothState#mem} の使い道: 開き具合・その速さ・曲がりの傾き・引き起こし・前の向き */
-    static final int OPEN = 0, OPEN_V = 1, BANK = 2, FLARE = 3, YAW = 4, SEEN = 5;
+    static final int OPEN = 0, OPEN_V = 1, BANK = 2, FLARE = 3, YAW = 4, SEEN = 5, GROW = 6;
 
     public static final ClothOutfit OUTFIT = new ClothOutfit("gaitou", TEXTURES.get(dev.kiso.ninkai.item.gaitou.GaitouColor.YOIYAMI), new Look(), GaitouCloth::shape,
         half(1), half(-1)).seam(2);
@@ -108,32 +108,45 @@ public final class GaitouCloth {
     private static void shape(LivingEntity e, ClothState s, float dt) {
         feel(e, s.mem, dt);
         float open = s.mem[OPEN];
+        // 動きが大きいほど布は大きく見える（絵の嘘）。立っていれば地に触れる丈、走れば二割、翼では三割半ひろがる
+        float fast = Mth.clamp((s.speed() - 3.5F) / 9F, 0F, 1F), want = 1F + Math.max(0.24F * fast, 0.36F * Mth.clamp(open, 0F, 1F));
+        s.mem[GROW] = s.mem[GROW] == 0F ? want : s.mem[GROW] + (want - s.mem[GROW]) * (1F - (float) Math.exp(-dt * 6F));
         for (int i = 0; i < 2; i++) {
             ClothGrid g = s.grids[i];
+            grow(g, s.mem[GROW]);
             if (open <= 0.01F) {
                 java.util.Arrays.fill(g.pull, 0F);
                 continue;
             }
             int side = i == 0 ? 1 : -1;
             if (!s.bone("chest", CHEST) || !s.bone(i == 0 ? "arm_r" : "arm_l", ARM) || !s.bone(i == 0 ? "forearm_r" : "forearm_l", FORE) || !s.bone(i == 0 ? "hand_r" : "hand_l", HAND)) return;
-            wing(g, side, open, s.mem[BANK] * side, s.mem[FLARE]);
+            wing(g, side, open, s.mem[BANK] * side, s.mem[FLARE], s.mem[GROW]);
+        }
+    }
+
+    static void grow(ClothGrid g, float k) {
+        for (int c = 0; c < g.cols; c++) g.len[c] *= k;
+        for (int r = 1; r < g.rows; r++) {
+            float w = 1F + (k - 1F) * Math.min(1F, r / 2F);
+            g.wide[r] *= w;
+            g.hang[r] *= w;
         }
     }
 
     /** @param in この翼の側へ曲がっている強さ -1..1（曲がる内側の翼は畳み気味に、外側は伸びる） */
-    private static void wing(ClothGrid g, int side, float open, float in, float flare) {
+    private static void wing(ClothGrid g, int side, float open, float in, float flare, float grow) {
         float k = Mth.clamp(open, 0F, 1.12F), reach = 1F - 0.20F * Math.max(0F, in) + 0.05F * Math.max(0F, -in);
         for (int r = 0; r < ROWS; r++) g.hang[r] = Mth.lerp(Math.min(1F, k), g.hang[r], g.wide[r] * 0.97F);
         for (int c = 0; c < COLS; c++) for (int r = 1; r < ROWS; r++) {
             float s = r / (float) (ROWS - 1);
             int at = (r * COLS + c) * 3;
             if (c < 3) {
-                float a = FAN[c] * reach * Mth.DEG_TO_RAD, len = GLEN[c] * s;
-                float dome = 3.4F * Mth.sin(Mth.PI * Math.min(1F, s * 0.86F)) * (c == 0 ? 0.35F : c == 1 ? 1F : 1.15F);
+                float a = FAN[c] * reach * Mth.DEG_TO_RAD, len = GLEN[c] * s * grow;
+                float dome = 3.4F * grow * Mth.sin(Mth.PI * Math.min(1F, s * 0.86F)) * (c == 0 ? 0.35F : c == 1 ? 1F : 1.15F);
                 float cup = flare * s * s * (c == 0 ? 3F : 5F);
                 V.set(side * (PX[c] + Mth.sin(a) * len), 6.2F - Mth.cos(a) * len, 2.7F + dome + in * 2.6F * s * (c / 2F) - cup);
                 CHEST.transformPosition(V);
-            } else arm(r, reach, in, flare);
+            } else arm(r, reach, in, flare, grow);
             g.goal[at] = V.x;
             g.goal[at + 1] = V.y;
             g.goal[at + 2] = V.z;
@@ -145,8 +158,8 @@ public final class GaitouCloth {
     private static final float[] GLEN = {22.6F, 23.6F, 23.2F}, PX = {0.1F, 1.75F, 3.45F};
 
     /** 外の縁は腕の背に沿い、手の先から後ろへ反って流れる */
-    private static void arm(int r, float reach, float in, float flare) {
-        float d = r * 3.5F;
+    private static void arm(int r, float reach, float in, float flare, float grow) {
+        float d = r * 3.5F * grow;
         if (d < 5F) ARM.transformPosition(V.set(0F, 1.4F - d, 2.5F));
         else if (d < 8.5F) FORE.transformPosition(V.set(0F, 5.4F - d, 2.5F));
         else {

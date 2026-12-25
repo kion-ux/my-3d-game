@@ -59,6 +59,14 @@ public final class ClothOutfit {
         return this;
     }
 
+    /** 体からどれだけ浮かせるか(px)。ほかの布の上に重ねる物は大きくする */
+    float over = 1.1F;
+
+    public ClothOutfit over(float px) {
+        over = px;
+        return this;
+    }
+
     /** 画像1枚だけの、決まった見た目の布。{@code texture} は {@code nk/wear/tasuki} のように書く */
     public static ClothOutfit plain(String name, String texture, ClothSheet... sheets) {
         ResourceLocation t = NkId.of("textures/" + texture + ".png");

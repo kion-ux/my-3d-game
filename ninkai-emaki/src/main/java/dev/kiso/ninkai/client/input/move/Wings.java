@@ -43,8 +43,9 @@ final class Wings {
 
     /** この tick、翼で飛ぶか */
     static boolean wants(LocalPlayer p, Vec3 v) {
-        if (held < HOLD || MoveEngine.sneakHeld || v.y > 0.08 || !Gaitou.worn(p)) return false;
-        if (open) return true;
+        if (held < HOLD || MoveEngine.sneakHeld || !Gaitou.worn(p)) return false;
+        if (open) return true; // 開いている間は、昇っても閉じない
+        if (v.y > 0.08) return false;
         double room = WallProbe.groundBelow(p, p.getBoundingBox(), 7);
         return fresh ? room > 1.3 : room > 5.5;
     }

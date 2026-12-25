@@ -132,6 +132,15 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - 気拳の星と光は一打目が小さく、重ねるほど大きく、締めで弾ける。
 - **斬り口**（`core/hit_slash`、`Hit.slash()` なら自動）: 振った向きに沿う細い弧、飛沫、遅れて開く紙の裂け目。傾きは斬った者のクリップの、当たる瞬間の刃の走る向き（`BladeTrail.way`）から取り、術の斬りなど手が無い時は斜めに引く。
 
+### 武器10種（`item/buki`）
+`BukiItems` の忍者刀・小太刀・刀・大太刀・薙刀・六尺棒・鎖鎌・手甲鉤・金砕棒・鉄扇。型は `BukiStyles`、見た目は `client/item/buki`。
+
+- **型を借りる**: `MeleeStyle.of("id").like(MeleeStyles.SWORD)` で組み込みの型を写し、変えたい所だけ後から書く（`.timing` `.ground` `.charged` `.whoosh` `.edge` `.hooks`）。`.bareBlade()` は居合と納刀の見得を外す。手まで自前の型は `.family(MeleeStyles.KUNAI)` で、決め手（`Kimete`）がどの得物として扱うかだけを決める。
+- **固有の一手は忍モードの外でも出る**: 右長押しが `Melee.hold(who, true/false)`、忍モードでは左長押し。溜めている間は `MeleeHooks.onCharge(who, ticks)` が毎tick呼ばれる（受け・風車のような「構えている間」の働き）。`Melee.charging(who)` で溜めの長さ、`Melee.release(who, 0..1)` で今すぐ放つ（受け流しの斬り返し）。
+- **帯びる**: 手元の欄にあって手にしていない武器は `NinjaStatus.carry` で全員へ届き、`wear/<id>_osame` が腰・背・帯に出る。抜くと `wear/<id>_saya`（空の鞘）が残る。持ち替えの音と所作は `BukiCarry`。NPC に持たせる時は、描く側で `wear/<id>_osame` / `wear/<id>_saya` を足し、手に `NkItems` の実物を持たせればよい。
+- **新しい武器を足す**: `BukiItems.weapon(…)` に1行、`BukiStyles` に型、`tools/items/buki_models.py` に模型（手に持つ物・`_osame`・`_saya`）、`BukiClient.register` に構え、`tools/items/buki_art.py` に絵。名前の下の一文は `item.ninkai.<id>.lore`、一手の名は `.waza`。
+- 生きた鎖は `client/item/buki/Kusari`。分銅の行き先を、いま流れているクリップの時刻 `HumanAnimator.clipTime` から決めている。鎖で繋がった物を作る時の手本に。
+
 ### 得物の四つの型（刀・逆手・大物・長柄）
 
 忍モードで持つと、バニラの剣は刀（`SWORD`）、斧とメイスは大物（`HEAVY`）、三叉は長柄（`SPEAR`）、クナイは逆手（`KUNAI`）で戦う。新しい刀や槍は `data/ninkai/tags/item/combat/{sword,kunai,heavy,yari}.json` に足すだけで、構え・連撃・軌跡・一人称がすべて付く。
@@ -149,6 +158,8 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - `MeleeMove.again(3, 6)`: 当たりの 3・6 tick 後にもう一度当てる（二連・三段突き）。威力は一太刀ぶんを書く。
 - `MeleeMove.through(2.2)`: 走り込みで相手の横をすり抜け、2.2 ブロック先まで滑る。
 - 構えは `client.combat.melee.Emono` で `Wield` に登録する。`.ninja()`＝忍モードの時だけ。`.rest(立ち, 走り)`＝納めた姿。`.slide(品, px)`＝真ん中を握る造りの品を先へ送る。反対の手に物を持っていれば片手で振る。
+- `Wield.swell(1.2F)`: 振っている間だけ得物を握り中心に大きく見せる（大物）。型の刃より長い・短い品は `MeleeTrails.blade(品, 刃もと, 刃先)`（握りからの px）で軌跡の長さを合わせる（大太刀・小太刀など、品を足す時に必ず）。
+- `Hit.flare(k)`: 重い当たりの星の大きさ。連撃の途中は 0.6 前後、締めと叩き落としは 1.1（`Melee` が自動で入れる）。書いた当たりは芯が 2 tick で退き、輪と煙が残る。
 - **クリップの作り方** `tools/nk/ken.py`: `cut('名前', 当たり, 長さ, 溜め, 当たり, 行き過ぎ, 終い, …)` に刃の「置き場」（拳と先の向き。三人称と一人称を一緒に書く）と体の向きを並べると、足・腰・腕・刃の遅れ、行き過ぎと揺れ戻し、一人称まで作る。例は `tools/nk/content/clips_{ken,tanto,oomono,yari}.py`。
 - 腰の鞘は `wear/saya`（`tools/items/saya_models.py`）。`sword_osame` の手の刀がちょうど入る向きに計算して置く。構えを変えたら作り直す。
 
@@ -202,4 +213,4 @@ brain.begin(MY_PATTERN, 0);               // 見せ場で型を指定して打�
 - **受けられない攻め** `Beat.Kind`: `THRUST` 弾くだけ / `SWEEP` 跳ぶ / `GRAB` 瞬身。朱の輪・太鼓・頭上の一字は自動。間隔は 14tick 以上あけること。
 - **人型でない体**は `ExchangeBrain.Body` を実装して姿勢を自分で作る（手本: `Mokujin` と `client.combat.clash.MokujinRenderer`）。
 - バニラの人型の敵にも `NkAnim.play` のクリップが掛かる（`VanillaMobs`）。得物を持つヴィンディケーター・ウィザースケルトン・ピグリンブルート・ゾンビは、忍モードの相手とだけ弾き合う（`combat-common.toml` の `clash.vanillaExchange`）。
-- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off`（自動で弾き、打つ。`kiri` は相手と同時に打って斬り結び、競り合いの拍を押す）、`#kimete seoi`（近くの相手へ決め手）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。
+- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off`（自動で弾き、打つ。`kiri` は相手と同時に打って斬り結び、競り合いの拍を押す）、`#kimete seoi`（近くの相手へ決め手）、`#kime nuki 12`（相手が崩れて 12 tick 後に決め手。映像の通し撮り用）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。

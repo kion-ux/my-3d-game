@@ -80,13 +80,15 @@ Python の制作ツール（`tools/`）と Java のエンジンは、この文�
 - 面の名前と向き（**外から見た絵**）: `n`=-Z 正面（絵の左が +X）、`s`=+Z 背面（左が -X）、`e`=+X 右側面（左が +Z）、`w`=-X 左側面（左が -Z）、`u`=上面（絵の下辺が正面側、左が +X）、`d`=下面（絵の上辺が正面側、左が +X）。
 - `mesh.f` は四角形（三角形は i3=i2）。表は反時計回り。`smooth` は頂点法線を平均する。
 - `tint` は実行時に色を掛ける枠の名前（`skin` `cloth` `cloth2` `hair` `eye` …）。その部分の絵は灰階調で描く。
-- `dyn` は揺れ骨。`stiff`=戻る強さ、`damp`=速度の残り、`grav`=垂れる強さ、`drag`=体の動きに引かれる強さ、`limit`=角度の上限。
+- `dyn` は揺れ骨。`stiff`=戻る強さ、`damp`=速度の残り、`grav`=垂れる強さ、`drag`=体の動きに引かれる強さ、`limit`=角度の上限。薄い布には `air`(0〜0.95、空気に止められる強さ。0.4 で走ると後ろへ流れ、横へ暴れない) を足す。
 
 追記（どれも省略できる。詳しくは docs/api/model.md）
 - モデル: `"glow_mode":"alpha"|"add"`（発光を重ねるか足すか。既定 alpha）、`"anims":"beast/fox"`（クリップの置き場 `nk_anims/<ここ>/`。既定はモデル名の最後の部分）、`"colliders":[{"bone","a":[x,y,z],"b":[x,y,z],"r":半径}]`（揺れ骨が潜り込まないカプセル。座標は束縛姿勢のモデル座標）。
 - 箱: `"translucent":true`（半透明の層へ）、`"two_sided":true`。`rot` だけ書いて `pivot` を省くと箱の中心で回る。
 - メッシュ: `"translucent":true`、`"rot"`・`"pivot"`（箱と同じ意味）。
 - `dyn`: `"wind"`（風の受けやすさ。既定1）、`"collide":false`（カプセルを無視）、`"tail":[x,y,z]`（骨の先端。省略時は子の支点か形の中心から決める）。
+
+人（里人・忍・敵）は1体ずつのモデルを作らない。部品を人ごとに貼り合わせる → docs/api/people.md（部品 `assets/ninkai/nk_people/`、役の装い `data/ninkai/ninkai/npc_look/`）。
 
 ## 5. エフェクト画像 `assets/ninkai/textures/fx/<名前>.png` ＋ `<名前>.json`
 ```json

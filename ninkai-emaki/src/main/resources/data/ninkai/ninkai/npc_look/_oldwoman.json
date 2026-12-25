@@ -1,0 +1,30 @@
+{
+  "who": "old_woman",
+  "build": ["slim*2", "normal"],
+  "height": [0.86, 0.93],
+  "stoop": [10, 24],
+  "colors": {
+    "skin": ["$skin"],
+    "hair": ["$hair_old"],
+    "eye": ["$eye"],
+    "beard": ["@hair"],
+    "cloth": ["$v_cloth"],
+    "cloth2": ["$v_cloth2"],
+    "trim": ["$collar"],
+    "obi": ["$v_obi"],
+    "accent": ["$v_accent"],
+    "inner": ["$inner"],
+    "haori": ["$v_haori"],
+    "cord": ["@accent", "@trim", "@obi"]
+  },
+  "parts": [
+    ["hair/bun*2", "hair/lowbun*2", "hair/shimada", "hair/lowtail"]
+  ],
+  "face": {
+    "place": ["0,0*2", "0,1", "1,0", "1,1"],
+    "eye": ["old*3", "smile*2", "closed"],
+    "brow": ["old", "thin", "short"],
+    "mouth": ["old*2", "smile", "small"],
+    "marks": [["wrinkle", "wrinkle_deep"], ["none*3", "mole_mouth", "bags"]]
+  }
+}

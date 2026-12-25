@@ -1,0 +1,43 @@
+{
+  "name": "里長",
+  "include": ["_man"],
+  "replace": true,
+  "colors": {
+    "skin": ["A46C46"],
+    "hair": ["33291F"],
+    "eye": ["8A6A34"],
+    "cloth": ["A47A3A"],
+    "cloth2": ["33291F"],
+    "trim": ["E0D0A8"],
+    "obi": ["5A3E28"],
+    "inner": ["E0D0A8"],
+    "haori": ["5A3E28"],
+    "accent": ["D0A040"],
+    "cord": ["D0A040"],
+    "wood": ["5A3A24"],
+    "beard": ["33291F"]
+  },
+  "face": {
+    "eye": ["smile"],
+    "brow": ["wild"],
+    "mouth": ["grin"],
+    "marks": [["scar_nose"], ["jaw"]]
+  },
+  "parts": [
+    ["hair/shaved"],
+    ["beard/full"],
+    ["top/hadanugi"],
+    ["bottom/hakama"],
+    ["obi/rope"],
+    ["gear/beads"],
+    ["arm/wrap"],
+    ["arm/ring"],
+    ["gear/gourd"],
+    ["feet/geta"]
+  ],
+  "patterns": {
+    "cloth": ["kikko"]
+  },
+  "build": ["giant"],
+  "height": [1.2, 1.2]
+}

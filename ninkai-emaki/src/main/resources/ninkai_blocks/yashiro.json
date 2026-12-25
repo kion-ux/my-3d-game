@@ -1,0 +1,616 @@
+{
+ "blocks": {
+  "torii_ko_hashira": {
+   "kind": "torii_post",
+   "beam": "torii_ko_nuki",
+   "boxes": [
+    [
+     5.5,
+     0,
+     5.5,
+     10.5,
+     16,
+     10.5
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_ko_nuki": {
+   "kind": "span",
+   "body": "torii_ko_nuki",
+   "boxes": [
+    [
+     0,
+     6.7,
+     7.1,
+     16,
+     9.3,
+     8.9
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_ko_kasagi": {
+   "kind": "span",
+   "body": "torii_ko_kasagi",
+   "boxes": [
+    [
+     0,
+     0,
+     5.3,
+     16,
+     5.4,
+     10.7
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_hashira": {
+   "kind": "torii_post",
+   "beam": "torii_nuki",
+   "boxes": [
+    [
+     3.5,
+     0,
+     3.5,
+     12.5,
+     16,
+     12.5
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_nuki": {
+   "kind": "span",
+   "body": "torii_nuki",
+   "boxes": [
+    [
+     0,
+     5.9,
+     6.6,
+     16,
+     10.1,
+     9.4
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_kasagi": {
+   "kind": "span",
+   "body": "torii_kasagi",
+   "boxes": [
+    [
+     0,
+     0,
+     3.5,
+     16,
+     9.0,
+     12.5
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_gaku": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2.5,
+     1,
+     5.0,
+     13.5,
+     15.5,
+     11.0
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_dai_hashira": {
+   "kind": "torii_post",
+   "beam": "torii_dai_nuki",
+   "boxes": [
+    [
+     0.7000000000000002,
+     0,
+     0.7000000000000002,
+     15.3,
+     16,
+     15.3
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_dai_nuki": {
+   "kind": "span",
+   "body": "torii_dai_nuki",
+   "boxes": [
+    [
+     0,
+     4.6,
+     5.7,
+     16,
+     11.4,
+     10.3
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_dai_kasagi": {
+   "kind": "span",
+   "body": "torii_dai_kasagi",
+   "boxes": [
+    [
+     0,
+     0,
+     0.7000000000000002,
+     16,
+     13.2,
+     15.3
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "torii_dai_gaku": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0.025000000000000355,
+     1,
+     3.133333333333333,
+     15.975,
+     15.5,
+     12.866666666666667
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.8,
+   "map": "red",
+   "open": true,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "shimenawa": {
+   "kind": "span",
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "no_collision": true,
+   "string": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     4,
+     6.4,
+     16,
+     15,
+     9.6
+    ]
+   ]
+  },
+  "shimenawa_dai": {
+   "kind": "span",
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "no_collision": true,
+   "string": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     2,
+     4,
+     16,
+     15,
+     12
+    ]
+   ]
+  },
+  "emakake": {
+   "kind": "span",
+   "boxes": [
+    [
+     0,
+     0,
+     5,
+     16,
+     24,
+     11
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.4,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "saisenbako": {
+   "kind": "offering",
+   "boxes": [
+    [
+     0,
+     0,
+     1.5,
+     16,
+     12,
+     14.5
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "daiza": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0.4,
+     0,
+     0.4,
+     15.6,
+     16,
+     15.6
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.8,
+   "map": "stone",
+   "open": true
+  },
+  "komainu_a": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2,
+     0,
+     1,
+     14,
+     9,
+     15.5
+    ],
+    [
+     3.5,
+     9,
+     1.5,
+     12.5,
+     16,
+     10
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.8,
+   "map": "stone",
+   "open": true
+  },
+  "komainu_un": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2,
+     0,
+     1,
+     14,
+     9,
+     15.5
+    ],
+    [
+     3.5,
+     9,
+     1.5,
+     12.5,
+     16,
+     10
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.8,
+   "map": "stone",
+   "open": true
+  },
+  "kitsune_zou_kagi": {
+   "kind": "facing",
+   "boxes": [
+    [
+     3,
+     0,
+     1.5,
+     13,
+     9,
+     15
+    ],
+    [
+     4.5,
+     9,
+     1,
+     11.5,
+     16,
+     9
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.8,
+   "map": "stone",
+   "open": true
+  },
+  "kitsune_zou_tama": {
+   "kind": "facing",
+   "boxes": [
+    [
+     3,
+     0,
+     1.5,
+     13,
+     9,
+     15
+    ],
+    [
+     4.5,
+     9,
+     1,
+     11.5,
+     16,
+     9
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.8,
+   "map": "stone",
+   "open": true
+  },
+  "taiko": {
+   "kind": "strike",
+   "strike": "block.taiko",
+   "rim": "block.taiko_rim",
+   "reach": 2,
+   "vary": 0.04,
+   "boxes": [
+    [
+     1.5,
+     0,
+     1.2,
+     14.5,
+     15.2,
+     14.8
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.4,
+   "open": true,
+   "map": "brown",
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "oodaiko": {
+   "kind": "strike",
+   "strike": "block.oodaiko",
+   "rim": "block.taiko_rim",
+   "reach": 4,
+   "vary": 0.03,
+   "height": 2,
+   "boxes": [
+    [
+     0,
+     0,
+     1.5,
+     16,
+     16,
+     14.5
+    ]
+   ],
+   "boxes_1": [
+    [
+     0,
+     0,
+     0,
+     16,
+     15.6,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "open": true,
+   "map": "brown",
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "bonshou": {
+   "kind": "strike",
+   "strike": "block.bonshou",
+   "reach": 9,
+   "vary": 0.015,
+   "height": 2,
+   "moving": "bell",
+   "boxes": [
+    [
+     0,
+     3,
+     0,
+     16,
+     16,
+     16
+    ]
+   ],
+   "boxes_1": [
+    [
+     1,
+     0,
+     1,
+     15,
+     10,
+     15
+    ],
+    [
+     6,
+     10,
+     6,
+     10,
+     16,
+     10
+    ]
+   ],
+   "sound": "metal",
+   "hardness": 2.5,
+   "open": true,
+   "map": "teal",
+   "hang": true
+  },
+  "hanshou": {
+   "kind": "strike",
+   "strike": "block.hanshou",
+   "reach": 5,
+   "vary": 0.015,
+   "height": 1,
+   "moving": "bell",
+   "boxes": [
+    [
+     3.4,
+     1.6,
+     3.4,
+     12.6,
+     16,
+     12.6
+    ]
+   ],
+   "sound": "metal",
+   "hardness": 2.5,
+   "open": true,
+   "map": "teal",
+   "hang": true
+  },
+  "suzuo": {
+   "kind": "strike",
+   "strike": "block.suzuo",
+   "reach": 1.5,
+   "vary": 0.04,
+   "height": 2,
+   "moving": "rope",
+   "no_collision": true,
+   "boxes": [
+    [
+     5.5,
+     0,
+     5.5,
+     10.5,
+     16,
+     10.5
+    ]
+   ],
+   "boxes_1": [
+    [
+     4,
+     6,
+     4,
+     12,
+     16,
+     12
+    ],
+    [
+     6,
+     0,
+     6,
+     10,
+     6,
+     10
+    ]
+   ],
+   "sound": "metal",
+   "hardness": 1,
+   "open": true,
+   "map": "red",
+   "hang": true
+  }
+ }
+}

@@ -4,6 +4,7 @@ import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxModel;
+import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
@@ -33,8 +34,12 @@ import static dev.kiso.ninkai.jutsu.hiden.hiryuu.HiryuuTenshou.*;
  */
 final class TenshouFx {
     /** 緋と金の空 */
-    static final SkyTone HI_SORA = SkyTone.of(0x1C0510, 0x8A1520, 0xF0782C).cloud(0.90F, 0x2C0812, 0xFFC060).swirl(0.75F).glow(0xFFE6A8, 0.66F).streak(0xE04A22, 0.46F).land(0xFFA060, 0.55F, 0.26F).dim(0.36F);
-    private static final Kage HAJIME = Kage.of(0xC2200F, 0x140407, 0xFFE9B0, 1).flip(1).then(0xC2200F, 0x140407, 0xFFE9B0, 1), HANATE = Kage.of(0xFFF3D8, 0x1A0508, 0xE0301A, 1).then(0xB01C12, 0x120306, 0xFFF0C0, 1);
+    static final SkyTone HI_SORA = SkyTone.of(0x4A0A16, 0xA81E20, 0xF88A34).cloud(0.60F, 0x5A0E1A, 0xF0843C).swirl(0.75F).glow(0xFFE6A8, 0.80F).streak(0xE8502A, 0.60F).land(0xFFA060, 0.55F, 0.26F).dim(0.36F);
+    /** 龍の後ろで割れる、白金の天。龍はこの光を背にする */
+    static final SkyTone TEN = SkyTone.of(0x8A1A22, 0xE85A30, 0xFFC878).cloud(0.50F, 0x9A2224, 0xFFD48A).swirl(0.45F).glow(0xFFF4D4, 1.35F).streak(0xFFB05A, 0.62F).land(0xFFB070, 0.55F, 0.30F).dim(0.30F);
+    /** 珠を練る間の、深い紅の天 */
+    static final SkyTone KUREN = SkyTone.of(0x3A0812, 0xA41C1E, 0xF07A30).cloud(0.56F, 0x4A0C18, 0xE06A34).swirl(0.55F).glow(0xFFC890, 0.72F).streak(0xE24624, 0.60F).land(0xFF9458, 0.55F, 0.26F).dim(0.36F);
+    private static final Kage HAJIME = Kage.of(0xC2200F, 0x140407, 0xFFE9B0, 1).flip(1).then(0xC2200F, 0x140407, 0xFFE9B0, 1), HANATE = Kage.of(0xFFF3D8, 0x1A0508, 0xE0301A, 2).then(0xB01C12, 0x120306, 0xFFF0C0, 2);
     private static final FxRamp KUMO = FxRamp.stops(0F, 0x14060C, 0.18F, 0x3A0C16, 0.36F, 0x7A1C1E, 0.54F, 0xC24A26, 0.72F, 0xF09A44, 0.88F, 0xFFDC98, 1F, 0xFFF8E4);
     private static final int GOLD = 0xFFB860, FIRE = 0xFF7A30;
 
@@ -59,7 +64,8 @@ final class TenshouFx {
 
     /** 場面の寸法。屋根の下では、天井に収まるように全部が縮む */
     private static final class Ba {
-        final Vec3 me, f, r, at, sky, hole, head, aim;
+        /** jaw=龍の顎の前 side=顎から見た術者の側（真横） */
+        final Vec3 me, f, r, at, sky, hole, head, aim, jaw, side;
         final Vec3[] path;
         final float k, s;
 
@@ -76,7 +82,9 @@ final class TenshouFx {
             hole = p(-4, 40, -20);
             head = p(11.5, 11, 12.5);
             aim = at.add(0, 1.5 * s, 0).subtract(head).normalize();
-            Vec3 a = aim.scale(k);
+            Vec3 a = aim.scale(k), n = aim.cross(new Vec3(0, 1, 0)).normalize();
+            side = n.dot(head.subtract(me)) > 0 ? n.scale(-1) : n;
+            jaw = head.add(aim.scale(5.5 * k));
             // 雲の穴 → 術者の頭上 → 右手の奥で回り込み → 的を向いて止まる
             path = new Vec3[]{p(-9, 52, -40), hole, p(-1, 22, -7), p(4, 17, 8), p(13, 20, 21), p(23, 21, 17), head.subtract(a.scale(17)).add(r.scale(6 * k)).add(0, 4 * k, 0), head.subtract(a.scale(8)), head, head.add(a.scale(3))};
         }
@@ -109,10 +117,15 @@ final class TenshouFx {
             Stage.quiet(END - 10);
             c.after(14, () -> Stage.kage(HAJIME, () -> e.position().add(0, 2.2, 0)));
             c.after(HANATSU - 4, () -> Stage.hush(4));
-            c.after(BAKU - 2, () -> Stage.kage(HANATE, () -> b.at.add(0, 2, 0)));
+            c.after(HANATSU, () -> Stage.kage(HANATE, () -> b.jaw));
         }
-        Sky sky = Stage.sky(b.me, 170, HI_SORA, 10, YOIN - 10, 46);
-        sky.glowAt(b.sky.add(b.f.scale(60)).add(0, 10, 0));
+        // 空は三つ: 緋の夕空 → 雲が割れて白金の天（龍は光を背にする） → 珠が育つほど深い紅へ沈む
+        Vec3 front = b.sky.add(b.f.scale(60)).add(0, 10, 0), over = b.p(-1, 60, 6), behind = b.jaw.subtract(b.side.scale(90)).add(b.aim.scale(-26)).add(0, 30, 0), far = b.at.add(b.f.scale(70)).add(0, 16, 0);
+        float[] now = new float[1];
+        c.draw(0, YOIN, (d, t, age) -> now[0] = age);
+        Stage.sky(b.me, 170, HI_SORA, 10, HIKARI - 13, 12).glowAt(() -> now[0] < WA ? front : b.p(0, 70, 16));
+        c.after(HIKARI - 1, () -> Stage.sky(b.me, 170, TEN, 5, TAMA - HIKARI + 1, 16).glowAt(() -> over.lerp(behind, CoreCurve.smooth((now[0] - RYUU - 8) / 16))));
+        c.after(TAMA, () -> Stage.sky(b.me, 170, KUREN, 14, YOIN - TAMA - 18, 46).glowAt(() -> now[0] > BAKU - 0.5F ? far : behind));
         HirinFx.spin(c, 14, 1.15F);
         gather(c, b);
         streams(c, b);
@@ -148,7 +161,7 @@ final class TenshouFx {
                 float h = hash(seed + i * 7), q = hash(seed + i * 11 + 3), v = hash(seed + i * 5 + 9), u = (age - i * 0.45F) / 12.5F;
                 if (u <= 0 || u >= 1) continue;
                 double dep = 2.4 + 7 * h, y = 0.3 + 5.2 * q * (0.5 + 0.09 * dep), len = 3.4 + 5 * v, x = -9 - len * 0.5 + (18 + len) * u;
-                float w = (0.22F + 0.75F * v * v) * (0.8F + 0.06F * (float) dep), er = Math.max(CoreCurve.clamp(1 - u * 5), CoreCurve.clamp(u * 3 - 2));
+                float w = (0.22F + 0.75F * v * v) * (0.8F + 0.06F * (float) dep), er = Math.max(CoreCurve.smooth((age - 9.5F) / 2.5F), Math.max(CoreCurve.clamp(1 - u * 5), CoreCurve.clamp(u * 3 - 2)));
                 Vec3 m = b.me.add(b.f.scale(dep)).add(b.r.scale(x)).add(0, y + 0.25 * Math.sin(x * 0.5 + i), 0), a = m.subtract(b.r.scale(len / 2)).add(0, 0.35 * (h - 0.5), 0), z = m.add(b.r.scale(len / 2));
                 d.beam((i % 3 == 0 ? gold : red).heat(0.55F + 0.65F * q).erode(er), a, z, i % 3 == 0 ? w * 0.42F : w);
             }
@@ -201,9 +214,9 @@ final class TenshouFx {
 
     // ------------------------------------------------------------ 雲
 
-    /** 龍が抜けて来る雲の裂け目。塊が円く弾け、縁だけ金に光る */
+    /** 龍が抜けて来る雲の裂け目。破れた霞が円く弾け、縁だけ金に光る */
     private static void clouds(FxContext c, Ba b) {
-        FxStyle puff = FxStyle.sprite("smoke_poof").ramp(KUMO).glow(0).bloom(0.10F).lit(0).soft(2), mist = FxStyle.sprite("mist_loop").ramp(KUMO).glow(0).bloom(0).lit(0).soft(3);
+        FxStyle mist = FxStyle.sprite("mist_loop").ramp(KUMO).glow(0).bloom(0).lit(0).soft(3);
         int n = 54, seed = c.raw.seed() & 1023;
         c.draw(HIKARI - 6, 92, (d, t, age) -> {
             float in = CoreCurve.smooth(age / 8), burst = CoreCurve.out((age - 7) / 16), gone = CoreCurve.smooth((age - 52) / 40);
@@ -212,8 +225,7 @@ final class TenshouFx {
                 float rad = b.k * ((2 + 13 * v) * (0.55F + 0.45F * in) + 9 * burst * (0.5F + 0.5F * w)), big = b.k * (1.4F + 4.6F * q * q) * (0.6F + 0.5F * burst) * in;
                 Vec3 p = b.hole.add(Math.sin(an) * rad, b.k * (3 * (w - 0.5F) + 2.5F * burst * q), Math.cos(an) * rad);
                 float bright = 0.20F + 0.30F * w + 0.55F * CoreCurve.clamp(1 - rad / (b.k * 13)) + 0.35F * (float) Math.exp(-Math.abs(age - 8) * 0.25F), er = Math.max(CoreCurve.clamp(1 - in * 1.2F), CoreCurve.clamp(gone * 1.6F - 0.6F * q));
-                d.billboard(puff.frame(6.5F + 2.2F * w + 0.8F * Mth.sin(age * 0.05F + i)).heat(bright).erode(er), p, big, w * 70 - 35);
-                if (i % 3 == 0) d.billboard(mist.frame((age * 0.4F + w * 32) % 32).heat(bright * 1.2F).alpha(0.55F * (1 - er)), p, big * 1.7F, w * 360 + age * 0.4F);
+                d.billboard(mist.frame((age * 0.4F + w * 32) % 32).heat(bright * 1.1F + 0.38F).alpha(0.8F * (1 - er)), p, big * 1.9F, w * 360 + age * 0.4F);
             }
         });
         c.emit(FxStyle.spark()).ramp(HiryuusouFx.KIN).glow(1).bloom(1).at(b.hole).sphere(4 * b.k).dir(b.p(0, 18, 4).subtract(b.hole), 34).speed(0.6F * b.k, 1.9F * b.k).drag(0.95F).life(14, 30).size(0.08F, 0.2F).streak(2.2F).core().after(RYUU - 1).burst(50);
@@ -227,7 +239,7 @@ final class TenshouFx {
         ryuu.body.start(first, b.along(0.02F).subtract(first).normalize());
         boolean[] said = new boolean[1];
         FxStyle eye = FxStyle.flare().ramp(HiryuusouFx.KIN).glow(1).bloom(1.2F).soft(0).bias(0.6F), glow = FxStyle.glow().ramp(HiryuusouFx.HONO).glow(1).bloom(0.9F).soft(0).bias(0.4F);
-        Vec3 rise = b.f.scale(0.9).add(b.r.scale(-0.5)).add(0, 1.1, 0).normalize();
+        Vec3 rise = b.f.scale(0.35).add(b.r.scale(0.8)).add(0, 1.3, 0).normalize();
         float[] far = new float[1];
         c.draw(RYUU - 2, YOIN + 12 - RYUU, (d, t, age0) -> {
             float age = age0 + RYUU - 2;
@@ -235,18 +247,19 @@ final class TenshouFx {
                 said[0] = true;
                 ryuu.head.play("hiryuu/tama");
             }
-            // 雲から一息に駆け下り、回り込んで、的を見据えて止まる。放った後は火の柱をくぐって天へ帰る
+            // 雲から一息に駆け下り、回り込んで、的を見据えて止まる。放った後は、尾から火の粉にほどけながら右の天へ駆け昇る
             float u = CoreCurve.clamp((age - RYUU + 2) / (TAMA - RYUU + 6));
             Vec3 p = b.along(1 - (1 - u) * (1 - u) * (1 - 0.25F * u));
-            float drift = Math.max(0, age - TAMA) * 0.035F * b.k, out = Math.max(0, age - BAKU - 4);
+            float drift = Math.max(0, age - TAMA) * 0.035F * b.k, out = Math.max(0, age - BAKU + 1);
             p = p.add(b.aim.scale(drift));
-            far[0] = out * out * 0.034F * b.k + out * 0.25F * b.k;
+            far[0] = out * out * 0.085F * b.k + out * 0.35F * b.k;
             p = p.add(b.aim.scale(Math.min(far[0], 6 * b.k) * 0.5)).add(rise.scale(Math.max(0, far[0] - 2 * b.k)));
             float charge = CoreCurve.smooth((age - TAMA) / 20) * (age < HANATSU ? 1 : 0), shot = age >= HANATSU ? (float) Math.exp(-(age - HANATSU) * 0.22F) : 0;
             float dark = 0.62F + 0.30F * CoreCurve.smooth((age - RYUU - 14) / 20);
-            ryuu.heat(dark + 0.20F * charge + 0.65F * shot, 0.30F + 0.35F * charge + 0.35F * shot);
-            ryuu.body.follow(p, d.time()).dying(CoreCurve.smooth((age - BAKU - 14) / 34)).draw(d);
-            if (age > BAKU + 26) return;
+            float lee = CoreCurve.smooth((age - BAKU) / 3);
+            ryuu.heat((dark + 0.20F * charge + 0.65F * shot) * (1 - 0.52F * lee), (0.30F + 0.35F * charge + 0.35F * shot) * (1 - 0.6F * lee));
+            ryuu.body.follow(p, d.time()).dying(CoreCurve.smooth((age - BAKU + 1) / 10)).draw(d);
+            if (age > BAKU + 5) return;
             for (String n : new String[]{"eye_r", "eye_l"}) {
                 Vec3 q = ryuu.head.at(n);
                 if (q == null) continue;
@@ -262,12 +275,12 @@ final class TenshouFx {
             MOUTH.put(c, mouth);
         });
         // 胴からこぼれる火の粉
-        c.after(RYUU + 4, () -> c.every(HANATSU - RYUU, i -> {
-            if (i % 2 != 0) return;
+        c.after(RYUU + 4, () -> c.every(BAKU + 8 - RYUU, i -> {
+            if (i % 2 != 0 && i < BAKU - RYUU) return;
             float at = c.rand(0, Math.max(1, ryuu.body.shown()));
             Vec3 q = ryuu.body.at(at);
             if (q == null) return;
-            c.emit("fire_ember").ramp(HiryuusouFx.HONO).glow(1).bloom(0.9F).at(q).sphere(ryuu.body.radiusAt(at) * 1.1F, 1).outward().speed(0.03F, 0.14F).gravity(0.004F).turbulence(0.014F, 0.5F).drag(0.96F).life(20, 46).size(0.08F, 0.26F).sizeCurve(Curve.SHRINK).rotation(0, 360).burst(5);
+            c.emit("fire_ember").ramp(HiryuusouFx.HONO).glow(1).bloom(0.9F).at(q).sphere(ryuu.body.radiusAt(at) * 1.1F, 1).outward().speed(0.03F, 0.14F).gravity(0.004F).turbulence(0.014F, 0.5F).drag(0.96F).life(20, 46).size(0.08F, 0.26F).sizeCurve(Curve.SHRINK).rotation(0, 360).burst(i < BAKU - RYUU ? 5 : 26);
         }));
     }
 
@@ -342,13 +355,16 @@ final class TenshouFx {
     private static void baku(FxContext c) {
         float r = 14 * c.scale;
         Vec3 at = c.pos, f = c.dir;
-        Bakuen.saku(c, at.add(0, r * 0.22, 0), r, Bakuen.KAEN);
+        Bakuen.saku(c, at.add(0, r * 0.03, 0), r, Bakuen.KAEN, false); // 殻の裾が目の高さに浮かないように、地面へ沈める
         FxScreen.shake(1.3F, 22, at, 90);
         FxScreen.chroma(0.6F * FxScreen.near(at, 60), 6);
         Stage.shine(() -> at.add(0, r * 0.7, 0), 90, 0xFF9A48, 1.0F, 1, 34, 28);
         Stage.bloom(c, () -> at.add(0, r * 0.5, 0), 110, 0xFFD890, 0.6F, 1, 8, 20);
         HirinFx.ring(c, at.add(0, 0.1, 0), r * 1.5F, 18, 2.2F, 2);
         gust(c, at, r);
+        tears(c, at, r, 22);
+        HirinFx.smolder(c, at.add(0, 0.05, 0), r * 0.92F, 14, 84);
+        scales(c, at, r);
         // 焼け跡から昇り続ける熱
         c.emit("fire_ember").ramp(HiryuusouFx.HONO).glow(1).bloom(0.9F).at(at.add(0, 1, 0)).ring(r * 0.55F, r * 0.45F).upward(24).speed(0.08F, 0.34F).gravity(-0.003F).turbulence(0.016F, 0.5F).drag(0.97F).life(36, 90).size(0.08F, 0.30F).sizeCurve(Curve.SHRINK).rotation(0, 360).after(6).rate(3.4F, 50);
         c.decal(FxStyle.brushRing(0.70F, 0.42F).brush(1, 0.3F).ramp(FxRamp.stops(0F, 0x080405, 1F, 0x2A0E0A)).glow(0).bloom(0).alpha(0.8F), at, r * 1.15F, c.rand(0, 360), 200);
@@ -356,10 +372,39 @@ final class TenshouFx {
 
     private static void ren(FxContext c) {
         float r = 6.6F * c.scale;
-        Bakuen.saku(c, c.pos.add(0, r * 0.25, 0), r, Bakuen.KAEN);
+        Bakuen.saku(c, c.pos.add(0, r * 0.06, 0), r, Bakuen.KAEN, false);
+        tears(c, c.pos, r, 9);
         FxScreen.shake(0.6F, 12, c.pos, 60);
         Stage.shine(() -> c.pos.add(0, r * 0.7, 0), 60, 0xFF8A3C, 0.6F, 1, 8, 14);
         HirinFx.ring(c, c.pos.add(0, 0.1, 0), r * 1.35F, 13, 1.4F, 1);
+    }
+
+    /** 余韻の煙: 柱を作らず、左右へ千切れて流れる長い筋。下の縁だけ火の色が残る */
+    private static void tears(FxContext c, Vec3 at, float r, int n) {
+        FxStyle s = FxStyle.tile("smoke", "fude").uvA(1.4F, 0.8F).scrollA(-0.012F, 0.004F).uvB(1.1F, 0.7F).scrollB(-0.02F, 0).warp(0.35F).ramp(FxRamp.stops(0F, 0x12060A, 0.35F, 0x34121A, 0.62F, 0x7A2A20, 0.82F, 0xD8602C, 1F, 0xFFC070)).glow(0.06F).bloom(0.25F).edge(0.30F, 0.42F).edgeSoft(0.24F).soft(1F);
+        Vec3 f = c.dir, side = new Vec3(-f.z, 0, f.x);
+        int seed = c.raw.seed() & 1023;
+        c.draw(9, 74, (d, t, age) -> {
+            for (int i = 0; i < n; i++) {
+                float h = hash(seed + i * 3), q = hash(seed + i * 5 + 1), w = hash(seed + i * 7 + 2), u = (age - 9 * w) / (38 + 26 * q);
+                if (u <= 0 || u >= 1) continue;
+                int lr = i % 2 == 0 ? 1 : -1;
+                double go = r * (0.15 + 0.55 * h + (0.9 + 0.8 * q) * CoreCurve.out(u)), len = r * (0.35 + 0.75 * w) * (0.5 + 0.9 * u), y = r * (0.12 + 0.85 * q * (0.6 + 0.4 * h)) + r * 0.22 * u, dep = r * (h - 0.4) * 1.2;
+                FxPath p = new FxPath();
+                for (int j = 0; j <= 9; j++) {
+                    double k = j / 9.0, x = go - len * k;
+                    p.add(at.add(side.scale(x * lr)).add(f.scale(dep + 0.10 * r * Math.sin(k * 3 + i))).add(0, y - r * 0.16 * k * k * (1 - u) + 0.05 * r * Math.sin(k * 5 + age * 0.07 + i * 1.7), 0), r * (0.05F + 0.09F * w) * (0.55F + 0.9F * u) * (0.35F + Mth.sin((float) k * Mth.PI) * 0.9F));
+                }
+                d.ribbon(s.heat(0.95F - 0.80F * CoreCurve.out(u * 1.3F)).erode(0.12F + 0.88F * CoreCurve.smooth((u - 0.25F) / 0.75F)).alpha(CoreCurve.smooth(u * 9)), p);
+            }
+        });
+    }
+
+    /** 龍の鱗が火の粉になって、ゆっくり舞い降りる */
+    private static void scales(FxContext c, Vec3 at, float r) {
+        Vec3 up = at.add(0, r * 0.95, 0).subtract(c.dir.scale(r * 0.5));
+        c.emit("fire_ember").ramp(HiryuusouFx.HONO).glow(1).bloom(0.8F).at(up).box(r * 1.5F, r * 0.35F, r * 1.2F).upward(180).speed(0.01F, 0.08F).gravity(0.0075F).turbulence(0.018F, 0.4F).drag(0.955F).life(46, 96).size(0.10F, 0.27F).alpha(Curve.HOLD_FADE).rotation(0, 360).after(8).rate(4.5F, 42);
+        c.emit("fire_ember").ramp(HiryuusouFx.KIN).glow(1).bloom(1).at(up).box(r * 1.4F, r * 0.3F, r * 1.1F).upward(180).speed(0.01F, 0.06F).gravity(0.0055F).turbulence(0.016F, 0.4F).drag(0.96F).life(50, 100).size(0.05F, 0.13F).alpha(Curve.HOLD_FADE).rotation(0, 360).after(14).rate(3F, 40);
     }
 
     /** 術者へ届く爆風: 砂と火の粉と草の切れ端が、足もとを走り抜ける */
@@ -415,20 +460,17 @@ final class TenshouFx {
         l.cut(17).from(l.me(1.9, 0.35, 4.3)).to(l.me(0.9, 0.25, 3.5)).look(l.me(0, 2.0, 0)).lookTo(l.me(0, 1.75, 0)).roll(-5, 1).fov(0.04F, -0.06F);
         // 開く: 真後ろ。横一文字の槍と、流れる炎の筋
         l.cut(9).from(l.me(0, 1.45, -4.6)).to(l.me(0, 1.35, -3.9)).look(l.me(0, 1.5, 4)).fov(-0.04F, -0.10F).ease(CutList::linear);
-        // 投げる: 足もとから見上げる
-        l.cut(4).from(l.me(1.5, 0.35, -1.9)).to(l.me(1.6, 0.25, -2.1)).look(l.me(0.1, 2.1, 0.3)).lookTo(l.me(0.1, 4.2, 0.9)).roll(5, -3).fov(0.10F, 0.24F);
+        // 投げる: 斜め後ろの足もとから。反った体と、天へ抜ける槍
+        l.cut(5).from(l.me(2.5, 0.35, -3.3)).to(l.me(2.2, 0.25, -3.6)).look(l.me(0.1, 1.7, 0.3)).lookTo(l.me(0.2, 3.3, 0.9)).roll(5, -3).fov(0.06F, 0.24F);
         // 天: 三重の輪
-        l.cut(RYUU - WA).from(CutList.at(b.p(2.5, 4, -6))).to(CutList.at(b.p(-2.5, 8.5, -3))).look(CutList.at(b.sky.add(0, -1 * k, 0))).lookTo(CutList.at(b.sky)).roll(-10, 8).fov(0.0F, 0.06F).ease(CutList::linear).free();
+        l.cut(RYUU - WA - 1).from(CutList.at(b.p(1.6, 14.5, 1.5))).to(CutList.at(b.p(-2, 8.5, -1.5))).look(CutList.at(b.sky.add(0, -1 * k, 0))).lookTo(CutList.at(b.sky)).roll(-10, 8).fov(0.0F, 0.06F).ease(CutList::linear).free();
         // 主役: 術者の後ろから見上げる。胴と後ろ脚が頭上を渡り、頭は右から
         l.cut(TAMA - RYUU).from(l.me(-1.0, 0.45, -3.4)).to(l.me(-1.5, 0.40, -4.4)).look(CutList.at(b.p(-1, 19, 1))).lookTo(CutList.at(b.p(8, 10, 12))).roll(-3, 3).fov(0.26F, 0.22F).ease(CutList::inOut);
         // 溜め: 横顔
-        Vec3 side = b.aim.cross(new Vec3(0, 1, 0)).normalize();
-        side = side.dot(b.head.subtract(b.me)) > 0 ? side.scale(-1) : side;
-        Vec3 jaw = b.head.add(b.aim.scale(5.5 * k));
-        l.cut(HANATSU - TAMA).from(CutList.at(jaw.add(side.scale(19 * k)).add(b.aim.scale(5 * k)).add(0, -2.5 * k, 0))).to(CutList.at(jaw.add(side.scale(13.5 * k)).add(b.aim.scale(7 * k)).add(0, -3.4 * k, 0))).look(CutList.at(jaw.add(0, 1.2 * k, 0))).lookTo(CutList.at(jaw.add(b.aim.scale(1.5 * k)).add(0, 0.4 * k, 0))).roll(5, -3).fov(0.02F, -0.10F).ease(CutList::linear).free();
-        int lr = l.side(b.at, 14 * b.s, 3, 8 * b.s, b.head);
-        // 放つ: 的の側から
-        l.cut(BAKU - HANATSU).from(l.aim(b.at, lr * 11 * b.s, 1.0, 6 * b.s)).to(l.aim(b.at, lr * 12 * b.s, 1.2, 6.5 * b.s)).look(CutList.at(b.at.add(0, 4 * b.s, 0))).fov(0.24F, 0.28F).roll(-6, -4).free();
+        Vec3 side = b.side, jaw = b.jaw;
+        l.cut(HANATSU + 2 - TAMA).from(CutList.at(jaw.add(side.scale(19 * k)).add(b.aim.scale(5 * k)).add(0, -2.5 * k, 0))).to(CutList.at(jaw.add(side.scale(13.5 * k)).add(b.aim.scale(7 * k)).add(0, -3.4 * k, 0))).look(CutList.at(jaw.add(0, 1.2 * k, 0))).lookTo(CutList.at(jaw.add(b.aim.scale(1.5 * k)).add(0, 0.4 * k, 0))).roll(5, -3).fov(0.02F, -0.10F).ease(CutList::linear).free();
+        // 放つ: 的の背中ごしに、射て来る龍を仰ぐ
+        l.cut(BAKU - HANATSU - 2).from(l.aim(b.at, -4.5 * b.s, 0.8, -6.5 * b.s)).to(l.aim(b.at, -5 * b.s, 0.7, -7.2 * b.s)).look(CutList.at(b.at.add(0, 2, 0).lerp(b.head, 0.42))).fov(0.20F, 0.26F).roll(-6, -4).free();
         // 爆発: 背を向けた術者の正面。爆炎を背に、腕を組む
         l.cut(YOIN - BAKU).from(l.me(0.9, 0.55, -3.0)).to(l.me(-0.5, 0.75, -4.5)).look(l.me(0, 1.75, 0.6)).lookTo(l.me(0, 2.2, 2)).roll(-4, 1).fov(0.18F, 0.06F).ease(CutList::linear);
         l.out(18);

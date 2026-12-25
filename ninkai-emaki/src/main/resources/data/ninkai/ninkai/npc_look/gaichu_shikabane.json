@@ -1,0 +1,29 @@
+{
+  "name": "骸蟲 屍兵",
+  "include": ["_gaichu"],
+  "colors": {
+    "skin": ["9A9A82", "A8A08E", "8E9484", "B0A898"],
+    "eye": ["C8C2A4", "A83A34"],
+    "plate": ["5A4A3E", "6A5040"],
+    "cloth": ["4A463C", "5A4A3E", "3E423A"]
+  },
+  "patterns": {
+    "cloth": ["hibi"]
+  },
+  "stoop": [4, 16],
+  "face": {
+    "eye": ["sanpaku", "gyoro", "tired"],
+    "mouth": ["open", "grit", "line"],
+    "marks": [["cheekbone"], ["burn", "scar_cross", "bags+scar_mouth"], ["none", "mud"]]
+  },
+  "parts": [
+    ["top/sleeveless*2", "under/sarashi", "top/hadanugi", "top/noragi"],
+    ["bottom/kukuri", "bottom/half"],
+    ["obi/rope", "obi/cloth"],
+    ["mask/bandage*2", "mask/blind", "head/jingasa", "mask/mushi*.6", "none"],
+    ["armor/plate_half", "armor/kusari", "none", "armor/dou_iron*.5", "armor/shell*.8"],
+    ["arm/wrap"],
+    ["leg/bandage"],
+    ["none*2", "feet/waraji"]
+  ]
+}

@@ -6,7 +6,6 @@ import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDebris;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
-import dev.kiso.ninkai.client.fx.FxPose;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
@@ -19,11 +18,14 @@ import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.jutsu.pack.doton.Moguri;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +38,7 @@ import org.joml.Matrix4f;
  * 題: 土竜。土を固めた大きな掻き爪と、草を割って盛り上がる土竜の道。
  * 流れ: 両手に土の爪が固まり、頭から飛び込む(0〜7) → 土が花のように開いて閉じる → 盛り土の頭の両脇で爪が交互に土を掻き、後ろに芝の割れた畝が伸びる(〜80) → 地面が割れ、岩の柱に乗った土竜の手が天を突き(2)、術者がその上を昇る → 手は爪から砕け落ちる。
  * 見せ場: うねる畝の先で爪が土を掻き上げる1枚と、大きな土竜の手が昇り拳を押し上げる1枚。
+ * 本人の目: 頭ごと土に潜り、坑道の壁と垂れた根が後ろへ流れる。薄い土の天井ごしに空と敵の足の裏が透け、足音の波紋が居場所を教える。
  */
 final class MoguriFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -43,6 +46,10 @@ final class MoguriFx {
     private static final Set<Integer> BURIED = new HashSet<>();
     /** mogura の部品のうち爪（白い石で塗る） */
     private static final int CLAWS = 0b1111100;
+
+    /** 裏から見た天井の土 */
+    private static final FxRamp ROOF = FxRamp.stops(0F, 0x120A05, 0.3F, 0x2E1C10, 0.55F, 0x523720, 0.78F, 0x7C5A36, 1F, 0xA68654),
+        SHAFT = FxRamp.stops(0F, 0x3A2A14, 0.5F, 0xC9A468, 1F, 0xFFF0C8), SENSE = FxRamp.stops(0F, 0x5A2C08, 0.4F, 0xC47820, 0.75F, 0xFFC860, 1F, 0xFFF4D0);
 
     private MoguriFx() {}
 
@@ -62,7 +69,7 @@ final class MoguriFx {
     }
 
     /** 地表の肌。草地は芝、ほかはその場のブロック */
-    private static FxStyle turf(FxContext c, Vec3 at) {
+    static FxStyle turf(FxContext c, Vec3 at) {
         BlockState s = FxDebris.below(c.level, at);
         return s == null || s.is(Blocks.GRASS_BLOCK) ? RockMesh.skin(Blocks.MOSS_BLOCK.defaultBlockState(), at).tint(0xF4FFC8) : RockMesh.skin(s, at);
     }
@@ -138,9 +145,15 @@ final class MoguriFx {
         private static final int STAY = 30, SINK = 16;
         private final ArrayDeque<Ridge> path = new ArrayDeque<>();
         private final FxRamp dust = RockMesh.dust(c, e.position());
-        private final FxPose view = new FxPose();
+        /** 土の天井。穴から空が透ける */
+        private final FxStyle roof = FxStyle.tile("noise", "crack").uvA(4, 4).uvB(7, 7).ramp(ROOF).calm(0.35F).matte().edgeSoft(0.05F).glow(0).bloom(0).lit(1).soft(0),
+            veil = FxStyle.tile("smoke", "noise").uvA(5, 1).uvB(3, 1).ramp(ROOF).calm(0.45F).matte().glow(0).bloom(0).lit(1).soft(0), shaft = FxStyle.glow().ramp(SHAFT).glow(0.55F).bloom(0.2F).soft(0),
+            wave = FxStyle.ring(0.86F, 0.10F).ramp(SENSE).glow(0.55F).bloom(0.5F).soft(0);
+        private final List<Entity> feet = new ArrayList<>();
+        /** 坑道を進んだ道のり */
+        private float gone, goneO;
         private Vec3 last, dir = new Vec3(0, 0, 1), dirO = dir;
-        private FxStyle soil, grass, nail = claw(e.position());
+        private FxStyle soil, grass, nail = claw(e.position()), dim, pebble = RockMesh.skin(Blocks.ANDESITE.defaultBlockState(), e.position()).tint(0x94836C), root = RockMesh.skin(Blocks.STRIPPED_OAK_WOOD.defaultBlockState(), e.position()).tint(0xE8D2A8);
         private boolean under;
         private float speed;
         private int since = -1, hid = -1;
@@ -173,11 +186,14 @@ final class MoguriFx {
             Vec3 at = who.position();
             if (last == null) last = at;
             Vec3 mv = at.subtract(last);
-            speed = (float) Mth.lerp(0.4, speed, Math.min(1, mv.horizontalDistance()));
+            speed = (float) Mth.lerp(0.4, speed, Math.min(1, who.position().subtract(who.xOld, who.yOld, who.zOld).horizontalDistance()));
+            goneO = gone;
+            gone += speed;
             dirO = dir;
             if (soil == null || age % 5 == 0) {
                 soil = RockMesh.skin(RockMesh.soil(c, at.add(0, 0.2, 0)), at);
                 grass = turf(c, at.add(0, 0.2, 0));
+                dim = RockMesh.skin(RockMesh.soil(c, at.add(0, 0.2, 0)), at).tint(0xA08C78);
             }
             boolean fp = FxAnchor.firstPerson(who);
             double far = mv.horizontalDistance();
@@ -196,14 +212,26 @@ final class MoguriFx {
             }
             // 掻き上げる土
             if (speed > 0.08F || since < 6) {
-                Vec3 side = new Vec3(dir.z, 0, -dir.x).scale(age / 5 % 2 == 0 ? 0.75 : -0.75), nose = at.add(dir.scale(fp ? 1.4 : 0.8)).add(side);
-                c.emit("rock_pebble").ramp(dust).matte().at(nose.add(0, 0.15, 0)).sphere(0.2F).dir(dir.scale(-0.7).add(0, 1, 0).add(side.scale(0.5)), 28).speed(0.14F, 0.34F).gravity(0.045F).bounce(0.3F).life(14, 26).size(0.03F, 0.085F).playSpeed().randomStart().burst(3);
-                if (age % 2 == 0) c.emit("smoke_billow").ramp(dust).matte().soft(0.5F).at(at.add(dir.scale(fp ? 1.2 : -0.3)).add(side.scale(fp ? 1.5 : 1.0)).add(0, 0.2, 0)).sphere(0.25F).dir(dir.scale(-1).add(0, 0.6, 0), 40).speed(0.04F, 0.12F).drag(0.86F).life(12, 22).size(0.22F, 0.55F).sizeCurve(Curve.of(0, 0.45F, 0.4F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).rotation(-50, 50).burst(1);
-                if (age % 5 == 0) c.debris(nose.add(0, 0.2, 0), dir.scale(-0.4).add(0, 1, 0), 0.5F, 0.26F, 2, 0.13F);
+                Vec3 side = new Vec3(dir.z, 0, -dir.x).scale(age / 5 % 2 == 0 ? 0.75 : -0.75), nose = at.add(dir.scale(0.8)).add(side);
+                if (fp) {
+                    Vec3 eye = at.add(0, MoguriRide.EYE, 0), dig = eye.add(dir.scale(1.5)).add(side.scale(0.9)).add(0, -0.35, 0);
+                    c.emit("rock_pebble").ramp(dust).matte().at(dig).sphere(0.18F).dir(dir.scale(-0.8).add(0, 0.8, 0).add(side.scale(0.4)), 30).speed(0.07F, 0.18F).gravity(0.03F).life(9, 16).size(0.018F, 0.05F).playSpeed().randomStart().burst(4);
+                    // 天井からこぼれる土
+                    if (age % 2 == 0) c.emit("rock_pebble").ramp(dust).matte().at(eye.add(dir.scale(1.6)).add(0, 0.62, 0)).ring(0.9F, 0.7F).speed(0, 0.02F).gravity(0.03F).life(8, 14).size(0.015F, 0.04F).playSpeed().randomStart().burst(2);
+                } else {
+                    c.emit("rock_pebble").ramp(dust).matte().at(nose.add(0, 0.15, 0)).sphere(0.2F).dir(dir.scale(-0.7).add(0, 1, 0).add(side.scale(0.5)), 28).speed(0.14F, 0.34F).gravity(0.045F).bounce(0.3F).life(14, 26).size(0.03F, 0.085F).playSpeed().randomStart().burst(3);
+                    if (age % 2 == 0) c.emit("smoke_billow").ramp(dust).matte().soft(0.5F).at(at.add(dir.scale(-0.3)).add(side).add(0, 0.2, 0)).sphere(0.25F).dir(dir.scale(-1).add(0, 0.6, 0), 40).speed(0.04F, 0.12F).drag(0.86F).life(12, 22).size(0.22F, 0.55F).sizeCurve(Curve.of(0, 0.45F, 0.4F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).rotation(-50, 50).burst(1);
+                    if (age % 5 == 0) c.debris(nose.add(0, 0.2, 0), dir.scale(-0.4).add(0, 1, 0), 0.5F, 0.26F, 2, 0.13F);
+                }
             }
             if (fp) {
-                FxScreen.vignette(0x1C0F07, 0.55F, 3, 8);
-                if (age % 5 == 0) FxScreen.shake(0.07F + 0.10F * speed, 5);
+                if (age % 3 == 0) {
+                    feet.clear();
+                    feet.addAll(c.level.getEntities(who, who.getBoundingBox().inflate(16, 5, 16), t -> t instanceof LivingEntity && t.isAlive() && t.onGround() && !t.isInvisible()));
+                    if (feet.size() > 8) feet.subList(8, feet.size()).clear();
+                }
+                FxScreen.vignette(0x140A04, 0.62F, 3, 8);
+                if (age % 5 == 0) FxScreen.shake(0.05F + 0.08F * speed, 5);
             } else if (age % 6 == 0) FxScreen.shake(0.12F, 7, at, 9);
         }
 
@@ -225,7 +253,7 @@ final class MoguriFx {
             float a = age + partial;
             Entity who = who();
             boolean fp = who != null && FxAnchor.firstPerson(who);
-            for (Ridge r : path) {
+            if (!(fp && under)) for (Ridge r : path) {
                 float old = a - r.born, up = CoreCurve.back(old / 3.2F) * (1 - CoreCurve.in((old - STAY) / SINK));
                 if (e.ending()) up *= 1 - CoreCurve.in((e.fade(partial) * 56 - 26) / 26F);
                 if (up < 0.03F || fp && old < 2) continue;
@@ -236,9 +264,10 @@ final class MoguriFx {
             Vec3 at = who.getPosition(partial), f = flat(dirO.lerp(dir, partial));
             float in = CoreCurve.back((since + partial) / 4F), beat = a / 9F;
             if (fp) {
-                paw(d, at, f, beat, 1, 0.52F, 0.80F, 1.0F, -0.12F);
-                paw(d, at, f, beat + 0.5F, -1, 0.52F, 0.80F, 1.0F, -0.12F);
-                rim(d, a);
+                burrow(d, at, f, a, partial);
+                Vec3 eye = at.add(0, MoguriRide.EYE - 0.72, 0);
+                paw(d, eye, f, beat, 1, 0.62F, 0.62F, 1.05F, 0.10F);
+                paw(d, eye, f, beat + 0.5F, -1, 0.62F, 0.62F, 1.05F, 0.10F);
                 return;
             }
             // 先頭の盛り土。息づくように脈打つ
@@ -251,20 +280,68 @@ final class MoguriFx {
             paw(d, at, f, beat + 0.5F, -1, 1.15F * in, 0.95F, 0.45F, 0.12F);
         }
 
-        /** 地面すれすれの目線: 画面の縁に土の割れ口が並び、走るほど震える */
-        private void rim(FxDraw world, float a) {
-            float in = CoreCurve.out((since + 1) / 5F), jolt = 0.012F + 0.02F * speed;
-            for (int i = 0; i < 16; i++) {
-                float h = RockMesh.hash(e.seed() + i * 13), h2 = RockMesh.hash(e.seed() + i * 29);
-                // 下に厚く、上に薄い輪
-                float an = i * 22.5F + 8 * h, s = Mth.sin(an * Mth.DEG_TO_RAD), k = Mth.cos(an * Mth.DEG_TO_RAD);
-                float x = s * 1.42F, y = -k * 0.86F, push = (k > 0.3F ? 0.06F : k < -0.3F ? -0.10F : 0.0F) + 0.02F * Mth.sin(a * 1.1F + i * 2) * speed;
-                view.set(true, x * (1 + 0.5F * (1 - in)), y * (1 + 0.6F * (1 - in)) + jolt * Mth.sin(a * 2.3F + i * 1.7F), -0.92);
-                FxDraw d = world.anchor(view);
-                // 板の根元(-Y)が画面の外、先が中央を向く
-                d.rotZ(an + (h - 0.5F) * 26).rotX(-22 + 20 * h2).move(0, push - 0.30F, 0).scale(0.40F + 0.10F * h, 0.34F + 0.10F * h2, 0.34F);
-                RockMesh.of("ita_" + (1 + i % 3)).draw(d, k < -0.55F ? grass : soil);
+        /** 土の中の目: 坑道の壁・崩れる切羽・透ける天井・垂れる根・光の筋・足音の波紋 */
+        private void burrow(FxDraw d, Vec3 at, Vec3 f, float a, float partial) {
+            float run = Mth.lerp(partial, goneO, gone), open = CoreCurve.out((since + partial) / 6F), yaw = (float) Math.toDegrees(Math.atan2(f.x, f.z));
+            Vec3 eye = at.add(0, MoguriRide.EYE, 0), sky = at.add(0, 1.2, 0), under = eye;
+            // 壁。進んだ分だけ後ろへ流れる
+            int first = Mth.floor(run);
+            for (int i = 0; i <= 3; i++) {
+                int s = first + i;
+                float z = s - run - 0.1F, h = RockMesh.hash(e.seed() + s * 31);
+                d.at(under.add(f.scale(z)).add(0, -0.05 * i, 0)).litFrom(sky).rotY(yaw).rotZ(8 * (h - 0.5F)).scale(1 + 0.10F * h, 1.0F + 0.2F * (1 - open), 1);
+                RockMesh m = RockMesh.of("ana_" + (1 + Math.floorMod(s * 7 + e.seed(), 3)));
+                m.draw(d, dim, 0);
+                if (i > 0) m.draw(d, pebble, 1);
             }
+            // 掘り崩す切羽
+            float jolt = 0.05F * Mth.sin(a * 0.7F) * Math.min(1, speed * 3);
+            d.at(under.add(f.scale(2.55 + jolt)).add(0, -0.12 + 0.03 * Mth.sin(a * 1.4F) * speed, 0)).litFrom(sky).rotY(yaw).scale(1.05F, 1, 1);
+            RockMesh.of("kiriha").draw(d, dim, pebble, 0b10);
+            // 天井。格子を世界に留めるので、模様は進むほど後ろへ流れる
+            double gx = Math.floor(eye.x / 4) * 4, gz = Math.floor(eye.z / 4) * 4;
+            float top = (float) at.y - 0.06F;
+            Vec3 o = new Vec3(gx, top, gz);
+            d.at(o).litFrom(sky).cloth(roof.erode(0.08F), 24, 24, (u, v, n) -> {
+                float x = -8 + 20 * u, z = -8 + 20 * v, dx = (float) (gx + x - eye.x), dz = (float) (gz + z - eye.z), far = Mth.sqrt(dx * dx + dz * dz);
+                double lump = Mth.sin((float) (gx + x) * 2.3F) * Mth.cos((float) (gz + z) * 1.9F);
+                n.set(x, (float) (0.05 * lump), z);
+                n.heat = 0.56F + 0.18F * (float) lump + 0.03F * far;
+                n.alpha = 0.97F * (1 - CoreCurve.smooth((far - 4) / 3.5F));
+                n.erode = 0.30F + 0.34F * CoreCurve.smooth(far / 6F);
+            });
+            // 目の前の土ぼこりの幕。正面ほど薄い
+            float turn = (float) Math.toRadians(yaw);
+            d.at(eye).litFrom(sky).lathe(veil, 40, 4, (u, v, n) -> {
+                float an = Mth.wrapDegrees((u * Mth.TWO_PI - turn) * Mth.RAD_TO_DEG), side = Math.min(1, Math.abs(an) / 95F);
+                n.set(2.9F, -0.5F + 1.9F * v, 0.08F + 0.55F * side * side, 0.50F);
+                n.erode = 0.20F + 0.45F * v * (1 - side);
+                n.du = -run * 0.10F * (an > 0 ? 1 : -1) * side;
+            });
+            // 根と光の筋。1マスごとに決まった場所
+            int cx = Mth.floor(eye.x), cz = Mth.floor(eye.z);
+            for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) {
+                float h = RockMesh.hash((cx + i) * 73 + (cz + j) * 179), h2 = RockMesh.hash((cx + i) * 131 + (cz + j) * 57);
+                double x = cx + i + h2, z = cz + j + h, dx = x - eye.x, dz = z - eye.z, far = Math.sqrt(dx * dx + dz * dz), ahead = dx * f.x + dz * f.z;
+                if (far > 5.5 || ahead < -1 || far < 0.5) continue;
+                if (h < 0.34F) {
+                    d.at(x, top + 0.04, z).litFrom(sky).rotY(h2 * 360).rotX(-(8 + 22 * speed) * lean(h2)).scale(0.8F + 0.7F * h2, 0.55F + 0.55F * h2, 0.8F + 0.7F * h2);
+                    RockMesh.of("ne_" + (h2 < 0.5F ? 1 : 2)).draw(d, root, dim, 0b10);
+                } else if (h > 0.90F) d.beam(shaft.alpha((float) (0.30 * (1 - far / 5.5)) * open), new Vec3(x + 0.10, top + 0.1, z), new Vec3(x - 0.5, top - 1.5, z - 0.3), 0.16F + 0.14F * h2);
+            }
+            // 足音: 踏む者の足の裏から、天井の土を黄土の波紋が走る
+            for (Entity t : feet) {
+                if (!t.isAlive()) continue;
+                Vec3 p = t.getPosition(partial);
+                for (int k = 0; k < 2; k++) {
+                    float w = Mth.frac(a / 22F + t.getId() * 0.37F + k * 0.5F), r = 0.35F + 1.5F * CoreCurve.out(w);
+                    d.at(p.x, p.y - 0.03, p.z).floor(wave.heat(1.1F - 0.5F * w).erode(CoreCurve.smooth((w - 0.35F) / 0.65F)).alpha(0.85F), r, r);
+                }
+            }
+        }
+
+        private static float lean(float h) {
+            return 0.6F + 0.4F * h;
         }
 
         @Override
@@ -300,14 +377,24 @@ final class MoguriFx {
         // 土竜の手が、岩の腕ごと天へ突き上がる
         c.draw(hold + fall, (d, t, age) -> {
             float up = age < 3 ? 1.12F * CoreCurve.out(age / 3F) : 1.12F - 0.12F * CoreCurve.smooth((age - 3) / 4F), jolt = age > hold - 4 && age < hold ? 0.03F * Mth.sin(age * 9) : 0;
-            float high = 3.0F * up, size = 1.55F;
+            float high = 3.7F * up, size = 1.95F;
             float gone = age - hold;
-            if (gone < 0) d.at(c.pos.add(jolt, -0.6, 0)).litFrom(light).crag(rock, 0.80F, high + 0.5F, 7, 0.1F, -0.1F, seed);
-            else if (gone < 9) d.at(c.pos.add(0, -0.6 - 0.40 * gone * gone * 0.1, 0)).litFrom(light).crag(rock, 0.80F, (high + 0.5F) * (1 - CoreCurve.in(gone / 9F)), 7, 0.1F, -0.1F, seed);
+            if (gone < 0) d.at(c.pos.add(jolt, -0.6, 0)).litFrom(light).crag(rock, 1.02F, high + 0.5F, 7, 0.1F, -0.1F, seed);
+            else if (gone < 9) d.at(c.pos.add(0, -0.6 - 0.40 * gone * gone * 0.1, 0)).litFrom(light).crag(rock, 1.02F, (high + 0.5F) * (1 - CoreCurve.in(gone / 9F)), 7, 0.1F, -0.1F, seed);
             // 手首から先: 爪を上へ、掌を前へ。昇りながら半回転ひねる
             d.at(c.pos.add(jolt, high - 0.35, 0)).face(f).litFrom(light).rotY(150 * (1 - CoreCurve.out(age / 4.5F))).rotX(-82).scale(size);
             if (gone < 0) paw.draw(d, soil, nail, CLAWS);
-            else paw.shatter(d, soil, gone, fall, new Vec3(0, 0, 0.03), 0.10F, new Vec3(0, -Mth.cos(82 * Mth.DEG_TO_RAD), -Mth.sin(82 * Mth.DEG_TO_RAD)), seed);
+            else paw.shatter(d, soil, nail, CLAWS, gone, fall, new Vec3(0, 0, 0.03), 0.10F, new Vec3(0, -Mth.cos(82 * Mth.DEG_TO_RAD), -Mth.sin(82 * Mth.DEG_TO_RAD)), seed);
+        });
+        // 一緒に噴き上がる土の柱。太さも高さも不揃いに、順に突き出ては沈む
+        c.draw(34, (d, t, age) -> {
+            for (int i = 0; i < 9; i++) {
+                float h = RockMesh.hash(seed + i * 41), h2 = RockMesh.hash(seed + i * 67 + 9), a = age - 0.6F - 1.8F * h, tall = (1.1F + 1.9F * h2) * (i % 3 == 0 ? 1.3F : 1), up = a <= 0 ? 0 : CoreCurve.back(a / 3.2F) * (1 - CoreCurve.in((a - 9 - 5 * h) / 11F));
+                if (up < 0.03F) continue;
+                float an = (i * 40 + 22 * h) * Mth.DEG_TO_RAD, q = 1.35F + 0.75F * h2;
+                double x = c.pos.x + Mth.sin(an) * q, z = c.pos.z + Mth.cos(an) * q;
+                d.at(x, g.height(x, z) - 0.4, z).litFrom(new Vec3(x, c.pos.y + 1.6, z)).crag(i % 3 == 1 ? rock : soil, 0.26F + 0.22F * h, (tall + 0.4F) * up, 6, Mth.sin(an) * 0.35F, Mth.cos(an) * 0.35F, seed + i);
+            }
         });
         // めくれ上がる芝と土の大輪。二重
         c.draw(64, (d, t, age) -> {

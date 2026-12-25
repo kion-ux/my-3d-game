@@ -179,6 +179,22 @@ public final class Melee {
         return m != null && m.holding;
     }
 
+    /** 溜めに入ってからの tick。溜めていなければ -1 */
+    public static int charging(LivingEntity who) {
+        Melee m = ACTIVE.get(who);
+        return m == null ? -1 : m.charging;
+    }
+
+    /** 溜めの途中でも、いますぐ溜め技を放つ（受け流しからの返しなど）。k=溜めの深さ 0..1 */
+    public static void release(LivingEntity who, float k) {
+        Melee m = ACTIVE.get(who);
+        if (m == null || m.charging < 0) return;
+        m.charging = -1;
+        m.holding = false;
+        NkAnim.stop(who, m.set.charged.anim + "_hold");
+        m.start(m.set.charged, 0, MeleeDir.STAND, false, false, k);
+    }
+
     /** 瞬身や術の発動で動作を打ち切る */
     public static void cancel(LivingEntity who) {
         Melee m = ACTIVE.remove(who);
@@ -475,6 +491,8 @@ public final class Melee {
     }
 
     private void charge() {
+        set.hooks.onCharge(who, charging);
+        if (charging < 0) return; // 受け流しなど、型が自分で次へ移った
         if (++charging < CHARGE_MIN || holding && charging < CHARGE_LIMIT) return;
         float k = Mth.clamp((charging - CHARGE_MIN) / (float) (CHARGE_FULL - CHARGE_MIN), 0F, 1F);
         charging = -1;
@@ -534,6 +552,7 @@ public final class Melee {
             if (m.style == Hit.Style.HEAVY || m.finisher) h.guardBreak(1.6F);
             if (m.kind == MeleeMove.Kind.SLAM) h.push(new Vec3(0, -1.5, 0)).hitstop(5);
             if (m.again.length > 0) h.hitstop(1);
+            h.flare(flare(m, sw));
             if (m.kind == MeleeMove.Kind.SPRINT && target == main) h.stagger(12);
             // 気拳の時は、当たりの絵を拳の側でまとめて描く
             if (sw.chi) h.plain();
@@ -598,6 +617,13 @@ public final class Melee {
             }
             default -> { }
         }
+    }
+
+    /** 当たりの星。いちばん大きいのは締めだけ。途中の手では、体と得物の形を隠さない */
+    private static double flare(MeleeMove m, MeleeSwing sw) {
+        if (m.again.length > 0) return 0.55;
+        if (m.finisher || m.kind == MeleeMove.Kind.SLAM || m.kind == MeleeMove.Kind.CHARGED) return 1.1 + 0.2 * sw.charge;
+        return m.kind == MeleeMove.Kind.LAUNCH || m.kind == MeleeMove.Kind.SPRINT ? 0.72 : Math.min(0.62, 0.52 + 0.05 * sw.step);
     }
 
     /** 締めの叩きつけ: 拳の落ちた所から地が割れ、まわりの者を浮かせる（地形は壊さない） */

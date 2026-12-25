@@ -112,7 +112,7 @@ public final class Kimete {
     }
 
     private static String choose(LivingEntity who, LivingEntity foe) {
-        MeleeStyle style = MeleeStyles.of(who);
+        MeleeStyle style = MeleeStyles.of(who).family;
         boolean armed = style.armed;
         if (!humanoid(foe)) return armed ? "tobi" : "tobigeri";
         if (!who.onGround() && who.getY() - foe.getY() > 0.9) return armed ? "amaotoshi" : "kakato";
@@ -202,6 +202,8 @@ public final class Kimete {
         float tall = (float) Mth.clamp(r.foe.getBbHeight() / 1.8, 0.7, 2.4);
         if (!r.scene.pair.victim && big) at = new Vec3(at.x, r.foe.getY() + r.foe.getBbHeight() * 0.55, at.z);
         Fx.at(level, "clash/kime_" + m.kind(), at).dir(r.scene.forward()).entity(r.who).target(r.foe).scale(big ? tall : 1F).params(m.power(), m.lean(), big ? r.scene.pair.slow : 0, r.armed ? 1 : 0).range(56).send();
+        // 人でない相手は、踏み込みの重さがそのまま地へ抜ける
+        if (!r.scene.pair.victim && big) Fx.at(level, "clash/kime_ji", r.foe.position()).dir(r.scene.forward()).entity(r.who).target(r.foe).scale(Mth.clamp(r.foe.getBbWidth() / 1.2F, 0.7F, 1.6F)).params(0.8F).range(56).send();
         switch (m.kind()) {
             case "ha", "tsuki" -> NkSounds.play(level, at, big ? "hajiki.kimete_ha" : "taijutsu.hit_blade", big ? 1F : 0.8F, 1F);
             case "te" -> NkSounds.play(level, at, big ? "hajiki.kimete_te" : "taijutsu.hit_heavy", big ? 1F : 0.85F, 1F);

@@ -2,6 +2,7 @@ package dev.kiso.ninkai.ninja;
 
 import dev.kiso.ninkai.core.NkAttachments;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,8 @@ public final class NinjaStatus {
     @Nullable public ResourceLocation back;
     /** 背の大筆が含んでいる墨 0〜100 */
     public int backInk;
+    /** 手にはしていないが、手元の欄に差している刀や武器の id。{@code item.buki.BukiCarry} が決め、腰と背の鞘に見せる */
+    public List<ResourceLocation> carry = List.of();
 
     public static NinjaStatus of(Entity entity) {
         return entity.getData(NkAttachments.STATUS);
@@ -36,6 +39,6 @@ public final class NinjaStatus {
 
     /** 何も特別な状態でない（追跡開始時に送る必要がない） */
     public boolean isPlain() {
-        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null && back == null;
+        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null && back == null && carry.isEmpty();
     }
 }

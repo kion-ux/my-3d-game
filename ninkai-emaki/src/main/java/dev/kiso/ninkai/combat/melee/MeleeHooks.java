@@ -11,6 +11,9 @@ public interface MeleeHooks {
     /** 動き出し */
     default void onStart(MeleeSwing s) {}
 
+    /** 溜めている間、毎tick（サーバー）。ticks=溜めに入ってから */
+    default void onCharge(LivingEntity who, int ticks) {}
+
     /** 当たる瞬間（当たり判定の前。空振りでも呼ぶ） */
     default void onStrike(MeleeSwing s) {}
 

@@ -1,0 +1,217 @@
+{
+ "faction": "kokujou",
+ "role": "caster",
+ "build": "yase",
+ "body": {
+  "level": [
+   4,
+   35
+  ],
+  "health": [
+   16,
+   1.2
+  ],
+  "damage": [
+   2.64,
+   0.135
+  ],
+  "speed": 0.29
+ },
+ "arms": {
+  "rank": "genin",
+  "pace": 1.1,
+  "patterns": [
+   "harai"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "minecraft:air"
+    ],
+    "weight": 1
+   }
+  ],
+  "tools": [
+   {
+    "id": "ninkai:senbon",
+    "weight": 2,
+    "fan": [
+     2,
+     3
+    ],
+    "level": 8
+   },
+   {
+    "id": "ninkai:kunai",
+    "weight": 2,
+    "fan": [
+     1,
+     1
+    ],
+    "level": 1
+   }
+  ],
+  "throw_pause": [
+   140,
+   240
+  ]
+ },
+ "arts": {
+  "schools": [
+   "katon",
+   "raiton",
+   "futon",
+   "doton",
+   "suiton"
+  ],
+  "count": 1,
+  "techniques": [
+   {
+    "id": "ninkai:katon/hibana",
+    "level": 1,
+    "weight": 1,
+    "range": [
+     0,
+     6
+    ]
+   },
+   {
+    "id": "ninkai:katon/hitsubame",
+    "level": 1,
+    "weight": 4
+   },
+   {
+    "id": "ninkai:katon/guren_ohdama",
+    "level": 14,
+    "weight": 3
+   },
+   {
+    "id": "ninkai:katon/kaijinbaku",
+    "level": 18,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:katon/shakunetsu_ibuki",
+    "level": 20,
+    "weight": 2,
+    "range": [
+     3,
+     9
+    ]
+   },
+   {
+    "id": "ninkai:raiton/seiden",
+    "level": 1,
+    "weight": 1,
+    "range": [
+     0,
+     5
+    ]
+   },
+   {
+    "id": "ninkai:raiton/raishin",
+    "level": 1,
+    "weight": 4
+   },
+   {
+    "id": "ninkai:raiton/raiyari",
+    "level": 14,
+    "weight": 3
+   },
+   {
+    "id": "ninkai:raiton/rensarai",
+    "level": 20,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:futon/kuudan",
+    "level": 1,
+    "weight": 2,
+    "range": [
+     3,
+     15
+    ]
+   },
+   {
+    "id": "ninkai:futon/kamaitachi",
+    "level": 1,
+    "weight": 4
+   },
+   {
+    "id": "ninkai:futon/senpuujin",
+    "level": 14,
+    "weight": 3
+   },
+   {
+    "id": "ninkai:futon/daitoppuu",
+    "level": 20,
+    "weight": 2,
+    "range": [
+     3,
+     12
+    ]
+   },
+   {
+    "id": "ninkai:doton/ishitsubute",
+    "level": 1,
+    "weight": 4
+   },
+   {
+    "id": "ninkai:doton/tsuchikabe",
+    "level": 5,
+    "weight": 1,
+    "range": [
+     6,
+     14
+    ]
+   },
+   {
+    "id": "ninkai:doton/iwayari",
+    "level": 14,
+    "weight": 3
+   },
+   {
+    "id": "ninkai:doton/doronuma",
+    "level": 20,
+    "weight": 1
+   },
+   {
+    "id": "ninkai:suiton/suidan",
+    "level": 1,
+    "weight": 4
+   },
+   {
+    "id": "ninkai:suiton/suijin",
+    "level": 5,
+    "weight": 4
+   },
+   {
+    "id": "ninkai:suiton/kirigakushi",
+    "level": 10,
+    "weight": 1
+   },
+   {
+    "id": "ninkai:suiton/suiroushu",
+    "level": 22,
+    "weight": 1
+   }
+  ],
+  "sign": [
+   5,
+   11
+  ],
+  "pause": [
+   90,
+   150
+  ]
+ },
+ "temper": {
+  "courage": 0.4,
+  "guard": 0.15,
+  "dodge": 0.55,
+  "substitute": 1,
+  "smoke": 0.45,
+  "sight": 26
+ },
+ "signature": "kasumi"
+}

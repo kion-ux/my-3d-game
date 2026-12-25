@@ -53,7 +53,7 @@ public final class JutsuMath {
         JutsuStatsEvent e = new JutsuStatsEvent(who, j, manual, power, cost, j.cooldownTicks() * r.cooldown(),
             BASE_SIGN_TICKS / speed, j.upkeepPerSecond() * r.chakraCost() * costScale);
         NeoForge.EVENT_BUS.post(e);
-        e.ticksPerSign = Math.max(MIN_SIGN_TICKS, e.ticksPerSign);
+        e.ticksPerSign = dev.kiso.ninkai.item.souzou.Charms.signTicks(who, j, Math.max(MIN_SIGN_TICKS, e.ticksPerSign));
         e.cost = Math.max(0F, e.cost);
         e.upkeep = Math.max(0F, e.upkeep);
         return e;

@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "  Q",
+  "KT ",
+  "SG "
+ ],
+ "key": {
+  "Q": {
+   "item": "ninkai:kikou"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:katana",
+  "count": 1
+ }
+}

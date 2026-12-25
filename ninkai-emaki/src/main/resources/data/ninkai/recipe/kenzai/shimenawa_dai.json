@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "RRR",
+  "HPH"
+ ],
+ "key": {
+  "R": {
+   "item": "ninkai:shimenawa"
+  },
+  "H": {
+   "item": "minecraft:wheat"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  }
+ },
+ "result": {
+  "id": "ninkai:shimenawa_dai",
+  "count": 1
+ }
+}

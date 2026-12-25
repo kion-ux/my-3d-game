@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "TNT",
+  "TNT",
+  "LKL"
+ ],
+ "key": {
+  "N": {
+   "item": "minecraft:iron_nugget"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:tekkoukagi",
+  "count": 1
+ }
+}

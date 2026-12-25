@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/yashiro/komainu_un"},"facing=east":{"model":"ninkai:block/yashiro/komainu_un","y":90},"facing=south":{"model":"ninkai:block/yashiro/komainu_un","y":180},"facing=west":{"model":"ninkai:block/yashiro/komainu_un","y":270}}}

@@ -47,6 +47,7 @@ public final class FxRegistry {
             if (WARNED.add(p.id())) LOG.warn("ninkai: 未登録の FX {}", p.id());
             return;
         }
+        dev.kiso.ninkai.client.combat.melee.Bosom.technique(p);
         try {
             recipe.play(new FxContext(p));
         } catch (RuntimeException e) {

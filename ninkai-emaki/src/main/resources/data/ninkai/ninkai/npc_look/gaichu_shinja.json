@@ -1,0 +1,21 @@
+{
+  "name": "骸蟲 信者",
+  "include": ["_gaichu"],
+  "colors": {
+    "accent": ["5A2A34*2", "4E4A3A", "6A6450", "3A3436"]
+  },
+  "patterns": {
+    "cloth": ["none*2", "hibi:4A463A", "kumo"]
+  },
+  "parts": [
+    ["top/robe*2", "top/noragi+bottom/kukuri", "top/kinagashi"],
+    ["obi/rope*2", "obi/cloth"],
+    ["head/cowl*3", "head/tengai", "none*.7"],
+    ["none", "mask/mushi*.8", "mask/blind", "mask/bandage"],
+    ["none*2", "outer/cape_ragged", "gear/beads*1.4"],
+    ["gear/insect_cage*1.5", "gear/ofuda", "none"],
+    ["arm/wrap", "none"],
+    ["leg/bandage", "none"],
+    ["feet/waraji*2", "none"]
+  ]
+}

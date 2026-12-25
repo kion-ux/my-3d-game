@@ -1,0 +1,25 @@
+{
+  "include": ["_adult"],
+  "colors": {
+    "skin": ["$skin_sick"],
+    "hair": ["5A5650", "3E3A36", "8A867E", "2A2826"],
+    "cloth": ["5E5A44*2", "6A6450", "4E4A3A", "7A745E"],
+    "cloth2": ["33302A", "2E2A2E"],
+    "trim": ["8E8A6A", "5A2A34"],
+    "obi": ["5A2A34", "33302A"],
+    "inner": ["C8C2A4", "A8A488"],
+    "cord": ["7A2A34", "8E8A6A"],
+    "accent": ["7A2A34*2", "8A7A2E", "4E5A2E"],
+    "haori": ["33302A", "4A2A32"],
+    "lacquer": ["2A2426", "3A2A1E", "26301E"],
+    "fitting": ["8A7A3E", "C8C2A4"],
+    "wrap": ["A8A084", "B8B098"],
+    "wood": ["C8C2A4", "5A4632"]
+  },
+  "face": {
+    "eye": ["tired*2", "gyoro*1.5", "sanpaku", "closed", "narrow"],
+    "brow": ["none*2", "worry", "thin", "flat"],
+    "mouth": ["line*2", "open", "small", "frown", "grin"],
+    "marks": [["bags*2", "cheekbone", "none"], ["none", "paint_dots*2", "paint_chin", "forehead_mark*2"]]
+  }
+}

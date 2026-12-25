@@ -1,4 +1,5 @@
 """水遁。素材は「泡（上へ滑る短い正弦）」「砕ける飛沫」「うねる水の胴」"""
+import band
 from dsp import *
 from nksound import sound
 from parts import drop
@@ -514,6 +515,20 @@ def _(k):
     blow = tvf(noise(s, 2830, .2), 700, 4200, slope=16, res=5) * env(s, (0, 0), (.03, 1), (.30, .25), (.7, 0), (s, 0)) * .8  # 潮吹き
     gong = sum(sine(np.full(n(s), q)) * hit(s, .004, d) * g for q, d, g in ((131, 1.3, .30), (208, 1.0, .22), (331, .7, .14)))
     return drive(a * .85 + b * .7 + blow + gong, 1.7)
+
+
+@sound('suiton.kaiou_gunko.drum', ja='海の太鼓が鳴る', en='The sea-drum beats', var=3, dist=120)
+def _(k):
+    # 大太鼓の皮 + 胴に溜まった水の返り + 波の輪が走り去る音
+    s = 1.9
+    t = T(s)
+    d = band.odaiko(k)[:n(s)]
+    d = np.pad(d, (0, n(s) - len(d)))
+    belly = sine(glide(s, 390 - 20 * k, 205 - 8 * k, .07)) * hit(s, .001, .22) * .7 + sine(glide(s, 610, 470, .05)) * hit(s, .001, .08) * .35
+    gulp = later(sine(glide(s, 260, 520 + 40 * k, .06)) * hit(s, .004, .09), .09)[:n(s)] * .45
+    ring = tvf(noise(s, 2890 + 7 * k, .4), 420, 700 + 2300 * np.exp(-((t - .22) / .25) ** 2), slope=16, res=5) * env(s, (0, 0), (.06, .2), (.24, 1), (.8, .35), (s, 0), curve=1.4) * .75
+    skin = bp(noise(s, 2891 + 7 * k, 0), 1300, 3800) * hit(s, .0004, .014) * 1.3
+    return drive(hp(d, 170) * 1.0 + belly * 1.7 + gulp * 1.3 + ring * 1.3 + skin, 1.6)
 
 
 @sound('suiton.kaiou_gunko.leap', ja='鯱が水を破って跳ぶ', en='Orca breaches', var=3, dist=64)

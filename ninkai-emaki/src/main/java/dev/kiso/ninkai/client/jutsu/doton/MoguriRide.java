@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.jutsu.doton;
 
 import dev.kiso.ninkai.client.input.move.MoveEngine;
 import dev.kiso.ninkai.mobility.Mobility;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -10,6 +11,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.event.entity.EntityEvent;
 
 /** 土竜潜りの操作。潜っている間は向いた方へ走り続け、後ろの操作で止まる。土の重みで、向きは少し遅れて付いてくる。 */
 final class MoguriRide {
@@ -18,10 +22,24 @@ final class MoguriRide {
     private static float heading;
     private static boolean riding, hooked;
 
+    /** 潜っている間の本人の目の高さ（足元から）。地面の下から天井ごしに見上げる */
+    static final double EYE = -0.75;
+    private static boolean low;
+
     private MoguriRide() {}
 
     static void init() {
         NeoForge.EVENT_BUS.addListener(MovementInputUpdateEvent.class, MoguriRide::input);
+        // 目を土の中へ下ろす。見た目だけなので、クライアントの自分にしか掛けない
+        NeoForge.EVENT_BUS.addListener(EntityEvent.Size.class, e -> {
+            if (low && e.getEntity() == Minecraft.getInstance().player) e.setNewSize(e.getNewSize().withEyeHeight((float) EYE));
+        });
+        NeoForge.EVENT_BUS.addListener(RenderHighlightEvent.Block.class, e -> {
+            if (low) e.setCanceled(true); // 土の中から見える、狙ったブロックの枠を消す
+        });
+        NeoForge.EVENT_BUS.addListener(RenderBlockScreenEffectEvent.class, e -> {
+            if (low && e.getPlayer() == Minecraft.getInstance().player) e.setCanceled(true);
+        });
     }
 
     static boolean active(Player p) {
@@ -34,6 +52,11 @@ final class MoguriRide {
             hooked = true;
             var before = MoveEngine.carried;
             MoveEngine.carried = q -> before.test(q) || active(q);
+        }
+        boolean sink = active(p) && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        if (sink != low) {
+            low = sink;
+            p.refreshDimensions();
         }
         if (!active(p)) {
             if (riding) p.setForcedPose(null);

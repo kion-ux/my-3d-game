@@ -54,7 +54,7 @@ public final class ItemBrush {
         return d.push().scale(-1, 1, 1).quad(s, w, h).pop();
     }
 
-    static FxStyle mon(School s, FxRamp r) {
+    public static FxStyle mon(School s, FxRamp r) {
         return FxStyle.sprite("item_mon").frame(s.ordinal()).ramp(r);
     }
 

@@ -25,7 +25,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 水遁・海皇・群鯱: 柏手ひとつで半径16の大地を海の丘に変え、術者は足元の水柱に押し上げられる（歩けば柱も付いてくる。しゃがむと水面まで下りる）。
- * 6頭の鯱が12秒のあいだ狩りを続ける。下から獲物を宙へ放り上げ、浮いた獲物は次の鯱が空中で受け止め、皇は上から喰らいついて沈める。
+ * 海は沖まで広がり、海の太鼓が一打ちごとに輪の波を走らせる。鯱はその拍に合わせて跳ぶ。
+ * 6頭の鯱が12秒のあいだ狩りを続ける。二度、太鼓の連打とともに六頭が一列になって術者を跳び越える（二度目は術者の見ている敵へ次々に落ちる）。
+ * 下から獲物を宙へ放り上げ、浮いた獲物は次の鯱が空中で受け止め、皇は上から喰らいついて沈める。
  * 終わりに海が中心へ引き、6頭もろとも巨大な水柱になって噴き上がる。
  */
 public final class KaiouGunko extends Jutsu {
@@ -35,9 +37,15 @@ public final class KaiouGunko extends Jutsu {
     /** 皇が最初に頭上を跳ぶ tick と、その長さ（海が湧いてから） */
     public static final int BREACH = 17, BREACH_LONG = 34;
     /** 鯱の fxParam: 泳ぐ / 跳ぶ / 噛む / 柱を昇る */
-    public static final int SWIM = 0, LEAP = 1, BITE = 2, CLIMB = 3;
+    public static final int SWIM = 0, LEAP = 1, BITE = 2, CLIMB = 3, CROSS = 4;
+    /** 見た目の海が届く沖の半径 */
+    public static final float OKI = 84F;
+    /** 太鼓の拍。最初の一打ちと間隔 */
+    public static final int BEAT0 = 10, BEAT = 20;
+    /** 六頭の一列の渡り: 始まる tick 二度 / 一頭ごとの遅れ / 跳んでいる長さ */
+    public static final int ROW1 = 50, ROW2 = 150, STEP = 5, CROSS_LONG = 34;
     /** 模型の大きさ（16px を何ブロックにするか）。体長はこの 4.6 倍 */
-    private static final float KING = 3.6F, HOST = 1.75F;
+    private static final float KING = 4.6F, HOST = 2.05F;
 
     public KaiouGunko(Properties p) {
         super(p);
@@ -47,6 +55,22 @@ public final class KaiouGunko extends Jutsu {
     public static float level(float q, float open, float draw) {
         float c = Mth.cos(Mth.clamp(q, 0, 1) * Mth.HALF_PI);
         return (1.25F + 3.1F * c * c) * open * (1 + 0.55F * draw * c);
+    }
+
+    /** 丘の外、沖の水面の高さ */
+    public static float off(float r, float open, float draw) {
+        float t = Mth.clamp((r - RADIUS) / 16F, 0, 1);
+        return level(1, open, draw) - 0.40F * open * t * t * (3 - 2 * t);
+    }
+
+    /** 沖の海の半径。丘が湧いた後に外へ走り、引く時は丘へ駆け戻る */
+    public static float far(float age, float draw) {
+        float t = 1 - Mth.clamp((age - 4) / 34F, 0, 1);
+        return Mth.lerp(draw, RADIUS + (OKI - RADIUS) * (1 - t * t * t), 9);
+    }
+
+    public static boolean beat(int age) {
+        return age >= BEAT0 && age < LIFE - 8 && (age - BEAT0) % BEAT == 0;
     }
 
     /** 海の半径 */
@@ -75,7 +99,9 @@ public final class KaiouGunko extends Jutsu {
         Vec3 s = Vec3.ZERO, e = Vec3.ZERO;
         double arc, kh;
         int T;
-        boolean bitten, slam;
+        boolean bitten, slam, row;
+        /** 一列の渡りで跳ぶ tick */
+        int launch = -1;
     }
 
     private static final class Umi {
@@ -100,7 +126,7 @@ public final class KaiouGunko extends Jutsu {
         }
         u.right = new Vec3(-u.fwd.z, 0, u.fwd.x);
         u.k = Mth.clamp((float) (room(ctx, u.at) - 3) / 15F, 0.18F, 1);
-        if (u.k > 0.7F) CutGuard.offer(ctx, 84);
+        if (u.k > 0.7F) CutGuard.offer(ctx, 124);
         ctx.fxOn("call").dir(u.fwd).params(u.k).range(150).send();
         ctx.sound("suiton.kaiou_gunko.call", 1.8F, 1F);
         ctx.later(RISE, () -> {
@@ -130,6 +156,11 @@ public final class KaiouGunko extends Jutsu {
         }
         float open = open(age), draw = draw(age), reach = reach(open, draw);
         if (age == 5) spawn(ctx, u);
+        if (beat(age)) ctx.soundAt(u.at.add(0, 2, 0), "suiton.kaiou_gunko.drum", 3.2F, 1F);
+        if (u.k > 0.7F && (age == ROW1 - 28 || age == ROW2 - 13)) for (Shachi s : u.host) {
+            s.prey = null;
+            s.launch = (age < ROW1 ? ROW1 : ROW2) + STEP * (s.id == 0 ? 5 : s.id - 1);
+        }
         if (age == LIFE) {
             ctx.soundAt(u.at, "suiton.kaiou_gunko.draw", 2.6F, 1F);
             if (u.k > 0.7F) CutGuard.offer(ctx, 50);
@@ -191,7 +222,7 @@ public final class KaiouGunko extends Jutsu {
             s.id = i;
             s.size = (i == 0 ? KING : HOST * (0.88F + 0.09F * (i % 4))) * Math.max(0.5F, u.k);
             s.turn = i % 2 == 0 ? 1 : -1;
-            s.orbit = i == 0 ? 12.2 : 6.5 + 1.35 * i;
+            s.orbit = new double[]{20, 8.5, 11, 23, 14, 28}[i];
             s.an = i * Math.PI / 3 + 0.4;
             s.rest = 14 + i * 5;
             Vec3 p = u.at.add(Math.sin(s.an) * s.orbit * 0.6, -s.size * 0.9, Math.cos(s.an) * s.orbit * 0.6);
@@ -207,19 +238,24 @@ public final class KaiouGunko extends Jutsu {
     }
 
     private static double surface(Umi u, Vec3 p, float open, float draw) {
-        return u.at.y + level((float) (p.subtract(u.at).horizontalDistance() / RADIUS), open * u.k, draw);
+        float r = (float) p.subtract(u.at).horizontalDistance();
+        return u.at.y + (r > RADIUS ? off(r, open * u.k, draw) : level(r / RADIUS, open * u.k, draw));
     }
 
     private static void swim(JutsuContext ctx, Umi u, Shachi s, int age, float open, float draw) {
         Vec3 pos = s.body.position(), v = s.body.velocity();
         s.t++;
         if (s.rest > 0) s.rest--;
+        if (s.launch >= 0 && age >= s.launch && s.mode == SWIM) {
+            cross(ctx, u, s, age);
+            return;
+        }
         // 皇の一跳び: 海の右手から、術者の前の空を横切って左へ落ちる
         if (s.id == 0 && age == BREACH && u.k > 0.5F) {
-            s.s = u.at.add(u.fwd.scale(9)).add(u.right.scale(12.5)).add(0, -2, 0);
-            s.e = u.at.add(u.fwd.scale(8)).subtract(u.right.scale(14)).add(0, -3.5, 0);
+            s.s = u.at.add(u.fwd.scale(9)).add(u.right.scale(14)).add(0, -4, 0);
+            s.e = u.at.add(u.fwd.scale(8)).subtract(u.right.scale(16)).add(0, -5, 0);
             s.body.setPos(s.s);
-            s.arc = 15.5 * u.k;
+            s.arc = 18.5 * u.k;
             s.T = BREACH_LONG;
             s.kh = 9;
             s.prey = null;
@@ -231,7 +267,7 @@ public final class KaiouGunko extends Jutsu {
             climb(u, s, age, pos);
             return;
         }
-        if (s.mode == LEAP || s.mode == BITE) {
+        if (s.mode == LEAP || s.mode == BITE || s.mode == CROSS) {
             leap(ctx, u, s, open, draw);
             return;
         }
@@ -252,7 +288,8 @@ public final class KaiouGunko extends Jutsu {
             want = new Vec3(from.x, top - s.size * 0.85, from.z);
             quick = 1.15;
             double far = pos.subtract(c).horizontalDistance();
-            if (s.t > 6 && (want.distanceTo(pos) < 2.2 || far < run * 1.1 && far > run * 0.6 || s.t > 34)) {
+            // 跳ぶのは太鼓の拍か、その裏
+            if (s.t > 6 && (age - BEAT0) % (BEAT / 2) == 0 && (want.distanceTo(pos) < 2.2 || far < run * 1.1 && far > run * 0.6 || s.t > 30)) {
                 jump(ctx, u, s, c, top);
                 return;
             }
@@ -262,7 +299,9 @@ public final class KaiouGunko extends Jutsu {
             s.an = Math.atan2(pos.x - u.at.x, pos.z - u.at.z);
             double a = s.an + s.turn * (3.4 / Math.max(3, s.orbit)), dip = 0.40 + 0.30 * Math.sin(age * 0.075 + s.id * 1.9);
             want = new Vec3(u.at.x + Math.sin(a) * s.orbit, top - s.size * dip, u.at.z + Math.cos(a) * s.orbit);
-            if (r > RADIUS) quick = 0.9;
+            if (Math.abs(r - s.orbit) > 5) quick = 0.95;
+            // 渡りの前は揃って深く潜る
+            if (s.launch - age > 0 && s.launch - age < 12) want = want.add(0, -s.size * 1.5, 0);
         }
         Vec3 d = want.subtract(pos);
         double len = Math.max(1.0E-3, d.length());
@@ -280,6 +319,57 @@ public final class KaiouGunko extends Jutsu {
         s.bitten = false;
         set(s, LEAP);
         ctx.soundAt(s.s.add(0, 1.5, 0), "suiton.kaiou_gunko.leap", s.id == 0 ? 2.6F : 1.7F, s.id == 0 ? 0.72F : 1F);
+    }
+
+    /** 一列の渡り。一度目は術者の行く手を横に渡る大きな弧、二度目は背後から術者を跳び越えて、見ている敵へ落ちる */
+    private static void cross(JutsuContext ctx, Umi u, Shachi s, int age) {
+        int n = s.id == 0 ? 5 : s.id - 1;
+        boolean first = age < ROW2 - 20;
+        double low = 0.6 - s.size * 1.3, side = n == 5 ? 0 : n % 2 == 0 ? -1.5 : 1.5;
+        Vec3 me = ctx.caster.position().subtract(u.at).multiply(1, 0, 1), way, from, to;
+        if (me.length() > 9) me = me.normalize().scale(9);
+        me = u.at.add(me);
+        if (first) {
+            way = u.right;
+            me = me.add(u.fwd.scale(5 + side));
+            from = me.subtract(way.scale(17));
+            to = me.add(way.scale(17));
+        } else {
+            double yaw = ctx.caster.getYRot() * Mth.DEG_TO_RAD;
+            way = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+            LivingEntity t = ctx.target(RADIUS + 8, 35F);
+            double reach = 13;
+            if (t != null && t.position().subtract(me).horizontalDistance() > 2) {
+                Vec3 d = t.position().subtract(me).multiply(1, 0, 1);
+                reach = Mth.clamp(d.length(), 7, 20);
+                way = d.normalize();
+            }
+            Vec3 across = new Vec3(-way.z, 0, way.x).scale(side * 1.3);
+            from = me.subtract(way.scale(16)).add(across);
+            to = me.add(way.scale(reach + 2.5)).add(across);
+        }
+        s.s = new Vec3(from.x, u.at.y + low, from.z);
+        s.e = new Vec3(to.x, u.at.y + low, to.z);
+        s.arc = (s.id == 0 ? 19.5 : 17.5 + 0.5 * (n % 3)) - low;
+        s.kh = 9;
+        s.T = CROSS_LONG;
+        s.prey = null;
+        s.bitten = true;
+        s.row = true;
+        s.launch = -1;
+        s.body.setPos(s.s);
+        set(s, CROSS);
+        ctx.soundAt(u.at.add(0, 3, 0), "suiton.kaiou_gunko.drum", 2.6F, 1.12F + 0.07F * n);
+        ctx.soundAt(s.s.add(0, 2, 0), s.id == 0 ? "suiton.kaiou_gunko.song" : "suiton.kaiou_gunko.leap", s.id == 0 ? 3F : 1.8F, s.id == 0 ? 1.1F : 0.95F);
+    }
+
+    /** 渡りの一頭が海へ落ちた所。水面ごと敵を叩く */
+    private static void crash(JutsuContext ctx, Umi u, Shachi s, Vec3 at) {
+        double r = 2.4 + s.size * 0.7;
+        for (LivingEntity t : ctx.enemies(at, r + 1)) {
+            Vec3 way = s.body.velocity().multiply(1, 0, 1).normalize();
+            Hit.of(ctx).share(s.id == 0 ? 0.09F : 0.045F).via(s.body).effect(NkEffects.WET, 160).every("shachi_row", 4).heavy().hitstop(s.id == 0 ? 5 : 2).dir(way).knockback(0.15).launch(s.id == 0 ? 0.95 : 0.4).apply(t);
+        }
     }
 
     private static void aim(Umi u, Shachi s, Vec3 prey) {
@@ -306,7 +396,10 @@ public final class KaiouGunko extends Jutsu {
         }
         Vec3 now = path(s, k), was = s.body.position();
         s.body.drive(now.subtract(was));
-        if (k > 0.5 && was.y > surface(u, was, open, draw) && now.y <= surface(u, now, open, draw)) ctx.soundAt(now, "suiton.kaiou_gunko.splash", s.id == 0 ? 3F : 1.6F, s.id == 0 ? 0.75F : 1.05F);
+        if (k > 0.5 && was.y > surface(u, was, open, draw) && now.y <= surface(u, now, open, draw)) {
+            ctx.soundAt(now, "suiton.kaiou_gunko.splash", s.id == 0 ? 3F : 1.6F, s.id == 0 ? 0.75F : 1.05F);
+            if (s.row) crash(ctx, u, s, now);
+        }
         if (!s.bitten && s.prey != null && k >= s.kh - 2.6 / s.T && s.body.fxParam() != BITE) s.body.setParam(BITE);
         if (!s.bitten && k >= s.kh) {
             s.bitten = true;
@@ -314,6 +407,7 @@ public final class KaiouGunko extends Jutsu {
         }
         if (s.t >= s.T) {
             s.prey = null;
+            s.row = false;
             s.rest = s.id == 0 ? 34 : 20;
             set(s, SWIM);
         }
@@ -357,7 +451,8 @@ public final class KaiouGunko extends Jutsu {
     /** 手の空いた鯱に獲物を割り当てる。獲物が少なくても、つねに誰かが襲っている */
     private static void hunt(JutsuContext ctx, Umi u, int age) {
         // 狩りの合間にも、手の空いた一頭が術者の目の前を跳ぶ
-        if (age > BREACH + BREACH_LONG + 4 && age % 19 == 0) play(ctx, u);
+        for (Shachi s : u.host) if (s.launch >= 0) return;
+        if (age > BREACH + BREACH_LONG + 4 && beat(age)) play(ctx, u);
         if (u.cool-- > 0) return;
         List<LivingEntity> prey = ctx.enemies(u.at.add(0, 2, 0), RADIUS + 1.5);
         if (prey.isEmpty()) return;
@@ -419,7 +514,7 @@ public final class KaiouGunko extends Jutsu {
         ctx.anim("cast_raise");
         for (LivingEntity t : ctx.enemies(u.at.add(0, 2, 0), 10.5)) {
             double r = t.position().subtract(u.at).horizontalDistance();
-            Hit.of(ctx).share(r < 8 ? 0.46F : 0.28F).from(u.at).knockback(r < 8 ? 0.35 : 1.2).launch(r < 8 ? 1.35 : 0.7).effect(NkEffects.WET, 260).heavy().hitstop(6).apply(t);
+            Hit.of(ctx).share(r < 8 ? 0.42F : 0.26F).from(u.at).knockback(r < 8 ? 0.35 : 1.2).launch(r < 8 ? 1.35 : 0.7).effect(NkEffects.WET, 260).heavy().hitstop(6).apply(t);
         }
         ctx.detached(16, 1, 1, i -> Flood.soak(ctx, u.at, 13, 0.28F, 340));
     }

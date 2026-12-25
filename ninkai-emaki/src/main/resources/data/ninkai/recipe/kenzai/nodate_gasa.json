@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "WRW",
+  "SBS",
+  " B "
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:paper"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "B": {
+   "item": "minecraft:bamboo"
+  }
+ },
+ "result": {
+  "id": "ninkai:nodate_gasa",
+  "count": 1
+ }
+}

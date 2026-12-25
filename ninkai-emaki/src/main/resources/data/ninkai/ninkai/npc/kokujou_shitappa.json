@@ -1,0 +1,92 @@
+{
+ "faction": "kokujou",
+ "role": "grunt",
+ "build": "nami",
+ "body": {
+  "level": [
+   1,
+   18
+  ],
+  "health": [
+   18,
+   1.5
+  ],
+  "damage": [
+   2.82,
+   0.144
+  ],
+  "speed": 0.3
+ },
+ "arms": {
+  "rank": "genin",
+  "pace": 1.0,
+  "patterns": [
+   "ton_ton",
+   "ton_machi",
+   "hitotsuki"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "ninkai:kunai"
+    ],
+    "weight": 3
+   },
+   {
+    "items": [
+     "ninkai:ninjatou",
+     "minecraft:iron_sword"
+    ],
+    "weight": 2
+   },
+   {
+    "items": [
+     "ninkai:kodachi",
+     "ninkai:kunai"
+    ],
+    "weight": 1
+   }
+  ],
+  "tools": [
+   {
+    "id": "ninkai:kunai",
+    "weight": 3,
+    "fan": [
+     1,
+     1
+    ],
+    "level": 1
+   },
+   {
+    "id": "ninkai:shuriken",
+    "weight": 3,
+    "fan": [
+     1,
+     1
+    ],
+    "level": 1
+   },
+   {
+    "id": "ninkai:shuriken",
+    "weight": 2,
+    "fan": [
+     2,
+     3
+    ],
+    "level": 6
+   }
+  ],
+  "throw_pause": [
+   80,
+   170
+  ]
+ },
+ "temper": {
+  "courage": 0.45,
+  "guard": 0.35,
+  "dodge": 0.35,
+  "smoke": 0.35,
+  "sight": 22
+ },
+ "signature": "makibishi"
+}

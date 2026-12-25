@@ -1,5 +1,6 @@
 {
  "values": [
+  "ninkai:ishidourou",
   "ninkai:shikkui",
   "ninkai:shikkui_stairs",
   "ninkai:shikkui_slab",
@@ -93,6 +94,22 @@
   "ninkai:shikiishi",
   "ninkai:shikiishi_stairs",
   "ninkai:shikiishi_slab",
-  "ninkai:tobiishi"
+  "ninkai:tobiishi",
+  "ninkai:mushiko_mado",
+  "ninkai:shokudai",
+  "ninkai:teshoku",
+  "ninkai:kagaribi",
+  "ninkai:tsuridourou",
+  "ninkai:kasuga_dourou",
+  "ninkai:yukimi_dourou",
+  "ninkai:oki_dourou",
+  "ninkai:daiza",
+  "ninkai:komainu_a",
+  "ninkai:komainu_un",
+  "ninkai:kitsune_zou_kagi",
+  "ninkai:kitsune_zou_tama",
+  "ninkai:bonshou",
+  "ninkai:hanshou",
+  "ninkai:suzuo"
  ]
 }

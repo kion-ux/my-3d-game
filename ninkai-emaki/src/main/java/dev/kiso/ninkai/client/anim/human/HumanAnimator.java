@@ -292,7 +292,7 @@ public final class HumanAnimator {
                 mirror = moveName.startsWith(want) ? moveName.endsWith("*") : swap;
             }
             case DIVE -> want = "dive";
-            case SLIDE -> want = lowRoof(e, dx, dz) ? "slide_low" : "slide";
+            case SLIDE -> want = lowRoof(e, dx, dz) ? "slide_low" : wield != null && wield.slide != null ? wield.slide : "slide";
             default -> { }
         }
         if (!want.isEmpty() && !has(want)) want = "";

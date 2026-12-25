@@ -212,5 +212,159 @@
         "name": "ninkai:hiden/sumi_tora/fade"
       }
     ]
+  },
+  "hiden.fude.kaku": {
+    "subtitle": "subtitles.ninkai.hiden.fude.kaku",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/fude/kaku_1",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:hiden/fude/kaku_2",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:hiden/fude/kaku_3",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:hiden/fude/kaku_4",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "hiden.fude.tobu": {
+    "subtitle": "subtitles.ninkai.hiden.fude.tobu",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/fude/tobu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.sumi.hajike": {
+    "subtitle": "subtitles.ninkai.hiden.sumi.hajike",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/sumi/hajike_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:hiden/sumi/hajike_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:hiden/sumi/hajike_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "hiden.suberi.loop": {
+    "subtitle": "subtitles.ninkai.hiden.suberi.loop",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/suberi/loop",
+        "volume": 0.8,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "hiden.ensou.stroke": {
+    "subtitle": "subtitles.ninkai.hiden.ensou.stroke",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ensou/stroke",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.ensou.rise": {
+    "subtitle": "subtitles.ninkai.hiden.ensou.rise",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ensou/rise",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "hiden.ensou.roar": {
+    "subtitle": "subtitles.ninkai.hiden.ensou.roar",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ensou/roar_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:hiden/ensou/roar_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "hiden.ensou.swim": {
+    "subtitle": "subtitles.ninkai.hiden.ensou.swim",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ensou/swim",
+        "volume": 0.85,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.ensou.coil": {
+    "subtitle": "subtitles.ninkai.hiden.ensou.coil",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ensou/coil",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.ensou.slam": {
+    "subtitle": "subtitles.ninkai.hiden.ensou.slam",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ensou/slam",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "hiden.ame.scoop": {
+    "subtitle": "subtitles.ninkai.hiden.ame.scoop",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ame/scoop",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.ame.rain": {
+    "subtitle": "subtitles.ninkai.hiden.ame.rain",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ame/rain",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "hiden.ame.soak": {
+    "subtitle": "subtitles.ninkai.hiden.ame.soak",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/ame/soak_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:hiden/ame/soak_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
   }
 }

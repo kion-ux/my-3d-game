@@ -4,6 +4,7 @@ import dev.kiso.ninkai.Ninkai;
 import dev.kiso.ninkai.item.NkItems;
 import dev.kiso.ninkai.item.NkTabs;
 import dev.kiso.ninkai.jutsu.hiden.sumi.FudeStyle;
+import dev.kiso.ninkai.jutsu.hiden.sumi.SumiSuberi;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
@@ -49,6 +50,7 @@ public final class HidenItems {
         NkTabs.TOOLS.add(() -> OofudeItem.full(OOFUDE.get()));
         NkTabs.WEAR.add(SUMI_NO_KUBIMAKI::toStack);
         FudeStyle.init();
+        SumiSuberi.init(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, HidenBack::tick);
     }
 }

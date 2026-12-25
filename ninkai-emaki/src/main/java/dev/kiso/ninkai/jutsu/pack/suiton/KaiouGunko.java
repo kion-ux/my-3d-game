@@ -39,7 +39,7 @@ public final class KaiouGunko extends Jutsu {
     /** 鯱の fxParam: 泳ぐ / 跳ぶ / 噛む / 柱を昇る */
     public static final int SWIM = 0, LEAP = 1, BITE = 2, CLIMB = 3, CROSS = 4;
     /** 見た目の海が届く沖の半径 */
-    public static final float OKI = 58F;
+    public static final float OKI = 84F;
     /** 太鼓の拍。最初の一打ちと間隔 */
     public static final int BEAT0 = 10, BEAT = 20;
     /** 六頭の一列の渡り: 始まる tick 二度 / 一頭ごとの遅れ / 跳んでいる長さ */
@@ -65,7 +65,7 @@ public final class KaiouGunko extends Jutsu {
 
     /** 沖の海の半径。丘が湧いた後に外へ走り、引く時は丘へ駆け戻る */
     public static float far(float age, float draw) {
-        float t = 1 - Mth.clamp((age - 4) / 30F, 0, 1);
+        float t = 1 - Mth.clamp((age - 4) / 34F, 0, 1);
         return Mth.lerp(draw, RADIUS + (OKI - RADIUS) * (1 - t * t * t), 9);
     }
 
@@ -126,7 +126,7 @@ public final class KaiouGunko extends Jutsu {
         }
         u.right = new Vec3(-u.fwd.z, 0, u.fwd.x);
         u.k = Mth.clamp((float) (room(ctx, u.at) - 3) / 15F, 0.18F, 1);
-        if (u.k > 0.7F) CutGuard.offer(ctx, 116);
+        if (u.k > 0.7F) CutGuard.offer(ctx, 124);
         ctx.fxOn("call").dir(u.fwd).params(u.k).range(150).send();
         ctx.sound("suiton.kaiou_gunko.call", 1.8F, 1F);
         ctx.later(RISE, () -> {
@@ -157,7 +157,7 @@ public final class KaiouGunko extends Jutsu {
         float open = open(age), draw = draw(age), reach = reach(open, draw);
         if (age == 5) spawn(ctx, u);
         if (beat(age)) ctx.soundAt(u.at.add(0, 2, 0), "suiton.kaiou_gunko.drum", 3.2F, 1F);
-        if (u.k > 0.7F && (age == ROW1 - 28 || age == ROW2 - 16)) for (Shachi s : u.host) {
+        if (u.k > 0.7F && (age == ROW1 - 28 || age == ROW2 - 13)) for (Shachi s : u.host) {
             s.prey = null;
             s.launch = (age < ROW1 ? ROW1 : ROW2) + STEP * (s.id == 0 ? 5 : s.id - 1);
         }
@@ -356,6 +356,7 @@ public final class KaiouGunko extends Jutsu {
         s.prey = null;
         s.bitten = true;
         s.row = true;
+        s.launch = -1;
         s.body.setPos(s.s);
         set(s, CROSS);
         ctx.soundAt(u.at.add(0, 3, 0), "suiton.kaiou_gunko.drum", 2.6F, 1.12F + 0.07F * n);
@@ -407,7 +408,6 @@ public final class KaiouGunko extends Jutsu {
         if (s.t >= s.T) {
             s.prey = null;
             s.row = false;
-            s.launch = -1;
             s.rest = s.id == 0 ? 34 : 20;
             set(s, SWIM);
         }

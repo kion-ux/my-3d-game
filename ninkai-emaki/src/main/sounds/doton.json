@@ -372,6 +372,15 @@
       }
     ]
   },
+  "doton.iwayoroi.tie": {
+    "subtitle": "subtitles.ninkai.doton.iwayoroi.tie",
+    "sounds": [
+      {
+        "name": "ninkai:doton/iwayoroi/tie",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "doton.iwayoroi.chip": {
     "subtitle": "subtitles.ninkai.doton.iwayoroi.chip",
     "sounds": [

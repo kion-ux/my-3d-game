@@ -738,12 +738,89 @@ def une(seed):
     return f
 
 
+# ================================================================ 土竜の坑道: 潜っている本人の目に映る土の中
+def ana(seed):
+    """坑道の一節。目=原点、+Z が進む向き、長さ1.1。下半分が開いた樋の形。部品 0 土くれの壁 1 埋もれた石"""
+    def f():
+        s = Sculpt(seed, .035)
+        r = s.r
+        R = lambda a, k=1.0: V(math.sin(a) * 1.34 * k, -math.cos(a) * .80 * k, 0)
+        n = 13
+        A = [math.radians(-118 + 236 * i / n) for i in range(n + 1)]
+        s.part()
+        for i in range(n):  # 裏当て。隙間から外が見えないように
+            for z in (-.62, 0):
+                s.quad(R(A[i], 1.22) + V(0, 0, z), R(A[i + 1], 1.22) + V(0, 0, z), R(A[i + 1], 1.22) + V(0, 0, z + .64), R(A[i], 1.22) + V(0, 0, z + .64), .55)
+        for i in range(n):
+            a = (A[i] + A[i + 1]) / 2
+            for z in (-.30, .27):
+                k = 1.08 + r.uniform(-.09, .06)
+                c = R(a + r.uniform(-.05, .05), k) + V(0, 0, z + r.uniform(-.07, .07))
+                s.ball(c, (.30 + r.uniform(-.05, .05), .17 + r.uniform(-.03, .05), .32 + r.uniform(-.05, .04)), 7, 3, .55, .035, axis=norm(-R(a)), up=V(0, 0, 1))
+        s.part()
+        for i in range(3):
+            a = math.radians(r.uniform(-105, 105))
+            s.ball(R(a, .97) + V(0, 0, r.uniform(-.4, .4)), (r.uniform(.10, .20), r.uniform(.08, .14), r.uniform(.10, .20)), 7, 3, .2, .02, axis=norm(-R(a)), up=V(0, 0, 1))
+        return s
+    return f
+
+
+def kiriha():
+    """掘り進む先の土の壁。目の高さより少し下で崩れている。+Z が奥。部品 0 土くれ 1 石"""
+    s = Sculpt(154, .04)
+    r = s.r
+    s.part().hull([(V(0, -.75, .55), 1.75, .62), (V(0, -.62, .95), 1.75, .55)], 10, .6, .03)
+    for row, (y, z, n) in enumerate(((-.86, -.05, 7), (-.60, .16, 7), (-.36, .40, 8), (-.17, .70, 8))):
+        for i in range(n):
+            x = (i - (n - 1) / 2) * .46 + r.uniform(-.08, .08)
+            lift = .18 * (abs(x) / 1.6) ** 2
+            s.ball((x, y + lift + r.uniform(-.05, .05), z - .25 * (abs(x) / 1.6) ** 2 + r.uniform(-.06, .06)), (.27 + r.uniform(-.04, .05), .17 + r.uniform(-.03, .05), .26), 7, 3, .5, .04)
+    s.part()
+    for i in range(5):
+        s.ball((r.uniform(-1.3, 1.3), r.uniform(-.75, -.25), r.uniform(-.1, .35)), (r.uniform(.09, .17), .10, .12), 7, 3, .2, .02)
+    return s
+
+
+def ne(seed):
+    """天井から垂れる草の根。原点から下へ .6 ほど。部品 0 根 1 根元の土"""
+    def f():
+        s = Sculpt(seed, .004)
+        r = s.r
+        s.part()
+        for i in range(4):
+            a, l = r.uniform(0, 6.28), r.uniform(.30, .62)
+            o = V(math.cos(a) * .07, .05, math.sin(a) * .07)
+            d = V(math.cos(a) * r.uniform(.05, .22), -l, math.sin(a) * r.uniform(.05, .22))
+            p = curve([o, o + d * .4 + V(r.uniform(-.05, .05), 0, r.uniform(-.05, .05)), o + d], 6)
+            s.hull([(q, .020 * (1 - .14 * j), .020 * (1 - .14 * j)) for j, q in enumerate(p)], 5, 0, .002, up=V(0, 0, 1))
+            for j in (2, 3, 4):
+                b = r.uniform(0, 6.28)
+                e = p[j] + V(math.cos(b) * .10, -.09, math.sin(b) * .10)
+                s.hull([(p[j], .008, .008), ((p[j] + e) / 2 + V(0, .015, 0), .006, .006), (e, .003, .003)], 4, 0, .001, up=V(0, 0, 1))
+        s.part().ball((0, .02, 0), (.17, .08, .16), 7, 3, .4, .03)
+        return s
+    return f
+
+
+# ================================================================ 岩鎧の板が眠っている荒岩
+def araiwa(seed):
+    """半径 .5 の荒い岩。割れて板が出る。部品 = 8つの割れ片"""
+    def f():
+        s = Sculpt(seed, .035)
+        r = s.r
+        for i in range(8):
+            d = norm(V((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1) * r.uniform(.7, 1.2, 3))
+            s.part().ball(d * .27, (.27 + r.uniform(-.03, .05), .25 + r.uniform(-.03, .05), .27 + r.uniform(-.03, .05)), 7, 3, .5, .035)
+        return s
+    return f
+
 
 MESHES = {'ganken': ganken, 'onigawara': onigawara, 'munagawara': munagawara, 'mogura': mogura, 'hashira': hashira, 'ishizue': ishizue,
           'tsubute_1': tsubute(31), 'tsubute_2': tsubute(32), 'tsubute_3': tsubute(37), 'ita_1': ita(41), 'ita_2': ita(43), 'ita_3': ita(47),
           'kabuto': kabuto, 'dou': dou, 'hara': hara, 'koura': koura, 'koke': koke, 'kusazuri': kusazuri, 'nawa': nawa, 'shide': shide,
           'sode_r': sode, 'sode_l': mirror(sode), 'kote_r': kote, 'kote_l': mirror(kote), 'haidate_r': haidate, 'haidate_l': mirror(haidate), 'sune_r': sune, 'sune_l': mirror(sune),
-          'namazu_ue': namazu_ue, 'namazu_sita': namazu_sita, 'namazu_o': namazu_o, 'kara': kara, 'une_1': une(91), 'une_2': une(92), 'une_3': une(95)}
+          'namazu_ue': namazu_ue, 'namazu_sita': namazu_sita, 'namazu_o': namazu_o, 'kara': kara, 'une_1': une(91), 'une_2': une(92), 'une_3': une(95),
+          'ana_1': ana(151), 'ana_2': ana(152), 'ana_3': ana(153), 'kiriha': kiriha, 'ne_1': ne(155), 'ne_2': ne(158), 'araiwa_1': araiwa(161), 'araiwa_2': araiwa(162)}
 
 if __name__ == '__main__':
     args = sys.argv[1:]

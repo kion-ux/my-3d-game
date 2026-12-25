@@ -88,7 +88,7 @@ final class Suimen {
         double grip = len < 0.01 ? 0.22 : 0.18;
         vx = Mth.lerp(grip, vx, wx * max);
         vz = Mth.lerp(grip, vz, wz * max);
-        double off = top(p) - p.getY(), vy = Mth.clamp(off * 0.42, -0.7, 0.85);
+        double off = top(p) - p.getY(), vy = Mth.clamp(off * (off > 1 ? 0.62 : 0.42), -0.7, 1.25);
         if (hop > 0) {
             hop--;
             vy = v.y;

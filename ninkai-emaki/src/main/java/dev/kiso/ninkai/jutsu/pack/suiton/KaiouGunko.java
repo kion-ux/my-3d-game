@@ -55,7 +55,7 @@ public final class KaiouGunko extends Jutsu {
     }
 
     public static float open(float age) {
-        float t = 1 - Mth.clamp(age / 13F, 0, 1);
+        float t = 1 - Mth.clamp(age / 16F, 0, 1);
         return 1 - t * t * t;
     }
 
@@ -84,7 +84,7 @@ public final class KaiouGunko extends Jutsu {
         final List<Shachi> host = new ArrayList<>();
         /** 空の広さ 0.3..1 */
         float k;
-        int cool, round;
+        int cool, round, show;
         boolean column;
     }
 
@@ -356,13 +356,11 @@ public final class KaiouGunko extends Jutsu {
 
     /** 手の空いた鯱に獲物を割り当てる。獲物が少なくても、つねに誰かが襲っている */
     private static void hunt(JutsuContext ctx, Umi u, int age) {
+        // 狩りの合間にも、手の空いた一頭が術者の目の前を跳ぶ
+        if (age > BREACH + BREACH_LONG + 4 && age % 19 == 0) play(ctx, u);
         if (u.cool-- > 0) return;
         List<LivingEntity> prey = ctx.enemies(u.at.add(0, 2, 0), RADIUS + 1.5);
-        // 狩りの合間にも、手の空いた一頭が術者の目の前を跳ぶ
-        if (prey.isEmpty() || u.round % 4 == 3) {
-            play(ctx, u, !prey.isEmpty());
-            return;
-        }
+        if (prey.isEmpty()) return;
         int busy = 0;
         for (Shachi s : u.host) if (s.prey != null) busy++;
         if (busy >= Math.min(4, 2 + prey.size() / 2)) return;
@@ -384,28 +382,30 @@ public final class KaiouGunko extends Jutsu {
         u.cool = 8;
     }
 
-    /** 獲物がいない間も、鯱は海をまたいで跳び遊ぶ。術者の見ている側を選ぶ */
-    private static void play(JutsuContext ctx, Umi u, boolean prey) {
-        Shachi s = u.host.get(1 + u.round % 5);
-        u.round++;
-        u.cool = prey ? 5 : 11;
-        if (u.k < 0.4F || s.prey != null || s.mode != SWIM) return;
-        double yaw = ctx.caster.getYRot() * Mth.DEG_TO_RAD, a = Math.atan2(-Math.sin(yaw), Math.cos(yaw)) + (u.round % 4 - 1.5) * 0.55, sg = u.round % 2 == 0 ? 1 : -1;
-        Vec3 mid = u.at.add(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5), way = new Vec3(Math.cos(a) * sg, 0, -Math.sin(a) * sg);
-        double low = 0.6 - s.size * 1.3;
-        s.s = s.body.position();
-        // 今いる所から遠ければ、潜って回り込んでから次の機会に跳ぶ
-        if (s.s.subtract(mid).horizontalDistance() > 9) {
-            s.orbit = 9.5;
-            if (!prey) u.cool = 3;
-            return;
+    /** 術者の見ている先で、潜っていた一頭が海をまたいで跳ぶ。獲物がいなくても海は静まらない */
+    private static void play(JutsuContext ctx, Umi u) {
+        if (u.k < 0.4F) return;
+        double yaw = ctx.caster.getYRot() * Mth.DEG_TO_RAD, look = Math.atan2(-Math.sin(yaw), Math.cos(yaw));
+        Vec3 ahead = new Vec3(Math.sin(look), 0, Math.cos(look));
+        // 術者の背の側にいる一頭を選び、水の下を通して前へ回す
+        Shachi s = null;
+        double back = 1.0E9;
+        for (Shachi o : u.host) {
+            double d = o.body.position().subtract(u.at).dot(ahead);
+            if (o.id == 0 || o.prey != null || o.mode != SWIM || d >= back) continue;
+            back = d;
+            s = o;
         }
-        way = way.dot(s.body.velocity()) < 0 ? way.scale(-1) : way;
-        Vec3 e = s.s.add(way.scale(7 + 1.5 * s.size));
-        s.e = new Vec3(e.x, u.at.y + low, e.z);
-        s.arc = (4.5 + 1.2 * (u.round % 3)) * u.k;
+        if (s == null) return;
+        u.show++;
+        double sg = u.show % 2 == 0 ? 1 : -1, a = look + 0.28 * ((u.show % 3) - 1), half = 5.5 + s.size * 1.4, low = 0.6 - s.size * 1.3;
+        Vec3 way = new Vec3(Math.cos(a) * sg, 0, -Math.sin(a) * sg), mid = u.at.add(Math.sin(a) * 9.0, low, Math.cos(a) * 9.0);
+        s.s = mid.subtract(way.scale(half));
+        s.e = mid.add(way.scale(half));
+        s.body.setPos(s.s);
+        s.arc = (11 + 1.6 * (u.show % 3)) * u.k;
         s.kh = 9;
-        s.T = 22;
+        s.T = 24;
         s.bitten = true;
         set(s, LEAP);
         ctx.soundAt(s.s.add(0, 1.5, 0), "suiton.kaiou_gunko.leap", 1.4F, 1F);

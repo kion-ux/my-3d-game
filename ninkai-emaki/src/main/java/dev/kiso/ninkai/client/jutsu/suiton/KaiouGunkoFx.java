@@ -134,7 +134,7 @@ final class KaiouGunkoFx {
         private final float k, seed;
         private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(14, 2.6F).scrollA(0.004F, -0.010F).uvB(9, 2).scrollB(-0.004F, 0.003F).warp(0.20F).calm(0.40F).ramp(SuiryuuShoutenFx.RYUU).glow(0).bloom(0).refract().alpha(0.93F).lit(0.42F).edgeSoft(0).soft(0.10F);
         private final FxStyle foam = FxStyle.tile("nami").uvA(14, 2.6F).scrollA(0.004F, -0.010F).ramp(Mizu.AI).heat(1.4F).glow(0).bloom(0).lit(0.4F).edgeSoft(0).soft(0.03F);
-        private final FxStyle rope = Mizu.lines(1.8F, 5, -0.07F, 0.004F).ramp(SuiryuuShoutenFx.RYUU).calm(0.45F).lit(0.35F).edge(0.05F, 0), rope2 = Mizu.lines(1.8F, 5, -0.07F, 0.004F).heat(1.3F), lid = Mizu.claws(9, 0.010F), lid2 = Mizu.claws(7, -0.013F).heat(0.88F), skirt = Mizu.claws(13, -0.009F), top = Mizu.lines(3, 1.2F, 0.02F, 0.01F).ramp(SuiryuuShoutenFx.RYUU).heat(1.15F).lit(0.4F).edgeSoft(0);
+        private final FxStyle rope = Mizu.lines(1.8F, 5, -0.07F, 0.004F).ramp(SuiryuuShoutenFx.RYUU).calm(0.45F).lit(0.35F).edge(0.05F, 0), rope2 = Mizu.lines(1.8F, 5, -0.07F, 0.004F).heat(1.3F), lid = Mizu.claws(9, 0.010F), lid2 = Mizu.claws(7, -0.013F).heat(0.88F), skirt = Mizu.claws(13, -0.009F), top = Mizu.lines(3, 2.4F, 0.02F, 0.01F).ramp(SuiryuuShoutenFx.RYUU).calm(0.40F).heat(0.80F).lit(0.4F).edgeSoft(0);
         private final Ohnami wave;
         private final Ohnami.Line line = this::edge;
         @Nullable JutsuSerpent king;
@@ -465,16 +465,16 @@ final class KaiouGunkoFx {
             boolean in = c.mine() && FxAnchor.firstPerson(c.entity());
             float up = CoreCurve.back((age + 0.8F) / 8F), er = CoreCurve.smooth((age - 20) / 17F), sink = CoreCurve.in((age - 24) / 20F), h = high * up * (1 - 0.45F * sink);
             // 筒。真っ直ぐな管に見えないよう、太さが下から上へ波打って昇る
-            for (int q = 0; q < 2; q++) {
+            for (int q = 0; q < (in ? 1 : 2); q++) {
                 boolean white = q == 1;
                 d.at(at).cloth(white ? vein : wall, 22, 34, (u, v, o) -> {
                     float an = v * Mth.TWO_PI + u * 3.4F + age * 0.05F, w = 4.3F + 3.4F * (float) Math.pow(1 - u, 5) + 1.5F * u * u + 0.45F * Mth.sin(u * 15 - age * 0.9F) + 0.40F * Mth.sin(an * 3 + u * 8);
                     float lay = u < 0.05F ? SuiryuuShoutenFx.ground(g, at, an, w) : 0;
                     o.set(Mth.sin(an) * w, lay + h * u * (1 + 0.07F * u * Mth.sin(an * 4 + 1)), Mth.cos(an) * w);
-                    o.heat = white ? 1.35F : 0.42F + 0.62F * u + 0.24F * Mth.sin(an * 5 + u * 11 - age * 0.3F);
+                    o.heat = white ? 1.35F : (in ? 0.30F : 0.42F) + (in ? 0.34F : 0.62F) * u + 0.24F * Mth.sin(an * 5 + u * 11 - age * 0.3F);
                     // 上から千切れて消える
                     float gone = Mth.clamp(er * 1.9F - (1 - u) * 0.9F, 0, 1);
-                    o.erode = white ? Mth.clamp(0.74F - 0.34F * u + 0.24F * Mth.sin(an * 2 + u * 9 - age * 0.4F), 0, 1) + gone + (in ? 0.30F : 0) : gone;
+                    o.erode = white ? Mth.clamp(0.74F - 0.34F * u + 0.24F * Mth.sin(an * 2 + u * 9 - age * 0.4F), 0, 1) + gone : gone;
                 });
             }
             // 天辺で開く泡の傘

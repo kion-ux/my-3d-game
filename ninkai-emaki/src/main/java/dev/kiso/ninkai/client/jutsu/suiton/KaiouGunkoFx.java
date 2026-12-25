@@ -232,6 +232,10 @@ final class KaiouGunkoFx {
             return fade < 0.3F && p.subtract(at).horizontalDistance() < Math.max(reach, far - 2);
         }
 
+        private float roam() {
+            return wide ? Math.max(reach, Math.min(far - 4, KaiouGunko.ROAM)) : reach;
+        }
+
         private float pillar() {
             return KaiouGunko.PILLAR * CoreCurve.back((a - 1) / 13F) * k * (1 - ebb);
         }
@@ -241,9 +245,9 @@ final class KaiouGunkoFx {
             if (!Suimen.mine(e.getOwner(), who) || e.ending() || a < 1) return Double.NaN;
             Vec3 d = who.position().subtract(at);
             double r = d.horizontalDistance();
-            if (r > reach - 0.4) return Double.NaN;
             calc(0);
-            float y = KaiouGunko.level((float) (r / KaiouGunko.RADIUS), open * k, draw) * (1 - ebb) + pillar() * (1 - duck);
+            if (r > roam() - 0.4) return Double.NaN;
+            float y = (wide && r > KaiouGunko.RADIUS ? Math.min(KaiouGunko.off((float) r, open * k, draw), oki.ground((float) d.x, (float) d.z) + 1.2F) : KaiouGunko.level((float) (r / KaiouGunko.RADIUS), open * k, draw)) * (1 - ebb) + pillar() * (1 - duck);
             return ebb > 0.97F ? Double.NaN : at.y + y;
         }
 
@@ -310,10 +314,11 @@ final class KaiouGunkoFx {
             if (k <= 0.7F || !(e.getOwner() instanceof LivingEntity w) || !w.isAlive()) return;
             Vec3 f = Vec3.directionFromRotation(0, w.getYHeadRot()), r = new Vec3(-f.z, 0, f.x);
             CutList cuts = CutList.of(w, JutsuRank.S);
-            int s = cuts.side(at.add(0, 8, 0), 15, 3, -20);
+            int s = cuts.side(at.add(0, 8, 0), 18, 4, -30);
             r = r.scale(s);
             cuts.cut(20).from(CutList.at(at.add(r.scale(9)).add(f.scale(-11)).add(0, 13, 0))).to(CutList.at(at.add(r.scale(7)).add(f.scale(-9)).add(0, 11, 0))).look(CutList.at(at.add(0, 3, 0))).fov(0.10F, 0.28F).roll(-4, 5).free();
-            cuts.cut(28).from(CutList.at(at.add(r.scale(13)).add(f.scale(-21)).add(0, 2.2, 0))).to(CutList.at(at.add(r.scale(17)).add(f.scale(-27)).add(0, 2.8, 0))).look(CutList.at(at.add(0, 8, 0))).lookTo(CutList.at(at.add(0, 13.5, 0))).fov(0.26F, 0.16F).roll(2, 0).free();
+            // 天を突く柱の天辺まで入る引き
+            cuts.cut(30).from(CutList.at(at.add(r.scale(15)).add(f.scale(-26)).add(0, 3.0, 0))).to(CutList.at(at.add(r.scale(22)).add(f.scale(-38)).add(0, 5.0, 0))).look(CutList.at(at.add(0, 11, 0))).lookTo(CutList.at(at.add(0, 15.5, 0))).fov(0.24F, 0.12F).roll(2, 0).free();
             cuts.gaze(2, 8, () -> at.add(f.scale(5)).add(0, 1, 0), 0.6F, 0, -0.2F).gaze(KaiouGunko.DRAW + 4, 6, () -> at.add(f.scale(6)).add(0, 24, 0), 0.75F, 3, 0.8F).gaze(KaiouGunko.DRAW + 24, 14, null, 0);
             cuts.out(10).play();
         }
@@ -436,7 +441,7 @@ final class KaiouGunkoFx {
             if (e.getOwner() == null || e.ending() || ebb > 0.95F) return;
             Vec3 w = e.getOwner() instanceof LivingEntity l && l.isAlive() ? l.getPosition(partial) : standO.lerp(stand, partial);
             double r = w.subtract(at).horizontalDistance();
-            if (r > reach - 0.3) return;
+            if (r > roam() - 0.3) return;
             float base = surface(w), low = Mth.lerp(partial, duckO, duck), tall = (float) (w.y - base);
             // 体が柱の天辺に載っている時だけ、足の裏まで伸ばす。跳んだら離れる
             tall = Mth.clamp(tall, 0.05F, pillar() * (1 - low) + 0.35F) - 0.06F;

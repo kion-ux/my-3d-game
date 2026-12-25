@@ -40,6 +40,8 @@ public final class KaiouGunko extends Jutsu {
     public static final int SWIM = 0, LEAP = 1, BITE = 2, CLIMB = 3, CROSS = 4;
     /** 見た目の海が届く沖の半径 */
     public static final float OKI = 84F;
+    /** 術者が水柱に乗ったまま沖へ出られる半径 */
+    public static final float ROAM = 42F;
     /** 太鼓の拍。最初の一打ちと間隔 */
     public static final int BEAT0 = 10, BEAT = 20;
     /** 六頭の一列の渡り: 始まる tick 二度 / 一頭ごとの遅れ / 跳んでいる長さ */
@@ -186,13 +188,13 @@ public final class KaiouGunko extends Jutsu {
     private static void carry(LivingEntity who, Umi u, JutsuZone z, float reach, float open, float draw, float ebb) {
         Vec3 d = who.position().subtract(u.at);
         double r = d.horizontalDistance();
-        if (r > reach + 1.5) return;
+        if (r > (u.k > 0.7F && draw <= 0 ? ROAM : reach) + 1.5) return;
         Mobility.noFall(who, 30);
         if (who instanceof ServerPlayer p) {
             ((ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0);
             return;
         }
-        double y = u.at.y + (level((float) (r / RADIUS), open, draw) + PILLAR * open) * ebb;
+        double y = u.at.y + ((r > RADIUS ? off((float) r, open, draw) : level((float) (r / RADIUS), open, draw)) + PILLAR * open) * ebb;
         if (who.getY() < y + 0.4) {
             Vec3 v = who.getDeltaMovement();
             who.setDeltaMovement(v.x * 0.5, Mth.clamp((y - who.getY()) * 0.35, -0.4, 0.7), v.z * 0.5);

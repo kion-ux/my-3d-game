@@ -76,9 +76,9 @@ public static final MeleeStyle FUDE = MeleeStyles.register(MeleeStyle.of("sumizo
     .item(MyItems.OOFUDE)                              // または .tag(TAG) / .when(stack -> …)。priority(既定10)が大きいほど先
     .timing(MeleeStyle.Timing.HEAVY)                   // 入力→当たり / 当たりの間隔 / 締めまで / 残心（MOTION.md 2-1）
     .ground(                                           // その場の連撃。最後は finish
-        MeleeMove.strike("fude_1", Hit.Style.SLASH).power(1.4).reach(3.9).arc(90).step(0.3).track(6).crowd(0.9),
-        MeleeMove.strike("fude_2", Hit.Style.SLASH).power(1.4).reach(3.9).arc(90),
-        MeleeMove.finish("fude_3", Hit.Style.HEAVY).power(2.8).reach(4.2).arc(100).knockback(1.4).quake(3))
+        MeleeMove.strike("fude_yoko", Hit.Style.SLASH).power(1.4).reach(3.9).arc(90).step(0.3).track(6).crowd(0.9),
+        MeleeMove.strike("fude_tate", Hit.Style.SLASH).power(1.4).reach(3.9).arc(90),
+        MeleeMove.finish("fude_harai", Hit.Style.HEAVY).power(2.8).reach(4.2).arc(100).knockback(1.4).quake(3))
     .ground(MeleeDir.FORWARD, …).ground(MeleeDir.BACK, …)   // 任意。前/後ろへ動きながらの枝。何手目かは枝を移っても続く
     .air(MeleeMove.air("fude_air_1", …), …).slam(MeleeMove.slam("fude_air_3"))   // 空中の連撃と叩き落とし
     .launcher(MeleeMove.launcher("kick_launch"))       // しゃがみ攻撃

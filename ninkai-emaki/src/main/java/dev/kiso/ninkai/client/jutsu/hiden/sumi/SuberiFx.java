@@ -76,7 +76,7 @@ final class SuberiFx {
             v = v.normalize();
             Vec3 side = new Vec3(-v.z, 0, v.x);
             // 穂は体の右後ろを引きずる
-            Vec3 c = at.subtract(v.scale(0.55)).add(side.scale(0.28));
+            Vec3 c = at.subtract(v.scale(1.25)).add(side.scale(0.55));
             float[] q = new float[10];
             for (int i = 0; i < 3; i++) {
                 Vec3 e = c.add(side.scale((i - 1) * 0.55));

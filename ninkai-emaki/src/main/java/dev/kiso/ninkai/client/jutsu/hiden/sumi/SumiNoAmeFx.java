@@ -1,0 +1,173 @@
+package dev.kiso.ninkai.client.jutsu.hiden.sumi;
+
+import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxDraw;
+import dev.kiso.ninkai.client.fx.FxGround;
+import dev.kiso.ninkai.client.fx.FxRamp;
+import dev.kiso.ninkai.client.fx.FxRegistry;
+import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Stage;
+import dev.kiso.ninkai.client.jutsu.BodyFx;
+import dev.kiso.ninkai.client.jutsu.CoreCurve;
+import dev.kiso.ninkai.client.sound.LoopSound;
+import dev.kiso.ninkai.combat.entity.JutsuZone;
+import dev.kiso.ninkai.jutsu.hiden.sumi.SumiNoAme;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/** 墨の雨。真っ直ぐに降る黒い針と、刺さって染みていく跡。まわりには薄墨の峰が一筆ずつ立ち、空が紙になる */
+public final class SumiNoAmeFx {
+    private static final SkyTone KAMI_ZORA = SkyTone.of(0x8F8A86, 0xC4BCAE, 0xEEE6D6).cloud(0.55F, 0x6E6A6C, 0xF6EFE0).land(0xE4DCCE, 0.85F, 0.12F).haze(0.30F);
+    private static final FxRamp WASH = FxRamp.stops(0F, 0x6C6970, 0.30F, 0xA39D98, 0.55F, 0xD6CDBE, 1F, 0xF6EFE0);
+    private static final int NEEDLES = 440;
+
+    private SumiNoAmeFx() {}
+
+    public static void register() {
+        FxRegistry.register("hiden/sumi_no_ame/scoop", SumiNoAmeFx::scoop);
+        FxRegistry.registerEntity("hiden/sumi_no_ame/ame", (JutsuZone e) -> new Ame(e));
+    }
+
+    /** 穂から天へ、墨の柱がねじれて抜ける */
+    private static void scoop(FxContext c) {
+        int seed = c.random.nextInt(999);
+        c.every(6, i -> {
+            if (i < 1) return;
+            Vec3 p = OofudeFx.tip(c.entity());
+            if (p != null) SumiInk.drops(c, p, 0.15F, SumiInk.UP, 16, 0.5F, 1.3F, 0.06F, 0.16F, 12);
+        });
+        c.after(SumiNoAme.SCOOP, () -> {
+            Vec3 t = OofudeFx.tip(c.entity()), at = t == null ? c.pos.add(0, 3, 0) : t;
+            SumiInk.mist(c, at.add(0, 0.6, 0), 0.4F, new Vec3(0, 0.3, 0), 0.5F, 1.1F, 5, 0.5F);
+            FxStyle koi = SumiInk.brush(SumiInk.KOI, 1.0F, 0.04F).uvA(2.4F, 0.9F), usu = SumiInk.brush(SumiInk.USU, 1.0F, 0.12F).uvA(2, 0.8F).alpha(0.6F);
+            c.draw(17, (d, q, age) -> {
+                float up = 11 * CoreCurve.out((age + 1) / 7F), low = 9 * CoreCurve.smooth((age - 2) / 9F), gone = CoreCurve.smooth((age - 6) / 11F);
+                for (int j = 0; j < 9; j++) {
+                    float ph = j * 2.39996F + seed, w = 0.20F + 0.22F * hash(j + seed), wide = 0.25F + 0.75F * hash(j * 3 + seed);
+                    d.at(at).cloth((j < 6 ? koi : usu).erode(gone), 22, 3, (u, v, o) -> {
+                        float y = Mth.lerp(u, low, up), a = ph + y * (0.10F + 0.16F * wide) + age * 0.16F, r = 0.08F + 0.15F * y * wide;
+                        float e = (v * 2 - 1) * w * (0.35F + u);
+                        o.set(Mth.cos(a) * r - Mth.sin(a) * e, y, Mth.sin(a) * r + Mth.cos(a) * e);
+                        o.erode = Mth.clamp(0.5F * u * u + gone, 0, 1);
+                    });
+                }
+            });
+        });
+    }
+
+    private static float hash(int i) {
+        return Mth.frac(Mth.sin(i * 12.9898F + 78.2F) * 43758.547F);
+    }
+
+    private static final class Ame extends BodyFx<JutsuZone> {
+        private final Vec3 zero;
+        private final FxGround ground;
+        /** 日輪の立つ向き。術者が見ていた空 */
+        private final float an;
+
+        Ame(JutsuZone e) {
+            super(e);
+            zero = e.position();
+            an = ((e.getOwner() == null ? 0 : e.getOwner().getYRot()) + 90 + 26) * Mth.DEG_TO_RAD;
+            ground = FxGround.around(e.level(), zero, SumiNoAme.RADIUS + 4);
+            Stage.sky(zero, 34, KAMI_ZORA, 16, SumiNoAme.LIFE - 20, 34);
+            LoopSound.follow(e, "hiden.ame.rain", 1.6F, () -> !e.ending()).fade(8, 20);
+        }
+
+        @Override
+        protected void update() {
+            if (e.ending()) return;
+            float r = SumiNoAme.RADIUS * Math.min(1, 0.3F + age / 14F);
+            for (int i = 0; i < 7; i++) {
+                Vec3 p = spot(r);
+                SumiInk.drops(c, p.add(0, 0.05, 0), 0.03F, SumiInk.UP, 50, 0.05F, 0.16F, 0.02F, 0.05F, 3);
+            }
+            SumiInk.stain(c, spot(r), c.rand(0.12F, 0.42F), 60 + c.random.nextInt(50));
+            if (age % 7 == 0) SumiInk.stain(c, spot(r), c.rand(0.8F, 2.1F), 120 + c.random.nextInt(60));
+            if (age % 5 == 0) SumiInk.mist(c, spot(r).add(0, 0.25, 0), 0.6F, new Vec3(c.rand(-0.02F, 0.02F), 0, c.rand(-0.02F, 0.02F)), 0.9F, 1.8F, 1, 0.26F);
+        }
+
+        private Vec3 spot(float r) {
+            float a = c.rand(0, Mth.TWO_PI), q = r * Mth.sqrt(c.rand(0, 1));
+            double x = zero.x + Mth.cos(a) * q, z = zero.z + Mth.sin(a) * q;
+            return new Vec3(x, ground.height(x, z), z);
+        }
+
+        @Override
+        public void render(FxDraw d, float partial) {
+            float a = age + partial, end = e.fade(partial), in = Math.min(1, 0.3F + a / 14F);
+            paper(d, a, end, in);
+            peaks(d, a, end);
+            needles(d, a, end, in);
+        }
+
+        /** 地に敷く紙。濡れた薄墨の暈しが、縁からにじみ出る */
+        private void paper(FxDraw d, float a, float end, float in) {
+            float k = CoreCurve.smooth(a / 26F), r = 15.5F * (0.35F + 0.65F * in);
+            FxStyle s = FxStyle.tile("noise", "flow").ramp(WASH).heat(1.15F).glow(0).bloom(0).lit(0.85F).calm(0.35F).uvA(1.3F, 1.3F).uvB(0.8F, 0.8F).warp(0.4F).edgeSoft(0.35F).soft(0);
+            d.decal(s.alpha(0.86F * k * (1 - end)).erode(0.10F + 0.5F * (1 - k) + 0.6F * end), zero, r, 30, 1.6F);
+        }
+
+        /** 黒い針。5 tick で落ち、地に刺さって、細って消える */
+        private void needles(FxDraw d, float a, float end, float in) {
+            FxStyle ink = FxStyle.tile("fude").ramp(SumiInk.KOI).heat(0.7F).glow(0).bloom(0).lit(0.3F).calm(0.8F).edge(0, 0.10F).edgeSoft(0.2F).soft(0);
+            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            int n = (int) (NEEDLES * Math.min(1, a / 10F));
+            for (int i = 0; i < n; i++) {
+                float per = 15 + 6 * hash(i * 3 + 1), tt = a + per * hash(i * 7 + 2), q = tt % per;
+                int turn = (int) (tt / per);
+                if (end > 0 && a - q > SumiNoAme.LIFE) continue;
+                int s = i * 131 + turn * 977 + e.seed() % 1000;
+                float an = hash(s) * Mth.TWO_PI, r = SumiNoAme.RADIUS * in * Mth.sqrt(hash(s + 1)), len = 0.45F + 0.75F * hash(s + 2);
+                double x = zero.x + Mth.cos(an) * r, z = zero.z + Mth.sin(an) * r, y = ground.height(x, z);
+                if (cam.distanceToSqr(x, cam.y, z) < 2.2) continue;
+                float fall = 5, w = 0.007F + 0.009F * hash(s + 3);
+                if (q < fall) {
+                    double top = y + (1 - q / fall) * 11;
+                    d.beam(ink.erode(0).alpha(0.9F), new Vec3(x, top + 1.4 + len * 2.2, z), new Vec3(x, top, z), w);
+                } else {
+                    float k = (q - fall) / (per - fall);
+                    d.beam(ink.erode(CoreCurve.smooth((k - 0.35F) / 0.65F)).alpha(1), new Vec3(x, y + len * (1 - 0.55F * k), z), new Vec3(x, y - 0.05, z), w * 1.3F);
+                }
+            }
+        }
+
+        /** 薄墨の峰。遠いほど淡い三重。一筆ずつ横へ引かれて立つ */
+        private void peaks(FxDraw d, float a, float end) {
+            int seed = e.seed() % 500;
+            Vec3 out = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(zero);
+            boolean far = out.horizontalDistance() > 13; // 外から眺める時、手前の峰で中を隠さない
+            for (int l = 2; l >= 0; l--) {
+                float rad = 13.2F + 1.5F * l, tall = 4.6F + 2.7F * l, p = CoreCurve.smooth((a - 3 - (2 - l) * 5) / 20F);
+                if (p <= 0) continue;
+                int k = l;
+                FxStyle s = SumiInk.brush(l == 0 ? SumiInk.KOI : SumiInk.USU, l == 0 ? 1.5F : 1.05F - 0.12F * l, 0).edge(0, 0).uvA(7, 0.9F).lit(0.55F).alpha((l == 0 ? 0.42F : 0.42F) * (1 - end)).edgeSoft(0.25F);
+                d.at(zero).cloth(s, 72, 5, (u, v, o) -> {
+                    float an = u * Mth.TWO_PI + k * 0.7F, x = u * 9 + k * 40;
+                    float q = Math.abs(FudeMoji.wob(x, seed)) * 0.62F + 0.30F * Math.abs(FudeMoji.wob(x * 2.7F, seed + 9)) + 0.10F * FudeMoji.wob(x * 8, seed + 21);
+                    // 継ぎ目をそろえる
+                    float seam = Math.min(1, Math.min(u, 1 - u) * 12);
+                    float h = tall * (0.18F + q * seam);
+                    o.set(Mth.cos(an) * rad, -0.6F + (h + 0.6F) * v, Mth.sin(an) * rad);
+                    // 稜線は濃く、裾は霞に溶ける
+                    boolean near = far && Mth.cos(an) * out.x + Mth.sin(an) * out.z > 0;
+                    o.alpha = (0.10F + 0.90F * v) * (near ? 0.3F : 1);
+                    o.erode = Mth.clamp((1 - v) * 0.30F + (u > p ? 1 : 0) + 0.7F * end, 0, 1);
+                });
+            }
+            // 朱の日輪
+            float sun = CoreCurve.out((a - 14) / 10F) * (1 - end);
+            if (sun <= 0) return;
+            FxStyle shu = FxStyle.tile("noise").ramp(FudeMoji.SHU).heat(1.35F).glow(0).bloom(0).lit(0.2F).calm(0.7F).edgeSoft(0.08F).soft(0).alpha(0.80F * sun);
+            
+            Vec3 at = zero.add(Mth.cos(an) * 16.6, 7.6, Mth.sin(an) * 16.6);
+            d.at(at).face(zero.add(0, 7.6, 0).subtract(at)).cloth(shu, 28, 3, (u, v, o) -> {
+                float t = u * Mth.TWO_PI, r = 2.1F * v * sun * (1 + 0.02F * Mth.sin(t * 7));
+                o.set(Mth.cos(t) * r, Mth.sin(t) * r, 0);
+                o.erode = v > 0.9F ? 0.25F : 0;
+            });
+        }
+    }
+}

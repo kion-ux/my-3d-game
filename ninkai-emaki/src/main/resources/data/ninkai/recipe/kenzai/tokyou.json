@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PPP",
+  " H ",
+  " P "
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "H": {
+   "item": "ninkai:hashira"
+  }
+ },
+ "result": {
+  "id": "ninkai:tokyou",
+  "count": 4
+ }
+}

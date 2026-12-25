@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/mon_ikazuchi"},"facing=east":{"model":"ninkai:block/kumiki/mon_ikazuchi","y":90},"facing=south":{"model":"ninkai:block/kumiki/mon_ikazuchi","y":180},"facing=west":{"model":"ninkai:block/kumiki/mon_ikazuchi","y":270}}}

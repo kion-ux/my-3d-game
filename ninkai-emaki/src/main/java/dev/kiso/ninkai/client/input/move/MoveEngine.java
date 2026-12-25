@@ -921,7 +921,7 @@ public final class MoveEngine {
         if (state == MoveState.AIR_JUMP && stateTicks > 9 || state != MoveState.AIR_JUMP) {
             if (WireEngine.flying()) setState(MoveState.WIRE_AIR);
             else if (onWater && airTicks < 3 && v.y <= 0) setState(MoveState.WATER_RUN);
-            else if (momentum && (airTicks > 1 || v.y > 0.25)) setState(MoveState.FLOW_AIR);
+            else if (momentum && (airTicks > 1 || v.y > 0.25 || vaultTicks > 0)) setState(MoveState.FLOW_AIR);
             else setState(running && !onWater ? MoveState.NINJA_RUN : MoveState.NONE);
         }
         // 頂点でふわりと浮く時間を作る。跳んだ高さが読め、次の手を選ぶ余裕になる

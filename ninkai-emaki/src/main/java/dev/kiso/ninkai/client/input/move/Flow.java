@@ -253,11 +253,11 @@ final class Flow {
     static double vaultY(LocalPlayer p, double s, double vy) {
         Vault v = vault;
         if (v == null) return vy;
-        gone += s;
-        if (gone > v.far + 0.05) {
+        if (gone > v.far + 0.03) { // 体がすっかり抜けてから降りる（縁に足を置くと吸い付いてしまう）
             vault = null;
-            return Math.min(vy, -0.06);
+            return Math.min(vy, -0.10);
         }
+        gone += s;
         double k = v.near < 0.12 ? 1 : Math.min(1, gone / v.near);
         return base + (v.top + 0.05) * Math.sin(k * Math.PI / 2) - p.getY();
     }

@@ -22,25 +22,6 @@ def wave(c, name, base, amp, n=1, ph=0.0):
     c.ch[name] = lambda t: np.array([b + a * math.sin(2 * math.pi * (n * t / L + ph)) for b, a in zip(base, amp)])
 
 
-def ninja_run():
-    """忍者走り。胴を深く倒し、腕は後ろへ流し、脚だけが激しく回る。"""
-    c = Clip('player/ninja_run', 10, 'loop', mask='auto', fade=(3, 4), speed=4.8)
-    feet(c, RUN_FOOT)
-    wave(c, 'hips_pos', (0, -2.9, -.2), (.35, .95, .35), 2, -.19)
-    wave(c, 'hips', (-18, 0, 0), (2, 11, 3), 1, .25)
-    wave(c, 'torso', (-17, 0, 0), (0, -5, -2), 1, .22)
-    wave(c, 'chest', (-19, 0, 0), (0, -9, -2.5), 1, .20)
-    wave(c, 'head', (48, 0, 0), (2.5, 3, 1.5), 1, .16)
-    # 腕は胸の後ろへ。上下の跳ねから少し遅れてたなびく
-    c.add(lambda t, v: [v.__setitem__(k, w) for k, w in {
-        'arm_r': _v(-54 + 5 * _s(t, 10, 2, -.30) + 3 * _s(t, 10, 1, .1), -8, 13 + 3 * _s(t, 10, 2, -.05)),
-        'arm_l': _v(-54 + 5 * _s(t, 10, 2, -.30) - 3 * _s(t, 10, 1, .1), 8, -13 - 3 * _s(t, 10, 2, -.05)),
-        'forearm_r': _v(12 + 7 * _s(t, 10, 2, -.42), 0, 0), 'forearm_l': _v(12 + 7 * _s(t, 10, 2, -.42), 0, 0),
-        'hand_r': _v(-8 + 6 * _s(t, 10, 2, -.52), 0, 6), 'hand_l': _v(-8 + 6 * _s(t, 10, 2, -.52), 0, -6)}.items()])
-    c.ev([0, 'fx:core/step_dust@root'], [5, 'fx:core/step_dust@root'])
-    return c
-
-
 def _v(*a):
     return np.array(a, float)
 
@@ -249,7 +230,7 @@ def substitute():
     return c
 
 
-ALL = [ninja_run, water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, chakra_charge, fall, parry, substitute]
+ALL = [water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, chakra_charge, fall, parry, substitute]
 
 
 def clips():

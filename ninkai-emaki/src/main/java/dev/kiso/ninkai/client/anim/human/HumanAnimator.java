@@ -52,6 +52,8 @@ public final class HumanAnimator {
     public final SignLayer signs = new SignLayer();
     private boolean ninja;
     private float moving, movingO, armsFree = 1F, armsFreeO = 1F, lean, leanO, stance, stanceO;
+    /** 弓・弩・望遠鏡・食べ物などを使っている度合い。体はバニラの構えに戻り、狙った先へ腕がまっすぐ伸びる */
+    private float aim, aimO;
     private float aura, auraO;
     private int auraColor = 0x7FC8FF;
     private CastState.Phase phase = CastState.Phase.NONE;
@@ -224,7 +226,9 @@ public final class HumanAnimator {
         boolean loose = e.isPassenger() || e.isSwimming() || e.isFallFlying() || e.isVisuallyCrawling() || !e.onGround() && !e.isInWater() && Math.abs(e.getDeltaMovement().y) > 0.12;
         moving += ((loose ? 1F : Mth.clamp(e.walkAnimation.speed() * 3F, 0F, 1F)) - moving) * 0.35F;
         armsFreeO = armsFree;
-        boolean using = e.isUsingItem() || e.swinging || e.isVisuallySwimming() || e.isFallFlying();
+        boolean aiming = BodyLayer.aiming(e), using = aiming || e.swinging || e.isVisuallySwimming() || e.isFallFlying();
+        aimO = aim;
+        aim = Mth.approach(aim, aiming ? 1F : 0F, aiming ? 0.34F : 0.2F);
         armsFree += ((using ? 0F : 1F) - armsFree) * (using ? 0.8F : 0.3F);
         stanceO = stance;
         stance = Mth.approach(stance, ninja || wield != null || forcedNinja ? 1F : 0F, 0.2F);
@@ -457,14 +461,18 @@ public final class HumanAnimator {
     public void evaluate(LivingEntity e, Pose p, float partial) {
         double now = prepare(e, partial);
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
-        float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree), st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
+        float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree);
+        float st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance)) * (1F - SignLayer.smooth(Mth.lerp(partial, aimO, aim)));
         Walk.apply(e, p, partial, Mth.lerp(st, 0.55F * BodyConfig.strength(), 1F) * mov, arms);
         for (Playing pl : oldIdle) layer(p, pl, now, st * (1F - mov) * pl.weight(now), 1F, arms, e);
         if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F : 1F - mov), 1F - mov, arms, e);
         for (Playing pl : loco) {
             float w = pl.weight(now);
             layer(p, pl, now, w, 1F, arms, e);
-            if (w > 0.001F && pl.clip.id.getPath().endsWith("/dive")) WirePose.along(e, p, partial, wentO.lerp(went, partial), w);
+            if (w > 0.001F && pl.clip.id.getPath().endsWith("/dive")) {
+                net.minecraft.world.phys.Vec3 g = wentO.lerp(went, partial);
+                WirePose.along(e, p, partial, new net.minecraft.world.phys.Vec3(g.x * 0.62, Math.min(g.y, 0) - 0.42, g.z * 0.62), w, 7F);
+            }
         }
         float ln = Mth.lerp(partial, leanO, lean);
         if (move != null && Math.abs(ln) > 0.05F) {
@@ -474,6 +482,12 @@ public final class HumanAnimator {
             p.rot[Rig.HEAD].mul(q.rotationZ(ln * Mth.DEG_TO_RAD * 0.6F));
         }
         for (Playing pl : actions) layer(p, pl, now, pl.weight(now), 1F - mov, 1F, e);
+        if (move != null && move.clip.id.getPath().endsWith("flow_air")) {
+            // 昇る間は、飛んでいく向きへ体の軸を倒す
+            net.minecraft.world.phys.Vec3 g = wentO.lerp(went, partial);
+            float up = (float) (Mth.clamp((g.y - 0.12) / 0.35, 0, 1) * Mth.clamp((g.horizontalDistance() - 0.45) / 0.35, 0, 1));
+            if (up > 0.01F) WirePose.along(e, p, partial, g, 0.55F * up * move.weight(now), 0F);
+        }
         for (Playing pl : casts) layer(p, pl, now, pl.weight(now), 1F - mov, 1F, e);
         float s = signs.weight;
         if (s > 0F) {

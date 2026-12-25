@@ -82,7 +82,7 @@ class Chain:
         pool = {}
         for g in live:
             pool.update(importlib.import_module(f'nk.content.clips_{g}').clips())
-        self.parts, self.length, self.fade = [], 0.0, fade
+        self.parts, self.length, self.fade, self.hits, self.drag = [], 0.0, fade, [], False
         for it in items:
             flip = it.endswith('!')
             it = it.rstrip('!')
@@ -90,9 +90,11 @@ class Chain:
             name, _, dur = it.partition('@')
             path = name if '/' in name else 'player/' + name
             c = pool.get(path) or pool.get(name)
-            self.speed = getattr(c, 'speed', 0)
+            self.speed, self.side = getattr(c, 'speed', 0), getattr(c, 'side', 0)
+            self.hits += [self.length + h for h in getattr(c, 'hits', ())]
             js = c.to_json() if c else json.load(open(os.path.join(ASSETS, 'nk_anims', path + '.json'), encoding='utf-8'))
             js = mirror_json(js) if flip else js
+            self.drag |= getattr(c, 'drag', False) or js.get('mask') == 'add'
             sp = float(sp or 1)
             d = float(dur) if dur else js['length'] / sp
             self.parts.append((name, js, self.length, d, sp))

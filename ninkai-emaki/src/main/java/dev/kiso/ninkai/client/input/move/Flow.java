@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.input.move;
 import dev.kiso.ninkai.client.camera.CameraKick;
 import dev.kiso.ninkai.client.camera.CameraShake;
 import dev.kiso.ninkai.client.camera.LeapCamera;
+import dev.kiso.ninkai.jutsu.hiden.sumi.SumiSuberi;
 import dev.kiso.ninkai.mobility.Mobility;
 import dev.kiso.ninkai.mobility.MoveAction;
 import dev.kiso.ninkai.mobility.WallProbe;
@@ -27,6 +28,8 @@ final class Flow {
     private static int tap, held;
     /** 宙に出てから押し直したか（溜めたまま跳んだ指は、離すまで急降下にしない） */
     private static boolean fresh;
+    /** 滑ったまま縁から飛び出した。押し続けていれば、降りた所でまた滑る */
+    private static boolean resume;
 
     // ---- 滑り込み
     private static int slideTicks, slideAir, ban;
@@ -45,7 +48,7 @@ final class Flow {
 
     static void reset() {
         tap = held = slideTicks = slideAir = ban = diveTicks = 0;
-        fresh = false;
+        fresh = resume = false;
         vault = null;
     }
 
@@ -58,6 +61,7 @@ final class Flow {
             fresh = !p.onGround();
         }
         held = down ? held + 1 : 0;
+        if (!down) resume = false;
         if (p.onGround()) fresh = false;
     }
 
@@ -72,6 +76,12 @@ final class Flow {
     /** 地上: いま滑り込むか */
     static boolean wantsSlide(LocalPlayer p, Vec3 v) {
         return ban == 0 && (tap > 0 || held > 0 && MoveEngine.sinceLand() <= 2) && v.horizontalDistance() >= SLIDE_IN && !p.isUsingItem();
+    }
+
+    /** 水面へ浅く入る時は、しゃがんでいても沈まずに滑る。真下へ近い急降下なら、そのまま潜る */
+    static boolean skims(LocalPlayer p) {
+        double s = p.getDeltaMovement().horizontalDistance();
+        return held > 0 && s >= SLIDE_IN && s > -p.getDeltaMovement().y * 0.4;
     }
 
     static void startSlide(LocalPlayer p, Vec3 v, double drop) {
@@ -101,6 +111,7 @@ final class Flow {
         boolean stuck = under && p.horizontalCollision && MoveEngine.speed() < 0.05 && slideTicks > 6;
         if (stuck || !under && (s < SLIDE_OUT || !MoveEngine.sneakHeld && slideTicks > 7 || slideAir > 2)) {
             end(p);
+            resume = held > 0 && slideAir > 2;
             return false;
         }
         Vec3 dir = s > 0.02 ? h.scale(1 / s) : MoveEngine.wish != Vec3.ZERO ? MoveEngine.wish : Vec3.directionFromRotation(0, p.getYRot());
@@ -108,8 +119,9 @@ final class Flow {
         double brake = MoveEngine.wish.dot(dir) < -0.3 ? 0.03 : 0; // 後ろへ入れると踏ん張る
         // 平らな所ではゆっくり落ち、下りでは増し、上りでは早く落ちる
         double fall = ground ? -MoveEngine.motion().y : 0;
-        s = s * (MoveEngine.onWater ? 0.982 : 0.972) - 0.0025 - brake + (fall > 0 ? fall * 0.12 : fall * 0.10);
-        s = Math.min(TOP, s);
+        boolean ink = SumiSuberi.inked(p); // 墨すべりは、氷の上のように長く伸びる
+        s = s * (MoveEngine.onWater ? 0.982 : ink ? 0.989 : 0.972) - (ink ? 0.0015 : 0.0025) - brake + (fall > 0 ? fall * 0.12 : fall * 0.10);
+        if (s > TOP) s = Math.max(TOP, s * 0.965); // 急降下の勢いは、切り捨てずに少しずつ落ち着かせる
         if (under) s = Math.max(s, 0.30); // 梁の下では必ず向こうへ抜ける
         MoveEngine.momentum = true;
         MoveEngine.move(p, new Vec3(dir.x * s, ground ? Math.min(v.y, -0.0784) : v.y, dir.z * s), MoveEngine.gravity(p));
@@ -129,7 +141,7 @@ final class Flow {
         diveTicks = 0;
         vault = null;
         Vec3 h = new Vec3(motion.x, 0, motion.z);
-        if ((held > 0 || tap > 0) && h.length() >= SLIDE_IN && !p.isUsingItem() && (fresh || dove || tap > 0)) {
+        if ((held > 0 || tap > 0) && h.length() >= SLIDE_IN && !p.isUsingItem() && (fresh || dove || resume || tap > 0)) {
             startSlide(p, h, -vy);
             if (height > 5) CameraShake.add(0.18F);
             return true;

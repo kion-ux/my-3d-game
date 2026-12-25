@@ -86,6 +86,9 @@ public final class Midare {
     /** 弾きの受付を狭める回数（空振りの連打） */
     int waste;
     long wasteAt;
+    /** 続けて斬り結んだ数と、その相手（{@link Kiri}） */
+    int kiri, kiriWith = -1;
+    long kiriAt = -1000, tsubaBar;
     boolean dirty;
 
     public static Midare of(Entity e) {

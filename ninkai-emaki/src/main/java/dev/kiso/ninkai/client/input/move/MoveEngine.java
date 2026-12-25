@@ -95,6 +95,8 @@ public final class MoveEngine {
     private static int popOut;
     /** 三角跳びの続き: この間は跳躍キーを押したままでも次の壁を蹴る */
     private static int shaft;
+    /** 蹴った壁から離れる向き。前へ入れていても、向かいの壁へ届くまでこの速さは消えない */
+    private static Vec3 across = Vec3.ZERO;
     private static int sinceLand = 100;
 
     private static int root, hover, substitute;
@@ -444,7 +446,11 @@ public final class MoveEngine {
         }
 
         // ---- 跳躍
-        boolean kick = jumpBuffer == 0 && jumpHeld && shaft > 0 && !ground && kickable(p, v) != null;
+        boolean kick = false;
+        if (jumpBuffer == 0 && jumpHeld && !ground && airTicks > 2) { // 向かい合う壁の間では、押したままで壁から壁へ
+            Direction k = kickable(p, v);
+            kick = k != null && (shaft > 0 || opposite(p, normal(k)));
+        }
         if ((jumpBuffer > 0 || kick) && (state != MoveState.SLIDE || Flow.canStand(p))) {
             Vec3 j = tryJump(p, v, ground);
             if (j != null) {
@@ -638,8 +644,9 @@ public final class MoveEngine {
             if (along.length() > 0.62) along = along.normalize().scale(0.62 + (along.length() - 0.62) * 0.9);
             h = n.scale(0.50).add(along);
             up = Mth.clamp(0.60 - p.getXRot() * 0.003, 0.54, 0.72);
-            cooldown = 4;
+            cooldown = 10;
             shaft = 26;
+            across = n;
         } else if (running) {
             h = tangent.scale(Math.max(0.42, v.dot(tangent))).add(n.scale(wish.dot(n) > 0.3 ? 0.46 : 0.32));
         } else if (cling && wish.dot(n) <= 0.2 && look.dot(n) < 0.35) {
@@ -911,6 +918,13 @@ public final class MoveEngine {
             if (WireEngine.flying() && h.length() > 0.55) h = wish == Vec3.ZERO ? h.scale(0.995) : steer(h, wish, h.length() * 0.998, 0.02, 7, 0.97); // 糸の勢いは空では落ちない
             else if (wish == Vec3.ZERO) h = h.scale(0.965);
             else h = steer(h, wish, Math.max(h.length() * 0.997, runSpeed(p) * 0.85), 0.024, 11, 0.95);
+            if (shaft > 12) { // 三角跳びの間: 壁から離れる速さはそのまま、舵は壁に沿う向きにだけ利く
+                double out = v.x * across.x + v.z * across.z;
+                Vec3 along = new Vec3(v.x, 0, v.z).subtract(across.scale(out)), to = wish.subtract(across.scale(wish.dot(across)));
+                double s = along.length();
+                if (to.length() > 0.3) along = steer(along, to.normalize(), s > 0.62 ? s * 0.985 : Math.max(s, 0.5), 0.02, 9, 0.95);
+                h = along.add(across.scale(Mth.clamp(out, 0.46, 0.52)));
+            }
         } else {
             boolean toWater = waterAt(p, p.getBoundingBox().move(h.x, 0, h.z), Math.max(0.1, -v.y + 0.1)) && v.y <= 0;
             if (!toWater) {
@@ -955,8 +969,9 @@ public final class MoveEngine {
         onWater = water;
         // 階段や坂を下る時に宙へ浮かないよう、足場へ吸い付ける
         if (ground && !p.onGround() && v.y <= 0 && v.y > -0.3 && (running || momentum) && vaultTicks == 0 && dashTick == 0) {
-            double drop = WallProbe.groundBelow(p, p.getBoundingBox(), 1.05);
-            if (drop < 1.05 && !(canStandOnWater(p) && waterAt(p, p.getBoundingBox(), drop))) {
+            double step = state == MoveState.SLIDE ? 1.55 : 1.05; // 滑っている時は、速くても坂を離さない
+            double drop = WallProbe.groundBelow(p, p.getBoundingBox(), step);
+            if (drop < step && !(canStandOnWater(p) && waterAt(p, p.getBoundingBox(), drop))) {
                 p.setPos(p.getX(), p.getY() - drop, p.getZ());
                 p.setOnGround(true);
             }
@@ -1026,7 +1041,7 @@ public final class MoveEngine {
     }
 
     private static boolean canStandOnWater(LocalPlayer p) {
-        return MobilityConfig.waterRun() && waterBan == 0 && (!sneakHeld || state == MoveState.SLIDE || momentum && !p.onGround() && Flow.wantsSlide(p, p.getDeltaMovement())) && !p.isUnderWater() && (p.isCreative() || NinjaData.of(p).chakra > 1F) && Mobility.canAct(p);
+        return MobilityConfig.waterRun() && waterBan == 0 && (!sneakHeld || state == MoveState.SLIDE || momentum && Flow.skims(p)) && !p.isUnderWater() && (p.isCreative() || NinjaData.of(p).chakra > 1F) && Mobility.canAct(p);
     }
 
     private static boolean waterAt(LocalPlayer p, AABB box, double depth) {

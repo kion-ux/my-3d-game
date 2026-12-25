@@ -3,8 +3,8 @@
 秘伝・緋龍流の術と、緋と金の火・龍の絵を使いたい時のための早見。
 
 ## 緋龍槍の動き
-- 型は `hiryuu/yari`（`jutsu/hiden/hiryuu/YariStyle`）。連撃 `yari_1`（袈裟回し）`yari_2`（逆袈裟）`yari_3` `yari_4`（二段突き）`yari_5`（石突払い）`yari_6`（頭上の大回し・締め。火が付く）、走り込み `yari_dash`、見得 `yari_draw` `yari_rest`
-- 印は `yari_in`（体の右で槍を回す）。術の構えは `tools/nk/content/clips_yari.py` に足す。`yari(名前, 長さ, tame=3)` は溜めだけを 3 tick 伸ばす。足の場所を変えると、動く距離に応じて足が自動で浮く
+- 型は `hiryuu`（`jutsu/hiden/hiryuu/YariStyle`）。連撃 `hiryuu_1`（袈裟回し）`hiryuu_2`（逆袈裟）`hiryuu_3` `hiryuu_4`（二段突き）`hiryuu_5`（石突払い）`hiryuu_6`（頭上の大回し・締め。火が付く）、走り込み `hiryuu_dash`、見得 `hiryuu_draw` `hiryuu_rest`
+- 印は `hiryuu_in`（体の右で槍を回す）。術の構えは `tools/nk/content/clips_hiryuu.py` に足す。`yari(名前, 長さ, tame=3)` は溜めだけを 3 tick 伸ばす。足の場所を変えると、動く距離に応じて足が自動で浮く
 - 吹き流しは模型の揺れ骨 `nagare_{0..2}_{0..10}`。手・地面・背中・画面のどこでも揺れる
 - 手を離れる術: `HiryuusouFx.leave(実体, 何tick後から, 何tick後まで)` の間は手の槍を描かない。宙の槍は `HiryuusouFx.spear(d, new FxModel("item/hiryuusou"), 場所, 穂先の向き, 大きさ, 灼け)`。大きさ 0.9375 で手に持った時と同じ
 - 槍の場所は `HiryuusouFx.spot(実体, "tip" | "kubi" | "ishi")`（穂先・首・石突）
@@ -28,4 +28,4 @@
 
 ## 作り直し
 - 龍: `python3 tools/nk/content/fx_hiryuu.py`（下見 `--view 出力先 [--quick]`） / 槍: `python3 tools/items/build.py model hiryuusou` と `python3 tools/items/hiden_models.py`（背に負う模型）
-- 動き: `python3 tools/nk/build_clips.py yari`（下見 `tools/dev/pose_preview.py 出力.png yari_1:0,5,9`）
+- 動き: `python3 tools/nk/build_clips.py hiryuu`（下見 `tools/dev/pose_preview.py 出力.png hiryuu_1:0,5,9`）

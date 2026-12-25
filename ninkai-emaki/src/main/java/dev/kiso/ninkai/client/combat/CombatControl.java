@@ -39,7 +39,7 @@ public final class CombatControl {
         if (p == null || p.isSpectator() || !NinjaStatus.of(p).ninjaMode) return false;
         if (CombatState.incapacitated(p)) return true;
         if (!isCombat(p)) return false;
-        MeleeDir dir = p.input.forwardImpulse > 0.05F ? MeleeDir.FORWARD : p.input.forwardImpulse < -0.05F ? MeleeDir.BACK : MeleeDir.STAND;
+        MeleeDir dir = p.input.up == p.input.down ? MeleeDir.STAND : p.input.up ? MeleeDir.FORWARD : MeleeDir.BACK; // 打つ間は歩みを抑えるので、進む強さでなく押されている向きで見る
         int code = (p.input.shiftKeyDown ? CombatInputPayload.ATTACK_SNEAK : CombatInputPayload.ATTACK) | dir.ordinal() << CombatInputPayload.DIR_SHIFT;
         PacketDistributor.sendToServer(new CombatInputPayload((byte) code));
         if (held == 0) held = 1;

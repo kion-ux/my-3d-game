@@ -44,7 +44,7 @@ public final class HiryuusouFx {
     private HiryuusouFx() {}
 
     public static void register() {
-        Wield.register(new Wield(HidenStyle.HIRYUU::is).stance("yari_kamae").run("yari_run").grip(9F).seal("yari_in"));
+        Wield.register(new Wield(HidenStyle.HIRYUU::is).stance("hiryuu_kamae").run("hiryuu_run").grip(9F).seal("hiryuu_in"));
         NkItemRenderer.register(HidenItems.HIRYUUSOU, "item/hiryuusou", (stack, holder, ctx, m) -> {
             boolean hand = holder != null && (ctx.firstPerson() || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
             m.visible("root", !hand || !away(holder));
@@ -114,11 +114,11 @@ public final class HiryuusouFx {
     // ------------------------------------------------------------ 振り
 
     private static void sweep(MeleeCut cut) {
-        if (!cut.move.anim.startsWith("yari")) {
+        if (!cut.move.anim.startsWith("hiryuu")) {
             MeleeTrails.common().play(cut);
             return;
         }
-        boolean butt = cut.move.anim.equals("yari_5"), stab = cut.move.anim.equals("yari_3") || cut.move.anim.equals("yari_4") || cut.move.anim.equals("yari_dash"), big = cut.move.isFinisher() && cut.move.kind == MeleeMove.Kind.NORMAL, own = cut.own();
+        boolean butt = cut.move.anim.equals("hiryuu_5"), stab = cut.move.anim.equals("hiryuu_3") || cut.move.anim.equals("hiryuu_4") || cut.move.anim.equals("hiryuu_dash"), big = cut.move.isFinisher() && cut.move.kind == MeleeMove.Kind.NORMAL, own = cut.own();
         if (stab) {
             thrust(cut, own);
             return;
@@ -167,7 +167,7 @@ public final class HiryuusouFx {
 
     /** 突き: 穂先へ集まる緋の筋と、抜けた先に開く小さな輪 */
     private static void thrust(MeleeCut cut, boolean own) {
-        float len = cut.move.anim.equals("yari_3") ? 3.0F : 4.2F;
+        float len = cut.move.anim.equals("hiryuu_3") ? 3.0F : 4.2F;
         FxStyle red = FxStyle.tile("fude", "noise").uvA(1, 0.6F).uvB(1, 1).calm(0.2F).ramp(HONO).glow(0.25F).bloom(0.6F).edge(0.30F, 0.34F).edgeSoft(0.12F).soft(0), gold = red.copy().ramp(KIN).glow(0.6F).bloom(0.9F), ring = FxStyle.brushRing(0.82F, 0.12F).ramp(HONO).glow(0.4F).bloom(0.8F).soft(0);
         Vec3[] at = new Vec3[2];
         cut.draw(9, (d, age) -> {

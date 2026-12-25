@@ -144,6 +144,15 @@ def _(k):
     return reverb(drive(hit_ + air * .9, 1.8) + hyou, 1.2, .2, hi=6500)
 
 
+@sound('hajiki.taoreru', ja='体が崩れ落ちる', en='A body falls', var=2, dist=24)
+def _(k):
+    s = .8
+    cloth = tvf(noise(s, 7640 + k), 500, 2600) * hit(s, .004, .10) * .7
+    first = thump(s, 260, 110, .03, .07, 3) + smack(s, 7645 + k, 300, 1900, .020) * .6 + modes(s, [212, 335, 508], [.09, .06, .04], [1, .7, .4], 7648 + k) * .7
+    limb = mix(s, (thump(.3, 330, 170, .015, .03, 3) * .45 + smack(.3, 7650 + k, 420, 2400, .012) * .35, .13 + .03 * k, 1))
+    return reverb(drive(first + cloth + limb, 1.5), .35, .12, hi=3400)
+
+
 # ------------------------------------------------------------ 打ち込み木人
 
 @sound('hajiki.ki_ataru', ja='木人を打つ', en='Training post struck', var=4, dist=28)
@@ -190,3 +199,67 @@ def _(k):
     s = .50
     x = thump(s, 420, 190, .02, .035, 3) * .7 + modes(s, [318, 486, 731], [.06, .045, .03], [1, .8, .5], 7830 + k) + smack(s, 7835 + k, 500, 2600, .014)
     return reverb(drive(x + tvf(noise(s, 7840 + k), 900, 3600) * hit(s, .01, .07) * .35, 1.6), .3, .1, hi=3600)
+
+
+# ------------------------------------------------------------ 斬り結び・鍔迫り合い・三つの返し
+
+@sound('hajiki.kirimusubi', ja='刃と刃が噛み合う', en='Blades lock together', var=2, dist=52)
+def _(k):
+    s = 1.7
+    # 二振りの、わずかに調子の違う刀が同時に鳴る
+    a, b = 988 * (1 + .01 * k), 1174.7 * (1 - .008 * k)
+    ring = metal(s, a, 7910 + k, .42, 1.0) * .5 + metal(s, b, 7913 + k, .38, 1.05) * .42 + metal(s, a * 2.01, 7916 + k, .16, 1.2) * .2
+    body = modes(s, [231, 352, 497, 742], [.12, .09, .07, .05], [1, .8, .6, .4], 7920 + k)
+    grind = tvf(noise(s, 7925 + k), 1400, 7000) * env(s, (0, 0), (.02, .1), (.05, .6), (.20, .25), (.32, 0), (s, 0)) * wobble(s, 46, .7, 7927 + k)
+    spark = grains(s, 520 * np.exp(-T(s) / .09), 7930 + k, 3000, 11000, (.0004, .004)) * .45
+    x = smack(s, 7935 + k, 1100, 8200, .009, 4) * 1.15 + ring + body + grind * .6 + spark + thump(s, 330, 130, .03, .07, 3)
+    return reverb(drive(x, 1.8), 1.1, .2, hi=8500)
+
+
+@sound('hajiki.kirimusubi_te', ja='拳と拳がぶつかる', en='Fists collide', var=2, dist=44)
+def _(k):
+    s = 1.0
+    bone = modes(s, [262, 391, 588, 930], [.12, .08, .05, .03], [1, .8, .55, .3], 7950 + k) * 1.1
+    chi = modes(s, [1046, 1049, 1568], [.34, .34, .2], [.3, .26, .16], 7953 + k)
+    air = tvf(noise(s, 7956 + k, .5), 320, 900 + 5200 * np.exp(-T(s) / .08)) * hit(s, .002, .13)
+    return reverb(drive(smack(s, 7959 + k, 500, 4600, .012, 4) * 1.1 + bone + chi + air * .8 + thump(s, 300, 120, .03, .07, 3), 1.8), .7, .17, hi=7000)
+
+
+@sound('hajiki.tsubazeri', ja='刃が軋み合う', en='Blades grind', var=2, dist=32)
+def _(k):
+    s = 1.9
+    t = T(s)
+    shape = env(s, (0, 0), (.05, .8), (.55, .55), (.70, 1), (1.05, .6), (1.20, 1), (1.45, .7), (1.60, 1), (1.78, .3), (s, 0))
+    slip = wobble(s, 27, .8, 7970 + k)
+    scrape = tvf(noise(s, 7973 + k), 1100 + 500 * np.sin(2 * np.pi * .9 * t), 6200) * slip * .8
+    squeal = np.sin(2 * np.pi * np.cumsum(1310 + 90 * np.sin(2 * np.pi * 3.1 * t) + 60 * slip) / SR) * slip * .16
+    sparks_ = grains(s, 170 * shape, 7976 + k, 2600, 10000, (.0004, .003)) * .5
+    strain = tvf(noise(s, 7979 + k, .8), 260, 700) * shape * 1.1
+    return reverb(drive((scrape + squeal + strain) * shape + sparks_, 1.6), .4, .1, hi=8000)
+
+
+@sound('hajiki.mikiri', ja='得物を踏みつける', en='Weapon stomped down', var=2, dist=40)
+def _(k):
+    s = .95
+    clank = metal(s, 640 * (1 + .02 * k), 8010 + k, .13, 1.1) * .5 + smack(s, 8013 + k, 1200, 7000, .006) * .6
+    foot = thump(s, 340, 120, .03, .09, 3) * 1.1 + modes(s, [224, 341, 512], [.10, .07, .05], [1, .7, .4], 8016 + k) + smack(s, 8019 + k, 300, 2600, .02)
+    grit = grains(s, 420 * np.exp(-T(s) / .12), 8022 + k, 600, 3600, (.001, .008)) * .5
+    return reverb(drive(clank + foot + grit, 1.8), .6, .16, hi=6500)
+
+
+@sound('hajiki.fumidai', ja='肩を踏んで跳ぶ', en='Springs off a shoulder', var=2, dist=32)
+def _(k):
+    s = .75
+    step = smack(s, 8040 + k, 380, 3200, .014) + modes(s, [282, 428, 640], [.07, .05, .03], [1, .7, .4], 8043 + k) + thump(s, 300, 160, .02, .05, 3)
+    lift = mix(s, (whoosh(.5, 8046 + 7 * k, 420, 3000, .35, .9, .35) * .8, .05, 1))
+    return reverb(drive(step + lift, 1.6), .4, .12, hi=6000)
+
+
+@sound('hajiki.utsusemi', ja='影だけを掴む', en='Only a shadow remains', var=2, dist=32)
+def _(k):
+    s = 1.2
+    puff = tvf(noise(s, 8070 + k, .5), 420, 700 + 4200 * np.exp(-T(s) / .06)) * hit(s, .004, .10)
+    cloth = grains(s, 300 * np.exp(-T(s) / .10), 8073 + k, 900, 4200, (.002, .010)) * .4
+    # 一息おいて、滴がぱらぱらと落ちる
+    wet = sum((mix(s, (thump(.12, 900 - 70 * i + 40 * k, 420, .010, .016, 2) * (.42 - .03 * i), .36 + .055 * i + .02 * ((i * 7 + k) % 3), 1)) for i in range(9)))
+    return reverb(drive(puff + cloth + wet, 1.5), .6, .18, hi=6000)

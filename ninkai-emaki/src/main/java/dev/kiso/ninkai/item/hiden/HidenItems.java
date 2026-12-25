@@ -6,6 +6,7 @@ import dev.kiso.ninkai.item.NkTabs;
 import dev.kiso.ninkai.jutsu.hiden.hiryuu.Touryuumon;
 import dev.kiso.ninkai.jutsu.hiden.hiryuu.YariStyle;
 import dev.kiso.ninkai.jutsu.hiden.sumi.FudeStyle;
+import dev.kiso.ninkai.jutsu.hiden.sumi.SumiSuberi;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
@@ -58,6 +59,7 @@ public final class HidenItems {
         NkTabs.TOOLS.add(HIRYUUSOU::toStack);
         FudeStyle.init();
         YariStyle.init();
+        SumiSuberi.init(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, HidenBack::tick);
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, Touryuumon::tick);
     }

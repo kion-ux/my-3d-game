@@ -399,6 +399,24 @@
       }
     ]
   },
+  "katon.guren_ohdama.saku": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.saku",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/saku",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "katon.guren_ohdama.mankai": {
+    "subtitle": "subtitles.ninkai.katon.guren_ohdama.mankai",
+    "sounds": [
+      {
+        "name": "ninkai:katon/guren_ohdama/mankai",
+        "attenuation_distance": 128
+      }
+    ]
+  },
   "katon.enryu_houkou.rise": {
     "subtitle": "subtitles.ninkai.katon.enryu_houkou.rise",
     "sounds": [
@@ -529,24 +547,6 @@
       {
         "name": "ninkai:katon/suzaku/mercy",
         "attenuation_distance": 20
-      }
-    ]
-  },
-  "katon.guren_ohdama.saku": {
-    "subtitle": "subtitles.ninkai.katon.guren_ohdama.saku",
-    "sounds": [
-      {
-        "name": "ninkai:katon/guren_ohdama/saku",
-        "attenuation_distance": 96
-      }
-    ]
-  },
-  "katon.guren_ohdama.mankai": {
-    "subtitle": "subtitles.ninkai.katon.guren_ohdama.mankai",
-    "sounds": [
-      {
-        "name": "ninkai:katon/guren_ohdama/mankai",
-        "attenuation_distance": 128
       }
     ]
   }

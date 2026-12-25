@@ -7,6 +7,7 @@ import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxModel;
+import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxPose;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
@@ -192,7 +193,7 @@ final class RairyuuFx {
             if (age == 1) {
                 FxStyle dust = FxStyle.tile("smoke", "noise").uvA(8, 0.8F).uvB(11, 1).warp(0.3F).ramp(c.dustRamp(p)).matte().alpha(0.6F).edgeSoft(0.4F);
                 FxGround g = ground;
-                c.draw(12, (d, t, k) -> d.groundRing(dust.erode(0.25F + 0.75F * t), p, 0.8F + 5.8F * CoreCurve.out(t), 1.6F + 6.6F * CoreCurve.out(t), 0.5F * (1 - t) + 0.08F, g));
+                c.draw(12, (d, t, k) -> d.groundRing(dust.erode(0.42F + 0.58F * t), p, 0.8F + 5.8F * CoreCurve.out(t), 1.6F + 6.6F * CoreCurve.out(t), 0.5F * (1 - t) + 0.08F, g));
                 if (!fp) FxScreen.shake(0.15F, 5, p, 10);
             }
         }
@@ -223,7 +224,7 @@ final class RairyuuFx {
                 boolean view = tmp.view;
                 if (s == 0 && blade) {
                     // 刀身: 握りから切っ先へ巻きつく二筋
-                    Vec3 dir = tmp.view ? look.scale(0.55).add(0, 0.75, 0).normalize() : tmp.forward(), tip = h.add(dir.scale(fp ? 0.75 : 1.05));
+                    Vec3 dir = tmp.view ? look.scale(0.8).add(flat.cross(UP).scale(0.55)).add(0, 0.10, 0).normalize() : tmp.forward(), tip = h.add(dir.scale(fp ? 0.6 : 1.05));
                     for (int i = 0; i < 2; i++) RaiBolt.line(d, ink, RaiBolt.kink(h, tip, 7, fp ? 0.05 : 0.10, seed + i * 13), w, w * 0.4F, 0, 1);
                     h = tip;
                 }
@@ -251,7 +252,7 @@ final class RairyuuFx {
         }
         BlockPos o = BlockPos.containing(at);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < 90 && pts.size() < 90; i++) {
+        for (int i = 0; i < 220 && pts.size() < 110; i++) {
             float a = c.rand(0, Mth.TWO_PI), r = reach * Mth.sqrt(c.rand(0, 1));
             for (int dy = 1; dy >= -2; dy--) {
                 p.set(o.getX() + Mth.floor(Mth.cos(a) * r), o.getY() + dy, o.getZ() + Mth.floor(Mth.sin(a) * r));
@@ -267,7 +268,7 @@ final class RairyuuFx {
         List<int[]> net = new ArrayList<>();
         for (int i = 0; i < pts.size(); i++) {
             int n1 = -1;
-            double best = 3.6 * 3.6;
+            double best = 3.2 * 3.2;
             for (int j = 0; j < i; j++) {
                 double q = pts.get(i).distanceToSqr(pts.get(j));
                 if (q < best && q > 0.2) {
@@ -277,13 +278,13 @@ final class RairyuuFx {
             }
             if (n1 >= 0) net.add(new int[] {i, n1});
         }
-        c.draw(11, (d, t, age) -> {
+        c.draw(13, (d, t, age) -> {
             float gone = CoreCurve.smooth((t - 0.5F) / 0.5F);
-            for (int i = 0; i < pts.size(); i += 4) d.at(pts.get(i)).move(0, 0.01, 0).floor(sheet.alpha(0.38F * (1 - gone)), 1.9F, 1.9F);
+            for (int i = 0; i < pts.size(); i += 3) d.at(pts.get(i)).move(0, 0.01, 0).floor(sheet.alpha(0.62F * (1 - gone)), 2.9F, 2.9F);
             for (int[] k : net) {
                 Vec3 a = pts.get(k[1]), b = pts.get(k[0]);
                 float late = (float) Math.sqrt(a.distanceToSqr(at)) * 0.22F, go = CoreCurve.clamp((age - late + 1) / 2F);
-                if (go > 0) RaiBolt.line(d, ink, RaiBolt.kink(a, b, 5, 0.24, seed + k[0] * 17 + (int) (age / 2) * 7), 0.055F, 0.03F, gone, go);
+                if (go > 0) RaiBolt.line(d, ink, RaiBolt.kink(a, b, 5, 0.24, seed + k[0] * 17 + (int) (age / 2) * 7), 0.095F, 0.05F, gone, go);
             }
             d.light(at.add(0, 1, 0), reach, 0x9CC8FF, 1.4F * (1 - gone));
         });
@@ -303,7 +304,8 @@ final class RairyuuFx {
             .head(head, 1.22F, face).attach(leg, 0.22F, 0F, 1.15F, limb).attach(leg, 0.52F, 0F, 0.95F, limb).swim(0.34F, 7F, 0.24F);
         private final FxPose tmp = new FxPose();
         private final Vec3[] eyes = new Vec3[7];
-        private int bites, biteAt = -99, phase, endAt = -1, lastBeat = -1;
+        private int bites, biteAt = -99, phase, endAt = -1;
+        private Vec3 core;
         private Sky sky;
 
         Ryuu(JutsuSerpent e) {
@@ -333,7 +335,7 @@ final class RairyuuFx {
                     endAt = age;
                     sky.end();
                     // 体のあった所に、渦雲だけが残って崩れていく
-                    for (int i = 0; i < 8; i++) clouds(c, body.at(i * 2.2F), 0.4F, 1, 0.9F, 1.6F, Vec3.ZERO, 14);
+                    for (int i = 0; i < 5; i++) clouds(c, body.at(i * 3.4F), 0.4F, 1, 0.8F, 1.3F, Vec3.ZERO, 11);
                 }
                 return;
             }
@@ -341,7 +343,10 @@ final class RairyuuFx {
             Vec3 a = head.at("eye_r"), b = head.at("eye_l");
             eyes[0] = a == null || b == null ? null : a.lerp(b, 0.5);
             Vec3 v = e.velocity();
-            if (age > 1 && age % 2 == 0) clouds(c, body.at(c.rand(0.25F, 0.8F) * body.shown()), 0.5F, 1, 0.8F, 1.5F, v.scale(0.05), 13);
+            if (age > 1 && age % 2 == 0) {
+                Vec3 q = body.at(c.rand(0.25F, 0.8F) * body.shown());
+                if (q.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 6 && clear(q) > 0.9F) clouds(c, q, 0.5F, 1, 0.8F, 1.5F, v.scale(0.05), 11);
+            }
             sparks(c, body.at(c.rand(0, body.shown())), 2, 0.7F, 0.6F);
             // 低く飛ぶ時は、地面へ落雷を撒きながら行く
             if (age % 3 == 0) {
@@ -376,7 +381,7 @@ final class RairyuuFx {
             comb.heat(1.05F + 0.3F * flash);
             body.follow(e, partial).dying(gone).draw(d);
             float shown = body.shown();
-            if (gone < 0.9F && shown > 1) {
+            if ((gone < 0.9F || phase >= Rairyuu.COILING && e.fade(partial) < 1) && shown > 1) {
                 bones(d, t, beat, in, shown, gone, flash);
                 cling(d, t, shown, gone, flash);
             }
@@ -388,13 +393,15 @@ final class RairyuuFx {
             Vec3 h = body.at(1);
             d.light(h, 11, GLOW, (1.1F + 1.5F * flash) * (1 - gone));
             d.light(body.at(shown * 0.5F), 11, GLOW, (0.8F + 1.2F * flash) * (1 - gone));
-            if (big && beat != lastBeat && phase == 0 && e.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < 900) lastBeat = beat;
-        }
+                    }
 
         /** 輪郭の両縁・背筋・鱗。どれも数こまごとに折れ方を変えて打ち直す */
         private void bones(FxDraw d, float t, int beat, float in, float shown, float gone, float flash) {
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            float from = 0.9F, to = shown * (1 - gone) - 0.4F, step = 0.62F;
+            boolean melt = phase >= Rairyuu.COILING && e.ending();
+            float k = melt ? CoreCurve.clamp(e.fade(((int) (t * 8) & 7) / 8F)) : 0, wide = CoreCurve.out(k);
+            Vec3 knot = melt ? core() : Vec3.ZERO;
+            float from = 0.9F, to = shown * (melt ? 1 : 1 - gone) - 0.4F, step = 0.62F;
             int n = (int) ((to - from) / step);
             if (n < 3) return;
             Vec3[] l = new Vec3[n + 1], r = new Vec3[n + 1], s = new Vec3[n + 1];
@@ -408,7 +415,12 @@ final class RairyuuFx {
                 r[i] = p.subtract(n1.scale(rad * 1.06 + (0.10F * RaiBolt.swing(seed + i * 11) - zig * 0.6F)));
                 s[i] = p.add(up.scale(rad * (1.05 + 0.10 * (i % 2)))).add(n1.scale(zig * 1.4)).add(cam.subtract(p).normalize().scale(rad * 0.35));
             }
-            float w = 0.055F + 0.04F * flash;
+            if (melt) for (Vec3[] q : new Vec3[][] {l, r, s}) for (int i = 0; i <= n; i++) {
+                Vec3 o = q[i].subtract(knot);
+                double grow = 1 + 3.0 * wide * (0.7 + 0.6 * RaiBolt.hash(i * 7 + e.seed()));
+                q[i] = knot.add(o.x * grow, Math.max(0.1, o.y * (1 - CoreCurve.in(k)) + 0.7 * Math.sin(Math.PI * k)), o.z * grow).add(0.7 * wide * RaiBolt.swing(seed + i * 23), 0.5 * wide * RaiBolt.swing(seed + i * 29), 0.7 * wide * RaiBolt.swing(seed + i * 31));
+            }
+            float w = (0.055F + 0.04F * flash) * (melt ? 3.4F * (1 - k * k) : 1);
             RaiBolt.line(d, ink, l, w * 1.25F, w * 0.45F, 0, 1);
             RaiBolt.line(d, ink, r, w * 1.25F, w * 0.45F, 0, 1);
             // 背骨: 頭から尾へ走る太い脈
@@ -419,8 +431,27 @@ final class RairyuuFx {
             RaiBolt.forks(d, ink, r, 4, 1.1, 0.2, w * 0.8F, seed + 5);
         }
 
+        /** 一人称の術者には、照準のまわりを空ける。0=照準の上 1=離れている */
+        private float clear(Vec3 at) {
+            LivingEntity who = e.owner();
+            if (who == null || phase >= Rairyuu.COILING || !FxAnchor.firstPerson(who)) return 1;
+            return CoreCurve.smooth((0.985F - (float) at.subtract(who.getEyePosition()).normalize().dot(who.getLookAngle())) / 0.05F);
+        }
+
+        /** とぐろの真ん中の地面 */
+        private Vec3 core() {
+            if (core == null) {
+                Vec3 m = Vec3.ZERO;
+                for (int i = 0; i < 8; i++) m = m.add(body.at(i * 1.6F).scale(0.125));
+                double y = Targets.groundY(c.level, m.x, m.y, m.z, 1, 9);
+                core = new Vec3(m.x, Double.isNaN(y) ? m.y - 2 : y, m.z);
+            }
+            return core;
+        }
+
         /** 体にまとわりつく渦雲。胴を見え隠れさせ、稲妻の拍で内側から照る */
         private void cling(FxDraw d, float t, float shown, float gone, float flash) {
+            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             for (int i = 0; i < CLING; i++) {
                 float q = 2.6F + i * 1.62F + 0.5F * RaiBolt.swing(i * 91 + 7), r;
                 if (q > shown - 0.6F) break;
@@ -429,6 +460,10 @@ final class RairyuuFx {
                 Vec3 p = body.at(q), dir = body.at(q - 0.3F).subtract(body.at(q + 0.3F)).normalize(), left = dir.cross(UP);
                 left = left.lengthSqr() < 0.02 ? d.right() : left.normalize();
                 Vec3 at = p.add(left.scale(side * r * 0.9)).add(0, r * (-0.55 + 0.5 * RaiBolt.hash(i * 53)) + sway, 0);
+                float near = CoreCurve.smooth(((float) cam.distanceTo(at) - 3.5F) / 3.5F);
+                near *= clear(at);
+                if (near < 0.05F) continue;
+                size *= 0.35F + 0.65F * near;
                 d.billboard(cling[i & 3].heat(1.0F + 0.35F * flash).erode(Math.max(gone, CoreCurve.smooth(1 - (shown - q) / 2F) * 0.6F)), at, size, 6 * Mth.sin(t * 0.09F + i));
             }
         }
@@ -441,11 +476,10 @@ final class RairyuuFx {
             // 金の眼の尾
             Vec3 a = head.at("eye_r"), b = head.at("eye_l");
             if (a == null || b == null) return;
-            dev.kiso.ninkai.client.fx.FxPath p = new dev.kiso.ninkai.client.fx.FxPath();
-            for (int i = eyes.length - 1; i > 0; i--) if (eyes[i] != null) p.add(eyes[i].x, eyes[i].y, eyes[i].z, 0.07F * (1 - i / (float) eyes.length), 1);
-            Vec3 m = a.lerp(b, 0.5);
-            p.add(m.x, m.y, m.z, 0.07F, 1);
-            if (p.size() > 2) d.ribbon(look, p);
+            List<Vec3> way = new ArrayList<>();
+            for (int i = eyes.length - 1; i > 0; i--) if (eyes[i] != null) way.add(eyes[i]);
+            way.add(a.lerp(b, 0.5));
+            if (way.size() > 3) d.ribbon(look, FxPath.spline(way.toArray(new Vec3[0]), 5, u -> 0.075F * u * u + 0.001F));
         }
 
         /** 長い髭も稲妻。鼻先から後ろへ、うねりながら胴の脇を流れる */
@@ -478,7 +512,7 @@ final class RairyuuFx {
                 int seed = e.seed() + i * 401 + (int) (t / 2) * 53;
                 Vec3[] l = RaiBolt.kink(a, b, n, fp ? 0.18 : 0.30, seed);
                 for (int j = 1; j < n; j++) l[j] = l[j].add(0, -0.10 * far * Math.sin(Math.PI * j / n), 0);
-                RaiBolt.line(d, ink, l, fp ? 0.012F : 0.06F, i == 0 ? 0.11F : 0.06F, 0, 1);
+                RaiBolt.line(d, ink, l, fp ? 0.012F : 0.06F, i == 0 ? fp ? 0.07F : 0.11F : 0.045F, 0, 1);
             }
         }
     }
@@ -490,11 +524,11 @@ final class RairyuuFx {
         Vec3 at = c.pos;
         FxGround g = c.ground(7);
         FxStyle ink = RaiBolt.paint(INA), dust = FxStyle.tile("smoke", "noise").uvA(8, 0.8F).uvB(11, 1).warp(0.3F).ramp(c.dustRamp(at)).matte().alpha(0.8F).edgeSoft(0.4F),
-            crack = FxStyle.tile("crack", "noise").uvA(1.4F, 1.4F).ramp(INA).heat(1.1F).glow(0.7F).bloom(0.8F), soot = FxStyle.tile("crack", "noise").uvA(1.4F, 1.4F).ramp(YAKE).glow(0).bloom(0).lit(0.7F);
+            crack = FxStyle.sprite("rock_crack_2").ramp(INA).heat(1.3F).glow(0.7F).bloom(0.8F).lit(0), soot = FxStyle.sprite("rock_crack_2").ramp(YAKE).glow(0).bloom(0).lit(0.7F);
         float yaw = c.rand(0, 360);
         c.decal(soot, at, 2.8F, yaw, 160);
         c.draw(34, (d, t, age) -> d.decal(crack.erode(0.10F + 0.9F * CoreCurve.smooth((t - 0.3F) / 0.7F)), at, 2.8F * CoreCurve.back((age + 1) / 3F), yaw, 1.2F));
-        c.draw(16, (d, t, age) -> d.groundRing(dust.erode(0.2F + 0.8F * t), at, 0.7F + 4.6F * CoreCurve.out(t), 1.6F + 5.0F * CoreCurve.out(t), 1.0F * (1 - t) + 0.1F, g));
+        c.draw(16, (d, t, age) -> d.groundRing(dust.erode(0.40F + 0.6F * t), at, 0.7F + 4.6F * CoreCurve.out(t), 1.6F + 5.0F * CoreCurve.out(t), 0.55F * (1 - t) + 0.1F, g));
         // 地面から立ち上がる稲妻の束が、龍の道を先に描く
         int seed = c.random.nextInt(9999);
         c.draw(9, (d, t, age) -> {
@@ -505,7 +539,7 @@ final class RairyuuFx {
             }
         });
         c.debris(at.add(0, 0.2, 0), UP, 55, 0.5F, 24, 0.24F);
-        clouds(c, at.add(0, 0.9, 0), 1.5F, 6, 1.1F, 1.9F, new Vec3(0, 0.03, 0), 18);
+        clouds(c, at.add(0, 0.7, 0), 1.3F, 4, 0.8F, 1.3F, new Vec3(0, 0.015, 0), 13);
         sparks(c, at.add(0, 0.5, 0), 30, 1.2F, 0.6F);
         c.light(FxAnchor.at(at.add(0, 1.2, 0)), 12, GLOW, 2.4F, 10);
         FxScreen.shake(0.40F, 9, at, 18);
@@ -554,7 +588,7 @@ final class RairyuuFx {
         c.draw(Rairyuu.BURST, (d, t, age) -> {
             float k = CoreCurve.smooth((age - 5) / 14F);
             if (age < 5) return;
-            d.groundRing(ring.erode(0.35F + 0.25F * Mth.sin(age * 0.6F)), knot, 2.6F, 4.2F, 0.7F * k, g);
+            d.groundRing(ring.erode(0.52F + 0.12F * Mth.sin(age * 0.6F)), knot, 2.8F, 4.6F, 0.4F * k, g);
             int b = seed + (int) (age / 2) * 29;
             for (int i = 0; i < 9; i++) {
                 float a = i * 0.698F + 0.25F * RaiBolt.swing(b + i), run = Mth.frac(age * 0.13F + i * 0.37F);
@@ -579,42 +613,43 @@ final class RairyuuFx {
     private static void burst(FxContext c) {
         Vec3 at = c.pos;
         boolean wet = c.param(0, 0) > 0;
-        FxGround g = FxGround.around(c.level, at, 14);
+        FxGround g = FxGround.around(c.level, at, 16);
         int seed = c.random.nextInt(9999);
         if (c.mine()) Stage.kage(SHIRO, () -> at.add(0, 1.4, 0));
-        Bakuen.saku(c, at.add(0, 0.4, 0), 3.2F, Bakuen.RAI);
         Stage.bloom(c, () -> at.add(0, 1.4, 0), 40, 0xC4D0FF, 0.6F, 1, 2, 9);
         FxStyle ink = RaiBolt.paint(INA), hot = RaiBolt.light(INA), wall = FxStyle.tile("smoke", "noise").uvA(12, 0.8F).uvB(16, 1).warp(0.3F).ramp(c.dustRamp(at)).matte().alpha(0.85F).edgeSoft(0.4F);
         // 幹は龍の胴ほど太く、地を割って外へ。先へ行くほど枝が増える
         Suji[] arms = new Suji[11];
         for (int i = 0; i < arms.length; i++) {
             float a = (i + 0.5F * RaiBolt.swing(seed + i * 5)) / arms.length * Mth.TWO_PI;
-            arms[i] = new Suji(g, out(at, a, 0.6), a, 9.0 + 3.5 * RaiBolt.hash(seed + i * 9), 0.34F, -0.6F, 17 + 7 * RaiBolt.hash(seed + i * 15), seed + i * 331);
+            arms[i] = new Suji(g, out(at, a, 0.6), a, 10.0 + 4 * RaiBolt.hash(seed + i * 9), 0.60F, -0.6F, 20 + 8 * RaiBolt.hash(seed + i * 15), seed + i * 331);
         }
-        c.draw(26, (d, t, age) -> {
+        c.draw(30, (d, t, age) -> {
             for (Suji s : arms) s.draw(d, ink, hot, age);
         });
+        FxStyle lamp = FxStyle.glow().ramp(INA).heat(0.8F).glow(0.6F).bloom(0.6F).soft(0);
+        c.draw(16, (d, t, age) -> d.decal(lamp.alpha(0.75F * (1 - CoreCurve.smooth(t))), at, 13F * CoreCurve.out((age + 1) / 4F), 0, 3F));
         // 天へ跳ね返る枝
-        c.draw(9, (d, t, age) -> {
-            for (int i = 0; i < 7; i++) {
-                float a = i * 0.898F + RaiBolt.swing(seed + i);
-                Vec3 b = out(at, a, 3 + 3.5 * RaiBolt.hash(seed + i * 3)).add(0, 3 + 5.5 * RaiBolt.hash(seed + i * 7), 0);
-                Vec3[] l = RaiBolt.kink(at.add(0, 0.6, 0), b, 8, 0.6, seed + i * 13 + (int) (age / 2) * 5);
-                RaiBolt.line(d, ink, l, 0.26F * (1 - t), 0.03F, CoreCurve.smooth((t - 0.35F) / 0.65F), CoreCurve.out((age + 1) / 2.5F));
+        c.draw(12, (d, t, age) -> {
+            for (int i = 0; i < 11; i++) {
+                float a = i * 0.571F + 0.4F * RaiBolt.swing(seed + i);
+                Vec3 b = out(at, a, 3.5 + 4 * RaiBolt.hash(seed + i * 3)).add(0, 3 + 8.5 * RaiBolt.hash(seed + i * 7), 0);
+                Vec3[] l = RaiBolt.kink(at.add(0, 0.6, 0), b, 8, 0.7, seed + i * 13 + (int) (age / 2) * 5);
+                RaiBolt.line(d, ink, l, 0.46F * (1 - t), 0.05F, CoreCurve.smooth((t - 0.35F) / 0.65F), CoreCurve.out((age + 1) / 2.5F));
                 RaiBolt.forks(d, ink, l, 3, 1.8, 0.3, 0.10F * (1 - t), seed + i * 19);
             }
         });
-        c.draw(18, (d, t, age) -> d.groundRing(wall.erode(0.15F + 0.85F * t), at, 1.5F + 9.5F * CoreCurve.out(t), 3.4F + 10F * CoreCurve.out(t), 1.9F * (1 - t) + 0.1F, g));
+        c.draw(18, (d, t, age) -> d.groundRing(wall.erode(0.38F + 0.62F * t), at, 1.5F + 10.5F * CoreCurve.out(t), 3.2F + 11.5F * CoreCurve.out(t), 0.75F * (1 - t) + 0.1F, g));
         // 丸に龍の焼き跡
         float yaw = (float) Mth.atan2(c.dir.x, c.dir.z) * Mth.RAD_TO_DEG;
         FxStyle burn = FxStyle.sprite("rairyuu_mon").ramp(YAKE).glow(0).bloom(0).lit(0.7F).alpha(0.92F), glow = FxStyle.sprite("rairyuu_mon").ramp(INA).heat(1.15F).glow(0.55F).bloom(0.7F).lit(0);
         if (!wet) {
-            c.draw(3, 260, (d, t, age) -> d.decal(burn.erode(CoreCurve.smooth((t - 0.7F) / 0.3F)), at, 4.6F, yaw, 2.2F));
-            c.draw(3, 46, (d, t, age) -> d.decal(glow.heat(1.35F - 0.7F * t).erode(CoreCurve.smooth((t - 0.25F) / 0.75F)), at, 4.6F, yaw, 2.2F));
+            c.draw(3, 260, (d, t, age) -> d.decal(burn.erode(CoreCurve.smooth((t - 0.7F) / 0.3F)), at, 5.2F, yaw, 2.2F));
+            c.draw(3, 70, (d, t, age) -> d.decal(glow.heat(1.0F - 0.5F * t).erode(CoreCurve.smooth((t - 0.25F) / 0.75F)), at, 5.2F, yaw, 2.2F));
         }
-        for (int i = 0; i < 10; i++) {
-            Vec3 o = out(Vec3.ZERO, i * 0.628F, 1);
-            clouds(c, at.add(o.scale(3.0)).add(0, 1.0, 0), 0.5F, 1, 1.6F, 2.7F, o.scale(0.26), 24);
+        for (int i = 0; i < 8; i++) {
+            Vec3 o = out(Vec3.ZERO, i * 0.785F + c.rand(-0.2F, 0.2F), 1);
+            clouds(c, at.add(o.scale(4.2)).add(0, 0.8, 0), 0.4F, 1, 1.0F, 1.9F, o.scale(0.42), 15);
         }
         c.debris(at.add(0, 0.4, 0), UP, 60, 0.7F, 34, 0.30F);
         sparks(c, at.add(0, 1, 0), 60, 2.2F, 1.0F);

@@ -81,7 +81,7 @@ public final class HiryuuTenshou extends Jutsu {
         ctx.every(NUKU, i -> {
             if (free[0] || ctx.caster.position().multiply(1, 0, 1).distanceToSqr(me.multiply(1, 0, 1)) < 2.2) return;
             free[0] = true;
-            NkAnim.stop(ctx.caster, "yari_tenshou");
+            NkAnim.stop(ctx.caster, "hiryuu_tenshou");
             if (ctx.caster instanceof net.minecraft.server.level.ServerPlayer p) CutGuard.stop(p);
             ctx.fxOn("hand").range(192).send();
         });

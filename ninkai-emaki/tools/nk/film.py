@@ -9,7 +9,7 @@
   !      左右反転
 名前は player/ を省ける。`--live 組` を付けると、書き出した JSON ではなく tools/nk/content/clips_<組>.py の今の中身を使う（保存せずに試せる）。
 次のクリップへは --fade tick（既定 3）で溶け合う。中立には戻さない。クリップ自身の fade より短くはならない書き方をしたい時は --fade own。
---sword 刀を持たせる / --size 640x640 / --yaws 30,100（横に並べる）/ --pitch 8 / --slow 4（1/4 の速さ）/ --spin 度（1秒あたり回す）/ --track 0..1（体の移動を追う）
+--sword 刀を持たせる / --fude 大筆を持たせる / --size 640x640 / --yaws 30,100（横に並べる）/ --pitch 8 / --slow 4（1/4 の速さ）/ --spin 度（1秒あたり回す）/ --track 0..1（体の移動を追う）
 """
 import argparse
 import importlib
@@ -123,7 +123,7 @@ class Chain:
 
 # ---------------------------------------------------------------- 描く
 
-def dummy(sword=False):
+def dummy(sword=False, fude=False):
     """試し撮り用の人（本編には出ない）"""
     from nk.kit import Kit, gold, rope, steel
     from nk.render import Mesh
@@ -135,6 +135,12 @@ def dummy(sword=False):
         b.blade((6, 13.2, -1.5), (6, 13.2, -15), 1.2, .35, steel(), edge=(0, -1, 0))
         b.box((5.5, 12.6, -1.6), (6.5, 13.8, 2.6), rope('enji'))
         b.box((5.0, 12.2, -1.8), (7, 14.2, -1.4), gold())
+    if fude:                    # 大筆の代わり: 軸・首・穂
+        b = k.m['item_r']
+        b.box((5.4, 12.6, -22), (6.6, 13.8, 15), rope('sumi'))
+        b.box((4.8, 12.0, -24), (7.2, 14.4, -21), rope('enji'))
+        b.box((4.2, 11.4, -30), (7.8, 15.0, -24), rope('sumi'))
+        b.box((5.2, 12.4, -35), (6.8, 14.0, -30), rope('sumi'))
     m = k.finish(verbose=False)
     m.bones['item_l'].elems = []
     return Mesh(m)
@@ -164,6 +170,7 @@ def main():
     ap.add_argument('--fade', default='3')
     ap.add_argument('--live', default='')
     ap.add_argument('--sword', action='store_true')
+    ap.add_argument('--fude', action='store_true')
     ap.add_argument('--size', default='')
     ap.add_argument('--yaws', default='30')
     ap.add_argument('--pitch', type=float, default=8)
@@ -185,7 +192,7 @@ def main():
     step = a.every if sheet else 20 / a.fps / a.slow
     ts = [i * step for i in range(int(c.length / step + 1e-6) + 1)]
     from nk.render import Dyn
-    me = dummy(a.sword)
+    me = dummy(a.sword, a.fude)
     d = Dyn(me)
     for i in range(24):
         d.step(lambda t: c.at(0), i - 24)

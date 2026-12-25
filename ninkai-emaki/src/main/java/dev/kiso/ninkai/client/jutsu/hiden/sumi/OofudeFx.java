@@ -54,7 +54,7 @@ public final class OofudeFx {
     private OofudeFx() {}
 
     public static void register() {
-        Wield.register(new Wield(HidenStyle.SUMIZOME::is).stance("fude_kamae").run("fude_run").grip(8F).seal("fude_in"));
+        Wield.register(new Wield(HidenStyle.SUMIZOME::is).stance("fude_kamae").run("fude_run").grip(8F).seal("fude_in").slide("fude_suberi"));
         NkItemRenderer.register(HidenItems.OOFUDE, "item/oofude", (stack, holder, ctx, m) -> {
             soak(m, OofudeItem.ink(stack));
             m.visible("himo1", !NkItemRenderer.eye() && !ctx.firstPerson()); // 房は目の前を塞ぐので、一人称では出さない
@@ -70,11 +70,18 @@ public final class OofudeFx {
         FxRegistry.register("hiden/oofude/dip", OofudeFx::dip);
         FxRegistry.register("hiden/oofude/wash", OofudeFx::wash);
         FxRegistry.register("hiden/oofude/slam", OofudeFx::slam);
+        FxRegistry.register("hiden/oofude/tate", OofudeFx::tate);
+        FxRegistry.register("hiden/fude/hit", OofudeFx::hit);
+        FxRegistry.register("hiden/fude/fly", FudeMoji::fly);
+        FxRegistry.register("hiden/sumi/hajike", OofudeFx::hajike);
         FxRegistry.register("hiden/oofude/drops", c -> {
             Vec3 at = tip(c.entity());
             if (wet(c.entity()) > 0) SumiInk.drops(c, at == null ? c.pos : at, 0.15F, new Vec3(0, 0.2, 0), 80, 0.05F, 0.22F, 0.05F, 0.11F, 9);
         });
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> drip());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
+            drip();
+            SuberiFx.tick();
+        });
     }
 
     /** 墨の量に合う穂だけを見せる */
@@ -136,29 +143,18 @@ public final class OofudeFx {
             return;
         }
         boolean wet = wet(cut.who) > 0, own = cut.own();
-        BrushTrail band = SumiInk.trail(wet, own ? 7 : 11);
-        if (own) band.layer(0).alpha(0.25F);
+        if (wet) FudeMoji.begin(cut);
+        // 穂そのものの運び。墨があれば字へつながる尾、無ければ乾いた毛の筋だけ
+        BrushTrail band = SumiInk.trail(wet, wet ? 5 : own ? 7 : 9);
         List<Vec3> shed = new ArrayList<>();
-        Vec3[] last = new Vec3[1];
-        cut.draw(16, (d, age) -> {
+        cut.draw(12, (d, age) -> {
             Vec3 tip = tip(cut.who), neck = spot(cut.who, "kubi");
             if (tip != null && neck != null && age > cut.hit - 3.4F && age < cut.hit + 1.5F) {
                 Vec3 hair = tip.subtract(neck);
-                if (own) {
-                    // 手元の穂は画面の端を通る。筆跡だけ、少し先の目の前の空へ引く
-                    Vec3 eye = cut.who.getEyePosition(d.partial()), look = cut.who.getViewVector(d.partial());
-                    Vec3 v = neck.lerp(tip, 0.62).subtract(eye).normalize().scale(2.7).add(look.scale(0.5)).add(0, 0.18, 0);
-                    // 幅は、目の前の面の中で運びに直角。線に痩せない
-                    if (last[0] != null && v.distanceToSqr(last[0]) > 1.0E-3) band.add(d.time(), eye.add(v), v.subtract(last[0]).cross(v), 0.36F);
-                    last[0] = v;
-                } else
-                // 毛の腹が面を擦る。先ほど濃く、付け根は掠れる
-                band.add(d.time(), neck.lerp(tip, 0.62), hair, (float) hair.length() * 0.62F);
-                if (shed.size() < 8 && (shed.isEmpty() || shed.getLast().distanceToSqr(tip) > 0.5)) {
-                    if (wet && !shed.isEmpty()) {
-                        Vec3 v = tip.subtract(shed.getLast()).normalize();
-                        SumiInk.drops(cut.fx, tip, 0.12F, v.add(0, 0.12, 0), 34, 0.08F, 0.34F, own ? 0.02F : 0.04F, own ? 0.05F : 0.11F, 4);
-                    }
+                // 一人称の手元の穂は目の前を塞ぐ。字だけを見せる
+                if (!own) band.add(d.time(), neck.lerp(tip, 0.7), hair, (float) hair.length() * 0.42F);
+                if (shed.size() < 6 && (shed.isEmpty() || shed.getLast().distanceToSqr(tip) > 0.6)) {
+                    if (wet && !shed.isEmpty()) SumiInk.drops(cut.fx, tip, 0.12F, tip.subtract(shed.getLast()).normalize().add(0, 0.12, 0), 34, 0.08F, 0.34F, own ? 0.02F : 0.04F, own ? 0.05F : 0.11F, 4);
                     shed.add(tip);
                 }
             } else band.lift();
@@ -169,8 +165,52 @@ public final class OofudeFx {
         });
     }
 
+    /** 相手に筆が当たった。墨の星と、芯の紙の白。param0=大きさ */
+    private static void hit(FxContext c) {
+        float k = c.param(0, 1);
+        FxScreen.shake(0.10F * k, 4, c.pos, 8);
+        Vec3 f = c.dir.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : c.dir.normalize();
+        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.9F, 0.05F).bias(0.4F), kami = SumiInk.brush(SumiInk.KAMI, 1.1F, 0.05F).lit(0.4F).bias(0.45F);
+        int seed = c.random.nextInt(999);
+        // 打点から放射に開く墨の棘。芯だけ紙の白が一瞬光る
+        c.draw(7, (d, t, age) -> {
+            float open = CoreCurve.out((age + 1) / 2.4F), gone = CoreCurve.smooth((age - 1.2F) / 5F);
+            for (int i = 0; i < 11; i++) {
+                float h = Mth.frac(Mth.sin(seed + i * 12.99F) * 437.5F), len = (0.45F + 0.95F * h * h) * k * open;
+                d.at(c.pos.subtract(f.scale(0.25))).face(f.scale(-1)).rotZ(i * 360F / 11 + 24 * h).rotX(-62).petal(ink.erode(gone), len, 0.15F * k, 0, -18, 0.5F, 0, gone);
+                if (age < 2.6F && i % 2 == 0) d.at(c.pos.subtract(f.scale(0.3))).face(f.scale(-1)).rotZ(i * 360F / 11 + 40).rotX(-66).petal(kami.erode(age / 3F), len * 0.62F, 0.12F * k, 0, -10, 0.5F, 0, age / 3F);
+            }
+        });
+        SumiInk.drops(c, c.pos, 0.12F, c.dir.add(0, 0.25, 0), 44, 0.12F, 0.5F, 0.04F, 0.12F, (int) (10 * k));
+    }
+
+    /** 墨染みが弾ける。体から墨の棘が八方へ開き、しぶきが降る */
+    private static void hajike(FxContext c) {
+        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.9F, 0.05F), kami = SumiInk.brush(SumiInk.KAMI, 0.9F, 0.06F).lit(0.7F).alpha(0.6F);
+        int seed = c.random.nextInt(999);
+        c.draw(9, (d, t, age) -> {
+            float k = CoreCurve.out((age + 0.9F) / 2.6F), gone = CoreCurve.smooth((age - 2F) / 6F);
+            for (int i = 0; i < 14; i++) {
+                float h = Mth.frac(Mth.sin(seed + i * 12.99F) * 437.5F), h2 = Mth.frac(h * 61.7F);
+                for (int j = 0; j < 2; j++) d.at(c.pos).rotY(i * 360F / 14 + 30 * h).rotX(-70 + 130 * h2).petal((j == 0 ? kami : ink).erode(gone), (0.7F + 1.1F * h * h) * k * (j == 0 ? 0.94F : 1), j == 0 ? 0.17F : 0.13F, 0, -16 * gone, 0.5F, 0, gone);
+            }
+        });
+        SumiInk.drops(c, c.pos, 0.3F, SumiInk.UP, 100, 0.12F, 0.5F, 0.05F, 0.14F, 26);
+        SumiInk.mist(c, c.pos, 0.4F, Vec3.ZERO, 0.5F, 1.1F, 5, 0.5F);
+        for (int i = 0; i < 3; i++) SumiInk.stain(c, c.pos.add(c.rand(-1.6F, 1.6F), 0, c.rand(-1.6F, 1.6F)), c.rand(0.5F, 1.1F), 130);
+    }
+
+    /** 縦の画の打ち込み。小さめの王冠 */
+    private static void tate(FxContext c) {
+        crownAt(c, 1.25F, 18);
+    }
+
     /** 叩き伏せた穂から、墨が王冠のように跳ね上がる */
     private static void slam(FxContext c) {
+        crownAt(c, 1.7F, 34);
+    }
+
+    private static void crownAt(FxContext c, float size, int drops) {
         Entity e = c.entity();
         Vec3 p = tip(e);
         if (p == null) p = c.pos.add(c.dir.scale(1.4));
@@ -183,14 +223,14 @@ public final class OofudeFx {
         if (wet(e) <= 0) return;
         FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.8F, 0.05F), wash = SumiInk.brush(SumiInk.USU, 0.8F, 0.10F).alpha(0.7F);
         int seed = c.random.nextInt(999);
-        float r = fp ? 1.25F : 1.7F;
+        float r = fp ? size * 0.75F : size;
         c.draw(11, (d, t, age) -> {
             float k = CoreCurve.out((age + 0.9F) / 3.2F), gone = CoreCurve.smooth((age - 2.5F) / 7.5F);
             SumiInk.crown(d, ink, at, r, k, gone, seed);
             SumiInk.crown(d, wash, at, r * 0.72F, k, gone, seed + 71);
         });
-        SumiInk.drops(c, at.add(0, 0.2, 0), 0.4F, SumiInk.UP, 58, 0.16F, 0.58F, 0.05F, 0.16F, fp ? 20 : 34);
-        SumiInk.stain(c, at, 2.3F, 170);
+        SumiInk.drops(c, at.add(0, 0.2, 0), 0.4F, SumiInk.UP, 58, 0.16F, 0.58F, 0.05F, 0.16F, fp ? drops * 2 / 3 : drops);
+        SumiInk.stain(c, at, size * 1.35F, 170);
         for (int i = 0; i < 5; i++) SumiInk.stain(c, at.add(c.rand(-2.2F, 2.2F), 0, c.rand(-2.2F, 2.2F)), c.rand(0.3F, 0.8F), 130);
     }
 

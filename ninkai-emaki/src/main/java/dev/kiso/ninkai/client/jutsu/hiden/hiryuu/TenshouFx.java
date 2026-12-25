@@ -380,7 +380,7 @@ final class TenshouFx {
         c.draw(OCHI - 8, NUKU + 1 - OCHI + 8, (d, t, age) -> {
             if (!(e instanceof LivingEntity l) || !HiryuusouFx.away(l)) return;
             Vec3 at = e.getPosition(d.partial());
-            // 抜く手の高さに柄が来る（player/yari_tenshou の 177）。一人称では右手の前
+            // 抜く手の高さに柄が来る（player/hiryuu_tenshou の 177）。一人称では右手の前
             Vec3 grip;
             if (HiryuusouFx.eye(c)) {
                 Vec3 look = l.getViewVector(d.partial()).multiply(1, 0, 1).normalize(), side = new Vec3(-look.z, 0, look.x);

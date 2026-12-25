@@ -70,15 +70,17 @@ public final class MeleeArcs {
 
     /** 刃の走る面の傾き（度）。正なら右が上がる */
     public static float tilt(MeleeCut c) {
-        return shape(c).tilt;
+        float[] way = dev.kiso.ninkai.client.combat.melee.BladeTrail.way(c);
+        return way != null ? way[0] : shape(c).tilt;
     }
 
     /** 右から左へ振る手か */
     public static boolean leftward(MeleeCut c) {
-        return shape(c).from > shape(c).to;
+        float[] way = dev.kiso.ninkai.client.combat.melee.BladeTrail.way(c);
+        return way != null ? way[1] > 0 : shape(c).from > shape(c).to;
     }
 
-    static void play(MeleeCut c) {
+    public static void play(MeleeCut c) {
         Entity e = c.who;
         int set = c.style.net;
         Shape s = shape(c);

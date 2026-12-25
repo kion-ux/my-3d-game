@@ -33,6 +33,23 @@ public final class Bosom {
         return t != null && who.level().getGameTime() - t < KEEP;
     }
 
+    private record Drawn(MeleeStyle style, long at) {}
+    private static final Map<LivingEntity, Drawn> DRAWN = new WeakHashMap<>();
+
+    static void drawn(LivingEntity who, MeleeStyle style) {
+        DRAWN.put(who, new Drawn(style, who.level().getGameTime()));
+    }
+
+    /** 得物を鞘に納めているか。サーバーの MeleeWatch と同じ時の数え方（納める型だけ） */
+    public static boolean sheathed(LivingEntity who) {
+        MeleeStyle style = MeleeStyles.of(who.getMainHandItem());
+        if (style.sheath == null) return false;
+        Drawn d = DRAWN.get(who);
+        long now = who.level().getGameTime();
+        if (d != null && d.style == style && now - d.at < 74 && CombatState.guarding(who)) DRAWN.put(who, new Drawn(style, now));
+        return d == null || d.style != style || now - d.at >= 74;
+    }
+
     /** この手の物を描かずにおくか */
     public static boolean hides(LivingEntity who, ItemStack stack) {
         if (stack.isEmpty() || !(who instanceof Player) || who.isUsingItem() || stack.getItem() instanceof ShieldItem || !NinjaStatus.of(who).ninjaMode) return false;

@@ -178,4 +178,83 @@ def hiryuu_tenshou():
         q = (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))
         o.fill(disc(q, s), HI, inflate(disc(q, s), s) * .6 + .28, line=.4, ink=HIINK)
     ic.put(o)
+
+
+@icon('hiden/ensou_bokuryuu')
+def ensou_bokuryuu():
+    # 一筆の円相を内から破って出る、朱の鬣の墨龍。横顔
+    ic = Icon(ink(SC, 34, (30, 30), 'burst', 0, power=1.1, rmp=GROUND))
+    b = Layer()
+    a = np.radians(np.linspace(140, 455, 15))
+    ring = Ribbon([(31 + 25.5 * np.cos(t), 31 + 25.5 * np.sin(t)) for t in a], [4, 8, 9.5, 9, 8, 7.6, 7.2, 7, 6.6, 6.4, 6, 5.6, 5, 4, 2])
+    hair = streak(33, 14, 1.0, 5)
+    b.fill(np.ones_like(XX, float), KAMI, .70 - np.hypot(XX - 32, YY - 32) * .007 + (hair - .5) * .05)
+    m = ring.mask * np.clip(1.25 - np.clip(ring.u - .60, 0, 1) * 2.4 * (hair > .50), 0, 1)
+    b.fill(m, SUMI, .30 - ring.v * .22 + (hair - .5) * .5, line=.8, ink=INKC)
+    ic.put(b, shadow=.4)
+    l = Layer()
+    # 首。輪の中からうねって出る
+    n = Ribbon([(24, 44), (16, 34), (22, 22), (34, 22)], [7, 13, 15, 13])
+    l.fill(n.mask, SUMI, .42 - n.v * .30, line=.9, ink=INKC)
+    h = Ribbon([(27, 46), (22, 35), (27, 28), (36, 28)], [2, 4.5, 5, 3])
+    l.fill(h.mask, KAMI, .62 - np.abs(np.sin(n.u * 38)) * .3)
+    # 朱の鬣
+    for p, w in (([(36, 15), (24, 7), (8, 9)], [8, 6, .4]), ([(32, 18), (18, 14), (3, 21)], [8, 6, .4]), ([(26, 24), (13, 23), (3, 33)], [8, 5.6, .4]),
+                 ([(20, 32), (11, 34), (6, 44)], [7, 5, .4]), ([(40, 13), (33, 4), (20, 2)], [6, 4.4, .4])):
+        t = Ribbon(p, w)
+        l.fill(t.mask, SHU, .66 - t.v * .22 - t.u * .18, line=.8, ink=INKC)
+    # 角
+    for p, w in (([(41, 14), (33, 8), (24, 9)], [3.6, 2.8, .5]), ([(45, 13), (40, 5), (32, 2)], [3.4, 2.6, .5])):
+        t = Ribbon(p, w)
+        l.fill(t.mask, KAMI, .78 - t.v * .2, line=.7, ink=INKC)
+    # 下顎・口の中・舌
+    j = blob([(36, 33), (43, 38), (50, 41), (57, 40.4), (58.6, 43), (52, 46.6), (43, 45), (35, 39)])
+    l.fill(j, SUMI, inflate(j, 4) * .7, line=.9, ink=INKC)
+    mo = blob([(37, 28), (48, 29), (60, 30), (57, 40), (48, 40), (39, 36)])
+    l.fill(mo, SHU, .26, line=.7, ink=INKC)
+    t = Ribbon([(40, 34), (49, 36.6), (56, 35)], [3.4, 3.2, .6])
+    l.fill(t.mask, SHU, .78, line=.4, ink=INKC)
+    # 上顎と頭
+    f = blob([(33, 15), (42, 11), (49, 14.6), (54, 20), (61, 21.6), (63, 26), (61.4, 31), (54, 30), (47, 30.4), (40, 32), (33, 31), (29, 23)])
+    l.fill(f, SUMI, np.clip(inflate(f, 8) * .80, 0, .92), line=1.0, ink=INKC)
+    for p in ([(59, 29.6), (62, 30), (60.6, 36.6, 1)], [(53, 29.4), (56.2, 29.6), (54.8, 34, 1)], [(48, 29.8), (50.8, 29.6), (49.6, 33.4, 1)],
+              [(55, 41.4), (58, 41.6), (57.6, 36, 1)], [(50, 41.6), (52.6, 41.8), (52, 37.6, 1)]):
+        l.fill(poly([q[:2] for q in p]), KAMI, .97, line=.6, ink=INKC)
+    # 熾火の目と、紙の一筆の眉
+    l.fill(blob([(42.6, 20.8, 1), (47.6, 19.8), (52, 23.6, 1), (47, 24.4)]), SHU, .98, line=.8, ink=INKC)
+    l.fill(blob([(45.4, 21.4), (48.2, 21.2), (49.6, 23), (47, 23.4)]), KAMI, .99)
+    l.fill(Ribbon([(38, 19.4), (44, 16.6), (52.6, 21)], [.4, 2.4, .4]).mask, KAMI, .92)
+    l.fill(disc((60, 25), .9), INKC, .1)
+    # 髭
+    for p in ([(55, 27), (48, 33), (44, 48), (50, 57)],):
+        l.fill(Ribbon(p, [2.2, 2.0, 1.6, .4]).mask, SHU, .74, line=.6, ink=INKC)
+    l.outline('#fffdf4', 1.0)
+    ic.put(l, shadow=.5)
+    return ic
+
+
+@icon('hiden/sumi_no_ame')
+def sumi_no_ame():
+    # 薄墨の峰と朱の日輪へ、黒い針の雨が真っ直ぐに落ちる
+    ic = Icon(ink(SC, 47, (32, 26), 'burst', 0, power=1.0, rmp=GROUND))
+    b = Layer()
+    b.fill(np.ones_like(XX, float), KAMI, .50 + (YY - 8) * .010 + (streak(12, 12, 1.0, 5) - .5) * .06)
+    b.fill(disc((44, 20), 10.5), SHU, .72 - (YY - 20) * .016, line=.9, ink=INKC)
+    hair = streak(12, 12, 1.0, 5)
+    for pts, v in (([(0, 47), (8, 34), (14, 37), (22, 24), (30, 35), (37, 30), (46, 41), (64, 34), (64, 64), (0, 64)], 0.40),
+                   ([(0, 55), (10, 45), (18, 49), (30, 38), (40, 48), (50, 44), (64, 53), (64, 64), (0, 64)], .80)):
+        m = poly(pts)
+        b.fill(m, KAMI, v + (YY - 34) * .008 + (hair - .5) * .10, line=.8, ink=INKC)
+    ic.put(b, shadow=.35)
+    l = Layer()
+    for x, y0, y1, w in ((6, 2, 25, 1.7), (13, 14, 47, 2.4), (20, 0, 20, 1.6), (25, 20, 54, 2.8), (31, 3, 29, 2.0), (37, 27, 56, 2.4), (43, 6, 38, 2.6), (50, 24, 52, 2.0), (55, 1, 29, 2.2), (60, 22, 46, 1.7)):
+        t = Ribbon([(x, y0), (x, (y0 + y1) / 2), (x, y1)], [.3, w * .5, w * .78])
+        l.fill(t.mask, SUMI, .22)
+        l.fill(disc((x, y1), w * .62), SUMI, .2)
+    # 刺さって弾けた染み
+    for x, y, s in ((25, 57, 1.25), (13, 52, .8), (38, 59, 1.0), (50, 55, .8)):
+        l.fill(blob([(x - 8 * s, y + .4), (x - 3 * s, y - 1.8 * s), (x + 3 * s, y - 1.8 * s), (x + 8 * s, y + .4), (x + 3 * s, y + 2.4 * s), (x - 3 * s, y + 2.4 * s)]), SUMI, .24, line=.5, ink=INKC)
+        for d in (-1, 1):
+            l.fill(Ribbon([(x + d * 2 * s, y - 1), (x + d * 5.4 * s, y - 6.5 * s)], [1.8 * s, .3]).mask, SUMI, .2)
+    ic.put(l, shadow=.3)
     return ic

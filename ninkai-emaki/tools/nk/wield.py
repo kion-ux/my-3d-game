@@ -1,6 +1,6 @@
 """両手で扱う得物の姿勢。Java の client.anim.human.Wield と同じ計算を下見で行う。
 
-    c = WieldClip('player/fude_1', 24)
+    c = WieldClip('player/fude_yoko', 24)
     c.key(0, KAMAE, hand=(7.5, 12, -2), tip=(.80, -.42, .25))       # hand=利き手の拳(モデル座標) tip=得物の先の向き(モデル座標)
     c.set(6, off=0)                                                   # off=0 で反対の手を柄から離す（1=握る）
     c.eye([(0, (4.5, -5.5, -14), (.82, .1, -.56)), …])                # 一人称: (時刻, 拳, 先の向き[, 補間])。肘は自動
@@ -72,7 +72,7 @@ class WieldClip(Clip):
         o = float(np.clip(v.get('off', [1])[0], 0, 1))
         pose['item_l'] = {'scl': np.array([o, 1, 1])}
         p = {k: dict(q) for k, q in pose.items()}
-        m = left_hand(p)
+        m = left_hand(p, getattr(self, 'grip', GRIP))
         if m > self.far[0]:
             self.far = (m, t)
         return pose
@@ -130,7 +130,10 @@ def eye_parts(js, t, sample, track, grip=GRIP):
     if 'l' in js['fp'] or w < .05:
         return A, None, w
     T = (A @ [0, 0, grip, 1])[:3]
-    d = norm(np.array([-12.5, -17, -4.5]) - T)
+    if grip != GRIP and T[1] > 2:
+        return A, None, w
+    # 拳が右上にある時、左腕は画面の真ん中を通さず下から添える（Java の Wield.tuck）
+    d = norm(np.array([-12.5 + (0 if grip == GRIP else 1.25 * max(0.0, T[0] - 1)), -17, -4.5]) - T)
     z = norm(np.cross([1, 0, 0], d))
     L = np.eye(4)
     L[:3, :3], L[:3, 3] = np.stack([np.cross(d, z), d, z], 1), T + d * 1.9

@@ -3,10 +3,13 @@ package dev.kiso.ninkai.dev.clash;
 import dev.kiso.ninkai.combat.Guard;
 import dev.kiso.ninkai.combat.clash.Beat;
 import dev.kiso.ninkai.combat.clash.ExchangeBrain;
+import dev.kiso.ninkai.combat.clash.KimePair;
+import dev.kiso.ninkai.combat.clash.Kimete;
 import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.combat.clash.Mokujin;
 import dev.kiso.ninkai.combat.clash.Pattern;
 import dev.kiso.ninkai.combat.clash.Rank;
+import dev.kiso.ninkai.combat.clash.Tsuba;
 import dev.kiso.ninkai.combat.melee.Melee;
 import dev.kiso.ninkai.combat.melee.MeleeDir;
 import java.util.Comparator;
@@ -20,9 +23,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** 弾き合いの撮影用の自動操縦。{@code call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|off [打つ回数の上限] [保つ間合い]} */
+/** 弾き合いの撮影用の自動操縦。{@code call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off [打つ回数の上限] [保つ間合い] [競り合いで拍を外す tick]}。kiri は相手の一打に合わせて同時に打つ */
 public final class ClashDebug {
-    private static boolean deflect, attack, face, ready;
+    private static boolean deflect, attack, cross, face, ready;
+    /** 競り合いで拍を外す tick 数 */
+    private static int off;
     private static int raised = -1, rest, blows, limit = 99, string, wait;
     private static float gap = 2.6F;
     /** 払いは跳び、掴みは瞬身でかわす。クライアント側で押す */
@@ -35,6 +40,8 @@ public final class ClashDebug {
         String m = a.length > 0 ? a[0] : "on";
         deflect = m.equals("on") || m.equals("deflect");
         attack = m.equals("on") || m.equals("attack");
+        cross = m.equals("kiri");
+        off = cross && a.length > 3 ? Integer.parseInt(a[3]) : 0;
         face = !m.equals("off");
         limit = a.length > 1 ? Integer.parseInt(a[1]) : 99;
         blows = string = wait = 0;
@@ -77,6 +84,16 @@ public final class ClashDebug {
         });
     }
 
+    /** いちばん近い相手へ、決まった一組の決め手を入れる。 一組の名 [攻め手との間合い] [behind|air] */
+    public static void kimete(String[] a) {
+        run(p -> {
+            LivingEntity foe = foe(p);
+            KimePair pair = KimePair.get(a[0]);
+            if (foe == null || pair == null) return;
+            Kimete.start(p.serverLevel(), p, foe, pair);
+        });
+    }
+
     /** 今の体力・乱れ・位置を記録へ書く（数の確かめ用） */
     public static void see(String[] a) {
         run(p -> {
@@ -103,6 +120,16 @@ public final class ClashDebug {
         if (foe == null) return;
         ExchangeBrain b = ExchangeBrain.get(foe);
         int hit = b == null ? -1 : b.hitIn();
+        if (cross) {
+            int t = Tsuba.clock(p);
+            if (t >= 0) {
+                for (int beat : Tsuba.BEATS) if (t == beat + off) Melee.press(p, false, MeleeDir.STAND);
+            } else if (hit >= 0 && hit <= 4 && !Melee.busy(p) && blows < limit) {
+                Melee.press(p, false, MeleeDir.STAND);
+                blows++;
+            } else if (hit < 0 || hit > 6) Tsuba.press(p);
+            return;
+        }
         if (raised >= 0 && ++raised > 3 && hit < 0) {
             Guard.set(p, false);
             raised = -1;

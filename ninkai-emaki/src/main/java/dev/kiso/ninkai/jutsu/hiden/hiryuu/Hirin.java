@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 緋龍流・緋輪: 頭上で槍を回し、体ごと沈んで地を払う。緋の炎の輪が三重に、内から外へ広がって群れを押し返す。 */
 public final class Hirin extends Jutsu {
-    /** 地を払う tick（player/yari_hirin の hit）。輪はここから {@link #GAP} tick おきに三つ */
+    /** 地を払う tick（player/hiryuu_hirin の hit）。輪はここから {@link #GAP} tick おきに三つ */
     public static final int SWEEP = 12, GAP = 4, RINGS = 3, SPREAD = 9;
 
     public Hirin(Properties p) {

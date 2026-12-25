@@ -23,6 +23,11 @@ public final class BodyConfig {
         return SPEC.isLoaded() ? PHYSICS.get() / 100F : 1F;
     }
 
+    /** 台本からの切り替え用 */
+    static void vanillaMobs(boolean on) {
+        VANILLA_MOBS.set(on);
+    }
+
     static boolean vanillaMobs() {
         return !SPEC.isLoaded() || VANILLA_MOBS.get();
     }

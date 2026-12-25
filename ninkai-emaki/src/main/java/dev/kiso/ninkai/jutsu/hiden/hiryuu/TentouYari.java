@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 緋龍流・天投: 槍を天へ投げ放つ。緋の星になって的へ落ち、突き立った所から火柱が昇る。槍は火の尾を引いて手へ戻る。 */
 public final class TentouYari extends Jutsu {
-    /** 手を離れる / 落ち始める / 突き立つ / 抜けて戻り始める / 手に収まる（player/yari_tentou と同じ） */
+    /** 手を離れる / 落ち始める / 突き立つ / 抜けて戻り始める / 手に収まる（player/hiryuu_tentou と同じ） */
     public static final int THROW = 11, FALL = 23, LAND = 30, LEAVE = 41, BACK = 50;
 
     public TentouYari(Properties p) {

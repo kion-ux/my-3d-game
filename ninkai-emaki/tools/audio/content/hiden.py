@@ -335,3 +335,126 @@ def _(k):
     core = thump(s, 210 - 24 * k, 56, .05, .20) * 1.4 + smack(s, 9820 + k, 280, 3400, .028) * 1.7
     roar = tvf(noise(s, 9823 + k, .8), 160, np.interp(t, [0, .05, .4, 1.1, s], [600, 5600, 2900, 1200, 260]), res=3) * env(s, (0, 0), (.03, 1), (.6, .5), (s, 0), curve=1.4) * wobble(s, 17, .45, 9826 + k) * 2 + lp(noise(s, 9827 + k, 1.4), 260) * hit(s, .01, .45) * 2.4
     return reverb(drive(core + roar + crackle(s, 9829 + k, np.interp(t, [0, .3, s], [30, 90, 4])) * .15, 1.8), 1.6, .18)
+# ---------------------------------------------------------------- 永字八法・墨染み・墨すべり
+
+@sound('hiden.fude.kaku', ja='濡れた穂が紙を擦る', en='Wet bristles drag across paper', var=4, vol=.85, dist=28)
+def _(k):
+    # 紙に下ろす → 引く（毛がばらけて掠れる） → 留めて離す
+    s = .46
+    x = T(s)
+    e = env(s, (0, 0), (.03, 1), (.20 + .02 * k, .8), (.30, .25), (s, 0))
+    paper = tvf(noise(s, 9400 + 9 * k, .15), 520, 1500 + 1500 * e) * e * (.66 + .34 * wobble(s, 62 + 9 * k, 1, 9401 + k))
+    hair = grains(s, 900 * e, 9402 + k, 900, 3300, (.001, .005), (.1, .8)) * .7
+    return lp(drive(lp(paper * 1.9 + hair * .6, 2300) + wet(s, 9404 + k, .025, 320, 1500, 300) * .9 + smack(s, 9406 + k, 420, 1800, .010) * .9, 1.4), 2800)
+
+
+@sound('hiden.fude.tobu', ja='書いた字が飛び立つ', en='The painted character takes flight', dist=48)
+def _(k):
+    s = 1.1
+    inkan = mix(s, (wood(.3, 240, 9420, .03) * 1.2 + smack(.3, 9421, 380, 2100, .012) * 1.2, 0, 1))
+    return reverb(drive(squash(inkan * .7 + whoosh(s, 9423, 160, 1700, .20, 1.3, .35) * 1.4 + bristle(s, 9425, 260, 2300, .22) * .9 + thump(s, 150, 58, .04, .14) * .8 + mix(s, (wet(.7, 9428, .10, 260, 1700, 700), .05, .6)), .7), 1.5), .7, .13, hi=3000)
+
+
+@sound('hiden.sumi.hajike', ja='墨染みが弾ける', en='Ink stain bursts', var=3, dist=36)
+def _(k):
+    s = .8
+    return reverb(drive(squash(wet(s, 9440 + 9 * k, .10, 280, 2300, 1300) * 1.3 + smack(s, 9443 + k, 320, 2600, .016) * 1.7 + thump(s, 230, 80, .03, .08) * .7 + mix(s, (drop(.12, 520 + 60 * k, 240, 0, .04, 9446 + k), .16, .5), (drop(.12, 430, 210, 0, .04, 9449 + k), .27, .4)), .7), 1.5), .5, .12, hi=3200)
+
+
+@sound('hiden.suberi.loop', ja='大筆が墨を引きながら滑る', en='Great brush skids along, laying ink', loop=True, vol=.8, dist=28)
+def _(k):
+    s = 1.6
+    q = s + .3
+    w = .72 + .28 * wobble(q, 38, 1, 9461)
+    rub = bp(noise(q, 9460, .3), 380, 1700) * w * 1.1 + grains(q, np.full(n(q), 620.), 9463, 700, 2900, (.001, .006), (.1, .7)) * .5
+    gurgle = grains(q, np.full(n(q), 90.), 9466, 260, 900, (.012, .04), (.2, 1), 12) * .7
+    return loop(lp(drive(lp(rub, 2200) + gurgle, 1.3), 2600), .2)[:n(s)]
+
+
+# ---------------------------------------------------------------- 円相・墨龍
+
+@sound('hiden.ensou.stroke', ja='息ひとつで円相を引く', en='A circle in one breath', dist=48)
+def _(k):
+    s = 1.15
+    x = T(s)
+    e = env(s, (0, 0), (.06, .8), (.36, 1), (.56, .7), (.72, .15), (s, 0))
+    drag = tvf(noise(s, 9500, .15), 320, 900 + 2100 * e) * e * (.7 + .3 * wobble(s, 58, 1, 9501)) * 1.7 + grains(s, 1100 * e, 9502, 700, 3200, (.001, .006), (.1, .8)) * .7
+    breath = bp(noise(s, 9504, .4), 500, 1500) * swell(s, .55, 1.2, 2) * .35
+    ring = (sine(np.full(n(s), 196.)) + .5 * sine(np.full(n(s), 294.))) * env(s, (0, 0), (.5, .1), (.62, .5), (s, 0)) * .16
+    return reverb(drive(drag + whoosh(s, 9506, 190, 1500, .40, 1.5, .3) * .8 + breath + ring + mix(s, (wet(.5, 9508, .06, 280, 1600, 500), .55, .6)), 1.4), .8, .14, hi=3200)
+
+
+@sound('hiden.ensou.rise', ja='円相から墨の龍が昇る', en='An ink dragon rises from the circle', dist=80, dens=3.0)
+def _(k):
+    s = 2.4
+    x = T(s)
+    well = tvf(noise(s, 9520, .6), 130, 300 + 1500 * np.clip(x / .5, 0, 1) * np.exp(-x / 1.1)) * env(s, (0, .2), (.35, 1), (1.1, .6), (s, 0)) * 1.8
+    boom = wet(s, 9522, .22, 170, 2100, 1900) * 1.3 + thump(s, 140, 48, .06, .26) * 1.0 + smack(s, 9524, 240, 2000, .036) * 1.6
+    rain = mix(s, (grains(2.0, 240 * np.exp(-T(2.0) / .6), 9526, 360, 1700, (.006, .03), (.2, 1), 18), .35, .8))
+    return reverb(drive(squash(well + boom + rain, .65), 1.6), 1.2, .16, hi=2800)
+
+
+@sound('hiden.ensou.roar', ja='墨の龍が吼える', en='Ink dragon roars', var=2, dist=96)
+def _(k):
+    s = 2.3
+    x = T(s)
+    o = np.clip(1.3 - np.abs(x - .75) / .9, 0, 1)
+    f = 66 + 8 * k + 62 * np.exp(-((x - .55) / .34) ** 2) - 14 * np.clip((x - 1.0) / 1.0, 0, 1)
+    a = env(s, (0, .1), (.14, .7), (.45, 1), (1.2, .7), (1.8, .15), (s, 0))
+    v = beast_voice(s, 9540 + 9 * k, f, o, 21 + 2 * k) + .6 * beast_voice(s, 9543 + k, f * 1.52, o, 27)
+    gurgle = grains(s, 160 * a, 9546 + k, 240, 1000, (.01, .04), (.2, 1), 14) * .8 + bp(noise(s, 9548 + k, .5), 300, 1300) * a * .4
+    return reverb(drive(squash((v + gurgle) * a * 1.2, .8), 1.6), 1.3, .17, hi=3000)
+
+
+@sound('hiden.ensou.swim', ja='墨の龍が空を泳ぐ', en='Ink dragon swims through the air', loop=True, vol=.85, dist=48)
+def _(k):
+    s = 2.4
+    q = s + .4
+    x = T(q)
+    m = .55 + .45 * np.sin(2 * np.pi * x / 1.2) ** 2
+    flow = tvf(noise(q, 9560, .6), 160, 500 + 900 * m) * m * 1.6
+    hair = bp(noise(q, 9562, .3), 500, 2200) * m * (.7 + .3 * wobble(q, 44, 1, 9563)) * .55
+    drip = grains(q, 70 * m, 9565, 280, 1200, (.01, .035), (.2, 1), 14) * .8
+    return loop(lp(drive(flow + hair * .7 + drip, 1.4), 2500), .3)[:n(s)]
+
+
+@sound('hiden.ensou.coil', ja='墨の龍が巻き締める', en='Ink dragon coils tight', dist=48)
+def _(k):
+    s = 1.2
+    x = T(s)
+    e = env(s, (0, .2), (.25, 1), (.8, .7), (s, 0))
+    creak = tvf(noise(s, 9580, .3), 240, 900) * e * (.5 + .5 * wobble(s, 22, 1, 9581)) * 1.6
+    return reverb(drive(squash(creak + whoosh(s, 9583, 170, 1300, .3, 1.4, .4) + bristle(s, 9585, 260, 1700, .3) + mix(s, (smack(.4, 9587, 280, 1700, .02), .08, 1), (smack(.4, 9588, 260, 1500, .02), .30, .9), (smack(.4, 9589, 240, 1400, .02), .50, .8)), .7), 1.6), .6, .12, hi=2800)
+
+
+@sound('hiden.ensou.slam', ja='墨の龍が獲物を叩きつける', en='Ink dragon slams its prey down', dist=96, dens=3.0)
+def _(k):
+    s = 2.4
+    boom = wet(s, 9600, .24, 160, 2300, 2300) * 1.4 + smack(s, 9602, 230, 2300, .045) * 2.2 + thump(s, 135, 44, .07, .34) * 1.2
+    rain = mix(s, (grains(2.0, 300 * np.exp(-T(2.0) / .55), 9604, 340, 1700, (.006, .034), (.2, 1), 20), .26, .9))
+    return reverb(drive(squash(boom + rain, .6), 1.7), 1.2, .16, hi=2800)
+
+
+# ---------------------------------------------------------------- 墨の雨
+
+@sound('hiden.ame.scoop', ja='墨を天へ撒き上げる', en='Ink flung up at the sky', dist=48)
+def _(k):
+    s = 1.4
+    return reverb(drive(squash(whoosh(s, 9620, 200, 2100, .24, 1.3, .4) * 1.3 + bristle(s, 9622, 320, 2600, .24) + mix(s, (wet(.9, 9624, .12, 280, 2100, 1200), .16, 1), (grains(.9, 160 * np.exp(-T(.9) / .4), 9626, 500, 2100, (.004, .016), (.2, 1), 12), .4, .7)), .7), 1.5), .9, .15, hi=3200)
+
+
+@sound('hiden.ame.rain', ja='墨の雨が降りしきる', en='Black rain needles down', loop=True, vol=.9, dist=40)
+def _(k):
+    s = 3.0
+    q = s + .5
+    w = .8 + .2 * wobble(q, 3, 1, 9640)
+    hiss = bp(noise(q, 9641, .35), 700, 2600) * w * .55
+    needles = grains(q, np.full(n(q), 260.), 9643, 900, 3000, (.002, .009), (.1, 1)) * .8
+    drops = grains(q, np.full(n(q), 55.), 9645, 300, 1100, (.01, .035), (.2, 1), 14) * .9
+    return loop(lp(drive(hiss * .8 + needles * .7 + drops, 1.3), 2800), .4)[:n(s)]
+
+
+@sound('hiden.ame.soak', ja='墨が体に染みる', en='Ink soaks in', var=2, vol=.8, dist=20)
+def _(k):
+    s = .5
+    return wet(s, 9660 + 5 * k, .05, 320, 1500, 500) + mix(s, (drop(.12, 380 + 60 * k, 190, 0, .05, 9663 + k), .10, .6))

@@ -350,6 +350,19 @@
       }
     ]
   },
+  "hajiki.taoreru": {
+    "subtitle": "subtitles.ninkai.hajiki.taoreru",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/taoreru_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:hajiki/taoreru_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "hajiki.ki_ataru": {
     "subtitle": "subtitles.ninkai.hajiki.ki_ataru",
     "sounds": [
@@ -451,6 +464,84 @@
       {
         "name": "ninkai:hajiki/hiza_2",
         "attenuation_distance": 20
+      }
+    ]
+  },
+  "hajiki.kirimusubi": {
+    "subtitle": "subtitles.ninkai.hajiki.kirimusubi",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/kirimusubi_1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "ninkai:hajiki/kirimusubi_2",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "hajiki.kirimusubi_te": {
+    "subtitle": "subtitles.ninkai.hajiki.kirimusubi_te",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/kirimusubi_te_1",
+        "attenuation_distance": 44
+      },
+      {
+        "name": "ninkai:hajiki/kirimusubi_te_2",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "hajiki.tsubazeri": {
+    "subtitle": "subtitles.ninkai.hajiki.tsubazeri",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/tsubazeri_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hajiki/tsubazeri_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "hajiki.mikiri": {
+    "subtitle": "subtitles.ninkai.hajiki.mikiri",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/mikiri_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:hajiki/mikiri_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "hajiki.fumidai": {
+    "subtitle": "subtitles.ninkai.hajiki.fumidai",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/fumidai_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hajiki/fumidai_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "hajiki.utsusemi": {
+    "subtitle": "subtitles.ninkai.hajiki.utsusemi",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/utsusemi_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hajiki/utsusemi_2",
+        "attenuation_distance": 32
       }
     ]
   }

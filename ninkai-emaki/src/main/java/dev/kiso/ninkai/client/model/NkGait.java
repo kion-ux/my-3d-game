@@ -23,7 +23,9 @@ public final class NkGait implements NkProcedural {
         sit += ((s.sitting ? 1F : 0F) - sit) * k;
         swim += ((s.inWater && !s.onGround ? 1F : 0F) - swim) * k;
         fall += ((!s.onGround && !s.inWater && !s.sitting && s.vertical < -0.2F ? 1F : 0F) - fall) * k;
-        crouch += ((s.crouching ? 1F : 0F) - crouch) * k;
+        boolean own = NkHumanoidPose.moving(m); // 歩き・宙・しゃがみは体のクリップが作っている
+        if (own) move = fall = 0F;
+        crouch += ((s.crouching && !own ? 1F : 0F) - crouch) * k;
         // 歩幅は速さとともに伸びる（足の回転だけが速くならないように）
         float stride = 1.35F + Math.min(abs, 0.5F) * 3.2F;
         phase += speed * dt / stride * Mth.TWO_PI;
@@ -104,7 +106,7 @@ public final class NkGait implements NkProcedural {
             }
         }
         float a = s.attack;
-        if (a > 0F && !m.animator.busy()) { // クリップの無い敵のための振り下ろし
+        if (a > 0F && !(own && m.animator.armed()) && !m.animator.busy()) { // クリップの無い敵のための振り下ろし
             float hit = Mth.sin(Mth.sqrt(a) * Mth.PI), wind = Mth.sin(Math.min(a * 3F, 1F) * Mth.PI);
             m.rotate(chest, -8F * hit, (28F * hit - 12F * wind) * free, 0F);
             m.rotate(armR, (62F * hit + 70F * wind) * free, 0F, 0F);

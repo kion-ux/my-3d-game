@@ -10,6 +10,8 @@ import dev.kiso.ninkai.jutsu.hiden.HidenStyle;
 import dev.kiso.ninkai.jutsu.hiden.hiryuu.Hirin;
 import dev.kiso.ninkai.jutsu.hiden.hiryuu.HiryuuTenshou;
 import dev.kiso.ninkai.jutsu.hiden.hiryuu.TentouYari;
+import dev.kiso.ninkai.jutsu.hiden.sumi.EnsouBokuryuu;
+import dev.kiso.ninkai.jutsu.hiden.sumi.SumiNoAme;
 import dev.kiso.ninkai.jutsu.hiden.sumi.SumiTora;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -23,11 +25,15 @@ public final class HidenPack {
 
     // 緋龍流
     public static final DeferredHolder<Jutsu, Hirin> HIRIN = NkJutsu.register(S, "hirin",
-        () -> new Hirin(Jutsu.props(S, JutsuRank.B, TORA, TATSU, TORA).chakra(46).cooldown(170).pose("yari_hirin").style(HidenStyle.HIRYUU).ai(0, 7)));
+        () -> new Hirin(Jutsu.props(S, JutsuRank.B, TORA, TATSU, TORA).chakra(46).cooldown(170).pose("hiryuu_hirin").style(HidenStyle.HIRYUU).ai(0, 7)));
     public static final DeferredHolder<Jutsu, TentouYari> TENTOU_YARI = NkJutsu.register(S, "tentou_yari",
-        () -> new TentouYari(Jutsu.props(S, JutsuRank.A, TATSU, TORI, UMA, TATSU).chakra(68).cooldown(320).pose("yari_tentou").style(HidenStyle.HIRYUU).ai(6, 34)));
+        () -> new TentouYari(Jutsu.props(S, JutsuRank.A, TATSU, TORI, UMA, TATSU).chakra(68).cooldown(320).pose("hiryuu_tentou").style(HidenStyle.HIRYUU).ai(6, 34)));
     public static final DeferredHolder<Jutsu, HiryuuTenshou> HIRYUU_TENSHOU = NkJutsu.register(S, "hiryuu_tenshou",
-        () -> new HiryuuTenshou(Jutsu.props(S, JutsuRank.S, TATSU, MI, TORA, TORI, TATSU).chakra(130).cooldown(1800).pose("yari_tenshou").style(HidenStyle.HIRYUU).ai(14, 48)));
+        () -> new HiryuuTenshou(Jutsu.props(S, JutsuRank.S, TATSU, MI, TORA, TORI, TATSU).chakra(130).cooldown(1800).pose("hiryuu_tenshou").style(HidenStyle.HIRYUU).ai(14, 48)));
+    public static final DeferredHolder<Jutsu, EnsouBokuryuu> ENSOU_BOKURYUU = NkJutsu.register(S, "ensou_bokuryuu",
+        () -> new EnsouBokuryuu(Jutsu.props(S, JutsuRank.A, TATSU, MI, TORA, TATSU).chakra(85).cooldown(620).pose("fude_ensou").style(HidenStyle.SUMIZOME).ai(6, 26)));
+    public static final DeferredHolder<Jutsu, SumiNoAme> SUMI_NO_AME = NkJutsu.register(S, "sumi_no_ame",
+        () -> new SumiNoAme(Jutsu.props(S, JutsuRank.C, NE, MI).chakra(30).cooldown(420).pose("fude_ame").style(HidenStyle.SUMIZOME).ai(2, 10)));
 
     private HidenPack() {}
 

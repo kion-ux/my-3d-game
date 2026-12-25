@@ -29,6 +29,9 @@ public final class Pose {
     public final float[] thigh = {1F, 1F}, shin = {1F, 1F};
     /** 視線。頭の向きは「骨の回転 × 視線」 */
     public final Quaternionf look = new Quaternionf();
+    /** 手の得物を、握りから先の側へ送る長さ(px)。{@link dev.kiso.ninkai.client.anim.human.Wield#slide} */
+    public float slide;
+    public net.minecraft.world.entity.HumanoidArm lead = net.minecraft.world.entity.HumanoidArm.RIGHT;
     public boolean slim;
     /** 足首で曲がらない（すねと足がひと続きの模型） */
     public boolean stiffFeet;
@@ -49,6 +52,7 @@ public final class Pose {
     }
 
     public void reset() {
+        slide = 0F;
         for (int i = 0; i < Rig.COUNT; i++) {
             rot[i].identity();
             pos[i].zero();
@@ -62,6 +66,8 @@ public final class Pose {
     }
 
     public void copy(Pose o) {
+        slide = o.slide;
+        lead = o.lead;
         for (int i = 0; i < Rig.COUNT; i++) {
             rot[i].set(o.rot[i]);
             pos[i].set(o.pos[i]);

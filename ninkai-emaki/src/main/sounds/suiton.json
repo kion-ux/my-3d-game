@@ -307,5 +307,182 @@
         "attenuation_distance": 90
       }
     ]
+  },
+  "suiton.daikaishou.cast": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.cast",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/cast",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "suiton.daikaishou.loop": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/loop",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "suiton.daikaishou.rise": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.rise",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/rise",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "suiton.daikaishou.roar": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.roar",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/roar",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "suiton.daikaishou.hit": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.hit",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/hit_1",
+        "attenuation_distance": 44
+      },
+      {
+        "name": "ninkai:suiton/daikaishou/hit_2",
+        "attenuation_distance": 44
+      },
+      {
+        "name": "ninkai:suiton/daikaishou/hit_3",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "suiton.daikaishou.break": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.break",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/break",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "suiton.daikaishou.sea": {
+    "subtitle": "subtitles.ninkai.suiton.daikaishou.sea",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/daikaishou/sea",
+        "volume": 0.7,
+        "attenuation_distance": 34
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.call": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.call",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/call",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.rise": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.rise",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/rise",
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.loop": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/loop",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.song": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.song",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/song",
+        "attenuation_distance": 130
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.leap": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.leap",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/leap_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/leap_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/leap_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.bite": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.bite",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/bite_1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/bite_2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/bite_3",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.splash": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.splash",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/splash_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/splash_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/splash_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.draw": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.draw",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/draw",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "suiton.kaiou_gunko.column": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.column",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/column",
+        "attenuation_distance": 140
+      }
+    ]
   }
 }

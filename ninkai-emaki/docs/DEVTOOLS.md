@@ -59,8 +59,11 @@ python3 tools/nk/smooth.py --chain combo_1@9 combo_2    # つなぎ目も調べ�
 ```
 書き方は `名前[@流すtick][*速さ][!左右反転]`。`--live tai` を付けると、書き出す前の `clips_tai.py` をそのまま使う。`--sword` で刀、`--slow 4` で 1/4 の速さ。
 登録するクリップは `smooth.py` が「よし」になるまで直す。体の物理の層（骨盤のばね・被弾・足の接地）は実機だけで掛かる。
-台本から体の物理を確かめる: `call dev.kiso.ninkai.client.anim.body.BodyDebug#hit 90 0.75 0.8`（右から・胸へ・強めに押す。角度 0=正面 90=右 180=背後、高さ 0=足 1=頭、強さ 0.3〜1）、`#bench`（1人1こまの時間を記録に書く）。
+台本から体の物理を確かめる: `call dev.kiso.ninkai.client.anim.body.BodyDebug#hit 90 0.75 0.8`（右から・胸へ・強めに押す。角度 0=正面 90=右 180=背後、高さ 0=足 1=頭、強さ 0.3〜1）、`#bench`（1人1こまの時間を記録に書く）、`#launch 0 1.1 0.35`（一番近い敵を強く飛ばす。角度・横・上）。
+体のクリップと物理を付けた敵の見本は `NK_JVM=-Dninkai.model.samples=true tools/dev/run.sh …` で、ハスクの代わりに出る（`sample/nobushi`）。
 打撃や術の側から体を押したい時は、クライアントで `BodyState.hit(相手, 押す向き, 高さ, 強さ)` を呼ぶ。ふつうの傷は自動で届くので要らない。
+
+- **二人ひと組の動き**（決め手・斬り結び）: `python3 tools/nk/pair.py out.png seoi`（`--yaws 90,30 --every 2`、`out.mp4 --slow 2`）。位置合わせと体のめり込みを、書き出す前に見る。
 
 ## 配布前の点検
 ```bash

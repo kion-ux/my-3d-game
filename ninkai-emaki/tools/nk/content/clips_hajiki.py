@@ -375,79 +375,10 @@ def kamae_teki():
     return c
 
 
-# ---------------------------------------------------------------- 決め手（当たりは10tick目）
-
-def _kimete(name, K, keys, lag=None, views=None, cam=None, fx=None, L=26):
-    c = c_(name, L, mask='full', fade=(1, 4))
-    for t, d, e in keys:
-        c.key(t, K, **d, ease=e)
-    c.lag(**(lag or {}))
-    c.ev([10, 'hit'], *(fx or []))
-    for s, v in (views or {}).items():
-        c.view(s, v)
-    if cam:
-        c.cam(rot=cam)
-    return c
-
-
-def kimete_katana_1():
-    """居合の構えから、胴を抜けて駆け抜ける横一文字"""
-    lo = dict(hips=(-16, 52, 0), hips_pos=(0, -5.6, -.4), torso=(-14, 16, 0), chest=(-16, 28, 0), head=(38, -90, 0), arm_r=(36, 0, -58), forearm_r=(74, 0, 0), hand_r=(-96, 60, 0), arm_l=(20, 0, -24), forearm_l=(84, 0, 0), foot_l=(-2.8, 0, -6.6, 0, 0), foot_r=(3.2, 0, 6.6, -34, 30))
-    return _kimete('kimete_katana_1', KATANA, [
-        (0, {}, 'smooth'), (3.0, lo, 'out_cubic'), (7.8, {**lo, 'hips_pos': (0, -6.2, -1.2), 'chest': (-18, 32, 0)}, 'out_sine'),
-        (10, dict(hips=(-10, -10, 0), hips_pos=(0, -5.0, -6.4), torso=(-8, -8, 0), chest=(-8, -14, 0), head=(20, 28, 0), arm_r=(80, 0, 16), forearm_r=(4, 0, 0), hand_r=(-88, -30, 0), arm_l=(20, 0, -52), forearm_l=(30, 0, 0), foot_l=(-2.8, 0, -11.4, 0, 6), foot_r=(3.2, 0, 4.4, -46, 36)), 'in_cubic'),
-        (11.2, dict(hips=(-6, -52, 0), hips_pos=(.4, -4.6, -7.0), torso=(-4, -18, -2), chest=(2, -34, -6), head=(12, 100, 0), arm_r=(84, 0, 84), forearm_r=(4, 0, 0), hand_r=(-88, -40, 0), arm_l=(36, 0, -66), forearm_l=(16, 0, 0), foot_l=(-2.8, 0, -11.4, 0, 18), foot_r=(3.6, 0, 4.4, -46, 60)), 'out_expo'),
-        (18, dict(hips=(-6, -56, 0), hips_pos=(.4, -4.2, -6.6), torso=(-4, -20, -2), chest=(4, -38, -6), head=(10, 106, 0), arm_r=(80, 0, 92), forearm_r=(6, 0, 0), hand_r=(-84, -44, 0), arm_l=(34, 0, -68), forearm_l=(18, 0, 0), foot_l=(-2.8, 0, -11.4, 0, 18), foot_r=(3.6, 0, 4.4, -40, 60)), 'out_sine'),
-        (26, {}, 'inout_sine')], dict(arm_l=.4, forearm_l=.6),
-        dict(r=[(0, *FP_K), (3, (-5.4, -6.2, -10.6), (2.4, -11, -5), 128, 'out_cubic'), (7.8, (-6.0, -6.4, -10.2), (2, -11.2, -5), 132, 'out_sine'), (10, (1.6, -3.6, -13.6), (7.6, -9.4, -5.8), 88, 'in_cubic'), (11.2, (9.6, -2.4, -9.6), (13, -8.6, -4.4), -88, 'out_expo'), (18, (10, -2.2, -9.2), (13.2, -8.4, -4.4), -92, 'out_sine'), (26, *FP_K, 'inout_sine')]),
-        [[0, 0, 0, 0], [6, 1.2, -1.8, -1.6, 'inout_sine'], [10, 0, 0, 0, 'in_cubic'], [11.2, -1.4, 3, 2.6, 'out_expo'], [18, -.8, 2, 1.8, 'out_sine'], [26, 0, 0, 0, 'inout_sine']])
-
-
-def kimete_katana_2():
-    """踏み込んで切っ先を沈め、下から斬り上げる一文字"""
-    lo = dict(hips=(-18, -40, 0), hips_pos=(0, -6.0, .4), torso=(-16, -14, 0), chest=(-18, -22, 0), head=(42, 72, 0), arm_r=(-10, 0, 46), forearm_r=(30, 0, 0), hand_r=(-60, 0, 0), arm_l=(76, 0, 26), forearm_l=(30, 0, 0), foot_l=(-2.6, 0, -7, 0, 10), foot_r=(3.2, 0, 6.8, -34, 44))
-    return _kimete('kimete_katana_2', KATANA, [
-        (0, {}, 'smooth'), (3.0, lo, 'out_cubic'), (7.8, {**lo, 'hips_pos': (0, -6.8, 0), 'arm_r': (-20, 0, 50)}, 'out_sine'),
-        (10, dict(hips=(-4, 2, 0), hips_pos=(0, -4.4, -6.0), torso=(-4, 2, 0), chest=(-4, 6, 0), head=(12, -8, 0), arm_r=(76, 0, 2), forearm_r=(4, 0, 0), hand_r=(-76, 0, 0), arm_l=(10, 0, -44), forearm_l=(40, 0, 0), foot_l=(-2.8, 0, -10.8, 0, 4), foot_r=(3.2, 0, 2.6, -46, 34)), 'in_cubic'),
-        (11.3, dict(hips=(12, 26, 0), hips_pos=(0, -.8, -7.2), torso=(12, 12, 4), chest=(20, 24, 8), head=(-18, -56, -4), arm_r=(168, 0, -16), forearm_r=(6, 0, 0), hand_r=(-30, 0, 0), arm_l=(-40, 0, -50), forearm_l=(24, 0, 0), foot_l=(-2.8, 0, -10.8, 0, 0), foot_r=(3.0, 0, -3.4, -40, 24)), 'out_expo'),
-        (18, dict(hips=(12, 28, 0), hips_pos=(0, -1.1, -7.0), torso=(12, 13, 4), chest=(23, 26, 8), head=(-20, -60, -4), arm_r=(174, 0, -14), forearm_r=(8, 0, 0), hand_r=(-26, 0, 0), arm_l=(-42, 0, -52), forearm_l=(24, 0, 0), foot_l=(-2.8, 0, -10.8, 0, 0), foot_r=(3.0, 0, -3.4, -36, 24)), 'out_sine'),
-        (26, {}, 'inout_sine')], dict(arm_l=.4, forearm_l=.6),
-        dict(r=[(0, *FP_K), (3, (7.8, -8, -9.4), (12, -13, -3), -120, 'out_cubic'), (7.8, (8.2, -8.6, -9), (12.2, -13, -3), -128, 'out_sine'), (10, (2.4, -4, -13.6), (8, -10, -6), -20, 'in_cubic'), (11.3, (1.8, 5.2, -11), (7.4, -3, -6), 14, 'out_expo'), (18, (1.9, 5.6, -10.6), (7.6, -2.6, -6), 18, 'out_sine'), (26, *FP_K, 'inout_sine')]),
-        [[0, 0, 0, 0], [6, 2.2, 1, 1, 'inout_sine'], [10, .6, 0, 0, 'in_cubic'], [11.3, -3, -1, -1.4, 'out_expo'], [18, -2, -.6, -.8, 'out_sine'], [26, 0, 0, 0, 'inout_sine']])
-
-
-def kimete_te_1():
-    """腰を落として引き絞り、両の掌底で胸を突き抜く"""
-    lo = dict(hips=(-10, -50, 0), hips_pos=(.3, -5.4, 1.6), torso=(-8, -14, 0), chest=(-8, -24, 0), head=(26, 80, 0), arm_r=(-20, 0, 24), forearm_r=(104, 0, 0), arm_l=(4, 0, 0), forearm_l=(96, 0, 0), foot_l=(-2.6, 0, -6.4, 0, 14), foot_r=(3.6, 0, 6.2, -10, 56))
-    return _kimete('kimete_te_1', STANCE, [
-        (0, {}, 'smooth'), (3.0, lo, 'out_cubic'), (7.8, {**lo, 'hips_pos': (.3, -6.0, 2.2), 'arm_r': (-28, 0, 26)}, 'out_sine'),
-        (10, dict(hips=(-16, -4, 0), hips_pos=(0, -4.8, -6.6), torso=(-12, 0, 0), chest=(-10, 2, 0), head=(30, 0, 0), arm_r=(94, 0, -14), forearm_r=(4, 0, 0), arm_l=(94, 0, 14), forearm_l=(4, 0, 0), foot_l=(-2.8, 0, -11.6, 0, 4), foot_r=(3.2, 0, 4.4, -48, 34)), 'in_cubic'),
-        (11.4, dict(hips=(-18, 0, 0), hips_pos=(0, -4.8, -7.8), torso=(-14, 0, 0), chest=(-10, 4, 0), head=(32, -4, 0), arm_r=(98, 0, -10), forearm_r=(0, 0, 0), arm_l=(98, 0, 10), forearm_l=(0, 0, 0), foot_l=(-2.8, 0, -11.6, 0, 4), foot_r=(3.2, 0, 4.4, -54, 34)), 'out_expo'),
-        (18, dict(hips=(-16, 0, 0), hips_pos=(0, -4.5, -7.2), torso=(-12, 0, 0), chest=(-8, 4, 0), head=(28, -4, 0), arm_r=(94, 0, -12), forearm_r=(6, 0, 0), arm_l=(94, 0, 12), forearm_l=(6, 0, 0), foot_l=(-2.8, 0, -11.6, 0, 4), foot_r=(3.2, 0, 4.4, -48, 34)), 'out_sine'),
-        (26, {}, 'inout_sine')], None,
-        dict(r=[(0, (5.6, -5.6, -11.5), (9.5, -12, -3.5), 40), (3, (6.6, -7.4, -8), (10, -13, -1), 40, 'out_cubic'), (7.8, (7, -7.6, -7.2), (10.4, -13, -.6), 40, 'out_sine'), (10, (2.6, -2.8, -16.4), (6.8, -8.6, -8.6), 80, 'in_cubic'), (18, (2.8, -3.0, -16), (7, -8.8, -8.4), 80, 'out_sine'), (26, (5.6, -5.6, -11.5), (9.5, -12, -3.5), 40, 'inout_sine')],
-             l=[(0, *FP_L), (3, (-3.0, -7.6, -8.6), (-8, -13, -2), 60, 'out_cubic'), (7.8, (-3.0, -7.8, -7.8), (-8, -13, -1.4), 60, 'out_sine'), (10, (-2.6, -3.2, -16.8), (-6.8, -9, -9), 80, 'in_cubic'), (18, (-2.8, -3.4, -16.4), (-7, -9.2, -8.8), 80, 'out_sine'), (26, *FP_L, 'inout_sine')]),
-        [[0, 0, 0, 0], [6, -.8, 1.4, 1, 'inout_sine'], [10, 1.4, 0, 0, 'in_cubic'], [11.4, 2.4, 0, 0, 'out_expo'], [26, 0, 0, 0, 'inout_sine']])
-
-
-def kimete_te_2():
-    """沈んで懐へ入り、肘から突き上げる一撃"""
-    lo = dict(hips=(-20, 34, 0), hips_pos=(-.4, -7.0, .4), torso=(-18, 12, 0), chest=(-20, 22, 0), head=(44, -62, 0), arm_r=(-6, 0, 16), forearm_r=(92, 0, 0), arm_l=(70, 0, 20), forearm_l=(80, 0, 0), foot_l=(-3.0, 0, -5.4, 0, -4), foot_r=(3.2, 0, 6.6, -30, 26))
-    return _kimete('kimete_te_2', STANCE, [
-        (0, {}, 'smooth'), (3.0, lo, 'out_cubic'), (7.8, {**lo, 'hips_pos': (-.4, -7.7, .2), 'arm_r': (-20, 0, 18)}, 'out_sine'),
-        (10, dict(hips=(2, -14, 0), hips_pos=(0, -3.2, -6.4), torso=(2, -8, 0), chest=(4, -16, 0), head=(-4, 36, 0), arm_r=(104, 0, -14), forearm_r=(66, 0, 0), arm_l=(10, 0, -20), forearm_l=(100, 0, 0), foot_r=(3.0, 0, -9.6, 0, 14), foot_l=(-2.8, 0, 1.6, -40, 20)), 'in_cubic'),
-        (11.3, dict(hips=(14, -34, 0), hips_pos=(0, .4, -7.6), torso=(12, -14, -4), chest=(18, -28, -6), head=(-24, 72, 0), arm_r=(166, 0, -12), forearm_r=(30, 0, 0), arm_l=(-30, 0, -28), forearm_l=(96, 0, 0), foot_r=(3.0, 0, -9.6, 0, 24), foot_l=(-2.8, 0, 1.0, -56, 24)), 'out_expo'),
-        (18, dict(hips=(12, -34, 0), hips_pos=(0, 0, -7.4), torso=(12, -14, -4), chest=(20, -30, -6), head=(-26, 76, 0), arm_r=(172, 0, -10), forearm_r=(26, 0, 0), arm_l=(-32, 0, -28), forearm_l=(96, 0, 0), foot_r=(3.0, 0, -9.6, 0, 24), foot_l=(-2.8, 0, 1.0, -50, 24)), 'out_sine'),
-        (26, {}, 'inout_sine')], None,
-        dict(r=[(0, (5.6, -5.6, -11.5), (9.5, -12, -3.5), 40), (3, (6.4, -8.4, -8.6), (10, -14, -1.6), 60, 'out_cubic'), (7.8, (6.6, -9.0, -8), (10.2, -14, -1.4), 60, 'out_sine'), (10, (2.4, -1.6, -13), (6, -9.4, -9), 30, 'in_cubic'), (11.3, (2.2, 6.0, -10.6), (5.8, -3, -8), 20, 'out_expo'), (18, (2.3, 6.2, -10.2), (6, -2.8, -7.8), 20, 'out_sine'), (26, (5.6, -5.6, -11.5), (9.5, -12, -3.5), 40, 'inout_sine')],
-             l=[(0, *FP_L), (3, (-3.6, -4.4, -11.6), (-8.4, -11, -4.6), 40, 'out_cubic'), (7.8, (-3.6, -4.2, -11.4), (-8.4, -11, -4.6), 40, 'out_sine'), (10, *FP_OFF_L, 'in_quad'), (18, *FP_OFF_L), (26, *FP_L, 'inout_sine')]),
-        [[0, 0, 0, 0], [6, 2.4, -1, -1, 'inout_sine'], [10, .6, 0, 0, 'in_cubic'], [11.3, -3, 1.2, 1, 'out_expo'], [26, 0, 0, 0, 'inout_sine']])
-
-
 def clips():
     out = {}
     for f in (guard_yaiba, hajiki_ru, hajiki_lu, hajiki_rd, hajiki_ld, hajiki_tsuyoi, hajiki_te_ru, hajiki_te_lu, hajiki_te_rd, hajiki_te_ld, hajiki_te_tsuyoi, hajikare_tsuyoi, uke_tome, kuzure,
-              uchi_kesa, uchi_gyaku, uchi_nagi, uchi_ura, uchi_tame, uchi_tsuki, uchi_ashi, uchi_tsukami, kamae_teki, kimete_katana_1, kimete_katana_2, kimete_te_1, kimete_te_2):
+              uchi_kesa, uchi_gyaku, uchi_nagi, uchi_ura, uchi_tame, uchi_tsuki, uchi_ashi, uchi_tsukami, kamae_teki):
         c = f()
         out[c.path.split('/')[-1]] = c.steps(hold=False)
     for n, s in (('hajikare_r', 1), ('hajikare_l', -1)):

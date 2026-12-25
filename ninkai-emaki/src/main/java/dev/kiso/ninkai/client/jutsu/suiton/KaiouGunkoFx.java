@@ -42,7 +42,7 @@ final class KaiouGunkoFx {
     private static final FxRamp TSUKI = FxRamp.stops(0F, 0xB9A877, 0.30F, 0xD9C99A, 0.55F, 0xF0E5C0, 0.8F, 0xFBF5DF, 1F, 0xFFFDF2);
     private static final FxRamp KUMO = FxRamp.stops(0F, 0x0A1A36, 0.4F, 0x18355E, 0.7F, 0x3E6E8C, 1F, 0xB9D3CE);
     /** 鯱の体。黒い背は深い海の色、白い腹と目の後ろの斑は泡の白 */
-    private static final FxRamp SHACHI = FxRamp.stops(0F, 0x01040F, 0.20F, 0x040E28, 0.36F, 0x0B2A58, 0.50F, 0x2A7CA6, 0.62F, 0x9AD6DC, 0.76F, 0xE9F7EF, 1F, 0xFFFFFF);
+    private static final FxRamp SHACHI = FxRamp.stops(0F, 0x01040F, 0.20F, 0x040E28, 0.36F, 0x0B2A58, 0.48F, 0x2F86AE, 0.58F, 0xB9E4E6, 0.68F, 0xF3FBF4, 1F, 0xFFFFFF);
 
     private static final List<Umi> SEAS = new ArrayList<>();
 
@@ -86,14 +86,14 @@ final class KaiouGunkoFx {
             Stage.shine(() -> moon, 130, 0xE6E0C4, 0.75F, 10, KaiouGunko.LIFE, 40);
             FxStyle disc = FxStyle.tile("noise").uvA(0.40F, 0.40F).calm(0.72F).ramp(TSUKI).glow(0.45F).bloom(0.35F).lit(0).soft(0).edgeSoft(0.02F), cloud = FxStyle.sprite("suyari").ramp(KUMO).heat(0.8F).glow(0).bloom(0).lit(0).soft(0);
             c.draw(KaiouGunko.LIFE + 60, (d, t, age) -> {
-                float in = CoreCurve.smooth((age - 3) / 12F), out = CoreCurve.smooth((age - KaiouGunko.LIFE - 34) / 24F), r = 13.5F;
+                float in = CoreCurve.smooth((age - 3) / 12F), out = CoreCurve.smooth((age - KaiouGunko.LIFE - 34) / 24F), r = 17F;
                 Vec3 p = moon.add(0, -5 * (1 - in), 0);
                 d.at(p).faceCamera().cloth(disc.alpha(in * (1 - out)), 26, 26, (u, v, o) -> {
                     float x = u * 2 - 1, y = v * 2 - 1;
                     o.set(x * Mth.sqrt(1 - y * y * 0.5F) * r, y * Mth.sqrt(1 - x * x * 0.5F) * r, 0);
                 });
                 // 月を横切る、すやり霞の細い雲
-                for (int i = 0; i < 3; i++) d.at(p).faceCamera().move((i - 1) * 7 + age * 0.012F, -6.5F + i * 4.6F, 0.6F + i * 0.2F).quad(cloud.frame(i).alpha(0.92F * in * (1 - out)), 30 - i * 5, 5 - i);
+                for (int i = 0; i < 3; i++) d.at(p).faceCamera().move((i - 1) * 7 + age * 0.012F, -6.5F + i * 4.6F, 0.6F + i * 0.2F).quad(cloud.frame(i).alpha(0.92F * in * (1 - out)), 38 - i * 6, 5.5F - i);
             });
         }
         // 柏手: 輪になった水が手から弾け、足元の地に波紋が走る
@@ -119,7 +119,7 @@ final class KaiouGunkoFx {
         // 三枚目: 決めの一枚。水柱に立つ背中の向こう、皇が月を横切る
         cuts.cut(33).from(cuts.me(-2.2, -0.6, -7.0)).to(cuts.me(-1.4, -0.9, -8.6)).look(cuts.me(0.8, 3.2, 6)).lookTo(cuts.me(-0.4, 3.6, 6)).fov(0.10F, 0.16F).roll(2, -2).ease(CutList::linear).free();
         // 四枚目: 海面すれすれから、狩りの中へ
-        cuts.cut(22).from(CutList.at(home.add(r.scale(-13)).add(f.scale(-6)).add(0, 3.6, 0))).to(CutList.at(home.add(r.scale(-15)).add(f.scale(5)).add(0, 5.0, 0))).look(CutList.at(home.add(f.scale(5)).add(0, 4.6, 0))).lookTo(CutList.at(home.add(f.scale(7)).add(0, 5.2, 0))).fov(0.10F, 0.14F).free();
+        cuts.cut(22).from(CutList.at(home.add(right.scale(12)).add(f.scale(-9)).add(0, 6.0, 0))).to(CutList.at(home.add(right.scale(15)).add(f.scale(-1)).add(0, 7.0, 0))).look(CutList.at(home.add(right.scale(-3)).add(f.scale(5)).add(0, 6.0, 0))).lookTo(CutList.at(home.add(f.scale(8)).add(0, 5.6, 0))).fov(0.10F, 0.14F).free();
         int b = KaiouGunko.RISE + KaiouGunko.BREACH;
         cuts.gaze(3, 4, () -> home.add(f.scale(4)), 0.35F, 0, -0.1F).gaze(KaiouGunko.RISE + 4, 8, () -> moon, 0.45F, -2, 0.3F).gaze(b + 4, 8, king, 0.80F, 3, 0).gaze(b + 20, 10, king, 0.65F, 0, 0).gaze(b + 32, 14, null, 0);
         cuts.out(10).play();
@@ -253,16 +253,17 @@ final class KaiouGunkoFx {
         private void edge(float v, Ohnami.Edge o) {
             float an = v * Mth.TWO_PI, turn = Mth.lerp(CoreCurve.smooth((a - KaiouGunko.LIFE) / 5F), 1, -1), wob = 0.7F * Mth.sin(an * 3 + seed) + 0.45F * Mth.sin(an * 7 - seed + a * 0.02F), r = Math.max(1.5F, reach - 0.8F + wob * open);
             float sx = Mth.sin(an), sz = Mth.cos(an);
-            float burst = CoreCurve.out(a / 7F) * (1 - CoreCurve.smooth((a - 11) / 13F)), roll = 0.5F + 0.5F * Mth.sin(an * 4 + seed - a * 0.055F), roll2 = 0.5F + 0.5F * Mth.sin(an * 9 + a * 0.035F);
+            // 所ごとに遅れて立ち、遅れて崩れる。揃うと桶の縁に見える
+            float late = 2.2F + 1.4F * Mth.sin(an * 3 - seed) + 0.8F * Mth.sin(an * 7 + seed), burst = CoreCurve.out((a - 0.6F * late) / 7F) * (1 - CoreCurve.smooth((a - 9 - 1.6F * late) / 12F)), roll = 0.5F + 0.5F * Mth.sin(an * 4 + seed - a * 0.055F), roll2 = 0.5F + 0.5F * Mth.sin(an * 9 + a * 0.035F);
             o.fx = sx * turn;
             o.fz = sz * turn;
             o.x = sx * r;
             o.z = sz * r;
             o.y = Math.max(SuiryuuShoutenFx.ground(g, at, an, r), -3);
-            o.high = (5.6F * burst * (0.82F + 0.22F * Mth.sin(an * 5 + seed)) + (1 - burst) * (1.5F + 1.6F * roll * roll + 0.5F * roll2) * open + 3.0F * draw) * Math.max(0.35F, k) * (1 - fade);
+            o.high = (6.2F * burst * (0.74F + 0.18F * Mth.sin(an * 5 + seed) + 0.14F * Mth.sin(an * 11 - seed)) + (1 - burst) * (0.75F + 2.7F * roll * roll * roll + 0.55F * roll2) * open + 3.0F * draw) * Math.max(0.35F, k) * (1 - fade);
             o.curl = Mth.clamp(Mth.lerp(burst, 0.25F + 0.85F * roll, (a - 5) / 8F), 0, 1.1F);
             o.lift = Math.max(0, turn) * 1.1F * open * k;
-            o.tail = Mth.lerp(CoreCurve.smooth((a - KaiouGunko.LIFE) / 5F), 0.75F, 0.34F);
+            o.tail = Mth.lerp(CoreCurve.smooth((a - KaiouGunko.LIFE) / 5F), 0.75F, 0.22F);
             o.fan = 0.22F * Mth.sin(an * 9 + seed);
         }
 
@@ -330,7 +331,7 @@ final class KaiouGunkoFx {
 
     private static final class Shachi extends BodyFx<JutsuSerpent> {
         private final FxModel body = new FxModel("jutsu/shachi").wind(0.2F).play("swim");
-        private final FxStyle skin = body.skin(SHACHI).flow("nami", 0.14F).uvB(0.8F, 0.8F).scrollB(0.02F, 0).heat(1.12F).glow(0.10F).bloom(0.06F).lit(0.18F).soft(0), sheen = Mizu.claws(3, 0.03F), fin = Mizu.claws(5, 0.05F).heat(1);
+        private final FxStyle skin = body.skin(SHACHI).flow("nami", 0.14F).uvB(0.8F, 0.8F).scrollB(0.02F, 0).heat(1.16F).glow(0.20F).bloom(0.06F).lit(0.10F).soft(0), sheen = Mizu.claws(3, 0.03F), fin = Mizu.claws(5, 0.05F).heat(1);
         private final float size;
         private final boolean king;
         private int mode = -1;
@@ -452,7 +453,7 @@ final class KaiouGunkoFx {
     // ------------------------------------------------------------ 巨大な水柱
 
     private static void column(FxContext c) {
-        float k = c.param(0, 1), high = 27 * k;
+        float k = c.param(0, 1), high = 30 * k;
         Vec3 at = c.pos;
         FxGround g = FxGround.around(c.level, at, 20);
         if (c.mine() && k > 0.7F) Stage.kage(GEKKOU, () -> at.add(0, 9, 0));
@@ -461,18 +462,19 @@ final class KaiouGunkoFx {
         for (int i = 0; i < seed.length; i++) seed[i] = c.random.nextFloat();
         FxStyle wall = Mizu.lines(3.2F, 9, -0.11F, 0.004F).ramp(SuiryuuShoutenFx.RYUU).lit(0.32F).edge(0, 0.06F), vein = Mizu.lines(3.2F, 9, -0.11F, 0.004F).heat(1.35F), water = Mizu.lines(1.6F, 0.8F, -0.08F, 0).ramp(SuiryuuShoutenFx.RYUU).lit(0.35F).edge(0.02F, 0.10F), claw = Mizu.claws(3, -0.03F), rim = Mizu.claws(17, 0.008F), rim2 = Mizu.claws(12, -0.010F).heat(0.86F);
         c.draw(44, (d, t, age) -> {
+            boolean in = c.mine() && FxAnchor.firstPerson(c.entity());
             float up = CoreCurve.back((age + 0.8F) / 8F), er = CoreCurve.smooth((age - 20) / 17F), sink = CoreCurve.in((age - 24) / 20F), h = high * up * (1 - 0.45F * sink);
             // 筒。真っ直ぐな管に見えないよう、太さが下から上へ波打って昇る
             for (int q = 0; q < 2; q++) {
                 boolean white = q == 1;
                 d.at(at).cloth(white ? vein : wall, 22, 34, (u, v, o) -> {
-                    float an = v * Mth.TWO_PI + u * 3.4F + age * 0.05F, w = 3.6F + 3.4F * (float) Math.pow(1 - u, 5) + 1.5F * u * u + 0.45F * Mth.sin(u * 15 - age * 0.9F) + 0.40F * Mth.sin(an * 3 + u * 8);
+                    float an = v * Mth.TWO_PI + u * 3.4F + age * 0.05F, w = 4.3F + 3.4F * (float) Math.pow(1 - u, 5) + 1.5F * u * u + 0.45F * Mth.sin(u * 15 - age * 0.9F) + 0.40F * Mth.sin(an * 3 + u * 8);
                     float lay = u < 0.05F ? SuiryuuShoutenFx.ground(g, at, an, w) : 0;
                     o.set(Mth.sin(an) * w, lay + h * u * (1 + 0.07F * u * Mth.sin(an * 4 + 1)), Mth.cos(an) * w);
                     o.heat = white ? 1.35F : 0.42F + 0.62F * u + 0.24F * Mth.sin(an * 5 + u * 11 - age * 0.3F);
                     // 上から千切れて消える
                     float gone = Mth.clamp(er * 1.9F - (1 - u) * 0.9F, 0, 1);
-                    o.erode = white ? Mth.clamp(0.74F - 0.34F * u + 0.24F * Mth.sin(an * 2 + u * 9 - age * 0.4F), 0, 1) + gone : gone;
+                    o.erode = white ? Mth.clamp(0.74F - 0.34F * u + 0.24F * Mth.sin(an * 2 + u * 9 - age * 0.4F), 0, 1) + gone + (in ? 0.30F : 0) : gone;
                 });
             }
             // 天辺で開く泡の傘
@@ -481,7 +483,7 @@ final class KaiouGunkoFx {
                 d.at(at).rotY(age * (q == 0 ? 1.6F : -2.2F)).lathe((q == 0 ? rim : rim2).erode(Mth.clamp(er * 1.9F, 0, 1)), 56, 7, (u, v, o) -> {
                     // 揃った笠にしない。五つの房が、ばらばらの高さで開いて垂れる
                     float p = 1 + 0.42F * Mth.sin(u * 3 * Mth.TWO_PI + z) + 0.26F * Mth.sin(u * 5 * Mth.TWO_PI - z * 2) + 0.12F * Mth.sin(u * 11 * Mth.TWO_PI);
-                    o.set(4.6F + w * (0.55F + 0.45F * p) * v, h * 0.985F + w * p * (1.55F * v - (1.45F + 1.1F * sink) * v * v), 1, 1);
+                    o.set(5.2F + w * (0.55F + 0.45F * p) * v, h * 0.985F + w * p * (1.55F * v - (1.45F + 1.1F * sink) * v * v), 1, 1);
                 });
             }
             // 根を囲む潮の牙

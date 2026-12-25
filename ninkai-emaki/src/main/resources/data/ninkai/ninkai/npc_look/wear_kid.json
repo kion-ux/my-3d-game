@@ -1,0 +1,12 @@
+{
+  "patterns": {
+    "cloth": ["none*2", "yagasuri", "ichimatsu", "kasuri*2", "mameshibori", "shima"]
+  },
+  "parts": [
+    ["top/jinbei*2", "top/kosode", "top/sleeveless"],
+    ["bottom/half*2", "bottom/momohiki"],
+    ["obi/cloth", "obi/sash", "obi/bunko*.5"],
+    ["feet/waraji*2", "feet/geta", "none"],
+    ["none*5", "mask/kitsune_side", "head/hachimaki", "neck/scarf*.7"]
+  ]
+}

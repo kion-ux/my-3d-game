@@ -1,0 +1,26 @@
+{
+  "name": "里の忍",
+  "include": ["_adult"],
+  "colors": {
+    "plate": ["6A7280", "7A8490"],
+    "haori": ["$v_haori"],
+    "cord": ["@accent"]
+  },
+  "patterns": {
+    "haori": ["$v_pat_in"]
+  },
+  "parts": [
+    ["under/mesh+top/sleeveless", "under/cloth+top/sleeveless", "top/shinobi*3", "under/mesh+top/kosode"],
+    ["bottom/kukuri*3", "bottom/momohiki*1.2", "bottom/hakama*.5"],
+    ["obi/cloth", "obi/front", "obi/leather", "obi/rope*.4"],
+    ["outer/vest*3", "outer/vest_light", "armor/sode+outer/vest*.7", "armor/plate_half*.7", "none*.8"],
+    ["$v_hitaiate*5", "none*.3", "none*.6"],
+    ["none*3", "neck/scarf", "neck/scarf_ragged*.5", "neck/wrap*.7"],
+    ["none*5", "mask/cloth", "mask/fukumen*.7", "mask/eyepatch*.3"],
+    ["arm/tekkou*3", "arm/wrap", "arm/gloves", "arm/kote*.6"],
+    ["leg/kyahan*2", "leg/bandage", "leg/suneate*.7"],
+    ["feet/tabi*3", "feet/waraji"],
+    ["gear/pouch", "gear/holster+gear/pouch_back", "gear/pouch_back", "gear/holster"],
+    ["gear/sword_back*2", "gear/kodachi_back", "gear/swords_cross*.5", "gear/scroll", "gear/scroll_big*.4", "gear/sword_waist", "none"]
+  ]
+}

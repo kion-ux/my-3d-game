@@ -1,0 +1,27 @@
+{
+  "name": "旅の忍",
+  "include": ["_adult"],
+  "colors": {
+    "cloth": ["$cloth", "$cloth_dark"],
+    "cloth2": ["$cloth_dark"],
+    "haori": ["5A4632", "3E3A34", "4A4A44", "6E5A3E", "3A3230"],
+    "accent": ["$accent"],
+    "plate": ["6A6A6E", "5C5650"]
+  },
+  "patterns": {
+    "cloth": ["none*4", "sashiko", "shima"]
+  },
+  "parts": [
+    ["top/shinobi*2", "under/mesh+top/sleeveless", "under/mesh+top/kosode", "top/noragi"],
+    ["bottom/kukuri*2", "bottom/momohiki"],
+    ["obi/leather", "obi/cloth", "obi/rope"],
+    ["outer/cape_ragged*2", "outer/kappa*2", "outer/mino", "armor/plate_half", "none*.6"],
+    ["head/kasa*1.4", "head/kasa_deep*1.4", "head/sando*1.4", "head/cowl*.7", "none*2.5"],
+    ["none*3", "mask/cloth", "neck/scarf_ragged*1.5", "neck/wrap", "mask/eyepatch", "mask/bandage*.6"],
+    ["arm/wrap*2", "arm/tekkou"],
+    ["leg/bandage*2", "leg/kyahan"],
+    ["feet/waraji*2", "feet/tabi"],
+    ["gear/sword_back", "gear/sword_waist", "gear/kodachi_back", "gear/oodachi*.6", "gear/umbrella*.7", "gear/quiver*.4"],
+    ["gear/gourd", "gear/scroll_belt", "gear/pouch", "none"]
+  ]
+}

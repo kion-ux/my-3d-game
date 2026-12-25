@@ -1,0 +1,24 @@
+{
+  "name": "鬼哭党 大将",
+  "include": ["_man", "_kikoku"],
+  "build": ["giant", "burly"],
+  "height": [1.22, 1.3],
+  "colors": {
+    "lacquer": ["6A1E18", "2A2024"],
+    "fitting": ["B08A3A"],
+    "cord": ["C8B07A"]
+  },
+  "parts": [
+    ["top/shinobi"],
+    ["bottom/hakama"],
+    ["armor/dou"],
+    ["armor/oosode"],
+    ["head/kabuto*2", "none"],
+    ["mask/half", "mask/oni", "none"],
+    ["neck/fur"],
+    ["arm/kote"],
+    ["leg/suneate"],
+    ["feet/kegutsu"],
+    ["gear/oodachi", "gear/sword_pair"]
+  ]
+}

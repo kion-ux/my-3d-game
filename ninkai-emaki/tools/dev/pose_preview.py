@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """動きの下見。バニラの箱の体（肘・膝・腰は実機の PartBend と同じ曲がり方）で、クライアントを起動せずに三人称と一人称を並べて描く。
 
-    python3 tools/dev/pose_preview.py 出力.png 名前[:t,t,…] [名前…] [--yaw 35] [--yaw2 125] [--slim] [--no-fp] [--w 260]
+    python3 tools/dev/pose_preview.py 出力.png 名前[:t,t,…] [名前…] [--yaw 35] [--yaw2 125] [--slim] [--no-fp] [--w 260] [--item kanasaibou]
         1クリップ = 1段。段の中は 三人称(yaw) → 三人称(yaw2) → 一人称 の順に、時刻ごとに並ぶ
     python3 tools/dev/pose_preview.py --strip 出力.png 名前 [名前…] [--n 12]      等間隔の連続写真（1名前 = 三人称1段）
 名前はクリップ名(cast_palm)。tools/nk/content の書きかけをそのまま読む（書き出し不要）。
@@ -137,11 +137,13 @@ class Held:
     def __init__(self, name='oofude', show='4'):
         sys.path.insert(0, os.path.join(ROOT, 'tools/items'))
         import hiden_models
-        m = getattr(hiden_models, name)()
+        import buki_models
+        import models
+        m = (getattr(hiden_models, name, None) or getattr(buki_models, name, None) or models.ITEMS[name])()
         m.finish(verbose=False)
         self.me, off = R.Mesh(m), set()
         for b in m.order:
-            if b[-3:-1] == '_s' and b[-1] != show or m.bones[b].parent in off:
+            if (b[-3:-1] == '_s' and b[-1].isdigit() and b[-1] != show) or m.bones[b].parent in off:
                 off.add(b)
         self.me.P[np.isin(np.array(self.me.names)[self.me.bi], list(off))] = 0
         self.tex, self.glow, self.t = self.me.tex, self.me.glow, self.me.t
@@ -159,8 +161,8 @@ class Held:
 HELD = {}
 
 
-def held(c):
-    n = getattr(c, 'item', 'oofude') if getattr(c, 'wield', False) else None
+def held(c, item=None):
+    n = item or getattr(c, 'item', 'oofude') if getattr(c, 'wield', False) else None
     if n and n not in HELD:
         HELD[n] = Held(n)
     return HELD.get(n)
@@ -257,6 +259,7 @@ def main():
     ap.add_argument('--w', type=int, default=250)
     ap.add_argument('--slim', action='store_true')
     ap.add_argument('--no-fp', action='store_true')
+    ap.add_argument('--item', help='持たせる品（tools/items の模型の名前。kanasaibou など）')
     ap.add_argument('--dist', type=float, default=74)
     ap.add_argument('--up', type=float, default=15)
     a = ap.parse_args()
@@ -269,7 +272,7 @@ def main():
             c = low_holds({'player/' + n: c()})['player/' + n]
         js = c.to_json()
         check(n, js)
-        hold = held(c)
+        hold = held(c, a.item)
         L = js['length']
         ts = [float(x) for x in ts.split(',')] if ts else [L * i / (a.n if js['loop'] == 'loop' else a.n - 1) for i in range(a.n)] if a.strip else [0, 1, 2, 3, L * .4, L * .75]
         row = []

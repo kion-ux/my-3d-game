@@ -78,7 +78,12 @@ public final class MeleeTrails {
 
     /** 型の刃より長い・短い品の、刃もとと刃先（握りからの px）。軌跡がその長さで引かれる */
     public static void blade(net.minecraft.world.item.Item item, float from, float to) {
-        BLADES.put(item, new float[] {from, to});
+        blade(item, from, to, 0F);
+    }
+
+    /** @param share 白い筋の太さ。刃渡りに対する割合（忍者刀 0.1 〜 大太刀・金砕棒 0.3）。0 なら型の重さから決める */
+    public static void blade(net.minecraft.world.item.Item item, float from, float to, float share) {
+        BLADES.put(item, new float[] {from, to, share});
     }
 
     @Nullable

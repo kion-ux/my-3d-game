@@ -45,7 +45,7 @@ public final class BladeTrail {
     private static final float BEFORE = 2.7F, AFTER = 2.3F, STEP = 0.14F, LAST = 7F, SPAN = 5.4F;
     private static final Map<String, Line> LINES = new HashMap<>();
     /** 紙の白。暗い側は鋼の青みを少し */
-    private static final FxRamp SHIRO = FxRamp.stops(0F, 0x8FA3B8, 0.35F, 0xCBD8E4, 0.7F, 0xF4F8FB, 1F, 0xFFFFFF), SUMI = FxRamp.stops(0F, 0x1C222C, 1F, 0x3A4656);
+    private static final FxRamp SHIRO = FxRamp.stops(0F, 0x8FA3B8, 0.35F, 0xCBD8E4, 0.7F, 0xF4F8FB, 1F, 0xFFFFFF), SUMI = FxRamp.stops(0F, 0x0E1428, 0.6F, 0x18223E, 1F, 0x2A3A60);
 
     private static final FxStyle SOLID = FxStyle.tile("noise", "noise").uvA(0.3F, 0.2F).uvB(1.6F, 0.8F).calm(0.92F).ramp(SHIRO).glow(0.35F).bloom(0.35F).lit(0.15F).edge(0.01F, 0.16F).edgeSoft(0.30F).soft(0.05F);
 
@@ -151,7 +151,7 @@ public final class BladeTrail {
         final Line line;
         final List<Mark> marks = new ArrayList<>();
         final boolean left;
-        final float from, to, wide, end, last;
+        final float from, to, wide, share, end, last;
         final int[] again;
         final boolean kunai, heavy;
         float read = Float.NaN;
@@ -188,10 +188,11 @@ public final class BladeTrail {
             heavy = cut.style.timing.first() >= 8;
             last = cut.style.timing.first() <= 4 ? LAST * 0.62F : LAST; // 拍の速い得物は、弧も早く消える
             wide = kunai ? 0.95F : heavy ? 0.92F : 0.80F;
+            share = own != null && own[2] > 0 ? own[2] : kunai ? 0.13F : heavy ? 0.28F : 0.18F;
         }
 
         void start() {
-            FxStyle rim = FxStyle.tile("wind", "noise").uvA(0.7F, 0.5F).uvB(1.2F, 0.9F).calm(0.8F).ramp(SUMI).glow(0).bloom(0).lit(0.4F).edge(0.02F, 0.06F).edgeSoft(0.35F).soft(0.05F).bias(-0.05F);
+            FxStyle rim = FxStyle.tile("noise", "noise").uvA(0.3F, 0.2F).uvB(1.6F, 0.8F).calm(0.92F).ramp(SUMI).glow(0).bloom(0).lit(0.3F).edge(0.01F, 0.05F).edgeSoft(0.10F).soft(0.05F).bias(-0.04F);
             FxStyle body = FxStyle.tile("wind", "noise").uvA(0.8F, 0.7F).uvB(1.6F, 1.0F).calm(0.72F).ramp(SHIRO).glow(0.28F).bloom(0.30F).lit(0.22F).edge(0.01F, 0.10F).edgeSoft(0.10F).soft(0.05F);
             FxStyle core = FxStyle.strip().ramp(SHIRO).heat(1.4F).glow(0.55F).bloom(0.5F).soft(0).bias(0.08F);
             FxPath path = new FxPath();
@@ -207,12 +208,16 @@ public final class BladeTrail {
                 float beat = line.hit;
                 for (int a : again) if (t > line.hit + a - 1.4F) beat = line.hit + a;
                 float gone = Mth.clamp((t - (line.thrust ? beat : end - AFTER) - 1.6F) / last, 0, 1);
-                // 続けざまの太刀では、古い刃の跡から順に手放す
-                while (!marks.isEmpty() && marks.get(0).t < Math.min(t, end) - SPAN) marks.remove(0);
-                if (marks.size() < 4) return;
-                if (gone >= 1) return;
-                if (line.thrust) lance(d, body, core, path, gone, own, t - beat);
-                else crescent(d, rim, body, core, path, gone, own);
+                if (line.thrust) {
+                    while (!marks.isEmpty() && marks.get(0).t < Math.min(t, end) - SPAN) marks.remove(0);
+                    if (marks.size() >= 4 && gone < 1) lance(d, body, core, path, gone, own, t - beat);
+                    return;
+                }
+                // 続けざまの太刀は、一太刀ごとに自分の弧を持ち、順に消える
+                for (int g = -1; g < again.length; g++) {
+                    float hit = line.hit + (g < 0 ? 0 : again[g]), fade = Mth.clamp((t - hit - 1.6F) / last, 0, 1);
+                    if (t > hit - BEFORE && fade < 1) crescent(d, rim, body, core, path, stroke(hit), fade, own);
+                }
             });
         }
 
@@ -291,8 +296,38 @@ public final class BladeTrail {
             cut.fx.emit("dust_kick").ramp(cut.fx.dustRamp(at)).matte().at(at.add(0, 0.12, 0)).dir(way.add(0, 0.4, 0).normalize(), 30).speed(0.05F, 0.16F).drag(0.86F).life(9, 18).size(0.25F, 0.5F).burst(2);
         }
 
+        /** 当たりを通る一筆だけを取り出す。振りかぶりの返しと、抜けた後の戻りで折れる所から先は捨てる */
+        List<Mark> stroke(float hit) {
+            List<Mark> m = new ArrayList<>();
+            for (Mark k : marks) if (k.t >= hit - BEFORE && k.t <= hit + AFTER) m.add(k);
+            if (m.size() < 4) return m;
+            float[] len = lengths(m);
+            float all = len[len.length - 1];
+            if (all < 0.4F) return m;
+            int n = 18, mid = 0;
+            Mark[] p = new Mark[n + 1];
+            for (int i = 0; i <= n; i++) {
+                p[i] = at(m, len, i / (float) n);
+                if (p[i].t <= hit - 0.4F) mid = i;
+            }
+            mid = Mth.clamp(mid, 1, n - 1);
+            int lo = mid, hi = mid;
+            while (lo > 0 && lo < n && !bent(p, lo)) lo--;
+            while (hi < n && (hi == mid || !bent(p, hi))) hi++;
+            float from = p[lo].t, to = p[hi].t;
+            m.removeIf(k -> k.t < from || k.t > to);
+            return m;
+        }
+
+        /** i の所で、刃先の道が折れているか */
+        private static boolean bent(Mark[] p, int i) {
+            Vec3 u = p[i].a.subtract(p[i - 1].a), v = p[i + 1].a.subtract(p[i].a);
+            double q = u.length() * v.length();
+            return q > 1.0E-7 && u.dot(v) / q < 0.62;
+        }
+
         /** 弧の長さで k(0..1) の所の点 */
-        Mark at(float[] len, float k) {
+        static Mark at(List<Mark> marks, float[] len, float k) {
             float x = Mth.clamp(k, 0, 1) * len[len.length - 1];
             int i = 1;
             while (i < len.length - 1 && len[i] < x) i++;
@@ -301,7 +336,7 @@ public final class BladeTrail {
             return new Mark(p.a.lerp(q.a, u), p.b.lerp(q.b, u), Mth.lerp(u, p.t, q.t), p.view);
         }
 
-        float[] lengths() {
+        static float[] lengths(List<Mark> marks) {
             float[] len = new float[marks.size()];
             for (int i = 1; i < len.length; i++) len[i] = len[i - 1] + (float) marks.get(i).a.distanceTo(marks.get(i - 1).a);
             return len;
@@ -356,16 +391,17 @@ public final class BladeTrail {
             return new double[] {Mth.clamp(b.x / z, -1.6, 1.6), Mth.clamp(b.y / z, -1.1, 1.1)};
         }
 
-        void crescent(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, float gone, boolean own) {
-            float[] len = lengths();
+        void crescent(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, List<Mark> one, float gone, boolean own) {
+            if (one.size() < 4) return;
+            float[] len = lengths(one);
             if (len[len.length - 1] < 0.4F) return;
             // 振り抜くまでは頭が刃に付き、抜けた後は尾から細って先へ吸い込まれる
             float tail = 0.42F * gone * gone;
             int n = 34;
             Mark[] m = new Mark[n + 1];
-            for (int i = 0; i <= n; i++) m[i] = at(len, tail + (1 - tail) * i / n);
+            for (int i = 0; i <= n; i++) m[i] = at(one, len, tail + (1 - tail) * i / n);
             // クリップの刻みの角を丸める
-            for (int r = 0; r < 4; r++) {
+            for (int r = 0; r < 7; r++) {
                 Mark old = m[0];
                 for (int i = 1; i < n; i++) {
                     Mark p = m[i], q = m[i + 1];
@@ -387,12 +423,12 @@ public final class BladeTrail {
                 to = d.anchor(p);
             }
             float erode = Mth.clamp((gone - 0.25F) / 0.75F, 0, 1);
-            if (!own) {
-                to.at(o).cloth(rim.alpha(0.34F * alpha * (1 - gone)).erode(erode), n, 2, (u, v, k) -> put(k, m, u, v, fat * 1.10F, 1.045F, o, 0.7F));
-            }
-            to.at(o).cloth(body.alpha(alpha).erode(0.95F * erode), n, 4, (u, v, k) -> put(k, m, u, v, fat, 1.02F, o, 0.46F + 0.66F * v));
-            // 刃先寄りは紙のように白く詰まる
-            to.at(o).cloth(SOLID.alpha(alpha * (own ? 0.45F : 0.62F) * (1 - gone * gone)).erode(0.95F * erode), n, 3, (u, v, k) -> put(k, m, u, v, fat * 0.62F, 1.02F, o, 0.5F + 0.6F * v));
+            // 白い筋を藍墨で縁取る。明るい空の上でも、雪の上でも弧が読める
+            float size = Math.max(0.2F, (float) m[n / 2].a.distanceTo(m[n / 2].b)), white = own ? Mth.clamp(share * 2.2F, 0.26F, 0.62F) : share * (1 - 0.35F * gone);
+            float line = (own ? 0.014F : 0.026F + 0.05F * share) / size;
+            to.at(o).cloth(body.alpha(alpha * (own ? 0.38F : 0.50F)).erode(0.95F * erode), n, 4, (u, v, k) -> put(k, m, u, v, fat, 1.02F, o, 0.40F + 0.50F * v));
+            to.at(o).cloth(rim.alpha((own ? 0.62F : 0.88F) * (1 - gone * gone)).erode(erode), n, 3, (u, v, k) -> put(k, m, u, v, white + 2.6F * line, 1.02F + line * taper(u), o, 0.55F));
+            to.at(o).cloth(SOLID.alpha(alpha * (own ? 0.86F : 1F) * (1 - gone * gone)).erode(0.95F * erode), n, 3, (u, v, k) -> put(k, m, u, v, white, 1.02F, o, 0.62F + 0.5F * v));
             path.clear();
             float thin = (kunai ? 0.018F : heavy ? 0.040F : 0.030F) * (own ? 0.55F : 1);
             for (int i = 0; i <= n; i++) {

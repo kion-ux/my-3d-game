@@ -203,9 +203,10 @@ FREE_L = dict(arm_l=(-18, 0, -52), forearm_l=(34, 0, 0))
 
 
 def cut(name, h, L, W, H, F, E, feet=('R', 'R2'), prev=None, s0=None, mid=(), run=2.2, follow=1.7, over=.10, osc=1.0, settle=3.4, off=None, air=False, legs=None, turns=None, cam=(-2, 0, 0), sink=0, push=-1.4,
-        fade=(3, 4), free=None, hold=0, ev=(), look=(-1, 0, 0), grip=4.4, eyes=None, end=None, ring=1.0, eye_l=None, cls=None, keep=None, mask='full', rate=1.0, after=()):
+        fade=(3, 4), free=None, hold=0, ev=(), look=(-1, 0, 0), grip=4.4, eyes=None, end=None, ring=1.0, eye_l=None, cls=None, keep=None, mask='full', rate=1.0, after=(), body0=None):
     """W/H/F/E = (置き場, B)。mid=[(t, 置き場[, B])] 途中の通り道。prev=前の手の名前（足と刃をそこから始める）
     after=[(t, 置き場, B[, 補間])] 一太刀の後に続ける二の太刀（時刻は動き出しから）。最後の置き場が終いの姿になる
+    s0/body0=溜めの構えから放つ手で、0 tick の刃と体の姿（体は省けば W の姿。沈めた腰のまま放つ）
     off=[(t, 握り)] free=空いた左腕 hold=締めの姿のまま待つ tick。hit は h に入る"""
     c = (cls or Ken)(name, L, mask=mask, fade=fade, air=air)
     c.grip = grip
@@ -213,7 +214,7 @@ def cut(name, h, L, W, H, F, E, feet=('R', 'R2'), prev=None, s0=None, mid=(), ru
     tw = h - run
     p = _END.get(prev) if prev else None
     b0 = p['blade'] if p else st(e[0]) if s0 is None else st(s0)
-    body0 = p['body'] if p else e[1]
+    body0 = p['body'] if p else body0 or (e[1] if s0 is None else w[1])
     sw, sh, sf, se = st(w[0]), st(hh[0]), st(f[0]), st(e[0])
     # 0 tick はもう溜めの途中
     u0 = .45

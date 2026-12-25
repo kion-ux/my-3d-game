@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/tokyou_shu"},"facing=east":{"model":"ninkai:block/kumiki/tokyou_shu","y":90},"facing=south":{"model":"ninkai:block/kumiki/tokyou_shu","y":180},"facing=west":{"model":"ninkai:block/kumiki/tokyou_shu","y":270}}}

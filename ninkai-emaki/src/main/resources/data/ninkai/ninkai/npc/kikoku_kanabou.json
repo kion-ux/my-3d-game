@@ -1,0 +1,50 @@
+{
+ "faction": "kikoku",
+ "role": "brute",
+ "build": "oo",
+ "body": {
+  "level": [
+   8,
+   45
+  ],
+  "health": [
+   38,
+   3.0
+  ],
+  "damage": [
+   4.4,
+   0.216
+  ],
+  "armor": [
+   6,
+   0.1
+  ],
+  "speed": 0.262,
+  "steady": 0.8
+ },
+ "arms": {
+  "rank": "genin",
+  "pace": 1.2,
+  "patterns": [
+   "fune",
+   "fune_oroshi"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "ninkai:kanasaibou",
+     "minecraft:mace"
+    ],
+    "weight": 1
+   }
+  ]
+ },
+ "temper": {
+  "courage": 0.95,
+  "guard": 0.15,
+  "dodge": 0.0,
+  "smoke": 0.0,
+  "sight": 20
+ },
+ "signature": "oomawashi"
+}

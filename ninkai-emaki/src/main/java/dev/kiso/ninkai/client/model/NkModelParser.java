@@ -26,7 +26,7 @@ final class NkModelParser {
     }
 
     /** 面1枚（焼き込み前） */
-    private static final class Quad {
+    static final class Quad {
         final Vector3f[] v = new Vector3f[4];
         final float[] uv = new float[8];
         final Vector3f[] n = new Vector3f[4];
@@ -43,7 +43,7 @@ final class NkModelParser {
     private int quadCount, cubeCount;
     private String where = "";
 
-    private NkModelParser(ResourceLocation id) {
+    NkModelParser(ResourceLocation id) {
         this.id = id;
     }
 
@@ -92,25 +92,9 @@ final class NkModelParser {
         List<List<Quad>> quads = new ArrayList<>();
         float[][] pivots = new float[order.size()][];
         for (String name : order) {
-            JsonObject b = byName.get(name);
-            where = "骨 " + name;
-            float[] pivot = floats(b, "pivot", 3, new float[3]);
+            float[] pivot = floats(byName.get(name), "pivot", 3, new float[3]);
             pivots[index.get(name)] = pivot;
-            List<Quad> list = new ArrayList<>();
-            if (b.has("cubes")) {
-                JsonArray cubes = GsonHelper.getAsJsonArray(b, "cubes");
-                for (int i = 0; i < cubes.size(); i++) {
-                    where = "骨 " + name + " の cubes[" + i + "]";
-                    cube(cubes.get(i).getAsJsonObject(), pivot, list);
-                }
-            }
-            if (b.has("mesh")) {
-                JsonArray meshes = GsonHelper.getAsJsonArray(b, "mesh");
-                for (int i = 0; i < meshes.size(); i++) {
-                    where = "骨 " + name + " の mesh[" + i + "]";
-                    mesh(meshes.get(i).getAsJsonObject(), pivot, list);
-                }
-            }
+            List<Quad> list = shape(name, byName.get(name), pivot);
             quads.add(list);
         }
 
@@ -162,8 +146,29 @@ final class NkModelParser {
             quadCount, cubeCount);
     }
 
+    /** 骨1本の cubes と mesh を面の束にする */
+    List<Quad> shape(String name, JsonObject b, float[] pivot) {
+        List<Quad> list = new ArrayList<>();
+        for (String kind : new String[] {"cubes", "mesh"}) {
+            if (!b.has(kind)) continue;
+            JsonArray a = GsonHelper.getAsJsonArray(b, kind);
+            for (int i = 0; i < a.size(); i++) {
+                where = "骨 " + name + " の " + kind + "[" + i + "]";
+                if (kind.equals("cubes")) cube(a.get(i).getAsJsonObject(), pivot, list);
+                else mesh(a.get(i).getAsJsonObject(), pivot, list);
+            }
+        }
+        return list;
+    }
+
+    /** 絵の寸法を後から決める部品用。uv は texel のまま残る */
+    NkModelParser texels() {
+        texW = texH = 1F;
+        return this;
+    }
+
     /** 親が必ず先に来る並び。未知の親と循環はここで弾く */
-    private List<String> sorted(Map<String, JsonObject> byName) {
+    List<String> sorted(Map<String, JsonObject> byName) {
         List<String> order = new ArrayList<>();
         Map<String, Integer> state = new HashMap<>();
         for (String start : byName.keySet()) {
@@ -186,44 +191,51 @@ final class NkModelParser {
     }
 
     @Nullable
-    private static String parentOf(JsonObject bone) {
+    static String parentOf(JsonObject bone) {
         return bone.has("parent") && !bone.get("parent").isJsonNull() && !bone.get("parent").getAsString().isEmpty() ? bone.get("parent").getAsString() : null;
     }
 
-    private NkModel.Dyn dyn(JsonObject d) {
+    NkModel.Dyn dyn(JsonObject d) {
         float[] limit = floats(d, "limit", 3, new float[] {60, 40, 60});
         return new NkModel.Dyn(GsonHelper.getAsFloat(d, "stiff", 0.25F), GsonHelper.getAsFloat(d, "damp", 0.8F), GsonHelper.getAsFloat(d, "grav", 0.4F),
-            GsonHelper.getAsFloat(d, "drag", 0.5F), GsonHelper.getAsFloat(d, "wind", 1F), limit[0], limit[1], limit[2], GsonHelper.getAsBoolean(d, "collide", true));
+            GsonHelper.getAsFloat(d, "drag", 0.5F), GsonHelper.getAsFloat(d, "wind", 1F), limit[0], limit[1], limit[2], GsonHelper.getAsBoolean(d, "collide", true), GsonHelper.getAsFloat(d, "air", 0F));
+    }
+
+    private Vector3f tail(JsonObject b, int self, List<String> order, Map<String, JsonObject> byName, Map<String, Integer> index, float[][] pivots, List<Quad> quads) {
+        JsonObject d = b.getAsJsonObject("dyn");
+        List<float[]> swinging = new ArrayList<>(), plain = new ArrayList<>();
+        for (String child : order) {
+            if (order.get(self).equals(parentOf(byName.get(child)))) (byName.get(child).has("dyn") ? swinging : plain).add(pivots[index.get(child)]);
+        }
+        return tail(pivots[self], d.has("tail") ? floats(d, "tail", 3, null) : null, swinging, plain, quads);
     }
 
     /** 揺れ骨の先端 = 指定 → 子の揺れ骨の支点 → 自分の形の重心の2倍 → 他の子の支点 */
-    private Vector3f tail(JsonObject b, int self, List<String> order, Map<String, JsonObject> byName, Map<String, Integer> index, float[][] pivots, List<Quad> quads) {
-        JsonObject d = b.getAsJsonObject("dyn");
-        float[] p = pivots[self];
-        if (d.has("tail")) {
-            float[] t = floats(d, "tail", 3, null);
-            return new Vector3f(t[0] - p[0], t[1] - p[1], t[2] - p[2]);
-        }
-        Vector3f plain = null;
-        for (String child : order) {
-            if (!order.get(self).equals(parentOf(byName.get(child)))) continue;
-            float[] c = pivots[index.get(child)];
-            Vector3f v = new Vector3f(c[0] - p[0], c[1] - p[1], c[2] - p[2]);
-            if (v.length() < 0.05F) continue;
-            if (byName.get(child).has("dyn")) return v;
-            if (plain == null) plain = v;
-        }
+    static Vector3f tail(float[] p, @Nullable float[] given, List<float[]> swinging, List<float[]> plain, List<Quad> quads) {
+        if (given != null) return new Vector3f(given[0] - p[0], given[1] - p[1], given[2] - p[2]);
+        Vector3f v = far(p, swinging);
+        if (v != null) return v;
         Vector3f sum = new Vector3f();
         float weight = 0;
         for (Quad q : quads) {
-            for (Vector3f v : q.v) sum.add(v.x * q.size, v.y * q.size, v.z * q.size);
+            for (Vector3f c : q.v) sum.add(c.x * q.size, c.y * q.size, c.z * q.size);
             weight += 4 * q.size;
         }
         if (weight > 0) {
             sum.div(weight).sub(p[0], p[1], p[2]).mul(2F);
             if (sum.length() > 0.3F) return sum;
         }
-        return plain != null ? plain : new Vector3f(0, -1, 0);
+        v = far(p, plain);
+        return v != null ? v : new Vector3f(0, -1, 0);
+    }
+
+    @Nullable
+    private static Vector3f far(float[] p, List<float[]> children) {
+        for (float[] c : children) {
+            Vector3f v = new Vector3f(c[0] - p[0], c[1] - p[1], c[2] - p[2]);
+            if (v.length() >= 0.05F) return v;
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- 形
@@ -380,7 +392,7 @@ final class NkModelParser {
 
     // ---------------------------------------------------------------- 焼き込み
 
-    private static NkModel.Geo[] geos(List<Quad> all, float[] pivot, boolean translucent) {
+    static NkModel.Geo[] geos(List<Quad> all, float[] pivot, boolean translucent) {
         List<NkModel.Geo> out = new ArrayList<>(2);
         for (boolean smooth : new boolean[] {false, true}) {
             List<Quad> list = new ArrayList<>();
@@ -450,7 +462,7 @@ final class NkModelParser {
         return NkId.of(s);
     }
 
-    private float[] floats(JsonObject o, String key, int n, @Nullable float[] fallback) {
+    float[] floats(JsonObject o, String key, int n, @Nullable float[] fallback) {
         if (!o.has(key)) {
             if (fallback == null) throw fail(key + " がありません");
             return fallback;

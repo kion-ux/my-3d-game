@@ -37,7 +37,9 @@ TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'k
 USE = {'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
-HIDEN = ['oofude', 'sumi_no_kubimaki', 'uchikomi_mokujin']
+HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
+BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
+SOUZOU = ['banjutsu_no_emaki', 'shoukaku_no_inrou', 'mujin_no_magatama', 'sokuin_no_yubinuki', 'keikoba_no_maki', 'kokuten_no_sunadokei', 'kassatsu_no_suzu', 'hakushi_gaeri', 'tekiyose_no_fue']
 MEDICINE = ['hyourougan', 'nurigusuri', 'houtai', 'kitsukegusuri', 'onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake']
 MATERIALS = ['satetsu', 'tamahagane', 'kikou', 'washi', 'sumi', 'shuniku', 'kinzumi', 'fude', 'hakushi_makimono', 'aranawa', 'kinuito', 'aizome']
 
@@ -144,6 +146,8 @@ class Book:
         out = []
         if k in USE:
             return USE[k]
+        if k in BUKI:
+            return self.t.get(f'item.ninkai.{k}.lore', '') + f"右クリックの長押しで「{self.t.get(f'item.ninkai.{k}.waza', '')}」"
         for s in ('use', 'use2', 'use3'):
             v = self.t.get(f'item.ninkai.{k}.{s}')
             if v:
@@ -155,6 +159,15 @@ class Book:
 def blocks(t):
     ids = [k.split('.')[2] for k in t if k.startswith('block.ninkai.') and k.count('.') == 2]
     return [i for i in ids if i != 'jutsu_fire']
+
+
+def groups(b):
+    """道具の組。まだ入っていない品は出さない"""
+    return [(t, ids) for t, l in (('武器', BUKI), ('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)) if (ids := here(b, l))]
+
+
+def here(b, ids):
+    return [k for k in ids if f'item.ninkai.{k}' in b.t]
 
 
 def esc(s):
@@ -212,13 +225,15 @@ def markdown(b, by, info, extra, fill):
     L += ['## 導入', ''] + [f'{i}. {fill(x)}' for i, x in enumerate(extra['install'], 1)] + [''] + ['- ' + fill(x) for x in extra['install_notes']] + ['']
     L += ['## 最初の10分', ''] + [f'{i}. {fill(x)}' for i, x in enumerate(extra['first'], 1)] + ['']
     L += ['## 基本操作', '', '| 入力 | はたらき |', '|---|---|'] + [f'| {a} | {c} |' for a, c in KEYS] + ['', 'キーはすべて「設定 → 操作設定 → 忍界絵巻」で変えられます。', '']
+    if here(b, SOUZOU):
+        L += ['## 創造専用の秘具', '', extra['souzou'], '', '| 名前 | 使い方 |', '|---|---|'] + [f"| {b.t['item.ninkai.' + k]} | {b.use(k) or '—'} |" for k in here(b, SOUZOU)] + ['']
     L += ['## 忍術', '', f"この版で使えるのは **{info['n']}術**（完成形は150術）。等級は E→D→C→B→A→S の順に強くなります。", '']
     for s, ja, key, _ in SCHOOLS:
         if by[s]:
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
             L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
     L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in found(registered())] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
-    for title, ids in (('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
+    for title, ids in groups(b):
         L += [f'## {title}', '', '| 名前 | 使い方 | 作り方 |', '|---|---|---|']
         L += [f"| {b.t['item.ninkai.' + k]} | {b.use(k) or '—'} | {b.recipe(k) or '—'} |" for k in ids] + ['']
     L += ['## 建材', '', fill(extra['build']), '']
@@ -293,7 +308,7 @@ def page(b, by, info, extra, fill, out, shots):
     get = f'<a class="get" href="{esc(info["url"])}">ベータ版をダウンロード<small>jar・約{extra["size"]}</small></a>' if info['url'] else ''
     w(f'<header>{hero}<div class="in"><h1><img src="logo.png" width="960" height="300" alt="忍界絵巻"></h1><p>{esc(extra["lead"])}</p>{get}</div></header>')
     w(f'<p class="facts"><span><b>1.21.1</b>Minecraft Java版</span><span><b>21.1.x</b>NeoForge</span><span><b>{info["n"]}</b>使える忍術</span><span><b>{len(TOOLS)}</b>忍具</span><span><b>{info["blocks"]}</b>和の建材</span></p>')
-    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a><a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">忍具と薬</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a>' + ('<a href="#souzou">創造の秘具</a>' if here(b, SOUZOU) else '') + '<a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">武器と忍具</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
     nw = news(extra, info)
     if nw:
         w('<section id="new">' + ''.join((f'<h2>{esc(t[3:])}</h2>' if t.startswith('## ') else f'<h3>{esc(t[4:])}</h3>') + ('<ul>' + ''.join(f'<li>{esc(fill(i))}</li>' for i in x) + '</ul>' if x else '') for t, x in nw) + '</section>')
@@ -301,6 +316,11 @@ def page(b, by, info, extra, fill, out, shots):
     w('<section id="in"><h2>入れ方</h2><ol class="steps">' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install']) + '</ol><ul>' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install_notes']) + '</ul></section>')
     w('<section id="first"><h2>最初の10分</h2><ol class="steps">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['first']) + '</ol><div class="shots">' + fig('kannou') + fig('signs') + '</div></section>')
     w('<section id="keys"><h2>基本操作</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in KEYS) + '</dl><p>キーはすべて「設定 → 操作設定 → 忍界絵巻」で変えられます。</p></section>')
+    if here(b, SOUZOU):
+        w(f'<section id="souzou"><h2>創造専用の秘具</h2><p>{esc(extra["souzou"])}</p>' + fig('souzou') + '<ul class="items">')
+        for k in here(b, SOUZOU):
+            w(f'<li>{icon("item", k)}<div><h4>{esc(b.t["item.ninkai." + k])}</h4><p>{esc(b.use(k))}。</p></div></li>')
+        w('</ul></section>')
     w(f'<section id="jutsu" class="dark"><h2>忍術</h2><p>この版で使えるのは{info["n"]}術です。完成形は150術で、残りは版を重ねて入れていきます。等級は E、D、C、B、A、S の順に強くなります。</p>' + fig('emaki'))
     for s, ja, key, col in SCHOOLS:
         if by[s]:
@@ -312,8 +332,8 @@ def page(b, by, info, extra, fill, out, shots):
             w('</ul>')
     w('<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'jutsu') + '</div></section>')
     w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in found(registered())) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
-    w('<section id="tools"><h2>忍具と薬</h2>')
-    for title, ids in (('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
+    w('<section id="tools"><h2>武器と忍具</h2>')
+    for title, ids in groups(b):
         w(f'<h3>{title}</h3><ul class="items">')
         for k in ids:
             r, u = b.recipe(k), b.use(k)

@@ -8,6 +8,7 @@
 """
 import functools
 import io
+import copy
 import json
 import math
 import os
@@ -128,8 +129,12 @@ class Pack:
             a[..., 3], a[:8, :8, 0], a[8:, 8:, 0], a[:8, :8, 2], a[8:, 8:, 2] = 255, 255, 255, 255, 255
         else:
             a = np.asarray(Image.open(io.BytesIO(b)).convert('RGBA'))
-            if a.shape[0] > a.shape[1] and self.read(f'assets/{ns}/textures/{p}.png.mcmeta'):
-                a = a[:a.shape[1]]
+            meta = self.read(f'assets/{ns}/textures/{p}.png.mcmeta')
+            if meta:
+                an = json.loads(meta).get('animation', {})
+                w = an.get('width', a.shape[1] if 'height' in an else min(a.shape[:2]))
+                h = an.get('height', a.shape[0] if 'width' in an else min(a.shape[:2]))
+                a = a[:h, :w]
         self.tex_ids[rid] = len(self.tex)
         self.tex.append(a)
         return self.tex_ids[rid]
@@ -304,7 +309,17 @@ class Pack:
             for part in bs['multipart']:
                 if ok(part.get('when', {})):
                     s.parts.append(self._entry(part['apply']))
+        if s.info and s.info.spec.get('moving') and int(props.get('part', 0)) == s.info.spec.get('height', 1) - 1:
+            r = rid.split(':')[-1]                     # 実機では SwingRenderer が描く揺れる部分を、止まった形で足す
+            s.parts.append([(1, self.bake_low(f'ninkai:block/yashiro/{r}/body', s.info.spec.get('height', 1) - 1, dict(north=0, east=90, south=180, west=270)[props['facing']]))])
         return s
+
+    def bake_low(self, rid, dy, ry):
+        """dy ブロック下へずらして焼く"""
+        q = self.bake(rid, 0, ry)
+        o = copy.copy(q)
+        o.P = q.P - np.array([0., dy, 0.])
+        return o
 
     def _entry(self, v):
         v = v if isinstance(v, list) else [v]

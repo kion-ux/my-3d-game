@@ -1,0 +1,45 @@
+{
+  "name": "里長",
+  "include": ["_man"],
+  "replace": true,
+  "colors": {
+    "skin": ["E0A67C"],
+    "hair": ["C0C8D4"],
+    "eye": ["5A7AC8"],
+    "cloth": ["1F2F5E"],
+    "cloth2": ["22242F"],
+    "trim": ["C8D0DA"],
+    "obi": ["C8D0DA"],
+    "inner": ["2E3448"],
+    "haori": ["1C2440"],
+    "accent": ["E0C860"],
+    "cord": ["C8D0DA"],
+    "plate": ["8E98A6"],
+    "beard": ["C0C8D4"],
+    "fur": ["6E7484"]
+  },
+  "face": {
+    "eye": ["stern"],
+    "brow": ["thick"],
+    "mouth": ["firm"],
+    "marks": [["scar_brow"], ["cheekbone"]]
+  },
+  "parts": [
+    ["hair/sougami"],
+    ["beard/full"],
+    ["top/kosode"],
+    ["bottom/hakama"],
+    ["obi/kaku"],
+    ["armor/oosode"],
+    ["outer/haori"],
+    ["gear/sword_pair"],
+    ["arm/kote"],
+    ["feet/tabi"],
+    ["neck/fur"]
+  ],
+  "patterns": {
+    "haori": ["inazuma:8E98A6"]
+  },
+  "build": ["burly"],
+  "height": [1.08, 1.08]
+}

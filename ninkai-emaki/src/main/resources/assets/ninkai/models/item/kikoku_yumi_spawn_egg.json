@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "ninkai:item/kikoku_yumi_spawn_egg"
+ }
+}

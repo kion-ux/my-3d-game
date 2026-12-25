@@ -1,0 +1,25 @@
+{
+  "name": "黒縄衆 組頭",
+  "include": ["_kokujou"],
+  "height": [1.06, 1.12],
+  "build": ["normal*2", "burly"],
+  "colors": {
+    "haori": ["1E1C24", "5A1E22"],
+    "fitting": ["A67C36"]
+  },
+  "patterns": {
+    "haori": ["nawame:5A2420", "nawame:4A3E44"]
+  },
+  "parts": [
+    ["top/shinobi", "top/kosode"],
+    ["bottom/hakama"],
+    ["gear/kurowana"],
+    ["armor/dou*1.5", "armor/kusari", "armor/dou_iron*.7"],
+    ["outer/haori", "outer/cape"],
+    ["mask/half", "mask/eyepatch", "none", "head/hachigane"],
+    ["arm/kote"],
+    ["leg/suneate"],
+    ["feet/tabi"],
+    ["gear/sword_pair", "gear/oodachi"]
+  ]
+}

@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:homura/oomon",
+ "size": [
+  24,
+  18,
+  16
+ ],
+ "ground": 1,
+ "lot": [
+  3,
+  3,
+  19,
+  11
+ ],
+ "door": 11,
+ "foundation": "pad",
+ "roles": [
+  "gate"
+ ],
+ "ropes": [
+  [
+   3,
+   6,
+   12
+  ],
+  [
+   19,
+   6,
+   12
+  ]
+ ]
+}

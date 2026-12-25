@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "TT",
+  "TT"
+ ],
+ "key": {
+  "T": {
+   "item": "ninkai:torii_hashira"
+  }
+ },
+ "result": {
+  "id": "ninkai:torii_dai_hashira",
+  "count": 1
+ }
+}

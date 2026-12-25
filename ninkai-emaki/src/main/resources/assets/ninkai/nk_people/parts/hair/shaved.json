@@ -1,0 +1,7 @@
+{"texture":"textures/nk/npc_part/hair/shaved.png","size":[16,40],"bones":[
+{"name":"root","pivot":[0.0,0.0,0.0]},
+{"name":"hips","parent":"root","pivot":[0.0,12.0,0.0]},
+{"name":"torso","parent":"hips","pivot":[0.0,12.0,0.0]},
+{"name":"chest","parent":"torso","pivot":[0.0,18.0,0.0]},
+{"name":"head","parent":"chest","pivot":[0.0,24.0,0.0]},
+{"name":"hair_cap","parent":"head","pivot":[0.0,24.0,0.0],"cubes":[{"from":[-4.0,28.4,-4.0],"to":[4.0,32.0,4.0],"inflate":0.03,"uv":{"s":[0.02,16.02,15.98,22.98],"e":[0.02,23.02,15.98,29.98],"w":[0.02,30.02,15.98,36.98],"u":[0.02,0.02,15.98,15.98]}}]}]}

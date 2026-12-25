@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "KKK",
+  "LLL"
+ ],
+ "key": {
+  "K": {
+   "item": "minecraft:black_dye"
+  },
+  "L": {
+   "item": "ninkai:hashira_shu"
+  }
+ },
+ "result": {
+  "id": "ninkai:torii_kasagi",
+  "count": 3
+ }
+}

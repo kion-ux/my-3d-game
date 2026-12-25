@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PSP",
+  "PTP",
+  "PBP"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  },
+  "B": {
+   "item": "minecraft:bamboo"
+  }
+ },
+ "result": {
+  "id": "ninkai:chouchin_dai_shiro",
+  "count": 4
+ }
+}

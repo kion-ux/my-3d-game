@@ -117,7 +117,7 @@ def yari_b1():
 def yari_b2():
     """地を這う円: 一回りして足を払う"""
     return g('yari_b2', 6, 26, ('RL', B(-64, -38, -4, 9.0, .4)), ('CL', B(14, -38, 2, 9.6, 1.6)), ('LL', B(86, -34, 10, 9.2, 2.0)), ('R', 'WL'), prev='yari_b1', run=3.0, follow=2.0, sink=4, cam=(-1.0, 3.4, -2.2),
-             turns=dict(spin=[(0, -10), (1.6, 0), (6.0, 352, 'inout_sine'), (8.0, 360, 'out_quad')]), ev=[[2.4, 'fx:core/step_dust@root'], [6, 'fx:core/step_dust@root']])
+             turns=dict(spin=[(0, -10), (6.0, 352, 'inout_sine'), (8.0, 360, 'out_quad')]), ev=[[2.4, 'fx:core/step_dust@root'], [6, 'fx:core/step_dust@root']])
 
 
 def yari_b3():

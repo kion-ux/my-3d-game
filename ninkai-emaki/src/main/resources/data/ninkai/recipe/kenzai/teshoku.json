@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "C ",
+  "II"
+ ],
+ "key": {
+  "C": {
+   "tag": "minecraft:candles"
+  },
+  "I": {
+   "item": "minecraft:iron_nugget"
+  }
+ },
+ "result": {
+  "id": "ninkai:teshoku",
+  "count": 1
+ }
+}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/yashiro/chu/nuki"},"facing=east":{"model":"ninkai:block/yashiro/chu/nuki","y":90},"facing=south":{"model":"ninkai:block/yashiro/chu/nuki","y":180},"facing=west":{"model":"ninkai:block/yashiro/chu/nuki","y":270}}}

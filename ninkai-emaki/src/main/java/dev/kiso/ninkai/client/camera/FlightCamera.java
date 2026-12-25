@@ -20,11 +20,14 @@ public final class FlightCamera {
     static final double FIRST = 14, THIRD = 32;
 
     private static double roll, rollV, rush, fly, coil;
+    /** 壁を蹴って折り返した時の傾き。次に蹴るまで、ゆっくり戻る */
+    private static double kick;
+    private static int kickTick;
 
     private FlightCamera() {}
 
     static void clear() {
-        roll = rollV = rush = fly = coil = 0;
+        roll = rollV = rush = fly = coil = kick = 0;
     }
 
     static void advance(double dt, @Nullable LocalPlayer p, float partial) {
@@ -59,12 +62,18 @@ public final class FlightCamera {
                 if (!w.bow()) want += (w.left() ? -5 : 5) * load;
             }
         }
+        kick *= Math.exp(-dt * (m == MoveState.FLOW_AIR ? 1.6 : 7));
         // 向きが急に変わる時も、曲がる内側へ少し
         if (swing || air || open || m == MoveState.SLIDE) {
             Vec3 o = MoveEngine.motionO(), n = MoveEngine.motion();
             double turn = o.x * n.z - o.z * n.x, len = Math.max(0.05, o.horizontalDistance() * n.horizontalDistance());
             want += Mth.clamp(turn / len, -0.35, 0.35) * 26 * Mth.clamp(speed, 0, 1);
+            if (m == MoveState.FLOW_AIR && Math.abs(turn) > 0.12 && Math.abs(turn / len) > 0.4 && p.tickCount - kickTick > 3) {
+                kick = Math.copySign(17, turn);
+                kickTick = p.tickCount;
+            }
         }
+        want += kick;
         if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) want *= 0.44;
         want = Mth.clamp(want, -THIRD, THIRD);
         int n = Math.max(1, (int) Math.ceil(dt / 0.008));

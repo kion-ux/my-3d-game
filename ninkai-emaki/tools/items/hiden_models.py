@@ -348,7 +348,7 @@ def sumi_no_kubimaki(density=3):
             G.append([p + V(-ww, 0, 0), p + V(-ww * .33, 0, .35 * (1 if i % 2 else -1)), p + V(ww * .33, 0, -.35 * (1 if i % 2 else -1)), p + V(ww, 0, 0)])
         for i in range(n):
             soft = i / n
-            b = m.bone(f'nuno_{tag}{i + 1}', prev, pts[i], dyn=dict(stiff=.15 - .06 * soft, damp=.86, grav=.34, drag=1.0, limit=[95 if i == 0 else 48, 40, 30]))
+            b = m.bone(f'nuno_{tag}{i + 1}', prev, pts[i], dyn=dict(stiff=.15 - .06 * soft, damp=.86, grav=.34, drag=1.0, air=.42, limit=[95 if i == 0 else 48, 40, 30]))
             prev = b.name
             a, z = np.array(G[i]), np.array(G[i + 1])
             if i < n - 1:

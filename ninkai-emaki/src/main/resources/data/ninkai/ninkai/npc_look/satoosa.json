@@ -1,0 +1,17 @@
+{
+  "name": "里長",
+  "include": ["_adult"],
+  "height": [1.0, 1.06],
+  "patterns": {
+    "cloth": ["$v_pat"],
+    "haori": ["$v_pat"]
+  },
+  "parts": [
+    ["top/robe"],
+    ["bottom/hakama"],
+    ["obi/sash"],
+    ["outer/haori"],
+    ["gear/scroll_belt", "gear/beads"],
+    ["feet/shiro"]
+  ]
+}

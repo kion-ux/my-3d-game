@@ -46,7 +46,18 @@ public final class NkLocomotion {
 
     /** 立ち止まっている時（ループ） */
     public NkLocomotion idle(String clip) {
-        states.add(new State(NkAnimator.clipId(clip), Kind.IDLE, 0, 0, null));
+        return idle(clip, 0F, null);
+    }
+
+    /**
+     * 立ち姿を何通りか持つ時。先に書いて条件に合ったものが選ばれ、滑らかに移る（例: 狙っている間だけ構える）。条件なし(null)は最後に
+     *
+     * @param start 輪の途中から始める tick。大勢が同じ息をしないように
+     */
+    public NkLocomotion idle(String clip, float start, @Nullable Predicate<NkMotion> when) {
+        State s = new State(NkAnimator.clipId(clip), Kind.IDLE, 0, 0, when);
+        s.time = start;
+        states.add(s);
         return this;
     }
 
@@ -114,7 +125,12 @@ public final class NkLocomotion {
             }
         }
         // 速さを挟む2つの歩き方と、その混ぜ具合
-        State low = null, high = null;
+        State low = null, high = null, rest = null;
+        for (State s : states) {
+            if (s.kind != Kind.IDLE || s.when != null && !s.when.test(m) || s.when != null && !ClipLibrary.has(s.id)) continue;
+            rest = s;
+            break;
+        }
         for (State s : states) {
             if (s.kind != Kind.GAIT || !ClipLibrary.has(s.id)) continue;
             if (s.speed <= speed) low = s;
@@ -134,7 +150,7 @@ public final class NkLocomotion {
         for (State s : states) {
             float target;
             if (active != null) target = s == active ? 1F : 0F;
-            else if (s.kind == Kind.IDLE) target = 1F - moving;
+            else if (s.kind == Kind.IDLE) target = s == rest ? 1F - moving : 0F;
             else if (s.kind == Kind.GAIT) target = moving * (s == low ? (high == low ? 1F : 1F - mix) : s == high ? mix : 0F);
             else target = 0F;
             if (s.weight < 0.002F && target > 0F && s.kind == Kind.STATE) s.time = 0F;

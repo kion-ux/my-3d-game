@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GPG",
+  "PDP",
+  "GPG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:gold_nugget"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "D": {
+   "item": "minecraft:red_dye"
+  }
+ },
+ "result": {
+  "id": "ninkai:mon_homura",
+  "count": 1
+ }
+}

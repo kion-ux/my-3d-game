@@ -1,7 +1,7 @@
 """火遁"""
 from dsp import *
 from nksound import sound
-from parts import bell, koto
+from parts import bell, koto, metal
 
 
 def breath(s, seed, weight=1.0):
@@ -572,3 +572,104 @@ def _(k):
         out = mix(s, (out, 0, 1), (bell(f, 1.1, 2110 + i, .45), .05 + .33 * i, .42), (koto(f / 2, 1.0, 2120 + i, .4), .06 + .33 * i, .35))
     warm = tvf(noise(s, 2130, .8), 240, 1100) * swell(s, .3, 1.5, 1.5) * .30
     return reverb(out + warm + crackle(s, 2131, np.interp(T(s), [0, .4, s], [4, 22, 3])) * .30, 1.4, .25)
+
+
+# ------------------------------------------------------------ 隕星落とし
+
+def rockfall(s, rate, seed, lo=180, hi=2600):
+    """岩が割れてこすれる音。低い胴と乾いた角の音を重ねる"""
+    return grains(s, rate, seed, lo, 900, (.02, .09)) * .9 + grains(s, np.asarray(rate) * 1.6, seed + 1, 700, hi, (.004, .03)) * .7
+
+
+@sound('katon.insei_otoshi.yobu', ja='掌の火が天へ昇る', en='A flame climbs to the heavens', dist=56)
+def _(k):
+    s = 1.5
+    t = T(s)
+    gather = tvf(noise(s, 3001, .5), 500, np.interp(t, [0, .14, .2, s], [900, 4200, 1200, 400]), res=5) * env(s, (0, 0), (.13, 1), (.2, .1), (s, 0)) * .9
+    launch = tvf(noise(s, 3003, .6), np.interp(t, [0, .15, .6, s], [300, 300, 1500, 2600]), np.interp(t, [0, .15, .6, s], [900, 2800, 4200, 5200]), res=6) * env(s, (0, 0), (.15, 0), (.17, 1), (.55, .55), (s, 0), curve=1.3) * 1.3
+    whistle = sine(np.interp(t, [0, .15, .6, s], [420, 420, 1180, 1650])) * wobble(s, 24, .3, 3004) * env(s, (0, 0), (.15, 0), (.19, .5), (.6, .3), (s, 0)) * .32
+    drum = mix(s, (sine(glide(.9, 210, 84, .06)) * hit(.9, .001, .24) + bp(noise(.9, 3005, .3), 500, 3200) * hit(.9, .0005, .02), .15, 1.1))
+    return reverb(drive(gather + launch + whistle + drum + crackle(s, 3006, np.interp(t, [0, .2, s], [20, 90, 10])) * .4, 1.6), 1.2, .18, tail=False)
+
+
+@sound('katon.insei_otoshi.wareru', ja='天が割れる', en='The sky cracks open', dist=160)
+def _(k):
+    s = 3.4
+    t = T(s)
+    # 大きな器にひびが走る: 乾いた一撃、走る罅、欠けて落ちる破片、割れ鐘
+    snap = hp(noise(s, 3010), 1300) * hit(s, .0004, .016) * 1.5 + bp(noise(s, 3011, .4), 260, 1700) * hit(s, .001, .07) * 1.6
+    run = grains(s, np.interp(t, [0, .03, .4, .55, s], [0, 230, 120, 10, 0]), 3012, 900, 5600, (.002, .02)) * .9
+    brk = mix(s, (drive(bp(noise(2.0, 3014, .7), 170, 1900) * hit(2.0, .001, .26) * 2 + sine(glide(2.0, 190, 62, .1)) * hit(2.0, .001, .4), 1.8), .44, 1.2))
+    shards = np.zeros(n(s))
+    r = np.random.default_rng(3015)
+    for i in range(15):
+        shards = mix(s, (shards, 0, 1), (metal(.9, r.uniform(620, 2100), 3020 + i, .22, .8), .46 + 1.7 * r.random() ** 1.4, r.uniform(.05, .16)))
+    gong = mix(s, (bell(123, 3.2, 3040, 1.9), .0, .50), (bell(131, 2.8, 3041, 1.6), .44, .42))
+    return reverb(drive(squash(snap + run + brk, .8) + shards + gong, 1.4) * env(s, (0, 1), (.08, .9), (.40, .35), (.445, 1), (1.0, .55), (s, .15)), 2.4, .26)
+
+
+@sound('katon.insei_otoshi.semaru', ja='燃える星が迫る', en='The burning star looms', dist=160)
+def _(k):
+    s = 3.05  # 61tick。無音の一拍へ吸い込まれて切れる
+    t = T(s)
+    q = t / s
+    roar = tvf(noise(s, 3050, .9), 150, 420 + 2600 * q ** 1.8, res=4) * wobble(s, 11, .4, 3051) * (.18 + .82 * q ** 1.5) * 1.9
+    groan = (saw(np.interp(t, [0, 1.5, s], [92, 84, 71]) * (1 + .012 * np.sin(2 * np.pi * 3.1 * t))) + .8 * saw(np.interp(t, [0, 1.5, s], [138.6, 125, 107])))
+    groan = bp(groan, 180, 1300) * wobble(s, 6, .5, 3052) * (.15 + .85 * q ** 1.3) * .75
+    suckin = tvf(noise(s, 3053, .3), 700 + 1500 * q, 2400 + 3600 * q, res=6) * (q ** 2.6) * .85
+    rocks = rockfall(s, np.interp(t, [0, .5, s], [2, 12, 58]), 3054) * (.3 + .7 * q) * .8
+    drums = np.zeros(n(s))
+    at, gap = .25, .56
+    while at < s - .22:  # 近づくほど詰まる太鼓
+        drums = mix(s, (drums, 0, 1), (sine(glide(.6, 176, 74, .06)) * hit(.6, .001, .17) + bp(noise(.6, 3060, .3), 350, 2200) * hit(.6, .0006, .02) * .8, at, .55 + .55 * at / s))
+        at, gap = at + gap, max(.15, gap * .84)
+    return drive(roar + groan + suckin + rocks + drums, 1.8) * env(s, (0, 0), (.25, .7), (s - .10, 1), (s - .015, 0), (s, 0))
+
+
+@sound('katon.insei_otoshi.ochiru', ja='星が一気に落ちる', en='The star plunges', dist=160)
+def _(k):
+    s = .55
+    t = T(s)
+    q = np.clip(t / .36, 0, 1)
+    rip = tvf(noise(s, 3070, .4), 260 + 300 * q, 1400 + 5200 * q ** 1.4, res=6) * (.35 + .65 * q) * 1.8
+    howl = (saw(np.interp(t, [0, .36, s], [330, 158, 140])) + .7 * saw(np.interp(t, [0, .36, s], [497, 236, 210]))) * .42 * (.3 + .7 * q)
+    return drive(rip + bp(howl, 200, 3200) + rockfall(s, 80, 3071) * .6, 2.2) * env(s, (0, 0), (.012, .9), (.36, 1), (s, 0))
+
+
+@sound('katon.insei_otoshi.chakudan', ja='星が地を砕く', en='The star shatters the earth', dist=240)
+def _(k):
+    s = 6.2
+    t = T(s)
+    crack = hp(noise(s, 3080), 1200) * hit(s, .0004, .022) * 1.6 + bp(noise(s, 3081, .4), 220, 2400) * hit(s, .0006, .10) * 2.2
+    first = blast(s, 3082, 1.5)[:n(s)]
+    second = mix(s, (blast(4.6, 3092, 1.25)[:n(4.6)], .30, .72))  # 二つ目の衝撃波
+    ground = rockfall(s, np.interp(t, [0, .05, .5, 1.6, 3.4, s], [0, 170, 110, 46, 14, 0]), 3100) * 1.2
+    roll = tvf(noise(s, 3102, 1.0), 170, np.interp(t, [0, .3, 1.6, s], [2600, 1700, 760, 320]), res=3) * env(s, (0, 0), (.18, 1), (1.2, .62), (3.4, .22), (s, 0)) * wobble(s, 8, .55, 3103) * 1.5
+    gong = mix(s, (bell(98, 5.2, 3104, 2.6), .02, .62), (bell(147, 4.0, 3105, 1.8), .03, .34))
+    ash = crackle(s, 3106, np.interp(t, [0, .8, 2.4, s], [0, 40, 70, 12])) * .38
+    fall = env(s, (0, 1), (.10, 1), (.27, .62), (.33, .92), (.8, .55), (1.8, .30), (3.4, .16), (s, .02))
+    return reverb(drive(squash(crack + first + second + ground, .75) * 1.1 + roll + gong + ash, 1.6) * fall, 2.6, .20, hi=4200)
+
+
+@sound('katon.insei_otoshi.hyuu', ja='子星が降る', en='A lesser star falls', var=3, dist=64)
+def _(k):
+    s = .62
+    t = T(s)
+    q = t / s
+    f = np.interp(q, [0, 1], [1500 - 160 * k, 620 - 50 * k])
+    air = tvf(noise(s, 3120 + k, .4), f * .8, f * 2.6, res=8) * (.2 + .8 * q ** 1.4) * 1.3
+    return drive(air + sine(f) * .22 * q + crackle(s, 3130 + k, 60) * .3, 1.6) * env(s, (0, 0), (.06, .5), (.55, 1), (s, 0))
+
+
+@sound('katon.insei_otoshi.koboshi', ja='子星が地に爆ぜる', en='A lesser star bursts', var=3, dist=72)
+def _(k):
+    s = 1.5
+    return mix(s, (hp(blast(s, 3140 + 12 * k, .62)[:n(s)], 95), 0, 1.0), (rockfall(s, np.interp(T(s), [0, .02, .3, 1.0], [0, 150, 40, 0]), 3145 + 12 * k), 0, .7), (sine(glide(.5, 240 - 20 * k, 96, .05)) * hit(.5, .001, .12), 0, .8))
+
+
+@sound('katon.insei_otoshi.tenjou', ja='天井が灼けて軋む', en='The ceiling groans and glows', dist=48)
+def _(k):
+    s = 2.4
+    t = T(s)
+    rub = bp(saw(np.interp(t, [0, 1.2, s], [118, 96, 124]) * (1 + .03 * np.sin(2 * np.pi * 4.3 * t))), 260, 1700) * wobble(s, 9, .8, 3171) * swell(s, .7, 1.6, 2.5) * .8
+    return drive(lp(rub + rockfall(s, np.interp(t, [0, 1.6, s], [6, 60, 16]), 3172), 3600) + crackle(s, 3173, 30) * .15, 1.4) * env(s, (0, 0), (.2, .7), (1.7, 1), (s, 0))

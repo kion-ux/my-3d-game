@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "tag": "ninkai:chouchin"
+  },
+  {
+   "item": "minecraft:brick"
+  }
+ ],
+ "result": {
+  "id": "ninkai:chouchin_iwao",
+  "count": 1
+ }
+}

@@ -36,7 +36,10 @@ e.registerEntityRenderer(NkEntities.SATOBITO.get(), NpcRenderer::new);
 - 同じ役・里・種なら必ず同じ人になる。保存するのは種ではなく **出来た `NpcLook`**（後で決まりを直しても、名前を覚えた里人の顔が変わらない）。
 - `npcLook().who`（man woman old_man old_woman boy girl）で名前・声・口調を選ぶ。
 - 役ごとの違いは `NpcRenderer` を継いで上書きする: `look`（戦いの構え SHINOBI / HEI / SHIKABANE）、`mood`（顔）、`guarding`（構えるか。既定は `Mob.isAggressive()`）、`guardClip`（構え。持ち物で変わる）、`idleClip`（ふだんの立ち姿）、`runClip`。
-- ふだんの立ち姿は `hito_tatsu` `hito_tamoto`（袖を合わせる・会釈）`hito_ushirode`（手を後ろで組む）`hito_koshite`（腰に手）`idle_ninja_yasumi` から、年・性別・荷物を見て人ごとに1つ決まる（`clips_hito.py`）。息もずれる。
+- ふだんの立ち姿は、年・性別・服・荷物を見て人ごとに1つ決まる（`NpcRenderer.rest`、クリップは `clips_hito.py`）。息もずれる。
+  `hito_tatsu`（腕を下ろす）`hito_kasane`（帯の前で手を重ねる・会釈）`hito_tamoto`（両手を袖へ入れて合わせる。長い袖だけ）`hito_futokoro`（懐手。長い袖だけ）`hito_obite`（帯に手を掛ける）`hito_ushirode`（後ろで手を組む）`hito_kakae`（背へ回した手で腕をつかむ。子どもと若い人）`hito_koshite`（腰に手）`idle_ninja_yasumi`。
+  新しい姿は `_te('r', 腕の先, 肘の向き, 肩の寄せ, 手を引き込む長さ)` で手の置き場所を書けば、角度は勝手に決まる。
+- 足元の影は体つきと背丈に合わせた幅で、濃さはバニラの半分ほど（`getShadowRadius` / `shadowStrength`）。
 - 顔は自動で変わる。まばたき、`Mob.isAggressive()` の間は怒り、被弾で痛み、眠りと死で閉眼。
 - 剣（`#minecraft:swords`）を手に持つ間、腰や背の刀の柄（骨 `sword_hilt`）は消え、鞘だけ残る。
 - 骨の目印: `mouth` `eye_r` `eye_l`（術の吐き口・目の光）。ほかの骨は FORMATS §2。

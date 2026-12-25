@@ -40,6 +40,7 @@ public class NpcRenderer<T extends LivingEntity & Dressed> extends NkHumanoidRen
 
     public NpcRenderer(EntityRendererProvider.Context context) {
         super(context, "people/none");
+        shadowStrength = 0.55F;
     }
 
     @Override
@@ -76,17 +77,30 @@ public class NpcRenderer<T extends LivingEntity & Dressed> extends NkHumanoidRen
 
     private static final String[] LOAD = {"gear/backpack", "gear/basket", "gear/firewood", "gear/furoshiki", "gear/scroll_big", "gear/insect", "gear/sword", "gear/oodachi", "gear/kodachi", "gear/pouch_back", "outer/cape", "outer/mino", "outer/kappa"};
 
+    /** 長い袖。手を袖へ入れても、懐へ入れてもよい服 */
+    private static final String[] SODE = {"outer/haori", "top/kimono", "top/kinagashi", "top/robe", "top/kesa", "top/miko", "top/kosode"};
+    /** 手を帯の辺りへ置く立ち姿を、鎧や前掛けの人に選ばせない */
+    private static final String[] FRONT = {"armor/", "outer/kappa", "outer/mino", "outer/cape"};
+
+    private static boolean any(String part, String[] of) {
+        for (String s : of) if (part.startsWith(s)) return true;
+        return false;
+    }
+
     private static String rest(NpcLook l, int pick) {
-        boolean soldier = false, back = false;
+        boolean soldier = false, back = false, sode = false, front = false;
         for (String p : l.parts) {
             soldier |= p.startsWith("armor/") || p.startsWith("gear/sword") || p.equals("arm/kote") || p.equals("leg/suneate") || p.startsWith("mask/");
-            for (String b : LOAD) back |= p.startsWith(b);
+            back |= any(p, LOAD);
+            sode |= any(p, SODE);
+            front |= any(p, FRONT);
         }
-        String[] of = soldier ? new String[] {"idle_ninja_yasumi", "idle_ninja_yasumi", "hito_tatsu", back ? "hito_koshite" : "hito_ushirode"}
-            : l.who.child() ? new String[] {"hito_tatsu", "hito_koshite", back ? "hito_tatsu" : "hito_ushirode"}
-            : l.who.old() ? new String[] {back ? "hito_tatsu" : "hito_ushirode", "hito_tatsu", "hito_tamoto"}
-            : l.who.female() ? new String[] {"hito_tamoto", "hito_tamoto", "hito_tatsu", "hito_koshite"}
-            : new String[] {"hito_tatsu", "hito_koshite", "idle_ninja_yasumi", back ? "hito_tatsu" : "hito_ushirode", "hito_tamoto"};
+        String behind = back ? "hito_tatsu" : "hito_ushirode", hands = front ? "hito_tatsu" : sode ? "hito_tamoto" : "hito_kasane";
+        String[] of = soldier ? new String[] {"idle_ninja_yasumi", "idle_ninja_yasumi", "hito_tatsu", back ? "hito_koshite" : "hito_ushirode", front ? "hito_koshite" : "hito_obite"}
+            : l.who.child() ? new String[] {"hito_tatsu", "hito_koshite", back ? "hito_kasane" : "hito_kakae", back ? "hito_tatsu" : "hito_kakae", behind}
+            : l.who.old() ? new String[] {behind, behind, hands, hands, "hito_kasane"}
+            : l.who.female() ? new String[] {hands, "hito_kasane", "hito_kasane", "hito_tatsu", back ? "hito_tatsu" : "hito_kakae"}
+            : new String[] {"hito_tatsu", "hito_koshite", "idle_ninja_yasumi", behind, front ? "hito_tatsu" : "hito_obite", sode ? "hito_futokoro" : "hito_obite", hands};
         return of[Math.floorMod(pick, of.length)];
     }
 
@@ -102,12 +116,15 @@ public class NpcRenderer<T extends LivingEntity & Dressed> extends NkHumanoidRen
         super.setup(entity, m);
         float stoop = entity.npcLook().stoop;
         if (stoop <= 0F) return;
+        String rest = idleClip(entity);
+        boolean hang = rest.endsWith("tatsu") || rest.endsWith("yasumi"); // 手を帯や袖へ置く人の腕は、胸に付いたまま倒す
         m.animator.add((model, motion, time, dt) -> { // 腰から前へ倒し、顔は起こす
+            float arm = stoop * 0.7F * (hang ? 1F : Math.min(1F, entity.walkAnimation.speed() * 4F));
             model.rotate(model.bone("torso"), -stoop * 0.55F, 0F, 0F);
             model.rotate(model.bone("chest"), -stoop * 0.45F, 0F, 0F);
             model.rotate(model.bone("head"), stoop * 0.85F, 0F, 0F);
-            model.rotate(model.bone("arm_r"), stoop * 0.7F, 0F, 0F);
-            model.rotate(model.bone("arm_l"), stoop * 0.7F, 0F, 0F);
+            model.rotate(model.bone("arm_r"), arm, 0F, 0F);
+            model.rotate(model.bone("arm_l"), arm, 0F, 0F);
         });
     }
 
@@ -139,9 +156,15 @@ public class NpcRenderer<T extends LivingEntity & Dressed> extends NkHumanoidRen
         out.scaleLocal(entity.npcLook().height);
     }
 
+    /** 影は体の幅だけ、薄く。人が並んでも、地面に黒い丸が並ばない */
     @Override
     protected float getShadowRadius(T entity) {
         NpcLook l = entity.npcLook();
-        return super.getShadowRadius(entity) * Mth.clamp(l.height, 0.5F, 1.6F);
+        float wide = switch (l.build) {
+            case SLIM -> 0.36F;
+            case BURLY, GIANT -> 0.46F;
+            default -> 0.4F;
+        };
+        return wide / 0.5F * super.getShadowRadius(entity) * Mth.clamp(l.height, 0.5F, 1.6F);
     }
 }

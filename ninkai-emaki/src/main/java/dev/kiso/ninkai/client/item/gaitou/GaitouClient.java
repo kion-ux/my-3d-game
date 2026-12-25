@@ -26,6 +26,7 @@ public final class GaitouClient {
             ItemProperties.register(Gaitou.ITEM.get(), NkId.of("gaitou_color"), (stack, level, holder, seed) -> GaitouItem.color(stack).ordinal() / 10F)));
         GaitouSlot.init();
         ViewWing.init();
+        dev.kiso.ninkai.client.cloth.Nuno.init();
         Cloths.provide((e, out) -> {
             if (Gaitou.worn(e)) out.accept(GaitouCloth.OUTFIT);
         });

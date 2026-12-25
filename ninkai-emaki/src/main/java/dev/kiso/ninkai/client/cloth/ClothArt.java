@@ -88,7 +88,8 @@ public final class ClothArt {
             for (int y = 0; y < im.getHeight(); y++) for (int x = 0; x < im.getWidth(); x++) {
                 int p = im.getPixelRGBA(x, y);
                 float v = (p >>> 24) == 0 ? 0F : (p & 255) / 255F;
-                int c = v < 0.45F ? mix(dark, main, v / 0.45F) : v < 0.8F ? mix(main, bright, (v - 0.45F) / 0.35F) : mix(bright, 0xFFFFFF, (v - 0.8F) / 0.2F * 0.55F);
+                // 縁の外ほど濃い色。白へ飛ばすと、空の前で縁が消える
+                int c = v < 0.45F ? mix(dark, main, v / 0.45F) : v < 0.8F ? mix(main, mix(main, bright, 0.7F), (v - 0.45F) / 0.35F) : mix(mix(main, bright, 0.7F), bright, (v - 0.8F) / 0.2F);
                 int a = v <= 0F ? 0 : (int) (255F * Mth.clamp(0.16F + v * 1.25F, 0F, 1F));
                 o.setPixelRGBA(x, y, a << 24 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255); // NativeImage は ABGR
             }

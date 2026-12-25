@@ -324,7 +324,7 @@ def kubi_cloth(edge='btlr'):
 
 
 def sumi_no_kubimaki(density=3):
-    """首に二重に巻き、背へ二本垂らす。長いほうは 2.5 ブロック"""
+    """首に二重に巻く"""
     m = Model('wear/sumi_no_kubimaki', density, seed=5, max_size=512)
     c = m.bone('chest', None, (0, 18, 0))
     f = kubi_cloth('tb')
@@ -333,31 +333,8 @@ def sumi_no_kubimaki(density=3):
         c.lathe([(r - .55, y + h * .7), (r + .1, y + h * .35), (r + .25, y - h * .2), (r - .1, y - h * .6), (r - .7, y - h * .7)], f, segs=14, square=sq, rot=tilt, pivot=(0, y, 0), density=4, two_sided=True, name='wa')
     # 前の結び目がわりの折り込み
     c.surface([[(-2.2, 23.9, -5.15), (.2, 24.3, -5.6), (2.4, 23.5, -5.0)], [(-1.4, 22.4, -5.1), (.5, 22.2, -5.7), (2.2, 22.0, -4.9)], [(-.4, 21.0, -4.0), (.9, 20.6, -4.4), (1.9, 20.8, -3.7)]], kubi_cloth('lrb'), density=4, two_sided=True)
-    for tag, x, segs, L, w, lean in (('a', 1.7, 8, 40.0, 5.2, .06), ('b', -2.0, 6, 27.0, 4.4, -.10)):
-        n = segs
-        # 立っていても裾は後ろへ流れる（束縛姿勢＝重さと風が釣り合った形）
-        pts = [V(x, 23.2, 4.4)]
-        for i in range(n):
-            a = math.radians(8 + (74 if tag == 'a' else 52) * smoothstep(0, 1, i / (n - 1)))
-            pts.append(pts[-1] + V(lean, -math.cos(a), math.sin(a)) * (L / n) + V(.3 * math.sin(i * 1.3), 0, 0))
-        prev = 'chest'
-        G = []
-        for i, p in enumerate(pts):
-            q = i / n
-            ww = w / 2 * float(np.interp(q, (0, .12, .6, 1), (.55, .92, 1.0, 1.16)))
-            G.append([p + V(-ww, 0, 0), p + V(-ww * .33, 0, .35 * (1 if i % 2 else -1)), p + V(ww * .33, 0, -.35 * (1 if i % 2 else -1)), p + V(ww, 0, 0)])
-        for i in range(n):
-            soft = i / n
-            b = m.bone(f'nuno_{tag}{i + 1}', prev, pts[i], dyn=dict(stiff=.15 - .06 * soft, damp=.86, grav=.34, drag=1.0, air=.42, limit=[95 if i == 0 else 48, 40, 30]))
-            prev = b.name
-            a, z = np.array(G[i]), np.array(G[i + 1])
-            if i < n - 1:
-                z = z + (np.array(G[i + 1]) - a) * .03
-            rows = [a + (z - a) * t for t in (0, .5, 1)]
-            if i == n - 1:       # 端は斜めに裁つ
-                rows[-1] = rows[-1] + np.array([[0, 2.2, 0], [0, .8, 0], [0, -.8, 0], [0, -2.2, 0]])
-            b.surface(rows, kubi_cloth('lrb' if i == n - 1 else 'lr'), density=4, two_sided=True, smooth=True, name='nuno')
-        m.locator(f'tip_{tag}', prev, pts[-1])
+    # 背へ垂れる二本は、布の物理で揺らす（client/cloth/Nuno・画像は tools/items/nuno.py）。ここは結び目だけ
+    c.surface([[(-3.6, 23.9, 4.3), (-.2, 24.3, 5.0), (3.4, 23.9, 4.3)], [(-3.9, 22.9, 4.7), (-.2, 22.8, 5.5), (3.8, 22.9, 4.7)], [(-3.4, 21.9, 4.2), (-.2, 21.6, 4.8), (3.3, 21.9, 4.2)]], kubi_cloth('tb'), density=4, two_sided=True, name='musubi')
     return m
 
 

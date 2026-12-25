@@ -26,6 +26,13 @@ public final class GaitouStage {
         });
     }
 
+    /** 布の重さ: 前に呼んだ時からの、1人1こまの平均を記録に書く */
+    public static void cost() {
+        long n = dev.kiso.ninkai.client.cloth.Cloths.drawn, t = dev.kiso.ninkai.client.cloth.Cloths.spent;
+        com.mojang.logging.LogUtils.getLogger().info("[布] {} 人こま, 平均 {} マイクロ秒", n, n == 0 ? 0 : t / n / 1000);
+        dev.kiso.ninkai.client.cloth.Cloths.drawn = dev.kiso.ninkai.client.cloth.Cloths.spent = 0;
+    }
+
     /** 本人を右(+)か左(-)へ、1tick に deg 度ずつ ticks のあいだ回す */
     public static void turn(String... a) {
         rate = Float.parseFloat(a[0]);

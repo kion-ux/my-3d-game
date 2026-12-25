@@ -68,13 +68,13 @@ public final class BladeTrail {
         Vector3f[] p = new Vector3f[3];
         Vector3f base = new Vector3f(), dir = new Vector3f(), way = new Vector3f();
         for (int i = 0; i < 3; i++) {
-            body(c, hit - 0.6F + 0.6F * i, false, base, dir);
+            body(c, hit - 1.2F + 0.6F * i, false, base, dir);
             p[i] = new Vector3f(base).fma(16F, dir);
             if (i == 0) way.set(dir);
         }
         Vector3f v = new Vector3f(p[2]).sub(p[0]);
         // 突き: 刃の向きは変わらず、刃先が前へまっすぐ走る
-        boolean thrust = v.length() > 0.5F && way.dot(dir) > 0.93F && new Vector3f(v).normalize().dot(dir) > 0.7F;
+        boolean thrust = v.length() > 0.5F && way.dot(dir) > 0.93F && Math.abs(new Vector3f(v).normalize().dot(dir)) > 0.55F;
         l = new Line(c, hit, (float) Math.toDegrees(v.x < 0 ? Math.atan2(-v.y, -v.x) : Math.atan2(v.y, v.x)), v.x < 0, thrust);
         LINES.put(cut.move.anim, l);
         return l;
@@ -310,6 +310,13 @@ public final class BladeTrail {
                     Mark p = m[i], q = m[i + 1];
                     m[i] = new Mark(old.a.add(q.a).scale(0.25).add(p.a.scale(0.5)), old.b.add(q.b).scale(0.25).add(p.b.scale(0.5)), p.t, p.view);
                     old = p;
+                }
+            }
+            if (own) {
+                // 振りの面はほとんど目を通るので、そのままでは糸になる。画面の下の中ほどへ向けて厚みを持たせる
+                for (int i = 0; i <= n; i++) {
+                    Vec3 a = m[i].a, in = new Vec3(-a.x * 0.5, -0.9 - a.y, -a.z * 0.25);
+                    m[i] = new Mark(a, a.add(in.normalize().scale(kunai ? 0.26 : heavy ? 0.52 : 0.42)), m[i].t, true);
                 }
             }
             Vec3 o = m[n].a;

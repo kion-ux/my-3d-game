@@ -20,14 +20,6 @@ public final class Emono {
         wield(MeleeStyles.SPEAR, "yari", 7F).slide(Items.TRIDENT, 5F);
         // 腰の鞘。刀を手にしている間だけ帯びる
         NkWearables.provide((e, out) -> {
-            if (e.tickCount % 40 == 0) { // TMP
-                org.joml.Matrix4f h = new org.joml.Matrix4f(), f = new org.joml.Matrix4f(), g = new org.joml.Matrix4f();
-                if (dev.kiso.ninkai.client.model.BoneSources.matrix(e, "hips", 1F, h) && dev.kiso.ninkai.client.model.BoneSources.matrix(e, "forearm_r", 1F, f) && dev.kiso.ninkai.client.model.BoneSources.matrix(e, "hand_r", 1F, g)) {
-                    org.joml.Vector3f a = f.transformDirection(new org.joml.Vector3f(0, -1.8F, 0)).add(g.transformPosition(new org.joml.Vector3f())), d = g.transformDirection(new org.joml.Vector3f(0, 0, -1)), u = g.transformDirection(new org.joml.Vector3f(0, 1, 0));
-                    h.invert();
-                    dev.kiso.ninkai.Ninkai.LOG.info("SAYA {} {} {} {}", e.tickCount, h.transformPosition(a), h.transformDirection(d), h.transformDirection(u));
-                }
-            }
             if (e instanceof Player && NinjaStatus.of(e).ninjaMode && MeleeStyles.of(e.getMainHandItem()) == MeleeStyles.SWORD) out.add(e.getMainArm() == HumanoidArm.LEFT ? "wear/saya_l" : "wear/saya");
         });
     }

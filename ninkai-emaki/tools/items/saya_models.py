@@ -17,7 +17,7 @@ from nk.wield import item_matrix  # noqa: E402
 KURO_U = (0x0B090F, 0x1D1A24, 0x7A748C)
 SHU_U = (0x6E1410, 0xC2341F, 0xF08050)
 # 手の刀の芯: 板の中心と、柄から切っ先への向き（握り=原点）
-MID, D = V(0, -.7, -6.0), norm(V(0, -.174, -.985))
+MID, D = V(1.2, -.7, -6.0), norm(V(0, -.174, -.985))
 
 
 def saya(left=False):

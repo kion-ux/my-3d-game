@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "ATA",
+  "MKM",
+  "A A"
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:aizome"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  },
+  "M": {
+   "item": "minecraft:phantom_membrane"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:yoiyami_no_gaitou",
+  "count": 1
+ }
+}

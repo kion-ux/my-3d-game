@@ -297,7 +297,7 @@ public final class HumanAnimator {
                 want = moveName.startsWith("dash") ? moveName : Math.abs(f) >= Math.abs(r) ? f >= 0 ? "dash_f" : "dash_b" : r > 0 ? "dash_r" : "dash_l";
             }
             case AIR_JUMP -> want = "air_jump";
-            case GLIDE -> want = "glide";
+            case GLIDE -> want = dev.kiso.ninkai.item.gaitou.Gaitou.worn(e) && has("glide_gaitou") ? "glide_gaitou" : "glide";
             case CHAKRA_CHARGE -> want = "chakra_charge";
             case SWING, WIRE_AIR -> {
                 want = WirePose.clip(e, m);
@@ -512,6 +512,16 @@ public final class HumanAnimator {
             }
         }
         float ln = Mth.lerp(partial, leanO, lean);
+        for (Playing pl : loco) if (pl.clip.id.getPath().endsWith("/glide_gaitou")) {
+            // 翼の舵: 曲がる側へ体ごと傾き、上げ下げに合わせて頭が起き伏しする
+            float w = pl.weight(now), b = dev.kiso.ninkai.client.item.gaitou.Glide.bank(e, partial) * w, r = dev.kiso.ninkai.client.item.gaitou.Glide.rise(e, partial) * w;
+            p.rot[Rig.HIPS].premul(q.rotationZ(-b * 44F * Mth.DEG_TO_RAD)).mul(new Quaternionf().rotationX(r * (r > 0F ? 26F : 20F) * Mth.DEG_TO_RAD));
+            p.rot[Rig.CHEST].mul(q.rotationZ(-b * 9F * Mth.DEG_TO_RAD));
+            p.rot[Rig.HEAD].mul(q.rotationZ(b * 26F * Mth.DEG_TO_RAD)).mul(new Quaternionf().rotationX(-r * 14F * Mth.DEG_TO_RAD));
+            p.rot[Rig.ARM_R].premul(q.rotationZ(-Math.max(0F, b) * 16F * Mth.DEG_TO_RAD));
+            p.rot[Rig.ARM_L].premul(q.rotationZ(-Math.min(0F, b) * 16F * Mth.DEG_TO_RAD));
+            ln *= 1F - w;
+        }
         if ((move != null || run > 0.3F) && Math.abs(ln) > 0.05F) {
             // 曲がる側へ体を倒す（旋回の右=+ で右へ傾く）
             p.rot[Rig.HIPS].premul(q.rotationZ(-ln * Mth.DEG_TO_RAD * 0.8F));

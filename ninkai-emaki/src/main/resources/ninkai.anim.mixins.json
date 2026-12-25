@@ -11,6 +11,7 @@
     "LivingEntityRendererMixin",
     "MobHandMixin",
     "ModelPartMixin",
+    "PlayerModelAccess",
     "PlayerModelMixin",
     "RenderLayerMixin"
   ],

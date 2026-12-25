@@ -71,7 +71,7 @@ final class MobilityServer {
         return switch (s) {
             case WATER_RUN -> MobilityConfig.waterRun();
             case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING -> MobilityConfig.wallMoves();
-            case GLIDE -> rt.glide;
+            case GLIDE -> rt.glide || dev.kiso.ninkai.item.gaitou.Gaitou.worn(p);
             case SWING -> WireServer.allowed(p, true);
             case WIRE_AIR -> WireServer.allowed(p, false);
             default -> true;

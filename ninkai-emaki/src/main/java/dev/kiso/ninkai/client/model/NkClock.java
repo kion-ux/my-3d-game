@@ -27,7 +27,7 @@ public final class NkClock {
     }
 
     /** いま描いているのがワールドの中か（false = GUI）。PoseStack がカメラ基準・ワールド軸の時だけ true */
-    static boolean inWorld() {
+    public static boolean inWorld() {
         return world;
     }
 
@@ -49,7 +49,7 @@ public final class NkClock {
         world = false;
     }
 
-    static Vec3 camera() {
+    public static Vec3 camera() {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     }
 }

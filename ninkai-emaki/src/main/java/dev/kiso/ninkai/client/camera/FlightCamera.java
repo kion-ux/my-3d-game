@@ -36,14 +36,14 @@ public final class FlightCamera {
             return;
         }
         MoveState m = MoveEngine.state();
-        boolean swing = m == MoveState.SWING, air = m == MoveState.WIRE_AIR, open = m == MoveState.DIVE || m == MoveState.FLOW_AIR;
+        boolean swing = m == MoveState.SWING, air = m == MoveState.WIRE_AIR, open = m == MoveState.DIVE || m == MoveState.FLOW_AIR || m == MoveState.GLIDE;
         Vec3 v = MoveEngine.motionO().lerp(MoveEngine.motion(), partial);
         double speed = v.length();
         boolean carried = !NinjaStatus.of(p).ninjaMode || p.getAbilities().flying || p.isFallFlying() || p.isPassenger() || p.isSpectator();
         double go = carried ? 0 : (swing || air || open || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20;
         rush += (go - rush) * CameraClock.approach(go > rush ? 10 : 7, dt);
         coil += ((m == MoveState.LEAP_CHARGE ? MoveEngine.jumpCharge() : 0) - coil) * CameraClock.approach(m == MoveState.LEAP_CHARGE ? 8 : 16, dt);
-        double far = swing || air ? 0.45 + 0.55 * Mth.clamp((speed - 0.4) / 1.0, 0, 1) : m == MoveState.DIVE ? 0.6 : open ? 0.5 * Mth.clamp((speed - 0.7) / 0.6, 0, 1) : 0;
+        double far = swing || air ? 0.45 + 0.55 * Mth.clamp((speed - 0.4) / 1.0, 0, 1) : m == MoveState.DIVE || m == MoveState.GLIDE ? 0.6 : open ? 0.5 * Mth.clamp((speed - 0.7) / 0.6, 0, 1) : 0;
         fly += (far - fly) * CameraClock.approach(swing || air ? 3.2 : 4.5, dt);
 
         double want = 0;

@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "ninkai:aizome"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:yoiyami_no_gaitou"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:yoiyami_no_gaitou"
+  ]
+ }
+}

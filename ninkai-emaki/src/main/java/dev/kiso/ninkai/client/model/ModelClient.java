@@ -33,7 +33,10 @@ public final class ModelClient {
         container.registerConfig(ModConfig.Type.CLIENT, ModelConfig.SPEC, "ninkai/model-client.toml");
         BoneSources.register(e -> NkEntityRenderer.of(e) != null, NkEntityRenderer.SOURCE);
 
-        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(NkModelLibrary.INSTANCE));
+        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> {
+            e.registerReloadListener(NkModelLibrary.INSTANCE);
+            e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) r -> dev.kiso.ninkai.client.cloth.Cloths.reload());
+        });
         modBus.addListener(RegisterShadersEvent.class, e -> {
             try {
                 e.registerShader(new ShaderInstance(e.getResourceProvider(), NkId.of("nk_dissolve"), DefaultVertexFormat.NEW_ENTITY), NkRenderTypes::dissolveShader);

@@ -48,6 +48,7 @@ public final class ItemClient {
         ToolClient.init(modBus);
         ItemFx.register();
         dev.kiso.ninkai.client.item.souzou.SouzouClient.init(modBus);
+        dev.kiso.ninkai.client.item.gaitou.GaitouClient.init(modBus);
     }
 
     /** 利き手に持っている間は、術より先に使う方が自然なふつうの道具。刀や積む物を持っている時は術が出る */
@@ -62,6 +63,6 @@ public final class ItemClient {
     /** 忍モードでも右クリックで使う物 */
     private static boolean uses(ItemStack s) {
         return s.getItem() instanceof ToolItem || s.getItem() instanceof MakimonoItem || s.getItem() instanceof TornMakimonoItem || s.getItem() instanceof MedicineItem
-            || s.getItem() instanceof NinjaFoodItem || s.getItem() instanceof BookItem || s.getItem() instanceof CoinItem;
+            || s.getItem() instanceof NinjaFoodItem || s.getItem() instanceof BookItem || s.getItem() instanceof dev.kiso.ninkai.item.gaitou.GaitouItem || s.getItem() instanceof CoinItem;
     }
 }

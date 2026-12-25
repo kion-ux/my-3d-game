@@ -28,6 +28,8 @@ public final class NinjaStatus {
     public int backInk;
     /** 手にはしていないが、手元の欄に差している刀や武器の id。{@code item.buki.BukiCarry} が決め、腰と背の鞘に見せる */
     public List<ResourceLocation> carry = List.of();
+    /** 羽織っている外套の見た目。0=無し。下位4bit=染め+1、その上=縁の光の系統+1。{@code item.gaitou.Gaitou} が決める */
+    public int cloak;
 
     public static NinjaStatus of(Entity entity) {
         return entity.getData(NkAttachments.STATUS);
@@ -39,6 +41,6 @@ public final class NinjaStatus {
 
     /** 何も特別な状態でない（追跡開始時に送る必要がない） */
     public boolean isPlain() {
-        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null && back == null && carry.isEmpty();
+        return !ninjaMode && move == MoveState.NONE && toggles.isEmpty() && mode == null && back == null && carry.isEmpty() && cloak == 0;
     }
 }

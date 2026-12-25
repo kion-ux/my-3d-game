@@ -1,4 +1,4 @@
-{"texture":"textures/nk/wear/npc/outer/vest.png","size":[64,72],"bones":[
+{"texture":"textures/nk/npc_part/outer/vest.png","size":[64,72],"bones":[
 {"name":"root","pivot":[0.0,0.0,0.0]},
 {"name":"hips","parent":"root","pivot":[0.0,12.0,0.0]},
 {"name":"torso","parent":"hips","pivot":[0.0,12.0,0.0],"cubes":[{"from":[-3.95,13.6,-2.0],"to":[3.95,18.4,2.0],"inflate":0.57,"uv":{"n":[41.02,15.02,58.98,26.98],"s":[0.02,18.02,17.98,29.98],"e":[41.02,27.02,50.98,38.98],"w":[51.02,27.02,60.98,38.98],"u":[0.02,30.02,17.98,39.98],"d":[18.02,30.02,35.98,39.98]}}]},

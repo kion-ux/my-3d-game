@@ -8,5 +8,6 @@ public final class EntityInit {
     private EntityInit() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
+        dev.kiso.ninkai.entity.look.LookInit.init(modBus);
     }
 }

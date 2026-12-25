@@ -266,11 +266,26 @@ public final class NkAnimator {
     }
 
     /** 骨の局所姿勢を model.rot/pos/scl に書き込む */
+    boolean human() {
+        return humanoid != null;
+    }
+
+    /** 人型の体つきを決める */
+    void look(dev.kiso.ninkai.client.anim.body.BodyMoves.Look look) {
+        if (humanoid() != null) humanoid.look = look;
+    }
+
+    /** 並の振りを体のクリップが見せる相手か */
+    boolean armed() {
+        return humanoid != null && (humanoid.look == dev.kiso.ninkai.client.anim.body.BodyMoves.Look.HEI || humanoid.look == dev.kiso.ninkai.client.anim.body.BodyMoves.Look.SHIKABANE);
+    }
+
     void evaluate(double time, float dt) {
         rebind();
         NkModel m = model.model();
         bindPose(m);
         locomotionPose(m);
+        if (humanoid != null) humanoid.move(model, this);
         for (Playing p : actions) apply(m, p);
         for (Playing p : additive) applyAdditive(m, p);
         if (humanoid != null) humanoid.applyClips(model, actions);

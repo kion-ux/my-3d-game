@@ -26,6 +26,8 @@ public final class BodyLayer {
         public float busy;
         /** 専用の移動クリップ（忍走り・壁走りなど）の重み。傾きと空中の姿勢が引く */
         public float loco;
+        /** 宙のクリップの重み。手続きの宙の姿が引く（足を床から離すのはそのまま） */
+        public float fly;
         /** 歩きの手続きの重み。体の上下を足の接地に合わせる */
         public float walk;
         /** 世界の中で描いているか。false（持ち物画面など）では足の踏み替えと地面を使わない */
@@ -37,7 +39,7 @@ public final class BodyLayer {
 
         public Mix clear() {
             strength = 1F;
-            busy = loco = walk = headYaw = 0F;
+            busy = loco = fly = walk = headYaw = 0F;
             world = plant = true;
             return this;
         }
@@ -97,6 +99,8 @@ public final class BodyLayer {
         float kneel = Mth.clamp(s.kneel.at(rest), 0F, 1F) * k * (1F - loco), skid = Mth.clamp(s.skid.at(rest), 0F, 1F) * k, brake = Mth.clamp(s.brake.at(rest), 0F, 1.2F) * k * (1F - busy) * (1F - skid);
         float blown = Mth.clamp(s.blown.at(rest), 0F, 1.1F) * k * (1F - busy * 0.8F);
         air *= 1F - Math.min(1F, blown);
+        float off = air;
+        air *= 1F - Mth.clamp(m.fly, 0F, 1F);
         float soft = 1F - 0.8F * busy; // 着地や打撃のクリップが自分で沈む時は、ばねを重ねすぎない
         kneel *= soft;
         float yr = e.yBodyRot * Mth.DEG_TO_RAD, ys = Mth.sin(yr), yc = Mth.cos(yr);
@@ -113,7 +117,7 @@ public final class BodyLayer {
             low = Math.min(low, SOLE[h].y);
         }
         // 歩き: 低いほうの足がいつも床に触れるよう、体ごと下げる
-        float hug = Mth.clamp(low, -1F, 3.2F) * m.walk * k * (1F - air);
+        float hug = Mth.clamp(low, -1F, 3.2F) * m.walk * k * (1F - off);
         for (int h = 0; h < 2; h++) SOLE[h].y -= hug;
 
         // 2. 体幹
@@ -147,8 +151,8 @@ public final class BodyLayer {
         // 腰: 足の上に重さを保つ
         Vector3f hp = p.pos[Rig.HIPS];
         float drop = 0F;
-        if (world) drop = Mth.clamp(Math.min(s.ground[0], s.ground[1]) + 0.6F, Mth.lerp(Math.min(1F, m.walk), -8.2F, -3.2F), 0F) * body * (1F - air);
-        float py = s.pelvis.at(rest) * k * soft, sink = -hug + drop + s.stepY.at(rest) * k * (1F - air);
+        if (world) drop = Mth.clamp(Math.min(s.ground[0], s.ground[1]) + 0.6F, Mth.lerp(Math.min(1F, m.walk), -8.2F, -3.2F), 0F) * body * (1F - off);
+        float py = s.pelvis.at(rest) * k * soft, sink = -hug + drop + s.stepY.at(rest) * k * (1F - off);
         sink = Mth.lerp(Math.min(1F, m.walk), sink, Math.max(sink, -5.2F)); // 段を上る間に腰まで沈まない
         hp.y += sink + py - 4.6F * kneel - 2.9F * brake - 2.6F * skid - 0.8F * tired - 0.5F * slump + 0.35F * breath;
         hp.x += s.shiftX.at(rest) * k - 11F * Mth.sin(rad(lr * 0.4F)) * 0.45F;
@@ -176,19 +180,19 @@ public final class BodyLayer {
         p.solve();
 
         // 3. 足
-        feet(p, e, s, m, now, k, air, rise, reach, busy, loco, kneel, skid, brake, blown, sf, sr, bf, br0, ff, fr);
+        feet(p, e, s, m, now, k, air, off, rise, reach, busy, loco, kneel, skid, brake, blown, sf, sr, bf, br0, ff, fr);
     }
 
     /** 足を世界の床へ合わせて脚を解く */
-    private static void feet(Pose p, LivingEntity e, BodyState s, Mix m, double now, float k, float air, float rise, float reach, float busy, float loco, float kneel, float skid, float brake, float blown, float sf, float sr, float bf, float br, float ff, float fr) {
-        float yaw = Mth.rotLerp(m.partial, e.yBodyRotO, e.yBodyRot), r = yaw * Mth.DEG_TO_RAD, sin = Mth.sin(r), cos = Mth.cos(r), u = U * e.getScale();
+    private static void feet(Pose p, LivingEntity e, BodyState s, Mix m, double now, float k, float air, float off, float rise, float reach, float busy, float loco, float kneel, float skid, float brake, float blown, float sf, float sr, float bf, float br, float ff, float fr) {
+        float yaw = Mth.rotLerp(m.partial, e.yBodyRotO, e.yBodyRot), r = yaw * Mth.DEG_TO_RAD, sin = Mth.sin(r), cos = Mth.cos(r), u = U * BodyMoves.size(e);
         double x = Mth.lerp(m.partial, e.xo, e.getX()), z = Mth.lerp(m.partial, e.zo, e.getZ());
         float dt = Double.isNaN(s.footAt) ? 20F : (float) Mth.clamp(now - s.footAt, 0, 20);
         if (m.world) {
             s.footAt = now;
             if (dt > 6F) s.footKnown = false;
         }
-        boolean hold = m.world && m.plant && s.onGround && s.speed < 0.035F && busy < 0.35F && loco < 0.2F && air < 0.2F && skid < 0.2F;
+        boolean hold = m.world && m.plant && s.onGround && s.speed < 0.035F && busy < 0.35F && loco < 0.2F && off < 0.2F && skid < 0.2F;
         int back = e.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT ? 1 : 0; // 膝をつくのは後ろ足
         for (int h = 0; h < 2; h++) {
             Vector3f t = SOLE[h];
@@ -239,7 +243,7 @@ public final class BodyLayer {
                 t.z += (float) (sin * ox - cos * oz) / u * k;
                 yawFix = -Mth.wrapDegrees(s.footYaw[h] - wy) * k;
             }
-            float floor = m.world ? s.ground[h] * Math.min(1F, k) * (1F - air) : 0F;
+            float floor = m.world ? s.ground[h] * Math.min(1F, k) * (1F - off) : 0F;
             t.y += floor + lift;
             // 空中: 足が流れ、着地の前に伸びる
             if (air > 0F) {
@@ -251,10 +255,10 @@ public final class BodyLayer {
                 t.y = Mth.lerp(reach, t.y, h == back ? 0.2F : -0.2F);
                 t.z = Mth.lerp(reach, t.z, h == back ? 1.4F : -2.0F);
             }
-            t.y = Math.max(t.y, air > 0.3F ? -3F : floor - 0.6F);
+            t.y = Math.max(t.y, off > 0.3F ? -3F : floor - 0.6F);
 
             // 足の裏を床に合わせる
-            float contact = Mth.clamp(1F - (free - 0.4F) / 2.4F, 0F, 1F) * (1F - air) * Math.min(1F, k * 1.5F);
+            float contact = Mth.clamp(1F - (free - 0.4F) / 2.4F, 0F, 1F) * (1F - off) * Math.min(1F, k * 1.5F);
             if (yawFix != 0F) q.premul(Q.rotationY(rad(yawFix)));
             FLAT.rotationY(toe + rad(yawFix));
             q.conjugate(C1).mul(FLAT);

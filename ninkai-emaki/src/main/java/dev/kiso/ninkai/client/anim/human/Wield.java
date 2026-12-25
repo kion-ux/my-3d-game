@@ -31,7 +31,7 @@ public final class Wield {
     /** 忍モードの時だけこの構えになる（刀・斧などのふつうの得物） */
     private boolean ninja;
     @Nullable private net.minecraft.world.item.Item slid;
-    private float slide;
+    private float slidPx;
 
     private final Predicate<ItemStack> match;
     String stance = "idle_ninja", run = "ninja_run";
@@ -85,12 +85,12 @@ public final class Wield {
     /** 真ん中を握る造りの品（バニラの三叉）を、握りから先の側へ px だけ送り出して長く使う */
     public Wield slide(net.minecraft.world.item.Item item, float px) {
         slid = item;
-        slide = px;
+        slidPx = px;
         return this;
     }
 
     public float slide(ItemStack stack) {
-        return slid != null && stack.is(slid) ? slide : 0F;
+        return slid != null && stack.is(slid) ? slidPx : 0F;
     }
 
     public Wield seal(String clip) {

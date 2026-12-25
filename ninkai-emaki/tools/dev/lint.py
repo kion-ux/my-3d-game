@@ -183,6 +183,10 @@ def model(where, name):
         model(name, d['parent'])
     for o in d.get('overrides', []):
         model(name, o['model'])
+    for e in d.get('elements', []):
+        if any(not -16 <= v <= 32 for v in e['from'] + e['to']):
+            say('モデル', name, f"箱が -16〜32 の外 {e['from']} {e['to']}（ゲームが読み込めない）")
+            break
 
 
 def variants(v):

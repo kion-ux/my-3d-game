@@ -3,6 +3,7 @@ package dev.kiso.ninkai.block;
 import dev.kiso.ninkai.Ninkai;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -25,7 +27,11 @@ public final class BlockInit {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Ninkai.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Ninkai.MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Ninkai.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Ninkai.MOD_ID);
     private static final Map<String, DeferredBlock<Block>> ALL = new LinkedHashMap<>();
+    /** 揺れる鳴り物（鐘・鈴緒）。目録に {@code moving} のある物すべて */
+    public static final Supplier<BlockEntityType<SwingBlockEntity>> SWING = ENTITIES.register("yure", () -> BlockEntityType.Builder.of(SwingBlockEntity::new,
+        ALL.values().stream().map(DeferredBlock::get).filter(b -> b instanceof StrikeBlock s && s.moving).toArray(Block[]::new)).build(null));
 
     private BlockInit() {}
 
@@ -41,6 +47,7 @@ public final class BlockInit {
         TABS.register("kenzai", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.ninkai.kenzai"))
             .icon(() -> items.get("yane_shu_oni").toStack())
             .displayItems((params, out) -> items.values().forEach(out::accept)).build());
+        ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);

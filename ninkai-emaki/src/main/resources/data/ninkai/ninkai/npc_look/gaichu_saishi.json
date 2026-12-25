@@ -1,0 +1,26 @@
+{
+  "name": "骸蟲 祭司",
+  "include": ["_gaichu"],
+  "height": [1.04, 1.12],
+  "build": ["slim*2", "normal"],
+  "colors": {
+    "cloth": ["3A2A2E", "2E2E26", "C8C2A4"],
+    "haori": ["4A2A32", "33302A"]
+  },
+  "patterns": {
+    "cloth": ["kumo", "hibi", "none"],
+    "haori": ["kikko:8A7A3E", "hibi:8E8A6A"]
+  },
+  "parts": [
+    ["top/robe"],
+    ["bottom/hakama"],
+    ["obi/sash"],
+    ["armor/shell*2", "outer/cape"],
+    ["mask/mushi*2", "none"],
+    ["head/cowl", "head/eboshi", "none"],
+    ["gear/beads"],
+    ["gear/insect_cage"],
+    ["gear/scroll_big", "gear/ofuda"],
+    ["feet/shiro"]
+  ]
+}

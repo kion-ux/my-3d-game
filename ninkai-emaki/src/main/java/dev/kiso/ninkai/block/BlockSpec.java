@@ -16,6 +16,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import javax.annotation.Nullable;
 
 /** 建材1つの定義。{@code ninkai_blocks/*.json} の1項目（書くのは tools/blocks/build.py） */
 public record BlockSpec(String id, JsonObject json) {
@@ -23,7 +24,7 @@ public record BlockSpec(String id, JsonObject json) {
         Map.entry("wood", SoundType.WOOD), Map.entry("bamboo", SoundType.BAMBOO_WOOD), Map.entry("stone", SoundType.STONE),
         Map.entry("tile", SoundType.DECORATED_POT), Map.entry("plaster", SoundType.CALCITE), Map.entry("mud", SoundType.PACKED_MUD),
         Map.entry("brick", SoundType.MUD_BRICKS), Map.entry("gravel", SoundType.GRAVEL), Map.entry("sand", SoundType.SAND),
-        Map.entry("cloth", SoundType.WOOL), Map.entry("straw", SoundType.GRASS), Map.entry("copper", SoundType.COPPER),
+        Map.entry("metal", SoundType.LANTERN), Map.entry("cloth", SoundType.WOOL), Map.entry("straw", SoundType.GRASS), Map.entry("copper", SoundType.COPPER),
         Map.entry("paper", SoundType.CHERRY_WOOD), Map.entry("masonry", SoundType.DEEPSLATE_BRICKS));
 
     public String kind() { return GsonHelper.getAsString(json, "kind"); }
@@ -36,9 +37,16 @@ public record BlockSpec(String id, JsonObject json) {
 
     /** 当たり判定。{@code "boxes": [[x0,y0,z0,x1,y1,z1], …]}（px、facing=north の向き）。無ければ立方体 */
     public VoxelShape shape() {
-        JsonArray a = GsonHelper.getAsJsonArray(json, "boxes", null);
+        VoxelShape s = shape("boxes");
+        return s == null ? Shapes.block() : s;
+    }
+
+    /** 別名の当たり判定（{@code boxes_wall} {@code boxes_1} など）。無ければ null */
+    @Nullable
+    public VoxelShape shape(String key) {
+        JsonArray a = GsonHelper.getAsJsonArray(json, key, null);
         if (a == null) {
-            return Shapes.block();
+            return null;
         }
         VoxelShape s = Shapes.empty();
         for (JsonElement e : a) {
@@ -47,6 +55,17 @@ public record BlockSpec(String id, JsonObject json) {
                 b.get(3).getAsDouble(), b.get(4).getAsDouble(), b.get(5).getAsDouble()));
         }
         return s.optimize();
+    }
+
+    /** 点の並び {@code [[x,y,z], …]}（px） */
+    public double[][] points(String key) {
+        JsonArray a = GsonHelper.getAsJsonArray(json, key, new JsonArray());
+        double[][] r = new double[a.size()][];
+        for (int i = 0; i < r.length; i++) {
+            List<JsonElement> b = a.get(i).getAsJsonArray().asList();
+            r[i] = new double[]{b.get(0).getAsDouble(), b.get(1).getAsDouble(), b.get(2).getAsDouble()};
+        }
+        return r;
     }
 
     public BlockBehaviour.Properties properties() {

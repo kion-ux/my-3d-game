@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -27,6 +28,8 @@ public final class NkModelLibrary extends SimpleJsonResourceReloadListener {
     private volatile Map<ResourceLocation, NkItemDisplay> displays = Map.of();
     private volatile int generation;
     private final Set<ResourceLocation> warned = new HashSet<>();
+    /** その場で組み立てるモデル（人ごとの姿など）の置き場。"置き場/" で始まる id はここへ聞く */
+    private static final Map<String, Function<ResourceLocation, NkModel>> BUILT = new java.util.concurrent.ConcurrentHashMap<>();
 
     private NkModelLibrary() {
         super(new Gson(), "nk_models");
@@ -41,8 +44,27 @@ public final class NkModelLibrary extends SimpleJsonResourceReloadListener {
     @Nullable
     public static NkModel get(ResourceLocation id) {
         NkModel m = INSTANCE.models.get(id);
+        if (m == null) {
+            Function<ResourceLocation, NkModel> built = built(id);
+            if (built != null) return built.apply(id);
+        }
         if (m == null && INSTANCE.generation > 0 && INSTANCE.warned.add(id)) LOG.warn("ninkai: モデルがありません {} (nk_models/{}.json)", id, id.getPath());
         return m;
+    }
+
+    /**
+     * ファイルではなく、実行中に {@link NkModelAssembler} で組むモデルを足す。
+     * @param root id の最初の階層（"people" なら {@code ninkai:people/…}）
+     * @param find まだ出来ていなければ null を返してよい（出来た次のフレームから映る）
+     */
+    public static void built(String root, Function<ResourceLocation, NkModel> find) {
+        BUILT.put(root, find);
+    }
+
+    @Nullable
+    static Function<ResourceLocation, NkModel> built(ResourceLocation id) {
+        int i = id.getPath().indexOf('/');
+        return i < 0 ? null : BUILT.get(id.getPath().substring(0, i));
     }
 
     public static boolean has(ResourceLocation id) {

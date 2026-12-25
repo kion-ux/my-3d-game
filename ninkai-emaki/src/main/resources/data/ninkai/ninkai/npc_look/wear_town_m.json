@@ -1,0 +1,13 @@
+{
+  "patterns": {
+    "cloth": ["$pat_soft"],
+    "haori": ["none*3", "shima"]
+  },
+  "parts": [
+    ["top/kinagashi*2", "top/kimono+bottom/hakama*1.4", "top/kosode+bottom/hakama", "top/jinbei+bottom/half*.6"],
+    ["obi/kaku*2", "obi/sash"],
+    ["none*2", "outer/haori*1.4", "neck/scarf*.4"],
+    ["none*5", "gear/kiseru", "gear/gourd*.7", "gear/pouch"],
+    ["feet/shiro", "feet/geta*1.4", "feet/waraji*.6"]
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "build": ["child"],
+  "height": [0.62, 0.76],
+  "face": {
+    "place": ["0,1*2", "1,1*2", "1,0", "0,0"],
+    "eye": ["round*2", "doe*2", "bean", "gyoro", "brave", "soft"],
+    "brow": ["short", "thin", "worry", "brave"],
+    "mouth": ["smile*2", "open*1.5", "small", "cat", "fang*.7", "pout"],
+    "marks": [["none*3", "blush*2", "blush_nose*2", "freckles"], ["none*6", "mud*.6"]]
+  },
+  "who": "girl",
+  "colors": {
+    "skin": ["$skin"],
+    "hair": ["$hair"],
+    "eye": ["$eye"],
+    "beard": ["@hair"],
+    "cloth": ["$v_cloth"],
+    "cloth2": ["$v_cloth2"],
+    "trim": ["$collar"],
+    "obi": ["$v_obi"],
+    "accent": ["$v_accent"],
+    "inner": ["$inner"],
+    "haori": ["$v_haori"],
+    "cord": ["@accent", "@trim", "@obi"]
+  },
+  "parts": [
+    ["hair/okappa*2", "hair/braids", "hair/twintail*1.5", "hair/bob*1.5", "hair/ponytail", "hair/shimada*.5"]
+  ]
+}

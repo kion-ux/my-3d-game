@@ -107,6 +107,174 @@
   },
   "ninkai:itanoma_stairs": {
    "burn_time": 300
+  },
+  "ninkai:futobashira": {
+   "burn_time": 300
+  },
+  "ninkai:futobashira_shu": {
+   "burn_time": 300
+  },
+  "ninkai:futobashira_nemaki": {
+   "burn_time": 300
+  },
+  "ninkai:tokyou": {
+   "burn_time": 300
+  },
+  "ninkai:dashigeta": {
+   "burn_time": 300
+  },
+  "ninkai:tokyou_shu": {
+   "burn_time": 300
+  },
+  "ninkai:dashigeta_shu": {
+   "burn_time": 300
+  },
+  "ninkai:tanmono_dana": {
+   "burn_time": 300
+  },
+  "ninkai:nodate_gasa": {
+   "burn_time": 200
+  },
+  "ninkai:chouchin_ko_aka": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ko_shiro": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ko_ki": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ko_ao": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ko_midori": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ko_murasaki": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_aka": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_shiro": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ki": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ao": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_midori": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_murasaki": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_homura": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_hayate": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_ikazuchi": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_iwao": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_mio": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_aka": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_shiro": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_ki": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_ao": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_midori": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_murasaki": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_homura": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_hayate": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_ikazuchi": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_iwao": {
+   "burn_time": 100
+  },
+  "ninkai:chouchin_dai_mio": {
+   "burn_time": 100
+  },
+  "ninkai:andon": {
+   "burn_time": 200
+  },
+  "ninkai:andon_maru": {
+   "burn_time": 200
+  },
+  "ninkai:roji_andon": {
+   "burn_time": 200
+  },
+  "ninkai:tsuji_andon": {
+   "burn_time": 200
+  },
+  "ninkai:torii_ko_hashira": {
+   "burn_time": 300
+  },
+  "ninkai:torii_ko_nuki": {
+   "burn_time": 300
+  },
+  "ninkai:torii_ko_kasagi": {
+   "burn_time": 300
+  },
+  "ninkai:torii_hashira": {
+   "burn_time": 300
+  },
+  "ninkai:torii_nuki": {
+   "burn_time": 300
+  },
+  "ninkai:torii_kasagi": {
+   "burn_time": 300
+  },
+  "ninkai:torii_gaku": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_hashira": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_nuki": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_kasagi": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_gaku": {
+   "burn_time": 300
+  },
+  "ninkai:shimenawa": {
+   "burn_time": 100
+  },
+  "ninkai:shimenawa_dai": {
+   "burn_time": 100
+  },
+  "ninkai:emakake": {
+   "burn_time": 200
+  },
+  "ninkai:saisenbako": {
+   "burn_time": 200
   }
  }
 }

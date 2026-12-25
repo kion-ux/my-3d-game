@@ -48,7 +48,7 @@ public final class HumanAnimator {
     private final List<Playing> oldIdle = new ArrayList<>();
     /** 両手で扱う得物を持っているか */
     @Nullable private Wield wield;
-    private float grip, gripO;
+    private float grip, gripO, swell = 1F, swellO = 1F;
     private String moveName = "";
     public final SignLayer signs = new SignLayer();
     private boolean ninja;
@@ -248,6 +248,8 @@ public final class HumanAnimator {
         stanceO = stance;
         stance = Mth.approach(stance, ninja || wield != null || forcedNinja ? 1F : 0F, 0.2F);
         gripO = grip;
+        swellO = swell;
+        swell += ((wield == null ? 1F : wield.swell(e)) - swell) * 0.45F;
         grip = Mth.approach(grip, wield != null ? 1F : 0F, 0.34F);
         oldIdle.removeIf(p -> p.dead(now));
 
@@ -541,6 +543,7 @@ public final class HumanAnimator {
         if (wield != null) {
             p.slide = wield.slide(e.getMainHandItem()) * Mth.lerp(partial, gripO, grip);
             p.lead = e.getMainArm();
+            p.swell = Mth.lerp(partial, swellO, swell);
             // 体が傾いた後で、もう片方の手を柄へ届かせる
             int lead = left(e) ? 1 : 0;
             float g = stowed(lead) || wield.free(e) ? 0F : Mth.lerp(partial, gripO, grip) * Mth.clamp(p.scl[lead == 0 ? Rig.ITEM_L : Rig.ITEM_R].x, 0F, 1F);

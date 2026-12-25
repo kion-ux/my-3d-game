@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SSS",
+  "PPP",
+  "S S"
+ ],
+ "key": {
+  "S": {
+   "tag": "minecraft:wooden_slabs"
+  },
+  "P": {
+   "tag": "minecraft:wooden_pressure_plates"
+  }
+ },
+ "result": {
+  "id": "ninkai:emakake",
+  "count": 2
+ }
+}

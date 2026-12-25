@@ -1,0 +1,40 @@
+{
+  "name": "里長",
+  "include": ["_man"],
+  "replace": true,
+  "colors": {
+    "skin": ["F6D8BE"],
+    "hair": ["4A5A7A"],
+    "eye": ["4A9AB0"],
+    "cloth": ["D6DCDC"],
+    "cloth2": ["274E86"],
+    "trim": ["3E74AE"],
+    "obi": ["1F2F4A"],
+    "inner": ["8AB4C4"],
+    "haori": ["274E86"],
+    "accent": ["4A9AB0"],
+    "cord": ["E4ECEC"],
+    "wood": ["E4ECEC"]
+  },
+  "face": {
+    "eye": ["cool"],
+    "brow": ["thin"],
+    "mouth": ["small"],
+    "marks": [["mole_eye"], ["none"]]
+  },
+  "parts": [
+    ["hair/long"],
+    ["top/robe"],
+    ["bottom/hakama"],
+    ["obi/sash"],
+    ["outer/haori"],
+    ["gear/beads"],
+    ["gear/scroll_belt"],
+    ["feet/shiro"]
+  ],
+  "patterns": {
+    "haori": ["seigaiha:8AB4C4"]
+  },
+  "build": ["slim"],
+  "height": [1.02, 1.02]
+}

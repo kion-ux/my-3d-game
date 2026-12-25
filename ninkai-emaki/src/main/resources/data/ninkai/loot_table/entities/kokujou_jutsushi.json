@@ -1,0 +1,149 @@
+{
+ "type": "minecraft:entity",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:mon",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 6,
+        "max": 20
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance_with_enchanted_bonus",
+     "enchantment": "minecraft:looting",
+     "unenchanted_chance": 0.7,
+     "enchanted_chance": {
+      "type": "minecraft:linear",
+      "base": 0.875,
+      "per_level_above_first": 0.175
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:washi",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:sumi",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:hyourougan",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:hakushi_makimono",
+     "weight": 1
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance_with_enchanted_bonus",
+     "enchantment": "minecraft:looting",
+     "unenchanted_chance": 0.5,
+     "enchanted_chance": {
+      "type": "minecraft:linear",
+      "base": 0.625,
+      "per_level_above_first": 0.125
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:yabure_makimono",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "e",
+       "max": "b",
+       "schools": [
+        "katon",
+        "raiton",
+        "futon",
+        "doton",
+        "suiton"
+       ],
+       "torn": 1.0
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:jutsu_makimono",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "e",
+       "max": "b",
+       "schools": [
+        "katon",
+        "raiton",
+        "futon",
+        "doton",
+        "suiton"
+       ]
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance_with_enchanted_bonus",
+     "enchantment": "minecraft:looting",
+     "unenchanted_chance": 0.22,
+     "enchanted_chance": {
+      "type": "minecraft:linear",
+      "base": 0.275,
+      "per_level_above_first": 0.055
+     }
+    }
+   ]
+  }
+ ]
+}

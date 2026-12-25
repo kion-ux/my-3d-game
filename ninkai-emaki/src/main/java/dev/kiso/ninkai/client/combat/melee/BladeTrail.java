@@ -170,14 +170,20 @@ public final class BladeTrail {
                 a = Float.parseFloat(edge.substring(i + 1, k));
                 b = Float.parseFloat(edge.substring(k + 1));
             }
-            from = a;
-            to = b;
+            float[] own = cut.move.edge == null ? MeleeTrails.blade(cut.who) : null;
+            if (own != null) {
+                a = own[0];
+                b = own[1];
+            }
+            if (cut.style == dev.kiso.ninkai.combat.melee.MeleeStyles.HEAVY) b *= 1.2F; // 見かけの膨らみ(Emono)に合わせる
             again = cut.move.again();
             end = line.hit + AFTER + (again.length == 0 ? 0 : again[again.length - 1]);
             if (edge.startsWith("item_l")) { // 石突きの側
                 a = -a;
                 b = -b;
             }
+            from = a;
+            to = b;
             kunai = Math.abs(b) < 14;
             heavy = cut.style.timing.first() >= 8;
             wide = kunai ? 0.95F : heavy ? 0.92F : 0.80F;

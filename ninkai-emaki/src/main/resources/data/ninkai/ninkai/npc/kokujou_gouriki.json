@@ -1,0 +1,98 @@
+{
+ "faction": "kokujou",
+ "role": "brute",
+ "build": "oo",
+ "body": {
+  "level": [
+   8,
+   45
+  ],
+  "health": [
+   30,
+   2.6
+  ],
+  "damage": [
+   3.7,
+   0.18
+  ],
+  "armor": [
+   4,
+   0.08
+  ],
+  "speed": 0.275,
+  "steady": 0.6
+ },
+ "arms": {
+  "rank": "chuunin",
+  "pace": 1.15,
+  "patterns": [
+   "iwa",
+   "iwa_gake",
+   "iwa_dume"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "minecraft:air"
+    ],
+    "weight": 1
+   }
+  ]
+ },
+ "arts": {
+  "schools": [
+   "doton"
+  ],
+  "count": 1,
+  "techniques": [
+   {
+    "id": "ninkai:doton/ganken",
+    "level": 1,
+    "weight": 2,
+    "range": [
+     2,
+     6
+    ]
+   },
+   {
+    "id": "ninkai:doton/ishitsubute",
+    "level": 1,
+    "weight": 3,
+    "range": [
+     5,
+     18
+    ]
+   },
+   {
+    "id": "ninkai:doton/iwayari",
+    "level": 16,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:taijutsu/renga",
+    "level": 10,
+    "weight": 2,
+    "range": [
+     0,
+     4
+    ]
+   }
+  ],
+  "sign": [
+   7,
+   12
+  ],
+  "pause": [
+   160,
+   260
+  ]
+ },
+ "temper": {
+  "courage": 0.85,
+  "guard": 0.3,
+  "dodge": 0.1,
+  "smoke": 0.05,
+  "sight": 22
+ },
+ "signature": "jiwari"
+}

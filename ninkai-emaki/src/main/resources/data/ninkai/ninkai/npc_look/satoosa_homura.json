@@ -1,0 +1,42 @@
+{
+  "name": "里長",
+  "include": ["_woman"],
+  "replace": true,
+  "colors": {
+    "skin": ["EBB78F"],
+    "hair": ["8C3428"],
+    "eye": ["C8702A"],
+    "cloth": ["A8321F"],
+    "cloth2": ["26222A"],
+    "trim": ["F0A860"],
+    "obi": ["26222A"],
+    "inner": ["EDE6D6"],
+    "haori": ["2A2429"],
+    "accent": ["E08A2A"],
+    "cord": ["E08A2A"],
+    "lacquer": ["26222A"]
+  },
+  "face": {
+    "eye": ["glam"],
+    "brow": ["arch"],
+    "mouth": ["smirk"],
+    "marks": [["paint_lid"], ["mole_mouth"]]
+  },
+  "parts": [
+    ["hair/halfup"],
+    ["top/robe"],
+    ["bottom/hakama"],
+    ["obi/sash"],
+    ["outer/haori"],
+    ["gear/sword_waist"],
+    ["gear/scroll_belt"],
+    ["arm/ring"],
+    ["feet/shiro"]
+  ],
+  "patterns": {
+    "haori": ["uroko:B23A28"],
+    "cloth": ["asanoha"]
+  },
+  "build": ["normal"],
+  "height": [1.02, 1.02]
+}

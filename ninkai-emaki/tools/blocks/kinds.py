@@ -26,6 +26,10 @@ KINDS = {  # 種類: 性質の既定値
     'post': {'axis': 'y', **WET}, 'shaped': WET, 'facing': {'facing': 'north', **WET}, 'corner': {'facing': 'north', **WET}, 'noren': {'facing': 'north', **WET},
     'frame': {k: 'false' for k in D6}, 'cap': {'up': 'false'}, 'window': {'facing': 'north', 'lit': 'false', **WET},
     'slide': _DOOR, 'slide_lit': {**_DOOR, 'lit': 'false'}, 'tatami': {'facing': 'north', 'part': 'single', **WET},
+    'lamp': {'facing': 'north', 'lit': 'true', **WET}, 'hang_lamp': {'face': 'ceiling', 'facing': 'north', 'lit': 'true', **WET},
+    'tall_lamp': {'facing': 'north', 'lit': 'true', 'part': '0', **WET}, 'tall': {'facing': 'north', 'part': '0', **WET},
+    'span': {'facing': 'north', 'left': '0', 'right': '0', 'post': 'false', **WET}, 'offering': {'facing': 'north', 'left': '0', 'right': '0', 'post': 'false', **WET},
+    'torii_post': {'base': 'true', **LINK, **WET}, 'strike': {'facing': 'north', 'part': '0', 'powered': 'false', **WET},
     'blind': {'facing': 'north', 'open': 'false', 'up': 'false', 'down': 'false', **WET},
 }
 
@@ -182,6 +186,27 @@ def settle(blocks, pk):
                 c = [q[d] != 'none' for d in NSWE]
                 line = c in ([True, True, False, False], [False, False, True, True])
                 q['up'] = 'false' if line and not (up and kind(up) == 'wall') else 'true'
+        elif k in ('span', 'offering'):
+            body, f = s.info.spec.get('body', s.id), q['facing']
+
+            def rank(d):
+                n, c = 0, p
+                while n < 2:
+                    c = (c[0] + STEP[d][0], c[1], c[2] + STEP[d][2])
+                    o = st.get(c)
+                    if not (o and o.info and kind(o) in ('span', 'offering') and o.info.spec.get('body', o.id) == body and o.props['facing'] == f):
+                        break
+                    n += 1
+                return str(n)
+            q['left'], q['right'] = rank(CW[f]), rank(CCW[f])
+            o = at(p, 'down')
+            q['post'] = 'true' if o and kind(o) == 'torii_post' else 'false'
+        elif k == 'torii_post':
+            for d in NSWE:
+                o = at(p, d)
+                q[d] = 'true' if o and o.info and o.info.spec.get('body') == s.info.spec['beam'] and (o.props['facing'] in ('north', 'south')) == (d in ('west', 'east')) else 'false'
+            o = at(p, 'down')
+            q['base'] = 'false' if o and o.id == s.id else 'true'
         elif k in ('mune', 'oni') and not given(t, 'pair'):
             ax = q['axis'] if k == 'mune' else 'x' if q['facing'] in ('east', 'west') else 'z'
             for d in (('north', 'south') if ax == 'x' else ('west', 'east')):

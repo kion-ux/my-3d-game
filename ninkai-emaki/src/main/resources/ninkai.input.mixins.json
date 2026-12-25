@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.kiso.ninkai.mixin.input",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LivingEntityMixin", "PlayerExhaustionMixin", "ServerFlyingAccess"],
+  "mixins": ["LivingEntityMixin", "PlayerExhaustionMixin", "SprintDustMixin", "ServerFlyingAccess"],
   "client": ["KeyMappingAccess", "KeyMappingMixin", "KeyboardHandlerMixin", "LocalPlayerMixin", "EntityTurnMixin", "PlayerTravelMixin", "CreativeTabsAccess"],
   "injectors": { "defaultRequire": 1 }
 }

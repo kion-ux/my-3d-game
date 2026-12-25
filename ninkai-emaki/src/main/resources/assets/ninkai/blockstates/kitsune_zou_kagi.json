@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/yashiro/kitsune_zou_kagi"},"facing=east":{"model":"ninkai:block/yashiro/kitsune_zou_kagi","y":90},"facing=south":{"model":"ninkai:block/yashiro/kitsune_zou_kagi","y":180},"facing=west":{"model":"ninkai:block/yashiro/kitsune_zou_kagi","y":270}}}

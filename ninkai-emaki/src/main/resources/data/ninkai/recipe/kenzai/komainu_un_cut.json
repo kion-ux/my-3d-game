@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:stone"
+ },
+ "result": {
+  "id": "ninkai:komainu_un",
+  "count": 1
+ }
+}

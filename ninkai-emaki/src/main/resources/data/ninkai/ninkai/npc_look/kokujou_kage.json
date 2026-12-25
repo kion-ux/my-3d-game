@@ -1,0 +1,24 @@
+{
+  "name": "黒縄衆 影走り",
+  "include": ["_kokujou"],
+  "build": ["slim*3", "normal"],
+  "colors": {
+    "cloth": ["1E1C26", "22202C", "26242A"],
+    "cloth2": ["1A1820"],
+    "accent": ["5A1E22", "2E2A3A"],
+    "plate": ["3E3E48"]
+  },
+  "parts": [
+    ["under/mesh+top/sleeveless", "under/cloth+top/sleeveless", "top/shinobi"],
+    ["bottom/kukuri"],
+    ["obi/leather", "obi/cloth"],
+    ["gear/kurowana"],
+    ["head/zukin*2", "mask/half*2", "mask/fukumen"],
+    ["neck/scarf_ragged*2", "neck/scarf", "outer/cape_ragged*.7"],
+    ["arm/kote", "arm/tekkou", "arm/wrap"],
+    ["leg/kyahan", "leg/bandage"],
+    ["feet/tabi"],
+    ["gear/swords_cross*2", "gear/kodachi_back"],
+    ["gear/holster+gear/pouch_back", "gear/holster"]
+  ]
+}

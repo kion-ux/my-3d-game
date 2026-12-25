@@ -54,7 +54,7 @@ public final class FudeStyle {
             .launcher(MeleeMove.launcher("kick_launch").power(1.2).reach(3.2).arc(65).step(0.30).track(4.5).crowd(0.6))
             .sprint(MeleeMove.sprint("fude_dash", Hit.Style.SLASH).power(1.4).reach(4.4).arc(110).step(1.2).track(8).crowd(1).knockback(0.8).launch(0.15))
             .charged(MeleeMove.charged("fude_tame", Hit.Style.HEAVY).power(1.9).reach(4.4).arc(130).step(0.7).track(6).crowd(1).knockback(1.4).launch(0.2).stamina(9))
-            .edge("item_r:16,28").color(0x26242C).whoosh("hiden.oofude.swing").sound("hiden.oofude.hit").flourish("fude_draw", "fude_rest")
+            .edge("item_r:16,28").color(0x26242C).dust(0x3A3742).whoosh("taijutsu.whoosh_heavy").sound("hiden.oofude.hit").flourish("fude_draw", "fude_rest")
             .hooks(new Hooks()).build());
     }
 

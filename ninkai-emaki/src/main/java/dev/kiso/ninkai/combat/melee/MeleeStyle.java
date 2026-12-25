@@ -51,6 +51,8 @@ public final class MeleeStyle {
     public final String edge;
     /** 軌跡の色（0xRRGGBB） */
     public final int color;
+    /** 叩きつけの土煙の色。-1 は足元の土の色 */
+    public final int dust;
     /** 抜いた時・戦い終えた時の見得のクリップ。null=なし */
     @Nullable final String draw, rest;
     /** 納刀のクリップ。null=納めない型 */
@@ -81,6 +83,7 @@ public final class MeleeStyle {
         sound = b.sound;
         edge = b.edge;
         color = b.color;
+        dust = b.dust;
         draw = b.draw;
         rest = b.rest;
         for (MeleeDir d : MeleeDir.values()) if (ground.containsKey(d)) all.addAll(ground.get(d));
@@ -137,7 +140,7 @@ public final class MeleeStyle {
         private Predicate<ItemStack> match = s -> false;
         private boolean armed = true, always = true;
         private String whoosh = "taijutsu.whoosh_blade", sound = "taijutsu.hit_blade", edge = "item_r:3,20", draw, rest;
-        private int color = 0xDCEBFF;
+        private int color = 0xDCEBFF, dust = -1;
 
         private Builder(String id) {
             this.id = id;
@@ -215,6 +218,8 @@ public final class MeleeStyle {
         public Builder sound(String s) { sound = s; return this; }
         public Builder edge(String s) { edge = s; return this; }
         public Builder color(int rgb) { color = rgb; return this; }
+        /** 叩きつけた時に上がる煙の色（墨なら薄墨）。決めなければ足元の土の色 */
+        public Builder dust(int rgb) { dust = rgb; return this; }
         /** 見得: 手に取った時 / 戦い終えた時に流すクリップ */
         public Builder flourish(@Nullable String draw, @Nullable String rest) { this.draw = draw; this.rest = rest; return this; }
 

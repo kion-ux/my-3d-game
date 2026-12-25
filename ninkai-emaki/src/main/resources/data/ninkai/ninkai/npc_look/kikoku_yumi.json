@@ -1,0 +1,17 @@
+{
+  "name": "鬼哭党 弓手",
+  "include": ["_adult", "_kikoku"],
+  "build": ["slim", "normal*2"],
+  "height": [0.96, 1.02],
+  "parts": [
+    ["top/hadanugi+under/mesh", "under/mesh+top/sleeveless", "top/noragi"],
+    ["bottom/kukuri", "bottom/momohiki"],
+    ["obi/leather", "obi/rope"],
+    ["gear/quiver"],
+    ["neck/fur", "neck/scarf_ragged", "none"],
+    ["head/jingasa", "head/hachimaki*1.5", "none", "mask/fukumen"],
+    ["arm/tekkou", "arm/fur"],
+    ["leg/fur", "leg/bandage", "leg/kyahan"],
+    ["feet/waraji", "feet/kegutsu"]
+  ]
+}

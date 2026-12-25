@@ -70,7 +70,7 @@ public final class CameraCinematic {
     private static final ResourceLocation BAR = dev.kiso.ninkai.util.NkId.of("textures/gui/cut_bar.png");
     @Nullable private static CutList list;
     private static boolean eyes;
-    private static double clock, leave = -1, bars, clear = 1;
+    private static double clock, born, leave = -1, bars, clear = 1;
     private static boolean wasShift;
 
     private CameraCinematic() {}
@@ -99,6 +99,7 @@ public final class CameraCinematic {
         if (eyes ? l.gazes.isEmpty() : l.cuts.isEmpty()) return;
         list = l;
         clock = 0;
+        born = CameraClock.seconds();
         leave = -1;
         clear = 1;
         now = null;
@@ -138,7 +139,7 @@ public final class CameraCinematic {
             end();
             return;
         }
-        clock += dt * 20;
+        clock = (CameraClock.seconds() - born) * 20; // こま落ちしても、術の絵と音から遅れない
         boolean shift = mc.options.keyShift.isDown();
         if (clock > 3 && (shift && !wasShift || NinjaKeys.CANCEL.isDown())) skip();
         wasShift = shift;

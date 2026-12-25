@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "A",
+  "L",
+  "K"
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:andon"
+  },
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "K": {
+   "item": "minecraft:stone"
+  }
+ },
+ "result": {
+  "id": "ninkai:tsuji_andon",
+  "count": 1
+ }
+}

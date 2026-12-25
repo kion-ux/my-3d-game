@@ -65,6 +65,7 @@ def koya():
 
 - 屋根: `gable`(切妻) `hip`(寄棟) `irimoya`(入母屋) `skirt`(裳階・庇) `merge`。形は `L`=緩い `S`=急 を軒から棟へ並べる。奥行が奇数なら棟は1本。棟瓦と鬼瓦は自動。
 - 外まわり `yard`: `hei`(塀) `ishigaki`(勾配つき石垣) `steps engawa tourou ido niwa matsu kasa endai maki kemuridashi hoshimono hakokaidan`。
+- 道端の小物は `catalog/homura_komono.py`（`homura/ido` 広場の井戸、`homura/michi_*` 辻行灯・灯籠・樽・鉢・俵・薪・水桶）。集落の `scatter` に混ぜる。
 
 ## 部屋（Room）
 `Room(c, x0, z0, x1, z1, 歩くy, 高さ, P)`。壁の内側の四角を渡すと、戸の位置を読んで通り道を空けたまま、広さに合わせて置く。

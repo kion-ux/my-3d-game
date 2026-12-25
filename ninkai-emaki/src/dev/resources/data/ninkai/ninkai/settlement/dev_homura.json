@@ -46,7 +46,7 @@
    "width": 23,
    "length": 21,
    "center": [
-    "ninkai:dev/well"
+    "ninkai:homura/ido"
    ]
   }
  },
@@ -110,12 +110,31 @@
  "scatter": [
   {
    "buildings": [
-    "ninkai:dev/barrel"
+    "ninkai:homura/michi_akari",
+    "ninkai:homura/michi_tourou",
+    "ninkai:homura/michi_okidourou",
+    "ninkai:homura/michi_akari"
    ],
    "where": "street",
    "count": [
-    30,
-    40
+    26,
+    34
+   ]
+  },
+  {
+   "buildings": [
+    "ninkai:homura/michi_taru",
+    "ninkai:homura/michi_sakadaru",
+    "ninkai:homura/michi_hachi",
+    "ninkai:homura/michi_tawara",
+    "ninkai:homura/michi_maki",
+    "ninkai:homura/michi_mizu",
+    "ninkai:homura/michi_hachi"
+   ],
+   "where": "street",
+   "count": [
+    18,
+    24
    ]
   },
   {

@@ -210,7 +210,7 @@ class Out:
             f = f'{DATA}/{ns}/tags/{reg}/{p}.json'
             old = json.load(open(f, encoding='utf-8'))['values'] if os.path.exists(f) else []
             keep = [i for i in old if (i if isinstance(i, str) else i['id']) not in mine and not gone(i if isinstance(i, str) else i['id'])]
-            write_json(f, {'values': keep + list(dict.fromkeys(ids))})
+            write_json(f, {'values': [i for n, i in enumerate(both := keep + ids) if i not in both[:n]]})
         self.put(f'{DATA}/neoforge/data_maps/item/furnace_fuels.json', {'values': {nk(i): {'burn_time': t} for i, t in self.fuel.items()}})
         old = open(MANIFEST, encoding='utf-8').read().split() if os.path.exists(MANIFEST) else []
         now = set(self.files)

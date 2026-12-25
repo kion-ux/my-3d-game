@@ -244,6 +244,13 @@ public final class ParkourStage {
         for (String k : new String[] {"w", "ctrl", "shift", "space", "c"}) MoveDebug.k(new String[] {k, "up"});
     }
 
+    /** 撮影用: バニラの体力などの表示だけを隠す（手と速さの線は残る） */
+    public static void clean(String[] a) {
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, e -> {
+            if (e.getName().getNamespace().equals("minecraft")) e.setCanceled(true);
+        });
+    }
+
     private static void tick() {
         LocalPlayer p = Minecraft.getInstance().player;
         if (!on || p == null) return;

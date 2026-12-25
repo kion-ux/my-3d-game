@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "RTT",
+  "KLT",
+  "GKR"
+ ],
+ "key": {
+  "T": {
+   "item": "ninkai:tamahagane"
+  },
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "R": {
+   "item": "ninkai:shuniku"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:hiryuusou",
+  "count": 1
+ }
+}

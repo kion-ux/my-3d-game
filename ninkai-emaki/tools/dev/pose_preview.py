@@ -269,7 +269,7 @@ def main():
             c = low_holds({'player/' + n: c()})['player/' + n]
         js = c.to_json()
         check(n, js)
-        hold = held(clips[n])
+        hold = held(c)
         L = js['length']
         ts = [float(x) for x in ts.split(',')] if ts else [L * i / (a.n if js['loop'] == 'loop' else a.n - 1) for i in range(a.n)] if a.strip else [0, 1, 2, 3, L * .4, L * .75]
         row = []

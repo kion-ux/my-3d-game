@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.jutsu.hiden;
 
+import dev.kiso.ninkai.client.jutsu.hiden.hiryuu.HiryuusouFx;
 import dev.kiso.ninkai.client.jutsu.hiden.sumi.OofudeFx;
 import dev.kiso.ninkai.client.jutsu.hiden.sumi.EnsouBokuryuuFx;
 import dev.kiso.ninkai.client.jutsu.hiden.sumi.SumiNoAmeFx;
@@ -23,6 +24,7 @@ public final class HidenPackFx {
         NkTabs.secrets = () -> known;
         OofudeFx.register();
         SumiToraFx.register();
+        HiryuusouFx.register();
         EnsouBokuryuuFx.register();
         SumiNoAmeFx.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {

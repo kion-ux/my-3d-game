@@ -3,6 +3,8 @@ package dev.kiso.ninkai.item.hiden;
 import dev.kiso.ninkai.Ninkai;
 import dev.kiso.ninkai.item.NkItems;
 import dev.kiso.ninkai.item.NkTabs;
+import dev.kiso.ninkai.jutsu.hiden.hiryuu.Touryuumon;
+import dev.kiso.ninkai.jutsu.hiden.hiryuu.YariStyle;
 import dev.kiso.ninkai.jutsu.hiden.sumi.FudeStyle;
 import dev.kiso.ninkai.jutsu.hiden.sumi.SumiSuberi;
 import java.util.List;
@@ -39,6 +41,11 @@ public final class HidenItems {
         .attributes(ItemAttributeModifiers.builder()
             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 7, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND).build()));
+    /** 緋龍槍。緋龍流の得物 */
+    public static final DeferredItem<HiryuusouItem> HIRYUUSOU = NkItems.ITEMS.registerItem("hiryuusou", HiryuusouItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
+        .attributes(ItemAttributeModifiers.builder()
+            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 7, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND).build()));
     /** 墨の首巻。黒地に朱の縁 */
     public static final DeferredItem<ArmorItem> SUMI_NO_KUBIMAKI = NkItems.ITEMS.registerItem("sumi_no_kubimaki", p -> new ArmorItem(KUBIMAKI, ArmorItem.Type.HELMET, p),
         new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(18)).rarity(Rarity.UNCOMMON));
@@ -49,8 +56,11 @@ public final class HidenItems {
         MATERIALS.register(modBus);
         NkTabs.TOOLS.add(() -> OofudeItem.full(OOFUDE.get()));
         NkTabs.WEAR.add(SUMI_NO_KUBIMAKI::toStack);
+        NkTabs.TOOLS.add(HIRYUUSOU::toStack);
         FudeStyle.init();
+        YariStyle.init();
         SumiSuberi.init(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, HidenBack::tick);
+        NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, Touryuumon::tick);
     }
 }

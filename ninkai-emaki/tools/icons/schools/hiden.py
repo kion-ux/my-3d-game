@@ -77,6 +77,109 @@ def sumi_tora():
     return ic
 
 
+# ---------------------------------------------------------------- 緋龍流: 焦げた臙脂の地に、緋と金。炎の先だけ白金
+HIGR = ramp('#12060c #2a0b14 #4e1218 #7e1f1c #a83a22 #cc6a34')
+HI = ramp('#2a060e #6a0f16 #a81a1a #dc3a1e #f4742a #f8ac44 #ffdc88 #fffbe8')
+HAGANE = ramp('#1b1d2e #465063 #8d9aa3 #cfd8d8 #ffffff')
+KIN = ramp('#3a1c18 #7c4620 #c08a34 #ecc864 #fff6cc')
+HIINK = '#1a060c'
+
+
+def yari(l, tail, tip, w=3.4, wing=11.0, streamers=()):
+    """緋龍槍。tail=石突 tip=穂先。streamers=首から流れる帯の点列"""
+    a, b = np.array(tail, float), np.array(tip, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    q = np.array([-d[1], d[0]])
+    L = np.linalg.norm(b - a)
+    p = lambda u, v=0: tuple(a + d * u + q * v)
+    neck = L - w * 5.2
+    for i, s in enumerate(streamers):
+        r = Ribbon([p(neck)] + list(s), [w * .8] + [w * 1.5] * (len(s) - 1) + [w * .5])
+        l.fill(r.mask, HI, .30 + .10 * (i % 2) + .10 * np.sin(r.u * 9 + i) - r.v * .10, line=.7, ink=HIINK)
+        l.fill(r.mask * (np.abs(r.v) > .62), KIN, .62)
+    s = line([p(0), p(neck)], w)
+    l.fill(s, SUMI, inflate(s, w * .6) * .8, line=.7, ink=HIINK)
+    for u in (0, neck * .34, neck * .62, neck - w * .9):
+        m = line([p(u), p(u + w * .8)], w * 1.35)
+        l.fill(m, KIN, inflate(m, w * .7) * .95, line=.6, ink=HIINK)
+    for k in (1, -1):
+        for u, g, bw in ((neck + w * .9, wing, w * .95), (neck + w * 1.5, wing * .66, w * .8)):
+            r = Ribbon([p(u - w * .3, k * w * .2), p(u + w * .4, k * g * .5), p(u + w * 1.2, k * g * .85), p(u + w * 2.8, k * g)], [bw, bw, bw * .7, .4])
+            l.fill(r.mask, HAGANE, (.80 if k * q[1] < 0 else .52) - r.v * .16, line=.7, ink=HIINK)
+    h = blob([p(neck, -w * .42) + (1,), p(neck + w * 2.6, -w * .52), p(L, 0) + (1,), p(neck + w * 2.6, w * .52), p(neck, w * .42) + (1,)])
+    v = (XX - a[0]) * q[0] + (YY - a[1]) * q[1]
+    l.fill(h, HAGANE, np.where(v * q[1] < 0, .95, .58), line=.7, ink=HIINK)
+
+
+@icon('hiden/hirin')
+def hirin():
+    # 斜め上から見た三重の炎の輪。中心を槍が貫く
+    ic = Icon(ink(SC, 33, (32, 34), 'burst', 0, power=1.0, rmp=HIGR))
+    l, f = Layer(), Layer()
+    rng = np.random.default_rng(4)
+    for i, (r, w) in enumerate(((29, 9.5), (19.5, 7.5), (10.5, 5.5))):
+        ry = r * .56
+        for half_, lay in ((0, l), (1, f)):
+            t = []
+            for a in np.arange(0 if half_ else 180, 180 if half_ else 360, 15 + i * 6):
+                p0 = arc((32, 36), r, a, a + 30, 5, ry=ry)
+                k = r * .22 + rng.uniform(0, 3.5)
+                t.append(([tuple(q) for q in p0[:4]] + [(p0[4][0] * 1.06 - 1.9, p0[4][1] - k)], w * rng.uniform(.85, 1.15)))
+            flame(lay, t, rmp=HI, seed=3 + i, gain=1.05, cool=.55, line=.7, amp=1.0)
+    ic.glow(np.clip(l.hi + f.hi, 0, 1), '#ff4a14', 10, .6)
+    ic.put(l, shadow=.2)
+    s = Layer()
+    yari(s, (17, 58), (45, 3), 3.2, 11)
+    ic.put(s, shadow=.4)
+    ic.put(f, shadow=.2)
+    ic.sparks([(50, 12), (13, 20), (57, 44)])
+    return ic
+
+
+@icon('hiden/tentou_yari')
+def tentou_yari():
+    # 天から落ちて突き立つ槍と、根元から昇る火柱
+    ic = Icon(ink(SC, 41, (32, 52), 'burst', -90, power=1.2, rmp=HIGR))
+    b = Layer()
+    t = [([(32 + x, 62), (32 + x * 1.25, 44), (32 + x * .9 + q, 26), (32 + x * 1.3 - q, y)], w) for x, y, w, q in
+         ((-17, 17, 11, 3), (17, 14, 11, -3), (-9, 3, 13, -3), (10, 1, 13, 3), (0, -4, 16, 2))]
+    flame(b, t, rmp=HI, seed=9, gain=.92, cool=.62, line=.8, amp=1.8, cell=8)
+    ic.glow(b.hi, '#ff4a14', 12, .8)
+    ic.put(b, shadow=.2)
+    l = Layer()
+    yari(l, (36, 3), (29, 57), 4.2, 14, streamers=([(20, 34), (14, 24), (15, 14), (9, 4)], [(44, 34), (50, 25), (47, 15), (55, 5)]))
+    l.rim('#fff0c0', .5)
+    ic.put(l, shadow=.45)
+    g = Layer()
+    for x, w, h in ((14, 9, 9), (25, 9, 7), (40, 10, 7), (51, 9, 10)):
+        m = blob([(x - w, 64), (x - w * .5, 64 - h), (x + w * .3, 64 - h * .7), (x + w, 64)])
+        g.fill(m, GROUND, inflate(m, 4) * .55, line=.7, ink=HIINK)
+    ic.put(g)
+    ic.sparks([(50, 40), (12, 30)])
+    return ic
+
+
+@icon('hiden/hiryuu_tenshou')
+def hiryuu_tenshou():
+    # 緋の龍が顎を開き、白い珠を溜める
+    ic = Icon(ink(SC, 52, (17, 40), 'burst', 0, power=1.35, rmp=HIGR))
+    m = Layer()
+    flame(m, [([(46, 30), (52, 18), (58, 10), (66, 2)], 14), ([(48, 36), (58, 30), (62, 22), (70, 18)], 14), ([(46, 44), (58, 46), (64, 40), (72, 38)], 15), ([(40, 52), (52, 58), (60, 56), (70, 58)], 15), ([(40, 22), (42, 12), (50, 5), (52, -4)], 11)], rmp=HI, seed=5, gain=.80, cool=.5, line=.9, amp=1.7)
+    ic.glow(m.hi, '#ff3a10', 12, .7)
+    ic.put(m, shadow=.2)
+    l = Layer()
+    dragon_head(l, at=(36, 31), scale=1.18, flip=True, rmp=HI, horn=KIN, bias=-.06)
+    ic.put(l, shadow=.45)
+    c = (12.5, 45)
+    ic.glow(disc(c, 8), '#ffd890', 14, 1.)
+    o = Layer()
+    o.fill(disc(c, 7.6), HI, np.clip(1.25 - np.sqrt((XX - c[0]) ** 2 + (YY - c[1]) ** 2) / 11, 0, .999), line=.6, ink='#a81a1a')
+    for a, r, s in ((20, 14, 1.7), (75, 12, 1.4), (150, 13, 1.6), (205, 15, 1.9), (265, 13.5, 1.5), (318, 17, 1.4)):
+        q = (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))
+        o.fill(disc(q, s), HI, inflate(disc(q, s), s) * .6 + .28, line=.4, ink=HIINK)
+    ic.put(o)
+
+
 @icon('hiden/ensou_bokuryuu')
 def ensou_bokuryuu():
     # 一筆の円相を内から破って出る、朱の鬣の墨龍。横顔

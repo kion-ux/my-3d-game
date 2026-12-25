@@ -58,7 +58,7 @@ JutsuZone.make(ctx, "hyoton/fubuki/storm").cylinder(5, 4).grow(0.2F, 8).life(100
     .onHit((z, t) -> z.hit().share(0.12F).chill(1).silent().apply(t)).place(ctx.aimGround(16));
 
 // 地形: すり鉢の穴を焼けた面で。破片を飛ばし、残り火をまく。すべて元に戻る
-Terrain.by(ctx).lining(Terrain.Palette.SCORCHED).debris(24, 0.7F).crater(at, 4, 2);
+Terrain.by(ctx).lining(Terrain.SCORCHED).debris(24, 0.7F).crater(at, 4, 2);
 Terrain.by(ctx).ignite(at, 5, 0.25F);
 ```
 

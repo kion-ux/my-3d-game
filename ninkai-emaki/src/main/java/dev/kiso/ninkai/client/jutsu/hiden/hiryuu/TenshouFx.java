@@ -379,9 +379,13 @@ final class TenshouFx {
         HirinFx.ring(c, c.pos.add(0, 0.1, 0), r * 1.35F, 13, 1.4F, 1);
     }
 
+    private static final FxRamp YOKUN = FxRamp.stops(0F, 0x2A1018, 0.30F, 0x54202A, 0.55F, 0x963A2C, 0.78F, 0xE07038, 1F, 0xFFD088);
+
     /** 余韻の煙: 柱を作らず、左右へ千切れて流れる長い筋。下の縁だけ火の色が残る */
     private static void tears(FxContext c, Vec3 at, float r, int n) {
-        FxStyle s = FxStyle.tile("smoke", "fude").uvA(1.4F, 0.8F).scrollA(-0.012F, 0.004F).uvB(1.1F, 0.7F).scrollB(-0.02F, 0).warp(0.35F).ramp(FxRamp.stops(0F, 0x12060A, 0.35F, 0x34121A, 0.62F, 0x7A2A20, 0.82F, 0xD8602C, 1F, 0xFFC070)).glow(0.06F).bloom(0.25F).edge(0.30F, 0.42F).edgeSoft(0.24F).soft(1F);
+        FxStyle s = FxStyle.tile("smoke", "noise").uvA(1.3F, 0.55F).scrollA(-0.012F, 0.004F).uvB(1.7F, 0.9F).scrollB(-0.02F, 0.006F).warp(0.45F).ramp(YOKUN).glow(0.08F).bloom(0.3F).edge(0.32F, 0.46F).edgeSoft(0.55F).soft(1.5F);
+        // 地をなめて左右へ逃げる、ぼろぼろの煙
+        for (int k = -1; k <= 1; k += 2) c.emit("smoke_trail").ramp(YOKUN).glow(0.06F).bloom(0.2F).lit(0.2F).soft(1.4F).at(at.add(0, r * 0.30, 0).add(new Vec3(-c.dir.z, 0, c.dir.x).scale(k * r * 0.3))).box(r * 0.35F, r * 0.26F, r * 0.35F).dir(new Vec3(-c.dir.z, 0.16 * k, c.dir.x).scale(k), 13).speed(r * 0.030F, r * 0.085F).drag(0.945F).gravity(-0.0012F).turbulence(0.010F, 0.35F).life(34, 78).size(r * 0.13F, r * 0.30F).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 1.5F)).heat(Curve.of(0, 1.05F, 0.2F, 0.72F, 0.5F, 0.42F, 1, 0.22F)).erode(Curve.of(0, 0.10F, 0.4F, 0.26F, 1, 1)).alpha(0.9F, Curve.HOLD_FADE).rotation(-50, 50).after(7).burst(n);
         Vec3 f = c.dir, side = new Vec3(-f.z, 0, f.x);
         int seed = c.raw.seed() & 1023;
         c.draw(9, 74, (d, t, age) -> {
@@ -395,7 +399,7 @@ final class TenshouFx {
                     double k = j / 9.0, x = go - len * k;
                     p.add(at.add(side.scale(x * lr)).add(f.scale(dep + 0.10 * r * Math.sin(k * 3 + i))).add(0, y - r * 0.16 * k * k * (1 - u) + 0.05 * r * Math.sin(k * 5 + age * 0.07 + i * 1.7), 0), r * (0.05F + 0.09F * w) * (0.55F + 0.9F * u) * (0.35F + Mth.sin((float) k * Mth.PI) * 0.9F));
                 }
-                d.ribbon(s.heat(0.95F - 0.80F * CoreCurve.out(u * 1.3F)).erode(0.12F + 0.88F * CoreCurve.smooth((u - 0.25F) / 0.75F)).alpha(CoreCurve.smooth(u * 9)), p);
+                d.ribbon(s.heat(1.05F - 0.70F * CoreCurve.out(u * 1.2F)).erode(0.12F + 0.88F * CoreCurve.smooth((u - 0.25F) / 0.75F)).alpha(CoreCurve.smooth(u * 9)), p);
             }
         });
     }

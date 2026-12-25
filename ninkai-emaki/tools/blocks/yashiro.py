@@ -71,10 +71,8 @@ def textures():
     for _ in range(3):
         walk(t, *t.inner(5), 5, -.12, None, .9, .06)
     t.save(P + 'shiroishi')
-    t = Tex(32, 32, 'mikage', seed=406, tone=.44, steps=14)
-    t.tone += t.noise(10, 10, 1) * .06 + t.noise(3.4, 3, 2) * .08 - np.clip(t.noise(5, 24, 8), 0, 1) * .12
-    q = t.noise(5, 5, 60) * .5 + t.noise(2.2, 2.2, 61) * .5
-    t.fill((0x2E3A2C, 0x5E6B4C, 0x97A07C), q > .60, .42 + t.noise(3, 3, 62) * .08)
+    t = Tex(32, 32, 'mikage', seed=406, tone=.50, steps=16)
+    t.tone += t.noise(10, 10, 1) * .09 + t.noise(3.4, 3, 2) * .10 + np.where(t.noise(2.2, 2.2, 61) > .62, .13, 0) - np.clip(t.noise(5, 24, 8), 0, 1) * .12
     t.save(P + 'koma')
     t = Tex(32, 32, 'mikage', seed=407, tone=.12, steps=14)
     t.save(P + 'hori')
@@ -121,6 +119,9 @@ def textures():
     grain(t, np.ones((32, 32), bool), 0, 32, 5, .10, (), 3, 30)
     t.tone += np.where(np.mod(t.Y, 16) == 5, .14, 0)
     t.save(P + 'keyaki')
+    t = Tex(32, 32, 'nure', seed=415, tone=.56, steps=14)
+    t.tone += t.noise(24, 3, 1) * .10 + t.noise(12, 1.6, 2) * .07 - np.where(np.mod(t.Y, 16) == 0, .16, 0)
+    t.save(P + 'keyaki_y')
     # 梵鐘: 横=一周(正面が中央)、縦=高さ
     for n, w, h in (('bonshou', 128, 64), ('hanshou', 64, 32)):
         t = Tex(w, h, DOU, seed=412, tone=.44, steps=16)
@@ -389,7 +390,7 @@ def emakake(lf, rt, seed):
 
 def saisen(lf, rt):
     """賽銭箱: 上は斜めの桟。左右へ継げる"""
-    m = mesh(TX['w'], 'w', 'x', 'g', 't', q=P + 'saisen')
+    m = mesh(P + 'keyaki_y', 'g', w=P + 'keyaki', x=P + 'keyaki_y', t=P + 'kuro', q=P + 'saisen')
     x0, x1 = (0 if rt else .8), (16 if lf else 15.2)
     c, w = (x0 + x1) / 2, x1 - x0
     z0, z1, y0, y1 = 2.0, 14.0, 1.8, 11.0
@@ -397,11 +398,11 @@ def saisen(lf, rt):
     for z, y in ((z0, -1), (z1, 1)):                                     # 上下の框
         obox(m, (c, y1 + .1, z), (w + (0 if lf and rt else .6), 1.6, 1.5), 'x', off=(c - 8, 0))
         obox(m, (c, y0 + .5, z), (w + (0 if lf and rt else .6), 1.4, 1.2), 'x', off=(c - 8, 3))
-    n = 6
+    n = 5
     for i in range(n):                                                   # 桟
         z = z0 + 1.5 + (z1 - z0 - 3) * (i + .5) / n
-        obox(m, (c, y1 + .1, z), (w, 1.35, .7), 'x', rot(x=45), off=(c - 8, i))
-    obox(m, (c, y1 - 2.2, 8), (w - .4, .1, z1 - z0 - .4), 't', faces=('up',), tone=.35)
+        obox(m, (c, y1 + .1, z), (w, .95, .95), 'x', rot(x=45), off=(c - 8, i))
+    obox(m, (c, y1 - 1.6, 8), (w - .4, .1, z1 - z0 - .4), 't', faces=('up',), tone=.5)
     for on, x, s in ((lf, x1, 1), (rt, x0, -1)):
         if not on:
             for z in (z0, z1):
@@ -432,14 +433,14 @@ def swirl(m, c, d, r, tex, spin=1, w=.62):
     a = np.cross(d, (0, 1, 0))
     a = a / np.linalg.norm(a) if np.linalg.norm(a) > .1 else np.array([1., 0, 0])
     b = np.cross(a, d)
-    blob(m, np.array(c) - d * r * .35, r * .95, tex, nu=7, nv=4)
-    tube(m, curl(np.array(c) + d * r * .45, r * .80, 1.1, 40, (a * spin, b), 9, r * .12), np.linspace(w * r * .52, w * r * .30, 9), tex, 4)
+    blob(m, np.array(c) - d * r * .35, r * .95, tex, nu=6, nv=3)
+    tube(m, curl(np.array(c) + d * r * .45, r * .80, 1.1, 40, (a * spin, b), 8, r * .12), np.linspace(w * r * .52, w * r * .30, 8), tex, 4)
 
 
 def komainu(a):
     """狛犬。a=真なら口を開けた阿形、偽なら角のある吽形。北向き、顔は参道の内側へ少し傾く"""
-    m = mesh(P + 'koma', s=P + 'koma', d=P + 'hori', t=A + 'mikage')
-    obox(m, (8, .8, 8.2), (12.4, 1.6, 14.6), 's', taper=.96)
+    m = mesh(P + 'koma', s=P + 'koma', d=P + 'hori', t=A + 'mikage', o=A + 'mikage_koke')
+    obox(m, (8, .8, 8.2), (12.4, 1.6, 14.6), 'o', taper=.96)
     y = 1.5
     for s in (-1, 1):
         blob(m, (8 + s * 3.3, y + 3.2, 11.0), (2.3, 3.4, 3.4), 's', nu=9, nv=6)                                # 腿
@@ -459,9 +460,9 @@ def komainu(a):
     obox(H, (0, .35, -4.3), (1.7, 1.0, .9), 's', taper=.8)                                                     # 鼻
     for s in (-1, 1):
         obox(H, (s * .45, .10, -4.75), (.45, .4, .2), 'd')
-        blob(H, (s * 1.45, 1.75, -2.35), (1.25, .75, .9), 's', rot(z=s * 16), nu=7, nv=4)                      # 眉
+        blob(H, (s * 1.45, 1.62, -2.55), (1.45, .72, 1.0), 's', rot(z=s * 24), nu=7, nv=4)                      # 眉
         blob(H, (s * 1.35, .85, -2.75), (.72, .62, .5), 't', nu=7, nv=4)                                       # 目
-        obox(H, (s * 1.35, .85, -3.22), (.5, .55, .25), 'd')
+        obox(H, (s * 1.22, .74, -3.20), (.36, .38, .2), 'd')
         obox(H, (s * 3.0, 2.0, .2), (.9, 2.2, 1.9), 's', rot(z=s * 34, x=10), taper=.5)                        # 耳
         blob(H, (s * 1.35, -.9, -3.3), (1.05, .85, .9), 's', nu=7, nv=4)                                       # 上唇
         for q, (cx, cy, cz, r) in enumerate(((3.1, -.6, -.4, 1.05), (3.2, .6, 1.4, 1.05), (3.0, -2.2, .2, 1.1), (2.8, -1.0, 2.2, 1.1), (1.7, 2.7, 1.6, 1.0), (2.2, .9, 3.0, 1.0), (1.9, -3.1, -1.0, .95), (2.3, -2.9, 1.7, 1.0))):
@@ -546,7 +547,7 @@ def kitsune(key):
 # ---- 鳴り物 ----------------------------------------------------------------------
 def drum(r0, r1, L, skin, n=16, rows=1):
     """胴を y 軸に置いた太鼓（あとで寝かせる）。r0=面 r1=胴の一番太い所"""
-    m = Mesh({'q': P + skin, 'e': P + 'keyaki', 'k': A + 'tetsu', 'g': A + 'kin', 'w': P + 'shide'})
+    m = Mesh({'q': P + skin, 'e': P + 'keyaki', 'k': P + 'kuro', 'g': A + 'kin', 'w': P + 'shide'})
     H = L / 2
     pr = [(r0 + (r1 - r0) * (1 - (y / H) ** 2) ** .8, y) for y in np.linspace(H, -H, 9)]
     cir = 16 * max(1, round(r1 * TAU / 16))
@@ -564,8 +565,8 @@ def drum(r0, r1, L, skin, n=16, rows=1):
             c = n * 2 if r0 > 7 else n + 4
             for i in range(c):
                 q = TAU * (i + j * .5) / c
-                rr = r0 + .30 + (r1 - r0) * .12 * (j + 1)
-                obox(m, (rr * np.sin(q), y - s * (1.25 + j * 1.1), rr * np.cos(q)), (.62, .62, .5), 'k', rot(y=np.degrees(q)))
+                rr = r0 + .34 + (r1 - r0) * .13 * (j + 1)
+                obox(m, (rr * np.sin(q), y - s * (1.25 + j * 1.1), rr * np.cos(q)), (.55, .55, .36), 'k', rot(y=np.degrees(q)), tone=1.5)
     return m
 
 

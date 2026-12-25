@@ -19,8 +19,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.TriState;
 
 /**
  * 奥義の舞台装置。レシピ（{@code FxRegistry} の中）から呼べば、術が見えている人みんなの画面に掛かる。
@@ -32,6 +34,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * Stage.bloom(at, 60, 0xFFD890, 1F, 1, 6, 14);                     // 明るい所がにじむ
  * if (c.mine()) Stage.kage(AKA, at);                              // 影絵
  * if (c.mine()) Stage.hush(4);                                    // 音が消える
+ * if (c.mine()) Stage.quiet(40);                                  // 名札・術の札・照準が消える
  * </pre>
  */
 public final class Stage {
@@ -44,7 +47,7 @@ public final class Stage {
     @Nullable private static ClientLevel level;
     @Nullable private static Kage kage;
     @Nullable private static Supplier<Vec3> kageFocus;
-    private static int kageAge, hush, hushTotal;
+    private static int kageAge, hush, hushTotal, quiet;
     private static boolean hushed;
     private static long time;
 
@@ -96,6 +99,20 @@ public final class Stage {
         hush = hushTotal = ticks;
     }
 
+    /** 見せ場の間、術者本人の画面から名札・術の札・目盛り・照準を消す。{@link dev.kiso.ninkai.client.camera.CutList} の A級・S級は自分で呼ぶ。ticks を過ぎれば必ず戻る */
+    public static void quiet(int ticks) {
+        quiet = Math.max(quiet, ticks);
+    }
+
+    /** 見せ場をやめて、画面の表示をすぐ戻す */
+    public static void loud() {
+        quiet = 0;
+    }
+
+    public static boolean isQuiet() {
+        return quiet > 0;
+    }
+
     /** 今この場所の空がどれだけ塗り替わっているか 0..1 */
     public static float skyWeight() {
         return skyWeight;
@@ -118,6 +135,9 @@ public final class Stage {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ViewportEvent.ComputeFov.class, e -> {
             if (e.usedConfiguredFov()) StageGl.fov(e.getFOV());
         });
+        NeoForge.EVENT_BUS.addListener(RenderNameTagEvent.class, e -> {
+            if (quiet > 0) e.setCanRender(TriState.FALSE);
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ViewportEvent.RenderFog.class, e -> {
             float h = TONE[31] * skyWeight;
             if (h <= 0.01F || e.getCamera().getFluidInCamera() != FogType.NONE) return;
@@ -135,11 +155,12 @@ public final class Stage {
             SHINES.clear();
             BLOOMS.clear();
             kage = null;
-            hush = 0;
+            hush = quiet = 0;
         }
         sound(mc);
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) return;
         time++;
+        if (quiet > 0) quiet--;
         SKIES.removeIf(Env::tick);
         SHINES.removeIf(Env::tick);
         BLOOMS.removeIf(Env::tick);

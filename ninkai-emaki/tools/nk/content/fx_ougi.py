@@ -310,7 +310,7 @@ def raijin_clips():
 
 
 # ================================================================ 紅蓮の大蓮
-RINGS = ((6, 0, 3.0, 25, 12.5, 3.4), (9, 22, 4.2, 30, 14.0, 4.2), (11, 8, 5.4, 34, 14.5, 4.6), (12, 30, 6.4, 33, 13.0, 4.0))  # 枚数, ずらし, 根元の半径, 長さ, 幅, 腹のふくらみ
+RINGS = ((7, 0, 3.2, 21, 14.5, 4.4), (10, 18, 4.4, 27, 17.0, 5.0), (12, 8, 5.6, 32, 18.0, 5.2), (13, 22, 6.6, 34, 18.0, 4.6))  # 枚数, ずらし, 根元の半径, 長さ, 幅, 腹のふくらみ
 
 
 def renge():
@@ -322,11 +322,13 @@ def renge():
     def hanabira(c, tone, seed):
         t, x = 1 - c.V, c.U * 2 - 1                      # t: 0=根元 1=先
         q = t ** .8
-        v = np.interp(t, (0, .16, .45, .78, 1), (.80, .60, .40, .34, .52)) + tone
+        # 芯の白金 → 橙 → 深紅 → 先の焦げ茶。縁へ行くほど早く冷めるので、火の形にぼける
+        cold = t + .16 * x * x * smoothstep(.1, .6, t) + (noise(np.stack([c.X * .5, c.Y * .22, c.X * 0 + seed + 40], -1), 1, c.seed) - .5) * .20
+        v = np.interp(cold, (0, .20, .42, .60, .78, .92, 1.05), (.96, .88, .72, .54, .38, .22, .10)) + tone
         fan = np.abs(((x * (1.15 - .55 * t)) * 5.5) % 1 - .5)   # 根元から扇に走る脈
-        v += np.where(fan < .10, .13 * (1 - .5 * t), 0) - np.where((fan > .16) & (fan < .26), .07, 0)
+        v += np.where(fan < .10, .17 * (1 - .35 * t), 0) - np.where((fan > .16) & (fan < .26), .06, 0)
         v -= .14 * np.exp(-(x / .10) ** 2) * (1 - t)            # 中央の折れ
-        v += .30 * smoothstep(.80, .98, np.abs(x)) * smoothstep(.15, .5, t) + .22 * smoothstep(.90, 1, t)  # 燃える縁
+        v += .30 * smoothstep(.90, .99, np.abs(x)) * smoothstep(.15, .5, t) * smoothstep(.98, .80, t)  # 灼けた縁。先の手前で燃え尽きる
         v += (noise(np.stack([c.X * .35, c.Y * .12, c.X * 0 + seed], -1), 1, c.seed) - .5) * .16
         back = c.WN[..., 2] < 0
         c.tone[:] = v - np.where(back, .06, 0)
@@ -340,14 +342,14 @@ def renge():
             L_, W_ = ln * rg.uniform(.93, 1.07), w * rg.uniform(.94, 1.06)
             tw = rg.uniform(-1.4, 1.4)
             g = []
-            for a in range(10):
-                t = 1 - a / 9
-                hw = W_ / 2 * float(np.interp(t, (0, .10, .28, .52, .74, .88, .96, 1), (.34, .52, .82, 1.0, .86, .54, .24, .02)))
+            for a in range(13):
+                t = 1 - a / 12
+                hw = W_ / 2 * float(np.interp(t, (0, .10, .28, .52, .74, .88, .96, 1), (.30, .46, .76, 1.0, .96, .68, .32, .02)))
                 y = 1.0 + .4 * (3 - k) + L_ * (t - .10 * math.sin(math.pi * t))
-                z = -rad * .72 - belly * math.sin(math.pi * min(1, t * .92)) * 1.25 + 3.6 * smoothstep(.55, 1, t) - 1.9 * smoothstep(.90, 1, t)
+                z = -rad * .72 - belly * math.sin(math.pi * min(1, t * .92)) * 1.25 + 2.6 * smoothstep(.55, 1, t) - 3.4 * smoothstep(.70, 1, t)
                 row = []
-                for b in range(7):
-                    u = b / 6 * 2 - 1
+                for b in range(9):
+                    u = b / 8 * 2 - 1
                     x = hw * math.sin(u * 1.32) / math.sin(1.32)
                     cup = (hw / W_ * 2) * (3.6 + .8 * (3 - k)) * (1 - math.cos(u * 1.25)) + .35 * math.sin(u * 7 + i) * t
                     row.append((x + tw * t * t, y - .8 * u * u * (1 - t), z + cup))
@@ -374,11 +376,11 @@ def renge():
 
 def renge_clips():
     """open: 0-9 咲く → 9-14 震える → 14-19 すぼむ（炎を吸う） → 19-24 吹き飛ぶ。idle: 半ば開いて揺れる（弾・飾り用）"""
-    FULL = (14, 33, 52, 70)
+    FULL = (34, 50, 63, 75)
     c = Moves('guren_renge/open', 44, 'hold', (0, 3))
     c.k(0, root_scl=(.30, .30, .30), root=(0, -60, 0), shibe_scl=(.2, .3, .2))
-    c.k(9, 'out_cubic', root_scl=(1.05, 1.0, 1.05), root=(0, 0, 0), shibe_scl=(1.1, 1.1, 1.1))
-    c.k(14, root_scl=(1.0, 1.03, 1.0), root=(0, 6, 0), shibe_scl=(1, 1, 1))
+    c.k(8, 'out_cubic', root_scl=(.92, .94, .92), root=(0, 0, 0), shibe_scl=(.9, .9, .9))
+    c.k(14.5, 'linear', root_scl=(1.06, 1.05, 1.06), root=(0, 6, 0), shibe_scl=(1.15, 1.1, 1.15))
     c.k(19, 'in_cubic', root_scl=(.72, 1.06, .72), root=(0, 42, 0), shibe_scl=(.45, .9, .45))
     c.k(24, 'out_cubic', root_scl=(1.36, .92, 1.36), root=(0, 30, 0), shibe_scl=(1.5, .6, 1.5))
     c.k(44, root_scl=(1.62, .66, 1.62), root=(0, 26, 0), shibe_scl=(1.6, .4, 1.6))
@@ -390,9 +392,8 @@ def renge_clips():
             late = (3 - k) * .9 + rg.uniform(0, .8)
             c.k(0, **{b: (-7 + k * 2, 0, 0)})
             c.k(late, **{b: (-7 + k * 2, 0, 0)})
-            c.k(6.5 + late, 'out_cubic', **{b: (f * 1.10 + j, 0, 0)})
-            c.k(12 + late * .5, **{b: (f + j, 0, 0)})
-            c.k(14 + (k * .3), **{b: (f + j + 3, 0, 0)})
+            c.k(6 + late, 'out_cubic', **{b: (f * .70 + j, 0, 0)})
+            c.k(14 + k * .3, 'linear', **{b: (f * 1.08 + j, 0, 0)})  # 開ききらずに、ゆっくり開き続ける
             c.k(19, 'in_cubic', **{b: (f * .26 - 5 + j * .4, 0, 0)})
             c.k(23, 'out_cubic', **{b: (f * 1.12 + 34 + j, 0, j * .8)})
             c.k(44, **{b: (f + 62 + 2 * j, 0, 2 * j)})

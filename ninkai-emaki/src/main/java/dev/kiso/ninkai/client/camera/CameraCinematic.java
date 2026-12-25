@@ -2,7 +2,9 @@ package dev.kiso.ninkai.client.camera;
 
 import dev.kiso.ninkai.client.input.MoveClientConfig;
 import dev.kiso.ninkai.client.input.NinjaKeys;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.fx.CutGuard;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +14,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -102,6 +103,7 @@ public final class CameraCinematic {
         clear = 1;
         now = null;
         wasShift = mc.options.keyShift.isDown();
+        if (l.rank.ordinal() >= JutsuRank.A.ordinal()) Stage.quiet(eyes ? l.eyesLength() : l.length() + l.out);
         if (!eyes) PacketDistributor.sendToServer(new CutGuard.CutPayload(true));
     }
 
@@ -116,6 +118,7 @@ public final class CameraCinematic {
         if (cutting()) {
             PacketDistributor.sendToServer(new CutGuard.CutPayload(false));
             leave = clock;
+            Stage.loud();
         } else if (eyes) {
             end();
         }
@@ -123,6 +126,7 @@ public final class CameraCinematic {
 
     private static void end() {
         if (cutting()) PacketDistributor.sendToServer(new CutGuard.CutPayload(false));
+        if (list != null) Stage.loud();
         list = null;
     }
 
@@ -182,7 +186,7 @@ public final class CameraCinematic {
      */
     private static double open(LocalPlayer p, Vec3 look, Vec3 at, Vec3 d) {
         double len = d.length(), need = Math.min(7, len * 0.4);
-        if (len < 4 || !p.level().canSeeSky(BlockPos.containing(at)) && !p.level().canSeeSky(p.blockPosition().above())) return ShoulderCamera.sweep(p, look, d);
+        if (len < 4 || !p.level().canSeeSky(p.blockPosition().above())) return ShoulderCamera.sweep(p, look, d);
         for (double k = 1; k > 0.3; k -= 0.06) {
             Vec3 q = look.add(d.scale(k));
             if (p.level().noCollision(AABB.ofSize(q, 0.8, 0.8, 0.8)) && ShoulderCamera.sweep(p, q, d.scale(-need / len)) > 0.99) return k;

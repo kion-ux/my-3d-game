@@ -25,7 +25,22 @@ def enryu_zanshin():
     return c
 
 
-ALL = [enryu_zanshin]
+def suzaku_miokuri():
+    """天を指したまま、頭上を渡る朱雀を見送る。cast_sky の決めから引き継ぎ、cast_sweep_down へ渡す。"""
+    c = cast('suzaku_miokuri', 30, fade=(3, 4))
+    P = dict(STAND, hips=(-3, -16, 0), hips_pos=(0, -1.0, .2), torso=(5, -4, 0), chest=(9, -8, 0), head=(30, 22, 0), foot_r=(3.8, 0, 2.6, -14, 20), foot_l=(-3.4, 0, -2.4, 4, 12),
+             arm_r=(170, 0, -12), forearm_r=(2, 0, 0), arm_l=(-22, 0, -30), forearm_l=(20, 0, 0))
+    c.key(0, P)
+    c.key(12, P, head=(42, 8, 0), chest=(12, -4, 0), arm_r=(176, 0, -14), hips_pos=(0, -1.3, .5), ease='inout_sine')
+    c.key(22, P, head=(12, 6, 0), chest=(4, -6, 0), arm_r=(162, 0, -12), hips_pos=(0, -1.2, -.2), ease='inout_sine')
+    c.key(30, P, head=(6, 8, 0), chest=(0, -8, 0), arm_r=(168, 0, -14), hips=(-5, -20, 0), hips_pos=(0, -1.8, -.6), ease='inout_sine')
+    # 一人称: 腕は右下の端へ退き、空をあける
+    c.view('r', [(0, (9.5, -4.0, -11), (13, -12, -5), 40), (5, (11.0, -9.5, -9), (14, -16, -3), 40, 'inout_sine'), (24, (11.0, -9.2, -9), (14, -16, -3), 40, 'inout_sine'), (30, (9.6, -5.0, -10.5), (13, -13, -4), 40, 'in_quad')])
+    c.view('l', [(0, *FP_OFF_L), (30, *FP_OFF_L)])
+    return c
+
+
+ALL = [enryu_zanshin, suzaku_miokuri]
 
 
 def clips():

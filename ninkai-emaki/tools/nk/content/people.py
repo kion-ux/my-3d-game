@@ -8,7 +8,7 @@
 絵は色ではなく「色の番号と明るさ」で書き出し（1枚の RGBA = 明るさ・番号・柄の座標・織り目）、
 ゲーム側が人ごとの色で塗り上げる。色の名前は SLOTS（'c.cloth' のように書く）。詳しくは docs/api/people.md。
 """
-import glob
+import fnmatch
 import importlib
 import json
 import math
@@ -33,7 +33,8 @@ from ..mathx import skeleton
 from ..model import Model, V
 from ..paint import *
 
-PART_DIR = 'wear/npc'
+PART_DIR = 'npc_part'                # 乱数の種と名前のための置き場。書き出し先は PART_OUT
+PART_OUT = os.path.join(ASSETS, 'nk_people/parts')      # nk_models とは別。ゲームでは人ごとに貼り合わせて使う
 META = os.path.join(ASSETS, 'nk_people')
 LOOKS = os.path.join(ROOT, 'src/main/resources/data/ninkai/ninkai/npc_look')
 
@@ -42,7 +43,7 @@ LOOKS = os.path.join(ROOT, 'src/main/resources/data/ninkai/ninkai/npc_look')
 SLOTS = {
     'skin': 0xEBB78F, 'hair': 0x2A2228, 'eye': 0x6B4A2C, 'cloth': 0x24386A, 'cloth2': 0x2C2B35, 'trim': 0xE4D8BE, 'obi': 0x74202A, 'inner': 0xEDE6D6,
     'cord': 0xC23A2C, 'accent': 0xC23A2C, 'metal': 0x5C636E, 'lacquer': 0x26242C, 'wrap': 0xD6CDB6, 'leather': 0x6E4527, 'fur': 0x6B5138, 'haori': 0x3A3A46,
-    'straw': 0xC2A05A, 'sole': 0x3A2C26, 'paint': 0xB02A22, 'fitting': 0xA67C36, 'blade': 0x8E98A6, 'wood': 0x7A5233, 'beard': 0x2A2228, 'plate': 0x5C636E,
+    'straw': 0xB79C66, 'sole': 0x3A2C26, 'paint': 0xB02A22, 'fitting': 0xA67C36, 'blade': 0x8E98A6, 'wood': 0x7A5233, 'beard': 0x2A2228, 'plate': 0x5C636E,
 }
 SLOT_ID = {n: i + 1 for i, n in enumerate(SLOTS)}
 PATTERNED = ('cloth', 'cloth2', 'obi', 'inner', 'accent', 'haori')
@@ -107,6 +108,7 @@ _register()
 def bake_index(model, patch, w, h, bone_m, occ, seed):
     """paint.bake と同じ手順で、色を付ける前の (明るさ, 色番号, 柄座標, 織り目) を返す。"""
     c = P.Ctx(patch, w, h, seed, bone_m)
+    c.min_pitch = 3 / c.dens         # 縄目は3画素より細かくしない（市松に化けるため）
     patch.mat(c)
     T = c.tone.copy()
     ny = c.WN[..., 1]
@@ -181,6 +183,10 @@ class PartKit(Kit):
             for f in self.late:
                 f()
             self._done = True
+        drop = getattr(self, 'noghost', set())
+        for n in list(m.order):
+            if n in drop or n[:-2] + '_r' in drop:
+                m[n].elems[:] = [e for e in m[n].elems if e.name != 'ghost']
         ghosts = [e for e in m.elems() if e.name == 'ghost']
         for e in ghosts:             # 部品の面が体に埋もれる所は消える。体そのものは遮蔽にだけ使う
             e.occlude = True
@@ -263,8 +269,7 @@ def build_part(name):
     keep |= {l['bone'] for l in m.locators.values()}
     js['bones'] = [b for b in js['bones'] if b['name'] in keep]
     js.pop('tints', None)
-    jp = os.path.join(ASSETS, 'nk_models', m.path + '.json')
-    tp = os.path.join(ASSETS, 'textures/nk', m.path + '.png')
+    jp, tp = (os.path.join(PART_OUT, name + x) for x in ('.json', '.png'))
     for p in (jp, tp):
         os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(jp, 'w', encoding='utf-8') as f:
@@ -272,6 +277,8 @@ def build_part(name):
     Image.fromarray(m.image).save(tp, optimize=True)
     c = m.count()
     info = dict(covers=d['covers'], size=list(m.size), faces=c['faces'])
+    if d.get('drop'):
+        info['drop'] = d['drop']
     if getattr(k, 'face_rects', None):
         info['face'] = {n: list(p.rect[:2]) for n, p in k.face_rects.items()}
     print(f'[part] {name}: 部品{sum(1 for e in m.elems() if e.name != "ghost")} 面{c["faces"]} 絵{m.size[0]}x{m.size[1]}')
@@ -323,8 +330,11 @@ WARPS = {
     'normal': {},
     'slim': dict(chest=(0, 0, .93, .92, 0), torso=(0, 0, .86, .90, 0), arm=(6, 0, .80, .90, -.55), leg=(1.95, 0, .95, .95, -.05)),
     'burly': dict(chest=(0, 0, 1.18, 1.25, 0), torso=(0, 0, 1.17, 1.27, 0), arm=(6, 0, 1.20, 1.22, 1.05), leg=(1.95, 0, 1.13, 1.14, .30)),
+    # 大男は厚く、頭を小さめに。子どもは頭を大きく（背丈そのものは height で決める）
+    'giant': dict(chest=(0, 0, 1.24, 1.32, 0), torso=(0, 0, 1.20, 1.32, 0), arm=(6, 0, 1.30, 1.30, 1.45), leg=(1.95, 0, 1.16, 1.18, .36), head=(0, 0, .90, .90, 0, 24, .90)),
+    'child': dict(chest=(0, 0, .94, .94, 0), torso=(0, 0, .94, .96, 0), arm=(6, 0, .86, .92, -.45), leg=(1.95, 0, 1, 1, 0), head=(0, 0, 1.30, 1.30, 0, 24, 1.30)),
 }
-REGION = {'chest': 'chest', 'torso': 'torso', 'hips': 'torso', 'arm_r': 'arm', 'forearm_r': 'arm', 'hand_r': 'arm', 'item_r': 'item', 'leg_r': 'leg', 'shin_r': 'leg', 'foot_r': 'leg'}
+REGION = {'head': 'head', 'chest': 'chest', 'torso': 'torso', 'hips': 'torso', 'arm_r': 'arm', 'forearm_r': 'arm', 'hand_r': 'arm', 'item_r': 'item', 'leg_r': 'leg', 'shin_r': 'leg', 'foot_r': 'leg'}
 
 
 def warp_fn(build, model):
@@ -347,16 +357,16 @@ def warp_fn(build, model):
             return lambda p: p + np.array([s * dx, 0, 0])
         if g not in w:
             return lambda p: p
-        cx, cz, sx, sz, dx = w[g]
-        return lambda p: np.stack([(p[..., 0] - s * cx) * sx + s * (cx + dx), p[..., 1], (p[..., 2] - cz) * sz + cz], -1)
+        cx, cz, sx, sz, dx, y0, sy = (w[g] + (0, 1))[:7]
+        return lambda p: np.stack([(p[..., 0] - s * cx) * sx + s * (cx + dx), (p[..., 1] - y0) * sy + y0, (p[..., 2] - cz) * sz + cz], -1)
     return get
 
 
 class _Loaded:
     """書き出した部品を、下見の描画（render.Mesh）が読める形にした物"""
 
-    def __init__(self, name, build, colors, patterns, face):
-        js = json.load(open(os.path.join(ASSETS, 'nk_models', PART_DIR, name + '.json'), encoding='utf-8'))
+    def __init__(self, name, build, colors, patterns, face, drop=()):
+        js = json.load(open(os.path.join(PART_OUT, name + '.json'), encoding='utf-8'))
         self.order, self.bones, self.tints = [], {}, {}
         HUM = {n: (n, p, v) for n, p, v in __import__('nk.mathx', fromlist=['HUMANOID']).HUMANOID}
 
@@ -383,7 +393,13 @@ class _Loaded:
         from ..mathx import euler
         from ..model import BOX_FACES
         hide = face or {}
+        gone = set()
         for n in self.order:
+            if self.bones[n].parent in gone or any(fnmatch.fnmatch(n, d) for d in drop):
+                gone.add(n)
+        for n in self.order:
+            if n in gone:
+                continue
             b = byname[n]
             if n.startswith('face_') and n != 'face_' + hide.get('mood', 'normal'):
                 continue
@@ -421,7 +437,7 @@ class _Loaded:
         self._tri = {k: (np.array(v) if k not in ('tint', 'bone') else v) for k, v in tri.items()}
         for n in self.order:
             self.bones[n].pivot = get(n)(self.bones[n].pivot)
-        idx = np.asarray(Image.open(os.path.join(ASSETS, 'textures/nk', PART_DIR, name + '.png')).convert('RGBA')).copy()
+        idx = np.asarray(Image.open(os.path.join(PART_OUT, name + '.png')).convert('RGBA')).copy()
         if face and name.startswith('body/head'):
             from . import people_face
             people_face.stamp_all(idx, name, face)
@@ -536,10 +552,15 @@ def resolve(name, rng):
     return j
 
 
-def compose(name, seed):
-    rng, sets = random.Random(f'{name}:{seed}'), _sets()
+def compose(name, seed, village=None):
+    """役 name と種 seed から一人を決める。village の束（v_…）を差し替え、「役_里」の装いがあればそれを使う"""
+    rng, sets = random.Random(f'{name}:{seed}'), dict(_sets())
+    village = village or _choose(rng, ['$w_villages'], sets)
+    sets.update(sets['villages'].get(village, {}))
+    if os.path.exists(os.path.join(LOOKS, f'{name}_{village}.json')):
+        name = f'{name}_{village}'
     j = resolve(name, rng)
-    look = dict(build=_choose(rng, j.get('build', ['normal']), sets), colors={}, patterns={}, parts=[], face={}, scale=rng.uniform(*j.get('height', [1, 1])))
+    look = dict(build=_choose(rng, j.get('build', ['normal']), sets), colors={}, patterns={}, parts=[], face={}, scale=rng.uniform(*j.get('height', [1, 1])), stoop=rng.uniform(*j.get('stoop', [0, 0])), who=j.get('who', 'man'))
     for s, o in j.get('colors', {}).items():
         look['colors'][s] = _choose(rng, o, sets)
     for s, c in list(look['colors'].items()):
@@ -547,7 +568,7 @@ def compose(name, seed):
         while isinstance(c, str) and c.startswith('@') and hop < 4:
             c = look['colors'].get(c[1:], '%06X' % SLOTS[c[1:]])
             hop += 1
-        look['colors'][s] = int(c.lstrip('#'), 16)
+        look['colors'][s] = c if isinstance(c, int) else int(c.lstrip('#'), 16)
     for s, o in j.get('patterns', {}).items():
         p = _choose(rng, o, sets)
         if p and p != 'none':
@@ -562,6 +583,8 @@ def compose(name, seed):
         if g == 'marks':
             look['face']['marks'] = [m for m in (_choose(rng, q, sets) for q in o) if m != 'none']
             look['face']['marks'] = [x for m in look['face']['marks'] for x in m.split('+')]
+        elif g == 'place':
+            look['face'][g] = tuple(int(q) for q in _choose(rng, o, sets).split(','))
         else:
             look['face'][g] = _choose(rng, o, sets)
     return look
@@ -580,7 +603,10 @@ def look_parts(look):
 
 def look_meshes(look, mood='normal'):
     from ..render import Mesh
-    return [Mesh(_Loaded(p, look['build'], look['colors'], look['patterns'], dict(look['face'], mood=mood))) for p in look_parts(look)]
+    meta = json.load(open(os.path.join(META, 'parts.json'), encoding='utf-8'))
+    drop = {d for p in look['parts'] for d in meta[p].get('drop', [])}
+    ms = [Mesh(_Loaded(p, look['build'], look['colors'], look['patterns'], dict(look['face'], mood=mood), drop)) for p in look_parts(look)]
+    return [m for m in ms if len(m.bi)]
 
 
 def person(look, pose=None, cam=None, size=(300, 400), mood='normal', **k):
@@ -596,11 +622,13 @@ def pose_of(clip, t=0):
     return anim.pose_at(json.load(open(os.path.join(ASSETS, 'nk_anims/player', clip + '.json'), encoding='utf-8')), t)
 
 
-def sheet(name, n, path, cols=6, yaw=22, close=False, pose=None, seed0=0, size=None, dark=1.0):
+def sheet(name, n, path, cols=6, yaw=22, close=False, village=None, pose=None, seed0=0, size=None, dark=1.0):
     from ..render import Cam, grid, label
     ims = []
+    names = name.split(',')
     for i in range(n):
-        lk = compose(name, seed0 + i)
+        name = names[i * len(names) // n]
+        lk = compose(name, seed0 + i, village)
         s = lk['scale']
         cam = Cam(yaw, 3, 40, (0, 27 * s, 0), 30) if close else Cam(yaw, 7, 66 * max(1, s), (0, 18 * s, 0), 36)
         ims.append(label(person(lk, pose, cam, size or ((280, 280) if close else (260, 380)), dark=dark), f'{name}#{seed0 + i} {lk["build"]}'))

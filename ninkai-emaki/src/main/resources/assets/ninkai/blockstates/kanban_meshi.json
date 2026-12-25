@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/kanban_meshi"},"facing=east":{"model":"ninkai:block/kumiki/kanban_meshi","y":90},"facing=south":{"model":"ninkai:block/kumiki/kanban_meshi","y":180},"facing=west":{"model":"ninkai:block/kumiki/kanban_meshi","y":270}}}

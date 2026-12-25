@@ -208,13 +208,38 @@ public final class ShoulderCamera {
         Vec3 sidePoint = pivot.add(right.scale(side * sweep(p, pivot, right.scale(side))));
 
         double speed = Mth.clamp((MoveEngine.speed() - 0.2) / 0.4, 0, 1.5);
-        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0) + fly * 2.9;
-        double free = wantDist * sweep(p, sidePoint, look.scale(-wantDist));
+        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0) + fly * 2.9 - (MoveEngine.state() == MoveState.WALL_RUN_LEFT || MoveEngine.state() == MoveState.WALL_RUN_RIGHT ? 0.55 : 0);
+        Vec3 boom = look.scale(-wantDist);
+        MoveState move = MoveEngine.state();
+        boolean along = move == MoveState.WALL_RUN_LEFT || move == MoveState.WALL_RUN_RIGHT;
+        double aside = MoveEngine.speed() > 0.3 && MoveEngine.inFlow() ? glance(p, sidePoint, boom, right) : 0;
+        if (along) aside = move == MoveState.WALL_RUN_RIGHT ? Math.min(aside, -1.05) : Math.max(aside, 1.05); // 壁走り: 壁と反対へ半歩退いて、走る体を画面の真ん中に
+        slip += (aside - slip) * CameraClock.approach(Math.abs(aside) > Math.abs(slip) ? 13 : 4, dt);
+        if (Math.abs(slip) > 0.02) boom = boom.add(right.scale(slip));
+        double free = wantDist * sweep(p, sidePoint, boom);
         // 壁が来たら即座に寄り、離れたらゆっくり戻る。逆にすると壁の中が見えてしまう
         distance = free < distance ? free : distance + (free - distance) * CameraClock.approach(5.5, dt);
-        Vec3 out = sidePoint.subtract(look.scale(distance));
+        Vec3 out = sidePoint.add(boom.scale(distance / wantDist));
         lastDistance = out.distanceTo(eye);
         return out;
+    }
+
+    /** 壁ぎわを駆ける時の、カメラの横への逃げ（ブロック）。壁で体へ寄り切る前に、空いた側へ滑る */
+    private static double slip;
+
+    /** 引いた先が壁に当たる時、横へどれだけずらせば引けるか */
+    private static double glance(LocalPlayer p, Vec3 from, Vec3 boom, Vec3 right) {
+        boolean l = clear(p, from, boom.add(right.scale(-0.55))), r = clear(p, from, boom.add(right.scale(0.55)));
+        if (l && r || !l && !r && clear(p, from, boom)) return 0;
+        for (double d = 0.4; d <= 2.4; d += 0.4) {
+            if (!l && clear(p, from, boom.add(right.scale(d + 0.45)))) return d;
+            if (!r && clear(p, from, boom.add(right.scale(-d - 0.45)))) return -d;
+        }
+        return 0;
+    }
+
+    private static boolean clear(Entity e, Vec3 from, Vec3 d) {
+        return e.level().clip(new ClipContext(from, from.add(d), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, e)).getType() == HitResult.Type.MISS;
     }
 
     /** カメラ側の肩に壁があれば反対の肩へ移り、空いたら戻る */
@@ -265,6 +290,6 @@ public final class ShoulderCamera {
             apply(Minecraft.getInstance(), before);
         }
         anchor = null;
-        step = stepO = dip = dipV = roll = 0;
+        step = stepO = dip = dipV = roll = slip = 0;
     }
 }

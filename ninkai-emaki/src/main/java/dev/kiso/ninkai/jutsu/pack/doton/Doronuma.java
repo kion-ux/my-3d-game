@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.doton;
 
+import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Element;
 import dev.kiso.ninkai.combat.HitEvent;
 import dev.kiso.ninkai.combat.effect.NkEffects;
@@ -32,13 +33,18 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 public final class Doronuma extends Jutsu {
     public static final float RADIUS = 5F;
-    /** 地面が本当に掘れる深さと半径。敵はこの分だけ沈む */
-    public static final double DEEP = 2, BOWL = 3.3;
+    /** 地面が本当に掘れる深さと半径（縁は1段、芯は2段落ちる）。敵はこの中へ沈む */
+    public static final double DEEP = 2.6, BOWL = 5.3;
+    /** 泥の面は、まわりの地面よりこれだけ低い */
+    public static final double LEVEL = 0.26;
     public static final int LIFE = 160;
     /** 焼き固まってから砕けるまで */
     public static final int BAKED = 90;
     /** 足が抜けなくなるまで */
     private static final int STUCK = 46;
+    /** 1tickに沈む深さ */
+    private static final double SINK = 0.034;
+    private static final String CLIP = "doro_mogaku";
     private static final ResourceLocation MIRE = NkId.of("doton/doronuma/mire");
 
     public Doronuma(Properties p) {
@@ -72,7 +78,7 @@ public final class Doronuma extends Jutsu {
             JutsuZone.make(ctx, "doton/doronuma/mire").cylinder(RADIUS, 2.4F).grow(0.2F, 10).life(LIFE).fade(24).param(0).data(pool)
                 .onTick(z -> tick(ctx, z, pool)).onEnd(z -> end(ctx, z, pool)).place(core.add(0, 0.02, 0));
             // 柔らかい地面だけが溶ける。石畳や床の上では、表面を流れる泥になる
-            Terrain.by(ctx).strength(1.5F).noRim().debris(0, 0).lining((s, r) -> Blocks.MUD.defaultBlockState()).lasting(LIFE + 20).spreadSpeed(0.55).crater(core, BOWL, DEEP);
+            Terrain.by(ctx).strength(1.5F).noRim().debris(0, 0).lining((s, r) -> Blocks.MUD.defaultBlockState()).lasting(LIFE + 20).spreadSpeed(0.8).crater(core, BOWL, DEEP);
             ctx.soundAt(core, "doton.doronuma.open", 1.4F, 1F);
         });
     }
@@ -93,17 +99,23 @@ public final class Doronuma extends Jutsu {
             if (!caught(z, t)) continue;
             int in = pool.sunk.merge(t.getId(), 1, Integer::sum);
             double x = t.getX() - c.x, zz = t.getZ() - c.z, d = Math.max(0.2, Math.sqrt(x * x + zz * zz)), deep = Math.min(1, in / (double) STUCK);
-            // 渦に流される。芯の口のまわりを巡る
-            double spin = 0.05 + 0.07 * (1 - d / r), in2 = (1.7 - d) * 0.045;
-            Vec3 v = new Vec3(-zz / d * spin + x / d * in2, Math.min(t.getDeltaMovement().y, 0) - 0.02, x / d * spin + zz / d * in2);
+            // 渦に流され、芯へ寄せられる。胸まで沈んだら、もう沈まない
+            double spin = 0.045 + 0.05 * (1 - d / r), in2 = (0.9 - d) * 0.040, mud = c.y - LEVEL, down = mud - t.getY();
+            boolean held = !t.onGround() && down > -0.4 && t.level().getBlockState(BlockPos.containing(t.getX(), c.y - 0.5, t.getZ())).getCollisionShape(t.level(), t.blockPosition()).isEmpty();
+            double fall = !held ? Math.min(t.getDeltaMovement().y, 0) - 0.02 : down < t.getBbHeight() * 0.66 ? -SINK : 0;
+            Vec3 v = new Vec3(-zz / d * spin + x / d * in2, fall, x / d * spin + zz / d * in2);
             if (!(t instanceof Player)) {
                 t.setDeltaMovement(v);
                 t.hurtMarked = true;
-            } else if (age % 4 == 0) {
-                t.setDeltaMovement(t.getDeltaMovement().scale(0.4).add(v.scale(1.5)));
-                t.hurtMarked = true;
+            } else {
+                if (held && age % 5 == 0) t.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 10, 0, false, false, false), ctx.caster);
+                if (age % 4 == 0) {
+                    t.setDeltaMovement(t.getDeltaMovement().multiply(0.4, 0, 0.4).add(v.x * 1.5, held ? -SINK : t.getDeltaMovement().y * 0.4 + v.y, v.z * 1.5));
+                    t.hurtMarked = true;
+                }
             }
             t.resetFallDistance();
+            if (in == 14 && !(t instanceof Player)) NkAnim.play(t, CLIP); // 腕だけが泥の上でもがく
             if (age % 5 == 0) t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 1 + (int) (deep * 3), false, false, false), ctx.caster);
             if (in == STUCK) {
                 NkEffects.apply(t, NkEffects.BOUND, Math.max(20, z.life() - age), ctx.caster);
@@ -147,6 +159,7 @@ public final class Doronuma extends Jutsu {
 
     private static void bake(JutsuContext ctx, JutsuZone z, Pool pool) {
         pool.baked = true;
+        calm(ctx, pool);
         z.setParam(1);
         z.setLife(z.age() + BAKED);
         Vec3 c = z.position();
@@ -162,6 +175,11 @@ public final class Doronuma extends Jutsu {
         ctx.soundAt(c, "doton.doronuma.bake", 1.5F, 1F);
     }
 
+    /** もがく動きを止める */
+    private static void calm(JutsuContext ctx, Pool pool) {
+        for (int id : pool.sunk.keySet()) if (ctx.level.getEntity(id) instanceof LivingEntity t) NkAnim.stop(t, CLIP);
+    }
+
     /** 泥のまま: 鯰が呑んで吐き出す。固まった時: 素焼きが砕ける */
     private static void end(JutsuContext ctx, JutsuZone z, Pool pool) {
         Vec3 c = z.position();
@@ -171,6 +189,7 @@ public final class Doronuma extends Jutsu {
             for (LivingEntity t : ctx.enemies(c, RADIUS)) if (caught(z, t)) z.hit().share(0.6F).from(c.subtract(0, 1, 0)).knockback(0.5).launch(0.55).heavy().apply(t);
             return;
         }
+        calm(ctx, pool);
         ctx.fx("spit", c).scale(1).send();
         ctx.soundAt(c, "doton.doronuma.spit", 1.4F, 1F);
         for (LivingEntity t : z.inside()) {

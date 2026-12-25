@@ -94,7 +94,7 @@ class Out:
             self.tag('item', t, id)
         if fuel:
             self.fuel[id] = fuel
-        self.loot(id, drop or {'slab': 'slab', 'axis_slab': 'slab', 'slide': 'door', 'slide_lit': 'door'}.get(kind, 'self'))
+        self.loot(id, drop or {'slab': 'slab', 'axis_slab': 'slab', 'slide': 'door', 'slide_lit': 'door', 'tall': 'tall', 'tall_lamp': 'tall', 'strike': 'tall', 'emakake': 'tall'}.get(kind, 'self'))
         return id
 
     def tag(self, reg, name, *ids):
@@ -171,6 +171,8 @@ class Out:
             cond = []
         if how == 'door':
             e['conditions'] = [{'condition': 'minecraft:block_state_property', 'block': nk(id), 'properties': {'half': 'lower'}}]
+        if how == 'tall':                                   # 丈2〜3の物は一番下だけが落とす
+            e['conditions'] = [{'condition': 'minecraft:block_state_property', 'block': nk(id), 'properties': {'part': '0'}}]
         p = {'rolls': 1, 'bonus_rolls': 0, 'entries': [e]}
         if cond:
             p['conditions'] = cond

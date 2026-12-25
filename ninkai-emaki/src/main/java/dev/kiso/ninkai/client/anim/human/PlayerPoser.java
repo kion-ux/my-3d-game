@@ -298,6 +298,13 @@ public final class PlayerPoser {
         pose.translate(-d.x / 16F, -d.y / 16F, d.z / 16F);
         pose.mulPose(Q.set(-rel.x, -rel.y, rel.z, rel.w));
         pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, arm == p.lead ? -p.slide / 16F : 0F);
+        if (arm == p.lead && p.swell > 1.001F) {
+            // 握りの所を動かさずに
+            float gx = arm == HumanoidArm.RIGHT ? -1F / 16F : 1F / 16F;
+            pose.translate(gx, 10F / 16F, 0F);
+            pose.scale(p.swell, p.swell, p.swell);
+            pose.translate(-gx, -10F / 16F, 0F);
+        }
     }
 
     /** 背中・肩に付く物: 土台の姿勢から胸がどれだけ動いたか（バニラの模型空間, ブロック） */
@@ -391,7 +398,35 @@ public final class PlayerPoser {
         set(leg, null);
         leg.resetPose();
         pants.copyFrom(leg);
+        viewArmor(p, net.minecraft.world.entity.EquipmentSlot.LEGS, h, pose, buffers, light);
+        viewArmor(p, net.minecraft.world.entity.EquipmentSlot.FEET, h, pose, buffers, light);
         pose.popPose();
+    }
+
+    @Nullable private static net.minecraft.client.model.HumanoidArmorModel<AbstractClientPlayer> innerArmor, outerArmor;
+
+    /** 一人称に見える脚へ、着ている脚絆と靴を重ねる（曲がりは脚と同じ） */
+    private static void viewArmor(AbstractClientPlayer p, net.minecraft.world.entity.EquipmentSlot slot, int h, PoseStack pose, MultiBufferSource buffers, int light) {
+        net.minecraft.world.item.ItemStack stack = p.getItemBySlot(slot);
+        if (!(stack.getItem() instanceof net.minecraft.world.item.ArmorItem item) || item.getEquipmentSlot() != slot) return;
+        boolean inner = slot == net.minecraft.world.entity.EquipmentSlot.LEGS;
+        if (innerArmor == null) {
+            var models = Minecraft.getInstance().getEntityModels();
+            innerArmor = new net.minecraft.client.model.HumanoidArmorModel<>(models.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER_INNER_ARMOR));
+            outerArmor = new net.minecraft.client.model.HumanoidArmorModel<>(models.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER_OUTER_ARMOR));
+        }
+        var model = inner ? innerArmor : outerArmor;
+        ModelPart leg = h == 0 ? model.rightLeg : model.leftLeg;
+        leg.setPos(0F, 0F, 0F);
+        leg.setRotation(0F, 0F, 0F);
+        leg.visible = true;
+        set(leg, KNEE);
+        for (net.minecraft.world.item.ArmorMaterial.Layer layer : item.getMaterial().value().layers()) {
+            int color = layer.dyeable() ? net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, 0xFFA06540) : -1;
+            leg.render(pose, buffers.getBuffer(net.minecraft.client.renderer.RenderType.armorCutoutNoCull(layer.texture(inner))), light, OverlayTexture.NO_OVERLAY, color | 0xFF000000);
+        }
+        set(leg, null);
+        leg.resetPose();
     }
 
     /** 三人称で、いま描いている人の両腕へ光を重ねる */

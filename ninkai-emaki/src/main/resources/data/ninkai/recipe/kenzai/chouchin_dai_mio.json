@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "tag": "ninkai:chouchin_dai"
+  },
+  {
+   "item": "minecraft:prismarine_shard"
+  }
+ ],
+ "result": {
+  "id": "ninkai:chouchin_dai_mio",
+  "count": 1
+ }
+}

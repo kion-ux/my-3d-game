@@ -1,0 +1,17 @@
+{
+  "colors": {
+    "cloth": ["$v_kimono"],
+    "inner": ["EDE6D6*2", "E8B8A8", "D8CCB0"]
+  },
+  "patterns": {
+    "cloth": ["$pat_kimono"],
+    "obi": ["none*2", "shippo", "ichimatsu", "kikko"]
+  },
+  "parts": [
+    ["top/kimono*3", "top/kosode+bottom/hakama"],
+    ["obi/wide*2", "obi/bunko*2", "obi/cloth"],
+    ["none*4", "outer/haori*.7", "outer/apron_waist", "outer/tasuki*.8", "neck/scarf*.3"],
+    ["none*5", "head/anesan"],
+    ["feet/shiro*2", "feet/geta"]
+  ]
+}

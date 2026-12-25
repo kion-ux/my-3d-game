@@ -101,9 +101,9 @@ public final class MeleeStyles {
         .ground(MeleeDir.FORWARD, MeleeMove.strike("oomono_f1", H).power(1.6).reach(3.9).arc(60).step(0.62).track(6).crowd(0.8).knockback(0.20).stamina(4.5),
             MeleeMove.strike("oomono_f2", H).power(1.6).reach(3.9).arc(120).step(0.44).track(5.5).crowd(1).knockback(0.22).stamina(4.5),
             MeleeMove.finish("oomono_f3", H).power(3.1).reach(4.1).arc(85).step(0.75).track(7).crowd(1).knockback(1.6).launch(0.30).stamina(8.5).quake(4.2))
-        .ground(MeleeDir.BACK, MeleeMove.strike("oomono_b1", H).power(1.1).reach(3.3).arc(50).step(0.10).crowd(0.3).knockback(0.75).stamina(3.5).whoosh("taijutsu.whoosh_heavy"),
-            MeleeMove.strike("oomono_b2", H).power(1.6).reach(3.9).arc(130).step(0.16).crowd(1).knockback(0.24).stamina(4.5),
-            MeleeMove.finish("oomono_b3", H).power(1.5).reach(3.9).arc(180).step(0.26).track(5).crowd(1).knockback(0.9).launch(0.22).stamina(8.5).again(6))
+        .ground(MeleeDir.BACK, MeleeMove.strike("oomono_b1", H).power(1.1).reach(3.3).arc(50).step(0.10).crowd(0.3).knockback(0.38).edge("item_l:4,9").stamina(3.5).whoosh("taijutsu.whoosh_heavy"),
+            MeleeMove.strike("oomono_b2", H).power(1.6).reach(3.9).arc(130).step(0.34).track(5.5).crowd(1).knockback(0.12).stamina(4.5),
+            MeleeMove.finish("oomono_b3", H).power(1.5).reach(4.0).arc(180).step(0.40).track(6).crowd(1).knockback(0.9).launch(0.22).stamina(8.5).again(6))
         .air(MeleeMove.air("oomono_air1", H).power(1.3).reach(3.8).arc(95).track(5.5).crowd(1), MeleeMove.air("oomono_air2", H).power(1.4).reach(3.8).arc(80).track(5.5).crowd(0.8))
         .slam(MeleeMove.slam("oomono_slam").power(2.6).reach(4.0).arc(90).track(5.5).crowd(1).stamina(6.5).quake(3.8))
         .launcher(MeleeMove.launcher("oomono_age").power(1.8).reach(3.8).arc(70).step(0.30).track(4.5).crowd(0.9).stamina(7.5))

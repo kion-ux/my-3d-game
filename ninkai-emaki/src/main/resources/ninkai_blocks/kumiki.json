@@ -1,0 +1,521 @@
+{
+ "blocks": {
+  "futobashira": {
+   "kind": "pillar",
+   "map": "brown",
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "futobashira_shu": {
+   "kind": "post",
+   "map": "red",
+   "open": true,
+   "boxes": [
+    [
+     0.4,
+     0,
+     0.4,
+     15.6,
+     16,
+     15.6
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "futobashira_nemaki": {
+   "kind": "post",
+   "map": "red",
+   "open": true,
+   "boxes": [
+    [
+     0.4,
+     0,
+     0.4,
+     15.6,
+     16,
+     15.6
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "tokyou": {
+   "kind": "facing",
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     11,
+     1,
+     16,
+     16,
+     16
+    ],
+    [
+     4,
+     0,
+     4,
+     12,
+     11,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "dashigeta": {
+   "kind": "facing",
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     11,
+     1,
+     16,
+     16,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "tokyou_shu": {
+   "kind": "facing",
+   "map": "red",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     11,
+     1,
+     16,
+     16,
+     16
+    ],
+    [
+     4,
+     0,
+     4,
+     12,
+     11,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "dashigeta_shu": {
+   "kind": "facing",
+   "map": "red",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     11,
+     1,
+     16,
+     16,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2,
+   "fire": [
+    5,
+    5
+   ]
+  },
+  "mushiko_mado": {
+   "kind": "window",
+   "sound": "plaster",
+   "hardness": 1.2,
+   "map": "snow",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     6
+    ]
+   ],
+   "light": {
+    "level": 11,
+    "when": {
+     "lit": "true"
+    }
+   }
+  },
+  "monpi": {
+   "kind": "facing",
+   "map": "brown",
+   "sound": "wood",
+   "hardness": 3,
+   "resistance": 8,
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     8,
+     16,
+     16,
+     13
+    ]
+   ]
+  },
+  "mon_homura": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "gold",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     0,
+     11,
+     16,
+     16,
+     16
+    ]
+   ]
+  },
+  "mon_hayate": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "gold",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     0,
+     11,
+     16,
+     16,
+     16
+    ]
+   ]
+  },
+  "mon_ikazuchi": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "gold",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     0,
+     11,
+     16,
+     16,
+     16
+    ]
+   ]
+  },
+  "mon_iwao": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "gold",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     0,
+     11,
+     16,
+     16,
+     16
+    ]
+   ]
+  },
+  "mon_mio": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "gold",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     0,
+     11,
+     16,
+     16,
+     16
+    ]
+   ]
+  },
+  "kanban_cha": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_gofuku": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_kusuri": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_kaji": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_yado": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_yu": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_yorozu": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_meshi": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "tanmono_dana": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     3.4,
+     16,
+     16,
+     16
+    ]
+   ],
+   "fire": [
+    20,
+    30
+   ]
+  },
+  "nodate_gasa": {
+   "kind": "shaped",
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "red",
+   "open": true,
+   "boxes": [
+    [
+     1,
+     8,
+     1,
+     15,
+     14,
+     15
+    ],
+    [
+     7,
+     0,
+     7,
+     9,
+     8,
+     9
+    ]
+   ],
+   "fire": [
+    30,
+    40
+   ]
+  },
+  "oochouchin": {
+   "kind": "shaped",
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "red",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     16
+    ]
+   ],
+   "light": 15,
+   "fire": [
+    30,
+    40
+   ]
+  },
+  "ishidourou": {
+   "kind": "shaped",
+   "sound": "stone",
+   "hardness": 2,
+   "map": "stone",
+   "open": true,
+   "boxes": [
+    [
+     2,
+     0,
+     2,
+     14,
+     16,
+     14
+    ]
+   ],
+   "light": 13
+  }
+ }
+}

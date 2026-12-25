@@ -17,7 +17,7 @@ import org.joml.Vector3f;
  */
 public final class NkModel {
     /** 揺れ骨の設定。意味は docs/api/model.md の「揺れ骨」 */
-    public record Dyn(float stiff, float damp, float grav, float drag, float wind, float limitX, float limitY, float limitZ, boolean collide) {}
+    public record Dyn(float stiff, float damp, float grav, float drag, float wind, float limitX, float limitY, float limitZ, boolean collide, float air) {}
 
     /** 揺れ骨がめり込まないためのカプセル（束縛姿勢の px、骨に付いて動く） */
     public record Collider(int bone, Vector3f a, Vector3f b, float radius) {}

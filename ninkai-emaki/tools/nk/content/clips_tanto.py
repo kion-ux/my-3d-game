@@ -65,7 +65,7 @@ def tanto_3():
 def tanto_4():
     """締め: 沈んで一回り、独楽のように薙いで止まる"""
     return g('tanto_4', 5, 24, ('RL', B(-78, -34, 0, 9.0, 1.6)), ('C', B(24, -26, 6, 7.4, 4.4)), ('L', B(96, -24, 12, 7.0, 4.8)), ('L3', 'WR'), prev='tanto_3', run=2.4, follow=1.7, hold=6, sink=3, push=-2.4, cam=(-1.0, 4.4, -3.4), osc=.6,
-             turns=dict(spin=[(0, -10), (1.4, 0), (5.0, 350, 'inout_sine'), (6.7, 360, 'out_quad')]), ev=[[2.0, 'fx:core/step_dust@root'], [5, 'fx:core/land_dust@root']])
+             turns=dict(spin=[(0, -10), (5.0, 350, 'inout_sine'), (6.7, 360, 'out_quad')]), ev=[[2.0, 'fx:core/step_dust@root'], [5, 'fx:core/land_dust@root']])
 
 
 # ---------------------------------------------------------------- 前へ: 刺し込み → 抜け薙ぎ → 飛び突き
@@ -100,7 +100,7 @@ def tanto_b2():
 def tanto_b3():
     """締め: 伸び上がりながら逆向きに一回り、顎から天へ"""
     return g('tanto_b3', 5, 24, ('LL', B(86, -38, 10, 9.0, .6)), ('CB', B(0, -4, 0, 2.6, 3.6)), ('RU', B(-46, 18, -12, .2, 3.4)), ('WL', 'R2'), prev='tanto_b2', run=2.4, follow=1.7, hold=5, sink=-3, cam=(4.0, -2.6, 2.4), osc=.7,
-             turns=dict(spin=[(0, 8), (1.4, 0), (5.0, -350, 'inout_sine'), (6.7, -360, 'out_quad')]), ev=[[2.0, 'fx:core/step_dust@root'], [5, 'fx:core/step_dust@root']])
+             turns=dict(spin=[(0, 8), (5.0, -350, 'inout_sine'), (6.7, -360, 'out_quad')]), ev=[[2.0, 'fx:core/step_dust@root'], [5, 'fx:core/step_dust@root']])
 
 
 # ---------------------------------------------------------------- 空中・走り込み・打ち上げ・溜め

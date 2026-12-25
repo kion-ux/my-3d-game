@@ -3,9 +3,15 @@ package dev.kiso.ninkai.client.combat.melee;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.melee.MeleeStyle;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
+import dev.kiso.ninkai.fx.FxPayload;
+import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.ninja.NinjaStatus;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.stream.Collectors;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -14,10 +20,13 @@ import net.minecraft.world.item.ShieldItem;
 /**
  * 懐。書や巻物のような得物でない物を持ったまま素手で戦う間は、手に描かない（しまった扱い）。
  * 使い始めれば（右クリック）すぐ手に戻り、打ち合いが途切れて5秒たっても戻る。
+ * 術の演出が続いている間も同じ（長い奥義は {@link #keep} で、終わるまでの長さを伝える）。
  */
 public final class Bosom {
     private static final int KEEP = 100;
+    private static final Set<String> SCHOOLS = Arrays.stream(School.values()).map(School::getSerializedName).collect(Collectors.toUnmodifiableSet());
     private static final Map<LivingEntity, Long> LAST = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> UNTIL = new WeakHashMap<>();
 
     private Bosom() {}
 
@@ -31,6 +40,24 @@ public final class Bosom {
         if (CombatState.guarding(who)) touch(who);
         Long t = LAST.get(who);
         return t != null && who.level().getGameTime() - t < KEEP;
+    }
+
+    /** 術の演出が続く間（tick）、得物でない物をしまっておく。短くは縮めない */
+    public static void keep(LivingEntity who, int ticks) {
+        UNTIL.merge(who, who.level().getGameTime() + ticks, Math::max);
+    }
+
+    /** 術の演出が届いた。使い手が忍なら、しばらくしまっておく（FxRegistry から） */
+    public static void technique(FxPayload p) {
+        String path = p.id().getPath();
+        int i = path.indexOf('/');
+        var level = Minecraft.getInstance().level;
+        if (i > 0 && p.entityId() >= 0 && level != null && SCHOOLS.contains(path.substring(0, i)) && level.getEntity(p.entityId()) instanceof Player who) keep(who, KEEP);
+    }
+
+    private static boolean casting(LivingEntity who) {
+        Long t = UNTIL.get(who);
+        return t != null && who.level().getGameTime() < t;
     }
 
     private record Drawn(MeleeStyle style, long at) {}
@@ -54,7 +81,7 @@ public final class Bosom {
     public static boolean hides(LivingEntity who, ItemStack stack) {
         if (stack.isEmpty() || !(who instanceof Player) || who.isUsingItem() || stack.getItem() instanceof ShieldItem || !NinjaStatus.of(who).ninjaMode) return false;
         MeleeStyle main = MeleeStyles.of(who.getMainHandItem());
-        return !main.armed && !MeleeStyles.of(stack).armed && fighting(who);
+        return !main.armed && !MeleeStyles.of(stack).armed && (fighting(who) || casting(who));
     }
 
     /** 拳が空いているか */

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "tag": "ninkai:chouchin"
+  },
+  {
+   "item": "minecraft:purple_dye"
+  }
+ ],
+ "result": {
+  "id": "ninkai:chouchin_murasaki",
+  "count": 1
+ }
+}

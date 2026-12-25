@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SSS",
+  "NMN",
+  "PPP"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
+  },
+  "M": {
+   "item": "minecraft:green_dye"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "ninkai:kanban_cha",
+  "count": 1
+ }
+}

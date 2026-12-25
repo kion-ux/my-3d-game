@@ -40,7 +40,7 @@ public final class ParkourStage {
         ServerLevel l = Minecraft.getInstance().getSingleplayerServer().overworld();
         l.getServer().execute(() -> {
             Random r = new Random(815);
-            for (int x = -30; x < 340; x++) {
+            for (int x = -30; x < 420; x++) {
                 for (int z = -26; z <= 26; z++) {
                     int w = Math.abs(z);
                     BlockState s = w <= 2 ? pick(r, Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE, Blocks.CRACKED_STONE_BRICKS)
@@ -51,13 +51,13 @@ public final class ParkourStage {
             // 並び立つ塔（糸の掛かり所と背景）
             for (int side = -1; side <= 1; side += 2) {
                 int x = -12 + (side > 0 ? 6 : 0);
-                while (x < 320) {
+                while (x < 400) {
                     int half = 3 + r.nextInt(2), gap = 5 + r.nextInt(5);
                     WireStage.tower(l, x + half, side * (13 + half), half, 2 + r.nextInt(4), 5, r);
                     x += half * 2 + 1 + gap;
                 }
             }
-            for (int x = -12; x < 320; x += 12) for (int s = -1; s <= 1; s += 2) if (x < 66 || x > 92) WireStage.lamp(l, x, s * 7);
+            for (int x = -12; x < 400; x += 12) for (int s = -1; s <= 1; s += 2) if (x < 66 || x > 92) WireStage.lamp(l, x, s * 7);
             gate(l, 34);
             gate(l, 36);
             hurdle(l, 48);
@@ -70,6 +70,8 @@ public final class ParkourStage {
             terrace(l, 209, 217, 5);
             pond(l, 234, 254);
             runWall(l, 261, 282);
+            rise(l, 306, 6, 7);
+            WireStage.torii(l, 340, 26);
             LoggerFactory.getLogger("ninkai_dev").info("[NKDEV] 修行場 完成");
         });
     }
@@ -131,6 +133,17 @@ public final class ParkourStage {
             int half = x <= x1 ? high * 2 : high * 2 - (x - x1);
             for (int z = -5; z <= 5; z++) {
                 for (int y = 0; y < half / 2; y++) set(l, x, G + 1 + y, z, Math.abs(z) == 5 || x == x0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.PACKED_MUD.defaultBlockState());
+                if (half % 2 == 1) set(l, x, G + 1 + half / 2, z, (Math.abs(z) >= 4 ? Blocks.STONE_BRICK_SLAB : Blocks.MUD_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            }
+        }
+    }
+
+    /** 半段ずつ上る坂と、切り落としの高台 */
+    private static void rise(ServerLevel l, int x0, int high, int flat) {
+        for (int i = 1; i <= high * 2 + flat; i++) {
+            int half = Math.min(i, high * 2), x = x0 + i;
+            for (int z = -5; z <= 5; z++) {
+                for (int y = 0; y < half / 2; y++) set(l, x, G + 1 + y, z, Math.abs(z) == 5 || i == high * 2 + flat ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.PACKED_MUD.defaultBlockState());
                 if (half % 2 == 1) set(l, x, G + 1 + half / 2, z, (Math.abs(z) >= 4 ? Blocks.STONE_BRICK_SLAB : Blocks.MUD_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
             }
         }
@@ -215,8 +228,11 @@ public final class ParkourStage {
         step("空中跳躍", after(4), "space", "down");
         step("宙2", after(3), "space", "up");
         step("瞬身", after(5), "q", "tap");
-        step("止まる", p -> p.onGround() && since > 14, "w", "up", "ctrl", "up");
-        step("終わり", after(30));
+        step("坂を上る", x(326), "look", "4");
+        step("受け身", p -> p.getX() > 330 && p.onGround());
+        step("最後の滑り", after(22), "shift", "down");
+        step("止まる", after(9), "w", "up", "ctrl", "up");
+        step("終わり", after(34));
     }
 
     public static void auto(String[] a) {

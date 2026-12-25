@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "KSK",
+  "KPK",
+  "KSK"
+ ],
+ "key": {
+  "K": {
+   "item": "ninkai:shikkui"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  }
+ },
+ "result": {
+  "id": "ninkai:mushiko_mado",
+  "count": 4
+ }
+}

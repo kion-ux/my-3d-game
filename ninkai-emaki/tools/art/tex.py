@@ -12,6 +12,7 @@ wrap=False にすると端で切れる（1枚絵用）。
 変化（blockstate の乱数で混ぜる 2〜4 枚）は var=0,1,2… で作る。縁の近くは全変化で同じ絵、内側だけが変わるので、
 どの順に並べても継ぎ目が出ない。乱数で置く物は t.inner() で内側に置く。
 """
+import json
 import os
 
 import numpy as np
@@ -168,7 +169,20 @@ def save(im, rid, mcmeta=None):
     p = os.path.join(TEXDIR, rid.split(':')[-1] + '.png')
     os.makedirs(os.path.dirname(p), exist_ok=True)
     im.save(p, optimize=True)
+    if mcmeta:
+        with open(p + '.mcmeta', 'w', encoding='utf-8') as f:
+            f.write(json.dumps({'animation': mcmeta}, separators=(',', ':')) + '\n')
     return p
+
+
+def film(ims, rid, time=4, blend=True):
+    """動く絵。コマを縦に積んで mcmeta を添える（コマは正方形でなくてよい）"""
+    ims = [i.image() if isinstance(i, Tex) else i for i in ims]
+    w, h = ims[0].size
+    o = Image.new('RGBA', (w, h * len(ims)))
+    for i, im in enumerate(ims):
+        o.paste(im, (0, h * i))
+    return save(o, rid, {'frametime': time, **({'interpolate': True} if blend else {}), 'width': w, 'height': h})
 
 
 def tiled(ims, n=6, k=3, seed=1):

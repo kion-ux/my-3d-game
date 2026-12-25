@@ -75,6 +75,8 @@ final class FudeMoji {
     private double reach;
     private float speed;
     private FxNode node;
+    /** 走り抜ける体に付いて進む画。置き去りにすると、後ろのカメラを塞ぐ */
+    private boolean along;
 
     private FudeMoji(MeleeCut cut, boolean glyph, float size, double depth) {
         fx = cut.fx;
@@ -112,7 +114,11 @@ final class FudeMoji {
             case "fude_air_1" -> free(cut, 1.5F, 2.3).add(cut, MIKAZUKI, -1.6F, 1.6F, seed);
             case "fude_air_2" -> free(cut, 1.9F, 0.2).add(cut, WA, -4.2F, 1.4F, seed);
             case "fude_air_3" -> free(cut, 1.7F, 2.5).add(cut, TAKI, -1.2F, 0.6F, seed);
-            case "fude_dash" -> free(cut, 2.4F, 0.6).add(cut, NAGARE, -2.2F, 1.8F, seed);
+            case "fude_dash" -> {
+                FudeMoji m = free(cut, 1.75F, 2.7);
+                m.add(cut, NAGARE, -2.2F, 1.8F, seed);
+                m.along = true;
+            }
             case "fude_tame" -> {
                 FudeMoji m = free(cut, 2.1F, 2.9);
                 m.add(cut, ICHI, -1.5F, 0.9F, seed);
@@ -184,6 +190,7 @@ final class FudeMoji {
         }
         if (stamped < 0) {
             if (glyph) pos = pos.lerp(home(), 0.30);
+            else if (along && dry < 0) pos = pos.lerp(home(), 0.65);
             boolean all = true;
             for (Stroke s : strokes) if (!s.done) all = false;
             if (all && dry < 0 && ++idle > KEEP) {
@@ -444,15 +451,10 @@ final class FudeMoji {
         o[2] += 0.35F * Mth.sin(t * Mth.PI) - 0.10F;
         o[6] = width(new float[] {0, 0.05F, 0.12F, 0.20F, 0.55F, 0.17F, 0.9F, 0.26F, 1, 0.16F}, t);
     };
-    /** 走り抜けの一筆。右の後ろから腰の高さを左の前へ巻く */
+    /** 走り抜けの一筆。右の地すれすれから、行く手を斜めに横切って左の肩へ抜ける */
     private static final Shape NAGARE = (t, o) -> {
-        float a = -2.5F + 3.6F * t, s = Mth.sin(a), c = Mth.cos(a);
-        o[0] = -s * 0.95F;
-        o[1] = -0.26F + 0.30F * t * t + 0.10F * c;
-        o[2] = c * 0.95F;
-        o[3] = -s * 0.42F;
-        o[4] = -0.90F;
-        o[5] = c * 0.42F;
-        o[6] = width(new float[] {0, 0.01F, 0.3F, 0.10F, 0.75F, 0.19F, 0.92F, 0.13F, 1, 0.01F}, t);
+        float x = 1.35F - 2.75F * t;
+        shell(o, x, -0.72F + 0.16F * t + 0.92F * t * t + 0.10F * Mth.sin(t * 7), 1.6F);
+        o[6] = width(new float[] {0, 0.02F, 0.18F, 0.13F, 0.55F, 0.23F, 0.84F, 0.15F, 1, 0.006F}, t);
     };
 }

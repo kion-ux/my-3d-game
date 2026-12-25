@@ -44,7 +44,10 @@ final class WorldFx {
 
     /** 地面が弾ける。debris と slam が共用 */
     static void quake(FxContext c, float r, float power) {
-        FxRamp dust = c.dustRamp(c.pos);
+        quake(c, r, power, c.dustRamp(c.pos));
+    }
+
+    static void quake(FxContext c, float r, float power, FxRamp dust) {
         FxGround g = c.ground(r * 2.2F);
         FxStyle wave = FxStyle.tile("smoke", "noise").uvA(Math.round(r * 5), 1).uvB(Math.round(r * 3), 1).scrollA(0, -0.02F).ramp(dust).matte().edge(0, 0.48F).edgeSoft(0.2F).soft(0.4F);
         c.draw(14, (d, t, age) -> {

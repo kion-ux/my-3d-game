@@ -247,14 +247,14 @@ final class GreatScrollFx {
             }
             // 照り返しは身だけに。紙まで届くと、外の面が沈んで灰色になり、縁が白く焼ける
             Stage.shine(() -> feet(1).add(fore.scale(0.6)).add(0, 1.4, 0), 2.1F, s.bright, fp ? 0.42F : 0.95F, 1, 2, 7);
-            FxStyle pulse = FxStyle.brushRing(0.80F, 0.10F).ramp(fire).glow(0.4F).bloom(0.6F).soft(0.3F), core = FxStyle.glow().ramp(fire).bloom(0.6F).soft(0);
+            FxStyle pulse = FxStyle.brushRing(0.82F, 0.05F).ramp(fire).glow(0.25F).bloom(0.35F).heat(0.72F).soft(0.3F), core = FxStyle.glow().ramp(fire).bloom(0.6F).soft(0);
             // 名が胸へ届いた時の、身の内の灯り
             c.draw(9, 9, (d, t, age) -> {
                 Vec3 at = chest(d.partial());
                 d.light(at, 6, s.main, (fp() ? 0.7F : 1.1F) * (1 - t));
                 if (fp()) return;
-                d.billboard(core.alpha(0.75F * (1 - t)).heat(1.4F - t), at, 0.30F + 0.35F * CoreCurve.out(t), 0);
-                d.billboard(pulse.erode(t * t), at, 0.35F + 0.75F * CoreCurve.out(t), i * 40);
+                d.billboard(core.alpha(0.45F * (1 - t)).heat(0.95F - 0.4F * t), at, 0.30F + 0.35F * CoreCurve.out(t), 0);
+                if (i % 3 == 2) d.billboard(pulse.erode(t * t).alpha(0.8F), at, 0.35F + 0.75F * CoreCurve.out(t), i * 40);
             });
             if (c.mine()) FxScreen.shake(0.05F + 0.07F * i / beats, 3);
         }

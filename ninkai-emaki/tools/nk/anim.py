@@ -17,6 +17,7 @@
   elbow_r / _l    肘の張り(度, 外が正)
   aim_r / _l      肩から手首への向き (x,y,z)。モデル座標なので、胸をどれだけ捻っても腕の向きは変わらない。曲げは forearm_r で書く。 aimw_r で重み
                   elbow_r=90 で肘が上がり手が下を向く、-90 で手が上を向く（腕を真横へ出した時）
+  blade_r / _l    持った刃の向き (x,y,z)。モデル座標。腕がどこにあっても刃先がそちらを指すよう手首を解く。書くと hand の代わりになる。 bladew_r で重み
   look            顔の向き(度)。モデル座標。体がどれだけ捻れても視線を保つ。書くと head の代わりになる。 lookw で重み
 時間は tick。補間名は Java の Ease と同じ。
 """
@@ -590,6 +591,19 @@ class Clip:
                     w = float(np.clip(v.get(f'{kind}w_{s}', [1])[0], 0, 1))
                     hr = v.get('palm_' + s)
                     apply_arm_ik(pose, s, g, hr, w, sp, float(v.get('elbow_' + s, [0])[0]), stretch=False, near=near.get('arm_' + s))
+        for s in 'rl':
+            w = float(np.clip(v.get('bladew_' + s, [1])[0], 0, 1))
+            if 'blade_' + s not in v or w <= 0:
+                continue
+            hn = 'hand_' + s
+            d = norm(skeleton(BONES, pose)['forearm_' + s][:3, :3].T @ np.asarray(v['blade_' + s], float))
+            c = float(np.clip(-d[2], -1, 1))
+            ax = np.array([d[1], -d[0], 0.0])                       # (0,0,-1) から d への最短の回し
+            ax = norm(ax) if np.linalg.norm(ax) > 1e-4 else np.array([1.0, 0, 0])
+            k = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+            R = np.eye(3) + math.sqrt(max(0, 1 - c * c)) * k + (1 - c) * k @ k
+            h0 = np.asarray(pose.get(hn, {}).get('rot', (0, 0, 0)), float)
+            pose.setdefault(hn, {})['rot'] = to_euler(R if w >= 1 else slerp_m(euler(h0), R, w), near.get(hn, h0))
         return pose
 
     def bake(self):

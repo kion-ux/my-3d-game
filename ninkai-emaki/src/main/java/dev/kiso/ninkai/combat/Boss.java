@@ -11,6 +11,12 @@ import net.neoforged.neoforge.common.Tags;
 public final class Boss {
     public interface Marker {}
 
+    /** 段を持つボス。決め手（構えを崩しての止め）は、体力ではなくこの段をひとつ奪う */
+    public interface Phased {
+        /** 今の段を終わらせる。最後の段なら倒れる。奪えない時（変わり目など）は false を返せば、体力の四割の傷になる */
+        boolean breakPhase(net.minecraft.world.entity.LivingEntity by);
+    }
+
     public static final TagKey<EntityType<?>> TAG = TagKey.create(Registries.ENTITY_TYPE, NkId.of("bosses"));
 
     private Boss() {}

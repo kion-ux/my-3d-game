@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat;
 
+import dev.kiso.ninkai.combat.clash.KimetePayload;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.melee.Melee;
 import dev.kiso.ninkai.combat.melee.MeleeDir;
@@ -24,6 +25,7 @@ final class CombatNet {
         r.playToClient(HitStopPayload.TYPE, HitStopPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.combat.HitStopClient.handle(p)));
         r.playToClient(WaveRowsPayload.TYPE, WaveRowsPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.combat.CombatClient.waveRows(p)));
         r.playToClient(RisePayload.TYPE, RisePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.combat.RiseRenderer.handle(p)));
+        r.playToClient(KimetePayload.TYPE, KimetePayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.combat.clash.KimeteClient.handle(p)));
         r.playToClient(DebrisPayload.TYPE, DebrisPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.kiso.ninkai.client.combat.DebrisRenderer.handle(p)));
     }
 

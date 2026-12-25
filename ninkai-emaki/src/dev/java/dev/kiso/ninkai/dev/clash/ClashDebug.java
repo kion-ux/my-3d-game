@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -71,6 +72,8 @@ public final class ClashDebug {
             LivingEntity foe = foe(p);
             ExchangeBrain b = foe == null ? null : ExchangeBrain.get(foe);
             if (b == null) return;
+            Midare.clear(p);
+            Midare.clear(foe);
             for (Pattern q : Rank.JOUNIN.patterns()) if (q.name().equals(a[0])) b.begin(q, 0);
             for (Pattern q : Rank.GENIN.patterns()) if (q.name().equals(a[0])) b.begin(q, 0);
         });
@@ -91,6 +94,45 @@ public final class ClashDebug {
             KimePair pair = KimePair.get(a[0]);
             if (foe == null || pair == null) return;
             Kimete.start(p.serverLevel(), p, foe, pair);
+        });
+    }
+
+    /** 人どうしの判定の確かめ: 見えない二人目を前に立たせ、同時に打たせる。 [打つ回数] [相手が遅れる tick] */
+    public static void pvp(String[] a) {
+        int n = a.length > 0 ? Integer.parseInt(a[0]) : 3, late = a.length > 1 ? Integer.parseInt(a[1]) : 0;
+        run(p -> {
+            var other = net.neoforged.neoforge.common.util.FakePlayerFactory.get(p.serverLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("aite".getBytes()), "aite"));
+            var l = p.getLookAngle();
+            other.moveTo(p.getX() + l.x * 2.2, p.getY(), p.getZ() + l.z * 2.2, p.getYRot() + 180, 0);
+            other.setHealth(20);
+            p.serverLevel().addFreshEntity(other);
+            dev.kiso.ninkai.ninja.NinjaStatus.of(other).ninjaMode = true;
+            var log = com.mojang.logging.LogUtils.getLogger();
+            dev.kiso.ninkai.combat.Later.repeat(p.serverLevel(), 0, i -> {
+                int at = i % 22;
+                int t = Tsuba.clock(p);
+                if (t >= 0) {
+                    for (int beat : Tsuba.BEATS) {
+                        if (t == beat) Melee.press(p, false, MeleeDir.STAND);
+                        if (t == beat + 3) Melee.press(other, false, MeleeDir.STAND);
+                    }
+                } else if (i / 22 < n) {
+                    if (at == 0) {
+                        var d = Vec3.directionFromRotation(0, p.getYRot());
+                        other.moveTo(p.getX() + d.x * 2.2, p.getY(), p.getZ() + d.z * 2.2, p.getYRot() + 180, 0);
+                    }
+                    if (at == 0) Melee.press(p, false, MeleeDir.STAND);
+                    if (at == late) Melee.press(other, false, MeleeDir.STAND);
+                    if (at > late && at < 14) {
+                        Tsuba.press(p);
+                        Tsuba.press(other);
+                    }
+                }
+                if (i % 4 == 0) log.info("[pvp] {} lock={} hp={}/{} midare={}/{} dist={}", i, t, p.getHealth(), other.getHealth(), (int) (Midare.ratio(p) * 100), (int) (Midare.ratio(other) * 100), p.distanceTo(other));
+                if (i < n * 22 + 60) return true;
+                other.discard();
+                return false;
+            });
         });
     }
 

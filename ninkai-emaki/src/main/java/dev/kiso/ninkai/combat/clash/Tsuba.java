@@ -25,7 +25,7 @@ public final class Tsuba {
     /** 拍（tick）。クリップ {@code tsuba} の体を入れる所と同じ */
     public static final int[] BEATS = {14, 24, 32};
     private static final int END = 36, BAR = 200;
-    private static final double GAP = 1.9;
+    private static final double GAP = 2.25;
     private static final Map<LivingEntity, Lock> LOCKS = WorldLeftovers.track(new WeakHashMap<>());
     private static final Map<LivingEntity, Long> PRESSED = new WeakHashMap<>();
 

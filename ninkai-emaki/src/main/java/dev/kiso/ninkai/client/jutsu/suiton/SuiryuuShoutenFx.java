@@ -104,7 +104,7 @@ final class SuiryuuShoutenFx {
         // 1枚目: 低い所から術者を見上げ、背後に立った龍が頭上を越えていく
         cuts.cut(23).from(cuts.me(4.6, 0.35, 9.0)).to(cuts.me(3.8, 0.3, 7.6)).look(cuts.me(0, 2.4, -2)).lookTo(cuts.me(0.2, 5.6, -1)).fov(0.12F, 0.24F).roll(-4, 3);
         // 2枚目: 天で身を返す顔のそばから、落ちる龍と並んで地面まで降りるひと続きの絵
-        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(16)).add(0, 20, 0), low = goal.add(right.scale(15.5)).add(fwd.scale(-8)).add(0, 1.5, 0);
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(16)).add(0, 20, 0), low = goal.add(right.scale(19.5)).add(fwd.scale(-9)).add(0, 1.5, 0);
         double drop = (BURST + DIVE + 1 - 23) / 41.0, land = (BURST + STRIKE + 1 - 23) / 41.0;
         cuts.cut(41).from(CutList.at(sky)).to(CutList.at(low)).look(face).ease(t -> {
             if (t < drop) return 0.10 * t / drop;

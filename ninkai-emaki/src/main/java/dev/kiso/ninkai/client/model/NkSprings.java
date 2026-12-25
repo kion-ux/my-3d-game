@@ -15,6 +15,7 @@ import org.joml.Vector3f;
  * <li>damp … 1tick後に残る速度の割合</li>
  * <li>grav … 重力。<b>束縛姿勢の形は「重力込みで釣り合った形」とみなす</b>ので、立っているだけでは形が崩れず、体が傾いた・逆さになった時に垂れる</li>
  * <li>drag … 体の移動・回転からどれだけ取り残されるか。0=体に付いて来る(慣性なし) / 1=完全に置いて行かれる</li>
+ * <li>air … 薄い布の空気の抵抗。1tick で失う速度の割合。0=使わない / 0.5 で走ると後ろへ流れる</li>
  * <li>limit … 骨の局所軸ごとの曲がりの上限(度)</li>
  * </ul>
  */
@@ -217,6 +218,21 @@ final class NkSprings {
                 // 減衰比の下限。尾や髪(硬さが主)は歩調と共振しやすいので強く、鎖や提灯(重さが主)は振り子として揺らす。先の節ほど強く
                 float st = Math.max(dyn.stiff(), 0.01F), omega = (float) Math.sqrt(K * (st + dyn.grav()));
                 float zeta = Math.min(0.80F, 0.10F + 0.75F * st / (st + dyn.grav()) + 0.09F * depth[i]) - (float) (-Math.log(Mth.clamp(dyn.damp(), 0.01F, 1F)) / (2F * omega));
+                float air = dyn.air();
+                if (air > 0F) { // 薄い布: 体ではなく空気に止められる。速いほど後ろへ真っすぐ流れ、横へ暴れない
+                    zeta *= 0.25F;
+                    float e = 1F - (float) Math.pow(1F - Math.min(air, 0.95F), STEP);
+                    ux -= ux * e;
+                    uy -= uy * e;
+                    uz -= uz * e;
+                    double sx = px - pivot[o], sz = pz - pivot[o + 2], run = Math.sqrt(sx * sx + sz * sz);
+                    if (run > 0.02) { // 流れる布の上を、根元から先へ波が走る
+                        double w = Math.min(run, 0.4) * 0.16 * Math.min(1, 0.3 + 0.25 * depth[i]) * len, a = simTime * 1.25 - depth[i] * 0.95 + b.index;
+                        ux += -sz / run * Math.sin(a) * w;
+                        uz += sx / run * Math.sin(a) * w;
+                        uy += Math.sin(a * 0.83 + 1.1) * w * 0.8;
+                    }
+                }
                 if (zeta > 0F) {
                     float e = 1F - (float) Math.exp(-2F * zeta * omega * STEP);
                     ux += (fx - ux) * e;

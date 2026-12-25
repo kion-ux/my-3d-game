@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.item.souzou;
 
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
+import dev.kiso.ninkai.client.fx.FxCapture;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxPose;
@@ -282,6 +283,15 @@ final class SoraFx {
                     q.set((float) (side.x * x + fore.x * z), row * (tall * 0.86F) + v * tall + 0.05F * Mth.sin(u * 4 + row), (float) (side.z * x + fore.z * z));
                 });
             }
+        });
+        // 体が端から白い紙へ変わっていく
+        if (!fp) c.draw(life + 10, (d, t, age) -> {
+            if (gone[0] >= 1 || e.isInvisible()) return;
+            FxCapture body = FxCapture.entity(e, d.partial());
+            if (body.isEmpty()) return;
+            FxStyle paper = FxStyle.ghost(body.texture).uvB(2.2F, 2.2F).ramp(FxRamp.stops(0F, 0xCFC6B4, 0.5F, 0xEDE7DA, 1F, 0xFFFFFF)).heat(1.25F).glow(0.10F).lit(0.55F).soft(0).bias(0.02F);
+            float k = Math.min(1, age / (life - 4F));
+            d.at(e.getPosition(d.partial())).captured(paper.erode(Math.max(1 - k * 1.05F, gone[0])), body);
         });
         // 覚えた事が、墨の字屑になって体から剥がれ落ちる
         c.emit("glyph").ramp(ItemBrush.SUMI).glow(0).lit(0.4F).pickFrame().body(e).outward().speed(0.01F, 0.04F).gravity(0.003F).drag(0.95F).turbulence(0.008F, 0.8F).rotation(0, 360).life(18, 34).size(0.05F, 0.10F).erode(Curve.of(0, 0, 0.4F, 0.1F, 1, 1)).rate(fp ? 1 : 2, life);

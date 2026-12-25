@@ -105,7 +105,29 @@ def kaiden(n=512):
     return lum, a
 
 
+def daiji(ch, name, n=256):
+    """宙に立つ一字。中は濃く、縁へにじむ。色は塗る側の階段が決める"""
+    k = 3
+    N = n * k
+    im = Image.new('L', (N, N))
+    f = ImageFont.truetype(FUDE, int(N * .86))
+    ImageDraw.Draw(im).text((N * .5, N * .5), ch, 255, font=f, anchor='mm', stroke_width=int(N * .010), stroke_fill=255)
+    P = np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
+    B = np.asarray(im.resize((n, n), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.2)), float) / 255
+    g = np.indices((n, n)).transpose(1, 2, 0).astype(float)
+    q = np.dstack([g, np.zeros((n, n))])
+    warp = (noise(q, .09, 4) - .5) * .45 + (noise(q, .3, 9) - .5) * .2
+    a = np.clip((B - .34 + warp * .5) * 7, 0, 1)
+    # かすれ: 筆の走る斜めの筋
+    dry = np.clip((noise(np.dstack([(g[..., 0] + g[..., 1]) * .035, (g[..., 0] - g[..., 1]) * .35, g[..., 0] * 0]), 1.0, 6) - .24) * 9, 0, 1)
+    lum = np.clip(.30 + .62 * P * (.72 + .28 * dry) + warp * .15, 0, 1)
+    out = np.dstack([np.repeat(lum[..., None], 3, -1), a * (.45 + .55 * dry)])
+    Image.fromarray((out * 255).clip(0, 255).astype('uint8'), 'RGBA').save(f'{OUT}/{name}.png')
+
+
 def main():
+    daiji('昇', 'ji_noboru')
+    daiji('降', 'ji_kudaru')
     w = washi()
     l, a = kaiden()
     print('[souzou] 紙と印 ok')

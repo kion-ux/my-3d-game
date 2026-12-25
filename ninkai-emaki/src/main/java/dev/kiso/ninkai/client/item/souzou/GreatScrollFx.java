@@ -38,7 +38,7 @@ final class GreatScrollFx {
     /** 紙の上の墨: にじみ → 芯 */
     private static final FxRamp BOKU = FxRamp.stops(0F, 0x8A7454, 0.25F, 0x4A3C30, 0.55F, 0x1C1718, 1F, 0x0A090C);
     /** 名を離したあとに残る薄墨 */
-    private static final FxRamp USUZUMI = FxRamp.stops(0F, 0xC4AC80, 0.4F, 0x9A8058, 1F, 0x745C3E);
+    private static final FxRamp USUZUMI = FxRamp.stops(0F, 0xC4AC80, 0.4F, 0x8C7048, 1F, 0x5C452C);
     private static final FxRamp SHUIN = FxRamp.stops(0F, 0x5E0C0C, 0.28F, 0xA41C16, 0.60F, 0xDE4428, 0.86F, 0xFFE6BE, 1F, 0xFFF6E2);
     private static final SkyTone YOI = SkyTone.of(0x0C0A1C, 0x33203C, 0xC07A40).streak(0xF0C680, 0.55F).swirl(0.45F).glow(0xFFDFA2, 0.60F).cloud(0.55F, 0x120C1C, 0xE0A45C).land(0xF0C894, 0.34F, 0.30F).dim(0.34F);
     private static final int FLY = 13;
@@ -191,10 +191,10 @@ final class GreatScrollFx {
 
         private void cuts() {
             CutList l = CutList.of(e, JutsuRank.S);
-            int a = 13, b = Math.max(8, Math.round((seal - a) * 0.52F)), m = Math.max(6, seal - a - b - 3);
-            l.cut(a).from(l.me(1.7, 0.7, 4.4)).to(l.me(1.2, 0.55, 5.6)).look(l.me(0, 1.9, 0)).lookTo(l.me(0, 2.9, 0)).fov(-0.04F, 0.08F);
-            l.cut(b).from(l.me(6.6, 3.2, 4.0)).to(l.me(4.6, 1.5, 7.2)).look(l.me(0, 2.6, 0)).lookTo(l.me(0, 3.5, 0)).fov(0.04F, 0.12F).roll(3, 0);
-            l.cut(m).from(l.me(-6.2, 0.7, 5.4)).to(l.me(-3.6, 0.8, 7.4)).look(l.me(0, 3.3, 0)).lookTo(l.me(0, 4.0, 0)).fov(0.08F, 0.12F).roll(-3, 0);
+            // 足もとから煽る近い一枚 → 渦の外から見上げて回る → 大印を真下寄りの正面から
+            int a = 15, b = Math.max(8, seal - a - 3);
+            l.cut(a).from(l.me(1.0, 0.30, 2.0)).to(l.me(0.75, 0.42, 2.55)).look(l.me(0, 1.55, 0)).lookTo(l.me(0, 2.7, 0)).fov(0.06F, 0.16F).roll(-3, 0);
+            l.cut(b).from(l.me(5.4, 1.7, 2.6)).to(l.me(2.6, 1.25, 6.2)).look(l.me(0, 2.3, 0)).lookTo(l.me(0, 3.6, 0)).fov(0.06F, 0.14F).roll(4, 0);
             l.cut(3 + GreatRite.CATCH + 1).from(l.me(0.7, 0.45, 5.4)).to(l.me(0.4, 0.55, 6.1)).look(l.me(0, 4.1, 0)).lookTo(l.me(0, 3.8, 0)).fov(0.10F, 0.16F);
             l.out(8);
             l.gaze(1, 6, () -> spot(1, 3.3, 2.3), 0.85F, 0, 0);
@@ -389,7 +389,7 @@ final class GreatScrollFx {
                     FxRamp fire = ItemBrush.fire(s.school());
                     for (int side = 0; side < 2; side++) {
                         if (hot > 0.02F) write(o, q, h, k, lean, t, len, pull, from, r, s, side, 0.045F, name.ramp(fire).glow(0.75F).bloom(1F).lit(0).alpha(hot * show).heat(1.25F).bias(0.06F), 0, NamePaper.TEXT);
-                        write(o, q, h, k, lean, t, len, pull, from, r, s, side, 0.022F, name.ramp(left > 0.5F ? USUZUMI : BOKU).glow(0).bloom(0).lit(0.55F).alpha(show * (left > 0.5F ? 0.75F : 1 - left)).heat(1).bias(0.04F), 0, NamePaper.TEXT);
+                        write(o, q, h, k, lean, t, len, pull, from, r, s, side, 0.022F, name.ramp(left > 0.5F ? USUZUMI : BOKU).glow(0).bloom(0).lit(0.55F).alpha(show * (left > 0.5F ? 0.92F : 1 - left)).heat(1).bias(0.04F), 0, NamePaper.TEXT);
                         write(o, q, h, k, lean, t, len, pull, from, r, s, side, 0.022F, name.ramp(hanko(s.school())).glow(0).bloom(0.1F).lit(0.45F).alpha(show).heat(1).bias(0.04F), NamePaper.SEAL, 1);
                     }
                 }

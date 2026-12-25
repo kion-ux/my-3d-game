@@ -164,8 +164,16 @@ final class NamePaper {
         return kaiden != null ? kaiden : (kaiden = load("kaiden", false));
     }
 
+    private static final java.util.Map<String, ResourceLocation> JI = new java.util.HashMap<>();
+
+    /** 宙に立てる大きな一字（{@code textures/souzou/ji_<名>.png}） */
+    static ResourceLocation ji(String name) {
+        return JI.computeIfAbsent(name, k -> load("ji_" + k, false));
+    }
+
     /** 資源を読み直した時 */
     static void forget() {
+        JI.clear();
         washi = kaiden = null;
     }
 

@@ -235,6 +235,16 @@ final class KeikoView {
         }
 
         @Override
+        protected void setup(KeikoProp e, NkModelInstance m) {
+            if (e.kind() != KeikoProp.Kind.HATA) return;
+            // 竿が立ってから、幟が上から下へ開く
+            m.animator.add((mm, motion, time, dt) -> {
+                float t = (e.tickCount + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false) - e.delay() - 5) / 9F;
+                if (t < 1) mm.scale(mm.bone("nuno_1"), 1F, Math.max(0.02F, CoreCurve.out(t)), 1F);
+            });
+        }
+
+        @Override
         protected float bodyYaw(KeikoProp e, float partial) {
             return e.getYRot();
         }

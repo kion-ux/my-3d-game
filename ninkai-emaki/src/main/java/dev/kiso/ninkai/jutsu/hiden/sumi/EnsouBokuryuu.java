@@ -116,13 +116,13 @@ public final class EnsouBokuryuu extends Jutsu {
         Vec3 to = goal.subtract(at);
         double d = to.length(), a = r.age * 0.24;
         // 泳ぐ龍は真っ直ぐには進まない。近づくほど、うねりは締まる
-        double sway = Mth.clamp((d - 4) / 12, 0, 1) * 0.42;
+        double sway = Mth.clamp((d - 4) / 12, 0, 1) * 0.58;
         Vec3 want = d < 0.4 ? r.dir : to.scale(1 / d), side = want.cross(new Vec3(0, 1, 0));
         want = want.add(side.scale(Math.sin(a) * sway)).add(0, Math.cos(a * 0.8) * sway * 0.7, 0).normalize();
         r.dir = bend(r.dir, want, prey != null && d < 9 ? 24 : 13);
         Vec3 g = ctx.ground(at.add(r.dir.scale(1.5)), 2, 2);
         if (g != null && at.y + r.dir.y - g.y < 1.1) r.dir = new Vec3(r.dir.x, Math.max(r.dir.y, 0.15), r.dir.z).normalize();
-        s.drive(r.dir.scale(Mth.lerp(Math.min(1, (r.age - RISE) / 8.0), 0.8, 1.12)));
+        s.drive(r.dir.scale(Mth.lerp(Math.min(1, (r.age - RISE) / 8.0), 0.8, 1.02)));
         for (LivingEntity t : ctx.enemies(at.add(r.dir.scale(0.8)), 1.9)) if (r.held.size() < 4) seize(ctx, r, s, t);
         if (!r.held.isEmpty()) {
             LivingEntity t = r.held.getFirst();
@@ -201,7 +201,7 @@ public final class EnsouBokuryuu extends Jutsu {
         }
         ctx.fx("slam", r.eye).dir(r.fwd).params(r.force).range(120).send();
         ctx.soundAt(r.eye, "hiden.ensou.slam", 3.0F, 1F);
-        Terrain.by(ctx).debris(0, 0).spreadSpeed(1.6).lasting(300).crater(r.eye, 3.2, 1.6);
+        Terrain.by(ctx).debris(0, 0).noRim().spreadSpeed(1.6).lasting(300).crater(r.eye, 3.2, 1.6);
         for (LivingEntity t : ctx.enemies(r.eye.add(0, 0.8, 0), 4.2)) {
             Hit.of(ctx).share((r.held.contains(t) ? 0.56F : 0.42F) * r.force).from(r.eye).knockback(0.8).launch(0.5).heavy().plain().apply(t);
             SumiShimi.soak(ctx.caster, t, 100);

@@ -58,6 +58,8 @@ public final class Melee {
     private static final int FOLLOW_WINDOW = 18;
     /** 連撃の間隔の計算に入れておく止めの長さ */
     private static final int STOP = 2;
+    /** 当たる瞬間の間合い（体の中心どうし、ブロック） */
+    private static final double SPACE = 1.75;
     private static final int CHARGE_MIN = 5, CHARGE_FULL = 26, CHARGE_LIMIT = 100;
     /** 気拳の1打が使うチャクラ */
     public static final float CHI_COST = 2F;
@@ -309,17 +311,18 @@ public final class Melee {
         if (focus != null) {
             AABB bb = focus.getBoundingBox();
             Vec3 to = new Vec3(Mth.clamp(who.getX(), bb.minX, bb.maxX) - who.getX(), 0, Mth.clamp(who.getZ(), bb.minZ, bb.maxZ) - who.getZ());
-            double gap = to.length() - who.getBbWidth() * 0.5 - 0.75;
+            // 体の中心どうしで SPACE は空ける（近すぎると一人称で相手の胸しか見えない）
+            double gap = to.length() - Math.max(SPACE - focus.getBbWidth() * 0.5, who.getBbWidth() * 0.5 + 0.65);
             Vec3 d = to.lengthSqr() < 0.01 ? flat : to.normalize();
             face(d);
             if (who.onGround() && !chase) {
                 // 地面の摩擦で毎tick 0.546 倍に落ちるので、進む総量はおよそ 2.2 倍になる
-                double k = tired ? 0 : Mth.clamp(gap / 2.2, 0, m.kind == MeleeMove.Kind.SPRINT ? 1.6 : 1.15);
+                double k = tired ? 0 : Mth.clamp(gap / 2.2, -0.3, m.kind == MeleeMove.Kind.SPRINT ? 1.6 : 1.15);
                 HitStop.set(who, d.scale(k).add(0, v.y, 0));
             } else {
                 double ticks = Math.max(2, hitAt);
-                double up = Mth.clamp((bb.minY + bb.getYsize() * 0.3 - who.getY()) / ticks + 0.08 * ticks * 0.45, -0.7, 1.1);
-                HitStop.set(who, d.scale(Mth.clamp(gap / (ticks * 0.9), -0.1, 1.2)).add(0, m.kind == MeleeMove.Kind.SLAM && !chase ? Math.max(up, 0.18) : up, 0));
+                double up = Mth.clamp((bb.minY + bb.getYsize() * 0.08 - who.getY()) / ticks + 0.08 * ticks * 0.45, -0.7, 1.1);
+                HitStop.set(who, d.scale(Mth.clamp(gap / (ticks * 0.9), -0.28, 1.2)).add(0, m.kind == MeleeMove.Kind.SLAM && !chase ? Math.max(up, 0.18) : up, 0));
                 who.fallDistance = 0;
             }
         } else if (who.onGround()) {
@@ -493,7 +496,9 @@ public final class Melee {
             }
             case AIR -> {
                 // 当てるたびに自分も少し浮いて、相手と一緒に空中に残る
-                HitStop.set(who, new Vec3(who.getDeltaMovement().x * 0.3, 0.34, who.getDeltaMovement().z * 0.3));
+                // 上へ抜けてしまわないよう、相手の高さに合わせて浮き方を加減する
+                double lift = Mth.clamp(0.34 + (target.getY() - who.getY()) * 0.22, 0.10, 0.44);
+                HitStop.set(who, new Vec3(who.getDeltaMovement().x * 0.3, lift, who.getDeltaMovement().z * 0.3));
                 who.fallDistance = 0;
                 launched = target;
                 followWindow = FOLLOW_WINDOW;

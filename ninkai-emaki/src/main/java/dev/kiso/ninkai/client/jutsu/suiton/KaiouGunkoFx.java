@@ -46,6 +46,9 @@ final class KaiouGunkoFx {
 
     private static final List<Umi> SEAS = new ArrayList<>();
 
+    /** 直前の合図の場所と、その時に昇った月。海が照り返しの道を引くために読む */
+    private static Vec3 called = Vec3.ZERO, risen = Vec3.ZERO;
+
     private KaiouGunkoFx() {}
 
     static void register() {
@@ -82,6 +85,8 @@ final class KaiouGunkoFx {
         boolean open = k > 0.7F;
         Vec3 home = c.pos, f = c.dir, right = new Vec3(-f.z, 0, f.x), moon = moon(home, f);
         if (open) {
+            called = home;
+            risen = moon;
             Stage.sky(home, 150, TSUKIYO, 7, KaiouGunko.RISE + KaiouGunko.LIFE + KaiouGunko.DRAW + 26, 40).glowAt(moon);
             Stage.shine(() -> moon, 130, 0xE6E0C4, 0.75F, 10, KaiouGunko.LIFE, 40);
             FxStyle disc = FxStyle.tile("noise").uvA(0.40F, 0.40F).calm(0.72F).ramp(TSUKI).glow(0.45F).bloom(0.35F).lit(0).soft(0).edgeSoft(0.02F), cloud = FxStyle.sprite("suyari").ramp(KUMO).heat(0.8F).glow(0).bloom(0).lit(0).soft(0);
@@ -119,9 +124,9 @@ final class KaiouGunkoFx {
         // 三枚目: 決めの一枚。水柱に立つ背中の向こう、皇が月を横切る
         cuts.cut(29).from(cuts.me(-2.4, -0.4, -9.0)).to(cuts.me(-1.6, -0.9, -11.5)).look(cuts.me(0.8, 3.2, 6)).lookTo(cuts.me(-0.4, 3.6, 6)).fov(0.10F, 0.16F).roll(2, -2).ease(CutList::linear).free();
         // 四枚目: 引き。太鼓の連打とともに、六頭が一列の弧になって術者の頭上を渡る
-        cuts.cut(48).from(cuts.me(1.5, -1.2, -17)).to(cuts.me(-1.0, -3.4, -23)).look(cuts.me(-1, 3.4, 4)).lookTo(cuts.me(0.5, 4.6, 4)).fov(0.14F, 0.20F).roll(-2, 2).ease(CutList::linear).free();
+        cuts.cut(57).from(cuts.me(1.5, -1.2, -17)).to(cuts.me(-1.0, -3.4, -23)).look(cuts.me(-1, 3.4, 4)).lookTo(cuts.me(0.5, 4.6, 4)).fov(0.14F, 0.20F).roll(-2, 2).ease(CutList::linear).free();
         int b = KaiouGunko.RISE + KaiouGunko.BREACH, w = KaiouGunko.RISE + KaiouGunko.ROW1;
-        cuts.gaze(3, 4, () -> home.add(f.scale(4)), 0.35F, 0, -0.1F).gaze(KaiouGunko.RISE + 4, 8, () -> moon, 0.45F, -2, 0.3F).gaze(b + 4, 8, king, 0.80F, 3, 0).gaze(b + 20, 9, king, 0.65F, 0, 0).gaze(w + 4, 10, () -> home.add(f.scale(7)).add(0, 17.5, 0), 0.80F, -3, 0.2F).gaze(w + 42, 12, null, 0);
+        cuts.gaze(3, 4, () -> home.add(f.scale(4)), 0.35F, 0, -0.1F).gaze(KaiouGunko.RISE + 4, 8, () -> moon, 0.45F, -2, 0.3F).gaze(b + 4, 8, king, 0.80F, 3, 0).gaze(b + 20, 9, king, 0.65F, 0, 0).gaze(w + 4, 10, () -> home.add(f.scale(7)).add(0, 17.5, 0), 0.80F, -3, 0.2F).gaze(w + 50, 12, null, 0);
         cuts.out(10).play();
     }
 
@@ -139,12 +144,15 @@ final class KaiouGunkoFx {
         private final Ohnami.Line line = this::edge;
         @Nullable JutsuSerpent king;
         /** 沖。丘のまわりを見渡すかぎりの海に変える */
-        private static final int SPOKE = 104, ROWS = 32;
+        private static final int SPOKE = 112, ROWS = 40;
         private final boolean wide;
         private final Oki oki;
-        private final FxStyle okiDeep = FxStyle.tile("nami", "noise").uvA(34, 6).scrollA(0.002F, -0.006F).uvB(23, 5).scrollB(-0.003F, 0.002F).warp(0.24F).calm(0.45F).ramp(SuiryuuShoutenFx.RYUU).glow(0).bloom(0).alpha(0.985F).lit(0.42F).edgeSoft(0).soft(0.10F);
-        private final FxStyle okiFoam = FxStyle.tile("nami").uvA(34, 6).scrollA(0.002F, -0.006F).ramp(Mizu.AI).heat(1.4F).glow(0).bloom(0).lit(0.4F).edgeSoft(0).soft(0.03F);
+        private final FxStyle okiDeep = FxStyle.tile("nami", "noise").uvA(30, 6).scrollA(0.002F, -0.006F).uvB(19, 5).scrollB(-0.003F, 0.002F).warp(0.24F).calm(0.45F).ramp(SuiryuuShoutenFx.RYUU).glow(0).bloom(0).alpha(0.985F).lit(0.42F).edgeSoft(0).soft(0.10F);
+        private final FxStyle okiFoam = FxStyle.tile("nami").uvA(30, 6).scrollA(0.002F, -0.006F).ramp(Mizu.AI).heat(1.4F).glow(0).bloom(0).lit(0.4F).edgeSoft(0).soft(0.03F);
         private final FxStyle hem = Mizu.claws(58, 0.003F).lit(0.4F), hem2 = Mizu.claws(41, -0.004F).heat(0.88F).lit(0.4F);
+        /** 月の道。水面に砕けて、見る人の足元まで届く照り返し */
+        private final FxStyle road = FxStyle.tile("nami").uvA(2.2F, 15).scrollA(0.012F, -0.020F).ramp(TSUKI).heat(1.05F).glow(0.55F).bloom(0.25F).lit(0).edgeSoft(0).soft(0.05F);
+        private final Vec3 moon;
         private final Ohnami front = new Ohnami(96, Mth.TWO_PI * 38, 4.0F, true);
         private final Ohnami.Line frontLine = this::front;
         private float a, open, draw, reach, ebb, duck, duckO, fade, far;
@@ -157,6 +165,7 @@ final class KaiouGunkoFx {
             seed = (e.seed() & 255) * 0.2F;
             g = FxGround.around(c.level, at, 23);
             wide = k > 0.7F;
+            moon = called.distanceToSqr(at) < 100 ? risen : null;
             oki = wide ? new Oki(c.level, at) : null;
             wave = new Ohnami(RING, Mth.TWO_PI * 15.5F, 3.9F, true);
             stand = standO = e.owner() == null ? at : e.owner().position();
@@ -271,7 +280,7 @@ final class KaiouGunkoFx {
                 Vec3 p = new Vec3(stand.x, surface(stand) + 0.3, stand.z);
                 Mizu.drops(c, 0.09F).at(p).ring(3.0F, 0.4F).outward().speed(0.22F, 0.42F).lift(0.30F).life(16, 26).streak(0.4F).burst(26);
                 if (wide) for (int i = 0; i < 5; i++) {
-                    float an = c.rand(0, 6.28F), r = reach + c.rand(3, 20);
+                    float an = c.rand(0, 6.28F), r = reach + c.rand(3, 22);
                     Vec3 q = at.add(Mth.sin(an) * r, 0, Mth.cos(an) * r);
                     c.after(Math.round((r - 1.5F) / 1.75F), () -> {
                         if (!gone()) Mizu.drops(c, 0.10F).at(new Vec3(q.x, surface(q) + 0.2, q.z)).sphere(1.2F).dir(new Vec3(Mth.sin(an), 1.2, Mth.cos(an)), 40).speed(0.15F, 0.42F).life(16, 28).burst(7);
@@ -357,9 +366,11 @@ final class KaiouGunkoFx {
                     float an = u * Mth.TWO_PI, r = in + run * (0.55F * v + 0.45F * v * v), x = Mth.sin(an) * r, z = Mth.cos(an) * r, beat = ring(r), y = okiTop(x, z, r, beat), last = CoreCurve.smooth((v - 0.90F) / 0.10F);
                     o.set(x, Mth.lerp(last, y, Math.min(y, oki.ground(x, z) + 0.12F)) + (white ? 0.035F : 0), z);
                     float s = swell(x, z) / 0.7F;
-                    if (white) o.erode = Mth.clamp(0.84F - 0.20F * s - 0.62F * beat - 0.30F * last * Mth.sin(an * 23 + seed), 0.18F, 1) + er;
+                    // 泡は群れて流れ、あいだに凪いだ深い藍の広がりを残す
+                    float calm = Mth.sin(x * 0.085F + 1.7F * Mth.sin(z * 0.05F + seed) + a * 0.008F) * Mth.sin(z * 0.075F - x * 0.03F - a * 0.006F);
+                    if (white) o.erode = Mth.clamp(0.93F - 0.16F * s - 0.22F * calm - 0.72F * beat - 0.30F * last * Mth.sin(an * 23 + seed), 0.18F, 1) + er;
                     else {
-                        o.heat = 0.50F + 0.22F * s + 0.42F * beat + 0.10F * v + 0.2F * draw;
+                        o.heat = 0.42F + 0.24F * s + 0.16F * calm + 0.46F * beat + 0.08F * v + 0.2F * draw;
                         // 沖の果ては岬のように入り組んでちぎれる
                         o.erode = Math.max(er, edge * last * (0.55F + 0.45F * Mth.sin(an * 9 + seed) * Mth.sin(an * 14 - a * 0.02F)));
                     }
@@ -373,6 +384,21 @@ final class KaiouGunkoFx {
                 });
             }
             if (surf() > 0.1F) front.draw(d, at, frontLine, a, er);
+        }
+
+        private void road(FxDraw d, float er) {
+            Vec3 eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), to = moon.subtract(eye).multiply(1, 0, 1);
+            float show = CoreCurve.smooth((a - 14) / 16F) * (1 - CoreCurve.smooth(draw * 3)) * (1 - er), long_ = (float) to.length();
+            if (show < 0.02F || long_ < 20) return;
+            Vec3 f = to.scale(1 / long_), s = new Vec3(-f.z, 0, f.x);
+            d.at(at).cloth(road, 10, 56, (u, v, o) -> {
+                float t = 3 * (float) Math.pow(46, v), x = u * 2 - 1, wide = 1.0F + 0.13F * t;
+                Vec3 p = eye.add(f.scale(t)).add(s.scale(x * wide * (1 + 0.25F * Mth.sin(t * 0.9F - a * 0.12F))));
+                double px = p.x - at.x, pz = p.z - at.z, r = Math.sqrt(px * px + pz * pz);
+                o.set((float) px, surface(p) - (float) at.y + 0.06F + 0.004F * t, (float) pz);
+                float glitter = 0.50F + 0.5F * Mth.sin(t * 1.7F - a * 0.23F) * Mth.sin(t * 0.43F + a * 0.07F);
+                o.erode = r > far - 4 ? 1 : 1 - show * Mth.clamp((1 - x * x) * (0.34F + 0.34F * glitter), 0, 0.68F);
+            });
         }
 
         @Override
@@ -399,6 +425,7 @@ final class KaiouGunkoFx {
                     });
                 }
                 if (wide && a > 4) offing(d, er);
+                if (wide && moon != null) road(d, er);
                 wave.draw(d, at, line, a, er);
             }
             pillar(d, partial);
@@ -436,16 +463,16 @@ final class KaiouGunkoFx {
         }
     }
 
-    /** 沖の地面。2ブロックおきに一度だけ測る */
+    /** 沖の地面。3ブロックおきに一度だけ測る */
     private static final class Oki {
-        private static final int HALF = 32, N = HALF * 2 + 1;
+        private static final int HALF = 30, STEP = 3, N = HALF * 2 + 1;
         private final float[] y = new float[N * N];
 
         Oki(net.minecraft.world.level.Level level, Vec3 at) {
             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
             for (int j = 0; j < N; j++)
                 for (int i = 0; i < N; i++) {
-                    int x = Mth.floor(at.x) + (i - HALF) * 2, z = Mth.floor(at.z) + (j - HALF) * 2;
+                    int x = Mth.floor(at.x) + (i - HALF) * STEP, z = Mth.floor(at.z) + (j - HALF) * STEP;
                     if (!level.hasChunk(x >> 4, z >> 4)) continue;
                     // 画面側にある高さの地図は葉も数えるので、木の分だけ下りる
                     int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
@@ -459,7 +486,7 @@ final class KaiouGunkoFx {
         }
 
         float ground(float x, float z) {
-            float fx = Mth.clamp(x / 2 + HALF, 0, N - 1.001F), fz = Mth.clamp(z / 2 + HALF, 0, N - 1.001F);
+            float fx = Mth.clamp(x / STEP + HALF, 0, N - 1.001F), fz = Mth.clamp(z / STEP + HALF, 0, N - 1.001F);
             int i = (int) fx, j = (int) fz;
             return Mth.lerp(fz - j, Mth.lerp(fx - i, y[j * N + i], y[j * N + i + 1]), Mth.lerp(fx - i, y[(j + 1) * N + i], y[(j + 1) * N + i + 1]));
         }
@@ -469,7 +496,7 @@ final class KaiouGunkoFx {
 
     private static final class Shachi extends BodyFx<JutsuSerpent> {
         private final FxModel body = new FxModel("jutsu/shachi").wind(0.2F).play("swim");
-        private final FxStyle skin = body.skin(SHACHI).flow("nami", 0.09F).uvB(0.8F, 0.8F).scrollB(0.02F, 0).heat(1.24F).glow(0.32F).bloom(0.06F).lit(0.10F).soft(0), sheen = Mizu.claws(3, 0.03F), fin = Mizu.claws(5, 0.05F).heat(1);
+        private final FxStyle skin = body.skin(SHACHI).flow("nami", 0.09F).uvB(0.8F, 0.8F).scrollB(0.02F, 0).heat(1.24F).glow(0.42F).bloom(0.06F).lit(0.10F).soft(0), sheen = Mizu.claws(3, 0.03F), fin = Mizu.claws(5, 0.05F).heat(1);
         private final float size;
         private final boolean king;
         private int mode = -1;

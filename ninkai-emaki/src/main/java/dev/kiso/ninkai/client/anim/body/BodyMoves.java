@@ -155,7 +155,7 @@ public final class BodyMoves {
     void tick(LivingEntity e, boolean out, boolean free, float vy, boolean braking) {
         double now = NkClock.now();
         float size = size(e), v = s.speed / size;
-        boolean g = e.onGround();
+        boolean g = BodyState.grounded(e);
         System.arraycopy(w, 0, wO, 0, N);
         phaseO = phase;
         moveO = move;
@@ -282,7 +282,7 @@ public final class BodyMoves {
             x.strength = Math.max(x.strength, k);
             return;
         }
-        if (!e.onGround() || e.deathTime > 0) return;
+        if (!BodyState.grounded(e) || e.deathTime > 0) return;
         if (Math.abs(r) > Math.abs(f)) shot(hurts, "yarare_yoko", r > 0F, k, now);
         else shot(hurts, f < 0F ? "yarare_mae" : "yarare_ushiro", (e.getId() + e.tickCount / 3 & 1) == 0, k, now);
     }

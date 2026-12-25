@@ -46,7 +46,7 @@ public final class KaiouGunko extends Jutsu {
     /** 海の丘。q=中心からの割合 0..1、open=湧き具合、draw=引き具合。足元の地面からの水面の高さ。演出と判定の両方が使う */
     public static float level(float q, float open, float draw) {
         float c = Mth.cos(Mth.clamp(q, 0, 1) * Mth.HALF_PI);
-        return (1.35F + 1.75F * c * c) * open * (1 + 0.55F * draw * c);
+        return (1.25F + 3.1F * c * c) * open * (1 + 0.55F * draw * c);
     }
 
     /** 海の半径 */
@@ -172,10 +172,10 @@ public final class KaiouGunko extends Jutsu {
     /** 敵は海に浮かされ、うねりに回される。引く時は中心へ引きずられる */
     private static void afloat(JutsuContext ctx, Umi u, LivingEntity t, float open, float draw, float reach, int age) {
         double x = t.getX() - u.at.x, z = t.getZ() - u.at.z, r = Math.max(0.3, Math.sqrt(x * x + z * z));
-        if (r > (draw > 0 ? RADIUS + 3 : reach) || t.getY() < u.at.y - 6) return;
+        if (r > (draw > 0 || age > 16 ? RADIUS + 3 : reach) || t.getY() < u.at.y - 6) return;
         double top = u.at.y + level((float) (r / RADIUS), open * u.k, draw), y = top - t.getBbHeight() * 0.52;
         if (t.getY() > top + 0.9 && draw <= 0) return;
-        double hold = Boss.is(t) ? 0.25 : 1, dy = Mth.clamp((y - t.getY()) * 0.26, -0.34, 0.40), spin = 0.045, in = draw > 0 ? 0.16 + 0.55 * Math.min(1, Math.max(0, r - 4.6) / 5) : 0.012;
+        double hold = Boss.is(t) ? 0.25 : 1, dy = Mth.clamp((y - t.getY()) * 0.26, -0.34, 0.40), spin = 0.045, in = draw > 0 ? 0.16 + 0.55 * Math.min(1, Math.max(0, r - 4.6) / 5) : r > 11 ? 0.10 : 0.012;
         Vec3 v = t.getDeltaMovement(), want = new Vec3(v.x * 0.72 - z / r * spin - x / r * in, dy, v.z * 0.72 + x / r * spin - z / r * in);
         t.setDeltaMovement(hold < 1 ? v.lerp(new Vec3(want.x, v.y, want.z), hold) : want);
         t.hurtMarked = true;
@@ -358,8 +358,9 @@ public final class KaiouGunko extends Jutsu {
     private static void hunt(JutsuContext ctx, Umi u, int age) {
         if (u.cool-- > 0) return;
         List<LivingEntity> prey = ctx.enemies(u.at.add(0, 2, 0), RADIUS + 1.5);
-        if (prey.isEmpty()) {
-            play(ctx, u);
+        // 狩りの合間にも、手の空いた一頭が術者の目の前を跳ぶ
+        if (prey.isEmpty() || u.round % 4 == 3) {
+            play(ctx, u, !prey.isEmpty());
             return;
         }
         int busy = 0;
@@ -384,10 +385,10 @@ public final class KaiouGunko extends Jutsu {
     }
 
     /** 獲物がいない間も、鯱は海をまたいで跳び遊ぶ。術者の見ている側を選ぶ */
-    private static void play(JutsuContext ctx, Umi u) {
+    private static void play(JutsuContext ctx, Umi u, boolean prey) {
         Shachi s = u.host.get(1 + u.round % 5);
         u.round++;
-        u.cool = 11;
+        u.cool = prey ? 5 : 11;
         if (u.k < 0.4F || s.prey != null || s.mode != SWIM) return;
         double yaw = ctx.caster.getYRot() * Mth.DEG_TO_RAD, a = Math.atan2(-Math.sin(yaw), Math.cos(yaw)) + (u.round % 4 - 1.5) * 0.55, sg = u.round % 2 == 0 ? 1 : -1;
         Vec3 mid = u.at.add(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5), way = new Vec3(Math.cos(a) * sg, 0, -Math.sin(a) * sg);
@@ -396,7 +397,7 @@ public final class KaiouGunko extends Jutsu {
         // 今いる所から遠ければ、潜って回り込んでから次の機会に跳ぶ
         if (s.s.subtract(mid).horizontalDistance() > 9) {
             s.orbit = 9.5;
-            u.cool = 3;
+            if (!prey) u.cool = 3;
             return;
         }
         way = way.dot(s.body.velocity()) < 0 ? way.scale(-1) : way;

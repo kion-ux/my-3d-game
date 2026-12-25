@@ -58,7 +58,7 @@ final class Suimen {
     static boolean on(Player p) {
         if (SEAS.isEmpty() || !p.isAlive() || p.isPassenger() || p.isSpectator() || p.getAbilities().flying || p.isFallFlying() || NaminoriRide.active(p)) return false;
         double t = top(p);
-        return !Double.isNaN(t) && p.getY() < t + (standing ? 0.9 : 0.25) && p.getY() > t - 9;
+        return !Double.isNaN(t) && p.getY() < t + (standing ? 0.9 : 0.25) && p.getY() > t - 12;
     }
 
     private static void input(MovementInputUpdateEvent e) {

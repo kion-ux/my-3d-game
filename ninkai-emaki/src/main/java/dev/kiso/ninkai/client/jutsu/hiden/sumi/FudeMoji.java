@@ -77,6 +77,7 @@ final class FudeMoji {
     private FxNode node;
     /** 走り抜ける体に付いて進む画。置き去りにすると、後ろのカメラを塞ぐ */
     private boolean along;
+    private int keep = KEEP, dryLen = DRY;
 
     private FudeMoji(MeleeCut cut, boolean glyph, float size, double depth) {
         fx = cut.fx;
@@ -118,6 +119,10 @@ final class FudeMoji {
                 FudeMoji m = free(cut, 1.75F, 2.7);
                 m.add(cut, NAGARE, -2.2F, 1.8F, seed);
                 m.along = true;
+                if (cut.own()) {
+                    m.keep = 0;
+                    m.dryLen = 3;
+                }
             }
             case "fude_tame" -> {
                 FudeMoji m = free(cut, 2.1F, 2.9);
@@ -193,13 +198,13 @@ final class FudeMoji {
             else if (along && dry < 0) pos = pos.lerp(home(), 0.65);
             boolean all = true;
             for (Stroke s : strokes) if (!s.done) all = false;
-            if (all && dry < 0 && ++idle > KEEP) {
+            if (all && dry < 0 && ++idle > keep) {
                 dry = 0;
                 if (LIVE.get(who) == this) LIVE.remove(who);
             }
             if (all && idle == 2) for (int i = 0; i < 2; i++) SumiInk.drops(fx, world(strokes.getLast(), i == 0 ? 0.98F : 0.6F), 0.05F, new Vec3(0, -1, 0), 14, 0, 0.05F, 0.05F, 0.10F, 2);
         }
-        if (dry >= 0 && ++dry > DRY) end();
+        if (dry >= 0 && ++dry > dryLen) end();
     }
 
     private void end() {
@@ -233,7 +238,7 @@ final class FudeMoji {
     }
 
     private void render(FxDraw d) {
-        float partial = d.partial(), gone = dry < 0 ? 0 : CoreCurve.smooth((dry + partial) / DRY), fl = flown < 0 ? 0 : flown + partial, grow = 1 + Math.min(0.5F, fl * 0.07F);
+        float partial = d.partial(), gone = dry < 0 ? 0 : CoreCurve.smooth((dry + partial) / dryLen), fl = flown < 0 ? 0 : flown + partial, grow = 1 + Math.min(0.5F, fl * 0.07F);
         Minecraft mc = Minecraft.getInstance();
         boolean own = who == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
         Vec3 at = was.lerp(pos, partial), f = Vec3.directionFromRotation(0, yaw), r = f.cross(SumiInk.UP);

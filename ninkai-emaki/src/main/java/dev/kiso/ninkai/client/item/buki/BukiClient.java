@@ -5,6 +5,7 @@ import dev.kiso.ninkai.client.anim.fp.FirstPerson;
 import dev.kiso.ninkai.client.anim.human.HumanAnimator;
 import dev.kiso.ninkai.client.anim.human.Wield;
 import dev.kiso.ninkai.client.combat.melee.Bosom;
+import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
 import dev.kiso.ninkai.client.model.NkClock;
 import dev.kiso.ninkai.client.model.NkDraw;
 import dev.kiso.ninkai.client.model.NkItemRenderer;
@@ -13,6 +14,7 @@ import dev.kiso.ninkai.client.model.NkModelInstance;
 import dev.kiso.ninkai.client.model.NkWearables;
 import dev.kiso.ninkai.item.buki.Buki;
 import dev.kiso.ninkai.item.buki.BukiItems;
+import dev.kiso.ninkai.item.buki.BukiStyles;
 import dev.kiso.ninkai.ninja.NinjaStatus;
 import dev.kiso.ninkai.sound.NkSounds;
 import java.util.Map;
@@ -66,6 +68,11 @@ public final class BukiClient {
         NkWearables.provide(BukiClient::wear);
         FirstPerson.LAYERS.add(BukiClient::claws);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ClientTickEvent.Post.class, e -> Kusari.tick());
+        MeleeTrails.register(BukiStyles.TEKKOUKAGI.id, ClawTrail::play);
+        // 分銅の手は、鎖そのものが筋を引く
+        MeleeTrails.register(BukiStyles.KUSARIGAMA.id, cut -> {
+            if (cut.move.edge == null) MeleeTrails.common().play(cut);
+        });
         BukiFx.register();
     }
 

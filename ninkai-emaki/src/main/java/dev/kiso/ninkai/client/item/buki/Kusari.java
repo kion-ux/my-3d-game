@@ -29,6 +29,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -49,7 +52,7 @@ final class Kusari {
     /** 分銅の場所（使い手の足元から） */
     private Vec3 at, speed = Vec3.ZERO;
     private float then;
-    private double phase;
+    private double phase, stop;
     @Nullable private Entity caught;
     private long until;
 
@@ -128,7 +131,7 @@ final class Kusari {
         Vec3 eye = new Vec3(0, who.getEyeHeight() - 0.25, 0);
         if (a != null) {
             float t;
-            if (on(t = time(a, "kusari_2"), 3.2F, 11.5F)) return hand.lerp(eye.add(look.scale(REACH)), t < 5 ? ramp(t, 3.4F, 5.2F) : 1 - ramp(t, 6.6F, 11));
+            if (on(t = time(a, "kusari_2"), 3.2F, 11.5F)) return hand.lerp(eye.add(look.scale(stop(t < 4.6F, eye, look, REACH, partial))), t < 5 ? ramp(t, 3.4F, 5.2F) : 1 - ramp(t, 6.6F, 11));
             if (on(t = time(a, "kusari_3"), 2.6F, 11)) return polar(f, r, m * (-125 + 250 * ramp(t, 3.0F, 8.6F)), 1.2 + 3.1 * Mth.sin(ramp(t, 2.6F, 10.4F) * Mth.PI), eye.y - 0.15);
             if (on(t = time(a, "kusari_air2"), 1.2F, 9)) return polar(f, r, m * (-130 + 430 * ramp(t, 1.4F, 8.4F)), 1.0 + 3.0 * Mth.sin(ramp(t, 1.2F, 9) * Mth.PI), eye.y - 0.35);
             if (on(t = time(a, "kusari_dash"), 2.2F, 10.5F)) return polar(f, r, m * (-120 + 240 * ramp(t, 2.6F, 7.6F)), 1.2 + 3.1 * Mth.sin(ramp(t, 2.2F, 9.6F) * Mth.PI), 0.35);
@@ -138,7 +141,7 @@ final class Kusari {
             }
             if (on(t = time(a, "kusari_tame"), 2.6F, 19)) {
                 boolean held = caught != null && caught.isAlive() && who.level().getGameTime() < until;
-                Vec3 end = held ? caught.getPosition(partial).add(0, caught.getBbHeight() * 0.55, 0).subtract(who.getPosition(partial)) : eye.add(look.scale(FAR));
+                Vec3 end = held ? caught.getPosition(partial).add(0, caught.getBbHeight() * 0.55, 0).subtract(who.getPosition(partial)) : eye.add(look.scale(stop(t < 4.6F, eye, look, FAR, partial)));
                 w[0] = 2.6F;
                 if (held) return hand.lerp(end, t < 5 ? ramp(t, 3, 5) : 1);
                 return hand.lerp(end, t < 5.4F ? ramp(t, 3, 5.2F) : 1 - ramp(t, 9.5F, 16));
@@ -153,6 +156,19 @@ final class Kusari {
         // 垂らしておく
         w[0] = w[2] = 0;
         return hand;
+    }
+
+    /** 投げた分銅が止まる所まで: 正面の相手か壁。投げている間だけ測り直す */
+    private double stop(boolean flying, Vec3 eye, Vec3 look, double reach, float partial) {
+        if (!flying && stop > 0) return stop;
+        Vec3 a = who.getPosition(partial).add(eye), b = a.add(look.scale(reach));
+        HitResult wall = who.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who));
+        double best = wall.getType() == HitResult.Type.MISS ? reach : wall.getLocation().distanceTo(a) - 0.1;
+        for (LivingEntity e : who.level().getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(1), e -> e != who && e.isPickable() && !e.isSpectator())) {
+            Vec3 hit = e.getBoundingBox().inflate(0.35).clip(a, b).orElse(null);
+            if (hit != null) best = Math.min(best, hit.distanceTo(a) + 0.35);
+        }
+        return stop = Math.max(0.8, best);
     }
 
     private static boolean on(float t, float a, float b) {

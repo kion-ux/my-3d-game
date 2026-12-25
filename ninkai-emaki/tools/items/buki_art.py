@@ -51,14 +51,14 @@ def ninjatou():
 @item
 def kodachi():
     s = Sprite()
-    katana_like(s, (6.6, 25.4), 17.5, 3.5, .7, 8.2, R.AI, tw=2.9, guard=6.0, tsuba=R.COPPER, wave=1.5)
+    katana_like(s, (6.6, 25.4), 17.5, 3.5, .7, 8.2, R.SHU, tw=2.9, guard=6.0, tsuba=R.COPPER, wave=1.5)
     return s.edge()
 
 
 @item
 def katana():
     s = Sprite()
-    a = katana_like(s, (2.6, 29.4), 27.0, 3.1, 1.5, 10.2, R.LACQ, tw=2.7, guard=6.8, wave=1.05, hab=R.GOLD)
+    a = katana_like(s, (2.6, 29.4), 27.0, 3.1, 1.5, 10.2, R.AI, tw=2.7, guard=6.8, wave=1.05, hab=R.GOLD)
     s.dots([tuple(int(q) for q in a.p(5.0, -.2)), tuple(int(q) for q in a.p(5.9, -.2))], '#e4be5c')
     s.dots([tuple(int(q) for q in a.p(8.9, v)) for v in (-2.2, 2.2)], '#c48f38')
     return s.edge()
@@ -79,7 +79,7 @@ def naginata():
     s = Sprite()
     a = Axis((1.6, 30.4), 45)
     r = a.rib(0, 21.6, 2.3)
-    s.fill(r.mask, R.SHU, cyl(-r.v, .42) * .82 + .04, line=.5)
+    s.fill(r.mask, R.LACQ, cyl(-r.v, .42) * .86 + .10, line=.5)
     for u, L in ((0, 2.4), (6.8, 1.2), (12.6, 1.2), (19.0, 3.2)):
         s.fill(a.rib(u, u + L, 3.2).mask, R.GOLD, cyl(-a.V / 1.8, .5), line=.4)
     m = a.blob((21.6, -1.2, 1), (27.0, -1.3), (32.0, -2.2), (39.4, -5.8, 1), (37.4, -.6), (33.0, 2.0), (27.4, 1.9), (21.6, 1.3, 1))
@@ -97,7 +97,7 @@ def rokushaku():
     for u, L in ((0, 3.6), (35.8, 3.6)):
         s.fill(a.rib(u, u + L, 3.9).mask, R.DARKSTEEL, cyl(-a.V / 2.2, .5), line=.5)
     w = a.rib(14.4, 25.0, 3.3)
-    s.fill(w.mask, R.INK, cyl(-a.V / 1.9, .45) + .16 * (np.floor(a.U * .9 + a.V * .5) % 2), line=.4, inside=False)
+    s.fill(w.mask, R.BROWN, cyl(-a.V / 1.9, .45) * .7 + .16 * (np.floor(a.U * .9 + a.V * .5) % 2), line=.4, inside=False)
     return s.edge()
 
 
@@ -138,7 +138,7 @@ def kusarigama():
     s.fill(r.mask, R.WOOD, cyl(-r.v, .42) * .86 + .04, line=.55)
     for u in (0, 11.6):
         s.fill(a.rib(u, u + 1.5, 3.5).mask, R.DARKSTEEL, cyl(-a.V / 2, .5), line=.4)
-    s.fill(a.rib(3.0, 8.6, 3.0).mask, R.INK, cyl(-a.V / 1.7, .45) + .15 * (np.floor(a.U * .9) % 2), inside=True)
+    s.fill(a.rib(3.0, 9.6, 3.0).mask, R.AI, cyl(-a.V / 1.7, .45) + .15 * (np.floor(a.U * .9) % 2), inside=True)
     # 鎌の刃: 柄頭から右へ弧を描いて下りる
     m = K.blob([a.p(15.6, -1.6, 1), (15.8, 5.0), (21.6, 3.4), (27.0, 6.4), (30.0, 12.8), (30.2, 18.4, 1), (27.2, 13.4), (23.0, 9.8), (18.6, 9.4), a.p(14.6, 1.6, 1)])
     d = np.hypot(*(np.array(np.meshgrid(np.arange(m.shape[1]), np.arange(m.shape[0]))) * 32 / m.shape[0] - np.array([18.4, 18.0]).reshape(2, 1, 1)))
@@ -174,15 +174,15 @@ def tessen():
     n, r0, r1 = 9, 8.6, 25.4
     A0, A1 = 4, 86
     pt = lambda deg, r: (o[0] + np.cos(np.radians(deg)) * r, o[1] - np.sin(np.radians(deg)) * r)
-    for i in range(n):                                           # 紙でなく鉄の骨。扇面は朱に金の日輪
+    for i in range(n):                                           # 紙でなく鉄の骨。扇面は金地に朱の日輪
         a0, a1 = A0 + (A1 - A0) * i / n, A0 + (A1 - A0) * (i + 1) / n
         m = K.poly([pt(a0, r0), pt(a0, r1), pt((a0 + a1) / 2, r1 + .4), pt(a1, r1), pt(a1, r0)])
-        s.fill(m, R.SHU, (.62 if i % 2 else .44) + .10 * (i / n))
+        s.fill(m, R.GOLD, (.66 if i % 2 else .48) + .10 * (i / n))
     face = K.poly([pt(A0, r0), *[pt(q, r1) for q in np.linspace(A0, A1, 20)], pt(A1, r0)])
-    s.fill(K.both(K.disc(pt(45, 18.2), 5.0), face), R.GOLD, .80, inside=True)
+    s.fill(K.both(K.disc(pt(45, 18.2), 5.0), face), R.SHU, .56 + .12 * ((np.floor((np.arange(face.shape[1]) * 32 / face.shape[1])[None, :] / 3)) % 2), inside=True)
     y, x = np.mgrid[0:face.shape[0], 0:face.shape[1]] * 32 / face.shape[0]
     d = np.hypot(x - o[0], y - o[1])
-    s.fill(K.both(face, d > r1 - 1.4), R.GOLD, .62, inside=True)
+    s.fill(K.both(face, d > r1 - 1.4), R.LACQ, .50, inside=True)
     for i in range(n + 1):
         q = A0 + (A1 - A0) * i / n
         edge = i in (0, n)

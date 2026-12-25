@@ -7,6 +7,7 @@ import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxModel;
+import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxPose;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
@@ -417,7 +418,7 @@ final class RairyuuFx {
             if (melt) for (Vec3[] q : new Vec3[][] {l, r, s}) for (int i = 0; i <= n; i++) {
                 Vec3 o = q[i].subtract(knot);
                 double grow = 1 + 3.0 * wide * (0.7 + 0.6 * RaiBolt.hash(i * 7 + e.seed()));
-                q[i] = knot.add(o.x * grow, Math.max(0.1, o.y * (1 - CoreCurve.in(k)) + 0.7 * Math.sin(Math.PI * k)), o.z * grow);
+                q[i] = knot.add(o.x * grow, Math.max(0.1, o.y * (1 - CoreCurve.in(k)) + 0.7 * Math.sin(Math.PI * k)), o.z * grow).add(0.7 * wide * RaiBolt.swing(seed + i * 23), 0.5 * wide * RaiBolt.swing(seed + i * 29), 0.7 * wide * RaiBolt.swing(seed + i * 31));
             }
             float w = (0.055F + 0.04F * flash) * (melt ? 3.4F * (1 - k * k) : 1);
             RaiBolt.line(d, ink, l, w * 1.25F, w * 0.45F, 0, 1);
@@ -467,11 +468,10 @@ final class RairyuuFx {
             // 金の眼の尾
             Vec3 a = head.at("eye_r"), b = head.at("eye_l");
             if (a == null || b == null) return;
-            dev.kiso.ninkai.client.fx.FxPath p = new dev.kiso.ninkai.client.fx.FxPath();
-            for (int i = eyes.length - 1; i > 0; i--) if (eyes[i] != null) p.add(eyes[i].x, eyes[i].y, eyes[i].z, 0.07F * (1 - i / (float) eyes.length), 1);
-            Vec3 m = a.lerp(b, 0.5);
-            p.add(m.x, m.y, m.z, 0.07F, 1);
-            if (p.size() > 2) d.ribbon(look, p);
+            List<Vec3> way = new ArrayList<>();
+            for (int i = eyes.length - 1; i > 0; i--) if (eyes[i] != null) way.add(eyes[i]);
+            way.add(a.lerp(b, 0.5));
+            if (way.size() > 3) d.ribbon(look, FxPath.spline(way.toArray(new Vec3[0]), 5, u -> 0.075F * u * u + 0.001F));
         }
 
         /** 長い髭も稲妻。鼻先から後ろへ、うねりながら胴の脇を流れる */

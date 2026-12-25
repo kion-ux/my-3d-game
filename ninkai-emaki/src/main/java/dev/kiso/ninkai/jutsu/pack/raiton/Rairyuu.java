@@ -58,7 +58,7 @@ public final class Rairyuu extends Jutsu {
         Flow f = ctx.data(Flow.class, Flow::new);
         f.field = JutsuZone.make(ctx, "raiton/rairyuu/field").attach(ctx.caster).cylinder(RADIUS, 2.6F).grow(0.15F, RISE).life(maxChannelTicks() + 20).fade(14).every(10).needsSight()
             .filter(t -> ctx.isEnemy(t) && (t.onGround() || t.isInWater()))   // 地を這う電流は、跳んでいる者には届かない
-            .onHit((z, t) -> z.hit().share(0.035F).knockback(0).effect(NkEffects.PARALYSIS, 24).silent().apply(t)).place();
+            .onHit((z, t) -> z.hit().share(0.03F).knockback(0).effect(NkEffects.PARALYSIS, 24).silent().apply(t)).place();
         ctx.sound("raiton.rairyuu.call", 1.5F, 1F);
     }
 
@@ -157,7 +157,7 @@ public final class Rairyuu extends Jutsu {
     private static void touch(JutsuContext ctx, Flow f, JutsuSerpent s, LivingEntity t) {
         if (f.coil >= 0) return;
         boolean head = s.position().distanceTo(Targets.center(t)) < 2.6;
-        s.hit().share(head ? 0.15F : 0.09F).from(s.position()).knockback(head ? 0.35 : 0.15).launch(head ? 0.26 : 0.10).effect(NkEffects.PARALYSIS, 40).hitstun(6).apply(t);
+        s.hit().share(head ? 0.11F : 0.06F).from(s.position()).knockback(head ? 0.35 : 0.15).launch(head ? 0.26 : 0.10).effect(NkEffects.PARALYSIS, 40).hitstun(6).apply(t);
         if (head) s.setParam(++f.bites % 90 + 1);
         ctx.fxOn(t, "touch").dir(s.velocity()).scale(head ? 1F : 0.6F).range(80).send();
         ctx.soundAt(Targets.center(t), "raiton.rairyuu.bite", head ? 1.6F : 0.9F, head ? 1F : 1.2F);
@@ -245,7 +245,7 @@ public final class Rairyuu extends Jutsu {
         for (LivingEntity t : ctx.enemies(at.add(0, 1, 0), 5.2)) {
             if (!Targets.lineOfSight(ctx.level, at.add(0, 1, 0), t)) continue;
             done.add(t.getId());
-            Hit.of(ctx).share(0.52F).from(at).knockback(1.2).launch(0.78).effect(NkEffects.PARALYSIS, 80).heavy().apply(t);
+            Hit.of(ctx).share(0.45F).from(at).knockback(1.2).launch(0.78).effect(NkEffects.PARALYSIS, 80).heavy().apply(t);
         }
         // 解けた龍が地を走り、遅れて外の者の足をすくう
         ctx.every(4, 2, i -> {

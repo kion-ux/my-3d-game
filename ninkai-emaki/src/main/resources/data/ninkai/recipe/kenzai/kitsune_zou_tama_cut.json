@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:diorite"
+ },
+ "result": {
+  "id": "ninkai:kitsune_zou_tama",
+  "count": 1
+ }
+}

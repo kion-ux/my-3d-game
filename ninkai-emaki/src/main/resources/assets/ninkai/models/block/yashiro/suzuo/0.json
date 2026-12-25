@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"ninkai:mesh","textures":{"w":"ninkai:block/akari/ki","t":"ninkai:block/akari/tetsu","particle":"ninkai:block/akari/ki"},"render_type":"minecraft:cutout","groups":[]}

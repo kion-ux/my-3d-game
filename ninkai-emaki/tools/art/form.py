@@ -356,6 +356,42 @@ def cross(m, c, w, h, tex, uv=(0, 0, 16, 16), glow=15, planes=2, turn=45, **kw):
     return m
 
 
+def place(m, R=None, c=(0, 0, 0), k=1.):
+    """形まるごとを k 倍し、R で回して c へ置いた写し"""
+    R = np.eye(3) if R is None else R
+    c = np.array(c, float)
+    o = Mesh(m.textures, m.parent, m.render, m.display)
+    o.q = [(np.c_[p[:, :3] * k @ R.T + c, p[:, 3:]], None if n is None else n @ R.T, dict(a)) for p, n, a in m.q]
+    return o
+
+
+def beam(m, xs, dy, poly, tex, cap=None, shear=0., ends=(True, True), **kw):
+    """x 方向の梁。poly=[(z, y, 名前)] 断面を北側の下から時計回り(北面→上→南面→下)に並べ、名前はその点から次の点までの面の絵。
+    dy(x)=反り。shear=小口の傾き（上ほど外へ）。cap=小口の絵"""
+    n = len(poly)
+    ym = min(p[1] for p in poly)
+    sh = lambda i, y: (-shear * (y - ym) if i == 0 and ends[0] else shear * (y - ym) if i == len(xs) - 1 and ends[1] else 0.)
+    pt = lambda i, k: np.array([xs[i] + sh(i, poly[k][1]), poly[k][1] + dy(xs[i]), poly[k][0]])
+    L = np.r_[0, np.cumsum([np.hypot(poly[(k + 1) % n][0] - poly[k][0], poly[(k + 1) % n][1] - poly[k][1]) for k in range(n)])]
+    for k in range(n):
+        t = poly[k][2]
+        if t is None:
+            continue
+        for i in range(len(xs) - 1):
+            P = [pt(i + 1, (k + 1) % n), pt(i + 1, k), pt(i, k), pt(i, (k + 1) % n)]
+            uv = [(xs[i + 1], L[n] - L[k + 1]), (xs[i + 1], L[n] - L[k]), (xs[i], L[n] - L[k]), (xs[i], L[n] - L[k + 1])]
+            quad(m, P, uv, t, **kw)
+    for i, on in ((0, ends[0]), (len(xs) - 1, ends[1])):
+        if on:
+            ps = [pt(i, k) for k in range(n)]
+            c = sum(ps) / n
+            for k in range(n):
+                a, b = ps[k], ps[(k + 1) % n]
+                P = [c, a, b, c] if i else [c, b, a, c]
+                quad(m, P, [(8 + p[2] - 8, 16 - p[1]) for p in P], cap or poly[0][2], **kw)
+    return m
+
+
 def curl(c, r0, turns, start, plane, n=14, r1=.25):
     """渦巻きの点の列。plane=(右向き, 上向き) の 2 本の単位ベクトル。c=渦の中心"""
     u, v = (np.array(x, float) for x in plane)

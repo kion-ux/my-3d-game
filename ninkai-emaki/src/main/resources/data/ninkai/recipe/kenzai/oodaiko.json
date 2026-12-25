@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LTL",
+  "TRT",
+  "HHH"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "T": {
+   "item": "ninkai:taiko"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "H": {
+   "tag": "minecraft:logs"
+  }
+ },
+ "result": {
+  "id": "ninkai:oodaiko",
+  "count": 1
+ }
+}

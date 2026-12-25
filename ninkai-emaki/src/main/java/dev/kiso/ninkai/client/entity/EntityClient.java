@@ -14,5 +14,6 @@ public final class EntityClient {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> EntityInit.SHINOBI.values().forEach(t -> e.registerEntityRenderer(t.get(), ShinobiRenderer::new)));
         PeopleFx.register();
         Nameplates.register();
+        dev.kiso.ninkai.client.entity.look.LookClient.init(modBus);
     }
 }

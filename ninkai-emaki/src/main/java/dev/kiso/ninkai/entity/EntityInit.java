@@ -28,6 +28,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -81,6 +82,11 @@ public final class EntityInit {
             Monster::checkAnyLightMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE)));
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new ShinobiProfiles()));
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, Patrols::tick);
+        // 駆け出しの忍への手心。刃も矢も術も同じに弱める
+        NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, e -> {
+            if (e.getSource().getEntity() instanceof Shinobi) e.setAmount(e.getAmount() * (1F - 0.35F * Shinobi.mercy(e.getEntity())));
+        });
         NpcSpawner.register(Camps::spawn);
+        dev.kiso.ninkai.entity.look.LookInit.init(modBus);
     }
 }

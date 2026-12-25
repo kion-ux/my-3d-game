@@ -103,7 +103,7 @@ public final class NkModelInstance {
     /** 今のモデル。読み込みに失敗していれば null（描画は何もしない） */
     @Nullable
     public NkModel model() {
-        if (generation != NkModelLibrary.generation()) rebind();
+        if (generation != NkModelLibrary.generation() || model == null && NkModelLibrary.built(id) != null) rebind();
         return model;
     }
 

@@ -70,14 +70,14 @@ NPC = {
         temper=dict(courage=0.6, guard=0.25, dodge=0.6, substitute=1, smoke=0.6, sight=28), signature='kagewatari'),
     'kokujou_gouriki': dict(
         faction='kokujou', role='brute', build='oo',
-        body=dict(level=[8, 45], health=[30, 2.6], damage=[3.7, 0.18], armor=[4, 0.08], speed=0.275, scale=1.12, steady=0.6),
+        body=dict(level=[8, 45], health=[30, 2.6], damage=[3.7, 0.18], armor=[4, 0.08], speed=0.275, steady=0.6),
         arms=dict(rank='chuunin', pace=1.15, patterns=['iwa', 'iwa_gake', 'iwa_dume'], weapons=[W(1, 'minecraft:air')]),
         arts=dict(schools=['doton'], count=1, techniques=[T('doton/ganken', 1, 2, 2, 6), T('doton/ishitsubute', 1, 3, 5, 18), T('doton/iwayari', 16, 2), T('taijutsu/renga', 10, 2, 0, 4)],
                   sign=[7, 12], pause=[160, 260]),
         temper=dict(courage=0.85, guard=0.3, dodge=0.1, smoke=0.05, sight=22), signature='jiwari'),
     'kokujou_kumigashira': dict(
         faction='kokujou', role='captain', build='nami',
-        body=dict(level=[12, 55], health=[56, 3.6], damage=[4.05, 0.18], armor=[6, 0.1], speed=0.315, scale=1.05, steady=0.4),
+        body=dict(level=[12, 55], health=[56, 3.6], damage=[4.05, 0.18], armor=[6, 0.1], speed=0.315, steady=0.4),
         arms=dict(rank='jounin', pace=0.95, patterns=['nawa_nai', 'nawa_tsuki', 'nawa_ashi', 'yuri'],
                   weapons=[W(2, 'katana', 'ninjatou', 'minecraft:iron_sword'), W(1, 'kusarigama', 'ninjatou', 'minecraft:iron_sword')],
                   tools=[tool('kunai', 2, (1, 3)), tool('shuriken', 2, (3, 5))], throw_pause=[90, 160]),
@@ -91,7 +91,7 @@ NPC = {
         temper=dict(courage=0.6, guard=0.25, dodge=0.15, smoke=0.0, sight=20), signature='sunakake'),
     'kikoku_kanabou': dict(
         faction='kikoku', role='brute', build='oo',
-        body=dict(level=[8, 45], health=[38, 3.0], damage=[4.4, 0.216], armor=[6, 0.1], speed=0.262, scale=1.2, steady=0.8),
+        body=dict(level=[8, 45], health=[38, 3.0], damage=[4.4, 0.216], armor=[6, 0.1], speed=0.262, steady=0.8),
         arms=dict(rank='genin', pace=1.2, patterns=['fune', 'fune_oroshi'], weapons=[W(1, 'kanasaibou', 'minecraft:mace')]),
         temper=dict(courage=0.95, guard=0.15, dodge=0.0, smoke=0.0, sight=20), signature='oomawashi'),
     'kikoku_yumi': dict(
@@ -101,7 +101,7 @@ NPC = {
         temper=dict(courage=0.4, guard=0.05, dodge=0.5, smoke=0.0, sight=32), signature='kyokusha'),
     'kikoku_taishou': dict(
         faction='kikoku', role='captain', build='oo',
-        body=dict(level=[15, 60], health=[78, 4.6], damage=[4.58, 0.216], armor=[10, 0.1], speed=0.290, scale=1.18, steady=0.9),
+        body=dict(level=[15, 60], health=[78, 4.6], damage=[4.58, 0.216], armor=[10, 0.1], speed=0.290, steady=0.9),
         arms=dict(rank='jounin', pace=1.08, patterns=['oodaiko', 'oodaiko_harai', 'oodaiko_tsukami'], weapons=[W(2, 'oodachi', 'katana', 'minecraft:iron_sword'), W(1, 'kanasaibou', 'minecraft:mace')]),
         temper=dict(courage=1, guard=0.35, dodge=0.05, smoke=0.0, sight=28), signature='toki'),
 }
@@ -113,8 +113,8 @@ NAMES = {
     'kikoku_yatou': ('鬼哭の野盗', 'Kikoku Marauder'), 'kikoku_kanabou': ('鬼哭の金棒', 'Kikoku Ironclub'), 'kikoku_yumi': ('鬼哭の弓手', 'Kikoku Bowman'), 'kikoku_taishou': ('鬼哭の大将', 'Kikoku Warlord'),
 }
 CHIEFS = {
-    'kokujou_kumigashira': [('縄手の弥十', 'Yajuu of the Rope'), ('薄氷の銀次', 'Thin-Ice Ginji'), ('夜鳴きの佐門', 'Night-Crying Samon'), ('朽葉のお兼', 'Okane Deadleaf'),
-                            ('煤払いの又七', 'Sootsweep Matashichi'), ('逆さ松の源蔵', 'Genzou Upturned Pine'), ('錆月のお峰', 'Omine Rustmoon'), ('一つ結びの辰', 'Tatsu One-Knot')],
+    'kokujou_kumigashira': [('縄手の弥十', 'Yajuu of the Rope'), ('薄氷の銀次', 'Thin-Ice Ginji'), ('夜鳴きの佐門', 'Night-Crying Samon'), ('朽葉の兼造', 'Kanezou Deadleaf'),
+                            ('煤払いの又七', 'Sootsweep Matashichi'), ('逆さ松の源蔵', 'Genzou Upturned Pine'), ('錆月の峰蔵', 'Minezou Rustmoon'), ('一つ結びの辰', 'Tatsu One-Knot')],
     'kikoku_taishou': [('岩噛みの権藤', 'Gondou Rockbiter'), ('赤錆の玄蕃', 'Genba Red-Rust'), ('地鳴りの鉄山', 'Tetsuzan the Rumble'), ('四つ腕の熊井', 'Four-Arm Kumai'),
                        ('鐘割りの多聞', 'Tamon Bellbreaker'), ('枯れ谷の雷電', 'Raiden of Dry Valley'), ('百貫の仁王丸', 'Hundredweight Niomaru'), ('火の見の荒太', 'Arata Firewatch')],
 }

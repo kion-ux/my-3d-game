@@ -1,8 +1,6 @@
 package dev.kiso.ninkai.client.entity;
 
-import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
-import dev.kiso.ninkai.client.model.NkHumanoidRenderer;
 import dev.kiso.ninkai.client.model.NkLocomotion;
 import dev.kiso.ninkai.client.model.NkModelInstance;
 import dev.kiso.ninkai.combat.clash.Kimete;
@@ -15,12 +13,19 @@ import dev.kiso.ninkai.util.NkId;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.client.fx.FxRamp;
+import dev.kiso.ninkai.client.gui.kit.InkFont;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.BowItem;
 
-/** 人型の敵。姿は {@link #model}（同僚の担当）、動きと印・術の構えはここ */
-final class ShinobiRenderer extends NkHumanoidRenderer<Shinobi> {
+/** 人型の敵。姿と顔は {@link NpcRenderer}、動きと印・術の構え・術名の札はここ */
+final class ShinobiRenderer extends NpcRenderer<Shinobi> {
     /** 詠唱の構えの、いま流している物 */
     private static final class Casting {
         CastState.Phase phase = CastState.Phase.NONE;
@@ -31,17 +36,26 @@ final class ShinobiRenderer extends NkHumanoidRenderer<Shinobi> {
     private final Map<Shinobi, Casting> casts = new WeakHashMap<>();
 
     ShinobiRenderer(EntityRendererProvider.Context c) {
-        super(c, "npc/kari_kokujou");
+        super(c);
     }
 
-    /** 誰がどの姿か。装いの部品ができるまでの仮の人 */
-    static String model(Shinobi e) {
-        return "npc/kari_" + e.typeId().getPath();
-    }
-
+    /** 術名の札。印を結び始めたら、頭上に筆で現れる。何が来るかを、放たれる前に読める */
     @Override
-    protected ResourceLocation modelId(Shinobi e) {
-        return NkId.of(model(e));
+    public void render(Shinobi e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(e, yaw, partial, pose, buffers, light);
+        CastState st = e.getExistingDataOrNull(NkAttachments.CAST);
+        if (st == null || st.jutsu == null || !st.active() || !e.isAlive() || e.isInvisible() || e.distanceToSqr(entityRenderDispatcher.camera.getPosition()) > 40 * 40) return;
+        float far = Mth.clamp((float) Math.sqrt(e.distanceToSqr(entityRenderDispatcher.camera.getPosition())) / 7F, 1F, 3F), s = 0.021F * far;
+        Component name = st.jutsu.fullName().withStyle(Style.EMPTY.withFont(InkFont.MIDASHI.id));
+        pose.pushPose();
+        // 印の一字は頭の真上に出るので、札はその上
+        pose.translate(0, e.getBbHeight() + 0.95 + 0.16 * far, 0);
+        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        pose.scale(s, -s, s);
+        int rgb = st.jutsu.school().main;
+        int ink = 0xFF000000 | FxRamp.mix(rgb, 0xFFF6E2, 0.55F);
+        getFont().drawInBatch8xOutline(name.getVisualOrderText(), -getFont().width(name) / 2F, 0, ink, 0xFF14100F, pose.last().pose(), buffers, LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
 
     private static String family(Shinobi e) {
@@ -73,6 +87,7 @@ final class ShinobiRenderer extends NkHumanoidRenderer<Shinobi> {
 
     @Override
     protected void animate(Shinobi e, NkModelInstance m, float partial) {
+        super.animate(e, m, partial);
         CastState st = e.getExistingDataOrNull(NkAttachments.CAST);
         Casting c = casts.computeIfAbsent(e, k -> new Casting());
         CastState.Phase ph = st == null || !e.isAlive() || Kimete.inside(e) ? CastState.Phase.NONE : st.phase;

@@ -535,7 +535,7 @@ def shoulder_cloth(k, r, torn=False):
     k.m['chest'].lathe([(3.4, 24.8), (5.2, 24.3), (6.9, 23.0), (7.6, 20.8)], mt, center=(0, 0, .2), segs=12, arc=(24, 336), square=.34, smooth=True, two_sided=True, name='capeshoulder')
 
 
-@part('outer/cape')
+@part('outer/cape', drop=['nawa_ushiro*'])
 def x_cape(k):
     """肩から落ちる外套"""
     k.nomirror = True
@@ -545,7 +545,7 @@ def x_cape(k):
     k.m['chest'].cbox((0, 23.3, -3.2), (1.2, 1.2, .5), steel('c.fitting', period=3), rot=(0, 0, 45), name='clasp')
 
 
-@part('outer/cape_ragged')
+@part('outer/cape_ragged', drop=['nawa_ushiro*'])
 def x_cape_r(k):
     """裂けた外套"""
     k.nomirror = True
@@ -570,7 +570,7 @@ def ring_sheet(k, y0, y1, r0, r1, n, mt, name, z0=2.9, z1=3.4, notch=.5, sq=.45)
     return rows
 
 
-@part('outer/kappa')
+@part('outer/kappa', drop=['nawa_ushiro*'])
 def x_kappa(k):
     """縞の道中合羽。旅人の外套。四方の裾が別々に揺れる"""
     m = k.m
@@ -593,7 +593,7 @@ def x_kappa(k):
     m['chest'].cbox((0, 23.6, -4.6), (1.0, 1.0, .5), wood('c.wood'), name='kappahimo')
 
 
-@part('outer/mino')
+@part('outer/mino', drop=['nawa_ushiro*'])
 def x_mino(k):
     """蓑。藁を三段に葺く"""
     m = k.m

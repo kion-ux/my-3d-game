@@ -70,12 +70,21 @@ public final class Ring {
         return seats.size();
     }
 
+    float mercy() {
+        return Shinobi.mercy(target);
+    }
+
+    /** 相手が崩れている・動けない・倒れている。追い打ちは、斬り込んでいる一人だけに任せる */
+    boolean down() {
+        return !target.isAlive() || dev.kiso.ninkai.combat.clash.Midare.broken(target) || dev.kiso.ninkai.combat.CombatState.incapacitated(target);
+    }
+
     private int limit() {
         int set = NpcConfig.pressers();
         if (set > 0) return set;
         Difficulty d = target.level().getDifficulty();
         int n = seats.size();
-        return d == Difficulty.EASY ? 1 : d == Difficulty.HARD ? n >= 6 ? 3 : 2 : n >= 3 ? 2 : 1;
+        return d == Difficulty.EASY || mercy() > 0.6F ? 1 : d == Difficulty.HARD ? n >= 6 ? 3 : 2 : n >= 3 ? 2 : 1;
     }
 
     /** 斬り込む番を求める。既に持っていれば true のまま */
@@ -128,7 +137,7 @@ public final class Ring {
     /** いま、ほかの誰かが打っている最中か。重ねて打たない。打ち終わりにも一呼吸おき、打ち返す間をつくる */
     public boolean struckAt(Shinobi who) {
         Difficulty d = target.level().getDifficulty();
-        return striking(who) || blower != who && now() - lastBlow < (d == Difficulty.HARD ? 6 : d == Difficulty.EASY ? 28 : 16);
+        return striking(who) || blower != who && now() - lastBlow < (d == Difficulty.HARD ? 6 : 16) + 22 * mercy();
     }
 
     private boolean striking(Shinobi who) {
@@ -145,8 +154,7 @@ public final class Ring {
     }
 
     public boolean mayThrow() {
-        Difficulty d = target.level().getDifficulty();
-        return now() - lastThrow > (d == Difficulty.HARD ? 24 : d == Difficulty.EASY ? 60 : 38);
+        return !down() && now() - lastThrow > (target.level().getDifficulty() == Difficulty.HARD ? 24 : 38) * (1 + mercy());
     }
 
     public void threw() {
@@ -154,7 +162,7 @@ public final class Ring {
     }
 
     public boolean mayCast() {
-        if (now() - lastCast < 50) return false;
+        if (down() || now() - lastCast < 55 + 90 * mercy()) return false;
         int n = 0;
         for (Seat s : seats) if (dev.kiso.ninkai.jutsu.CastManager.isBusy(s.who)) n++;
         return n < (seats.size() >= 6 ? 2 : 1);
@@ -165,7 +173,7 @@ public final class Ring {
     }
 
     public boolean maySignature() {
-        return now() - lastSignature > 90;
+        return !down() && now() - lastSignature > 90 + 90 * mercy();
     }
 
     public void signature() {

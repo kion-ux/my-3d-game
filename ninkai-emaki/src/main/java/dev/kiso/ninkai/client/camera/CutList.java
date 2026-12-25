@@ -186,6 +186,12 @@ public final class CutList {
         return n;
     }
 
+    /** 一人称の視線が動いている長さ。戻す一手は含めない */
+    int eyesLength() {
+        Gaze g = gazes.getLast();
+        return g.spot() == null ? g.at() : g.at() + g.ticks();
+    }
+
     static float partial() {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
     }

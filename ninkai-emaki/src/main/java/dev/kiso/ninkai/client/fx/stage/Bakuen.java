@@ -85,9 +85,9 @@ public final class Bakuen {
         FxStyle ball = FxStyle.disc().ramp(iro.hot).heat(2.2F).glow(1).bloom(1.3F).soft(0.6F), glare = FxStyle.glow().ramp(iro.hot).heat(1.2F).bloom(0.8F).soft(0);
         FxStyle ray = FxStyle.spokes(13, 0.10F, 0.85F).ramp(iro.hot).heat(1.3F).glow(1).bloom(0.9F).soft(0);
         c.draw(8, (d, t, age) -> {
-            if (age < 5) d.at(at).dome(ball.erode(smooth((age - 2) / 3)), r * (0.35F + 0.62F * out(age / 3)), r * (0.35F + 0.75F * out(age / 3)));
+            if (age < 3.5F) d.at(at).dome(ball.erode(smooth((age - 0.8F) / 2.4F)), r * (0.35F + 0.62F * out(age / 3)), r * (0.35F + 0.75F * out(age / 3)));
             d.billboard(ray.turn(age * 0.05F).alpha(1 - t), mid, r * (1.3F + 1.3F * out(t)), 0);
-            d.billboard(glare.alpha((1 - t) * 0.8F), mid, r * (2.4F + t), 0);
+            d.billboard(glare.alpha((1 - t) * (1 - t) * 0.7F), mid, r * (2.4F + t), 0);
         });
         // 二〜四段目: 煮え立つ殻。明るい色から主の色へ冷めながら、内から欠けて煙に譲る
         FxStyle shell = FxStyle.tile("smoke", "flame").uvA(5, 2).scrollA(0.004F, -0.030F).uvB(4, 2).scrollB(-0.006F, -0.05F).warp(0.35F).calm(0.30F).ramp(iro.cool).glow(0.12F).bloom(0.5F).soft(1.2F).edgeSoft(0.22F);
@@ -102,7 +102,7 @@ public final class Bakuen {
             la[i] = low ? c.rand(0, 1.5F) : c.rand(1, 3);
         }
         c.draw(26, (d, t, age) -> {
-            float k = out(age / 9), rr = r * (0.34F + 0.66F * k), h = r * (0.42F + 0.86F * k) + r * 0.016F * age, cool = Mth.clamp(1.42F - age * 0.062F, 0.24F, 1.4F);
+            float k = out(age / 9), rr = r * (0.34F + 0.66F * k), h = r * (0.42F + 0.86F * k) + r * 0.016F * age, cool = Mth.clamp(1.24F - age * 0.053F, 0.24F, 1.24F);
             d.at(at.subtract(0, r * 0.12, 0)).rotY(age * 1.4F);
             if (age < 15) d.lathe(inner.heat(1.35F - age * 0.05F).erode(smooth((age - 5) / 10)), 26, 9, (u, v, o) -> o.set(rr * 0.84F * Mth.cos(Mth.HALF_PI * v), h * 0.84F * Mth.sin(Mth.HALF_PI * v), 1, 1));
             float er = 0.10F + 0.72F * smooth((age - 11) / 15);
@@ -176,8 +176,8 @@ public final class Bakuen {
         c.emit(FxStyle.spark()).ramp(iro.hot).glow(1).bloom(1.1F).at(mid).sphere(r * 0.3F).upward(80).speed(r * 0.05F, r * 0.17F).gravity(0.030F).drag(0.96F).bounce(0.35F).life(18, 46).size(0.05F, 0.12F).sizeCurve(Curve.SHRINK).streak(1.2F).core().burst(56);
         c.emit(FxStyle.glow()).ramp(iro.hot).glow(1).bloom(0.9F).at(mid).sphere(r * 1.4F).upward(40).speed(0.02F, 0.10F).gravity(-0.0016F).turbulence(0.007F, 0.5F).drag(0.98F).life(60, 130).size(0.03F, 0.075F).alpha(Curve.BELL).after(10).burst(60);
         c.draw(40, (d, t, age) -> d.light(mid, r * 3.4F, iro.light, (age < 3 ? 6F : 3.4F * (1 - t) * (1 - t)) * (0.92F + 0.08F * Mth.sin(age * 2.3F))));
-        Stage.shine(() -> mid, r * 3.6F, iro.light, 1.9F, 1, 4, 24);
-        Stage.bloom(c, () -> mid, r * 9, iro.light, 1F, 1, 4, 22);
+        Stage.shine(() -> mid, r * 2.6F, iro.light, 1.6F, 1, 3, 18);
+        Stage.bloom(c, () -> mid, r * 9, iro.light, 0.85F, 1, 2, 14);
         float near = FxScreen.near(at, 24 + r * 6);
         FxScreen.flash(0xFFFFFF, 0.65F * near, 4);
         FxScreen.shake(Math.min(1.3F, 0.5F + r * 0.08F), 22, at, 24 + r * 6);

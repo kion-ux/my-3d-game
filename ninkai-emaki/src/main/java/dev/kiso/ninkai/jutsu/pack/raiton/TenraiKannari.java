@@ -20,7 +20,9 @@ public final class TenraiKannari extends Jutsu {
 
     @Override
     public void execute(JutsuContext ctx) {
-        Vec3 at = ctx.aimGround(48);
+        // 照準の近くに敵がいれば、その足元へ。敵の頭越しに奥の地面を打たない
+        LivingEntity foe = ctx.target(48, 7F);
+        Vec3 at = foe == null ? ctx.aimGround(48) : ctx.groundOr(foe.position().add(0, 0.2, 0), 1, 24);
         float s = ctx.byCharge(0.7F, 1.35F);
         CutGuard.offer(ctx, 100);
         ctx.fxOn("call").dir(ctx.forward()).target(at).scale(s).params(ctx.byCharge(0F, 1F)).range(192).send();

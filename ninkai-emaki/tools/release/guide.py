@@ -147,7 +147,7 @@ class Book:
         if k in USE:
             return USE[k]
         if k in BUKI:
-            return self.t.get(f'item.ninkai.{k}.lore', '') + f"右クリックの長押しで「{self.t.get(f'item.ninkai.{k}.waza', '')}」"
+            return self.t.get(f'item.ninkai.{k}.lore', '') + f"右クリックの長押し（忍モードでは左クリックの長押し）で「{self.t.get(f'item.ninkai.{k}.waza', '')}」"
         for s in ('use', 'use2', 'use3'):
             v = self.t.get(f'item.ninkai.{k}.{s}')
             if v:

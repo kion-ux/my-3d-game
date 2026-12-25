@@ -233,6 +233,22 @@ for p, t in CODE.items():
         if m[1] not in ja and not m[1].endswith('.'):
             say('言語', line(p, m.start()), f'{m[1]} が言語ファイルに無い')
 
+# ------------------------------------------------------------ タグ
+# 無いブロックやアイテムが一つでも混じると、ゲームはそのタグを丸ごと捨てる（minecraft:mineable/pickaxe なら世界中の石が掘れなくなる）
+for p in sorted((RES / 'data').rglob('tags/**/*.json')):
+    q = p.relative_to(RES / 'data').parts
+    reg = q[2]
+    if reg not in ('block', 'item'):
+        continue
+    for v in load(p).get('values', []):
+        i, need = (v, True) if isinstance(v, str) else (v['id'], v.get('required', True))
+        if not need:
+            continue
+        if i.startswith('ninkai:') and f'block.ninkai.{i[7:]}' not in ja and (reg == 'block' or f'item.ninkai.{i[7:]}' not in ja):
+            say('タグ', '/'.join(q), f'{i} が無い（タグが丸ごと読み込まれない）')
+        if i.startswith('#ninkai:') and not (RES / f'data/ninkai/tags/{reg}/{i[8:]}.json').exists():
+            say('タグ', '/'.join(q), f'{i} が無い（タグが丸ごと読み込まれない）')
+
 # ------------------------------------------------------------ 約束
 for p, t in CODE.items():
     r = rel(p)

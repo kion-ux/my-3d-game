@@ -202,11 +202,14 @@ class Out:
         for l, d in self.lang.items():
             self.put(f'{LANG}/{l}/blocks.json', d)
         mine = {nk(i) for b in self.groups.values() for i in b}
+        # やめたブロックの名がタグに残ると、ゲームはそのタグを丸ごと捨てる。言語ファイルに名の無い物は落とす
+        named = {k.split('.')[2] for n in os.listdir(f'{LANG}/ja_jp') for k in json.load(open(f'{LANG}/ja_jp/{n}', encoding='utf-8')) if k.startswith(('block.ninkai.', 'item.ninkai.'))}
+        gone = lambda i: i.startswith('ninkai:') and i[7:] not in named
         for (reg, name), ids in sorted(self.tags.items()):
             ns, p = name.split(':')
             f = f'{DATA}/{ns}/tags/{reg}/{p}.json'
             old = json.load(open(f, encoding='utf-8'))['values'] if os.path.exists(f) else []
-            keep = [i for i in old if (i if isinstance(i, str) else i['id']) not in mine]
+            keep = [i for i in old if (i if isinstance(i, str) else i['id']) not in mine and not gone(i if isinstance(i, str) else i['id'])]
             write_json(f, {'values': keep + list(dict.fromkeys(ids))})
         self.put(f'{DATA}/neoforge/data_maps/item/furnace_fuels.json', {'values': {nk(i): {'burn_time': t} for i, t in self.fuel.items()}})
         old = open(MANIFEST, encoding='utf-8').read().split() if os.path.exists(MANIFEST) else []

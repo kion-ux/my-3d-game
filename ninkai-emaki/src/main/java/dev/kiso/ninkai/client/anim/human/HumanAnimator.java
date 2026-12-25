@@ -464,7 +464,10 @@ public final class HumanAnimator {
         for (Playing pl : loco) {
             float w = pl.weight(now);
             layer(p, pl, now, w, 1F, arms, e);
-            if (w > 0.001F && pl.clip.id.getPath().endsWith("/dive")) WirePose.along(e, p, partial, wentO.lerp(went, partial), w);
+            if (w > 0.001F && pl.clip.id.getPath().endsWith("/dive")) {
+                net.minecraft.world.phys.Vec3 g = wentO.lerp(went, partial);
+                WirePose.along(e, p, partial, new net.minecraft.world.phys.Vec3(g.x * 0.62, Math.min(g.y, 0) - 0.42, g.z * 0.62), w, 7F);
+            }
         }
         float ln = Mth.lerp(partial, leanO, lean);
         if (move != null && Math.abs(ln) > 0.05F) {
@@ -474,6 +477,12 @@ public final class HumanAnimator {
             p.rot[Rig.HEAD].mul(q.rotationZ(ln * Mth.DEG_TO_RAD * 0.6F));
         }
         for (Playing pl : actions) layer(p, pl, now, pl.weight(now), 1F - mov, 1F, e);
+        if (move != null && move.clip.id.getPath().endsWith("flow_air")) {
+            // 昇る間は、飛んでいく向きへ体の軸を倒す
+            net.minecraft.world.phys.Vec3 g = wentO.lerp(went, partial);
+            float up = (float) (Mth.clamp((g.y - 0.12) / 0.35, 0, 1) * Mth.clamp((g.horizontalDistance() - 0.45) / 0.35, 0, 1));
+            if (up > 0.01F) WirePose.along(e, p, partial, g, 0.55F * up * move.weight(now), 0F);
+        }
         for (Playing pl : casts) layer(p, pl, now, pl.weight(now), 1F - mov, 1F, e);
         float s = signs.weight;
         if (s > 0F) {

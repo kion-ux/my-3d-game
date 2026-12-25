@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 public final class SumiNoAmeFx {
     private static final SkyTone KAMI_ZORA = SkyTone.of(0x8F8A86, 0xC4BCAE, 0xEEE6D6).cloud(0.55F, 0x6E6A6C, 0xF6EFE0).land(0xE4DCCE, 0.85F, 0.12F).haze(0.30F);
     private static final FxRamp WASH = FxRamp.stops(0F, 0x6C6970, 0.30F, 0xA39D98, 0.55F, 0xD6CDBE, 1F, 0xF6EFE0);
-    private static final int NEEDLES = 440;
+    private static final int NEEDLES = 640;
 
     private SumiNoAmeFx() {}
 
@@ -70,8 +70,10 @@ public final class SumiNoAmeFx {
         Ame(JutsuZone e) {
             super(e);
             zero = e.position();
-            an = ((e.getOwner() == null ? 0 : e.getOwner().getYRot()) + 90 + 26) * Mth.DEG_TO_RAD;
+            an = ((e.getOwner() == null ? 0 : e.getOwner().getYRot()) + 90 - 24) * Mth.DEG_TO_RAD;
             ground = FxGround.around(e.level(), zero, SumiNoAme.RADIUS + 4);
+            // 染みより先に敷く（あとから落ちる墨が、紙の上に乗るように）
+            c.draw(SumiNoAme.LIFE + 24, (d, t, a) -> paper(d, a, CoreCurve.smooth((a - SumiNoAme.LIFE) / 22F), Math.min(1, 0.3F + a / 14F)));
             Stage.sky(zero, 34, KAMI_ZORA, 16, SumiNoAme.LIFE - 20, 34);
             LoopSound.follow(e, "hiden.ame.rain", 1.6F, () -> !e.ending()).fade(8, 20);
         }
@@ -98,15 +100,14 @@ public final class SumiNoAmeFx {
         @Override
         public void render(FxDraw d, float partial) {
             float a = age + partial, end = e.fade(partial), in = Math.min(1, 0.3F + a / 14F);
-            paper(d, a, end, in);
             peaks(d, a, end);
             needles(d, a, end, in);
         }
 
         /** 地に敷く紙。濡れた薄墨の暈しが、縁からにじみ出る */
         private void paper(FxDraw d, float a, float end, float in) {
-            float k = CoreCurve.smooth(a / 26F), r = 15.5F * (0.35F + 0.65F * in);
-            FxStyle s = FxStyle.tile("noise", "flow").ramp(WASH).heat(1.15F).glow(0).bloom(0).lit(0.85F).calm(0.35F).uvA(1.3F, 1.3F).uvB(0.8F, 0.8F).warp(0.4F).edgeSoft(0.35F).soft(0);
+            float k = CoreCurve.smooth(a / 26F), r = 21F * (0.35F + 0.65F * in);
+            FxStyle s = FxStyle.tile("noise", "flow").ramp(WASH).heat(1.15F).glow(0).bloom(0).lit(0.85F).calm(0.35F).uvA(1.7F, 1.7F).uvB(1.0F, 1.0F).warp(0.4F).edgeSoft(0.35F).soft(0);
             d.decal(s.alpha(0.86F * k * (1 - end)).erode(0.10F + 0.5F * (1 - k) + 0.6F * end), zero, r, 30, 1.6F);
         }
 
@@ -120,9 +121,9 @@ public final class SumiNoAmeFx {
                 int turn = (int) (tt / per);
                 if (end > 0 && a - q > SumiNoAme.LIFE) continue;
                 int s = i * 131 + turn * 977 + e.seed() % 1000;
-                float an = hash(s) * Mth.TWO_PI, r = SumiNoAme.RADIUS * in * Mth.sqrt(hash(s + 1)), len = 0.45F + 0.75F * hash(s + 2);
+                float an = hash(s) * Mth.TWO_PI, r = SumiNoAme.RADIUS * in * (float) Math.pow(hash(s + 1), 0.60), len = 0.45F + 0.75F * hash(s + 2);
                 double x = zero.x + Mth.cos(an) * r, z = zero.z + Mth.sin(an) * r, y = ground.height(x, z);
-                if (cam.distanceToSqr(x, cam.y, z) < 2.2) continue;
+                if (cam.distanceToSqr(x, cam.y, z) < 5) continue;
                 float fall = 5, w = 0.007F + 0.009F * hash(s + 3);
                 if (q < fall) {
                     double top = y + (1 - q / fall) * 11;
@@ -160,10 +161,10 @@ public final class SumiNoAmeFx {
             // 朱の日輪
             float sun = CoreCurve.out((a - 14) / 10F) * (1 - end);
             if (sun <= 0) return;
-            FxStyle shu = FxStyle.tile("noise").ramp(FudeMoji.SHU).heat(1.35F).glow(0).bloom(0).lit(0.2F).calm(0.7F).edgeSoft(0.08F).soft(0).alpha(0.80F * sun);
+            FxStyle shu = FxStyle.tile("noise").ramp(FudeMoji.SHU).heat(1.35F).glow(0).bloom(0).lit(0.2F).calm(0.7F).edge(0, 0).edgeSoft(0.08F).soft(0).alpha(0.85F * sun);
             
-            Vec3 at = zero.add(Mth.cos(an) * 16.6, 7.6, Mth.sin(an) * 16.6);
-            d.at(at).face(zero.add(0, 7.6, 0).subtract(at)).cloth(shu, 28, 3, (u, v, o) -> {
+            Vec3 at = zero.add(Mth.cos(an) * 16.6, 6.4, Mth.sin(an) * 16.6);
+            d.at(at).face(zero.add(0, 6.4, 0).subtract(at)).cloth(shu, 28, 3, (u, v, o) -> {
                 float t = u * Mth.TWO_PI, r = 2.1F * v * sun * (1 + 0.02F * Mth.sin(t * 7));
                 o.set(Mth.cos(t) * r, Mth.sin(t) * r, 0);
                 o.erode = v > 0.9F ? 0.25F : 0;

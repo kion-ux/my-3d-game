@@ -182,26 +182,26 @@ public final class EnsouBokuryuuFx {
         if (c.mine()) FxScreen.impact(2, true);
         // 芯から噴き上がる墨の柱。外へ反って砕ける
         c.draw(26, (d, t, age) -> {
-            for (int i = 0; i < 26; i++) {
+            for (int i = 0; i < 34; i++) {
                 float h = Mth.frac(Mth.sin(seed + i * 78.23F) * 437.5F), q = Mth.frac(h * 17.3F), late = 1.8F * q;
                 float k = CoreCurve.out((age + 1 - late) / 5F), gone = CoreCurve.smooth((age - 6 - 4 * q) / 13F);
                 if (k <= 0) continue;
                 float len = (2.8F + 4.6F * h) * k, lean = 8 + 34 * q + 22 * gone;
                 FxStyle s = (i % 6 == 0 ? shu : i % 4 == 1 ? wash : ink).erode(gone);
-                d.at(at.subtract(0, 0.4, 0)).rotY(i * 360F / 26 + 40 * h).move(0, 0, 0.5F + 1.2F * q).rotX(lean).petal(s, len, 0.42F + 0.30F * q, 0, 26 + 40 * gone, 0.5F, 0, gone);
+                d.at(at.subtract(0, 0.4, 0)).rotY(i * 360F / 34 + 40 * h).move(0, 0, 0.5F + 1.2F * q).rotX(lean).petal(s, len, 0.20F + 0.22F * q, 0, 26 + 40 * gone, 0.5F, 0, gone);
             }
         });
         c.draw(22, (d, t, age) -> {
             float k = CoreCurve.out((age + 1) / 4.5F), gone = CoreCurve.smooth((age - 5) / 15F);
-            SumiInk.crown(d, kami, at, 5.5F, k * 0.97F, gone, seed);
-            SumiInk.crown(d, ink, at, 5.4F, k, gone, seed);
-            SumiInk.crown(d, wash, at, 4.0F, k, gone, seed + 71);
+            splash(d, kami, at, 1.02F, k, gone, seed);
+            splash(d, ink, at, 1.0F, k, gone, seed);
+            splash(d, wash, at, 0.66F, CoreCurve.out((age + 0.5F) / 6F) * 1.25F, gone, seed + 71);
             SumiInk.crown(d, shu, at, 2.7F, CoreCurve.out((age - 0.5F) / 4F), CoreCurve.smooth((age - 3) / 9F), seed + 19);
             FxStyle wave = SumiInk.brush(SumiInk.KOI, 0.8F, 0.04F).uvA(6, 0.8F).erode(0.1F + 0.9F * CoreCurve.smooth(age / 15F));
             float rr = 1 + 7.5F * CoreCurve.out(age / 15F);
             if (age < 15) d.at(at.add(0, 0.05, 0)).wave(wave, rr, 1.2F, 1.0F * (1 - age / 15F));
         });
-        SumiInk.drops(c, at.add(0, 0.4, 0), 0.9F, SumiInk.UP, 62, 0.25F, 1.1F, 0.06F, 0.22F, 90);
+        SumiInk.drops(c, at.add(0, 0.4, 0), 0.9F, SumiInk.UP, 62, 0.25F, 1.3F, 0.06F, 0.24F, 140);
         SumiInk.mist(c, at.add(0, 0.8, 0), 2.0F, new Vec3(0, 0.05, 0), 1.0F, 2.3F, 16, 0.6F);
         c.debris(at.add(0, 0.2, 0), SumiInk.UP, 0.9F, 0.55F, 26, 0.12F);
         SumiInk.stain(c, at, 5.4F, 260);
@@ -209,6 +209,18 @@ public final class EnsouBokuryuuFx {
             float an = c.rand(0, Mth.TWO_PI), rr = c.rand(2.5F, 8F);
             c.after((int) (rr * 0.9F), () -> SumiInk.stain(c, at.add(Mth.cos(an) * rr, 0, Mth.sin(an) * rr), c.rand(0.4F, 1.5F), 220));
         }
+    }
+
+    /** 墨の王冠。落ちた所から壁になって立ち、縁が尖って千切れる */
+    private static void splash(FxDraw d, FxStyle s, Vec3 at, float size, float k, float gone, int seed) {
+        d.at(at.subtract(0, 0.3, 0)).cloth(s.uvA(5, 0.7F).erode(0), 72, 7, (u, v, o) -> {
+            float a = u * Mth.TWO_PI, seam = Math.min(1, Math.min(u, 1 - u) * 14);
+            float w = Math.abs(FudeMoji.wob(u * 31, seed)) * seam, w2 = Math.abs(FudeMoji.wob(u * 83, seed + 7)) * seam;
+            float tooth = (float) Math.pow(w, 2.2F) * 1.5F + 0.45F * w2 * w2, h = (1.0F + 3.4F * tooth) * k * (1 - 0.55F * gone) * size;
+            float r = (0.9F + 2.3F * k + v * v * (0.7F + 1.5F * tooth + 1.6F * gone)) * size;
+            o.set(Mth.cos(a) * r, h * v, Mth.sin(a) * r);
+            o.erode = Mth.clamp(gone * 1.25F + v * v * (0.55F - 0.35F * tooth), 0, 1);
+        });
     }
 
     // ------------------------------------------------------------ 龍

@@ -253,7 +253,7 @@ final class FudeMoji {
         float bleed = 0.25F + 0.5F * gone;
         // にじみ → 紙の白 → 割れた毛先 → 厚い芯
         FxStyle wash = SumiInk.brush(SumiInk.USU, 0.9F, 0.16F).uvA(1.2F, 0.5F).alpha(0.30F * a);
-        FxStyle kami = SumiInk.brush(SumiInk.KAMI, 0.9F, 0.04F).uvA(1.1F, 0.6F).lit(0.75F).alpha(0.62F * a);
+        FxStyle kami = SumiInk.brush(SumiInk.KAMI, 0.9F, 0.04F).uvA(1.1F, 0.6F).lit(0.40F).alpha(0.62F * a);
         FxStyle hair = SumiInk.brush(SumiInk.KOI, 0.8F, 0.03F).uvA(1.3F, 0.8F).alpha(a);
         FxStyle core = FxStyle.tile("fude", "noise").ramp(SumiInk.KOI).heat(1.5F).glow(0).bloom(0).lit(0.35F).calm(0.55F).edge(0, 0).edgeSoft(0.06F).soft(0).uvA(1.4F, 1.0F).alpha(a);
         sheet(d, cols, wash, s, at, r, f, k, p, 1.75F, 0.09F, gone + 0.20F, 0.2F);
@@ -261,8 +261,8 @@ final class FudeMoji {
         sheet(d, cols, hair, s, at, r, f, k, p, 1.20F, 0.015F, gone + bleed * 0.6F, 0.5F);
         ring(d, cols, core, s, at, r, f, k, p, gone);
         // 腹に残る掠れ。毛の筋のあいだから紙の白が覗く
-        FxStyle suji = SumiInk.brush(SumiInk.KAMI, 0.8F, 0.10F).uvA(cols > 30 ? 2.6F : 0.9F, 0.6F).lit(0.7F).alpha(0.55F * a).bias(0.02F);
-        sheet(d, cols, suji, s, at, r, f, k, p, 0.86F, -1, gone + 0.60F, -0.16F);
+        FxStyle suji = SumiInk.brush(SumiInk.KAMI, 0.8F, 0.10F).uvA(cols > 30 ? 2.6F : 0.9F, 0.6F).lit(0.45F).alpha(0.40F * a).bias(0.02F);
+        sheet(d, cols, suji, s, at, r, f, k, p, 0.86F, -1, gone + 0.68F, -0.16F);
         if (fl > 0.2F) {
             // 飛ぶ字は、後ろへ墨の幕を引く
             float len = Math.min(2.6F, fl * 0.55F);

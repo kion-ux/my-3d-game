@@ -144,6 +144,15 @@ def _(k):
     return reverb(drive(hit_ + air * .9, 1.8) + hyou, 1.2, .2, hi=6500)
 
 
+@sound('hajiki.taoreru', ja='体が崩れ落ちる', en='A body falls', var=2, dist=24)
+def _(k):
+    s = .8
+    cloth = tvf(noise(s, 7640 + k), 500, 2600) * hit(s, .004, .10) * .7
+    first = thump(s, 260, 110, .03, .07, 3) + smack(s, 7645 + k, 300, 1900, .020) * .6 + modes(s, [212, 335, 508], [.09, .06, .04], [1, .7, .4], 7648 + k) * .7
+    limb = mix(s, (thump(.3, 330, 170, .015, .03, 3) * .45 + smack(.3, 7650 + k, 420, 2400, .012) * .35, .13 + .03 * k, 1))
+    return reverb(drive(first + cloth + limb, 1.5), .35, .12, hi=3400)
+
+
 # ------------------------------------------------------------ 打ち込み木人
 
 @sound('hajiki.ki_ataru', ja='木人を打つ', en='Training post struck', var=4, dist=28)

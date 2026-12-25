@@ -3,6 +3,8 @@ package dev.kiso.ninkai.dev.clash;
 import dev.kiso.ninkai.combat.Guard;
 import dev.kiso.ninkai.combat.clash.Beat;
 import dev.kiso.ninkai.combat.clash.ExchangeBrain;
+import dev.kiso.ninkai.combat.clash.KimePair;
+import dev.kiso.ninkai.combat.clash.Kimete;
 import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.combat.clash.Mokujin;
 import dev.kiso.ninkai.combat.clash.Pattern;
@@ -74,6 +76,16 @@ public final class ClashDebug {
         run(p -> {
             LivingEntity who = a[0].equals("me") ? p : foe(p);
             if (who != null) Midare.add(who, Float.parseFloat(a[1]), a[0].equals("me") ? foe(p) : p);
+        });
+    }
+
+    /** いちばん近い相手へ、決まった一組の決め手を入れる。 一組の名 [攻め手との間合い] [behind|air] */
+    public static void kimete(String[] a) {
+        run(p -> {
+            LivingEntity foe = foe(p);
+            KimePair pair = KimePair.get(a[0]);
+            if (foe == null || pair == null) return;
+            Kimete.start(p.serverLevel(), p, foe, pair);
         });
     }
 

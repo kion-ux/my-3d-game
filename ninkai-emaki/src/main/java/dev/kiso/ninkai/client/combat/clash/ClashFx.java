@@ -27,16 +27,16 @@ import net.minecraft.world.phys.Vec3;
 /** 弾き合いの見た目。火花・一筋の光・薄煙・白い三日月・迫る輪・決め手の墨 */
 final class ClashFx {
     /** 鋼の火花: 冷えると赤黒くなる */
-    private static final FxRamp IRON = FxRamp.stops(0F, 0x5A1604, 0.28F, 0xD8560E, 0.55F, 0xFF9A35, 0.8F, 0xFFE2A0, 1F, 0xFFFFFF);
+    static final FxRamp IRON = FxRamp.stops(0F, 0x5A1604, 0.28F, 0xD8560E, 0.55F, 0xFF9A35, 0.8F, 0xFFE2A0, 1F, 0xFFFFFF);
     /** 素手の気: 青みの白 */
-    private static final FxRamp CHI = FxRamp.stops(0F, 0x1E3A5C, 0.3F, 0x5E9AD0, 0.6F, 0xB4DCF8, 0.85F, 0xEEFAFF, 1F, 0xFFFFFF);
+    static final FxRamp CHI = FxRamp.stops(0F, 0x1E3A5C, 0.3F, 0x5E9AD0, 0.6F, 0xB4DCF8, 0.85F, 0xEEFAFF, 1F, 0xFFFFFF);
     /** 樫の芯が擦れる火花 */
     private static final FxRamp WOOD = FxRamp.stops(0F, 0x4A2508, 0.3F, 0xB5701E, 0.6F, 0xF2B45A, 0.85F, 0xFFEBC0, 1F, 0xFFFFFF);
     private static final FxRamp CHIP = FxRamp.stops(0F, 0x2E1B0C, 0.5F, 0x8A5A2C, 1F, 0xD9AE72);
     private static final FxRamp WARA = FxRamp.stops(0F, 0x5A4420, 0.5F, 0xB8965A, 1F, 0xE8D29A);
     /** 三日月: 縁に墨の薄い影を残した白 */
     private static final FxRamp CRESCENT = FxRamp.stops(0F, 0x8FA0B4, 0.25F, 0xC9D5E2, 0.5F, 0xF4F8FC, 1F, 0xFFFFFF);
-    private static final FxRamp SHU = FxRamp.stops(0F, 0x4A0A06, 0.35F, 0xA81C10, 0.7F, 0xE2401F, 1F, 0xFF7A4A);
+    static final FxRamp SHU = FxRamp.stops(0F, 0x4A0A06, 0.35F, 0xA81C10, 0.7F, 0xE2401F, 1F, 0xFF7A4A);
     private static final int CRESCENT_LIFE = 7;
 
     /** 今の一振り。弾かれたら、刃のぶつかった所で弧を止める */
@@ -56,7 +56,7 @@ final class ClashFx {
         FxRegistry.register("clash/kuzure", ClashFx::kuzure);
         FxRegistry.register("clash/swing", ClashFx::swing);
         FxRegistry.register("clash/warn", ClashFx::warn);
-        FxRegistry.register("clash/kimete", ClashFx::kimete);
+        KimeFx.register();
     }
 
     static void clear() {
@@ -217,7 +217,7 @@ final class ClashFx {
     }
 
     /** 画面に水平な、中央が太く両端が針の線 */
-    private static void line(FxPath p, Vec3 mid, float lean, float half, float w) {
+    static void line(FxPath p, Vec3 mid, float lean, float half, float w) {
         Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
         org.joml.Vector3f l = cam.getLeftVector(), u = cam.getUpVector();
         double cs = Math.cos(Math.toRadians(lean)), sn = Math.sin(Math.toRadians(lean));
@@ -428,55 +428,5 @@ final class ClashFx {
             circle.draw(d, o, size * 0.86F, size * 0.17F, 0.62F, ease(age / 5F), 1, 1);
             if (age > 4) d.billboard(stroke.alpha(ease((age - 4) / 2F)), o, size * 0.62F, -58);
         });
-    }
-
-    // ------------------------------------------------------------ 決め手
-
-    private static void kimete(FxContext c) {
-        boolean blade = c.param(0, 1) > 0;
-        int variant = (int) c.param(1, 0);
-        float s = c.scale;
-        Entity who = c.entity(), foe = c.targetEntity();
-        Vec3 f = flat(c.dir);
-        boolean own = firstPerson(who);
-        if (blade && who != null) {
-            if (variant == 0) crescent(c, who, f, -1.05F, 1.1F, 5, 2.9F * s, 0.3F, 0.6F, 0, null, own ? 0.5F : 1F);
-            else crescent(c, who, f, -0.6F, 1.05F, 84, 2.9F * s, 0.32F, 0.55F, 0, null, own ? 0.5F : 1F);
-        }
-        // 斬り口を貫く一条
-        FxStyle cut = FxStyle.strip().ramp(FxRamp.WHITE).heat(1.6F).glow(1).bloom(1.2F).soft(0).bias(0.9F).front();
-        FxPath p = new FxPath();
-        float lean = blade ? variant == 0 ? 4 : -72 : 0;
-        c.draw(blade ? 10 : 6, (d, t, age) -> {
-            line(p, c.pos, lean, 2.1F * s * out((age + 0.6F) / 1.6F), 0.09F * s * (1 - ease(t)));
-            d.ribbon(cut, p);
-        });
-        // 墨の飛沫。血は描かない
-        for (int i = 0; i < 3; i++) {
-            FxStyle ink = FxStyle.sprite("ink_splash_" + (1 + c.random.nextInt(5))).ramp(FxRamp.INK).glow(0).lit(0.3F).soft(0.1F);
-            float rot = c.rand(0, 360), size = c.rand(0.55F, 0.95F) * s, run = c.rand(0.4F, 1.3F);
-            Vec3 way = f.scale(run).add(right(f).scale(c.rand(-0.7F, 0.7F))).add(0, c.rand(-0.1F, 0.7F), 0);
-            c.draw(i, 20, (d, t, age) -> d.billboard(ink.frameAt(Math.min(1, t * 1.6F)).erode(ease(t * 1.5F - 0.5F)), c.pos.add(way.scale(out(t * 2))), size * (0.55F + 0.6F * out(t * 2)), rot));
-        }
-        c.emit("ink_blot").ramp(FxRamp.INK).matte().dir(f.add(0, 0.4, 0), 46).speed(0.12F, 0.5F).gravity(0.04F).drag(0.95F).life(12, 26).size(0.03F * s, 0.09F * s).randomStart().burst(26);
-        c.emit(FxStyle.spark()).ramp(blade ? IRON : CHI).glow(1).bloom(1).dir(f.add(0, 0.3, 0), 50).speed(0.2F, 0.7F).gravity(0.035F).drag(0.93F).bounce(0.45F).life(8, 20).size(0.02F * s, 0.04F * s).sizeCurve(Curve.SHRINK).streak(1.5F).burst(22);
-        if (!blade) {
-            FxStyle ring = FxStyle.brushRing(0.84F, 0.12F).ramp(CHI).heat(1.2F).glow(0.7F).bloom(0.6F).soft(0);
-            float start = c.rand(0, 1);
-            for (int i = 0; i < 2; i++) {
-                float far = 0.3F + 0.9F * i;
-                c.draw(i * 2, 9, (d, t, age) -> d.at(c.pos.add(f.scale(far * out(t)))).face(f).quad(ring.brush(1, start).erode(ease(t * 1.4F - 0.3F)), (0.4F + 1.1F * out(t)) * s, (0.4F + 1.1F * out(t)) * s));
-            }
-        }
-        Vec3 feet = foe == null ? c.pos : foe.position().add(0, 0.1, 0);
-        c.emit("smoke_poof_b").ramp(c.dustRamp(feet)).matte().at(feet).dir(f, 60).speed(0.08F, 0.26F).drag(0.86F).life(14, 26).size(0.24F * s, 0.5F * s).alpha(0.8F, Curve.HOLD_FADE).rotation(0, 360).burst(10);
-        c.draw(8, (d, t, age) -> d.warpRing(c.pos, 2.8F * s, t * 0.95F, 0.18F, 1.1F * (1 - t)));
-        Entity cam = camera();
-        if (cam != null && (cam == who || cam == foe)) {
-            FxScreen.impact(2, false);
-            FxScreen.radialBlur(0.4F, 7);
-            CameraKick.add(blade && variant == 1 ? -2.2F : 0.8F, blade && variant == 0 ? 2.2F : 0, blade ? 1.6F : 0);
-        }
-        FxScreen.shake(0.34F, 8, c.pos, 12);
     }
 }

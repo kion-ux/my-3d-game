@@ -98,10 +98,10 @@ def ido(c, x, y, z, P):
                 c.set(x + i, y, z + j, P["stone_wall"] if (i + j) % 2 == 0 else P["stone_slab"] + "[type=double]")
     c.set(x + 1, y - 1, z + 1, "water"); c.set(x + 1, y - 2, z + 1, "water"); c.set(x + 1, y - 3, z + 1, P["stone"])
     for i in (0, 2):
-        for k in (1, 2):
+        for k in (1, 2, 3, 4):
             c.set(x + i, y + k, z + 1, P.s("post", axis="y"))
-    gable((x - 1, z, x + 3, z + 2), y + 3, "L", "x").place(c, P["roof"])
-    c.set(x + 1, y + 2, z + 1, "chain[axis=y]")
+    gable((x - 1, z - 1, x + 3, z + 3), y + 3, "LS", "x").place(c, P["roof"])
+    c.set(x + 1, y + 2, z + 1, "chain[axis=y]"); c.set(x + 1, y + 1, z + 1, "composter[level=0]")      # 滑車の綱と釣瓶
 
 
 def niwa(c, x0, z0, x1, z1, y, P, seed=0, tree=True, sand=.45, keep=()):

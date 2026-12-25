@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:homura/michi_sakadaru",
+ "size": [
+  2,
+  1,
+  2
+ ],
+ "ground": 0,
+ "lot": [
+  0,
+  0,
+  1,
+  1
+ ],
+ "door": 0,
+ "foundation": "none"
+}

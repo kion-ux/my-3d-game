@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:homura/ido",
+ "size": [
+  5,
+  9,
+  5
+ ],
+ "ground": 3,
+ "lot": [
+  0,
+  0,
+  4,
+  4
+ ],
+ "door": 2,
+ "foundation": "none"
+}

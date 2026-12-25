@@ -3,7 +3,7 @@
   .nbt   data/ninkai/structure/<名>.nbt        DataVersion 3955(1.21.1)
   情報   data/ninkai/ninkai/building/<名>.json  敷地・正面の戸の位置・足元の納め方・役・綱の端・目印
 
-meta: lot=(x0,z0,x1,z1) 敷地(軒の出を除く。省略時は y<=0 のブロックの範囲) / door=正面の戸の x / foundation=pad|stilt|none / roles=[…] / soft
+meta: lot=(x0,z0,x1,z1) 敷地(軒の出を除く。省略時は y<=0 のブロックの範囲) / door=正面の戸の x / foundation=pad|stilt|none / roles=[…] / soft / clear=False(軒下の地形や木を残す)
 目印: npc は雛形の中のデータ用ブロックへ(ゲームが読む)。rope は綱の端。ほか(anchor 以外)は情報の points へ名前ごとに並ぶ。
 """
 import json
@@ -20,8 +20,23 @@ def base(name):
     return os.path.join(ROOT, "src/dev/resources/data/ninkai" if name.startswith("dev/") else "src/main/resources/data/ninkai")
 
 
+def clear_under(c):
+    """屋根や庇の下(y=1 から屋根まで)と小屋裏の空きマスを空気にする。木の枝や斜面が軒下・縁へ入り込まない"""
+    top = {}
+    for (x, y, z), s in c.b.items():
+        if s is not AIR:
+            top[x, z] = max(y, top.get((x, z), -99))
+    for (x, z), t in top.items():
+        if t >= 3:
+            for y in range(1, t):
+                if (x, y, z) not in c.b:
+                    c.b[x, y, z] = AIR
+
+
 def save(name, c):
     c.finalize()
+    if c.meta.get("clear", not name.startswith("dev/")):
+        clear_under(c)
     x0, y0, z0, x1, y1, z1 = c.bounds()
     pal, blocks = {}, []
     npc = {}

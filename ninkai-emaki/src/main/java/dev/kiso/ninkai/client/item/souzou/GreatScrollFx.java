@@ -15,6 +15,7 @@ import dev.kiso.ninkai.client.fx.stage.SkyTone;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.item.ItemBrush;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
+import dev.kiso.ninkai.client.model.NkClock;
 import dev.kiso.ninkai.item.souzou.GreatRite;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.School;
@@ -60,18 +61,18 @@ final class GreatScrollFx {
     /** 儀の最中（絵巻は手に無い） */
     static boolean away(@Nullable Entity e) {
         Rite r = e instanceof LivingEntity l ? RITES.get(l) : null;
-        return r != null && r.now < r.seal + GreatRite.CATCH;
+        return r != null && !r.over() && r.now < r.seal + GreatRite.CATCH;
     }
 
     /** 帰ってきた絵巻を両手で受けている */
     static boolean caught(LivingEntity e) {
         Rite r = RITES.get(e);
-        return r != null && !away(e) && r.now < r.seal + GreatRite.CATCH + 7;
+        return r != null && !r.over() && !away(e) && r.now < r.seal + GreatRite.CATCH + 7;
     }
 
     static boolean running(LivingEntity e) {
         Rite r = RITES.get(e);
-        return r != null && !r.skipped && r.now > 3 && r.now < GreatRite.end(r.beats);
+        return r != null && !r.over() && !r.skipped && r.now > 3 && r.now < GreatRite.end(r.beats);
     }
 
     // ------------------------------------------------------------ 押し頂く
@@ -114,6 +115,7 @@ final class GreatScrollFx {
         final FxGround ground;
         /** 進み。飛ばすと印の瞬間へ跳ぶ */
         float now, jump;
+        final double born = NkClock.now();
         boolean skipped;
         final FxStyle washi = FxStyle.texture(NamePaper.washi()).lit(0.55F).soft(0).solid(true);
         final FxModel[] rolls;
@@ -159,6 +161,11 @@ final class GreatScrollFx {
 
         School school(int beat) {
             return only != null ? only : School.OPEN.get(beat);
+        }
+
+        /** 儀の時を過ぎたか。{@link #now} は描いたコマでしか進まないので、コマの粗い画面でも必ず終わるように時計で測る */
+        boolean over() {
+            return NkClock.now() - born + jump > GreatRite.end(beats);
         }
 
         void begin() {

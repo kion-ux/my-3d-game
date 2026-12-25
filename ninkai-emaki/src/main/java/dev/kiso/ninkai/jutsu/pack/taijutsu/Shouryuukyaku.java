@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.taijutsu;
 
+import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.Targets;
@@ -232,6 +233,7 @@ public final class Shouryuukyaku extends Jutsu {
     }
 
     private void heel(JutsuContext ctx, Vec3 at, Air a) {
+        NkAnim.stop(ctx.caster, "tai_drop");
         ctx.anim("tai_drop_land");
         if (a.foe == null || a.foe.distanceToSqr(at) > 6 || !a.foe.onGround()) crash(ctx, at, a.foe, 0.8F);
     }

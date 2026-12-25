@@ -221,7 +221,7 @@ def parry():
 
 def substitute():
     """変わり身。身を縮めながら片手印を顔の前へ立てる。"""
-    c = Clip('player/substitute', 9, 'hold', mask='full', fade=(.5, 3))
+    c = Clip('player/substitute', 9, mask='full', fade=(.5, 4))
     c.key(0, STANCE, chest=(10, 6, 0), torso=(6, 0, 0), head=(-10, 10, 0), hips_pos=(0, -2, 1.4))
     c.key(1.8, STANCE, hips=(-8, -10, 0), hips_pos=(0, -5.4, .4), torso=(-16, -4, 0), chest=(-16, -4, 0), head=(26, 16, 0), arm_l=(-30, 0, -36), forearm_l=(40, 0, 0), foot_r=(3.6, 0, 4.2, -10, 30), foot_l=(-3.2, 0, -3.8, 0, 10), knee_r=24, knee_l=18, ease='out_expo')
     c.hold(1.8, 9, dict(hips_pos=(0, -.5, 0), chest=(-2, 0, 0)))

@@ -73,6 +73,8 @@ public final class GreatRite {
         if (busy(p)) return;
         GreatRite r = new GreatRite(p, only);
         RITES.put(p.getUUID(), r);
+        // 押し頂く構えは離すまで続く動きなので、ここで解く。残すと儀のあとも腕が上がったままになる
+        NkAnim.stop(p, "banjutsu_kamae");
         NkAnim.play(p, "banjutsu");
         NkSounds.play(p, "souzou.emaki_hiraku", 1.1F, 1F);
         Fx.on(p, "souzou/banjutsu").params(only == null ? -1 : only.ordinal()).range(96).send();

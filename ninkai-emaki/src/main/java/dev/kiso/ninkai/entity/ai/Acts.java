@@ -171,6 +171,8 @@ public final class Acts {
         @Override
         public void stop(boolean cut) {
             NkAnim.stop(me, "leap_charge");
+            // 素手の落とし打ちは、落ちきるまで続く構え。ここで解かないと固まったままになる
+            NkAnim.stop(me, "tai_tentsui");
         }
     }
 

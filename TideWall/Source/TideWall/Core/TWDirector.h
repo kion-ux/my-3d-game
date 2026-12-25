@@ -81,6 +81,7 @@ public:
 	void PlayerDied();
 	void Retry();
 
+	/** OutSpawns は空にしてから、最大 1 件入れる。塔の区域を離れている間は波が進まない */
 	void Tick(double Dt, bool bPlayerInTowerZone, TArray<FTWSpawnRequest>& OutSpawns);
 	FTWScoreEvent AddKill(ETWEnemy Kind, uint32 Style);
 	/** 壁走りや大ジャンプなど、移動そのものの加点。連続技を途切れさせない */
@@ -94,6 +95,8 @@ public:
 	int32 FinalRank() const;
 	bool IsWaveCleared() const;
 	bool CanThrowLever() const;
+	/** StartMission 済みか。塔に入るまで Phase は Hub のまま */
+	bool IsStarted() const { return bStarted; }
 
 private:
 	FTWRandom Rng;
@@ -102,5 +105,12 @@ private:
 	TArray<ETWEnemy> Queue;
 	double SpawnT = 0.0;
 	double WaveDelay = 0.0;
+	double IdleTime = 0.0;          // 最後の加点からの秒
+	int32 WaveTotal = 0;
+	bool bStarted = false;
+	bool bBossDown = false;         // 相討ち。再挑戦で勝利になる
+	ETWPhase FailedFrom = ETWPhase::Hub;
 	void LoadWave();
+	void UpdateConsole();
+	void GainStyle(double Amount);
 };

@@ -70,7 +70,7 @@ private:
 	};
 
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Layers;   // ETWFx の順
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> FxLayers;   // ETWFx の順
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> CaseLayers;
 	UPROPERTY(Transient)

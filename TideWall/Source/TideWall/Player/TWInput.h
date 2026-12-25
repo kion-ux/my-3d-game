@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "UObject/Object.h"
 #include "TWInput.generated.h"
 
 class APlayerController;
@@ -57,8 +58,8 @@ struct FTWInputFrame
 };
 
 /**
- * 入力アクションは /Game/TideWall/Input のアセットを使い、無ければ実行時に作る。
- * Enhanced Input の値と、キーの直接参照のうち大きい方を採るので、どちらの経路で届いても動く。
+ * OpenXR はセッション開始前に登録された Input Mapping Context のアクションにしか値を流さない。
+ * そのため /Game/TideWall/Input/IMC_TideWall (DefaultInput.ini で登録済み) のアクションの値を読む。キーの直接参照は確認用モードだけで使う。
  */
 UCLASS()
 class TIDEWALL_API UTWInput : public UObject

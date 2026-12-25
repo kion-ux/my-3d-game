@@ -967,3 +967,725 @@ def solve_all():
     out["Climb"] = solve(cl, lambda p, q: ob_ledge(p, q["C"]), [(f, (1, 2), -.02, 1.0) for f in "imrl"] + [(f, (4, 5, 6, 7), -.04, 1.8) for f in "imrl"] + [("t", (5, 6, 7), 0, .6)],
                          {"ext", "dev", "cup", "i", "m", "r", "l", "th", "t", "C"}, prior=.03, tag="Climb")
     return out
+
+
+# ================================================================ 姿勢の定数 (--solve の結果)
+POSES = {
+    'Grip_T0': dict(W=[-8.4, 0.4, 0.8], ext=24.53, dev=-0.63, pron=-8.42, cup=[0.0, 1.8], i=[18.0, 29.94, -2.0, -5.0], m=[-0.6, 48.11, 81.79, 50.09], r=[-1.65, 47.54, 77.38, 54.36], l=[-2.47, 36.09, 65.24, 38.64], th=[37.74, 44.11, -47.43], t=[33.84, 26.34]),
+    'Grip_T1': dict(W=[-8.4, 0.4, 0.8], ext=24.53, dev=-0.63, pron=-8.42, cup=[0.0, 1.8], i=[18.0, 23.82, 43.21, 40.14], m=[-0.6, 48.11, 81.79, 50.09], r=[-1.65, 47.54, 77.38, 54.36], l=[-2.47, 36.09, 65.24, 38.64], th=[37.74, 44.11, -47.43], t=[33.84, 26.34]),
+    'Grip_T2': dict(W=[-8.4, 0.4, 0.8], ext=24.53, dev=-0.63, pron=-8.42, cup=[0.0, 1.8], i=[18.0, 16.36, 69.85, 32.91], m=[-0.6, 48.11, 81.79, 50.09], r=[-1.65, 47.54, 77.38, 54.36], l=[-2.47, 36.09, 65.24, 38.64], th=[37.74, 44.11, -47.43], t=[33.84, 26.34]),
+    'Curl0': dict(W=[-8.4, 0.4, 0.8], ext=14.0, dev=2.0, pron=-6.0, cup=[0.0, 2.0], i=[7.0, 12.0, 17.0, 9.0], m=[1.0, 17.0, 22.0, 12.0], r=[-4.0, 21.0, 26.0, 13.0], l=[-10.0, 23.0, 26.0, 13.0], th=[24.0, 38.0, 0.0], t=[10.0, 14.0]),
+    'Curl1': dict(W=[-8.4, 0.4, 0.8], ext=14.5, dev=2.0, pron=-6.0, cup=[0.93, 1.5], i=[5.78, 28.44, 39.23, 21.93], m=[0.69, 34.47, 37.87, 22.27], r=[-5.4, 39.5, 45.84, 22.17], l=[-7.62, 41.0, 45.59, 15.7], th=[26.67, 34.2, -3.69], t=[9.97, 19.13]),
+    'Curl2': dict(W=[-8.4, 0.4, 0.8], ext=15.0, dev=2.0, pron=-6.0, cup=[1.85, 1.0], i=[4.56, 44.87, 61.46, 34.85], m=[0.37, 51.94, 53.74, 32.55], r=[-6.8, 58.0, 65.67, 31.34], l=[-5.25, 59.0, 65.18, 18.4], th=[31.47, 27.36, -10.34], t=[9.9, 28.35]),
+    'Curl3': dict(W=[-8.4, 0.4, 0.8], ext=15.5, dev=2.0, pron=-6.0, cup=[2.78, 0.5], i=[3.37, 60.49, 83.57, 47.74], m=[0.06, 69.41, 69.6, 42.82], r=[-8.19, 76.5, 85.51, 40.51], l=[-2.87, 77.0, 84.76, 21.1], th=[41.43, 16.82, -22.8], t=[8.71, 45.64]),
+    'Curl4': dict(W=[-8.4, 0.4, 0.8], ext=16.0, dev=2.0, pron=-6.0, cup=[3.71, 0.0], i=[2.11, 77.74, 105.92, 60.7], m=[-0.25, 86.88, 85.47, 53.1], r=[-9.59, 95.0, 105.35, 49.68], l=[-0.49, 95.0, 104.35, 23.8], th=[50.68, 0.0, -36.95], t=[9.66, 65.26]),
+    'Fore': dict(W=[-5.81, -5.65, -4.77], F=[25.65, 25.44, 91.92], ext=19.03, dev=19.91, pron=0.39, cup=[0.0, 3.61], i=[8.74, 2.65, 38.36, 36.47], m=[2.33, 25.1, 73.46, 42.18], r=[-3.98, 44.47, 68.49, 38.93], l=[-9.67, 51.19, 52.71, 32.0], th=[30.6, 25.7, -9.92], t=[7.19, 14.65]),
+    'Mag': dict(W=[-8.4, 0.4, 0.8], ext=13.36, dev=7.85, pron=-0.7, cup=[3.47, 6.0], i=[5.99, 22.11, -2.0, -3.71], m=[-2.46, 33.63, 49.05, 26.58], r=[-2.74, 74.22, 65.22, 34.4], l=[-6.0, 60.0, 62.0, 34.0], th=[46.31, 29.45, -18.86], t=[20.87, 12.81], C=[-2.96, 2.96, 0.9]),
+    'Pinch': dict(W=[-8.4, 0.4, 0.8], ext=28.97, dev=3.52, pron=-5.94, cup=[3.0, 8.0], i=[2.49, 53.93, 11.91, -5.0], m=[-3.34, 49.27, 48.12, 15.93], r=[-3.0, 56.0, 58.0, 30.0], l=[-6.0, 58.0, 60.0, 32.0], th=[44.05, 16.9, -32.97], t=[7.32, 10.19], C=[5.0, 2.06, 0.97]),
+    'Climb': dict(W=[-8.4, 0.4, 0.8], ext=-2.59, dev=-7.58, pron=0.0, cup=[1.62, 1.24], i=[4.01, 10.87, 76.22, 8.51], m=[0.0, 16.39, 78.9, 0.0], r=[-1.94, 7.31, 79.48, 6.26], l=[-5.99, -8.24, 65.88, 25.09], th=[-1.17, 34.3, 9.75], t=[1.49, 8.55], C=[3.69, 2.45, 0.0]),
+}
+
+
+def pose_q(name):
+    return {k: (np.array(v, float) if isinstance(v, list) else float(v)) for k, v in POSES[name].items()}
+
+
+OBJ = dict(Grip_T0=lambda q: lambda p: ob_grip(p, 0.0), Grip_T1=lambda q: lambda p: ob_grip(p, 0.0), Grip_T2=lambda q: lambda p: ob_grip(p, 1.0),
+           Fore=lambda q: ob_fore, Mag=lambda q: lambda p: ob_mag(p, q["C"]), Pinch=lambda q: lambda p: ob_pinch(p, q["C"]), Climb=lambda q: lambda p: ob_ledge(p, q["C"]))
+
+
+# ================================================================ 当て革のふくらみ (形状側)。座標は中立姿勢 = 手首原点
+def pad_line(z):
+    return np.interp(z, [-4.6, -3.88, -2.02, .05, 2.32, 3.2], [7.05, 7.45, 8.25, 8.75, 8.90, 8.75])
+
+
+KN_Z = (-2.95, -1.0, 1.18)                                    # 拳当ての仕切り
+
+
+def pad_sd(p):
+    """拳の当て革の外形 (甲側, 負=内側)"""
+    q = np.stack([p[:, 0] - pad_line(p[:, 2]) + .12, p[:, 2] + .70], 1)
+    a = np.abs(q) - (np.array([1.42, 3.95]) - .7)
+    return np.linalg.norm(np.maximum(a, 0), axis=1) + np.minimum(a.max(1), 0) - .7
+
+
+def pad_bulge(p):
+    d = pad_sd(p)
+    q = ss(-d, .05, .55)
+    for z in KN_Z:
+        q = q * (1 - .85 * np.exp(-((p[:, 2] - z) / .16) ** 2))
+    return q
+
+
+def bulge(p):
+    dors = ss(-p[:, 1], -.25, .35)
+    b = .20 * pad_bulge(p) * dors
+    return b + .07 * ss(.62 - np.abs(p[:, 0] - 1.35), 0, .25)  # 手首のベルト
+
+
+# ================================================================ メッシュと UV
+def topology(H):
+    """手 + 袖の面。戻り値: 中立頂点, 面, 縫い目の辺, 蓋の面の開始番号"""
+    V2, Q2, T2, R = build_sleeve()
+    n, m = len(H.V), len(R)
+    V = np.vstack([H.V + WRIST, V2])
+    F = [tuple(int(i) for i in f) for f in H.Q] + [tuple(int(i) + n for i in f) for f in Q2] + [tuple(int(i) + n for i in f) for f in T2]
+    seam = {(int(min(a, b)), int(max(a, b))) for a, b in H.seam}
+    j0 = 21                                                   # 袖の縫い目 (尺側の下)
+    for r in range(m - 1):
+        seam.add((n + r * SN + j0, n + (r + 1) * SN + j0))
+    for r in (0, m - 1):
+        for j in range(SN):
+            a, b = n + r * SN + j, n + r * SN + (j + 1) % SN
+            seam.add((min(a, b), max(a, b)))
+    return V, F, seam, len(H.Q), len(H.Q) + len(Q2)
+
+
+def posed(H, name, V2):
+    q = pose_q(name)
+    P, B = H.pose(q, OBJ[name](q) if name in OBJ else None)
+    RF, W = B["fore"]
+    return np.vstack([P, (V2 - WRIST) @ RF.T + W]), q, (RF, W - RF @ WRIST)
+
+
+def base_mesh(H):
+    """UV つきの基準メッシュ (中立姿勢) を作る"""
+    import bpy
+    from twlib import geo
+    V, F, seam, nh, ns = topology(H)
+    ob = geo.mesh_obj("HandBase", V / 100, F, smooth=True)
+    me = ob.data
+    for e in me.edges:
+        a, b = e.vertices
+        e.use_seam = (min(a, b), max(a, b)) in seam
+    me.uv_layers.new(name="UVMap")
+    geo.select_only([ob])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    try:
+        bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", margin=0.0)
+    except TypeError:
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.0)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    lay = me.uv_layers.active
+    uv = np.empty(len(me.loops) * 2)
+    lay.uv.foreach_get("vector", uv)
+    uv = uv.reshape(-1, 2)
+    for p in me.polygons:                                     # 隠れる蓋は小さく, 籠手の下の袖は控えめに
+        li = list(p.loop_indices)
+        if p.index >= ns or (p.index < nh and all(H.cap[v] for v in p.vertices)):
+            uv[li] *= .12
+        elif p.index >= nh:
+            uv[li] *= .80
+    lay.uv.foreach_set("vector", uv.ravel())
+    geo.select_only([ob])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.005, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return ob, V, F, nh, ns
+
+
+# ================================================================ テクスチャ (UV の画素 → 中立姿勢の 3D 座標 → 数式)
+class Tex:
+    """画素ごとの属性。idx = 有効画素の番号"""
+
+    def __init__(self, ob, H, V, nh, ns, size):
+        me = ob.data
+        me.calc_loop_triangles()
+        uv = np.empty(len(me.loops) * 2)
+        me.uv_layers.active.uv.foreach_get("vector", uv)
+        uv = uv.reshape(-1, 2) * size
+        T = np.array([t.loops for t in me.loop_triangles])
+        TV = np.array([t.vertices for t in me.loop_triangles])
+        TP = np.array([t.polygon_index for t in me.loop_triangles])
+        tid = np.full((size, size), -1, np.int32)
+        bar = np.zeros((size, size, 3), np.float32)
+        for k in range(len(T)):
+            a, b, c = uv[T[k]]
+            x0, y0 = np.floor(np.minimum(np.minimum(a, b), c) - 1).astype(int)
+            x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c) + 1).astype(int)
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, size), min(y1, size)
+            ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if abs(ar) < 1e-9 or x1 <= x0 or y1 <= y0:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+            w0 = ((b[0] - gx) * (c[1] - gy) - (b[1] - gy) * (c[0] - gx)) / ar
+            w1 = ((c[0] - gx) * (a[1] - gy) - (c[1] - gy) * (a[0] - gx)) / ar
+            w2 = 1 - w0 - w1
+            m = np.minimum(np.minimum(w0, w1), w2)
+            e = -.75 / max(1.0, math.sqrt(abs(ar)))            # 縁を 0.75 画素だけ広げる
+            sub = tid[y0:y1, x0:x1]
+            ok = (m >= -1e-6) | ((m > e) & (sub < 0))
+            sub[ok] = k
+            bar[y0:y1, x0:x1][ok] = np.stack([w0, w1, w2], -1)[ok]
+        self.size = size
+        self.mask = tid >= 0
+        self.t = tid[self.mask]
+        self.b = bar[self.mask]
+        self.tv = TV
+        self.poly = TP[self.t]
+        self.hand, self.cap = self.poly < nh, self.poly >= ns
+        self.P = self.at(V)
+        N = np.zeros_like(V)
+        fn = np.cross(V[TV[:, 1]] - V[TV[:, 0]], V[TV[:, 2]] - V[TV[:, 0]])
+        for k in range(3):
+            np.add.at(N, TV[:, k], fn)
+        self.vn = unit(N + 1e-12)
+        self.N = unit(self.at(self.vn))
+        vol = np.random.default_rng(11).random((64, 64, 64)).astype(np.float32)
+        self.vol = vol
+
+    def at(self, A):
+        A = np.asarray(A, np.float32)
+        f = A[self.tv[self.t]]
+        return (f * (self.b[..., None] if A.ndim > 1 else self.b)).sum(1)
+
+    def noise(self, P, freq, octv=1, seed=0.0):
+        from scipy.ndimage import map_coordinates
+        o, amp, tot = 0, 1.0, 0
+        for k in range(octv):
+            c = P * (freq * 2 ** k) + np.array([17.3, 5.1, 9.7]) * (seed + k * 1.3 + 1)
+            f = np.floor(c)
+            r = c - f
+            c = f + r * r * (3 - 2 * r)
+            o = o + amp * map_coordinates(self.vol, c.T, order=1, mode="grid-wrap")
+            tot += amp
+            amp *= .5
+        return o / tot
+
+    def cells(self, spacing_px, seed, P=None):
+        """表面に等間隔でまいた点のボロノイ。返り値 F1, F2, 点番号 (cm)"""
+        from scipy.spatial import cKDTree
+        rng = np.random.default_rng(seed)
+        P = self.P if P is None else P
+        num = np.full((self.size, self.size), -1, np.int64)
+        num[self.mask] = np.arange(len(P))
+        g = np.arange(0, self.size - spacing_px, spacing_px)
+        yy, xx = np.meshgrid(g, g, indexing="ij")
+        yy = (yy + rng.uniform(0, spacing_px, yy.shape)).astype(int).clip(0, self.size - 1)
+        xx = (xx + rng.uniform(0, spacing_px, xx.shape)).astype(int).clip(0, self.size - 1)
+        i = num[yy.ravel(), xx.ravel()]
+        i = i[i >= 0]
+        d, k = cKDTree(P[i]).query(P, k=2, workers=2)
+        return d[:, 0], d[:, 1], k[:, 0]
+
+    def img(self, a, fill=0.0):
+        o = np.full((self.size, self.size) + a.shape[1:], fill, np.float32)
+        o[self.mask] = a
+        return o
+
+    def dilate(self, im):
+        from scipy.ndimage import distance_transform_edt
+        if not hasattr(self, "near"):
+            self.near = distance_transform_edt(~self.mask, return_distances=False, return_indices=True)
+        return im[self.near[0], self.near[1]]
+
+
+def spline(pts, n=10):
+    """閉じた Catmull-Rom"""
+    P = np.array(pts, float)
+    o = []
+    for i in range(len(P)):
+        a, b, c, d = P[i - 1], P[i], P[(i + 1) % len(P)], P[(i + 2) % len(P)]
+        for t in np.arange(n) / n:
+            o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(o)
+
+
+def poly_sd(q, C, closed=True):
+    """折れ線までの符号つき距離 (内側負) と弧長"""
+    q = np.asarray(q, np.float32)
+    A, B = C, np.roll(C, -1, 0)
+    if not closed:
+        A, B = A[:-1], B[:-1]
+    L = np.linalg.norm(B - A, axis=1)
+    s0 = np.concatenate([[0], np.cumsum(L)[:-1]])
+    best, arc, ins = np.full(len(q), 1e9, np.float32), np.zeros(len(q), np.float32), np.zeros(len(q), bool)
+    for a, b, l, s in zip(A, B, L, s0):
+        d = (b - a) / max(l, 1e-9)
+        r = q - a
+        t = np.clip(r @ d, 0, l)
+        e = np.hypot(r[:, 0] - t * d[0], r[:, 1] - t * d[1])
+        k = e < best
+        best[k], arc[k] = e[k], s + t[k]
+        if closed:
+            c = (a[1] > q[:, 1]) != (b[1] > q[:, 1])
+            if c.any():
+                ins[c] ^= q[c, 0] < (b[0] - a[0]) * (q[c, 1] - a[1]) / (b[1] - a[1]) + a[0]
+    return (np.where(ins, -best, best) if closed else best), arc
+
+
+class Paint:
+    """色・粗さ・金属・高さ (cm) を層ごとに重ねる"""
+
+    def __init__(self, n):
+        self.c, self.r, self.m, self.h = np.zeros((n, 3), np.float32), np.full(n, .5, np.float32), np.zeros(n, np.float32), np.zeros(n, np.float32)
+        self.cav = np.zeros(n, np.float32)
+
+    def lay(self, w, color=None, rough=None, metal=None):
+        w = np.clip(w, 0, 1).astype(np.float32)
+        if color is not None:
+            self.c += w[:, None] * (np.asarray(color, np.float32) - self.c)
+        if rough is not None:
+            self.r += w * (rough - self.r)
+        if metal is not None:
+            self.m += w * (metal - self.m)
+
+    def stitch(self, d, t, w=None, pitch=.30, width=.052, color=(.30, .205, .105), depth=.012):
+        """糸目: d=線からの距離, t=弧長。糸の両端は革に沈む"""
+        f = (t / pitch) % 1.0
+        on = ss(f, .06, .16) * (1 - ss(f, .70, .80))
+        pr = np.clip(1 - (d / width) ** 2, 0, 1)
+        g = np.ones_like(d) if w is None else w
+        th = on * np.sqrt(pr) * g
+        hole = np.exp(-((f - .90 + (f < .4)) / .10) ** 2) * np.exp(-(d / .05) ** 2) * g
+        pull = np.exp(-(d / .11) ** 2) * g
+        self.h += -.010 * pull + .022 * th * (1 + .25 * np.sin(t * 95 + d * 60)) - .02 * hole
+        self.lay(ss(th, .15, .5), color, .72, 0)
+        self.cav += .55 * hole + .18 * pull * (1 - ss(th, .1, .4))
+
+    def seam(self, d, w=None, depth=.030, width=.035):
+        g = np.ones_like(d) if w is None else w
+        self.h += g * (-depth * np.exp(-(d / width) ** 2) + .010 * np.exp(-((np.abs(d) - .11) / .06) ** 2))
+        self.cav += .75 * g * np.exp(-(d / (width * 1.1)) ** 2)
+
+
+THREAD = (.27, .175, .085)
+
+
+def paint(H, T):
+    p = T.P - WRIST.astype(np.float32)                        # 中立姿勢の手座標
+    n = len(p)
+    S = Paint(n)
+    hd = T.hand
+    B0 = H.B0
+    nv, nall = len(H.V), int(T.tv.max()) + 1
+    pad = lambda a: np.concatenate([a, np.zeros((nall - nv,) + a.shape[1:])])
+    zone = {k: T.at(pad(v)) for k, v in H.zone.items()}
+    # --- 指ごとの座標: s=付け根からの長さ, fi=甲 0 度・橈側 +90・掌 180
+    sf, fi, fw = np.zeros(n, np.float32), np.zeros(n, np.float32), np.zeros(n, np.float32)
+    fid = np.full(n, -1)
+    axd = []
+    for j, f in enumerate("imrlt"):
+        segs = ("pp", "dp") if f == "t" else ("pp", "mp", "dp")
+        wz = sum(zone[f + s] for s in segs)
+        R, t = B0[f + "pp"]
+        q = (p - t) @ R
+        axd.append(np.hypot(np.hypot(q[:, 1], q[:, 2]), np.minimum(q[:, 0] + 1.0, 0)))
+        tot, S0, YY, ZZ, acc = 1e-9, 0, 0, 0, 0.0
+        for s in segs:
+            R, t = B0[f + s]
+            q = (p - t) @ R
+            ws = zone[f + s] + (1e-6 if s == "pp" else 0)
+            S0, YY, ZZ, tot = S0 + ws * (q[:, 0] + acc), YY + ws * q[:, 1], ZZ + ws * q[:, 2], tot + ws
+            acc += (THUMB_L[1] if f == "t" else PHA[f][("pp", "mp", "dp").index(s)])
+        k = wz > np.maximum(fw, 1e-3)
+        sf[k], fi[k], fid[k] = (S0 / tot)[k], np.degrees(np.arctan2(ZZ, -YY))[k], j
+        fw = np.maximum(fw, wz)
+    LT = {**{f: sum(PHA[f]) for f in FING}, "t": THUMB_L[1] + THUMB_L[2]}
+    tot = np.array([LT[f] for f in "imrlt"])[np.maximum(fid, 0)]
+    rad = np.array([1.0, 1.02, .97, .86, 1.05])[np.maximum(fid, 0)]
+    af = np.abs(fi)
+    ny = T.N[:, 1]
+    dors = ss(-ny, -.15, .25)
+    # --- 革のしぼとしわ
+    ew = p.copy()
+    ew += .10 * (np.stack([T.noise(p, 2.2, 2, s) for s in (3, 4, 5)], 1) - .5)
+    f1, f2, ci = T.cells(5, 21)
+    g1 = ss(f2 - f1, .0, .045)
+    f1, f2, _ = T.cells(26, 22, ew)
+    g2 = 1 - ss(f2 - f1, .0, .055)
+    n1, n2, n3 = T.noise(p, .55, 4, 1), T.noise(p, 2.6, 4, 2), T.noise(p, 11., 3, 6)
+    crk = np.random.default_rng(5).random(int(ci.max()) + 1).astype(np.float32)[ci]
+    # --- 色の下地
+    brown, four, black, suede, strap = (.074, .035, .0165), (.050, .024, .012), (.0225, .0165, .013), (.034, .024, .017), (.026, .0175, .012)
+    S.lay(np.ones(n), brown, .50, 0)
+    onf = hd & (fid >= 0) & (fw > .02)
+    fq = ss(fw, .25, .8) * hd
+    web = np.array([SWEB[f] for f in FING] + [.5])[np.maximum(fid, 0)]
+    fs = fq * ss(sf, web * .55, web * .55 + .5)               # 指の側面の縫い目が始まる位置
+    tipd = tot - 1.05 + .50 * (af / 62) ** 2                  # 指先の巻き込み
+    A1, A2 = 60.0, 122.0
+    dl1, dl2 = (af - A1) * D2R * rad, (af - A2) * D2R * rad
+    dtip = sf - tipd
+    palm_side = np.maximum(-ny * 0 + (ny > .12) * 1.0 * (1 - fq), 0)
+    S.lay(fs * ss(dl1, -.01, .01), four, .56)
+    S.lay(np.maximum(fs * ss(dl2, -.01, .01), palm_side * hd), black, .46)
+    S.lay(fq * ss(dtip, -.01, .01), black, .44)
+    # 甲の飾り縫い (3 本)
+    for a, b in (("i", "m"), ("m", "r"), ("r", "l")):
+        x0, z0 = np.array([3.1, 7.05]), np.array([.55 * (CMC[a][2] + CMC[b][2]) + .1, .5 * (MCP[a][2] + MCP[b][2])])
+        zz = np.interp(p[:, 0], x0, z0)
+        g = hd * dors * (1 - fq) * ss(p[:, 0], 3.0, 3.15) * (1 - ss(p[:, 0], 6.75, 6.9))
+        d = p[:, 2] - zz
+        S.h += .045 * g * np.exp(-(d / .10) ** 2)
+        S.stitch(d - .17, p[:, 0], g, .22, .042, THREAD)
+        S.cav += .35 * g * np.exp(-((d - .17) / .07) ** 2)
+    # 指の側面: 2 本の縫い目
+    g = fs * (1 - ss(dtip, -.12, 0))
+    S.seam(dl1, g)
+    S.stitch(dl1 + .13, sf, g, .23, .042, THREAD)
+    S.seam(dl2, fs * (1 - ss(sf, tot - .6, tot - .3)))
+    S.stitch(dl2 - .13, sf + .1, fs * (1 - ss(sf, tot - .7, tot - .4)), .23, .042, THREAD)
+    g = fq * (af < A1 + 6)
+    S.seam(dtip, g)
+    S.stitch(dtip - .13, fi * D2R * rad, g, .23, .042, THREAD)
+    # 第二関節: 蛇腹 + 爪側に小さなしわ
+    j1 = np.array([PHA[f][0] for f in FING] + [THUMB_L[1]])[np.maximum(fid, 0)]
+    j2 = np.array([PHA[f][0] + PHA[f][1] for f in FING] + [99])[np.maximum(fid, 0)]
+    g = fq * (1 - ss(af, A1 - 13, A1 - 7))
+    rb = ss(.78 - np.abs(sf - j1), 0, .10) * g
+    S.lay(rb, (.021, .0155, .0125), .47)
+    S.h += rb * (.050 * np.abs(np.cos((sf - j1) / .30 * np.pi)) ** .7 + .012)
+    S.cav += .9 * rb * np.exp(-((((sf - j1) / .30 + .5) % 1 - 0) * ((((sf - j1) / .30 + .5) % 1) < .5) + (1 - ((sf - j1) / .30 + .5) % 1) * ((((sf - j1) / .30 + .5) % 1) >= .5)) ** 2 / .012)
+    e = np.minimum(.78 - np.abs(sf - j1), (A1 - 10 - af) * D2R * rad)
+    S.stitch(e + .085, np.where(.78 - np.abs(sf - j1) < (A1 - 10 - af) * D2R * rad, fi * D2R * rad, sf), g * (np.abs(e) < .3), .22, .040, THREAD)
+    wob = .06 * (T.noise(p, 3.1, 2, 8) - .5)
+    for c, amp in ((j2, 1.0), (j1, 1.0)):                     # 掌側の関節じわ / 甲側の爪関節じわ
+        for o, a in ((-.13, .6), (.0, 1.0), (.16, .7)):
+            d = sf - c - o - wob * 1.6 - .10 * np.cos(fi * D2R * 2)
+            w = fq * np.exp(-(d / .038) ** 2) * a * amp * np.where(c == j1, ss(af, 95, 135), np.maximum(ss(af, 95, 135), .8 * (1 - ss(af, 25, 55))))
+            S.h -= .026 * w
+            S.cav += .5 * w
+    # 母指の付け根をまわる縫い目
+    Rm, tm = B0["tmc"]
+    q = (p - tm) @ Rm
+    wt = T.at(pad(H.W[:, BI["tmc"]] + H.W[:, BI["tpp"]] + H.W[:, BI["tdp"]]))
+    tb = q[:, 0] - (2.95 + .55 * np.cos(np.arctan2(q[:, 1], -q[:, 2]) + .4))
+    g = hd * ss(wt, .45, .6) * (np.hypot(q[:, 1], q[:, 2]) < 2.6)
+    S.lay(g * ss(tb, -.01, .01) * (ny < .45) * (1 - fq), brown, .50)
+    S.seam(tb, g)
+    S.stitch(tb - .14, np.arctan2(q[:, 1], q[:, 2]) * 1.6, g, .25, .044, THREAD)
+    # --- 掌の補強革 (スエード), 示指との股の三日月
+    xz = p[:, [0, 2]]
+    palm = hd * ss(ny, .02, .22) * (1 - fq)
+    C1 = spline([(2.3, -3.1), (4.6, -4.05), (6.6, -4.1), (7.75, -2.9), (8.35, -1.0), (8.5, .8), (8.2, 2.35), (6.9, 2.15), (6.2, .75), (5.0, -.15), (3.3, -.55), (2.2, -1.5)])
+    d, t = poly_sd(xz, C1)
+    w = palm * ss(-d, -.008, .012)
+    S.lay(w, suede, .74)
+    S.h += .055 * palm * ss(-d, -.03, .03)
+    S.cav += .8 * palm * np.exp(-((d - .03) / .035) ** 2)
+    S.stitch(d + .14, t, palm, .27, .046, THREAD)
+    S.stitch(d + .32, t + .13, palm, .27, .046, THREAD)
+    C3 = np.array([4.6, .45, 3.65], np.float32)
+    dr = np.linalg.norm((p - C3) * np.array([.86, 1, 1]), axis=1) - 1.95
+    g = hd * (1 - ss(zone["tpp"] + zone["tdp"], .3, .5)) * (1 - ss(zone["ipp"], .4, .7)) * (p[:, 2] > 1.6)
+    S.lay(g * ss(-dr, -.008, .012), suede, .72)
+    S.h += .05 * g * ss(-dr, -.03, .03)
+    S.cav += .7 * g * np.exp(-((dr - .03) / .035) ** 2)
+    S.stitch(dr + .14, np.arctan2(p[:, 1] - C3[1], p[:, 0] - C3[0]) * 1.95, g, .27, .046, THREAD)
+    # --- 拳の当て革
+    d = pad_sd(p)
+    g = hd * dors * (1 - ss(fq, .85, .98))
+    S.lay(g * ss(-d, -.008, .012), (.0205, .0150, .0125), .43)
+    S.h += .06 * g * ss(-d, -.03, .03)
+    S.cav += .8 * g * np.exp(-((d - .03) / .04) ** 2)
+    ang = np.where(np.abs(p[:, 2] + .7) > 3.2, p[:, 0], p[:, 2])
+    S.stitch(d + .13, ang, g, .25, .046, THREAD)
+    S.stitch(d + .30, ang + .12, g, .25, .046, THREAD)
+    ins = ss(-d, .36, .42) * g
+    for z in KN_Z:
+        dz = p[:, 2] - z
+        S.h += .07 * ins * (1 - np.exp(-(dz / .22) ** 2)) * (1 / 3)
+        S.stitch(dz, p[:, 0], ins, .23, .040, THREAD)
+        S.cav += .5 * ins * np.exp(-(dz / .08) ** 2)
+    # --- 手首: 細かい寄せひだ, ベルト, 真鍮ボタン
+    g = hd * (1 - fq) * ss(p[:, 0], 1.95, 2.1) * (1 - ss(p[:, 0], 2.5, 3.6))
+    wv = np.sin(p[:, 2] * 12.5 + 3 * T.noise(p, .8, 2, 9) + p[:, 0] * .6)
+    S.h += .030 * g * wv * dors
+    S.cav += .28 * g * ss(-wv, .2, 1.) * dors
+    d = np.abs(p[:, 0] - 1.35) - .56
+    S.lay(hd * ss(-d, -.008, .012), strap, .44)
+    S.h += .06 * hd * ss(-d, -.03, .03)
+    S.cav += .8 * hd * np.exp(-((d - .035) / .045) ** 2)
+    S.stitch(d + .11, np.arctan2(p[:, 1], p[:, 2]) * 2.7, hd * 1.0, .25, .044, THREAD)
+    flap = p[:, 2] - (-1.35 + .5 * ((p[:, 0] - 1.35) / .56) ** 2)   # ベルトの先端
+    g = hd * dors * (d < 0)
+    S.h += .05 * g * ss(flap, -.02, .02)
+    S.cav += .9 * g * np.exp(-((flap + .035) / .05) ** 2)
+    S.stitch(flap - .13, p[:, 0], g, .22, .044, THREAD)
+    r = np.hypot(p[:, 0] - 1.35, p[:, 2] + .55)
+    g = hd * dors
+    S.lay(g * ss(.42 - r, -.01, .01), (.52, .335, .135), .34, 1)
+    S.h += g * ss(.42 - r, -.02, .02) * (.03 + .045 * np.sqrt(np.clip(1 - (r / .44) ** 2, 0, 1))) - .02 * g * np.exp(-((r - .27) / .035) ** 2) - .03 * g * np.exp(-((r - .46) / .05) ** 2)
+    S.cav += .6 * g * np.exp(-((r - .47) / .05) ** 2) + .35 * g * np.exp(-((r - .27) / .04) ** 2)
+    # --- 革のしぼ・使用感
+    lea = hd * (1 - S.m)
+    thr = ss(S.c[:, 0], .16, .22)
+    lth = lea * (1 - thr)
+    sue = lth * ss(S.r, .62, .72)
+    S.h += lth * ((.0042 * g1 + .0045 * (crk - .5) * g1) * (1 - sue) - .010 * g2 * (.5 + n2) + .030 * (n2 - .5) + .05 * (n1 - .5)) + sue * .010 * (n3 - .5)
+    S.cav += lth * (.20 * (1 - g1) * (1 - .6 * sue) + .22 * g2 * (.4 + n2))
+    cur = T.at(pad(np.einsum("ij,ij->i", H.V - H.L @ H.V, vnormals(H.V, H.Q))))
+    wr = ss(cur, .035, .13) * .8 + ss(sf - tot, -1.1, -.2) * fq * .8 + .35 * (S.h - .03 > .02)
+    wr = np.clip(wr * (.35 + 1.3 * ss(n2 + .25 * (n3 - .5), .42, .66)), 0, 1) * lth
+    S.c *= (.72 + .62 * n1 + .22 * (n3 - .5))[:, None] ** lth[:, None]
+    S.lay(wr * .55, np.minimum(S.c * 2.1 + np.array([.020, .012, .007]), .30), None)
+    S.r += lth * (.14 * (n2 - .5) + .10 * (n3 - .5)) - .10 * wr * (1 - sue)
+    dust = lth * ss(n1 + .5 * (n2 - .5), .52, .74) * .16
+    S.lay(dust, (.115, .092, .066), .72)
+    S.c[hd] *= (1 - .75 * np.clip(S.cav[hd], 0, 1))[:, None]
+    S.r[hd] += .16 * np.clip(S.cav[hd], 0, 1)
+    # --- 袖: 蝋引き帆布
+    sl = (~hd) & (~T.cap)
+    x = T.P[:, 0]
+    by, bz = sleeve_axes(x)
+    a = np.degrees(np.arctan2(-(T.P[:, 1] - WRIST[1]) / by, (T.P[:, 2] - WRIST[2]) / bz)) % 360
+    U = a * D2R * 3.75
+    inner = np.clip((x > -7.72) * 1.0, 0, 1) * 0
+    pr = .088
+    cu, cv = np.cos(np.pi * U / pr), np.cos(np.pi * x / pr)
+    chk = (np.floor(U / pr + .5) + np.floor(x / pr + .5)) % 2
+    weave = np.where(chk > .5, np.abs(cu) ** .6, np.abs(cv) ** .6) * (.55 + .45 * np.where(chk > .5, np.abs(cv), np.abs(cu)))
+    slub = T.noise(np.stack([U * 9, x * .5, x * 0], 1), 1., 2, 3) * .5 + T.noise(np.stack([U * .5, x * 9, x * 0], 1), 1., 2, 4) * .5
+    o1, o2 = T.noise(T.P, .35, 4, 12), T.noise(T.P, 1.7, 4, 13)
+    oc = np.array([.098, .088, .050], np.float32) * (.66 + .75 * o1)[:, None] * (.80 + .4 * slub)[:, None] * (.70 + .30 * weave)[:, None]
+    K = Paint(n)
+    K.c, K.r = oc.astype(np.float32), (.80 - .10 * o2).astype(np.float32)
+    K.h = (.0075 * weave + .010 * (slub - .5) + .02 * (o2 - .5)).astype(np.float32)
+    TH2 = (.24, .19, .105)
+    for xx in (-8.05, -8.32, -9.42, -9.66):
+        K.stitch(x - xx, U, None, .26, .046, TH2)
+    K.h += .03 * ss(x, -9.86, -9.80)
+    K.cav += .7 * np.exp(-((x + 9.88) / .05) ** 2)
+    j0 = 21 * 360 / SN
+    da = (a - j0 - 9 + 180) % 360 - 180                       # 脇の折り伏せ縫い
+    dc = da * D2R * 3.75
+    K.h += .035 * ss(.36 - np.abs(dc), -.02, .02) * (x < -9.9)
+    for o in (-.24, .24):
+        K.stitch(dc - o, x, (x < -9.95) * 1.0, .26, .046, TH2)
+    K.cav += .5 * np.exp(-((np.abs(dc) - .39) / .05) ** 2) * (x < -9.9)
+    r = np.hypot(x + 8.87, (a - 148) * D2R * 3.75)            # 袖口のボタン (水牛角)
+    hole = np.minimum.reduce([np.hypot(x + 8.87 - i, (a - 148) * D2R * 3.75 - j) for i in (-.11, .11) for j in (-.11, .11)])
+    K.lay(ss(.52 - r, -.01, .01), np.stack([np.full(n, .035), np.full(n, .024), np.full(n, .016)], 1) * (.6 + 1.2 * o2)[:, None], .34)
+    K.h += ss(.52 - r, -.02, .02) * (.10 + .03 * np.exp(-((r - .43) / .07) ** 2)) - .08 * ss(.055 - hole, -.01, .01)
+    K.cav += .8 * np.exp(-((r - .57) / .06) ** 2) + ss(.055 - hole, -.01, .01)
+    fold = T.at(np.concatenate([np.zeros(nv), sleeve_vert_disp()]))
+    fray = ss(x, -7.98, -7.74) * (.4 + .9 * o2)
+    ridge = ss(fold, .03, .16) * (.3 + 1.1 * ss(o2, .4, .6))
+    K.lay(np.clip(np.maximum(fray, .6 * ridge), 0, .8), (.205, .180, .118), .86)
+    K.c *= (1 - .55 * ss(-fold, .02, .14))[:, None]
+    K.lay(ss(o1 + .35 * (o2 - .5), .60, .78) * .35, (.045, .038, .026), .70)
+    K.c *= (1 - .7 * np.clip(K.cav, 0, 1))[:, None]
+    for A, Bk in ((S.c, K.c), (S.r, K.r), (S.m, K.m), (S.h, K.h), (S.cav, K.cav)):
+        A[~hd] = Bk[~hd]
+    S.c[T.cap], S.r[T.cap], S.h[T.cap] = (.01, .009, .008), .9, 0
+    return S
+
+
+def sleeve_vert_disp():
+    x0, _ = SLEEVE
+    V, _, _, R = build_sleeve()
+    a = np.arange(SN) * 360 / SN
+    return np.concatenate([sleeve_disp(np.full(SN, x), a) * f for x, i, f in R] + [np.zeros(2)])
+
+
+def vertex_occ(ob, dist=.035, rays=64):
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    me = ob.data
+    t = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    d = np.random.default_rng(3).normal(size=(rays, 3))
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    o = np.ones(len(me.vertices))
+    for v in me.vertices:
+        nn = np.array(v.normal)
+        s = tt = 0.0
+        for r in d:
+            c = float(r @ nn)
+            r = r if c > 0 else -r
+            c = abs(c)
+            tt += c
+            h = t.ray_cast(v.co + v.normal * 3e-4, Vector(r), dist)
+            if h[0] is not None:
+                s += c * (1 - h[3] / dist)
+        o[v.index] = 1 - s / tt
+    return o
+
+
+def srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+
+
+def write_tex(T, S, occ, name="Hand"):
+    from PIL import Image
+    from twlib.paths import TEX
+    h = T.img(S.h)
+    P = T.img(T.P)
+    m = T.mask
+    # 片側差分を有効画素どうしだけで取り, 画素の実寸 (cm) で割って傾きにする
+    def slope(ax):
+        f = lambda a, k: np.roll(a, k, ax)
+        ok1, ok2 = m & f(m, -1), m & f(m, 1)
+        d1, d2 = f(h, -1) - h, h - f(h, 1)
+        l1, l2 = np.linalg.norm(f(P, -1) - P, axis=2), np.linalg.norm(P - f(P, 1), axis=2)
+        ok1 &= l1 < .2
+        ok2 &= l2 < .2
+        return (d1 * ok1 + d2 * ok2) / np.maximum(l1 * ok1 + l2 * ok2, 1e-4)
+    sx, sy = slope(1), slope(0)                               # 行は v の小さいほうから
+    N = np.stack([-sx, -sy, np.ones_like(sx)], -1)
+    N /= np.linalg.norm(N, axis=2, keepdims=True)
+    N[..., 1] *= -1                                           # DirectX
+    ao = T.img(np.clip(.25 + .75 * occ, 0, 1) * (1 - .55 * np.clip(S.cav, 0, 1)))
+    out = dict(BC=srgb(T.img(S.c)), N=N * .5 + .5, ORM=np.stack([ao, T.img(np.clip(S.r, .22, .95)), T.img(S.m)], -1))
+    for k, im in out.items():
+        im = (np.clip(T.dilate(im), 0, 1) * 255 + .5).astype(np.uint8)[::-1]
+        Image.fromarray(im).save(TEX / f"T_{name}_{k}.jpg", quality=95, subsampling=0)
+    print("tex", name, T.size, flush=True)
+
+
+# ================================================================ 書き出し
+ORDER = ("Curl0", "Curl1", "Curl2", "Curl3", "Curl4", "Grip_T0", "Grip_T1", "Grip_T2", "Fore", "Mag", "Pinch", "Climb")
+
+
+def make_all(size=2048, names=ORDER, texture=True):
+    """全姿勢のオブジェクト {姿勢: 右手} と HANDS.json の中身を返す"""
+    from mathutils import Matrix
+    from twlib import geo, mats, ue_loc, ue_quat
+    H = Hand(bulge)
+    ob, V, F, nh, ns = base_mesh(H)
+    if texture:
+        t0 = time.time()
+        T = Tex(ob, H, V, nh, ns, size)
+        S = paint(H, T)
+        write_tex(T, S, T.at(vertex_occ(ob)))
+        print("texel %.1f px/cm  fill %.2f  %.0fs" % (math.sqrt(T.hand.sum() / _area(ob, 0, nh)), T.mask.mean(), time.time() - t0), flush=True)
+    mat = mats.tex_mat("MI_Hand", "Hand", vcol=False)
+    V2 = V[len(H.V):]
+    out, js = {}, {}
+    for k in names:
+        P, q, (RF, tr) = posed(H, k, V2)
+        o = geo.dup(ob, f"SM_Hand_R_{k}")
+        o.data.vertices.foreach_set("co", (P / 100).ravel())
+        o.data.update()
+        o.data.shade_smooth()
+        for e in o.data.edges:
+            e.use_seam = False
+        mats.assign(o, mat)
+        out[k] = o
+        qt = Matrix(RF.tolist()).to_quaternion()
+        e = {"mesh_R": f"SM_Hand_R_{k}", "mesh_L": f"SM_Hand_L_{k}", "forearm_loc_R": ue_loc(tr / 100), "forearm_quat_R": ue_quat(qt),
+             "forearm_loc_L": ue_loc(tr * np.array([1, -1, 1]) / 100)}
+        qt2 = qt.copy()
+        qt2.x, qt2.z = -qt.x, -qt.z
+        e["forearm_quat_L"] = ue_quat(qt2)
+        c = q.get("C")
+        if k.startswith("Grip"):
+            e["object"] = {"kind": "grip", "center_R": [0, 0, 0], "axis": [-.309, 0, -.951], "trigger_pull": {"Grip_T0": -1, "Grip_T1": 0, "Grip_T2": 1}[k]}
+        elif k == "Fore":
+            e["object"] = {"kind": "handguard", "center_R": [0, 0, 0], "axis": [1, 0, 0], "diameter": 5.0}
+        elif k == "Mag":
+            e["object"] = {"kind": "magazine", "center_R": ue_loc(c / 100), "axis": [1, 0, 0], "front": ue_loc((0, -.01, 0)), "size": [12, 6, 2.4], "note": "center=base plate, axis=towards feed lips, front=bullet side"}
+        elif k == "Pinch":
+            e["object"] = {"kind": "cylinder", "center_R": ue_loc(c / 100), "axis": [1, 0, 0], "diameter": 2.0}
+        elif k == "Climb":
+            e["object"] = {"kind": "ledge", "edge_R": ue_loc((c[0] / 100, c[1] / 100, 0)), "top_normal": [1, 0, 0], "wall_normal": ue_loc((0, -.01, 0))}
+        js[k] = e
+    geo.link(ob).hide_render = True
+    return H, ob, out, {"id": "HANDS", "display_ja": "革手袋", "tex": "T_Hand", "slot": "MI_Hand", "sleeve_x": [-24.0, -7.7],
+                        "gauntlet_note": "籠手 SM_LG2_*_{R,L} は手と同じ原点に置き, forearm_loc / forearm_quat を掛ける", "poses": js}
+
+
+def _area(ob, a, b):
+    return sum(p.area for p in ob.data.polygons if a <= p.index < b) * 1e4
+
+
+def load_p9():
+    """実物の P9 (あれば) を握り規格の位置に読み込む"""
+    import bpy
+    from twlib import geo, mats
+    from twlib.paths import DATA, MESH
+    f = DATA / "weapons" / "P9.json"
+    if not f.exists():
+        return None
+    d = json.loads(f.read_text())
+    at, res = {}, []
+    for p in d["parts"]:
+        fb = MESH / f"{p['mesh']}.fbx"
+        if not fb.exists():
+            continue
+        a = np.array(p["attach"], float) + (at.get(p["parent"], 0) if p["parent"] else 0)
+        at[p["name"]] = a
+        old = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=str(fb))
+        for o in [o for o in bpy.data.objects if o not in old]:
+            if o.name.startswith("UCX"):
+                bpy.data.objects.remove(o)
+                continue
+            geo.bake_transform(o)
+            o.data.transform(__import__("mathutils").Matrix.Translation((a[0] / 100, -a[1] / 100, a[2] / 100)))
+            mats.assign(o, mats.tex_mat("PV_P9", "P9", vcol=False) if mats.find_tex("T_P9_BC") else mats.flat_mat("PV_P9", (.05, .05, .055), .4, .6))
+            o["part"] = p["name"]
+            res.append(o)
+    return res
+
+
+def sheet(out, name="hands", samples=20):
+    """姿勢の一覧。1 回の撮影に複数の手を並べて時間を節約する"""
+    from mathutils import Matrix
+    from twlib import dup, flat_mat, contact, studio, bake_transform, join
+    p9 = load_p9()
+    pics = []
+
+    def grid(keys, rot, tag, res, extra=None, cols=3):
+        import bpy
+        objs = []
+        for o in bpy.data.objects:
+            if o.type == "MESH":
+                o.hide_render = True
+        for i, k in enumerate(keys):
+            g = [out[k]] + ((extra or {}).get(k) or [])
+            for o in g:
+                c = dup(o, f"pv_{tag}_{i}")
+                c.hide_render = False
+                bake_transform(c)
+                c.data.transform(Matrix.Translation(((i % cols) * .34, 0, -(i // cols) * .20)) @ Matrix(rot).to_4x4())
+                objs.append(c)
+        r = studio(objs, f"{name}_{tag}", ("side",), res=res, samples=samples, fill=1.02)
+        for o in objs:
+            bpy.data.objects.remove(o)
+        return r
+    I = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+    F = ((-1, 0, 0), (0, -1, 0), (0, 0, 1))
+    pics += grid(("Curl0", "Curl2", "Curl4", "Mag", "Pinch", "Climb"), I, "back", (1200, 480))
+    pics += grid(("Curl0", "Curl2", "Curl4", "Mag", "Pinch", "Climb"), F, "palm", (1200, 480))
+    if p9:
+        ex = {k: p9 for k in ("Grip_T0", "Grip_T1", "Grip_T2")}
+        pics += grid(("Grip_T0", "Grip_T1", "Grip_T2"), I, "gripR", (1200, 330), ex)
+        pics += grid(("Grip_T0", "Grip_T1", "Grip_T2"), F, "gripL", (1200, 330), ex)
+    return contact(pics, f"{name}_sheet.png", cols=1, width=1200)
+
+
+def main():
+    from twlib import check_solid, export_fbx, mirror_y, reimport_check, reset, tris, write_json
+    a = sys.argv[1:]
+    if "--solve" in a:
+        for k, q in solve_all().items():
+            print("    %r: dict(%s)," % (k, ", ".join("%s=%s" % (n, np.round(v, 2).tolist()) for n, v in q.items())))
+        return
+    pv = "--preview" in a
+    only = a[a.index("--only") + 1].split(",") if "--only" in a else None
+    reset(1)
+    names = [k for k in ORDER if only is None or k in only]
+    H, base, out, js = make_all(1024 if pv else 2048, names, texture="--no-tex" not in a)
+    print("solid", check_solid(out[names[0]]), "tris", tris(out[names[0]]))
+    if not pv:
+        for k, o in out.items():
+            i = export_fbx(o)
+            l = mirror_y(o, f"SM_Hand_L_{k}")
+            export_fbx(l)
+            print(k, i["tris"], i["size_cm"], i["slots"])
+        if only is None:
+            write_json("HANDS.json", js)
+        print(reimport_check(f"SM_Hand_R_{names[0]}"), reimport_check(f"SM_Hand_L_{names[0]}"))
+    if "--no-shots" not in a:
+        print(sheet(out))
+
+
+if __name__ == "__main__":
+    main()

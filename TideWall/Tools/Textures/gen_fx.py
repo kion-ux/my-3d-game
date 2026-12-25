@@ -1574,3 +1574,28 @@ def dust():
     g = smoke_grey(fr[0], fr[1], 0.02, 1.0)
     return [save_png("T_FX_Dust", np.dstack([g] * 3), sat(fr[1]) * 0.94)]
 
+
+
+# ================================================================ 実行
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--preview", action="store_true", help="低解像度。SourceAssets には書かない")
+    ap.add_argument("--only", nargs="*", help="ジョブ名か出力名の一部 (大文字小文字は無視)")
+    ap.add_argument("--cache", action="store_true", help="流体計算の結果をプレビュー先に残して使い回す")
+    ap.add_argument("--list", action="store_true")
+    ap.parse_args(namespace=ARGS)
+    if ARGS.list:
+        for k, (o, _) in JOBS.items():
+            print(f"{k:14s} {' '.join(o)}")
+        return
+    keys = [w.lower() for w in (ARGS.only or [])]
+    for k, (o, fn) in JOBS.items():
+        if keys and not any(w in s.lower() for w in keys for s in (k, *o)):
+            continue
+        t = time.time()
+        r = [Path(p) for p in fn()]
+        print(f"[{k}] {time.time() - t:.1f}s  " + "  ".join(f"{p.name} {p.stat().st_size / 1024:.0f}KB" for p in r), flush=True)
+
+
+if __name__ == "__main__":
+    main()

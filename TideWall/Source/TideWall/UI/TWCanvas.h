@@ -2,7 +2,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Layout/Geometry.h"
+#include "Layout/SlateRect.h"
+#include "Rendering/DrawElements.h"
 #include "Styling/SlateBrush.h"
+#include "Types/PaintArgs.h"
+#include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/SLeafWidget.h"
 
 enum class ETWDraw : uint8 { Box, Text, Bar, Mark };

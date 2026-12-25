@@ -56,12 +56,12 @@ struct FTWGunEvents
 	bool bLockedBack = false;          // 弾切れで遊底が止まった
 	bool bActionBack = false;          // 手で引き切った
 	bool bActionClosed = false;        // 閉鎖した
-	bool bChambered = false;           // 薬室に入った
+	bool bChambered = false;           // 薬室に入った。閉鎖と合わせ、発射に伴う自動往復では立てない
 	bool bSelector = false;
 	bool bCylinderOpen = false;
 	bool bCylinderClose = false;
 	bool bTriggerReset = false;
-	bool bHammer = false;
+	bool bHammer = false;              // 親指で撃鉄を起こした
 
 	void Clear() { *this = FTWGunEvents(); }
 };
@@ -85,9 +85,12 @@ public:
 
 	// --- 遊底(スライド / チャージングハンドル / フォアエンド)
 	void GrabAction(bool bGrabbed);
-	/** 掴んでいる間、引いた距離 (cm) を渡す */
+	/**
+	 * 掴んでいる間、手が求める遊底の位置 (cm, 0=閉鎖) を渡す。掴んだ瞬間の ActionPos() + 手の後退量。
+	 * 行程の外は中で丸める。自動往復の最中は無視する
+	 */
 	void PullAction(double Cm);
-	/** スライドストップを押して閉鎖 */
+	/** スライドストップを押して閉鎖。実際に閉じて給弾するのは続く Tick (約 8 ms) */
 	bool ReleaseLock();
 	double ActionPos() const { return Pos; }
 	double ActionAlpha() const { return Cfg.ActionTravel > 0.0 ? Pos / Cfg.ActionTravel : 0.0; }
@@ -107,10 +110,10 @@ public:
 	bool IsCylinderOpen() const { return bCylOpen; }
 	/** 空の穴に 1 発。Slot=INDEX_NONE なら最初の空き */
 	bool LoadCylinder(int32 Slot = INDEX_NONE);
-	/** 押し出し棒。空薬莢と実包をすべて捨てる */
+	/** 押し出し棒。空薬莢と実包をすべて捨てる。戻り値は捨てた総数、うち実包が OutLive */
 	int32 EjectCylinder(int32& OutLive);
 	ETWRound CylinderAt(int32 Slot) const { return Cyl.IsValidIndex(Slot) ? Cyl[Slot] : ETWRound::None; }
-	/** 表示用: 回転弾倉の角度(度, 累積)と撃鉄 0..1 */
+	/** 表示用: 回転弾倉の角度(度, 累積)と撃鉄 0..1。穴 i は、角度が 360/装弾数*i のとき銃身の後ろへ来る */
 	double CylinderAngle() const { return CylAngle; }
 	double Hammer() const { return HammerPos; }
 	bool CockHammer();
@@ -135,7 +138,7 @@ private:
 	bool bGrab = false;
 	bool bLock = false;
 	bool bEjected = false;             // 今回の後退で排莢済み
-	bool bStroke = false;              // 引き切った(戻りで給弾する)
+	bool bStroke = false;              // 引き切った(戻りで給弾する)。自動往復では止め金の判定を済ませた印
 	bool bCocked = false;
 	bool bSear = false;                // 引き金が引かれたまま(セミの再発射防止)
 	double Cool = 0.0;                 // 次弾までの待ち
@@ -147,10 +150,23 @@ private:
 	double CylTarget = 0.0;
 	bool bCylOpen = false;
 	double HammerPos = 0.0;
+	int32 CylSteps = 0;                // 回した回数の累積。CylTarget と CylIndex の元
+	bool bStepped = false;             // 今回の引きで回転弾倉を送り終えた
+	bool bOpened = false;              // 遊底がはっきり開いた(閉鎖の通知を 1 回にする)
+	bool bPulled = false;              // 引き金が落ちる深さまで引かれ、まだ戻っていない
+	bool bLight = false;               // 起こした撃鉄を軽い引きで落とした。戻す深さも浅い位置で判定する
+	double TrigLast = 0.0;
+	double TrigMin = 0.0;              // 前の撃発のあと引き金が戻った最も浅い位置
 
+	void Step(double H, double Trigger);
+	void StepCycle(double H);
+	void StepTrigger(double Trigger);
+	void StepRevolver(double H, double Trigger);
 	bool TryFire();
 	void OnActionMoved(double Prev);
 	bool FeedFromMag();
+	bool IsClosed() const;
+	void TurnCylinder(int32 Steps);
 };
 
 /** 反動: 位置と姿勢のばね。武器の見た目だけでなく射線にも乗る */

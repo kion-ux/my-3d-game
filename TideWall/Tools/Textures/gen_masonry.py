@@ -228,12 +228,12 @@ def stone_ashlar(T):
     for r, xs in enumerate(js):
         for x in xs:
             if rng.random() < 0.5:
-                s = rng.uniform(0.05, 0.22)
+                s = rng.uniform(0.08, 0.30)
                 spots.append((x, r * H + 14, 8, s))
                 for sg in (-1, 1):
                     if rng.random() < 0.6:
-                        spots.append((x + sg * rng.uniform(60, 130), r * H + 5, rng.uniform(7, 24), s * rng.uniform(0.3, 0.9)))
-    rust = T.flow(springs(T, "d4", spots, 9, 12), 250.0 * (1 - 0.3 * joint), hb, 0.7, 0.05)
+                        spots.append((x + sg * rng.uniform(60, 130), r * H + 5, rng.uniform(9, 30), s * rng.uniform(0.3, 0.9)))
+    rust = T.flow(springs(T, "d4", spots, 9, 12), 270.0 * (1 - 0.3 * joint), hb, 0.8, 0.16)
 
     # ================ 色
     cav = np.clip((T.blur(h, 5) - h) / 2.6, -1, 1)
@@ -273,14 +273,14 @@ def stone_ashlar(T):
     li = 1 - np.exp(-lime * 1.3 * brk)
     c = mix(c, (0.46, 0.445, 0.395), 0.70 * li)
     ru = 1 - np.exp(-rust * 1.5 * brk)
-    c = mix(c, (0.225, 0.102, 0.040), 0.72 * ru)
+    c = mix(c, (0.182, 0.100, 0.052), 0.74 * ru)
     c = mix(c, (0.105, 0.042, 0.020), 0.6 * ss(0.65, 0.98, ru))
     da = 1 - np.exp(-damp * 1.1)
     # 藻: 湿った筋・上向き面・くぼみに薄い緑の膜
     al = T.u(T.fbm("alg", 420, 0.3))
     near = np.exp(-np.maximum(sd, 0) / 40.0)
     alg = np.clip(ss(0.45, 0.95, al) * brk * (0.18 + 0.45 * near + 0.60 * upface + 0.35 * ss(0, 0.8, cav) + 0.4 * s0) + 0.60 * da * ss(0.2, 0.7, al), 0, 1)
-    c = mix(c, (0.074, 0.090, 0.036), 0.62 * alg)
+    c = mix(c, (0.072, 0.092, 0.036), 0.76 * alg)
     # 苔: 目地の棚
     mo = T.u(T.fbm("moss", 170, 0.3))
     fuzz = T.band("fuzz", 8.0, 0.8)
@@ -403,10 +403,10 @@ def stone_rubble(T):
     lime_c = np.array((0.325, 0.305, 0.262), F) * (0.90 + 0.20 * sp)
     vein = ss(0.10, 0.02, np.abs(own(T.fbm("qv", 150, 0.9, 6))))          # 方解石の細い脈
     lime_c = mix(lime_c, (0.42, 0.40, 0.36), 0.45 * vein * ss(0.6, 0.8, T.u(cloud)))
-    sst = np.array((0.300, 0.225, 0.142), F) * (0.80 + 0.40 * sp) * (1 + 0.16 * lam / 0.75)[..., None]
+    sst = np.array((0.285, 0.224, 0.152), F) * (0.80 + 0.40 * sp) * (1 + 0.16 * lam / 0.75)[..., None]
     sst = mix(sst, (0.235, 0.130, 0.062), 0.40 * ss(0.62, 0.95, T.u(own(T.fbm("fe", 110, 0.5, ax=3.0)))))
     grw = np.array((0.128, 0.128, 0.122), F) * (0.86 + 0.28 * sp)
-    red = np.array((0.205, 0.116, 0.080), F) * (0.80 + 0.40 * sp) * (1 + 0.18 * lam / 0.75)[..., None]
+    red = np.array((0.182, 0.114, 0.085), F) * (0.80 + 0.40 * sp) * (1 + 0.18 * lam / 0.75)[..., None]
     gra = minerals(T, 21, 4.2, [(0.42, (0.330, 0.308, 0.275)), (0.33, (0.222, 0.215, 0.205)), (0.14, (0.070, 0.069, 0.068)), (0.11, (0.300, 0.225, 0.175))])
     c = lime_c * K[0][..., None] + sst * K[1][..., None] + grw * K[2][..., None] + red * K[3][..., None] + gra * K[4][..., None]
     tone = np.where(big, rng.uniform(0.88, 1.10, n), rng.uniform(0.74, 1.20, n))
@@ -462,7 +462,7 @@ def stone_rubble(T):
 
 
 # ================================================================ 共通: 苔・石ごとの色むら
-def put_moss(T, h, c, m, thick=4.0, fz=6.0, col=(0.066, 0.086, 0.024)):
+def put_moss(T, h, c, m, thick=4.0, fz=6.0, col=(0.060, 0.076, 0.026)):
     """苔を房状の高さと色で乗せる。m = 被覆 0..1"""
     fuzz = T.band("fuzz", fz, 0.8)
     h = h + m * thick * (1.0 + 0.30 * fuzz + 0.35 * T.band("fuzz2", fz * 2.7))
@@ -486,23 +486,25 @@ def pebbles(T, pitch, seed, dens=0.45):
 
 # ================================================================ StoneTrim
 def stone_trim(T):
-    """隅石・窓枠・笠石に使う細目仕上げの砂岩。幅 125mm の帯ごとに平タガネの縦溝を通す(シャリーレン仕上げ)。
+    """隅石・窓枠・笠石に使う細目仕上げの砂岩。高さ 85-170mm の帯ごとに平タガネの縦溝を通す(シャリーレン仕上げ)。
     部材側が目地を持つので、この面には目地を入れない"""
     S, rng = T.S, T.rng("layout")
     rows = 16
     H = S / rows
-    wob = T.fbm("wob", 420, 1.0, 40) * 2.2 + T.band("wob2", 24, 0.7) * 0.9
-    q = (T.Y + wob) / H
+    wob = T.fbm("wob", 420, 1.0, 40) * 1.6 + T.band("wob2", 24, 0.7) * 0.7
+    yb = np.concatenate([[0], np.cumsum(rng.uniform(0.70, 1.35, rows))])
+    y = (T.Y + wob).astype(np.float64)
+    q = np.interp(y % S, yb / yb[-1] * S, np.arange(rows + 1.0)) + np.floor(y / S) * rows     # 帯の高さは 85-170mm で不揃い
     r = np.floor(q).astype(int) % rows
-    yc = (q - np.floor(q) - 0.5) * H
-    off, sh = rng.uniform(0, S, rows), np.tan(rng.normal(0.03, 0.035, rows))
-    wx = (off[r] + sh[r] * yc).astype(F) + T.fbm("tw", 200, 1.0, 20) * 1.8
+    yc = ((q - np.floor(q) - 0.5) * H).astype(F)
+    off, sh = rng.uniform(0, S, rows), np.tan(rng.normal(0.02, 0.022, rows))
+    wx = (off[r] + sh[r] * yc).astype(F) + T.fbm("tw", 260, 1.2, 30) * 1.3
     wear = T.u(T.fbm("wear", 380, 0.6))
-    gr = T.scars((12.2, H), 3, 0.36, wx=wx, wy=wob, curv=1.0, tilt=0.12, amp=0.15)
+    gr = T.scars((12.2, H), 3, 0.32, wx=wx, wy=(q * H - T.Y).astype(F), curv=1.0, tilt=0.12, amp=0.15)
     gid = T.cells(2.6, 11, 1.0, want=("id",))
     grit = T.band("grit", 3.4, 0.8)
-    top = T.blur(gr, 0.7) * 6.4 * lerp(1.0, 0.45, ss(0.45, 1.0, wear)) * st_band(rng, r, rows, 0.75, 1.15)
-    top += st_band(rng, r, rows, -0.35, 0.35) + T.fbm("und", 340, 1.0, 30) * 0.9 + (gid - 0.5) * 0.22 + grit * 0.10
+    top = T.blur(gr, 0.7) * 5.2 * lerp(1.0, 0.22, ss(0.30, 0.85, wear)) * st_band(rng, r, rows, 0.75, 1.15)
+    top += st_band(rng, r, rows, -0.35, 0.35) + T.fbm("und", 340, 1.0, 30) * 1.3 + (gid - 0.5) * 0.22 + grit * 0.10
     # 風化で砂粒が抜けた凹み・打ち傷
     clus = T.u(T.fbm("pit", 210, 0.5) + 0.5 * T.band("pit2", 50))
     alv = ss(0.86, 1.0, clus) * ss(0.45, 0.95, T.u(T.band("alv", 26, 0.6)))
@@ -534,18 +536,18 @@ def stone_trim(T):
     cav = np.clip((T.blur(h, 3.5) - h) / 0.9, -1, 1)
     cav2 = np.clip((T.blur(h, 20) - h) / 3.0, -1, 1)
     # 色: 黄灰の砂岩。水平に近い層理の縞と鉄分の滲み
-    c = minerals(T, 21, 2.6, [(0.5, (0.345, 0.302, 0.232)), (0.33, (0.275, 0.240, 0.186)), (0.10, (0.150, 0.132, 0.108)), (0.07, (0.40, 0.37, 0.31))])
+    c = minerals(T, 21, 2.6, [(0.5, (0.378, 0.342, 0.276)), (0.33, (0.310, 0.280, 0.226)), (0.10, (0.180, 0.162, 0.134)), (0.07, (0.43, 0.40, 0.34))])
     lay = T.fbm("lay", 150, 0.6, 4, ax=5.0, ang=2.0)
     c = c * (1 + 0.075 * lay + 0.045 * T.fbm("mott", 120, 0.5))[..., None]
     c = mix(c, (0.285, 0.185, 0.095), 0.30 * ss(0.70, 0.98, T.u(T.fbm("fe", 260, 0.5, 6, ax=4.0, ang=4.0))))
     film = T.u(T.fbm("film", 260, 0.45)) * (1 - 0.85 * ch)
-    c = mix(c, (0.175, 0.164, 0.138), 0.36 * ss(0.45, 1.0, film))
+    c = mix(c, (0.195, 0.182, 0.152), 0.30 * ss(0.45, 1.0, film))
     c = mix(c, c * 1.16 + 0.012, 0.8 * np.maximum(ch, 0.5 * alv))
-    c = mix(c, (0.075, 0.069, 0.054), 0.55 * ss(0.05, 0.95, cav) * (0.45 + 0.55 * film))
+    c = mix(c, (0.075, 0.069, 0.054), 0.42 * ss(0.05, 0.95, cav) * (0.45 + 0.55 * film))
     c *= (1 - 0.12 * ss(0, 0.8, cav2) + 0.10 * ss(0, 0.8, -cav2))[..., None]
     c = mix(c, (0.045, 0.041, 0.034), np.clip(0.55 * pits + 0.75 * crack, 0, 1))
-    c = mix(c, (0.060, 0.056, 0.045), 0.42 * ss(0.15, 0.9, wash) * np.clip(brk, 0, 1))
-    c = mix(c, (0.046, 0.044, 0.037), 0.62 * soot)
+    c = mix(c, (0.060, 0.056, 0.045), 0.30 * ss(0.15, 0.9, wash) * np.clip(brk, 0, 1))
+    c = mix(c, (0.046, 0.044, 0.037), 0.55 * soot)
     al = T.u(T.fbm("alg", 320, 0.35))
     alg = np.clip(ss(0.55, 0.98, al) * brk * (0.35 + 0.5 * ss(0, 0.8, cav) + 0.4 * wash), 0, 1)
     c = mix(c, (0.082, 0.096, 0.044), 0.50 * alg)
@@ -601,7 +603,7 @@ def cobble(T):
     sd, sid = st.sd, st.id
     U, V = st.local(ang)
     u, v = U / st.per(half[:, 0]), V / st.per(half[:, 1])
-    kind = rng.choice(5, n, p=[0.36, 0.27, 0.15, 0.14, 0.08])     # 淡灰, 中灰, 青灰, 桃褐, 玄武岩
+    kind = rng.choice(5, n, p=[0.36, 0.29, 0.16, 0.13, 0.06])     # 淡灰, 中灰, 青灰, 桃褐, 玄武岩
     basalt = st.per(kind == 4)
 
     # ---- 石の頭
@@ -639,7 +641,7 @@ def cobble(T):
     h = np.maximum(hs, hm)
 
     # ================ 色
-    pal = np.array([(0.300, 0.288, 0.265), (0.210, 0.205, 0.194), (0.158, 0.168, 0.176), (0.265, 0.205, 0.160), (0.078, 0.079, 0.082)], F)
+    pal = np.array([(0.300, 0.288, 0.265), (0.210, 0.205, 0.194), (0.158, 0.168, 0.176), (0.265, 0.205, 0.160), (0.104, 0.105, 0.108)], F)
     gran = minerals(T, 21, 3.6, [(0.45, (1.18, 1.16, 1.12)), (0.33, (0.86, 0.87, 0.88)), (0.14, (0.36, 0.36, 0.37)), (0.08, (1.45, 1.40, 1.32))])
     gran = lerp(gran, np.ones_like(gran), (0.30 + 0.45 * basalt)[..., None])
     c = pal[kind][sid] * gran * tints(rng, n, 0.80, 1.18, 0.05)[sid].astype(F)
@@ -750,13 +752,13 @@ def flagstone(T):
         t = f - k
         gm = np.maximum(np.hypot(*T.grad(f)) * T.px, 1e-5)
         return k + ss(0.5 - crisp * gm, 0.5 + crisp * gm, t)      # 崖の幅を画素数で決め、解像度に依らず鋭く
-    riv = st.per(rng.uniform(0.35, 1.15, n))
-    top = steps("cl1", 460, 1.5, 2.0) * 2.8 * riv + steps("cl2", 190, 1.3, 1.6) * 1.4 * riv
+    riv = st.per(rng.uniform(0.35, 0.90, n))
+    top = steps("cl1", 460, 1.5, 1.6) * 3.6 * riv + steps("cl2", 190, 1.3, 1.6) * 1.4 * riv
     top = lerp(top, T.blur(top, 9), 0.45 * walk)
     gid = T.cells(3.4, 11, 1.0, want=("id",))
     grit = T.band("grit", 5.0, 0.8)
     rip = own(T.fbm("rip", 60, 0.7, 6, ax=2.4, ang=18))
-    top += rip * 0.55 * riv + T.fbm("bump", 38, 0.6, 6) * 0.38 * lerp(1.0, 0.4, walk) + (gid - 0.5) * 0.26 + grit * 0.12
+    top += rip * 0.38 * riv + T.fbm("bump", 38, 0.6, 6) * 0.26 * lerp(1.0, 0.4, walk) + (gid - 0.5) * 0.26 + grit * 0.12
     top -= walk * 2.6
     top += st.per(rng.normal(0, 0.006, n)) * st.lx + st.per(rng.normal(0, 0.006, n)) * st.ly + st.per(rng.uniform(-2.4, 2.4, n))
     spots = []
@@ -771,7 +773,7 @@ def flagstone(T):
     fine = T.scars(24, 9, 1.0, curv=0.8, tilt=0.6, amp=0.6, ring=2) * 1.8 - 0.7
     ch = chips(T, top, spots, rng, fine)
     pf, pid = T.cells(16, 13, 1.0, want=("f1", "id"))
-    pr = np.maximum(pid - 0.74, 0) / 0.26 * 5.0
+    pr = np.maximum(pid - 0.86, 0) / 0.14 * 5.0
     pits = ss(1.0, 0.3, (pf + grit * 0.8) / np.maximum(pr, 0.4)) * (pr > 0.9)
     top -= pits * np.minimum(pr * 0.4, 1.8)
     # 割れた板: 端から端まで通る割れ目と、両側の食い違い
@@ -781,8 +783,13 @@ def flagstone(T):
         t = rng.uniform(0, 2 * np.pi)
         d0 = half[i].max() * 1.45
         c = polys[i].mean(0) + rng.uniform(-0.25, 0.25, 2) * half[i]
-        pts = wander(rng, c[0] - d0 * np.cos(t), c[1] - d0 * np.sin(t), t, 2.1 * d0, 13, 0.16, 0.25)
-        d, w = T.polyline(pts, 9.0, rng.uniform(1.6, 3.6, len(pts)))
+        pts = wander(rng, c[0] - d0 * np.cos(t), c[1] - d0 * np.sin(t), t, 2.1 * d0, 13, 0.24, 0.25)
+        d, w = T.polyline(pts, 9.0, rng.uniform(2.4, 5.4, len(pts)))
+        ix, X, Y = T.window(*st.center[i], half[i][0] + 25, half[i][1] + 25)
+        lab, q = ndi.label((sid[ix] == i) & (d[ix] > 1.6 * T.px))
+        for j in range(1, q + 1):                                 # 割れた片ごとに沈みと傾きを変える
+            if (lab == j).sum() * T.px ** 2 > 4000:
+                top[ix] += (lab == j) * (rng.normal(0, 1.4) + rng.normal(0, 0.007) * X + rng.normal(0, 0.007) * Y).astype(F)
         crack = np.maximum(crack, ss(w * 1.3, 0, d + grit * 0.5) * (sid == i) * (w > 0))
     top -= crack * 5.0
     hs = top - fillet(sd, 6.5 + 2.0 * T.band("arr", 100)) - np.maximum(-sd, 0) * 2.2
@@ -895,7 +902,7 @@ def brick_layer(T, rows, units, soot=1.0):
     mortar = ss(-0.6, 0.6, hm - hs)
     h = np.maximum(hs, hm)
     # ================ 色: 窯の中の置き場所で焼き色が変わる
-    pal = np.array([(0.250, 0.116, 0.068), (0.205, 0.088, 0.054), (0.282, 0.158, 0.098), (0.148, 0.074, 0.054), (0.086, 0.062, 0.055)], F)
+    pal = np.array([(0.232, 0.114, 0.071), (0.196, 0.089, 0.057), (0.262, 0.155, 0.101), (0.148, 0.074, 0.054), (0.086, 0.062, 0.055)], F)
     kind = np.where(header == 1, rng.choice(5, n, p=[0.24, 0.26, 0.12, 0.20, 0.18]), rng.choice(5, n, p=[0.32, 0.29, 0.18, 0.17, 0.04]))
     c = pal[kind][sid] * tints(rng, n, 0.80, 1.18, 0.04)[sid].astype(F)
     c *= (0.84 + 0.32 * gid)[..., None] * (1 + 0.13 * own(T.fbm("bm", 60, 0.5)) + 0.06 * cr)[..., None]
@@ -937,7 +944,7 @@ def brick_old(T):
     # 白華: 目地の際から滲む塩。漆喰の薄い残りは凸部に残る
     ef = ss(0.72, 1.0, T.u(T.fbm("eff", 230, 0.45))) * np.clip(0.55 + 0.45 * T.fbm("eff2", 20, 0.3), 0, 1.3) * (0.35 + 0.65 * np.exp(-np.maximum(sd, 0) / 14.0))
     c = mix(c, (0.44, 0.415, 0.37), 0.50 * np.clip(ef, 0, 1))
-    rem = ss(0.80, 0.90, T.u(T.fbm("rem", 210, 0.35, 5))) * ss(0.35, -0.25, cav + 0.25 * T.band("rem2", 9))
+    rem = ss(0.84, 0.93, T.u(T.fbm("rem", 210, 0.35, 5))) * ss(0.35, -0.25, cav + 0.25 * T.band("rem2", 9))
     c = mix(c, np.array((0.44, 0.41, 0.35), F), 0.66 * rem)
     h = h + rem * 0.5
     al = T.u(T.fbm("alg", 260, 0.35))
@@ -955,9 +962,9 @@ def brick_old(T):
 
 
 # ================================================================ PlasterLime / PlasterWorn
-def plaster_coat(T, base, relief=1.0, cracks=6, foot=(230, 0.55)):
+def plaster_coat(T, base, relief=1.0, cracks=6, foot=(420, 0.24, 170)):
     """石灰漆喰の面: 鏝の当たり・引き跡・石灰ペンキの刷毛目・毛割れ・足元の湿り。
-    画像の下端 = 地面 (V=0)。foot = (湿りの高さ mm, 強さ)"""
+    画像の下端 = 地面 (V=0)。foot = (湿りの高さ mm, 強さ, 下端で消える長さ mm)"""
     S, rng = T.S, T.rng("plaster")
     wx, wy = T.fbm("pwx", 520, 1.0, 60) * 62, T.fbm("pwy", 520, 1.0, 60) * 40
     sid = T.cells((330, 125), 3, 0.95, wx=wx, wy=wy, want=("id",))
@@ -969,8 +976,8 @@ def plaster_coat(T, base, relief=1.0, cracks=6, foot=(230, 0.55)):
     rub = T.u(T.fbm("rub", 300, 0.5))                              # 1 = 鏝で押さえて滑らか
     grit = T.band("grit", 4.4, 0.8)
     gid = T.cells(4.0, 11, 1.0, want=("id",))
-    h = T.fbm("und", 520, 1.0, 90) * 2.6 + T.blur(tr, 1.6) * 5.2 + T.blur(tr2, 1.2) * 1.5
-    h += drag * 0.20 * lerp(1.2, 0.6, rub) + grit * 0.13 * lerp(1.3, 0.5, rub) + (gid - 0.5) * 0.16
+    h = T.fbm("und", 520, 1.0, 90) * 2.6 + T.blur(tr, 1.6) * 6.6 + T.blur(tr2, 1.2) * 2.3
+    h += drag * 0.26 * lerp(1.2, 0.6, rub) + grit * 0.13 * lerp(1.3, 0.5, rub) + (gid - 0.5) * 0.16
     # 刷毛目: 縦横に塗り重ねた石灰ペンキ
     bv, bh = T.fbm("bv", 13, 0.3, 2.5, ax=14.0, ang=88), T.fbm("bh", 13, 0.3, 2.5, ax=14.0, ang=4)
     bm = ss(-0.5, 0.5, T.fbm("bmix", 240, 0.6))
@@ -1022,12 +1029,12 @@ def plaster_coat(T, base, relief=1.0, cracks=6, foot=(230, 0.55)):
     # 足元の湿り: 下端から吸い上げた波打つ帯。上端に塩の縁取り。下のタイルへは短く消える
     up = S - T.Y                                                    # 地面からの高さ mm
     hgt = foot[0] * (1 + 0.34 * T.fbm("foot", 520, 0.7, 20)[-1:, :] + 0.10 * T.fbm("foot2", 120, 0.8)) + T.band("foot3", 34) * 7
-    m = ss(1.0, 0.55, up / np.maximum(hgt, 40)) * ss(0, 26, up)
+    m = ss(1.0, 0.35, up / np.maximum(hgt, 40)) * ss(0, foot[2], up)
     line = np.exp(-((up - hgt * 0.98) / (13 + 5 * grit)) ** 2) * np.clip(0.6 + 0.5 * T.band("salt", 26), 0, 1.4)
     dampf = np.clip(m * foot[1], 0, 1)
     c = mix(c, c * np.array((0.52, 0.49, 0.42), F), dampf)
     c = mix(c, np.array(base, F) * 1.05, 0.40 * foot[1] * np.clip(line, 0, 1))
-    alg = ss(0.40, 0.95, T.u(T.fbm("alg", 260, 0.4))) * ss(0.75, 0.10, up / np.maximum(hgt, 40)) * ss(0, 26, up)
+    alg = ss(0.40, 0.95, T.u(T.fbm("alg", 260, 0.4))) * ss(0.75, 0.10, up / np.maximum(hgt, 40)) * ss(0, foot[2], up)
     c = mix(c, c * np.array((0.50, 0.58, 0.32), F), np.clip(0.75 * foot[1] * alg, 0, 1))
     blis = ss(0.60, 0.80, T.u(T.band("blis", 32, 0.6))) * dampf        # 塩で浮いた膜
     h = h + blis * 0.8
@@ -1049,12 +1056,12 @@ def plaster_lime(T):
 def plaster_worn(T):
     """傷んだ漆喰。剥落部は 上塗り → 粗い下塗り → 煉瓦 の三層が見える"""
     S, rng = T.S, T.rng("layout")
-    p = plaster_coat(T, (0.445, 0.392, 0.298), 1.15, 8, (420, 0.80))
+    p = plaster_coat(T, (0.470, 0.420, 0.325), 1.15, 8, (470, 0.55, 240))
     b = brick_layer(T, 38, 8, 0.6)
     # ---- 剥落の形: 層化して散らした楕円の和を崩す
     s1 = np.full((T.n, T.n), -400.0, F)
     slots = [(i, j) for j in range(3) for i in range(3)]
-    order = rng.permutation(len(slots))
+    order = [0, 4, 8, 5, 6, 1, 7, 2, 3]                           # 大きい穴どうしを隣り合わせない
     size = [360, 290, 240, 205, 170, 140, 110, 90, 75]
     for r0, o in zip(size, order):
         i, j = slots[o]
@@ -1088,9 +1095,9 @@ def plaster_worn(T):
     c = p["c"]
     c = mix(c, c * np.array((0.62, 0.58, 0.50), F), 0.55 * near * T.u(T.fbm("nd", 140, 0.5)))
     c = mix(c, (0.085, 0.074, 0.058), 0.75 * par)
-    uc = np.array((0.300, 0.246, 0.172), F) * (0.80 + 0.40 * T.cells(3.2, 42, 1.0, want=("id",))[..., None])
+    uc = np.array((0.262, 0.222, 0.168), F) * (0.80 + 0.40 * T.cells(3.2, 42, 1.0, want=("id",))[..., None])
     uc = lerp(uc, np.array([(0.30, 0.28, 0.25), (0.17, 0.165, 0.155), (0.26, 0.175, 0.105), (0.40, 0.385, 0.35)], F)[np.minimum((pbid * 4).astype(int), 3)], (0.6 * pb)[..., None])
-    uc = mix(uc, (0.130, 0.108, 0.080), 0.45 * T.u(T.fbm("ud", 150, 0.5)))
+    uc = mix(uc, (0.120, 0.103, 0.080), 0.55 * T.u(T.fbm("ud", 150, 0.5)))
     fresh = ss(-1.0, 1.5, s1) * ss(7.0, 2.0, s1)                    # 割れ口の白い断面
     uc = mix(uc, (0.47, 0.44, 0.375), 0.75 * fresh)
     bcav = np.clip((T.blur(b["h"], 3.5) - b["h"]) / 1.4, -1, 1)

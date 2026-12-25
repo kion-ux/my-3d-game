@@ -1324,10 +1324,27 @@ def jpegs(name):
             p.unlink()
 
 
-def finish_set(objs, name, slot, size, samples, preview=False, reuse=False, weights=None, margin=0.0022, ao=0.02):
+def finish_set(objs, name, slot, size, samples, preview=False, reuse=False, weights=None, margin=0.0022, ao=0.02, avg=True):
     """UV → 三角形化 → 部品を離して焼く → 焼いた材質へ差し替え。
     可動部どうしの影を焼き込まないよう、ベイク中だけ離して置く (手続き材質はオブジェクト座標なので影響しない)"""
+    # smart_project は材質の画像の縦横比で UV を歪めることがあるので、展開の間だけ無地の材質にする
+    keep = [list(o.data.materials) for o in objs]
+    for o in objs:
+        for i in range(len(o.data.materials)):
+            o.data.materials[i] = flat_mat("TW_UV_DUMMY", (0.5, 0.5, 0.5))
     uv_atlas(objs, margin=margin, weights=weights)
+    if not avg or texel_density(objs, 1024) < 15:
+        # 面積ゼロの細片があると average_islands_scale が発散する。投影のままの実寸比で詰め直す
+        select_only(objs)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method="CONCAVE")
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for o, ms in zip(objs, keep):
+        for i, m in enumerate(ms):
+            o.data.materials[i] = m
     for o in objs:
         triangulate(o)
     sz = 1024 if preview else size

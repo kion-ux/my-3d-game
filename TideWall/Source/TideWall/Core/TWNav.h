@@ -35,7 +35,7 @@ public:
 	/** KindMask は (1<<ETWNavKind) の和 */
 	int32 Nearest(const FVector& P, uint32 KindMask, double MaxDist) const;
 	void Within(const FVector& P, double Radius, uint32 KindMask, TArray<int32>& Out) const;
-	/** LinkMask は (1<<ETWNavLink) の和。見つからなければ false */
+	/** LinkMask は (1<<ETWNavLink) の和。Out は Start を先頭に含む。見つからなければ空にして false。ゲームスレッド専用 */
 	bool FindPath(int32 Start, int32 Goal, uint32 KindMask, uint32 LinkMask, TArray<FTWPathPoint>& Out, int32 MaxExpand = 2000) const;
 
 private:
@@ -44,4 +44,27 @@ private:
 	int32 NX = 0;
 	int32 NY = 0;
 	TArray<TArray<int32>> Grid;
+	int32 BuiltNodes = 0;              // Build 時の節点数。食い違えば総当たりに戻る
+
+	struct FOpen
+	{
+		double F = 0.0;
+		int32 Node = INDEX_NONE;
+	};
+	struct FScratch
+	{
+		double G = 0.0;
+		int32 Parent = INDEX_NONE;
+		uint32 Stamp = 0;
+		uint8 Via = 0;
+		bool bClosed = false;
+	};
+	// 探索のたびに確保しないよう使い回す
+	mutable TArray<FOpen> Open;
+	mutable TArray<FScratch> Scratch;
+	mutable uint32 Stamp = 0;
+
+	bool HasGrid() const { return BuiltNodes > 0 && BuiltNodes == Nodes.Num(); }
+	int32 CellX(double X) const;
+	int32 CellY(double Y) const;
 };

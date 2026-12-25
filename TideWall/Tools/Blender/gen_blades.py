@@ -43,16 +43,22 @@ def blade_loft(st, M, z_flat):
         sw = min(sw, fc - w - 0.012) if fd > 1e-4 else min(sw, 0.31)
         eb = 1 - min(0.105 / L, 0.3)
         a = [(0.0, hs - c), (min(c / L, sw * 0.5), hs), (sw, h)]
-        a += [(fc + w * q, h - fd * (1 - q * q)) for q in (-1, -0.55, 0, 0.55, 1)]
+        if fd > 1e-4:
+            a += [(fc + w * q, h - fd * (1 - q * q)) for q in (-1, -0.55, 0, 0.55, 1)]
+        else:                                                                # 樋なし: 面を等分するだけ
+            a += [(sw + (g0 - sw) * q / 6, h) for q in range(1, 6)]
         a += [(g0, h), (eb, h + (min(0.034, h * 0.5) - h) * gr), (1.0, (h - c) + (0.0018 - (h - c)) * gr)]
         d = E_ - S
         rings.append([S + d * f + Vector((0, y, 0)) for f, y in a] + [S + d * f + Vector((0, -y, 0)) for f, y in reversed(a)])
     ob = loft(rings, "blade", M["flat"])
     me = ob.data
     n = len(rings[0])
-    idx = {k: i for i, k in enumerate(("flat", "fuller", "bevel", "edge"))}
-    for k in ("fuller", "bevel", "edge"):
-        me.materials.append(M[k])
+    idx, uniq = {"flat": 0}, [M["flat"]]
+    for k in ("fuller", "bevel", "edge"):                                    # 同じ材質を二重に積まない (ブーリアンで番号がずれる)
+        if M[k] not in uniq:
+            uniq.append(M[k])
+            me.materials.append(M[k])
+        idx[k] = uniq.index(M[k])
     spans = ["flat"] * 3 + ["fuller"] * 4 + ["flat", "bevel", "edge"]
     spans = spans + ["edge"] + spans[::-1] + ["flat"]
     fi = 0
@@ -95,6 +101,28 @@ def crisp(ob, lines, angle=35.0):
     return apply_all(ob)
 
 
+def scale_loft(bt, ft, zs, y0, y1, r, sg, mat, end=(0.0, 0.0), n=4):
+    """握りの片側の板。z ごとの断面 (内側は平ら、外側の二角だけ丸い) を積む。end = 下端・上端の落とし半径"""
+    rings = []
+    for z in zs:
+        xb, xf, e = lerp_table(z, bt), lerp_table(z, ft), 1.0
+        for d, q in ((z - zs[0], end[0]), (zs[-1] - z, end[1])):
+            if q > 0 and d < q:
+                e = min(e, 0.16 + 0.84 * math.sqrt(max(0.0, 1 - (1 - d / q) ** 2)))
+        h = (y1 - y0) * e
+        q = min(r, h * 0.98)
+        a = [(xb, y0)] + [(xb + r * (1 - math.cos(t)), y0 + h - q + q * math.sin(t)) for t in np.linspace(0, math.pi / 2, n + 1)]
+        a += [(xf - r * (1 - math.cos(t)), y0 + h - q + q * math.sin(t)) for t in np.linspace(math.pi / 2, 0, n + 1)] + [(xf, y0)]
+        rings.append([Vector((x, sg * y, z)) for x, y in a])
+    return clean(loft(rings, "scale", mat), 2e-4)
+
+
+def z_table(pts, n=3):
+    """(x, z) の制御点 → 滑らかな [(z, x)] 表"""
+    t = [(p.z, p.x) for p in spline([(x, 0, z) for x, z in pts], n)]
+    return sorted(t)
+
+
 def lean(ob):
     ob.data.transform(LEAN)
     ob.data.update()
@@ -111,14 +139,14 @@ def hair(g, k, th, seed, thr=0.64, fine=2600, long=45, w=0.03):
     return g.ramp(n, thr, thr + w)
 
 
-def steel_like(g, k, lo, hi, r0, r1, lines, line_h, marks=None, scr=(), wear=0.42, wear_col=(0.64, 0.63, 0.61), dent=0.0, grime=0.9, wr=0.0005, mark_col=(0.05, 0.045, 0.04)):
+def steel_like(g, k, lo, hi, r0, r1, lines, line_h, marks=None, scr=(), wear=0.42, wear_col=(0.64, 0.63, 0.61), dent=0.0, grime=0.9, wr=0.0005, scr_c=0.30, mark_col=(0.05, 0.045, 0.04)):
     n = g.noise(g.pos(150), 1.0, 6, 0.6)
     n2 = g.noise(g.pos(38), 1.0, 4)
     c = g.mix(lo, hi, g.add(g.mul(n, 0.55), g.mul(lines, 0.45)))
     r = g.add(g.lerp(r0, r1, n), g.mul(g.sub(lines, 0.5), 0.10))
     h = g.mul(lines, line_h)
     for s, dep in scr:
-        c = g.mix(c, wear_col, g.mul(s, 0.30))
+        c = g.mix(c, wear_col, g.mul(s, scr_c))
         r = g.lerp(r, 0.24, g.mul(s, 0.45))
         h = g.sub(h, g.mul(s, dep))
     if dent:
@@ -155,7 +183,7 @@ def side_text(img_asp, x, y, z, h, along_z=True):
     im, asp = img_asp
     s = 1 if y > 0 else -1
     if along_z:                                                              # 右方向 = +z
-        return (im, (x, y, z), (0, 0, 1), (-s, 0, 0) if s > 0 else (1, 0, 0), (h * asp, h), (0, s, 0))
+        return (im, (x, y, z), (0, 0, 1), (s, 0, 0), (h * asp, h), (0, s, 0))
     return (im, (x, y, z), (-s, 0, 0), (0, 0, 1), (h * asp, h), (0, s, 0))
 
 
@@ -185,9 +213,12 @@ def k1_blade(M):
     return b, lines
 
 
-def k1_outline(z0=3.72, z1=-6.95, d=0.0):
-    f = [(1.42, 3.72), (1.36, 2.9), (1.52, 1.3), (1.48, -0.8), (1.56, -3.0), (1.44, -5.1), (1.58, -6.5), (1.62, -6.95)]
-    b = [(-1.40, 3.72), (-1.36, 2.7), (-1.50, 0.6), (-1.55, -2.2), (-1.44, -5.0), (-1.56, -6.5), (-1.60, -6.95)]
+K1_F = [(1.42, 3.72), (1.36, 2.9), (1.52, 1.3), (1.48, -0.8), (1.56, -3.0), (1.44, -5.1), (1.58, -6.5), (1.62, -6.95)]
+K1_B = [(-1.40, 3.72), (-1.36, 2.7), (-1.50, 0.6), (-1.55, -2.2), (-1.44, -5.0), (-1.56, -6.5), (-1.60, -6.95)]
+
+
+def k1_outline(d=0.0):
+    f, b = K1_F, K1_B
     F = [(p.x - d, p.z) for p in spline([(x, 0, z) for x, z in f], 2)]
     B = [(p.x + d, p.z) for p in spline([(x, 0, z) for x, z in b], 2)]
     return B + F[::-1]
@@ -220,7 +251,7 @@ def build_k1(M):
     tang = pillow(ol, 0.225, 0.03, 1, "tang", M["flat"])
     scales = []
     for sg in (1, -1):
-        s = pillow(k1_outline(), 0.435, 0.72 if sg > 0 else 0.0, 4, "scale", M["micarta"], y0=sg * (0.225 + 0.4355), r2=0.0 if sg > 0 else 0.72)
+        s = scale_loft(z_table(K1_B), z_table(K1_F), list(np.linspace(-6.95, 3.72, 14)), 0.2245, 1.10, 0.74, sg, M["micarta"], n=5)
         scales.append(s)
     pom = pillow(rounded([(-1.60, -6.93), (1.62, -6.93), (1.60, -7.45), (1.02, -8.20), (-1.00, -8.20), (-1.58, -7.50)], [0.03, 0.03, 0.3, 0.18, 0.18, 0.3], 2), 0.80, 0.13, 2, "pommel", M["guard"])
     bool_(pom, lathe([(-1.0, 0), (-1.0, 0.42), (-0.78, 0.42), (-0.66, 0.30), (0.66, 0.30), (0.78, 0.42), (1.0, 0.42), (1.0, 0)], 20, "Y", (0, 0, -7.55), mat=M["fuller"]))
@@ -264,7 +295,8 @@ def k1_sheath(M):
         o = Vector((xb, 0, zb))
         rings.append([o + d * f + Vector((0, y, 0)) for f, y in a] + [o + d * f + Vector((0, -y, 0)) for f, y in reversed(a)])
     b = loft(rings, "sheath", le)
-    cav = plate([(-1.70, 3.0), (1.72, 3.0), (1.76, 12.0), (1.6, 13.0), (-1.62, 13.0)], 0.58, mat=M["inside"])
+    cav = loft([[(x * k, y * k, z) for x, y in ((-1.66, -0.25), (0.2, -0.28), (1.74, -0.075), (1.74, 0.075), (0.2, 0.28), (-1.66, 0.25))] for z, k in ((3.0, 1.0), (12.6, 1.0), (13.2, 0.9))],
+               "cav", M["inside"])
     bool_(b, cav)
     # 口金: 帯 + 玉縁
     mth = []
@@ -284,7 +316,7 @@ def k1_sheath(M):
     # 吊り革 (−Y 側): 折り返した輪を二本の鋲で留める
     path = [(0, -0.50, 9.7), (0, -0.62, 8.8), (0, -0.98, 7.9), (0, -1.16, 6.6), (0, -1.18, 4.6), (0, -1.10, 3.0), (0, -0.88, 2.35), (0, -0.70, 2.7), (0, -0.70, 4.4), (0, -0.70, 6.3), (0, -0.60, 8.0), (0, -0.52, 9.2)]
     path = [(0, -0.60, 10.2), (0, -0.62, 9.2), (0, -0.92, 8.3), (0, -1.18, 7.2), (0, -1.24, 5.4), (0, -1.24, 3.6), (0, -1.08, 2.75), (0, -0.82, 2.75), (0, -0.70, 3.6), (0, -0.66, 5.4), (0, -0.66, 6.6)]
-    loop = sweep([Vector(p) for p in spline(path, 3)], rrect(1.15, 0.13, 0.08, 1), "loop", le, up=(1, 0, 0))
+    loop = sweep([Vector(p) for p in spline(path, 3)], [(b_, a_) for a_, b_ in rrect(1.15, 0.13, 0.08, 1)], "loop", le, up=(1, 0, 0))
     rv = []
     for x in (-0.62, 0.62):
         rv.append(lathe([(0.55, 0), (0.55, 0.30), (0.80, 0.30), (0.86, 0.24), (0.90, 0.12), (0.91, 0)], 14, "-Y", (x, 0, 9.62), mat=br))
@@ -489,12 +521,8 @@ def k2_outline(d=0.0):
     return B + F[::-1]
 
 
-def k2_scale_outline():
-    f = [(1.42, 2.72), (1.30, 1.9), (1.42, 0.4), (1.33, -1.5), (1.40, -3.1), (1.16, -4.2), (0.72, -4.56)]
-    b = [(-1.34, 3.10), (-1.30, 2.2), (-1.41, 0.2), (-1.41, -2.0), (-1.26, -3.5), (-1.00, -4.4), (-0.55, -4.60)]
-    F = [(p.x, p.z) for p in spline([(x, 0, z) for x, z in f], 2)]
-    B = [(p.x, p.z) for p in spline([(x, 0, z) for x, z in b], 2)]
-    return B + F[::-1]
+K2_SF = [(1.38, 2.95), (1.30, 1.9), (1.42, 0.4), (1.33, -1.5), (1.40, -3.1), (1.16, -4.1), (0.86, -4.58)]
+K2_SB = [(-1.34, 2.95), (-1.30, 2.0), (-1.41, 0.2), (-1.41, -2.0), (-1.26, -3.5), (-0.98, -4.3), (-0.80, -4.58)]
 
 
 def build_k2(M):
@@ -508,7 +536,8 @@ def build_k2(M):
     bool_(body, ring, "UNION")
     bool_(body, b, "UNION")
     for sg in (1, -1):
-        s = pillow(k2_scale_outline(), 0.4375, 0.66 if sg > 0 else 0.0, 4, "scale", M["g10"], y0=sg * (0.2145 + 0.4375), r2=0.0 if sg > 0 else 0.66)
+        zs = [-4.58, -4.53, -4.42, -4.2, -3.85, -3.4, -2.7, -1.9, -1.0, 0.0, 0.9, 1.7, 2.25, 2.55, 2.75, 2.88, 2.95]
+        s = scale_loft(z_table(K2_SB), z_table(K2_SF), zs, 0.2145, 1.09, 0.66, sg, M["g10"], (0.72, 0.62), 5)
         bool_(body, s, "UNION")
     sc = []
     cuts = []
@@ -534,8 +563,8 @@ def build_k2(M):
 def m_dlc(marks=None, lo=(0.046, 0.047, 0.051), hi=(0.078, 0.079, 0.084), ro=(0.40, 0.54), wr=0.0005, am=0.46):
     def f(g):
         k = K(g)
-        sc = [(hair(g, k, a, 1.7 + i * 2.1, 0.645, 2100, 70), 0.8) for i, a in enumerate((12, 64, 118))]
-        return steel_like(g, k, lo, hi, ro[0], ro[1], g.noise(g.pos(3400), 1.0, 2), 0.45, marks(g) if marks else None, sc, am, (0.50, 0.49, 0.47), dent=0.8, wr=wr, mark_col=(0.44, 0.43, 0.41))
+        sc = [(hair(g, k, a, 1.7 + i * 2.1, 0.70, 2900, 190), 0.6) for i, a in enumerate((12, 64, 118))]
+        return steel_like(g, k, lo, hi, ro[0], ro[1], g.noise(g.pos(3400), 1.0, 2), 0.45, marks(g) if marks else None, sc, am, (0.50, 0.49, 0.47), dent=0.8, wr=wr, scr_c=0.13, mark_col=(0.44, 0.43, 0.41))
     return f
 
 
@@ -543,8 +572,9 @@ def k2_marks(g):
     t1 = text_image("k2_name", "K2  GAFF", 280, mats.FONT_COND, pad=0.06)
     t2 = text_image("k2_maker", "HOHENWEHR ARSENAL", 280, mats.FONT_SERIF, pad=0.06)
     mk = (mark_img("k2_mark", 512), 1.0)
-    return stamps(g, [side_text(t1, 0.42, 0.21, 4.95, 0.36), side_text(t2, 0.42, -0.21, 5.05, 0.23),
-                      side_text(mk, -0.35, 0.21, 4.05, 0.72, False), side_text(mk, -0.35, -0.21, 4.05, 0.72, False)])
+    t3 = text_image("k2_no", "No. HK2-0417", 200, mats.FONT_MONO, pad=0.06)
+    return stamps(g, [side_text(t1, -0.05, 0.21, 4.50, 0.40, False), side_text(t3, -0.05, 0.21, 4.02, 0.19, False),
+                      side_text(mk, -0.85, -0.21, 4.22, 0.80, False), side_text(t2, 0.45, -0.21, 4.22, 0.155, False)])
 
 
 def m_k2_edge(g):
@@ -627,7 +657,13 @@ def build_g3(M):
 
     # レバー: 掛け金に鉤で掛かり、頭を越えて後ろ (掌側) へ下りる板ばね鋼
     p = [(1.21, 4.98), (1.25, 5.24), (1.10, 5.43), (0.86, 5.47), (0.30, 5.40), (-0.42, 5.36), (-1.02, 5.24), (-1.52, 4.86), (-1.86, 4.20), (-2.12, 3.20), (-2.46, 2.20), (-2.74, 1.10), (-2.80, -0.40), (-2.74, -1.70), (-2.88, -2.10), (-3.02, -2.32)]
-    path = [Vector(q) for q in spline([(x, 0, z) for x, z in p], 2)]
+    raw = [Vector(q) for q in spline([(x, 0, z) for x, z in p], 4)]
+    path = [raw[0]]                                                          # 曲がりに応じて間引く
+    for i in range(1, len(raw) - 1):
+        t0, t1 = (raw[i] - path[-1]), (raw[i + 1] - raw[i])
+        if t0.angle(t1) > math.radians(9) or t0.length > 0.95:
+            path.append(raw[i])
+    path.append(raw[-1])
     n = len(path)
     rings = []
     for i, q in enumerate(path):
@@ -826,7 +862,7 @@ def gen_g3(a):
     P = build_g3(M)
     objs = list(P.values())
     report(objs)
-    finish_set(objs, "G3", "MI_G3", a.size or 2048, 10, a.preview, a.reuse, margin=0.003, ao=0.010)
+    finish_set(objs, "G3", "MI_G3", a.size or 2048, 10, a.preview, a.reuse, margin=0.003, ao=0.010, avg=False)
     if a.preview:
         return pv(objs, "g3pv", {"rear": (cm3(0, 0, 0.8), (-0.8, 1, 0.45), 1.0), "head": (cm3(0, 0, 4.0), (0.7, 1, 0.5), 0.5)})
     piv = {"Body": (0, 0, 0), "Lever": (G3_HINGE[0], 0, G3_HINGE[1]), "Pin": (-0.12, 0, G3_PIN_Z)}

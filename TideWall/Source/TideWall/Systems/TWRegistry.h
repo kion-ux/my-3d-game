@@ -1,6 +1,7 @@
 // レベル内の登場物の名簿。毎フレームの全アクター走査を避け、各システムが互いを見つける唯一の窓口にする
 #pragma once
 
+#include "Engine/HitResult.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Systems/TWTypes.h"
 #include "TWRegistry.generated.h"

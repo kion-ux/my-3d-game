@@ -84,6 +84,9 @@ public:
 	void Tick(double Dt, const FTWSense& S, FTWIntent& Out);
 	const FVector& LastSeen() const { return Seen; }
 
+	/** 這い番の LungeVelocity が前提にする重力。飛行型の急降下は直線で、重力を使わない */
+	static constexpr double LungeGravity = 980.0;
+
 private:
 	FTWRandom Rng;
 	FVector Seen = FVector::ZeroVector;
@@ -96,10 +99,26 @@ private:
 	double OrbitSign = 1.0;
 	double OrbitT = 0.0;
 	FVector Goal = FVector::ZeroVector;
+	double GoalT = 0.0;                             // 次に目的地を選び直すまで
+	double GoalAge = 0.0;
+	bool bArrived = false;
+	bool bWakePending = false;                      // 次の Tick で相手の居場所を知る
+	bool bLunged = false;
+	double LungeT = 0.0;
+	double RecoverTime = 0.0;
+	FVector Home = FVector::ZeroVector;
+	FVector LastSelf = FVector::ZeroVector;
+	bool bHasSelf = false;
 
 	void Enter(ETWBrain S);
 	FVector LeadAim(const FTWSense& S);
 	FVector PickGoal(const FTWSense& S);
+	void SetGoal(const FVector& P, double Hold, FTWIntent& Out);
+	void MoveToGoal(const FTWSense& S, double Near, FTWIntent& Out);
+	ETWBrain Engage(const FTWSense& S, bool bSees) const;
+	void Recover(double Seconds);
+	bool CanLunge(const FTWSense& S) const;
+	FVector LungeVelocityTo(const FTWSense& S);
 };
 
 /** 重力 G のもと、From から To へ Time 秒で届く初速 */

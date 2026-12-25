@@ -1,6 +1,7 @@
 // FTWModelDef から部品メッシュを組み立て、可動部を動かすコンポーネント
 #pragma once
 
+#include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
 #include "Systems/TWModelDef.h"
 #include "TWModel.generated.h"

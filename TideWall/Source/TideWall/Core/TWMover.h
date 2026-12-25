@@ -209,32 +209,85 @@ public:
 	bool FindHookTarget(const FVector& Origin, const FVector& Dir, const ITWWorldQuery& World, FVector& OutPoint, bool& bOutAssisted) const;
 
 private:
+	// --- 体
 	double CapHalf = 85.0;
+	double Eye = 165.0;
 	double CoyoteLeft = 0.0;
 	double JumpLeft = 0.0;
 	double SlideCooldown = 0.0;
-	double WallCooldown = 0.0;
-	double WallLostTime = 0.0;
-	FVector LastWallNormal = FVector::ZeroVector;
 	double StepAccum = 0.0;
+	double StallTime = 0.0;                     // 空中なのに動けていない時間
+	double SteepLeft = 0.0;                     // 立てない急斜面に触れてからの残り時間
+	FVector SteepNormal = FVector::ZeroVector;
+	FVector GroundVel = FVector::ZeroVector;    // 足場の速度
+	FVector SafeFeet = FVector::ZeroVector;     // 最後に数値が正常だった位置
+	bool bJumpRising = false;                   // 自力のジャンプで上昇中(早離しで低く跳ぶため)
+
+	// --- 動く足場・壁に乗る。体の位置を物体の座標で覚え、次のフレームの頭で追従する
+	int32 RideBody = INDEX_NONE;
+	FVector RideLocal = FVector::ZeroVector;
+
+	// --- 入力の基準。手の位置は「フレーム開始時の体」に対する値なので、体が動いたぶんを足して使う
+	FVector TickFeet = FVector::ZeroVector;
+	FVector RoomMoved = FVector::ZeroVector;
+	bool bFirstStep = false;
+	double TickDt = 0.0;
+
+	// --- 壁
+	double WallCooldown = 0.0;
+	double WallCoyote = 0.0;
+	double WallLostTime = 0.0;
+	double WallTurnBudget = 0.0;                // 外角を曲がれる残り角度(度)
+	double WallStuckTime = 0.0;
+	int32 WallBody = INDEX_NONE;
+	FVector LastWallNormal = FVector::ZeroVector;
+	FVector WallTravel = FVector::ForwardVector;
+	double WallSpeed = 0.0;
+	bool bClimbUsed = false;
+
+	// --- 手
 	int32 HoldBody[2] = { INDEX_NONE, INDEX_NONE };
 	FVector HoldLocal[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	double HoldLock[2] = { 0.0, 0.0 };          // 放した直後に掴み直さないための時間
+	double HoldHeight[2] = { 0.0, 0.0 };        // 掴んだときの、胸に対する手の高さ
+	bool bPrevGrip[2] = { false, false };
 	FVector PrevHand[2] = { FVector::ZeroVector, FVector::ZeroVector };
-	bool bHavePrevHand = false;
+	bool bHavePrevHand[2] = { false, false };
+	FVector HandVel[2] = { FVector::ZeroVector, FVector::ZeroVector };  // 頭に対する手の速度
 	FVector ClimbVelocity = FVector::ZeroVector;
+
+	// --- 乗り越え
 	FVector MantleFrom = FVector::ZeroVector;
+	FVector MantleMid = FVector::ZeroVector;
 	FVector MantleTo = FVector::ZeroVector;
 	FVector MantleExit = FVector::ZeroVector;
+	int32 MantleBody = INDEX_NONE;
 	double MantleT = 0.0;
 	double MantleDuration = 0.3;
+	double MantleLock = 0.0;
+
+	// --- フック
+	bool bHookQueued[2] = { false, false };
+	double HookReturn[2] = { 0.0, 0.0 };
+	double HookBlocked[2] = { 0.0, 0.0 };
+	double HookAimDist[2] = { 0.0, 0.0 };       // 補助で選んだ的までの距離。0 なら的なし
+	FVector HookAim[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	bool bRopeTaut = false;
+
+	// --- ジップライン
 	TArray<FVector> ZipPoints;
 	double ZipDist = 0.0;
 	double ZipSpeed = 0.0;
 	int32 ZipHand = 0;
+	bool bZipEnded = false;                     // Tick の外で終わったことを次の Events に載せる
 
 	void Step(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
+	void Countdown(double Dt);
+	void CarryByBody(const ITWWorldQuery& World);
 	void UpdateCapsule(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
+	void UpdateHands(double Dt, const FTWMoveInput& In);
 	void MoveRoom(const FVector& Delta, const ITWWorldQuery& World);
+
 	void TickGround(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
 	void TickAir(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
 	void TickWallRun(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
@@ -242,21 +295,53 @@ private:
 	void TickClimb(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
 	void TickMantle(double Dt, const ITWWorldQuery& World);
 	void TickZip(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
-	void TickHooks(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
-	void ApplyHooks(double Dt, const FTWMoveInput& In, const FVector& Wish, double& InOutGravityScale);
-	void ConstrainHooks(const FTWMoveInput& In, const ITWWorldQuery& World);
 
+	void DoJump();
+	void DoWallJump(const FVector& Normal, const FVector& Wish);
+	void LeaveWall(bool bCoyote);
+	void EnterGround(const FTWHit& Ground, double DownSpeed, bool bCrouch, const ITWWorldQuery& World);
+	void LeaveGround(bool bCoyote);
+	void StartSlide();
+	void SteerAir(double Dt, const FVector& Wish);
+	FVector WishDir(const FTWMoveInput& In) const;
+
+	// --- フック
+	void TickHooks(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
+	void FireHook(int32 Hand, const FTWMoveInput& In, const ITWWorldQuery& World);
+	void AttachHook(int32 Hand, const FTWHit& Hit, const FTWMoveInput& In, const ITWWorldQuery& World);
+	void DropHook(int32 Hand, bool bMissed);
+	void ApplyHooks(double Dt, const FTWMoveInput& In, const FVector& Wish, const ITWWorldQuery& World, double& InOutGravityScale);
+	void ConstrainHooks(const ITWWorldQuery& World);
+	/** 巻き取りで引かれている向き(最も強いもの)と強さ 0..1 */
+	double HookPull(const FTWMoveInput& In, FVector& OutDir) const;
+	bool TryHookMantle(const FTWMoveInput& In, const FVector& Wish, const ITWWorldQuery& World);
+	FVector Chest() const;
+	FVector HandPos(int32 Hand, const FTWMoveInput& In) const;
+
+	// --- 壁と縁
+	bool ProbeWall(const FVector& Normal, double Reach, const ITWWorldQuery& World, FTWHit& Out, double& OutGap) const;
+	bool TryStartWallRun(const FVector& Wish, const ITWWorldQuery& World);
+	bool TryStartClimb(const FTWHit& Front, double Gap, const FVector& Dir, const FVector& Wish, const ITWWorldQuery& World);
+	bool TryMantle(const FVector& Dir, double Reach, double MaxTop, const ITWWorldQuery& World);
+	bool MantleOnto(const FVector& Dir, const FTWHit& Front, double Gap, double MinTop, double MaxTop, const ITWWorldQuery& World);
+	bool MantleStand(const FVector& Dir, const FVector& FaceDir, const FVector& Edge, const FTWHit& Top, double Gap, const ITWWorldQuery& World);
+	bool TryGrab(int32 Hand, const FTWMoveInput& In, const ITWWorldQuery& World);
+	void ReleaseHolds(double Lock);
+
+	// --- 衝突
 	/** 掃引して滑る。実際に当たった最初の面を返す */
 	bool MoveAndSlide(const FVector& Delta, const ITWWorldQuery& World, FTWHit* OutFirst, bool bClipVelocity);
+	/** 地面に沿って動く。段差は上り、壁では水平に滑る。InOutRel は足場に対する速度 */
+	bool GroundMove(const FVector& Delta, const ITWWorldQuery& World, FVector& InOutRel);
+	/** 当たる手前まで進み、残りの長さを返す */
+	double AdvanceTo(const FVector& Dir, double Length, const FTWHit& Hit, double& OutPush);
 	bool FindGround(const ITWWorldQuery& World, double Reach, FTWHit& Out) const;
+	void RefineSurface(FTWHit& Hit, const ITWWorldQuery& World) const;
 	bool IsWalkable(const FTWHit& Hit) const;
-	bool TryStepUp(const FVector& Delta, const FTWHit& Wall, const ITWWorldQuery& World);
-	bool TryStartWallRun(const FTWMoveInput& In, const FVector& Wish, const ITWWorldQuery& World);
-	bool TryMantle(const FVector& Dir, const ITWWorldQuery& World);
-	bool TryGrab(int32 Hand, const FTWMoveInput& In, const ITWWorldQuery& World);
+	bool TryStepUp(const FVector& Delta, const ITWWorldQuery& World);
 	bool Fits(const FVector& AtFeet, const ITWWorldQuery& World) const;
+	bool PathClear(const FVector& FromFeet, const FVector& ToFeet, const ITWWorldQuery& World) const;
+	bool PushOut(const FTWHit& Hit, const ITWWorldQuery& World);
 	void Depenetrate(const ITWWorldQuery& World);
-	void EnterGround(const FTWHit& Ground, bool bEvent);
-	void Countdown(double Dt);
-	FVector WishDir(const FTWMoveInput& In) const;
+	bool EscapeSqueeze(const ITWWorldQuery& World);
 };

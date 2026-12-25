@@ -954,8 +954,8 @@ def iron_forged(T):
     wx, wy = 2.5 * T.noise(20, 120, 1, seed=30), 2.5 * T.noise(20, 120, 1, seed=31)
     hm, hid, u, v = scoops(T, 25, 25, 120, 150, 2, ang=60, var=0.35, z=0.17, skew=0.35, wx=wx, wy=wy)
     hm2, _i, _u, _v = scoops(T, 11, 11, 60, 70, 3, ang=60, var=0.4, z=0.08, skew=0.4)
-    amp = 0.6 + 0.8 * T.uni(90, 600, 1, seed=4)
-    hm = T.blur(hm - hm.mean(), 0.8) * amp
+    amp = 0.40 + 0.60 * T.uni(90, 600, 1, seed=4)
+    hm = T.blur(hm - hm.mean(), 1.5) * amp
     fine, mid = T.noise(0.7, 4, 0.3, seed=5), T.noise(4, 30, 0.9, seed=6)
     # 黒皮: 剥げた所は一段低く、縁が鋭い
     sk = 0.62 * T.uni(14, 150, 0.9, seed=7) + 0.38 * T.uni(1.6, 14, 0.5, seed=8)
@@ -964,18 +964,20 @@ def iron_forged(T):
     pit = (1 - sstep(0.3, 1.0, pc["f1"] / (0.35 + 1.5 * T.rnd(pc, 1) ** 3))) * (T.rnd(pc, 2) > 0.55)
     line = scratches(T, [(60, (12, 90), (0.3, 0.8), 3), (240, (4, 22), (0.2, 0.5), 2)], 10)
     S = Surf(T, rough=0.52, metal=0.85)
-    S.h = 1.0 * T.noise(60, 420, 1.6, seed=11) + hm + 0.35 * T.blur(hm2 - hm2.mean(), 0.6) + 0.035 * fine + 0.05 * mid
+    S.h = 1.0 * T.noise(60, 420, 1.6, seed=11) + hm + 0.25 * T.blur(hm2 - hm2.mean(), 0.9) + 0.035 * fine + 0.05 * mid
     S.h -= 0.13 * gone - 0.03 * T.noise(1.2, 6, 0.4, seed=12) * gone + 0.55 * pit + 0.10 * line
     S.c = lut(np.clip(0.5 + 0.15 * mid + 0.10 * fine + 0.12 * T.noise(50, 400, 1, seed=13), 0, 1),
-              [(0, H("26272a")), (0.5, H("3a3b3e")), (1, H("55565a"))])
+              [(0, H("2b2c2e")), (0.5, H("444547")), (1, H("626366"))])
     S.r += 0.05 * mid + 0.04 * fine
     hi, lo = T.hump(hm, 7, 5.0), T.hump(hm, 9, 4.0)
     S.put(gone * 0.8, lut(np.clip(0.5 + 0.2 * fine + 0.15 * mid, 0, 1), [(0, H("3b3632")), (1, H("66605a"))]), 0.62, 0.8)
-    S.put(sstep(0.25, 0.9, hi) * (0.35 + 0.5 * T.uni(30, 300, 1, seed=14)), H("85837f"), 0.36, 1.0)       # 槌目の稜は擦れて光る
+    hs = np.clip((T.blur(hm, 0.9) - T.blur(hm, 3.2)) * 9, 0, 1)
+    S.put(hs * sstep(0.35, 0.85, 0.6 * T.uni(16, 160, 1, seed=14) + 0.4 * T.uni(1.5, 12, 0.5, seed=18)) * 0.50, H("757371"), 0.40, 1.0)
+    S.r -= 0.05 * np.clip(hi, 0, 1)       # 槌目の稜は擦れて光る
     S.put(line * 0.55, H("8d8b88"), 0.40, 1.0)
-    rust = sstep(0.60, 0.92, 0.42 * T.uni(20, 260, 1, seed=15) + 0.30 * T.uni(1.5, 12, 0.4, seed=16) + 0.20 * np.clip(-lo, 0, 1) + 0.20 * gone + 0.3 * pit)
-    rc = lut(T.uni(1.2, 14, 0.6, seed=17), [(0, H("30211a")), (0.6, H("52341f")), (1, H("7a4c2a"))])
-    S.put(rust * 0.85, rc, 0.86, 0.08)
+    rust = sstep(0.60, 0.92, 0.48 * T.uni(20, 260, 1, seed=15) + 0.30 * T.uni(1.5, 12, 0.4, seed=16) + 0.10 * np.clip(-lo, 0, 1) + 0.12 * gone + 0.3 * pit)
+    rc = lut(T.uni(1.2, 14, 0.6, seed=17), [(0, H("2c211c")), (0.6, H("473024")), (1, H("65452f"))])
+    S.put(rust * 0.72, rc, 0.82, 0.15)
     S.put(pit * 0.7, H("1c1613"), 0.85, 0.1)
     return finish(T, S, ao_radius=14, ao_gain=1.6)
 
@@ -990,19 +992,19 @@ def iron_rust(T):
     pc = T.cells(9, jit=0.95, seed=7)
     pit = (1 - sstep(0.2, 1.0, pc["f1"] / (0.8 + 3.4 * T.rnd(pc, 1) ** 2.5))) * (T.rnd(pc, 2) > 0.45)
     S = Surf(T, rough=0.90)
-    S.h = 0.9 * big + 0.22 * mid + 0.13 * grain + 0.05 * fine + 0.55 * knob - 0.9 * pit
+    S.h = 0.9 * big + 0.30 * mid + 0.075 * grain + 0.02 * fine + 0.26 * knob * sstep(0.3, 0.8, T.uni(20, 160, 1, seed=23)) - 0.9 * pit
     # ---- 層状に剥がれる錆: 段ごとに少しずつ低い
     f = 1.0 * T.noise(22, 260, 1.1, seed=8) + 0.17 * T.noise(2, 18, 0.8, seed=9)
     lay = terrace(f * 1.25, 0.05)
-    S.h += 0.34 * lay
+    S.h += 0.62 * lay
     edge = np.clip((T.blur(S.h, 1.4) - S.h) * 2.2, -1, 1)
     # ---- 残った皮膜。縁がめくれ、割れが走る
     age = 0.66 * T.uni(24, 240, 1.0, seed=10) + 0.34 * T.uni(2, 20, 0.7, seed=11)
     ck = T.cells(30, jit=0.95, seed=12, x=T.x + 2.4 * T.noise(5, 40, 1, seed=13), y=T.y + 2.4 * T.noise(5, 40, 1, seed=14), edge=True)
     pa = age + 0.12 * (T.rnd(ck, 1) - 0.5)
-    plate = sstep(0.585, 0.60, pa) * sstep(0.10, 0.45, ck["e"] * (0.4 + T.uni(20, 90, 1, seed=15)))
+    plate = sstep(0.530, 0.545, pa) * sstep(0.10, 0.45, ck["e"] * (0.4 + T.uni(20, 90, 1, seed=15)))
     rimp = np.clip(T.blur(1 - plate, 2.2) * 2, 0, 1) * plate
-    S.h = S.h * (1 - 0.45 * plate) + plate * 0.75 + 0.45 * rimp * sstep(0.35, 0.9, T.uni(8, 60, 0.9, seed=16))
+    S.h = S.h * (1 - 0.45 * plate) + plate * 0.95 + 0.55 * rimp * sstep(0.35, 0.9, T.uni(8, 60, 0.9, seed=16))
     # ---- 膨れと、破れた跡
     r = T.rng(17)
     for x, y in zip(*T.pick(0.15 + plate, 190, 18)):
@@ -1017,9 +1019,9 @@ def iron_rust(T):
         S.h[idx] += dome
     # ---- 色
     t = np.clip(0.46 + 0.13 * mid + 0.10 * grain + 0.09 * fine + 0.10 * big - 0.05 * lay, 0, 1)
-    S.c = lut(t, [(0, H("2f1c16")), (0.25, H("4e2c1e")), (0.5, H("733f25")), (0.72, H("94552c")), (0.9, H("b0713a")), (1, H("c08a4e"))])
+    S.c = lut(t, [(0, H("2c1c17")), (0.25, H("442a20")), (0.5, H("5f3a28")), (0.72, H("7a4c31")), (0.9, H("946240")), (1, H("a87b55"))])
     dust = sstep(0.35, 0.9, 0.5 * T.uni(16, 200, 1, seed=19) + 0.3 * np.clip(edge + 0.3, 0, 1) + 0.25 * T.uni(1.4, 9, 0.4, seed=20))
-    S.put(dust * 0.55, H("b3703a"), 0.95)
+    S.put(dust * 0.42, H("935c36"), 0.95)
     S.put(sstep(0.62, 0.95, T.uni(30, 420, 1, seed=21)) * 0.45, H("3e2620"), 0.86)
     S.put(plate * 0.90, lut(np.clip(0.5 + 0.16 * mid + 0.12 * fine, 0, 1), [(0, H("2a2320")), (0.6, H("443631")), (1, H("60504a"))]), 0.68, 0.30)
     S.put(plate * sstep(0.55, 0.95, T.uni(2, 26, 0.7, seed=22)) * 0.6, H("6e4129"), 0.88, 0.05)
@@ -1126,8 +1128,8 @@ def brass_aged(T):
         ding[idx] = np.maximum(ding[idx], np.exp(-(q * 1.2) ** 2))
     # ---- 曇り: 大きなむら + 斑 + 指の跡のような擦れ
     tn = 0.44 * T.uni(70, 600, 1.0, seed=19) + 0.26 * T.uni(8, 70, 0.8, seed=20) + 0.14 * T.uni(1.6, 10, 0.4, seed=21) + 0.03 * hair + 0.12 * ding
-    tn = np.clip(tn + 0.08, 0, 1)
-    S.c = lut(tn, [(0.12, (0.66, 0.455, 0.175)), (0.32, (0.54, 0.350, 0.125)), (0.52, (0.36, 0.220, 0.080)), (0.72, (0.20, 0.120, 0.048)), (0.95, (0.085, 0.055, 0.028))])
+    tn = np.clip(0.50 + (tn - 0.45) * 0.80, 0, 1)
+    S.c = lut(tn, [(0.12, (0.69, 0.440, 0.165)), (0.32, (0.56, 0.335, 0.115)), (0.52, (0.38, 0.215, 0.075)), (0.72, (0.215, 0.118, 0.046)), (0.95, (0.092, 0.055, 0.028))])
     S.r = lut(tn, [(0.1, 0.24), (0.35, 0.33), (0.6, 0.46), (0.95, 0.64)]) + 0.015 * hair + 0.02 * fine
     S.gain(np.exp(0.05 * hair + 0.05 * mid + 0.04 * fine))
     S.put(sc * 0.6, (0.62, 0.42, 0.16), 0.30)
@@ -1240,15 +1242,15 @@ def gravel_wet(T):
     pw = np.array([q for _, q in pal])
     ID, EDG = np.full((T.n, T.n), -1, np.int32), T.zeros()
     # 小さい石から順に撒き、大きい石ほど上に頭を出す
-    count = 15000
-    R = 4.2 * (1 - r.random(count) * (1 - (4.2 / 27) ** 1.75)) ** (-1 / 1.75)
+    count = 27000
+    R = 4.4 * (1 - r.random(count) * (1 - (4.4 / 25) ** 1.7)) ** (-1 / 1.7)
     R = np.sort(R)
     X, Y = r.random((2, count)) * L
     big = np.clip((T.noise(100, 700, 1, seed=6) * 0.5 + 0.5), 0.05, 1)
     col = np.array([pal[k][0] for k in r.choice(len(pal), count, p=pw / pw.sum())]) * np.exp(r.normal(0, 0.2, (count, 1)) + r.normal(0, 0.03, (count, 3)))
     for i in range(count):
         q0 = R[i]
-        if q0 > 11 and r.random() > 0.35 + big[int(Y[i] / T.p) % T.n, int(X[i] / T.p) % T.n]:
+        if q0 > 12 and r.random() > 0.45 + big[int(Y[i] / T.p) % T.n, int(X[i] / T.p) % T.n]:
             continue
         idx, xl, yl, w = T.win(X[i], Y[i], q0 * 1.35)
         an, asp = r.random() * 3.14, r.uniform(0.62, 1.0)
@@ -1256,12 +1258,12 @@ def gravel_wet(T):
         p = r.uniform(2.0, 3.2)
         rho = (np.abs(u) ** p + np.abs(v) ** p) ** F(1 / p) / T.blob(np.arctan2(v, u), r, 0.11, 7, 0.9)
         z = np.sqrt(np.clip(1 - rho * rho, 0, 1)) * r.uniform(0.75, 1.0)
-        for _k in range(r.integers(2, 6)):                          # 割れ面
+        for _k in range(r.integers(1, 4)):                          # 割れ面 (角は水に洗われて丸い)
             b = r.random() * 6.283
-            sl = r.uniform(0.25, 1.1)
-            z = smin(z, F(r.uniform(0.55, 0.95)) - sl * (u * math.cos(b) + v * math.sin(b)), 0.10)
+            sl = r.uniform(0.15, 0.8)
+            z = smin(z, F(r.uniform(0.60, 0.98)) - sl * (u * math.cos(b) + v * math.sin(b)), 0.24)
         ox, oy = r.uniform(0, L, 2)
-        h = bed[int(Y[i] / T.p) % T.n, int(X[i] / T.p) % T.n] - 4.5 + r.uniform(0, 3.0) + q0 * 0.62 * z + u * q0 * r.normal(0, 0.09)
+        h = bed[int(Y[i] / T.p) % T.n, int(X[i] / T.p) % T.n] - 3.8 + r.uniform(0, 3.2) + q0 * 0.60 * z + u * q0 * r.normal(0, 0.09)
         h = h + 0.10 * T.off(n1, w, ox, oy) + 0.05 * T.off(n2, w, ox, oy)
         m = (rho < 1) & (z > 0) & (h > S.h[idx])
         S.h[idx] = np.where(m, h, S.h[idx])
@@ -1279,8 +1281,8 @@ def gravel_wet(T):
     S.put(vein * 0.7, H("b9b3a4"))
     # ---- 濡れ: 低い所と全体のむら。水面は平ら
     rel = S.h - bed
-    damp = np.clip(0.55 + 0.35 * T.noise(80, 700, 1, seed=11) - 0.045 * np.maximum(rel - 2, 0) + 0.08 * n1, 0, 1)
-    lvl = -2.6 + 3.0 * sstep(-0.1, 1.5, T.noise(160, 900, 1.2, seed=12)) - 0.9 * bed / 5
+    damp = np.clip(0.72 + 0.32 * T.noise(80, 700, 1, seed=11) - 0.032 * np.maximum(rel - 3, 0) + 0.08 * n1, 0, 1)
+    lvl = -3.2 + 4.2 * sstep(0.2, 1.7, T.noise(160, 900, 1.2, seed=12)) - 0.9 * bed / 5
     deep = lvl - rel
     pool = sstep(-0.05, 0.35, deep)
     wetm = np.clip(np.maximum(damp, sstep(-2.6, 0, deep)), 0, 1)
@@ -1326,12 +1328,19 @@ def canvas_cloth(T):
     weave = np.maximum(np.maximum(zw, zf), F(-0.35))
     # ---- 皺: 柔らかなうねり + 鋭い折り筋
     big = T.noise(110, 700, 1.7, seed=6)
-    f = T.noise(90, 500, 1.6, sx=1.6, ang=24, seed=7) + 0.25 * T.noise(20, 120, 1.3, seed=8)
-    crease = np.exp(-(np.abs(f) / 0.045)) * T.uni(80, 420, 1, seed=9) ** 1.5
-    f2 = T.noise(120, 600, 1.6, sx=1.8, ang=-52, seed=10) + 0.25 * T.noise(20, 120, 1.3, seed=11)
-    crease2 = np.exp(-(np.abs(f2) / 0.035)) * T.uni(80, 420, 1, seed=12) ** 1.5
+    crease, crease2 = T.zeros(), T.zeros()
+    jag = T.noise(14, 120, 1.4, seed=8)
+    for k in range(46):                                            # 折り癖: ほぼまっすぐで、両端へ消える稜と谷
+        ln, an = math.exp(r.uniform(math.log(60), math.log(460))), math.radians(r.choice([12, -8, 78, 101, 40, -35]) + r.normal(0, 7))
+        idx, xl, yl, _w = T.win(*(r.random(2) * L), ln * 0.56)
+        a, b = xl * math.cos(an) + yl * math.sin(an), yl * math.cos(an) - xl * math.sin(an)
+        b = b + r.normal(0, 0.06) * a * a / ln * 2 + 0.9 * jag[idx]
+        t = np.exp(-np.abs(b) / r.uniform(3.0, 9.0)) * np.clip(1 - (2 * a / ln) ** 2, 0, 1) ** 1.3 * r.uniform(0.3, 1.0)
+        q = crease if k % 2 else crease2
+        q[idx] = np.maximum(q[idx], t)
+    crease, crease2 = T.blur(crease, 0.7), T.blur(crease2, 0.7)
     S = Surf(T, rough=0.90)
-    S.h = weave + 4.2 * big + 0.8 * T.noise(16, 90, 1.4, seed=13) + 1.7 * crease - 1.5 * crease2
+    S.h = weave + 4.2 * big + 0.8 * T.noise(16, 90, 1.4, seed=13) + 2.3 * crease - 2.0 * crease2
     # ---- 色: 無彩色。糸ごとの濃淡と毛羽
     tw, tf = np.exp(r.normal(0, 0.055, m)).astype(F), np.exp(r.normal(0, 0.055, m)).astype(F)
     v = 0.64 * np.where(warp, tw[iu] * (1 + 0.05 * slub[0]), tf[iv] * 0.97 * (1 + 0.05 * slub[1]))
@@ -1367,7 +1376,7 @@ def rope_hemp(T):
     L, kx, ky = T.size, 9, 12
     k = math.hypot(kx, ky)
     ca, sa, w = ky / k, kx / k, L / k                              # 撚りの向き 36.9 度、幅 13.3 mm
-    wob = 0.25 * T.noise(12, 90, 1.2, seed=2)
+    wob = 0.16 * T.noise(12, 90, 1.2, seed=2)
     ph = (T.x * kx + T.y * ky) / F(L) + wob * F(0.10)
     si = np.floor(ph).astype(np.int32)
     s = (ph - si - F(0.5)) * 2
@@ -1377,7 +1386,7 @@ def rope_hemp(T):
     arc, dome = np.arcsin(q) * F(R), np.sqrt(1 - q * q)
     # ---- 撚り糸: 縄の軸とほぼ平行に見える。1 本 2.4 mm、少しずつ太さが違う
     yw = 2.4
-    yp = (arc * F(ca) - al * F(sa)) / F(yw) + 0.16 * T.noise(8, 60, 1, seed=3)
+    yp = (arc * F(ca) - al * F(sa)) / F(yw) + 0.08 * T.noise(8, 60, 1, seed=3)
     yf = (yp - np.floor(yp) - F(0.5)) * 2
     yarn = np.sqrt(np.clip(1 - (yf * 0.97) ** 2, 0, 1))
     # 繊維は糸の中でさらに撚れている
@@ -1489,19 +1498,22 @@ def glass_old(T):
     return finish(T, S, ao_radius=5, ao_gain=0.5)
 
 
-@tileset("WaterFlow", 4.0, px=1024, seed=82, only=("N",), shot="water")
+@tileset("WaterFlow", 4.0, px=1024, seed=82, only=("N",), shot="ground")
 def water_flow(T):
     """流れる水面の法線 (流れ = V 方向)。向きのそろった波に、渦でよじれた細波を重ねる。2 枚を別速度で流して使う"""
-    wx, wy = 60 * T.noise(500, 2400, 1.6, seed=2), 60 * T.noise(500, 2400, 1.6, seed=3)
+    wx, wy = 32 * T.noise(500, 2400, 1.6, seed=2), 32 * T.noise(500, 2400, 1.6, seed=3)
     out = T.zeros()
-    for lo, hi, amp, sy, ang, sd in ((420, 1700, 26.0, 0.75, 0, 4), (150, 600, 10.0, 0.8, 14, 5), (150, 600, 9.0, 0.8, -17, 6),
-                                     (55, 220, 3.4, 0.9, 32, 7), (55, 220, 3.2, 0.9, -28, 8), (20, 80, 0.75, 1.0, 0, 9)):
-        n = T.noise(lo, hi, 1.7, sy=sy, ang=ang, seed=sd)
-        n = T.warp(n, wx * min(1, lo / 200), wy * min(1, lo / 200), 3)
-        crest = n - 0.42 * np.sqrt(n * n + 0.12)                   # 山を尖らせ、谷を平たく
-        out += amp * (0.75 + 0.5 * T.uni(500, 2200, 1, seed=sd + 20)) * -(-n - 0.42 * np.sqrt(n * n + 0.12)) if lo > 100 else amp * crest
+    # 波長帯ごとに、峰が流れと交わる向きの波を 2 方向から重ねる (交差して菱形のさざ波になる)
+    for lo, hi, amp, st, ang, sd in ((480, 1100, 15.0, 1.5, 6, 4), (230, 480, 6.2, 1.9, 24, 5), (230, 480, 5.6, 1.9, -29, 6),
+                                     (105, 230, 2.3, 2.3, 38, 7), (105, 230, 2.2, 2.3, -33, 8), (95, 190, 1.5, 2.4, 3, 9),
+                                     (48, 100, 0.62, 2.4, 20, 10), (48, 100, 0.58, 2.4, -46, 11)):
+        n = T.warp(T.noise(lo, hi, 1.3, sx=st, ang=ang, seed=sd), wx, wy, 3)
+        gust = np.exp(0.55 * T.noise(300, 1800, 1.2, sy=2.2, seed=sd + 20))                    # 流れに沿う帯で荒さが変わる
+        out += amp * gust * (np.exp(0.62 * np.clip(n, -3, 2.6)) - F(1.212)) / 0.62                        # 山を尖らせ、谷を平たく
     S = Surf(T, rough=0.05)
     S.h = T.blur(out, 5)
+    gx, gy = T.grad(S.h)
+    S.h *= F(0.20) / np.sqrt((gx * gx + gy * gy).mean())           # 傾きの二乗平均 0.20
     n = S.T.normal(S.h, 1.0, 1.4)
     n = tb._down(n, T.ss)
     n /= np.sqrt((n * n).sum(-1, keepdims=True))
@@ -1611,9 +1623,21 @@ def _beam(cam):
     return fn
 
 
+def _water(tw, n):
+    """法線だけの水面"""
+    m = tw.tex_mat("MI_" + n, n, vcol=False)
+    for q in m.node_tree.nodes:
+        if q.type == "BSDF_PRINCIPLED":
+            for k, v in (("Base Color", (0.012, 0.045, 0.040, 1)), ("Roughness", 0.05), ("Metallic", 0.0)):
+                for lk in list(q.inputs[k].links):
+                    m.node_tree.links.remove(lk)
+                q.inputs[k].default_value = v
+    return m
+
+
 def _ground(cam, dry=True):
     def fn(tw, n, size):
-        m = tw.tex_mat("MI_" + n, n, vcol=False)
+        m = tw.tex_mat("MI_" + n, n, vcol=False) if len(SETS[n]["only"]) > 1 else _water(tw, n)
         _quad(tw, "ground", (-4, -9, 0), (0, 1, 0), (-1, 0, 0), 18, 14, size, m)
         _quad(tw, "ground2", (10, -9, 0), (0, 1, 0), (-1, 0, 0), 18, 14, size, m)
         _expo(tw, -0.45)
@@ -1648,7 +1672,67 @@ def _panel(cam):
     return fn
 
 
+def _metal(cam):
+    def fn(tw, n, size):
+        """丸棒・角材・立て掛けた板。小物に貼ったときの見え"""
+        _floor(tw, 0.0, (0.16, 0.15, 0.135))
+        m = tw.tex_mat("MI_" + n, n, vcol=False)
+        k = 0.5 if size < 0.6 else 1.0                      # 革は半分の大きさの小物で見る
+        pl = tw.box((0.03 * k, 0.62 * k, 0.62 * k), (0, 0, 0), "plate", m, bevel=0.004 * k)
+        tw.uv_box(pl, size, (0.1, 0.2))
+        tw.move(pl, (-0.16 * k, 0.10 * k, 0.31 * k), (0, -14, 0))
+        b = tw.box((0.10 * k, 0.10 * k, 0.55 * k), (0, 0, 0), "bar", m, bevel=0.006 * k)
+        tw.uv_box(b, size, (0.4, 0.1), along="Z")
+        tw.move(b, (0.06 * k, 0.30 * k, 0.05 * k), (90, 0, 12))
+        seg, R, L = 64, 0.055 * k, 0.5 * k
+        vs = [(R * math.cos(2 * math.pi * i / seg), R * math.sin(2 * math.pi * i / seg), z) for z in (0, L) for i in range(seg + 1)]
+        c = tw.mesh_obj("rod", vs, [(i, i + 1, i + seg + 2, i + seg + 1) for i in range(seg)], m, smooth=True)
+        lay = c.data.uv_layers.new(name="UVMap")
+        for lp in c.data.loops:
+            q = lp.vertex_index
+            lay.uv[lp.index].vector = ((q % (seg + 1)) / seg * 2 * math.pi * R / size, (L if q > seg else 0) / size + 0.3)
+        tw.move(c, (0.10 * k, -0.30 * k, 0))
+        _expo(tw, -0.2)
+        tw.world_sky(sun_elev=22, sun_azim=38, strength=0.25, sun_strength=1.0)
+        tw.camera(tuple(v * k for v in cam["c"]), tuple(v * k for v in cam["t"]), cam.get("lens", 40))
+    return fn
+
+
+def _rope(cam):
+    def fn(tw, n, size):
+        """縄 3 本 (直径 30 / 20 / 12 mm)。1 周 = V 0.25、長さ方向も同じ比率で縮める"""
+        _floor(tw, 0.0, (0.20, 0.17, 0.13))
+        m = tw.tex_mat("MI_" + n, n, vcol=False)
+        for j, d in enumerate((0.030, 0.020, 0.012)):
+            seg, N, R = 24, 90, d / 2
+            t = np.linspace(-0.5, 0.5, N)
+            P = np.stack([0.03 * np.sin(t * 7 + j) - 0.055 * j + 0.05, t, np.full(N, R)], 1)
+            vs, uv, fs = [], [], []
+            for i in range(N):
+                g = np.gradient(P, axis=0)[i]
+                g = g / np.linalg.norm(g)
+                sd = np.cross((0, 0, 1), g)
+                for q in range(seg + 1):
+                    a = 2 * math.pi * q / seg - math.pi / 2
+                    vs.append(tuple(P[i] + R * (math.cos(a) * sd + math.sin(a) * np.array((0, 0, 1)))))
+                    uv.append((t[i] / (math.pi * d) * 0.25, q / seg * 0.25))
+            for i in range(N - 1):
+                for q in range(seg):
+                    k = i * (seg + 1) + q
+                    fs.append((k, k + 1, k + seg + 2, k + seg + 1))
+            o = tw.mesh_obj(f"rope{j}", vs, fs, m, smooth=True)
+            lay = o.data.uv_layers.new(name="UVMap")
+            for lp in o.data.loops:
+                lay.uv[lp.index].vector = uv[lp.vertex_index]
+        _expo(tw, -0.2)
+        tw.world_sky(sun_elev=24, sun_azim=50, strength=0.25, sun_strength=1.0)
+        tw.camera(cam["c"], cam["t"], cam.get("lens", 50))
+    return fn
+
+
 SCENES = {
+    "metal": {"stand": _metal(dict(c=(1.05, -0.22, 0.52), t=(0, 0.0, 0.22)))},
+    "rope": {"stand": _rope(dict(c=(0.26, -0.10, 0.17), t=(0.0, 0.0, 0.01)))},
     "panel": {
         "stand": _panel(dict(c=(3.6, -1.1, 1.5), t=(0, 0.0, 1.0), lens=30)),
         "close": _panel(dict(c=(0.40, 1.02, 1.22), t=(0.02, 1.18, 1.15), lens=32)),

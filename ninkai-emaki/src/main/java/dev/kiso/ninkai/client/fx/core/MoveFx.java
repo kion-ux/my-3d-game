@@ -28,12 +28,7 @@ final class MoveFx {
 
     /** 忍者走りの1歩。1秒に6回ほど出るので軽く */
     private static void step(FxContext c) {
-        FxRamp dust = c.dustRamp(c.pos);
-        float s = c.scale;
-        c.emit("smoke_poof_small").ramp(dust).matte().at(c.pos.add(0, 0.12, 0)).dir(c.dir.scale(-1).add(0, 0.35, 0), 30).speed(0.05F, 0.15F).drag(0.82F).life(8, 14).size(0.14F * s, 0.26F * s)
-            .rotation(-40, 40).burst(3);
-        c.emit("rock_pebble").ramp(dust).matte().at(c.pos.add(0, 0.05, 0)).dir(c.dir.scale(-1).add(0, 0.8, 0), 35).speed(0.08F, 0.2F).gravity(0.045F).bounce(0.35F).life(8, 14)
-            .size(0.02F * s, 0.04F * s).playSpeed().randomStart().burst(3);
+        dev.kiso.ninkai.client.anim.body.BodyFx.sand(c, c.pos.add(0, 0.02, 0), c.dir.scale(-1), c.scale);
     }
 
     /** 着地。scale 1=普通 2=高所から */
@@ -51,10 +46,8 @@ final class MoveFx {
             float k = (0.35F + 1.35F * CoreFx.out(t)) * s;
             d.groundRing(wave.erode(0.1F + 0.9F * t * t), c.pos, k * 0.6F, k, 0.16F * s * (1 - t) + 0.05F, g);
         });
-        c.emit("smoke_poof_small").ramp(dust).matte().at(c.pos.add(0, 0.12, 0)).ring(0.3F * s, 0.1F).speed(0.10F * s, 0.2F * s).lift(0.02F).drag(0.82F).life(9, 17).size(0.2F * s, 0.36F * s)
-            .rotation(-40, 40).burst(11);
-        c.emit("rock_pebble").ramp(dust).matte().at(c.pos.add(0, 0.08, 0)).ring(0.3F, 0.2F).speed(0.05F, 0.12F).lift(0.12F).gravity(0.045F).bounce(0.4F).life(10, 18).size(0.02F, 0.05F)
-            .playSpeed().randomStart().burst(6);
+        c.emit("dust_kick").ramp(dust).matte().at(c.pos.add(0, 0.07, 0)).ring(0.3F * s, 0.1F).speed(0.12F * s, 0.24F * s).drag(0.8F).life(4, 8).size(0.2F * s, 0.32F * s).burst(9);
+        c.emit("sand_grain").ramp(dust).matte().at(c.pos.add(0, 0.05, 0)).ring(0.3F, 0.2F).speed(0.08F, 0.2F).lift(0.03F).gravity(0.03F).streak(1.6F).life(4, 8).size(0.05F, 0.09F).randomStart().burst(8);
     }
 
     /** 踏み込み。dir=進む向き scale=距離の倍率 */

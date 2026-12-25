@@ -109,7 +109,7 @@ final class Flow {
         // 平らな所ではゆっくり落ち、下りでは増し、上りでは早く落ちる
         double fall = ground ? -MoveEngine.motion().y : 0;
         s = s * (MoveEngine.onWater ? 0.982 : 0.972) - 0.0025 - brake + (fall > 0 ? fall * 0.12 : fall * 0.10);
-        s = Math.min(TOP, s);
+        if (s > TOP) s = Math.max(TOP, s * 0.965); // 急降下の勢いは、切り捨てずに少しずつ落ち着かせる
         if (under) s = Math.max(s, 0.30); // 梁の下では必ず向こうへ抜ける
         MoveEngine.momentum = true;
         MoveEngine.move(p, new Vec3(dir.x * s, ground ? Math.min(v.y, -0.0784) : v.y, dir.z * s), MoveEngine.gravity(p));

@@ -40,7 +40,7 @@ public final class ParkourStage {
         ServerLevel l = Minecraft.getInstance().getSingleplayerServer().overworld();
         l.getServer().execute(() -> {
             Random r = new Random(815);
-            for (int x = -30; x < 300; x++) {
+            for (int x = -30; x < 340; x++) {
                 for (int z = -26; z <= 26; z++) {
                     int w = Math.abs(z);
                     BlockState s = w <= 2 ? pick(r, Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE, Blocks.CRACKED_STONE_BRICKS)
@@ -51,13 +51,13 @@ public final class ParkourStage {
             // 並び立つ塔（糸の掛かり所と背景）
             for (int side = -1; side <= 1; side += 2) {
                 int x = -12 + (side > 0 ? 6 : 0);
-                while (x < 280) {
+                while (x < 320) {
                     int half = 3 + r.nextInt(2), gap = 5 + r.nextInt(5);
                     WireStage.tower(l, x + half, side * (13 + half), half, 2 + r.nextInt(4), 5, r);
                     x += half * 2 + 1 + gap;
                 }
             }
-            for (int x = -12; x < 280; x += 12) for (int s = -1; s <= 1; s += 2) if (x < 66 || x > 92) WireStage.lamp(l, x, s * 7);
+            for (int x = -12; x < 320; x += 12) for (int s = -1; s <= 1; s += 2) if (x < 66 || x > 92) WireStage.lamp(l, x, s * 7);
             gate(l, 34);
             gate(l, 36);
             hurdle(l, 48);
@@ -67,9 +67,9 @@ public final class ParkourStage {
             shaft(l, 82, 101, 15);
             WireStage.torii(l, 124, 26);
             WireStage.torii(l, 152, 26);
-            terrace(l, 182, 190, 5);
-            pond(l, 206, 226);
-            runWall(l, 233, 254);
+            terrace(l, 209, 217, 5);
+            pond(l, 234, 254);
+            runWall(l, 261, 282);
             LoggerFactory.getLogger("ninkai_dev").info("[NKDEV] 修行場 完成");
         });
     }
@@ -198,19 +198,19 @@ public final class ParkourStage {
         step("門を抜けて走る", x(38.2), "shift", "up");
         step("寄る", x(78.5), "turn", "34");
         step("切り通しへ", x(82.6), "space", "down");
-        step("壁の間", p -> p.getZ() > 1.9 || since > 14, "turn", "0");
+        step("壁の間", p -> p.getDeltaMovement().z < -0.2 || since > 18, "turn", "0");
         step("壁を蹴る", p -> p.getX() > 101 || h(p) > 14.5, "space", "up");
         step("糸1", p -> p.getX() > 102 && p.getDeltaMovement().y < 0.1, "c", "down", "turn", "off");
         step("糸1離す", p -> since > 8 && MoveEngine.state() == MoveState.SWING && p.getDeltaMovement().y > 0.45 || since > 45, "c", "up");
         step("糸2", p -> since > 5 && p.getDeltaMovement().y < 0.05, "c", "down");
         step("糸2離す", p -> since > 8 && MoveEngine.state() == MoveState.SWING && p.getDeltaMovement().y > 0.45 || since > 45, "c", "up");
-        step("急降下2", p -> since > 8 && p.getDeltaMovement().y < 0 && p.getX() > 174, "shift", "down");
-        step("水際", x(222), "shift", "up");
-        step("壁へ", x(229.5), "turn", "26");
-        step("踏み切り", x(233.2), "space", "down");
+        step("急降下2", p -> since > 8 && p.getDeltaMovement().y < 0 && p.getX() > 194, "shift", "down");
+        step("水際", x(251), "shift", "up");
+        step("壁へ", x(257.5), "turn", "26");
+        step("踏み切り", x(261.2), "space", "down");
         step("壁走り", after(3), "space", "up");
         step("壁に沿う", p -> MoveEngine.state() == MoveState.WALL_RUN_LEFT || MoveEngine.state() == MoveState.WALL_RUN_RIGHT || since > 20, "turn", "0");
-        step("壁を離れる", x(250), "space", "down");
+        step("壁を離れる", x(278), "space", "down");
         step("宙", after(3), "space", "up", "turn", "off");
         step("空中跳躍", after(4), "space", "down");
         step("宙2", after(3), "space", "up");

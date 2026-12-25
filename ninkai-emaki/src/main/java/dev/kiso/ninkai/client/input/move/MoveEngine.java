@@ -444,7 +444,11 @@ public final class MoveEngine {
         }
 
         // ---- 跳躍
-        boolean kick = jumpBuffer == 0 && jumpHeld && shaft > 0 && !ground && kickable(p, v) != null;
+        boolean kick = false;
+        if (jumpBuffer == 0 && jumpHeld && !ground && airTicks > 2) { // 向かい合う壁の間では、押したままで壁から壁へ
+            Direction k = kickable(p, v);
+            kick = k != null && (shaft > 0 || opposite(p, normal(k)));
+        }
         if ((jumpBuffer > 0 || kick) && (state != MoveState.SLIDE || Flow.canStand(p))) {
             Vec3 j = tryJump(p, v, ground);
             if (j != null) {

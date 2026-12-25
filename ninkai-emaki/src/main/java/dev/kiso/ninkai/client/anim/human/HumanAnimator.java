@@ -297,6 +297,7 @@ public final class HumanAnimator {
             if (move != null) move.stop(now);
             move = null;
             moveName = key;
+            if (want.equals("dive") || want.startsWith("slide")) for (Playing pl : actions) if (BODY_MOVE.matcher(pl.clip.id.getPath()).matches()) pl.stop(now);
             if (!want.isEmpty()) {
                 move = new Playing(ClipLibrary.get("player/" + want), mirror, 1F, now);
                 boolean run = want.endsWith("run") || want.startsWith("wall_run") || want.equals("wall_climb");
@@ -344,6 +345,17 @@ public final class HumanAnimator {
         if (idle == null && stance > 0F && has(kamae)) idle = new Playing(ClipLibrary.get("player/" + kamae), left(e), 1F, now);
         if (stance <= 0F && stanceO <= 0F) idle = null;
     }
+
+    /** 滑り込みの深さ 0..1（一人称の脚に使う） */
+    public float sliding() {
+        double now = NkClock.now();
+        float w = 0F;
+        for (Playing pl : loco) if (pl.clip.id.getPath().contains("/slide")) w = Math.max(w, pl.weight(now));
+        return w;
+    }
+
+    /** 体の動きそのものを表すクリップ。急降下や滑り込みに入ったら、すぐ譲る */
+    private static final java.util.regex.Pattern BODY_MOVE = java.util.regex.Pattern.compile("player/(leap|air_jump|land_.*|tri_.|vault_.*|dash_.|wire_.*)");
 
     private int quiet, crouch;
     private boolean swap;

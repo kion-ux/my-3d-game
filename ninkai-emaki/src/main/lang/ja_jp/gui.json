@@ -72,7 +72,7 @@
  "gui.ninkai.guide.start": "はじめの一歩",
  "gui.ninkai.guide.start.1": "懐にある*感応紙*を手に持ち、{key.use}を長押しして気を流す。紙が二枚浮かび、己の質が表れる。",
  "gui.ninkai.guide.start.2": "どちらかを選ぶと、その系統の*はじめの術*と、体術「連牙」が身につく。",
- "gui.ninkai.guide.start.3": "{key.ninkai.mode}で*忍モード*へ。もう一度押すと、いつもの操作に戻る。",
+ "gui.ninkai.guide.start.3": "{key.ninkai.mode}で*忍モード*へ。もう一度押すと、いつもの操作に戻る。食べ物や弓を手に持っている間は、忍モードのままでも使える。",
  "gui.ninkai.guide.start.4": "{key.use}で術を放つ。これであなたも忍だ。",
  "gui.ninkai.guide.cast": "術を放つ",
  "gui.ninkai.guide.cast.h1": "術を選ぶ",

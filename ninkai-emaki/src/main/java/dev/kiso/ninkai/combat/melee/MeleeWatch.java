@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.melee;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatState;
@@ -18,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 final class MeleeWatch {
     /** 得意系統の無い人の気の色 */
     static final int PLAIN = 0x9FE6FF;
-    private static final Map<ServerPlayer, MeleeWatch> ALL = new WeakHashMap<>();
+    private static final Map<ServerPlayer, MeleeWatch> ALL = WorldLeftovers.track(new WeakHashMap<>());
 
     @Nullable private ItemStack held;
     private boolean ninja;

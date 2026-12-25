@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.core;
 
+import dev.kiso.ninkai.client.camera.ShoulderCamera;
 import dev.kiso.ninkai.jutsu.CastFail;
 import dev.kiso.ninkai.jutsu.CastRules;
 import dev.kiso.ninkai.jutsu.CastManager;
@@ -357,7 +358,7 @@ public final class CastControl {
     static void slowWhileCasting(MovementInputUpdateEvent e) {
         if (!(e.getEntity() instanceof LocalPlayer p) || !CastState.of(p).busy()) return;
         MoveState move = NinjaStatus.of(p).move;
-        if (move != MoveState.NONE && move != MoveState.CHAKRA_CHARGE) return;
+        if (move != MoveState.NONE && move != MoveState.CHAKRA_CHARGE && move != MoveState.LEAP_CHARGE) return;
         e.getInput().leftImpulse *= 0.85F;
         e.getInput().forwardImpulse *= 0.85F;
     }
@@ -405,8 +406,10 @@ public final class CastControl {
         NinjaStatus st = NinjaStatus.of(p);
         // 移動状態は本人のクライアントが正本。サーバー経由で返ってくる古い値で上書きしない
         MoveState mine = st.move;
+        boolean was = st.ninjaMode;
         ClientNet.apply(st, s);
         st.move = mine;
+        if (was != st.ninjaMode) ShoulderCamera.ninjaModeChanged(st.ninjaMode); // 入り直しや復活では、サーバーの側から切り替わる
         if (pendingSlot >= 0 && st.mode != null) st.modeSlot = pendingSlot;
         if (st.mode == null) pendingSlot = -1;
     }

@@ -73,6 +73,7 @@ public final class ShoulderCamera {
     public static void ninjaModeChanged(boolean on) {
         Minecraft mc = Minecraft.getInstance();
         if (on) {
+            if (shoulder) return; // 復活や入り直しで、もう一度知らされることがある
             before = mc.options.getCameraType();
             if (MoveClientConfig.SHOULDER.get() && before == CameraType.FIRST_PERSON && (wantShoulder || MoveClientConfig.SHOULDER_BY_DEFAULT.get())) set(mc, true);
         } else if (shoulder) {
@@ -254,8 +255,11 @@ public final class ShoulderCamera {
     }
 
     static void clear() {
+        if (shoulder) { // 肩越しのまま出たら、視点を元に戻しておく
+            shoulder = false;
+            apply(Minecraft.getInstance(), before);
+        }
         anchor = null;
-        shoulder = false;
         step = stepO = dip = dipV = roll = 0;
     }
 }

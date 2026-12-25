@@ -86,6 +86,51 @@ def _(k):
     return x + drop(s, r.uniform(380, 520), r.uniform(1000, 1500), .004, .020) * .7 + drop(s, r.uniform(700, 900), r.uniform(1700, 2300), .055, .012) * .3
 
 
+# ------------------------------------------------------------------ 流れる身のこなし
+
+def _scrape(s, seed, lo, hi, tau, density):
+    """地を削る音。低い胴鳴りの上に土の粒"""
+    body = tvf(noise(s, seed, .6), lo, np.interp(T(s), [0, s], [hi, hi * .45])) * wobble(s, 34, .55, seed + 1) * hit(s, .012, tau)
+    return bp(bp(body * 1.6 + grains(s, density * np.exp(-T(s) / tau), seed + 2, 420, 2300, (.002, .009)) * .5, 220, 2300), 200, 2600) * 1.5
+
+
+@sound('move.slide', ja='滑り込む音', en='Slides in', var=3, vol=.85)
+def _(k):
+    s = .85
+    return drive(thump(s, 150, 60, .02, .05) * .7 + smack(s, 2702 + k, 320, 2200, .014) * .6 + _scrape(s, 2705 + 5 * k, 260, 2500 + 160 * k, .24, 230), 1.5)
+
+
+@sound('move.slide_run', ja='地を滑る音', en='Slides along', var=4, vol=.5)
+def _(k):
+    s = .34
+    return drive(_scrape(s, 2730 + 5 * k, 300, 2100 + 150 * k, .11, 170), 1.3)
+
+
+@sound('move.slide_water', ja='水面を滑る音', en='Skims the water', var=3, vol=.7)
+def _(k):
+    s = .6
+    r = rng(2760 + k)
+    x = tvf(noise(s, 2762 + k, .4), 520, np.interp(T(s), [0, .06, s], [5200, 3400, 1300])) * swell(s, .05, 1, 2.2) * wobble(s, 28, .4, 2764 + k) * 1.2
+    for i in range(6):
+        x = x + drop(s, r.uniform(480, 950), r.uniform(1200, 2400), r.uniform(.04, .4), r.uniform(.010, .022)) * r.uniform(.08, .2)
+    return x
+
+
+@sound('move.leap_charge', ja='深くしゃがみ込む音', en='Coils to leap', var=2, vol=.6)
+def _(k):
+    s = .8
+    rise = np.interp(T(s), [0, s], [240, 520 + 40 * k])
+    strain = tvf(noise(s, 2780 + k, .6), rise, rise * 3.4, res=4) * wobble(s, 40, .7, 2782 + k) * swell(s, .75, 1.4, 1)
+    return bp(drive(strain * 1.2 + thump(s, 110, 70, .03, .08) * .5 + grains(s, 40 + 120 * T(s) / s, 2784 + k, 400, 1900, (.002, .008)) * .35, 1.3), 120, 2200)
+
+
+@sound('move.dive', ja='頭から落ちる風', en='Plunges down', var=2, vol=.8)
+def _(k):
+    s = .8
+    f = np.interp(T(s), [0, .10, .45, s], [2100, 1500, 560, 420])
+    return drive(tvf(noise(s, 2790 + k, .5), f * .5, f * 2.0, res=3) * swell(s, .22, 1, 1.6) * 1.5 + whoosh(s, 2792 + k, 420, 1900, .15, .6, .3, 1, 2) * .7, 1.3)
+
+
 # ------------------------------------------------------------------ 鉤糸
 
 def _steel(s, f, seed, tau=.05):

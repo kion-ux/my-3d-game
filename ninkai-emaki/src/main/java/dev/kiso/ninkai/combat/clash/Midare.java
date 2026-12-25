@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.combat.clash;
 
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.Ninkai;
 import dev.kiso.ninkai.combat.Boss;
 import dev.kiso.ninkai.combat.CombatState;
@@ -67,7 +68,7 @@ public final class Midare {
         }
     };
     public static final Supplier<AttachmentType<Midare>> TYPE = ATTACHMENTS.register("midare", () -> AttachmentType.builder(Midare::new).sync(SYNC).build());
-    private static final Map<ServerLevel, List<LivingEntity>> ACTIVE = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<LivingEntity>> ACTIVE = WorldLeftovers.track(new WeakHashMap<>());
 
     // ---- 同期される
     float value;
@@ -245,6 +246,8 @@ public final class Midare {
             Midare m = get(who);
             if (m == null || who.isRemoved() || who.level() != level || !who.isAlive()) {
                 l.remove(i);
+                // 次元を移った者は、移った先で続きを見る
+                if (m != null && !who.isRemoved() && who.isAlive() && who.level() instanceof ServerLevel to && to != level) watch(to, who);
                 continue;
             }
             if (m.series > 0 && now - m.seriesAt > SERIES_GAP) {

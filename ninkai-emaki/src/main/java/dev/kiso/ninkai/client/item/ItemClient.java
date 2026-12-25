@@ -1,5 +1,12 @@
 package dev.kiso.ninkai.client.item;
 
+import dev.kiso.ninkai.client.input.MoveClientConfig;
+import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.EnderEyeItem;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ArrowItem;
 import dev.kiso.ninkai.client.input.InputHooks;
 import dev.kiso.ninkai.client.item.tool.ToolClient;
 import dev.kiso.ninkai.item.book.BookItem;
@@ -36,9 +43,18 @@ public final class ItemClient {
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Post.class, OpenScroll::player);
         ToolHooks.onThrown(HeldView::thrown);
         ToolHooks.onBook(p -> InputHooks.openBook());
-        InputHooks.useItemWhen(p -> uses(p.getMainHandItem()) || uses(p.getOffhandItem()));
+        InputHooks.useItemWhen(p -> uses(p.getMainHandItem()) || uses(p.getOffhandItem()) || MoveClientConfig.ITEM_FIRST.get() && ordinary(p.getMainHandItem()));
         ToolClient.init(modBus);
         ItemFx.register();
+    }
+
+    /** 利き手に持っている間は、術より先に使う方が自然なふつうの道具。刀や積む物を持っている時は術が出る */
+    private static boolean ordinary(ItemStack s) {
+        return switch (s.getUseAnimation()) {
+            case EAT, DRINK, BOW, CROSSBOW, SPEAR, SPYGLASS, TOOT_HORN, BRUSH -> true;
+            default -> s.getItem() instanceof ProjectileItem && !(s.getItem() instanceof ArrowItem) || s.getItem() instanceof EnderpearlItem || s.getItem() instanceof EnderEyeItem
+                || s.getItem() instanceof FishingRodItem || s.getItem() instanceof BucketItem;
+        };
     }
 
     /** 忍モードでも右クリックで使う物 */

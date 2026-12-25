@@ -1,13 +1,12 @@
 package dev.kiso.ninkai.mobility.wire;
 
+import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.Boss;
 import dev.kiso.ninkai.mobility.MobilityConfig;
 import dev.kiso.ninkai.ninja.NinjaData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -40,8 +39,7 @@ public final class WireRules {
 
     /** 糸引きの相手にできるか */
     public static boolean target(LivingEntity who, Entity e) {
-        return e instanceof LivingEntity t && t != who && t.isAlive() && !t.isSpectator() && !(t instanceof ArmorStand) && !t.isAlliedTo(who) && !t.isPassengerOfSameVehicle(who)
-            && !(t instanceof TamableAnimal a && a.isOwnedBy(who)) && !(who instanceof Player p && t instanceof Player o && !p.canHarmPlayer(o));
+        return e instanceof LivingEntity t && !t.isPassengerOfSameVehicle(who) && Allies.canHarm(who, t);
     }
 
     /** 手元へ引き寄せられる軽さか。重い相手には自分のほうが飛び込む */

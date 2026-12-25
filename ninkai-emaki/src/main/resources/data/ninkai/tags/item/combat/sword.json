@@ -1,6 +1,30 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:swords"
+    "#minecraft:swords",
+    {
+      "id": "ninkai:katana",
+      "required": false
+    },
+    {
+      "id": "ninkai:kagerou",
+      "required": false
+    },
+    {
+      "id": "ninkai:arashigiri",
+      "required": false
+    },
+    {
+      "id": "ninkai:narukami",
+      "required": false
+    },
+    {
+      "id": "ninkai:mizuchi",
+      "required": false
+    },
+    {
+      "id": "ninkai:yomi",
+      "required": false
+    }
   ]
 }

@@ -93,7 +93,35 @@ def _(k):
     return drive(whoosh(s, 2090 + 10 * k, 420, 3600, .40, .8, .7) + metal(s, 2300, 2095 + k, .24, 1.0) * swell(s, .35, 1, 2) * .16, 1.3)
 
 
-@sound('sword.draw', ja='鯉口を切る', en='Blade drawn', field='taijutsu')
+@sound('sword.koiguchi', ja='鯉口を切る', en='Thumb pushes the guard', vol=.7, field='taijutsu', dist=12)
+def _(k):
+    s = .28
+    return mix(s, (metal(.24, 3400, 2101, .05, 1.0) * .55, .012, 1), (wood(.2, 760, 2102, .018), 0, .9)) + bp(noise(s, 2103), 1200, 5200) * hit(s, .001, .012) * .5
+
+
+@sound('sword.sheath', ja='刀を納める', en='Blade sheathed', field='taijutsu', dist=20)
+def _(k):
+    s = 1.05
+    sl = tvf(noise(s, 2107), 5200 - 3600 * np.minimum(1, T(s) / .52), 11000) * env(s, (0, 0), (.05, .30), (.44, .85), (.52, 0), (s, 0)) * .6
+    end = mix(s, (wood(.3, 620, 2108, .035), .53, 1.0), (metal(.5, 2500, 2109, .13, .9) * .42, .535, 1))
+    return reverb(sl + end, .8, .18, hi=8000)
+
+
+@sound('sword.drag', ja='大物が地を擦る', en='Heavy weapon scrapes the ground', var=2, vol=.8, field='taijutsu', dist=20)
+def _(k):
+    s = .55
+    rub = bp(noise(s, 2111 + k, .4), 260, 2600) * env(s, (0, 0), (.04, .8), (.30, 1), (.40, .25), (s, 0)) + grains(s, 130, 2113 + k, 500, 3600, (.003, .014)) * env(s, (0, .3), (.3, 1), (s, 0)) * .7
+    return drive(rub + metal(s, 1500 + 120 * k, 2115 + k, .20, .8) * env(s, (0, .2), (.3, .7), (s, 0)) * .22, 1.5)
+
+
+@sound('sword.twirl', ja='長柄を回す', en='Polearm whirls', var=2, vol=.8, field='taijutsu', dist=20)
+def _(k):
+    s = .75
+    one = whoosh(.26, 2120 + k, 380, 1900, .5, .7, .4)
+    return mix(s, (one, 0, .7), (one, .15, .9), (one, .30, 1), (one, .44, .7))
+
+
+@sound('sword.draw', ja='刀を抜く', en='Blade drawn', field='taijutsu')
 def _(k):
     s = 1.1
     sl = tvf(noise(s, 2120), 1500 + 5200 * np.minimum(1, T(s) / .26), 13000) * env(s, (0, 0), (.02, .5), (.24, 1), (.30, 0), (s, 0)) * .8

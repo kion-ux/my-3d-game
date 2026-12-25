@@ -45,6 +45,7 @@ public final class CombatClient {
         // 他の担当の登録がすべて済んでから、空いているIDだけを埋める
         modBus.addListener(EventPriority.LOWEST, FMLLoadCompleteEvent.class, e -> e.enqueueWork(CoreFx::fill));
 
+        dev.kiso.ninkai.client.combat.melee.Emono.register();
         IEventBus bus = NeoForge.EVENT_BUS;
         dev.kiso.ninkai.client.combat.clash.ClashClient.init(modBus, bus);
         bus.addListener(CombatClient::tick);

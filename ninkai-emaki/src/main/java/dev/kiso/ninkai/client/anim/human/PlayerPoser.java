@@ -284,7 +284,7 @@ public final class PlayerPoser {
         p.wrot[a].transformInverse(d);
         pose.translate(-d.x / 16F, -d.y / 16F, d.z / 16F);
         pose.mulPose(Q.set(-rel.x, -rel.y, rel.z, rel.w));
-        pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, 0F);
+        pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, arm == p.lead ? -p.slide / 16F : 0F);
     }
 
     /** 背中・肩に付く物: 土台の姿勢から胸がどれだけ動いたか（バニラの模型空間, ブロック） */

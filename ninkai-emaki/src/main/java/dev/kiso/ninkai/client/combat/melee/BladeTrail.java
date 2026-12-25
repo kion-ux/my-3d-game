@@ -1,0 +1,401 @@
+package dev.kiso.ninkai.client.combat.melee;
+
+import dev.kiso.ninkai.client.anim.clip.Clip;
+import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
+import dev.kiso.ninkai.client.anim.human.HumanAnimator;
+import dev.kiso.ninkai.client.anim.rig.Pose;
+import dev.kiso.ninkai.client.anim.rig.Rig;
+import dev.kiso.ninkai.client.combat.MeleeArcs;
+import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxDraw;
+import dev.kiso.ninkai.client.fx.FxPath;
+import dev.kiso.ninkai.client.fx.FxPose;
+import dev.kiso.ninkai.client.fx.FxRamp;
+import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.model.BoneSource;
+import dev.kiso.ninkai.client.model.BoneSources;
+import dev.kiso.ninkai.combat.Targets;
+import dev.kiso.ninkai.combat.melee.MeleeMove;
+import dev.kiso.ninkai.util.NkId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * 刃の軌跡。白く太い三日月が、両端を細くして 0.35 秒残る（docs/MOTION.md 2-6）。
+ * 描く度の姿勢を結ぶのではなく、クリップそのものを細かく読んで刃の通り道を出すので、こま数が少なくても角ばらない。
+ * 体の物理で動いた分は、いま見えている刃に合わせてずらす。
+ */
+public final class BladeTrail {
+    /** 刃の通った1点。a=刃先 b=刃もと */
+    private record Mark(Vec3 a, Vec3 b, float t, boolean view) {}
+
+    /** 1手分の読み物: 当たりの時刻と、正面から見た刃の走る向き・突きかどうか */
+    private record Line(Clip clip, float hit, float tilt, boolean left, boolean thrust) {}
+
+    private static final float BEFORE = 2.7F, AFTER = 2.3F, STEP = 0.14F, LAST = 7F, SPAN = 5.4F;
+    private static final Map<String, Line> LINES = new HashMap<>();
+    /** 紙の白。暗い側は鋼の青みを少し */
+    private static final FxRamp SHIRO = FxRamp.stops(0F, 0x8FA3B8, 0.35F, 0xCBD8E4, 0.7F, 0xF4F8FB, 1F, 0xFFFFFF), SUMI = FxRamp.stops(0F, 0x1C222C, 1F, 0x3A4656);
+
+    private static final FxStyle SOLID = FxStyle.tile("noise", "noise").uvA(0.3F, 0.2F).uvB(1.6F, 0.8F).calm(0.92F).ramp(SHIRO).glow(0.35F).bloom(0.35F).lit(0.15F).edge(0.01F, 0.16F).edgeSoft(0.30F).soft(0.05F);
+
+    private BladeTrail() {}
+
+    /** 資源を読み直した時 */
+    public static void forget() {
+        LINES.clear();
+    }
+
+    @Nullable
+    private static Line line(MeleeCut cut) {
+        Line l = LINES.get(cut.move.anim);
+        if (l != null && l.clip == ClipLibrary.get(NkId.of("player/" + cut.move.anim))) return l;
+        if (!ClipLibrary.has(NkId.of("player/" + cut.move.anim))) return null;
+        Clip c = ClipLibrary.get(NkId.of("player/" + cut.move.anim));
+        if (c.firstPerson == null || c.firstPerson.right() == null || c.firstPerson.right().item() == null) return null;
+        float hit = c.length * 0.4F;
+        for (Clip.Event e : c.events) if (e.id().equals("hit")) hit = e.time();
+        Vector3f[] p = new Vector3f[3];
+        Vector3f base = new Vector3f(), dir = new Vector3f(), way = new Vector3f();
+        for (int i = 0; i < 3; i++) {
+            body(c, hit - 0.6F + 0.6F * i, false, base, dir);
+            p[i] = new Vector3f(base).fma(16F, dir);
+            if (i == 0) way.set(dir);
+        }
+        Vector3f v = new Vector3f(p[2]).sub(p[0]);
+        // 突き: 刃の向きは変わらず、刃先が前へまっすぐ走る
+        boolean thrust = v.length() > 0.5F && way.dot(dir) > 0.93F && new Vector3f(v).normalize().dot(dir) > 0.7F;
+        l = new Line(c, hit, (float) Math.toDegrees(v.x < 0 ? Math.atan2(-v.y, -v.x) : Math.atan2(v.y, v.x)), v.x < 0, thrust);
+        LINES.put(cut.move.anim, l);
+        return l;
+    }
+
+    /** この手の刃の走る向き。得物の動きでなければ null。[傾き(度), 右から左なら1] */
+    @Nullable
+    public static float[] way(MeleeCut cut) {
+        Line l = line(cut);
+        return l == null ? null : new float[] {l.tilt, l.left ? 1 : 0};
+    }
+
+    // ------------------------------------------------------------ クリップを読む
+
+    private static final Pose POSE = new Pose();
+    private static final Vector3f V = new Vector3f();
+    private static final Quaternionf Q = new Quaternionf();
+
+    private static Quaternionf euler(Vector3f deg, Quaternionf out) {
+        return out.rotationZYX(deg.z * Mth.DEG_TO_RAD, deg.y * Mth.DEG_TO_RAD, deg.x * Mth.DEG_TO_RAD);
+    }
+
+    private static Quaternionf flip(Quaternionf q) {
+        return q.set(q.x, -q.y, -q.z, q.w);
+    }
+
+    /** 三人称: 時刻 t の握りと刃の向き（モデル座標 px） */
+    private static void body(Clip c, float t, boolean left, Vector3f base, Vector3f dir) {
+        POSE.reset();
+        for (Map.Entry<String, Clip.Bone> en : c.bones.entrySet()) {
+            int i = Rig.index(en.getKey());
+            if (i < 0 || Rig.lowerBody(i) && !en.getKey().equals("hips")) continue;
+            if (left) i = Rig.mirror(i);
+            if (en.getValue().rot() != null) {
+                euler(en.getValue().rot().sample(t, V), POSE.rot[i]);
+                if (left) flip(POSE.rot[i]);
+            }
+            if (en.getValue().pos() != null) {
+                en.getValue().pos().sample(t, POSE.pos[i]);
+                if (left) POSE.pos[i].x *= -1;
+            }
+        }
+        POSE.solve();
+        int hand = left ? Rig.HAND_L : Rig.HAND_R;
+        POSE.wrot[hand - 1].transform(base.set(0F, -1.8F, 0F)).add(POSE.wpos[hand]);
+        POSE.wrot[hand].transform(dir.set(0F, 0F, -1F));
+    }
+
+    /** 一人称: 時刻 t の握りと刃の向き（視点座標 px） */
+    private static void view(Clip c, float t, boolean left, Vector3f base, Vector3f dir) {
+        Clip.Hand h = c.firstPerson.right();
+        Quaternionf r = euler(h.rot().sample(t, V), new Quaternionf()), i = euler(h.item().sample(t, V), Q);
+        r.transform(base.set(0F, -1.8F, 0F)).add(h.pos().sample(t, V));
+        r.mul(i).transform(dir.set(0F, 0F, -1F));
+        if (left) {
+            base.x *= -1;
+            dir.x *= -1;
+        }
+    }
+
+    // ------------------------------------------------------------ 描く
+
+    public static void play(MeleeCut cut) {
+        Line l = line(cut);
+        if (l == null) {
+            MeleeArcs.play(cut);
+            return;
+        }
+        new Sweep(cut, l).start();
+    }
+
+    private static final class Sweep {
+        final MeleeCut cut;
+        final Line line;
+        final List<Mark> marks = new ArrayList<>();
+        final boolean left;
+        final float from, to, wide, end;
+        final int[] again;
+        final boolean kunai, heavy;
+        float read = Float.NaN;
+        Matrix4f rootO;
+        Vec3 feetO, slipA = Vec3.ZERO, slipB = Vec3.ZERO;
+        int dust;
+
+        Sweep(MeleeCut cut, Line line) {
+            this.cut = cut;
+            this.line = line;
+            left = cut.who.getMainArm() == HumanoidArm.LEFT;
+            String edge = cut.move.edge == null ? cut.style.edge : cut.move.edge;
+            float a = 3, b = 20;
+            int i = edge.indexOf(':'), k = edge.indexOf(',');
+            if (i > 0 && k > i) {
+                a = Float.parseFloat(edge.substring(i + 1, k));
+                b = Float.parseFloat(edge.substring(k + 1));
+            }
+            from = a;
+            to = b;
+            again = cut.move.again();
+            end = line.hit + AFTER + (again.length == 0 ? 0 : again[again.length - 1]);
+            if (edge.startsWith("item_l")) { // 石突きの側
+                a = -a;
+                b = -b;
+            }
+            kunai = Math.abs(b) < 14;
+            heavy = cut.style.timing.first() >= 8;
+            wide = kunai ? 0.95F : heavy ? 0.92F : 0.80F;
+        }
+
+        void start() {
+            FxStyle rim = FxStyle.tile("wind", "noise").uvA(0.7F, 0.5F).uvB(1.2F, 0.9F).calm(0.8F).ramp(SUMI).glow(0).bloom(0).lit(0.4F).edge(0.02F, 0.06F).edgeSoft(0.35F).soft(0.05F).bias(-0.05F);
+            FxStyle body = FxStyle.tile("wind", "noise").uvA(0.8F, 0.7F).uvB(1.6F, 1.0F).calm(0.72F).ramp(SHIRO).glow(0.28F).bloom(0.30F).lit(0.22F).edge(0.01F, 0.10F).edgeSoft(0.10F).soft(0.05F);
+            FxStyle core = FxStyle.strip().ramp(SHIRO).heat(1.4F).glow(0.55F).bloom(0.5F).soft(0).bias(0.08F);
+            FxPath path = new FxPath();
+            cut.draw((int) ((end - line.hit + LAST) / Math.max(0.6F, cut.speed)) + 3, (d, age) -> {
+                boolean own = cut.own();
+                float t = time(age);
+                gather(d.partial(), t, own);
+                float beat = line.hit;
+                for (int a : again) if (t > line.hit + a - 1.4F) beat = line.hit + a;
+                float gone = Mth.clamp((t - (line.thrust ? beat : end - AFTER) - 1.6F) / LAST, 0, 1);
+                // 続けざまの太刀では、古い刃の跡から順に手放す
+                while (!marks.isEmpty() && marks.get(0).t < Math.min(t, end) - SPAN) marks.remove(0);
+                if (marks.size() < 4) return;
+                if (gone >= 1) return;
+                if (line.thrust) lance(d, body, core, path, gone, own, t - beat);
+                else crescent(d, rim, body, core, path, gone, own);
+            });
+        }
+
+        /** いま流れているクリップの時刻 */
+        float time(float age) {
+            HumanAnimator a = HumanAnimator.peek(cut.who);
+            float t = a == null ? Float.NaN : a.clipTime(line.clip);
+            return Float.isNaN(t) ? age * cut.speed : t;
+        }
+
+        void gather(float partial, float t, boolean own) {
+            if (!marks.isEmpty() && marks.get(0).view != own) marks.clear();
+            BoneSource src = BoneSources.find(cut.who);
+            Matrix4f root = new Matrix4f();
+            if (src != null) src.root(cut.who, partial, root);
+            Vec3 feet = cut.who.getPosition(partial);
+            float t0 = Float.isNaN(read) ? line.hit - BEFORE : Math.max(read, line.hit - BEFORE), t1 = Math.min(t, end);
+            Vector3f b = new Vector3f(), v = new Vector3f();
+            if (t1 > t0 && src != null) {
+                Vec3 sa = slipA, sb = slipB;
+                if (!own) {
+                    // いま見えている刃と、クリップだけの刃とのずれ
+                    String q = left ? "l" : "r";
+                    Matrix4f fore = new Matrix4f(), hand = new Matrix4f();
+                    if (BoneSources.matrix(cut.who, "forearm_" + q, partial, fore) && BoneSources.matrix(cut.who, "hand_" + q, partial, hand)) {
+                        Vector3f g = fore.transformDirection(new Vector3f(0F, -1.8F, 0F)).add(hand.transformPosition(new Vector3f()));
+                        Vector3f n = hand.transformDirection(new Vector3f(0F, 0F, -1F));
+                        body(line.clip, t1, left, b, v);
+                        Vector3f ca = root.transformPosition(new Vector3f(b).fma(to, v)), cb = root.transformPosition(new Vector3f(b).fma(from, v));
+                        sa = new Vec3(new Vector3f(g).fma(to, n).sub(ca));
+                        sb = new Vec3(new Vector3f(g).fma(from, n).sub(cb));
+                        if (sa.length() > 0.9) sa = sa.normalize().scale(0.9);
+                        if (sb.length() > 0.9) sb = sb.normalize().scale(0.9);
+                    }
+                }
+                if (rootO == null || marks.isEmpty()) {
+                    rootO = root;
+                    feetO = feet;
+                    slipA = sa;
+                    slipB = sb;
+                }
+                int n = Math.max(1, Mth.ceil((t1 - t0) / STEP));
+                for (int i = marks.isEmpty() ? 0 : 1; i <= n; i++) {
+                    float k = i / (float) n, u = Mth.lerp(k, t0, t1);
+                    if (own) {
+                        view(line.clip, u, left, b, v);
+                        // 手元の刃より先の空を切る。目の前を塞がず、相手の体の所に弧が見える
+                        Vector3f a = new Vector3f(b).fma(to * 1.75F, v), c = new Vector3f(b).fma(to * 0.75F, v);
+                        marks.add(new Mark(new Vec3(a.div(16F)), new Vec3(c.div(16F)), u, true));
+                    } else {
+                        body(line.clip, u, left, b, v);
+                        Vector3f a = new Vector3f(b).fma(to, v), c = new Vector3f(b).fma(from, v);
+                        Vec3 a0 = new Vec3(rootO.transformPosition(new Vector3f(a))).add(feetO), a1 = new Vec3(root.transformPosition(a)).add(feet);
+                        Vec3 c0 = new Vec3(rootO.transformPosition(new Vector3f(c))).add(feetO), c1 = new Vec3(root.transformPosition(c)).add(feet);
+                        marks.add(new Mark(a0.lerp(a1, k).add(slipA.lerp(sa, k)), c0.lerp(c1, k).add(slipB.lerp(sb, k)), u, false));
+                    }
+                }
+                slipA = sa;
+                slipB = sb;
+                read = t1;
+                if (!own && heavy) scrape();
+            }
+            rootO = root;
+            feetO = feet;
+        }
+
+        /** 大物の先が地を掻く: 砂と火花 */
+        void scrape() {
+            Mark m = marks.get(marks.size() - 1);
+            double y = Targets.groundY(cut.who.level(), m.a.x, m.a.y + 0.4, m.a.z, 0, 1);
+            if (Double.isNaN(y) || m.a.y > y + 0.22 || dust > 9) return;
+            dust++;
+            Vec3 at = new Vec3(m.a.x, y + 0.04, m.a.z), way = m.a.subtract(marks.get(Math.max(0, marks.size() - 5)).a).normalize();
+            cut.fx.emit(FxStyle.spark()).ramp(FxRamp.SPARK).glow(1).bloom(0.8F).at(at).dir(way.add(0, 0.7, 0).normalize(), 26).speed(0.14F, 0.46F).gravity(0.045F).drag(0.9F).bounce(0.4F).life(5, 13).size(0.022F, 0.045F)
+                .sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(1.2F).burst(4);
+            cut.fx.emit("dust_kick").ramp(cut.fx.dustRamp(at)).matte().at(at.add(0, 0.12, 0)).dir(way.add(0, 0.4, 0).normalize(), 30).speed(0.05F, 0.16F).drag(0.86F).life(9, 18).size(0.25F, 0.5F).burst(2);
+        }
+
+        /** 弧の長さで k(0..1) の所の点 */
+        Mark at(float[] len, float k) {
+            float x = Mth.clamp(k, 0, 1) * len[len.length - 1];
+            int i = 1;
+            while (i < len.length - 1 && len[i] < x) i++;
+            float d = len[i] - len[i - 1], u = d < 1.0E-5F ? 0 : (x - len[i - 1]) / d;
+            Mark p = marks.get(i - 1), q = marks.get(i);
+            return new Mark(p.a.lerp(q.a, u), p.b.lerp(q.b, u), Mth.lerp(u, p.t, q.t), p.view);
+        }
+
+        float[] lengths() {
+            float[] len = new float[marks.size()];
+            for (int i = 1; i < len.length; i++) len[i] = len[i - 1] + (float) marks.get(i).a.distanceTo(marks.get(i - 1).a);
+            return len;
+        }
+
+        void crescent(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, float gone, boolean own) {
+            float[] len = lengths();
+            if (len[len.length - 1] < 0.4F) return;
+            // 振り抜くまでは頭が刃に付き、抜けた後は尾から細って先へ吸い込まれる
+            float tail = 0.42F * gone * gone, fat = wide * (1 - 0.45F * gone), alpha = own ? 0.80F : 0.96F;
+            int n = 34;
+            Mark[] m = new Mark[n + 1];
+            for (int i = 0; i <= n; i++) m[i] = at(len, tail + (1 - tail) * i / n);
+            // クリップの刻みの角を丸める
+            for (int r = 0; r < 4; r++) {
+                Mark old = m[0];
+                for (int i = 1; i < n; i++) {
+                    Mark p = m[i], q = m[i + 1];
+                    m[i] = new Mark(old.a.add(q.a).scale(0.25).add(p.a.scale(0.5)), old.b.add(q.b).scale(0.25).add(p.b.scale(0.5)), p.t, p.view);
+                    old = p;
+                }
+            }
+            Vec3 o = m[n].a;
+            FxDraw to = d;
+            if (own) {
+                FxPose p = new FxPose().set(true, o.x, o.y, o.z);
+                p.rot.identity();
+                to = d.anchor(p);
+            }
+            float erode = Mth.clamp((gone - 0.25F) / 0.75F, 0, 1);
+            if (!own) {
+                to.at(o).cloth(rim.alpha(0.34F * alpha * (1 - gone)).erode(erode), n, 2, (u, v, k) -> put(k, m, u, v, fat * 1.10F, 1.045F, o, 0.7F));
+            }
+            to.at(o).cloth(body.alpha(alpha).erode(0.95F * erode), n, 4, (u, v, k) -> put(k, m, u, v, fat, 1.02F, o, 0.46F + 0.66F * v));
+            // 刃先寄りは紙のように白く詰まる
+            to.at(o).cloth(SOLID.alpha(alpha * (own ? 0.45F : 0.62F) * (1 - gone * gone)).erode(0.95F * erode), n, 3, (u, v, k) -> put(k, m, u, v, fat * 0.62F, 1.02F, o, 0.5F + 0.6F * v));
+            path.clear();
+            float thin = (kunai ? 0.018F : heavy ? 0.040F : 0.030F) * (own ? 0.55F : 1);
+            for (int i = 0; i <= n; i++) {
+                float u = i / (float) n;
+                Vec3 w = m[i].b.lerp(m[i].a, 1.02);
+                path.add(w.x, w.y, w.z, thin * taper(u) * (1 - gone), 0.95F);
+            }
+            to.ribbon(core, path);
+            if (heavy && !own) {
+                // 大物は、内側にもう一筋の風
+                path.clear();
+                for (int i = 0; i <= n; i++) {
+                    float u = i / (float) n;
+                    Vec3 w = m[i].a.lerp(m[i].b, 0.95 * taper(u));
+                    path.add(w.x, w.y, w.z, 0.022F * taper(u) * (1 - gone), 0.6F);
+                }
+                to.ribbon(core, path);
+            }
+        }
+
+        private void put(FxDraw.Node k, Mark[] m, float u, float v, float fat, float reach, Vec3 o, float heat) {
+            float x = Mth.clamp(u, 0, 1) * (m.length - 1);
+            int i = Math.min(m.length - 2, (int) x);
+            float f = x - i;
+            Vec3 a = m[i].a.lerp(m[i + 1].a, f), b = m[i].b.lerp(m[i + 1].b, f);
+            Vec3 w = b.lerp(a, reach).lerp(b, (1 - v) * fat * taper(u)).subtract(o);
+            k.set((float) w.x, (float) w.y, (float) w.z);
+            k.heat = heat;
+        }
+
+        /** 両端が針の先になる三日月の太さ。頭寄りがいちばん太い */
+        private static float taper(float u) {
+            return (float) Math.pow(Math.sin(Math.PI * Math.pow(Mth.clamp(u, 0.003F, 0.997F), 1.55)), 0.72);
+        }
+
+        /** 突き: 刃先の走った線に沿う、先の尖った風の槍と、抜けた先で開く輪 */
+        void lance(FxDraw d, FxStyle body, FxStyle core, FxPath path, float gone, boolean own, float t) {
+            Mark h = marks.get(marks.size() - 1), s = marks.get(0);
+            Vec3 way = h.a.subtract(h.b).normalize();
+            float run = Mth.clamp((t + 1.2F) / 1.6F, 0, 1), reach = (own ? 1.4F : heavy ? 2.0F : 1.55F) * run;
+            Vec3 tip = h.a.add(way.scale(reach * 0.55)), end = h.b.subtract(way.scale(own ? -0.2 : 0.55)), o = h.a;
+            FxDraw to = d;
+            if (own) {
+                FxPose p = new FxPose().set(true, o.x, o.y, o.z);
+                p.rot.identity();
+                to = d.anchor(p);
+            }
+            Vec3 side = way.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(way);
+            float r = (kunai ? 0.10F : 0.17F) * (own ? 0.8F : 1) * (1 + 1.2F * gone), erode = Mth.clamp((gone - 0.15F) / 0.7F, 0, 1);
+            for (int i = 0; i < 3; i++) {
+                double a = i * Math.PI / 3 + 0.4;
+                Vec3 n = side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                to.at(o).cloth(body.alpha(own ? 0.55F : 0.85F).erode(erode), 18, 3, (u, v, k) -> {
+                    Vec3 w = end.lerp(tip, Mth.lerp(u, 0.75F * gone * gone, 1F)).add(n.scale((v - 0.5) * 2 * r * Math.pow(Math.sin(Math.PI * Math.pow(Mth.clamp(u, 0.004F, 0.996F), 0.75)), 0.9))).subtract(o);
+                    k.set((float) w.x, (float) w.y, (float) w.z);
+                    k.heat = 1.2F - 1.1F * Math.abs(v - 0.5F);
+                });
+            }
+            path.clear();
+            for (int i = 0; i <= 12; i++) {
+                float u = i / 12F;
+                Vec3 w = end.lerp(tip, Mth.lerp(u, 0.75F * gone, 1F));
+                path.add(w.x, w.y, w.z, 0.034F * (own ? 0.5F : 1) * (float) Math.sin(Math.PI * Mth.clamp(u, 0.02F, 0.98F)) * (1 - gone), 1);
+            }
+            to.ribbon(core, path);
+            if (run > 0.6F && !own) {
+                float open = 1 - (1 - gone) * (1 - gone);
+                FxStyle ring = FxStyle.brushRing(0.72F, 0.14F * (1 - gone) + 0.02F).ramp(SHIRO).glow(0.3F).bloom(0.2F).soft(0.05F).brush(Mth.clamp(0.3F + gone * 3F, 0, 1), 0.2F).alpha(0.8F * (1 - gone));
+                to.at(h.a.add(way.scale(0.15))).face(way).quad(ring, 0.25F + 0.55F * open, 0.25F + 0.55F * open);
+            }
+        }
+    }
+}

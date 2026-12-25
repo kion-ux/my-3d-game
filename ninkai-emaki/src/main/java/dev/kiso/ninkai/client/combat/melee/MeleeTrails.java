@@ -43,6 +43,7 @@ public final class MeleeTrails {
         LIVE.removeIf(o -> o.who == cut.who && o.age > o.hit);
         LIVE.add(cut);
         Bosom.touch(cut.who);
+        Bosom.drawn(cut.who, cut.style);
         ALL.getOrDefault(cut.style.id, common).play(cut);
     }
 
@@ -88,7 +89,7 @@ public final class MeleeTrails {
     /** 打っている間、相手がもう目の前か。前へ押し続けても体がめり込まず、拳と蹴りの間合いが残る */
     public static boolean crowding(LocalPlayer p) {
         MeleeCut c = of(p);
-        if (c == null || !p.onGround() || c.age > c.hit + 8) return false;
+        if (c == null || !p.onGround() || c.age > c.hit + 8 || c.move.kind == dev.kiso.ninkai.combat.melee.MeleeMove.Kind.SPRINT) return false;
         Vec3 look = p.getLookAngle().multiply(1, 0, 1);
         if (look.lengthSqr() < 1.0E-4) return false;
         look = look.normalize();

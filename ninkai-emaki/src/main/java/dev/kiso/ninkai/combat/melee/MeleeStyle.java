@@ -25,7 +25,7 @@ public final class MeleeStyle {
      * @param zanshin  締めの後の残心
      */
     public record Timing(int first, int interval, int finish, int zanshin) {
-        public static final Timing FIST = new Timing(5, 10, 12, 20), SWORD = new Timing(5, 9, 12, 18), SHORT = new Timing(3, 6, 8, 12), HEAVY = new Timing(8, 13, 16, 24);
+        public static final Timing FIST = new Timing(5, 10, 12, 20), SWORD = new Timing(5, 9, 12, 18), SHORT = new Timing(3, 6, 8, 12), SPEAR = new Timing(6, 10, 13, 20), HEAVY = new Timing(8, 13, 16, 24);
     }
 
     /** 当たってから次の手へ流れ始めるまで（止めを除く） */
@@ -37,7 +37,7 @@ public final class MeleeStyle {
     public final int net;
     final Map<MeleeDir, List<MeleeMove>> ground = new EnumMap<>(MeleeDir.class);
     final List<MeleeMove> air = new ArrayList<>();
-    @Nullable MeleeMove sprint, launcher, slam, charged;
+    @Nullable MeleeMove sprint, launcher, slam, charged, opener;
     public final Timing timing;
     final MeleeHooks hooks;
     final int priority;
@@ -53,6 +53,8 @@ public final class MeleeStyle {
     public final int color;
     /** 抜いた時・戦い終えた時の見得のクリップ。null=なし */
     @Nullable final String draw, rest;
+    /** 納刀のクリップ。null=納めない型 */
+    @Nullable public final String sheath;
     private final List<MeleeMove> all = new ArrayList<>();
 
     private MeleeStyle(Builder b) {
@@ -64,6 +66,8 @@ public final class MeleeStyle {
         launcher = b.launcher;
         slam = b.slam;
         charged = b.charged;
+        opener = b.opener;
+        sheath = b.sheath;
         timing = b.timing;
         hooks = b.hooks;
         priority = b.priority;
@@ -78,7 +82,7 @@ public final class MeleeStyle {
         rest = b.rest;
         for (MeleeDir d : MeleeDir.values()) if (ground.containsKey(d)) all.addAll(ground.get(d));
         all.addAll(air);
-        for (MeleeMove m : new MeleeMove[] {sprint, launcher, slam, charged}) if (m != null) all.add(m);
+        for (MeleeMove m : new MeleeMove[] {sprint, launcher, slam, charged, opener}) if (m != null) all.add(m);
         if (!ground.containsKey(MeleeDir.STAND)) throw new IllegalStateException("型 " + id + " に地上の連撃(STAND)がない");
     }
 
@@ -115,7 +119,8 @@ public final class MeleeStyle {
         private int net = -1;
         private final Map<MeleeDir, List<MeleeMove>> ground = new EnumMap<>(MeleeDir.class);
         private List<MeleeMove> air = List.of();
-        private MeleeMove sprint, launcher, slam, charged;
+        private MeleeMove sprint, launcher, slam, charged, opener;
+        private String sheath;
         private Timing timing = Timing.SWORD;
         private MeleeHooks hooks = MeleeHooks.NONE;
         private int priority = 10;
@@ -143,6 +148,8 @@ public final class MeleeStyle {
         public Builder launcher(MeleeMove m) { launcher = m; return this; }
         /** 長押し攻撃 */
         public Builder charged(MeleeMove m) { charged = m; return this; }
+        /** 抜き打ち: 得物を納めて間を置いた後の、地上の一打目。clip=納める時の見得（しばらく打たなければ流す） */
+        public Builder iai(MeleeMove m, String clip) { opener = m; sheath = clip; return this; }
         public Builder timing(Timing t) { timing = t; return this; }
         public Builder timing(int first, int interval, int finish, int zanshin) { timing = new Timing(first, interval, finish, zanshin); return this; }
         public Builder hooks(MeleeHooks h) { hooks = h; return this; }

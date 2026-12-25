@@ -4,6 +4,18 @@
     {
       "id": "ninkai:kunai",
       "required": false
+    },
+    {
+      "id": "ninkai:kodachi",
+      "required": false
+    },
+    {
+      "id": "ninkai:ninjatou",
+      "required": false
+    },
+    {
+      "id": "ninkai:tessen",
+      "required": false
     }
   ]
 }

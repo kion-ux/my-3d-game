@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.dev.clash;
 
 import dev.kiso.ninkai.combat.Guard;
+import dev.kiso.ninkai.combat.clash.Beat;
 import dev.kiso.ninkai.combat.clash.ExchangeBrain;
 import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.combat.clash.Mokujin;
@@ -24,6 +25,9 @@ public final class ClashDebug {
     private static boolean deflect, attack, face, ready;
     private static int raised = -1, rest, blows, limit = 99, string, wait;
     private static float gap = 2.6F;
+    /** 払いは跳び、掴みは瞬身でかわす。クライアント側で押す */
+    private static volatile String press;
+    private static int held;
 
     private ClashDebug() {}
 
@@ -104,6 +108,11 @@ public final class ClashDebug {
             raised = -1;
             rest = 3;
         }
+        Beat.Kind kind = Midare.warning(foe);
+        if (deflect && hit >= 0 && (kind == Beat.Kind.SWEEP || kind == Beat.Kind.GRAB)) {
+            if (hit == 4) press = kind == Beat.Kind.SWEEP ? "key.jump" : "key.ninkai.dash";
+            return;
+        }
         if (deflect && hit >= 0 && hit <= 2) {
             // 人の指のように、一打ごとに押し直す
             if (raised < 0 || raised > 2) {
@@ -130,6 +139,17 @@ public final class ClashDebug {
 
     private static void look() {
         LocalPlayer p = Minecraft.getInstance().player;
+        if (held > 0 && --held == 0) for (var k : Minecraft.getInstance().options.keyMappings) if (k.getName().equals("key.jump")) k.setDown(false);
+        String want = press;
+        if (want != null) {
+            press = null;
+            held = 3;
+            for (var k : Minecraft.getInstance().options.keyMappings) {
+                if (!k.getName().equals(want)) continue;
+                if (want.equals("key.jump")) k.setDown(true);
+                else net.minecraft.client.KeyMapping.click(k.getKey());
+            }
+        }
         if (!face || p == null) return;
         LivingEntity foe = foe(p);
         Minecraft.getInstance().options.keyUp.setDown(foe != null && p.distanceTo(foe) > gap + 0.5F);

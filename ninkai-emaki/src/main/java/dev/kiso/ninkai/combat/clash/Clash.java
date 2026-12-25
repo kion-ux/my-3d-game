@@ -126,11 +126,11 @@ public final class Clash {
 
     static void sound(ServerLevel level, Vec3 at, Matter mat, int tier, boolean strong) {
         String kind = switch (mat) {
-            case STEEL -> "hajiki.hagane_";
-            case CHI -> "hajiki.te_";
-            case WOOD -> "hajiki.ki_";
+            case STEEL -> "hagane_";
+            case CHI -> "te_";
+            case WOOD -> "ki_";
         };
-        NkSounds.play(level, at, kind + tier, 0.85F + 0.05F * tier, 1F, 0.012F);
+        NkSounds.play(level, at, "hajiki." + kind + tier, 0.85F + 0.05F * tier, 1F, 0.012F);
         if (strong) NkSounds.play(level, at, mat == Matter.STEEL ? "hajiki.tsuyoi_hagane" : "hajiki.tsuyoi", 1F, 1F, 0.01F);
     }
 

@@ -219,7 +219,7 @@ def uke_tome():
     c = c_('uke_tome', 7, mask='add', fade=(0, 3))
     Z = dict(hips=Z3, hips_pos=Z3, torso=Z3, chest=Z3, head=Z3, arm_r=Z3, forearm_r=Z3, arm_l=Z3, forearm_l=Z3)
     c.key(0, Z)
-    c.key(1.0, Z, hips=(5, 0, 0), hips_pos=(0, -1.0, 1.5), torso=(5, 4, 0), chest=(8, 6, 0), head=(-8, -6, 0), arm_r=(-18, 0, -4), forearm_r=(22, 0, 0), arm_l=(-18, 0, 4), forearm_l=(22, 0, 0), ease='out_expo')
+    c.key(1.6, Z, hips=(5, 0, 0), hips_pos=(0, -1.0, 1.5), torso=(5, 4, 0), chest=(8, 6, 0), head=(-8, -6, 0), arm_r=(-18, 0, -4), forearm_r=(22, 0, 0), arm_l=(-18, 0, 4), forearm_l=(22, 0, 0), ease="out_cubic")
     c.key(3.2, Z, hips=(-1, 0, 0), hips_pos=(0, -.7, .5), chest=(-2, 1, 0), head=(2, 0, 0), arm_r=(5, 0, 0), forearm_r=(-5, 0, 0), arm_l=(5, 0, 0), forearm_l=(-5, 0, 0), ease='inout_sine')
     c.key(7, Z, ease='inout_sine')
     c.cam(rot=[[0, 0, 0, 0], [1, -1.5, .5, .5, 'out_expo'], [3.2, .3, 0, 0, 'inout_sine'], [7, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1, 0, -.3, .7, 'out_expo'], [7, 0, 0, 0, 'inout_sine']])

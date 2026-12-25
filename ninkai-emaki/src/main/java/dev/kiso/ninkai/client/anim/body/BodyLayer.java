@@ -113,7 +113,7 @@ public final class BodyLayer {
             low = Math.min(low, SOLE[h].y);
         }
         // 歩き: 低いほうの足がいつも床に触れるよう、体ごと下げる
-        float hug = Mth.clamp(low, -1F, 5F) * m.walk * k * (1F - air);
+        float hug = Mth.clamp(low, -1F, 3.2F) * m.walk * k * (1F - air);
         for (int h = 0; h < 2; h++) SOLE[h].y -= hug;
 
         // 2. 体幹
@@ -148,8 +148,9 @@ public final class BodyLayer {
         Vector3f hp = p.pos[Rig.HIPS];
         float drop = 0F;
         if (world) drop = Mth.clamp(Math.min(s.ground[0], s.ground[1]) + 0.6F, Mth.lerp(Math.min(1F, m.walk), -8.2F, -3.2F), 0F) * body * (1F - air);
-        float py = s.pelvis.at(rest) * k * soft + s.stepY.at(rest) * k * (1F - air);
-        hp.y += -hug + drop + py - 4.6F * kneel - 2.9F * brake - 2.6F * skid - 0.8F * tired - 0.5F * slump + 0.35F * breath;
+        float py = s.pelvis.at(rest) * k * soft, sink = -hug + drop + s.stepY.at(rest) * k * (1F - air);
+        sink = Mth.lerp(Math.min(1F, m.walk), sink, Math.max(sink, -5.2F)); // 段を上る間に腰まで沈まない
+        hp.y += sink + py - 4.6F * kneel - 2.9F * brake - 2.6F * skid - 0.8F * tired - 0.5F * slump + 0.35F * breath;
         hp.x += s.shiftX.at(rest) * k - 11F * Mth.sin(rad(lr * 0.4F)) * 0.45F;
         hp.z += s.shiftZ.at(rest) * k + 11F * Mth.sin(rad(lp * 0.4F)) * 0.55F;
         hp.z += skid * sf * 1.6F + 2.4F * brake * bf - 1.5F * blown * ff;

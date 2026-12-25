@@ -302,7 +302,7 @@ public final class Kiken {
         boolean chi = c.param(0, 0) > 0, slam = c.param(1, 1) > 0;
         Entity who = c.entity();
         boolean own = who != null && FxAnchor.firstPerson(who);
-        FxRamp ramp = ramp(c), dust = c.dustRamp(c.pos);
+        FxRamp ramp = ramp(c), dust = !chi && c.color(-1) != -1 ? c.ramp(FxRamp.SMOKE) : c.dustRamp(c.pos);
         float s = c.scale;
         Vec3 p = c.pos;
         FxGround g = c.ground(s * 2.2F);

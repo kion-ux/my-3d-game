@@ -263,6 +263,11 @@ final class HitFx {
     private static void slam(FxContext c) {
         // 叩き落とされた者の体が起こす、低くて速い小さな波。体を隠す煙は上げない
         float r = Math.max(1.2F, c.scale);
+        if (c.color(-1) != -1) { // 流派の煙（墨など）は光らない
+            WorldFx.quake(c, r * 0.62F, 0.8F, c.ramp(FxRamp.SPARK));
+            FxScreen.shake(0.45F, 8, c.pos, 8 + r * 5);
+            return;
+        }
         FxRamp dust = c.dustRamp(c.pos);
         FxGround g = c.ground(r * 2.4F);
         FxStyle wave = FxStyle.tile("smoke", "noise").uvA(Math.round(r * 5), 1).uvB(Math.round(r * 3), 1).ramp(dust).matte().edge(0, 0.42F).edgeSoft(0.2F).soft(0.3F);

@@ -226,6 +226,55 @@
       }
     ]
   },
+  "sword.koiguchi": {
+    "subtitle": "subtitles.ninkai.sword.koiguchi",
+    "sounds": [
+      {
+        "name": "ninkai:sword/koiguchi",
+        "volume": 0.7,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "sword.sheath": {
+    "subtitle": "subtitles.ninkai.sword.sheath",
+    "sounds": [
+      {
+        "name": "ninkai:sword/sheath",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "sword.drag": {
+    "subtitle": "subtitles.ninkai.sword.drag",
+    "sounds": [
+      {
+        "name": "ninkai:sword/drag_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:sword/drag_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "sword.twirl": {
+    "subtitle": "subtitles.ninkai.sword.twirl",
+    "sounds": [
+      {
+        "name": "ninkai:sword/twirl_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:sword/twirl_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
   "sword.draw": {
     "subtitle": "subtitles.ninkai.sword.draw",
     "sounds": [

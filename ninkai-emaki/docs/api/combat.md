@@ -69,7 +69,7 @@ Terrain.by(ctx).ignite(at, 5, 0.25F);
 ## 得物の型 `MeleeStyle`（通常攻撃）
 
 左クリックの連撃は、手に持った物の**型**が決める。型は `combat.melee.MeleeStyle` を組み立てて `MeleeStyles.register` で登録する。どのパッケージからでも足せる（登録は両サイドで通る初期化で。クライアント専用クラスに書かない）。
-組み込みの型: `MeleeStyles.GOU`（素手）`SWORD`（`#ninkai:combat/sword`）`KUNAI`（`…/kunai`）`HEAVY`（`…/heavy`）。タグにアイテムを足すだけなら登録は要らない。
+組み込みの型: `MeleeStyles.GOU`（素手）`SWORD`（`#ninkai:combat/sword`）`KUNAI`（`…/kunai`）`HEAVY`（`…/heavy`）`SPEAR`（`…/yari`）。タグにアイテムを足すだけなら登録は要らない（下の「得物の四つの型」）。
 
 ```java
 public static final MeleeStyle FUDE = MeleeStyles.register(MeleeStyle.of("sumizome/fude")
@@ -102,7 +102,7 @@ public static final MeleeStyle FUDE = MeleeStyles.register(MeleeStyle.of("sumizo
 
 ### 軌跡の絵 `client.combat.melee.MeleeTrails`（クライアント）
 
-登録の無い型は共通の軌跡になる。型ごとに替えるには:
+登録の無い型は共通の軌跡（`BladeTrail`: クリップそのものから刃の通り道を読む白い三日月。突きは風の槍と輪）になる。描く範囲は `edge` の `骨:もと,先`(px)。型ごとに替えるには:
 ```java
 MeleeTrails.register("sumizome/fude", cut -> {
     MeleeTrails.common().play(cut);                    // 共通の軌跡に重ねるなら
@@ -129,7 +129,27 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - **止めは当たりの姿で**: 止めが届いた時、クリップが `hit` の寸前（1.6 tick 以内）なら `hit` の姿まで進めてから止まる。`hit` の時刻には拳や足が伸びきった姿を置くこと。
 - **間合い**: 踏み込みは、相手と体の中心どうしで 1.75 ブロック空く所で止まる（近すぎれば半歩さがる）。打っている間は、それより近い相手へ歩いて寄れない（`MeleeTrails.crowding`）。
 - 気拳の星と光は一打目が小さく、重ねるほど大きく、締めで弾ける。
-- **斬り口**（`core/hit_slash`、`Hit.slash()` なら自動）: 振った向きに沿う細い弧、飛沫、遅れて開く紙の裂け目。傾きは斬った者の手（`MeleeTrails.slashing` → `MeleeArcs.tilt/leftward`）から取り、術の斬りなど手が無い時は斜めに引く。
+- **斬り口**（`core/hit_slash`、`Hit.slash()` なら自動）: 振った向きに沿う細い弧、飛沫、遅れて開く紙の裂け目。傾きは斬った者のクリップの、当たる瞬間の刃の走る向き（`BladeTrail.way`）から取り、術の斬りなど手が無い時は斜めに引く。
+
+### 得物の四つの型（刀・逆手・大物・長柄）
+
+忍モードで持つと、バニラの剣は刀（`SWORD`）、斧とメイスは大物（`HEAVY`）、三叉は長柄（`SPEAR`）、クナイは逆手（`KUNAI`）で戦う。新しい刀や槍は `data/ninkai/tags/item/combat/{sword,kunai,heavy,yari}.json` に足すだけで、構え・連撃・軌跡・一人称がすべて付く。
+
+| 型 | クリップの頭 | その場 / 前へ / 後ろへ | 見せ場 |
+|---|---|---|---|
+| 刀 `katana` | `sword_` | 袈裟→逆袈裟→回り胴→唐竹 / 突き→抜き胴→返し→諸手突き / 引き面→脛払い→逆風→大車 | 3 秒振らなければ納刀（`sword_noutou`）し、次の一打は抜き打ち（`sword_iai`）。溜めは居合一閃 |
+| 逆手 `kunai` | `tanto_` | 薙ぎ→返し→二連→旋風 / 刺し込み→抜け薙ぎ→飛び突き / 引き斬り→草刈り→天返し | 溜めは三連の乱れ斬り。締めは出血 |
+| 大物 `oomono` | `oomono_` | 引きずり上げ→一回り→地割り / 担ぎ当て→薙ぎ払い→跳び割り / 柄打ち→振り戻し→大風車 | 先が地を掻いて火花と砂を上げる。締めは地割れ |
+| 長柄 `nagae` | `yari_` | 突き→薙ぎ→風車→跳び突き / 送り突き→三段突き→片手の跳び込み / 石突き→足払い→頭上旋回 | 間合い 4.5〜6 ブロック |
+
+どの型にも `_air1` `_air2` `_slam` `_dash` `_age`（打ち上げ）`_tame`（溜め）`_kamae`（構え）`_run` がある。
+
+- `MeleeStyle.iai(手, 納刀のクリップ)`: 納めて間を置いた後の、地上の一打目を差し替える。
+- `MeleeMove.again(3, 6)`: 当たりの 3・6 tick 後にもう一度当てる（二連・三段突き）。威力は一太刀ぶんを書く。
+- `MeleeMove.through(2.2)`: 走り込みで相手の横をすり抜け、2.2 ブロック先まで滑る。
+- 構えは `client.combat.melee.Emono` で `Wield` に登録する。`.ninja()`＝忍モードの時だけ。`.rest(立ち, 走り)`＝納めた姿。`.slide(品, px)`＝真ん中を握る造りの品を先へ送る。反対の手に物を持っていれば片手で振る。
+- **クリップの作り方** `tools/nk/ken.py`: `cut('名前', 当たり, 長さ, 溜め, 当たり, 行き過ぎ, 終い, …)` に刃の「置き場」（拳と先の向き。三人称と一人称を一緒に書く）と体の向きを並べると、足・腰・腕・刃の遅れ、行き過ぎと揺れ戻し、一人称まで作る。例は `tools/nk/content/clips_{ken,tanto,oomono,yari}.py`。
+- 腰の鞘は `wear/saya`（`tools/items/saya_models.py`）。`sword_osame` の手の刀がちょうど入る向きに計算して置く。構えを変えたら作り直す。
 
 ## 弾き合い `combat.clash`（docs/MOTION.md 2-6）
 

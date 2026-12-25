@@ -3,6 +3,17 @@
   "values": [
     "#minecraft:axes",
     "minecraft:mace",
-    "minecraft:trident"
+    {
+      "id": "ninkai:oodachi",
+      "required": false
+    },
+    {
+      "id": "ninkai:kanasaibou",
+      "required": false
+    },
+    {
+      "id": "ninkai:iwakudaki",
+      "required": false
+    }
   ]
 }

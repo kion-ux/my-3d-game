@@ -21,7 +21,7 @@ final class CoreFx {
     private CoreFx() {}
 
     static void fill() {
-        MeleeTrails.common(MeleeArcs::play);
+        MeleeTrails.common(dev.kiso.ninkai.client.combat.melee.BladeTrail::play);
         FxRegistry.register("core/melee_swing", MeleeTrails::play);
         dev.kiso.ninkai.client.combat.melee.Kiken.register();
         add("core/melee_charge", Kiken::charge);

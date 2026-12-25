@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.jutsu.doton;
 
+import dev.kiso.ninkai.client.combat.melee.Bosom;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDebris;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -65,6 +67,7 @@ final class DoronumaFx {
     // ------------------------------------------------------------ 泥が走る
 
     private static void call(FxContext c) {
+        if (c.entity() instanceof LivingEntity who) Bosom.keep(who, Doronuma.LIFE + 20); // 沼を見せる間、書を手に戻さない
         Vec3 way = c.target.subtract(c.pos), f = way.normalize(), side = new Vec3(-f.z, 0, f.x);
         int run = (int) c.param(0, 4), n = Math.max(4, (int) (way.length() / 0.75));
         // 掌の下から標的へ、泥がのたくりながら走る。ひと続きの濡れた帯

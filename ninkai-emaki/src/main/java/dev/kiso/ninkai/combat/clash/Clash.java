@@ -3,6 +3,7 @@ package dev.kiso.ninkai.combat.clash;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.HitStop;
+import dev.kiso.ninkai.combat.Later;
 import dev.kiso.ninkai.combat.melee.Melee;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.fx.Fx;
@@ -84,6 +85,10 @@ public final class Clash {
         m.seriesAt = now;
         m.waste = 0;
         m.dirty = true;
+        if (foe != null && striking != null && striking.kind() == Beat.Kind.THRUST) {
+            mikiri(level, who, foe, toFoe);
+            return;
+        }
         Quarter q = incoming(who, foe);
         int tier = Math.min(STEPS, m.series);
         Matter own = matter(who), mat = own == Matter.STEEL && foe != null && matter(foe) == Matter.WOOD ? Matter.WOOD : own;
@@ -152,14 +157,67 @@ public final class Clash {
         Midare.add(who, 14F * weight, foe);
     }
 
-    /** よけ方が合った（足払いを跳んだ・つかみを瞬身で外した） */
-    static void evaded(ServerLevel level, LivingEntity foe, LivingEntity who) {
-        Vec3Util.chest(foe, (at, look) -> {
-            Fx.at(level, "clash/evade", at.subtract(0, 0.3, 0)).dir(look).entity(foe).send();
-            NkSounds.play(level, at, "hajiki.hazushi", 1F, 1F);
+    /**
+     * 受けられない攻めへの、見合った返し。返し方ごとに、褒美の絵が違う。
+     * 足払い=跳んで相手の肩を踏む / つかみ=瞬身で抜けて墨の影だけを抱かせる
+     */
+    static void evaded(ServerLevel level, LivingEntity foe, LivingEntity who, Beat.Kind kind) {
+        Vec3 to = Vec3Util.flat(foe.position().subtract(who.position()), who.getLookAngle());
+        boolean body = foe instanceof ExchangeBrain.Body;
+        ExchangeBrain b = ExchangeBrain.get(foe);
+        if (b != null) b.opened(26);
+        if (kind == Beat.Kind.SWEEP) {
+            NkAnim.play(who, "fumidai");
+            if (body) stance(foe, Act.RECOIL, Quarter.RIGHT_DOWN, 1F);
+            else NkAnim.play(foe, "fumare");
+            // いったん相手の上へ寄り、肩を踏んで離れる
+            double gap = Math.sqrt(foe.distanceToSqr(who));
+            HitStop.set(who, to.scale(Mth.clamp((gap - 0.9) / 6, 0, 0.3)).add(0, 0.24, 0));
+            Midare.of(who).attackLock = level.getGameTime() + 12;
+            Later.run(level, 5, () -> {
+                if (!who.isAlive() || !foe.isAlive()) return;
+                Vec3 at = foe.position().add(0, foe.getBbHeight() * 0.72, 0).add(to.scale(-0.2));
+                Fx.at(level, "clash/fumi", at).dir(to).entity(who).target(foe).range(48).send();
+                NkSounds.play(level, at, "hajiki.fumidai", 1F, 1F);
+                HitStop.set(who, to.scale(-0.44).add(0, 0.42, 0));
+                HitStop.apply(level, 1, foe);
+                who.resetFallDistance();
+                Midare.add(foe, 34F, who);
+            });
+            return;
+        }
+        if (body) stance(foe, Act.RECOIL, Quarter.RIGHT_DOWN, 1F);
+        else NkAnim.play(foe, "karatsukami");
+        // 腕の中に残った影。跡は相手の目の前に出す
+        Vec3 at = foe.position().add(to.scale(-1.15));
+        Fx.at(level, "clash/utsusemi", at).dir(to.scale(-1)).entity(who).target(foe).range(48).send();
+        NkSounds.play(level, at.add(0, 1, 0), "hajiki.utsusemi", 1F, 1F);
+        Midare.add(foe, 34F, who);
+    }
+
+    /** 突きを弾いた: 得物を叩き落とし、その上へ足を踏み下ろす */
+    private static void mikiri(ServerLevel level, LivingEntity who, LivingEntity foe, Vec3 toFoe) {
+        ExchangeBrain b = ExchangeBrain.get(foe);
+        if (b != null) b.opened(24);
+        NkAnim.play(who, "mikiri");
+        if (foe instanceof ExchangeBrain.Body) stance(foe, Act.RECOIL_STRONG, Quarter.RIGHT_DOWN, 1F);
+        else NkAnim.play(foe, "mikirare");
+        Vec3 at = who.position().add(toFoe.scale(0.75));
+        sound(level, at.add(0, 1.1, 0), matter(who), 3, false);
+        Fx.at(level, "clash/deflect", at.add(0, 1.0, 0)).dir(toFoe.scale(-0.3).add(0, -1, 0)).entity(who).params(3, Quarter.RIGHT_DOWN.ordinal(), matter(who).ordinal(), foe.getId()).range(56).send();
+        HitStop.apply(level, 1, who, foe);
+        double gap = Math.sqrt(foe.distanceToSqr(who)) - 2.05;
+        nudge(who, toFoe.scale(Mth.clamp(gap / 3, -0.2, 0.3)));
+        Midare.touch(who);
+        Midare.of(who).attackLock = level.getGameTime() + 7;
+        Later.run(level, 6, () -> {
+            if (!who.isAlive() || !foe.isAlive()) return;
+            Vec3 foot = who.position().add(toFoe.scale(0.62)).add(0, 0.05, 0);
+            Fx.at(level, "clash/mikiri", foot).dir(toFoe).entity(who).target(foe).range(56).send();
+            NkSounds.play(level, foot, "hajiki.mikiri", 1F, 1F);
+            HitStop.apply(level, 2, who, foe);
+            Midare.add(foe, 34F, who);
         });
-        stance(foe, Act.RECOIL, Quarter.RIGHT_DOWN, 1F);
-        Midare.add(foe, 30F, who);
     }
 
     /** まともに当たった */

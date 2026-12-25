@@ -62,6 +62,8 @@ python3 tools/nk/smooth.py --chain combo_1@9 combo_2    # つなぎ目も調べ�
 台本から体の物理を確かめる: `call dev.kiso.ninkai.client.anim.body.BodyDebug#hit 90 0.75 0.8`（右から・胸へ・強めに押す。角度 0=正面 90=右 180=背後、高さ 0=足 1=頭、強さ 0.3〜1）、`#bench`（1人1こまの時間を記録に書く）。
 打撃や術の側から体を押したい時は、クライアントで `BodyState.hit(相手, 押す向き, 高さ, 強さ)` を呼ぶ。ふつうの傷は自動で届くので要らない。
 
+- **二人ひと組の動き**（決め手・斬り結び）: `python3 tools/nk/pair.py out.png seoi`（`--yaws 90,30 --every 2`、`out.mp4 --slow 2`）。位置合わせと体のめり込みを、書き出す前に見る。
+
 ## 配布前の点検
 ```bash
 python3 tools/dev/check_assets.py    # 名前・モデル・画像・レシピ・戦利品の抜け（1秒）

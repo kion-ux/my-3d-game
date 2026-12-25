@@ -240,7 +240,8 @@ public final class ExchangeBrain {
         }
         if (--untilHit > 0) return;
         strike(level, b, foe);
-        if (phase != Phase.ATTACK || pattern == null) return;
+        // 弾かれた・斬り結んだ時は、もう次の動きへ移っている
+        if (phase != Phase.ATTACK || pattern == null || now != b || untilHit > 0) return;
         if (++beat >= pattern.beats().size()) rest();
         else load(0);
     }
@@ -272,13 +273,14 @@ public final class ExchangeBrain {
         double d = Math.sqrt(foe.getBoundingBox().distanceToSqr(self.getEyePosition().subtract(0, 0.4, 0)));
         Vec3 dir = Vec3Util.flat(foe.position().subtract(self.position()), self.getLookAngle());
         if (d > reach || !Allies.canHarm(self, foe) || !self.hasLineOfSight(foe)) {
-            if (b.kind() == Beat.Kind.GRAB && d < reach + 4) Clash.evaded(level, self, foe);
+            if (b.kind() == Beat.Kind.GRAB && d < reach + 4) Clash.evaded(level, self, foe, b.kind());
             return;
         }
         if (b.kind() == Beat.Kind.SWEEP && foe.getY() > self.getY() + 0.35 || b.kind() == Beat.Kind.GRAB && NinjaStatus.of(foe).move == MoveState.DASH) {
-            Clash.evaded(level, self, foe);
+            Clash.evaded(level, self, foe, b.kind());
             return;
         }
+        if (b.kind() == Beat.Kind.NORMAL && Kiri.meet(self, foe)) return;
         double atk = self.getAttribute(Attributes.ATTACK_DAMAGE) == null ? 4 : self.getAttributeValue(Attributes.ATTACK_DAMAGE);
         boolean armed = MeleeStyles.of(self).armed, heavy = b.power() >= 0.75F;
         float amount = (float) atk * b.power();
@@ -346,6 +348,24 @@ public final class ExchangeBrain {
         pressure = 0;
         begin(pick(), 0);
         untilHit = Math.max(untilHit, 12);
+    }
+
+    /** いまの一打が、受けられるふつうの攻めか */
+    boolean plain() {
+        return now != null && now.kind() == Beat.Kind.NORMAL;
+    }
+
+    /** 斬り結んだ。rest tick 後に、また打ってくる */
+    void crossed(int rest) {
+        begin(pick(), 0);
+        untilHit = Math.max(untilHit, rest);
+        taken = 0;
+    }
+
+    /** 受けられない攻めを見事に返された。ticks の間、体が開く */
+    void opened(int ticks) {
+        parried(true);
+        wait = ticks;
     }
 
     /** こちらの一打が弾かれた */

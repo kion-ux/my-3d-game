@@ -170,7 +170,7 @@ public final class Kimete {
         r.foe.resetFallDistance();
         if (t == pair.kage) kage(level, r, t, 0);
         if (t == pair.kageNear) kage(level, r, t, 1);
-        if (r.dealt && !(r.foe instanceof Player) && humanoid(r.foe)) melt(level, r);
+        if (r.dealt && !(r.foe instanceof Player) && !Boss.is(r.foe) && !(r.foe instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) melt(level, r);
         for (KimePair.Mark m : pair.marks) if (Math.round(m.at()) == t) mark(level, r, m);
         if (t == pair.deal) deal(level, r);
         return true;

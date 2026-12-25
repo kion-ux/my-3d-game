@@ -126,13 +126,18 @@ public final class BodyState {
 
     // ------------------------------------------------------------ 毎tick: 動き → 力
 
+    /** 床に立っているか。AIを切られた置物の敵は床の判定が来ないので、立っているとみなす */
+    static boolean grounded(LivingEntity e) {
+        return e.onGround() || e instanceof net.minecraft.world.entity.Mob m && m.isNoAi() && !m.isInWater();
+    }
+
     private void tick(LivingEntity e) {
         float vx = (float) (e.getX() - e.xo), vz = (float) (e.getZ() - e.zo), vy = (float) (e.getY() - e.yo);
         boolean jump = vx * vx + vz * vz > 9F || Math.abs(vy) > 6F;
         if (jump || e.isPassenger()) vx = vz = vy = 0F;
         float dx = vx - pvx, dz = vz - pvz;
         float r = e.yBodyRot * Mth.DEG_TO_RAD, sin = Mth.sin(r), cos = Mth.cos(r);
-        boolean g = e.onGround();
+        boolean g = grounded(e);
         if (fresh || jump) {
             reset(e, vx, vy, vz, g);
             return;

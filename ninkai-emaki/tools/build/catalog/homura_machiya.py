@@ -77,7 +77,7 @@ def chaya():
     c.set(0, 0, 13, P.furn("take_hachi")[0]); c.set(4, 0, 13, P.furn("ikebana")[0])
     yard.kemuridashi(c, r, 2, 2, P)
     c.mark("seat", 10, 1, 14); c.mark("seat", 9, 1, 14)
-    c.meta.update(lot=(0, 0, 12, 12), door=2, cuts=[4], eyes=[("hall", (11.3, 2.7, 8.3), (4, 1.6, 4.5)), ("day street", (3.5, 1.62, 19), (7.5, 2.6, 9))])
+    c.meta.update(lot=(0, 0, 12, 16), door=2, cuts=[4], eyes=[("hall", (11.3, 2.7, 8.3), (4, 1.6, 4.5)), ("day street", (3.5, 1.62, 19), (7.5, 2.6, 9))])
     return c
 
 

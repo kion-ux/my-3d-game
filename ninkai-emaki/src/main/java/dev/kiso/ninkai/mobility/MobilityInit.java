@@ -30,6 +30,7 @@ public final class MobilityInit {
         container.registerConfig(ModConfig.Type.SERVER, MobilityConfig.SPEC, "ninkai/move-server.toml");
         modBus.addListener(MobilityNet::register);
         MobilityServer.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Mobility::onSize);
         dev.kiso.ninkai.mobility.wire.WireServer.register();
     }
 }

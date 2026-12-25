@@ -13,6 +13,7 @@ import dev.kiso.ninkai.mobility.MobilityNet.ActionPayload;
 import dev.kiso.ninkai.mobility.MoveAction;
 import dev.kiso.ninkai.mobility.MoveCues;
 import dev.kiso.ninkai.mobility.WallProbe;
+import dev.kiso.ninkai.mobility.WaterSurface;
 import dev.kiso.ninkai.ninja.MoveState;
 import dev.kiso.ninkai.ninja.NinjaStatus;
 import dev.kiso.ninkai.sound.NkSounds;
@@ -46,6 +47,9 @@ public final class MoveFx {
         FxRegistry.register("move/step_dust", c -> kick(c, c.pos, c.dir.scale(-1), 0.45F * c.scale));
         FxRegistry.register("move/land", MoveFx::land);
         FxRegistry.register("move/water_splash", MoveFx::splash);
+        FxRegistry.register("move/vault", MoveFx::vault);
+        FxRegistry.register("move/slide", MoveFx::slide);
+        FxRegistry.register("move/dive", MoveFx::dive);
         FxRegistry.register("move/reappear", MoveFx::reappear);
     }
 
@@ -91,6 +95,11 @@ public final class MoveFx {
                 }
                 case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB -> {
                     if (p.tickCount % 3 == 0) wallStep(p, s.move, v, first);
+                }
+                case LEAP_CHARGE -> coil(p);
+                case SLIDE -> slideStep(p, v, first);
+                case DIVE, FLOW_AIR -> {
+                    if (!first && v.length() > (s.move == MoveState.DIVE ? 0.5 : 0.85)) trails(p, v);
                 }
                 default -> { }
             }
@@ -204,26 +213,161 @@ public final class MoveFx {
         FxDebris.burst(c.level, block(c, at.add(n.scale(-0.4))), at.add(n.scale(0.15)), n.add(0, 0.3, 0), 0.6F, 0.2F, 5, 0.07F, c.random);
     }
 
+    /** 大跳び: 地を割るような破れた輪と土煙、踏み切った所から体まで引かれる一本の白い筋 */
     private static void chargeJump(FxContext c) {
-        float s = 0.7F + c.scale * 0.6F;
+        float k = Math.min(1F, Math.max(0F, c.scale - 0.6F)), s = 0.7F + c.scale * 0.6F;
         Vec3 at = c.pos.add(0, 0.05, 0);
         FxRamp dust = c.dustRamp(c.pos);
-        groundDust(c, at, dust, 1.5F * s, 16);
-        windRing(c, at.add(0, 0.25, 0), new Vec3(0, 1, 0), 1.6F * s, 10);
-        c.after(3, () -> windRing(c, at.add(0, 1.6, 0), c.dir, 1.0F * s, 9));
-        if (c.scale > 1.1F) {
-            c.after(6, () -> windRing(c, at.add(0, 3.6, 0), c.dir, 0.8F * s, 9));
-            c.draw(9, (d, t, age) -> d.warpRing(at.add(0, 0.2, 0), 2.6F, t, 0.2F, 0.7F * (1 - t)));
-        }
-        c.debris(at, new Vec3(0, 1, 0), 0.8F, 0.22F * s, (int) (4 + 8 * c.scale), 0.09F);
-        FxStyle line = FxStyle.strip().ramp(FxRamp.WHITE).glow(0.3F).bloom(0.1F);
-        c.draw(10, (d, t, age) -> {
-            for (int i = 0; i < 6; i++) {
-                double a = i * 1.047 + 0.4, r = 0.45 + 0.12 * (i % 3);
-                double y0 = t * 3.2 * s + (i % 2) * 0.4;
-                Vec3 o = at.add(Math.cos(a) * r, y0, Math.sin(a) * r);
-                d.beam(line.alpha(0.45F * (1 - t)), o, o.add(0, 1.3 * s * (1 - t), 0), 0.02F);
+        groundDust(c, at, dust, 1.7F * s, 18);
+        c.debris(at, new Vec3(0, 1, 0), 0.9F, 0.24F * s, (int) (4 + 10 * k), 0.09F);
+        tornRing(c, at, 0.5F + 0.5F * k, 13);
+        if (k < 0.3F) return;
+        c.after(3, () -> tornRing(c, at.add(0, 0.1, 0), 0.36F + 0.3F * k, 11));
+        c.emit("smoke_billow").ramp(dust).matte().soft(1).at(at.add(0, 0.2, 0)).ring(0.7F, 0.5F).outward().speed(0.16F * s, 0.34F * s).drag(0.84F).lift(0.012F)
+            .life(18, 30).size(0.55F * s, 0.95F * s).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).burst((int) (8 + 8 * k));
+        c.draw(9, (d, t, age) -> d.warpRing(at.add(0, 0.2, 0), 3.2F * k, t, 0.24F, 0.8F * (1 - t)));
+        c.after(5, () -> windRing(c, at.add(0, 3.4, 0), c.dir, 1.0F * s, 9));
+        pillar(c, at, k);
+    }
+
+    /** 縁の破れた輪。白い舌が不揃いに立ち、外へ走りながら千切れる */
+    private static void tornRing(FxContext c, Vec3 at, float k, int life) {
+        FxStyle torn = FxStyle.tile("slash", "noise").uvA(5, 1).scrollA(0.01F, 0.03F).uvB(7, 1.4F).scrollB(-0.01F, 0.02F).calm(0.45F).ramp(FxRamp.WHITE).glow(0.25F).lit(0.35F).edge(0, 0.35F);
+        float ph = c.rand(0, 6.28F);
+        c.draw(life, (d, t, age) -> {
+            float out = 1 - (1 - t) * (1 - t) * (1 - t), r = (0.5F + 4.6F * out) * k, high = 1.05F * k * (float) Math.sin(Math.PI * Math.min(1, t * 0.8F + 0.2F));
+            d.at(at).lathe(torn.erode(0.18F + 0.80F * t), 56, 4, (u, v, o) -> {
+                float a = u * 6.2832F, jag = 0.5F + 0.5F * (float) (Math.sin(a * 7 + ph) * 0.5 + Math.sin(a * 13 - ph * 2) * 0.3 + Math.sin(a * 23 + ph * 3) * 0.2);
+                o.set(r * (0.80F + 0.10F * jag) + v * (0.42F + 0.5F * jag) * k, v * v * high * (0.35F + 0.9F * jag), 0.95F - 0.5F * v * t, 1.25F - 0.5F * v);
+            });
+        });
+    }
+
+    /** 地面から体まで届く、白くまっすぐな筋。下から先に消えて、体へ追いつくように縮む */
+    private static void pillar(FxContext c, Vec3 at, float k) {
+        Entity e = c.entity();
+        FxStyle core = FxStyle.strip().ramp(FxRamp.WHITE).glow(0.45F).bloom(0.25F).edgeSoft(0.35F), veil = FxStyle.strip().ramp(FxRamp.WHITE).glow(0.10F).lit(0.4F).edgeSoft(0.5F);
+        Vec3[] top = {at.add(0, 0.6, 0)};
+        float[] a = new float[5 * 3];
+        for (int i = 0; i < a.length; i++) a[i] = c.random.nextFloat();
+        int life = 20;
+        c.draw(life, (d, t, age) -> {
+            if (e != null && age < 11) top[0] = e.getPosition(d.partial()).add(0, 0.35, 0);
+            Vec3 line = top[0].subtract(at);
+            double len = line.length();
+            if (len < 0.4) return;
+            float gone = Math.max(0, (age - 8) / (life - 8)), thin = 1 - gone;
+            Vec3 foot = at.add(line.scale(gone * gone * 0.92)), up = line.scale(1 / len), x = up.cross(new Vec3(0.31, 0.2, 0.93)).normalize(), z = up.cross(x);
+            d.beam(veil.alpha(0.42F * thin), foot, top[0], (0.34F * k + 0.05F) * (0.5F + 0.5F * thin));
+            d.beam(core.alpha(0.95F * thin), foot, top[0], (0.13F * k + 0.02F) * thin);
+            for (int i = 0; i < 5; i++) {
+                double r = 0.18 + 0.42 * a[i * 3], q = a[i * 3 + 1] * 6.283, from = a[i * 3 + 2] * 0.45;
+                Vec3 o = x.scale(Math.cos(q) * r).add(z.scale(Math.sin(q) * r));
+                d.beam(core.alpha(0.55F * thin), foot.add(o).add(line.scale(from * (1 - gone))), at.add(line.scale(0.62 + 0.36 * a[i * 3 + 1])).add(o.scale(0.7)), 0.022F);
             }
+        });
+    }
+
+    /** 大跳びの溜め: 塵と小石が足元へ吸い寄せられ、溜まるほど細かく浮く */
+    private static void coil(Player p) {
+        FxContext c = context(p, p.position(), new Vec3(0, 1, 0));
+        Vec3 at = p.position().add(0, 0.06, 0);
+        if (p.tickCount % 2 == 0) {
+            c.emit("smoke_poof_small").ramp(c.dustRamp(at)).matte().alpha(0.6F, Curve.of(0, 0, 0.35F, 1, 1, 0.2F)).at(at.add(0, 0.08, 0)).ring(1.5F, 0.25F).inward().speed(0.10F, 0.16F).drag(0.95F)
+                .life(8, 12).size(0.16F, 0.30F).burst(3);
+        }
+        if (p.tickCount % 3 == 0) FxDebris.burst(c.level, block(c, at.add(0, -0.2, 0)), at.add(c.rand(-0.7F, 0.7F), 0.05, c.rand(-0.7F, 0.7F)), new Vec3(0, 1, 0), 0.25F, 0.10F, 1, 0.04F, c.random);
+        if (p.tickCount % 14 == 1) NkSounds.play(p.level(), at, "move.leap_charge", 0.7F, 1F, 0.05F);
+        if (p.tickCount % 7 == 0) {
+            FxStyle ring = FxStyle.sprite("dust_ring").ramp(c.dustRamp(at)).matte();
+            float turn = c.rand(0, 360);
+            c.draw(9, (d, t, age) -> d.at(at).rotY(turn).floor(ring.frameAt(1 - t * 0.9F).alpha(0.55F * t), 1.5F - 0.8F * t, 1.5F - 0.8F * t));
+        }
+    }
+
+    /** 滑り込みの入り: 踵が地に刺さり、土か水が扇に跳ねる */
+    private static void slide(FxContext c) {
+        Entity e = c.entity();
+        Vec3 at = c.pos.add(c.dir.scale(0.4)).add(0, 0.05, 0);
+        if (e != null && WaterSurface.standing(e, 0.6)) {
+            c.emit("water_droplet").ramp(FxRamp.WATER).matte().heat(1.35F).pickFrame().at(at).dir(c.dir.scale(0.6).add(0, 0.7, 0), 48).speed(0.18F, 0.42F).gravity(0.045F).life(12, 20).size(0.03F, 0.08F).burst(26);
+            FxStyle crown = FxStyle.sprite("water_crown").ramp(FxRamp.WATER).glow(0.05F).lit(0.9F).heat(1.15F);
+            c.draw(14, (d, t, age) -> d.billboard(crown.frameAt(t), at.add(0, 0.42, 0), 0.8F, 0));
+            NkSounds.play(e.level(), at, "move.slide_water", 0.9F, 1F, 0.05F);
+            return;
+        }
+        kick(c, at, c.dir.scale(-0.6), 0.85F);
+        c.debris(at, c.dir.scale(0.7).add(0, 0.8, 0), 0.8F, 0.22F, 7, 0.07F);
+    }
+
+    /** 滑っている間: 前の踵と後ろの手から、土煙と土くれ（水の上では水しぶき）が筋になって上がる */
+    private static void slideStep(Player p, Vec3 v, boolean first) {
+        double speed = v.horizontalDistance();
+        if (speed < 0.12 || !p.onGround()) return;
+        Vec3 dir = new Vec3(v.x / speed, 0, v.z / speed), side = new Vec3(-dir.z, 0, dir.x);
+        FxContext c = context(p, p.position(), v);
+        Vec3 heel = p.position().add(dir.scale(0.62)).add(side.scale(-0.14)).add(0, 0.05, 0), hand = p.position().add(dir.scale(-0.45)).add(side.scale(0.55)).add(0, 0.05, 0);
+        float k = (float) Math.min(1.3, speed / 0.55);
+        if (WaterSurface.standing(p, 0.6)) {
+            for (int h = -1; h <= 1; h += 2) {
+                c.emit("water_droplet").ramp(FxRamp.WATER).matte().heat(1.35F).pickFrame().at(heel).dir(side.scale(h * 0.85).add(dir.scale(0.35)).add(0, 0.62, 0), 20).speed(0.14F * k, 0.32F * k).inherit(v.scale(0.35))
+                    .gravity(0.045F).life(9, 16).size(0.025F, 0.07F).burst(5);
+                FxStyle fan = FxStyle.sprite("water_spray").ramp(FxRamp.WATER).glow(0.05F).lit(0.9F).heat(1.25F).alpha(0.8F);
+                Vec3 o = heel.add(side.scale(h * 0.35)).add(0, 0.22, 0), w = side.scale(h * 0.06).add(v.scale(0.35));
+                c.draw(8, (d, t, age) -> d.billboard(fan.frameAt(t), o.add(w.scale(age)), 0.42F * k, 0));
+            }
+            FxStyle ring = FxStyle.sprite("water_ripple").ramp(FxRamp.WATER).glow(0).lit(1).heat(1.25F).alpha(0.7F).soft(0.05F).bias(0.03F);
+            if (p.tickCount % 2 == 0) c.draw(18, (d, t, age) -> d.at(hand.x, heel.y, hand.z).floor(ring.frameAt(t), 0.9F, 0.9F));
+            if (p.tickCount % 5 == 0) NkSounds.play(p.level(), heel, "move.slide_water", 0.55F, 1.1F, 0.1F);
+            return;
+        }
+        FxRamp dust = c.dustRamp(heel);
+        Vec3 back = v.scale(0.42);
+        c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.85F, Curve.HOLD_FADE).at(heel).dir(side.scale(0.5 * (p.tickCount % 2 * 2 - 1)).add(0, 0.55, 0), 40).speed(0.05F, 0.14F).inherit(back).drag(0.86F).lift(0.004F)
+            .life(9, 16).size(0.18F * k, 0.36F * k).burst(first ? 2 : 4);
+        c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.6F, Curve.HOLD_FADE).at(hand).upward(35).speed(0.03F, 0.09F).drag(0.86F).life(8, 13).size(0.12F, 0.22F).burst(1);
+        FxDebris.burst(c.level, block(c, heel.add(0, -0.3, 0)), heel, dir.scale(0.5).add(side.scale(c.rand(-0.9F, 0.9F))).add(0, 0.9, 0), 0.6F, 0.16F * k, 1, 0.05F, c.random);
+        if (p.tickCount % 2 == 0) {
+            FxStyle s = FxStyle.sprite("dust_kick").ramp(dust).matte().alpha(0.8F);
+            Vec3 o = heel.add(dir.scale(-0.2));
+            c.draw(12, (d, t, age) -> d.billboard(s.frameAt(t), o.add(back.scale(Math.min(age, 5) * 0.5)).add(0, 0.24, 0), 0.52F * k, 0));
+        }
+        if (p.tickCount % 4 == 0) NkSounds.play(p.level(), heel, "move.slide_run", 0.55F * Math.min(1F, k), 0.9F + 0.2F * k, 0.08F);
+    }
+
+    /** 急降下の入り: 頭の先で風の輪が割れる */
+    private static void dive(FxContext c) {
+        Vec3 down = c.dir.scale(0.6).add(0, -1, 0).normalize();
+        c.after(2, () -> {
+            Entity e = c.entity();
+            Vec3 at = e == null ? c.pos : e.position().add(0, 0.6, 0);
+            windRing(c, at, down, 1.1F, 9);
+            c.draw(8, (d, t, age) -> d.warpRing(at, 1.6F, t, 0.2F, 0.5F * (1 - t)));
+        });
+    }
+
+    /** 速い宙の動き: 手足の先から細い風の糸が残る */
+    private static void trails(Player p, Vec3 v) {
+        FxContext c = context(p, p.position(), v);
+        Vec3 n = v.normalize(), x = n.cross(new Vec3(0, 1, 0));
+        x = x.lengthSqr() < 1.0E-3 ? Vec3.directionFromRotation(0, p.getYRot() + 90) : x.normalize();
+        Vec3 now = p.position().add(0, 0.8, 0), was = now.subtract(v);
+        FxStyle line = FxStyle.strip().ramp(FxRamp.WHITE).glow(0.30F).bloom(0.12F).edgeSoft(0.4F);
+        for (int i = -1; i <= 1; i++) {
+            Vec3 o = x.scale(i * 0.46).add(0, i == 0 ? 0.35 : -0.1, 0);
+            float w = i == 0 ? 0.014F : 0.022F;
+            c.draw(7, (d, t, age) -> d.beam(line.alpha(0.55F * (1 - t)), was.add(o), now.add(o), w * (1 - 0.6F * t)));
+        }
+    }
+
+    /** 跳び越え: 手をついた所の塵と小さな欠片 */
+    private static void vault(FxContext c) {
+        kick(c, c.pos, c.dir.scale(-1), 0.36F);
+        c.after(3, () -> {
+            Entity e = c.entity();
+            if (e == null) return;
+            Vec3 at = e.position().add(0, 0.04, 0);
+            c.emit("smoke_poof_small").ramp(blockRamp(c, at.add(0, -0.3, 0))).matte().alpha(0.8F, Curve.HOLD_FADE).at(at).ring(0.25F, 0.4F).upward(60).speed(0.04F, 0.10F).drag(0.84F).life(8, 13).size(0.14F, 0.26F).burst(6);
         });
     }
 

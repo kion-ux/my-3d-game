@@ -30,11 +30,12 @@ VANILLA = {
     'amethyst_shard': 'アメジストの欠片', 'lapis_lazuli': 'ラピスラズリ', 'glow_ink_sac': '輝くイカスミ', 'blue_dye': '青色の染料', 'red_dye': '赤色の染料', 'bone_meal': '骨粉', 'bowl': 'ボウル',
     'azalea_leaves': 'ツツジの葉', 'fern': 'シダ', 'egg': '卵', 'cooked_cod': '焼き鱈', 'potato': 'ジャガイモ', 'dried_kelp': '乾燥した昆布', 'cherry_leaves': 'サクラの葉', 'bread': 'パン',
     'pink_petals': '桃色の花びら', 'fermented_spider_eye': '発酵したクモの目', 'beetroot': 'ビートルート', 'torch': '松明',
-    'white_wool': '白色の羊毛', '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
+    'white_wool': '白色の羊毛', 'chain': '鎖', '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
 USE = {'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
+       'hiryuusou': '緋の吹き流しを結んだ槍。突きと回転の連撃。手に持っている間だけ、緋龍流の術が使える',
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
@@ -52,6 +53,7 @@ KEYS = [('R', '忍モードの入・切。切っている間は、いつもの�
         ('G を押しながら', '自分で印を結ぶ。上の段 Q W E R＝子丑寅卯、中の段 A S D F＝辰巳午未、下の段 Z X C V＝申酉戌亥、Space＝合掌。離すと術が出る。威力1.25倍・消費0.8倍'),
         ('Q', '瞬身（すばやい回避）。攻撃を受けた直後なら、丸太と入れ替わる変わり身'),
         ('F', '受け。当たる直前に押すと弾く。連撃には一打ごとに押し直す'),
+        ('武器を持って右クリックを長押し', '武器ごとに決まった固有の技（居合一閃、三日月、手繰りなど）'),
         ('左 Alt を押し続ける', 'チャクラを練って回復'),
         ('走る（ダッシュ）', '忍者走り。壁に向かえば壁走りと駆け上がり、水の上も走れる'),
         ('空中で Space', '空中跳躍（忍レベルが上がると2回）'),

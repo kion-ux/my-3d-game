@@ -9,6 +9,7 @@
   急     速さが前のこまから急に変わる（打ちの前後 1 tick は除く。打ちの止まりは「決め」なので良い）
   滑る   床についた足が横へ動く（走りは --speed px/tick を渡す。--live なら clip の speed を使う）
   止まる 0.15 秒以上、体のどこもまったく動かない
+クリップ側に書ける印: c.hits=(8.5,) 当たり・床や壁に打つ時刻、c.drag=True 足を引きずってよい（倒れる・宙・加算）、c.side 横歩きの速さ。
 何も無ければ「よし」。終了コードは引っかかった本数。"""
 import argparse
 import glob
@@ -40,7 +41,7 @@ def _runs(mask):
     return out
 
 
-def check(chain, speed=0.0, hits=(), loop=False):
+def check(chain, speed=0.0, hits=(), loop=False, side=0.0, drag=False):
     """→ [(種類, 文)]"""
     n = max(2, int(chain.length * 3 + 1e-6))
     ts = np.arange(n + 1) / 3
@@ -57,8 +58,10 @@ def check(chain, speed=0.0, hits=(), loop=False):
     for h in hits:
         strike |= (ts[1:] > h - 2.6) & (ts[1:] < h + .7)
     fast = []
+    quick = FAST + 1.25 * abs(speed) / 3  # 走りの手足は、体の進みの分だけ速くてよい
+    jerk = JERK + .5 * abs(speed) / 3
     for k in limbs:
-        for a, b in _runs(S[k] > FAST):
+        for a, b in _runs(S[k] > quick):
             pk, ln = S[k][a:b].max(), (b - a) / 3
             if pk >= PEAK and ln <= LONG:
                 strike[max(0, a - 3):b + 3] = True
@@ -69,14 +72,14 @@ def check(chain, speed=0.0, hits=(), loop=False):
             w.append(('速い', f'{k} {ts[a]:.1f}〜{ts[b]:.1f}t 最大{pk:.1f}px/こま' + (f'（{ln:.1f}t 続く。打ちなら {LONG}t 以内に）' if pk >= PEAK else '')))
     for k in limbs + ('頭',):
         j = np.linalg.norm(np.diff(V[k], axis=0), axis=1)
-        bad = (j > JERK) & ~(strike[1:] | strike[:-1])
+        bad = (j > jerk) & ~(strike[1:] | strike[:-1])
         for a, b in _runs(bad):
             i = a + int(j[a:b].argmax())
             w.append(('急', f'{k} {ts[i + 1]:.1f}t で速さが {j[i]:.1f}px/こま 変わる'))
-    for k in ('右足', '左足'):
+    for k in () if drag else ('右足', '左足'):
         y = P[k][:, 1]
         on = (y[1:] < .35) & (y[:-1] < .35)
-        d = np.hypot(V[k][:, 0], V[k][:, 2] - speed / 3)
+        d = np.hypot(V[k][:, 0] - side / 3, V[k][:, 2] - speed / 3)
         for a, b in _runs(on & (d > SLIP)):
             if d[a:b].sum() > .5:
                 w.append(('滑る', f'{k} {ts[a]:.1f}〜{ts[b]:.1f}t 床の上を {d[a:b].sum():.1f}px'))
@@ -112,7 +115,7 @@ def main():
     bad = 0
     for title, items in jobs:
         c = Chain(items, a.fade, live)
-        w = check(c, a.speed or c.speed, hits, len(items) == 1 and c.parts[0][1].get('loop') == 'loop')
+        w = check(c, a.speed or c.speed, hits or c.hits, len(items) == 1 and c.parts[0][1].get('loop') == 'loop', c.side, c.drag)
         bad += bool(w)
         print(f'{title}: ' + ('よし' if not w else '') + ''.join(f'\n  {k}: {s}' for k, s in w))
     sys.exit(min(bad, 100))

@@ -104,8 +104,8 @@ final class HirinFx {
         FxGround ground = c.with(at, c.dir, 1).ground(r + 1.5F);
         float ph = c.rand(0, 9);
         c.draw(delay, ticks, (d, t, age) -> {
-            float in = CoreCurve.smooth(age / 8), gone = 0.16F + 0.84F * CoreCurve.smooth((t - 0.35F) / 0.65F);
-            wall(d, s.heat(1.35F - 0.65F * t), at, ground, r * (1 - 0.10F * t), 1.5F * in * (1 - 0.5F * t), n, gone, age, ph, 0.12F);
+            float in = CoreCurve.smooth(age / 8), gone = CoreCurve.smooth((t - 0.40F) / 0.60F);
+            wall(d, s.heat(1.35F - 0.65F * t), at, ground, r * (1 - 0.10F * t), 2.8F * in * (1 - 0.45F * t), n, gone, age, ph, 0.12F);
             for (int i = 0; i < 3; i++) d.light(at.add(Math.cos(i * 2.1 + ph) * r, 0.8, Math.sin(i * 2.1 + ph) * r), 7, 0xFF6A28, 1.4F * (1 - t) * (0.85F + 0.15F * Mth.sin(age * 1.7F + i)));
         });
     }

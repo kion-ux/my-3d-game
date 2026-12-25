@@ -110,7 +110,7 @@ public final class Bakuen {
             float k = out(age / 9), rr = r * (0.34F + 0.66F * k), h = r * (0.42F + 0.86F * k) + r * 0.016F * age, cool = Mth.clamp(1.24F - age * 0.053F, 0.24F, 1.24F);
             d.at(at.subtract(0, r * 0.12, 0)).rotY(age * 1.4F);
             if (age < 15) d.lathe(inner.heat(1.35F - age * 0.05F).erode(smooth((age - 5) / 10)), 26, 9, (u, v, o) -> o.set(rr * 0.84F * Mth.cos(Mth.HALF_PI * v), h * 0.84F * Mth.sin(Mth.HALF_PI * v), 1, 1));
-            float er = 0.10F + 0.72F * smooth((age - 11) / 15);
+            float er = pillar ? 0.10F + 0.72F * smooth((age - 11) / 15) : 0.10F + 0.90F * smooth((age - 8) / 15);
             shell.alpha(1 - smooth((age - 15) / 10));
             d.lathe(shell.heat(cool).erode(er), 34, 12, (u, v, o) -> {
                 // もこもことした塊の輪郭。丸い肩を作ってから閉じる

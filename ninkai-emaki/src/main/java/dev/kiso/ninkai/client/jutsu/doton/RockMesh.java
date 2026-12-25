@@ -128,6 +128,11 @@ final class RockMesh {
      * @param age 砕けてからの tick @param push 模型の座標での勢い（ブロック/tick） @param burst 中心から外への勢い @param floor 地面の高さ（模型の座標の up 方向ではなくワールドの重力で落とすため、down は模型の座標で表した真下）
      */
     void shatter(FxDraw d, FxStyle s, float age, float life, Vec3 push, float burst, Vec3 down, int seed) {
+        shatter(d, s, s, 0, age, life, push, burst, down, seed);
+    }
+
+    /** bits の立っている部品だけ other で描く */
+    void shatter(FxDraw d, FxStyle s, FxStyle other, int bits, float age, float life, Vec3 push, float burst, Vec3 down, int seed) {
         float keep = 1 - Mth.clamp((age - life * 0.55F) / (life * 0.45F), 0, 1);
         if (keep <= 0) return;
         float slow = (1 - (float) Math.pow(0.93, age)) / 0.07F, fall = 0.024F * age * age;
@@ -137,7 +142,7 @@ final class RockMesh {
             float vx = c[0] / l * burst * (0.6F + h1) + (float) push.x * (0.5F + h2), vy = c[1] / l * burst * (0.6F + h2) + (float) push.y * (0.5F + h3) + burst * 0.4F,
                 vz = (h3 - 0.35F) * burst + (float) push.z * (0.3F + h1);
             d.push().move(c[0] + vx * slow + down.x * fall, c[1] + vy * slow + down.y * fall, c[2] + vz * slow + down.z * fall)
-                .rotX((h1 - 0.5F) * 34 * slow).rotZ((h2 - 0.5F) * 30 * slow).scale(keep * (0.94F - 0.012F * Math.min(age, 20))).move(-c[0], -c[1], -c[2]).mesh(s, parts[i]).pop();
+                .rotX((h1 - 0.5F) * 34 * slow).rotZ((h2 - 0.5F) * 30 * slow).scale(keep * (0.94F - 0.012F * Math.min(age, 20))).move(-c[0], -c[1], -c[2]).mesh((bits >> i & 1) != 0 ? other : s, parts[i]).pop();
         }
     }
 

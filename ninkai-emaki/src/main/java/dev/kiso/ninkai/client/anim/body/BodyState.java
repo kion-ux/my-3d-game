@@ -51,6 +51,7 @@ public final class BodyState {
     private float pvx, pvz, pvy, fallV;
     private int airTicks;
     float speed, forward, right;
+    private float rising;
     boolean onGround = true;
     /** 押された向き（ワールド）と、押されてからの tick */
     private double hitX, hitZ;
@@ -174,11 +175,15 @@ public final class BodyState {
 
         // 上下
         boolean climbing = e.onClimbable(), wet = e.isInWater() || e.isInLava();
+        // 駆け上がる時は、段の角に埋まらないよう、腰が段の角を結んだ線の上を行く
+        float fast = Mth.clamp((speed - 0.16F) / 0.14F, 0F, 1F);
+        rising += ((g && vy > 0.05F ? Math.min(vy, 0.55F) : 0F) - rising) * 0.55F;
+        stepY.to = rising * 17F * fast;
         if (g && !wasGround) {
             float v = Math.max(-pvy, fallV);
             if (!climbing && !wet && airTicks > 1 && v > 0.12F) land(v);
         } else if (g && Math.abs(vy) > 0.05F && Math.abs(vy) < 0.75F) {
-            stepY.x -= vy * 8.5F; // 段を上る: 腰はなめらかに追いつく
+            stepY.x -= vy * 8.5F * (1F - fast); // 段を上る: 腰はなめらかに追いつく
         } else if (!g && wasGround && vy > 0.2F) {
             armOut.hit(-7F);
             chestP.hit(4F);
@@ -253,7 +258,7 @@ public final class BodyState {
                 float d = Ground.height(e.level(), px + fx * 0.11 * i, pz + fz * 0.11 * i, e.getY(), 0.61, 0.61);
                 if (!Float.isNaN(d) && !(d <= best)) best = d;
             }
-            if (!Float.isNaN(best)) groundTo[h] = best * 17.07F / Math.max(0.1F, e.getScale());
+            if (!Float.isNaN(best)) groundTo[h] = best * 17.07F / Math.max(0.1F, e.getScale()) * (best < 0F ? 1F - 0.7F * fast : 1F);
         }
         moves.tick(e, out, free, vy, brakeT > 0);
         onGround = g;
@@ -286,7 +291,7 @@ public final class BodyState {
         holdP = holdR = holdB = holdS = 0F;
         scraping = false;
         moves.reset();
-        speed = forward = right = 0F;
+        speed = forward = right = rising = 0F;
     }
 
     /** @param v 落ちていた速さ(ブロック/tick)。ふつうの跳びで 0.4、6ブロックで 0.95 */
@@ -441,7 +446,7 @@ public final class BodyState {
             armR.limit(40F);
             armOut.limit(60F);
             pelvis.limit(5.5F);
-            stepY.limit(4.5F);
+            stepY.limit(9F);
             shiftX.limit(3.5F);
             shiftZ.limit(3.5F);
             // 胸が動いた分だけ、首と腕は元の所に残ろうとする

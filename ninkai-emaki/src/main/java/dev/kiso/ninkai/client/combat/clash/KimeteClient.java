@@ -46,6 +46,8 @@ public final class KimeteClient {
     private record Kept(LivingEntity e, float body, float bodyO, float head, float headO, float x, float xO, int death, int hurt) {}
 
     private static final List<Live> LIVE = new ArrayList<>();
+    /** 一人称で、目から相手の胸までの短さの限り */
+    private static final double ROOM = 1.18;
     @Nullable private static Kept kept;
 
     private KimeteClient() {}
@@ -161,12 +163,16 @@ public final class KimeteClient {
         Live l = of(x);
         if (l == null || !dev.kiso.ninkai.client.anim.human.AnimWorld.inWorld()) return;
         boolean victim = l.foe == x;
-        if (victim && !l.scene.pair.victim) return;
         float p = e.getPartialTick(), t = l.time(p);
+        if (victim && !l.scene.pair.victim) {
+            crush(e, x, l, t);
+            return;
+        }
         Vec3 want = victim ? l.scene.foe(t) : l.scene.who(t);
         Vec3 is = new Vec3(Mth.lerp(p, x.xOld, x.getX()), Mth.lerp(p, x.yOld, x.getY()), Mth.lerp(p, x.zOld, x.getZ()));
         // 始まりの数tickは、見えていた所から寄せる
         Vec3 off = want.subtract(is).scale(victim || x == Minecraft.getInstance().player ? 1 : Mth.clamp(t / 3, 0, 1));
+        if (victim) off = off.add(room(l, t, p));
         if (off.lengthSqr() < 36) e.getPoseStack().translate(off.x, off.y, off.z);
         kept = new Kept(x, x.yBodyRot, x.yBodyRotO, x.yHeadRot, x.yHeadRotO, x.getXRot(), x.xRotO, x.deathTime, x.hurtTime);
         float yaw = victim ? l.scene.foeYaw(t) : l.scene.whoYaw(t);
@@ -176,6 +182,30 @@ public final class KimeteClient {
         x.xRotO = 0;
         // 倒れ方は動きが持っている。バニラの横倒しと赤い色は使わない
         if (victim) x.deathTime = x.hurtTime = 0;
+    }
+
+    /** 一人称では、組み付いた相手の体が目を塞がないよう、胸が腕一本ぶん先に見える所まで離して描く */
+    private static Vec3 room(Live l, float t, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (l.who != mc.getCameraEntity() || !mc.options.getCameraType().isFirstPerson()) return Vec3.ZERO;
+        Vec3 d = l.scene.chest(t).subtract(l.who.getEyePosition(partial)), ahead = Vec3.directionFromRotation(0, l.scene.whoYaw(t));
+        double far = d.length();
+        if (far >= ROOM) return Vec3.ZERO;
+        // 頭の上を越える間も、押し出す向きが急に変わらない
+        Vec3 way = d.add(ahead.scale(0.35)).normalize();
+        return way.scale((ROOM - far) * Mth.clamp(t / 4, 0, 1));
+    }
+
+    /** 人の形でない相手は、踏み込みの重さで潰れたまま墨になる。バニラの赤い色と横倒しは使わない */
+    private static void crush(RenderLivingEvent.Pre<?, ?> e, LivingEntity x, Live l, float t) {
+        kept = new Kept(x, x.yBodyRot, x.yBodyRotO, x.yHeadRot, x.yHeadRotO, x.getXRot(), x.xRotO, x.deathTime, x.hurtTime);
+        x.deathTime = x.hurtTime = 0;
+        float k = t - l.scene.pair.hit;
+        if (k <= 0) return;
+        float down = 1 - (float) Math.exp(-k * 1.1F);
+        // 倒れない相手は、沈んでから戻る
+        if (x.isAlive() && kept.death == 0) down *= 1 - KimeFx.ease((k - l.scene.pair.slow - 3) / 6F);
+        e.getPoseStack().scale(1 + 0.14F * down, 1 - 0.42F * down, 1 + 0.14F * down);
     }
 
     private static void after() {

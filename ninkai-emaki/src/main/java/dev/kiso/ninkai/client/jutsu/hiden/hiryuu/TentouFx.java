@@ -55,7 +55,12 @@ final class TentouFx {
                 // 昇る: 速く離れて、天で細くなる
                 float u = CoreCurve.out((age - THROW) / (FALL - THROW));
                 p = from.lerp(top, u);
-                dir = top.subtract(from).normalize();
+                // 天でくるりと返り、穂先を的へ向ける
+                float turn = CoreCurve.smooth((age - THROW - 3) / (FALL - THROW - 3));
+                Vec3 rise = top.subtract(from).normalize(), plunge = at.subtract(top).normalize(), out = way.lengthSqr() < 1 ? c.dir : way.normalize();
+                double a0 = Math.atan2(rise.y, rise.dot(out)), a1 = Math.atan2(plunge.y, plunge.dot(out)), a = a0 + (a1 + Math.PI * 4 - a0) * turn;
+                if (a1 + Math.PI * 4 - a0 > Math.PI * 4) a = a0 + (a1 + Math.PI * 2 - a0) * turn;
+                dir = out.scale(Math.cos(a)).add(0, Math.sin(a), 0);
                 heat = 0.4F + 0.6F * u;
             } else if (age < LAND) {
                 float u = (age - FALL) / (LAND - FALL);
@@ -120,8 +125,13 @@ final class TentouFx {
             CutList cut = CutList.of(l, JutsuRank.A);
             int lr = cut.side(at, 7, 1.6, 6, at.add(0, 5, 0));
             // 投げる背と天 → 落ちる的を低く
-            cut.cut(FALL - 1).from(cut.me(1.5, 0.5, -2.9)).to(cut.me(1.8, 0.35, -3.3)).look(cut.me(0.1, 1.9, 0.8)).lookTo(cut.me(0.2, 3.4, 2.2)).roll(-3, 2).fov(0.05F, 0.20F);
-            cut.cut(LAND + 14 - FALL).from(cut.aim(at, lr * 6.5, 1.0, 5.5)).to(cut.aim(at, lr * 8.0, 1.8, 7.0)).look(CutList.at(at.add(0, 4.6, 0))).lookTo(CutList.at(at.add(0, 4.0, 0))).fov(0.16F, 0.20F).roll(4, 0).free();
+            cut.cut(THROW + 3).from(cut.me(1.5, 0.5, -2.9)).to(cut.me(1.8, 0.35, -3.3)).look(cut.me(0.1, 1.9, 0.8)).lookTo(cut.me(0.2, 3.4, 2.2)).roll(-3, 2).fov(0.05F, 0.20F);
+            // 天: 返る槍と、空に円を描く吹き流し
+            Vec3 out = way.lengthSqr() < 1 ? c.dir : way.normalize(), over2 = out.cross(new Vec3(0, 1, 0)).scale(-lr);
+            cut.cut(FALL - THROW - 2).from(CutList.at(top.add(over2.scale(4.6)).add(out.scale(-3.2)).add(0, -5.5, 0))).to(CutList.at(top.add(over2.scale(5.4)).add(out.scale(-1.2)).add(0, -3.0, 0))).look(CutList.at(top.add(0, -1.6, 0))).lookTo(CutList.at(top.add(0, -0.3, 0))).roll(-10, 6).fov(0.02F, 0.10F).free();
+            // 落ちる槍を天から追い、的で止まる
+            cut.cut(LAND - FALL - 1).from(cut.aim(at, lr * 6.3, 0.9, 5.3)).to(cut.aim(at, lr * 6.5, 1.0, 5.5)).look(CutList.at(at.add(0, 10, 0))).lookTo(CutList.at(at.add(0, 4.6, 0))).ease(CutList::in).fov(0.18F, 0.16F).roll(6, 4).free();
+            cut.cut(14).from(cut.aim(at, lr * 6.5, 1.0, 5.5)).to(cut.aim(at, lr * 8.0, 1.8, 7.0)).look(CutList.at(at.add(0, 4.6, 0))).lookTo(CutList.at(at.add(0, 4.0, 0))).fov(0.16F, 0.20F).roll(4, 0).free();
             cut.out(9);
             cut.gaze(THROW, 5, () -> top, 0.72F, -2, 0).gaze(FALL, 7, () -> at.add(0, 1.2, 0), 0.9F).gaze(LAND + 10, 10, null, 0);
             cut.play();

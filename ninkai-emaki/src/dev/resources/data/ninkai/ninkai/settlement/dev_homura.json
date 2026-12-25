@@ -1,0 +1,186 @@
+{
+ "info": {
+  "kind": "hidden_village",
+  "name": "settlement.ninkai.homura",
+  "village": "homura"
+ },
+ "terrain": {
+  "radius": 88,
+  "search": 16,
+  "max_relief": 40,
+  "max_water": 0.3
+ },
+ "layout": {
+  "type": "town",
+  "main": {
+   "width": 7,
+   "before": [
+    56,
+    66
+   ],
+   "after": [
+    56,
+    66
+   ],
+   "min_run": 9,
+   "bands": [
+    {
+     "w": 3.9,
+     "mat": "paving"
+    }
+   ]
+  },
+  "side": {
+   "width": 4,
+   "after": [
+    30,
+    46
+   ],
+   "min_run": 5
+  },
+  "block": [
+   26,
+   34
+  ],
+  "plaza": {
+   "width": 23,
+   "length": 21,
+   "center": [
+    "ninkai:dev/well"
+   ]
+  }
+ },
+ "lots": [
+  {
+   "building": "ninkai:homura/oomon",
+   "zone": [
+    "gate"
+   ]
+  },
+  {
+   "building": "ninkai:homura/gofukuya",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "weight": 2,
+   "swap": [
+    "roof"
+   ]
+  },
+  {
+   "building": "ninkai:homura/chaya",
+   "zone": [
+    "main",
+    "side",
+    "lane",
+    "end"
+   ],
+   "required": 1,
+   "weight": 3
+  },
+  {
+   "building": "ninkai:homura/kura_no_ie",
+   "zone": [
+    "main",
+    "side",
+    "lane"
+   ],
+   "required": 1,
+   "weight": 3,
+   "swap": [
+    "roof"
+   ]
+  },
+  {
+   "building": "ninkai:homura/tsuji_no_ie",
+   "zone": [
+    "plaza",
+    "main",
+    "side"
+   ],
+   "required": 1,
+   "weight": 2,
+   "swap": [
+    "roof2"
+   ]
+  }
+ ],
+ "scatter": [
+  {
+   "buildings": [
+    "ninkai:dev/barrel"
+   ],
+   "where": "street",
+   "count": [
+    30,
+    40
+   ]
+  },
+  {
+   "buildings": [
+    "ninkai:dev/tree"
+   ],
+   "where": "green",
+   "count": [
+    30,
+    40
+   ],
+   "space": 1
+  }
+ ],
+ "perimeter": {
+  "slice": "ninkai:dev/wall",
+  "post": "ninkai:dev/post",
+  "every": 5
+ },
+ "ropes": {
+  "styles": [
+   "aka",
+   "ki",
+   "kouhaku",
+   "hata"
+  ],
+  "every": 8,
+  "max_length": 22
+ },
+ "swaps": {
+  "roof": [
+   {
+    "weight": 3
+   },
+   {
+    "weight": 2,
+    "map": {
+     "yane_sumi": "yane_kogecha"
+    }
+   }
+  ],
+  "roof2": [
+   {
+    "weight": 2
+   },
+   {
+    "weight": 1,
+    "map": {
+     "yane_shu": "yane_sumi"
+    }
+   }
+  ]
+ },
+ "cover": [
+  {
+   "plant": "minecraft:short_grass",
+   "p": 0.25
+  },
+  {
+   "plant": [
+    "minecraft:azure_bluet",
+    "minecraft:oxeye_daisy"
+   ],
+   "p": 0.05,
+   "patch": 7
+  }
+ ]
+}

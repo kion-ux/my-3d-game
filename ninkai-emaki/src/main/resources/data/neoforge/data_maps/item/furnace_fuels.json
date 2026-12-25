@@ -107,6 +107,33 @@
   },
   "ninkai:itanoma_stairs": {
    "burn_time": 300
+  },
+  "ninkai:futobashira": {
+   "burn_time": 300
+  },
+  "ninkai:futobashira_shu": {
+   "burn_time": 300
+  },
+  "ninkai:futobashira_nemaki": {
+   "burn_time": 300
+  },
+  "ninkai:tokyou": {
+   "burn_time": 300
+  },
+  "ninkai:dashigeta": {
+   "burn_time": 300
+  },
+  "ninkai:tokyou_shu": {
+   "burn_time": 300
+  },
+  "ninkai:dashigeta_shu": {
+   "burn_time": 300
+  },
+  "ninkai:tanmono_dana": {
+   "burn_time": 300
+  },
+  "ninkai:nodate_gasa": {
+   "burn_time": 200
   }
  }
 }

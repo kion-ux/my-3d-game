@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/mon_homura"},"facing=east":{"model":"ninkai:block/kumiki/mon_homura","y":90},"facing=south":{"model":"ninkai:block/kumiki/mon_homura","y":180},"facing=west":{"model":"ninkai:block/kumiki/mon_homura","y":270}}}

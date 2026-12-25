@@ -51,7 +51,7 @@ def oomono_1():
 def oomono_2():
     """振り上げた重さに引かれて一回りし、逆から薙ぎ倒す"""
     return g('oomono_2', 9, 32, ('LU', B(96, -4, 14, 5.0, 2.0)), ('C', B(6, -22, -2, 6.6, 4.0)), ('R', B(-92, -18, -14, 6.0, 4.0)), ('R2', 'L2'), prev='oomono_1', mid=[(6.0, 'L', B(92, -12, 10, 6.0, 2.8))], cam=(-1.2, -4.0, 3.6), push=-2.0,
-             turns=dict(spin=[(0, 14), (2.4, 0), (8.8, -352, 'inout_sine'), (11.2, -360, 'out_quad')]), ev=[[4.4, 'fx:core/step_dust@root'], [8.6, 'fx:core/step_dust@root']])
+             turns=dict(spin=[(0, 14), (8.8, -352, 'inout_sine'), (11.2, -360, 'out_quad')]), ev=[[4.4, 'fx:core/step_dust@root'], [8.6, 'fx:core/step_dust@root']])
 
 
 def oomono_3():

@@ -54,6 +54,16 @@ public final class ClashDebug {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> look());
     }
 
+    private static String then;
+    private static int delay, broke;
+
+    /** 相手が崩れたら、決まった一組の決め手へ入る（映像の通し撮り用）。 一組の名|off [崩れてからの tick] */
+    public static void kime(String[] a) {
+        then = a[0].equals("off") ? null : a[0];
+        delay = a.length > 1 ? Integer.parseInt(a[1]) : 10;
+        broke = 0;
+    }
+
     /** 木人の手ごわさ 0..2 */
     public static void grade(String[] a) {
         run(p -> {
@@ -160,6 +170,16 @@ public final class ClashDebug {
         ServerPlayer p = all.get(0);
         LivingEntity foe = foe(p);
         if (foe == null) return;
+        if (then != null && Midare.broken(foe) && !Tsuba.locked(p)) {
+            if (++broke < delay) return;
+            KimePair pair = KimePair.get(then);
+            then = null;
+            face = false;
+            Guard.set(p, false);
+            raised = -1;
+            if (pair != null) Kimete.start(p.serverLevel(), p, foe, pair);
+            return;
+        }
         ExchangeBrain b = ExchangeBrain.get(foe);
         int hit = b == null ? -1 : b.hitIn();
         if (cross) {

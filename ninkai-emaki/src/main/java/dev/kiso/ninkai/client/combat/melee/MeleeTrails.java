@@ -18,6 +18,7 @@ import net.minecraft.client.player.LocalPlayer;
 public final class MeleeTrails {
     private static final Map<String, MeleeTrail> ALL = new HashMap<>();
     private static final List<MeleeCut> LIVE = new ArrayList<>();
+    private static final Map<net.minecraft.world.item.Item, float[]> BLADES = new HashMap<>();
     private static MeleeTrail common = c -> {};
 
     private MeleeTrails() {}
@@ -61,6 +62,22 @@ public final class MeleeTrails {
     public static MeleeCut of(net.minecraft.world.entity.Entity e) {
         for (int i = LIVE.size() - 1; i >= 0; i--) if (LIVE.get(i).who == e) return LIVE.get(i);
         return null;
+    }
+
+    /** いま得物を振っているか（溜め・当たり・振り抜きまで。残心は含まない） */
+    public static boolean swinging(net.minecraft.world.entity.Entity e) {
+        MeleeCut c = of(e);
+        return c != null && c.age <= c.hit + 7;
+    }
+
+    /** 型の刃より長い・短い品の、刃もとと刃先（握りからの px）。軌跡がその長さで引かれる */
+    public static void blade(net.minecraft.world.item.Item item, float from, float to) {
+        BLADES.put(item, new float[] {from, to});
+    }
+
+    @Nullable
+    static float[] blade(LivingEntity who) {
+        return BLADES.get(who.getMainHandItem().getItem());
     }
 
     /** pos に刃を届かせたばかりの手。無ければ null（術の斬りなど） */

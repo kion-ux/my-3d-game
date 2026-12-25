@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/kanban_yorozu"},"facing=east":{"model":"ninkai:block/kumiki/kanban_yorozu","y":90},"facing=south":{"model":"ninkai:block/kumiki/kanban_yorozu","y":180},"facing=west":{"model":"ninkai:block/kumiki/kanban_yorozu","y":270}}}

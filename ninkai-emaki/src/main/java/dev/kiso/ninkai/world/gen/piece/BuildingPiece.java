@@ -117,6 +117,7 @@ public final class BuildingPiece extends StructurePiece {
             }
             m.set(x, y, z);
             if (info.state().is(Blocks.STRUCTURE_BLOCK)) {
+                level.setBlock(m, Blocks.AIR.defaultBlockState(), Worldgen.FLAGS);   // 立つ人が土に埋まらない
                 marker(level, p, settlement, m.immutable(), info.nbt());
                 continue;
             }

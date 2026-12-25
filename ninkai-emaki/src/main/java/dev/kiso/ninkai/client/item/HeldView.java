@@ -10,6 +10,7 @@ import dev.kiso.ninkai.client.model.NkHeldItems;
 import dev.kiso.ninkai.client.model.NkItemRenderer;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.item.food.MedicineItem;
+import dev.kiso.ninkai.item.souzou.SouzouItem;
 import dev.kiso.ninkai.item.tool.ThrowingItem;
 import dev.kiso.ninkai.item.tool.ToolItem;
 import java.util.Map;
@@ -65,7 +66,7 @@ public final class HeldView {
     }
 
     /** 一人称の手首を求める。@return 腕の動きが無ければ false */
-    static boolean frame(LocalPlayer p, float partial, FpFrame out) {
+    public static boolean frame(LocalPlayer p, float partial, FpFrame out) {
         HumanAnimator a = HumanAnimator.peek(p);
         if (a == null || !a.arms()) return false;
         for (int h = 0; h < 2; h++) {
@@ -77,7 +78,7 @@ public final class HeldView {
         return true;
     }
 
-    static Vector3f tip(FpFrame f, int h) {
+    public static Vector3f tip(FpFrame f, int h) {
         return f.rot[h].transform(new Vector3f(0F, -Rig.HAND, 0F)).add(f.pos[h]);
     }
 
@@ -92,6 +93,7 @@ public final class HeldView {
             if (s.hand == e.getHand()) stack = s.stack;
         } else if (p.isUsingItem() && p.getUsedItemHand() == e.getHand() && (p.getUseItem().getItem() instanceof ToolItem || p.getUseItem().getItem() instanceof MedicineItem)
             && !OpenScroll.reading(p)) stack = p.getUseItem();
+        else if (e.getItemStack().getItem() instanceof SouzouItem q && q.inHand() && !stowed(p, e.getHand())) stack = e.getItemStack(); // 秘具は、使う動きの間も手にある
         else if (MeleeStyles.of(e.getItemStack()).armed && !stowed(p, e.getHand())) stack = e.getItemStack(); // 刀や忍具の連撃。印と術の間はしまう
         if (stack.isEmpty()) return;
         if (!frame(p, e.getPartialTick(), FRAME)) return;

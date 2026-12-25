@@ -203,7 +203,10 @@ public final class FxDraw {
                 la = FxTextures.tile(s.tileA);
                 lb = s.tileB == null ? 255 : FxTextures.tile(s.tileB);
                 blend = s.calm;
-                if (mode == FxStyle.GHOST) ext = FxEngine.textureId(s.texture);
+                if (mode == FxStyle.GHOST) {
+                    ext = FxEngine.textureId(s.texture);
+                    ru0 = s.ru0; rv0 = s.rv0; ru1 = s.ru1; rv1 = s.rv1;
+                }
             }
             case FxStyle.EXT -> {
                 ext = FxEngine.textureId(s.texture);

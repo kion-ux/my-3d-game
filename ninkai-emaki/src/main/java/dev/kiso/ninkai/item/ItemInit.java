@@ -24,6 +24,7 @@ public final class ItemInit {
         NkComponents.TYPES.register(modBus);
         FoodEffects.EFFECTS.register(modBus);
         dev.kiso.ninkai.item.hiden.HidenItems.init(modBus);
+        dev.kiso.ninkai.item.souzou.SouzouItems.init(modBus, container);
         NkItems.ITEMS.register(modBus);
         ToolEntities.TYPES.register(modBus);
         NkTabs.TABS.register(modBus);

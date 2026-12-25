@@ -180,6 +180,18 @@ public final class FxStyle {
         return s;
     }
 
+    /** {@link #texture} と {@link #ghost} で、絵のどこを貼るか。1 を超えれば（くり返す絵なら）敷き並ぶ */
+    public FxStyle window(float u0, float v0, float u1, float v1) {
+        ru0 = u0; rv0 = v0; ru1 = u1; rv1 = v1;
+        return this;
+    }
+
+    /** 貼る絵だけを差し替える（{@link #texture} と {@link #ghost} 用） */
+    public FxStyle paper(ResourceLocation tex) {
+        texture = tex;
+        return this;
+    }
+
     public FxStyle copy() {
         FxStyle s = new FxStyle();
         s.mode = mode; s.sprite = sprite; s.shape = shape; s.a0 = a0; s.a1 = a1; s.b0 = b0; s.b1 = b1;

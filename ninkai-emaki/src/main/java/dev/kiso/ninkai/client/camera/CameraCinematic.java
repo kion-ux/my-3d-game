@@ -11,6 +11,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
+import dev.kiso.ninkai.mixin.input.KeyMappingAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -140,7 +141,7 @@ public final class CameraCinematic {
         }
         clock += dt * 20;
         boolean shift = mc.options.keyShift.isDown();
-        if (clock > 3 && (shift && !wasShift || NinjaKeys.CANCEL.isDown())) skip();
+        if (clock > 3 && (shift && !wasShift || ((KeyMappingAccess) (Object) NinjaKeys.CANCEL).ninkai$raw())) skip(); // 忍モードの外でも効くよう、押されている事だけを見る
         wasShift = shift;
         if (list == null) return;
         if (eyes) {

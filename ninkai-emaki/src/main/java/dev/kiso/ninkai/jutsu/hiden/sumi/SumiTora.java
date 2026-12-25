@@ -68,7 +68,8 @@ public final class SumiTora extends Jutsu {
             Vec3 me = ctx.groundOr(ctx.caster.position(), 1, 3), r = f.cross(new Vec3(0, 1, 0));
             for (int n = 0; n < 3; n++) {
                 int k = n == 0 ? 0 : n == 1 ? 1 : -1;
-                Tiger t = new Tiger(n, f.yRot(-k * 42 * Mth.DEG_TO_RAD));
+                // 左右の虎は、互いに前を横切って跳び出す
+                Tiger t = new Tiger(n, f.yRot(k * 58 * Mth.DEG_TO_RAD));
                 Vec3 at = me.add(f.scale(n == 0 ? 3.9 : 3.0)).add(r.scale(k * 2.3));
                 at = ctx.groundOr(at, 2, 4).add(0, n == 0 ? 0.95 : 0.35, 0);
                 t.goal = ctx.aimGround(22).add(r.scale(k * 2.6));
@@ -117,7 +118,7 @@ public final class SumiTora extends Jutsu {
                 z.setVelocity(t.dir.scale(0.01));
                 if (t.t < PAINTING + t.n * STAGGER) return;
                 choose(ctx, pack, t);
-                Vec3 to = footing(ctx, at, t.dir, 6.0);
+                Vec3 to = footing(ctx, at, t.dir, t.n == 0 ? 6.0 : 5.0);
                 if (to == null) to = footing(ctx, at, t.dir, 3.0);
                 t.from = at;
                 t.land = to != null ? to : ctx.groundOr(at, 1, 4);
@@ -275,7 +276,10 @@ public final class SumiTora extends Jutsu {
         z.setVelocity(Vec3.ZERO);
         z.finish();
         Vec3 c = t.prey != null ? Targets.center(t.prey) : at.add(t.dir.scale(0.6)).add(0, 0.7, 0);
-        ctx.fx("burst", c).dir(t.dir).params(pack.ink, t.n).range(96).send();
+        // 最後の一頭が締め
+        boolean last = true;
+        for (Tiger o : pack.all) last &= o.phase == BURST;
+        ctx.fx("burst", c).dir(t.dir).params(pack.ink, last ? 1 : 0).range(96).send();
         ctx.soundAt(c, "hiden.sumi_tora.burst", 1.5F, 0.94F + 0.06F * t.n);
         for (LivingEntity e : ctx.enemies(c, 2.6)) {
             boolean main = e == t.prey;

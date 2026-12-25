@@ -184,8 +184,13 @@ def _tube_shima(m, parent, tag, order, p, q, r, a0, a1, w, dry=.55):
     b.surface(G, fude(0, 1, dry), density=4, two_sided=True, smooth=True, occlude=False, name='shima')
 
 
-def sumi_tora():
-    m = Model('jutsu/sumi_tora', density=3, seed=41, max_size=1024)
+# 紙の面（体の地）。線だけの虎では、これを抜く
+JI = {'chest', 'waist', 'hip', 'neck', 'head', 'jaw', 'momo', 'sune', 'kubi', 'ashi', 'yubi', 'hige_pad'}
+
+
+def sumi_tora(sen=False):
+    """sen=True は紙の面を抜いた、筆の線だけの虎（骨と動きは同じ）。描いている間と、砕けた後の影に使う"""
+    m = Model('jutsu/sumi_tora' + ('_sen' if sen else ''), density=3, seed=41, max_size=1024)
     body = m.bone('body', None, (0, 18, 0))
     chest = m.bone('chest', 'body', (0, 18.2, -3))
     hip = m.bone('hip', 'body', (0, 18.2, 5))
@@ -318,6 +323,14 @@ def sumi_tora():
         for i, t in enumerate((.10, .48)):
             c = kn + (an - kn) * t
             _tube_shima(m, f'shin_{kx}', kx, min(6, n_ + 1), c, kn + (an - kn) * (t + .2), (2.55, 2.2)[i], -120, 110, 1.5)
+    if sen:
+        # 背すじの一筆。首から尾の付け根まで、四つに分けて順に引く
+        for i, (par, F, z0, z1, w0, w1) in enumerate((('neck', FN, -23.5, -15.0, 1.0, 2.2), ('chest', F1, -16.0, -3.0, 2.2, 2.6), ('body', F2, -3.6, 5.6, 2.6, 2.3), ('hip', F3, 4.6, 17.6, 2.3, .9))):
+            b = m.bone(f'suji{i}', par, (0, 0, 0))
+            g = [[F.at(z0 + (z1 - z0) * j / 5, 180, .3) + V(x * (w0 + (w1 - w0) * j / 5) / 2, .12 - .25 * x * x, 0) for x in (-1, -.35, .35, 1)] for j in range(6)]
+            b.surface(g, fude(i / 4, (i + 1) / 4, .5), density=4, two_sided=True, smooth=True, occlude=False, name='suji')
+        for b in m.bones.values():
+            b.elems[:] = [] if b.name.startswith(('mune', 'hara')) else [e for e in b.elems if (e.name or '').split('.')[0] not in JI and not (e.name or '').startswith('cap')]
     both(m)
     m.locator('mouth', 'head', (0, 20.6, -31))
     m.locator('core', 'body', (0, 18, 0))
@@ -433,12 +446,13 @@ def sumi_tora_clips():
 def main(a):
     if '--view' not in a:
         sumi_tora().save()
+        sumi_tora(True).save()
         for c in sumi_tora_clips():
             c.clip().save()
         return
     out = a[a.index('--view') + 1]
     os.makedirs(out, exist_ok=True)
-    m = sumi_tora()
+    m = sumi_tora('--sen' in a)
     m.finish()
     me = R.Mesh(m)
     lo, hi = R.bounds(me)

@@ -157,6 +157,20 @@ final class ClothMesh {
     // ------------------------------------------------------------ 流す
 
     private static final float[] A = new float[6], B = new float[6];
+    /** 目の位置（布の座標）。向こうを向いた面は初めから送らない。画面の中の人形などでは使わない */
+    private static final org.joml.Vector3f EYE = new org.joml.Vector3f();
+    private static boolean cull;
+
+    /** 続く draw と rim のための、目の位置。@param m 布 → 目が原点の空間。null なら面を省かない */
+    static void eye(@javax.annotation.Nullable Matrix4f m) {
+        cull = m != null;
+        if (cull) m.invert(new Matrix4f()).transformPosition(EYE.set(0F));
+    }
+
+    /** この点の表が、目のほうを向いている度合い（符号だけ使う） */
+    private float faces(int o) {
+        return (EYE.x - pos[o]) * nor[o] + (EYE.y - pos[o + 1]) * nor[o + 1] + (EYE.z - pos[o + 2]) * nor[o + 2];
+    }
 
     /** @param shade 縁の光の脈（v と時刻で濃さを変える）。負なら色をそのまま使う */
     void draw(Matrix4f m, VertexConsumer out, int color, int light, int overlay, float shade, float top) {
@@ -166,7 +180,14 @@ final class ClothMesh {
             for (int i = 0; i < nu - 1; i++) {
                 float u0 = i / (float) (nu - 1), u1 = (i + 1) / (float) (nu - 1);
                 int a = (j * nu + i) * 3, b = a + 3, c = a + nu * 3, d = c + 3;
+                float lo = -1F, hi = 1F;
+                if (cull) {
+                    float p = faces(a), q = faces(b), r = faces(c), s = faces(d);
+                    lo = Math.min(Math.min(p, q), Math.min(r, s));
+                    hi = Math.max(Math.max(p, q), Math.max(r, s));
+                }
                 for (int f = 0; f < 2; f++) {
+                    if (f == 0 ? hi <= 0F : lo >= 0F) continue;
                     float t0 = f == 0 ? 0F : thick(v0), t1 = f == 0 ? 0F : thick(v1), n = f == 0 ? 1F : -1F;
                     boolean turn = side > 0 == (f == 0);
                     if (turn) {
@@ -240,8 +261,10 @@ final class ClothMesh {
             float ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2];
             float nx = ey * A[5] - ez * A[4], ny = ez * A[3] - ex * A[5], nz = ex * A[4] - ey * A[3];
             int c = tint(color, rim[i + 4], rim[i + 5], shade);
-            for (int f = 0; f < 2; f++) { // 向きを問わず見えるよう両面
-                float n = f == 0 ? 1F : -1F;
+            float to = cull ? (EYE.x - A[0]) * nx + (EYE.y - A[1]) * ny + (EYE.z - A[2]) * nz : 0F;
+            for (int f = 0; f < 2; f++) { // 向きを問わず見えるよう、目のほうを向いた側を（わからなければ両面）
+                if (to != 0F && to > 0F == (f == 0)) continue;
+                float n = f == 0 ? -1F : 1F;
                 float[] p = f == 0 ? A : B, q = f == 0 ? B : A;
                 float tp = f == 0 ? t0 : t1, tq = f == 0 ? t1 : t0;
                 emit(m, out, p[0], p[1], p[2], nx * n, ny * n, nz * n, u, v, c, light, overlay);

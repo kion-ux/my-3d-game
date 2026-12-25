@@ -16,6 +16,8 @@ Cloths.provide((e, out) -> { if (wearsSash(e)) out.accept(SASH); });   // クラ
 
 - 骨の名前は `Rig.NAMES`（chest / head / hips …）。座標は骨の支点からの px（+X=本人の右、+Y=上、+Z=背）。
 - 画像は `assets/ninkai/textures/…png`。1px あたり3画素。**透明にした所がそのまま破れになり**、縁に厚みが立つ。
+- 出来合いは `client/cloth/Nuno`。墨の首巻の垂れ二本がこの使い方の見本（画像は `tools/items/nuno.py`）。
+- ほかの布の上に重ねる物は `.over(px)` で体から浮かせる（外套 1.1、首巻 1.9）。
 - 鉢巻の尾: `strip("head", ±0.8F, 5F, 4.2F, 1.4F, 11F)` を2枚、`phase` を変えて。首巻の端: `strip("chest", 2F, 5.5F, 2.6F, 3F, 20F)`。
 
 ## 裁ち方（ClothSheet）
@@ -33,6 +35,7 @@ Cloths.provide((e, out) -> { if (wearsSash(e)) out.accept(SASH); });   // クラ
 
 - `ClothOutfit(…, Look, Shaper, …)` の `Look` で、画像・縁の光（`ClothArt.glow(明るさの画像, 系統)`）・脈を毎こま変えられる。
 - `Shaper` は毎こま呼ばれる。`ClothGrid.goal`（なりたい形）と `pull`（強さ 0..1）を書くと、物理を残したまま形へ寄る。翼に開く外套がこの使い方（`client/item/gaitou/GaitouCloth`）。
+- 動きの大きい時に布を大きく見せるには、`Shaper` の中で `len` `wide` `hang` に倍率を掛ける（外套は走りで 1.24、翼で 1.36）。どれも毎こま元の値から始まる。
 - `ClothState.speed()` `busy()` は音や筋のきっかけに。`mem` は使う側の覚え書き。
 - 一人称の画面の中だけの布は `ViewCloth`（`client/item/gaitou/ViewWing`）。
 

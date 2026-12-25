@@ -80,7 +80,7 @@ final class SuiryuuShoutenFx {
         boolean first = FxAnchor.firstPerson(c.entity());
         Mizu.drops(c, first ? 0.018F : 0.04F).at(hand).local().sphere(first ? 0.5F : 1.5F, 0.6F).inward().speed(first ? 0.06F : 0.16F, first ? 0.10F : 0.26F).orbit(UP, 22).gravity(0).life(5, 8).streak(0.6F).rate(6, 9);
         c.light(hand, 5, 0x9FE4EE, 0.8F, 14);
-        c.after(BURST + 1, () -> {
+        c.after(BURST + 2, () -> {
             if (c.mine()) Stage.kage(AO, () -> over);
             Mizu.haze(c, 1.0F).at(home.add(0, 0.3, 0)).ring(0.9F, 0.3F).outward().speed(0.10F, 0.18F).burst(5);
         });
@@ -95,12 +95,16 @@ final class SuiryuuShoutenFx {
             Ryuu r = RYUUS.get(c.entity());
             Vec3 p = r == null || r.gone() ? null : r.face;
             if (p == null) return over;
-            return p.y < goal.y + 4 || r.sunk() ? goal.add(0, 4, 0) : p;
+            if (p.y < goal.y + 4 || r.sunk()) return goal.add(0, 4, 0);
+            // 落ちる間は、顔の少し先を見る
+            if (!r.diving()) return p;
+            Vec3 ahead = p.add(goal.subtract(p).normalize().scale(4.5));
+            return new Vec3(ahead.x, Math.max(ahead.y, goal.y + 4), ahead.z);
         };
         // 1枚目: 低い所から術者を見上げ、背後に立った龍が頭上を越えていく
         cuts.cut(23).from(cuts.me(4.6, 0.35, 9.0)).to(cuts.me(3.8, 0.3, 7.6)).look(cuts.me(0, 2.4, -2)).lookTo(cuts.me(0.2, 5.6, -1)).fov(0.12F, 0.24F).roll(-4, 3);
         // 2枚目: 天で身を返す顔のそばから、落ちる龍と並んで地面まで降りるひと続きの絵
-        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(12.5)).add(0, 21, 0), low = goal.add(right.scale(14)).add(fwd.scale(-8)).add(0, 1.5, 0);
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(16)).add(0, 20, 0), low = goal.add(right.scale(15.5)).add(fwd.scale(-8)).add(0, 1.5, 0);
         double drop = (BURST + DIVE + 1 - 23) / 41.0, land = (BURST + STRIKE + 1 - 23) / 41.0;
         cuts.cut(41).from(CutList.at(sky)).to(CutList.at(low)).look(face).ease(t -> {
             if (t < drop) return 0.10 * t / drop;
@@ -204,6 +208,7 @@ final class SuiryuuShoutenFx {
         private Vec3 face;
 
         boolean gone() { return e.isRemoved(); }
+        boolean diving() { return clip == SuiryuuShouten.BITE; }
         boolean sunk() { return age > STRIKE; }
 
         Ryuu(JutsuSerpent e) {
@@ -254,7 +259,7 @@ final class SuiryuuShoutenFx {
         /** 宝珠: 天に散った雨が鼻先の一点へ渦を巻いて集まり、玉が締まっていく */
         private Vec3 pearl() {
             Vec3 m = head.at("mouth");
-            return m == null ? e.position() : m.add(body.heading().scale(girth * (age < DIVE ? 1.15F : 0.35F)));
+            return m == null ? e.position() : m.add(body.heading().scale(girth * (age < DIVE ? 1.45F : 0.35F)));
         }
 
         /** 真っ逆さま: 顎で宝珠を咥え、空気の輪を抜く */
@@ -308,7 +313,7 @@ final class SuiryuuShoutenFx {
             float in = CoreCurve.back((a - SuiryuuShouten.ROAR_AT - 1) / 5F), tight = CoreCurve.smooth((a - DIVE + 3) / 4F);
             if (in <= 0 || a > STRIKE + 0.5F) return;
             pearl = pearl();
-            float r = girth * 0.95F * in * (1 - 0.52F * tight), beat = 1 + 0.06F * Mth.sin(a * 1.7F);
+            float r = girth * 0.66F * in * (1 - 0.42F * tight), beat = 1 + 0.06F * Mth.sin(a * 1.7F);
             d.billboard(core.alpha(0.35F + 0.55F * tight), pearl, r * (1.7F + 0.8F * tight) * beat, 0);
             d.at(pearl).rotY(a * 9).sphere(shell, r * beat);
             for (int k = 0; k < 2; k++) {
@@ -428,11 +433,16 @@ final class SuiryuuShoutenFx {
         FxStyle wall = Mizu.lines(0.9F, Math.round(n * 0.5F), -0.06F, 0).ramp(RYUU).alpha(0.97F).lit(0.35F).edgeSoft(0), rim = Mizu.claws(n, 0.008F), rim2 = Mizu.claws(n - 3, -0.008F).heat(0.86F), wash = Mizu.claws(n, -0.005F).lit(0.4F);
         c.draw(life + 6, (d, t, age) -> {
             float k = CoreCurve.out((age + 0.7F) / life), run = 1.8F + (reach - 1.8F) * k, h = high * CoreCurve.back((age + 1) / 4.5F) * (float) Math.pow(1 - CoreCurve.clamp(age / (life + 2F)), 0.8), er = CoreCurve.smooth((age - life * 0.42F) / (life * 0.62F));
-            d.at(at).cloth(wall.erode(er), 9, 72, (u, v, o) -> {
-                float an = v * Mth.TWO_PI + 0.10F * u, p = 1 + 0.16F * Mth.sin(5 * an + wob) + 0.08F * Mth.sin(11 * an - wob), r = Math.max(0.3F, run * (1 + 0.03F * Mth.sin(5 * an + wob)) - 2.4F * (1 - u) + 0.45F * (float) Math.pow(u, 4));
-                o.set(Mth.sin(an) * r, ground(g, at, an, r) + h * p * (float) Math.pow(u, 1.9) + 0.05F, Mth.cos(an) * r);
-                o.heat = 0.50F + 0.74F * u;
-            });
+            // 背はなだらかに登り、前の面は根元からえぐれて波頭へ立つ
+            for (int f = 0; f < 2; f++) {
+                boolean front = f == 1;
+                d.at(at).cloth(wall.erode(er), 9, 72, (u, v, o) -> {
+                    float an = v * Mth.TWO_PI + (front ? -0.05F : 0.10F) * u, p = 1 + 0.16F * Mth.sin(5 * an + wob) + 0.08F * Mth.sin(11 * an - wob), crest = run * (1 + 0.03F * Mth.sin(5 * an + wob)) + 0.42F;
+                    float r = Math.max(0.3F, front ? crest + 0.30F * h * (1 - u) - 0.42F * h * Mth.sin(Mth.PI * (float) Math.pow(u, 0.8)) : crest - (1.6F + 0.75F * h) * (1 - u));
+                    o.set(Mth.sin(an) * r, ground(g, at, an, r) + h * p * (float) Math.pow(u, front ? 1.15 : 1.5) + 0.05F, Mth.cos(an) * r);
+                    o.heat = front ? 0.34F + 0.80F * u * u : 0.50F + 0.74F * u;
+                });
+            }
             for (int i = 1; i >= 0; i--) {
                 boolean hang = i == 0;
                 d.at(at).lathe((hang ? rim : rim2).erode(er), 64, 6, (u, v, o) -> {

@@ -229,7 +229,7 @@ final class UzushioFx {
         Vec3 at = c.pos;
         FxGround g = FxGround.around(c.level, at, 11);
         float yaw = c.rand(0, 6.28F);
-        FxStyle rope = Mizu.lines(2.6F, 0.9F, -0.075F, 0).ramp(FUKAMI).alpha(0.97F).lit(0.35F), vein = Mizu.lines(3.4F, 1.5F, -0.11F, 0.01F).lit(0.3F), edge = Mizu.claws(7, -0.045F), top = Mizu.claws(9, 0.008F), top2 = Mizu.claws(7, -0.012F).heat(0.86F), wave = Mizu.claws(16, 0.006F).lit(0.35F), back = Mizu.lines(9, 0.7F, 0.01F, -0.03F).lit(0.4F);
+        FxStyle rope = Mizu.lines(2.6F, 0.9F, -0.075F, 0).ramp(FUKAMI).alpha(0.97F).lit(0.35F), vein = Mizu.lines(3.4F, 1.5F, -0.11F, 0.01F).lit(0.3F), edge = Mizu.claws(7, -0.045F), top = Mizu.claws(9, 0.008F), top2 = Mizu.claws(7, -0.012F).heat(0.86F), wave = Mizu.claws(16, 0.006F).lit(0.35F), back = Mizu.lines(0.8F, 9, -0.05F, 0).lit(0.4F).edgeSoft(0);
         c.draw(34, (d, t, age) -> {
             float up = CoreCurve.back((age + 0.8F) / 5.5F), fall = CoreCurve.in((age - 13) / 15F), h = TALL * up * (1 - 0.92F * fall), er = CoreCurve.smooth((age - 17) / 15F), spin = yaw - age * 0.34F, bulge = 1 + 0.7F * fall;
             for (int k = 0; k < ARMS; k++) {
@@ -267,9 +267,11 @@ final class UzushioFx {
             // 足元を走る輪の波
             float run = 2.5F + 7.0F * CoreCurve.out((age - 0.5F) / 16F), low = 1 - CoreCurve.out(age / 20F), e2 = CoreCurve.smooth((age - 6) / 12F);
             if (age < 19) {
-                d.at(at).lathe(back.erode(e2), 48, 6, (u, v, o) -> {
-                    float r = run - 1.6F * (1 - v), an = u * Mth.TWO_PI;
-                    o.set(r, gy(g, at, an, r) + 1.35F * low * v * v + 0.05F, 1, 0.75F + 0.5F * v);
+                // 筋は裾から波頭へ、回る向きに傾いて駆け上がる
+                d.at(at).cloth(back.erode(e2), 6, 56, (u, v, o) -> {
+                    float r = run - 2.0F * (1 - u), an = v * Mth.TWO_PI - 0.22F * u;
+                    o.set(Mth.sin(an) * r, gy(g, at, an, r) + 1.35F * low * u * u + 0.05F, Mth.cos(an) * r);
+                    o.heat = 0.62F + 0.6F * u;
                 });
                 d.at(at).lathe(wave.erode(e2), 48, 5, (u, v, o) -> {
                     float r = run + 1.1F * v * (0.4F + low), an = u * Mth.TWO_PI;

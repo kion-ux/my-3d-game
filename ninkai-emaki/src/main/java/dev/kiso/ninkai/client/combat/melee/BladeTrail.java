@@ -191,6 +191,11 @@ public final class BladeTrail {
             cut.draw((int) ((end - line.hit + LAST) / Math.max(0.6F, cut.speed)) + 3, (d, age) -> {
                 boolean own = cut.own();
                 float t = time(age);
+                if (own && !line.thrust) {
+                    marks.clear();
+                    glance(d, rim, body, core, path, t);
+                    return;
+                }
                 gather(d.partial(), t, own);
                 float beat = line.hit;
                 for (int a : again) if (t > line.hit + a - 1.4F) beat = line.hit + a;
@@ -295,11 +300,54 @@ public final class BladeTrail {
             return len;
         }
 
+        /**
+         * 一人称の三日月。振りの面はほとんど目を通るので、刃の通り道をそのまま張ると糸になる。
+         * 当たりの前後で刃先が画面のどこを走るかだけをクリップから読み、相手の手前に1枚の弧として張る。
+         */
+        void glance(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, float t) {
+            for (int g = -1; g < again.length; g++) {
+                float hit = line.hit + (g < 0 ? 0 : again[g]), past = t - hit;
+                float gone = Mth.clamp((past - 1.4F) / LAST, 0, 1), head = Mth.clamp((past + 1.5F) / 2.2F, 0, 1);
+                if (head <= 0.05F || gone >= 1) continue;
+                double[] a = onScreen(hit - 1.3F), h = onScreen(hit), b = onScreen(hit + 1.1F);
+                double x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y);
+                if (l < 0.05) continue;
+                x /= l;
+                y /= l;
+                double half = Mth.clamp(l * 0.62, kunai ? 0.55 : 0.80, kunai ? 0.85 : 1.15), cx = Mth.clamp(h[0] * 0.5, -0.30, 0.30), cy = Mth.clamp(h[1] * 0.5, -0.24, 0.12);
+                // 膨らむ側は、構えた胸元（画面の下の中ほど）から遠い側
+                double ox = -y, oy = x;
+                if (ox * cx + oy * (cy + 0.9) < 0) {
+                    ox = -ox;
+                    oy = -oy;
+                }
+                double bow = half * 0.34, fat = kunai ? 0.13 : heavy ? 0.27 : 0.20, far = 1.3;
+                int n = 34;
+                float tail = 0.42F * gone * gone;
+                Mark[] m = new Mark[n + 1];
+                for (int i = 0; i <= n; i++) {
+                    double u = Mth.lerp(i / (float) n, tail, Math.max(head, tail + 0.05F)), w = u * 2 - 1, up = bow * (0.6 - w * w);
+                    double px = cx + x * half * w + ox * up, py = cy + y * half * w + oy * up;
+                    m[i] = new Mark(new Vec3(px * far, py * far, -far), new Vec3((px - ox * fat) * far, (py - oy * fat) * far, -far), hit, true);
+                }
+                sheet(d, rim, body, core, path, m, gone, true);
+            }
+        }
+
+        /** 時刻 u の刃先が見える所（画面の中央からの傾き。上下 0.7 で画面の端） */
+        double[] onScreen(float u) {
+            Vector3f b = new Vector3f(), v = new Vector3f();
+            view(line.clip, u, left, b, v);
+            b.fma(to, v);
+            double z = Math.max(6, -b.z);
+            return new double[] {Mth.clamp(b.x / z, -1.6, 1.6), Mth.clamp(b.y / z, -1.1, 1.1)};
+        }
+
         void crescent(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, float gone, boolean own) {
             float[] len = lengths();
             if (len[len.length - 1] < 0.4F) return;
             // 振り抜くまでは頭が刃に付き、抜けた後は尾から細って先へ吸い込まれる
-            float tail = 0.42F * gone * gone, fat = wide * (1 - 0.45F * gone), alpha = own ? 0.80F : 0.96F;
+            float tail = 0.42F * gone * gone;
             int n = 34;
             Mark[] m = new Mark[n + 1];
             for (int i = 0; i <= n; i++) m[i] = at(len, tail + (1 - tail) * i / n);
@@ -312,13 +360,12 @@ public final class BladeTrail {
                     old = p;
                 }
             }
-            if (own) {
-                // 振りの面はほとんど目を通るので、そのままでは糸になる。画面の下の中ほどへ向けて厚みを持たせる
-                for (int i = 0; i <= n; i++) {
-                    Vec3 a = m[i].a, in = new Vec3(-a.x * 0.5, -0.9 - a.y, -a.z * 0.25);
-                    m[i] = new Mark(a, a.add(in.normalize().scale(kunai ? 0.26 : heavy ? 0.52 : 0.42)), m[i].t, true);
-                }
-            }
+            sheet(d, rim, body, core, path, m, gone, own);
+        }
+
+        void sheet(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, Mark[] m, float gone, boolean own) {
+            int n = m.length - 1;
+            float fat = (own ? 1 : wide) * (1 - 0.45F * gone), alpha = own ? 0.90F : 0.96F;
             Vec3 o = m[n].a;
             FxDraw to = d;
             if (own) {

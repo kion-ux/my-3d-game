@@ -22,8 +22,8 @@ final class LimbTrail {
     private record Mark(Vec3 a, Vec3 b, float age, boolean view) {}
 
     /** 白い風。冷たい鋼にしない */
-    private static final FxRamp KAZE = FxRamp.stops(0F, 0xA9B7BD, 0.4F, 0xDDE6E6, 0.75F, 0xF8FAF6, 1F, 0xFFFFFF);
-    private static final float KEEP = 5.5F;
+    static final FxRamp KAZE = FxRamp.stops(0F, 0xA9B7BD, 0.4F, 0xDDE6E6, 0.75F, 0xF8FAF6, 1F, 0xFFFFFF);
+    private static final float KEEP = 8.5F;
 
     private LimbTrail() {}
 
@@ -39,13 +39,13 @@ final class LimbTrail {
         FxPose pose = new FxPose();
         FxRamp ramp = cut.chi ? Kiken.ramp(cut.fx) : KAZE;
         boolean slow = cut.move.kind == MeleeMove.Kind.SLAM || cut.move.kind == MeleeMove.Kind.SPRINT || cut.move.isFinisher();
-        float lead = slow ? 3.4F : 2.4F;
-        FxStyle body = FxStyle.tile("slash", "noise").uvA(1, 1).uvB(2, 0.8F).warp(0.05F).calm(0.6F).ramp(ramp).glow(cut.chi ? 0.45F : 0.15F).bloom(cut.chi ? 0.5F : 0.15F).lit(cut.chi ? 0 : 0.35F).edge(0.03F, 0.14F).edgeSoft(0.16F).soft(0.05F);
+        float lead = slow ? 3.6F : 2.9F;
+        FxStyle body = FxStyle.tile("wind", "noise").uvA(0.8F, 0.6F).uvB(1.4F, 0.8F).calm(0.9F).ramp(ramp).glow(cut.chi ? 0.55F : 0.2F).bloom(cut.chi ? 0.6F : 0.2F).lit(cut.chi ? 0 : 0.35F).edge(0, 0.10F).edgeSoft(0.12F).soft(0.05F);
         FxStyle core = FxStyle.strip().ramp(ramp).heat(1.3F).glow(cut.chi ? 0.75F : 0.35F).bloom(cut.chi ? 0.8F : 0.25F).soft(0).bias(0.1F);
         FxPath path = new FxPath();
         cut.draw(9, (d, age) -> {
             boolean own = cut.own();
-            if (age >= cut.hit - lead && age <= cut.hit + 1.5F && !(own && kick)) {
+            if (age >= cut.hit - lead && age <= cut.hit + 1.5F) {
                 Mark last = marks.isEmpty() ? null : marks.get(marks.size() - 1);
                 if (last == null || age - last.age > 0.03F) {
                     Mark m;
@@ -57,16 +57,33 @@ final class LimbTrail {
                         m = new Mark(pose.pos(), pose.pos(), age, pose.view);
                     }
                     if (last != null && last.view != m.view) marks.clear();
+                    if (last != null && kick) between(marks, last, m, BoneSources.pos(cut.who, "leg_" + q, d.partial(), 0, 0, 0));
                     if (last == null || m.a.distanceToSqr(last.a) > 4.0E-4) marks.add(m);
                 }
             }
             marks.removeIf(m -> age - m.age > KEEP);
             if (marks.size() < 3) return;
-            float gone = Mth.clamp((age - cut.hit - 0.8F) / 5F, 0, 1);
+            float gone = Mth.clamp((age - cut.hit - 1.2F) / (kick && !own ? 6.5F : 4.5F), 0, 1);
             if (gone >= 1) return;
-            if (kick) sweep(d, body, core, path, marks, gone, cut.chi);
+            if (kick) sweep(d, body, core, path, marks, gone, cut.chi, own);
             else streak(d, core, path, marks, gone, cut.chi, own);
         });
+    }
+
+    /** 1こまで大きく回った時は、股のまわりの弧で間を埋める（こま数が少ない環境でも角ばらない） */
+    private static void between(List<Mark> marks, Mark p, Mark q, Vec3 hip) {
+        double gap = p.a.distanceTo(q.a);
+        int n = (int) Math.min(6, gap / 0.22);
+        for (int i = 1; i < n; i++) {
+            float k = i / (float) n;
+            marks.add(new Mark(round(p.a, q.a, hip, k), round(p.b, q.b, hip, k), Mth.lerp(k, p.age, q.age), false));
+        }
+    }
+
+    private static Vec3 round(Vec3 a, Vec3 b, Vec3 o, float k) {
+        Vec3 v = a.lerp(b, k).subtract(o);
+        double l = Mth.lerp(k, a.distanceTo(o), b.distanceTo(o));
+        return v.lengthSqr() < 0.01 ? a.lerp(b, k) : o.add(v.normalize().scale(l));
     }
 
     private static Vec3 at(List<Mark> m, float k, boolean tip) {
@@ -82,17 +99,17 @@ final class LimbTrail {
         return tip ? k.a : k.b;
     }
 
-    private static void sweep(FxDraw d, FxStyle body, FxStyle core, FxPath path, List<Mark> m, float gone, boolean chi) {
+    private static void sweep(FxDraw d, FxStyle body, FxStyle core, FxPath path, List<Mark> m, float gone, boolean chi, boolean own) {
         Vec3 o = m.get(m.size() - 1).a;
         float from = gone * 0.55F;
-        d.at(o).cloth(body.alpha(chi ? 0.9F : 0.62F).erode(0.08F + 0.9F * gone), 26, 3, (u, v, n) -> {
+        d.at(o).cloth(body.alpha((chi ? 0.95F : 0.7F) * (own ? 0.7F : 1)).erode(0.9F * gone), 26, 3, (u, v, n) -> {
             float k = from + (1 - from) * u;
             Vec3 a = at(m, k, true), b = at(m, k, false);
             // 爪先が濃く、脛へ向かって細る。尾は針の先になる
             float wide = (float) Math.pow(Math.sin(Math.PI * Math.pow(Mth.clamp(u, 0.004F, 0.996F), 1.9)), 0.7) * (1 - 0.5F * gone);
-            Vec3 w = a.add(a.subtract(b).scale(0.16)).lerp(b, (1 - v) * 0.95 * wide).subtract(o);
+            Vec3 w = a.add(a.subtract(b).scale(0.16)).lerp(b, (1 - v) * (own ? 0.5 : 0.95) * wide).subtract(o);
             n.set((float) w.x, (float) w.y, (float) w.z);
-            n.heat = 0.42F + 0.62F * v;
+            n.heat = 0.62F + 0.60F * v;
         });
         path.clear();
         for (int i = 0; i <= 26; i++) {

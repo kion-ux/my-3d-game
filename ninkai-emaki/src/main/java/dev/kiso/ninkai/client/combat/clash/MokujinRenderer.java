@@ -151,8 +151,7 @@ final class MokujinRenderer extends NkEntityRenderer<Mokujin> {
         float sway = loose ? 6.5F * Mth.sin(k.age * 0.62F) * (1F - k.age / 32F) : 0F, sway2 = loose ? 6.5F * Mth.cos(k.age * 0.62F) * (1F - k.age / 32F) : 0F;
         // 骨は親（台）の向きで傾いてから回る
         org.joml.Quaternionf q = new org.joml.Quaternionf().rotateX((k.tx + sway) * Mth.DEG_TO_RAD).rotateZ((k.tz + sway2) * Mth.DEG_TO_RAD).rotateY(k.angle * Mth.DEG_TO_RAD);
-        org.joml.Vector3f a = q.getEulerAnglesZYX(new org.joml.Vector3f());
-        m.setRotation(mi, a.x * Mth.RAD_TO_DEG, a.y * Mth.RAD_TO_DEG, a.z * Mth.RAD_TO_DEG, 1F);
+        m.setRotation(mi, q);
         // 風のない所でも、垂れや腕はわずかに落ち着かない
         float idle = (float) Math.sin(now * 0.05 + e.getId()) * 0.5F;
         for (int i = 1; i <= 4; i++) {

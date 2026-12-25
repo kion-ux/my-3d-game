@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.IllagerModel;
+import net.minecraft.client.model.PiglinModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -40,7 +41,7 @@ public final class VanillaMobs {
     private VanillaMobs() {}
 
     private static boolean ours(EntityModel<?> m) {
-        return !(m instanceof PlayerModel) && (m instanceof HumanoidModel || m instanceof IllagerModel) && m.getClass().getName().startsWith("net.minecraft.");
+        return (!(m instanceof PlayerModel) || m instanceof PiglinModel) && (m instanceof HumanoidModel || m instanceof IllagerModel) && m.getClass().getName().startsWith("net.minecraft.");
     }
 
     private static Parts parts(EntityModel<?> m) {
@@ -49,6 +50,10 @@ public final class VanillaMobs {
 
     private static void save(Parts p) {
         for (ModelPart x : p.all()) SAVED.add(new Saved(x, x.storePose(), x.xScale, x.yScale, x.zScale));
+    }
+
+    private static ModelPart[] over(PlayerModel<?> m) {
+        return new ModelPart[] {m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants};
     }
 
     /** {@code setupAnim} の直後 */
@@ -62,6 +67,7 @@ public final class VanillaMobs {
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         Parts parts = parts(model);
         save(parts);
+        if (model instanceof PlayerModel<?> o) for (ModelPart x : over(o)) SAVED.add(new Saved(x, x.storePose(), x.xScale, x.yScale, x.zScale));
         posed = model;
         Pose p = POSE;
         PlayerPoser.base(parts, false, p);
@@ -83,6 +89,10 @@ public final class VanillaMobs {
         BodyLayer.apply(p, e, m);
         PlayerPoser.apply(parts, p);
         if (parts.hat() != null) parts.hat().copyFrom(parts.head());
+        if (model instanceof PlayerModel<?> o) { // ピグリンの服
+            ModelPart[] outer = over(o), inner = {parts.body(), parts.rightArm(), parts.leftArm(), parts.rightLeg(), parts.leftLeg()};
+            for (int i = 0; i < outer.length; i++) outer[i].copyFrom(inner[i]);
+        }
         if (parts.crossed() != null) { // 組んだ腕は胸に付いていく
             ModelPart c = parts.crossed();
             Quaternionf d = p.wrot[Rig.CHEST].mul(chestQ.conjugate(), new Quaternionf());

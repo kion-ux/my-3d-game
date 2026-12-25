@@ -184,6 +184,13 @@ public final class NkModelInstance {
         rot[bone].slerp(NkModel.euler(b.rx + x, b.ry + y, b.rz + z, scratchQ), weight);
     }
 
+    /** 束縛姿勢からの回転を四元数で決める。半回転を超える動きでも裏返らない */
+    public void setRotation(int bone, org.joml.Quaternionfc q) {
+        if (bone < 0) return;
+        NkModel.Bone b = model.bones[bone];
+        rot[bone].set(q).mul(NkModel.euler(b.rx, b.ry, b.rz, scratchQ));
+    }
+
     /** 束縛姿勢からの位置をずらす(px) */
     public void offset(int bone, float x, float y, float z) {
         if (bone >= 0) pos[bone].add(x, y, z);

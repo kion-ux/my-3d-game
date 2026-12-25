@@ -216,7 +216,7 @@ def paper(c, tone=.6):
     c.edge = .5
 
 
-DISPLAY = {'firstperson_righthand': dict(pos=[-1.0, -2.0, .4], rot=[4, 30, 0], scale=.30), 'thirdperson_righthand': dict(pos=[0, -3.0, -1.2], rot=[60, 0, 0], scale=.30),
+DISPLAY = {'firstperson_righthand': dict(pos=[-1.0, -2.0, .4], rot=[4, 30, 0], scale=.19), 'thirdperson_righthand': dict(pos=[0, -3.0, -1.2], rot=[60, 0, 0], scale=.30),
            'ground': dict(pos=[0, 2, 0], rot=[0, 0, 0], scale=.7, fit=True), 'fixed': dict(pos=[0, 0, 0], rot=[0, 20, 0], scale=1.0, fit=True), 'gui': 'flat'}
 
 

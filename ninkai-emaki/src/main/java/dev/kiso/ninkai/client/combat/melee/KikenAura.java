@@ -11,7 +11,6 @@ import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.fx.FxPayload;
 import dev.kiso.ninkai.jutsu.School;
-import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.util.NkId;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -81,7 +80,7 @@ public final class KikenAura {
     }
 
     private static FxNode orb(FxContext c, Flame f, String bone, FxRamp ramp) {
-        FxStyle skin = FxStyle.tile("flame", "noise").uvA(2, 0.7F).scrollA(0.012F, -0.05F).uvB(2.2F, 1.1F).scrollB(-0.01F, -0.03F).calm(0.35F).ramp(ramp).glow(0.35F).bloom(0.5F).lit(0).fresnel(0.55F, 0.8F).soft(0);
+        FxStyle skin = FxStyle.tile("flame", "noise").uvA(2, 0.7F).scrollA(0.012F, -0.05F).uvB(2.2F, 1.1F).scrollB(-0.01F, -0.03F).calm(0.35F).ramp(ramp).glow(0.35F).bloom(0.5F).lit(0).fresnel(0.25F, 0.8F).soft(0);
         FxStyle core = FxStyle.glow().ramp(ramp).heat(1.25F).bloom(0.8F).soft(0);
         FxStyle tongue = FxStyle.tile("flame", "noise").uvA(1, 0.5F).scrollA(0, -0.07F).uvB(1.4F, 0.9F).scrollB(0, -0.04F).calm(0.45F).ramp(ramp).glow(0.45F).bloom(0.5F).lit(0).edge(0.2F, 0.3F).edgeSoft(0.25F).soft(0);
         FxAnchor hand = FxAnchor.bone(f.who, bone);
@@ -105,16 +104,16 @@ public final class KikenAura {
             FxPose flat = new FxPose().set(pose.view, mid.x, mid.y, mid.z);
             flat.rot.identity();
             FxDraw o = d.anchor(flat);
-            o.billboard(core.alpha(0.55F * a), s * 1.5F, 0);
+            o.billboard(core.alpha(0.8F * a), s * 1.75F, 0);
             o.push();
             o.rotY(now * 7 + phase * 40).rotX(20);
-            o.sphere(skin.alpha(a).erode(0.30F + 0.35F * (1 - k)), s);
+            o.sphere(skin.alpha(a * 0.75F).erode(0.46F + 0.25F * (1 - k)), s);
             o.pop();
-            // 流れる舌が三枚
+            // 流れる舌が五枚
             Vec3 way = drift.normalize();
-            float len = (float) Math.min(pose.view ? 0.28 : 0.85, drift.length() * 1.1 + s * 0.7);
+            float len = (float) Math.min(pose.view ? 0.28 : 0.85, drift.length() * 1.2 + s * (0.9 + 0.35 * Mth.sin(now * 1.1F + phase)));
             o = d.anchor(flat).face(way).rotX(90);
-            for (int i = 0; i < 3; i++) o.push().rotY(i * 120 + now * 5 + phase * 30).petal(tongue.alpha(a * 0.9F).erode(0.22F + 0.1F * Mth.sin(now * 0.7F + i * 2 + phase)), len, s * 1.25F, 74, 14, 0.6F, 0.9F, 0.5F).pop();
+            for (int i = 0; i < 5; i++) o.push().rotY(i * 72 + now * 5 + phase * 30).petal(tongue.alpha(a * 0.9F).erode(0.22F + 0.1F * Mth.sin(now * 0.7F + i * 2 + phase)), len, s * 1.25F, 74, 14, 0.6F, 0.9F, 0.5F).pop();
         });
     }
 }

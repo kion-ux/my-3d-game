@@ -14,10 +14,14 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -72,6 +76,9 @@ public final class CameraCinematic {
     private static boolean eyes;
     private static double clock, born, leave = -1, bars, clear = 1;
     private static boolean wasShift;
+    /** 今のカットの置き場所のずらし。カットの始めに一度だけ選ぶ */
+    @Nullable private static CutList.Cut set;
+    private static Stand stand = Stand.HOME;
 
     private CameraCinematic() {}
 
@@ -102,6 +109,7 @@ public final class CameraCinematic {
         born = CameraClock.seconds();
         leave = -1;
         clear = 1;
+        set = null;
         now = null;
         wasShift = mc.options.keyShift.isDown();
         if (l.rank.ordinal() >= JutsuRank.A.ordinal()) Stage.quiet(eyes ? l.eyesLength() : l.length() + l.out);
@@ -170,7 +178,12 @@ public final class CameraCinematic {
             }
             t -= q.ticks;
         }
-        Vec3 look = c.look.get().lerp(c.lookTo.get(), k), at = c.from.get().lerp(c.to.get(), k);
+        if (c != set) {
+            set = c;
+            stand = stand(p, c);
+            clear = 1;
+        }
+        Vec3 look = c.look.get().lerp(c.lookTo.get(), k), at = stand.move(c.from.get().lerp(c.to.get(), k), look, p.position(), c.free);
         // 壁の向こうへは置かない。塞がれたら、術者（空中のカットは見る点）の側へ寄せる
         Vec3 pivot = c.free ? look : p.getPosition(CutList.partial()).add(0, p.getBbHeight() * 0.8, 0), d = at.subtract(pivot);
         double free = c.free ? open(p, look, at, d) : ShoulderCamera.sweep(p, pivot, d);
@@ -179,6 +192,70 @@ public final class CameraCinematic {
         Vec3 f = look.subtract(at);
         float yaw = (float) (Mth.atan2(f.z, f.x) * Mth.RAD_TO_DEG) - 90, pitch = (float) -(Mth.atan2(f.y, f.horizontalDistance()) * Mth.RAD_TO_DEG);
         return new View(at, yaw, pitch, (float) Mth.lerp(k, c.roll, c.rollTo), (float) Mth.lerp(k, c.fov, c.fovTo));
+    }
+
+    /** 置き場所のずらし方: 上へ・横へ（見る点までの距離に対する割合）と、左右の入れ替え */
+    private record Stand(double up, double side, boolean mirror) {
+        static final Stand HOME = new Stand(0, 0, false);
+        static final Stand[] TRY = {HOME, new Stand(0.10, 0, false), new Stand(0.05, 0.22, false), new Stand(0.05, -0.22, false), new Stand(0.26, 0, false), new Stand(0, 0, true), new Stand(0.14, 0.45, false), new Stand(0.14, -0.45, false), new Stand(0.14, 0, true), new Stand(0.45, 0, false)};
+
+        Vec3 move(Vec3 at, Vec3 look, Vec3 who, boolean free) {
+            if (this == HOME) return at;
+            Vec3 d = at.subtract(look);
+            double len = d.length();
+            if (mirror) {
+                // 術者のそばのカットは体の前後の軸で、空中のカットは見る点と術者を結ぶ軸で、左右を返す
+                Vec3 a = free ? look.subtract(who) : look.subtract(at);
+                a = new Vec3(a.x, 0, a.z);
+                if (a.lengthSqr() > 1.0E-4) {
+                    a = a.normalize();
+                    Vec3 r = new Vec3(-a.z, 0, a.x), from = free ? d : at.subtract(who);
+                    at = at.subtract(r.scale(2 * from.dot(r)));
+                }
+            }
+            Vec3 r = new Vec3(-d.z, 0, d.x);
+            if (r.lengthSqr() > 1.0E-4) at = at.add(r.normalize().scale(side * len));
+            return at.add(0, up * len, 0);
+        }
+    }
+
+    /** カメラの道すじ（始め・中ほど・終わり）を先に調べ、すぐ前を物がふさがない置き場所を選ぶ。元の構図がいちばん先 */
+    private static Stand stand(LocalPlayer p, CutList.Cut c) {
+        Stand best = Stand.HOME;
+        double top = -1;
+        for (Stand s : Stand.TRY) {
+            double sum = 0;
+            for (int i = 0; i < 3; i++) {
+                double k = c.ease.applyAsDouble(i * 0.5);
+                Vec3 look = c.look.get().lerp(c.lookTo.get(), k);
+                sum += sight(p, s.move(c.from.get().lerp(c.to.get(), k), look, p.position(), c.free), look);
+            }
+            if (sum > 2.93) return s;
+            if (sum > top + 0.12) {
+                top = sum;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    /** at から look を見た画面のうち、手前 7 ブロックまでに物が無い割合 0..1。足もとの地面は数えない */
+    private static double sight(LocalPlayer p, Vec3 at, Vec3 look) {
+        if (!p.level().noBlockCollision(null, AABB.ofSize(at, 0.5, 0.4, 0.5))) return 0;
+        Vec3 f = look.subtract(at);
+        double need = Math.min(7, f.length() * 0.6), open = 0, all = 0;
+        f = f.normalize();
+        Vec3 r = f.cross(new Vec3(0, 1, 0));
+        r = r.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : r.normalize();
+        Vec3 u = r.cross(f);
+        for (int i = -2; i <= 2; i++) for (int j = -1; j <= 1; j++) {
+            Vec3 way = f.add(r.scale(i * 0.33)).add(u.scale(j * 0.34)).normalize();
+            BlockHitResult hit = p.level().clip(new ClipContext(at, at.add(way.scale(need)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+            double w = i == 0 && j == 0 ? 2 : 1;
+            all += w;
+            open += w * (hit.getType() == HitResult.Type.MISS || hit.getDirection() == Direction.UP ? 1 : 0.5 * hit.getLocation().distanceTo(at) / need);
+        }
+        return open / all;
     }
 
     /**

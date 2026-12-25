@@ -29,6 +29,7 @@
 
 ## 宙に残る筆跡 `FudeMoji`
 - `FudeMoji.paint(d, Shape, seed, at, right, facing, 大きさ, 進み0..1, 乾き0..1, 列)` … 任意の一筆を宙に描く。`Shape.at(t, o)` に中心・向き・半幅を返す（円相の輪も同じ筆）
+- 走り抜ける技の画は `along`（体に付いて進む）。置き去りにすると後ろのカメラを塞ぐ
 - 点画を足す時は `kaku(始点, 制御点, 終点, 幅の節…)`
 
 ## 墨すべり・墨染み
@@ -37,7 +38,9 @@
 
 ## 円相・墨龍 `EnsouBokuryuu`
 - 時間割は `player/fude_ensou` と同じ定数（`DRAW`・`CLOSED`・`THRUST`）。龍の段階は `fxParam`（`SWIM/ROAR/COIL/DIVE`）
+- カットは輪を引く所・昇る所の二枚。獲物を捕えた時だけ、巻き上げと叩きつけを地から見上げる三枚目が続く（`coil`。守りも延びる）
 - 模型 `jutsu/bokuryuu`（頭: `fly/roar/bite`、印 `mouth throat eye_r/l whisker_r/l`）・`jutsu/bokuryuu_o`（穂先の尾）。作り直し `python3 tools/nk/content/fx_bokuryuu.py`
 
 ## 墨の雨 `SumiNoAme`
 - 術者のまわり半径 12、10 秒。敵は墨染み、術者は雨の中で筆の墨が満ちる。屋根の下の敵は濡れない
+- 遠くを紙の色の霞で埋める。日輪は四角の布を丸く寄せて塗る（放射の布は芯が黒く抜けるので使わない）

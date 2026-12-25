@@ -42,6 +42,10 @@ final class RengaFx {
         FxRegistry.register("taijutsu/renga/blow", RengaFx::blow);
         FxRegistry.register("taijutsu/renga/bite", RengaFx::bite);
         FxRegistry.register("taijutsu/renga/wall", RengaFx::wall);
+        FxRegistry.register("taijutsu/renga/break", c -> {
+            List<FxNode> old = c.entity() == null ? null : FANGS.remove(c.entity());
+            if (old != null) old.forEach(FxNode::kill);
+        });
     }
 
     /** 踏み込み。体の後ろに墨の線が流れる */

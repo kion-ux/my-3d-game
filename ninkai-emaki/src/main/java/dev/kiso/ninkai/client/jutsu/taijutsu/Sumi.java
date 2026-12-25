@@ -94,6 +94,32 @@ final class Sumi {
         });
     }
 
+    /** 打点の星。骨の白に墨の縁の筆を、長さも向きも不揃いに八方へ跳ねさせる */
+    static void star(FxContext c, Vec3 at, float size, float life) {
+        FxStyle ivory = paint(KIBA).glow(0.18F).bloom(0.2F).bias(0.6F);
+        int n = 9 + c.random.nextInt(3);
+        float[] turn = new float[n], len = new float[n];
+        float base = c.rand(0, 6.28F);
+        for (int i = 0; i < n; i++) {
+            turn[i] = base + (i + c.rand(-0.32F, 0.32F)) * 6.28F / n;
+            len[i] = i % 3 == 0 ? c.rand(1.0F, 1.4F) : c.rand(0.5F, 0.8F);
+        }
+        c.draw(Mth.ceil(life), (d, t, age) -> {
+            float k = age / life;
+            if (k >= 1) return;
+            var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+            Vec3 left = new Vec3(cam.getLeftVector()), up = new Vec3(cam.getUpVector());
+            // 1コマ目から開ききり、根元から痩せて先だけが飛ぶ
+            float open = 0.8F + 0.35F * CoreCurve.out(age / 1.2F), tail = 0.75F * CoreCurve.smooth((age - 0.8F) / (life - 0.8F));
+            ivory.erode(CoreCurve.in(k) * 0.7F);
+            for (int i = 0; i < n; i++) {
+                Vec3 dir = left.scale(Mth.cos(turn[i])).add(up.scale(Mth.sin(turn[i])));
+                float l = size * len[i] * open, w = size * 0.17F * (1 - 0.6F * tail);
+                stroke(d, ivory, 6, true, u -> at.add(dir.scale(l * Mth.lerp(u, tail, 1))), u -> w * (float) Math.pow(Math.max(0, 1 - u * 0.97F), 0.8), null);
+            }
+        });
+    }
+
     /** 打点の一瞬。1コマ目だけ墨の大きな飛沫、その中に朱、すぐ点になって散る */
     static void flash(FxContext c, Vec3 at, Vec3 dir, float size, boolean heavy) {
         FxStyle ink = FxStyle.sprite("ink_splash_" + (1 + c.random.nextInt(5))).ramp(INK).glow(0).bloom(0).soft(0).bias(0.35F);
@@ -105,6 +131,7 @@ final class Sumi {
             d.billboard(shu.frameAt(0.10F + t * 0.85F), at, size * (0.95F + 0.2F * t), rot + 40);
             if (age < 1.6F) d.billboard(paper.frameAt(0.10F + t * 0.8F), at, size * 0.55F, rot + 15);
         });
+        star(c, at, size * (heavy ? 1.25F : 0.95F), heavy ? 4.5F : 3.2F);
         // 墨の粒は打った向きへ抜ける
         c.emit("ink_drip").ramp(INK).matte().lit(0.3F).at(at).sphere(0.12F).dir(dir.add(0, 0.25, 0), heavy ? 46 : 38).speed(0.14F, heavy ? 0.62F : 0.4F).gravity(0.04F).drag(0.93F)
             .life(8, heavy ? 22 : 14).size(size * 0.05F, size * 0.15F).sizeCurve(Curve.SHRINK).rotation(0, 360).streak(0.7F).pickFrame().burst(heavy ? 16 : 7);

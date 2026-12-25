@@ -52,6 +52,8 @@ public final class HumanAnimator {
     public final SignLayer signs = new SignLayer();
     private boolean ninja;
     private float moving, movingO, armsFree = 1F, armsFreeO = 1F, lean, leanO, stance, stanceO;
+    /** 弓・弩・望遠鏡・食べ物などを使っている度合い。体はバニラの構えに戻り、狙った先へ腕がまっすぐ伸びる */
+    private float aim, aimO;
     private float aura, auraO;
     private int auraColor = 0x7FC8FF;
     private CastState.Phase phase = CastState.Phase.NONE;
@@ -224,7 +226,9 @@ public final class HumanAnimator {
         boolean loose = e.isPassenger() || e.isSwimming() || e.isFallFlying() || e.isVisuallyCrawling() || !e.onGround() && !e.isInWater() && Math.abs(e.getDeltaMovement().y) > 0.12;
         moving += ((loose ? 1F : Mth.clamp(e.walkAnimation.speed() * 3F, 0F, 1F)) - moving) * 0.35F;
         armsFreeO = armsFree;
-        boolean using = e.isUsingItem() || e.swinging || e.isVisuallySwimming() || e.isFallFlying();
+        boolean aiming = BodyLayer.aiming(e), using = aiming || e.swinging || e.isVisuallySwimming() || e.isFallFlying();
+        aimO = aim;
+        aim = Mth.approach(aim, aiming ? 1F : 0F, aiming ? 0.34F : 0.2F);
         armsFree += ((using ? 0F : 1F) - armsFree) * (using ? 0.8F : 0.3F);
         stanceO = stance;
         stance = Mth.approach(stance, ninja || wield != null || forcedNinja ? 1F : 0F, 0.2F);
@@ -457,7 +461,8 @@ public final class HumanAnimator {
     public void evaluate(LivingEntity e, Pose p, float partial) {
         double now = prepare(e, partial);
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
-        float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree), st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
+        float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree);
+        float st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance)) * (1F - SignLayer.smooth(Mth.lerp(partial, aimO, aim)));
         Walk.apply(e, p, partial, Mth.lerp(st, 0.55F * BodyConfig.strength(), 1F) * mov, arms);
         for (Playing pl : oldIdle) layer(p, pl, now, st * (1F - mov) * pl.weight(now), 1F, arms, e);
         if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F : 1F - mov), 1F - mov, arms, e);

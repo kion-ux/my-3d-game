@@ -193,7 +193,7 @@ final class NkModelParser {
     private NkModel.Dyn dyn(JsonObject d) {
         float[] limit = floats(d, "limit", 3, new float[] {60, 40, 60});
         return new NkModel.Dyn(GsonHelper.getAsFloat(d, "stiff", 0.25F), GsonHelper.getAsFloat(d, "damp", 0.8F), GsonHelper.getAsFloat(d, "grav", 0.4F),
-            GsonHelper.getAsFloat(d, "drag", 0.5F), GsonHelper.getAsFloat(d, "wind", 1F), limit[0], limit[1], limit[2], GsonHelper.getAsBoolean(d, "collide", true));
+            GsonHelper.getAsFloat(d, "drag", 0.5F), GsonHelper.getAsFloat(d, "wind", 1F), limit[0], limit[1], limit[2], GsonHelper.getAsBoolean(d, "collide", true), GsonHelper.getAsFloat(d, "air", 0F));
     }
 
     /** 揺れ骨の先端 = 指定 → 子の揺れ骨の支点 → 自分の形の重心の2倍 → 他の子の支点 */

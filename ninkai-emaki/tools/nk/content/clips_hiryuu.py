@@ -456,7 +456,7 @@ def hiryuu_tenshou():
     c.key(176, tk, ease='inout_sine')
     c.key(179, tk, hips_pos=(-.8, -1.6, -.9), hand=(-12.0, 25.6, -1.6), ease='inout_sine')
     # 抜いて、前へ向き直りながら一回し
-    c.key(183, tk, hips=(2, 140, 0), chest=(6, -6, 0), hand=(-9.6, 30.0, 0), tip=(.30, -.94, .1), look=(4, 90, 0), foot_r=(2.6, 1.0, -1.0, 0, -110), foot_l=(1.0, 0, 1.6, 0, 130), hips_pos=(-.4, -1.0, -.6), ease='out_cubic')
+    c.key(183, tk, hips=(2, 140, 0), chest=(6, -6, 0), hand=(-9.6, 30.0, 0), tip=(.30, -.94, .1), look=(4, 90, 0), foot_r=(2.6, 1.0, -1.0, 0, -110), foot_l=(1.0, 0, 1.6, 0, 130), hips_pos=(-.4, -1.0, -.6), ease='inout_sine')
     c.key(187, KAMAE, hips=(2, 60, 0), hips_pos=(0, -1.4, -.2), torso=(2, 0, 0), chest=(6, 8, 0), hand=(3.0, 29.4, -3.4), tip=(.70, .30, .62), foot_r=(3.6, 0, 1.6, 0, -20), foot_l=(-1.6, .8, 1.0, 0, 60), look=(4, 20, 0), arm_l=(60, 0, -50), reachw_r=0, reachw_l=0, plantw_r=1, ease='smooth')
     c.key(191, KAMAE, hips=(2, -6, 0), hips_pos=(0, -1.8, 0), chest=(4, -8, 0), hand=(9.4, 24.0, -3.2), tip=(.60, .56, -.56), foot_l=(-2.8, .6, -3.4, 0, 8), reachw_r=0, reachw_l=0, plantw_r=1, ease='smooth')
     c.key(195, KAMAE, hips_pos=(.4, -3.8, .8), chest=(-8, -14, 0), reachw_r=0, reachw_l=0, plantw_r=1, ease='out_cubic')

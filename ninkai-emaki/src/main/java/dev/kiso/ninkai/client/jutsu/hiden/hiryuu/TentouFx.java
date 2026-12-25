@@ -130,7 +130,7 @@ final class TentouFx {
             Vec3 out = way.lengthSqr() < 1 ? c.dir : way.normalize(), over2 = out.cross(new Vec3(0, 1, 0)).scale(-lr);
             cut.cut(FALL - THROW - 2).from(CutList.at(top.add(over2.scale(4.6)).add(out.scale(-3.2)).add(0, -5.5, 0))).to(CutList.at(top.add(over2.scale(5.4)).add(out.scale(-1.2)).add(0, -3.0, 0))).look(CutList.at(top.add(0, -1.6, 0))).lookTo(CutList.at(top.add(0, -0.3, 0))).roll(-10, 6).fov(0.02F, 0.10F).free();
             // 落ちる槍を天から追い、的で止まる
-            cut.cut(LAND - FALL - 1).from(cut.aim(at, lr * 6.3, 0.9, 5.3)).to(cut.aim(at, lr * 6.5, 1.0, 5.5)).look(CutList.at(at.add(0, 10, 0))).lookTo(CutList.at(at.add(0, 4.6, 0))).ease(CutList::in).fov(0.18F, 0.16F).roll(6, 4).free();
+            cut.cut(LAND - FALL - 1).from(cut.aim(at, lr * 6.3, 0.9, 5.3)).to(cut.aim(at, lr * 6.5, 1.0, 5.5)).look(CutList.at(at.add(0, 8.5, 0))).lookTo(CutList.at(at.add(0, 4.6, 0))).ease(CutList::linear).fov(0.18F, 0.16F).roll(6, 4).free();
             cut.cut(14).from(cut.aim(at, lr * 6.5, 1.0, 5.5)).to(cut.aim(at, lr * 8.0, 1.8, 7.0)).look(CutList.at(at.add(0, 4.6, 0))).lookTo(CutList.at(at.add(0, 4.0, 0))).fov(0.16F, 0.20F).roll(4, 0).free();
             cut.out(9);
             cut.gaze(THROW, 5, () -> top, 0.72F, -2, 0).gaze(FALL, 7, () -> at.add(0, 1.2, 0), 0.9F).gaze(LAND + 10, 10, null, 0);

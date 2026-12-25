@@ -213,9 +213,9 @@ final class TenshouFx {
 
     // ------------------------------------------------------------ 雲
 
-    /** 龍が抜けて来る雲の裂け目。塊が円く弾け、縁だけ金に光る */
+    /** 龍が抜けて来る雲の裂け目。破れた霞が円く弾け、縁だけ金に光る */
     private static void clouds(FxContext c, Ba b) {
-        FxStyle puff = FxStyle.sprite("smoke_poof").ramp(KUMO).glow(0).bloom(0.10F).lit(0).soft(2), mist = FxStyle.sprite("mist_loop").ramp(KUMO).glow(0).bloom(0).lit(0).soft(3);
+        FxStyle mist = FxStyle.sprite("mist_loop").ramp(KUMO).glow(0).bloom(0).lit(0).soft(3);
         int n = 54, seed = c.raw.seed() & 1023;
         c.draw(HIKARI - 6, 92, (d, t, age) -> {
             float in = CoreCurve.smooth(age / 8), burst = CoreCurve.out((age - 7) / 16), gone = CoreCurve.smooth((age - 52) / 40);
@@ -224,8 +224,7 @@ final class TenshouFx {
                 float rad = b.k * ((2 + 13 * v) * (0.55F + 0.45F * in) + 9 * burst * (0.5F + 0.5F * w)), big = b.k * (1.4F + 4.6F * q * q) * (0.6F + 0.5F * burst) * in;
                 Vec3 p = b.hole.add(Math.sin(an) * rad, b.k * (3 * (w - 0.5F) + 2.5F * burst * q), Math.cos(an) * rad);
                 float bright = 0.20F + 0.30F * w + 0.55F * CoreCurve.clamp(1 - rad / (b.k * 13)) + 0.35F * (float) Math.exp(-Math.abs(age - 8) * 0.25F), er = Math.max(CoreCurve.clamp(1 - in * 1.2F), CoreCurve.clamp(gone * 1.6F - 0.6F * q));
-                if (i % 4 == 0) d.billboard(puff.frame(6.5F + 2.2F * w + 0.8F * Mth.sin(age * 0.05F + i)).heat(bright + 0.18F).erode(Math.max(er, 0.34F)), p, big * 0.8F, w * 70 - 35);
-                else d.billboard(mist.frame((age * 0.4F + w * 32) % 32).heat(bright * 1.2F + 0.12F).alpha(0.8F * (1 - er)), p, big * 1.9F, w * 360 + age * 0.4F);
+                d.billboard(mist.frame((age * 0.4F + w * 32) % 32).heat(bright * 1.2F + 0.12F).alpha(0.8F * (1 - er)), p, big * 1.9F, w * 360 + age * 0.4F);
             }
         });
         c.emit(FxStyle.spark()).ramp(HiryuusouFx.KIN).glow(1).bloom(1).at(b.hole).sphere(4 * b.k).dir(b.p(0, 18, 4).subtract(b.hole), 34).speed(0.6F * b.k, 1.9F * b.k).drag(0.95F).life(14, 30).size(0.08F, 0.2F).streak(2.2F).core().after(RYUU - 1).burst(50);

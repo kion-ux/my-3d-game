@@ -248,9 +248,12 @@ final class HitFx {
     /** 叩きつけ。scale=半径 */
     private static void slam(FxContext c) {
         float r = Math.max(1.2F, c.scale);
-        WorldFx.quake(c, r, 0.8F);
-        star(c.with(c.pos.add(0, 0.3, 0), c.dir, 1), c.ramp(FxRamp.SPARK), 0.6F * r, 6);
-        c.light(3 * r, 0xFFD8A0, 1.6F, 7);
+        boolean own = c.color(-1) != -1; // 流派の煙（墨など）は光らない
+        WorldFx.quake(c, own ? r * 0.62F : r, 0.8F, own ? c.ramp(FxRamp.SPARK) : c.dustRamp(c.pos));
+        if (!own) {
+            star(c.with(c.pos.add(0, 0.3, 0), c.dir, 1), FxRamp.SPARK, 0.6F * r, 6);
+            c.light(3 * r, 0xFFD8A0, 1.6F, 7);
+        }
         FxScreen.shake(0.45F, 8, c.pos, 8 + r * 5);
     }
 

@@ -133,7 +133,8 @@ public final class EnsouBokuryuu extends Jutsu {
             r.turn = Math.atan2(r.from.z, r.from.x);
             enter(r, s, COIL);
             ctx.soundAt(r.eye, "hiden.ensou.coil", 1.8F, 1F);
-            ctx.fx("coil", r.eye).params(COILING, (float) r.high).range(96).send();
+            CutGuard.offer(ctx, COILING + 18);
+            ctx.fxOn("coil").pos(r.eye).params(COILING, (float) r.high).range(96).send();
         } else if (r.age > RISE + SWIMMING) {
             r.eye = ctx.groundOr(goal, 2, 12);
             begin(ctx, r, s);

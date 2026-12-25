@@ -612,7 +612,7 @@ public final class Melee {
         double r = m.quake * (1 + sw.charge * 0.5);
         float shock = base() * 0.35F;
         // params = [気を纏うか, 締めの叩きつけか]。scale=割れの長さ
-        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(sw.chi ? MeleeWatch.color(sw.school) : -1).params(sw.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
+        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(sw.chi ? MeleeWatch.color(sw.school) : set.dust).params(sw.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
         NkSounds.play(level, p, "taijutsu.ground_slam", slam ? 1F : 0.6F, slam ? 1F : 1.15F, 0.05F);
         for (LivingEntity t : Targets.sphere(who, level, p, r)) {
             if (struck.contains(t) || !t.onGround()) continue;
@@ -644,7 +644,7 @@ public final class Melee {
 
     private void impact(ServerLevel level, LivingEntity center, double radius) {
         Vec3 p = center.position();
-        Fx.at(level, "core/slam", p).dir(new Vec3(0, 1, 0)).scale((float) radius).send();
+        Fx.at(level, "core/slam", p).dir(new Vec3(0, 1, 0)).scale((float) radius).color(set == null ? -1 : set.dust).send();
         NkSounds.play(level, p, "taijutsu.hit_heavy", 1F, 0.8F);
         for (LivingEntity t : Targets.sphere(who, level, p, radius + 0.8)) {
             if (t != center) Hit.by(who).school(School.TAIJUTSU).damage(2F).from(p).knockback(0.6).launch(0.3).silent().apply(t);

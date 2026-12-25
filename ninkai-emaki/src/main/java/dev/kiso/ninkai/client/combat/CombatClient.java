@@ -69,10 +69,16 @@ public final class CombatClient {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void layers(EntityRenderersEvent.AddLayers e) {
         for (EntityType<?> type : e.getEntityTypes()) {
-            if (e.getRenderer((EntityType) type) instanceof LivingEntityRenderer r) r.addLayer(new FrostLayer(r));
+            if (e.getRenderer((EntityType) type) instanceof LivingEntityRenderer r) {
+                r.addLayer(new FrostLayer(r));
+                r.addLayer(new SumiLayer(r));
+            }
         }
         for (PlayerSkin.Model skin : e.getSkins()) {
-            if (e.<net.minecraft.client.renderer.entity.EntityRenderer<Player>>getSkin(skin) instanceof LivingEntityRenderer r) r.addLayer(new FrostLayer(r));
+            if (e.<net.minecraft.client.renderer.entity.EntityRenderer<Player>>getSkin(skin) instanceof LivingEntityRenderer r) {
+                r.addLayer(new FrostLayer(r));
+                r.addLayer(new SumiLayer(r));
+            }
         }
     }
 

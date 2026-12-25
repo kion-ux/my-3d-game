@@ -43,6 +43,8 @@ final class FudeMoji {
         final MeleeCut cut;
         final float from, to;
         final int seed;
+        /** 払い・はね。先へ行くほど毛が割れる（止めで終わる画は、途中だけ掠れて終わりは濡れている） */
+        final boolean taper;
         boolean done;
         float age;
 
@@ -52,6 +54,9 @@ final class FudeMoji {
             this.from = from;
             this.to = to;
             this.seed = seed;
+            float[] e = new float[8];
+            shape.at(1, e);
+            taper = e[6] < 0.07F;
         }
 
         float progress(float partial) {
@@ -265,16 +270,16 @@ final class FudeMoji {
         float bleed = 0.25F + 0.5F * gone;
         // にじみ → 紙の白 → 割れた毛先 → 厚い芯
         FxStyle wash = SumiInk.brush(SumiInk.USU, 0.9F, 0.16F).uvA(1.2F, 0.5F).alpha(0.30F * a);
-        FxStyle kami = SumiInk.brush(SumiInk.KAMI, 0.9F, 0.04F).uvA(1.1F, 0.6F).lit(0.40F).alpha(0.62F * a);
+        FxStyle kami = SumiInk.brush(SumiInk.KAMI, 0.9F, 0.04F).uvA(1.1F, 0.6F).lit(0.40F).alpha(0.42F * a);
         FxStyle hair = SumiInk.brush(SumiInk.KOI, 0.8F, 0.03F).uvA(1.3F, 0.8F).alpha(a);
-        FxStyle core = FxStyle.tile("fude", "noise").ramp(SumiInk.KOI).heat(1.5F).glow(0).bloom(0).lit(0.35F).calm(0.55F).edge(0, 0).edgeSoft(0.06F).soft(0).uvA(1.4F, 1.0F).alpha(a);
-        sheet(d, cols, wash, s, at, r, f, k, p, 1.75F, 0.09F, gone + 0.20F, 0.2F);
-        sheet(d, cols, kami, s, at, r, f, k, p, 1.24F, 0.05F, gone + 0.10F, 0.35F);
+        FxStyle core = FxStyle.tile("fude", "noise").ramp(SumiInk.KOI).heat(1.5F).glow(0).bloom(0).lit(0.35F).calm(0.62F).edge(0, 0).edgeSoft(0.06F).soft(0).uvA(0.7F, 1.0F).alpha(a);
+        sheet(d, cols, wash, s, at, r, f, k, p, 1.62F, 0.09F, gone + 0.32F, 0.2F);
+        sheet(d, cols, kami, s, at, r, f, k, p, 1.15F, 0.05F, gone + 0.22F, 0.35F);
         sheet(d, cols, hair, s, at, r, f, k, p, 1.20F, 0.015F, gone + bleed * 0.6F, 0.5F);
         ring(d, cols, core, s, at, r, f, k, p, gone);
-        // 腹に残る掠れ。毛の筋のあいだから紙の白が覗く
-        FxStyle suji = SumiInk.brush(SumiInk.KAMI, 0.8F, 0.10F).uvA(cols > 30 ? 2.6F : 0.9F, 0.6F).lit(0.45F).alpha(0.40F * a).bias(0.02F);
-        sheet(d, cols, suji, s, at, r, f, k, p, 0.86F, -1, gone + 0.68F, -0.16F);
+        // 飛白。墨が切れた所だけ、毛の筋のあいだから紙の白が覗く。入りはたっぷりと濡れている
+        FxStyle suji = SumiInk.brush(SumiInk.KAMI, 0.8F, 0.10F).uvA(cols > 30 ? 2.0F : 0.6F, 0.8F).lit(0.45F).alpha(0.55F * a).bias(0.02F);
+        sheet(d, cols, suji, s, at, r, f, k, p, 0.86F, -1, gone + 1F, s.taper ? -0.46F : -0.30F);
         if (fl > 0.2F) {
             // 飛ぶ字は、後ろへ墨の幕を引く
             float len = Math.min(2.6F, fl * 0.55F);
@@ -334,7 +339,21 @@ final class FudeMoji {
     /** 入りと終わりの丸み。引きかけの先は、穂の腹のぶん長く丸い */
     private static float caps(float t, float p) {
         float in = Mth.clamp((t + 0.012F) / 0.07F, 0, 1), out = Mth.clamp((p - t + 0.008F) / (p < 1 ? 0.10F : 0.06F), 0, 1);
-        return Mth.sqrt(in * (2 - in)) * Mth.sqrt(out * (2 - out));
+        // 丸太の切り口にしない。角の立った起筆と止め
+        in = Mth.sqrt(in * (2 - in));
+        return Mth.sqrt(in) * (p < 1 ? Mth.sqrt(out * (2 - out)) : Mth.sqrt(Mth.sqrt(out * (2 - out))));
+    }
+
+    /** 筆は左上から 45 度で紙に入る。画の両端を、その向きに斜めへ切る。e=幅の中の位置 -1..1。o の芯をずらす */
+    private static void slant(float t, float p, Vec3 r, float e, float w) {
+        float edge = Math.min(t, p < 1 ? 1 : 1 - t), k = 1 - CoreCurve.smooth(edge / 0.30F);
+        if (k <= 0) return;
+        float tx = o[4] * side[2] - o[5] * side[1], ty = o[5] * side[0] - o[3] * side[2], tz = o[3] * side[1] - o[4] * side[0];
+        float along = tx * (float) r.x + tz * (float) r.z - ty, across = side[0] * (float) r.x + side[2] * (float) r.z - side[1];
+        float s = Mth.clamp(along * across / (across * across + 0.12F), -0.9F, 0.9F) * e * w * k;
+        o[0] += tx * s;
+        o[1] += ty * s;
+        o[2] += tz * s;
     }
 
     /** 一枚の墨の面。back=面の裏へ引く量 tail=払いの先の掠れ */
@@ -342,8 +361,9 @@ final class FudeMoji {
         d.at(at).cloth(st, cols, 4, (u, v, c) -> {
             frame(s, u * p, r, f, k, side);
             float e = v * 2 - 1, len = u * p, w = o[6] * wide * caps(len, p) * (1 + 0.09F * wob(len * 13, s.seed + (v < 0.5F ? 0 : 50))), bk = back < 0 ? -o[6] * 0.44F : back;
+            slant(len, p, r, e, w);
             c.set(o[0] + side[0] * e * w + o[3] * bk, o[1] + side[1] * e * w + o[4] * bk, o[2] + side[2] * e * w + o[5] * bk);
-            c.erode = Mth.clamp(erode + tail * CoreCurve.smooth((len - 0.62F) / 0.38F), 0, 1);
+            c.erode = Mth.clamp(erode + tail * (back >= 0 ? CoreCurve.smooth((len - 0.62F) / 0.38F) : s.taper ? CoreCurve.smooth((len - 0.40F) / 0.45F) : Mth.sin(Mth.clamp((len - 0.22F) / 0.62F, 0, 1) * Mth.PI)), 0, 1);
         });
     }
 
@@ -357,10 +377,11 @@ final class FudeMoji {
             float cap = caps(t, p);
             w *= cap;
             h *= cap;
+            slant(t, p, r, cs, w);
             c.set(o[0] + side[0] * cs * w - o[3] * sn * h, o[1] + side[1] * cs * w - o[4] * sn * h, o[2] + side[2] * cs * w - o[5] * sn * h);
-            float up = side[1] * cs * 0.75F - o[4] * sn + Math.max(0, sn) * 0.55F, sheen = (float) Math.pow(Mth.clamp(up, 0, 1), 5);
-            c.heat = 0.30F + 1.5F * sheen;
-            c.erode = Mth.clamp(gone * 1.15F + 0.42F * CoreCurve.smooth((t - 0.70F) / 0.30F) * Math.abs(cs), 0, 1);
+            float up = side[1] * cs * 0.75F - o[4] * sn + Math.max(0, sn) * 0.55F, sheen = (float) Math.pow(Mth.clamp(up, 0, 1), 7);
+            c.heat = 0.22F + 1.1F * sheen;
+            c.erode = Mth.clamp(gone * 1.15F + (s.taper ? 0.62F * CoreCurve.smooth((t - 0.66F) / 0.34F) * (0.35F + 0.65F * Math.abs(cs)) : 0), 0, 1);
         });
     }
 

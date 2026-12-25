@@ -205,9 +205,9 @@ public final class EnsouBokuryuuFx {
             splash(d, hikari, at, 0.955F, k, gone, seed, 0.70F);
             splash(d, wash, at, 0.62F, CoreCurve.out((age + 0.5F) / 6F) * 1.25F, gone, seed + 71, 0);
             SumiInk.crown(d, shu, at, 2.7F, CoreCurve.out((age - 0.5F) / 4F), CoreCurve.smooth((age - 3) / 9F), seed + 19);
-            FxStyle wave = SumiInk.brush(SumiInk.KOI, 0.8F, 0.04F).uvA(6, 0.8F).erode(0.1F + 0.9F * CoreCurve.smooth(age / 15F));
+            FxStyle wave = SumiInk.brush(SumiInk.KOI, 0.8F, 0.34F).uvA(6, 0.8F).erode(0.34F + 0.66F * CoreCurve.smooth(age / 15F));
             float rr = 1 + 7.5F * CoreCurve.out(age / 15F);
-            if (age < 15) d.at(at.add(0, 0.05, 0)).wave(wave, rr, 1.2F, 1.0F * (1 - age / 15F));
+            if (age < 15) d.at(at.add(0, 0.05, 0)).wave(wave, rr, 1.5F, 0.30F * (1 - age / 15F));   // 高く立てると、王冠の下に皿が浮いて見える
         });
         SumiInk.drops(c, at.add(0, 0.4, 0), 0.9F, SumiInk.UP, 62, 0.25F, 1.3F, 0.06F, 0.24F, 140);
         SumiInk.mist(c, at.add(0, 0.8, 0), 2.0F, new Vec3(0, 0.05, 0), 1.0F, 2.3F, 16, 0.6F);

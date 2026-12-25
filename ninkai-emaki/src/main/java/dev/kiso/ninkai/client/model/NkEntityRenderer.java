@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.model;
 
+import dev.kiso.ninkai.client.combat.SumiLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
@@ -198,6 +199,8 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
             int overlay = entity instanceof LivingEntity l ? LivingEntityRenderer.getOverlayCoords(l, whiteOverlay(entity, partial)) : OverlayTexture.NO_OVERLAY;
             NkDraw.model(m, pose.last().pose(), root, buffers, light, overlay, vis);
             if (entity instanceof LivingEntity l) {
+                int soak = vis == NkDraw.Visibility.NORMAL ? SumiLayer.stage(l) : 0;
+                if (soak > 0) NkDraw.coat(m, pose.last().pose(), root, SumiLayer.coat(buffers, l, partial, soak), light);
                 if (m.dissolve < 0.5F) heldItems(l, m, pose, root, buffers, light);
                 if (vis == NkDraw.Visibility.NORMAL) NkWearables.renderOn(l, m, pose, root, buffers, light, overlay);
             }

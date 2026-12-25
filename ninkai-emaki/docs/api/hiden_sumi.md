@@ -30,11 +30,13 @@
 ## 宙に残る筆跡 `FudeMoji`
 - `FudeMoji.paint(d, Shape, seed, at, right, facing, 大きさ, 進み0..1, 乾き0..1, 列)` … 任意の一筆を宙に描く。`Shape.at(t, o)` に中心・向き・半幅を返す（円相の輪も同じ筆）
 - 走り抜ける技の画は `along`（体に付いて進む）。置き去りにすると後ろのカメラを塞ぐ
+- 画の両端は、筆が左上から 45 度で入る向きに斜めへ切れる（`slant`）。終わりの半幅が 0.07 より細い画は「払い」として先が割れ、太い画は途中だけ掠れて濡れて止まる
 - 点画を足す時は `kaku(始点, 制御点, 終点, 幅の節…)`
 
 ## 墨すべり・墨染み
 - 墨のある大筆を持って滑ると（しゃがみ走り）線が引かれる。`SumiSuberi`: 味方は速く、敵は鈍り墨染み。8 秒で乾く
 - `SumiShimi.soak(誰が, 相手, tick)` で濡らし、`SumiShimi.burst(誰が, 相手, 威力)` で弾けさせる（濡れていなければ何もしない）。効果は `NkEffects.SUMIZOMI`
+- 濡れた体には、頭と肩から墨の筋が 5 段（1.5 秒）で足もとまで伝う。`client.combat.SumiLayer`（バニラの体・プレイヤー）と `NkDraw.coat`（自作モデル）。絵は `tools/combat/art.py` の `sumi`
 
 ## 円相・墨龍 `EnsouBokuryuu`
 - 時間割は `player/fude_ensou` と同じ定数（`DRAW`・`CLOSED`・`THRUST`）。龍の段階は `fxParam`（`SWIM/ROAR/COIL/DIVE`）

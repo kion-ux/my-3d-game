@@ -298,6 +298,38 @@ def ferns(n, seed, count, size):
     return a
 
 
+def sumi():
+    """墨染みの体に重ねる、伝い落ちる墨。縦64=背丈、横64=約2マスで繰り返す（SumiLayer が頂点の高さから貼る）。5段で足もとまで届く"""
+    n = 64
+    r = np.random.default_rng(41)
+    koi, teri, usu = (np.array(rgb(c), np.uint8)[:3] for c in (0x0F0E14, 0x565160, 0x3A3743))
+    runs, x = [], 0
+    while x < n - 1:
+        w = int(r.integers(1, 5))
+        runs.append((x, min(w, n - x), 0 if r.random() < .62 else r.uniform(.12, .5), r.choice((.18, .4, .7, 1.05), p=(.26, .30, .26, .18)) * r.uniform(.8, 1.2)))
+        x += w + int(r.integers(0, 4))
+    pool = fbm(n, 12, 10, 3)
+    pool = np.argsort(np.argsort(pool, None)).reshape(n, n) / n / n
+    speck = r.random((n, n))
+    for stage in range(5):
+        k = (.16, .38, .62, .84, 1)[stage]
+        im = np.zeros((n, n, 4), np.uint8)
+        yy = np.arange(n)[:, None] / n
+        im[pool < (.42 * k + .10) * np.clip(1.5 - yy * 2.4, 0, 1)] = [*koi, 238]      # 頭と肩の溜まり
+        im[(speck < .012 * (1 + stage)) & (yy > .2)] = [*koi, 225]
+        for x, w, y0, l in runs:
+            a, e = int(y0 * n), int(min(1, y0 + l * k * (1 - y0)) * n)
+            for y in range(a, e):
+                # 筋は下るほど細り、先だけ膨らむ
+                c = w if y - a < (e - a) * .45 or e - y <= 3 else max(1, w - 1)
+                im[y, x:x + c] = [*koi, 242]
+                if c > 1 and ((y + x * 5) // 5) % 3 == 0:
+                    im[y, x] = [*teri, 242]
+            if e < n:
+                im[e, x:x + max(1, w - 1)] = [*usu, 170]
+        save(im, f"combat/sumi_{stage}.png")
+
+
 def frost():
     """体に重ねる霜。3段階で覆う面積が広がる。色は青→白の4段"""
     n = 64
@@ -385,5 +417,5 @@ def save(a, name):
 
 
 if __name__ == "__main__":
-    for f in (wet, paralysis, chill, frozen, bound, bleed, scorch, sealed, confusion, terror, slumber, stagger, exhaust, sumizomi, frost, ice, screen):
+    for f in (wet, paralysis, chill, frozen, bound, bleed, scorch, sealed, confusion, terror, slumber, stagger, exhaust, sumizomi, sumi, frost, ice, screen):
         f()

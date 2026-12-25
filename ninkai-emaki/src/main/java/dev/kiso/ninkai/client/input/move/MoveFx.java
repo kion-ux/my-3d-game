@@ -355,7 +355,8 @@ public final class MoveFx {
         c.emit("sand_grain").ramp(dust).matte().at(heel).dir(side.scale(0.55 * (p.tickCount % 2 * 2 - 1)).add(0, 0.30, 0).subtract(dir.scale(0.15)), 30).speed(0.12F * k, 0.34F * k).inherit(v.scale(0.55)).drag(0.90F).gravity(0.016F).streak(2.6F)
             .life(7, 13).size(0.016F, 0.038F).burst(first ? 5 : 9);
         c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.6F, Curve.HOLD_FADE).at(hand).upward(35).speed(0.03F, 0.09F).drag(0.86F).life(8, 13).size(0.08F, 0.15F).burst(1);
-        FxDebris.burst(c.level, block(c, heel.add(0, -0.3, 0)), heel, dir.scale(0.5).add(side.scale(c.rand(-0.9F, 0.9F))).add(0, 0.9, 0), 0.6F, 0.16F * k, 1, 0.05F, c.random);
+        // 一人称では目の前を大きな塊が横切るので、砂だけにする
+        if (p != Minecraft.getInstance().player || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) FxDebris.burst(c.level, block(c, heel.add(0, -0.3, 0)), heel, dir.scale(0.5).add(side.scale(c.rand(-0.9F, 0.9F))).add(0, 0.9, 0), 0.6F, 0.16F * k, 1, 0.05F, c.random);
         Wake w = WAKES.get(p);
         if (w == null || p.tickCount - w.last > 1 || w.n >= Wake.MAX) {
             Wake was = w != null && p.tickCount - w.last <= 1 ? w : null;

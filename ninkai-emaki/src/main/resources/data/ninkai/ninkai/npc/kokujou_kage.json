@@ -1,0 +1,123 @@
+{
+ "faction": "kokujou",
+ "role": "shadow",
+ "build": "yase",
+ "body": {
+  "level": [
+   8,
+   45
+  ],
+  "health": [
+   17,
+   1.3
+  ],
+  "damage": [
+   3.6,
+   0.18
+  ],
+  "speed": 0.33
+ },
+ "arms": {
+  "rank": "chuunin",
+  "pace": 0.9,
+  "patterns": [
+   "kasumi",
+   "kasumi_tsuki",
+   "samidare"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "ninkai:kodachi",
+     "ninkai:kunai"
+    ],
+    "weight": 2
+   },
+   {
+    "items": [
+     "ninkai:tekkoukagi",
+     "ninkai:kunai"
+    ],
+    "weight": 1
+   }
+  ],
+  "tools": [
+   {
+    "id": "ninkai:senbon",
+    "weight": 3,
+    "fan": [
+     2,
+     4
+    ],
+    "level": 1
+   },
+   {
+    "id": "ninkai:kunai",
+    "weight": 2,
+    "fan": [
+     1,
+     2
+    ],
+    "level": 1
+   },
+   {
+    "id": "ninkai:shuriken",
+    "weight": 1,
+    "fan": [
+     3,
+     3
+    ],
+    "level": 15
+   }
+  ],
+  "throw_pause": [
+   70,
+   140
+  ]
+ },
+ "arts": {
+  "schools": [
+   "eiton"
+  ],
+  "count": 1,
+  "techniques": [
+   {
+    "id": "ninkai:eiton/kagenui",
+    "level": 1,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:eiton/kagebunshin",
+    "level": 15,
+    "weight": 1
+   },
+   {
+    "id": "ninkai:eiton/kage_shibari",
+    "level": 10,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:eiton/yamihari",
+    "level": 1,
+    "weight": 3
+   }
+  ],
+  "sign": [
+   4,
+   8
+  ],
+  "pause": [
+   120,
+   220
+  ]
+ },
+ "temper": {
+  "courage": 0.6,
+  "guard": 0.25,
+  "dodge": 0.6,
+  "substitute": 1,
+  "smoke": 0.6,
+  "sight": 28
+ },
+ "signature": "kagewatari"
+}

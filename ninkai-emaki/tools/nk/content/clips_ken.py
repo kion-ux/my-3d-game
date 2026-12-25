@@ -65,7 +65,7 @@ def sword_2():
 def sword_3():
     """右へ巻いた体を左へ一回り解き、低く胴を薙ぐ"""
     return cut('sword_3', 5, 20, ('R', B(-74, -10, 0, 5.4, 2.0)), ('C', B(16, -20, 4, 6.4, 3.0)), ('L', B(88, -20, 8, 6.0, 3.2)), KAMAE, ('L2', 'R2'), prev='sword_2', run=2.6, follow=1.9,
-               turns=dict(spin=[(0, -20), (1.4, 0), (5.0, 352, 'inout_sine'), (7.0, 360, 'out_quad')]), off=[(6, 1), (7.4, 0), (13, 0), (17, 1)], cam=(-.6, 3.2, -2.6), ev=[[2.2, 'fx:core/step_dust@root']])
+               turns=dict(spin=[(0, -20), (5.0, 352, 'inout_sine'), (7.0, 360, 'out_quad')]), off=[(6, 1), (7.4, 0), (13, 0), (17, 1)], cam=(-.6, 3.2, -2.6), ev=[[2.2, 'fx:core/step_dust@root']])
 
 
 def sword_4():

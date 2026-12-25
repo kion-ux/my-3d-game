@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PBP",
+  "PTP",
+  "PBP"
+ ],
+ "key": {
+  "P": {
+   "item": "ninkai:washi"
+  },
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "T": {
+   "item": "minecraft:lantern"
+  }
+ },
+ "result": {
+  "id": "ninkai:oochouchin",
+  "count": 1
+ }
+}

@@ -5,7 +5,7 @@ import net.minecraft.util.Mth;
 /** 筆で書いた漢字（印・系統・封など）。{@code tools/fx/glyphs.py} が描いた1枚の絵から引く。 */
 public final class FxGlyph {
     /** 絵の並び。glyphs.py の GLYPHS と揃える */
-    public static final String ORDER = "子丑寅卯辰巳午未申酉戌亥合封解爆忍止無火風雷土水木影氷砂";
+    public static final String ORDER = "子丑寅卯辰巳午未申酉戌亥合封解爆忍止無火風雷土水木影氷砂疑見";
 
     private FxGlyph() {}
 

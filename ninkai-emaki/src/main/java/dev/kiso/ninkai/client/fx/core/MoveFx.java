@@ -13,7 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /** 足元と移動 */
-final class MoveFx {
+public final class MoveFx {
     private MoveFx() {}
 
     static void register() {
@@ -32,6 +32,12 @@ final class MoveFx {
     }
 
     /** 着地。scale 1=普通 2=高所から */
+    /** 地を舐めて外へ走る平たい砂の筋。8tick で消える */
+    public static void scour(FxContext c, FxRamp dust, Vec3 at, float ring, float speed, int n) {
+        c.emit("dust_kick").ramp(dust).matte().at(at.add(0, 0.07, 0)).ring(ring, 0.15F).outward().speed(speed * 0.5F, speed).drag(0.80F).life(4, 8).size(0.22F, 0.42F).burst(n);
+        c.emit("sand_grain").ramp(dust).matte().at(at.add(0, 0.05, 0)).ring(ring, 0.2F).outward().speed(speed * 0.6F, speed * 1.3F).lift(0.03F).gravity(0.03F).drag(0.92F).streak(1.8F).life(4, 9).size(0.05F, 0.10F).randomStart().burst(n);
+    }
+
     private static void land(FxContext c) {
         float s = c.scale;
         FxRamp dust = c.dustRamp(c.pos);

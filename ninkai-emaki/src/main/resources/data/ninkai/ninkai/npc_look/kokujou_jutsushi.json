@@ -1,0 +1,20 @@
+{
+  "name": "黒縄衆 術者",
+  "include": ["_kokujou"],
+  "patterns": {
+    "cloth": ["none", "nawame:4A3E44"],
+    "accent": ["nawame:@cord", "none"]
+  },
+  "parts": [
+    ["top/robe*2", "top/kimono+bottom/hakama"],
+    ["obi/sash", "obi/cloth"],
+    ["gear/kurowana"],
+    ["head/cowl*1.5", "head/kasa_deep*1.4", "none"],
+    ["mask/blind*.8", "mask/half*1.2", "mask/fukumen", "none", "gear/beads"],
+    ["outer/cape*.8", "neck/scarf_ragged", "none"],
+    ["gear/scroll_big*1.6", "gear/scroll", "gear/ofuda*1.4"],
+    ["gear/ofuda", "gear/scroll_belt", "gear/insect_cage*.2"],
+    ["arm/wrap"],
+    ["feet/tabi"]
+  ]
+}

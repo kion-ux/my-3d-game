@@ -34,7 +34,9 @@ public final class Iwayoroi extends Jutsu {
     /** この印が立っていれば、残りの板は弾け飛ぶ。無ければその場に崩れ落ちる */
     public static final int CAST_OFF = 1 << COUNT;
     /** すべての板がはまるtick */
-    public static final int READY = 20;
+    public static final int READY = 24;
+    /** 部位ごとの、板がはまるtick。見た目と音が同じ物を使う */
+    public static final int[] LOCK = {23, 15, 16, 20, 21, 18, 19, 13, 11, 12, 8, 9};
     /** 割れた板が戻るまで */
     private static final int REGROW = 70;
     private static final int[] FRONT = {DOU, KABUTO, KOTE_R, KOTE_L, HAIDATE_R, HAIDATE_L, SUNE_R, SUNE_L}, BACK = {KOURA, KUSAZURI}, RIGHT = {SODE_R, KOTE_R, HAIDATE_R, SUNE_R}, LEFT = {SODE_L, KOTE_L, HAIDATE_L, SUNE_L};
@@ -73,6 +75,12 @@ public final class Iwayoroi extends Jutsu {
         ctx.sound("doton.iwayoroi.don", 1.2F, 1F);
         modify(who, Attributes.MOVEMENT_SPEED, HEAVY, true);
         modify(who, Attributes.KNOCKBACK_RESISTANCE, FIRM, true);
+        // 脛から兜へ、噛み合うたびに高くなる
+        for (int i = 0; i < COUNT; i++) {
+            float up = (LOCK[i] - 8) / 15F;
+            ctx.later(LOCK[i], () -> ctx.sound("doton.iwayoroi.lock", 0.62F + 0.3F * up, 0.82F + 0.42F * up));
+        }
+        ctx.later(READY + 1, () -> ctx.sound("doton.iwayoroi.tie", 1.2F, 1F));
         ctx.later(3, () -> { // 噴き出す岩が周りを払う
             for (LivingEntity t : ctx.enemies(who.position(), 2.4)) Hit.of(ctx).share(0.25F).from(who.position()).knockback(0.7).launch(0.25).apply(t);
         });

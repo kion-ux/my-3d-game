@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " S ",
+  "SGS",
+  " S "
+ ],
+ "key": {
+  "S": {
+   "item": "ninkai:ishigaki_kirikomi"
+  },
+  "G": {
+   "item": "minecraft:glowstone_dust"
+  }
+ },
+ "result": {
+  "id": "ninkai:ishidourou",
+  "count": 1
+ }
+}

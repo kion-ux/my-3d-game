@@ -16,6 +16,7 @@ import dev.kiso.ninkai.combat.clash.Tsuba;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.Map;
 import java.util.WeakHashMap;
+import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -147,10 +148,20 @@ final class KiriFx {
         boolean chi = matter(c, 1) == Clash.Matter.CHI, wide = count >= 3, near = near(c), ours = KimeFx.ours(c);
         int stop = (int) c.param(2, 3);
         if (wide) free(c.entity(), c.targetEntity());
+        MeleeTrails.stop(c.entity());
+        MeleeTrails.stop(c.targetEntity());
         FxRamp ramp = chi ? ClashFx.CHI : ClashFx.IRON;
         int rgb = chi ? 0x6FB4E4 : 0xF08A2A;
         Vec3 at = bite(c, near), f = c.dir, r = new Vec3(-f.z, 0, f.x);
         float s = c.scale * (wide ? 1.35F : 0.95F + 0.1F * count) * (near ? 0.45F : 1F);
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (count >= 2 && me != null && (me == c.entity() || me == c.targetEntity()) && c.entity() != null && c.targetEntity() != null) {
+            // 二合目からは、背中に隠れる相手も見えるよう真横へ回る。競り合いの構図へそのまま続く
+            Entity a = c.entity(), b = c.targetEntity();
+            CutList cuts = CutList.of(me, JutsuRank.B);
+            cuts.cut(stop + (wide ? 9 : 5)).from(() -> beside(a, b, r, 3.4, 1.0, f, -0.9)).to(() -> beside(a, b, r, wide ? 4.6 : 3.1, 1.1, f, -0.5)).look(() -> beside(a, b, r, 0, 1.1, f, 0)).fov(-0.06F, 0).roll(wide ? 5F : 3F, 0);
+            cuts.out(6).play();
+        }
         if (ours) {
             Stage.kage(chi ? wide ? KI3 : KI : wide ? HAGANE3 : HAGANE, () -> at);
             FxScreen.speedLines(wide ? 0.85F : 0.55F, stop + (wide ? 8 : 5), rgb);

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "tag": "ninkai:chouchin_dai"
+  },
+  {
+   "item": "minecraft:copper_ingot"
+  }
+ ],
+ "result": {
+  "id": "ninkai:chouchin_dai_ikazuchi",
+  "count": 1
+ }
+}

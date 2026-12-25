@@ -1,0 +1,6 @@
+{
+  "variants": [
+    {"w": 5, "include": ["_man"]},
+    {"w": 4, "include": ["_woman"]}
+  ]
+}

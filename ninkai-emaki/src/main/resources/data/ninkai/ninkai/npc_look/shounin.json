@@ -1,0 +1,26 @@
+{
+  "name": "商人",
+  "variants": [
+    {"w": 4, "include": ["_man"]},
+    {"w": 2, "include": ["_woman"], "parts": [["none", "head/anesan"]]},
+    {"w": 1.5, "include": ["_oldman"]}
+  ],
+  "patterns": {
+    "cloth": ["shima*2", "koushi", "komakoushi", "none"],
+    "accent": ["nawame:@inner", "shippo:@inner", "none"]
+  },
+  "parts": [
+    ["top/kosode*2", "top/noragi", "top/happi+under/juban"],
+    ["bottom/momohiki*2", "bottom/kukuri"],
+    ["obi/kaku", "obi/front"],
+    ["gear/backpack*3", "gear/furoshiki*1.6", "gear/basket*.5"],
+    ["head/sando*1.3", "head/kasa", "none*2", "head/hachimaki"],
+    ["outer/apron_waist*1.5", "outer/haori*.6", "none", "outer/kappa*.7"],
+    ["gear/kiseru", "gear/gourd", "gear/pouch", "none"],
+    ["leg/kyahan"],
+    ["feet/waraji", "feet/tabi"]
+  ],
+  "face": {
+    "mouth": ["smile*3", "grin", "smirk", "cat"]
+  }
+}

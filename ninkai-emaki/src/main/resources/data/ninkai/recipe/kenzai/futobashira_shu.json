@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LL",
+  "LL"
+ ],
+ "key": {
+  "L": {
+   "item": "ninkai:hashira_shu"
+  }
+ },
+ "result": {
+  "id": "ninkai:futobashira_shu",
+  "count": 4
+ }
+}

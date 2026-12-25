@@ -1,0 +1,29 @@
+{
+  "who": "woman",
+  "build": ["slim*5", "normal*2"],
+  "height": [0.92, 1.0],
+  "colors": {
+    "skin": ["$skin"],
+    "hair": ["$hair"],
+    "eye": ["$eye"],
+    "beard": ["@hair"],
+    "cloth": ["$v_cloth"],
+    "cloth2": ["$v_cloth2"],
+    "trim": ["$collar"],
+    "obi": ["$v_obi"],
+    "accent": ["$v_accent"],
+    "inner": ["$inner"],
+    "haori": ["$v_haori"],
+    "cord": ["@accent", "@trim", "@obi"]
+  },
+  "parts": [
+    ["hair/bob*1.5", "hair/long*1.5", "hair/braids", "hair/braid*1.3", "hair/ponytail*2", "hair/lowtail", "hair/twintail*.8", "hair/bun*1.3", "hair/halfup*1.5", "hair/hime", "hair/shimada*.6", "hair/lowbun*1.6", "hair/tied_long*1.5", "hair/okappa*.6"]
+  ],
+  "face": {
+    "place": ["0,0*3", "1,0*2", "0,1*2", "1,1*1.5", "0,-1"],
+    "eye": ["soft*2", "doe*2", "glam*2", "round*1.5", "cool*1.5", "keen*1.2", "bean", "smile", "sharp*.8", "narrow*.7"],
+    "brow": ["thin*3", "arch*2", "flat", "short*1.3", "brave*.7", "worry*.8", "dot*.2"],
+    "mouth": ["lips*2.5", "lips2*1.5", "small*2", "smile*2", "line", "cat*.6", "pout*.5", "smirk*.6", "open*.3"],
+    "marks": [["none*5", "blush*1.5", "blush_nose*.5"], ["none*7", "mole_eye", "mole_mouth", "freckles", "paint_lid*1.3", "scar_cheek*.3"]]
+  }
+}

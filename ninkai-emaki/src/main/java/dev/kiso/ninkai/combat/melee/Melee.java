@@ -534,6 +534,7 @@ public final class Melee {
             if (m.style == Hit.Style.HEAVY || m.finisher) h.guardBreak(1.6F);
             if (m.kind == MeleeMove.Kind.SLAM) h.push(new Vec3(0, -1.5, 0)).hitstop(5);
             if (m.again.length > 0) h.hitstop(1);
+            h.flare(flare(m, sw));
             if (m.kind == MeleeMove.Kind.SPRINT && target == main) h.stagger(12);
             // 気拳の時は、当たりの絵を拳の側でまとめて描く
             if (sw.chi) h.plain();
@@ -600,6 +601,13 @@ public final class Melee {
         }
     }
 
+    /** 当たりの星。いちばん大きいのは締めだけ。途中の手では、体と得物の形を隠さない */
+    private static double flare(MeleeMove m, MeleeSwing sw) {
+        if (m.again.length > 0) return 0.55;
+        if (m.finisher || m.kind == MeleeMove.Kind.SLAM || m.kind == MeleeMove.Kind.CHARGED) return 1.1 + 0.2 * sw.charge;
+        return m.kind == MeleeMove.Kind.LAUNCH || m.kind == MeleeMove.Kind.SPRINT ? 0.72 : Math.min(0.62, 0.52 + 0.05 * sw.step);
+    }
+
     /** 締めの叩きつけ: 拳の落ちた所から地が割れ、まわりの者を浮かせる（地形は壊さない） */
     private void quake(ServerLevel level, MeleeMove m, MeleeSwing sw, Vec3 dir, List<LivingEntity> struck) {
         Vec3 flat = new Vec3(dir.x, 0, dir.z);
@@ -612,7 +620,7 @@ public final class Melee {
         double r = m.quake * (1 + sw.charge * 0.5);
         float shock = base() * 0.35F;
         // params = [気を纏うか, 締めの叩きつけか]。scale=割れの長さ
-        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(sw.chi ? MeleeWatch.color(sw.school) : -1).params(sw.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
+        Fx.on(who, "melee/jiware").pos(p).dir(flat).scale((float) r).color(sw.chi ? MeleeWatch.color(sw.school) : set.dust).params(sw.chi ? 1 : 0, slam ? 1 : 0).range(80).send();
         NkSounds.play(level, p, "taijutsu.ground_slam", slam ? 1F : 0.6F, slam ? 1F : 1.15F, 0.05F);
         for (LivingEntity t : Targets.sphere(who, level, p, r)) {
             if (struck.contains(t) || !t.onGround()) continue;
@@ -644,7 +652,7 @@ public final class Melee {
 
     private void impact(ServerLevel level, LivingEntity center, double radius) {
         Vec3 p = center.position();
-        Fx.at(level, "core/slam", p).dir(new Vec3(0, 1, 0)).scale((float) radius).send();
+        Fx.at(level, "core/slam", p).dir(new Vec3(0, 1, 0)).scale((float) radius).color(set == null ? -1 : set.dust).send();
         NkSounds.play(level, p, "taijutsu.hit_heavy", 1F, 0.8F);
         for (LivingEntity t : Targets.sphere(who, level, p, radius + 0.8)) {
             if (t != center) Hit.by(who).school(School.TAIJUTSU).damage(2F).from(p).knockback(0.6).launch(0.3).silent().apply(t);

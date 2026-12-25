@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/dashigeta"},"facing=east":{"model":"ninkai:block/kumiki/dashigeta","y":90},"facing=south":{"model":"ninkai:block/kumiki/dashigeta","y":180},"facing=west":{"model":"ninkai:block/kumiki/dashigeta","y":270}}}

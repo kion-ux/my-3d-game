@@ -1,0 +1,15 @@
+{
+  "name": "里人",
+  "variants": [
+    {"w": 3, "include": ["_man", "wear_farmer"]},
+    {"w": 2.4, "include": ["_man", "wear_craft"]},
+    {"w": 3, "include": ["_man", "wear_town_m"]},
+    {"w": 4.6, "include": ["_woman", "wear_town_w"]},
+    {"w": 1.4, "include": ["_woman", "wear_farmer"]},
+    {"w": 1.4, "include": ["_oldman", "wear_town_m"]},
+    {"w": 0.7, "include": ["_oldman", "wear_farmer"]},
+    {"w": 1.5, "include": ["_oldwoman", "wear_town_w"]},
+    {"w": 1.5, "include": ["_boy", "wear_kid"]},
+    {"w": 1.5, "include": ["_girl", "wear_kid"]}
+  ]
+}

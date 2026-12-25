@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "ICI",
+  "III",
+  "S S"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:campfire"
+  },
+  "I": {
+   "item": "minecraft:iron_nugget"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "ninkai:kagaribi",
+  "count": 1
+ }
+}

@@ -1,0 +1,31 @@
+{
+  "who": "old_man",
+  "build": ["slim*2", "normal*2"],
+  "height": [0.9, 0.97],
+  "stoop": [6, 20],
+  "colors": {
+    "skin": ["$skin"],
+    "hair": ["$hair_old"],
+    "eye": ["$eye"],
+    "beard": ["@hair"],
+    "cloth": ["$v_cloth"],
+    "cloth2": ["$v_cloth2"],
+    "trim": ["$collar"],
+    "obi": ["$v_obi"],
+    "accent": ["$v_accent"],
+    "inner": ["$inner"],
+    "haori": ["$v_haori"],
+    "cord": ["@accent", "@trim", "@obi"]
+  },
+  "parts": [
+    ["hair/elder*3", "hair/shaved*1.5", "hair/bun", "hair/crop", "hair/chonmage", "hair/sougami*.6"],
+    ["beard/long*2", "beard/goatee*2", "beard/full*1.5", "beard/mustache", "none"]
+  ],
+  "face": {
+    "place": ["0,0*2", "0,1", "1,0", "0,-1"],
+    "eye": ["old*3", "closed", "smile", "tired*2", "narrow", "stern"],
+    "brow": ["old*3", "wild", "thick"],
+    "mouth": ["old*2", "firm", "line", "smile"],
+    "marks": [["wrinkle", "wrinkle_deep"], ["none*2", "cheekbone", "bags", "mole_eye*.4", "scar_brow*.3"]]
+  }
+}

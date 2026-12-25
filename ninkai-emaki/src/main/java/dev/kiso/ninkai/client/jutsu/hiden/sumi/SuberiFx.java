@@ -90,6 +90,13 @@ final class SuberiFx {
             last = at;
             // 穂の両脇へ、墨のしぶきが低く割れる
             for (int h = -1; h <= 1; h += 2) SumiInk.drops(fx, c.add(0, 0.08, 0), 0.10F, side.scale(h * 0.9).add(v.scale(0.55)).add(0, 0.45, 0), 18, 0.10F, 0.30F, 0.03F, 0.09F, 4);
+            // 一人称では引いた線が背に隠れる。勢いで前へ飛んだ墨が、両脇の地を走る
+            if (who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                int h = dots.size() % 2 == 0 ? 1 : -1;
+                Vec3 e = at.add(v.scale(1.5)).add(side.scale(h > 0 ? 0.95 : -0.85)).add(0, 0.06, 0);
+                SumiInk.drops(fx, e, 0.12F, v.add(side.scale(h * 0.42)).add(0, 0.30, 0), 14, 0.34F, 0.72F, 0.05F, 0.15F, h > 0 ? 12 : 6);
+                SumiInk.stain(fx, at.add(v.scale(fx.rand(3.2F, 6.0F))).add(side.scale(h * fx.rand(0.8F, 1.9F))), fx.rand(0.30F, 0.75F), SumiSuberi.LIFE - 20);
+            }
             if (dots.size() % 3 == 0) SumiInk.mist(fx, c.add(0, 0.12, 0), 0.12F, v.scale(0.08), 0.25F, 0.5F, 1, 0.35F);
             if (dots.size() % 4 == 1) SumiInk.stain(fx, c.add(side.scale(fx.rand(-1.0F, 1.0F))), fx.rand(0.25F, 0.55F), SumiSuberi.LIFE - 20);
         }

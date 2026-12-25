@@ -49,6 +49,24 @@
 
 ---
 
+### 1-6 体を運ぶ動きの使い方（作った物）
+`BodyMoves` が、実体の動きだけを見て次を選んで混ぜる。プレイヤー・`NkHumanoidRenderer` の人型・バニラの人型の敵で同じ。呼ぶ必要はない。
+| 場面 | クリップ（`clips_ashi.py`・`clips_yarare.py`） |
+|---|---|
+| 歩き→小走り→走り→忍走り（速さで混ざる） | `aruki` `kobashiri` `hashiri` `ninja_run` |
+| 後ずさり・横歩き・忍び足 | `ushiro` `yoko` `shinobi_ashi` `shinobi_machi`。斜めは腰だけが進む向きへ捻れる |
+| 走り出し・止まり・振り向き（加算） | `hashiri_dashi` `tomari` `furimuki` |
+| 跳び（前へ／真上へ）・宙・着地 | `sora_mae` `sora_ue`（上下の速さで進む）、`chaku_karui` `chaku_naka` `land_hard`、走り続ける時は `chaku_hashiri` |
+| 軽い被弾（加算、当たった向きで選ぶ） | `yarare_mae` `yarare_ushiro` `yarare_yoko` |
+| 飛ばされる・壁・倒れる・起きる | `kirimomi` `kabe_uchi` `down`/`taore_mae` `okiru_yoko`/`okiru_mae`、プレイヤーは `suberi_uke` だけ |
+| 最期 | `saigo_ushiro` `saigo_mae` `saigo_yoko`。バニラの横倒しはしない（自作の人型は `death` のクリップがあればそちら） |
+| 並の敵 | `teki_tatsu` `teki_kiru` `teki_kaesu` `teki_ono` `teki_tsuku` `teki_tsume` `teki_iru`、屍は `shikabane*` |
+
+- 歩幅は `clips_ashi.py` の `STRIDE` と `BodyMoves.STRIDE` で同じ値。片方だけ変えると足が滑る。
+- 自作の敵を足す時: `NkHumanoidRenderer.look(entity)` で `HEI`（得物を振る並の兵。立ち姿・振りかぶり・振り抜きまで付く）か `SHIKABANE` を返す。忍は既定の `SHINOBI` のまま、攻撃は `NkAnim.play` で流す。
+- 倒れるのは `Hit` の飛ばしが強い時（`combat/effect/Knockdown`）。相手は実体タグ `ninkai:hitogata` の人型で、ボスは倒れない。
+- `smooth.py` の印: クリップに `hits`（当たり・床に着く時刻）、`drag`（足を引きずる・宙）、`side`（横歩きの速さ）を書くと、その分を見逃す。
+
 ## 二、打撃の間（ま）と当たり
 
 ### 2-1 間

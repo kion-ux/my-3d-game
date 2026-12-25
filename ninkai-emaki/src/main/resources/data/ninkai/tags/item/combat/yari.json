@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:trident",
+    {
+      "id": "ninkai:naginata",
+      "required": false
+    },
+    {
+      "id": "ninkai:rokushaku",
+      "required": false
+    }
+  ]
+}

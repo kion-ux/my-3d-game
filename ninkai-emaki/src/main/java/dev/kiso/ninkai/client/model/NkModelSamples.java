@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.model;
 
+import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
@@ -20,6 +21,13 @@ final class NkModelSamples {
                 @Override
                 protected void setup(net.minecraft.world.entity.animal.Fox fox, NkModelInstance m) {
                     m.animator.locomotion().idle("kitsune/idle").walk("kitsune/walk", 1.5F, 0.12F).run("kitsune/run", 3.4F, 0.32F);
+                }
+            });
+            // 得物を持つ並の兵: 体のクリップと物理・髪・首巻き・草摺（tools/nk/content/heishi.py）
+            e.registerEntityRenderer(EntityType.HUSK, c -> new NkHumanoidRenderer<>(c, "sample/nobushi") {
+                @Override
+                protected BodyMoves.Look look(net.minecraft.world.entity.monster.Husk husk) {
+                    return BodyMoves.Look.HEI;
                 }
             });
             e.registerBlockEntityRenderer(BlockEntityType.BELL, c -> new NkBlockEntityRenderer<>(c, "sample/chouchin"));

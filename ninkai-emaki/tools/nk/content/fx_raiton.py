@@ -304,9 +304,12 @@ def rairyuu():
     up.loft(head, sk, segs=12, density=4, caps=(True, False), name='skull')
     jm = ink + glowline(on_skin(lo, [(-28.8, 78), (-24.6, 96), (-21.4, 66), (-15.6, 92), (-12.0, 62), (-5.4, 86), (2.4, 66)]), .30, .92, .12) + shade_at((0, -8, -12), 7, -.08)
     lo.loft(jaw, jm, segs=10, density=4, caps=(True, False), name='jaw')
-    hot = ember_mouth((-31, -9), lo=.58, hi=.98)
+    # 口の中は墨。畝の間を稲妻が一筋走り、喉の奥だけが白く灯る
+    gum = base(.17) + add(lambda c: .10 * np.sin(c.P[..., 2] * 2.1 + np.abs(c.P[..., 0]) * .8) + .62 * smoothstep(-12, -3.6, c.P[..., 2]))
+    hot = gum + glowline(on_skin(up, [(-30, 8), (-26, -18), (-22.5, 14), (-18, -16), (-13, 12), (-7, -6)]), .26, .90, .16)
+    hot2 = gum + glowline(on_skin(lo, [(-28, 172), (-24, 196), (-19, 166), (-14, 192), (-8, 176)]), .26, .88, .16)
     head.surface([[up.at(z, a, .06) for a in (62, 36, 0, -36, -62)] for z in (-32.2, -26, -19, -12, -5)], hot, two_sided=True, occlude=False, density=2, name='palate')
-    jaw.surface([[lo.at(z, a, .06) for a in (116, 146, 180, 214, 244)] for z in (-30.0, -24, -17, -10, -3)], hot, two_sided=True, occlude=False, density=2, name='bed')
+    jaw.surface([[lo.at(z, a, .06) for a in (116, 146, 180, 214, 244)] for z in (-30.0, -24, -17, -10, -3)], hot2, two_sided=True, occlude=False, density=2, name='bed')
     head.surface([[(-5.6, 1.6, -3.6), (5.6, 1.6, -3.6)], [(-3.8, -3.8, -3.6), (3.8, -3.8, -3.6)]], core(.98), two_sided=True, occlude=False, density=1, name='throat')
     # 舌は一筋の稲妻
     tg = m.bone('tongue', 'jaw', (0, -1.2, -10))

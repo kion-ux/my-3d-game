@@ -58,7 +58,7 @@ public final class Rairyuu extends Jutsu {
         Flow f = ctx.data(Flow.class, Flow::new);
         f.field = JutsuZone.make(ctx, "raiton/rairyuu/field").attach(ctx.caster).cylinder(RADIUS, 2.6F).grow(0.15F, RISE).life(maxChannelTicks() + 20).fade(14).every(10).needsSight()
             .filter(t -> ctx.isEnemy(t) && (t.onGround() || t.isInWater()))   // 地を這う電流は、跳んでいる者には届かない
-            .onHit((z, t) -> z.hit().share(0.035F).knockback(0).effect(NkEffects.PARALYSIS, 24).silent().apply(t)).place();
+            .onHit((z, t) -> z.hit().share(0.03F).knockback(0).effect(NkEffects.PARALYSIS, 24).silent().apply(t)).place();
         ctx.sound("raiton.rairyuu.call", 1.5F, 1F);
     }
 
@@ -83,8 +83,9 @@ public final class Rairyuu extends Jutsu {
 
     private static void rise(JutsuContext ctx, Flow f) {
         Vec3 fwd = ctx.forward(), me = ctx.caster.position(), at = null;
-        for (double d : new double[] {2.6, 1.6, 0.4}) {
-            Vec3 p = me.add(fwd.scale(d)).add(0, 1.0, 0);
+        // 視界の真ん中を塞がないよう、右前から起こす
+        for (double d : new double[] {3.6, 1.8, 0.4}) {
+            Vec3 p = me.add(fwd.scale(d)).add(ctx.right().scale(d * 0.95)).add(0, 1.0, 0);
             if (d > 0.5 && ctx.level.clip(new ClipContext(ctx.eye(), p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster)).getType() != HitResult.Type.MISS) continue;
             at = ctx.ground(p, 0.6, 3);
             if (at != null) break;
@@ -112,7 +113,7 @@ public final class Rairyuu extends Jutsu {
         Vec3 v = s.velocity(), at = s.position();
         if (s.age() < CLIMB) {
             // 起き上がる: 術者の右前の空へ。視界の真ん中は空けておく
-            Vec3 up = f.spring.add(ctx.forward().scale(2.0)).add(ctx.right().scale(2.2)).add(0, 5.5, 0);
+            Vec3 up = f.spring.add(ctx.forward().scale(2.0)).add(ctx.right().scale(3.0)).add(0, 5.5, 0);
             s.drive(clear(s, JutsuProjectile.turn(v.normalize().scale(0.95), up.subtract(at), 16)));
             return;
         }
@@ -156,7 +157,7 @@ public final class Rairyuu extends Jutsu {
     private static void touch(JutsuContext ctx, Flow f, JutsuSerpent s, LivingEntity t) {
         if (f.coil >= 0) return;
         boolean head = s.position().distanceTo(Targets.center(t)) < 2.6;
-        s.hit().share(head ? 0.15F : 0.09F).from(s.position()).knockback(head ? 0.35 : 0.15).launch(head ? 0.26 : 0.10).effect(NkEffects.PARALYSIS, 40).hitstun(6).apply(t);
+        s.hit().share(head ? 0.11F : 0.06F).from(s.position()).knockback(head ? 0.35 : 0.15).launch(head ? 0.26 : 0.10).effect(NkEffects.PARALYSIS, 40).hitstun(6).apply(t);
         if (head) s.setParam(++f.bites % 90 + 1);
         ctx.fxOn(t, "touch").dir(s.velocity()).scale(head ? 1F : 0.6F).range(80).send();
         ctx.soundAt(Targets.center(t), "raiton.rairyuu.bite", head ? 1.6F : 0.9F, head ? 1F : 1.2F);
@@ -244,7 +245,7 @@ public final class Rairyuu extends Jutsu {
         for (LivingEntity t : ctx.enemies(at.add(0, 1, 0), 5.2)) {
             if (!Targets.lineOfSight(ctx.level, at.add(0, 1, 0), t)) continue;
             done.add(t.getId());
-            Hit.of(ctx).share(0.52F).from(at).knockback(1.2).launch(0.78).effect(NkEffects.PARALYSIS, 80).heavy().apply(t);
+            Hit.of(ctx).share(0.45F).from(at).knockback(1.2).launch(0.78).effect(NkEffects.PARALYSIS, 80).heavy().apply(t);
         }
         // 解けた龍が地を走り、遅れて外の者の足をすくう
         ctx.every(4, 2, i -> {
@@ -256,7 +257,15 @@ public final class Rairyuu extends Jutsu {
         for (LivingEntity t : Flood.conduct(ctx, at, 4, 20)) {
             if (done.add(t.getId())) Hit.of(ctx).share(0.22F).from(at).knockback(0.3).launch(0.3).effect(NkEffects.PARALYSIS, 80).apply(t);
         }
-        if (!wet) Terrain.by(ctx).lining(Terrain.SCORCHED).debris(24, 0.7F).crater(at, 2.6, 1.2);
+        // 真ん中は焼き跡のために残し、電流の走った先が五つ弾ける
+        if (!wet) {
+            double a0 = ctx.random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 5; i++) {
+                double a = a0 + i * Math.PI * 0.4, r = 7 + ctx.random.nextDouble() * 1.6;
+                Vec3 p = ctx.ground(at.add(Math.cos(a) * r, 0.5, Math.sin(a) * r), 2, 5);
+                if (p != null && p.distanceTo(ctx.caster.position()) > 3) Terrain.by(ctx).lining(Terrain.SCORCHED).delay(1 + i % 3).debris(7, 0.6F).crater(p, 1.5, 1.0);
+            }
+        }
         // 残心: 握った拳を開き、残った雷を払い捨てる
         ctx.later(7, () -> {
             if (!CastManager.isBusy(ctx.caster) && ctx.caster.onGround() && !ctx.caster.swinging) ctx.anim("rairyuu_zanshin");

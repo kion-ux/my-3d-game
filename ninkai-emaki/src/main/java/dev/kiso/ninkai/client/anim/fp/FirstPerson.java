@@ -79,6 +79,7 @@ public final class FirstPerson {
         }
         if (e.getHand() == InteractionHand.MAIN_HAND || !live) frame(p, a, e.getPartialTick());
         live = true;
+        if (e.getHand() == InteractionHand.MAIN_HAND) legs(e, p, a);
         int h = (e.getHand() == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT) ? 0 : 1;
         SHOWN[h] = false;
         if (!e.getItemStack().isEmpty() && FRAME.busy[h] < BUSY && !dev.kiso.ninkai.client.combat.melee.Bosom.hides(p, e.getItemStack())) return;
@@ -96,6 +97,25 @@ public final class FirstPerson {
         if (glow != 0) PlayerPoser.drawViewArm(p, h, pose, e.getMultiBufferSource().getBuffer(ChakraArms.TYPE), e.getPackedLight(), glow, ChakraArms.flow());
         pose.popPose();
         trail(e, p, a, h);
+        pose.popPose();
+    }
+
+    /** 滑り込みの間、行く手へ突き出した左足と、畳んだ右膝が画面の下に見える */
+    private static void legs(RenderHandEvent e, LocalPlayer p, HumanAnimator a) {
+        float w = a.sliding();
+        if (w < 0.02F || p.isInvisible()) return;
+        PoseStack pose = e.getPoseStack();
+        float t = p.tickCount + e.getPartialTick(), sink = (1F - w) * 9F;
+        pose.pushPose();
+        pose.scale(1F / 16F, 1F / 16F, 1F / 16F);
+        for (int h = 0; h < 2; h++) {
+            float shake = 0.10F * Mth.sin(t * 1.9F + h * 2F) + 0.06F * Mth.sin(t * 3.1F + h);
+            pose.pushPose();
+            pose.translate(h == 0 ? 5.2F : -1.9F, (h == 0 ? -7.9F : -7.7F) + shake - sink, h == 0 ? -8.5F : -9.5F + sink * 0.5F);
+            pose.mulPose(new Quaternionf().rotationYXZ((h == 0 ? -16F : 5F) * Mth.DEG_TO_RAD, (h == 0 ? 118F : 98F) * Mth.DEG_TO_RAD, (h == 0 ? 16F : -4F) * Mth.DEG_TO_RAD));
+            PlayerPoser.drawViewLeg(p, h, pose, e.getMultiBufferSource(), e.getPackedLight(), h == 0 ? 104F : 7F, h == 0 ? -10F : 14F);
+            pose.popPose();
+        }
         pose.popPose();
     }
 

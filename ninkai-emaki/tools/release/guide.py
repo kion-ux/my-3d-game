@@ -30,33 +30,39 @@ VANILLA = {
     'amethyst_shard': 'アメジストの欠片', 'lapis_lazuli': 'ラピスラズリ', 'glow_ink_sac': '輝くイカスミ', 'blue_dye': '青色の染料', 'red_dye': '赤色の染料', 'bone_meal': '骨粉', 'bowl': 'ボウル',
     'azalea_leaves': 'ツツジの葉', 'fern': 'シダ', 'egg': '卵', 'cooked_cod': '焼き鱈', 'potato': 'ジャガイモ', 'dried_kelp': '乾燥した昆布', 'cherry_leaves': 'サクラの葉', 'bread': 'パン',
     'pink_petals': '桃色の花びら', 'fermented_spider_eye': '発酵したクモの目', 'beetroot': 'ビートルート', 'torch': '松明',
-    '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
+    'white_wool': '白色の羊毛', '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
+USE = {'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
+       'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
+       'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
+HIDEN = ['oofude', 'sumi_no_kubimaki', 'uchikomi_mokujin']
 MEDICINE = ['hyourougan', 'nurigusuri', 'houtai', 'kitsukegusuri', 'onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake']
 MATERIALS = ['satetsu', 'tamahagane', 'kikou', 'washi', 'sumi', 'shuniku', 'kinzumi', 'fude', 'hakushi_makimono', 'aranawa', 'kinuito', 'aizome']
 
 KEYS = [('R', '忍モードの入・切。切っている間は、いつものマイクラの操作のまま'),
         ('右クリック', '選んだ術を使う。印は自動で結ばれる。溜める術・続く術は押し続ける'),
-        ('左クリック', '体術と武器の連撃。術のあとの「追撃」もこれ'),
+        ('左クリック', '体術と武器の連撃。前・後ろ・宙で技が変わる。長押しで溜め打ち。術のあとの「追撃」もこれ'),
         ('1〜5、P B N J K L Y U I O', '系統を選ぶ。同じキーをもう一度で、その系統の次の術'),
         ('Tab', '忍術絵巻（覚えた術、印、説明を見て選ぶ）'),
         ('H', '忍の書（自分の状態と手引き）'),
         ('G を押しながら', '自分で印を結ぶ。上の段 Q W E R＝子丑寅卯、中の段 A S D F＝辰巳午未、下の段 Z X C V＝申酉戌亥、Space＝合掌。離すと術が出る。威力1.25倍・消費0.8倍'),
         ('Q', '瞬身（すばやい回避）。攻撃を受けた直後なら、丸太と入れ替わる変わり身'),
-        ('F', '受け。当たる直前に押すと弾く'),
+        ('F', '受け。当たる直前に押すと弾く。連撃には一打ごとに押し直す'),
         ('左 Alt を押し続ける', 'チャクラを練って回復'),
         ('走る（ダッシュ）', '忍者走り。壁に向かえば壁走りと駆け上がり、水の上も走れる'),
         ('空中で Space', '空中跳躍（忍レベルが上がると2回）'),
+        ('C を長押し', '鉤糸（忍レベル5から）。見ている塔や木へ糸を掛けて振り子で飛ぶ。離すと前へ放たれる'),
+        ('しゃがみ', '走りながらで滑り込み、空中で急降下、止まって溜めてから Space で大跳び'),
         ('V', '一人称と肩越し三人称の切り替え'),
         ('中クリック', '照準の固定'),
-        ('Z / X', '直前の術へ戻す / 術や術装をやめる')]
+        ('Z / X', '直前の術へ戻す / 術や術装をやめる。大技の見せ場は X か左 Shift で飛ばせる')]
 
 FIND = [('', 'どの系統でも', '普通のモンスターの部屋、村の家、ゾンビやスケルトンなどの敵'), ('katon', '火遁', '荒廃したポータル'), ('futon', '風遁', '砂漠の寺院'), ('saton', '砂遁', '砂漠の寺院'),
         ('raiton', '雷遁', 'ピリジャーの前哨基地'), ('doton', '土遁', '廃坑'), ('suiton', '水遁', '難破船、海底遺跡、埋もれた宝'), ('hyoton', '氷遁', 'イグルー、古代都市の氷室'), ('mokuton', '木遁', 'ジャングルの寺院'),
         ('eiton', '影遁', '古代都市'), ('yoton', '熔遁', 'ネザー要塞、砦の遺跡'), ('fuuin', '封癒術', '要塞の図書室と通路'), ('taijutsu', '体術', 'トライアルチャンバー、村の武器鍛冶'), ('kuchiyose', '口寄せ', '森の洋館'),
-        ('ninpo', '忍法', 'エンドシティ')]
+        ('ninpo', '忍法', 'エンドシティ'), ('hiden', '秘伝', '古代都市、要塞の図書室、エンドシティ（まれ）')]
 
 COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ試したい時に）'), ('/ninkai learn katon', '系統ごとに覚える。術ひとつなら katon/guren_ohdama のように書く'), ('/ninkai level 60', '忍レベルを決める'),
             ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る')]
@@ -136,6 +142,8 @@ class Book:
 
     def use(self, k):
         out = []
+        if k in USE:
+            return USE[k]
         for s in ('use', 'use2', 'use3'):
             v = self.t.get(f'item.ninkai.{k}.{s}')
             if v:
@@ -158,18 +166,19 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--shots')
     ap.add_argument('--url', default='')
+    ap.add_argument('--new', type=int, default=0, help='前の版から増えた術の数')
     ap.add_argument('--jar', help='大きさを書くための jar')
     ap.add_argument('--text', default=str(ROOT / 'tools/release/beta.json'))
     o = ap.parse_args()
     b = Book()
     reg = registered()
-    master = [j for j in load(ROOT / 'tools/data/jutsu_master.json') if j['id'] in reg]
+    master = [j for j in load(ROOT / 'tools/data/jutsu_master.json') if j['id'] in reg and j['school'] != 'hiden']
     extra = load(o.text)
     if o.jar:
         extra['size'] = f'{round(Path(o.jar).stat().st_size / 1e6)}MB'
     ver = re.search(r'mod_version=(.+)', (ROOT / 'gradle.properties').read_text())[1].strip()
     by = collections.OrderedDict((s[0], [j for j in master if j['school'] == s[0]]) for s in SCHOOLS)
-    info = dict(ver=ver, n=len(master), blocks=len(blocks(b.t)), rest=150 - len(master), empty=[s[1] for s in SCHOOLS if not by[s[0]]], url=o.url)
+    info = dict(ver=ver, n=len(master), blocks=len(blocks(b.t)), rest=150 - len(master), new=o.new, empty=[s[1] for s in SCHOOLS if not by[s[0]]], url=o.url)
     fill = lambda s: s.format(**{**info, 'empty': '、'.join(info['empty'])})
     out = Path(o.out)
     (out / 'page').mkdir(parents=True, exist_ok=True)
@@ -187,7 +196,7 @@ def news(extra, info):
     n = extra.get('news') or {}
     if n.get('ver') != info['ver']:
         return []
-    parts = [('### 直したところ', n.get('fixed')), ('### 足したもの', n.get('added')), ('### 変わったところ', n.get('changed'))]
+    parts = [('### 足したもの', n.get('added')), ('### 直したところ', n.get('fixed')), ('### 変わったところ', n.get('changed'))]
     return [('## この版で変わったこと', [])] + [p for p in parts if p[1]]
 
 
@@ -209,7 +218,7 @@ def markdown(b, by, info, extra, fill):
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
             L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
     L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in found(registered())] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
-    for title, ids in (('忍具', TOOLS), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
+    for title, ids in (('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
         L += [f'## {title}', '', '| 名前 | 使い方 | 作り方 |', '|---|---|---|']
         L += [f"| {b.t['item.ninkai.' + k]} | {b.use(k) or '—'} | {b.recipe(k) or '—'} |" for k in ids] + ['']
     L += ['## 建材', '', fill(extra['build']), '']
@@ -288,7 +297,7 @@ def page(b, by, info, extra, fill, out, shots):
     nw = news(extra, info)
     if nw:
         w('<section id="new">' + ''.join((f'<h2>{esc(t[3:])}</h2>' if t.startswith('## ') else f'<h3>{esc(t[4:])}</h3>') + ('<ul>' + ''.join(f'<li>{esc(fill(i))}</li>' for i in x) + '</ul>' if x else '') for t, x in nw) + '</section>')
-    w('<section id="what"><h2>この版でできること</h2><ul class="have">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['have']) + '</ul><h3>まだ入っていないもの</h3><ul class="notyet">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['notyet']) + '</ul></section>')
+    w('<section id="what"><h2>この版でできること</h2><ul class="have">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['have']) + '</ul><h3>まだ入っていないもの</h3><ul class="notyet">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['notyet']) + '</ul><div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'move') + '</div></section>')
     w('<section id="in"><h2>入れ方</h2><ol class="steps">' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install']) + '</ol><ul>' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra['install_notes']) + '</ul></section>')
     w('<section id="first"><h2>最初の10分</h2><ol class="steps">' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra['first']) + '</ol><div class="shots">' + fig('kannou') + fig('signs') + '</div></section>')
     w('<section id="keys"><h2>基本操作</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in KEYS) + '</dl><p>キーはすべて「設定 → 操作設定 → 忍界絵巻」で変えられます。</p></section>')
@@ -304,7 +313,7 @@ def page(b, by, info, extra, fill, out, shots):
     w('<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'jutsu') + '</div></section>')
     w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in found(registered())) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
     w('<section id="tools"><h2>忍具と薬</h2>')
-    for title, ids in (('忍具', TOOLS), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
+    for title, ids in (('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)):
         w(f'<h3>{title}</h3><ul class="items">')
         for k in ids:
             r, u = b.recipe(k), b.use(k)

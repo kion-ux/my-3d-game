@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.anim.human;
 
 import dev.kiso.ninkai.client.anim.body.BodyConfig;
 import dev.kiso.ninkai.client.anim.body.BodyLayer;
+import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import dev.kiso.ninkai.client.anim.body.Walk;
 import dev.kiso.ninkai.client.anim.clip.Clip;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
@@ -80,6 +81,13 @@ public final class HumanAnimator {
 
     public static HumanAnimator of(LivingEntity e) {
         return ALL.computeIfAbsent(e, k -> new HumanAnimator());
+    }
+
+    /** いま流れているこのクリップの時刻。流れていなければ NaN */
+    public float clipTime(Clip c) {
+        double now = NkClock.now();
+        for (int i = actions.size() - 1; i >= 0; i--) if (actions.get(i).clip == c) return actions.get(i).time(now);
+        return Float.NaN;
     }
 
     /** まだ何もしていない相手には作らない */
@@ -264,7 +272,7 @@ public final class HumanAnimator {
         String want = "";
         boolean mirror = false;
         switch (m) {
-            case NINJA_RUN -> want = wield != null && has(wield.run) ? wield.run : "ninja_run";
+            case NINJA_RUN -> want = wield != null && has(wield.running(e)) ? wield.running(e) : "ninja_run";
             case WATER_RUN -> want = has("water_run") ? "water_run" : "ninja_run";
             case WALL_RUN_LEFT -> want = "wall_run_left";
             case WALL_RUN_RIGHT -> {
@@ -301,6 +309,7 @@ public final class HumanAnimator {
             if (move != null) move.stop(now);
             move = null;
             moveName = key;
+            if (want.equals("dive") || want.startsWith("slide")) for (Playing pl : actions) if (BODY_MOVE.matcher(pl.clip.id.getPath()).matches()) pl.stop(now);
             if (!want.isEmpty()) {
                 move = new Playing(ClipLibrary.get("player/" + want), mirror, 1F, now);
                 boolean run = want.endsWith("run") || want.startsWith("wall_run") || want.equals("wall_climb");
@@ -334,7 +343,7 @@ public final class HumanAnimator {
             p.phase += Math.max(d, 0.02F) / STRIDE * p.clip.length;
         }
         // 忍モードの立ち姿
-        String kamae = wield != null && has(wield.stance) ? wield.stance : "idle_ninja";
+        String kamae = wield != null && has(wield.standing(e)) ? wield.standing(e) : "idle_ninja";
         // 8秒なにも起きなければ気を抜く。敵が近い・傷を負った・動いた時はすぐ構え直す
         boolean calm = wield == null && moving < 0.05F && actions.isEmpty() && casts.isEmpty() && m == MoveState.NONE && phase == CastState.Phase.NONE && e.hurtTime == 0 && !e.swinging && !e.isUsingItem() && !e.isCrouching();
         quiet = calm ? quiet + 1 : 0;
@@ -348,6 +357,17 @@ public final class HumanAnimator {
         if (idle == null && stance > 0F && has(kamae)) idle = new Playing(ClipLibrary.get("player/" + kamae), left(e), 1F, now);
         if (stance <= 0F && stanceO <= 0F) idle = null;
     }
+
+    /** 滑り込みの深さ 0..1（一人称の脚に使う） */
+    public float sliding() {
+        double now = NkClock.now();
+        float w = 0F;
+        for (Playing pl : loco) if (pl.clip.id.getPath().contains("/slide")) w = Math.max(w, pl.weight(now));
+        return w;
+    }
+
+    /** 体の動きそのものを表すクリップ。急降下や滑り込みに入ったら、すぐ譲る */
+    private static final java.util.regex.Pattern BODY_MOVE = java.util.regex.Pattern.compile("player/(leap|air_jump|land_.*|tri_.|vault_.*|dash_.|wire_.*)");
 
     private int quiet, crouch;
     private boolean swap;
@@ -463,9 +483,17 @@ public final class HumanAnimator {
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree);
         float st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance)) * (1F - SignLayer.smooth(Mth.lerp(partial, aimO, aim)));
-        Walk.apply(e, p, partial, Mth.lerp(st, 0.55F * BodyConfig.strength(), 1F) * mov, arms);
+        BodyMoves mv = BodyMoves.use(e, st > 0.5F ? BodyMoves.Look.SHINOBI : BodyMoves.Look.HITO, false);
+        boolean clips = BodyLayer.wanted(e);
+        float legs = Math.min(1F, BodyConfig.strength()), run = 0F;
+        if (clips) {
+            mv.gait(e, p, partial, legs, arms);
+            mov = Math.max(mv.moving(partial), mv.airborne(partial));
+            run = mv.dashing(partial);
+        } else Walk.apply(e, p, partial, st * mov, arms);
         for (Playing pl : oldIdle) layer(p, pl, now, st * (1F - mov) * pl.weight(now), 1F, arms, e);
-        if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F : 1F - mov), 1F - mov, arms, e);
+        if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F - run : 1F - mov), 1F - mov, arms, e);
+        if (clips) mv.over(e, p, partial, legs, arms);
         for (Playing pl : loco) {
             float w = pl.weight(now);
             layer(p, pl, now, w, 1F, arms, e);
@@ -475,7 +503,7 @@ public final class HumanAnimator {
             }
         }
         float ln = Mth.lerp(partial, leanO, lean);
-        if (move != null && Math.abs(ln) > 0.05F) {
+        if ((move != null || run > 0.3F) && Math.abs(ln) > 0.05F) {
             // 曲がる側へ体を倒す（旋回の右=+ で右へ傾く）
             p.rot[Rig.HIPS].premul(q.rotationZ(-ln * Mth.DEG_TO_RAD * 0.8F));
             p.rot[Rig.CHEST].mul(q.rotationZ(-ln * Mth.DEG_TO_RAD * 0.35F));
@@ -501,11 +529,14 @@ public final class HumanAnimator {
         if (forced != null) layer(p, forced, now, 1F, 1F, 1F, e);
         for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
         WirePose.apply(e, p, partial);
-        body(e, p, partial, now, st, mov);
+        if (clips) mv.react(e, p, partial, legs);
+        body(e, p, partial, now, st, clips ? mv.moving(partial) : mov);
         if (wield != null) {
+            p.slide = wield.slide(e.getMainHandItem()) * Mth.lerp(partial, gripO, grip);
+            p.lead = e.getMainArm();
             // 体が傾いた後で、もう片方の手を柄へ届かせる
             int lead = left(e) ? 1 : 0;
-            float g = stowed(lead) ? 0F : Mth.lerp(partial, gripO, grip) * Mth.clamp(p.scl[lead == 0 ? Rig.ITEM_L : Rig.ITEM_R].x, 0F, 1F);
+            float g = stowed(lead) || wield.free(e) ? 0F : Mth.lerp(partial, gripO, grip) * Mth.clamp(p.scl[lead == 0 ? Rig.ITEM_L : Rig.ITEM_R].x, 0F, 1F);
             if (g > 0.001F) {
                 wield.reach(p, lead, g);
                 p.solve();
@@ -515,6 +546,11 @@ public final class HumanAnimator {
 
     private double foeAt = Double.NaN;
     private float foeStance;
+
+    /** クリップの位置のずれを数える元の姿勢。{@link #foe} の前、まだ何も重ねていない時に呼ぶ */
+    void base(Pose p) {
+        for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
+    }
 
     /** バニラの敵に流れている動きがあるか */
     boolean acting() {
@@ -535,7 +571,6 @@ public final class HumanAnimator {
         foeStance = Mth.approach(foeStance, engaged ? 1F : 0F, dt * 0.16F);
         actions.removeIf(x -> x.dead(now));
         adds.removeIf(x -> x.dead(now));
-        for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         if (idle == null && foeStance > 0F && has("kamae_teki")) idle = new Playing(ClipLibrary.get("player/kamae_teki"), left(e), 1F, now);
         float st = SignLayer.smooth(foeStance), busy = st * 0.35F;
         if (idle != null) layer(p, idle, now, st, 1F - mov, 1F, e);
@@ -551,12 +586,16 @@ public final class HumanAnimator {
 
     /** 忍モードの外のプレイヤー: バニラの姿勢に、控えめな重さだけを足す */
     static void plain(LivingEntity e, Pose p, float partial) {
-        float mov = Walk.amount(e, partial), k = BodyConfig.strength();
-        boolean arms = !(e.isUsingItem() || e.swinging);
-        Walk.apply(e, p, partial, 0.55F * k * mov, arms ? 1F : 0F);
+        BodyMoves mv = BodyMoves.use(e, BodyMoves.Look.HITO, false);
+        float k = Math.min(1F, BodyConfig.strength()), arms = e.isUsingItem() || e.swinging ? 0F : 1F;
+        mv.gait(e, p, partial, k, arms);
+        mv.over(e, p, partial, k, arms);
+        mv.react(e, p, partial, k);
         BodyLayer.Mix m = BodyLayer.MIX.clear();
         m.strength = 0.62F;
-        m.walk = mov;
+        m.walk = mv.moving(partial);
+        m.fly = mv.airborne(partial);
+        m.busy = mv.landing() * 0.7F;
         m.partial = partial;
         m.world = AnimWorld.inWorld() || PlayerPoser.drawing() == null;
         m.headYaw = headYaw(e, partial);
@@ -577,6 +616,11 @@ public final class HumanAnimator {
         m.busy = Math.max(m.busy, signs.weight * 0.5F);
         for (Playing pl : loco) m.loco = Math.max(m.loco, pl.weight(now));
         m.walk = mov * (1F - m.loco);
+        if (BodyLayer.wanted(e)) {
+            BodyMoves mv = BodyMoves.use(e, st > 0.5F ? BodyMoves.Look.SHINOBI : BodyMoves.Look.HITO, false);
+            m.fly = mv.airborne(partial);
+            m.busy = Math.max(m.busy, mv.landing() * 0.7F);
+        }
         m.world = AnimWorld.inWorld() || PlayerPoser.drawing() == null;
         m.headYaw = headYaw(e, partial);
         BodyLayer.apply(p, e, m);
@@ -692,7 +736,7 @@ public final class HumanAnimator {
         if (forced != null) fpLayer(out, forced, now, 1F, body, true);
         if (wield != null) {
             int lead = left(e) ? 1 : 0;
-            float g = stowed(lead) ? 0F : Mth.lerp(partial, gripO, grip) * fpGrip;
+            float g = stowed(lead) || wield.free(e) ? 0F : Mth.lerp(partial, gripO, grip) * fpGrip;
             out.busy[lead] = Math.max(out.busy[lead], Mth.lerp(partial, gripO, grip));
             if (g > 0.001F) wield.reach(out, lead, g);
         }

@@ -350,6 +350,19 @@
       }
     ]
   },
+  "hajiki.taoreru": {
+    "subtitle": "subtitles.ninkai.hajiki.taoreru",
+    "sounds": [
+      {
+        "name": "ninkai:hajiki/taoreru_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:hajiki/taoreru_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "hajiki.ki_ataru": {
     "subtitle": "subtitles.ninkai.hajiki.ki_ataru",
     "sounds": [

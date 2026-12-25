@@ -8,6 +8,7 @@ import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.util.NkId;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,9 +32,13 @@ public final class Balls {
     private Balls() {}
 
     public static void smoke(ServerLevel level, LivingEntity owner, Vec3 at) {
+        smoke(level, owner, at, SMOKE_RADIUS, SMOKE_LIFE);
+    }
+
+    public static void smoke(ServerLevel level, LivingEntity owner, Vec3 at, float radius, int life) {
         NkSounds.play(level, at, "item.kemuri_burst", 1.2F, 1F, 0.05F);
         Fx.at(level, "item/smoke/pop", at).send();
-        JutsuZone.make(owner, "item/smoke").sphere(SMOKE_RADIUS).grow(0.35F, 8).every(20).life(SMOKE_LIFE).filter(t -> t != owner)
+        JutsuZone.make(owner, "item/smoke").sphere(radius).grow(0.35F, 8).every(20).life(life).filter(t -> t != owner)
             .onHit((z, t) -> {
                 if (Allies.canHarm(owner, t)) t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, false, false, false), owner);
             })
@@ -54,12 +59,17 @@ public final class Balls {
     }
 
     private static boolean hides(Mob seeker, LivingEntity hidden) {
-        return seeker.distanceToSqr(hidden) > TOUCH * TOUCH && inSmoke(hidden.level(), hidden.position().add(0, 1, 0)) && !seeker.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES);
+        return seeker.distanceToSqr(hidden) > TOUCH * TOUCH && inSmoke(hidden.level(), hidden.position().add(0, 1, 0), seeker) && !seeker.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES);
     }
 
     public static boolean inSmoke(Level level, Vec3 at) {
+        return inSmoke(level, at, null);
+    }
+
+    /** seeker の仲間が張った煙は、seeker の目をくらませない */
+    public static boolean inSmoke(Level level, Vec3 at, @Nullable LivingEntity seeker) {
         for (JutsuEntity e : JutsuEntity.all(level)) {
-            if (e instanceof JutsuZone z && z.fxKind().equals(SMOKE) && !z.ending() && z.contains(at)) return true;
+            if (e instanceof JutsuZone z && z.fxKind().equals(SMOKE) && !z.ending() && z.contains(at) && !(seeker != null && z.owner() != null && (z.owner() == seeker || Allies.isAlly(seeker, z.owner())))) return true;
         }
         return false;
     }

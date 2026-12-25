@@ -64,6 +64,25 @@ public final class NpcDebug {
         run(p -> LogUtils.getLogger().info("[npc] patrol {}", Patrols.spawn(p.serverLevel(), p, p.getRandom())));
     }
 
+    /** 見張りにあくびをさせる */
+    public static void yawn(String[] a) {
+        run(p -> all(p).stream().filter(s -> s.posture() == Shinobi.Posture.WATCH).findFirst().ifPresent(Shinobi::yawn));
+    }
+
+    private static String worn;
+
+    /** 撮影用に、自分へ忍び装束を着せる（NPC と同じ部品） */
+    public static void dress(String[] a) {
+        if (worn != null) return;
+        dev.kiso.ninkai.client.model.NkWearables.provide((e, out) -> {
+            if (!(e instanceof net.minecraft.client.player.LocalPlayer)) return;
+            if (worn == null) worn = dev.kiso.ninkai.client.entity.look.PeopleModels.wear(dev.kiso.ninkai.client.entity.look.PeopleModels.garment(dev.kiso.ninkai.client.entity.look.PeopleModels.slim(e))
+                .color(dev.kiso.ninkai.entity.look.Slot.CLOTH, 0x2F4F86).color(dev.kiso.ninkai.entity.look.Slot.CLOTH2, 0x24406E).color(dev.kiso.ninkai.entity.look.Slot.ACCENT, 0xE9DFC8).color(dev.kiso.ninkai.entity.look.Slot.OBI, 0xE0D4B8)
+                .part("top/shinobi", "bottom/kukuri", "obi/cloth", "arm/tekkou", "leg/kyahan", "feet/tabi", "neck/scarf", "gear/pouch_back").make());
+            out.add(worn);
+        });
+    }
+
     /** 全員に気づかせる */
     public static void alarm(String[] a) {
         run(p -> all(p).forEach(s -> s.alarm(p, false)));

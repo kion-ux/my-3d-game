@@ -32,7 +32,7 @@ public final class Ring {
 
     private final LivingEntity target;
     private final List<Seat> seats = new ArrayList<>();
-    private long lastThrow = -200, lastCast = -200, lastSignature = -200, lastBlow = -200;
+    private long lastThrow = -200, lastCast = -200, lastSignature = -200, lastBlow = -200, lastSmoke = -400;
     @Nullable private Shinobi blower;
 
     private Ring(LivingEntity target) {
@@ -151,6 +151,15 @@ public final class Ring {
             }
         }
         return false;
+    }
+
+    /** 煙で退くのは、一人ずつ。続けざまに煙だらけにしない */
+    public boolean maySmoke() {
+        return now() - lastSmoke > 260;
+    }
+
+    public void smoked() {
+        lastSmoke = now();
     }
 
     public boolean mayThrow() {

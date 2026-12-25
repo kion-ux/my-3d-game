@@ -160,9 +160,10 @@ public final class FightGoal extends Goal {
         ShinobiProfile.Temper temper = me.profile().temper();
         float left = me.getHealth() / me.getMaxHealth();
         boolean boss = me.profile().role() == Role.CAPTAIN;
-        if (!me.fled() && !me.furious() && left < (me.senses.shaken ? 0.55F : 0.32F) && r.nextFloat() < temper.smoke() * 0.35F) {
+        if (ring.maySmoke() && !me.fled() && !me.furious() && left < (me.senses.shaken ? 0.55F : 0.32F) && r.nextFloat() < temper.smoke() * 0.35F) {
             rest();
             ring.yield(me, 200);
+            ring.smoked();
             flee = 110 + r.nextInt(60);
             me.act(Acts.smoke(me, foe));
             return true;

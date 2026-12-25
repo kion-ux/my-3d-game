@@ -460,7 +460,7 @@ public final class Acts {
                 me.voice("effort", 0.8F);
             }
             if (t == 5) {
-                Balls.smoke(level(), me, me.position());
+                Balls.smoke(level(), me, me.position(), 2.7F, 64);
                 me.setFled();
             }
             if (t == 9) {

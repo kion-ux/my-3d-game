@@ -24,6 +24,15 @@ public final class Steps {
         me.setXxa(0F);
     }
 
+    /** その場で、体ごと at のほうへゆっくり向く */
+    public static void turn(Shinobi me, Vec3 at, float speed) {
+        double dx = at.x - me.getX(), dz = at.z - me.getZ();
+        if (dx * dx + dz * dz < 0.05) return;
+        float yaw = Mth.approachDegrees(me.yBodyRot, (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG), speed);
+        me.setYRot(yaw);
+        me.yBodyRot = yaw;
+    }
+
     public static Vec3 flat(Vec3 v) {
         Vec3 f = new Vec3(v.x, 0, v.z);
         return f.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : f.normalize();

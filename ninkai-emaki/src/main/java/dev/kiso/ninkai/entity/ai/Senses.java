@@ -150,7 +150,8 @@ public final class Senses {
         float light = 0.4F + 0.6F * Math.min(1F, me.level().getMaxLocalRawBrightness(e.blockPosition()) / 11F);
         range *= light * (crouch ? 0.55 : 1) * (e.hasEffect(MobEffects.INVISIBILITY) ? 0.12 : 1);
         if (me.posture() == Shinobi.Posture.SLEEP) range = 0;
-        else if (me.posture() == Shinobi.Posture.WHET || me.posture() == Shinobi.Posture.SIT) range *= 0.75;
+        else if (me.posture().seated()) range *= 0.75;
+        if (me.dull()) range *= 0.4;
         if (d > range || !facing(e, me.mood() == Shinobi.Mood.CALM ? 0.42 : 0.25) || !sees(e)) return heard;
         float near = (float) (1 - d / range), centre = facing(e, 0.82) ? 1F : 0.55F;
         // 真正面で 3 ブロックなら 0.4 秒、遠くの端なら 5 秒

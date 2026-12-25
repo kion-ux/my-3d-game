@@ -116,6 +116,17 @@ def _koe_all(w, h):
         rasp = koe(w, 1.0, 5200 + h + k, [(0, .5), (1, .46)], [(0, 'n'), (1, 'o')], [(0, 0), (.4, .7), (1, 0)], iki=.6, arasa=1.0, mask=1500)
         return cat(rasp, iki(w, .9, 5204 + h + k, 'u', ((0, 0), (.3, .7), (1, 0)), 2400))
 
+    @sound(f'people.{w}.akubi', ja=f'{j}があくびをする', en=f'{e} yawns', var=2, vol=.6, dist=16)
+    def _(k):
+        s = 1.55 + .2 * k
+        x = koe(w, s, 5260 + h + k, [(0, .92), (.3, 1.42), (.55, 1.3), (1, .62)], [(0, 'o'), (.3, 'a'), (.65, 'a'), (1, 'u')], [(0, 0), (.25, .55), (.45, .9), (.8, .4), (1, 0)], iki=.62, mask=2800)
+        return mix(s + .3, (iki(w, .6, 5264 + h + k, 'o', ((0, 0), (.7, 1), (1, 0))), 0, .7), (x, .25, 1))
+
+    @sound(f'people.{w}.warai', ja=f'{j}が含み笑いをする', en=f'{e} chuckles', var=2, vol=.55, dist=14)
+    def _(k):
+        n = 3 + k
+        return cat(*[koe(w, .155, 5270 + h + 10 * k + i, [(0, 1.3 - .08 * i), (1, 1.02 - .06 * i)], [(0, 'u' if k else 'a'), (1, 'u' if k else 'a')], [(0, 0), (.15, 1), (.55, .5), (1, 0)], iki=.5, mask=3000) * (1 - .17 * i) for i in range(n)])
+
     @sound(f'people.{w}.roar', ja=f'{j}の雄叫び', en=f'{e} roars', var=2, vol=1.0, dist=48)
     def _(k):
         s = 1.35

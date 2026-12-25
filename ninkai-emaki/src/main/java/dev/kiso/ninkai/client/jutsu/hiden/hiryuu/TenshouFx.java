@@ -362,7 +362,7 @@ final class TenshouFx {
         Stage.bloom(c, () -> at.add(0, r * 0.5, 0), 110, 0xFFD890, 0.6F, 1, 8, 20);
         HirinFx.ring(c, at.add(0, 0.1, 0), r * 1.5F, 18, 2.2F, 2);
         gust(c, at, r);
-        tears(c, at, r, 22);
+        Bakuen.nagare(c, at, r, Bakuen.KAEN, 22);
         HirinFx.smolder(c, at.add(0, 0.05, 0), r * 0.92F, 14, 84);
         scales(c, at, r);
         // 焼け跡から昇り続ける熱
@@ -373,35 +373,10 @@ final class TenshouFx {
     private static void ren(FxContext c) {
         float r = 6.6F * c.scale;
         Bakuen.saku(c, c.pos.add(0, r * 0.06, 0), r, Bakuen.KAEN, false);
-        tears(c, c.pos, r, 9);
+        Bakuen.nagare(c, c.pos, r, Bakuen.KAEN, 9);
         FxScreen.shake(0.6F, 12, c.pos, 60);
         Stage.shine(() -> c.pos.add(0, r * 0.7, 0), 60, 0xFF8A3C, 0.6F, 1, 8, 14);
         HirinFx.ring(c, c.pos.add(0, 0.1, 0), r * 1.35F, 13, 1.4F, 1);
-    }
-
-    private static final FxRamp YOKUN = FxRamp.stops(0F, 0x2A1018, 0.30F, 0x54202A, 0.55F, 0x963A2C, 0.78F, 0xE07038, 1F, 0xFFD088);
-
-    /** 余韻の煙: 柱を作らず、左右へ千切れて流れる長い筋。下の縁だけ火の色が残る */
-    private static void tears(FxContext c, Vec3 at, float r, int n) {
-        FxStyle s = FxStyle.tile("smoke", "noise").uvA(1.3F, 0.55F).scrollA(-0.012F, 0.004F).uvB(1.7F, 0.9F).scrollB(-0.02F, 0.006F).warp(0.45F).ramp(YOKUN).glow(0.08F).bloom(0.3F).edge(0.32F, 0.46F).edgeSoft(0.55F).soft(1.5F);
-        // 地をなめて左右へ逃げる、ぼろぼろの煙
-        for (int k = -1; k <= 1; k += 2) c.emit("smoke_trail").ramp(YOKUN).glow(0.06F).bloom(0.2F).lit(0.2F).soft(1.4F).at(at.add(0, r * 0.30, 0).add(new Vec3(-c.dir.z, 0, c.dir.x).scale(k * r * 0.3))).box(r * 0.35F, r * 0.26F, r * 0.35F).dir(new Vec3(-c.dir.z, 0.16 * k, c.dir.x).scale(k), 13).speed(r * 0.030F, r * 0.085F).drag(0.945F).gravity(-0.0012F).turbulence(0.010F, 0.35F).life(34, 78).size(r * 0.13F, r * 0.30F).sizeCurve(Curve.of(0, 0.5F, 0.3F, 1, 1, 1.5F)).heat(Curve.of(0, 1.05F, 0.2F, 0.72F, 0.5F, 0.42F, 1, 0.22F)).erode(Curve.of(0, 0.10F, 0.4F, 0.26F, 1, 1)).alpha(0.9F, Curve.HOLD_FADE).rotation(-50, 50).after(7).burst(n);
-        Vec3 f = c.dir, side = new Vec3(-f.z, 0, f.x);
-        int seed = c.raw.seed() & 1023;
-        c.draw(9, 74, (d, t, age) -> {
-            for (int i = 0; i < n; i++) {
-                float h = hash(seed + i * 3), q = hash(seed + i * 5 + 1), w = hash(seed + i * 7 + 2), u = (age - 9 * w) / (38 + 26 * q);
-                if (u <= 0 || u >= 1) continue;
-                int lr = i % 2 == 0 ? 1 : -1;
-                double go = r * (0.15 + 0.55 * h + (0.9 + 0.8 * q) * CoreCurve.out(u)), len = r * (0.35 + 0.75 * w) * (0.5 + 0.9 * u), y = r * (0.12 + 0.85 * q * (0.6 + 0.4 * h)) + r * 0.22 * u, dep = r * (h - 0.4) * 1.2;
-                FxPath p = new FxPath();
-                for (int j = 0; j <= 9; j++) {
-                    double k = j / 9.0, x = go - len * k;
-                    p.add(at.add(side.scale(x * lr)).add(f.scale(dep + 0.10 * r * Math.sin(k * 3 + i))).add(0, y - r * 0.16 * k * k * (1 - u) + 0.05 * r * Math.sin(k * 5 + age * 0.07 + i * 1.7), 0), r * (0.05F + 0.09F * w) * (0.55F + 0.9F * u) * (0.35F + Mth.sin((float) k * Mth.PI) * 0.9F));
-                }
-                d.ribbon(s.heat(1.05F - 0.70F * CoreCurve.out(u * 1.2F)).erode(0.12F + 0.88F * CoreCurve.smooth((u - 0.25F) / 0.75F)).alpha(CoreCurve.smooth(u * 9)), p);
-            }
-        });
     }
 
     /** 龍の鱗が火の粉になって、ゆっくり舞い降りる */
@@ -451,6 +426,8 @@ final class TenshouFx {
         // 金の粒が降る
         c.after(YOIN - 8, () -> {
             Stage.shine(() -> b.at.add(0, 6, 0), 46, 0xFFA050, 0.55F, 8, 26, 26);
+            // 決めの顔と槍へ、手前の低い所から残り火の照り返し（夜でも姿が沈まない）
+            Stage.shine(() -> b.me.add(b.p(2.2, 0, -5.0).subtract(b.p(0, 0, 0))).add(0, 1.6, 0), 11, 0xFFB47A, 0.62F, 10, 34, 16);
             c.emit("fire_ember").ramp(HiryuusouFx.KIN).glow(1).bloom(1).at(b.me.add(0, 5, 0)).box(9, 4, 9).upward(180).speed(0.01F, 0.04F).gravity(0.0014F).turbulence(0.008F, 0.5F).drag(0.98F).life(50, 110).size(0.03F, 0.09F).alpha(Curve.BELL).rotation(0, 360).burst(70);
         });
     }

@@ -1,0 +1,19 @@
+{
+  "_comment": "リニア色。テクスチャのニュートラル色に乗算する",
+  "MI_PlasterLime_Cream": [0.86, 0.78, 0.62],
+  "MI_PlasterLime_Ochre": [0.78, 0.55, 0.28],
+  "MI_PlasterLime_Rose": [0.74, 0.46, 0.38],
+  "MI_PlasterLime_Sage": [0.55, 0.60, 0.46],
+  "MI_PlasterLime_Slate": [0.46, 0.52, 0.58],
+  "MI_WoodPaint_Oxide": [0.30, 0.055, 0.035],
+  "MI_WoodPaint_Teal": [0.045, 0.16, 0.17],
+  "MI_WoodPaint_Bottle": [0.040, 0.095, 0.050],
+  "MI_WoodPaint_Ivory": [0.68, 0.62, 0.48],
+  "MI_SteelPaint_Teal": [0.050, 0.19, 0.20],
+  "MI_SteelPaint_Oxide": [0.34, 0.070, 0.040],
+  "MI_SteelPaint_Ochre": [0.60, 0.34, 0.060],
+  "MI_SteelPaint_Graphite": [0.075, 0.080, 0.088],
+  "MI_CanvasCloth_Madder": [0.36, 0.060, 0.045],
+  "MI_CanvasCloth_Indigo": [0.050, 0.085, 0.19],
+  "MI_CanvasCloth_Raw": [0.70, 0.62, 0.48]
+}

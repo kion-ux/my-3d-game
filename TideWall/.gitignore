@@ -1,0 +1,17 @@
+# UE が作る中間物
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+*.sln
+*.slnx
+*.opensdf
+*.sdf
+*.VC.db
+# Python / 検査用の一時物
+__pycache__/
+*.pyc
+Tools/Tests/build/

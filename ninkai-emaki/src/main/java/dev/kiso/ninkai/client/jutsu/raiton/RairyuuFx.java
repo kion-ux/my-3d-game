@@ -345,7 +345,7 @@ final class RairyuuFx {
             Vec3 v = e.velocity();
             if (age > 1 && age % 2 == 0) {
                 Vec3 q = body.at(c.rand(0.25F, 0.8F) * body.shown());
-                if (q.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 6) clouds(c, q, 0.5F, 1, 0.8F, 1.5F, v.scale(0.05), 11);
+                if (q.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 6 && clear(q) > 0.9F) clouds(c, q, 0.5F, 1, 0.8F, 1.5F, v.scale(0.05), 11);
             }
             sparks(c, body.at(c.rand(0, body.shown())), 2, 0.7F, 0.6F);
             // 低く飛ぶ時は、地面へ落雷を撒きながら行く
@@ -431,6 +431,13 @@ final class RairyuuFx {
             RaiBolt.forks(d, ink, r, 4, 1.1, 0.2, w * 0.8F, seed + 5);
         }
 
+        /** 一人称の術者には、照準のまわりを空ける。0=照準の上 1=離れている */
+        private float clear(Vec3 at) {
+            LivingEntity who = e.owner();
+            if (who == null || phase >= Rairyuu.COILING || !FxAnchor.firstPerson(who)) return 1;
+            return CoreCurve.smooth((0.985F - (float) at.subtract(who.getEyePosition()).normalize().dot(who.getLookAngle())) / 0.05F);
+        }
+
         /** とぐろの真ん中の地面 */
         private Vec3 core() {
             if (core == null) {
@@ -454,8 +461,9 @@ final class RairyuuFx {
                 left = left.lengthSqr() < 0.02 ? d.right() : left.normalize();
                 Vec3 at = p.add(left.scale(side * r * 0.9)).add(0, r * (-0.55 + 0.5 * RaiBolt.hash(i * 53)) + sway, 0);
                 float near = CoreCurve.smooth(((float) cam.distanceTo(at) - 3.5F) / 3.5F);
+                near *= clear(at);
                 if (near < 0.05F) continue;
-                size *= 0.45F + 0.55F * near;
+                size *= 0.35F + 0.65F * near;
                 d.billboard(cling[i & 3].heat(1.0F + 0.35F * flash).erode(Math.max(gone, CoreCurve.smooth(1 - (shown - q) / 2F) * 0.6F)), at, size, 6 * Mth.sin(t * 0.09F + i));
             }
         }

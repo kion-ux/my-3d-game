@@ -85,7 +85,7 @@ public final class Rairyuu extends Jutsu {
         Vec3 fwd = ctx.forward(), me = ctx.caster.position(), at = null;
         // 視界の真ん中を塞がないよう、右前から起こす
         for (double d : new double[] {3.6, 1.8, 0.4}) {
-            Vec3 p = me.add(fwd.scale(d)).add(ctx.right().scale(d * 0.75)).add(0, 1.0, 0);
+            Vec3 p = me.add(fwd.scale(d)).add(ctx.right().scale(d * 0.95)).add(0, 1.0, 0);
             if (d > 0.5 && ctx.level.clip(new ClipContext(ctx.eye(), p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster)).getType() != HitResult.Type.MISS) continue;
             at = ctx.ground(p, 0.6, 3);
             if (at != null) break;
@@ -113,7 +113,7 @@ public final class Rairyuu extends Jutsu {
         Vec3 v = s.velocity(), at = s.position();
         if (s.age() < CLIMB) {
             // 起き上がる: 術者の右前の空へ。視界の真ん中は空けておく
-            Vec3 up = f.spring.add(ctx.forward().scale(2.0)).add(ctx.right().scale(1.4)).add(0, 5.5, 0);
+            Vec3 up = f.spring.add(ctx.forward().scale(2.0)).add(ctx.right().scale(3.0)).add(0, 5.5, 0);
             s.drive(clear(s, JutsuProjectile.turn(v.normalize().scale(0.95), up.subtract(at), 16)));
             return;
         }

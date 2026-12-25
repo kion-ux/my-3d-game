@@ -72,7 +72,7 @@
  "gui.ninkai.guide.start": "First steps",
  "gui.ninkai.guide.start.1": "Hold the *affinity paper* you woke up with and keep {key.use} pressed. Two sheets appear and show your nature.",
  "gui.ninkai.guide.start.2": "Choose one to receive the *first technique* of that school, and a basic taijutsu string.",
- "gui.ninkai.guide.start.3": "{key.ninkai.mode} enters *ninja mode*. Press it again to return to normal controls.",
+ "gui.ninkai.guide.start.3": "{key.ninkai.mode} enters *ninja mode*. Press it again to return to normal controls. Food and bows still work while you hold them.",
  "gui.ninkai.guide.start.4": "{key.use} casts your technique. You are a shinobi now.",
  "gui.ninkai.guide.cast": "Casting",
  "gui.ninkai.guide.cast.h1": "Choosing",

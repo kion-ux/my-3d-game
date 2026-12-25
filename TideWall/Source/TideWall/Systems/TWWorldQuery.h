@@ -7,6 +7,7 @@
 class AActor;
 class UPrimitiveComponent;
 class UWorld;
+struct FCollisionShape;
 struct FHitResult;
 
 class FTWUEWorldQuery final : public ITWWorldQuery
@@ -44,7 +45,15 @@ private:
 	mutable TArray<FBody> Bodies;               // 番号は使用中に変わらない
 	double Clock = 0.0;
 	double LastDt = 1.0 / 72.0;
+	mutable FVector LastAt = FVector::ZeroVector;   // 最後に調べた場所。周りの動く物を先に覚えるため
+	mutable bool bAsked = false;
+	double ScoutLeft = 0.0;
 
+	const FBody* Use(int32 Body) const;
 	int32 BodyFor(UPrimitiveComponent* Component) const;
 	void Convert(const FHitResult& Hit, FTWHit& Out) const;
+	bool Sweep(const FVector& From, const FVector& To, const FCollisionShape& Shape, double Radius, double HalfHeight, FTWHit& Out) const;
+	/** 重なりだけを調べ、最も深い相手と押し出す向きを答える */
+	bool Overlap(const FVector& At, const FCollisionShape& Shape, double Radius, double HalfHeight, const FHitResult* Known, FTWHit& Out) const;
+	void Scout() const;
 };

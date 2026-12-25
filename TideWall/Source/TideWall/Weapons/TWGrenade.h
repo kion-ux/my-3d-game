@@ -26,6 +26,7 @@ public:
 	virtual void EndGrab(UTWHand& Hand, int32 Point) override;
 
 protected:
+	virtual void OnExpired() override;
 	virtual void OnReleased(UTWHand& Hand) override;
 
 private:
@@ -37,5 +38,11 @@ private:
 	double LeverAngle = 0.0;
 	uint32 ThrowStyle = 0;
 
+	TWeakObjectPtr<UTWHand> PinHand;
+	FVector PinStart = FVector::ZeroVector;
+	double PinPull = 0.0;
+	double Hiss = 0.0;
+
+	FVector PinPoint() const;
 	void Explode();
 };

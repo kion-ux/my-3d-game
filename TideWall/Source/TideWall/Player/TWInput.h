@@ -7,10 +7,9 @@
 #include "TWInput.generated.h"
 
 class APlayerController;
-class UEnhancedInputComponent;
+class UEnhancedPlayerInput;
 class UInputAction;
 class UInputMappingContext;
-struct FInputActionValue;
 
 struct FTWButton
 {
@@ -67,13 +66,25 @@ class TIDEWALL_API UTWInput : public UObject
 	GENERATED_BODY()
 
 public:
+	/**
+	 * 入力アセットが無いときだけ、同じ中身のコンテキストを作って Enhanced Input の設定へ足す。
+	 * OpenXR がセッションへ結び付けるのは 1 度きりなので、モジュールの StartupModule から呼ぶ。何度呼んでもよい
+	 */
+	static void RegisterFallback();
+
 	void Setup(APlayerController* Controller);
+	bool IsReady() const { return Pc != nullptr; }
 	void Read(double Dt, bool bFlat, FTWInputFrame& InOut);
 
 private:
 	UPROPERTY(Transient) TObjectPtr<APlayerController> Pc;
-	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Context;
-	UPROPERTY(Transient) TArray<TObjectPtr<UInputAction>> Actions;
+	/** 値を読むあいだ生かしておくためだけに持つ */
+	UPROPERTY(Transient) TArray<TObjectPtr<const UInputMappingContext>> Contexts;
+	UPROPERTY(Transient) TArray<TObjectPtr<const UInputAction>> Actions;
 
-	float Axis(int32 Action, const FKey& Key) const;
+	float Value(const UEnhancedPlayerInput* Source, int32 Action) const;
+	FVector2D Stick(const UEnhancedPlayerInput* Source, int32 Action) const;
+	bool Down(const FKey& Key) const;
+	void ReadTouch(double Dt, FTWInputFrame& InOut) const;
+	void ReadDesk(double Dt, FTWInputFrame& InOut) const;
 };

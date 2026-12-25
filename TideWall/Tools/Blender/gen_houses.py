@@ -200,6 +200,8 @@ class MB:
         if grain is None:
             grain = 0 if (u1 - u0) >= (z1 - z0) else 1
         kw.setdefault("a", s.rnd(0.3, 1.0))
+        dz = 0.002 * abs(float(F.n[1]))                 # 角で回り込む蛇腹どうしの天端を同一平面にしない
+        z0, z1 = z0 + dz, z1 + dz
         s.obox(F((u0 + u1) / 2, (z0 + z1) / 2, (n0 + n1) / 2), (F.u, UPZ, F.n),
                (abs(u1 - u0) / 2, abs(z1 - z0) / 2, abs(n1 - n0) / 2), mat, grain, skip, **kw)
 
@@ -720,6 +722,16 @@ class House:
                     m.beam(F, [(u, zb - .02), (u, zt + .02)], 0.186, 0.0, mat=h.tb, caps=(False, False), g=0.2)
                 else:
                     m.beam(F, [(u + m.rnd(-.015, .015), zb - .02), (u, zt + .02)], post * m.rnd(0.92, 1.1), 0.0, mat=h.tb, caps=(False, False))
+        if style == "plank":                            # 板張りの上に見える土台・桁・柱
+            for zz, w in ((zp + .12, .24), (z1 - .10, .2)):
+                m.beam(F, [(-L + .006, zz), (L - .006, zz)], w, .05, -.02, g=.3)
+            for i, u in enumerate(e):
+                q = (i == 0) - (i == len(e) - 1)
+                m.beam(F, [(u + q * .13, zp + .2), (u + q * .13, z1 - .2)], .24 if q else .17, .045, -.02, caps=(False, False))
+                for sg in (-1, 1):                      # 柱頭の短い方杖
+                    if (i == 0 and sg < 0) or (i == len(e) - 1 and sg > 0) or bays[i if sg > 0 else i - 1] != ".":
+                        continue
+                    m.beam(F, [(u + q * .13 + sg * .05, z1 - 1.05), (u + q * .13 + sg * .8, z1 - .18)], .12, .035, -.02)
         if ground:
             h.plinth(F, L, doors)
         return e
@@ -749,7 +761,7 @@ class House:
             u = -L + 0.13 + (2 * L - 0.26) * i / (n - 1) + m.rnd(-.02, .02)
             m.fbox(F, u - 0.075, u + 0.075, z - 0.185 + m.rnd(-.008, .008), z, -j - 0.06, -0.035 + m.rnd(-.012, .012), h.tb, 2, "2- 1+", g=0.25)
         for zz, w, nn in ((z + 0.018, 0.045, 0.030), (z + 0.062, 0.03, 0.018)):
-            m.beam(F, [(-L + .006, zz), (L - .006, zz)], w, nn, mat=h.tb, ch=0.010)
+            m.beam(F, [(-L + .002, zz), (L - .002, zz)], w, nn, -0.02, mat=h.tb, ch=0.010, a=.5)
         for u in brackets:
             h.bracket(F, u, z - 0.18, j, 0.62)
 
@@ -1408,10 +1420,18 @@ def archwall(h, F, L, z0, z1, arches, th, mat, seg=8, ring=True, both=True, n0=0
 
 
 def pillar(h, x, y, z0, z1, s=.2, mat=None):
-    mat = mat or h.tb
-    for i, (nx, ny) in enumerate(SIDES.values()):
-        F = Fr((x + nx * s / 2, y + ny * s / 2), (nx, ny))
-        h.m.beam(F, [(0, z0), (0, z1)], s * .985, 0, -.004, mat=mat, ch=.012, caps=(False, False), a=.6, bow=0)
+    """面取りした独立柱"""
+    m, mat = h.m, mat or h.tb
+    a, c = s / 2, s / 2 - .014
+    p = [(a, -c), (a, c), (c, a), (-c, a), (-a, c), (-a, -c), (-c, -a), (c, -a)]
+    off, va, l = m.uvo(mat), m.rnd(.3, .9), 0.0
+    for i in range(8):
+        (x0, y0), (x1, y1) = p[i], p[(i + 1) % 8]
+        d = math.dist(p[i], p[(i + 1) % 8])
+        m.face([(x + x0, y + y0, z0), (x + x1, y + y1, z0), (x + x1, y + y1, z1), (x + x0, y + y0, z1)],
+               [m.uvq(mat, 0, l, off), m.uvq(mat, 0, l + d, off), m.uvq(mat, z1 - z0, l + d, off), m.uvq(mat, z1 - z0, l, off)],
+               mat, (x0 + x1, y0 + y1, 0), g=[.4, .4, .15, .15], a=va)
+        l += d
 
 
 def deck(h, rc, z, mat, under=None, th=.12, edges=()):
@@ -1532,7 +1552,7 @@ def house_e():
     st = {("front", k): "plaster" for k in (1, 2, 3)}
     rc, z = body(h, 11, 12, fl, {"front": [".w.D.w.", ".t.....t.", ".t.....t.", ".w.w.w.w."], "rear": ["w.g.w", "xw.w.wx", "kw.w.wk", ".w.v.w."],
                                  "left": [".v..w..v.", "xw.w.w.x", "Sw.w.w.S", "/w..w..w\\"], "right": [".w..q..w.", "Sw..w.wS", "xw.w..wx", "/.w.w.\\"]}, styles=st)
-    rf = roof(h, rc, z, "X", 52, ends=("gable", "wall"), tiers2=((2.5, "/w.w\\"), (2.2, "w"), (1.6, "v")), vo=(.3, 0.0), gut="oxide", sag=.08)
+    rf = roof(h, rc, z, "X", 52, ends=("gable", "wall"), tiers2=((2.5, "/w.w\\"), (2.2, "w"), (1.6, "v")), vo=(.3, -.06), gut="oxide", sag=.08)
     stepgable(h, h.F[("front", 0)][0], 5.5, z, rf.tp)
     F = h.F[("front", 0)][0]
     m = h.m
@@ -1544,7 +1564,7 @@ def house_e():
         i, zz = 0, .5
         while zz < 11.3:
             if not any(abs(zz + .2 - s) < .3 for s in (3.2, 6.0, 8.8)):
-                m.fbox(F, *sorted((q * 5.5, q * (5.5 - (.62 if i % 2 else .38)))), zz, zz + .42, -.02, .035, "trim", 0, "2-", g=.15)
+                m.fbox(F, *sorted((q * 5.504, q * (5.5 - (.62 if i % 2 else .38)))), zz, zz + .42, -.02, .035, "trim", 0, "2-", g=.15)
             zz += .44
             i += 1
     # 出窓 (2・3 階)
@@ -1596,7 +1616,7 @@ def stepgable(h, F, Hw, ze, tp, th=.36):
         e = h.layout(a, bays, .1)
         for i, ch in enumerate(bays):
             h.bay(F, e[i], e[i + 1], ze + z0, ze + z1, ch, "plaster", zf=ze + z0 - .55, sideL=.5, sideR=.5)
-        m.fbox(F, -a, a, ze + max(0, z0 - .3), ze + z1, -th, -.001, h.wall, 0, "2+", g=.35, b=.3)
+        m.fbox(F, -a, a, ze + z0, ze + z1, -th, -.001, h.wall, 0, "2+ 1-", g=.35, b=.3)
         w = s if j < 4 else (s - .0 if j == 4 else .42)
         for q in ((-1, 1) if j < 5 else (0,)):
             lo, hi = sorted((q * (a + .05), q * (a - w - .02))) if q else (-a - .07, a + .07)
@@ -1780,6 +1800,7 @@ def house_i():
         p = F(u, 0, 1.72)
         pillar(h, p[0], p[1], 0.0, 2.02, .10)
         m.tube([F(u, 2.02, 1.72), F(u, 3.05, .05)], .022, "iron", 5)
+        h.col.append(box_pts((p[0] - .06, p[0] + .06, p[1] - .06, p[1] + .06), 0, 2.02))
     m.fbox(F, ua, ub, 1.98, 2.08, 1.67, 1.77, "oak", 0, "")
     h.col.append([F(u, zz, nn) for u in (ua, ub) for zz, nn in ((3.12, .02), (3.0, .02), (2.1, 1.8), (1.95, 1.8))])
     h.hooks.append(tuple(F(0, 2.0, 1.8)))
@@ -1869,6 +1890,7 @@ def house_k():
         d = unit(A3((0, -1.7, 5.0)))
         m.obox((x, y + .95, 2.35), (d, (1, 0, 0), np.cross(d, (1, 0, 0))), (2.72, .08, .08), "oak", 0, "", g=.3)
         m.obox((x, y + 1.80, .05), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), (.3, .22, .10), "oak", 0, "", g=.5)
+        h.col.append([(x + q, y + yy, zz) for q in (-.08, .08) for yy, zz in ((1.72, -.1), (1.95, -.1), (.02, 4.75), (.02, 4.95))])
     m.obox((2.3, 4.58, 4.72), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (1.5, .06, .10), "oak", 0, "", g=.3)
     for sg, r0, r1, c0, c1 in ((1, -4.2, -1.9, .10, 4.15), (-1, 2.6, 5.0, .10, 3.5)):
         n, k = 6, 6
@@ -1981,7 +2003,7 @@ def house_m():
                 i, zz = 0, .5
                 while zz < 8.5:
                     if not any(abs(zz + .2 - s) < .3 for s in (3.2, 6.1)):
-                        m.fbox(F, *sorted((q * L, q * (L - (.62 if i % 2 else .36)))), zz, zz + .42, -.02, .03, "trim", 0, "2-", g=.15)
+                        m.fbox(F, *sorted((q * (L + .004), q * (L - (.62 if i % 2 else .36)))), zz, zz + .42, -.02, .03, "trim", 0, "2-", g=.15)
                     zz += .44
                     i += 1
         # 胸壁: 外面, 内面, 笠石
@@ -2015,7 +2037,7 @@ def house_m():
     for i in range(12):
         y = -3.2 + 6.4 * i / 11 + m.rnd(-.05, .05)
         m.obox((-4.5, y, 11.58), (unit(A3((1, m.rnd(-.02, .02), m.rnd(-.008, .008)))), (0, 1, 0), (0, 0, 1)), (1.95 + m.rnd(-.1, .1), .035, .06), "oak", 0, "", a=m.rnd(.2, 1))
-    h.col += [box_pts((-6.5, -2.5, -3.4, 3.4), 11.33, 11.64)] + [box_pts((x - .09, x + .09, y - .09, y + .09), 9, 11.4) for x in px for y in (py[0], py[2])]
+    h.col += [box_pts((-6.5, -2.5, -3.4, 3.4), 11.33, 11.64)] + [box_pts((x - .09, x + .09, y - .09, y + .09), 9, 11.4) for x in px for y in py]
     chimney(h, -1.2, 3.35, .9, .7, 8.9, 11.7, mat="trim", pots=0)
     # 屋上への階段室
     ho = (-2.4, -.4, -3.7, -1.9)
@@ -2027,8 +2049,8 @@ def house_m():
             h.door(F0, 0, 9.05, .8, 1.85, "d", .02, steps=False)
         else:
             m.patch(F0, [(-L, 9.02), (L, 9.02), (L, 11.1), (-L, 11.1)], 0, h.wall, g=.35, b=.15)
-        m.fbox(F0, -L - .10, L + .10, 11.1, 11.2, -.3, .10, "trim", 0, "2-", g=.3, b=.4)
-    m.face([(-2.5, -3.8, 11.2), (-.3, -3.8, 11.2), (-.3, -1.8, 11.2), (-2.5, -1.8, 11.2)], [(0, 0), (1.1, 0), (1.1, 1), (0, 1)], "trim", UPZ, g=.4, b=.5)
+        m.fbox(F0, -L - .096, L + .096, 11.1, 11.2, -.3, .10, "trim", 0, "2-", g=.3, b=.4)
+    m.face([(-2.5, -3.8, 11.204), (-.3, -3.8, 11.204), (-.3, -1.8, 11.204), (-2.5, -1.8, 11.204)], [(0, 0), (1.1, 0), (1.1, 1), (0, 1)], "trim", UPZ, g=.4, b=.5)
     h.col.append(box_pts((ho[0] - .1, ho[1] + .1, ho[2], ho[3] + .1), 9.0, 11.2))
     h.perch += [(3.5, 0, 9.05), (5.5, 2.5, 9.05), (5.5, -2.5, 9.05), (-4.5, 0, 9.05), (-4.5, 0, 11.66)]
     h.ledges += [[(7, -4, 9.9), (7, 4, 9.9)], [(-7, 4, 9.9), (7, 4, 9.9)], [(-7, -4, 9.9), (7, -4, 9.9)]]
@@ -2133,15 +2155,6 @@ def ware_b():
     h.storey(*g["left"], 0, 4.2, "stone", ".w..g..w.", ground=True)
     h.storey(*g["right"], 0, 4.2, "stone", ".w..w..w.", ground=True)
     arcade(h, 18, X, 2.6, 4.2, 4, 1.62, 1.95, "rubble")
-    # 上階: 下見板の上に太い柱と水平材
-    for sd in SIDES:
-        F, L = h.F[(sd, 1)]
-        for zz, w in ((4.32, .26), (7.88, .2)):
-            m.beam(F, [(-L + .006, zz), (L - .006, zz)], w, .05, -.02, g=.3)
-        for u in [-L + .13] + list(np.linspace(-L, L, 6 if sd in ("front", "rear") else 5)[1:-1]) + [L - .13]:
-            m.beam(F, [(u, 4.4), (u, 7.8)], .22, .045, -.02, caps=(False, False))
-        for q in (-1, 1):
-            m.beam(F, [(q * (L - .25), 6.4), (q * (L - 1.35), 4.45)], .15, .035, -.02)
     h.col = [box_pts((-7, X - 2.6, -9, 9), -1, 4.2), box_pts(rc, 4.0, z)] + h.col[:-1]
     rf = roof(h, rc, z, "Y", 50, ends=("half", "half"), tiers=((3.6, ".w.l.w."),), gstyle="plank", hh=3.6, gut="oxide", sag=.12, pipes={-1: (), 1: (.4, -.4)})
     for r in (-5.0, 0.0, 5.0):

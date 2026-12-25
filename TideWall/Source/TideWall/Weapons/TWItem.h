@@ -5,9 +5,12 @@
 #include "Systems/TWTypes.h"
 #include "TWItem.generated.h"
 
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTWHand;
 class UTWRig;
+class UTWSfx;
+enum class ETWSlot : uint8;
 
 UENUM()
 enum class ETWItemState : uint8
@@ -67,4 +70,40 @@ protected:
 	virtual FTransform HeldTransform(const UTWHand& Hand) const;
 	virtual void OnGrabbed(UTWHand& Hand) {}
 	virtual void OnReleased(UTWHand& Hand) {}
+	/** 落ちたまま LooseLife 秒が過ぎた。既定では消える */
+	virtual void OnExpired();
+
+	/** 反対の手へそのまま渡せるか。銃は支え・操作の点が別にあるので渡さない */
+	bool bHandOver = true;
+	/** 紐で戻り始めるまでの秒数 */
+	double ReturnDelay = 1.1;
+	/** 0 より大きければ、落ちてからこの秒数で OnExpired */
+	double LooseLife = 0.0;
+
+	void SetBody(UStaticMesh* InMesh, bool bShow, float MassKg);
+	void StartReturn();
+	bool IsReturning() const { return ReturnT >= 0.0; }
+	bool TryHolster(const FVector& Palm);
+	/** 物理を使わずその場に留める(刺さった刃) */
+	void Freeze();
+	UTWRig* FindRig() const;
+	UTWSfx* Sfx() const;
+	/** (A, F) の組を (ToA, ToF) へ重ねる回転。F は A とほぼ直角であること */
+	static FQuat AlignAxes(const FVector& A, const FVector& F, const FVector& ToA, const FVector& ToF);
+
+private:
+	bool bOwnFall = false;                      // 当たりを持たないメッシュは自前の弾道で落とす
+	bool bFrozen = false;
+	FVector FallVelocity = FVector::ZeroVector;
+	FVector FallSpin = FVector::ZeroVector;
+	int32 Thuds = 0;
+	double ReturnT = -1.0;
+	ETWSlot ReturnSlot;
+	FTransform ReturnFrom;
+
+	void SetPhysics(bool bOn);
+	void TickLoose(double Dt);
+	void TickReturn(double Dt);
+	bool Fits(ETWSlot Slot) const;
+	bool FindFreeSlot(UTWRig& Rig, ETWSlot& Out) const;
 };

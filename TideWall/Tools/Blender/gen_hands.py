@@ -1078,7 +1078,7 @@ def base_mesh(H):
         if p.index >= ns or (p.index < nh and all(H.cap[v] for v in p.vertices)):
             uv[li] *= .12
         elif p.index >= nh:
-            uv[li] *= .80
+            uv[li] *= .66
     lay.uv.foreach_set("vector", uv.ravel())
     geo.select_only([ob])
     bpy.ops.object.mode_set(mode="EDIT")
@@ -1418,8 +1418,8 @@ def paint(H, T):
     thr = ss(S.c[:, 0], .16, .22)
     lth = lea * (1 - thr)
     sue = lth * ss(S.r, .62, .72)
-    S.h += lth * ((.0042 * g1 + .0045 * (crk - .5) * g1) * (1 - sue) - .010 * g2 * (.5 + n2) + .030 * (n2 - .5) + .05 * (n1 - .5)) + sue * .010 * (n3 - .5)
-    S.cav += lth * (.20 * (1 - g1) * (1 - .6 * sue) + .22 * g2 * (.4 + n2))
+    S.h += lth * ((.0042 * g1 + .0045 * (crk - .5) * g1) * (1 - sue) - .0065 * g2 * (.2 + 1.3 * ss(n1, .38, .62)) + .030 * (n2 - .5) + .05 * (n1 - .5)) + sue * .010 * (n3 - .5)
+    S.cav += lth * (.20 * (1 - g1) * (1 - .6 * sue) + .13 * g2 * (.2 + 1.3 * ss(n1, .38, .62)))
     cur = T.at(pad(np.einsum("ij,ij->i", H.V - H.L @ H.V, vnormals(H.V, H.Q))))
     wr = ss(cur, .035, .13) * .8 + ss(sf - tot, -1.1, -.2) * fq * .8 + .35 * (S.h - .03 > .02)
     wr = np.clip(wr * (.35 + 1.3 * ss(n2 + .25 * (n3 - .5), .42, .66)), 0, 1) * lth
@@ -1466,7 +1466,8 @@ def paint(H, T):
     K.cav += .8 * np.exp(-((r - .57) / .06) ** 2) + ss(.055 - hole, -.01, .01)
     fold = T.at(np.concatenate([np.zeros(nv), sleeve_vert_disp()]))
     fray = ss(x, -7.98, -7.74) * (.4 + .9 * o2)
-    ridge = ss(fold, .03, .16) * (.3 + 1.1 * ss(o2, .4, .6))
+    vol = .16 * ss(np.abs((a - 270 + 180) % 360 - 180), 40, 24)
+    ridge = ss(fold - vol, .02, .13) * (.25 + .9 * ss(o2 + .35 * (slub - .5), .30, .75))
     K.lay(np.clip(np.maximum(fray, .6 * ridge), 0, .8), (.205, .180, .118), .86)
     K.c *= (1 - .55 * ss(-fold, .02, .14))[:, None]
     K.lay(ss(o1 + .35 * (o2 - .5), .60, .78) * .35, (.045, .038, .026), .70)
@@ -1646,6 +1647,7 @@ def sheet(out, name="hands", samples=20):
                 bake_transform(c)
                 c.data.transform(Matrix.Translation(((i % cols) * .34, 0, -(i // cols) * .20)) @ Matrix(rot).to_4x4())
                 objs.append(c)
+        bpy.context.view_layer.update()                       # bound_box を新しい頂点に合わせる
         r = studio(objs, f"{name}_{tag}", ("side",), res=res, samples=samples, fill=1.02)
         for o in objs:
             bpy.data.objects.remove(o)

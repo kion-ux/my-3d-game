@@ -54,11 +54,21 @@ public:
 	virtual void EndGrab(UTWHand& Hand, int32 Point) override;
 
 private:
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> BeltMesh;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> BeltMesh;
 	UPROPERTY(Transient) TArray<TObjectPtr<ATWItem>> Slots;
+	/** 支給した武器。落としたまま再出撃しても数を増やさず、同じ物を腰へ戻す */
+	UPROPERTY(Transient) TArray<TObjectPtr<ATWItem>> Issued;
 	TMap<FName, int32> Reserves;
 	double BodyYaw = 0.0;
+	double Eye = 165.0;                         // 床から目までの高さ
 	bool bPlaced = false;
+	FName LastGun;                              // 最後に手にしていた銃。弾倉入れの中身を決める
 
 	ATWPawn* Pawn() const;
+	/** 弾倉入れが今出すべき弾の銃。予備が無くても ID は返す */
+	FName AmmoFor(const UTWHand& Hand) const;
+	bool Fits(const ATWItem* Item, ETWSlot Slot) const;
+	ATWItem* SpawnItem(FName Id);
+	bool GiveAmmo(UTWHand& Hand);
+	void RefillGrenade();
 };

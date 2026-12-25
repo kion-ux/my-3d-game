@@ -523,6 +523,8 @@ def build_frame(M):
     win = plate(rounded([(X_BREECH, 5.53), (X_WIN1, 5.53), (X_WIN1, 9.98), (X_BREECH, 9.98)], [0.10, 0.28, 0.28, 0.10], 4), 6.0, mat=st)
     bool_(fr, win)
     trim(fr, 0, X_FRONT, True, st)
+    op = Matrix.Rotation(math.radians(82), 3, Vector((-1, 0, 0))) @ Vector((0, -CRANE_P[0], CYL_Z - CRANE_P[1]))   # 開いたシリンダーの逃げ
+    bool_(fr, cyl(CYL_R + 0.03, X_CYL1 - X_CYL0 + 0.16, ((X_CYL0 + X_CYL1) / 2, CRANE_P[0] + op.y, CRANE_P[1] + op.z), segments=72, mat=st))
     bool_(fr, yz_prism(crane_outline(0.012), 8.785, 11.0, "crane_cut", dark))
     hs = plate([(2.66, 10.07), (2.66, 4.95), (0.6, 4.95), (-0.30, 6.1), (-0.42, 6.6), (-0.6, 8.0), (-0.6, 10.07)], 0.84, mat=dark)
     ts = plate(rounded([(4.18, 4.2), (5.85, 4.2), (5.85, 5.36), (4.18, 5.36)], [0, 0, 0.1, 0.1], 2), 0.80, mat=dark)
@@ -881,7 +883,7 @@ def frame_marks():
     out = []
     X, L, Z = (1, 0, 0), (-1, 0, 0), (0, 0, 1)
     img, asp = text_image("r44_model", "R44  ANCHOR", 300, FONT_COND, pad=0.06)
-    out.append((img, cm3(17.05, 0.61, 7.63), L, Z, (0.50 * asp * CM, 0.50 * CM), (0, 1, 0)))
+    out.append((img, cm3(17.28, 0.61, 7.63), L, Z, (0.43 * asp * CM, 0.43 * CM), (0, 1, 0)))
     img, asp = text_image("r44_cal", [(".44 MAGNUM", 1.0), ("6 SHOT  D/A", 0.72)], 200, FONT_COND, pad=0.06, gap=0.28)
     out.append((img, cm3(20.10, 0.61, 7.63), L, Z, (0.44 * asp * CM, 0.44 * CM), (0, 1, 0)))
     img, asp = text_image("r44_maker", "HOHENWEHR  ARSENAL", 300, FONT_SERIF, pad=0.06)
@@ -1416,7 +1418,10 @@ def load_mesh(name, slot_tex, slot):
         else:
             bpy.data.objects.remove(o)
     ob.name = "chk_" + name
-    use_baked([ob], slot_tex, slot)
+    ob.data.materials.clear()
+    for m in [m for m in bpy.data.materials if m.name.startswith(slot) and "tw_baked" not in m]:   # FBX が連れてきた空の同名材質を捨てる
+        bpy.data.materials.remove(m)
+    use_baked([ob], slot_tex, slot)["tw_baked"] = 1
     return ob
 
 
@@ -1544,7 +1549,7 @@ def main():
     ap.add_argument("--reuse", action="store_true", help="既存テクスチャを使い、メッシュと JSON だけ書き直す")
     a = ap.parse_args()
     for nm, f in (("r44", gen_r44), ("ammo", gen_ammo)):
-        if not a.only or a.only.lower() == nm:
+        if not a.only or nm in a.only.lower().split(","):
             reset(1)
             mats._CH.clear()
             f(a)

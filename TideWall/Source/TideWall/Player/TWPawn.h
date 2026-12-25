@@ -15,6 +15,7 @@ class UCameraComponent;
 class UMaterialInstanceDynamic;
 class UMotionControllerComponent;
 class UPointLightComponent;
+class USceneComponent;
 class UStaticMeshComponent;
 class UTWGauntlet;
 class UTWHand;
@@ -93,12 +94,31 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> WindLoop;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> SlideLoop;
 
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> HeartLoop;
+
 	FTWMover Move;
 	FTWUEWorldQuery Query;
 	FTWInputFrame Input;
+
+	// --- 追跡空間。ワールドへは OriginAt と Yaw だけで写す (Player/TWTracking.h)
 	double Yaw = 0.0;                           // 追跡空間の向き
+	FVector OriginAt = FVector::ZeroVector;     // 追跡空間の床の原点(ワールド)
+	FVector HeadLocal = FVector(0.0, 0.0, 165.0);
+	FQuat HeadLocalRot = FQuat::Identity;
 	FVector LastHeadLocal = FVector::ZeroVector;
+	FTransform PalmLocal[2];
+	FQuat AimLocal[2] = { FQuat::Identity, FQuat::Identity };
+	bool bPalmTracked[2] = { false, false };
+	FVector RoomStep = FVector::ZeroVector;     // このフレームに現実で歩いたぶん(ワールド)
+	bool bHaveHead = false;
+	int32 RecenterLeft = 0;                     // ランタイムが原点を置き直す知らせの後、姿勢の飛びを待つ残りフレーム
+	bool bFacePending = true;                   // 最初に頭が見えたとき、FaceYaw を向かせる
+	double FaceYaw = 0.0;
+	bool bSnapped = false;                      // このフレームに 1 段回った
+	double EyeLower = 0.0;                      // しゃがみ・滑り込みで目を下げている量
+
 	bool bFlat = false;
+	bool bAutoFlat = false;                     // HMD が見つからないので確認用モードにした
 	bool bPaused = false;
 	bool bDead = false;
 	double Hp = 100.0;
@@ -108,15 +128,65 @@ private:
 	double FlatPitch = 0.0;
 	double FlatEye = 165.0;
 	FVector HurtDir = FVector::ZeroVector;
+	double HurtGlow = 0.0;
 	FVector SafeFeet = FVector::ZeroVector;
+	FVector SafeNext = FVector::ZeroVector;
 	double SafeT = 0.0;
+	double Fade = 1.0;                          // 1 = 真っ暗。開始時は暗転から明ける
+	double RescueLeft = -1.0;                   // 0 以上なら救助の暗転中
+	double PulseShade = 0.0;
 
-	void GatherHands(double Dt);
-	void GatherFlatHands(double Dt);
-	void TickMove(double Dt);
+	// --- 操作の読み替え
+	int32 HookBy[2] = { 0, 0 };                 // 射出している操作 0=なし 1=引き金 2=上ボタン
+	double HookReel[2] = { 0.0, 0.0 };
+	bool bSprintOn = false;
+	double FullStick = 0.0;
+	bool bRecenterDone = false;
+	int32 LaserHand = 1;
+	bool bLaserOnMenu = false;
+	bool bFlatReach = false;
+	FVector FlatReach = FVector::ZeroVector;
+	bool bInputReady = false;
+	bool bWantPause = false;                    // HMD を外した知らせ。処理は次の Tick で
+	double DiagnoseLeft = 5.0;                  // 入力の割り当てを記録するまでの秒数
+	float ScreenBase = -1.0f;                   // 設定ファイルが決めた描画倍率
+	int32 FoveationBase = -1;
+
+	// --- 照準の印は左右を 1 フレームおきに調べる
+	struct FAim
+	{
+		FVector At = FVector::ZeroVector;
+		bool bValid = false;
+		bool bAssisted = false;
+	};
+	FAim Aim[2];
+	int32 AimTurn = 0;
+
+	FDelegateHandle HeadsetOff;
+	FDelegateHandle HeadsetBackground;
+	FDelegateHandle HeadsetRecenter;
+
+	void EnsureInput();
+	void SetFlat(bool bInFlat);
+	void ReadHead();
 	void TickTurn(double Dt);
+	void GatherHands();
+	void GatherFlatHands();
+	void TakeSlot(int32 Slot);
+	void PoseHands(double Dt);
+	void ReadHooks(FTWMoveInput& In);
+	void TickMove(double Dt);
+	void TickSafety(double Dt);
+	void TickAim();
 	void TickFeedback(double Dt);
 	void TickComfort(double Dt);
 	void TickPanels(double Dt);
 	void PlaceOrigin();
+	void StopFeel();
+	void OpenPause();
+	void OnHeadsetOff();
+	void OnHeadsetRecenter();
+	bool UsesTrigger(int32 Side) const;
+	/** 移動に使う手。左利き設定で入れ替わる */
+	int32 MoveSide() const;
 };

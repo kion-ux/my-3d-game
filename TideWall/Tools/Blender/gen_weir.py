@@ -414,7 +414,7 @@ def surround(m, yc, r, zbot, zspr, w, rd, xf, n, proj=.05, jamb=1.0, key=1.3, fu
         stone4(m, f(a, r), f(b, r), f(b, r + ww), f(a, r + ww), xf, proj * (2.2 if kk > 1 else 1) + m.u(-.012, .022), rd, cen, **k)
 
 
-def spandrel(m, yc, r, zc, ya, yb, za, zb, xf, n, full=False, mat=ASH, hull=0, rd=1.0, **k):
+def spandrel(m, yc, r, zc, ya, yb, za, zb, xf, n, full=False, mat=ASH, hull=0, rd=1.0, hr=None, **k):
     """円弧と外枠矩形の間を放射状に埋める"""
     A0, A1 = (0, TAU) if full else (0, math.pi)
     ang = {A0 + (A1 - A0) * i / n for i in range(n + 1)}
@@ -434,12 +434,12 @@ def spandrel(m, yc, r, zc, ya, yb, za, zb, xf, n, full=False, mat=ASH, hull=0, r
     m.add([(xf(z) + dx, y, z) for dx in (0, .12) for y, z in P[q:]], [(i, i + 1, q + i + 1, q + i) for i in range(q - 1)], mat,
           out=[(0, (P[q + i][0] + P[q + i + 1][0]) / 2 - yc, (P[q + i][1] + P[q + i + 1][1]) / 2 - zc) for i in range(q - 1)], g=.5)
     if hull < 0:                                      # 小さな開口: まぐさ 1 個で代用
-        m.hull([(xf(z) + dx, y, z) for z in (zc + r * .62, zb) for y in (ya, yb) for dx in (-.02, rd)])
+        m.hull([(xf(z) + dx, y, z) for z in (zc + (hr or r) * .70, zb) for y in (ya, yb) for dx in (-.02, rd)])
     elif hull:
         ta = [A0 + (A1 - A0) * i / hull for i in range(hull + 1)]
         ta = sorted(set(ta) | {t for t in ang if min(abs(t - x) for x in ta) > .12})
         for a, b in zip(ta, ta[1:]):
-            pp = [(yc + r * math.cos(t), zc + r * math.sin(t)) for t in (a, b)] + [rim(a), rim(b)]
+            pp = [(yc + (hr or r) * math.cos(t), zc + (hr or r) * math.sin(t)) for t in (a, b)] + [rim(a), rim(b)]
             m.hull([(xf(z) + dx, y, z) for y, z in pp for dx in (-.02, rd)])
 
 
@@ -447,7 +447,9 @@ def arch(m, yc, r, zbot, zspr, xf, w, rd, n, rect, proj=.085, back=ASH, jamb=1.0
     """開口 1 つ: 枠石 + 三角壁 + 奥壁。返り値は field へ渡す穴矩形"""
     ya, yb, za, zb = rect
     surround(m, yc, r, zbot, zspr, w, rd, xf, n, proj, jamb, full=full)
-    spandrel(m, yc, r + w * .55, zspr, ya, yb, za if full else zspr, zb, xf, n if n < 14 else n // 2 * 2, full, hull=hull, rd=rd)
+    spandrel(m, yc, r + w * .55, zspr, ya, yb, za if full else zspr, zb, xf, n if n < 14 else n // 2 * 2, full, hull=hull, rd=rd, hr=r)
+    if back and hull:                                        # 奥壁の当たり
+        m.hull([(x, y, z) for z in (zspr - r if full else zbot, zspr + r) for y in (yc - r, yc + r) for x in (xf(z) + rd - .02, xf(z) + rd + 1.0)])
     if not full:                                             # 敷居の上面
         x = xf(zbot)
         m.add([(q, y, zbot + .004) for q, y in ((x + .02, yc - r - .06), (x + rd + .12, yc - r - .06), (x + rd + .12, yc + r + .06), (x + .02, yc + r + .06))], [(0, 1, 2, 3)], TRM, out=(0, 0, 1), g=.35, b=.15)
@@ -475,6 +477,7 @@ def ladder(m, x, y, z0, z1, xwall, w=.42, pitch=.34):
 
 
 def tieplate(m, y, z, x, kind=0, r=.42):
+    x -= .045                                           # 出の大きい石に埋もれない位置
     m.disc((x + .03, y, z), OUTW, [(0, r), (.08, r * .96)], 12, IRN) if kind == 0 else None
     if kind == 1:                                     # X 形の控え金物
         for a in (.7, -.7):
@@ -499,7 +502,7 @@ def spout(m, y, z, xf, L=.95, w=.46):
 
 def lantern(m, x, y, z, xw_):
     """壁付き腕木の灯り。x=灯心"""
-    m.box((xw_ - .03, y - .07, z + .15), (xw_ + .04, y + .07, z + .75), IRN)
+    m.box((xw_ - .085, y - .07, z + .15), (xw_ + .04, y + .07, z + .75), IRN)
     m.box((x - .06, y - .018, z + .55), (xw_, y + .018, z + .60), IRN)
     m.box((-.02, -.015, 0), (.02, .015, .52), IRN, Matrix.Translation((xw_ - .02, y, z + .2)) @ Matrix.Rotation(-math.radians(48), 4, "Y"))
     m.cyl((x, y, z + .41), (x, y, z + .55), .02, 4, IRN, caps=(0, 0))
@@ -585,6 +588,7 @@ def finalize(m, name, neigh=(), ao=2.4, ground=0.0, damp=9.0, damp_amt=.95, rays
     n2 = np.array([noise.noise((p[0] * .8 + 31, p[1] * 1.1, p[2] * .5)) for p in co]) * .5 + .5
     G, B = np.array(m.g), np.array(m.b)
     fing = np.array([noise.noise((p[0] * .1, p[1] * .42 + 3, p[2] * .05)) for p in co]) * .5 + .5
+    fing2 = np.array([noise.noise((p[0] * .1, p[1] * 1.3 + 9, p[2] * .06)) for p in co]) * .5 + .5
     low = np.exp(-np.maximum(co[:, 2] - ground, 0) / (damp * (.35 + 1.5 * np.clip(fing, .1, .9))))
     up = np.clip(no[:, 2], 0, 1)
     B = B + damp_amt * low * np.clip(.35 + 1.3 * (n1 - .35), 0, 1.2) + .30 * up * np.clip(n2 * 2 - .7, 0, 1)
@@ -597,7 +601,8 @@ def finalize(m, name, neigh=(), ao=2.4, ground=0.0, damp=9.0, damp_amt=.95, rays
             continue
         tt = np.clip(t[ok], 0, 1)
         yy = co[ok, 1] - y - .35 * w * np.sin(co[ok, 2] * .55 + y)
-        a = np.exp(-(yy / (w * (.75 + .9 * tt))) ** 2) * (1 - tt) ** .65 * (.7 + .6 * n2[ok]) * np.clip(1 - up[ok] * .5, 0, 1)
+        k = 1.0 if w < .9 else .55 + .9 * fing2[ok]          # 太い帯は縦の細筋に割る
+        a = np.clip(1.25 * np.exp(-(np.abs(yy) / (w * (.75 + .9 * tt))) ** 2.6), 0, 1) * (1 - tt) ** .55 * (.72 + .56 * n2[ok]) * k * np.clip(1 - up[ok] * .5, 0, 1)
         B[ok] = np.maximum(B[ok], sb * a)
         G[ok] = np.maximum(G[ok], sg * a)
     ex = []
@@ -659,7 +664,7 @@ def pv_mat(slot):
     c = g.mix(src, g.mix((0, 0, 0, 1), (1, 1, 1, 1), g.add(.52, g.mul(a.outputs[1], .56))), 1.0, "MULTIPLY")
     c = g.mix(c, g.mix(c, (.34, .30, .25, 1), 1.0, "MULTIPLY"), g.math("MULTIPLY", sp.outputs[1], .9, clamp=True))
     bb = g.ramp(g.sub(sp.outputs[2], g.mul(lum.outputs[0], .45)), .06, .62)
-    c = g.mix(c, g.mix(c, (.30, .42, .13, 1), 1.0, "MULTIPLY") if t in ("CopperPatina", "IronForged") else g.mix((.028, .040, .014, 1), c, .30), g.mul(bb, .88))
+    c = g.mix(c, g.mix(c, (.30, .42, .13, 1), 1.0, "MULTIPLY") if t in ("CopperPatina", "IronForged") else g.mix((.034, .052, .016, 1), c, .30), g.mul(bb, .88))
     g.put(p.inputs["Base Color"], c)
     if p.inputs["Roughness"].links:
         g.put(p.inputs["Roughness"], g.lerp(p.inputs["Roughness"].links[0].from_socket, .34, g.mul(bb, .55)))
@@ -859,9 +864,15 @@ def niches(m, zf, ys=(-4.9, 0, 4.9), fill=("grille", "door", "valve"), r=1.4):
         x = xw(zf + 1) + 1.05
         if f == "door":
             irondoor(m, y - .1, zf, x - .07)
-        elif f in ("grille", "lit"):
+        elif f == "lit":                                     # 番人の小部屋: 腰壁と小窓
+            m.box((x - .20, y - .72, zf + 1.05), (x + .05, y + .72, zf + 2.75), TRM, bev=.035, skip="X")
+            m.add([(x - .205, y + a, zf + c) for a, c in ((-.42, 1.3), (.42, 1.3), (.42, 2.5), (-.42, 2.5))], [(0, 1, 2, 3)], LIT, out=OUTW, tint=1, uvs=[[(0, 0), (1, 0), (1, 1), (0, 1)]])
+            for lo, hi in (((-.02, 1.28), (.02, 2.52)), ((-.44, 1.86), (.44, 1.9)), ((-.46, 1.26), (-.41, 2.54)), ((.41, 1.26), (.46, 2.54)), ((-.46, 2.49), (.46, 2.54)), ((-.46, 1.26), (.46, 1.31))):
+                m.box((x - .235, y + lo[0], zf + lo[1]), (x - .19, y + hi[0], zf + hi[1]), IRN, skip="X")
+            m.box((x - .62, y - 1.3, zf - .02), (x + .05, y + 1.3, zf + .46), TRM, bev=.03, skip="Xz")
+        elif f == "grille":
             m.box((x - .35, y - r, zf - .02), (x + .05, y + r, zf + .95), TRM, bev=.03, skip="Xz")
-            grille(m, y, zf + .95, zs + r, r - .02, x - .30, LIT if f == "lit" else "GlassWindow" if False else None, zs)
+            grille(m, y, zf + .95, zs + r, r - .02, x - .30, None, zs)
         elif f == "valve":
             valveset(m, y, zf, x - .05)
         m.pch(xw(zf) + .3, y, zf)
@@ -877,7 +888,7 @@ def solids(m, y0, y1, z0, z1, holes):
             if za < (a + b) / 2 < zb:
                 iv = [q for p in iv for q in ((p[0], min(p[1], ha)), (max(p[0], hb), p[1])) if q[1] - q[0] > .02]
         for ya, yb in iv:
-            m.hull([(x, y, z) for z in (a, b) for y in (ya, yb) for x in (xw(z) - .015, xw(z) + 1.3)])
+            m.hull([(x, y, z) for z in (a, b) for y in (ya, yb) for x in (xw(z) - .025, xw(z) + 1.3)])
 
 
 def unring(H, w=.46):
@@ -936,13 +947,13 @@ def seg(name, seed, var):
     hy = 7.27
     # 筋の源を先に決めておく(面の割り付けがこの位置に頂点を入れる)
     m.streaks += [(0, 33.4, .30, 13, .9, .85), (0.1, 57.4, .75, 18, 1.0, .95), (var["s3"], 77.2, .28, 9, .8, .8), (var["s1"], 41, .3, 12, .45, .9), (var["s2"], 66, .35, 15, .5, .95)]
-    tier0(m, var)
+    tier0(m, var, door=var.get("door", (-3.2, 0.0)))
     gallery(m, 22, ZG[22], hatch=hy if L0 else None, gap=var["gap"][0], lamps=var["lamps"][0])
     # --- 22..45
     H = niches(m, 22, fill=var["n1"])
     A = []
     for y in (-3.9, 3.9):
-        A += arch(m, y, 3.1, 30.0, 35.0, xw, 0.72, .42, 9, (y - 3.9 if y > 0 else -RIB_Y, y + 3.9 if y < 0 else RIB_Y, 30, 39.0), proj=.07, jamb=1.7, hull=4,
+        A += arch(m, y, 3.1, 30.0, 35.0, xw, 0.62, .42, 9, (y - 3.9 if y > 0 else -RIB_Y, y + 3.9 if y < 0 else RIB_Y, 30, 39.0), proj=.07, jamb=1.7, hull=4,
                   bk=dict(w=(2.0, 4.0), dev=.7))
     A = [(a, b, za, zb) for a, b, za, zb in A]
     field(m, -RIB_Y, RIB_Y, 22, 45, xw, H + A)
@@ -951,13 +962,14 @@ def seg(name, seed, var):
     spout(m, 0, 33.4, xw)
     for y in (-3.9, 3.9):
         m.band([(xw(30), y - 3.35), (xw(30), y + 3.35)], [(-.02, 29.62), (.10, 29.64), (.16, 29.72), (.16, 29.95), (-.0, 30.04)], TRM, stone=1.9, b=.2)
-    y = var["hatch"]                                         # 点検口
-    x = xw(32) + .42
-    m.box((x - .10, y - .75, 31.3), (x + .1, y + .75, 32.9), TRM, bev=.03, skip="X")
-    m.box((x - .15, y - .5, 31.52), (x, y + .5, 32.66), OXI, bev=.015, skip="X", g=.4)
-    for z in (31.75, 32.4):
-        m.box((x - .17, y - .5, z), (x - .13, y + .5, z + .07), IRN, skip="X")
-    tieplate(m, -y, 33.0, x, 1)
+    y, x = var["hatch"], xw(32) + .42                        # 点検口か控え金物のどちらか
+    if name.endswith("_B"):
+        m.box((x - .10, y - .75, 31.3), (x + .1, y + .75, 32.9), TRM, bev=.03, skip="X")
+        m.box((x - .15, y - .5, 31.52), (x, y + .5, 32.66), IRN, bev=.015, skip="X", g=.5)
+        for z in (31.75, 32.4):
+            m.box((x - .17, y - .5, z), (x - .13, y + .5, z + .07), IRN, skip="X")
+    else:
+        tieplate(m, -y, 33.0, x, 1)
     for y in (-7.6, 0, 7.6):
         tieplate(m, y, 40.2, xw(40), 0, .36)
     gallery(m, 45, ZG[45], hatch=hy if L1 else None, gap=var["gap"][1], lamps=var["lamps"][1])
@@ -1015,7 +1027,7 @@ def top(m, var, H):
         if m.r.random() < .75:
             m.drips.append((y, z - .1, m.u(.25, .7), m.u(4, 12), m.u(.2, .7), m.u(.6, 1)))
     spout(m, var["s3"], 77.2, xw, L=.7, w=.36)
-    field(m, -RIB_Y, RIB_Y, 70, 90.2, xw, H + C)
+    field(m, -RIB_Y, RIB_Y, 70, 90.6, xw, H + C)
     solids(m, -RIB_Y, RIB_Y, 70, 92, H)
     # 頂部の持送り蛇腹
     x = xw(90)
@@ -1024,10 +1036,10 @@ def top(m, var, H):
         y = -10 + 20 * (i + .5) / n
         xb = x - ribp(89) if abs(y) > RIB_Y - .1 else x
         d = xb - (x - 1.0)
-        m.prism([(xb + .1, 90.35), (xb - d, 90.35), (xb - d, 90.0), (xb - d * .75, 89.72), (xb - d * .25, 89.5), (xb + .1, 89.2)], y - .23, y + .23, TRM, g=.15)
+        m.prism([(xb + .1, 90.35), (xb - d + .02, 90.35), (xb - d + .02, 90.0), (xb - d * .75, 89.72), (xb - d * .25, 89.5), (xb + .1, 89.2)], y - .23, y + .23, TRM, g=.15)
     m.hook(x - .8, -5, 89.9)
     m.hook(x - .8, 5, 89.9)
-    m.band([(x - .95, -10), (x - .95, 10)], [(-1.2, 90.33), (.05, 90.34), (.05, 90.62), (.16, 90.75), (.16, 91.0), (.30, 91.2), (.38, 91.42), (.38, 91.72), (.30, 91.92)], TRM, stone=1.6, caps=False, g=.06)
+    m.band([(x - .95, -10), (x - .95, 10)], [(-1.2, 90.32), (.05, 90.34), (.05, 90.62), (.16, 90.75), (.16, 91.0), (.30, 91.2), (.38, 91.42), (.38, 91.72), (.30, 91.92)], TRM, stone=1.6, caps=False, g=.06)
     m.add([(x - 1.26, -10, 91.92), (x - 1.26, 10, 91.92), (6, 10, 91.92), (6, -10, 91.92)], [(0, 1, 2, 3)], TRM, out=(0, 0, 1))
     m.hull([(q, y, z) for y in (-10, 10) for q, z in ((x - 1.3, 91.4), (x - 1.3, 91.92), (6, 91.92), (6, 90), (x, 89.4), (x - 1.0, 90.35))])
     for _ in range(8):
@@ -1038,7 +1050,7 @@ VAR_A = dict(ladders=(0, 1, 0), sp0=1.0, cul=2.6, s1=-6.9, s2=5.2, s3=-1.55, gap
              lamps=((-7.35, 2.45), (-2.45, 7.0), (-7.35, 2.45)), hatch=-4.3, slit=(5.6, -4.6),
              patch=(((-7.0, -2.5, 60.0, 64.0, .97), (3.5, 8.2, 54.0, 57.0, .66)), ((1.5, 6.5, 78.0, 81.5, .96),)),
              zones=((-5.6, 91, 1.9, 34, .45, .95), (3.2, 69.5, 2.2, 22, .35, .9), (0, 57.4, 1.7, 30, .75, .95), (6.6, 44.3, 1.5, 24, .7, .9), (-3.0, 21, 2.0, 17, .8, .85)))
-VAR_B = dict(ladders=(1, 0, 1), sp0=-1.2, cul=-2.9, s1=6.6, s2=-6.3, s3=4.65, gap=(3, None, 5), n1=("valve", "lit", "door"), n2=("door", "valve", "grille"), n3=("grille", "door", "lit"),
+VAR_B = dict(ladders=(1, 0, 1), door=(3.1, 0.0), sp0=-1.2, cul=-2.9, s1=6.6, s2=-6.3, s3=4.65, gap=(3, None, 5), n1=("valve", "lit", "door"), n2=("door", "valve", "grille"), n3=("grille", "door", "lit"),
              lamps=((-2.45, 5.0), (-7.35, 2.45), (-2.45, 5.0)), hatch=4.6, slit=(-5.9, 1.4),
              patch=(((3.6, 7.4, 58.5, 62.0, .98),), ((-8.2, -4.0, 80.0, 82.5, .64), (-1.0, 2.5, 77.0, 79.0, .97))),
              zones=((4.8, 91, 2.4, 26, .3, .95), (-2.2, 86, 1.3, 40, .5, .9), (0, 57.4, 1.5, 16, .7, .9), (-6.0, 65, 1.8, 26, .55, .95), (2.4, 44.3, 2.4, 20, .6, .85), (5.2, 21, 1.6, 20, .85, .9)))
@@ -1070,7 +1082,7 @@ def gate(name, seed):
     m.hull([(x, y, z) for y in (-6.2, 6.2) for x, z in ((xl, 22.6), (1.3, 22.6), (1.3, zi), (xl, zl))])
     for sg in (-1, 1):                                       # 袖壁
         ya, yb = sorted((sg * 6.0, sg * 6.85))
-        P = [(xl - .05, 22.4), (.2, 22.4), (.2, 25.6), (-1.2, 25.35), (xl + .25, 24.75), (xl - .05, 24.45)]
+        P = [(xl - .05, 22.4), (-3.3, 21.4), (.45, 21.4), (.45, 25.6), (-1.2, 25.35), (xl + .25, 24.75), (xl - .05, 24.45)]
         m.prism(P, ya, yb, TRM, b=.35, g=.1)
         m.prism([(xl - .15, 24.42), (xl + .20, 24.77), (-1.2, 25.36), (.2, 25.6), (.2, 25.78), (-1.25, 25.54), (xl + .12, 24.95), (xl - .15, 24.65)], ya - .07, yb + .07, TRM, b=.3)
         m.hull([(x, y, z) for y in (ya, yb) for x, z in P])
@@ -1105,7 +1117,7 @@ def gate(name, seed):
             a, b = sorted((sg * 5.97, sg * 6.62))
             V = lambda z, d: xw(z) - d
             m.add([(V(z, d), y, z) for d in (.11, -.1) for z in (za + .01, zb - .01) for y in (a, b)],
-                  [(0, 1, 3, 2), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], "IronRust" if i == 1 else IRN, out=[OUTW, (0, 0, -1), (0, 0, 1), (0, -1, 0), (0, 1, 0)], along="Z", g=.3)
+                  [(0, 1, 3, 2), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], IRN, out=[OUTW, (0, 0, -1), (0, 0, 1), (0, -1, 0), (0, 1, 0)], along="Z", g=.3)
             for j in range(9):
                 z = za + .3 + (zb - za - .6) * j / 8
                 for q in (a + .08, b - .08):
@@ -1115,7 +1127,10 @@ def gate(name, seed):
     m.add([(xw(24) + .2, -6, 24), (5.5, -6, 24), (5.5, 6, 24), (xw(24) + .2, 6, 24)], [(0, 1, 2, 3)], TRM, out=(0, 0, 1), b=.9, g=.6, tint=.6)
     m.box((1.55, -6, 23.9), (2.25, 6, 24.06), IRN, skip="z")
     m.hbox((.2, -6.5, 22.5), (6, 6.5, 24))
-    m.add([(5.5, y, z) for y, z in ((-6, 24), (6, 24), (6, 44), (-6, 44))], [(0, 1, 2, 3)], ASH, out=OUTW, b=.9, g=.9, tint=.4)
+    for i in range(8):                                       # 奥の角落し (止水材) 8 段
+        za, zb = 24 + 2.5 * i, 26.5 + 2.5 * i
+        for ya, yb in ((-6, -2), (-2, 2), (2, 6)):
+            panel(m, ya, yb, za, zb, lambda z: 5.5, m.u(0, .05), .07, step=(2.1, 2.6), ero=0, b=m.u(.12, .40), g=m.u(.35, .7), tint=m.u(.34, .56))
     m.add([(xw(44) - .05, -6, 44), (5.5, -6, 44), (5.5, 6, 44), (xw(44) - .05, 6, 44)], [(0, 1, 2, 3)], ASH, out=(0, 0, -1), b=.5, g=.8, tint=.5)
     m.hbox((5.4, -6.5, 24), (6, 6.5, 44))
     m.hbox((xw(44), -6.5, 44), (6, 6.5, 45))
@@ -1133,7 +1148,7 @@ def gate(name, seed):
         y = -6.5 + 13 * i / 6
         m.box((ZG[45] + .22, y - .07, 43.95), (x - .42, y + .07, 44.18), IRN, skip="xX", along="X")
         m.hook(-1.4, y, 43.95)
-    m.add([(ZG[45] + .1, -8.3, 44.42), (x, -8.3, 44.42), (x, 8.3, 44.42), (ZG[45] + .1, 8.3, 44.42)], [(0, 1, 2, 3)], "IronRust", out=(0, 0, -1))
+    m.add([(ZG[45] + .1, -8.3, 44.42), (x, -8.3, 44.42), (x, 8.3, 44.42), (ZG[45] + .1, 8.3, 44.42)], [(0, 1, 2, 3)], IRN, out=(0, 0, -1), g=.4)
     m.hook(x - .42, 0, 43.4)
     gallery(m, 45, ZG[45], corbels=[], vault=False, lamps=(-7.35, 2.45), beams=())
     # --- 巻上げ機 45..70
@@ -1215,6 +1230,7 @@ def crown(name, seed):
         for q in piers:
             m.box((xx - .06, q - .34, -.02), (xx + .48, q + .34, 1.18), TRM, skip="zZ", b=.08)
             m.cap((xx - .13, q - .42, 1.18), (xx + .55, q + .42, 1.36 + m.u(0, .02)), .06, b=.15)
+            m.hbox((xx - .1, q - .38, 0), (xx + .52, q + .38, 1.37))
         ends = [-10.34] + piers + [10.34]
         for i, (p, q) in enumerate(zip(ends, ends[1:])):
             a, b = max(p + .34, -10), min(q - .34, 10)
@@ -1353,12 +1369,12 @@ def far(name, seed):
         # 0-21: 大アーチ, 22-44: 双子アーチは 1 つにまとめる
         for z0, z1, r, zs_ in ((-8, 21, 6.0, 9.0), (45, 69, 1.7, 59)):
             if r > 3:
-                m.add([(xw(z) + .5, y, z) for y, z in ((yc - r, z0), (yc + r, z0), (yc + r, zs_ + r), (yc - r, zs_ + r))], [(0, 1, 2, 3)], ASH, out=OUTW, tint=.72, g=.25, b=.15)
-                spandrel(m, yc, r, zs_, a, b, z0, z1, xw, 6)
+                m.add([(xw(z) + .5, y, z) for y, z in ((yc - r, z0), (yc + r, z0), (yc + r, zs_ + r), (yc - r, zs_ + r))], [(0, 1, 2, 3)], ASH, out=OUTW, tint=.6, g=.45, b=.3)
+                spandrel(m, yc, r, zs_, a, b, z0, z1, xw, 6, tint=.74, g=.2)
                 for y0, y1 in ((a, yc - r), (yc + r, b)):
-                    m.add([(xw(z), y, z) for y, z in ((y0, z0), (y1, z0), (y1, zs_), (y0, zs_))], [(0, 1, 2, 3)], ASH, out=OUTW)
+                    m.add([(xw(z), y, z) for y, z in ((y0, z0), (y1, z0), (y1, zs_), (y0, zs_))], [(0, 1, 2, 3)], ASH, out=OUTW, tint=.74, g=.2)
         for z0, z1 in ((21, 33), (33, 44), (44, 57), (57, 69), (69, 80), (80, 92)):
-            m.add([(xw(z), y, z) for z, y in ((z0, a), (z0, yc), (z0, b), (z1, b), (z1, yc), (z1, a))], [(0, 1, 4, 5), (1, 2, 3, 4)], ASH, out=OUTW)
+            m.add([(xw(z), y, z) for z, y in ((z0, a), (z0, yc), (z0, b), (z1, b), (z1, yc), (z1, a))], [(0, 1, 4, 5), (1, 2, 3, 4)], ASH, out=OUTW, tint=m.u(.62, .84), g=.22)
         m.add([(xw(59) - .04, yc + 1.8 * math.cos(TAU * q / 6), 59 + 1.8 * math.sin(TAU * q / 6)) for q in range(6)], [range(6)], TRM, out=OUTW, tint=.5, g=1, b=.3)
     for i, y in enumerate(ys):                               # 控え壁
         lo, hi = max(y - 1.7, -50), min(y + 1.7, 50)
@@ -1369,12 +1385,13 @@ def far(name, seed):
                 F.append((0, 1, 5, 4)); O.append((0, -1, 0))
             if hi < 50:
                 F.append((2, 3, 7, 6)); O.append((0, 1, 0))
-            m.add(V, F, TRM, out=O)
+            m.add(V, F, TRM, out=O, tint=m.u(.74, .88), g=.12)
     for zf, xo in ZG.items():                                # 回廊
         for a, b in zip(ys, ys[1:]):
-            V = [(xw(zf) + .1, zf - 3.4), (xo + .4, zf - .9), (xo, zf - .9), (xo, zf + 1.0), (xo + .4, zf + 1.0), (xo + .4, zf), (xw(zf) + .1, zf)]
+            V = [(xw(zf) + .1, zf - 3.4), (xo + .5, zf - 1.1), (xo, zf - .9), (xo, zf + 1.0), (xo + .4, zf + 1.0), (xo + .4, zf), (xw(zf) + .1, zf)]
             m.add([(x, y, z) for y in (a, b) for x, z in V], [(i, i + 1, 8 + i, 7 + i) for i in range(6)], TRM,
-                  out=[(-.6, 0, -1), (0, 0, -1), OUTW, (0, 0, 1), (1, 0, 0), (0, 0, 1)], off=(.1, .2), tint=.9)
+                  out=[(-.6, 0, -1), (0, 0, -1), OUTW, (0, 0, 1), (1, 0, 0), (0, 0, 1)], off=(.1, .2), tint=.8, g=.1)
+            m.add([(x - .05, y, z) for y in (a, b) for x, z in V[:3]], [(0, 1, 4, 3), (1, 2, 5, 4)], TRM, out=[(-.6, 0, -1), (0, 0, -1)], tint=.42, g=.95)
     V = [(xw(90) + .1, 88.6), (.35, 90.4), (.2, 93.1), (.65, 93.1), (.65, 92.0), (6, 92.0), (6, 93.1), (6.4, 93.1), (6.4, 60)]
     O = [(-1, 0, -.6), OUTW, (0, 0, 1), (1, 0, 0), (0, 0, 1), OUTW, (0, 0, 1), (1, 0, 0)]
     for a, b in ((-50, 0), (0, 50)):
@@ -1409,6 +1426,7 @@ def aq_pier(m, y=-5.0):
     m.band(out(15.4), [(-.05, 15.36), (.08, 15.40), (.12, 15.62), (.20, 15.70), (.20, 15.94), (-.05, 16.02)], TRM, closed=True, stone=1.5)
     m.hull([(sx * (1.5 + k), y + sy * (1 + k), z) for sx in (-1, 1) for sy in (-1, 1) for z, k in ((-1, .22), (15.4, .02))])
     m.hbox((-1.68, y - 1.18, 15.4), (1.68, y + 1.18, 16))
+    m.hbox((-1.95, y - 1.45, -1), (1.95, y + 1.45, 1.5))
 
 
 def aq_channel(m, y0, y1, open_end=0):
@@ -1450,7 +1468,7 @@ def aqueduct(name, seed):
 
     def face(sg):
         surround(m, 0, 4.0, 16, 16, .72, 1.45, xf, 15, proj=.08, key=1.35)
-        spandrel(m, 0, 4.4, 16, -5, 5, 16, 21.5, xf, 14, hull=6 if sg > 0 else 0, rd=2.9)
+        spandrel(m, 0, 4.4, 16, -5, 5, 16, 21.5, xf, 14, hull=6 if sg > 0 else 0, rd=2.9, hr=4.0)
         H = []
         for y in (-3.333, 0, 3.333):
             H += arch(m, y, 1.15, 22.3, 25.0, xf, .36, 1.45, 5, (y - 1.6667, y + 1.6667, 22.3, 27.0), proj=.05, jamb=1.4, back=None, hull=-1 if sg > 0 else 0)
@@ -1464,6 +1482,7 @@ def aqueduct(name, seed):
     # 橋脚軸の付け柱 (継ぎ目を隠す)
     for sg in (-1, 1):
         a, b = sorted((sg * 1.4, sg * 1.63))
+        m.hbox((a, -5.55, 16), (b, -4.45, 21.5))
         for i in range(4):
             m.box((a, -5.55 + m.u(0, .03), 16.0 + i * 1.37), (b + (0 if sg < 0 else m.u(0, .03)), -4.45 + m.u(0, .03), 16.0 + (i + 1) * 1.37), TRM, bev=.03, skip="z")
         tieplate(m, 0, 0, 0, 0, .3) if False else None
@@ -1512,6 +1531,7 @@ def aq_end(name, seed):
                 z += h
                 i += 1
     m.hull([(x, y, z) for x in (-X, X) for y in (Y0, Y1) for z in (-1, 28)])
+    m.hbox((-X - .31, Y0 - .31, -1), (X + .31, Y1 + .31, 1.7))
     for z in (9.6, 18.6):
         m.band(f(0), [(-.03, z), (.10, z + .02), (.18, z + .18), (.18, z + .38), (-.03, z + .5)], TRM, closed=True, stone=1.9, b=.12)
     m.band(f(0), [(-.03, 27.3), (.10, 27.34), (.22, 27.6), (.38, 27.72), (.38, 28.0), (.1, 28.1)], TRM, closed=True, stone=1.7, b=.12)
@@ -1521,6 +1541,8 @@ def aq_end(name, seed):
         yo = .2 * sg
         irondoor(m, yo, 0.32, -X - .37, w=1.3, h=2.2)
         m.box((-X - .95, yo - 1.0, -.3), (-X, yo + 1.0, .32), TRM, bev=.03, skip="zX")
+        m.hbox((-X - .95, yo - 1.0, -.3), (-X, yo + 1.0, .32))
+        m.hbox((-X - .42, yo - 1.15, .3), (-X, yo + 1.15, 3.4))
         surround(m, yo, .82, .3, 2.55, .34, .3, lambda z: -X - .35, 7, proj=.06, jamb=.75)
         m.add([(-X - .36, yo + a, z) for a, z in ((-.86, .3), (.86, .3), (.86, 2.6), (.6, 3.2), (0, 3.4), (-.6, 3.2), (-.86, 2.6))], [range(7)], TRM, out=OUTW, tint=.55)
         for z in (12.5, 21.5):
@@ -1635,7 +1657,7 @@ def bridge_stone(name, seed):
         for sx in (-1, 1):
             m.add([(sx * (X + .1), y + .64, -1.92), (sx * (X + 1.27), y, -1.92), (sx * (X + .1), y - .64, -1.92), (sx * X, y, -.95)], [(0, 1, 3), (1, 2, 3), (0, 1, 2)], TRM, b=.6)
         m.hull([(px, py, z) for px, py in P(0) for z in (-7.6, -1.9)])
-        m.hbox((-X, y - .6, -1.9), (X, y + .6, .6))
+        m.hbox((-X, y - .6, -2.2), (X, y + .6, dz(4.7)))
     # 当たり: 迫石帯を台形で
     for yc, h, zc, R in AR:
         a0 = math.acos(h / R)
@@ -1853,7 +1875,7 @@ ITEMS = {
     "SM_Weir_Gate": (lambda n: gate(n, 13), dict(neigh=N20), dict(wall="Stone", floor="Stone", flags=[])),
     "SM_Weir_Crown": (lambda n: crown(n, 14), dict(neigh=N20, damp_amt=0, ao=1.2, ground=-99), dict(wall="Stone", floor="Stone", flags=[])),
     "SM_Weir_Winch": (lambda n: winch(n, 15), dict(damp_amt=.2, damp=1.5, ao=1.5), dict(wall="Stone", floor="Metal", flags=[])),
-    "SM_Weir_Far": (lambda n: far(n, 16), dict(neigh=[(0, 100, 0), (0, -100, 0)], ao=5, rays=40), dict(wall="Stone", floor="Stone", flags=[])),
+    "SM_Weir_Far": (lambda n: far(n, 16), dict(neigh=[(0, 100, 0), (0, -100, 0)], ao=1.6, rays=40, floor_ao=.6), dict(wall="Stone", floor="Stone", flags=[])),
     "SM_Aqueduct_Bay": (lambda n: aqueduct(n, 21), dict(neigh=[(0, 10, 0), (0, -10, 0)], damp=5), dict(wall="Stone", floor="Stone", flags=[])),
     "SM_Aqueduct_End": (lambda n: aq_end(n, 22), dict(damp=5), dict(wall="Stone", floor="Stone", flags=[])),
     "SM_Bridge_Stone": (lambda n: bridge_stone(n, 23), dict(ground=-5, damp=1.6, damp_amt=.9, ao=1.8), dict(wall="Stone", floor="Stone", flags=[])),
@@ -1883,7 +1905,7 @@ def export(name):
     d = dict(info, hooks=[ue_loc(p) for p in m.hooks], perch=[ue_loc(p) for p in m.perch], ledges=[[ue_loc(a), ue_loc(b)] for a, b in m.ledges],
              tris=r["tris"], size=[round((hi[i] - lo[i]) * 100, 1) for i in range(3)])
     if m.climb:
-        d["climb"] = [[ue_loc((a.x, b.y, a.z)), ue_loc((b.x, a.y, b.z))] for a, b in m.climb]
+        d["climb"] = [[list(q) for q in (map(min, ue_loc(a), ue_loc(b)), map(max, ue_loc(a), ue_loc(b)))] for a, b in m.climb]
     if EXTRA.get(name):
         d["attach"] = {k: ue_loc(v) for k, v in EXTRA[name].items()}
     print(name, "tris", r["tris"], "verts", r["verts"], "ucx", len(cols), "size", d["size"], "slots", r["slots"], flush=True)
@@ -1946,14 +1968,14 @@ def shots(names, res, samples):
                 d = Vector((-math.sin(a), math.cos(a))) * k
                 place(S("SM_Weir_Far"), (*(q + d * 50), 0), a)
                 q = q + d * 100
-    if any(n in names for n in ("market", "roof", "wall", "gallery", "gate", "crown", "under", "close")):
+    if any(n in names for n in ("market", "roof", "foot", "wall", "gallery", "gate", "crown", "under", "close")):
         weir()
     if any(n in names for n in ("market", "roof", "aq", "aqtop")):
         for i in range(12):
             place(S("SM_Aqueduct_Bay"), (95, -55 + 10 * i, 0))
         place(S("SM_Aqueduct_End"), (95, 65, 0))
         place(S("SM_Aqueduct_End"), (95, -65, 0), math.pi)
-    if any(n in names for n in ("market", "roof")):
+    if any(n in names for n in ("market", "roof", "foot")):
         for n, p in (("SM_FarHouse_A", (60, 30, 0)), ("SM_FarHouse_B", (70, -65, 0)), ("SM_FarHouse_C", (25, 52, 0)), ("SM_FarHouse_D", (38, -68, 0))):
             place(S(n), p, math.pi / 2 if n[-1] in "CD" else 0)
         place(S("SM_Bridge_Stone"), (-20 + 50, -30, 0))
@@ -1966,9 +1988,9 @@ def shots(names, res, samples):
         for i, c in enumerate("ABCD"):
             place(S("SM_FarHouse_" + c), (60, -60 + 41 * i, 0), math.pi * (i % 2))
     CAM = {
-        "market": ((-2, 2, 1.65), (100, -9, 36), 22), "roof": ((-20, 5, 16), (140, -8, 46), 28), "wall": ((118, -7, 1.65), (139, 6, 22), 16),
+        "market": ((-4, 1, 1.65), (100, -9, 36), 20), "roof": ((48, 58, 24), (140, -60, 40), 20), "wall": ((118, -7, 1.65), (139, 6, 22), 16),
         "close": ((138.9, -3.2, 31.6), (140.9, 1.6, 33.6), 20), "gallery": ((138.4, -7.6, 23.65), (139.3, 6, 24.2), 18), "under": ((131, 16, 30), (139, 2, 43), 24),
-        "gate": ((106, -26, 24), (140, -41, 38), 20), "crown": ((143.2, -31, 93.75), (142.6, 20, 94.4), 20),
+        "gate": ((106, -26, 24), (140, -41, 38), 20), "crown": ((141.3, -33, 93.75), (143.0, 10, 94.3), 18), "foot": ((66, -21.5, 1.0), (76, -31, 1.6), 22),
         "aq": ((80, -18, 1.65), (95, 8, 15), 18), "aqtop": ((94, -14, 31.8), (96, 30, 28.5), 22),
         "bridges": ((-15, -22, -1.85), (4, -31.5, -1.2), 20), "far": ((0, 0, 1.65), (60, 0, 6), 22),
     }

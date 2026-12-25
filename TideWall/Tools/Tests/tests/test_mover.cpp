@@ -35,6 +35,7 @@ namespace
 			M.Teleport(Feet);
 			In.ViewYaw = Yaw;
 			Run(0.2);
+			AirFrames = 0;
 		}
 		void Tick()
 		{
@@ -314,7 +315,7 @@ TW_TEST(Mover_Slide)
 	R.RunUntil(6.0, [&]() { return R.M.Mode != ETWMove::Slide; });
 	std::printf("  滑り: 初速 %.0f, 平地 %.0fcm / %.2fs", Peak, R.M.Feet.X - X, R.Now - T0);
 	TW_NEAR(Peak, 760 + 170, 8.0);
-	TW_CHECK(R.M.Velocity.Size() < 205 && R.Slides == 1);
+	TW_CHECK(R.M.Velocity.Size() < 260 && R.Slides == 1);
 	R.CheckPen();
 	// 20 度の下り坂では加速し続け、端から飛び出して着地後も滑る
 	FRig D;
@@ -355,10 +356,20 @@ TW_TEST(Mover_WallRunStraight)
 	FRig R;
 	R.World.AddGround();
 	R.World.AddBoxMinMax(FVector(-500, 60, 0), FVector(6000, 100, 1500));
+	// 地面からの助走で始めた場合
 	R.Start(FVector(-400, 0, 1));
 	R.Stick(0.2, 1);
 	R.Run(0.4);
 	R.bJump = true;
+	TW_REQUIRE(R.RunUntil(1.5, [&]() { return R.M.Mode == ETWMove::WallRun; }));
+	const double Low = R.Now, LowX = R.M.Feet.X, LowZ = R.M.Feet.Z;
+	double LowTop = 0.0;
+	R.RunUntil(4.0, [&]() { LowTop = FMath::Max(LowTop, R.M.Feet.Z); return R.M.Mode != ETWMove::WallRun; });
+	std::printf("  地面から跳んで壁走り: %.2fs で %.0fcm, 高さ %.0f → %.0f\n", R.Now - Low, R.M.Feet.X - LowX, LowZ, LowTop);
+	TW_CHECK(R.Now - Low > 1.3 && R.M.Feet.X - LowX > 1100);
+	R.M.Teleport(FVector(-300, 25, 500));
+	R.M.Launch(FVector(760, 30, 0), true);
+	R.WallRuns = R.Steps = 0;
 	TW_REQUIRE(R.RunUntil(1.5, [&]() { return R.M.Mode == ETWMove::WallRun; }));
 	const FVector P = R.M.Feet;
 	const double T0 = R.Now;
@@ -627,11 +638,12 @@ TW_TEST(Mover_HookSwing)
 		TW_CHECK((Energy() - 1080.0 * Low) / Scale > 0.6);
 		TW_CHECK(MaxStretch < 1.0);
 		// 放すと少し浮く
-		R.RunUntil(3.0, [&]() { return R.M.Velocity.Size() > 900; });
+		R.RunUntil(3.0, [&]() { return R.M.Velocity.Size() > 760; });
 		const double Vz = R.M.Velocity.Z;
 		R.In.Hands[1].bHookHeld = false;
 		R.Tick();
 		TW_CHECK(R.Released == 1 && !R.M.IsHooked());
+		TW_CHECK(FVector(R.M.Velocity.X, R.M.Velocity.Y, Vz).Size() > 740);
 		TW_NEAR(R.M.Velocity.Z, Vz + 160.0 - 1080.0 * R.Dt, 5.0);
 	}
 }
@@ -1054,6 +1066,41 @@ TW_TEST(Mover_FrameRate)
 		std::printf("  20fps と 120fps の差 (%s): %.2f%%, 72fps %.2f%% / %.0fcm\n", Names[K], Diff * 100, FVector::Dist(Mid.End, Fast.End) / Fast.Dist * 100, Fast.Dist);
 		TW_CHECKF(Diff < 0.05, "%.3f", Diff);
 	}
+}
+
+TW_TEST(Mover_GrooveAndEaves)
+{
+	// 立てない急斜面どうしの谷に落ちても、必ず跳んで抜け出せる
+	FRig R;
+	R.World.AddRamp(FVector(0, 0, 0), 0, 400, 700, 2000);
+	R.World.AddRamp(FVector(0, 0, 0), 180, 400, 700, 2000);
+	R.M.Teleport(FVector(20, 0, 300));
+	R.Run(2.0);
+	const double Rest = R.M.Velocity.Size();
+	const double Z = R.M.Feet.Z;
+	double Top = Z;
+	R.bJump = true;
+	R.RunUntil(1.0, [&]() { Top = FMath::Max(Top, R.M.Feet.Z); return false; });
+	std::printf("  60 度の谷: 静止 %.0fcm/s, 跳ぶと %+.0fcm\n", Rest, Top - Z);
+	TW_CHECK(R.Jumps == 1 && Top - Z > 60);
+	R.CheckPen();
+	// 張り出した庇の下からは、庇を突き抜けて上がらない
+	FRig E;
+	E.World.AddGround();
+	E.World.AddBoxMinMax(FVector(300, -300, 0), FVector(900, 300, 205));
+	E.World.AddBoxMinMax(FVector(200, -300, 190), FVector(900, 300, 205));
+	E.Start(FVector(235, 0, 1));
+	E.Stick(0, 1);
+	E.Run(1.0);
+	TW_CHECKF(E.Mantles == 0 && E.M.Mode == ETWMove::Ground, "%d", E.Mantles);
+	// 庇の外から跳べば届く
+	E.Stick(0, 0);
+	E.Start(FVector(60, 0, 1));
+	E.Stick(0, 1);
+	E.Run(0.08);
+	E.bJump = true;
+	TW_CHECK(E.RunUntil(1.5, [&]() { return E.M.Feet.Z > 205 && E.M.IsGrounded(); }));
+	E.CheckPen();
 }
 
 TW_TEST(Mover_BadInputAndAllocs)

@@ -17,4 +17,6 @@ namespace TWAssets
 	UMaterialInterface* Material(const FString& Name);     // /Game/TideWall/Materials/
 	UTexture2D* Texture(const FString& Name);              // /Game/TideWall/Textures/
 	USoundBase* Sound(const FString& Name);                // /Game/TideWall/Audio/ 無ければ nullptr
+	/** 「無かった」という記憶を捨てる。素材を作り直した後や、早すぎて読めなかったときに備え、世界の開始時に呼ぶ */
+	void ForgetMissing();
 }

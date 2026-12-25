@@ -216,11 +216,15 @@ private:
 	double JumpLeft = 0.0;
 	double SlideCooldown = 0.0;
 	double StepAccum = 0.0;
-	double StallTime = 0.0;                     // 空中なのに動けていない時間
+	double StallTime = 0.0;                     // 空中なのに、何かに支えられて動けていない時間
+	FVector StallFeet = FVector::ZeroVector;
 	double SteepLeft = 0.0;                     // 立てない急斜面に触れてからの残り時間
 	FVector SteepNormal = FVector::ZeroVector;
 	FVector GroundVel = FVector::ZeroVector;    // 足場の速度
 	FVector SafeFeet = FVector::ZeroVector;     // 最後に数値が正常だった位置
+	FVector PinPoint[2] = { FVector::ZeroVector, FVector::ZeroVector };     // 物体と挟まれた相手の面
+	FVector PinNormal[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	double PinLeft[2] = { 0.0, 0.0 };
 	bool bJumpRising = false;                   // 自力のジャンプで上昇中(早離しで低く跳ぶため)
 
 	// --- 動く足場・壁に乗る。体の位置を物体の座標で覚え、次のフレームの頭で追従する
@@ -244,6 +248,11 @@ private:
 	FVector WallTravel = FVector::ForwardVector;
 	double WallSpeed = 0.0;
 	bool bClimbUsed = false;
+	bool bWallTop = false;                      // 直前に蹴った壁で上がれる高さの上限があるか
+	double WallTopZ = 0.0;
+	double WallTopPlane = 0.0;
+	FVector WallTopNormal = FVector::ZeroVector;
+	bool bWallDone = false;                     // この刻みで壁を離れた。入隅で壁から壁へ無限に渡らないため
 
 	// --- 手
 	int32 HoldBody[2] = { INDEX_NONE, INDEX_NONE };
@@ -311,10 +320,10 @@ private:
 	void AttachHook(int32 Hand, const FTWHit& Hit, const FTWMoveInput& In, const ITWWorldQuery& World);
 	void DropHook(int32 Hand, bool bMissed);
 	void ApplyHooks(double Dt, const FTWMoveInput& In, const FVector& Wish, const ITWWorldQuery& World, double& InOutGravityScale);
-	void ConstrainHooks(const ITWWorldQuery& World);
+	void ConstrainHooks(double Dt, const ITWWorldQuery& World);
 	/** 巻き取りで引かれている向き(最も強いもの)と強さ 0..1 */
 	double HookPull(const FTWMoveInput& In, FVector& OutDir) const;
-	bool TryHookMantle(const FTWMoveInput& In, const FVector& Wish, const ITWWorldQuery& World);
+	bool TryHookMantle(const FVector& Wish, const ITWWorldQuery& World);
 	FVector Chest() const;
 	FVector HandPos(int32 Hand, const FTWMoveInput& In) const;
 
@@ -344,4 +353,6 @@ private:
 	bool PushOut(const FTWHit& Hit, const ITWWorldQuery& World);
 	void Depenetrate(const ITWWorldQuery& World);
 	bool EscapeSqueeze(const ITWWorldQuery& World);
+	void RememberPin(const FVector& Point, const FVector& Normal);
+	bool CrossesPin(const FVector& From, const FVector& To);
 };

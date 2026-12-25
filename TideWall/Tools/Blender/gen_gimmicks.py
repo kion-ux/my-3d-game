@@ -11,6 +11,7 @@ import argparse
 import json
 import math
 import sys
+import time
 import zlib
 from pathlib import Path
 
@@ -24,12 +25,12 @@ from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 OAK, PLANK, IRON, RUST, BRASS = "MI_TimberOak", "MI_WoodPlank", "MI_IronForged", "MI_IronRust", "MI_BrassAged"
 TEAL, OXIDE, OCHRE, GRAPH = ("MI_SteelPaint_" + c for c in ("Teal", "Oxide", "Ochre", "Graphite"))
 ASHLAR, TRIM, ROPE = "MI_StoneAshlar", "MI_StoneTrim", "MI_RopeHemp"
-W_OX, W_TEAL, W_IV = "MI_WoodPaint_Oxide", "MI_WoodPaint_Teal", "MI_WoodPaint_Ivory"
+W_OX, W_IV, ENAMEL = "MI_WoodPaint_Oxide", "MI_WoodPaint_Ivory", "MI_PlasterLime_Cream"
 MADDER, LEATHER = "MI_CanvasCloth_Madder", "MI_LeatherWorn"
 LAMP, LANTERN, GLASS, FALL = "MI_Lamp", "MI_Lantern", "MI_GlassOld", "MI_WaterFall"
 TILE = dict(StoneAshlar=4.0, StoneRubble=2.5, StoneTrim=2.0, Flagstone=3.0, TimberOak=2.0, WoodPlank=2.0, WoodPaint=1.5,
             IronForged=1.0, IronRust=1.0, SteelPaint=1.5, BrassAged=1.0, RopeHemp=0.2, CanvasCloth=1.0, LeatherWorn=0.4,
-            CopperPatina=2.0, GlassOld=1.0)
+            CopperPatina=2.0, GlassOld=1.0, PlasterLime=3.0)
 X, Y, Z = np.eye(3)
 R2D = math.degrees
 
@@ -91,6 +92,7 @@ class Kit:
         self.moss_fn, self.grime_fn, self.ground = moss, grime, ground
         self.meta = dict(wall=wall, floor=floor, flags=list(flags), hooks=[], perch=[])
         self.two_sided = False
+        self.fe, self.ne = [], 0
 
     # ---------------------------------------------------- 積み上げ
     def loft(self, rings, mat, closed=False, caps=(True, True), grime=0.0, moss=0.0, tint=None, uvabs=None):
@@ -115,6 +117,7 @@ class Kit:
             return (q[1], q[0]) if swap else q
 
         b0 = self.nv
+        f0 = len(self.f)
         self.v.append(P.reshape(-1, 3))
         for i in range(m if closed else m - 1):
             i2 = (i + 1) % m
@@ -137,6 +140,8 @@ class Kit:
                 self.m.append(mi)
             self.ends.append((b0 + np.arange(n), b0 + n + np.arange(n)))
             self.ends.append((b0 + (m - 1) * n + np.arange(n), b0 + (m - 2) * n + np.arange(n)))
+        self.fe += [self.ne] * (len(self.f) - f0)
+        self.ne += 1
         k = m * n
         W = self.v[-1]
         gg = np.full(k, float(grime)) + (self.grime_fn(W) if self.grime_fn else 0)
@@ -378,7 +383,7 @@ class Kit:
 # ---------------------------------------------------------------- プレビュー材質
 _TINT = {k: v for k, v in json.loads((DATA / "tints.json").read_text()).items() if k.startswith("MI_")}
 _FLAT = dict(IronForged=(0.085, 0.080, 0.075), IronRust=(0.20, 0.085, 0.04), BrassAged=(0.42, 0.27, 0.10), RopeHemp=(0.33, 0.24, 0.13),
-             CanvasCloth=(0.6, 0.55, 0.45), LeatherWorn=(0.12, 0.06, 0.03), GlassOld=(0.35, 0.40, 0.36), SteelPaint=(1, 1, 1), WoodPaint=(1, 1, 1),
+             CanvasCloth=(0.6, 0.55, 0.45), LeatherWorn=(0.12, 0.06, 0.03), GlassOld=(0.35, 0.40, 0.36), PlasterLime=(0.8, 0.78, 0.72), SteelPaint=(1, 1, 1), WoodPaint=(1, 1, 1),
              Flagstone=(0.3, 0.29, 0.27), Cobble=(0.25, 0.24, 0.22), WoodPlank=(0.3, 0.2, 0.12), TimberOak=(0.25, 0.16, 0.09))
 
 
@@ -562,6 +567,7 @@ def Lift_Head():
     for i in range(6):
         a = TAU * i / 6
         k.beam((0, 1.885, 0.72), (0, 1.885 + 0.35 * math.cos(a), 0.72 + 0.35 * math.sin(a)), 0.06, 0.05, IRON, 0.006, up=X)
+    k.cyl((-0.05, 1.885, 0.72), (0.05, 1.885, 0.72), 0.095, IRON, 14, ch=0.008)
     k.cyl((-0.27, 1.885, 0.72), (0.27, 1.885, 0.72), 0.045, IRON, 12, ch=0.005)
     for x in (-0.20, 0.20):
         k.box((x, 1.885, 0.735), (0.09, 0.26, 0.09), BRASS, 0.01)
@@ -592,7 +598,7 @@ def Lift_Tie():
                 k.nut((-3.57, y + a, b), X, 0.024)
         k.cbox((-1.85, y, 0), (3.5, 0.10, 0.13))
     k.beam((-1.2, -1.86, 0), (-3.3, 1.86, 0), 0.05, 0.05, GRAPH)
-    k.beam((-3.3, -1.86, 0.001), (-1.2, 1.86, 0.001), 0.05, 0.048, GRAPH)
+    k.beam((-3.3, -1.86, 0.012), (-1.2, 1.86, 0.012), 0.05, 0.045, GRAPH)
     k.hook((-1.9, 1.86, -0.05), (-1.9, -1.86, -0.05))
     return k
 
@@ -611,7 +617,7 @@ def Lift_Counter():
         for q in (-0.8, 0.8):
             k.box((np.sign(x) * 0.055, -0.185, q), (0.035, 0.09, 0.12), IRON)
     for q in (-0.92, 0.92):
-        k.box((0, 0.0, q), (0.79, 0.24, 0.09), TEAL, 0.01)
+        k.box((0, 0.0, q), (0.81, 0.24, 0.09), TEAL, 0.01)
         k.box((0, -0.15, q * 0.87), (0.20, 0.10, 0.05), IRON)
     for x in (-0.05, 0.05):
         k.cyl((x, 0, 0.95), (x, 0, 1.10), 0.028, IRON, 8, r2=0.016)
@@ -644,7 +650,7 @@ def Zip_Post():
         k.box((0, s * 0.055, 2.66), (0.28, 0.014, 0.40), IRON, 0.003)
     k.lathe((0, -0.030, 2.66), Y, [(0, 0.10), (0, 0.175), (0.012, 0.178), (0.030, 0.160), (0.048, 0.178), (0.060, 0.175), (0.060, 0.10)], IRON, 24, closed=True)
     k.cyl((0, -0.032, 2.66), (0, 0.032, 2.66), 0.105, BRASS, 16)
-    k.cyl((0, -0.24, 2.66), (0, 0.24, 2.66), 0.024, IRON, 10)
+    k.cyl((0, -0.23, 2.66), (0, 0.23, 2.66), 0.024, IRON, 10)
     k.cyl((0, 0.20, 2.66), (0, 0.24, 2.66), 0.042, IRON, 6)
     k.cyl((0, -0.20, 2.66), (0, -0.24, 2.66), 0.042, IRON, 6)
     k.box((0, 0, 2.91), (0.30, 0.42, 0.07), OAK, 0.016)
@@ -714,7 +720,7 @@ def Wheel_Rim():
     """水車の回転部。軸 Y が原点を通る。羽根 16 枚は水平位置で足場になる (奥行 1.2 x 幅 2.1)"""
     rad = lambda W: np.hypot(W[:, 0], W[:, 2])
     k = Kit("SM_Wheel_Rim", ao=0.9, ground=False, floor="Wood", wall="Wood",
-            moss=lambda W: 0.50 * np.clip((rad(W) - 3.8) / 1.6, 0, 1), grime=lambda W: 0.25 + 0.2 * (rad(W) > 4.6))
+            moss=lambda W: 0.60 * np.clip((rad(W) - 3.8) / 1.6, 0, 1), grime=lambda W: 0.25 + 0.2 * (rad(W) > 4.6))
     r = k.rng
 
     def P(rr, a, y=0.0):
@@ -834,7 +840,7 @@ def emblem(k, O, s, mat, t=0.05, N=X, U=Y):
     b = 0.10 * s
     for a, c in (((-0.5, 0.0), (-0.5, 0.52)), ((0.5, 0.0), (0.5, 0.52))):
         k.beam(q(*a), q(*c), b, t, mat, 0.006, up=N)
-    k.beam(q(-0.55, 0.50), q(0.55, 0.50), b, t, mat, 0.006, up=N)
+    k.beam(q(-0.55, 0.50), q(0.55, 0.50), b, t * 1.15, mat, 0.006, up=N)
     k.beam(q(-0.5, 0.20), q(0.5, 0.20), b * 0.7, t * 0.8, mat, 0.006, up=N)
     for z in (-0.13, -0.31, -0.49):
         P = [q(u, z + 0.055 * math.sin(u * TAU * 1.5 + 0.5)) for u in np.linspace(-0.55, 0.55, 19)]
@@ -850,7 +856,7 @@ def emblem(k, O, s, mat, t=0.05, N=X, U=Y):
 @mesh
 def Gate_Leaf():
     """大水門の扉 12x20。原点 = 下端中央, +X = 下流 (街) 側。開くと上へ滑る"""
-    k = Kit("SM_Gate_Leaf", ao=0.9, ground=False, floor="Metal", moss=lambda W: 0.95 * np.clip((9 - W[:, 2]) / 9, 0, 1) + 0.12,
+    k = Kit("SM_Gate_Leaf", ao=0.9, ground=False, floor="Metal", moss=lambda W: 0.75 * np.clip((9 - W[:, 2]) / 9, 0, 1) + 0.12,
             grime=lambda W: 0.35 + 0.35 * np.clip((6 - W[:, 2]) / 6, 0, 1))
     r = k.rng
     k.box((-0.16, 0, 10.0), (0.05, 12.3, 20.0), RUST, 0.01, n=5)                      # 上流側の水密板
@@ -887,7 +893,7 @@ def Gate_Leaf():
         k.cyl((0.03, y - 0.22, 20.40), (0.03, y + 0.22, 20.40), 0.07, IRON, 12, ch=0.008)
         k.box((0.03, y, 22.3), (0.16, 0.16, 4.2), IRON, 0.012, n=2)
     k.box((-0.04, 0, 0.09), (0.34, 12.0, 0.20), OAK, 0.03, n=3, moss=0.3)               # 止水材
-    k.box((0.05, 0, 20.02), (0.44, 12.24, 0.06), GRAPH, 0.006, n=3)
+    k.box((0.05, 0, 20.02), (0.46, 12.20, 0.06), GRAPH, 0.006, n=3)
     k.lathe((0.18, 0, 11.30), X, [(0, 1.02), (0.13, 1.02), (0.15, 1.00), (0.15, 0.90), (0.13, 0.88)], OXIDE, 40)
     for i in range(20):
         a = TAU * i / 20
@@ -912,7 +918,7 @@ def Gate_Frame():
         for y in (6.08, 6.72):
             k.box((0.905, s * y, 10.0), (0.03, 0.12, 21.6), TEAL, 0.004, n=3)
             k.rivets((0.92, s * y, 0.3), (0.92, s * y, 20.0), 20, X, 0.028, TEAL)
-        k.box((0.445, s * 6.03, 10.0), (0.03, 0.05, 20.4), BRASS, 0.004, n=2)            # 摺動面
+        k.box((0.434, s * 6.03, 10.0), (0.03, 0.05, 20.4), BRASS, 0.004, n=2)            # 摺動面
         for z in (0.6, 5.0, 10.0, 15.0):
             k.box((0.93, s * 6.40, z), (0.04, 0.84, 0.34), TEAL, 0.006)
             for y in (6.10, 6.30, 6.50, 6.70):
@@ -920,7 +926,7 @@ def Gate_Frame():
         k.cbox((0.66, s * 6.40, 9.7), (0.52, 0.80, 21.4))
         k.cbox((-0.45, s * 6.40, 9.7), (0.70, 0.84, 21.4))
     for x in (0.68, -0.56):                                                              # 上梁 (扉は間を抜ける)
-        k.box((x, 0, 20.48), (0.46, 13.7, 0.94), TEAL, 0.02, n=4)
+        k.box((x, 0, 20.48), (0.49, 13.7, 0.94), TEAL, 0.02, n=4)
         k.cbox((x, 0, 20.48), (0.46, 13.7, 0.94))
     for z in (20.08, 20.88):
         k.box((0.925, 0, z), (0.05, 13.7, 0.14), TEAL, 0.006, n=3)
@@ -1008,10 +1014,10 @@ def Sluice_Frame():
         k.cbeam((2.55, y, -0.2), (0.48, y, 4.6), 0.22, 0.24)
         k.cbeam((-2.2, y, -0.2), (-0.46, y, 3.4), 0.20, 0.22)
     for x in (0.37, -0.34):
-        k.beam((x, -3.25, 8.42), (x, 3.25, 8.42), 0.26, 0.30, OAK, 0.024, n=3, sag=0.015)
+        k.beam((x, -3.235, 8.42), (x, 3.235, 8.42), 0.275, 0.30, OAK, 0.024, n=3, sag=0.015)
     k.cbox((0.37, 0, 8.42), (0.26, 6.5, 0.30))
     k.cbox((-0.34, 0, 8.42), (0.26, 6.5, 0.30))
-    k.box((0.10, 0, -0.22), (0.95, 6.5, 0.44), OAK, 0.03, n=2, moss=0.3)
+    k.box((0.10, 0, -0.22), (0.95, 6.47, 0.44), OAK, 0.03, n=2, moss=0.3)
     k.box((1.55, 0, -0.45), (2.0, 6.5, 0.70), TRIM, 0.04, n=2, moss=0.3)
     k.cbox((0.85, 0, -0.4), (2.9, 6.5, 0.72))
     x = 0.535
@@ -1147,7 +1153,7 @@ def Tank():
     k.lathe((0, 0.17, 1.40), Z, [(0, 0.022), (0.0, 0.030), (0.13, 0.030), (0.14, 0.040), (0.16, 0.040), (0.19, 0.012)], BRASS, 12)                 # 安全弁
     k.pipe([(0.03, -0.03, 1.47), (0.10, -0.10, 1.47), (0.16, -0.16, 1.50), (0.17, -0.17, 1.56)], 0.011, BRASS, 8)                                   # 圧力計
     k.lathe((0.145, -0.17, 1.61), X, [(0, 0.055), (0, 0.066), (0.045, 0.066), (0.050, 0.060), (0.046, 0.054)], BRASS, 20)
-    k.cyl((0.189, -0.17, 1.61), (0.193, -0.17, 1.61), 0.055, W_IV, 20)
+    k.cyl((0.189, -0.17, 1.61), (0.193, -0.17, 1.61), 0.055, ENAMEL, 20)
     for a in np.linspace(-2.2, 2.2, 7):
         k.box((0.194, -0.17 + 0.044 * math.sin(a), 1.61 + 0.044 * math.cos(a)), (0.002, 0.004, 0.012), GRAPH, 0, rot=frame(X, (0, math.sin(a), math.cos(a))))
     k.beam((0.195, -0.17, 1.61), (0.195, -0.205, 1.585), 0.005, 0.002, OXIDE, 0, up=X)
@@ -1267,7 +1273,7 @@ def Crane_Base():
         a, b = cs[i], cs[(i + 1) % 4]
         nn = unit(V3(b[1] - a[1], a[0] - b[0], 0))
         for z, w in ((0.76, 0.28), (3.72, 0.24), (H - 0.10, 0.30)):                                  # 台輪・貫
-            k.beam(at(*a, z), at(*b, z), w * 0.86, w, OAK, 0.02, n=2, sag=0.006)
+            k.beam(at(*a, z + 0.014 * (i % 2)), at(*b, z + 0.014 * (i % 2)), w * 0.86, w, OAK, 0.02, n=2, sag=0.006)
         if i % 2 == 0:                                                                              # ±Y 面: 方杖 (踏み車が見える)
             for p, q in ((a, b), (b, a)):
                 m = at(*p, 2.0)
@@ -1356,7 +1362,7 @@ def Crane_Treadwheel():
             k.arc((0, s * 0.60, 0), Y, X, R - 0.20, R + 0.01, 0.07, OAK, a0 + 0.4, a0 + 44.6, 3, 0.008)
         for i in range(4):
             a = TAU * i / 8 + 0.2
-            o = s * (0.60 + 0.075 * (i % 2 * 2 - 1) * 0.5)
+            o = s * (0.60 + (i - 1.5) * 0.014)
             k.beam(P(-R + 0.08, a, o), P(R - 0.08, a, o), 0.07, 0.13, OAK, 0.010, up=P(1, a + TAU / 4, 0), n=2)
         k.arc((0, s * 0.68, 0), Y, X, 0.08, 0.24, 0.04, IRON, n=18, ch=0.006)
     k.cyl((0, -0.88, 0), (0, 0.88, 0), 0.115, OAK, 12)
@@ -1382,7 +1388,7 @@ def Crane_Jib():
         k.cyl(d * 1.00 + Z * 0.045, d * 1.19 + Z * 0.045, 0.043, IRON, 10)
     for s in (-1, 1):
         k.beam((-3.35, s * 0.52, 0.27), (1.35, s * 0.52, 0.27), 0.26, 0.32, OAK, 0.024, n=2)       # 台枠
-        k.beam((s * 1.05, -0.95, 0.24), (s * 1.05, 0.95, 0.24), 0.24, 0.26, OAK, 0.02)
+        k.beam((s * 1.05, -0.95, 0.255), (s * 1.05, 0.95, 0.255), 0.24, 0.25, OAK, 0.02)
         for x in (-2.3, -1.05, 0.0, 1.05):
             k.nut((x, s * 0.655, 0.29), Y * s, 0.026)
         k.beam((-0.25, s * 0.52, 0.40), (0.05, s * 0.36, 3.95), 0.22, 0.24, OAK, 0.02, up=X, n=2)     # 主柱
@@ -1415,7 +1421,7 @@ def Crane_Jib():
     for q in (1.2, 3.8, 6.0, 8.2, 10.2):
         k.beam((q, -half(q), bz(q)), (q, half(q), bz(q)), 0.10, 0.14, OAK, 0.01)
     k.beam((0.05, -0.62, 3.98), (0.05, 0.62, 3.98), 0.26, 0.20, OAK, 0.02)                         # 頂つなぎ
-    k.box((0.05, 0, 3.88), (0.30, 0.84, 0.05), IRON, 0.006)
+    k.box((0.05, 0, 3.875), (0.24, 0.84, 0.05), IRON, 0.006)
     for s in (-1, 1):
         k.box((0.05, s * 0.36, 3.86), (0.30, 0.27, 0.30), IRON, 0.008)
     # 釣合おもり (石を詰めた木箱)
@@ -1514,7 +1520,7 @@ def Console():
     """制御盤 幅 1.3。操作者は +X 側に立つ。右手側 (+Y) にレバー、左手側に小ハンドル"""
     k = Kit("SM_Console", ao=0.3, grime=low(0, 0.5, 0.5))
     side = [(-0.30, 0.0), (0.22, 0.0), (0.22, 0.09), (0.16, 0.14), (0.16, 0.76), (0.31, 0.90), (0.31, 0.955), (-0.06, 1.115), (-0.10, 1.52), (-0.30, 1.52)]
-    k.prism([(x - (0.012 if x > 0 else -0.012), z + (0.004 if z < 0.01 else -0.012 if z > 0.9 else 0)) for x, z in side], 1.24, TEAL, (0, 0, 0), X, Z, 0.006)
+    k.prism([(x + (0.012 if x < -0.25 else -0.012), z + (0.004 if z < 0.01 else -0.012 if z > 0.9 else 0)) for x, z in side], 1.24, TEAL, (0, 0, 0), X, Z, 0.006)
     for s in (-1, 1):
         k.prism(rounded(side, [0.0, 0.01, 0.02, 0.03, 0.05, 0.03, 0.02, 0.04, 0.05, 0.05], 3), 0.035, GRAPH, (0, s * 0.6325, 0), X, Z, 0.005)
         for x, z in ((-0.24, 0.10), (0.10, 0.16), (-0.24, 0.80), (0.10, 0.74), (-0.24, 1.44)):
@@ -1549,11 +1555,11 @@ def Console():
         k.cyl(on(y, 0.22, 0.012), on(y, 0.22, 0.045) + u * (0.014 if i % 2 else -0.014), 0.0045, IRON, 8, r2=0.0065)
     # 背板と計器
     for y, R, a in ((0.0, 0.135, 0.9), (-0.36, 0.098, -1.2), (0.36, 0.098, 0.2)):
-        c = V3(-0.088, y, 1.325 if y == 0 else 1.330)
+        c = V3(-0.095, y, 1.325 if y == 0 else 1.330)
         nn = unit((1, 0, 0.10))
         F = frame(nn)
         k.lathe(c, nn, [(0, R + 0.012), (0.026, R + 0.012), (0.034, R + 0.004), (0.030, R - 0.006), (0.012, R - 0.008)], BRASS, 32)
-        k.lathe(c + nn * 0.012, nn, [(0, R - 0.007), (0.003, R - 0.007)], W_IV, 32)
+        k.lathe(c + nn * 0.012, nn, [(0, R - 0.007), (0.003, R - 0.007)], ENAMEL, 32)
         for q in np.linspace(-2.3, 2.3, 11):
             d = F[:, 1] * math.sin(q) + F[:, 2] * math.cos(q)
             big = abs(round(q / 0.46) % 5) == 0
@@ -1565,7 +1571,7 @@ def Console():
         for j in range(6):
             b = TAU * (j + 0.5) / 6
             k.rivet(c + (F[:, 1] * math.cos(b) + F[:, 2] * math.sin(b)) * (R + 0.020), nn, 0.006, IRON)
-    emblem(k, (-0.070, -0.18, 1.215), 0.085, BRASS, 0.006, unit((1, 0, 0.10)))
+    emblem(k, (-0.080, -0.195, 1.205), 0.080, BRASS, 0.006, unit((1, 0, 0.10)))
     k.box((-0.20, 0, 1.532), (0.24, 1.30, 0.024), GRAPH, 0.006)
     # レバーの扇形案内
     for s in (-1, 1):
@@ -1735,20 +1741,21 @@ def Target_Stand():
 def Target_Plate():
     """倒れる的の板。原点 = 下端の蝶番 (軸 Y)。+X が表"""
     k = Kit("SM_Target_Plate", ao=0.2, ground=False, floor="Metal", grime=lambda W: 0.2 + 0 * W[:, 0])
-    P = rounded([(-0.15, 0.03), (0.15, 0.03), (0.17, 0.10), (0.30, 0.22), (0.30, 0.84), (0.16, 1.00), (0.16, 1.06), (0.21, 1.10), (0.21, 1.34), (0.13, 1.44),
-                 (-0.13, 1.44), (-0.21, 1.34), (-0.21, 1.10), (-0.16, 1.06), (-0.16, 1.00), (-0.30, 0.84), (-0.30, 0.22), (-0.17, 0.10)], 0.03, 3)
+    H = [(0.13, 0.03), (0.15, 0.09), (0.24, 0.17), (0.295, 0.30), (0.295, 0.48), (0.345, 0.50), (0.345, 0.62), (0.295, 0.64), (0.295, 0.80), (0.24, 0.93),
+         (0.10, 0.99), (0.10, 1.04), (0.155, 1.07), (0.185, 1.30), (0.235, 1.33), (0.16, 1.41), (0.045, 1.45), (0.045, 1.50)]
+    P = rounded(H + [(-y, z) for y, z in reversed(H)], 0.018, 2)
     k.prism(P, 0.014, OCHRE, (0, 0, 0), Y, Z, 0.002)
-    k.prism([(y * 0.90, 0.735 + (z - 0.735) * 0.95) for y, z in P], 0.006, W_IV, (0.0085, 0, 0), Y, Z, 0.001)
+    k.prism([(y * 0.90, 0.765 + (z - 0.765) * 0.965) for y, z in P], 0.006, W_IV, (0.0085, 0, 0), Y, Z, 0.001)
     _bull(k, (0.0095, 0, 0.55), X, ((0.215, OXIDE), (0.160, W_IV), (0.105, OXIDE), (0.050, OCHRE)))
-    _bull(k, (0.0095, 0, 1.23), X, ((0.110, OXIDE), (0.055, OCHRE)))
+    _bull(k, (0.0095, 0, 1.205), X, ((0.100, OXIDE), (0.050, OCHRE)))
     for y in (-0.12, 0.12):
         k.cyl((0, y - 0.05, 0), (0, y + 0.05, 0), 0.024, IRON, 12)
         k.box((-0.012, y, 0.11), (0.012, 0.07, 0.22), IRON, 0.003)
         for z in (0.12, 0.19):
             k.rivet((0.011, y, z), X, 0.010, IRON)
     k.box((-0.018, 0, 0.70), (0.022, 0.05, 1.20), IRON, 0.004)
-    k.box((-0.018, 0, 0.45), (0.022, 0.50, 0.05), IRON, 0.004)
-    k.box((-0.018, 0, 0.86), (0.022, 0.48, 0.05), IRON, 0.004)
+    k.box((-0.0165, 0, 0.45), (0.018, 0.50, 0.05), IRON, 0.004)
+    k.box((-0.0165, 0, 0.86), (0.018, 0.48, 0.05), IRON, 0.004)
     r = k.rng
     for i in range(9):                                                                                # 弾着のへこみ
         y, z = r.normal(0, 0.11), 0.55 + r.normal(0, 0.13)
@@ -1862,7 +1869,7 @@ def Splash_Ring():
     r = k.rng
     k.mats.append(FALL)
     n = 28
-    jag = r.uniform(-0.12, 0.12, n)
+    jag = 0.05 * np.sin(np.arange(n) * TAU / n * 3 + 0.7) + 0.045 * np.sin(np.arange(n) * TAU / n * 5 + 2.1) + r.uniform(-0.025, 0.025, n)
 
     def sheet(prof, op, layer):
         base, V, A = k.nv, [], []
@@ -1941,7 +1948,7 @@ def devices():
             part("Frame", "SM_Bell_Frame"), part("Bell", "SM_Bell", "Frame", (0, 0, 2.05), ("rotate", Y, -38, 38)),
             part("Clapper", "SM_Bell_Clapper", "Bell", (0, 0, -0.42), ("rotate", Y, -14, 14))], points=P(yoke=(0, 0, 2.05), center=(0, 0, 1.15), mouth=(0, 0, 0.48))),
         "TARGET": dict(display_ja="訓練標的", parts=[part("Stand", "SM_Target_Stand"), part("Plate", "SM_Target_Plate", "Stand", (0, 0, 0.30), ("rotate", -Y, 0, 88))],
-                       points=P(center=(0.02, 0, 0.85), bonus=(0.02, 0, 1.53), hinge=(0, 0, 0.30))),
+                       points=P(center=(0.02, 0, 0.85), bonus=(0.02, 0, 1.505), hinge=(0, 0, 0.30))),
         "TARGET_SWING": dict(display_ja="吊り標的", parts=[part("Gallows", "SM_Target_Gallows"), part("Swing", "SM_Target_Swing", "Gallows", (0, 0, 2.02), ("rotate", Y, -55, 55))],
                              points=P(center=(0.02, 0, 1.07), pivot=(0, 0, 2.02))),
     }
@@ -2021,15 +2028,118 @@ def water(size, z):
     return mesh_obj("CTX_water", [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], m)
 
 
-def shots(ids, obs, res=(960, 560), spp=16):
-    """1 枚に静止位置と最大動作位置を並べて撮る (撮影枠の順番待ちを減らす)"""
+def quick(path, res, sun):
+    """Cycles を使わない確認用の簡易描画 (Z バッファ, 1 スレッド)。形・姿勢・すき間の点検用"""
+    from PIL import Image
+    W, H = res
+    cam = bpy.context.scene.camera
+    M = np.array(cam.matrix_world.inverted())
+    f = cam.data.lens / 36.0 * W
+    zb = np.full((H, W), 1e9)
+    im = np.tile(np.linspace((150, 175, 205), (205, 205, 200), H)[:, None, :], (1, W, 1))
+    e, a = math.radians(sun[0]), math.radians(sun[1])
+    L = V3(math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
+    base = dict(TimberOak=(.36, .25, .16), WoodPlank=(.36, .30, .24), StoneAshlar=(.5, .5, .47), StoneTrim=(.58, .56, .5), StoneRubble=(.42, .4, .36), Cobble=(.38, .38, .38),
+                SteelPaint=(1, 1, 1), WoodPaint=(1, 1, 1), IronForged=(.17, .17, .18), BrassAged=(.62, .45, .2), IronRust=(.35, .2, .13), BrickOld=(.45, .25, .2))
+    for ob in bpy.context.scene.objects:
+        if ob.type != "MESH" or ob.hide_render:
+            continue
+        me = ob.data
+        me.calc_loop_triangles()
+        n = len(me.vertices)
+        co = np.empty(n * 3)
+        me.vertices.foreach_get("co", co)
+        w = np.c_[co.reshape(-1, 3), np.ones(n)] @ np.array(ob.matrix_world).T
+        c = (w @ M.T)[:, :3]
+        T = np.empty(len(me.loop_triangles) * 3, int)
+        me.loop_triangles.foreach_get("vertices", T)
+        T = T.reshape(-1, 3)
+        mi = np.empty(len(T), int)
+        me.loop_triangles.foreach_get("material_index", mi)
+        cols = []
+        for m in me.materials:
+            t = np.array(_TINT.get(m.name, (1, 1, 1))) ** 0.6
+            cols.append(np.array(base.get(m.name[3:].split("_")[0], (.4, .5, .55))) * t if m.name not in (LAMP, LANTERN) else V3(1.3, 1.0, .5))
+        cols = np.array(cols or [(.1, .25, .27)])
+        ao = np.ones(n)
+        if "Col" in me.color_attributes:
+            b = np.empty(n * 4)
+            me.color_attributes["Col"].data.foreach_get("color", b)
+            ao = b.reshape(-1, 4)[:, 0]
+        P = w[T][:, :, :3]
+        N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+        sh = 0.35 + 0.18 * N[:, 2] + 0.85 * np.clip(N @ L, 0, 1)
+        C = c[T]
+        ok = np.all(C[:, :, 2] < -0.05, axis=1)
+        sx = W / 2 + f * C[:, :, 0] / -np.minimum(C[:, :, 2], -0.05)
+        sy = H / 2 - f * C[:, :, 1] / -np.minimum(C[:, :, 2], -0.05)
+        iz = 1 / -np.minimum(C[:, :, 2], -0.05)
+        for k in np.nonzero(ok)[0]:
+            x, y = sx[k], sy[k]
+            x0, x1 = max(int(x.min()), 0), min(int(x.max()) + 2, W)
+            y0, y1 = max(int(y.min()), 0), min(int(y.max()) + 2, H)
+            if x0 >= x1 or y0 >= y1:
+                continue
+            d = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
+            if abs(d) < 1e-9:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+            u = ((gx - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (gy - y[0])) / d
+            v = ((x[1] - x[0]) * (gy - y[0]) - (gx - x[0]) * (y[1] - y[0])) / d
+            q = (1 - u - v) * iz[k, 0] + u * iz[k, 1] + v * iz[k, 2]
+            z = 1 / np.maximum(q, 1e-9)
+            z0 = zb[y0:y1, x0:x1]
+            hit = (u >= 0) & (v >= 0) & (u + v <= 1) & (z < z0)
+            if hit.any():
+                z0[hit] = z[hit]
+                o = ao[T[k]]
+                g = 0.35 + 0.65 * ((1 - u - v) * o[0] + u * o[1] + v * o[2])
+                im[y0:y1, x0:x1][hit] = (255 * np.clip(cols[min(mi[k], len(cols) - 1)] * sh[k], 0, 1) ** 0.8)[None] * g[hit][:, None]
+    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(path)
+
+
+class Lease:
+    """撮影枠を 1 回借りたら 60 秒までは続けて撮る (1 枚ごとの順番待ちを減らす)"""
+
+    def __init__(self):
+        self.h, self.t = None, 0.0
+
+    def __enter__(self):
+        if self.h is None:
+            self.h = heavy("gimmicks")
+            self.h.__enter__()
+            self.t = time.time()
+
+    def __exit__(self, *e):
+        if time.time() - self.t > 60:
+            self.close()
+
+    def close(self):
+        if self.h is not None:
+            self.h.__exit__(None, None, None)
+            self.h = None
+
+
+def shots(ids, obs, res=(820, 480), spp=12, fast=False):
+    """1 枚に静止位置と最大動作位置を並べて撮る"""
+    from twlib.shot import _scene
     D = devices()
+    lease = Lease()
 
     def shot(name, cam, tgt, lens=32, sun=(18, 60), r=None):
         world_sky(sun[0], sun[1], 0.28, 0.9)
         bpy.context.scene.view_settings.exposure = -0.2
         camera(cam, tgt, lens, clip=(0.02, 800))
-        render(PREVIEW / f"{name}.png", spp, r or res)
+        if fast:
+            bpy.context.view_layer.update()
+            quick(PREVIEW / f"q_{name}.png", r or res, sun)
+            print("quick", name, flush=True)
+            return
+        s = _scene(spp, r or res)
+        s.render.filepath = str(PREVIEW / f"{name}.png")
+        with lease:
+            bpy.ops.render.render(write_still=True)
         print("shot", name, flush=True)
 
     for ob in obs.values():
@@ -2055,7 +2165,7 @@ def shots(ids, obs, res=(960, 560), spp=16):
                 k = Kit("CTX_cable")
                 k.pipe([(0.03, y, 2.822), (30, y, 2.0)], 0.011, IRON, 6)
                 k.build(4)
-            shot("ZIP", (3.4, 1.9, 1.65), (0.1, 0, 1.6), 28, (18, 70), (700, 560))
+            shot("ZIP", (3.4, 1.9, 1.65), (0.1, 0, 1.6), 28, (18, 70), (600, 480))
         elif i == "WHEEL":
             water((-30, 30, -30, 30), -5.65)
             slab("CTX_q1", (0, 7.2, -4.8), (40, 9, 8.2), ASHLAR, 0.5)
@@ -2075,7 +2185,7 @@ def shots(ids, obs, res=(960, 560), spp=16):
             shot("GATE", (46, 24, -6), (0, -0.5, 6), 26, (18, 55))
             clear_instances()
             pose(D[i], obs)
-            shot("GATE_close", (6.0, 5.6, 6.4), (0.1, -0.4, 9.6), 24, (18, 55), (700, 560))
+            shot("GATE_close", (6.0, 5.6, 6.4), (0.1, -0.4, 9.6), 24, (18, 55), (600, 480))
         elif i == "SLUICE":
             water((-30, 0.0, -14, 14), 2.0)
             water((0.0, 30, -14, 14), 1.3)
@@ -2106,14 +2216,14 @@ def shots(ids, obs, res=(960, 560), spp=16):
             pose(D[i], obs, (-9, 17, 0), amount={"Jib": -1.0, "Hook": 0.4, "Treadwheel": 0.1})
             person((4.4, 2.8, 0))
             shot("CRANE", (17.5, 17.0, 1.65), (0.8, 3.6, 5.0), 22, (18, 70))
-            shot("CRANE_deck", (-1.9, 1.35, 9.2), (6.5, 0, 7.7), 22, (18, 40), (700, 560))
+            shot("CRANE_deck", (-1.9, 1.35, 9.2), (6.5, 0, 7.7), 22, (18, 40), (600, 480))
         elif i == "CONSOLE":
             ground((-4, 4, -4, 4), 0, "MI_StoneTrim")
             slab("CTX_w", (-1.2, 0, 1.4), (0.5, 6, 2.8), "MI_BrickOld")
             pose(D[i], obs, (0, -0.85, 0))
             pose(D[i], obs, (0, 0.85, 0), amount={"Lever": 1.0, "Wheel": 0.3})
             shot("CONSOLE", (2.0, 0.55, 1.65), (0.0, 0.05, 0.95), 26, (22, 80))
-            shot("CONSOLE_close", (0.70, 1.45, 1.45), (0.02, 0.98, 1.12), 30, (22, 80), (700, 560))
+            shot("CONSOLE_close", (0.70, 1.45, 1.45), (0.02, 0.98, 1.12), 30, (22, 80), (600, 480))
         elif i == "BELL":
             slab("CTX_f", (0, 0, -0.1), (7, 9, 0.2), PLANK)
             pose(D[i], obs, (0, -1.6, 0))
@@ -2126,10 +2236,61 @@ def shots(ids, obs, res=(960, 560), spp=16):
             pose(D["TARGET_SWING"], obs, (-0.6, 2.4, 0))
             pose(D["TARGET_SWING"], obs, (-0.6, -2.0, 0), amount=0.7)
             shot("TARGET", (4.3, 0.9, 1.65), (0, 0.2, 0.95), 28, (18, 80))
+    lease.close()
 
 
 SETS = dict(LIFT="SM_Lift", ZIP="SM_Zip", WHEEL="SM_Wheel", GATE="SM_Gate", SLUICE="SM_Sluice", VENT="SM_Vent", TANK="SM_Tank", CRANE="SM_Crane",
             CONSOLE="SM_Console", BELL="SM_Bell", TARGET="SM_Target", RING="SM_Ring", FALL="SM_Fall")
+
+
+def check_fight(n, k):
+    """別の部材どうしが同じ向き・同じ平面で重なる場所 (ちらつきの原因) を探す"""
+    V = np.vstack(k.v)
+    G = {}
+    for f, e in zip(k.f, k.fe):
+        P = V[list(f)]
+        c = P.mean(0)
+        nn = np.cross(P - c, np.roll(P, -1, 0) - c).sum(0)
+        A = np.linalg.norm(nn) / 2
+        if A < 2e-4:
+            continue
+        nn /= 2 * A
+        if nn[np.argmax(np.abs(nn))] < 0:
+            nn = -nn                                         # 向きは後で部材中心から判定
+        G.setdefault((*np.round(nn, 2), round(float(c @ nn) / 0.0015)), []).append((e, P, nn, c, A))
+    cen = {}
+    for f, e in zip(k.f, k.fe):
+        cen.setdefault(e, []).append(V[list(f)].mean(0))
+    cen = {e: np.mean(q, 0) for e, q in cen.items()}
+    bad = []
+    for g in G.values():
+        for i in range(len(g)):
+            for j in range(i + 1, len(g)):
+                (e1, P, nn, c, A), (e2, Q, _, d, B) = g[i], g[j]
+                if e1 == e2 or np.any(P.min(0) > Q.max(0) + 1e-4) or np.any(Q.min(0) > P.max(0) + 1e-4):
+                    continue
+                if ((c - cen[e1]) @ nn) * ((d - cen[e2]) @ nn) <= 0:
+                    continue                                 # 向かい合わせの接触面は見えない
+                u = unit(P[1] - P[0])
+                w = np.cross(nn, u)
+                a2, b2 = np.c_[P @ u, P @ w], np.c_[Q @ u, Q @ w]
+                lo, hi = np.maximum(a2.min(0), b2.min(0)), np.minimum(a2.max(0), b2.max(0))
+                if np.any(hi - lo < 0.004):
+                    continue
+                pt = lo + (hi - lo) * np.random.default_rng(1).random((40, 2))
+
+                def ins(R, p):
+                    x1, y1 = R[:, 0][:, None], R[:, 1][:, None]
+                    x2, y2 = np.roll(R[:, 0], -1)[:, None], np.roll(R[:, 1], -1)[:, None]
+                    with np.errstate(divide="ignore", invalid="ignore"):
+                        return (((y1 > p[:, 1]) != (y2 > p[:, 1])) & (p[:, 0] < (x2 - x1) * (p[:, 1] - y1) / (y2 - y1) + x1)).sum(0) % 2 == 1
+                fr = (ins(a2, pt) & ins(b2, pt)).mean()
+                ar = fr * np.prod(hi - lo)
+                if ar > 3e-4:
+                    bad.append((round(float(ar), 4), [round(float(q), 2) for q in (c + d) / 2]))
+    bad.sort(key=lambda q: -q[0])
+    if bad:
+        print(f"    coplanar {len(bad)}", bad[:7], flush=True)
 
 
 def check_play(n, k, ob):
@@ -2163,9 +2324,11 @@ def main():
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--shots", action="store_true", help="書き出したうえで撮影もする")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--quick", action="store_true", help="--preview を簡易描画で行う")
     ap.add_argument("--spp", type=int, default=20)
     ap.add_argument("--rays", type=int, default=28)
     a = ap.parse_args()
+    a.preview = a.preview or a.quick
     reset(1)
     sel = [s for s in a.only.split(",") if s]
     ids = [s for s in sel if s in SETS] or ([] if sel else list(SETS))
@@ -2199,6 +2362,8 @@ def main():
         kit[n] = dict(k.meta, tris=info["tris"], size=info["size_cm"])
         if a.check:
             check_play(n, k, ob)
+            if not k.two_sided:
+                check_fight(n, k)
             r = reimport_check(n)
             main_ = next(q for q in r if not q["name"].startswith("UCX"))
             d = max(abs(main_["size_m"][i] - size[i]) for i in range(3))
@@ -2207,7 +2372,7 @@ def main():
         write_json("kit/gen_gimmicks.json", dict(sorted(kit.items())))
         write_devices()
     if a.preview or a.shots:
-        shots(ids, obs, spp=a.spp)
+        shots(ids, obs, spp=a.spp, fast=a.quick)
 
 
 if __name__ == "__main__":

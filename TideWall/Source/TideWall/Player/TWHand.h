@@ -9,7 +9,7 @@
 
 class ATWItem;
 class ATWPawn;
-class UMotionControllerComponent;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 /** 手の形。SM_Hand_<R|L>_<名前> に対応する */
@@ -65,32 +65,46 @@ public:
 
 	/** Amplitude 0..1。強い方・長い方が優先される */
 	void Haptic(float Amplitude, float Seconds, float Frequency = 0.5f);
+	/** 一時停止や場面の切り替えで、鳴りっぱなしにしない */
+	void StopHaptics();
+	/** 前腕の付け根。見えている手(武器や縁に貼り付いた姿勢)に付いて動く。発射機と手首の表示板を付ける */
+	USceneComponent* Forearm() const { return ForearmRoot; }
 
 	void Init(int32 InSide);
 
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Visual;
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> ForearmRoot;
+	/** 全ての形を先に読んでおく。遊んでいる最中の読み込みは引っかかりになる */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMesh>> Shapes;
 
 	TWeakObjectPtr<UObject> Held;
 	int32 HeldIndex = 0;
 	int32 Index = 1;
 	bool bTracked = false;
 	bool bClimbing = false;
+	bool bBeginning = false;                    // 相手の BeginGrab を呼んでいる最中
+	bool bWantGrab = false;                     // 握り込んだ直後で、まだ何も掴んでいない
 	FTWHandButtons Btn;
 	FTWThrowTracker Track;
 	ETWHandPose Pose = ETWHandPose::Free;
 	bool bPinned = false;
-	FTransform Pinned;
-	FName ShownMesh;
+	int32 ShownShape = INDEX_NONE;
 	TWeakObjectPtr<UObject> Hover;
 	FTWGrabQuery HoverQuery;
 	float HapticAmp = 0.0f;
 	float HapticFreq = 0.5f;
 	double HapticLeft = 0.0;
+	float HapticSent = 0.0f;
+	double HapticAge = 0.0;
 	double Curl = 0.0;
 
 	bool FindBest(TWeakObjectPtr<UObject>& OutTarget, FTWGrabQuery& OutQuery) const;
+	void ShowShape(int32 Shape);
 	void UpdateVisual(double Dt);
 	void TickHaptics(double Dt);
+	void SendHaptics(float Amplitude, float Frequency);
 };

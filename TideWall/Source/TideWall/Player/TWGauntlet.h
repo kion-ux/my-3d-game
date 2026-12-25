@@ -6,6 +6,8 @@
 #include "TWGauntlet.generated.h"
 
 class UAudioComponent;
+class UMaterialInstanceDynamic;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTWHand;
 class UTWModel;
@@ -30,16 +32,28 @@ public:
 	void ShowTarget(bool bValid, const FVector& At, const FVector& Eye, bool bAssisted, bool bInRange);
 
 private:
-	UPROPERTY() TObjectPtr<UTWModel> Model;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> HookHead;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Cable;        // SM_Cable (長さ 1 m, +X) を伸ばす
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Marker;
+	UPROPERTY(Transient) TObjectPtr<UTWModel> Model;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HookHead;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Cable;        // SM_Cable (長さ 1 m, +X) を伸ばす
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Marker;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> MarkerMaterial;
+	UPROPERTY(Transient) TObjectPtr<UStaticMesh> ClosedMesh;
+	UPROPERTY(Transient) TObjectPtr<UStaticMesh> OpenMesh;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> ReelLoop;
 
 	int32 Index = 1;
+	int32 DrumPart = INDEX_NONE;
+	int32 NeedlePart = INDEX_NONE;
+	int32 TubePart = INDEX_NONE;
 	double DrumAngle = 0.0;
 	double Recoil = 0.0;
 	double Pressure = 1.0;
 	double Wobble = 0.0;
 	double Phase = 0.0;
+	double LastLength = 0.0;
+	double ReelSpeed = 0.0;                     // 鋼索の出入りの速さ (cm/s, 平滑済み)
+	int32 MarkerLook = INDEX_NONE;
+
+	double PartMax(int32 Part, double Fallback) const;
+	void UpdateCable(double Dt, const FTWHook& Hook);
 };

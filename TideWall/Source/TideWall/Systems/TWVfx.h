@@ -61,12 +61,14 @@ private:
 	{
 		FVector P = FVector::ZeroVector;
 		FVector V = FVector::ZeroVector;
+		FVector From = FVector::ZeroVector;     // 前に当たりを調べた位置
 		FQuat Q = FQuat::Identity;
 		FVector W = FVector::ZeroVector;
 		float Age = 0.0f;
 		int32 Mesh = 0;
 		int32 Bounces = 0;
 		bool bRest = false;
+		bool bSkip = false;                     // 当たりは 2 フレームに 1 度だけ調べる
 	};
 
 	UPROPERTY(Transient)
@@ -81,9 +83,17 @@ private:
 	TArray<FName> CaseNames;
 	TArray<FName> DecalNames;
 	TArray<int32> DecalNext;
+	TArray<int32> CaseShown;
+	TArray<FTransform> Scratch;                 // 毎フレームの確保を避ける
 	FTWRandom Rng;
+	bool bCasesDirty = false;
+
+	UInstancedStaticMeshComponent* MakeLayer(const TCHAR* Mesh, const TCHAR* Material, int32 Count, int32 Floats, int32 Priority);
+	FVector Eye() const;
+	FVector Scatter(const FVector& Dir, double Spread);
+	void Bounce(FCase& Case, const FVector& At, const FVector& Normal, bool bMoving);
 
 	FParticle* Emit(ETWFx Kind);
-	void DrawPool(int32 Kind, const FVector& Eye);
+	void DrawPool(int32 Kind, const FVector& View);
 	void TickCases(float Dt);
 };

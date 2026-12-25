@@ -45,7 +45,12 @@ private:
 	FName MusicName;
 	float Master = 1.0f;
 	float MusicVolume = 0.6f;
+	float MusicBase = 0.5f;                     // Music() で頼まれた音量(設定を掛ける前)
+	TArray<TWeakObjectPtr<UAudioComponent>> Loops;
+	double BurstStart = -1.0;                   // 一度に鳴らしすぎないための窓
+	int32 BurstCount = 0;
 
+	bool MayPlay();
 	USoundBase* Pick(const TCHAR* Name);
 	USoundAttenuation* FalloffFor(float Radius);
 };

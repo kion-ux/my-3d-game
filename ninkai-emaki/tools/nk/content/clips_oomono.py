@@ -136,14 +136,25 @@ def oomono_age():
     return g('oomono_age', 8, 34, ('GR', B(-88, -44, -10, 9.6, -1.0)), ('CD', B(8, -10, 0, 3.0, 4.4)), (up, B(30, 34, 4, -3.4, 3.4)), ('R', dict(foot_r=(2.8, 0, -6.0, -36, 8), foot_l=(-3.4, 0, 3.4, -50, 26))), run=2.8, follow=2.2, hold=3, cam=(6.0, 0, -2.0), sink=-3, push=-2, ev=[[4.4, 'sound:sword.drag'], [7.4, 'fx:core/land_dust@root']])
 
 
+# 重い物ほど低く担ぐ。一人称は右下の拳から得物が立ち上がり、画面の右を塞がずに頭の後ろへ抜ける
+KATSU = ((6.6, 17.2, .4), (.36, .40, .84), (8.8, -6.0, -13.0), (.34, .90, .10), (16, -18, -3))
+KATSU_B = B(-56, -20, -10, 9.8, -1.4)
+KATSU_F = dict(foot_r=(5.6, 0, 5.2, 0, 50), foot_l=(-5.0, 0, -6.6, 0, 12))
+
+
 def oomono_tame_hold():
-    return pose_loop('oomono_tame_hold', 18, (G['UP'], B(-14, 32, 0, 2.6, -1.4)), feet=dict(foot_r=(4.0, 0, -4.4, 0, 14), foot_l=(-4.2, 0, 5.6, -8, 40)), look=(-3, 0, 0), fade=(6, 2), sway=.6)
+    return pose_loop('oomono_tame_hold', 24, (KATSU, KATSU_B), feet=KATSU_F, look=(-3, 0, 0), fade=(6, 2), sway=.7)
 
 
 def oomono_tame():
-    """山崩し: 溜めきった重さを踏み込みごと地へ"""
-    return g('oomono_tame', 6, 46, ('UP', B(-16, 38, 0, 1.6, -1.8)), ('CD', B(6, -40, 0, 8.4, 7.4)), ('GND', B(4, -62, 0, 9.6, 8.2)), (dict(foot_r=(4.0, 0, -4.4, 0, 14), foot_l=(-4.2, 0, 5.6, -8, 40)), dict(foot_r=(4.6, 0, -11.0, 0, 14), foot_l=(-4.6, 0, 6.0, -48, 34))), s0=G['UP'], run=2.6, follow=1.3, over=.02, hold=18, cam=(-8.0, 0, 0), sink=9, push=-5, osc=.4, fade=(1, 5),
-             ev=[[5.6, 'fx:core/land_dust@root'], [28, 'sound:sword.drag']])
+    """山崩し: 沈めた腰を跳ね上げ、担いだ重さを真上から踏み込みごと地へ。打った後も体が前へ流れて片手をつきかける"""
+    up = ((3.6, 28.0, -1.0), (.10, .86, .50), (7.4, 1.4, -13.4), (.12, .98, .14), (16, -11, -3))
+    top = ((2.6, 27.0, -6.6), (.03, .97, -.24), (5.0, 1.0, -15.0), (.02, .96, -.28), (14, -11, -4))
+    wide = dict(foot_r=(5.0, 0, -11.4, 0, 14), foot_l=(-5.0, 0, 5.8, -48, 36))
+    return g('oomono_tame', 7, 50, (KATSU, B(-66, -26, -12, 11.0, -1.8)), ('CD', B(8, -40, 0, 9.4, 7.8)), ('GND', B(16, -66, 4, 11.0, 9.4)), None, s0=KATSU, body0=KATSU_B, mid=[(4.4, up, B(-24, 16, -4, 2.0, 1.0)), (5.8, top, B(-4, 4, 0, 2.6, 4.0))],
+             run=4.0, follow=1.3, over=.02, hold=18, cam=(-8.0, 0, 0), sink=9, push=-5, osc=.4, fade=(1, 5),
+             legs=[(0, dict(**KATSU_F, knee_r=(14,), knee_l=(14,), footw_r=(1,), footw_l=(1,))), (3.4, dict(KATSU_F)), (5.4, dict(foot_r=(4.6, 5.0, -4.6, 24, 20), foot_l=(-5.0, 0, -1.0, -18, 22)), 'inout_sine'), (6.8, wide, 'in_quad'), (12, wide), (18, dict(foot_r=(5.0, 0, -11.4, 0, 14), foot_l=(-5.0, 0, 3.4, -52, 36)), 'inout_sine'), (34, dict(foot_l=(-5.0, 0, 3.4, -52, 36), foot_r=(5.0, 0, -11.4, 0, 14))), (49, FEET['R'], 'inout_sine')],
+             ev=[[2.8, 'fx:core/step_dust@root'], [6.8, 'fx:core/land_dust@root'], [30, 'sound:sword.drag']])
 
 
 def oomono_katsugi():

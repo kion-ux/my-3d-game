@@ -63,6 +63,14 @@ public final class BukiClient {
         wield(BukiItems.ROKUSHAKU, "yari", 7F);
         wield(BukiItems.KUSARIGAMA, "kusari", 0F);
         wield(BukiItems.TESSEN, "ougi", 0F);
+        // 軌跡の白い筋は重い物ほど太い
+        MeleeTrails.blade(BukiItems.NINJATOU, 3F, 15F, 0.11F);
+        MeleeTrails.blade(BukiItems.KODACHI, 2.5F, 11.5F, 0.13F);
+        MeleeTrails.blade(BukiItems.KATANA, 3F, 18F, 0.17F);
+        MeleeTrails.blade(BukiItems.OODACHI, 5F, 27F, 0.30F);
+        MeleeTrails.blade(BukiItems.NAGINATA, 18F, 33F, 0.30F);
+        MeleeTrails.blade(BukiItems.ROKUSHAKU, 7F, 17F, 0.26F);
+        MeleeTrails.blade(BukiItems.KANASAIBOU, 8F, 23F, 0.32F);
         // 爪は手に持つ物ではないので、忍モードの外でも構えて着けたまま見せる
         Wield.register(new Wield(s -> s.is(BukiItems.TEKKOUKAGI.get())).stance("kagi_kamae").run("kagi_run").grip(0F));
         NkWearables.provide(BukiClient::wear);

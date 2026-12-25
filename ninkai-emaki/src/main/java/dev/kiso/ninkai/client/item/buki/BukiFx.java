@@ -73,28 +73,32 @@ final class BukiFx {
         });
     }
 
-    private static FxStyle sheet(FxRamp r) {
-        return FxStyle.tile("wind", "noise").uvA(1.6F, 0.7F).uvB(2.6F, 1.0F).calm(0.72F).ramp(r).glow(0.25F).bloom(0.28F).lit(0.25F).edge(0.01F, 0.12F).edgeSoft(0.12F).soft(0.06F);
+    private static final FxRamp AI = FxRamp.stops(0F, 0x0E1428, 0.6F, 0x18223E, 1F, 0x2A3A60);
+
+    /** 刃の面。calm が高いほど紙のように詰まる */
+    private static FxStyle sheet(FxRamp r, float calm) {
+        return FxStyle.tile(calm > 0.8F ? "noise" : "wind", "noise").uvA(1.6F, 0.7F).uvB(2.6F, 1.0F).calm(calm).ramp(r).glow(0.30F).bloom(0.32F).lit(0.2F).edge(0.01F, 0.12F).edgeSoft(0.12F).soft(0.06F);
     }
 
-    /** 外の縁に走る一筋と、内を追う細い風 */
-    private static void sweep(FxDraw d, FxStyle body, FxStyle rim, Vec3 at, Vec3 f, double r, double fat, float from, float to, float lean, float alpha, float gone) {
-        arc(d, rim.alpha(0.35F * alpha * (1 - gone)).erode(gone), at, f, r * 1.02, fat * 1.12, from, to, lean);
-        arc(d, body.alpha(alpha).erode(0.95F * gone), at, f, r, fat * (1 - 0.4 * gone), from, to, lean);
-        arc(d, body.heat(1.35F).alpha(alpha).erode(0.9F * gone), at, f, r + 0.015, 0.09 * (1 - gone), from, to, lean);
-        arc(d, body.heat(1.1F).alpha(0.6F * alpha).erode(gone), at, f, r * 0.76, 0.10 * (1 - gone), from + (to - from) * 0.12F, to - (to - from) * 0.10F, lean);
+    /** 藍墨で縁取った白い一刷毛と、内を追う細い風。昼の空の上でも読める */
+    private static void sweep(FxDraw d, Vec3 at, Vec3 f, double r, double fat, float from, float to, float lean, float alpha, float gone) {
+        FxStyle ink = sheet(AI, 0.92F).glow(0).bloom(0).edgeSoft(0.08F).bias(-0.05F), paper = sheet(SHIRO, 0.92F), wind = sheet(SHIRO, 0.6F);
+        double thin = fat * (1 - 0.5 * gone), line = 0.045 + 0.10 * fat;
+        arc(d, wind.alpha(0.45F * alpha * (1 - gone)).erode(gone), at, f, r - thin * 0.8, fat * 1.9, from + (to - from) * 0.06F, to, lean);
+        arc(d, ink.alpha(0.85F * alpha * (1 - gone * gone)).erode(gone), at, f, r + line, thin + 2 * line, from, to, lean);
+        arc(d, paper.alpha(alpha).erode(0.95F * gone), at, f, r, thin, from, to, lean);
+        arc(d, ink.alpha(0.5F * alpha * (1 - gone)).erode(gone), at, f, r * 0.72, 0.07 * (1 - gone), from + (to - from) * 0.14F, to - (to - from) * 0.12F, lean);
     }
 
     /** 三日月: 前の半円に、白い弧が一息に開く。切っ先の届く所をそのまま示す */
     private static void mikazuki(FxContext c) {
         boolean own = own(c);
         float s = c.scale;
-        FxStyle body = sheet(SHIRO), rim = sheet(FxRamp.INK).glow(0).bloom(0).bias(-0.05F);
         Vec3 at = c.pos.add(0, own ? -0.75 : -0.15, 0);
         c.draw(11, (d, t, age) -> {
             float run = out(age / 3.4F), gone = Mth.clamp((t - 0.25F) / 0.75F, 0, 1);
             // 右から左へ薙ぐ。尾は抜けた側へ吸い込まれる
-            sweep(d, body, rim, at, c.dir, s * (0.76 + 0.10 * out(t)), 0.10 * s, 112 - 90 * gone * gone, 112 - 224 * run, -7, own ? 0.75F : 0.92F, gone);
+            sweep(d, at, c.dir, s * (0.76 + 0.10 * out(t)), 0.085 * s, 112 - 90 * gone * gone, 112 - 224 * run, -7, own ? 0.75F : 0.92F, gone);
         });
         grass(c, s * 0.8F, 14);
         FxScreen.shake(0.22F, 5, c.pos, 16);
@@ -104,10 +108,9 @@ final class BukiFx {
     private static void engetsu(FxContext c) {
         float s = c.scale, start = c.rand(-20, 20);
         boolean own = own(c);
-        FxStyle ring = sheet(SHIRO), rim = sheet(FxRamp.INK).glow(0).bloom(0).bias(-0.05F);
         c.draw(10, (d, t, age) -> {
             float gone = Mth.clamp((t - 0.3F) / 0.7F, 0, 1), run = out(age / 4.2F);
-            sweep(d, ring, rim, c.pos, c.dir, s * (0.78 + 0.10 * out(t)), 0.075 * s, start + 170 - 130 * gone * gone, start + 170 - 345 * run, 4, own ? 0.6F : 0.88F, gone);
+            sweep(d, c.pos, c.dir, s * (0.78 + 0.10 * out(t)), 0.062 * s, start + 170 - 130 * gone * gone, start + 170 - 345 * run, 4, own ? 0.6F : 0.88F, gone);
         });
         // 刃の下を追って、土と草が点々と巻き上がる
         Vec3 floor = c.entity() == null ? c.pos : c.entity().position(), f = c.dir, r = new Vec3(-f.z, 0, f.x);

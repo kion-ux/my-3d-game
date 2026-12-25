@@ -130,8 +130,9 @@ public final class EnryuHoukou extends Jutsu {
                 ctx.later(3, () -> {
                     if (!CastManager.isBusy(ctx.caster) && ctx.caster.onGround() && !ctx.caster.swinging) ctx.anim("enryu_zanshin");
                 });
+                Vec3 on = p.velocity().multiply(1, 0, 1), way = on.lengthSqr() < 1e-4 ? ctx.forward() : on.normalize();
                 for (LivingEntity t : ctx.enemies(at, 5.4)) {
-                    if (Targets.lineOfSight(ctx.level, at.add(0, 0.6, 0), t)) Hit.of(ctx).via(p).share(0.62F).from(at).knockback(1.5).launch(0.68).fire(140).heavy().apply(t);
+                    if (Targets.lineOfSight(ctx.level, at.add(0, 0.6, 0), t)) Hit.of(ctx).via(p).share(0.62F).from(at).dir(Suzaku.away(at, t.position(), way)).knockback(1.5).launch(0.68).fire(140).heavy().apply(t);
                 }
                 if (g == null) return;
                 scorch(ctx, g, 4.6, 0.10F);

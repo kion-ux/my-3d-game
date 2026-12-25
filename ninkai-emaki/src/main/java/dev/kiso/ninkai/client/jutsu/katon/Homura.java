@@ -59,10 +59,10 @@ final class Homura {
     static void pall(FxContext c, Vec3 o, float h, float r, int after, int life, float seed) {
         for (int i = 0; i < 3; i++) {
             int no = i;
-            FxStyle s = FxStyle.tile("smoke", "noise").uvA(2, 1.3F).scrollA(0.002F, 0.012F + 0.004F * i).uvB(3, 2.1F).scrollB(-0.004F, 0.020F).warp(0.5F).calm(0.55F).ramp(PALL).glow(0.03F).bloom(0.1F).lit(0.7F).soft(1.5F).edgeSoft(0.46F).fresnel(-1F, 1.5F);
+            FxStyle s = FxStyle.tile("smoke", "noise").uvA(2, 1.3F).scrollA(0.002F, 0.012F + 0.004F * i).uvB(3, 2.1F).scrollB(-0.004F, 0.020F).warp(0.5F).calm(0.55F).ramp(PALL).glow(0.03F).bloom(0.1F).lit(0.7F).soft(1.5F).edgeSoft(0.62F).fresnel(-1F, 1.1F);
             c.draw(after + i * 3, life - i * 8, (d, t, age) -> {
                 float up = CoreCurve.out(age / 26F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F), H = h * (0.72F + 0.16F * no) * (0.25F + 0.75F * up) + age * 0.05F, y0 = 0.4F + age * 0.055F + no * 0.5F;
-                d.at(o).lathe(s.alpha(0.62F - 0.12F * no).erode(0.10F + 0.90F * gone), 18, 14, (u, v, q) -> {
+                d.at(o).lathe(s.alpha(0.50F - 0.10F * no).erode(0.10F + 0.90F * gone), 32, 22, (u, v, q) -> {
                     float a = age * 0.05F + seed + no * 2.1F, lump = 1 + 0.30F * Mth.sin(v * 8.5F - a * 2 + no) + 0.20F * Mth.sin(u * 2 * Mth.TWO_PI + v * 6 - a * 1.4F) + 0.10F * Mth.sin(u * 3 * Mth.TWO_PI - v * 11 + a);
                     q.set(r * (0.42F + 0.20F * no) * (0.55F + 0.75F * (float) Math.pow(v, 0.7)) * (0.8F + 0.5F * t) * lump, y0 + H * v, (float) Math.pow(Math.max(0, Mth.sin(Mth.PI * Math.min(1, 0.04F + 0.96F * v))), 0.8), Mth.lerp(CoreCurve.clamp(age / 22F), 1.05F, 0.62F) - 0.22F * v + 0.10F * Mth.sin(u * Mth.TWO_PI + no));
                     q.dx = Mth.sin(v * 3.6F - a * 1.5F + no) * r * (0.55F * v + 0.05F);

@@ -32,8 +32,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 火遁・炎龍咆哮の見た目。
- * 題: 寺の天井に描かれた「八方睨みの龍」。術者の脇から起き上がり、首と肩と爪で術者を抱くように構える。
- * 流れ: 右の地が裂けて龍が飛び出し、術者の背後をひと巻きして頭上へもたげ(9)、天を仰いで吼える(輪の衝撃、草と砂が伏せる) → 首を引いては突き出し、口を開くたび龍頭の炎が左右へ弧を描いて噛みつく(8tickおき) → 口へ赤い火の玉が5つ吸われ、白く育って縮む(11) → 影絵2こま、龍がまるごと頭上を抜けて飛び込む → 地と天から牙が閉じ、二匹の昇り龍になって爆ぜる → 黒煙と牙の焦げ跡。
+ * 題: 寺の天井に描かれた「八方睨みの龍」。術者の脇の地から躍り出て、長い胴で術者をひと巻きし、頭上から睨む。
+ * 流れ: 右の地が裂けて龍が飛び出し、術者の背後をひと巻きして頭上へもたげ(9)、天を仰いで吼える(輪の衝撃、草と砂が伏せる) → 首を引いては突き出し、口を開くたび龍頭の炎が左右へ弧を描いて噛みつく(8tickおき) → 口へ赤い火の玉が5つ吸われ、白く育って縮む(14) → 影絵2こま、龍がまるごと頭上を抜けて飛び込む → 地と天から牙が閉じ、二匹の昇り龍になって爆ぜる → 黒煙と牙の焦げ跡。
  * 見せ場: 三人称は、口に白い玉をためた龍が術者を抱えて鬣を流す1枚。一人称は、視界の上の縁に龍の顎と牙が張り出し、そこから龍頭が左右へ飛ぶ1枚。
  */
 final class EnryuHoukouFx {
@@ -45,7 +45,7 @@ final class EnryuHoukouFx {
     private static final FxRamp MANE = FxRamp.stops(0F, 0x1E0306, 0.18F, 0x6E0C0C, 0.38F, 0xD02C0C, 0.58F, 0xFF7418, 0.78F, 0xFFC244, 1F, 0xFFF6D2);
     private static final FxRamp BLAST = FxRamp.stops(0F, 0x0E0708, 0.24F, 0x340A0C, 0.44F, 0xA81A10, 0.62F, 0xF0581A, 0.82F, 0xFFC04C, 1F, 0xFFF9DC);
     private static final FxRamp SMOKE = FxRamp.stops(0F, 0x0A0607, 0.32F, 0x221719, 0.56F, 0x4A3733, 0.72F, 0x7C5A4C, 0.84F, 0xC0602E, 1F, 0xFFB45C);
-    private static final FxStyle CHAR = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.8F);
+    private static final FxStyle CHAR = FxStyle.glow().ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.42F), HIBI = FxStyle.tile("crack", "noise").uvA(1.5F, 1.5F).ramp(Homura.SOOT).glow(0).bloom(0).lit(0.7F).alpha(0.85F).erode(0.10F);
     /** 火山の夜のような煤の空。龍の背の側から赤く照る */
     private static final SkyTone SUSU = SkyTone.of(0x16060A, 0x4A1410, 0xD8602A).cloud(0.85F, 0x1C0A0C, 0xFF7A34).swirl(0.35F).glow(0xFF8A3C, 0.55F).land(0xFFA066, 0.50F, 0.26F).dim(0.36F);
     private static final Kage AKA = Kage.of(0xC4200E, 0x0E0406, 0xFFE4A0, 2).flip(1);
@@ -145,8 +145,9 @@ final class EnryuHoukouFx {
         private Vec3 f, hole;
         private int barks, barkAt = -99, gatherAt = -1, endAge = -1;
         private Sky sky;
+        private final java.util.List<dev.kiso.ninkai.client.fx.stage.Glow> fires = new java.util.ArrayList<>();
         private final FxStyle red = FxStyle.disc().ramp(FxRamp.stops(0F, 0x5A0408, 0.5F, 0xD8140C, 0.8F, 0xFF5A20, 1F, 0xFFB060)).glow(0.15F).bloom(0.7F).soft(0), wisp = Homura.fire(MANE, 1.4F, 1F, 0.1F).heat(1.1F).glow(0.4F).bloom(0.6F).edge(0.1F, 0.3F),
-            orb = FxStyle.tile("flame", "noise").uvA(3, 2).scrollA(0.05F, 0.03F).uvB(4, 3).scrollB(-0.07F, 0.05F).warp(0.4F).calm(0.6F).ramp(FxRamp.stops(0F, 0xFF9A3A, 0.4F, 0xFFD27A, 0.75F, 0xFFF2C8, 1F, 0xFFFFFF)).heat(1.3F).glow(0.30F).bloom(1.0F).soft(0).lit(0).edge(0, 0), glare = FxStyle.glow().ramp(MANE).heat(1.0F).glow(0.75F).bloom(0.5F).soft(0),
+            orb = FxStyle.tile("flame", "noise").uvA(3, 2).scrollA(0.05F, 0.03F).uvB(4, 3).scrollB(-0.07F, 0.05F).warp(0.4F).calm(0.6F).ramp(FxRamp.stops(0F, 0xFF9A3A, 0.4F, 0xFFD27A, 0.75F, 0xFFF2C8, 1F, 0xFFFFFF)).heat(1.5F).glow(0.85F).bloom(1.2F).soft(0).lit(0).edge(0, 0), glare = FxStyle.glow().ramp(MANE).heat(1.0F).glow(0.75F).bloom(0.5F).soft(0),
             tongue = Homura.fire(MANE, 1.2F, 0.55F, 0.06F).calm(0.60F).edge(0.05F, 0);
 
         Loom(JutsuZone e) {
@@ -230,31 +231,39 @@ final class EnryuHoukouFx {
                 Vec3 far = hole.add(f.scale(-34)).add(0, 9, 0), low = hole.add(0, 1.4, 0);
                 sky = Stage.sky(hole, 110, SUSU, 9, 105, 60).glowAt(far);
                 // 裂け目の火が、龍と術者を下と後ろから照らす
-                Stage.shine(() -> low, 26, 0xFF7A2C, 0.85F, 5, 70, 14);
+                fires.add(Stage.shine(() -> low, 26, 0xFF7A2C, 0.85F, 5, 70, 14));
             }
             if (gatherAt >= 0 && age == gatherAt + EnryuHoukou.GATHER - 4 && c.mine()) Stage.hush(4);
             if (age <= 2) erupt();
             // 口は吼える4tick前から開き始め、撃った直後に噛み合う
             if (age == 3) ryuu.head.play("roar", 1.6F);
             if (gatherAt < 0 && barks > 0 && barks < EnryuHoukou.HEADS && age == barkAt + EnryuHoukou.EVERY - 4) ryuu.head.play("bite", 1.15F);
-            if (age == 5) for (int i = 3; i <= 4; i++) c.decal(CHAR, new Vec3(way[i].x, hole.y + 0.05, way[i].z), 2.6F, i * 40, 260);
+            if (age == 5) for (int i = 3; i <= 4; i++) c.decal(CHAR, new Vec3(way[i].x, hole.y + 0.05, way[i].z), 2.4F, i * 40, 62);
+            if (age == 5 && c.mine() && e.owner() instanceof LivingEntity who) {
+                // 一人称: 吼える口をひと目見上げ、撃つ前に的へ戻す
+                CutList eyes = CutList.of(who, JutsuRank.A);
+                eyes.gaze(0, 4, this::mouth, 0.42F).gaze(6, 4, null, 0);
+                eyes.play();
+            }
             if (age == EnryuHoukou.ROAR + 1) howl();
             Vec3 lip = new Vec3(hole.x, e.owner() == null ? hole.y : hole.y, hole.z);
             // 裂け目から立つ炎と黒煙
             c.emit("fire_tongue_b").ramp(MANE).glow(0.2F).bloom(0.4F).at(lip).ring(1.5F, 0.3F).upward(16).speed(0.05F, 0.14F).lift(0.01F).drag(0.93F).life(9, 16).size(0.45F, 0.95F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 0.5F)).erode(Curve.of(0, 0, 0.6F, 0.1F, 1, 1)).randomStart().burst(2);
-            if (age % 5 == 0) c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).lit(0.8F).soft(0.8F).at(lip.add(0, 0.4, 0)).ring(1.7F, 0.4F).upward(30).speed(0.05F, 0.11F).drag(0.95F).life(30, 52).size(1.0F, 2.6F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.6F)).heat(Curve.of(0, 1.25F, 0.25F, 0.8F, 1, 0.5F)).alpha(0.55F, Curve.HOLD_FADE).erode(Curve.of(0, 0.25F, 0.4F, 0.40F, 1, 1)).rotation(-60, 60).burst(1);
+            if (age % 5 == 0) c.emit("smoke_billow").ramp(SMOKE).glow(0.04F).lit(0.8F).soft(1.4F).at(lip.add(0, 0.4, 0)).ring(1.7F, 0.4F).upward(30).speed(0.05F, 0.11F).drag(0.95F).life(18, 30).size(0.7F, 1.5F).sizeCurve(Curve.of(0, 0.35F, 0.4F, 1, 1, 1.6F)).heat(Curve.of(0, 1.25F, 0.25F, 0.8F, 1, 0.5F)).alpha(0.34F, Curve.HOLD_FADE).erode(Curve.of(0, 0.25F, 0.4F, 0.40F, 1, 1)).rotation(-60, 60).burst(1);
             Vec3 on = ryuu.body.at(c.rand(0.5F, 7));
             c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.8F).at(on).sphere(0.9F).upward(60).speed(0.04F, 0.14F).lift(0.015F).drag(0.95F).turbulence(0.02F, 0.6F).life(14, 30).size(0.02F, 0.05F).sizeCurve(Curve.SHRINK).streak(0.8F).burst(3);
         }
 
-        /** 溜め: 光が口へ集まり、三人称は龍の正面、撃ってからは背を追う2枚のカット */
+        /** 溜め: 光が口へ集まり、三人称は龍の正面、撃ってからは真横から、放たれる姿と噛み砕くまでを追う2枚のカット */
         private void stage() {
-            Stage.shine(this::mouth, 18, 0xFFC070, 1.05F, 9, 6, 6);
+            // 影側を沈めると、口の中の白と金まで濁る。溜めの間は沈めない
+            for (var g : fires) g.shade(0);
+            Stage.shine(this::mouth, 18, 0xFFC070, 1.05F, 9, 6, 6).shade(0);
             Stage.bloom(c, this::mouth, 30, 0xFFC070, 0.55F, 9, 5, 8);
             if (!(e.owner() instanceof LivingEntity who)) return;
             CutList cuts = CutList.of(who, JutsuRank.A);
             cuts.cut(EnryuHoukou.GATHER).from(cuts.me(3.6, 0.45, 8.4)).to(cuts.me(2.5, 0.35, 6.9)).look(cuts.me(-0.8, 4.0, 0.6)).roll(-4, 1).fov(0.06F, -0.06F);
-            cuts.cut(27).from(cuts.me(5.4, 1.2, -6.6)).to(cuts.me(4.4, 1.7, -8.0)).look(() -> ryuu.seen == null ? ryuu.base : ryuu.seen).fov(0.18F, 0.26F).roll(4, 0);
+            cuts.cut(27).from(cuts.me(10.5, 0.9, 3.0)).to(cuts.me(11.5, 1.5, 0.8)).look(() -> ryuu.seen == null ? ryuu.base : ryuu.seen).fov(0.18F, 0.26F).roll(4, 0);
             cuts.out(7);
             cuts.gaze(0, 8, this::mouth, 0.32F).gaze(EnryuHoukou.GATHER, 3, () -> ryuu.base, 0.35F, 0, 0.8F).gaze(EnryuHoukou.GATHER + 12, 10, null, 0);
             cuts.play();
@@ -289,7 +298,8 @@ final class EnryuHoukouFx {
             if (age != 1) return;
             Vec3 h = hole;
             FxGround g = c.ground(8);
-            c.decal(CHAR, h, 3.0F, 0, 300);
+            c.decal(CHAR, h, 3.0F, 0, 200);
+            c.decal(HIBI, h, 2.9F, 25, 300);
             c.decal(FxStyle.tile("crack", "noise").uvA(1.4F, 1.4F).ramp(MANE).heat(0.95F).glow(0.8F).bloom(0.8F).erode(0.12F), h, 3.2F, c.rand(0, 360), 90);
             c.debris(h.add(0, 0.2, 0), UP, 55, 0.5F, 22, 0.28F);
             c.emit("smoke_poof").ramp(c.dustRamp(h)).matte().soft(0.5F).at(h).ring(1.6F, 0.4F).outward().speed(0.12F, 0.28F).lift(0.05F).drag(0.88F).life(18, 34).size(0.8F, 1.8F).alpha(Curve.of(0, 0.6F, 1, 0.45F)).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.4F)).erode(Curve.of(0, 0.10F, 0.4F, 0.35F, 1, 1)).burst(7);
@@ -315,7 +325,9 @@ final class EnryuHoukouFx {
             s.follow(ryuu.base, clock + 0.4F);
             float g = gatherAt < 0 ? 0 : now - gatherAt, since = now - barkAt, flash = since < 0 ? 0 : (float) Math.exp(-since * 0.5F), charge = gatherAt < 0 ? 0 : CoreCurve.smooth(g / 8F);
             ryuu.heat(0.90F + 0.16F * flash + 0.14F * charge);
-            ryuu.arm.erode(fp ? 0.999F : 0); // 一人称では、前脚が的をふさぐので描かない
+            // 前脚は、近い目からは的をふさぐ（一人称と、背中越しの三人称）。寄るほど炎へほどいて消す
+            float close = (float) net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(way[6]);
+            ryuu.arm.erode(fp ? 0.999F : 0.999F * (1 - CoreCurve.smooth((close - 8F) / 1.2F)));
             ryuu.draw(d, now, gone);
             // 裂け目のふちで外へめくれる炎
             float open = CoreCurve.back(now / 5F);

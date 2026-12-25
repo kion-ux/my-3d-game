@@ -125,8 +125,8 @@ final class KimeFx {
                 p.clear();
                 for (int i = 0; i <= 10; i++) {
                     float k = i / 10F, e = 1 - Math.abs(k * 2 - 1);
-                    Vec3 v = at.add(axis.scale((k * 1.9F - 0.6F) * reach * open));
-                    p.add(v.x, v.y, v.z, 0.075F * s * thin * (0.05F + e * e), 1);
+                    Vec3 v = at.add(axis.scale((k * 1.25F - 0.55F) * reach * open));
+                    p.add(v.x, v.y, v.z, 0.048F * s * thin * (0.05F + e * e), 1);
                 }
                 d.ribbon(white, p);
             });

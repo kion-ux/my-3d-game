@@ -1,6 +1,6 @@
 """斬り結び・鍔迫り合い・受けられない攻めへの三つの返し（combat/clash/Kiri・Tsuba・Clash.evaded）。
 二人の見え方は決め手と同じ見本で見る: python3 tools/nk/pair.py out.png kiri kiritsuyoi tsuba mikiri fumidai kara"""
-from .kimete import AKI, FP_K, FP_OFF_L, G, HIZA, ORE, Y, Pair
+from .kimete import AKI, FP_K, FP_OFF_L, G, HIZA, ORE, Y, Pair, fpw
 
 
 def _both(p, keys):
@@ -59,12 +59,14 @@ def tsuba():
     _both(p, k + [(40, SERI, 'inout_sine', {}), (46, SERI, 'linear', {})])
     for c in (p.a, p.v):
         c.tremble(.7, 3, 44, bones=('chest', 'arm_r', 'arm_l'))
-    fp = [(0, (.4, -2.6, -13), (6.6, -8.4, -5.6), 30)]
+    # 刃は画面の下を横切って噛み合い、相手の顔を隠さない
+    W = (-.86, .48, -.22)
+    fp = [(0, *fpw((4.4, -4.6, -13), (9.4, -11.6, -6), W))]
     fl = [(0, *FP_OFF_L), (4, (-1.2, -7.4, -10.4), (-7.6, -12.4, -4), 60, 'inout_sine')]
     for b in BEATS:
-        fp += [(b - 3.4, (1.8, -5.0, -9.6), (8, -10.4, -3.4), 26, 'inout_sine'), (b, (.8, -3.6, -13), (6.8, -9.2, -5.8), 30, 'in_quad'), (b + 2.4, (1.0, -4.0, -12.4), (7, -9.6, -5.4), 28, 'out_sine')]
+        fp += [(b - 3.4, *fpw((5.2, -6.6, -10.2), (10.2, -13, -3.6), W), 'inout_sine'), (b, *fpw((4.0, -4.9, -13.4), (9.2, -11.8, -6.4), W), 'in_quad'), (b + 2.4, *fpw((4.2, -5.3, -12.8), (9.4, -12.2, -5.8), W), 'out_sine')]
         fl += [(b - 3.4, (-.4, -7.6, -9.8), (-7, -12.6, -3.6), 60, 'inout_sine'), (b, (-1, -6.6, -13), (-7.4, -11.6, -6), 60, 'in_quad'), (b + 2.4, (-.8, -7.0, -12.4), (-7.2, -12, -5.6), 60, 'out_sine')]
-    p.a.view('r', fp + [(46, (1.4, -4.4, -11), (7.4, -10, -4.4), 28, 'inout_sine')])
+    p.a.view('r', fp + [(46, *fpw((4.4, -5.8, -11.4), (9.6, -12.4, -4.6), W), 'inout_sine')])
     p.a.view('l', fl + [(46, (-.6, -7.2, -11), (-7.2, -12.2, -4.8), 60, 'inout_sine')])
     p.a.cam(rot=[[0, 0, 0, 0]] + [q for i, b in enumerate(BEATS) for q in ([b - 3.4, -.8, 0, (-1) ** i * .8, 'inout_sine'], [b, 1.6, 0, (-1) ** i * -1.4, 'in_quad'])] + [[46, 0, 0, 0, 'inout_sine']])
     return p
@@ -80,7 +82,7 @@ def tsubakachi():
     p.A(9, SERI, 'out_sine', hips=(-16, 40, 0), hips_pos=(0, -5.4, -4.6), torso=(-8, 16, 0), chest=(-6, 38, 4), aim_r=(-1, .3, -.2), forearm_r=(20, 0, 0), blade_r=(-.6, .6, .7), aim_l=(-.6, -.2, .4), forearm_l=(60, 0, 0), foot_l=(-2.8, 0, -8.6, 0, 6), foot_r=(3.8, 0, 4.6, -40, 30)).A(24, G)
     N = dict(AKI, foot_l=(-3.2, 0, -5, 20, 10), foot_r=(3.4, 0, 6, 0, 30), hips_pos=(0, -3.6, 3))
     p.V(0, SERI).V(4.6, N, 'out_expo').V(14, N, 'inout_sine', chest=(10, -6, 0)).V(24, Y, 'inout_sine')
-    p.a.view('r', [(0, (1.4, -4.4, -11), (7.4, -10, -4.4), 28), (1.6, (3, -5.6, -8.6), (9, -11, -2.6), 20, 'inout_sine'), (3.6, (-4.8, -3, -12.4), (2.6, -8.6, -5.6), 90, 'in_quad'), (9, (-5.6, -3.4, -11.6), (2, -8.8, -5.2), 96, 'out_sine'), (24, *FP_K, 'inout_sine')])
+    p.a.view('r', [(0, *fpw((4.4, -5.8, -11.4), (9.6, -12.4, -4.6), (-.86, .48, -.22))), (1.6, (3, -5.6, -8.6), (9, -11, -2.6), 20, 'inout_sine'), (3.6, (-4.8, -3, -12.4), (2.6, -8.6, -5.6), 90, 'in_quad'), (9, (-5.6, -3.4, -11.6), (2, -8.8, -5.2), 96, 'out_sine'), (24, *FP_K, 'inout_sine')])
     p.a.cam(rot=[[0, 0, 0, 0], [3.6, 1.8, 1.8, 2.6, 'in_quad'], [10, 0, 0, 0, 'out_sine'], [24, 0, 0, 0]])
     return p
 

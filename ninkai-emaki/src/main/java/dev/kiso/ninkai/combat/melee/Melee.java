@@ -11,7 +11,9 @@ import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.Later;
 import dev.kiso.ninkai.combat.clash.Kimete;
+import dev.kiso.ninkai.combat.clash.Kiri;
 import dev.kiso.ninkai.combat.clash.Midare;
+import dev.kiso.ninkai.combat.clash.Tsuba;
 import dev.kiso.ninkai.combat.NkDamage;
 import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.effect.NkEffects;
@@ -111,7 +113,7 @@ public final class Melee {
      */
     public static void press(LivingEntity who, boolean sneak, MeleeDir dir) {
         if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator() || CombatState.incapacitated(who)) return;
-        if (barred(who) || Midare.attackLocked(who) || Kimete.begin(who)) return;
+        if (Tsuba.press(who) || barred(who) || Midare.attackLocked(who) || Kimete.begin(who)) return;
         Melee m = ACTIVE.computeIfAbsent(who, Melee::new);
         if (m.charging >= 0) return;
         if (m.move != null && m.t < m.chainAt) {
@@ -163,6 +165,18 @@ public final class Melee {
     public static MeleeSwing swing(LivingEntity who) {
         Melee m = ACTIVE.get(who);
         return m == null || m.move == null ? null : m.swing;
+    }
+
+    /** いま振っている一手が当たるまでの tick。振っていない・もう当てた後なら -1 */
+    public static int hitIn(LivingEntity who) {
+        Melee m = ACTIVE.get(who);
+        return m == null || m.move == null || m.t > m.hitAt ? -1 : m.hitAt - m.t;
+    }
+
+    /** 攻撃ボタンを押したままか */
+    public static boolean holding(LivingEntity who) {
+        Melee m = ACTIVE.get(who);
+        return m != null && m.holding;
     }
 
     /** 瞬身や術の発動で動作を打ち切る */
@@ -496,6 +510,8 @@ public final class Melee {
         Vec3 origin = who.position().add(0, who.getBbHeight() * 0.7, 0);
         List<LivingEntity> near = Targets.cone(who, origin, dir, m.reach + who.getBbWidth() * 0.3, m.arc);
         LivingEntity main = near.contains(focus) ? focus : near.isEmpty() ? null : near.get(0);
+        // 相手の一撃も同じ瞬間に届く: 斬り結ぶ
+        if (main != null && Kiri.meet(who, main)) return;
         ItemStack weapon = who.getMainHandItem();
         boolean armed = set.armed && m.kind != MeleeMove.Kind.LAUNCH;
         List<LivingEntity> struck = new ArrayList<>();

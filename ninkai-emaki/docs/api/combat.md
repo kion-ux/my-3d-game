@@ -163,6 +163,26 @@ MeleeTrails.register("sumizome/fude", cut -> {
 | 受けさせない・弾かせない | `Hit.unblockable()`。受けだけを貫くなら `guardBreak(-1F)` |
 | 弾かれない術 | B級以上の術は自動で「受けて減らす」だけになる |
 
+### 決め手 `Kimete`
+
+崩れた相手（`Midare.broken`、胸に朱の円相）へ攻撃を押すと、踏み込んで**二人ひと組の動き**が始まる。攻め手は終わるまで傷つかない。
+
+- 選び方: 宙から（受け手より高い・落ちている）→ 背後から → 得物の種類（刀 `nuki` `tsuki` / 短刀 `futokoro` `kakeagari` / 重い得物 `nagitate` `oomawashi` / 素手 `souda` `seoi`）で二つを交互。背後 `kage` `uranage`、宙 `amaotoshi` `kakato`。人型でない・小さすぎる・大きすぎる相手は `tobi` `tobigeri`（跳んで打つ）。
+- **人型の敵を足したら**、種を entity_type タグ `ninkai:kimete_humanoid` へ入れる（身の丈 0.8〜2.2 の間で、骨が人と同じで、`NkAnim.play` のクリップが掛かる物）。入れなければ「跳んで打つ」になる。
+- **ボスは** `Boss.Phased` を実装すると、決め手で `breakPhase(by)` が呼ばれる（段が進んだら true。false と、実装していないボス・大物は最大体力の 40 % まで）。人へは 14、その他は倒し切る。
+- `Kimete.running(who)`（攻めている）、`Kimete.inside(e)`（どちらかで参加中。AI・術・移動を止める所で見る）、`Kimete.start(level, who, foe, KimePair.get("seoi"))`（演出で名指しして始める）。
+- 動きは `tools/nk/content/kimete.py` の `Pair`（位置・姿勢・構図・当たりの印・視線を一つに書く）。`python3 tools/nk/pair.py out.png nuki` で二人並べて見て、`python3 tools/nk/build_clips.py kimete` で書き出す。
+
+### 斬り結び `Kiri` と鍔迫り合い `Tsuba`
+
+- **同じ瞬間（3 tick 以内。人どうしは双方の通信の遅れに応じて 2〜4）に互いの一打が届く**と、どちらも傷つかず滑って離れる。`Melee` の打撃と `ExchangeBrain` の `NORMAL` の一打に自動で掛かる。自前の一撃に掛けるなら、当てる直前に `if (Kiri.meet(who, foe)) return;`。
+- 続けて三合目は大きく離れて数え直し。二合目に二人とも打ち続けていれば鍔迫り合い（敵は中忍以上、4 回に 3 回）: 円相がすぼまりきる拍（14・24・32 tick）に攻撃を押す。ずれ 2 tick まで 2 点、4 まで 1 点、一拍に一押しだけ。36 tick で必ず終わり、10 秒は起きない。傷つく・離れると勝ち負けなしで解ける。
+- `Tsuba.locked(e)` の間は動けない。拍の判定はサーバーで、サーバーが測った往復の遅れを差し引く。
+
+### 受けられない攻めへの返し
+
+突きを弾く=得物を踏みつける（`mikiri`）、払いを跳ぶ=肩を踏んで離れる（`fumidai`）、掴みを瞬身で抜ける=墨の影を抱かせる（`utsusemi`）。どれも乱れ 34 と、1 秒あまりの隙。
+
 ### 間で打ち、弾いてくる敵 `ExchangeBrain`
 
 AI に足すだけなら `goalSelector.addGoal(1, new ExchangeGoal(mob, Rank.CHUUNIN, () -> 打ち合ってよいか))`。得物を持ち、相手が 3.6 ブロック以内に来たら打ち合い、離れたら元の AI に返す（素手の敵にも使うなら `ExchangeGoal` を継ぐ）。
@@ -181,4 +201,4 @@ brain.begin(MY_PATTERN, 0);               // 見せ場で型を指定して打�
 - **受けられない攻め** `Beat.Kind`: `THRUST` 弾くだけ / `SWEEP` 跳ぶ / `GRAB` 瞬身。朱の輪・太鼓・頭上の一字は自動。間隔は 14tick 以上あけること。
 - **人型でない体**は `ExchangeBrain.Body` を実装して姿勢を自分で作る（手本: `Mokujin` と `client.combat.clash.MokujinRenderer`）。
 - バニラの人型の敵にも `NkAnim.play` のクリップが掛かる（`VanillaMobs`）。得物を持つヴィンディケーター・ウィザースケルトン・ピグリンブルート・ゾンビは、忍モードの相手とだけ弾き合う（`combat-common.toml` の `clash.vanillaExchange`）。
-- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|off`（自動で弾き、打つ）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。
+- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off`（自動で弾き、打つ。`kiri` は相手と同時に打って斬り結び、競り合いの拍を押す）、`#kimete seoi`（近くの相手へ決め手）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。

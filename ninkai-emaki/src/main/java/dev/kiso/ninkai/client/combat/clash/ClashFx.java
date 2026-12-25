@@ -57,6 +57,7 @@ final class ClashFx {
         FxRegistry.register("clash/swing", ClashFx::swing);
         FxRegistry.register("clash/warn", ClashFx::warn);
         KimeFx.register();
+        KiriFx.register();
     }
 
     static void clear() {
@@ -82,7 +83,7 @@ final class ClashFx {
         return f.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : f.normalize();
     }
 
-    private static boolean firstPerson(Entity e) {
+    static boolean firstPerson(Entity e) {
         Minecraft mc = Minecraft.getInstance();
         return e != null && e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
     }
@@ -330,7 +331,7 @@ final class ClashFx {
     // ------------------------------------------------------------ 受けられない技
 
     /** 朱の円相。墨を含んだ太い入りから細り、終わりは筆の毛筋に割れて掠れる。輪は閉じ切らず、終わりがわずかに外へ抜ける */
-    private static final class Enso {
+    static final class Enso {
         private static final int N = 44;
         /** 掠れの段: ここまでを、この欠け方で塗る。奥の段ほど長く、よく掠れる */
         private static final float[][] LAYERS = {{1F, 0.66F}, {0.84F, 0.48F}, {0.68F, 0.28F}, {0.5F, 0F}};

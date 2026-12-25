@@ -39,6 +39,7 @@
   "ninkai.configuration.move_client.toggleChakra": "チャクラ練りを切替式にする",
   "ninkai.configuration.move_client.toggleGuard": "受けを切替式にする",
   "ninkai.configuration.move_client.sneakInteract": "しゃがみ右クリックで扉などを使う",
+  "ninkai.configuration.move_client.itemFirst": "食べ物や弓を持っている時は術より先に使う",
   "ninkai.configuration.move_client.weaveGraceMs": "結印後の誤入力を無視する時間",
   "ninkai.configuration.move_client.weaveKeys": "印のキー",
   "ninkai.configuration.move_client.move": "移動",

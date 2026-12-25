@@ -77,6 +77,21 @@ final class WirePose {
         }
     }
 
+    /** 急降下: 体の軸を進む向き v へ倒す（頭が先）。顔は落ちていく先を見る */
+    static void along(LivingEntity e, Pose p, float partial, Vec3 v, float k) {
+        if (v.lengthSqr() < 0.01 || !(e instanceof AbstractClientPlayer pl)) return;
+        PlayerPoser.root(pl, partial, ROOT);
+        ROOT.normal(INV).transpose();
+        toModel(v);
+        float down = Math.max(0F, -V.y);
+        // 真下へ落ちる時も、必ず前へ倒れて頭を下にする（後ろへ折れない）
+        V.z = Math.min(V.z, -0.12F);
+        V.normalize();
+        Quaternionf to = Q.rotationTo(0F, 1F, 0F, V.x, V.y, V.z);
+        p.rot[Rig.HIPS].premul(to.slerp(ID, 1F - k, new Quaternionf()));
+        p.pos[Rig.HIPS].y += 7F * down * k;
+    }
+
     /** ワールドの向き → 模型の向き（正規化） */
     private static void toModel(Vec3 d) {
         INV.transform(V.set((float) d.x, (float) d.y, (float) d.z)).normalize();

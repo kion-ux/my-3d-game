@@ -59,7 +59,7 @@ final class Homura {
     static void pall(FxContext c, Vec3 o, float h, float r, int after, int life, float seed) {
         for (int i = 0; i < 3; i++) {
             int no = i;
-            FxStyle s = FxStyle.tile("smoke", "noise").uvA(2, 1.3F).scrollA(0.002F, 0.012F + 0.004F * i).uvB(3, 2.1F).scrollB(-0.004F, 0.020F).warp(0.5F).calm(0.55F).ramp(PALL).glow(0.03F).bloom(0.1F).lit(0.7F).soft(1.5F).edgeSoft(0.46F);
+            FxStyle s = FxStyle.tile("smoke", "noise").uvA(2, 1.3F).scrollA(0.002F, 0.012F + 0.004F * i).uvB(3, 2.1F).scrollB(-0.004F, 0.020F).warp(0.5F).calm(0.55F).ramp(PALL).glow(0.03F).bloom(0.1F).lit(0.7F).soft(1.5F).edgeSoft(0.46F).fresnel(-1F, 1.5F);
             c.draw(after + i * 3, life - i * 8, (d, t, age) -> {
                 float up = CoreCurve.out(age / 26F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F), H = h * (0.72F + 0.16F * no) * (0.25F + 0.75F * up) + age * 0.05F, y0 = 0.4F + age * 0.055F + no * 0.5F;
                 d.at(o).lathe(s.alpha(0.62F - 0.12F * no).erode(0.10F + 0.90F * gone), 18, 14, (u, v, q) -> {

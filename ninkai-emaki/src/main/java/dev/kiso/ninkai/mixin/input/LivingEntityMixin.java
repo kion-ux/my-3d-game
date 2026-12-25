@@ -18,7 +18,7 @@ public abstract class LivingEntityMixin {
     private void ninkai$stepUp(CallbackInfoReturnable<Float> cir) {
         if (cir.getReturnValueF() < 1F && (Object) this instanceof Player p) {
             MoveState s = NinjaStatus.of(p).move;
-            if (s == MoveState.NINJA_RUN || s == MoveState.DASH || s == MoveState.WATER_RUN) cir.setReturnValue(1F);
+            if (s == MoveState.NINJA_RUN || s == MoveState.DASH || s == MoveState.WATER_RUN || s == MoveState.FLOW_AIR) cir.setReturnValue(1F);
         }
     }
 

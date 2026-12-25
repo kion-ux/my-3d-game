@@ -39,6 +39,7 @@
   "ninkai.configuration.move_client.toggleChakra": "Toggle chakra gathering",
   "ninkai.configuration.move_client.toggleGuard": "Toggle guard",
   "ninkai.configuration.move_client.sneakInteract": "Sneak-click to interact",
+  "ninkai.configuration.move_client.itemFirst": "Use held food, bows and throwables before jutsu",
   "ninkai.configuration.move_client.weaveGraceMs": "Post-weave input grace (ms)",
   "ninkai.configuration.move_client.weaveKeys": "Hand sign keys",
   "ninkai.configuration.move_client.move": "Movement",

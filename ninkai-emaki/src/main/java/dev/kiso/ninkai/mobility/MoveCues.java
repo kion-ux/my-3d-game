@@ -25,9 +25,13 @@ public final class MoveCues {
         return switch (action) {
             case DASH -> new Cue(dashClip(who.getYRot(), dir), fx(who, "move/dash", body, dir, 1F), "move.dash", 0.8F, 1F);
             case AIR_JUMP -> new Cue("air_jump", fx(who, "move/air_jump", feet, dir, 1F), "move.air_jump", 0.7F, 1F);
-            case WALL_JUMP -> new Cue("air_jump", fx(who, "move/wall_jump", feet, dir, 1F), "move.wall_jump", 0.8F, 1F);
-            case CHARGE_JUMP -> new Cue("cast_leap", fx(who, "move/charge_jump", feet, dir, 0.6F + power), "move.charge_jump", 0.7F + power * 0.5F, 1.1F - power * 0.25F);
-            case VAULT -> new Cue(null, fx(who, "move/step_dust", feet, dir, 0.8F), "move.vault", 0.5F, 1F);
+            case WALL_JUMP -> new Cue(kickClip(who.getYRot(), dir), fx(who, "move/wall_jump", feet, dir, 1F), "move.wall_jump", 0.8F, 1F);
+            case CHARGE_JUMP -> new Cue(power > 0.3F ? "leap" : null, fx(who, "move/charge_jump", feet, dir, 0.6F + power), "move.charge_jump", 0.7F + power * 0.5F, 1.1F - power * 0.25F);
+            case VAULT -> new Cue(power < 0F ? "vault_hand_l" : "vault_hand", fx(who, "move/vault", feet, dir, Math.abs(power)), "move.vault", 0.6F, 1F);
+            case VAULT_CAT -> new Cue("vault_cat", fx(who, "move/vault", feet, dir, power), "move.vault", 0.7F, 0.9F);
+            case VAULT_ROLL -> new Cue("vault_roll", fx(who, "move/vault", feet, dir, power), "move.vault", 0.6F, 0.82F);
+            case SLIDE -> new Cue(null, fx(who, "move/slide", feet, dir, 0.6F + power), "move.slide", 0.8F, 0.92F + power * 0.12F);
+            case DIVE -> new Cue(null, fx(who, "move/dive", body, dir, 1F), "move.dive", 0.8F, 1F);
             case LAND_ROLL -> new Cue("land_roll", fx(who, "move/land", feet, dir, landScale(power)), "move.land_roll", 0.8F, 1F);
             case LAND_HARD -> new Cue("land_hard", fx(who, "move/land", feet, dir, landScale(power) * 1.3F), "move.land_hard", 0.9F, 1F);
             case SPLASH -> new Cue(null, fx(who, "move/water_splash", feet, dir, power), "move.splash", Math.min(1F, 0.3F + power * 0.4F), 1F);
@@ -45,6 +49,14 @@ public final class MoveCues {
 
     public static AnimPayload anim(Entity who, String clip) {
         return new AnimPayload(who.getId(), NkId.of(clip), 1F, false);
+    }
+
+    /** 壁を蹴って飛ぶ向きから、三角跳びの姿（右へ・左へ・前へ・後ろへ）を選ぶ */
+    static String kickClip(float yaw, Vec3 dir) {
+        float d = Mth.wrapDegrees((float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90F - yaw);
+        if (Math.abs(d) <= 22F) return "tri_f";
+        if (Math.abs(d) >= 138F) return "tri_b";
+        return d > 0 ? "tri_r" : "tri_l";
     }
 
     /** 体の向き yaw に対する移動方向から、前後左右の瞬身アニメを選ぶ */

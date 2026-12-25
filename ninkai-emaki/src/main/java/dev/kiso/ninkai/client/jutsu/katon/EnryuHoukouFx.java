@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 火遁・炎龍咆哮の見た目。
  * 題: 寺の天井に描かれた「八方睨みの龍」。術者の脇から起き上がり、首と肩と爪で術者を抱くように構える。
- * 流れ: 左の地が裂けて龍が立ち、頭上へ弧を描く(7) → 吼えるたび首が跳ね、龍頭の炎が左右へ弧を描いて噛みつく(8tickおき) → 口へ赤い火の玉が5つ吸われ、白く育って縮む(11) → 影絵2こま、龍がまるごと頭上を抜けて飛び込む → 地と天から牙が閉じ、二匹の昇り龍になって爆ぜる → 黒煙と牙の焦げ跡。
+ * 流れ: 右の地が裂けて龍が飛び出し、術者の背後をひと巻きして頭上へもたげ(9)、天を仰いで吼える(輪の衝撃、草と砂が伏せる) → 首を引いては突き出し、口を開くたび龍頭の炎が左右へ弧を描いて噛みつく(8tickおき) → 口へ赤い火の玉が5つ吸われ、白く育って縮む(11) → 影絵2こま、龍がまるごと頭上を抜けて飛び込む → 地と天から牙が閉じ、二匹の昇り龍になって爆ぜる → 黒煙と牙の焦げ跡。
  * 見せ場: 三人称は、口に白い玉をためた龍が術者を抱えて鬣を流す1枚。一人称は、視界の上の縁に龍の顎と牙が張り出し、そこから龍頭が左右へ飛ぶ1枚。
  */
 final class EnryuHoukouFx {
@@ -49,7 +49,7 @@ final class EnryuHoukouFx {
     /** 火山の夜のような煤の空。龍の背の側から赤く照る */
     private static final SkyTone SUSU = SkyTone.of(0x16060A, 0x4A1410, 0xD8602A).cloud(0.85F, 0x1C0A0C, 0xFF7A34).swirl(0.35F).glow(0xFF8A3C, 0.55F).land(0xFFA066, 0.50F, 0.26F).dim(0.36F);
     private static final Kage AKA = Kage.of(0xC4200E, 0x0E0406, 0xFFE4A0, 2).flip(1);
-    private static final float LENGTH = 21F, GIRTH = 1.22F;
+    private static final float LENGTH = 33F, GIRTH = 1.22F;
     /** 立っている龍を、飛び込む龍へ引き渡す（loom の実体番号 → 龍） */
     private static final Map<Integer, Dragon> READY = new LinkedHashMap<>() {
         @Override
@@ -112,8 +112,8 @@ final class EnryuHoukouFx {
             body = new FxSerpent(length, girth).girth(FxSerpent.DRAGON).back(back).belly(belly)
                 .fin(new FxSerpent.Fin(ridge).height(girth * 1.2F).range(0F, 0.95F).rake(0.4F).flutter(0.08F, 1.6F, 0.25F).tile(girth * 4F))
                 .fin(new FxSerpent.Fin(flames).height(girth * 1.7F).range(0F, 0.98F).rake(1.2F).flutter(0.35F, 2.2F, 0.45F).heat(0.95F, 0.45F).fray(1F))
-                .head(head, whole ? 1.12F : 1.35F, skin).swim(girth * 0.28F, length * 0.42F, 0.17F);
-            if (whole) body.attach(claw, 0.23F, 0F, 1.25F, arm);
+                .head(head, whole ? 1.12F : 1.35F, skin).swim(girth * 0.28F, whole ? 8.8F : length * 0.42F, 0.17F);
+            if (whole) body.attach(claw, 0.145F, 0F, 1.08F, arm);
         }
 
         private static FxStyle burn(FxStyle s) {
@@ -141,7 +141,7 @@ final class EnryuHoukouFx {
 
     private static final class Loom extends BodyFx<JutsuZone> {
         private final Dragon ryuu = new Dragon(LENGTH, GIRTH, true);
-        private final Vec3[] way = new Vec3[6];
+        private final Vec3[] way = new Vec3[8];
         private Vec3 f, hole;
         private int barks, barkAt = -99, gatherAt = -1, endAge = -1;
         private Sky sky;
@@ -161,25 +161,38 @@ final class EnryuHoukouFx {
             h = h.lengthSqr() < 1e-4 ? f == null ? new Vec3(0, 0, 1) : f : h.normalize();
             f = f == null ? h : f.lerp(h, 0.18).normalize();
             Vec3 eye = who.getEyePosition(partial), side = new Vec3(-f.z, 0, f.x), maw = EnryuHoukou.maw(who, partial);
-            float up = (float) (maw.y - eye.y), since = now - barkAt, kick = since < 0 ? 0 : (float) Math.exp(-since * 0.42F), wind = barks > 0 && gatherAt < 0 ? CoreCurve.smooth((since - 4.5F) / 3.5F) : gatherAt < 0 ? 0 : CoreCurve.smooth((now - gatherAt) / 7F);
-            if (gatherAt >= 0) kick = 0;
+            float up = (float) (maw.y - eye.y), since = now - barkAt, wind, lunge;
+            // 首の山: 引いて息を吸う(wind) → 突き出して吼える(lunge)。吼えるたび左右へ振る
+            if (gatherAt >= 0) {
+                wind = CoreCurve.smooth((now - gatherAt) / 8F);
+                lunge = 0;
+            } else if (barks == 0) {
+                wind = CoreCurve.smooth((now - 3.5F) / 4.5F);
+                lunge = 0;
+            } else {
+                lunge = CoreCurve.smooth((since + 0.4F) / 1.6F) * (1 - CoreCurve.smooth((since - 2F) / 3F));
+                wind = since < 1.6F ? 1 - CoreCurve.smooth((since + 0.4F) / 1.6F) : barks < EnryuHoukou.HEADS ? CoreCurve.smooth((since - 3.4F) / 3.6F) : 0.4F * CoreCurve.smooth((since - 3.4F) / 4F);
+            }
+            float turn = (barks % 2 == 0 ? -1 : 1), swing = barks == 0 || gatherAt >= 0 ? 0 : 1, much = fp ? 0.55F : 1;
             // 一人称では顎が視界の上の縁にかかる所まで前へ出す
-            double ahead = (fp ? 1.05 : 0.25) - 0.75 * kick - 0.55 * wind, high = (fp ? up * 0.80 : up) + 0.40 * kick + 0.15 * wind + 0.12 * Mth.sin(now * 0.19F);
-            float lean = 0.42F * Mth.sin(now * 0.13F) + (barks % 2 == 0 ? -0.35F : 0.35F) * kick;
-            if (hole == null) hole = eye.add(f.scale(-1.6)).add(side.scale(-6.6)).add(0, -who.getEyeHeight(), 0);
+            double ahead = (fp ? 1.05 : 0.45) + much * (1.35 * lunge - 1.35 * wind), high = (fp ? up * 0.80 : up) + much * (1.15 * wind - 0.55 * lunge) + 0.12 * Mth.sin(now * 0.19F);
+            float lean = much * (0.42F * Mth.sin(now * 0.13F) + swing * turn * (1.15F * lunge - 0.8F * wind));
+            if (hole == null) hole = eye.add(f.scale(-2.2)).add(side.scale(6.4)).add(0, -who.getEyeHeight(), 0);
             Vec3 o = who.getPosition(partial), deep = new Vec3(hole.x, o.y, hole.z);
-            way[0] = deep.add(0, -9, 0);
-            way[1] = deep.add(0, -3.5, 0);
-            way[2] = deep.add(side.scale(-0.3 - 0.6 * lean)).add(0, 1.0, 0);
-            way[3] = eye.add(f.scale(-1.9)).add(side.scale(-5.2 - 0.9 * lean)).add(0, up * 0.62, 0);
-            way[4] = eye.add(f.scale(-1.35 - 0.3 * kick - 0.3 * wind)).add(side.scale(-1.9 + 0.3 * lean)).add(0, high + 0.45, 0);
-            way[5] = eye.add(f.scale(ahead)).add(side.scale(lean)).add(0, high - 0.12, 0);
+            way[0] = deep.add(0, -7, 0);
+            way[1] = deep.add(0, -1.3, 0);
+            way[2] = deep.add(f.scale(-2.6)).add(side.scale(-0.9)).add(0, 2.4, 0);
+            way[3] = o.add(f.scale(-7.8)).add(side.scale(0.6)).add(0, 1.15, 0);
+            way[4] = o.add(f.scale(-6.2)).add(side.scale(-5.9)).add(0, 1.5, 0);
+            way[5] = eye.add(f.scale(-1.7 - 0.3 * wind)).add(side.scale(-5.4 - 0.5 * lean)).add(0, up * 0.62, 0);
+            way[6] = eye.add(f.scale(-1.35 + 0.45 * lunge - 0.8 * wind)).add(side.scale(-1.9 + 0.45 * lean)).add(0, high + 0.45 + 0.25 * wind, 0);
+            way[7] = eye.add(f.scale(ahead)).add(side.scale(lean)).add(0, high - 0.12, 0);
         }
 
         private Vec3 along(float s) {
-            int i = Mth.clamp((int) s, 0, 4);
+            int i = Mth.clamp((int) s, 0, 6);
             float k = s - i, k2 = k * k, k3 = k2 * k;
-            Vec3 a = way[Math.max(0, i - 1)], b = way[i], c = way[i + 1], g = i + 2 > 5 ? way[5].add(way[5].subtract(way[4]).multiply(1, 0.2, 1)) : way[i + 2];
+            Vec3 a = way[Math.max(0, i - 1)], b = way[i], c = way[i + 1], g = i + 2 > 7 ? way[7].add(way[7].subtract(way[6]).multiply(1, 0.2, 1)) : way[i + 2];
             return b.scale(2).add(c.subtract(a).scale(k)).add(a.scale(2).subtract(b.scale(5)).add(c.scale(4)).subtract(g).scale(k2)).add(b.scale(3).subtract(a).subtract(c.scale(3)).add(g).scale(k3)).scale(0.5);
         }
 
@@ -200,11 +213,10 @@ final class EnryuHoukouFx {
             } else if (p > barks) {
                 barks = p;
                 barkAt = age;
-                ryuu.head.play("bite", 1.15F);
                 Vec3 m = mouth(), g = f == null ? c.dir : f;
                 c.emit("fire_tongue").ramp(MANE).glow(0.3F).bloom(0.45F).at(m).dir(g, 26).speed(0.25F, 0.6F).drag(0.86F).life(7, 13).size(0.35F, 0.75F).sizeCurve(Curve.of(0, 0.5F, 0.4F, 1, 1, 0.5F)).heat(Curve.of(0, 1.2F, 1, 0.5F)).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-40, 40).burst(5);
                 c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(m).dir(g, 34).speed(0.4F, 1.0F).drag(0.92F).gravity(0.012F).life(8, 18).size(0.03F, 0.06F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(12);
-                FxScreen.shake(0.16F, 5, m, 12);
+                FxScreen.shake(0.22F, 5, m, 12);
             }
             if (e.ending()) {
                 if (endAge < 0) {
@@ -222,6 +234,11 @@ final class EnryuHoukouFx {
             }
             if (gatherAt >= 0 && age == gatherAt + EnryuHoukou.GATHER - 4 && c.mine()) Stage.hush(4);
             if (age <= 2) erupt();
+            // 口は吼える4tick前から開き始め、撃った直後に噛み合う
+            if (age == 3) ryuu.head.play("roar", 1.6F);
+            if (gatherAt < 0 && barks > 0 && barks < EnryuHoukou.HEADS && age == barkAt + EnryuHoukou.EVERY - 4) ryuu.head.play("bite", 1.15F);
+            if (age == 5) for (int i = 3; i <= 4; i++) c.decal(CHAR, new Vec3(way[i].x, hole.y + 0.05, way[i].z), 2.6F, i * 40, 260);
+            if (age == EnryuHoukou.ROAR + 1) howl();
             Vec3 lip = new Vec3(hole.x, e.owner() == null ? hole.y : hole.y, hole.z);
             // 裂け目から立つ炎と黒煙
             c.emit("fire_tongue_b").ramp(MANE).glow(0.2F).bloom(0.4F).at(lip).ring(1.5F, 0.3F).upward(16).speed(0.05F, 0.14F).lift(0.01F).drag(0.93F).life(9, 16).size(0.45F, 0.95F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 0.5F)).erode(Curve.of(0, 0, 0.6F, 0.1F, 1, 1)).randomStart().burst(2);
@@ -248,6 +265,26 @@ final class EnryuHoukouFx {
             return m == null || t == null ? e.position().add(0, 4, 0) : m.lerp(t, 0.35);
         }
 
+        /** 最初の咆哮: 口から抜ける輪、地をなでて伏せる草と砂 */
+        private void howl() {
+            LivingEntity who = e.owner();
+            if (who == null) return;
+            Vec3 m = mouth(), o = who.position(), g = f == null ? c.dir : f;
+            FxGround land = c.ground(15);
+            c.draw(10, (d, t, age) -> d.warpRing(m, 9, t, 0.20F, 1.4F * (1 - t)));
+            c.draw(3, 10, (d, t, age) -> d.warpRing(m, 6, t, 0.16F, 1.0F * (1 - t)));
+            FxStyle gust = FxStyle.tile("wind", "noise").uvA(14, 1).uvB(9, 1).scrollA(0.02F, -0.05F).ramp(c.dustRamp(o)).matte().edge(0, 0.46F).edgeSoft(0.25F).soft(0.4F);
+            for (int k = 0; k < 2; k++) c.draw(k * 4, 15, (d, t, age) -> {
+                float R = 2 + 11F * CoreCurve.out(t);
+                d.groundRing(gust.erode(0.20F + 0.80F * t).alpha(0.75F), o, R * 0.62F, R, 0.9F * (1 - t) + 0.12F, land);
+            });
+            c.emit("dust_kick").ramp(c.dustRamp(o)).matte().at(o.add(0, 0.1, 0)).ring(2.6F, 0.6F).outward().speed(0.35F, 0.75F).lift(0.02F).drag(0.86F).life(12, 22).size(0.35F, 0.8F).alpha(0.55F, Curve.HOLD_FADE).burst(12);
+            c.emit("fire_tongue").ramp(MANE).glow(0.3F).bloom(0.45F).at(m).dir(g.add(0, 0.35, 0), 30).speed(0.3F, 0.7F).drag(0.86F).life(8, 14).size(0.35F, 0.8F).sizeCurve(Curve.of(0, 0.5F, 0.4F, 1, 1, 0.4F)).heat(Curve.of(0, 1.2F, 1, 0.5F)).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-40, 40).burst(8);
+            c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(0.9F).at(m).dir(g, 50).speed(0.4F, 1.1F).drag(0.92F).gravity(0.010F).life(10, 22).size(0.03F, 0.06F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(18);
+            FxScreen.shake(0.55F, 12, m, 26);
+            if (c.mine()) FxScreen.radialBlur(0.22F, 8);
+        }
+
         private void erupt() {
             if (age != 1) return;
             Vec3 h = hole;
@@ -268,7 +305,7 @@ final class EnryuHoukouFx {
             float now = age - 1 + partial;
             boolean fp = FxAnchor.firstPerson(who);
             road(who, partial, now, fp);
-            float in = CoreCurve.clamp(now / 7F), go = Math.min(5F, 0.9F + 4.1F * (0.25F * in + 0.75F * CoreCurve.back(in))), gone = endAge < 0 ? 0 : CoreCurve.clamp((now - endAge + 1) / 14F);
+            float in = CoreCurve.clamp(now / 8F), go = Math.min(7F, 0.8F + 6.2F * (0.45F * in + 0.55F * CoreCurve.smooth(in))), gone = endAge < 0 ? 0 : CoreCurve.clamp((now - endAge + 1) / 14F);
             // 引き渡しを待つ間は消さない
             if (gatherAt >= 0 && now - gatherAt < EnryuHoukou.GATHER + 5) gone = 0;
             FxSerpent s = ryuu.body.start(along(0), UP);
@@ -536,8 +573,8 @@ final class EnryuHoukouFx {
         });
         // 龍を押し上げる火柱。細く、龍より先に千切れる
         FxStyle column = Homura.fire(MANE, 4, 2.2F, -0.08F).calm(0.45F).glow(0.2F), sheath = Homura.fire(MANE, 1.2F, 0.6F, 0.08F).calm(0.6F).glow(0.1F).edge(0.05F, 0);
-        c.draw(3, 24, (d, t, age) -> {
-            float rise = CoreCurve.out(age / 8F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F);
+        c.draw(3, 19, (d, t, age) -> {
+            float rise = CoreCurve.out(age / 6F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F);
             Homura.body(d.at(o), column.heat(1.25F - 0.55F * t).erode(0.10F + 0.9F * gone), 18, 14, 1.7F * (1 + 0.5F * t), 9F * rise, age, z, 1.2F, 1.35F, 0.45F, 0.6F);
             Homura.curls(d.at(o).rotY(-age * 9), sheath.heat(1.15F - 0.45F * t), 12, 2.0F, 9F * rise, age, 0.035F, 2.8F, gone);
         });

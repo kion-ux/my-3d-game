@@ -62,6 +62,22 @@ public final class MeleeTrails {
         return null;
     }
 
+    /** pos に刃を届かせたばかりの手。無ければ null（術の斬りなど） */
+    @Nullable
+    public static MeleeCut slashing(Vec3 pos, @Nullable net.minecraft.world.entity.Entity struck) {
+        MeleeCut best = null;
+        double near = 5.5 * 5.5;
+        for (MeleeCut c : LIVE) {
+            if (c.who == struck || !c.style.armed || Math.abs(c.age - c.hit) > 3) continue;
+            double d = c.who.position().distanceToSqr(pos);
+            if (d < near) {
+                near = d;
+                best = c;
+            }
+        }
+        return best;
+    }
+
     /** 地に足を据えて打つ間、本人の歩みを抑える割合（1=そのまま） */
     public static float stride(LocalPlayer p) {
         MeleeCut c = of(p);

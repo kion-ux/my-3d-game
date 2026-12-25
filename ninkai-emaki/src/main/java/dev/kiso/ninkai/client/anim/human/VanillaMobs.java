@@ -101,6 +101,7 @@ public final class VanillaMobs {
         Quaternionf chestQ = new Quaternionf(p.wrot[Rig.CHEST]);
         float arms = BodyLayer.aiming(e) || posing(e) ? 0F : 1F, k = physics ? Math.min(1F, dev.kiso.ninkai.client.anim.body.BodyConfig.strength()) : 0F;
         BodyMoves mv = BodyMoves.use(e, look(e), false);
+        if (acting) anim.base(p);
         boolean dead = e.deathTime > 0 && mv.dying(e, p);
         if (!dead) {
             mv.gait(e, p, partial, k, arms);

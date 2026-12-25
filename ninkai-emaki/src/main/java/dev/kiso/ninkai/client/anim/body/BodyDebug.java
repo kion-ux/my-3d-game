@@ -49,4 +49,9 @@ public final class BodyDebug {
             dev.kiso.ninkai.combat.Hit.by(me).damage(1F).from(from).knockback(Double.parseDouble(args[1])).launch(Double.parseDouble(args[2])).apply(e);
         });
     }
+
+    /** バニラの敵への適用を切り替える（true / false） */
+    public static void mobs(String... a) {
+        BodyConfig.vanillaMobs(Boolean.parseBoolean(a[0]));
+    }
 }

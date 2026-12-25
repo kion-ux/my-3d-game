@@ -512,6 +512,11 @@ public final class HumanAnimator {
     private double foeAt = Double.NaN;
     private float foeStance;
 
+    /** クリップの位置のずれを数える元の姿勢。{@link #foe} の前、まだ何も重ねていない時に呼ぶ */
+    void base(Pose p) {
+        for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
+    }
+
     /** バニラの敵に流れている動きがあるか */
     boolean acting() {
         return !actions.isEmpty() || !adds.isEmpty() || foeStance > 0.001F;
@@ -531,7 +536,6 @@ public final class HumanAnimator {
         foeStance = Mth.approach(foeStance, engaged ? 1F : 0F, dt * 0.16F);
         actions.removeIf(x -> x.dead(now));
         adds.removeIf(x -> x.dead(now));
-        for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         if (idle == null && foeStance > 0F && has("kamae_teki")) idle = new Playing(ClipLibrary.get("player/kamae_teki"), left(e), 1F, now);
         float st = SignLayer.smooth(foeStance), busy = st * 0.35F;
         if (idle != null) layer(p, idle, now, st, 1F - mov, 1F, e);

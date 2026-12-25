@@ -68,6 +68,7 @@ public final class Knockdown {
 
     private static void quiet(LivingEntity e, Flight f) {
         if (f.tumbling) NkAnim.stop(e, "kirimomi");
+        if (f.wall >= 0) NkAnim.stop(e, "kabe_uchi");
         if (f.down >= 0) for (String s : new String[] {"down", "taore_mae", "getup", "okiru_mae", "okiru_yoko"}) NkAnim.stop(e, s);
     }
 
@@ -100,7 +101,8 @@ public final class Knockdown {
             quiet(e, f);
             f.tumbling = false;
             f.wall = 0;
-            face(e, f.dir.scale(-1));
+            f.dir = f.dir.scale(-1); // 壁を背にして、手前へ崩れる
+            face(e, f.dir);
             e.setDeltaMovement(0, Math.min(0, v.y), 0);
             NkAnim.play(e, "kabe_uchi");
             CombatState.hitstun(e, 14);
@@ -122,6 +124,7 @@ public final class Knockdown {
 
     private static void fall(LivingEntity e, Flight f) {
         if (f.tumbling) NkAnim.stop(e, "kirimomi");
+        if (f.wall >= 0) NkAnim.stop(e, "kabe_uchi");
         f.tumbling = false;
         f.down = 0;
         face(e, f.back ? f.dir.scale(-1) : f.dir);

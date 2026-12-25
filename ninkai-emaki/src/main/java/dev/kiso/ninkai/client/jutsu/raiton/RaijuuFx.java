@@ -93,7 +93,7 @@ final class RaijuuFx {
         private final FxPath path = new FxPath();
         private final boolean[] down = new boolean[FEET.length];
         private int phase = -1, since, step, endAt = -1;
-        private float bank, bankO, pitch, pitchO, rate = 1;
+        private float swift, bank, bankO, pitch, pitchO, rate = 1;
         private Vec3 dir = new Vec3(0, 0, 1), dirO = dir;
 
         Beast(JutsuZone e) {
@@ -135,6 +135,8 @@ final class RaijuuFx {
             float up = flat.lengthSqr() > 1.0E-3 || phase == Raijuu.LEAP && Math.abs(v.y) > 0.05 ? (float) Mth.atan2(v.y, flat.horizontalDistance() + 0.25) * Mth.RAD_TO_DEG : 0;
             if (phase == Raijuu.HOWL) up = 0;
             pitch += (Mth.clamp(up, -38, 42) - pitch) * 0.42F;
+            // 残像は前へ駆ける時だけ。その場の上下では輪になって見苦しい
+            swift += (CoreCurve.smooth(((float) flat.horizontalDistance() - 0.22F) / 0.4F) - swift) * 0.5F;
             Vec3 at = e.position();
             for (int k = 0; k < TRACE.length; k++) {
                 Vec3 q = beast.at(TRACE[k]);
@@ -207,7 +209,7 @@ final class RaijuuFx {
             }
             beast.draw(d.at(at).face(face).rotX(-p).rotZ(b), s, fur.erode(gone));
             if (gone < 0.5F) glint(d, t, f);
-            traces(d, partial, phase == Raijuu.HOWL ? 1 - CoreCurve.smooth((since + partial) / 3F) : 1 - end);
+            traces(d, partial, phase == Raijuu.HOWL ? 1 - CoreCurve.smooth((since + partial) / 3F) : swift * (1 - end));
             crackle(d, t, at, f, end);
             d.light(at.add(0, 1.2, 0), 6.5F, 0x9A84FF, (0.95F + 0.35F * Mth.sin(t * 2.3F)) * (1 - end * 0.6F));
         }
@@ -241,6 +243,7 @@ final class RaijuuFx {
                 path.add(now.x, now.y, now.z, 1, 1);
                 Vec3[] pts = new Vec3[path.size()];
                 for (int i = 0; i < pts.length; i++) pts[i] = path.point(i);
+                if (keep < 0.03F) return;
                 float w = (k < 2 ? 0.085F : 0.075F) * keep;
                 d.ribbon(k < 2 ? gaze : mane, FxPath.spline(pts, 4, u -> w * u * u + 0.001F));
             }

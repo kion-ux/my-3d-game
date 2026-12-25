@@ -135,14 +135,14 @@ def bou_tame_hold():
     c.blade = [(i * 1.5, w[i % 4], 'linear') for i in range(9)]
     for i in range(5):
         a = 12 * i / 4
-        c.set(a, 'inout_sine', **B(6 + (3 if i % 2 else -3), -10, 0, 4.8 + (.3 if i % 2 else 0), 1.2))
+        c.set(a, 'inout_sine', **B(6 + (3 if i % 2 else -3), -12, 0, 6.4 + (.3 if i % 2 else 0), 1.0))
     c.set(0, **FEET['R2'], knee_r=(14,), knee_l=(14,), look=(-1, 0, 0), off=(0,), aim_l=(-.30, .06, -.95), forearm_l=(38, 0, 0), elbow_l=(24,))
     c.dense = (0, 12)
     return c.wire([(0, (-7.6, -6.4, -12.6), (-12.5, -15, -3), 60), (12, (-7.6, -6.4, -12.6), (-12.5, -15, -3), 60)])
 
 
 def bou_tame():
-    return yari('bou_tame', 6, 34, ('P', B(-58, -4, -8, 7.4, -3.0)), ('T', B(48, -26, 0, 6.6, 7.6)), ('TT', B(60, -32, 0, 7.4, 9.0)), ('R2', 'R3'), E=(YA['K'], B(26, -14, 0, 3.6, .4)), s0=YA['P'], body0=B(-46, -6, -4, 5.0, -1.6), grip=7, run=1.7, follow=1.6, hold=9, sink=4, push=-6, cam=(-2.0, 2.0, 0), osc=.6, fade=(1, 5), off=[(0, 0), (3, 1), (6.4, 1), (7.4, 0), (20, 0), (26, 1)], free=ONE,
+    return yari('bou_tame', 6, 34, ('P', B(-58, -4, -8, 7.4, -3.0)), ('T', B(48, -26, 0, 6.6, 7.6)), ('TT', B(60, -32, 0, 7.4, 9.0)), ('R2', 'R3'), E=(YA['K'], B(26, -14, 0, 3.6, .4)), s0=YA['P'], body0=B(-20, -10, -2, 6.4, 0), grip=7, run=1.7, follow=1.6, hold=9, sink=4, push=-6, cam=(-2.0, 2.0, 0), osc=.6, fade=(1, 5), off=[(0, 0), (3, 1), (6.4, 1), (7.4, 0), (20, 0), (26, 1)], free=ONE,
                 ev=[[5.4, 'fx:core/land_dust@root']])
 
 

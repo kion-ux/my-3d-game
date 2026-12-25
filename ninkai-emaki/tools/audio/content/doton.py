@@ -308,6 +308,16 @@ def _(k):
     return drive(mix(s, (clack(.45, 3800 + 10 * k, 300 + 34 * k), .012, 1.2), (clack(.3, 3805 + 10 * k, 470 + 40 * k), 0, .5), (thump(.3, 160, 78, .03, .055), .01, 1.1)), 1.7)
 
 
+@sound('doton.iwayoroi.tie', ja='注連縄が締まり岩が鳴る', en='Sacred rope pulls tight', dist=32)
+def _(k):
+    s = 1.6
+    r = rng(3850)
+    creak = mix(s, *[(bp(noise(.05, 3851 + i, .3), 420 + 26 * i, 1700 + 60 * i) * hit(.05, .001, .012), .012 * i + r.uniform(0, .004), .3 + .05 * i) for i in range(16)])  # 縄が軋んで締まる
+    don = sine(glide(s, 230, 118, .05)) * hit(s, .002, .20) * .8 + modes(s, np.array([1, 1.6, 2.3, 3.2]) * 215, [.20, .15, .10, .06], [1, .8, .6, .4], 3869, bend=.3) * .8 + bp(noise(s, 3870, .3), 320, 2400) * hit(s, .0008, .06) * 1.6  # 太鼓の胴
+    ring = modes(1.2, np.array([1, 1.51, 2.23, 3.1]) * 340, [.22, .15, .09, .05], [1, .6, .4, .25], 3871)
+    return reverb(drive(mix(s, (creak, 0, 1.0), (don[:n(1.38)], .2, 1.3), (clack(.45, 3872, 250), .2, 1.0), (ring, .2, .5)), 1.5), .7, .12)
+
+
 @sound('doton.iwayoroi.chip', ja='岩の鎧が割れ落ちる', en='Armor plate breaks off', var=3, dist=28)
 def _(k):
     s = 1.0

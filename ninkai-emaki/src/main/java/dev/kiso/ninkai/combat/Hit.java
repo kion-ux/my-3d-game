@@ -78,6 +78,7 @@ public final class Hit {
     private boolean combo = true;
     private boolean unblockable;
     private boolean plain;
+    private float flare;
     private boolean force;
     private float guardDamage = 1F;
     @Nullable private String rehitKey;
@@ -157,6 +158,8 @@ public final class Hit {
     public Hit color(int rgb) { this.color = rgb; return this; }
     /** 当たりの絵だけを出さない（音・止め・ひるみは残る）。呼ぶ側が自分の絵を出す時に */
     public Hit plain() { this.plain = true; return this; }
+    /** 重い当たりの星の大きさ（1=締め）。書けば、芯は 2tick で消えて輪と煙が残る。連撃の途中を小さく見せる時に */
+    public Hit flare(double k) { this.flare = (float) k; return this; }
     public Hit sound(String id) { this.sound = id; return this; }
 
     /** 属性の連携（濡れ×雷など）を起こさない */
@@ -403,7 +406,7 @@ public final class Hit {
             default -> "core/hit_light";
         };
         Fx.at(level, id, c).dir(normal).target(target).color(color != -1 ? color : school == null ? School.TAIJUTSU.bright : school.main)
-            .scale(Mth.clamp(target.getBbHeight() * 0.55F, 0.6F, 3F)).params(Mth.clamp(dealt / 12F, 0.1F, 2F), stop, shatter ? 1 : 0).send();
+            .scale(Mth.clamp(target.getBbHeight() * 0.55F, 0.6F, 3F)).params(Mth.clamp(dealt / 12F, 0.1F, 2F), stop, shatter ? 1 : 0, flare).send();
     }
 
     /** 相手の体の表面で、攻撃の来た側に最も近い点 */

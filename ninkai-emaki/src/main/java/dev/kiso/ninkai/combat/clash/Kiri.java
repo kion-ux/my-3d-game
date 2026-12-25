@@ -117,6 +117,11 @@ public final class Kiri {
         Fx.on(a, "clash/suberi").target(b).params(wide ? 1 : 0).range(48).send();
     }
 
+    /** 地に立っているか。止め(ヒットストップ)で動かない間は onGround が外れるので、足の下を見る */
+    static boolean standing(LivingEntity e) {
+        return e.onGround() || !e.level().noCollision(e, e.getBoundingBox().move(0, -0.08, 0));
+    }
+
     static void slide(ServerLevel level, LivingEntity e, Vec3 way, boolean wide) {
         if (e instanceof ExchangeBrain.Body b && !b.walks()) return;
         int n = wide ? 10 : 7;
@@ -125,7 +130,7 @@ public final class Kiri {
             if (i >= n || !e.isAlive() || e.level() != level || Tsuba.locked(e) || Kimete.inside(e)) return false;
             Vec3 step = way.scale(v * (1 - i / (double) n));
             // 縁からは落ちない
-            if (level.noCollision(e, e.getBoundingBox().move(way.scale(0.6)).expandTowards(0, -1.6, 0)) && e.onGround()) step = Vec3.ZERO;
+            if (level.noCollision(e, e.getBoundingBox().move(way.scale(0.6)).expandTowards(0, -1.6, 0)) && standing(e)) step = Vec3.ZERO;
             HitStop.set(e, new Vec3(step.x, wide && i == 0 ? 0.2 : e.getDeltaMovement().y, step.z));
             return true;
         });

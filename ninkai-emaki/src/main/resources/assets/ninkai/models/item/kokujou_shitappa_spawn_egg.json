@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "ninkai:item/kokujou_shitappa_spawn_egg"
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "黒縄衆 下っ端",
+  "include": ["_kokujou"],
+  "parts": [
+    ["top/shinobi*2", "under/mesh+top/sleeveless*2", "top/noragi"],
+    ["bottom/kukuri*2", "bottom/momohiki"],
+    ["obi/leather", "obi/cloth*2", "obi/front"],
+    ["gear/kurowana"],
+    ["head/zukin*2", "mask/cloth+head/hachimaki*1.5", "mask/fukumen*2", "head/hokkamuri", "mask/bandage+mask/cloth*.6", "head/hachimaki"],
+    ["none*3", "neck/scarf_ragged", "neck/wrap"],
+    ["arm/wrap*2", "arm/tekkou", "arm/gloves"],
+    ["leg/bandage*2", "leg/kyahan"],
+    ["feet/tabi", "feet/waraji"],
+    ["gear/pouch", "gear/holster", "gear/pouch_back"],
+    ["gear/kodachi_back", "gear/sword_back*1.4", "none"]
+  ]
+}

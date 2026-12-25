@@ -16,7 +16,7 @@ public final class Emono {
     public static void register() {
         wield(MeleeStyles.SWORD, "sword", 4.4F).rest("sword_osame", "sword_run_osame");
         wield(MeleeStyles.KUNAI, "tanto", 0F);
-        wield(MeleeStyles.HEAVY, "oomono", 4.4F);
+        wield(MeleeStyles.HEAVY, "oomono", 4.4F).swell(1.2F);
         wield(MeleeStyles.SPEAR, "yari", 7F).slide(Items.TRIDENT, 5F);
         // 腰の鞘。刀を手にしている間だけ帯びる
         NkWearables.provide((e, out) -> {

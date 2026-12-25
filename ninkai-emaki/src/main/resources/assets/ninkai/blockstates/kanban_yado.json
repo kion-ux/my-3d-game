@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/kumiki/kanban_yado"},"facing=east":{"model":"ninkai:block/kumiki/kanban_yado","y":90},"facing=south":{"model":"ninkai:block/kumiki/kanban_yado","y":180},"facing=west":{"model":"ninkai:block/kumiki/kanban_yado","y":270}}}

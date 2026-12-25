@@ -571,12 +571,12 @@ def _sun(img, z, idb, qdir, Rt, eye, k, W, H, ortho, G, org, block, sun, strengt
             if lit > 0:
                 for a in range(3):
                     p[a] += n[a] * .3 + sun[a] * .02
-                for _ in range(90):
+                for step in range(90):
                     ix, iy, iz = int(math.floor(p[0])), int(math.floor(p[1])), int(math.floor(p[2]))
                     if ix < 0 or iy < 0 or iz < 0 or ix >= G.shape[0] or iy >= G.shape[1] or iz >= G.shape[2]:
                         break
                     s = G[ix, iy, iz]
-                    if s >= 0 and block[s]:
+                    if s >= 0 and block[s] and (block[s] == 1 or step > 9):   # 2=斜面: すぐ隣の段で自分に影を落とさない
                         lit = 0.
                         break
                     for a in range(3):
@@ -696,7 +696,7 @@ def render(blocks, camera=None, size=(1280, 720), time='day', ss=2, bg=None, fog
     r(o1, False)
     if sun:
         s = np.array(sun_dir, float) / np.linalg.norm(sun_dir)
-        block = np.array([t.any() for t in tb.full])
+        block = np.array([(2 if st.info and st.info.slope else 1) if t.any() else 0 for t, st in zip(tb.full, (pk.state(t) for t in keys))])
         warm, cool = ((1.12, 1.03, .90), (.86, .93, 1.12)) if time != 'dusk' else ((1.35, .98, .68), (.80, .84, 1.12))
         _sun(img, z, idb, nrm, camera.R.T, np.asarray(eye, float), k, W, H, camera.fov is None, G, org, block, s, .42, np.array(warm), np.array(cool))
     if fog and camera.fov:

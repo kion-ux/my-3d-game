@@ -157,6 +157,14 @@ public final class EnsouBokuryuuFx {
     private static void coil(FxContext c) {
         int n = (int) c.param(0, 26);
         float high = c.param(1, 6);
+        // 獲物を捕えた時だけ、三枚目。地に伏せて、巻き上げと叩きつけを見上げる
+        if (c.mine() && c.entity() instanceof LivingEntity e) {
+            CutList cuts = CutList.of(e, JutsuRank.A);
+            Vec3 at = c.pos;
+            int s = cuts.side(at, 5.6, 1.1, 5.2);
+            cuts.cut(n + 18).from(cuts.aim(at, 5.6 * s, 1.1, 5.2)).to(cuts.aim(at, 4.6 * s, 1.5, 6.4)).look(CutList.at(at.add(0, high * 0.62, 0))).lookTo(CutList.at(at.add(0, 2.3, 0))).fov(0.02F, 0.12F).roll(-3 * s, 2 * s).free();
+            cuts.out(10).play();
+        }
         c.draw(n, (d, t, age) -> {
             FxStyle s = SumiInk.brush(SumiInk.USU, 0.9F, 0.12F).uvA(3, 0.8F).scrollA(-0.05F, 0).alpha(0.55F).erode(0.15F + 0.6F * CoreCurve.smooth((t - 0.6F) / 0.4F));
             for (int i = 0; i < 2; i++) {
@@ -177,7 +185,7 @@ public final class EnsouBokuryuuFx {
     private static void slam(FxContext c) {
         Vec3 at = c.pos;
         int seed = c.random.nextInt(999);
-        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.8F, 0.05F), wash = SumiInk.brush(SumiInk.USU, 0.8F, 0.10F).alpha(0.7F), kami = SumiInk.brush(SumiInk.KAMI, 0.9F, 0.08F).lit(0.7F).alpha(0.5F), shu = SumiInk.brush(FudeMoji.SHU, 0.9F, 0.06F);
+        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.8F, 0.05F), wash = SumiInk.brush(SumiInk.USU, 0.8F, 0).edge(0, 0).alpha(0.7F), wet = SumiInk.brush(SumiInk.KOI, 1.0F, 0).edge(0, 0), shu = SumiInk.brush(FudeMoji.SHU, 0.9F, 0.06F);
         FxScreen.shake(1.0F, 16, at, 44);
         if (c.mine()) FxScreen.impact(2, true);
         // 芯から噴き上がる墨の柱。外へ反って砕ける
@@ -193,9 +201,8 @@ public final class EnsouBokuryuuFx {
         });
         c.draw(22, (d, t, age) -> {
             float k = CoreCurve.out((age + 1) / 4.5F), gone = CoreCurve.smooth((age - 5) / 15F);
-            splash(d, kami, at, 1.02F, k, gone, seed);
-            splash(d, ink, at, 1.0F, k, gone, seed);
-            splash(d, wash, at, 0.66F, CoreCurve.out((age + 0.5F) / 6F) * 1.25F, gone, seed + 71);
+            splash(d, wet, at, 1.0F, k, gone, seed);
+            splash(d, wash, at, 0.62F, CoreCurve.out((age + 0.5F) / 6F) * 1.25F, gone, seed + 71);
             SumiInk.crown(d, shu, at, 2.7F, CoreCurve.out((age - 0.5F) / 4F), CoreCurve.smooth((age - 3) / 9F), seed + 19);
             FxStyle wave = SumiInk.brush(SumiInk.KOI, 0.8F, 0.04F).uvA(6, 0.8F).erode(0.1F + 0.9F * CoreCurve.smooth(age / 15F));
             float rr = 1 + 7.5F * CoreCurve.out(age / 15F);
@@ -211,15 +218,36 @@ public final class EnsouBokuryuuFx {
         }
     }
 
-    /** 墨の王冠。落ちた所から壁になって立ち、縁が尖って千切れる */
+    /** 墨の王冠。落ちた所から濡れた壁が立ち、縁が何本もの舌に伸びて外へ倒れ、先から千切れる */
     private static void splash(FxDraw d, FxStyle s, Vec3 at, float size, float k, float gone, int seed) {
-        d.at(at.subtract(0, 0.3, 0)).cloth(s.uvA(5, 0.7F).erode(0), 72, 7, (u, v, o) -> {
-            float a = u * Mth.TWO_PI, seam = Math.min(1, Math.min(u, 1 - u) * 14);
-            float w = Math.abs(FudeMoji.wob(u * 31, seed)) * seam, w2 = Math.abs(FudeMoji.wob(u * 83, seed + 7)) * seam;
-            float tooth = (float) Math.pow(w, 2.2F) * 1.5F + 0.45F * w2 * w2, h = (1.0F + 3.4F * tooth) * k * (1 - 0.55F * gone) * size;
-            float r = (0.9F + 2.3F * k + v * v * (0.7F + 1.5F * tooth + 1.6F * gone)) * size;
-            o.set(Mth.cos(a) * r, h * v, Mth.sin(a) * r);
-            o.erode = Mth.clamp(gone * 1.25F + v * v * (0.55F - 0.35F * tooth), 0, 1);
+        int n = 15;
+        float[] mid = new float[n], tall = new float[n], wide = new float[n];
+        for (int i = 0; i < n; i++) {
+            float h = Mth.frac(Mth.sin(seed + i * 12.99F) * 437.5F), h2 = Mth.frac(h * 61.7F);
+            mid[i] = (i + 0.7F * (h - 0.5F)) / n;
+            tall[i] = 0.9F + 3.3F * h * h + (i % 4 == 0 ? 0.9F : 0);
+            wide[i] = (0.20F + 0.20F * h2) / n;
+        }
+        int cols = 14, rows = 120;
+        d.at(at.subtract(0, 0.3, 0)).cloth(s.uvA(0.8F, 9).erode(0), cols, rows, (u, v, o) -> {
+            float a = v * Mth.TWO_PI, tongue = 0, side = 0;
+            for (int i = 0; i < n; i++) {
+                float x = v - mid[i];
+                x -= Math.round(x);
+                // 舌は根が太く、先へ細る
+                float w = Math.max(0, 1 - Math.abs(x) / (wide[i] * 1.9F)), t = tall[i] * w * w * (3 - 2 * w);
+                if (t > tongue) {
+                    tongue = t;
+                    side = x;
+                }
+            }
+            float h = (0.9F + tongue) * k * size, lean = u * u * (0.5F + 0.42F * tongue) * (1 + 1.1F * gone);
+            float r = (0.8F + 2.2F * k + lean) * size, sag = gone * u * u * h * 0.65F;
+            // 先は互いに寄って、尖った滴になる
+            a -= side * Mth.TWO_PI * 0.35F * u * u;
+            o.set(Mth.cos(a) * r, h * u * (1.25F - 0.25F * u) - sag, Mth.sin(a) * r);
+            o.erode = Mth.clamp(gone * 1.2F + u * u * 0.25F * (1 - Math.min(1, tongue)), 0, 1);
+            o.heat = 0.65F + 0.55F * u;
         });
     }
 

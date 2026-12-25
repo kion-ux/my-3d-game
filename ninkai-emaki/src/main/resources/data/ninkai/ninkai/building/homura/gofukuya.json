@@ -1,0 +1,33 @@
+{
+ "template": "ninkai:homura/gofukuya",
+ "size": [
+  15,
+  14,
+  18
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  2,
+  13,
+  15
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "gofuku"
+ ],
+ "ropes": [
+  [
+   2,
+   7,
+   15
+  ],
+  [
+   12,
+   7,
+   15
+  ]
+ ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "師匠",
+  "variants": [
+    {"w": 3, "include": ["_oldman"]},
+    {"w": 1.5, "include": ["_oldwoman"]},
+    {"w": 1.2, "include": ["_man"], "colors": {"hair": ["$hair_old"]}, "face": {"marks": [["scar_brow", "scar_cross", "scar_cheek"], ["wrinkle", "cheekbone"]]}},
+    {"w": 1, "include": ["_woman"], "colors": {"hair": ["$hair_old", "$hair"]}}
+  ],
+  "stoop": [0, 8],
+  "patterns": {
+    "cloth": ["$v_pat"],
+    "haori": ["$v_pat_in"]
+  },
+  "parts": [
+    ["top/kosode*2", "top/kimono", "top/robe", "top/hadanugi+under/sarashi*.6"],
+    ["bottom/hakama"],
+    ["outer/haori*2", "outer/kamishimo", "outer/cape*.5", "none*.8"],
+    ["none*2", "gear/beads", "gear/scroll_belt", "gear/gourd", "gear/kiseru"],
+    ["gear/sword_waist", "none", "gear/scroll_big", "gear/sword_pair*.8"],
+    ["none*4", "mask/eyepatch", "mask/blind*.5", "mask/bandage*.4"],
+    ["feet/shiro", "feet/waraji", "feet/geta"],
+    ["none*2", "arm/wrap", "arm/tekkou"]
+  ]
+}

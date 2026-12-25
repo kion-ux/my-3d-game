@@ -158,16 +158,30 @@ public final class SumiNoAmeFx {
                     o.erode = Mth.clamp((1 - v) * 0.30F + (u > p ? 1 : 0) + 0.7F * end, 0, 1);
                 });
             }
+            // 峰の裾を埋める霞。紙の外の色を、遠くまで見せない
+            float mist = CoreCurve.smooth((a - 8) / 22F) * (1 - end);
+            if (mist > 0) {
+                FxStyle kasumi = FxStyle.tile("noise", "flow").ramp(SumiInk.KAMI).heat(1.25F).glow(0).bloom(0).lit(0.9F).calm(0.7F).uvA(1, 5).uvB(1, 3).scrollA(0, 0.0012F).warp(0.2F).edge(0, 0).edgeSoft(0.4F).soft(0.5F);
+                for (int l = 0; l < 2; l++) {
+                    float rad = 12.9F + 1.9F * l, tall = 1.9F + 1.3F * l;
+                    d.at(zero).cloth(kasumi.alpha(0.88F * mist), 6, 60, (u, v, o) -> {
+                        float an = v * Mth.TWO_PI, h = tall * (1 + 0.25F * Mth.sin(an * 5 + rad) + 0.12F * Mth.sin(an * 11 + rad));
+                        o.set(Mth.cos(an) * rad, -0.8F + (h + 0.8F) * u, Mth.sin(an) * rad);
+                        o.alpha = (1 - CoreCurve.smooth((u - 0.35F) / 0.65F)) * (far && Mth.cos(an) * out.x + Mth.sin(an) * out.z > 0 ? 0.25F : 1);
+                    });
+                }
+            }
             // 朱の日輪
             float sun = CoreCurve.out((a - 14) / 10F) * (1 - end);
             if (sun <= 0) return;
-            FxStyle shu = FxStyle.tile("noise").ramp(FudeMoji.SHU).heat(1.35F).glow(0).bloom(0).lit(0.2F).calm(0.7F).edge(0, 0).edgeSoft(0.08F).soft(0).alpha(0.85F * sun);
-            
+            // 含みの多い朱を、横へ幾度も重ねて塗った丸。縁は掠れて残る
+            FxStyle shu = SumiInk.brush(FudeMoji.SHU, 1.35F, 0).edge(0, 0).uvA(1.1F, 2.4F).calm(0.6F).alpha(0.92F * Math.min(1, sun));
             Vec3 at = zero.add(Mth.cos(an) * 16.6, 6.4, Mth.sin(an) * 16.6);
-            d.at(at).face(zero.add(0, 6.4, 0).subtract(at)).cloth(shu, 28, 3, (u, v, o) -> {
-                float t = u * Mth.TWO_PI, r = 2.1F * v * sun * (1 + 0.02F * Mth.sin(t * 7));
-                o.set(Mth.cos(t) * r, Mth.sin(t) * r, 0);
-                o.erode = v > 0.9F ? 0.25F : 0;
+            d.at(at).face(zero.add(0, 6.4, 0).subtract(at)).rotZ(-9).cloth(shu, 22, 22, (u, v, o) -> {
+                float x = u * 2 - 1, y = v * 2 - 1, r = 2.2F * (0.7F + 0.3F * sun), rim = Math.max(Math.abs(x), Math.abs(y));
+                o.set(x * Mth.sqrt(1 - y * y / 2) * r, y * Mth.sqrt(1 - x * x / 2) * r, 0);
+                // 左から右へ塗り広がる
+                o.erode = Mth.clamp((rim > 0.93F ? 0.42F : 0.05F) + (u * 0.9F > sun ? 1 : 0), 0, 1);
             });
         }
     }

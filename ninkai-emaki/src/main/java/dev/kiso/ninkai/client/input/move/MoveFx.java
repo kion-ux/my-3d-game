@@ -296,8 +296,32 @@ public final class MoveFx {
             NkSounds.play(e.level(), at, "move.slide_water", 0.9F, 1F, 0.05F);
             return;
         }
-        kick(c, at, c.dir.scale(-0.6), 0.85F);
+        sand(c, at, c.dir, 0.62F + 0.22F * Math.min(2F, c.scale), 34);
         c.debris(at, c.dir.scale(0.7).add(0, 0.8, 0), 0.8F, 0.22F, 7, 0.07F);
+    }
+
+    /** 勢いを地に逃がした跡: 地を這う平たい砂の輪と、低く走る砂の筋。煙の玉は出さない */
+    private static void sand(FxContext c, Vec3 at, Vec3 dir, float k, int grains) {
+        FxRamp dust = c.dustRamp(at);
+        FxStyle flat = FxStyle.sprite("dust_ring").ramp(dust).matte();
+        FxStyle torn = FxStyle.tile("slash", "noise").uvA(5, 1).scrollA(0.01F, 0.03F).uvB(7, 1.4F).scrollB(-0.01F, 0.02F).calm(0.45F).ramp(dust).matte().edge(0, 0.35F);
+        Vec3 flow = new Vec3(dir.x, 0, dir.z).scale(0.10), low = at.add(0, 0.03, 0);
+        float ph = c.rand(0, 6.28F), turn = c.rand(0, 360);
+        c.draw(15, (d, t, age) -> {
+            float out = 1 - (1 - t) * (1 - t) * (1 - t), r = (0.35F + 1.75F * out) * k, high = 0.34F * k * (float) Math.sin(Math.PI * Math.min(1, t * 0.8F + 0.2F));
+            Vec3 o = low.add(flow.scale(Math.min(age, 6)));
+            d.at(o).rotY(turn).floor(flat.frameAt(t).alpha(0.7F * (1 - t)), r * 1.25F, r * 1.25F);
+            d.at(o).lathe(torn.erode(0.20F + 0.78F * t), 48, 3, (u, v, p) -> {
+                float a = u * 6.2832F, jag = 0.5F + 0.5F * (float) (Math.sin(a * 5 + ph) * 0.5 + Math.sin(a * 11 - ph * 2) * 0.3 + Math.sin(a * 19 + ph * 3) * 0.2);
+                p.set(r * (0.82F + 0.10F * jag) + v * (0.35F + 0.55F * jag) * k, v * v * high * (0.3F + 1.0F * jag), 0.9F - 0.5F * v * t, 1.05F);
+            });
+        });
+        streaks(c, low, dir.scale(-0.4), dust, k, grains);
+    }
+
+    /** 低く速く飛ぶ砂粒。飛ぶ向きへ長く伸びて、筋に見える */
+    private static void streaks(FxContext c, Vec3 at, Vec3 dir, FxRamp dust, float k, int n) {
+        c.emit("sand_grain").ramp(dust).matte().at(at).ring(0.18F * k, 0.4F).outward().speed(0.20F * k, 0.52F * k).inherit(new Vec3(dir.x, 0.06, dir.z).scale(0.35)).drag(0.86F).gravity(0.014F).streak(3.4F).life(7, 14).size(0.018F, 0.042F).burst(n);
     }
 
     /** 滑っている間: 前の踵と後ろの手から、土煙と土くれ（水の上では水しぶき）が筋になって上がる */
@@ -325,8 +349,10 @@ public final class MoveFx {
         FxRamp dust = c.dustRamp(heel);
         Vec3 back = v.scale(0.42);
         c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.85F, Curve.HOLD_FADE).at(heel).dir(side.scale(0.5 * (p.tickCount % 2 * 2 - 1)).add(0, 0.55, 0), 40).speed(0.05F, 0.14F).inherit(back).drag(0.86F).lift(0.004F)
-            .life(8, 14).size(0.14F * k, 0.27F * k).burst(first ? 2 : 3);
-        c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.6F, Curve.HOLD_FADE).at(hand).upward(35).speed(0.03F, 0.09F).drag(0.86F).life(8, 13).size(0.12F, 0.22F).burst(1);
+            .life(7, 12).size(0.08F * k, 0.17F * k).burst(2);
+        c.emit("sand_grain").ramp(dust).matte().at(heel).dir(side.scale(0.55 * (p.tickCount % 2 * 2 - 1)).add(0, 0.30, 0).subtract(dir.scale(0.15)), 30).speed(0.12F * k, 0.34F * k).inherit(v.scale(0.55)).drag(0.90F).gravity(0.016F).streak(2.6F)
+            .life(7, 13).size(0.016F, 0.038F).burst(first ? 5 : 9);
+        c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.6F, Curve.HOLD_FADE).at(hand).upward(35).speed(0.03F, 0.09F).drag(0.86F).life(8, 13).size(0.08F, 0.15F).burst(1);
         FxDebris.burst(c.level, block(c, heel.add(0, -0.3, 0)), heel, dir.scale(0.5).add(side.scale(c.rand(-0.9F, 0.9F))).add(0, 0.9, 0), 0.6F, 0.16F * k, 1, 0.05F, c.random);
         if (p.tickCount % 2 == 0) {
             FxStyle s = FxStyle.sprite("dust_kick").ramp(dust).matte().alpha(0.8F);
@@ -373,9 +399,8 @@ public final class MoveFx {
     }
 
     private static void land(FxContext c) {
-        FxRamp dust = c.dustRamp(c.pos);
         Vec3 at = c.pos.add(0, 0.05, 0);
-        groundDust(c, at, dust, 1.1F * c.scale, 16);
+        sand(c, at, c.dir, 0.95F * c.scale, (int) (22 * c.scale));
         c.debris(at, new Vec3(0, 1, 0), 0.9F, 0.18F * c.scale, (int) (5 * c.scale), 0.08F);
         if (c.scale > 1.3F) {
             FxStyle crack = FxStyle.sprite("rock_crack_" + (1 + c.random.nextInt(3))).ramp(FxRamp.INK).glow(0).alpha(0.75F);

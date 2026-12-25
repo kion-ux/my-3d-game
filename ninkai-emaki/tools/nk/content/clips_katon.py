@@ -51,7 +51,7 @@ def insei_yobu():
     c.key(48, P, hips=(-4, -4, 0), torso=(2, 0, 0), chest=(7, 0, 0), head=(36, 2, 0), arm_r=(152, 0, -24), forearm_r=(34, 0, 0), arm_l=(152, 0, 24), forearm_l=(34, 0, 0), hips_pos=(0, -3.2, 0), ease='inout_sine')
     for i, t in enumerate((54, 57, 60, 63, 66, 69, 72, 75)):
         k = 1 if i % 2 else -1
-        c.key(t, P, hips=(-5, -4 + k * .8, 0), torso=(1, 0, k * .8), chest=(6 + k, k, 0), head=(35 - k * 1.5, 2, 0), arm_r=(149 + 2 * k, 0, -26), forearm_r=(40 - 3 * k, 0, 0), arm_l=(149 - 2 * k, 0, 26), forearm_l=(40 + 3 * k, 0, 0), hips_pos=(0, -3.6 - .1 * i, 0), ease='inout_sine')
+        c.key(t, P, hips=(-5, -4 + k * .8, 0), torso=(1, 0, k * .8), chest=(6 + k, k, 0), head=(35 - k * 1.5, 2, 0), arm_r=(136 + 2 * k, 0, -26), forearm_r=(40 - 3 * k, 0, 0), arm_l=(136 - 2 * k, 0, 26), forearm_l=(40 + 3 * k, 0, 0), hips_pos=(0, -3.6 - .1 * i, 0), ease='inout_sine')
     c.key(78, P, hips=(-5, -4, 0), torso=(1, 0, 0), chest=(6, 0, 0), head=(35, 2, 0), arm_r=(150, 0, -25), forearm_r=(38, 0, 0), arm_l=(150, 0, 25), forearm_l=(38, 0, 0), hips_pos=(0, -4.2, 0), ease='inout_sine')
     # 一人称: 両腕は左右の縁から上へ。空と的をあける
     for q, g in (('r', 1), ('l', -1)):

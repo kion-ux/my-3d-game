@@ -2,7 +2,9 @@ package dev.kiso.ninkai.client.combat.clash;
 
 import dev.kiso.ninkai.client.camera.CameraKick;
 import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.fx.FxPose;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
@@ -149,6 +151,8 @@ final class ClashFx {
         c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().at(at).dir(c.dir.add(0, 0.6, 0), 60).speed(0.02F, 0.07F).drag(0.9F).lift(0.002F).life(12, 22).size(0.10F * s, 0.2F * s)
             .sizeCurve(Curve.of(0, 0.5F, 1, 1.5F)).alpha(own ? 0.2F : 0.42F, Curve.HOLD_FADE).rotation(0, 360).burst(strong ? 7 : 3);
 
+        if (mat == Clash.Matter.CHI && who != null) sleeve(c, q.side < 0 ? "l" : "r", strong, own);
+
         // 弾いた側の刃が残す三日月
         if (who != null && !strong) crescent(c, who, flat(at.subtract(who.position())), -q.side * 0.75F, q.side, q.height > 0 ? 34 * q.side : -26 * q.side, 1.5F * c.scale, 0.15F, q.height > 0 ? 0.76F : 0.56F, 0, null, own ? 0.3F : 0.72F);
         if (strong) strong(c, at, who, foe, q, ramp, s, own);
@@ -164,6 +168,28 @@ final class ClashFx {
             if (strong) FxScreen.radialBlur(0.22F, 4);
         }
         FxScreen.shake(strong ? 0.24F : 0.05F + 0.02F * tier, strong ? 6 : 3, at, 9);
+    }
+
+    /** 素手の弾き: 前腕に薄い気がまといつき、手首の先へ千切れて抜ける */
+    private static void sleeve(FxContext c, String side, boolean strong, boolean own) {
+        FxAnchor hand = c.bone("hand_" + side), fore = c.bone("forearm_" + side);
+        FxPose h = new FxPose(), f = new FxPose();
+        FxStyle wrap = FxStyle.tile("slash", "noise").uvA(0.7F, 1.2F).uvB(1.8F, 1.1F).warp(0.12F).calm(0.3F).ramp(CHI).glow(0.35F).bloom(0.35F).lit(0).edge(0.12F, 0.1F).edgeSoft(0.4F).soft(0.05F).bias(0.15F);
+        FxPath path = new FxPath();
+        float s = (strong ? 1.25F : 1F) * (own ? 0.55F : 1F);
+        c.draw(strong ? 10 : 7, (d, t, age) -> {
+            if (!hand.resolve(d.partial(), h) || !fore.resolve(d.partial(), f)) return;
+            Vec3 to = h.pos(), way = to.subtract(f.pos());
+            if (way.lengthSqr() < 0.01) way = h.forward().scale(0.3);
+            way = way.normalize().scale(0.36 * (own ? 0.7 : 1));
+            path.clear();
+            for (int i = 0; i <= 10; i++) {
+                float u = i / 10F;
+                Vec3 v = to.add(way.scale(u * 1.55 - 1.0 + 0.35 * t));
+                path.add(v.x, v.y, v.z, (0.17F + 0.03F * Mth.sin(age * 2.1F + u * 7)) * s * (float) Math.pow(Math.sin(Math.PI * Mth.clamp(0.12F + u * 0.88F, 0, 0.99F)), 0.6), 1);
+            }
+            d.anchor(h).ribbon(wrap.alpha(0.8F).erode(ease(t * 1.3F - 0.2F)), path);
+        });
     }
 
     private static void strong(FxContext c, Vec3 at, Entity who, Entity foe, Quarter q, FxRamp ramp, float s, boolean own) {

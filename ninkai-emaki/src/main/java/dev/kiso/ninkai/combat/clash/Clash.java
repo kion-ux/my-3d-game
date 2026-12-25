@@ -86,7 +86,7 @@ public final class Clash {
         m.dirty = true;
         Quarter q = incoming(who, foe);
         int tier = Math.min(STEPS, m.series);
-        Matter mat = matter(who) == Matter.WOOD || foe != null && matter(foe) == Matter.WOOD ? Matter.WOOD : matter(who);
+        Matter own = matter(who), mat = own == Matter.STEEL && foe != null && matter(foe) == Matter.WOOD ? Matter.WOOD : own;
 
         stance(who, strong ? Act.DEFLECT_STRONG : Act.DEFLECT, q, 1F);
         // 刃のぶつかる所: 二人の間、受ける側の体の q の側

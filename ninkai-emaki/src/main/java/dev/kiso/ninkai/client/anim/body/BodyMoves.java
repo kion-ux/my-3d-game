@@ -410,6 +410,7 @@ public final class BodyMoves {
         BodyMoves m = of(e);
         m.look = look;
         m.rigged = rigged;
+        m.s.look();
         return m;
     }
 

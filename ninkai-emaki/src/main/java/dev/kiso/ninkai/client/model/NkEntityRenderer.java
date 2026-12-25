@@ -164,7 +164,7 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
     private void lifecycle(T entity, NkModelInstance m, float partial) {
         float gone = 0F;
         if (dissolveOnDeath && entity instanceof LivingEntity l && l.deathTime > 0) {
-            gone = Mth.clamp((l.deathTime + partial - 9F) / 10F, 0F, 1F);
+            gone = Mth.clamp(NkHumanoidPose.falls(m, l) ? (l.deathTime + partial - 13F) / 6.5F : (l.deathTime + partial - 9F) / 10F, 0F, 1F);
             m.dissolveStyle = deathStyle;
         } else if (appearTicks > 0F && entity.tickCount + partial < appearTicks + 1F) {
             gone = 1F - Mth.clamp((entity.tickCount + partial) / appearTicks, 0F, 1F);

@@ -74,6 +74,11 @@ public final class BodyState {
         return skidT > 0 || hitAge < 10 && speed > 0.06F || skid.to > 0.3F;
     }
 
+    /** 描かれている印。これが途絶えた人は計算しない */
+    void look() {
+        seen = NkClock.now();
+    }
+
     int hitAge() {
         return hitAge;
     }

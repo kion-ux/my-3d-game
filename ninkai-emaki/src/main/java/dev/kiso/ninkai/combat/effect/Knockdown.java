@@ -115,7 +115,7 @@ public final class Knockdown {
             return true;
         }
         if (f.age < 4) return true;
-        if (f.power < 0.95 && !f.tumbling) return false; // 踏ん張って滑るだけ（体の層が見せる）
+        if (f.power < 0.9 && !f.tumbling) return false; // 踏ん張って滑るだけ（体の層が見せる）
         fall(e, f);
         return true;
     }

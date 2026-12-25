@@ -1,0 +1,78 @@
+{
+ "faction": "kikoku",
+ "role": "grunt",
+ "build": "nami",
+ "body": {
+  "level": [
+   1,
+   25
+  ],
+  "health": [
+   22,
+   1.8
+  ],
+  "damage": [
+   3.6,
+   0.18
+  ],
+  "armor": [
+   1,
+   0.05
+  ],
+  "speed": 0.295
+ },
+ "arms": {
+  "rank": "genin",
+  "pace": 1.05,
+  "patterns": [
+   "ara",
+   "ara_uchi",
+   "futatsu"
+  ],
+  "weapons": [
+   {
+    "items": [
+     "ninkai:katana",
+     "minecraft:iron_sword"
+    ],
+    "weight": 3
+   },
+   {
+    "items": [
+     "minecraft:iron_axe"
+    ],
+    "weight": 2
+   },
+   {
+    "items": [
+     "ninkai:naginata",
+     "minecraft:iron_sword"
+    ],
+    "weight": 1
+   }
+  ],
+  "tools": [
+   {
+    "id": "ninkai:kunai",
+    "weight": 1,
+    "fan": [
+     1,
+     1
+    ],
+    "level": 1
+   }
+  ],
+  "throw_pause": [
+   180,
+   320
+  ]
+ },
+ "temper": {
+  "courage": 0.6,
+  "guard": 0.25,
+  "dodge": 0.15,
+  "smoke": 0.0,
+  "sight": 20
+ },
+ "signature": "sunakake"
+}

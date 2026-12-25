@@ -15,6 +15,15 @@
     "minecraft:vindicator",
     "minecraft:pillager",
     "minecraft:evoker",
-    "minecraft:illusioner"
+    "minecraft:illusioner",
+    "ninkai:kokujou_shitappa",
+    "ninkai:kokujou_jutsushi",
+    "ninkai:kokujou_kage",
+    "ninkai:kokujou_gouriki",
+    "ninkai:kokujou_kumigashira",
+    "ninkai:kikoku_yatou",
+    "ninkai:kikoku_kanabou",
+    "ninkai:kikoku_yumi",
+    "ninkai:kikoku_taishou"
   ]
 }

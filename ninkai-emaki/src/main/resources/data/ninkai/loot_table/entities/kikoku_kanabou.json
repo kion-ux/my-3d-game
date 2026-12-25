@@ -1,0 +1,158 @@
+{
+ "type": "minecraft:entity",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:mon",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 10,
+        "max": 28
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance_with_enchanted_bonus",
+     "enchantment": "minecraft:looting",
+     "unenchanted_chance": 0.75,
+     "enchanted_chance": {
+      "type": "minecraft:linear",
+      "base": 0.9375,
+      "per_level_above_first": 0.188
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:satetsu",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:cooked_beef",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance_with_enchanted_bonus",
+     "enchantment": "minecraft:looting",
+     "unenchanted_chance": 0.6,
+     "enchanted_chance": {
+      "type": "minecraft:linear",
+      "base": 0.75,
+      "per_level_above_first": 0.15
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:yabure_makimono",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "e",
+       "max": "b",
+       "schools": [
+        "taijutsu",
+        "saton"
+       ],
+       "torn": 1.0
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:jutsu_makimono",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "e",
+       "max": "b",
+       "schools": [
+        "taijutsu",
+        "saton"
+       ]
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance_with_enchanted_bonus",
+     "enchantment": "minecraft:looting",
+     "unenchanted_chance": 0.14,
+     "enchanted_chance": {
+      "type": "minecraft:linear",
+      "base": 0.17500000000000002,
+      "per_level_above_first": 0.035
+     }
+    }
+   ]
+  }
+ ]
+}

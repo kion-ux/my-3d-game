@@ -117,6 +117,7 @@ public final class ParkourStage {
     private static void shaft(ServerLevel l, int x0, int x1, int high) {
         for (int x = x0; x <= x1; x++) {
             for (int s = -1; s <= 1; s += 2) {
+                if (s > 0 && x > x0 + 14) continue; // 右の壁は先に終わる
                 for (int y = 0; y < high; y++) {
                     boolean post = (x - x0) % 5 == 0;
                     set(l, x, G + 1 + y, s * 3, post ? Blocks.DARK_OAK_LOG.defaultBlockState() : y % 5 == 4 ? Blocks.DARK_OAK_PLANKS.defaultBlockState() : Blocks.WHITE_TERRACOTTA.defaultBlockState());

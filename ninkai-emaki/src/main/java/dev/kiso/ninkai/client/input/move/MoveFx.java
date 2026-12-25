@@ -23,6 +23,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
@@ -304,24 +305,25 @@ public final class MoveFx {
     private static void sand(FxContext c, Vec3 at, Vec3 dir, float k, int grains) {
         FxRamp dust = c.dustRamp(at);
         FxStyle flat = FxStyle.sprite("dust_ring").ramp(dust).matte();
-        FxStyle torn = FxStyle.tile("slash", "noise").uvA(5, 1).scrollA(0.01F, 0.03F).uvB(7, 1.4F).scrollB(-0.01F, 0.02F).calm(0.45F).ramp(dust).matte().edge(0, 0.35F);
-        Vec3 flow = new Vec3(dir.x, 0, dir.z).scale(0.10), low = at.add(0, 0.03, 0);
+        FxStyle torn = FxStyle.tile("slash", "noise").uvA(5, 1).scrollA(0.01F, 0.03F).uvB(7, 1.4F).scrollB(-0.01F, 0.02F).calm(0.45F).ramp(dust).matte().heat(1.3F).edge(0, 0.35F);
+        Entity e = c.entity(); // 走り抜ける人に置いて行かれないよう、輪も勢いを半分もらって流れる
+        Vec3 flow = e == null ? Vec3.ZERO : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo).scale(0.62), low = at.add(0, 0.03, 0);
         float ph = c.rand(0, 6.28F), turn = c.rand(0, 360);
         c.draw(15, (d, t, age) -> {
-            float out = 1 - (1 - t) * (1 - t) * (1 - t), r = (0.35F + 1.75F * out) * k, high = 0.34F * k * (float) Math.sin(Math.PI * Math.min(1, t * 0.8F + 0.2F));
-            Vec3 o = low.add(flow.scale(Math.min(age, 6)));
+            float out = 1 - (1 - t) * (1 - t) * (1 - t), r = (0.35F + 1.75F * out) * k, high = 0.50F * k * (float) Math.sin(Math.PI * Math.min(1, t * 0.8F + 0.2F));
+            Vec3 o = low.add(flow.scale((1 - Math.pow(0.80, age)) / 0.20));
             d.at(o).rotY(turn).floor(flat.frameAt(t).alpha(0.7F * (1 - t)), r * 1.25F, r * 1.25F);
             d.at(o).lathe(torn.erode(0.20F + 0.78F * t), 48, 3, (u, v, p) -> {
                 float a = u * 6.2832F, jag = 0.5F + 0.5F * (float) (Math.sin(a * 5 + ph) * 0.5 + Math.sin(a * 11 - ph * 2) * 0.3 + Math.sin(a * 19 + ph * 3) * 0.2);
                 p.set(r * (0.82F + 0.10F * jag) + v * (0.35F + 0.55F * jag) * k, v * v * high * (0.3F + 1.0F * jag), 0.9F - 0.5F * v * t, 1.05F);
             });
         });
-        streaks(c, low, dir.scale(-0.4), dust, k, grains);
+        streaks(c, low, flow.scale(1.4), dust, k, grains);
     }
 
     /** 低く速く飛ぶ砂粒。飛ぶ向きへ長く伸びて、筋に見える */
     private static void streaks(FxContext c, Vec3 at, Vec3 dir, FxRamp dust, float k, int n) {
-        c.emit("sand_grain").ramp(dust).matte().at(at).ring(0.18F * k, 0.4F).outward().speed(0.20F * k, 0.52F * k).inherit(new Vec3(dir.x, 0.06, dir.z).scale(0.35)).drag(0.86F).gravity(0.014F).streak(3.4F).life(7, 14).size(0.018F, 0.042F).burst(n);
+        c.emit("sand_grain").ramp(dust).matte().at(at).ring(0.18F * k, 0.4F).outward().speed(0.20F * k, 0.52F * k).inherit(dir.add(0, 0.03, 0)).heat(1.25F).drag(0.86F).gravity(0.014F).streak(3.4F).life(7, 14).size(0.018F, 0.042F).burst(n);
     }
 
     /** 滑っている間: 前の踵と後ろの手から、土煙と土くれ（水の上では水しぶき）が筋になって上がる */
@@ -354,12 +356,72 @@ public final class MoveFx {
             .life(7, 13).size(0.016F, 0.038F).burst(first ? 5 : 9);
         c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.6F, Curve.HOLD_FADE).at(hand).upward(35).speed(0.03F, 0.09F).drag(0.86F).life(8, 13).size(0.08F, 0.15F).burst(1);
         FxDebris.burst(c.level, block(c, heel.add(0, -0.3, 0)), heel, dir.scale(0.5).add(side.scale(c.rand(-0.9F, 0.9F))).add(0, 0.9, 0), 0.6F, 0.16F * k, 1, 0.05F, c.random);
-        if (p.tickCount % 2 == 0) {
-            FxStyle s = FxStyle.sprite("dust_kick").ramp(dust).matte().alpha(0.8F);
-            Vec3 o = heel.add(dir.scale(-0.2)).add(side.scale(p.tickCount % 4 == 0 ? 0.5 : -0.5));
-            c.draw(12, (d, t, age) -> d.billboard(s.frameAt(t), o.add(back.scale(Math.min(age, 5) * 0.5)).add(0, 0.2, 0), 0.42F * k, 0));
+        Wake w = WAKES.get(p);
+        if (w == null || p.tickCount - w.last > 1 || w.n >= Wake.MAX) {
+            Wake was = w != null && p.tickCount - w.last <= 1 ? w : null;
+            WAKES.put(p, w = new Wake(p.tickCount));
+            if (was != null) w.add(was.at[was.n - 1], was.side[was.n - 1], p.tickCount - 1);
+            w.start(c, p, dust, k);
         }
+        w.add(p.position(), side, p.tickCount);
         if (p.tickCount % 4 == 0) NkSounds.play(p.level(), heel, "move.slide_run", 0.55F * Math.min(1F, k), 0.9F + 0.2F * k, 0.08F);
+    }
+
+    private static final java.util.Map<Player, Wake> WAKES = new java.util.WeakHashMap<>();
+
+    /** 滑った跡の両側に立つ、低い砂の波。船の引き波のように、後ろほど開いて、崩れて消える */
+    private static final class Wake {
+        static final int MAX = 24;
+        private static final float FADE = 13F;
+        final Vec3[] at = new Vec3[MAX + 2], side = new Vec3[MAX + 2];
+        final float[] born = new float[MAX + 2];
+        final int from;
+        int n, last;
+
+        Wake(int from) {
+            this.from = from;
+        }
+
+        void add(Vec3 p, Vec3 s, int tick) {
+            if (n >= at.length) return;
+            at[n] = p;
+            side[n] = s;
+            born[n++] = tick - from + 1; // 描く体は1tick遅れて動く
+            last = tick;
+        }
+
+        void start(FxContext c, Player p, FxRamp dust, float k) {
+            FxStyle sheet = FxStyle.tile("slash", "noise").uvA(1.2F, 5).scrollA(0.02F, 0.01F).uvB(1.6F, 7).scrollB(-0.02F, 0.03F).calm(0.45F).ramp(dust).matte().heat(1.3F).edge(0.25F, 0.4F);
+            c.draw(MAX + 15, (d, t, age) -> {
+                int m = 0;
+                while (m < n && born[m] <= age) m++; // 0..m-1 はもう通り過ぎた所
+                boolean live = m < n || age - born[n - 1] < 1.2F && p.tickCount - last <= 1;
+                Vec3 head = live ? p.getPosition(d.partial()) : m > 0 ? at[m - 1] : p.getPosition(d.partial());
+                if (m == 0) return;
+                int points = m, first = live ? 1 : 0, total = points + first;
+                if (total < 2) return;
+                Vec3 o = head;
+                for (int h = -1; h <= 1; h += 2) {
+                    int sign = h;
+                    d.at(o).cloth(sheet, 5, Math.min(40, total * 2), (u, v, q) -> {
+                        float i = v * (total - 1);
+                        int a = Math.min((int) i, total - 2);
+                        float g = i - a;
+                        int ia = points - 1 - (a - first), ib = ia - 1; // 頭から尾へ
+                        Vec3 pa = first == 1 && a == 0 ? head : at[ia], pb = at[ib];
+                        Vec3 sa = side[Math.min(ia, points - 1)];
+                        float old = first == 1 && a == 0 ? 0 : age - born[ia], older = age - born[ib], y = Mth.clamp(old + (older - old) * g, 0, FADE) / FADE;
+                        float open = (0.16F + 0.95F * (1 - (1 - y) * (1 - y))) * k, wide = (0.10F + 0.55F * y) * k;
+                        float high = 0.46F * k * (float) Math.sin(Math.PI * Math.min(1, y * 0.9F + 0.10F));
+                        double x = pa.x + (pb.x - pa.x) * g - o.x + sa.x * sign * (open + wide * u), z = pa.z + (pb.z - pa.z) * g - o.z + sa.z * sign * (open + wide * u);
+                        q.set((float) x, (float) (pa.y + (pb.y - pa.y) * g - o.y) + 0.05F + high * u * (0.45F + 0.55F * u), (float) z);
+                        q.alpha = 0.9F * Math.min(1, y * 7) * (1 - y * y);
+                        q.heat = 1.1F - 0.35F * y;
+                        q.erode = 0.22F + 0.72F * y;
+                    });
+                }
+            });
+        }
     }
 
     /** 急降下の入り: 頭の先で風の輪が割れる */

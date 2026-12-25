@@ -212,5 +212,209 @@
         "name": "ninkai:hiden/sumi_tora/fade"
       }
     ]
+  },
+  "hiden.hiryuusou.swing": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.swing",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/swing_1",
+        "volume": 0.9
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/swing_2",
+        "volume": 0.9
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/swing_3",
+        "volume": 0.9
+      }
+    ]
+  },
+  "hiden.hiryuusou.thrust": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.thrust",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/thrust_1",
+        "volume": 0.9
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/thrust_2",
+        "volume": 0.9
+      }
+    ]
+  },
+  "hiden.hiryuusou.big": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.big",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/big_1"
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/big_2"
+      }
+    ]
+  },
+  "hiden.hiryuusou.spin": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.spin",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/spin_1",
+        "volume": 0.75
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/spin_2",
+        "volume": 0.75
+      }
+    ]
+  },
+  "hiden.hiryuusou.set": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.set",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/set_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/set_2",
+        "volume": 0.8
+      }
+    ]
+  },
+  "hiden.hiryuusou.butt": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.butt",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/butt_1"
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/butt_2"
+      }
+    ]
+  },
+  "hiden.hiryuusou.hit": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.hit",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/hit_1"
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/hit_2"
+      },
+      {
+        "name": "ninkai:hiden/hiryuusou/hit_3"
+      }
+    ]
+  },
+  "hiden.hiryuusou.stick": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuusou.stick",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuusou/stick",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.hirin.open": {
+    "subtitle": "subtitles.ninkai.hiden.hirin.open",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hirin/open",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.tentou_yari.throw": {
+    "subtitle": "subtitles.ninkai.hiden.tentou_yari.throw",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/tentou_yari/throw",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hiden.tentou_yari.fall": {
+    "subtitle": "subtitles.ninkai.hiden.tentou_yari.fall",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/tentou_yari/fall",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "hiden.tentou_yari.pillar": {
+    "subtitle": "subtitles.ninkai.hiden.tentou_yari.pillar",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/tentou_yari/pillar",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.sora": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.sora",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/sora",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.wa": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.wa",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/wa",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.kumo": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.kumo",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/kumo",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.tama": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.tama",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/tama",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.hanatsu": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.hanatsu",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/hanatsu",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.bakuen": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.bakuen",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/bakuen",
+        "attenuation_distance": 192
+      }
+    ]
+  },
+  "hiden.hiryuu_tenshou.ren": {
+    "subtitle": "subtitles.ninkai.hiden.hiryuu_tenshou.ren",
+    "sounds": [
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/ren_1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "ninkai:hiden/hiryuu_tenshou/ren_2",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

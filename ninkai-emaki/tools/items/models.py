@@ -1265,3 +1265,4 @@ def build(names, sheet_path=None):
 import hiden_models  # noqa: E402
 
 item({'gui': 'flat', 'firstperson_righthand': P(-1.6, 1.5, 0, 30, 24, 0, .8), 'ground': P(0, 2, 0, 8, 0, 0, .9, True), 'fixed': P(0, 0, 0, 0, 90, 45, 1.25, True)})(hiden_models.oofude)
+item({'gui': 'flat', 'firstperson_righthand': P(-1.6, 1.5, 0, 30, 24, 0, .8), 'ground': P(0, 2, 0, 8, 0, 0, .8, True), 'fixed': P(0, 0, 0, 0, 90, 45, 1.1, True)})(hiden_models.hiryuusou)

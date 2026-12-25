@@ -55,3 +55,32 @@ def sumi_no_kubimaki():
     s.fill(K.both(h, YY > 9.6), R.INK, .02, inside=True)
     s.edge()
     return s
+
+
+@item
+def hiryuusou():
+    s = Sprite()
+    a = Axis((2.6, 29.4), 45)       # 左下=石突、右上=穂先
+    # 首から後ろへ流れる三本の吹き流し
+    for p, w, t in (([a.p(23.0), (15.0, 7.0), (9.4, 9.4), (4.4, 6.0), (1.0, 7.4)], [2.4, 3.2, 3.6, 3.2, 2.0], .40),
+                    ([a.p(22.4), (23.4, 16.6), (22.0, 22.4), (25.6, 26.4), (25.0, 30.6)], [2.4, 3.2, 3.6, 3.2, 2.0], .34),
+                    ([a.p(22.0), (15.6, 12.4), (11.4, 14.6), (8.8, 13.0), (5.4, 15.4)], [2.0, 2.6, 2.8, 2.6, 1.6], .58)):
+        r = K.Ribbon(p, w)
+        s.fill(r.mask, R.SHU, t + .20 * np.sin(r.u * 11) - r.v * .16, line=.5)
+        s.fill(K.both(r.mask, r.v < -.52), R.GOLD, .62, inside=True, thr=.45)
+    # 柄: 黒漆に朱巻き
+    r = a.rib(.6, 24.0, 2.5)
+    t = cyl(-r.v, .42)
+    s.fill(r.mask, R.LACQ, t * .85 + .06, line=.5)
+    s.fill(a.rib(8.0, 16.0, 2.5).mask, R.SHU, cyl(-a.V / 1.3, .40) - .12 * (np.floor(a.U * .8) % 2), inside=True)
+    for u, w, h in ((.0, 3.0, 3.6), (7.0, 1.2, 3.2), (16.0, 1.2, 3.2), (21.4, 3.2, 4.0)):
+        s.fill(a.rib(u, u + w, h).mask, R.GOLD, cyl(-a.V / (h * .55), .48), line=.4, inside=False)
+    # 羽のように反った十文字の穂
+    for k in (1, -1):
+        for u0, L, b in ((24.6, 8.8, 4.6), (26.0, 6.4, 3.4)):
+            q = [a.p(u0 - .6, k * .8), a.p(u0 + 1.0, k * (b * .8)), a.p(u0 + 2.2, k * (L * .74)), a.p(u0 + 5.0, k * L)]
+            s.fill(K.Ribbon(q, [2.6, 2.4, 1.7, .4]).mask, R.STEEL, .80 if k < 0 else .58, line=.5)
+    ho = a.blob((24.0, -1.5, 1), (30.0, -1.9), (38.4, 0, 1), (30.0, 1.9), (24.0, 1.5, 1))
+    s.fill(ho, R.STEEL, np.where(a.V < 0, .92, .56), line=.5)
+    s.edge()
+    return s

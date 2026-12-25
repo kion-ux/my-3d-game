@@ -97,7 +97,7 @@ def honoo(c, root=.09, mid=.27, tip=.62, teeth=3.0, seed=0, thin=1.0, solid=0.0)
     ph = np.where(x > 0, .15 + .31 * (seed % 3), .62 + .23 * (seed % 4))
     f = (v * teeth + ph) % 1
     env = np.interp(v, (0, .10, .45, .8, 1), (.62, .92, .86, .46, .0))
-    w = env * (np.interp(v, (0, .12, 1), (1, .62, .50)) + .46 * f ** 1.5 * np.clip(v * 5, 0, 1)) * thin
+    w = env * (np.interp(v, (0, .12, 1), (1, .50, .42)) + .58 * f ** 1.7 * np.clip(v * 5, 0, 1)) * thin
     a = np.abs(x)
     hole(c, a < np.maximum(w, .05 * (v < .985)))
     k = np.clip(a / np.maximum(w, .02), 0, 1)
@@ -105,7 +105,7 @@ def honoo(c, root=.09, mid=.27, tip=.62, teeth=3.0, seed=0, thin=1.0, solid=0.0)
     g = g + .05 * np.sin(x * 9 + v * 6 + seed) + .04 * f
     g = np.where(k < .13 + .05 * f, g - .10 * (1 - v), g)
     g = np.where((np.abs(k - .46) < .06) & (v > .1) & (v < .8), g + .06, g)
-    g = np.where(k > .86, np.maximum(g, .30) + .24 * np.clip(v * 1.5 - .1, 0, 1), g)
+    g = np.where(k > .86, np.maximum(g, .30) + .30 * np.clip(v * 1.8 - .1, 0, 1), g)
     c.tone[:] = np.clip(g, .04, .80)
     c.edge, c.ao = 0, .45
 
@@ -152,6 +152,7 @@ def eye(c, look=(.20, .06)):
     c.rawm[:] = True
 
 
+usu = L(lambda c: setattr(c, 'ao', .4))        # 唇や鰭の影で頬の面が潰れないように
 ivory = b_(ZOU) + add(lambda c: -.30 * (1 - smoothstep(0, .35, c.V))) + add(lambda c: .05 * np.sin(c.s * 4))
 goldm = b_(KIN) + planes(.14) + strokes(3, .07, 1.1)
 
@@ -170,19 +171,19 @@ def hiryuu():
     up, lo = Form(UP), Form(LO)
 
     def back(x, y, z):          # 頭の後ろ半分と眉間の上は鱗
-        return smoothstep(-12, -6, z) * smoothstep(-2.5, .5, y)
+        return smoothstep(-15, -9, z) * smoothstep(-2.5, .5, y)
 
-    sk = b_(.255) + strokes(4, .045, .45) + by(lambda x, y, z: .06 * smoothstep(2.5, 8, y) - .03 * smoothstep(1.4, -1.2, y)) + scaly(2.5, 2.3, 5, amount=back)
+    sk = b_(.255) + strokes(4, .045, .45) + by(lambda x, y, z: .06 * smoothstep(2.5, 8, y) - .03 * smoothstep(1.4, -1.2, y)) + by(lambda x, y, z: .07 * smoothstep(3.6, 1.4, y) * smoothstep(-1.5, 0, y)) + scaly(2.5, 2.3, 5, amount=back)
     for i in range(6):                                       # 鼻筋の重なる皺
         z = -29.4 + i * 2.3
         sk = sk + groove([(0, 11, z - 1.1), (2.2, 6.4 - .15 * i, z - .2), (5.2 + .2 * i, 3.0, z + 2.0)], .34, .15, .12)
-    sk = sk + groove([(3.6, 1.6, -34), (5.4, .9, -29), (4.7, .5, -23), (6.6, .5, -15), (8.4, .7, -8), (8.0, 2.8, -3)], .42, .16, .16) \
+    sk = sk + groove([(3.6, 1.6, -34), (5.4, .9, -29), (4.7, .5, -23), (6.6, .5, -15), (8.4, .7, -8), (8.0, 2.8, -3)], .36, .10, .16) \
         + shade_at((6.8, 4.8, -15.4), 3.4, -.13) + shade_at((2.4, 4.4, -35.0), 1.2, -.22) + groove(spiral((8.7, 2.0, -8.0), 2.7, 1.3, start=2.6), .30, .15, .22) + planes(.07)
-    up.loft(head, sk, segs=16, density=4, caps=(True, False), name='skull')
+    up.loft(head, sk + usu, segs=16, density=4, caps=(True, False), name='skull')
     jm = b_(.235) + strokes(4, .05, .5) + scaly(2.5, 2.3, 9, amount=lambda x, y, z: smoothstep(-13, -7, z) * (np.abs(x) > 3)) \
         + by(lambda x, y, z: .30 * smoothstep(4.0, 2.6, np.abs(x)) * (y < -3) * (.62 + .38 * (((z * .55) % 1) > .22))) \
         + groove([(3.4, -2.8, -30), (4.8, -3.0, -23), (6.0, -3.2, -15), (7.6, -2.8, -7)], .34, .14, .16) + groove(spiral((7.4, -3.2, -6.0), 2.3, 1.2, start=.4), .28, .14, .20) + planes(.08)
-    lo.loft(jaw, jm, segs=14, density=4, caps=(True, False), name='jaw')
+    lo.loft(jaw, jm + usu, segs=14, density=4, caps=(True, False), name='jaw')
     # 口の中: 緋から金、奥は白熱
     hot = ember_mouth((-33, -9), lo=.20, hi=.66)
     head.surface([[up.at(z, a, .07) for a in (62, 36, 0, -36, -62)] for z in (-33.4, -28, -21, -14, -5)], hot, two_sided=True, occlude=False, density=2, name='palate')
@@ -194,7 +195,7 @@ def hiryuu():
 
     S, J = m.bone('side_r', 'head', (0, 0, 0)), m.bone('jside_r', 'jaw', (0, -.6, -3.4))
     # 牙: 上の二本は長く反る
-    S.horn([(4.2, .8, -31.6), (5.2, -3.2, -32.4), (5.4, -7.4, -30.4)], 1.25, ivory, segs=6, n=6, density=4)
+    S.horn([(4.2, .8, -31.6), (5.2, -3.2, -32.4), (5.5, -6.0, -30.2)], 1.2, ivory, segs=6, n=6, density=4)
     S.horn([(5.0, .2, -17.6), (6.0, -2.4, -18.2), (6.0, -4.8, -16.4)], .9, ivory, segs=5, n=4, density=3)
     J.horn([(3.4, -2.4, -29.2), (4.2, .8, -30.2), (4.6, 4.4, -28.8)], 1.05, ivory, segs=6, n=6, density=4)
     for z, l in ((-28.0, 1.9), (-26.0, 1.6), (-24.0, 1.9), (-22.0, 1.6), (-20.0, 1.9), (-15.4, 1.6), (-13.4, 1.4)):
@@ -256,7 +257,7 @@ def hiryuu():
     # 鬣: 首をぐるりと包む炎の房。前の輪は短く立ち、奥の輪ほど長く流れる
     dy = dict(stiff=.22, damp=.82, grav=.015, drag=.60, limit=[32, 32, 26])
     k = 0
-    for r, (z, ln, w, out) in enumerate(((-3.4, 13.0, 6.2, .74), (1.0, 19.0, 7.2, .56), (4.8, 25.0, 8.0, .42), (8.4, 28.0, 8.4, .32))):
+    for r, (z, ln, w, out) in enumerate(((-3.4, 15.0, 7.0, .74), (1.0, 24.0, 8.4, .56), (4.8, 33.0, 9.6, .42), (8.4, 38.0, 10.4, .32))):
         for j, a in enumerate((160, 134, 108, 82, 56) if r else (150, 124, 100)):
             zz = min(z, 4.8)
             p = up.at(zz, a, -.5) + V(0, 0, z - zz)
@@ -265,12 +266,12 @@ def hiryuu():
             d = norm(nn * out + V(0, .12, 1) * (1 - out * .4))
             name = f'mane{r}{j}_r'
             bb = m.bone(name, 'head', p, dyn=dict(dy))
-            homura(bb, p, p + d * l, w, honoo(.08, .22 + .03 * (k % 3), .60, 2.4 + .4 * (k % 3), k), nn + V(0, 0, -.5), 1.8 if (r + j) % 2 else -1.8, -1.6, 7, .8, name='mane', occlude=r == 0)
+            homura(bb, p, p + d * l, w, honoo(.08, .22 + .03 * (k % 3), .64, 1.9 + .35 * (k % 3), k), nn + V(0, 0, -.5), 1.8 if (r + j) % 2 else -1.8, -1.6, 7, .8, name='mane', occlude=r == 0)
             k += 1
-    for i, (z, h) in enumerate(((-6.4, 9.5), (-2.2, 14.0), (2.4, 17.5), (6.8, 19.5), (11.0, 20.0))):
+    for i, (z, h) in enumerate(((-6.4, 10.5), (-2.2, 17.0), (2.4, 22.0), (6.8, 25.0), (11.0, 26.0))):
         p = V(0, up.at(min(z, 4.6), 180)[1] - .6, z)
         bb = m.bone(f'crest_{i + 1}', 'head', p, dyn=dict(dy))
-        homura(bb, p, p + V(0, h * .66, h * .98), 7.0, honoo(.12, .30, .66, 2.8, i + 3), (1, 0, 0), 1.8 if i % 2 else -1.8, 0, 7, 0, name='mane')
+        homura(bb, p, p + V(0, h * .66, h * .98), 8.6, honoo(.12, .30, .66, 2.2, i + 3), (1, 0, 0), 1.8 if i % 2 else -1.8, 0, 7, 0, name='mane')
     # 顎ひげ: 顎の先から喉へ、房が重なって流れる
     bd = dict(dy, grav=.10)
     for i, (z, l, w) in enumerate(((-30.4, 10.5, 5.2), (-26.4, 13.0, 5.8), (-21.6, 13.0, 5.8), (-16.0, 11.0, 5.2))):

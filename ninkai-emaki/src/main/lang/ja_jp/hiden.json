@@ -21,5 +21,18 @@
  "item.ninkai.sumi_no_kubimaki.lore": "黒に朱の縁。走るほどに、空に一筆を引く。",
  "jutsu.ninkai.hiden.sumi_tora": "墨虎三連",
  "jutsu.ninkai.hiden.sumi_tora.yomi": "すみとらさんれん",
- "jutsu.ninkai.hiden.sumi_tora.desc": "大筆で宙に弧を引くと、筆跡の下で三頭の虎が一筆ずつ描き上がり、墨を破って躍り出る。虎は獲物へ跳びかかって噛みつき、飛沫になって目を塞ぐ。大筆に含ませた墨を使い、足りないと虎は痩せる。"
+ "jutsu.ninkai.hiden.sumi_tora.desc": "大筆で宙に弧を引くと、筆跡の下で三頭の虎が一筆ずつ描き上がり、墨を破って躍り出る。虎は獲物へ跳びかかって噛みつき、飛沫になって目を塞ぐ。大筆に含ませた墨を使い、足りないと虎は痩せる。",
+
+ "item.ninkai.hiryuusou": "緋龍槍",
+ "item.ninkai.hiryuusou.lore": "黒漆の長柄に、羽のように反った十文字の穂。三本の緋の吹き流しは、昇る龍の髭という。",
+ "item.ninkai.hiryuusou.hint": "落ちる水を十六、足を着かずに登りきった者を、龍は認める",
+ "jutsu.ninkai.hiden.hirin": "緋輪",
+ "jutsu.ninkai.hiden.hirin.yomi": "ひりん",
+ "jutsu.ninkai.hiden.hirin.desc": "頭上で槍を回し、体ごと沈んで地を払う。緋の炎の輪が三重に、内から外へ広がり、囲んだ群れを順に焼いて押し返す。",
+ "jutsu.ninkai.hiden.tentou_yari": "天投",
+ "jutsu.ninkai.hiden.tentou_yari.yomi": "てんとう",
+ "jutsu.ninkai.hiden.tentou_yari.desc": "槍を天へ投げ放つ。槍は緋の星になって狙った所へ落ち、突き立った穂先から火柱が昇る。燃え尽きる頃、槍は火の尾を引いて手へ戻る。",
+ "jutsu.ninkai.hiden.hiryuu_tenshou": "緋龍天昇",
+ "jutsu.ninkai.hiden.hiryuu_tenshou.yomi": "ひりゅうてんしょう",
+ "jutsu.ninkai.hiden.hiryuu_tenshou.desc": "緋龍流の奥義。天へ投げた槍が三重の火の輪を開き、雲を割って全長七十の緋の龍が現れる。龍は紅の珠を顎の前で白く練り、狙った地へ放つ。術者は背を向けて腕を組み、連なる爆炎が収まる頃、落ちて来た槍を抜く。動けば舞はほどけるが、龍は止まらない。"
 }

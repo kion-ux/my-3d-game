@@ -330,7 +330,7 @@ public final class Signatures {
                 for (LivingEntity e : Targets.cone(me, me.getEyePosition(), dir, 4.2, 34)) {
                     Vec3 back = me.getEyePosition().subtract(e.getEyePosition()).normalize();
                     if (back.dot(e.getLookAngle()) < 0.2 || Mobility.hasIframes(e)) continue;
-                    e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 34, 0, false, false, true), me);
+                    Fx.on(e, "people/suna_me").range(8).send();
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, false, false, false), me);
                     Midare.add(e, 8F, me);
                 }

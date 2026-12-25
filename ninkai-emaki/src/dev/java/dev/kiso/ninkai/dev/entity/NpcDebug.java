@@ -53,6 +53,13 @@ public final class NpcDebug {
     }
 
     /** 見回りを一組、近くに湧かせる */
+    /** 利き手を左に（right で戻す） */
+    public static void hand(String[] a) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.options.mainHand().set(a.length > 0 && a[0].equals("right") ? net.minecraft.world.entity.HumanoidArm.RIGHT : net.minecraft.world.entity.HumanoidArm.LEFT);
+        mc.options.broadcastOptions();
+    }
+
     public static void patrol(String[] a) {
         run(p -> LogUtils.getLogger().info("[npc] patrol {}", Patrols.spawn(p.serverLevel(), p, p.getRandom())));
     }

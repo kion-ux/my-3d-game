@@ -45,6 +45,7 @@ public final class PeopleFx {
         FxRegistry.register("people/nawa_mawasu", PeopleFx::nawaMawasu);
         FxRegistry.register("people/nawa", PeopleFx::nawa);
         FxRegistry.register("people/suna", PeopleFx::suna);
+        FxRegistry.register("people/suna_me", PeopleFx::sunaMe);
         FxRegistry.register("people/oomawashi", PeopleFx::oomawashi);
         FxRegistry.register("people/toki", PeopleFx::toki);
     }
@@ -182,11 +183,12 @@ public final class PeopleFx {
     private static void shirushi(FxContext c) {
         int hit = Math.max(5, (int) c.param(0, 24));
         float r = c.scale, start = c.rand(0, 1);
-        FxStyle ring = FxStyle.brushRing(0.9F, r > 2 ? 0.055F : 0.12F).ramp(SHU).heat(1.1F).glow(0.12F).lit(0), fill = FxStyle.disc().ramp(SHU).glow(0).lit(0);
+        // 朱の筆の輪。外の輪は届く範囲、縮む輪は落ちてくる時。重なった時が当たる時
+        FxStyle ring = FxStyle.brushRing(0.9F, r > 2 ? 0.045F : 0.10F).ramp(SHU).heat(0.75F).glow(0.05F).bloom(0).lit(0.35F).edgeSoft(0.06F), shut = FxStyle.brushRing(0.9F, r > 2 ? 0.03F : 0.07F).ramp(SHU).heat(0.55F).glow(0).bloom(0).lit(0.35F);
         c.draw(hit + 5, (d, u0, age) -> {
             float k = Mth.clamp(age / hit, 0, 1), out = Mth.clamp((age - hit) / 5F, 0, 1);
-            d.decal(ring.brush(Math.min(1, k * 1.5F), start).erode(out), c.pos, r * 1.1F, 0, 1.6F);
-            d.decal(fill.alpha(0.20F * k * (1 - out)), c.pos, r * k, 0, 1.6F);
+            d.decal(ring.brush(Math.min(1, age / 5F), start).erode(out), c.pos, r * 1.1F, 0, 1.6F);
+            if (k < 1) d.decal(shut.brush(0.92F, start + age * 0.01F).erode(0.15F), c.pos, r * 1.1F * Mth.lerp(k * k, 1.55F, 1F), 0, 1.6F);
         });
     }
 
@@ -261,6 +263,14 @@ public final class PeopleFx {
         c.emit("dust_kick").ramp(ground).matte().at(at).dir(d, 16).speed(0.18F, 0.42F).drag(0.86F).gravity(0.004F).life(14, 26).size(0.18F, 0.42F).sizeCurve(Curve.POP).alpha(0.85F, Curve.HOLD_FADE).rotation(0, 360).burst(14);
         c.emit("ink_blot").ramp(SUNA).matte().at(at).dir(d, 20).speed(0.28F, 0.6F).drag(0.93F).gravity(0.03F).life(10, 20).size(0.02F, 0.045F).randomStart().burst(34);
         c.debris(at, d, 24, 0.32F, 9, 0.06F);
+    }
+
+    /** 目に砂。画面の端から砂色にかすむ。真ん中は見えるので、受けることはできる */
+    private static void sunaMe(FxContext c) {
+        if (c.entity() != Minecraft.getInstance().player || c.entity() == null) return;
+        FxScreen.vignette(0x6E5836, 1F, 16, 26);
+        FxScreen.wave(0.35F, 10, 20);
+        FxScreen.radialBlur(0.5F, 16);
     }
 
     private static void oomawashi(FxContext c) {

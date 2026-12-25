@@ -11,6 +11,8 @@ import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.BiomeColors;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -142,6 +144,37 @@ final class Kaze {
                 float lie = CoreCurve.back(q / 3F) - 0.28F * Mth.sin(q * 0.9F + i) * (float) Math.exp(-q * 0.16F) - 0.55F * CoreCurve.smooth((t - 0.45F) / 0.55F), er = CoreCurve.smooth((t - 0.72F) / 0.28F);
                 float dx = x[i] - (float) foot.x, dz = z[i] - (float) foot.z, l = Mth.sqrt(dx * dx + dz * dz) + 1.0E-3F;
                 tuft(d, st[i].erode(er), new Vec3(x[i], y[i], z[i]), dx / l, dz / l, s[i] * CoreCurve.out((q + 0.6F) / 2F), Mth.clamp(lie, 0, 1.12F));
+            }
+        });
+    }
+
+    /** 要から扇形に草がなびく。風の縁が通った順に伏せ、弾んでから起き直る */
+    static void nabiki(FxContext c, Vec3 piv, Vec3 f, float wide, float from, float to, float speed, float start, int life) {
+        FxGround g = c.ground(to + 2);
+        Vec3 r = f.cross(UP).normalize();
+        float half = wide * Mth.DEG_TO_RAD;
+        record Blade(Vec3 at, float x, float z, float size, float delay, FxStyle style) {}
+        List<Blade> all = new ArrayList<>();
+        for (float q = from; q < to; q += 0.78F) {
+            int m = Math.max(3, Math.round(2 * half * q / 0.80F));
+            for (int j = 0; j <= m; j++) {
+                float a = (j / (float) m * 2 - 1) * half + c.rand(-0.03F, 0.03F), k = q + c.rand(-0.25F, 0.25F);
+                Vec3 out = f.scale(Mth.cos(a)).add(r.scale(Mth.sin(a))), p = piv.add(out.scale(k));
+                double y = g.height(p.x, p.z);
+                Vec3 on = new Vec3(p.x, y, p.z);
+                FxRamp ramp = Math.abs(y - piv.y) > 3 ? null : grass(c, on);
+                if (ramp != null) all.add(new Blade(on, (float) out.x, (float) out.z, c.rand(0.26F, 0.46F), Math.max(0, (k - start) / speed), kusa(ramp, j + all.size())));
+            }
+        }
+        if (all.isEmpty()) return;
+        c.draw(life, (d, t, age) -> {
+            float er = CoreCurve.smooth((t - 0.70F) / 0.30F);
+            for (int i = 0; i < all.size(); i++) {
+                Blade b = all.get(i);
+                float q = age - b.delay;
+                if (q < 0) continue;
+                float lie = CoreCurve.back(q / 3F) - 0.28F * Mth.sin(q * 0.9F + i) * (float) Math.exp(-q * 0.12F) - 0.55F * CoreCurve.smooth((t - 0.45F) / 0.55F);
+                tuft(d, b.style.erode(er), b.at, b.x, b.z, b.size * CoreCurve.out((q + 0.6F) / 2F), Mth.clamp(lie, 0, 1.12F));
             }
         });
     }

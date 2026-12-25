@@ -141,8 +141,8 @@ def ougi_ren():
 
 
 def ougi_oroshi():
-    """颪。沈んで(2)跳び、宙で弓なりに反って両手の扇を天へ開き切り(9)、体を二つに折って叩き下ろす(12)。低く着地(15)"""
-    c = cast('ougi_oroshi', 32, fade=(1, 7), air=True)
+    """颪。沈んで(2)跳び、宙で弓なりに反って両手の扇を天へ開き切ったまま溜め(14)、体を二つに折って叩き下ろす(17)。低く着地(20)"""
+    c = cast('ougi_oroshi', 37, fade=(1, 7), air=True)
     up = dict(BASE, foot_r=None, foot_l=None)
     up = {k: v for k, v in up.items() if v is not None and k not in ('knee_r', 'knee_l')}
     c.key(0, KATSUGI)
@@ -150,19 +150,19 @@ def ougi_oroshi():
           aim_r=(.40, -.80, .55), forearm_r=(20, 0, 0), elbow_r=10, aim_l=(-.40, -.80, .40), forearm_l=(24, 0, 0), ease='out_cubic')
     c.key(5.0, BASE, hips=(6, 0, 0), hips_pos=(0, 0, 0), torso=(8, 0, 0), chest=(12, 0, 0), look=(6, 0, 0), foot_r=(2.6, .5, 1.6, -40, 14), foot_l=(-2.6, .5, .6, -40, 4),
           aim_r=(.16, 1, -.10), forearm_r=(16, 0, 0), elbow_r=20, aim_l=(-.10, 1, -.16), forearm_l=(24, 0, 0), elbow_l=20, ease='out_quart')
-    c.key(9.6, BASE, hips=(18, 0, 0), hips_pos=(0, 1.0, 0), torso=(12, 0, 0), chest=(20, 0, 0), look=(-8, 0, 0), foot_r=(2.8, 4.4, 6.4, -70, 14), foot_l=(-2.8, 3.0, 5.0, -66, 4),
+    c.key(14.6, BASE, hips=(18, 0, 0), hips_pos=(0, 1.0, 0), torso=(12, 0, 0), chest=(20, 0, 0), look=(-8, 0, 0), foot_r=(2.8, 4.4, 6.4, -70, 14), foot_l=(-2.8, 3.0, 5.0, -66, 4),
           aim_r=(.14, 1, .46), forearm_r=(34, 0, 0), elbow_r=20, aim_l=(-.08, 1, .40), forearm_l=(42, 0, 0), elbow_l=20, ease='inout_sine')
-    c.key(12.0, BASE, hips=(-34, 0, 0), hips_pos=(0, -4.0, 1.0), torso=(-22, 0, 0), chest=(-22, 0, 0), look=(-4, 0, 0), foot_r=(3.4, 1.0, 5.6, -46, 24), foot_l=(-3.2, 1.6, -4.4, 10, 4),
+    c.key(17.0, BASE, hips=(-34, 0, 0), hips_pos=(0, -4.0, 1.0), torso=(-22, 0, 0), chest=(-22, 0, 0), look=(-4, 0, 0), foot_r=(3.4, 1.0, 5.6, -46, 24), foot_l=(-3.2, 1.6, -4.4, 10, 4),
           aim_r=(.06, -.62, -1), forearm_r=(4, 0, 0), elbow_r=20, aim_l=(.06, -.66, -1), forearm_l=(10, 0, 0), elbow_l=20, ease='out_expo')
-    c.key(15.0, BASE, hips=(-26, 0, 0), hips_pos=(0, -8.0, -1.0), torso=(-18, 0, 0), chest=(-18, 0, 0), look=(4, 0, 0), foot_r=(4.0, 0, 6.6, -40, 28), foot_l=(-3.8, 0, -5.6, 0, 2),
+    c.key(20.0, BASE, hips=(-26, 0, 0), hips_pos=(0, -8.0, -1.0), torso=(-18, 0, 0), chest=(-18, 0, 0), look=(4, 0, 0), foot_r=(4.0, 0, 6.6, -40, 28), foot_l=(-3.8, 0, -5.6, 0, 2),
           aim_r=(.10, -.70, -.90), forearm_r=(10, 0, 0), elbow_r=20, aim_l=(.02, -.74, -.90), forearm_l=(16, 0, 0), elbow_l=20, ease='out_quad')
-    c.hold(15, 22, dict(chest=(4, 0, 0), hips_pos=(0, 1.0, 0)))
-    c.key(32, KATSUGI, ease='inout_sine')
+    c.hold(20, 27, dict(chest=(4, 0, 0), hips_pos=(0, 1.0, 0)))
+    c.key(37, KATSUGI, ease='inout_sine')
     finish(c, aim_r=.05, forearm_r=.15)
     p, e, r = FP_KATSUGI
-    fp(c, 'r', (0, p, e, r), (2.2, (10.4, -12, -8), (14, -18, -2), 30, 'out_cubic'), (5.0, (9.0, 6.6, -9.0), (17.4, -3.0, -4.6), 10, 'out_quart'), (9.6, (8.4, 8.4, -7.4), (17.0, -.6, -3.6), 8, 'inout_sine'), (12.0, (3.8, -7.6, -13.4), (9.0, -13, -4.6), 10, 'out_expo'), (22, (4.0, -8.4, -12.6), (9.2, -13.8, -4.4), 12, 'out_sine'), (32, p, e, r, 'inout_sine'))
-    fp(c, 'l', (0, *off(0)[1:4]), (2.2, *off(0)[1:4]), (5.0, (9.0, 6.0, -8.8), (17.4, -3.6, -4.6), 10, 'out_quart'), (9.6, (8.4, 7.8, -7.2), (17.0, -1.2, -3.6), 8, 'inout_sine'), (12.0, (3.0, -8.6, -12.8), (8.6, -14, -4.2), 10, 'out_expo'), (22, (3.2, -9.4, -12.2), (8.8, -14.8, -4), 12, 'out_sine'), (30, *off(0)[1:4], 'inout_sine'))
-    c.cam(rot=[[0, 0, 0, 0], [2.2, -1.2, 0, 0, 'out_cubic'], [5, 1.4, 0, 0, 'out_quart'], [9.6, 2.2, 0, 0, 'inout_sine'], [12, -2.6, 0, 0, 'out_expo'], [18, -.6, 0, 0, 'out_sine'], [32, 0, 0, 0, 'inout_sine']])
+    fp(c, 'r', (0, p, e, r), (2.2, (10.4, -12, -8), (14, -18, -2), 30, 'out_cubic'), (5.0, (9.0, 6.6, -9.0), (17.4, -3.0, -4.6), 10, 'out_quart'), (14.6, (8.4, 8.4, -7.4), (17.0, -.6, -3.6), 8, 'inout_sine'), (17, (3.8, -7.6, -13.4), (9.0, -13, -4.6), 10, 'out_expo'), (27, (4.0, -8.4, -12.6), (9.2, -13.8, -4.4), 12, 'out_sine'), (37, p, e, r, 'inout_sine'))
+    fp(c, 'l', (0, *off(0)[1:4]), (2.2, *off(0)[1:4]), (5.0, (9.0, 6.0, -8.8), (17.4, -3.6, -4.6), 10, 'out_quart'), (14.6, (8.4, 7.8, -7.2), (17.0, -1.2, -3.6), 8, 'inout_sine'), (17, (3.0, -8.6, -12.8), (8.6, -14, -4.2), 10, 'out_expo'), (27, (3.2, -9.4, -12.2), (8.8, -14.8, -4), 12, 'out_sine'), (35, *off(0)[1:4], 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [2.2, -1.2, 0, 0, 'out_cubic'], [5, 1.4, 0, 0, 'out_quart'], [14.6, 2.2, 0, 0, 'inout_sine'], [17, -2.6, 0, 0, 'out_expo'], [23, -.6, 0, 0, 'out_sine'], [37, 0, 0, 0, 'inout_sine']])
     return c
 
 

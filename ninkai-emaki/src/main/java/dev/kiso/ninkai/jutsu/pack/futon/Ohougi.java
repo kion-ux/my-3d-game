@@ -8,6 +8,7 @@ import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.entity.JutsuEntity;
 import dev.kiso.ninkai.combat.entity.JutsuProjectile;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
+import dev.kiso.ninkai.fx.CutGuard;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.combat.terrain.Terrain;
 import dev.kiso.ninkai.jutsu.CastManager;
@@ -44,9 +45,11 @@ public final class Ohougi extends Jutsu {
     /** 構えられるようになるまで。巻物を開いて印を打ち、煙の中から扇が現れる */
     public static final int DRAWN = 14;
     /** 各技の、振り始めから風が出るまで */
-    public static final int NAGI_AT = 4, REN_AT = 8, OROSHI_AT = 13, TELEGRAPH = 9;
+    public static final int NAGI_AT = 4, REN_AT = 8, OROSHI_AT = 18, TELEGRAPH = 14;
     public static final float NAGI_WIDE = 38, NAGI_REACH = 14, NAGI_SPEED = 1.35F;
     public static final float OROSHI_R = 4.2F;
+    /** 颪のあと、扇の形のまま地を走る風。要は的の手前 RUN_BACK、毎tick RUN_SPEED で RUN_REACH まで */
+    public static final float RUN_BACK = 3, RUN_FROM = 4, RUN_SPEED = 1.5F, RUN_REACH = 14.5F, RUN_WIDE = 48;
 
     private static final List<JutsuZone> FANS = new ArrayList<>();
 
@@ -78,6 +81,7 @@ public final class Ohougi extends Jutsu {
     @Override
     public void execute(JutsuContext ctx) {
         Ougi o = ctx.data(Ougi.class, Ougi::new);
+        CutGuard.offer(ctx, 34);
         ctx.fxOn("scroll").pos(ctx.caster.position()).dir(ctx.forward()).send();
         ctx.sound("futon.ohougi.scroll", 1F, 1F);
         ctx.later(9, () -> {
@@ -336,12 +340,13 @@ public final class Ohougi extends Jutsu {
 
     /** 颪: 跳んで扇を開き切り、振り下ろす。狙った地へ、空の高みから冷たい風の塊が落ちて地を抉る */
     private static void oroshi(JutsuContext ctx, Ougi o) {
-        o.ready = o.now + 36;
+        o.ready = o.now + 41;
         o.show(OROSHI);
+        CutGuard.offer(ctx, 48);
         ctx.anim("ougi_oroshi");
         ctx.sound("futon.ohougi.leap", 1.1F, 1F);
         ctx.later(2, () -> {
-            Mobility.launch(ctx.caster, new Vec3(0, 0.74, 0), 40);
+            Mobility.launch(ctx.caster, new Vec3(0, 0.80, 0), 40);
             Mobility.noFall(ctx.caster, 60);
             ctx.fxOn("leap").pos(ctx.groundOr(ctx.caster.position(), 1, 3)).dir(ctx.forward()).send();
         });
@@ -350,12 +355,13 @@ public final class Ohougi extends Jutsu {
             Vec3 at = aim != null ? aim : ctx.groundOr(ctx.caster.position().add(ctx.forward().scale(6)), 3, 12);
             ctx.fx("oroshi", at).dir(ctx.forward()).scale(1).send();
             ctx.soundAt(at, "futon.ohougi.sky", 1.4F, 1F);
-            ctx.later(TELEGRAPH, () -> fall(ctx, at));
+            Vec3 f = ctx.forward();
+            ctx.later(TELEGRAPH, () -> fall(ctx, at, f));
         });
         ctx.later(OROSHI_AT - 2, () -> ctx.sound("futon.ohougi.swing", 1.3F, 0.8F));
     }
 
-    private static void fall(JutsuContext ctx, Vec3 at) {
+    private static void fall(JutsuContext ctx, Vec3 at, Vec3 f) {
         ctx.soundAt(at, "futon.ohougi.oroshi", 2F, 1F);
         Set<Integer> hit = new HashSet<>();
         for (LivingEntity t : Targets.cylinder(ctx.caster, ctx.level, at.subtract(0, 1.5, 0), OROSHI_R, 12)) {
@@ -365,9 +371,17 @@ public final class Ohougi extends Jutsu {
         }
         Terrain.by(ctx).debris(12, 0.42F).crater(at, 3.1, 1.7);
         Terrain.by(ctx).clearPlants(at, 6.5);
-        // 地に当たった風が四方へ流れ出す
-        ctx.every(6, 1, i -> {
-            for (LivingEntity t : ctx.enemies(at.add(0, 0.6, 0), OROSHI_R + 0.8 * i)) if (hit.add(t.getId())) Hit.of(ctx).share(0.28F).from(at).knockback(1.0).launch(0.25).apply(t);
+        // 叩きつけた扇の形のまま、風が地を滑って前へ走り抜ける
+        Vec3 pivot = at.subtract(f.scale(RUN_BACK)).add(0, 0.8, 0);
+        Set<Integer> swept = new HashSet<>();
+        ctx.every(Math.round((RUN_REACH - RUN_FROM) / RUN_SPEED) + 1, 1, i -> {
+            double front = RUN_FROM + RUN_SPEED * i;
+            for (LivingEntity t : ctx.enemiesInCone(pivot, f, front + 0.4, RUN_WIDE)) {
+                if (Math.abs(t.getY() - at.y) > 3 || !swept.add(t.getId())) continue;
+                boolean fresh = hit.add(t.getId());
+                Hit.of(ctx).share(fresh ? 0.34F : 0.12F).from(pivot).dir(f).knockback(1.25).launch(0.42).apply(t);
+            }
+            Terrain.by(ctx).clearPlants(pivot.add(f.scale(front - 1)), 2.2);
         });
     }
 }

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.jutsu.futon;
 
+import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
@@ -10,11 +11,15 @@ import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.fx.stage.Kage;
+import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
 import dev.kiso.ninkai.combat.entity.JutsuProjectile;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.pack.futon.Ohougi;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -38,6 +43,11 @@ final class OhougiFx {
     private static final FxRamp WASHI = FxRamp.stops(0F, 0x4A3A34, 0.35F, 0xA8957A, 0.62F, 0xE0D3B6, 0.85F, 0xF8F1DE, 1F, 0xFFFDF4);
     private static final FxRamp HAKU = FxRamp.stops(0F, 0x7A4E1A, 0.40F, 0xC8963E, 0.70F, 0xF4CF74, 1F, 0xFFF6CE);
     private static final FxRamp KEMURI = FxRamp.stops(0F, 0x6A7084, 0.35F, 0xA9B0BC, 0.65F, 0xDEE0DE, 1F, 0xFFFFFF);
+
+    /** 巻雲が渦を巻く、月の出の空。朱の扇が映える藍と、地平の淡い金 */
+    private static final SkyTone MAKIGUMO = SkyTone.of(0x131C44, 0x3E5A94, 0xEBCF9C).cloud(0.34F, 0x33426E, 0xFFF0CC).swirl(0.95F).streak(0xF6ECD4, 0.85F).glow(0xFFEFC4, 0.40F).land(0xC2CCEC, 0.34F, 0.22F).dim(0.16F);
+    /** 影絵。扇の地紙と同じ朱の一色に、黒い扇と人 */
+    private static final Kage SHU = Kage.of(0xC4301F, 0x140A12, 0xFFF1CE, 2).flip(1);
 
     private OhougiFx() {}
 
@@ -115,6 +125,15 @@ final class OhougiFx {
         Vec3 f = c.dir.multiply(1, 0, 1).normalize(), r = side(f), at = c.pos;
         FxStyle paper = FxStyle.tile("nuno").uvA(3, 1).calm(0.05F).ramp(WASHI).matte().lit(0.7F).solid(true).soft(0), ink = FxStyle.tile("fude", "noise").uvA(9, 1).uvB(5, 1).calm(0.5F).ramp(FxRamp.stops(0F, 0x15101A, 1F, 0x3A2A30)).matte().edge(0.02F, 0.2F);
         boolean fp = h != null && FxAnchor.firstPerson(h);
+        c.after(5, () -> Stage.sky(at, 70, MAKIGUMO, 7, 22, 50).glowAt(at.add(f.scale(40)).add(0, 34, 0)));
+        c.after(9, () -> Stage.shine(() -> at.add(f.scale(5)).add(0, 4.5, 0), 14, 0xFFE6B4, 1.1F, 3, 16, 14));
+        if (h instanceof LivingEntity e) {
+            // 一: 巻物が走る手元と顔。 二: 足もとから煽って、開き切る朱の扇が空の半分を占める
+            CutList l = CutList.of(e, JutsuRank.A);
+            l.cut(11).from(l.me(-1.2, 1.15, 2.5)).to(l.me(-0.9, 1.25, 2.0)).look(l.me(0, 1.35, 0.2)).roll(4, 1);
+            l.cut(20).from(l.me(-0.5, 0.22, -2.7)).to(l.me(-0.8, 0.16, -3.2)).look(l.me(0.55, 1.95, 0)).roll(-7, -3).fov(0, 0.06F);
+            l.out(8).play();
+        }
         // 引き抜いた巻物が体の前を巻いて宙に帯を描き、印を打つと煙に呑まれる
         c.draw(3, 12, (d, t, age) -> {
             Vec3 o = h == null ? at : h.getPosition(d.partial());
@@ -140,8 +159,8 @@ final class OhougiFx {
         // 開き切ると同時に、背後へ三日月が昇る
         if (!fp) c.draw(12, 24, (d, t, age) -> {
             Vec3 o = h == null ? at : h.getPosition(d.partial());
-            float up = CoreCurve.back(age / 7F), size = 1.55F * CoreCurve.out(age / 6F);
-            Vec3 p = o.add(f.scale(-0.75)).add(0, 1.0 + 1.35 * up, 0);
+            float up = CoreCurve.back(age / 7F), size = 2.0F * CoreCurve.out(age / 6F);
+            Vec3 p = o.add(f.scale(1.3)).add(0, 1.0 + 1.9 * up, 0);
             at(d, p, Kaze.UP, f).quad(moon(0.12F, 0.9F).erode(CoreCurve.smooth((t - 0.45F) / 0.55F)), size, size);
         });
     }
@@ -172,9 +191,15 @@ final class OhougiFx {
                 action = Mth.clamp(code % 10, 0, Ohougi.AORI);
                 since = age;
             }
-            fan.tick(e.ending() || age < 4 ? 0 : OugiFan.want(action, slot, age - since));
+            // 初めの一度は見得を切って開き切る。担いでいる間は、風を孕んでゆっくり息をする
+            boolean mie = age < 17 && action == Ohougi.HOLD;
+            fan.tick(e.ending() || age < 4 ? 0 : mie ? OugiFan.N + 1.5F : OugiFan.want(action, slot, age - since) + (action == Ohougi.HOLD ? 0.55F * Mth.sin(age * 0.17F) : 0));
             LivingEntity h = bearer();
             if (h == null || e.ending() || age < 5) return;
+            if (action == Ohougi.HOLD && age % 14 == 0 && !FxAnchor.firstPerson(h)) {
+                haku(c, h.position().add(0, 2.1, 0).subtract(h.getLookAngle().multiply(0.6, 0, 0.6)), Kaze.UP, 70, 0.16F, 2);
+                c.emit("wind_streak").ramp(TSUKI).heat(1.2F).at(h.position().add(0, 1.9, 0)).sphere(0.9F).dir(h.getLookAngle().multiply(1, 0, 1), 14).speed(0.10F, 0.2F).life(8, 13).size(0.25F, 0.5F).alpha(0.6F, Curve.FADE).burst(1);
+            }
             if (action != Ohougi.HOLD && action != Ohougi.TATE && age - since > 1 && age - since < 6 && !FxAnchor.firstPerson(h)) haku(c, h.position().add(0, 1.3, 0), h.getLookAngle(), 60, 0.4F, 2);
         }
 
@@ -368,8 +393,23 @@ final class OhougiFx {
     private static void oroshi(FxContext c) {
         int hit = Ohougi.TELEGRAPH;
         Vec3 at = c.pos, f = c.dir.multiply(1, 0, 1).normalize(), r = side(f);
-        FxGround g = c.ground(10);
+        FxGround g = c.ground(16);
         float R = Ohougi.OROSHI_R;
+        Stage.sky(at, 95, MAKIGUMO, 6, hit + 20, 60).glowAt(at.add(f.scale(12)).add(0, 46, 0));
+        if (c.entity() instanceof LivingEntity e) {
+            Stage.shine(() -> e.position().subtract(f.scale(4)).add(0, 4.5, 0), 13, 0xFFE6B4, 1.3F, 3, hit, 8);
+            CutList l = CutList.of(e, JutsuRank.A);
+            int lr = l.side(at, 2.4, 1.4, -7.5);
+            // 一: 宙で弓なりに反る術者を足もとから煽る。背に渦巻く空、画面の半分が扇
+            l.cut(10).from(l.me(1.5, 0.35, 2.5)).to(l.me(1.0, -0.35, 2.3)).look(l.me(0.1, 2.0, -0.2)).roll(-9, -3);
+            // 二: 振り。正面へ寄り、扇の面が画面を横切る
+            l.cut(3).from(l.me(0.3, 0.9, 3.1)).to(l.me(0.2, 0.7, 2.7)).look(l.me(0, 1.9, 0)).roll(6, 11).fov(0.05F, 0.12F);
+            // 三: 相手の背中越し。天の大扇が倒れ込み、扇の波が地を滑って迫る
+            l.cut(20).from(l.aim(at, lr * 1.5, 1.0, -5.2)).to(l.aim(at, lr * 3.4, 3.0, -10.5)).look(CutList.at(at.add(0, 2.9, 0))).lookTo(CutList.at(at.add(0, 0.9, 0))).fov(0.10F, 0).roll(4, 0).free();
+            l.gaze(1, 8, () -> at.add(0, 5.5, 0), 0.55F).gaze(hit - 3, 4, () -> at.add(0, 0.5, 0), 0.85F, 0, 0.1F).gaze(hit + 8, 12, null, 0);
+            l.out(9).play();
+        }
+        c.after(hit - 2, () -> { if (c.mine()) Stage.kage(SHU, () -> at.add(0, 3, 0)); });
         FxStyle wind = kaze(8), rim = Kaze.brush(TSUKI, 7, 0.6F, 0.02F).edge(0.02F, 0.10F).heat(1.6F).glow(0.14F);
         // 地に落ちる月影。満ち切った時に落ちてくる
         c.draw(hit + 2, (d, t, age) -> {
@@ -383,7 +423,7 @@ final class OhougiFx {
         float big = fp ? 14.5F : 11.5F, down = fp ? -24 : -3;
         FxStyle bone = Kaze.brush(TSUKI, 1, 0.5F, 0).edge(0, 0.10F).heat(0.34F).glow(0);
         c.draw(hit + 9, (d, t, age) -> {
-            float wide = 152 * CoreCurve.back((age + 0.4F) / 6F), lift = age < hit - 2.2F ? Mth.lerp(CoreCurve.out(age / (hit - 2.2F)), 58, 112) : Mth.lerp(CoreCurve.in((age - hit + 2.2F) / 2.2F), 112, down), a = lift * Mth.DEG_TO_RAD, burn = CoreCurve.smooth((age - hit) / 7F), rise = CoreCurve.out((age + 1) / 5F);
+            float wide = 152 * CoreCurve.back((age + 0.4F) / 6F), lift = age < hit - 2.2F ? Mth.lerp(CoreCurve.out(age / (hit - 2.2F)), 58, 112) : Mth.lerp(CoreCurve.in((age - hit + 2.2F) / 3.0F), 112, down), a = lift * Mth.DEG_TO_RAD, burn = CoreCurve.smooth((age - hit - 0.8F) / 4.5F), rise = CoreCurve.out((age + 1) / 5F);
             Vec3 up = f.scale(Mth.cos(a)).add(0, Mth.sin(a), 0), face = f.scale(Mth.sin(a)).add(0, -Mth.cos(a), 0);
             float len = big * (0.55F + 0.45F * rise);
             at(d, hinge, up, face);
@@ -399,19 +439,6 @@ final class OhougiFx {
             }
             for (int i = -1; i <= 1; i++) crest(d, len * 0.70F, i * wide * 0.33F, len * 0.115F, i < 0 ? 0.27F : i == 0 ? 0.55F : 1, burn, len * 0.05F);
         });
-        // 叩き落とされた冷たい風の柱
-        FxStyle fall = Kaze.brush(TSUKI, 7, 1.2F, 0).scrollA(0.004F, 0.22F).scrollB(-0.004F, 0.28F).calm(0.22F).edge(0, 0.16F).edgeSoft(0.14F).heat(1.05F);
-        c.draw(hit - 2, 13, (d, t, age) -> {
-            float drop = CoreCurve.in((age + 0.6F) / 2.4F), low = 11 * (1 - drop), top = 11 - 8 * CoreCurve.smooth((age - 3) / 9F), burn = CoreCurve.smooth((age - 3) / 9F);
-            for (int k = 0; k < 2; k++) {
-                float kk = 1 - 0.38F * k, shift = k * 0.31F;
-                d.at(at).rotY(k * 20 + age * (k == 0 ? 1.5F : -2)).lathe(fall.erode(0.34F + 0.10F * k + 0.62F * burn), 40, 8, (u, v, o) -> {
-                    float m = Math.round(u * 40) % 2 == 0 ? 1 : -1, rag = 0.42F + 0.58F * Mth.frac(Math.round(u * 40) % 40 * 0.618F + shift), y = Mth.lerp(v, low, Math.max(low, top * rag)), flare = 1 + 0.55F * drop * (float) Math.pow(1 - v, 5);
-                    o.set(R * 0.80F * kk * flare * (1 + 0.045F * m), y, 1, 0.62F + 0.24F * m + 0.35F * (1 - v));
-                    o.erode = 0.85F * v * v;
-                });
-            }
-        });
         c.after(hit, () -> land(c, at, f, r, g, R));
         c.after(hit - 3, () -> {
             for (int i = 0; i < 14; i++) c.emit("wind_streak").ramp(TSUKI).heat(1.3F).at(at.add(c.rand(-R, R) * 0.8, 9 + c.rand(0, 3), c.rand(-R, R) * 0.8)).dir(new Vec3(0, -1, 0), 3).speed(1.6F, 2.4F).drag(0.98F).life(4, 6).size(0.5F, 1.1F).alpha(0.9F, Curve.FADE).burst(1);
@@ -420,26 +447,16 @@ final class OhougiFx {
 
     private static void land(FxContext c, Vec3 at, Vec3 f, Vec3 r, FxGround g, float R) {
         FxRamp soil = c.dustRamp(at);
-        FxStyle wind = kaze(12), roll = Kaze.ring(soil, 9, -0.12F).lit(0.6F).glow(0).bloom(0), cold = Kaze.ring(KEMURI, 9, -0.10F);
-        // 地を走る円い扇。地形に沿って折り目が外へ抜ける
-        c.draw(17, (d, t, age) -> {
-            float k = CoreCurve.out((age + 0.7F) / 9F), out = R * (0.7F + 1.35F * k), in = out * (0.35F + 0.45F * k), burn = CoreCurve.smooth((age - 4) / 12F);
-            d.at(at).cloth(wind.erode(0), 60, 5, (u, v, o) -> {
-                float a = u * Mth.TWO_PI, m = Math.round(u * 60) % 2 == 0 ? 1 : -1, q = Mth.lerp(v, in, out) * (1 + 0.02F * m), x = Mth.sin(a) * q, z = Mth.cos(a) * q;
-                o.set(x, (float) Mth.clamp(g.height(at.x + x, at.z + z) - at.y, -2, 2) + 0.12F + (0.5F + 0.5F * m) * 0.24F * (0.4F + v) + 0.5F * v * v * (1 - k), z);
-                o.heat = 0.62F + 0.28F * m + 0.5F * v * v * v;
-                o.erode = Mth.clamp(burn + 0.4F * (1 - v) * (1 - v), 0, 1);
-            });
-        });
+        FxStyle roll = Kaze.ring(soil, 9, -0.12F).lit(0.6F).glow(0).bloom(0), cold = Kaze.ring(KEMURI, 9, -0.10F);
+        hashiri(c, at, f, g);
         // 巻き上がる土煙の輪と、その内側を転がる冷気
         c.draw(24, (d, t, age) -> {
             float k = CoreCurve.out(t);
-            Kaze.torus(d.at(at.add(0, 0.5 + 0.7 * k, 0)), roll.erode(0.12F + 0.88F * CoreCurve.smooth((t - 0.25F) / 0.75F)), R * (0.75F + 0.95F * k), 0.42F + 0.75F * k, 48, 0.20F, age);
-            Kaze.torus(d.at(at.add(0, 0.35 + 0.3 * k, 0)), cold.erode(0.30F + 0.70F * CoreCurve.smooth(t)), R * (0.45F + 0.75F * k), 0.35F + 0.45F * k, 40, 0.18F, age + 20);
+            Kaze.torus(d.at(at.add(0, 0.5 + 0.7 * k, 0)), roll.erode(0.20F + 0.80F * CoreCurve.smooth((t - 0.20F) / 0.65F)), R * (0.65F + 0.45F * k), 0.35F + 0.40F * k, 48, 0.20F, age);
+            Kaze.torus(d.at(at.add(0, 0.35 + 0.3 * k, 0)), cold.erode(0.30F + 0.70F * CoreCurve.smooth(t)), R * (0.40F + 0.45F * k), 0.30F + 0.35F * k, 40, 0.18F, age + 20);
         });
-        Kaze.parted(c, at, R + 2.2F, 60);
-        Kaze.dust(c, soil, 1.5F).at(at.add(0, 0.4, 0)).ring(R * 0.7F, 0.8F).outward().speed(0.25F, 0.55F).burst(26);
-        c.emit("smoke_billow").ramp(KEMURI).matte().soft(0.6F).at(at.add(0, 0.3, 0)).ring(R * 0.5F, 0.8F).outward().speed(0.08F, 0.22F).upward(8).drag(0.90F).life(30, 54).size(0.7F, 1.3F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.4F)).erode(Curve.of(0, 0.15F, 0.4F, 0.35F, 1, 1)).alpha(0.7F, Curve.HOLD_FADE).rotation(-60, 60).burst(16);
+        Kaze.dust(c, soil, 1.3F).at(at.add(0, 0.4, 0)).ring(R * 0.6F, 0.6F).outward().speed(0.18F, 0.36F).burst(14);
+        c.emit("smoke_billow").ramp(KEMURI).matte().soft(0.6F).at(at.add(0, 0.3, 0)).ring(R * 0.5F, 0.8F).outward().speed(0.08F, 0.18F).upward(8).drag(0.90F).life(30, 54).size(0.7F, 1.3F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.4F)).erode(Curve.of(0, 0.15F, 0.4F, 0.35F, 1, 1)).alpha(0.7F, Curve.HOLD_FADE).rotation(-60, 60).burst(16);
         c.debris(at.add(0, 0.3, 0), Kaze.UP, 60, 0.62F, 26, 0.24F);
         haku(c, at.add(0, 1.2, 0), Kaze.UP, 85, 0.85F, 40);
         for (int i = 0; i < 24; i++) {
@@ -449,9 +466,62 @@ final class OhougiFx {
         }
         c.draw(10, (d, t, age) -> d.warpRing(at.add(0, 0.8, 0), R * 2.1F, t, 0.20F, 1.7F * (1 - t)));
         c.light(R * 2.6F, 0xD8E6F6, 1.5F, 14);
-        FxScreen.impact(2, false);
+        if (!c.mine()) FxScreen.impact(2, false);
         FxScreen.shake(0.75F, 13, at, 20);
         if (c.mine()) FxScreen.radialBlur(0.16F, 8);
+    }
+
+    /** 叩きつけた扇が、形のまま地を滑って前へ走る。骨は要へ集まり、先の縁は波頭になって起き上がる */
+    private static void hashiri(FxContext c, Vec3 at, Vec3 f, FxGround g) {
+        Vec3 r = side(f), piv = at.subtract(f.scale(Ohougi.RUN_BACK));
+        float last = (Ohougi.RUN_REACH - Ohougi.RUN_FROM) / Ohougi.RUN_SPEED, half = Ohougi.RUN_WIDE * Mth.DEG_TO_RAD;
+        FxStyle wind = kaze(7), rim = Kaze.brush(TSUKI, 7, 0.6F, 0.02F).edge(0.02F, 0.10F).heat(1.55F).glow(0.16F), kin = Kaze.brush(HAKU, 7, 0.5F, 0.02F).edge(0.02F, 0.14F).heat(1.1F).glow(0.06F), bone = Kaze.brush(TSUKI, 1, 0.5F, 0).edge(0.04F, 0.10F).heat(0.34F).glow(0);
+        int pl = 14;
+        c.draw(Math.round(last) + 10, (d, t, age) -> {
+            float front = Math.min(Ohougi.RUN_REACH, Ohougi.RUN_FROM + Ohougi.RUN_SPEED * (age + 0.4F)) + 1.0F * CoreCurve.out((age - last) / 6), back = front * 0.26F, burn = CoreCurve.smooth((age - last + 1) / 9F), tall = 2.7F * CoreCurve.back((age + 0.6F) / 3.5F) * (1 - 0.55F * CoreCurve.smooth((age - last) / 7F));
+            for (int k = 0; k < 3; k++) {
+                float v0 = k == 0 ? 0 : k == 1 ? 0.965F : 0.86F, v1 = k == 0 ? 1 : k == 1 ? 1.03F : 0.90F, off = k == 0 ? 0 : 0.05F;
+                d.at(piv).cloth((k == 0 ? wind : k == 1 ? rim : kin).erode(0), pl * 2, k == 0 ? 11 : 2, (u, vv, o) -> {
+                    float v = Mth.lerp(vv, v0, v1), a = (u * 2 - 1) * half, m = Math.round(u * pl * 2) % 2 == 0 ? 1 : -1, w = CoreCurve.smooth((v - 0.52F) / 0.44F), q = Mth.lerp(v, back, front) * (1 + 0.02F * m * v) - 0.55F * tall * 0.30F * Mth.sin(w * Mth.PI) + off, x = Mth.sin(a) * q, z = Mth.cos(a) * q;
+                    double px = piv.x + r.x * x + f.x * z, pz = piv.z + r.z * x + f.z * z;
+                    float side = 1 - Mth.clamp((1 - Math.abs(u * 2 - 1)) * 5, 0, 1), y = (float) Mth.clamp(g.height(px, pz) - piv.y, -4, 4) + 0.10F + (0.5F + 0.5F * m) * 0.30F * (0.3F + v) + tall * w * (1 - 0.45F * side) + off;
+                    o.set((float) (px - piv.x), y, (float) (pz - piv.z));
+                    // 山は月白、谷は藍。起き上がる面の中ほどを沈めて、縁だけを冴えさせる
+                    o.heat = 0.60F + 0.30F * m - 0.16F * Mth.sin(w * Mth.PI) + 0.50F * w * w * w;
+                    o.erode = Mth.clamp(burn * (1.15F - 0.15F * v) + 0.40F * (1 - v) * (1 - v) + 0.34F * side, 0, 1);
+                });
+            }
+            for (int i = 0; i <= pl; i++) {
+                float a = (i / (float) pl * 2 - 1) * half * 0.98F, sa = Mth.sin(a), ca = Mth.cos(a);
+                d.at(piv).cloth(bone.erode(0.05F + 0.95F * burn), 1, 8, (u, v, o) -> {
+                    float q = Mth.lerp(v, 0.4F + 0.05F * front, front * 0.60F), s = (u - 0.5F) * (0.10F + 0.016F * front), x = sa * q + ca * s, z = ca * q - sa * s;
+                    double px = piv.x + r.x * x + f.x * z, pz = piv.z + r.z * x + f.z * z;
+                    o.set((float) (px - piv.x), (float) Mth.clamp(g.height(px, pz) - piv.y, -4, 4) + 0.34F, (float) (pz - piv.z));
+                    o.erode = 0.35F * (1 - v);
+                });
+            }
+            // 波頭に乗る三つの月
+            for (int i = -1; i <= 1; i++) {
+                float a = i * half * 0.62F, q = front - 0.55F;
+                Vec3 out = f.scale(Mth.cos(a)).add(r.scale(Mth.sin(a))), p = piv.add(out.scale(q));
+                float size = 0.30F * tall;
+                for (int k = -1; k <= 1; k += 2) at(d, new Vec3(p.x, g.height(p.x, p.z) + tall * 0.62F, p.z).add(out.scale(k * 0.45)), Kaze.UP, out).quad(moon(i < 0 ? 0.27F : i == 0 ? 0.99F : 0.55F, 1).erode(burn), size, size);
+            }
+        });
+        c.every(Math.round(last) + 1, i -> {
+            float front = Ohougi.RUN_FROM + Ohougi.RUN_SPEED * i;
+            for (int k = 0; k < 4; k++) {
+                float a = c.rand(-half, half);
+                Vec3 out = f.scale(Mth.cos(a)).add(r.scale(Mth.sin(a))), p = piv.add(out.scale(front - 0.4));
+                Vec3 q = new Vec3(p.x, g.height(p.x, p.z) + 0.25, p.z);
+                Kaze.dust(c, c.dustRamp(q), 1.2F).alpha(0.7F, Curve.HOLD_FADE).at(q).dir(out.add(0, 0.35, 0), 16).speed(0.35F, 0.7F).burst(1);
+                c.emit("leaf_" + (1 + i % 4)).ramp(Kaze.leafy(c, q)).matte().at(q).dir(out.add(0, 0.7, 0), 24).speed(0.4F, 0.9F).drag(0.95F).gravity(0.014F).life(20, 38).size(0.06F, 0.11F).tumble().randomStart().burst(3);
+                if (k == 0) c.debris(q, out.add(0, 0.6, 0), 0.5F, 0.45F, 2, 0.17F);
+            }
+            haku(c, piv.add(f.scale(front - 1)).add(r.scale(c.rand(-0.6F, 0.6F) * front)).add(0, 1.6, 0), f, 40, 0.6F, 4);
+            if (i % 2 == 0) FxScreen.shake(0.30F, 5, piv.add(f.scale(front)), 14);
+        });
+        Kaze.nabiki(c, piv, f, Ohougi.RUN_WIDE, 1.6F, Ohougi.RUN_REACH, Ohougi.RUN_SPEED, Ohougi.RUN_FROM, 74);
     }
 
     // ------------------------------------------------------------ 煽り・盾

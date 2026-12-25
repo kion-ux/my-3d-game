@@ -62,6 +62,11 @@ final class NameplatePart {
         return e == target && show > 0.3F && placed;
     }
 
+    /** 左上の情報とボスの体力帯を避けた、いちばん上の高さ */
+    static float top(float x, float half) {
+        return x - half < Hud.infoRight ? Hud.headerBottom + 26F : Math.max(x - half < Hud.headerRight ? Hud.headerRowBottom + 22F : 26F, Hud.bossBottom + 22F);
+    }
+
     static float x() {
         return x;
     }
@@ -91,7 +96,7 @@ final class NameplatePart {
         // 頭上が画面の外なら、上端と左上の情報を避けて止める
         float half = 50F;
         tx = Math.max(half + 6F, Math.min(Hud.w - half - 6F, tx));
-        float top = tx - half < Hud.infoRight ? Hud.headerBottom + 26F : Math.max(tx - half < Hud.headerRight ? Hud.headerRowBottom + 22F : 26F, Hud.bossBottom + 22F);
+        float top = top(tx, half);
         ty = Math.max(top, Math.min(Hud.h / 2F - 26F, ty));
         if (!placed) {
             placed = true;

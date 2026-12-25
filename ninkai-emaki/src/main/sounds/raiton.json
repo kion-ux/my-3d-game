@@ -488,5 +488,32 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "raiton.tenrai_kannari.raijin": {
+    "subtitle": "subtitles.ninkai.raiton.tenrai_kannari.raijin",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tenrai_kannari/raijin",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "raiton.tenrai_kannari.tame": {
+    "subtitle": "subtitles.ninkai.raiton.tenrai_kannari.tame",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tenrai_kannari/tame",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "raiton.tenrai_kannari.kannari": {
+    "subtitle": "subtitles.ninkai.raiton.tenrai_kannari.kannari",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tenrai_kannari/kannari",
+        "attenuation_distance": 192
+      }
+    ]
   }
 }

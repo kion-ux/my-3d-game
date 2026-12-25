@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
 
 /** 鉤糸の検証用（開発時のみ）: 塔の並ぶ大路を建て、大路に沿って自動で糸を渡っていく。平らな世界（地面 y=-60）の +X へ伸びる。 */
 public final class WireStage {
-    private static final int G = -61, LEN = 250;
+    private static final int G = -61, LEN = 330;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private WireStage() {}
@@ -202,7 +202,7 @@ public final class WireStage {
         p.setXRot((float) pitch);
         if (wait > 0) wait--;
         if (!down) {
-            boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.33 : v.y < -0.12 && height < 30 || v.y < 0 && height < 8;
+            boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.33 : v.y < (height > 13 ? -0.45 : 0.12) && height < 34 || v.y < 0 && height < 8;
             if (swings < max && wait == 0 && ready) {
                 wire(true);
                 held = 0;
@@ -211,7 +211,7 @@ public final class WireStage {
         } else {
             held++;
             boolean swing = MoveEngine.state() == MoveState.SWING;
-            if (swing && held > 7 && v.y > 0.55 || held > 45 || held > 8 && !WireEngine.any()) {
+            if (swing && held > 7 && v.y > (height > 12 ? 0.30 : 0.55) || held > 45 || held > 8 && !WireEngine.any()) {
                 wire(false);
                 wait = 5;
             }

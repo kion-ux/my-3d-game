@@ -306,16 +306,19 @@ def _(k):
     return drive(bell + up + bubbles(s, 70, 2602, 280, 1000, (.015, .05)) * .7, 1.5)
 
 
-@sound('suiton.suiryuu_shouten.rise', ja='水龍が地を割って昇る', en='Water dragon bursts forth', dist=80)
+@sound('suiton.suiryuu_shouten.rise', ja='水龍が地を割って昇る', en='Water dragon bursts forth', dist=96)
 def _(k):
-    s = 2.8
+    s = 3.4
     t = T(s)
     boom = sine(glide(s, 190, 64, .10)) * hit(s, .002, .22) * .9
     c = 520 + 1500 * np.clip(t / .8, 0, 1) - 900 * np.clip((t - .9) / 1.5, 0, 1)
     climb = tvf(noise(s, 2610, .55), c * .45, c * 1.9, slope=17, res=8) * env(s, (0, 0), (.04, 1), (.9, .85), (s, 0), curve=1.4) * 1.5
     voice = growl(s, 118 + 70 * np.clip(t / .5, 0, 1) - 40 * np.clip((t - .6) / 1.2, 0, 1), 2611, .55)
     voice = tvf(voice, 220, 900 + 1500 * np.exp(-((t - .4) / .3) ** 2), slope=16, res=8) * env(s, (0, 0), (.10, .6), (.45, 1), (1.2, .2), (s, 0)) * 1.4
-    return drive(slap(s, 2612, 2.0, 1.1) * 1.3 + boom + climb + voice + bubbles(s, np.interp(t, [0, .3, s], [120, 90, 10]), 2613, 420, 2200) * .55, 1.8)
+    # 頭上を過ぎていく胴: 近づいて遠ざかる唸り
+    near = np.exp(-((t - .62) / .34) ** 2)
+    over = tvf(noise(s, 2614, .7), 260 + 260 * near, 700 + 2100 * near, slope=17, res=9) * near * wobble(s, 11, .45, 2615) * 1.5
+    return drive(over + slap(s, 2612, 2.0, 1.1) * 1.3 + boom + climb + voice + bubbles(s, np.interp(t, [0, .3, s], [120, 90, 10]), 2613, 420, 2200) * .55, 1.8)
 
 
 @sound('suiton.suiryuu_shouten.loop', ja='水龍が宙を泳ぐ', en='Water dragon swims', loop=True, dist=48)
@@ -362,17 +365,18 @@ def _(k):
     taiko = sine(glide(s, 350, 165, .05)) * hit(s, .001, .15) * 1.0
     jaw = bp(noise(s, 2650, 0), 1200, 5200) * hit(s, .0005, .022) * 1.6
     wave = tvf(noise(s, 2651, .6), 210, 780 + 3000 * np.exp(-t / .28), slope=17, res=6) * env(s, (0, 0), (.03, 1), (.7, .62), (1.3, .25), (s, 0), curve=1.6) * 1.7
-    gulps = sum(later(sine(glide(s, 470 - 60 * i, 170, .10)) * hit(s, .006, .10), .22 + .17 * i) * .55 for i in range(3))  # 胴が流れ込む喉の音
+    gulps = sum(later(sine(glide(s, 470 - 45 * i, 165, .10)) * hit(s, .006, .10), .22 + .17 * i) * .55 for i in range(5))  # 胴が流れ込む喉の音
     rain = bubbles(s, np.interp(t, [0, .2, .8, s], [40, 150, 90, 6]), 2653, 480, 2600, (.006, .028)) * .75
     return drive(slap(s, 2654, 2.3, 1.2) * 1.4 + boom + taiko + jaw + wave + gulps + rain, 2.0)
 
 
-@sound('suiton.suiryuu_shouten.geyser', ja='地の底から潮が返る', en='Water surges back up', dist=64)
+@sound('suiton.suiryuu_shouten.geyser', ja='地の底から潮が返る', en='Water surges back up', dist=90)
 def _(k):
-    s = 2.6
+    s = 3.6
     t = T(s)
     c = 600 + 2300 * np.exp(-((t - .12) / .20) ** 2)
     jet = tvf(noise(s, 2660, .5), c * .35, c * 1.8, slope=16, res=7) * env(s, (0, 0), (.03, 1), (.35, .7), (.8, .15), (s, 0), curve=1.5) * 1.5
     rain = bubbles(s, np.interp(t, [0, .6, 1.1, s], [30, 90, 110, 12]), 2662, 800, 3200, (.004, .016)) * .8
     hiss = bp(noise(s, 2663, .1), 2200, 6000) * env(s, (0, 0), (.6, .30), (1.4, .22), (s, 0)) * .4
-    return drive(slap(s, 2664, 1.5) * 1.2 + jet + rain + hiss, 1.7)
+    clear = sum(suikin(s, f, .16, .55, at) for f, at in ((587, 1.05), (784, 1.30), (880, 1.52), (1175, 1.80), (1568, 2.15)))  # 空が晴れ、虹が渡る
+    return drive(clear + slap(s, 2664, 1.5) * 1.2 + jet + rain + hiss, 1.7)

@@ -50,6 +50,8 @@ public final class FlightCamera {
                 // 弧の底ほど強く吊られる
                 double load = w.bow() ? 0 : w.zip() ? 0.5 : 0.72 + 0.38 * Mth.clamp(speed / 1.1, 0, 1);
                 want = Math.toDegrees(Math.atan2(x, y)) * 1.35 * load;
+                // 真上近くに掛かっても、持つ手の側へは少し傾く
+                if (!w.bow()) want += (w.left() ? -5 : 5) * load;
             }
         }
         // 向きが急に変わる時も、曲がる内側へ少し

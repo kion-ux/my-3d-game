@@ -70,6 +70,8 @@ def num(body, name):
 
 for jid, (where, body) in regs.items():
     j = master.get(jid)
+    if not j and jid.startswith('hiden/'):      # 秘伝は150術の外
+        continue
     if not j:
         say('術の設定', where, f'{jid} は一覧(jutsu_master.json)に無い')
         continue

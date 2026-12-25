@@ -20,11 +20,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 水遁・水龍昇天: 背後の水脈から長さ54の水の龍を呼ぶ。龍は術者の頭上をかすめて天へ昇り、嵐の空で宝珠に雨を集めて身を返し、
+ * 水遁・水龍昇天: 背後の水脈から長さ58の水の龍を呼ぶ。龍は術者の頭上をかすめて天へ昇り、嵐の空で宝珠に雨を集めて身を返し、
  * 狙った相手へ真っ逆さまに落ちて呑み込む。長い胴が同じ穴へ流れ込む間は誰も逃げられず、最後に地の底から潮が返って天へ放り上げる。
  */
 public final class SuiryuuShouten extends Jutsu {
-    public static final float LENGTH = 54F, GIRTH = 1.85F;
+    public static final float LENGTH = 58F, GIRTH = 2.25F;
     /** 蛇の fxParam に入れる段階 */
     public static final int FLY = 0, ROAR = 1, BITE = 2;
     /** 発動 → 地を割るまで。以下は地を割ってからの tick */
@@ -117,7 +117,7 @@ public final class SuiryuuShouten extends Jutsu {
         Vec3 hang = sky(f, tip + 4, 3.5, 27);
         double[] at = {0, 3, 8, 14, 20, 25, 30, DIVE, STRIKE, STRIKE + 3};
         Vec3 dive = f.goal.subtract(hang).normalize().add(0, -0.9, 0).normalize();
-        Vec3[] p = {f.spring.subtract(0, 4, 0), f.spring.add(0, 4.5 * Math.max(0.4, w), 0), sky(f, -0.5, 1.2, 9), sky(f, 10, -5, 15), sky(f, Math.max(12, tip * 0.6 + 6), -14, 22),
+        Vec3[] p = {f.spring.subtract(0, 4, 0), f.spring.add(0, 4.5 * Math.max(0.4, w), 0), sky(f, -0.5, 1.2, 9.8), sky(f, 10, -5, 15.5), sky(f, Math.max(12, tip * 0.6 + 6), -14, 22),
             sky(f, tip + 13, -8, 27), sky(f, tip + 14, 3, 28.5), hang, f.goal, f.goal.add(dive.scale(10))};
         int i = 0;
         while (i < at.length - 2 && t >= at[i + 1]) i++;

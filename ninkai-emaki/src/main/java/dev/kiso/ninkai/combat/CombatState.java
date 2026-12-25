@@ -189,6 +189,18 @@ public final class CombatState {
     }
 
     /** 軽い怯み。アイコンは出ない。プレイヤーは最大4tick、ボスには効かない */
+    /** 状態異常で身動きが取れないか（のけぞりは数えない） */
+    public static boolean disabled(LivingEntity e) {
+        CombatState s = get(e);
+        return s != null && (s.effects & NkEffects.DISABLE_BITS) != 0;
+    }
+
+    /** のけぞりから立て直す */
+    public static void recover(LivingEntity e) {
+        CombatState s = get(e);
+        if (s != null) s.hitstunUntil = 0;
+    }
+
     public static void hitstun(LivingEntity e, int ticks) {
         if (Boss.is(e)) return;
         if (e instanceof net.minecraft.world.entity.player.Player) ticks = Math.min(ticks, 4);

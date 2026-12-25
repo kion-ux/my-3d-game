@@ -138,6 +138,7 @@ public final class CombatClient {
             float k = MeleeTrails.stride(me);
             e.getInput().forwardImpulse *= k;
             e.getInput().leftImpulse *= k;
+            if (e.getInput().forwardImpulse > 0 && MeleeTrails.crowding(me)) e.getInput().forwardImpulse = 0;
         }
         if (!CombatState.has(p, NkEffects.CONFUSION)) return;
         Input in = e.getInput();

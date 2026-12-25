@@ -1,5 +1,7 @@
 package dev.kiso.ninkai.client.jutsu.hiden;
 
+import dev.kiso.ninkai.client.jutsu.hiden.sumi.OofudeFx;
+import dev.kiso.ninkai.client.jutsu.hiden.sumi.SumiToraFx;
 import dev.kiso.ninkai.item.NkTabs;
 import dev.kiso.ninkai.jutsu.hiden.Hiden;
 import dev.kiso.ninkai.mixin.input.CreativeTabsAccess;
@@ -17,6 +19,8 @@ public final class HidenPackFx {
 
     public static void register() {
         NkTabs.secrets = () -> known;
+        OofudeFx.register();
+        SumiToraFx.register();
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             Player p = Minecraft.getInstance().player;
             if (p == null || p.tickCount % 10 != 0) return;

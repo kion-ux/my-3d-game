@@ -187,6 +187,10 @@ final class EnryuHoukouFx {
             // 一人称では顎が視界の上の縁にかかる所まで前へ出す
             double ahead = (fp ? 1.05 : 0.45 + 4.1 * front) + much * (Mth.lerp(front, 1.35, 1.9) * lunge - Mth.lerp(front, 1.35, 2.0) * wind);
             double high = (fp ? up * 0.80 : up * (1 - 0.34 * front)) + much * (1.15 * wind - Mth.lerp(front, 0.55, 0.45) * lunge) + 0.12 * Mth.sin(now * 0.19F);
+            // 離れて見る目には、息を吸う首をもっと高くもたげる
+            float afar = fp || gatherAt >= 0 ? 0 : CoreCurve.smooth((float) (net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(eye) - 8) / 6F) * Mth.clamp((up - 2.5F) / 1.5F, 0, 1);
+            high += afar * (2.6 * wind - 0.4 * lunge);
+            ahead -= afar * 1.3 * wind;
             float lean = much * (0.42F * Mth.sin(now * 0.13F) + swing * turn * (1.15F * lunge - 0.8F * wind)) + 0.9F * front;
             float roll = now * 0.17F;
             if (hole == null) hole = eye.add(f.scale(-2.2)).add(side.scale(6.4)).add(0, -who.getEyeHeight(), 0);
@@ -453,7 +457,7 @@ final class EnryuHoukouFx {
             // 撃った瞬間: 影絵2こまと、口から前へ抜ける圧の輪
             if (c.mine()) Stage.kage(AKA, () -> m);
             Stage.bloom(c, () -> m, 40, 0xFFC070, 0.6F, 1, 3, 10);
-            Stage.shine(e::position, 26, 0xFF8A38, 0.9F, 1, 14, 8);
+            Stage.shine(e::position, 26, 0xFF8A38, 0.9F, 1, 14, 8).shade(0.05F);
             FxScreen.shake(0.7F, 12, m, 30);
             if (c.mine()) {
                 FxScreen.radialBlur(0.45F, 9);
@@ -649,7 +653,7 @@ final class EnryuHoukouFx {
             if (near > 0.35F) FxScreen.chroma(0.6F * near, 10);
         });
         Stage.sky(o, 120, SUSU, 2, 24, 60).glowAt(mid);
-        Stage.shine(() -> mid, 44, 0xFF9A48, 0.75F, 1, 5, 24);
+        Stage.shine(() -> mid, 44, 0xFF9A48, 0.75F, 1, 5, 24).shade(0); // 沈めると、龍に重なった火球が灰色になる
         Stage.bloom(c, () -> mid, 60, 0xFFC890, 0.7F, 1, 4, 14);
     }
 }

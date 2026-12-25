@@ -56,8 +56,7 @@ final class StatusFx {
         }
         if (on(s, NkEffects.BLEED)) { // 血は描かない（ART.md）。開いた傷からは墨がこぼれる
             double v = e.getDeltaMovement().horizontalDistance();
-            if (r.nextFloat() < 0.18F * size + v * 2) put(level, e, r, INK, 0, -0.08, 0);
-            if (r.nextFloat() < 0.10F * size) put(level, e, r, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACK_CONCRETE_POWDER.defaultBlockState()), 0, -0.05, 0);
+            if (r.nextFloat() < 0.28F * size + v * 2) put(level, e, r, INK, 0, -0.08, 0);
         }
         if (on(s, NkEffects.SCORCH)) {
             if (r.nextFloat() < 0.30F * size) put(level, e, r, ParticleTypes.SMALL_FLAME, 0, 0.02 + r.nextDouble() * 0.02, 0);

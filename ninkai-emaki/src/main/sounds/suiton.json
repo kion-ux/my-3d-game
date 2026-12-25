@@ -416,6 +416,23 @@
       }
     ]
   },
+  "suiton.kaiou_gunko.drum": {
+    "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.drum",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kaiou_gunko/drum_1",
+        "attenuation_distance": 120
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/drum_2",
+        "attenuation_distance": 120
+      },
+      {
+        "name": "ninkai:suiton/kaiou_gunko/drum_3",
+        "attenuation_distance": 120
+      }
+    ]
+  },
   "suiton.kaiou_gunko.leap": {
     "subtitle": "subtitles.ninkai.suiton.kaiou_gunko.leap",
     "sounds": [

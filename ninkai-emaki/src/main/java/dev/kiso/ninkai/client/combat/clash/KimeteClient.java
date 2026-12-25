@@ -89,8 +89,8 @@ public final class KimeteClient {
         if (pair == null || !(a instanceof LivingEntity who) || !(v instanceof LivingEntity foe)) return;
         Live l = new Live(new KimeteScene(pair, who, foe, p.origin(), p.yaw(), p.start()), who, foe);
         LIVE.add(l);
-        dev.kiso.ninkai.client.combat.melee.MeleeTrails.stop(who);
-        dev.kiso.ninkai.client.combat.melee.MeleeTrails.stop(foe);
+        ClashFx.halt(who);
+        ClashFx.halt(foe);
         AnimDispatch.handle(new AnimPayload(who.getId(), NkId.of("kime_" + pair.id + "_a"), 1F, false));
         if (pair.victim) AnimDispatch.handle(new AnimPayload(foe.getId(), NkId.of("kime_" + pair.id + "_v"), 1F, false));
         if (who == mc.player) film(l, who);

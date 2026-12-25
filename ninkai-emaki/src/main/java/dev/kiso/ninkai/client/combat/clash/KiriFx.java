@@ -16,7 +16,6 @@ import dev.kiso.ninkai.combat.clash.Tsuba;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.Map;
 import java.util.WeakHashMap;
-import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -148,8 +147,8 @@ final class KiriFx {
         boolean chi = matter(c, 1) == Clash.Matter.CHI, wide = count >= 3, near = near(c), ours = KimeFx.ours(c);
         int stop = (int) c.param(2, 3);
         if (wide) free(c.entity(), c.targetEntity());
-        MeleeTrails.stop(c.entity());
-        MeleeTrails.stop(c.targetEntity());
+        ClashFx.halt(c.entity());
+        ClashFx.halt(c.targetEntity());
         FxRamp ramp = chi ? ClashFx.CHI : ClashFx.IRON;
         int rgb = chi ? 0x6FB4E4 : 0xF08A2A;
         Vec3 at = bite(c, near), f = c.dir, r = new Vec3(-f.z, 0, f.x);

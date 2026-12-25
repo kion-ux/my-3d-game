@@ -23,6 +23,7 @@ public final class ItemInit {
     public static void init(IEventBus modBus, ModContainer container) {
         NkComponents.TYPES.register(modBus);
         FoodEffects.EFFECTS.register(modBus);
+        dev.kiso.ninkai.item.buki.BukiItems.init();
         dev.kiso.ninkai.item.hiden.HidenItems.init(modBus);
         NkItems.ITEMS.register(modBus);
         ToolEntities.TYPES.register(modBus);

@@ -91,6 +91,18 @@ def recipes():
     shaped('oofude', 1, [' RL', 'KFR', 'WK '], 'fude', cat='equipment', L='#minecraft:logs', R='shuniku', K='kinuito', F='fude', W='minecraft:white_wool')
     # 緋龍槍: 丸太の柄に玉鋼の十文字、金の石突、朱に染めた絹の吹き流し
     shaped('hiryuusou', 1, ['RTT', 'KLT', 'GKR'], 'tamahagane', cat='equipment', T='tamahagane', L='#minecraft:logs', R='shuniku', G='minecraft:gold_ingot', K='kinuito')
+    # 刀と武器。玉鋼だけで打てる七つと、気鋼を芯に入れる四つの大業物（刀・大太刀・薙刀・金砕棒）
+    E = dict(cat='equipment', T='tamahagane')
+    shaped('ninjatou', 1, ['  T', 'KT ', 'SK '], 'tamahagane', K='kinuito', S=ST, **E)
+    shaped('kodachi', 1, [' T', 'KT', 'S '], 'tamahagane', K='kinuito', S=ST, **E)
+    shaped('katana', 1, ['  Q', 'KT ', 'SG '], 'kikou', Q='kikou', K='kinuito', S=ST, G='minecraft:gold_ingot', **E)
+    shaped('oodachi', 1, ['  Q', 'RQT', 'SK '], 'kikou', Q='kikou', R='shuniku', K='kinuito', S='#minecraft:logs', **E)
+    shaped('naginata', 1, [' QT', ' RK', 'S  '], 'kikou', Q='kikou', R='shuniku', K='kinuito', S='#minecraft:logs', **E)
+    shaped('rokushaku', 1, ['  T', ' L ', 'T  '], 'tamahagane', L='#minecraft:logs', **E)
+    shaped('kusarigama', 1, ['TT ', ' SC', 'CCT'], 'tamahagane', S=ST, C='minecraft:chain', **E)
+    shaped('tekkoukagi', 1, ['TNT', 'TNT', 'LKL'], 'tamahagane', N=IN, L=LEA, K='kinuito', **E)
+    shaped('kanasaibou', 1, ['TQT', 'TBT', ' S '], 'kikou', Q='kikou', B='minecraft:iron_block', S='#minecraft:logs', **E)
+    shaped('tessen', 1, ['TWT', 'TRT', ' G '], 'tamahagane', W='washi', R='shuniku', G=GN, **E)
     shaped('sumi_no_kubimaki', 1, ['WWW', 'SKR'], 'sumi', cat='equipment', W='#minecraft:wool', S='sumi', K='kinuito', R='minecraft:red_dye')
     shapeless('aizome', 2, ['#minecraft:wool', 'kinuito', 'minecraft:blue_dye'], 'kinuito')
     shaped('aranawa', 2, ['W ', ' W', 'W '], 'minecraft:wheat', W='minecraft:wheat')
@@ -222,6 +234,11 @@ def tags():
     tag('ninkai/tags/item/medicine', ['hyourougan', 'nurigusuri', 'kitsukegusuri', 'houtai'])
     tag('ninkai/tags/item/sweets', ['dango', 'manjuu', 'senbei', 'sakuramochi'])
     tag('c/tags/item/foods', ['onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake', 'hyourougan'])
+    # 刃物は剣として、打つ物と着ける物は、付与の種類ごとに
+    blunt = ['kanasaibou', 'rokushaku', 'tekkoukagi', 'tessen']
+    tag('minecraft/tags/item/swords', ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'kusarigama'])
+    for t in ('weapon', 'sharp_weapon', 'fire_aspect', 'durability', 'vanishing'):
+        tag(f'minecraft/tags/item/enchantable/{t}', blunt)
     tag('c/tags/item/ingots', ['tamahagane', 'kikou'])
     tag('minecraft/tags/item/bookshelf_books', ['shinobi_no_sho'])
 

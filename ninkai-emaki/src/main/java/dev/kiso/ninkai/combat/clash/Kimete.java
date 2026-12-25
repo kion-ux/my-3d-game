@@ -112,7 +112,7 @@ public final class Kimete {
     }
 
     private static String choose(LivingEntity who, LivingEntity foe) {
-        MeleeStyle style = MeleeStyles.of(who);
+        MeleeStyle style = MeleeStyles.of(who).family;
         boolean armed = style.armed;
         if (!humanoid(foe)) return armed ? "tobi" : "tobigeri";
         if (!who.onGround() && who.getY() - foe.getY() > 0.9) return armed ? "amaotoshi" : "kakato";

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "TQT",
+  "TBT",
+  " S "
+ ],
+ "key": {
+  "Q": {
+   "item": "ninkai:kikou"
+  },
+  "B": {
+   "item": "minecraft:iron_block"
+  },
+  "S": {
+   "tag": "minecraft:logs"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:kanasaibou",
+  "count": 1
+ }
+}

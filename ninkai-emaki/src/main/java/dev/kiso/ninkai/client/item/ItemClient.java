@@ -33,6 +33,7 @@ public final class ItemClient {
 
     public static void init(IEventBus modBus, ModContainer container) {
         ItemLooks.register();
+        dev.kiso.ninkai.client.item.buki.BukiClient.register();
         MakimonoLook.register(modBus);
         // NkItemRenderer が3Dの模型で包んだ後に、その上から絵柄の切り替えを被せる
         modBus.addListener(EventPriority.LOWEST, ModelEvent.ModifyBakingResult.class, MakimonoLook::wrap);

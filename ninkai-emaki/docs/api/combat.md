@@ -131,6 +131,15 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - 気拳の星と光は一打目が小さく、重ねるほど大きく、締めで弾ける。
 - **斬り口**（`core/hit_slash`、`Hit.slash()` なら自動）: 振った向きに沿う細い弧、飛沫、遅れて開く紙の裂け目。傾きは斬った者のクリップの、当たる瞬間の刃の走る向き（`BladeTrail.way`）から取り、術の斬りなど手が無い時は斜めに引く。
 
+### 武器10種（`item/buki`）
+`BukiItems` の忍者刀・小太刀・刀・大太刀・薙刀・六尺棒・鎖鎌・手甲鉤・金砕棒・鉄扇。型は `BukiStyles`、見た目は `client/item/buki`。
+
+- **型を借りる**: `MeleeStyle.of("id").like(MeleeStyles.SWORD)` で組み込みの型を写し、変えたい所だけ後から書く（`.timing` `.ground` `.charged` `.whoosh` `.edge` `.hooks`）。`.bareBlade()` は居合と納刀の見得を外す。手まで自前の型は `.family(MeleeStyles.KUNAI)` で、決め手（`Kimete`）がどの得物として扱うかだけを決める。
+- **固有の一手は忍モードの外でも出る**: 右長押しが `Melee.hold(who, true/false)`、忍モードでは左長押し。溜めている間は `MeleeHooks.onCharge(who, ticks)` が毎tick呼ばれる（受け・風車のような「構えている間」の働き）。`Melee.charging(who)` で溜めの長さ、`Melee.release(who, 0..1)` で今すぐ放つ（受け流しの斬り返し）。
+- **帯びる**: 手元の欄にあって手にしていない武器は `NinjaStatus.carry` で全員へ届き、`wear/<id>_osame` が腰・背・帯に出る。抜くと `wear/<id>_saya`（空の鞘）が残る。持ち替えの音と所作は `BukiCarry`。NPC に持たせる時は、描く側で `wear/<id>_osame` / `wear/<id>_saya` を足し、手に `NkItems` の実物を持たせればよい。
+- **新しい武器を足す**: `BukiItems.weapon(…)` に1行、`BukiStyles` に型、`tools/items/buki_models.py` に模型（手に持つ物・`_osame`・`_saya`）、`BukiClient.register` に構え、`tools/items/buki_art.py` に絵。名前の下の一文は `item.ninkai.<id>.lore`、一手の名は `.waza`。
+- 生きた鎖は `client/item/buki/Kusari`。分銅の行き先を、いま流れているクリップの時刻 `HumanAnimator.clipTime` から決めている。鎖で繋がった物を作る時の手本に。
+
 ### 得物の四つの型（刀・逆手・大物・長柄）
 
 忍モードで持つと、バニラの剣は刀（`SWORD`）、斧とメイスは大物（`HEAVY`）、三叉は長柄（`SPEAR`）、クナイは逆手（`KUNAI`）で戦う。新しい刀や槍は `data/ninkai/tags/item/combat/{sword,kunai,heavy,yari}.json` に足すだけで、構え・連撃・軌跡・一人称がすべて付く。

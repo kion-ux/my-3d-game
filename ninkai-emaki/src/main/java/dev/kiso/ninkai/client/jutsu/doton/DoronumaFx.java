@@ -21,6 +21,7 @@ import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -119,7 +120,7 @@ final class DoronumaFx {
         private final float[] floor = new float[(GRID + 1) * (GRID + 1)];
         private final FxStyle body = mud().solid(true).uvA(7, 1.6F).uvB(5, 1.1F).scrollB(0, 0.012F), glint = FxStyle.tile("water", "noise").uvA(6, 1.2F).uvB(9, 2F).ramp(FxRamp.stops(0F, 0x6E5036, 0.5F, 0x9A7A54, 1F, 0xC8AC84)).calm(0.5F).glow(0).bloom(0).lit(1).soft(0);
         private final FxStyle clay = FxStyle.tile("noise", "crack").uvA(6, 3).uvB(7, 2.4F).ramp(CLAY).solid(true).calm(0.45F).glow(0).bloom(0).lit(1).soft(0), split = FxStyle.tile("crack", "noise").uvA(7, 2.4F).uvB(4, 1).ramp(FxRamp.stops(0F, 0x160A06, 0.5F, 0x24100A, 1F, 0x3A1C12)).glow(0).bloom(0).lit(1).soft(0), seam = FxStyle.tile("crack", "noise").uvA(7, 2.4F).uvB(4, 1).ramp(HEAT).heat(1.2F).glow(0.8F).bloom(0.6F).soft(0);
-        private final FxStyle skin = RockMesh.skin(Blocks.MUD.defaultBlockState(), at), belly = RockMesh.skin(Blocks.PACKED_MUD.defaultBlockState(), at), gum = RockMesh.skin(Blocks.PINK_TERRACOTTA.defaultBlockState(), at).tint(0xD08878),
+        private final FxStyle skin = RockMesh.skin(Blocks.TUFF.defaultBlockState(), at).tint(0x9C8A66), belly = RockMesh.skin(Blocks.SMOOTH_SANDSTONE.defaultBlockState(), at).tint(0xE8CFA6), gum = RockMesh.skin(Blocks.PINK_TERRACOTTA.defaultBlockState(), at).tint(0xD08878),
             eye = RockMesh.skin(Blocks.YELLOW_TERRACOTTA.defaultBlockState(), at).tint(0xFFE2A0), baked = RockMesh.skin(Blocks.TERRACOTTA.defaultBlockState(), at), bakedPale = RockMesh.skin(Blocks.WHITE_TERRACOTTA.defaultBlockState(), at);
         private final FxStyle whisker = mud().uvA(1, 3).uvB(1, 2).heat(0.8F);
         private final FxPath path = new FxPath();
@@ -133,7 +134,8 @@ final class DoronumaFx {
         private boolean hard;
         /** 縁ごとの、穴の口までの遠さ */
         private final float[] brink = new float[FLAPS];
-        private FxStyle soil, turf;
+        private final FxStyle[] turf = new FxStyle[FLAPS];
+        private FxStyle soil;
         /** 鯰の居場所（芯から見て、術者と反対の側）。砕ける時の絵も同じ場所を使う */
         private Vec3 lair = new Vec3(0, 0, 2.3);
         private Entity prey;
@@ -153,13 +155,17 @@ final class DoronumaFx {
                 calm[j * (GRID + 1) + i] = n == 0 ? 0 : Mth.clamp(sum / n, -2, 2);
             }
             soil = RockMesh.skin(RockMesh.soil(c, at.add(0, 0.2, 0)), at);
-            turf = MoguriFx.turf(c, at.add(0, 0.2, 0));
+            for (int k = 0; k < FLAPS; k++) {
+                float an = k * Mth.TWO_PI / FLAPS;
+                turf[k] = MoguriFx.turf(c, at.add(Mth.sin(an) * 5.0, 0.2, Mth.cos(an) * 5.0));
+            }
+            hard = firm();
             yaw = yawO = c.rand(0, 360);
             if (e.owner() != null) { // はじめは術者の方を向く
                 Vec3 d = e.owner().position().subtract(at);
                 yaw = yawO = (float) Math.toDegrees(Math.atan2(d.x, d.z)) + 14;
                 double l = Math.max(0.1, d.horizontalDistance());
-                lair = new Vec3(-d.x / l * 2.5 + d.z / l * 0.7, 0, -d.z / l * 2.5 - d.x / l * 0.7);
+                lair = new Vec3(-d.x / l * 3.0 + d.z / l * 0.6, 0, -d.z / l * 3.0 - d.x / l * 0.6);
             }
         }
 
@@ -176,6 +182,17 @@ final class DoronumaFx {
             }
         }
 
+        /** 掘れない地面か。穴が開く前に、足元の材質で見当を付ける */
+        private boolean firm() {
+            int n = 0;
+            for (int i = 0; i < 12; i++) {
+                double x = at.x + Mth.sin(i * 2.4F) * i * 0.33, z = at.z + Mth.cos(i * 2.4F) * i * 0.33;
+                BlockState s = FxDebris.below(c.level, new Vec3(x, at.y + 0.2, z));
+                if (s != null && s.getBlock().getExplosionResistance() > 1.5F) n++;
+            }
+            return n > 6;
+        }
+
         /** 穴が掘れたか、口がどこにあるかを見る */
         private void survey() {
             int dug = 0, all = 0;
@@ -183,7 +200,7 @@ final class DoronumaFx {
                 all++;
                 if (floor[j * (GRID + 1) + i] < calm[j * (GRID + 1) + i] - 0.6F) dug++;
             }
-            hard = dug < all * 0.3F;
+            if (age >= 14) hard = dug < all * 0.3F;
             for (int k = 0; k < FLAPS; k++) {
                 float an = k * Mth.TWO_PI / FLAPS, q = 2.2F;
                 if (!hard) while (q < 5.6F && floor(Mth.sin(an) * q, Mth.cos(an) * q) < calm(Mth.sin(an) * q, Mth.cos(an) * q) - 0.5F) q += 0.1F;
@@ -297,7 +314,7 @@ final class DoronumaFx {
             float now = age + partial;
             a = fired >= 0 ? Math.min(now, fired + 1) : now;
             float since = fired >= 0 ? now - fired : -1, end = e.ending() ? e.fade(partial) : 0;
-            r = (hard ? 4.9F : 5.9F) * (e.ending() ? 1 : Math.min(1, CoreCurve.out((now + 1) / 9F)));
+            r = (hard ? 4.9F : 6.7F) * (e.ending() ? 1 : Math.min(1, CoreCurve.out((now + 1) / 9F)));
             spin = a * 0.105F;
             if (fired >= 0 && e.ending()) return; // 砕けた
             float ero = fired < 0 ? CoreCurve.smooth((end - 0.15F) / 0.85F) : 0;
@@ -355,7 +372,7 @@ final class DoronumaFx {
                 // 外へめくれた芝
                 float cx = s * (q + 0.22F), cz = k * (q + 0.22F);
                 d.at(at.add(cx, y - 0.16, cz)).litFrom(sky).rotY(an + 24 * (h2 - 0.5F)).rotX(30 + 34 * h).scale(0.95F + 0.35F * h2, (0.30F + 0.26F * h) * in, 0.70F);
-                m.draw(d, i % 3 == 1 ? soil : turf);
+                m.draw(d, i % 3 == 1 ? soil : turf[i]);
                 if (hard) continue;
                 // 内へ垂れる板。順に裂けて滑り落ち、また次が割れる
                 float period = 62 + 40 * h, w = fired >= 0 ? 0.35F : Mth.frac((now - 8) / period + h2), slip = CoreCurve.in((w - 0.52F) / 0.36F), back = CoreCurve.smooth((w - 0.90F) / 0.10F);
@@ -369,7 +386,7 @@ final class DoronumaFx {
                 d.at(at.add(s * out, y - 0.12 - sunk, k * out)).litFrom(sky).rotY(an + 180 + 30 * (h - 0.5F)).rotX(tip).rotZ(14 * (h2 - 0.5F) + 20 * slip * (h - 0.5F)).scale(1.05F + 0.4F * h, (0.62F + 0.30F * h2) * in, 0.75F);
                 m.draw(d, soil);
                 d.move(0, 0.02, -0.12).scale(0.92F, 0.94F, 0.7F);
-                m.draw(d, turf, 0);
+                m.draw(d, turf[i], 0);
             }
         }
 
@@ -380,13 +397,18 @@ final class DoronumaFx {
             if (a < 11 || up < -0.6F) return;
             float open = e.ending() ? end * 24 < 3 ? 70 : 70 * (1 - CoreCurve.out((end * 24 - 3) / 3F)) : jaw(a), y = Mth.rotLerp(fired >= 0 ? 1 : partial, yawO, yaw) + 5 * Mth.sin(a * 0.06F), size = 1.08F;
             float lx = (float) lair.x, lz = (float) lair.z, lunge = e.ending() ? CoreCurve.out(end * 24 / 5F) * 1.5F : 0;
-            Vec3 p = at.add(lx * (1 - lunge * 0.4), level(0, 0) * (hard ? 1 : 0) + (hard ? 0 : calm(lx, lz) - Doronuma.LEVEL) - 1.05 + 1.72 * up + 0.07 * Mth.sin(a * 0.11F), lz * (1 - lunge * 0.4));
-            float tilt = 44 + 6 * Mth.sin(a * 0.08F) + (e.ending() ? 14 : 0);
+            Vec3 p = at.add(lx * (1 - lunge * 0.4), level(0, 0) * (hard ? 1 : 0) + (hard ? 0 : calm(lx, lz) - Doronuma.LEVEL) - 1.35 + 1.62 * up + 0.07 * Mth.sin(a * 0.11F), lz * (1 - lunge * 0.4));
+            float tilt = 13 + 4 * Mth.sin(a * 0.08F) + (e.ending() ? 24 : 0);
             FxStyle top = hard ? baked : skin, pale = hard ? bakedPale : belly, in = hard ? baked : gum;
             for (int k = 0; k < 2; k++) {
-                d.at(p).litFrom(at.add(0, 1.4, 0)).rotY(y).rotX(-tilt).scale(size).rotX(k == 0 ? -open * 0.50F : open * 0.50F);
+                d.at(p).litFrom(at.add(0, 1.4, 0)).rotY(y).rotX(-tilt).scale(size).rotX(k == 0 ? -open * 0.62F : open * 0.30F);
                 RockMesh m = RockMesh.of(k == 0 ? "namazu_ue" : "namazu_sita");
-                for (int i = 0; i < m.size(); i++) m.draw(d, i == 1 ? pale : i == 2 ? in : k == 0 && (i == 3 || i == 4) ? hard ? pale : eye : top, i);
+                for (int i = 0; i < m.size(); i++) if (k == 0 && (i == 3 || i == 4)) { // 目は大きく誇張する
+                    float[] o = m.center(i);
+                    d.push().move(o[0], o[1] + 0.10, o[2]).scale(1.55F).move(-o[0], -o[1], -o[2]);
+                    m.draw(d, hard ? pale : eye, i);
+                    d.pop();
+                } else m.draw(d, i == 1 ? pale : i == 2 ? in : top, i);
             }
             whiskers(d, p, y, tilt, open, size, hard);
             // 反対側で泥を打つ尾びれ
@@ -498,7 +520,7 @@ final class DoronumaFx {
         Entity t = c.entity();
         if (t == null) return;
         int stay = (int) c.param(0, Doronuma.BAKED), fall = 26, seed = c.raw.seed();
-        float w = Math.max(0.55F, t.getBbWidth() * 1.05F), h = Math.max(0.6F, t.getBbHeight() * 0.62F);
+        float deep = c.param(1, 0), w = Math.max(0.55F, t.getBbWidth() * 1.05F), h = Mth.clamp(t.getBbHeight() * 0.74F - deep, 0.45F, 1.6F); // 沈んだ分は地の面の下。見えている胸だけを包む
         FxStyle shell = RockMesh.skin(Blocks.TERRACOTTA.defaultBlockState(), t.position()), hot = FxStyle.tile("crack", "noise").uvA(1.2F, 1.2F).ramp(HEAT).heat(1.2F).glow(0.8F).bloom(0.6F).soft(0);
         RockMesh m = RockMesh.of("kara");
         Vec3[] last = {t.position()};
@@ -506,7 +528,7 @@ final class DoronumaFx {
             if (t.isAlive() && age < stay) last[0] = t.getPosition(d.partial());
             Vec3 p = last[0];
             float up = CoreCurve.back((age + 0.5F) / 4F);
-            d.at(p).litFrom(p.add(0, 1.4, 0)).rotY(seed % 360).scale(w, h * up, w);
+            d.at(p.add(0, deep * 0.94, 0)).litFrom(p.add(0, deep + 1.4, 0)).rotY(seed % 360).scale(w, h * up, w);
             if (age < stay) {
                 m.draw(d, shell);
                 float glow = 1 - CoreCurve.smooth(age / 26F);
@@ -539,7 +561,7 @@ final class DoronumaFx {
         RockMesh head = RockMesh.of("namazu_ue"), jaw = RockMesh.of("namazu_sita");
         c.draw(life, (d, t, age) -> {
             // 鯰の頭も部品ごとに砕ける
-            d.at(c.pos.add(lair.x, 0.35, lair.z)).litFrom(c.pos.add(0, 1.5, 0)).rotY((float) lair.y).rotX(-44).scale(1.08F);
+            d.at(c.pos.add(lair.x, 0.35, lair.z)).litFrom(c.pos.add(0, 1.5, 0)).rotY((float) lair.y).rotX(-14).scale(1.08F);
             head.shatter(d, tile, age, life, new Vec3(0, 0.14, 0), 0.14F, new Vec3(0, -1, 0), seed);
             jaw.shatter(d, pale, age, life, new Vec3(0, 0.10, 0), 0.12F, new Vec3(0, -1, 0), seed + 9);
             // 面だった板

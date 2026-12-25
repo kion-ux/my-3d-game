@@ -78,7 +78,7 @@ public final class Doronuma extends Jutsu {
             JutsuZone.make(ctx, "doton/doronuma/mire").cylinder(RADIUS, 2.4F).grow(0.2F, 10).life(LIFE).fade(24).param(0).data(pool)
                 .onTick(z -> tick(ctx, z, pool)).onEnd(z -> end(ctx, z, pool)).place(core.add(0, 0.02, 0));
             // 柔らかい地面だけが溶ける。石畳や床の上では、表面を流れる泥になる
-            Terrain.by(ctx).strength(1.5F).noRim().debris(0, 0).lining((s, r) -> Blocks.MUD.defaultBlockState()).lasting(LIFE + 20).spreadSpeed(0.8).crater(core, BOWL, DEEP);
+            Terrain.by(ctx).strength(1.5F).noRim().debris(0, 0).lasting(LIFE + 50).spreadSpeed(0.8).crater(core, BOWL, DEEP);
             ctx.soundAt(core, "doton.doronuma.open", 1.4F, 1F);
         });
     }
@@ -86,7 +86,11 @@ public final class Doronuma extends Jutsu {
     private static void tick(JutsuContext ctx, JutsuZone z, Pool pool) {
         int age = z.age();
         if (pool.baked) {
-            for (LivingEntity t : ctx.enemies(z.position(), RADIUS - 0.6)) if (caught(z, t) && !(t instanceof Player)) t.setDeltaMovement(0, Math.min(0, t.getDeltaMovement().y), 0);
+            for (LivingEntity t : ctx.enemies(z.position(), RADIUS - 0.6)) if (caught(z, t) && (!(t instanceof Player) || age % 2 == 0)) {
+                boolean up = !t.onGround() && t.getY() < z.getY() - LEVEL; // 焼き固まった土に胸で支えられている
+                t.setDeltaMovement(0, up ? 0 : Math.min(0, t.getDeltaMovement().y), 0);
+                t.hurtMarked = true;
+            }
             return;
         }
         if (age > 8 && (pool.ignite || age % 4 == 0 && heated(z))) {
@@ -100,7 +104,7 @@ public final class Doronuma extends Jutsu {
             int in = pool.sunk.merge(t.getId(), 1, Integer::sum);
             double x = t.getX() - c.x, zz = t.getZ() - c.z, d = Math.max(0.2, Math.sqrt(x * x + zz * zz)), deep = Math.min(1, in / (double) STUCK);
             // 渦に流され、芯へ寄せられる。胸まで沈んだら、もう沈まない
-            double spin = 0.045 + 0.05 * (1 - d / r), in2 = (0.9 - d) * 0.040, mud = c.y - LEVEL, down = mud - t.getY();
+            double spin = 0.045 + 0.05 * (1 - d / r), in2 = (1.35 - d) * 0.040, mud = c.y - LEVEL, down = mud - t.getY();
             boolean held = !t.onGround() && down > -0.4 && t.level().getBlockState(BlockPos.containing(t.getX(), c.y - 0.5, t.getZ())).getCollisionShape(t.level(), t.blockPosition()).isEmpty();
             double fall = !held ? Math.min(t.getDeltaMovement().y, 0) - 0.02 : down < t.getBbHeight() * 0.66 ? -SINK : 0;
             Vec3 v = new Vec3(-zz / d * spin + x / d * in2, fall, x / d * spin + zz / d * in2);
@@ -121,7 +125,7 @@ public final class Doronuma extends Jutsu {
                 NkEffects.apply(t, NkEffects.BOUND, Math.max(20, z.life() - age), ctx.caster);
                 ctx.soundAt(t.position(), "doton.doronuma.gulp", 0.8F, 1.15F);
             }
-            if (in % 20 == 10) z.hit().share(0.07F).silent().noCombo().apply(t);
+            if (in % 40 == 10) z.hit().share(0.14F).silent().noCombo().apply(t);
         }
     }
 
@@ -161,15 +165,16 @@ public final class Doronuma extends Jutsu {
         pool.baked = true;
         calm(ctx, pool);
         z.setParam(1);
-        z.setLife(z.age() + BAKED);
+        int stay = Math.min(BAKED, LIFE + 40 - z.age()); // 地面が元に戻る前に砕ける
+        z.setLife(z.age() + stay);
         Vec3 c = z.position();
         for (LivingEntity t : ctx.enemies(c, RADIUS - 0.4)) {
             if (!caught(z, t)) continue;
             z.hit().share(0.4F).noCombo().heavy().apply(t);
             t.removeEffect(NkEffects.BOUND);
-            NkEffects.apply(t, NkEffects.STAGGER, BAKED, ctx.caster);
-            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, BAKED, 6, false, false, false), ctx.caster);
-            ctx.fxOn(t, "clay").params(BAKED).send();
+            NkEffects.apply(t, NkEffects.STAGGER, stay, ctx.caster);
+            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stay, 6, false, false, false), ctx.caster);
+            ctx.fxOn(t, "clay").params(stay, (float) Math.max(0, c.y - LEVEL - t.getY())).send();
         }
         ctx.fx("bake", c).scale(RADIUS).send();
         ctx.soundAt(c, "doton.doronuma.bake", 1.5F, 1F);

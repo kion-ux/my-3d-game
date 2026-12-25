@@ -297,7 +297,7 @@ final class IwayoroiFx {
                     float k = 0.7F + 2.8F * CoreCurve.out(t);
                     d.groundRing(wave.erode(0.1F + 0.9F * t).alpha(0.9F), birth, k * 0.62F, k, 0.55F * (1 - t) + 0.06F, g);
                 });
-                c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(birth.add(0, 0.25, 0)).ring(1.7F, 0.3F).outward().speed(0.06F, 0.18F).lift(0.02F).drag(0.85F).life(16, 30).size(0.35F, 0.85F).sizeCurve(Curve.of(0, 0.45F, 0.4F, 1, 1, 1.25F)).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).rotation(-50, 50).burst(7);
+                c.emit("smoke_billow").ramp(dust).matte().soft(0.6F).at(birth.add(0, 0.25, 0)).ring(1.7F, 0.3F).outward().speed(0.06F, 0.18F).lift(0.02F).drag(0.85F).life(14, 24).size(0.7F, 1.3F).sizeCurve(Curve.of(0, 0.45F, 0.4F, 1, 1, 1.25F)).erode(Curve.of(0, 0.30F, 0.4F, 0.45F, 1, 1)).rotation(-50, 50).alpha(0.55F, Curve.HOLD_FADE).burst(3);
                 c.emit("rock_pebble").ramp(chip).matte().at(birth.add(0, 0.1, 0)).ring(1.4F, 0.5F).upward(16).speed(0.25F, 0.55F).gravity(0.04F).bounce(0.4F).life(20, 36).size(0.04F, 0.09F).playSpeed().randomStart().burst(18);
                 c.debris(birth.add(0, 0.2, 0), UP, 0.9F, 0.36F, 9, 0.18F);
                 FxScreen.shake(0.28F, 8, birth, 10);
@@ -353,7 +353,6 @@ final class IwayoroiFx {
             float an = (who.getVisualRotationYInDegrees() + p.side) * Mth.DEG_TO_RAD;
             Vec3 at = who.position().add(-Mth.sin(an) * p.far, p.high, Mth.cos(an) * p.far);
             c.emit("rock_pebble").ramp(chip).matte().at(at).sphere(p.rock * 0.7F).outward().speed(0.07F, 0.20F).gravity(0.04F).bounce(0.4F).life(12, 24).size(0.03F, 0.075F).playSpeed().randomStart().burst(7);
-            c.emit("smoke_poof_small").ramp(dust).matte().soft(0.2F).at(at).sphere(p.rock * 0.5F).outward().speed(0.03F, 0.09F).drag(0.84F).life(9, 17).size(0.2F, 0.42F).rotation(-40, 40).burst(3);
         }
 
         /** はまった瞬間の土煙と火花 */
@@ -362,7 +361,7 @@ final class IwayoroiFx {
             boolean fp = FxAnchor.firstPerson(who);
             flare = 1;
             if (!fp) {
-                c.emit("smoke_poof_small").ramp(dust).matte().soft(0.2F).at(at).sphere(0.32F).outward().speed(0.03F, 0.10F).drag(0.84F).life(8, 15).size(0.14F, 0.30F).rotation(-40, 40).burst(4);
+                c.emit("smoke_poof_small").ramp(dust).matte().soft(0.2F).at(at).sphere(0.25F).outward().speed(0.03F, 0.08F).drag(0.84F).life(6, 11).size(0.12F, 0.24F).erode(Curve.of(0, 0.1F, 1, 1)).rotation(-40, 40).burst(2);
                 c.emit(FxStyle.spark()).ramp(OCHRE).glow(1).bloom(0.9F).at(at).sphere(0.3F).outward().speed(0.12F, 0.30F).gravity(0.02F).drag(0.92F).life(5, 11).size(0.012F, 0.028F).sizeCurve(Curve.SHRINK).streak(1.2F).burst(7);
             }
             c.emit("rock_pebble").ramp(chip).matte().at(at).sphere(0.35F).outward().speed(0.06F, 0.18F).gravity(0.045F).bounce(0.4F).life(12, 24).size(0.02F, 0.05F).playSpeed().randomStart().burst(fp ? 2 : 4);
@@ -447,7 +446,7 @@ final class IwayoroiFx {
             m.set(bone);
             fly(who, i, Math.min(a, crack - 0.01F), feet, partial);
             float[] o = RockMesh.of(PLATES[i].pieces[0].mesh).center(0);
-            float tremble = a > crack - 2.5F && a < crack ? 0.05F * Mth.sin(a * 11 + i) : 0, big = PLATES[i].rock * 2 / (0.9375F * 1.75F) * (1 + Math.max(0, tremble));
+            float tremble = a > crack - 2.5F && a < crack ? 0.05F * Mth.sin(a * 11 + i) : 0, big = PLATES[i].rock * 2.5F / (0.9375F * 1.75F) * (1 + Math.max(0, tremble));
             RockMesh rock = RockMesh.of("araiwa_" + (1 + i % 2));
             Vector3f from = m.transformPosition(o[0] * 16, o[1] * 16, o[2] * 16, new Vector3f());
             at(d, feet, m).move(o[0], o[1], o[2]).scale(big);
@@ -504,7 +503,7 @@ final class IwayoroiFx {
                     if (n > 0 && in < 1) m.translate(0, -7, 0); // 腹の板は胸板の下に並んで飛ぶ
                     if (pop != 1) m.scale(pop);
                     // 噛み合った熱で割れ目が光り、冷めていく
-                    float hot = in < 1 ? 0.35F * in : Math.max(0.9F * (float) Math.exp(-since * 0.16F), Math.max(flare * 0.45F, i == Iwayoroi.KOURA && a > tie ? 0.10F + 0.14F * breath : 0));
+                    float hot = in < 1 ? 0.28F * in : Math.max(0.62F * (float) Math.exp(-since * 0.30F), Math.max(Math.min(0.40F, flare * 0.24F), i == Iwayoroi.KOURA && a > tie ? 0.10F + 0.14F * breath : 0));
                     RockMesh mesh = RockMesh.of(p.mesh);
                     Hinge[] hs = in >= 1 && !fp ? HINGES.get(p.mesh) : null;
                     int left = -1;

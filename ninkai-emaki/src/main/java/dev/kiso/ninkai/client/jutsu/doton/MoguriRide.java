@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 
 /** 土竜潜りの操作。潜っている間は向いた方へ走り続け、後ろの操作で止まる。土の重みで、向きは少し遅れて付いてくる。 */
@@ -32,6 +33,9 @@ final class MoguriRide {
         // 目を土の中へ下ろす。見た目だけなので、クライアントの自分にしか掛けない
         NeoForge.EVENT_BUS.addListener(EntityEvent.Size.class, e -> {
             if (low && e.getEntity() == Minecraft.getInstance().player) e.setNewSize(e.getNewSize().withEyeHeight((float) EYE));
+        });
+        NeoForge.EVENT_BUS.addListener(RenderHighlightEvent.Block.class, e -> {
+            if (low) e.setCanceled(true); // 土の中から見える、狙ったブロックの枠を消す
         });
         NeoForge.EVENT_BUS.addListener(RenderBlockScreenEffectEvent.class, e -> {
             if (low && e.getPlayer() == Minecraft.getInstance().player) e.setCanceled(true);

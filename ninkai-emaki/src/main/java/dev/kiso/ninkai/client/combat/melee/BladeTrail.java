@@ -311,7 +311,13 @@ public final class BladeTrail {
                 if (head <= 0.05F || gone >= 1) continue;
                 double[] a = onScreen(hit - 1.3F), h = onScreen(hit), b = onScreen(hit + 1.1F);
                 double x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y);
-                if (l < 0.05) continue;
+                if (l < 0.25) {
+                    // 目の前でほとんど動かない手は、体の振りの傾きで
+                    double q = Math.toRadians(line.tilt);
+                    x = Math.cos(q) * (line.left ? -1 : 1);
+                    y = Math.sin(q) * (line.left ? -1 : 1);
+                    l = 1;
+                }
                 x /= l;
                 y /= l;
                 double half = Mth.clamp(l * 0.62, kunai ? 0.55 : 0.80, kunai ? 0.85 : 1.15), cx = Mth.clamp(h[0] * 0.5, -0.30, 0.30), cy = Mth.clamp(h[1] * 0.5, -0.24, 0.12);

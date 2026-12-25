@@ -234,6 +234,7 @@ public final class Wires {
             if (!s.bitten && now - s.born >= s.flight - 0.01) {
                 s.bitten = true;
                 s.bite = now;
+                s.taut = s.tautO = Math.max(s.taut, 0.65F); // 食い込んだ瞬間から張る。一度垂れてから張るようには見せない
                 s.shiver = 1F;
                 WireFx.bite(owner, s);
             }

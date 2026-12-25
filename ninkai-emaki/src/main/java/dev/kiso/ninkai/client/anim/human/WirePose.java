@@ -97,8 +97,9 @@ final class WirePose {
             cam.rotation().transformInverse(V.set((float) d.x, (float) d.y, (float) d.z)).normalize();
             float side = h == 0 ? 1F : -1F;
             // 糸の先が画面の外（真上や後ろ）でも、手首は画面の上の縁に残す
-            float x = Mth.clamp(side * 8.5F + V.x * 6F, -14F, 14F), y = Mth.clamp(-5.5F + V.y * 8F, -9F, 3.5F), z = -14.5F + V.z * 2F;
-            Vector3f to = new Vector3f(V.x, V.y, Math.min(V.z, -0.6F)).normalize();
+            float x = Mth.clamp(side * 9.5F + V.x * 5F, -13.5F, 13.5F), y = Mth.clamp(-6F + V.y * 8F, -9F, 1.4F), z = -13F + V.z * 1.2F;
+            // 前腕は、画面の外にある肘から手首へ向ける（腕の切れ目を見せない）。そこへ糸の向きを混ぜて、引かれているように見せる
+            Vector3f to = new Vector3f(V.x, V.y, Math.min(V.z, -0.6F)).normalize().mul(0.4F).add(new Vector3f(x - side * 14F, y + 18F, z + 4F).normalize()).normalize();
             out.pos[h].lerp(new Vector3f(x, y, z), a);
             out.rot[h].slerp(new Quaternionf().rotationTo(0F, -1F, 0F, to.x, to.y, to.z), a);
             out.busy[h] += (1F - out.busy[h]) * a;

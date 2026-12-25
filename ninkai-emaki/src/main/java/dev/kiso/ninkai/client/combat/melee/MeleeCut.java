@@ -34,6 +34,8 @@ public final class MeleeCut {
     /** 軌跡の色（気を纏えば系統の色） */
     public final int color;
     int age;
+    /** 途中で止められた（斬り結び・弾かれ）。軌跡はそこで消える */
+    boolean cut;
 
     private MeleeCut(FxContext c, LivingEntity who, MeleeStyle style) {
         fx = c;
@@ -75,7 +77,7 @@ public final class MeleeCut {
         // 止めの分だけ長めに生かしておき、終わりは age で決める
         return fx.draw(hit + after + 8, (d, t, a) -> {
             float now = age(d.partial());
-            if (now <= hit + after) p.render(d, now);
+            if (!cut && now <= hit + after) p.render(d, now);
         });
     }
 }

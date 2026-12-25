@@ -9,6 +9,7 @@
 チャンネル名と意味
   <骨>            回転(度)。FORMATS §2 の骨名。値は束縛姿勢からの差
   <骨>_pos        移動(px)。例 hips_pos=(0,-2,0)
+  foot_r_pos      加算クリップで、足を置く場所のずれ(px)。体を動かしても足は床に残り、この分だけ動く（BodyMoves が読む）
   foot_r / _l     足裏の目標 (x, y, z[, つま先の上下, つま先の外向き])。モデル座標。脚の角度は自動で解く
   knee_r / _l     膝の向き(度, 外が正)
   leg_r + shin_r  足の目標の代わりに角度で書く（その脚で foot が一度も使われない時、または footw_r=0 の間）
@@ -329,7 +330,7 @@ class Clip:
         """時刻 t に、書いたチャンネルだけキーを打つ"""
         for k, v in ch.items():
             v = np.atleast_1d(np.asarray(v, float))
-            if k[:4] == 'foot' and k[4] == '_' and len(v) < 5:
+            if k in ('foot_r', 'foot_l') and len(v) < 5:
                 v = np.concatenate([v, np.zeros(5 - len(v))])
             self.ch.setdefault(k, []).append((float(t), v, ease))
         self._js = None
@@ -660,7 +661,7 @@ class Clip:
         return p
 
     def _planted(self):
-        return any(k.startswith('foot_') for k in self.ch)
+        return any(k in ('foot_r', 'foot_l') for k in self.ch)
 
     def mirrored(self, path):
         """左右反転した別のクリップ（JSON の段階で反転）"""

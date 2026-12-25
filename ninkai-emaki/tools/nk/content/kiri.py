@@ -12,14 +12,14 @@ def _both(p, keys):
 HIT = dict(G, hips=(-14, 14, 0), hips_pos=(0, -4.0, -3.0), torso=(-8, 8, 0), chest=(-8, 16, 0), look=(0, 0, 0), aim_r=(-.1, .12, -1), forearm_r=(22, 0, 0), blade_r=(-.55, .8, -.35), aim_l=(-.3, .05, -1), forearm_l=(40, 0, 0), foot_l=(-2.8, 0, -7, 0, 6), foot_r=(3.6, 0, 4.6, -30, 34))
 NOKE = dict(G, hips=(10, 20, 0), hips_pos=(0, -4.2, 3.0), torso=(8, 8, 0), chest=(16, 18, -4), look=(-6, 0, 0), aim_r=(.55, .75, -.1), forearm_r=(40, 0, 0), blade_r=(.5, .75, .7), aim_l=(-.8, .1, -.5), forearm_l=(40, 0, 0), foot_l=(-3.2, 0, -7.6, 12, 8), foot_r=(4.2, 0, 4.4, 0, 44))
 SUBE = dict(G, hips=(-16, 26, 0), hips_pos=(0, -6.2, .6), torso=(-12, 8, 0), chest=(-12, 14, 0), look=(4, 0, 0), aim_r=(.9, -.3, .4), forearm_r=(28, 0, 0), blade_r=(.75, -.05, .75), aim_l=(-.45, -.5, -1), forearm_l=(36, 0, 0), foot_l=(-3.4, 0, -7.0, 0, 8), foot_r=(4.4, 0, 6.6, 0, 48))
-VIEW_R = [(0, (.4, -2.6, -13), (6.6, -8.4, -5.6), 30), (1.6, (7.4, -.4, -8.8), (11.8, -6.4, -2.6), -30, 'out_expo')]
+VIEW_R = [(0, (.4, -2.6, -13), (6.6, -8.4, -5.6), 30), (1.6, (8.2, -3.6, -9.6), (12.6, -10, -3), -30, 'out_expo')]
 
 
 def kiri():
     """斬り結び: 同じ瞬間に打ち合い、弾かれた刃に引かれて上体が反り、低く沈んで足で地を掻きながら滑る"""
     p = Pair('kiri', 22, 0, 0, names=('kiri', None))
-    p.me(0, 0, 0, -.95).me(1.5, 0, 0, -1.0).me(11, 0, 0, -2.5, ease='out_cubic').me(22, 0, 0, -2.5)
-    p.foe(0, 0, 0, .95).foe(1.5, 0, 0, 1.0).foe(11, 0, 0, 2.5, ease='out_cubic').foe(22, 0, 0, 2.5)
+    p.me(0, 0, 0, -1.12).me(1.5, 0, 0, -1.0).me(11, 0, 0, -2.5, ease='out_cubic').me(22, 0, 0, -2.5)
+    p.foe(0, 0, 0, 1.12).foe(1.5, 0, 0, 1.0).foe(11, 0, 0, 2.5, ease='out_cubic').foe(22, 0, 0, 2.5)
     _both(p, [(0, HIT, 'linear', {}), (1.8, NOKE, 'out_expo', {}), (3.4, NOKE, 'linear', dict(chest=(19, 22, -5))), (7, SUBE, 'inout_sine', {}), (11.5, SUBE, 'out_sine', dict(hips_pos=(0, -6.8, .4), chest=(-14, 15, 0))), (22, G, 'inout_sine', {})])
     p.a.lag(blade_r=.3, aim_l=.4, forearm_l=.7)
     p.a.view('r', [*VIEW_R, (7, (8.4, -5.6, -8.8), (12.6, -11.4, -3), -50, 'inout_sine'), (12, (8.2, -6.0, -8.8), (12.6, -11.8, -3), -50), (22, *FP_K, 'inout_sine')])
@@ -30,13 +30,13 @@ def kiri():
 def kiritsuyoi():
     """三合目: 体ごと弾き飛ばされ、片手を地について長く滑る"""
     p = Pair('kiritsuyoi', 30, 0, 0, names=('kiri_tsuyoi', None))
-    p.me(0, 0, 0, -.95).me(1.5, 0, 0, -1.05).me(15, 0, 0, -5.0, ease='out_cubic').me(30, 0, 0, -5.0)
-    p.foe(0, 0, 0, .95).foe(1.5, 0, 0, 1.05).foe(15, 0, 0, 5.0, ease='out_cubic').foe(30, 0, 0, 5.0)
+    p.me(0, 0, 0, -1.12).me(1.5, 0, 0, -1.05).me(15, 0, 0, -5.0, ease='out_cubic').me(30, 0, 0, -5.0)
+    p.foe(0, 0, 0, 1.12).foe(1.5, 0, 0, 1.05).foe(15, 0, 0, 5.0, ease='out_cubic').foe(30, 0, 0, 5.0)
     AIR = dict(NOKE, hips=(20, 24, 0), hips_pos=(0, .8, 2), torso=(12, 8, 0), chest=(20, 22, -6), look=(-12, 0, 0), aim_r=(.8, .9, .3), blade_r=(.6, .6, 1), aim_l=(-1, .6, -.2), forearm_l=(24, 0, 0), foot_l=(-3.2, 3.6, -6.4, 30, 8), foot_r=(4.2, 2.6, -1, 20, 30))
     TE = dict(SUBE, hips=(-26, 34, 0), hips_pos=(0, -7.8, .6), torso=(-20, 8, 0), chest=(-20, 6, 8), look=(6, 0, 0), aim_r=(1, .3, .6), forearm_r=(24, 0, 0), blade_r=(.7, .4, .8), aim_l=(-.55, -1, -.5), forearm_l=(4, 0, 0), foot_l=(-4.2, 0, -6.0, 0, 20), foot_r=(5.0, 0, 8.2, 0, 56))
     _both(p, [(0, HIT, 'linear', {}), (1.8, NOKE, 'out_expo', {}), (4.4, AIR, 'out_sine', {}), (7.6, TE, 'in_quad', {}), (9, TE, 'out_quad', dict(hips_pos=(0, -7.2, .6))), (16, TE, 'inout_sine', {}), (30, G, 'inout_sine', {})])
     p.a.lag(blade_r=.3, aim_l=.4, forearm_l=.7)
-    p.a.view('r', [*VIEW_R, (5, (9, 1.4, -7.4), (12.8, -4.6, -1.6), -36, 'out_sine'), (8, (9.4, -4.0, -8.2), (13.2, -10, -2.4), -60, 'in_quad'), (16, (9.2, -4.6, -8.2), (13.2, -10.6, -2.4), -60), (30, *FP_K, 'inout_sine')])
+    p.a.view('r', [*VIEW_R, (5, (9.4, -2.6, -8.6), (13.4, -9, -2.4), -36, 'out_sine'), (8, (9.4, -4.0, -8.2), (13.2, -10, -2.4), -60, 'in_quad'), (16, (9.2, -4.6, -8.2), (13.2, -10.6, -2.4), -60), (30, *FP_K, 'inout_sine')])
     p.a.view('l', [(0, *FP_OFF_L), (5, *FP_OFF_L), (8, (-3.6, -8.8, -11), (-8.4, -13.8, -4.4), 80, 'in_quad'), (16, (-3.6, -8.8, -11), (-8.4, -13.8, -4.4), 80), (20, *FP_OFF_L, 'in_quad'), (30, *FP_OFF_L)])
     p.a.cam(rot=[[0, 0, 0, 0], [1.4, -4.4, 1.8, 3, 'out_expo'], [5, -3, 0, 4, 'out_sine'], [8, 4, 0, -1.6, 'in_quad'], [16, 1, 0, 0, 'inout_sine'], [30, 0, 0, 0]])
     return p
@@ -49,8 +49,8 @@ SERI = dict(G, hips=(-16, -10, 0), hips_pos=(0, -4.6, -2.4), torso=(-10, -2, 0),
 def tsuba():
     """鍔迫り合い: 噛み合った刃を両手で押し合う。拍ごとに二人が体を入れる"""
     p = Pair('tsuba', 46, 0, 0, names=('tsuba', None))
-    p.me(0, 0, 0, -.95).me(46, 0, 0, -.95)
-    p.foe(0, 0, 0, .95).foe(46, 0, 0, .95)
+    p.me(0, 0, 0, -1.12).me(46, 0, 0, -1.12)
+    p.foe(0, 0, 0, 1.12).foe(46, 0, 0, 1.12)
     OSU = dict(SERI, hips=(-24, -4, 0), hips_pos=(0, -5.2, -3.0), torso=(-14, 2, 0), chest=(-14, 6, 0), look=(12, 0, 0), aim_r=(-.18, .28, -1), forearm_r=(44, 0, 0), blade_r=(-.4, .9, .05), aim_l=(.25, .08, -1), forearm_l=(42, 0, 0), foot_r=(3.8, 0, 6.4, -46, 30))
     TAME = dict(SERI, hips=(-12, -14, 0), hips_pos=(0, -5.2, -1.0), chest=(-6, -4, 0), forearm_r=(82, 0, 0), forearm_l=(76, 0, 0))
     k = [(0, HIT, 'linear', {}), (4, SERI, 'inout_sine', {})]
@@ -75,8 +75,8 @@ def tsuba():
 def tsubakachi():
     """競り勝つ: 肩で押し割り、開いた相手へ刃を返して立つ"""
     p = Pair('tsubakachi', 24, 0, 0, names=('tsuba_kachi', None))
-    p.me(0, 0, 0, -.95).me(5, 0, 0, -.5, ease='out_quad').me(24, 0, 0, -.5)
-    p.foe(0, 0, 0, .95).foe(9, 0, 0, 2.6, ease='out_cubic').foe(24, 0, 0, 2.6)
+    p.me(0, 0, 0, -1.12).me(5, 0, 0, -.5, ease='out_quad').me(24, 0, 0, -.5)
+    p.foe(0, 0, 0, 1.12).foe(9, 0, 0, 2.6, ease='out_cubic').foe(24, 0, 0, 2.6)
     p.A(0, SERI).A(1.6, SERI, 'inout_sine', hips=(-10, -20, 0), hips_pos=(0, -5.4, 0), chest=(-6, -10, 0))
     p.A(3.6, SERI, 'in_quad', hips=(-20, 34, 0), hips_pos=(0, -4.8, -5.4), torso=(-10, 14, 0), chest=(-10, 34, 0), aim_r=(-.8, .1, -.8), forearm_r=(20, 0, 0), blade_r=(-.8, .6, .2), aim_l=(-.5, -.2, .3), forearm_l=(60, 0, 0), foot_l=(-2.8, 0, -8.6, 0, 6), foot_r=(3.8, 0, 4.6, -46, 26))
     p.A(9, SERI, 'out_sine', hips=(-16, 40, 0), hips_pos=(0, -5.4, -4.6), torso=(-8, 16, 0), chest=(-6, 38, 4), aim_r=(-1, .3, -.2), forearm_r=(20, 0, 0), blade_r=(-.6, .6, .7), aim_l=(-.6, -.2, .4), forearm_l=(60, 0, 0), foot_l=(-2.8, 0, -8.6, 0, 6), foot_r=(3.8, 0, 4.6, -40, 30)).A(24, G)

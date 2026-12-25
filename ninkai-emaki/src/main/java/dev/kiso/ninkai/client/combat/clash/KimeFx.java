@@ -177,9 +177,9 @@ final class KimeFx {
         FxStyle star = FxStyle.sprite("blast_flash").ramp(ClashFx.CHI).heat(1.2F).glow(0.8F).bloom(0.6F).soft(0).front();
         float rot = c.rand(0, 360);
         c.draw(big ? 5 : 3, (d, t, age) -> d.billboard(star.frameAt(0.2F + 0.8F * t), at, (big ? 0.72F : 0.36F) * s * ns, rot));
-        FxStyle ring = FxStyle.brushRing(0.84F, 0.11F).ramp(ClashFx.CHI).heat(1.1F).glow(0.6F).bloom(0.5F).soft(0);
+        FxStyle ring = FxStyle.brushRing(0.88F, 0.06F).ramp(ClashFx.CHI).heat(1.1F).glow(0.6F).bloom(0.5F).soft(0);
         float start = c.rand(0, 1);
-        for (int i = 0; i < (big ? 2 : 0); i++) {
+        for (int i = 0; i < (big ? 1 : 0); i++) {
             float far = 0.25F + 0.55F * i, wait = big ? slow * 0.9F : 0;
             c.draw(i, (int) (8 + wait), (d, t, age) -> {
                 float k = big ? run(age, wait) / (run(8 + wait, wait)) : out(t);

@@ -172,7 +172,7 @@ public final class Clash {
             else NkAnim.play(foe, "fumare");
             // いったん相手の上へ寄り、肩を踏んで離れる
             double gap = Math.sqrt(foe.distanceToSqr(who));
-            HitStop.set(who, to.scale(Mth.clamp((gap - 0.9) / 6, 0, 0.3)).add(0, 0.24, 0));
+            HitStop.set(who, to.scale(Mth.clamp((gap - 0.75) / 4.4, 0, 0.46)).add(0, 0.24, 0));
             Midare.of(who).attackLock = level.getGameTime() + 12;
             Later.run(level, 5, () -> {
                 if (!who.isAlive() || !foe.isAlive()) return;

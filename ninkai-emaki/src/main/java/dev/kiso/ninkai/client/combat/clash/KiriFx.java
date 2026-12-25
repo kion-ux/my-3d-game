@@ -37,6 +37,9 @@ final class KiriFx {
     private static final Map<Entity, long[]> LOCKS = new WeakHashMap<>();
     private static int foe = -1;
     private static long until, lastFrame;
+    /** 返しの間だけ、一人称の目が相手を追う */
+    private static int seen = -1;
+    private static long seenUntil;
 
     private KiriFx() {}
 
@@ -65,7 +68,7 @@ final class KiriFx {
 
     static void clear() {
         LOCKS.clear();
-        foe = -1;
+        foe = seen = -1;
     }
 
     private static boolean held() {
@@ -78,8 +81,10 @@ final class KiriFx {
         long now = System.nanoTime();
         float dt = Math.min(0.1F, (now - lastFrame) / 1.0E9F);
         lastFrame = now;
-        if (p == null || !held() || Minecraft.getInstance().isPaused()) return;
-        Entity e = p.level().getEntity(foe);
+        if (p == null || Minecraft.getInstance().isPaused()) return;
+        boolean held = held();
+        if (!held && (p.level().getGameTime() >= seenUntil || !Minecraft.getInstance().options.getCameraType().isFirstPerson())) return;
+        Entity e = p.level().getEntity(held ? foe : seen);
         if (e == null) return;
         float part = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 d = e.getEyePosition(part).add(0, -0.25, 0).subtract(p.getEyePosition(part));
@@ -89,6 +94,12 @@ final class KiriFx {
         p.yRotO += yaw;
         p.setXRot(p.getXRot() + pitch);
         p.xRotO += pitch;
+    }
+
+    private static void follow(FxContext c, int ticks) {
+        if (c.entity() != Minecraft.getInstance().player || c.targetEntity() == null) return;
+        seen = c.targetEntity().getId();
+        seenUntil = c.level.getGameTime() + ticks;
     }
 
     private static void free(Entity a, Entity b) {
@@ -313,6 +324,7 @@ final class KiriFx {
 
     /** 突きを見切って踏む: 得物が地へめり込み、足元から土と墨の輪が弾ける */
     private static void mikiri(FxContext c) {
+        follow(c, 10);
         Vec3 at = c.pos, f = c.dir;
         boolean near = near(c);
         FxStyle crack = FxStyle.sprite("rock_crack_" + (1 + c.random.nextInt(3))).ramp(FxRamp.INK).glow(0).bloom(0).lit(1).alpha(0.9F);
@@ -337,6 +349,7 @@ final class KiriFx {
 
     /** 払いを跳んで、相手の肩を踏む: 足の下で気が潰れ、下向きの筆が走る */
     private static void fumi(FxContext c) {
+        follow(c, 17);
         Vec3 at = c.pos;
         boolean near = near(c);
         FxStyle ring = FxStyle.brushRing(0.82F, 0.1F).ramp(ClashFx.CHI).glow(0.5F).bloom(0.35F).soft(0).edgeSoft(0.1F);
@@ -378,6 +391,7 @@ final class KiriFx {
 
     /** 掴みから瞬身で抜けた: 腕の中に残ったのは墨の影だけ。一息おいて、墨の滴になって崩れる */
     private static void utsusemi(FxContext c) {
+        follow(c, 14);
         Entity who = c.entity(), foe = c.targetEntity();
         Vec3 at = c.pos;
         float h = who == null ? 1.8F : who.getBbHeight();

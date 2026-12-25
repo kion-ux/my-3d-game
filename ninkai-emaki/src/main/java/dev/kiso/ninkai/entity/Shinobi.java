@@ -89,7 +89,14 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
     public enum Mood { CALM, WARY, FIGHT, SEARCH, FLEE }
 
     /** 戦っていない時の居ずまい */
-    public enum Posture { STAND, SIT, WHET, WATCH, SLEEP }
+    public enum Posture {
+        STAND, SIT, WHET, WATCH, SLEEP, GRILL, TALK, LISTEN;
+
+        /** 腰を下ろしているか */
+        public boolean seated() {
+            return this != STAND && this != WATCH;
+        }
+    }
 
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Shinobi.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(Shinobi.class, EntityDataSerializers.INT);
@@ -115,6 +122,10 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
     private long beatenUntil;
     /** 仲間を倒されて昂っている・怯んでいる時刻まで */
     private long furyUntil;
+    /** 焚き火のまわりで決めた席と、そこでしていること。隣と重ならないように見せ合う */
+    @Nullable public dev.kiso.ninkai.entity.ai.CampGoal.Seat seat;
+    /** あくびをしている間。目がおろそかになる */
+    private int dull;
     private int startle, weaveBreaks;
     private ItemStack weapon = ItemStack.EMPTY;
 
@@ -466,7 +477,22 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
 
     /** 手の得物（投げる間は忍具に持ち替えている） */
     public ItemStack weapon() {
-        return weapon.isEmpty() ? getMainHandItem() : weapon;
+        return weapon;
+    }
+
+    /** 得物を収める。鞘のある者は、鞘に刀が見える */
+    public void sheathe() {
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+    }
+
+    public boolean dull() {
+        return dull > 0;
+    }
+
+    public void yawn() {
+        dull = 50;
+        NkAnim.play(this, "teki_akubi");
+        voice("akubi", 0.6F);
     }
 
     public void drawWeapon() {
@@ -487,6 +513,7 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (startle > 0) startle--;
+        if (dull > 0) dull--;
         LivingEntity foe = getTarget();
         if (foe != null && !foe.isAlive()) won(foe);
         senses.tick();

@@ -52,7 +52,6 @@ public final class NpcDebug {
         });
     }
 
-    /** 見回りを一組、近くに湧かせる */
     /** 利き手を左に（right で戻す） */
     public static void hand(String[] a) {
         Minecraft mc = Minecraft.getInstance();
@@ -60,6 +59,7 @@ public final class NpcDebug {
         mc.options.broadcastOptions();
     }
 
+    /** 見回りを一組、近くに湧かせる */
     public static void patrol(String[] a) {
         run(p -> LogUtils.getLogger().info("[npc] patrol {}", Patrols.spawn(p.serverLevel(), p, p.getRandom())));
     }
@@ -91,6 +91,17 @@ public final class NpcDebug {
             } catch (ReflectiveOperationException e) {
                 LogUtils.getLogger().error("[npc]", e);
             }
+        }));
+    }
+
+    /** いちばん近い者に、決めた術の印を結ばせる。 系統/術 [印1つの tick] [溜め 0..1] */
+    public static void cast(String[] a) {
+        run(p -> all(p).stream().findFirst().ifPresent(s -> {
+            if (s.getTarget() == null) s.alarm(p, false);
+            s.act(null);
+            var j = dev.kiso.ninkai.jutsu.NkJutsu.REGISTRY.get(dev.kiso.ninkai.util.NkId.of(a[0]));
+            boolean ok = j != null && dev.kiso.ninkai.jutsu.CastManager.begin(s, j, dev.kiso.ninkai.jutsu.CastOptions.npc().signTicks(a.length > 1 ? Integer.parseInt(a[1]) : 5).power(1F).charge(a.length > 2 ? Float.parseFloat(a[2]) : 1F).channelTicks(40));
+            LogUtils.getLogger().info("[npc] cast {} {}", a[0], ok);
         }));
     }
 

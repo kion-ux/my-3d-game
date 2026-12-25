@@ -75,6 +75,9 @@ final class ShinobiRenderer extends NpcRenderer<Shinobi> {
         posture(l, e, "teki_togu", Shinobi.Posture.WHET);
         posture(l, e, "teki_miharu", Shinobi.Posture.WATCH);
         posture(l, e, "teki_neru", Shinobi.Posture.SLEEP);
+        posture(l, e, "teki_yaku", Shinobi.Posture.GRILL);
+        posture(l, e, "teki_ikou", Shinobi.Posture.TALK);
+        posture(l, e, "teki_kikimimi", Shinobi.Posture.LISTEN);
         for (String f : new String[] {"tanto", "sword", "oomono", "yari", "gou"}) {
             String clip = "player/" + f + "_kamae";
             if (ClipLibrary.has(NkId.of(clip))) l.when(clip, s -> fighting(e) && s.onGround && Math.abs(s.speed) < 0.035F && Math.abs(s.strafe) < 0.035F && !(e.getMainHandItem().getItem() instanceof BowItem) && family(e).equals(f));

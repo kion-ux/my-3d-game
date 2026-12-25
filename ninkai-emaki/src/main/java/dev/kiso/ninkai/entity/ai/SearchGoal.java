@@ -3,6 +3,7 @@ package dev.kiso.ninkai.entity.ai;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.entity.Shinobi;
 import dev.kiso.ninkai.entity.Shinobi.Mood;
+import dev.kiso.ninkai.sound.NkSounds;
 import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -49,7 +50,13 @@ public final class SearchGoal extends Goal {
         Vec3 seen = me.senses.last();
         if (look > 0) {
             look--;
-            if (seen != null && time < 34) me.getLookControl().setLookAt(seen.x, seen.y + 1.4, seen.z, 12F, 20F);
+            if (seen != null && time < 34) {
+                // 目が先、体があとから向く
+                me.getLookControl().setLookAt(seen.x, seen.y + 1.4, seen.z, 12F, 20F);
+                if (time > 7) Steps.turn(me, seen, 5F);
+                if (time == 8) NkSounds.play(me, "people.kinu", 0.5F, 0.9F);
+                gaze = me.getYRot();
+            }
             else {
                 // 左右をゆっくり見回す
                 float yaw = gaze + 65F * (float) Math.sin(time * 0.075);

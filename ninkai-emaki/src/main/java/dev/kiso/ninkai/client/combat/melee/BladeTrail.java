@@ -176,14 +176,14 @@ public final class BladeTrail {
                 b = own[1];
             }
             if (cut.style == dev.kiso.ninkai.combat.melee.MeleeStyles.HEAVY) b *= 1.2F; // 見かけの膨らみ(Emono)に合わせる
-            from = a;
-            to = b;
             again = cut.move.again();
             end = line.hit + AFTER + (again.length == 0 ? 0 : again[again.length - 1]);
             if (edge.startsWith("item_l")) { // 石突きの側
                 a = -a;
                 b = -b;
             }
+            from = a;
+            to = b;
             kunai = Math.abs(b) < 14;
             heavy = cut.style.timing.first() >= 8;
             wide = kunai ? 0.95F : heavy ? 0.92F : 0.80F;

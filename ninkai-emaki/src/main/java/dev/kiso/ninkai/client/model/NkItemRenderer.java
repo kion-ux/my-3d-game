@@ -45,6 +45,7 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static final List<Entry> ENTRIES = new ArrayList<>();
     /** いま renderStatic に渡されている持ち主。{@code ItemRendererMixin} が書く */
     @Nullable private static LivingEntity holder;
+    private static boolean eye;
 
     private final Entry entry;
     /** 揺れもクリップも無い物は1体を全員で使い回す */
@@ -62,6 +63,16 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     public static void register(Supplier<? extends Item> item, String model, @Nullable State state) {
         ENTRIES.add(new Entry(item, NkId.of(model), state));
+    }
+
+    /** 一人称の手の物を、三人称の置き方のまま描く間だけ true（{@code HeldView}）。揺れと worldPos が世界の位置で働く */
+    public static void eye(boolean on) {
+        eye = on;
+    }
+
+    /** いま一人称の手の物を描いているか */
+    public static boolean eye() {
+        return eye;
     }
 
     public static void holder(@Nullable LivingEntity e) {
@@ -139,11 +150,12 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
         display.matrix(ctx, model, root);
         // 一人称の手はワールド描画の後に描かれるが、PoseStack は同じくカメラ基準・ワールド軸
         pose.last().pose().mul(root, full);
-        if (ctx.firstPerson()) NkClock.beginWorld();
-        m.updateFrom(NkClock.now(), full, ctx.firstPerson() ? 0.5F : 1F);
+        boolean near = eye || ctx.firstPerson();
+        if (near) NkClock.beginWorld();
+        m.updateFrom(NkClock.now(), full, near ? 0.5F : 1F);
         MultiBufferSource target = stack.hasFoil() ? type -> type.toString().contains("cutout") ? ItemRenderer.getFoilBufferDirect(buffers, type, false, true) : buffers.getBuffer(type) : buffers;
         NkDraw.model(m, pose.last().pose(), root, target, light, overlay, NkDraw.Visibility.NORMAL);
-        if (ctx.firstPerson()) NkClock.endWorld();
+        if (near) NkClock.endWorld();
         pose.popPose();
     }
 

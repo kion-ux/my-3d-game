@@ -128,3 +128,35 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - **溜め技**: 攻撃ボタンを押し続けると、いまの手が終わってから `<名前>_hold` に入り、離すと打つ（26 tick で満ちる）。
 - **止めは当たりの姿で**: 止めが届いた時、クリップが `hit` の寸前（1.6 tick 以内）なら `hit` の姿まで進めてから止まる。`hit` の時刻には拳や足が伸びきった姿を置くこと。
 - **間合い**: 地上で打っている間、相手が 0.85 ブロックより近ければ前への歩みは 0 になる（`MeleeTrails.crowding`）。
+
+## 弾き合い `combat.clash`（docs/MOTION.md 2-6）
+
+構えの乱れ・弾き・受け・攻守の入れ替わり・決め手。**`Hit` で当てれば自動で掛かる**ので、普通の術や打撃は何もしなくてよい。
+
+| やりたいこと | 書き方 |
+|---|---|
+| 乱れを読む（両サイド） | `Midare.ratio(e)` 0..1、`Midare.broken(e)`、`Midare.warning(e)`（受けられない攻めの予告） |
+| 乱れを足す / 静める（サーバー） | `Midare.add(who, 20F, by)`（満ちれば構え崩れ、true）/ `Midare.clear(who)` |
+| NPC に構えさせる | `Guard.set(npc, true)`。押した直後の 4tick（対人 3）は弾き、その後は受け |
+| 受けさせない・弾かせない | `Hit.unblockable()`。受けだけを貫くなら `guardBreak(-1F)` |
+| 弾かれない術 | B級以上の術は自動で「受けて減らす」だけになる |
+
+### 間で打ち、弾いてくる敵 `ExchangeBrain`
+
+AI に足すだけなら `goalSelector.addGoal(1, new ExchangeGoal(mob, Rank.CHUUNIN, () -> 打ち合ってよいか))`。得物を持ち、相手が 3.6 ブロック以内に来たら打ち合い、離れたら元の AI に返す（素手の敵にも使うなら `ExchangeGoal` を継ぐ）。
+自前の AI から使うなら:
+
+```java
+ExchangeBrain brain = ExchangeBrain.of(this, Rank.JOUNIN);
+brain.tick(target);                       // 間合いにいる間、毎tick。向き・踏み込み・打ち・弾きを全部やる
+if (brain.phase() == Phase.WATCH) { … }   // 息を計っている間だけ、術や間合い取りを挟む
+brain.leave();                            // 離れた・術を使う・逃げる
+brain.begin(MY_PATTERN, 0);               // 見せ場で型を指定して打たせる
+```
+
+- **腕前 `Rank`**: `GENIN`（弾く割合 28 %）`CHUUNIN`（58 %）`JOUNIN`（82 %）`BOSS`（88 %）。2〜4 回弾いた後は必ず強い弾きで攻めに転じる。続けて `endure()` 発（5 / 3 / 2）まともに食らうと、のけぞりから立て直して弾く。`Rank.BOSS.with(型…)` で攻めの型、`.pace(0.85F)` で速さを替える。
+- **型 `Pattern`**: 当たりの間隔（tick）で書く。最後の一打は溜める。`Pattern.of("名", Beat.of("uchi_kesa", 10, Quarter.LEFT_UP, .4), …)`。`Quarter` は**受ける人から見て**どこへ来るか。一打の動きは `nk_anims/player/uchi_*`（`tools/nk/content/clips_hajiki.py`。`hit` イベントを当たりに合わせて速さが変わる）: kesa gyaku nagi ura tame tsuki ashi tsukami。
+- **受けられない攻め** `Beat.Kind`: `THRUST` 弾くだけ / `SWEEP` 跳ぶ / `GRAB` 瞬身。朱の輪・太鼓・頭上の一字は自動。間隔は 14tick 以上あけること。
+- **人型でない体**は `ExchangeBrain.Body` を実装して姿勢を自分で作る（手本: `Mokujin` と `client.combat.clash.MokujinRenderer`）。
+- バニラの人型の敵にも `NkAnim.play` のクリップが掛かる（`VanillaMobs`）。得物を持つヴィンディケーター・ウィザースケルトン・ピグリンブルート・ゾンビは、忍モードの相手とだけ弾き合う（`combat-common.toml` の `clash.vanillaExchange`）。
+- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|off`（自動で弾き、打つ）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。

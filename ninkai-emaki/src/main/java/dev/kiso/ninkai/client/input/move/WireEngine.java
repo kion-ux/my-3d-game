@@ -139,7 +139,8 @@ public final class WireEngine {
         }
         if (s == null) {
             if (buffer > 0) return false;
-            tell(p, p.onGround() || pegsLeft() > 0 ? "msg.ninkai.wire.none" : "msg.ninkai.wire.no_peg");
+            tell(p, p.onGround() || pegsLeft() > 0 || MobilityConfig.wirePegs() == 0 ? "msg.ninkai.wire.none" : "msg.ninkai.wire.no_peg");
+            WireFx.nothing(p);
             return true;
         }
         // 掛ける所が体の反対側なら、そちらの手で放つ（腕が体を横切らない）
@@ -303,6 +304,10 @@ public final class WireEngine {
         Line main = null;
         for (Line l : LINES) if (l.on && l.attached && (main == null || l.age < main.age)) main = l;
         if (main == null) return false;
+        if (main.age == 0) { // このtickに掛かった: 蹴り出した勢いから始める
+            v = p.getDeltaMovement();
+            ground = p.onGround();
+        }
         if (MoveClientConfig.WIRE_TOGGLE.get()) {
             // 切替式では、跳躍キーの短い一押しで離す
             if (MoveEngine.jumpHeld) tapTicks++;
@@ -377,7 +382,7 @@ public final class WireEngine {
             Vec3 flat = dir.lengthSqr() > 0.01 ? dir.normalize() : Vec3.ZERO;
             Vec3 v = p.getDeltaMovement();
             l.haul = 8;
-            p.setDeltaMovement(v.x + flat.x * 0.30, 0.50, v.z + flat.z * 0.30);
+            p.setDeltaMovement(v.x + flat.x * 0.26, 0.46, v.z + flat.z * 0.26);
             p.setOnGround(false);
             MoveEngine.launched();
         }
@@ -447,7 +452,7 @@ public final class WireEngine {
         } else if (MoveEngine.sneakHeld) {
             l.len = l.goal = Math.min(MobilityConfig.wireRange(), l.len + 0.42);
         } else if (l.len > l.goal) {
-            l.len = Math.max(l.goal, l.len - Mth.clamp((l.len - l.goal) * 0.18, 0.10, 0.75));
+            l.len = Math.max(l.goal, l.len - Mth.clamp((l.len - l.goal) * 0.20, 0.10, Math.max(0.75, -v.y)));
         }
         if (l.haul > 0) { // 地を蹴った直後: 糸に引かれて斜め上へ浮き、そのまま弧へ入る
             if (--l.haul < 6 && ground || MoveEngine.sneakHeld) l.haul = 0;
@@ -500,7 +505,7 @@ public final class WireEngine {
             t = s > 1.0E-4 ? vel.normalize() : Vec3.ZERO;
             double a = s / d, cos = Math.cos(a), sin = Math.sin(a);
             Vec3 n2 = n.scale(cos).add(t.scale(sin));
-            double pull = Mth.clamp(d - l.len, -0.2, 0.85), dist = d - Math.max(pull, 0);
+            double pull = Mth.clamp(d - l.len, -0.2, 1.1), dist = d - Math.max(pull, 0);
             move = l.pivot.add(n2.scale(dist)).subtract(grip);
             after = t.scale(cos).subtract(n.scale(sin)).scale(s).subtract(n2.scale(reel ? Math.max(pull, 0) * 0.75 : Math.max(pull, 0) * 0.25));
         } else {

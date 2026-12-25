@@ -21,6 +21,11 @@ public record Rank(String name, float deflect, float block, int strongMin, int s
     /** ボスの土台。攻めの型は {@link #with} で自分の物に差し替える */
     public static final Rank BOSS = new Rank("boss", 0.88F, 0.9F, 2, 3, 8, 16, 0.9F, JOUNIN.patterns);
 
+    /** 続けて何発までまともに食らうか。その次の一打は、体勢を立て直して弾く */
+    public int endure() {
+        return deflect >= 0.8F ? 2 : deflect >= 0.5F ? 3 : 5;
+    }
+
     public Rank with(Pattern... own) {
         return new Rank(name, deflect, block, strongMin, strongMax, restMin, restMax, pace, List.of(own));
     }

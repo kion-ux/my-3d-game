@@ -87,6 +87,9 @@ def recipes():
     shapeless('kinzumi', 1, ['sumi'] + ['minecraft:gold_ingot'] + ['minecraft:glow_ink_sac'], 'sumi')
     shaped('fude', 1, ['  B', ' K ', 'W  '], 'kinuito', B=BAM, K='kinuito', W='#minecraft:wool')
     shaped('kinuito', 1, ['S', 'S', 'S'], STR, S=STR)
+    # 秘伝の得物: 丈ほどの筆は、丸太の柄・朱の漆・束ねた羊毛
+    shaped('oofude', 1, [' RL', 'KFR', 'WK '], 'fude', cat='equipment', L='#minecraft:logs', R='shuniku', K='kinuito', F='fude', W='minecraft:white_wool')
+    shaped('sumi_no_kubimaki', 1, ['WWW', 'SKR'], 'sumi', cat='equipment', W='#minecraft:wool', S='sumi', K='kinuito', R='minecraft:red_dye')
     shapeless('aizome', 2, ['#minecraft:wool', 'kinuito', 'minecraft:blue_dye'], 'kinuito')
     shaped('aranawa', 2, ['W ', ' W', 'W '], 'minecraft:wheat', W='minecraft:wheat')
     shaped('hakushi_makimono', 1, ['SRS', 'WWW'], 'washi', S=ST, W='washi', R='aranawa')

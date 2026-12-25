@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "WWW",
+  "SKR"
+ ],
+ "key": {
+  "W": {
+   "tag": "minecraft:wool"
+  },
+  "S": {
+   "item": "ninkai:sumi"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  }
+ },
+ "result": {
+  "id": "ninkai:sumi_no_kubimaki",
+  "count": 1
+ }
+}

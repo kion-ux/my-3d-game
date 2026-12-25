@@ -107,7 +107,9 @@ public final class Raijuu extends Jutsu {
         }
         switch (h.phase) {
             case EMERGE -> {
-                run(ctx, h, z, at, 0.34);
+                double room = h.prey == null ? 9 : h.prey.position().subtract(at).horizontalDistance();
+                if (h.prey != null && h.t > 2) turn(h, h.prey.position().subtract(at), 14);
+                run(ctx, h, z, at, room < 4 ? 0.06 : 0.34);
                 if (h.t >= 7) enter(ctx, h, RUN);
             }
             case RUN -> chase(ctx, h, z, at);
@@ -223,8 +225,12 @@ public final class Raijuu extends Jutsu {
         Vec3 jaws = h.prey.position().subtract(h.dir.scale(2.15 + h.prey.getBbWidth() * 0.35));
         if (n < 0) {
             h.from = at;
-            run(ctx, h, z, at, 0.10);
-            turn(h, h.prey.position().subtract(at), 30);
+            Vec3 to = h.prey.position().subtract(at);
+            turn(h, to, 40);
+            // 近すぎる獲物には、身を引いて溜めてから跳ぶ
+            Vec3 back = to.horizontalDistance() < 4.6 ? footing(ctx, at, h.dir.scale(-1), 0.42) : null;
+            if (back != null) z.setVelocity(new Vec3(back.x - at.x, Mth.clamp(back.y - at.y, -0.75, 0.8), back.z - at.z));
+            else run(ctx, h, z, at, 0.10);
             return;
         }
         if (n < FLIGHT) {

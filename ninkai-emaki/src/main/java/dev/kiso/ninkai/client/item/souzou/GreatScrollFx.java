@@ -100,9 +100,11 @@ final class GreatScrollFx {
     /** 輪の置き方。y=足元からの高さ */
     private record Hoop(float y, float r, float tilt, float spin) {}
 
-    private static final Hoop[] OUT = {new Hoop(0.52F, 2.95F, 5F, 1.15F), new Hoop(2.05F, 2.45F, 19F, -1.45F), new Hoop(3.50F, 2.70F, 8F, 1.30F)};
+    private static final Hoop[] OUT = {new Hoop(0.42F, 2.95F, 5F, 1.15F), new Hoop(2.45F, 2.55F, 16F, -1.45F), new Hoop(3.80F, 2.80F, 8F, 1.30F)};
     /** 一人称では、目の高さを空けて上下に渡す */
     private static final Hoop[] IN = {new Hoop(0.30F, 2.75F, 4F, 1.0F), new Hoop(1.28F, 3.05F, 5F, -1.2F), new Hoop(3.35F, 2.75F, 9F, 1.1F)};
+    /** 印の前に、紙が身へ締まる時の置き方。頭の上の空が開いて、大印が隠れない */
+    private static final Hoop[] SHUT = {new Hoop(0.50F, 1.30F, 4F, 1.15F), new Hoop(1.22F, 1.42F, 9F, -1.45F), new Hoop(1.90F, 1.30F, 6F, 1.30F)};
     private static final float TALL = 1.04F;
 
     private static final class Rite {
@@ -117,7 +119,7 @@ final class GreatScrollFx {
         float now, jump;
         final double born = NkClock.now();
         boolean skipped;
-        final FxStyle washi = FxStyle.texture(NamePaper.washi()).lit(0.55F).soft(0).solid(true);
+        final FxStyle washi = FxStyle.texture(NamePaper.washi()).lit(0.30F).soft(0).solid(true);
         final FxModel[] rolls;
         final FxModel scroll = new FxModel("item/banjutsu_no_emaki");
         final FxStyle scrollSkin, rollSkin;
@@ -198,10 +200,10 @@ final class GreatScrollFx {
 
         private void cuts() {
             CutList l = CutList.of(e, JutsuRank.S);
-            // 足もとから煽る近い一枚 → 渦の外から見上げて回る → 大印を真下寄りの正面から
+            // 足もとから煽る近い一枚 → 渦の中から、巡る紙と灯っていく紋を見上げる → 締まった紙の上へ大印が落ちるのを正面から
             int a = 15, b = Math.max(8, seal - a - 3);
             l.cut(a).from(l.me(1.0, 0.30, 2.0)).to(l.me(0.75, 0.42, 2.55)).look(l.me(0, 1.55, 0)).lookTo(l.me(0, 2.7, 0)).fov(0.06F, 0.16F).roll(-3, 0);
-            l.cut(b).from(l.me(5.4, 1.7, 2.6)).to(l.me(2.6, 1.25, 6.2)).look(l.me(0, 2.3, 0)).lookTo(l.me(0, 3.6, 0)).fov(0.06F, 0.14F).roll(4, 0);
+            l.cut(b).from(l.me(1.95, 0.42, 1.25)).to(l.me(-1.2, 0.30, 2.35)).look(l.me(0, 2.3, 0)).lookTo(l.me(0, 3.05, 0)).fov(0.18F, 0.30F).roll(7, -4);
             l.cut(3 + GreatRite.CATCH + 1).from(l.me(0.7, 0.45, 5.4)).to(l.me(0.4, 0.55, 6.1)).look(l.me(0, 4.1, 0)).lookTo(l.me(0, 3.8, 0)).fov(0.10F, 0.16F);
             l.out(8);
             l.gaze(1, 6, () -> spot(1, 3.3, 2.3), 0.85F, 0, 0);
@@ -243,15 +245,16 @@ final class GreatScrollFx {
                 if (p == null) continue;
                 c.emit("fire_ember").ramp(fire).glow(0.8F).bloom(0.8F).at(p).sphere(0.22F).outward().speed(0.03F, 0.12F).attract(() -> chest(1), 0.030F, 0.4F).drag(0.93F).life(12, 20).size(0.022F, 0.05F).sizeCurve(Curve.SHRINK).burst(3);
             }
-            Stage.shine(() -> feet(1).add(fore.scale(0.6)).add(0, 1.4, 0), 6, s.bright, fp ? 0.42F : 0.75F, 1, 2, 7);
-            FxStyle pulse = FxStyle.brushRing(0.80F, 0.10F).ramp(fire).glow(0.4F).bloom(0.6F).soft(0.3F), core = FxStyle.glow().ramp(fire).bloom(0.6F).soft(0);
+            // 照り返しは身だけに。紙まで届くと、外の面が沈んで灰色になり、縁が白く焼ける
+            Stage.shine(() -> feet(1).add(fore.scale(0.6)).add(0, 1.4, 0), 2.1F, s.bright, fp ? 0.42F : 0.95F, 1, 2, 7);
+            FxStyle pulse = FxStyle.brushRing(0.82F, 0.05F).ramp(fire).glow(0.25F).bloom(0.35F).heat(0.72F).soft(0.3F), core = FxStyle.glow().ramp(fire).bloom(0.6F).soft(0);
             // 名が胸へ届いた時の、身の内の灯り
             c.draw(9, 9, (d, t, age) -> {
                 Vec3 at = chest(d.partial());
-                d.light(at, 6, s.main, 2.2F * (1 - t));
+                d.light(at, 6, s.main, (fp() ? 0.7F : 1.1F) * (1 - t));
                 if (fp()) return;
-                d.billboard(core.alpha(0.75F * (1 - t)).heat(1.4F - t), at, 0.30F + 0.35F * CoreCurve.out(t), 0);
-                d.billboard(pulse.erode(t * t), at, 0.35F + 0.75F * CoreCurve.out(t), i * 40);
+                d.billboard(core.alpha(0.45F * (1 - t)).heat(0.95F - 0.4F * t), at, 0.30F + 0.35F * CoreCurve.out(t), 0);
+                if (i % 3 == 2) d.billboard(pulse.erode(t * t).alpha(0.8F), at, 0.35F + 0.75F * CoreCurve.out(t), i * 40);
             });
             if (c.mine()) FxScreen.shake(0.05F + 0.07F * i / beats, 3);
         }
@@ -270,7 +273,7 @@ final class GreatScrollFx {
                 FxScreen.shake(0.35F, 9, at, 24);
             }
             Stage.bloom(c, () -> wheel(1, fp()), 40, 0xFF9A60, 0.40F, 1, 5, 14);
-            Stage.shine(() -> wheel(1, fp()), 10, 0xFF8A50, 0.9F, 1, 6, 16);
+            Stage.shine(() -> wheel(1, fp()), 10, 0xFF8A50, 0.55F, 1, 4, 14);
             wind(1.25F);
             FxStyle rays = FxStyle.spokes(26, 0.16F, 0.9F).ramp(ItemBrush.KINTSUGI).glow(0.9F).bloom(0.6F).soft(0).bias(-0.3F);
             FxStyle splat = FxStyle.sprite("ink_splash_3").ramp(ItemBrush.SHU).glow(0.05F).lit(0.4F).soft(0).bias(-0.05F);
@@ -279,7 +282,7 @@ final class GreatScrollFx {
                 if (age < 8) d.warpRing(p, 4.4F * k, age / 8F, 0.20F, 1.1F * (1 - age / 8F));
                 d.billboard(rays.turn(age * 0.05F).alpha(0.55F * (1 - t) * (1 - t)), p, (1.8F + 2.2F * CoreCurve.out(age / 7F)) * k, 0);
                 d.billboard(splat.frameAt(Math.min(0.99F, age / 9F)).erode(CoreCurve.in(t)), p, 2.2F * k, 20);
-                d.light(p, 12, 0xFFB070, 3.6F * (1 - t));
+                d.light(p, 12, 0xFFB070, (fp() ? 1.5F : 3.0F) * (1 - t));
             });
             c.emit("ink_splash_1").ramp(ItemBrush.SHU).glow(0.05F).lit(0.4F).at(at).sphere(0.7F * k).outward().speed(0.10F * k, 0.34F * k).gravity(0.016F * k).drag(0.93F).life(12, 24).size(0.05F * k, 0.13F * k).pickFrame().burst(18);
             ItemBrush.sparks(c, ItemBrush.KINTSUGI).at(at).sphere(0.8F * k).outward().speed(0.12F * k, 0.42F * k).burst(26);
@@ -319,8 +322,11 @@ final class GreatScrollFx {
             return fp ? at.add(new Vec3(-fore.z, 0, fore.x).scale(1.7 * Mth.sin(Mth.PI * down))) : at;
         }
 
-        private Hoop hoop(int k, boolean fp) {
-            return (fp ? IN : OUT)[only != null ? 1 : k];
+        private Hoop hoop(int k, boolean fp, float t) {
+            int i = only != null ? 1 : k;
+            Hoop h = (fp ? IN : OUT)[i], to = SHUT[i];
+            float g = fp ? 0 : CoreCurve.smooth((t - seal + 8.5F) / 7F);
+            return g <= 0 ? h : new Hoop(Mth.lerp(g, h.y, to.y), Mth.lerp(g, h.r, to.r), Mth.lerp(g, h.tilt, to.tilt), h.spin);
         }
 
         private Quaternionf lean(Hoop h, int k, float t) {
@@ -331,7 +337,7 @@ final class GreatScrollFx {
         /** 輪の上の点。s=0..1 は巻き始めから、v=0 が上 1 が下。解けていない所は null */
         @Nullable
         private Vec3 point(int k, float s, float v, float t, float partial, boolean fp) {
-            Hoop h = hoop(k, fp);
+            Hoop h = hoop(k, fp, t);
             float len = open(k, t);
             if (len < 0.01F || s > len) return null;
             Vector3f q = new Vector3f();
@@ -374,12 +380,12 @@ final class GreatScrollFx {
         }
 
         private void ring(FxDraw d, int k, float t, boolean fp, Vec3 feet, Vec3 from, boolean text) {
-            Hoop h = hoop(k, fp);
+            Hoop h = hoop(k, fp, t);
             float len = open(k, t), pull = pull(k, t);
             if (len < 0.012F) return;
             Quaternionf lean = lean(h, k, t);
             NamePaper.Ring r = paper.rings.get(k);
-            float repeat = h.r * Mth.TWO_PI / (TALL * 4F);
+            float repeat = hoop(k, fp, 0).r * Mth.TWO_PI / (TALL * 4F);
             Vector3f q = new Vector3f();
             FxDraw o = d.at(feet);
             o.cloth(washi.window(0, 0, repeat * len, 1), Math.max(6, (int) (92 * len)), 3, (u, v, n) -> {
@@ -455,7 +461,7 @@ final class GreatScrollFx {
             Vec3 in = chest.subtract(p0), side = new Vec3(-in.z, 0, in.x).normalize();
             Vec3 p = p0.add(in.scale(go * go * 0.6 + go * 0.4)).add(side.scale(arc * (fp ? 0.35 : 0.95) * (ring == 1 ? -1 : 1))).add(0, arc * (fp ? 0.30 : 0.55 + 0.12 * (seed % 3)), 0);
             float grow = (1 + 0.95F * CoreCurve.out(x * 2.4F)) * (1 - 0.80F * CoreCurve.in((x - 0.45F) / 0.55F)) * (fp ? 0.62F : 1);
-            Hoop h = hoop(ring, fp);
+            Hoop h = hoop(ring, fp, 0);
             float w = (n.u1() - n.u0()) * h.r * Mth.PI * grow, tall = TALL * NamePaper.TEXT * 0.5F * grow;
             float fade = Math.min(1, k / 1.2F) * (1 - CoreCurve.in((x - 0.86F) / 0.14F));
             FxRamp fire = ItemBrush.fire(n.school());

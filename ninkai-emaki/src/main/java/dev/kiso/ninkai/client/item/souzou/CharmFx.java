@@ -53,7 +53,8 @@ final class CharmFx {
             for (int i = 0; i < n; i++) {
                 float k = Mth.clamp((age - i * 1.3F) / 11F, 0, 1);
                 if (k <= 0 || k >= 1) continue;
-                float y = (up ? CoreCurve.out(k) : 1 - CoreCurve.smooth(k)) * (e.getBbHeight() + 0.5F), rad = (title ? 1.05F : 0.85F) + 0.12F * i;
+                // 印籠の五段のように、足元から昇って一段ずつ高さを変えて止まる
+                float y = (up ? CoreCurve.out(k * 1.5F) * (0.12F + (n - i) * 0.225F) : 1 - CoreCurve.smooth(k)) * (e.getBbHeight() + (up ? 0.1F : 0.5F)), rad = (title ? 0.98F : 0.82F) + (up ? 0.03F : 0.12F) * i;
                 d.at(at.add(0, y, 0)).cylinder(band.erode(k * k).alpha(fp ? 0.5F : 0.95F), rad, rad * 1.03F, up ? 0.20F : 0.13F);
             }
             if (up) d.light(at.add(0, 1, 0), 5, 0xFFD070, (title ? 2.6F : 1.5F) * (1 - t));
@@ -65,13 +66,13 @@ final class CharmFx {
             c.emit("ink_cloud").ramp(ItemBrush.SUMI).matte().ring(0.6F, 0.2F).outward().speed(0.01F, 0.04F).gravity(0.004F).life(12, 22).size(0.08F, 0.18F).alpha(0.6F, Curve.BELL).burst(10);
         }
         // 頭上に「昇」（下がる時は「降」）の一字が立つ
-        FxStyle back = FxStyle.ghost(NamePaper.ji(up ? "noboru" : "kudaru")).ramp(ItemBrush.SUMI).glow(0).soft(0).lit(0).bias(0.02F), ji = FxStyle.ghost(NamePaper.ji(up ? "noboru" : "kudaru")).ramp(up ? ItemBrush.KINTSUGI : ItemBrush.SHU).glow(up ? 0.55F : 0.1F).bloom(up ? 0.9F : 0.2F).soft(0).lit(0).bias(0.08F);
+        FxStyle back = FxStyle.ghost(NamePaper.ji(up ? "noboru" : "kudaru")).ramp(ItemBrush.SUMI).glow(0).soft(0).lit(0).bias(0.02F), ji = FxStyle.ghost(NamePaper.ji(up ? "noboru" : "kudaru")).ramp(up ? ItemBrush.KINTSUGI : ItemBrush.SHU).glow(up ? 0.22F : 0.1F).bloom(up ? 0.6F : 0.2F).soft(0).lit(0).bias(0.08F);
         Vec3 fore = Vec3.directionFromRotation(0, e.getYRot());
         c.draw(3, title ? 26 : 20, (d, t, age) -> {
             float in = CoreCurve.back(Math.min(1, age / 4.5F)), out = CoreCurve.in((t - 0.6F) / 0.4F), size = (title ? 0.95F : 0.74F) * in * (fp ? 0.62F : 1);
             Vec3 at = e.getPosition(d.partial()).add(0, (fp ? e.getEyeHeight() + 0.62 : e.getBbHeight() + 1.05) + (up ? 0.35 : -0.30) * CoreCurve.out(t), 0).add(fp ? fore.scale(2.5) : Vec3.ZERO);
             d.billboard(back.erode(out).alpha(0.9F), at, size * 1.10F, 0);
-            d.billboard(ji.erode(out).heat(1.3F - 0.4F * t), at, size, 0);
+            d.billboard(ji.erode(out).heat((up ? 0.92F : 1.1F) - 0.25F * t), at, size, 0);
         });
         if (!title || !up) return;
         FxStyle rays = FxStyle.spokes(20, 0.2F, 0.9F).ramp(ItemBrush.KINTSUGI).glow(1).bloom(0.6F).soft(0).bias(-0.4F);
@@ -127,7 +128,7 @@ final class CharmFx {
                 int f = Math.max(0, FxGlyph.ORDER.indexOf(ZODIAC.charAt(i)));
                 Vec3 q = v.add(o.right().scale(Mth.sin(ang) * r)).add(o.up().scale(Mth.cos(ang) * r));
                 o.billboard(ink.frame(f).alpha(0.8F).erode(1 - a), q, s * 1.34F, 0);
-                o.billboard(lit.frame(f).heat(0.9F + 0.6F * a).erode(1 - a), q, s, 0);
+                o.billboard(lit.frame(f).heat(0.72F + 0.25F * a).erode(1 - a), q, s, 0);
             }
             if (on) d.light(e.getPosition(d.partial()).add(0, 1.3, 0), 4, 0xFFD88A, 1.4F * (1 - t));
         });

@@ -264,7 +264,7 @@ final class SoraFx {
         int life = (int) c.param(0, 60);
         long born = c.level.getGameTime();
         boolean fp = FxAnchor.firstPerson(e);
-        FxStyle white = FxStyle.tile("fude", "noise").uvA(0.35F, 0.5F).uvB(2, 1).warp(0.08F).ramp(FxRamp.stops(0F, 0xE9E2D2, 0.3F, 0xF6F2E8, 1F, 0xFFFFFF)).heat(1.6F).glow(0.35F).lit(0.25F).edge(0F, 0.03F).edgeSoft(0.06F).soft(0);
+        FxStyle white = FxStyle.tile("fude", "noise").uvA(0.35F, 0.5F).uvB(2, 1).warp(0.08F).ramp(FxRamp.stops(0F, 0xE9E2D2, 0.3F, 0xF6F2E8, 1F, 0xFFFFFF)).heat(1.6F).glow(0.35F).lit(0.05F).edge(0F, 0.03F).edgeSoft(0.06F).soft(0);
         Vec3 fore = Vec3.directionFromRotation(0, e.getYRot()), side = new Vec3(-fore.z, 0, fore.x);
         float[] gone = {0};
         // 刷毛の動き(16tで片道)に合わせ、白い帯が一段ずつ目の前へ塗られていく
@@ -278,7 +278,10 @@ final class SoraFx {
                 if (k <= 0) continue;
                 int s = i % 2 == 0 ? 1 : -1, row = i;
                 float rad = fp ? 1.25F : 1.05F, tall = fp ? 0.42F : 0.46F;
-                d.at(at).cloth(white.erode(gone[0]).alpha(fp ? 0.80F : 1), 26, 2, (u, v, q) -> {
+                // 三人称では、塗った帯は次の一塗りのうちに乾いて消え、白く変わった体が見える
+                float dry = fp ? 0 : CoreCurve.in((age - i * 15F - 9F) / 15F);
+                if (dry >= 1) continue;
+                d.at(at).cloth(white.erode(Math.max(gone[0], dry)).alpha(fp ? 0.80F : 1), 26, 2, (u, v, q) -> {
                     float a = (-75 + 150 * u * k) * s * Mth.DEG_TO_RAD, x = Mth.sin(a) * rad, z = fp ? 0.25F * Mth.cos(a) : Mth.cos(a) * rad;
                     q.set((float) (side.x * x + fore.x * z), row * (tall * 0.86F) + v * tall + 0.05F * Mth.sin(u * 4 + row), (float) (side.z * x + fore.z * z));
                 });
@@ -290,8 +293,9 @@ final class SoraFx {
             FxCapture body = FxCapture.entity(e, d.partial());
             if (body.isEmpty()) return;
             FxStyle paper = FxStyle.ghost(body.texture).uvB(2.2F, 2.2F).ramp(FxRamp.stops(0F, 0xCFC6B4, 0.5F, 0xEDE7DA, 1F, 0xFFFFFF)).heat(1.25F).glow(0.10F).lit(0.55F).soft(0).bias(0.02F);
-            float k = Math.min(1, age / (life - 4F));
-            d.at(e.getPosition(d.partial())).captured(paper.erode(Math.max(1 - k * 1.05F, gone[0])), body);
+            // 足先・手先・頭の天辺から胸へ、白が寄っていく
+            float k = Math.min(1, age / (life - 6F)), front = 1.35F - 1.65F * k, mid = e.getBbHeight() * 0.70F;
+            d.at(e.getPosition(d.partial())).captured(paper.erode(gone[0]), body, (x, y, z) -> Mth.clamp((front - Mth.sqrt(x * x * 2.2F + (y - mid) * (y - mid) * (y > mid ? 2.6F : 0.9F) + z * z * 0.5F)) / 0.30F + 0.5F, 0, 1));
         });
         // 覚えた事が、墨の字屑になって体から剥がれ落ちる
         c.emit("glyph").ramp(ItemBrush.SUMI).glow(0).lit(0.4F).pickFrame().body(e).outward().speed(0.01F, 0.04F).gravity(0.003F).drag(0.95F).turbulence(0.008F, 0.8F).rotation(0, 360).life(18, 34).size(0.05F, 0.10F).erode(Curve.of(0, 0, 0.4F, 0.1F, 1, 1)).rate(fp ? 1 : 2, life);

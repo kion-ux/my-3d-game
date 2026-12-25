@@ -1125,19 +1125,29 @@ public final class FxDraw {
 
     /** {@link FxCapture} で採ったモデルを、この素材で描く（残像・炎や水でできた龍頭など） */
     public FxDraw captured(FxStyle s, FxCapture c) {
+        return captured(s, c, null);
+    }
+
+    /** 採ったモデルの点ごとの欠け具合 0..1（局所座標 → erode）。体の端から変わっていく変化に使う */
+    public interface Eaten {
+        float at(float x, float y, float z);
+    }
+
+    public FxDraw captured(FxStyle s, FxCapture c, @javax.annotation.Nullable Eaten eaten) {
         use(s);
         float[] v = c.data;
         for (int i = 0; i + 32 <= c.size; i += 32) {
             begin4();
             for (int k = 0; k < 4; k++) {
                 int o = i + k * 8;
+                float gone = eaten == null ? 0 : eaten.at(v[o], v[o + 1], v[o + 2]);
                 m.transformPosition(tmp.set(v[o], v[o + 1], v[o + 2]));
                 m.transformDirection(tn.set(v[o + 5], v[o + 6], v[o + 7])).normalize();
                 float nu = (v[o] + v[o + 2]) * 0.9F, nv = v[o + 1] * 0.9F;
                 if (st.mode == FxStyle.TILE) {
-                    raw(tmp.x, tmp.y, tmp.z, nu * st.au - offAu, nv * st.av - offAv, nu * st.bu - offBu, nv * st.bv - offBv, 0.5F, 0.5F, 1, 0, 1, tn.x, tn.y, tn.z);
+                    raw(tmp.x, tmp.y, tmp.z, nu * st.au - offAu, nv * st.av - offAv, nu * st.bu - offBu, nv * st.bv - offBv, 0.5F, 0.5F, 1, gone, 1, tn.x, tn.y, tn.z);
                 } else {
-                    raw(tmp.x, tmp.y, tmp.z, v[o + 3], v[o + 4], nu - offBu, nv - offBv, 0.5F, 0.5F, 1, 0, 1, tn.x, tn.y, tn.z);
+                    raw(tmp.x, tmp.y, tmp.z, v[o + 3], v[o + 4], nu - offBu, nv - offBv, 0.5F, 0.5F, 1, gone, 1, tn.x, tn.y, tn.z);
                 }
             }
             end4();

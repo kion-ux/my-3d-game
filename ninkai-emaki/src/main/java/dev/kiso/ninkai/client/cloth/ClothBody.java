@@ -121,6 +121,8 @@ public final class ClothBody {
      */
     void motion(float vx, float vy, float vz, float ax, float ay, float az, float wx, float wy, float wz) {
         float s = (float) Math.sqrt(vx * vx + vy * vy + vz * vz), k = s < 9F ? 1F : (9F + (s - 9F) * 0.38F) / s;
+        // 走りの速さでも布が水平に近く流れるよう、向かい風だけ少し強く見積もる
+        k *= 1F + 0.42F * Mth.clamp((s - 2.5F) / 3F, 0F, 1F) * Mth.clamp((13F - s) / 5F, 0F, 1F);
         airX = wx - vx * k;
         airY = wy - vy * k;
         airZ = wz - vz * k;

@@ -242,7 +242,7 @@ public final class MoveEngine {
             wish = Vec3.ZERO;
             return;
         }
-        if (pressed) jumpBuffer = BUFFER;
+        if (pressed && !Wings.snap(p, motion)) jumpBuffer = BUFFER;
 
         boolean rooted = root > 0 || hover > 0 || state == MoveState.CHAKRA_CHARGE || !Mobility.canAct(p);
         if (rooted) {

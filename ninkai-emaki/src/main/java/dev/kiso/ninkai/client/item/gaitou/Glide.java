@@ -44,7 +44,7 @@ public final class Glide {
         float bank = 0F, rise = 0F;
         if (h > 0.08) {
             float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
-            if (t.tick == e.tickCount - 1) bank = Mth.clamp(Mth.wrapDegrees(yaw - t.yaw) / 4.2F, -1F, 1F);
+            if (t.tick == e.tickCount - 1) bank = Mth.clamp(Mth.wrapDegrees(yaw - t.yaw) / 3.0F, -1F, 1F);
             t.yaw = yaw;
             rise = Mth.clamp((float) (d.y / h) * 1.3F + 0.12F, -1F, 1F);
         } else rise = 0.6F;

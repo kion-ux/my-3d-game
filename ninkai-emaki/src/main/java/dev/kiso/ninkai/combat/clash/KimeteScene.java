@@ -129,9 +129,18 @@ public final class KimeteScene {
 
     /** 受け手の胸。体は動きの中で投げられたり倒れたりする */
     public Vec3 chest(float t) {
-        int i = Mth.clamp(Mth.floor(t), 0, pair.chest.length - 1), j = Math.min(i + 1, pair.chest.length - 1);
+        return follow(pair.chest, t);
+    }
+
+    /** 一人称の視線の先 */
+    public Vec3 eyes(float t) {
+        return follow(pair.eyes, t);
+    }
+
+    private Vec3 follow(Vec3[] of, float t) {
+        int i = Mth.clamp(Mth.floor(t), 0, of.length - 1), j = Math.min(i + 1, of.length - 1);
         float k = Mth.clamp(t - i, 0, 1);
-        Vec3 c = pair.chest[i].lerp(pair.chest[j], k);
+        Vec3 c = of[i].lerp(of[j], k);
         float[] a = pair.v[i], b = pair.v[j];
         // 道筋の上で動いた分は、地形にぶつけた後の場所を使う
         Vec3 path = new Vec3(Mth.lerp(k, a[0], b[0]), Mth.lerp(k, a[1], b[1]), Mth.lerp(k, a[2], b[2]));

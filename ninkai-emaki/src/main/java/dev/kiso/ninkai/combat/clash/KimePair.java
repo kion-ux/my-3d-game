@@ -32,7 +32,7 @@ public final class KimePair {
     private static final Map<String, Optional<KimePair>> ALL = new ConcurrentHashMap<>();
 
     public final String id;
-    public final int length, hit, deal, kage, slow;
+    public final int length, hit, deal, kage, kageNear, slow;
     private final boolean prone;
     /** 受け手にも動きがあるか（人の形の相手だけ） */
     public final boolean victim;
@@ -40,6 +40,8 @@ public final class KimePair {
     final float[][] a, v;
     /** tick ごとの受け手の胸 */
     public final Vec3[] chest;
+    /** tick ごとの、一人称の視線の先 */
+    public final Vec3[] eyes;
     public final List<Shot> shots = new ArrayList<>();
     public final List<Mark> marks = new ArrayList<>();
 
@@ -49,14 +51,15 @@ public final class KimePair {
         hit = o.get("hit").getAsInt();
         deal = o.get("deal").getAsInt();
         kage = o.get("kage").getAsInt();
+        // 一人称では相手の体が目の前にあるので、形の読める瞬間に影絵を出す
+        kageNear = o.get("kagef").getAsInt();
         slow = o.get("slow").getAsInt();
         victim = o.get("victim").getAsBoolean();
         prone = o.get("prone").getAsBoolean();
         a = rows(o.getAsJsonArray("a"));
         v = rows(o.getAsJsonArray("v"));
-        float[][] c = rows(o.getAsJsonArray("chest"));
-        chest = new Vec3[c.length];
-        for (int i = 0; i < c.length; i++) chest[i] = new Vec3(c[i][0], c[i][1], c[i][2]);
+        chest = points(o.getAsJsonArray("chest"));
+        eyes = points(o.getAsJsonArray("eyes"));
         for (JsonElement e : o.getAsJsonArray("cams")) {
             JsonObject s = e.getAsJsonObject();
             float[] fov = floats(s.getAsJsonArray("fov")), roll = floats(s.getAsJsonArray("roll"));
@@ -87,6 +90,13 @@ public final class KimePair {
             Ninkai.LOG.warn("ninkai: 決め手 {} を読めない", id, e);
             return Optional.empty();
         }
+    }
+
+    private static Vec3[] points(JsonArray l) {
+        float[][] c = rows(l);
+        Vec3[] r = new Vec3[c.length];
+        for (int i = 0; i < c.length; i++) r[i] = new Vec3(c[i][0], c[i][1], c[i][2]);
+        return r;
     }
 
     private static float[][] rows(JsonArray l) {

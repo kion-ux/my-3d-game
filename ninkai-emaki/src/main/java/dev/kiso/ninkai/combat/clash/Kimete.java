@@ -8,6 +8,7 @@ import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.Later;
 import dev.kiso.ninkai.combat.NkDamage;
 import dev.kiso.ninkai.combat.Targets;
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.melee.MeleeStyle;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
@@ -16,7 +17,6 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.ninja.Aim;
 import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.util.NkId;
-import dev.kiso.ninkai.util.WorldLeftovers;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -130,7 +130,7 @@ public final class Kimete {
     // ------------------------------------------------------------ 進める
 
     /** 選んだ一組で始める（撮影と稽古からも呼ぶ） */
-    static void start(ServerLevel level, LivingEntity who, LivingEntity foe, KimePair pair) {
+    public static void start(ServerLevel level, LivingEntity who, LivingEntity foe, KimePair pair) {
         Vec3 to = Vec3Util.flat(foe.position().subtract(who.position()), who.getLookAngle());
         float yaw = (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG);
         Vec3 origin = foe.position(), from = who.position();
@@ -155,26 +155,35 @@ public final class Kimete {
 
     private static boolean tick(ServerLevel level, Run r, int t) {
         KimePair pair = r.scene.pair;
-        boolean whoGone = r.who.isRemoved() || !r.who.isAlive() || r.who.level() != level, foeGone = r.foe.isRemoved() || r.foe.level() != level;
+        boolean whoGone = r.who.isRemoved() || !r.who.isAlive() || r.who.level() != level;
+        // 傷が通った後は、倒れた相手が消えても攻め手は最後まで動く
+        boolean foeGone = !r.dealt && (r.foe.isRemoved() || r.foe.level() != level);
         if (whoGone || foeGone || t > pair.length) {
             // 途中で切れた時も、入った決め手の傷は消えない（回線を切って逃げられない）
-            if (!whoGone && !foeGone || foeGone || t <= pair.hit) finish(level, r, whoGone || foeGone);
-            else {
-                deal(level, r);
-                finish(level, r, true);
-            }
+            if (whoGone && !foeGone && t > pair.hit) deal(level, r);
+            finish(level, r, whoGone || foeGone);
             return false;
         }
         if (!(r.who instanceof Player)) place(r.who, r.scene.who(t), r.scene.whoYaw(t));
-        if (!(r.foe instanceof Player) && !r.body) place(r.foe, r.scene.foe(t), Mth.approachDegrees(r.foe.yBodyRot, r.scene.foeYaw(t), 50F));
+        if (!(r.foe instanceof Player) && !r.body && !r.foe.isRemoved()) place(r.foe, r.scene.foe(t), Mth.approachDegrees(r.foe.yBodyRot, r.scene.foeYaw(t), 50F));
         r.who.resetFallDistance();
         r.foe.resetFallDistance();
-        if (t == pair.kage) {
-            Fx.at(level, "clash/kage", r.scene.chest(t)).dir(r.scene.forward()).entity(r.who).target(r.foe).range(48).send();
-        }
+        if (t == pair.kage) kage(level, r, t, 0);
+        if (t == pair.kageNear) kage(level, r, t, 1);
+        if (r.dealt && !(r.foe instanceof Player) && humanoid(r.foe)) melt(level, r);
         for (KimePair.Mark m : pair.marks) if (Math.round(m.at()) == t) mark(level, r, m);
         if (t == pair.deal) deal(level, r);
         return true;
+    }
+
+    private static void kage(ServerLevel level, Run r, int t, int near) {
+        Fx.at(level, "clash/kage", r.scene.chest(t)).dir(r.scene.forward()).entity(r.who).target(r.foe).params(near).range(48).send();
+    }
+
+    /** 倒れた相手は、白い煙ではなく墨になって散る */
+    private static void melt(ServerLevel level, Run r) {
+        if (r.foe.deathTime == 9) Fx.on(r.foe, "clash/kime_chiru").range(48).send();
+        if (r.foe.deathTime >= 18 && !r.foe.isRemoved()) r.foe.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
     }
 
     private static void place(LivingEntity e, Vec3 at, float yaw) {

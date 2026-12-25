@@ -83,6 +83,8 @@ def main():
     from PIL import Image
 
     from nk.content.kimete import PAIRS
+    from nk.content.kiri import KIRI
+    PAIRS = {**PAIRS, **KIRI}
     rows = []
     _J.update(me=dummy(True), foe=foe_mesh(), a=a)
     bare = dummy(False)

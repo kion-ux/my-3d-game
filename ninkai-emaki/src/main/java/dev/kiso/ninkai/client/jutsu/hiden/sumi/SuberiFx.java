@@ -94,7 +94,7 @@ final class SuberiFx {
             if (who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
                 int h = dots.size() % 2 == 0 ? 1 : -1;
                 Vec3 e = at.add(v.scale(1.5)).add(side.scale(h > 0 ? 0.95 : -0.85)).add(0, 0.06, 0);
-                SumiInk.drops(fx, e, 0.12F, v.add(side.scale(h * 0.42)).add(0, 0.30, 0), 14, 0.34F, 0.72F, 0.05F, 0.15F, h > 0 ? 12 : 6);
+                SumiInk.drops(fx, e, 0.12F, v.add(side.scale(h * 0.42)).add(0, 0.30, 0), 20, 0.30F, 0.75F, 0.018F, 0.06F, h > 0 ? 22 : 13);
                 SumiInk.stain(fx, at.add(v.scale(fx.rand(3.2F, 6.0F))).add(side.scale(h * fx.rand(0.8F, 1.9F))), fx.rand(0.30F, 0.75F), SumiSuberi.LIFE - 20);
             }
             if (dots.size() % 3 == 0) SumiInk.mist(fx, c.add(0, 0.12, 0), 0.12F, v.scale(0.08), 0.25F, 0.5F, 1, 0.35F);
@@ -104,21 +104,24 @@ final class SuberiFx {
         private void render(FxDraw d, float a) {
             int n = dots.size();
             if (n < 2) return;
-            // 尾の方から先に乾いていく
-            band(d, SumiInk.brush(SumiInk.USU, 0.9F, 0.14F).lit(0.75F).alpha(0.55F).bias(0.01F).uvA(1 + n * 0.10F, 0.9F), n, 1.45F, 0, 0.30F);
-            band(d, SumiInk.brush(SumiInk.KOI, 1.0F, 0.03F).lit(0.45F).bias(0.03F).uvA(1 + n * 0.12F, 0.9F), n, 1.0F, 0.012F, 0.04F);
-            band(d, SumiInk.brush(SumiInk.KAMI, 0.8F, 0.10F).lit(0.8F).alpha(0.40F).bias(0.05F).uvA(n * 0.10F, 0.7F), n, 0.86F, 0.02F, 0.66F);
+            // 尾の方から先に乾いていく。にじみ → 紙の白 → 割れた毛の筋 → 濡れた芯
+            band(d, SumiInk.brush(SumiInk.USU, 0.9F, 0.30F).edgeSoft(0.35F).lit(0.75F).alpha(0.42F).bias(0.01F).uvA(1 + n * 0.06F, 0.7F), n, 1.95F, 0, 0.30F, 0.3F, 1);
+            band(d, SumiInk.brush(SumiInk.USU, 0.8F, 0.18F).lit(0.75F).alpha(0.55F).bias(0.02F).uvA(1 + n * 0.10F, 0.9F), n, 1.42F, 0.006F, 0.26F, 0.5F, 2);
+            band(d, SumiInk.brush(SumiInk.KOI, 1.0F, 0.02F).lit(0.45F).bias(0.03F).uvA(1 + n * 0.05F, 1.5F), n, 1.16F, 0.012F, 0.20F, 1.15F, 3);
+            band(d, SumiInk.brush(SumiInk.KOI, 1.0F, 0.10F).lit(0.45F).bias(0.04F).uvA(1 + n * 0.08F, 0.8F), n, 0.66F, 0.018F, 0.10F, 0.55F, 4);
         }
 
-        private void band(FxDraw d, FxStyle s, int n, float wide, float lift, float dry) {
-            d.at(zero).cloth(s, n - 1, 4, (u, v, c) -> {
+        private void band(FxDraw d, FxStyle s, int n, float wide, float lift, float dry, float split, int layer) {
+            d.at(zero).cloth(s, n - 1, 18, (u, v, c) -> {
                 int i = Math.min(n - 1, Math.round(u * (n - 1)));
                 float[] q = dots.get(i);
                 float e = (v * 2 - 1), old = Mth.clamp((age - q[9]) / SumiSuberi.LIFE, 0, 1), end = Math.min(1, 0.30F + i * 0.30F) * (stop >= 0 ? Math.min(1, 0.12F + (n - 1 - i) * 0.24F) : 1);
                 float w = wide * end * (0.86F + 0.16F * FudeMoji.wob(i * 0.7F, seed + (e > 0 ? 40 : 0))), k = Math.abs(e) * w;
                 int j = e < 0 ? 0 : 6;
                 c.set(Mth.lerp(k, q[3], q[j]), Mth.lerp(Math.min(1, k), q[4], q[j + 1]) + lift, Mth.lerp(k, q[5], q[j + 2]));
-                c.erode = Mth.clamp(dry + 0.30F * CoreCurve.smooth((i - n * 0.6F) / (n * 0.4F)) * (stop >= 0 ? 1 : 0) + CoreCurve.smooth((old - 0.72F) / 0.28F), 0, 1);
+                // 飛白: 毛の束ごとに墨の切れる所が違う。縁ほど、速いほど割れる
+                float hair = Math.max(0, FudeMoji.wob(v * 15 + layer * 31, seed) + 0.35F * FudeMoji.wob(i * 0.22F + v * 6, seed + layer)), rim = CoreCurve.smooth((Math.abs(e) - 0.45F) / 0.55F);
+                c.erode = Mth.clamp(split * hair * (0.22F + 0.50F * rim) + 0.16F * split * rim + dry + 0.30F * CoreCurve.smooth((i - n * 0.6F) / (n * 0.4F)) * (stop >= 0 ? 1 : 0) + CoreCurve.smooth((old - 0.72F) / 0.28F), 0, 1);
             });
         }
     }

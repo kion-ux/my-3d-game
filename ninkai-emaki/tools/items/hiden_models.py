@@ -135,21 +135,21 @@ def oofude_back():
     """背に斜めに負った姿。穂は左の肩の上、石突きは右の腰。朱の組紐で胸に留める"""
     m = Model('wear/oofude_back', 3, seed=11, max_size=1024)
     m.bone('chest', None, (0, 18, 0))
-    grip, d = V(5.6, 14.6, 4.6), norm(V(-.60, .80, .05))
+    K, grip, d = .85, V(5.2, 12.6, 4.4), norm(V(-.83, .55, .05))    # 穂先は肩の高さ、石突きは膝。頭と手もとを隠さない
     oofude(model=m, parent='chest')
     for n in m.order:                       # 握りの位置へずらし、根の骨だけを傾ける
         if n == 'chest':
             continue
         b = m.bones[n]
-        b.pivot = b.pivot + grip
+        b.pivot = b.pivot * K + grip
         for e in b.elems:
-            e.pivot = e.pivot + grip
+            e.pivot = e.pivot * K + grip
             for q in e.patches:
-                q.grid = q.grid + grip
+                q.grid = q.grid * K + grip
                 if q.box is not None:
-                    q.box = (V(q.box[0]) + grip, V(q.box[1]) + grip)
+                    q.box = (V(q.box[0]) * K + grip, V(q.box[1]) * K + grip)
     for k in m.locators.values():
-        k['pos'] = [a + b for a, b in zip(k['pos'], grip)]
+        k['pos'] = [a * K + b for a, b in zip(k['pos'], grip)]
     x = norm(np.cross(V(0, 0, 1), d))       # -Z を d へ
     m.bones['jiku'].rot = V(to_euler(np.stack([norm(np.cross(np.cross(-d, x), -d)), np.cross(-d, x), -d], 1), V(0, 0, 0)))
     c = m.bones['chest']

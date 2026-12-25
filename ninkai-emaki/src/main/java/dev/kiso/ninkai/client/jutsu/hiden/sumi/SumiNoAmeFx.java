@@ -11,17 +11,19 @@ import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
+import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.jutsu.hiden.sumi.SumiNoAme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** 墨の雨。真っ直ぐに降る黒い針と、刺さって染みていく跡。まわりには薄墨の峰が一筆ずつ立ち、空が紙になる */
 public final class SumiNoAmeFx {
     private static final SkyTone KAMI_ZORA = SkyTone.of(0x8F8A86, 0xC4BCAE, 0xEEE6D6).cloud(0.55F, 0x6E6A6C, 0xF6EFE0).land(0xE4DCCE, 0.85F, 0.12F).haze(0.30F);
     private static final FxRamp WASH = FxRamp.stops(0F, 0x6C6970, 0.30F, 0xA39D98, 0.55F, 0xD6CDBE, 1F, 0xF6EFE0);
-    private static final int NEEDLES = 640;
+    private static final int NEEDLES = 2000;
 
     private SumiNoAmeFx() {}
 
@@ -58,7 +60,11 @@ public final class SumiNoAmeFx {
     }
 
     private static float hash(int i) {
-        return Mth.frac(Mth.sin(i * 12.9898F + 78.2F) * 43758.547F);
+        // Mth.sin は大きな値で同じ答えになり、雨が一か所へ集まる。整数のまま混ぜる
+        int h = i * 0x9E3779B9;
+        h = (h ^ h >>> 15) * 0x85EBCA6B;
+        h = (h ^ h >>> 13) * 0xC2B2AE35;
+        return (h >>> 8) / 16777216F;
     }
 
     private static final class Ame extends BodyFx<JutsuZone> {
@@ -87,6 +93,15 @@ public final class SumiNoAmeFx {
                 SumiInk.drops(c, p.add(0, 0.05, 0), 0.03F, SumiInk.UP, 50, 0.05F, 0.16F, 0.02F, 0.05F, 3);
             }
             SumiInk.stain(c, spot(r), c.rand(0.12F, 0.42F), 60 + c.random.nextInt(50));
+            // 濡れた敵の体を、墨が伝って落ちる
+            if (age % 2 == 0) for (LivingEntity t : e.level().getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(1))) {
+                if (t == e.getOwner() || !t.isAlive() || !NkEffects.has(t, NkEffects.SUMIZOMI)) continue;
+                double w = t.getBbWidth() * 0.62;
+                float a = c.rand(0, Mth.TWO_PI);
+                Vec3 p = t.position().add(Mth.cos(a) * w, t.getBbHeight() * c.rand(0.35F, 1.0F), Mth.sin(a) * w);
+                SumiInk.drops(c, p, 0.10F, new Vec3(0, -1, 0), 8, 0.01F, 0.07F, 0.07F, 0.15F, 3);
+                if (age % 8 == 0) SumiInk.stain(c, t.position().add(c.rand(-0.4F, 0.4F), 0, c.rand(-0.4F, 0.4F)), c.rand(0.4F, 0.8F), 90);
+            }
             if (age % 7 == 0) SumiInk.stain(c, spot(r), c.rand(0.8F, 2.1F), 120 + c.random.nextInt(60));
             if (age % 5 == 0) SumiInk.mist(c, spot(r).add(0, 0.25, 0), 0.6F, new Vec3(c.rand(-0.02F, 0.02F), 0, c.rand(-0.02F, 0.02F)), 0.9F, 1.8F, 1, 0.26F);
         }
@@ -111,26 +126,46 @@ public final class SumiNoAmeFx {
             d.decal(s.alpha(0.86F * k * (1 - end)).erode(0.10F + 0.5F * (1 - k) + 0.6F * end), zero, r, 30, 1.6F);
         }
 
-        /** 黒い針。5 tick で落ち、地に刺さって、細って消える */
+        /** 三つに二つは霧のように細い線、残りは筆から落ちた太い一滴。太い滴は地で弾け、小さな花に滲む */
         private void needles(FxDraw d, float a, float end, float in) {
             FxStyle ink = FxStyle.tile("fude").ramp(SumiInk.KOI).heat(0.7F).glow(0).bloom(0).lit(0.3F).calm(0.8F).edge(0, 0.10F).edgeSoft(0.2F).soft(0);
+            FxStyle thin = FxStyle.tile("fude").ramp(SumiInk.USU).heat(0.62F).glow(0).bloom(0).lit(0.4F).calm(0.9F).edge(0, 0.12F).edgeSoft(0.3F).soft(0);
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             int n = (int) (NEEDLES * Math.min(1, a / 10F));
             for (int i = 0; i < n; i++) {
-                float per = 15 + 6 * hash(i * 3 + 1), tt = a + per * hash(i * 7 + 2), q = tt % per;
+                boolean drop = i % 3 == 0;
+                float per = drop ? 11 + 7 * hash(i * 3 + 1) : 7 + 5 * hash(i * 3 + 1), tt = a + per * hash(i * 7 + 2), q = tt % per;
                 int turn = (int) (tt / per);
                 if (end > 0 && a - q > SumiNoAme.LIFE) continue;
+                float fall = drop ? 5 : 6;
+                if (!drop && q >= fall) continue;
                 int s = i * 131 + turn * 977 + e.seed() % 1000;
-                float an = hash(s) * Mth.TWO_PI, r = SumiNoAme.RADIUS * in * (float) Math.pow(hash(s + 1), 0.60), len = 0.45F + 0.75F * hash(s + 2);
-                double x = zero.x + Mth.cos(an) * r, z = zero.z + Mth.sin(an) * r, y = ground.height(x, z);
-                if (cam.distanceToSqr(x, cam.y, z) < 5) continue;
-                float fall = 5, w = 0.007F + 0.009F * hash(s + 3);
+                float an = hash(s) * Mth.TWO_PI, r = SumiNoAme.RADIUS * in * (float) Math.pow(hash(s + 1), 0.60);
+                double x = zero.x + Mth.cos(an) * r, z = zero.z + Mth.sin(an) * r, y = ground.height(x, z), near = cam.distanceToSqr(x, cam.y, z);
+                if (near < 4) continue;
+                float slant = 0.10F * (hash(s + 5) - 0.5F), big = hash(s + 3);
                 if (q < fall) {
-                    double top = y + (1 - q / fall) * 11;
-                    d.beam(ink.erode(0).alpha(0.9F), new Vec3(x, top + 1.4 + len * 2.2, z), new Vec3(x, top, z), w);
-                } else {
-                    float k = (q - fall) / (per - fall);
-                    d.beam(ink.erode(CoreCurve.smooth((k - 0.35F) / 0.65F)).alpha(1), new Vec3(x, y + len * (1 - 0.55F * k), z), new Vec3(x, y - 0.05, z), w * 1.3F);
+                    double top = y + (1 - q / fall) * 12;
+                    float len = drop ? 0.7F + 0.9F * big : 1.8F + 3.4F * big, w = (drop ? 0.014F + 0.030F * big * big : 0.005F + 0.008F * big) * (float) Math.min(1, 0.30 + Math.sqrt(near) / 12);   // 目の前の雨は棒に見えるので細く
+                    if (!drop) {
+                        d.beam(thin.alpha(0.7F), new Vec3(x + slant * len, top + len, z), new Vec3(x, top, z), w);
+                        continue;
+                    }
+                    // 筆の一滴: 上は毛のように細く、先が丸く膨らむ
+                    float dx = (float) (x - cam.x), dz = (float) (z - cam.z), m = 1 / Mth.sqrt(dx * dx + dz * dz), cx = -dz * m, cz = dx * m;
+                    d.at(new Vec3(x, top, z)).cloth(ink.erode(0).alpha(0.95F), 7, 1, (u, v, o) -> {
+                        float wide = w * 1.5F * (u < 0.86F ? 0.10F + 0.90F * u * u * u / 0.636F : Mth.sqrt(Math.max(0, 1 - (u - 0.86F) * (u - 0.86F) / 0.0196F))), h = (v * 2 - 1) * wide;
+                        o.set(slant * len * (1 - u) + cx * h, len * (1 - u), cz * h);
+                    });
+                    continue;
+                }
+                float k = (q - fall) / (per - fall), sz = 0.10F + 0.26F * big, open = CoreCurve.out(Math.min(1, (q - fall + 0.6F) / 4F)), gone = CoreCurve.smooth((k - 0.45F) / 0.55F);
+                FxStyle hana = SumiInk.sprite("ink_splash_" + (1 + (s & 0x7fffffff) % 5), SumiInk.KOI).lit(0.6F).alpha(0.9F).frame(3);
+                d.at(new Vec3(x, y + 0.025 + 0.010 * hash(s + 7), z)).rotY(hash(s + 6) * 360).cloth(hana.erode(gone), 1, 1, (u, v, o) -> o.set((u * 2 - 1) * sz * open, 0, (v * 2 - 1) * sz * open));
+                // 弾けて立つ、ごく小さな王冠
+                if (near < 110 && q - fall < 4) {
+                    float up = CoreCurve.out((q - fall + 0.5F) / 2F), off = CoreCurve.smooth((q - fall - 0.8F) / 3.2F);
+                    for (int j = 0; j < 4; j++) d.at(new Vec3(x, y, z)).rotY(j * 90 + 70 * big).move(0, 0, 0.03F).petal(ink.erode(off), (0.12F + 0.22F * big) * up, 0.028F + 0.03F * big, 62, -30, 0.3F, 0, off);
                 }
             }
         }

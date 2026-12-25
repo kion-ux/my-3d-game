@@ -185,7 +185,7 @@ public final class EnsouBokuryuuFx {
     private static void slam(FxContext c) {
         Vec3 at = c.pos;
         int seed = c.random.nextInt(999);
-        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.8F, 0.05F), wash = SumiInk.brush(SumiInk.USU, 0.8F, 0).edge(0, 0).alpha(0.7F), wet = SumiInk.brush(SumiInk.KOI, 1.0F, 0).edge(0, 0), shu = SumiInk.brush(FudeMoji.SHU, 0.9F, 0.06F);
+        FxStyle ink = SumiInk.brush(SumiInk.KOI, 0.8F, 0.05F), wash = SumiInk.brush(SumiInk.USU, 0.8F, 0).edge(0, 0).alpha(0.7F), wet = SumiInk.brush(SumiInk.KOI, 1.0F, 0).edge(0, 0), hikari = SumiInk.brush(SumiInk.KAMI, 0.9F, 0).edge(0, 0).lit(0.6F).alpha(0.7F), shu = SumiInk.brush(FudeMoji.SHU, 0.9F, 0.06F);
         FxScreen.shake(1.0F, 16, at, 44);
         if (c.mine()) FxScreen.impact(2, true);
         // 芯から噴き上がる墨の柱。外へ反って砕ける
@@ -201,8 +201,9 @@ public final class EnsouBokuryuuFx {
         });
         c.draw(22, (d, t, age) -> {
             float k = CoreCurve.out((age + 1) / 4.5F), gone = CoreCurve.smooth((age - 5) / 15F);
-            splash(d, wet, at, 1.0F, k, gone, seed);
-            splash(d, wash, at, 0.62F, CoreCurve.out((age + 0.5F) / 6F) * 1.25F, gone, seed + 71);
+            splash(d, wet, at, 1.0F, k, gone, seed, 0);
+            splash(d, hikari, at, 0.955F, k, gone, seed, 0.70F);
+            splash(d, wash, at, 0.62F, CoreCurve.out((age + 0.5F) / 6F) * 1.25F, gone, seed + 71, 0);
             SumiInk.crown(d, shu, at, 2.7F, CoreCurve.out((age - 0.5F) / 4F), CoreCurve.smooth((age - 3) / 9F), seed + 19);
             FxStyle wave = SumiInk.brush(SumiInk.KOI, 0.8F, 0.04F).uvA(6, 0.8F).erode(0.1F + 0.9F * CoreCurve.smooth(age / 15F));
             float rr = 1 + 7.5F * CoreCurve.out(age / 15F);
@@ -219,7 +220,7 @@ public final class EnsouBokuryuuFx {
     }
 
     /** 墨の王冠。落ちた所から濡れた壁が立ち、縁が何本もの舌に伸びて外へ倒れ、先から千切れる */
-    private static void splash(FxDraw d, FxStyle s, Vec3 at, float size, float k, float gone, int seed) {
+    private static void splash(FxDraw d, FxStyle s, Vec3 at, float size, float k, float gone, int seed, float dry) {
         int n = 15;
         float[] mid = new float[n], tall = new float[n], wide = new float[n];
         for (int i = 0; i < n; i++) {
@@ -246,7 +247,7 @@ public final class EnsouBokuryuuFx {
             // 先は互いに寄って、尖った滴になる
             a -= side * Mth.TWO_PI * 0.35F * u * u;
             o.set(Mth.cos(a) * r, h * u * (1.25F - 0.25F * u) - sag, Mth.sin(a) * r);
-            o.erode = Mth.clamp(gone * 1.2F + u * u * 0.25F * (1 - Math.min(1, tongue)), 0, 1);
+            o.erode = Mth.clamp(dry + gone * 1.2F + u * u * 0.25F * (1 - Math.min(1, tongue)), 0, 1);
             o.heat = 0.65F + 0.55F * u;
         });
     }

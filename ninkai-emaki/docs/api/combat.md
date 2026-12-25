@@ -129,6 +129,7 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - **止めは当たりの姿で**: 止めが届いた時、クリップが `hit` の寸前（1.6 tick 以内）なら `hit` の姿まで進めてから止まる。`hit` の時刻には拳や足が伸びきった姿を置くこと。
 - **間合い**: 踏み込みは、相手と体の中心どうしで 1.75 ブロック空く所で止まる（近すぎれば半歩さがる）。打っている間は、それより近い相手へ歩いて寄れない（`MeleeTrails.crowding`）。
 - 気拳の星と光は一打目が小さく、重ねるほど大きく、締めで弾ける。
+- **斬り口**（`core/hit_slash`、`Hit.slash()` なら自動）: 振った向きに沿う細い弧、飛沫、遅れて開く紙の裂け目。傾きは斬った者の手（`MeleeTrails.slashing` → `MeleeArcs.tilt/leftward`）から取り、術の斬りなど手が無い時は斜めに引く。
 
 ## 弾き合い `combat.clash`（docs/MOTION.md 2-6）
 

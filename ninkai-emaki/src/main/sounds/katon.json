@@ -549,5 +549,93 @@
         "attenuation_distance": 20
       }
     ]
+  },
+  "katon.insei_otoshi.yobu": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.yobu",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/yobu",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "katon.insei_otoshi.wareru": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.wareru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/wareru",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "katon.insei_otoshi.semaru": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.semaru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/semaru",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "katon.insei_otoshi.ochiru": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/ochiru",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "katon.insei_otoshi.chakudan": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.chakudan",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/chakudan",
+        "attenuation_distance": 240
+      }
+    ]
+  },
+  "katon.insei_otoshi.hyuu": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.hyuu",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/hyuu_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:katon/insei_otoshi/hyuu_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:katon/insei_otoshi/hyuu_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "katon.insei_otoshi.koboshi": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.koboshi",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/koboshi_1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:katon/insei_otoshi/koboshi_2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:katon/insei_otoshi/koboshi_3",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "katon.insei_otoshi.tenjou": {
+    "subtitle": "subtitles.ninkai.katon.insei_otoshi.tenjou",
+    "sounds": [
+      {
+        "name": "ninkai:katon/insei_otoshi/tenjou",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

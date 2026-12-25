@@ -11,6 +11,7 @@ import dev.kiso.ninkai.jutsu.pack.katon.EnryuHoukou;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
+import dev.kiso.ninkai.jutsu.pack.katon.InseiOtoshi;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
@@ -42,6 +43,9 @@ public final class KatonPack {
         () -> new EnryuHoukou(Jutsu.props(S, JutsuRank.A, TORI, U, UMA, U, TORA).chakra(40).cooldown(300).channel(60, 25).pose("cast_breath_big").ai(8, 28)));
     public static final DeferredHolder<Jutsu, Suzaku> SUZAKU = NkJutsu.register(S, "suzaku",
         () -> new Suzaku(Jutsu.props(S, JutsuRank.A, USHI, TORI, UMA, HITSUJI, TORA).chakra(55).cooldown(400).pose("cast_sky").ai(6, 26)));
+
+    public static final DeferredHolder<Jutsu, InseiOtoshi> INSEI_OTOSHI = NkJutsu.register(S, "insei_otoshi",
+        () -> new InseiOtoshi(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, UMA, HITSUJI, TATSU, I, TORA).chakra(90).cooldown(900).pose("cast_sky").ai(10, 40)));
 
     private KatonPack() {}
 

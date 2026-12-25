@@ -298,6 +298,13 @@ public final class PlayerPoser {
         pose.translate(-d.x / 16F, -d.y / 16F, d.z / 16F);
         pose.mulPose(Q.set(-rel.x, -rel.y, rel.z, rel.w));
         pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, arm == p.lead ? -p.slide / 16F : 0F);
+        if (arm == p.lead && p.swell > 1.001F) {
+            // 握りの所を動かさずに
+            float gx = arm == HumanoidArm.RIGHT ? -1F / 16F : 1F / 16F;
+            pose.translate(gx, 10F / 16F, 0F);
+            pose.scale(p.swell, p.swell, p.swell);
+            pose.translate(-gx, -10F / 16F, 0F);
+        }
     }
 
     /** 背中・肩に付く物: 土台の姿勢から胸がどれだけ動いたか（バニラの模型空間, ブロック） */

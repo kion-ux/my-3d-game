@@ -534,6 +534,7 @@ public final class Melee {
             if (m.style == Hit.Style.HEAVY || m.finisher) h.guardBreak(1.6F);
             if (m.kind == MeleeMove.Kind.SLAM) h.push(new Vec3(0, -1.5, 0)).hitstop(5);
             if (m.again.length > 0) h.hitstop(1);
+            h.flare(flare(m, sw));
             if (m.kind == MeleeMove.Kind.SPRINT && target == main) h.stagger(12);
             // 気拳の時は、当たりの絵を拳の側でまとめて描く
             if (sw.chi) h.plain();
@@ -598,6 +599,13 @@ public final class Melee {
             }
             default -> { }
         }
+    }
+
+    /** 当たりの星。いちばん大きいのは締めだけ。途中の手では、体と得物の形を隠さない */
+    private static double flare(MeleeMove m, MeleeSwing sw) {
+        if (m.again.length > 0) return 0.55;
+        if (m.finisher || m.kind == MeleeMove.Kind.SLAM || m.kind == MeleeMove.Kind.CHARGED) return 1.1 + 0.2 * sw.charge;
+        return m.kind == MeleeMove.Kind.LAUNCH || m.kind == MeleeMove.Kind.SPRINT ? 0.72 : Math.min(0.62, 0.52 + 0.05 * sw.step);
     }
 
     /** 締めの叩きつけ: 拳の落ちた所から地が割れ、まわりの者を浮かせる（地形は壊さない） */

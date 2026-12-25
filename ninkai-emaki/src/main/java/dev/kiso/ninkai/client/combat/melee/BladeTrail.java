@@ -170,6 +170,12 @@ public final class BladeTrail {
                 a = Float.parseFloat(edge.substring(i + 1, k));
                 b = Float.parseFloat(edge.substring(k + 1));
             }
+            float[] own = cut.move.edge == null ? MeleeTrails.blade(cut.who) : null;
+            if (own != null) {
+                a = own[0];
+                b = own[1];
+            }
+            if (cut.style == dev.kiso.ninkai.combat.melee.MeleeStyles.HEAVY) b *= 1.2F; // 見かけの膨らみ(Emono)に合わせる
             from = a;
             to = b;
             again = cut.move.again();

@@ -31,6 +31,8 @@ public final class Pose {
     public final Quaternionf look = new Quaternionf();
     /** 手の得物を、握りから先の側へ送る長さ(px)。{@link dev.kiso.ninkai.client.anim.human.Wield#slide} */
     public float slide;
+    /** 手の得物の見かけの大きさ（握りを中心に）。1=そのまま */
+    public float swell = 1F;
     public net.minecraft.world.entity.HumanoidArm lead = net.minecraft.world.entity.HumanoidArm.RIGHT;
     public boolean slim;
     /** 足首で曲がらない（すねと足がひと続きの模型） */
@@ -53,6 +55,7 @@ public final class Pose {
 
     public void reset() {
         slide = 0F;
+        swell = 1F;
         for (int i = 0; i < Rig.COUNT; i++) {
             rot[i].identity();
             pos[i].zero();
@@ -67,6 +70,7 @@ public final class Pose {
 
     public void copy(Pose o) {
         slide = o.slide;
+        swell = o.swell;
         lead = o.lead;
         for (int i = 0; i < Rig.COUNT; i++) {
             rot[i].set(o.rot[i]);

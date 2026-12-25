@@ -148,6 +148,8 @@ MeleeTrails.register("sumizome/fude", cut -> {
 - `MeleeMove.again(3, 6)`: 当たりの 3・6 tick 後にもう一度当てる（二連・三段突き）。威力は一太刀ぶんを書く。
 - `MeleeMove.through(2.2)`: 走り込みで相手の横をすり抜け、2.2 ブロック先まで滑る。
 - 構えは `client.combat.melee.Emono` で `Wield` に登録する。`.ninja()`＝忍モードの時だけ。`.rest(立ち, 走り)`＝納めた姿。`.slide(品, px)`＝真ん中を握る造りの品を先へ送る。反対の手に物を持っていれば片手で振る。
+- `Wield.swell(1.2F)`: 振っている間だけ得物を握り中心に大きく見せる（大物）。型の刃より長い・短い品は `MeleeTrails.blade(品, 刃もと, 刃先)`（握りからの px）で軌跡の長さを合わせる（大太刀・小太刀など、品を足す時に必ず）。
+- `Hit.flare(k)`: 重い当たりの星の大きさ。連撃の途中は 0.6 前後、締めと叩き落としは 1.1（`Melee` が自動で入れる）。書いた当たりは芯が 2 tick で退き、輪と煙が残る。
 - **クリップの作り方** `tools/nk/ken.py`: `cut('名前', 当たり, 長さ, 溜め, 当たり, 行き過ぎ, 終い, …)` に刃の「置き場」（拳と先の向き。三人称と一人称を一緒に書く）と体の向きを並べると、足・腰・腕・刃の遅れ、行き過ぎと揺れ戻し、一人称まで作る。例は `tools/nk/content/clips_{ken,tanto,oomono,yari}.py`。
 - 腰の鞘は `wear/saya`（`tools/items/saya_models.py`）。`sword_osame` の手の刀がちょうど入る向きに計算して置く。構えを変えたら作り直す。
 

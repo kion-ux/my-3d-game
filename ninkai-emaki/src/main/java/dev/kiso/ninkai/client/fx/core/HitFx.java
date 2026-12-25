@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.fx.core;
 
+import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.combat.MeleeArcs;
 import dev.kiso.ninkai.client.combat.melee.MeleeCut;
 import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
@@ -41,6 +42,16 @@ final class HitFx {
         c.draw(life, (d, t, age) -> d.billboard(star.frameAt(0.12F + t * 0.88F), c.pos, size * (0.82F + 0.3F * CoreFx.out(t)), rot + t * 12));
     }
 
+    /** 打撃の星。開いて 2tick で針のように痩せる */
+    private static void flash(FxContext c, FxRamp ramp, float size) {
+        FxStyle star = FxStyle.sprite("blast_flash").ramp(ramp).glow(0.75F).bloom(0.9F).soft(0).bias(0.5F);
+        float rot = c.rand(0, 360);
+        c.draw(4, (d, t, age) -> {
+            float gone = CoreFx.smooth((age - 1.6F) / 1.8F);
+            d.billboard(star.frameAt(0.12F + 0.5F * Mth.clamp(age / 3F, 0, 1)).alpha(1 - gone * gone).erode(0.8F * gone), c.pos, size * (0.86F + 0.2F * CoreFx.out(age / 1.2F)) * (1 - 0.45F * gone), rot);
+        });
+    }
+
     /** 殴った向きに直交して開く衝撃の輪 */
     private static void shock(FxContext c, FxRamp ramp, float from, float to, int delay, int life, float push) {
         FxStyle ring = FxStyle.ring(0.86F, 0.13F).ramp(ramp).heat(1.1F).bloom(0.5F).soft(0);
@@ -68,21 +79,24 @@ final class HitFx {
 
     private static void heavy(FxContext c) {
         FxRamp ramp = c.ramp(FxRamp.SPARK);
-        float s = c.scale;
-        star(c, ramp, 1.15F * s, 7);
+        // params[3]=星の大きさ（0=書いていない）。連撃の途中は小さく、芯は 2tick で退いて、輪と煙に任せる
+        float s = c.scale, want = c.param(3, 0), k = want > 0 ? want : 1;
+        if (want > 0) flash(c, ramp, 1.05F * s * k);
+        else star(c, ramp, 1.15F * s, 7);
         // 芯の後ろに一瞬だけ太い光条
         FxStyle rays = FxStyle.spokes(17, 0.18F, 0.65F).ramp(ramp).heat(1.2F).bloom(0.6F).soft(0).bias(0.3F);
         float turn = c.rand(0, 5);
-        c.draw(4, (d, t, age) -> d.billboard(rays.turn(turn).alpha(1 - t), c.pos, s * (1.5F + 0.6F * CoreFx.out(t)), 0));
-        shock(c, ramp, 0.2F * s, 1.35F * s, 0, 7, 0.35F);
-        shock(c, FxRamp.WHITE, 0.1F * s, 0.9F * s, 2, 6, 0.9F);
-        sparks(c, ramp, 22, 0.75F, 48, 0.07F * s);
+        c.draw(want > 0 ? 3 : 4, (d, t, age) -> d.billboard(rays.turn(turn).alpha(1 - t), c.pos, k * s * (1.5F + 0.6F * CoreFx.out(t)), 0));
+        float wide = 0.45F + 0.55F * k;
+        shock(c, ramp, 0.2F * s, 1.35F * s * wide, 0, 7, 0.35F);
+        shock(c, FxRamp.WHITE, 0.1F * s, 0.9F * s * wide, 2, 6, 0.9F);
+        sparks(c, ramp, Math.round(22 * wide), 0.75F, 48, 0.07F * s);
         // 抜けた衝撃が背中側へ煙を引く
-        c.emit("smoke_poof_b").ramp(FxRamp.SMOKE).matte().dir(c.dir, 34).speed(0.10F, 0.42F).drag(0.80F).life(10, 17).size(0.22F * s, 0.42F * s).rotation(0, 360).burst(8);
+        c.emit("smoke_poof_b").ramp(FxRamp.SMOKE).matte().dir(c.dir, 34).speed(0.10F, 0.42F).drag(0.80F).life(10, 17).size(0.22F * s * wide, 0.42F * s * wide).rotation(0, 360).burst(8);
         c.emit("rock_pebble").ramp(FxRamp.GREY).matte().dir(c.dir.add(0, 0.4, 0), 60).speed(0.1F, 0.3F).gravity(0.045F).bounce(0.4F).life(14, 24).size(0.03F, 0.06F).burst(5);
         c.draw(6, (d, t, age) -> d.warpRing(c.pos, 2.2F * s, t * 0.9F, 0.22F, 1.1F * (1 - t)));
-        c.light(5.5F * s, ramp.at(0.6F), 2.2F, 7);
-        FxScreen.shake(0.28F * Math.min(1.5F, s), 6, c.pos, 14);
+        c.light(5.5F * s * wide, ramp.at(0.6F), 2.2F * k, want > 0 ? 4 : 7);
+        FxScreen.shake(0.28F * Math.min(1.5F, s) * k, 6, c.pos, 14);
     }
 
     /** 掌底が空気を打ち抜いた印。当たらなくても出るので、火花は無く風だけ */
@@ -247,11 +261,23 @@ final class HitFx {
 
     /** 叩きつけ。scale=半径 */
     private static void slam(FxContext c) {
+        // 叩き落とされた者の体が起こす、低くて速い小さな波。体を隠す煙は上げない
         float r = Math.max(1.2F, c.scale);
-        WorldFx.quake(c, r, 0.8F);
-        star(c.with(c.pos.add(0, 0.3, 0), c.dir, 1), c.ramp(FxRamp.SPARK), 0.6F * r, 6);
-        c.light(3 * r, 0xFFD8A0, 1.6F, 7);
-        FxScreen.shake(0.45F, 8, c.pos, 8 + r * 5);
+        FxRamp dust = c.dustRamp(c.pos);
+        FxGround g = c.ground(r * 2.4F);
+        FxStyle wave = FxStyle.tile("smoke", "noise").uvA(Math.round(r * 5), 1).uvB(Math.round(r * 3), 1).ramp(dust).matte().edge(0, 0.42F).edgeSoft(0.2F).soft(0.3F);
+        for (int i = 0; i < 2; i++) {
+            float to = r * (i == 0 ? 1.9F : 1.15F), high = r * (i == 0 ? 0.20F : 0.34F);
+            c.draw(i * 2, 9, (d, t, age) -> {
+                float k = 0.3F * r + (to - 0.3F * r) * CoreFx.out(t);
+                d.groundRing(wave.erode(0.08F + 0.92F * t * t).alpha(0.95F), c.pos, k * 0.72F, k, high * (1 - t) + 0.05F, g);
+            });
+        }
+        MoveFx.scour(c, dust, c.pos, 0.35F * r, 0.30F * r, 16);
+        c.emit("rock_pebble").ramp(dust).matte().at(c.pos.add(0, 0.12, 0)).ring(0.35F * r, 0.2F).upward(38).speed(0.16F, 0.40F).gravity(0.05F).drag(0.98F).bounce(0.4F).life(12, 24).size(0.04F, 0.10F).playSpeed().randomStart().burst(12);
+        c.draw(7, (d, t, age) -> d.warpRing(c.pos.add(0, 0.2, 0), 1.6F * r, t * 0.9F, 0.2F, 0.9F * (1 - t)));
+        c.light(2.4F * r, 0xFFD8A0, 1.1F, 5);
+        FxScreen.shake(0.38F, 8, c.pos, 8 + r * 5);
     }
 
     /** 氷像が砕ける */

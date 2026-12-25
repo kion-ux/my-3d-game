@@ -515,5 +515,104 @@
         "attenuation_distance": 192
       }
     ]
+  },
+  "raiton.rairyuu.call": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.call",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/call",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.rairyuu.loop": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.loop",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/loop",
+        "volume": 0.8,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "raiton.rairyuu.rise": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.rise",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/rise",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "raiton.rairyuu.voice": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.voice",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/voice",
+        "volume": 0.85,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.rairyuu.bite": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.bite",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/bite_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/rairyuu/bite_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/rairyuu/bite_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.rairyuu.water": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.water",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/water_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/rairyuu/water_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/rairyuu/water_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.rairyuu.coil": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.coil",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/coil",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.rairyuu.roar": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.roar",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/roar",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "raiton.rairyuu.burst": {
+    "subtitle": "subtitles.ninkai.raiton.rairyuu.burst",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/rairyuu/burst",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

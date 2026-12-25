@@ -15,7 +15,7 @@ from nk.paint import gold, hair, lacquer, rope  # noqa: E402
 KURO_U = (0x0B090F, 0x1D1A24, 0x7A748C)
 SHU_U = (0x6E1410, 0xC2341F, 0xF08050)
 # 手の刀の芯: 板の中心と、柄から切っ先への向き（握り=原点）
-MID, D = V(0, -.7, -6.0), norm(V(0, -.174, -.985))
+MID, D = V(0, -1.65, -6.0), norm(V(0, -.174, -.985))
 # 実機で納めて立っている時の、腰から見た握り（息と着物の揺れの真ん中で測ったもの）: 位置・切っ先の向き・刃の幅の向き
 _z, _y = -norm(V(-.292, -.291, .911)), V(.900, -.395, .161)
 _x = norm(np.cross(_y, _z))
@@ -36,14 +36,14 @@ def saya(left=False):
     b = m.bone('hips', None, (0, 12, 0))
     bend = lambda u: -.05 * max(0, u - 2) ** 1.25     # 先でわずかに反る
     pts = [P(u, bend(u)) for u in np.linspace(-3.0, 11.0, 6)]
-    b.tube(pts, [2.02, 2.02, 1.98, 1.92, 1.84, 1.70], lacquer(KURO_U, tone=.42, at=.32), segs=10, n=12, squash=.56, up=up, density=5, name='saya')
-    for u, l, r, f in ((-3.0, .8, 2.22, gold(tone=.5)), (10.6, 1.1, 1.92, gold(tone=.46)), (-.9, .5, 2.12, lacquer(SHU_U, tone=.5, at=.3)), (2.4, .4, 2.08, lacquer(SHU_U, tone=.5, at=.3))):
+    b.tube(pts, [2.40, 2.40, 2.36, 2.30, 2.20, 2.04], lacquer(KURO_U, tone=.42, at=.32), segs=10, n=12, squash=.58, up=up, density=5, name='saya')
+    for u, l, r, f in ((-3.0, .8, 2.58, gold(tone=.5)), (10.6, 1.1, 2.24, gold(tone=.46)), (-.9, .5, 2.50, lacquer(SHU_U, tone=.5, at=.3)), (2.4, .4, 2.46, lacquer(SHU_U, tone=.5, at=.3))):
         b.tube([P(u, bend(u)), P(u + l, bend(u + l))], [r, r], f, segs=10, n=1, squash=.60, up=up, density=5, name='kanagu')
     # 栗形と下緒。緒は鞘に二巻きして、端が揺れる
-    o = 1.05
+    o = 1.30
     b.tube([P(-.2, .4, o), P(.9, .4, o)], [.42, .42], gold(tone=.5), segs=6, n=1, density=5, name='kurigata')
     for u in (.15, .75):
-        a = [P(u + .12 * math.sin(q), 2.2 * math.cos(q) + bend(u), 1.34 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 13)]
+        a = [P(u + .12 * math.sin(q), 2.56 * math.cos(q) + bend(u), 1.56 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 13)]
         b.tube(a, [.26, .26], rope('shu', .8, .5), segs=5, n=24, density=5, name='sageo')
     top = P(.4, -1.4, o + .3)
     prev, p = 'hips', top

@@ -151,7 +151,7 @@ public final class BladeTrail {
         final Line line;
         final List<Mark> marks = new ArrayList<>();
         final boolean left;
-        final float from, to, wide, end;
+        final float from, to, wide, end, last;
         final int[] again;
         final boolean kunai, heavy;
         float read = Float.NaN;
@@ -186,6 +186,7 @@ public final class BladeTrail {
             to = b;
             kunai = Math.abs(b) < 14;
             heavy = cut.style.timing.first() >= 8;
+            last = cut.style.timing.first() <= 4 ? LAST * 0.62F : LAST; // 拍の速い得物は、弧も早く消える
             wide = kunai ? 0.95F : heavy ? 0.92F : 0.80F;
         }
 
@@ -194,7 +195,7 @@ public final class BladeTrail {
             FxStyle body = FxStyle.tile("wind", "noise").uvA(0.8F, 0.7F).uvB(1.6F, 1.0F).calm(0.72F).ramp(SHIRO).glow(0.28F).bloom(0.30F).lit(0.22F).edge(0.01F, 0.10F).edgeSoft(0.10F).soft(0.05F);
             FxStyle core = FxStyle.strip().ramp(SHIRO).heat(1.4F).glow(0.55F).bloom(0.5F).soft(0).bias(0.08F);
             FxPath path = new FxPath();
-            cut.draw((int) ((end - line.hit + LAST) / Math.max(0.6F, cut.speed)) + 3, (d, age) -> {
+            cut.draw((int) ((end - line.hit + last) / Math.max(0.6F, cut.speed)) + 3, (d, age) -> {
                 boolean own = cut.own();
                 float t = time(age);
                 if (own && !line.thrust) {
@@ -205,7 +206,7 @@ public final class BladeTrail {
                 gather(d.partial(), t, own);
                 float beat = line.hit;
                 for (int a : again) if (t > line.hit + a - 1.4F) beat = line.hit + a;
-                float gone = Mth.clamp((t - (line.thrust ? beat : end - AFTER) - 1.6F) / LAST, 0, 1);
+                float gone = Mth.clamp((t - (line.thrust ? beat : end - AFTER) - 1.6F) / last, 0, 1);
                 // 続けざまの太刀では、古い刃の跡から順に手放す
                 while (!marks.isEmpty() && marks.get(0).t < Math.min(t, end) - SPAN) marks.remove(0);
                 if (marks.size() < 4) return;
@@ -313,7 +314,7 @@ public final class BladeTrail {
         void glance(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, float t) {
             for (int g = -1; g < again.length; g++) {
                 float hit = line.hit + (g < 0 ? 0 : again[g]), past = t - hit;
-                float gone = Mth.clamp((past - 1.4F) / LAST, 0, 1), head = Mth.clamp((past + 1.5F) / 2.2F, 0, 1);
+                float gone = Mth.clamp((past - 1.4F) / last, 0, 1), head = Mth.clamp((past + 1.5F) / 2.2F, 0, 1);
                 if (head <= 0.05F || gone >= 1) continue;
                 double[] a = onScreen(hit - 1.3F), h = onScreen(hit), b = onScreen(hit + 1.1F);
                 double x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y);

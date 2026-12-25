@@ -15,9 +15,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** 手甲鉤の軌跡: 四本の爪先が通った跡に、平行な四筋の白い傷が走り、外の筋から消える */
+/** 手甲鉤の軌跡: 四本の爪先が通った跡に、細い平行な裂け目が四筋だけ走り、外の筋からすぐに消える */
 final class ClawTrail {
-    /** 前腕の骨から見た、四本の爪先(px)。根もとの側は少し手前 */
+    /** 前腕の骨から見た、四本の爪の少し先(px)。相手の体の前を走るように、爪より伸ばす */
     private static final float[] TIP_X = {-2.2F, -0.73F, 0.73F, 2.2F};
     private static final FxRamp KIZU = FxRamp.stops(0F, 0x8F9CA8, 0.4F, 0xD3DDE4, 0.75F, 0xF6FAFC, 1F, 0xFFFFFF);
     private static final int N = 22;
@@ -35,10 +35,9 @@ final class ClawTrail {
     private static void hand(MeleeCut cut, int side) {
         List<Mark> marks = new ArrayList<>();
         int[] again = cut.move.again();
-        float end = cut.hit + 1.6F + (again.length == 0 ? 0 : again[again.length - 1]), keep = again.length == 0 ? 7F : 3.6F;
-        FxStyle line = FxStyle.strip().ramp(KIZU).heat(1.3F).glow(0.45F).bloom(0.35F).soft(0).bias(0.08F);
-        FxStyle wind = FxStyle.tile("wind", "noise").uvA(0.8F, 0.6F).uvB(1.4F, 0.9F).calm(0.7F).ramp(KIZU).glow(0.15F).bloom(0.15F).lit(0.3F).edge(0.02F, 0.14F).edgeSoft(0.2F).soft(0.05F);
-        FxPath path = new FxPath();
+        float end = cut.hit + 1.6F + (again.length == 0 ? 0 : again[again.length - 1]), keep = 4F;
+        FxStyle line = FxStyle.strip().ramp(KIZU).heat(1.5F).glow(0.55F).bloom(0.4F).soft(0).bias(0.08F), rim = FxStyle.strip().ramp(FxRamp.INK).glow(0).bloom(0).soft(0).bias(-0.04F).alpha(0.55F);
+        FxPath path = new FxPath(), back = new FxPath();
         cut.draw((int) (end - cut.hit + keep) + 1, (d, age) -> {
             boolean own = cut.own();
             if (age >= cut.hit - 2.8F && age <= end) mark(cut, side, own, d.partial(), age, marks);
@@ -53,23 +52,25 @@ final class ClawTrail {
                 to = d.anchor(p);
             }
             float from = 0.7F * gone;
-            to.at(o).cloth(wind.alpha((own ? 0.22F : 0.42F) * (1 - gone)).erode(gone), N, 3, (u, v, n) -> {
-                float k = from + (1 - from) * u, fat = taper(u);
-                Vec3 a = at(marks, k, 0), b = at(marks, k, 3), w = a.lerp(b, 0.5 + (v - 0.5) * fat).subtract(o);
-                n.set((float) w.x, (float) w.y, (float) w.z);
-                n.heat = 0.8F;
-            });
             for (int c = 0; c < 4; c++) {
                 path.clear();
                 float late = Mth.clamp(from + (c == 0 || c == 3 ? 0.10F : 0), 0, 0.95F);
                 for (int i = 0; i <= N; i++) {
                     float u = i / (float) N;
                     Vec3 w = at(marks, late + (1 - late) * u, c);
-                    path.add(w.x, w.y, w.z, (own ? 0.012F : 0.034F) * taper(u) * (1 - gone), own ? 0.7F : 0.95F);
+                    path.add(w.x, w.y, w.z, (own ? 0.011F : 0.030F) * taper(u) * (1 - gone), own ? 0.75F : 1F);
                 }
+                if (!own) to.ribbon(rim, wide(path, back, 2.1F));
                 to.ribbon(line, path);
             }
         });
+    }
+
+    /** 白い筋の外に、細い墨の縁 */
+    private static FxPath wide(FxPath p, FxPath out, float k) {
+        out.clear();
+        for (int i = 0; i <= N; i++) out.add(p.point(i).x, p.point(i).y, p.point(i).z, p.w(i) * k, 1);
+        return out;
     }
 
     private static float taper(float u) {
@@ -86,7 +87,7 @@ final class ClawTrail {
         Matrix4f m = new Matrix4f();
         if (own ? !FirstPerson.arm(side, m) : !BoneSources.matrix(cut.who, side == 0 ? "forearm_r" : "forearm_l", partial, m)) return;
         Vec3[] tip = new Vec3[4];
-        for (int i = 0; i < 4; i++) tip[i] = new Vec3(m.transformPosition(new Vector3f(TIP_X[i], -12.2F, -2.4F)));
+        for (int i = 0; i < 4; i++) tip[i] = new Vec3(m.transformPosition(new Vector3f(TIP_X[i], -15.5F, -2.2F)));
         Mark now = new Mark(tip, new Vec3(m.transformPosition(new Vector3f(0F, 5F, 0F))), age, own);
         if (last != null) {
             // こまの間は、肩のまわりの弧で埋める

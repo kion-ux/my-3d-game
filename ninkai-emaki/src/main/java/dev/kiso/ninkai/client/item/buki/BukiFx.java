@@ -4,7 +4,6 @@ import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
-import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
@@ -95,7 +94,7 @@ final class BukiFx {
         c.draw(11, (d, t, age) -> {
             float run = out(age / 3.4F), gone = Mth.clamp((t - 0.25F) / 0.75F, 0, 1);
             // 右から左へ薙ぐ。尾は抜けた側へ吸い込まれる
-            sweep(d, body, rim, at, c.dir, s * (0.76 + 0.10 * out(t)), 0.16 * s, 112 - 90 * gone * gone, 112 - 224 * run, -7, own ? 0.75F : 0.92F, gone);
+            sweep(d, body, rim, at, c.dir, s * (0.76 + 0.10 * out(t)), 0.10 * s, 112 - 90 * gone * gone, 112 - 224 * run, -7, own ? 0.75F : 0.92F, gone);
         });
         grass(c, s * 0.8F, 14);
         FxScreen.shake(0.22F, 5, c.pos, 16);
@@ -108,13 +107,16 @@ final class BukiFx {
         FxStyle ring = sheet(SHIRO), rim = sheet(FxRamp.INK).glow(0).bloom(0).bias(-0.05F);
         c.draw(10, (d, t, age) -> {
             float gone = Mth.clamp((t - 0.3F) / 0.7F, 0, 1), run = out(age / 4.2F);
-            sweep(d, ring, rim, c.pos, c.dir, s * (0.78 + 0.10 * out(t)), 0.13 * s, start + 170 - 130 * gone * gone, start + 170 - 345 * run, 4, own ? 0.6F : 0.88F, gone);
+            sweep(d, ring, rim, c.pos, c.dir, s * (0.78 + 0.10 * out(t)), 0.075 * s, start + 170 - 130 * gone * gone, start + 170 - 345 * run, 4, own ? 0.6F : 0.88F, gone);
         });
-        FxGround g = c.ground(s + 1);
-        FxStyle dust = FxStyle.tile("smoke", "noise").uvA(6, 1).uvB(4, 1).calm(0.4F).ramp(c.dustRamp(c.pos)).glow(0).bloom(0).lit(1).edge(0, 0.4F).soft(0.3F);
-        Vec3 floor = c.entity() == null ? c.pos : c.entity().position();
-        c.draw(9, (d, t, age) -> d.groundRing(dust.alpha(0.45F).erode(0.3F + 0.7F * t), floor, s * (0.45F + 0.40F * out(t)), s * (0.60F + 0.42F * out(t)), 0.3F * (1 - t) + 0.03F, g));
-        grass(c, s * 0.8F, 18);
+        // 刃の下を追って、土と草が点々と巻き上がる
+        Vec3 floor = c.entity() == null ? c.pos : c.entity().position(), f = c.dir, r = new Vec3(-f.z, 0, f.x);
+        for (int i = 0; i < 6; i++) {
+            double a = Math.toRadians(start + 170 - 345 * (i + 0.5) / 6);
+            Vec3 p = f.scale(Math.cos(a)).add(r.scale(Math.sin(a))), way = f.scale(Math.sin(a)).subtract(r.scale(Math.cos(a)));
+            c.after(i / 2, () -> c.emit("dust_kick").ramp(c.dustRamp(floor)).matte().at(floor.add(p.scale(s * 0.72)).add(0, 0.12, 0)).sphere(0.25F).dir(way.add(0, 0.5, 0).normalize(), 24).speed(0.08F, 0.22F).drag(0.86F).life(9, 18).size(0.16F, 0.38F).alpha(0.6F, Curve.HOLD_FADE).rotation(0, 360).burst(3));
+        }
+        grass(c, s * 0.8F, 8);
     }
 
     /** 刈られて舞う草と、裂かれた風の筋 */

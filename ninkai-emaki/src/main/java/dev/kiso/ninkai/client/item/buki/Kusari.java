@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.item.buki;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
 import dev.kiso.ninkai.client.anim.clip.Clip;
 import dev.kiso.ninkai.client.anim.human.HumanAnimator;
+import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
@@ -47,12 +48,14 @@ final class Kusari {
     private static final FxRamp TETSU = FxRamp.stops(0F, 0x15161A, 0.35F, 0x3A3D44, 0.7F, 0x7C828C, 1F, 0xC4CBD4), HARAI = FxRamp.stops(0F, 0x3C4048, 0.4F, 0x9CA6B2, 0.75F, 0xE6EDF4, 1F, 0xFFFFFF);
 
     private final LivingEntity who;
+    private final FxContext fx;
     private final FxNode node;
     private final FxModel weight = new FxModel("item/fundou");
     /** 分銅の場所（使い手の足元から） */
     private Vec3 at, speed = Vec3.ZERO;
     private float then;
     private double phase, stop;
+    private boolean hitting;
     @Nullable private Entity caught;
     private long until;
 
@@ -60,8 +63,9 @@ final class Kusari {
         this.who = who;
         FxContext c = new FxContext(new FxPayload(NkId.of("buki/kusari"), who.position(), new Vec3(0, 0, 1), who.position(), 1F, -1, who.getId(), -1, who.getId(), new float[0]));
         FxStyle iron = FxStyle.tile("noise").uvA(1, 1).calm(0.75F).ramp(TETSU).heat(1.25F).glow(0).bloom(0).lit(1).soft(0).solid(true);
-        BrushTrail wake = new BrushTrail(HARAI, 5);
+        BrushTrail wake = new BrushTrail(HARAI, 3);
         wake.layer(0).alpha(0.25F);
+        fx = c;
         node = c.draw(-1, (d, t, age) -> render(d, iron, wake));
     }
 
@@ -168,6 +172,7 @@ final class Kusari {
             Vec3 hit = e.getBoundingBox().inflate(0.35).clip(a, b).orElse(null);
             if (hit != null) best = Math.min(best, hit.distanceTo(a) + 0.35);
         }
+        hitting = best < reach - 0.2;
         return stop = Math.max(0.8, best);
     }
 
@@ -242,11 +247,17 @@ final class Kusari {
         }
         double gap = hand.distanceTo(end);
         string(d, iron, hand, end, w[0] > 0 ? Math.min(0.25, gap * 0.03) : Math.max(0, 0.75 - gap) * 0.5, link);
+        // 投げた分銅が相手や壁に食い込んだ所で火花
+        if (hitting && gap > stop * 0.9) {
+            hitting = false;
+            Vec3 back = hand.subtract(end).normalize();
+            fx.emit(FxStyle.spark()).ramp(FxRamp.SPARK).glow(1).bloom(0.7F).at(end).dir(back.add(0, 0.25, 0).normalize(), 55).speed(0.12F, 0.42F).gravity(0.04F).drag(0.88F).life(4, 10).size(0.018F, 0.036F).sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(1.4F).burst(9);
+        }
         Vec3 dir = end.subtract(hand);
         dir = dir.lengthSqr() < 1.0E-5 ? new Vec3(0, -1, 0) : dir.normalize();
         weight.draw(d.at(end).face(dir.scale(-1)), own && gap < 1.2 ? 0.8F : 1F, weight.plain());
         // 速い分銅は、空に筋を残す
-        if (w[2] > 0 && speed.length() > 0.55 && !(own && gap < 1.2)) wake.add(now, end, speed.cross(new Vec3(0, 1, 0)).lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0), 0.13F);
+        if (w[2] > 0 && speed.length() > 0.55 && !(own && gap < 1.2)) wake.add(now, end, speed.cross(new Vec3(0, 1, 0)).lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0), 0.030F);
         else wake.lift();
         wake.draw(d);
     }

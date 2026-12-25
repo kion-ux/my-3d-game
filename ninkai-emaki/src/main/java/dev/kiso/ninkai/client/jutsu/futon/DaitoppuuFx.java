@@ -76,6 +76,8 @@ final class DaitoppuuFx {
         private final FxStyle stroke = Kaze.brush(NOWAKI, 1.0F, 0.85F, -0.10F).calm(0.22F).edge(0.02F, 0.16F).edgeSoft(0.12F).heat(1.12F).lit(0.35F), hair = Kaze.brush(NOWAKI, 1.4F, 0.4F, -0.14F).edge(0.16F, 0.2F).heat(1.35F);
         private final FxStyle straw = FxStyle.tile("fude", "noise").uvA(1, 9).uvB(1, 6).calm(0.15F).ramp(WARA).matte().lit(0.9F).soft(0).solid(true);
         private final FxStyle shell = Kaze.brush(NOWAKI, 7, 1.1F, 0).scrollA(0.02F, -0.05F).scrollB(-0.015F, -0.08F).calm(0.26F).edge(0, 0.10F).edgeSoft(0.16F).heat(1.05F).lit(0.25F);
+        private final FxStyle face = Kaze.brush(NOWAKI, 3, 1.6F, 0).scrollA(0, 0.09F).scrollB(0.01F, 0.13F).calm(0.62F).edge(0, 0.04F).edgeSoft(0.10F).heat(1.0F).lit(0.35F).solid(true).soft(0);
+        private final FxStyle haze = FxStyle.tile("smoke", "noise").uvA(2, 0.9F).scrollA(0.004F, -0.045F).uvB(3, 1.3F).scrollB(-0.006F, -0.07F).calm(0.45F).ramp(NOWAKI).heat(0.98F).glow(0).bloom(0).lit(0.4F).alpha(0.40F).edge(0, 0.30F).edgeSoft(0.24F).soft(0.9F);
         private final Hanabira kaishi = new Hanabira(64, "kaishi", WASHI, e.seed());
         private final Map<Long, Optional<FxRamp>> soil = new HashMap<>();
         private final FxStyle[] kusa = new FxStyle[4];
@@ -152,6 +154,7 @@ final class DaitoppuuFx {
             }
             boolean fp = fp(), wall = e.blocked();
             float full = (float) Daitoppuu.REACH, reach = wall ? (float) at.distanceTo(tip) : full, front = Math.min(reach, 0.6F + a * (float) Daitoppuu.FRONT * 1.2F), tail = te < 0 ? 0 : te * 1.3F;
+            if (!fp) kasumi(d, at, a, te, front, tail);
             strokes(d, at, a, te, fp, front, tail, reach, wall);
             walls(d, at, a, te, fp, reach);
             papers(d, at, a, te, fp, reach, wall);
@@ -175,10 +178,65 @@ final class DaitoppuuFx {
                     // 真ん中は澄んで、縁へ向かって濃い。一人称では的を隠さない
                     // 輪は閉じない。三つの弧に破れて、息ごとに違う所が切れる
                     float gap = CoreCurve.smooth((0.02F - 0.55F * Mth.sin(u * 3 * Mth.TWO_PI + ph * 2.3F) - 0.35F * Mth.sin(u * Mth.TWO_PI + ph)) / 0.7F);
-                    o.erode = Mth.clamp((fp ? 1.45F : 0.86F) * (1 - v) + (v > 0.92F ? 0.25F : 0) + 0.72F * gap + 0.6F * (1 - CoreCurve.clamp(t / 4F)) * (first ? 0 : 1), 0, 1);
+                    o.erode = Mth.clamp((fp ? 1.45F : 1.05F) * (1 - v) + (v > 0.92F ? 0.25F : 0) + 0.72F * gap + 0.6F * (1 - CoreCurve.clamp(t / 4F)) * (first ? 0 : 1), 0, 1);
                 });
+                if (!fp || s > 5) kao(d, at.add(f.scale(Math.min(s, reach - 0.6F))), 0.50F + Math.min(2.1F, s * TAN * 0.60F), t, over, fp);
                 d.warpRing(p, big * 1.25F, 0.72F, 0.16F, (first ? 0.55F : 0.22F) * (1 - over));
             }
+        }
+
+        /** 帯の後ろに広がる薄い霞。外と内が違う速さで流れ、大きな切れ間から向こうが透ける */
+        private void kasumi(FxDraw d, Vec3 at, float a, float te, float front, float tail) {
+            float end = te < 0 ? 0 : CoreCurve.smooth(te / 14F), z0 = Math.max(0.9F, tail), z1 = front + 0.8F;
+            if (z1 - z0 < 1) return;
+            for (int k = 0; k < 2; k++) {
+                float wide = k == 0 ? 1.22F : 0.80F, ph = k * 2.4F;
+                d.at(at).standOn(f).rotY(a * (k == 0 ? 1.6F : -2.3F)).lathe(haze.erode(0.16F + 0.10F * k + 0.74F * end), 32, 9, (u, v, o) -> {
+                    float s = Mth.lerp(v, z0, z1), lump = 1 + 0.10F * Mth.sin(u * 3 * Mth.TWO_PI + s * 0.8F - a * 0.5F + ph);
+                    o.set((0.12F + s * TAN * wide) * lump, s, 1, 0.62F + 0.32F * v);
+                    o.erode = Mth.clamp(0.34F + 0.40F * Mth.sin(u * 2 * Mth.TWO_PI + s * 0.35F - a * 0.22F + ph) + 0.35F * v * v * v, 0, 1);
+                });
+            }
+        }
+
+        /** 風の先頭の顔。天狗のように反り上がった長い鼻、せり出す眉、落ち窪んだ眼。鬣は後ろへ千切れていく */
+        private void kao(FxDraw d, Vec3 p, float size, float t, float over, boolean fp) {
+            float grow = size * CoreCurve.out((t + 1) / 4F), gone = CoreCurve.smooth(over * 1.25F);
+            if (gone >= 1) return;
+            d.at(p).cloth(face.erode(0.02F + 0.98F * gone), 44, 26, (u, v, o) -> {
+                float th = (u * 2 - 1) * Mth.PI, sx = Mth.sin(th), cy = Mth.cos(th), at = Math.abs(th), rad, z, up, heat, er = fp ? 0.72F : 0;
+                if (v < 0.36F) {
+                    float n = v / 0.36F, tip = 1 - n;
+                    rad = 0.03F + 0.19F * (float) Math.pow(n, 0.6);
+                    z = 0.30F + 1.75F * tip;
+                    up = 0.08F + 0.46F * (float) Math.pow(tip, 1.7);
+                    heat = 0.80F + 0.34F * tip + 0.16F * cy;
+                } else if (v < 0.74F) {
+                    float n = (v - 0.36F) / 0.38F, mid = bell(n, 0.45F, 0.26F), brow = bell(at, 0.62F, 0.34F) * mid, eye = bell(at, 1.22F, 0.26F) * bell(n, 0.42F, 0.20F), mouth = bell(at, Mth.PI, 0.72F) * bell(n, 0.50F, 0.15F), cheek = bell(at, 1.95F, 0.34F) * mid;
+                    rad = 0.22F + 0.70F * n;
+                    z = 0.30F - 0.44F * n * n + 0.42F * brow - 0.24F * eye - 0.22F * mouth + 0.20F * cheek;
+                    up = 0.08F * (1 - n);
+                    heat = 0.66F + 0.16F * cy + 0.34F * brow - 0.72F * eye - 0.60F * mouth + 0.18F * cheek;
+                } else {
+                    float n = (v - 0.74F) / 0.26F, lock = 0.5F + 0.5F * Mth.sin(th * 9 + 1.3F * Mth.sin(th * 2));
+                    rad = 0.92F + (0.42F + 0.34F * lock) * n + 0.06F * Mth.sin(n * 7 - t * 1.4F + th * 3);
+                    z = -0.14F - (1.7F + 1.6F * lock) * n;
+                    up = 0.34F * n * n;
+                    heat = 0.58F + 0.42F * lock - 0.15F * n;
+                    er = Mth.clamp(n * n * (1.05F - 0.55F * lock) + 0.45F * n * (1 - lock), 0, 1);
+                }
+                float x = sx * rad * grow, y = (cy * rad * 1.08F + up) * grow, w = z * grow;
+                o.set((float) (r.x * x + u0().x * y + f.x * w), (float) (r.y * x + u0().y * y + f.y * w), (float) (r.z * x + u0().z * y + f.z * w));
+                o.heat = heat;
+                o.erode = er;
+            });
+        }
+
+        private Vec3 u0() { return u; }
+
+        private static float bell(float x, float mid, float wide) {
+            float q = (x - mid) / wide;
+            return (float) Math.exp(-q * q);
         }
 
         /** 大筆の払い。起筆は太く重く、走るほど割れて掠れ、終いは波頭のように巻く */
@@ -278,7 +336,7 @@ final class DaitoppuuFx {
             Vec3 flat = f.multiply(1, 0, 1);
             if (flat.lengthSqr() < 0.05) return;
             flat = flat.normalize();
-            double step = 0.72;
+            double step = 0.64;
             float far = front + 1, yaw = (float) Mth.atan2(flat.x, flat.z);
             int R = Mth.ceil(far / step);
             int cx = Mth.floor(at.x / step), cz = Mth.floor(at.z / step);
@@ -295,7 +353,7 @@ final class DaitoppuuFx {
                 FxRamp ramp = soil.computeIfAbsent(key, k -> Optional.ofNullable(Kaze.grass(c, new Vec3(x, y, z)))).orElse(null);
                 if (ramp == null) continue;
                 float edge = CoreCurve.clamp((float) (0.3 + s * TAN * 0.92 - w) * 1.6F), born = CoreCurve.back((float) (front - s) / 2.5F), wave = 0.5F + 0.5F * Mth.sin((float) s * 1.1F - a * 0.85F + (h & 7) * 0.2F), up = te < 0 ? 0 : CoreCurve.clamp((float) (tail * 1.4F - s) / 9F);
-                float lie = Mth.clamp((0.62F + 0.45F * wave) * born * (0.5F + 0.5F * edge) - 0.7F * up, 0, 1.1F), size = (0.24F + 0.14F * ((h >> 16 & 15) / 15F)) * edge * Math.min(1, born * 1.4F);
+                float lie = Mth.clamp((0.62F + 0.45F * wave) * born * (0.5F + 0.5F * edge) - 0.7F * up, 0, 1.1F), size = (0.32F + 0.24F * ((h >> 16 & 15) / 15F)) * edge * Math.min(1, born * 1.4F);
                 if (size < 0.05F) continue;
                 int k = h & 3;
                 if (kusa[k] == null) kusa[k] = Kaze.kusa(ramp, k);

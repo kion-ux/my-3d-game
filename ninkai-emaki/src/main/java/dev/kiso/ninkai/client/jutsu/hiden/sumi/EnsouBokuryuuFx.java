@@ -161,8 +161,8 @@ public final class EnsouBokuryuuFx {
         if (c.mine() && c.entity() instanceof LivingEntity e) {
             CutList cuts = CutList.of(e, JutsuRank.A);
             Vec3 at = c.pos;
-            int s = cuts.side(at, 5.6, 1.1, 5.2);
-            cuts.cut(n + 18).from(cuts.aim(at, 5.6 * s, 1.1, 5.2)).to(cuts.aim(at, 4.6 * s, 1.5, 6.4)).look(CutList.at(at.add(0, high * 0.62, 0))).lookTo(CutList.at(at.add(0, 2.3, 0))).fov(0.02F, 0.12F).roll(-3 * s, 2 * s).free();
+            int s = cuts.side(at, 7.0, 1.0, 6.4);
+            cuts.cut(n + 18).from(cuts.aim(at, 7.0 * s, 1.0, 6.4)).to(cuts.aim(at, 5.4 * s, 1.4, 6.6)).look(CutList.at(at.add(0, high * 0.80, 0))).lookTo(CutList.at(at.add(0, 2.7, 0))).fov(0.08F, 0.12F).roll(-3 * s, 2 * s).free();
             cuts.out(10).play();
         }
         c.draw(n, (d, t, age) -> {

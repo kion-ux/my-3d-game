@@ -104,7 +104,7 @@ final class SuiryuuShoutenFx {
         // 1枚目: 低い所から術者を見上げ、背後に立った龍が頭上を越えていく
         cuts.cut(23).from(cuts.me(4.6, 0.35, 9.0)).to(cuts.me(3.8, 0.3, 7.6)).look(cuts.me(0, 2.4, -2)).lookTo(cuts.me(0.2, 5.6, -1)).fov(0.12F, 0.24F).roll(-4, 3);
         // 2枚目: 天で身を返す顔のそばから、落ちる龍と並んで地面まで降りるひと続きの絵
-        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(16)).add(0, 20, 0), low = goal.add(right.scale(15.5)).add(fwd.scale(-8)).add(0, 1.5, 0);
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), sky = home.add(fwd.scale(far + 1)).add(right.scale(16)).add(0, 20, 0), low = goal.add(right.scale(19.5)).add(fwd.scale(-9)).add(0, 1.5, 0);
         double drop = (BURST + DIVE + 1 - 23) / 41.0, land = (BURST + STRIKE + 1 - 23) / 41.0;
         cuts.cut(41).from(CutList.at(sky)).to(CutList.at(low)).look(face).ease(t -> {
             if (t < drop) return 0.10 * t / drop;
@@ -161,7 +161,7 @@ final class SuiryuuShoutenFx {
     }
 
     /** 胴が通っている間、その根元で渦を巻く水の口。まくれた縁から泡の爪が立つ */
-    private static void mouth(FxContext c, Vec3 at, float r, int hold, int out) {
+    static void mouth(FxContext c, Vec3 at, float r, int hold, int out) {
         FxGround g = FxGround.around(c.level, at, r * 3 + 1);
         float yaw = c.rand(0, 360);
         FxStyle wall = Mizu.lines(1.1F, 0.55F, -0.05F, 0).ramp(RYUU).lit(0.35F).edge(0.02F, 0.06F), rim = Mizu.claws(9, 0.02F), rim2 = Mizu.claws(7, -0.02F).heat(0.86F), skirt = Mizu.claws(12, 0.015F).lit(0.4F);
@@ -402,7 +402,7 @@ final class SuiryuuShoutenFx {
     }
 
     /** 一本の潮。根元から跳ね上がり、先が爪に裂けて外へ垂れる。断面は丸く、筋は先へ向かって走る */
-    private static void tongue(FxDraw d, FxStyle water, FxStyle claw, Vec3 at, float an, float r0, float reach, float high, float wide, float up, float fall, float er) {
+    static void tongue(FxDraw d, FxStyle water, FxStyle claw, Vec3 at, float an, float r0, float reach, float high, float wide, float up, float fall, float er) {
         float sx = Mth.cos(an), sz = -Mth.sin(an), fx = Mth.sin(an), fz = Mth.cos(an);
         FxDraw.Cloth path = (u, v, o) -> {
             float t = u * up, r = r0 + reach * (0.25F * t + 0.75F * t * t) * (1 + 0.35F * fall), y = high * (1.95F * t - (1.05F + 0.95F * fall) * t * t), w = wide * (0.95F * (float) Math.pow(1 - u, 0.75) + 0.30F) * (1 + 0.12F * Mth.sin(u * 13 + an * 3)), ph = (v - 0.5F) * 4.4F;
@@ -427,7 +427,7 @@ final class SuiryuuShoutenFx {
     }
 
     /** 走りながら前へ巻く波の輪 */
-    private static void surge(FxContext c, Vec3 at, FxGround g, float reach, int life, float high) {
+    static void surge(FxContext c, Vec3 at, FxGround g, float reach, int life, float high) {
         int n = Math.round(reach * 1.7F);
         float wob = c.rand(0, 6.28F);
         FxStyle wall = Mizu.lines(0.9F, Math.round(n * 0.5F), -0.06F, 0).ramp(RYUU).alpha(0.97F).lit(0.35F).edgeSoft(0), rim = Mizu.claws(n, 0.008F), rim2 = Mizu.claws(n - 3, -0.008F).heat(0.86F), wash = Mizu.claws(n, -0.005F).lit(0.4F);
@@ -458,7 +458,7 @@ final class SuiryuuShoutenFx {
         });
     }
 
-    private static float ground(FxGround g, Vec3 at, float an, float r) {
+    static float ground(FxGround g, Vec3 at, float an, float r) {
         return (float) Mth.clamp(g.height(at.x + Mth.sin(an) * r, at.z + Mth.cos(an) * r) - at.y, -3, 3);
     }
 

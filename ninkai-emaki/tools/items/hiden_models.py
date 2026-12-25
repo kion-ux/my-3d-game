@@ -54,7 +54,8 @@ def ho(cut, seed=0):
 
 def oofude(density=3, model=None, parent=None):
     m = model or Model('item/oofude', density, seed=11, max_size=1024)
-    b = m.bone('root', parent)
+    ax0 = 'jiku' if parent else 'root'         # 体に重ねる時、体の骨 root と同じ名だと腰でなく足元へ付く
+    b = m.bone(ax0, parent)
     kuro, shu = lacquer(KURO_U, tone=.44, at=.3), lacquer(SHU_U, tone=.52, at=.3)
     ax = dict(axis='z', segs=12, density=4)
     # 軸: 握りは細く、先へ向かって太る。身の丈より長い
@@ -71,7 +72,7 @@ def oofude(density=3, model=None, parent=None):
     b.torus((0, 0, 13.9), .72, .16, gold(tone=.5), axis='x', segs=8, ring=4, density=4)
     dy = dict(stiff=.07, damp=.88, grav=.75, drag=.65, limit=[85, 40, 85])
     pts = [V(0, -.6, 14.2), V(0, -3.0, 14.6), V(0, -5.2, 14.8)]
-    h1 = m.bone('himo1', 'root', pts[0], dyn=dict(dy))
+    h1 = m.bone('himo1', ax0, pts[0], dyn=dict(dy))
     h1.tube([pts[0] + V(0, .3, 0), pts[1]], [.26, .24], rope('shu', .55), segs=5, n=3, density=4)
     h2 = m.bone('himo2', 'himo1', pts[1], dyn=dict(dy))
     h2.lathe([(.36, -2.7), (.52, -3.1), (.40, -3.6)], gold(), center=(0, 0, 14.6), segs=8, density=4)
@@ -85,7 +86,7 @@ def oofude(density=3, model=None, parent=None):
     core = dict(stiff=.42, damp=.70, grav=.05, drag=.75, limit=[30, 30, 12])
     z = [-16.6, -20.6, -24.4]
     R = lambda q: float(np.interp(-q, (16.4, 17.6, 19.6, 21.6, 23.6, 25.6, 27.4, 28.9), (2.0, 2.65, 3.15, 3.1, 2.55, 1.75, .85, .05)))
-    prev = 'root'
+    prev = ax0
     sub = {}
     for i in range(3):
         n = f'ho_{i + 1}'
@@ -126,7 +127,7 @@ def oofude(density=3, model=None, parent=None):
                 g.append([c - side * ww - d * .12 * ww, c + d * .16, c + side * ww - d * .12 * ww])
             sub[f'f{j}', k].surface(g, ho(cut, j % 3), density=4, two_sided=True, smooth=True, name='fusa')
     m.locator('tip', 'ho_3', (0, 0, -28.6))
-    m.locator('kubi', 'root', (0, 0, -16))
+    m.locator('kubi', ax0, (0, 0, -16))
     return m
 
 
@@ -150,7 +151,7 @@ def oofude_back():
     for k in m.locators.values():
         k['pos'] = [a + b for a, b in zip(k['pos'], grip)]
     x = norm(np.cross(V(0, 0, 1), d))       # -Z を d へ
-    m.bones['root'].rot = V(to_euler(np.stack([norm(np.cross(np.cross(-d, x), -d)), np.cross(-d, x), -d], 1), V(0, 0, 0)))
+    m.bones['jiku'].rot = V(to_euler(np.stack([norm(np.cross(np.cross(-d, x), -d)), np.cross(-d, x), -d], 1), V(0, 0, 0)))
     c = m.bones['chest']
     f = rope('shu', pitch=.9, tone=.5)
     c.tube([(4.35, 13.6, 2.0), (4.7, 13.0, 0), (3.6, 14.2, -2.5), (0, 17.9, -2.75), (-3.2, 21.8, -2.6), (-4.0, 24.2, -1.6), (-3.8, 24.5, 1.6), (-2.6, 23.4, 3.0)], [.42, .42], f, segs=6, n=22, density=4, name='himo')

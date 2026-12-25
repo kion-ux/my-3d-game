@@ -380,3 +380,190 @@ def _(k):
     hiss = bp(noise(s, 2663, .1), 2200, 6000) * env(s, (0, 0), (.6, .30), (1.4, .22), (s, 0)) * .4
     clear = sum(suikin(s, f, .16, .55, at) for f, at in ((587, 1.05), (784, 1.30), (880, 1.52), (1175, 1.80), (1568, 2.15)))  # 空が晴れ、虹が渡る
     return drive(clear + slap(s, 2664, 1.5) * 1.2 + jet + rain + hiss, 1.7)
+
+
+# ---------------------------------------------------------------- 大海嘯
+
+@sound('suiton.daikaishou.cast', ja='海を吸い込み、吐き出す', en='Drawing in and spewing the sea', dist=40)
+def _(k):
+    s = 1.35
+    t = T(s)
+    c = 420 + 1500 * np.clip(t / .26, 0, 1)
+    draw = tvf(noise(s, 2700, .3), c * .6, c * 1.9, slope=18, res=8) * env(s, (0, .1), (.24, .8), (.29, 0), (s, 0)) * 1.0
+    gush = later(tvf(noise(s, 2701, .5), 240, 2600 * np.exp(-t / .5) + 700, slope=17, res=7) * env(s, (0, 0), (.02, 1), (.35, .8), (.9, .15), (s, 0)) * 1.5, .27)[:n(s)]
+    swell_ = later(sine(glide(s, 120, 240, .5)) * env(s, (0, 0), (.4, .7), (.9, 0), (s, 0)) * .6, .27)[:n(s)]
+    return drive(draw + gush + swell_ + bubbles(s, np.interp(t, [0, .3, s], [10, 120, 60]), 2702, 260, 1200, (.015, .05)) * .7, 1.6)
+
+
+@sound('suiton.daikaishou.loop', ja='口から海があふれ出る', en='The sea pours from the mouth', loop=True, dist=36)
+def _(k):
+    s = 3.0
+    return loop(drive(torrent(s, 2710, 900, 90) * 1.1 + bp(noise(s, 2715, .2), 600, 2600) * wobble(s, 12, .4, 2716) * .5, 1.6), .5)
+
+
+@sound('suiton.daikaishou.rise', ja='大波が立ち上がる', en='Great wave rears up', dist=100)
+def _(k):
+    s = 3.0
+    t = T(s)
+    boom = sine(glide(s, 175, 70, .20)) * hit(s, .003, .32) * 1.0
+    taiko = sum(later(sine(glide(s, 330, 150, .05)) * hit(s, .001, .16), at) * a for at, a in ((0, 1.0), (.21, .55), (.42, .8)))
+    c = 300 + 2300 * np.clip(t / .75, 0, 1) ** 1.4
+    wall = tvf(noise(s, 2720, .6), c * .3, c * 1.5, slope=16, res=7) * env(s, (0, 0), (.08, .7), (.75, 1), (1.4, .5), (s, 0), curve=1.3) * 1.6
+    gravel = bp(noise(s, 2721, .2), 380, 1500) * wobble(s, 23, .8, 2722) * env(s, (0, 0), (.1, .8), (1.0, .3), (s, 0)) * .9  # 巻き込まれた石
+    return drive(boom + taiko * .9 + wall + gravel + bubbles(s, 90, 2723, 300, 1500) * .5, 1.9)
+
+
+@sound('suiton.daikaishou.roar', ja='大波が町を呑んで走る', en='Great wave roars onward', loop=True, dist=90)
+def _(k):
+    s = 4.0
+    t = T(s)
+    a = tvf(noise(s, 2730, .7), 170, 900 + 260 * np.sin(2 * np.pi * t * .5), slope=16, res=6) * wobble(s, 7, .4, 2731) * 1.5
+    b = bp(noise(s, 2732, .2), 1500, 5200) * wobble(s, 19, .7, 2733) * .45
+    stones = bp(noise(s, 2734, .1), 420, 1300) * wobble(s, 29, .9, 2735) * .7
+    return loop(drive(a + b + stones + bubbles(s, 70, 2736, 250, 1300) * .5, 1.7), .6)
+
+
+@sound('suiton.daikaishou.hit', ja='大波にさらわれる', en='Swept away by the wave', var=3, dist=44)
+def _(k):
+    s = 1.0
+    thump = sine(glide(s, 260 + 20 * k, 90, .06)) * hit(s, .001, .12) * 1.1
+    return drive(slap(s, 2740 + 7 * k, 1.4, 1.1) * 1.3 + thump + bubbles(s, np.interp(T(s), [0, .1, s], [60, 140, 20]), 2745 + 7 * k, 260, 1400, (.012, .04)) * .8, 1.8)
+
+
+@sound('suiton.daikaishou.break', ja='大波が砕け散る', en='Great wave breaks', dist=110)
+def _(k):
+    s = 4.0
+    t = T(s)
+    crack = bp(noise(s, 2750, 0), 1400, 6000) * hit(s, .0006, .045) * 1.7
+    boom = sine(glide(s, 210, 58, .13)) * hit(s, .0015, .36) * 1.1
+    c = 700 + 3600 * np.exp(-t / .35)
+    body = tvf(noise(s, 2751, .6), 200, c, slope=16, res=6) * env(s, (0, 0), (.02, 1), (.5, .75), (1.4, .22), (s, 0), curve=1.5) * 1.7
+    second = later(slap(s, 2752, 1.8, .8) * .9, .34)[:n(s)]
+    hiss = bp(noise(s, 2753, .1), 2400, 7000) * env(s, (0, 0), (.4, .4), (1.8, .25), (s, 0)) * .5  # 引いていく泡
+    rain = bubbles(s, np.interp(t, [0, .3, 1.0, s], [60, 160, 90, 8]), 2754, 500, 3000, (.005, .022)) * .8
+    return drive(crack + boom + body + second + hiss + rain, 2.0)
+
+
+@sound('suiton.daikaishou.sea', ja='沈んだ町に波が寄せる', en='Waves lap over the flooded town', loop=True, dist=34, vol=.7)
+def _(k):
+    s = 6.0
+    t = T(s)
+    e = .35 + .65 * np.clip(np.sin(2 * np.pi * t / 3), 0, 1) ** 1.5
+    lap = tvf(noise(s, 2760, .4), 320, 900 + 1300 * e, slope=20, res=7) * e * .8
+    creak = tvf(growl(s, 190 + 30 * np.sin(2 * np.pi * t / 3), 2761, .4), 500, 1400, slope=20, res=9) * np.clip(np.sin(2 * np.pi * t / 6 - 1.2), 0, 1) ** 6 * .30  # 流木の軋み
+    return loop(drive(lap + creak + bubbles(s, 22, 2762, 420, 1500) * .7, 1.3), .7)
+
+
+# ---------------------------------------------------------------- 海皇・群鯱
+
+def orca_call(s, pts, seed, buzz=.35):
+    """鯱の声: 節をつけて滑る笛と、その下で速く刻む脈"""
+    t = T(s)
+    f = np.interp(t, [p[0] for p in pts], [p[1] for p in pts])
+    f = f * (1 + .012 * np.sin(2 * np.pi * 11 * t + seed))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    whistle = np.sin(ph) + .35 * np.sin(2 * ph + .4) + .14 * np.sin(3 * ph)
+    pulse = .5 + .5 * np.sin(2 * np.pi * np.cumsum(f * .11) / SR)
+    a = np.interp(t, [p[0] for p in pts], [p[2] for p in pts])
+    return whistle * (1 - buzz + buzz * pulse) * a
+
+
+@sound('suiton.kaiou_gunko.call', ja='柏手が海を呼ぶ', en='A clap summons the sea', dist=60)
+def _(k):
+    s = 2.0
+    t = T(s)
+    clap = bp(noise(s, 2800, 0), 900, 4200) * hit(s, .0005, .018) * 1.9 + sine(glide(s, 520, 300, .03)) * hit(s, .001, .05)
+    bell = suikin(s, 294, .7, .7, .03) + suikin(s, 440, .45, .5, .05) + suikin(s, 587, .3, .35, .08)
+    drop_ = later(sine(glide(s, 480, 980, .05)) * hit(s, .002, .07), .20)[:n(s)] * .7
+    deep = tvf(noise(s, 2801, .7), 160, 480 + 500 * t / s, slope=18, res=8) * env(s, (0, 0), (.25, .2), (1.2, .9), (s, 0)) * 1.1
+    return drive(clap + bell + drop_ + deep, 1.6)
+
+
+@sound('suiton.kaiou_gunko.rise', ja='大地が海に変わり盛り上がる', en='The land swells into a sea', dist=120)
+def _(k):
+    s = 4.0
+    t = T(s)
+    boom = sine(glide(s, 150, 58, .35)) * hit(s, .004, .55) * 1.1
+    taiko = sum(later(sine(glide(s, 300, 140, .05)) * hit(s, .001, .18), at) * a for at, a in ((0, 1.0), (.30, .7), (.52, .7), (.70, 1.0)))
+    c = 260 + 1900 * np.clip(t / .9, 0, 1) ** 1.3 - 900 * np.clip((t - 1.2) / 2, 0, 1)
+    sea = tvf(noise(s, 2810, .6), c * .35, c * 1.6, slope=16, res=7) * env(s, (0, 0), (.10, .7), (.9, 1), (2.0, .45), (s, 0), curve=1.3) * 1.7
+    fall = later(tvf(noise(s, 2811, .4), 380, 3200, slope=16, res=5) * env(s, (0, 0), (.05, 1), (.5, .5), (1.6, 0), (s, 0)), .95)[:n(s)] * .9  # 外縁の波が崩れる
+    return drive(boom + taiko * .9 + sea + fall + bubbles(s, np.interp(t, [0, .8, s], [60, 160, 30]), 2813, 260, 1600, (.01, .04)) * .6, 1.9)
+
+
+@sound('suiton.kaiou_gunko.loop', ja='海がうねり、鯱が鳴き交わす', en='The sea heaves, orcas call', loop=True, dist=60)
+def _(k):
+    s = 8.0
+    t = T(s)
+    e = .55 + .45 * np.sin(2 * np.pi * t / 4)
+    sea = tvf(noise(s, 2820, .6), 190, 640 + 560 * e, slope=17, res=7) * (.5 + .5 * e) * 1.2
+    spray = bp(noise(s, 2821, .1), 1800, 5200) * wobble(s, 9, .6, 2822) * (.3 + .7 * e) * .28
+    far = np.zeros(n(s))
+    for i, (at, base) in enumerate(((.9, 880), (2.2, 1180), (4.6, 760), (6.0, 1040))):
+        w = orca_call(.9, [(0, base, 0), (.08, base * 1.25, .8), (.4, base * 1.05, 1), (.7, base * 1.5, .6), (.9, base * 1.6, 0)], i, .5)
+        far[n(at):n(at) + len(w)] += w * (.20 if i % 2 else .28)
+    return loop(drive(sea + spray + reverb(far, .8, tail=False)[:n(s)] + bubbles(s, 30, 2823, 300, 1300) * .5, 1.4), .8)
+
+
+@sound('suiton.kaiou_gunko.song', ja='海の皇が高く鳴く', en='The sovereign orca sings', dist=130)
+def _(k):
+    s = 2.8
+    t = T(s)
+    a = orca_call(s, [(0, 420, 0), (.10, 560, .9), (.55, 610, 1), (.95, 1240, 1), (1.25, 1420, .8), (1.6, 900, .7), (2.1, 520, .35), (s, 460, 0)], 1, .45)
+    b = orca_call(s, [(0, 300, 0), (.18, 330, .6), (.8, 300, .8), (1.4, 260, .5), (2.2, 230, 0), (s, 230, 0)], 4, .75)
+    blow = tvf(noise(s, 2830, .2), 700, 4200, slope=16, res=5) * env(s, (0, 0), (.03, 1), (.30, .25), (.7, 0), (s, 0)) * .8  # 潮吹き
+    gong = sum(sine(np.full(n(s), q)) * hit(s, .004, d) * g for q, d, g in ((131, 1.3, .30), (208, 1.0, .22), (331, .7, .14)))
+    return drive(a * .85 + b * .7 + blow + gong, 1.7)
+
+
+@sound('suiton.kaiou_gunko.leap', ja='鯱が水を破って跳ぶ', en='Orca breaches', var=3, dist=64)
+def _(k):
+    s = 1.3
+    t = T(s)
+    jet = tvf(noise(s, 2840 + 5 * k, .4), 320, 900 + 2800 * np.exp(-((t - .10) / .16) ** 2), slope=17, res=7) * env(s, (0, 0), (.03, 1), (.4, .4), (s, 0), curve=1.4) * 1.5
+    b = 900 + 170 * k
+    cry = later(orca_call(.6, [(0, b, 0), (.05, b * 1.3, .9), (.25, b * 1.9, 1), (.42, b * 1.5, .5), (.6, b * 1.2, 0)], k, .5), .10)
+    cry = np.pad(cry, (0, max(0, n(s) - len(cry))))[:n(s)]
+    return drive(slap(s, 2842 + 5 * k, 1.0, 1.0) * .8 + jet + cry * .55 + bubbles(s, 60, 2844 + 5 * k, 500, 2300) * .5, 1.7)
+
+
+@sound('suiton.kaiou_gunko.bite', ja='鯱の顎が閉じる', en='Orca jaws snap shut', var=3, dist=56)
+def _(k):
+    s = .9
+    snap = bp(noise(s, 2850 + 4 * k, 0), 900, 5200) * hit(s, .0004, .016) * 2.0
+    teeth = sum(later(bp(noise(s, 2851 + i + 9 * k, 0), 1900, 4200) * hit(s, .0004, .006), .010 + .007 * i) for i in range(4)) * .9
+    bone = sine(glide(s, 330 + 25 * k, 120, .045)) * hit(s, .001, .11) * 1.2
+    return drive(snap + teeth + bone + slap(s, 2853 + 4 * k, 1.1, .9) * .9 + bubbles(s, 60, 2854 + 4 * k, 300, 1500) * .6, 1.9)
+
+
+@sound('suiton.kaiou_gunko.splash', ja='巨体が海へ落ちる', en='A great body crashes down', var=3, dist=64)
+def _(k):
+    s = 1.6
+    t = T(s)
+    boom = sine(glide(s, 200 - 12 * k, 78, .09)) * hit(s, .002, .20) * 1.1
+    rain = bubbles(s, np.interp(t, [0, .2, s], [50, 130, 10]), 2860 + 5 * k, 420, 2400, (.006, .03)) * .8
+    return drive(slap(s, 2862 + 5 * k, 1.9, 1.0) * 1.4 + boom + rain, 1.8)
+
+
+@sound('suiton.kaiou_gunko.draw', ja='海が一点へ引いていく', en='The sea draws inward', dist=100)
+def _(k):
+    s = 1.35
+    t = T(s)
+    c = 380 + 2700 * (t / 1.0).clip(0, 1) ** 2
+    suck = tvf(noise(s, 2870, .5), c * .4, c * 1.4, slope=18, res=9) * env(s, (0, .15), (.85, 1), (1.0, 0), (s, 0), curve=.8) * 1.6
+    calls = sum(later(np.pad(orca_call(.5, [(0, b, 0), (.05, b * 1.1, .7), (.35, b * 1.7, .8), (.5, b * 1.9, 0)], i, .5), (0, n(s))), at)[:n(s)] for i, (at, b) in enumerate(((.05, 700), (.25, 880), (.42, 1050)))) * .35
+    return drive(suck + calls + sine(glide(s, 80, 260, 1.0)) * env(s, (0, 0), (.9, .8), (1.0, 0), (s, 0)) * .6, 1.7)
+
+
+@sound('suiton.kaiou_gunko.column', ja='海が柱となって天を突く', en='The sea erupts skyward', dist=140)
+def _(k):
+    s = 4.6
+    t = T(s)
+    crack = bp(noise(s, 2880, 0), 1200, 6000) * hit(s, .0006, .05) * 1.6
+    boom = sine(glide(s, 230, 50, .16)) * hit(s, .0015, .5) * 1.2
+    taiko = sum(later(sine(glide(s, 340, 150, .05)) * hit(s, .001, .18), at) * a for at, a in ((0, 1.1), (.24, .6), (.48, .8)))
+    c = 900 + 3000 * np.exp(-((t - .25) / .45) ** 2)
+    jet = tvf(noise(s, 2881, .5), c * .28, c * 1.7, slope=15, res=6) * env(s, (0, 0), (.03, 1), (.9, .8), (1.8, .2), (s, 0), curve=1.4) * 1.7
+    host = sum(later(np.pad(orca_call(1.1, [(0, b, 0), (.08, b * 1.2, .8), (.5, b * 1.9, 1), (.8, b * 1.6, .5), (1.1, b * 1.3, 0)], i, .45), (0, n(s))), at)[:n(s)] for i, (at, b) in enumerate(((.10, 560), (.22, 740), (.38, 930)))) * .38
+    rain = bubbles(s, np.interp(t, [0, 1.0, 1.8, s], [60, 110, 150, 14]), 2883, 700, 3000, (.004, .02)) * .8
+    return drive(crack + boom + taiko * .9 + jet + host + rain, 2.0)

@@ -310,27 +310,28 @@ public final class MoveFx {
         float k = (float) Math.min(1.3, speed / 0.55);
         if (WaterSurface.standing(p, 0.6)) {
             for (int h = -1; h <= 1; h += 2) {
-                c.emit("water_droplet").ramp(FxRamp.WATER).matte().heat(1.35F).pickFrame().at(heel).dir(side.scale(h * 0.85).add(dir.scale(0.35)).add(0, 0.62, 0), 20).speed(0.14F * k, 0.32F * k).inherit(v.scale(0.35))
-                    .gravity(0.045F).life(9, 16).size(0.025F, 0.07F).burst(5);
+                c.emit("water_droplet").ramp(FxRamp.WATER).matte().heat(1.35F).pickFrame().at(heel).dir(side.scale(h * 0.85).add(dir.scale(0.35)).add(0, 0.62, 0), 20).speed(0.16F * k, 0.40F * k).inherit(v.scale(0.45))
+                    .gravity(0.045F).life(10, 18).size(0.03F, 0.09F).burst(9);
                 FxStyle fan = FxStyle.sprite("water_spray").ramp(FxRamp.WATER).glow(0.05F).lit(0.9F).heat(1.25F).alpha(0.8F);
-                Vec3 o = heel.add(side.scale(h * 0.35)).add(0, 0.22, 0), w = side.scale(h * 0.06).add(v.scale(0.35));
-                c.draw(8, (d, t, age) -> d.billboard(fan.frameAt(t), o.add(w.scale(age)), 0.42F * k, 0));
+                Vec3 o = heel.add(side.scale(h * 0.40)).add(0, 0.34, 0), w = side.scale(h * 0.07).add(v.scale(0.45));
+                float tilt = h * c.rand(12, 26);
+                c.draw(9, (d, t, age) -> d.billboard(fan.frameAt(t), o.add(w.scale(age)), (0.55F + 0.35F * t) * k, tilt));
             }
-            FxStyle ring = FxStyle.sprite("water_ripple").ramp(FxRamp.WATER).glow(0).lit(1).heat(1.25F).alpha(0.7F).soft(0.05F).bias(0.03F);
-            if (p.tickCount % 2 == 0) c.draw(18, (d, t, age) -> d.at(hand.x, heel.y, hand.z).floor(ring.frameAt(t), 0.9F, 0.9F));
+            FxStyle ring = FxStyle.sprite("water_ripple").ramp(FxRamp.WATER).glow(0).lit(1).heat(1.1F).soft(0.05F).bias(0.03F);
+            if (p.tickCount % 2 == 0) c.draw(14, (d, t, age) -> d.at(hand.x, heel.y, hand.z).floor(ring.frameAt(0.25F + t * 0.75F).alpha(0.45F * (1 - t)), 0.35F + 0.35F * t, 0.35F + 0.35F * t));
             if (p.tickCount % 5 == 0) NkSounds.play(p.level(), heel, "move.slide_water", 0.55F, 1.1F, 0.1F);
             return;
         }
         FxRamp dust = c.dustRamp(heel);
         Vec3 back = v.scale(0.42);
         c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.85F, Curve.HOLD_FADE).at(heel).dir(side.scale(0.5 * (p.tickCount % 2 * 2 - 1)).add(0, 0.55, 0), 40).speed(0.05F, 0.14F).inherit(back).drag(0.86F).lift(0.004F)
-            .life(9, 16).size(0.18F * k, 0.36F * k).burst(first ? 2 : 4);
+            .life(8, 14).size(0.14F * k, 0.27F * k).burst(first ? 2 : 3);
         c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.6F, Curve.HOLD_FADE).at(hand).upward(35).speed(0.03F, 0.09F).drag(0.86F).life(8, 13).size(0.12F, 0.22F).burst(1);
         FxDebris.burst(c.level, block(c, heel.add(0, -0.3, 0)), heel, dir.scale(0.5).add(side.scale(c.rand(-0.9F, 0.9F))).add(0, 0.9, 0), 0.6F, 0.16F * k, 1, 0.05F, c.random);
         if (p.tickCount % 2 == 0) {
             FxStyle s = FxStyle.sprite("dust_kick").ramp(dust).matte().alpha(0.8F);
-            Vec3 o = heel.add(dir.scale(-0.2));
-            c.draw(12, (d, t, age) -> d.billboard(s.frameAt(t), o.add(back.scale(Math.min(age, 5) * 0.5)).add(0, 0.24, 0), 0.52F * k, 0));
+            Vec3 o = heel.add(dir.scale(-0.2)).add(side.scale(p.tickCount % 4 == 0 ? 0.5 : -0.5));
+            c.draw(12, (d, t, age) -> d.billboard(s.frameAt(t), o.add(back.scale(Math.min(age, 5) * 0.5)).add(0, 0.2, 0), 0.42F * k, 0));
         }
         if (p.tickCount % 4 == 0) NkSounds.play(p.level(), heel, "move.slide_run", 0.55F * Math.min(1F, k), 0.9F + 0.2F * k, 0.08F);
     }

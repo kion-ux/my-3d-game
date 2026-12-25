@@ -40,7 +40,7 @@ public final class ParkourStage {
         ServerLevel l = Minecraft.getInstance().getSingleplayerServer().overworld();
         l.getServer().execute(() -> {
             Random r = new Random(815);
-            for (int x = -30; x < 300; x++) {
+            for (int x = -30; x < 340; x++) {
                 for (int z = -26; z <= 26; z++) {
                     int w = Math.abs(z);
                     BlockState s = w <= 2 ? pick(r, Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE, Blocks.CRACKED_STONE_BRICKS)
@@ -51,25 +51,25 @@ public final class ParkourStage {
             // 並び立つ塔（糸の掛かり所と背景）
             for (int side = -1; side <= 1; side += 2) {
                 int x = -12 + (side > 0 ? 6 : 0);
-                while (x < 280) {
+                while (x < 320) {
                     int half = 3 + r.nextInt(2), gap = 5 + r.nextInt(5);
                     WireStage.tower(l, x + half, side * (13 + half), half, 2 + r.nextInt(4), 5, r);
                     x += half * 2 + 1 + gap;
                 }
             }
-            for (int x = -12; x < 280; x += 12) for (int s = -1; s <= 1; s += 2) if (x < 66 || x > 92) WireStage.lamp(l, x, s * 7);
+            for (int x = -12; x < 320; x += 12) for (int s = -1; s <= 1; s += 2) if (x < 66 || x > 92) WireStage.lamp(l, x, s * 7);
             gate(l, 34);
             gate(l, 36);
             hurdle(l, 48);
             hurdle(l, 56);
             crates(l, 64, 3);
             wall(l, 73);
-            shaft(l, 82, 96, 15);
+            shaft(l, 82, 101, 15);
             WireStage.torii(l, 124, 26);
             WireStage.torii(l, 152, 26);
-            terrace(l, 176, 198, 10);
-            pond(l, 224, 244);
-            runWall(l, 252, 274);
+            terrace(l, 209, 217, 5);
+            pond(l, 234, 254);
+            runWall(l, 261, 282);
             LoggerFactory.getLogger("ninkai_dev").info("[NKDEV] 修行場 完成");
         });
     }
@@ -162,7 +162,7 @@ public final class ParkourStage {
     private static final List<Step> PLAN = new ArrayList<>();
     private static boolean init, on, log;
     private static int at, since;
-    private static double yaw, pitch, yawV, wantZ, lookBase;
+    private static double yaw, pitch, yawV, wantZ, lookBase, turn = Double.NaN;
     private static String route = "";
 
     private static double h(LocalPlayer p) {
@@ -174,6 +174,7 @@ public final class ParkourStage {
             for (int i = 0; i + 1 < keys.length; i += 2) {
                 if (keys[i].equals("z")) wantZ = Double.parseDouble(keys[i + 1]);
                 else if (keys[i].equals("look")) lookBase = Double.parseDouble(keys[i + 1]);
+                else if (keys[i].equals("turn")) turn = keys[i + 1].equals("off") ? Double.NaN : Double.parseDouble(keys[i + 1]);
                 else MoveDebug.k(new String[] {keys[i], keys[i + 1]});
             }
         }));
@@ -195,25 +196,26 @@ public final class ParkourStage {
         step("指を離す", after(3), "space", "up", "shift", "up");
         step("急降下", p -> p.getDeltaMovement().y < 0.10 && since > 5, "shift", "down");
         step("門を抜けて走る", x(38.2), "shift", "up");
-        step("切り通しへ", x(83.5), "space", "down");
-        step("壁を蹴る", p -> p.getX() > 98 && h(p) > 4 || h(p) > 14.5, "space", "up");
-        step("糸1", p -> p.getX() > 99.5 && p.getDeltaMovement().y < 0.1, "c", "down");
+        step("寄る", x(78.5), "turn", "34");
+        step("切り通しへ", x(82.6), "space", "down");
+        step("壁の間", p -> p.getDeltaMovement().z < -0.2 || since > 18, "turn", "0");
+        step("壁を蹴る", p -> p.getX() > 101 || h(p) > 14.5, "space", "up");
+        step("糸1", p -> p.getX() > 102 && p.getDeltaMovement().y < 0.1, "c", "down", "turn", "off");
         step("糸1離す", p -> since > 8 && MoveEngine.state() == MoveState.SWING && p.getDeltaMovement().y > 0.45 || since > 45, "c", "up");
         step("糸2", p -> since > 5 && p.getDeltaMovement().y < 0.05, "c", "down");
         step("糸2離す", p -> since > 8 && MoveEngine.state() == MoveState.SWING && p.getDeltaMovement().y > 0.45 || since > 45, "c", "up");
-        step("急降下2", p -> since > 8 && p.getDeltaMovement().y < 0 && p.getX() > 168, "shift", "down");
-        step("引き起こす", p -> p.onGround() || h(p) < 13 && since > 6, "shift", "up");
-        step("坂を滑る", x(196), "shift", "down");
-        step("水際", x(238), "shift", "up");
-        step("壁へ", x(247), "z", "2.2");
-        step("踏み切り", x(251.5), "space", "down");
+        step("急降下2", p -> since > 8 && p.getDeltaMovement().y < 0 && p.getX() > 194, "shift", "down");
+        step("水際", x(251), "shift", "up");
+        step("壁へ", x(257.5), "turn", "26");
+        step("踏み切り", x(261.2), "space", "down");
         step("壁走り", after(3), "space", "up");
-        step("壁を離れる", x(266), "space", "down", "z", "0");
-        step("宙", after(3), "space", "up");
+        step("壁に沿う", p -> MoveEngine.state() == MoveState.WALL_RUN_LEFT || MoveEngine.state() == MoveState.WALL_RUN_RIGHT || since > 20, "turn", "0");
+        step("壁を離れる", x(278), "space", "down");
+        step("宙", after(3), "space", "up", "turn", "off");
         step("空中跳躍", after(4), "space", "down");
         step("宙2", after(3), "space", "up");
-        step("瞬身", after(6), "q", "tap");
-        step("止まる", p -> p.onGround() && since > 18, "w", "up", "ctrl", "up");
+        step("瞬身", after(5), "q", "tap");
+        step("止まる", p -> p.onGround() && since > 14, "w", "up", "ctrl", "up");
         step("終わり", after(30));
     }
 
@@ -225,8 +227,13 @@ public final class ParkourStage {
         log = a.length > 0;
         plan();
         at = since = 0;
+        if (a.length > 1) { // 途中の一手から
+            while (at < PLAN.size() && !PLAN.get(at).name.equals(a[1])) at++;
+            for (String k : new String[] {"w", "ctrl"}) MoveDebug.k(new String[] {k, "down"});
+        }
         wantZ = lookBase = yawV = 0;
         yaw = -90;
+        turn = Double.NaN;
         pitch = 4;
         on = true;
         MoveDebug.ninja(new String[] {"on"});
@@ -235,6 +242,13 @@ public final class ParkourStage {
     public static void stop(String[] a) {
         on = false;
         for (String k : new String[] {"w", "ctrl", "shift", "space", "c"}) MoveDebug.k(new String[] {k, "up"});
+    }
+
+    /** 撮影用: バニラの体力などの表示だけを隠す（手と速さの線は残る） */
+    public static void clean(String[] a) {
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, e -> {
+            if (e.getName().getNamespace().equals("minecraft")) e.setCanceled(true);
+        });
     }
 
     private static void tick() {
@@ -254,11 +268,13 @@ public final class ParkourStage {
         }
         boolean wire = MoveEngine.state() == MoveState.SWING || MoveEngine.state() == MoveState.WIRE_AIR;
         double want = -90 + Mth.clamp((wantZ - p.getZ()) * (wire ? 2 : 6) - v.z * 16, -18, 18), look = lookBase + Mth.clamp(4 - v.y * 11, -18, 22);
+        if (!Double.isNaN(turn)) want = -90 + turn;
         yawV += (Mth.wrapDegrees(want - yaw) * 0.12 - yawV) * 0.3;
         yaw += yawV;
         pitch += (look - pitch) * 0.10;
         p.setYRot((float) yaw);
         p.setXRot((float) pitch);
-        if (log) LoggerFactory.getLogger("ninkai_dev").info("[NKDEV] {}", String.format(Locale.ROOT, "道 %s %s x=%.1f y=%.2f z=%.2f 横=%.2f 縦=%+.2f", route, MoveEngine.state(), p.getX(), h(p), p.getZ(), v.horizontalDistance(), v.y));
+        net.minecraft.server.level.ServerPlayer q = Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayer(p.getUUID());
+        if (log) LoggerFactory.getLogger("ninkai_dev").info("[NKDEV] {}", String.format(Locale.ROOT, "道 %s %s x=%.1f y=%.2f z=%.2f 横=%.2f 縦=%+.2f 背=%.1f/%.1f ずれ=%.1f 向=%.0f", route, MoveEngine.state(), p.getX(), h(p), p.getZ(), v.horizontalDistance(), v.y, p.getBbHeight(), q == null ? 0 : q.getBbHeight(), q == null ? 0 : q.position().distanceTo(p.position()), yaw));
     }
 }

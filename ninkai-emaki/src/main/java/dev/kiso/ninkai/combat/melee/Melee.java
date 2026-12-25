@@ -81,6 +81,8 @@ public final class Melee {
     private boolean tired, chase;
     @Nullable private LivingEntity focus;
     @Nullable private LivingEntity launched;
+    /** 走り抜けの速さ。滑っている間、毎tick保つ */
+    @Nullable private Vec3 slide;
     private int followWindow;
     /** 長押し中か / 溜めに入ってからの tick（-1=溜めていない） */
     private boolean holding;
@@ -225,6 +227,11 @@ public final class Melee {
         } else if (sneak && set.launcher != null) {
             next = set.launcher;
             n = step = airStep = 0;
+        } else if (step == 0 && set.opener != null && MeleeWatch.sheathed(who, set) && !who.isSprinting() && ms != MoveState.NINJA_RUN) {
+            next = set.opener;
+            n = 0;
+            step = 1;
+            airStep = 0;
         } else if (step == 0 && set.sprint != null && (who.isSprinting() || ms == MoveState.NINJA_RUN || ms == MoveState.WATER_RUN)) {
             next = set.sprint;
             n = 0;
@@ -250,6 +257,8 @@ public final class Melee {
         t = 0;
         buffered = false;
         followWindow = 0;
+        slide = null;
+        MeleeWatch.drawn(who, set);
         tired = !NinjaLogic.spendStamina(who, next.stamina);
 
         // 武器の攻撃速度を反映する（剣1.6が基準）。疲れていると遅い
@@ -260,8 +269,9 @@ public final class Melee {
         float natural = AnimTiming.hit(next.anim, (float) want);
         float speed = (float) Mth.clamp(natural / want, 0.6, 2.0);
         hitAt = Math.max(1, Math.round(natural / speed));
-        chainAt = hitAt + (next.chain > 0 ? next.chain - next.hit : next.finisher ? MeleeStyle.RELEASE : MeleeStyle.FLOW + STOP);
-        endAt = hitAt + (next.end > 0 ? next.end - next.hit : next.finisher ? set.timing.zanshin() : MeleeStyle.RELEASE + 4);
+        int late = next.again.length == 0 ? 0 : next.again[next.again.length - 1];
+        chainAt = hitAt + late + (next.chain > 0 ? next.chain - next.hit : next.finisher ? MeleeStyle.RELEASE : MeleeStyle.FLOW + STOP);
+        endAt = hitAt + late + (next.end > 0 ? next.end - next.hit : next.finisher ? set.timing.zanshin() : MeleeStyle.RELEASE + 4);
         boolean planted = who.onGround() && !chase && next.kind != MeleeMove.Kind.SPRINT;
         // 踏み込みは、体が前へ出る瞬間に合わせる
         stepAt = planted ? Math.max(0, hitAt - 4) : 0;
@@ -325,6 +335,10 @@ public final class Melee {
     }
 
     private void lunge(MeleeMove m, boolean chase) {
+        if (m.through > 0 && who.onGround()) {
+            pass(m);
+            return;
+        }
         Vec3 look = aim();
         Vec3 flat = new Vec3(look.x, 0, look.z);
         flat = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, who.getYRot()) : flat.normalize();
@@ -351,6 +365,25 @@ public final class Melee {
         } else {
             HitStop.set(who, v.multiply(0.6, 0, 0.6).add(flat.scale(m.step)).add(0, Math.max(v.y * 0.4, 0.12), 0));
         }
+    }
+
+    /** 相手の横をすり抜ける。右から左へ抜く刃が届くよう、相手を右に見て通る */
+    private void pass(MeleeMove m) {
+        Vec3 look = aim(), flat = new Vec3(look.x, 0, look.z);
+        flat = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, who.getYRot()) : flat.normalize();
+        double ticks = hitAt + 3, far = 0.62 * ticks;
+        Vec3 go = flat;
+        if (focus != null) {
+            Vec3 to = new Vec3(focus.getX() - who.getX(), 0, focus.getZ() - who.getZ());
+            Vec3 d = to.lengthSqr() < 0.01 ? flat : to.normalize(), side = new Vec3(d.z, 0, -d.x);
+            Vec3 goal = to.add(side.scale(0.55 + (focus.getBbWidth() + who.getBbWidth()) * 0.5)).add(d.scale(m.through));
+            far = goal.length();
+            go = goal.normalize();
+            face(d);
+        }
+        // 摩擦の分、書いた速さより少し短く進む
+        slide = go.scale(tired ? 0.3 : Mth.clamp(far / ticks * 1.08, 0.3, 1.15));
+        HitStop.set(who, slide.add(0, who.getDeltaMovement().y, 0));
     }
 
     private void face(Vec3 d) {
@@ -390,8 +423,18 @@ public final class Melee {
         if (s != null && s.hitstopUntil > who.level().getGameTime()) return;
         t++;
         if (t == stepAt) lunge(move, chase);
+        if (slide != null) {
+            if (t <= hitAt + 3 && !who.horizontalCollision) HitStop.set(who, new Vec3(slide.x, Math.min(0, who.getDeltaMovement().y), slide.z));
+            else slide = null;
+        }
         if (t == hitAt) strike();
         if (move == null) return;
+        for (int after : move.again) {
+            if (t != hitAt + after) continue;
+            NkSounds.play(who.level(), who.getEyePosition(), set.whoosh != null ? set.whoosh : "taijutsu.whoosh_light", 0.6F, 1.12F, 0.06F);
+            strike();
+            if (move == null) return;
+        }
         if (t >= chainAt && buffered) begin(bufferedSneak, bufferedDir, true);
         else if (t >= endAt || who instanceof Player && t > hitAt + MeleeStyle.RELEASE && who.onGround() && dx * dx + dz * dz > 0.0064) {
             // 残心は歩き出せば解ける
@@ -474,6 +517,7 @@ public final class Melee {
             if (!m.finisher && m.kind != MeleeMove.Kind.SPRINT) h.hitstun(set.timing.interval() + 4);
             if (m.style == Hit.Style.HEAVY || m.finisher) h.guardBreak(1.6F);
             if (m.kind == MeleeMove.Kind.SLAM) h.push(new Vec3(0, -1.5, 0)).hitstop(5);
+            if (m.again.length > 0) h.hitstop(1);
             if (m.kind == MeleeMove.Kind.SPRINT && target == main) h.stagger(12);
             // 気拳の時は、当たりの絵を拳の側でまとめて描く
             if (sw.chi) h.plain();
@@ -493,9 +537,9 @@ public final class Melee {
         sw.landed = !struck.isEmpty();
         if (sw.landed) {
             blows++;
-            HitStop.apply(level, stop, who);
+            HitStop.apply(level, m.again.length > 0 ? 1 : stop, who);
             if (who instanceof Player p) p.causeFoodExhaustion(0.08F);
-            if (!m.finisher && m.chain == 0) chainAt = hitAt + MeleeStyle.FLOW;
+            if (!m.finisher && m.chain == 0) chainAt = hitAt + MeleeStyle.FLOW + (m.again.length == 0 ? 0 : m.again[m.again.length - 1]);
         }
         if (m.kind == MeleeMove.Kind.SLAM && !sw.landed) crash(level, who, 1.6);
         if (sw.chi) {

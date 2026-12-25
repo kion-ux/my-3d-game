@@ -34,6 +34,10 @@ public final class MeleeMove {
     float quake;
     /** 当たるまで / 次へ移れるまで / 構えが解けるまで（いずれも当たりを含む絶対tick）。0=型の間に従う */
     int hit, chain, end;
+    /** 相手の横をすり抜け、この距離(ブロック)だけ先まで滑る。0=手前で止まる */
+    double through;
+    /** 続けて当てる追い打ちの時刻（当たりからの tick） */
+    int[] again = {};
     /** 風切り音。null=型に従う */
     String whoosh;
     /** 軌跡を描く骨と、骨の先の範囲(px)。クライアントの軌跡が読む。null=型に従う */
@@ -113,6 +117,10 @@ public final class MeleeMove {
     public MeleeMove launch(double v) { launch = v; return this; }
     public MeleeMove stamina(double v) { stamina = (float) v; return this; }
     public MeleeMove quake(double radius) { quake = (float) radius; return this; }
+    /** 走り抜ける手。相手の横をすり抜けて beyond ブロック先で止まる */
+    public MeleeMove through(double beyond) { through = beyond; return this; }
+    /** 二の太刀: 当たりの後、書いた tick ごとにもう一度当てる（威力は {@link #power} を手数で割って書く） */
+    public MeleeMove again(int... after) { again = after; return this; }
     public MeleeMove whoosh(String sound) { whoosh = sound; return this; }
     /** @param bone "item_r" "hand_l" "foot_r" など。{@code "item_r:4,22"} で骨の先 4〜22px を刃とする */
     public MeleeMove edge(String bone) { edge = bone; return this; }
@@ -122,4 +130,5 @@ public final class MeleeMove {
     public boolean isFinisher() { return finisher; }
     public float quake() { return quake; }
     public double reach() { return reach; }
+    public int[] again() { return again; }
 }

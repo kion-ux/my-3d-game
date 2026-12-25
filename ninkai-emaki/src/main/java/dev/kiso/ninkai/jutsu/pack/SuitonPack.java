@@ -6,6 +6,8 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.suiton.Daikaishou;
+import dev.kiso.ninkai.jutsu.pack.suiton.KaiouGunko;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suidan;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suijin;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suiroushu;
@@ -38,6 +40,10 @@ public final class SuitonPack {
         () -> new Uzushio(Jutsu.props(S, JutsuRank.B, USHI, TORA, NE, TATSU).chakra(40).cooldown(220).pose("cast_ground").ai(4, 20)));
     public static final DeferredHolder<Jutsu, SuiryuuShouten> SUIRYUU_SHOUTEN = NkJutsu.register(S, "suiryuu_shouten",
         () -> new SuiryuuShouten(Jutsu.props(S, JutsuRank.A, NE, HITSUJI, SARU, INU, TATSU).chakra(54).cooldown(340).pose("cast_raise").ai(6, 28)));
+    public static final DeferredHolder<Jutsu, Daikaishou> DAIKAISHOU = NkJutsu.register(S, "daikaishou",
+        () -> new Daikaishou(Jutsu.props(S, JutsuRank.A, UMA, NE, UMA, SARU, TATSU).chakra(46).cooldown(400).channel(60, 28).pose("cast_breath_big").ai(4, 24)));
+    public static final DeferredHolder<Jutsu, KaiouGunko> KAIOU_GUNKO = NkJutsu.register(S, "kaiou_gunko",
+        () -> new KaiouGunko(Jutsu.props(S, JutsuRank.S, GASSHO, U, HITSUJI, SARU, USHI, TORA, TATSU).chakra(92).cooldown(1000).pose("cast_clap").ai(0, 30)));
 
     private SuitonPack() {}
 

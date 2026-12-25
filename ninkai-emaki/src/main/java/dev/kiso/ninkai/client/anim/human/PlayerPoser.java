@@ -297,7 +297,7 @@ public final class PlayerPoser {
         p.wrot[a].transformInverse(d);
         pose.translate(-d.x / 16F, -d.y / 16F, d.z / 16F);
         pose.mulPose(Q.set(-rel.x, -rel.y, rel.z, rel.w));
-        pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, 0F);
+        pose.translate((pi[0] - pa[0]) / 16F, (pi[1] - pa[1]) / 16F, arm == p.lead ? -p.slide / 16F : 0F);
     }
 
     /** 背中・肩に付く物: 土台の姿勢から胸がどれだけ動いたか（バニラの模型空間, ブロック） */
@@ -360,6 +360,37 @@ public final class PlayerPoser {
         }
         VIEW.glow = 0F;
         restore(m, h);
+        pose.popPose();
+    }
+
+    private static final PartBend KNEE = new PartBend();
+
+    /** 一人称に見える脚を1本描く。pose は股関節が原点(px, +Y上)で脚は -Y へ伸びる。@param knee 膝の曲げ @param foot 足首の反り（度） */
+    public static void drawViewLeg(AbstractClientPlayer p, int h, PoseStack pose, MultiBufferSource buffers, int light, float knee, float foot) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer r)) return;
+        PlayerModel<AbstractClientPlayer> m = r.getModel();
+        ModelPart leg = h == 0 ? m.rightLeg : m.leftLeg, pants = h == 0 ? m.rightPants : m.leftPants;
+        KNEE.set(0F, 6F, 1.7F, 1.7F);
+        KNEE.ey = 10F;
+        vanilla(new Quaternionf().rotationX(-knee * Mth.DEG_TO_RAD), KNEE.q);
+        vanilla(new Quaternionf().rotationX(foot * Mth.DEG_TO_RAD), KNEE.eq);
+        pose.pushPose();
+        pose.scale(-16F, -16F, 16F);
+        VertexConsumer out = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(p.getSkin().texture()));
+        leg.setPos(0F, 0F, 0F);
+        leg.setRotation(0F, 0F, 0F);
+        leg.xScale = leg.yScale = leg.zScale = 1F;
+        leg.visible = true;
+        set(leg, KNEE);
+        pants.copyFrom(leg);
+        leg.render(pose, out, light, OverlayTexture.NO_OVERLAY);
+        if (p.isModelPartShown(h == 0 ? PlayerModelPart.RIGHT_PANTS_LEG : PlayerModelPart.LEFT_PANTS_LEG)) {
+            pants.visible = true;
+            pants.render(pose, out, light, OverlayTexture.NO_OVERLAY);
+        }
+        set(leg, null);
+        leg.resetPose();
+        pants.copyFrom(leg);
         pose.popPose();
     }
 

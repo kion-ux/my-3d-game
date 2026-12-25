@@ -57,7 +57,7 @@ Python の制作ツール（`tools/`）と Java のエンジンは、この文�
 - 置き場所: 人型は `player/`（NPCも共用）、自作モデルは `<モデル名>/`。
 - 人型の必須名（移動）: `idle_ninja` `ninja_run` `water_run` `wall_run_left` `wall_run_right` `wall_climb` `wall_cling` `dash_f` `dash_b` `dash_l` `dash_r` `air_jump` `glide` `chakra_charge` `land_hard` `fall` `guard` `parry` `hurt_heavy` `stagger` `down` `getup` `substitute`。
 - 人型の必須名（術）: `jutsu_master.json` の `pose` 全種。溜め/持続の術で使う物には `<名前>_hold`（loop）も作る。
-- 人型の必須名（体術）: `combo_1`〜`combo_4`、`air_combo_1`〜`3`、`kick_launch`、`sword_1`〜`sword_4`、`throw_kunai` `throw_shuriken` `throw_big`。
+- 人型の必須名（体術）: `combo_1`〜`combo_4`、`air_combo_1`〜`3`、`kick_launch`、`sword_*` `tanto_*` `oomono_*` `yari_*`（得物の四つの型。docs/api/combat.md）、`throw_kunai` `throw_shuriken` `throw_big`。
 
 ## 4. モデル `assets/ninkai/nk_models/<場所>/<名前>.json`
 ```json

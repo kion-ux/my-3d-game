@@ -444,7 +444,11 @@ public final class MoveEngine {
         }
 
         // ---- 跳躍
-        boolean kick = jumpBuffer == 0 && jumpHeld && shaft > 0 && !ground && kickable(p, v) != null;
+        boolean kick = false;
+        if (jumpBuffer == 0 && jumpHeld && !ground && airTicks > 2) { // 向かい合う壁の間では、押したままで壁から壁へ
+            Direction k = kickable(p, v);
+            kick = k != null && (shaft > 0 || opposite(p, normal(k)));
+        }
         if ((jumpBuffer > 0 || kick) && (state != MoveState.SLIDE || Flow.canStand(p))) {
             Vec3 j = tryJump(p, v, ground);
             if (j != null) {
@@ -921,7 +925,7 @@ public final class MoveEngine {
         if (state == MoveState.AIR_JUMP && stateTicks > 9 || state != MoveState.AIR_JUMP) {
             if (WireEngine.flying()) setState(MoveState.WIRE_AIR);
             else if (onWater && airTicks < 3 && v.y <= 0) setState(MoveState.WATER_RUN);
-            else if (momentum && (airTicks > 1 || v.y > 0.25)) setState(MoveState.FLOW_AIR);
+            else if (momentum && (airTicks > 1 || v.y > 0.25 || vaultTicks > 0)) setState(MoveState.FLOW_AIR);
             else setState(running && !onWater ? MoveState.NINJA_RUN : MoveState.NONE);
         }
         // 頂点でふわりと浮く時間を作る。跳んだ高さが読め、次の手を選ぶ余裕になる
@@ -955,8 +959,9 @@ public final class MoveEngine {
         onWater = water;
         // 階段や坂を下る時に宙へ浮かないよう、足場へ吸い付ける
         if (ground && !p.onGround() && v.y <= 0 && v.y > -0.3 && (running || momentum) && vaultTicks == 0 && dashTick == 0) {
-            double drop = WallProbe.groundBelow(p, p.getBoundingBox(), 1.05);
-            if (drop < 1.05 && !(canStandOnWater(p) && waterAt(p, p.getBoundingBox(), drop))) {
+            double step = state == MoveState.SLIDE ? 1.55 : 1.05; // 滑っている時は、速くても坂を離さない
+            double drop = WallProbe.groundBelow(p, p.getBoundingBox(), step);
+            if (drop < step && !(canStandOnWater(p) && waterAt(p, p.getBoundingBox(), drop))) {
                 p.setPos(p.getX(), p.getY() - drop, p.getZ());
                 p.setOnGround(true);
             }
@@ -1026,7 +1031,7 @@ public final class MoveEngine {
     }
 
     private static boolean canStandOnWater(LocalPlayer p) {
-        return MobilityConfig.waterRun() && waterBan == 0 && (!sneakHeld || state == MoveState.SLIDE || momentum && !p.onGround() && Flow.wantsSlide(p, p.getDeltaMovement())) && !p.isUnderWater() && (p.isCreative() || NinjaData.of(p).chakra > 1F) && Mobility.canAct(p);
+        return MobilityConfig.waterRun() && waterBan == 0 && (!sneakHeld || state == MoveState.SLIDE || momentum && Flow.skims(p)) && !p.isUnderWater() && (p.isCreative() || NinjaData.of(p).chakra > 1F) && Mobility.canAct(p);
     }
 
     private static boolean waterAt(LocalPlayer p, AABB box, double depth) {

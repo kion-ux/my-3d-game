@@ -21,6 +21,23 @@ final class MeleeWatch {
     static final int PLAIN = 0x9FE6FF;
     private static final Map<ServerPlayer, MeleeWatch> ALL = WorldLeftovers.track(new WeakHashMap<>());
 
+    /** 打ち終わりから納め始めるまで / 納め終わって抜き打ちになるまで（動き出しから） */
+    static final int SHEATHE = 46, SHEATHED = 78;
+    private record Drawn(MeleeStyle style, long at) {}
+    /** 最後に刃を振った時 */
+    private static final Map<LivingEntity, Drawn> DRAWN = new WeakHashMap<>();
+
+    /** 刃を振った・受けた */
+    static void drawn(LivingEntity who, MeleeStyle style) {
+        DRAWN.put(who, new Drawn(style, who.level().getGameTime()));
+    }
+
+    /** 得物が鞘にあるか（納める型だけ） */
+    static boolean sheathed(LivingEntity who, MeleeStyle style) {
+        Drawn d = DRAWN.get(who);
+        return style.sheath != null && (d == null || d.style != style || who.level().getGameTime() - d.at >= SHEATHED);
+    }
+
     @Nullable private ItemStack held;
     private boolean ninja;
 
@@ -53,6 +70,16 @@ final class MeleeWatch {
         if (on && (swapped || !w.ninja)) {
             MeleeStyle s = MeleeStyles.of(now);
             if (s.draw != null && !Melee.busy(p) && !CombatState.incapacitated(p)) NkAnim.play(p, s.draw);
+        }
+        if (on && !swapped) {
+            MeleeStyle s = MeleeStyles.of(now);
+            Drawn d = DRAWN.get(p);
+            if (s.sheath != null && d != null && d.style == s) {
+                long age = p.level().getGameTime() - d.at;
+                if (CombatState.guarding(p) && age < SHEATHED) DRAWN.put(p, new Drawn(s, p.level().getGameTime()));
+                else if (age == SHEATHE && !Melee.busy(p) && !CombatState.incapacitated(p) && p.onGround() && !p.isSprinting() && NinjaStatus.of(p).move == dev.kiso.ninkai.ninja.MoveState.NONE
+                    && !p.isUsingItem()) NkAnim.play(p, s.sheath);
+            }
         }
         if (swapped) w.held = now.copy();
         w.ninja = on;

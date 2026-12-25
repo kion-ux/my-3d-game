@@ -238,6 +238,19 @@ def exhaust():
 
 # ---------------------------------------------------------------- 霜と氷
 
+def sumizomi():
+    """墨染み: 垂れる墨の染みと、紙の白の照り"""
+    i = Icon(0xC9BCA2)
+    for x, y, r in ((9, 6.4, 4.6), (4.6, 7.4, 2.8), (13.6, 7.2, 3.0)):
+        i.disc(x, y, r, 0x17151D)
+    for x, l, r in ((4.4, 12.2, 1.2), (8.0, 15.6, 1.5), (11.2, 11.6, 1.0), (14.0, 13.6, 1.2)):
+        i.poly([(x - r, 6.5), (x + r, 6.5), (x + r * .7, l), (x - r * .7, l)], 0x17151D)
+        i.disc(x, l, r, 0x17151D)
+    i.disc(8.6, 6.0, 2.6, 0x37333E)
+    i.line([(6.0, 4.2), (8.4, 3.2)], 1.0, 0xEDE5D6)
+    i.save("sumizomi")
+
+
 def fbm(n, seed, base=4, octaves=4):
     """継ぎ目の無い雲模様 0..1"""
     r = np.random.default_rng(seed)
@@ -372,5 +385,5 @@ def save(a, name):
 
 
 if __name__ == "__main__":
-    for f in (wet, paralysis, chill, frozen, bound, bleed, scorch, sealed, confusion, terror, slumber, stagger, exhaust, frost, ice, screen):
+    for f in (wet, paralysis, chill, frozen, bound, bleed, scorch, sealed, confusion, terror, slumber, stagger, exhaust, sumizomi, frost, ice, screen):
         f()

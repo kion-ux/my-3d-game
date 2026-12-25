@@ -26,10 +26,19 @@ import org.joml.Vector3f;
 public final class Wield {
     private static final List<Wield> ALL = new ArrayList<>();
 
+    /** 納めた時の立ち姿と走り。null=納めない */
+    @Nullable String rest, restRun;
+    /** 忍モードの時だけこの構えになる（刀・斧などのふつうの得物） */
+    private boolean ninja;
+    @Nullable private net.minecraft.world.item.Item slid;
+    private float slidPx;
+
     private final Predicate<ItemStack> match;
     String stance = "idle_ninja", run = "ninja_run";
     /** 印の代わりに得物で切る動き（ループ）。null=手で結ぶ */
     @Nullable String seal;
+    /** 滑り込みの動き（ループ）。null=素手と同じ */
+    @Nullable String slide;
     /** 利き手の握りから、もう片方の握りまで（px, +=石突き側） */
     float grip = 8F;
 
@@ -47,8 +56,50 @@ public final class Wield {
         return this;
     }
 
+    /** 忍モードの時だけ。一人称で拳が反対の側へ行けば、添え手はその下から伸ばし、画面の真ん中を通さない */
+    public Wield ninja() {
+        ninja = true;
+        return this;
+    }
+
+    /** 鞘に納めた時の立ち姿と走り（{@link dev.kiso.ninkai.client.combat.melee.Bosom#sheathed}） */
+    public Wield rest(String clip, String run) {
+        rest = clip;
+        restRun = run;
+        return this;
+    }
+
+    String standing(LivingEntity e) {
+        return rest != null && dev.kiso.ninkai.client.combat.melee.Bosom.sheathed(e) ? rest : stance;
+    }
+
+    String running(LivingEntity e) {
+        return restRun != null && dev.kiso.ninkai.client.combat.melee.Bosom.sheathed(e) ? restRun : run;
+    }
+
+    /** もう片方の手に物を持っていれば、柄に添えない */
+    boolean free(LivingEntity e) {
+        return ninja && !e.getOffhandItem().isEmpty();
+    }
+
+    /** 真ん中を握る造りの品（バニラの三叉）を、握りから先の側へ px だけ送り出して長く使う */
+    public Wield slide(net.minecraft.world.item.Item item, float px) {
+        slid = item;
+        slidPx = px;
+        return this;
+    }
+
+    public float slide(ItemStack stack) {
+        return slid != null && stack.is(slid) ? slidPx : 0F;
+    }
+
     public Wield seal(String clip) {
         seal = clip;
+        return this;
+    }
+
+    public Wield slide(String clip) {
+        slide = clip;
         return this;
     }
 
@@ -65,7 +116,7 @@ public final class Wield {
     public static Wield of(LivingEntity who) {
         ItemStack s = who.getMainHandItem();
         if (s.isEmpty()) return null;
-        for (Wield w : ALL) if (w.match.test(s)) return w;
+        for (Wield w : ALL) if (w.match.test(s) && (!w.ninja || dev.kiso.ninkai.ninja.NinjaStatus.of(who).ninjaMode)) return w;
         return null;
     }
 
@@ -113,7 +164,10 @@ public final class Wield {
         float side = o == 0 ? 1F : -1F;
         f.rot[lead].transform(G.set(0F, -1.8F, 0F)).add(f.pos[lead]);
         f.rot[lead].mul(f.item[lead], Q).transform(T.set(0F, 0F, grip)).add(G);
-        D.set(side * 12.5F, -17F, -4.5F).sub(T).normalize();
+        // 頭の上まで振りかぶる間は、添え手を画面の外へ下ろす。腕が目の前を塞がない
+        if (ninja) w *= 1F - SignLayer.smooth((T.y + 0.5F) / 4.5F);
+        if (w <= 0.001F) return;
+        D.set(side * (12.5F - (ninja ? 1.25F * Math.max(0F, -side * T.x - 1F) : 0F)), -17F, -4.5F).sub(T).normalize();
         along(D, R);
         T.fma(Rig.HAND - 1.1F, D);
         f.pos[o].lerp(T, w);

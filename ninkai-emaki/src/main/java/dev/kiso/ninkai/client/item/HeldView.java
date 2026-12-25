@@ -104,6 +104,8 @@ public final class HeldView {
             pose.scale(1F / 16F, 1F / 16F, 1F / 16F);
             Matrix4f grip = new Matrix4f().translationRotate(FRAME.pos[h].x, FRAME.pos[h].y, FRAME.pos[h].z, FRAME.rot[h]).translate(0F, GRIP, 0F).rotate(FRAME.item[h]);
             if (fan > 1) grip.rotate(new Quaternionf().rotationY((i - (fan - 1) / 2F) * spread(p, e.getPartialTick(), fan) * Mth.DEG_TO_RAD)).translate(0F, i * 0.12F, 0F);
+            dev.kiso.ninkai.client.anim.human.Wield w = e.getHand() == InteractionHand.MAIN_HAND ? dev.kiso.ninkai.client.anim.human.Wield.of(p) : null;
+            if (w != null) grip.translate(0F, 0F, -w.slide(stack));
             NkItemRenderer.eye(true);
             NkHeldItems.render(p, stack, h == 0 ? HumanoidArm.RIGHT : HumanoidArm.LEFT, pose, grip, e.getMultiBufferSource(), e.getPackedLight());
             NkItemRenderer.eye(false);

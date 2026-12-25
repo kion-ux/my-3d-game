@@ -14,6 +14,10 @@ public final class ClashClient {
         ClashFx.register();
         NkItemRenderer.register(Mokujin.ITEM, "item/uchikomi_mokujin");
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(Mokujin.TYPE.get(), MokujinRenderer::new));
-        bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> ClashFx.clear());
+        KimeteClient.init(bus);
+        bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            ClashFx.clear();
+            KimeteClient.clear();
+        });
     }
 }

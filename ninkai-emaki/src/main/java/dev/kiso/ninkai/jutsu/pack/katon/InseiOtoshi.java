@@ -28,9 +28,9 @@ public final class InseiOtoshi extends Jutsu {
     /** 子星が見えてから落ちるまで */
     public static final int KO_FALL = 11;
     /** 星が割れ目から出る距離、宙で止まる距離。軸は真上から少し奥へ傾く */
-    public static final double FAR = 78, NEAR = 31, LEAN = 0.34;
+    public static final double FAR = 78, NEAR = 35, LEAN = 0.34;
     /** 屋外での岩の半径 */
-    public static final float SIZE = 12F;
+    public static final float SIZE = 15F;
     private static final double REACH = 34, SKY = 60;
 
     public InseiOtoshi(Properties p) {
@@ -56,7 +56,7 @@ public final class InseiOtoshi extends Jutsu {
         double room = Suzaku.headroom(ctx.level, at.add(0, 1, 0), SKY) + 1;
         // 天井の上がすぐ空なら、屋根を割って本来の大きさで落ちる。深い洞窟では天井なりの大きさになる
         boolean roof = room < SKY, thin = roof && ctx.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z)) - (at.y + room) < 14;
-        float size = roof && !thin ? (float) Mth.clamp(room * 0.6, 4.5, SIZE) : SIZE, s = size / SIZE;
+        float size = roof && !thin ? (float) Mth.clamp(room * 0.6, 5.5, SIZE) : SIZE, s = size / SIZE;
         CutGuard.offer(ctx, HIT + 62);
         ctx.sound("katon.insei_otoshi.yobu", 1.6F, 1F);
         ctx.later(4, () -> pose(ctx, "insei_yobu"));
@@ -75,7 +75,7 @@ public final class InseiOtoshi extends Jutsu {
             int t = z.age();
             if (t >= OPEN + 8 && t <= DROP + 5) suck(ctx, mid, t, s);
             if (t >= 20 && t <= 72 && (t - 20) % 5 == 0) child(ctx, mid, fwd, prey, (t - 20) / 5, room, s);
-            if (roof && t == HIT - 1) Terrain.by(ctx).strength(30).debris(20, 0.6F).blast(mid.add(fwd.scale(LEAN * room)).add(0, room + 1, 0), size * 0.62);
+            if (roof && t == HIT - 1) Terrain.by(ctx).strength(30).debris(20, 0.6F).blast(mid.add(fwd.scale(LEAN * room)).add(0, room + 1, 0), size * 0.55);
             if (t == HIT) {
                 strike(ctx, mid, fwd, s, hit);
                 z.finish();

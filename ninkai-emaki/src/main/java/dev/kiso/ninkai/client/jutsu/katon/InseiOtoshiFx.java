@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.jutsu.katon;
 
 import dev.kiso.ninkai.client.camera.CutList;
+import dev.kiso.ninkai.client.combat.melee.Bosom;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
@@ -32,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 題: 隕星。漆黒の空に金継ぎのような割れ目が走り、欠けた空の穴から、灼けた継ぎ目を持つ逆さの岩山が押し出される。
- * 流れ: 掌の火が天へ昇る(0-9) → 影絵、天が割れる(9-18) → 空の欠片が落ち、岩が覗く(18-34) → 影が広がり、風と石が吸い上げられ、子星が降る(34-79) → 無音 → 一気に落ちる(86-93) → 五段の爆発、めくれる大地、灰の柱 → 灼けた窪地と降り続く灰(-300)。
+ * 流れ: 掌の火が天へ昇る(0-9) → 影絵、天が割れる(9-18) → 空の欠片が落ち、岩が覗く(18-34) → 影が広がり、風と石が吸い上げられ、子星が降る(34-79) → 無音 → 一気に落ちる(86-93) → 白金の芯、散る岩板の影、炎の舌、外へ倒れる土と火の冠 → 半ば埋もれて冷えていく星、横へ千切れる煙、降り続く灰(-300)。
  * 見せ場: 三人称は、小さな術者の頭上を覆う岩の腹と、足元いっぱいの影。一人称は、割れた空を背に迫る岩。
  */
 final class InseiOtoshiFx {
@@ -93,6 +94,7 @@ final class InseiOtoshiFx {
         private final FxStyle skin = InseiIwa.skin(), core = flame(5, 1.6F, 0.05F).heat(1.15F), soot = smoke(5, 1.6F, 0.028F), bow = flame(9, 1.2F, 0.09F).fresnel(0.85F, 0.30F), tongue = Homura.fire(HI, 1.1F, 0.6F, 0.06F).calm(0.60F).glow(0.14F).bloom(0.45F).edge(0.05F, 0).soft(0),
             gold = FxStyle.strip().ramp(KIN).heat(1.0F).glow(0.75F).bloom(0.9F).soft(0), shard = FxStyle.tile("noise").uvA(0.6F, 0.6F).calm(0.45F).ramp(URUSHI).glow(0).bloom(0).lit(0).soft(0),
             hole = FxStyle.tile("flame", "noise").uvA(3, 1.4F).scrollA(0.003F, -0.012F).uvB(4, 2).scrollB(-0.004F, -0.02F).warp(0.5F).calm(0.62F).ramp(ANA).glow(0.35F).bloom(0.7F).edge(0, 0.10F).edgeSoft(0.10F).soft(0),
+            bi = FxStyle.tile("wind", "noise").uvA(1.1F, 1).scrollA(-0.05F, 0).uvB(1.6F, 1).scrollB(-0.07F, 0.003F).warp(0.25F).calm(0.45F).ramp(HI).glow(0.25F).bloom(0.5F).edge(0.02F, 0.42F).edgeSoft(0.14F).soft(0),
             halo = FxStyle.glow().ramp(ANA).heat(0.8F).glow(0.8F).bloom(0.5F).soft(0), shadow = FxStyle.sprite("insei_kage").ramp(KAGE).glow(0).bloom(0).lit(0), ware = FxStyle.sprite("insei_ware").ramp(InseiIwa.HADA).glow(0.5F).bloom(0.7F).lit(0),
             ring = FxStyle.brushRing(0.93F, 0.028F).ramp(HI).glow(0.35F).bloom(0.6F), wind = FxStyle.tile("wind", "noise").uvA(7, 1).uvB(5, 2).scrollA(0.012F, 0.02F).scrollB(-0.004F, 0.03F).warp(0.2F).ramp(c.dustRamp(e.position())).matte().edge(0, 0.45F).edgeSoft(0.25F).soft(0.4F);
         /** 割れ目の筋。x z の並びと、中心からの道のり、根元の太さ */
@@ -131,10 +133,18 @@ final class InseiOtoshiFx {
                 }
             }
             java.util.Random rnd = new java.util.Random(e.seed() * 31L + 7);
-            for (int i = 0; i < 9; i++) {
-                float a = (i + (rnd.nextFloat() - 0.5F) * 0.8F) / 9 * Mth.TWO_PI, reach = RINGS[2] * (0.80F + 0.4F * rnd.nextFloat());
-                float[] tip = vein(rnd, 0, 0, a, reach, 0, 1.2F, true, 1);
-                vein(rnd, tip[0], tip[1], tip[2], 20 + 26 * rnd.nextFloat(), reach, 1.0F, false, 0);
+            int main = 5;
+            for (int i = 0; i < main; i++) {
+                float a = (i + (rnd.nextFloat() - 0.5F) * 0.95F) / main * Mth.TWO_PI, reach = RINGS[2] * (0.80F + 0.4F * rnd.nextFloat());
+                float[] tip = vein(rnd, 0, 0, a, reach, 0, 1.6F, true, 1);
+                vein(rnd, tip[0], tip[1], tip[2], (i % 2 == 0 ? 40 : 20) + 18 * rnd.nextFloat(), reach, 1.7F, false, 0);
+                // 穴の口は亀裂の走った向きへ裂け込む
+                for (int j = 0; j < S; j++) {
+                    float off = Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(net[2][j][1], net[2][j][0]) - a)));
+                    if (off > 15) continue;
+                    net[2][j][0] *= 1.55F;
+                    net[2][j][1] *= 1.55F;
+                }
             }
             stage(who);
             signal();
@@ -142,18 +152,18 @@ final class InseiOtoshiFx {
 
         /** 折れながら伸びる一本。途中から細い枝を出す。返り値は先の場所と向き */
         private float[] vein(java.util.Random rnd, float x, float z, float a, float len, float from, float wide, boolean inner, int depth) {
-            int n = Math.max(2, Math.round(len / 5.5F));
+            int n = Math.max(2, Math.round(len / 7F));
             float[] p = new float[(n + 1) * 2];
             p[0] = x;
             p[1] = z;
             float way = a, step = len / n;
             for (int i = 1; i <= n; i++) {
-                way = a + (rnd.nextFloat() - 0.5F) * 1.35F;
+                way = a + (i % 2 == 0 ? 1 : -1) * (0.25F + 0.55F * rnd.nextFloat());
                 x += Mth.cos(way) * step;
                 z += Mth.sin(way) * step;
                 p[i * 2] = x;
                 p[i * 2 + 1] = z;
-                if (depth < 2 && i < n && rnd.nextFloat() < 0.42F) vein(rnd, x, z, way + (rnd.nextBoolean() ? 0.75F : -0.75F), len * (0.22F + 0.28F * rnd.nextFloat()), from + step * i, wide * 0.5F, inner, depth + 1);
+                if (depth < 2 && i < n && rnd.nextFloat() < 0.55F) vein(rnd, x, z, way + (rnd.nextBoolean() ? 0.75F : -0.75F), len * (0.22F + 0.28F * rnd.nextFloat()), from + step * i, wide * 0.38F, inner, depth + 1);
             }
             suji.add(new Suji(p, from, wide, inner));
             return new float[] {x, z, a};
@@ -167,6 +177,7 @@ final class InseiOtoshiFx {
             sky = Stage.sky(at, 170, YAMI, 9, -1, 6).glowAt(() -> crack);
             if (c.mine()) Stage.quiet(HIT + 56);
             if (who == null) return;
+            Bosom.keep(who, HIT + 60);
             CutList l = CutList.of(who, JutsuRank.S);
             // 一: 掌の火を天へ放つ術者を、足元から
             l.cut(OPEN - 7).from(l.me(1.5, 0.35, 3.3)).to(l.me(1.0, 0.3, 2.5)).look(l.me(0, 1.9, 0)).lookTo(l.me(0, 2.3, 0)).roll(-6, -1).fov(0.04F, 0);
@@ -180,14 +191,14 @@ final class InseiOtoshiFx {
                 // 二: 背中越しに見上げる。割れて欠け落ちる空と、覗く岩
                 l.cut(27).from(l.me(-1.1, 0.45, -3.0)).to(l.me(-1.6, 0.35, -4.6)).look(l.me(0, 8.6, 8)).lookTo(l.me(0, 8.8, 9)).fov(0.14F, 0.24F).roll(3, 0);
                 // 三: 岩の肩越しに見下ろす。豆粒の術者と、広がる影
-                l.cut(22).from(() -> pos.add(s.scale(R * 2.0)).add(0, R * 1.25, 0).subtract(f.scale(R * 1.5))).look(() -> pos.lerp(at.lerp(o, 0.2), 0.42)).fov(0.20F, 0.12F).roll(-9, -3).ease(CutList::linear).free();
+                l.cut(22).from(() -> pos.add(s.scale(R * 1.75)).add(0, R * 1.05, 0).subtract(f.scale(R * 1.25))).look(() -> pos.lerp(at.lerp(o, 0.35), 0.72)).fov(0.10F, 0.04F).roll(-9, -3).ease(CutList::linear).free();
                 // 四: 影の縁の地面すれすれから、覆いかぶさる岩の腹
                 l.cut(DROP - 1 - (OPEN - 7) - 49).from(l.aim(at, lr * 4.5, 0.6, 12.5)).to(l.aim(at, lr * 5.5, 0.5, 14.5)).look(() -> at.lerp(pos, 0.46)).lookTo(() -> at.lerp(pos, 0.56)).fov(0.10F, 0.18F).roll(4, 0).free();
                 // 五: 真横からの引き。一気に落ちて、爆ぜる
-                l.cut(38).from(l.aim(at, lr * 34, 2.2, 9)).to(l.aim(at, lr * 39, 3.4, 11)).look(CutList.at(at.add(0, 15, 0))).lookTo(CutList.at(at.add(0, 12.5, 0))).fov(0.14F, 0.20F).free();
+                l.cut(38).from(l.aim(at, lr * 40, 2.2, 10)).to(l.aim(at, lr * 44, 3.4, 12)).look(CutList.at(at.add(0, 17, 0))).lookTo(CutList.at(at.add(0, 9.5, 0))).fov(0.14F, 0.20F).free();
             }
             // 六: 灰の降る中、背を向けて立つ術者
-            l.cut(26).from(l.me(-1.7, 0.45, -3.4)).to(l.me(-2.3, 0.6, -4.6)).look(() -> who.position().add(0, 1.9, 0).lerp(at.add(0, 7, 0), 0.30)).roll(3, 0).fov(0.04F, 0.12F);
+            l.cut(26).from(l.me(-1.7, 0.45, -3.4)).to(l.me(-2.3, 0.6, -4.6)).look(() -> who.position().add(0, 1.9, 0).lerp(at.add(0, 3.2, 0), 0.34)).roll(3, 0).fov(0.04F, 0.12F);
             l.out(12);
             // 一人称: 割れる空を仰ぐ → 影の中の獲物へ目を落とす → 覆いかぶさる岩 → 落ちるのを追う → 爆風で押される
             Vec3 high = roofed() ? at.add(0, room, 0) : crack;
@@ -316,6 +327,19 @@ final class InseiOtoshiFx {
                 float h = hash(i * 7 + 3), a = i * 2.39996F + t * (0.012F + 0.014F * h), q = size * (1.25F + 0.75F * hash(i * 5 + 1)), y = size * (-0.35F + 2.3F * hash(i * 3 + 8)) + fall * size * (0.9F + 1.4F * h);
                 InseiIwa.draw(d.at(pos).standOn(axis).move(Mth.cos(a) * q, y, Mth.sin(a) * q).rotX(t * (1.5F + 3 * h) + i * 50).rotY(t * 2 + i * 80), skin, InseiIwa.KO, size * (0.07F + 0.13F * h * h));
             }
+            // 近づくほど、焼けた板が剥がれて、火の尾を引きながら上へ流れ去る
+            if (t > 44) for (int i = 0; i < 12; i++) {
+                float h = hash(i * 19 + 5), q = Mth.frac(t * (0.026F + 0.05F * fall) + i * 0.618F), a = i * 2.39996F + turn * Mth.DEG_TO_RAD, y0 = -0.75F + 0.9F * hash(i * 3 + 2), rad = size * (Mth.sqrt(Math.max(0.15F, 1 - y0 * y0 * 0.8F)) * 0.96F + 0.55F * q), y = size * (y0 + 1.9F * q * q + 0.1F * q), big = size * (0.05F + 0.09F * h) * CoreCurve.smooth(q * 6) * (1 - CoreCurve.smooth((q - 0.8F) / 0.2F)) * CoreCurve.smooth((t - 44) / 12F) * (1 - lost);
+                if (big < 0.05F) continue;
+                Vec3 side = axis.cross(r).normalize(), p = pos.add(r.scale(Mth.cos(a) * rad)).add(side.scale(Mth.sin(a) * rad)).add(axis.scale(y));
+                InseiIwa.draw(d.at(p).standOn(axis).rotX(t * (4 + 5 * h) + i * 60).rotY(t * 5 + i * 33), skin, InseiIwa.KO, big);
+                FxPath w = new FxPath();
+                for (int j = 0; j <= 8; j++) {
+                    float u = j / 8F;
+                    w.add(p.add(axis.scale(size * 0.75F * u * (0.4F + q))).add(r.scale(Math.sin(u * 5 + i + t * 0.3F) * big * 0.6F * u)), big * 1.5F * (1 - 0.85F * u));
+                }
+                d.ribbon(bi.heat(1.15F - 0.4F * q).erode(0.10F + 0.6F * q), w);
+            }
             // 腹の縁から巻き上がる火の舌。岩肌は隠さない
             for (int i = 0; i < 30; i++) {
                 float h = hash(i * 13 + 7), q = Mth.frac(t * (0.030F + 0.022F * h + 0.05F * fall) + i * 0.618F), y = -0.62F + 0.95F * hash(i * 9 + 4) + 0.35F * q, big = size * (0.55F + 0.75F * h) * CoreCurve.smooth(q / 0.3F) * (1 + 0.9F * fall);
@@ -431,27 +455,37 @@ final class InseiOtoshiFx {
                 }
                 if (p.size() > 1) d.ribbon(gold, p);
             }
-            if (open > 0) {
-                p.clear();
-                float k = CoreCurve.back(open) * shut;
-                for (int i = 0; i <= S; i++) add(p, net[2][i % S][0] * k, net[2][i % S][1] * k, wide * (0.5F + 0.5F * hash(i % S * 7)));
-                d.ribbon(gold, p);
-            }
+            if (gone <= 0) kobore(d, t);
             // 落ちてくる空の欠片
             for (int j = 0; j < 2; j++) {
                 for (int i = 0; i < S; i++) {
                     if (j == 0 && i % 2 == 0) continue;
                     float h = hash(i * 31 + j * 7), a = t - OPEN - j * 1.6F - 3 * h;
-                    if (a < 0 || a > 26) continue;
+                    if (a < 0 || a > 19) continue;
                     int n = (i + (j == 0 ? 2 : 1)) % S;
                     float[] q0 = net[j][i], q1 = net[j][n], q2 = net[j + 1][n], q3 = net[j + 1][i];
-                    float cx = (q0[0] + q1[0] + q2[0] + q3[0]) / 4, cz = (q0[1] + q1[1] + q2[1] + q3[1]) / 4, drop = 0.28F * a + 0.030F * a * a, er = CoreCurve.smooth((a - 10) / 16F), out = 1 + 0.010F * a;
+                    float cx = (q0[0] + q1[0] + q2[0] + q3[0]) / 4, cz = (q0[1] + q1[1] + q2[1] + q3[1]) / 4, drop = 0.28F * a + 0.030F * a * a, er = CoreCurve.smooth((a - 8) / 11F), out = 1 + 0.010F * a;
                     d.at(crack).standOn(axis).move(cx * out, -drop, cz * out).rotX((h - 0.5F) * 9 * a).rotZ((hash(i * 5 + j) - 0.5F) * 9 * a).scale(0.90F);
                     d.cloth(shard.heat(0.9F + 0.3F * h).erode(er), 2, 2, (u, v, q) -> {
                         q.set(Mth.lerp(v, Mth.lerp(u, q0[0], q1[0]), Mth.lerp(u, q3[0], q2[0])) - cx, 0, Mth.lerp(v, Mth.lerp(u, q0[1], q1[1]), Mth.lerp(u, q3[1], q2[1])) - cz);
                         q.heat = u == 0.5F && v == 0.5F ? 0.45F : 1.25F;
                     });
                 }
+            }
+        }
+
+        /** 穴の縁から、こぼれ続ける小さな欠片 */
+        private void kobore(FxDraw d, float t) {
+            for (int i = 0; i < 16; i++) {
+                float h = hash(i * 23 + 9), life = 26, a = t - OPEN - 5 - i * 3.7F;
+                if (a < 0 || a > life) continue;
+                float[] m = net[2][i * 5 % S];
+                float big = 0.9F + 1.9F * h * h, drop = 0.22F * a + 0.028F * a * a;
+                d.at(crack).standOn(axis).move(m[0] * 0.98F, -drop, m[1] * 0.98F).rotX(a * (5 + 9 * h)).rotZ(a * (8 - 12 * h) + i * 70);
+                d.cloth(shard.heat(1.1F).erode(CoreCurve.smooth((a - 14) / 12F)), 2, 2, (u, v, q) -> {
+                    q.set((u - 0.5F) * big * (1.6F - 0.9F * v), 0, (v - 0.5F) * big * 1.8F + (u - 0.5F) * big * 0.5F);
+                    q.heat = u == 0.5F && v == 0.5F ? 0.45F : 1.3F;
+                });
             }
         }
 
@@ -529,7 +563,7 @@ final class InseiOtoshiFx {
         FxGround g = c.ground(23);
         if (c.mine()) Stage.kage(OCHI, () -> at.add(0, R * 0.4, 0));
         Stage.sky(at, 170, HAI, 3, 96, 90).glowAt(() -> at.add(c.dir.scale(60)).add(0, 26, 0));
-        Bakuen.saku(c, at, R * 1.15F, Bakuen.KAEN);
+        haretsu(c, at, s, g);
         crown(c, at, s);
         tsunami(c, at, s, g);
         shibuki(c, at, s);
@@ -593,24 +627,99 @@ final class InseiOtoshiFx {
                 float lead = age * (1.12F - 0.004F * age), foot = Math.max(0, age - 15), gone = CoreCurve.smooth((age - (no == 0 ? 24 : 12)) / (no == 0 ? 28F : 22F));
                 d.at(at).lathe(st.heat(no == 0 ? 1.10F - 0.012F * age : 1.35F - 0.022F * age).erode(Math.max(0.05F, gone)), 88, 13, (u, v, o) -> {
                     float a = u * n + 0.35F * Mth.sin(u * Mth.TWO_PI * 2 + z), cell = Mth.frac(a), m = 0.50F + 0.50F * tall[(int) a % n] * (float) Math.pow(1 - Math.abs(cell * 2 - 1), 1.5), q = Mth.lerp(v, foot, lead) * (0.72F + 0.28F * m);
-                    float vh = (0.40F + 0.26F * m) * push * s, vu = (0.62F + 1.12F * m) * push * s, wob = 1 + 0.05F * Mth.sin(u * 23 * Mth.TWO_PI + v * 5);
+                    float vh = (0.50F + 0.34F * m) * push * s, vu = (0.42F + 0.78F * m) * push * s, wob = 1 + 0.05F * Mth.sin(u * 23 * Mth.TWO_PI + v * 5);
                     o.set((6.2F * s + vh * q) * wob, vu * q - 0.036F * s * q * q - 0.6F, 1, no == 0 ? 1.10F - 0.55F * v + 0.18F * (m - 0.6F) : 1.15F - 0.55F * v);
                     o.erode = 0.55F * CoreCurve.smooth((v - 0.62F) / 0.38F) * (1.15F - m) + 0.25F * CoreCurve.smooth((age - 14) / 14F) * (1 - v);
                 });
             });
         }
         // 先から千切れて飛ぶ、尾を引く土塊
-        c.emit("smoke_billow").ramp(tuti).glow(0.05F).bloom(0.12F).lit(0).soft(1).at(at.add(0, 6 * s, 0)).ring(9 * s, 2 * s).outward().speed(0.35F * s, 0.75F * s).lift(0.62F * s).gravity(0.034F * s).drag(0.965F).life(26, 44).size(0.9F * s, 2.1F * s).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.4F)).heat(Curve.of(0, 1.05F, 0.25F, 0.72F, 1, 0.35F)).erode(Curve.of(0, 0, 0.45F, 0.10F, 1, 1)).rotation(-60, 60).after(4).burst(16);
+        c.emit("smoke_billow").ramp(tuti).glow(0.05F).bloom(0.12F).lit(0).soft(1).at(at.add(0, 6 * s, 0)).ring(9 * s, 2 * s).outward().speed(0.35F * s, 0.75F * s).lift(0.44F * s).gravity(0.034F * s).drag(0.965F).life(26, 44).size(0.9F * s, 2.1F * s).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.4F)).heat(Curve.of(0, 1.05F, 0.25F, 0.72F, 1, 0.35F)).erode(Curve.of(0, 0, 0.45F, 0.10F, 1, 1)).rotation(-60, 60).after(4).burst(16);
     }
 
-    /** 立ちのぼる煤煙。一本の柱にせず、窪地の奥から高さも傾きも違う幕を立てる */
+    /** 星が砕ける一瞬。白金の芯 → 芯を背に散る岩板の影 → 地を舐めて外へ開く炎の舌。丸い火の玉にはしない */
+    private static void haretsu(FxContext c, Vec3 at, float s, FxGround g) {
+        FxStyle ball = FxStyle.disc().ramp(KIN).heat(2.2F).glow(1).bloom(1.2F).soft(0.8F), glare = FxStyle.glow().ramp(ANA).heat(1.3F).glow(0.9F).bloom(0.8F).soft(0), ray = FxStyle.spokes(17, 0.07F, 0.9F).ramp(KIN).heat(1.3F).glow(1).bloom(0.9F).soft(0);
+        FxStyle skin = InseiIwa.skin(), tongue = Homura.fire(HI, 1.3F, 0.7F, 0.07F).calm(0.62F).glow(0.20F).bloom(0.5F).edge(0.04F, 0).soft(0.8F), inner = tongue.copy().glow(0.45F), bi = FxStyle.tile("smoke", "noise").uvA(1.2F, 0.6F).scrollA(-0.03F, 0).uvB(1.8F, 0.9F).scrollB(-0.05F, 0).warp(0.35F).calm(0.62F).ramp(HI).glow(0.10F).bloom(0.3F).lit(0).edge(0.06F, 0.42F).edgeSoft(0.20F).soft(0);
+        FxStyle fast = FxStyle.tile("wind", "noise").uvA(18, 1).uvB(9, 1).scrollA(0.01F, 0).calm(0.6F).ramp(HI).heat(1.4F).glow(0.6F).bloom(0.8F).edge(0, 0.42F).soft(0.3F);
+        Vec3 mid = at.add(0, 3 * s, 0);
+        float z = c.rand(0, 360);
+        c.draw(16, (d, t, age) -> {
+            if (age < 6) {
+                float k = CoreCurve.out(age / 4), er = CoreCurve.smooth((age - 2.2F) / 3.8F);
+                d.at(at).dome(ball.erode(er), 11 * s * (0.5F + 0.5F * k), 7.5F * s * (0.5F + 0.5F * k));
+            }
+            d.billboard(ray.turn(age * 0.04F).alpha(CoreCurve.clamp(1 - age / 9)), mid, 20 * s * (0.7F + 0.6F * CoreCurve.out(age / 8)), 0);
+            d.billboard(glare.alpha(0.8F * (1 - t) * (1 - t)), mid, 24 * s * (1 + 0.4F * t), 0);
+            d.light(mid, 34 * s, 0xFFB060, 5 * (1 - t));
+            float q = CoreCurve.out(CoreCurve.clamp(age / 13)), rad = (6 + 30 * q) * s;
+            d.groundRing(fast.erode(q * q), at, rad * 0.86F, rad, 2.6F * s * (1 - q), g);
+            d.warpRing(mid, 36 * s, t, 0.13F, 1.8F * (1 - t));
+        });
+        // 炎の舌: 低く外へ寝る大きな舌と、内で立つ短い舌。先から千切れて消える
+        c.draw(34, (d, t, age) -> {
+            for (int i = 0; i < 30; i++) {
+                boolean low = i < 17;
+                float h = hash(i * 17 + 3), own = age - (low ? 0 : 1.5F) - 2.2F * h;
+                if (own <= 0) continue;
+                float up = CoreCurve.out(own / 7F), burn = CoreCurve.smooth((own - 5 - 6 * h) / 17F);
+                if (burn >= 0.98F) continue;
+                float len = (low ? 13 + 9 * h : 9 + 6 * h) * s * up, wide = (low ? 5.0F + 2.4F * h : 4.2F + 1.6F * h) * s, open = low ? 34 + 20 * h - 14 * t : 66 + 14 * h - 10 * t;
+                d.at(at.add(0, -0.6 * s, 0)).rotY(z + i * 137.508F).move(0, 0, (low ? 4.6F : 1.8F) * s).petal((low ? tongue : inner).heat((low ? 1.18F : 1.42F) - 0.030F * own - 0.12F * h), len, wide, open, (low ? -34 : 18) * (0.6F + 0.8F * h) + 9 * Mth.sin(own * 0.45F + i), 0.50F, 0.45F, burn);
+            }
+        });
+        // 砕けた岩板。芯の光を背負って黒く飛び、火と煤の尾を引いて落ちる
+        int n = 20;
+        float[] yaw = new float[n], v0 = new float[n], vy = new float[n], big = new float[n];
+        for (int i = 0; i < n; i++) {
+            yaw[i] = (i + c.rand(-0.4F, 0.4F)) / n * Mth.TWO_PI;
+            v0[i] = c.rand(0.50F, 1.05F) * s;
+            vy[i] = c.rand(0.45F, 1.15F) * s;
+            big[i] = (i % 5 == 0 ? c.rand(2.4F, 3.4F) : c.rand(0.7F, 1.7F)) * s;
+        }
+        c.draw(64, (d, t, age) -> {
+            for (int i = 0; i < n; i++) {
+                float out = 4 * s + v0[i] * age * (1 - 0.0045F * age), y = 2.5F * s + vy[i] * age - 0.026F * s * age * age;
+                double x = at.x + Mth.cos(yaw[i]) * out, zz = at.z + Mth.sin(yaw[i]) * out, floor = g.height(x, zz) - at.y;
+                boolean down = y < floor && age > 6;
+                float gone = CoreCurve.smooth((age - 44) / 20F);
+                Vec3 p = new Vec3(x, at.y + Math.max(y, floor), zz);
+                if (gone < 1 && !(down && y < floor - big[i] * 1.5F)) InseiIwa.draw(d.at(p).rotY(i * 77 + age * 5).rotX(age * (6 + i % 5)), skin.heat(1.15F - 0.016F * age).erode(gone), InseiIwa.KO, big[i]);
+                if (age < 40 && i % 2 == 0) {
+                    FxPath w = new FxPath();
+                    for (int j = 0; j <= 10; j++) {
+                        float a = Math.max(0, age - j * 1.15F), oo = 4 * s + v0[i] * a * (1 - 0.0045F * a), yy = 2.5F * s + vy[i] * a - 0.026F * s * a * a;
+                        w.add(at.x + Mth.cos(yaw[i]) * oo, at.y + Math.max(yy, floor), at.z + Mth.sin(yaw[i]) * oo, big[i] * (0.85F - 0.045F * j), 1);
+                    }
+                    d.ribbon(bi.heat(1.05F - 0.022F * age).erode(0.12F + 0.88F * CoreCurve.smooth((age - 12) / 28F)), w);
+                }
+            }
+        });
+        c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(1).at(at.add(0, 1.5 * s, 0)).ring(4 * s, 2 * s).outward().speed(0.5F * s, 1.3F * s).lift(0.45F * s).gravity(0.03F).drag(0.95F).bounce(0.3F).life(24, 52).size(0.06F, 0.16F).sizeCurve(Curve.SHRINK).streak(1.4F).burst(70);
+    }
+
+    /** 風に横へ千切れて流れる煤煙。窪地の縁から低く出て、風下へ長く延び、元から先へほどける。柱も傘も作らない */
     private static void fume(FxContext c, Vec3 at, float s) {
-        Vec3 f = c.dir.multiply(1, 0, 1).normalize(), r = new Vec3(-f.z, 0, f.x);
-        Homura.pall(c, at.add(f.scale(4.5 * s)).add(r.scale(-3.5 * s)), 20 * s, 3.2F * s, 20, 190, 1.3F);
-        Homura.pall(c, at.add(f.scale(2.0 * s)).add(r.scale(5.5 * s)), 12 * s, 2.2F * s, 30, 170, 4.1F);
-        Homura.pall(c, at.add(f.scale(7.0 * s)).add(r.scale(2.0 * s)), 15 * s, 2.6F * s, 40, 180, 2.6F);
-        // 縁に沿って低く這う煙
-        c.emit("smoke_billow").ramp(KEMURI).glow(0.04F).bloom(0.08F).lit(0.4F).soft(1.5F).at(at.add(0, 0.8, 0)).ring(9 * s, 3 * s).outward().speed(0.02F, 0.08F).lift(0.03F).drag(0.97F).turbulence(0.003F, 0.3F).life(60, 110).size(1.3F * s, 3.0F * s).sizeCurve(Curve.of(0, 0.35F, 0.3F, 0.9F, 1, 1.4F)).heat(Curve.of(0, 0.85F, 0.2F, 0.6F, 1, 0.38F)).erode(Curve.of(0, 0, 0.4F, 0.08F, 1, 1)).rotation(-40, 40).after(16).rate(0.35F, 44);
+        Vec3 f = c.dir.multiply(1, 0, 1).normalize(), r = new Vec3(-f.z, 0, f.x), wind = r.scale(0.94).add(f.scale(0.34)).normalize(), across = new Vec3(-wind.z, 0, wind.x);
+        FxStyle st = FxStyle.tile("smoke", "noise").uvA(2.4F, 0.7F).scrollA(-0.012F, 0.001F).uvB(3.6F, 1.1F).scrollB(-0.020F, -0.002F).warp(0.55F).calm(0.66F).ramp(KEMURI).glow(0.03F).bloom(0.08F).lit(0.3F).edge(0.02F, 0.44F).edgeSoft(0.42F).soft(1.8F);
+        for (int i = 0; i < 6; i++) {
+            float h = hash(i * 41 + 7), h2 = hash(i * 13 + 2), rise = (2.4F + 5.0F * h) * s, z = i * 1.9F, thick = (1.7F + 1.5F * h2) * s, len = (24 + 16 * h2) * s;
+            Vec3 from = at.add(across.scale((i - 2.5) * 2.7 * s)).add(wind.scale((h - 0.5) * 7 * s)).add(0, 0.2, 0);
+            c.draw(16 + i * 5, 210 - i * 12, (d, t, age) -> {
+                float grow = CoreCurve.out(age / 60F), gone = CoreCurve.smooth((t - 0.40F) / 0.60F), leave = 7 * s * CoreCurve.smooth((t - 0.5F) / 0.5F);
+                FxPath p = new FxPath();
+                for (int j = 0; j <= 18; j++) {
+                    float u = j / 18F, x = len * grow * u + leave, y = rise * (1 - (float) Math.exp(-3.4F * u)) + leave * 0.15F + s * 0.8F * u * Mth.sin(u * 7 - age * 0.07F + z), sway = s * 1.6F * u * Mth.sin(u * 5 - age * 0.05F + z);
+                    p.add(from.add(wind.scale(x)).add(across.scale(sway)).add(0, y, 0), thick * (0.42F + 0.85F * Mth.sin(Mth.PI * Math.min(0.92F, 0.10F + 0.82F * u)) + 0.16F * Mth.sin(u * 13 + z - age * 0.06F)));
+                }
+                d.ribbon(st.heat(0.80F - 0.30F * CoreCurve.clamp(age / 70F)).alpha(0.80F * CoreCurve.smooth(age / 10F)).erode(0.26F + 0.74F * gone), p);
+            });
+        }
+        // 縁に沿って這い、風下へ寝る煙
+        c.emit("smoke_billow").ramp(KEMURI).glow(0.04F).bloom(0.08F).lit(0.4F).soft(1.5F).at(at.add(0, 0.7, 0)).ring(9 * s, 3 * s).dir(wind, 24).speed(0.05F, 0.14F).lift(0.012F).drag(0.985F).turbulence(0.003F, 0.3F).life(50, 90).size(0.9F * s, 2.0F * s).sizeCurve(Curve.of(0, 0.35F, 0.3F, 0.9F, 1, 1.4F)).heat(Curve.of(0, 0.85F, 0.2F, 0.6F, 1, 0.38F)).erode(Curve.of(0, 0.05F, 0.4F, 0.22F, 1, 1)).rotation(-40, 40).after(16).rate(0.30F, 60);
+        // 冷えていく岩から、しゅうと抜ける湯気
+        FxRamp yuge = FxRamp.stops(0F, 0x6A5A56, 0.5F, 0xA8978E, 1F, 0xE8DCD0);
+        c.emit("smoke_billow").ramp(yuge).glow(0.02F).bloom(0).lit(0.6F).soft(1.2F).alpha(0.55F, Curve.HOLD_FADE).at(at.add(0, 2.6 * s, 0)).ring(3.4F * s, 1.6F * s).dir(new Vec3(wind.x * 0.5, 1, wind.z * 0.5), 14).speed(0.10F, 0.22F).drag(0.95F).life(20, 36).size(0.35F * s, 0.9F * s).sizeCurve(Curve.of(0, 0.3F, 0.4F, 0.9F, 1, 1.5F)).erode(Curve.of(0, 0.05F, 0.4F, 0.25F, 1, 1)).rotation(-40, 40).after(46).rate(0.45F, 130);
     }
 
     /** 灼けた窪地。放射の割れ目が外へ走り、半ば埋もれた星の芯が脈打ちながら冷え、最後は灰に崩れる */
@@ -623,7 +732,7 @@ final class InseiOtoshiFx {
             d.decal(ware.heat(0.42F + 0.78F * cool + beat).erode(Math.max(1 - run, CoreCurve.smooth((age - 170) / 120F))), at, 21 * s * (0.55F + 0.45F * run), yaw, 9);
             d.decal(ware.heat(0.40F + 0.70F * cool + beat).erode(Math.max(1 - run, CoreCurve.smooth((age - 190) / 100F))), at, 13 * s * (0.55F + 0.45F * run), yaw + 73, 9);
             if (gone < 1) {
-                InseiIwa.draw(d.at(at.add(0, -1.5 * s, 0)).rotY(yaw).rotZ(24).rotX(-15), skin.heat(0.62F + 0.62F * cool + beat).erode(gone), InseiIwa.OO, 4.9F * s);
+                InseiIwa.draw(d.at(at.add(0, -1.7 * s, 0)).rotY(yaw).rotZ(24).rotX(-15), skin.heat(0.52F + 0.72F * cool + beat).erode(gone), InseiIwa.OO, 6.2F * s);
                 d.billboard(heat.heat(0.7F).alpha(0.55F * cool * (1 - gone)), at.add(0, 0.8 * s, 0), 9 * s, 0);
             }
             // 窪地の縁でくすぶる火の舌

@@ -1,4 +1,4 @@
-{"texture":"textures/nk/wear/npc/body/legs.png","size":[32,40],"bones":[
+{"texture":"textures/nk/npc_part/body/legs.png","size":[32,40],"bones":[
 {"name":"root","pivot":[0.0,0.0,0.0]},
 {"name":"hips","parent":"root","pivot":[0.0,12.0,0.0]},
 {"name":"leg_r","parent":"hips","pivot":[1.9,12.0,0.0],"cubes":[{"from":[0.02,6.0,-2.0],"to":[3.9,12.0,2.0],"uv":{"n":[0.02,0.02,7.98,11.98],"s":[8.02,0.02,15.98,11.98],"e":[16.02,0.02,23.98,11.98],"w":[24.02,0.02,31.98,11.98],"u":[0.02,24.02,7.98,31.98],"d":[8.02,24.02,15.98,31.98]}}]},

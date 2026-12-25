@@ -16,7 +16,7 @@ part('gear/holster')(lambda k: k.pouch(1, LE, 'thigh', LE))
 part('gear/scroll')(lambda k: k.scroll('back', 'c.inner', 'c.lacquer', CO))
 part('gear/scroll_big')(lambda k: k.scroll('shoulder', 'c.inner', 'c.lacquer', CO))
 part('gear/scroll_belt')(lambda k: k.scroll('belt', 'c.inner', 'c.lacquer', CO))
-part('gear/sword_back')(lambda k: k.sword('back', 'c.lacquer', CO, FI))
+part('gear/sword_back')(lambda k: k.sword('back', 'c.lacquer', CO, FI, cord=LE))
 part('gear/sword_waist')(lambda k: k.sword('waist', 'c.lacquer', CO, FI, straight=False))
 part('gear/beads')(lambda k: k.beads('c.wood'))
 part('gear/backpack')(lambda k: k.backpack('c.wood', 'c.accent'))
@@ -73,7 +73,7 @@ def g_cross(k):
         base = V(s * 3.4, 24.6, 3.1 + i * .95)
         nm = ('sword', 'kodachi')[i]
         saya((m.bone(nm + '_sheath', 'chest', base), m.bone(nm + '_hilt', 'chest', base)), base, (0, 0, s * -36), 12, 4.0)
-        m['chest'].box((-.5, 15.4, -2.78 - .12 * i), (.5, 25.4, -2.6 - .12 * i), rope(CO), rot=(0, 0, s * 38), pivot=(0, 20.4, 0), name='strap')
+        m['chest'].box((-.5, 15.4, -2.78 - .12 * i), (.5, 25.4, -2.6 - .12 * i), leather(LE, tone=.4) + stitch(None, .25, 'lr'), rot=(0, 0, s * 38), pivot=(0, 20.4, 0), name='strap')
 
 
 @solo('gear/oodachi')

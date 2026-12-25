@@ -587,7 +587,16 @@ def compose(name, seed, village=None):
             look['face'][g] = tuple(int(q) for q in _choose(rng, o, sets).split(','))
         else:
             look['face'][g] = _choose(rng, o, sets)
+    look['parts'] = _tidy(look['parts'])
     return look
+
+
+def _tidy(parts):
+    """被り物と面は後から選ばれた1つだけ。天蓋の下に面や襟巻は着けない（NpcLooks.tidy と同じ）"""
+    for g in ('head/', 'mask/'):
+        k = [p for p in parts if p.startswith(g)]
+        parts = [p for p in parts if not p.startswith(g) or p == k[-1]]
+    return [p for p in parts if not p.startswith(('mask/', 'neck/'))] if 'head/tengai' in parts else parts
 
 
 BODY = {'body/head': None, 'body/torso': 'torso', 'body/arms': 'arms', 'body/hands': 'hands', 'body/legs': 'legs', 'body/feet': 'feet'}

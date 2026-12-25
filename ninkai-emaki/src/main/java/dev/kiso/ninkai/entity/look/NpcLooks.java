@@ -116,13 +116,15 @@ public final class NpcLooks extends SimpleJsonResourceReloadListener {
                 b.pattern(s, name, by == null ? -1 : by.startsWith("@") ? color(colors, by.substring(1)) : Integer.parseInt(by, 16));
             }
             if (j.has("parts")) {
+                List<String> parts = new ArrayList<>();
                 for (JsonElement e : j.getAsJsonArray("parts")) {
                     for (String p : choose(e).split("\\+")) {
                         if (p.isEmpty() || p.equals("none")) continue;
                         known(LookNames.PARTS, p);
-                        b.part(p);
+                        parts.add(p);
                     }
                 }
+                b.part(tidy(parts).toArray(String[]::new));
             }
             JsonObject face = object("face");
             if (face.has("eye")) b.eye(known(LookNames.EYES, choose(face.get("eye"))));
@@ -136,6 +138,18 @@ public final class NpcLooks extends SimpleJsonResourceReloadListener {
                 for (JsonElement e : face.getAsJsonArray("marks")) for (String m : choose(e).split("\\+")) if (!m.equals("none")) b.mark(known(LookNames.MARKS, m));
             }
             return b.make();
+        }
+
+        /** 被り物と面は後から選ばれた1つだけ。天蓋の下に面や襟巻は着けない */
+        private static List<String> tidy(List<String> parts) {
+            for (String g : new String[] {"head/", "mask/"}) {
+                String last = null;
+                for (String p : parts) if (p.startsWith(g)) last = p;
+                String keep = last;
+                parts.removeIf(p -> p.startsWith(g) && !p.equals(keep));
+            }
+            if (parts.contains("head/tengai")) parts.removeIf(p -> p.startsWith("mask/") || p.startsWith("neck/"));
+            return parts;
         }
 
         private String known(LookNames table, String name) {

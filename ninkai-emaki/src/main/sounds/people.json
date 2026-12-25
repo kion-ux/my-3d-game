@@ -1,0 +1,795 @@
+{
+  "people.yase.effort": {
+    "subtitle": "subtitles.ninkai.people.yase.effort",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/effort_1",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/yase/effort_2",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/yase/effort_3",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/yase/effort_4",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "people.yase.hurt": {
+    "subtitle": "subtitles.ninkai.people.yase.hurt",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/hurt_1",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/yase/hurt_2",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/yase/hurt_3",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/yase/hurt_4",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "people.yase.death": {
+    "subtitle": "subtitles.ninkai.people.yase.death",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/death_1",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/yase/death_2",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/yase/death_3",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "people.yase.breath": {
+    "subtitle": "subtitles.ninkai.people.yase.breath",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/breath_1",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/yase/breath_2",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/yase/breath_3",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "people.yase.gasp": {
+    "subtitle": "subtitles.ninkai.people.yase.gasp",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/gasp_1",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/yase/gasp_2",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "people.yase.hm": {
+    "subtitle": "subtitles.ninkai.people.yase.hm",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/hm_1",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/yase/hm_2",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/yase/hm_3",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "people.yase.alarm": {
+    "subtitle": "subtitles.ninkai.people.yase.alarm",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/alarm_1",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:people/yase/alarm_2",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:people/yase/alarm_3",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "people.yase.sleep": {
+    "subtitle": "subtitles.ninkai.people.yase.sleep",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/sleep_1",
+        "volume": 0.35,
+        "attenuation_distance": 7
+      },
+      {
+        "name": "ninkai:people/yase/sleep_2",
+        "volume": 0.35,
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "people.yase.roar": {
+    "subtitle": "subtitles.ninkai.people.yase.roar",
+    "sounds": [
+      {
+        "name": "ninkai:people/yase/roar_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:people/yase/roar_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "people.nami.effort": {
+    "subtitle": "subtitles.ninkai.people.nami.effort",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/effort_1",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/nami/effort_2",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/nami/effort_3",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/nami/effort_4",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "people.nami.hurt": {
+    "subtitle": "subtitles.ninkai.people.nami.hurt",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/hurt_1",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/nami/hurt_2",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/nami/hurt_3",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/nami/hurt_4",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "people.nami.death": {
+    "subtitle": "subtitles.ninkai.people.nami.death",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/death_1",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/nami/death_2",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/nami/death_3",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "people.nami.breath": {
+    "subtitle": "subtitles.ninkai.people.nami.breath",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/breath_1",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/nami/breath_2",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/nami/breath_3",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "people.nami.gasp": {
+    "subtitle": "subtitles.ninkai.people.nami.gasp",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/gasp_1",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/nami/gasp_2",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "people.nami.hm": {
+    "subtitle": "subtitles.ninkai.people.nami.hm",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/hm_1",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/nami/hm_2",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/nami/hm_3",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "people.nami.alarm": {
+    "subtitle": "subtitles.ninkai.people.nami.alarm",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/alarm_1",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:people/nami/alarm_2",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:people/nami/alarm_3",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "people.nami.sleep": {
+    "subtitle": "subtitles.ninkai.people.nami.sleep",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/sleep_1",
+        "volume": 0.35,
+        "attenuation_distance": 7
+      },
+      {
+        "name": "ninkai:people/nami/sleep_2",
+        "volume": 0.35,
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "people.nami.roar": {
+    "subtitle": "subtitles.ninkai.people.nami.roar",
+    "sounds": [
+      {
+        "name": "ninkai:people/nami/roar_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:people/nami/roar_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "people.oo.effort": {
+    "subtitle": "subtitles.ninkai.people.oo.effort",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/effort_1",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/oo/effort_2",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/oo/effort_3",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/oo/effort_4",
+        "volume": 0.75,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "people.oo.hurt": {
+    "subtitle": "subtitles.ninkai.people.oo.hurt",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/hurt_1",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/oo/hurt_2",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/oo/hurt_3",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/oo/hurt_4",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "people.oo.death": {
+    "subtitle": "subtitles.ninkai.people.oo.death",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/death_1",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/oo/death_2",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/oo/death_3",
+        "volume": 0.85,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "people.oo.breath": {
+    "subtitle": "subtitles.ninkai.people.oo.breath",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/breath_1",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/oo/breath_2",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/oo/breath_3",
+        "volume": 0.4,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "people.oo.gasp": {
+    "subtitle": "subtitles.ninkai.people.oo.gasp",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/gasp_1",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/oo/gasp_2",
+        "volume": 0.7,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "people.oo.hm": {
+    "subtitle": "subtitles.ninkai.people.oo.hm",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/hm_1",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/oo/hm_2",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/oo/hm_3",
+        "volume": 0.6,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "people.oo.alarm": {
+    "subtitle": "subtitles.ninkai.people.oo.alarm",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/alarm_1",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:people/oo/alarm_2",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:people/oo/alarm_3",
+        "volume": 0.95,
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "people.oo.sleep": {
+    "subtitle": "subtitles.ninkai.people.oo.sleep",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/sleep_1",
+        "volume": 0.35,
+        "attenuation_distance": 7
+      },
+      {
+        "name": "ninkai:people/oo/sleep_2",
+        "volume": 0.35,
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "people.oo.roar": {
+    "subtitle": "subtitles.ninkai.people.oo.roar",
+    "sounds": [
+      {
+        "name": "ninkai:people/oo/roar_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:people/oo/roar_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "people.waraji": {
+    "subtitle": "subtitles.ninkai.people.waraji",
+    "sounds": [
+      {
+        "name": "ninkai:people/waraji_1",
+        "volume": 0.5,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/waraji_2",
+        "volume": 0.5,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/waraji_3",
+        "volume": 0.5,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/waraji_4",
+        "volume": 0.5,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:people/waraji_5",
+        "volume": 0.5,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "people.waraji_omoi": {
+    "subtitle": "subtitles.ninkai.people.waraji_omoi",
+    "sounds": [
+      {
+        "name": "ninkai:people/waraji_omoi_1",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/waraji_omoi_2",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/waraji_omoi_3",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/waraji_omoi_4",
+        "volume": 0.7,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "people.kinu": {
+    "subtitle": "subtitles.ninkai.people.kinu",
+    "sounds": [
+      {
+        "name": "ninkai:people/kinu_1",
+        "volume": 0.35,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/kinu_2",
+        "volume": 0.35,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/kinu_3",
+        "volume": 0.35,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ninkai:people/kinu_4",
+        "volume": 0.35,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "people.utagai": {
+    "subtitle": "subtitles.ninkai.people.utagai",
+    "sounds": [
+      {
+        "name": "ninkai:people/utagai_1",
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:people/utagai_2",
+        "volume": 0.6,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "people.mitsuketa": {
+    "subtitle": "subtitles.ninkai.people.mitsuketa",
+    "sounds": [
+      {
+        "name": "ninkai:people/mitsuketa_1",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:people/mitsuketa_2",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "people.yubibue": {
+    "subtitle": "subtitles.ninkai.people.yubibue",
+    "sounds": [
+      {
+        "name": "ninkai:people/yubibue_1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:people/yubibue_2",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "people.togi": {
+    "subtitle": "subtitles.ninkai.people.togi",
+    "sounds": [
+      {
+        "name": "ninkai:people/togi_1",
+        "volume": 0.55,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/togi_2",
+        "volume": 0.55,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:people/togi_3",
+        "volume": 0.55,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "people.yumi_hiku": {
+    "subtitle": "subtitles.ninkai.people.yumi_hiku",
+    "sounds": [
+      {
+        "name": "ninkai:people/yumi_hiku_1",
+        "volume": 0.7,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/yumi_hiku_2",
+        "volume": 0.7,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "people.yumi_hanatsu": {
+    "subtitle": "subtitles.ninkai.people.yumi_hanatsu",
+    "sounds": [
+      {
+        "name": "ninkai:people/yumi_hanatsu_1",
+        "volume": 0.85,
+        "attenuation_distance": 26
+      },
+      {
+        "name": "ninkai:people/yumi_hanatsu_2",
+        "volume": 0.85,
+        "attenuation_distance": 26
+      },
+      {
+        "name": "ninkai:people/yumi_hanatsu_3",
+        "volume": 0.85,
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "people.kasumi": {
+    "subtitle": "subtitles.ninkai.people.kasumi",
+    "sounds": [
+      {
+        "name": "ninkai:people/kasumi_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:people/kasumi_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "people.kage_shizumu": {
+    "subtitle": "subtitles.ninkai.people.kage_shizumu",
+    "sounds": [
+      {
+        "name": "ninkai:people/kage_shizumu_1",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:people/kage_shizumu_2",
+        "volume": 0.95,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "people.kage_deru": {
+    "subtitle": "subtitles.ninkai.people.kage_deru",
+    "sounds": [
+      {
+        "name": "ninkai:people/kage_deru_1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "ninkai:people/kage_deru_2",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "people.nawa_mawasu": {
+    "subtitle": "subtitles.ninkai.people.nawa_mawasu",
+    "sounds": [
+      {
+        "name": "ninkai:people/nawa_mawasu",
+        "volume": 0.95,
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "people.nawa_nageru": {
+    "subtitle": "subtitles.ninkai.people.nawa_nageru",
+    "sounds": [
+      {
+        "name": "ninkai:people/nawa_nageru_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:people/nawa_nageru_2",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "people.nawa_shimaru": {
+    "subtitle": "subtitles.ninkai.people.nawa_shimaru",
+    "sounds": [
+      {
+        "name": "ninkai:people/nawa_shimaru_1",
+        "volume": 0.95,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:people/nawa_shimaru_2",
+        "volume": 0.95,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "people.suna": {
+    "subtitle": "subtitles.ninkai.people.suna",
+    "sounds": [
+      {
+        "name": "ninkai:people/suna_1",
+        "volume": 0.9,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:people/suna_2",
+        "volume": 0.9,
+        "attenuation_distance": 18
+      }
+    ]
+  }
+}

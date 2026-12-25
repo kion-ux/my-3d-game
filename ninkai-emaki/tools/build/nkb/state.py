@@ -75,6 +75,8 @@ class State:
                 q[k] = {"north": "east", "east": "north", "south": "west", "west": "south"}[v]
             elif k in ("facing", "pair"):
                 q[k] = sw.get(v, v)
+            elif k == "u" and "mon_ishi" in self.name:      # 紋の敷石: 並びは映すが、紋は裏返さない
+                q[k] = str(6 - int(v))
             elif k == "rotation":
                 q[k] = str((16 - int(v)) % 16)
             elif k in ("shape", "hinge", "part", "side") and ("left" in v or "right" in v) and not (k == "part"):

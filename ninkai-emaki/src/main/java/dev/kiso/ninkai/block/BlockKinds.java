@@ -47,6 +47,7 @@ final class BlockKinds {
         Map.entry("torii_post", (s, p) -> new ToriiPostBlock(s, p)),
         Map.entry("strike", (s, p) -> new StrikeBlock(s, p)),
         Map.entry("offering", (s, p) -> new OfferingBlock(s, p)),
+        Map.entry("crest", (s, p) -> new CrestPavingBlock(p)),
         Map.entry("tatami", (s, p) -> new TatamiBlock(s.shape(), p)));
 
     private BlockKinds() {}

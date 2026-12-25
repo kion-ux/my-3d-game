@@ -233,8 +233,30 @@ def check(c, ground=-1, dark=5, full=True):
     return out
 
 
+def heights():
+    """丈のある建材の段数 {名: 段}"""
+    import glob
+    import json
+    import os
+    d = os.path.join(os.path.dirname(__file__), "../../../src/main/resources/ninkai_blocks/*.json")
+    return {k: v.get("height", 2) for f in glob.glob(d) for k, v in json.load(open(f, encoding="utf-8")).get("blocks", {}).items() if v["kind"] in ("tall", "tall_lamp", "strike")}
+
+
+def tall(c):
+    """段の抜けた灯籠・辻行灯(上の段が無いと灯らない)"""
+    h, out = heights(), []
+    for (x, y, z), s in c.b.items():
+        if s.id in h and s["part"] is not None:
+            k = int(s["part"])
+            for j in (k - 1, k + 1):
+                o = c.get(x, y + j - k, z)
+                if 0 <= j < h[s.id] and not (o and o.id == s.id and o["part"] == str(j)):
+                    out.append(("丈", (x, y, z), f"{s.id} の {j} 段目が無い"))
+    return out
+
+
 def report(name, c, **kw):
-    r = check(c, **kw)
+    r = check(c, **kw) + tall(c)
     n = len(c.b)
     print(f"[{name}] {n}マス 問題{len(r)}")
     for k, p, t in r[:40]:

@@ -1,0 +1,42 @@
+{
+ "template": "ninkai:homura/hiroba",
+ "size": [
+  27,
+  15,
+  27
+ ],
+ "ground": 3,
+ "lot": [
+  0,
+  2,
+  26,
+  26
+ ],
+ "door": 13,
+ "foundation": "none",
+ "points": {
+  "seat": [
+   {
+    "at": [
+     5,
+     4,
+     11
+    ]
+   },
+   {
+    "at": [
+     6,
+     4,
+     11
+    ]
+   },
+   {
+    "at": [
+     18,
+     4,
+     22
+    ]
+   }
+  ]
+ }
+}

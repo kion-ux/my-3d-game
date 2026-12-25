@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:homura/ki_keyaki2",
+ "size": [
+  14,
+  12,
+  13
+ ],
+ "ground": 0,
+ "lot": [
+  6,
+  6,
+  7,
+  7
+ ],
+ "door": 6,
+ "foundation": "none",
+ "soft": true
+}

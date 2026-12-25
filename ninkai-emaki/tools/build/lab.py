@@ -87,6 +87,34 @@ class Site:
             im.save(path)
         return im
 
+    def akari(self, path=None, mats=("michi_tsuchi", "ishidatami", "shikiishi", "tamajari", "mon_ishi")):
+        """夜の道の明るさ。道と広場の足元の灯り(0〜15)を測り、(平均, 7未満の割合, 3未満の割合) を返す。path に渡すと上から見た図"""
+        b = {k: v for k, v in self.box(int(self.org[0]), int(self.org[2]), int(self.org[0] + self.size[0]), int(self.org[2] + self.size[2])).items()}
+        keys = {}
+        o = np.array(list(b)).min(0) - 2
+        G = np.full(tuple(np.array(list(b)).max(0) - o + 3), -1, np.int32)
+        for p, t in b.items():
+            G[p[0] - o[0], p[1] - o[1], p[2] - o[2]] = keys.setdefault(t, len(keys))
+        tb = scene.Table(scene.pack(), [scene.pack().state(t) for t in keys])
+        L = scene._light(G, tb.op, tb.emit, tb.occ, 15)[1]
+        road = np.array([any(m in k.split("[")[0] for m in mats) for k in keys])
+        top = np.array([k.split("[")[0].endswith(("_slab", "_stairs")) for k in keys])
+        n, im = [], np.zeros((G.shape[0], G.shape[2], 3), np.uint8)
+        for x in range(G.shape[0]):
+            for z in range(G.shape[2]):
+                for y in range(G.shape[1] - 2, 0, -1):
+                    g = G[x, y, z]
+                    if g >= 0 and road[g] and not top[g] and G[x, y + 1, z] < 0 and G[x, y + 2, z] < 0:
+                        n.append(int(L[x, y + 1, z]))
+                        k = n[-1] / 15
+                        im[x, z] = (int(255 * min(1, k * 1.4)), int(230 * k), int(140 * k * k) + 40)
+                        break
+        n = np.array(n)
+        if path:
+            from PIL import Image
+            Image.fromarray(im.transpose(1, 0, 2)).resize((im.shape[0] * 4, im.shape[1] * 4), 0).save(path)
+        return round(float(n.mean()), 1), round(float((n < 7).mean()), 3), round(float((n < 3).mean()), 3)
+
     def survey(self, path, size=(1100, 760), time="day"):
         ims = [self.shot(iso(y, 32), size=size, time=time) for y in (30, 120, 210, 300)] + [self.shot(iso(0, 90), size=size, time=time)]
         sheet(ims, 2).save(path)

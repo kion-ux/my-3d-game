@@ -8,7 +8,7 @@ from art.gen import v
 from art.mat import *  # noqa: F403
 from art.model import _path
 from art.tex import Tex
-from blocks.akari import KARA, moji, shirushi, show, stamp
+from blocks.akari import KARA, item, moji, shirushi, show, stamp
 from blocks.kabe import zai
 
 P = 'ninkai:block/yashiro/'
@@ -726,14 +726,14 @@ def torii(o):
         for d, y in dict(east=0, south=90, west=180, north=270).items():
             mp += [{'when': {d: 'true'}, 'apply': v(arm, y)}, {'when': {d: 'false', opp[d]: 'true'}, 'apply': v(nose, y)}]
         o.state(id, {'multipart': mp})
-        o.item(id, b, show(.95 if s != 'dai' else .8))
+        item(o, id, b, show(.95 if s != 'dai' else .8))
         # 貫
         h, d = z['nuki']
         id = pre + 'nuki'
         o.block(id, f'{ja}の貫', f'{en} Tie Beam', 'span', body=id, boxes=[[0, 8 - h / 2, 8 - d / 2, 16, 8 + h / 2, 8 + d / 2]], use='柱と柱の間に渡す', mates=pre + 'hashira', states='facing left right post waterlogged', itags=['ninkai:torii'], **wood)
         n = put(o, t_nuki(z, 0, 16), f'{s}/nuki')
         o.variants(id, {f'facing={f}': v(n, y) for f, y in TURN.items()})
-        o.item(id, n, show(1.1))
+        item(o, id, n, show(1.1))
         # 笠木
         (h1, d1), (h2, d2) = z['shima'], z['kasa']
         id = pre + 'kasagi'
@@ -746,7 +746,7 @@ def torii(o):
                 n = put(o, t_kasagi(z, l, q), f'{s}/kasagi_{l}{q}')
                 mp += [{'when': {'facing': f, 'left': str(l), 'right': str(q)}, 'apply': v(n, y)} for f, y in TURN.items()]
         o.state(id, {'multipart': mp})
-        o.item(id, P + f'{s}/kasagi_00', show(.85 if s != 'dai' else .7))
+        item(o, id, P + f'{s}/kasagi_00', show(.85, .5) if s != 'dai' else show(.62, -4))
         L = 'hashira_shu'
         if s == 'ko':
             o.shapeless(pre + 'hashira', 3, ['torii_hashira'])
@@ -766,7 +766,7 @@ def torii(o):
             o.block(id, f'{ja}の額', f'{en} Name Plaque', 'facing', boxes=[[8 - 5.5 * min(k, 1.45), 1, 8 - 3 * k, 8 + 5.5 * min(k, 1.45), 15.5, 8 + 3 * k]], use='中央の貫と笠木の間に立てる額束。文字は「結」', mates=pre + 'nuki ' + pre + 'kasagi', states='facing waterlogged', itags=['ninkai:torii'], **wood)
             n = put(o, t_gaku(z), f'{s}/gaku')
             o.variants(id, {f'facing={f}': v(n, y) for f, y in TURN.items()})
-            o.item(id, n, show(.95))
+            item(o, id, n, show(.95))
             o.shaped(id, 1, ['GLG', 'IPI', 'GLG'], G='minecraft:gold_nugget', L='torii_nuki', I='minecraft:black_dye', P='#minecraft:planks')
 
 
@@ -808,7 +808,7 @@ def build(o):
                 for f, y in TURN.items():
                     q[f'facing={f},left={l},right={r}'] = v(n, y)
         o.variants(id, q)
-        o.item(id, P + f'{id}/00', show(.95, .5, 0))
+        item(o, id, P + f'{id}/00', show(.72 if big else .95, .5, 0))
     o.shaped('shimenawa', 3, ['WWW', 'P P'], W='minecraft:wheat', P='minecraft:paper')
     o.shaped('shimenawa_dai', 1, ['RRR', 'HPH'], R='shimenawa', H='minecraft:wheat', P='minecraft:paper')
 
@@ -823,7 +823,7 @@ def build(o):
                     for b in ((0,) if not r else (1, 2)):
                         q[f'facing={f},left={a},right={b}'] = [v(n, y) for n in ns]
     o.variants('emakake', q)
-    o.item('emakake', P + 'emakake/00_0', show(.66, -4.5, 20))
+    item(o, 'emakake', P + 'emakake/00_0', show(.66, -4.5, 20))
     o.shaped('emakake', 2, ['SSS', 'PPP', 'S S'], S='#minecraft:wooden_slabs', P='#minecraft:wooden_pressure_plates')
     o.block('saisenbako', '賽銭箱', 'Offering Box', 'offering', boxes=[[0, 0, 1.5, 16, 12, 14.5]], use='銭や金の粒を手に触ると投げ入れ、しばらく幸運。横へつながる', states='facing left right waterlogged', **{**wood, 'hardness': 2})
     q = {}
@@ -835,7 +835,7 @@ def build(o):
                     for b in ((0,) if not r else (1, 2)):
                         q[f'facing={f},left={a},right={b}'] = v(n, y)
     o.variants('saisenbako', q)
-    o.item('saisenbako', P + 'saisenbako/00', show(.95, 1.5, 25))
+    item(o, 'saisenbako', P + 'saisenbako/00', show(.95, 1.5, 25))
     o.shaped('saisenbako', 1, ['SSS', 'P P', 'GPG'], S='minecraft:stick', P='#minecraft:planks', G='minecraft:gold_nugget')
     o.tag('item', 'ninkai:saisen', 'ninkai:mon', 'minecraft:gold_nugget', 'minecraft:iron_nugget', 'minecraft:emerald')
     o.say('tag.item.ninkai.saisen', '賽銭になる物', 'Offerings')
@@ -852,7 +852,7 @@ def build(o):
         o.block(id, ja, en, 'facing', boxes=bx, use=use, states='facing waterlogged', mates='daiza', **stone)
         n = put(o, fn(), id)
         o.variants(id, {f'facing={f}': v(n, y) for f, y in TURN.items()})
-        o.item(id, n, show(*d, 30))
+        item(o, id, n, show(*d, 30))
         if id != 'daiza':
             o.cut(id, 1, 'minecraft:stone' if 'koma' in id else 'minecraft:diorite')
     o.shaped('daiza', 2, ['SSS', ' S ', 'SSS'], S='minecraft:stone')
@@ -862,12 +862,12 @@ def build(o):
     o.block('taiko', '太鼓', 'Taiko Drum', 'strike', strike='block.taiko', rim='block.taiko_rim', reach=2, vary=.04, boxes=[[1.5, 0, 1.2, 14.5, 15.2, 14.8]], use='触る・殴る・手裏剣を当てる・レッドストーンで鳴る。横は縁の音', states='facing part powered waterlogged', **drums)
     tall_block(o, 'taiko', taiko(), 1)
     put(o, taiko(), 'taiko/item')
-    o.item('taiko', P + 'taiko/item', show(.95, 0, 25))
+    item(o, 'taiko', P + 'taiko/item', show(.95, 0, 25))
     o.block('oodaiko', '大太鼓', 'Great Taiko', 'strike', strike='block.oodaiko', rim='block.taiko_rim', reach=4, vary=.03, height=2, boxes=[[0, 0, 1.5, 16, 16, 14.5]], boxes_1=[[0, 0, 0, 16, 15.6, 16]], use='道場・大門の楼・祭りの櫓。丈2、左右へ少しはみ出す',
             states='facing part powered waterlogged', **{**drums, 'hardness': 2})
     tall_block(o, 'oodaiko', oodaiko(), 2)
     put(o, oodaiko(), 'oodaiko/item')
-    o.item('oodaiko', P + 'oodaiko/item', show(.52, -8, 25))
+    item(o, 'oodaiko', P + 'oodaiko/item', show(.52, -8, 25))
     for id, ja, en, body, hook, h, snd, reach, use, bx, d, kind in (
             ('bonshou', '梵鐘', 'Temple Bell', bonshou_body, bonshou_hook, 2, 'block.bonshou', 9, '寺の鐘楼。144ブロック先まで響く。丈2、上から吊る', dict(boxes=[[0, 3, 0, 16, 16, 16]], boxes_1=[[1, 0, 1, 15, 10, 15], [6, 10, 6, 10, 16, 10]]), (.6, -8), 'bell'),
             ('hanshou', '半鐘', 'Fire Bell', hanshou_body, hanshou_hook, 1, 'block.hanshou', 5, '火の見櫓・門。急を告げる鐘', dict(boxes=[[3.4, 1.6, 3.4, 12.6, 16, 12.6]]), (1.2, 0), 'bell'),
@@ -884,7 +884,7 @@ def build(o):
         it.q += k.q
         it.textures['particle'] = body().textures['particle']
         put(o, it, f'{id}/item')
-        o.item(id, f'{P}{id}/item', show(*d, 25))
+        item(o, id, f'{P}{id}/item', show(*d, 25))
     o.shaped('taiko', 1, ['LPL', 'PCP', 'SPS'], L='minecraft:leather', P='#minecraft:planks', C='minecraft:string', S='minecraft:stick')
     o.shaped('oodaiko', 1, ['LTL', 'TRT', 'HHH'], L='minecraft:leather', T='taiko', R='minecraft:red_dye', H='#minecraft:logs')
     o.shaped('bonshou', 1, [' I ', 'CCC', 'CCC'], I='minecraft:iron_ingot', C='minecraft:copper_block')

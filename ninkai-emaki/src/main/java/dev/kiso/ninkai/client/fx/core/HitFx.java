@@ -80,7 +80,10 @@ final class HitFx {
     private static void heavy(FxContext c) {
         FxRamp ramp = c.ramp(FxRamp.SPARK);
         // params[3]=星の大きさ（0=書いていない）。連撃の途中は小さく、芯は 2tick で退いて、輪と煙に任せる
-        float s = c.scale, want = c.param(3, 0), k = want > 0 ? want : 1;
+        // 一人称で打った時は、折れる相手の姿が先。星は胴の半分まで、輪は外から始まってすぐ抜ける
+        MeleeCut cut = MeleeTrails.slashing(c.pos, c.entity());
+        boolean own = cut != null && cut.own();
+        float s = c.scale, want = c.param(3, 0), k = (want > 0 ? want : 1) * (own ? 0.46F : 1);
         if (want > 0) flash(c, ramp, 1.05F * s * k);
         else star(c, ramp, 1.15F * s, 7);
         // 芯の後ろに一瞬だけ太い光条
@@ -88,15 +91,24 @@ final class HitFx {
         float turn = c.rand(0, 5);
         c.draw(want > 0 ? 3 : 4, (d, t, age) -> d.billboard(rays.turn(turn).alpha(1 - t), c.pos, k * s * (1.5F + 0.6F * CoreFx.out(t)), 0));
         float wide = 0.45F + 0.55F * k;
-        shock(c, ramp, 0.2F * s, 1.35F * s * wide, 0, 7, 0.35F);
-        shock(c, FxRamp.WHITE, 0.1F * s, 0.9F * s * wide, 2, 6, 0.9F);
+        if (own) {
+            FxStyle ring = FxStyle.ring(0.93F, 0.05F).ramp(ramp).bloom(0.35F).soft(0);
+            float to = (0.95F + 0.9F * want) * s;
+            c.draw(4, (d, t, age) -> {
+                float q = Mth.lerp(CoreFx.out(t), 0.62F * s, to);
+                d.at(c.pos).face(c.dir).quad(ring.a(0.93F, 0.05F * (1 - 0.7F * t)).alpha(0.8F * (1 - t)), q, q);
+            });
+        } else {
+            shock(c, ramp, 0.2F * s, 1.35F * s * wide, 0, 7, 0.35F);
+            shock(c, FxRamp.WHITE, 0.1F * s, 0.9F * s * wide, 2, 6, 0.9F);
+        }
         sparks(c, ramp, Math.round(22 * wide), 0.75F, 48, 0.07F * s);
         // 抜けた衝撃が背中側へ煙を引く
-        c.emit("smoke_poof_b").ramp(FxRamp.SMOKE).matte().dir(c.dir, 34).speed(0.10F, 0.42F).drag(0.80F).life(10, 17).size(0.22F * s * wide, 0.42F * s * wide).rotation(0, 360).burst(8);
+        c.emit("smoke_poof_b").ramp(FxRamp.SMOKE).matte().dir(c.dir, 34).speed(0.10F, 0.42F).drag(0.80F).life(10, 17).size(0.22F * s * wide, 0.42F * s * wide).rotation(0, 360).burst(own ? 4 : 8);
         c.emit("rock_pebble").ramp(FxRamp.GREY).matte().dir(c.dir.add(0, 0.4, 0), 60).speed(0.1F, 0.3F).gravity(0.045F).bounce(0.4F).life(14, 24).size(0.03F, 0.06F).burst(5);
-        c.draw(6, (d, t, age) -> d.warpRing(c.pos, 2.2F * s, t * 0.9F, 0.22F, 1.1F * (1 - t)));
+        c.draw(6, (d, t, age) -> d.warpRing(c.pos, 2.2F * s, t * 0.9F, 0.22F, (own ? 0.45F : 1.1F) * (1 - t)));
         c.light(5.5F * s * wide, ramp.at(0.6F), 2.2F * k, want > 0 ? 4 : 7);
-        FxScreen.shake(0.28F * Math.min(1.5F, s) * k, 6, c.pos, 14);
+        FxScreen.shake(0.28F * Math.min(1.5F, s) * (want > 0 ? want : 1), 6, c.pos, 14);
     }
 
     /** 掌底が空気を打ち抜いた印。当たらなくても出るので、火花は無く風だけ */

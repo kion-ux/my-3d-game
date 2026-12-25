@@ -21,6 +21,8 @@ import dev.kiso.ninkai.entity.ai.PatrolGoal;
 import dev.kiso.ninkai.entity.ai.Ring;
 import dev.kiso.ninkai.entity.ai.SearchGoal;
 import dev.kiso.ninkai.entity.ai.Senses;
+import dev.kiso.ninkai.entity.look.NpcLook;
+import dev.kiso.ninkai.entity.look.NpcLooks;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.CastManager;
 import dev.kiso.ninkai.jutsu.CastState;
@@ -54,9 +56,11 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -80,7 +84,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>頭の組み立て: {@link Senses}（気配）→ {@link Mood} → 行動（{@link FightGoal} {@link SearchGoal} {@link CampGoal} {@link PatrolGoal}）。
  * 一続きの動き（跳ぶ・投げる・見せ技）は {@link Act} が受け持ち、その間ほかの行動は待つ。
  */
-public class Shinobi extends Monster implements Allies.Member {
+public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.entity.look.Dressed {
     /** 心の様子。頭上の印と動きが変わる */
     public enum Mood { CALM, WARY, FIGHT, SEARCH, FLEE }
 
@@ -92,6 +96,7 @@ public class Shinobi extends Monster implements Allies.Member {
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Shinobi.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> NOTICE = SynchedEntityData.defineId(Shinobi.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> POSTURE = SynchedEntityData.defineId(Shinobi.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<NpcLook> LOOK = SynchedEntityData.defineId(Shinobi.class, NpcLook.SERIALIZER);
     private static final EntityDataAccessor<Byte> SCHOOL = SynchedEntityData.defineId(Shinobi.class, EntityDataSerializers.BYTE);
 
     public final Senses senses = new Senses(this);
@@ -106,6 +111,8 @@ public class Shinobi extends Monster implements Allies.Member {
     @Nullable private UUID leader;
     private int substitutes = -1;
     private boolean fled, cried, introduced;
+    @Nullable private UUID beaten;
+    private long beatenUntil;
     /** 仲間を倒されて昂っている・怯んでいる時刻まで */
     private long furyUntil;
     private int startle, weaveBreaks;
@@ -141,6 +148,7 @@ public class Shinobi extends Monster implements Allies.Member {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
+        b.define(LOOK, NpcLook.EMPTY);
         b.define(LEVEL, 1).define(SEED, 0).define(MOOD, (byte) 0).define(NOTICE, (byte) 0).define(POSTURE, (byte) 0).define(SCHOOL, (byte) -1);
     }
 
@@ -220,6 +228,32 @@ public class Shinobi extends Monster implements Allies.Member {
         if (posture() != p) entityData.set(POSTURE, (byte) p.ordinal());
     }
 
+    @Override
+    public NpcLook npcLook() {
+        return entityData.get(LOOK);
+    }
+
+    /** 種 1つで姿が決まる。特別な一人を立たせる時は、作った姿をそのまま渡す */
+    public void npcLook(NpcLook look) {
+        entityData.set(LOOK, look);
+        refreshDimensions();
+    }
+
+    private void dress() {
+        npcLook(NpcLooks.compose(typeId().getPath(), null, seed()));
+    }
+
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        return pose == Pose.STANDING ? npcLook().dimensions() : super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (LOOK.equals(key)) refreshDimensions();
+    }
+
     // ------------------------------------------------------------ 生まれ
 
     @Override
@@ -228,6 +262,7 @@ public class Shinobi extends Monster implements Allies.Member {
         ShinobiProfile p = profile();
         RandomSource r = world.getRandom();
         entityData.set(SEED, r.nextInt());
+        dress();
         int lv = p.body().level().pick(r);
         if (reason != MobSpawnType.STRUCTURE && reason != MobSpawnType.CHUNK_GENERATION && world.getLevel().getNearestPlayer(this, 128) instanceof ServerPlayer near) {
             int hard = world.getDifficulty() == Difficulty.HARD ? 2 : world.getDifficulty() == Difficulty.EASY ? -2 : 0;
@@ -334,6 +369,40 @@ public class Shinobi extends Monster implements Allies.Member {
         leader = head == null ? null : head.getUUID();
     }
 
+    // ------------------------------------------------------------ 手心
+
+    /** 駆け出しの相手への手加減 0..1。忍レベル 1 で最も手ぬるく、15 で無くなる。難しさ「ハード」では弱める */
+    public static float mercy(LivingEntity foe) {
+        if (!(foe instanceof Player p)) return 0F;
+        float m = Mth.clamp(1F - (NinjaData.of(p).level - 1) / 14F, 0F, 1F);
+        return switch (foe.level().getDifficulty()) {
+            case HARD -> m * 0.35F;
+            case EASY -> Math.max(m, 0.4F);
+            default -> m;
+        };
+    }
+
+    /** 倒した相手をしばらく追わない。生き返った所で待ち伏せたりしない */
+    public boolean spares(LivingEntity e) {
+        return e.getUUID().equals(beaten) && level().getGameTime() < beatenUntil;
+    }
+
+    /** 相手が倒れた。得物を下ろし、残心ののち元の暮らしへ */
+    private void won(LivingEntity foe) {
+        beaten = foe.getUUID();
+        beatenUntil = level().getGameTime() + 600;
+        Ring.leave(foe, this);
+        act(null);
+        CastManager.cancel(this);
+        ExchangeBrain b = ExchangeBrain.get(this);
+        if (b != null) b.leave();
+        drawWeapon();
+        startle = 0;
+        calm();
+        getNavigation().stop();
+        if (random.nextInt(3) == 0) voice("hm", 0.6F);
+    }
+
     // ------------------------------------------------------------ 一続きの動き
 
     @Nullable
@@ -418,6 +487,8 @@ public class Shinobi extends Monster implements Allies.Member {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (startle > 0) startle--;
+        LivingEntity foe = getTarget();
+        if (foe != null && !foe.isAlive()) won(foe);
         senses.tick();
         if (held()) {
             if (act != null && act.breakable()) act(null);
@@ -723,6 +794,7 @@ public class Shinobi extends Monster implements Allies.Member {
         super.addAdditionalSaveData(t);
         t.putInt("Level", shinobiLevel());
         t.putInt("Seed", seed());
+        NpcLook.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, npcLook()).ifSuccess(l -> t.put("Look", l));
         t.putString("Post", post);
         t.putInt("Substitutes", substitutes);
         t.putBoolean("Fled", fled);
@@ -740,6 +812,7 @@ public class Shinobi extends Monster implements Allies.Member {
             // /summon で種類だけ書かれた者
             RandomSource r = getRandom();
             entityData.set(SEED, r.nextInt());
+            dress();
             chooseArts(profile(), r);
             if (getMainHandItem().isEmpty()) chooseWeapon(profile(), r);
             else weapon = getMainHandItem().copy();
@@ -748,6 +821,8 @@ public class Shinobi extends Monster implements Allies.Member {
         }
         entityData.set(LEVEL, Mth.clamp(t.getInt("Level"), 1, 100));
         entityData.set(SEED, t.getInt("Seed"));
+        if (t.contains("Look")) NpcLook.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t.get("Look")).ifSuccess(this::npcLook);
+        else dress();
         post = t.getString("Post");
         substitutes = t.getInt("Substitutes");
         fled = t.getBoolean("Fled");

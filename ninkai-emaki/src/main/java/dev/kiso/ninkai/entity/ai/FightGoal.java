@@ -275,7 +275,7 @@ public final class FightGoal extends Goal {
         }
         rest();
         if (weave(foe, ring, d) || !open && signature(foe, ring) || climb(foe, d)) return;
-        if (d > 5 && d < 10.5 && leapCd <= 0 && me.onGround() && Math.abs(foe.getY() - me.getY()) < 3 && !ring.struckAt(me)) {
+        if (d > 5 && d < 10.5 && leapCd <= 0 && me.onGround() && Math.abs(foe.getY() - me.getY()) < 3 && !ring.struckAt(me) && !ring.down()) {
             leapCd = 90 + r.nextInt(110);
             if (r.nextFloat() < 0.65F) {
                 Act a = Acts.dropStrike(me, foe);
@@ -419,10 +419,13 @@ public final class FightGoal extends Goal {
         if (castCd > 0 || !ring.mayCast() || !me.onGround()) return false;
         List<ShinobiProfile.Technique> can = new ArrayList<>();
         int sum = 0;
+        float mercy = ring.mercy();
         for (ShinobiProfile.Technique x : me.techniques()) {
             Jutsu j = x.jutsu();
             if (j == null || CastManager.cooldownLeft(me, j) > 0) continue;
             if (x.range().isPresent() ? d < x.range().get().min() || d > x.range().get().max() || CastManager.isToggled(me, j) : !JutsuAi.usable(me, j, foe)) continue;
+            // 駆け出しには大きな術を使わない
+            if (j.rank().ordinal() > (mercy > 0.55F ? dev.kiso.ninkai.jutsu.JutsuRank.D : mercy > 0.1F ? dev.kiso.ninkai.jutsu.JutsuRank.C : dev.kiso.ninkai.jutsu.JutsuRank.S).ordinal()) continue;
             // 押し合いの距離で長い印は結ばない
             if (d < 4.5 && j.signs().size() > 1) continue;
             can.add(x);
@@ -438,11 +441,11 @@ public final class FightGoal extends Goal {
         float skill = me.skill();
         Steps.face(me, foe.getEyePosition());
         rest();
-        if (!CastManager.begin(me, j, CastOptions.npc().signTicks(Mth.lerp(skill, arts.sign().max(), arts.sign().min())).power(0.75F + 0.45F * skill).charge(0.5F + 0.5F * skill).channelTicks(40))) {
+        if (!CastManager.begin(me, j, CastOptions.npc().signTicks(Mth.lerp(skill, arts.sign().max(), arts.sign().min()) + 3 * mercy).power(0.75F + 0.45F * skill).charge(0.5F + 0.5F * skill).channelTicks(40))) {
             castCd = 20;
             return false;
         }
-        castCd = arts.pause().pick(r);
+        castCd = Math.round(arts.pause().pick(r) * (1 + 0.8F * mercy));
         ring.cast();
         return true;
     }

@@ -82,7 +82,7 @@ public final class Senses {
         float gain = 0F;
         double reach = me.profile().temper().sight() + 6;
         for (Player p : me.level().players()) {
-            if (p.distanceToSqr(me) > reach * reach || !me.hostile(p) || !Allies.canHarm(me, p)) continue;
+            if (p.distanceToSqr(me) > reach * reach || !me.hostile(p) || me.spares(p) || !Allies.canHarm(me, p)) continue;
             float g = gain(p);
             if (g > gain) {
                 gain = g;

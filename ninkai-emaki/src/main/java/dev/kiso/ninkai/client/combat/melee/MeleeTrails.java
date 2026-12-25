@@ -19,6 +19,7 @@ public final class MeleeTrails {
     private static final Map<String, MeleeTrail> ALL = new HashMap<>();
     private static final List<MeleeCut> LIVE = new ArrayList<>();
     private static final Map<net.minecraft.world.item.Item, float[]> BLADES = new HashMap<>();
+    private static final Map<java.util.function.Supplier<? extends net.minecraft.world.item.Item>, float[]> LATER = new HashMap<>();
     private static MeleeTrail common = c -> {};
 
     private MeleeTrails() {}
@@ -86,8 +87,17 @@ public final class MeleeTrails {
         BLADES.put(item, new float[] {from, to, share});
     }
 
+    /** MOD の組み立て中（品がまだ登録されていない時）から呼べる形。DeferredItem をそのまま渡す */
+    public static void blade(java.util.function.Supplier<? extends net.minecraft.world.item.Item> item, float from, float to, float share) {
+        LATER.put(item, new float[] {from, to, share});
+    }
+
     @Nullable
     static float[] blade(LivingEntity who) {
+        if (!LATER.isEmpty()) {
+            LATER.forEach((k, v) -> BLADES.put(k.get(), v));
+            LATER.clear();
+        }
         return BLADES.get(who.getMainHandItem().getItem());
     }
 

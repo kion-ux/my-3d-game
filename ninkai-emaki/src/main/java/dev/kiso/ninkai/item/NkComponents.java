@@ -45,5 +45,10 @@ public final class NkComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CALL =
         TYPES.registerComponentType("call", b -> b.persistent(com.mojang.serialization.Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 外套の染め */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<dev.kiso.ninkai.item.gaitou.GaitouColor>> GAITOU_COLOR =
+        TYPES.registerComponentType("gaitou_color", b -> b.persistent(StringRepresentable.fromEnum(dev.kiso.ninkai.item.gaitou.GaitouColor::values))
+            .networkSynchronized(ByteBufCodecs.VAR_INT.map(dev.kiso.ninkai.item.gaitou.GaitouColor::at, dev.kiso.ninkai.item.gaitou.GaitouColor::ordinal)));
+
     private NkComponents() {}
 }

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "equipment",
+ "ingredients": [
+  {
+   "item": "ninkai:yoiyami_no_gaitou"
+  },
+  {
+   "item": "minecraft:black_dye"
+  }
+ ],
+ "result": {
+  "id": "ninkai:yoiyami_no_gaitou",
+  "count": 1
+ }
+}

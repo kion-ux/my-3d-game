@@ -22,12 +22,12 @@ public final class NkClock {
     }
 
     /** 描画フレームの通し番号。1フレームに何度描かれても（影・輪郭・試着人形）姿勢の計算は1回で済ませるための鍵 */
-    static int frame() {
+    public static int frame() {
         return frame;
     }
 
     /** いま描いているのがワールドの中か（false = GUI）。PoseStack がカメラ基準・ワールド軸の時だけ true */
-    static boolean inWorld() {
+    public static boolean inWorld() {
         return world;
     }
 
@@ -49,7 +49,7 @@ public final class NkClock {
         world = false;
     }
 
-    static Vec3 camera() {
+    public static Vec3 camera() {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     }
 }

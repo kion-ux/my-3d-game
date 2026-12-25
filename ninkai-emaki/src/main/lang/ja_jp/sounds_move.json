@@ -24,5 +24,11 @@
   "subtitles.ninkai.move.wire_peg": "空に杭を打つ",
   "subtitles.ninkai.move.wire_sling": "両の糸で撃ち出る",
   "subtitles.ninkai.move.wire_land": "勢いを殺して降り立つ",
-  "subtitles.ninkai.move.wind_loop": "耳元を過ぎる風"
+  "subtitles.ninkai.move.wind_loop": "耳元を過ぎる風",
+  "subtitles.ninkai.item.gaitou_wear": "外套を羽織る",
+  "subtitles.ninkai.item.gaitou_off": "外套を脱ぐ",
+  "subtitles.ninkai.item.gaitou_open": "外套が翼に開く",
+  "subtitles.ninkai.item.gaitou_fold": "翼が畳まれる",
+  "subtitles.ninkai.item.gaitou_flap": "外套が翻る",
+  "subtitles.ninkai.item.gaitou_loop": "外套が風にはためく"
 }

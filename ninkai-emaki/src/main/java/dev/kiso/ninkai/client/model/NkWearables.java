@@ -84,16 +84,34 @@ public final class NkWearables {
 
     static void clear() {
         WORN.clear();
+        dev.kiso.ninkai.client.cloth.Cloths.clear();
     }
 
     /** 自作モデルの体に重ねる */
     static void renderOn(LivingEntity e, NkModelInstance body, PoseStack pose, Matrix4f root, MultiBufferSource buffers, int light, int overlay) {
-        if (PROVIDERS.isEmpty()) return;
         render(e, (b, out) -> body.matrix(b.name, out), false, pose.last().pose(), root, buffers, light, overlay, NkDraw.Visibility.NORMAL, body.dissolve);
     }
 
     /** @param root モデル座標(px) → pose の空間 */
     static void render(LivingEntity e, Body body, boolean slim, Matrix4f pose, Matrix4f root, MultiBufferSource buffers, int light, int overlay, NkDraw.Visibility vis, float dissolve) {
+        parts(e, body, slim, pose, root, buffers, light, overlay, vis, dissolve);
+        dev.kiso.ninkai.client.cloth.Cloths.render(e, (name, out) -> {
+            NkModel.Bone b = BODY.get(name);
+            return b != null && body.bone(b, out);
+        }, pose, root, buffers, light, overlay, vis, dissolve);
+    }
+
+    /** 体の骨を名前だけで尋ねるための、骨組みだけの骨（布の物理が使う） */
+    private static final Map<String, NkModel.Bone> BODY = new HashMap<>();
+
+    static {
+        for (int i = 0; i < dev.kiso.ninkai.client.anim.rig.Rig.COUNT; i++) {
+            String name = dev.kiso.ninkai.client.anim.rig.Rig.NAMES[i];
+            BODY.put(name, new NkModel.Bone(name, i, -1, dev.kiso.ninkai.client.anim.rig.Rig.pivot(i, false), new float[3], new float[3], null, new org.joml.Vector3f()));
+        }
+    }
+
+    private static void parts(LivingEntity e, Body body, boolean slim, Matrix4f pose, Matrix4f root, MultiBufferSource buffers, int light, int overlay, NkDraw.Visibility vis, float dissolve) {
         MODELS.clear();
         STYLES.clear();
         for (Provider p : PROVIDERS) p.collect(e, COLLECTOR);

@@ -116,6 +116,7 @@ public final class ClientNet {
         st.back = p.back();
         st.backInk = p.backInk();
         st.carry = p.carry();
+        st.cloak = p.cloak();
     }
 
     // ------------------------------------------------------------ CastWatch への通知

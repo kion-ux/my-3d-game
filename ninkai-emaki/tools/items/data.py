@@ -38,6 +38,17 @@ def models(names):
     write(f'{ASSETS}/models/item/jutsu_makimono.json', {'parent': 'item/generated', 'textures': {'layer0': 'ninkai:item/hakushi_makimono'}, 'overrides': over})
 
 
+def gaitou_model():
+    """外套は染めで絵が変わる。値は client/item/gaitou/GaitouClient の述語（番号/10）"""
+    over = [{'predicate': {'ninkai:gaitou_color': (i + 1) / 10}, 'model': f'ninkai:item/yoiyami_no_gaitou_{c}'} for i, c in enumerate(GAITOU[1:])]
+    write(f'{ASSETS}/models/item/yoiyami_no_gaitou.json', {'parent': 'item/generated', 'textures': {'layer0': 'ninkai:item/yoiyami_no_gaitou'}, 'overrides': over})
+
+
+# item/gaitou/GaitouColor の並びと、染める時に使う染料
+GAITOU = ('yoiyami', 'hi', 'tokiwa', 'karecha', 'shironeri')
+GAITOU_DYE = ('black', 'red', 'green', 'brown', 'white')
+
+
 # ------------------------------------------------------------ レシピ
 MADE = []
 
@@ -62,8 +73,9 @@ def shaped(out, n, rows, unlock, name=None, cat='misc', **key):
                         'result': {'id': rid(out), 'count': n}}, unlock)
 
 
-def shapeless(out, n, items, unlock, name=None, cat='misc'):
-    _save(name or out, {'type': 'minecraft:crafting_shapeless', 'category': cat, 'ingredients': [_ing(i) for i in items], 'result': {'id': rid(out), 'count': n}}, unlock)
+def shapeless(out, n, items, unlock, name=None, cat='misc', components=None):
+    _save(name or out, {'type': 'minecraft:crafting_shapeless', 'category': cat, 'ingredients': [_ing(i) for i in items],
+                        'result': {'id': rid(out), 'count': n, **({'components': components} if components else {})}}, unlock)
 
 
 def cook(kind, out, src, xp, time, name, unlock=None):
@@ -104,6 +116,11 @@ def recipes():
     shaped('kanasaibou', 1, ['TQT', 'TBT', ' S '], 'kikou', Q='kikou', B='minecraft:iron_block', S='#minecraft:logs', **E)
     shaped('tessen', 1, ['TWT', 'TRT', ' G '], 'tamahagane', W='washi', R='shuniku', G=GN, **E)
     shaped('sumi_no_kubimaki', 1, ['WWW', 'SKR'], 'sumi', cat='equipment', W='#minecraft:wool', S='sumi', K='kinuito', R='minecraft:red_dye')
+    # 宵闇の外套: 藍で染めた裂に、夜の皮膜を縫い合わせ、玉鋼の金具で留める。染め直しは染料ひとつ
+    shaped('yoiyami_no_gaitou', 1, ['ATA', 'MKM', 'A A'], 'aizome', cat='equipment', A='aizome', T='tamahagane', M='minecraft:phantom_membrane', K='kinuito')
+    for c, d in zip(GAITOU, GAITOU_DYE):
+        shapeless('yoiyami_no_gaitou', 1, ['yoiyami_no_gaitou', f'minecraft:{d}_dye'], 'yoiyami_no_gaitou', f'yoiyami_no_gaitou_dye_{c}', 'equipment',
+                  components=None if c == 'yoiyami' else {'ninkai:gaitou_color': c})
     shapeless('aizome', 2, ['#minecraft:wool', 'kinuito', 'minecraft:blue_dye'], 'kinuito')
     shaped('aranawa', 2, ['W ', ' W', 'W '], 'minecraft:wheat', W='minecraft:wheat')
     shaped('hakushi_makimono', 1, ['SRS', 'WWW'], 'washi', S=ST, W='washi', R='aranawa')
@@ -248,6 +265,7 @@ def main(names):
     for d in ('ninkai/loot_table/inject', 'ninkai/loot_modifiers'):
         shutil.rmtree(f'{DATA}/{d}', ignore_errors=True)
     models(names)
+    gaitou_model()
     recipes()
     loot()
     tags()

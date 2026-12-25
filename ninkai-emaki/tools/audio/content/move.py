@@ -215,3 +215,66 @@ def _(k):
     body = tvf(noise(s, 2690, .5), c * .5, c * 2.1) * (.75 + .25 * wobble(s, 5, .9, 2692))
     flutter = tvf(noise(s, 2694, .4), 900, 2600) * wobble(s, 17, .9, 2696) * .35
     return loop(body + flutter + bp(noise(s, 2698, .9), 180, 420) * .35)
+
+
+# ---------------------------------------------------------------- 宵闇の外套
+def nuno(s, seed, at, tau=.05, lo=260, hi=2600, slap=1.0):
+    """厚い布がひとつはためく: 空気を叩く鈍い当たり、布の面の胴鳴り、擦れる尾"""
+    a = np.maximum(T(s) - at, 0)
+    on = (T(s) >= at) * np.minimum(1, a / .004)
+    e = on * np.exp(-a / tau)
+    body = tvf(noise(s, seed, .6), lo, np.minimum(hi, 700 + hi * np.exp(-a / (tau * .7))), res=5) * e
+    pop = tvf(noise(s, seed + 1, .3), 380, 1500, res=6) * on * np.exp(-a / (tau * .32)) * slap
+    rasp = bp(noise(s, seed + 2, .1), 2400, 6800) * on * np.exp(-a / (tau * 1.9)) * .16
+    return body * 1.2 + pop * 1.3 + rasp
+
+
+@sound('item.gaitou_wear', ja='外套を羽織る', en='Dons a cloak', var=2, vol=.8)
+def _(k):
+    s = .85
+    x = whoosh(s, 2720 + 9 * k, 260, 1500, .28, .9, .5, 1.3, 2.0) * .55
+    x = x + nuno(s, 2724 + 9 * k, .17, .075, 220, 2200) + nuno(s, 2727 + 9 * k, .33, .05, 320, 2600, .6) * .6
+    m = np.zeros_like(x)            # 留め具を掛ける
+    i = n(.52)
+    m[i:] = modes(s, [1850, 2960, 4120, 5230], [.10, .07, .05, .03], [1, .6, .4, .25], seed=2730 + k)[:len(x) - i]
+    return drive(x + m * .26, 1.3)
+
+
+@sound('item.gaitou_off', ja='外套を脱ぐ', en='Sheds a cloak', vol=.7)
+def _(k):
+    s = .6
+    return drive(whoosh(s, 2740, 300, 1700, .34, .8, .5, 1.6, 1.6) * .6 + nuno(s, 2744, .24, .07, 240, 2100, .7), 1.2)
+
+
+@sound('item.gaitou_open', ja='外套が翼に開く', en='Cloak snaps open into wings', var=3, vol=1, dist=28)
+def _(k):
+    s = .95
+    x = whoosh(s, 2750 + 11 * k, 200, 1300, .10, 1.1, .4, .7, 2.6) * .7
+    x = x + nuno(s, 2753 + 11 * k, .035, .11, 170, 2500, 1.5) * 1.5 + nuno(s, 2756 + 11 * k, .135, .06, 260, 2900, .9) * .7
+    x = x + thump(s, 165, 78, .045, .06) * .8 + nuno(s, 2759 + 11 * k, .30, .05, 340, 2600, .4) * .32
+    return drive(x, 1.7)
+
+
+@sound('item.gaitou_fold', ja='翼が畳まれる', en='Wings fold', var=2, vol=.75)
+def _(k):
+    s = .55
+    return drive(whoosh(s, 2790 + 9 * k, 280, 1900, .22, .6, .5, 1.2, 2.2) * .6 + nuno(s, 2794 + 9 * k, .10, .055, 260, 2300, .8) + nuno(s, 2797 + 9 * k, .20, .035, 400, 2800, .5) * .5, 1.3)
+
+
+@sound('item.gaitou_flap', ja='外套が翻る', en='Cloak billows', var=5, vol=.55)
+def _(k):
+    s = .42
+    return drive(nuno(s, 2810 + 9 * k, .012, .055 + .008 * k, 230 + 20 * k, 2000 + 180 * k, .9) + nuno(s, 2814 + 9 * k, .09 + .012 * k, .035, 360, 2500, .5) * .5 + whoosh(s, 2817 + 9 * k, 260, 1300, .2, .5, .3) * .3, 1.2)
+
+
+@sound('item.gaitou_loop', ja='外套が風にはためく', en='Cloak flutters in the wind', vol=.7, loop=True)
+def _(k):
+    s = 3.25
+    r = np.random.default_rng(2860)
+    x = tvf(noise(s, 2861, .5), 300, 1500) * (.16 + .12 * wobble(s, 9, .9, 2862))
+    t, i = .02, 0
+    while t < s - .12:      # 間のそろわない細かなはためき
+        x = x + nuno(s, 2870 + 3 * (i % 14), t, r.uniform(.018, .034), 320, r.uniform(1500, 2700), .8) * r.uniform(.25, .8)
+        t += r.uniform(.055, .125)
+        i += 1
+    return loop(x)

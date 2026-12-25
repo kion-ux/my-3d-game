@@ -176,6 +176,23 @@ def glide():
     return c
 
 
+def glide_gaitou():
+    """外套の翼で滑空。腕をいっぱいに張って布を受け、両足は揃えて後ろへ流す。体は一枚の矢のように伸びる。"""
+    c = Clip('player/glide_gaitou', 40, 'loop', mask='full', fade=(3, 4), air=True)
+    c.add(lambda t, v: v.update({
+        'hips': _v(-73 + 1.6 * _s(t, 40, 1, 0), 0, 1.6 * _s(t, 40, 1, .2)), 'hips_pos': _v(0, -1 + .8 * _s(t, 40, 1, .1), 0), 'torso': _v(7, 0, 0), 'chest': _v(12 + 1.2 * _s(t, 40, 2, 0), 0, 0),
+        'head': _v(46, 0, -1.5 * _s(t, 40, 1, .2)),
+        'arm_r': _v(-15 + 2.2 * _s(t, 40, 4, .1), -8, 93 + 2.6 * _s(t, 40, 2, .35)), 'arm_l': _v(-15 + 2.2 * _s(t, 40, 4, .22), 8, -93 + 2.6 * _s(t, 40, 2, .35)),
+        'forearm_r': _v(9 + 3 * _s(t, 40, 4, -.02), 0, 0), 'forearm_l': _v(9 + 3 * _s(t, 40, 4, .1), 0, 0), 'hand_r': _v(-4, 0, 0), 'hand_l': _v(-4, 0, 0),
+        'leg_r': _v(-8 + 3.5 * _s(t, 40, 3, .4), 0, 4), 'leg_l': _v(-3 + 3.5 * _s(t, 40, 3, .62), 0, -4), 'shin_r': _v(-10 + 4 * _s(t, 40, 3, .3), 0, 0), 'shin_l': _v(-24 + 4 * _s(t, 40, 3, .52), 0, 0),
+        'ankle_r': _v(-52, 0, 0), 'ankle_l': _v(-52, 0, 0)}))
+    # 一人称: 布の端を握った両の腕が、画面の左右に見える
+    for h, k in (('r', 1), ('l', -1)):
+        n = [(i * 10, (k * (13.4 + .25 * _s(i * 10, 40, 1, .1)), -4.3 + .35 * _s(i * 10, 40, 1, .3 if k > 0 else .5), -13.6), (k * 20.5, -8.0, -5.6), 30) for i in range(5)]
+        c.view(h, [n[0]] + [x + ('inout_sine',) for x in n[1:]])
+    return c
+
+
 def chakra_charge():
     """チャクラを練る。腰を落とし、腹の前で両掌に気を包んで押し縮める。"""
     c = Clip('player/chakra_charge', 40, 'loop', mask='auto', fade=(3, 4))
@@ -230,7 +247,7 @@ def substitute():
     return c
 
 
-ALL = [water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, chakra_charge, fall, parry, substitute]
+ALL = [water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, glide_gaitou, chakra_charge, fall, parry, substitute]
 
 
 def clips():

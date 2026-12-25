@@ -24,5 +24,11 @@
   "subtitles.ninkai.move.wire_peg": "Peg set in the air",
   "subtitles.ninkai.move.wire_sling": "Slung from twin lines",
   "subtitles.ninkai.move.wire_land": "Skids to a landing",
-  "subtitles.ninkai.move.wind_loop": "Wind rushes by"
+  "subtitles.ninkai.move.wind_loop": "Wind rushes by",
+  "subtitles.ninkai.item.gaitou_wear": "Dons a cloak",
+  "subtitles.ninkai.item.gaitou_off": "Sheds a cloak",
+  "subtitles.ninkai.item.gaitou_open": "Cloak snaps open into wings",
+  "subtitles.ninkai.item.gaitou_fold": "Wings fold",
+  "subtitles.ninkai.item.gaitou_flap": "Cloak billows",
+  "subtitles.ninkai.item.gaitou_loop": "Cloak flutters in the wind"
 }

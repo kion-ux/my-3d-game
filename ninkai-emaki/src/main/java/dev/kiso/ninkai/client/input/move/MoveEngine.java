@@ -222,6 +222,7 @@ public final class MoveEngine {
         jumpBuffer = dashBuffer = dashTick = rushTicks = root = hover = substitute = vaultTicks = popOut = sneakTicks = 0;
         shaft = 0;
         Flow.reset();
+        Wings.reset();
         airJumps = climbs = wallBan = waterBan = dashCooldown = 0;
         wasGrounded = true;
         motion = motionO = Vec3.ZERO;
@@ -234,6 +235,7 @@ public final class MoveEngine {
     public static void onInput(LocalPlayer p, Input in) {
         boolean pressed = in.jumping && !jumpHeld;
         jumpHeld = in.jumping;
+        Wings.timers(p, jumpHeld);
         sneakHeld = in.shiftKeyDown;
         if (!eligible(p)) {
             jumpBuffer = 0;
@@ -267,7 +269,7 @@ public final class MoveEngine {
     private static boolean ownsJump(LocalPlayer p) {
         if (inFluid(p) && popOut == 0) return false;
         if (p.onClimbable() && !onWall()) return false;
-        if (onWall() || state == MoveState.DASH || state == MoveState.SWING || state == MoveState.SLIDE || glide) return true;
+        if (onWall() || state == MoveState.DASH || state == MoveState.SWING || state == MoveState.SLIDE || glide || Wings.open()) return true;
         if (p.onGround()) return running || momentum || sneakTicks >= CHARGE_MIN || vaultTicks > 0;
         if (elytraReady(p)) return false;
         // 空中跳躍を使い切ったら、2度押しをバニラへ返す（クリエイティブの飛行を始められるように）
@@ -478,6 +480,7 @@ public final class MoveEngine {
             if (Flow.diveStep(p, v)) return true;
             v = p.getDeltaMovement();
         }
+        if (ground) Wings.fold(p);
         return ground ? groundStep(p, v) : airStep(p, v);
     }
 
@@ -895,6 +898,15 @@ public final class MoveEngine {
     private static boolean airStep(LocalPlayer p, Vec3 v) {
         Vec3 h = new Vec3(v.x, 0, v.z);
         double g = gravity(p), y = v.y;
+        if (!glide && Wings.wants(p, v)) {
+            Vec3 f = Wings.step(p, v);
+            if (vaultTicks > 0) vaultTicks = 0;
+            Flow.stopVault();
+            Flow.stopDive();
+            move(p, f, 0);
+            return true;
+        }
+        Wings.fold(p);
         if (glide && v.y < 0.05) {
             momentum = true;
             setState(MoveState.GLIDE);

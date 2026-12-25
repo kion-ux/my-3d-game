@@ -401,5 +401,91 @@
         "volume": 0.8
       }
     ]
+  },
+  "item.gaitou_wear": {
+    "subtitle": "subtitles.ninkai.item.gaitou_wear",
+    "sounds": [
+      {
+        "name": "ninkai:item/gaitou_wear_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:item/gaitou_wear_2",
+        "volume": 0.8
+      }
+    ]
+  },
+  "item.gaitou_off": {
+    "subtitle": "subtitles.ninkai.item.gaitou_off",
+    "sounds": [
+      {
+        "name": "ninkai:item/gaitou_off",
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.gaitou_open": {
+    "subtitle": "subtitles.ninkai.item.gaitou_open",
+    "sounds": [
+      {
+        "name": "ninkai:item/gaitou_open_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:item/gaitou_open_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:item/gaitou_open_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "item.gaitou_fold": {
+    "subtitle": "subtitles.ninkai.item.gaitou_fold",
+    "sounds": [
+      {
+        "name": "ninkai:item/gaitou_fold_1",
+        "volume": 0.75
+      },
+      {
+        "name": "ninkai:item/gaitou_fold_2",
+        "volume": 0.75
+      }
+    ]
+  },
+  "item.gaitou_flap": {
+    "subtitle": "subtitles.ninkai.item.gaitou_flap",
+    "sounds": [
+      {
+        "name": "ninkai:item/gaitou_flap_1",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:item/gaitou_flap_2",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:item/gaitou_flap_3",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:item/gaitou_flap_4",
+        "volume": 0.55
+      },
+      {
+        "name": "ninkai:item/gaitou_flap_5",
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.gaitou_loop": {
+    "subtitle": "subtitles.ninkai.item.gaitou_loop",
+    "sounds": [
+      {
+        "name": "ninkai:item/gaitou_loop",
+        "volume": 0.7
+      }
+    ]
   }
 }

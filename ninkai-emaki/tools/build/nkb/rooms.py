@@ -251,7 +251,7 @@ class Room:
                 cx, cz = min(free, key=lambda p: (abs(p[0] - (self.x0 + self.x1) / 2) + abs(p[1] - (self.z0 + self.z1) / 2), p))
             long = "x" if self.w > self.d else "z"
             cells = [(cx, cz), (cx + 1, cz) if long == "x" else (cx, cz + 1)]
-            if self.w * self.d < 16:
+            if self.w * self.d < 40:
                 cells = cells[:1]
             for p in cells:
                 if self.has(*p) and p not in self.block:

@@ -46,7 +46,7 @@ def chaya():
     for u in (1, 2, 3):
         f.set(u, 2, P.s("noren", facing="out"), 1)
     f.door(1, 0, 3, open=(1,))
-    f.lanterns((2, 6, 10), 2, d=2)
+    f.lanterns((1, 2, 3, 5, 6, 7, 9, 10, 11), 2, d=2)
     f.kanban(4, 3, "cha", d=3)
     # 中
     Face(c, "south", 5, 11, 4, P).draw(3, ["hhhhhhh", "|FFFFF|", "|FFFFF|"])
@@ -72,6 +72,10 @@ def chaya():
     # 外: 縁台と野点傘
     yard.kasa(c, 11, 0, 15, P)
     yard.endai(c, "south", 9, 10, 14, P); yard.endai(c, "north", 12, 13, 16, P)
+    yard.maki(c, "west", 2, 6, -1, P); c.set(-1, 0, 7, P.furn("oke")[0])     # 暮らしの跡: 薪・水桶・鉢・煙出し
+    c.set(13, 0, 8, P.furn("mizugame")[0]); c.set(13, 0, 7, "barrel[facing=up]"); c.set(13, 1, 7, P.furn("bonsai")[0])
+    c.set(0, 0, 13, P.furn("take_hachi")[0]); c.set(4, 0, 13, P.furn("ikebana")[0])
+    yard.kemuridashi(c, r, 2, 2, P)
     c.mark("seat", 10, 1, 14); c.mark("seat", 9, 1, 14)
     c.meta.update(lot=(0, 0, 12, 12), door=2, cuts=[4], eyes=[("hall", (11.3, 2.7, 8.3), (4, 1.6, 4.5)), ("day street", (3.5, 1.62, 19), (7.5, 2.6, 9))])
     return c
@@ -116,7 +120,10 @@ def gofukuya():
         f.set(u, 1, S(("red", "brown", "white")[u - 5] + "_carpet"), 0)
         f.set(u, 0, P.slab("top", "spruce"), 1)
         f.set(u, 1, S(("light_gray", "red", "brown")[u - 5] + "_carpet"), 1)
-    f.lanterns((2, 10), 2, d=2)
+    f.lanterns((1, 3, 5, 7, 9, 11), 2, d=2)
+    f.lanterns((2, 6, 10), 7, d=1)
+    c.set(8, 0, D + 3, "barrel[facing=up]"); c.set(8, 1, D + 3, P.furn("ikebana")[0]); c.set(0, 0, D + 3, P.furn("take_hachi")[0])     # 鉢・裏の薪・染めの物干し
+    yard.maki(c, "north", 4, 9, -1, P)
     f.kanban(8, 3, "gofuku", d=3)
     f.set(9, 0, P["board"], 1); f.set(10, 0, P["board"], 1); f.set(11, 0, P["board"], 1)
     # 一階の間取り
@@ -203,7 +210,10 @@ def kura_no_ie():
     for z, o in ((D, "south"), (0, "north")):
         q = Face(c, o, 0, X, z, P)
         q.draw(11, ["   ===   ", "  hCCCh  "])
-    f.lanterns((4, 6), 2, d=2)
+    f.lanterns((2, 4, 6), 2, d=2)
+    f.lanterns((1, 3, 5, 7), 7, d=0)                              # 二階の縁の提灯
+    yard.maki(c, "north", 4, 7, -1, P); c.set(3, 0, -1, P.furn("oke")[0]); c.set(-1, 0, 11, "barrel[facing=up]"); c.set(-1, 0, 10, P.furn("tawara")[0])
+    yard.kemuridashi(c, r, 1, 3, P)
     c.set(1, 0, D + 1, P.furn("shiba")[0]); c.set(2, 0, D + 1, P.furn("ume")[0])
     # --- 一階
     c.fill(1, 0, 1, 7, 0, 8, P["itanoma"], axis="z")
@@ -308,7 +318,7 @@ def tsuji_no_ie():
         for u in (range(6, 10) if o == "south" else range(1, 5)):
             f.set(u, 2, P.s("noren", facing="out"), 1)
         f.beam(0, N, 3, d=1, type="bottom")
-        f.lanterns((5, 10) if o == "south" else (5, 0), 2, d=1)
+        f.lanterns((1, 3, 7, 9) if o == "south" else (9, 7, 3, 1), 3, d=2)     # 軒に並ぶ提灯
     for o, at in (("north", 0), ("west", 0)):
         f = Face(c, o, 0, N, at, P)
         f.draw(4, ["wwwwwwwwwww", "|hhhh|hhhh|", "|wKKw|wRRw|", "|BBBB|BBBB|", "|oooo|oooo|"])
@@ -358,8 +368,11 @@ def tsuji_no_ie():
         c.set(x, 5, 3, P["rail"])
     Room(c, 2, 5, 8, 8, 5, 3, P).tatami(toko="west")
     Face(c, "south", 0, N, N, P).kanban(5, 3, "meshi", d=2); Face(c, "east", 0, N, N, P).kanban(5, 3, "meshi", d=2)
-    for p in ((-1, 0, 9), (-1, 0, 8), (-1, 1, 9)):                # 酒樽
+    for p in ((-1, 0, 9), (-1, 0, 8), (-1, 1, 9), (0, 0, 11), (1, 0, 11)):  # 酒樽
         c.set(*p, "barrel[facing=up]")
+    c.set(1, 1, 11, P.furn("bonsai")[0]); c.set(3, 0, 11, P.furn("take_hachi")[0]); yard.maki(c, "north", 2, 7, -1, P)
+    for z in (2, 3, 4):                                           # 待つ客の縁台
+        c.set(11, 0, z, "spruce_slab[type=bottom]"); c.mark("seat", 11, 0, z)
     ro = Room(c, 2, 2, 8, 3, 5, 3, P)
     ro.put(2, 2, ["tansu", "bonsai"], facing="south"); ro.lamp(3, 2); ro.loot("ninkai:chests/machiya")
     c.meta.update(lot=(0, 0, N, N), door=7, cuts=[4, 8], eyes=[("eatery", (9.4, 1.62, 9.3), (3, 1.2, 2)), ("day street", (17, 1.62, 18), (6, 4, 6)), ("zashiki", (8.4, 6.6, 8.5), (3, 5.5, 5))])

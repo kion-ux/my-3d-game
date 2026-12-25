@@ -1,5 +1,5 @@
 """焔ノ里の大門。二重の楼門。朱の円柱と斗栱、鋲打ちの扉、上の階に紋と太鼓。左の脇間が番所、右の脇間が上り口。"""
-from nkb import Canvas, Face, Room, S, irimoya, pal, skirt, yard
+from nkb import Canvas, Face, Room, S, gable, irimoya, pal, skirt, yard
 from nkb.catalog import blueprint
 
 
@@ -143,8 +143,18 @@ def oomon():
     c.loot(-6, 8, 0, "ninkai:chests/banya", "barrel", "east")
     # 外の灯り: 柱ごとの提灯と石灯籠
     for z in (Z + 1, -Z - 1):
-        for x in (-2, 2):
+        for x in (-7, -5, -2, 2, 5, 7):
             c.set(x, 5, z, P.furn("chouchin")[0])
+        for x in (-5, -2, 2, 5):                                  # 上の軒
+            c.set(x, 10, z - (1 if z > 0 else -1), P.furn("chouchin")[0])
+    for x in (-X - 1, X + 1):
+        for z in (-2, 0, 2):
+            c.set(x, 5, z, P.furn("chouchin")[0])
+    for x in (9, 11):                                             # 高札と、番士の水桶・樽
+        c.fill(x, 0, Z + 3, x, 2, Z + 3, "ninkai:hashira[axis=y]")
+    c.set(10, 1, Z + 3, "ninkai:shitamiita"); c.set(10, 2, Z + 3, "ninkai:shikkui")
+    gable((8, Z + 2, 12, Z + 4), 3, "L", "x").place(c, P["roof"])
+    c.set(-7, 0, Z + 1, P.furn("mizugame")[0]); c.set(-6, 0, Z + 1, "barrel[facing=up]"); c.set(-6, 1, Z + 1, P.furn("bonsai")[0])
     for x in (-5, 5):
         for z in (Z + 3, -Z - 3):
             yard.tourou(c, x, 0, z, P)

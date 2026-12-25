@@ -2,7 +2,7 @@
 from .canvas import hash01
 from .face import Face
 from .roof import gable
-from .state import CW, DIRS, OPP, S
+from .state import CW, DIRS, HORIZ, OPP, S
 
 
 def hei(c, side, a0, a1, at, P, y=0, h=3, kind="shikkui", roof=None, ends=True):
@@ -145,6 +145,34 @@ def kasa(c, x, y, z, P):
     """野点傘(直径およそ3マス)。竹の柄の上に開く"""
     c.set(x, y, z, "bamboo_fence"); c.set(x, y + 1, z, "bamboo_fence")
     c.set(x, y + 2, z, "ninkai:nodate_gasa")
+
+
+def maki(c, side, a0, a1, at, P, y=0, log="oak_log"):
+    """軒下の薪: 壁の前(at)に2段、木口を外へ向けて積む"""
+    ax = "z" if side in ("north", "south") else "x"
+    for a in range(a0, a1 + 1):
+        x, z = (a, at) if ax == "z" else (at, a)
+        for k in range(1 if a in (a0, a1) and (a + at) % 2 else 2):
+            c.set(x, y + k, z, f"{log if (a + k) % 3 else 'spruce_log'}[axis={ax}]")
+
+
+def kemuridashi(c, roof, x, z, P):
+    """煙出し: 屋根の上の小さな箱。中の炭火から煙が立ちのぼる"""
+    y = int(roof.top(x, z))
+    c.set(x, y, z, P.s("pillar", axis="y"))
+    c.set(x, y + 1, z, "campfire[lit=true]")
+    for d in HORIZ:
+        dx, _, dz = DIRS[d]
+        c.set(x + dx, y + 1, z + dz, P.trap(d, "bottom", True))
+
+
+def hoshimono(c, x0, x1, z, y, P):
+    """物干し: 竹の柱2本に竿、染め布を掛ける"""
+    for x in (x0, x1):
+        c.fill(x, y, z, x, y + 1, z, "bamboo_fence")
+    c.fill(x0, y + 2, z, x1, y + 2, z, "ninkai:hashira[axis=x]")
+    for i, x in enumerate(range(x0 + 1, x1)):
+        c.set(x, y + 1, z, ("ninkai:noren_ai", "ninkai:noren_kaki", "ninkai:noren_shu", "ninkai:noren_muji")[i % 4] + "[facing=south]")
 
 
 def endai(c, side, a0, a1, at, P, y=0):

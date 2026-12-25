@@ -49,7 +49,7 @@ FURN = {
     "tourou": "ninkai:ishidourou",                  # 石灯籠(上の1マスは空ける)
     "rousoku": "white_candle[candles=2,lit=true]",
     "zabuton": "{accent}_carpet", "futon": "white_wool", "futon_kake": "{accent}_carpet",
-    "zen": "spruce_slab[type=bottom]",            # 低い膳・卓
+    "zen": "dark_oak_slab[type=bottom]",            # 低い膳・卓
     "irori": "campfire[lit=true]", "jizai": "chain[axis=y]",
     "kama": "smoker[lit=true]", "kama_dai": "mud_bricks", "mizugame": "water_cauldron[level=3]",
     "oke": "composter[level=0]", "hako": "barrel[facing=up]", "tawara": "hay_block[axis=x]", "tana": "bookshelf",

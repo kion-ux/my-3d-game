@@ -47,10 +47,10 @@ public final class Suzaku extends Jutsu {
         LivingEntity prey = ctx.target(REACH, 14);
         Vec3 at = prey != null ? ctx.groundOr(prey.position(), 1, 12) : ctx.aimGround(REACH);
         double room = Math.min(headroom(ctx.level, ctx.eye(), SKY), headroom(ctx.level, at.add(0, 1, 0), SKY));
-        CutGuard.offer(ctx, PASS + 8);
+        CutGuard.offer(ctx, HIT + 10);
         ctx.sound("katon.suzaku.unfold", 1.6F, 1F);
         // 天を指したまま見送り、落とす時に腕を振り下ろす
-        ctx.later(18, () -> pose(ctx, "cast_sky_hold"));
+        ctx.later(13, () -> pose(ctx, "suzaku_miokuri"));
         ctx.later(DIVE - 4, () -> pose(ctx, "cast_sweep_down"));
         ctx.later(PASS - 9, () -> ctx.sound("katon.suzaku.pass", 2.2F, 1F));
         JutsuZone.make(ctx, "katon/suzaku/bird").cylinder(3, 4).param((float) room).life(HIT + 20).fade(10).onTick(z -> fly(ctx, z, prey)).place(at);
@@ -81,7 +81,9 @@ public final class Suzaku extends Jutsu {
     private static void strike(JutsuContext ctx, Vec3 at) {
         Vec3 f = at.subtract(ctx.caster.position()).multiply(1, 0, 1);
         Vec3 fwd = f.lengthSqr() < 0.5 ? ctx.forward() : f.normalize(), side = new Vec3(-fwd.z, 0, fwd.x), eye = at.add(0, 1, 0);
-        ctx.fx("fall", at).dir(fwd).scale((float) Mth.clamp(headroom(ctx.level, eye, SKY) / SKY, 0.3, 1)).range(160).send();
+        // 術者へ向かう腕は、足元の手前で止める
+        float back = (float) Mth.clamp(Math.sqrt(f.lengthSqr()) - 2.8, 0, ARM);
+        ctx.fx("fall", at).params(back).dir(fwd).scale((float) Mth.clamp(headroom(ctx.level, eye, SKY) / SKY, 0.3, 1)).range(160).send();
         ctx.soundAt(at, "katon.suzaku.fall", 3F, 1F);
         Set<Integer> done = new HashSet<>();
         for (LivingEntity t : ctx.enemies(eye, CORE)) {
@@ -94,6 +96,7 @@ public final class Suzaku extends Jutsu {
         ctx.every(RUN, 1, i -> {
             double a = i == 0 ? 0 : 2 + (ARM - 2) * i / RUN, b = 2 + (ARM - 2) * (i + 1.0) / RUN;
             for (Vec3 w : ways) {
+                if (w == ways[1] && b > back) continue;
                 Vec3 tip = ctx.groundOr(at.add(w.scale(b)).add(0, 1, 0), 2, 5), root = ctx.groundOr(at.add(w.scale(a)).add(0, 1, 0), 2, 5);
                 if (!Targets.clear(ctx.level, eye.add(0, 1, 0), tip.add(0, 1.6, 0), ctx.caster)) continue;
                 for (LivingEntity t : Targets.capsule(ctx.caster, ctx.level, root.add(0, 0.9, 0), tip.add(0, 0.9, 0), 1.3)) {

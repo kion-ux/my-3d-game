@@ -283,7 +283,9 @@ public final class SumiToraFx {
             Vec3 ho = tora.at("ho"), sh = tora.at("shiri");
             boolean fast = !e.ending() && (phase == SumiTora.RUN || phase == SumiTora.EMERGE || phase == SumiTora.LEAP);
             if (fast && ho != null && sh != null) {
-                tail.add(d.time(), ho, SumiInk.UP, 0.13F);
+                // 尾の振りをそのまま追うと折れ線になる。腰の後ろの滑らかな道筋に、振りを少しだけ混ぜる
+                Vec3 root = sh.subtract(f.scale(1.7)).add(0, 0.35, 0);
+                tail.add(d.time(), root.lerp(ho, 0.22), SumiInk.UP, 0.15F);
                 back.add(d.time(), sh.add(0, 0.25, 0), SumiInk.UP, 0.24F);
             } else {
                 tail.lift();

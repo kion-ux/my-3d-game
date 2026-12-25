@@ -1,0 +1,37 @@
+{
+ "name": "SM_ArmouryTable",
+ "file": "SM_ArmouryTable.fbx",
+ "tris": 6447,
+ "verts": 3608,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_WoodPaint_Teal",
+  "MI_BrassAged",
+  "MI_LeatherWorn",
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Ochre",
+  "MI_CanvasCloth_Raw",
+  "MI_Lantern",
+  "MI_WoodPlank",
+  "MI_CanvasCloth_Indigo"
+ ],
+ "size_cm": [
+  96.24,
+  221.2,
+  135.4
+ ],
+ "min_cm": [
+  -44.8,
+  -110.6,
+  0.0
+ ],
+ "max_cm": [
+  51.44,
+  110.6,
+  135.4
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

@@ -219,24 +219,54 @@ void ATWEnemy::ShowLooks()
 	}
 }
 
+ATWEnemy::FSpot ATWEnemy::SpotOf(const TCHAR* Name) const
+{
+	for (const FSpot& One : Spots)
+	{
+		if (One.Name == Name)
+		{
+			return One;
+		}
+	}
+	FSpot Made;
+	Made.Name = Name;
+	const FTWModelDef* const Table = Model->Definition();
+	if (Table != nullptr)
+	{
+		Made.bWhole = Table->FindPoint(Name, Made.Whole);
+		Made.bLocal = Table->FindPoint(*(FString(Name) + TEXT("_local")), Made.Local);
+		Spots.Add(Made);
+	}
+	return Made;
+}
+
+FVector ATWEnemy::PointAt(const TCHAR* Name, const FVector& Fallback) const
+{
+	const FSpot Spot = SpotOf(Name);
+	return Model->GetComponentTransform().TransformPosition(Spot.bWhole ? Spot.Whole : Fallback);
+}
+
 FVector ATWEnemy::Center() const
 {
-	return Model->GetComponentTransform().TransformPosition(Model->Point(TEXT("center"), FVector(0.0, 0.0, EnemyKind == ETWEnemy::Drone ? 0.0 : 60.0)));
+	return PointAt(TEXT("center"), FVector(0.0, 0.0, EnemyKind == ETWEnemy::Drone ? 0.0 : 60.0));
 }
 
 FVector ATWEnemy::EyeAt() const
 {
-	return Model->HasPoint(TEXT("eye")) ? Model->PointWorld(TEXT("eye")) : Center();
+	return PointAt(TEXT("eye"), FVector(0.0, 0.0, EnemyKind == ETWEnemy::Drone ? 0.0 : 60.0));
 }
 
 FVector ATWEnemy::PartPoint(int32 Part, const TCHAR* Name) const
 {
-	const FString Local = FString(Name) + TEXT("_local");
-	if (Part != INDEX_NONE && Model->HasPoint(*Local))
+	const FSpot Spot = SpotOf(Name);
+	const FTWModelDef* const Table = Model->Definition();
+	if (Table == nullptr || !Table->Parts.IsValidIndex(Part))
 	{
-		return Model->PartWorld(Part).TransformPosition(Model->Point(*Local, FVector::ZeroVector));
+		return Model->GetComponentTransform().TransformPosition(Spot.bWhole ? Spot.Whole : FVector(0.0, 0.0, EnemyKind == ETWEnemy::Drone ? 0.0 : 60.0));
 	}
-	return Model->HasPoint(Name) ? Model->PointWorld(Name) : Center();
+	// 点が無ければ部品の原点。模型空間の点しか無くても、部品と一緒に動かす
+	const FVector Local = Spot.bLocal ? Spot.Local : (Spot.bWhole ? Spot.Whole - TWEnemyMath::RestPosition(*Table, Part) : FVector::ZeroVector);
+	return Model->PartWorld(Part).TransformPosition(Local);
 }
 
 void ATWEnemy::SetPitch(int32 Part, double UpDeg)

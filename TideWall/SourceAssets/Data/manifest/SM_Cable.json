@@ -1,0 +1,27 @@
+{
+ "name": "SM_Cable",
+ "file": "SM_Cable.fbx",
+ "tris": 28,
+ "verts": 34,
+ "slots": [
+  "MI_RopeSteel"
+ ],
+ "size_cm": [
+  100.0,
+  1.2,
+  1.2
+ ],
+ "min_cm": [
+  0.0,
+  -0.6,
+  -0.6
+ ],
+ "max_cm": [
+  100.0,
+  0.6,
+  0.6
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

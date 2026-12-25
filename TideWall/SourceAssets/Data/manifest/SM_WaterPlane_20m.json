@@ -1,0 +1,27 @@
+{
+ "name": "SM_WaterPlane_20m",
+ "file": "SM_WaterPlane_20m.fbx",
+ "tris": 200,
+ "verts": 121,
+ "slots": [
+  "MI_Water"
+ ],
+ "size_cm": [
+  2000.0,
+  2000.0,
+  0.0
+ ],
+ "min_cm": [
+  -1000.0,
+  -1000.0,
+  0.0
+ ],
+ "max_cm": [
+  1000.0,
+  1000.0,
+  0.0
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

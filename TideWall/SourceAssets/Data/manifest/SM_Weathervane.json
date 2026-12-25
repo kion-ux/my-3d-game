@@ -1,0 +1,29 @@
+{
+ "name": "SM_Weathervane",
+ "file": "SM_Weathervane.fbx",
+ "tris": 1500,
+ "verts": 788,
+ "slots": [
+  "MI_CopperPatina",
+  "MI_IronForged",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  101.19,
+  66.07,
+  170.0
+ ],
+ "min_cm": [
+  -49.91,
+  -33.03,
+  -12.0
+ ],
+ "max_cm": [
+  51.28,
+  33.03,
+  158.0
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

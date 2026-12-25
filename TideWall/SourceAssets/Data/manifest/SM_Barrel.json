@@ -1,0 +1,28 @@
+{
+ "name": "SM_Barrel",
+ "file": "SM_Barrel.fbx",
+ "tris": 1556,
+ "verts": 900,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  68.31,
+  68.29,
+  92.75
+ ],
+ "min_cm": [
+  -34.02,
+  -34.15,
+  -0.38
+ ],
+ "max_cm": [
+  34.29,
+  34.14,
+  92.37
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_SkyDome",
+ "file": "SM_SkyDome.fbx",
+ "tris": 3968,
+ "verts": 2145,
+ "slots": [
+  "MI_Sky"
+ ],
+ "size_cm": [
+  200.0,
+  200.0,
+  200.0
+ ],
+ "min_cm": [
+  -100.0,
+  -100.0,
+  -100.0
+ ],
+ "max_cm": [
+  100.0,
+  100.0,
+  100.0
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,8 +1,8 @@
 {
  "name": "SM_MarketHall",
  "file": "SM_MarketHall.fbx",
- "tris": 10484,
- "verts": 16812,
+ "tris": 10670,
+ "verts": 17200,
  "slots": [
   "MI_StoneTrim",
   "MI_Flagstone",
@@ -14,20 +14,20 @@
  ],
  "size_cm": [
   2676.0,
-  1565.34,
+  1565.59,
   1462.61
  ],
  "min_cm": [
   -1306.0,
-  -782.46,
+  -782.97,
   -100.0
  ],
  "max_cm": [
   1370.0,
-  782.88,
+  782.62,
   1362.61
  ],
- "collisions": 61,
+ "collisions": 65,
  "vcol": true,
  "uv": 1
 }

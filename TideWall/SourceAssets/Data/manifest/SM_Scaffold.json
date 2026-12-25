@@ -1,0 +1,32 @@
+{
+ "name": "SM_Scaffold",
+ "file": "SM_Scaffold.fbx",
+ "tris": 3948,
+ "verts": 2118,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPlank",
+  "MI_RopeHemp",
+  "MI_CanvasCloth_Raw",
+  "MI_PlasterLime_Cream",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  224.0,
+  327.07,
+  400.81
+ ],
+ "min_cm": [
+  -112.0,
+  -159.61,
+  -0.55
+ ],
+ "max_cm": [
+  112.0,
+  167.46,
+  400.26
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

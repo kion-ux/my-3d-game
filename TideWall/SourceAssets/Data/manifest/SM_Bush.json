@@ -1,0 +1,28 @@
+{
+ "name": "SM_Bush",
+ "file": "SM_Bush.fbx",
+ "tris": 276,
+ "verts": 288,
+ "slots": [
+  "MI_TimberOak",
+  "MI_Ivy"
+ ],
+ "size_cm": [
+  140.32,
+  144.08,
+  103.5
+ ],
+ "min_cm": [
+  -66.63,
+  -75.47,
+  -3.42
+ ],
+ "max_cm": [
+  73.69,
+  68.61,
+  100.08
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

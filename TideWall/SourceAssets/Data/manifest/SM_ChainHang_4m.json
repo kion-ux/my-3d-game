@@ -1,0 +1,27 @@
+{
+ "name": "SM_ChainHang_4m",
+ "file": "SM_ChainHang_4m.fbx",
+ "tris": 2332,
+ "verts": 1172,
+ "slots": [
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  15.86,
+  11.3,
+  391.37
+ ],
+ "min_cm": [
+  -8.1,
+  -5.68,
+  -389.12
+ ],
+ "max_cm": [
+  7.75,
+  5.62,
+  2.25
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

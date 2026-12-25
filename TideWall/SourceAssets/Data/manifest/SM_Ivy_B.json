@@ -1,0 +1,28 @@
+{
+ "name": "SM_Ivy_B",
+ "file": "SM_Ivy_B.fbx",
+ "tris": 918,
+ "verts": 751,
+ "slots": [
+  "MI_TimberOak",
+  "MI_Ivy"
+ ],
+ "size_cm": [
+  39.54,
+  325.69,
+  429.33
+ ],
+ "min_cm": [
+  -6.13,
+  -157.15,
+  -19.95
+ ],
+ "max_cm": [
+  33.41,
+  168.54,
+  409.38
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,8 +1,8 @@
 {
  "name": "SM_ClockTower",
  "file": "SM_ClockTower.fbx",
- "tris": 27261,
- "verts": 44289,
+ "tris": 29267,
+ "verts": 47065,
  "slots": [
   "MI_StoneAshlar",
   "MI_StoneTrim",

@@ -1,0 +1,30 @@
+{
+ "name": "SM_Crate_A",
+ "file": "SM_Crate_A.fbx",
+ "tris": 1364,
+ "verts": 868,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPlank",
+  "MI_IronForged",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  99.62,
+  73.72,
+  73.28
+ ],
+ "min_cm": [
+  -49.72,
+  -36.86,
+  0.38
+ ],
+ "max_cm": [
+  49.9,
+  36.86,
+  73.66
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_ShadeSphere",
+ "file": "SM_ShadeSphere.fbx",
+ "tris": 1216,
+ "verts": 693,
+ "slots": [
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  60.0,
+  60.0,
+  60.0
+ ],
+ "min_cm": [
+  -30.0,
+  -30.0,
+  -30.0
+ ],
+ "max_cm": [
+  30.0,
+  30.0,
+  30.0
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

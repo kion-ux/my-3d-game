@@ -72,7 +72,16 @@ class LM(House):
 
     def __init__(h, name, seed, wall, lv=(), **kw):
         super().__init__(name, seed, wall, **kw)
-        h.lv, h.pts = sorted(lv), {}                    # lv = 蛇腹の高さ (下の壁に雨だれを付ける)
+        h.lv, h.pts, h.posts = sorted(lv), {}, []                    # lv = 蛇腹の高さ (下の壁に雨だれを付ける)
+
+    flat = None
+
+    def sash(h, F, a0, a1, z0, z1, gz, cols, rows, mat, a, gm, free):
+        """石枠の奥の窓は開け放さない (枠に当たるため)"""
+        if free and h.flat is not None:
+            u = h.flat.inv(F.o)[0] - .01
+            return super().sash(h.flat, u, u + a1 + .012, z0 - .01, z1 + .01, -.096, cols, rows, mat, a, gm, False)
+        super().sash(F, a0, a1, z0, z1, gz, cols, rows, mat, a, gm, free)
 
     # ---- 基本面
     def f(h, pts, mat, out=None, uv=None, **kw):
@@ -495,6 +504,9 @@ class LM(House):
         n = max(1, round(L / 1.5))
         for i in range(n + 1):
             p = A + (B - A) * (i / n)
+            if any(math.dist(p, q) < .06 for q in h.posts):
+                continue
+            h.posts.append(p)
             h.m.tube([p, p + UPZ * hh], .024, mat, 5, g=.1)
             h.m.obox(p + UPZ * .02, (X, Y, UPZ), (.07, .07, .02), mat, 0, "2-", g=.3)
         for zz, r in ((hh, .026), (hh * .55, .016)):
@@ -526,7 +538,7 @@ def weather(h):
     m = h.m
     V = np.array(m.v)
     N = np.zeros_like(V)
-    st, met = np.zeros(len(V), bool), np.zeros(len(V), bool)
+    st, met, pl = np.zeros(len(V), bool), np.zeros(len(V), bool), np.zeros(len(V), bool)
     names = m.slots
     for f, mi in zip(m.f, m.m):
         p = V[f]
@@ -535,6 +547,7 @@ def weather(h):
         N[f] += n
         st[f] = names[mi] in STONE
         met[f] = names[mi] in ("glass", "lit", "enamel", "brass")
+        pl[f] = SLOT[names[mi]][1] == "PlasterLime"
     N /= np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
     C = np.array(m.c, float)
     n1, n2 = noise(V, 1.7, 1.0), noise(V * A3((1, 1, .22)), 3.1, 2.0)
@@ -544,6 +557,7 @@ def weather(h):
     for z in h.lv:
         d = z - V[:, 2]
         G += np.where(ver & (d > -.02) & (d < 2.4), np.exp(-np.maximum(d, 0) / .8) * (.18 + .55 * n2), 0)
+    G = np.where(pl, C[:, 0] + (G - C[:, 0]) * .45, G)
     foot = np.exp(-np.maximum(V[:, 2], 0) / 1.1)
     G += foot * (.25 + .3 * n1)
     B = np.where(st, B + foot * (.25 + .5 * n1) + up * (.1 + .62 * n1 * n1) + (N[:, 1] < -.5) * .22 * n2, B * .4)
@@ -654,7 +668,7 @@ def clock_tower():
             e = 4.58
             P = [(-e + 2 * e * (i + a) / N, -e + 2 * e * (j + b) / N, 44.0) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
             h.f(P, "flag", UPZ, a=.6, g=.15 + R(0, .2))
-    A = Op(0, 1.2, 44.0, 46.95, 1.12, 5)
+    A = Op(0, 1.2, 44.0, 46.95, 1.12, 8)
     lv2 = 49.4
     for F, L in fr(4.15).values():
         h.face(F, -4.15, 4.15, 44, lv2, [A], cu=2.4)
@@ -672,12 +686,31 @@ def clock_tower():
         for sy in (-1, 1):
             h.quoins(sx * 4.15, sy * 4.15, sx, sy, 44.05, 49.2, l=(.85, .5))
             h.pinnacle(sx * 3.88, sy * 3.88, 50.02, .5, 2.3)
+    # 造作: 時計の駆動軸, 傘歯車, 壁際の長椅子, 工具棚
+    for k, (F, L) in enumerate(fr(3.5).items() if False else fr(3.5).values()):
+        G = Fr(F.o, -F.n)
+        m.tube([G(2.95, 44.0, .22), G(2.95, 49.2, .22)], .035, "brass", 8, a=.6)
+        for z in (45.1, 47.6):
+            m.fbox(G, 2.87, 3.03, z - .05, z + .05, 0, .27, "iron", 0, "2-", a=.4)
+        m.lathe(G(2.95, 0, .22), [(44.0, .12), (44.1, .12), (44.14, .06)], "iron", 10)
+        h.disc(G, 2.95, 48.35, [(.2, .12), (.2, .17), (.16, .19), (0, .19)], "brass", 14, a=.5)
+        if k != 2:                                      # 長椅子
+            m.fbox(G, -3.2, -1.45, 44.42, 44.48, .02, .42, "oak", 0, "", a=R(.4, .9))
+            for u in (-3.05, -1.6):
+                m.fbox(G, u - .04, u + .04, 44.0, 44.42, .06, .38, "oak", 1, "1- 1+", a=.5)
+        else:                                           # 棚と工具
+            for z in (44.5, 45.15, 45.8):
+                m.fbox(G, -3.2, -1.5, z, z + .035, .0, .3, "oak", 0, "2-", a=R(.4, .9), g=.2)
+            for u in (-3.22, -1.5):
+                m.fbox(G, u, u + .04, 44.0, 45.95, 0, .3, "oak", 1, "2-", a=.6)
+            for u, z, rr in ((-2.9, 44.535, .11), (-2.5, 45.185, .09), (-1.9, 44.535, .13), (-2.1, 45.185, .1)):
+                m.lathe(G(u, z, .15), [(0, rr), (.22, rr), (.25, rr * .6), (.3, rr * .6)], "brass" if rr < .1 else "iron", 8, a=R(.3, .9))
     hole = 1.25
     for x in (-2.35, 2.35, -hole - .12, hole + .12):     # 鐘室床の大梁
         h.box(x - .14, x + .14, -3.5, 3.5, 48.86, 49.22, "oak", "1- 1+", grain=1, a=R(.3, .9), g=.2)
     for y in (-hole - .12, hole + .12):
         h.box(-hole, hole, y - .12, y + .12, 48.9, 49.2, "oak", "0- 0+", a=R(.3, .9), g=.2)
-    planks(h, -3.5, 3.5, -3.5, 3.5, 49.22, 49.28, "oak", axis="Y", hole=(-hole, hole, -hole, hole), under=True)
+    planks(h, -3.5, 3.5, -3.5, 3.5, 49.22, 49.28, "oak", axis="Y", hole=(-hole - .05, hole + .05, -hole - .05, hole + .05), under=True)
     h.band(sq(0, 0, 4.15), [(0, 49.35), (.1, 49.45), (.32, 49.7), (.4, 49.72), (.4, 49.92), (.34, 50.0)], "trim", cu=2.5)
     for a, b, c, d in ((-4.5, 4.5, -4.5, -hole), (-4.5, 4.5, hole, 4.5), (-4.5, -hole, -hole, hole), (hole, 4.5, -hole, hole)):
         k1, k2 = max(1, round((b - a) / 1.8)), max(1, round((d - c) / 1.8))
@@ -709,7 +742,7 @@ def clock_tower():
         h.hooks.append((0, y, 52.85))
     h.f([(-2.8, -2.8, 53.36), (2.8, -2.8, 53.36), (2.8, 2.8, 53.36), (-2.8, 2.8, 53.36)], "oak", -UPZ, g=.4)
     h.band(sq(0, 0, 3.3), [(0, 53.2), (.1, 53.28), (.3, 53.5), (.42, 53.52), (.42, 53.72), (.3, 53.76)], "trim", cu=2.4)
-    cap = [(.52, 53.72), (.52, 53.86), (.2, 54.06), (-.25, 54.3), (-.85, 54.7), (-1.4, 55.2), (-1.8, 55.75), (-2.12, 56.25), (-2.35, 56.55)]
+    cap = [(.52, 53.72), (.52, 53.84), (.22, 53.98), (.0, 54.2), (-.1, 54.5), (-.2, 54.9), (-.42, 55.3), (-.82, 55.68), (-1.4, 56.0), (-2.0, 56.28), (-2.35, 56.55)]
     h.band(sq(0, 0, 3.3), cap, "copper", cu=1.7, g=.1)
     h.f([(x, y, 53.73) for x, y in sq(0, 0, 3.8)], "copper", -UPZ, g=.5)
     for sx in (-1, 1):
@@ -745,8 +778,8 @@ def clock_tower():
         h.cb(a, b, c, d, 48.9, 50.0)
     for x in (-.85, .85):
         h.cb(x - .15, x + .15, -2.8, 2.8, 52.45, 52.85)
-    h.col.append([(x, y, z) for x, y in sq(0, 0, 3.7) for z in (53.3, 53.9)] + [(x, y, 55.2) for x, y in sq(0, 0, 1.9)])
-    h.col.append([(x, y, 55.0) for x, y in sq(0, 0, 2.0)] + [(x, y, 56.7) for x, y in sq(0, 0, 1.0)] + [(0, 0, 58.2)])
+    h.col.append([(x, y, z) for x, y in sq(0, 0, 3.78) for z in (53.4, 53.86)] + [(x, y, 54.4) for x, y in sq(0, 0, 3.25)])
+    h.col.append([(x, y, 54.3) for x, y in sq(0, 0, 3.25)] + [(x, y, 55.3) for x, y in sq(0, 0, 2.9)] + [(x, y, 56.0) for x, y in sq(0, 0, 1.95)] + [(x, y, 56.7) for x, y in sq(0, 0, 1.0)] + [(0, 0, 58.2)])
     h.perch += [(2.2, 2.2, 44.05), (0, 0, 44.05), (3.9, 0, 50.05), (-3.9, 0, 50.05), (0, 3.9, 50.05), (0, -3.9, 50.05)]
     for z, e in ((44, 4.6), (50, 4.5), (53.86, 3.8), (34.75, 4.25), (28.2, 4.12), (24.2, 4.12)):
         loopledge(h, e, e, z)
@@ -856,12 +889,12 @@ def cathedral():
         h.mold(Fa, -L, L, plinth, "trim")
         h.mold(Fa, -L, L, [(9.45, 0), (9.6, .1), (9.75, .28), (9.95, .3), (10.02, .24)], "trim")
         for o in wo:
-            h.gothic(Fa, o, 2, lit=.55)
+            h.gothic(Fa, o, 2, lit=.28)
         # 高窓の壁
         wo = [Op(c, 1.45, 14.6 + R(-.02, .02), 18.3, 1.6) for c in cs]
         h.face(Fn, -L, L, 12.6, 21.7, wo, cu=2.4)
         for o in wo:
-            h.gothic(Fn, o, 3 if sg * o.uc < 8 else 4, lit=.3)
+            h.gothic(Fn, o, 3 if sg * o.uc < 8 else 4, lit=.16)
         h.mold(Fn, -L, L, [(13.35, -.01), (13.45, .1), (13.6, .1), (13.75, -.01)], "trim")
         h.mold(Fn, -L, L, [(21.35, 0), (21.5, .12), (21.75, .34), (21.95, .36), (22.05, .3)], "trim")
         # 側廊の片流れ
@@ -1019,6 +1052,7 @@ def church_tower(h, cx, cy, sg):
                 h.f([F(*q, -.8) for q in o1.arc()], "trim", F.n, g=.3)
                 h.waves(F, 0, 3.75, .8, "trim", -.8)
                 door_leaf(h, F, 0, .2, 2.3, 2.7, -.8)
+                wimperg(h, F, 0, 2.15, 4.1, 7.9, 0.0, .26)
                 h.box(cx + H - .3, cx + H + .4, cy - 1.7, cy + 1.7, -.4, .2, "trim", "0- 2-")
             else:
                 o1 = Op(0, 1.3, 3.0, 6.4, 1.7)
@@ -1030,7 +1064,8 @@ def church_tower(h, cx, cy, sg):
             h.gothic(F, o2, 4 if (sg > 0) == (sd == "front") else 2, lit=.4)
             h.mold(F, -L, L, [(9.8, 0), (9.92, .14), (10.1, .14), (10.3, 0)], "trim")
         elif sd == "rear":
-            h.face(F, -L, L, 9.0, 21.6, [], cu=2.7)
+            h.face(F, -L, L, -1, 21.6, [], cu=2.7)
+            h.mold(F, -L, L, [(9.8, 0), (9.92, .14), (10.1, .14), (10.3, 0)], "trim")
         b = [Op(-1.35, .82, 24.4 + R(-.03, .03), 30.6, 1.8), Op(1.35, .82, 24.4, 30.6, 1.8)]
         zz = 21.6 if sd != inner else 20.5
         h.face(F, -L, L, zz, 34.7, b, cu=2)
@@ -1057,20 +1092,20 @@ def church_tower(h, cx, cy, sg):
         for sy in (-1, 1):
             x, y = cx + sx * (H - .45), cy + sy * (H - .45)
             low = -1 if (sx > 0 or sy == sg) and sy == sg or sx > 0 else 9
-            low = low if not (sx < 0 and sy != sg) else 21
+            low = -1 if sy == sg else low if not (sx < 0 and sy != sg) else 21
             h.band(sq(x, y, .85), [(.0, low), (0, 9.7), (-.08, 10.2), (-.08, 21.2), (-.2, 21.8), (-.2, 33.2), (-.42, 34.2)] if low < 9.7 else [(-.2, 21), (-.2, 33.2), (-.42, 34.2)], "ashlar", cu=9)
             h.pinnacle(cx + sx * (H - .12), cy + sy * (H - .12), 35.5, .78, 4.1 + R(-.15, .15))
             h.col.append([(cx + sx * (H - .12) + a, cy + sy * (H - .12) + b, z) for a in (-.4, .4) for b in (-.4, .4) for z in (35, 37)] + [(cx + sx * (H - .12), cy + sy * (H - .12), 39.4)])
     # 銅の八角尖塔。左右で高さと頂華を変える
     zt = 46.0 if sg > 0 else 44.9
-    r = 3.0
+    r = 3.25
     pl = ngon(cx, cy, r, 8, math.pi / 8)
     h.band(ngon(cx, cy, r + .12, 8, math.pi / 8), [(0, 35.0), (0, 35.9), (.08, 35.95), (.08, 36.1)], "trim")
-    h.band(pl, [(.36, 36.05), (.34, 36.15), (-.1, 36.55), (-.62, 38.0), (-1.32, 40.6), (-2.0, 43.2), (-2.66, zt - .4)], "copper", cu=9, g=.12, b=.1)
+    h.band(pl, [(.36, 36.05), (.34, 36.15), (-.1, 36.55), (-.62, 38.0), (-1.32, 40.6), (-2.12, 43.2), (-2.9, zt - .4)], "copper", cu=9, g=.12, b=.1)
     ap = math.cos(math.pi / 8)
     for i in range(8):
         a = math.pi / 8 + TAU * i / 8
-        pr = [(r + o / ap, z) for o, z in ((.34, 36.15), (-.1, 36.55), (-.62, 38.0), (-1.32, 40.6), (-2.0, 43.2), (-2.66, zt - .4))]
+        pr = [(r + o / ap, z) for o, z in ((.34, 36.15), (-.1, 36.55), (-.62, 38.0), (-1.32, 40.6), (-2.12, 43.2), (-2.9, zt - .4))]
         m.tube([(cx + q * math.cos(a), cy + q * math.sin(a), z) for q, z in pr], .06, "copper", 5, a=.8)
         if i % 2 == sg % 2 if sg > 0 else i % 2:
             b = a + math.pi / 8
@@ -1129,6 +1164,23 @@ def door_leaf(h, F, u, z, w, hh, n, mat="oak"):
         m.tube([F(c[0] + .09 * math.cos(TAU * i / 8), c[1] + .09 * math.sin(TAU * i / 8), n + .1) for i in range(9)], .014, "iron" if h.has_iron else "oak", 4, a=.3, k=1.0 if h.has_iron else .15)
 
 
+def wimperg(h, F, u, w, z0, z1, n, t):
+    """扉口の上の飾り破風: 縁, 葉飾り, 中の三つ葉, 頂華"""
+    m = h.m
+    for s in (-1, 1):
+        h.stroke(F, [(u + s * w, z0), (u, z1)], t, n - .02, n + .2 + .006 * s, "trim", top=.7)
+        d = unit(A3((-s * w, z1 - z0)))
+        for q in (.2, .36, .52, .68, .84):
+            p = A3((u + s * w, z0)) + A3((-s * w, z1 - z0)) * q + A3((s * d[1], abs(d[0]))) * (t * .5 + .07)
+            ax = F.u * d[0] + UPZ * d[1]
+            m.obox(F(p[0], p[1], n + .1), (ax, np.cross(F.n, ax), F.n), (.13, .1, .09), "trim", 0, "", a=m.rnd(.4, 1), g=.25)
+        c = F(u + s * w, z0 - .16, n + .08)
+        m.obox(c, (F.u, UPZ, F.n), (t * .55, .2, .16), "trim", 0, "2-", g=.3)
+    c, r = z0 + (z1 - z0) * .69, w * .15
+    h.stroke(F, [(u + (r + r * .42 * math.cos(3 * a)) * math.sin(a), c + (r + r * .42 * math.cos(3 * a)) * math.cos(a)) for a in np.linspace(0, TAU, 19)[:-1]], .09, n - .01, n + .1, "trim", closed=True)
+    m.lathe(F(u, z1 + .02, n + .1), [(-.1, .13), (.12, .1), (.2, .22), (.36, .26), (.5, .12), (.62, .1), (.72, .18), (.86, .14), (1.0, 0)], "trim", 7, g=.25)
+
+
 def front(h):
     """正面中央: 重なる迫縁の扉口, 薔薇窓, 破風"""
     m, R = h.m, h.m.rnd
@@ -1149,6 +1201,7 @@ def front(h):
     h.waves(F, 0, 5.05, 1.5, "trim", Fz)
     h.disc(F, 0, 5.75, [(.34, Fz), (.34, Fz + .09), (.24, Fz + .12), (.2, Fz + .05), (0, Fz + .05)], "trim", 16)
     door_leaf(h, F, 0, .36, 3.06, 3.05, Fz)
+    wimperg(h, F, 0, 3.25, 5.0, 9.95, .55, .34)
     for i in range(3):
         h.box(23.8, 26.55 - i * .32, -2.65, 2.65, -.6 if i == 0 else i * .12, (i + 1) * .12, "trim", "0- 2-", g=.35)
     for s in (-1, 1):
@@ -1256,11 +1309,11 @@ def stonewin(h, F, u, z, w, hh, top="flat", rows=4, state=None):
     """石枠の十字窓。壁から 0.16 奥まる"""
     m = h.m
     d = .16
-    G = Fr(F(0, 0, -d), F.n)
+    G = h.flat = Fr(F(0, 0, -d), F.n)
     op = Op(u, w / 2 + .07, z - .06, z + hh + .06, 0)
     h.reveal(F, op, [(.17, -.01), (.17, .055), (0, .055), (0, -d - .02)], "trim", g=.2, a=m.rnd(.4, .8))
     h.sill(F, op, -d, "trim", o=.24, th=.18, out=.1)
-    h.window(G, F.sub(0, 0, 0).inv(F(u, 0, 0))[0] if False else u, z, w, hh, .0, 0.0, sash=2, cols=2, rows=rows, state="none", sill=False)
+    h.window(G, u, z, w, hh, .0, 0.0, sash=2, cols=2, rows=rows, state="none", sill=False)
     zt = op.zs + .17
     if top == "tri":
         W = w / 2 + .36
@@ -1280,7 +1333,7 @@ def stonewin(h, F, u, z, w, hh, top="flat", rows=4, state=None):
 
 def guild_hall():
     lv = [4.0, 7.5, 10.75]
-    h = LM("SM_GuildHall", 431, "cream", lv, stone="ashlar", roof="slate", lit=.3)
+    h = LM("SM_GuildHall", 431, "rose", lv, stone="ashlar", roof="slate", lit=.3)
     h.has_iron = False
     m, R = h.m, h.m.rnd
     D, W, Z1, Z2, Z3 = 9.0, 11.0, 4.0, 7.5, 11.0
@@ -1322,7 +1375,7 @@ def guild_hall():
                 if sd in ("left", "right") and (i + k) % 4 == 2:
                     continue
                 wins.append((u + R(-.04, .04), z0 + (.95 if k == 0 else .8) + (0 if sd == "front" else .1), w, hh if k == 0 else hh - .15, i))
-            h.face(F, -L, L, z0, z1 - (.3 if k else 0), [Op(u, w / 2 + .07, z - .06, z + hh + .06, 0) for u, z, w, hh, _ in wins], mat="cream", cu=2.6)
+            h.face(F, -L, L, z0, z1 - (.3 if k else 0), [Op(u, w / 2 + .07, z - .06, z + hh + .06, 0) for u, z, w, hh, _ in wins], mat="rose", cu=2.6)
             for u, z, w, hh, i in wins:
                 stonewin(h, F, u, z, w, hh, ("tri", "arc")[i % 2] if sd == "front" and k == 0 else "flat", rows=4 if hh > 1.8 else 3)
         if sd == "front":                               # 付け柱
@@ -1375,9 +1428,9 @@ def guild_hall():
             e0, e1 = 0 if a > -L else .28, 0 if b < L else .28
             if sd in ("left", "right"):
                 pass
-            h.mold(F, a, b, [(13.75, .0), (14.12, .0), (14.12, -.02)], "trim")
+            h.mold(F, a, b, [(13.75, .0), (14.12, .0), (14.12, -.27)], "trim", b=.2)
             Fi = Fr(F(0, 0, -.28), -F.n)
-            h.mold(Fi, -b + e1, -a - e0, [(14.0, 0), (14.12, 0), (14.12, -.02)], "trim")
+            h.mold(Fi, -b + e1, -a - e0, [(14.0, 0), (14.119, 0), (14.119, -.02)], "trim")
             h.bar(F(a - (.05 if a == -L else 0), 14.95, -.14), F(b + (.05 if b == L else 0), 14.95, -.14) + UPZ * (.003 if sd in ("front", "rear") else 0), .4, .14, "trim", g=.2, b=.3)
             nn = max(1, round((b - a) / 2.6))
             for i in range(nn + 1):                     # 親柱
@@ -1417,7 +1470,7 @@ def guild_hall():
         G = Fr(F(0, 0, oo), F.n)
         for u in us:
             sk = Skirt(G, 3.2, zo - .1, tp, .1, "slate")
-            gh.dormer(h, sk, u, 1, 1.05 + R(-.05, .08), "shed" if sd in ("left", "right") else "gable", back=.75, fh=1.22)
+            gh.dormer(h, sk, u, 1, 1.05 + R(-.05, .08), "gable", back=.75 + R(-.05, .1), fh=1.22)
     gh.chimney(h, -2.6, 9.55, 1.3, .7, 11.6, 16.6, "ashlar", pots=3)
     gh.chimney(h, 2.2, -9.6, .8, .7, 11.6, 16.2, "ashlar", pots=2)
     # 階段塔 (背面から張り出し、屋上へ出る扉)
@@ -1462,6 +1515,25 @@ def guild_hall():
                 gh.ridge_caps(m, (cx + sx * (hx + o0), cy + sy * (hy + o0), z0), (cx + sx * (hx + o1), cy + sy * (hy + o1), z1), "slate", .1)
     m.lathe((cx, cy, 18.4), [(0, .16), (.1, .14), (.16, .05), (.4, .04), (.46, .12), (.56, .15), (.66, .1), (.72, .02), (1.3, .01), (1.32, 0)], "trim", 8)
     h.waves(fr["front"][0], 0, 10.35, 1.0, "trim") if False else None
+    # 2 階の露台
+    F = fr["front"][0]
+    h.mold(F, -2.0, 2.0, [(4.02, .0), (4.08, .7), (4.14, .82), (4.3, .86), (4.34, .8), (4.34, .0)], "trim", b=.3)
+    for u in (-1.6, 0, 1.6):
+        h.mold(F, u - .14, u + .14, [(3.3, 0), (3.42, .16), (3.7, .24), (3.86, .5), (4.03, .72)], "trim")
+    B0 = Fr(F(0, 0, .72), F.n)
+    for G, l0 in ((B0, 1.92), (Fr(F(1.86, 0, .36), F.u), .42), (Fr(F(-1.86, 0, .36), -F.u), .42)):
+        e = 0 if l0 > 1 else .06
+        h.bar(G(-l0 + e, 5.2 - e * .1, 0), G(l0 - e, 5.2 - e * .1, 0), .24, .12, "trim", g=.2, b=.3)
+        for i in range(round(l0 * 2 / .29)):
+            v = -l0 + .2 + (2 * l0 - .4) * i / max(1, round(l0 * 2 / .29) - 1)
+            c = G(v, 0, 0)
+            m.lathe((c[0], c[1], 4.34), [(0, .07), (.08, .07), (.12, .045), (.28, .085), (.56, .04), (.6, .07), (.8, .07)], "trim", 5, g=.25, cap=False, a=R(.4, .9))
+    for s in (-1, 1):
+        h.box(9.62, 9.86, s * 1.9 - .12, s * 1.9 + .12, 4.34, 5.32, "trim")
+    h.cb(9.0, 9.84, -2.0, 2.0, 4.04, 4.34)
+    h.cb(9.62, 9.84, -2.0, 2.0, 4.34, 5.26)
+    h.ring(F(0, 3.98, .5), -UPZ, .13)
+    h.perch.append((9.35, 0, 4.4))
     # 正面の銘板
     F = fr["front"][0]
     h.disc(F, 0, 3.62 + 3.68, [(.0, 0), (0, 0)], "trim", 3) if False else None
@@ -1519,7 +1591,11 @@ def market_hall():
             q = [(-12.25 + 24.5 * (i + a) / 9, -6.65 + 13.3 * (j + b) / 5, .302) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
             h.f(q, "flag", UPZ, g=R(.05, .4), b=R(0, .2), a=.62)
     rf = gh.Roof(h, (-12.2, 12.2, -6.75, 6.75), "X", ze + .14, 50, ("half", "half"), eo=1.0, vo=(.7, .7), flare=.72, sag=.13, hh=3.4, hp=60, th=.2)
-    rf.build(inner=True)
+    # 嵐で瓦が落ちた穴 (垂木だけ残る)。小屋裏に光が入り、鉤で飛び込める
+    st = 24.4 / 18
+    holes = {1: (-12.2 + 6 * st, -12.2 + 8 * st), -1: (-12.2 + 12 * st, -12.2 + 14 * st)}
+    c1, c2 = 6.75 / 2, 6.75 * .75
+    rf.build(inner=True, hole=lambda q, c: c1 < abs(c) < c2 and holes[1 if c > 0 else -1][0] < q < holes[1 if c > 0 else -1][1])
     tp = rf.tp
     zr = lambda y: rf.zside(y)
     # 柱 14 本 (太さと傾きを少しずつ変える)
@@ -1587,7 +1663,7 @@ def market_hall():
                 continue
             y1 = max(.1, rf.H - (rf.hh + min(x + 12.2, 12.2 - x) * rf.te) / tp + .1)
             q0, q1 = (x, s * (rf.H + .05), rf.z(x, rf.H + .05) - .03), (x, s * y1, rf.z(x, y1) - .03)
-            h.bar(q0, q1, .09, .11, "oak", skip="2+ 0- 0+", g=.35)
+            h.bar(q0, q1, .09, .11, "oak", skip="0- 0+", g=.35)
     # 妻面: 目板を張り, 中央に荷上げ口を空ける
     for e, x in ((0, -12.2), (1, 12.2)):
         F = Fr((x, 0), (1 if e else -1, 0))
@@ -1642,6 +1718,13 @@ def market_hall():
             h.bar(f(-.09, 3.53, .09), f(-.115, 3.92, .115), .02, .02, "iron")
         m.lathe((xx, y, 3.9), [(0, .17), (.05, .14), (.13, .04), (.17, 0)], "iron", 6)
         m.lathe((xx, y, 3.5), [(-.03, .03), (0, .12), (.04, .12)], "iron", 6)
+    # 落ちかけの瓦と、穴の縁に残った野地板
+    for s in (-1, 1):
+        for k in range(4):
+            yy = c1 + (c2 - c1) * (.12 + .22 * k)
+            xa, xb = holes[s]
+            if k != 2:
+                h.bar((xa - .1, s * yy, zr(yy) + .1), (xb + .1 - (R(.3, 1.4) if k % 2 else 0), s * yy, zr(yy) + .1), .13, .03, "oak", up=(0, s * tp, 1), g=.4)
     for x in (-8, 0, 8):
         h.ring((x, 1.6, ze + .0), -UPZ, .14)
     # 衝突: 中へ入れるので屋根は薄い板で
@@ -1649,8 +1732,13 @@ def market_hall():
     ce = rf.H - rf.hh / tp
     for s in (-1, 1):
         x1 = rf.r1 - (rf.rise - rf.hh) / rf.te
-        h.col.append([(x, s * y, zr(y) + d) for x in (-a, a) for y in (rf.H, ce) for d in (.0, .2)])
-        h.col.append([(q * a, s * ce, zr(ce) + d) for q in (-1, 1) for d in (0, .2)] + [(q * x1, 0, zr(0) + d) for q in (-1, 1) for d in (0, .26)])
+        rx = lambda c: min(a, rf.r1 - ((rf.H - c) * tp - rf.hh) / rf.te) if c < ce else a
+        for cb_, ca, xa, xb in ((rf.H, c2, None, None), (c2, c1, None, holes[s][0]), (c2, c1, holes[s][1], None), (c1, 0, None, None)):
+            P = [((-rx(c) if xa is None else xa) if q < 0 else (rx(c) if xb is None else xb), s * c, zr(c) + d) for c in (cb_, ca) for q in (-1, 1) for d in (.0, .2)]
+            if cb_ == c2:                               # 半寄棟の折れ点も含める
+                P += [((-a if xa is None else xa) if q < 0 else (a if xb is None else xb), s * ce, zr(ce) + d) for q in (-1, 1) for d in (.0, .2)]
+            h.col.append(P)
+        h.hooks.append((sum(holes[s]) / 2, s * (c1 - .2), zr(c1 - .2) + .1))
         h.col.append([(x, s * y, zr(y) + d) for x in (-a, a) for y in (rf.H, rf.Ho) for d in (.0, .2)])
         h.col.append([(s * a, q * ce, zr(ce) + d) for q in (-1, 1) for d in (0, .2)] + [(s * x1, 0, zr(0) + d) for d in (0, .24)])
         # 妻の三角壁
@@ -1809,7 +1897,7 @@ def control_tower():
     h.col.append([(cv(t)[0], y, cv(t)[1] + d) for t in (-1, -.4, .4, 1) for y in (-hl - .35, hl + .35) for d in (-.12, .04)])
     m.tube([(.0, 0, 19.0), (0, 0, 18.65)], .015, "iron", 4)
     m.lathe((0, 0, 18.3), [(0, .2), (.08, .19), (.2, .08), (.34, .05), (.36, 0)], "steel", 10)
-    h.f([(.17 * math.cos(TAU * i / 8), .17 * math.sin(TAU * i / 8), 18.32) for i in range(8)], "lit", -UPZ, uv=[(.5 + .1 * math.cos(TAU * i / 8), .75 + .1 * math.sin(TAU * i / 8)) for i in range(8)])
+    h.f([(.2 * math.cos(TAU * i / 10), .2 * math.sin(TAU * i / 10), 18.302) for i in range(10)], "lit", -UPZ, uv=[(.5 + .1 * math.cos(TAU * i / 10), .75 + .1 * math.sin(TAU * i / 10)) for i in range(10)])
     # 外階段 3 本と踊り場
     w, c = 1.05, 4.3
     r3 = 16.0 / 3

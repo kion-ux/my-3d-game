@@ -1,0 +1,30 @@
+{
+ "name": "SM_Awning",
+ "file": "SM_Awning.fbx",
+ "tris": 1244,
+ "verts": 646,
+ "slots": [
+  "MI_TimberOak",
+  "MI_CanvasCloth_Indigo",
+  "MI_CanvasCloth_Raw",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  142.74,
+  304.0,
+  97.75
+ ],
+ "min_cm": [
+  0.0,
+  -152.0,
+  -93.0
+ ],
+ "max_cm": [
+  142.74,
+  152.0,
+  4.75
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

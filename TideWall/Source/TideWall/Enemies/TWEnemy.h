@@ -108,7 +108,22 @@ protected:
 	/** 難易度による威力の倍率 */
 	double DamageScale() const;
 
+	/** 模型空間の点のワールド位置 */
+	FVector PointAt(const TCHAR* Name, const FVector& Fallback) const;
+
 private:
+	/** 毎フレーム文字列で探さないための控え。名前は文字列リテラルのアドレスで見分ける */
+	struct FSpot
+	{
+		const TCHAR* Name = nullptr;
+		FVector Local = FVector::ZeroVector;
+		FVector Whole = FVector::ZeroVector;
+		bool bLocal = false;
+		bool bWhole = false;
+	};
+	mutable TArray<FSpot> Spots;
+	FSpot SpotOf(const TCHAR* Name) const;
+
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> FlashLook;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> GlowLook;
 	TArray<float> GlowBase;

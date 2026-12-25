@@ -137,6 +137,7 @@ private:
 	double Roll = 0.0;
 	bool bAttack = false;                       // 飛びかかり中(縁を跳び移るだけの跳躍と区別する)
 	bool bRest = false;
+	bool bFlip = false;                         // 壊れて跳ね上がった
 	int32 SegMid = INDEX_NONE;
 	int32 SegFront = INDEX_NONE;
 	int32 SegRear = INDEX_NONE;
@@ -182,8 +183,6 @@ private:
 	FTWGait Gait;
 	double ValveHp[3] = { 420.0, 420.0, 420.0 };
 	double CapOpen[3] = { 0.0, 0.0, 0.0 };
-	double TurretYaw = 0.0;
-	double JibYaw = 0.0;
 	double SwingT = -1.0;
 	double SteamT = 0.0;
 	double StompT = 0.0;
@@ -198,6 +197,7 @@ private:
 	int32 Jib = INDEX_NONE;
 	int32 Claw = INDEX_NONE;
 	TArray<int32> Cannons;
+	TArray<FVector> CannonTips;                 // 砲口(砲の部品座標)
 	int32 ValvePart[3] = { INDEX_NONE, INDEX_NONE, INDEX_NONE };
 	int32 CapPart[3] = { INDEX_NONE, INDEX_NONE, INDEX_NONE };
 	FVector ValveAt[3];                         // ValvePart の座標
@@ -208,10 +208,8 @@ private:
 	double RestT = 3.0;
 	int32 OpenValve = INDEX_NONE;
 	double OpenT = 2.0;
-	bool bOpening = false;
 	double KneelLeft = 0.0;
 	double Drop = 0.0;                          // 船体を下げている量 (cm)
-	double Heave = 0.0;
 	double GroundZ = 0.0;
 	FVector Tilt = FVector::UpVector;
 	ETWBrain LastState = ETWBrain::Dormant;
@@ -219,16 +217,24 @@ private:
 	int32 CannonAt = 0;
 	double SwingFrom = 0.0;
 	double SwingTo = 0.0;
+	double SwingSign = 1.0;
 	bool bSwingHit = false;
 	bool bStompHit = false;
 	FVector StompAt = FVector::ZeroVector;
 	double SteamTick = 0.0;
+	double ScaldT = 0.0;
+	int32 Beat = 0;                             // 何回目の攻撃か。技の順番に使う
 	double LeakT = 0.0;
 	double BlastT = 0.0;
 	double GlowT = 0.0;
 	int32 Blasts = 0;
 
+	void PoseBody(double Dt);
+	void TickAttacks(double Dt);
 	FVector ValveWorld(int32 Valve) const;
+	bool JibReaches(const FVector& Feet) const;
+	bool CannonFaces(int32 Index, const FVector& Dir) const;
+	static FVector SteamAt(const FTWFoot& Foot);
 	int32 ValveHitBy(const FTWDamage& Damage, UPrimitiveComponent* Component) const;
 	void BreakValve(int32 Valve, FTWDamage& Damage);
 	void TickValves(double Dt);

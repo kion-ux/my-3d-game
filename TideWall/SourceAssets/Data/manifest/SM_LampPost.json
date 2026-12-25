@@ -1,0 +1,31 @@
+{
+ "name": "SM_LampPost",
+ "file": "SM_LampPost.fbx",
+ "tris": 2548,
+ "verts": 1418,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_Lantern",
+  "MI_CopperPatina"
+ ],
+ "size_cm": [
+  52.0,
+  86.8,
+  429.59
+ ],
+ "min_cm": [
+  -26.0,
+  -43.4,
+  -8.0
+ ],
+ "max_cm": [
+  26.0,
+  43.4,
+  421.59
+ ],
+ "collisions": 3,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_RopeCoil",
+ "file": "SM_RopeCoil.fbx",
+ "tris": 1726,
+ "verts": 865,
+ "slots": [
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  84.11,
+  61.24,
+  9.83
+ ],
+ "min_cm": [
+  -31.66,
+  -30.62,
+  -0.24
+ ],
+ "max_cm": [
+  52.45,
+  30.62,
+  9.58
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

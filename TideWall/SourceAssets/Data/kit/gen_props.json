@@ -1,0 +1,1443 @@
+{
+ "SM_AmmoCrate": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "hinge": [
+   -23.0,
+   0,
+   36.0
+  ],
+  "tris": 5192,
+  "size": [
+   48.26,
+   83.37,
+   36.15
+  ],
+  "collision": true
+ },
+ "SM_AmmoCrate_Lid": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1436,
+  "size": [
+   46.9,
+   75.0,
+   8.47
+  ],
+  "collision": true
+ },
+ "SM_ArmouryRack": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "mounts": {
+   "long": [
+    {
+     "butt": [
+      8.0,
+      73.6,
+      76.0
+     ],
+     "barrel": [
+      -2.0,
+      73.6,
+      138.5
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "butt": [
+      8.0,
+      36.8,
+      76.0
+     ],
+     "barrel": [
+      -2.0,
+      36.8,
+      138.5
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "butt": [
+      8.0,
+      -36.8,
+      76.0
+     ],
+     "barrel": [
+      -2.0,
+      -36.8,
+      138.5
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "butt": [
+      8.0,
+      -73.6,
+      76.0
+     ],
+     "barrel": [
+      -2.0,
+      -73.6,
+      138.5
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "short": [
+    [
+     -9.0,
+     86.0,
+     162.5
+    ],
+    [
+     -9.0,
+     51.6,
+     162.5
+    ],
+    [
+     -9.0,
+     17.2,
+     162.5
+    ],
+    [
+     -9.0,
+     -17.2,
+     162.5
+    ],
+    [
+     -9.0,
+     -51.6,
+     162.5
+    ],
+    [
+     -9.0,
+     -86.0,
+     162.5
+    ]
+   ]
+  },
+  "tris": 6896,
+  "size": [
+   63.2,
+   230.0,
+   229.6
+  ],
+  "collision": true
+ },
+ "SM_ArmouryTable": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    0.0,
+    -30.0,
+    92.02
+   ]
+  ],
+  "mounts": {
+   "mat": [
+    4.0,
+    0,
+    92.82
+   ],
+   "size": [
+    56,
+    86
+   ]
+  },
+  "tris": 6447,
+  "size": [
+   96.24,
+   221.2,
+   135.4
+  ],
+  "collision": true
+ },
+ "SM_Awning": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    137.0,
+    -146.0,
+    -57.0
+   ],
+   [
+    137.0,
+    146.0,
+    -57.0
+   ]
+  ],
+  "perch": [
+   [
+    70.0,
+    -0.0,
+    -27.0
+   ]
+  ],
+  "tris": 1244,
+  "size": [
+   142.74,
+   304.0,
+   97.75
+  ],
+  "collision": true
+ },
+ "SM_Banner": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1728,
+  "size": [
+   20.49,
+   115.17,
+   270.01
+  ],
+  "collision": false
+ },
+ "SM_Barrel": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    92.0
+   ]
+  ],
+  "tris": 1556,
+  "size": [
+   68.31,
+   68.29,
+   92.75
+  ],
+  "collision": true
+ },
+ "SM_Beam": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 12,
+  "size": [
+   100.0,
+   1.0,
+   1.0
+  ],
+  "collision": false
+ },
+ "SM_Bench": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    45.0
+   ]
+  ],
+  "tris": 1148,
+  "size": [
+   65.5,
+   186.43,
+   86.47
+  ],
+  "collision": true
+ },
+ "SM_Boat": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    279.0,
+    -0.0,
+    62.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    26.0
+   ],
+   [
+    -120.0,
+    -0.0,
+    26.0
+   ]
+  ],
+  "tris": 5214,
+  "size": [
+   548.16,
+   165.69,
+   96.42
+  ],
+  "collision": true
+ },
+ "SM_Bollard": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    0.0,
+    -0.0,
+    60.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    69.0
+   ]
+  ],
+  "tris": 1188,
+  "size": [
+   93.59,
+   74.56,
+   79.0
+  ],
+  "collision": true
+ },
+ "SM_Bush": {
+  "wall": "Foliage",
+  "floor": "Foliage",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 276,
+  "size": [
+   140.32,
+   144.08,
+   103.5
+  ],
+  "collision": false
+ },
+ "SM_Cable": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 28,
+  "size": [
+   100.0,
+   1.2,
+   1.2
+  ],
+  "collision": false
+ },
+ "SM_Cart": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    30.0,
+    30.0,
+    105.0
+   ]
+  ],
+  "tris": 8100,
+  "size": [
+   292.2,
+   165.0,
+   131.38
+  ],
+  "collision": true
+ },
+ "SM_ChainHang_4m": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "Climb",
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    0.0,
+    -0.0,
+    -5.0
+   ],
+   [
+    0.0,
+    -0.0,
+    -373.1
+   ]
+  ],
+  "perch": [],
+  "tris": 2332,
+  "size": [
+   15.86,
+   11.3,
+   391.37
+  ],
+  "collision": true
+ },
+ "SM_Chimney_A": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    50.0,
+    -0.0,
+    160.0
+   ],
+   [
+    -50.0,
+    -0.0,
+    160.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    170.0
+   ]
+  ],
+  "tris": 644,
+  "size": [
+   107.0,
+   77.0,
+   306.35
+  ],
+  "collision": true
+ },
+ "SM_Chimney_B": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    33.0,
+    -0.0,
+    160.0
+   ],
+   [
+    -33.0,
+    -0.0,
+    160.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    199.0
+   ]
+  ],
+  "tris": 536,
+  "size": [
+   80.0,
+   95.89,
+   289.0
+  ],
+  "collision": true
+ },
+ "SM_CrateStack": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    -8.0,
+    34.0,
+    130.5
+   ]
+  ],
+  "tris": 4340,
+  "size": [
+   139.48,
+   177.35,
+   134.43
+  ],
+  "collision": true
+ },
+ "SM_Crate_A": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    73.0
+   ]
+  ],
+  "tris": 1364,
+  "size": [
+   99.62,
+   73.72,
+   73.28
+  ],
+  "collision": true
+ },
+ "SM_Crate_B": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    56.6
+   ]
+  ],
+  "tris": 2216,
+  "size": [
+   126.45,
+   88.88,
+   57.66
+  ],
+  "collision": true
+ },
+ "SM_FlowerBox": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1124,
+  "size": [
+   36.02,
+   122.69,
+   58.18
+  ],
+  "collision": true
+ },
+ "SM_FxQuad": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 2,
+  "size": [
+   0.0,
+   1.0,
+   1.0
+  ],
+  "collision": false
+ },
+ "SM_Ivy_A": {
+  "wall": "Foliage",
+  "floor": "Foliage",
+  "flags": [
+   "Climb",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "climb": [
+   [
+    12.0,
+    0,
+    0
+   ],
+   [
+    12.0,
+    0,
+    400.0
+   ]
+  ],
+  "tris": 1282,
+  "size": [
+   35.32,
+   318.36,
+   429.09
+  ],
+  "collision": true
+ },
+ "SM_Ivy_B": {
+  "wall": "Foliage",
+  "floor": "Foliage",
+  "flags": [
+   "Climb",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "climb": [
+   [
+    12.0,
+    0,
+    0
+   ],
+   [
+    12.0,
+    0,
+    400.0
+   ]
+  ],
+  "tris": 918,
+  "size": [
+   39.54,
+   325.69,
+   429.33
+  ],
+  "collision": true
+ },
+ "SM_Ladder_3m": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "Climb"
+  ],
+  "hooks": [
+   [
+    17.0,
+    -0.0,
+    285.0
+   ]
+  ],
+  "perch": [],
+  "climb": [
+   [
+    17.0,
+    0,
+    0
+   ],
+   [
+    17.0,
+    0,
+    300.0
+   ]
+  ],
+  "tris": 840,
+  "size": [
+   20.5,
+   61.34,
+   300.01
+  ],
+  "collision": true
+ },
+ "SM_LampPost": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    0.0,
+    -40.0,
+    290.0
+   ],
+   [
+    0.0,
+    40.0,
+    290.0
+   ],
+   [
+    0.0,
+    -0.0,
+    330.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    412.0
+   ]
+  ],
+  "light": [
+   0,
+   0,
+   360.0
+  ],
+  "tris": 2548,
+  "size": [
+   52.0,
+   86.8,
+   429.59
+  ],
+  "collision": true
+ },
+ "SM_LampWall": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    55.0,
+    -0.0,
+    8.0
+   ]
+  ],
+  "perch": [],
+  "light": [
+   60.0,
+   0,
+   -53.0
+  ],
+  "tris": 1300,
+  "size": [
+   77.36,
+   34.72,
+   93.87
+  ],
+  "collision": true
+ },
+ "SM_Laundry": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2076,
+  "size": [
+   9.85,
+   605.25,
+   147.78
+  ],
+  "collision": false
+ },
+ "SM_Orb": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 288,
+  "size": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "collision": false
+ },
+ "SM_PipeRun_4m": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "Climb"
+  ],
+  "hooks": [
+   [
+    15.0,
+    -0.0,
+    330.0
+   ]
+  ],
+  "perch": [],
+  "climb": [
+   [
+    15.0,
+    0,
+    0
+   ],
+   [
+    15.0,
+    0,
+    400.0
+   ]
+  ],
+  "tris": 3134,
+  "size": [
+   28.0,
+   56.0,
+   400.0
+  ],
+  "collision": true
+ },
+ "SM_Plank_4m": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    170.0,
+    -0.0,
+    5.0
+   ],
+   [
+    -170.0,
+    -0.0,
+    5.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    4.5
+   ]
+  ],
+  "tris": 680,
+  "size": [
+   402.21,
+   52.9,
+   9.41
+  ],
+  "collision": true
+ },
+ "SM_Plank_7m": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    320.0,
+    -0.0,
+    15.0
+   ],
+   [
+    -320.0,
+    -0.0,
+    15.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    13.6
+   ]
+  ],
+  "tris": 1136,
+  "size": [
+   704.76,
+   53.46,
+   19.55
+  ],
+  "collision": true
+ },
+ "SM_Railing_2m": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1196,
+  "size": [
+   13.0,
+   206.5,
+   115.7
+  ],
+  "collision": true
+ },
+ "SM_Railing_Post": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 304,
+  "size": [
+   13.0,
+   13.0,
+   115.7
+  ],
+  "collision": true
+ },
+ "SM_RopeCoil": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1726,
+  "size": [
+   84.11,
+   61.24,
+   9.83
+  ],
+  "collision": true
+ },
+ "SM_Sack": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 996,
+  "size": [
+   76.81,
+   87.89,
+   69.19
+  ],
+  "collision": true
+ },
+ "SM_Sandbags": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [
+   "NoWallRun",
+   "NoHook"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    60.0
+   ]
+  ],
+  "tris": 2816,
+  "size": [
+   68.57,
+   214.79,
+   63.48
+  ],
+  "collision": true
+ },
+ "SM_Scaffold": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    90.0,
+    -140.0,
+    390.0
+   ],
+   [
+    90.0,
+    140.0,
+    390.0
+   ],
+   [
+    -90.0,
+    -140.0,
+    390.0
+   ],
+   [
+    -90.0,
+    140.0,
+    390.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    202.0
+   ],
+   [
+    0.0,
+    -0.0,
+    402.0
+   ]
+  ],
+  "tris": 3948,
+  "size": [
+   224.0,
+   327.07,
+   400.81
+  ],
+  "collision": true
+ },
+ "SM_ShadeSphere": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 1216,
+  "size": [
+   60.0,
+   60.0,
+   60.0
+  ],
+  "collision": false
+ },
+ "SM_SignBracket": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    127.0,
+    -0.0,
+    12.0
+   ]
+  ],
+  "perch": [],
+  "tris": 1078,
+  "size": [
+   136.95,
+   12.0,
+   77.61
+  ],
+  "collision": true
+ },
+ "SM_SignBracket_B": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    127.0,
+    -0.0,
+    12.0
+   ]
+  ],
+  "perch": [],
+  "tris": 1022,
+  "size": [
+   136.95,
+   12.0,
+   76.2
+  ],
+  "collision": true
+ },
+ "SM_SignBracket_C": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    127.0,
+    -0.0,
+    12.0
+   ]
+  ],
+  "perch": [],
+  "tris": 1246,
+  "size": [
+   136.95,
+   12.0,
+   73.13
+  ],
+  "collision": true
+ },
+ "SM_SignBracket_D": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    72.0,
+    -0.0,
+    12.0
+   ]
+  ],
+  "perch": [],
+  "tris": 1022,
+  "size": [
+   81.95,
+   12.0,
+   131.04
+  ],
+  "collision": true
+ },
+ "SM_SkyDome": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 3968,
+  "size": [
+   200.0,
+   200.0,
+   200.0
+  ],
+  "collision": false
+ },
+ "SM_Stairs_3m": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [
+   [
+    -200.0,
+    -0.0,
+    300.0
+   ]
+  ],
+  "tris": 2728,
+  "size": [
+   431.54,
+   250.0,
+   409.65
+  ],
+  "collision": true
+ },
+ "SM_Stall_A": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    92.0,
+    -137.0,
+    220.0
+   ],
+   [
+    92.0,
+    137.0,
+    220.0
+   ]
+  ],
+  "perch": [
+   [
+    -10.0,
+    -0.0,
+    252.0
+   ]
+  ],
+  "tris": 10040,
+  "size": [
+   242.35,
+   330.05,
+   280.25
+  ],
+  "collision": true
+ },
+ "SM_Stall_B": {
+  "wall": "Wood",
+  "floor": "Wood",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    0.0,
+    -160.0,
+    262.0
+   ],
+   [
+    0.0,
+    160.0,
+    262.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    270.0
+   ]
+  ],
+  "tris": 4848,
+  "size": [
+   291.54,
+   405.46,
+   280.54
+  ],
+  "collision": true
+ },
+ "SM_Statue": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    55.0,
+    48.0,
+    435.0
+   ],
+   [
+    3.0,
+    -0.0,
+    442.0
+   ]
+  ],
+  "perch": [
+   [
+    50.0,
+    -30.0,
+    168.0
+   ],
+   [
+    0.0,
+    -0.0,
+    37.0
+   ]
+  ],
+  "light": [
+   60.02,
+   47.6,
+   376.5
+  ],
+  "tris": 13530,
+  "size": [
+   299.88,
+   299.88,
+   444.51
+  ],
+  "collision": true
+ },
+ "SM_Tree_A": {
+  "wall": "Wood",
+  "floor": "Foliage",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    5.0,
+    -0.0,
+    330.0
+   ]
+  ],
+  "perch": [
+   [
+    -17.3659,
+    106.9878,
+    331.0597
+   ]
+  ],
+  "tris": 1438,
+  "size": [
+   466.41,
+   450.45,
+   611.39
+  ],
+  "collision": true
+ },
+ "SM_Valve": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2372,
+  "size": [
+   43.77,
+   49.51,
+   120.0
+  ],
+  "collision": true
+ },
+ "SM_WaterPlane_20m": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 200,
+  "size": [
+   2000.0,
+   2000.0,
+   0.0
+  ],
+  "collision": false
+ },
+ "SM_WaterStrip_18x20": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "helper": true,
+  "tris": 260,
+  "size": [
+   2000.0,
+   1800.0,
+   0.0
+  ],
+  "collision": false
+ },
+ "SM_Weathervane": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    0.0,
+    -0.0,
+    80.0
+   ]
+  ],
+  "perch": [],
+  "tris": 1500,
+  "size": [
+   101.19,
+   66.07,
+   170.0
+  ],
+  "collision": true
+ },
+ "SM_Well": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [
+   "NoWallRun"
+  ],
+  "hooks": [
+   [
+    0.0,
+    -88.0,
+    240.0
+   ],
+   [
+    0.0,
+    88.0,
+    240.0
+   ]
+  ],
+  "perch": [
+   [
+    0.0,
+    -0.0,
+    248.0
+   ]
+  ],
+  "tris": 4584,
+  "size": [
+   223.99,
+   225.99,
+   252.6
+  ],
+  "collision": true
+ }
+}

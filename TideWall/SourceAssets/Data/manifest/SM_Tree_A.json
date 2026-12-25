@@ -1,0 +1,28 @@
+{
+ "name": "SM_Tree_A",
+ "file": "SM_Tree_A.fbx",
+ "tris": 1438,
+ "verts": 1287,
+ "slots": [
+  "MI_TimberOak",
+  "MI_Ivy"
+ ],
+ "size_cm": [
+  466.41,
+  450.45,
+  611.39
+ ],
+ "min_cm": [
+  -248.41,
+  -145.11,
+  -5.0
+ ],
+ "max_cm": [
+  218.0,
+  305.35,
+  606.39
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

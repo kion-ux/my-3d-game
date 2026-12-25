@@ -1,0 +1,27 @@
+{
+ "name": "SM_Railing_Post",
+ "file": "SM_Railing_Post.fbx",
+ "tris": 304,
+ "verts": 156,
+ "slots": [
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  13.0,
+  13.0,
+  115.7
+ ],
+ "min_cm": [
+  -6.5,
+  -6.5,
+  -1.9
+ ],
+ "max_cm": [
+  6.5,
+  6.5,
+  113.8
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

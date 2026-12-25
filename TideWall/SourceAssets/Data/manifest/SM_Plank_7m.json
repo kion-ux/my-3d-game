@@ -1,0 +1,30 @@
+{
+ "name": "SM_Plank_7m",
+ "file": "SM_Plank_7m.fbx",
+ "tris": 1136,
+ "verts": 668,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPlank",
+  "MI_IronForged",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  704.76,
+  53.46,
+  19.55
+ ],
+ "min_cm": [
+  -352.56,
+  -26.73,
+  -1.9
+ ],
+ "max_cm": [
+  352.2,
+  26.72,
+  17.65
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

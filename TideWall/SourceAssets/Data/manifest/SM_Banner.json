@@ -1,0 +1,31 @@
+{
+ "name": "SM_Banner",
+ "file": "SM_Banner.fbx",
+ "tris": 1728,
+ "verts": 894,
+ "slots": [
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_TimberOak",
+  "MI_CanvasCloth_Raw",
+  "MI_CanvasCloth_Indigo"
+ ],
+ "size_cm": [
+  20.49,
+  115.17,
+  270.01
+ ],
+ "min_cm": [
+  0.0,
+  -57.59,
+  -262.01
+ ],
+ "max_cm": [
+  20.49,
+  57.59,
+  8.0
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

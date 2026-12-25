@@ -1,0 +1,29 @@
+{
+ "name": "SM_LampWall",
+ "file": "SM_LampWall.fbx",
+ "tris": 1300,
+ "verts": 720,
+ "slots": [
+  "MI_IronForged",
+  "MI_Lantern",
+  "MI_CopperPatina"
+ ],
+ "size_cm": [
+  77.36,
+  34.72,
+  93.87
+ ],
+ "min_cm": [
+  0.0,
+  -17.36,
+  -75.87
+ ],
+ "max_cm": [
+  77.36,
+  17.36,
+  18.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

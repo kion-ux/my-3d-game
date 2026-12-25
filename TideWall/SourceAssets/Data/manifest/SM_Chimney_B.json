@@ -1,0 +1,32 @@
+{
+ "name": "SM_Chimney_B",
+ "file": "SM_Chimney_B.fbx",
+ "tris": 536,
+ "verts": 296,
+ "slots": [
+  "MI_PlasterWorn",
+  "MI_StoneTrim",
+  "MI_BrickOld",
+  "MI_IronForged",
+  "MI_IronRust",
+  "MI_CopperPatina"
+ ],
+ "size_cm": [
+  80.0,
+  95.89,
+  289.0
+ ],
+ "min_cm": [
+  -40.0,
+  -55.89,
+  -80.0
+ ],
+ "max_cm": [
+  40.0,
+  40.0,
+  209.0
+ ],
+ "collisions": 3,
+ "vcol": true,
+ "uv": 1
+}

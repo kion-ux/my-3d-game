@@ -1,0 +1,28 @@
+{
+ "name": "SM_Bench",
+ "file": "SM_Bench.fbx",
+ "tris": 1148,
+ "verts": 644,
+ "slots": [
+  "MI_IronForged",
+  "MI_TimberOak"
+ ],
+ "size_cm": [
+  65.5,
+  186.43,
+  86.47
+ ],
+ "min_cm": [
+  -34.5,
+  -93.3,
+  -0.28
+ ],
+ "max_cm": [
+  31.0,
+  93.13,
+  86.19
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

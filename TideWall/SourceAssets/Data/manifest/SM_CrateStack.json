@@ -1,0 +1,32 @@
+{
+ "name": "SM_CrateStack",
+ "file": "SM_CrateStack.fbx",
+ "tris": 4340,
+ "verts": 2660,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPlank",
+  "MI_IronForged",
+  "MI_WoodPaint_Oxide",
+  "MI_CanvasCloth_Raw",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  139.48,
+  177.35,
+  134.43
+ ],
+ "min_cm": [
+  -55.38,
+  -86.58,
+  0.0
+ ],
+ "max_cm": [
+  84.1,
+  90.77,
+  134.43
+ ],
+ "collisions": 4,
+ "vcol": true,
+ "uv": 1
+}

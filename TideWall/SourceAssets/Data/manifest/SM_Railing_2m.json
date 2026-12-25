@@ -1,0 +1,28 @@
+{
+ "name": "SM_Railing_2m",
+ "file": "SM_Railing_2m.fbx",
+ "tris": 1196,
+ "verts": 644,
+ "slots": [
+  "MI_IronForged",
+  "MI_TimberOak"
+ ],
+ "size_cm": [
+  13.0,
+  206.5,
+  115.7
+ ],
+ "min_cm": [
+  -6.5,
+  -100.0,
+  -1.9
+ ],
+ "max_cm": [
+  6.5,
+  106.5,
+  113.8
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

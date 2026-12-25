@@ -1,0 +1,29 @@
+{
+ "name": "SM_Stairs_3m",
+ "file": "SM_Stairs_3m.fbx",
+ "tris": 2728,
+ "verts": 1512,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPlank",
+  "MI_StoneTrim"
+ ],
+ "size_cm": [
+  431.54,
+  250.0,
+  409.65
+ ],
+ "min_cm": [
+  -214.77,
+  -125.0,
+  -12.91
+ ],
+ "max_cm": [
+  216.77,
+  125.0,
+  396.74
+ ],
+ "collisions": 5,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,29 @@
+{
+ "name": "SM_SignBracket_D",
+ "file": "SM_SignBracket_D.fbx",
+ "tris": 1022,
+ "verts": 547,
+ "slots": [
+  "MI_IronForged",
+  "MI_TimberOak",
+  "MI_Sign_04"
+ ],
+ "size_cm": [
+  81.95,
+  12.0,
+  131.04
+ ],
+ "min_cm": [
+  0.0,
+  -6.0,
+  -111.04
+ ],
+ "max_cm": [
+  81.95,
+  6.0,
+  20.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

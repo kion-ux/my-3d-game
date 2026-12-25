@@ -1,8 +1,8 @@
 {
  "name": "SM_ControlTower",
  "file": "SM_ControlTower.fbx",
- "tris": 16346,
- "verts": 24376,
+ "tris": 16188,
+ "verts": 24122,
  "slots": [
   "MI_BrickOld",
   "MI_StoneTrim",

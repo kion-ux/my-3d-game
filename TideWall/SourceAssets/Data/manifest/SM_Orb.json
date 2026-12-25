@@ -1,0 +1,27 @@
+{
+ "name": "SM_Orb",
+ "file": "SM_Orb.fbx",
+ "tris": 288,
+ "verts": 187,
+ "slots": [
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "min_cm": [
+  -0.5,
+  -0.5,
+  -0.5
+ ],
+ "max_cm": [
+  0.5,
+  0.5,
+  0.5
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

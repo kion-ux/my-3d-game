@@ -1,0 +1,31 @@
+{
+ "name": "SM_PipeRun_4m",
+ "file": "SM_PipeRun_4m.fbx",
+ "tris": 3134,
+ "verts": 1741,
+ "slots": [
+  "MI_SteelPaint_Teal",
+  "MI_CopperPatina",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_SteelPaint_Oxide"
+ ],
+ "size_cm": [
+  28.0,
+  56.0,
+  400.0
+ ],
+ "min_cm": [
+  0.0,
+  -30.0,
+  0.0
+ ],
+ "max_cm": [
+  28.0,
+  26.0,
+  400.0
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

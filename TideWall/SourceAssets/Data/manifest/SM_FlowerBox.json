@@ -1,0 +1,33 @@
+{
+ "name": "SM_FlowerBox",
+ "file": "SM_FlowerBox.fbx",
+ "tris": 1124,
+ "verts": 782,
+ "slots": [
+  "MI_WoodPaint_Bottle",
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_LeatherWorn",
+  "MI_Ivy",
+  "MI_CanvasCloth_Raw",
+  "MI_CanvasCloth_Madder"
+ ],
+ "size_cm": [
+  36.02,
+  122.69,
+  58.18
+ ],
+ "min_cm": [
+  -2.74,
+  -62.2,
+  -36.0
+ ],
+ "max_cm": [
+  33.28,
+  60.48,
+  22.18
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,29 @@
+{
+ "name": "SM_Sack",
+ "file": "SM_Sack.fbx",
+ "tris": 996,
+ "verts": 504,
+ "slots": [
+  "MI_CanvasCloth_Raw",
+  "MI_RopeHemp",
+  "MI_PlasterLime_Ochre"
+ ],
+ "size_cm": [
+  76.81,
+  87.89,
+  69.19
+ ],
+ "min_cm": [
+  -31.97,
+  -33.68,
+  0.0
+ ],
+ "max_cm": [
+  44.83,
+  54.21,
+  69.19
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

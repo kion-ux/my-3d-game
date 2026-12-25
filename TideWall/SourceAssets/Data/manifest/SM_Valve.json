@@ -1,0 +1,31 @@
+{
+ "name": "SM_Valve",
+ "file": "SM_Valve.fbx",
+ "tris": 2372,
+ "verts": 1316,
+ "slots": [
+  "MI_IronForged",
+  "MI_SteelPaint_Teal",
+  "MI_BrassAged",
+  "MI_SteelPaint_Oxide",
+  "MI_TimberOak"
+ ],
+ "size_cm": [
+  43.77,
+  49.51,
+  120.0
+ ],
+ "min_cm": [
+  -0.77,
+  -24.76,
+  -60.0
+ ],
+ "max_cm": [
+  43.0,
+  24.76,
+  60.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

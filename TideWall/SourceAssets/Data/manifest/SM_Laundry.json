@@ -1,0 +1,32 @@
+{
+ "name": "SM_Laundry",
+ "file": "SM_Laundry.fbx",
+ "tris": 2076,
+ "verts": 1088,
+ "slots": [
+  "MI_RopeHemp",
+  "MI_IronForged",
+  "MI_CanvasCloth_Raw",
+  "MI_TimberOak",
+  "MI_CanvasCloth_Madder",
+  "MI_CanvasCloth_Indigo"
+ ],
+ "size_cm": [
+  9.85,
+  605.25,
+  147.78
+ ],
+ "min_cm": [
+  -4.85,
+  -302.62,
+  -145.15
+ ],
+ "max_cm": [
+  5.0,
+  302.62,
+  2.62
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

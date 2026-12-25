@@ -14,6 +14,7 @@ namespace
 	constexpr double TWDrone_Radius = 42.0;
 	constexpr double TWDrone_MaxAccel = 1500.0;
 	constexpr double TWDrone_RamDamage = 14.0;
+	constexpr double TWDrone_Carry = 0.17;
 	constexpr uint32 TWDrone_Kinds = (1u << static_cast<uint32>(ETWNavKind::Air)) | (1u << static_cast<uint32>(ETWNavKind::Perch));
 	constexpr uint32 TWDrone_Links = 0xFu;
 	const TCHAR* const TWDrone_RotorNames[4] = { TEXT("RotorFL"), TEXT("RotorFR"), TEXT("RotorRL"), TEXT("RotorRR") };
@@ -112,10 +113,11 @@ void ATWDrone::TickAlive(double Dt)
 	if (Intent.bLunge)
 	{
 		DiveVelocity = Intent.LungeVelocity.GetClampedToMaxSize(3200.0);
-		DiveLeft = Brain.Cfg.LungeTime;
+		// 速度が乗るまでの遅れの分だけ手前で止まってしまう。少し突き抜けるまで続ける
+		DiveLeft = Brain.Cfg.LungeTime + TWDrone_Carry;
 		Sound(TEXT("S_Drone_Alert"), Before, 1.0f, 1.35f, 6000.0f);
 	}
-	if (bStunned || Brain.State != ETWBrain::Lunge)
+	if (bStunned || (Brain.State != ETWBrain::Lunge && Brain.State != ETWBrain::Recover))
 	{
 		DiveLeft = 0.0;
 	}

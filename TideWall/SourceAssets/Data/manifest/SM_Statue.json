@@ -1,0 +1,31 @@
+{
+ "name": "SM_Statue",
+ "file": "SM_Statue.fbx",
+ "tris": 13530,
+ "verts": 7139,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_CopperPatina",
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  299.88,
+  299.88,
+  444.51
+ ],
+ "min_cm": [
+  -149.94,
+  -149.94,
+  -0.18
+ ],
+ "max_cm": [
+  149.94,
+  149.94,
+  444.33
+ ],
+ "collisions": 7,
+ "vcol": true,
+ "uv": 1
+}

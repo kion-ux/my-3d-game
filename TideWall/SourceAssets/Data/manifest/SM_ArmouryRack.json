@@ -1,0 +1,34 @@
+{
+ "name": "SM_ArmouryRack",
+ "file": "SM_ArmouryRack.fbx",
+ "tris": 6896,
+ "verts": 3738,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPaint_Teal",
+  "MI_BrassAged",
+  "MI_LeatherWorn",
+  "MI_SteelPaint_Ochre",
+  "MI_SteelPaint_Graphite",
+  "MI_RopeHemp",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  63.2,
+  230.0,
+  229.6
+ ],
+ "min_cm": [
+  -30.0,
+  -115.0,
+  0.0
+ ],
+ "max_cm": [
+  33.2,
+  115.0,
+  229.6
+ ],
+ "collisions": 5,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,29 @@
+{
+ "name": "SM_Bollard",
+ "file": "SM_Bollard.fbx",
+ "tris": 1188,
+ "verts": 616,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_IronForged",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  93.59,
+  74.56,
+  79.0
+ ],
+ "min_cm": [
+  -31.0,
+  -43.56,
+  -10.0
+ ],
+ "max_cm": [
+  62.59,
+  31.0,
+  69.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

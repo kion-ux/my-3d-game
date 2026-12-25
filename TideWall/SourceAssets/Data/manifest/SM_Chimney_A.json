@@ -1,0 +1,30 @@
+{
+ "name": "SM_Chimney_A",
+ "file": "SM_Chimney_A.fbx",
+ "tris": 644,
+ "verts": 336,
+ "slots": [
+  "MI_BrickOld",
+  "MI_StoneTrim",
+  "MI_CopperPatina",
+  "MI_RoofClay"
+ ],
+ "size_cm": [
+  107.0,
+  77.0,
+  306.35
+ ],
+ "min_cm": [
+  -53.5,
+  -38.5,
+  -80.0
+ ],
+ "max_cm": [
+  53.5,
+  38.5,
+  226.35
+ ],
+ "collisions": 3,
+ "vcol": true,
+ "uv": 1
+}

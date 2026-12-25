@@ -1,15 +1,15 @@
 {
  "name": "SM_GuildHall",
  "file": "SM_GuildHall.fbx",
- "tris": 34143,
- "verts": 50182,
+ "tris": 36068,
+ "verts": 52131,
  "slots": [
   "MI_StoneAshlar",
   "MI_TimberOak",
   "MI_StoneTrim",
   "MI_GlassLit",
   "MI_GlassWindow",
-  "MI_PlasterLime_Cream",
+  "MI_PlasterLime_Rose",
   "MI_RoofSlate",
   "MI_Flagstone"
  ],
@@ -28,7 +28,7 @@
   1159.22,
   1972.0
  ],
- "collisions": 32,
+ "collisions": 34,
  "vcol": true,
  "uv": 1
 }

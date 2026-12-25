@@ -1,7 +1,6 @@
 // 這い番: 六本脚で床も壁も這い、間合いに入ると飛びかかる。着地の後だけ背中の蓋を開けて熱を逃がす
 #include "Enemies/TWEnemyKinds.h"
 
-#include "Algo/Reverse.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Player/TWPawn.h"
@@ -204,8 +203,11 @@ bool ATWCrawler::BeginClimb(const FVector& A, const FVector& B)
 	ClimbUp.Add(FVector::UpVector);
 	if (!bRise)
 	{
-		Algo::Reverse(ClimbAt);
-		Algo::Reverse(ClimbUp);
+		for (int32 I = 0, J = ClimbAt.Num() - 1; I < J; ++I, --J)
+		{
+			ClimbAt.Swap(I, J);
+			ClimbUp.Swap(I, J);
+		}
 	}
 	ClimbAt[0] = GetActorLocation();            // 今いる所から滑らかに始める
 	ClimbUp[0] = Up;
@@ -241,7 +243,8 @@ void ATWCrawler::Climb(double Dt)
 		Velocity = Velocity * 0.5;
 		ClimbAt.Reset();
 		ClimbUp.Reset();
-		++PathAt;                               // 着いた点は済み。続きの経路へ
+		++PathAt;
+		RepathT = 0.0;                          // 登る間に相手は動いている。すぐ引き直す
 		return;
 	}
 	const FVector Step = ClimbAt[ClimbLeg + 1] - ClimbAt[ClimbLeg];
@@ -400,7 +403,6 @@ void ATWCrawler::PoseBody(double Dt)
 {
 	const bool bOpen = Brain.State == ETWBrain::Recover || Brain.State == ETWBrain::Stagger;
 	LidOpen = TWEnemyMath::Approach(LidOpen, bOpen && !bLeaping ? 100.0 : 0.0, (bOpen ? 520.0 : 340.0) * Dt);
-	SetPitch(Lid, 0.0);
 	Model->SetMotion(Lid, LidOpen);
 	const bool bWide = Intent.bCharge || (bLeaping && bAttack && !bBit);
 	const double Chatter = Velocity.SizeSquared() > 40000.0 ? 6.0 + 6.0 * FMath::Sin(BrushAngle * 0.11) : 4.0;
@@ -429,8 +431,11 @@ void ATWCrawler::PoseBody(double Dt)
 void ATWCrawler::TickDead(double Dt)
 {
 	// 脚の力が抜け、裏返って転がる
-	if (!bLeaping && !bBit)
+	if (!bFlip)
 	{
+		bFlip = true;
+		ClimbAt.Reset();
+		ClimbUp.Reset();
 		bLeaping = true;
 		Velocity = Velocity * 0.5 + Up * 230.0 + FVector(0.0, 0.0, 120.0);
 		LeapTime = 0.0;

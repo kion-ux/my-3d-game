@@ -1,0 +1,32 @@
+{
+ "name": "SM_Crate_B",
+ "file": "SM_Crate_B.fbx",
+ "tris": 2216,
+ "verts": 1250,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPaint_Teal",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_WoodPaint_Ivory",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  126.45,
+  88.88,
+  57.66
+ ],
+ "min_cm": [
+  -61.89,
+  -44.49,
+  0.0
+ ],
+ "max_cm": [
+  64.55,
+  44.39,
+  57.66
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

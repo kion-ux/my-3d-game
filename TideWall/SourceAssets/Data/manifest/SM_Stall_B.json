@@ -1,0 +1,33 @@
+{
+ "name": "SM_Stall_B",
+ "file": "SM_Stall_B.fbx",
+ "tris": 4848,
+ "verts": 2556,
+ "slots": [
+  "MI_TimberOak",
+  "MI_RopeHemp",
+  "MI_CanvasCloth_Indigo",
+  "MI_CanvasCloth_Raw",
+  "MI_CanvasCloth_Madder",
+  "MI_LeatherWorn",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  291.54,
+  405.46,
+  280.54
+ ],
+ "min_cm": [
+  -145.77,
+  -202.73,
+  -4.51
+ ],
+ "max_cm": [
+  145.77,
+  202.73,
+  276.03
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

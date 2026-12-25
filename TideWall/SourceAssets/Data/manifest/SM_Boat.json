@@ -1,0 +1,32 @@
+{
+ "name": "SM_Boat",
+ "file": "SM_Boat.fbx",
+ "tris": 5214,
+ "verts": 2785,
+ "slots": [
+  "MI_TimberOak",
+  "MI_WoodPaint_Teal",
+  "MI_IronForged",
+  "MI_WoodPlank",
+  "MI_LeatherWorn",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  548.16,
+  165.69,
+  96.42
+ ],
+ "min_cm": [
+  -263.8,
+  -82.84,
+  -1.0
+ ],
+ "max_cm": [
+  284.36,
+  82.84,
+  95.42
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

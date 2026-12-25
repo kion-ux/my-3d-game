@@ -1,0 +1,27 @@
+{
+ "name": "SM_Sandbags",
+ "file": "SM_Sandbags.fbx",
+ "tris": 2816,
+ "verts": 1440,
+ "slots": [
+  "MI_CanvasCloth_Raw"
+ ],
+ "size_cm": [
+  68.57,
+  214.79,
+  63.48
+ ],
+ "min_cm": [
+  -33.57,
+  -108.72,
+  -0.82
+ ],
+ "max_cm": [
+  35.0,
+  106.07,
+  62.66
+ ],
+ "collisions": 3,
+ "vcol": true,
+ "uv": 1
+}

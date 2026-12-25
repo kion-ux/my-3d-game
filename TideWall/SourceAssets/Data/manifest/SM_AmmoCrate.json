@@ -1,0 +1,35 @@
+{
+ "name": "SM_AmmoCrate",
+ "file": "SM_AmmoCrate.fbx",
+ "tris": 5192,
+ "verts": 2900,
+ "slots": [
+  "MI_WoodPaint_Teal",
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_WoodPaint_Ivory",
+  "MI_RopeHemp",
+  "MI_SteelPaint_Ochre",
+  "MI_CanvasCloth_Raw",
+  "MI_CanvasCloth_Madder"
+ ],
+ "size_cm": [
+  48.26,
+  83.37,
+  36.15
+ ],
+ "min_cm": [
+  -22.95,
+  -41.68,
+  -0.3
+ ],
+ "max_cm": [
+  25.31,
+  41.68,
+  35.85
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

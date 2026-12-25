@@ -1,0 +1,30 @@
+{
+ "name": "SM_Plank_4m",
+ "file": "SM_Plank_4m.fbx",
+ "tris": 680,
+ "verts": 396,
+ "slots": [
+  "MI_WoodPlank",
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  402.21,
+  52.9,
+  9.41
+ ],
+ "min_cm": [
+  -199.65,
+  -26.45,
+  -1.75
+ ],
+ "max_cm": [
+  202.55,
+  26.45,
+  7.66
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

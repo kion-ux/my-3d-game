@@ -1,0 +1,31 @@
+{
+ "name": "SM_AmmoCrate_Lid",
+ "file": "SM_AmmoCrate_Lid.fbx",
+ "tris": 1436,
+ "verts": 776,
+ "slots": [
+  "MI_WoodPaint_Teal",
+  "MI_IronForged",
+  "MI_TimberOak",
+  "MI_BrassAged",
+  "MI_WoodPaint_Ivory"
+ ],
+ "size_cm": [
+  46.9,
+  75.0,
+  8.47
+ ],
+ "min_cm": [
+  0.05,
+  -37.5,
+  -5.25
+ ],
+ "max_cm": [
+  46.95,
+  37.5,
+  3.22
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

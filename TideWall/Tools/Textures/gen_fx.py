@@ -1497,7 +1497,7 @@ def muzzle():
         L = L.transpose(1, 0, 2)[::-1] * (1.0 / n) * 34.0
         m = cell * k
         g = (np.arange(m) + 0.5) / m * n - 0.5
-        hw = 0.80                                                           # 領域の 80% をコマいっぱいに
+        hw = 0.70                                                           # 領域の 70% をコマいっぱいに
         g = (g - n / 2) * hw + n / 2
         xx, yy = np.meshgrid(g, g)
         # 画像側の歪みで格子より細かい炎の縁を足す (外向きに流れる)
@@ -1509,6 +1509,21 @@ def muzzle():
         img = sample(L, xx + dw * amp, yy + dv * amp, "constant", 3)
         fil = polar(spectral((512, 2048), 10, 160, 0.8, 230 + v, 3.0), X, Y, 1, 0.22)
         img = np.maximum(img, 0) * np.exp(0.30 * fil * sstep(R, 0.08, 0.35))[..., None]
+        # 流体の中心は冷えて濁るので薄め、噴流ごとの白熱した花弁と銃口の芯を足す
+        img = img * (0.30 + 0.70 * sstep(R, 0.16, 0.46))[..., None]
+        rj = np.random.default_rng(200 + v)                                    # flash_volume と同じ順で角度のずれを引く
+        wx, wy = X + 0.022 * dw * sstep(R, 0.04, 0.4), Y + 0.022 * dv * sstep(R, 0.04, 0.4)
+        flame = 1.5 * np.exp(-(R / 0.115) ** 2) + 0.55 * np.exp(-(R / 0.21) ** 2)
+        for ang, st, wd in spec:
+            a = math.radians(ang + rj.uniform(-5, 5))
+            rj.uniform(-0.30, 0.30)
+            al, pr = wx * math.cos(a) + wy * math.sin(a), np.abs(wy * math.cos(a) - wx * math.sin(a))
+            u = al / (0.80 * st ** 0.7)
+            w = 0.082 * wd * (0.55 + 1.5 * sat(u)) * np.sqrt(sat(1.04 - u)) + 1e-3
+            flame += 1.25 * st * np.exp(-(pr / w) ** 1.8) * sat(1 - u) ** 0.85 * sstep(u, -0.10, 0.05)
+        flame = flame * np.exp((0.55 * fil + 0.22 * dw) * sstep(R, 0.05, 0.30))
+        lk = np.clip((1.75 + 2.1 * sat(flame / 1.6) ** 0.8 - 1.0) / 3.2 * 255, 0, 255).astype(np.uint8)
+        img = img * 0.75 + lut[lk] * (1.35 * flame ** 1.25)[..., None]
         # 放射方向の動きぶれ
         acc = img * 0.4
         for s, w in ((0.965, 0.25), (0.93, 0.2), (0.89, 0.15)):

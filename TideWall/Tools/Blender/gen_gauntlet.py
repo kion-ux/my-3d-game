@@ -286,7 +286,7 @@ def metal(g, base, bright, r0, r1, dark=(.030, .026, .020), wear=.45, wr=.0005, 
     return dict(base=c, rough=r, metal=m, normal=g.bump(ht, .00006, .8, g.round_edges(.00035)))
 
 
-def leather(g, base, worn, d0=.30, stitch=True, pitch=.34, thread=(.27, .175, .085), extra=None, f=900.0):
+def leather(g, base, worn, d0=.30, stitch=True, pitch=.34, thread=(.27, .175, .085), extra=None, f=900.0, rubk=.42):
     """革: しぼ・しわ・こすれ・縁の捻引き・糸目 (媒介変数 par = 縁に沿う長さ, 縁までの距離)"""
     at = g.node("ShaderNodeAttribute", attribute_name="par")
     sp = g.node("ShaderNodeSeparateXYZ")
@@ -301,7 +301,7 @@ def leather(g, base, worn, d0=.30, stitch=True, pitch=.34, thread=(.27, .175, .0
     g.put(wob.inputs[1], nn.outputs["Color"])
     crk = g.mul(g.inv(g.ramp(g.voronoi(wob.outputs[0], 1.0, "DISTANCE_TO_EDGE"), .0, .05)), g.ramp(n, .45, .65))
     w = g.wear(.0011, .52, 160)
-    rub = g.mul(g.ramp(g.add(n, g.mul(g.sub(n2, .5), .5)), .52, .74), .42)
+    rub = g.mul(g.ramp(g.add(n, g.mul(g.sub(n2, .5), .5)), .52, .74), rubk)
     gr = grime(g, .006, .25, .85)
     c = g.mix(base, [x * 1.7 for x in base], g.ramp(n, .3, .75))
     c = g.mix(c, worn, g.max(g.mul(w, .8), rub))
@@ -372,9 +372,9 @@ def materials(st, F, keys=None):
             M[k] = proc_mat("L_" + k, fn)
     add("bracer", lambda g: leather(g, (.050, .0215, .0100), (.17, .082, .040), extra=lambda g: g.stamp(st["mark"], *F["mark"])))
     add("strap", lambda g: leather(g, (.030, .018, .011), (.13, .075, .042), d0=.17, pitch=.30))
-    add("belt", lambda g: leather(g, (.052, .024, .0115), (.18, .092, .046), d0=.32))
-    add("holster", lambda g: leather(g, (.040, .0205, .011), (.16, .085, .044), d0=.34, extra=(lambda g: g.stamp(st["mark"], *F["hmark"])) if "hmark" in F else None))
-    add("pouch", lambda g: leather(g, (.030, .0175, .0105), (.14, .078, .042), d0=.26))
+    add("belt", lambda g: leather(g, (.052, .024, .0115), (.145, .078, .042), d0=.32, rubk=.26))
+    add("holster", lambda g: leather(g, (.040, .0205, .011), (.130, .072, .040), rubk=.26, d0=.34, extra=(lambda g: g.stamp(st["mark"], *F["hmark"])) if "hmark" in F else None))
+    add("pouch", lambda g: leather(g, (.030, .0175, .0105), (.115, .066, .038), d0=.26, rubk=.26))
     add("inside", lambda g: dict(base=g.mix((.020, .013, .009), (.05, .033, .02), fbm(g, 90, 5)), rough=.85, metal=0.0, normal=g.bump(fbm(g, 500, 4), .0002, .6)))
     add("steel", lambda g: metal(g, (.058, .060, .064), (.46, .45, .43), .38, .54, rust=.35, wear=.42))
     add("satin", lambda g: metal(g, (.50, .49, .47), (.62, .61, .59), .26, .42, wear=.35, scr=110, dirX=(0, 1, 0)))
@@ -1089,7 +1089,7 @@ def build_rig(M):
         fr = belt_frame(-3.0 - k * 1.35, B0 + .40)
         A_(put(lathe([(-.1, .30), (.06, .27), (.06, .17), (.0, .15), (.0, 0)], 10, "Z", name="eye", mat=M["brass"]), fr))
     for s0 in (-5.4, 4.6):
-        A_(wleaf(rrect(1.5, 5.3, .12, 1), .28, s0, B0 + (.74 if s0 < 0 else .30), M["pouch"], .4, "keep"))
+        A_(wleaf([(-.75, -2.65), (.75, -2.65), (.75, 0), (.75, 2.65), (-.75, 2.65), (-.75, 0)], .28, s0, B0 + (.74 if s0 < 0 else .30), M["pouch"], .4, "keep"))
     # --- 拳銃嚢 (右腰)
     C = lambda x, z: F_HOL @ Vector((x, 0, z))
     y_, z_ = F_HOL.to_3x3().col[1], F_HOL.to_3x3().col[2]
@@ -1132,7 +1132,7 @@ def build_rig(M):
         sec = [(f @ Vector((0, y, 0)), t, n, w, h, r) for y, w, h, r in ((1.4, 4.95, 3.45, .75), (.7, 4.92, 3.42, .75), (-3.0, 4.85, 3.35, .75), (-6.4, 4.75, 3.25, .75), (-8.1, 4.70, 3.20, .75), (-8.6, 4.2, 2.7, .6))]
         A_(pocket(sec, .28, (M["pouch"], M["inside"]), name="mpouch"))
         A_(wleaf(rrect(5.0, 9.6, .7, 2, 0, -2.2), .36, s, B0 + .38, M["pouch"], .6, "mback"))
-        A_(leaf(rrect(1.7, 7.6, .35, 2, 0, -3.6), .22, belt_frame(s, B0 + .38 + 1.75 + 1.75 + .14), M["belt"], .42, "mstrap"))
+        A_(leaf(rrect(1.7, 7.6, .35, 2, 0, -3.6), .22, belt_frame(s, B0 + .38 + 1.75 + 1.75 + .14), M["belt"], .35, "mstrap"))
         A_(put(lathe([(0, .52), (.10, .50), (.20, .36), (.24, .14), (.24, 0)], 14, "Z", name="stud", mat=M["brass"]), belt_frame(s, B0 + .38 + 3.64, -.7)))
         A_(put(rivet(Matrix.Identity(4), .22, .10, M["brass"]), belt_frame(s, B0 + .38 + 3.60, -6.7)))
         # 弾倉: 口金を下, 底板を上, 弾頭を体の前へ

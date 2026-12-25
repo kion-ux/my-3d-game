@@ -1,0 +1,31 @@
+{
+ "name": "SM_Well",
+ "file": "SM_Well.fbx",
+ "tris": 4584,
+ "verts": 2544,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_Water",
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_RopeHemp"
+ ],
+ "size_cm": [
+  223.99,
+  225.99,
+  252.6
+ ],
+ "min_cm": [
+  -111.99,
+  -114.0,
+  -5.0
+ ],
+ "max_cm": [
+  111.99,
+  111.99,
+  247.6
+ ],
+ "collisions": 4,
+ "vcol": true,
+ "uv": 1
+}

@@ -298,6 +298,46 @@ def ferns(n, seed, count, size):
     return a
 
 
+def sumi():
+    """墨染みの体に重ねる、伝い落ちる墨。人の形の展開図に合わせ、面の上の縁から筋が垂れる。5段で足もとまで届く"""
+    n = 64
+    r = np.random.default_rng(41)
+    koi, teri, usu = (np.array(rgb(c), np.uint8)[:3] for c in (0x0F0E14, 0x4C4856, 0x3A3743))
+    # (上の面の始まり, 側面の始まり, 側面の終わり)
+    bands = ((0, 8, 16), (16, 20, 32), (32, 36, 48), (48, 52, 64))
+    reach = np.zeros((4, n))
+    for b in range(4):
+        x = 0
+        while x < n:
+            w = int(r.integers(1, 4))
+            reach[b, x:x + w] = r.choice((.25, .5, .8, 1.25), p=(.24, .26, .28, .22)) * r.uniform(.8, 1.15)
+            x += w
+            if r.random() < .45:
+                reach[b, x:x + 1] = r.uniform(.05, .2)
+                x += 1
+    speck, pool = r.random((n, n)), fbm(n, 12, 10, 3)
+    pool = np.argsort(np.argsort(pool, None)).reshape(n, n) / n / n   # 頭と肩の上の溜まり
+    for stage in range(5):
+        k = (.22, .45, .68, .88, 1.05)[stage]
+        im = np.zeros((n, n, 4), np.uint8)
+        for b, (t, y0, y1) in enumerate(bands):
+            for y in range(t, y0):
+                on = pool[y] < .35 + .6 * k
+                im[y, on] = [*koi, 236]
+            for x in range(n):
+                end = y0 + reach[b, x] * k * (y1 - y0)
+                for y in range(y0, y1):
+                    if y + .5 < end:
+                        # 筋の左の縁だけ濡れて光る
+                        lit = x > 0 and reach[b, x - 1] * k * (y1 - y0) + y0 < y and speck[y, x] < .55
+                        im[y, x] = [*(teri if lit else koi), 240]
+                    elif y - .5 < end:
+                        im[y, x] = [*usu, 150]
+                    elif speck[y, x] < .035 * (1 + stage):
+                        im[y, x] = [*koi, 225]
+        save(im, f"combat/sumi_{stage}.png")
+
+
 def frost():
     """体に重ねる霜。3段階で覆う面積が広がる。色は青→白の4段"""
     n = 64
@@ -385,5 +425,5 @@ def save(a, name):
 
 
 if __name__ == "__main__":
-    for f in (wet, paralysis, chill, frozen, bound, bleed, scorch, sealed, confusion, terror, slumber, stagger, exhaust, sumizomi, frost, ice, screen):
+    for f in (wet, paralysis, chill, frozen, bound, bleed, scorch, sealed, confusion, terror, slumber, stagger, exhaust, sumizomi, sumi, frost, ice, screen):
         f()

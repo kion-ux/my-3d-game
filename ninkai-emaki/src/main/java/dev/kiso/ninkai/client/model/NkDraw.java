@@ -72,6 +72,14 @@ public final class NkDraw {
         }
     }
 
+    /** 体の上へ、別の絵を1枚重ねる（垂れた墨など）。model の後に、同じ pose と root で呼ぶ */
+    static void coat(NkModelInstance m, Matrix4f pose, Matrix4f root, MultiBufferSource buffers, int light, ResourceLocation texture, int color) {
+        NkModel model = m.model();
+        if (model == null || m.dissolve > 0.001F) return;
+        pose.mul(root, BASE);
+        pass(m, model, buffers.getBuffer(RenderType.entityTranslucentCull(texture)), light, OverlayTexture.NO_OVERLAY, color, lodSize(BASE), NkClock.inWorld() && !NkCompat.shaderPack(), Kind.SOLID);
+    }
+
     /** 形だけを流す（炎や水の素材で塗り直す時）。裏向きの面も省かず、発光の重ね描きもしない */
     public static void shape(NkModelInstance m, Matrix4f pose, VertexConsumer out) {
         NkModel model = m.model();

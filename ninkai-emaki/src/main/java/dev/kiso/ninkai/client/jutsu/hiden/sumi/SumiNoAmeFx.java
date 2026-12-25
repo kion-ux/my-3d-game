@@ -210,7 +210,7 @@ public final class SumiNoAmeFx {
             float sun = CoreCurve.out((a - 14) / 10F) * (1 - end);
             if (sun <= 0) return;
             // 含みの多い朱を、横へ幾度も重ねて塗った丸。縁は掠れて残る
-            FxStyle shu = SumiInk.brush(FudeMoji.SHU, 1.35F, 0).edge(0, 0).uvA(1.1F, 2.4F).calm(0.6F).alpha(0.92F * Math.min(1, sun));
+            FxStyle shu = SumiInk.brush(FudeMoji.SHU, 1.0F, 0).edge(0, 0).uvA(0.45F, 1.7F).calm(0.85F).alpha(0.92F * Math.min(1, sun));
             Vec3 at = zero.add(Mth.cos(an) * 16.6, 6.4, Mth.sin(an) * 16.6);
             d.at(at).face(zero.add(0, 6.4, 0).subtract(at)).rotZ(-9).cloth(shu, 22, 22, (u, v, o) -> {
                 float x = u * 2 - 1, y = v * 2 - 1, r = 2.2F * (0.7F + 0.3F * sun), rim = Math.max(Math.abs(x), Math.abs(y));

@@ -58,7 +58,8 @@ def togu():
         v['arm_r'] = v['arm_r'] + V(18 * push, 0, 0)
         v['forearm_r'] = v['forearm_r'] + V(-34 * push, 0, 0)
         v['torso'] = v['torso'] + V(-5 * push, 0, 0)
-        v['chest'] = v['chest'] + V(-3 * push + math.sin(TAU * 3 * t / n), -4 * push, 0)
+        v['chest'] = v['chest'] + V(-3 * push + 2.2 * math.sin(TAU * 3 * t / n), -4 * push, 0)
+        v['hips_pos'] = v['hips_pos'] + V(.4 * math.sin(TAU * 2 * t / n), 0, 0)
         # 六度目に刃をかざして見る
         k = math.sin(math.pi * max(0, (t - 130) / 26)) ** 2 if t > 130 else 0
         v['look'] = v['look'] + V(14 * k, -8 * k, 6 * k)
@@ -72,7 +73,7 @@ def miharu():
     def f(t, v):
         b, w = TAU * 4 * t / n, TAU * t / n
         x = math.sin(w)
-        v['hips_pos'] = v['hips_pos'] + V(1.1 * x, -.2 * (1 - abs(x)), 0)
+        v['hips_pos'] = v['hips_pos'] + V(1.1 * x + .25 * math.sin(3 * w + 1), -.2 * (1 - abs(x)), .2 * math.sin(b))
         v['hips'] = v['hips'] + V(0, 3 * x, -2.2 * x)
         v['torso'] = v['torso'] + V(0, 0, 2.0 * x)
         v['chest'] = v['chest'] + V(1.8 * math.sin(b), -3 * x, 1.2 * x)
@@ -88,7 +89,7 @@ def neru():
 
     def f(t, v):
         b = TAU * 2 * t / n
-        v['chest'] = v['chest'] + V(3 * math.sin(b), 0, 0)
+        v['chest'] = v['chest'] + V(3 * math.sin(b), 0, 1.5 * math.sin(b * 1.5 + 1))
         v['torso'] = v['torso'] + V(0, 0, 1.6 * math.sin(TAU * t / n))
         # 舟をこぐ
         k = max(0, math.sin(TAU * t / n - 1.2)) ** 6
@@ -199,8 +200,10 @@ def oomawashi():
     total = -1080
 
     def f(t, v):
-        u = min(1, max(0, (t - 15.5) / 33.5))
-        a = total * (u ** 1.25 if u < 1 else 1)
+        u = min(1, max(0, (t - 14.5) / 37.5))
+        # 出だしと止まりはなめらかに: 速さが台形になるように進める
+        p, q = .22, .30
+        a = total * (u * u / (2 * p) if u < p else u - p / 2 if u < 1 - q else 1 - p / 2 - q / 2 - (1 - u) ** 2 / (2 * q)) / (1 - p / 2 - q / 2)
         if u <= 0 or u >= 1:
             return
         v['hips'] = v['hips'] + V(0, a, 0)

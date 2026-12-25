@@ -11,6 +11,7 @@ import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
@@ -123,13 +124,15 @@ final class RaijuuFx {
             bankO = bank;
             pitchO = pitch;
             Vec3 v = e.velocity(), flat = v.multiply(1, 0, 1);
+            // 跳ぶ前に身を引く時も、獲物から顔を背けない
+            if ((phase == Raijuu.LEAP || phase == Raijuu.HOWL) && flat.dot(dir) < 0) flat = Vec3.ZERO;
             if (flat.lengthSqr() > 1.0E-4) {
                 Vec3 f = flat.normalize();
                 double turn = dir.x * f.z - dir.z * f.x;
                 dir = dir.lerp(f, 0.55).normalize();
                 bank += (Mth.clamp((float) (turn * 95), -30, 30) - bank) * 0.4F;
             } else bank *= 0.7F;
-            float up = flat.lengthSqr() > 1.0E-3 ? (float) Mth.atan2(v.y, flat.horizontalDistance() + 0.25) * Mth.RAD_TO_DEG : 0;
+            float up = flat.lengthSqr() > 1.0E-3 || phase == Raijuu.LEAP && Math.abs(v.y) > 0.05 ? (float) Mth.atan2(v.y, flat.horizontalDistance() + 0.25) * Mth.RAD_TO_DEG : 0;
             if (phase == Raijuu.HOWL) up = 0;
             pitch += (Mth.clamp(up, -38, 42) - pitch) * 0.42F;
             Vec3 at = e.position();
@@ -204,7 +207,7 @@ final class RaijuuFx {
             }
             beast.draw(d.at(at).face(face).rotX(-p).rotZ(b), s, fur.erode(gone));
             if (gone < 0.5F) glint(d, t, f);
-            traces(d, partial, 1 - end);
+            traces(d, partial, phase == Raijuu.HOWL ? 1 - CoreCurve.smooth((since + partial) / 3F) : 1 - end);
             crackle(d, t, at, f, end);
             d.light(at.add(0, 1.2, 0), 6.5F, 0x9A84FF, (0.95F + 0.35F * Mth.sin(t * 2.3F)) * (1 - end * 0.6F));
         }
@@ -340,6 +343,9 @@ final class RaijuuFx {
         FxStyle arc = RaiBolt.paint(BOLT), thin = RaiBolt.light(BOLT), edge = FxStyle.strip().ramp(STORM).heat(0.62F).glow(0).bloom(0).soft(0), glow = glowMark("raijuu_eda"), burn = burnMark("raijuu_eda");
         float h = c.rand(0, 360);
         int seed = c.random.nextInt(10000);
+        // 天の雷を背に負い、獣も敵も縁だけが光る
+        Vec3 sky = at.subtract(c.dir.normalize().scale(1.5)).add(0, 6, 0);
+        Stage.shine(() -> sky, 16, 0xBFD8FF, 1.2F, 2, 6, 5);
         // 焼け跡: 一気に広がる羊歯の葉
         c.draw(130, (d, t, age) -> {
             float open = CoreCurve.back((age + 0.7F) / 3F);

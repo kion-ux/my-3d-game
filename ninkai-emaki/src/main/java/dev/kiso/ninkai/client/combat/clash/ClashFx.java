@@ -419,15 +419,20 @@ final class ClashFx {
         // 自分に付く印は、自分には見せない（一人称）
         FxStyle stroke = FxStyle.sprite("ink_stroke_3").ramp(SHU).heat(0.8F).glow(0.12F).bloom(0.15F).soft(0).bias(0.9F);
         Enso circle = new Enso(0.9F);
+        float[] taken = {-1};
         c.draw(5, 44, (d, t, age) -> {
+            // 決め手に入った瞬間、印はほどけて消える
+            if (taken[0] < 0 && KimeteClient.inside(e)) taken[0] = age;
+            float left = taken[0] < 0 ? 1 : 1 - (age - taken[0]) / 3.5F;
+            if (left <= 0) return;
             if (!Midare.broken(e) || !e.isAlive() || firstPerson(e)) return;
             Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             Vec3 o = e.getPosition(d.partial()).add(0, e.getBbHeight() * 0.6, 0);
             Vec3 to = flat(cam.subtract(o));
             o = o.add(to.scale(e.getBbWidth() * 0.5 + 0.22));
-            float pulse = 1 + 0.05F * Mth.sin(age * 0.55F), size = 0.25F * s * pulse;
-            circle.draw(d, o, size * 0.86F, size * 0.17F, 0.62F, ease(age / 5F), 1, 1);
-            if (age > 4) d.billboard(stroke.alpha(ease((age - 4) / 2F)), o, size * 0.62F, -58);
+            float pulse = 1 + 0.05F * Mth.sin(age * 0.55F), size = 0.25F * s * pulse * (1 + 0.9F * out(1 - left));
+            circle.draw(d, o, size * 0.86F, size * 0.17F, 0.62F, ease(age / 5F), left, 1);
+            if (age > 4) d.billboard(stroke.alpha(ease((age - 4) / 2F) * left), o, size * 0.62F, -58);
         });
     }
 }

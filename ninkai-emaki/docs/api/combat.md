@@ -203,4 +203,4 @@ brain.begin(MY_PATTERN, 0);               // 見せ場で型を指定して打�
 - **受けられない攻め** `Beat.Kind`: `THRUST` 弾くだけ / `SWEEP` 跳ぶ / `GRAB` 瞬身。朱の輪・太鼓・頭上の一字は自動。間隔は 14tick 以上あけること。
 - **人型でない体**は `ExchangeBrain.Body` を実装して姿勢を自分で作る（手本: `Mokujin` と `client.combat.clash.MokujinRenderer`）。
 - バニラの人型の敵にも `NkAnim.play` のクリップが掛かる（`VanillaMobs`）。得物を持つヴィンディケーター・ウィザースケルトン・ピグリンブルート・ゾンビは、忍モードの相手とだけ弾き合う（`combat-common.toml` の `clash.vanillaExchange`）。
-- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off`（自動で弾き、打つ。`kiri` は相手と同時に打って斬り結び、競り合いの拍を押す）、`#kimete seoi`（近くの相手へ決め手）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。
+- 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off`（自動で弾き、打つ。`kiri` は相手と同時に打って斬り結び、競り合いの拍を押す）、`#kimete seoi`（近くの相手へ決め手）、`#kime nuki 12`（相手が崩れて 12 tick 後に決め手。映像の通し撮り用）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。

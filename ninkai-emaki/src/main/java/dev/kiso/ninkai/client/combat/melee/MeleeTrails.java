@@ -57,6 +57,12 @@ public final class MeleeTrails {
         LIVE.clear();
     }
 
+    /** 刃が噛み合って止まった。振り抜くはずだった軌跡を残さない */
+    public static void stop(@Nullable net.minecraft.world.entity.Entity e) {
+        for (MeleeCut c : LIVE) if (c.who == e) c.cut = true;
+        LIVE.removeIf(c -> c.who == e);
+    }
+
     /** いま振っている手。無ければ null */
     @Nullable
     public static MeleeCut of(net.minecraft.world.entity.Entity e) {

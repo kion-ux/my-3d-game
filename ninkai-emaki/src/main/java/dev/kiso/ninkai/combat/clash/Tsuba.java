@@ -98,7 +98,7 @@ public final class Tsuba {
     public static boolean begin(ServerLevel level, LivingEntity a, LivingEntity b) {
         long now = level.getGameTime();
         Midare x = Midare.of(a), y = Midare.of(b);
-        if (x.tsubaBar > now || y.tsubaBar > now || !a.onGround() || !b.onGround() || a.isPassenger() || b.isPassenger() || Math.abs(a.getY() - b.getY()) > 0.6) return false;
+        if (x.tsubaBar > now || y.tsubaBar > now || !Kiri.standing(a) || !Kiri.standing(b) || a.isPassenger() || b.isPassenger() || Math.abs(a.getY() - b.getY()) > 0.6) return false;
         x.tsubaBar = y.tsubaBar = now + BAR;
         x.attackLock = y.attackLock = now + END + 2;
         Lock l = new Lock(a, b, now);

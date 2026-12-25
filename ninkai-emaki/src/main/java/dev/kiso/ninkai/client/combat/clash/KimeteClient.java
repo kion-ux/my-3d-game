@@ -47,7 +47,7 @@ public final class KimeteClient {
 
     private static final List<Live> LIVE = new ArrayList<>();
     /** 一人称で、目から相手の胸までの短さの限り */
-    private static final double ROOM = 1.18;
+    private static final double ROOM = 1.6;
     @Nullable private static Kept kept;
 
     private KimeteClient() {}
@@ -89,6 +89,8 @@ public final class KimeteClient {
         if (pair == null || !(a instanceof LivingEntity who) || !(v instanceof LivingEntity foe)) return;
         Live l = new Live(new KimeteScene(pair, who, foe, p.origin(), p.yaw(), p.start()), who, foe);
         LIVE.add(l);
+        dev.kiso.ninkai.client.combat.melee.MeleeTrails.stop(who);
+        dev.kiso.ninkai.client.combat.melee.MeleeTrails.stop(foe);
         AnimDispatch.handle(new AnimPayload(who.getId(), NkId.of("kime_" + pair.id + "_a"), 1F, false));
         if (pair.victim) AnimDispatch.handle(new AnimPayload(foe.getId(), NkId.of("kime_" + pair.id + "_v"), 1F, false));
         if (who == mc.player) film(l, who);
@@ -188,12 +190,12 @@ public final class KimeteClient {
     private static Vec3 room(Live l, float t, float partial) {
         Minecraft mc = Minecraft.getInstance();
         if (l.who != mc.getCameraEntity() || !mc.options.getCameraType().isFirstPerson()) return Vec3.ZERO;
-        Vec3 d = l.scene.chest(t).subtract(l.who.getEyePosition(partial)), ahead = Vec3.directionFromRotation(0, l.scene.whoYaw(t));
-        double far = d.length();
+        Vec3 look = l.who.getViewVector(partial), eye = l.who.getEyePosition(partial);
+        double far = l.scene.chest(t).distanceTo(eye);
         if (far >= ROOM) return Vec3.ZERO;
-        // 頭の上を越える間も、押し出す向きが急に変わらない
-        Vec3 way = d.add(ahead.scale(0.35)).normalize();
-        return way.scale((ROOM - far) * Mth.clamp(t / 4, 0, 1));
+        // 目の向いている先へ離す。投げられて頭の上を越える間も、視界の中を通る。床へは押し込まない
+        Vec3 off = look.scale((ROOM - far) * KimeFx.ease(t / 4));
+        return new Vec3(off.x, Math.max(off.y, 0), off.z);
     }
 
     /** 人の形でない相手は、踏み込みの重さで潰れたまま墨になる。バニラの赤い色と横倒しは使わない */

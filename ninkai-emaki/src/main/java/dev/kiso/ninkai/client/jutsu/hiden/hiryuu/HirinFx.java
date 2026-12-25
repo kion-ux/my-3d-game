@@ -61,17 +61,27 @@ final class HirinFx {
         c.emit("fire_ember").ramp(HiryuusouFx.HONO).glow(1).bloom(0.9F).at(at.add(0, 0.4, 0)).ring(3, 2.5F).upward(30).speed(0.05F, 0.18F).gravity(-0.003F).turbulence(0.012F, 0.6F).drag(0.95F).life(20, 46).size(0.05F, 0.16F).sizeCurve(Curve.SHRINK).rotation(0, 360).after(4).burst(26);
     }
 
-    /** 炎の輪ひとつ。低い炎の壁が外へ走り、舌が後ろへ寝て、焦げた赤になって千切れる */
+    /** 炎の輪ひとつ。背丈の違う火の舌が並んで外へ走り、後ろへ寝て、焦げた赤になって千切れる */
     static void ring(FxContext c, Vec3 at, float reach, int ticks, float k, int delay) {
-        FxStyle wall = FxStyle.tile("flame", "noise").uvA(Math.round(reach * 1.6F), 1F).scrollA(0.012F, 0.05F).uvB(Math.round(reach * 2.2F), 1F).scrollB(-0.02F, 0.08F).warp(0.35F).ramp(HiryuusouFx.HONO).glow(0.25F).bloom(0.6F).edge(0, 0.10F).edgeSoft(0.14F).soft(0.2F),
+        int lap = Math.max(5, Math.round(reach * 0.9F)), n1 = Math.max(9, Math.round(reach * 2.6F / (0.6F + 0.4F * k))), n2 = n1 * 2 - 3, segs = Math.min(216, n1 * 8);
+        FxStyle wall = FxStyle.tile("flame", "noise").uvA(lap, 0.55F).scrollA(0.01F, 0.07F).uvB(lap * 2, 0.8F).scrollB(-0.02F, 0.11F).warp(0.30F).calm(0.22F).ramp(HiryuusouFx.HONO).glow(0.18F).bloom(0.55F).edge(0, 0).edgeSoft(0.10F).soft(0.2F),
             hot = FxStyle.tile("fude", "noise").uvA(Math.round(reach), 0.5F).uvB(Math.round(reach * 2), 1).calm(0.2F).ramp(HiryuusouFx.KIN).glow(0.6F).bloom(0.9F).edge(0, 0.34F).edgeSoft(0.14F).soft(0.1F);
         FxGround ground = c.with(at, c.dir, 1).ground(reach + 1.5F);
         float turn = c.rand(0, 1);
         c.draw(delay, ticks, (d, t, age) -> {
-            float u = CoreCurve.clamp((age + 0.6F) / ticks), r = reach * (float) Math.sqrt(u), gone = CoreCurve.smooth((u - 0.45F) / 0.55F), h = (0.75F + 0.95F * Mth.sin(u * Mth.PI) * k) * (1 - 0.4F * gone) * k;
-            wall.uvA(Math.round(reach * 1.6F), 1F).scrollA(0.012F + turn * 0.004F, 0.05F);
-            d.groundRing(wall.heat(1.5F - 0.95F * gone).erode(0.05F + 0.95F * gone * gone), at, r - 0.35F, r + 0.25F, h, ground);
-            d.groundRing(wall.heat(1.15F - 0.8F * gone).erode(0.12F + 0.88F * gone), at, r - 1.15F * u - 0.35F, r - 0.4F, h * 0.55F, ground);
+            float u = CoreCurve.clamp((age + 0.6F) / ticks), r = reach * (float) Math.sqrt(u), gone = CoreCurve.smooth((u - 0.45F) / 0.55F), h = (1.25F + 1.35F * Mth.sin(u * Mth.PI) * k) * (1 - 0.45F * gone) * k;
+            // 舌の1本ずつが背丈の違う炎の壁。先ほど赤く、後ろへ寝て、ちぎれる
+            for (int w = 1; w >= 0; w--) {
+                float base = Math.max(0.05F, r - w * (0.5F + 0.9F * u)), tall = h * (w == 0 ? 1 : 0.66F), ph = turn * 9 + w * 2.3F;
+                d.at(at).lathe(wall.heat((w == 0 ? 1.55F : 1.2F) - 0.95F * gone), segs, 5, (a, v, o) -> {
+                    float an = a * Mth.TWO_PI, big = 1 - Math.abs(Mth.sin(a * n1 * Mth.PI + ph + 0.10F * age + 0.5F * Mth.sin(an * 3 + ph))), fine = 1 - Math.abs(Mth.sin(a * n2 * Mth.PI - ph * 1.7F - 0.16F * age));
+                    float size = 0.55F + 0.45F * Mth.sin(an * 5 + ph * 1.3F) * Mth.sin(an * 2 - ph), y = tall * (0.20F + 0.80F * Math.max(big * big * size, 0.45F * fine * fine));
+                    float rr = base + 0.10F * v - 0.42F * y * v * v;
+                    o.set(rr, (float) (ground.height(at.x + Mth.sin(an) * rr, at.z + Mth.cos(an) * rr) - at.y) - 0.05F + y * v, 1, 1.25F - 0.85F * v);
+                    o.erode = Mth.clamp(0.04F + 0.62F * v * v + 0.96F * gone * (0.6F + 0.4F * v), 0, 1);
+                    o.du = 0.02F * v;
+                });
+            }
             d.groundRing(hot.heat(1.35F - 0.9F * gone).erode(gone), at, r - 0.12F, r + 0.30F, 0.06F, ground);
             for (int i = 0; i < 3; i++) d.light(at.add(Math.cos(i * 2.1 + turn * 6) * r, 0.6, Math.sin(i * 2.1 + turn * 6) * r), 5, 0xFF6A28, 1.5F * (1 - gone));
         });

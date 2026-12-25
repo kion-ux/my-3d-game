@@ -45,7 +45,7 @@ final class ShinobiRenderer extends NpcRenderer<Shinobi> {
         super.render(e, yaw, partial, pose, buffers, light);
         CastState st = e.getExistingDataOrNull(NkAttachments.CAST);
         if (st == null || st.jutsu == null || !st.active() || !e.isAlive() || e.isInvisible() || e.distanceToSqr(entityRenderDispatcher.camera.getPosition()) > 40 * 40) return;
-        float far = Mth.clamp((float) Math.sqrt(e.distanceToSqr(entityRenderDispatcher.camera.getPosition())) / 7F, 1F, 3F), s = 0.021F * far;
+        float far = Mth.clamp((float) Math.sqrt(e.distanceToSqr(entityRenderDispatcher.camera.getPosition())) / 8F, 0.55F, 3F), s = 0.02F * far;
         Component name = st.jutsu.fullName().withStyle(Style.EMPTY.withFont(InkFont.MIDASHI.id));
         pose.pushPose();
         // 印の一字は頭の真上に出るので、札はその上

@@ -275,7 +275,7 @@ public final class FightGoal extends Goal {
         }
         rest();
         if (weave(foe, ring, d) || !open && signature(foe, ring) || climb(foe, d)) return;
-        if (d > 5 && d < 10.5 && leapCd <= 0 && me.onGround() && Math.abs(foe.getY() - me.getY()) < 3 && !ring.struckAt(me) && !ring.down()) {
+        if (me.profile().role() != Role.CASTER && d > 5 && d < 10.5 && leapCd <= 0 && me.onGround() && Math.abs(foe.getY() - me.getY()) < 3 && !ring.struckAt(me) && !ring.down()) {
             leapCd = 90 + r.nextInt(110);
             if (r.nextFloat() < 0.65F) {
                 Act a = Acts.dropStrike(me, foe);

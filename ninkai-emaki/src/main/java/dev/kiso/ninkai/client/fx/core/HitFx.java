@@ -1,5 +1,8 @@
 package dev.kiso.ninkai.client.fx.core;
 
+import dev.kiso.ninkai.client.combat.MeleeArcs;
+import dev.kiso.ninkai.client.combat.melee.MeleeCut;
+import dev.kiso.ninkai.client.combat.melee.MeleeTrails;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxPath;
@@ -98,46 +101,83 @@ final class HitFx {
     }
 
     /** dir=刃が走った向き。無ければ params[0]=傾き(度) */
+    private static final FxRamp PAPER = FxRamp.stops(0F, 0xB9A98A, 0.4F, 0xE9DFC8, 1F, 0xFFFBF0);
+
+    /**
+     * 斬り。振った向きに沿う細い弧、斬り口の飛沫、少し遅れて開く紙の裂け目のような線。
+     * 振りの傾きは、いま斬りつけている者の手({@link MeleeTrails#slashing})から取る。術など手の無い斬りは斜めに引く。
+     * params = [ダメージ/12, 止めの tick, 砕いたか]
+     */
     private static void slash(FxContext c) {
         FxRamp ramp = c.ramp(FxRamp.WHITE);
-        float s = c.scale;
-        Vec3 view = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(c.pos).normalize();
-        double roll = Math.toRadians(c.param(0, c.rand(-50, 50)));
-        // 視線に正対する面の中で傾ける。どこから見ても「線」が読める
-        Vec3 right = CoreFx.side(view), up = right.cross(view).scale(-1);
-        Vec3 along = right.scale(Math.cos(roll)).add(up.scale(Math.sin(roll)));
-        if (raked(c.dir, view)) along = c.dir;
-        Vec3 way = along.normalize();
-        FxStyle edge = FxStyle.strip().ramp(ramp).heat(1.25F).bloom(1.1F).soft(0).bias(0.6F);
-        FxStyle thin = edge.copy().heat(0.8F).bloom(0.4F);
+        float s = c.scale * Mth.clamp(0.82F + c.param(0, 0.5F) * 0.3F, 0.82F, 1.25F);
+        MeleeCut cut = MeleeTrails.slashing(c.pos, c.entity());
+        Vec3 fwd = cut == null ? c.dir : cut.fx.dir;
+        fwd = new Vec3(fwd.x, 0, fwd.z);
+        fwd = fwd.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : fwd.normalize();
+        boolean own = cut != null && cut.own();
+        double roll = Math.toRadians(cut == null ? c.rand(28, 60) * (c.random.nextBoolean() ? 1 : -1) : MeleeArcs.tilt(cut));
+        // 相手へ向かって右と上。振りはその間を斜めに走る
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x), up = new Vec3(0, 1, 0);
+        double turn = cut != null && MeleeArcs.leftward(cut) ? -1 : 1;
+        Vec3 way = right.scale(Math.cos(roll) * turn).add(up.scale(Math.sin(roll) * turn));
+        // 一人称では目の高さ寄りに。画面の下を横切らせない
+        Vec3 at = own ? c.pos.add(0, 0.30, 0) : c.pos, skin = at.subtract(fwd.scale(0.06));
+        float big = own ? 0.8F * s : s;
+
+        Vec3 front = fwd;
+        FxStyle edge = FxStyle.strip().ramp(ramp).heat(1.1F).bloom(0.5F).soft(0).bias(0.5F);
         FxPath path = new FxPath();
-        c.draw(7, (d, t, age) -> {
-            float run = CoreFx.out(age / 2.2F), tail = CoreFx.smooth((age - 1.6F) / 5F);
-            cut(path, c.pos, way, -1.55F * s + 3.1F * s * tail, -1.55F * s + 3.1F * s * run, 0.17F * s * (1 - t * 0.7F));
-            d.ribbon(edge, path);
-            cut(path, c.pos.add(up.scale(0.13 * s)).subtract(way.scale(0.2 * s)), way, -1.2F * s + 2.3F * s * tail, -1.2F * s + 2.3F * s * run, 0.05F * s * (1 - t));
-            d.ribbon(thin, path);
+        c.draw(6, (d, t, age) -> {
+            float run = CoreFx.out((age + 0.6F) / 1.8F), tail = CoreFx.smooth((age - 0.8F) / 4.2F);
+            sickle(path, skin, front, way, 1.25F * big, -1F + 2F * tail, -1F + 2F * run, 0.052F * big * (1 - 0.6F * t));
+            d.ribbon(edge.alpha(1 - 0.5F * t), path);
         });
-        FxStyle flash = FxStyle.flare().ramp(ramp).bloom(1).soft(0).bias(0.7F);
-        float rot = (float) Math.toDegrees(roll);
-        c.draw(4, (d, t, age) -> d.billboard(flash.alpha(1 - t), c.pos, 0.95F * s * (1 - 0.4F * t), rot));
-        c.emit(FxStyle.spark()).ramp(ramp == FxRamp.WHITE ? FxRamp.SPARK : ramp).glow(1).bloom(1).dir(way, 24).speed(0.2F, 0.75F).gravity(0.03F).drag(0.9F).bounce(0.4F)
-            .life(6, 13).size(0.03F * s, 0.055F * s).sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(1.3F).burst(12);
-        c.light(3.5F * s, ramp.at(0.7F), 1.2F, 4);
+
+        // 裂け目。縁は生成りの紙、奥は墨。止めが解ける頃に口を開け、細く閉じる
+        FxStyle paper = FxStyle.strip().ramp(PAPER).heat(1).glow(0.35F).bloom(0).soft(0).bias(0.55F);
+        FxStyle ink = FxStyle.strip().ramp(FxRamp.INK).heat(1).glow(0).bloom(0).soft(0).bias(0.6F);
+        float[] rag = new float[17], slip = new float[17];
+        for (int i = 0; i < rag.length; i++) {
+            rag[i] = c.rand(0.55F, 1.25F);
+            slip[i] = c.rand(-0.022F, 0.022F);
+        }
+        Vec3 across = way.cross(front);
+        c.draw(10, (d, t, age) -> {
+            float open = CoreFx.out((age - 1.6F) / 2.2F) * (1 - CoreFx.smooth((age - 5F) / 4.6F));
+            if (open <= 0.01F) return;
+            tear(path, skin, way, across, rag, slip, 0.56F * big, 0.060F * big * open);
+            d.ribbon(paper, path);
+            tear(path, skin, way, across, rag, slip, 0.50F * big, 0.030F * big * open);
+            d.ribbon(ink, path);
+        });
+
+        c.emit(FxStyle.spark()).ramp(ramp == FxRamp.WHITE ? FxRamp.SPARK : ramp).glow(1).bloom(0.7F).at(skin).dir(way.scale(1.5).subtract(front.scale(0.4)).normalize(), 20)
+            .speed(0.16F, 0.62F).gravity(0.035F).drag(0.88F).bounce(0.4F).life(5, 12).size(0.022F * s, 0.044F * s).sizeCurve(Curve.SHRINK).alpha(Curve.ONE).streak(1.2F).burst(own ? 9 : 13);
+        c.emit(FxStyle.disc()).ramp(PAPER).glow(0.3F).at(skin).dir(way.subtract(front.scale(0.8)).normalize(), 38).speed(0.06F, 0.26F).gravity(0.03F).drag(0.9F)
+            .life(7, 14).size(0.018F * s, 0.04F * s).sizeCurve(Curve.SHRINK).alpha(Curve.ONE).burst(own ? 5 : 9);
+        c.light(2.6F * s, ramp.at(0.7F), 0.8F, 3);
     }
 
-    private static boolean raked(Vec3 dir, Vec3 view) {
-        return Math.abs(dir.dot(view)) < 0.6;
-    }
-
-    /** 中央が太く両端が針のように細い線 */
-    private static void cut(FxPath p, Vec3 mid, Vec3 way, float from, float to, float w) {
+    /** 斬りつけた者の側を中心にした、両端の細い弧 */
+    private static void sickle(FxPath p, Vec3 mid, Vec3 fwd, Vec3 way, float r, float from, float to, float w) {
         p.clear();
-        if (to - from < 0.02F) return;
-        for (int i = 0; i <= 12; i++) {
-            float k = i / 12F, x = from + (to - from) * k;
-            Vec3 v = mid.add(way.scale(x));
-            p.add(v.x, v.y, v.z, w * (float) Math.pow(Math.sin(Math.PI * Mth.clamp(k, 0.02F, 0.98F)), 0.8), 1);
+        if (to - from < 0.03F) return;
+        for (int i = 0; i <= 16; i++) {
+            float k = i / 16F, a = (from + (to - from) * k) * 0.62F;
+            Vec3 v = mid.add(way.scale(Mth.sin(a) * r)).add(fwd.scale((Mth.cos(a) - 1) * r));
+            p.add(v.x, v.y, v.z, w * (float) Math.pow(Math.sin(Math.PI * Mth.clamp(Math.pow(k, 1.4), 0.02, 0.98)), 0.8), 1);
+        }
+    }
+
+    /** 縁のぎざついた裂け目 */
+    private static void tear(FxPath p, Vec3 mid, Vec3 way, Vec3 across, float[] rag, float[] slip, float half, float w) {
+        p.clear();
+        int n = rag.length - 1;
+        for (int i = 0; i <= n; i++) {
+            float k = i / (float) n;
+            Vec3 v = mid.add(way.scale((k * 2 - 1) * half)).add(across.scale(slip[i]));
+            p.add(v.x, v.y, v.z, w * rag[i] * (float) Math.sin(Math.PI * Mth.clamp(k, 0.02F, 0.98F)), 1);
         }
     }
 

@@ -329,6 +329,36 @@ final class ClashFx {
 
     // ------------------------------------------------------------ 受けられない技
 
+    /** 朱の円相。墨を含んだ太い入りから細り、終わりは筆の毛筋に割れて掠れる。輪は閉じ切らず、終わりがわずかに外へ抜ける */
+    private static final class Enso {
+        private static final int N = 44;
+        /** 掠れの段: ここまでを、この欠け方で塗る。奥の段ほど長く、よく掠れる */
+        private static final float[][] LAYERS = {{1F, 0.66F}, {0.84F, 0.48F}, {0.68F, 0.28F}, {0.5F, 0F}};
+        private final FxStyle ink;
+        private final FxPath path = new FxPath();
+
+        Enso(float bias) {
+            ink = FxStyle.tile("fude", "noise").uvA(0.9F, 0.8F).uvB(2.2F, 0.7F).calm(0.45F).ramp(SHU).heat(0.95F).glow(0.08F).bloom(0.18F).lit(0).edge(0.02F, 0.1F).edgeSoft(0.08F).soft(0).bias(bias);
+        }
+
+        /** start=書き始めの角 0..1、progress=書き進み、dry=終わりの掠れ 0..1 */
+        void draw(FxDraw d, Vec3 at, float radius, float width, float start, float progress, float alpha, float dry) {
+            Vec3 to = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(at).normalize();
+            Vec3 x = Math.abs(to.y) > 0.98 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).cross(to).normalize(), y = to.cross(x);
+            for (float[] l : LAYERS) {
+                float end = Math.min(l[0], progress);
+                path.clear();
+                for (int i = 0; i <= N; i++) {
+                    float u = end * i / N, an = Mth.TWO_PI * (start - u * 0.955F);
+                    float r = radius * (0.97F + 0.05F * u + 0.022F * Mth.sin(u * 9F + start * 7F));
+                    float press = Math.min(1, u / 0.035F) * (0.42F + 0.75F * (float) Math.exp(-u * 3.4F) + 0.16F * u * u);
+                    path.add(at.x + (x.x * Mth.cos(an) + y.x * Mth.sin(an)) * r, at.y + (x.y * Mth.cos(an) + y.y * Mth.sin(an)) * r, at.z + (x.z * Mth.cos(an) + y.z * Mth.sin(an)) * r, width * press, 1);
+                }
+                d.ribbon(ink.erode(l[1] * dry).alpha(alpha), path);
+            }
+        }
+    }
+
     /** 朱の輪が得物のまわりへ静かに締まる。params: 当たりまで, 種類 */
     private static void warn(FxContext c) {
         Entity e = c.entity();
@@ -336,14 +366,14 @@ final class ClashFx {
         int hit = Math.max(4, (int) c.param(0, 14));
         Beat.Kind kind = Beat.Kind.values()[Mth.clamp((int) c.param(1, 1), 0, 3)];
         float size = Mth.clamp(e.getBbHeight() / 1.9F, 0.8F, 2F), start = c.rand(0, 1);
-        FxStyle ring = FxStyle.brushRing(0.86F, 0.07F).ramp(SHU).heat(1.1F).glow(0.3F).bloom(0.45F).soft(0).bias(1.2F);
+        Enso ring = new Enso(1.2F);
         Vec3 f = flat(c.dir), r = right(f);
         c.draw(hit + 1, (d, t, age) -> {
             float k = Mth.clamp(age / hit, 0, 1);
             Vec3 o = e.getPosition(d.partial()).add(0, e.getBbHeight() * (kind == Beat.Kind.SWEEP ? 0.32 : 0.6), 0).add(f.scale(0.42 * size)).add(r.scale((kind == Beat.Kind.GRAB ? -0.3 : 0.34) * size));
             float radius = size * Mth.lerp(ease(k), 1.05F, 0.2F);
-            // 細い筆の輪。締まるほど濃く
-            d.billboard(ring.a(0.86F, 0.05F + 0.09F * k).brush(Math.min(1, 0.25F + age / 4F), start).alpha(0.55F + 0.45F * k), o, radius, 0);
+            // 締まるほど太く濃く、当たる間際に墨を含み直す
+            ring.draw(d, o, radius, radius * 0.09F + 0.05F * k * size, start, Math.min(1, 0.2F + age / 4F), 0.7F + 0.3F * k, 1 - 0.6F * k);
         });
     }
 
@@ -387,7 +417,7 @@ final class ClashFx {
         }
         // 自分に付く印は、自分には見せない（一人称）
         FxStyle stroke = FxStyle.sprite("ink_stroke_3").ramp(SHU).heat(0.8F).glow(0.12F).bloom(0.15F).soft(0).bias(0.9F);
-        FxStyle circle = FxStyle.brushRing(0.8F, 0.15F).ramp(SHU).heat(0.72F).glow(0.12F).bloom(0.15F).soft(0).bias(0.9F);
+        Enso circle = new Enso(0.9F);
         c.draw(5, 44, (d, t, age) -> {
             if (!Midare.broken(e) || !e.isAlive() || firstPerson(e)) return;
             Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -395,7 +425,7 @@ final class ClashFx {
             Vec3 to = flat(cam.subtract(o));
             o = o.add(to.scale(e.getBbWidth() * 0.5 + 0.22));
             float pulse = 1 + 0.05F * Mth.sin(age * 0.55F), size = 0.25F * s * pulse;
-            d.billboard(circle.brush(ease(age / 5F), 0.12F), o, size, 0);
+            circle.draw(d, o, size * 0.86F, size * 0.17F, 0.62F, ease(age / 5F), 1, 1);
             if (age > 4) d.billboard(stroke.alpha(ease((age - 4) / 2F)), o, size * 0.62F, -58);
         });
     }

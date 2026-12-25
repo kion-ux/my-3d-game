@@ -18,7 +18,7 @@ public final class Later {
         IntPredicate body;
     }
 
-    private static final Map<ServerLevel, List<Task>> TASKS = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<Task>> TASKS = WorldLeftovers.track(new WeakHashMap<>());
 
     private Later() {}
 

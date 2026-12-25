@@ -34,7 +34,27 @@ def raishin_throw():
     return c
 
 
-ALL = [raishin_throw]
+def rairyuu_zanshin():
+    """龍を放ち終えた残心。低く構えた腰から立ち上がり、右手に残った雷を斜め下へ払い捨てて、焼き跡を見据える。"""
+    c = cast('rairyuu_zanshin', 34, fade=(3, 8))
+    c.key(0, STANCE, hips=(-4, 8, 0), hips_pos=(0, -3.6, -.8), torso=(8, 4, 0), chest=(10, 8, 0), head=(-6, -16, 0), foot_r=(3.6, 0, 5.0, 0, 28), foot_l=(-3.2, 0, -5.0, 0, 8),
+          reach_r=(2.4, 17.4, -8.4), reach_l=(-2.4, 17.0, -8.0), reachw_r=1, reachw_l=1, elbow_r=30, elbow_l=26)
+    # 拳を左の肩まで巻き込む
+    c.key(7, STANCE, hips=(-3, 22, 0), hips_pos=(-.3, -2.8, .3), torso=(-3, 10, 0), chest=(-4, 22, 0), head=(8, -48, 0), foot_r=(3.6, 0, 5.0, 0, 30), foot_l=(-3.2, 0, -4.6, 0, 8),
+          reach_r=(-5.4, 22.4, -6.8), reach_l=(-4.2, 15.0, -5.0), reachw_r=1, reachw_l=1, elbow_r=44, elbow_l=14, ease='inout_quad')
+    # 斜め下へ、一息に払う
+    c.key(9.4, STANCE, hips=(-5, -20, 0), hips_pos=(.4, -3.2, -1.0), torso=(-2, -10, 0), chest=(-2, -22, 0), head=(6, 46, 0), foot_r=(3.6, 0, 5.2, 0, 34), foot_l=(-3.0, 0, -5.4, 0, 6),
+          reach_r=(11.8, 13.0, -4.6), reach_l=(-4.6, 14.8, -4.4), reachw_r=1, reachw_l=1, elbow_r=6, elbow_l=14, ease='out_expo')
+    c.hold(9.4, 20, dict(reach_r=(-.6, -.5, .6), chest=(-2, 3, 0), hips_pos=(0, .6, .2)))
+    c.key(34, STANCE, reach_r=(6, 14, -3), reach_l=(-6, 14, -3), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
+    c.ev([8.6, 'sound:taijutsu.whoosh_light'])
+    c.view('r', [(0, (4.6, -7.6, -10.4), (8.6, -13, -4), 70), (6, (-3.4, -4.6, -11.2), (4.8, -9.4, -6), 84, 'inout_quad'), (9.2, (8.8, -7.4, -11.6), (12.4, -12.4, -4.4), 78, 'out_expo'), (18, (9.4, -8.4, -10.6), (13, -14, -3.6), 72, 'out_sine'), (32, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, (-4.6, -7.6, -10.4), (-8.6, -13, -4), 70), (12, *FP_OFF_L, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [6, 0, 1.0, .4, 'inout_sine'], [9.2, .6, -1.4, -.8, 'out_expo'], [30, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+ALL = [raishin_throw, rairyuu_zanshin]
 
 
 def clips():

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.doton;
 
+import dev.kiso.ninkai.combat.melee.Melee;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
@@ -103,6 +104,7 @@ public final class Moguri extends Jutsu {
         // 状態異常の付け外しで姿が戻されることがあるので、毎回隠し直す
         who.setInvisible(true);
         Mobility.iframes(who, 3);
+        Melee.bar(who, 3); // 潜ったまま殴ることはできない
         who.resetFallDistance();
         who.clearFire();
         Vec3 at = who.position(), step = at.subtract(b.last);

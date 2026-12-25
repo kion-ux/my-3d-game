@@ -73,6 +73,7 @@ public final class ShoulderCamera {
     public static void ninjaModeChanged(boolean on) {
         Minecraft mc = Minecraft.getInstance();
         if (on) {
+            if (shoulder) return; // 復活や入り直しで、もう一度知らされることがある
             before = mc.options.getCameraType();
             if (MoveClientConfig.SHOULDER.get() && before == CameraType.FIRST_PERSON && (wantShoulder || MoveClientConfig.SHOULDER_BY_DEFAULT.get())) set(mc, true);
         } else if (shoulder) {
@@ -154,6 +155,8 @@ public final class ShoulderCamera {
     }
 
     /** 段差ならしと着地の沈みによる、カメラの高さのずれ */
+    private static double crouch;
+
     private static double bodyOffset(double dt, float partial) {
         for (int n = (int) Math.ceil(dt / 0.008); n > 0; n--) {
             double h = dt / Math.ceil(dt / 0.008);
@@ -192,7 +195,10 @@ public final class ShoulderCamera {
         Vec3 look = Vec3.directionFromRotation(pitch, yaw);
         Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
         double fly = FlightCamera.away(); // 飛ぶほど引いて、体を画面の真ん中へ
-        double height = MoveClientConfig.SHOULDER_HEIGHT.get() + fly * 0.35;
+        // 滑り込みで目が地面すれすれでも、画面は体と行く手を見下ろせる高さに残す（下り坂で地面へめり込まない）
+        double low = MoveEngine.state() == dev.kiso.ninkai.ninja.MoveState.SLIDE ? Math.max(0, 1.25 - (eye.y - p.getPosition(partial).y)) : 0;
+        crouch += (low - crouch) * CameraClock.approach(low > crouch ? 14 : 9, dt);
+        double height = MoveClientConfig.SHOULDER_HEIGHT.get() + fly * 0.35 + crouch;
         Vec3 pivot = anchor.add(0, clearance(p, anchor, height + lift * 0.6), 0);
 
         double want = MoveClientConfig.SHOULDER_SIDE.get() * (MoveClientConfig.SHOULDER_LEFT.get() ? -1 : 1);
@@ -254,8 +260,11 @@ public final class ShoulderCamera {
     }
 
     static void clear() {
+        if (shoulder) { // 肩越しのまま出たら、視点を元に戻しておく
+            shoulder = false;
+            apply(Minecraft.getInstance(), before);
+        }
         anchor = null;
-        shoulder = false;
         step = stepO = dip = dipV = roll = 0;
     }
 }

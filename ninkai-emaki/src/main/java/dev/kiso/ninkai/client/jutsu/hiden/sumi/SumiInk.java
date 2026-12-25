@@ -33,7 +33,7 @@ final class SumiInk {
     /** 大筆が空に残す筆跡 */
     static BrushTrail trail(boolean wet, float life) {
         BrushTrail t = new BrushTrail(wet ? KOI : USU, life);
-        t.layer(0).ramp(KAMI).heat(0.5F).bloom(0).glow(0).lit(0.6F).alpha(wet ? 0.62F : 0.5F); // 縁に紙の白が残る。暗い所でも形が沈まない
+        t.layer(0).ramp(KAMI).heat(0.5F).bloom(0).glow(0).lit(0.6F).alpha(wet ? 0.34F : 0.5F); // 縁に紙の白が残る。暗い所でも形が沈まない
         t.layer(1).heat(0.8F).bloom(0).glow(0);
         t.layer(2).heat(0.55F).bloom(0).glow(0);
         return t;

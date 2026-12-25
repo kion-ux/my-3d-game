@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu;
 
+import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.ninja.Aim;
@@ -299,7 +300,7 @@ public class JutsuContext {
 
     /** 攻撃してよい相手か。自分・仲間・召喚主・無敵の観戦者・防具立てを除く。NPCはプレイヤーと自分の標的だけを敵とみなす */
     public boolean isEnemy(Entity e) {
-        if (!(e instanceof LivingEntity l) || !l.isAlive() || l == caster || l instanceof ArmorStand || l.isSpectator() || isAlly(l)) return false;
+        if (!(e instanceof LivingEntity l) || !l.isAlive() || l == caster || l instanceof ArmorStand || l.isSpectator() || isAlly(l) || !Allies.canHarm(caster, l)) return false; // 打っても当たらない村人や飼い獣は、狙わず巻き込まない
         if (l instanceof Player p) {
             return !p.isCreative() && !(caster instanceof Player me && !me.canHarmPlayer(p));
         }

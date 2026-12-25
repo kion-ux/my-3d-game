@@ -11,7 +11,7 @@ public final class MoveClientConfig {
     public static final ModConfigSpec.BooleanValue TOGGLE_WEAVE;
     public static final ModConfigSpec.BooleanValue TOGGLE_CHAKRA;
     public static final ModConfigSpec.BooleanValue TOGGLE_GUARD;
-    public static final ModConfigSpec.BooleanValue SNEAK_INTERACT;
+    public static final ModConfigSpec.BooleanValue SNEAK_INTERACT, ITEM_FIRST;
     public static final ModConfigSpec.IntValue WEAVE_GRACE;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WEAVE_KEYS;
     public static final ModConfigSpec.BooleanValue AUTO_RUN;
@@ -56,6 +56,7 @@ public final class MoveClientConfig {
         TOGGLE_CHAKRA = b.comment("チャクラを練る: true=押すたびに切替、false=押している間").translation(T + "toggleChakra").define("toggleChakra", false);
         TOGGLE_GUARD = b.comment("受け: true=押すたびに切替、false=押している間").translation(T + "toggleGuard").define("toggleGuard", false);
         SNEAK_INTERACT = b.comment("忍モード中、しゃがみながらの右クリックで扉やチェストを使う").translation(T + "sneakInteract").define("sneakInteract", true);
+        ITEM_FIRST = b.comment("忍モード中でも、食べ物・飲み物・弓・投げる物などを手に持っている間は、右クリックで術より先にそれを使う").translation(T + "itemFirst").define("itemFirst", true);
         WEAVE_GRACE = b.comment("手動結印を終えた後、遅れて押された印のキーを無視する時間（ミリ秒）").translation(T + "weaveGraceMs").defineInRange("weaveGraceMs", 450, 0, 2000);
         WEAVE_KEYS = b.comment("印のキー。子丑寅卯 辰巳午未 申酉戌亥 合 の順。QWERTY配列での位置で書く（AZERTY等でも同じ場所のキーになる）")
             .translation(T + "weaveKeys").defineList("weaveKeys", List.of("q", "w", "e", "r", "a", "s", "d", "f", "z", "x", "c", "v", "space"), () -> "q", o -> o instanceof String);

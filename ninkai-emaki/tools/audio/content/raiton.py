@@ -498,3 +498,123 @@ def _(k):
     split = bp(noise(.7, 1662, .2), 800, 8600) * hit(.7, .0004, .06) * 2.6
     deb = grains(3.2, np.interp(T(3.2), [0, .3, .7, 3.2], [0, 90, 120, 0]), 1663, 260, 3400, (.002, .024)) * .9
     return mix(s, (thunder(s, 1670, 2.0), 0, 1), (split, 0, 1.1), (low, .003, 1.1), (skin, .003, 1.5), (thunder(2.4, 1680, .9), .22, .55), (thunder(3.0, 1690, 1.2), .85, .5), (deb, .35, .5))
+
+
+# ---------------------------------------------------------------- 放電流
+# 龍の声は「鳴き龍」: 龍の天井画の下で拍子木を打つと、床と天井を往復する残響が鈴の転がるように鳴く。その往復を音高にして、放電の喉へ重ねる
+
+def naki(s, seed, rate=27, f=1180, tau=.5, slide=0.0):
+    """鳴き龍: 細かく返る木の響き。返るたびに柔らかく遠くなる"""
+    x = np.zeros(n(s))
+    at, i = 0.0, 0
+    while at < s - .06:
+        k = np.exp(-at / tau)
+        q = min(.13, s - at)
+        g = modes(q, f * (1 - slide * at) * np.array([1, 1.52, 2.31, 3.4]), [.030, .020, .012, .007], [1, .6, .35 * k, .2 * k], seed + i % 5)
+        x += mix(s, (g, at, k * (1 if i % 2 == 0 else .72)))
+        at += 1 / (rate * (1 + .25 * at / s))
+        i += 1
+    return x
+
+
+def ryuu_voice(s, seed, f0, open_):
+    """龍の喉: 雷獣より太く長い。二つの割れた声が唸り合い、口の開きで明るくなる"""
+    x = T(s)
+    a = beast_voice(s, seed, f0, open_, 19)
+    ph = np.cumsum(f0 * 2.02 * (1 + .012 * np.sin(2 * np.pi * 5.2 * x))) / SR
+    cry = drive(np.sin(2 * np.pi * ph + 1.4 * np.sin(2 * np.pi * ph * .5)), 2.4)
+    return a + bp(cry, 260, 2600) * open_ * .75
+
+
+@sound('raiton.rairyuu.call', ja='掌から電流が地へ走る', en='Current pours into the ground', dist=40)
+def _(k):
+    s = 1.2
+    x = T(s)
+    palm = smack(s, 4000, 320, 2600, .024) * 1.7 + sine(glide(s, 440, 160, .05)) * hit(s, .001, .07) * .8
+    spread = sum(mix(s, (ground_run(.8, 4010 + 7 * i, .16 + .04 * i, 280, 3600), .03 + .06 * i, .9 - .16 * i)) for i in range(4))
+    rise = bp(drive(saw(74 * 2 ** (1.1 * np.minimum(1, x / .36)), s, 4040) * wobble(s, 44, .8, 4041), 4), 240, 2600) * env(s, (0, 0), (.30, .9), (.40, .3), (s, 0)) * .6
+    return drive(squash(palm + spread + rise, .8), 1.5)
+
+
+@sound('raiton.rairyuu.loop', ja='電流が地を這い続ける', en='Current keeps crawling', loop=True, vol=.8, dist=28)
+def _(k):
+    def f(s):
+        x = T(s)
+        hum = drive(saw(98, s, 4050) + .7 * saw(147.3, s, 4051), 5) * np.clip(wobble(s, 26, 1, 4052) * 1.4 - .25, 0, 1)
+        return bp(hum, 260, 2800) * .62 + grains(s, 62, 4053, 1300, 6800, (.0008, .008), (.2, 1)) * .85 + bp(noise(s, 4054, .3), 900, 4200) * np.clip(wobble(s, 11, 1, 4055) - .25, 0, 1) * .45
+    return _loop(3.0, f)
+
+
+@sound('raiton.rairyuu.rise', ja='雷の龍が地から昇る', en='Lightning dragon rises from the earth', dist=80, dens=3.0)
+def _(k):
+    s = 2.8
+    x = T(s)
+    split = bp(noise(s, 4060, .6), 180, 1700) * hit(s, .001, .16) * 2.4 + sine(glide(s, 230, 52, .10)) * hit(s, .001, .26) * 1.2 + grains(s, 480 * np.exp(-x / .30), 4061, 320, 3000, (.003, .022), (.2, 1)) * .9 + tear(s, 4062, 1300, .07)
+    f0 = 58 + 96 * np.exp(-((x - .62) / .34) ** 2)
+    v = ryuu_voice(s, 4063, f0, np.clip(1.15 - np.abs(x - .66) / .55, 0, 1)) * env(s, (0, 0), (.16, .25), (.5, 1), (1.05, .6), (1.7, 0), (s, 0)) * .95
+    return reverb(drive(squash(split + v + mix(s, (naki(1.9, 4070, 25, 1040, .55, .06), .55, .62)), .8), 1.6), 1.5, .16, hi=3600)
+
+
+@sound('raiton.rairyuu.voice', ja='雷の龍がうねり飛ぶ', en='Lightning dragon coils through the air', loop=True, vol=.85, dist=48)
+def _(k):
+    def f(s):
+        x = T(s)
+        w = .5 + .5 * np.sin(2 * np.pi * x / 1.5 - .7)
+        air = tvf(noise(s, 4080, .5), 260 + 200 * w, 900 + 1900 * w) * (.45 + .55 * w) * .9
+        throat = beast_voice(s, 4081, 61 + 9 * w, .10 + .25 * w, 17) * (.4 + .6 * w) * .42
+        strikes = sum(mix(s, (tear(.35, 4090 + 9 * i, 900, .035), at, .8)) for i, at in enumerate((.22, .61, 1.12, 1.74, 2.05, 2.66)))
+        return air + throat + strikes + bp(drive(saw(123, s, 4085), 4) * np.clip(wobble(s, 34, 1, 4086) * 1.4 - .3, 0, 1), 300, 3000) * .30
+    return _loop(3.0, f)
+
+
+@sound('raiton.rairyuu.bite', ja='雷の龍が噛み抜く', en='Lightning dragon tears through', var=3, dist=48)
+def _(k):
+    s = 1.0
+    jaw = mix(s, (smack(.4, 4100 + k, 400, 3600, .016), 0, 1.7), (smack(.4, 4105 + k, 280, 2200, .026), .020, 1.3))
+    body = sine(glide(s, 430 + 30 * k, 105, .06)) * hit(s, .001, .11) * 1.1 + bp(noise(s, 4110 + k, .4), 240, 1300) * hit(s, .001, .10) * 1.5
+    return drive(squash(jaw + body + tear(s, 4120 + 9 * k, 1500, .07) * 1.1 + ground_run(s, 4130 + k, .16) * .8 + mix(s, (naki(.7, 4140 + k, 31 + 2 * k, 1250 + 90 * k, .2), .05, .30)), .8), 1.6)
+
+
+@sound('raiton.rairyuu.water', ja='水面いっぱいに電気が走る', en='Current floods the water', var=3, dist=40)
+def _(k):
+    s = 1.3
+    x = T(s)
+    fizz = tvf(noise(s, 4150 + k), 700, 1800 + 5000 * np.exp(-x / .3)) * hit(s, .006, .30, .05) * wobble(s, 70, .85, 4153 + k) * 1.3
+    buzz = bp(drive(saw(131 + 9 * k, s, k) * wobble(s, 40, 1, 4156 + k), 4), 240, 2800) * env(s, (0, .4), (.08, 1), (.6, .45), (s, 0)) * .55
+    slap = bp(noise(s, 4160 + k, .5), 260, 1500) * hit(s, .001, .06) * 1.8
+    drips = sum(drop(s, 620 + 210 * i, 1400 + 260 * i, .20 + .12 * i, .04, i + k) for i in range(5)) * .24
+    return drive(slap + fizz + buzz + drips + tear(s, 4165 + 9 * k, 800, .09) * .7, 1.4)
+
+
+@sound('raiton.rairyuu.coil', ja='雷の龍がとぐろを巻く', en='Lightning dragon coils tight', dist=64)
+def _(k):
+    s = 1.35                                                   # 1.15秒で放電。締まるほど速く高くなる
+    x = T(s)
+    u = np.clip(x / 1.12, 0, 1)
+    ph = np.cumsum(2.2 + 7.5 * u ** 1.6) / SR
+    turn = .35 + .65 * (.5 - .5 * np.cos(2 * np.pi * ph))
+    sweep = tvf(noise(s, 4170, .4), 260 + 700 * u, 1100 + 4200 * u ** 1.5) * turn * 1.35
+    coil = bp(drive(saw(84 * 2 ** (1.7 * u), s, 4171) + .6 * saw(126.4 * 2 ** (1.7 * u), s, 4172), 4), 260, 3000) * turn * (.35 + .5 * u)
+    dust = grains(s, 60 + 260 * u ** 2, 4173, 700, 5200, (.0008, .009), (.2, 1)) * .8
+    return drive((sweep + coil + dust) * env(s, (0, .1), (.12, .55), (1.0, 1), (1.13, 1), (1.17, 0), (s, 0)), 1.6)
+
+
+@sound('raiton.rairyuu.roar', ja='雷の龍が吼える', en='Lightning dragon roars', dist=112)
+def _(k):
+    s = 2.4
+    x = T(s)
+    f0 = 74 + 118 * np.exp(-((x - .30) / .22) ** 2) - 18 * np.clip(x - .8, 0, 1)
+    v = ryuu_voice(s, 4180, f0, np.clip(1.3 - np.abs(x - .34) / .62, 0, 1)) * env(s, (0, .15), (.10, .8), (.24, 1), (.62, .9), (1.25, 0), (s, 0))
+    return reverb(drive(squash(v * 1.25 + tear(s, 4182, 700, .16) * .55 + mix(s, (naki(1.9, 4183, 24, 1120, .6, .08), .30, .75)), .8), 1.7), 1.9, .22, hi=3800)
+
+
+@sound('raiton.rairyuu.burst', ja='龍が解けて四方へ放電する', en='Dragon bursts into currents', dist=160, dens=3.2)
+def _(k):
+    s = 4.6
+    x = T(s)
+    first = bp(noise(s, 4200, .6), 170, 1700) * hit(s, .001, .17) * 2.7 + sine(glide(s, 240, 44, .10)) * hit(s, .001, .34) * 1.4 + tear(s, 4201, 1700, .09) * 1.2
+    # 四方へ走り去る: 位置の違う地走りが重なって遠のく
+    run = sum(mix(s, (ground_run(1.5, 4210 + 7 * i, .20 + .07 * i, 240, 3600 - 260 * i), .02 + .055 * i, 1.1 - .14 * i)) for i in range(6))
+    stones = grains(s, np.interp(x, [0, .15, .5, 2.2, s], [0, 160, 110, 6, 0]), 4230, 280, 3200, (.002, .024), (.2, 1)) * .9
+    rest = sum(mix(s, (tear(.4, 4240 + 9 * i, 600, .04), at, .34 - .05 * i)) for i, at in enumerate((1.35, 1.75, 2.3, 2.9)))
+    return carry(drive(squash(first + run + stones + mix(s, (thunder(3.6, 4250, 1.4), .02, .85)), .6), 1.4) + rest + mix(s, (naki(2.2, 4260, 21, 980, .7, .10), .55, .42)), .35, 230)

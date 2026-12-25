@@ -74,6 +74,7 @@ public final class CameraClient {
             CameraShake.clear();
             CameraKick.clear();
             FlightCamera.clear();
+            LeapCamera.clear();
             CameraCinematic.clear();
             LockOn.clear();
             ClientAim.reset();
@@ -133,6 +134,7 @@ public final class CameraClient {
         Vec3 eye = p.getPosition(partial).add(0, eyeHeight, 0);
         // 位置は揺れを含まない本来の視線で決める（揺れるたびに壁際で寄ったり離れたりしないように）
         Vec3 pos = mirrored ? current : ShoulderCamera.position(p, eye, current, p.getViewYRot(partial), p.getViewXRot(partial), partial, frameDt);
+        double frame = frameDt;
         frameDt = 0; // 同じフレームで二度進めない
         if (!mirrored) ClientAim.measure(p, pos, eye, p.getViewYRot(partial), p.getViewXRot(partial), detached);
         double sx = CameraShake.shiftX(), sy = CameraShake.shiftY();
@@ -143,6 +145,8 @@ public final class CameraClient {
 
         Result cut = CameraCinematic.place(p, cam, pos, detached);
         if (cut != null) return cut;
+        Result leap = CameraCinematic.pose() != null ? null : LeapCamera.place(p, cam, pos, partial, frame);
+        if (leap != null) return leap;
         double push = CameraCinematic.push();
         if (Math.abs(push) > 1.0E-3) {
             Vec3 d = new Vec3(cam.getLookVector()).multiply(1, 0, 1).normalize().scale(-push);

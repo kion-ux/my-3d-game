@@ -91,7 +91,7 @@ final class FloodFx extends BodyFx<JutsuZone> implements FxSurface {
 
     @Override
     protected void update() {
-        if (e.ending()) return;
+        if (e.ending() || e.fxParam() < 0) return;
         float rr = e.radius(1);
         // 風で立つ小さな波紋と、歩く者の足元の波紋
         if (c.random.nextFloat() < Math.min(0.5F, rr * rr * 0.012F)) spot(Mth.sqrt(c.random.nextFloat()) * rr * 0.75F, c.rand(0, 6.28F));
@@ -117,6 +117,7 @@ final class FloodFx extends BodyFx<JutsuZone> implements FxSurface {
 
     @Override
     public void render(FxDraw d, float partial) {
+        if (e.fxParam() < 0) return; // 大技の海が自分で描く。雷を伝える範囲だけを持つ
         a = age + partial;
         // 広がりきるまでは縁の足が速く、終わりは水かさが減っていく
         r = e.radius(partial);

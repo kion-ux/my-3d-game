@@ -17,5 +17,8 @@ public final class SuitonFx {
         MizukagamiFx.register();
         UzushioFx.register();
         SuiryuuShoutenFx.register();
+        Suimen.init();
+        DaikaishouFx.register();
+        KaiouGunkoFx.register();
     }
 }

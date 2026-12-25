@@ -444,7 +444,7 @@ final class SuzakuFx {
         float near = FxScreen.near(o, 48);
         if (c.mine()) Stage.kage(HI, () -> mid);
         Stage.sky(o, 120, NANTEN, 1, 26, 60).glowAt(o.add(0, 9 * hs, 0));
-        Stage.shine(() -> mid.add(0, 3, 0), 44, 0xFFB050, 1.2F, 1, 5, 24);
+        Stage.shine(() -> mid.add(0, 3, 0), 44, 0xFFB050, 1.2F, 1, 5, 24).shade(0.10F);
         Stage.bloom(c, () -> mid, 60, 0xFFD090, 0.7F, 1, 4, 14);
         FxScreen.flash(0xFFC080, 0.35F * near, 7);
         FxScreen.shake(0.95F, 22, o, 60);

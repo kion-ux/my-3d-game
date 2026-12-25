@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.fx.people;
 
+import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
@@ -12,6 +13,7 @@ import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.hud.NinkaiHud;
 import dev.kiso.ninkai.entity.Shinobi;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -51,6 +53,11 @@ public final class PeopleFx {
         return e.getPosition(partial).add(0, e.getBbHeight() + up, 0);
     }
 
+    /** 頭上の字は、遠くても読める大きさに保つ */
+    private static float far(Vec3 at) {
+        return Mth.clamp((float) Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(at) / 7F, 1F, 2.6F);
+    }
+
     private static Vec3 hand(Entity e, float partial) {
         FxPose o = new FxPose();
         return FxAnchor.bone(e, "hand_r").resolve(partial, o) && !o.view ? o.pos() : e.getPosition(partial).add(0, e.getBbHeight() * 0.7, 0);
@@ -68,8 +75,9 @@ public final class PeopleFx {
             shown[0] = Mth.lerp(0.12F, shown[0], on ? 1 : 0);
             shown[1] = Mth.lerp(0.2F, shown[1], 0.25F + 0.75F * e.notice());
             if (!on && shown[0] < 0.03F && age > 5) return;
-            Vec3 at = head(e, d.partial(), 0.62 + 0.03 * Mth.sin(age * 0.14F));
-            float s = 0.25F * (0.8F + 0.2F * shown[0]);
+            Vec3 at = head(e, d.partial(), 0.58 + 0.03 * Mth.sin(age * 0.14F));
+            float s = 0.25F * (0.8F + 0.2F * shown[0]) * far(at);
+            at = at.add(0, s - 0.25, 0);
             d.billboard(back.alpha(0.55F * shown[0]), at, s * 1.1F, -4);
             d.billboard(FxGlyph.write(ink, shown[1]).alpha(shown[0]), at, s, -4);
         });
@@ -80,8 +88,8 @@ public final class PeopleFx {
         if (!(c.entity() instanceof LivingEntity e)) return;
         FxStyle back = FxGlyph.style('見', SUMI).glow(0).lit(0).bias(0.6F), ink = FxGlyph.style('見', SHU).heat(1.15F).glow(0.15F).bloom(0.25F).lit(0).bias(0.7F);
         c.draw(24, (d, u0, age) -> {
-            float in = Mth.clamp(age / 3F, 0, 1), out = Mth.clamp((age - 15) / 9F, 0, 1), s = 0.34F * (1 + 1.3F * (1 - in) * (1 - in));
-            Vec3 at = head(e, d.partial(), 0.66);
+            float in = Mth.clamp(age / 3F, 0, 1), out = Mth.clamp((age - 15) / 9F, 0, 1), s = 0.34F * (1 + 1.3F * (1 - in) * (1 - in)) * far(e.position());
+            Vec3 at = head(e, d.partial(), 0.34 + 0.34F * far(e.position()));
             d.billboard(back.alpha(in).erode(out), at, s * 1.12F, 5);
             d.billboard(ink.alpha(in).erode(out), at, s, 5);
         });
@@ -92,6 +100,15 @@ public final class PeopleFx {
     private static void nanori(FxContext c) {
         if (!(c.entity() instanceof Shinobi e)) return;
         if (c.targetEntity() == Minecraft.getInstance().player) NinkaiHud.areaTitle(e.personalName(), Component.translatable("people.ninkai.band." + e.faction(), e.shinobiLevel()), null, 0xFFC23A2C);
+        if (c.targetEntity() == Minecraft.getInstance().player && c.param(0, 0) > 0.5F && Minecraft.getInstance().player != null) {
+            // 足元から見上げて寄る一枚。三人称の時だけ流れ、いつでも抜けられる
+            Vec3 f = Vec3.directionFromRotation(0, e.yBodyRot), r = new Vec3(-f.z, 0, f.x);
+            float h = e.getBbHeight();
+            CutList cuts = CutList.of(Minecraft.getInstance().player, JutsuRank.S);
+            cuts.cut(20).from(() -> e.position().add(f.scale(2.5)).add(r.scale(0.9)).add(0, 0.5, 0)).to(() -> e.position().add(f.scale(2.0)).add(r.scale(0.55)).add(0, 0.7, 0)).look(() -> e.position().add(0, h * 0.78, 0)).fov(-0.05F, -0.12F).roll(-3, -1).free();
+            cuts.gaze(1, 6, () -> e.getEyePosition(), 0.7F).gaze(16, 6, null, 0).out(6);
+            cuts.play();
+        }
         c.emit("dust_ring").ramp(c.dustRamp(c.pos)).matte().flat().at(e.position().add(0, 0.05, 0)).speed(0, 0).life(12, 14).size(1.1F).sizeCurve(Curve.POP).burst(1);
     }
 

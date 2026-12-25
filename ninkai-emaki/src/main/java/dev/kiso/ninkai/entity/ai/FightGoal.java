@@ -136,8 +136,19 @@ public final class FightGoal extends Goal {
 
     /** 一対一なら、まず構えて息を計る。頭は名乗りを上げる */
     private boolean open(LivingEntity foe, Ring ring, double d) {
-        if (me.profile().role() == Role.CAPTAIN && me.introduce()) Fx.on(me, "people/nanori").target(foe).range(40).send();
-        if (d > 4.2 && d < 12 && ring.size() <= 2) {
+        boolean face = d > 4.2 && d < 12;
+        if (me.profile().role() == Role.CAPTAIN && me.introduce()) {
+            // 頭の名乗り。向かい合えていれば、短いカットの間は誰の刃も届かない
+            boolean cut = face && me.hasLineOfSight(foe) && foe instanceof net.minecraft.world.entity.player.Player;
+            Fx.on(me, "people/nanori").target(foe).params(cut ? 1 : 0).range(40).send();
+            me.voice("hm", 1F);
+            if (cut) dev.kiso.ninkai.mobility.Mobility.iframes(foe, 24);
+            if (face) {
+                me.act(Acts.stare(me, foe, 38));
+                return true;
+            }
+        }
+        if (face && ring.size() <= 2) {
             me.act(Acts.stare(me, foe, 22 + r.nextInt(18)));
             return true;
         }

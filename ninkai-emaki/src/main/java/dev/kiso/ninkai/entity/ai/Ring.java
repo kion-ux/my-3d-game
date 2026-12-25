@@ -32,7 +32,8 @@ public final class Ring {
 
     private final LivingEntity target;
     private final List<Seat> seats = new ArrayList<>();
-    private long lastThrow = -200, lastCast = -200, lastSignature = -200;
+    private long lastThrow = -200, lastCast = -200, lastSignature = -200, lastBlow = -200;
+    @Nullable private Shinobi blower;
 
     private Ring(LivingEntity target) {
         this.target = target;
@@ -124,13 +125,21 @@ public final class Ring {
         return false;
     }
 
-    /** いま、ほかの誰かが打っている最中か。重ねて打たない */
+    /** いま、ほかの誰かが打っている最中か。重ねて打たない。打ち終わりにも一呼吸おき、打ち返す間をつくる */
     public boolean struckAt(Shinobi who) {
+        Difficulty d = target.level().getDifficulty();
+        return striking(who) || blower != who && now() - lastBlow < (d == Difficulty.HARD ? 6 : d == Difficulty.EASY ? 28 : 16);
+    }
+
+    private boolean striking(Shinobi who) {
         for (Seat s : seats) {
             if (s.who == who) continue;
             ExchangeBrain b = ExchangeBrain.get(s.who);
-            if (b != null && b.awake() && b.phase() == ExchangeBrain.Phase.ATTACK) return true;
-            if (s.who.act() instanceof Signatures.Move m && m.threatens()) return true;
+            if (b != null && b.awake() && b.phase() == ExchangeBrain.Phase.ATTACK || s.who.act() instanceof Signatures.Move m && m.threatens() || s.who.act() instanceof Acts.DropStrike) {
+                lastBlow = now();
+                blower = s.who;
+                return true;
+            }
         }
         return false;
     }

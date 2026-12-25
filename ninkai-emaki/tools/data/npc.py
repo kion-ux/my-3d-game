@@ -50,34 +50,34 @@ KAGE = [T('eiton/kagenui', 1, 2), T('eiton/kagebunshin', 15, 1), T('eiton/kage_s
 NPC = {
     'kokujou_shitappa': dict(
         faction='kokujou', role='grunt', build='nami',
-        body=dict(level=[1, 18], health=[18, 1.5], damage=[3.2, 0.16], speed=0.300),
+        body=dict(level=[1, 18], health=[18, 1.5], damage=[2.82, 0.144], speed=0.300),
         arms=dict(rank='genin', pace=1.0, patterns=['ton_ton', 'ton_machi', 'hitotsuki'],
                   weapons=[W(3, 'kunai'), W(2, 'ninjatou', 'minecraft:iron_sword'), W(1, 'kodachi', 'kunai')],
                   tools=[tool('kunai', 3), tool('shuriken', 3), tool('shuriken', 2, (2, 3), 6)], throw_pause=[80, 170]),
         temper=dict(courage=0.45, guard=0.35, dodge=0.35, smoke=0.35, sight=22), signature='makibishi'),
     'kokujou_jutsushi': dict(
         faction='kokujou', role='caster', build='yase',
-        body=dict(level=[4, 35], health=[16, 1.2], damage=[3.0, 0.15], speed=0.290),
+        body=dict(level=[4, 35], health=[16, 1.2], damage=[2.64, 0.135], speed=0.290),
         arms=dict(rank='genin', pace=1.1, patterns=['harai'], weapons=[W(1, 'minecraft:air')], tools=[tool('senbon', 2, (2, 3), 8), tool('kunai', 2)], throw_pause=[140, 240]),
         arts=dict(schools=['katon', 'raiton', 'futon', 'doton', 'suiton'], count=1, techniques=GOGYOU, sign=[5, 11], pause=[90, 150]),
         temper=dict(courage=0.4, guard=0.15, dodge=0.55, substitute=1, smoke=0.45, sight=26), signature='kasumi'),
     'kokujou_kage': dict(
         faction='kokujou', role='shadow', build='yase',
-        body=dict(level=[8, 45], health=[17, 1.3], damage=[3.6, 0.18], speed=0.330),
+        body=dict(level=[8, 45], health=[17, 1.3], damage=[3.17, 0.162], speed=0.330),
         arms=dict(rank='chuunin', pace=0.9, patterns=['kasumi', 'kasumi_tsuki', 'samidare'],
                   weapons=[W(2, 'kodachi', 'kunai'), W(1, 'tekkoukagi', 'kunai')], tools=[tool('senbon', 3, (2, 4)), tool('kunai', 2, (1, 2)), tool('shuriken', 1, (3, 3), 15)], throw_pause=[70, 140]),
         arts=dict(schools=['eiton'], count=1, techniques=KAGE, sign=[4, 8], pause=[120, 220]),
         temper=dict(courage=0.6, guard=0.25, dodge=0.6, substitute=1, smoke=0.6, sight=28), signature='kagewatari'),
     'kokujou_gouriki': dict(
         faction='kokujou', role='brute', build='oo',
-        body=dict(level=[8, 45], health=[30, 2.6], damage=[4.2, 0.2], armor=[4, 0.08], speed=0.275, scale=1.12, steady=0.6),
+        body=dict(level=[8, 45], health=[30, 2.6], damage=[3.7, 0.18], armor=[4, 0.08], speed=0.275, scale=1.12, steady=0.6),
         arms=dict(rank='chuunin', pace=1.15, patterns=['iwa', 'iwa_gake', 'iwa_dume'], weapons=[W(1, 'minecraft:air')]),
         arts=dict(schools=['doton'], count=1, techniques=[T('doton/ganken', 1, 2, 2, 6), T('doton/ishitsubute', 1, 3, 5, 18), T('doton/iwayari', 16, 2), T('taijutsu/renga', 10, 2, 0, 4)],
                   sign=[7, 12], pause=[160, 260]),
         temper=dict(courage=0.85, guard=0.3, dodge=0.1, smoke=0.05, sight=22), signature='jiwari'),
     'kokujou_kumigashira': dict(
         faction='kokujou', role='captain', build='nami',
-        body=dict(level=[12, 55], health=[56, 3.6], damage=[4.6, 0.2], armor=[6, 0.1], speed=0.315, scale=1.05, steady=0.4),
+        body=dict(level=[12, 55], health=[56, 3.6], damage=[4.05, 0.18], armor=[6, 0.1], speed=0.315, scale=1.05, steady=0.4),
         arms=dict(rank='jounin', pace=0.95, patterns=['nawa_nai', 'nawa_tsuki', 'nawa_ashi', 'yuri'],
                   weapons=[W(2, 'katana', 'ninjatou', 'minecraft:iron_sword'), W(1, 'kusarigama', 'ninjatou', 'minecraft:iron_sword')],
                   tools=[tool('kunai', 2, (1, 3)), tool('shuriken', 2, (3, 5))], throw_pause=[90, 160]),
@@ -85,23 +85,23 @@ NPC = {
         temper=dict(courage=1, guard=0.5, dodge=0.45, substitute=2, smoke=0.3, sight=30), signature='kuronawa'),
     'kikoku_yatou': dict(
         faction='kikoku', role='grunt', build='nami',
-        body=dict(level=[1, 25], health=[22, 1.8], damage=[3.6, 0.18], armor=[1, 0.05], speed=0.295),
+        body=dict(level=[1, 25], health=[22, 1.8], damage=[3.17, 0.162], armor=[1, 0.05], speed=0.295),
         arms=dict(rank='genin', pace=1.05, patterns=['ara', 'ara_uchi', 'futatsu'], weapons=[W(3, 'katana', 'minecraft:iron_sword'), W(2, 'minecraft:iron_axe'), W(1, 'naginata', 'minecraft:iron_sword')],
                   tools=[tool('kunai', 1)], throw_pause=[180, 320]),
         temper=dict(courage=0.6, guard=0.25, dodge=0.15, smoke=0.0, sight=20), signature='sunakake'),
     'kikoku_kanabou': dict(
         faction='kikoku', role='brute', build='oo',
-        body=dict(level=[8, 45], health=[38, 3.0], damage=[5.0, 0.24], armor=[6, 0.1], speed=0.262, scale=1.2, steady=0.8),
+        body=dict(level=[8, 45], health=[38, 3.0], damage=[4.4, 0.216], armor=[6, 0.1], speed=0.262, scale=1.2, steady=0.8),
         arms=dict(rank='genin', pace=1.2, patterns=['fune', 'fune_oroshi'], weapons=[W(1, 'kanasaibou', 'minecraft:mace')]),
         temper=dict(courage=0.95, guard=0.15, dodge=0.0, smoke=0.0, sight=20), signature='oomawashi'),
     'kikoku_yumi': dict(
         faction='kikoku', role='archer', build='yase',
-        body=dict(level=[3, 35], health=[16, 1.3], damage=[3.4, 0.16], speed=0.300),
+        body=dict(level=[3, 35], health=[16, 1.3], damage=[2.99, 0.144], speed=0.300),
         arms=dict(rank='genin', pace=1.1, patterns=['harai'], weapons=[W(1, 'minecraft:bow')], throw_pause=[50, 95]),
         temper=dict(courage=0.4, guard=0.05, dodge=0.5, smoke=0.0, sight=32), signature='kyokusha'),
     'kikoku_taishou': dict(
         faction='kikoku', role='captain', build='oo',
-        body=dict(level=[15, 60], health=[78, 4.6], damage=[5.2, 0.24], armor=[10, 0.1], speed=0.290, scale=1.18, steady=0.9),
+        body=dict(level=[15, 60], health=[78, 4.6], damage=[4.58, 0.216], armor=[10, 0.1], speed=0.290, scale=1.18, steady=0.9),
         arms=dict(rank='jounin', pace=1.08, patterns=['oodaiko', 'oodaiko_harai', 'oodaiko_tsukami'], weapons=[W(2, 'oodachi', 'katana', 'minecraft:iron_sword'), W(1, 'kanasaibou', 'minecraft:mace')]),
         temper=dict(courage=1, guard=0.35, dodge=0.05, smoke=0.0, sight=28), signature='toki'),
 }

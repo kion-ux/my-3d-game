@@ -809,10 +809,15 @@ def show(scale=1., dy=0., yaw=45):
     """アイテム枠での見せ方。scale=高い形を縮める dy=上下の寄せ(px、拡大前)"""
     k = lambda n: [round(GUI[n][2] * scale, 3)] * 3
     t = lambda n: [GUI[n][1][0], round(GUI[n][1][1] + dy * GUI[n][2] * scale, 2), 0]
-    return {'gui': {'rotation': [28, 180 + yaw - 90 if False else yaw + 180, 0], 'translation': t('gui'), 'scale': k('gui')}, 'fixed': {'rotation': [0, 180, 0], 'translation': t('fixed'), 'scale': k('fixed')},
+    return {'gui': {'rotation': [28, yaw + 180, 0], 'translation': t('gui'), 'scale': k('gui')}, 'fixed': {'rotation': [0, 180, 0], 'translation': t('fixed'), 'scale': k('fixed')},
             'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': k('ground')}, 'head': {'rotation': [0, 180, 0], 'translation': [0, 8, 0], 'scale': k('head')},
             'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': k('third')},
             'firstperson_righthand': {'rotation': [0, 225, 0], 'translation': [0, 1 + dy * .3 * scale, 0], 'scale': k('first')}}
+
+
+def item(o, *a):
+    """立体の物のアイテム。枠の中で暗くならないよう、正面からの光で描く"""
+    o.item(*a, gui_light='front')
 
 
 B = lambda x: str(x).lower()
@@ -842,7 +847,7 @@ def lamp(o, id, ja, en, make, use, light, flames, height=1, boxes=(), mount=None
         full.textures = {**mount('ceiling').textures, **full.textures}
     full.save(f'{P}{id}/item')
     o.files.append(os.path.relpath(_path(f'{P}{id}/item'), ROOT))
-    o.item(id, f'{P}{id}/item', show(*disp, yaw))
+    item(o, id, f'{P}{id}/item', show(*disp, yaw))
     if mount:
         return names
     st = {}
@@ -910,7 +915,7 @@ def chouchin(o):
                     mp.append({'when': {'facing': f, 'face': a}, 'apply': v(f'{P}chouchin/{s}_{a}', y)})
             o.state(id, {'multipart': mp})
             it = o.model(f'{P}{id}_item', f'{P}chouchin/{s}_item', tx(True))
-            o.item(id, it, show({KO: 1.15, CHU: 1.2, DAI: 1.0}[size], {KO: -3, CHU: -.6, DAI: 0}[size], 25))
+            item(o, id, it, show({KO: 1.15, CHU: 1.2, DAI: 1.0}[size], {KO: -3, CHU: -.6, DAI: 0}[size], 25))
             tag = '#ninkai:chouchin' + ('_' + size if size else '')
             if sato:
                 o.shapeless(id, 1, [tag, {'homura': 'minecraft:blaze_powder', 'hayate': 'minecraft:feather', 'ikazuchi': 'minecraft:copper_ingot', 'iwao': 'minecraft:brick', 'mio': 'minecraft:prismarine_shard'}[sato]], name=id)

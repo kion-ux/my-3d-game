@@ -105,6 +105,9 @@ class Out:
 
     # ---- ファイル
     def put(self, path, o, compact=False):
+        for e in o.get('elements', ()):                                  # この範囲を出ると、実機はモデルごと読まない
+            if min(e['from'] + e['to']) < -16 or max(e['from'] + e['to']) > 32:
+                raise ValueError(f'{path}: 箱が -16..32 を出ている {e["from"]} {e["to"]}')
         write_json(path, o, compact)
         self.files.append(os.path.relpath(path, ROOT))
 

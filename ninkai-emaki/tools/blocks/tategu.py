@@ -474,7 +474,7 @@ def build(o):
         low, hi = door(st, 'lower', 'left', False), door(st, 'upper', 'left', False)
         for e in hi.elements:
             for k in ('from', 'to'):
-                e[k][1] += 16
+                e[k][1] = min(32, e[k][1] + 16)                            # 32 を超えるとモデルが読めない
         low.elements += hi.elements
         low.display = {'gui': {'rotation': [30, 45, 0], 'translation': [0, -3.6, 0], 'scale': [.47, .47, .47]}, 'fixed': {'rotation': [0, 180, 0], 'translation': [0, -4, 0], 'scale': [.5, .5, .5]},
                        'ground': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [.25, .25, .25]}}

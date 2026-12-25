@@ -26,6 +26,8 @@ KINDS = {  # 種類: 性質の既定値
     'post': {'axis': 'y', **WET}, 'shaped': WET, 'facing': {'facing': 'north', **WET}, 'corner': {'facing': 'north', **WET}, 'noren': {'facing': 'north', **WET},
     'frame': {k: 'false' for k in D6}, 'cap': {'up': 'false'}, 'window': {'facing': 'north', 'lit': 'false', **WET},
     'slide': _DOOR, 'slide_lit': {**_DOOR, 'lit': 'false'}, 'tatami': {'facing': 'north', 'part': 'single', **WET},
+    'lamp': {'facing': 'north', 'lit': 'true', **WET}, 'hang_lamp': {'face': 'ceiling', 'facing': 'north', 'lit': 'true', **WET},
+    'tall_lamp': {'facing': 'north', 'lit': 'true', 'part': '0', **WET}, 'tall': {'facing': 'north', 'part': '0', **WET},
     'blind': {'facing': 'north', 'open': 'false', 'up': 'false', 'down': 'false', **WET},
 }
 

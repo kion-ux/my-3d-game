@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SSS",
+  "STS",
+  " S "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stone"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  }
+ },
+ "result": {
+  "id": "ninkai:kasuga_dourou",
+  "count": 1
+ }
+}

@@ -40,7 +40,7 @@ public final class EnryuHoukou extends Jutsu {
         Vec3 eye = who.getEyePosition(partial), look = who.getViewVector(partial), f = new Vec3(look.x, 0, look.z);
         f = f.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, who.getYRot()) : f.normalize();
         double up = Mth.clamp(Suzaku.headroom(who.level(), eye, 7) - 2.4, 0.9, 4.0);
-        return eye.add(f.scale(2.6)).add(0, up, 0);
+        return eye.add(f.scale(3.4)).add(0, up, 0);
     }
 
     private static Vec3 muzzle(JutsuContext ctx) {

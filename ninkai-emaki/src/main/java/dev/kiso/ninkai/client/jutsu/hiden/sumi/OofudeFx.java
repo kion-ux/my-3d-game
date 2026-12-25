@@ -63,7 +63,8 @@ public final class OofudeFx {
         NkWearables.item(HidenItems.SUMI_NO_KUBIMAKI, EquipmentSlot.HEAD, "wear/sumi_no_kubimaki");
         NkWearables.provide((e, out) -> {
             NinjaStatus s = NinjaStatus.of(e);
-            if (s.back != null && s.back.equals(HidenStyle.SUMIZOME.weapon)) out.add("wear/oofude_back", m -> soak(m, s.backInk));
+            // 手に取った瞬間に背から消す（サーバーの知らせは数tick遅れて来る）
+            if (s.back != null && s.back.equals(HidenStyle.SUMIZOME.weapon) && !HidenStyle.SUMIZOME.is(e.getMainHandItem())) out.add("wear/oofude_back", m -> soak(m, s.backInk));
         });
         MeleeTrails.register(FudeStyle.ID, OofudeFx::sweep);
         FxRegistry.register("hiden/oofude/dip", OofudeFx::dip);

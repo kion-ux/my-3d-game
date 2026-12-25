@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.anim.human;
 
 import dev.kiso.ninkai.client.anim.body.BodyConfig;
 import dev.kiso.ninkai.client.anim.body.BodyLayer;
+import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import dev.kiso.ninkai.client.anim.body.Walk;
 import dev.kiso.ninkai.client.anim.clip.Clip;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
@@ -458,16 +459,24 @@ public final class HumanAnimator {
         double now = prepare(e, partial);
         for (int i = 0; i < Rig.COUNT; i++) basePos[i].set(p.pos[i]);
         float mov = Mth.lerp(partial, movingO, moving), arms = Mth.lerp(partial, armsFreeO, armsFree), st = SignLayer.smooth(Mth.lerp(partial, stanceO, stance));
-        Walk.apply(e, p, partial, Mth.lerp(st, 0.55F * BodyConfig.strength(), 1F) * mov, arms);
+        BodyMoves mv = BodyMoves.use(e, st > 0.5F ? BodyMoves.Look.SHINOBI : BodyMoves.Look.HITO, false);
+        boolean clips = BodyLayer.wanted(e);
+        float legs = Math.min(1F, BodyConfig.strength()), run = 0F;
+        if (clips) {
+            mv.gait(e, p, partial, legs, arms);
+            mov = Math.max(mv.moving(partial), mv.airborne(partial));
+            run = mv.dashing(partial);
+        } else Walk.apply(e, p, partial, st * mov, arms);
         for (Playing pl : oldIdle) layer(p, pl, now, st * (1F - mov) * pl.weight(now), 1F, arms, e);
-        if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F : 1F - mov), 1F - mov, arms, e);
+        if (idle != null) layer(p, idle, now, st * idle.weight(now) * (wield != null ? 1F - run : 1F - mov), 1F - mov, arms, e);
+        if (clips) mv.over(e, p, partial, legs, arms);
         for (Playing pl : loco) {
             float w = pl.weight(now);
             layer(p, pl, now, w, 1F, arms, e);
             if (w > 0.001F && pl.clip.id.getPath().endsWith("/dive")) WirePose.along(e, p, partial, wentO.lerp(went, partial), w);
         }
         float ln = Mth.lerp(partial, leanO, lean);
-        if (move != null && Math.abs(ln) > 0.05F) {
+        if ((move != null || run > 0.3F) && Math.abs(ln) > 0.05F) {
             // 曲がる側へ体を倒す（旋回の右=+ で右へ傾く）
             p.rot[Rig.HIPS].premul(q.rotationZ(-ln * Mth.DEG_TO_RAD * 0.8F));
             p.rot[Rig.CHEST].mul(q.rotationZ(-ln * Mth.DEG_TO_RAD * 0.35F));
@@ -487,7 +496,8 @@ public final class HumanAnimator {
         if (forced != null) layer(p, forced, now, 1F, 1F, 1F, e);
         for (Playing pl : adds) layer(p, pl, now, pl.weight(now), 1F, 1F, e);
         WirePose.apply(e, p, partial);
-        body(e, p, partial, now, st, mov);
+        if (clips) mv.react(e, p, partial, legs);
+        body(e, p, partial, now, st, clips ? mv.moving(partial) : mov);
         if (wield != null) {
             // 体が傾いた後で、もう片方の手を柄へ届かせる
             int lead = left(e) ? 1 : 0;
@@ -537,12 +547,16 @@ public final class HumanAnimator {
 
     /** 忍モードの外のプレイヤー: バニラの姿勢に、控えめな重さだけを足す */
     static void plain(LivingEntity e, Pose p, float partial) {
-        float mov = Walk.amount(e, partial), k = BodyConfig.strength();
-        boolean arms = !(e.isUsingItem() || e.swinging);
-        Walk.apply(e, p, partial, 0.55F * k * mov, arms ? 1F : 0F);
+        BodyMoves mv = BodyMoves.use(e, BodyMoves.Look.HITO, false);
+        float k = Math.min(1F, BodyConfig.strength()), arms = e.isUsingItem() || e.swinging ? 0F : 1F;
+        mv.gait(e, p, partial, k, arms);
+        mv.over(e, p, partial, k, arms);
+        mv.react(e, p, partial, k);
         BodyLayer.Mix m = BodyLayer.MIX.clear();
         m.strength = 0.62F;
-        m.walk = mov;
+        m.walk = mv.moving(partial);
+        m.fly = mv.airborne(partial);
+        m.busy = mv.landing() * 0.7F;
         m.partial = partial;
         m.world = AnimWorld.inWorld() || PlayerPoser.drawing() == null;
         m.headYaw = headYaw(e, partial);
@@ -563,6 +577,11 @@ public final class HumanAnimator {
         m.busy = Math.max(m.busy, signs.weight * 0.5F);
         for (Playing pl : loco) m.loco = Math.max(m.loco, pl.weight(now));
         m.walk = mov * (1F - m.loco);
+        if (BodyLayer.wanted(e)) {
+            BodyMoves mv = BodyMoves.use(e, st > 0.5F ? BodyMoves.Look.SHINOBI : BodyMoves.Look.HITO, false);
+            m.fly = mv.airborne(partial);
+            m.busy = Math.max(m.busy, mv.landing() * 0.7F);
+        }
         m.world = AnimWorld.inWorld() || PlayerPoser.drawing() == null;
         m.headYaw = headYaw(e, partial);
         BodyLayer.apply(p, e, m);

@@ -381,6 +381,7 @@ public final class Hit {
             }
         }
         HitStop.launch(level, target, new Vec3(x, y, z), stop);
+        dev.kiso.ninkai.combat.effect.Knockdown.launched(level, target, new Vec3(x, y, z), stop);
     }
 
     // ------------------------------------------------------------ 演出

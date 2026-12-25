@@ -66,6 +66,30 @@ public final class BodyState {
     boolean scraping;
     int scrapeId;
 
+    /** 体を運ぶクリップ */
+    final BodyMoves moves = new BodyMoves(this);
+
+    /** 押された勢いで滑っている間（歩きの足を出さない） */
+    boolean sliding() {
+        return skidT > 0 || hitAge < 10 && speed > 0.06F || skid.to > 0.3F;
+    }
+
+    int hitAge() {
+        return hitAge;
+    }
+
+    double hitDirX() {
+        return hitX;
+    }
+
+    double hitDirZ() {
+        return hitZ;
+    }
+
+    float hitPower() {
+        return mergeS;
+    }
+
     private BodyState() {
         all.to = all.x = upper.to = upper.x = 1F;
     }
@@ -221,6 +245,7 @@ public final class BodyState {
             }
             if (!Float.isNaN(best)) groundTo[h] = best * 17.07F / Math.max(0.1F, e.getScale());
         }
+        moves.tick(e, out, free, vy, brakeT > 0);
         onGround = g;
         wasGround = g;
         pvx = vx;
@@ -250,6 +275,7 @@ public final class BodyState {
         kneelT = brakeT = skidT = 0;
         holdP = holdR = holdB = holdS = 0F;
         scraping = false;
+        moves.reset();
         speed = forward = right = 0F;
     }
 
@@ -299,7 +325,11 @@ public final class BodyState {
         if (s.mergeAge > 2) s.twist = -s.twist;
         s.mergeAge = 0;
         s.hitAge = 0;
-        if (more > 0F) s.push(e, more, s.lastH, s.lastDown);
+        if (s.lastDown <= 0F) {
+            float r = e.yBodyRot * Mth.DEG_TO_RAD, sin = Mth.sin(r), cos = Mth.cos(r);
+            s.moves.hurt(e, (float) (-sin * s.hitX + cos * s.hitZ), (float) (-cos * s.hitX - sin * s.hitZ), k, more == k);
+        }
+        if (more > 0F) s.push(e, more * BodyMoves.hurtSoft(s), s.lastH, s.lastDown);
         if (k >= 0.8F) s.kneelT = 9;
     }
 

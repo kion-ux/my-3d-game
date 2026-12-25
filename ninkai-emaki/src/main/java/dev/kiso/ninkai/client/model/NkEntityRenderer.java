@@ -107,7 +107,7 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
         out.scale(scale).rotate(Axis.YP.rotationDegrees(180F - yaw));
         float pitch = bodyPitch(entity, partial);
         if (pitch != 0F) out.translate(0F, entity.getBbHeight() * 0.5F / scale, 0F).rotate(Axis.XP.rotationDegrees(pitch)).translate(0F, -entity.getBbHeight() * 0.5F / scale, 0F);
-        if (l != null && l.deathTime > 0 && !ClipLibrary.has(m.animator.resolve("death"))) {
+        if (l != null && l.deathTime > 0 && !ClipLibrary.has(m.animator.resolve("death")) && !NkHumanoidPose.falls(m, l)) {
             float f = Math.min(1F, Mth.sqrt((l.deathTime + partial - 1F) / 20F * 1.6F));
             out.rotate(Axis.ZP.rotationDegrees(f * 90F));
         }

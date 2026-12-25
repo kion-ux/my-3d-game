@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.anim.human;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.kiso.ninkai.client.anim.body.BodyLayer;
+import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import dev.kiso.ninkai.client.anim.rig.Pose;
 import dev.kiso.ninkai.client.anim.rig.Rig;
 import dev.kiso.ninkai.mixin.anim.LivingEntityRendererInvoker;
@@ -243,6 +244,10 @@ public final class PlayerPoser {
         overlays(m);
     }
 
+    private static boolean dead(LivingEntity e, Pose p) {
+        return BodyMoves.use(e, BodyMoves.Look.HITO, false).dying(e, p);
+    }
+
     /** {@link PlayerModel#setupAnim} の最後に呼ばれる */
     public static void afterSetup(PlayerModel<?> m, LivingEntity e, boolean slim) {
         if (viewArm >= 0) {
@@ -252,6 +257,14 @@ public final class PlayerPoser {
         if (e != drawing || !(e instanceof AbstractClientPlayer p) || p.isSpectator()) return;
         HumanAnimator a = HumanAnimator.peek(p);
         boolean on = a != null && a.active();
+        if (p.deathTime > 0 && AnimWorld.inWorld() && BodyMoves.collapses(p)) {
+            base(Parts.of(m), slim, DRAW);
+            if (!dead(p, DRAW)) DRAW.solve();
+            apply(Parts.of(m), DRAW);
+            overlays(m);
+            current = DRAW;
+            return;
+        }
         if (p.isSleeping() || p.deathTime > 0 || !on && !(AnimWorld.inWorld() && BodyLayer.wanted(p))) return;
         base(Parts.of(m), slim, DRAW);
         if (on) a.evaluate(p, DRAW, partial());
@@ -417,6 +430,10 @@ public final class PlayerPoser {
         BASE_Q.set(bq);
         BASE_P.set(bp);
         HumanAnimator a = HumanAnimator.peek(p);
+        if (p.deathTime > 0 && BodyMoves.collapses(p) && dead(p, c.pose)) {
+            c.frame = frame;
+            return c.pose;
+        }
         if (a != null && a.active()) a.evaluate(p, c.pose, partial);
         else if (BodyLayer.wanted(p) && !p.isSleeping() && p.deathTime <= 0) HumanAnimator.plain(p, c.pose, partial);
         else c.pose.solve();

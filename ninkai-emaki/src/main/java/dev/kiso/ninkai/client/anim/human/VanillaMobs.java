@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.anim.human;
 
 import dev.kiso.ninkai.client.anim.body.BodyLayer;
+import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import dev.kiso.ninkai.client.anim.body.Walk;
 import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.client.anim.rig.Pose;
@@ -21,6 +22,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.AbstractIllager;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -56,9 +60,31 @@ public final class VanillaMobs {
         return new ModelPart[] {m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants};
     }
 
+    private static BodyMoves.Look look(LivingEntity e) {
+        return e instanceof Zombie && !(e instanceof ZombifiedPiglin) ? BodyMoves.Look.SHIKABANE : BodyMoves.Look.HEI;
+    }
+
+    /** 倒れる動きをこちらで見せる相手か。横倒しの代わりに {@link #begin} が最期の姿を作る */
+    public static boolean falls(LivingEntity e, EntityModel<?> model) {
+        if (e.deathTime <= 0 || !AnimWorld.inWorld() || !BodyMoves.collapses(e)) return false;
+        return e instanceof net.minecraft.client.player.AbstractClientPlayer ? model instanceof PlayerModel : TYPES.contains(e.getType()) && ours(model) && BodyLayer.mobs();
+    }
+
+    /** 腕がバニラの決まった形（術・喜び・品定め・踊り）を取っている */
+    private static boolean posing(LivingEntity e) {
+        if (e instanceof AbstractIllager i) return switch (i.getArmPose()) {
+            case SPELLCASTING, CELEBRATING, CROSSBOW_CHARGE, CROSSBOW_HOLD, BOW_AND_ARROW -> true;
+            default -> false;
+        };
+        return e instanceof AbstractPiglin p && switch (p.getArmPose()) {
+            case ADMIRING_ITEM, DANCING, CROSSBOW_CHARGE, CROSSBOW_HOLD -> true;
+            default -> false;
+        };
+    }
+
     /** {@code setupAnim} の直後 */
     public static void begin(LivingEntity e, EntityModel<?> model) {
-        if (!TYPES.contains(e.getType()) || !ours(model) || !AnimWorld.inWorld() || e.deathTime > 0) return;
+        if (!TYPES.contains(e.getType()) || !ours(model) || !AnimWorld.inWorld() || e.deathTime > 0 && !falls(e, model)) return;
         HumanAnimator anim = HumanAnimator.peek(e);
         boolean engaged = Midare.engaged(e), physics = BodyLayer.mobs() && BodyLayer.wanted(e);
         if (engaged && anim == null) anim = HumanAnimator.of(e);
@@ -73,20 +99,25 @@ public final class VanillaMobs {
         PlayerPoser.base(parts, false, p);
         Vector3f chest0 = new Vector3f(p.wpos[Rig.CHEST]);
         Quaternionf chestQ = new Quaternionf(p.wrot[Rig.CHEST]);
-        boolean aim = BodyLayer.aiming(e), illager = e instanceof AbstractIllager;
-        float mov = Walk.amount(e, partial), arms = aim ? 0F : 1F, slack = arms * (illager ? 0.5F : 1F);
-        Walk.apply(e, p, partial, mov * (illager ? 0.6F : 1F), arms);
-        // だらりとした肘
-        double t = (e.tickCount + partial) * 0.09 + e.getId();
-        for (int h = 0; h < 2; h++) p.rot[h == 0 ? Rig.FOREARM_R : Rig.FOREARM_L].rotateX((13F + 4F * (float) Math.sin(t + h * 1.9)) * slack * Mth.DEG_TO_RAD);
-        float act = acting ? anim.foe(e, p, engaged, mov) : 0F;
-        BodyLayer.Mix m = BodyLayer.MIX.clear();
-        m.partial = partial;
-        m.walk = mov;
-        if (!physics) m.strength = 0F;
-        m.busy = Math.max(act, e instanceof Mob mob && mob.getAttackAnim(partial) > 0F ? 0.35F : 0F);
-        m.headYaw = HumanAnimator.headYaw(e, partial);
-        BodyLayer.apply(p, e, m);
+        float arms = BodyLayer.aiming(e) || posing(e) ? 0F : 1F, k = physics ? Math.min(1F, dev.kiso.ninkai.client.anim.body.BodyConfig.strength()) : 0F;
+        BodyMoves mv = BodyMoves.use(e, look(e), false);
+        boolean dead = e.deathTime > 0 && mv.dying(e, p);
+        if (!dead) {
+            mv.gait(e, p, partial, k, arms);
+            mv.over(e, p, partial, k, arms);
+            float mov = mv.moving(partial) * k;
+            float act = acting ? anim.foe(e, p, engaged, mov) : 0F;
+            mv.weapon(e, p, partial, k * (1F - Math.min(1F, act)));
+            mv.react(e, p, partial, k);
+            BodyLayer.Mix m = BodyLayer.MIX.clear();
+            m.partial = partial;
+            m.walk = mov;
+            if (!physics) m.strength = 0F;
+            m.fly = mv.airborne(partial) * k;
+            m.busy = Math.max(Math.max(act, mv.landing() * 0.7F), mv.striking(partial) * 0.85F * k);
+            m.headYaw = HumanAnimator.headYaw(e, partial);
+            BodyLayer.apply(p, e, m);
+        }
         PlayerPoser.apply(parts, p);
         if (parts.hat() != null) parts.hat().copyFrom(parts.head());
         if (model instanceof PlayerModel<?> o) { // ピグリンの服

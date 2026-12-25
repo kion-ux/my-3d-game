@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.model;
 
+import dev.kiso.ninkai.client.anim.body.BodyMoves;
 import dev.kiso.ninkai.client.anim.clip.ClipLibrary;
 import dev.kiso.ninkai.util.NkId;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -35,14 +36,20 @@ public class NkHumanoidRenderer<T extends LivingEntity> extends NkEntityRenderer
         return "player/idle_ninja";
     }
 
+    /** 体つき。得物を振る並の兵なら HEI、屍なら SHIKABANE（振り・振りかぶり・立ち姿まで付く）。忍は SHINOBI */
+    protected BodyMoves.Look look(T entity) {
+        return BodyMoves.Look.SHINOBI;
+    }
+
     @Override
     protected void setup(T entity, NkModelInstance m) {
+        m.animator.look(look(entity));
         String idle = idleClip(entity), run = runClip(entity);
         NkLocomotion loco = m.animator.locomotion();
         if (ClipLibrary.has(NkId.of(idle))) loco.idle(idle);
         // 走りの基準は 0.3ブロック/tick。それより速い/遅い分は再生速度で吸収する
         if (ClipLibrary.has(NkId.of(run))) {
-            loco.whenMoving(run, ClipLibrary.get(NkId.of(run)).length * 0.3F, s -> !s.sitting && !s.inWater && s.onGround && Mth.abs(s.speed) > 0.2F * s.scale);
+            loco.whenMoving(run, ClipLibrary.get(NkId.of(run)).length * 0.3F, s -> !(run.equals("player/ninja_run") && NkHumanoidPose.moving(m)) && !s.sitting && !s.inWater && s.onGround && Mth.abs(s.speed) > 0.2F * s.scale);
         }
         m.animator.add(new NkGait(!loco.isEmpty()));
     }

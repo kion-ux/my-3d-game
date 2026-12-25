@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.input.move;
 import dev.kiso.ninkai.client.camera.CameraKick;
 import dev.kiso.ninkai.client.camera.CameraShake;
 import dev.kiso.ninkai.client.camera.LeapCamera;
+import dev.kiso.ninkai.jutsu.hiden.sumi.SumiSuberi;
 import dev.kiso.ninkai.mobility.Mobility;
 import dev.kiso.ninkai.mobility.MoveAction;
 import dev.kiso.ninkai.mobility.WallProbe;
@@ -108,7 +109,8 @@ final class Flow {
         double brake = MoveEngine.wish.dot(dir) < -0.3 ? 0.03 : 0; // 後ろへ入れると踏ん張る
         // 平らな所ではゆっくり落ち、下りでは増し、上りでは早く落ちる
         double fall = ground ? -MoveEngine.motion().y : 0;
-        s = s * (MoveEngine.onWater ? 0.982 : 0.972) - 0.0025 - brake + (fall > 0 ? fall * 0.12 : fall * 0.10);
+        boolean ink = SumiSuberi.inked(p); // 墨すべりは、氷の上のように長く伸びる
+        s = s * (MoveEngine.onWater ? 0.982 : ink ? 0.989 : 0.972) - (ink ? 0.0015 : 0.0025) - brake + (fall > 0 ? fall * 0.12 : fall * 0.10);
         s = Math.min(TOP, s);
         if (under) s = Math.max(s, 0.30); // 梁の下では必ず向こうへ抜ける
         MoveEngine.momentum = true;

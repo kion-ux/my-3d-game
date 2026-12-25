@@ -30,6 +30,8 @@ public final class Wield {
     String stance = "idle_ninja", run = "ninja_run";
     /** 印の代わりに得物で切る動き（ループ）。null=手で結ぶ */
     @Nullable String seal;
+    /** 滑り込みの動き（ループ）。null=素手と同じ */
+    @Nullable String slide;
     /** 利き手の握りから、もう片方の握りまで（px, +=石突き側） */
     float grip = 8F;
 
@@ -49,6 +51,11 @@ public final class Wield {
 
     public Wield seal(String clip) {
         seal = clip;
+        return this;
+    }
+
+    public Wield slide(String clip) {
+        slide = clip;
         return this;
     }
 

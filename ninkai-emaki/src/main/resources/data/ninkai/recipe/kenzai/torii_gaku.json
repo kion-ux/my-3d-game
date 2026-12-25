@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GLG",
+  "IPI",
+  "GLG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:gold_nugget"
+  },
+  "L": {
+   "item": "ninkai:torii_nuki"
+  },
+  "I": {
+   "item": "minecraft:black_dye"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "ninkai:torii_gaku",
+  "count": 1
+ }
+}

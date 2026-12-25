@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:torii_nuki"
+  }
+ ],
+ "result": {
+  "id": "ninkai:torii_ko_nuki",
+  "count": 3
+ }
+}

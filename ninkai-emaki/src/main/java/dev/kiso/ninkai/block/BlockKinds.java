@@ -43,6 +43,10 @@ final class BlockKinds {
         Map.entry("hang_lamp", (s, p) -> new HangLampBlock(s, p)),
         Map.entry("tall_lamp", (s, p) -> new TallLampBlock(s, p)),
         Map.entry("tall", (s, p) -> new TallBlock(s, p)),
+        Map.entry("span", (s, p) -> new SpanBlock(s, p)),
+        Map.entry("torii_post", (s, p) -> new ToriiPostBlock(s, p)),
+        Map.entry("strike", (s, p) -> new StrikeBlock(s, p)),
+        Map.entry("offering", (s, p) -> new OfferingBlock(s, p)),
         Map.entry("tatami", (s, p) -> new TatamiBlock(s.shape(), p)));
 
     private BlockKinds() {}

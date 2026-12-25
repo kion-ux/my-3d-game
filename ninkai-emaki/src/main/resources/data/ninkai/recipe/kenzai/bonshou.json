@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " I ",
+  "CCC",
+  "CCC"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "C": {
+   "item": "minecraft:copper_block"
+  }
+ },
+ "result": {
+  "id": "ninkai:bonshou",
+  "count": 1
+ }
+}

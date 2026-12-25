@@ -8,6 +8,7 @@
 """
 import functools
 import io
+import copy
 import json
 import math
 import os
@@ -308,7 +309,17 @@ class Pack:
             for part in bs['multipart']:
                 if ok(part.get('when', {})):
                     s.parts.append(self._entry(part['apply']))
+        if s.info and s.info.spec.get('moving') and int(props.get('part', 0)) == s.info.spec.get('height', 1) - 1:
+            r = rid.split(':')[-1]                     # 実機では SwingRenderer が描く揺れる部分を、止まった形で足す
+            s.parts.append([(1, self.bake_low(f'ninkai:block/yashiro/{r}/body', s.info.spec.get('height', 1) - 1, dict(north=0, east=90, south=180, west=270)[props['facing']]))])
         return s
+
+    def bake_low(self, rid, dy, ry):
+        """dy ブロック下へずらして焼く"""
+        q = self.bake(rid, 0, ry)
+        o = copy.copy(q)
+        o.P = q.P - np.array([0., dy, 0.])
+        return o
 
     def _entry(self, v):
         v = v if isinstance(v, list) else [v]

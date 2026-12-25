@@ -1,0 +1,138 @@
+{
+  "block.taiko": {
+    "subtitle": "subtitles.ninkai.block.taiko",
+    "sounds": [
+      {
+        "name": "ninkai:block/taiko_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:block/taiko_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:block/taiko_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "block.taiko_rim": {
+    "subtitle": "subtitles.ninkai.block.taiko_rim",
+    "sounds": [
+      {
+        "name": "ninkai:block/taiko_rim_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:block/taiko_rim_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "block.oodaiko": {
+    "subtitle": "subtitles.ninkai.block.oodaiko",
+    "sounds": [
+      {
+        "name": "ninkai:block/oodaiko_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:block/oodaiko_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:block/oodaiko_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "block.bonshou": {
+    "subtitle": "subtitles.ninkai.block.bonshou",
+    "sounds": [
+      {
+        "name": "ninkai:block/bonshou_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/bonshou_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.hanshou": {
+    "subtitle": "subtitles.ninkai.block.hanshou",
+    "sounds": [
+      {
+        "name": "ninkai:block/hanshou_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/hanshou_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/hanshou_3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.suzuo": {
+    "subtitle": "subtitles.ninkai.block.suzuo",
+    "sounds": [
+      {
+        "name": "ninkai:block/suzuo_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:block/suzuo_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:block/suzuo_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "block.saisen": {
+    "subtitle": "subtitles.ninkai.block.saisen",
+    "sounds": [
+      {
+        "name": "ninkai:block/saisen_1",
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/saisen_2",
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/saisen_3",
+        "volume": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.misu": {
+    "subtitle": "subtitles.ninkai.block.misu",
+    "sounds": [
+      {
+        "name": "ninkai:block/misu_1",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/misu_2",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:block/misu_3",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

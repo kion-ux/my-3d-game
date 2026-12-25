@@ -230,6 +230,51 @@
   },
   "ninkai:tsuji_andon": {
    "burn_time": 200
+  },
+  "ninkai:torii_ko_hashira": {
+   "burn_time": 300
+  },
+  "ninkai:torii_ko_nuki": {
+   "burn_time": 300
+  },
+  "ninkai:torii_ko_kasagi": {
+   "burn_time": 300
+  },
+  "ninkai:torii_hashira": {
+   "burn_time": 300
+  },
+  "ninkai:torii_nuki": {
+   "burn_time": 300
+  },
+  "ninkai:torii_kasagi": {
+   "burn_time": 300
+  },
+  "ninkai:torii_gaku": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_hashira": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_nuki": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_kasagi": {
+   "burn_time": 300
+  },
+  "ninkai:torii_dai_gaku": {
+   "burn_time": 300
+  },
+  "ninkai:shimenawa": {
+   "burn_time": 100
+  },
+  "ninkai:shimenawa_dai": {
+   "burn_time": 100
+  },
+  "ninkai:emakake": {
+   "burn_time": 200
+  },
+  "ninkai:saisenbako": {
+   "burn_time": 200
   }
  }
 }

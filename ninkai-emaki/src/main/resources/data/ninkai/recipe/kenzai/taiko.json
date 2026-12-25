@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "LPL",
+  "PCP",
+  "SPS"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "C": {
+   "item": "minecraft:string"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "ninkai:taiko",
+  "count": 1
+ }
+}

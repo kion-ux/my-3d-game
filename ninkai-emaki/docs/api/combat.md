@@ -86,6 +86,7 @@ public static final MeleeStyle FUDE = MeleeStyles.register(MeleeStyle.of("sumizo
     .charged(MeleeMove.charged("fude_tame", …))        // 任意。長押しで溜める。溜めの間は "fude_tame_hold"（loop）を繰り返す
     .edge("item_r:6,34")                               // 軌跡を描く骨と、骨の先の範囲(px)
     .color(0x26242C)
+    .dust(0x3A3742)                                    // 任意。叩きつけの煙の色（墨・灰など、土でない物を撒く型だけ）
     .flourish("fude_draw", "fude_rest")                // 任意。手に取った時 / 戦い終えた時の見得
     .hooks(new MeleeHooks() {                          // 必要な物だけ書く
         public void prepare(MeleeSwing s, LivingEntity target, Hit hit) { hit.effect(NkEffects.BLEED, 60); }

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class HiryuuTenshou extends Jutsu {
     /** 槍が手を離れる / 輪が開く / 輪が閉じて光る / 龍が雲を割る / 顎が開く / 放つ / 爆ぜる / 腕組みを解く / 槍が立つ / 抜く / 終わり */
-    public static final int THROW = 29, WA = 30, HIKARI = 52, RYUU = 56, TAMA = 86, HANATSU = 110, BAKU = 114, YOIN = 160, OCHI = 168, NUKU = 177, END = 200;
+    public static final int THROW = 29, WA = 30, HIKARI = 52, RYUU = 56, TAMA = 86, HANATSU = 110, BAKU = 114, YOIN = 160, OCHI = 168, NUKU = 187, END = 210;
     /** 連なる爆炎の時刻 */
     public static final int[] REN = {123, 131, 140, 150};
     /** 的までの最も近い間合い。爆ぜる所が術者に掛からないように */

@@ -406,8 +406,8 @@ def hiryuu_tentou():
 
 
 def hiryuu_tenshou():
-    """奥義・緋龍天昇（200 tick）。0 頭上で回す → 14 止め → 17 槍を横に構える → 26 仰け反って天へ投げる(29) → 見上げる → 86 右手を掲げて龍に狙いを示す → 110 振り下ろす → 116 背を向けて腕を組む → 168 槍が落ちて来る → 178 抜く → 200 構え"""
-    c = yari('hiryuu_tenshou', 200, step=.25, mask='full', fade=(4, 6))
+    """奥義・緋龍天昇（210 tick）。0 頭上で回す → 14 止め → 17 槍を横に構える → 26 仰け反って天へ投げる(29) → 見上げる → 86 右手を掲げて龍に狙いを示す → 110 振り下ろす → 116 背を向けて腕を組む → 168 槍が落ちて来る → 188 抜く → 210 構え"""
+    c = yari('hiryuu_tenshou', 210, step=.25, mask='full', fade=(4, 6))
     ks = [(0, (6.6, 10.2, -14), (1, .20, 0), 'smooth', (18, -4, -2))]
     c.key(0, OVER, tip=(1, .1, 0))
     spin(c, 0, 13.4, 3.0, power=1.45, step=.6, ks=ks)
@@ -454,20 +454,22 @@ def hiryuu_tenshou():
     c.key(168, kumi, chest=(4, 2, 0), look=(-6, 150, 0), hips_pos=(0, -.8, -1.0), ease='inout_sine')
     tk = dict(kumi, reachw_r=0, reachw_l=0, plantw_r=1, hips=(0, 168, 0), chest=(2, -16, 0), look=(-4, 146, 0), hand=(-12.0, 26.0, -1.6), tip=(0, -1.0, .02), elbow_r=8, arm_l=(4, 0, -12), forearm_l=(26, 0, 0), hips_pos=(-.6, -1.2, -1.0))
     c.key(176, tk, ease='inout_sine')
-    c.key(179, tk, hips_pos=(-.8, -1.6, -.9), hand=(-12.0, 25.6, -1.6), ease='inout_sine')
+    # 傍らの槍に手を掛けて、見得
+    c.key(183, tk, chest=(5, -15, 0), hips_pos=(-.7, -1.5, -.9), look=(-6, 158, 0), ease='inout_sine')
+    c.key(189, tk, hips_pos=(-.8, -1.6, -.9), hand=(-12.0, 25.6, -1.6), ease='inout_sine')
     # 抜いて、前へ向き直りながら一回し
-    c.key(183, tk, hips=(2, 140, 0), chest=(6, -6, 0), hand=(-9.6, 30.0, 0), tip=(.30, -.94, .1), look=(4, 90, 0), foot_r=(2.6, 1.0, -1.0, 0, -110), foot_l=(1.0, 0, 1.6, 0, 130), hips_pos=(-.4, -1.0, -.6), ease='inout_sine')
-    c.key(187, KAMAE, hips=(2, 60, 0), hips_pos=(0, -1.4, -.2), torso=(2, 0, 0), chest=(6, 8, 0), hand=(3.0, 29.4, -3.4), tip=(.70, .30, .62), foot_r=(3.6, 0, 1.6, 0, -20), foot_l=(-1.6, .8, 1.0, 0, 60), look=(4, 20, 0), arm_l=(60, 0, -50), reachw_r=0, reachw_l=0, plantw_r=1, ease='smooth')
-    c.key(191, KAMAE, hips=(2, -6, 0), hips_pos=(0, -1.8, 0), chest=(4, -8, 0), hand=(9.4, 24.0, -3.2), tip=(.60, .56, -.56), foot_l=(-2.8, .6, -3.4, 0, 8), reachw_r=0, reachw_l=0, plantw_r=1, ease='smooth')
-    c.key(195, KAMAE, hips_pos=(.4, -3.8, .8), chest=(-8, -14, 0), reachw_r=0, reachw_l=0, plantw_r=1, ease='out_cubic')
-    c.key(200, KAMAE, reachw_r=0, reachw_l=0, plantw_r=1, ease='inout_sine')
-    c.ev([.6, 'sound:hiden.hiryuusou.spin'], [5.4, 'sound:hiden.hiryuusou.spin'], [9.4, 'sound:hiden.hiryuusou.spin'], [15.2, 'sound:hiden.hiryuusou.set'], [15.2, 'fx:core/step_dust@root'], [27.8, 'sound:hiden.hiryuusou.big'], [109, 'fx:core/step_dust@root'], [183, 'sound:hiden.hiryuusou.spin'], [195, 'fx:core/step_dust@root'], [195, 'sound:hiden.hiryuusou.set'])
+    c.key(193, tk, hips=(2, 140, 0), chest=(6, -6, 0), hand=(-9.6, 30.0, 0), tip=(.30, -.94, .1), look=(4, 90, 0), foot_r=(2.6, 1.0, -1.0, 0, -110), foot_l=(1.0, 0, 1.6, 0, 130), hips_pos=(-.4, -1.0, -.6), ease='inout_sine')
+    c.key(197, KAMAE, hips=(2, 60, 0), hips_pos=(0, -1.4, -.2), torso=(2, 0, 0), chest=(6, 8, 0), hand=(3.0, 29.4, -3.4), tip=(.70, .30, .62), foot_r=(3.6, 0, 1.6, 0, -20), foot_l=(-1.6, .8, 1.0, 0, 60), look=(4, 20, 0), arm_l=(60, 0, -50), reachw_r=0, reachw_l=0, plantw_r=1, ease='smooth')
+    c.key(201, KAMAE, hips=(2, -6, 0), hips_pos=(0, -1.8, 0), chest=(4, -8, 0), hand=(9.4, 24.0, -3.2), tip=(.60, .56, -.56), foot_l=(-2.8, .6, -3.4, 0, 8), reachw_r=0, reachw_l=0, plantw_r=1, ease='smooth')
+    c.key(205, KAMAE, hips_pos=(.4, -3.8, .8), chest=(-8, -14, 0), reachw_r=0, reachw_l=0, plantw_r=1, ease='out_cubic')
+    c.key(210, KAMAE, reachw_r=0, reachw_l=0, plantw_r=1, ease='inout_sine')
+    c.ev([.6, 'sound:hiden.hiryuusou.spin'], [5.4, 'sound:hiden.hiryuusou.spin'], [9.4, 'sound:hiden.hiryuusou.spin'], [15.2, 'sound:hiden.hiryuusou.set'], [15.2, 'fx:core/step_dust@root'], [27.8, 'sound:hiden.hiryuusou.big'], [109, 'fx:core/step_dust@root'], [193, 'sound:hiden.hiryuusou.spin'], [205, 'fx:core/step_dust@root'], [205, 'sound:hiden.hiryuusou.set'])
     ks += [(15.6, (8.4, -5.0, -14), (-.99, .10, -.08), 'out_cubic'), (24.6, (8.2, -5.6, -14), (-.99, .09, -.08), 'inout_sine'), (27.2, (11.8, -8.0, -4), (-.12, .74, -.66), 'inout_sine'), (28.4, (8.6, 3.6, -13), (-.08, .86, -.5), 'in_quad', (18, -10, -3)), (29.2, *E_NAGE, 'linear', (17, -6, -4)), (31.4, (6.0, 8.0, -15), (-.06, .9, -.4), 'out_cubic', (17, -6, -4)), (40, *E_GONE, 'inout_sine'),
            (50, *E_GONE), (53.4, (9.6, .4, -13.5), (0, .9, -.3), 'out_cubic', (15, -15, -4)), (56.6, (10.2, -.4, -13.2), (0, .9, -.3), 'inout_sine', (15, -15, -4)), (61, *E_GONE, 'inout_sine'), (86, *E_GONE), (92, (11.4, -4.6, -14.5), (0, .9, -.3), 'out_cubic', (14, -17, -6)), (100, (11.6, -4.2, -14.4), (0, .9, -.3), 'inout_sine', (14, -17, -6)), (107.6, (12.2, -2.0, -13.0), (0, .9, -.3), 'inout_sine', (15, -16, -5)),
-           (110, (4.6, -5.0, -15.5), (0, -.1, -1), 'in_quad'), (112.5, (4.6, -6.4, -15), (0, -.1, -1), 'out_cubic'), (120, *E_GONE, 'inout_sine'), (170, *E_GONE), (177, (9.8, -6.0, -13), (.02, -.99, -.05), 'inout_sine'), (180, (9.8, -6.8, -13), (.02, -.99, -.05), 'inout_sine'), (184, (10.6, 1.0, -12.5), (.1, -.95, .1), 'out_cubic', (17, -12, -3)),
-           (188, (11.2, 1.0, -11.5), (.3, .3, .9), 'smooth', (17, -12, -3)), (191.5, (10.8, -1.0, -12.5), (.3, .8, -.5), 'smooth', (16, -14, -3)), (195.4, (7.8, -8.4, -12.6), (-.20, .13, -.97), 'out_cubic'), (200, *E_KAMAE, 'inout_sine')]
+           (110, (4.6, -5.0, -15.5), (0, -.1, -1), 'in_quad'), (112.5, (4.6, -6.4, -15), (0, -.1, -1), 'out_cubic'), (120, *E_GONE, 'inout_sine'), (170, *E_GONE), (177, (9.8, -6.0, -13), (.02, -.99, -.05), 'inout_sine'), (190, (9.8, -6.8, -13), (.02, -.99, -.05), 'inout_sine'), (194, (10.6, 1.0, -12.5), (.1, -.95, .1), 'out_cubic', (17, -12, -3)),
+           (198, (11.2, 1.0, -11.5), (.3, .3, .9), 'smooth', (17, -12, -3)), (201.5, (10.8, -1.0, -12.5), (.3, .8, -.5), 'smooth', (16, -14, -3)), (205.4, (7.8, -8.4, -12.6), (-.20, .13, -.97), 'out_cubic'), (210, *E_KAMAE, 'inout_sine')]
     c.eye(ks)
-    c.view('l', [(0, (-6.4, 6.0, -13), (-15, -7, -4), 40), (13, (-6.4, 6.0, -13), (-15, -7, -4), 40), (16, (-9.0, -7.0, -12), (-14, -16, -4), 40, 'out_cubic'), (24, (-9.0, -7.4, -12), (-14, -16, -4), 40), (28, *OFF_L, 'inout_sine'), (200, *OFF_L)])
+    c.view('l', [(0, (-6.4, 6.0, -13), (-15, -7, -4), 40), (13, (-6.4, 6.0, -13), (-15, -7, -4), 40), (16, (-9.0, -7.0, -12), (-14, -16, -4), 40, 'out_cubic'), (24, (-9.0, -7.4, -12), (-14, -16, -4), 40), (28, *OFF_L, 'inout_sine'), (210, *OFF_L)])
     cam(c, (0, 0, 0, 0), (12, 1.2, -1.4, 1.2), (16, -1.2, .4, 0, 'out_cubic'), (25, -.4, 0, 0), (28, 2.4, -.8, .8), (30, -1.4, .8, -.6, 'in_quad'), (40, 0, 0, 0, 'out_sine'), (107, 1.0, 0, 0), (110.6, -2.8, .4, -.6, 'in_quad'), (124, 0, 0, 0, 'out_sine'), (200, 0, 0, 0))
     return c
 

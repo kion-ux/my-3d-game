@@ -79,6 +79,11 @@ public final class Bakuen {
 
     /** 爆発。r は火の玉の半径。衝撃波はその2.6倍まで届く */
     public static void saku(FxContext c, Vec3 at, float r, Iro iro) {
+        saku(c, at, r, iro, true);
+    }
+
+    /** @param pillar 立ち昇る煙の柱を残すか。false なら、余韻の煙は術の側で描く */
+    public static void saku(FxContext c, Vec3 at, float r, Iro iro, boolean pillar) {
         FxGround g = c.ground(r * 2.7F);
         Vec3 mid = at.add(0, r * 0.42, 0);
         // 一段目: 白。くっきりした玉が一気に開く
@@ -127,9 +132,9 @@ public final class Bakuen {
         });
         // 塊: 殻を破って転がり出る。熱いうちは明るく、煙になるほど大きく暗く
         Curve cool = Curve.of(0, 1.02F, 0.14F, 0.80F, 0.32F, 0.56F, 0.55F, 0.32F, 1, 0.16F), tear = Curve.of(0, 0, 0.5F, 0.03F, 1, 1), puff = Curve.of(0, 0.42F, 0.25F, 0.92F, 1, 1.55F);
-        c.emit("smoke_billow").ramp(iro.cool).glow(0.08F).bloom(0.28F).lit(0.25F).soft(1.2F).at(at.add(0, r * 0.30, 0)).ring(r * 0.50F, 0.6F).outward().speed(r * 0.030F, r * 0.068F).lift(r * 0.014F).drag(0.87F).gravity(-0.003F).life(30, 54).size(r * 0.24F, r * 0.40F)
+        if (pillar) c.emit("smoke_billow").ramp(iro.cool).glow(0.08F).bloom(0.28F).lit(0.25F).soft(1.2F).at(at.add(0, r * 0.30, 0)).ring(r * 0.50F, 0.6F).outward().speed(r * 0.030F, r * 0.068F).lift(r * 0.014F).drag(0.87F).gravity(-0.003F).life(30, 54).size(r * 0.24F, r * 0.40F)
             .sizeCurve(puff).heat(cool).erode(tear).alpha(0.97F, Curve.HOLD_FADE).rotation(-60, 60).after(2).burst(18);
-        for (int i = 0; i < 3; i++) {
+        if (pillar) for (int i = 0; i < 3; i++) {
             c.emit("smoke_billow").ramp(iro.cool).glow(0.08F).bloom(0.25F).lit(0.25F).soft(1.2F).at(at.add(0, r * (0.7 + 0.42 * i), 0)).sphere(r * (0.34F + 0.05F * i)).upward(30).speed(r * 0.014F, r * 0.034F).drag(0.93F).gravity(-0.004F).turbulence(0.004F, 0.3F)
                 .life(50, 88).size(r * (0.30F + 0.04F * i), r * (0.46F + 0.05F * i)).sizeCurve(puff).heat(cool).erode(tear).alpha(0.96F, Curve.HOLD_FADE).rotation(-45, 45).after(4 + i * 2).burst(6 + i);
         }

@@ -65,6 +65,8 @@ python3 tools/nk/smooth.py --chain combo_1@9 combo_2    # つなぎ目も調べ�
 
 - **二人ひと組の動き**（決め手・斬り結び）: `python3 tools/nk/pair.py out.png seoi`（`--yaws 90,30 --every 2`、`out.mp4 --slow 2`）。位置合わせと体のめり込みを、書き出す前に見る。
 
+- **身のこなしの修行場**: `call dev.kiso.ninkai.dev.move.ParkourStage#build`（平らな世界に建てる）→ `#auto [log]` で大跳びから受け身まで約21秒を一筆書きで走る → `#stop`。移動・カメラ・布を直したら、これを1回撮って流れが止まらないかを見る。
+
 ## 配布前の点検
 ```bash
 python3 tools/dev/check_assets.py    # 名前・モデル・画像・レシピ・戦利品の抜け（1秒）

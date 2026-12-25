@@ -208,9 +208,12 @@ public final class ShoulderCamera {
         Vec3 sidePoint = pivot.add(right.scale(side * sweep(p, pivot, right.scale(side))));
 
         double speed = Mth.clamp((MoveEngine.speed() - 0.2) / 0.4, 0, 1.5);
-        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0) + fly * 2.9;
+        double wantDist = MoveClientConfig.SHOULDER_DISTANCE.get() + speed * 0.45 + (LockOn.target() != null ? 0.35 : 0) + fly * 2.9 - (MoveEngine.state() == MoveState.WALL_RUN_LEFT || MoveEngine.state() == MoveState.WALL_RUN_RIGHT ? 0.55 : 0);
         Vec3 boom = look.scale(-wantDist);
+        MoveState move = MoveEngine.state();
+        boolean along = move == MoveState.WALL_RUN_LEFT || move == MoveState.WALL_RUN_RIGHT;
         double aside = MoveEngine.speed() > 0.3 && MoveEngine.inFlow() ? glance(p, sidePoint, boom, right) : 0;
+        if (along) aside = move == MoveState.WALL_RUN_RIGHT ? Math.min(aside, -1.05) : Math.max(aside, 1.05); // 壁走り: 壁と反対へ半歩退いて、走る体を画面の真ん中に
         slip += (aside - slip) * CameraClock.approach(Math.abs(aside) > Math.abs(slip) ? 13 : 4, dt);
         if (Math.abs(slip) > 0.02) boom = boom.add(right.scale(slip));
         double free = wantDist * sweep(p, sidePoint, boom);

@@ -120,9 +120,9 @@ def vault_hand():
           leg_r=(64, 0, 4), shin_r=(-60, 0, 0), leg_l=(20, 0, -6), shin_l=(-40, 0, 0), plant_r=(8.6, 3.0, 11), plantw_r=0, ease='inout_sine')
     c.key(13, RUN_OUT, plant_r=(8.6, 3.0, 11), plantw_r=0, ease='inout_sine')
     c.lag(arm_l=.4, forearm_l=.6, head=.3)
-    c.view('r', [[0, (9.5, -9, -11), (13, -14, -4), 40], [2.6, (5.6, -8.2, -13), (11, -13, -3), 80, 'out_quad'], [3.4, (5.8, -9.4, -12), (11, -14, -2), 85], [5.8, (8.6, -12.5, -7), (13, -16, 1), 85, 'linear'], [9, *OUT_R, 'inout_sine'], [13, *AIR_R, 'inout_sine']])
+    c.view('r', [[0, (9.5, -9, -11), (13, -14, -4), 40], [2.0, (4.6, -6.6, -14.5), (11, -12, -3), 80, 'out_quad'], [3.6, (5.2, -9.0, -12), (11, -14, -2), 85, 'linear'], [5.8, (8.2, -12.8, -7), (13, -16, 1), 85, 'linear'], [9, *OUT_R, 'inout_sine'], [13, *AIR_R, 'inout_sine']])
     c.view('l', [[0, *AIR_L], [3.4, (-11.5, -5.4, -12), (-16, -12, -4), 60, 'out_quad'], [7, (-10.5, -6.6, -12), (-15, -13, -4), 50, 'inout_sine'], [13, *AIR_L, 'inout_sine']])
-    c.cam(rot=[[0, 0, 0, 0], [3.4, -1.5, 1.5, -5, 'out_quad'], [6, -1, 1, -5, 'inout_sine'], [11, 0, 0, 0, 'inout_sine']])
+    c.cam(rot=[[0, 0, 0, 0], [2.0, -11, 1.5, -3, 'out_quad'], [4.0, -10, 2, -6, 'linear'], [7.4, 2, 1, -4, 'inout_sine'], [12, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [2.6, 0, -4, 0, 'out_quad'], [7.4, 0, 0, 0, 'inout_sine']])
     c.ev([3, 'fx:core/step_dust@root'])
     return c
 
@@ -142,8 +142,8 @@ def vault_cat():
     c.key(11, DROP, arm_r=(-26, 0, 66), arm_l=(-30, 0, -66), hips=(-8, 0, 0), plant_r=(6.4, 3, 9), plant_l=(-6.4, 3, 9), plantw_r=0, plantw_l=0, ease='inout_sine')
     c.key(15, RUN_OUT, plant_r=(6.4, 3, 9), plant_l=(-6.4, 3, 9), plantw_r=0, plantw_l=0, ease='inout_sine')
     c.lag(head=.3)
-    _hands(c, [(0, (9.5, -9, -11), (13, -14, -4), 40), (2, (5.0, -4.4, -15), (11, -12, -4), 80, 'out_quad'), (3.8, (5.2, -7.6, -13.5), (11, -14, -2), 88, 'inout_sine'), (6.2, (6.8, -12.0, -8), (12, -17, 0), 88, 'linear'), (9, (12, -12, -8), (15, -18, -2), 60, 'inout_sine')])
-    c.cam(rot=[[0, 0, 0, 0], [3.4, -4, 0, 0, 'out_quad'], [7, 2, 0, 0, 'inout_sine'], [13, 0, 0, 0, 'inout_sine']])
+    _hands(c, [(0, (9.5, -9, -11), (13, -14, -4), 40), (2, (4.4, -6.2, -14.8), (11, -12, -4), 80, 'out_quad'), (3.8, (4.8, -8.8, -12.6), (11, -14, -2), 88, 'linear'), (6.2, (6.8, -12.6, -7.5), (12, -17, 0), 88, 'linear'), (9, (12, -12, -8), (15, -18, -2), 60, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [2.0, -12, 0, 0, 'out_quad'], [4.4, -11, 0, 0, 'linear'], [8, 3, 0, 0, 'inout_sine'], [13, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [2.8, 0, -5, 0, 'out_quad'], [8, 0, 0, 0, 'inout_sine']])
     c.ev([3.6, 'fx:core/step_dust@root'])
     return c
 

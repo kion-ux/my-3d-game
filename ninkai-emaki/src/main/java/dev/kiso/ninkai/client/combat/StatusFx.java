@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 
 /** 状態異常にかかった体から出る物。色のついた泡（ポーションの粒）ではなく、それぞれの現象そのものを出す。 */
 final class StatusFx {
-    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.52F, 0.03F, 0.04F), 0.8F);
+    private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.06F, 0.06F, 0.09F), 0.8F);
     private static final DustParticleOptions MIND = new DustParticleOptions(new Vector3f(0.75F, 0.16F, 0.42F), 0.7F);
 
     private StatusFx() {}
@@ -54,10 +54,10 @@ final class StatusFx {
         if (s.effectBits() != 0 && CombatState.chill(e) > 0 || on(s, NkEffects.FROZEN)) {
             if (r.nextFloat() < 0.10F * size) put(level, e, r, ParticleTypes.SNOWFLAKE, 0, -0.01, 0);
         }
-        if (on(s, NkEffects.BLEED)) {
+        if (on(s, NkEffects.BLEED)) { // 血は描かない（ART.md）。開いた傷からは墨がこぼれる
             double v = e.getDeltaMovement().horizontalDistance();
-            if (r.nextFloat() < 0.18F * size + v * 2) put(level, e, r, BLOOD, 0, -0.08, 0);
-            if (r.nextFloat() < 0.10F * size) put(level, e, r, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()), 0, -0.05, 0);
+            if (r.nextFloat() < 0.18F * size + v * 2) put(level, e, r, INK, 0, -0.08, 0);
+            if (r.nextFloat() < 0.10F * size) put(level, e, r, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACK_CONCRETE_POWDER.defaultBlockState()), 0, -0.05, 0);
         }
         if (on(s, NkEffects.SCORCH)) {
             if (r.nextFloat() < 0.30F * size) put(level, e, r, ParticleTypes.SMALL_FLAME, 0, 0.02 + r.nextDouble() * 0.02, 0);

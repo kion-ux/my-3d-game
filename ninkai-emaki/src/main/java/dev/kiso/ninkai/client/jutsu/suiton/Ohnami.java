@@ -17,9 +17,9 @@ final class Ohnami {
     private static final float[][] WALL = {{-2.30F, 0}, {-1.75F, 0.06F}, {-1.28F, 0.17F}, {-0.92F, 0.33F}, {-0.64F, 0.54F}, {-0.42F, 0.74F}, {-0.26F, 0.89F}, {-0.14F, 0.98F}, {-0.04F, 1.02F}, {0.04F, 1.00F}, {0.09F, 0.93F}, {0.11F, 0.84F}, {0.12F, 0.76F}, {0.12F, 0.66F}, {0.13F, 0.53F}, {0.15F, 0.39F}, {0.19F, 0.25F}, {0.28F, 0.11F}, {0.44F, 0.0F}};
     static final float TOP = 7.4F / 18, TIP = 11F / 18, HOLLOW = 15F / 18;
 
-    /** 波の線の一点。x y z=裾の地面（at からのずれ） fx fz=走る向き high=高さ curl=巻き 0..1 lift=尾の側の水面の高さ */
+    /** 波の線の一点。x y z=裾の地面（at からのずれ） fx fz=走る向き high=高さ curl=巻き 0..1 lift=尾の側の水面の高さ tail=尾の長さの割合 fan=裾へ向かって横へ開く量（高さ1あたり） */
     static final class Edge {
-        float x, y, z, fx, fz, high, curl, lift;
+        float x, y, z, fx, fz, high, curl, lift, tail = 1, fan;
     }
 
     interface Line {
@@ -39,7 +39,7 @@ final class Ohnami {
         this.closed = closed;
         edges = new Edge[cols + 1];
         for (int i = 0; i <= cols; i++) edges[i] = new Edge();
-        float n = Math.max(2, Math.round(width / 5F));
+        float n = Math.max(2, Math.round(width / (0.68F * high)));
         claws = Math.max(1, Math.round(width / (high * 1.05F)));
         glass = Mizu.lines(1.6F, n, 0.030F, 0).ramp(SuiryuuShoutenFx.RYUU).calm(0.42F).heat(0.62F).alpha(0.985F).edgeSoft(0).soft(0.10F);
         vein = Mizu.lines(1.6F, n, 0.030F, 0).heat(1.30F).edgeSoft(0).soft(0.05F);
@@ -56,7 +56,14 @@ final class Ohnami {
         float t = q - i, c = e.curl;
         float z = Mth.lerp(c, Mth.lerp(t, WALL[i][0], WALL[i + 1][0]), Mth.lerp(t, CURL[i][0], CURL[i + 1][0])) * e.high;
         float y = Mth.lerp(c, Mth.lerp(t, WALL[i][1], WALL[i + 1][1]), Mth.lerp(t, CURL[i][1], CURL[i + 1][1])) * e.high;
-        o.set(e.x + e.fx * z, e.y + y + e.lift * (1 - CoreCurve.smooth(u / TOP)), e.z + e.fz * z);
+        // 背は裾へ向かって扇に開き、うねる。筋が縦縞にならない
+        float side = 0;
+        if (u < TOP) {
+            float b = 1 - u / TOP;
+            z *= Mth.lerp(b, 1, e.tail);
+            side = e.high * (e.fan * b * (float) Math.sqrt(b) + 0.10F * Mth.sin(b * 8 + e.fan * 9) * b);
+        }
+        o.set(e.x + e.fx * z - e.fz * side, e.y + y + e.lift * (1 - CoreCurve.smooth(u / TOP)), e.z + e.fz * z + e.fx * side);
     }
 
     /** 波頭の先（at からのずれ）。飛沫を出す所 */
@@ -86,8 +93,9 @@ final class Ohnami {
             o.x += e.fx * out;
             o.z += e.fz * out;
             o.y += u < TOP ? 0.035F : 0;
-            float near = Mth.lerp(CoreCurve.smooth(Math.abs(u - TOP - 0.06F) / 0.26F), 0.30F, 0.70F) + 0.16F * Mth.sin(u * 25 + v * cols * 0.9F - a * 0.12F) * Mth.sin(v * cols * 1.7F + 1.3F);
-            o.erode = Mth.lerp(er, Mth.clamp(near, 0, 0.9F), 1);
+            float away = CoreCurve.smooth(Math.abs(u - TOP - 0.06F) / 0.26F), back = u < TOP ? CoreCurve.smooth((TOP - u) / (0.75F * TOP)) : 0;
+            float near = Mth.lerp(away, 0.32F, 0.70F) + 0.24F * back + (0.16F + 0.14F * back) * Mth.sin(u * (25 + 14 * back) + v * cols * 0.9F - a * 0.12F) * Mth.sin(v * cols * 1.7F + 1.3F + u * 6);
+            o.erode = Mth.lerp(er, Mth.clamp(near, 0, 1), 1);
         });
         // 垂れて掴みかかる大きな爪、その内に細かい爪、波頭の上に跳ねる爪
         for (int k = 0; k < 3; k++) {
@@ -137,5 +145,7 @@ final class Ohnami {
         o.high = (a.high + b.high) * 0.5F;
         o.curl = (a.curl + b.curl) * 0.5F;
         o.lift = (a.lift + b.lift) * 0.5F;
+        o.tail = (a.tail + b.tail) * 0.5F;
+        o.fan = (a.fan + b.fan) * 0.5F;
     }
 }

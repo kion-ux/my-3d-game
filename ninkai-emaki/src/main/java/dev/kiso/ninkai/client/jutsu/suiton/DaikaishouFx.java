@@ -197,7 +197,7 @@ final class DaikaishouFx {
                     float arc = 1.15F * t * (1 - t);
                     o.set((float) (way.x * t + side.x * x), (float) (way.y * t) + arc + y * 0.8F, (float) (way.z * t + side.z * x));
                     o.heat = skirt ? 1 : 0.70F + 0.45F * Math.max(0, Mth.sin(ph)) + 0.25F * t;
-                    o.erode = skirt ? 0.55F - 0.35F * t : 0;
+                    o.erode = skirt ? (fp ? 1.15F - 0.9F * t : 0.55F - 0.35F * t) : 0;
                 });
             }
             float up = CoreCurve.back((a - 2.5F) / 5F) * (1 - CoreCurve.in(out));
@@ -247,6 +247,8 @@ final class DaikaishouFx {
             o.high = e.height() * ends * peak * grow * (1 - 0.72F * sink);
             o.curl = Mth.clamp((a - 5) / 11F, 0, 1) * Mth.clamp(0.80F + 0.30F * Mth.sin(x * 6.3F - a * 0.09F + seed), 0, 1.12F) + 0.25F * sink;
             o.lift = Daikaishou.DEPTH * 0.8F;
+            o.tail = Mth.clamp((float) (d + 1.5) / (2.3F * e.height()), 0.30F, 0.85F);
+            o.fan = 0.42F * x + 0.20F * Mth.sin(x * 9 + seed) + 0.10F * Mth.sin(x * 21 - seed);
         }
 
         private double last;
@@ -302,8 +304,8 @@ final class DaikaishouFx {
         private static final int LONG = (int) (Daikaishou.LENGTH + Daikaishou.START) + 6, COLS = 22;
         private final Vec3 f, r, home;
         private final float[] level = new float[(LONG + 1) * (COLS + 1)], floor = new float[level.length];
-        private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(4.0F, 4.0F).scrollA(0.006F, 0).uvB(2, 2.4F).scrollB(0.004F, 0.002F).warp(0.16F).calm(0.46F).ramp(SuiryuuShoutenFx.RYUU).heat(0.95F).glow(0).bloom(0).refract().alpha(0.88F).lit(0.40F).edgeSoft(0).soft(0.10F);
-        private final FxStyle foam = Mizu.lines(4.0F, 4.0F, 0.010F, 0).heat(1.4F).lit(0.4F).edgeSoft(0).soft(0.03F), shore = Mizu.claws(20, 0.004F).lit(0.45F);
+        private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(1.7F, 11F).scrollA(0.003F, -0.008F).uvB(1.6F, 3.8F).scrollB(0.002F, 0.004F).warp(0.20F).calm(0.52F).ramp(SuiryuuShoutenFx.RYUU).heat(0.95F).glow(0).bloom(0).refract().alpha(0.88F).lit(0.40F).edgeSoft(0).soft(0.10F);
+        private final FxStyle foam = Mizu.lines(1.7F, 11F, 0.003F, -0.008F).heat(1.4F).lit(0.4F).edgeSoft(0).soft(0.03F), shore = Mizu.claws(20, 0.004F).lit(0.45F);
         private final FxStyle[] wood = new FxStyle[7];
         private final float[] log = new float[wood.length * 4];
         private float a, reach, depth;
@@ -401,18 +403,20 @@ final class DaikaishouFx {
             float gone = CoreCurve.smooth(e.fade(partial));
             int rows = Math.min(LONG, Mth.ceil(reach + 6));
             float len = reach + 5;
-            // 海面。uvA は全長で一定にして、模様を地面に留める
-            float n = 4.2F * len / LONG;
+            // 海面。波の筋は流れを横切る向き。uvA は全長で一定にして、模様を地面に留める
+            float n = 11F * len / LONG;
             for (int k = 0; k < 2; k++) {
                 boolean white = k == 1;
-                d.at(home).cloth(white ? foam.uvA(n, 4.4F) : deep.uvA(n, 4.4F).uvB(n * 0.5F, 2.4F), rows, COLS, (u, v, o) -> {
-                    float dist = u * len - 5, x = v * 2 - 1, w = Daikaishou.half(dist), ax = Math.abs(x);
+                d.at(home).cloth(white ? foam.uvA(1.7F, n) : deep.uvA(1.7F, n).uvB(1.6F, n * 0.35F), COLS, rows, (u, v, o) -> {
+                    float dist = v * len - 5, x = u * 2 - 1, w = Daikaishou.half(dist), ax = Math.abs(x);
                     float ragged = 1 + 0.07F * Mth.sin(dist * 1.3F + x * 3) + 0.05F * Mth.sin(dist * 3.1F);
                     float y = top(dist, x), water = y - sample(floor, dist, x);
-                    o.set((float) (f.x * dist + r.x * w * x * ragged), y + (white ? 0.03F : 0), (float) (f.z * dist + r.z * w * x * ragged));
+                    // 筋は岸へ向かって後ろへ撓む
+                    float bow = dist - 1.6F * x * x + 0.35F * Mth.sin(x * 5 + dist * 0.7F);
+                    o.set((float) (f.x * bow + r.x * w * x * ragged), y + (white ? 0.03F : 0), (float) (f.z * bow + r.z * w * x * ragged));
                     float front = CoreCurve.smooth((reach - dist) / 1.6F), rim = Math.min(CoreCurve.clamp((1 - ax) * 7), Math.min(CoreCurve.clamp(water * 5), front));
                     float swell = Mth.sin(dist * 0.62F - a * 0.13F + 0.8F * Mth.sin(x * 3));
-                    if (white) o.erode = Mth.clamp(0.80F - 0.16F * swell - 0.16F * Mth.sin(dist * 0.35F + x * 5 + a * 0.04F) * Mth.sin(x * 4 - dist * 0.2F), 0.45F, 1) + (1 - rim) + gone * 0.5F;
+                    if (white) o.erode = Mth.clamp(0.93F - 0.20F * swell - 0.22F * Mth.sin(dist * 0.35F + x * 5 + a * 0.04F) * Mth.sin(x * 4 - dist * 0.2F), 0.45F, 1) + (1 - rim) + gone * 0.5F;
                     else {
                         o.heat = 0.62F + 0.20F * swell + 0.30F * (1 - CoreCurve.clamp(water / 1.2F));
                         o.erode = Mth.clamp(1 - rim, 0, 1);
@@ -431,7 +435,7 @@ final class DaikaishouFx {
                     dist = -4.4F * Mth.cos(an);
                     x = Mth.sin(an);
                 }
-                float w = Daikaishou.half(q > 0 ? dist : 0), ragged = 1 + 0.07F * Mth.sin(dist * 1.3F + x * 3) + 0.05F * Mth.sin(dist * 3.1F), out = (0.70F + 0.18F * Mth.sin(s * 1.7F + a * 0.08F)) * v - 0.18F;
+                float w = Daikaishou.half(q > 0 ? dist : 0) * 0.94F, ragged = 1 + 0.07F * Mth.sin(dist * 1.3F + x * 3) + 0.05F * Mth.sin(dist * 3.1F), out = (0.70F + 0.18F * Mth.sin(s * 1.7F + a * 0.08F)) * v - 0.18F;
                 float ox = q > 0 ? 0 : -Mth.cos(s / back * Mth.HALF_PI) * out, side = x * (w * ragged + out);
                 float gy = sample(floor, dist, Mth.clamp(x, -1.05F, 1.05F));
                 o.set((float) (f.x * (dist + ox) + r.x * side), Math.max(gy, Mth.lerp(v, top(dist, x * 0.95F), gy)) + 0.05F + 0.16F * v * (1 - v), (float) (f.z * (dist + ox) + r.z * side));

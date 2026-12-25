@@ -88,7 +88,10 @@ final class KaiouGunkoFx {
             c.draw(KaiouGunko.LIFE + 60, (d, t, age) -> {
                 float in = CoreCurve.smooth((age - 3) / 12F), out = CoreCurve.smooth((age - KaiouGunko.LIFE - 34) / 24F), r = 13.5F;
                 Vec3 p = moon.add(0, -5 * (1 - in), 0);
-                d.at(p).faceCamera().cloth(disc.alpha(in * (1 - out)), 40, 5, (u, v, o) -> o.set(Mth.sin(u * Mth.TWO_PI) * r * v, Mth.cos(u * Mth.TWO_PI) * r * v, 0));
+                d.at(p).faceCamera().cloth(disc.alpha(in * (1 - out)), 26, 26, (u, v, o) -> {
+                    float x = u * 2 - 1, y = v * 2 - 1;
+                    o.set(x * Mth.sqrt(1 - y * y * 0.5F) * r, y * Mth.sqrt(1 - x * x * 0.5F) * r, 0);
+                });
                 // 月を横切る、すやり霞の細い雲
                 for (int i = 0; i < 3; i++) d.at(p).faceCamera().move((i - 1) * 7 + age * 0.012F, -6.5F + i * 4.6F, 0.6F + i * 0.2F).quad(cloud.frame(i).alpha(0.92F * in * (1 - out)), 30 - i * 5, 5 - i);
             });
@@ -131,7 +134,7 @@ final class KaiouGunkoFx {
         private final float k, seed;
         private final FxStyle deep = FxStyle.tile("nami", "noise").uvA(14, 2.6F).scrollA(0.004F, -0.010F).uvB(9, 2).scrollB(-0.004F, 0.003F).warp(0.20F).calm(0.40F).ramp(SuiryuuShoutenFx.RYUU).glow(0).bloom(0).refract().alpha(0.93F).lit(0.42F).edgeSoft(0).soft(0.10F);
         private final FxStyle foam = FxStyle.tile("nami").uvA(14, 2.6F).scrollA(0.004F, -0.010F).ramp(Mizu.AI).heat(1.4F).glow(0).bloom(0).lit(0.4F).edgeSoft(0).soft(0.03F);
-        private final FxStyle rope = Mizu.lines(1.6F, 2.0F, -0.07F, 0.012F).ramp(SuiryuuShoutenFx.RYUU).lit(0.35F).edge(0.05F, 0), rope2 = Mizu.lines(1.6F, 2.0F, -0.07F, 0.012F).heat(1.3F), lid = Mizu.claws(9, 0.010F), lid2 = Mizu.claws(7, -0.013F).heat(0.88F), skirt = Mizu.claws(13, -0.009F), top = Mizu.lines(3, 1.2F, 0.02F, 0.01F).ramp(SuiryuuShoutenFx.RYUU).heat(1.15F).lit(0.4F).edgeSoft(0);
+        private final FxStyle rope = Mizu.lines(1.8F, 5, -0.07F, 0.004F).ramp(SuiryuuShoutenFx.RYUU).calm(0.45F).lit(0.35F).edge(0.05F, 0), rope2 = Mizu.lines(1.8F, 5, -0.07F, 0.004F).heat(1.3F), lid = Mizu.claws(9, 0.010F), lid2 = Mizu.claws(7, -0.013F).heat(0.88F), skirt = Mizu.claws(13, -0.009F), top = Mizu.lines(3, 1.2F, 0.02F, 0.01F).ramp(SuiryuuShoutenFx.RYUU).heat(1.15F).lit(0.4F).edgeSoft(0);
         private final Ohnami wave;
         private final Ohnami.Line line = this::edge;
         @Nullable JutsuSerpent king;
@@ -259,6 +262,8 @@ final class KaiouGunkoFx {
             o.high = (5.6F * burst * (0.82F + 0.22F * Mth.sin(an * 5 + seed)) + (1 - burst) * (1.5F + 1.6F * roll * roll + 0.5F * roll2) * open + 3.0F * draw) * Math.max(0.35F, k) * (1 - fade);
             o.curl = Mth.clamp(Mth.lerp(burst, 0.25F + 0.85F * roll, (a - 5) / 8F), 0, 1.1F);
             o.lift = Math.max(0, turn) * 1.1F * open * k;
+            o.tail = Mth.lerp(CoreCurve.smooth((a - KaiouGunko.LIFE) / 5F), 0.75F, 0.34F);
+            o.fan = 0.22F * Mth.sin(an * 9 + seed);
         }
 
         @Override
@@ -305,14 +310,14 @@ final class KaiouGunkoFx {
             for (int q = 0; q < 2; q++) {
                 boolean white = q == 1;
                 d.at(p).cloth((white ? rope2 : rope).erode(er), 14, 24, (u, v, o) -> {
-                    float an = v * Mth.TWO_PI + u * 1.5F, wide = fat * (1.05F + 1.75F * (float) Math.pow(1 - u, 2.6) + 0.25F * u * u) * (1 + 0.07F * Mth.sin(u * 9 - a * 0.5F + an * 2)) + (white ? 0.03F : 0);
+                    float an = v * Mth.TWO_PI + u * 3.6F, wide = fat * (1.05F + 1.75F * (float) Math.pow(1 - u, 2.6) + 0.25F * u * u) * (1 + 0.07F * Mth.sin(u * 9 - a * 0.5F + an * 2)) + (white ? 0.03F : 0);
                     o.set(Mth.sin(an) * wide, h * u, Mth.cos(an) * wide);
-                    o.heat = white ? 1.3F : 0.55F + 0.45F * u + 0.25F * Mth.sin(an * 3 + u * 5 - a * 0.2F);
-                    if (white) o.erode = Mth.clamp(0.62F - 0.25F * u + 0.2F * Mth.sin(an * 2 + u * 7 - a * 0.3F), 0, 1) + er;
+                    o.heat = white ? 1.3F : 0.50F + 0.32F * u + 0.16F * Mth.sin(an * 3 + u * 5 - a * 0.2F);
+                    if (white) o.erode = Mth.clamp(0.86F - 0.30F * u + 0.20F * Mth.sin(an * 2 + u * 7 - a * 0.3F), 0, 1) + er;
                 });
             }
             // 天辺の水面と、外へ反る爪の縁
-            d.at(p.add(0, h - 0.02, 0)).cloth(top.erode(er), 20, 3, (u, v, o) -> o.set(Mth.sin(u * Mth.TWO_PI) * 1.32F * fat * v, 0.05F * Mth.sin(u * 12 + a * 0.3F) * v, Mth.cos(u * Mth.TWO_PI) * 1.32F * fat * v));
+            d.at(p.add(0, h - 0.02, 0)).cloth(top.erode(er), 20, 3, (u, v, o) -> o.set(Mth.sin(u * Mth.TWO_PI) * 1.32F * fat * (0.06F + v), 0.05F * Mth.sin(u * 12 + a * 0.3F) * v, Mth.cos(u * Mth.TWO_PI) * 1.32F * fat * (0.06F + v)));
             for (int q = 0; q < 2; q++) {
                 float big = (q == 0 ? 0.95F : 0.65F) * (fp ? 0.85F : 1), lift = (q == 0 ? 0.55F : 0.80F) * (fp ? 0.6F : 1), z = q * 2.1F;
                 d.at(p.add(0, h - 0.12, 0)).rotY(a * (q == 0 ? 2.2F : -3)).lathe((q == 0 ? lid : lid2).erode(er), 36, 5, (u, v, o) -> o.set(1.22F * fat + big * (0.9F * v - 0.1F * v * v), lift * (1.5F * v - 1.35F * v * v) * (1 + 0.25F * Mth.sin(u * 3 * Mth.TWO_PI + z + a * 0.1F)), 1, 1));
@@ -325,7 +330,7 @@ final class KaiouGunkoFx {
 
     private static final class Shachi extends BodyFx<JutsuSerpent> {
         private final FxModel body = new FxModel("jutsu/shachi").wind(0.2F).play("swim");
-        private final FxStyle skin = body.skin(SHACHI).flow("nami", 0.16F).glow(0.02F).bloom(0).lit(0.55F).fresnel(0.30F, 2.6F).soft(0), sheen = Mizu.claws(3, 0.03F), fin = Mizu.claws(5, 0.05F).heat(1);
+        private final FxStyle skin = body.skin(SHACHI).flow("nami", 0.14F).uvB(0.8F, 0.8F).scrollB(0.02F, 0).heat(1.12F).glow(0.10F).bloom(0.06F).lit(0.18F).soft(0), sheen = Mizu.claws(3, 0.03F), fin = Mizu.claws(5, 0.05F).heat(1);
         private final float size;
         private final boolean king;
         private int mode = -1;
@@ -461,21 +466,22 @@ final class KaiouGunkoFx {
             for (int q = 0; q < 2; q++) {
                 boolean white = q == 1;
                 d.at(at).cloth(white ? vein : wall, 22, 34, (u, v, o) -> {
-                    float an = v * Mth.TWO_PI + u * 1.9F + age * 0.05F, w = 3.6F + 3.4F * (float) Math.pow(1 - u, 5) + 1.5F * u * u + 0.45F * Mth.sin(u * 15 - age * 0.9F) + 0.40F * Mth.sin(an * 3 + u * 8);
+                    float an = v * Mth.TWO_PI + u * 3.4F + age * 0.05F, w = 3.6F + 3.4F * (float) Math.pow(1 - u, 5) + 1.5F * u * u + 0.45F * Mth.sin(u * 15 - age * 0.9F) + 0.40F * Mth.sin(an * 3 + u * 8);
                     float lay = u < 0.05F ? SuiryuuShoutenFx.ground(g, at, an, w) : 0;
                     o.set(Mth.sin(an) * w, lay + h * u * (1 + 0.07F * u * Mth.sin(an * 4 + 1)), Mth.cos(an) * w);
                     o.heat = white ? 1.35F : 0.42F + 0.62F * u + 0.24F * Mth.sin(an * 5 + u * 11 - age * 0.3F);
                     // 上から千切れて消える
                     float gone = Mth.clamp(er * 1.9F - (1 - u) * 0.9F, 0, 1);
-                    o.erode = white ? Mth.clamp(0.55F - 0.3F * u + 0.22F * Mth.sin(an * 2 + u * 9 - age * 0.4F), 0, 1) + gone : gone;
+                    o.erode = white ? Mth.clamp(0.74F - 0.34F * u + 0.24F * Mth.sin(an * 2 + u * 9 - age * 0.4F), 0, 1) + gone : gone;
                 });
             }
             // 天辺で開く泡の傘
             for (int q = 0; q < 2; q++) {
                 float w = (q == 0 ? 5.6F : 3.6F) * Math.min(1, up) * (0.75F + 0.35F * CoreCurve.out(age / 20F)), z = q * 1.3F;
                 d.at(at).rotY(age * (q == 0 ? 1.6F : -2.2F)).lathe((q == 0 ? rim : rim2).erode(Mth.clamp(er * 1.9F, 0, 1)), 56, 7, (u, v, o) -> {
-                    float p = 1 + 0.18F * Mth.sin(u * 4 * Mth.TWO_PI + z) + 0.1F * Mth.sin(u * 9 * Mth.TWO_PI);
-                    o.set(4.9F + w * (0.95F * v), h * 0.985F + w * p * (0.95F * v - (0.95F + 0.7F * sink) * v * v), 1, 1);
+                    // 揃った笠にしない。五つの房が、ばらばらの高さで開いて垂れる
+                    float p = 1 + 0.42F * Mth.sin(u * 3 * Mth.TWO_PI + z) + 0.26F * Mth.sin(u * 5 * Mth.TWO_PI - z * 2) + 0.12F * Mth.sin(u * 11 * Mth.TWO_PI);
+                    o.set(4.6F + w * (0.55F + 0.45F * p) * v, h * 0.985F + w * p * (1.55F * v - (1.45F + 1.1F * sink) * v * v), 1, 1);
                 });
             }
             // 根を囲む潮の牙

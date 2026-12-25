@@ -358,7 +358,10 @@ public final class KaiouGunko extends Jutsu {
     private static void hunt(JutsuContext ctx, Umi u, int age) {
         if (u.cool-- > 0) return;
         List<LivingEntity> prey = ctx.enemies(u.at.add(0, 2, 0), RADIUS + 1.5);
-        if (prey.isEmpty()) return;
+        if (prey.isEmpty()) {
+            play(ctx, u);
+            return;
+        }
         int busy = 0;
         for (Shachi s : u.host) if (s.prey != null) busy++;
         if (busy >= Math.min(4, 2 + prey.size() / 2)) return;
@@ -378,6 +381,33 @@ public final class KaiouGunko extends Jutsu {
         best.t = 0;
         u.round++;
         u.cool = 8;
+    }
+
+    /** 獲物がいない間も、鯱は海をまたいで跳び遊ぶ。術者の見ている側を選ぶ */
+    private static void play(JutsuContext ctx, Umi u) {
+        Shachi s = u.host.get(1 + u.round % 5);
+        u.round++;
+        u.cool = 11;
+        if (u.k < 0.4F || s.prey != null || s.mode != SWIM) return;
+        double yaw = ctx.caster.getYRot() * Mth.DEG_TO_RAD, a = Math.atan2(-Math.sin(yaw), Math.cos(yaw)) + (u.round % 4 - 1.5) * 0.55, sg = u.round % 2 == 0 ? 1 : -1;
+        Vec3 mid = u.at.add(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5), way = new Vec3(Math.cos(a) * sg, 0, -Math.sin(a) * sg);
+        double low = 0.6 - s.size * 1.3;
+        s.s = s.body.position();
+        // 今いる所から遠ければ、潜って回り込んでから次の機会に跳ぶ
+        if (s.s.subtract(mid).horizontalDistance() > 9) {
+            s.orbit = 9.5;
+            u.cool = 3;
+            return;
+        }
+        way = way.dot(s.body.velocity()) < 0 ? way.scale(-1) : way;
+        Vec3 e = s.s.add(way.scale(7 + 1.5 * s.size));
+        s.e = new Vec3(e.x, u.at.y + low, e.z);
+        s.arc = (4.5 + 1.2 * (u.round % 3)) * u.k;
+        s.kh = 9;
+        s.T = 22;
+        s.bitten = true;
+        set(s, LEAP);
+        ctx.soundAt(s.s.add(0, 1.5, 0), "suiton.kaiou_gunko.leap", 1.4F, 1F);
     }
 
     // ------------------------------------------------------------ 柱

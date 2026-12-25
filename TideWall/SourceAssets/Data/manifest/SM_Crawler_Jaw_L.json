@@ -1,28 +1,26 @@
 {
  "name": "SM_Crawler_Jaw_L",
  "file": "SM_Crawler_Jaw_L.fbx",
- "tris": 364,
- "verts": 200,
+ "tris": 355,
+ "verts": 194,
  "slots": [
   "MI_IronForged",
-  "MI_SteelPaint_Oxide",
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged"
+  "MI_SteelPaint_Oxide"
  ],
  "size_cm": [
-  28.1,
-  18.0,
-  5.29
+  38.21,
+  24.48,
+  7.19
  ],
  "min_cm": [
-  -2.9,
-  -5.2,
-  -5.6
+  -3.94,
+  -7.07,
+  -7.62
  ],
  "max_cm": [
-  25.2,
-  12.8,
-  -0.31
+  34.27,
+  17.41,
+  -0.42
  ],
  "collisions": 1,
  "vcol": true,

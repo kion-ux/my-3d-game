@@ -1,16 +1,14 @@
 {
  "name": "SM_Crawler_SegRear",
  "file": "SM_Crawler_SegRear.fbx",
- "tris": 4872,
- "verts": 2562,
+ "tris": 2438,
+ "verts": 1379,
  "slots": [
   "MI_LeatherWorn",
   "MI_SteelPaint_Ochre",
   "MI_SteelPaint_Graphite",
-  "MI_IronForged",
   "MI_BrassAged",
-  "MI_SteelPaint_Oxide",
-  "MI_IronRust"
+  "MI_SteelPaint_Oxide"
  ],
  "size_cm": [
   58.7,

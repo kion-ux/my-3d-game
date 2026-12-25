@@ -2,12 +2,13 @@
 #pragma once
 
 #include "Components/WidgetComponent.h"
-#include "UI/TWCanvas.h"
+#include "UI/TWPages.h"
 #include "TWPanel.generated.h"
 
 class ATWGameMode;
 class ATWPawn;
 class UTWHand;
+class UTWSave;
 
 /** 表示板の土台。中身が変わったときだけ描き直す */
 UCLASS(Abstract)
@@ -22,6 +23,7 @@ public:
 
 protected:
 	TSharedPtr<FTWCanvasModel> Canvas;
+	TSharedPtr<STWCanvas> View;                 // 描く部品。Slate が無い環境では空のまま
 	FIntPoint Px = FIntPoint(512, 256);
 	void Redraw();
 };
@@ -38,6 +40,7 @@ public:
 private:
 	double Clock = 0.0;
 	uint32 LastHash = 0;
+	FTWWristView Shown;                         // 使い回して毎回の確保を避ける
 };
 
 /** 視界の少し下に遅れて付いてくる字幕と加点表示 */
@@ -51,7 +54,7 @@ public:
 
 private:
 	uint32 LastHash = 0;
-	FVector Smooth = FVector::ZeroVector;
+	FVector Smooth = FVector::ZeroVector;       // 目から見た向き。位置で遅らせると走っただけで置いていかれる
 	bool bPlaced = false;
 };
 
@@ -73,22 +76,25 @@ public:
 	void Refresh(double Dt, ATWPawn& Pawn, ATWGameMode* Mode);
 
 private:
-	struct FButton
-	{
-		int32 Id = 0;
-		FVector2D Pos = FVector2D::ZeroVector;
-		FVector2D Size = FVector2D::ZeroVector;
-		FText Label;
-		FText Value;
-	};
-
-	TArray<FButton> Buttons;
+	TArray<FTWMenuButton> Buttons;
 	EPage Current = EPage::Title;
 	EPage Back = EPage::Title;
 	int32 HoverId = INDEX_NONE;
 	bool bShown = false;
 	bool bDirty = true;
+	bool bUnsaved = false;                      // 設定を変えた。頁を離れるときに保存する
+	int32 Armed = INDEX_NONE;                   // 進行を捨てるボタンは 2 度押し
+	double ArmedLeft = 0.0;
+	int32 Tab = 0;
+	double Away = 0.0;                          // 盤から目を離している秒数
+	double Age = 0.0;
+	FTWMenuView Shown;
 
+	void Place(const FVector& Eye, const FRotator& View);
+	void Go(EPage InPage);
+	void FillRows(const UTWSave& Save, bool bFlat);
+	void ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn);
+	void SaveSettings();
 	void Layout(const ATWPawn& Pawn, const ATWGameMode* Mode);
 	void Press(int32 Id, ATWPawn& Pawn, ATWGameMode* Mode);
 };

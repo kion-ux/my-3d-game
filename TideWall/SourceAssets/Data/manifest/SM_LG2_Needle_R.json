@@ -1,0 +1,27 @@
+{
+ "name": "SM_LG2_Needle_R",
+ "file": "SM_LG2_Needle_R.fbx",
+ "tris": 90,
+ "verts": 49,
+ "slots": [
+  "MI_LG2"
+ ],
+ "size_cm": [
+  0.84,
+  0.78,
+  0.37
+ ],
+ "min_cm": [
+  -0.22,
+  -0.57,
+  -0.1
+ ],
+ "max_cm": [
+  0.62,
+  0.21,
+  0.26
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

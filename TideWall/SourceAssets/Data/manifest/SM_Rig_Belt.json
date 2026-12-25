@@ -1,0 +1,27 @@
+{
+ "name": "SM_Rig_Belt",
+ "file": "SM_Rig_Belt.fbx",
+ "tris": 5752,
+ "verts": 3054,
+ "slots": [
+  "MI_Rig"
+ ],
+ "size_cm": [
+  33.23,
+  43.33,
+  16.0
+ ],
+ "min_cm": [
+  -16.25,
+  -20.43,
+  -11.6
+ ],
+ "max_cm": [
+  16.97,
+  22.9,
+  4.4
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

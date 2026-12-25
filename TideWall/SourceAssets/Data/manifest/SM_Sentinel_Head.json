@@ -1,26 +1,24 @@
 {
  "name": "SM_Sentinel_Head",
  "file": "SM_Sentinel_Head.fbx",
- "tris": 1548,
- "verts": 834,
+ "tris": 1090,
+ "verts": 606,
  "slots": [
-  "MI_LeatherWorn",
+  "MI_SteelPaint_Graphite",
   "MI_BrassAged",
   "MI_SteelPaint_Teal",
-  "MI_SteelPaint_Graphite",
   "MI_Eye_Glow",
-  "MI_IronForged",
   "MI_CopperPatina"
  ],
  "size_cm": [
-  32.72,
+  32.66,
   27.04,
-  53.07
+  53.05
  ],
  "min_cm": [
-  -17.42,
+  -17.36,
   -15.47,
-  -2.97
+  -2.95
  ],
  "max_cm": [
   15.3,

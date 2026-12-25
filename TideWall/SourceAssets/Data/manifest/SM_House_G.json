@@ -1,8 +1,8 @@
 {
  "name": "SM_House_G",
  "file": "SM_House_G.fbx",
- "tris": 14709,
- "verts": 25667,
+ "tris": 14933,
+ "verts": 26115,
  "slots": [
   "MI_StoneRubble",
   "MI_TimberOak",
@@ -12,9 +12,9 @@
   "MI_RoofSlate"
  ],
  "size_cm": [
-  1112.27,
-  1124.0,
-  1708.36
+  1152.27,
+  1164.0,
+  1708.71
  ],
  "min_cm": [
   -542.27,
@@ -22,9 +22,9 @@
   -100.0
  ],
  "max_cm": [
-  570.0,
-  570.0,
-  1608.36
+  610.0,
+  610.0,
+  1608.71
  ],
  "collisions": 8,
  "vcol": true,

@@ -23,6 +23,9 @@ namespace TWAmmoTune
 	constexpr double LoaderLead = 4.0;
 	constexpr double LoaderStroke = 4.5;
 	constexpr double PalmSlide = 4.5;            // 入るにつれて手は底板へ滑り、掌で押す形になる
+	constexpr double InsertTime = 0.12;          // 口の真横から来ても、必ずこの時間は滑り込んで見せる
+	constexpr double LeaveSide = 6.0;            // 引き抜く途中で横へこれだけずれたら外れたとみなす (cm)
+	constexpr double PushBack = 1.0;             // ここまで押し戻せば、また止め金に掛かる
 	constexpr double RoundTime = 0.09;
 	constexpr double RoundGap = 0.25;
 	constexpr double PouchReach = 25.0;
@@ -171,8 +174,69 @@ FTransform ATWAmmo::HeldTransform(const UTWHand& Hand) const
 	return FTransform(FQuat::Slerp(Free.GetRotation(), Guided.GetRotation(), S), FMath::Lerp(Free.GetLocation(), Guided.GetLocation(), S));
 }
 
-void ATWAmmo::GuideMagazine(ATWWeapon& Gun, const FTransform& Free)
+void ATWAmmo::PulledFrom(const ATWWeapon& Gun, const UTWHand& Hand, double Out)
 {
+	bLeaving = true;
+	bClearing = true;
+	LeaveOut = Out;
+	LeaveFrom = Gun.InGun(Hand.Palm());
+	Guided = GetActorTransform();
+	Blend = 1.0;
+}
+
+bool ATWAmmo::TickLeaving(ATWWeapon& Gun, const FTransform& Free)
+{
+	FVector At;
+	FVector Dir;
+	const UTWHand* Hand = Main.Get();
+	if (!Hand || !Gun.Mouth(At, Dir))
+	{
+		bLeaving = false;
+		bClearing = false;
+		return false;
+	}
+	if (bLeaving)
+	{
+		// 掴んだ場所は人によって違う。掴んでからの動きだけを使い、挿入口に沿って滑らせる
+		const FVector Way = Gun.PartPoint(TEXT("magwell_dir"), FVector::UpVector).GetSafeNormal(1.0e-8, FVector::UpVector);
+		const FVector Moved = Gun.InGun(Hand->Palm()) - LeaveFrom;
+		const double Along = FVector::DotProduct(Moved, Way);
+		const double Out = LeaveOut - Along;
+		if (Out <= TWAmmoTune::PushBack && Gun.Accepts(*this))
+		{
+			bLeaving = false;
+			bClearing = false;
+			Seat.bCaptured = true;               // 押し戻した。このまま入る
+			SeatAlpha = 1.0;
+			Guided = Gun.MagWorld(0.0);
+			return true;
+		}
+		if (Out < Gun.SeatDepth && (Moved - Way * Along).Size() < TWAmmoTune::LeaveSide)
+		{
+			Guided = Gun.MagWorld(FMath::Max(Out, 0.0));
+			return true;
+		}
+		bLeaving = false;
+	}
+	// 上端が口の下か横へ離れるまで待つ。中にある間の距離は数えない
+	FVector Top = FVector::UpVector * 5.0;
+	Def->Model.FindPoint(TEXT("mag_top"), Top);
+	const FVector Offset = Free.TransformPosition(Top) - (At - Dir * TWAmmoTune::MagLead);
+	const FVector Away = Offset - Dir * FMath::Max(FVector::DotProduct(Offset, Dir), 0.0);
+	bClearing = Away.Size() < (Gun.AssistOn() ? 13.0 : 9.0) * 1.15;
+	return bClearing;
+}
+
+void ATWAmmo::GuideMagazine(ATWWeapon& Gun, const FTransform& Free, double Dt)
+{
+	if (bLeaving || bClearing)
+	{
+		SeatAlpha = 0.0;
+		if (TickLeaving(Gun, Free))
+		{
+			return;
+		}
+	}
 	FVector At;
 	FVector Dir;
 	FVector Top = FVector::UpVector * 5.0;
@@ -184,7 +248,7 @@ void ATWAmmo::GuideMagazine(ATWWeapon& Gun, const FTransform& Free)
 	const bool bAssist = Gun.AssistOn();
 	if (bMouth && bAssist && Count > 0 && Gun.Gun().HasMag() && Gun.Gun().MagRounds() == 0 && FVector::Dist(TopWorld, At) < 14.0)
 	{
-		Gun.DropMagazine();                      // 手助け: 空の弾倉が残っていれば先に落とす
+		Gun.DropMagazine(false);                      // 手助け: 空の弾倉が残っていれば先に落とす
 	}
 	if (!bMouth || !Gun.Accepts(*this))
 	{
@@ -199,23 +263,33 @@ void ATWAmmo::GuideMagazine(ATWWeapon& Gun, const FTransform& Free)
 	Seat.Radius = bAssist ? 13.0 : 9.0;
 	Seat.Angle = bAssist ? 85.0 : 62.0;
 	Seat.Depth = TWAmmoTune::MagStroke;
+	const double Limit = SeatAlpha + Dt / TWAmmoTune::InsertTime;
 	SeatAlpha = Seat.Update(At - Dir * TWAmmoTune::MagLead, Dir, TopWorld, Free.TransformVectorNoScale(Top - Bottom));
+	SeatAlpha = FMath::Min(SeatAlpha, Limit);
 	if (Seat.bCaptured)
 	{
 		Guided = Gun.MagWorld((1.0 - SeatAlpha) * Gun.SeatDepth);
 	}
 }
 
-void ATWAmmo::GuideLoader(ATWWeapon& Gun, const FTransform& Free)
+void ATWAmmo::GuideLoader(ATWWeapon& Gun, const FTransform& Free, double Dt)
 {
 	FVector At;
 	FVector Dir;
 	const bool bAssist = Gun.AssistOn();
 	const FVector Nose = Free.TransformPosition(FVector(RoundSize, 0.0, 0.0));
 	const bool bMouth = Gun.Mouth(At, Dir);
-	if (bMouth && bAssist && !Gun.Accepts(*this) && FVector::Dist(Nose, At) < 12.0)
+	if (bMouth && bAssist && FVector::Dist(Nose, At) < 12.0)
 	{
-		Gun.PullEjector();                       // 手助け: 空薬莢が詰まっていれば先に捨てる
+		bool bSpent = false;
+		for (int32 Index = 0; Index < Def->Gun.Capacity; ++Index)
+		{
+			bSpent |= Gun.Gun().CylinderAt(Index) == ETWRound::Spent;
+		}
+		if (bSpent)
+		{
+			Gun.PullEjector();                   // 手助け: 空薬莢が残っていれば先に捨てる。撃っていない弾だけなら触らない
+		}
 	}
 	if (!bMouth || !Gun.Accepts(*this))
 	{
@@ -230,7 +304,9 @@ void ATWAmmo::GuideLoader(ATWWeapon& Gun, const FTransform& Free)
 	Seat.Radius = bAssist ? 10.0 : 7.0;
 	Seat.Angle = bAssist ? 80.0 : 58.0;
 	Seat.Depth = TWAmmoTune::LoaderStroke;
+	const double Limit = SeatAlpha + Dt / TWAmmoTune::InsertTime;
 	SeatAlpha = Seat.Update(At - Dir * TWAmmoTune::LoaderLead, Dir, Nose, Free.TransformVectorNoScale(FVector::ForwardVector));
+	SeatAlpha = FMath::Min(SeatAlpha, Limit);
 	if (Seat.bCaptured)
 	{
 		// 6 発は 60 度ごとに合う。手のひねりに近い角度でそろえる
@@ -339,10 +415,10 @@ void ATWAmmo::Approach(double Dt)
 		switch (AmmoKind)
 		{
 		case ETWAmmoKind::Magazine:
-			GuideMagazine(*Gun, Free);
+			GuideMagazine(*Gun, Free, Dt);
 			break;
 		case ETWAmmoKind::Loader:
-			GuideLoader(*Gun, Free);
+			GuideLoader(*Gun, Free, Dt);
 			break;
 		case ETWAmmoKind::Round:
 			GuideRound(*Gun, Free, Dt);
@@ -356,7 +432,7 @@ void ATWAmmo::Approach(double Dt)
 			Holding->Haptic(0.3f, 0.02f);
 		}
 	}
-	const bool bGuided = Seat.bCaptured || LoadT >= 0.0;
+	const bool bGuided = Seat.bCaptured || bLeaving || LoadT >= 0.0;
 	Blend = FMath::Clamp(Blend + (bGuided ? Dt : -Dt) / TWAmmoTune::BlendTime, 0.0, 1.0);
 }
 
@@ -416,6 +492,9 @@ void ATWAmmo::OnGrabbed(UTWHand& Hand)
 	}
 	Blend = 0.0;
 	Seat.bCaptured = false;
+	SeatAlpha = 0.0;
+	bLeaving = false;
+	bClearing = false;
 	LoadT = -1.0;
 	Cooldown = 0.0;
 	if (AmmoKind == ETWAmmoKind::Magazine)

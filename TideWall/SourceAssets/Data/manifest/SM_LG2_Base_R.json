@@ -1,0 +1,27 @@
+{
+ "name": "SM_LG2_Base_R",
+ "file": "SM_LG2_Base_R.fbx",
+ "tris": 9524,
+ "verts": 5282,
+ "slots": [
+  "MI_LG2"
+ ],
+ "size_cm": [
+  16.0,
+  11.61,
+  13.18
+ ],
+ "min_cm": [
+  -25.0,
+  -5.3,
+  -5.94
+ ],
+ "max_cm": [
+  -9.0,
+  6.32,
+  7.25
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

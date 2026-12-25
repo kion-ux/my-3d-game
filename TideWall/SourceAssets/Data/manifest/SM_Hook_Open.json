@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hook_Open",
+ "file": "SM_Hook_Open.fbx",
+ "tris": 1750,
+ "verts": 901,
+ "slots": [
+  "MI_LG2"
+ ],
+ "size_cm": [
+  13.52,
+  5.98,
+  5.98
+ ],
+ "min_cm": [
+  -0.52,
+  -2.99,
+  -2.99
+ ],
+ "max_cm": [
+  13.0,
+  2.99,
+  2.99
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

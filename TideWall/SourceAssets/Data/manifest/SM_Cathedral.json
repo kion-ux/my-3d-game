@@ -1,0 +1,33 @@
+{
+ "name": "SM_Cathedral",
+ "file": "SM_Cathedral.fbx",
+ "tris": 56446,
+ "verts": 96889,
+ "slots": [
+  "MI_StoneAshlar",
+  "MI_StoneTrim",
+  "MI_GlassWindow",
+  "MI_IronForged",
+  "MI_GlassLit",
+  "MI_CopperPatina",
+  "MI_TimberOak"
+ ],
+ "size_cm": [
+  5243.23,
+  2432.0,
+  4870.0
+ ],
+ "min_cm": [
+  -2588.23,
+  -1216.0,
+  -100.0
+ ],
+ "max_cm": [
+  2655.0,
+  1216.0,
+  4770.0
+ ],
+ "collisions": 84,
+ "vcol": true,
+ "uv": 1
+}

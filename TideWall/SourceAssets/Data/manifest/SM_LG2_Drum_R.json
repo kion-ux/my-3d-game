@@ -1,0 +1,27 @@
+{
+ "name": "SM_LG2_Drum_R",
+ "file": "SM_LG2_Drum_R.fbx",
+ "tris": 1520,
+ "verts": 758,
+ "slots": [
+  "MI_LG2"
+ ],
+ "size_cm": [
+  5.56,
+  2.21,
+  5.61
+ ],
+ "min_cm": [
+  -2.78,
+  -0.12,
+  -2.87
+ ],
+ "max_cm": [
+  2.78,
+  2.1,
+  2.73
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

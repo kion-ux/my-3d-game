@@ -1,0 +1,27 @@
+{
+ "name": "SM_K1",
+ "file": "SM_K1.fbx",
+ "tris": 5554,
+ "verts": 2777,
+ "slots": [
+  "MI_K1"
+ ],
+ "size_cm": [
+  10.65,
+  2.4,
+  29.1
+ ],
+ "min_cm": [
+  -3.8,
+  -1.2,
+  -9.98
+ ],
+ "max_cm": [
+  6.84,
+  1.2,
+  19.12
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

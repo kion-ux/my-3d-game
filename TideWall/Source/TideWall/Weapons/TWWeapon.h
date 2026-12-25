@@ -131,7 +131,8 @@ private:
 	FVector PartPoint(const TCHAR* Name, const FVector& Fallback) const;
 	void UpdateAim(double Dt);
 	void HandleLower(double Dt);
-	void DropMagazine();
+	/** bPocket: 残弾は床へ落とさず弾帯へ戻す(自動リロード) */
+	void DropMagazine(bool bPocket);
 	ATWAmmo* SpawnMagazine(int32 InRounds, const FTransform& At);
 	bool AssistOn() const;
 	void StartRack();

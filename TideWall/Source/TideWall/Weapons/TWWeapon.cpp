@@ -7,6 +7,7 @@
 #include "Core/TWMover.h"
 #include "Enemies/TWEnemy.h"
 #include "Engine/HitResult.h"
+#include "Engine/Scene.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Player/TWHand.h"
@@ -428,7 +429,7 @@ void ATWWeapon::PressLower(bool bLongPress)
 	}
 	else if (Mech.HasMag())
 	{
-		DropMagazine();
+		DropMagazine(false);
 	}
 	else
 	{
@@ -453,13 +454,18 @@ ATWAmmo* ATWWeapon::SpawnMagazine(int32 InRounds, const FTransform& At)
 	return Ammo;
 }
 
-void ATWWeapon::DropMagazine()
+void ATWWeapon::DropMagazine(bool bPocket)
 {
 	const FTransform At = MagWorld(0.0);
 	int32 Left = 0;
 	if (!Mech.RemoveMag(Left))
 	{
 		return;
+	}
+	if (bPocket)
+	{
+		AddReserveToRig(Left);
+		Left = 0;
 	}
 	ReleaseClock = 0.16;
 	if (UTWHand* Hand = Off.Get(); Hand && OffPoint == ETWGunPoint::Mag)
@@ -813,6 +819,7 @@ void ATWWeapon::TickGrab(UTWHand& Hand, int32 Point, float Dt)
 		if (MagPull > TWWeaponTune::MagFree)
 		{
 			const FTransform At = MagWorld(MagPull);
+			const double Pulled = MagPull;
 			int32 Left = 0;
 			Off.Reset();
 			MagPull = 0.0;
@@ -822,13 +829,17 @@ void ATWWeapon::TickGrab(UTWHand& Hand, int32 Point, float Dt)
 			{
 				ReleaseClock = 0.16;
 				ATWAmmo* Ammo = SpawnMagazine(Left, At);
-				if (Ammo && !Hand.Grab(Ammo, 0))
-				{
-					Ammo->Drop(Hand.HandVelocity(), FVector::ZeroVector);
-				}
-				else if (!Ammo)
+				if (!Ammo)
 				{
 					AddReserveToRig(Left);
+				}
+				else if (Hand.Grab(Ammo, 0))
+				{
+					Ammo->PulledFrom(*this, Hand, Pulled);
+				}
+				else
+				{
+					Ammo->Drop(Hand.HandVelocity(), FVector::ZeroVector);
 				}
 				Hand.Haptic(0.5f, 0.035f);
 			}
@@ -1025,7 +1036,7 @@ void ATWWeapon::TickAuto(double Dt)
 	if (AutoStep == 0)
 	{
 		AutoStep = 1;
-		DropMagazine();
+		DropMagazine(true);
 	}
 	else if (AutoStep == 1 && AutoT >= 0.85)
 	{

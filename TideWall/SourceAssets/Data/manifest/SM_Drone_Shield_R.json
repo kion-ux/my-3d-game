@@ -1,14 +1,12 @@
 {
  "name": "SM_Drone_Shield_R",
  "file": "SM_Drone_Shield_R.fbx",
- "tris": 496,
- "verts": 290,
+ "tris": 466,
+ "verts": 278,
  "slots": [
   "MI_SteelPaint_Teal",
   "MI_BrassAged",
-  "MI_IronForged",
-  "MI_SteelPaint_Graphite",
-  "MI_SteelPaint_Ochre"
+  "MI_SteelPaint_Graphite"
  ],
  "size_cm": [
   21.62,

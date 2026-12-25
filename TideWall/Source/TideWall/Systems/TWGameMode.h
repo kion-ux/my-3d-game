@@ -9,6 +9,9 @@ class ATWEnemy;
 class ATWLockmaster;
 class ATWPawn;
 class ATWGimmick;
+class ATWNavData;
+class UAudioComponent;
+class UTWSfx;
 
 /** 画面(手首の表示板・浮かぶ字幕)に出す情報 */
 struct FTWMessage
@@ -51,6 +54,8 @@ public:
 	FText ObjectiveText() const;
 	bool ObjectivePoint(FVector& Out) const;
 	double BossHealth01() const;                // ボス戦でなければ負
+	int32 BossValves() const;                   // 残りの弁。ボスがいなければ負
+	bool IsNewBest() const { return bNewBest; } // 直前の勝利で最高得点を更新した
 	const FTWScoreEvent& LastScore() const { return Last; }
 	double LastScoreAge() const { return LastAge; }
 
@@ -67,11 +72,52 @@ private:
 	uint32 SpawnSeed = 1;
 	double FailClock = 0.0;
 
+	// --- 見せ終えた状態。Dir と食い違ったら、合図・音・無線を出す
+	bool bLeverShown = false;
+	bool bNewBest = false;
+	bool bMenuPause = false;
+	bool bInTower = false;                      // 今の塔の区域に立っている
+	bool bMet = false;                          // プレイヤーと初めて会えた
+	bool bBossBeaten = false;
+	double TitleClock = 1.2;                    // 題字を出すまで。HMD の姿勢が落ち着くのを待つ
+	double ResultClock = 0.0;
+	double BossClock = 0.0;
+	double MissingClock = 0.0;
+	double HuntClock = 0.0;
+	double GullClock = 12.0;
+	double AlarmTime = 0.0;
+	double ShownRepair = -1.0;
+	int32 BossTries = 0;
+	FVector StartFeet = FVector::ZeroVector;    // 復帰地点のデータが無いときの戻り先
+	float StartYaw = 0.0f;
+	FTWRandom Rng;
+	TArray<FTWSpawnRequest> Spawns;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Alarm;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Ambience;
+
 	ATWPawn* Player() const;
-	void Spawn(const FTWSpawnRequest& Request);
+	ATWNavData* NavData() const;
+	UTWSfx* Sfx() const;
+	void Meet(ATWPawn& Pawn);
+	void Begin();
+	void GoHub();
+	void CloseMenu();
+	void RespawnPlayer();
+	bool FindSpawn(int32 Stage, ETWEnemy Kind, FVector& Out);
+	bool Spawn(const FTWSpawnRequest& Request);
 	void SpawnBoss();
 	void ClearEnemies();
 	void HandOutTokens();
 	void WatchPhase();
+	void EnterPhase(ETWPhase From);
+	void WatchBoss(double Dt);
+	void WatchEnemies(double Dt);
+	void TickMessages(double Dt);
+	void TickAlarm(double Dt);
+	void SetAlarm(bool bOn);
+	void Radio(const FText& Text, double Seconds = 4.0);
+	bool InStageZone(const ATWPawn& Pawn) const;
+	/** Stage の制御盤。3 は工房 */
+	ATWGimmick* Console(int32 Stage) const;
 	void SignalAll(FName What, double Value, FName OnlyName = NAME_None);
 };

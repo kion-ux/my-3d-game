@@ -1,0 +1,27 @@
+{
+ "name": "SM_K1_Sheath",
+ "file": "SM_K1_Sheath.fbx",
+ "tris": 2414,
+ "verts": 1223,
+ "slots": [
+  "MI_K1"
+ ],
+ "size_cm": [
+  7.94,
+  1.98,
+  18.15
+ ],
+ "min_cm": [
+  -0.55,
+  -0.58,
+  2.13
+ ],
+ "max_cm": [
+  7.39,
+  1.39,
+  20.28
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

@@ -1,0 +1,34 @@
+{
+ "name": "SM_ControlTower",
+ "file": "SM_ControlTower.fbx",
+ "tris": 16346,
+ "verts": 24376,
+ "slots": [
+  "MI_BrickOld",
+  "MI_StoneTrim",
+  "MI_SteelPaint_Teal",
+  "MI_IronRust",
+  "MI_GlassWindow",
+  "MI_GlassLit",
+  "MI_WoodPlank",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  1029.99,
+  1029.8,
+  2237.0
+ ],
+ "min_cm": [
+  -515.0,
+  -515.1,
+  -100.0
+ ],
+ "max_cm": [
+  515.0,
+  514.7,
+  2137.0
+ ],
+ "collisions": 22,
+ "vcol": true,
+ "uv": 1
+}

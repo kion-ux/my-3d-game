@@ -1,26 +1,25 @@
 {
  "name": "SM_Drone_Eye",
  "file": "SM_Drone_Eye.fbx",
- "tris": 956,
- "verts": 512,
+ "tris": 803,
+ "verts": 434,
  "slots": [
   "MI_SteelPaint_Graphite",
   "MI_BrassAged",
-  "MI_Eye_Glow",
-  "MI_IronForged"
+  "MI_Eye_Glow"
  ],
  "size_cm": [
-  15.06,
+  15.07,
   16.0,
-  16.77
+  16.7
  ],
  "min_cm": [
   -6.6,
   -8.0,
-  -8.77
+  -8.7
  ],
  "max_cm": [
-  8.46,
+  8.47,
   8.0,
   8.0
  ],

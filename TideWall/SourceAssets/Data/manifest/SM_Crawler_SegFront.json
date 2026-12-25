@@ -1,33 +1,29 @@
 {
  "name": "SM_Crawler_SegFront",
  "file": "SM_Crawler_SegFront.fbx",
- "tris": 4476,
- "verts": 2406,
+ "tris": 2488,
+ "verts": 1454,
  "slots": [
   "MI_LeatherWorn",
   "MI_SteelPaint_Ochre",
   "MI_SteelPaint_Graphite",
-  "MI_IronForged",
   "MI_BrassAged",
-  "MI_SteelPaint_Teal",
-  "MI_Eye_Glow",
-  "MI_CopperPatina",
-  "MI_IronRust"
+  "MI_Eye_Glow"
  ],
  "size_cm": [
   51.0,
   55.97,
-  41.25
+  42.34
  ],
  "min_cm": [
   -5.5,
   -27.99,
-  -20.35
+  -20.09
  ],
  "max_cm": [
   45.5,
   27.99,
-  20.9
+  22.26
  ],
  "collisions": 3,
  "vcol": true,

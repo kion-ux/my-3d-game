@@ -5,8 +5,12 @@
 #include "Systems/TWTypes.h"
 #include "TWGimmick.generated.h"
 
+class ATWPawn;
+class ATWVfx;
 class UAudioComponent;
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UPrimitiveComponent;
 class UPointLightComponent;
 class UStaticMeshComponent;
 class UTWModel;
@@ -32,6 +36,33 @@ protected:
 	UPROPERTY() TObjectPtr<USceneComponent> RootScene;
 	UPROPERTY() TObjectPtr<UTWModel> Model;
 	ETWSurface Surface = ETWSurface::Metal;
+	/** TWFindModel の名前。空でなければ BeginPlay が部品を組み立てる。派生側は Super::BeginPlay より前に決める */
+	FName ModelId;
+
+	/** 部品を 1 つ足す。メッシュが無ければ nullptr。bSolid なら乗れる・フックできる */
+	UStaticMeshComponent* AddMesh(const TCHAR* MeshName, USceneComponent* Parent, const FTransform& Relative, bool bSolid);
+	/** 同じ部品を何本も並べる(昇降機の柱など) */
+	UInstancedStaticMeshComponent* AddRow(const TCHAR* MeshName, const TArray<FTransform>& Relative);
+	/** 部品に固定したフック金具。外すのは EndPlay がまとめて行う */
+	void AddHook(USceneComponent* Part, const FVector& Local);
+	/** 模型空間(静止姿勢)の点を部品に固定する */
+	void AddHookAtPoint(int32 Part, const TCHAR* Point);
+	/** Moving が Delta 進むと、プレイヤーを壁や床との間に挟むか */
+	bool WouldCrush(UPrimitiveComponent* Moving, const FVector& Delta) const;
+
+	ATWPawn* Player() const;
+	double PlayerDistance(const FVector& At) const;
+	/** 見えないほど遠ければ nullptr。粒子を無駄に出さない */
+	ATWVfx* Fx(const FVector& At, double Range = 9000.0) const;
+	void Sound(const TCHAR* Name, const FVector& At, float Volume, float Radius) const;
+	UAudioComponent* StartLoop(const TCHAR* Name, USceneComponent* At, float Radius) const;
+	/** +X を Forward に、+Z をできるだけ Up に向ける */
+	static FQuat Basis(const FVector& Forward, const FVector& Up);
+	/** Now を Goal へ、最大 Most だけ近づける */
+	static double Approach(double Now, double Goal, double Most);
+
+private:
+	TArray<TWeakObjectPtr<USceneComponent>> HookBases;
 };
 
 /** 昇降機: 停止階を往復する。レバー不要、乗ると動き出す */
@@ -58,6 +89,21 @@ private:
 	double Height = 0.0;
 	double Velocity = 0.0;
 	double WaitLeft = 0.0;
+
+	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Masts;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Ropes;    // 0=かご側 1=釣合おもり側
+	TArray<double> Floors;                      // 床の高さに直した停止階(昇順)
+	double Thrust = 0.0;                        // 動き出しの加速。急に立ち上げない
+	double Rest = 0.0;                          // かごの床の静止高さ
+	double Tower = 0.0;                         // 1 本目より上に継いだ柱の長さ
+	bool bRunning = false;
+	int32 CarPart = INDEX_NONE;
+	int32 CounterPart = INDEX_NONE;
+
+	void Place();
+	bool IsRiding(const ATWPawn& Who) const;
+	/** 別の階で待っている人がいる階。無ければ INDEX_NONE */
+	int32 CalledFrom(const ATWPawn& Who) const;
 };
 
 /** ジップライン。Points はワールド座標の折れ線(高い側から) */
@@ -85,9 +131,15 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Loop;
 	double HandleDist = 0.0;
 	double Length = 0.0;
+	TWeakObjectPtr<UTWHand> Rider;              // 滑走を始めた手。もう片方は添えるだけ
+	double ReturnDelay = 0.0;
 
 	FVector At(double Distance) const;
 	double Closest(const FVector& P, FVector& Out) const;
+	FQuat Along(double Distance) const;
+	FVector GripAt(int32 Side) const;
+	void PlaceHandle();
+	void PlacePost(const FVector& End, const FVector& Toward);
 };
 
 /** 水車。羽根に乗れる・フックできる */
@@ -109,6 +161,8 @@ private:
 	double Angle = 0.0;
 	double Rate = 1.0;
 	double RateGoal = 1.0;
+	double SplashT = 0.0;
+	int32 RimPart = INDEX_NONE;
 };
 
 /** 水門。Signal("Open"/"Close")、開くと滝が流れる */
@@ -135,6 +189,12 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MoveLoop;
 	double Open = 0.0;
 	double Goal = 0.0;
+	double MistT = 0.0;
+	bool bRunning = false;
+	int32 LeafPart = INDEX_NONE;
+
+	double Travel() const;
+	void Place();
 };
 
 /** 蒸気の噴き出し口。乗ると打ち上げられる */
@@ -172,6 +232,13 @@ private:
 	uint32 Style = 0;
 	bool bBroken = false;
 	double Return = 0.0;
+	double LeakT = 0.0;
+	FVector LeakAt = FVector::ZeroVector;       // 最後に穴の開いた所(アクター座標)
+	FVector LeakDir = FVector::UpVector;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Wreck;
+
+	void Explode();
+	void Restore(bool bQuiet);
 };
 
 /** 歩いて回る起重機。腕の先にフックでき、撃つと旋回する */
@@ -192,6 +259,12 @@ public:
 private:
 	double Phase = 0.0;
 	double Boost = 0.0;
+	double Sway = 0.0;
+	double WheelTurn = 0.0;
+	bool bOutward = true;
+	int32 JibPart = INDEX_NONE;
+	int32 HookPart = INDEX_NONE;
+	int32 TreadPart = INDEX_NONE;
 };
 
 /** 制御盤。波を片付けた後、レバーを引き切ると塔が復旧する */
@@ -220,6 +293,25 @@ private:
 	double Lever = 0.0;                         // 0..1
 	bool bPower = false;
 	bool bThrown = false;
+
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> LampGlow;
+	TWeakObjectPtr<UTWHand> Holder;
+	bool bArmed = true;                         // 一度戻してからでないと次の引き切りを数えない
+	bool bRefused = false;                      // 電源の無いレバーを引いたことを 1 度だけ知らせる
+	double GrabOffset = 0.0;
+	double Progress = 0.0;
+	double ProgressShown = 0.0;
+	double Clock = 0.0;
+	int32 Notch = 0;
+	int32 LeverPart = INDEX_NONE;
+	int32 WheelPart = INDEX_NONE;
+
+	double LeverMax() const;
+	FVector GripWorld() const;
+	/** 蝶番から見た手の角度。レバーの静止位置を 0 とする(度) */
+	double HandAngle(const UTWHand& Hand) const;
+	void Throw(UTWHand& Hand);
+	void TickLamp(double Dt);
 };
 
 /** 鐘。撃つと鳴り、近くの番機がひるむ */
@@ -237,6 +329,9 @@ private:
 	double Angle = 0.0;
 	double Speed = 0.0;
 	double Rest = 0.0;
+	double Clapper = 0.0;
+	double ClapperSpeed = 0.0;
+	double Quiet = 0.0;                         // 連射で鐘の音が重なり続けないための間
 };
 
 /** 訓練用の的。倒れて数秒で起き上がる。Travel を入れると左右に動く */
@@ -253,8 +348,11 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TideWall") FVector Travel = FVector::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TideWall") float Period = 5.0f;
+	/** true なら吊り的(TARGET_SWING)。倒れずに揺れる */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TideWall") bool bSwing = false;
 
 private:
+	int32 PlatePart = INDEX_NONE;
 	double Tilt = 0.0;
 	double Speed = 0.0;
 	double DownLeft = 0.0;
@@ -278,4 +376,10 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Lid;
 	double Open = 0.0;
 	double Rest = 0.0;
+	double Linger = 0.0;                        // 補充した後、しばらくふたを開けておく
+	FVector Hinge = FVector::ZeroVector;
+	bool bLidAtHinge = false;                   // ふたの原点が蝶番にあるか、箱と同じか
+
+	bool Needs(const ATWPawn& Who) const;
+	void PlaceLid();
 };

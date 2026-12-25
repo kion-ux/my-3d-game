@@ -26,6 +26,7 @@ OAK, PLANK, IRON, RUST, BRASS = "MI_TimberOak", "MI_WoodPlank", "MI_IronForged",
 TEAL, OXIDE, OCHRE, GRAPH = ("MI_SteelPaint_" + c for c in ("Teal", "Oxide", "Ochre", "Graphite"))
 ASHLAR, TRIM, ROPE = "MI_StoneAshlar", "MI_StoneTrim", "MI_RopeHemp"
 W_OX, W_IV, ENAMEL = "MI_WoodPaint_Oxide", "MI_WoodPaint_Ivory", "MI_PlasterLime_Cream"
+PLAIN = "MI_SteelPaint"
 MADDER, LEATHER = "MI_CanvasCloth_Madder", "MI_LeatherWorn"
 LAMP, LANTERN, GLASS, FALL = "MI_Lamp", "MI_Lantern", "MI_GlassOld", "MI_WaterFall"
 TILE = dict(StoneAshlar=4.0, StoneRubble=2.5, StoneTrim=2.0, Flagstone=3.0, TimberOak=2.0, WoodPlank=2.0, WoodPaint=1.5,
@@ -95,7 +96,7 @@ class Kit:
         self.fe, self.ne = [], 0
 
     # ---------------------------------------------------- 積み上げ
-    def loft(self, rings, mat, closed=False, caps=(True, True), grime=0.0, moss=0.0, tint=None, uvabs=None):
+    def loft(self, rings, mat, closed=False, caps=(True, True), grime=0.0, moss=0.0, tint=None, cap_u=None):
         """断面の列を面でつなぐ。closed=True で輪にする。U=進行方向, V=断面の周方向"""
         P = np.asarray(rings, float)
         m, n = P.shape[:2]
@@ -131,7 +132,7 @@ class Kit:
                 if not caps[side]:
                     continue
                 R = P[i]
-                e1 = unit(R[1] - R[0])
+                e1 = unit(R[1] - R[0]) if cap_u is None else unit(cap_u)
                 nn = unit(np.cross(R[1] - R[0], R[n // 2] - R[0]))
                 e2 = np.cross(nn, e1)
                 idx = range(n) if side else range(n - 1, -1, -1)
@@ -193,7 +194,7 @@ class Kit:
             r = [ring(Q, -t / 2), ring(P, -t / 2 + ch), ring(P, t / 2 - ch), ring(Q, t / 2)]
         else:
             r = [ring(P, -t / 2), ring(P, t / 2)]
-        return self.loft(r, mat, **k)
+        return self.loft(r, mat, cap_u=U, **k)
 
     def cyl(self, p0, p1, r, mat, n=12, r2=None, ch=0.0, **k):
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
@@ -1745,8 +1746,8 @@ def Target_Plate():
          (0.10, 0.99), (0.10, 1.04), (0.155, 1.07), (0.185, 1.30), (0.235, 1.33), (0.16, 1.41), (0.045, 1.45), (0.045, 1.50)]
     P = rounded(H + [(-y, z) for y, z in reversed(H)], 0.018, 2)
     k.prism(P, 0.014, OCHRE, (0, 0, 0), Y, Z, 0.002)
-    k.prism([(y * 0.90, 0.765 + (z - 0.765) * 0.965) for y, z in P], 0.006, W_IV, (0.0085, 0, 0), Y, Z, 0.001)
-    _bull(k, (0.0095, 0, 0.55), X, ((0.215, OXIDE), (0.160, W_IV), (0.105, OXIDE), (0.050, OCHRE)))
+    k.prism([(y * 0.90, 0.765 + (z - 0.765) * 0.965) for y, z in P], 0.006, PLAIN, (0.0085, 0, 0), Y, Z, 0.001)
+    _bull(k, (0.0095, 0, 0.55), X, ((0.215, OXIDE), (0.160, PLAIN), (0.105, OXIDE), (0.050, OCHRE)))
     _bull(k, (0.0095, 0, 1.205), X, ((0.100, OXIDE), (0.050, OCHRE)))
     for y in (-0.12, 0.12):
         k.cyl((0, y - 0.05, 0), (0, y + 0.05, 0), 0.024, IRON, 12)
@@ -1775,7 +1776,7 @@ def Target_Swing():
         k.torus((0, s * 0.16, -0.72), X, 0.022, 0.007, IRON, 10, 5)
         k.nut((0.010, s * 0.16, -0.755), X, 0.012)
     k.cyl((-0.008, 0, -0.95), (0.008, 0, -0.95), 0.27, OCHRE, 36, ch=0.002)
-    _bull(k, (0.0075, 0, -0.95), X, ((0.245, W_IV), (0.185, OXIDE), (0.125, W_IV), (0.065, OCHRE)))
+    _bull(k, (0.0075, 0, -0.95), X, ((0.245, PLAIN), (0.185, OXIDE), (0.125, PLAIN), (0.065, OCHRE)))
     k.arc((-0.004, 0, -0.95), X, Z, 0.262, 0.278, 0.022, IRON, n=36)
     r = k.rng
     for i in range(6):
@@ -1912,6 +1913,7 @@ def part(name, mesh_, parent=None, attach=(0, 0, 0), motion=None, **kw):
 
 
 def devices():
+    """LIFT は柱 20 段 = 100 m, 停止階の最上 9200 cm を前提にした値。短くするなら Counter の z = 最上階 + 200 cm, Head の z = 柱の長さ"""
     P = lambda **k: {n: ue_loc(v) for n, v in k.items()}
     lever = V3(0.115, 0.46, 1.020)
     a = math.radians(LEVER_REST)
@@ -1921,9 +1923,9 @@ def devices():
     hz = 6.0 + TIPZ
     return {
         "LIFT": dict(display_ja="壁の昇降機", parts=[
-            part("Mast", "SM_Lift_Mast_5m", repeat=dict(step=[0, 0, 500])), part("Car", "SM_Lift_Car", None, (0, 0, 0.34), ("translate", Z, 0, 9200)),
-            part("Counter", "SM_Lift_Counter", None, (0, 2.27, 3.6), ("translate", -Z, 0, 9200)), part("Head", "SM_Lift_Head", None, (0, 0, 5.0))],
-            points=P(floor=(0, 0, 0.34), sheave=(0, 1.885, 5.72), cable_car=(0, 1.5, 3.1), cable_counter=(0, 2.27, 4.7), hook=(0, 0, 2.86), motor=(0, 0.95, 0.0))),
+            part("Mast", "SM_Lift_Mast_5m", repeat=dict(step=[0, 0, 500], count=20)), part("Car", "SM_Lift_Car", None, (0, 0, 0.34), ("translate", Z, 0, 9200)),
+            part("Counter", "SM_Lift_Counter", None, (0, 2.27, 94.0), ("translate", -Z, 0, 9200)), part("Head", "SM_Lift_Head", None, (0, 0, 100.0))],
+            points=P(floor=(0, 0, 0.34), sheave=(0, 1.885, 100.72), cable_car=(0, 1.5, 3.1), cable_counter=(0, 2.27, 95.0), hook=(0, 0, 2.86), motor=(0, 0.95, 0.0))),
         "ZIP": dict(display_ja="索道", parts=[part("Post", "SM_Zip_Post"), part("Handle", "SM_Zip_Handle", None, (0.45, 0, 2.822), ("translate", X, 0, 100000))],
                     points=P(cable=(0.03, 0, 2.822), grab=(0.45, 0, 2.822 - 0.36), grab_l=(0.45, 0.13, 2.822 - 0.36), grab_r=(0.45, -0.13, 2.822 - 0.36))),
         "WHEEL": dict(display_ja="大水車", parts=[part("Frame", "SM_Wheel_Frame"), part("Rim", "SM_Wheel_Rim", None, (0, 0, 0), ("rotate", Y, 0, 360))],
@@ -2151,7 +2153,8 @@ def shots(ids, obs, res=(820, 480), spp=12, fast=False):
             ground((-3.6, 14, -14, 20))
             slab("CTX_wall", (-5.1, 3, 9), (3, 36, 22), ASHLAR, 0.3)
             for y, amt in ((0, 0.0), (6.4, 0.055)):
-                pose(D[i], obs, (0, y, 0), amount=amt, skip=("SM_Lift_Mast_5m", "SM_Lift_Head"))
+                pose(D[i], obs, (0, y, 0), amount=amt, skip=("SM_Lift_Mast_5m", "SM_Lift_Head", "SM_Lift_Counter"))
+                I("SM_Lift_Counter", (0, y + 2.27, 7.6 - amt * 92))       # 撮影用に柱を 10 m へ縮めた位置
                 for z in (0, 5):
                     I("SM_Lift_Mast_5m", (0, y, z))
                     I("SM_Lift_Tie", (0, y, z + 4.3))

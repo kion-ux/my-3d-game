@@ -1,0 +1,27 @@
+{
+ "name": "SM_LG2_Lamp_L",
+ "file": "SM_LG2_Lamp_L.fbx",
+ "tris": 126,
+ "verts": 65,
+ "slots": [
+  "MI_Lamp"
+ ],
+ "size_cm": [
+  0.86,
+  0.94,
+  0.96
+ ],
+ "min_cm": [
+  -0.43,
+  -0.74,
+  -0.3
+ ],
+ "max_cm": [
+  0.43,
+  0.19,
+  0.66
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

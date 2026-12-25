@@ -271,12 +271,18 @@ class Kit:
         self.col.append([np.asarray(p, float) for p in pts])
         return self
 
+# 描画回数を抑えるため、部品ごとに材質スロットをまとめる
+DARK = {IRON: GRAPH, LEATHER: GRAPH, RUST: GRAPH}
+DARK2 = {**DARK, COPPER: BRASS, OCHRE: BRASS}
+DARK3 = {**DARK, COPPER: BRASS, TEAL: GRAPH}
+
+
 class Part(Kit):
     """敵の部品 1 つ。hard = 折れ目を立てる角度 (True は 28 度)。細い管と輪は角数を減らし、陰影だけ丸くする"""
 
-    def __init__(self, name, ao=0.22, scale=1.0, warp=None, **k):
+    def __init__(self, name, ao=0.22, scale=1.0, warp=None, remap=None, **k):
         super().__init__(name, ao, ground=False, **k)
-        self.hard, self.scale, self.warp = [], scale, warp
+        self.hard, self.scale, self.warp, self.remap = [], scale, warp, remap or {}
 
     def tf(self, P):
         """部品全体の変形と倍率"""
@@ -285,7 +291,7 @@ class Part(Kit):
 
     def loft(self, rings, mat, hard=False, **k):
         a = len(self.f)
-        super().loft(self.tf(rings), mat, **k)
+        super().loft(self.tf(rings), self.remap.get(mat, mat), **k)
         self.hard += [28 if hard is True else hard or 50] * (len(self.f) - a)
         return self
 
@@ -416,7 +422,7 @@ def kit_mat(name):
     if name == CORE:
         return flat_mat(name, (1.0, 0.22, 0.03), 0.3, 0, 4.5)
     if name == EYE:
-        return flat_mat(name, (1.0, 0.62, 0.20), 0.2, 0, 4.0)
+        return flat_mat(name, (1.0, 0.62, 0.20), 0.2, 0, 2.2)
     tex = name[3:].split("_")[0]
     t = _TINT.get(name, (1, 1, 1))
     if find_tex(f"T_{tex}_BC") is None:
@@ -479,7 +485,7 @@ def waves(k, O, U, W, s, mat, t=0.008):
 DUCT = [(sx * 0.335, sy * 0.335, 0.115 if sx < 0 else 0.055) for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
 
 
-@mesh("SM_Drone_Body", ao=0.16)
+@mesh("SM_Drone_Body", remap=DARK, ao=0.16)
 def _(k):
     F = circ(1, 8, math.pi / 8)
     ring = lambda z, r: (z, F * r)
@@ -503,8 +509,8 @@ def _(k):
         k.box(d * 0.069 + Z * 0.186, (0.012, 0.016, 0.026), LEATHER, 0, frame(d), tint=0.3)
     k.torus((0, 0, 0.283), Y, 0.024, 0.006, IRON, 12, 5)
     # 目のくぼみと庇
-    k.lathe((0.095, 0, -0.03), X, [(0, 0.088), (0, 0.104), (0.075, 0.106), (0.082, 0.100), (0.082, 0.089)], BRASS, 20, closed=True, hard=40)
-    k.arc((0.200, 0, -0.03), X, Z, 0.107, 0.118, 0.115, TEAL, -78, 78, 9)
+    k.lathe((0.095, 0, -0.03), X, [(0, 0.088), (0, 0.104), (0.075, 0.106), (0.082, 0.100), (0.082, 0.089)], BRASS, 24, closed=True, hard=40)
+    k.arc((0.200, 0, -0.03), X, Z, 0.107, 0.118, 0.115, TEAL, -78, 78, 12)
     for a in (-55, 0, 55):
         d = Z * math.cos(math.radians(a)) + Y * math.sin(math.radians(a))
         k.rivet(V3(0.160, 0, -0.03) + d * 0.118, d, 0.006, BRASS)
@@ -517,17 +523,17 @@ def _(k):
     k.hose([(0.04, 0.037, -0.20), (0.03, 0.085, -0.19), (0.02, 0.112, -0.13)], 0.009)
     k.beam((0.10, 0, -0.175), (0.13, 0, -0.12), 0.05, 0.016, BRASS, 0.004)
     # 背の核。真鍮の籠に入ったマントル
-    c = V3(-0.205, 0, -0.02)
-    k.lathe(c - Z * 0.105, Z, [(0, 0.030), (0.008, 0.052), (0.030, 0.062), (0.040, 0.062), (0.042, 0.040)], BRASS, 14)
-    k.lathe(c - Z * 0.066, Z, [(0, 0.036), (0.02, 0.046), (0.10, 0.046), (0.125, 0.034)], CORE, 14)
-    k.lathe(c + Z * 0.056, Z, [(0, 0.040), (0.002, 0.062), (0.014, 0.062), (0.034, 0.030), (0.044, 0.010)], BRASS, 14)
+    c = V3(-0.218, 0, -0.02)
+    k.lathe(c - Z * 0.118, Z, [(0, 0.034), (0.010, 0.060), (0.034, 0.072), (0.046, 0.072), (0.048, 0.046)], BRASS, 16)
+    k.lathe(c - Z * 0.074, Z, [(0, 0.042), (0.02, 0.055), (0.12, 0.055), (0.146, 0.042)], CORE, 16)
+    k.lathe(c + Z * 0.066, Z, [(0, 0.046), (0.002, 0.072), (0.016, 0.072), (0.040, 0.034), (0.050, 0.012)], BRASS, 16)
     for i in range(6):
         a = TAU * (i + 0.5) / 6
         d = V3(math.cos(a), math.sin(a), 0)
-        k.pipe([c + d * 0.056 - Z * 0.068, c + d * 0.062 - Z * 0.01, c + d * 0.055 + Z * 0.06], 0.0045, IRON, 4)
-    for z in (-0.095, 0.045):
-        k.box((-0.135, 0, z), (0.09, 0.05, 0.016), GRAPH, 0.004)
-    k.hose([(-0.205, 0.0, 0.078), (-0.19, 0.03, 0.115), (-0.14, 0.05, 0.105)], 0.008, COPPER)
+        k.pipe([c + d * 0.066 - Z * 0.078, c + d * 0.071 - Z * 0.01, c + d * 0.065 + Z * 0.07], 0.0048, IRON, 4)
+    for z in (-0.105, 0.055):
+        k.box((-0.135, 0, z), (0.10, 0.055, 0.018), GRAPH, 0.004)
+    k.hose([(-0.218, 0.0, 0.092), (-0.20, 0.03, 0.128), (-0.14, 0.05, 0.110)], 0.008, COPPER)
     # 腕・送風筒・電動機受け
     for D, (sx, sy) in zip(DUCT, ((1, 1), (1, -1), (-1, 1), (-1, -1))):
         D = V3(*D)
@@ -576,10 +582,10 @@ def _(k):
     k.cbox((0, 0, -0.04), (0.33, 0.33, 0.44))
     for D in DUCT:
         k.cbox(D, (0.40, 0.40, 0.12))
-    k.cbox((-0.21, 0, -0.02), (0.13, 0.13, 0.22))
+    k.cbox((-0.22, 0, -0.02), (0.15, 0.15, 0.25))
 
 
-@mesh("SM_Drone_Rotor", ao=0.10)
+@mesh("SM_Drone_Rotor", remap=DARK2, ao=0.10)
 def _(k):
     k.lathe(-Z * 0.006, Z, [(0, 0.030), (0.022, 0.032), (0.034, 0.026), (0.046, 0.012), (0.048, 0.004)], BRASS, 12)
     S = np.array([(-0.5, -0.02), (-0.25, -0.09), (0.25, -0.07), (0.5, 0.0), (0.2, 0.10), (-0.3, 0.09)])
@@ -595,11 +601,11 @@ def _(k):
     k.cbox((0, 0, 0.008), (0.24, 0.24, 0.03))
 
 
-@mesh("SM_Drone_Eye", ao=0.08)
+@mesh("SM_Drone_Eye", remap=DARK, ao=0.08)
 def _(k):
     k.lathe((0, 0, 0), X, [(-0.066, 0.040), (-0.045, 0.066), (-0.015, 0.080), (0.012, 0.081), (0.034, 0.074), (0.044, 0.066)], GRAPH, 20)
-    k.lathe((0, 0, 0), X, [(0.034, 0.054), (0.036, 0.071), (0.070, 0.066), (0.078, 0.058)], BRASS, 18, closed=True)
-    k.lathe((0, 0, 0), X, [(0.040, 0.0545), (0.056, 0.0535), (0.072, 0.040), (0.080, 0.022), (0.083, 0.003)], EYE, 16)
+    k.lathe((0, 0, 0), X, [(0.034, 0.054), (0.036, 0.071), (0.070, 0.066), (0.078, 0.058)], BRASS, 22, closed=True)
+    k.lathe((0, 0, 0), X, [(0.040, 0.0545), (0.056, 0.0535), (0.072, 0.040), (0.083, 0.003)], EYE, 20)
     k.torus((0.0815, 0, 0), X, 0.026, 0.0028, IRON, 14, 4)
     for a in (90, 210, 330):
         d = V3(0, math.cos(math.radians(a)), math.sin(math.radians(a)))
@@ -611,7 +617,7 @@ def _(k):
     k.cbox((0.01, 0, 0), (0.15, 0.15, 0.15))
 
 
-@sides("SM_Drone_Shield", ao=0.12)
+@sides("SM_Drone_Shield", remap=DARK2, ao=0.12)
 def _(k, s):
     H = V3(0.043, 0.246 * s, -0.08)
     A = np.radians(np.linspace(80, 21, 10))
@@ -630,12 +636,14 @@ def _(k, s):
         k.cyl(P(A[0], 0.246, z - 0.014) + V3(0, 0, 0), P(A[0], 0.246, z + 0.014), 0.015, GRAPH, 8)
         k.beam(P(A[0], 0.246, z), P(A[2], 0.264, z), 0.026, 0.007, GRAPH, 0.002)
     m = math.radians(50)
-    k.box(P(m, 0.260, -0.085), (0.010, 0.075, 0.060), OCHRE, 0.003, frame(V3(math.cos(m), s * math.sin(m), 0)), grime=0.3)
+    n = V3(math.cos(m), s * math.sin(m), 0)
+    for z in (-0.115, -0.095, -0.075, -0.055):          # 放熱のよろい板
+        k.beam(P(m + 0.15, 0.257, z), P(m - 0.15, 0.257, z), 0.013, 0.006, GRAPH, up=unit(n + Z * 0.7), grime=0.4)
     k.chull([P(a, r, z) for a in (A[0], A[4], A[-1]) for r in (0.236, 0.264) for z in (-0.19, 0.02)])
 
 
 # ================================================================ SENTINEL  原点 = 地面。膝は後ろへ曲がる
-HIP, KNEE, ANK, SOLE = V3(0.02, 0.36, 1.18), 0.62, 0.68, 0.16
+HIP, KNEE, ANK, SOLE = V3(0.0, 0.36, 1.18), 0.62, 0.68, 0.16
 ARM, GUN, FORE = 1.15, 1.22, 1.12                     # 上腕, 砲, 左前腕の倍率
 SLEW, SHO, ELB = 1.36, V3(0.0, 0.65, 2.08), 0.42 * ARM
 
@@ -645,7 +653,7 @@ def oct_(xb, xf, hw, cb, cf):
     return np.array([(xb, -hw + cb), (xb + cb, -hw), (xf - cf, -hw), (xf, -hw + cf * 1.35), (xf, hw - cf * 1.35), (xf - cf, hw), (xb + cb, hw), (xb, hw - cb)])
 
 
-@mesh("SM_Sentinel_Pelvis")
+@mesh("SM_Sentinel_Pelvis", remap={**DARK, TEAL: GRAPH})
 def _(k):
     k.box((0, 0, -0.01), (0.24, 0.46, 0.19), GRAPH, 0.022, grime=0.4)
     for z in (0.092, -0.112):
@@ -653,9 +661,6 @@ def _(k):
     for s in (1, -1):
         k.cyl((0, s * 0.18, 0), (0, s * 0.31, 0), 0.098, IRON, 18, ch=0.006, grime=0.4)
         k.box((0, s * 0.215, 0), (0.29, 0.028, 0.25), GRAPH, 0.02)
-        for x in (-0.115, 0.115):
-            for z in (-0.095, 0.095):
-                k.nut((x, s * 0.229, z), Y * s, 0.012)
         for y in (0.07, 0.15):
             for x in (1, -1):
                 k.prism([(0, -0.10), (0.05, -0.10), (0.05, 0.08), (0, 0.08)], 0.014, GRAPH, (x * 0.115, s * y, 0), X * x, Z)
@@ -666,9 +671,6 @@ def _(k):
     k.cyl((0.265, 0, -0.10), (0.265, 0, 0.115), 0.048, TEAL, 14, ch=0.008)
     k.cyl((0.265, 0, -0.125), (0.265, 0, -0.095), 0.032, BRASS, 10)
     k.box((0.20, 0, 0.0), (0.12, 0.075, 0.10), GRAPH, 0.01)
-    for i in range(10):
-        a = TAU * (i + 0.5) / 10
-        k.rivet((0.218 * math.cos(a), 0.218 * math.sin(a), 0.118), Z, 0.009)
     # 作動油タンクと配管
     k.lathe((-0.215, -0.20, -0.02), Y, [(0, 0.050), (0.018, 0.074), (0.36, 0.074), (0.378, 0.050)], COPPER, 16, grime=0.3)
     for y in (-0.10, 0.09):
@@ -681,7 +683,7 @@ def _(k):
     k.cbox((-0.215, 0, -0.02), (0.15, 0.38, 0.15))
 
 
-@sides("SM_Sentinel_Hip")
+@sides("SM_Sentinel_Hip", remap=DARK3)
 def _(k, s):
     k.lathe((0, -0.074, 0), Y, [(0, 0.10), (0.004, 0.124), (0.020, 0.128), (0.128, 0.128), (0.144, 0.124), (0.148, 0.10)], GRAPH, 20, grime=0.35)
     for y in (-0.060, 0.044):
@@ -695,7 +697,7 @@ def _(k, s):
     k.chull([(0.13 * math.cos(a), y, 0.13 * math.sin(a)) for a in np.arange(8) * TAU / 8 for y in (-0.075, 0.075)])
 
 
-@sides("SM_Sentinel_Thigh")
+@sides("SM_Sentinel_Thigh", remap=DARK2)
 def _(k, s):
     L = KNEE
     for y in (-0.100, 0.100):
@@ -736,7 +738,7 @@ def _(k, s):
     k.cbeam((0, 0, 0.02), (0, 0, -L - 0.02), 0.24, 0.24, up=X)
 
 
-@sides("SM_Sentinel_Shin")
+@sides("SM_Sentinel_Shin", remap=DARK2)
 def _(k, s):
     L = ANK
     k.cyl((0, -0.083, 0), (0, 0.083, 0), 0.080, IRON, 18, ch=0.005, grime=0.5)
@@ -776,7 +778,7 @@ def _(k, s):
     k.cbeam((0, 0, -0.38), (0, 0, -L), 0.19, 0.14, up=X)
 
 
-@sides("SM_Sentinel_Foot", grime=low(-SOLE, -0.02, 0.5), moss=low(-SOLE, -0.08, 0.45))
+@sides("SM_Sentinel_Foot", remap=DARK, grime=low(-SOLE, -0.02, 0.5), moss=low(-SOLE, -0.08, 0.45))
 def _(k, s):
     k.cyl((0, -0.060, 0), (0, 0.060, 0), 0.052, IRON, 16, ch=0.004, grime=0.4)
     k.beam((0, 0, -0.01), (0.015, 0, -0.10), 0.112, 0.090, GRAPH, 0.012, up=X, taper=1.35)
@@ -805,7 +807,7 @@ def _(k, s):
     k.cbox((0.01, 0, -0.04), (0.14, 0.13, 0.17))
 
 
-@mesh("SM_Sentinel_Torso", ao=0.35)
+@mesh("SM_Sentinel_Torso", remap=DARK, ao=0.35)
 def _(k):
     k.lathe(Z * 0.0, Z, [(0, 0.215), (0.004, 0.245), (0.045, 0.245), (0.05, 0.23)], GRAPH, 20, grime=0.4)
     A = [(0.045, oct_(-0.17, 0.200, 0.205, 0.05, 0.070)), (0.10, oct_(-0.18, 0.225, 0.245, 0.06, 0.080)), (0.30, oct_(-0.20, 0.300, 0.325, 0.07, 0.115)),
@@ -905,7 +907,7 @@ def _(k):
     k.cbeam(B + V3(0.01, 0.095, 0.85), B + V3(0.01, 0.095, 1.24), 0.12, 0.12)
 
 
-@mesh("SM_Sentinel_Head", ao=0.14)
+@mesh("SM_Sentinel_Head", remap=DARK, ao=0.14)
 def _(k):
     k.lathe(-Z * 0.025, Z, [(0, 0.080), (0.018, 0.080), (0.022, 0.056), (0.034, 0.066), (0.046, 0.056), (0.058, 0.066), (0.070, 0.056), (0.110, 0.070)], LEATHER, 12, grime=0.3)
     k.lathe(Z * 0.070, Z, [(0, 0.060), (0.002, 0.080), (0.022, 0.080), (0.024, 0.060)], BRASS, 14)
@@ -937,7 +939,7 @@ def _(k):
     k.chull([(x, y, z) for z, P in (S[1], (0.44, S[2][1])) for x, y in P])
 
 
-@sides("SM_Sentinel_UpperArm", ao=0.18, scale=ARM)
+@sides("SM_Sentinel_UpperArm", remap=DARK3, ao=0.18, scale=ARM)
 def _(k, s):
     L = ELB / ARM
     k.cyl((0, -0.055, 0), (0, 0.055, 0), 0.095, GRAPH, 20, ch=0.008, grime=0.4)
@@ -961,7 +963,7 @@ def _(k, s):
     k.cbeam((0, 0, -0.05), (0, 0, -L - 0.05), 0.13, 0.16, up=X)
 
 
-@mesh("SM_Sentinel_ForeArm_R", ao=0.18, scale=GUN)
+@mesh("SM_Sentinel_ForeArm_R", remap=DARK2, ao=0.18, scale=GUN)
 def _(k):
     # 薬室箱。肘の二股は上腕の外側を抱く
     R = lambda x, w, z0, z1, c=0.022: [(x, -w + c, z0), (x, w - c, z0), (x, w, z0 + c), (x, w, z1 - c), (x, w - c, z1), (x, -w + c, z1), (x, -w, z1 - c), (x, -w, z0 + c)]
@@ -998,7 +1000,7 @@ def _(k):
     k.cbox((0.19, 0, 0.18), (0.16, 0.21, 0.19))
 
 
-@mesh("SM_Sentinel_Barrel", ao=0.12, scale=GUN)
+@mesh("SM_Sentinel_Barrel", remap={GRAPH: IRON, LEATHER: IRON, COPPER: BRASS}, ao=0.12, scale=GUN)
 def _(k):
     # 原点 = 砲身の抜け止め(前腕の先端)。後端 15 cm は案内筒の中に入る
     k.gun((-0.150, 0, 0), X, [(0, 0.0585), (0.205, 0.0585), (0.215, 0.050), (0.480, 0.044), (0.488, 0.062), (0.690, 0.074), (0.700, 0.068), (0.700, 0.034), (0.45, 0.030)], IRON, 18, grime=0.25)
@@ -1018,7 +1020,7 @@ def _(k):
     k.cbeam((0, 0, 0), (0.55, 0, 0), 0.14, 0.14)
 
 
-@mesh("SM_Sentinel_ForeArm_L", ao=0.18, scale=FORE)
+@mesh("SM_Sentinel_ForeArm_L", remap=DARK3, ao=0.18, scale=FORE)
 def _(k):
     for y in (-0.082, 0.082):
         k.beam((-0.050, y, 0), (0.300, y * 0.9, 0), 0.024, 0.100, GRAPH, 0.010, taper=0.8, grime=0.3)
@@ -1048,7 +1050,7 @@ def shield_warp(P):
     return P
 
 
-@mesh("SM_Sentinel_Shield", ao=0.20, warp=shield_warp, grime=low(-0.62, 0.2, 0.3), moss=low(-0.66, -0.15, 0.30))
+@mesh("SM_Sentinel_Shield", remap={**DARK, "MI_GlassOld": GRAPH}, ao=0.20, warp=shield_warp, grime=low(-0.62, 0.2, 0.3), moss=low(-0.66, -0.15, 0.30))
 def _(k):
     # 小さな水門の扉そのもの: 樫板 + 鉄の縁 + 横桁。原点 = 裏の掛け金
     Y0, Y1, Z0, Z1 = -0.40, 0.34, -0.66, 0.52
@@ -1129,7 +1131,7 @@ def hip_block(k, x, s, y):
         k.cap((x + a + math.copysign(0.010, a), s * y, 0), X * np.sign(a), 0.026, BRASS, 0.010, 10)
 
 
-@mesh("SM_Crawler_SegMid", ao=0.16, grime=low(-0.15, 0.08, 0.35))
+@mesh("SM_Crawler_SegMid", remap={**DARK, ROPE: GRAPH, COPPER: BRASS}, ao=0.16, grime=low(-0.15, 0.08, 0.35))
 def _(k):
     k.loft([hull(-0.215, 0.165, 0.085, -0.120), hull(-0.185, 0.185, 0.105, -0.135), hull(0.185, 0.185, 0.105, -0.135), hull(0.215, 0.165, 0.085, -0.120)], OCHRE, hard=True, grime=0.3)
     for x in (-0.165, 0.165):
@@ -1161,7 +1163,7 @@ def _(k):
     k.cbox((0, 0, 0.0), (0.16, 0.56, 0.10))
 
 
-@mesh("SM_Crawler_Lid", ao=0.14)
+@mesh("SM_Crawler_Lid", remap={BRASS: GRAPH}, ao=0.14)
 def _(k):
     # 原点 = 後縁の蝶番。中空の厚板
     c, z0 = V3(0.163, 0, -0.030), 0.0
@@ -1179,7 +1181,7 @@ def _(k):
     k.chull([(x * s + c[0], y * s, z + c[2]) for x, y in P[::2] for s, z in ((1.05, 0.0), (0.8, 0.108))])
 
 
-@mesh("SM_Crawler_SegFront", ao=0.16, grime=low(-0.16, 0.06, 0.35))
+@mesh("SM_Crawler_SegFront", remap={IRON: GRAPH, RUST: GRAPH, COPPER: BRASS, TEAL: GRAPH}, ao=0.16, grime=low(-0.16, 0.06, 0.35))
 def _(k):
     # 原点 = 中胴との首。蛇腹の中心
     k.lathe((-0.055, 0, -0.012), X, [(0.018 * i, 0.128 if i % 2 else 0.106) for i in range(7)], LEATHER, 14, grime=0.5)
@@ -1220,7 +1222,7 @@ def _(k):
     k.cbox((0.335, 0, 0.155), (0.10, 0.26, 0.10))
 
 
-@mesh("SM_Crawler_SegRear", ao=0.16, grime=low(-0.15, 0.06, 0.35))
+@mesh("SM_Crawler_SegRear", remap={IRON: GRAPH, RUST: GRAPH}, ao=0.16, grime=low(-0.15, 0.06, 0.35))
 def _(k):
     k.lathe((0.055, 0, -0.012), -X, [(0, 0.095)] + [(0.011 * i + 0.006, 0.128 if i % 2 else 0.108) for i in range(10)] + [(0.120, 0.095)], LEATHER, 16, grime=0.5)
     k.loft([hull(-0.045, 0.150, 0.080, -0.110), hull(-0.075, 0.175, 0.100, -0.135), hull(-0.300, 0.170, 0.090, -0.130), hull(-0.420, 0.125, 0.040, -0.105, 0.05), hull(-0.450, 0.095, 0.010, -0.085, 0.04)],
@@ -1253,7 +1255,7 @@ def _(k):
     k.cbox((-0.225, 0.015, 0.175), (0.20, 0.25, 0.20))
 
 
-@mesh("SM_Crawler_Brush", ao=0.08)
+@mesh("SM_Crawler_Brush", remap={IRON: GRAPH}, ao=0.08)
 def _(k):
     # 原点 = 回転軸の付け根。+X へ伸びる
     k.lathe((-0.010, 0, 0), X, [(0, 0.045), (0.030, 0.052), (0.115, 0.044), (0.120, 0.030)], GRAPH, 14, grime=0.4)
@@ -1274,7 +1276,7 @@ def _(k):
     k.cbox((0.065, 0, 0), (0.15, 0.25, 0.25))
 
 
-@sides("SM_Crawler_Jaw", ao=0.10, scale=1.36)
+@sides("SM_Crawler_Jaw", remap={GRAPH: IRON, BRASS: IRON}, ao=0.10, scale=1.36)
 def _(k, s):
     # 原点 = 縦の軸。内側に鋸歯のある鎌
     out = [(-0.022, 0.020), (0.030, 0.040), (0.095, 0.040), (0.160, 0.016), (0.215, -0.034), (0.246, -0.100), (0.252, -0.128)]
@@ -1290,7 +1292,7 @@ def _(k, s):
     k.chull([(x, y, z) for x, y in P[[0, 1, 2, 4, 6, 7, 12, 19]] for z in (-0.045, -0.012)])
 
 
-@sides("SM_Crawler_LegUpper", ao=0.10)
+@sides("SM_Crawler_LegUpper", remap=DARK3, ao=0.10)
 def _(k, s):
     # +Y*s が上面 (膝の頂点側)
     for x in (-0.034, 0.034):
@@ -1308,7 +1310,7 @@ def _(k, s):
     k.cbeam((0, s * 0.01, 0.03), (0, s * 0.01, -CU - 0.03), 0.10, 0.12, up=Y)
 
 
-@sides("SM_Crawler_LegLower", ao=0.10)
+@sides("SM_Crawler_LegLower", remap=DARK, ao=0.10)
 def _(k, s):
     k.cyl((-0.027, 0, 0), (0.027, 0, 0), 0.038, IRON, 12, grime=0.4)
     R = lambda w, y0, y1, z, c: [(-w, s * (y0 + c), z), (-w + c, s * y0, z), (w - c, s * y0, z), (w, s * (y0 + c), z), (w, s * (y1 - c), z), (w - c, s * y1, z), (-w + c, s * y1, z), (-w, s * (y1 - c), z)]
@@ -1323,7 +1325,7 @@ def _(k, s):
     k.cbeam((0, s * 0.012, 0.02), (0, s * 0.005, -CL), 0.065, 0.075, up=Y)
 
 
-@mesh("SM_Crawler_Foot", ao=0.07, grime=low(-0.06, 0.0, 0.4), moss=low(-0.06, -0.02, 0.4))
+@mesh("SM_Crawler_Foot", remap=DARK, ao=0.07, grime=low(-0.06, 0.0, 0.4), moss=low(-0.06, -0.02, 0.4))
 def _(k):
     k.lathe((0, 0, 0.022), -Z, [(0, 0.030), (0.020, 0.038), (0.034, 0.050), (0.054, 0.053)], GRAPH, 12, grime=0.4)
     k.lathe((0, 0, -0.030), -Z, [(0, 0.044), (0.024, 0.044), (0.030, 0.036)], LEATHER, 12, caps=(False, True), grime=0.6)
@@ -1350,12 +1352,12 @@ def devices():
           P_("ShieldL", "SM_Drone_Shield_L", "Body", (0.043, 0.246, -0.08), "rotate", Z, 0, 70),
           P_("ShieldR", "SM_Drone_Shield_R", "Body", (0.043, -0.246, -0.08), "rotate", -Z, 0, 70)]
     D["DRONE"] = dict(ja="見張り番", parts=p, legs=[], origin="body centre",
-                      points=dict(muzzle=("Body", (0.360, 0, -0.205)), eye=("Eye", (0.241, 0, -0.03)), core=("Body", (-0.205, 0, -0.02)), center=("Body", (0, 0, -0.03)),
+                      points=dict(muzzle=("Body", (0.360, 0, -0.205)), eye=("Eye", (0.241, 0, -0.03)), core=("Body", (-0.218, 0, -0.02)), center=("Body", (0, 0, -0.03)),
                                   gun_hub=("Body", (0.15, 0, -0.205)), smoke=("Body", (0, 0, 0.27))),
-                      weak=[("Body", (-0.205, 0, -0.02), 0.11)])
+                      weak=[("Body", (-0.220, 0, -0.02), 0.125)])
     A = SHO - Z * SLEW
-    p = [P_("Pelvis", "SM_Sentinel_Pelvis", None, (HIP[0], 0, HIP[2])),
-         P_("Torso", "SM_Sentinel_Torso", "Pelvis", (-HIP[0], 0, SLEW - HIP[2]), "rotate", Z, -100, 100),
+    p = [P_("Pelvis", "SM_Sentinel_Pelvis", None, (0, 0, HIP[2])),
+         P_("Torso", "SM_Sentinel_Torso", "Pelvis", (0, 0, SLEW - HIP[2]), "rotate", Z, -100, 100),
          P_("Head", "SM_Sentinel_Head", "Torso", (0.135, 0, 0.735), "rotate", Z, -70, 70),
          P_("UpperArmR", "SM_Sentinel_UpperArm_R", "Torso", A * V3(1, -1, 1), "rotate", -Y, -35, 70),
          P_("ForeArmR", "SM_Sentinel_ForeArm_R", "UpperArmR", (0, 0, -ELB), "rotate", -Y, -50, 60),
@@ -1371,7 +1373,7 @@ def devices():
               P_("Thigh" + n, "SM_Sentinel_Thigh_" + n, "Pelvis", (0, s * HIP[1], 0), "ik", Y, -70, 80),
               P_("Shin" + n, "SM_Sentinel_Shin_" + n, "Thigh" + n, (0, 0, -KNEE), "ik", Y, -140, 0),
               P_("Foot" + n, "SM_Sentinel_Foot_" + n, "Shin" + n, (0, 0, -ANK), "ik", Y, -45, 45)]
-        legs.append(dict(hip=h, foot=V3(0.03, s * 0.40, SOLE), upper=KNEE, lower=ANK, sole=SOLE, pole=V3(-1, s * 0.10, 0), group=0 if s > 0 else 1, parent="Pelvis",
+        legs.append(dict(hip=h, foot=V3(0.02, s * 0.40, SOLE), upper=KNEE, lower=ANK, sole=SOLE, pole=V3(-1, s * 0.10, 0), group=0 if s > 0 else 1, parent="Pelvis",
                          parts=["Thigh" + n, "Shin" + n, "Foot" + n]))
     D["SENTINEL"] = dict(ja="歩哨番", parts=p, legs=legs, origin="ground under the pelvis",
                          points=dict(muzzle=("BarrelR", (0.972 * GUN, -SHO[1], SHO[2] - ELB)), eye=("Head", (0.265, 0, SLEW + 0.735 + 0.25)), core=("Torso", (-0.545, 0, SLEW + 0.42)),
@@ -1518,10 +1520,10 @@ def lineup(i, J, obs):
         put(0.2, 0, 10, -0.045, 5, 2, {0: (0.44, 0, 0.13, 10), 1: (-0.36, 0, 0.055, 22)}, Torso=-6, UpperArmR=18, ForeArmR=-22, UpperArmL=-8, ForeArmL=4, Head=-4)
         put(0.3, -2.3, 20, -0.10, 3, 0, {0: (0.22, 0.03, 0), 1: (-0.26, -0.04, 0)}, Torso=8, UpperArmR=26, ForeArmR=-16, BarrelR=9, UpperArmL=30, ForeArmL=-26, Head=-6)
     else:
-        put(0, 3.05, 150, Lid=100, SegRear=6)
-        put(0, 1.55, -10)
+        put(0, 2.95, 150, Lid=100, SegRear=6)
+        put(0, 1.42, -10)
         put(0.1, 0, 12, 0.01, -3, 2, {0: (0.13, 0, 0.09), 1: (-0.12, 0, 0), 2: (-0.13, 0, 0), 3: (0.12, 0, 0.08), 4: (0.12, 0, 0.09), 5: (-0.1, 0, 0)}, SegFront=9, SegRear=-8, Brush=30, JawL=20, JawR=20)
-        put(0.2, -1.6, 22, 0.17, -24, 0, {0: (0.16, 0.05, 0.42), 1: (0.20, -0.05, 0.36)}, Lid=95, Brush=10, JawL=46, JawR=46, SegFront=-4, SegRear=6)
+        put(0.2, -1.5, 22, 0.17, -24, 0, {0: (0.16, 0.05, 0.42), 1: (0.20, -0.05, 0.36)}, Lid=95, Brush=10, JawL=46, JawR=46, SegFront=-4, SegRear=6)
     return out
 
 
@@ -1560,13 +1562,13 @@ def shots(ids, obs, res=(1280, 640), spp=20, views=("line", "front", "back")):
         W = lineup(i, J, obs)
         c = [w["Body" if i == "DRONE" else "Torso" if i == "SENTINEL" else "SegMid"].translation for w in W]
         if i == "SENTINEL":
-            V = dict(line=((10.2, 1.5, 1.65), (0, 1.08, 1.27), 40), front=(c[1] + Vector((2.7, -0.9, 0.0)), c[1] + Vector((0, 0.1, 0.12)), 36), back=(c[2] + Vector((-2.6, 1.7, 0.45)), c[2] + Vector((0, 0.1, -0.15)), 32),
+            V = dict(line=((10.2, 1.5, 1.65), (0, 1.08, 1.27), 40), front=(c[1] + Vector((2.7, -0.9, 0.0)), c[1] + Vector((0, 0.1, 0.12)), 36), back=(c[0] + Vector((2.8, -0.7, 0.15)), c[0] + Vector((0, 0, 0.02)), 32),
                      legs=(c[3] + Vector((1.9, 1.5, -0.9)), c[3] + Vector((0, 0.1, -0.75)), 36), far=((40, 6, 3.2), (0, 0, 1.3), 120))
         elif i == "DRONE":
-            V = dict(line=((5.4, 0.9, 1.65), (0, 0.72, 1.98), 41), front=(c[1] + Vector((1.25, -0.42, -0.12)), c[1] + Vector((0, 0, -0.06)), 36), back=(c[3] + Vector((-1.05, 0.75, 0.35)), c[3] + Vector((0, 0, -0.04)), 34),
+            V = dict(line=((5.4, 0.9, 1.65), (0, 0.72, 1.98), 41), front=(c[1] + Vector((1.25, -0.42, -0.12)), c[1] + Vector((0, 0, -0.06)), 36), back=(c[0] + Vector((1.45, -0.25, 0.10)), c[0] + Vector((0, 0.02, -0.04)), 36),
                      far=((40, 6, 1.65), (0, 0, 2.0), 160))
         else:
-            V = dict(line=((6.0, 1.2, 1.65), (0.1, 0.75, 0.38), 38), front=(c[1] + Vector((1.75, -0.65, 0.42)), c[1] + Vector((0.2, 0, 0.0)), 36), back=(c[3] + Vector((-1.35, 1.35, 0.95)), c[3] + Vector((0.1, 0, 0.0)), 36),
+            V = dict(line=((5.6, 1.0, 1.65), (0.1, 0.72, 0.36), 34), front=(c[1] + Vector((1.75, -0.65, 0.42)), c[1] + Vector((0.2, 0, 0.0)), 36), back=(c[0] + Vector((1.55, -0.55, 0.85)), c[0] + Vector((0.05, 0, 0.02)), 36),
                      far=((40, 6, 3.2), (0, 0, 0.4), 160))
         bpy.context.scene.view_settings.exposure = -0.1
         for v in views:
@@ -1596,6 +1598,8 @@ def main():
     need = [n for n in BUILD if any(p["mesh"] == n for i in ids for p in D[i]["parts"]) and (not only or n in only or any(i in only for i in ids))]
     if a.check:
         for n in need:
+            for q in list(bpy.data.materials):
+                bpy.data.materials.remove(q)
             r = reimport_check(n)
             m = r[0]
             print(n, m["size_m"], "uv", m["uv"], "col", m["vcol"], "ucx", len(r) - 1, m["slots"])
@@ -1613,7 +1617,8 @@ def main():
             for c in cs:
                 bpy.data.objects.remove(c)
     for i in ids:
-        print(i, "total tris", sum(tris(obs[p["mesh"]]) for p in D[i]["parts"] if p["mesh"] in obs), flush=True)
+        q = [obs[p["mesh"]] for p in D[i]["parts"] if p["mesh"] in obs]
+        print(i, "total tris", sum(map(tris, q)), "parts", len(q), "slots", sum(len(o.data.materials) for o in q), flush=True)
     write_devices({i: D[i] for i in ids}, info)
     if a.preview:
         w, h = map(int, a.res.split("x"))

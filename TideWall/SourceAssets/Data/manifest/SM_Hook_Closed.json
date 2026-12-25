@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hook_Closed",
+ "file": "SM_Hook_Closed.fbx",
+ "tris": 1750,
+ "verts": 901,
+ "slots": [
+  "MI_LG2"
+ ],
+ "size_cm": [
+  13.52,
+  1.78,
+  1.78
+ ],
+ "min_cm": [
+  -0.52,
+  -0.89,
+  -0.89
+ ],
+ "max_cm": [
+  13.0,
+  0.89,
+  0.89
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

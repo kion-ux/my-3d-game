@@ -1,0 +1,27 @@
+{
+ "name": "SM_G3_Lever",
+ "file": "SM_G3_Lever.fbx",
+ "tris": 960,
+ "verts": 478,
+ "slots": [
+  "MI_G3"
+ ],
+ "size_cm": [
+  6.48,
+  1.4,
+  6.66
+ ],
+ "min_cm": [
+  -6.17,
+  -0.7,
+  -5.97
+ ],
+ "max_cm": [
+  0.31,
+  0.7,
+  0.69
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

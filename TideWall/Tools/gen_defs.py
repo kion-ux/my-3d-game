@@ -481,7 +481,8 @@ def main():
     print(f"{'種類':<4} {'ID':<13} {'状態':<4} 部品  点 弱点  ファイル")
     for r in rows:
         print(f"{r[0]:<4} {r[1]:<14} {r[2]:<4} {r[3]:>4} {r[4]:>3} {r[5]:>4}  {r[6]}")
-    lost = sorted(m for m in MESHES if not (DATA / "manifest" / f"{m}.json").exists())
+    made = {p.stem for p in (ROOT / "SourceAssets" / "Meshes").rglob("*.fbx")}
+    lost = sorted(m for m in MESHES if m not in made)
     if lost:
         print("まだ書き出されていないメッシュ:", ", ".join(f"{m} ({'/'.join(sorted(set(MESHES[m])))})" for m in lost))
     for w in WARN:

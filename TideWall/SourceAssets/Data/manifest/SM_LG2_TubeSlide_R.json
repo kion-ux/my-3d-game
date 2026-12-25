@@ -1,0 +1,27 @@
+{
+ "name": "SM_LG2_TubeSlide_R",
+ "file": "SM_LG2_TubeSlide_R.fbx",
+ "tris": 1296,
+ "verts": 664,
+ "slots": [
+  "MI_LG2"
+ ],
+ "size_cm": [
+  9.32,
+  2.78,
+  3.22
+ ],
+ "min_cm": [
+  -9.32,
+  -1.39,
+  -1.63
+ ],
+ "max_cm": [
+  0.0,
+  1.39,
+  1.59
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

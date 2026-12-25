@@ -1,0 +1,27 @@
+{
+ "name": "SM_G3_Body",
+ "file": "SM_G3_Body.fbx",
+ "tris": 4198,
+ "verts": 2099,
+ "slots": [
+  "MI_G3"
+ ],
+ "size_cm": [
+  5.96,
+  5.0,
+  9.34
+ ],
+ "min_cm": [
+  -3.22,
+  -2.5,
+  -4.37
+ ],
+ "max_cm": [
+  2.74,
+  2.5,
+  4.97
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

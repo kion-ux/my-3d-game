@@ -1,26 +1,24 @@
 {
  "name": "SM_Crawler_Foot",
  "file": "SM_Crawler_Foot.fbx",
- "tris": 560,
- "verts": 308,
+ "tris": 222,
+ "verts": 132,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_LeatherWorn",
-  "MI_IronForged"
+  "MI_SteelPaint_Graphite"
  ],
  "size_cm": [
-  14.8,
-  16.49,
+  14.52,
+  16.56,
   8.3
  ],
  "min_cm": [
-  -5.4,
-  -8.24,
+  -5.12,
+  -8.28,
   -6.1
  ],
  "max_cm": [
   9.4,
-  8.24,
+  8.28,
   2.2
  ],
  "collisions": 1,

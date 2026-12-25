@@ -119,13 +119,14 @@ class MB:
         n = len(pts)
         g = [g] * n if not hasattr(g, "__len__") else list(g)
         b = [b] * n if not hasattr(b, "__len__") else list(b)
+        k = [k] * n if not hasattr(k, "__len__") else list(k)
         if out is not None:
             nm = sum((np.cross(pts[i] - pts[0], pts[(i + 1) % n] - pts[0]) for i in range(1, n - 1)), np.zeros(3))
             if nm @ A3(out, float) < 0:
-                pts, uvs, g, b = pts[::-1], list(uvs)[::-1], g[::-1], b[::-1]
+                pts, uvs, g, b, k = pts[::-1], list(uvs)[::-1], g[::-1], b[::-1], k[::-1]
         i0 = len(s.v)
         s.v += pts
-        s.c += [(g[i], b[i], a, k) for i in range(n)]
+        s.c += [(g[i], b[i], a, k[i]) for i in range(n)]
         s.f.append(list(range(i0, i0 + n)))
         s.uv += [tuple(q) for q in uvs]
         s.m.append(s.slot(mat))
@@ -251,7 +252,7 @@ class MB:
                 o = (F.u * d[0] + UPZ * d[1]) * sg
                 s.face(row, [s.uvq(mat, F.inv(p)[0] * 0.5, F.inv(p)[2] + F.inv(p)[1] * 0.5, off) for p in row], mat, o, g=g + 0.15, b=b, a=a * 0.8, k=k)
 
-    def patch(s, F, poly, n, mat, inset=0.13, g=0.26, gi=0.05, bulge=0.012, b=0.0, a=0.7, k=1.0):
+    def patch(s, F, poly, n, mat, inset=0.13, g=0.26, gi=0.05, bulge=0.012, b=0.0, a=0.7, k=1.0, seam=False):
         """壁の 1 区画。縁を一回り内側に割って、隅の汚れと漆喰のふくらみを出す"""
         t = SLOT[mat][2]
         ou = (F.o[0] * 0.37 + F.o[1] * 0.61 + F.n[0] * 1.3 + F.n[1] * 0.7)
@@ -264,8 +265,9 @@ class MB:
         P0 = [F(p[0], p[1], n) for p in poly]
         G0 = [zg(p[1], g) for p in poly]
         B0 = [zb(p[1]) for p in poly]
+        ko = -1.0 if seam else k                        # 負 = 帯の裏などに隠れた縁。確定時に内側の AO へ合わせる
         if ar < 0.35 or mn < inset * 2.4:
-            s.face(P0, [uv(p) for p in poly], mat, F.n, g=G0, b=B0, a=a, k=k)
+            s.face(P0, [uv(p) for p in poly], mat, F.n, g=G0, b=B0, a=a, k=ko)
             return
         inn = []
         for i, p in enumerate(poly):
@@ -279,7 +281,7 @@ class MB:
         for i in range(m):
             j = (i + 1) % m
             s.face([P0[i], P0[j], P1[j], P1[i]], [uv(poly[i]), uv(poly[j]), uv(inn[j]), uv(inn[i])], mat, F.n,
-                   g=[G0[i], G0[j], G1[j], G1[i]], b=[B0[i], B0[j], zb(inn[j][1]), zb(inn[i][1])], a=a, k=k)
+                   g=[G0[i], G0[j], G1[j], G1[i]], b=[B0[i], B0[j], zb(inn[j][1]), zb(inn[i][1])], a=a, k=[ko, ko, k, k])
         s.face(P1, [uv(p) for p in inn], mat, F.n, g=G1, b=[zb(p[1]) for p in inn], a=a, k=k)
 
     def tube(s, path, r, mat, seg=6, a=0.6, k=1.0, g=0.2, caps=False):
@@ -334,7 +336,16 @@ class MB:
         me.vertices.foreach_get("normal", nov)
         nov = nov.reshape(-1, 3)
         if ao:
-            col[:, 0] = bake_ao(ob, A3(s.v), nov) * A3([c[3] for c in s.c])
+            K = A3([c[3] for c in s.c])
+            v = bake_ao(ob, A3(s.v), nov)
+            for f in s.f:
+                mk = [i for i in f if K[i] < 0]
+                if mk:
+                    ins = [v[i] for i in f if K[i] >= 0]
+                    q = sum(ins) / len(ins) if ins else 0.62
+                    for i in mk:
+                        v[i] = max(v[i], q)
+            col[:, 0] = v * np.abs(K)
         lay = me.color_attributes.new("Col", "BYTE_COLOR", "POINT")
         # BYTE_COLOR は color(リニア値)で入れると sRGB 変換される。書き出しは LINEAR 指定なのでこのまま正しく戻る
         lay.data.foreach_set("color", np.clip(col, 0, 1).ravel())
@@ -624,7 +635,7 @@ class House:
                 if not p:
                     break
             if p and g is None:                         # 無地の壁は間の境目を見せない
-                h.m.patch(F, p, n, mat, g=0.05, gi=0.05, bulge=0.0, a=0.7)
+                h.m.patch(F, p, n, mat, g=0.05, gi=0.05, bulge=0.0, a=0.7, seam=True)
             elif p:
                 h.m.patch(F, p, n, mat, g=g, a=h.m.rnd(0.45, 0.9))
 
@@ -1473,7 +1484,7 @@ def finish(h):
     cols = [ucx_hull(h.name, [tuple(map(float, p)) for p in c], i) for i, c in enumerate(h.col)]
     lo, hi = bounds(ob)
     wall = {"rubble": "Stone", "ashlar": "Stone", "brick": "Stone", "plank": "Wood"}.get(h.wall, "Plaster")
-    kit = {"wall": wall, "floor": "Roof", "flags": [], "hooks": [ue_loc(p) for p in h.hooks], "perch": [ue_loc(p) for p in h.perch],
+    kit = {"wall": wall, "floor": "Stone" if h.name == "SM_House_M" else "Roof", "flags": [], "hooks": [ue_loc(p) for p in h.hooks], "perch": [ue_loc(p) for p in h.perch],
            "ledges": [[ue_loc(p) for p in q] for q in h.ledges], "tris": tris(ob), "size": [round((hi[i] - lo[i]) * 100, 1) for i in range(3)]}
     return ob, cols, kit
 
@@ -1659,14 +1670,14 @@ def house_g():
     rc, z = body(h, 10, 10, [(3.2, "stone"), (2.8, "timber"), (2.8, "timber")],
                  {"front": ["..wDw.", "...w.wS", "...W.wk"], "rear": [".w.d.w.", "Sw.w.wS", "/w.w.w\\"],
                   "left": [".w..w.", "kw.xw.k", "/w..w\\"], "right": [".w..w...", "Sw.w....", "/w.w...."]}, jet=[0, 0, 0])
-    rf = roof(h, rc, z, "X", 50, ends=("half", "gable"), tiers=((2.5, "w.w"), (2.2, "v")), tiers2=((3.2, ".w.w."),), hh=3.2, gut="oak", sag=.07)
+    rf = roof(h, rc, z, "X", 50, ends=("half", "gable"), tiers=((2.5, "w.w"), (2.2, "v")), tiers2=((3.2, ".w.w."),), hh=3.2, gut="oak", sag=.07, pipes={-1: (-.4,), 1: (-.4,)})
     # 隅の塔
     m = h.m
-    n, R, cx, cy = 12, 1.42, 5 - 1.12, -5 + 1.12
+    n, R, cx, cy = 12, 1.5, 5 - .72, -5 + .72     # 隅から 0.78 m 張り出す
     ap, L = R * math.cos(math.pi / n), R * math.sin(math.pi / n)
     lv = [2.95, 5.95, 8.75, 11.5]
-    m.lathe((cx, cy, 0), [(1.75, .0), (1.8, .22), (1.95, .30), (2.0, .55), (2.25, .72), (2.5, 1.05), (2.58, 1.28), (2.78, 1.36), (2.95, 1.45)], "rubble", 20, g=.35, a=.6, cap=False)
-    m.lathe((cx, cy, 0), [(11.4, 1.45), (11.5, 1.52), (11.58, 1.62)], "oak", 24, g=.3, cap=False)
+    m.lathe((cx, cy, 0), [(1.2, .0), (1.25, .30), (1.45, .40), (1.5, .72), (1.85, .92), (2.25, 1.22), (2.35, 1.42), (2.68, 1.46), (2.95, 1.53)], "rubble", 20, g=.35, a=.6, cap=False)
+    m.lathe((cx, cy, 0), [(11.4, 1.53), (11.5, 1.60), (11.58, 1.68)], "oak", 24, g=.3, cap=False)
     prof = [(11.46, 1.80), (11.55, 1.82), (11.95, 1.50), (12.6, 1.16), (13.6, .72), (14.6, .28), (15.0, .10)]
     rows, uvs, l, seg = [], [], 0, 24
     for i, (zz, r) in enumerate(prof):
@@ -1683,10 +1694,11 @@ def house_g():
         Fc = Fr((cx + R * math.cos(TAU * i / n), cy + R * math.sin(TAU * i / n)), (math.cos(TAU * i / n), math.sin(TAU * i / n)))
         for k in range(3):
             z0, z1 = lv[k], lv[k + 1]
-            inside = (d[0] < .35 and d[1] > -.35) or (d[0] < -.2 and -d[1] < .95) or (d[1] > .2 and d[0] < .95)
+            ends = [(cx + R * math.cos(TAU * q / n), cy + R * math.sin(TAU * q / n)) for q in (i, i + 1)]
+            inside = all(x < 5 and y > -5 for x, y in ends)
             if k < 2 and inside:
                 continue
-            vis = k == 2 or not (d[0] < .2 and d[1] > -.2)
+            vis = cx + ap * d[0] > 5.3 or cy + ap * d[1] < -5.3
             win = (i % 2 == 0 and vis) if k < 2 else i % 3 != 1
             if win:
                 hh = 1.35 if k < 2 else 1.1
@@ -1699,12 +1711,12 @@ def house_g():
                 m.beam(F, [(-L - .01, zz), (L + .01, zz)], w, nn, -.05, mat="oak", caps=(False, False), ch=0)
         for k in range(3):
             am = TAU * i / n
-            if k < 2 and ((math.cos(am) < .3 and math.sin(am) > -.3) or math.cos(am) < -.35 or math.sin(am) > .35):
+            if k < 2 and cx + R * math.cos(am) < 5.02 and cy + R * math.sin(am) > -5.02:
                 continue
             m.beam(Fc, [(0, lv[k]), (0, lv[k + 1])], .13, .022, -.08, mat="oak", caps=(False, False), ch=0.0, bow=0)
     h.col.append([(cx + R * 1.02 * math.cos(TAU * i / 10), cy + R * 1.02 * math.sin(TAU * i / 10), zz) for i in range(10) for zz in (2.7, 11.5)])
     h.col.append([(cx + 1.8 * math.cos(TAU * i / 10), cy + 1.8 * math.sin(TAU * i / 10), 11.5) for i in range(10)] + [(cx + .75 * math.cos(TAU * i / 8), cy + .75 * math.sin(TAU * i / 8), 13.5) for i in range(8)] + [(cx, cy, 15.4)])
-    h.col.append([(cx + r * math.cos(TAU * i / 8), cy + r * math.sin(TAU * i / 8), zz) for i in range(8) for r, zz in ((.4, 1.85), (1.38, 2.7))])
+    h.col.append([(cx + r * math.cos(TAU * i / 8), cy + r * math.sin(TAU * i / 8), zz) for i in range(8) for r, zz in ((.6, 1.3), (1.46, 2.7))])
     h.hooks.append((cx, cy, 15.3))
     chimney(h, -2.4, 1.9, .7, .9, 11.6, 15.6, pots=2)
     lantern(h, h.F[("front", 0)][0], 2.7, 2.35)
@@ -2010,7 +2022,7 @@ def house_m():
         n = max(3, round(2 * L / 2.4))
         for i in range(n):
             a, b = -L + 2 * L * i / n, -L + 2 * L * (i + 1) / n
-            m.patch(F, [(a, 9.0), (b, 9.0), (b, 9.82), (a, 9.82)], 0, h.wall, .12, g=.35, b=.15)
+            m.patch(F, [(a, 9.0), (b, 9.0), (b, 9.82), (a, 9.82)], 0, h.wall, .12, g=.2, gi=.15, b=.15, bulge=0, seam=True)
         Fi = Fr(F(0, 0, -.30), -F.n)
         m.patch(Fi, [(-L + .3, 8.95), (L - .3, 8.95), (L - .3, 9.82), (-L + .3, 9.82)], 0, h.wall, .15, g=.4, b=.3)
         m.fbox(F, -L - .05, L + .05, 9.80, 9.90, -.35, .05, "trim", 0, "0- 0+" if False else "", g=.25, b=.45, a=.6) if sd in ("front", "rear") else \
@@ -2055,7 +2067,7 @@ def house_m():
     h.perch += [(3.5, 0, 9.05), (5.5, 2.5, 9.05), (5.5, -2.5, 9.05), (-4.5, 0, 9.05), (-4.5, 0, 11.66)]
     h.ledges += [[(7, -4, 9.9), (7, 4, 9.9)], [(-7, 4, 9.9), (7, 4, 9.9)], [(-7, -4, 9.9), (7, -4, 9.9)]]
     h.hooks += [(7, -3.8, 9.85), (7, 3.8, 9.85), (-3.1, 0, 11.45)]
-    lantern(h, h.F[("front", 0)][0], 1.45, 2.4)
+    lantern(h, h.F[("front", 0)][0], .35, 2.45)
     return h
 
 

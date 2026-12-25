@@ -1,32 +1,28 @@
 {
  "name": "SM_Crawler_SegMid",
  "file": "SM_Crawler_SegMid.fbx",
- "tris": 2476,
- "verts": 1380,
+ "tris": 1670,
+ "verts": 994,
  "slots": [
   "MI_SteelPaint_Ochre",
   "MI_SteelPaint_Graphite",
-  "MI_IronForged",
   "MI_BrassAged",
-  "MI_Core_Glow",
-  "MI_IronRust",
-  "MI_RopeHemp",
-  "MI_CopperPatina"
+  "MI_Core_Glow"
  ],
  "size_cm": [
   43.0,
   53.97,
-  39.89
+  40.48
  ],
  "min_cm": [
   -21.5,
   -26.99,
-  -21.57
+  -22.46
  ],
  "max_cm": [
   21.5,
   26.99,
-  18.32
+  18.02
  ],
  "collisions": 2,
  "vcol": true,

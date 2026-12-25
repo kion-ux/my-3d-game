@@ -1,0 +1,103 @@
+{
+ "id": "G3",
+ "display_ja": "G3 サージ",
+ "action": "grenade",
+ "caliber": null,
+ "parts": [
+  {
+   "name": "Body",
+   "mesh": "SM_G3_Body",
+   "parent": null,
+   "attach": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Lever",
+   "mesh": "SM_G3_Lever",
+   "parent": "Body",
+   "attach": [
+    2.545,
+    0.0,
+    4.661
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 95
+   }
+  },
+  {
+   "name": "Pin",
+   "mesh": "SM_G3_Pin",
+   "parent": "Body",
+   "attach": [
+    1.252,
+    0.0,
+    4.24
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 2.6
+   }
+  }
+ ],
+ "points": {
+  "center": [
+   0,
+   0,
+   0
+  ],
+  "up": [
+   0.309,
+   0.0,
+   0.951
+  ],
+  "pin_ring": [
+   0.828,
+   -2.0,
+   2.938
+  ],
+  "pin_dir": [
+   0,
+   -1,
+   0
+  ],
+  "vent": [
+   1.545,
+   0.0,
+   4.755
+  ],
+  "support": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "radius": 2.5
+ },
+ "mag": null,
+ "fuse": {
+  "delay_s": 4.0,
+  "lever_detach_deg": 95,
+  "lever_detach_dir": [
+   0.743,
+   0.0,
+   0.669
+  ],
+  "pin_free_at": 2.6
+ }
+}

@@ -1467,8 +1467,8 @@ def paint(H, T):
     fold = T.at(np.concatenate([np.zeros(nv), sleeve_vert_disp()]))
     fray = ss(x, -7.98, -7.74) * (.4 + .9 * o2)
     vol = .16 * ss(np.abs((a - 270 + 180) % 360 - 180), 40, 24)
-    ridge = ss(fold - vol, .02, .13) * (.25 + .9 * ss(o2 + .35 * (slub - .5), .30, .75))
-    K.lay(np.clip(np.maximum(fray, .6 * ridge), 0, .8), (.205, .180, .118), .86)
+    ridge = ss(fold - vol, .04, .17) * (.25 + .9 * ss(o2 + .35 * (slub - .5), .30, .75))
+    K.lay(np.clip(np.maximum(fray, .32 * ridge), 0, .8), (.205, .180, .118), .86)
     K.c *= (1 - .55 * ss(-fold, .02, .14))[:, None]
     K.lay(ss(o1 + .35 * (o2 - .5), .60, .78) * .35, (.045, .038, .026), .70)
     K.c *= (1 - .7 * np.clip(K.cav, 0, 1))[:, None]

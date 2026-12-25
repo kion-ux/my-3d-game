@@ -33,5 +33,6 @@ private:
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Cores;
 	TArray<FBolt> Bolts;
+	TArray<FTransform> Scratch;                 // 毎フレームの確保を避ける
 	int32 Shown = 0;
 };

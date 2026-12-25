@@ -1,19 +1,17 @@
 {
  "name": "SM_Crawler_LegLower_L",
  "file": "SM_Crawler_LegLower_L.fbx",
- "tris": 652,
- "verts": 352,
+ "tris": 318,
+ "verts": 188,
  "slots": [
-  "MI_IronForged",
   "MI_SteelPaint_Graphite",
   "MI_SteelPaint_Ochre",
-  "MI_BrassAged",
-  "MI_LeatherWorn"
+  "MI_BrassAged"
  ],
  "size_cm": [
-  7.41,
-  10.46,
-  56.0
+  6.0,
+  10.42,
+  55.87
  ],
  "min_cm": [
   -3.0,
@@ -21,9 +19,9 @@
   -52.2
  ],
  "max_cm": [
-  4.41,
-  3.7,
-  3.8
+  3.0,
+  3.67,
+  3.67
  ],
  "collisions": 1,
  "vcol": true,

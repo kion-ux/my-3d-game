@@ -214,10 +214,14 @@ def stamps():
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([36, 36, 1523, 723], 60, outline=255, width=10)
     house_mark(d, 120, 120, 250)
-    d.text((440, 96), "HOHENWEHR ARSENAL", font=f(FONT_COND, 98), fill=255)
-    d.text((440, 208), "LG-2  LINE GAUNTLET", font=f(FONT_COND, 98), fill=255)
+    def fit(y, t, z, w, x=440):                               # 幅 w に収まる大きさで書く
+        while f(FONT_COND, z).getlength(t) > w:
+            z -= 1
+        d.text((x, y), t, font=f(FONT_COND, z), fill=255)
+    fit(100, "HOHENWEHR ARSENAL", 100, 980)
+    fit(210, "LG-2 LINE GAUNTLET", 100, 980)
     d.line([440, 338, 1440, 338], fill=255, width=6)
-    d.text((440, 366), "LINE 4.0 mm   60 m   320 kg", font=f(FONT_COND, 70), fill=255)
+    fit(366, "LINE 4.0 mm  60 m  320 kg", 76, 980)
     d.line([110, 480, 1450, 480], fill=255, width=6)
     d.text((118, 520), "SERIAL", font=f(FONT_COND, 62), fill=255)
     d.text((380, 500), "HW-L 00217", font=f(FONT_SERIF, 118), fill=255)
@@ -356,7 +360,7 @@ def twist(g):
     return st, g.math("SINE", g.mul(q2, math.pi))
 
 
-BRASS, BRASS_D = (.62, .43, .19), (.085, .060, .028)
+BRASS, BRASS_D = (.47, .315, .135), (.070, .048, .022)
 
 
 def materials(st, F, keys=None):
@@ -366,7 +370,7 @@ def materials(st, F, keys=None):
     def add(k, fn):
         if keys is None or k in keys:
             M[k] = proc_mat("L_" + k, fn)
-    add("bracer", lambda g: leather(g, (.062, .027, .012), (.20, .100, .048), extra=lambda g: g.stamp(st["mark"], *F["mark"])))
+    add("bracer", lambda g: leather(g, (.050, .0215, .0100), (.17, .082, .040), extra=lambda g: g.stamp(st["mark"], *F["mark"])))
     add("strap", lambda g: leather(g, (.030, .018, .011), (.13, .075, .042), d0=.17, pitch=.30))
     add("belt", lambda g: leather(g, (.052, .024, .0115), (.18, .092, .046), d0=.32))
     add("holster", lambda g: leather(g, (.040, .0205, .011), (.16, .085, .044), d0=.34, extra=(lambda g: g.stamp(st["mark"], *F["hmark"])) if "hmark" in F else None))
@@ -377,8 +381,8 @@ def materials(st, F, keys=None):
     add("dark", lambda g: metal(g, (.036, .037, .040), (.40, .39, .37), .42, .58, wear=.36))
     add("brass", lambda g: metal(g, BRASS, (.80, .60, .31), .26, .46, dark=BRASS_D, wear=.42))
     add("copper", lambda g: metal(g, (.55, .235, .12), (.80, .42, .26), .28, .48, dark=(.055, .032, .020), wear=.35))
-    add("teal", lambda g: paint(g, (.036, .118, .122)))
-    add("oxide", lambda g: paint(g, (.235, .040, .024), primer=(.30, .27, .22), chips=.35))
+    add("teal", lambda g: paint(g, (.026, .078, .080), chips=.62))
+    add("oxide", lambda g: paint(g, (.150, .028, .018), primer=(.30, .27, .22), chips=.35))
 
     def cable(g):
         s, s2 = twist(g)
@@ -463,8 +467,8 @@ def build_base(M):
         t = GH.ss(np.array(min(a + 62, 232 - a)), 0, 16)      # 開きの角を丸める
         return [-25.0 + (1 - t) * .9] + [x + (1 - t) * (.6 if x < -22 else -.6 if x > -12 else 0) for x in XS[1:-1]] + [-9.0 - (1 - t) * .9]
     A_(shell("bracer", A, bx, lambda i, j: T_BR, -.08, M["bracer"]))
-    Ai = np.linspace(-46, 216, 16)                            # 肘側の口から見える裏面 (内向き)
-    v = [surf(x, a, o) for x, o in ((-24.98, -.07), (-23.6, -.10)) for a in Ai]
+    Ai = np.linspace(-61.9, 231.9, 16)                        # 肘側の口から見える裏面 (内向き)
+    v = [surf(bx(a)[0] + dx, a, o) for dx, o in ((.01, -.06), (1.6, -.10)) for a in Ai]
     A_(mesh_obj("bracer_in", v, [(k, k + 1, k + 17, k + 16) for k in range(15)], M["inside"], True))
     # --- 鋼の台座と真鍮の縁
     A2 = np.r_[-14, -7.5, -7.2, np.linspace(4, 114, 12), 119.2, 119.5, 126]
@@ -485,7 +489,7 @@ def build_base(M):
         A_(rivet(frame(-10.03, a, T_BR + .20), mat=M["steel"]))
     # --- 革帯 3 本と尾錠 (掌側)
     for x in (-11.4, -16.9, -22.4):
-        sp = lambda w, L: (lambda a: [x - w, x - w + .16, x + w - .16, x + w])
+        sp = lambda w, L: (lambda a: [x - w, x - w + .16, x, x + w - .16, x + w])
         A_(shell("strap", np.linspace(208, 326, 11), sp(.80, 0), lambda i, j: T_BR + .17, .02 + T_BR - .06, M["strap"]))
         A_(shell("tail", np.linspace(207, 246, 6), lambda a: [x - .72 * (1 - .9 * max(0, (212 - a) / 5)), x + .72 * (1 - .9 * max(0, (212 - a) / 5))], lambda i, j: T_BR + .36, T_BR + .12, M["strap"]))
         A_(shell("keeper", [218, 221, 226, 229], lambda a: [x - 1.0, x + 1.0], lambda i, j: T_BR + (.50 if 0 < i < 3 else .44), .2, M["strap"]))
@@ -698,13 +702,13 @@ def to_jpg(name, down=None):
     print("tex", name, r, flush=True)
 
 
-def flip_reading(ob, mat, right, M_mirror):
+def flip_reading(ob, mat, right, normal):
     """左手用: 材質 mat の面の UV を, 銘板の右方向について裏返す (UV は面内で線形なので最小二乗で解く)"""
     me = ob.data
     i = me.materials.find(mat)
     lay = me.uv_layers.active.uv
     fs = [p for p in me.polygons if p.material_index == i]
-    big = max(fs, key=lambda p: p.area)
+    big = max(fs, key=lambda p: p.area * (p.normal.dot(normal) > .95))
     fs = [p for p in fs if p.normal.dot(big.normal) > .99 and abs((p.center - big.center).dot(big.normal)) < 2e-4]
     loops = [l for p in fs for l in p.loop_indices]
     X = np.array([me.vertices[me.loops[l].vertex_index].co for l in loops])
@@ -806,7 +810,7 @@ def make_lg2(size, samples, bake, export, preview):
     PL = {k: mirror_y(o, o.name[:-1] + "L") for k, o in PR.items() if k != "Needle"}
     rp = mir(-Vector([F_PL[k][1] for k in range(3)]))         # 右手の「右」を写した向き (符号は対称なので問わない)
     rd = mir(reading(F_GA)[0])
-    print("flip err", flip_reading(PL["Base"], "L_plate", rp, None), flip_reading(PL["Base"], "L_dial", rd, None))
+    print("flip err", flip_reading(PL["Base"], "L_plate", rp, mir(m3(F_PL).col[2])), flip_reading(PL["Base"], "L_dial", rd, mir(m3(F_GA).col[2])))
     ln = Matrix.Identity(4)
     r, u, n = (mir(v) for v in reading(F_GA))
     for i, v in enumerate((-r, u, n, mir(F_GA @ Vector((0, 0, NEED_Z))) * .01)):

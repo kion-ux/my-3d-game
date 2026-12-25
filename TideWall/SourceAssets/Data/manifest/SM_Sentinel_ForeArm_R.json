@@ -1,30 +1,27 @@
 {
  "name": "SM_Sentinel_ForeArm_R",
  "file": "SM_Sentinel_ForeArm_R.fbx",
- "tris": 3112,
- "verts": 1686,
+ "tris": 1997,
+ "verts": 1200,
  "slots": [
   "MI_SteelPaint_Graphite",
   "MI_BrassAged",
-  "MI_IronForged",
-  "MI_SteelPaint_Teal",
-  "MI_CopperPatina",
-  "MI_LeatherWorn"
+  "MI_SteelPaint_Teal"
  ],
  "size_cm": [
-  60.25,
-  31.1,
-  43.82
+  73.51,
+  38.0,
+  53.46
  ],
  "min_cm": [
-  -9.75,
-  -13.35,
-  -15.99
+  -11.89,
+  -16.28,
+  -19.51
  ],
  "max_cm": [
-  50.5,
-  17.75,
-  27.83
+  61.61,
+  21.71,
+  33.95
  ],
  "collisions": 2,
  "vcol": true,

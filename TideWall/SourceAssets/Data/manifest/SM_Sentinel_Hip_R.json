@@ -1,27 +1,26 @@
 {
  "name": "SM_Sentinel_Hip_R",
  "file": "SM_Sentinel_Hip_R.fbx",
- "tris": 1088,
- "verts": 564,
+ "tris": 728,
+ "verts": 424,
  "slots": [
   "MI_SteelPaint_Graphite",
-  "MI_BrassAged",
-  "MI_IronForged"
+  "MI_BrassAged"
  ],
  "size_cm": [
-  29.41,
+  29.13,
   15.0,
-  28.69
+  28.28
  ],
  "min_cm": [
-  -13.57,
+  -13.28,
   -7.5,
-  -13.57
+  -13.28
  ],
  "max_cm": [
   15.85,
   7.5,
-  15.12
+  15.0
  ],
  "collisions": 1,
  "vcol": true,

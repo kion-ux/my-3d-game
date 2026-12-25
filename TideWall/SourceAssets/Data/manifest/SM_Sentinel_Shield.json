@@ -1,29 +1,26 @@
 {
  "name": "SM_Sentinel_Shield",
  "file": "SM_Sentinel_Shield.fbx",
- "tris": 2066,
- "verts": 1215,
+ "tris": 1783,
+ "verts": 1033,
  "slots": [
   "MI_SteelPaint_Oxide",
-  "MI_GlassOld",
-  "MI_IronForged",
   "MI_SteelPaint_Graphite",
   "MI_SteelPaint_Ochre",
-  "MI_BrassAged",
-  "MI_LeatherWorn"
+  "MI_BrassAged"
  ],
  "size_cm": [
-  16.42,
+  23.92,
   78.8,
   122.4
  ],
  "min_cm": [
-  -0.75,
+  -5.11,
   -36.4,
   -70.0
  ],
  "max_cm": [
-  15.67,
+  18.81,
   42.4,
   52.4
  ],

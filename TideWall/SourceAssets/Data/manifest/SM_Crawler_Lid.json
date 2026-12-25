@@ -1,12 +1,11 @@
 {
  "name": "SM_Crawler_Lid",
  "file": "SM_Crawler_Lid.fbx",
- "tris": 628,
- "verts": 336,
+ "tris": 580,
+ "verts": 312,
  "slots": [
   "MI_SteelPaint_Oxide",
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged"
+  "MI_SteelPaint_Graphite"
  ],
  "size_cm": [
   36.37,

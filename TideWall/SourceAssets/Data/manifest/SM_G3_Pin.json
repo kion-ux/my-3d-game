@@ -1,0 +1,27 @@
+{
+ "name": "SM_G3_Pin",
+ "file": "SM_G3_Pin.fbx",
+ "tris": 644,
+ "verts": 328,
+ "slots": [
+  "MI_G3"
+ ],
+ "size_cm": [
+  2.76,
+  4.21,
+  2.68
+ ],
+ "min_cm": [
+  -1.76,
+  -2.7,
+  -2.42
+ ],
+ "max_cm": [
+  1.0,
+  1.5,
+  0.26
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

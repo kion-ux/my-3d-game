@@ -52,10 +52,19 @@ private:
 	ATWWeapon* FindGun() const;
 	void ShowRounds();
 	void Approach(double Dt);
-	void GuideMagazine(ATWWeapon& Gun, const FTransform& Free);
-	void GuideLoader(ATWWeapon& Gun, const FTransform& Free);
+	void GuideMagazine(ATWWeapon& Gun, const FTransform& Free, double Dt);
+	void GuideLoader(ATWWeapon& Gun, const FTransform& Free, double Dt);
 	void GuideRound(ATWWeapon& Gun, const FTransform& Free, double Dt);
 	bool SeatNow();
+	friend class ATWWeapon;                     // 手で引き抜かれたことを伝える
+	bool bLeaving = false;                      // 手で引き抜かれ、まだ挿入口の中を滑っている
+	bool bClearing = false;                     // 口から出た直後。一度離れるまで吸い込まない
+	double LeaveOut = 0.0;                      // 引き抜き始めの引き出し量 (cm)
+	FVector LeaveFrom = FVector::ZeroVector;    // そのときの手(銃空間)
+	/** 銃から手へ渡った。Out はすでに引き出した量 */
+	void PulledFrom(const ATWWeapon& Gun, const UTWHand& Hand, double Out);
+	/** 引き抜きの続き。まだ口の中か、離れ切っていなければ true */
+	bool TickLeaving(ATWWeapon& Gun, const FTransform& Free);
 	/** 口まで来たのに入らないことを手に伝える */
 	void Refuse();
 	void GiveBack();

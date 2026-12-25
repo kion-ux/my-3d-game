@@ -1,0 +1,372 @@
+{
+ "id": "LG2",
+ "display_ja": "索発射籠手 LG-2",
+ "space": "same origin as SM_Hand_* (palm centre O); apply HANDS.json forearm_loc/quat for poses other than the standard forearm",
+ "tex": "T_LG2",
+ "sides": {
+  "R": {
+   "parts": [
+    {
+     "name": "Base",
+     "mesh": "SM_LG2_Base_R",
+     "parent": null,
+     "attach": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "motion": null,
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "Drum",
+     "mesh": "SM_LG2_Drum_R",
+     "parent": null,
+     "attach": [
+      -19.4,
+      3.997,
+      0.1945
+     ],
+     "motion": {
+      "type": "rotate",
+      "axis": [
+       0.0,
+       0.99421,
+       -0.1075
+      ],
+      "min": 0,
+      "max": null,
+      "note": "positive = line paying out",
+      "deg_per_cm": 23.87
+     },
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "Needle",
+     "mesh": "SM_LG2_Needle_R",
+     "parent": null,
+     "attach": [
+      -11.05,
+      1.0833,
+      5.3898
+     ],
+     "motion": {
+      "type": "rotate",
+      "axis": [
+       0.0,
+       0.3989,
+       0.917
+      ],
+      "min": 0,
+      "max": 270,
+      "note": "0 = 0 bar, 270 = 60 bar"
+     },
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "TubeSlide",
+     "mesh": "SM_LG2_TubeSlide_R",
+     "parent": null,
+     "attach": [
+      -7.58,
+      5.1643,
+      2.432
+     ],
+     "motion": {
+      "type": "translate",
+      "axis": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "min": 0,
+      "max": 2.2
+     },
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "Lamp",
+     "mesh": "SM_LG2_Lamp_R",
+     "parent": null,
+     "attach": [
+      -22.45,
+      3.1104,
+      4.0753
+     ],
+     "motion": null,
+     "slots": [
+      "MI_Lamp"
+     ]
+    }
+   ],
+   "points": {
+    "muzzle": [
+     -7.58,
+     5.1643,
+     2.432
+    ],
+    "muzzle_dir": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "cable_out": [
+     -14.5,
+     5.1643,
+     2.432
+    ],
+    "hook_rest": [
+     -15.0,
+     5.1643,
+     2.432
+    ],
+    "display": {
+     "center": [
+      -16.6,
+      1.3524,
+      6.0392
+     ],
+     "normal": [
+      0.0,
+      0.38602,
+      0.92249
+     ],
+     "up": [
+      -0.0,
+      0.92249,
+      -0.38602
+     ],
+     "right": [
+      -1.0,
+      0.0,
+      -0.0
+     ],
+     "size": [
+      7.0,
+      4.2
+     ]
+    },
+    "gauge": {
+     "center": [
+      -11.05,
+      1.0553,
+      5.3256
+     ],
+     "normal": [
+      0.0,
+      0.3989,
+      0.917
+     ]
+    },
+    "lamp": [
+     -22.45,
+     3.471,
+     4.3444
+    ],
+    "drum": [
+     -19.4,
+     4.9116,
+     0.0956
+    ]
+   }
+  },
+  "L": {
+   "parts": [
+    {
+     "name": "Base",
+     "mesh": "SM_LG2_Base_L",
+     "parent": null,
+     "attach": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "motion": null,
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "Drum",
+     "mesh": "SM_LG2_Drum_L",
+     "parent": null,
+     "attach": [
+      -19.4,
+      -3.997,
+      0.1945
+     ],
+     "motion": {
+      "type": "rotate",
+      "axis": [
+       -0.0,
+       0.99421,
+       0.1075
+      ],
+      "min": 0,
+      "max": null,
+      "note": "positive = line paying out",
+      "deg_per_cm": 23.87
+     },
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "TubeSlide",
+     "mesh": "SM_LG2_TubeSlide_L",
+     "parent": null,
+     "attach": [
+      -7.58,
+      -5.1643,
+      2.432
+     ],
+     "motion": {
+      "type": "translate",
+      "axis": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "min": 0,
+      "max": 2.2
+     },
+     "slots": [
+      "MI_LG2"
+     ]
+    },
+    {
+     "name": "Lamp",
+     "mesh": "SM_LG2_Lamp_L",
+     "parent": null,
+     "attach": [
+      -22.45,
+      -3.1104,
+      4.0753
+     ],
+     "motion": null,
+     "slots": [
+      "MI_Lamp"
+     ]
+    },
+    {
+     "name": "Needle",
+     "mesh": "SM_LG2_Needle_L",
+     "parent": null,
+     "attach": [
+      -11.05,
+      -1.0833,
+      5.3898
+     ],
+     "motion": {
+      "type": "rotate",
+      "axis": [
+       0.0,
+       -0.3989,
+       0.917
+      ],
+      "min": 0,
+      "max": 270,
+      "note": "0 = 0 bar, 270 = 60 bar"
+     },
+     "slots": [
+      "MI_LG2"
+     ]
+    }
+   ],
+   "points": {
+    "muzzle": [
+     -7.58,
+     -5.1643,
+     2.432
+    ],
+    "muzzle_dir": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "cable_out": [
+     -14.5,
+     -5.1643,
+     2.432
+    ],
+    "hook_rest": [
+     -15.0,
+     -5.1643,
+     2.432
+    ],
+    "display": {
+     "center": [
+      -16.6,
+      -1.3524,
+      6.0392
+     ],
+     "normal": [
+      0.0,
+      -0.38602,
+      0.92249
+     ],
+     "up": [
+      -0.0,
+      -0.92249,
+      -0.38602
+     ],
+     "right": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      7.0,
+      4.2
+     ]
+    },
+    "gauge": {
+     "center": [
+      -11.05,
+      -1.0553,
+      5.3256
+     ],
+     "normal": [
+      0.0,
+      -0.3989,
+      0.917
+     ]
+    },
+    "lamp": [
+     -22.45,
+     -3.471,
+     4.3444
+    ],
+    "drum": [
+     -19.4,
+     -4.9116,
+     0.0956
+    ]
+   }
+  }
+ },
+ "hook": {
+  "closed": "SM_Hook_Closed",
+  "open": "SM_Hook_Open",
+  "length": 13.0,
+  "eye": [
+   0,
+   0,
+   0
+  ],
+  "flight": [
+   1,
+   0,
+   0
+  ],
+  "claw_reach_open": 4.6
+ }
+}

@@ -58,7 +58,7 @@ public final class MeleeTrails {
 
     /** 刃が噛み合って止まった。振り抜くはずだった軌跡を残さない */
     public static void stop(@Nullable net.minecraft.world.entity.Entity e) {
-        for (MeleeCut c : LIVE) if (c.who == e) c.cut = true;
+        if (e instanceof LivingEntity l) MeleeCut.stop(l);
         LIVE.removeIf(c -> c.who == e);
     }
 

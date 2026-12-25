@@ -64,6 +64,13 @@ final class ClashFx {
         SWINGS.clear();
     }
 
+    /** 噛み合って止まった一打。弧はそこで途切れる */
+    static void halt(@javax.annotation.Nullable Entity e) {
+        Swing sw = e == null ? null : SWINGS.get(e);
+        if (sw != null) sw.stopped = true;
+        dev.kiso.ninkai.client.combat.melee.MeleeTrails.stop(e);
+    }
+
     private static float out(float t) {
         float k = 1 - Mth.clamp(t, 0, 1);
         return 1 - k * k * k;

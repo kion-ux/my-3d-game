@@ -34,8 +34,14 @@ public final class MeleeCut {
     /** 軌跡の色（気を纏えば系統の色） */
     public final int color;
     int age;
-    /** 途中で止められた（斬り結び・弾かれ）。軌跡はそこで消える */
-    boolean cut;
+    /** 途中で止められた（斬り結び・決め手への踏み込み）者。それまでに振り始めた軌跡は、そこで消える */
+    private static final java.util.Map<LivingEntity, Integer> STOPPED = new java.util.WeakHashMap<>();
+    private static int count;
+    private final int serial = ++count;
+
+    static void stop(LivingEntity e) {
+        STOPPED.put(e, count);
+    }
 
     private MeleeCut(FxContext c, LivingEntity who, MeleeStyle style) {
         fx = c;
@@ -77,7 +83,7 @@ public final class MeleeCut {
         // 止めの分だけ長めに生かしておき、終わりは age で決める
         return fx.draw(hit + after + 8, (d, t, a) -> {
             float now = age(d.partial());
-            if (!cut && now <= hit + after) p.render(d, now);
+            if (serial > STOPPED.getOrDefault(who, 0) && now <= hit + after) p.render(d, now);
         });
     }
 }

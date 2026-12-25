@@ -211,14 +211,14 @@ class K(Kit):
         x0, x1, y1, y0 = (q + 0.02) / 4, (q + 0.98) / 4, 1 - (r + 0.02) / 4, 1 - (r + 0.98) / 4
         c = np.asarray(c, float)
         h = size / 2
-        rows = [(-h, 0, y0), (0, bend * size, (y0 + y1) / 2), (h, 0, y1)]
+        rows = [(-h, 0, y0), (0, bend * size, (y0 + y1) / 2), (h, 0, y1)] if bend else [(-h, 0, y0), (h, 0, y1)]
         V = [c + s * a * h * aspect + w * b + n * d for b, d, _ in rows for a in (-1, 1)]
         U = [(u, v) for _, _, v in rows for u in (x0, x1)]
-        F = [(0, 1, 3, 2), (2, 3, 5, 4)]
+        F = [(0, 1, 3, 2), (2, 3, 5, 4)][:len(rows) - 1]
         i = self.nv
         self.raw(V, F, [[U[j] for j in f] for f in F], IVY, closed=False, a=self.rng.uniform(0.2, 1.0))
         nn = unit(self.T[:3, :3] @ np.asarray(nrm if nrm is not None else n, float))
-        self.leaf.append((i, 6, nn, np.clip(ao + self.rng.uniform(-0.08, 0.08), 0.2, 1.0)))
+        self.leaf.append((i, len(V), nn, np.clip(ao + self.rng.uniform(-0.08, 0.08), 0.2, 1.0)))
         return self
 
     def nail(self, p, N, r=0.006, mat=IRON):
@@ -406,7 +406,7 @@ def crate(k, sx, sy, sz, mat=PLANK, trim=OAK, nb=4, lid=True, iron=False, nails=
     if iron:
         for x in (-sx * 0.36, sx * 0.36):
             q = sy / 2 + 0.003
-            strap(k, [(x, -q, 0.0), (x, -q, sz * .5), (x, -q, sz + .020), (x, 0, sz + .0205), (x, q, sz + .020), (x, q, sz * .5), (x, q, 0.0)], 0.04, 0.005, IRON, X)
+            strap(k, [(x, -q, 0.0), (x, -q, sz * .5), (x, -q, sz + .024), (x, 0, sz + .0255), (x, q, sz + .024), (x, q, sz * .5), (x, q, 0.0)], 0.04, 0.005, IRON, X)
             for s in (-1, 1):
                 for z in (0.06, sz * .5, sz - .05):
                     k.nail((x, s * (q + .002), z), Y * s, 0.008)
@@ -415,13 +415,14 @@ def crate(k, sx, sy, sz, mat=PLANK, trim=OAK, nb=4, lid=True, iron=False, nails=
 def sack(k, h=0.62, r=0.24, mat=C_RA, lean=0.0, n=14, tie=True, flat=1.0):
     """口を縛った麻袋"""
     p, q = k.rng.uniform(0, TAU, 2)
+    n = max(n, 16)
     pr = [(0.0, .72, 0), (.03, .95, 0), (.16, 1.06, .02), (.36, 1.05, .03), (.56, .96, .05), (.70, .74, .09), (.785, .40, .16), (.82, .27, .16), (.86, .30, .2), (.93, .46, .26), (1.0, .50, .3)]
     rg = []
     for z, s, f in pr:
         a = np.arange(n) * TAU / n
-        w = 1 + f * np.cos(a * 5 + p) + 0.05 * np.cos(a * 2 + q + z * 3) + (0.03 * np.sin(a * 3 + z * 9) if z < .7 else 0)
-        rg.append(np.column_stack([np.cos(a) * r * s * w * flat + lean * h * z * z, np.sin(a) * r * s * w, np.full(n, h * z) + 0.012 * np.cos(a * 3 + q) * (z > .3)]))
-    k.loft(rg, mat)
+        w = 1 + f * np.where(np.arange(n) % 2, 1, -1) * (.6 + .4 * np.cos(a * 3 + p)) + 0.06 * np.cos(a * 2 + q + z * 3) + (0.045 * np.sin(a * 3 + z * 8 + q) if .02 < z < .7 else 0)
+        rg.append(np.column_stack([np.cos(a) * r * s * w * flat + lean * h * z * z, np.sin(a) * r * s * w, np.full(n, h * z) + 0.014 * np.cos(a * 3 + q) * (z > .3)]))
+    k.loft(rg, mat, grime=.45, tint=k.rng.uniform(.0, .25))
     if tie:
         c = V3(lean * h * .82 ** 2, 0, h * .815)
         k.torus(c, Z, r * .285, 0.009, ROPE, 10, 4)
@@ -438,9 +439,9 @@ def pillow(k, L=0.56, W=0.32, H=0.17, mat=C_RA, sag=0.0):
         a = np.arange(10) * TAU / 10 + 0.314
         cx, cz = np.cos(a), np.sin(a)
         x = np.sign(cx) * np.abs(cx) ** .75 * w * (1 + .04 * np.sin(p + 7 * t))
-        z = np.sign(cz) * np.abs(cz) ** .75 * h * np.where(cz < 0, .9, 1.05) + H / 2 - sag * math.sin(math.pi * t) + 0.006 * np.sin(5 * a + p + 9 * t)
+        z = np.sign(cz) * np.abs(cz) ** .75 * h * np.where(cz < 0, .9, 1.05) + H / 2 - sag * math.sin(math.pi * t) + 0.007 * np.sin(5 * a + p + 9 * t)
         rg.append(np.column_stack([x, np.full(10, (t - .5) * L), z]))
-    k.loft(rg, mat)
+    k.loft(rg, mat, grime=.4, tint=k.rng.uniform(.0, .45))
 
 
 def ropecoil(k, R=0.30, r=0.016, turns=4, rings=2, n=16, tail=True, lay=5):
@@ -512,7 +513,7 @@ def loaf(k, p, L=0.26, w=0.12, h=0.09, yaw=0.0, mat=CRUST):
             rg.append(np.column_stack([np.full(8, (t - .5) * L), np.cos(a) * w / 2 * e, h * .42 + np.sin(a) * h * (.42 if True else 1) * e * np.where(np.sin(a) > 0, 1.25, .9)]))
         k.loft(rg, mat, grime=.15)
         for x in (-.22, 0, .22):
-            k.beam((x * L - .02, -w * .22, h * .93), (x * L + .02, w * .22, h * .93), .010, .008, LIME, 0)
+            k.beam((x * L - .02, -w * .22, h * .93), (x * L + .02, w * .22, h * .93), .010, .008, C_RA, 0)
 
 
 def tin(k, p, s=(0.10, 0.16, 0.09), yaw=0.0, mat=OCHRE):
@@ -548,7 +549,7 @@ def Crate_B():
     for y in (-.22, .22):                                        # 蝶番と掛け金 (正面 +X)
         k.box((-.606, y, .515), (.008, .05, .09), IRON, .001)
         k.cyl((-.612, y - .028, .545), (-.612, y + .028, .545), .008, IRON, 6)
-    k.box((.606, 0, .500), (.008, .05, .10), BRASS, .001)
+    k.box((.606, 0, .500), (.008, .05, .10), IRON, .001)
     k.torus((.622, 0, .47), Y, .020, .005, IRON, 8, 4)
     emblem(k, (.6015, .0, .235), .20, W_IV, .0035)
     for s in (-1, 1):
@@ -641,7 +642,7 @@ def wheel(k, c, r=0.50, side=1, spokes=10):
         for i in range(spokes):
             a = TAU * i / spokes + math.radians(ph) + .2
             d = V3(math.cos(a), 0, math.sin(a))
-            k.beam(d * .07 + Y * side * .0, d * (r - .075) + Y * side * .02, .040, .030, OAK, .006, up=Y, taper=.72)
+            k.beam(d * .07 + Y * side * .0, d * (r - .075) + Y * side * .02, .040, .030, OAK, .0, up=Y, taper=.72)
 
 
 @mesh
@@ -686,20 +687,23 @@ def Cart():
         sack(k, .60, .22, C_RA, -.04)
     with k.at((-.22, -.27, .70), 8):
         crate(k, .46, .42, .34, nb=2, nails=False)
-        with k.at((0, 0, .375), 30):
-            ropecoil(k, .165, .013, 3, 2, 12, tail=False)
     with k.at((.36, .20, .703), 0):
         barrel(k, .58, .225, .19, 12)
     with k.at((.02, .33, .72), 100, 0):
         with k.at((-.22, 0, .15), 0, 80):
-            sack(k, .5, .165, C_IN, 0, flat=.9)
+            sack(k, .5, .165, C_RA, 0, flat=.9)
     k.rope([(-.92, .70, 1.03), (-.80, .45, 1.15), (-.70, .1, 1.17), (-.74, -.25, 1.19), (-.92, -.70, 1.03), (-.93, -.735, .90)], .009, 5)   # 荷締め
-    k.cbox((-.18, 0, .86), (1.75, 1.30, .36))
+    k.cbox((-.18, 0, .645), (1.75, 1.16, .116))
+    for s in (-1, 1):
+        k.cbox((-.18, s * .60, .88), (1.75, .09, .36))
+    k.cbox((.68, 0, .86), (.06, 1.2, .34))
+    k.ccyl((.36, .20, .70), (.36, .20, 1.28), .21, 8)
+    k.cbox((-.22, -.27, .88), (.48, .44, .36))
     for s in (-1, 1):
         k.ccyl((-.18, s * .58, .50), (-.18, s * .80, .50), .49, 10)
         k.cbeam((.68, s * .40, .62), (1.86, s * .398, .82), .07, .08)
-    k.cbox((-.70, 0, 1.13), (.55, 1.0, .20))
-    return k.perch((.30, -.30, 1.05))
+    k.cbox((-.70, 0, .95), (.50, 1.0, .50))
+    return k.perch((.32, -.30, .703))
 
 
 # ================================================================ 屋台
@@ -745,8 +749,8 @@ def Stall_A():
         x = .06 + .215 * i
         k.beam((x, -1.33 + r.uniform(-.02, .02), .885 + .004 * i), (x + r.uniform(-.005, .005), 1.33 + r.uniform(-.02, .02), .885 + .004 * i), .205, .034, OAK, .005, sag=.008)
     for i in range(4):
-        z = .20 + .165 * i
-        k.beam((.885, -1.335 + r.uniform(0, .02), z), (.885, 1.335 - r.uniform(0, .02), z + r.uniform(-.004, .004)), .024, .155, W_BO, .004)
+        z = .215 + .178 * i
+        k.beam((.885, -1.335 + r.uniform(0, .02), z), (.885, 1.335 - r.uniform(0, .02), z + r.uniform(-.004, .004)), .024, .171, W_BO, .004)
     for y in (-.70, 0, .70):
         k.beam((.860, y, .08), (.860, y, .86), .06, .03, OAK, .004, up=X)
     for i in range(3):
@@ -769,7 +773,7 @@ def Stall_A():
     for i, (x, y, z, w) in enumerate(((.50, .56, .97, 20), (.62, .60, .975, -15), (.55, .71, .97, 75), (.57, .62, 1.045, 40))):
         loaf(k, (x, y, z), .27, .115, .095, w)
     for i, (x, y, z, q) in enumerate(((.16, 1.08, .905, .155), (.15, 1.07, .995, .145), (.22, .74, .905, .12))):
-        k.cyl((x, y, z), (x, y, z + .088), q, LIME if i != 1 else CRUST, 14, ch=.012)
+        k.cyl((x, y, z), (x, y, z + .088), q, C_RA if i != 1 else CRUST, 14, ch=.012)
     with k.at((.52, 1.10, .905), 8):
         k.lathe((0, 0, 0), Z, [(0, .085), (.012, .085), (.022, .03), (.06, .016), (.30, .012), (.32, .022), (.345, .01)], BRASS, 10)
         k.beam((0, -.19, .322), (0, .19, .300), .010, .016, BRASS, .003)
@@ -781,23 +785,22 @@ def Stall_A():
     k.cyl((.36, 1.06, .905), (.36, 1.06, .945), .025, BRASS, 8)
     k.cyl((.36, 1.13, .905), (.36, 1.13, .930), .018, BRASS, 8)
     # 奥: 吊るした籠と縄、棚の下の樽と袋
-    for y, d in ((-.85, .30), (-.35, .42), (.42, .34)):
+    for y, d in ((-.80, .30), (.42, .38)):
         k.rope([(B[0] + .01, y, B[1] - .08), (B[0] + .02, y + .005, B[1] - .08 - d)], .006, 4)
         with k.at((B[0] + .02, y, B[1] - .08 - d - .17)):
             basket(k, (0, 0, 0), .13, .12)
             k.rope(spiral((0, 0, .10), .125, .125, 0, 180, Y, Z, 7), .007, 4)
     with k.at((-.45, -1.0, 0), 30):
         sack(k, .62, .23, C_RA, .05)
-    with k.at((-.50, 1.02, 0), 0):
-        barrel(k, .62, .24, .20, 12)
+    with k.at((-.52, 1.0, 0), 200):
+        sack(k, .56, .22, C_RA, -.05)
     basket(k, (.28, -.55, .35), .19, .18, fill=CRUST)
-    basket(k, (.26, .35, .35), .17, .15, fill=CRUST)
     k.cbox((.42, 0, .455), (.98, 2.74, .91))
     for x, h in (F, B):
         for s in (-1, 1):
             k.cbox((x, s * 1.375, h / 2), (.09, .09, h))
     k.chull([roof(u, v) + V3(0, 0, d) for u in (0, 1) for v in (0, 1) for d in (-.06, .01)])
-    k.cbox((-.50, 1.02, .31), (.46, .46, .62)).cbox((-.45, -1.0, .27), (.44, .44, .54))
+    k.cbox((-.52, 1.0, .24), (.42, .42, .48)).cbox((-.45, -1.0, .27), (.44, .44, .54))
     return k.hook((F[0], 1.37, F[1]), (F[0], -1.37, F[1])).perch((-.1, 0, 2.52))
 
 
@@ -887,7 +890,7 @@ def LampPost():
     with k.at((.1545, 0, .33), 0, -3.6):                          # 点検口のふた
         k.box((0, 0, 0), (.012, .085, .21), IRON, .004)
         for z in (-.085, .085):
-            k.nail((.006, 0, z), X, .007, BRASS)
+            k.nail((.006, 0, z), X, .007)
     n = 20                                                       # 縦溝: 山と谷を交互に置く
     def flute(z, r, d):
         a = np.arange(n) * TAU / n
@@ -910,7 +913,7 @@ def LampPost():
         lantern_head(k, (0, 0, 0), 1.075)
     k.cbox((0, 0, .35), (.42, .42, .70)).ccyl((0, 0, .6), (0, 0, 3.35), .075, 8).cbox((0, 0, 3.74), (.38, .38, .76))
     k.meta["light"] = ue_loc((0, 0, 3.60))
-    return k.hook((0, .40, 2.90), (0, -.40, 2.90), (0, 0, 3.30)).perch((0, 0, 4.12))
+    return k.hook((0, .40, 2.90), (0, -.40, 2.90), (0, 0, 3.30))
 
 
 @mesh
@@ -1086,7 +1089,7 @@ def Boat():
             k.cyl((-1.25, 0, 0), (.80, 0, 0), .021, OAK, 8)
             k.cyl((-1.42, 0, 0), (-1.24, 0, 0), .016, OAK, 8)
             k.loft([np.column_stack([np.full(8, x), rect(w, h, h * .4)]) for x, w, h in ((.76, .040, .040), (.95, .09, .026), (1.35, .145, .018), (1.52, .140, .014))], OAK)
-            k.cyl((-.32, 0, 0), (-.10, 0, 0), .025, LEATHER, 8)
+            k.cyl((-.32, 0, 0), (-.10, 0, 0), .025, ROPE, 8)
     with k.at((1.98, .0, .262), 40):
         ropecoil(k, .17, .012, 3, 2, 12, tail=False)
     k.rope([(2.79, 0, .575), (2.70, .10, .80), (2.55, .13, sheer[-1] + .02), (2.38, .05, .62), (2.12, .10, .33)], .012, 5)
@@ -1119,7 +1122,7 @@ def FlowerBox():
         strap(k, [(.006, s * .38, -.215), (.13, s * .38, -.222), (.256, s * .38, -.215), (.262, s * .38, -.06)], .030, .007, IRON, Y)
         k.pipe([(.012, s * .38, -.345), (.06, s * .38, -.335), (.14, s * .38, -.29), (.20, s * .38, -.222)], .007, IRON, 5)
     k.beam((.13, -.55, -.205), (.13, .55, -.205), .20, .016, OAK, .002)
-    k.box((.13, 0, -.045), (.19, 1.08, .03), LEATHER, 0, grime=1, tint=0)     # 土
+    k.box((.13, 0, -.045), (.19, 1.08, .03), OAK, 0, grime=1, tint=0)     # 土
     for i in range(17):
         y = -.50 + 1.0 * (i + .5) / 17 + r.uniform(-.03, .03)
         x = .13 + r.uniform(-.05, .08)
@@ -1132,7 +1135,7 @@ def FlowerBox():
         x = .16 + r.uniform(-.06, .12) - z * .15
         q = r.uniform(.016, .026)
         d = unit(V3(.6 + r.uniform(-.4, .4), r.uniform(-.6, .6), .8))
-        k.lathe((x, y, z), d, [(-q * .3, q * .55), (q * .15, q), (q * .75, q * .55)], C_MA if i % 4 else C_RA, 6, ph=r.uniform(0, 3), caps=(False, True))
+        k.lathe((x, y, z), d, [(-q * .3, q * .55), (q * .15, q), (q * .75, q * .55)], C_MA, 6, ph=r.uniform(0, 3), caps=(False, True))
         k.ends = k.ends[:-2]
     return k.cbox((.13, 0, -.11), (.25, 1.14, .22))
 
@@ -1220,7 +1223,7 @@ def Stairs_3m():
     for y in (-1.17, 1.17):
         k.cbeam((2.02, y, .72), (-2.10, y, 3.68), .07, .52)
         k.cbox((-1.95, y * .966, 1.3), (.12, .12, 2.6))
-    return k.perch((-2.0, 0, 3.0))
+    return k.perch((-2.07, 0, 3.0))
 
 
 @mesh
@@ -1262,14 +1265,14 @@ def Scaffold():
     k.cloth([[V3(.965 + .03 * math.sin(v * 17) * q + .02 * q, -1.45 + 1.25 * v, 3.93 - 1.35 * q - .05 * math.sin(v * math.pi) * q) for v in np.linspace(0, 1, 11)] for q in (0, .35, .7, 1)], .006, C_RA, g=.25)
     with k.at((-.35, -.85, 2.0), 20):
         staves(k, .26, .150, .118, 9, OAK, .016, 1)
-        k.cyl((0, 0, .02), (0, 0, .20), .108, LIME, 9)
+        k.cyl((0, 0, .02), (0, 0, .20), .108, C_RA, 9)
         hoop(k, .07, .02, .121, .122, n=12)
     for z in (1.98, 3.98):
         k.cbox((0, 0, z), (1.86, 3.02, .08))
     for x in XP:
         for y in YP:
             k.cbox((x, y, 2.0), (.09, .09, 3.92))
-    return k.hook((.9, 1.4, 3.9), (.9, -1.4, 3.9), (-.9, 1.4, 3.9), (-.9, -1.4, 3.9)).perch((0, 0, 2.02), (0, 0, 4.02))
+    return k.hook((.9, 1.4, 3.9), (.9, -1.4, 3.9), (-.9, 1.4, 3.9), (-.9, -1.4, 3.9)).perch((-.10, 0, 1.997), (-.10, 0, 3.997))
 
 
 def _plank(k, L, beams):
@@ -1298,7 +1301,7 @@ def _plank(k, L, beams):
         zz = f(t)
         k.rope([(x, -.262, .0 + zz), (x + .004, -.262, z + h + .02 + zz), (x, 0, z + h + .026 + zz), (x + .006, .262, z + h + .02 + zz), (x, .262, .0 + zz), (x, 0, -.004 + zz)], .010, 5, closed=True)
     k.cbox((0, 0, (z + h + .012) / 2), (L, .50, z + h + .012))
-    return k.perch((0, 0, z + h + .012 - sg)).hook((L / 2 - .3, 0, z + .05), (-L / 2 + .3, 0, z + .05))
+    return k.perch((L * .06, .12, z + h + .012 - sg)).hook((L / 2 - .3, 0, z + .05), (-L / 2 + .3, 0, z + .05))
 
 
 @mesh
@@ -1352,7 +1355,7 @@ def Banner():
     gold = lambda r, c: C_RA if c in (0, 11) else C_IN
     k.cloth(G, .005, gold)
 
-    def on(pts, w):                                              # 生成りの当て布で印を縫い付ける
+    def on(pts, w, lift=0.0):                                              # 生成りの当て布で印を縫い付ける
         P = [V3(fx(y, z) + .0052, y, z) for y, z in pts]
         rg = []
         for i, p in enumerate(P):
@@ -1361,11 +1364,11 @@ def Banner():
             q = []
             for a, e in ((-w / 2, 0), (w / 2, 0), (w / 2, .003), (-w / 2, .003)):
                 h = p + s * a
-                q.append(V3(fx(h[1], h[2]) + .0024 + e, h[1], h[2]))
+                q.append(V3(fx(h[1], h[2]) + .0024 + (e + lift if e else 0), h[1], h[2]))
             rg.append(q)
         k.loft(rg, C_RA, tint=.9)
     ln = lambda a, b, n=5: [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, n)]
-    on(ln((-.29, -.70), (.29, -.70), 8), .065)
+    on(ln((-.29, -.70), (.29, -.70), 8), .065, .003)
     on(ln((-.24, -.73), (-.24, -1.13)), .055)
     on(ln((.24, -.73), (.24, -1.13)), .055)
     on(ln((-.215, -.95), (.215, -.95), 7), .042)
@@ -1493,7 +1496,14 @@ def SignBracket_D():
 
 # ================================================================ 屋根の上
 def _pot(k, p, r, h):
+    """素焼きの煙突壺。瓦の継ぎ目が出ないよう、瓦 1 枚の内側だけの UV 窓へ縮める"""
+    u0 = len(k.uv)
     k.lathe(p, Z, [(-.04, r * 1.12), (.05, r * 1.12), (.07, r), (h * .55, r * .86), (h * .86, r * .84), (h * .87, r * 1.02), (h * .95, r * 1.05), (h, r * .98), (h - .01, r * .70), (h - .12, r * .66)], CLAY, 14)
+    a = np.array(k.uv[u0:])
+    a = (a - a.min(0)) / np.ptp(a, axis=0)
+    a[:, 1] = np.abs(a[:, 1] * 2 - 1)
+    o = [(.42, .547), (.475, .332), (.064, .17), (.795, .613), (.67, .545)][int(k.rng.integers(5))]
+    k.uv[u0:] = [(o[0] + .045 * v, o[1] + .024 * u) for u, v in a]
 
 
 @mesh
@@ -1510,7 +1520,7 @@ def Chimney_A():
     with k.at((.21, .01, 1.70), 0, 1.5, -1):
         _pot(k, (0, 0, 0), .125, .56)
     k.cbox((0, 0, .40), (.90, .60, 2.4)).cbox((0, 0, 1.58), (1.04, .74, .24)).cbox((0, 0, 1.95), (.70, .28, .50))
-    return k.hook((.5, 0, 1.6), (-.5, 0, 1.6)).perch((0, 0, 1.70))
+    return k.hook((.5, 0, 1.6), (-.5, 0, 1.6))
 
 
 @mesh
@@ -1605,7 +1615,7 @@ def Valve():
         k.nut((.158, .134 * math.cos(q), .134 * math.sin(q)), X, .008)
     k.cyl((.24, 0, 0), (.335, 0, 0), .020, BRASS, 10)
     for s in (-1, 1):                                            # 上下へ伸びる管とフランジ
-        k.cyl((.085, 0, s * .10), (.085, 0, s * .60), .058, TEAL, 12)
+        k.cyl((.085, 0, s * .10), (.085, 0, s * .595), .058, TEAL, 12)
         k.cyl((.085, 0, s * .27), (.085, 0, s * .315), .096, TEAL, 12, ch=.003)
         k.cyl((.085, 0, s * .555), (.085, 0, s * .60), .096, TEAL, 12, ch=.003)
         for i in range(6):
@@ -1700,14 +1710,14 @@ def Tree_A():
     """高さ 7 m のすずかけ。幹は z=2.4 まで枝なし"""
     k = K("SM_Tree_A", ao=1.2, moss=low(0, 1.4, .5), floor="Foliage", wall="Wood", flags=("NoWallRun",))
     r = np.random.default_rng(41)
-    C = V3(.10, -.05, 4.75)
+    C = V3(.05, -.05, 4.95)
     k.lathe((0, 0, -.05), Z, [(0, .34), (.06, .27), (.16, .215), (.35, .185)], OAK, 9, moss=.2)
 
     def limb(p, d, L, r0, r1, depth, seg):
         P, R = [np.asarray(p, float)], [r0]
         d = unit(d)
         for i in range(seg):
-            d = unit(d + r.normal(0, .16, 3) + Z * (.10 if depth else .02))
+            d = unit(d + r.normal(0, (.07, .15, .18)[depth], 3) + Z * (.10 if depth else .25))
             P.append(P[-1] + d * L / seg)
             R.append(r0 + (r1 - r0) * (i + 1) / seg)
         n = (9, 6, 4)[depth]
@@ -1720,7 +1730,7 @@ def Tree_A():
             rg.append(q + np.outer(c[:, 0] * R[i] * (1 + .10 * math.sin(i * 2.1)), F[:, 1]) + np.outer(c[:, 1] * R[i], F[:, 2]))
         k.loft(rg, OAK, moss=.1)
         return P, d
-    trunk, d = limb((0, 0, .1), V3(.03, -.02, 1), 3.4, .185, .115, 0, 6)
+    trunk, d = limb((0, 0, .1), V3(.0, .0, 1), 3.5, .185, .115, 0, 6)
     tips = []
     for i in range(7):
         a = TAU * i / 7 + r.uniform(-.25, .25)
@@ -1731,22 +1741,28 @@ def Tree_A():
             e = unit(dd + r.normal(0, .55, 3))
             P2, _ = limb(P[2 + q], e, r.uniform(.8, 1.2), .032, .012, 2, 2)
             tips += [P2[-1], P2[1]]
-    P, dd = limb(trunk[-1], V3(.05, .02, 1), 2.2, .10, .030, 1, 4)
+    P, dd = limb(trunk[-1], V3(.0, .0, 1), 2.7, .10, .030, 1, 4)
     tips += P[2:]
     for i, q in enumerate(tips):
-        for j in range(3):
+        for j in range(4):
             o = unit(q - C + r.normal(0, .5, 3))
             c = q + o * r.uniform(.05, .45) + r.normal(0, .16, 3)
             c = C + (c - C) * min(1, 2.30 / max(np.linalg.norm((c - C) * V3(1, 1, 1.05)), 1e-6))
             n = unit(o + r.normal(0, .45, 3) + Z * .2)
             dep = np.linalg.norm(c - C) / 2.3
-            k.leafcard(c, n, unit(V3(r.normal(0, .5), r.normal(0, .5), 1)), r.uniform(.85, 1.25), int(r.integers(8)), unit(c - C + Z * .55), .38 + .62 * min(dep, 1) ** 1.5 * (.75 + .25 * (c[2] > C[2])), r.uniform(-.08, .12))
+            k.leafcard(c, n, unit(V3(r.normal(0, .5), r.normal(0, .5), 1)), r.uniform(.85, 1.25), int(r.integers(8)), unit(c - C + Z * .55), .38 + .62 * min(dep, 1) ** 1.5 * (.75 + .25 * (c[2] > C[2])))
+    for i in range(64):                                          # 樹冠の殻を埋める (黄金角の配置を崩したもの)
+        z = 1 - 1.72 * (i + .5) / 64
+        a, q = i * 2.39996 + r.uniform(-.3, .3), math.sqrt(max(1 - z * z, .02))
+        o = V3(math.cos(a) * q, math.sin(a) * q, z)
+        c = C + o * V3(2.05, 2.05, 1.72) * r.uniform(.72, 1.0) * (1 + .13 * math.sin(3 * a + 5 * z))
+        k.leafcard(c, unit(o + r.normal(0, .4, 3)), unit(V3(r.normal(0, .5), r.normal(0, .5), 1)), r.uniform(.9, 1.3), int(r.integers(8)), unit(o + Z * .4), .72 + .28 * (z > 0))
     for i in range(16):                                          # 垂れる下枝
         a = r.uniform(0, TAU)
         c = C + V3(math.cos(a) * r.uniform(1.3, 1.9), math.sin(a) * r.uniform(1.3, 1.9), r.uniform(-1.7, -1.1))
         k.leafcard(c, V3(math.cos(a), math.sin(a), .2), Z, r.uniform(.7, 1.0), 8 + int(r.integers(4)), unit(V3(math.cos(a), math.sin(a), .1)), .7)
     k.ccyl((0, 0, 0), (.05, 0, 3.4), .17, 8)
-    return k.hook((.05, 0, 3.3)).perch(tuple(trunk[-1] + Z * .1))
+    return k.hook((.05, 0, 3.3))
 
 
 @mesh
@@ -1819,9 +1835,9 @@ def _figure(S):
             F = frame(e)
             an = np.arctan2(r @ F[:, 1], r @ F[:, 2])
             g = s + (L[0] if i else 0)
-            j = np.exp(-((g - L[0]) / .13) ** 2) + .9 * np.exp(-((g - L.sum() + .02) / .11) ** 2) + .6 * np.exp(-(g / .12) ** 2) + .22
-            w = np.sin(g * 74 + 1.7 * np.sin(an + bi) + .8 * np.sin(2 * an + 3 * i)) * .5 + .5
-            f = .024 * j * (w ** 1.6 - .45)
+            j = np.exp(-((g - L[0]) / .13) ** 2) + .9 * np.exp(-((g - L.sum() + .02) / .11) ** 2) + .6 * np.exp(-(g / .12) ** 2) + .16
+            w = np.sin(g * 58 + 2.9 * np.sin(an + 1.3 * bi) + 1.1 * np.sin(2 * an + 3 * i + 9 * g)) * .5 + .5
+            f = .021 * j * (w ** 1.8 - .40) * (.55 + .45 * np.sin(2 * an + 13 * g + 2 * bi))
             hit = d < best
             D[hit], best[hit] = f[hit], d[hit]
     z, an = co[:, 2], np.arctan2(co[:, 1], co[:, 0])
@@ -1938,7 +1954,7 @@ def Statue():
     k.meta["light"] = ue_loc(V3(-.02, 0, z0) + (V3(.443, -.34, 1.905 - .43)) * S)
     k.ccyl((0, 0, 0), (0, 0, .20), 1.58, 8).ccyl((0, 0, .2), (0, 0, .37), 1.18, 8).cbox((0, 0, .98), (1.10, 1.10, 1.24)).cbox((0, 0, 1.58), (1.27, 1.27, .16))
     k.cbox((.0, 0, 2.55), (.50, .62, 1.70)).cbox((0, 0, 3.80), (.62, .70, .92)).cbox((.58, -.48, 3.95), (.42, .40, .90))
-    return k.hook((.55, -.48, 4.35), (.03, 0, 4.42)).perch((.5, .3, 1.68), (0, 0, .37))
+    return k.hook((.55, -.48, 4.35), (.03, 0, 4.42)).perch((-.45, .45, 1.643), (.95, 0, .37))
 
 
 # ================================================================ 武具庫
@@ -2006,8 +2022,8 @@ def ArmouryRack():
             k.pipe([(-.18, y + e, 1.605), (-.10, y + e, 1.600), (-.075, y + e, 1.612), (-.070, y + e, 1.635)], .0065, BRASS, 6)
         short.append(y)
     # 天板の上と中段の隅の小物
-    for y, w, m in ((-.86, 6, OCHRE), (-.66, -4, OCHRE), (-.76, 12, GRAPH)):
-        tin(k, (-.10, y, 2.116 + (.092 if m == GRAPH else 0)), (.13, .17, .088), w, m)
+    for y, w, m in ((-.86, 6, OCHRE), (-.66, -4, OCHRE), (-.765, 12, None)):
+        tin(k, (-.10, y, 2.116 + (0 if m else .092)), (.13, .17, .088), w, OCHRE)
     with k.at((-.07, .58, 2.116), 30):
         ropecoil(k, .135, .010, 4, 3, 12, tail=False)
     k.box((-.06, .92, 2.186), (.24, .22, .14), OAK, .006)
@@ -2037,7 +2053,7 @@ def ArmouryTable():
         k.beam((-.36, s * .92, .16), (.36, s * .92, .16), .06, .09, OAK, .006)
         for x in (-.41, .41):
             k.box((x, s * 1.103, .885), (.05, .006, .05), IRON, .001)
-    k.beam((0, -.95, .16), (0, .95, .16), .07, .10, OAK, .006)
+    k.beam((0, -.93, .16), (0, .93, .16), .07, .10, OAK, .006)
     for i in range(4):                                           # 下の棚
         k.beam((-.27 + .18 * i, -.90, .222), (-.27 + .18 * i, .90, .222), .172, .024, PLANK if False else OAK, .003)
     k.beam((.385, -.87, .795), (.385, .87, .795), .022, .15, OAK, .004)
@@ -2063,7 +2079,7 @@ def ArmouryTable():
         k.box((.085, 0, .135), (.042, .125, .075), IRON, .008)
         k.box((.085, 0, .085), (.045, .060, .060), IRON, .006)
         for x in (-.018, .062):
-            k.box((x, 0, .158), (.008, .118, .030), GRAPH, .001)
+            k.box((x, 0, .158), (.008, .118, .030), IRON, .001, tint=.95)
         k.cyl((-.02, 0, .080), (.165, 0, .080), .013, IRON, 10)
         k.cyl((.155, 0, .080), (.185, 0, .080), .020, IRON, 10, ch=.003)
         k.cyl((.171, -.085, .055), (.171, .085, .105), .0065, IRON, 7)
@@ -2082,7 +2098,7 @@ def ArmouryTable():
     # 平缶・油差し・工具・洗い矢・布・ランプ
     tin(k, (-.31, -.42, T), (.13, .19, .10), 8, OCHRE)
     tin(k, (-.30, -.41, T + .103), (.13, .19, .10), -9, OCHRE)
-    tin(k, (-.32, -.66, T), (.11, .15, .075), 20, GRAPH)
+    tin(k, (-.32, -.66, T), (.11, .15, .075), 20, OCHRE)
     with k.at((-.12, .62, T)):
         k.lathe((0, 0, 0), Z, [(0, .046), (.006, .048), (.040, .046), (.075, .018), (.085, .012), (.105, .010)], BRASS, 12)
         k.pipe([(0, 0, .098), (.012, 0, .125), (.05, 0, .150), (.10, 0, .162)], .0045, BRASS, 6)
@@ -2093,15 +2109,15 @@ def ArmouryTable():
             k.lathe((-L * .5, 0, 0), -X, [(0, .008), (.012, .0115), (.075, .0115), (.09, .006)], OAK, 8)
             if i == 1:
                 k.box((L * .5, 0, 0), (.035, .012, .004), IRON, 0)
-    k.cloth([[V3(-.02 + .22 * a + .02 * b, -.36 + .20 * b, T + .008 + .010 * (1 + math.sin(11 * a + 7 * b)) + .008 * math.sin(14 * b)) for b in np.linspace(0, 1, 7)] for a in np.linspace(0, 1, 7)], .004, C_RA)
+    k.cloth([[V3(-.02 + .22 * a + .02 * b, -.36 + .20 * b, T + .010 + .006 * (1 + math.sin(9 * a + 5 * b)) + .003 * math.sin(11 * b + 3 * a)) for b in np.linspace(0, 1, 9)] for a in np.linspace(0, 1, 9)], .004, C_RA, g=.5, a=.2)
     lantern_head(k, (-.27, .82, T + .028), .46, BRASS, BRASS)
     k.pipe([(-.27, .82 - .075, T + .22), (-.27, .82 - .10, T + .33), (-.27, .82, T + .43), (-.27, .82 + .10, T + .33), (-.27, .82 + .075, T + .22)], .004, BRASS, 5)
     # 棚の上: 木箱と巻いた帆布
     with k.at((-.02, -.55, .235), 4):
-        crate(k, .46, .52, .30, nb=2, nails=False)
+        crate(k, .46, .52, .30, OAK, nb=2, nails=False)
     with k.at((.0, .45, .235), 0):
         k.lathe((0, -.30, .085), Y, [(0, .03), (0, .078), (.008, .085), (.60, .085), (.608, .078), (.608, .03)], C_RA, 12)
-        k.lathe((-.16, -.27, .070), Y, [(0, .03), (0, .063), (.008, .070), (.52, .070), (.528, .063), (.528, .03)], C_IN, 12)
+        k.lathe((-.16, -.27, .070), Y, [(0, .03), (0, .063), (.008, .070), (.52, .070), (.528, .063), (.528, .03)], C_RA, 12)
         for y in (-.15, .16):
             k.torus((0, y, .085), Y, .0875, .006, LEATHER, 12, 4)
     k.cbox((0, 0, .85), (.90, 2.2, .14))
@@ -2130,10 +2146,10 @@ def AmmoCrate():
         k.beam((-sx + .02, y, .004), (sx - .02, y, .004), .05, .014, OAK, .002)
     k.box((sx + .003, 0, .315), (.008, .055, .05), BRASS, .002)
     k.torus((sx + .010, 0, .318), Y, .011, .003, BRASS, 8, 4)
-    emblem(k, (sx + .0005, 0, .190), .150, W_IV, .003)
+    emblem(k, (sx + .0005, 0, .190), .150, C_RA, .003)
     for s in (-1, 1):
         k.box((0, s * (sy + .010), .245), (.17, .020, .045), OAK, .004)
-        k.rope([(-.055, s * (sy + .010), .240), (-.055, s * (sy + .030), .215), (-.03, s * (sy + .038), .178), (.03, s * (sy + .038), .178), (.055, s * (sy + .030), .215), (.055, s * (sy + .010), .240)], .0095, 6)
+        k.pipe([(-.055, s * (sy + .010), .240), (-.055, s * (sy + .030), .215), (-.03, s * (sy + .038), .178), (.03, s * (sy + .038), .178), (.055, s * (sy + .030), .215), (.055, s * (sy + .010), .240)], .0065, IRON, 6)
     # 中身: 平缶 3、弾の木枠、巻いた包帯
     for i, y in enumerate((-.285, -.165, -.045)):
         tin(k, (-.095, y, .028), (.175, .108, .235 + .012 * (i == 1)), k.rng.uniform(-2, 2), OCHRE)
@@ -2146,7 +2162,7 @@ def AmmoCrate():
             k.ends = k.ends[:-2]
     for i, (x, y, z, q) in enumerate(((-.115, .165, .100, .068), (-.115, .285, .098, .060), (.035, .165, .098, .064), (-.05, .225, .205, .060))):
         k.lathe((x, y, z - .070), Z, [(0, q * .4), (0, q * .9), (.006, q), (.132, q), (.138, q * .9), (.136, q * .4)], C_RA, 12)
-        k.lathe((x, y, z - .070), Z, [(.052, q), (.052, q + .003), (.086, q + .003), (.086, q)], C_MA, 12, caps=(False, False))
+        k.lathe((x, y, z - .070), Z, [(.052, q), (.052, q + .003), (.086, q + .003), (.086, q)], OCHRE, 12, caps=(False, False))
         k.ends = k.ends[:-2]
     k.lathe((.150, .185, .028), Z, [(0, .030), (.12, .030), (.135, .014), (.16, .013), (.168, .017), (.180, .015)], BRASS, 10)
     k.lathe((.150, .275, .028), Z, [(0, .030), (.12, .030), (.135, .014), (.16, .013), (.168, .017), (.180, .015)], BRASS, 10)
@@ -2172,7 +2188,7 @@ def AmmoCrate_Lid():
         k.beam((.05, y * .62, -.004), (L - .05, y * .62, -.004), .045, .016, OAK, .002)
     k.box((L + .004, 0, .004), (.006, .046, .046), BRASS, .001)
     k.box((L + .0055, 0, -.030), (.004, .036, .045), BRASS, .001)
-    emblem(k, (.231, 0, .0245), .165, W_IV, .003, Z, Y)
+    emblem(k, (.231, 0, .0245), .165, C_RA, .003, Z, Y)
     k.cbox((.232, 0, .014), (.464, .75, .030))
     return k
 
@@ -2188,6 +2204,8 @@ def _plain(name, V, F, UV, slot, N=None, smooth_=True, col=None):
     c.data.foreach_set("color", np.asarray(col if col is not None else [(1, 0, 0, .7)] * len(V), float).ravel())
     me.color_attributes.active_color = c
     me.polygons.foreach_set("use_smooth", [smooth_] * len(F))
+    if N is not None and any(p.normal @ Vector(np.sum([N[i] for i in p.vertices], 0)) <= 0 for p in me.polygons):
+        raise ValueError(name + ": 面の裏表と法線が食い違う")
     if N is not None:
         me.normals_split_custom_set_from_vertices([tuple(map(float, n)) for n in N])
     me.update()
@@ -2207,7 +2225,7 @@ def _sphere(name, R, nu, nv, slot, inside):
             a, b = j * (nu + 1) + i, (j + 1) * (nu + 1) + i
             q = [a, a + 1, b + 1, b] if j else [a, b + 1, b]
             q = q if j < nv - 1 else [a, a + 1, b]
-            F.append(q if inside else q[::-1])                   # 内側から見て表
+            F.append(q[::-1] if inside else q)                   # 見える側が表
             U.append([uv[x] for x in F[-1]])
     s = -1 if inside else 1
     return _plain(name, V, F, U, slot, [unit(V3(*p)) * s for p in V])
@@ -2240,7 +2258,6 @@ def Cable():
     for i in range(n):
         F.append((i, i + 1, n + 2 + i, n + 1 + i))
         U.append([(0, i / n), (0, (i + 1) / n), (1, (i + 1) / n), (1, i / n)])
-    F, U = [f[::-1] for f in F], [u[::-1] for u in U]
     for x, s in ((0, -1), (1, 1)):
         b = len(V)
         for i in range(n):
@@ -2334,7 +2351,7 @@ def premats():
         g.t.links.new(p.outputs[0], o.inputs[0])
 
 
-_CACHE = {}
+_CACHE, _FAST = {}, []
 
 
 def get(n):
@@ -2344,12 +2361,16 @@ def get(n):
         return _CACHE[n]
     if n in BUILD or n in HELP:
         ob = BUILD[n]().build(16) if n in BUILD else HELP[n]()
+    elif _FAST:                                                    # 簡易描画では近所の建物を省く
+        return None
     else:
         f = next(iter(sorted(MESH.rglob(n + ".fbx"))), None)
         if f is None:
             return None
-        old = set(bpy.data.objects)
+        old, om = set(bpy.data.objects), set(bpy.data.materials)
         bpy.ops.import_scene.fbx(filepath=str(f))
+        for m in [m for m in bpy.data.materials if m not in om]:
+            m.name = "IMP_" + m.name                              # 取り込みが作った白い材質に名前を取られないようにする
         ob = None
         for o in [o for o in bpy.data.objects if o not in old]:
             if o.name.startswith("UCX"):
@@ -2358,7 +2379,7 @@ def get(n):
                 ob = o
         bake_transform(ob)
         for i, m in enumerate(ob.data.materials):
-            b = m.name.split(".")[0]
+            b = m.name.split(".")[0].replace("IMP_", "")
             ob.data.materials[i] = flat_mat("CTXM_" + b, (.03, .035, .04) if "Window" in b else (.9, .5, .2), .15, emit=0 if "Window" in b else 1) if b.startswith("MI_Glass") else kit_mat(b)
     ob.hide_render = True
     ob.location = (0, 0, -500)
@@ -2487,6 +2508,8 @@ SCENES = {f.__name__[6:]: f for f in (scene_square, scene_quay, scene_wall, scen
 def shots(names, only, res, spp, fast, sun=(18, 62)):
     from twlib.shot import _scene
     premats()
+    if fast:
+        _FAST.append(1)
     lease = GG.Lease()
     for sc in names:
         wipe()

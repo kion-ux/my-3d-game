@@ -191,6 +191,93 @@ namespace
 		return D;
 	}
 
+	FTWWeaponDef TWDefs_Weapon_K1()
+	{
+		FTWWeaponDef D;
+		D.Kind = ETWItemKind::Knife;
+		FTWModelDef& M = D.Model;
+		M.Id = TEXT("K1");
+		M.DisplayJa = TEXT("K1 リガー");
+		TWDefs_Part(M, TEXT("Body"), TEXT("SM_K1"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Point(M, TEXT("tip"), FVector(6.796, 0.0, 19.135));
+		TWDefs_Point(M, TEXT("blade_dir"), FVector(0.309, 0.0, 0.951));
+		TWDefs_Point(M, TEXT("edge_dir"), FVector(0.982, 0.0, -0.187));
+		TWDefs_Point(M, TEXT("support"), FVector(-0.927, 0.0, -2.853));
+		TWDefs_Point(M, TEXT("grip_axis"), FVector(0.309, 0.0, 0.951));
+		TWDefs_Point(M, TEXT("lanyard"), FVector(-2.333, 0.0, -7.18));
+		TWDefs_Point(M, TEXT("spine_notch"), FVector(1.326, 0.0, 8.611));
+		D.BladeDamage = 95.0;
+		D.Edge.Add(FVector(3.406, 0.0, 5.307));
+		D.Edge.Add(FVector(3.994, 0.0, 7.114));
+		D.Edge.Add(FVector(4.631, 0.0, 9.009));
+		D.Edge.Add(FVector(5.287, 0.0, 10.899));
+		D.Edge.Add(FVector(6.066, 0.0, 13.169));
+		D.Edge.Add(FVector(6.418, 0.0, 14.316));
+		D.Edge.Add(FVector(6.641, 0.0, 15.295));
+		D.Edge.Add(FVector(6.777, 0.0, 16.198));
+		D.Edge.Add(FVector(6.827, 0.0, 17.128));
+		D.Edge.Add(FVector(6.846, 0.0, 17.963));
+		D.Edge.Add(FVector(6.836, 0.0, 18.597));
+		D.Edge.Add(FVector(6.796, 0.0, 19.135));
+		return D;
+	}
+
+	FTWWeaponDef TWDefs_Weapon_K2()
+	{
+		FTWWeaponDef D;
+		D.Kind = ETWItemKind::Knife;
+		FTWModelDef& M = D.Model;
+		M.Id = TEXT("K2");
+		M.DisplayJa = TEXT("K2 ギャフ");
+		TWDefs_Part(M, TEXT("Body"), TEXT("SM_K2"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Point(M, TEXT("tip"), FVector(7.206, 0.0, 8.814));
+		TWDefs_Point(M, TEXT("blade_dir"), FVector(0.309, 0.0, 0.951));
+		TWDefs_Point(M, TEXT("edge_dir"), FVector(0.602, 0.0, -0.799));
+		TWDefs_Point(M, TEXT("support"), FVector(-0.927, 0.0, -2.853));
+		TWDefs_Point(M, TEXT("grip_axis"), FVector(0.309, 0.0, 0.951));
+		TWDefs_Point(M, TEXT("ring"), FVector(-1.823, 0.0, -6.0));
+		TWDefs_Point(M, TEXT("tip_dir"), FVector(0.789, 0.0, -0.614));
+		D.BladeDamage = 70.0;
+		D.Edge.Add(FVector(2.705, 0.0, 4.378));
+		D.Edge.Add(FVector(2.755, 0.0, 4.882));
+		D.Edge.Add(FVector(2.834, 0.0, 5.388));
+		D.Edge.Add(FVector(2.991, 0.0, 5.939));
+		D.Edge.Add(FVector(3.217, 0.0, 6.472));
+		D.Edge.Add(FVector(3.526, 0.0, 6.965));
+		D.Edge.Add(FVector(3.9, 0.0, 7.407));
+		D.Edge.Add(FVector(4.319, 0.0, 7.767));
+		D.Edge.Add(FVector(4.777, 0.0, 8.068));
+		D.Edge.Add(FVector(5.248, 0.0, 8.307));
+		D.Edge.Add(FVector(5.725, 0.0, 8.496));
+		D.Edge.Add(FVector(6.137, 0.0, 8.63));
+		D.Edge.Add(FVector(6.536, 0.0, 8.727));
+		D.Edge.Add(FVector(6.878, 0.0, 8.772));
+		D.Edge.Add(FVector(7.213, 0.0, 8.801));
+		return D;
+	}
+
+	FTWWeaponDef TWDefs_Weapon_G3()
+	{
+		FTWWeaponDef D;
+		D.Kind = ETWItemKind::Grenade;
+		FTWModelDef& M = D.Model;
+		M.Id = TEXT("G3");
+		M.DisplayJa = TEXT("G3 サージ");
+		TWDefs_Part(M, TEXT("Body"), TEXT("SM_G3_Body"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Lever"), TEXT("SM_G3_Lever"), 0, FVector(2.545, 0.0, 4.661), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 95.0);
+		TWDefs_Part(M, TEXT("Pin"), TEXT("SM_G3_Pin"), 0, FVector(1.252, 0.0, 4.24), ETWMotion::Translate, FVector(0.0, -1.0, 0.0), 0.0, 2.6);
+		TWDefs_Point(M, TEXT("center"), FVector(0.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("up"), FVector(0.309, 0.0, 0.951));
+		TWDefs_Point(M, TEXT("pin_ring"), FVector(0.828, -2.0, 2.938));
+		TWDefs_Point(M, TEXT("pin_dir"), FVector(0.0, -1.0, 0.0));
+		TWDefs_Point(M, TEXT("vent"), FVector(1.545, 0.0, 4.755));
+		TWDefs_Point(M, TEXT("support"), FVector(0.0, 0.0, 0.0));
+		D.BlastDamage = 180.0;
+		D.BlastRadius = 620.0;
+		D.Fuse = 2.6;
+		return D;
+	}
+
 	FTWEnemyDef TWDefs_Enemy_DRONE()
 	{
 		FTWEnemyDef D;
@@ -207,17 +294,17 @@ namespace
 		TWDefs_Part(M, TEXT("ShieldR"), TEXT("SM_Drone_Shield_R"), 0, FVector(4.3, 24.6, -8.0), ETWMotion::Rotate, FVector(0.0, 0.0, 1.0), 0.0, 70.0);
 		TWDefs_Point(M, TEXT("muzzle"), FVector(36.0, 0.0, -20.5));
 		TWDefs_Point(M, TEXT("eye"), FVector(24.1, 0.0, -3.0));
-		TWDefs_Point(M, TEXT("core"), FVector(-20.5, 0.0, -2.0));
+		TWDefs_Point(M, TEXT("core"), FVector(-21.8, 0.0, -2.0));
 		TWDefs_Point(M, TEXT("center"), FVector(0.0, 0.0, -3.0));
 		TWDefs_Point(M, TEXT("gun_hub"), FVector(15.0, 0.0, -20.5));
 		TWDefs_Point(M, TEXT("smoke"), FVector(0.0, 0.0, 27.0));
 		TWDefs_Point(M, TEXT("muzzle_local"), FVector(36.0, 0.0, -20.5));
 		TWDefs_Point(M, TEXT("eye_local"), FVector(8.3, 0.0, 0.0));
-		TWDefs_Point(M, TEXT("core_local"), FVector(-20.5, 0.0, -2.0));
+		TWDefs_Point(M, TEXT("core_local"), FVector(-21.8, 0.0, -2.0));
 		TWDefs_Point(M, TEXT("center_local"), FVector(0.0, 0.0, -3.0));
 		TWDefs_Point(M, TEXT("gun_hub_local"), FVector(15.0, 0.0, -20.5));
 		TWDefs_Point(M, TEXT("smoke_local"), FVector(0.0, 0.0, 27.0));
-		TWDefs_Weak(M, 0, FVector(-20.5, 0.0, -2.0), 11.0);
+		TWDefs_Weak(M, 0, FVector(-22.0, 0.0, -2.0), 12.5);
 		D.Brain.Kind = ETWEnemy::Drone;
 		D.Brain.Sight = 7000.0;
 		D.Brain.AlertTime = 0.65;
@@ -244,8 +331,8 @@ namespace
 		FTWModelDef& M = D.Model;
 		M.Id = TEXT("SENTINEL");
 		M.DisplayJa = TEXT("歩哨番");
-		TWDefs_Part(M, TEXT("Pelvis"), TEXT("SM_Sentinel_Pelvis"), INDEX_NONE, FVector(2.0, 0.0, 118.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Part(M, TEXT("Torso"), TEXT("SM_Sentinel_Torso"), 0, FVector(-2.0, 0.0, 18.0), ETWMotion::Rotate, FVector(0.0, 0.0, -1.0), -100.0, 100.0);
+		TWDefs_Part(M, TEXT("Pelvis"), TEXT("SM_Sentinel_Pelvis"), INDEX_NONE, FVector(0.0, 0.0, 118.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Torso"), TEXT("SM_Sentinel_Torso"), 0, FVector(0.0, 0.0, 18.0), ETWMotion::Rotate, FVector(0.0, 0.0, -1.0), -100.0, 100.0);
 		TWDefs_Part(M, TEXT("HipL"), TEXT("SM_Sentinel_Hip_L"), 0, FVector(0.0, -36.0, 0.0), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), -20.0, 20.0);
 		TWDefs_Part(M, TEXT("ThighL"), TEXT("SM_Sentinel_Thigh_L"), 0, FVector(0.0, -36.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
 		TWDefs_Part(M, TEXT("HipR"), TEXT("SM_Sentinel_Hip_R"), 0, FVector(0.0, 36.0, 0.0), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), -20.0, 20.0);
@@ -267,10 +354,10 @@ namespace
 		TWDefs_Point(M, TEXT("center"), FVector(0.0, 0.0, 171.0));
 		TWDefs_Point(M, TEXT("smoke"), FVector(-29.0, -9.5, 262.0));
 		TWDefs_Point(M, TEXT("shield"), FVector(53.32, -51.0, 154.7));
-		TWDefs_Point(M, TEXT("hip_0"), FVector(2.0, -36.0, 118.0));
-		TWDefs_Point(M, TEXT("foot_0"), FVector(3.0, -40.0, 16.0));
-		TWDefs_Point(M, TEXT("hip_1"), FVector(2.0, 36.0, 118.0));
-		TWDefs_Point(M, TEXT("foot_1"), FVector(3.0, 40.0, 16.0));
+		TWDefs_Point(M, TEXT("hip_0"), FVector(0.0, -36.0, 118.0));
+		TWDefs_Point(M, TEXT("foot_0"), FVector(2.0, -40.0, 16.0));
+		TWDefs_Point(M, TEXT("hip_1"), FVector(0.0, 36.0, 118.0));
+		TWDefs_Point(M, TEXT("foot_1"), FVector(2.0, 40.0, 16.0));
 		TWDefs_Point(M, TEXT("muzzle_local"), FVector(67.344, 0.0, 0.0));
 		TWDefs_Point(M, TEXT("eye_local"), FVector(13.0, 0.0, 25.0));
 		TWDefs_Point(M, TEXT("core_local"), FVector(-54.5, 0.0, 42.0));
@@ -331,7 +418,7 @@ namespace
 		TWDefs_Part(M, TEXT("FootRL"), TEXT("SM_Crawler_Foot"), 19, FVector(0.0, 0.0, -50.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
 		TWDefs_Part(M, TEXT("FootRR"), TEXT("SM_Crawler_Foot"), 20, FVector(0.0, 0.0, -50.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
 		TWDefs_Point(M, TEXT("muzzle"), FVector(86.0, 0.0, 33.0));
-		TWDefs_Point(M, TEXT("eye"), FVector(63.2, -7.0, 51.2));
+		TWDefs_Point(M, TEXT("eye"), FVector(63.2, 0.0, 51.2));
 		TWDefs_Point(M, TEXT("core"), FVector(0.5, 0.0, 50.0));
 		TWDefs_Point(M, TEXT("center"), FVector(0.0, 0.0, 36.0));
 		TWDefs_Point(M, TEXT("bite"), FVector(90.0, 0.0, 33.0));
@@ -349,7 +436,7 @@ namespace
 		TWDefs_Point(M, TEXT("hip_5"), FVector(-46.2, 23.5, 36.0));
 		TWDefs_Point(M, TEXT("foot_5"), FVector(-62.0, 66.0, 6.0));
 		TWDefs_Point(M, TEXT("muzzle_local"), FVector(59.8, 0.0, -3.0));
-		TWDefs_Point(M, TEXT("eye_local"), FVector(37.0, -7.0, 15.2));
+		TWDefs_Point(M, TEXT("eye_local"), FVector(37.0, 0.0, 15.2));
 		TWDefs_Point(M, TEXT("core_local"), FVector(0.5, 0.0, 14.0));
 		TWDefs_Point(M, TEXT("center_local"), FVector(0.0, 0.0, 0.0));
 		TWDefs_Point(M, TEXT("bite_local"), FVector(63.8, 0.0, -3.0));
@@ -413,12 +500,12 @@ namespace
 		M.DisplayJa = TEXT("壁の昇降機");
 		TWDefs_Part(M, TEXT("Mast"), TEXT("SM_Lift_Mast_5m"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
 		TWDefs_Part(M, TEXT("Car"), TEXT("SM_Lift_Car"), INDEX_NONE, FVector(0.0, 0.0, 34.0), ETWMotion::Translate, FVector(0.0, 0.0, 1.0), 0.0, 9200.0);
-		TWDefs_Part(M, TEXT("Counter"), TEXT("SM_Lift_Counter"), INDEX_NONE, FVector(0.0, -227.0, 360.0), ETWMotion::Translate, FVector(0.0, 0.0, -1.0), 0.0, 9200.0);
-		TWDefs_Part(M, TEXT("Head"), TEXT("SM_Lift_Head"), INDEX_NONE, FVector(0.0, 0.0, 500.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Counter"), TEXT("SM_Lift_Counter"), INDEX_NONE, FVector(0.0, -227.0, 9400.0), ETWMotion::Translate, FVector(0.0, 0.0, -1.0), 0.0, 9200.0);
+		TWDefs_Part(M, TEXT("Head"), TEXT("SM_Lift_Head"), INDEX_NONE, FVector(0.0, 0.0, 10000.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
 		TWDefs_Point(M, TEXT("floor"), FVector(0.0, 0.0, 34.0));
-		TWDefs_Point(M, TEXT("sheave"), FVector(0.0, -188.5, 572.0));
+		TWDefs_Point(M, TEXT("sheave"), FVector(0.0, -188.5, 10072.0));
 		TWDefs_Point(M, TEXT("cable_car"), FVector(0.0, -150.0, 310.0));
-		TWDefs_Point(M, TEXT("cable_counter"), FVector(0.0, -227.0, 470.0));
+		TWDefs_Point(M, TEXT("cable_counter"), FVector(0.0, -227.0, 9500.0));
 		TWDefs_Point(M, TEXT("hook"), FVector(0.0, 0.0, 286.0));
 		TWDefs_Point(M, TEXT("motor"), FVector(0.0, -95.0, 0.0));
 		return D;
@@ -602,6 +689,24 @@ const FTWWeaponDef* TWFindWeapon(const FName& Id)
 	{
 		static const FTWWeaponDef Def_R44 = TWDefs_Weapon_R44();
 		return &Def_R44;
+	}
+	static const FName Name_K1(TEXT("K1"));
+	if (Id == Name_K1)
+	{
+		static const FTWWeaponDef Def_K1 = TWDefs_Weapon_K1();
+		return &Def_K1;
+	}
+	static const FName Name_K2(TEXT("K2"));
+	if (Id == Name_K2)
+	{
+		static const FTWWeaponDef Def_K2 = TWDefs_Weapon_K2();
+		return &Def_K2;
+	}
+	static const FName Name_G3(TEXT("G3"));
+	if (Id == Name_G3)
+	{
+		static const FTWWeaponDef Def_G3 = TWDefs_Weapon_G3();
+		return &Def_G3;
 	}
 	return nullptr;
 }

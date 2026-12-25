@@ -2059,8 +2059,8 @@ class Clouds:
         w0 = (perlin((n, n), 9, seed + 1, 3) * 0.02, perlin((n, n), 9, seed + 2, 3) * 0.02)
         f1, _, _ = worley((n, n), 150, seed + 3, 2, warp=w0)
         f2, _, _ = worley((n, n), 700, seed + 4, 2, warp=w0)
-        C = 1.0 - 0.95 * f1 + 0.24 * (0.6 - f2) + 1.25 * big + 0.25 * perlin((n, n), 14, seed + 5, 4)
-        C = C - np.quantile(C, 0.60)
+        C = 1.0 - 0.95 * f1 ** 1.6 + 0.24 * (0.6 - f2) + 1.25 * big + 0.25 * perlin((n, n), 14, seed + 5, 4)
+        C = C - np.quantile(C, 0.66)
         C = C / np.quantile(C, 0.985)                                       # 0 = 縁、1 = 最も高く育つ塊
         W = noise3(160, 9, seed + 6, 3, 0.52, "worley")
         W2 = noise3(160, 4, seed + 7, 2, 0.5, "worley")
@@ -2070,7 +2070,7 @@ class Clouds:
         vol = np.zeros((n, n, nz), F32)                                    # 雲の内側ほど大きい値。描くとき細かい瘤で削る
         for k in range(nz):
             q = z[k]
-            v = np.minimum(C, 1.15) - 1.02 * q ** 0.75 + 0.42 * W[:, :, k] * (0.35 + 0.65 * min(1, q * 5)) + 0.04
+            v = np.minimum(C, 1.15) - 1.02 * q ** 1.25 + 0.42 * W[:, :, k] * (0.35 + 0.65 * min(1, q * 5)) + 0.04
             vol[:, :, k] = np.clip(v + 0.05, 0, 1)
             rho[:, :, k] = sstep(v + 0.05 - 0.5 * self.AMP, 0.0, 0.10) * sstep(np.float32(q), 0.0, 0.05) * (0.65 + 0.5 * q)
         # 目の位置を選ぶ: 太陽の周り 10 度と頭上には塊を置かず、中ほどの高さには適度に見せる
@@ -2078,9 +2078,9 @@ class Clouds:
         rr = np.random.default_rng(seed + 20)
         off, el = np.meshgrid(np.radians(np.linspace(-14, 14, 9)), np.radians(np.linspace(9, 30, 8)))
         a0 = math.atan2(SUN_UE[1], SUN_UE[0])
-        aa, ee = np.meshgrid(np.linspace(0, TAU, 48, endpoint=False), np.radians([7, 10, 14, 19, 25, 40, 60, 85]))
+        aa, ee = np.meshgrid(np.linspace(0, TAU, 48, endpoint=False), np.radians([7, 10, 14, 19, 25, 36, 44, 53, 63, 74, 86]))
         best = (1e9, 0, 0)
-        for _ in range(1500):
+        for _ in range(4000):
             o = rr.integers(0, n, 2)
 
             def look(az, e):
@@ -2091,7 +2091,7 @@ class Clouds:
                 return q
             sun_ = look(a0 + off, el).mean() + look(a0 + off * 0.4, el * 0.3 + 0.7 * math.radians(SUN_EL)).mean() * 2
             v = look(aa, ee)
-            cost = 9 * sun_ + 5 * v[5:].mean() + 2.0 * abs(v[2:5].mean() - 0.16) + 1.0 * abs(v[:2].mean() - 0.24)
+            cost = 9 * sun_ + 16 * v[5:].mean() + 1.5 * v[5:].max() + 2.0 * abs(v[2:5].mean() - 0.16) + 1.0 * abs(v[:2].mean() - 0.24)
             if cost < best[0]:
                 best = (cost, *o)
         rho, vol = [np.roll(q, (-best[1], -best[2]), (0, 1)) for q in (rho, vol)]
@@ -2136,7 +2136,7 @@ class Clouds:
         cs = (d @ SUN_UE).astype(F32)
         ph = [0.62 * hg(cs, 0.72 * a) + 0.38 * hg(cs, -0.22 * a) for a in (1, 0.6, 0.35, 0.15)]
         jit = np.random.default_rng(int(abs(d[0, 0]) * 1e6) + M).random(M).astype(F32)
-        sub = 2
+        sub = 3
         for i in range(steps):
             a = np.flatnonzero(T > 0.015)
             if len(a) == 0:
@@ -2252,14 +2252,15 @@ def render_sky(W):
             Lc = E0 * Tci * (0.55 * hg(m1, 0.62) + 0.45 * ph_iso * 1.6)[:, None] + amb * 0.35
             b = base.reshape(-1, 3)
             ex = np.exp(-t[:, None] * np.array([0.9e-5, 1.5e-5, 2.5e-5]) * 0.55)
-            b[ok] = b[ok] * (1 - q[:, None] * ex * 0.92) + Lc * q[:, None] * ex
+            clear = b[ok]                                                    # 雲のない空 (霞の色として使う)
+            b[ok] = clear * (1 - q[:, None] * ex * 0.92) + Lc * q[:, None] * ex
             e = max(el1.mean(), math.radians(0.8))
             path = 2100 / max(math.sin(e), 0.035)
-            steps = int(np.clip(path / 95, 36, 300))
+            steps = int(np.clip(path / 85, 36, 300))
             c, a, dist = cl.march(D, ambs, sunL, steps)
             hz = np.exp(-dist[:, None] * np.array([1.15e-5, 1.75e-5, 2.8e-5]))   # 空気遠近
             fade = sstep(D[:, 2], math.sin(math.radians(0.35)), math.sin(math.radians(2.2)))[:, None]
-            b[ok] = b[ok] * (1 - a[:, None] * hz * fade) + c * hz * fade
+            b[ok] = b[ok] * (1 - a[:, None] * fade) + (c * hz + clear * a[:, None] * (1 - hz)) * fade
             base = b.reshape(base.shape)
         # 地平線の下: 霞んだ海面から暗い地面の照り返しへ
         lo = np.where(el < 0, 0.30 * sstep(-el, 0.0, math.radians(0.25)) + 0.70 * (1 - np.exp(np.minimum(el, 0) / math.radians(2.2))), 0).astype(F32)
@@ -2272,8 +2273,10 @@ def render_sky(W):
     with heavy("sky"):
         cl = Clouds()
         print(f"  clouds {time.time() - t0:.0f}s", flush=True)
-        list(POOL.map(rows, ys[:len(ys) // 2]))
-        print(f"  sky {time.time() - t0:.0f}s", flush=True)
+    for i in range(0, len(ys) // 2, 22):                                     # 鍵は 22 帯ごとに譲る
+        with heavy("sky"):
+            list(POOL.map(rows, ys[i:min(i + 22, len(ys) // 2)]))
+        print(f"  sky {i} {time.time() - t0:.0f}s", flush=True)
     list(map(rows, ys[len(ys) // 2:]))
     return out, amb
 

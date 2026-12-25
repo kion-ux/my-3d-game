@@ -1,8 +1,8 @@
 {
  "name": "SM_Stall_A",
  "file": "SM_Stall_A.fbx",
- "tris": 10040,
- "verts": 5538,
+ "tris": 8496,
+ "verts": 4644,
  "slots": [
   "MI_TimberOak",
   "MI_CanvasCloth_Madder",
@@ -10,19 +10,17 @@
   "MI_WoodPaint_Bottle",
   "MI_PlasterLime_Ochre",
   "MI_RopeHemp",
-  "MI_PlasterLime_Cream",
-  "MI_BrassAged",
-  "MI_IronForged"
+  "MI_BrassAged"
  ],
  "size_cm": [
   242.35,
   330.05,
-  280.25
+  280.05
  ],
  "min_cm": [
   -106.1,
   -165.04,
-  -0.27
+  -0.07
  ],
  "max_cm": [
   136.25,

@@ -244,7 +244,7 @@ def stamps():
         b = ft.getbbox(s)
         x, y = P(t, 370)
         d.text((x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2), s, font=ft, fill=255)
-    for s, y, z in (("BAR", 730, 86), ("HOHENWEHR", 850, 60), ("LINE GAS", 930, 52)):
+    for s, y, z in (("BAR", 742, 84), ("LINE GAS", 846, 46), ("HOHENWEHR", 1010, 40)):
         ft = f(FONT_COND, z)
         b = ft.getbbox(s)
         d.text((c - (b[0] + b[2]) / 2, y), s, font=ft, fill=255)
@@ -526,7 +526,7 @@ def build_base(M):
         A_(put(wire(c, .045, M["steel"], 5, "cage"), F_LA @ Matrix.Rotation(math.radians(r + 45), 4, "Z")))
     # --- 胴の容器と透かし蓋
     cup = lathe([(-1.35, 3.2), (1.42, 3.2), (1.60, 3.06), (1.60, 2.90), (.12, 2.90), (.12, 0)], 32, "Z", name="cup", mat=M["teal"])
-    cut(cup, box((3.0, .62, .62), (2.9, LC, ZC)))
+    cut(cup, box((3.0, .62, .62), (2.9, LC, ZC), "notch", M["teal"]))
     A_(put(cup, F_DR))
     cov = plate(rounded([(3.2 * math.cos(t), 3.2 * math.sin(t)) for t in np.arange(32) * math.tau / 32], 0), .20, 1.70, "cover", M["steel"],
                 holes=[arcslot(1.05, 2.62, 30 + 60 * k, 21, 4, .22) for k in range(6)] + [[(.66 * math.cos(t), .66 * math.sin(t)) for t in np.arange(16) * math.tau / 16]], plane="XY")
@@ -606,7 +606,7 @@ def build_slide(M):
          lathe([(-9.35, .80), (-9.35, 1.0), (-9.28, 1.06), (-8.92, 1.06), (-8.85, .98), (-8.55, .97), (-8.2, 1.08), (-7.85, 1.33), (-7.70, 1.40), (-7.58, 1.38), (-7.58, 1.27), (-7.9, 1.05), (-8.3, .84), (-8.6, .77)], 24, "X",
                name="bell", mat=M["brass"], closed=True),
          box((.36, 3.2, .50), (-9.1, 0, .22), "yoke", M["steel"], .08, 1)]
-    cut(P[2], cyl(.95, 2, (-9.1, 0, 0), "X", 24))
+    cut(P[2], cyl(.95, 2, (-9.1, 0, 0), "X", 24, "bore", M["steel"]))
     for s, xe in ((1, -16.9), (-1, -13.4)):
         P.append(cyl(.14, -8.6 - xe, ((xe - 8.6) / 2, s * 1.32, .22), "X", 8, "rod", M["satin"], .03))
         P.append(hexnut(T((-8.78, s * 1.32, .22)) @ Matrix.Rotation(math.pi / 2, 4, "Y"), .25, .20, M["brass"]))
@@ -700,6 +700,61 @@ def to_jpg(name, down=None):
         if im.name.startswith(f"T_{name}_"):
             bpy.data.images.remove(im)
     print("tex", name, r, flush=True)
+
+
+def crisp_dial(ob, st, fr):
+    """計器盤だけは印刷物なので, ベイク後に画像から直接描き直す (文字の縁がノイズで崩れない)"""
+    from PIL import Image
+    me = ob.data
+    i = me.materials.find("L_dial")
+    L = [l for p in me.polygons if p.material_index == i for l in p.loop_indices]
+    o, u, v, sz, _ = fr
+    X = np.array([me.vertices[me.loops[l].vertex_index].co for l in L]) - np.array(o)
+    C = np.c_[X @ np.array(u) / sz[0] + .5, X @ np.array(v) / sz[1] + .5, np.ones(len(L))]
+    U = np.array([me.uv_layers.active.uv[l].vector for l in L])
+    A = np.linalg.lstsq(C, U, rcond=None)[0]                  # 盤面 (0..1) → UV
+    bc = Image.open(TEX / "T_LG2_BC.jpg")
+    n = bc.width
+    lo, hi = np.floor(U.min(0) * n - 4).astype(int), np.ceil(U.max(0) * n + 4).astype(int)
+    gx, gy = np.meshgrid(np.arange(lo[0], hi[0]) + .5, np.arange(lo[1], hi[1]) + .5)
+    q = (np.stack([gx, gy], -1) / n - A[2]) @ np.linalg.inv(A[:2])
+    k = int(np.linalg.norm(A[0]) * n)                         # 盤 1 枚分の画素数に縮めてから読む
+    im = [np.asarray(Image.open(st[z]).convert("L").resize((k, k), Image.LANCZOS), float) / 255 for z in ("dial", "red")]
+    ix = np.clip((q[..., 0] * k).astype(int), 0, k - 1)
+    iy = np.clip(((1 - q[..., 1]) * k).astype(int), 0, k - 1)
+    rng = np.random.default_rng(3)
+    no = np.zeros((k, k))
+    for c, w in ((5, .45), (13, .3), (60, .15), (k, .10)):
+        no += w * np.asarray(Image.fromarray(rng.random((c, c)).astype(np.float32)).resize((k, k), Image.BICUBIC))
+    rad = np.hypot(q[..., 0] - .5, q[..., 1] - .5) * 2
+    t = np.clip((no[iy, ix] - .40) / .28, 0, 1) * .6 + .45 * np.clip((rad - .72) / .3, 0, 1)
+    t = np.clip(t, 0, 1)[..., None]
+    col = np.array([.56, .51, .39]) * (1 - t) + np.array([.40, .32, .20]) * t
+    m = im[1][iy, ix][..., None] * .92
+    col = col * (1 - m) + np.array([.36, .030, .016]) * m
+    m = im[0][iy, ix][..., None] * .96
+    col = col * (1 - m) + np.array([.013, .012, .011]) * m
+    ins = rad < 1.02
+    sl = (slice(n - hi[1], n - lo[1]), slice(lo[0], hi[0]))
+    B = np.array(bc)
+    B[sl][::-1][ins] = (GH.srgb(col) * 255 + .5).astype(np.uint8)[ins]
+    Image.fromarray(B).save(TEX / "T_LG2_BC.jpg", quality=95, subsampling=0)
+    N = np.array(Image.open(TEX / "T_LG2_N.jpg"))
+    N[sl][::-1][ins] = (128, 128, 255)
+    Image.fromarray(N).save(TEX / "T_LG2_N.jpg", quality=95, subsampling=0)
+    print("dial", k, "px", flush=True)
+
+
+def turn_inside(ob):
+    """腕当ての裏面を内向きにする (UV を変えないよう展開とベイクの後で行う)"""
+    import bmesh
+    i = ob.data.materials.find("L_inside")
+    b = bmesh.new()
+    b.from_mesh(ob.data)
+    bmesh.ops.reverse_faces(b, faces=[f for f in b.faces if f.material_index == i])
+    b.to_mesh(ob.data)
+    b.free()
+    ob.data.update()
 
 
 def flip_reading(ob, mat, right, normal):
@@ -799,6 +854,9 @@ def make_lg2(size, samples, bake, export, preview):
         bake_atlas(todo, "LG2", size, samples, .012)
         to_jpg("LG2")
         print("baked", round(time.time() - t0, 1), flush=True)
+    if (TEX / "T_LG2_BC.jpg").exists():
+        crisp_dial(PR["Base"], st, F["dial"])
+    turn_inside(PR["Base"])
     # 開いた鉤は閉じた鉤と同じ頂点の並びなので UV を写す
     ho = cm(build_hook(M, True))
     a = np.empty(len(hc.data.loops) * 2)
@@ -888,7 +946,7 @@ def shots_lg2(PP, hooks, js, samples=24, res=(700, 460), hand=True):
     hr.location = Vector(js["sides"]["R"]["points"]["hook_rest"]) * .01
     hr.location.y *= -1
     g = [H["Curl0"]] if H else []
-    shot(R + [hr] + g, "R", [(.15, -1, .30), (.05, .35, 1), (-.8, -.7, .75), (.1, .9, -.35)])
+    shot(R + [hr] + g, "R", [(.15, -1, .30), (-.8, -.7, .75)])
     c = lambda f: tuple((f.translation * .01))
     shot(R + [hr] + g, "cl", (), close={"disp": (c(F_SC), (-.25, -.35, 1), .44), "drum": (c(F_DR), (.35, -1, .25), .40), "gauge": (c(F_GA), (-.05, -.45, 1), .26), "bell": (tuple((F_TB @ Vector((-10, 0, 0))) * .01), (.8, -1, .4), .32)})
     # 動く部品を最大まで動かす
@@ -905,18 +963,17 @@ def shots_lg2(PP, hooks, js, samples=24, res=(700, 460), hand=True):
                 from mathutils import Quaternion
                 d.rotation_quaternion = Quaternion(Vector((-ax.x, ax.y, -ax.z)), math.radians(mo["max"] or 36))
         ps[k] = d
-    shot(list(ps.values()), "mv", (), close={"slide": (tuple((F_TB @ Vector((-12, 0, 0))) * .01), (.2, -1, .55), .55), "needle": (c(F_GA), (-.05, -.45, 1), .30)})
+    shot(list(ps.values()), "mv", (), close={"slide": (tuple((F_TB @ Vector((-12, 0, 0))) * .01), (.2, -1, .55), .55), })
     L = list(PL.values()) + ([mirror_y(H["Curl0"], "pv_handL")] if H else [])
-    shot(L, "L", [(.05, -.35, 1)], close={"plateL": (tuple(mir(F_PL.translation) * .01), (-.2, .15, 1), .30)})
+    shot(L, "L", [(-.45, .8, .9)], close={"plateL": (tuple(mir(F_PL.translation) * .01), (-.2, .15, 1), .30)})
     ho.location = (.0, .09, 0)
-    shot([hc, ho], "hook", [(.4, -1, .5), (1, -.5, .3)])
+    shot([hc, ho], "hook", [(1, -.5, .3)])
     return contact(pics, "lg2_sheet.png", cols=3, width=1400)
 
 
 def qv_geo(objs, name, dirs=((0.15, -1, .3), (.05, .2, 1), (-.8, -.6, .6), (.1, 1, -.3))):
     """ロック待ちなしの形状確認 (数値ラスタライザ)"""
-    sys.path.insert(0, "/tmp/claude-0/s/724057153177/scratchpad/gh")
-    import qv
+    import qv                                                 # 開発用の簡易ビューア (PYTHONPATH に置く)
     C = {"bracer": (.25, .12, .06), "strap": (.12, .07, .04), "steel": (.22, .23, .25), "satin": (.6, .6, .6), "dark": (.13, .13, .14), "brass": (.7, .5, .2), "copper": (.7, .33, .18), "teal": (.08, .28, .3),
          "oxide": (.45, .1, .06), "cable": (.4, .4, .38), "screen": (.02, .02, .03), "plate": (.8, .65, .3), "dial": (.85, .8, .65), "MI_Lamp": (1, .5, .1), "belt": (.25, .13, .07), "holster": (.2, .11, .06), "pouch": (.16, .1, .06)}
     ms = []

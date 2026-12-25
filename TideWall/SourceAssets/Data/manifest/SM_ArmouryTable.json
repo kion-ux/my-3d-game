@@ -1,20 +1,17 @@
 {
  "name": "SM_ArmouryTable",
  "file": "SM_ArmouryTable.fbx",
- "tris": 6447,
- "verts": 3608,
+ "tris": 6575,
+ "verts": 3672,
  "slots": [
   "MI_TimberOak",
   "MI_IronForged",
   "MI_WoodPaint_Teal",
   "MI_BrassAged",
   "MI_LeatherWorn",
-  "MI_SteelPaint_Graphite",
   "MI_SteelPaint_Ochre",
   "MI_CanvasCloth_Raw",
-  "MI_Lantern",
-  "MI_WoodPlank",
-  "MI_CanvasCloth_Indigo"
+  "MI_Lantern"
  ],
  "size_cm": [
   96.24,

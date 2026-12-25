@@ -538,7 +538,7 @@ def weather(h):
     m = h.m
     V = np.array(m.v)
     N = np.zeros_like(V)
-    st, met, pl = np.zeros(len(V), bool), np.zeros(len(V), bool), np.zeros(len(V), bool)
+    st, met, pl, tl = (np.zeros(len(V), bool) for _ in range(4))
     names = m.slots
     for f, mi in zip(m.f, m.m):
         p = V[f]
@@ -548,11 +548,13 @@ def weather(h):
         st[f] = names[mi] in STONE
         met[f] = names[mi] in ("glass", "lit", "enamel", "brass")
         pl[f] = SLOT[names[mi]][1] == "PlasterLime"
+        tl[f] = names[mi] in ("clay", "slate")
     N /= np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
     C = np.array(m.c, float)
     n1, n2 = noise(V, 1.7, 1.0), noise(V * A3((1, 1, .22)), 3.1, 2.0)
     G, B = C[:, 0].copy(), C[:, 1].copy()
     up = np.clip(N[:, 2], 0, 1)
+    up = np.where(tl, up * .12, up)                     # 瓦は屋根側で苔を付け済み
     ver = np.abs(N[:, 2]) < .5
     for z in h.lv:
         d = z - V[:, 2]
@@ -560,7 +562,7 @@ def weather(h):
     G = np.where(pl, C[:, 0] + (G - C[:, 0]) * .45, G)
     foot = np.exp(-np.maximum(V[:, 2], 0) / 1.1)
     G += foot * (.25 + .3 * n1)
-    B = np.where(st, B + foot * (.25 + .5 * n1) + up * (.1 + .62 * n1 * n1) + (N[:, 1] < -.5) * .22 * n2, B * .4)
+    B = np.where(st, B + foot * (.25 + .5 * n1) + up * (.1 + .62 * n1 * n1) + (N[:, 1] < -.5) * np.where(tl, .03, .22) * n2, B * .4)
     B += np.where(st & ver & (n2 > .8), .25, 0)
     C[:, 0], C[:, 1] = np.where(met, C[:, 0] * .6, np.clip(G, 0, 1)), np.clip(B, 0, .85)
     m.c = [tuple(c) for c in C]
@@ -1053,7 +1055,7 @@ def church_tower(h, cx, cy, sg):
                 h.waves(F, 0, 3.75, .8, "trim", -.8)
                 door_leaf(h, F, 0, .2, 2.3, 2.7, -.8)
                 wimperg(h, F, 0, 2.15, 4.1, 7.9, 0.0, .26)
-                h.box(cx + H - .3, cx + H + .4, cy - 1.7, cy + 1.7, -.4, .2, "trim", "0- 2-")
+                h.box(cx + H - .9, cx + H + .4, cy - 1.7, cy + 1.7, -.4, .2, "trim", "0- 2-")
             else:
                 o1 = Op(0, 1.3, 3.0, 6.4, 1.7)
                 h.face(F, -L, L, -1, 10, [o1], cu=2)
@@ -1203,9 +1205,7 @@ def front(h):
     door_leaf(h, F, 0, .36, 3.06, 3.05, Fz)
     wimperg(h, F, 0, 3.25, 5.0, 9.95, .55, .34)
     for i in range(3):
-        h.box(23.8, 26.55 - i * .32, -2.65, 2.65, -.6 if i == 0 else i * .12, (i + 1) * .12, "trim", "0- 2-", g=.35)
-    for s in (-1, 1):
-        h.f([F(s * 1.6, .36, -1.1), F(s * 2.7, .36, -1.1), F(s * 2.7, .36, .55), F(s * 1.6, .36, .55)], "trim", UPZ, g=.4)
+        h.box(23.8, 26.55 - i * .32, -2.74, 2.74, -.6 if i == 0 else i * .12, (i + 1) * .12, "trim", "0- 2-", g=.35)
     h.mold(F, -L, L, [(9.45, .55), (9.6, .66), (9.85, .66), (10.15, .0)], "trim", caps=False)
     # 盲アーケード
     n = 6
@@ -1690,8 +1690,8 @@ def market_hall():
         for s in (-1, 1):
             m.fbox(F, *sorted((s * 1.25, s * 1.42)), ze + .3, 8.35, -.05, .07, "oak", 1, "")
         m.fbox(F, -1.5, 1.5, 8.1, 8.3, -.05, .08, "oak", 0, "")
-        h.cb(*sorted((x - .05, x + .05)), -5.6, -1.25, ze + .3, 6.9)
-        h.cb(*sorted((x - .05, x + .05)), 1.25, 5.6, ze + .3, 6.9)
+        for s in (-1, 1):
+            h.col.append([(x + d, s * y, z) for d in (-.05, .05) for y, z in ((1.25, ze + .3), (6.15, ze + .3), (6.15, 5.95), (3.9, 8.6), (1.25, 8.6))])
         h.cb(*sorted((x - .05, x + .05)), -3.4, 3.4, 8.15, 8.75)
         gh.hoist(h, Fr((x, 0), (1 if e else -1, 0)), 9.0, tp, n0=.0, L=1.5, hood=False) if e else None
     # 中二階: 梁に板を渡した荷置き場
@@ -1782,7 +1782,7 @@ def flight(h, A, d, run, rise, w, n=26, col=True):
     for hh, r in ((1.0, .024), (.55, .014)):
         m.tube([A + e * s * (w / 2 + .03) + UPZ * hh, B + e * s * (w / 2 + .03) + UPZ * hh], r, "steel", 5, caps=True)
     if col:
-        h.col.append([p + e * q * w / 2 + UPZ * dz for p in (A, B) for q in (-1, 1) for dz in (0, -.22)])
+        h.col.append([p + e * q * w / 2 + UPZ * dz for p, z0 in ((A, .18), (B, 0.0)) for q in (-1, 1) for dz in (z0, -.2)])
     return B
 
 

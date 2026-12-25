@@ -25,6 +25,7 @@ public class TideWall : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
+			"DeveloperSettings",	// EnhancedInputDeveloperSettings.h の基底クラス
 			"PhysicsCore",
 			"RenderCore"
 		});

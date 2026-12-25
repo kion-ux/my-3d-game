@@ -827,13 +827,14 @@ def _(k):
         n = V3(*unit(at(0.3)[i] - V3(0.0, 0)[:2]), 0)
         for a, b in zip(pts[:-1], pts[1:]):
             k.beam(a + n * 0.002, b + n * 0.002, 0.034, 0.014, GRAPH, 0.003, up=n, grime=0.3)
-    # 前面: 点検扉, 標章, 圧力計, よろい窓
+    # 前面: 点検扉, 圧力計, よろい窓
     f = lambda z, y=0.0, o=0.0: V3(np.interp(z, [0.10, 0.30, 0.55], [0.225, 0.300, 0.320]) + o, y, z)
-    up = unit(f(0.52) - f(0.36))
     k.beam(f(0.375, 0.055, 0.006), f(0.545, 0.055, 0.006), 0.205, 0.020, TEAL, 0.007, up=X, grime=0.15)
     for y in (-0.048, 0.158):
         k.beam(f(0.368, y, 0.014), f(0.552, y, 0.014), 0.012, 0.014, BRASS, 0.003, up=X)
-    waves(k, f(0.462, 0.055, 0.0165), Y, up, 0.050, BRASS)
+    k.lathe(f(0.462, 0.055, 0.012), X, [(0, 0.026), (0.010, 0.024), (0.012, 0.012), (0.026, 0.012)], BRASS, 12, caps=(False, True), hard=40)      # 締め金の取っ手
+    k.beam(f(0.440, 0.015, 0.036), f(0.484, 0.095, 0.036), 0.016, 0.012, IRON, up=X)
+    k.rivet(f(0.462, 0.055, 0.041), X, 0.009, BRASS)
     for z in (0.40, 0.52):
         k.cyl(f(z - 0.014, 0.172, 0.014), f(z + 0.014, 0.172, 0.014), 0.010, IRON, 8)
     k.lathe(f(0.480, -0.110, 0.0), X, [(0, 0.040), (0.030, 0.046), (0.034, 0.040), (0.024, 0.037)], BRASS, 14, hard=40)
@@ -1396,7 +1397,7 @@ def devices():
             legs.append(dict(hip=V3(sx + lx, s * y, CH), foot=V3(fx, s * (0.66 if r != 1 else 0.70), CS), upper=CU, lower=CL, sole=CS, pole=V3(0, s * 0.15, 1), group=(r + (s < 0)) % 2,
                              parent=seg, parts=["Upper" + t, "Lower" + t, "Foot" + t]))
     D["CRAWLER"] = dict(ja="這い番", parts=p, legs=legs, origin="ground under the middle segment",
-                        points=dict(muzzle=("SegFront", (0.86, 0, CH - 0.03)), eye=("SegFront", (0.632, 0.07, CH + 0.152)), core=("SegMid", (0.005, 0, CH + 0.14)), center=("SegMid", (0, 0, CH)),
+                        points=dict(muzzle=("SegFront", (0.86, 0, CH - 0.03)), eye=("SegFront", (0.632, 0, CH + 0.152)), core=("SegMid", (0.005, 0, CH + 0.14)), center=("SegMid", (0, 0, CH)),
                                     bite=("SegFront", (0.90, 0, CH - 0.03)), smoke=("SegRear", (-0.46, -0.16, CH + 0.22))),
                         weak=[("SegMid", (0.005, 0, 0.135), 0.13)])
     return D
@@ -1570,6 +1571,8 @@ def shots(ids, obs, res=(1280, 640), spp=20, views=("line", "front", "back")):
         else:
             V = dict(line=((5.6, 1.0, 1.65), (0.1, 0.72, 0.36), 34), front=(c[1] + Vector((1.75, -0.65, 0.42)), c[1] + Vector((0.2, 0, 0.0)), 36), back=(c[0] + Vector((1.55, -0.55, 0.85)), c[0] + Vector((0.05, 0, 0.02)), 36),
                      far=((40, 6, 3.2), (0, 0, 0.4), 160))
+        r = 1.0 if i == "SENTINEL" else 0.45                # 屋根の上から見下ろす
+        V["roof"] = (c[-1] + Vector((3.6, 1.6, 4.2)) * r, c[-1] + Vector((0, 0.35 * r, -0.15 * r)), 34)
         bpy.context.scene.view_settings.exposure = -0.1
         for v in views:
             if v not in V:

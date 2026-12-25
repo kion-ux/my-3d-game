@@ -1,0 +1,28 @@
+{
+ "elevation_deg": 18,
+ "dir_to_sun_blender": [
+  -0.620586,
+  -0.720681,
+  0.309017
+ ],
+ "dir_to_sun_ue": [
+  -0.620586,
+  0.720681,
+  0.309017
+ ],
+ "sky_mapping": "equirect: u = 0.5 + atan2(dir_ue.y, dir_ue.x) / (2*pi), v = acos(dir_ue.z) / pi; dir from the dome centre",
+ "sun_uv": [
+  0.86314,
+  0.4
+ ],
+ "horizon_linear": [
+  0.761826,
+  0.727318,
+  0.581285
+ ],
+ "zenith_linear": [
+  0.055075,
+  0.097526,
+  0.181555
+ ]
+}

@@ -1,8 +1,8 @@
 {
  "name": "SM_Sentinel_Torso",
  "file": "SM_Sentinel_Torso.fbx",
- "tris": 4714,
- "verts": 2820,
+ "tris": 4527,
+ "verts": 2727,
  "slots": [
   "MI_SteelPaint_Graphite",
   "MI_SteelPaint_Teal",
@@ -13,7 +13,7 @@
   "MI_Core_Glow"
  ],
  "size_cm": [
-  91.19,
+  92.33,
   124.0,
   125.2
  ],
@@ -23,7 +23,7 @@
   0.0
  ],
  "max_cm": [
-  34.84,
+  35.98,
   62.0,
   125.2
  ],

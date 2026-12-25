@@ -1,8 +1,8 @@
 {
  "name": "SM_CrateStack",
  "file": "SM_CrateStack.fbx",
- "tris": 4340,
- "verts": 2660,
+ "tris": 4384,
+ "verts": 2682,
  "slots": [
   "MI_TimberOak",
   "MI_WoodPlank",
@@ -12,7 +12,7 @@
   "MI_RopeHemp"
  ],
  "size_cm": [
-  139.48,
+  139.52,
   177.35,
   134.43
  ],
@@ -22,7 +22,7 @@
   0.0
  ],
  "max_cm": [
-  84.1,
+  84.14,
   90.77,
   134.43
  ],

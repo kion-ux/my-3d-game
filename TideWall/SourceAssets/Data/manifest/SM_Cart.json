@@ -1,20 +1,19 @@
 {
  "name": "SM_Cart",
  "file": "SM_Cart.fbx",
- "tris": 8100,
- "verts": 4456,
+ "tris": 7196,
+ "verts": 4002,
  "slots": [
   "MI_TimberOak",
   "MI_IronForged",
   "MI_WoodPlank",
   "MI_CanvasCloth_Raw",
-  "MI_RopeHemp",
-  "MI_CanvasCloth_Indigo"
+  "MI_RopeHemp"
  ],
  "size_cm": [
   292.2,
   165.0,
-  131.38
+  131.56
  ],
  "min_cm": [
   -106.2,
@@ -24,9 +23,9 @@
  "max_cm": [
   186.0,
   82.5,
-  131.2
+  131.38
  ],
- "collisions": 6,
+ "collisions": 11,
  "vcol": true,
  "uv": 1
 }

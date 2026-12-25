@@ -8,25 +8,22 @@
   "MI_TimberOak",
   "MI_IronForged",
   "MI_BrassAged",
-  "MI_WoodPaint_Ivory",
-  "MI_RopeHemp",
-  "MI_SteelPaint_Ochre",
   "MI_CanvasCloth_Raw",
-  "MI_CanvasCloth_Madder"
+  "MI_SteelPaint_Ochre"
  ],
  "size_cm": [
   48.26,
-  83.37,
+  82.81,
   36.15
  ],
  "min_cm": [
   -22.95,
-  -41.68,
+  -41.4,
   -0.3
  ],
  "max_cm": [
   25.31,
-  41.68,
+  41.4,
   35.85
  ],
  "collisions": 1,

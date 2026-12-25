@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "TT ",
+  " SC",
+  "CCT"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:kusarigama",
+  "count": 1
+ }
+}

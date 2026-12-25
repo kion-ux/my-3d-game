@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "  Q",
+  "RQT",
+  "SK "
+ ],
+ "key": {
+  "Q": {
+   "item": "ninkai:kikou"
+  },
+  "R": {
+   "item": "ninkai:shuniku"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "S": {
+   "tag": "minecraft:logs"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:oodachi",
+  "count": 1
+ }
+}

@@ -165,6 +165,13 @@ public final class HumanAnimator {
         return false;
     }
 
+    /** 両手で得物を握るクリップ（連撃・溜め・見得）を流しているか */
+    static boolean wielding(LivingEntity e) {
+        HumanAnimator a = peek(e);
+        if (a != null) for (Playing p : a.actions) if (!p.stopping() && p.clip.bones.containsKey("item_l")) return true;
+        return false;
+    }
+
     /** "cast_palm" → "player/cast_palm" */
     public static ResourceLocation resolve(ResourceLocation id) {
         return id.getPath().indexOf('/') >= 0 ? id : id.withPrefix("player/");

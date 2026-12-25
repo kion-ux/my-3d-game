@@ -57,11 +57,14 @@ public final class MeleeStyle {
     @Nullable final String draw, rest;
     /** 納刀のクリップ。null=納めない型 */
     @Nullable public final String sheath;
+    /** もとにした型。決め手の選び方や構えの系統はこれで見分ける（{@link Builder#like}。自前の型なら自分自身） */
+    public final MeleeStyle family;
     private final List<MeleeMove> all = new ArrayList<>();
 
     private MeleeStyle(Builder b) {
         id = b.id;
         net = b.net >= 0 ? b.net : 16 + (NkId.of(b.id).hashCode() & 0x3FFFFF);
+        family = b.family == null ? this : b.family;
         ground.putAll(b.ground);
         air.addAll(b.air);
         sprint = b.sprint;
@@ -104,6 +107,12 @@ public final class MeleeStyle {
         return all.get(i < 0 || i >= all.size() ? 0 : i);
     }
 
+    /** 手に取った時の見得のクリップ */
+    @Nullable
+    public String draw() {
+        return draw;
+    }
+
     public List<MeleeMove> moves() {
         return all;
     }
@@ -124,6 +133,7 @@ public final class MeleeStyle {
         private List<MeleeMove> air = List.of();
         private MeleeMove sprint, launcher, slam, charged, opener;
         private String sheath;
+        private MeleeStyle family;
         private Timing timing = Timing.SWORD;
         private MeleeHooks hooks = MeleeHooks.NONE;
         private int priority = 10;
@@ -138,6 +148,33 @@ public final class MeleeStyle {
 
         /** 組み込みの4つだけが使う、決まった通信番号 */
         Builder net(int n) { net = n; return this; }
+
+        /** 組み込みの型をそっくり借りる。このあと書いた手・間・音・色だけが差し替わる */
+        public Builder like(MeleeStyle s) {
+            family = s.family;
+            ground.putAll(s.ground);
+            air = s.air;
+            sprint = s.sprint;
+            launcher = s.launcher;
+            slam = s.slam;
+            charged = s.charged;
+            opener = s.opener;
+            sheath = s.sheath;
+            timing = s.timing;
+            hooks = s.hooks;
+            whoosh = s.whoosh;
+            sound = s.sound;
+            edge = s.edge;
+            draw = s.draw;
+            rest = s.rest;
+            color = s.color;
+            return this;
+        }
+
+        /** 決め手の選び方だけを組み込みの型に合わせる */
+        public Builder family(MeleeStyle s) { family = s.family; return this; }
+        /** 納刀と抜き打ちをしない（{@link #like} で借りた物を外す） */
+        public Builder bareBlade() { opener = null; sheath = null; return this; }
 
         /** 地上の連撃。最後は {@link MeleeMove#finish} にする */
         public Builder ground(MeleeMove... chain) { ground.put(MeleeDir.STAND, List.of(chain)); return this; }

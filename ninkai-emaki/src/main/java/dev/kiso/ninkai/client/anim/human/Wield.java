@@ -56,7 +56,7 @@ public final class Wield {
         return this;
     }
 
-    /** 忍モードの時だけ。一人称で拳が反対の側へ行けば、添え手はその下から伸ばし、画面の真ん中を通さない */
+    /** 忍モードの時だけ（忍モードの外でも、得物の動きを流している間は柄を両手で握る）。一人称で拳が反対の側へ行けば、添え手はその下から伸ばし、画面の真ん中を通さない */
     public Wield ninja() {
         ninja = true;
         return this;
@@ -126,7 +126,7 @@ public final class Wield {
     public static Wield of(LivingEntity who) {
         ItemStack s = who.getMainHandItem();
         if (s.isEmpty()) return null;
-        for (Wield w : ALL) if (w.match.test(s) && (!w.ninja || dev.kiso.ninkai.ninja.NinjaStatus.of(who).ninjaMode)) return w;
+        for (Wield w : ALL) if (w.match.test(s) && (!w.ninja || dev.kiso.ninkai.ninja.NinjaStatus.of(who).ninjaMode || HumanAnimator.wielding(who))) return w;
         return null;
     }
 

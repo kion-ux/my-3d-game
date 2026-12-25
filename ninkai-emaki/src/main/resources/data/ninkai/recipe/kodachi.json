@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  " T",
+  "KT",
+  "S "
+ ],
+ "key": {
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:kodachi",
+  "count": 1
+ }
+}

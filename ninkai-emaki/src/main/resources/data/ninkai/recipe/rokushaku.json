@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "  T",
+  " L ",
+  "T  "
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "T": {
+   "item": "ninkai:tamahagane"
+  }
+ },
+ "result": {
+  "id": "ninkai:rokushaku",
+  "count": 1
+ }
+}

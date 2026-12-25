@@ -179,6 +179,22 @@ public final class Melee {
         return m != null && m.holding;
     }
 
+    /** 溜めに入ってからの tick。溜めていなければ -1 */
+    public static int charging(LivingEntity who) {
+        Melee m = ACTIVE.get(who);
+        return m == null ? -1 : m.charging;
+    }
+
+    /** 溜めの途中でも、いますぐ溜め技を放つ（受け流しからの返しなど）。k=溜めの深さ 0..1 */
+    public static void release(LivingEntity who, float k) {
+        Melee m = ACTIVE.get(who);
+        if (m == null || m.charging < 0) return;
+        m.charging = -1;
+        m.holding = false;
+        NkAnim.stop(who, m.set.charged.anim + "_hold");
+        m.start(m.set.charged, 0, MeleeDir.STAND, false, false, k);
+    }
+
     /** 瞬身や術の発動で動作を打ち切る */
     public static void cancel(LivingEntity who) {
         Melee m = ACTIVE.remove(who);
@@ -475,6 +491,8 @@ public final class Melee {
     }
 
     private void charge() {
+        set.hooks.onCharge(who, charging);
+        if (charging < 0) return; // 受け流しなど、型が自分で次へ移った
         if (++charging < CHARGE_MIN || holding && charging < CHARGE_LIMIT) return;
         float k = Mth.clamp((charging - CHARGE_MIN) / (float) (CHARGE_FULL - CHARGE_MIN), 0F, 1F);
         charging = -1;

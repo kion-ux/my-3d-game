@@ -1,0 +1,32 @@
+{
+ "name": "SM_Lift_Car",
+ "file": "SM_Lift_Car.fbx",
+ "tris": 7108,
+ "verts": 4260,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre",
+  "MI_SteelPaint_Teal",
+  "MI_SteelPaint_Graphite",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  301.89,
+  336.0,
+  342.33
+ ],
+ "min_cm": [
+  -150.94,
+  -170.0,
+  -49.33
+ ],
+ "max_cm": [
+  150.94,
+  166.0,
+  293.0
+ ],
+ "collisions": 11,
+ "vcol": true,
+ "uv": 1
+}

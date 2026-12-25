@@ -1,0 +1,32 @@
+{
+ "name": "SM_Sentinel_Shin_R",
+ "file": "SM_Sentinel_Shin_R.fbx",
+ "tris": 2680,
+ "verts": 1452,
+ "slots": [
+  "MI_IronForged",
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Teal",
+  "MI_SteelPaint_Ochre",
+  "MI_BrassAged",
+  "MI_LeatherWorn"
+ ],
+ "size_cm": [
+  28.6,
+  24.8,
+  82.65
+ ],
+ "min_cm": [
+  -12.49,
+  -12.4,
+  -72.75
+ ],
+ "max_cm": [
+  16.11,
+  12.4,
+  9.9
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

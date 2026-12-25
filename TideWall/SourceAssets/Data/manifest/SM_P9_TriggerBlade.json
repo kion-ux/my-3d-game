@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_TriggerBlade",
+ "file": "SM_P9_TriggerBlade.fbx",
+ "tris": 252,
+ "verts": 128,
+ "slots": [
+  "MI_P9"
+ ],
+ "size_cm": [
+  0.56,
+  0.21,
+  1.66
+ ],
+ "min_cm": [
+  -0.12,
+  -0.1,
+  -1.54
+ ],
+ "max_cm": [
+  0.44,
+  0.1,
+  0.12
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

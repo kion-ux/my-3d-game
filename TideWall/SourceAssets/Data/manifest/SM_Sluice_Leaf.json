@@ -1,0 +1,28 @@
+{
+ "name": "SM_Sluice_Leaf",
+ "file": "SM_Sluice_Leaf.fbx",
+ "tris": 4080,
+ "verts": 2472,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  44.3,
+  604.0,
+  848.01
+ ],
+ "min_cm": [
+  -14.0,
+  -302.0,
+  1.99
+ ],
+ "max_cm": [
+  30.3,
+  302.0,
+  850.0
+ ],
+ "collisions": 3,
+ "vcol": true,
+ "uv": 1
+}

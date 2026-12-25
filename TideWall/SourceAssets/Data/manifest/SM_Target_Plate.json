@@ -1,0 +1,30 @@
+{
+ "name": "SM_Target_Plate",
+ "file": "SM_Target_Plate.fbx",
+ "tris": 3056,
+ "verts": 1592,
+ "slots": [
+  "MI_SteelPaint_Ochre",
+  "MI_WoodPaint_Ivory",
+  "MI_SteelPaint_Oxide",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  5.85,
+  69.0,
+  152.32
+ ],
+ "min_cm": [
+  -2.9,
+  -34.5,
+  -2.32
+ ],
+ "max_cm": [
+  2.95,
+  34.5,
+  150.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

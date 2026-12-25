@@ -1,0 +1,32 @@
+{
+ "name": "SM_Warehouse_A",
+ "file": "SM_Warehouse_A.fbx",
+ "tris": 18440,
+ "verts": 32579,
+ "slots": [
+  "MI_BrickOld",
+  "MI_TimberOak",
+  "MI_StoneTrim",
+  "MI_GlassWindow",
+  "MI_WoodPaint_Teal",
+  "MI_RoofClay"
+ ],
+ "size_cm": [
+  2218.94,
+  1508.0,
+  2051.72
+ ],
+ "min_cm": [
+  -1033.89,
+  -754.0,
+  -100.0
+ ],
+ "max_cm": [
+  1185.05,
+  754.0,
+  1951.72
+ ],
+ "collisions": 13,
+ "vcol": true,
+ "uv": 1
+}

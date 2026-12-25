@@ -1,0 +1,107 @@
+{
+ "id": "LIFT",
+ "display_ja": "壁の昇降機",
+ "parts": [
+  {
+   "name": "Mast",
+   "mesh": "SM_Lift_Mast_5m",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null,
+   "repeat": {
+    "step": [
+     0,
+     0,
+     500
+    ]
+   }
+  },
+  {
+   "name": "Car",
+   "mesh": "SM_Lift_Car",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    34.0
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": 0,
+    "max": 9200
+   }
+  },
+  {
+   "name": "Counter",
+   "mesh": "SM_Lift_Counter",
+   "parent": null,
+   "attach": [
+    0,
+    -227.0,
+    360.0
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": 0,
+    "max": 9200
+   }
+  },
+  {
+   "name": "Head",
+   "mesh": "SM_Lift_Head",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    500.0
+   ],
+   "motion": null
+  }
+ ],
+ "points": {
+  "floor": [
+   0,
+   0,
+   34.0
+  ],
+  "sheave": [
+   0,
+   -188.5,
+   572.0
+  ],
+  "cable_car": [
+   0,
+   -150.0,
+   310.0
+  ],
+  "cable_counter": [
+   0,
+   -227.0,
+   470.0
+  ],
+  "hook": [
+   0,
+   0,
+   286.0
+  ],
+  "motor": [
+   0,
+   -95.0,
+   0.0
+  ]
+ }
+}

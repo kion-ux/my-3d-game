@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Cylinder",
+ "file": "SM_R44_Cylinder.fbx",
+ "tris": 4200,
+ "verts": 2090,
+ "slots": [
+  "MI_R44"
+ ],
+ "size_cm": [
+  4.36,
+  4.3,
+  4.3
+ ],
+ "min_cm": [
+  -0.0,
+  -2.15,
+  -2.15
+ ],
+ "max_cm": [
+  4.37,
+  2.15,
+  2.15
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

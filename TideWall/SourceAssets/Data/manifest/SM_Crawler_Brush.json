@@ -1,0 +1,30 @@
+{
+ "name": "SM_Crawler_Brush",
+ "file": "SM_Crawler_Brush.fbx",
+ "tris": 944,
+ "verts": 490,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_RopeHemp",
+  "MI_IronForged",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  20.0,
+  29.44,
+  29.85
+ ],
+ "min_cm": [
+  -1.0,
+  -14.84,
+  -14.76
+ ],
+ "max_cm": [
+  19.0,
+  14.6,
+  15.09
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

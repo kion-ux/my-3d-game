@@ -1,0 +1,32 @@
+{
+ "name": "SM_House_E",
+ "file": "SM_House_E.fbx",
+ "tris": 18361,
+ "verts": 32853,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_WoodPaint_Oxide",
+  "MI_GlassWindow",
+  "MI_GlassLit",
+  "MI_PlasterLime_Cream",
+  "MI_RoofClay"
+ ],
+ "size_cm": [
+  1339.37,
+  1208.0,
+  2139.97
+ ],
+ "min_cm": [
+  -635.87,
+  -604.0,
+  -100.0
+ ],
+ "max_cm": [
+  703.5,
+  604.0,
+  2039.97
+ ],
+ "collisions": 14,
+ "vcol": true,
+ "uv": 1
+}

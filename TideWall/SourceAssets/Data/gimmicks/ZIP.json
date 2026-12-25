@@ -1,0 +1,59 @@
+{
+ "id": "ZIP",
+ "display_ja": "索道",
+ "parts": [
+  {
+   "name": "Post",
+   "mesh": "SM_Zip_Post",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Handle",
+   "mesh": "SM_Zip_Handle",
+   "parent": null,
+   "attach": [
+    45.0,
+    0,
+    282.2
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 100000
+   }
+  }
+ ],
+ "points": {
+  "cable": [
+   3.0,
+   0,
+   282.2
+  ],
+  "grab": [
+   45.0,
+   0,
+   246.2
+  ],
+  "grab_l": [
+   45.0,
+   -13.0,
+   246.2
+  ],
+  "grab_r": [
+   45.0,
+   13.0,
+   246.2
+  ]
+ }
+}

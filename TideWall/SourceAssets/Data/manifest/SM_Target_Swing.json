@@ -1,0 +1,30 @@
+{
+ "name": "SM_Target_Swing",
+ "file": "SM_Target_Swing.fbx",
+ "tris": 1828,
+ "verts": 948,
+ "slots": [
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre",
+  "MI_WoodPaint_Ivory",
+  "MI_SteelPaint_Oxide"
+ ],
+ "size_cm": [
+  4.25,
+  55.6,
+  124.9
+ ],
+ "min_cm": [
+  -1.5,
+  -27.8,
+  -122.8
+ ],
+ "max_cm": [
+  2.75,
+  27.8,
+  2.1
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

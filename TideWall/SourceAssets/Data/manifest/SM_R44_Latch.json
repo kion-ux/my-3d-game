@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Latch",
+ "file": "SM_R44_Latch.fbx",
+ "tris": 410,
+ "verts": 207,
+ "slots": [
+  "MI_R44"
+ ],
+ "size_cm": [
+  1.99,
+  0.58,
+  0.95
+ ],
+ "min_cm": [
+  -0.99,
+  -0.56,
+  -0.47
+ ],
+ "max_cm": [
+  1.0,
+  0.02,
+  0.47
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

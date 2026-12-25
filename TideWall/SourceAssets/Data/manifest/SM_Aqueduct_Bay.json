@@ -1,0 +1,31 @@
+{
+ "name": "SM_Aqueduct_Bay",
+ "file": "Env/SM_Aqueduct_Bay.fbx",
+ "tris": 4008,
+ "verts": 3586,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_StoneAshlar",
+  "MI_Water",
+  "MI_Flagstone",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  396.13,
+  1148.07,
+  3100.93
+ ],
+ "min_cm": [
+  -197.84,
+  -500.0,
+  -100.0
+ ],
+ "max_cm": [
+  198.29,
+  648.07,
+  3000.93
+ ],
+ "collisions": 33,
+ "vcol": true,
+ "uv": 1
+}

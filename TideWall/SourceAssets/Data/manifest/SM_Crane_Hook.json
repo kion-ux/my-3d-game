@@ -1,0 +1,30 @@
+{
+ "name": "SM_Crane_Hook",
+ "file": "SM_Crane_Hook.fbx",
+ "tris": 1492,
+ "verts": 802,
+ "slots": [
+  "MI_RopeHemp",
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  37.66,
+  23.0,
+  421.83
+ ],
+ "min_cm": [
+  -19.89,
+  -11.5,
+  -419.83
+ ],
+ "max_cm": [
+  17.77,
+  11.5,
+  2.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

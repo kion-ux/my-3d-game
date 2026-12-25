@@ -1,0 +1,32 @@
+{
+ "name": "SM_Crawler_LegUpper_L",
+ "file": "SM_Crawler_LegUpper_L.fbx",
+ "tris": 904,
+ "verts": 496,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre",
+  "MI_SteelPaint_Teal",
+  "MI_LeatherWorn"
+ ],
+ "size_cm": [
+  11.7,
+  11.39,
+  41.88
+ ],
+ "min_cm": [
+  -5.85,
+  -7.39,
+  -38.08
+ ],
+ "max_cm": [
+  5.85,
+  4.0,
+  3.8
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,74 @@
+{
+ "id": "BELL",
+ "display_ja": "警鐘",
+ "parts": [
+  {
+   "name": "Frame",
+   "mesh": "SM_Bell_Frame",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Bell",
+   "mesh": "SM_Bell",
+   "parent": "Frame",
+   "attach": [
+    0,
+    0,
+    205.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": -38,
+    "max": 38
+   }
+  },
+  {
+   "name": "Clapper",
+   "mesh": "SM_Bell_Clapper",
+   "parent": "Bell",
+   "attach": [
+    0,
+    0,
+    -42.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": -14,
+    "max": 14
+   }
+  }
+ ],
+ "points": {
+  "yoke": [
+   0,
+   0,
+   205.0
+  ],
+  "center": [
+   0,
+   0,
+   115.0
+  ],
+  "mouth": [
+   0,
+   0,
+   48.0
+  ]
+ }
+}

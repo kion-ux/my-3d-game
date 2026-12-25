@@ -1,0 +1,28 @@
+{
+ "name": "SM_Bell_Frame",
+ "file": "SM_Bell_Frame.fbx",
+ "tris": 1096,
+ "verts": 616,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  230.0,
+  246.28,
+  214.0
+ ],
+ "min_cm": [
+  -115.0,
+  -123.14,
+  0.0
+ ],
+ "max_cm": [
+  115.0,
+  123.14,
+  214.0
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

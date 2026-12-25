@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Loader",
+ "file": "SM_R44_Loader.fbx",
+ "tris": 4126,
+ "verts": 2053,
+ "slots": [
+  "MI_Ammo44"
+ ],
+ "size_cm": [
+  2.26,
+  4.01,
+  4.12
+ ],
+ "min_cm": [
+  -2.14,
+  -2.01,
+  -2.06
+ ],
+ "max_cm": [
+  0.12,
+  2.01,
+  2.06
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

@@ -1,0 +1,99 @@
+{
+ "id": "CRANE",
+ "display_ja": "踏み車起重機",
+ "parts": [
+  {
+   "name": "Base",
+   "mesh": "SM_Crane_Base",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Treadwheel",
+   "mesh": "SM_Crane_Treadwheel",
+   "parent": "Base",
+   "attach": [
+    0,
+    0,
+    242.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 360
+   }
+  },
+  {
+   "name": "Jib",
+   "mesh": "SM_Crane_Jib",
+   "parent": "Base",
+   "attach": [
+    0,
+    0,
+    600.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -70,
+    "max": 70
+   }
+  },
+  {
+   "name": "Hook",
+   "mesh": "SM_Crane_Hook",
+   "parent": "Jib",
+   "attach": [
+    1224.5,
+    0,
+    330.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": -35,
+    "max": 35
+   }
+  }
+ ],
+ "points": {
+  "slew": [
+   0,
+   0,
+   600.0
+  ],
+  "tip": [
+   1224.5,
+   0,
+   930.0
+  ],
+  "hook": [
+   1224.5,
+   0,
+   518.0
+  ],
+  "deck": [
+   600.0,
+   0,
+   821.3226
+  ]
+ }
+}

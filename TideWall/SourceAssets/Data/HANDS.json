@@ -1,0 +1,437 @@
+{
+ "id": "HANDS",
+ "display_ja": "革手袋",
+ "tex": "T_Hand",
+ "slot": "MI_Hand",
+ "sleeve_x": [
+  -24.0,
+  -7.7
+ ],
+ "gauntlet_note": "籠手 SM_LG2_*_{R,L} は手と同じ原点に置き, forearm_loc / forearm_quat を掛ける",
+ "poses": {
+  "Curl0": {
+   "mesh_R": "SM_Hand_R_Curl0",
+   "mesh_L": "SM_Hand_L_Curl0",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Curl1": {
+   "mesh_R": "SM_Hand_R_Curl1",
+   "mesh_L": "SM_Hand_L_Curl1",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Curl2": {
+   "mesh_R": "SM_Hand_R_Curl2",
+   "mesh_L": "SM_Hand_L_Curl2",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Curl3": {
+   "mesh_R": "SM_Hand_R_Curl3",
+   "mesh_L": "SM_Hand_L_Curl3",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Curl4": {
+   "mesh_R": "SM_Hand_R_Curl4",
+   "mesh_L": "SM_Hand_L_Curl4",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Grip_T0": {
+   "mesh_R": "SM_Hand_R_Grip_T0",
+   "mesh_L": "SM_Hand_L_Grip_T0",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "object": {
+    "kind": "grip",
+    "center_R": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     -0.309,
+     0,
+     -0.951
+    ],
+    "trigger_pull": -1
+   }
+  },
+  "Grip_T1": {
+   "mesh_R": "SM_Hand_R_Grip_T1",
+   "mesh_L": "SM_Hand_L_Grip_T1",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "object": {
+    "kind": "grip",
+    "center_R": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     -0.309,
+     0,
+     -0.951
+    ],
+    "trigger_pull": 0
+   }
+  },
+  "Grip_T2": {
+   "mesh_R": "SM_Hand_R_Grip_T2",
+   "mesh_L": "SM_Hand_L_Grip_T2",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "object": {
+    "kind": "grip",
+    "center_R": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     -0.309,
+     0,
+     -0.951
+    ],
+    "trigger_pull": 1
+   }
+  },
+  "Fore": {
+   "mesh_R": "SM_Hand_R_Fore",
+   "mesh_L": "SM_Hand_L_Fore",
+   "forearm_loc_R": [
+    0.8205,
+    1.5643,
+    -1.4985
+   ],
+   "forearm_quat_R": [
+    -0.717695,
+    0.006404,
+    -0.304854,
+    0.626048
+   ],
+   "forearm_loc_L": [
+    0.8205,
+    -1.5643,
+    -1.4985
+   ],
+   "forearm_quat_L": [
+    0.717695,
+    0.006404,
+    0.304854,
+    0.626048
+   ],
+   "object": {
+    "kind": "handguard",
+    "center_R": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 5.0
+   }
+  },
+  "Mag": {
+   "mesh_R": "SM_Hand_R_Mag",
+   "mesh_L": "SM_Hand_L_Mag",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "object": {
+    "kind": "magazine",
+    "center_R": [
+     -2.96,
+     -2.96,
+     0.9
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "front": [
+     0,
+     1.0,
+     0
+    ],
+    "size": [
+     12,
+     6,
+     2.4
+    ],
+    "note": "center=base plate, axis=towards feed lips, front=bullet side"
+   }
+  },
+  "Pinch": {
+   "mesh_R": "SM_Hand_R_Pinch",
+   "mesh_L": "SM_Hand_L_Pinch",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "object": {
+    "kind": "cylinder",
+    "center_R": [
+     5.0,
+     -2.06,
+     0.97
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 2.0
+   }
+  },
+  "Climb": {
+   "mesh_R": "SM_Hand_R_Climb",
+   "mesh_L": "SM_Hand_L_Climb",
+   "forearm_loc_R": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "forearm_quat_R": [
+    -0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "forearm_loc_L": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forearm_quat_L": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "object": {
+    "kind": "ledge",
+    "edge_R": [
+     3.69,
+     -2.45,
+     0
+    ],
+    "top_normal": [
+     1,
+     0,
+     0
+    ],
+    "wall_normal": [
+     0,
+     1.0,
+     0
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "name": "SM_Console",
+ "file": "SM_Console.fbx",
+ "tris": 7580,
+ "verts": 4200,
+ "slots": [
+  "MI_SteelPaint_Teal",
+  "MI_SteelPaint_Graphite",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_Lamp",
+  "MI_PlasterLime_Cream",
+  "MI_SteelPaint_Oxide"
+ ],
+ "size_cm": [
+  81.24,
+  134.0,
+  154.4
+ ],
+ "min_cm": [
+  -43.5,
+  -67.0,
+  -0.0
+ ],
+ "max_cm": [
+  37.74,
+  67.0,
+  154.4
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

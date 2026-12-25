@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hand_L_Curl0",
+ "file": "SM_Hand_L_Curl0.fbx",
+ "tris": 6144,
+ "verts": 3076,
+ "slots": [
+  "MI_Hand"
+ ],
+ "size_cm": [
+  34.08,
+  8.89,
+  12.37
+ ],
+ "min_cm": [
+  -24.0,
+  -3.77,
+  -4.94
+ ],
+ "max_cm": [
+  10.08,
+  5.12,
+  7.43
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

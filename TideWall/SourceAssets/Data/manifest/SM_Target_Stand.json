@@ -1,0 +1,29 @@
+{
+ "name": "SM_Target_Stand",
+ "file": "SM_Target_Stand.fbx",
+ "tris": 1720,
+ "verts": 914,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre"
+ ],
+ "size_cm": [
+  89.45,
+  88.98,
+  33.67
+ ],
+ "min_cm": [
+  -55.58,
+  -44.68,
+  -0.63
+ ],
+ "max_cm": [
+  33.86,
+  44.29,
+  33.04
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,32 @@
+{
+ "name": "SM_Gate_Leaf",
+ "file": "SM_Gate_Leaf.fbx",
+ "tris": 13172,
+ "verts": 7828,
+ "slots": [
+  "MI_IronRust",
+  "MI_TimberOak",
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Oxide",
+  "MI_IronForged",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  57.38,
+  1276.0,
+  2441.0
+ ],
+ "min_cm": [
+  -21.0,
+  -638.0,
+  -1.0
+ ],
+ "max_cm": [
+  36.38,
+  638.0,
+  2440.0
+ ],
+ "collisions": 12,
+ "vcol": true,
+ "uv": 1
+}

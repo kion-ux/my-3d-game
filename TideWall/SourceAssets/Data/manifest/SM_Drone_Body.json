@@ -1,0 +1,34 @@
+{
+ "name": "SM_Drone_Body",
+ "file": "SM_Drone_Body.fbx",
+ "tris": 11372,
+ "verts": 6094,
+ "slots": [
+  "MI_SteelPaint_Teal",
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_CopperPatina",
+  "MI_LeatherWorn",
+  "MI_SteelPaint_Graphite",
+  "MI_Core_Glow",
+  "MI_SteelPaint_Ochre"
+ ],
+ "size_cm": [
+  108.94,
+  108.94,
+  69.97
+ ],
+ "min_cm": [
+  -54.47,
+  -54.47,
+  -38.7
+ ],
+ "max_cm": [
+  54.47,
+  54.47,
+  31.27
+ ],
+ "collisions": 6,
+ "vcol": true,
+ "uv": 1
+}

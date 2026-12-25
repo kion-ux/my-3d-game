@@ -1,0 +1,32 @@
+{
+ "name": "SM_House_J",
+ "file": "SM_House_J.fbx",
+ "tris": 12043,
+ "verts": 21500,
+ "slots": [
+  "MI_PlasterLime_Slate",
+  "MI_TimberOak",
+  "MI_GlassWindow",
+  "MI_WoodPaint_Ivory",
+  "MI_StoneRubble",
+  "MI_RoofSlate"
+ ],
+ "size_cm": [
+  1120.02,
+  858.0,
+  1711.76
+ ],
+ "min_cm": [
+  -542.13,
+  -429.0,
+  -100.0
+ ],
+ "max_cm": [
+  577.89,
+  429.0,
+  1611.76
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

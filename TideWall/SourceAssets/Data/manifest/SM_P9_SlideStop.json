@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_SlideStop",
+ "file": "SM_P9_SlideStop.fbx",
+ "tris": 1280,
+ "verts": 646,
+ "slots": [
+  "MI_P9"
+ ],
+ "size_cm": [
+  3.73,
+  3.2,
+  0.46
+ ],
+ "min_cm": [
+  -3.51,
+  -1.6,
+  -0.23
+ ],
+ "max_cm": [
+  0.22,
+  1.6,
+  0.23
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

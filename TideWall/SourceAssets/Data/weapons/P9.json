@@ -1,0 +1,409 @@
+{
+ "id": "P9",
+ "display_ja": "P9 ケストレル",
+ "display_en": "P9 KESTREL",
+ "action": "striker",
+ "caliber": "9x19",
+ "parts": [
+  {
+   "name": "Frame",
+   "mesh": "SM_P9_Frame",
+   "parent": null,
+   "attach": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Slide",
+   "mesh": "SM_P9_Slide",
+   "parent": null,
+   "attach": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 3.9,
+    "lock": 3.6
+   }
+  },
+  {
+   "name": "Barrel",
+   "mesh": "SM_P9_Barrel",
+   "parent": null,
+   "attach": [
+    11.3,
+    0.0,
+    6.5
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 3.0,
+    "driver": "Slide",
+    "driver_range": [
+     0.3,
+     0.9
+    ],
+    "recoil": 0.3
+   }
+  },
+  {
+   "name": "RecoilRod",
+   "mesh": "SM_P9_RecoilRod",
+   "parent": null,
+   "attach": [
+    6.46,
+    0.0,
+    5.34
+   ],
+   "motion": null
+  },
+  {
+   "name": "Trigger",
+   "mesh": "SM_P9_Trigger",
+   "parent": null,
+   "attach": [
+    5.12,
+    0.0,
+    4.53
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 18.0,
+    "break_at": 0.72
+   }
+  },
+  {
+   "name": "TriggerBlade",
+   "mesh": "SM_P9_TriggerBlade",
+   "parent": "Trigger",
+   "attach": [
+    0.3,
+    0.0,
+    -0.29
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 6.0,
+    "driver": "Trigger",
+    "driver_range": [
+     0.0,
+     0.25
+    ]
+   }
+  },
+  {
+   "name": "SlideStop",
+   "mesh": "SM_P9_SlideStop",
+   "parent": null,
+   "attach": [
+    5.12,
+    0.0,
+    4.53
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 8.5
+   }
+  },
+  {
+   "name": "MagRelease",
+   "mesh": "SM_P9_MagRelease",
+   "parent": null,
+   "attach": [
+    3.74,
+    0.0,
+    2.62
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 0.15
+   }
+  },
+  {
+   "name": "Takedown",
+   "mesh": "SM_P9_Takedown",
+   "parent": null,
+   "attach": [
+    8.72,
+    0.0,
+    4.47
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 88.0
+   }
+  }
+ ],
+ "points": {
+  "muzzle": [
+   15.4,
+   0.0,
+   6.5
+  ],
+  "muzzle_dir": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "eject": [
+   5.35,
+   1.15,
+   6.75
+  ],
+  "eject_dir": [
+   -0.18024,
+   0.80108,
+   0.57077
+  ],
+  "sight_rear": [
+   -2.44,
+   0.0,
+   8.12
+  ],
+  "sight_front": [
+   13.92,
+   0.0,
+   8.12
+  ],
+  "support": [
+   3.4,
+   0.0,
+   -0.4
+  ],
+  "rack": [
+   -1.0,
+   0.0,
+   6.4
+  ],
+  "magwell": [
+   -1.1896,
+   0.0,
+   -4.8
+  ],
+  "magwell_dir": [
+   0.30902,
+   0.0,
+   0.95106
+  ],
+  "chamber": [
+   5.3345,
+   0.0,
+   6.5
+  ],
+  "trigger": [
+   5.6,
+   0.0,
+   3.6
+  ],
+  "grip": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "rail": [
+   11.6,
+   0.0,
+   3.7
+  ]
+ },
+ "mag": {
+  "mesh": "SM_P9_Mag",
+  "capacity": 17,
+  "seat": [
+   0.37,
+   0.0,
+   0.0
+  ],
+  "rounds": [
+   [
+    1.735,
+    0.0,
+    5.46
+   ],
+   [
+    1.431,
+    -0.33,
+    4.5245
+   ],
+   [
+    1.2201,
+    0.42,
+    3.8752
+   ],
+   [
+    1.0539,
+    -0.43,
+    3.3638
+   ],
+   [
+    0.8932,
+    0.43,
+    2.8694
+   ],
+   [
+    0.7326,
+    -0.43,
+    2.3749
+   ],
+   [
+    0.5719,
+    0.43,
+    1.8805
+   ],
+   [
+    0.4113,
+    -0.43,
+    1.3861
+   ],
+   [
+    0.2506,
+    0.43,
+    0.8916
+   ],
+   [
+    0.09,
+    -0.43,
+    0.3972
+   ],
+   [
+    -0.0707,
+    0.43,
+    -0.0972
+   ],
+   [
+    -0.2313,
+    -0.43,
+    -0.5917
+   ],
+   [
+    -0.392,
+    0.43,
+    -1.0861
+   ],
+   [
+    -0.5526,
+    -0.43,
+    -1.5805
+   ],
+   [
+    -0.7133,
+    0.43,
+    -2.075
+   ],
+   [
+    -0.8739,
+    -0.43,
+    -2.5694
+   ],
+   [
+    -1.0346,
+    0.43,
+    -3.0638
+   ]
+  ],
+  "round_mesh": "SM_Round_9mm",
+  "follower": {
+   "mesh": "SM_P9_Follower",
+   "attach": [
+    1.6896,
+    0.0,
+    5.2
+   ],
+   "axis": [
+    -0.30902,
+    0.0,
+    -0.95106
+   ],
+   "min": 0,
+   "max": 9.423,
+   "offset_by_count": [
+    0.0,
+    0.543,
+    1.544,
+    2.046,
+    2.722,
+    3.094,
+    3.762,
+    4.134,
+    4.802,
+    5.174,
+    5.842,
+    6.214,
+    6.882,
+    7.254,
+    7.921,
+    8.329,
+    8.961,
+    9.423
+   ]
+  },
+  "top": [
+   1.7871,
+   0.0,
+   5.5
+  ],
+  "bottom": [
+   -1.9596,
+   0.0,
+   -5.2
+  ],
+  "travel_in": 10.5
+ },
+ "round": {
+  "mesh": "SM_Round_9mm",
+  "case_mesh": "SM_Case_9mm"
+ },
+ "materials": {
+  "MI_P9": "T_P9",
+  "MI_P9Mag": "T_P9Mag",
+  "MI_Ammo9": "T_Ammo9",
+  "MI_Lume": "T_P9_BC の色 = 頂点カラー Col.rgb を発光色に使う"
+ }
+}

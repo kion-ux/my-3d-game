@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hand_L_Grip_T0",
+ "file": "SM_Hand_L_Grip_T0.fbx",
+ "tris": 6144,
+ "verts": 3076,
+ "slots": [
+  "MI_Hand"
+ ],
+ "size_cm": [
+  33.07,
+  9.79,
+  10.65
+ ],
+ "min_cm": [
+  -24.0,
+  -5.07,
+  -4.28
+ ],
+ "max_cm": [
+  9.07,
+  4.72,
+  6.37
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Ejector",
+ "file": "SM_R44_Ejector.fbx",
+ "tris": 1396,
+ "verts": 700,
+ "slots": [
+  "MI_R44"
+ ],
+ "size_cm": [
+  9.83,
+  2.91,
+  2.65
+ ],
+ "min_cm": [
+  -0.3,
+  -1.46,
+  -1.32
+ ],
+ "max_cm": [
+  9.53,
+  1.46,
+  1.32
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

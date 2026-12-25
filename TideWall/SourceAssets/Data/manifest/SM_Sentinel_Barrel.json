@@ -1,0 +1,32 @@
+{
+ "name": "SM_Sentinel_Barrel",
+ "file": "SM_Sentinel_Barrel.fbx",
+ "tris": 2648,
+ "verts": 1344,
+ "slots": [
+  "MI_IronForged",
+  "MI_CopperPatina",
+  "MI_Eye_Glow",
+  "MI_BrassAged",
+  "MI_LeatherWorn",
+  "MI_SteelPaint_Graphite"
+ ],
+ "size_cm": [
+  70.0,
+  17.6,
+  23.13
+ ],
+ "min_cm": [
+  -15.0,
+  -8.8,
+  -15.4
+ ],
+ "max_cm": [
+  55.0,
+  8.8,
+  7.73
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

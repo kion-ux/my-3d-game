@@ -1,0 +1,32 @@
+{
+ "name": "SM_House_K",
+ "file": "SM_House_K.fbx",
+ "tris": 12414,
+ "verts": 23095,
+ "slots": [
+  "MI_PlasterWorn",
+  "MI_TimberOak",
+  "MI_GlassWindow",
+  "MI_StoneRubble",
+  "MI_RoofClay",
+  "MI_CanvasCloth_Raw"
+ ],
+ "size_cm": [
+  1209.88,
+  1159.13,
+  1585.31
+ ],
+ "min_cm": [
+  -590.0,
+  -660.0,
+  -100.0
+ ],
+ "max_cm": [
+  619.88,
+  499.13,
+  1485.31
+ ],
+ "collisions": 13,
+ "vcol": true,
+ "uv": 1
+}

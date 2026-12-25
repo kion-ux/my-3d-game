@@ -1,0 +1,64 @@
+{
+ "id": "SLUICE",
+ "display_ja": "運河の水門",
+ "parts": [
+  {
+   "name": "Frame",
+   "mesh": "SM_Sluice_Frame",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Leaf",
+   "mesh": "SM_Sluice_Leaf",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": 0,
+    "max": 380
+   }
+  }
+ ],
+ "points": {
+  "fall": [
+   60.0,
+   0,
+   200.0
+  ],
+  "foam": [
+   220.0,
+   0,
+   205.0
+  ],
+  "sound": [
+   60.0,
+   0,
+   160.0
+  ],
+  "wheel": [
+   78.0,
+   10.0,
+   777.0
+  ],
+  "walkway": [
+   106.0,
+   0,
+   700.0
+  ]
+ }
+}

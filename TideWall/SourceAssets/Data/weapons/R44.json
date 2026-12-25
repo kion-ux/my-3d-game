@@ -1,0 +1,313 @@
+{
+ "id": "R44",
+ "display_ja": "R44 アンカー",
+ "action": "revolver",
+ "caliber": ".44 MAGNUM",
+ "parts": [
+  {
+   "name": "Frame",
+   "mesh": "SM_R44_Frame",
+   "parent": null,
+   "attach": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Crane",
+   "mesh": "SM_R44_Crane",
+   "parent": "Frame",
+   "attach": [
+    9.7,
+    -0.25,
+    5.06
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 82
+   }
+  },
+  {
+   "name": "Cylinder",
+   "mesh": "SM_R44_Cylinder",
+   "parent": "Crane",
+   "attach": [
+    -5.28,
+    0.25,
+    2.68
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 60
+   }
+  },
+  {
+   "name": "Ejector",
+   "mesh": "SM_R44_Ejector",
+   "parent": "Cylinder",
+   "attach": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 2.6
+   }
+  },
+  {
+   "name": "Hammer",
+   "mesh": "SM_R44_Hammer",
+   "parent": "Frame",
+   "attach": [
+    1.85,
+    0.0,
+    5.95
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 42
+   }
+  },
+  {
+   "name": "Trigger",
+   "mesh": "SM_R44_Trigger",
+   "parent": "Frame",
+   "attach": [
+    4.75,
+    0.0,
+    5.08
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 22
+   }
+  },
+  {
+   "name": "Latch",
+   "mesh": "SM_R44_Latch",
+   "parent": "Frame",
+   "attach": [
+    2.0,
+    -0.82,
+    7.58
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 0.3
+   }
+  }
+ ],
+ "points": {
+  "muzzle": [
+   23.76,
+   0.0,
+   9.12
+  ],
+  "eject": [
+   4.272,
+   -2.869,
+   5.681
+  ],
+  "eject_dir": [
+   -1,
+   0,
+   0
+  ],
+  "sight_rear": [
+   2.32,
+   0.0,
+   11.45
+  ],
+  "sight_front": [
+   22.46,
+   0.0,
+   11.45
+  ],
+  "support": [
+   1.6,
+   -1.0,
+   -1.6
+  ],
+  "rack": [
+   -0.45,
+   0.0,
+   9.4
+  ],
+  "magwell": [
+   4.272,
+   -2.869,
+   5.681
+  ],
+  "magwell_dir": [
+   1,
+   0,
+   0
+  ],
+  "chamber": [
+   4.272,
+   0.0,
+   9.12
+  ],
+  "chambers": [
+   [
+    -0.148,
+    0.0,
+    1.38
+   ],
+   [
+    -0.148,
+    1.195,
+    0.69
+   ],
+   [
+    -0.148,
+    1.195,
+    -0.69
+   ],
+   [
+    -0.148,
+    0.0,
+    -1.38
+   ],
+   [
+    -0.148,
+    -1.195,
+    -0.69
+   ],
+   [
+    -0.148,
+    -1.195,
+    0.69
+   ]
+  ],
+  "chamber_dir": [
+   1,
+   0,
+   0
+  ],
+  "chambers_space": "Cylinder",
+  "trigger": [
+   5.6,
+   0.0,
+   3.6
+  ],
+  "web": [
+   -2.6,
+   0.0,
+   4.2
+  ],
+  "latch_thumb": [
+   1.4,
+   -1.42,
+   7.58
+  ],
+  "ejector_tip": [
+   9.53,
+   0.0,
+   0.0
+  ],
+  "lanyard": [
+   -4.209,
+   0.0,
+   -6.728
+  ]
+ },
+ "mag": {
+  "mesh": "SM_R44_Loader",
+  "capacity": 6,
+  "seat": [
+   -0.148,
+   0.0,
+   0.0
+  ],
+  "seat_space": "Cylinder",
+  "rounds": [
+   [
+    0.0,
+    0.0,
+    1.38
+   ],
+   [
+    0.0,
+    1.195,
+    0.69
+   ],
+   [
+    0.0,
+    1.195,
+    -0.69
+   ],
+   [
+    0.0,
+    0.0,
+    -1.38
+   ],
+   [
+    0.0,
+    -1.195,
+    -0.69
+   ],
+   [
+    0.0,
+    -1.195,
+    0.69
+   ]
+  ],
+  "round_mesh": "SM_Round_44",
+  "case_mesh": "SM_Case_44",
+  "knob": [
+   -1.58,
+   0.0,
+   0.0
+  ],
+  "insert_dir": [
+   1,
+   0,
+   0
+  ]
+ },
+ "sequence": {
+  "note": "chambers[k] is behind the barrel after k shots; reload: Latch 0.3 -> Crane 82 -> Ejector 2.6 -> loader at mag.seat -> Crane 0",
+  "deg_per_shot": 60,
+  "single_action_hammer": 42
+ }
+}

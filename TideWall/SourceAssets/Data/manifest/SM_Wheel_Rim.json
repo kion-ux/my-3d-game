@@ -1,0 +1,28 @@
+{
+ "name": "SM_Wheel_Rim",
+ "file": "SM_Wheel_Rim.fbx",
+ "tris": 14616,
+ "verts": 8800,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  1197.19,
+  420.0,
+  1196.31
+ ],
+ "min_cm": [
+  -598.79,
+  -210.0,
+  -598.07
+ ],
+ "max_cm": [
+  598.4,
+  210.0,
+  598.24
+ ],
+ "collisions": 33,
+ "vcol": true,
+ "uv": 1
+}

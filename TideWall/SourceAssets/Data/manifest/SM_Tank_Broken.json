@@ -1,0 +1,31 @@
+{
+ "name": "SM_Tank_Broken",
+ "file": "SM_Tank_Broken.fbx",
+ "tris": 3432,
+ "verts": 1888,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_IronForged",
+  "MI_TimberOak",
+  "MI_SteelPaint_Oxide",
+  "MI_IronRust"
+ ],
+ "size_cm": [
+  163.91,
+  161.66,
+  88.55
+ ],
+ "min_cm": [
+  -87.34,
+  -74.47,
+  0.0
+ ],
+ "max_cm": [
+  76.57,
+  87.2,
+  88.55
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

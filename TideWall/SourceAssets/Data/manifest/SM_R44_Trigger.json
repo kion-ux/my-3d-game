@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Trigger",
+ "file": "SM_R44_Trigger.fbx",
+ "tris": 412,
+ "verts": 208,
+ "slots": [
+  "MI_R44"
+ ],
+ "size_cm": [
+  1.31,
+  0.84,
+  2.87
+ ],
+ "min_cm": [
+  -0.18,
+  -0.42,
+  -2.62
+ ],
+ "max_cm": [
+  1.13,
+  0.42,
+  0.25
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

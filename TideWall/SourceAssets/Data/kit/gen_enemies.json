@@ -1,0 +1,546 @@
+{
+ "SM_Drone_Body": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 11372,
+  "size": [
+   108.94,
+   108.94,
+   69.97
+  ]
+ },
+ "SM_Drone_Rotor": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 396,
+  "size": [
+   31.32,
+   32.93,
+   5.03
+  ]
+ },
+ "SM_Drone_Eye": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 956,
+  "size": [
+   15.06,
+   16.0,
+   16.77
+  ]
+ },
+ "SM_Drone_Shield_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 496,
+  "size": [
+   21.62,
+   17.78,
+   23.41
+  ]
+ },
+ "SM_Drone_Shield_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 496,
+  "size": [
+   21.62,
+   17.78,
+   23.41
+  ]
+ },
+ "SM_Sentinel_Pelvis": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 3036,
+  "size": [
+   60.99,
+   62.0,
+   39.68
+  ]
+ },
+ "SM_Sentinel_Hip_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1088,
+  "size": [
+   29.41,
+   15.0,
+   28.69
+  ]
+ },
+ "SM_Sentinel_Hip_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1088,
+  "size": [
+   29.41,
+   15.0,
+   28.69
+  ]
+ },
+ "SM_Sentinel_Thigh_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2916,
+  "size": [
+   31.08,
+   33.29,
+   87.41
+  ]
+ },
+ "SM_Sentinel_Thigh_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2916,
+  "size": [
+   31.08,
+   33.29,
+   87.41
+  ]
+ },
+ "SM_Sentinel_Shin_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2680,
+  "size": [
+   28.6,
+   24.8,
+   82.65
+  ]
+ },
+ "SM_Sentinel_Shin_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2680,
+  "size": [
+   28.6,
+   24.8,
+   82.65
+  ]
+ },
+ "SM_Sentinel_Foot_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 924,
+  "size": [
+   61.12,
+   35.14,
+   21.1
+  ]
+ },
+ "SM_Sentinel_Foot_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 924,
+  "size": [
+   61.12,
+   35.14,
+   21.1
+  ]
+ },
+ "SM_Sentinel_Torso": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 6890,
+  "size": [
+   91.3,
+   120.0,
+   125.2
+  ]
+ },
+ "SM_Sentinel_Head": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1548,
+  "size": [
+   32.72,
+   27.04,
+   53.07
+  ]
+ },
+ "SM_Sentinel_UpperArm_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1744,
+  "size": [
+   29.91,
+   19.96,
+   63.24
+  ]
+ },
+ "SM_Sentinel_UpperArm_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1744,
+  "size": [
+   29.91,
+   19.96,
+   63.24
+  ]
+ },
+ "SM_Sentinel_ForeArm_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 3112,
+  "size": [
+   60.25,
+   31.1,
+   43.82
+  ]
+ },
+ "SM_Sentinel_Barrel": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2648,
+  "size": [
+   70.0,
+   17.6,
+   23.13
+  ]
+ },
+ "SM_Sentinel_ForeArm_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 1112,
+  "size": [
+   45.78,
+   24.68,
+   21.66
+  ]
+ },
+ "SM_Sentinel_Shield": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2066,
+  "size": [
+   16.42,
+   78.8,
+   122.4
+  ]
+ },
+ "SM_Crawler_SegMid": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 2476,
+  "size": [
+   43.0,
+   53.97,
+   39.89
+  ]
+ },
+ "SM_Crawler_Lid": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 628,
+  "size": [
+   36.37,
+   29.27,
+   11.2
+  ]
+ },
+ "SM_Crawler_SegFront": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 4476,
+  "size": [
+   51.0,
+   55.97,
+   41.25
+  ]
+ },
+ "SM_Crawler_SegRear": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 4872,
+  "size": [
+   58.7,
+   53.97,
+   43.0
+  ]
+ },
+ "SM_Crawler_Brush": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 944,
+  "size": [
+   20.0,
+   29.44,
+   29.85
+  ]
+ },
+ "SM_Crawler_Jaw_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 364,
+  "size": [
+   28.1,
+   18.0,
+   5.29
+  ]
+ },
+ "SM_Crawler_Jaw_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 364,
+  "size": [
+   28.1,
+   18.0,
+   5.29
+  ]
+ },
+ "SM_Crawler_LegUpper_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 904,
+  "size": [
+   11.7,
+   11.39,
+   41.88
+  ]
+ },
+ "SM_Crawler_LegUpper_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 904,
+  "size": [
+   11.7,
+   11.39,
+   41.88
+  ]
+ },
+ "SM_Crawler_LegLower_L": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 652,
+  "size": [
+   7.41,
+   10.46,
+   56.0
+  ]
+ },
+ "SM_Crawler_LegLower_R": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 652,
+  "size": [
+   7.41,
+   10.46,
+   56.0
+  ]
+ },
+ "SM_Crawler_Foot": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 560,
+  "size": [
+   14.8,
+   16.49,
+   8.3
+  ]
+ }
+}

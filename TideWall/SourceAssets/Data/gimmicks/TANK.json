@@ -1,0 +1,40 @@
+{
+ "id": "TANK",
+ "display_ja": "圧力タンク",
+ "parts": [
+  {
+   "name": "Tank",
+   "mesh": "SM_Tank",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  }
+ ],
+ "broken": "SM_Tank_Broken",
+ "points": {
+  "center": [
+   0,
+   0,
+   80.0
+  ],
+  "valve": [
+   0,
+   0,
+   160.0
+  ],
+  "blast": [
+   0,
+   0,
+   90.0
+  ],
+  "gauge": [
+   19.0,
+   17.0,
+   161.0
+  ]
+ }
+}

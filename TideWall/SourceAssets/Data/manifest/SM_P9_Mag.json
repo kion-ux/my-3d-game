@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_Mag",
+ "file": "SM_P9_Mag.fbx",
+ "tris": 1244,
+ "verts": 628,
+ "slots": [
+  "MI_P9Mag"
+ ],
+ "size_cm": [
+  8.17,
+  3.04,
+  11.26
+ ],
+ "min_cm": [
+  -4.74,
+  -1.52,
+  -5.46
+ ],
+ "max_cm": [
+  3.43,
+  1.52,
+  5.8
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

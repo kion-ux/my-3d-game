@@ -1,0 +1,29 @@
+{
+ "name": "SM_Sentinel_Foot_R",
+ "file": "SM_Sentinel_Foot_R.fbx",
+ "tris": 924,
+ "verts": 528,
+ "slots": [
+  "MI_IronForged",
+  "MI_SteelPaint_Graphite",
+  "MI_TimberOak"
+ ],
+ "size_cm": [
+  61.12,
+  35.14,
+  21.1
+ ],
+ "min_cm": [
+  -23.15,
+  -17.57,
+  -16.0
+ ],
+ "max_cm": [
+  37.96,
+  17.57,
+  5.1
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

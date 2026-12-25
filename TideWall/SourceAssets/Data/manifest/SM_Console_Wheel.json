@@ -1,0 +1,29 @@
+{
+ "name": "SM_Console_Wheel",
+ "file": "SM_Console_Wheel.fbx",
+ "tris": 700,
+ "verts": 368,
+ "slots": [
+  "MI_SteelPaint_Oxide",
+  "MI_BrassAged",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  10.06,
+  25.08,
+  24.65
+ ],
+ "min_cm": [
+  -1.76,
+  -12.76,
+  -12.32
+ ],
+ "max_cm": [
+  8.3,
+  12.32,
+  12.32
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

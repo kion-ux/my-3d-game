@@ -1,0 +1,33 @@
+{
+ "name": "SM_Tank",
+ "file": "SM_Tank.fbx",
+ "tris": 7044,
+ "verts": 3898,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_IronForged",
+  "MI_TimberOak",
+  "MI_SteelPaint_Oxide",
+  "MI_SteelPaint_Ochre",
+  "MI_BrassAged",
+  "MI_PlasterLime_Cream"
+ ],
+ "size_cm": [
+  132.0,
+  92.7,
+  171.28
+ ],
+ "min_cm": [
+  -66.0,
+  -46.33,
+  0.0
+ ],
+ "max_cm": [
+  66.0,
+  46.38,
+  171.28
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

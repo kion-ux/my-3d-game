@@ -1,0 +1,325 @@
+{
+ "id": "DRONE",
+ "display_ja": "見張り番",
+ "origin": "body centre",
+ "parts": [
+  {
+   "name": "Body",
+   "mesh": "SM_Drone_Body",
+   "parent": null,
+   "attach": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "motion": null,
+   "ik": false,
+   "axis": null,
+   "limits": null
+  },
+  {
+   "name": "RotorFL",
+   "mesh": "SM_Drone_Rotor",
+   "parent": "Body",
+   "attach": [
+    33.5,
+    -33.5,
+    5.9
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": 0.0,
+    "max": 360.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0.0,
+    360.0
+   ]
+  },
+  {
+   "name": "RotorFR",
+   "mesh": "SM_Drone_Rotor",
+   "parent": "Body",
+   "attach": [
+    33.5,
+    33.5,
+    5.9
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": 0.0,
+    "max": 360.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0.0,
+    360.0
+   ]
+  },
+  {
+   "name": "RotorRL",
+   "mesh": "SM_Drone_Rotor",
+   "parent": "Body",
+   "attach": [
+    -33.5,
+    -33.5,
+    11.9
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": 0.0,
+    "max": 360.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0.0,
+    360.0
+   ]
+  },
+  {
+   "name": "RotorRR",
+   "mesh": "SM_Drone_Rotor",
+   "parent": "Body",
+   "attach": [
+    -33.5,
+    33.5,
+    11.9
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": 0.0,
+    "max": 360.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0.0,
+    360.0
+   ]
+  },
+  {
+   "name": "Eye",
+   "mesh": "SM_Drone_Eye",
+   "parent": "Body",
+   "attach": [
+    15.8,
+    -0.0,
+    -3.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -35.0,
+    "max": 35.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    -35.0,
+    35.0
+   ]
+  },
+  {
+   "name": "ShieldL",
+   "mesh": "SM_Drone_Shield_L",
+   "parent": "Body",
+   "attach": [
+    4.3,
+    -24.6,
+    -8.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": 0.0,
+    "max": 70.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0.0,
+    70.0
+   ]
+  },
+  {
+   "name": "ShieldR",
+   "mesh": "SM_Drone_Shield_R",
+   "parent": "Body",
+   "attach": [
+    4.3,
+    24.6,
+    -8.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": 0.0,
+    "max": 70.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0.0,
+    70.0
+   ]
+  }
+ ],
+ "points": {
+  "muzzle": [
+   36.0,
+   0,
+   -20.5
+  ],
+  "eye": [
+   24.1,
+   0,
+   -3.0
+  ],
+  "core": [
+   -20.5,
+   0,
+   -2.0
+  ],
+  "center": [
+   0,
+   0,
+   -3.0
+  ],
+  "gun_hub": [
+   15.0,
+   0,
+   -20.5
+  ],
+  "smoke": [
+   0,
+   0,
+   27.0
+  ]
+ },
+ "points_local": {
+  "muzzle": {
+   "part": "Body",
+   "p": [
+    36.0,
+    -0.0,
+    -20.5
+   ]
+  },
+  "eye": {
+   "part": "Eye",
+   "p": [
+    8.3,
+    -0.0,
+    0.0
+   ]
+  },
+  "core": {
+   "part": "Body",
+   "p": [
+    -20.5,
+    -0.0,
+    -2.0
+   ]
+  },
+  "center": {
+   "part": "Body",
+   "p": [
+    0.0,
+    -0.0,
+    -3.0
+   ]
+  },
+  "gun_hub": {
+   "part": "Body",
+   "p": [
+    15.0,
+    -0.0,
+    -20.5
+   ]
+  },
+  "smoke": {
+   "part": "Body",
+   "p": [
+    0.0,
+    -0.0,
+    27.0
+   ]
+  }
+ },
+ "legs": [],
+ "weakpoints": [
+  {
+   "part": "Body",
+   "center": [
+    -20.5,
+    0,
+    -2.0
+   ],
+   "radius": 11.0
+  }
+ ]
+}

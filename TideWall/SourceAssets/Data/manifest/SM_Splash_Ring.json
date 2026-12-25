@@ -1,0 +1,27 @@
+{
+ "name": "SM_Splash_Ring",
+ "file": "SM_Splash_Ring.fbx",
+ "tris": 448,
+ "verts": 319,
+ "slots": [
+  "MI_WaterFall"
+ ],
+ "size_cm": [
+  522.07,
+  936.01,
+  144.62
+ ],
+ "min_cm": [
+  -240.05,
+  -429.28,
+  1.77
+ ],
+ "max_cm": [
+  282.03,
+  506.73,
+  146.39
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 2
+}

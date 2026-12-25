@@ -1,0 +1,29 @@
+{
+ "id": "VENT",
+ "display_ja": "蒸気口",
+ "parts": [
+  {
+   "name": "Base",
+   "mesh": "SM_Vent_Base",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  }
+ ],
+ "points": {
+  "nozzle": [
+   0,
+   0,
+   17.0
+  ],
+  "launch": [
+   0,
+   0,
+   16.0
+  ]
+ }
+}

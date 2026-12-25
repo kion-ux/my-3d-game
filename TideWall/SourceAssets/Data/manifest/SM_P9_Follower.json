@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_Follower",
+ "file": "SM_P9_Follower.fbx",
+ "tris": 352,
+ "verts": 180,
+ "slots": [
+  "MI_P9Mag"
+ ],
+ "size_cm": [
+  3.57,
+  1.72,
+  1.58
+ ],
+ "min_cm": [
+  -2.06,
+  -0.86,
+  -1.27
+ ],
+ "max_cm": [
+  1.51,
+  0.86,
+  0.31
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

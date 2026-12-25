@@ -1,0 +1,59 @@
+{
+ "id": "GATE",
+ "display_ja": "大水門",
+ "parts": [
+  {
+   "name": "Frame",
+   "mesh": "SM_Gate_Frame",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Leaf",
+   "mesh": "SM_Gate_Leaf",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": 0,
+    "max": 1400
+   }
+  }
+ ],
+ "points": {
+  "fall": [
+   160.0,
+   0,
+   -10.0
+  ],
+  "foam": [
+   380.0,
+   0,
+   -2400.0
+  ],
+  "sound": [
+   100.0,
+   0,
+   100.0
+  ],
+  "opening": [
+   0,
+   0,
+   1000.0
+  ]
+ }
+}

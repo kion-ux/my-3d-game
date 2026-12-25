@@ -1,0 +1,30 @@
+{
+ "name": "SM_Bridge_Foot",
+ "file": "Env/SM_Bridge_Foot.fbx",
+ "tris": 8100,
+ "verts": 4536,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_StoneTrim",
+  "MI_WoodPlank"
+ ],
+ "size_cm": [
+  364.0,
+  2773.57,
+  508.78
+ ],
+ "min_cm": [
+  -182.0,
+  -1386.79,
+  -100.55
+ ],
+ "max_cm": [
+  182.0,
+  1386.79,
+  408.24
+ ],
+ "collisions": 18,
+ "vcol": true,
+ "uv": 1
+}

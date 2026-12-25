@@ -1,0 +1,29 @@
+{
+ "name": "SM_Bell",
+ "file": "SM_Bell.fbx",
+ "tris": 6292,
+ "verts": 3356,
+ "slots": [
+  "MI_BrassAged",
+  "MI_TimberOak",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  159.66,
+  220.0,
+  189.0
+ ],
+ "min_cm": [
+  -79.83,
+  -110.0,
+  -156.5
+ ],
+ "max_cm": [
+  79.83,
+  110.0,
+  32.5
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

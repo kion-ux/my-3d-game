@@ -1,0 +1,34 @@
+{
+ "name": "SM_Weir_Gate",
+ "file": "Env/SM_Weir_Gate.fbx",
+ "tris": 21688,
+ "verts": 18282,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_StoneAshlar",
+  "MI_CopperPatina",
+  "MI_IronForged",
+  "MI_SteelPaint_Oxide",
+  "MI_Flagstone",
+  "MI_Lantern",
+  "MI_GlassLit"
+ ],
+ "size_cm": [
+  985.0,
+  2014.0,
+  10002.0
+ ],
+ "min_cm": [
+  -385.0,
+  -1014.0,
+  -802.0
+ ],
+ "max_cm": [
+  600.0,
+  1000.0,
+  9200.0
+ ],
+ "collisions": 142,
+ "vcol": true,
+ "uv": 1
+}

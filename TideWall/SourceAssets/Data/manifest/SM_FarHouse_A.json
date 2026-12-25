@@ -1,0 +1,34 @@
+{
+ "name": "SM_FarHouse_A",
+ "file": "Env/SM_FarHouse_A.fbx",
+ "tris": 446,
+ "verts": 702,
+ "slots": [
+  "MI_PlasterLime_Cream",
+  "MI_RoofClay",
+  "MI_GlassWindow",
+  "MI_GlassLit",
+  "MI_TimberOak",
+  "MI_BrickOld",
+  "MI_PlasterLime_Ochre",
+  "MI_RoofSlate"
+ ],
+ "size_cm": [
+  1271.35,
+  4016.5,
+  1446.28
+ ],
+ "min_cm": [
+  -631.12,
+  -2011.5,
+  -100.0
+ ],
+ "max_cm": [
+  640.22,
+  2005.0,
+  1346.28
+ ],
+ "collisions": 10,
+ "vcol": true,
+ "uv": 1
+}

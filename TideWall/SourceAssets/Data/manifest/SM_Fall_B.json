@@ -1,0 +1,27 @@
+{
+ "name": "SM_Fall_B",
+ "file": "SM_Fall_B.fbx",
+ "tris": 384,
+ "verts": 260,
+ "slots": [
+  "MI_WaterFall"
+ ],
+ "size_cm": [
+  139.63,
+  216.27,
+  999.43
+ ],
+ "min_cm": [
+  0.0,
+  -108.32,
+  -1000.0
+ ],
+ "max_cm": [
+  139.63,
+  107.95,
+  -0.57
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 2
+}

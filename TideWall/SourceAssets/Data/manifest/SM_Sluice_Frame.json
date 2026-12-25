@@ -1,0 +1,31 @@
+{
+ "name": "SM_Sluice_Frame",
+ "file": "SM_Sluice_Frame.fbx",
+ "tris": 4388,
+ "verts": 2404,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_StoneTrim",
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Oxide"
+ ],
+ "size_cm": [
+  495.92,
+  650.0,
+  957.0
+ ],
+ "min_cm": [
+  -229.9,
+  -325.0,
+  -100.0
+ ],
+ "max_cm": [
+  266.02,
+  325.0,
+  857.0
+ ],
+ "collisions": 14,
+ "vcol": true,
+ "uv": 1
+}

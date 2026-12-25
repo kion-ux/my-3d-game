@@ -1,0 +1,32 @@
+{
+ "name": "SM_Sentinel_Thigh_R",
+ "file": "SM_Sentinel_Thigh_R.fbx",
+ "tris": 2916,
+ "verts": 1640,
+ "slots": [
+  "MI_SteelPaint_Teal",
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_SteelPaint_Graphite",
+  "MI_CopperPatina",
+  "MI_LeatherWorn"
+ ],
+ "size_cm": [
+  31.08,
+  33.29,
+  87.41
+ ],
+ "min_cm": [
+  -17.6,
+  -15.97,
+  -74.27
+ ],
+ "max_cm": [
+  13.48,
+  17.32,
+  13.14
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

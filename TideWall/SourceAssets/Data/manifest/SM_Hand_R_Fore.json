@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hand_R_Fore",
+ "file": "SM_Hand_R_Fore.fbx",
+ "tris": 6144,
+ "verts": 3076,
+ "slots": [
+  "MI_Hand"
+ ],
+ "size_cm": [
+  28.92,
+  20.86,
+  18.97
+ ],
+ "min_cm": [
+  -21.04,
+  -4.87,
+  -15.18
+ ],
+ "max_cm": [
+  7.88,
+  15.99,
+  3.79
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

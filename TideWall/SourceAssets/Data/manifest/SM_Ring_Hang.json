@@ -1,0 +1,28 @@
+{
+ "name": "SM_Ring_Hang",
+ "file": "SM_Ring_Hang.fbx",
+ "tris": 2364,
+ "verts": 1188,
+ "slots": [
+  "MI_IronForged",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  33.7,
+  14.62,
+  149.08
+ ],
+ "min_cm": [
+  -16.85,
+  -7.31,
+  -149.08
+ ],
+ "max_cm": [
+  16.85,
+  7.31,
+  0.0
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

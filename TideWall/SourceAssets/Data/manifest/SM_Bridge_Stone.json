@@ -1,0 +1,30 @@
+{
+ "name": "SM_Bridge_Stone",
+ "file": "Env/SM_Bridge_Stone.fbx",
+ "tris": 3748,
+ "verts": 2984,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_StoneAshlar",
+  "MI_IronForged",
+  "MI_Cobble"
+ ],
+ "size_cm": [
+  943.57,
+  2486.0,
+  982.0
+ ],
+ "min_cm": [
+  -471.78,
+  -1243.0,
+  -760.0
+ ],
+ "max_cm": [
+  471.78,
+  1243.0,
+  222.0
+ ],
+ "collisions": 53,
+ "vcol": true,
+ "uv": 1
+}

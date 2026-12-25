@@ -1,0 +1,94 @@
+{
+ "id": "CONSOLE",
+ "display_ja": "制御盤",
+ "parts": [
+  {
+   "name": "Base",
+   "mesh": "SM_Console",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Lever",
+   "mesh": "SM_Console_Lever",
+   "parent": "Base",
+   "attach": [
+    11.5,
+    -46.0,
+    102.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 100
+   }
+  },
+  {
+   "name": "Wheel",
+   "mesh": "SM_Console_Wheel",
+   "parent": "Base",
+   "attach": [
+    14.0687,
+    44.0,
+    108.7117
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     -0.39768,
+     0.0,
+     -0.91752
+    ],
+    "min": 0,
+    "max": 360
+   }
+  }
+ ],
+ "points": {
+  "lever": [
+   -16.4606,
+   -46.0,
+   125.4617
+  ],
+  "lever_hinge": [
+   11.5,
+   -46.0,
+   102.0
+  ],
+  "wheel": [
+   14.0687,
+   44.0,
+   108.7117
+  ],
+  "lamp": [
+   9.0,
+   -2.0,
+   107.0
+  ],
+  "lamp_l": [
+   9.0,
+   18.0,
+   107.0
+  ],
+  "lamp_r": [
+   9.0,
+   -22.0,
+   107.0
+  ],
+  "stand": [
+   75.0,
+   0,
+   0
+  ]
+ }
+}

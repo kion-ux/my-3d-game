@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Crane",
+ "file": "SM_R44_Crane.fbx",
+ "tris": 690,
+ "verts": 345,
+ "slots": [
+  "MI_R44"
+ ],
+ "size_cm": [
+  1.87,
+  1.35,
+  4.03
+ ],
+ "min_cm": [
+  -0.94,
+  -0.57,
+  -0.57
+ ],
+ "max_cm": [
+  0.93,
+  0.78,
+  3.46
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

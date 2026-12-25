@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hand_L_Climb",
+ "file": "SM_Hand_L_Climb.fbx",
+ "tris": 6144,
+ "verts": 3076,
+ "slots": [
+  "MI_Hand"
+ ],
+ "size_cm": [
+  30.2,
+  11.5,
+  14.67
+ ],
+ "min_cm": [
+  -24.0,
+  -3.77,
+  -3.87
+ ],
+ "max_cm": [
+  6.2,
+  7.73,
+  10.8
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

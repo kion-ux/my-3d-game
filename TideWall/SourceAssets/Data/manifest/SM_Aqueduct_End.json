@@ -1,0 +1,34 @@
+{
+ "name": "SM_Aqueduct_End",
+ "file": "Env/SM_Aqueduct_End.fbx",
+ "tris": 6670,
+ "verts": 5802,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_StoneAshlar",
+  "MI_IronForged",
+  "MI_SteelPaint_Oxide",
+  "MI_GlassLit",
+  "MI_CopperPatina",
+  "MI_Water",
+  "MI_Flagstone"
+ ],
+ "size_cm": [
+  690.0,
+  1219.62,
+  3400.0
+ ],
+ "min_cm": [
+  -345.0,
+  -571.0,
+  -100.0
+ ],
+ "max_cm": [
+  345.0,
+  648.62,
+  3300.0
+ ],
+ "collisions": 25,
+ "vcol": true,
+ "uv": 1
+}

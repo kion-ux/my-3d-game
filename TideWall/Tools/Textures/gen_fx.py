@@ -2033,6 +2033,7 @@ def hg(mu, g):
 class Clouds:
     """積雲の層。水平 24 km 周期・上下 2.1 km の密度格子と、太陽方向の光学的深さ"""
     T, Z0, Z1, dx = 24000.0, 1250.0, 3350.0, 37.5
+    AMP = 0.19                                                             # 瘤で削る深さ (vol の単位、縦に約 390 m)
     K = 0.022                                                              # 消散係数 /m
 
     def __init__(self, seed=5):
@@ -2050,11 +2051,13 @@ class Clouds:
         W2 = noise3(160, 4, seed + 7, 2, 0.5, "worley")
         W = np.tile(0.55 * W + 0.55 * W2, (4, 4, 1))[:, :, :nz]
         z = (np.arange(nz) + 0.5) / nz
-        rho = np.zeros((n, n, nz), F32)
+        rho = np.zeros((n, n, nz), F32)                                    # 影の計算用の密度
+        vol = np.zeros((n, n, nz), F32)                                    # 雲の内側ほど大きい値。描くとき細かい瘤で削る
         for k in range(nz):
             q = z[k]
             v = np.minimum(C, 1.15) - 1.02 * q ** 0.75 + 0.42 * W[:, :, k] * (0.35 + 0.65 * min(1, q * 5)) + 0.04
-            rho[:, :, k] = sstep(v, 0.0, 0.15) * sstep(np.float32(q), 0.0, 0.05) * (0.65 + 0.5 * q)
+            vol[:, :, k] = np.clip(v + 0.05, 0, 1)
+            rho[:, :, k] = sstep(v + 0.05 - 0.5 * self.AMP, 0.0, 0.10) * sstep(np.float32(q), 0.0, 0.05) * (0.65 + 0.5 * q)
         # 目の位置を選ぶ: 太陽の周り 10 度と頭上には塊を置かず、中ほどの高さには適度に見せる
         col = gauss(rho.mean(2), 2, True)
         rr = np.random.default_rng(seed + 20)
@@ -2076,8 +2079,8 @@ class Clouds:
             cost = 9 * sun_ + 5 * v[5:].mean() + 2.0 * abs(v[2:5].mean() - 0.16) + 1.0 * abs(v[:2].mean() - 0.24)
             if cost < best[0]:
                 best = (cost, *o)
-        rho = np.roll(rho, (-best[1], -best[2]), (0, 1))
-        self.rho = rho
+        rho, vol = [np.roll(q, (-best[1], -best[2]), (0, 1)) for q in (rho, vol)]
+        self.vol = vol
         # 太陽へ向かう光学的深さ: 層ごとにずらしながら上から積む
         su = 4
         s = SUN_UE[:2] / SUN_UE[2] / su                                     # 1 小層あたりの水平ずれ (格子)
@@ -2092,10 +2095,16 @@ class Clouds:
             if fr == 0:
                 tau[:, :, k] = np.roll(acc, sh, (0, 1))
         self.tau = gauss(tau, (0.7, 0.7, 0.5), True)
-        occ = rho.reshape(n // 4, 4, n // 4, 4, nz // 4, 4).max((1, 3, 5)) > 0.002
+        occ = vol.reshape(n // 4, 4, n // 4, 4, nz // 4, 4).max((1, 3, 5)) > 0.002
         self.occ = ndi.binary_dilation(np.pad(occ, ((1, 1), (1, 1), (0, 0)), mode="wrap"), np.ones((3, 3, 3)))[1:-1, 1:-1]
         self.det = noise3(128, 7, seed + 8, 3, 0.6, "worley")
         self.bigc = perlin((512, 512), 5, seed + 9, 3, 0.5)                  # 遠方の繰り返しを崩す被覆むら (190 km)
+
+    def lumps(self, p):
+        """-1..1 の瘤 (170 m と 45 m)。p は m 単位の (x, y, z)"""
+        c = np.stack([p[0] + 0.3 * p[2], p[1], p[2]]) * (128 / 1150.0)
+        return np.clip(0.70 * ndi.map_coordinates(self.det, c, order=1, mode="grid-wrap", prefilter=False)
+                       + 0.36 * ndi.map_coordinates(self.det, c[::-1] * 3.7, order=1, mode="grid-wrap", prefilter=False), -1, 1)
 
     def march(self, d, amb, sunL, steps):
         """方向 d (UE, M×3) の雲。(乗算済み色, 不透明度, 平均距離)"""
@@ -2130,25 +2139,32 @@ class Clouds:
                 x, y = d[a, 0] * t, d[a, 1] * t
                 z = d[a, 2] * t + (x * x + y * y) / (2 * R0) - self.Z0
                 p = np.stack([x / self.dx - 0.5, y / self.dx - 0.5, np.clip(z / self.dx - 0.5, 0, self.nz - 1)]).astype(np.float64)
-                r = ndi.map_coordinates(self.rho, p, order=1, mode="grid-wrap", prefilter=False)
+                v = ndi.map_coordinates(self.vol, p, order=1, mode="grid-wrap", prefilter=False)
                 far = np.hypot(x, y)
                 cov = ndi.map_coordinates(self.bigc, np.stack([x, y]) / 370.0 + 91.0, order=1, mode="grid-wrap", prefilter=False)
-                r = r - 0.55 * sat(cov * 1.6 + 0.10) * sat(far / 14000 - 0.35)
-                on = r > 0.001
+                v = v - 0.55 * sat(cov * 1.6 + 0.10) * sat(far / 14000 - 0.35)
+                on = v > 0.002
                 if not on.any():
                     continue
-                q, r, zz = a[on], r[on], z[on]
-                pd = np.stack([x[on] + 0.3 * zz, y[on], zz]) * (128 / 1150.0)
-                e = 0.68 * ndi.map_coordinates(self.det, pd, order=1, mode="grid-wrap", prefilter=False)
-                e += 0.32 * ndi.map_coordinates(self.det, pd[::-1] * 3.7, order=1, mode="grid-wrap", prefilter=False)
-                fade = np.exp(-t[on] / 26000)
-                er = sat(0.92 * (0.62 - 0.62 * e)) * fade
-                r = sat((r - er * 0.85) / (1 - er * 0.80)) * 1.15
-                ta = ndi.map_coordinates(self.tau, p[:, on], order=1, mode="grid-wrap", prefilter=False)
+                q, v, zz = a[on], v[on], z[on]
+                fade = 0.35 + 0.65 * np.exp(-t[on] / 24000)
+                pw = np.stack([x[on], y[on], zz])
+                e = self.lumps(pw)
+                r = sstep(v - self.AMP * (0.5 - 0.5 * e) * fade, 0.0, 0.085) * sstep(zz, -10, 100 + 160 * (0.5 - 0.5 * e))
+                if r.max() <= 0:
+                    continue
                 hf = sat(zz / (self.Z1 - self.Z0))
+                r = r * (0.65 + 0.5 * hf)
+                ta = ndi.map_coordinates(self.tau, p[:, on], order=1, mode="grid-wrap", prefilter=False)
+                # 瘤どうしの影: 太陽側へ 90 m 進んだ所の詰まり具合
+                p2 = pw + SUN_UE[:, None] * 90.0
+                v2 = ndi.map_coordinates(self.vol, np.stack([p2[0] / self.dx - 0.5, p2[1] / self.dx - 0.5, np.clip(p2[2] / self.dx - 0.5, 0, self.nz - 1)]),
+                                         order=1, mode="grid-wrap", prefilter=False)
+                ta = ta * 0.85 + self.K * 150 * sstep(v2 - self.AMP * (0.5 - 0.5 * self.lumps(p2)) * fade, 0.0, 0.16) * fade
                 S = sum(w * f[q] * np.exp(-b * ta) for (w, b), f in zip(((1.0, 1.0), (0.75, 0.33), (0.55, 0.11), (0.38, 0.035)), ph))
-                S = S * (1 - 0.45 * np.exp(-r * 5.0))                       # 薄い縁は暗めに (粉砂糖効果)
-                L = S[:, None] * sunL + amb[0] * (0.30 + 0.70 * hf)[:, None] + amb[1] * (1 - hf)[:, None]
+                S = S * (1 - 0.40 * np.exp(-r * 5.0))                       # 薄い縁は暗めに (粉砂糖効果)
+                ao = 1 - 0.42 * (0.5 - 0.5 * e) * fade
+                L = S[:, None] * sunL + amb[0] * ((0.30 + 0.70 * hf) * ao)[:, None] + amb[1] * ((1 - hf) * ao)[:, None]
                 s = r * self.K * dt[q] / sub
                 tr = np.exp(-s)
                 w = T[q] * (1 - tr)
@@ -2164,8 +2180,6 @@ def render_sky(W):
     H = W // 2
     IR, IM, tau, hs, Ts = atmosphere()
     E0 = 20.0                                                              # 大気圏外の太陽の強さ (相対値)
-    with heavy("clouds"):
-        cl = Clouds()
     # 高層雲: 風に引かれた筋と魚鱗状の粒
     n2 = 2048
     ci = spectral((n2, n2), 3, 700, 1.55, 501, 3.4)
@@ -2206,6 +2220,7 @@ def render_sky(W):
         d = np.stack([np.cos(el) * np.cos(ph), np.cos(el) * np.sin(ph), np.sin(el)], -1)
         mu = (d @ SUN_UE).astype(F32)
         base = sky(el, np.broadcast_to(dph, el.shape), mu)
+        base = base * (1 + np.exp(-np.abs(el) / math.radians(7))[..., None] * np.array([0.05, -0.035, 0.02], F32))   # 地平線の緑かぶりを抜く
         up = el1.max() > math.radians(0.35)
         if up:
             dd = d.reshape(-1, 3)
@@ -2232,17 +2247,19 @@ def render_sky(W):
             b[ok] = b[ok] * (1 - a[:, None] * hz * fade) + c * hz * fade
             base = b.reshape(base.shape)
         # 地平線の下: 霞んだ海面から暗い地面の照り返しへ
-        lo = 0.45 * sstep(-el, 0.0, math.radians(0.3)) + 0.55 * sstep(-el, 0.0, math.radians(9.0))
+        lo = np.where(el < 0, 0.30 * sstep(-el, 0.0, math.radians(0.25)) + 0.70 * (1 - np.exp(np.minimum(el, 0) / math.radians(2.2))), 0).astype(F32)
         sea = amb * 0.34 * (0.9 + 0.5 * np.maximum(mu, 0)[..., None] ** 4)
         base = mix3(base, lerp(sea, gnd * 0.9, sstep(-el, math.radians(4), math.radians(40))[..., None]), lo)
         out[y0:y1] = base
         return y0
 
     ys, t0 = list(range(0, H, 32)), time.time()
-    for i in range(0, len(ys), 16):                                         # 鍵は 16 帯ごとに譲る
-        with heavy("sky"):
-            list(POOL.map(rows, ys[i:i + 16]))
-        print(f"  sky {min(i + 16, len(ys))}/{len(ys)} {time.time() - t0:.0f}s", flush=True)
+    with heavy("sky"):
+        cl = Clouds()
+        print(f"  clouds {time.time() - t0:.0f}s", flush=True)
+        list(POOL.map(rows, ys[:len(ys) // 2]))
+        print(f"  sky {time.time() - t0:.0f}s", flush=True)
+    list(map(rows, ys[len(ys) // 2:]))
     return out, amb
 
 

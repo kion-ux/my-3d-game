@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hand_R_Mag",
+ "file": "SM_Hand_R_Mag.fbx",
+ "tris": 6144,
+ "verts": 3076,
+ "slots": [
+  "MI_Hand"
+ ],
+ "size_cm": [
+  33.86,
+  11.15,
+  10.78
+ ],
+ "min_cm": [
+  -24.0,
+  -7.38,
+  -5.29
+ ],
+ "max_cm": [
+  9.86,
+  3.77,
+  5.49
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

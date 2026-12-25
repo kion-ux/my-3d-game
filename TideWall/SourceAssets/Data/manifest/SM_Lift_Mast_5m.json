@@ -1,0 +1,28 @@
+{
+ "name": "SM_Lift_Mast_5m",
+ "file": "SM_Lift_Mast_5m.fbx",
+ "tris": 2568,
+ "verts": 1600,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  42.0,
+  434.95,
+  500.0
+ ],
+ "min_cm": [
+  -21.0,
+  -227.95,
+  0.0
+ ],
+ "max_cm": [
+  21.0,
+  207.0,
+  500.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

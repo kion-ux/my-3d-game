@@ -1,0 +1,30 @@
+{
+ "name": "SM_Crawler_Jaw_R",
+ "file": "SM_Crawler_Jaw_R.fbx",
+ "tris": 364,
+ "verts": 200,
+ "slots": [
+  "MI_IronForged",
+  "MI_SteelPaint_Oxide",
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  28.1,
+  18.0,
+  5.29
+ ],
+ "min_cm": [
+  -2.9,
+  -12.8,
+  -5.6
+ ],
+ "max_cm": [
+  25.2,
+  5.2,
+  -0.31
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

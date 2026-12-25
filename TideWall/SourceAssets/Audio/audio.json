@@ -1,0 +1,1064 @@
+{
+ "S_P9_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.222,
+  "class": "gun",
+  "variants": 3,
+  "files": [
+   "S_P9_Fire_1",
+   "S_P9_Fire_2",
+   "S_P9_Fire_3"
+  ]
+ },
+ "S_C57_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.06,
+  "class": "gun",
+  "variants": 3,
+  "files": [
+   "S_C57_Fire_1",
+   "S_C57_Fire_2",
+   "S_C57_Fire_3"
+  ]
+ },
+ "S_S12_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.453,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_S12_Fire_1",
+   "S_S12_Fire_2"
+  ]
+ },
+ "S_R44_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.329,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_R44_Fire_1",
+   "S_R44_Fire_2"
+  ]
+ },
+ "S_Tail_City": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.382,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Tail_City"
+  ]
+ },
+ "S_Dry": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.164,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Dry"
+  ]
+ },
+ "S_Hammer": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.271,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Hammer"
+  ]
+ },
+ "S_Selector": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.163,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Selector"
+  ]
+ },
+ "S_MagOut": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.365,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_MagOut"
+  ]
+ },
+ "S_MagIn": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.306,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_MagIn"
+  ]
+ },
+ "S_SlideBack": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.31,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_SlideBack"
+  ]
+ },
+ "S_SlideFwd": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.263,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_SlideFwd"
+  ]
+ },
+ "S_BoltBack": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.353,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_BoltBack"
+  ]
+ },
+ "S_BoltFwd": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.264,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_BoltFwd"
+  ]
+ },
+ "S_PumpBack": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.362,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_PumpBack"
+  ]
+ },
+ "S_PumpFwd": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.336,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_PumpFwd"
+  ]
+ },
+ "S_ShellIn": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.327,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_ShellIn"
+  ]
+ },
+ "S_CylOpen": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.5,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_CylOpen"
+  ]
+ },
+ "S_CylClose": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.252,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_CylClose"
+  ]
+ },
+ "S_RoundIn": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.231,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_RoundIn"
+  ]
+ },
+ "S_Eject": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.365,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Eject"
+  ]
+ },
+ "S_Casing": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.852,
+  "class": "gun",
+  "variants": 4,
+  "files": [
+   "S_Casing_1",
+   "S_Casing_2",
+   "S_Casing_3",
+   "S_Casing_4"
+  ]
+ },
+ "S_Hull": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.71,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_Hull_1",
+   "S_Hull_2"
+  ]
+ },
+ "S_Draw": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.332,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Draw"
+  ]
+ },
+ "S_Holster": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.356,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Holster"
+  ]
+ },
+ "S_Grab": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.184,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Grab"
+  ]
+ },
+ "S_Knife_Swing": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.259,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_Knife_Swing_1",
+   "S_Knife_Swing_2"
+  ]
+ },
+ "S_Knife_Hit": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.232,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_Knife_Hit_1",
+   "S_Knife_Hit_2"
+  ]
+ },
+ "S_Knife_Stick": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.5,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Knife_Stick"
+  ]
+ },
+ "S_Grenade_Pin": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.616,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_Grenade_Pin"
+  ]
+ },
+ "S_Explosion": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 3.6,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_Explosion_1",
+   "S_Explosion_2"
+  ]
+ },
+ "S_Hook_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.122,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Hook_Fire"
+  ]
+ },
+ "S_Hook_Stone": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.771,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Hook_Stone"
+  ]
+ },
+ "S_Hook_Wood": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.813,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Hook_Wood"
+  ]
+ },
+ "S_Hook_Metal": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.111,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Hook_Metal"
+  ]
+ },
+ "S_Hook_Miss": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.8,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Hook_Miss"
+  ]
+ },
+ "S_Hook_Release": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.304,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Hook_Release"
+  ]
+ },
+ "S_Yank": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.328,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Yank"
+  ]
+ },
+ "S_Rope_Creak": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.017,
+  "class": "foley",
+  "variants": 2,
+  "files": [
+   "S_Rope_Creak_1",
+   "S_Rope_Creak_2"
+  ]
+ },
+ "S_Reel_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 2.0,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Reel_Loop"
+  ]
+ },
+ "S_Step_Stone": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.62,
+  "class": "foley",
+  "variants": 4,
+  "files": [
+   "S_Step_Stone_1",
+   "S_Step_Stone_2",
+   "S_Step_Stone_3",
+   "S_Step_Stone_4"
+  ]
+ },
+ "S_Step_Wood": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.392,
+  "class": "foley",
+  "variants": 4,
+  "files": [
+   "S_Step_Wood_1",
+   "S_Step_Wood_2",
+   "S_Step_Wood_3",
+   "S_Step_Wood_4"
+  ]
+ },
+ "S_Step_Roof": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.65,
+  "class": "foley",
+  "variants": 4,
+  "files": [
+   "S_Step_Roof_1",
+   "S_Step_Roof_2",
+   "S_Step_Roof_3",
+   "S_Step_Roof_4"
+  ]
+ },
+ "S_Step_Metal": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.0,
+  "class": "foley",
+  "variants": 4,
+  "files": [
+   "S_Step_Metal_1",
+   "S_Step_Metal_2",
+   "S_Step_Metal_3",
+   "S_Step_Metal_4"
+  ]
+ },
+ "S_Step_Water": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.8,
+  "class": "foley",
+  "variants": 2,
+  "files": [
+   "S_Step_Water_1",
+   "S_Step_Water_2"
+  ]
+ },
+ "S_Land_Soft": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.65,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Land_Soft"
+  ]
+ },
+ "S_Land_Hard": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.857,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Land_Hard"
+  ]
+ },
+ "S_Jump": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.62,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Jump"
+  ]
+ },
+ "S_Slide_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 2.4,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Slide_Loop"
+  ]
+ },
+ "S_WallRun": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.75,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_WallRun"
+  ]
+ },
+ "S_Mantle": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.05,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Mantle"
+  ]
+ },
+ "S_Zip_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 2.4,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Zip_Loop"
+  ]
+ },
+ "S_Wind_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 8.0,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Wind_Loop"
+  ]
+ },
+ "S_Imp_Stone": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.721,
+  "class": "world",
+  "variants": 3,
+  "files": [
+   "S_Imp_Stone_1",
+   "S_Imp_Stone_2",
+   "S_Imp_Stone_3"
+  ]
+ },
+ "S_Imp_Wood": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.724,
+  "class": "world",
+  "variants": 3,
+  "files": [
+   "S_Imp_Wood_1",
+   "S_Imp_Wood_2",
+   "S_Imp_Wood_3"
+  ]
+ },
+ "S_Imp_Metal": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.924,
+  "class": "world",
+  "variants": 3,
+  "files": [
+   "S_Imp_Metal_1",
+   "S_Imp_Metal_2",
+   "S_Imp_Metal_3"
+  ]
+ },
+ "S_Imp_Plaster": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.777,
+  "class": "world",
+  "variants": 2,
+  "files": [
+   "S_Imp_Plaster_1",
+   "S_Imp_Plaster_2"
+  ]
+ },
+ "S_Imp_Water": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.2,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Imp_Water"
+  ]
+ },
+ "S_Whiz": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.54,
+  "class": "world",
+  "variants": 3,
+  "files": [
+   "S_Whiz_1",
+   "S_Whiz_2",
+   "S_Whiz_3"
+  ]
+ },
+ "S_Drone_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 2.997,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Drone_Loop"
+  ]
+ },
+ "S_Drone_Alert": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.15,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Drone_Alert"
+  ]
+ },
+ "S_Charge": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.302,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Charge"
+  ]
+ },
+ "S_Bolt_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.014,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Bolt_Fire"
+  ]
+ },
+ "S_Bolt_Hit": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.74,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Bolt_Hit"
+  ]
+ },
+ "S_Sentinel_Step": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.022,
+  "class": "enemy",
+  "variants": 2,
+  "files": [
+   "S_Sentinel_Step_1",
+   "S_Sentinel_Step_2"
+  ]
+ },
+ "S_Sentinel_Alert": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.1,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Sentinel_Alert"
+  ]
+ },
+ "S_Crawler_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 1.6,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Crawler_Loop"
+  ]
+ },
+ "S_Crawler_Leap": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.996,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Crawler_Leap"
+  ]
+ },
+ "S_Enemy_Hit": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.75,
+  "class": "enemy",
+  "variants": 3,
+  "files": [
+   "S_Enemy_Hit_1",
+   "S_Enemy_Hit_2",
+   "S_Enemy_Hit_3"
+  ]
+ },
+ "S_Enemy_Weak": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.083,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Enemy_Weak"
+  ]
+ },
+ "S_Enemy_Death": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.325,
+  "class": "enemy",
+  "variants": 2,
+  "files": [
+   "S_Enemy_Death_1",
+   "S_Enemy_Death_2"
+  ]
+ },
+ "S_Boss_Step": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.478,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Boss_Step"
+  ]
+ },
+ "S_Boss_Horn": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 5.382,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Boss_Horn"
+  ]
+ },
+ "S_Boss_Steam": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.42,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Boss_Steam"
+  ]
+ },
+ "S_Boss_Death": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 5.755,
+  "class": "enemy",
+  "variants": 1,
+  "files": [
+   "S_Boss_Death"
+  ]
+ },
+ "S_Amb_City_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 20.0,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Amb_City_Loop"
+  ]
+ },
+ "S_Amb_Water_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 12.0,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Amb_Water_Loop"
+  ]
+ },
+ "S_Fall_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 6.0,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Fall_Loop"
+  ]
+ },
+ "S_Wheel_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 8.0,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Wheel_Loop"
+  ]
+ },
+ "S_Lift_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 4.0,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Lift_Loop"
+  ]
+ },
+ "S_Lift_Stop": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.325,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Lift_Stop"
+  ]
+ },
+ "S_Bell": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 9.1,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Bell"
+  ]
+ },
+ "S_Steam": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.725,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Steam"
+  ]
+ },
+ "S_Gate_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 5.003,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Gate_Loop"
+  ]
+ },
+ "S_Lever": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.82,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Lever"
+  ]
+ },
+ "S_Alarm_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 6.0,
+  "class": "world",
+  "variants": 1,
+  "files": [
+   "S_Alarm_Loop"
+  ]
+ },
+ "S_Target": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.122,
+  "class": "world",
+  "variants": 2,
+  "files": [
+   "S_Target_1",
+   "S_Target_2"
+  ]
+ },
+ "S_Gulls": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 3.084,
+  "class": "world",
+  "variants": 2,
+  "files": [
+   "S_Gulls_1",
+   "S_Gulls_2"
+  ]
+ },
+ "S_UI_Hover": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 0.27,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_UI_Hover"
+  ]
+ },
+ "S_UI_Click": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 0.4,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_UI_Click"
+  ]
+ },
+ "S_UI_Confirm": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 1.6,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_UI_Confirm"
+  ]
+ },
+ "S_UI_Fail": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 0.856,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_UI_Fail"
+  ]
+ },
+ "S_Rank_Up": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 3.542,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Rank_Up"
+  ]
+ },
+ "S_Wave": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 3.833,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Wave"
+  ]
+ },
+ "S_Hurt": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 0.879,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Hurt"
+  ]
+ },
+ "S_Heart_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 1.6,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Heart_Loop"
+  ]
+ },
+ "S_Low": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 1.021,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Low"
+  ]
+ },
+ "S_Heal": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 2.5,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Heal"
+  ]
+ },
+ "M_Hub_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 65.536,
+  "class": "music",
+  "variants": 1,
+  "files": [
+   "M_Hub_Loop"
+  ]
+ },
+ "M_Combat_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 55.296,
+  "class": "music",
+  "variants": 1,
+  "files": [
+   "M_Combat_Loop"
+  ]
+ },
+ "M_Boss_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 60.0,
+  "class": "music",
+  "variants": 1,
+  "files": [
+   "M_Boss_Loop"
+  ]
+ },
+ "M_Victory": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 45.031,
+  "class": "music",
+  "variants": 1,
+  "files": [
+   "M_Victory"
+  ]
+ }
+}

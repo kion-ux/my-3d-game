@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_Trigger",
+ "file": "SM_P9_Trigger.fbx",
+ "tris": 828,
+ "verts": 410,
+ "slots": [
+  "MI_P9"
+ ],
+ "size_cm": [
+  0.92,
+  0.72,
+  2.46
+ ],
+ "min_cm": [
+  -0.25,
+  -0.36,
+  -2.27
+ ],
+ "max_cm": [
+  0.67,
+  0.36,
+  0.19
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

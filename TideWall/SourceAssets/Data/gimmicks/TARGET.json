@@ -1,0 +1,54 @@
+{
+ "id": "TARGET",
+ "display_ja": "訓練標的",
+ "parts": [
+  {
+   "name": "Stand",
+   "mesh": "SM_Target_Stand",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Plate",
+   "mesh": "SM_Target_Plate",
+   "parent": "Stand",
+   "attach": [
+    0,
+    0,
+    30.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 88
+   }
+  }
+ ],
+ "points": {
+  "center": [
+   2.0,
+   0,
+   85.0
+  ],
+  "bonus": [
+   2.0,
+   0,
+   150.5
+  ],
+  "hinge": [
+   0,
+   0,
+   30.0
+  ]
+ }
+}

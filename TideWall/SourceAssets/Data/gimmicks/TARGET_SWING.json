@@ -1,0 +1,49 @@
+{
+ "id": "TARGET_SWING",
+ "display_ja": "吊り標的",
+ "parts": [
+  {
+   "name": "Gallows",
+   "mesh": "SM_Target_Gallows",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Swing",
+   "mesh": "SM_Target_Swing",
+   "parent": "Gallows",
+   "attach": [
+    0,
+    0,
+    202.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": -55,
+    "max": 55
+   }
+  }
+ ],
+ "points": {
+  "center": [
+   2.0,
+   0,
+   107.0
+  ],
+  "pivot": [
+   0,
+   0,
+   202.0
+  ]
+ }
+}

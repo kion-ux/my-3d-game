@@ -1,0 +1,27 @@
+{
+ "name": "SM_Hand_R_Pinch",
+ "file": "SM_Hand_R_Pinch.fbx",
+ "tris": 6144,
+ "verts": 3076,
+ "slots": [
+  "MI_Hand"
+ ],
+ "size_cm": [
+  31.7,
+  10.4,
+  10.35
+ ],
+ "min_cm": [
+  -24.0,
+  -4.72,
+  -4.87
+ ],
+ "max_cm": [
+  7.7,
+  5.67,
+  5.49
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

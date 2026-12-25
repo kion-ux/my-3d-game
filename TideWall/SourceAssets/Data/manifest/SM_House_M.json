@@ -1,0 +1,32 @@
+{
+ "name": "SM_House_M",
+ "file": "SM_House_M.fbx",
+ "tris": 8894,
+ "verts": 17247,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_TimberOak",
+  "MI_GlassWindow",
+  "MI_GlassLit",
+  "MI_WoodPaint_Teal",
+  "MI_PlasterLime_Rose"
+ ],
+ "size_cm": [
+  1475.0,
+  884.0,
+  1270.0
+ ],
+ "min_cm": [
+  -717.0,
+  -442.0,
+  -100.0
+ ],
+ "max_cm": [
+  758.0,
+  442.0,
+  1170.0
+ ],
+ "collisions": 14,
+ "vcol": true,
+ "uv": 1
+}

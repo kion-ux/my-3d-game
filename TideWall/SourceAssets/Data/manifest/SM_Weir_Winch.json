@@ -1,0 +1,33 @@
+{
+ "name": "SM_Weir_Winch",
+ "file": "Env/SM_Weir_Winch.fbx",
+ "tris": 1520,
+ "verts": 1069,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_GlassLit",
+  "MI_IronForged",
+  "MI_TimberOak",
+  "MI_CopperPatina",
+  "MI_WoodPlank",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  778.31,
+  733.52,
+  855.0
+ ],
+ "min_cm": [
+  -157.0,
+  -366.5,
+  -5.0
+ ],
+ "max_cm": [
+  621.31,
+  367.02,
+  850.0
+ ],
+ "collisions": 7,
+ "vcol": true,
+ "uv": 1
+}

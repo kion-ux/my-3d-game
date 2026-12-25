@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_MagRelease",
+ "file": "SM_P9_MagRelease.fbx",
+ "tris": 348,
+ "verts": 176,
+ "slots": [
+  "MI_P9"
+ ],
+ "size_cm": [
+  1.1,
+  2.71,
+  0.69
+ ],
+ "min_cm": [
+  -0.72,
+  -1.48,
+  -0.35
+ ],
+ "max_cm": [
+  0.38,
+  1.24,
+  0.34
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

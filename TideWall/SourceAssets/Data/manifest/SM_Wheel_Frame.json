@@ -1,0 +1,32 @@
+{
+ "name": "SM_Wheel_Frame",
+ "file": "SM_Wheel_Frame.fbx",
+ "tris": 4272,
+ "verts": 2408,
+ "slots": [
+  "MI_StoneAshlar",
+  "MI_StoneTrim",
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  368.8,
+  505.81,
+  939.0
+ ],
+ "min_cm": [
+  -184.4,
+  -252.91,
+  -900.0
+ ],
+ "max_cm": [
+  184.4,
+  252.91,
+  39.0
+ ],
+ "collisions": 10,
+ "vcol": true,
+ "uv": 1
+}

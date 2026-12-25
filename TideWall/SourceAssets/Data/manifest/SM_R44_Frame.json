@@ -1,0 +1,27 @@
+{
+ "name": "SM_R44_Frame",
+ "file": "SM_R44_Frame.fbx",
+ "tris": 11636,
+ "verts": 5806,
+ "slots": [
+  "MI_R44"
+ ],
+ "size_cm": [
+  28.6,
+  4.16,
+  18.63
+ ],
+ "min_cm": [
+  -4.84,
+  -2.08,
+  -7.18
+ ],
+ "max_cm": [
+  23.76,
+  2.08,
+  11.45
+ ],
+ "collisions": 4,
+ "vcol": false,
+ "uv": 1
+}

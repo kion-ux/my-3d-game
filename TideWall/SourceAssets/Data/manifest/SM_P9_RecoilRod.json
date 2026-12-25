@@ -1,0 +1,27 @@
+{
+ "name": "SM_P9_RecoilRod",
+ "file": "SM_P9_RecoilRod.fbx",
+ "tris": 1796,
+ "verts": 902,
+ "slots": [
+  "MI_P9"
+ ],
+ "size_cm": [
+  8.71,
+  0.88,
+  0.88
+ ],
+ "min_cm": [
+  -0.0,
+  -0.44,
+  -0.44
+ ],
+ "max_cm": [
+  8.71,
+  0.44,
+  0.44
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

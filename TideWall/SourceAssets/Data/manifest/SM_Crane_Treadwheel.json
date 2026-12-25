@@ -1,0 +1,28 @@
+{
+ "name": "SM_Crane_Treadwheel",
+ "file": "SM_Crane_Treadwheel.fbx",
+ "tris": 3064,
+ "verts": 1680,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  311.99,
+  216.0,
+  312.0
+ ],
+ "min_cm": [
+  -155.99,
+  -108.0,
+  -156.0
+ ],
+ "max_cm": [
+  156.0,
+  108.0,
+  156.0
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

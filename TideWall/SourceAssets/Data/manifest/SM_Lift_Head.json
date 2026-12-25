@@ -1,0 +1,31 @@
+{
+ "name": "SM_Lift_Head",
+ "file": "SM_Lift_Head.fbx",
+ "tris": 1748,
+ "verts": 1032,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Teal",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_TimberOak"
+ ],
+ "size_cm": [
+  54.0,
+  470.0,
+  114.26
+ ],
+ "min_cm": [
+  -27.0,
+  -255.0,
+  -1.51
+ ],
+ "max_cm": [
+  27.0,
+  215.0,
+  112.74
+ ],
+ "collisions": 5,
+ "vcol": true,
+ "uv": 1
+}

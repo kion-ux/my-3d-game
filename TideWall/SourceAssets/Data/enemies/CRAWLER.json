@@ -1,0 +1,896 @@
+{
+ "id": "CRAWLER",
+ "display_ja": "這い番",
+ "origin": "ground under the middle segment",
+ "parts": [
+  {
+   "name": "SegMid",
+   "mesh": "SM_Crawler_SegMid",
+   "parent": null,
+   "attach": [
+    0.0,
+    -0.0,
+    36.0
+   ],
+   "motion": null,
+   "ik": false,
+   "axis": null,
+   "limits": null
+  },
+  {
+   "name": "Lid",
+   "mesh": "SM_Crawler_Lid",
+   "parent": "SegMid",
+   "attach": [
+    -15.8,
+    -0.0,
+    13.5
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0.0,
+    "max": 105.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0.0,
+    105.0
+   ]
+  },
+  {
+   "name": "SegFront",
+   "mesh": "SM_Crawler_SegFront",
+   "parent": "SegMid",
+   "attach": [
+    26.2,
+    -0.0,
+    0.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -22.0,
+    "max": 22.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    -22.0,
+    22.0
+   ]
+  },
+  {
+   "name": "SegRear",
+   "mesh": "SM_Crawler_SegRear",
+   "parent": "SegMid",
+   "attach": [
+    -26.2,
+    -0.0,
+    0.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -22.0,
+    "max": 22.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    -22.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Brush",
+   "mesh": "SM_Crawler_Brush",
+   "parent": "SegFront",
+   "attach": [
+    42.0,
+    -0.0,
+    -3.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0.0,
+    "max": 360.0
+   },
+   "ik": false,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0.0,
+    360.0
+   ]
+  },
+  {
+   "name": "JawL",
+   "mesh": "SM_Crawler_Jaw_L",
+   "parent": "SegFront",
+   "attach": [
+    40.5,
+    -21.2,
+    0.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -8.0,
+    "max": 48.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    -8.0,
+    48.0
+   ]
+  },
+  {
+   "name": "JawR",
+   "mesh": "SM_Crawler_Jaw_R",
+   "parent": "SegFront",
+   "attach": [
+    40.5,
+    21.2,
+    0.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "min": -8.0,
+    "max": 48.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    -8.0,
+    48.0
+   ]
+  },
+  {
+   "name": "UpperFL",
+   "mesh": "SM_Crawler_LegUpper_L",
+   "parent": "SegFront",
+   "attach": [
+    20.0,
+    -24.5,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "LowerFL",
+   "mesh": "SM_Crawler_LegLower_L",
+   "parent": "UpperFL",
+   "attach": [
+    0.0,
+    -0.0,
+    -34.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "FootFL",
+   "mesh": "SM_Crawler_Foot",
+   "parent": "LowerFL",
+   "attach": [
+    0.0,
+    -0.0,
+    -50.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -60.0,
+    60.0
+   ]
+  },
+  {
+   "name": "UpperFR",
+   "mesh": "SM_Crawler_LegUpper_R",
+   "parent": "SegFront",
+   "attach": [
+    20.0,
+    24.5,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "LowerFR",
+   "mesh": "SM_Crawler_LegLower_R",
+   "parent": "UpperFR",
+   "attach": [
+    0.0,
+    -0.0,
+    -34.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "FootFR",
+   "mesh": "SM_Crawler_Foot",
+   "parent": "LowerFR",
+   "attach": [
+    0.0,
+    -0.0,
+    -50.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -60.0,
+    60.0
+   ]
+  },
+  {
+   "name": "UpperML",
+   "mesh": "SM_Crawler_LegUpper_L",
+   "parent": "SegMid",
+   "attach": [
+    0.0,
+    -23.5,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "LowerML",
+   "mesh": "SM_Crawler_LegLower_L",
+   "parent": "UpperML",
+   "attach": [
+    0.0,
+    -0.0,
+    -34.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "FootML",
+   "mesh": "SM_Crawler_Foot",
+   "parent": "LowerML",
+   "attach": [
+    0.0,
+    -0.0,
+    -50.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -60.0,
+    60.0
+   ]
+  },
+  {
+   "name": "UpperMR",
+   "mesh": "SM_Crawler_LegUpper_R",
+   "parent": "SegMid",
+   "attach": [
+    0.0,
+    23.5,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "LowerMR",
+   "mesh": "SM_Crawler_LegLower_R",
+   "parent": "UpperMR",
+   "attach": [
+    0.0,
+    -0.0,
+    -34.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "FootMR",
+   "mesh": "SM_Crawler_Foot",
+   "parent": "LowerMR",
+   "attach": [
+    0.0,
+    -0.0,
+    -50.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -60.0,
+    60.0
+   ]
+  },
+  {
+   "name": "UpperRL",
+   "mesh": "SM_Crawler_LegUpper_L",
+   "parent": "SegRear",
+   "attach": [
+    -20.0,
+    -23.5,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "LowerRL",
+   "mesh": "SM_Crawler_LegLower_L",
+   "parent": "UpperRL",
+   "attach": [
+    0.0,
+    -0.0,
+    -34.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "FootRL",
+   "mesh": "SM_Crawler_Foot",
+   "parent": "LowerRL",
+   "attach": [
+    0.0,
+    -0.0,
+    -50.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -60.0,
+    60.0
+   ]
+  },
+  {
+   "name": "UpperRR",
+   "mesh": "SM_Crawler_LegUpper_R",
+   "parent": "SegRear",
+   "attach": [
+    -20.0,
+    23.5,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "LowerRR",
+   "mesh": "SM_Crawler_LegLower_R",
+   "parent": "UpperRR",
+   "attach": [
+    0.0,
+    -0.0,
+    -34.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -150.0,
+    150.0
+   ]
+  },
+  {
+   "name": "FootRR",
+   "mesh": "SM_Crawler_Foot",
+   "parent": "LowerRR",
+   "attach": [
+    0.0,
+    -0.0,
+    -50.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -60.0,
+    60.0
+   ]
+  }
+ ],
+ "points": {
+  "muzzle": [
+   86.0,
+   0,
+   33.0
+  ],
+  "eye": [
+   63.2,
+   -7.0,
+   51.2
+  ],
+  "core": [
+   0.5,
+   0,
+   50.0
+  ],
+  "center": [
+   0,
+   0,
+   36.0
+  ],
+  "bite": [
+   90.0,
+   0,
+   33.0
+  ],
+  "smoke": [
+   -46.0,
+   16.0,
+   58.0
+  ],
+  "hip_0": [
+   46.2,
+   -24.5,
+   36.0
+  ],
+  "foot_0": [
+   64.0,
+   -66.0,
+   6.0
+  ],
+  "hip_1": [
+   46.2,
+   24.5,
+   36.0
+  ],
+  "foot_1": [
+   64.0,
+   66.0,
+   6.0
+  ],
+  "hip_2": [
+   0.0,
+   -23.5,
+   36.0
+  ],
+  "foot_2": [
+   1.0,
+   -70.0,
+   6.0
+  ],
+  "hip_3": [
+   0.0,
+   23.5,
+   36.0
+  ],
+  "foot_3": [
+   1.0,
+   70.0,
+   6.0
+  ],
+  "hip_4": [
+   -46.2,
+   -23.5,
+   36.0
+  ],
+  "foot_4": [
+   -62.0,
+   -66.0,
+   6.0
+  ],
+  "hip_5": [
+   -46.2,
+   23.5,
+   36.0
+  ],
+  "foot_5": [
+   -62.0,
+   66.0,
+   6.0
+  ]
+ },
+ "points_local": {
+  "muzzle": {
+   "part": "SegFront",
+   "p": [
+    59.8,
+    -0.0,
+    -3.0
+   ]
+  },
+  "eye": {
+   "part": "SegFront",
+   "p": [
+    37.0,
+    -7.0,
+    15.2
+   ]
+  },
+  "core": {
+   "part": "SegMid",
+   "p": [
+    0.5,
+    -0.0,
+    14.0
+   ]
+  },
+  "center": {
+   "part": "SegMid",
+   "p": [
+    0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  "bite": {
+   "part": "SegFront",
+   "p": [
+    63.8,
+    -0.0,
+    -3.0
+   ]
+  },
+  "smoke": {
+   "part": "SegRear",
+   "p": [
+    -19.8,
+    16.0,
+    22.0
+   ]
+  }
+ },
+ "legs": [
+  {
+   "hip": [
+    46.2,
+    -24.5,
+    36.0
+   ],
+   "foot": [
+    64.0,
+    -66.0,
+    6.0
+   ],
+   "upper": 34.0,
+   "lower": 50.0,
+   "sole": 6.0,
+   "pole": [
+    0.0,
+    -0.1483,
+    0.9889
+   ],
+   "group": 0,
+   "parent": "SegFront",
+   "parts": [
+    "UpperFL",
+    "LowerFL",
+    "FootFL"
+   ]
+  },
+  {
+   "hip": [
+    46.2,
+    24.5,
+    36.0
+   ],
+   "foot": [
+    64.0,
+    66.0,
+    6.0
+   ],
+   "upper": 34.0,
+   "lower": 50.0,
+   "sole": 6.0,
+   "pole": [
+    0.0,
+    0.1483,
+    0.9889
+   ],
+   "group": 1,
+   "parent": "SegFront",
+   "parts": [
+    "UpperFR",
+    "LowerFR",
+    "FootFR"
+   ]
+  },
+  {
+   "hip": [
+    0.0,
+    -23.5,
+    36.0
+   ],
+   "foot": [
+    1.0,
+    -70.0,
+    6.0
+   ],
+   "upper": 34.0,
+   "lower": 50.0,
+   "sole": 6.0,
+   "pole": [
+    0.0,
+    -0.1483,
+    0.9889
+   ],
+   "group": 1,
+   "parent": "SegMid",
+   "parts": [
+    "UpperML",
+    "LowerML",
+    "FootML"
+   ]
+  },
+  {
+   "hip": [
+    0.0,
+    23.5,
+    36.0
+   ],
+   "foot": [
+    1.0,
+    70.0,
+    6.0
+   ],
+   "upper": 34.0,
+   "lower": 50.0,
+   "sole": 6.0,
+   "pole": [
+    0.0,
+    0.1483,
+    0.9889
+   ],
+   "group": 0,
+   "parent": "SegMid",
+   "parts": [
+    "UpperMR",
+    "LowerMR",
+    "FootMR"
+   ]
+  },
+  {
+   "hip": [
+    -46.2,
+    -23.5,
+    36.0
+   ],
+   "foot": [
+    -62.0,
+    -66.0,
+    6.0
+   ],
+   "upper": 34.0,
+   "lower": 50.0,
+   "sole": 6.0,
+   "pole": [
+    0.0,
+    -0.1483,
+    0.9889
+   ],
+   "group": 0,
+   "parent": "SegRear",
+   "parts": [
+    "UpperRL",
+    "LowerRL",
+    "FootRL"
+   ]
+  },
+  {
+   "hip": [
+    -46.2,
+    23.5,
+    36.0
+   ],
+   "foot": [
+    -62.0,
+    66.0,
+    6.0
+   ],
+   "upper": 34.0,
+   "lower": 50.0,
+   "sole": 6.0,
+   "pole": [
+    0.0,
+    0.1483,
+    0.9889
+   ],
+   "group": 1,
+   "parent": "SegRear",
+   "parts": [
+    "UpperRR",
+    "LowerRR",
+    "FootRR"
+   ]
+  }
+ ],
+ "weakpoints": [
+  {
+   "part": "SegMid",
+   "center": [
+    0.5,
+    0,
+    13.5
+   ],
+   "radius": 13.0
+  }
+ ]
+}

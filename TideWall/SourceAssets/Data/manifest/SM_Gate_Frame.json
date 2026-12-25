@@ -1,0 +1,32 @@
+{
+ "name": "SM_Gate_Frame",
+ "file": "SM_Gate_Frame.fbx",
+ "tris": 7188,
+ "verts": 4408,
+ "slots": [
+  "MI_SteelPaint_Teal",
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_SteelPaint_Oxide",
+  "MI_StoneTrim"
+ ],
+ "size_cm": [
+  274.66,
+  1370.0,
+  2193.0
+ ],
+ "min_cm": [
+  -83.94,
+  -685.0,
+  -98.0
+ ],
+ "max_cm": [
+  190.72,
+  685.0,
+  2095.0
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,28 @@
+{
+ "name": "SM_Ring_Wall",
+ "file": "SM_Ring_Wall.fbx",
+ "tris": 1528,
+ "verts": 792,
+ "slots": [
+  "MI_IronForged",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  21.77,
+  50.0,
+  50.0
+ ],
+ "min_cm": [
+  -0.4,
+  -25.0,
+  -25.0
+ ],
+ "max_cm": [
+  21.37,
+  25.0,
+  25.0
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

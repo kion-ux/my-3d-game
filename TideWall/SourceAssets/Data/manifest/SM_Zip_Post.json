@@ -1,0 +1,31 @@
+{
+ "name": "SM_Zip_Post",
+ "file": "SM_Zip_Post.fbx",
+ "tris": 3440,
+ "verts": 1866,
+ "slots": [
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_BrassAged",
+  "MI_Lantern",
+  "MI_CanvasCloth_Madder"
+ ],
+ "size_cm": [
+  250.33,
+  161.19,
+  299.21
+ ],
+ "min_cm": [
+  -175.54,
+  -80.76,
+  -0.71
+ ],
+ "max_cm": [
+  74.79,
+  80.43,
+  298.5
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

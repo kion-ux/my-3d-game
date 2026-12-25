@@ -1,0 +1,30 @@
+{
+ "name": "SM_Zip_Handle",
+ "file": "SM_Zip_Handle.fbx",
+ "tris": 2336,
+ "verts": 1232,
+ "slots": [
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre",
+  "MI_LeatherWorn"
+ ],
+ "size_cm": [
+  29.76,
+  49.0,
+  47.66
+ ],
+ "min_cm": [
+  -14.88,
+  -24.5,
+  -38.3
+ ],
+ "max_cm": [
+  14.88,
+  24.5,
+  9.36
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,54 @@
+{
+ "id": "WHEEL",
+ "display_ja": "大水車",
+ "parts": [
+  {
+   "name": "Frame",
+   "mesh": "SM_Wheel_Frame",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Rim",
+   "mesh": "SM_Wheel_Rim",
+   "parent": null,
+   "attach": [
+    0,
+    0,
+    0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 360
+   }
+  }
+ ],
+ "points": {
+  "axle": [
+   0,
+   0,
+   0
+  ],
+  "splash": [
+   -150.0,
+   0,
+   -540.0
+  ],
+  "top": [
+   0,
+   0,
+   600.0
+  ]
+ }
+}

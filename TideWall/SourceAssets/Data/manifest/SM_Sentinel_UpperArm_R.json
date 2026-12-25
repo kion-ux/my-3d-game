@@ -1,0 +1,32 @@
+{
+ "name": "SM_Sentinel_UpperArm_R",
+ "file": "SM_Sentinel_UpperArm_R.fbx",
+ "tris": 1744,
+ "verts": 950,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged",
+  "MI_IronForged",
+  "MI_SteelPaint_Ochre",
+  "MI_SteelPaint_Teal",
+  "MI_LeatherWorn"
+ ],
+ "size_cm": [
+  29.91,
+  19.96,
+  63.24
+ ],
+ "min_cm": [
+  -14.95,
+  -9.26,
+  -48.29
+ ],
+ "max_cm": [
+  14.95,
+  10.7,
+  14.95
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

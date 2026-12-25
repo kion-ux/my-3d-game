@@ -1,0 +1,27 @@
+{
+ "name": "SM_Bell_Clapper",
+ "file": "SM_Bell_Clapper.fbx",
+ "tris": 452,
+ "verts": 228,
+ "slots": [
+  "MI_IronForged"
+ ],
+ "size_cm": [
+  19.22,
+  19.22,
+  118.25
+ ],
+ "min_cm": [
+  -9.61,
+  -9.61,
+  -112.5
+ ],
+ "max_cm": [
+  9.61,
+  9.61,
+  5.75
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

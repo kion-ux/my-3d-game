@@ -1,0 +1,32 @@
+{
+ "name": "SM_Crane_Jib",
+ "file": "SM_Crane_Jib.fbx",
+ "tris": 9132,
+ "verts": 4958,
+ "slots": [
+  "MI_IronForged",
+  "MI_TimberOak",
+  "MI_StoneRubble",
+  "MI_RopeHemp",
+  "MI_BrassAged",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  1572.42,
+  244.0,
+  407.8
+ ],
+ "min_cm": [
+  -346.14,
+  -122.0,
+  0.2
+ ],
+ "max_cm": [
+  1226.27,
+  122.0,
+  408.0
+ ],
+ "collisions": 9,
+ "vcol": true,
+ "uv": 1
+}

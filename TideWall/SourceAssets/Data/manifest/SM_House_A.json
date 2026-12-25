@@ -1,0 +1,32 @@
+{
+ "name": "SM_House_A",
+ "file": "SM_House_A.fbx",
+ "tris": 13034,
+ "verts": 23086,
+ "slots": [
+  "MI_PlasterLime_Cream",
+  "MI_TimberOak",
+  "MI_GlassLit",
+  "MI_StoneRubble",
+  "MI_GlassWindow",
+  "MI_RoofClay"
+ ],
+ "size_cm": [
+  1230.25,
+  808.0,
+  1602.16
+ ],
+ "min_cm": [
+  -540.0,
+  -404.0,
+  -100.0
+ ],
+ "max_cm": [
+  690.25,
+  404.0,
+  1502.16
+ ],
+ "collisions": 8,
+ "vcol": true,
+ "uv": 1
+}

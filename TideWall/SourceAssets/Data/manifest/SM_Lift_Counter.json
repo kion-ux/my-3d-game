@@ -1,0 +1,29 @@
+{
+ "name": "SM_Lift_Counter",
+ "file": "SM_Lift_Counter.fbx",
+ "tris": 668,
+ "verts": 384,
+ "slots": [
+  "MI_IronForged",
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Teal"
+ ],
+ "size_cm": [
+  81.0,
+  38.64,
+  207.0
+ ],
+ "min_cm": [
+  -40.5,
+  -15.64,
+  -97.0
+ ],
+ "max_cm": [
+  40.5,
+  23.0,
+  110.0
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

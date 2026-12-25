@@ -1,0 +1,33 @@
+{
+ "name": "SM_Crane_Base",
+ "file": "SM_Crane_Base.fbx",
+ "tris": 8876,
+ "verts": 4984,
+ "slots": [
+  "MI_StoneTrim",
+  "MI_StoneAshlar",
+  "MI_TimberOak",
+  "MI_IronForged",
+  "MI_WoodPaint_Oxide",
+  "MI_BrassAged",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  483.49,
+  470.0,
+  734.73
+ ],
+ "min_cm": [
+  -246.49,
+  -235.0,
+  -99.5
+ ],
+ "max_cm": [
+  237.0,
+  235.0,
+  635.23
+ ],
+ "collisions": 14,
+ "vcol": true,
+ "uv": 1
+}

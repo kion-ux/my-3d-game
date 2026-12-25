@@ -1,0 +1,600 @@
+{
+ "id": "SENTINEL",
+ "display_ja": "歩哨番",
+ "origin": "ground under the pelvis",
+ "parts": [
+  {
+   "name": "Pelvis",
+   "mesh": "SM_Sentinel_Pelvis",
+   "parent": null,
+   "attach": [
+    2.0,
+    -0.0,
+    118.0
+   ],
+   "motion": null,
+   "ik": false,
+   "axis": null,
+   "limits": null
+  },
+  {
+   "name": "Torso",
+   "mesh": "SM_Sentinel_Torso",
+   "parent": "Pelvis",
+   "attach": [
+    -2.0,
+    -0.0,
+    18.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -100.0,
+    "max": 100.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    -100.0,
+    100.0
+   ]
+  },
+  {
+   "name": "Head",
+   "mesh": "SM_Sentinel_Head",
+   "parent": "Torso",
+   "attach": [
+    13.5,
+    -0.0,
+    73.5
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min": -70.0,
+    "max": 70.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    -70.0,
+    70.0
+   ]
+  },
+  {
+   "name": "UpperArmR",
+   "mesh": "SM_Sentinel_UpperArm_R",
+   "parent": "Torso",
+   "attach": [
+    0.0,
+    65.0,
+    72.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": -35.0,
+    "max": 70.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    -35.0,
+    70.0
+   ]
+  },
+  {
+   "name": "ForeArmR",
+   "mesh": "SM_Sentinel_ForeArm_R",
+   "parent": "UpperArmR",
+   "attach": [
+    0.0,
+    -0.0,
+    -48.3
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": -50.0,
+    "max": 60.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    -50.0,
+    60.0
+   ]
+  },
+  {
+   "name": "BarrelR",
+   "mesh": "SM_Sentinel_Barrel",
+   "parent": "ForeArmR",
+   "attach": [
+    51.24,
+    -0.0,
+    0.0
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0.0,
+    "max": 14.0
+   },
+   "ik": false,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0.0,
+    14.0
+   ]
+  },
+  {
+   "name": "UpperArmL",
+   "mesh": "SM_Sentinel_UpperArm_L",
+   "parent": "Torso",
+   "attach": [
+    0.0,
+    -65.0,
+    72.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": -35.0,
+    "max": 70.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    -35.0,
+    70.0
+   ]
+  },
+  {
+   "name": "ForeArmL",
+   "mesh": "SM_Sentinel_ForeArm_L",
+   "parent": "UpperArmL",
+   "attach": [
+    0.0,
+    -0.0,
+    -48.3
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": -50.0,
+    "max": 60.0
+   },
+   "ik": false,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    -50.0,
+    60.0
+   ]
+  },
+  {
+   "name": "Shield",
+   "mesh": "SM_Sentinel_Shield",
+   "parent": "ForeArmL",
+   "attach": [
+    40.32,
+    11.0,
+    0.0
+   ],
+   "motion": null,
+   "ik": false,
+   "axis": null,
+   "limits": null
+  },
+  {
+   "name": "HipL",
+   "mesh": "SM_Sentinel_Hip_L",
+   "parent": "Pelvis",
+   "attach": [
+    0.0,
+    -36.0,
+    0.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": -20.0,
+    "max": 20.0
+   },
+   "ik": false,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -20.0,
+    20.0
+   ]
+  },
+  {
+   "name": "ThighL",
+   "mesh": "SM_Sentinel_Thigh_L",
+   "parent": "Pelvis",
+   "attach": [
+    0.0,
+    -36.0,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -70.0,
+    80.0
+   ]
+  },
+  {
+   "name": "ShinL",
+   "mesh": "SM_Sentinel_Shin_L",
+   "parent": "ThighL",
+   "attach": [
+    0.0,
+    -0.0,
+    -62.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -140.0,
+    0.0
+   ]
+  },
+  {
+   "name": "FootL",
+   "mesh": "SM_Sentinel_Foot_L",
+   "parent": "ShinL",
+   "attach": [
+    0.0,
+    -0.0,
+    -68.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -45.0,
+    45.0
+   ]
+  },
+  {
+   "name": "HipR",
+   "mesh": "SM_Sentinel_Hip_R",
+   "parent": "Pelvis",
+   "attach": [
+    0.0,
+    36.0,
+    0.0
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": -20.0,
+    "max": 20.0
+   },
+   "ik": false,
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -20.0,
+    20.0
+   ]
+  },
+  {
+   "name": "ThighR",
+   "mesh": "SM_Sentinel_Thigh_R",
+   "parent": "Pelvis",
+   "attach": [
+    0.0,
+    36.0,
+    0.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -70.0,
+    80.0
+   ]
+  },
+  {
+   "name": "ShinR",
+   "mesh": "SM_Sentinel_Shin_R",
+   "parent": "ThighR",
+   "attach": [
+    0.0,
+    -0.0,
+    -62.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -140.0,
+    0.0
+   ]
+  },
+  {
+   "name": "FootR",
+   "mesh": "SM_Sentinel_Foot_R",
+   "parent": "ShinR",
+   "attach": [
+    0.0,
+    -0.0,
+    -68.0
+   ],
+   "motion": null,
+   "ik": true,
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -45.0,
+    45.0
+   ]
+  }
+ ],
+ "points": {
+  "muzzle": [
+   118.584,
+   65.0,
+   159.7
+  ],
+  "eye": [
+   26.5,
+   0,
+   234.5
+  ],
+  "core": [
+   -54.5,
+   0,
+   178.0
+  ],
+  "center": [
+   0,
+   0,
+   171.0
+  ],
+  "smoke": [
+   -29.0,
+   -9.5,
+   262.0
+  ],
+  "shield": [
+   53.32,
+   -51.0,
+   154.7
+  ],
+  "hip_0": [
+   2.0,
+   -36.0,
+   118.0
+  ],
+  "foot_0": [
+   3.0,
+   -40.0,
+   16.0
+  ],
+  "hip_1": [
+   2.0,
+   36.0,
+   118.0
+  ],
+  "foot_1": [
+   3.0,
+   40.0,
+   16.0
+  ]
+ },
+ "points_local": {
+  "muzzle": {
+   "part": "BarrelR",
+   "p": [
+    67.344,
+    -0.0,
+    0.0
+   ]
+  },
+  "eye": {
+   "part": "Head",
+   "p": [
+    13.0,
+    -0.0,
+    25.0
+   ]
+  },
+  "core": {
+   "part": "Torso",
+   "p": [
+    -54.5,
+    -0.0,
+    42.0
+   ]
+  },
+  "center": {
+   "part": "Torso",
+   "p": [
+    0.0,
+    -0.0,
+    35.0
+   ]
+  },
+  "smoke": {
+   "part": "Torso",
+   "p": [
+    -29.0,
+    -9.5,
+    126.0
+   ]
+  },
+  "shield": {
+   "part": "Shield",
+   "p": [
+    13.0,
+    3.0,
+    -5.0
+   ]
+  }
+ },
+ "legs": [
+  {
+   "hip": [
+    2.0,
+    -36.0,
+    118.0
+   ],
+   "foot": [
+    3.0,
+    -40.0,
+    16.0
+   ],
+   "upper": 62.0,
+   "lower": 68.0,
+   "sole": 16.0,
+   "pole": [
+    -0.995,
+    -0.0995,
+    0.0
+   ],
+   "group": 0,
+   "parent": "Pelvis",
+   "parts": [
+    "ThighL",
+    "ShinL",
+    "FootL"
+   ]
+  },
+  {
+   "hip": [
+    2.0,
+    36.0,
+    118.0
+   ],
+   "foot": [
+    3.0,
+    40.0,
+    16.0
+   ],
+   "upper": 62.0,
+   "lower": 68.0,
+   "sole": 16.0,
+   "pole": [
+    -0.995,
+    0.0995,
+    0.0
+   ],
+   "group": 1,
+   "parent": "Pelvis",
+   "parts": [
+    "ThighR",
+    "ShinR",
+    "FootR"
+   ]
+  }
+ ],
+ "weakpoints": [
+  {
+   "part": "Torso",
+   "center": [
+    -53.5,
+    0,
+    42.0
+   ],
+   "radius": 16.0
+  }
+ ]
+}

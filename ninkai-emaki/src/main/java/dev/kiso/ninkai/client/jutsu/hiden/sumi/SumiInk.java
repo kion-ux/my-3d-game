@@ -33,7 +33,7 @@ final class SumiInk {
     /** 大筆が空に残す筆跡 */
     static BrushTrail trail(boolean wet, float life) {
         BrushTrail t = new BrushTrail(wet ? KOI : USU, life);
-        t.layer(0).ramp(wet ? USU : KAMI).heat(0.7F).bloom(0).glow(0).alpha(wet ? 0.75F : 0.5F);
+        t.layer(0).ramp(KAMI).heat(0.5F).bloom(0).glow(0).lit(0.6F).alpha(wet ? 0.62F : 0.5F); // 縁に紙の白が残る。暗い所でも形が沈まない
         t.layer(1).heat(0.8F).bloom(0).glow(0);
         t.layer(2).heat(0.55F).bloom(0).glow(0);
         return t;
@@ -59,6 +59,19 @@ final class SumiInk {
         String s = "ink_splash_" + (1 + c.random.nextInt(5));
         c.decal(sprite("ink_blot", USU).lit(0.7F).alpha(0.55F).frameAt(0.8F), g, size * 1.25F, yaw + 60, (int) (life * 0.8F));
         c.decal(sprite(s, KOI).lit(0.6F).alpha(0.92F).frameAt(0.62F), g, size, yaw, life);
+    }
+
+    /** 肉球の跡。dir=爪先の向き */
+    static void paw(FxContext c, Vec3 at, Vec3 dir, float size, int life) {
+        double y = Targets.groundY(c.level, at.x, at.y + 0.6, at.z, 1, 4);
+        if (Double.isNaN(y)) return;
+        Vec3 g = new Vec3(at.x, y, at.z), f = dir.multiply(1, 0, 1).normalize(), r = f.cross(UP);
+        FxStyle s = sprite("ink_blot", KOI).lit(0.6F).frameAt(0.35F);
+        c.decal(s.copy(), g.subtract(f.scale(size * 0.25)), size * 0.95F, c.rand(0, 360), life);
+        for (int i = 0; i < 4; i++) {
+            float a = (i - 1.5F) * 0.52F;
+            c.decal(s.copy(), g.add(f.scale(Mth.cos(a) * size * 0.72)).add(r.scale(Mth.sin(a) * size * 0.86)), size * 0.42F, c.rand(0, 360), life);
+        }
     }
 
     /** 棘の立った墨の王冠。k=開き 0..1 gone=散り 0..1 */

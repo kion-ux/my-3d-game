@@ -136,7 +136,9 @@ public final class OofudeFx {
         }
         boolean wet = wet(cut.who) > 0, own = cut.own();
         BrushTrail band = SumiInk.trail(wet, own ? 7 : 11);
+        if (own) band.layer(0).alpha(0.25F);
         List<Vec3> shed = new ArrayList<>();
+        Vec3[] last = new Vec3[1];
         cut.draw(16, (d, age) -> {
             Vec3 tip = tip(cut.who), neck = spot(cut.who, "kubi");
             if (tip != null && neck != null && age > cut.hit - 3.4F && age < cut.hit + 1.5F) {
@@ -144,8 +146,10 @@ public final class OofudeFx {
                 if (own) {
                     // 手元の穂は画面の端を通る。筆跡だけ、少し先の目の前の空へ引く
                     Vec3 eye = cut.who.getEyePosition(d.partial()), look = cut.who.getViewVector(d.partial());
-                    Vec3 v = neck.lerp(tip, 0.62).subtract(eye).normalize().scale(2.7).add(look.scale(0.5)).add(0, 0.55, 0);
-                    band.add(d.time(), eye.add(v), hair, 0.40F);
+                    Vec3 v = neck.lerp(tip, 0.62).subtract(eye).normalize().scale(2.7).add(look.scale(0.5)).add(0, 0.18, 0);
+                    // 幅は、目の前の面の中で運びに直角。線に痩せない
+                    if (last[0] != null && v.distanceToSqr(last[0]) > 1.0E-3) band.add(d.time(), eye.add(v), v.subtract(last[0]).cross(v), 0.36F);
+                    last[0] = v;
                 } else
                 // 毛の腹が面を擦る。先ほど濃く、付け根は掠れる
                 band.add(d.time(), neck.lerp(tip, 0.62), hair, (float) hair.length() * 0.62F);

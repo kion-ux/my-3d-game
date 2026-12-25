@@ -1,0 +1,21 @@
+{
+ "template": "ninkai:homura/tsuji_no_ie",
+ "size": [
+  15,
+  15,
+  15
+ ],
+ "ground": 1,
+ "lot": [
+  2,
+  2,
+  12,
+  12
+ ],
+ "door": 9,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "meshi"
+ ]
+}

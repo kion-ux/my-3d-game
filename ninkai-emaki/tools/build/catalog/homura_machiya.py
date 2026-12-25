@@ -162,8 +162,205 @@ def gofukuya():
     ro = Room(c, 9, 1, 11, 4, 5, 3, P)
     ro.along("north", [["tansu", "tansu"], ["tansu", "tsubo"], "hako"]); ro.lamp(10, 3)
     c.npc(4, 5, 10, "weaver", "north")
-    c.loot(9, 5, 1, "ninkai:chests/machiya", "barrel", "south")
+    c.loot(9, 5, 1, "ninkai:chests/mise", "barrel", "south")
     c.mark("rope", 1, 6, D + 1); c.mark("rope", W - 1, 6, D + 1)
     c.set(W - 2, 0, -1, "ninkai:shikiishi_slab[type=bottom]")
     c.meta.update(lot=(0, 0, W, D + 1), door=2, cuts=[4, 8], eyes=[("shop", (2.2, 1.62, 11.6), (6.5, 1.7, 4.5)), ("day street", (-1.5, 1.62, 21), (7, 3.4, 12)), ("loom", (1.4, 6.6, 9.5), (10, 5.4, 11.5))])
+    return c
+
+
+@blueprint("homura/kura_no_ie", roles=["house"])
+def kura_no_ie():
+    """蔵のある家。妻を通りへ向けた二階家(二階の縁に高欄)と、渡り廊下でつながる海鼠壁の土蔵。東の庭は塀と木戸で囲う"""
+    c = Canvas(seed=31)
+    P = pal("homura", accent="gray")
+    X, D = 8, 13
+    base(c, 0, 0, X, D, P, (1, 9, 7, 12))
+    c.fill(0, 0, 0, X, 0, 8, P["stone"])
+    # --- 母屋の壁
+    f = Face(c, "south", 0, X, D, P)
+    f.draw(4, ["=========", "|hhhhhhh|", "|KK|   ||", "|KK|   ||", "|bb|   ||"])
+    f.door(4, 0, 3, open=(1,))
+    g = Face(c, "south", 0, X, D - 1, P)                          # 二階の正面は1マス引っ込む(前は縁)
+    g.draw(8, ["=========", "|hhhhhhh|", "|SSSSSSS|", "|SSSSSSS|"])
+    n = Face(c, "north", 0, X, 0, P)
+    n.draw(8, ["=========", "|hhh|hhh|", "|pKp|pKp|", "|BBB|BBB|", "=========", "|hhh|hhh|", "|pRp|pRp|", "|bbb|bbb|", "|ooo|ooo|"])
+    n.door(6, 1, 1)
+    rows = ["==============", "|hhhh|hhh|hhh|", "|wwww|pKp|www|", "|BBBB|BBB|BBB|", "==============", "|hhhh|hhh|hhh|", "|wKKw|pRp|www|", "|bbbb|bbb|bbb|", "|oooo|ooo|ooo|"]
+    e = Face(c, "east", 0, D, X, P); e.draw(8, rows)              # 左が z=12
+    w = Face(c, "west", 0, D, 0, P); w.draw(8, rows)
+    for x in (0, X):                                              # 二階の縁の側は手摺
+        c.fill(x, 5, D, x, 7, D, "air"); c.set(x, 4, D, P.s("pillar", axis="x"))
+        c.fill(x, 5, D, x, 7, D, P.s("post", axis="y"))
+    c.fill(1, 4, D, X - 1, 4, D, P["engawa"], type="top", axis="z")
+    c.fill(1, 5, D, X - 1, 5, D, P["rail"])
+    c.fill(0, 8, D, X, 8, D, P.s("pillar", axis="x"))
+    tri = []
+    r = gable((-2, -1, X + 2, D + 2), 8, "LLSSSS", "z").place(c, P["roof"])
+    r.gable_wall(c, ring(0, 0, X, D), 9, P["wall"])
+    f.eave(-1, X + 1, 3, 3, "LL")
+    # 妻の意匠: 梁・束・格子窓・懸魚がわりの組物
+    for z, o in ((D, "south"), (0, "north")):
+        q = Face(c, o, 0, X, z, P)
+        q.draw(11, ["   ===   ", "  hCCCh  "])
+    f.lanterns((4, 6), 2, d=2)
+    c.set(1, 0, D + 1, P.furn("shiba")[0]); c.set(2, 0, D + 1, P.furn("ume")[0])
+    # --- 一階
+    c.fill(1, 0, 1, 7, 0, 8, P["itanoma"], axis="z")
+    c.fill(1, 4, 1, 7, 4, D - 1, P["itanoma"], axis="z")
+    Face(c, "south", 1, 7, 4, P).draw(3, ["hhhhhhh", "wffwwww", "wffwwww"])
+    c.air(1, 0, 1, 7, 3, D - 1)
+    yard.hakokaidan(c, [(7, 8), (7, 7), (7, 6), (7, 5)], 1, "north", P)
+    c.air(7, 4, 6, 7, 4, 7, keep=False)
+    for x in (3, 4, 5):
+        c.set(x, 0, 9, "ninkai:shikiishi_slab[type=bottom]")
+    Room(c, 1, 5, 6, 8, 1, 3, P).irori(3, 6)
+    kit = Room(c, 1, 1, 7, 3, 1, 3, P)
+    e.door(D - 2, 1, 1); kit.scan()
+    kit.kitchen("north")
+    gen = Room(c, 1, 9, 7, D - 1, 0, 4, P)
+    gen.along("east", [["hako", "bonsai"], "hako"]); gen.along("west", [None, ["tansu", "ikebana"]]); gen.lamp(4, 11, drop=1)
+    c.npc(4, 1, 8, "villager", "south")
+    # --- 二階: 表の座敷、階段の間、寝間
+    Face(c, "south", 1, 7, 8, P).draw(7, ["hhhhhhh", "wwFFFww", "wwFFFww"])
+    Face(c, "south", 1, 7, 4, P).draw(7, ["hhhhhhh", "wwffwww", "wwffwww"])
+    c.fill(1, 8, 1, 7, 8, D - 2, P["ceiling"])
+    c.air(1, 5, 1, 7, 7, D - 2)
+    for z in (5, 6, 7):
+        if z > 5:
+            c.set(6, 5, z, P["rail"])
+    Room(c, 1, 9, 7, D - 2, 5, 3, P).tatami(toko="west")
+    mid = Room(c, 1, 5, 5, 7, 5, 3, P)
+    mid.along("west", ["hondana", "zen", ["tansu", "bonsai"]]); mid.lamp(3, 6)
+    Room(c, 1, 1, 7, 3, 5, 3, P).bedroom(3).loot("ninkai:chests/machiya")
+    # --- 土蔵: 石の腰、海鼠壁、漆喰、観音開きの代わりの板戸
+    x0, z0, x1, z1 = 11, 1, 17, 7
+    base(c, x0, z0, x1, z1, P)
+    c.fill(x0, 0, z0, x1, 0, z1, P["stone"])
+    c.frame(x0, 1, z0, x1, 2, z1, P["namako"]); c.frame(x0, 3, z0, x1, 8, z1, P["plain"])
+    c.air(x0 + 1, 1, z0 + 1, x1 - 1, 7, z1 - 1, keep=False)
+    c.fill(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1, P["itanoma"], axis="x")
+    c.fill(x0 + 1, 4, z0 + 1, x1 - 1, 4, z1 - 1, P["itanoma"], axis="x")
+    kr = gable((x0 - 1, z0 - 1, x1 + 1, z1 + 1), 8, "LLSS", "z").place(c, P["roof"])
+    kr.gable_wall(c, ring(x0, z0, x1, z1), 8, P["plain"])
+    for o, z in (("south", z1), ("north", z0)):
+        k = Face(c, o, x0, x1, z, P)
+        for u in (2, 3, 4):                                       # 二階の小窓: 庇と、開いた厚い戸
+            k.set(u, 6, P.s("mushiko", facing="out", lit=u == 3))
+        k.set(1, 6, "ninkai:shikkui_wall", 1); k.set(5, 6, "ninkai:shikkui_wall", 1)
+        for u in range(1, 6):
+            k.set(u, 7, S(P["plain"] + "_slab", type="bottom"), 1)
+    k = Face(c, "south", x0, x1, z1, P)
+    k.door(3, 1, 1, "amado"); k.set(3, 0, P["stone"])
+    k.rect(2, 1, 2, 3, "ninkai:shikkui"); k.rect(4, 1, 4, 3, "ninkai:shikkui"); k.set(3, 3, "ninkai:shikkui")
+    k.eave(2, 4, 4, 2, "LL")
+    k.set(3, 0, "ninkai:shikiishi_slab[type=bottom]", 1)
+    ku = Room(c, x0 + 1, z0 + 1, x1 - 1, z1 - 1, 1, 3, P)
+    # 渡り廊下
+    c.fill(9, -1, 1, 10, -1, 3, P["stone"]); c.fill(9, 0, 1, 10, 0, 3, P["engawa"], type="double", axis="x")
+    for z in (1, 3):
+        for x in (9, 10):
+            c.set(x, 1, z, P["board"]); c.set(x, 2, z, P.s("koushi", facing="north" if z == 1 else "south", lit=False)); c.set(x, 3, z, P["wall"])
+    c.fill(9, 1, 2, 10, 3, 2, "air")
+    gable((9, 0, 10, 4), 4, "LL", "x").place(c, P["roof"]); c.fill(9, 4, 2, 10, 4, 2, P["ceiling"])
+    Face(c, "west", 1, 7, x0, P).door(1, 1, 1, "amado")
+    c.set(9, 3, 2, P.furn("chouchin")[0])
+    ku.scan(); ku.storage("ninkai:chests/kura")
+    for y in range(1, 5):                                         # 蔵の梯子
+        c.set(x0 + 1, y, z1 - 1, "ladder[facing=north]")
+    up = Room(c, x0 + 1, z0 + 1, x1 - 1, z1 - 1, 5, 3, P)
+    up.doors.add((x0 + 1, z1 - 2)); up.doors.add((x0 + 1, z1 - 1))
+    up.storage(fill=.6)
+    c.fill(x0 + 1, 8, z0 + 1, x1 - 1, 8, z1 - 1, P["ceiling"], only="empty")
+    # --- 庭と塀
+    yard.hei(c, "south", 9, 17, D, P, ends=True)
+    yard.hei(c, "east", 8, D - 1, 17, P, ends=False)
+    for x in (10, 11, 12):                                        # 木戸
+        c.fill(x, 0, D, x, 2, D, "air")
+    c.fill(9, 0, D, 9, 3, D, P.s("pillar", axis="y")); c.fill(13, 0, D, 13, 3, D, P.s("pillar", axis="y"))
+    c.fill(9, 3, D, 13, 3, D, P.s("pillar", axis="x"))
+    Face(c, "south", 9, 13, D, P).door(1, 0, 3, "koushido", open=(1,))
+    gable((8, D - 1, 14, D + 1), 4, "L", "x").place(c, P["roof"])
+    yard.niwa(c, 9, 8, 16, D - 1, -1, P, seed=4, keep=((10, 12), (11, 12), (12, 12), (11, 11), (14, 8), (13, 8), (15, 8), (9, 8), (9, 9), (9, 10)))
+    for p in ((11, 12), (11, 11), (11, 10), (12, 9), (13, 9), (14, 8)):
+        c.set(p[0], 0, p[1], "ninkai:tobiishi")
+    yard.matsu(c, 16, 0, 10, 5, lean=(-1, 0))
+    yard.tourou(c, 9, 0, 9, P)
+    c.meta.update(lot=(0, 0, 17, D), door=5, cuts=[4, 8], eyes=[("day garden", (12.5, 1.7, 11.6), (13.2, 3, 4)), ("irori", (6.4, 2.7, 8.7), (1.5, 1.4, 5)), ("kura", (16.4, 2.6, 6.4), (12, 1.6, 2)), ("zashiki", (7.6, 6.7, 11.6), (1, 5.4, 9.5)), ("day street", (3, 1.62, 22), (8, 4, 10))])
+    return c
+
+
+@blueprint("homura/tsuji_no_ie", roles=["shop", "meshi"])
+def tsuji_no_ie():
+    """辻の飯屋「赤提灯」。二つの通りに向いた角の家。朱の瓦、ぐるりと回る庇、二階は貸し座敷"""
+    c = Canvas(seed=41)
+    P = pal("homura", noren="ai", roof="yane_shu", accent="brown")
+    N = 10
+    base(c, 0, 0, N, N, P, (1, 1, 9, 9))
+    for o, at in (("south", N), ("east", N)):                     # 表の二面: 戸口と格子
+        f = Face(c, o, 0, N, at, P)
+        if o == "south":
+            f.draw(4, ["wwwwwwwwwww", "|hhhh|RRRR|", "|KKKK|    |", "|KKKK|    |", "|BBBB|    |"])
+            f.door(6, 0, 4, open=(1, 2))
+        else:
+            f.draw(4, ["wwwwwwwwwww", "|RRRR|hhhh|", "|    |KKKK|", "|    |KKKK|", "|    |BBBB|"])
+            f.door(1, 0, 4, open=(1, 2))
+        for u in (range(6, 10) if o == "south" else range(1, 5)):
+            f.set(u, 2, P.s("noren", facing="out"), 1)
+        f.beam(0, N, 3, d=1, type="bottom")
+        f.lanterns((5, 10) if o == "south" else (5, 0), 2, d=1)
+    for o, at in (("north", 0), ("west", 0)):
+        f = Face(c, o, 0, N, at, P)
+        f.draw(4, ["wwwwwwwwwww", "|hhhh|hhhh|", "|wKKw|wRRw|", "|BBBB|BBBB|", "|oooo|oooo|"])
+    skirt((-2, -2, N + 2, N + 2), 4, 3, "LLL", ("south", "east", "north", "west")).place(c, P["roof"])
+    # 二階(1マス引っ込む)
+    for o, at in (("south", 9), ("east", 9), ("north", 1), ("west", 1)):
+        f = Face(c, o, 1, 9, at, P)
+        front = o in ("south", "east")
+        f.draw(8, ["wwwwwwwww", "|SSS|SSS|" if o == "south" else "|SSS|wSS|" if front else "|hhh|hhh|", "|SSS|SSS|" if o == "south" else "|SSS|wSS|" if front else "|wKw|wKw|", "|BBB|BBB|"])
+    tri = []
+    r = irimoya((-1, -1, N + 1, N + 1), 8, "LLLSSS", "x", 3, tri).place(c, P["roof"])
+    r.gable_wall(c, tri + ring(1, 1, 9, 9), 8, P["wall"])
+    # 一階: 土間の飯台、小上がり、板場
+    c.air(1, 0, 1, 9, 3, 9)
+    c.fill(1, 4, 1, 9, 4, 9, P["itanoma"], axis="x")
+    yard.hakokaidan(c, [(9, 2), (8, 2), (7, 2), (6, 2), (5, 2)], 0, "west", P)
+    c.air(6, 4, 2, 7, 4, 2, keep=False)
+    for x, h in ((9, 1), (8, 1), (7, 2), (6, 3), (5, 3)):
+        c.fill(x, 0, 1, x, h - 1, 1, "barrel[facing=up]")
+    c.set(5, 4, 2, "spruce_stairs[facing=west,half=bottom,shape=straight]")
+    c.fill(1, 0, 6, 3, 0, 9, P["itanoma"], axis="z")               # 小上がり
+    ag = Room(c, 1, 6, 3, 9, 1, 3, P); ag.doors = {(3, 7), (3, 8)}; ag.tatami()
+    c.set(4, 0, 7, "ninkai:shikiishi_slab[type=bottom]"); c.set(4, 0, 8, "ninkai:shikiishi_slab[type=bottom]")
+    c.fill(3, 0, 5, 3, 3, 5, P.s("pillar", axis="y")); c.fill(1, 3, 5, 2, 3, 5, P["wall_h"])
+    it = Room(c, 1, 1, 4, 4, 0, 4, P); it.doors = {(4, 3)}
+    it.along("west", ["kama_dai", "kama", "kama", "mizugame"]); it.along("north", [None, "sagyoudai", ["hako", "tsubo"]])
+    for p, s in (((1, 1, 2), "cauldron"), ((1, 1, 3), "flower_pot")):
+        c.set(*p, s)
+    for x, z in ((4, 5), (5, 5), (5, 4)):                         # 板場の台
+        c.set(x, 0, z, "spruce_planks")
+    c.set(4, 1, 5, "white_candle[candles=3,lit=false]"); c.set(5, 1, 5, "flower_pot"); c.set(5, 1, 4, "potted_bamboo")
+    it.lamp(3, 3, drop=1)
+    c.npc(3, 0, 3, "cook", "south", shop="meshi")
+    do = Room(c, 5, 3, 9, 9, 0, 4, P)
+    for x, z in ((7, 5), (8, 5), (6, 8), (7, 8)):
+        do.put(x, z, S("spruce_trapdoor[half=top,open=false,facing=north]"))
+        c.set(x, 1, z, "white_candle[candles=1,lit=true]" if (x + z) % 3 == 0 else "flower_pot" if x == 7 else "air")
+    for x, z in ((7, 4), (8, 4), (7, 6), (8, 6), (6, 7), (7, 7), (6, 9), (7, 9)):
+        do.put(x, z, "spruce_slab[type=bottom]")
+    do.lamp(7, 5, drop=1); do.lamp(7, 8, drop=1)
+    c.npc(9, 0, 6, "villager", "west")
+    # 二階: 廊下と座敷二つ
+    Face(c, "south", 2, 8, 4, P).draw(7, ["hhhhhhh", "wFFwKKw", "wFFwwww"])
+    c.fill(2, 8, 2, 8, 8, 8, P["ceiling"])
+    c.air(2, 5, 2, 8, 7, 8)
+    for x in (5, 6, 7):
+        c.set(x, 5, 3, P["rail"])
+    Room(c, 2, 5, 8, 8, 5, 3, P).tatami(toko="west")
+    Face(c, "south", 0, N, N, P).kanban(5, 3, "meshi", d=2); Face(c, "east", 0, N, N, P).kanban(5, 3, "meshi", d=2)
+    for p in ((-1, 0, 9), (-1, 0, 8), (-1, 1, 9)):                # 酒樽
+        c.set(*p, "barrel[facing=up]")
+    ro = Room(c, 2, 2, 8, 3, 5, 3, P)
+    ro.put(2, 2, ["tansu", "bonsai"], facing="south"); ro.lamp(3, 2); ro.loot("ninkai:chests/machiya")
+    c.meta.update(lot=(0, 0, N, N), door=7, cuts=[4, 8], eyes=[("eatery", (9.4, 1.62, 9.3), (3, 1.2, 2)), ("day street", (17, 1.62, 18), (6, 4, 6)), ("zashiki", (8.4, 6.6, 8.5), (3, 5.5, 5))])
     return c

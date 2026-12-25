@@ -46,7 +46,7 @@ SATO = {      # 里の装い
 FURN = {
     "chouchin": "lantern[hanging=true]",          # 軒から吊る提灯
     "andon": "lantern[hanging=false]",            # 床や台に置く行灯
-    "tourou": ["ninkai:ishigaki_kirikomi_wall", "lantern[hanging=false]", "ninkai:ishigaki_kirikomi_slab[type=bottom]"],   # 石灯籠
+    "tourou": "ninkai:ishidourou",                  # 石灯籠(上の1マスは空ける)
     "rousoku": "white_candle[candles=2,lit=true]",
     "zabuton": "{accent}_carpet", "futon": "white_wool", "futon_kake": "{accent}_carpet",
     "zen": "spruce_slab[type=bottom]",            # 低い膳・卓

@@ -158,7 +158,7 @@ def check(c, ground=-1, dark=5, full=True):
                 f = s["facing"]
                 for d in (f, OPP[f]):
                     a = [c.get(x + DIRS[d][0], y + k, z + DIRS[d][2]) for k in (0, 1)]
-                    if not c.meta.get("deco_doors") and not all(passable(t) or (_top(t) or 0) <= .5 and k == 0 for k, t in enumerate(a)):
+                    if not c.meta.get("deco_doors") and not all(passable(t) or (_top(t) or 0) <= .5 and k == 0 or t.id in ("rankan", "kouran") for k, t in enumerate(a)):
                         say("戸", (x, y, z), f"{d} 側が塞がっている ({a[0]}/{a[1]})")
 
     # 屋根の角: 書いた角と、隣から決まる角の食い違い

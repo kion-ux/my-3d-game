@@ -89,6 +89,9 @@ class Face:
             v = L[ch] if ch in L else ch
             if v is None:
                 continue
+            if ch == "=" and d == 0 and "=" not in (legend or {}) and i + u in (0, self.n - 1):
+                self.set(i + u, y, S(self.P["pillar"], axis="y"), 0)   # 出隅は柱を通す(木口を見せない)
+                continue
             if ch in DOORS and not (legend and ch in legend):
                 b = 0
                 while g.get((i, y - b - 1)) == ch:

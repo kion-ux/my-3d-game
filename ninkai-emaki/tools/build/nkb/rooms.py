@@ -347,6 +347,18 @@ class Room:
         self.lamp()
         return self
 
+    def loot(self, table):
+        """部屋にある樽か箱を1つ、中身入り(戦利品表)に替える。無ければ空いた壁際に置く"""
+        for y in (self.y, self.y + 1):
+            for x in range(self.x0, self.x1 + 1):
+                for z in range(self.z0, self.z1 + 1):
+                    s = self.c.get(x, y, z)
+                    if s is not None and s.id in ("barrel", "chest") and (x, y, z) not in self.c.be:
+                        self.c.loot(x, y, z, table, s.id, s.props.get("facing", "up"))
+                        return self
+        self.along(self.free_sides()[0], ["hako"])
+        return self.loot(table)
+
     def bedroom(self, n=2):
         """寝間: 畳に布団を並べ、枕元に行灯、奥に箪笥"""
         P, y = self.P, self.y

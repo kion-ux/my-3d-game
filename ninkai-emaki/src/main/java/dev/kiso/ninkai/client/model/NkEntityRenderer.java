@@ -200,7 +200,7 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
             NkDraw.model(m, pose.last().pose(), root, buffers, light, overlay, vis);
             if (entity instanceof LivingEntity l) {
                 int soak = vis == NkDraw.Visibility.NORMAL ? SumiLayer.stage(l) : 0;
-                if (soak > 0) NkDraw.coat(m, pose.last().pose(), root, buffers, light, SumiLayer.texture(soak), 0xFFFFFFFF);
+                if (soak > 0) NkDraw.coat(m, pose.last().pose(), root, SumiLayer.coat(buffers, l, partial, soak), light);
                 if (m.dissolve < 0.5F) heldItems(l, m, pose, root, buffers, light);
                 if (vis == NkDraw.Visibility.NORMAL) NkWearables.renderOn(l, m, pose, root, buffers, light, overlay);
             }

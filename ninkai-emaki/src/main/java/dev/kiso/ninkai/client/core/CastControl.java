@@ -357,7 +357,7 @@ public final class CastControl {
     static void slowWhileCasting(MovementInputUpdateEvent e) {
         if (!(e.getEntity() instanceof LocalPlayer p) || !CastState.of(p).busy()) return;
         MoveState move = NinjaStatus.of(p).move;
-        if (move != MoveState.NONE && move != MoveState.CHAKRA_CHARGE) return;
+        if (move != MoveState.NONE && move != MoveState.CHAKRA_CHARGE && move != MoveState.LEAP_CHARGE) return;
         e.getInput().leftImpulse *= 0.85F;
         e.getInput().forwardImpulse *= 0.85F;
     }

@@ -49,7 +49,7 @@ public final class MobilityConfig {
         b.pop().translation(T + "jump").push("jump");
         AIR_JUMPS = b.comment("空中跳躍の最大回数").translation(T + "airJumps").defineInRange("airJumps", 2, 0, 5);
         SECOND_AIR_JUMP_LEVEL = b.comment("2回目の空中跳躍が解放される忍レベル（クリエイティブでは常に解放）").translation(T + "secondAirJumpLevel").defineInRange("secondAirJumpLevel", 10, 1, 100);
-        CHARGED_JUMP = b.comment("溜め跳躍の最大初速（1.15でおよそ7ブロック）").translation(T + "chargedJump").defineInRange("chargedJump", 1.15, 0.5, 2.0);
+        CHARGED_JUMP = b.comment("溜め跳躍の最大初速（1.4でおよそ10ブロック）").translation(T + "chargedJump").defineInRange("chargedJump", 1.4, 0.5, 2.0);
         b.pop().translation(T + "surface").push("surface");
         WATER = b.comment("水上走りを許可").translation(T + "waterRun").define("waterRun", true);
         WALL = b.comment("壁走り・駆け上がり・張り付きを許可").translation(T + "wallMoves").define("wallMoves", true);

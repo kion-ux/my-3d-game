@@ -42,7 +42,7 @@ final class WindStreaks {
         LocalPlayer p = mc.player;
         if (p == null || mc.isPaused()) return;
         MoveState m = MoveEngine.state();
-        boolean fly = m == MoveState.SWING || m == MoveState.WIRE_AIR;
+        boolean fly = m == MoveState.SWING || m == MoveState.WIRE_AIR || m == MoveState.DIVE || m == MoveState.FLOW_AIR;
         Vec3 v = MoveEngine.motion();
         double speed = v.length();
         double high = fly && p.level().isLoaded(p.blockPosition()) ? p.getY() - p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ()) : 0;

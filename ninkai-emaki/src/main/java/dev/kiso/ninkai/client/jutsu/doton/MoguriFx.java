@@ -298,6 +298,11 @@ final class MoguriFx {
             float jolt = 0.05F * Mth.sin(a * 0.7F) * Math.min(1, speed * 3);
             d.at(under.add(f.scale(2.55 + jolt)).add(0, -0.12 + 0.03 * Mth.sin(a * 1.4F) * speed, 0)).litFrom(sky).rotY(yaw).scale(1.05F, 1, 1);
             RockMesh.of("kiriha").draw(d, dim, pebble, 0b10);
+            // 掘る先にほのかな灯り。地脈の黄土の光が、爪の先の土くれを下から照らす
+            float beat = 0.85F + 0.15F * Mth.sin(a * 0.35F);
+            Vec3 vein = under.add(f.scale(1.75)).add(0, -0.30, 0);
+            d.light(vein, 4.2F, 0xE8A850, 1.5F * open * beat);
+            d.light(under.add(f.scale(0.4)).add(0, 0.2, 0), 2.6F, 0xD8B080, 0.6F * open);
             // 天井。格子を世界に留めるので、模様は進むほど後ろへ流れる
             double gx = Math.floor(eye.x / 4) * 4, gz = Math.floor(eye.z / 4) * 4;
             float top = (float) at.y - 0.06F;

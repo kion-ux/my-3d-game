@@ -214,7 +214,46 @@ final class SiteDressing {
         }
     }
 
+    /** 通りに沿って等しい間隔で、左右交互に。戸口や段差に当たる時は前後へ少しずらす */
+    private void row(Settlement.Scatter s) {
+        int left = s.count().pick(p.rand);
+        for (Street st : p.streets) {
+            int side = rnd.nextBoolean() ? 1 : -1;
+            for (int at = Math.min(3, st.len() / 2); at < st.len() - 1 && left > 0; at += s.every(), side = -side) {
+                boolean done = false;
+                for (int k = 0; k < 14 && !done; k++) {
+                    int q = k % 7, step = at + (q % 2 == 0 ? -q / 2 : q / 2 + 1), sd = k < 7 ? side : -side;
+                    if (step < 1 || step >= st.len() - 1 || st.bridge[step] || st.hi[step] - st.lo[step] < 3) {
+                        continue;
+                    }
+                    int t = st.edge(step, sd) - sd;
+                    done = road(s, p.any(s.buildings()), st.wx(step, t), st.wz(step, t), sd > 0 ? st.right.getOpposite() : st.right, st.level[step]);
+                }
+                left -= done ? 1 : 0;
+            }
+        }
+    }
+
+    /** 通りの端に背を付けて置く。置けなければ false */
+    private boolean road(Settlement.Scatter s, ResourceLocation rl, int x, int z, Direction front, int y) {
+        Building b = p.building(rl);
+        Placement q = Placement.centered(rl, b, front, rnd.nextBoolean(), x, z, y, p.swap(s.swap()), s.where());
+        Rect r = q.lot();
+        int bx = front.getStepX() > 0 ? x - r.x0() : front.getStepX() < 0 ? x - r.x1() : 0;
+        int bz = front.getStepZ() > 0 ? z - r.z0() : front.getStepZ() < 0 ? z - r.z1() : 0;
+        q = new Placement(rl, b, q.rot(), q.mirror(), q.ox() + bx, q.oy(), q.oz() + bz, q.swap(), q.zone());
+        if (!flatRoad(q.lot())) {
+            return false;
+        }
+        place(q, true);
+        return true;
+    }
+
     private void scatter(Settlement.Scatter s) {
+        if (s.every() > 0 && s.where().equals("street")) {
+            row(s);
+            return;
+        }
         int want = s.count().pick(p.rand), got = 0;
         List<int[]> spots = switch (s.where()) {
             case "street" -> streetSpots();
@@ -239,29 +278,18 @@ final class SiteDressing {
             ResourceLocation rl = p.any(s.buildings());
             Building b = p.building(rl);
             Direction front = c[2] >= 0 ? Direction.from2DDataValue(c[2]) : Direction.from2DDataValue(rnd.nextInt(4));
-            boolean road = c[3] == 1;
-            Placement q;
-            if (road) {
-                // 通りの端に背を付けて置く
-                q = Placement.centered(rl, b, front, rnd.nextBoolean(), c[0], c[1], c[4], Map.of(), s.where());
-                Rect r = q.lot();
-                int bx = front.getStepX() > 0 ? c[0] - r.x0() : front.getStepX() < 0 ? c[0] - r.x1() : 0;
-                int bz = front.getStepZ() > 0 ? c[1] - r.z0() : front.getStepZ() < 0 ? c[1] - r.z1() : 0;
-                q = new Placement(rl, b, q.rot(), q.mirror(), q.ox() + bx, q.oy(), q.oz() + bz, q.swap(), q.zone());
-                r = q.lot();
-                if (!flatRoad(r)) {
+            if (c[3] == 1) {
+                if (!road(s, rl, c[0], c[1], front, c[4])) {
                     continue;
                 }
             } else {
-                q = Placement.centered(rl, b, front, rnd.nextBoolean(), c[0], c[1], 0, Map.of(), s.where());
+                Placement q = Placement.centered(rl, b, front, rnd.nextBoolean(), c[0], c[1], 0, p.swap(s.swap()), s.where());
                 Rect r = q.lot();
                 if (!r.grow(1).inside(g.area()) || !g.free(r.grow(s.space()), SiteGrid.FREE) || !roomAbove(q)) {
                     continue;
                 }
-                q = q.withGround(ground(c[0], c[1]));
+                place(q.withGround(ground(c[0], c[1])), false);
             }
-            q = new Placement(rl, b, q.rot(), q.mirror(), q.ox(), q.oy(), q.oz(), p.swap(s.swap()), s.where());
-            place(q, road);
             mine.add(c);
             got++;
         }

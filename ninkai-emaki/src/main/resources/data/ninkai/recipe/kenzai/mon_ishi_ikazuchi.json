@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SSS",
+  "SDS",
+  "SSS"
+ ],
+ "key": {
+  "S": {
+   "item": "ninkai:shikiishi"
+  },
+  "D": {
+   "item": "minecraft:purple_dye"
+  }
+ },
+ "result": {
+  "id": "ninkai:mon_ishi_ikazuchi",
+  "count": 7
+ }
+}

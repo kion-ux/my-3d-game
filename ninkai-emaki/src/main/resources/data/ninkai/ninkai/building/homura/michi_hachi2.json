@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:homura/michi_hachi2",
+ "size": [
+  2,
+  2,
+  2
+ ],
+ "ground": 0,
+ "lot": [
+  0,
+  0,
+  1,
+  1
+ ],
+ "door": 0,
+ "foundation": "none"
+}

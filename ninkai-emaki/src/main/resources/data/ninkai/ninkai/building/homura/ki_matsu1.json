@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:homura/ki_matsu1",
+ "size": [
+  7,
+  10,
+  6
+ ],
+ "ground": 1,
+ "lot": [
+  3,
+  2,
+  3,
+  2
+ ],
+ "door": 3,
+ "foundation": "none",
+ "soft": true
+}

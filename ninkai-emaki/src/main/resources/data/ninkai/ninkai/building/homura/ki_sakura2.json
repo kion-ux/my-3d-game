@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:homura/ki_sakura2",
+ "size": [
+  7,
+  7,
+  9
+ ],
+ "ground": 0,
+ "lot": [
+  3,
+  4,
+  3,
+  4
+ ],
+ "door": 3,
+ "foundation": "none",
+ "soft": true
+}

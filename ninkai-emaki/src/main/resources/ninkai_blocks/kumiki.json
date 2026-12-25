@@ -211,6 +211,14 @@
     ]
    ]
   },
+  "mon_ishi_homura": {
+   "kind": "crest",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
   "mon_hayate": {
    "kind": "facing",
    "sound": "wood",
@@ -228,6 +236,14 @@
      16
     ]
    ]
+  },
+  "mon_ishi_hayate": {
+   "kind": "crest",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
   },
   "mon_ikazuchi": {
    "kind": "facing",
@@ -247,6 +263,14 @@
     ]
    ]
   },
+  "mon_ishi_ikazuchi": {
+   "kind": "crest",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
   "mon_iwao": {
    "kind": "facing",
    "sound": "wood",
@@ -265,6 +289,14 @@
     ]
    ]
   },
+  "mon_ishi_iwao": {
+   "kind": "crest",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
+  },
   "mon_mio": {
    "kind": "facing",
    "sound": "wood",
@@ -282,6 +314,14 @@
      16
     ]
    ]
+  },
+  "mon_ishi_mio": {
+   "kind": "crest",
+   "sound": "stone",
+   "hardness": 1.6,
+   "resistance": 6,
+   "needs_tool": true,
+   "map": "stone"
   },
   "kanban_cha": {
    "kind": "facing",

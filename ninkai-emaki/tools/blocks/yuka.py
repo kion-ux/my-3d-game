@@ -74,13 +74,24 @@ def ishidatami_tex(i, koke=0.):
 def shikiishi_tex(i):
     """敷石: 参道の長い切石。鑿の跡を残した御影"""
     t = Tex(32, 32, 'mikage', seed=85, var=i, tone=.52, steps=14)
-    e = bricks(t, 32, 16, .7, .055, 1.0, rough=.02)
-    for _ in range(20):
-        x, y = t.inner(2)
-        a = .75 + t.rng.uniform(-.2, .2)
-        s = (t.seg(x, y, x + np.cos(a) * 2.2, y + np.sin(a) * 2.2) < .5) & (e > 2)
-        t.tone[s] += .05
-        t.tone[t.shift(s, 1, 0) & ~s & (e > 2)] -= .04
+    x, y, r = t.X + .5, np.mod(t.Y + .5, 16), t.Y // 16
+    bx = np.mod(x + 16 * r, 32)
+    ex, ey = np.minimum(bx, 32 - bx), np.minimum(y, 16 - y)
+    q = 1.9
+    e = np.where((ex < q) & (ey < q), q - np.hypot(q - ex, q - ey), np.minimum(ex, ey))      # 角の丸い長石
+    t.tone += np.where(r == 0, .035, -.03) + t.noise(9, 7, 21) * .02
+    if i in (1, 3):                                                                         # 1枚まるごと入る段だけ、石質を変える
+        t.fill('ishi_nezu' if i == 1 else 'ishi_cha', r == 0, .54)
+    for _ in range(16):
+        a, b = t.inner(2)
+        w = .75 + t.rng.uniform(-.2, .2)
+        s = (t.seg(a, b, a + np.cos(w) * 2.2, b + np.sin(w) * 2.2) < .5) & (e > 2)
+        t.tone[s] += .045
+        t.tone[t.shift(s, 1, 0) & ~s & (e > 2)] -= .045
+    lit = (y < 2) | (bx < 2)
+    t.tone += np.where((e >= .8) & (e < 2), np.where(lit, .09, -.09), 0)
+    t.tone[e < .8] = .16 + t.noise(5, 5, 9)[e < .8] * .04
+    t.keep |= e < 2
     return t
 
 

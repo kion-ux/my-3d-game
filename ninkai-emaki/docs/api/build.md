@@ -65,6 +65,9 @@ def koya():
 
 - 屋根: `gable`(切妻) `hip`(寄棟) `irimoya`(入母屋) `skirt`(裳階・庇) `merge`。形は `L`=緩い `S`=急 を軒から棟へ並べる。奥行が奇数なら棟は1本。棟瓦と鬼瓦は自動。
 - 外まわり `yard`: `hei`(塀) `ishigaki`(勾配つき石垣) `steps engawa tourou ido niwa matsu kasa endai maki kemuridashi hoshimono hakokaidan`。
+- 木 `yard.ki(c, x, y, z, "sakura|keyaki|ume", h, r, seed, big)`: 枝先ごとに小さな葉の塊。**大きな箱や一枚板の葉を置かない**。松は `matsu`。出来合いは `homura/ki_*` 7本。
+- 広場は1棟として設計する（`catalog/homura_hiroba.py`）。敷石・縁石・溝・紋・井戸・高札場 `kousatsu`・屋台 `yatai`・灯りをまとめて `layout.plaza.center` に入れ、`plaza` の幅と奥行を同じ寸法にする。x の両端は町家の戸口、z の両端の真ん中は大通りなので空けておく。
+- 紋の敷石 `ninkai:mon_ishi_<里>`（7×7枚で1つ。`hiroba` の `crest()` で敷く）。
 - 道端の小物は `catalog/homura_komono.py`（`homura/ido` 広場の井戸、`homura/michi_*` 辻行灯・灯籠・樽・鉢・俵・薪・水桶）。集落の `scatter` に混ぜる。
 
 ## 部屋（Room）
@@ -89,6 +92,16 @@ def koya():
 
 ## 点検（lint）が見る物
 浮き・支えの無い提灯や暖簾／塞がった戸／合わない屋根の角／歩いて入れない部屋／明るさ5未満の床／敵が湧く暗がり／壁の中の人。わざとの物は `meta sealed=[(x0,y0,z0,x1,y1,z1)]`（入れなくてよい所）、`deco_doors=True`。
+
+## 夜の明るさ
+提灯の絵が光っていても、道が暗ければ夜の里にならない。目安は **道の足元の平均 9 以上、7未満が 15% 以下**（`tools/build/lab.py` の `Site(...).akari("図.png")` が測る）。
+- 通り: 集落の `scatter` に `{"buildings": ["ninkai:homura/michi_akari"], "where": "street", "every": 7}`。`every` を付けると通りの左右交互に等間隔で並ぶ（戸口と段差は自動でよける）。`every` の無い物は散らす。
+- 丈のある灯り（`tsuji_andon` は3段）は `part` を上まで全部置く。光るのは一番上の段だけ。
+- 広場は紋や舞台を囲むように 8〜10 マスおき。
+- 道の材料は集落の `materials`（street side lane shoulder yard paving plaza wall stair）で里ごとに替える。見本は `dev_homura.json`。
+
+## 実機で撮る
+`/place structure` は里全体のチャンクが読み込まれていないと失敗する。先に `cmd forceload add x0 z0 x1 z1`（256チャンクまで）→ `fast 900` → `cmd place structure ninkai:dev_homura 0 0 0`。座標は同じ種の `lab.sh` の書き出しと一致するので、構図は lab.py で決めてから撮る。
 
 ## 組物と看板のブロック
 `tools/blocks/kumiki.py`: 太柱3種、斗栱と出桁(黒・朱)、虫籠窓、門扉 `monpi`、里の紋 `mon_*`、袖看板 `kanban_*`(cha gofuku kusuri kaji yado yu yorozu meshi)、反物棚、野点傘、大提灯 `oochouchin`。大きく張り出す物（紋・傘・大提灯）は、まわりのマスを空けておく。

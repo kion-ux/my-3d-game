@@ -43,12 +43,96 @@
    34
   ],
   "plaza": {
-   "width": 23,
-   "length": 21,
+   "width": 27,
+   "length": 25,
    "center": [
-    "ninkai:homura/ido"
+    "ninkai:homura/hiroba"
    ]
   }
+ },
+ "materials": {
+  "street": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 1
+   }
+  ],
+  "side": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 5
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "lane": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 4
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "shoulder": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 3
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 2
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "yard": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 4
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 2
+   }
+  ],
+  "plaza": [
+   {
+    "block": "ninkai:ishidatami",
+    "weight": 6
+   },
+   {
+    "block": "ninkai:ishidatami_koke",
+    "weight": 1
+   }
+  ],
+  "paving": [
+   {
+    "block": "ninkai:ishidatami",
+    "weight": 7
+   },
+   {
+    "block": "ninkai:ishidatami_koke",
+    "weight": 1
+   }
+  ],
+  "wall": [
+   {
+    "block": "ninkai:ishigaki",
+    "weight": 1
+   }
+  ],
+  "stair": [
+   {
+    "block": "ninkai:ishidatami_stairs",
+    "weight": 1
+   }
+  ]
  },
  "lots": [
   {
@@ -110,15 +194,20 @@
  "scatter": [
   {
    "buildings": [
-    "ninkai:homura/michi_akari",
-    "ninkai:homura/michi_tourou",
-    "ninkai:homura/michi_okidourou",
     "ninkai:homura/michi_akari"
    ],
    "where": "street",
+   "every": 7
+  },
+  {
+   "buildings": [
+    "ninkai:homura/michi_tourou",
+    "ninkai:homura/michi_okidourou"
+   ],
+   "where": "street",
    "count": [
-    26,
-    34
+    16,
+    22
    ]
   },
   {
@@ -126,20 +215,29 @@
     "ninkai:homura/michi_taru",
     "ninkai:homura/michi_sakadaru",
     "ninkai:homura/michi_hachi",
+    "ninkai:homura/michi_hachi2",
     "ninkai:homura/michi_tawara",
     "ninkai:homura/michi_maki",
     "ninkai:homura/michi_mizu",
-    "ninkai:homura/michi_hachi"
+    "ninkai:homura/michi_dai"
    ],
    "where": "street",
    "count": [
-    18,
-    24
-   ]
+    20,
+    26
+   ],
+   "space": 2
   },
   {
    "buildings": [
-    "ninkai:dev/tree"
+    "ninkai:homura/ki_sakura1",
+    "ninkai:homura/ki_sakura2",
+    "ninkai:homura/ki_sakura3",
+    "ninkai:homura/ki_sakura1",
+    "ninkai:homura/ki_keyaki1",
+    "ninkai:homura/ki_keyaki2",
+    "ninkai:homura/ki_matsu1",
+    "ninkai:homura/ki_matsu2"
    ],
    "where": "green",
    "count": [

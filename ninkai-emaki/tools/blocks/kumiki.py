@@ -63,6 +63,61 @@ def mon_tex(name, ground, rim, ink):
     return g, c, s
 
 
+ISHI = {  # 里: (紋の石, 縁の石) 広場に敷く紋。石らしく沈んだ色で、里の色を敷き分ける
+    'homura': ('enshu', 'k_sumi'), 'hayate': ('matsuba', 'k_sumi'), 'ikazuchi': ('murasaki', 'k_sumi'), 'iwao': ('kuchiba', 'k_sumi'), 'mio': ('kon', 'ishi_ao'),
+}
+
+
+def mon_ishi_tex(name):
+    """224x224 = 7x7 枚で1つの紋。御影の切石を弧に敷き、紋と輪を色石で象嵌する。踏まれて角が丸く、目地に苔"""
+    ink, rim = ISHI[name]
+    n = 224
+    t = Tex(n, n, 'mikage', seed=147, tone=.52, wrap=False, steps=14)
+    x, y = t.X + .5 - n / 2, t.Y + .5 - n / 2
+    d, a = np.hypot(x, y), np.arctan2(y, x)
+    rng = np.random.default_rng(148)
+    # 敷石: 中は切石の布積み、輪の外は弧に沿う扇石。e=目地からの距離、k=石の番号
+    e, k = np.full((n, n), 9.), np.zeros((n, n), int)
+    row = np.floor((y + 112) / 18.6667).astype(int)
+    bx = np.mod(x + 112 + (row % 2) * 18.6667, 37.3333)
+    inn = d < 84
+    e[inn] = np.minimum(np.minimum(np.mod(y + 112, 18.6667), 18.6667 - np.mod(y + 112, 18.6667)), np.minimum(bx, 37.3333 - bx))[inn]
+    k[inn] = (row * 9 + np.floor((x + 112 + (row % 2) * 18.6667) / 37.3333).astype(int))[inn]
+    for i, (r0, r1, m) in enumerate(((84, 93, 36), (93, 106, 28), (106, 200, 24))):
+        q = (d >= r0) & (d < r1)
+        w = 2 * np.pi / m
+        f = np.mod(a + i * .11, w)
+        e[q] = np.minimum(np.minimum(d - r0, r1 - d), np.minimum(f, w - f) * d)[q]
+        k[q] = (100 + i * 40 + np.floor(np.mod(a + i * .11, 2 * np.pi) / w).astype(int))[q]
+    tn = rng.uniform(-.075, .075, 400)
+    m = crest_mask(name, n, 40)
+    ring = (d >= 84) & (d < 93)
+    out = d >= 106
+    t.fill(ink, m, .50)
+    t.fill(rim, ring, .52)
+    for c, h in ((np.mod(k, 5) == 2) & ~m & ~ring, 'ishi_nezu'), ((np.mod(k, 7) == 4) & ~m & ~ring, 'ishi_cha'), (out & (np.mod(k, 3) == 0), 'ishi_cha'):
+        t.fill(h, c, .54)
+    t.tone += tn[k] + t.noise(30, 30, 3) * .035 + t.noise(5, 5, 4) * .035
+    g = rng.random((n, n))
+    t.tone += np.where(g < .07, -.05, np.where(g > .95, .05, 0))
+    # 象嵌の縁: 紋の左上に影、右下に光
+    b = m & ~(t.shift(m, 1, 0) & t.shift(m, 0, 1) & t.shift(m, -1, 0) & t.shift(m, 0, -1))
+    t.tone[b] -= .17
+    t.tone[t.shift(m, 1, 1) & ~m] += .07
+    # 目地と角の丸み
+    t.tone += np.where(e < 2.2, -.035, 0) + np.where((e >= 1) & (e < 2) & (np.mod(x + y, 9) < 5), .03, 0)
+    j = e < .8
+    t.tone[j] -= np.where(m, .16, .24)[j]
+    for _ in range(26):
+        r, w = rng.uniform(5, 104), rng.uniform(0, 6.28)
+        walk(t, 112 + np.cos(w) * r, 112 + np.sin(w) * r, n=int(rng.integers(5, 14)), v=-.09)
+    q = t.tone.copy()
+    moss(t, .06, 'koke2', where=np.where(m, -.8, np.where(e < 1.3, np.clip((d - 60) / 110, 0, .5) + .14, -.4)))
+    t.tone = np.minimum(t.tone, q - .04)
+    t.keep[:] = True
+    return t
+
+
 def rim_tex(r):
     t = Tex(32, 32, r, seed=143, tone=.5, steps=14)
     metal(t, 2, .14)
@@ -443,6 +498,25 @@ def build(o):
         o.variants('mon_' + id, {f'facing={f}': v(f'{P}mon_{id}', y) for f, y in Y.items()})
         o.item('mon_' + id, f'{P}mon_{id}', {'gui': {'rotation': [0, 180, 0], 'scale': [.33, .33, .33]}, 'fixed': {'rotation': [0, 0, 0], 'translation': [0, 0, -3], 'scale': [.33, .33, .33]},
                                              'ground': {'translation': [0, 2, 0], 'scale': [.15, .15, .15]}, 'thirdperson_righthand': {'rotation': [0, 180, 0], 'scale': [.2, .2, .2]}, 'firstperson_righthand': {'rotation': [0, 160, 0], 'scale': [.2, .2, .2]}})
+        # 紋の敷石 7x7
+        mi = 'mon_ishi_' + id
+        mon_ishi_tex(id).save(P + mi)
+        o.block(mi, f'紋の敷石（{ja}）', f'Crest Paving ({en})', 'crest', sound='stone', hardness=1.6, resistance=6, needs_tool=True, map='stone', use='広場の真ん中に敷く。続けて置くと7×7枚で1つの紋になる。しゃがんで置くと新しい紋の真ん中', mates='ishidatami shikiishi',
+                states='facing(読む人の立つ側) u(左から 0..6) v(上から 0..6)')
+        if id == 'homura':
+            for u in range(7):
+                for w in range(7):
+                    k = 16 / 7
+                    o.put(_path(f'{P}mon_ishi/{u}_{w}'), {'parent': 'minecraft:block/block', 'textures': {'particle': '#side'}, 'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {
+                        'up': {'texture': '#top', 'uv': [round((u + 1) * k, 4), round((w + 1) * k, 4), round(u * k, 4), round(w * k, 4)], 'cullface': 'up'}, **{f: {'texture': '#side', 'uv': [0, 0, 16, 16], 'cullface': f} for f in ('down', *Y)}}}]}, True)
+        for u in range(7):
+            for w in range(7):
+                o.model(f'{P}{mi}/{u}_{w}', f'{P}mon_ishi/{u}_{w}', {'top': P + mi, 'side': 'ninkai:block/yuka/shikiishi_0'})
+        o.variants(mi, {f'facing={f},u={u},v={w}': v(f'{P}{mi}/{u}_{w}', y) for f, y in Y.items() for u in range(7) for w in range(7)})
+        o.put(_path(f'{P}{mi}/item'), {'parent': 'minecraft:block/block', 'textures': {'top': P + mi, 'side': 'ninkai:block/yuka/shikiishi_0', 'particle': '#side'}, 'elements': [{'from': [0, 6, 0], 'to': [16, 10, 16], 'faces': {
+            'up': {'texture': '#top', 'uv': [16, 16, 0, 0]}, **{f: {'texture': '#side', 'uv': [0, 0, 16, 4] if f != 'down' else [0, 0, 16, 16]} for f in ('down', *Y)}}}]}, True)
+        o.item(mi, f'{P}{mi}/item', {'gui': {'rotation': [55, 180, 0], 'translation': [0, 0, 0], 'scale': [.9, .9, .9]}})
+        o.shaped(mi, 7, ['SSS', 'SDS', 'SSS'], S='shikiishi', D=f'minecraft:{dye[id]}_dye')
         o.shaped('mon_' + id, 1, ['GPG', 'PDP', 'GPG'], G='minecraft:gold_nugget', P='#minecraft:planks', D=f'minecraft:{dye[id]}_dye')
     # 袖看板
     mat = dict(cha='minecraft:green_dye', gofuku='#minecraft:wool', kusuri='minecraft:glass_bottle', kaji='minecraft:iron_ingot', yado='minecraft:lantern', yu='minecraft:water_bucket', yorozu='minecraft:chest', meshi='minecraft:bowl')

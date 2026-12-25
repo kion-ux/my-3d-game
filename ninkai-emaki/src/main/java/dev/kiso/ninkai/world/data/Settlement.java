@@ -144,14 +144,16 @@ public record Settlement(Info info, Terrain terrain, Layout layout, Map<String, 
      *
      * @param where  street(通りの端・家の前) plaza green(敷地の間の緑地) belt(外周の内外) water(水際)
      * @param space  建物や他の小物から空ける幅
+     * @param every  street だけ: 通りに沿って、この間隔で左右交互に並べる(辻行灯など)。0 なら散らす。count は上限になる
      */
-    public record Scatter(List<ResourceLocation> buildings, String where, IRange count, int space, List<String> swap) {
+    public record Scatter(List<ResourceLocation> buildings, String where, IRange count, int space, List<String> swap, int every) {
         static final Codec<Scatter> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.listOf().fieldOf("buildings").forGetter(Scatter::buildings),
             Codec.STRING.fieldOf("where").forGetter(Scatter::where),
-            IRange.CODEC.fieldOf("count").forGetter(Scatter::count),
+            IRange.CODEC.optionalFieldOf("count", new IRange(999, 999)).forGetter(Scatter::count),
             Codec.INT.optionalFieldOf("space", 1).forGetter(Scatter::space),
-            Codec.STRING.listOf().optionalFieldOf("swap", List.of()).forGetter(Scatter::swap)
+            Codec.STRING.listOf().optionalFieldOf("swap", List.of()).forGetter(Scatter::swap),
+            Codec.intRange(0, 64).optionalFieldOf("every", 0).forGetter(Scatter::every)
         ).apply(i, Scatter::new));
     }
 

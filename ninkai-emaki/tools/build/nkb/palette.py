@@ -56,7 +56,7 @@ FURN = {
     "oke": "composter[level=0]", "hako": "barrel[facing=up]", "tawara": "hay_block[axis=x]", "tana": "bookshelf",
     "tansu": "barrel", "hondana": "chiseled_bookshelf[slot_0_occupied=true,slot_1_occupied=true,slot_3_occupied=true,slot_4_occupied=true,slot_5_occupied=true,slot_2_occupied=false]",
     "hata": "loom", "sagyoudai": "crafting_table", "toishi": "grindstone[face=floor]", "kanadoko": "anvil",
-    "ikebana": "potted_azalea_bush", "bonsai": "potted_cherry_sapling", "take_hachi": "potted_bamboo", "tsubo": "flower_pot",
+    "ikebana": "potted_lily_of_the_valley", "bonsai": "potted_cherry_sapling", "take_hachi": "potted_bamboo", "tsubo": "flower_pot",
     "shiba": "azalea_leaves[persistent=true]", "ume": "flowering_azalea_leaves[persistent=true]",
 }
 

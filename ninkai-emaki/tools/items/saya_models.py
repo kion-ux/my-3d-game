@@ -8,30 +8,31 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from nk.anim import BONES  # noqa: E402
-from nk.mathx import norm, skeleton  # noqa: E402
+from nk.mathx import norm  # noqa: E402
 from nk.model import Model, V  # noqa: E402
 from nk.paint import gold, hair, lacquer, rope  # noqa: E402
-from nk.wield import item_matrix  # noqa: E402
 
 KURO_U = (0x0B090F, 0x1D1A24, 0x7A748C)
 SHU_U = (0x6E1410, 0xC2341F, 0xF08050)
 # 手の刀の芯: 板の中心と、柄から切っ先への向き（握り=原点）
-MID, D = V(1.2, -.7, -6.0), norm(V(0, -.174, -.985))
+MID, D = V(0, -.7, -6.0), norm(V(0, -.174, -.985))
+# 実機で納めて立っている時の、腰から見た握り（息と着物の揺れの真ん中で測ったもの）: 位置・切っ先の向き・刃の幅の向き
+_z, _y = -norm(V(-.292, -.291, .911)), V(.900, -.395, .161)
+_x = norm(np.cross(_y, _z))
+HOLD = np.eye(4)
+HOLD[:3, :3], HOLD[:3, 3] = np.stack([_x, np.cross(_z, _x), _z], 1), V(-2.95, 19.70, -6.94)
 
 
 def saya(left=False):
-    from nk.content.clips_ken import sword_osame
     m = Model('wear/saya_l' if left else 'wear/saya', 4, seed=17, max_size=512)
-    pose = sword_osame().solve(0)
-    inv = np.linalg.inv(skeleton(BONES, pose)['hips']) @ item_matrix(pose)
+    inv = HOLD
     s = V(-1, 1, 1) if left else V(1, 1, 1)
     W = norm(np.cross(D, V(1, 0, 0)))               # 刃の幅の向き
 
     def P(u, w=0.0, x=0.0):                          # u=芯に沿って(先が正) w=幅 x=厚み
         return (inv @ [*(MID + D * u + W * w + V(x, 0, 0)), 1])[:3] * s
 
-    up = norm(P(0, 1) - P(0, 0))
+    up = norm(P(0, 0, 1) - P(0, 0))                  # tube は up の向きに薄くなる
     b = m.bone('hips', None, (0, 12, 0))
     bend = lambda u: -.05 * max(0, u - 2) ** 1.25     # 先でわずかに反る
     pts = [P(u, bend(u)) for u in np.linspace(-3.0, 11.0, 6)]

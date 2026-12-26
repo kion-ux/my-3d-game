@@ -291,8 +291,8 @@ final class KageguiFx {
         c.after(NOMU, () -> FxScreen.shake(0.45F, 10, at, 50));
         // 沈んだ所から輪が広がり、瘤が帯の墨をはねて進む
         c.after(MODORU + 3, () -> c.emit("dust_ring_side").ramp(dust).matte().at(at.add(0, 0.2, 0)).ring(m * 0.7F, 0.4F).outward().speed(0.10F, 0.22F).drag(0.9F).life(12, 22).size(0.9F, 1.8F).alpha(Curve.HOLD_FADE).playSpeed().burst(12));
-        c.every(1, i -> {
-            if (i < MODORU + 1 || i > DERU) return;
+        c.every(DERU + 1, i -> {
+            if (i < MODORU + 1) return;
             Vec3 p = o.at(kobu(i, fuchi), 0);
             c.emit("ink_splash_3").ramp(SUMI).glow(0).at(p).ring(0.8F, 0.3F).outward().lift(0.10F).speed(0.08F, 0.20F).gravity(0.03F).life(8, 14).size(0.35F, 0.9F).playSpeed().burst(2);
             c.emit("dust_kick").ramp(dust).matte().at(p).ring(1.0F, 0.3F).outward().speed(0.05F, 0.12F).drag(0.88F).life(8, 14).size(0.3F, 0.7F).alpha(Curve.HOLD_FADE).playSpeed().burst(2);

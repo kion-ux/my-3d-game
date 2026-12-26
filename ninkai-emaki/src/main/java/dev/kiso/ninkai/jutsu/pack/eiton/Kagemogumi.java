@@ -135,6 +135,7 @@ public final class Kagemogumi extends Jutsu {
         if (h.kage != null) h.kage.finish();
         if (!h.naka || !who.isAlive()) return;
         DETA.put(who, ctx.level.getGameTime() + MA);
+        NkAnim.stop(who, "kage_shizumu");
         NkAnim.play(who, "kage_deru");
         ctx.fxOn("ukabu").pos(ctx.groundOr(who.position(), 0.6, 3)).dir(ctx.forward()).send();
         ctx.sound("eiton.kagemogumi.ukabu", 1.1F, 1F);

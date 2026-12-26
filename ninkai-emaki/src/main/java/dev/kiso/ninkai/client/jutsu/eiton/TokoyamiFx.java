@@ -150,8 +150,8 @@ final class TokoyamiFx {
             d.at(at.add(0, -1.5, 0)).rotY(now * 0.05F).dome(ten.erode(Math.max(1 - up, tear)), HANKEI + 1.5F, (HANKEI + 1) * Math.max(0.1F, up));
         });
         // 縁の影の炎
-        c.after(YAMI - 4, () -> c.every(3, i -> {
-            if (i * 3 > AKERU - YAMI || !ikiteru(c)) return;
+        c.after(YAMI - 4, () -> c.every(AKERU - YAMI, i -> {
+            if (i % 3 != 0 || !ikiteru(c)) return;
             for (int k = 0; k < 3; k++) {
                 double a = c.random.nextDouble() * Math.PI * 2, x = at.x + Math.cos(a) * HANKEI, z = at.z + Math.sin(a) * HANKEI;
                 c.emit("shadow_flame").ramp(sumi).glow(0).lit(0).at(new Vec3(x, g.height(x, z), z)).upward(8).speed(0.01F, 0.05F).life(18, 34).size(0.9F, 2.4F).erode(Curve.of(0, 0.05F, 0.6F, 0.2F, 1, 1)).playSpeed().burst(1);
@@ -159,8 +159,9 @@ final class TokoyamiFx {
         }));
         if (!c.mine()) return;
         List<LivingEntity> teki = new ArrayList<>();
-        c.every(5, i -> {
-            if (i * 5 < YAMI - 5 || i * 5 > OBI || !ikiteru(c)) {
+        c.every(OBI + 1, i -> {
+            if (i % 5 != 0) return;
+            if (i < YAMI - 5 || i >= OBI || !ikiteru(c)) {
                 teki.clear();
                 return;
             }
@@ -240,8 +241,8 @@ final class TokoyamiFx {
             for (int i = 0; i < 3; i++) d.light(at.add(f.scale(-5 + i * 6)).add(r.scale(x)).add(0, 1.6, 0), 6.5F, KIN, 2.2F * q * (1 - end));
         });
         // 帯の縁で舞う塵と、照らされて跳ねる草
-        c.every(1, i -> {
-            if (i < OBI || i > OBI_OWARI || !ikiteru(c)) return;
+        c.every(OBI_OWARI + 1, i -> {
+            if (i < OBI || !ikiteru(c)) return;
             Vec3 p = at.add(r.scale(obi(i)));
             for (int k = 0; k < 3; k++) {
                 Vec3 q = p.add(f.scale(-13 + 27 * c.random.nextDouble())).add(0, 0.2, 0);

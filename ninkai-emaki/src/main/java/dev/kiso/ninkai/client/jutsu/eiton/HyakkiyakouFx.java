@@ -355,9 +355,9 @@ final class HyakkiyakouFx {
             });
         }
         // 輪入道の火の粉
-        c.every(2, i -> {
-            if (i * 2 < ARUKI - 8 || i * 2 > TORI) return;
-            Vec3 w = m.at(l.getFirst().s(i * 2), 0.6).add(0, 3.2, 0);
+        c.every(TORI, i -> {
+            if (i % 2 != 0 || i < ARUKI - 8) return;
+            Vec3 w = m.at(l.getFirst().s(i), 0.6).add(0, 3.2, 0);
             c.emit("fire_spark").ramp(FxRamp.FIRE).glow(1).bloom(1).at(w).sphere(3.4F, 1).dir(m.f.scale(-1).add(0, 0.5, 0), 40).speed(0.05F, 0.16F).gravity(-0.003F).drag(0.95F).life(12, 26).size(0.06F, 0.14F).alpha(Curve.HOLD_FADE).burst(2);
         });
     }

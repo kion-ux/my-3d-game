@@ -25,6 +25,7 @@ import tw_textures
 # HISM は中の 1 体ずつを視錐台・距離・LOD で選ぶので、まとめても画面の外の物は描かれない。FAR = 遊べる範囲の外の遠景
 CELLS = {"building": 0.0, "prop": 0.0, "gimmick": 0.0, "ground": 0.0, "helper": 0.0}         # 0 = 分けない
 FAR = ("SM_FarHouse", "SM_Weir_Far")
+SHADOW_SETS = True             # 近くの影を、姿を描かない写しに落とさせる。実機で建物の影が出ないときは False (見える物が自分で落とす。描画は増える)
 CASTERS = (4500.0, 3200.0)     # 近くの影 (CSM) を落とす静物の距離: 建物と背の高い物 / 低い小物。それより遠い影は T_SunDepth が受け持つ
 TAG = "TWBuild"                # この印の付いたアクターだけを作り直す。手で足したものは残る
 MAX_LIGHTS = 24
@@ -324,7 +325,7 @@ def place_cells(stage, cells, step):
             tw.props(actor, wall_surface=surface[look["wall"]], floor_surface=surface[look["floor"]], slope_surface=surface[look["slope"]],
                      surface_flags=look["flags"])
             moves = transforms(cell["places"])
-            actor.set_instances(mesh, moves, look["collision"], False, look["cull"])      # 影は place_casters の入れ物が落とす
+            actor.set_instances(mesh, moves, look["collision"], look["shadow"] and not SHADOW_SETS, look["cull"])      # 影はふつう place_casters の入れ物が落とす
             if actor.num_instances() != len(moves):
                 tw.report().error(f"{name}: {actor.num_instances()} of {len(moves)} instances were placed")
             tw.report().count("instance sets")
@@ -459,7 +460,8 @@ def build():
     stage.clear()
     with tw.progress(len(scene["cells"]) + 2, "レベル") as step:
         place_cells(stage, scene["cells"], step)
-        place_casters(stage, scene["casters"])
+        if SHADOW_SETS:
+            place_casters(stage, scene["casters"])
         step("仕掛け")
         place_play(stage, scene)
         step("光")

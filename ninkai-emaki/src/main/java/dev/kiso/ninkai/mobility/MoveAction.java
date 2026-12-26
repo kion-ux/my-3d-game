@@ -7,7 +7,7 @@ import net.minecraft.util.ByIdMap;
 
 /** 一瞬で終わる動き。クライアントが先に動き、サーバーが検証して周囲へ演出を配る。 */
 public enum MoveAction {
-    /** 瞬身。dir=移動方向 */
+    /** 瞬身。dir=移動方向、power=続けて何度目か（0から）。宙なら {@link MoveCues#AIR} を足す */
     DASH,
     /** 空中跳躍。dir=進行方向 */
     AIR_JUMP,
@@ -32,7 +32,9 @@ public enum MoveAction {
     /** 滑り込み。power=速さ（ブロック/tick） */
     SLIDE,
     /** 急降下に入った。dir=体の向き */
-    DIVE;
+    DIVE,
+    /** 踏ん張って止まる。dir=滑る向き、power=速さ（ブロック/tick） */
+    BRAKE;
 
     static final StreamCodec<ByteBuf, MoveAction> CODEC =
         ByteBufCodecs.idMapper(ByIdMap.continuous(MoveAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), MoveAction::ordinal);

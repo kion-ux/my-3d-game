@@ -27,6 +27,8 @@
   "jutsu.ninkai.hyoton.hyoubaku.yomi": "ひょうばく",
   "jutsu.ninkai.hyoton.hyoubaku.desc": "凍った大瀑布を噴き上げ、敵を氷に閉じ込める。",
   "jutsu.ninkai.hyoton.hakugin_sekai": "白銀世界",
+  "jutsu.ninkai.hyoton.hakugin_sekai.follow": "世界を砕く",
   "jutsu.ninkai.hyoton.hakugin_sekai.yomi": "はくぎんせかい",
-  "jutsu.ninkai.hyoton.hakugin_sekai.desc": "音も熱も凍る、白銀の世界を開く。"
+  "jutsu.ninkai.hyoton.hakugin_sekai.desc": "音も熱も凍る、白銀の世界を開く。",
+  "jutsu.ninkai.hyoton.hyouzoushin.follow": "氷像を砕く"
 }

@@ -13,7 +13,7 @@ from .poses import *
 
 TAU = 2 * math.pi
 PX = 16 / .9375                  # 1ブロックの長さ(px)
-STRIDE = {'aruki': 1.25, 'kobashiri': 2.3, 'hashiri': 3.05, 'ninja_run': 3.4, 'ushiro': 1.05, 'yoko': 1.0, 'shinobi_ashi': 1.0, 'shikabane': 1.0}
+STRIDE = {'aruki': 1.25, 'kobashiri': 2.3, 'hashiri': 3.05, 'ninja_run': 3.4, 'shikku': 5.2, 'ushiro': 1.05, 'yoko': 1.0, 'shinobi_ashi': 1.0, 'shikabane': 1.0}
 
 
 def V(*a):
@@ -115,6 +115,31 @@ def ninja_run():
                 'forearm_r': (15 + 11 * S(p, -.54, 2) - 5 * C(r, -lag - .1), 0, 0), 'forearm_l': (15 + 11 * S(p, -.54, 2) + 5 * C(r, -lag - .1), 0, 0),
                 'hand_r': (-8 + 9 * S(p, -.66, 2), 0, 6), 'hand_l': (-8 + 9 * S(p, -.66, 2), 0, -6)}
     return gait('ninja_run', 10, path, body)
+
+
+def shikku():
+    """疾駆。忍走りよりさらに低く、体は地面とほとんど平行。大きな一歩で地を後ろへ蹴り捨て、両腕は体の線のまま真後ろへ流れて風に震える。"""
+    s = STRIDE['shikku'] * PX
+    path = [(.0, 1.5, .1, -8.4, 12, 3), (.05, 1.4, 0, -8.4 + s * .05, 0, 3), (.13, 1.3, .3, -8.4 + s * .13, -16, 4), (.19, 1.4, 1.5, 6.9, -46, 5), (.28, 1.8, 4.3, 9.0, -80, 7), (.38, 2.1, 5.9, 8.4, -88, 8), (.50, 2.2, 5.0, 5.4, -70, 8), (.62, 2.3, 3.1, .6, -38, 7), (.74, 2.1, 2.5, -5.6, -8, 6), (.86, 1.8, 2.4, -10.2, 10, 5), (.95, 1.6, 1.0, -10.4, 15, 4)]
+
+    def body(p):
+        r = p - .02
+        lag, buzz = .16, S(p, .2, 5)
+        return {'hips_pos': (.6 * C(r, -.14), -5.6 - 1.3 * C(r, -.10, 2), -2.0 + .5 * S(r, .05, 2)), 'hips': (-41 + 3.0 * S(r, .02, 2), 14 * C(r), 5 * C(r, -.12)),
+                'torso': (-18 + 2.4 * S(r, -.05, 2), -7 * C(r, -.04), -4 * C(r, -.16)), 'chest': (-14 + 3.0 * S(r, -.12, 2), -13 * C(r, -.07), -5 * C(r, -.2)),
+                'head': (66 - 3 * S(r, -.18, 2), 7 * C(r, -.05), 3 * C(r, -.2)),
+                'arm_r': (-21 + 5 * S(p, -.40, 2) - 6 * C(r, -lag) + 1.6 * buzz, -6, 17 + 4 * S(p, -.15, 2)), 'arm_l': (-21 + 5 * S(p, -.40, 2) + 6 * C(r, -lag) - 1.6 * buzz, 6, -17 - 4 * S(p, -.15, 2)),
+                'forearm_r': (9 + 7 * S(p, -.54, 2) + 2 * S(p, .5, 5), 0, 0), 'forearm_l': (9 + 7 * S(p, -.54, 2) - 2 * S(p, .5, 5), 0, 0),
+                'hand_r': (-12 + 9 * S(p, -.66, 2), 0, 6), 'hand_l': (-12 + 9 * S(p, -.66, 2), 0, -6)}
+    c = gait('shikku', 12, path, body, kneel=3)
+    # 一人称: 両の腕は画面の下隅へ流れ、歩みに合わせて小さく震える
+    for h, k in (('r', 1), ('l', -1)):
+        ks = []
+        for i in range(9):
+            p, o = i / 8, 0 if k > 0 else .5
+            ks.append((p * 12, (k * (11.6 + .3 * C(p, o)), -8.0 + .45 * C(p, o - .1, 2) + .25 * S(p, o), -10.6 + .5 * S(p, o)), (k * 15.2, -13.5, -1.5), 62 + 5 * S(p, o)) + (('inout_sine',) if i else ()))
+        c.view(h, ks)
+    return c
 
 
 def ushiro():
@@ -278,7 +303,7 @@ def furimuki():
         (12, {}, 'inout_sine')])
 
 
-ALL = [aruki, kobashiri, hashiri, ninja_run, ushiro, yoko, shinobi_ashi, shinobi_machi, sora_ue, sora_mae, chaku_karui, chaku_naka, chaku_hashiri, hashiri_dashi, tomari, furimuki]
+ALL = [aruki, kobashiri, hashiri, ninja_run, shikku, ushiro, yoko, shinobi_ashi, shinobi_machi, sora_ue, sora_mae, chaku_karui, chaku_naka, chaku_hashiri, hashiri_dashi, tomari, furimuki]
 
 
 def clips():

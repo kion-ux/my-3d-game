@@ -1008,6 +1008,37 @@ public final class FxDraw {
         return this;
     }
 
+    /**
+     * 点ごとに濃さ・熱・欠けを持つ面の荒い固体（氷・割れた欠片）。1面=4頂点×9個（x y z u v 陰 熱 濃さ 欠け）、n=使う個数。
+     * sun の向きの光を受けた面だけが熱を gain まで上げてきらめく（氷・硝子・刃。gain 0 で無し）。
+     */
+    public FxDraw facets(FxStyle s, float[] v, int n, float sunX, float sunY, float sunZ, float gain) {
+        use(s);
+        Vector3f o = m.transformPosition(new Vector3f()), w = new Vector3f();
+        for (int i = 0; i + 36 <= n; i += 36) {
+            tn.set(v[i + 18] - v[i], v[i + 19] - v[i + 1], v[i + 20] - v[i + 2]).cross(v[i + 27] - v[i + 9], v[i + 28] - v[i + 10], v[i + 29] - v[i + 11]);
+            float l = Mth.invSqrt(tn.lengthSquared() + 1e-12F), nx = tn.x * l, ny = tn.y * l, nz = tn.z * l, spark = 0;
+            if (gain > 0) {
+                m.transformDirection(w.set(nx, ny, nz)).normalize();
+                m.transformPosition(o.set((v[i] + v[i + 18]) * 0.5F, (v[i + 1] + v[i + 19]) * 0.5F, (v[i + 2] + v[i + 20]) * 0.5F));
+                float d = -Mth.invSqrt(o.lengthSquared() + 1e-6F), hx = o.x * d + sunX, hy = o.y * d + sunY, hz = o.z * d + sunZ;
+                float k = Math.abs(w.x * hx + w.y * hy + w.z * hz) * Mth.invSqrt(hx * hx + hy * hy + hz * hz + 1e-6F);
+                k *= k;
+                k *= k;
+                k *= k;
+                spark = gain * k * k;
+            }
+            begin4();
+            for (int j = i; j < i + 36; j += 9) {
+                shade = v[j + 5];
+                local(v[j], v[j + 1], v[j + 2], v[j + 3], v[j + 4], v[j + 7], v[j + 8], v[j + 6] + spark, nx, ny, nz);
+            }
+            end4();
+        }
+        shade = 1;
+        return this;
+    }
+
     /** 鎖。経路に沿って輪を1つずつ、90度ずつ向きを変えて並べる。link=輪の長さ */
     public FxDraw chain(FxStyle s, FxPath p, float link) {
         double total = 0;

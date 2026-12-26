@@ -35,7 +35,9 @@ Cloths.provide((e, out) -> { if (wearsSash(e)) out.accept(SASH); });   // クラ
 
 - `ClothOutfit(…, Look, Shaper, …)` の `Look` で、画像・縁の光（`ClothArt.glow(明るさの画像, 系統)`）・脈を毎こま変えられる。
 - `Shaper` は毎こま呼ばれる。`ClothGrid.goal`（なりたい形）と `pull`（強さ 0..1）を書くと、物理を残したまま形へ寄る。翼に開く外套がこの使い方（`client/item/gaitou/GaitouCloth`）。
-- 動きの大きい時に布を大きく見せるには、`Shaper` の中で `len` `wide` `hang` に倍率を掛ける（外套は走りで 1.24、翼で 1.36）。どれも毎こま元の値から始まる。
+- 動きの大きい時に布を大きく見せるには、`Shaper` の中で `len` `wide` `hang` に倍率を掛ける（外套は走りで 1.34、瞬身と急降下で 1.90 近く、翼で 1.50）。どれも毎こま元の値から始まる。
+- 長く流した布の波をゆったり見せるには `tempo` を下げる（1 が元の速さ。外套は速い時 0.58）。途中で変えても波は跳ばない。
+- 背に掛けた布は `behind = 1` にすると、急に止まっても裾が股の間を抜けて前へ回らない。体が逆さの間は自然に弱まる。翼のように前へ出す時は 0 へ。
 - `ClothState.speed()` `busy()` は音や筋のきっかけに。`mem` は使う側の覚え書き。
 - 一人称の画面の中だけの布は `ViewCloth`（`client/item/gaitou/ViewWing`）。
 

@@ -12,5 +12,8 @@ public final class FutonFx {
         HanafubukiFx.register();
         DaitoppuuFx.register();
         OhougiFx.register();
+        RasenKazagurumaFx.register();
+        TenshouTatsumakiFx.register();
+        ShinkuukenFx.register();
     }
 }

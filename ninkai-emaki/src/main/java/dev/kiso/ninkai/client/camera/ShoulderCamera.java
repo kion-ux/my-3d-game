@@ -34,6 +34,8 @@ public final class ShoulderCamera {
 
     // ---- 段差と着地
     private static double step, stepO;
+    /** 続いている坂や階段の、1tick あたりの上り下り。ここからの外れだけをならす（全部ならすと、速い階段で体が段に埋まる） */
+    private static double climb;
     private static boolean stepGround;
     private static double dip, dipV;
 
@@ -128,9 +130,11 @@ public final class ShoulderCamera {
         if (p != null) {
             double dy = p.getY() - p.yo;
             boolean ground = p.onGround();
-            if (MoveClientConfig.STEP_SMOOTH.get() && NinjaStatus.of(p).ninjaMode && ground && stepGround && Math.abs(dy) > 0.2 && Math.abs(dy) < 1.3) {
-                step = Mth.clamp(step - dy * 0.75, -1.2, 1.2);
+            double most = MoveEngine.state() == MoveState.DASH || MoveEngine.state() == MoveState.SHIKKU || MoveEngine.speed() > 0.7 ? 2.6 : 1.3; // 速いほど、1tick に何段も上る
+            if (MoveClientConfig.STEP_SMOOTH.get() && NinjaStatus.of(p).ninjaMode && ground && stepGround && Math.abs(dy) > 0.2 && Math.abs(dy) < most) {
+                step = Mth.clamp(step - (dy - climb) * 0.75, -0.9, 0.9);
             }
+            climb = ground && stepGround && Math.abs(dy) < most ? climb + (dy - climb) * 0.45 : 0;
             stepGround = ground;
         }
     }
@@ -297,6 +301,6 @@ public final class ShoulderCamera {
             apply(Minecraft.getInstance(), before);
         }
         anchor = null;
-        step = stepO = dip = dipV = roll = slip = 0;
+        step = stepO = climb = dip = dipV = roll = slip = 0;
     }
 }

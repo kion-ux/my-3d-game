@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Aim {
     /** 視線が目からこれ以上離れていたら信用しない（肩越しのずれは1ブロック未満） */
     private static final double MAX_SIDE = 2.0;
+    /** 化身をまとう間は、大きな踊り手の目の高さから見る */
+    private static final double KESHIN_SIDE = 9.0;
 
     private Aim() {}
 
@@ -34,7 +36,8 @@ public final class Aim {
         if (off.lengthSqr() < 1.0E-6) return eye;
         Vec3 look = who.getLookAngle();
         Vec3 side = off.subtract(look.scale(off.dot(look)));
-        if (side.lengthSqr() > MAX_SIDE * MAX_SIDE) return eye;
+        double most = side.lengthSqr() > MAX_SIDE * MAX_SIDE && dev.kiso.ninkai.keshin.KeshinState.worn(who) ? KESHIN_SIDE : MAX_SIDE;
+        if (side.lengthSqr() > most * most) return eye;
         // 肩の先が壁の中・壁の向こうなら、手前まで引き戻す
         HitResult hit = clip(who, eye, eye.add(side));
         return hit.getType() == HitResult.Type.MISS ? eye.add(side) : eye.add(side.scale(Math.max(0, hit.getLocation().distanceTo(eye) / side.length() - 0.1)));

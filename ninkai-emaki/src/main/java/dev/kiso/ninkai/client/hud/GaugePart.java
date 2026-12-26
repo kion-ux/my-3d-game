@@ -121,5 +121,6 @@ final class GaugePart {
             ink.text(InkFont.MIDASHI, HudText.num(Math.round(monShown)), mx + 9.5F, ry + h / 2F, 7.5F, Kit.alpha(Kit.KIN_BRIGHT, ma));
         }
         ink.flush();
+        KeshinPart.render(g, lx, ly + h / 2F);
     }
 }

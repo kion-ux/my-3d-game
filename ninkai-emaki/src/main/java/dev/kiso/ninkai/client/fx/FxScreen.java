@@ -54,6 +54,8 @@ public final class FxScreen {
         float level, last;
         /** 強さの倍率 */
         public float power = 1;
+        /** 鮮やかな赤だけを染めずに残す割合（0 で普通の色調） */
+        public float red;
 
         Mode(Grade g, int in, int hold, int out) {
             grade = g;
@@ -261,7 +263,7 @@ public final class FxScreen {
         rgb(s, "Flash", flashColor, Mth.clamp(v(FLASH, p), 0, 1));
         rgb(s, "Vignette", vignetteColor, v(VIGNETTE, p));
         float[] low = {0, 0, 0}, high = {0, 0, 0};
-        float dye = 0, keep = 1, bright = 0, contrast = 0, paper = 0, sum = 0;
+        float dye = 0, keep = 1, bright = 0, contrast = 0, paper = 0, red = 0, sum = 0;
         for (Mode m : new Mode[] {fading, mode}) {
             if (m == null) continue;
             float l = Mth.lerp(p, m.last, m.level) * m.power;
@@ -271,6 +273,7 @@ public final class FxScreen {
                 high[k] += (m.grade.high >> 16 - k * 8 & 255) / 255F * l;
             }
             sum += l;
+            red = Math.max(red, m.red);
             dye = Math.max(dye, m.grade.dye * l);
             keep = Math.min(keep, 1 - (1 - m.grade.sat) * l);
             bright += m.grade.bright * l;
@@ -279,7 +282,7 @@ public final class FxScreen {
         }
         float n = sum > 0 ? 1 / sum : 0;
         s.set("GradeLow", low[0] * n, low[1] * n, low[2] * n, keep).set("GradeHigh", high[0] * n, high[1] * n, high[2] * n, dye)
-            .set("Grade", bright, contrast, 0F, paper);
+            .set("Grade", bright, contrast, 0F, paper).set("GradeRed", red, 0F, 0F, 0F);
         s.set("Impact", value[IMPACT] > 0.5F ? 1 : 0, impactInvert ? 1 : 0, impactSeed, impactRays);
         s.set("Speed", v(SPEED, p), cx, cy, 70F);
         rgb(s, "SpeedColor", speedColor, 0.75F);

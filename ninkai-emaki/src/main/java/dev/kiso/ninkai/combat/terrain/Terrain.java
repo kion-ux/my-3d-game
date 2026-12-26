@@ -374,6 +374,17 @@ public final class Terrain {
         if (!ops.isEmpty()) submit(ops, center, Vec3.ZERO);
     }
 
+    /** 塗る1マス。order の小さい順に、{@link #spreadSpeed} ブロックずつ進む。state が null ならそのブロックを消す */
+    public record Dab(BlockPos pos, @Nullable BlockState state, double order) {}
+
+    /** 場所ごとに決めたブロックで塗る（砂紋・絵・道など）。固い所だけを置き換え、あとで戻る */
+    public void paint(Vec3 center, List<Dab> dabs) {
+        if (!canDestroy() || dabs.isEmpty()) return;
+        List<Op> ops = new ArrayList<>(dabs.size());
+        for (Dab d : dabs) ops.add(new Op(d.pos, d.state, d.order, false));
+        submit(ops, center, Vec3.ZERO);
+    }
+
     /** 地面の上に薄い物（雪の層・絨毯など）を敷く */
     public void cover(Vec3 center, double radius, Palette palette) {
         if (!canDestroy()) return;

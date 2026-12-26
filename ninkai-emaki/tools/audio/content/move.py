@@ -4,13 +4,6 @@ from nksound import sound
 from parts import *
 
 
-@sound('move.dash', ja='地を蹴る音', en='Quick dash', var=4, vol=.8)
-def _(k):
-    s = .42
-    x = whoosh(s, 2200 + 10 * k, 380, 3300 + 240 * k, .20, .7, .5, 1.1, 2.4)
-    return drive(x + smack(s, 2205 + k, 250, 1800, .018) * .55 + thump(s, 130, 60, .02, .035) * .5, 1.3)
-
-
 @sound('move.air_jump', ja='宙を蹴る音', en='Air step', var=2, vol=.75)
 def _(k):
     s = .42
@@ -98,6 +91,52 @@ def _scrape(s, seed, lo, hi, tau, density):
 def _(k):
     s = .85
     return drive(thump(s, 150, 60, .02, .05) * .7 + smack(s, 2702 + k, 320, 2200, .014) * .6 + _scrape(s, 2705 + 5 * k, 260, 2500 + 160 * k, .24, 230), 1.5)
+
+
+@sound('move.dash', ja='地を裂いて駆け出す音', en='Bursts into a sprint', var=4, vol=.9, dist=24)
+def _(k):
+    """疾駆: 地を蹴る重い一打 → 土がちぎれる → 体が風を割って遠ざかる"""
+    s = .78
+    t = T(s)
+    kick = thump(s, 138 + 6 * k, 52, .022, .055) * 1.05 + smack(s, 2205 + k, 260, 2100, .016) * .75
+    earth = grains(s, 210 * np.exp(-t / .07), 2212 + k, 320, 2600, (.002, .012)) * .42 + _scrape(s, 2216 + 5 * k, 260, 1900, .075, 240) * .55
+    f = np.interp(t, [0, .05, .17, .42, s], [420, 900, 1750 + 90 * k, 900, 460])
+    wind = tvf(noise(s, 2224 + k, .5), f * .5, f * 1.9, res=4) * swell(s, .085, 1, 2.1) * wobble(s, 13, .16, 2228 + k) * 1.35
+    return drive(kick + bp(earth, 180, 2300) + bp(wind, 150, 3200), 1.45)
+
+
+@sound('move.dash_side', ja='横へ滑り抜ける音', en='Darts sideways', var=4, vol=.8)
+def _(k):
+    """横疾り: 乾いた踏み込み → 低く短い風切り → 足が地をこする"""
+    s = .54
+    t = T(s)
+    f = np.interp(t, [0, .035, .11, .26, s], [700, 1500, 2300 + 130 * k, 1000, 560])
+    wind = tvf(noise(s, 2240 + k, .4), f * .55, f * 1.7, res=6) * swell(s, .05, 1, 2.6) * 1.35
+    foot = thump(s, 175 + 8 * k, 80, .014, .028) * .8 + smack(s, 2246 + k, 420, 2500, .010) * .7
+    rub = np.zeros(n(s))
+    late = _scrape(s - .13, 2250 + 5 * k, 380, 2700 + 120 * k, .13, 260)
+    rub[-len(late):] = late * .62
+    return drive(foot + wind + rub, 1.35)
+
+
+@sound('move.dash_air', ja='宙で身をひねる音', en='Twists through the air', var=3, vol=.75)
+def _(k):
+    """宙の瞬身: 土の音は無く、二度うねる風だけ"""
+    s = .52
+    t = T(s)
+    f = np.interp(t, [0, .06, .15, .24, .33, s], [420, 1000, 1700 + 90 * k, 980, 1300, 520])
+    x = tvf(noise(s, 2260 + k, .45), f * .55, f * 1.7, res=7) * swell(s, .07, 1, 2.0) * (1 - .45 * np.exp(-((t - .215) / .035) ** 2)) * 1.5
+    return drive(x + thump(s, 260, 120, .02, .03) * .4, 1.25)
+
+
+@sound('move.dash_brake', ja='踏ん張って滑る音', en='Skids to a stop', var=3, vol=.8)
+def _(k):
+    """踏ん張り: 踵が入り、土を押しながら重く遅くなっていく"""
+    s = .66
+    t = T(s)
+    low = tvf(noise(s, 2275 + 5 * k, .6), 210, np.interp(t, [0, .12, .45, s], [2300 + 130 * k, 1900, 1000, 600])) * wobble(s, 30, .5, 2276 + 5 * k) * hit(s, .010, .19)
+    body = bp(low * 1.7 + grains(s, np.interp(t, [0, .4, s], [300, 110, 30]), 2277 + 5 * k, 380, 2300, (.002, .010)) * hit(s, .004, .26) * .5, 200, 2600) * 1.5
+    return drive(thump(s, 160, 70, .018, .04) * .7 + smack(s, 2280 + k, 300, 2000, .012) * .5 + body, 1.5)
 
 
 @sound('move.slide_run', ja='地を滑る音', en='Slides along', var=4, vol=.5)

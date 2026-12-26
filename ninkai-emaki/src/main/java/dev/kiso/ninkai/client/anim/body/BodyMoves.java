@@ -179,7 +179,7 @@ public final class BodyMoves {
         float want = (float) Mth.atan2(-r * (back > 0.5F ? -1F : 1F), Math.max(0.05F, Math.abs(f))) * Mth.RAD_TO_DEG;
         turn += (Mth.clamp(want, -58F, 58F) * (1F - side) - turn) * 0.35F;
         sneak += ((e.isCrouching() && g ? 1F : 0F) - sneak) * 0.4F;
-        boolean ninja = look == Look.SHINOBI && (moveState(e) == MoveState.NINJA_RUN || !(e instanceof Player) && v > 0.24F);
+        boolean ninja = look == Look.SHINOBI && (moveState(e).runs() || !(e instanceof Player) && v > 0.24F);
         float[] t = new float[N];
         float fwd = (1F - back) * (1F - side);
         if (e.isCrouching()) t[SNEAK] = 1F;

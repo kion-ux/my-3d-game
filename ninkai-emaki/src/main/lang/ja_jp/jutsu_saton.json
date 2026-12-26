@@ -28,5 +28,8 @@
   "jutsu.ninkai.saton.suna_kyojin.desc": "砂の丘から埴輪の武人が起き上がり、のんびりと敵を薙ぐ。",
   "jutsu.ninkai.saton.sunatsunami": "枯山水・砂津波",
   "jutsu.ninkai.saton.sunatsunami.yomi": "かれさんすい・すなつなみ",
-  "jutsu.ninkai.saton.sunatsunami.desc": "合掌ひとつで大地を石庭に変え、引かれた砂紋を大波に起こす。"
+  "jutsu.ninkai.saton.sunatsunami.desc": "合掌ひとつで大地を石庭に変え、引かれた砂紋を大波に起こす。",
+  "jutsu.ninkai.saton.sunatsunami.follow": "天地を返す",
+  "jutsu.ninkai.saton.suna_kyojin.semai": "ここには、埴輪の立てる広さがない",
+  "entity.ninkai.haniwa": "砂の守人"
 }

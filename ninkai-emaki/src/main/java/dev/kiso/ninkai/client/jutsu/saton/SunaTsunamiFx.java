@@ -26,6 +26,7 @@ import dev.kiso.ninkai.util.NkId;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -146,7 +147,7 @@ final class SunaTsunamiFx {
         Ba b = new Ba(c);
         Vec3 crest = b.on(0, -SEDO + 4, 13 * b.size * b.high), mark = b.yuka(0, b.reach, 0);
         if (c.mine()) {
-            Stage.quiet(198);
+            Stage.quiet(172);
             Stage.kage(HAKU, () -> b.on(0, 0, 1.3));
             // 柏手のあと、音がいったん全部消える。熊手の音だけが戻り、鹿威しの前にもう一度消える
             c.after(2, () -> Stage.hush(9));
@@ -161,7 +162,7 @@ final class SunaTsunamiFx {
         }
         Stage.sky(b.at, 160, USUZUMI, 6, FUMU - 8, 16);
         c.after(FUMU, () -> {
-            Stage.sky(b.at, 160, OUDO, 10, 92, 50).glowAt(b.on(-14, -70, 22));
+            Stage.sky(b.at, 160, OUDO, 10, 84, 40).glowAt(b.on(-14, -70, 22));
             Stage.shine(() -> b.on(-10, -26, 20), 90, HI, 0.55F, 10, 56, 24);
         });
         c.after(HASHIRU, () -> Stage.bloom(c, () -> crest, 110, HI, 0.25F, 8, 34, 14));
@@ -204,10 +205,10 @@ final class SunaTsunamiFx {
             else if (age < FUMU + 15) {
                 // 描かれた砂が浮き上がって、奥から手前へ剥がれる
                 er = smooth((age - FUMU - 4) / 11F);
-            } else if (age < UCHI + 18) return;
+            } else if (age < UCHI + 14) return;
             else if (age < MODORU) {
                 s = back;
-                er = 1 - CoreCurve.clamp((age - UCHI - 18) / 34F);
+                er = 1 - CoreCurve.clamp((age - UCHI - 14) / 22F);
             } else er = 0.94F * CoreCurve.clamp((age - MODORU) / (float) ((AHEAD + BACK) * 0.75));
             if (er >= 1) return;
             d.decal(s.erode(er).alpha(age < NIWA ? 1 : 0.96F), mid, new Vec3(0, 1, 0), (float) NAGASA, (float) NAGASA, b.yaw(), 4);
@@ -218,7 +219,7 @@ final class SunaTsunamiFx {
     private static void sasagani(FxContext c, Ba b) {
         c.every(NIWA + 1, t -> haku(c, b, rake(t), rake(t + 1), 7));
         c.every(MODORU + 42, t -> {
-            if (t >= UCHI + 18 && t < UCHI + 52) haku(c, b, AHEAD - (t - UCHI - 18) * (AHEAD + BACK) / 34, 0, 4);
+            if (t >= UCHI + 14 && t < UCHI + 36) haku(c, b, AHEAD - (t - UCHI - 14) * (AHEAD + BACK) / 22, 0, 9);
             if (t >= MODORU) haku(c, b, AHEAD - (t - MODORU) / 0.75, 0, 3);
         });
     }
@@ -383,6 +384,20 @@ final class SunaTsunamiFx {
                 c.emit("sand_burst").ramp(SUNA).matte().heat(1.4F).at(foot.add(0, tall * 0.25, 0)).upward(10).speed(0.1F, 0.3F).life(10, 16).size(tall * 0.30F, tall * 0.42F).burst(1);
             });
         }
+        // 波の体が割れた塊。背に砂紋の筋を残したまま、回りながら落ちて、地面で砂に戻る
+        for (int i = 0; i < 26; i++) {
+            float q = SunaNami.hash(i + 71), q2 = SunaNami.hash(i + 97), q3 = SunaNami.hash(i + 131), u = ((i * 11 % 26) + 0.5F) / 26 * 2 - 1;
+            boolean big = i % 4 == 0;
+            Vec3 from = at.add(r.scale(u * 17 * s)).add(f.scale(1.5 + 2.5 * q - 4 * u * u)).add(0, (3.5 + 5.5 * q2) * s, 0);
+            Vec3 v = f.scale(0.16 + 0.34 * q3).add(r.scale(u * 0.12 + (q - 0.5) * 0.14)).add(0, 0.12 + 0.42 * q, 0);
+            katamari(c, from, v, (big ? 2.3F + 1.1F * q3 : 0.8F + 0.9F * q3) * s, i % 5, i, g);
+        }
+        // 砂の雫。太く尾を引いて降る
+        for (int i = 0; i < 15; i++) {
+            float u = i / 14F * 2 - 1;
+            c.emit("water_droplet").ramp(SUNA).matte().heat(1.15F).at(at.add(r.scale(u * 17 * s)).add(f.scale(2)).add(0, 4.5 * s, 0)).box(1.4F, 2.5F * s, 1).dir(f.scale(0.55).add(r.scale(u * 0.3)).add(0, 1, 0), 26).speed(0.25F, 0.75F).gravity(0.05F).drag(0.99F).life(26, 46).size(0.12F, 0.42F).streak(1.1F).core().after(i % 4).burst(7);
+        }
+        moku(c, at, f, r, g, s);
         // 砂の波紋が三重に広がる
         FxStyle ring = FxStyle.tile("flow", "noise").uvA(14, 1).ramp(SUNA).heat(1.25F).glow(0).bloom(0).lit(0.4F).soft(0.4F).edge(0, 0.35F);
         for (int i = 0; i < 3; i++) {
@@ -393,6 +408,72 @@ final class SunaTsunamiFx {
             });
         }
         c.debris(at, new Vec3(0, 1, 0), 60, 0.8F, 26, 0.35F);
+    }
+
+    /** 割れた波の一塊。反った殻で、外の面に砂紋が走る */
+    private static void katamari(FxContext c, Vec3 from, Vec3 v, float size, int delay, int seed, FxGround g) {
+        FxStyle hada = FxStyle.ghost(NkId.of("textures/jutsu/saton/sunanami.png")).window(0, 0, 0.22F, 0.30F).ramp(SUNA).glow(0).bloom(0).lit(0.35F).soft(0).solid(true).edgeSoft(0.12F);
+        float a0 = 360 * SunaNami.hash(seed + 7), spin = (SunaNami.hash(seed + 17) < 0.5F ? -1 : 1) * (4 + 7 * SunaNami.hash(seed + 27)), warp = 1.5F + SunaNami.hash(seed + 37), grav = 0.034F;
+        // 落ちる時刻を先に求めておく
+        int hit = 6;
+        while (hit < 60 && from.y + v.y * hit - grav / 2 * hit * hit > g.height(from.x + v.x * hit, from.z + v.z * hit) + size * 0.25) hit++;
+        int land = hit;
+        c.draw(delay, land + 12, (d, t, age) -> {
+            float k = Math.min(age, land), gone = smooth((age - land) / 11F), sink = Math.max(0, age - land) * 0.05F * size;
+            Vec3 p = from.add(v.scale(k)).add(0, -grav / 2 * k * k - sink, 0);
+            float turn = a0 + spin * k;
+            d.at(p).rotY(a0).rotX(turn).rotZ(0.6F * turn);
+            for (int side = 0; side < 2; side++) {
+                float thick = side == 0 ? 1 : 0.70F, dark = side == 0 ? 1.12F : 0.62F;
+                d.cloth(hada.erode(gone), 9, 9, (x, y, o) -> {
+                    // 厚みのある三日月形の殻。縁は欠けて不揃い
+                    float b = x * 2 - 1, e = y * 2 - 1, kire = 1 - 0.22F * SunaNami.hash(seed + (int) (x * 8) * 13) * Math.abs(e) - 0.18F * SunaNami.hash(seed + (int) (y * 8) * 29) * Math.abs(b);
+                    float ang = b * warp * 0.62F * kire, edge = 1 - 0.55F * (float) Math.pow(Math.max(Math.abs(b), Math.abs(e)), 4), rad = size * (0.72F + (thick - 0.72F) * edge);
+                    o.set(rad * Mth.sin(ang) * 1.25F, rad * Mth.cos(ang) - 0.72F * size, e * size * 0.72F * kire * (1 - 0.25F * b * b));
+                    o.heat = dark * (0.86F + 0.22F * Mth.cos(ang) + 0.14F * Mth.sin(b * 9 + e * 2.5F));
+                });
+            }
+        });
+        c.after(delay + land, () -> {
+            Vec3 p = from.add(v.scale(land)).add(0, -grav / 2 * land * land, 0);
+            c.emit("sand_grain").ramp(SUNA).matte().heat(1.5F).at(p).sphere(size * 0.5F).upward(55).speed(0.08F, 0.28F).gravity(0.035F).life(12, 24).size(0.06F, 0.16F).pickFrame().burst(Math.round(8 * size));
+            c.emit("smoke_billow").ramp(KEMURI).matte().at(p).sphere(size * 0.4F).outward().lift(0.02F).speed(0.05F, 0.18F).drag(0.88F).life(14, 26).size(0.6F * size, 1.1F * size).alpha(0.8F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.35F, 0.1F, 1, 1)).burst(2);
+        });
+    }
+
+    /** 通り道に木があれば、波がさらって目の前へ転がす（本物の木は残る） */
+    private static void moku(FxContext c, Vec3 at, Vec3 f, Vec3 r, FxGround g, float s) {
+        BlockPos miki = null;
+        for (int z = 4; z > -16 && miki == null; z -= 2) {
+            for (int x = -15; x <= 15 && miki == null; x += 1) {
+                BlockPos p = BlockPos.containing(at.add(f.scale(z)).add(r.scale(x)).add(0, 1.5, 0));
+                if (c.level.getBlockState(p).is(BlockTags.LOGS)) miki = p;
+            }
+        }
+        if (miki == null) return;
+        BlockState leaf = null;
+        for (BlockPos p : BlockPos.betweenClosed(miki.offset(-2, 0, -2), miki.offset(2, 7, 2))) if (c.level.getBlockState(p).is(BlockTags.LEAVES)) leaf = c.level.getBlockState(p);
+        BlockPos root = miki;
+        FxStyle log = FxStyle.block(c.level.getBlockState(root), root).lit(1).glow(0).bloom(0), ha = FxStyle.block(leaf == null ? c.level.getBlockState(root) : leaf, root).lit(1).glow(0).bloom(0);
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? 4.2F : -7.5F, spin = i == 0 ? 7.5F : -6;
+            Vec3 from = at.add(r.scale(side * s)).add(f.scale(1)).add(0, 6.5 * s, 0), v = f.scale(0.30 + 0.05 * i).add(r.scale(i == 0 ? 0.05 : 0.10)).add(0, 0.20, 0);
+            boolean leaves = leaf != null;
+            c.draw(i * 3, 58, (d, t, age) -> {
+                Vec3 p = from.add(v.scale(age)).add(0, -0.015 * age * age, 0);
+                double y = g.height(p.x, p.z) + 0.6;
+                float gone = smooth((age - 40) / 18F);
+                p = new Vec3(p.x, Math.max(p.y, y) - 2.4 * gone, p.z);
+                d.at(p).face(f).rotX(20 + spin * Math.min(age, 30)).rotZ(26);
+                d.box(log, 0.32F, 2.1F, 0.32F);
+                // 根
+                for (int k = 0; k < 4; k++) d.push().move(0, -2.1, 0).rotY(k * 90 + 20).rotX(62).box(log, 0.13F, 0.75F, 0.13F).pop();
+                if (!leaves) return;
+                d.push().move(0, 1.3, 0).box(ha, 1.5F, 0.45F, 1.5F).pop();
+                d.push().move(0.1, 2.1, 0).box(ha, 1.05F, 0.45F, 1.05F).pop();
+                d.push().move(0, 2.8, 0.1).box(ha, 0.55F, 0.35F, 0.55F).pop();
+            });
+        }
     }
 
     // ------------------------------------------------------------ カット割り
@@ -406,29 +487,33 @@ final class SunaTsunamiFx {
         // 二: 鳥の目。見えない熊手が庭を描く
         if (b.high > 0.9F) l.cut(29).from(CutList.at(b.on(3, 7, 25))).to(CutList.at(b.on(-1, 10, 41))).look(CutList.at(b.on(1, 9, 0))).lookTo(CutList.at(b.on(0, 14.5, 0))).roll(-16, 4).fov(0.05F, 0.12F).free().wipe(Sakuga.Wipe.SUMI, 8, 0x17151C);
         else l.cut(29).from(l.me(1.6, 2.6, -4.6)).to(l.me(2.2, 3.0, -5.6)).look(CutList.at(b.on(0, 7, 0.5))).fov(0.08F, 0.14F).wipe(Sakuga.Wipe.SUMI, 8, 0x17151C);
-        // 三: 静けさ。手前の鹿威しと、庭に向かう小さな背
-        l.cut(32).from(l.me(-6.0, 1.15, -4.2)).to(l.me(-5.4, 1.2, -3.9)).look(CutList.at(b.on(-1.9, 2.2, 1.25))).fov(0.02F, -0.02F).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 7, 0xEDE6D6);
+        // 三: 静けさ。鹿威しが傾いて砂をこぼし、ひとつ鳴る。奥に合掌の背
+        l.cut(12).from(l.me(-6.9, 0.85, -0.7)).to(l.me(-6.4, 0.80, -0.45)).look(l.me(-2.5, 1.05, 0.35)).fov(-0.04F, -0.10F).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 7, 0xEDE6D6);
+        // 三の二: 的の背ごしに。音の輪が砂紋を撫でて、こちらの足もとまで届く
+        l.cut(7).from(CutList.at(b.yuka(1.7, b.reach + 2.9, 0.42))).to(CutList.at(b.yuka(1.5, b.reach + 2.5, 0.38))).look(CutList.at(b.on(-0.3, 1, 1.5))).fov(-0.10F, -0.14F).roll(-3, -2).free();
         // 四: 一歩
-        l.cut(9).from(l.me(1.7, 0.28, 1.7)).to(l.me(1.45, 0.22, 1.5)).look(l.me(0.1, 0.25, -0.1)).roll(7, 3).fov(-0.12F, -0.18F);
+        l.cut(8).from(l.me(1.7, 0.28, 1.7)).to(l.me(1.45, 0.22, 1.5)).look(l.me(0.1, 0.25, -0.1)).roll(7, 3).fov(-0.12F, -0.18F);
         // 五: 正面から、巻き上がる波頭を見上げる
         l.cut(24).from(l.me(-1.7, 0.40, 3.0)).to(l.me(-2.6, 0.38, 4.9)).look(l.me(0.5, 2.6, -2)).lookTo(CutList.at(b.on(1.6, -2, 9.0 * h))).roll(6, -5).fov(0.12F, 0.30F).wipe(Sakuga.Wipe.YABURE, 7, 0xF1E7D0);
         // 六: 真横。版画の一枚
         int lr = l.side(b.on(0, 3, 0), 27, 5, 0, b.on(0, 0, 9 * h));
         l.cut(18).from(() -> b.on(lr * 26, wave(HASHIRU, b.reach) + 6, 3.2)).to(() -> b.on(lr * 24, wave(HASHIRU + 18, b.reach) + 7, 3.6)).look(CutList.at(b.on(0, -1, 6.6 * h))).lookTo(CutList.at(b.on(0, 3.6, 6.2 * h))).fov(0.10F, 0.06F).ease(CutList::linear).free().paint(Sakuga.Look.HANGA, 0x1B2436, 0xF4E6C2).wipe(Sakuga.Wipe.HARAI, 6, 0xF4E6C2);
         // 七: 的の側から。頭の上へ折れてくる波頭（ここで一枚止まる）
-        l.cut(UCHI - 122).from(CutList.at(b.yuka(-3.2, b.reach + 7.5, 0.7))).to(CutList.at(b.yuka(-3.8, b.reach + 8.6, 0.6))).look(CutList.at(b.on(0.6, b.reach - 4, 6.6 * h))).lookTo(CutList.at(b.on(0.6, b.reach - 1, 5.6 * h))).roll(-6, -2).fov(0.18F, 0.26F).free();
-        // 八: 小さな背の向こうで、砂が天まで跳ねる
-        l.cut(24).from(l.me(1.4, 0.55, -2.9)).to(l.me(1.9, 0.45, -4.0)).look(CutList.at(b.on(-0.8, b.reach * 0.6, 4.4))).lookTo(CutList.at(b.on(-0.8, b.reach * 0.6, 5.4))).fov(0.08F, 0.14F).roll(3, -1);
-        // 九: 残心。引き直される庭と、一枚の葉
-        l.cut(37).from(l.me(3.4, 0.9, 4.6)).to(l.me(2.8, 0.8, 3.8)).look(l.me(-0.6, 1.15, 0)).ease(CutList::linear).fov(-0.02F, -0.08F).wipe(Sakuga.Wipe.HIKARI, 8, 0xF6E6C0);
+        l.cut(UCHI - 108).from(CutList.at(b.yuka(-3.2, b.reach + 7.5, 0.7))).to(CutList.at(b.yuka(-3.8, b.reach + 8.6, 0.6))).look(CutList.at(b.on(0.6, b.reach - 4, 6.6 * h))).lookTo(CutList.at(b.on(0.6, b.reach - 1, 5.6 * h))).roll(-6, -2).fov(0.18F, 0.26F).free();
+        // 八: 砕ける。割れた波の塊と、呑まれた木が、目の前へ転がり落ちてくる
+        l.cut(22).from(CutList.at(b.yuka(8.5, b.reach + 14.5, 1.1))).to(CutList.at(b.yuka(9.5, b.reach + 17.5, 1.5))).look(CutList.at(b.on(-1.5, b.reach + 1, 5.2 * h))).lookTo(CutList.at(b.on(0, b.reach + 4, 3.0))).fov(0.12F, 0.20F).roll(5, -2).free();
+        // 九: 足もとへ、砂紋が引き直されてくる
+        l.cut(16).from(l.me(-0.95, 0.34, -1.75)).to(l.me(-0.70, 0.26, -1.35)).look(l.me(0.35, 0.10, 2.2)).fov(-0.02F, -0.08F).roll(-4, -1).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 6, 0xF6E6C0);
+        // 十: 残心。一枚の葉
+        l.cut(10).from(l.me(3.4, 0.6, 4.6)).to(l.me(2.3, 0.8, 3.0)).look(l.me(-0.5, 1.2, 0)).ease(CutList::linear).fov(-0.02F, -0.08F);
         l.out(10);
-        c.after(UCHI + 24, () -> {
+        c.after(UCHI + 27, () -> {
             Stage.shine(() -> e.position().add(b.f.scale(-6)).add(0, 4, 0), 14, HI, 0.6F, 6, 30, 26);
             // 葉が一枚
-            c.emit("leaf_1").ramp(FxRamp.stops(0F, 0x4A1610, 0.4F, 0xA63A1E, 0.8F, 0xE88A3C, 1F, 0xFFD890)).matte().at(e.position().add(b.r.scale(1.5)).add(b.f.scale(2.4)).add(0, 2.6, 0)).upward(180).speed(0.012F, 0.012F).gravity(0.0006F).turbulence(0.003F, 0.4F).drag(0.985F).tumble().life(64, 64).size(0.13F).core().alpha(Curve.HOLD_FADE).burst(1);
+            c.emit("leaf_1").ramp(FxRamp.stops(0F, 0x4A1610, 0.4F, 0xA63A1E, 0.8F, 0xE88A3C, 1F, 0xFFD890)).matte().at(e.position().add(b.r.scale(1.5)).add(b.f.scale(2.4)).add(0, 2.6, 0)).upward(180).speed(0.012F, 0.012F).gravity(0.0006F).turbulence(0.003F, 0.4F).drag(0.985F).tumble().life(50, 50).size(0.13F).core().alpha(Curve.HOLD_FADE).burst(1);
         });
         // 一人称: 描かれる線を追う → 庭の奥 → 鹿威し → 足もと → 頭の上を越える波頭 → 走る波の背 → 折れる所 → 戻る
-        l.gaze(3, 8, () -> b.on(0, Math.max(3, rake(KUMADE + 12)), 0), 0.8F).gaze(18, 16, () -> b.on(0, 28, 0), 0.9F).gaze(42, 9, () -> b.on(-3.0, 2.6, 0.9), 0.75F, -2, 0).gaze(64, 7, () -> b.on(0, 9, 1), 0.8F)
+        l.gaze(3, 8, () -> b.on(0, Math.max(3, rake(KUMADE + 12)), 0), 0.8F).gaze(18, 16, () -> b.on(0, 28, 0), 0.9F).gaze(41, 7, () -> b.on(-3.0, 2.6, 0.9), 0.75F, -2, 0).gaze(51, 6, () -> b.on(0, 9, 1), 0.8F)
             .gaze(FUMU, 4, () -> b.on(0.4, 3.0, 0), 0.7F, 2, 0).gaze(FUMU + 8, 14, () -> b.on(1, 2.6, 11 * h), 0.95F, -4, 0.15F).gaze(HASHIRU + 4, 16, () -> b.on(0, b.reach * 0.6, 8 * h), 0.95F, 3, 0).gaze(UCHI - 8, 8, () -> b.on(0, b.reach, 2.5), 0.9F, 0, 0)
             .gaze(UCHI + 1, 4, () -> b.on(0, b.reach, 4), 0.6F, -3, 0.9F).gaze(UCHI + 20, 20, null, 0);
         l.play();

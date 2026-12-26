@@ -32,9 +32,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class SunaTsunami extends Jutsu {
     /** 熊手が走り始める・庭の端に着く / 鹿威し / 足を踏み出す / 波が走り出す / 覆いかぶさる */
-    public static final int KUMADE = 5, NIWA = 41, SHISHI = 56, FUMU = 74, HASHIRU = 104, UCHI = 134;
+    public static final int KUMADE = 5, NIWA = 41, SHISHI = 48, FUMU = 60, HASHIRU = 90, UCHI = 120;
     /** 熊手が奥から戻って、元の地面に返し始める tick */
-    public static final int MODORU = 330;
+    public static final int MODORU = 316;
     /** 庭の広さ（術者から 左右・後ろ・前） */
     public static final double HALF = 18, BACK = 12, AHEAD = 42;
     /** 波が立ち上がる所。術者の何ブロック後ろに波頭の根が来るか */
@@ -97,7 +97,7 @@ public final class SunaTsunami extends Jutsu {
         n.size = ctx.byCharge(0.86F, 1F);
         n.combed.clear();
         n.swept.clear();
-        CutGuard.offer(ctx, 198);
+        CutGuard.offer(ctx, 176);
         ctx.fxOn("niwa").pos(n.at).dir(n.f).target(n.on(0, n.reach)).scale(n.size).params((float) n.reach).range(192).send();
         // 追撃の札は、波が崩れるまで出さない
         ctx.later(1, ctx::closeFollowUp);

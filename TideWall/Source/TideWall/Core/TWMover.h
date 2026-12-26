@@ -47,11 +47,27 @@ struct FTWMoveConfig
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Air") double MaxFallSpeed = 2600.0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Air") double MaxSpeed = 3200.0;
 
+	// --- 空中の一跳び。棒を倒していればダッシュ、中立なら二段跳び。回数は共通
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dash") int32 AirDashes = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dash") double DashSpeed = 1500.0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dash") double DashTime = 0.16;
+	/** ダッシュで足した速さのうち、終わった後も残る割合 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dash") double DashKeep = 0.78;
+	/** これより深く倒していればダッシュ */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dash") double DashStick = 0.35;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dash") double AirJumpSpeed = 600.0;
+
 	// --- 滑る
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideMinSpeed = 420.0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideBoost = 170.0;
+	/** 滑り出しの加速で届く速さの上限。これより速ければ足さない */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideBoostMax = 1700.0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideFriction = 260.0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideSteer = 900.0;
+	/** 滑走跳び: 滑り出しからこの時間のうちに跳ぶと、横の速さがこの倍率になる (SlideJumpMax まで) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideJumpTime = 0.35;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideJumpMul = 1.12;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slide") double SlideJumpMax = 1500.0;
 
 	// --- 壁走り
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WallRun") double WallReach = 48.0;
@@ -148,6 +164,11 @@ struct FTWMoveEvents
 	bool bJumped = false;
 	bool bLanded = false;
 	double LandSpeed = 0.0;
+	bool bAirDash = false;                      // 空中ダッシュ。向きは DashDir
+	bool bAirJump = false;                      // 二段跳び
+	FVector DashDir = FVector::ForwardVector;   // 水平の単位ベクトル
+	bool bSlideJump = false;                    // 滑走跳び (bJumped も立つ)
+	bool bDashRefill = false;                   // 使ったぶんが戻った
 	bool bWallRunStart = false;
 	bool bWallJump = false;
 	bool bSlideStart = false;
@@ -177,6 +198,10 @@ public:
 	FVector WallNormal = FVector::ZeroVector;
 	double WallTime = 0.0;
 	double AirTime = 0.0;
+	int32 DashLeft = 2;                         // 残りの空中ダッシュ・二段跳び。0..Cfg.AirDashes
+	double DashAge = 1e9;                       // 最後の空中ダッシュを始めてからの秒。ETWStyle::Dash はこれが 0.6 以下の間
+	/** 空中にいる間の重力倍率。集中 (FTWFocus) が外から入れる。Teleport では変わらない */
+	double FocusGravity = 1.0;
 	FTWHook Hooks[2];
 	bool bHandHold[2] = { false, false };       // 縁を掴んでいる手
 	FVector HoldPoint[2] = { FVector::ZeroVector, FVector::ZeroVector };
@@ -195,11 +220,17 @@ public:
 	/** 蒸気口・爆風など。速度を足す。bReplaceZ なら上下速度は置き換える */
 	void Launch(const FVector& V, bool bReplaceZ);
 	void ReleaseHook(int32 Hand);
+	/** 撃破・蹴り・弾きの褒美。空中の一跳びを 1 回ぶん返す */
+	void RefundDash();
+	/** 敵を蹴った反動。Vz を Up にし、横の速さを Keep 倍にして、空中へ戻す。フックは外れ、一跳びが 1 回戻る */
+	void KickOff(double Up = 620.0, double Keep = 0.55);
 
 	double HalfHeight() const { return CapHalf; }
 	FVector Center() const { return Feet + FVector(0.0, 0.0, CapHalf); }
 	bool IsGrounded() const { return Mode == ETWMove::Ground || Mode == ETWMove::Slide; }
 	bool IsHooked() const { return Hooks[0].State == ETWHookState::Attached || Hooks[1].State == ETWHookState::Attached; }
+	/** 空中ダッシュで飛んでいる最中 (Cfg.DashTime の間) */
+	bool IsDashing() const { return DashTimeLeft > 0.0; }
 	/** 空中とみなす(スタイル得点・敵の命中率に使う) */
 	bool IsAirborne() const { return !IsGrounded() && Mode != ETWMove::Climb && Mode != ETWMove::Mantle; }
 
@@ -228,6 +259,16 @@ private:
 	double PinLeft[2] = { 0.0, 0.0 };
 	bool bJumpRising = false;                   // 自力のジャンプで上昇中(早離しで低く跳ぶため)
 
+	// --- 空中の一跳び
+	double DashTimeLeft = 0.0;
+	int32 DashSeen = 2;                         // 前の Tick の終わりの DashLeft
+	FVector DashAxis = FVector::ForwardVector;
+	double DashBase = 0.0;                      // ダッシュ前の、その向きの速さ
+	double DashRise = 0.0;                      // ダッシュ中に保つ上下速度
+	int32 AirJumpsFull = 2;                     // 全力で上がれる残り。壁走りでは戻らないので、壁づたいに二段跳びで登り続けられない
+	double AirTopZ = -1e9;                      // 全力の二段跳びで届いた最も高い足の高さ
+	double SlideAge = 1e9;                      // 勢いのついた滑り出しからの時間
+
 	// --- 動く足場・壁に乗る。体の位置を物体の座標で覚え、次のフレームの頭で追従する
 	int32 RideBody = INDEX_NONE;
 	FVector RideLocal = FVector::ZeroVector;
@@ -249,7 +290,10 @@ private:
 	FVector WallTravel = FVector::ForwardVector;
 	double WallSpeed = 0.0;
 	bool bClimbUsed = false;
-	bool bWallTop = false;                      // 直前に蹴った壁で上がれる高さの上限があるか
+	// 同じ壁で走る・蹴る・ダッシュを繰り返しても登り続けられないよう、最初の走りと最初の蹴りで届いた高さを上限にする
+	bool bWallTop = false;                      // 記録があるか。地面・手・フック・滑車・蹴りで消える
+	bool bWallFirst = false;                    // その壁での最初の走りの最中
+	bool bWallKicked = false;
 	double WallTopZ = 0.0;
 	double WallTopPlane = 0.0;
 	FVector WallTopNormal = FVector::ZeroVector;
@@ -308,8 +352,20 @@ private:
 	void TickZip(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
 
 	void DoJump();
+	bool TryAirJump(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
+	/** 押しが残っている間に着地する・壁を走り出すか。そのジャンプのために一跳びを使わずに待つ */
+	bool SoonOnFoot(const FVector& Wish, const ITWWorldQuery& World) const;
+	/** ダッシュを終え、足した速さの一部だけを残す */
+	void EndDash();
+	void RefillDash(bool bSolid);
+	/** 空中での実際の重力 */
+	double AirGravity() const;
 	void DoWallJump(const FVector& Normal, const FVector& Wish);
 	void LeaveWall(bool bCoyote);
+	bool IsSameWall(const FVector& Normal) const;
+	void RememberWall(const FVector& Normal);
+	/** 同じ壁にいる間、足が越えられない高さ */
+	double WallCeiling() const { return FMath::Max(WallTopZ + 15.0, AirTopZ); }
 	void EnterGround(const FTWHit& Ground, double DownSpeed, bool bCrouch, const ITWWorldQuery& World);
 	void LeaveGround(bool bCoyote);
 	void StartSlide();

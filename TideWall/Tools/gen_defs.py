@@ -80,7 +80,7 @@ ENEMIES = {
     "DRONE": dict(kind="Drone", ja="見張り番", Health=60, BoltDamage=8, brain=dict(
         Sight=7000, AlertTime=0.65, KeepNear=700, KeepFar=1900, AimTime=0.6, BurstCount=2, BurstGap=0.18, Cooldown=1.5, LungeRange=1100, LungeTime=0.8,
         BoltSpeed=3400, AimError=2.4, Speed=700, HoverHeight=420)),
-    "SENTINEL": dict(kind="Sentinel", ja="歩哨番", Health=220, BoltDamage=10, brain=dict(
+    "SENTINEL": dict(kind="Sentinel", ja="歩哨番", Health=187, BoltDamage=10, brain=dict(
         Sight=7500, AlertTime=0.8, KeepNear=900, KeepFar=2600, AimTime=0.8, BurstCount=3, BurstGap=0.16, Cooldown=1.9,
         BoltSpeed=3400, AimError=1.9, Speed=330)),
     "CRAWLER": dict(kind="Crawler", ja="這い番", Health=90, BoltDamage=0, brain=dict(
@@ -263,7 +263,7 @@ def emit_model(m, target):
 def member(target, name, value):
     if isinstance(value, bool):
         return f"\t\t{target}.{name} = {'true' if value else 'false'};"
-    if name in ("Capacity", "Pellets", "BurstCount", "SpareRounds"):
+    if name in ("Capacity", "Pellets", "Pierce", "BurstCount", "SpareRounds"):
         return f"\t\t{target}.{name} = {int(value)};"
     if name == "Action":
         return f"\t\t{target}.{name} = ETWAction::{value};"

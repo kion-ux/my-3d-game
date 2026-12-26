@@ -258,3 +258,163 @@ double FTWMagSeat::Update(const FVector& Mouth, const FVector& Dir, const FVecto
 	}
 	return bCaptured ? FMath::Clamp(Along / FMath::Max(Depth, 0.1), 0.0, 1.0) : 0.0;
 }
+
+// --- 動く線分どうし
+
+namespace TWHandDetail
+{
+	constexpr double MinTimeStep = 1.0 / 256.0;
+
+	/** 2 本の線分の最も近い点 */
+	inline double SegmentGap(const FVector& P0, const FVector& P1, const FVector& Q0, const FVector& Q1, FVector& OutP, FVector& OutQ)
+	{
+		const FVector U = P1 - P0;
+		const FVector V = Q1 - Q0;
+		const FVector W = P0 - Q0;
+		const double A = U.SizeSquared();
+		const double B = V.SizeSquared();
+		const double C = FVector::DotProduct(U, V);
+		const double Pu = FVector::DotProduct(U, W);
+		const double Pv = FVector::DotProduct(V, W);
+		double S = 0.0;
+		double T = 0.0;
+		if (A > 1e-12 && B > 1e-12)
+		{
+			const double Den = A * B - C * C;
+			S = Den > 1e-9 * A * B ? FMath::Clamp((C * Pv - Pu * B) / Den, 0.0, 1.0) : 0.0;
+			T = (C * S + Pv) / B;
+			if (T < 0.0 || T > 1.0)
+			{
+				T = FMath::Clamp(T, 0.0, 1.0);
+				S = FMath::Clamp((C * T - Pu) / A, 0.0, 1.0);
+			}
+		}
+		else if (A > 1e-12)
+		{
+			S = FMath::Clamp(-Pu / A, 0.0, 1.0);
+		}
+		else if (B > 1e-12)
+		{
+			T = FMath::Clamp(Pv / B, 0.0, 1.0);
+		}
+		OutP = P0 + U * S;
+		OutQ = Q0 + V * T;
+		return FVector::Dist(OutP, OutQ);
+	}
+
+	/** 1 フレームのあいだに、2 本の間隔が縮み得る最大の量 */
+	inline double MostChange(const FVector& A0, const FVector& A1, const FVector& B0, const FVector& B1)
+	{
+		return FMath::Sqrt(FMath::Max(FMath::Max((A0 - B0).SizeSquared(), (A0 - B1).SizeSquared()), FMath::Max((A1 - B0).SizeSquared(), (A1 - B1).SizeSquared())));
+	}
+}
+
+FTWApproach TWClosestApproach(const FVector& A0, const FVector& A1, const FVector& A2, const FVector& A3, const FVector& B0, const FVector& B1, const FVector& B2, const FVector& B3)
+{
+	// 間隔の変わる速さには上限があるので、今の最小を下回り得ない時間は飛ばしてよい
+	FTWApproach Best;
+	const double Most = TWHandDetail::MostChange(A2 - A0, A3 - A1, B2 - B0, B3 - B1);
+	for (double T = 0.0;;)
+	{
+		FVector P;
+		FVector Q;
+		const double D = TWHandDetail::SegmentGap(FMath::Lerp(A0, A2, T), FMath::Lerp(A1, A3, T), FMath::Lerp(B0, B2, T), FMath::Lerp(B1, B3, T), P, Q);
+		if (D < Best.Dist)
+		{
+			Best.Dist = D;
+			Best.T = T;
+			Best.OnA = P;
+			Best.OnB = Q;
+		}
+		if (T >= 1.0 || Most < 1e-6 || Best.Dist < 1e-6 || !FMath::IsFinite(D + Most))
+		{
+			return Best;
+		}
+		T = FMath::Min(T + FMath::Max((D - Best.Dist + 0.5) / Most, TWHandDetail::MinTimeStep), 1.0);
+	}
+}
+
+bool TWBladeMeetsBolt(const FVector& BaseWas, const FVector& TipWas, const FVector& Base, const FVector& Tip, const FVector& TailWas, const FVector& HeadWas, const FVector& Tail, const FVector& Head, double Radius, FTWApproach& Out)
+{
+	const double Most = TWHandDetail::MostChange(Base - BaseWas, Tip - TipWas, Tail - TailWas, Head - HeadWas);
+	for (double T = 0.0;;)
+	{
+		Out.T = T;
+		Out.Dist = TWHandDetail::SegmentGap(FMath::Lerp(BaseWas, Base, T), FMath::Lerp(TipWas, Tip, T), FMath::Lerp(TailWas, Tail, T), FMath::Lerp(HeadWas, Head, T), Out.OnA, Out.OnB);
+		if (Out.Dist <= Radius)
+		{
+			return true;
+		}
+		if (T >= 1.0 || !FMath::IsFinite(Out.Dist + Most) || Out.Dist - Most * (1.0 - T) > Radius)
+		{
+			return false;
+		}
+		T = FMath::Min(T + FMath::Max((Out.Dist - Radius) / Most, TWHandDetail::MinTimeStep), 1.0);
+	}
+}
+
+// --- 大振り
+
+void FTWFullSwing::Reset()
+{
+	bHave = false;
+	bSpent = false;
+	SlowTime = 0.0;
+	Angle = 0.0;
+	SumAxis = FVector::ZeroVector;
+	SumDir = FVector::ZeroVector;
+}
+
+bool FTWFullSwing::Update(double Dt, const FVector& Base, const FVector& Tip, const FVector& BodyVel)
+{
+	const FVector Dir = (Tip - Base).GetSafeNormal();
+	if (!(Dt > 0.0) || Dir.IsZero() || Tip.ContainsNaN() || BodyVel.ContainsNaN())
+	{
+		return false;
+	}
+	const FVector TipWas = PrevTip;
+	const FVector DirWas = PrevDir;
+	PrevTip = Tip;
+	PrevDir = Dir;
+	if (!bHave)
+	{
+		bHave = true;
+		return false;
+	}
+	const double Speed = ((Tip - TipWas) / Dt - BodyVel).Size();
+	if (Speed > 6000.0)
+	{
+		Reset();                                 // 追跡が飛んだ
+		return false;
+	}
+	if (Speed < MinSpeed)
+	{
+		// 振りの途中のわずかな緩みは見逃す
+		SlowTime += Dt;
+		if (Speed < 0.5 * MinSpeed || SlowTime > 0.05)
+		{
+			Reset();
+			bHave = true;
+		}
+		return false;
+	}
+	const FVector Turn = FVector::CrossProduct(DirWas, Dir);
+	if (FVector::DotProduct(Turn, SumAxis) < 0.0)
+	{
+		Reset();                                 // 切り返した。ここから次の振り
+		bHave = true;
+	}
+	const double Degrees = FMath::RadiansToDegrees(FMath::Atan2(Turn.Size(), FVector::DotProduct(DirWas, Dir)));
+	SlowTime = 0.0;
+	Angle += Degrees;
+	SumAxis += Turn;
+	SumDir += (DirWas + Dir) * Degrees;
+	if (bSpent || Angle < MinAngle)
+	{
+		return false;
+	}
+	bSpent = true;
+	Axis = SumAxis.GetSafeNormal(1e-8, FVector::UpVector);
+	Forward = SumDir.GetSafeNormal(1e-8, Dir);
+	return true;
+}

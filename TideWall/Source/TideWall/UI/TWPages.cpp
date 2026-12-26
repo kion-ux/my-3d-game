@@ -117,6 +117,7 @@ namespace
 			const TCHAR* Text;
 		};
 		const FName2 Names[] = {
+			{ ETWStyle::Deflect, TEXT("弾き") }, { ETWStyle::Kick, TEXT("蹴り") }, { ETWStyle::Pierce, TEXT("貫通") }, { ETWStyle::Dash, TEXT("ダッシュ") }, { ETWStyle::Focus, TEXT("集中") },
 			{ ETWStyle::Weak, TEXT("弱点") }, { ETWStyle::Blade, TEXT("斬撃") }, { ETWStyle::Thrown, TEXT("投擲") }, { ETWStyle::Blast, TEXT("爆破") }, { ETWStyle::WallRun, TEXT("壁走り") },
 			{ ETWStyle::Hooked, TEXT("フック") }, { ETWStyle::Zip, TEXT("滑車") }, { ETWStyle::Slide, TEXT("滑り込み") }, { ETWStyle::Air, TEXT("空中") }, { ETWStyle::Fast, TEXT("高速") } };
 		FString Text;
@@ -232,8 +233,7 @@ FLinearColor TWInk::Warning() { return TWPages_Color(0xE4, 0x57, 0x2E, 1.0f); }
 
 const TCHAR* TWPages::RankLetter(int32 Rank)
 {
-	const TCHAR* const Letters[] = { TEXT("D"), TEXT("C"), TEXT("B"), TEXT("A"), TEXT("S") };
-	return Rank < 0 ? TEXT("-") : Letters[FMath::Min(Rank, 4)];
+	return Rank < 0 ? TEXT("-") : TWRankLetter(Rank);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

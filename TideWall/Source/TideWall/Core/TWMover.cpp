@@ -107,12 +107,15 @@ void FTWMover::Teleport(const FVector& InFeet)
 	const FTWMoveConfig KeepCfg = Cfg;
 	const double KeepHalf = CapHalf;
 	const double KeepEye = Eye;
+	const double KeepFocus = FocusGravity;
 	TArray<FVector> KeepPoints = MoveTemp(HookPoints);
 	TArray<FVector> KeepZip = MoveTemp(ZipPoints);
 	*this = FTWMover();
 	Cfg = KeepCfg;
 	CapHalf = KeepHalf;
 	Eye = KeepEye;
+	FocusGravity = KeepFocus;
+	RefillDash(true);
 	HookPoints = MoveTemp(KeepPoints);
 	ZipPoints = MoveTemp(KeepZip);
 	ZipPoints.Reset();
@@ -140,6 +143,7 @@ void FTWMover::Launch(const FVector& V, bool bReplaceZ)
 	Velocity.Y += V.Y;
 	Velocity.Z = bReplaceZ ? V.Z : Velocity.Z + V.Z;
 	Velocity = Velocity.GetClampedToMaxSize(Cfg.MaxSpeed);
+	DashTimeLeft = 0.0;
 	bJumpRising = false;
 	bClimbUsed = false;
 	bWallTop = false;
@@ -204,6 +208,8 @@ void FTWMover::StartZip(const TArray<FVector>& Points, double StartDistance, int
 		}
 	}
 	Mode = ETWMove::Zip;
+	DashTimeLeft = 0.0;
+	RefillDash(true);
 	bJumpRising = false;
 	bClimbUsed = false;
 	bWallTop = false;
@@ -252,6 +258,30 @@ void FTWMover::ReleaseHook(int32 Hand)
 	}
 }
 
+void FTWMover::RefundDash()
+{
+	const int32 Full = FMath::Max(Cfg.AirDashes, 0);
+	Events.bDashRefill |= DashLeft < Full;
+	DashLeft = FMath::Min(DashLeft + 1, Full);
+	AirJumpsFull = FMath::Min(AirJumpsFull + 1, Full);
+}
+
+void FTWMover::KickOff(double Up, double Keep)
+{
+	if (!FMath::IsFinite(Up) || !FMath::IsFinite(Keep))
+	{
+		return;
+	}
+	for (int32 H = 0; H < 2; ++H)
+	{
+		DropHook(H, false);
+	}
+	Velocity.X *= Keep;
+	Velocity.Y *= Keep;
+	Launch(FVector(0.0, 0.0, Up), true);
+	RefundDash();
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 1 フレーム
 // ---------------------------------------------------------------------------------------------------------------------
@@ -260,6 +290,7 @@ void FTWMover::Tick(double Dt, const FTWMoveInput& InRaw, const ITWWorldQuery& W
 {
 	Events = FTWMoveEvents();
 	Events.bZipEnd = bZipEnded;
+	Events.bDashRefill = DashLeft > DashSeen;    // Tick の外で戻ったぶん
 	bZipEnded = false;
 	if (!FMath::IsFinite(Dt) || Dt <= 0.0)
 	{
@@ -350,6 +381,7 @@ void FTWMover::Tick(double Dt, const FTWMoveInput& InRaw, const ITWWorldQuery& W
 		Mode = ETWMove::Air;
 	}
 	SafeFeet = Feet;
+	DashSeen = DashLeft;
 	Velocity = Velocity.GetClampedToMaxSize(Cfg.MaxSpeed);
 }
 
@@ -371,6 +403,8 @@ void FTWMover::Step(double Dt, const FTWMoveInput& In, const ITWWorldQuery& Worl
 					ClimbVelocity = Velocity * 0.3;
 				}
 				Mode = ETWMove::Climb;
+				DashTimeLeft = 0.0;
+				RefillDash(true);
 				bClimbUsed = false;
 				bWallTop = false;
 				bJumpRising = false;
@@ -400,6 +434,10 @@ void FTWMover::Step(double Dt, const FTWMoveInput& In, const ITWWorldQuery& Worl
 	{
 		AirTime += Dt;
 	}
+	if (Mode != ETWMove::Air)
+	{
+		DashTimeLeft = 0.0;                      // 壁・縁・滑車に移った。速さはそれぞれの移り先が引き継ぐ
+	}
 	Velocity = TWMvVector(Velocity, FVector::ZeroVector).GetClampedToMaxSize(Cfg.MaxSpeed);
 }
 
@@ -416,6 +454,8 @@ void FTWMover::Countdown(double Dt)
 	Down(WallCoyote);
 	Down(SteepLeft);
 	Down(MantleLock);
+	SlideAge += Dt;
+	DashAge += Dt;
 	for (int32 H = 0; H < 2; ++H)
 	{
 		Down(HoldLock[H]);
@@ -579,6 +619,16 @@ void FTWMover::MoveRoom(const FVector& Delta, const ITWWorldQuery& World)
 
 void FTWMover::DoJump()
 {
+	if (SlideAge <= Cfg.SlideJumpTime)
+	{
+		// 滑走跳び。滑り出しの勢いに乗せて跳ぶ。何度つないでも上限は超えない
+		const FVector Rel = TWHorizontal(Velocity - GroundVel);
+		const double Speed = Rel.Size();
+		const double Fast = FMath::Max(Speed, FMath::Min(Speed * Cfg.SlideJumpMul, Cfg.SlideJumpMax));
+		Velocity += TWMvUnit(Rel, FVector::ZeroVector) * (Fast - Speed);
+		SlideAge = 1e9;
+		Events.bSlideJump = true;
+	}
 	const double Up = FMath::Max(Velocity.Z - GroundVel.Z, 0.0);
 	Velocity.Z = GroundVel.Z + Up * 0.35 + Cfg.JumpSpeed;
 	Mode = ETWMove::Air;
@@ -589,6 +639,119 @@ void FTWMover::DoJump()
 	GroundBody = INDEX_NONE;
 	GroundVel = FVector::ZeroVector;
 	Events.bJumped = true;
+}
+
+double FTWMover::AirGravity() const
+{
+	return Cfg.Gravity * FMath::Clamp(TWMvNumber(FocusGravity, 1.0), 0.1, 3.0);
+}
+
+void FTWMover::RefillDash(bool bSolid)
+{
+	const int32 Full = FMath::Max(Cfg.AirDashes, 0);
+	Events.bDashRefill |= DashLeft < Full;
+	DashLeft = Full;
+	if (bSolid)
+	{
+		AirJumpsFull = Full;
+		AirTopZ = -1e9;
+	}
+}
+
+void FTWMover::EndDash()
+{
+	if (DashTimeLeft <= 0.0)
+	{
+		return;
+	}
+	DashTimeLeft = 0.0;
+	const double Along = FVector::DotProduct(Velocity, DashAxis);
+	if (Along > DashBase)
+	{
+		Velocity -= DashAxis * ((Along - DashBase) * (1.0 - FMath::Clamp(Cfg.DashKeep, 0.0, 1.0)));
+	}
+}
+
+bool FTWMover::SoonOnFoot(const FVector& Wish, const ITWWorldQuery& World) const
+{
+	FTWHit Hit;
+	if (Velocity.Z < 0.0)
+	{
+		const FVector Fall = Velocity * JumpLeft - FVector(0.0, 0.0, 0.5 * AirGravity() * JumpLeft * JumpLeft + 2.0 * TWMvSkin);
+		if (World.SweepCapsule(Center(), Center() + Fall, Cfg.CapsuleRadius, CapHalf, Hit) && !Hit.bStartPenetrating && IsWalkable(Hit))
+		{
+			return true;
+		}
+	}
+	const FVector Flat = TWHorizontal(Velocity);
+	const double Speed = Flat.Size();
+	if (Speed < Cfg.WallMinSpeed)
+	{
+		return false;
+	}
+	for (const double Sign : { 1.0, -1.0 })
+	{
+		// 斜めに寄っていく壁。走り出せる近さになるまでの時間を見積もる
+		const FVector Side = FVector(-Flat.Y, Flat.X, 0.0) * (Sign / Speed);
+		constexpr double Probe = 14.0;
+		if (!World.SweepSphere(Center(), Center() + Side * (Cfg.CapsuleRadius + 2.0 * Cfg.WallReach), Probe, Hit) || Hit.bStartPenetrating
+			|| FMath::Abs(Hit.Normal.Z) >= TWMvWallSlope || (Hit.Flags & (ETWSurfaceFlags::NoWallRun | ETWSurfaceFlags::Enemy)) != 0)
+		{
+			continue;
+		}
+		const FVector Normal = TWMvFlat(Hit.Normal, -Side);
+		const double Into = -FVector::DotProduct(Flat, Normal);
+		const double Gap = -FVector::DotProduct(Hit.Point - Center(), Normal) - Cfg.CapsuleRadius;
+		const bool bSame = WallCooldown > 0.0 && FVector::DotProduct(Normal, LastWallNormal) > FMath::Cos(FMath::DegreesToRadians(25.0));
+		if (!bSame && Into > Speed * 0.06 && Into < Speed * TWMvClimbCos && Gap - Cfg.WallReach < Into * JumpLeft && FVector::DotProduct(Wish, Normal) < 0.2)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** 空中の一跳び。押したぶんが切れる直前まで待っても着地しなければ、そこで使う */
+bool FTWMover::TryAirJump(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World)
+{
+	if (DashLeft <= 0 || DashTimeLeft > 0.0 || (JumpLeft > 1.5 * Dt && SoonOnFoot(WishDir(In), World)))
+	{
+		return false;
+	}
+	--DashLeft;
+	JumpLeft = 0.0;
+	SteepLeft = 0.0;
+	StallTime = 0.0;
+	if (In.Stick.Size() > Cfg.DashStick)
+	{
+		DashAxis = TWMvFlat(WishDir(In), FVector::ForwardVector);
+		DashBase = FMath::Max(FVector::DotProduct(Velocity, DashAxis), 0.0);
+		DashRise = FMath::Max(Velocity.Z, 0.0) * 0.3;
+		DashTimeLeft = FMath::Max(Cfg.DashTime, 1e-3);
+		DashAge = 0.0;
+		Velocity = DashAxis * FMath::Max(DashBase, Cfg.DashSpeed);
+		Velocity.Z = DashRise;
+		bJumpRising = false;
+		Events.bAirDash = true;
+		Events.DashDir = DashAxis;
+		return true;
+	}
+	// 壁走りで回数だけが戻っているときは、前に全力で届いた高さより上へは行かせない
+	const double G = AirGravity();
+	double Up = Cfg.AirJumpSpeed;
+	if (AirJumpsFull > 0)
+	{
+		--AirJumpsFull;
+		AirTopZ = FMath::Max(AirTopZ, Feet.Z + Up * Up / (2.0 * G));
+	}
+	else
+	{
+		Up = FMath::Min(Up, FMath::Sqrt(2.0 * G * FMath::Max(AirTopZ - Feet.Z, 0.0)));
+	}
+	Velocity.Z = FMath::Max(Velocity.Z, Up);
+	bJumpRising = true;
+	Events.bAirJump = true;
+	return true;
 }
 
 void FTWMover::LeaveGround(bool bCoyote)
@@ -607,14 +770,17 @@ void FTWMover::StartSlide()
 	if (SlideCooldown <= 0.0)
 	{
 		const FVector Rel = Velocity - GroundVel;
-		Velocity += TWMvUnit(Rel, FVector::ZeroVector) * Cfg.SlideBoost;
+		Velocity += TWMvUnit(Rel, FVector::ZeroVector) * FMath::Clamp(Cfg.SlideBoostMax - Rel.Size(), 0.0, Cfg.SlideBoost);
 		SlideCooldown = 1.0;
+		SlideAge = 0.0;
 		Events.bSlideStart = true;
 	}
 }
 
 void FTWMover::EnterGround(const FTWHit& Ground, double DownSpeed, bool bCrouch, const ITWWorldQuery& World)
 {
+	EndDash();
+	RefillDash(true);
 	const FVector FullVelocity = Velocity;
 	GroundNormal = Ground.Normal;
 	GroundSurface = Ground.Surface;
@@ -888,6 +1054,7 @@ void FTWMover::TickAir(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 		{
 			// フックの根元でぶら下がっているなら、手を放して視線の方へ跳び出す
 			const FVector C = Chest();
+			const bool bWasHooked = IsHooked();
 			for (int32 H = 0; H < 2; ++H)
 			{
 				if (Hooks[H].State == ETWHookState::Attached && FVector::Dist(C, Hooks[H].Tip) < Cfg.HookMinLength * 1.35)
@@ -903,18 +1070,35 @@ void FTWMover::TickAir(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 					break;
 				}
 			}
+			if (JumpLeft > 0.0 && bWasHooked)
+			{
+				// 綱の途中では、まず放すだけ。もう一度押すと一跳び
+				ReleaseHook(0);
+				ReleaseHook(1);
+				JumpLeft = 0.0;
+			}
+			else if (JumpLeft > 0.0)
+			{
+				TryAirJump(Dt, In, World);
+			}
 		}
 	}
 
 	const FVector StartFeet = Feet;
 	const FVector StartVelocity = Velocity;
 	double GravityScale = 1.0;
+	const bool bDash = DashTimeLeft > 0.0;
+	const double Gravity = AirGravity();
 	const bool bHooked = IsHooked();
 	FVector PullDir = FVector::ZeroVector;
 	const double Pull = HookPull(In, PullDir);
 	if (bHooked)
 	{
 		ApplyHooks(Dt, In, Wish, World, GravityScale);
+	}
+	else if (bDash)
+	{
+		bRopeTaut = false;
 	}
 	else
 	{
@@ -938,7 +1122,10 @@ void FTWMover::TickAir(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 			GravityScale *= 1.6;
 		}
 	}
-	Velocity.Z -= Cfg.Gravity * GravityScale * Dt;
+	if (!bDash)
+	{
+		Velocity.Z -= Gravity * GravityScale * Dt;
+	}
 	if (Velocity.Z < -Cfg.MaxFallSpeed)
 	{
 		Velocity.Z = FMath::Max(Velocity.Z, FMath::Min(StartVelocity.Z, -Cfg.MaxFallSpeed));
@@ -988,12 +1175,27 @@ void FTWMover::TickAir(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 	if (bHit)
 	{
 		// 面が重力を受け止めているか。壁をこすりながら頂点に達しただけの状態と区別する
-		bSupported = Velocity.Z > -DownSpeed + 0.3 * Cfg.Gravity * GravityScale * Dt;
+		bSupported = !bDash && Velocity.Z > -DownSpeed + 0.3 * Gravity * GravityScale * Dt;
 	}
 	if (bHit && First.Normal.Z > 0.05 && First.Normal.Z < 0.72 && !IsWalkable(First))
 	{
 		SteepNormal = TWMvFlat(First.Normal, FVector::ZeroVector);
 		SteepLeft = 0.1;
+		if (bDash)
+		{
+			// 立てない斜面へ突っ込んでも、勢いを上向きに変えて駆け上がらせない
+			Velocity -= SteepNormal * FMath::Min(0.0, FVector::DotProduct(Velocity, SteepNormal));
+		}
+	}
+	if (bDash)
+	{
+		Velocity.Z = FMath::Min(Velocity.Z, DashRise);
+		DashTimeLeft -= Dt;
+		if (DashTimeLeft <= 1e-6)
+		{
+			DashTimeLeft = 1e-6;
+			EndDash();
+		}
 	}
 
 	if (bHooked)
@@ -1008,9 +1210,9 @@ void FTWMover::TickAir(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 		}
 		if (bFree)
 		{
-			const double Before = 0.5 * StartVelocity.SizeSquared() + Cfg.Gravity * StartFeet.Z;
+			const double Before = 0.5 * StartVelocity.SizeSquared() + Gravity * StartFeet.Z;
 			const double Kinetic = 0.5 * Velocity.SizeSquared();
-			const double Wanted = FMath::Max(0.0, Before - Cfg.Gravity * Feet.Z) * (1.0 - 0.03 * Dt);
+			const double Wanted = FMath::Max(0.0, Before - Gravity * Feet.Z) * (1.0 - 0.03 * Dt);
 			if (Kinetic > 1.0 && (Kinetic > Wanted || (bWasTaut && Kinetic > Wanted * 0.985)))
 			{
 				Velocity *= FMath::Sqrt(Wanted / Kinetic);
@@ -1155,11 +1357,18 @@ bool FTWMover::TryStartWallRun(const FVector& Wish, const ITWWorldQuery& World)
 		return false;
 	}
 
+	EndDash();
+	RefillDash(false);
+	if (!IsSameWall(BestNormal))
+	{
+		RememberWall(BestNormal);
+		bWallFirst = true;
+	}
 	Mode = ETWMove::WallRun;
 	WallNormal = BestNormal;
 	WallBody = Best.Body;
 	WallTravel = TWMvUnit(TWPlanar(Travel, WallNormal, Travel), Travel);
-	WallSpeed = FMath::Max(FVector::DotProduct(Flat, WallTravel), 0.8 * Cfg.WallRunSpeed);
+	WallSpeed = FMath::Max(FVector::DotProduct(Velocity, WallTravel), 0.8 * Cfg.WallRunSpeed);
 	WallTime = 0.0;
 	WallLostTime = 0.0;
 	WallStuckTime = 0.0;
@@ -1173,8 +1382,25 @@ bool FTWMover::TryStartWallRun(const FVector& Wish, const ITWWorldQuery& World)
 	return true;
 }
 
+bool FTWMover::IsSameWall(const FVector& Normal) const
+{
+	return bWallTop && FVector::DotProduct(Normal, WallTopNormal) > FMath::Cos(FMath::DegreesToRadians(25.0))
+		&& FMath::Abs(FVector::DotProduct(Feet, Normal) - WallTopPlane) < 120.0;
+}
+
+void FTWMover::RememberWall(const FVector& Normal)
+{
+	bWallTop = true;
+	bWallFirst = false;
+	bWallKicked = false;
+	WallTopZ = Feet.Z;
+	WallTopNormal = Normal;
+	WallTopPlane = FVector::DotProduct(Feet, Normal);
+}
+
 void FTWMover::LeaveWall(bool bCoyote)
 {
+	bWallFirst = false;
 	Mode = ETWMove::Air;
 	LastWallNormal = WallNormal;
 	WallCooldown = 0.35;
@@ -1195,19 +1421,22 @@ void FTWMover::DoWallJump(const FVector& Normal, const FVector& Wish)
 		V = (V + Wish * (0.25 * FMath::Max(WallSpeed, Cfg.WallJumpOut))).GetClampedToMaxSize(FMath::Max(Base, FMath::Min(Base + 60.0, 1300.0)));
 	}
 	// 同じ壁を蹴り続けて登れないよう、2 回目からは最初の蹴りで届いた高さまでしか上がらない。横へは走り続けられる
-	const double Plane = FVector::DotProduct(Feet, Normal);
-	V.Z = Cfg.WallJumpUp;
-	if (bWallTop && FVector::DotProduct(Normal, WallTopNormal) > FMath::Cos(FMath::DegreesToRadians(25.0)) && FMath::Abs(Plane - WallTopPlane) < 120.0)
+	if (!IsSameWall(Normal))
 	{
-		V.Z = FMath::Clamp(FMath::Sqrt(2.0 * Cfg.Gravity * FMath::Max(WallTopZ - Feet.Z, 0.0)), 180.0, Cfg.WallJumpUp);
+		RememberWall(Normal);
+	}
+	V.Z = Cfg.WallJumpUp;
+	if (bWallKicked)
+	{
+		V.Z = FMath::Min(FMath::Sqrt(2.0 * AirGravity() * FMath::Max(WallTopZ + 15.0 - Feet.Z, 0.0)), Cfg.WallJumpUp);
 	}
 	else
 	{
-		WallTopZ = Feet.Z + Cfg.WallJumpUp * Cfg.WallJumpUp / (2.0 * Cfg.Gravity);
+		WallTopZ = FMath::Max(WallTopZ, Feet.Z + Cfg.WallJumpUp * Cfg.WallJumpUp / (2.0 * AirGravity()));
 	}
-	bWallTop = true;
+	bWallKicked = true;
 	WallTopNormal = Normal;
-	WallTopPlane = Plane;
+	WallTopPlane = FVector::DotProduct(Feet, Normal);
 	const FVector Kept = WallNormal;
 	WallNormal = Normal;
 	LeaveWall(false);
@@ -1276,8 +1505,8 @@ void FTWMover::TickWallRun(double Dt, const FTWMoveInput& In, const ITWWorldQuer
 		// 走り始めの一蹴り。TryStartWallRun が上下の速さを丸めた直後に一度だけ足す
 		Rise += 150.0;
 	}
-	const double RiseBefore = Rise;
-	Rise -= Cfg.Gravity * FMath::Lerp(Cfg.WallGravityStart, Cfg.WallGravityEnd, FMath::Clamp(WallTime / Cfg.WallRunTime, 0.0, 1.0)) * Dt;
+	double RiseBefore = Rise;
+	Rise -= AirGravity() * FMath::Lerp(Cfg.WallGravityStart, Cfg.WallGravityEnd, FMath::Clamp(WallTime / Cfg.WallRunTime, 0.0, 1.0)) * Dt;
 	FVector PullDir = FVector::ZeroVector;
 	const double Pull = HookPull(In, PullDir);
 	if (Pull > 0.05)
@@ -1289,12 +1518,19 @@ void FTWMover::TickWallRun(double Dt, const FTWMoveInput& In, const ITWWorldQuer
 		}
 		Rise = FMath::Min(Rise + PullDir.Z * Cfg.ReelAccel * Pull * Dt, FMath::Max(Rise, 900.0));
 	}
+	else if (!bWallFirst && IsSameWall(WallNormal))
+	{
+		const double Limit = FMath::Sqrt(2.0 * AirGravity() * FMath::Max(WallCeiling() - Feet.Z, 0.0));
+		Rise = FMath::Min(Rise, Limit);
+		RiseBefore = FMath::Min(RiseBefore, Limit);
+	}
 
 	// --- 壁との隙間を 6 cm に保ちながら進む
 	const double Push = bWall ? FMath::Clamp((TWMvWallGap - Gap) * 14.0, -280.0, 220.0) : 0.0;
 	const FVector Before = Feet;
 	FTWHit First;
 	const bool bHit = MoveAndSlide((WallTravel * WallSpeed + WallNormal * Push + FVector(0.0, 0.0, (Rise + RiseBefore) * 0.5)) * Dt, World, &First, false);
+	WallTopZ = bWallFirst ? FMath::Max(WallTopZ, Feet.Z) : WallTopZ;
 	const double Progress = FVector::DotProduct(Feet - Before, WallTravel);
 	Velocity = BodyVel + WallTravel * WallSpeed + FVector(0.0, 0.0, Rise);
 	if (bHit)
@@ -1502,7 +1738,7 @@ bool FTWMover::MantleOnto(const FVector& Dir, const FTWHit& Front, double Gap, d
 			{
 				// 跳んだ勢いだけで越えられるなら手を出さない
 				const double T = Gap / Toward;
-				if (Rel.Z * T - 0.5 * Cfg.Gravity * T * T > Height + 4.0)
+				if (Rel.Z * T - 0.5 * AirGravity() * T * T > Height + 4.0)
 				{
 					return false;
 				}
@@ -1569,6 +1805,7 @@ bool FTWMover::MantleStand(const FVector& Dir, const FVector& FaceDir, const FVe
 			continue;
 		}
 
+		EndDash();
 		const FVector Rel = IsGrounded() ? Velocity - GroundVel : (Mode == ETWMove::Climb ? ClimbVelocity : Velocity);
 		const FVector Flat = TWHorizontal(Rel);
 		const double Entry = FMath::Max(0.0, FVector::DotProduct(Flat, Dir));
@@ -1949,6 +2186,8 @@ void FTWMover::AttachHook(int32 Hand, const FTWHit& Hit, const FTWMoveInput& In,
 	Hook.Local = Hit.Body != INDEX_NONE ? World.WorldToBody(Hit.Body, Hit.Point) : Hit.Point;
 	// 力は胸に掛かるので、手より胸が遠いときに急に引き戻されないよう長いほうを取る
 	const double FromHand = FVector::Dist(Hit.Point, In.Hands[Hand].AimOrigin + (Feet - TickFeet - RoomMoved));
+	EndDash();
+	RefillDash(true);
 	Hook.Length = FMath::Max3(FromHand, FVector::Dist(Hit.Point, Chest()), Cfg.HookMinLength);
 	HookBlocked[Hand] = 0.0;
 	bClimbUsed = false;

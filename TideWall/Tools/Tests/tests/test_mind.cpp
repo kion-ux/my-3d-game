@@ -431,7 +431,7 @@ namespace
 			TW_CHECK(Spawns.Num() <= 1);
 			for (const FTWSpawnRequest& Q : Spawns)
 			{
-				TW_CHECKF(Clock - LastSpawn >= 0.35 - 1e-9, "間隔 %.3f", Clock - LastSpawn);
+				TW_CHECKF(Clock - LastSpawn >= 0.3 - 1e-9, "間隔 %.3f", Clock - LastSpawn);
 				TW_CHECK(Q.Stage == D.Stage && D.Phase == ETWPhase::Tower);
 				LastSpawn = Clock;
 				Live.Add(Q.Kind);
@@ -517,7 +517,7 @@ TW_TEST(Mind_Director_FullMission)
 		M.Step(Frame);
 		TW_CHECK(M.D.Time == T && T > 60.0);
 		printf("    難度 %d: 敵 %d 同時 %d 時間 %.0f 秒 得点 %d 評価 %d\n", Difficulty, M.Spawned, M.MaxAlive, T, M.D.Score, M.D.FinalRank());
-		TW_CHECK(Difficulty != 1 || M.Spawned == 76);
+		TW_CHECK(Difficulty != 1 || M.Spawned == 100);
 	}
 }
 
@@ -566,8 +566,9 @@ TW_TEST(Mind_Director_ScoreExamples)
 	TW_CHECK(Points(2.99, ETWEnemy::Crawler, ETWStyle::Blade) == 225);
 	TW_CHECK(Points(3.0, ETWEnemy::Sentinel, ETWStyle::WallRun) == 356);
 	TW_CHECK(Points(4.0, ETWEnemy::Crawler, ETWStyle::Hooked | ETWStyle::Thrown | ETWStyle::Fast) == 504);
-	TW_CHECK(Points(5.0, ETWEnemy::Lockmaster, 0) == 12000);
-	TW_CHECK(Points(0.0, ETWEnemy::Drone, 0xFFFFFC00u) == 100);       // 知らないビットは数えない
+	TW_CHECK(Points(5.0, ETWEnemy::Crawler, ETWStyle::Air | ETWStyle::Thrown) == 720);
+	TW_CHECK(Points(6.0, ETWEnemy::Lockmaster, 0) == 15000);
+	TW_CHECK(Points(0.0, ETWEnemy::Drone, 0xFFFF8000u) == 100);       // 知らないビットは数えない
 
 	TArray<FTWSpawnRequest> Spawns;
 	D.Init(1, 1);
@@ -584,8 +585,14 @@ TW_TEST(Mind_Director_ScoreExamples)
 	TW_CHECK(D.StyleMeter == 0.0);
 
 	// 評価は得点に比例し、時間と死で下がる
-	D.Score = 40000;
 	D.Time = 800.0;
+	D.Score = 16740;
+	TW_CHECK(D.FinalRank() == 1);
+	D.Score = 61000;
+	TW_CHECK(D.FinalRank() == 5);
+	D.Score = 59000;
+	TW_CHECK(D.FinalRank() == 4);
+	D.Score = 43000;
 	TW_CHECK(D.FinalRank() == 4);
 	D.Deaths = 1;
 	TW_CHECK(D.FinalRank() == 3);

@@ -36,6 +36,13 @@ struct FTWGunConfig
 	double Range = 20000.0;
 	double Impulse = 220.0;
 
+	double ChargeTime = 0.0;           // 0 より大きいと、引き金を引き続けて溜め、満ちた瞬間に落ちる (秒)。途中で戻せば取り消し
+	int32 Pierce = 1;                  // 1 発が抜ける相手の数。1 なら貫通しない
+	double PierceMul = 0.75;           // 1 体抜けるごとの威力
+	double SmartAngle = 0.0;           // 0 より大きいと、銃身からこの角度(度)以内の敵へ弾が曲がる (TWSmartAim)
+	double SmartRange = 0.0;           // 曲がる弾が追える距離 (cm)
+	bool bCaseless = false;            // 薬莢の無い弾。排莢しない
+
 	double KickBack = 1.6;             // 後退 (cm)
 	double KickPitch = 5.5;            // 跳ね上がり(度)
 	double KickYaw = 1.2;
@@ -62,6 +69,8 @@ struct FTWGunEvents
 	bool bCylinderClose = false;
 	bool bTriggerReset = false;
 	bool bHammer = false;              // 親指で撃鉄を起こした
+	bool bChargeStart = false;         // 溜め始めた
+	bool bChargeCancel = false;        // 撃たずに溜めを捨てた
 
 	void Clear() { *this = FTWGunEvents(); }
 };
@@ -126,6 +135,9 @@ public:
 	/** 薬室を含む残弾 */
 	int32 TotalRounds() const;
 	bool ReadyToFire() const;
+	/** 溜め具合 0..1。光・音・触覚に使う。溜めない銃では常に 0 */
+	double Charge01() const { return Cfg.ChargeTime > 0.0 ? FMath::Clamp(Charge / Cfg.ChargeTime, 0.0, 1.0) : 0.0; }
+	bool IsCharging() const { return Charge > 0.0; }
 
 	const FTWGunConfig& Config() const { return Cfg; }
 	FTWGunEvents Events;               // Tick / 操作で積まれる。読んだ側が Clear する
@@ -143,6 +155,7 @@ private:
 	bool bCocked = false;
 	bool bSear = false;                // 引き金が引かれたまま(セミの再発射防止)
 	double Cool = 0.0;                 // 次弾までの待ち
+	double Charge = 0.0;               // 溜めた秒
 	double CycleT = -1.0;              // 自動往復の進み。負なら停止中
 	ETWSelector Sel = ETWSelector::Semi;
 	TArray<ETWRound> Cyl;
@@ -161,7 +174,8 @@ private:
 
 	void Step(double H, double Trigger);
 	void StepCycle(double H);
-	void StepTrigger(double Trigger);
+	void StepTrigger(double H, double Trigger);
+	void PullTrigger(double H, double Trigger, double Held);
 	void StepRevolver(double H, double Trigger);
 	bool TryFire();
 	void OnActionMoved(double Prev);
@@ -184,5 +198,19 @@ struct FTWRecoil
 
 /** 距離減衰後の威力 */
 double TWDamageAt(const FTWGunConfig& C, double Distance);
+/** 曲がる弾の的。呼び出し側が毎回詰め直す */
+struct FTWSmartTarget
+{
+	FVector Pos = FVector::ZeroVector;      // 狙う点(胴の芯や弱点)
+	double Radius = 25.0;                   // 射線がこの中を通るなら、曲げずに射手の狙いを活かす
+	int32 Id = 0;                           // 呼び出し側の印。前回の的を見分けるのに使う
+};
+/**
+ * 射線を最良の的へ曲げる。的は Dir から AngleDeg 以内、Range 以内で、軸に最も近いもの (近い敵を少し優先)。
+ * KeepId は前回の的。1 度ぶん有利にして、照準が 2 体の間でちらつかないようにする。
+ * IsClear(番号) は間に壁が無いかを返す。良い順に、必要なだけ呼ぶ。
+ * 戻り値は的の番号、無ければ INDEX_NONE。OutDir は曲げた向き(的が無ければ Dir のまま)
+ */
+int32 TWSmartAim(const FVector& Origin, const FVector& Dir, const TArray<FTWSmartTarget>& Targets, double AngleDeg, double Range, int32 KeepId, TFunctionRef<bool(int32)> IsClear, FVector& OutDir);
 /** 円錐内の一様な射線 */
 FVector TWSpreadDir(const FVector& Dir, double HalfAngleDeg, FTWRandom& Rng);

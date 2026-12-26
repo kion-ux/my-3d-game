@@ -175,8 +175,8 @@ TW_TEST(MindFuzz_DirectorAlwaysCompletable)
 		double Since = 10.0;
 		const auto Watch = [&]()
 		{
-			TW_CHECK(D.StyleMeter >= 0.0 && D.StyleMeter <= 5.0 && D.Alive >= 0 && D.Alive <= 6 && D.Stage >= 0 && D.Stage <= 2 && D.Wave >= 0 && D.Wave <= 2);
-			TW_CHECK(D.Rank() >= 0 && D.Rank() <= 4 && D.FinalRank() >= 0 && D.FinalRank() <= 4 && D.Console01 >= 0.0 && D.Console01 <= 1.0 && D.Score >= 0);
+			TW_CHECK(D.StyleMeter >= 0.0 && D.StyleMeter <= 6.0 && D.Alive >= 0 && D.Alive <= 6 && D.Stage >= 0 && D.Stage <= 2 && D.Wave >= 0 && D.Wave <= 2);
+			TW_CHECK(D.Rank() >= 0 && D.Rank() <= 5 && D.FinalRank() >= 0 && D.FinalRank() <= 5 && D.Console01 >= 0.0 && D.Console01 <= 1.0 && D.Score >= 0);
 		};
 		const auto Step = [&](double Dt, bool bZone)
 		{
@@ -184,7 +184,7 @@ TW_TEST(MindFuzz_DirectorAlwaysCompletable)
 			D.Tick(Dt, bZone, Spawns);
 			TW_CHECK(D.Phase == Was);                         // 時間だけでは段階は変わらない
 			Since += FMath::IsFinite(Dt) && Dt > 0.0 ? Dt : 0.0;
-			TW_CHECK(Spawns.Num() <= 1 && (Spawns.Num() == 0 || (Since >= 0.35 - 1e-9 && bZone && Was == ETWPhase::Tower)));
+			TW_CHECK(Spawns.Num() <= 1 && (Spawns.Num() == 0 || (Since >= 0.3 - 1e-9 && bZone && Was == ETWPhase::Tower)));
 			if (Spawns.Num() > 0)
 			{
 				Since = 0.0;

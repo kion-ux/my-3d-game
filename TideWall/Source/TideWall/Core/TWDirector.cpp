@@ -1,15 +1,23 @@
 ﻿// ミッション進行: 塔 3 つ×波 3 つ、敵の出現間隔、スタイル得点、最終評価
 #include "Core/TWDirector.h"
+#include "Core/TWFocus.h"
 
 namespace TWDirectorPrivate
 {
 	constexpr int32 NumStages = 3;
 	constexpr int32 NumWaves = 3;
-	constexpr double SpawnGap = 0.35;
-	constexpr double MaxMeter = 5.0;
+	constexpr int32 NumRanks = 6;
+	constexpr double SpawnGap = 0.3;
+	constexpr double MaxMeter = 6.0;
 	constexpr double ChainTime = 6.0;
 	constexpr double IdleLimit = 3.0;
-	constexpr double RankFactor[5] = { 1.0, 1.2, 1.5, 1.9, 2.4 };
+	constexpr double RankFactor[NumRanks] = { 1.0, 1.2, 1.5, 1.9, 2.4, 3.0 };
+	constexpr double RankFade[NumRanks] = { 1.0, 1.0, 1.0, 1.0, 1.5, 2.0 };      // 高い段位ほど早く冷める
+	constexpr double FastSpeed = 700.0;
+	constexpr double SwitchTime = 1.5;       // 持ち替えてから撃破までの秒
+	constexpr double DrawTime = 0.6;         // 居合
+	constexpr double VortexTime = 2.5;
+	constexpr double Repeat[4] = { 1.0, 0.6, 0.35, 0.2 };
 
 	struct FRow
 	{
@@ -20,9 +28,9 @@ namespace TWDirectorPrivate
 		double Delay;
 	};
 	constexpr FRow Table[NumStages][NumWaves] = {
-		{ { 3, 0, 0, 3, 2.0 }, { 2, 2, 0, 4, 3.0 }, { 3, 2, 2, 4, 3.0 } },
-		{ { 3, 2, 2, 4, 2.0 }, { 2, 2, 4, 5, 3.0 }, { 4, 3, 3, 5, 3.5 } },
-		{ { 4, 3, 3, 5, 2.0 }, { 3, 4, 5, 6, 3.5 }, { 6, 4, 5, 6, 4.0 } }
+		{ { 4, 0, 0, 3, 1.0 }, { 4, 2, 0, 4, 1.4 }, { 5, 2, 3, 4, 1.6 } },
+		{ { 5, 2, 2, 4, 1.0 }, { 3, 2, 6, 5, 1.4 }, { 6, 3, 4, 5, 1.6 } },
+		{ { 6, 3, 4, 5, 1.0 }, { 5, 4, 7, 6, 1.6 }, { 8, 4, 6, 6, 1.8 } }
 	};
 
 	static int32 BaseScore(ETWEnemy Kind)
@@ -58,12 +66,34 @@ namespace TWDirectorPrivate
 	static int32 CountStyles(uint32 Style)
 	{
 		int32 N = 0;
-		for (uint32 Bits = Style & 0x3FFu; Bits != 0u; Bits &= Bits - 1u)
+		for (uint32 Bits = Style & ETWStyle::All; Bits != 0u; Bits &= Bits - 1u)
 		{
 			++N;
 		}
 		return N;
 	}
+}
+
+const TCHAR* TWTrickName(ETWTrick Trick)
+{
+	static const TCHAR* const Names[] = {
+		TEXT(""), TEXT("燕返し"), TEXT("鉤蹴り"), TEXT("渦潮"), TEXT("貫き"), TEXT("静中動"), TEXT("空中三連"), TEXT("居合"), TEXT("壁走り斬り"),
+		TEXT("紫電"), TEXT("天翔撃ち"), TEXT("飛燕刃"), TEXT("滑走撃ち"), TEXT("索道撃ち"), TEXT("振り子撃ち"), TEXT("疾風斬り")
+	};
+	static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(ETWTrick::Count));
+	return Trick < ETWTrick::Count ? Names[static_cast<int32>(Trick)] : TEXT("");
+}
+
+const TCHAR* TWRankLetter(int32 Rank)
+{
+	static const TCHAR* const Letters[TWDirectorPrivate::NumRanks] = { TEXT("D"), TEXT("C"), TEXT("B"), TEXT("A"), TEXT("S"), TEXT("SS") };
+	return Letters[FMath::Clamp(Rank, 0, TWDirectorPrivate::NumRanks - 1)];
+}
+
+const TCHAR* TWRankName(int32 Rank)
+{
+	static const TCHAR* const Names[TWDirectorPrivate::NumRanks] = { TEXT("凪"), TEXT("漣"), TEXT("波"), TEXT("荒波"), TEXT("怒涛"), TEXT("天翔") };
+	return Names[FMath::Clamp(Rank, 0, TWDirectorPrivate::NumRanks - 1)];
 }
 
 void FTWDirector::Init(uint32 Seed, int32 InDifficulty)
@@ -78,9 +108,7 @@ void FTWDirector::Init(uint32 Seed, int32 InDifficulty)
 	Alive = 0;
 	Score = 0;
 	Time = 0.0;
-	StyleMeter = 0.0;
-	Chain = 0;
-	ChainLeft = 0.0;
+	ResetFlow();
 	Kills = 0;
 	Deaths = 0;
 	Console01 = 0.0;
@@ -117,11 +145,23 @@ void FTWDirector::StartMission()
 	Kills = 0;
 	Deaths = 0;
 	Time = 0.0;
+	ResetFlow();
+	Alive = 0;
+	bStarted = true;
+}
+
+void FTWDirector::ResetFlow()
+{
 	StyleMeter = 0.0;
 	Chain = 0;
 	ChainLeft = 0.0;
-	Alive = 0;
-	bStarted = true;
+	NumSigns = 0;
+	LastWeapon = 0;
+	SinceKill = 1e9;
+	SinceVortex = 1e9;
+	VortexKills = 0;
+	AirKills = 0;
+	FocusKills = 0;
 }
 
 void FTWDirector::EnterTower(int32 InStage)
@@ -238,9 +278,7 @@ void FTWDirector::Retry()
 		return;
 	}
 	Phase = bBossDown ? ETWPhase::Victory : FailedFrom;
-	StyleMeter = 0.0;
-	Chain = 0;
-	ChainLeft = 0.0;
+	ResetFlow();
 	Alive = 0;
 	if (Phase == ETWPhase::Tower)
 	{
@@ -270,7 +308,10 @@ void FTWDirector::Tick(double InDt, bool bPlayerInTowerZone, TArray<FTWSpawnRequ
 
 	const double Before = IdleTime;
 	IdleTime += Dt;
-	StyleMeter = FMath::Max(StyleMeter - 0.12 * FMath::Max(IdleTime - FMath::Max(Before, IdleLimit), 0.0), 0.0);
+	SinceKill += Dt;
+	SinceVortex += Dt;
+	const double Fade = 0.12 * RankFade[Rank()] * (PlayerSpeed > FastSpeed ? 0.6 : 1.0);
+	StyleMeter = FMath::Max(StyleMeter - Fade * FMath::Max(IdleTime - FMath::Max(Before, IdleLimit), 0.0), 0.0);
 	ChainLeft = FMath::Max(ChainLeft - Dt, 0.0);
 	if (ChainLeft <= 0.0)
 	{
@@ -312,22 +353,96 @@ void FTWDirector::GainStyle(double Amount)
 	IdleTime = 0.0;
 }
 
-FTWScoreEvent FTWDirector::AddKill(ETWEnemy Kind, uint32 Style)
+double FTWDirector::TakeVariety(uint32 Weapon, uint32 Style)
+{
+	const uint64 Sign = (static_cast<uint64>(Weapon) << 32) | (Style & ETWStyle::All);
+	int32 Same = 0;
+	for (int32 I = 0; I < NumSigns; ++I)
+	{
+		Same += Signs[I] == Sign ? 1 : 0;
+	}
+	for (int32 I = MaxSigns - 1; I > 0; --I)
+	{
+		Signs[I] = Signs[I - 1];
+	}
+	Signs[0] = Sign;
+	NumSigns = FMath::Min(NumSigns + 1, MaxSigns);
+	return TWDirectorPrivate::Repeat[FMath::Min(Same, 3)];
+}
+
+ETWTrick FTWDirector::FindTrick(const FTWKill& Kill)
 {
 	using namespace TWDirectorPrivate;
-	const int32 Styles = CountStyles(Style);
+	const auto Has = [&Kill](uint32 Bits)
+	{
+		return (Kill.Style & Bits) != 0u;
+	};
+	const bool bAloft = Has(ETWStyle::Air | ETWStyle::WallRun | ETWStyle::Zip | ETWStyle::Dash);
+	const bool bThrown = Has(ETWStyle::Thrown);
+	const bool bSlash = Has(ETWStyle::Blade) && !bThrown;
+	const bool bShot = !Has(ETWStyle::Blade | ETWStyle::Thrown | ETWStyle::Blast);
+	AirKills = bAloft ? AirKills + 1 : 0;
+	FocusKills = Has(ETWStyle::Focus) ? FocusKills + 1 : 0;
+	if (Kill.bVortex)
+	{
+		VortexKills = SinceVortex <= VortexTime ? VortexKills + 1 : 1;
+		SinceVortex = 0.0;
+	}
+
+	if (Has(ETWStyle::Deflect)) { return ETWTrick::SwallowReturn; }
+	if (Has(ETWStyle::Kick)) { return ETWTrick::HookKick; }
+	if (Kill.bVortex && VortexKills >= 2) { return ETWTrick::Whirlpool; }
+	if (Has(ETWStyle::Pierce)) { return ETWTrick::Skewer; }
+	if (FocusKills > 0 && FocusKills % 3 == 0) { return ETWTrick::StillWater; }
+	if (AirKills > 0 && AirKills % 3 == 0) { return ETWTrick::AirTriple; }
+	if (bSlash && Kill.SinceDraw <= DrawTime) { return ETWTrick::QuickDraw; }
+	if (bSlash && Has(ETWStyle::WallRun)) { return ETWTrick::WallSlash; }
+	if (bSlash && Has(ETWStyle::Dash)) { return ETWTrick::Lightning; }
+	if (Has(ETWStyle::Dash) && Has(ETWStyle::Weak)) { return ETWTrick::SkyShot; }
+	if (bThrown && bAloft) { return ETWTrick::FlyingEdge; }
+	if (bShot && Has(ETWStyle::Slide)) { return ETWTrick::SlideShot; }
+	if (bShot && Has(ETWStyle::Zip)) { return ETWTrick::ZipShot; }
+	if (bShot && Has(ETWStyle::Hooked) && Has(ETWStyle::Weak)) { return ETWTrick::PendulumShot; }
+	if (bSlash && Has(ETWStyle::Fast)) { return ETWTrick::GaleSlash; }
+	return ETWTrick::None;
+}
+
+FTWScoreEvent FTWDirector::AddKill(ETWEnemy Kind, uint32 Style)
+{
+	FTWKill Kill;
+	Kill.Kind = Kind;
+	Kill.Style = Style;
+	return AddKill(Kill);
+}
+
+FTWScoreEvent FTWDirector::AddKill(const FTWKill& Kill)
+{
+	using namespace TWDirectorPrivate;
+	const int32 Styles = CountStyles(Kill.Style);
+	const int32 RankWas = Rank();
 	FTWScoreEvent E;
-	E.Style = Style;
+	E.Style = Kill.Style;
+	E.Trick = FindTrick(Kill);
+	E.Variety = TakeVariety(Kill.Weapon, Kill.Style);
+	const bool bOther = LastWeapon != 0 && Kill.Weapon != LastWeapon && SinceKill <= SwitchTime;
+	E.bSwitch = Kill.Weapon != 0 && (Kill.SinceDraw <= SwitchTime || bOther);
+	E.Focus = FTWFocus::KillGain(Styles);
+	E.Heal = RankWas >= 3 ? 8 : 0;
+	LastWeapon = Kill.Weapon;
+	SinceKill = 0.0;
 	// 段位はこの撃破の前のものを使う
-	E.Multiplier = (1.0 + 0.25 * Styles) * RankFactor[Rank()];
-	E.Points = FMath::RoundToInt32(BaseScore(Kind) * E.Multiplier);
+	const double Extra = E.Trick != ETWTrick::None ? 1.0 : 0.0;
+	E.Multiplier = (1.0 + 0.25 * Styles + 0.5 * Extra) * RankFactor[RankWas];
+	E.Points = FMath::RoundToInt32(BaseScore(Kill.Kind) * E.Multiplier);
 	Score = Score > MAX_int32 - E.Points ? MAX_int32 : Score + E.Points;
 	++Kills;
 	++Chain;
 	ChainLeft = ChainTime;
-	GainStyle(0.15 + 0.3 * Styles + 0.05 * FMath::Min(Chain - 1, 5));
+	GainStyle((0.15 + 0.3 * Styles + 0.3 * Extra + 0.05 * FMath::Min(Chain - 1, 5)) * E.Variety * (E.bSwitch ? 1.25 : 1.0));
+	E.Rank = Rank();
+	E.bRankUp = E.Rank > RankWas;
 	// 水門番は波の数に入っていない
-	if (Kind != ETWEnemy::Lockmaster)
+	if (Kill.Kind != ETWEnemy::Lockmaster)
 	{
 		Alive = FMath::Max(Alive - 1, 0);
 		UpdateConsole();
@@ -369,7 +484,12 @@ int32 FTWDirector::AttackTokens() const
 
 int32 FTWDirector::Rank() const
 {
-	return FMath::Clamp(FMath::FloorToInt32(StyleMeter), 0, 4);
+	return FMath::Clamp(FMath::FloorToInt32(StyleMeter), 0, TWDirectorPrivate::NumRanks - 1);
+}
+
+double FTWDirector::RankAlpha() const
+{
+	return FMath::Clamp(StyleMeter - Rank(), 0.0, 1.0);
 }
 
 int32 FTWDirector::FinalRank() const
@@ -384,7 +504,12 @@ int32 FTWDirector::FinalRank() const
 			Par += W.Drones * BaseScore(ETWEnemy::Drone) + W.Sentinels * BaseScore(ETWEnemy::Sentinel) + W.Crawlers * BaseScore(ETWEnemy::Crawler);
 		}
 	}
-	double Points = 2.0 * FMath::Clamp(Score / Par - 1.0, 0.0, 2.0);
+	const double Ratio = Score / Par;
+	if (Ratio >= 3.6 && Time <= 900.0 && Deaths == 0)
+	{
+		return NumRanks - 1;                   // ほぼ SS のまま駆け抜けた
+	}
+	double Points = 2.0 * FMath::Clamp(Ratio - 1.0, 0.0, 2.0);
 	Points += Time <= 900.0 ? 1.0 : (Time <= 1500.0 ? 0.5 : (Time <= 2400.0 ? 0.0 : -0.5));
 	Points -= 0.5 * FMath::Min(Deaths, 6);
 	return FMath::Clamp(FMath::FloorToInt32(Points), 0, Deaths > 0 ? 3 : 4);

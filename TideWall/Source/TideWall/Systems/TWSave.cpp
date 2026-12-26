@@ -27,7 +27,7 @@ namespace
 		Save.Difficulty = FMath::Clamp(Save.Difficulty, 0, 2);
 		Save.ReloadAssist = FMath::Clamp(Save.ReloadAssist, 0, 1);
 		Save.BestScore = FMath::Max(Save.BestScore, 0);
-		Save.BestRank = FMath::Clamp(Save.BestRank, -1, 4);
+		Save.BestRank = FMath::Clamp(Save.BestRank, -1, 5);
 		Save.BestTime = TWSave_Range(Save.BestTime, 0.0f, 360000.0f, 0.0f);
 		Save.Clears = FMath::Max(Save.Clears, 0);
 		Save.Lessons &= ETWLesson::All;

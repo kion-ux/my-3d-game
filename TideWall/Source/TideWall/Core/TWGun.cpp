@@ -114,7 +114,7 @@ void FTWGun::Step(double H, double Trigger)
 	}
 	else
 	{
-		StepTrigger(Trigger);
+		StepTrigger(H, Trigger);
 	}
 }
 
@@ -138,7 +138,7 @@ void FTWGun::StepCycle(double H)
 		bEjected = true;
 		bCocked = true;
 		ChamberRound = ETWRound::None;
-		++Events.EjectSpent;
+		Events.EjectSpent += Cfg.bCaseless ? 0 : 1;
 		FeedFromMag();
 	}
 	// 止め金は戻り始めてから掛かる。往復の途中で弾倉を替えられていたら、そこから給弾する
@@ -163,9 +163,20 @@ void FTWGun::StepCycle(double H)
 	}
 }
 
-void FTWGun::StepTrigger(double Trigger)
+void FTWGun::StepTrigger(double H, double Trigger)
 {
-	if (Trigger < TWGunDetail::TriggerFire)
+	const double Held = Charge;
+	const int32 Shots = Events.Shots;
+	Charge = 0.0;                                // 溜めが続くときだけ PullTrigger が書き戻す
+	PullTrigger(H, Trigger, Held);
+	Events.bChargeCancel |= Held > 0.0 && Charge <= 0.0 && Events.Shots == Shots;
+}
+
+/** Held はここまでに溜めた秒 */
+void FTWGun::PullTrigger(double H, double Trigger, double Held)
+{
+	// 溜めている間は、指の震えで切れないよう浅い所まで許す
+	if (Trigger < (Held > 0.0 ? TWGunDetail::TriggerReset : TWGunDetail::TriggerFire))
 	{
 		return;
 	}
@@ -195,6 +206,15 @@ void FTWGun::StepTrigger(double Trigger)
 	{
 		bSear = true;
 		return;
+	}
+	if (Cfg.ChargeTime > 0.0 && ChamberRound == ETWRound::Live)
+	{
+		Events.bChargeStart |= Held <= 0.0;
+		if (Held + H < Cfg.ChargeTime - 1e-9)
+		{
+			Charge = Held + H;
+			return;
+		}
 	}
 	bSear = !TryFire() || !bAuto;
 }
@@ -255,7 +275,7 @@ bool FTWGun::TryFire()
 		Events.bDry = true;
 		return false;
 	}
-	Round = ETWRound::Spent;
+	Round = Cfg.bCaseless ? ETWRound::None : ETWRound::Spent;
 	++Events.Shots;
 	Cool += 60.0 / Cfg.Rpm;
 	if (Cfg.Action == ETWAction::Striker || Cfg.Action == ETWAction::Gas)
@@ -641,6 +661,63 @@ double TWDamageAt(const FTWGunConfig& C, double Distance)
 		Alpha = FMath::Clamp((Distance - C.FalloffStart) / Span, 0.0, 1.0);
 	}
 	return C.Damage * (1.0 + (C.FalloffMin - 1.0) * Alpha);
+}
+
+int32 TWSmartAim(const FVector& Origin, const FVector& Dir, const TArray<FTWSmartTarget>& Targets, double AngleDeg, double Range, int32 KeepId, TFunctionRef<bool(int32)> IsClear, FVector& OutDir)
+{
+	const FVector Axis = Dir.GetSafeNormal(1e-8, FVector::ForwardVector);
+	OutDir = Axis;
+	if (!(AngleDeg > 0.0) || !(Range > 0.0) || Origin.ContainsNaN())
+	{
+		return INDEX_NONE;
+	}
+	double LastScore = -1e9;
+	int32 LastIndex = INDEX_NONE;
+	for (int32 Try = 0; Try < Targets.Num(); ++Try)
+	{
+		// 前に断られた的の次に良いもの。並べ替えの配列を作らずに済む
+		double BestScore = 1e9;
+		int32 Best = INDEX_NONE;
+		FVector BestDir = Axis;
+		for (int32 I = 0; I < Targets.Num(); ++I)
+		{
+			const FVector To = Targets[I].Pos - Origin;
+			const double D = To.Size();
+			if (!(D > 1.0) || !(D <= Range))
+			{
+				continue;
+			}
+			const double Angle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(To, Axis) / D, -1.0, 1.0)));
+			const double Body = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Targets[I].Radius / D, 0.0, 1.0)));
+			const bool bOnBody = Angle <= Body;
+			if (!bOnBody && Angle > AngleDeg)
+			{
+				continue;
+			}
+			double Score = FMath::Max(Angle - Body, 0.0) + 0.5 * D / Range;
+			Score -= bOnBody ? 2.0 : 0.0;                    // 射手が狙い込んだ相手を最優先する
+			Score -= Targets[I].Id == KeepId ? 1.0 : 0.0;
+			if (Score > BestScore || Score < LastScore || (Score == LastScore && I <= LastIndex) || (Score == BestScore && Best != INDEX_NONE))
+			{
+				continue;
+			}
+			BestScore = Score;
+			Best = I;
+			BestDir = bOnBody ? Axis : To / D;
+		}
+		if (Best == INDEX_NONE)
+		{
+			break;
+		}
+		if (IsClear(Best))
+		{
+			OutDir = BestDir;
+			return Best;
+		}
+		LastScore = BestScore;
+		LastIndex = Best;
+	}
+	return INDEX_NONE;
 }
 
 FVector TWSpreadDir(const FVector& Dir, double HalfAngleDeg, FTWRandom& Rng)

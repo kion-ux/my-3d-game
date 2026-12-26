@@ -10,6 +10,7 @@ import dev.kiso.ninkai.jutsu.pack.saton.KuroganeOotachi;
 import dev.kiso.ninkai.jutsu.pack.saton.Ryuusa;
 import dev.kiso.ninkai.jutsu.pack.saton.Sarekidan;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaByoubu;
+import dev.kiso.ninkai.jutsu.pack.saton.Sunaho;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaKyojin;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaTsunami;
 import net.neoforged.fml.ModLoadingContext;
@@ -27,6 +28,9 @@ public final class SatonPack {
 
     public static final DeferredHolder<Jutsu, SunaByoubu> SUNABYOUBU = NkJutsu.register(S, "sunabyoubu",
         () -> new SunaByoubu(Jutsu.props(S, JutsuRank.C, TATSU, SARU, HITSUJI).chakra(20).toggle(7).cooldown(80).pose("cast_aura").ai(0, 10)));
+
+    public static final DeferredHolder<Jutsu, Sunaho> SUNAHO = NkJutsu.register(S, "sunaho",
+        () -> new Sunaho(Jutsu.props(S, JutsuRank.C, USHI, NE, HITSUJI).chakra(24).mode(5).cooldown(100).pose("cast_raise").noAi()));
 
     public static final DeferredHolder<Jutsu, SunaTsunami> SUNATSUNAMI = NkJutsu.register(S, "sunatsunami",
         () -> new SunaTsunami(Jutsu.props(S, JutsuRank.S, GASSHO, U, MI, USHI, SARU, NE, HITSUJI).chakra(94).cooldown(1100).charge(40).pose("cast_clap").ai(6, 40)));

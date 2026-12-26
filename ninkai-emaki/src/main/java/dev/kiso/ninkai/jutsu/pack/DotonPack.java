@@ -11,7 +11,10 @@ import dev.kiso.ninkai.jutsu.pack.doton.Ganken;
 import dev.kiso.ninkai.jutsu.pack.doton.Ishitsubute;
 import dev.kiso.ninkai.jutsu.pack.doton.Iwayari;
 import dev.kiso.ninkai.jutsu.pack.doton.Iwayoroi;
+import dev.kiso.ninkai.jutsu.pack.doton.Fugangun;
+import dev.kiso.ninkai.jutsu.pack.doton.Jiware;
 import dev.kiso.ninkai.jutsu.pack.doton.Moguri;
+import dev.kiso.ninkai.jutsu.pack.doton.Yamakuzushi;
 import dev.kiso.ninkai.jutsu.pack.doton.Tsuchikabe;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -38,6 +41,15 @@ public final class DotonPack {
 
     public static final DeferredHolder<Jutsu, Iwayoroi> IWAYOROI = NkJutsu.register(S, "iwayoroi",
         () -> new Iwayoroi(Jutsu.props(S, JutsuRank.C, INU, MI, I).chakra(22).toggle(8).cooldown(80).pose("cast_aura").ai(0, 6)));
+
+    public static final DeferredHolder<Jutsu, Jiware> JIWARE = NkJutsu.register(S, "jiware",
+        () -> new Jiware(Jutsu.props(S, JutsuRank.B, TORI, UMA, NE, I).chakra(42).cooldown(220).pose("cast_ground").ai(4, 20)));
+
+    public static final DeferredHolder<Jutsu, Fugangun> FUGANGUN = NkJutsu.register(S, "fugangun",
+        () -> new Fugangun(Jutsu.props(S, JutsuRank.B, USHI, MI, U, I).chakra(36).cooldown(180).mode(3).pose("cast_raise").ai(4, 22)));
+
+    public static final DeferredHolder<Jutsu, Yamakuzushi> YAMAKUZUSHI = NkJutsu.register(S, "yamakuzushi",
+        () -> new Yamakuzushi(Jutsu.props(S, JutsuRank.S, GASSHO, HITSUJI, INU, U, HITSUJI, TORI, I).charge(50).chakra(88).cooldown(900).pose("cast_lift").ai(8, 36)));
 
     private DotonPack() {}
 

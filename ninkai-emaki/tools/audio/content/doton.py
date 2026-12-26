@@ -1,7 +1,7 @@
 """土遁"""
 from dsp import *
 from nksound import sound
-from parts import smack, thump, whoosh
+from parts import bell, smack, thump, whoosh, wood
 
 
 def crack(s, seed, size=1.0):
@@ -340,3 +340,171 @@ def _(k):
 def _(k):
     s = 1.6
     return reverb(drive(mix(s, (thump(.7, 175, 44, .05, .18), .01, 1.4), (crack(1.0, 4201, 1.0), .01, .9), (whoosh(.5, 4202, 400, 2600, .2, .6, .4), .01, .7), *[(clack(.35, 4210 + 5 * i, 260 + 45 * (i * 3 % 7)), (.02 * i if i < 5 else .25 + .09 * i), .6 if i < 5 else .34) for i in range(12)]), 1.6), .6, .09)
+
+
+# ---------------------------------------------------------------- 地割れ
+def rip(s, t0, t1, seed, amp=1.0):
+    """乾いた地面が裂けて走る: 細かな割れ音が近くから遠くへ連なる"""
+    r = rng(seed)
+    y = np.zeros(n(s))
+    m = 26
+    for i in range(m):
+        u = i / (m - 1)
+        f = np.array([1, 1.58, 2.44, 3.9]) * r.uniform(230, 520) * (1 - .25 * u)
+        y += mix(s, (modes(.22, f, [.034, .024, .014, .008], [1, .8, .6, .4], seed + i, bend=.1) + bp(noise(.22, seed + 50 + i), 700, 5200) * hit(.22, .0004, .010) * 1.5, t0 + (t1 - t0) * u ** .85 + r.uniform(0, .008), amp * (1 - .45 * u) * r.uniform(.5, 1)))
+    return y
+
+
+@sound('doton.jiware.sakeru', ja='大地が裂けて走る', en='The earth tears open', dist=56)
+def _(k):
+    s = 2.3
+    t = T(s)
+    tear = tvf(noise(s, 5001, .5), 220, np.interp(t, [0, .05, .5, 1.1, s], [700, 3200, 2000, 700, 300]), slope=16) * env(s, (0, 0), (.02, 1), (.45, .8), (.9, .18), (s, 0)) * wobble(s, 42, .6, 5002) * 1.5
+    y = mix(s, (thump(.8, 165, 44, .06, .17), 0, 1.4), (rip(1.4, .02, .5, 5010), 0, 1.1), (crack(1.0, 5040, 1.4), .06, .8), (crack(1.0, 5060, 1.1), .24, .6), (thump(.7, 120, 40, .08, .2), .30, .8))
+    fall = grains(s, np.interp(t, [0, .3, .8, 1.6, s], [60, 260, 190, 60, 0]), 5070, 260, 2600, (.003, .018)) * .6
+    return reverb(drive(y + tear + fall, 1.6), .9, .12, hi=3200)
+
+
+@sound('doton.jiware.unaru', ja='裂け目の底が唸る', en='The rift growls', dist=36)
+def _(k):
+    s = 2.2
+    t = T(s)
+    growl = (saw(74 + 5 * np.sin(2 * np.pi * 1.7 * t), seed=5) * .5 + saw(111.5 + 6 * np.sin(2 * np.pi * 1.3 * t + 1), seed=6) * .4) * wobble(s, 22, .5, 5101)
+    growl = tvf(growl, 90, 520 + 220 * np.sin(2 * np.pi * .8 * t), slope=18, res=8)
+    pebbles = mix(s, *[(pebble(.2, 5110 + i, 520 + 80 * (i * 5 % 7), .03), .12 + .17 * i + rng(5130 + i).uniform(0, .08), .34) for i in range(11)])
+    air = bp(noise(s, 5140, .6), 260, 1300) * wobble(s, 9, .6, 5141) * .6
+    return drive((growl * 1.3 + air) * env(s, (0, 0), (.35, .8), (1.5, 1), (1.85, .7), (s, 0)) + pebbles, 1.4)
+
+
+@sound('doton.jiware.nomu', ja='裂け目に呑まれる', en='Swallowed by the rift', var=3, dist=24)
+def _(k):
+    s = .8
+    slip = tvf(noise(s, 5200 + k, .5), 260, np.interp(T(s), [0, .12, .5, s], [900, 2600, 900, 400])) * swell(s, .25, 1.2, 1.8) * 1.1
+    return drive(mix(s, (slip, 0, 1), (thump(.3, 170, 74, .03, .07), .22, 1.0), *[(pebble(.2, 5210 + 7 * k + i, 430 + 90 * i, .035), .05 + .07 * i, .45) for i in range(5)]), 1.5)
+
+
+@sound('doton.jiware.tojiru', ja='大地が轟音とともに閉じる', en='The earth slams shut', dist=72)
+def _(k):
+    s = 2.8
+    t = T(s)
+    drag = tvf(noise(.16, 5300, .7), 200, 2200) * swell(.16, .9, 1.6, .6)
+    slam = thump(1.6, 190, 38, .05, .34) * 1.7 + bp(noise(1.6, 5301, .4), 240, 3000) * hit(1.6, .0008, .075) * 1.8 + modes(1.6, np.array([172, 268, 391, 604, 910, 1480]), [.20, .15, .11, .07, .045, .03], [1, .9, .8, .6, .5, .4], 5302, bend=.12) * .8
+    y = mix(s, (drag, 0, .8), (slam, .10, 1.0), (crack(1.0, 5310, 1.6), .105, .8), (clack(.45, 5320, 235), .12, .9), (clack(.4, 5321, 300), .19, .5), (thump(.7, 120, 40, .06, .2), .24, .7))
+    rain = grains(s, np.interp(t, [0, .2, .6, 1.4, s], [0, 60, 240, 90, 0]), 5330, 320, 3000, (.003, .016)) * .65
+    return reverb(drive(y + rain, 1.7), 1.1, .13, hi=2800)
+
+
+# ---------------------------------------------------------------- 浮岩群
+@sound('doton.fugangun.nuku', ja='大岩が地から引き抜かれる', en='Boulders wrench free', dist=48)
+def _(k):
+    s = 2.0
+    t = T(s)
+    y = mix(s, (thump(.7, 170, 46, .05, .16), 0, 1.2), *[(crack(.8, 5400 + 17 * i, 1.0 + .06 * i), .02 + .085 * i, .62 - .03 * i) for i in range(6)])
+    lift = tvf(noise(s, 5450, .7), 200, np.interp(t, [0, .5, .9, s], [500, 1500, 2100, 500])) * swell(s, .45, 1.4, 2.0) * .9
+    hum = modes(s, np.array([146, 219.5, 293, 440]), [.7, .6, .45, .3], [1, .7, .5, .25], 5451) * env(s, (0, 0), (.35, 1), (s, 0)) * .6
+    grit = grains(s, np.interp(t, [0, .1, .7, s], [160, 260, 130, 0]), 5452, 400, 3200, (.002, .014)) * .5
+    return reverb(drive(y + lift + hum + grit, 1.5), .7, .1)
+
+
+@sound('doton.fugangun.loop', ja='浮いた岩が唸り巡る', en='Boulders circle, humming', loop=True, dist=22)
+def _(k):
+    s = 4.4
+    t = T(s)
+    hum = (np.sin(2 * np.pi * 146 * t + .5 * np.sin(2 * np.pi * .9 * t)) * .5 + np.sin(2 * np.pi * 220 * t) * .35 + np.sin(2 * np.pi * 293.5 * t) * .2) * (.7 + .3 * np.sin(2 * np.pi * 1.36 * t))
+    pas = tvf(noise(s, 5500, .8), 220, 620 + 380 * np.sin(2 * np.pi * 1.36 * t), slope=16) * (.55 + .45 * np.sin(2 * np.pi * 1.36 * t + .7)) * 1.0
+    grit = grains(s, 26, 5501, 700, 3600, (.002, .009)) * .4
+    rub = mix(s, *[(pebble(.2, 5510 + i, 360 + 70 * (i * 3 % 5), .04), .3 + .52 * i, .22) for i in range(8)])
+    return loop(drive(hum * .55 + pas + grit + rub, 1.2), .5)
+
+
+@sound('doton.fugangun.utsu', ja='大岩を撃ち出す', en='Boulder is hurled', var=4, dist=36)
+def _(k):
+    s = .9
+    return drive(mix(s, (clack(.4, 5600 + 9 * k, 250 + 22 * k), 0, .9), (thump(.45, 190, 62, .04, .10), 0, 1.3), (whoosh(.7, 5601 + 9 * k, 240, 1900 + 120 * k, .25, .9, .3), .01, 1.0)), 1.6)
+
+
+@sound('doton.fugangun.ataru', ja='大岩が砕け散る', en='Boulder shatters', var=4, dist=48)
+def _(k):
+    s = 1.3
+    r = rng(5700 + k)
+    y = mix(s, (thump(.9, 180, 46, .05, .18), 0, 1.4), (crack(1.0, 5710 + 30 * k, 1.1), 0, .9), (clack(.45, 5720 + 30 * k, 240 + 18 * k), 0, .9), (bp(noise(.4, 5730 + k, .4), 300, 3200) * hit(.4, .0006, .05), 0, 1.3), *[(pebble(.22, 5740 + 11 * k + i, r.uniform(330, 760), .04), .14 + .09 * i + r.uniform(0, .04), .5 - .06 * i) for i in range(6)])
+    return reverb(drive(y, 1.6), .6, .08, hi=3400)
+
+
+@sound('doton.fugangun.ishigaki', ja='岩が噛み合い石垣になる', en='Boulders lock into a wall', dist=32)
+def _(k):
+    s = .9
+    return drive(mix(s, *[(clack(.4, 5800 + 13 * i, 230 + 40 * (i * 2 % 5)), .028 * i, 1.0 - .06 * i) for i in range(6)], (thump(.5, 150, 58, .04, .12), .14, 1.1), (whoosh(.3, 5860, 300, 1700, .6), 0, .5)), 1.6)
+
+
+@sound('doton.fugangun.ukeru', ja='石垣が受け止める', en='The stone wall holds', var=3, dist=28)
+def _(k):
+    s = .6
+    return drive(mix(s, (clack(.45, 5900 + 10 * k, 300 + 36 * k), 0, 1.2), (thump(.35, 175, 80, .03, .07), 0, 1.1), (grains(.4, 120, 5905 + k, 600, 3400, (.002, .010)) * env(.4, (0, 1), (.4, 0)), .03, .35)), 1.6)
+
+
+@sound('doton.fugangun.haku', ja='岩が次々に撃ち放たれる', en='The whole ring lets fly', dist=48)
+def _(k):
+    s = 1.4
+    return reverb(drive(mix(s, (thump(.6, 160, 44, .05, .18), 0, 1.3), (whoosh(.5, 6000, 260, 2200, .3), 0, .8), *[(clack(.3, 6010 + 7 * i, 250 + 26 * i), .10 * i, .6) for i in range(6)], (tvf(noise(1.2, 6050, .7), 200, 1500) * swell(1.2, .3), .05, .7)), 1.5), .6, .08)
+
+
+# ---------------------------------------------------------------- 山崩し
+def rumble(s, seed, lo=60, hi=520):
+    """腹に響く地鳴り。小さなスピーカーでも聞こえるよう、200Hz台の揺れを混ぜる"""
+    return tvf(noise(s, seed, 1.1), lo, hi, slope=14) * wobble(s, 9, .55, seed + 1) * 1.6 + bp(noise(s, seed + 2, .6), 190, 760) * wobble(s, 17, .6, seed + 3) * .8
+
+
+@sound('doton.yamakuzushi.tame', ja='山が身じろぎする', en='A mountain stirs', loop=True, dist=40)
+def _(k):
+    s = 4.0
+    y = rumble(s, 6100) * .8 + grains(s, 60, 6110, 300, 2400, (.003, .016)) * .45
+    y += mix(s, *[(crack(.8, 6120 + 13 * i, 1.3), .4 + .85 * i, .32) for i in range(4)])
+    return loop(drive(y, 1.4), .5)
+
+
+@sound('doton.yamakuzushi.nuku', ja='山が根こそぎ引き抜かれる', en='A mountain is torn from its roots', dist=120)
+def _(k):
+    s = 4.2
+    t = T(s)
+    don = thump(1.4, 210, 42, .06, .32) * 1.5 + modes(1.4, np.array([104, 163, 241, 352, 530]), [.42, .32, .24, .16, .10], [1, .9, .7, .5, .35], 6200, bend=.1)
+    y = mix(s, (don, 0, 1.3), *[(crack(1.0, 6210 + 23 * i, 1.7 - .06 * i), .05 + .24 * i + .05 * (i % 3), .75 - .05 * i) for i in range(9)], *[(rip(.9, 0, .5, 6400 + 60 * i, .8), .25 + .5 * i, .5) for i in range(4)])
+    heave = rumble(s, 6500, 70, np.interp(t, [0, .6, 2.2, s], [400, 1300, 900, 300])) * env(s, (0, 0), (.10, .8), (.9, 1), (2.6, .7), (s, 0)) * 1.1
+    return reverb(drive(y + heave + grains(s, np.interp(t, [0, .3, 2.4, s], [80, 260, 160, 0]), 6510, 260, 2800, (.003, .018)) * .55, 1.6), 1.5, .16, hi=2600)
+
+
+@sound('doton.yamakuzushi.suzu', ja='頂の鈴がひとつ鳴る', en='A single bell on the summit', dist=90)
+def _(k):
+    s = 2.4
+    y = mix(s, (bell(1318.5, 2.2, 6600, .75), 0, .7), (bell(1975.5, 1.8, 6601, .5), .004, .3), (bell(1318.5, 1.6, 6602, .5), .19, .25))
+    wind = bp(noise(s, 6610, .8), 300, 1100) * swell(s, .3) * .25
+    return reverb(y + wind, 2.0, .3)
+
+
+@sound('doton.yamakuzushi.ochiru', ja='山が落ちてくる', en='The mountain comes down', dist=120)
+def _(k):
+    s = 1.0
+    t = T(s)
+    return drive(tvf(noise(s, 6700, .8), 160, np.interp(t, [0, .45, s], [500, 2600, 1200]), slope=16, res=6) * env(s, (0, 0), (.36, 1), (.46, .9), (.62, .1), (s, 0)) * 1.8 + sine(glide(s, 320, 120, .25)) * env(s, (0, 0), (.3, .5), (.45, .4), (.6, 0), (s, 0)) * .5, 1.5)
+
+
+@sound('doton.yamakuzushi.shoutotsu', ja='山が大地を打つ', en='The mountain strikes the earth', dist=160)
+def _(k):
+    s = 4.0
+    t = T(s)
+    slam = thump(2.4, 230, 34, .06, .55) * 2.0 + bp(noise(2.4, 6800, .5), 200, 3600) * hit(2.4, .0008, .13) * 2.0 + modes(2.4, np.array([92, 141, 208, 309, 467, 702, 1050]), [.6, .5, .4, .3, .2, .12, .07], [1, 1, .9, .8, .6, .45, .3], 6801, bend=.16) * 1.1
+    taiko = modes(1.6, np.array([118, 188, 252, 311]), [.42, .28, .2, .14], [1, .7, .5, .35], 6803, bend=.5, bend_tau=.03) + bp(noise(1.6, 6804), 500, 2600) * hit(1.6, .0005, .016)
+    y = mix(s, (slam, 0, 1.0), (taiko, .002, 1.0), (crack(1.0, 6810, 1.9), .01, .9), (crack(1.0, 6830, 1.6), .13, .6), (thump(1.2, 150, 38, .08, .3), .20, .9), (thump(1.0, 130, 40, .08, .25), .42, .6))
+    return reverb(drive(y + rumble(s, 6850, 70, 700) * env(s, (0, 0), (.15, .7), (1.2, .45), (s, 0)) + grains(s, np.interp(t, [0, .3, 1.2, s], [40, 280, 130, 0]), 6860, 280, 3000, (.003, .018)) * .6, 1.8), 1.8, .18, hi=2600)
+
+
+@sound('doton.yamakuzushi.kuzureru', ja='山肌が崩れて押し寄せる', en='The mountainside gives way', dist=120)
+def _(k):
+    s = 4.6
+    t = T(s)
+    r = rng(6900)
+    roar = rumble(s, 6901, 80, np.interp(t, [0, .5, 1.6, 3, s], [500, 1700, 2200, 1000, 300])) * env(s, (0, 0), (.25, .7), (1.0, 1), (2.2, .8), (s, 0)) * 1.4
+    rocks = mix(s, *[((clack(.45, 6920 + 7 * i, r.uniform(170, 420)) if i % 3 else crack(.9, 6920 + 7 * i, r.uniform(1.0, 1.9)) * .9), float(np.clip(r.normal(1.3, .8), .02, 3.7)), r.uniform(.3, .85)) for i in range(34)])
+    trees = mix(s, *[(wood(.4, 260 + 60 * i, 7200 + i, .06), .5 + .42 * i, .5) for i in range(5)])
+    grit = grains(s, np.interp(t, [0, .4, 1.8, 3.4, s], [60, 420, 380, 110, 0]), 7250, 300, 3600, (.002, .018)) * .7
+    return reverb(drive(roar + rocks + trees + grit, 1.6), 1.2, .14, hi=3000)

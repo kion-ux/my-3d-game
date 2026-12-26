@@ -6,6 +6,7 @@ public final class HyotonFx {
 
     public static void init() {
         HyoushinFx.register();
+        ShimobashiriFx.register();
         HyougarouFx.register();
         HyouzoushinFx.register();
         FubukiFx.register();

@@ -2,6 +2,8 @@
 
 asahi_obi  … 岩戸の隙間から差す朝日の帯（縁は刃のように立ち、芯が明るい。中に塵）
 tori_kage  … 鶏の影絵（一番鶏。1=首を伸ばす前 2=鳴く）
+kage_ha    … 影刃（反りのある黒い刀身。刃文だけが紫に光る。切先が上）
+kage_shuriken … 影手裏剣（鉤形の四枚刃。紙の薄さで描く）
 """
 import json
 import os
@@ -90,6 +92,50 @@ def tori(naku):
     return np.stack([np.where(rim, .85, .06), np.where(rim, .8, 0), 1 - np.hypot(x - .5, y - .5), a], -1)
 
 
+def ha():
+    H, W = 256, 80
+    y, x = np.mgrid[0:H, 0:W] + .5
+    v = 1 - y / H                                             # 0=根元 1=切先
+    mid = W * (.30 + .34 * v ** 1.7)                           # 反り
+    wid = W * .25 * np.where(v < .80, 1.0, np.clip((1 - v) / .20, 0, 1) ** .62) * (1 - .12 * v)
+    q = (x - (mid - wid)) / np.maximum(2 * wid, .001)          # 0=棟 1=刃
+    a = (q > 0) * (q < 1) * (v > .004)
+    rng = np.random.default_rng(12)
+    nami = np.interp(v[:, 0], np.linspace(0, 1, 26), rng.random(26))[:, None]
+    hamon = .60 + .13 * nami + .05 * np.sin(v * 46)            # 刃文の波
+    r = np.select([q > .955, q > hamon + .05, q > hamon, (q > .30) & (q < .34), q < .05], [1.0, .62, .88, .34, .30], .06 + .08 * nami)
+    g = np.select([q > .955, (q > hamon) & (q < hamon + .05)], [.8, .6], 0)
+    return np.stack([r, g, np.clip(v * .8 + .2 * nami, 0, 1), a.astype(float)], -1)
+
+
+def shuriken():
+    N, S = 128, 4
+    im = Image.new('L', (N * S, N * S), 0)
+    d = ImageDraw.Draw(im)
+    c = N * S / 2
+    for k in range(4):
+        b = k * np.pi / 2
+        pts = []
+        for t in np.linspace(0, 1, 18):                        # 外へ膨らむ刃の背
+            an, q = b + .10 + 1.02 * t, (.20 + .78 * t ** .8) * c
+            pts.append((c + q * np.cos(an), c + q * np.sin(an)))
+        for t in np.linspace(1, 0, 18):                        # えぐれた腹
+            an, q = b + .10 + 1.02 * t + .95 * (1 - t) ** 1.25, (.24 + .74 * t ** 1.7) * c
+            pts.append((c + q * np.cos(an), c + q * np.sin(an)))
+        d.polygon(pts, fill=255)
+    d.ellipse([c * .68, c * .68, c * 1.32, c * 1.32], fill=255)
+    d.ellipse([c * .87, c * .87, c * 1.13, c * 1.13], fill=0)
+    from PIL import ImageFilter
+    a = np.asarray(im.resize((N, N), Image.BOX), float) / 255 > .5
+    er = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)), float) > 127
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1
+    r = np.hypot(x, y)
+    rim = a & ~er
+    return np.stack([np.select([rim & (r > .36), rim, r < .32], [.95, .55, .30], .10 + .12 * (r > .6)), np.where(rim & (r > .36), .6, 0), np.clip(1.1 - r, 0, 1), a.astype(float)], -1)
+
+
 if __name__ == '__main__':
+    save('kage_ha', [ha()])
+    save('kage_shuriken', [shuriken()])
     save('asahi_obi', [obi()], filt='linear')
     save('tori_kage', [tori(False), tori(True)], 2)

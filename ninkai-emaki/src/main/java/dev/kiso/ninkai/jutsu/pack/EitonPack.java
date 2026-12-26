@@ -8,6 +8,10 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.eiton.Hyakkiyakou;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagegui;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kageba;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kagemogumi;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kageshuriken;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kagewatari;
 import dev.kiso.ninkai.jutsu.pack.eiton.Tokoyami;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -23,6 +27,18 @@ public final class EitonPack {
 
     public static final DeferredHolder<Jutsu, Tokoyami> TOKOYAMI = NkJutsu.register(S, "tokoyami",
         () -> new Tokoyami(Jutsu.props(S, JutsuRank.A, USHI, I, MI, U, NE).chakra(56).cooldown(460).pose("cast_clap").ai(0, 16)));
+
+    public static final DeferredHolder<Jutsu, Kageba> KAGEBA = NkJutsu.register(S, "kageba",
+        () -> new Kageba(Jutsu.props(S, JutsuRank.C, U, UMA, NE).chakra(26).cooldown(60).pose("cast_sweep").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, Kagemogumi> KAGEMOGUMI = NkJutsu.register(S, "kagemogumi",
+        () -> new Kagemogumi(Jutsu.props(S, JutsuRank.C, UMA, U, NE).chakra(18).cooldown(100).toggle(7).pose("cast_seal_hold").noAi()));
+
+    public static final DeferredHolder<Jutsu, Kagewatari> KAGEWATARI = NkJutsu.register(S, "kagewatari",
+        () -> new Kagewatari(Jutsu.props(S, JutsuRank.C, SARU, I, NE).chakra(22).cooldown(70).pose("cast_ground_one").ai(5, 20)));
+
+    public static final DeferredHolder<Jutsu, Kageshuriken> KAGESHURIKEN = NkJutsu.register(S, "kageshuriken",
+        () -> new Kageshuriken(Jutsu.props(S, JutsuRank.C, TORI, MI, NE).chakra(28).cooldown(110).pose("cast_throw_side").ai(5, 26)));
 
     private EitonPack() {}
 

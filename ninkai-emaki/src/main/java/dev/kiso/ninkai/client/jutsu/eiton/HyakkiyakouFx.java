@@ -297,7 +297,7 @@ final class HyakkiyakouFx {
         c.draw(14, 30, (d, t, age) -> {
             float now = age + 14, out = CoreCurve.smooth((age - 23) / 6);
             for (int i = 0; i < kage.length; i++) {
-                double s = HATE - 6 - i * 7.5 - age * 1.7 + 14 * (1 - CoreCurve.smooth(age / 10));
+                double s = HATE - 6 - i * 7.0 - age * 1.0 + 14 * (1 - CoreCurve.smooth(age / 10));
                 if (s > saki(now) - 1 || s < 24) continue;
                 Vec3 p = m.at(s, i % 2 == 0 ? -1.5 : 1.5).add(0, 0.25 * Math.abs(Mth.sin(now * 0.5F + i)), 0);
                 d.at(p).face(m.muki(s).scale(-1)).scale(1, 1 - out, 1);

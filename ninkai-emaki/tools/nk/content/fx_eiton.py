@@ -1590,11 +1590,13 @@ def ago_clips():
     ha(c, 0, .02)
     ha(c, 5, 1.25, 'out_back', .8)
     ha(c, 14, 1.0)
-    c.k(6, mae=(92, 0, 0), ushiro=(-92, 0, 0)).k(12, 'out_back', mae=(80, 0, 0), ushiro=(-80, 0, 0), shita_1_scl=(1, 1, 1))
+    c.k(6, mae=(92, 0, 0), ushiro=(-92, 0, 0)).k(12, 'out_back', mae=(80, 0, 0), ushiro=(-80, 0, 0), shita_1_scl=(1, 1, 1), shita_1=(62, 0, 0), shita_2=(10, 0, 0), shita_3=(-16, 0, 0), shita_4=(-30, 0, 0))
+    c.k(16, 'inout_sine', shita_1=(70, 8, 0), shita_4=(-12, 0, 0)).k(20, 'inout_sine', shita_1=(68, -8, 0), shita_4=(-34, 0, 0)).k(24, 'inout_sine', shita_1=(70, 0, 0), shita_4=(-20, 0, 0))
     c.k(20, 'inout_sine', mae=(98, 0, 0), ushiro=(-98, 0, 0)).k(24, mae=(99, 0, 0), ushiro=(-99, 0, 0))
     # 噛む: 二刻みで閉じる → 歯を食いしばる → 味わう → 呑む
     d = Ago('kage_ago/kamu', 33, 'hold', (0, 0))
-    d.k(0, mae=(99, 0, 0), ushiro=(-99, 0, 0), shita_1_scl=(1, 1, 1), body_scl=(1, 1, 1), body_pos=(0, 0, 0))
+    d.k(0, mae=(99, 0, 0), ushiro=(-99, 0, 0), shita_1_scl=(1, 1, 1), shita_1=(70, 0, 0), shita_2=(10, 0, 0), shita_3=(-16, 0, 0), shita_4=(-20, 0, 0), body_scl=(1, 1, 1), body_pos=(0, 0, 0))
+    d.k(1.2, 'in_cubic', shita_1=(0, 0, 0), shita_1_scl=(.5, .5, .5))
     d.k(1, 'in_cubic', mae=(46, 0, 0), ushiro=(-46, 0, 0)).k(2, 'linear', mae=(-3, 0, 0), ushiro=(3, 0, 0), body_scl=(.93, 1.14, .93))
     d.k(4, 'out_cubic', body_scl=(1.10, .88, 1.10)).k(6, body_scl=(1, 1, 1), mae=(0, 0, 0), ushiro=(0, 0, 0))
     for i, (t, o) in enumerate(((9, 9), (11, -1), (14, 12), (16, -1))):       # もぐもぐ

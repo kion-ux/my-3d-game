@@ -90,13 +90,17 @@ public final class Tokoyami extends Jutsu {
     public void execute(JutsuContext ctx) {
         LivingEntity who = ctx.caster;
         Vec3 at = ctx.groundOr(who.position(), 0.6, 6), f = ctx.forward().multiply(1, 0, 1).normalize(), r = new Vec3(-f.z, 0, f.x);
+        // 闇は、術者と敵の両方を包む所に下りる
+        LivingEntity foe = ctx.target(24, 30);
+        double saki = foe == null ? 5 : Mth.clamp(foe.position().subtract(at).dot(f) * 0.6, 0, 9);
+        Vec3 mato = ctx.groundOr(at.add(f.scale(saki)).add(0, 1, 0), 2, 8);
         CutGuard.offer(ctx, YAMI + 8);
-        ctx.fx("iwato", at).entity(who).dir(f).range(160).send();
+        ctx.fx("iwato", at).entity(who).dir(f).target(mato).range(160).send();
         ctx.later(2, () -> ctx.sound("eiton.tokoyami.kashiwade", 1.6F, 1F));
         ctx.later(YAMI, () -> {
-            NAKA.put(who, new Yami(at, ctx.level.getGameTime() + AKERU - YAMI));
+            NAKA.put(who, new Yami(mato, ctx.level.getGameTime() + AKERU - YAMI));
             oto(who, true);
-            ctx.every((AKERU - YAMI) / 4, 4, i -> yami(ctx, at)).onEnd(() -> {
+            ctx.every((AKERU - YAMI) / 4, 4, i -> yami(ctx, mato)).onEnd(() -> {
                 NAKA.remove(who);
                 oto(who, false);
             });
@@ -105,8 +109,8 @@ public final class Tokoyami extends Jutsu {
         Set<Integer> done = new HashSet<>();
         ctx.later(OBI, () -> ctx.every(OBI_OWARI - OBI + 1, 1, i -> {
             double x0 = obi(OBI + i - 1), x1 = obi(OBI + i);
-            for (LivingEntity t : ctx.enemies(at, HANKEI + 4)) {
-                double lat = t.position().subtract(at).dot(r), w = 1.0 + t.getBbWidth() * 0.5;
+            for (LivingEntity t : ctx.enemies(mato, HANKEI + 4)) {
+                double lat = t.position().subtract(mato).dot(r), w = 1.0 + t.getBbWidth() * 0.5;
                 if (lat < x0 - w || lat > x1 + w || !done.add(t.getId())) continue;
                 Hit.of(ctx).share(0.95F).dir(r).knockback(0.7).launch(0.42).heavy().unblockable().effect(NkEffects.STAGGER, 44).apply(t);
                 t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, false), who);

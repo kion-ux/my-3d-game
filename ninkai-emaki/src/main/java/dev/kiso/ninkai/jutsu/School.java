@@ -12,7 +12,7 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * 術の15系統（各系統ちょうど10術、合計150術）と、末尾に秘伝。並び順 = HUD の並び順 = 既定キーの並び順。
+ * 術の15系統（属性の10系統は30術ずつ、ほかの5系統は10術ずつ、合計350術）と、末尾に秘伝。並び順 = HUD の並び順 = 既定キーの並び順。
  * 色は 0xRRGGBB。{@code main}=基調、{@code bright}=芯/発光、{@code dark}=影/縁。
  */
 public enum School implements StringRepresentable {
@@ -31,7 +31,7 @@ public enum School implements StringRepresentable {
     YOTON("yoton", "熔", 'U', 0xFF7A1A, 0xFFF08A, 0x3A0C06),
     NINPO("ninpo", "忍", 'I', 0xE9E2D0, 0xFFFFFF, 0x2B2A33),
     DOUJUTSU("doujutsu", "瞳", 'O', 0xD04A9A, 0xFFC4E6, 0x4A0F3E),
-    /** 秘伝。150術の外。知る者にだけ見える（{@link #secret()}）。流派ごとの色と得物は {@code jutsu.hiden.HidenStyle}。得意系統にはならない */
+    /** 秘伝。350術の外。知る者にだけ見える（{@link #secret()}）。流派ごとの色と得物は {@code jutsu.hiden.HidenStyle}。得意系統にはならない */
     HIDEN("hiden", "秘", 'M', 0xB3263A, 0xF6E6C4, 0x16121A);
 
     /** 誰にでも見える15系統 */

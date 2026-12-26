@@ -52,6 +52,13 @@ vec2 motif(vec2 q, float v, float tm) {
 
 float shape(vec2 q) { return texture(Face, clamp(q, 0.0, 1.0)).a; }
 
+// 帯の中では顔だけを見せる。目の高さで横から入る腕は描かない（笠や髪は上なので残る）
+float only(vec2 q, vec2 eu, vec2 ev, float ps, float asp) {
+    vec2 k = (q - (Eyes.xy + Eyes.zw) * 0.5) * vec2(asp, 1.0);
+    vec2 f = vec2(dot(k, eu), dot(k, ev)) / ps;
+    return Glint.w > 0.02 || f.y > 2.6 || abs(f.x) < 5.0 ? 1.0 : 0.0;
+}
+
 void main() {
     float asp = ScreenSize.x / ScreenSize.y;
     float big = Dark.a, full = Glint.w, tm = Glint.y;
@@ -94,6 +101,7 @@ void main() {
     vec2 ev = vec2(-eu.y, eu.x), fk = (fuv - (Eyes.xy + Eyes.zw) * 0.5) * vec2(asp, 1.0);
     vec2 fp = vec2(dot(fk, eu), dot(fk, ev)) / ps;
     vec4 f = texture(Face, clamp(fuv, 0.0, 1.0));
+    f.a *= only(fuv, eu, ev, ps, asp);
     float onFace = step(abs(fp.x), 4.05) * step(abs(fp.y - 0.0), 4.6);
     // 閉じたまぶた: 額の色を目の上へ引き下ろし、縁にまつ毛の線
     float ax = abs(fp.x), shut = 1.0 - Lid.x, lidEdge = mix(0.62, -0.62, shut);
@@ -105,7 +113,8 @@ void main() {
     float ring = 0.0;
     for (int i = 0; i < 8; i++) {
         float a = 0.7853982 * float(i);
-        ring = max(ring, shape(fuv + vec2(cos(a) / asp, sin(a)) * w));
+        vec2 e = fuv + vec2(cos(a) / asp, sin(a)) * w;
+        ring = max(ring, shape(e) * only(e, eu, ev, ps, asp));
     }
     float l = dot(f.rgb, vec3(0.30, 0.56, 0.14));
     // 明るさを3段に。影には系統の暗い色を差す

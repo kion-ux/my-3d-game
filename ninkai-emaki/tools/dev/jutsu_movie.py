@@ -12,6 +12,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -30,18 +31,18 @@ def script(o, jobs):
     # 大きさの物差し: 参道・石垣と板塀・木立・岩・池
     L += [f'cmd fill -6 {g - 1} -1 34 {g - 1} 1 minecraft:dirt_path', f'cmd fill 4 {g} -13 26 {g} -13 ninkai:ishigaki_kirikomi', f'cmd fill 4 {g + 1} -13 26 {g + 2} -13 minecraft:spruce_planks', f'cmd fill 4 {g + 3} -13 26 {g + 3} -13 minecraft:deepslate_tile_slab',
           f'cmd fill 20 {g - 1} 10 26 {g - 1} 15 minecraft:water', f'cmd fill 30 {g} -8 33 {g + 3} -5 minecraft:mossy_cobblestone', f'cmd fill 31 {g + 4} -7 32 {g + 5} -6 minecraft:mossy_cobblestone']
-    L += [f'cmd place feature minecraft:{k} {x} {g} {z}' for k, x, z in (('cherry_bees_005', 28, 7), ('oak', 6, 21), ('spruce', -8, -9), ('spruce', 38, 2), ('cherry_bees_005', 15, -19), ('spruce', 24, -20), ('oak', -9, 10), ('spruce', 40, -12), ('spruce', 34, 18))]
+    L += [f'cmd place feature minecraft:{k} {x} {g} {z}' for k, x, z in (('cherry_bees_005', 24, -24), ('oak', 6, 21), ('spruce', -8, -9), ('spruce', 38, 2), ('cherry_bees_005', 15, -19), ('spruce', 33, -22), ('oak', -9, 10), ('spruce', 40, -12), ('spruce', 34, 18))]
     L += ['cmd kill @e[type=item]', 'ready 260', 'key tap key.ninkai.mode', 'wait 25']
     if o.setup:
         L += [x.strip() for x in open(o.setup) if x.strip()]
     for j in jobs:
         for v in o.views:
-            L += ['cam off', D + 'restore', 'cmd kill @e[type=!player]', D + 'select ' + j['id'], f'cmd tp @s 0.5 {g} 0.5 -90 3', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s', 'cmd effect give @s minecraft:resistance 1000000 4 true']
+            L += ['cam off', D + 'restore', 'cmd kill @e[type=!player]', D + 'select ' + j['id'], f'cmd tp @s 0.5 {g} 0.5 -90 3', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s', f'cmd item replace entity @s weapon.mainhand with {j["item"] or "air"}', 'cmd effect give @s minecraft:resistance 1000000 4 true']
             for i in range(o.mobs):
                 L.append(f'cmd summon husk {o.dist + (i > 0) * 2 + .5} {g} {(0, 2.5, -2.5, 5, -5)[i % 5] + .5} {{Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}')
             L += ['view first' if v == 'fp' else 'view back', 'hud on', 'look -90 2', 'fast 40', f'film start {j["file"]}.{v} {20 if o.draft else 60}', 'wait 6', D + 'press ' + j['id']]
             if j['type'] in ('CHARGE', 'CHANNEL'):
-                L += [f'wait {j["lead"] + o.hold}', D + 'release']
+                L += [f'wait {j["lead"] + (max(o.hold, 60) if j["type"] == "CHANNEL" else o.hold)}', D + 'release']
             else:
                 L += ['wait 2', D + 'release', f'wait {max(1, j["lead"] - 2)}']
             L += [f'wait {o.len // 3}', 'key down key.sneak', 'wait 4', 'key up key.sneak', f'wait {o.len - o.len // 3 - 4}'] if o.hurt else [f'wait {o.len}']
@@ -98,7 +99,11 @@ def main():
     o.views = o.views.split(',')
     o.size = o.size or ('640x360' if o.draft else '1280x720')
     master = {x['id']: x for f in ('jutsu_master.json', 'hiden_master.json') if os.path.exists(f'{ROOT}/tools/data/{f}') for x in json.load(open(f'{ROOT}/tools/data/{f}', encoding='utf-8'))}
-    jobs = [dict(id='ninkai:' + i, file=i.replace('/', '_'), type=master[i]['type'], lead=round(len(master[i]['signs']) * 4.6) + 1) for i in o.ids]
+    # 秘伝は台帳に無いので、登録の行から印の数と流派を読む
+    kind = dict(HIRYUU='ninkai:hiryuusou', SUMIZOME='ninkai:oofude')
+    for n, r, p, st in re.findall(r'register\(S, "(\w+)",\s*\(\) -> new \w+\(Jutsu\.props\(S, JutsuRank\.(\w)((?:, \w+)*)\).*?style\(HidenStyle\.(\w+)\)', open(ROOT + '/src/main/java/dev/kiso/ninkai/jutsu/pack/HidenPack.java', encoding='utf-8').read(), re.S):
+        master['hiden/' + n] = dict(type='INSTANT', signs=p.split(', ')[1:], item=kind.get(st))
+    jobs = [dict(item=master[i].get('item'), id='ninkai:' + i, file=i.replace('/', '_'), type=master[i]['type'], lead=round(len(master[i]['signs']) * 4.6) + 1) for i in o.ids]
     os.makedirs(o.out, exist_ok=True)
     s = os.path.join(o.out, 'movie.txt')
     open(s, 'w').write(script(o, jobs))

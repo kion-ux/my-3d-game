@@ -243,7 +243,7 @@ void UTWCaptionPanel::Refresh(double Dt, const ATWPawn& Pawn, const ATWGameMode*
 		Smooth = FMath::Lerp(Smooth, Goal, TWExpAlpha(Apart > 14.0 ? 7.0 : 3.0, Dt)).GetSafeNormal(UE_SMALL_NUMBER, Goal);
 	}
 	const FVector At = Eye + Smooth * TWPanel_CaptionDistance;
-	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye));
+	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye), false, nullptr, ETeleportType::None);
 	SetTranslucentSortPriority(1050);           // 視野の縁を暗くする球 (1000) より手前に描く
 	if (!bWas)
 	{
@@ -317,7 +317,7 @@ void UTWMenuPanel::Place(const FVector& Eye, const FRotator& InView)
 	}
 	Reach = FMath::Clamp(Reach, 0.35, 1.0);
 	const FVector At = Eye + (Ahead * TWPanel_MenuDistance - FVector(0.0, 0.0, 10.0)) * Reach;
-	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye));
+	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye), false, nullptr, ETeleportType::None);
 	SetWorldScale3D(FVector(TWPanel_MenuWidth * Reach / Px.X));
 }
 

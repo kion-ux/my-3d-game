@@ -98,7 +98,6 @@ void ATWBlade::OnGrabbed(UTWHand& /*Hand*/)
 {
 	PrevEdge.Reset();
 	Tip.Reset();
-	bStuck = false;
 	bThrown = false;
 	bSwinging = false;
 	ReturnDelay = 1.1;
@@ -292,7 +291,6 @@ void ATWBlade::Launch(const FVector& Velocity)
 	FlightTime = 0.0;
 	ThrowStyle = PlayerStyle();
 	bThrown = true;
-	bStuck = false;
 	State = ETWItemState::Flying;
 	if (UTWSfx* Sound = Sfx())
 	{
@@ -401,7 +399,6 @@ void ATWBlade::Land(const FHitResult& Hit)
 	{
 		AttachToComponent(Base, FAttachmentTransformRules::KeepWorldTransform, NAME_None);
 	}
-	bStuck = true;
 	ReturnDelay = TWBladeTune::StuckTime;
 	if (UTWSfx* Sound = Sfx())
 	{

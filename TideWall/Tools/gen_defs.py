@@ -4,7 +4,7 @@
   python3 Tools/gen_defs.py            書き出して、見つかった物の一覧を表示する
   python3 Tools/gen_defs.py --check    書き出さずに一覧だけ。今の出力と違えば終了コード 1
 
-読む場所: SourceAssets/Data/weapons, enemies, gimmicks, gear (と Data 直下の LG2*.json, RIG*.json)
+読む場所: SourceAssets/Data/weapons, enemies, gimmicks, gear (と Data 直下の LG2*.json)
 JSON がまだ無い物は警告を出して飛ばす。揃ってから何度でもやり直せる。標準ライブラリだけで動く。
 手触りの数値 (威力・反動・敵の性格) は JSON ではなく、この下の表で直す。
 """
@@ -56,6 +56,8 @@ PART_ALIAS = {
     "C57": {"BoltCarrier": ("Carrier", "Bolt_Carrier"), "Bolt": ("BoltHead", "Bolt_Head"), "ChargingHandle": ("Charging", "ChargeHandle", "Charging_Handle", "Handle"),
             "MagRelease": ("MagCatch", "Mag_Release", "MagButton"), "BoltCatch": ("BoltStop", "Bolt_Catch", "BoltRelease"),
             "DustCover": ("Dust_Cover", "EjectionCover", "Dust"), "Selector": ("SelectorLever", "FireSelector")},
+    "LG2_R": {"Tube": ("TubeSlide",)},
+    "LG2_L": {"Tube": ("TubeSlide",)},
     "S12": {"Pump": ("Forend", "ForeEnd", "Fore_End", "Slide"), "Bolt": ("BoltCarrier",), "Lifter": ("Carrier", "ShellLifter", "Elevator")},
 }
 POINT_ALIAS = {"magwell": ("load_port", "loading_port", "load", "gate", "loading_gate", "tube_mouth", "port"),
@@ -87,7 +89,7 @@ ENEMIES = {
         Sight=20000, AlertTime=1.6, KeepNear=1200, KeepFar=6000, AimTime=1.2, BurstCount=6, BurstGap=0.2, Cooldown=2.4,
         BoltSpeed=3000, AimError=2.0, Speed=260)),
 }
-MODELS = ("LG2_R", "LG2_L", "RIG", "LIFT", "WHEEL", "GATE", "SLUICE", "VENT", "TANK", "CRANE", "CONSOLE", "BELL", "TARGET", "TARGET_SWING", "ZIP")
+MODELS = ("LG2_R", "LG2_L", "LIFT", "WHEEL", "GATE", "SLUICE", "VENT", "TANK", "CRANE", "CONSOLE", "BELL", "TARGET", "TARGET_SWING", "ZIP")
 
 WARN = []
 
@@ -133,6 +135,8 @@ def read_motion(part, where):
     if isinstance(m, dict):
         kind = "Rotate" if str(m.get("type", "")).lower().startswith("rot") else "Translate"
         axis, lo, hi = m.get("axis", (1, 0, 0)), m.get("min", 0) or 0, m.get("max", 0) or 0
+        if kind == "Rotate" and "max" in m and m["max"] is None:    # 上限なし = 何周でも回る
+            hi = 360
     elif axis is not None and limits is not None and not part.get("ik"):
         kind, lo, hi = "Rotate", limits[0], limits[1]
     else:
@@ -151,12 +155,11 @@ def read_model(js, mid, weapon=False):
     raw = [p for p in js.get("parts", []) if isinstance(p, dict) and p.get("name")]
     have = {p["name"] for p in raw}
     rename = {}
-    if weapon:
-        for want, others in PART_ALIAS.get(mid, {}).items():
-            for o in others:
-                if want not in have and want not in rename.values() and o in have:
-                    rename[o] = want
-                    warn(mid, f"部品 {o} を {want} として扱う")
+    for want, others in PART_ALIAS.get(mid, {}).items():
+        for o in others:
+            if want not in have and want not in rename.values() and o in have:
+                rename[o] = want
+                warn(mid, f"部品 {o} を {want} として扱う")
     # 親が必ず子より前に来る順に並べ替える
     todo, done, order = list(raw), set(), []
     while todo:
@@ -185,6 +188,11 @@ def read_model(js, mid, weapon=False):
     for name, v in (js.get("points") or {}).items():
         if is_vec(v):
             points[name] = v
+        elif isinstance(v, dict) and is_vec(v.get("center")):          # 表示板など: 中心・法線・上
+            points[name] = v["center"]
+            for key, tail in (("normal", "_dir"), ("up", "_up")):
+                if is_vec(v.get(key)):
+                    points[name + tail] = v[key]
         elif isinstance(v, (list, tuple)) and v and all(is_vec(x) for x in v):
             stem = name[:-1] if name.endswith("s") else name
             for i, x in enumerate(v):
@@ -416,14 +424,17 @@ def load_all():
     files = []
     for d in ("weapons", "enemies", "gimmicks", "gear", "gauntlet", "player", "rig"):
         files += sorted((DATA / d).glob("*.json"))
-    files += sorted(DATA.glob("LG2*.json")) + sorted(DATA.glob("RIG*.json"))
+    files += sorted(DATA.glob("LG2*.json"))
     for f in files:
         try:
             js = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:                 # 書きかけのファイル
             warn(f.name, "が読めない:", e)
             continue
-        if isinstance(js, dict) and js.get("parts"):
+        if isinstance(js, dict) and isinstance(js.get("sides"), dict):  # 1 ファイルに左右の定義がある物 (LG2)
+            for side, one in js["sides"].items():
+                found[f"{js.get('id') or f.stem}_{side}".upper()] = (dict(one, display_ja=js.get("display_ja")), f)
+        elif isinstance(js, dict) and js.get("parts"):
             found[str(js.get("id") or f.stem).upper()] = (js, f)
     if "LG2" in found:                                      # 1 つの定義から左右を作る
         js, f = found.pop("LG2")

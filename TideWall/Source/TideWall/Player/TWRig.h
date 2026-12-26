@@ -55,6 +55,7 @@ public:
 
 private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> BeltMesh;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> SheathMesh;
 	UPROPERTY(Transient) TArray<TObjectPtr<ATWItem>> Slots;
 	/** 支給した武器。落としたまま再出撃しても数を増やさず、同じ物を腰へ戻す */
 	UPROPERTY(Transient) TArray<TObjectPtr<ATWItem>> Issued;

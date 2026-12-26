@@ -136,7 +136,7 @@ void ATWCrawler::Leap(double Dt)
 		Up = N;
 		Facing = TWPlanar(Facing, Up, FRotator(0.0, Yaw, 0.0).Vector());
 		Velocity = TWHorizontal(Velocity) * 0.35;
-		SetActorLocation(Ground);
+		SetActorLocation(Ground, false, nullptr, ETeleportType::None);
 		Sound(TEXT("S_Land_Soft"), Ground, 0.8f, 0.8f, 3000.0f);
 		return;
 	}
@@ -146,7 +146,7 @@ void ATWCrawler::Leap(double Dt)
 		Velocity = FVector(Rng.Range(-250.0, 250.0), Rng.Range(-250.0, 250.0), 480.0);
 		LeapTime = 3.5;
 	}
-	SetActorLocation(At - Lift);
+	SetActorLocation(At - Lift, false, nullptr, ETeleportType::None);
 }
 
 bool ATWCrawler::BeginClimb(const FVector& A, const FVector& B)
@@ -237,7 +237,7 @@ void ATWCrawler::Climb(double Dt)
 	}
 	if (ClimbLeg + 1 >= ClimbAt.Num())
 	{
-		SetActorLocation(ClimbAt.Last());
+		SetActorLocation(ClimbAt.Last(), false, nullptr, ETeleportType::None);
 		Up = ClimbUp.Last();
 		Facing = TWPlanar(Facing, Up, FRotator(0.0, Yaw, 0.0).Vector());
 		Velocity = Velocity * 0.5;
@@ -253,7 +253,7 @@ void ATWCrawler::Climb(double Dt)
 	Velocity = Along * Speed;
 	Facing = Along;
 	Up = TWPlanar(FMath::Lerp(ClimbUp[ClimbLeg], ClimbUp[ClimbLeg + 1], T), Along, Up);
-	SetActorLocation(ClimbAt[ClimbLeg] + Step * T);
+	SetActorLocation(ClimbAt[ClimbLeg] + Step * T, false, nullptr, ETeleportType::None);
 }
 
 void ATWCrawler::Walk(double Dt)
@@ -331,7 +331,7 @@ void ATWCrawler::Walk(double Dt)
 	const double Off = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(Facing, Want), Up), FVector::DotProduct(Facing, Want)));
 	Facing = TWPlanar(Facing.RotateAngleAxis(FMath::Clamp(Off, -420.0 * Dt, 420.0 * Dt), Up), Up, Facing);
 	Bend += (FMath::Clamp(Off, -22.0, 22.0) - Bend) * TWExpAlpha(9.0, Dt);
-	SetActorLocation(Now);
+	SetActorLocation(Now, false, nullptr, ETeleportType::None);
 }
 
 void ATWCrawler::TickAlive(double Dt)
@@ -343,7 +343,7 @@ void ATWCrawler::TickAlive(double Dt)
 	if (Intent.bLunge)
 	{
 		// 仰いで飛び出す。頭脳は Center() から相手へ届く初速をくれる
-		SetActorLocation(GetActorLocation() + Up * 6.0);
+		SetActorLocation(GetActorLocation() + Up * 6.0, false, nullptr, ETeleportType::None);
 		BeginLeap(Intent.LungeVelocity, true);
 	}
 	if (bLeaping)
@@ -453,7 +453,7 @@ void ATWCrawler::TickDead(double Dt)
 	Pose = Base * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Roll));
 	SetActorRotation(Pose);
 	const double Lift = 42.0 * (Roll / 180.0);
-	Model->SetRelativeLocationAndRotation(Pose.UnrotateVector(Up * Lift), FQuat::Identity);
+	Model->SetRelativeLocationAndRotation(Pose.UnrotateVector(Up * Lift), FQuat::Identity, false, nullptr, ETeleportType::None);
 	PuffT -= Dt;
 	if (PuffT <= 0.0)
 	{

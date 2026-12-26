@@ -34,7 +34,6 @@ private:
 	FVector FlightAxis = FVector::RightVector;
 	double FlightTime = 0.0;
 	uint32 ThrowStyle = 0;
-	bool bStuck = false;
 
 	bool bThrown = false;
 	bool bSwinging = false;                     // 風切り音を 1 振り 1 回にする

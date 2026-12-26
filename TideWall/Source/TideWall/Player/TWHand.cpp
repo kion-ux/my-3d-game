@@ -102,7 +102,7 @@ ATWItem* UTWHand::HeldItem() const
 void UTWHand::UpdatePose(const FTransform& PalmWorld, bool bInTracked, double Dt)
 {
 	bTracked = bInTracked;
-	SetWorldLocationAndRotation(PalmWorld.GetLocation(), PalmWorld.GetRotation());
+	SetWorldLocationAndRotation(PalmWorld.GetLocation(), PalmWorld.GetRotation(), false, nullptr, ETeleportType::None);
 	// 1 フレームに 2 度呼ばれる。移動が済んだ後の姿勢だけを軌跡に残す
 	if (Dt > 0.0)
 	{
@@ -305,7 +305,7 @@ void UTWHand::PinVisual(const FTransform& World)
 	bPinned = true;
 	if (Visual != nullptr)
 	{
-		Visual->SetWorldLocationAndRotation(World.GetLocation(), World.GetRotation());
+		Visual->SetWorldLocationAndRotation(World.GetLocation(), World.GetRotation(), false, nullptr, ETeleportType::None);
 	}
 }
 
@@ -320,7 +320,7 @@ void UTWHand::ShowShape(int32 Shape)
 	UStaticMesh* Mesh = Shapes[Shape];
 	Visual->SetStaticMesh(Mesh != nullptr ? Mesh : Shapes[TWHs_Curl].Get());
 	const FTransform Arm = TWHand_Forearm(Shape, IsRight());
-	ForearmRoot->SetRelativeLocationAndRotation(Arm.GetLocation(), Arm.GetRotation());
+	ForearmRoot->SetRelativeLocationAndRotation(Arm.GetLocation(), Arm.GetRotation(), false, nullptr, ETeleportType::None);
 }
 
 void UTWHand::UpdateVisual(double Dt)
@@ -332,7 +332,7 @@ void UTWHand::UpdateVisual(double Dt)
 	// 貼り付けは相手が毎フレーム更新する。前のフレームに呼ばれていなければ追跡位置へ戻す
 	if (!bPinned)
 	{
-		Visual->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
+		Visual->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity, false, nullptr, ETeleportType::None);
 	}
 	bPinned = false;
 

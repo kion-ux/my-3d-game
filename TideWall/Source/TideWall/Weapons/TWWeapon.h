@@ -34,6 +34,7 @@ class TIDEWALL_API ATWWeapon : public ATWItem
 public:
 	ATWWeapon();
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void FollowHand() override;
 
 	/** 生成直後に 1 度だけ呼ぶ。Id は "P9" "C57" "S12" "R44" */
 	void Setup(FName InId, bool bLoaded);

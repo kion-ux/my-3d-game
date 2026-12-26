@@ -2,6 +2,7 @@
 #include "Systems/TWGameMode.h"
 
 #include "Components/AudioComponent.h"
+#include "Enemies/TWBolts.h"
 #include "Enemies/TWEnemyKinds.h"
 #include "Engine/World.h"
 #include "Player/TWPawn.h"
@@ -202,6 +203,7 @@ void ATWGameMode::Tick(float DeltaSeconds)
 	}
 	TickMessages(Dt);
 	TickAlarm(Dt);
+	TickWater(Dt);
 
 	if (Dir.Phase == ETWPhase::Failed && FailClock > 0.0)
 	{
@@ -234,7 +236,14 @@ void ATWGameMode::Meet(ATWPawn& Pawn)
 	{
 		Sound->Music(TEXT("M_Hub_Loop"), 0.45f);
 		Ambience = Sound->Loop(TEXT("S_Amb_City_Loop"), Pawn.GetRootComponent(), 0.35f, 20000.0f);
+		WaterBed = Sound->Loop(TEXT("S_Amb_Water_Loop"), Pawn.GetRootComponent(), 0.0f, 20000.0f);
 	}
+	// 効果と敵弾の受け持ちは、最初の一発で引っ掛からないよう先に作っておく
+	if (UTWRegistry* const Registry = UTWRegistry::Get(this))
+	{
+		Registry->Vfx();
+	}
+	ATWBolts::Get(this);
 	if (ATWGimmick* const Desk = Console(TWGameMode_HubConsole))
 	{
 		Desk->Signal(TEXT("Power"), 1.0);
@@ -278,6 +287,28 @@ void ATWGameMode::TickAlarm(double Dt)
 			Sound->Play(TEXT("S_Gulls"), Pawn->HeadLocation() + FVector(2600.0 * FMath::Cos(A), 2600.0 * FMath::Sin(A), 1800.0), 0.5f, 1.0f, 9000.0f);
 		}
 	}
+}
+
+void ATWGameMode::TickWater(double Dt)
+{
+	const UTWRegistry* const Registry = UTWRegistry::Get(this);
+	const ATWPawn* const Pawn = Player();
+	if (!IsValid(WaterBed) || Registry == nullptr || Pawn == nullptr)
+	{
+		return;
+	}
+	double Near = 1.0e8;
+	for (const TWeakObjectPtr<ATWZone>& One : Registry->Zones())
+	{
+		const ATWZone* const Zone = One.Get();
+		if (Zone != nullptr && Zone->ZoneKind == ETWZoneKind::Water)
+		{
+			Near = FMath::Min(Near, Zone->Distance(Pawn->HeadLocation()));
+		}
+	}
+	const double Want = 0.5 * FMath::Square(FMath::Clamp(1.0 - Near / 3000.0, 0.0, 1.0));
+	WaterLevel += (Want - WaterLevel) * TWExpAlpha(2.0, Dt);
+	WaterBed->SetVolumeMultiplier(static_cast<float>(WaterLevel));
 }
 
 void ATWGameMode::SetAlarm(bool bOn)
@@ -577,6 +608,11 @@ void ATWGameMode::ClearEnemies()
 	{
 		Boss.Reset();
 	}
+	// 飛んでいる弾が、再出撃した直後のプレイヤーに当たらないようにする
+	if (ATWBolts* const Bolts = ATWBolts::Get(this))
+	{
+		Bolts->Clear();
+	}
 }
 
 void ATWGameMode::WatchBoss(double Dt)
@@ -855,7 +891,7 @@ void ATWGameMode::RespawnPlayer()
 	const float Yaw = bKnown && Nav->RespawnYaws.IsValidIndex(Index) ? Nav->RespawnYaws[Index] : StartYaw;
 	if (Pawn->Rig() != nullptr)
 	{
-		Pawn->Rig()->ResetReserves();
+		Pawn->Rig()->GiveLoadout();             // 予備弾を満たし、置いてきた武器も腰へ戻す
 	}
 	Pawn->Respawn(bKnown ? Nav->RespawnPositions[Index] : StartFeet, Yaw);
 }
@@ -902,7 +938,7 @@ void ATWGameMode::Begin()
 	bNewBest = false;
 	if (Pawn != nullptr && Pawn->Rig() != nullptr)
 	{
-		Pawn->Rig()->ResetReserves();           // 訓練で使った弾を戻す
+		Pawn->Rig()->GiveLoadout();             // 訓練で使った弾を戻す
 	}
 	for (int32 Stage = 0; Stage < 3; ++Stage)
 	{
@@ -1069,15 +1105,6 @@ bool ATWGameMode::ObjectivePoint(FVector& Out) const
 		return true;
 	}
 	return false;
-}
-
-double ATWGameMode::BossHealth01() const
-{
-	if (Dir.Phase != ETWPhase::Boss)
-	{
-		return -1.0;
-	}
-	return Boss.IsValid() ? Boss->Health01() : 0.0;
 }
 
 int32 ATWGameMode::BossValves() const

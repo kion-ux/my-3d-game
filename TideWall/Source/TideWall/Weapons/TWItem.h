@@ -45,6 +45,8 @@ public:
 	void SetHolstered(UTWRig* Rig);
 	/** 物理に任せて落とす */
 	virtual void Drop(const FVector& Velocity, const FVector& SpinRad);
+	/** 持っている手の今の姿勢へ合わせる。ゲームの停止中は Tick が来ないので、プレイヤーが直接呼ぶ */
+	virtual void FollowHand();
 	/** 表示・当たり判定を消して寿命を終える */
 	void Vanish();
 

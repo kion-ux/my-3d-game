@@ -344,6 +344,16 @@ void ATWWeapon::Tick(float DeltaSeconds)
 	}
 }
 
+void ATWWeapon::FollowHand()
+{
+	if (Def)
+	{
+		UpdateAim(0.0);
+	}
+	Super::FollowHand();
+	PinOff();
+}
+
 void ATWWeapon::Buzz(float Amplitude, float Seconds, bool bBoth)
 {
 	if (UTWHand* Hand = Main.Get())

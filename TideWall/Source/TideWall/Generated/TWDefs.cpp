@@ -118,6 +118,110 @@ namespace
 		return D;
 	}
 
+	FTWWeaponDef TWDefs_Weapon_C57()
+	{
+		FTWWeaponDef D;
+		D.Kind = ETWItemKind::Gun;
+		FTWModelDef& M = D.Model;
+		M.Id = TEXT("C57");
+		M.DisplayJa = TEXT("C57 ブレイカー");
+		TWDefs_Part(M, TEXT("Receiver"), TEXT("SM_C57_Receiver"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("BoltCarrier"), TEXT("SM_C57_BoltCarrier"), INDEX_NONE, FVector(16.6, 0.0, 9.7), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 9.2);
+		TWDefs_Part(M, TEXT("ChargingHandle"), TEXT("SM_C57_ChargingHandle"), INDEX_NONE, FVector(-2.9, 0.0, 11.93), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 8.0);
+		TWDefs_Part(M, TEXT("DustCover"), TEXT("SM_C57_DustCover"), INDEX_NONE, FVector(11.85, 1.87, 8.5), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), 0.0, 170.0);
+		TWDefs_Part(M, TEXT("Trigger"), TEXT("SM_C57_Trigger"), INDEX_NONE, FVector(5.15, 0.0, 6.15), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 11.0);
+		TWDefs_Part(M, TEXT("BoltCatch"), TEXT("SM_C57_BoltCatch"), INDEX_NONE, FVector(8.05, -1.55, 7.26), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), 0.0, 5.0);
+		TWDefs_Part(M, TEXT("MagRelease"), TEXT("SM_C57_MagRelease"), INDEX_NONE, FVector(8.05, 0.0, 6.22), ETWMotion::Translate, FVector(0.0, -1.0, 0.0), 0.0, 0.25);
+		TWDefs_Part(M, TEXT("Selector"), TEXT("SM_C57_Selector"), INDEX_NONE, FVector(1.75, 0.0, 6.35), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 90.0);
+		TWDefs_Part(M, TEXT("Sight"), TEXT("SM_C57_Sight"), INDEX_NONE, FVector(7.55, 0.0, 12.7), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Lens"), TEXT("SM_C57_Lens"), 8, FVector(2.0, 0.0, 3.9), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Point(M, TEXT("muzzle"), FVector(57.4, 0.0, 9.7));
+		TWDefs_Point(M, TEXT("muzzle_dir"), FVector(1.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("eject"), FVector(10.8, 1.75, 9.7));
+		TWDefs_Point(M, TEXT("eject_dir"), FVector(-0.22009, 0.88035, 0.42017));
+		TWDefs_Point(M, TEXT("sight_rear"), FVector(4.35, 0.0, 16.6));
+		TWDefs_Point(M, TEXT("sight_front"), FVector(47.5, 0.0, 16.6));
+		TWDefs_Point(M, TEXT("reflex_center"), FVector(9.55, 0.0, 16.6));
+		TWDefs_Point(M, TEXT("reflex_normal"), FVector(-1.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("reflex_half_size"), FVector(1.57, 1.2, 0.0));
+		TWDefs_Point(M, TEXT("support"), FVector(37.5, 0.0, 9.45));
+		TWDefs_Point(M, TEXT("foregrip"), FVector(25.4, 0.0, 6.0));
+		TWDefs_Point(M, TEXT("rack"), FVector(-2.9, 0.0, 11.93));
+		TWDefs_Point(M, TEXT("magwell"), FVector(12.74, 0.0, 2.3));
+		TWDefs_Point(M, TEXT("magwell_dir"), FVector(0.0, 0.0, 1.0));
+		TWDefs_Point(M, TEXT("chamber"), FVector(19.47, 0.0, 9.7));
+		TWDefs_Point(M, TEXT("trigger"), FVector(5.6, 0.0, 3.6));
+		TWDefs_Point(M, TEXT("grip"), FVector(0.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("stock"), FVector(-26.6, 0.0, 6.0));
+		TWDefs_Point(M, TEXT("sling"), FVector(-3.75, -2.3, 8.4));
+		TWDefs_Point(M, TEXT("mag_top"), FVector(-0.3548, 0.0, 11.7));
+		TWDefs_Point(M, TEXT("mag_bottom"), FVector(1.5508, 0.0, -5.9214));
+		TWDefs_Point(M, TEXT("follower"), FVector(-0.3548, 0.0, 11.13));
+		TWDefs_Point(M, TEXT("follower_travel"), FVector(0.0, 0.0, -14.226));
+		D.Gun.Action = ETWAction::Gas;
+		D.Gun.Capacity = 30;
+		D.Gun.bHasAuto = true;
+		D.Gun.Rpm = 720.0;
+		D.Gun.CycleTime = 0.06;
+		D.Gun.ActionTravel = 9.2;
+		D.Gun.LockPos = 8.6;
+		D.Gun.Damage = 27.0;
+		D.Gun.WeakMul = 2.0;
+		D.Gun.Pellets = 1;
+		D.Gun.Spread = 0.22;
+		D.Gun.FalloffStart = 4000.0;
+		D.Gun.FalloffEnd = 12000.0;
+		D.Gun.FalloffMin = 0.55;
+		D.Gun.Impulse = 200.0;
+		D.Gun.KickBack = 1.1;
+		D.Gun.KickPitch = 1.9;
+		D.Gun.KickYaw = 0.7;
+		D.Gun.KickRoll = 0.6;
+		D.Gun.TwoHandMul = 0.38;
+		D.Gun.Recover = 20.0;
+		D.SpareRounds = 180;
+		D.FireSound = TEXT("S_C57_Fire");
+		D.BackSound = TEXT("S_BoltBack");
+		D.ForwardSound = TEXT("S_BoltFwd");
+		D.FireVolume = 0.95f;
+		D.MuzzleScale = 1.0f;
+		D.MagMesh = TEXT("SM_C57_Mag");
+		D.RoundMesh = TEXT("SM_Round_556");
+		D.CaseMesh = TEXT("SM_Case_556");
+		D.MagSeat = FVector(13.0948, 0.0, -3.0);
+		D.MagRounds.Add(FVector(-0.3548, -0.42, 11.24));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 10.7615));
+		D.MagRounds.Add(FVector(-0.3548, -0.47, 10.283));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 9.8045));
+		D.MagRounds.Add(FVector(-0.3548, -0.47, 9.326));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 8.8475));
+		D.MagRounds.Add(FVector(-0.3548, -0.47, 8.369));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 7.8905));
+		D.MagRounds.Add(FVector(-0.3548, -0.47, 7.412));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 6.9335));
+		D.MagRounds.Add(FVector(-0.3548, -0.47, 6.455));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 5.9765));
+		D.MagRounds.Add(FVector(-0.3548, -0.47, 5.498));
+		D.MagRounds.Add(FVector(-0.3548, 0.47, 5.0195));
+		D.MagRounds.Add(FVector(-0.3547, -0.47, 4.541));
+		D.MagRounds.Add(FVector(-0.3499, 0.47, 4.0625));
+		D.MagRounds.Add(FVector(-0.3376, -0.47, 3.584));
+		D.MagRounds.Add(FVector(-0.3175, 0.47, 3.1055));
+		D.MagRounds.Add(FVector(-0.2898, -0.47, 2.627));
+		D.MagRounds.Add(FVector(-0.2544, 0.47, 2.1485));
+		D.MagRounds.Add(FVector(-0.2113, -0.47, 1.67));
+		D.MagRounds.Add(FVector(-0.1605, 0.47, 1.1915));
+		D.MagRounds.Add(FVector(-0.1019, -0.47, 0.713));
+		D.MagRounds.Add(FVector(-0.0354, 0.47, 0.2345));
+		D.MagRounds.Add(FVector(0.0389, -0.47, -0.244));
+		D.MagRounds.Add(FVector(0.1212, 0.47, -0.7225));
+		D.MagRounds.Add(FVector(0.2114, -0.47, -1.201));
+		D.MagRounds.Add(FVector(0.3098, 0.47, -1.6795));
+		D.MagRounds.Add(FVector(0.4163, -0.47, -2.158));
+		D.MagRounds.Add(FVector(0.5311, 0.47, -2.6365));
+		return D;
+	}
+
 	FTWWeaponDef TWDefs_Weapon_R44()
 	{
 		FTWWeaponDef D;
@@ -475,6 +579,133 @@ namespace
 		FTWModelDef& M = D.Model;
 		M.Id = TEXT("LOCKMASTER");
 		M.DisplayJa = TEXT("水門番");
+		TWDefs_Part(M, TEXT("Hull"), TEXT("SM_Lockmaster_Hull"), INDEX_NONE, FVector(0.0, 0.0, 1600.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Turret"), TEXT("SM_Lockmaster_Turret"), 0, FVector(160.0, 0.0, 150.0), ETWMotion::Rotate, FVector(0.0, 0.0, -1.0), -125.0, 125.0);
+		TWDefs_Part(M, TEXT("ValveL"), TEXT("SM_Lockmaster_Valve_L"), 0, FVector(0.0, -400.0, -60.0), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 360.0);
+		TWDefs_Part(M, TEXT("ValveR"), TEXT("SM_Lockmaster_Valve_R"), 0, FVector(0.0, 400.0, -60.0), ETWMotion::Rotate, FVector(0.0, -1.0, 0.0), 0.0, 360.0);
+		TWDefs_Part(M, TEXT("ValveT"), TEXT("SM_Lockmaster_Valve_T"), 0, FVector(-506.718, 0.0, 314.916), ETWMotion::Rotate, FVector(0.64293, 0.0, -0.76592), 0.0, 360.0);
+		TWDefs_Part(M, TEXT("ValveCapL"), TEXT("SM_Lockmaster_ValveCap_L"), 0, FVector(0.0, -378.0, 82.0), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), 0.0, 98.0);
+		TWDefs_Part(M, TEXT("ValveCapR"), TEXT("SM_Lockmaster_ValveCap_R"), 0, FVector(0.0, 378.0, 82.0), ETWMotion::Rotate, FVector(1.0, 0.0, 0.0), 0.0, 98.0);
+		TWDefs_Part(M, TEXT("ValveCapT"), TEXT("SM_Lockmaster_ValveCap_T"), 0, FVector(-383.8, 0.0, 389.37), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 108.0);
+		TWDefs_Part(M, TEXT("Fittings"), TEXT("SM_Lockmaster_Fittings"), 0, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LadderHull"), TEXT("SM_Lockmaster_Ladder_Hull"), 0, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("RailDeck"), TEXT("SM_Lockmaster_Rail_Deck"), 0, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegUpperFL"), TEXT("SM_Lockmaster_LegUpper_FL"), 0, FVector(550.0, -310.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegUpperFR"), TEXT("SM_Lockmaster_LegUpper_FR"), 0, FVector(550.0, 310.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegUpperRL"), TEXT("SM_Lockmaster_LegUpper_RL"), 0, FVector(-550.0, -310.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegUpperRR"), TEXT("SM_Lockmaster_LegUpper_RR"), 0, FVector(-550.0, 310.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Jib"), TEXT("SM_Lockmaster_Jib"), 1, FVector(60.0, 0.0, 220.0), ETWMotion::Rotate, FVector(0.0, -1.0, 0.0), -12.0, 25.0);
+		TWDefs_Part(M, TEXT("CannonL"), TEXT("SM_Lockmaster_Cannon_L"), 1, FVector(35.0, -178.0, 325.0), ETWMotion::Rotate, FVector(0.0, -1.0, 0.0), -42.0, 30.0);
+		TWDefs_Part(M, TEXT("CannonR"), TEXT("SM_Lockmaster_Cannon_R"), 1, FVector(35.0, 178.0, 325.0), ETWMotion::Rotate, FVector(0.0, -1.0, 0.0), -42.0, 30.0);
+		TWDefs_Part(M, TEXT("CabGlow"), TEXT("SM_Lockmaster_CabGlow"), 1, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LadderTurret"), TEXT("SM_Lockmaster_Ladder_Turret"), 1, FVector(-188.0, 0.0, 417.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("RailTurret"), TEXT("SM_Lockmaster_Rail_Turret"), 1, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegLowerFL"), TEXT("SM_Lockmaster_LegLower_FL"), 11, FVector(0.0, 0.0, -1100.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegLowerFR"), TEXT("SM_Lockmaster_LegLower_FR"), 12, FVector(0.0, 0.0, -1100.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegLowerRL"), TEXT("SM_Lockmaster_LegLower_RL"), 13, FVector(0.0, 0.0, -1100.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("LegLowerRR"), TEXT("SM_Lockmaster_LegLower_RR"), 14, FVector(0.0, 0.0, -1100.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Claw"), TEXT("SM_Lockmaster_Claw"), 15, FVector(1800.0, 0.0, -22.0), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), -12.0, 25.0);
+		TWDefs_Part(M, TEXT("FootFL"), TEXT("SM_Lockmaster_Foot"), 21, FVector(0.0, 0.0, -1200.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("FootFR"), TEXT("SM_Lockmaster_Foot"), 22, FVector(0.0, 0.0, -1200.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("FootRL"), TEXT("SM_Lockmaster_Foot"), 23, FVector(0.0, 0.0, -1200.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("FootRR"), TEXT("SM_Lockmaster_Foot"), 24, FVector(0.0, 0.0, -1200.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Point(M, TEXT("center"), FVector(0.0, 0.0, 1630.0));
+		TWDefs_Point(M, TEXT("eye"), FVector(355.0, 0.0, 2213.0));
+		TWDefs_Point(M, TEXT("cannon_L"), FVector(195.0, -178.0, 2075.0));
+		TWDefs_Point(M, TEXT("muzzle_0"), FVector(406.0, -178.0, 2075.0));
+		TWDefs_Point(M, TEXT("cannon_R"), FVector(195.0, 178.0, 2075.0));
+		TWDefs_Point(M, TEXT("muzzle_1"), FVector(406.0, 178.0, 2075.0));
+		TWDefs_Point(M, TEXT("valve_0"), FVector(0.0, -400.0, 1540.0));
+		TWDefs_Point(M, TEXT("valve_1"), FVector(0.0, 400.0, 1540.0));
+		TWDefs_Point(M, TEXT("valve_2"), FVector(-506.718, 0.0, 1914.916));
+		TWDefs_Point(M, TEXT("jib_tip"), FVector(2020.0, 0.0, 1970.0));
+		TWDefs_Point(M, TEXT("claw"), FVector(2020.0, 0.0, 1680.0));
+		TWDefs_Point(M, TEXT("smoke"), FVector(-315.0, 0.0, 2805.0));
+		TWDefs_Point(M, TEXT("whistle"), FVector(-208.0, 0.0, 2075.0));
+		TWDefs_Point(M, TEXT("deck_0"), FVector(520.0, 0.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_1"), FVector(390.0, -260.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_2"), FVector(360.0, 240.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_3"), FVector(-120.0, -260.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_4"), FVector(-120.0, 260.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_5"), FVector(-500.0, -220.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_6"), FVector(-500.0, 220.0, 1750.0));
+		TWDefs_Point(M, TEXT("deck_7"), FVector(-190.0, -485.0, 1385.0));
+		TWDefs_Point(M, TEXT("deck_8"), FVector(190.0, 485.0, 1385.0));
+		TWDefs_Point(M, TEXT("deck_9"), FVector(-230.0, 0.0, 2360.0));
+		TWDefs_Point(M, TEXT("deck_10"), FVector(25.0, -70.0, 2167.0));
+		TWDefs_Point(M, TEXT("hook_0"), FVector(588.0, -45.0, 1545.0));
+		TWDefs_Point(M, TEXT("hook_1"), FVector(325.0, -348.0, 1655.0));
+		TWDefs_Point(M, TEXT("hook_2"), FVector(325.0, 348.0, 1655.0));
+		TWDefs_Point(M, TEXT("hook_3"), FVector(-325.0, -348.0, 1655.0));
+		TWDefs_Point(M, TEXT("hook_4"), FVector(-325.0, 348.0, 1655.0));
+		TWDefs_Point(M, TEXT("hook_5"), FVector(-588.0, 0.0, 1688.0));
+		TWDefs_Point(M, TEXT("hook_6"), FVector(-185.0, 0.0, 2470.0));
+		TWDefs_Point(M, TEXT("hook_7"), FVector(-315.0, 0.0, 2720.0));
+		TWDefs_Point(M, TEXT("hook_turret_0"), FVector(-46.0, -95.0, 2159.0));
+		TWDefs_Point(M, TEXT("hook_turret_1"), FVector(-46.0, 95.0, 2159.0));
+		TWDefs_Point(M, TEXT("hook_turret_2"), FVector(180.0, 0.0, 2420.0));
+		TWDefs_Point(M, TEXT("hook_jib_0"), FVector(880.0, 0.0, 1892.0));
+		TWDefs_Point(M, TEXT("hook_jib_1"), FVector(1340.0, 0.0, 1896.0));
+		TWDefs_Point(M, TEXT("hook_jib_2"), FVector(1800.0, 0.0, 1910.0));
+		TWDefs_Point(M, TEXT("hook_claw_0"), FVector(2020.0, 0.0, 1776.0));
+		TWDefs_Point(M, TEXT("hip_0"), FVector(550.0, -310.0, 1600.0));
+		TWDefs_Point(M, TEXT("foot_0"), FVector(1005.0, -765.0, 140.0));
+		TWDefs_Point(M, TEXT("hip_1"), FVector(550.0, 310.0, 1600.0));
+		TWDefs_Point(M, TEXT("foot_1"), FVector(1005.0, 765.0, 140.0));
+		TWDefs_Point(M, TEXT("hip_2"), FVector(-550.0, -310.0, 1600.0));
+		TWDefs_Point(M, TEXT("foot_2"), FVector(-1005.0, -765.0, 140.0));
+		TWDefs_Point(M, TEXT("hip_3"), FVector(-550.0, 310.0, 1600.0));
+		TWDefs_Point(M, TEXT("foot_3"), FVector(-1005.0, 765.0, 140.0));
+		TWDefs_Point(M, TEXT("center_local"), FVector(0.0, 0.0, 30.0));
+		TWDefs_Point(M, TEXT("eye_local"), FVector(195.0, 0.0, 463.0));
+		TWDefs_Point(M, TEXT("cannon_L_local"), FVector(35.0, -178.0, 325.0));
+		TWDefs_Point(M, TEXT("muzzle_0_local"), FVector(211.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("cannon_R_local"), FVector(35.0, 178.0, 325.0));
+		TWDefs_Point(M, TEXT("muzzle_1_local"), FVector(211.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("valve_0_local"), FVector(0.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("valve_1_local"), FVector(0.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("valve_2_local"), FVector(0.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("jib_tip_local"), FVector(1800.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("claw_local"), FVector(0.0, 0.0, -268.0));
+		TWDefs_Point(M, TEXT("smoke_local"), FVector(-315.0, 0.0, 1205.0));
+		TWDefs_Point(M, TEXT("whistle_local"), FVector(-208.0, 0.0, 475.0));
+		TWDefs_Point(M, TEXT("deck_0_local"), FVector(520.0, 0.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_1_local"), FVector(390.0, -260.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_2_local"), FVector(360.0, 240.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_3_local"), FVector(-120.0, -260.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_4_local"), FVector(-120.0, 260.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_5_local"), FVector(-500.0, -220.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_6_local"), FVector(-500.0, 220.0, 150.0));
+		TWDefs_Point(M, TEXT("deck_7_local"), FVector(-190.0, -485.0, -215.0));
+		TWDefs_Point(M, TEXT("deck_8_local"), FVector(190.0, 485.0, -215.0));
+		TWDefs_Point(M, TEXT("deck_9_local"), FVector(-230.0, 0.0, 760.0));
+		TWDefs_Point(M, TEXT("deck_10_local"), FVector(-135.0, -70.0, 417.0));
+		TWDefs_Point(M, TEXT("hook_0_local"), FVector(588.0, -45.0, -55.0));
+		TWDefs_Point(M, TEXT("hook_1_local"), FVector(325.0, -348.0, 55.0));
+		TWDefs_Point(M, TEXT("hook_2_local"), FVector(325.0, 348.0, 55.0));
+		TWDefs_Point(M, TEXT("hook_3_local"), FVector(-325.0, -348.0, 55.0));
+		TWDefs_Point(M, TEXT("hook_4_local"), FVector(-325.0, 348.0, 55.0));
+		TWDefs_Point(M, TEXT("hook_5_local"), FVector(-588.0, 0.0, 88.0));
+		TWDefs_Point(M, TEXT("hook_6_local"), FVector(-185.0, 0.0, 870.0));
+		TWDefs_Point(M, TEXT("hook_7_local"), FVector(-315.0, 0.0, 1120.0));
+		TWDefs_Point(M, TEXT("hook_turret_0_local"), FVector(-206.0, -95.0, 409.0));
+		TWDefs_Point(M, TEXT("hook_turret_1_local"), FVector(-206.0, 95.0, 409.0));
+		TWDefs_Point(M, TEXT("hook_turret_2_local"), FVector(20.0, 0.0, 670.0));
+		TWDefs_Point(M, TEXT("hook_jib_0_local"), FVector(660.0, 0.0, -78.0));
+		TWDefs_Point(M, TEXT("hook_jib_1_local"), FVector(1120.0, 0.0, -74.0));
+		TWDefs_Point(M, TEXT("hook_jib_2_local"), FVector(1580.0, 0.0, -60.0));
+		TWDefs_Point(M, TEXT("hook_claw_0_local"), FVector(0.0, 0.0, -172.0));
+		TWDefs_Point(M, TEXT("leg_0_len"), FVector(1100.0, 1200.0, 140.0));
+		TWDefs_Point(M, TEXT("leg_0_pole"), FVector(0.6738, -0.6738, 0.3032));
+		TWDefs_Point(M, TEXT("leg_1_len"), FVector(1100.0, 1200.0, 140.0));
+		TWDefs_Point(M, TEXT("leg_1_pole"), FVector(0.6738, 0.6738, 0.3032));
+		TWDefs_Point(M, TEXT("leg_2_len"), FVector(1100.0, 1200.0, 140.0));
+		TWDefs_Point(M, TEXT("leg_2_pole"), FVector(-0.6738, -0.6738, 0.3032));
+		TWDefs_Point(M, TEXT("leg_3_len"), FVector(1100.0, 1200.0, 140.0));
+		TWDefs_Point(M, TEXT("leg_3_pole"), FVector(-0.6738, 0.6738, 0.3032));
+		TWDefs_Weak(M, 2, FVector(0.0, 0.0, 0.0), 95.0);
+		TWDefs_Weak(M, 3, FVector(0.0, 0.0, 0.0), 95.0);
+		TWDefs_Weak(M, 4, FVector(0.0, 0.0, 0.0), 95.0);
 		D.Brain.Kind = ETWEnemy::Lockmaster;
 		D.Brain.Sight = 20000.0;
 		D.Brain.AlertTime = 1.6;
@@ -489,6 +720,56 @@ namespace
 		D.Brain.Speed = 260.0;
 		D.Health = 1260.0;
 		D.BoltDamage = 12.0;
+		return D;
+	}
+
+	FTWModelDef TWDefs_Model_LG2_R()
+	{
+		FTWModelDef D;
+		FTWModelDef& M = D;
+		M.Id = TEXT("LG2_R");
+		M.DisplayJa = TEXT("索発射籠手 LG-2");
+		TWDefs_Part(M, TEXT("Base"), TEXT("SM_LG2_Base_R"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Drum"), TEXT("SM_LG2_Drum_R"), INDEX_NONE, FVector(-19.4, 3.997, 0.1945), ETWMotion::Rotate, FVector(0.0, 0.99421, -0.1075), 0.0, 360.0);
+		TWDefs_Part(M, TEXT("Needle"), TEXT("SM_LG2_Needle_R"), INDEX_NONE, FVector(-11.05, 1.0833, 5.3898), ETWMotion::Rotate, FVector(0.0, 0.3989, 0.917), 0.0, 270.0);
+		TWDefs_Part(M, TEXT("Tube"), TEXT("SM_LG2_TubeSlide_R"), INDEX_NONE, FVector(-7.58, 5.1643, 2.432), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 2.2);
+		TWDefs_Part(M, TEXT("Lamp"), TEXT("SM_LG2_Lamp_R"), INDEX_NONE, FVector(-22.45, 3.1104, 4.0753), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Point(M, TEXT("muzzle"), FVector(-7.58, 5.1643, 2.432));
+		TWDefs_Point(M, TEXT("muzzle_dir"), FVector(1.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("cable_out"), FVector(-14.5, 5.1643, 2.432));
+		TWDefs_Point(M, TEXT("hook_rest"), FVector(-15.0, 5.1643, 2.432));
+		TWDefs_Point(M, TEXT("display"), FVector(-16.6, 1.3524, 6.0392));
+		TWDefs_Point(M, TEXT("display_dir"), FVector(0.0, 0.38602, 0.92249));
+		TWDefs_Point(M, TEXT("display_up"), FVector(0.0, 0.92249, -0.38602));
+		TWDefs_Point(M, TEXT("gauge"), FVector(-11.05, 1.0553, 5.3256));
+		TWDefs_Point(M, TEXT("gauge_dir"), FVector(0.0, 0.3989, 0.917));
+		TWDefs_Point(M, TEXT("lamp"), FVector(-22.45, 3.471, 4.3444));
+		TWDefs_Point(M, TEXT("drum"), FVector(-19.4, 4.9116, 0.0956));
+		return D;
+	}
+
+	FTWModelDef TWDefs_Model_LG2_L()
+	{
+		FTWModelDef D;
+		FTWModelDef& M = D;
+		M.Id = TEXT("LG2_L");
+		M.DisplayJa = TEXT("索発射籠手 LG-2");
+		TWDefs_Part(M, TEXT("Base"), TEXT("SM_LG2_Base_L"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Drum"), TEXT("SM_LG2_Drum_L"), INDEX_NONE, FVector(-19.4, -3.997, 0.1945), ETWMotion::Rotate, FVector(0.0, 0.99421, 0.1075), 0.0, 360.0);
+		TWDefs_Part(M, TEXT("Tube"), TEXT("SM_LG2_TubeSlide_L"), INDEX_NONE, FVector(-7.58, -5.1643, 2.432), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 2.2);
+		TWDefs_Part(M, TEXT("Lamp"), TEXT("SM_LG2_Lamp_L"), INDEX_NONE, FVector(-22.45, -3.1104, 4.0753), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Needle"), TEXT("SM_LG2_Needle_L"), INDEX_NONE, FVector(-11.05, -1.0833, 5.3898), ETWMotion::Rotate, FVector(0.0, -0.3989, 0.917), 0.0, 270.0);
+		TWDefs_Point(M, TEXT("muzzle"), FVector(-7.58, -5.1643, 2.432));
+		TWDefs_Point(M, TEXT("muzzle_dir"), FVector(1.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("cable_out"), FVector(-14.5, -5.1643, 2.432));
+		TWDefs_Point(M, TEXT("hook_rest"), FVector(-15.0, -5.1643, 2.432));
+		TWDefs_Point(M, TEXT("display"), FVector(-16.6, -1.3524, 6.0392));
+		TWDefs_Point(M, TEXT("display_dir"), FVector(0.0, -0.38602, 0.92249));
+		TWDefs_Point(M, TEXT("display_up"), FVector(0.0, -0.92249, -0.38602));
+		TWDefs_Point(M, TEXT("gauge"), FVector(-11.05, -1.0553, 5.3256));
+		TWDefs_Point(M, TEXT("gauge_dir"), FVector(0.0, -0.3989, 0.917));
+		TWDefs_Point(M, TEXT("lamp"), FVector(-22.45, -3.471, 4.3444));
+		TWDefs_Point(M, TEXT("drum"), FVector(-19.4, -4.9116, 0.0956));
 		return D;
 	}
 
@@ -684,6 +965,12 @@ const FTWWeaponDef* TWFindWeapon(const FName& Id)
 		static const FTWWeaponDef Def_P9 = TWDefs_Weapon_P9();
 		return &Def_P9;
 	}
+	static const FName Name_C57(TEXT("C57"));
+	if (Id == Name_C57)
+	{
+		static const FTWWeaponDef Def_C57 = TWDefs_Weapon_C57();
+		return &Def_C57;
+	}
 	static const FName Name_R44(TEXT("R44"));
 	if (Id == Name_R44)
 	{
@@ -741,6 +1028,18 @@ const FTWEnemyDef* TWFindEnemy(ETWEnemy Kind)
 
 const FTWModelDef* TWFindModel(const FName& Id)
 {
+	static const FName Name_LG2_R(TEXT("LG2_R"));
+	if (Id == Name_LG2_R)
+	{
+		static const FTWModelDef Def_LG2_R = TWDefs_Model_LG2_R();
+		return &Def_LG2_R;
+	}
+	static const FName Name_LG2_L(TEXT("LG2_L"));
+	if (Id == Name_LG2_L)
+	{
+		static const FTWModelDef Def_LG2_L = TWDefs_Model_LG2_L();
+		return &Def_LG2_L;
+	}
 	static const FName Name_LIFT(TEXT("LIFT"));
 	if (Id == Name_LIFT)
 	{

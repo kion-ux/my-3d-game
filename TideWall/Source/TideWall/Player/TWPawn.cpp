@@ -299,6 +299,13 @@ void ATWPawn::Tick(float DeltaSeconds)
 		ReadHead();
 		GatherHands();
 		PoseHands(0.0);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			if (ATWItem* Item = Hand(Side)->HeldItem())
+			{
+				Item->FollowHand();             // 武器は止まっているので、宙に残らないよう手に付ける
+			}
+		}
 		TickComfort(Dt);
 		TickPanels(Dt);
 		return;
@@ -609,7 +616,7 @@ void ATWPawn::PlaceOrigin()
 	SetActorLocationAndRotation(OriginAt, TWTracking::YawQuat(Yaw));
 	if (bFlat)
 	{
-		Camera->SetRelativeLocationAndRotation(HeadLocal, HeadLocalRot);
+		Camera->SetRelativeLocationAndRotation(HeadLocal, HeadLocalRot, false, nullptr, ETeleportType::None);
 	}
 }
 
@@ -905,7 +912,7 @@ void ATWPawn::Recenter()
 	if (Save != nullptr && Save->bSeated && !bFlat)
 	{
 		// 座った目の高さを、立ったときの 165 cm に合わせる
-		Save->SeatedOffset = static_cast<float>(FMath::Clamp(165.0 - HeadLocal.Z, 0.0, 110.0));
+		Save->SeatedOffset = static_cast<float>(FMath::Clamp(165.0 - HeadLocal.Z, 0.0, 90.0));
 		Save->Store();
 	}
 	PlaceOrigin();
@@ -1323,7 +1330,7 @@ void ATWPawn::TickPanels(double Dt)
 
 	// 手首の計器は見えているときだけ描く
 	const FTransform Plate = LeftGauntlet->DisplayTransform();
-	Wrist->SetWorldLocationAndRotation(Plate.GetLocation(), Plate.GetRotation());
+	Wrist->SetWorldLocationAndRotation(Plate.GetLocation(), Plate.GetRotation(), false, nullptr, ETeleportType::None);
 	const FVector ToEye = Eye - Plate.GetLocation();
 	const bool bSeen = LeftHand->IsTracked() && FVector::DotProduct(ToEye.GetSafeNormal(), Plate.GetRotation().RotateVector(FVector::ForwardVector)) > 0.15;
 	Wrist->SetVisibility(bSeen);
@@ -1356,7 +1363,7 @@ void ATWPawn::TickPanels(double Dt)
 		bLaserOnMenu = !Hit.Equals(Miss, 0.01);
 		const double Length = FVector::Dist(From, Hit);
 		Laser->SetVisibility(!bFlat && Menu->IsShown());
-		Laser->SetWorldLocationAndRotation(From, TWTracking::Facing(Dir, FVector::UpVector));
+		Laser->SetWorldLocationAndRotation(From, TWTracking::Facing(Dir, FVector::UpVector), false, nullptr, ETeleportType::None);
 		Laser->SetWorldScale3D(FVector(FMath::Max(Length, 1.0) / 100.0, 0.25, 0.25));
 	}
 	else

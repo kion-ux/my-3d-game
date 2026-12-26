@@ -53,7 +53,6 @@ public:
 	const TArray<FTWMessage>& Messages() const { return Queue; }
 	FText ObjectiveText() const;
 	bool ObjectivePoint(FVector& Out) const;
-	double BossHealth01() const;                // ボス戦でなければ負
 	int32 BossValves() const;                   // 残りの弁。ボスがいなければ負
 	bool IsNewBest() const { return bNewBest; } // 直前の勝利で最高得点を更新した
 	const FTWScoreEvent& LastScore() const { return Last; }
@@ -85,6 +84,7 @@ private:
 	double MissingClock = 0.0;
 	double HuntClock = 0.0;
 	double GullClock = 12.0;
+	double WaterLevel = 0.0;                    // 運河の水音の今の大きさ
 	double AlarmTime = 0.0;
 	double ShownRepair = -1.0;
 	int32 BossTries = 0;
@@ -94,6 +94,7 @@ private:
 	TArray<FTWSpawnRequest> Spawns;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Alarm;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Ambience;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> WaterBed;
 
 	ATWPawn* Player() const;
 	ATWNavData* NavData() const;
@@ -114,6 +115,7 @@ private:
 	void WatchEnemies(double Dt);
 	void TickMessages(double Dt);
 	void TickAlarm(double Dt);
+	void TickWater(double Dt);
 	void SetAlarm(bool bOn);
 	void Radio(const FText& Text, double Seconds = 4.0);
 	bool InStageZone(const ATWPawn& Pawn) const;

@@ -107,7 +107,7 @@ void UTWModel::Build(const FTWModelDef* InDef, ETWModelCollision InCollision)
 			}
 			USceneComponent* const Base = bRoot ? static_cast<USceneComponent*>(this) : static_cast<USceneComponent*>(Parts[Parent].Get());
 			Parts[I]->SetupAttachment(Base);
-			Parts[I]->SetRelativeLocationAndRotation(Def->Parts[I].Attach, FQuat::Identity);
+			Parts[I]->SetRelativeLocationAndRotation(Def->Parts[I].Attach, FQuat::Identity, false, nullptr, ETeleportType::None);
 			Parts[I]->RegisterComponent();
 			Done[I] = true;
 		}
@@ -181,11 +181,11 @@ void UTWModel::SetMotion(int32 Part, double Value)
 	const FVector Axis = P.Axis.GetSafeNormal();
 	if (P.Motion == ETWMotion::Translate)
 	{
-		Mesh->SetRelativeLocationAndRotation(P.Attach + Axis * V, FQuat::Identity);
+		Mesh->SetRelativeLocationAndRotation(P.Attach + Axis * V, FQuat::Identity, false, nullptr, ETeleportType::None);
 	}
 	else
 	{
-		Mesh->SetRelativeLocationAndRotation(P.Attach, FQuat(Axis, FMath::DegreesToRadians(V)));
+		Mesh->SetRelativeLocationAndRotation(P.Attach, FQuat(Axis, FMath::DegreesToRadians(V)), false, nullptr, ETeleportType::None);
 	}
 }
 
@@ -204,7 +204,7 @@ void UTWModel::SetPartWorld(int32 Part, const FTransform& InWorld)
 	if (Mesh != nullptr && !InWorld.ContainsNaN())
 	{
 		// 大きさは親から受け継いだままにする(敵の Scale を消さない)
-		Mesh->SetWorldLocationAndRotation(InWorld.GetLocation(), InWorld.GetRotation());
+		Mesh->SetWorldLocationAndRotation(InWorld.GetLocation(), InWorld.GetRotation(), false, nullptr, ETeleportType::None);
 	}
 }
 

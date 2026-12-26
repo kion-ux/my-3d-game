@@ -26,7 +26,6 @@ public:
 	virtual FVector BodyToWorld(int32 Body, const FVector& Local) const override;
 	virtual bool IsBodyValid(int32 Body) const override;
 
-	UPrimitiveComponent* BodyComponent(int32 Body) const;
 
 	/** 当たった面の材質と性質。アクターが ITWSurfaceSource なら聞き、違えば傾きから推定する */
 	static void Describe(const FHitResult& Hit, ETWSurface& OutSurface, uint8& OutFlags);

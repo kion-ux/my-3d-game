@@ -688,7 +688,7 @@ void ATWTarget::Tick(float DeltaSeconds)
 			Clock = FMath::Fmod(Clock + Dt, FMath::Max(static_cast<double>(Period), 1.0));
 		}
 		const double Along = 0.5 - 0.5 * FMath::Cos(2.0 * UE_DOUBLE_PI * Clock / FMath::Max(static_cast<double>(Period), 1.0));
-		SetActorLocation(Base + Travel * Along);
+		SetActorLocation(Base + Travel * Along, false, nullptr, ETeleportType::None);
 	}
 }
 
@@ -737,7 +737,7 @@ void ATWAmmoCrate::PlaceLid()
 	const double Ease = Open * Open * (3.0 - 2.0 * Open);
 	const FQuat Turn(FVector::RightVector, FMath::DegreesToRadians(-105.0 * Ease));
 	const FVector Origin = bLidAtHinge ? FVector::ZeroVector : Hinge;
-	Lid->SetRelativeLocationAndRotation(Hinge - Turn.RotateVector(Origin), Turn);
+	Lid->SetRelativeLocationAndRotation(Hinge - Turn.RotateVector(Origin), Turn, false, nullptr, ETeleportType::None);
 }
 
 bool ATWAmmoCrate::Needs(const ATWPawn& Who) const

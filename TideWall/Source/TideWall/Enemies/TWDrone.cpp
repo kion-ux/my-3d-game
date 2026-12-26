@@ -195,7 +195,7 @@ void ATWDrone::TickAlive(double Dt)
 	const FQuat Turned = FQuat::Slerp(GetActorQuat(), Want, TWExpAlpha(11.0, Dt)).GetNormalized();
 	SetActorLocationAndRotation(Now, Turned);
 	Bob += Dt * 2.1;
-	Model->SetRelativeLocationAndRotation(FVector(0.0, 0.0, FMath::Sin(Bob) * 4.0), FQuat::Identity);
+	Model->SetRelativeLocationAndRotation(FVector(0.0, 0.0, FMath::Sin(Bob) * 4.0), FQuat::Identity, false, nullptr, ETeleportType::None);
 
 	// --- 可動部
 	RotorAngle = FMath::Fmod(RotorAngle + Dt * (bStunned ? 900.0 : 1700.0 + Thrust.Size() * 0.4), 360.0);

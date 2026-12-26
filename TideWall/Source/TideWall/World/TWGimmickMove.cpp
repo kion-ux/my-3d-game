@@ -680,7 +680,7 @@ void ATWZipline::PlacePost(const FVector& End, const FVector& Toward)
 	}
 	if (UStaticMeshComponent* const Post = AddMesh(TEXT("SM_Zip_Post"), RootScene, FTransform::Identity, true))
 	{
-		Post->SetWorldLocationAndRotation(Foot, Turn);
+		Post->SetWorldLocationAndRotation(Foot, Turn, false, nullptr, ETeleportType::None);
 		AddHook(Post, FVector(0.0, 0.0, 260.0));
 	}
 }
@@ -743,7 +743,7 @@ void ATWZipline::PlaceHandle()
 {
 	if (Handle != nullptr)
 	{
-		Handle->SetWorldLocationAndRotation(At(HandleDist), Along(HandleDist));
+		Handle->SetWorldLocationAndRotation(At(HandleDist), Along(HandleDist), false, nullptr, ETeleportType::None);
 	}
 }
 

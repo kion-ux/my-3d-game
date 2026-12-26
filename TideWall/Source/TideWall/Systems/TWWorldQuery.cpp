@@ -229,11 +229,6 @@ bool FTWUEWorldQuery::IsBodyValid(int32 Body) const
 	return Component != nullptr && Component->IsRegistered() && Component->IsQueryCollisionEnabled();
 }
 
-UPrimitiveComponent* FTWUEWorldQuery::BodyComponent(int32 Body) const
-{
-	return Bodies.IsValidIndex(Body) ? Bodies[Body].Component.Get() : nullptr;
-}
-
 void FTWUEWorldQuery::Describe(const FHitResult& Hit, ETWSurface& OutSurface, uint8& OutFlags)
 {
 	TWWq_Describe(Hit.GetActor(), Hit.GetComponent(), TWWq_Unit(Hit.ImpactNormal, TWWq_Unit(Hit.Normal, FVector::UpVector)), OutSurface, OutFlags);

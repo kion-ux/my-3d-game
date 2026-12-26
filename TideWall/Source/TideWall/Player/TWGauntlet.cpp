@@ -17,7 +17,10 @@
 
 namespace
 {
-	constexpr double TWGauntlet_DrumRadius = 3.2;               // cm
+	constexpr double TWGauntlet_DrumRadius = 2.4;               // cm (LG2.json の deg_per_cm 23.87)
+	// 鉤のメッシュは後端の環が原点で、先端が +X の 13 cm 先にある
+	constexpr double TWGauntlet_HookLength = 13.0;
+	constexpr double TWGauntlet_HookBite = 3.0;                 // 刺さった爪が面へ食い込む深さ
 	constexpr double TWGauntlet_MarkerDeg = 1.6;
 
 	// 模型の点が無いときの位置(掌の座標, 右手)。前腕の外側に沿う
@@ -194,7 +197,26 @@ void UTWGauntlet::UpdateCable(double /*Dt*/, const FTWHook& Hook)
 	const bool bOut = Hook.State != ETWHookState::Idle;
 	const FVector Line = Hook.Tip - From;
 	const double Length = Line.Size();
-	const bool bRope = bOut && Length > 4.0;
+
+	// 鉤の後端。撃つ前は筒の中に収まり、先だけが覗く
+	FVector Tail = GetComponentTransform().TransformPosition(Model->Point(TEXT("hook_rest"), GetComponentTransform().InverseTransformPosition(From)));
+	FVector Forward = GetForwardVector();
+	if (bOut)
+	{
+		Forward = Hook.Dir;
+		if (Hook.State == ETWHookState::Attached)
+		{
+			Forward = Hook.Dir - Hook.Normal * 0.8;
+		}
+		else if (Hook.State == ETWHookState::Returning && Length > 4.0)
+		{
+			Forward = Line;
+		}
+		Forward = Forward.GetSafeNormal(1.0e-8, GetForwardVector());
+		Tail = Hook.Tip - Forward * (TWGauntlet_HookLength - (Hook.State == ETWHookState::Attached ? TWGauntlet_HookBite : 0.0));
+	}
+	// 撃った直後は後端がまだ筒の中にある
+	const bool bRope = bOut && FVector::DotProduct(Tail - From, Line) > 2.0 * Length;
 	if (Cable != nullptr)
 	{
 		Cable->SetVisibility(bRope);
@@ -203,31 +225,16 @@ void UTWGauntlet::UpdateCable(double /*Dt*/, const FTWHook& Hook)
 			// 張った瞬間の震え。端だけを揺らすと遠くほど目立たず、弦のように見える
 			const FVector Across = GetUpVector() * (0.5 * Wobble * FMath::Sin(Phase));
 			const FVector Start = From + Across;
-			const FVector Dir = (Hook.Tip - Start).GetSafeNormal();
-			Cable->SetWorldLocationAndRotation(Start, TWTracking::Facing(Dir, FVector::UpVector));
-			Cable->SetWorldScale3D(FVector((Hook.Tip - Start).Size() / 100.0, 1.0, 1.0));
+			const FVector Dir = (Tail - Start).GetSafeNormal();
+			Cable->SetWorldLocationAndRotation(Start, TWTracking::Facing(Dir, FVector::UpVector), false, nullptr, ETeleportType::None);
+			Cable->SetWorldScale3D(FVector((Tail - Start).Size() / 100.0, 1.0, 1.0));
 		}
 	}
 	if (HookHead != nullptr)
 	{
 		// SetStaticMesh は同じメッシュなら何もしない
 		HookHead->SetStaticMesh(bOut && OpenMesh != nullptr ? OpenMesh.Get() : ClosedMesh.Get());
-		FVector Forward = GetForwardVector();
-		FVector At = From;
-		if (bOut)
-		{
-			At = Hook.Tip;
-			Forward = Hook.Dir;
-			if (Hook.State == ETWHookState::Attached)
-			{
-				Forward = (Hook.Dir - Hook.Normal * 0.8).GetSafeNormal();
-			}
-			else if (Hook.State == ETWHookState::Returning && bRope)
-			{
-				Forward = Line / Length;
-			}
-		}
-		HookHead->SetWorldLocationAndRotation(At, Forward.IsNearlyZero() ? GetComponentQuat() : TWTracking::Facing(Forward, bOut ? FVector::UpVector : GetUpVector()));
+		HookHead->SetWorldLocationAndRotation(Tail, TWTracking::Facing(Forward, bOut ? FVector::UpVector : GetUpVector()), false, nullptr, ETeleportType::None);
 	}
 }
 
@@ -249,7 +256,7 @@ void UTWGauntlet::ShowTarget(bool bValid, const FVector& At, const FVector& Eye,
 	// 面にめり込まないよう視線の側へ寄せ、見かけの大きさを一定にする
 	const double Lift = FMath::Min(12.0, Distance * 0.02);
 	const double Size = 2.0 * FMath::Tan(FMath::DegreesToRadians(TWGauntlet_MarkerDeg * 0.5)) * (Distance - Lift);
-	Marker->SetWorldLocationAndRotation(At + Face * Lift, TWTracking::Facing(Face, FVector::UpVector));
+	Marker->SetWorldLocationAndRotation(At + Face * Lift, TWTracking::Facing(Face, FVector::UpVector), false, nullptr, ETeleportType::None);
 	Marker->SetWorldScale3D(FVector(Size));
 	const int32 Look = bAssisted ? 1 : 0;
 	if (Look != MarkerLook && MarkerMaterial != nullptr)

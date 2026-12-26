@@ -24,26 +24,28 @@ namespace
 	constexpr double TWRig_BeltBack = 8.0;      // 頭の軸より後ろ (cm)
 	constexpr int32 TWRig_Grenades = 3;
 
-	/** 差し込み口の位置。Height は目の高さに対する割合、XY は体の軸からの cm */
+	/** 差し込み口の位置。Height は目の高さに対する割合、Up はそこからの cm、XY は体の軸からの cm */
 	struct FTWRigSlot
 	{
 		FVector2D At;
 		double Height;
-		FRotator Rot;                           // 差してある武器の向き (+X が銃口・+Z が背)
+		double Up;
+		FQuat Rot;                              // 差してある武器の向き (+X が銃口・+Z が背)
 		double Reach;                           // 手が届く距離
 	};
 
 	const FTWRigSlot& TWRig_Slot(ETWSlot Slot)
 	{
 		static const FTWRigSlot Table[TWRig_SlotCount] = {
-			{ FVector2D(3.0, 21.0), 0.55, FRotator(-80.0, 0.0, 0.0), 15.0 },     // HipRight: 銃口は下、握りは後ろ
-			{ FVector2D(-12.0, 17.0), 0.90, FRotator(-78.0, 0.0, 12.0), 22.0 },  // BackRight: 肩越しに握りへ届く
-			{ FVector2D(-12.0, -17.0), 0.90, FRotator(-78.0, 0.0, -12.0), 22.0 },
-			{ FVector2D(12.0, -8.0), 0.76, FRotator(0.0, -90.0, 180.0), 13.0 },  // Chest: 柄が上
-			{ FVector2D(-11.0, 7.0), 0.57, FRotator(0.0, 180.0, 90.0), 14.0 },   // Belt: 腰の後ろに横差し。柄は右
-			{ FVector2D(-5.0, -21.0), 0.55, FRotator(-80.0, 0.0, 0.0), 14.0 },   // HipLeft
-			{ FVector2D(13.0, -15.0), 0.57, FRotator(90.0, 0.0, 0.0), 14.0 },    // Ammo
-			{ FVector2D(14.0, 11.0), 0.57, FRotator(0.0, 0.0, 0.0), 11.0 },      // Grenade
+			// 帯に付く物は SM_Rig_Belt の革袋の位置 (SourceAssets/Data/RIG.json) に合わせる
+			{ FVector2D(-5.2, 20.9), TWRig_BeltHeight, 6.0, FRotator(-96.0, 0.0, 0.0).Quaternion(), 15.0 },     // HipRight: 革の銃嚢。銃口は下
+			{ FVector2D(-12.0, 17.0), 0.90, 0.0, FRotator(-78.0, 0.0, 12.0).Quaternion(), 22.0 },               // BackRight: 肩越しに握りへ届く
+			{ FVector2D(-12.0, -17.0), 0.90, 0.0, FRotator(-78.0, 0.0, -12.0).Quaternion(), 22.0 },
+			{ FVector2D(12.0, -8.0), 0.76, 0.0, FRotator(0.0, -90.0, 180.0).Quaternion(), 13.0 },               // Chest: 柄が上
+			{ FVector2D(-17.0, 5.0), TWRig_BeltHeight, 0.0, FRotator(0.0, 198.0, 90.0).Quaternion(), 14.0 },    // Belt: 帯の後ろに沿わせて横差し。柄は右
+			{ FVector2D(-6.0, -23.5), TWRig_BeltHeight, 4.0, FRotator(-96.0, 0.0, 0.0).Quaternion(), 14.0 },    // HipLeft: 散弾の列の外側
+			{ FVector2D(11.5, -14.3), TWRig_BeltHeight, -1.0, FRotator(90.0, 0.0, 0.0).Quaternion(), 14.0 },    // Ammo: 2 つの弾倉入れの間
+			{ FVector2D(14.0, 13.0), TWRig_BeltHeight, -2.7, FQuat(-0.850763, 0.525549, 0.0, 0.0), 11.0 },      // Grenade
 		};
 		return Table[static_cast<int32>(Slot)];
 	}
@@ -138,7 +140,7 @@ void UTWRig::Update(double Dt, const FVector& Head, const FRotator& HeadRot, con
 	// うつむくと HMD は首を軸に前へ出る。そのぶんも引いて胴の軸を求める
 	const double Back = TWRig_BeltBack + 9.0 * FMath::Clamp(Down, 0.0, 1.0);
 	const FVector Axis = TWHorizontal(Head) - Turn.RotateVector(FVector::ForwardVector) * Back;
-	SetWorldLocationAndRotation(FVector(Axis.X, Axis.Y, Feet.Z + Eye * TWRig_BeltHeight), Turn);
+	SetWorldLocationAndRotation(FVector(Axis.X, Axis.Y, Feet.Z + Eye * TWRig_BeltHeight), Turn, false, nullptr, ETeleportType::None);
 
 	if (BeltMesh == nullptr)
 	{
@@ -150,6 +152,13 @@ void UTWRig::Update(double Dt, const FVector& Head, const FRotator& HeadRot, con
 		{
 			BeltMesh = TWAddPart(this, nullptr, false);      // 無いと分かったら探し直さない
 		}
+		// 鞘は K1 と同じ原点で作ってあり、抜いた後も胸に残る
+		SheathMesh = TWAddPart(this, TWAssets::MeshOrNull(TEXT("SM_K1_Sheath")), false);
+	}
+	if (SheathMesh != nullptr)
+	{
+		const FTransform At = SlotWorld(ETWSlot::Chest);
+		SheathMesh->SetWorldLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::None);
 	}
 }
 
@@ -160,8 +169,8 @@ FTransform UTWRig::SlotWorld(ETWSlot Slot) const
 		return GetComponentTransform();
 	}
 	const FTWRigSlot& Def = TWRig_Slot(Slot);
-	const FVector Local(Def.At.X, Def.At.Y, Eye * (Def.Height - TWRig_BeltHeight));
-	return FTransform(Def.Rot.Quaternion(), Local) * FTransform(GetComponentQuat(), GetComponentLocation());
+	const FVector Local(Def.At.X, Def.At.Y, Eye * (Def.Height - TWRig_BeltHeight) + Def.Up);
+	return FTransform(Def.Rot.GetNormalized(), Local) * FTransform(GetComponentQuat(), GetComponentLocation());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

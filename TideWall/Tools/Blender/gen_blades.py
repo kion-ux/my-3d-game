@@ -346,8 +346,8 @@ def k1_marks(g):
 def m_stonewash(g):
     """石洗い: 研削目の名残 + あらゆる向きの短い擦れ + 細かな打痕"""
     k = K(g)
-    sc = [(hair(g, k, a, i * 2.3, 0.62, 2300, 120), 0.9) for i, a in enumerate((18, 73, 128, 160))]
-    return steel_like(g, k, (0.36, 0.352, 0.342), (0.52, 0.51, 0.495), 0.36, 0.48, lines_x(g, k), 0.35, k1_marks(g), sc, 0.42, dent=2.0)
+    sc = [(hair(g, k, a, i * 2.3, 0.62, 2300, 120), 0.45) for i, a in enumerate((18, 73, 128, 160))]
+    return steel_like(g, k, (0.33, 0.325, 0.318), (0.53, 0.52, 0.505), 0.27, 0.42, lines_x(g, k), 0.55, k1_marks(g), sc, 0.42, dent=0.30, scr_c=0.22)
 
 
 def m_k1_fuller(g):
@@ -570,11 +570,12 @@ def m_dlc(marks=None, lo=(0.046, 0.047, 0.051), hi=(0.078, 0.079, 0.084), ro=(0.
 
 def k2_marks(g):
     t1 = text_image("k2_name", "K2  GAFF", 280, mats.FONT_COND, pad=0.06)
-    t2 = text_image("k2_maker", "HOHENWEHR ARSENAL", 280, mats.FONT_SERIF, pad=0.06)
+    t2 = text_image("k2_maker", ["HOHENWEHR", "ARSENAL"], 280, mats.FONT_SERIF, pad=0.06, gap=0.32)
     mk = (mark_img("k2_mark", 512), 1.0)
     t3 = text_image("k2_no", "No. HK2-0417", 200, mats.FONT_MONO, pad=0.06)
-    return stamps(g, [side_text(t1, -0.05, 0.21, 4.50, 0.40, False), side_text(t3, -0.05, 0.21, 4.02, 0.19, False),
-                      side_text(mk, -0.85, -0.21, 4.22, 0.80, False), side_text(t2, 0.45, -0.21, 4.22, 0.155, False)])
+    # 平らな根元は x -1.35..1.28, z 3.65..4.50 だけ。そこからはみ出すと刃の斜面で文字が欠ける
+    return stamps(g, [side_text(t1, -0.03, 0.21, 4.24, 1.55 / t1[1], False), side_text(t3, -0.03, 0.21, 3.86, 1.45 / t3[1], False),
+                      side_text(mk, -0.96, -0.21, 4.06, 0.66, False), side_text(t2, 0.33, -0.21, 4.07, 1.45 / t2[1], False)])
 
 
 def m_k2_edge(g):
@@ -777,7 +778,7 @@ def m_lever(g):
     i, a = text_image("g3_lev", "HOLD LEVER  -  PULL PIN", 200, mats.FONT_COND, pad=0.06)
     t = g.stamp(i, cm3(-2.6, 0, 1.6), (0, 0, 1), (0, 1, 0), (3.6 * CM, 3.6 / a * CM), None)
     t = g.mul(t, g.ramp(k.nx, -0.45, -0.7))
-    d = m_dlc(None, (0.090, 0.092, 0.090), (0.130, 0.132, 0.128), (0.52, 0.66), 0.0006, 0.50)(g)
+    d = m_dlc(None, (0.090, 0.092, 0.090), (0.130, 0.132, 0.128), (0.52, 0.66), 0.0005, 0.30)(g)
     d["base"] = g.mix(d["base"], (0.52, 0.28, 0.05), g.mul(t, 0.9))
     d["metal"] = g.mul(d["metal"], g.sub(1.0, g.mul(t, 0.9)))
     return d

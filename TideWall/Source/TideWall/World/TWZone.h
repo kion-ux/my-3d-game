@@ -31,4 +31,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TideWall") FVector HalfSize = FVector(500.0, 500.0, 300.0);
 
 	bool Contains(const FVector& P) const;
+	/** 箱の表面までの距離。中なら 0 */
+	double Distance(const FVector& P) const;
 };

@@ -405,11 +405,9 @@ void ATWItem::Tick(float DeltaSeconds)
 	switch (State)
 	{
 	case ETWItemState::Held:
-		if (UTWHand* Hand = Main.Get())
+		if (Main.IsValid())
 		{
-			const FTransform Now = HeldTransform(*Hand);
-			SetActorTransform(Now, false, nullptr, ETeleportType::None);
-			Hand->PinVisual(HeldOffset.Inverse() * Now);
+			ATWItem::FollowHand();
 		}
 		else
 		{
@@ -445,6 +443,17 @@ void ATWItem::Tick(float DeltaSeconds)
 
 	case ETWItemState::Gone:
 		break;
+	}
+}
+
+void ATWItem::FollowHand()
+{
+	UTWHand* Hand = State == ETWItemState::Held ? Main.Get() : nullptr;
+	if (Hand)
+	{
+		const FTransform Now = HeldTransform(*Hand);
+		SetActorTransform(Now, false, nullptr, ETeleportType::None);
+		Hand->PinVisual(HeldOffset.Inverse() * Now);
 	}
 }
 

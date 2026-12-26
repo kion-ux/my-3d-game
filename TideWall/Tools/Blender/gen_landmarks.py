@@ -568,9 +568,36 @@ def weather(h):
     m.c = [tuple(c) for c in C]
 
 
+def fix_uv(ob):
+    """UV が線や点に潰れた面 (棟瓦の小口・梁の木口・手すりの天端) を箱投影で張り直す。
+    潰れたままだと UE が接線を作れず、法線マップが黒い筋になる"""
+    me = ob.data
+    uv = me.uv_layers[0].uv
+    size = [next((v[2] for v in SLOT.values() if v[0] == m.name), 2.0) for m in me.materials]
+    n = 0
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        q = [uv[i].vector.copy() for i in li]
+        a = sum(abs((q[i] - q[0]).cross(q[i + 1] - q[0])) / 2 for i in range(1, len(q) - 1))
+        nm = me.materials[p.material_index].name
+        t = size[p.material_index]
+        if p.area < 1e-7 or a * t * t * 400 > p.area or "Glass" in nm or nm == "MI_Lantern":
+            continue
+        ax = max(range(3), key=lambda k: abs(p.normal[k]))
+        u, v = ((1, 2), (0, 2), (0, 1))[ax]
+        k = .12 / t if "Roof" in nm else 1 / t                 # 瓦は 1 枚の模様の内側に収める
+        o = sum((x for x in q), Vector((0, 0))) / len(q)
+        for i in li:
+            c = me.vertices[me.loops[i].vertex_index].co - p.center
+            uv[i].vector = (o.x + c[u] * k, o.y + c[v] * k)
+        n += 1
+    return n
+
+
 def done(h, ao=True, floor="Stone", wall="Stone", flags=()):
     weather(h)
     ob = h.m.build(h.name, ao=ao)
+    fix_uv(ob)
     cols = [ucx_hull(h.name, [tuple(map(float, p)) for p in c], i) for i, c in enumerate(h.col)]
     lo, hi = bounds(ob)
     kit = {"wall": wall, "floor": floor, "flags": list(flags), "hooks": [ue_loc(p) for p in h.hooks], "perch": [ue_loc(p) for p in h.perch],

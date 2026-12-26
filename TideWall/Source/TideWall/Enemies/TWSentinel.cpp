@@ -115,7 +115,7 @@ void ATWSentinel::Walk(double Dt)
 		VerticalSpeed -= TWSentinel_Gravity * Dt;
 		Now += FVector(Velocity.X, Velocity.Y, VerticalSpeed) * Dt;
 		const bool bLanded = HopLeft <= 0.0;
-		SetActorLocation(bLanded ? HopTo : Now);
+		SetActorLocation(bLanded ? HopTo : Now, false, nullptr, ETeleportType::None);
 		if (bLanded)
 		{
 			Land();
@@ -159,7 +159,7 @@ void ATWSentinel::Walk(double Dt)
 			if (!bFloor)
 			{
 				Now.Z = FloorZ;
-				SetActorLocation(Now);
+				SetActorLocation(Now, false, nullptr, ETeleportType::None);
 				Land();
 			}
 			bFloor = true;
@@ -198,7 +198,7 @@ void ATWSentinel::Walk(double Dt)
 		VerticalSpeed = FMath::Max(VerticalSpeed - TWSentinel_Gravity * Dt, -2500.0);
 		Now.Z += VerticalSpeed * Dt;
 	}
-	SetActorLocation(Now);
+	SetActorLocation(Now, false, nullptr, ETeleportType::None);
 }
 
 void ATWSentinel::TickAlive(double Dt)
@@ -425,9 +425,9 @@ void ATWSentinel::TickDead(double Dt)
 	const FVector Axis = FVector::CrossProduct(FVector::UpVector, FallDir).GetSafeNormal(1e-4, FVector::RightVector);
 	const FQuat Tip(Axis, FMath::DegreesToRadians(86.0 * Fall));
 	SetActorRotation(Tip * FRotator(0.0, Yaw, 0.0).Quaternion());
-	SetActorLocation(Now);
+	SetActorLocation(Now, false, nullptr, ETeleportType::None);
 	// 背中や胸の厚みのぶんだけ、寝かせた体を持ち上げる
-	Model->SetRelativeLocationAndRotation(GetActorQuat().UnrotateVector(FVector(0.0, 0.0, 46.0 * Fall)), FQuat::Identity);
+	Model->SetRelativeLocationAndRotation(GetActorQuat().UnrotateVector(FVector(0.0, 0.0, 46.0 * Fall)), FQuat::Identity, false, nullptr, ETeleportType::None);
 	PuffT -= Dt;
 	if (PuffT <= 0.0)
 	{

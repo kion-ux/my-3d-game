@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class RasenKazaguruma extends Jutsu {
     /** 息 / 野に芽吹き始める / 竹が突き出す / 羽根が開き始める(1枚3tick) / 舞い上げ / 指が止める / 離す / 終わり */
-    public static final int IBUKI = 10, ME = 22, TATSU = 42, HANE = 49, MAU = 58, TOME = 106, HANATSU = 122, OWARI = 190;
+    public static final int IBUKI = 10, ME = 22, TATSU = 42, HANE = 49, MAU = 58, TOME = 106, HANATSU = 122, OWARI = 182;
     /** 芽吹きの波の速さ（ブロック/tick） */
     public static final float NAMI = 1.45F;
     /** 敵が回る輪の半径と、地面からの高さ */
@@ -56,7 +56,7 @@ public final class RasenKazaguruma extends Jutsu {
         ctx.sound("futon.rasen_kazaguruma.ibuki", 1.2F, 1F);
         ctx.later(TATSU - 4, () -> ctx.anim("kaza_kakage"));
         ctx.later(TOME - 8, () -> ctx.anim("kaza_tome"));
-        ctx.later(HANATSU + 29, () -> ctx.anim("kaza_nagori"));
+        ctx.later(HANATSU + 26, () -> ctx.anim("kaza_nagori"));
 
         // 芽吹きの波が足もとを通ると、体が浮く
         Set<Integer> felt = new HashSet<>();

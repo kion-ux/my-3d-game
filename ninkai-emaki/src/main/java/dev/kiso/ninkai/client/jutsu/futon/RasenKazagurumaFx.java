@@ -575,7 +575,7 @@ final class RasenKazagurumaFx {
             KazeGl.add(this);
             Tekaza te = new Tekaza(c, t -> clock(TE, (float) t));
             te.life = OWARI + 14;
-            te.turned = 168;
+            te.turned = 163;
             KazeGl.add(te);
             c.draw(OWARI + 14, (d, t, age) -> te.hand(d));
             if (c.entity() instanceof LivingEntity e) Bosom.keep(e, OWARI + 14);
@@ -777,12 +777,12 @@ final class RasenKazagurumaFx {
             int lr = l.side(at, 6, 2, 21, hub.add(0, -R * 0.5, 0), ring);
             l.cut(138 - 112).from(l.me(lr * 4.2, 0.9, -5.6)).to(l.me(lr * 6.6, 1.5, -6.4)).look(CutList.at(at.add(f.scale(3)).add(0, roof ? 4 : 11.5, 0))).fov(0.12F, 0.18F).roll(lr * 2, 0).ease(CutList::linear);
             // 七: 両腕を開いた姿を正面の足もとから。紙の嵐がカメラを追い越していく
-            l.cut(151 - 138).from(l.me(-0.55, 0.45, 2.1)).to(l.me(-1.0, 0.36, 3.3)).look(() -> e.position().add(0, 1.62, 0)).fov(0.04F, 0.10F).roll(-9, -2);
+            l.cut(148 - 138).from(l.me(-0.55, 0.45, 2.1)).to(l.me(-1.0, 0.36, 3.3)).look(() -> e.position().add(0, 1.62, 0)).fov(0.04F, 0.10F).roll(-9, -2);
             // 八: 引き。羽根を失った竹の野に刻まれた渦と、降る紙。小さな術者
-            if (roof) l.cut(168 - 151).from(l.me(1.6, 1.8, -3.2)).to(l.me(2.2, 1.9, -4.0)).look(CutList.at(ring));
-            else l.cut(168 - 151).from(l.aim(at, lr * 17, 15, 9)).to(l.aim(at, lr * 19, 11, 6)).look(CutList.at(at.add(f.scale(-3)).add(0, 3, 0))).fov(0.04F, 0.08F).roll(lr * 3, 0).ease(CutList::linear).free();
+            if (roof) l.cut(163 - 148).from(l.me(1.6, 1.8, -3.2)).to(l.me(2.2, 1.9, -4.0)).look(CutList.at(ring));
+            else l.cut(163 - 148).from(l.aim(at, lr * 8, 25, 11)).to(l.aim(at, lr * 12, 19, 13)).look(CutList.at(at.add(f.scale(-3.5)))).lookTo(CutList.at(at.add(f.scale(-4)).add(0, 1, 0))).fov(0.10F, 0.06F).roll(lr * 3, 0).ease(CutList::linear).free();
             // 九: 手の中の一本と、骨だけになって薄れていく大風車
-            l.cut(OWARI - 168).from(l.me(1.75, 1.20, -1.15)).to(l.me(1.35, 1.34, -0.80)).look(() -> te.hub.add(f.scale(0.3)).add(0, 0.16, 0)).lookTo(() -> te.hub.add(0, 0.10, 0)).fov(0.02F, -0.14F).roll(2, 0).wipe(Sakuga.Wipe.YABURE, 8, 0xF4E6C8);
+            l.cut(OWARI - 163).from(l.me(1.75, 1.20, -1.15)).to(l.me(1.35, 1.34, -0.80)).look(() -> te.hub.add(f.scale(0.3)).add(0, 0.16, 0)).lookTo(() -> te.hub.add(0, 0.10, 0)).fov(0.02F, -0.14F).roll(2, 0).wipe(Sakuga.Wipe.YABURE, 8, 0xF4E6C8);
             l.out(10);
             // 一人称: 手元の一本 → 野 → 大風車 → 敵 → 指先 → 突風に押される → 舞う紙 → 戻る
             l.gaze(ME, 8, () -> at.add(0, 0.6, 0), 0.75F, -2, 0).gaze(TATSU + 4, 9, () -> hub.add(0, -R * 0.1, 0), 0.86F, 3, 0).gaze(76, 10, () -> ring, 0.85F, -2, 0).gaze(98, 7, () -> at.add(0, 5, 0), 0.7F).gaze(HANATSU, 4, () -> hub.add(0, -R * 0.35, 0), 0.7F, 4, 1.5F).gaze(HANATSU + 22, 14, () -> hub.add(0, -R * 0.2, 0), 0.55F).gaze(OWARI - 26, 20, null, 0);

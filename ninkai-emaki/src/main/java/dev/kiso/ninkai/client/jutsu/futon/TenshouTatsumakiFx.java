@@ -80,8 +80,8 @@ final class TenshouTatsumakiFx {
 
     /** 漏斗の先の高さ（天井に対する割合）。一度ためらって戻り、それから一気に降りる */
     static float tip(float t) {
-        float a = 0.30F * CoreCurve.smooth((t - 6) / 11) - 0.07F * Mth.sin(Mth.PI * CoreCurve.clamp((t - 17) / 8)) + 0.42F * CoreCurve.in((t - 23) / (FURE - 23F));
-        return t < FURE ? 0.98F - a : 0.26F * (1 - CoreCurve.out((t - FURE - 4) / 3));
+        float a = 0.30F * CoreCurve.smooth((t - 6) / 11) - 0.07F * Mth.sin(Mth.PI * CoreCurve.clamp((t - 17) / 8)) + 0.42F * CoreCurve.in((t - 23) / (FURE - 23F)) * 0.98F;
+        return t < FURE ? 0.98F - a : 0.27F * (1 - CoreCurve.out((t - FURE - 4) / 3));
     }
 
     static Vec3 sway(float h, float T, float H) {
@@ -255,7 +255,7 @@ final class TenshouTatsumakiFx {
                 rai[slot * 4] = (float) s.x;
                 rai[slot * 4 + 1] = (float) s.y;
                 rai[slot * 4 + 2] = (float) s.z;
-                rai[slot * 4 + 3] = 1.5F;
+                rai[slot * 4 + 3] = n < 3 ? 1.1F : 0.85F;
                 if (n > 8) NkSounds.play(c.level, p.add(s), "futon.tenshou_tatsumaki.rai", 3.2F, 0.85F + 0.3F * hash(n));
                 Vec3 a = sway(Math.max(0.05F, h - 0.22F), clock(age), H), b = sway(Math.min(0.95F, h + 0.22F), clock(age), H);
                 float ra = Mth.lerp(h, r0, r1) * 0.7F;
@@ -277,22 +277,6 @@ final class TenshouTatsumakiFx {
             float t = age + partial;
             Vec3 p = e.getPosition(partial);
             float gone = e.ending() ? e.fade(partial) : 0, k = Mth.clamp(H / TAKASA, 0.4F, 1);
-            if (t < FURE + 5) {
-                // 地から伸びる砂の柱
-                float up = CoreCurve.smooth((t - 12) / (FURE - 12F)), er = CoreCurve.smooth((t - FURE - 1) / 4);
-                if (up <= 0) return;
-                FxStyle sand = FxStyle.tile("smoke", "wind").uvA(3, 1.6F).scrollA(0.045F, -0.03F).uvB(2, 1).scrollB(0.07F, -0.04F).ramp(dust).matte().edge(0, 0.12F).edgeSoft(0.10F).soft(0.4F);
-                for (int i = 0; i < 2; i++) {
-                    float w = i;
-                    d.at(p).lathe(sand.erode(0.10F + 0.10F * i + 0.8F * er), 26, 12, (u, v, o) -> {
-                        float y = v * H * 0.285F * up, r = (1.0F + 0.35F * w) * (0.55F + 4.6F * (float) Math.pow(1 - v, 2.6) * (0.5F + 0.5F * up)) * k * (1 + 0.12F * Mth.sin(u * 18.85F + y * 0.7F - t * 0.9F));
-                        o.set(r, y, 1, 0.35F + 0.5F * v);
-                        Vec3 s = sway(y / H, clock(t), H);
-                        o.dx = (float) s.x + 0.5F * Mth.sin(y * 0.4F - t * 0.4F) * v;
-                        o.dz = (float) s.z + 0.5F * Mth.cos(y * 0.4F - t * 0.4F) * v;
-                    });
-                }
-            }
             if (t > FURE + 3 && ground != null) {
                 // 地形をなめる砂の裾
                 float in = CoreCurve.out((t - FURE - 3) / 8), out = CoreCurve.smooth(gone * 2.2F);
@@ -303,10 +287,10 @@ final class TenshouTatsumakiFx {
                     d.groundRing(low.erode(0.10F + 0.10F * i + 0.8F * out).alpha(0.92F), p, r * 0.45F, r, (4.2F - 1.2F * i) * k * in * (1 - out), ground);
                 }
             }
-            if (t > FURE + 4 && gone < 0.55F && H > 20) {
+            if (t > FURE + 4 && gone < 0.55F && H > 20 && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y < p.y + H) {
                 // 目の中から見える、青空の円と光の筋
                 float a = CoreCurve.smooth((t - FURE - 8) / 16) * (1 - CoreCurve.smooth(gone * 3));
-                d.at(p.add(0, H * 1.09, 0)).rotX(90).quad(FxStyle.disc().ramp(AO).glow(0.4F).bloom(0.3F).lit(0).soft(0).alpha(a), r1 * 0.62F, r1 * 0.62F);
+                d.at(p.add(0, H * 1.09, 0)).rotX(90).quad(FxStyle.disc().ramp(AO).glow(0.4F).bloom(0.3F).lit(0).soft(0).alpha(a), r1 * 0.92F, r1 * 0.92F);
             }
         }
 
@@ -324,13 +308,15 @@ final class TenshouTatsumakiFx {
                 if (q.lengthSqr() > 1) sun = q.normalize().scale(0.72).add(q.normalize().cross(Kaze.UP).scale(0.58));
             }
             sun = new Vec3(sun.x, 0.36, sun.z).normalize();
+            Vec3 in = fr.cam.subtract(at);
+            float hc = (float) in.y / H, wide0 = Mth.lerp((float) Math.pow(Mth.clamp(hc, 0, 1), 1.55), r0, r1), eye = t > FURE + 10 && hc > -0.02F && hc < 1 ? 1 - CoreCurve.smooth((float) Math.sqrt(in.x * in.x + in.z * in.z) / wide0 / 0.45F - 1) : 0;
             float w = Stage.skyWeight(), swell = CoreCurve.back((t - FURE - 4) / 8), form = CoreCurve.smooth(t / 15), brk = gone <= 0 ? 0 : 1.42F * CoreCurve.clamp(since / 46);
             FxShader s = KazeGl.shader("futon_tatsu", "futon_tatsu");
             if (s == null) return false;
             fr.use(s, at);
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
             float night = Mth.lerp(w, c.level.getSkyDarken() > 4 ? 0.45F : 1, 1);
-            s.set("T", T).set("Katachi", H, tip(t) * H, r0, r1).set("Kumo", wide, Mth.clamp(swell, 0, 1.15F), brk, Mth.clamp((t - FURE) / 20, 0.35F, 1))
+            s.set("T", T).set("Katachi", H, tip(t) * H, r0, r1).set("Kumo", wide, Mth.clamp(swell, 0, 1.15F), brk, Mth.clamp((t - FURE) / 20, 0.35F, 1) * (1 - 0.85F * eye)).set("Suna", 0F).set("Eye", eye)
                 .set("Names", FxShared.tileLayer("noise"), FxShared.tileLayer("smoke"), FxShared.tileLayer("fude"), FxShared.tileLayer("wind"))
                 .set("SunDir", (float) sun.x, (float) sun.y, (float) sun.z).setArray4("Rai", rai).set("RaiCol", 1.0F, 0.90F, 0.62F).set("Haze", 0.60F * night, 0.64F * night, 0.50F * night, 0.0030F)
                 .set("Tsuchi", soilR * 1.18F * night, soilG * 1.12F * night, soilB * 1.05F * night).set("Fuchi", 1.0F * night, 0.94F * night, 0.74F * night);
@@ -340,7 +326,12 @@ final class TenshouTatsumakiFx {
             rgb(s, "Kage3", 0xB4C6B4, night);
             if (maku.quads() > 0) {
                 maku.upload(false);
+                // 地から背伸びする砂の柱。触れたら、降りてきた雲の中へ溶ける
+                float up = CoreCurve.smooth((t - 12) / (FURE - 14F)), melt = CoreCurve.smooth((t - FURE - 5) / 6);
+                if (up > 0.02F && melt < 1) for (int i = 0; i < 2; i++) s0(s, up, melt, i);
                 for (float[] l : LAYERS) {
+                    // 目の中に立つ者には、内の2枚を外して、巻かれる物と青空を見せる
+                    if (eye > 0.5F && l[0] < 0.8F) continue;
                     s.set("Layer", l[0], l[1], l[2], l[3]).set("Tear", l[4], l[5], form, l[6]);
                     maku.draw();
                 }
@@ -352,11 +343,17 @@ final class TenshouTatsumakiFx {
                 GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 2);
                 GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId());
                 int light = LevelRenderer.getLightColor(c.level, BlockPos.containing(at.add(0, 3, 0)));
-                g.set("Atlas", 2).set("T", T).set("Katachi", H, 0F, r0, r1).set("Kumo", wide, 1F, 0F, Mth.clamp((t - FURE) / 20, 0.35F, 1)).set("Now", t - FURE).set("Kuzure", since * 1.25F, 44F, 0.0042F, 0F)
+                g.set("Atlas", 2).set("T", T).set("Katachi", H, 0F, r0, r1).set("Kumo", wide, 1F, 0F, Mth.clamp((t - FURE) / 20, 0.35F, 1) * (1 - 0.85F * eye)).set("Now", t - FURE).set("Kuzure", since * 1.25F, 44F, 0.0042F, 0F)
                     .set("LightOne", (float) (light >> 4 & 15), (float) (light >> 20 & 15)).set("SunDir", (float) sun.x, (float) sun.y, (float) sun.z).set("SunCol", 0.62F, 0.58F, 0.44F).set("SkyCol", 0.56F, 0.62F, 0.62F).set("Haze", 0.60F, 0.64F, 0.50F, 0.0030F);
                 gareki.draw(pieces);
             }
             return true;
+        }
+
+        private void s0(FxShader s, float up, float melt, int i) {
+            s.set("Suna", H * (0.36F - 0.05F * i) * up).set("Layer", 0.62F + 0.40F * i, i == 0 ? 0.26F : 0.17F, 0.12F, 7.7F + i * 2).set("Tear", 0.24F + 0.20F * i + 0.75F * melt, 1F, 1F, -0.02F);
+            maku.draw();
+            s.set("Suna", 0F);
         }
 
         private static void rgb(FxShader s, String name, int c, float k) {
@@ -446,26 +443,30 @@ final class TenshouTatsumakiFx {
         boolean roof = H < 30;
         // 一: 両手が空を掴む。低い所から
         l.cut(12).from(l.me(1.3, 0.35, 2.7)).to(l.me(0.9, 0.28, 2.3)).look(l.me(0, 1.9, 0)).roll(-7, -3).fov(0.04F, -0.04F);
-        // 二: 渦の真下から、垂れてくる漏斗を見上げる
-        l.cut(27 - 12).from(l.aim(at, -5, 0.7, 13)).to(l.aim(at, -6, 0.6, 15)).look(CutList.at(at.add(0, H * 0.72, 0))).lookTo(CutList.at(at.add(0, H * 0.55, 0))).roll(8, 0).fov(0.16F, 0.10F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 6, 0x14242C);
+        // 二: 背中越しに見上げる。引く腕に合わせて、天井が首を垂れる
+        l.cut(27 - 12).from(l.me(0.75, 0.40, -1.9)).to(l.me(1.0, 0.32, -2.5)).look(() -> e.position().add(0, 2, 0).lerp(at.add(0, H * 0.80, 0), roof ? 0.4 : 0.55)).lookTo(() -> e.position().add(0, 2, 0).lerp(at.add(0, H * 0.62, 0), roof ? 0.4 : 0.55)).fov(0.22F, 0.14F).roll(6, 0).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 6, 0x14242C);
         // 三: 真横の引き。天の先と地の先が、触れる
         int lr = l.side(at, 40, 8, 10, at.add(0, H * 0.5, 0));
         if (roof) l.cut(49 - 27).from(l.me(-1.2, 1.2, -3)).to(l.me(-1.6, 1.0, -3.6)).look(CutList.at(at.add(0, H * 0.4, 0)));
         else l.cut(49 - 27).from(l.aim(at, lr * 40, 6, 12)).to(l.aim(at, lr * 37, 5, 10)).look(CutList.at(at.add(0, H * 0.38, 0))).lookTo(CutList.at(at.add(0, H * 0.42, 0))).fov(0.06F, 0.0F).roll(lr * -2, 0).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 6, 0xE6DDB0);
         // 四: 巻き上げられた者の肩越しに、遠ざかる地面
         CutList.Spot prey = prey(c, e, at);
-        l.cut(70 - 49).from(() -> {
+        l.cut(68 - 49).from(() -> {
             Vec3 p = prey.get(), o = at.subtract(p).multiply(1, 0, 1), n = o.lengthSqr() < 0.1 ? f : o.normalize();
-            return p.add(n.scale(2.6)).add(n.cross(Kaze.UP).scale(1.1)).add(0, 1.9, 0);
-        }).look(() -> prey.get().add(0, -0.3, 0)).fov(0.18F, 0.10F).roll(-14, 10).ease(CutList::linear).free().wipe(Sakuga.Wipe.YABURE, 6, 0xD8D2AC);
+            return p.add(n.scale(3.6)).add(n.cross(Kaze.UP).scale(1.8)).add(0, 2.6, 0);
+        }).look(() -> prey.get().add(0, -0.6, 0)).fov(0.16F, 0.08F).roll(-12, 8).ease(CutList::linear).free().wipe(Sakuga.Wipe.YABURE, 6, 0xD8D2AC);
         // 五: 目の中。青空の円と、回る壁
-        if (!roof) l.cut(91 - 70).from(CutList.at(at.add(f.scale(-1.2)).add(0, 2.0, 0))).to(CutList.at(at.add(f.scale(0.6)).add(0, 9, 0))).look(CutList.at(at.add(f.scale(2.0)).add(0, H, 0))).roll(0, 46).fov(0.24F, 0.10F).ease(CutList::linear).free().wipe(Sakuga.Wipe.HIKARI, 6, 0xE8F4FF);
-        // 六: 遠景。小さな術者と、雲を背負って立つ柱
-        l.cut(117 - 91).from(l.me(-13, 2.2, -36)).to(l.me(-9, 1.6, -33)).look(CutList.at(at.add(0, H * 0.40, 0))).fov(0.06F, 0.02F).roll(-2, 0).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 7, 0xF2E8BC);
-        // 七: 引く手に従って歩き出す
-        l.cut(ARUKU - 117).from(l.me(1.5, 0.5, -2.7)).to(l.me(2.0, 0.6, -3.5)).look(() -> e.position().add(0, 1.9, 0).lerp(at.add(0, H * 0.45, 0), 0.42)).fov(0.10F, 0.04F).roll(5, 0);
+        if (!roof) l.cut(86 - 68).from(CutList.at(at.add(f.scale(-1.6)).add(0, 1.6, 0))).to(CutList.at(at.add(f.scale(-0.6)).add(0, 7.5, 0))).look(CutList.at(at.add(f.scale(3.0)).add(0, H, 0))).roll(0, 50).fov(0.14F, -0.10F).ease(CutList::linear).free().wipe(Sakuga.Wipe.HIKARI, 6, 0xE8F4FF);
+        // 六: 青空の円を抜けて、雲の上。回る雲の海に、ぽっかりと目が開いている
+        if (!roof) l.cut(98 - 86).from(CutList.at(at.add(f.scale(-26)).add(0, H + 24, 0))).to(CutList.at(at.add(f.scale(-40)).add(0, H + 36, 0))).look(CutList.at(at.add(f.scale(4)).add(0, H + 4, 0))).roll(10, -4).fov(0.10F, 0.04F).free();
+        // 七: 遠景。小さな術者と、雲を背負って立つ柱
+        double back = at.subtract(e.position()).multiply(1, 0, 1).length();
+        int far = l.side(at, 13, 7, back + 24, e.position().add(0, 1, 0), at.add(0, 4, 0));
+        l.cut(114 - (roof ? 68 : 98)).from(l.aim(at, far * 16, 9.5, back + 25)).to(l.aim(at, far * 10, 7.0, back + 19)).look(CutList.at(at.add(0, H * 0.34, 0))).fov(0.02F, 0.0F).roll(far * -2, 0).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 7, 0xF2E8BC);
+        // 八: 引く手に従って歩き出す
+        l.cut(ARUKU - 114).from(l.me(1.5, 0.5, -2.7)).to(l.me(2.0, 0.6, -3.5)).look(() -> e.position().add(0, 1.9, 0).lerp(at.add(0, H * 0.45, 0), 0.42)).fov(0.10F, 0.04F).roll(5, 0);
         l.out(12);
-        l.gaze(3, 9, () -> at.add(0, H * 0.75, 0), 0.8F, 3, 0).gaze(20, 12, () -> at.add(0, H * 0.32, 0), 0.9F, -2, 0).gaze(FURE + 4, 4, () -> at.add(0, H * 0.35, 0), 0.85F, 4, 1.4F).gaze(56, 12, prey::get, 0.75F, -2, 0).gaze(84, 14, () -> at.add(0, H * 0.8, 0), 0.7F, 2, 0).gaze(112, 22, null, 0);
+        l.gaze(3, 9, () -> at.add(0, H * 0.75, 0), 0.8F, 3, 0).gaze(20, 12, () -> at.add(0, H * 0.32, 0), 0.9F, -2, 0).gaze(FURE + 4, 4, () -> at.add(0, H * 0.35, 0), 0.85F, 4, 1.4F).gaze(56, 12, prey::get, 0.75F, -2, 0).gaze(78, 12, () -> at.add(0, H * 0.8, 0), 0.7F, 2, 0).gaze(98, 10, prey::get, 0.7F, -2, 0).gaze(112, 22, null, 0);
         l.play();
     }
 
@@ -476,7 +477,7 @@ final class TenshouTatsumakiFx {
         return () -> {
             if (who[0] == null || !who[0].isAlive()) {
                 who[0] = null;
-                for (LivingEntity x : c.level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(11, 3, 11).expandTowards(0, 22, 0))) if (x != me && !x.isSpectator() && (who[0] == null || x.getId() < who[0].getId())) who[0] = x;
+                for (LivingEntity x : c.level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(11, 3, 11).expandTowards(0, 22, 0))) if (x != me && !x.isSpectator() && (who[0] == null || x.getY() > who[0].getY())) who[0] = x;
             }
             if (who[0] != null) return who[0].getPosition(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)).add(0, 1, 0);
             float t = c.level.getGameTime() - from + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);

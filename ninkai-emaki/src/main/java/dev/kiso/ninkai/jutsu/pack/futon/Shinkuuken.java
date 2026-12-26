@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Shinkuuken extends Jutsu {
     /** 球が開き切る / 三度の締め / 音が尽きる / 弾ける */
-    public static final int HIRAKU = 7, SHIME1 = 15, SHIME2 = 25, SHIME3 = 35, SHIZUKA = 40, HAJIKE = 48;
+    public static final int HIRAKU = 8, SHIME1 = 21, SHIME2 = 30, SHIME3 = 39, SHIZUKA = 44, HAJIKE = 53;
     /** 球の半径と、吸い寄せの届く半径 */
     public static final float TAMA = 4.2F, SUU = 13F;
 
@@ -33,13 +33,15 @@ public final class Shinkuuken extends Jutsu {
     public void execute(JutsuContext ctx) {
         float s = ctx.byCharge(0.78F, 1.08F);
         Vec3 aim = ctx.aimGround(24), foot = ctx.groundOr(ctx.caster.position(), 1, 4), f = ctx.forward();
+        LivingEntity foe = ctx.target(24);
+        if (foe != null) aim = foe.position();
         Vec3 flat = aim == null ? f.scale(12) : aim.subtract(foot).multiply(1, 0, 1);
         if (flat.lengthSqr() > 0.5) f = flat.normalize();
         Vec3 g = ctx.groundOr(foot.add(f.scale(Mth.clamp(flat.length(), 7.5, 24))).add(0, aim == null ? 0 : Mth.clamp(aim.y - foot.y, -10, 10), 0), 5, 14);
         HitResult roof = ctx.level.clip(new ClipContext(g.add(0, 0.6, 0), g.add(0, TAMA * 2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));
         double high = roof.getType() == HitResult.Type.MISS ? TAMA * 0.72 * s : Math.max(1.2, (roof.getLocation().y - g.y) * 0.5);
         Vec3 core = g.add(0, high, 0);
-        CutGuard.offer(ctx, HAJIKE + 30);
+        CutGuard.offer(ctx, HAJIKE + 31);
         ctx.fxOn("suzu").pos(foot).dir(f).target(core).scale(s).range(120).send();
         ctx.anim("suzu_shizume");
         ctx.sound("futon.shinkuuken.shimeru", 1.4F, 1F);
@@ -80,7 +82,7 @@ public final class Shinkuuken extends Jutsu {
             Hit.of(ctx).share(l < r ? 0.78F : (float) Mth.clamp(0.78 - 0.09 * (l - r), 0.35, 0.78)).heavy().from(core).knockback(l < r ? 1.7 : 1.2).launch(0.45).apply(e);
         }
         // 匙で掬ったような、なめらかな椀形の跡
-        Terrain.by(ctx).strength(3F).debris(18, 0.7F).noRim().crater(g, 4.4 * s, 2.3 * s);
+        Terrain.by(ctx).strength(3F).debris(12, 0.5F).noRim().crater(g, 4.4 * s, 2.3 * s);
         Terrain.by(ctx).clearPlants(g, 9 * s);
     }
 }

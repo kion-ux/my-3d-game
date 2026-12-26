@@ -65,9 +65,14 @@ void main() {
     } else c = orbit(t, h);
     vec3 ax = normalize(vec3(fract(seed * 13.1) - 0.5, 0.6, fract(seed * 5.9) - 0.5));
     mat3 R = rot(ax, spin);
-    float apart = 1.0 + 0.10 * max(drop, 0.0) * step(0.001, Kuzure.x) * step(rest, 0.5);
-    vec3 p = c + R * (I1.xyz * min(apart, 2.2) * size + Pos * I1.w * size);
-    vNrm = R * Nrm;
+    // 塊はほどけながら落ちる。欠片ごとに別の向きへ
+    float loose = Kuzure.x > 0.0 ? clamp(drop - rest, 0.0, 40.0) : 0.0, own = fract(dot(I1.xyz, vec3(12.99, 78.23, 37.72)) + seed * 9.0);
+    vec3 away = (vec3(own, fract(own * 7.13), fract(own * 17.7)) - 0.5) * 0.11 * loose;
+    mat3 Q = rot(normalize(away + vec3(0.01, 0.02, 0.0)), loose * 0.13 * (own - 0.3)) * R;
+    vec3 p = c + R * I1.xyz * size + away * vec3(1.0, smoothstep(5.0, 0.0, rest), 1.0) + Q * Pos * I1.w * size;
+    // カメラの鼻先をかすめる物は小さくする
+    p = mix(c, p, smoothstep(2.2, 5.0, length(c + Off)));
+    vNrm = Q * Nrm;
     vPos = p + Off;
     vUv = I2.xy + Uv.xy * I2.z;
     vShade = h;

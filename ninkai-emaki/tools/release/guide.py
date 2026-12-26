@@ -189,12 +189,13 @@ def main():
     b = Book()
     reg = registered()
     master = [j for j in load(ROOT / 'tools/data/jutsu_master.json') if j['id'] in reg and j['school'] != 'hiden']
+    TOTAL = len([j for j in load(ROOT / 'tools/data/jutsu_master.json') if j['school'] != 'hiden'])
     extra = load(o.text)
     if o.jar:
         extra['size'] = f'{round(Path(o.jar).stat().st_size / 1e6)}MB'
     ver = re.search(r'mod_version=(.+)', (ROOT / 'gradle.properties').read_text())[1].strip()
     by = collections.OrderedDict((s[0], [j for j in master if j['school'] == s[0]]) for s in SCHOOLS)
-    info = dict(ver=ver, n=len(master), blocks=len(blocks(b.t)), rest=150 - len(master), new=o.new, empty=[s[1] for s in SCHOOLS if not by[s[0]]], url=o.url)
+    info = dict(ver=ver, n=len(master), blocks=len(blocks(b.t)), total=TOTAL, rest=TOTAL - len(master), new=o.new, empty=[s[1] for s in SCHOOLS if not by[s[0]]], url=o.url)
     fill = lambda s: s.format(**{**info, 'empty': '、'.join(info['empty'])})
     out = Path(o.out)
     (out / 'page').mkdir(parents=True, exist_ok=True)
@@ -230,7 +231,7 @@ def markdown(b, by, info, extra, fill):
     L += ['## 基本操作', '', '| 入力 | はたらき |', '|---|---|'] + [f'| {a} | {c} |' for a, c in KEYS] + ['', 'キーはすべて「設定 → 操作設定 → 忍界絵巻」で変えられます。', '']
     if here(b, SOUZOU):
         L += ['## 創造専用の秘具', '', extra['souzou'], '', '| 名前 | 使い方 |', '|---|---|'] + [f"| {b.t['item.ninkai.' + k]} | {b.use(k) or '—'} |" for k in here(b, SOUZOU)] + ['']
-    L += ['## 忍術', '', f"この版で使えるのは **{info['n']}術**（完成形は150術）。等級は E→D→C→B→A→S の順に強くなります。", '']
+    L += ['## 忍術', '', f"この版で使えるのは **{info['n']}術**（完成形は{info['total']}術）。等級は E→D→C→B→A→S の順に強くなります。", '']
     for s, ja, key, _ in SCHOOLS:
         if by[s]:
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
@@ -293,7 +294,7 @@ def page(b, by, info, extra, fill, out, shots):
             im.paste(dot, (16, 16))
         else:
             im = im.resize((128, 128), Image.LANCZOS)
-        # 絵柄は一枚の icons.webp に並べる（術が150になってもファイルが増えない）
+        # 絵柄は一枚の icons.webp に並べる（術が増えてもファイルが増えない）
         if n not in sheet:
             sheet[n] = im
         i = list(sheet).index(n)
@@ -324,7 +325,7 @@ def page(b, by, info, extra, fill, out, shots):
         for k in here(b, SOUZOU):
             w(f'<li>{icon("item", k)}<div><h4>{esc(b.t["item.ninkai." + k])}</h4><p>{esc(b.use(k))}。</p></div></li>')
         w('</ul></section>')
-    w(f'<section id="jutsu" class="dark"><h2>忍術</h2><p>この版で使えるのは{info["n"]}術です。完成形は150術で、残りは版を重ねて入れていきます。等級は E、D、C、B、A、S の順に強くなります。</p>' + fig('emaki'))
+    w(f'<section id="jutsu" class="dark"><h2>忍術</h2><p>この版で使えるのは{info["n"]}術です。完成形は{info["total"]}術で、残りは版を重ねて入れていきます。等級は E、D、C、B、A、S の順に強くなります。</p>' + fig('emaki'))
     for s, ja, key, col in SCHOOLS:
         if by[s]:
             w(f'<h3 style="--c:{col}">{ja}<kbd>{key}</kbd></h3><ul class="jutsu" style="--c:{col}">')

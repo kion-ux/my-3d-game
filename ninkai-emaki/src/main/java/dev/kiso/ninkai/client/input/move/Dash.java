@@ -4,6 +4,7 @@ import dev.kiso.ninkai.client.camera.CameraKick;
 import dev.kiso.ninkai.client.camera.LockOn;
 import dev.kiso.ninkai.client.input.MoveClientConfig;
 import dev.kiso.ninkai.client.input.NinjaKeys;
+import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.mobility.MobilityConfig;
 import dev.kiso.ninkai.mobility.MoveAction;
 import dev.kiso.ninkai.mobility.MoveCues;
@@ -178,6 +179,26 @@ final class Dash {
         Vec3 n = to.normalize();
         toward = dir.dot(n);
         around = -dir.x * n.z + dir.z * n.x;
+        double off = Math.toRadians(MoveCues.side(p.getYRot(), n));
+        if (Math.abs(off) < 0.7) { // 視点は相手を少し遅れて追う。キーの向きを、視点からではなく相手から測る
+            toward = Math.cos(Math.toRadians(rel));
+            around = Math.sin(Math.toRadians(rel));
+        }
+    }
+
+    /** 走りながら打つ: 行く手に相手がいれば、通り過ぎずに間合いの内で足を止める */
+    static void strike(LocalPlayer p) {
+        if (curve == null || foe != null || Math.abs(rel) > 67.5F) return;
+        double best = 9;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().expandTowards(dir.scale(8)).inflate(1.2, 0.8, 1.2), e -> e.isPickable() && Allies.canHarm(p, e))) {
+            Vec3 to = e.position().subtract(p.position()).multiply(1, 0, 1);
+            double r = to.length();
+            if (r < 0.9 || r >= best || to.dot(dir) < r * 0.86 || !p.hasLineOfSight(e)) continue;
+            best = r;
+            foe = e;
+        }
+        toward = 1;
+        around = 0;
     }
 
     // ------------------------------------------------------------ 走っている間
@@ -250,8 +271,14 @@ final class Dash {
         boolean ground = p.onGround(), front = Math.abs(rel) <= 67.5F, last = count >= MobilityConfig.dashChain() && count > 1;
         Vec3 want = MoveEngine.wish;
         boolean keep = want != Vec3.ZERO && !MoveEngine.sneakHeld && want.dot(dir) > -0.3;
+        boolean met = foe != null && toward > 0.7 && foe.isAlive() && foe.position().subtract(p.position()).horizontalDistance() < 1.8 + foe.getBbWidth() * 0.5;
         window = last || !ground ? 0 : MobilityConfig.dashWindow();
         end(p);
+        if (met) { // 相手の目の前。押し込まずに、そこで構える
+            MoveEngine.running = false;
+            out(p, 0.08);
+            return;
+        }
         double run = MoveEngine.runSpeed(p);
         if (!ground) {
             out(p, Math.max(keep ? Math.max(run, 0.62) : 0.34, keep ? Math.min(1.2, before * 0.95) : 0));
@@ -268,9 +295,20 @@ final class Dash {
     }
 
     /** 走りへ続かない瞬身の後: 足を滑らせながら、歩みの速さへ落ち着く */
-    static Vec3 settle(Vec3 h, double target) {
+    static Vec3 settle(LocalPlayer p, Vec3 h, double target) {
         double s = h.length();
-        return settle == 0 || s <= target || s < 0.05 ? h : h.scale(Math.max(target, s * 0.84) / s);
+        if (settle == 0 || s <= target || s < 0.05) return h;
+        double go = Math.max(target, s * 0.84);
+        LivingEntity e = LockOn.target();
+        if (e != null && Math.abs(Math.abs(rel) - 90) < 22.5F) { // 相手を回り込んだ後の足も、円の上へ流す
+            Vec3 to = e.position().subtract(p.position()).multiply(1, 0, 1);
+            double r = to.length();
+            if (r > 1) {
+                double a = Math.signum(rel) * go / r, nx = to.x / r, nz = to.z / r;
+                return new Vec3(nx * (1 - Math.cos(a)) * r - nz * Math.sin(a) * r, 0, nz * (1 - Math.cos(a)) * r + nx * Math.sin(a) * r);
+            }
+        }
+        return h.scale(go / s);
     }
 
     /** 疾駆の速さ */

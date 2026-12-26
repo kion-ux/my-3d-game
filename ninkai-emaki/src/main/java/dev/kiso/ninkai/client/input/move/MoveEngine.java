@@ -115,6 +115,8 @@ public final class MoveEngine {
     public static float dashCooldown() { return Dash.cooling() / (float) Math.max(1, MobilityConfig.dashCooldown()); }
     /** 瞬身で横へ走っている割合 -1..1（+=右）。視点の傾きに使う */
     public static double dashSway(LocalPlayer p) { return Dash.sway(p); }
+    /** 打撃を押した。前への瞬身の途中なら、行く手の相手の前で足を止める */
+    public static void striking(LocalPlayer p) { Dash.strike(p); }
     public static int airJumpsLeft(Player p) { return Math.max(0, Mobility.maxAirJumps(p) - airJumps); }
     /** 変わり身の受付の残りtick。0 なら受付外（HUDの「Q 変わり身」表示用） */
     public static int substituteWindow() { return substitute; }
@@ -831,7 +833,7 @@ public final class MoveEngine {
         boolean boost = Dash.boosting(p);
         double target = boost ? Dash.boost(p) : running ? runSpeed(p) * (forward < 0 ? 0.8 : 1) : wish != Vec3.ZERO ? 0.21 * speedRatio(p) * (sneakHeld ? 0.3 : 1) : 0;
         h = steer(h, wish, target, Mth.lerp(slip, boost ? 0.09 : 0.065, 0.02), Mth.lerp(slip, boost ? 18 : 50, 10), Mth.lerp(slip, 0.70, 0.96));
-        if (!running) h = Dash.settle(h, target);
+        if (!running) h = Dash.settle(p, h, target);
         setState(boost ? MoveState.SHIKKU : water ? MoveState.WATER_RUN : running ? MoveState.NINJA_RUN : MoveState.NONE);
 
         if (running && !water && MoveClientConfig.AUTO_VAULT.get()) {

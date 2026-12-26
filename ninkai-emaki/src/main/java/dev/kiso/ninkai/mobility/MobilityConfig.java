@@ -7,7 +7,12 @@ public final class MobilityConfig {
     static final ModConfigSpec SPEC;
 
     private static final ModConfigSpec.DoubleValue RUN_SPEED;
-    private static final ModConfigSpec.DoubleValue DASH_DISTANCE;
+    private static final ModConfigSpec.DoubleValue DASH_FRONT;
+    private static final ModConfigSpec.DoubleValue DASH_SIDE;
+    private static final ModConfigSpec.IntValue DASH_CHAIN;
+    private static final ModConfigSpec.IntValue DASH_WINDOW;
+    private static final ModConfigSpec.DoubleValue BOOST_SPEED;
+    private static final ModConfigSpec.DoubleValue BOOST_STAMINA;
     private static final ModConfigSpec.IntValue DASH_COOLDOWN;
     private static final ModConfigSpec.IntValue DASH_IFRAMES;
     private static final ModConfigSpec.DoubleValue DASH_STAMINA;
@@ -42,10 +47,15 @@ public final class MobilityConfig {
         RUN_SPEED = b.comment("忍者走りの速さ（ブロック/tick。0.28=バニラのダッシュ）").translation(T + "speed").defineInRange("speed", 0.50, 0.28, 1.0);
         RUN_EXHAUSTION = b.comment("忍モード中の移動による満腹度消費の倍率").translation(T + "exhaustion").defineInRange("exhaustion", 0.35, 0.0, 1.0);
         b.pop().translation(T + "dash").push("dash");
-        DASH_DISTANCE = b.comment("瞬身の距離（ブロック）").translation(T + "distance").defineInRange("distance", 5.5, 2.0, 12.0);
+        DASH_FRONT = b.comment("前への瞬身の距離（ブロック）").translation(T + "dashFront").defineInRange("front", 7.0, 2.0, 12.0);
+        DASH_SIDE = b.comment("横への瞬身の距離（ブロック）。後ろはこれより少し短い").translation(T + "dashSide").defineInRange("side", 5.0, 2.0, 12.0);
         DASH_COOLDOWN = b.comment("瞬身の再使用まで（tick）").translation(T + "cooldown").defineInRange("cooldown", 14, 4, 200);
         DASH_IFRAMES = b.comment("瞬身の無敵時間（tick）").translation(T + "iframes").defineInRange("iframes", 7, 0, 20);
         DASH_STAMINA = b.comment("瞬身のスタミナ消費").translation(T + "stamina").defineInRange("stamina", 12.0, 0.0, 100.0);
+        DASH_CHAIN = b.comment("稲妻走り: 向きを変えながら続けて出せる瞬身の数（1=続かない）").translation(T + "dashChain").defineInRange("chain", 3, 1, 6);
+        DASH_WINDOW = b.comment("稲妻走り: 瞬身が終わってから次を受け付ける時間（tick）").translation(T + "dashWindow").defineInRange("chainWindow", 7, 0, 20);
+        BOOST_SPEED = b.comment("疾駆（前への瞬身のまま押し続ける）の速さ（ブロック/tick）").translation(T + "boostSpeed").defineInRange("boostSpeed", 0.86, 0.3, 1.4);
+        BOOST_STAMINA = b.comment("疾駆の間のスタミナ消費（毎秒）").translation(T + "boostStamina").defineInRange("boostStamina", 14.0, 0.0, 100.0);
         b.pop().translation(T + "jump").push("jump");
         AIR_JUMPS = b.comment("空中跳躍の最大回数").translation(T + "airJumps").defineInRange("airJumps", 2, 0, 5);
         SECOND_AIR_JUMP_LEVEL = b.comment("2回目の空中跳躍が解放される忍レベル（クリエイティブでは常に解放）").translation(T + "secondAirJumpLevel").defineInRange("secondAirJumpLevel", 10, 1, 100);
@@ -83,7 +93,12 @@ public final class MobilityConfig {
     }
 
     public static double runSpeed() { return get(RUN_SPEED); }
-    public static double dashDistance() { return get(DASH_DISTANCE); }
+    public static double dashFront() { return get(DASH_FRONT); }
+    public static double dashSide() { return get(DASH_SIDE); }
+    public static int dashChain() { return get(DASH_CHAIN); }
+    public static int dashWindow() { return get(DASH_WINDOW); }
+    public static double boostSpeed() { return get(BOOST_SPEED); }
+    public static float boostStamina() { return get(BOOST_STAMINA).floatValue(); }
     public static int dashCooldown() { return get(DASH_COOLDOWN); }
     public static int dashIframes() { return get(DASH_IFRAMES); }
     public static float dashStamina() { return get(DASH_STAMINA).floatValue(); }

@@ -82,7 +82,7 @@ public final class Shinkuuken extends Jutsu {
             Hit.of(ctx).share(l < r ? 0.78F : (float) Mth.clamp(0.78 - 0.09 * (l - r), 0.35, 0.78)).heavy().from(core).knockback(l < r ? 1.7 : 1.2).launch(0.45).apply(e);
         }
         // 匙で掬ったような、なめらかな椀形の跡
-        Terrain.by(ctx).strength(3F).debris(12, 0.5F).noRim().crater(g, 4.4 * s, 2.3 * s);
+        Terrain.by(ctx).strength(3F).debris(0, 0).noRim().crater(g, 4.4 * s, 2.3 * s);
         Terrain.by(ctx).clearPlants(g, 9 * s);
     }
 }

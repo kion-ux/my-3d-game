@@ -282,9 +282,10 @@ final class TenshouTatsumakiFx {
                 float in = CoreCurve.out((t - FURE - 3) / 8), out = CoreCurve.smooth(gone * 2.2F);
                 if (out >= 1) return;
                 FxStyle low = FxStyle.tile("smoke", "noise").uvA(9, 1.2F).scrollA(-0.022F, -0.012F).uvB(6, 1).scrollB(-0.035F, -0.02F).ramp(dust).matte().edge(0, 0.42F).edgeSoft(0.20F).soft(0.6F);
-                for (int i = 0; i < 3; i++) {
-                    float b = 1 + 0.10F * Mth.sin(t * 0.11F + i * 2), r = (r0 * (1.5F + 0.75F * i)) * in * b * (1 + 0.8F * out);
-                    d.groundRing(low.erode(0.10F + 0.10F * i + 0.8F * out).alpha(0.92F), p, r * 0.45F, r, (4.2F - 1.2F * i) * k * in * (1 - out), ground);
+                // 裾は、丘ではなく、千切れた砂の輪が重なったもの
+                for (int i = 0; i < 4; i++) {
+                    float b = 1 + 0.10F * Mth.sin(t * 0.11F + i * 2), r = (r0 * (1.25F + 0.52F * i)) * in * b * (1 + 0.8F * out);
+                    d.groundRing(low.erode(0.20F + 0.09F * i + 0.7F * out).alpha(0.92F), p, r * 0.62F, r, (2.9F - 0.65F * i) * k * in * (1 - out), ground);
                 }
             }
             if (t > FURE + 4 && gone < 0.55F && H > 20 && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y < p.y + H) {
@@ -441,10 +442,11 @@ final class TenshouTatsumakiFx {
     private static void cuts(FxContext c, LivingEntity e, Vec3 at, Vec3 f, float H) {
         CutList l = CutList.of(e, JutsuRank.S);
         boolean roof = H < 30;
+        double back = at.subtract(e.position()).multiply(1, 0, 1).length();
         // 一: 両手が空を掴む。低い所から
         l.cut(12).from(l.me(1.3, 0.35, 2.7)).to(l.me(0.9, 0.28, 2.3)).look(l.me(0, 1.9, 0)).roll(-7, -3).fov(0.04F, -0.04F);
         // 二: 背中越しに見上げる。引く腕に合わせて、天井が首を垂れる
-        l.cut(27 - 12).from(l.me(0.75, 0.40, -1.9)).to(l.me(1.0, 0.32, -2.5)).look(() -> e.position().add(0, 2, 0).lerp(at.add(0, H * 0.80, 0), roof ? 0.4 : 0.55)).lookTo(() -> e.position().add(0, 2, 0).lerp(at.add(0, H * 0.62, 0), roof ? 0.4 : 0.55)).fov(0.22F, 0.14F).roll(6, 0).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 6, 0x14242C);
+        l.cut(27 - 12).from(l.me(0.75, 0.40, -1.9)).to(l.me(1.0, 0.32, -2.5)).look(CutList.at(at.add(0, Math.min(H * 0.8, (back + 2) * 1.10), 0))).lookTo(CutList.at(at.add(0, Math.min(H * 0.6, (back + 2) * 0.88), 0))).fov(0.22F, 0.14F).roll(6, 0).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 6, 0x14242C);
         // 三: 真横の引き。天の先と地の先が、触れる
         int lr = l.side(at, 40, 8, 10, at.add(0, H * 0.5, 0));
         if (roof) l.cut(49 - 27).from(l.me(-1.2, 1.2, -3)).to(l.me(-1.6, 1.0, -3.6)).look(CutList.at(at.add(0, H * 0.4, 0)));
@@ -453,18 +455,17 @@ final class TenshouTatsumakiFx {
         CutList.Spot prey = prey(c, e, at);
         l.cut(68 - 49).from(() -> {
             Vec3 p = prey.get(), o = at.subtract(p).multiply(1, 0, 1), n = o.lengthSqr() < 0.1 ? f : o.normalize();
-            return p.add(n.scale(3.6)).add(n.cross(Kaze.UP).scale(1.8)).add(0, 2.6, 0);
+            return p.add(n.scale(-4.6)).add(n.cross(Kaze.UP).scale(2.0)).add(0, 2.4, 0);
         }).look(() -> prey.get().add(0, -0.6, 0)).fov(0.16F, 0.08F).roll(-12, 8).ease(CutList::linear).free().wipe(Sakuga.Wipe.YABURE, 6, 0xD8D2AC);
         // 五: 目の中。青空の円と、回る壁
         if (!roof) l.cut(86 - 68).from(CutList.at(at.add(f.scale(-1.6)).add(0, 1.6, 0))).to(CutList.at(at.add(f.scale(-0.6)).add(0, 7.5, 0))).look(CutList.at(at.add(f.scale(3.0)).add(0, H, 0))).roll(0, 50).fov(0.14F, -0.10F).ease(CutList::linear).free().wipe(Sakuga.Wipe.HIKARI, 6, 0xE8F4FF);
         // 六: 青空の円を抜けて、雲の上。回る雲の海に、ぽっかりと目が開いている
         if (!roof) l.cut(98 - 86).from(CutList.at(at.add(f.scale(-26)).add(0, H + 24, 0))).to(CutList.at(at.add(f.scale(-40)).add(0, H + 36, 0))).look(CutList.at(at.add(f.scale(4)).add(0, H + 4, 0))).roll(10, -4).fov(0.10F, 0.04F).free();
         // 七: 遠景。小さな術者と、雲を背負って立つ柱
-        double back = at.subtract(e.position()).multiply(1, 0, 1).length();
         int far = l.side(at, 13, 7, back + 24, e.position().add(0, 1, 0), at.add(0, 4, 0));
         l.cut(114 - (roof ? 68 : 98)).from(l.aim(at, far * 16, 9.5, back + 25)).to(l.aim(at, far * 10, 7.0, back + 19)).look(CutList.at(at.add(0, H * 0.34, 0))).fov(0.02F, 0.0F).roll(far * -2, 0).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 7, 0xF2E8BC);
         // 八: 引く手に従って歩き出す
-        l.cut(ARUKU - 114).from(l.me(1.5, 0.5, -2.7)).to(l.me(2.0, 0.6, -3.5)).look(() -> e.position().add(0, 1.9, 0).lerp(at.add(0, H * 0.45, 0), 0.42)).fov(0.10F, 0.04F).roll(5, 0);
+        l.cut(ARUKU - 114).from(l.me(1.5, 0.5, -2.7)).to(l.me(2.0, 0.6, -3.5)).look(CutList.at(at.add(0, Math.min(H * 0.5, 0.5 + (back + 3) * 0.56), 0))).fov(0.10F, 0.04F).roll(5, 0);
         l.out(12);
         l.gaze(3, 9, () -> at.add(0, H * 0.75, 0), 0.8F, 3, 0).gaze(20, 12, () -> at.add(0, H * 0.32, 0), 0.9F, -2, 0).gaze(FURE + 4, 4, () -> at.add(0, H * 0.35, 0), 0.85F, 4, 1.4F).gaze(56, 12, prey::get, 0.75F, -2, 0).gaze(78, 12, () -> at.add(0, H * 0.8, 0), 0.7F, 2, 0).gaze(98, 10, prey::get, 0.7F, -2, 0).gaze(112, 22, null, 0);
         l.play();

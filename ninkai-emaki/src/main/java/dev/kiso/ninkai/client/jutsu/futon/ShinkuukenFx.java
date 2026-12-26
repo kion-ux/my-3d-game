@@ -249,7 +249,7 @@ final class ShinkuukenFx {
         Vec3 foot = core.add(0, -TAMA * 0.7F * s, 0);
         c.every(HAJIKE - 18, i -> {
             // 土も草も、球の表まで来て消える
-            if (i % 2 == 0) Kaze.dust(c, dust, 0.5F).at(foot.add(0, 0.3, 0)).ring(9 * s, 3).attract(() -> core, 0.09F, TAMA * s * size(i) * 0.95F).drag(0.95F).life(12, 17).burst(2);
+            if (i % 2 == 0) Kaze.dust(c, dust, 0.26F).at(foot.add(0, 0.2, 0)).ring(6 * s, 2).attract(() -> core, 0.09F, TAMA * s * size(i) * 0.95F).drag(0.95F).life(12, 17).burst(2);
             c.emit("kusa").ramp(Kaze.leafy(c, foot)).matte().at(foot.add(0, 0.4, 0)).ring(9 * s, 4).attract(() -> core, 0.10F, TAMA * s * size(i) * 0.95F).drag(0.94F).life(12, 18).size(0.07F, 0.14F).tumble().pickFrame().alpha(Curve.HOLD_FADE).burst(3);
         });
         for (int at : new int[]{SHIME1, SHIME2, SHIME3}) c.after(at, () -> {
@@ -265,10 +265,10 @@ final class ShinkuukenFx {
             FxAnchor hand = c.bone("hand_r");
             FxPose pose = new FxPose();
             rest[0] = c.pos.add(f.scale(0.86)).add(0, 1.05, 0);
-            c.draw(-1, OWARI, (d, u, age) -> {
+            c.draw(-1, OWARI + 8, (d, u, age) -> {
                 float t = age;
                 if (!hand.resolve(d.partial(), pose)) return;
-                float grow = CoreCurve.back(t / 4) * (1 - CoreCurve.smooth((t - OWARI + 6) / 6));
+                float grow = CoreCurve.back(t / 4) * (1 - CoreCurve.smooth((t - OWARI - 3) / 5));
                 if (grow < 0.02F) return;
                 Vec3 p = pose.pos();
                 if (!pose.view) rest[0] = rest[0].lerp(p.add(0, -0.46, 0), 0.25);
@@ -384,7 +384,7 @@ final class ShinkuukenFx {
         CutList l = CutList.of(e, JutsuRank.A);
         Vec3 right = new Vec3(-f.z, 0, f.x);
         // 一: 腕の下から、紐の鈴が一つ。その向こうに球が開く
-        l.cut(20).from(() -> rest[0].add(right.scale(0.50)).add(f.scale(-1.05)).add(0, 0.10, 0)).to(() -> rest[0].add(right.scale(0.40)).add(f.scale(-0.86)).add(0, 0.05, 0)).look(() -> rest[0].add(right.scale(0.26)).add(f.scale(1)).add(0, 0.30, 0)).lookTo(() -> rest[0].add(right.scale(0.16)).add(f.scale(1)).add(0, 0.12, 0)).fov(0.0F, -0.08F).roll(3, 0).ease(CutList::linear);
+        l.cut(20).from(() -> rest[0].add(right.scale(0.44)).add(f.scale(-0.46)).add(0, -0.05, 0)).to(() -> rest[0].add(right.scale(0.36)).add(f.scale(-0.38)).add(0, -0.06, 0)).look(() -> rest[0].add(right.scale(0.08)).add(f.scale(0.52)).add(0, 0.18, 0)).lookTo(() -> rest[0].add(right.scale(0.06)).add(f.scale(0.60)).add(0, 0.10, 0)).fov(0.0F, -0.08F).roll(3, 0).ease(CutList::linear);
         // 二: 球のそば。景色ごと曲がり、引かれてくる者たち。締まるたびに寄る
         int lr = l.side(core, 9, -0.6, 4, core);
         l.cut(40 - 20).from(l.aim(core, lr * 10.0, -1.4, 5.0)).to(l.aim(core, lr * 6.4, -1.7, 3.2)).look(CutList.at(core.add(0, 0.2, 0))).fov(0.04F, -0.12F).roll(lr * -8, lr * -2).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 5, 0xD8DEE8);
@@ -393,7 +393,7 @@ final class ShinkuukenFx {
         // 四: 芯のそば。白い球がこちらを呑んで過ぎる
         l.cut(14).from(l.aim(core, lr * -3.0, -1.5, 8.0)).to(l.aim(core, lr * -4.2, -0.9, 12.5)).look(CutList.at(core)).lookTo(CutList.at(core.add(0, 0.8, 0))).fov(0.10F, 0.02F).roll(lr * 6, 0).free();
         // 五: 始めと同じ絵。風の戻った野に、鈴だけが揺れて、いまさら鳴る
-        l.cut(OWARI - HAJIKE - 13).from(() -> rest[0].add(right.scale(0.42)).add(f.scale(-0.90)).add(0, 0.05, 0)).to(() -> rest[0].add(right.scale(0.62)).add(f.scale(-1.25)).add(0, 0.12, 0)).look(() -> rest[0].add(right.scale(0.14)).add(f.scale(1)).add(0, 0.08, 0)).lookTo(() -> rest[0].add(right.scale(0.20)).add(f.scale(1)).add(0, 0.16, 0)).fov(-0.06F, 0.02F).roll(0, 2).ease(CutList::linear);
+        l.cut(OWARI - HAJIKE - 13).from(() -> rest[0].add(right.scale(0.38)).add(f.scale(-0.42)).add(0, 0.02, 0)).to(() -> rest[0].add(right.scale(0.52)).add(f.scale(-0.56)).add(0, 0.02, 0)).look(() -> rest[0].add(right.scale(0.08)).add(f.scale(0.54)).add(0, 0.10, 0)).lookTo(() -> rest[0].add(right.scale(0.14)).add(f.scale(0.48)).add(0, 0.16, 0)).fov(-0.06F, 0.02F).roll(0, 2).ease(CutList::linear);
         l.out(8);
         l.gaze(4, 7, () -> core, 0.9F, -2, 0).gaze(SHIME2, 5, () -> core.add(0, -0.4, 0), 0.95F, 3, -0.4F).gaze(HAJIKE, 3, () -> core.add(0, 1.6, 0), 0.8F, -4, 1.2F).gaze(NARU - 4, 9, () -> core.add(0, -2, 0), 0.4F).gaze(OWARI - 9, 9, null, 0);
         l.play();

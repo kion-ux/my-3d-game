@@ -663,16 +663,20 @@ final class ShopScreen extends NkScreen {
 
         boolean icons = icons();
         float left = Math.max(70F, vw * 0.27F) + 2F, right = vw - 6F, x = left;
-        int n = tabs.size();
-        float d = icons ? Mth.clamp((right - left - 46F) / Math.max(1, n - 1), 12F, 23F) : 0F, total = 0F, size = 8.6F;
-        if (!icons) {
-            for (String t : tabs) total += ink.width(InkFont.MIDASHI, name(t), size) + 15F;
-            if (total > right - left) size *= (right - left) / total;
-        }
+        float d = 0F, size = 8.6F, room = right - left;
+        int marks = 0;
+        for (String t : tabs) if (school(t) != null) marks++;
+        boolean small = false;
+        float words = words(ink, false, size);
+        if (marks > 0) {
+            small = room - words < marks * 17F; // 系統が増えて並び切らない時は、字の札を短い名にする
+            if (small) words = words(ink, true, size = 7.6F);
+            d = Mth.clamp((room - words) / marks, 9F, 23F);
+        } else if (words > room) size *= room / words;
         for (String t : tabs) {
             boolean on = t.equals(tab);
             School s = icons ? school(t) : null;
-            float w = s != null ? d : ink.width(InkFont.MIDASHI, name(t), size) + 11F, h = s != null ? d * 0.94F : 15F;
+            float w = s != null ? d : ink.width(InkFont.MIDASHI, name(t, small), size) + 11F, h = s != null ? d * 0.94F : 15F;
             float hv = zone("tab" + t, x, 0F, w, h + 8F, () -> open(t));
             float y = 4F + (on ? 3F : 0F) + hv * 1.5F + 1.2F * Mth.sin(time * 1.4F + x * 0.05F) * 0.4F;
             ink.fill(x + w * 0.28F, 0F, 0.8F, y + 1F, 0xFF6E2A20);
@@ -688,7 +692,7 @@ final class ShopScreen extends NkScreen {
             } else {
                 ink.slice(k.tab, x, y, w, h, on ? 0xFF7A3A26 : Kit.mix(0xFF3A2A22, 0xFF5A3A2A, hv), 0.4F);
                 ink.fill(x + 1F, y + h - 1F, w - 2F, 0.8F, t.equals(DAILY) ? 0xFFE0653C : 0x60F0D8A8);
-                ink.textCenter(InkFont.MIDASHI, name(t), x + w / 2F, y + h / 2F, size, on ? 0xFFFFF1D2 : 0xFFD8C8A8);
+                ink.textCenter(InkFont.MIDASHI, name(t, small), x + w / 2F, y + h / 2F, size, on ? 0xFFFFF1D2 : 0xFFD8C8A8);
                 x += w + 4F;
             }
         }
@@ -707,8 +711,16 @@ final class ShopScreen extends NkScreen {
         return false;
     }
 
-    private static String name(String t) {
-        return I18n.get("mise.shelf." + t);
+    /** 字で書いた札をぜんぶ並べた幅 */
+    private float words(Ink ink, boolean small, float size) {
+        float w = 0F;
+        for (String t : tabs) if (school(t) == null) w += ink.width(InkFont.MIDASHI, name(t, small), size) + 15F;
+        return w;
+    }
+
+    private static String name(String t, boolean small) {
+        String key = "mise.shelf." + t;
+        return I18n.get(small && I18n.exists(key + ".short") ? key + ".short" : key);
     }
 
     // ------------------------------------------------------------ 品書きの紙

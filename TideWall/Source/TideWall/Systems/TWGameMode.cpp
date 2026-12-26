@@ -93,7 +93,7 @@ void ATWGameMode::BeginPlay()
 			}
 		}
 	}
-	for (const TCHAR* const Id : { TEXT("P9"), TEXT("C57"), TEXT("S12"), TEXT("R44") })
+	for (const TCHAR* const Id : { TEXT("P9"), TEXT("C57"), TEXT("S12"), TEXT("R44"), TEXT("H5"), TEXT("L8") })
 	{
 		if (const FTWWeaponDef* const Def = TWFindWeapon(FName(Id)))
 		{
@@ -239,6 +239,14 @@ void ATWGameMode::Tick(float DeltaSeconds)
 	TickCoach(Dt, *Pawn);
 	TickAlarm(Dt);
 	TickWater(Dt);
+	if (UTWSfx* const Sound = Sfx())
+	{
+		// B で聞こえ始め、S で全開。上がるときは速く、冷めるときはゆっくり
+		const double Want = Dir.Phase == ETWPhase::Tower ? FMath::Clamp((Dir.StyleMeter - 1.4) / 2.6, 0.0, 1.0) : 0.0;
+		StyleMix += (Want - StyleMix) * TWExpAlpha(Want > StyleMix ? 2.5 : 0.8, Dt);
+		StyleMix = FMath::Abs(Want - StyleMix) < 0.005 ? Want : StyleMix;
+		Sound->Style(StyleMix);
+	}
 
 	if (Dir.Phase == ETWPhase::Failed && FailClock > 0.0)
 	{
@@ -320,6 +328,7 @@ void ATWGameMode::TickCoach(double Dt, const ATWPawn& Pawn)
 	const ETWMove Mode = Pawn.Mover().Mode;
 	int32 Did = Pawn.Mover().IsHooked() ? ETWLesson::Hook : 0;
 	Did |= Mode == ETWMove::WallRun || Mode == ETWMove::WallClimb ? ETWLesson::Wall : 0;
+	Did |= Pawn.Feats();
 	ETWAction Action = ETWAction::Striker;
 	int32 Rounds = 0;
 	bool bReady = false;
@@ -371,6 +380,10 @@ void ATWGameMode::TickCoach(double Dt, const ATWPawn& Pawn)
 		{
 			Say(bFlat ? INVTEXT("押している間は巻き取る。S を押すと止まって振り子になる。") : INVTEXT("深く引くと巻き取り、緩めると振り子。腕を強く手前へ引けば加速する。"), Tint, 5.0);
 		}
+		else if ((Fresh & ETWLesson::Kick) != 0)
+		{
+			Say(INVTEXT("軽い敵はフックで手元へ引き寄せられる。照準の印が橙になったら撃て。"), Tint, 5.0);
+		}
 	}
 
 	CoachClock -= Dt;
@@ -384,7 +397,10 @@ void ATWGameMode::TickCoach(double Dt, const ATWPawn& Pawn)
 	FText Line;
 	if (bCalm && (Todo & ETWLesson::Draw) != 0)
 	{
-		Line = bFlat ? INVTEXT("数字の 1 で拳銃を抜け。2 から 5 で持ち替える。") : INVTEXT("右の腰へ手を伸ばし、グリップを握って拳銃を抜け。");
+		// 装備の頁で替えられるので、今そこにある物の名前を言う
+		const UTWRig* const Rig = Pawn.Rig();
+		const FText Name = FText::FromString((Rig != nullptr ? Rig->IssuedIn(ETWSlot::HipRight) : FName(TEXT("P9"))).ToString());
+		Line = FText::Format(bFlat ? INVTEXT("数字の 1 で拳銃 {0} を抜け。2 から 6 で持ち替える。") : INVTEXT("右の腰へ手を伸ばし、グリップを握って拳銃 {0} を抜け。"), Name);
 	}
 	else if (bHub && (Todo & ETWLesson::Shoot) != 0)
 	{
@@ -410,6 +426,18 @@ void ATWGameMode::TickCoach(double Dt, const ATWPawn& Pawn)
 	else if (bCalm && (Todo & ETWLesson::Hook) != 0)
 	{
 		Line = bFlat ? INVTEXT("壁か屋根を見て、Q か E を押し続けろ。フックが飛ぶ。") : INVTEXT("空の手を壁か屋根へ向け、引き金でフックを撃て。");
+	}
+	else if (bCalm && (Todo & ETWLesson::Dash) != 0)
+	{
+		Line = bFlat ? INVTEXT("跳んだら、進みたい向きのキーを押してもう一度 Space。空中ダッシュだ。") : INVTEXT("跳んだら移動スティックを倒し、もう一度ジャンプ。空中ダッシュだ。");
+	}
+	else if ((bHub || Dir.Phase == ETWPhase::Tower) && (Todo & ETWLesson::Focus) != 0 && Pawn.Focus().CanStart())
+	{
+		Line = bFlat ? INVTEXT("V で集中。敵と敵の弾だけが遅くなる。") : (Save->bLeftHanded ? INVTEXT("左スティックを押し込め。敵と敵の弾だけが遅くなる。") : INVTEXT("右スティックを押し込め。敵と敵の弾だけが遅くなる。"));
+	}
+	else if (Dir.Phase == ETWPhase::Tower && Dir.Alive > 0 && (Todo & ETWLesson::Kick) != 0)
+	{
+		Line = INVTEXT("敵へ勢いよく飛び込め。ぶつかる瞬間に蹴りが出る。");
 	}
 	else if (bCalm && !bHub && (Todo & ETWLesson::Wall) != 0)
 	{
@@ -547,7 +575,14 @@ void ATWGameMode::WatchPhase()
 	const int32 Rank = Dir.Rank();
 	if (Rank > ShownRank && Sound != nullptr)
 	{
-		Sound->Play2D(TEXT("S_Rank_Up"), 0.5f, 1.0f + 0.06f * static_cast<float>(Rank));
+		if (Rank >= 4)
+		{
+			Sound->Play2D(Rank >= 5 ? TEXT("S_Rank_SS") : TEXT("S_Rank_S"), 0.8f);
+		}
+		else
+		{
+			Sound->Play2D(TEXT("S_Rank_Up"), 0.5f, 1.0f + 0.06f * static_cast<float>(Rank));
+		}
 	}
 	ShownRank = Rank;
 }
@@ -912,7 +947,7 @@ void ATWGameMode::HandOutTokens()
 // ---------------------------------------------------------------------------------------------------------------------
 // 知らせ
 
-void ATWGameMode::NotifyKill(ATWEnemy* Enemy, uint32 Style, const FVector& At)
+void ATWGameMode::NotifyKill(ATWEnemy* Enemy, const FTWDamage& Damage, const FVector& At)
 {
 	if (Enemy == nullptr)
 	{
@@ -920,18 +955,62 @@ void ATWGameMode::NotifyKill(ATWEnemy* Enemy, uint32 Style, const FVector& At)
 	}
 	const ETWEnemy Kind = Enemy->Kind();
 	Enemy->bHasToken = false;
-	Last = Dir.AddKill(Kind, Style);
+	FTWKill Kill;
+	Kill.Kind = Kind;
+	Kill.Style = Damage.Style;
+	Kill.Weapon = Damage.Weapon;
+	Kill.SinceDraw = Damage.SinceDraw;
+	Kill.bVortex = Damage.bVortex;
+	const FTWScoreEvent Before = Last;
+	Last = Dir.AddKill(Kill);
+	if (LastAge <= 0.0)
+	{
+		// 同じ瞬間にまとめて倒した。先に付いた技名と昇段を、後の 1 体で消さない
+		Last.Trick = Last.Trick != ETWTrick::None ? Last.Trick : Before.Trick;
+		Last.bRankUp = Last.bRankUp || Before.bRankUp;
+	}
 	LastAge = 0.0;
+	LastAt = At;
+	ATWPawn* const Pawn = Player();
+	if (Pawn != nullptr)
+	{
+		Pawn->Reward(Last);
+	}
 	if (Kind == ETWEnemy::Lockmaster)
 	{
 		bBossBeaten = true;
+		if (Pawn != nullptr)
+		{
+			Pawn->Focus().Cancel();             // 沈んでいく姿は元の速さで見せる
+		}
 		Dir.BossDefeated();
 	}
 	else if (UTWSfx* const Sound = Sfx())
 	{
-		// 連続撃破ほど少しずつ高く鳴らす
-		Sound->Play2D(TEXT("S_UI_Confirm"), 0.3f, 1.0f + 0.05f * static_cast<float>(FMath::Min(Dir.Chain - 1, 6)));
+		// 連続撃破ほど少しずつ高く、段位が高いほど強く鳴らす
+		const float Pitch = 1.0f + 0.05f * static_cast<float>(FMath::Min(Dir.Chain - 1, 6));
+		Sound->Play2D(TEXT("S_UI_Confirm"), 0.3f + 0.05f * static_cast<float>(Last.Rank), Pitch);
+		if (Last.Trick != ETWTrick::None)
+		{
+			// 曲(ニ短調)の音に乗る高さだけで上げる: 0, 3, 5, 7, 10, 12 半音
+			constexpr float Steps[6] = { 1.0f, 1.1892f, 1.3348f, 1.4983f, 1.7818f, 2.0f };
+			Sound->Play2D(TEXT("S_Trick"), 0.45f + 0.07f * static_cast<float>(Last.Rank), Steps[FMath::Clamp(Last.Rank, 0, 5)]);
+		}
 	}
+}
+
+void ATWGameMode::NotifyMotion(double Speed, bool bLanded)
+{
+	Dir.PlayerSpeed = Speed;
+	if (bLanded)
+	{
+		Dir.NotifyLanded();
+	}
+}
+
+void ATWGameMode::NotifyFocus()
+{
+	Dir.NotifyFocus();
 }
 
 void ATWGameMode::NotifyHurt()
@@ -1073,6 +1152,7 @@ void ATWGameMode::GoHub()
 	const ATWPawn* const Pawn = Player();
 	const UTWSave* const Save = Pawn != nullptr ? Pawn->Settings() : nullptr;
 	Dir.Init(++SpawnSeed, Save != nullptr ? Save->Difficulty : 1);
+	StyleMix = 0.0;
 	ShownPhase = ETWPhase::Hub;
 	ShownWave = INDEX_NONE;
 	ShownRank = 0;
@@ -1098,10 +1178,14 @@ void ATWGameMode::GoHub()
 void ATWGameMode::Begin()
 {
 	// 難易度はここで決まる。訓練中の変更も拾う
-	const ATWPawn* const Pawn = Player();
+	ATWPawn* const Pawn = Player();
 	const UTWSave* const Save = Pawn != nullptr ? Pawn->Settings() : nullptr;
 	Dir.Init(++SpawnSeed, Save != nullptr ? Save->Difficulty : 1);
 	Dir.StartMission();
+	if (Pawn != nullptr)
+	{
+		Pawn->Focus().Init(Dir.Level() <= 0);
+	}
 	TitleClock = 0.0;
 	bNewBest = false;
 	if (Pawn != nullptr && Pawn->Rig() != nullptr)

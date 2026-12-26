@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_MagEmpty",
+ "file": "SM_H5_MagEmpty.fbx",
+ "tris": 1294,
+ "verts": 680,
+ "slots": [
+  "MI_H5Mag"
+ ],
+ "size_cm": [
+  9.81,
+  3.08,
+  17.78
+ ],
+ "min_cm": [
+  -6.38,
+  -1.54,
+  -12.06
+ ],
+ "max_cm": [
+  3.43,
+  1.54,
+  5.72
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

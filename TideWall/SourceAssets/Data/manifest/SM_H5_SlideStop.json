@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_SlideStop",
+ "file": "SM_H5_SlideStop.fbx",
+ "tris": 904,
+ "verts": 476,
+ "slots": [
+  "MI_H5"
+ ],
+ "size_cm": [
+  3.69,
+  3.28,
+  0.5
+ ],
+ "min_cm": [
+  -3.47,
+  -1.64,
+  -0.29
+ ],
+ "max_cm": [
+  0.21,
+  1.64,
+  0.21
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

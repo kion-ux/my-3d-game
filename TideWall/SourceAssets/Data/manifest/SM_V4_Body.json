@@ -1,0 +1,27 @@
+{
+ "name": "SM_V4_Body",
+ "file": "SM_V4_Body.fbx",
+ "tris": 4608,
+ "verts": 2298,
+ "slots": [
+  "MI_V4"
+ ],
+ "size_cm": [
+  6.6,
+  4.8,
+  8.8
+ ],
+ "min_cm": [
+  -3.38,
+  -2.4,
+  -3.91
+ ],
+ "max_cm": [
+  3.22,
+  2.4,
+  4.9
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

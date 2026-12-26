@@ -59,6 +59,22 @@ private:
 	bool bPlaced = false;
 };
 
+/** 倒した敵の近くに短く出る技名と段位。視線の中央と、その下の字幕には重ねず、必ず少し上に置く */
+UCLASS()
+class TIDEWALL_API UTWTrickPanel : public UTWPanel
+{
+	GENERATED_BODY()
+
+public:
+	void Refresh(double Dt, const ATWPawn& Pawn, const ATWGameMode* Mode);
+
+private:
+	FVector Anchor = FVector::ZeroVector;       // 倒した敵の少し上
+	double Depth = 0.0;                         // 目からの距離。壁があれば手前へ寄せる
+	double Age = 1.0e9;
+	int32 SeenKills = 0;
+};
+
 /** メニュー盤: 開始・設定・再挑戦・結果 */
 UCLASS()
 class TIDEWALL_API UTWMenuPanel : public UTWPanel
@@ -66,7 +82,7 @@ class TIDEWALL_API UTWMenuPanel : public UTWPanel
 	GENERATED_BODY()
 
 public:
-	enum class EPage : uint8 { Title, Settings, Pause, Failed, Result, Help };
+	enum class EPage : uint8 { Title, Settings, Pause, Failed, Result, Help, Loadout };
 
 	void Show(EPage InPage, const FVector& Eye, const FRotator& View);
 	void Hide();
@@ -95,6 +111,8 @@ private:
 	void Place(const FVector& Eye, const FRotator& View);
 	void Go(EPage InPage);
 	void FillRows(const UTWSave& Save, bool bFlat);
+	void FillGear(const UTWSave& Save);
+	void ChangeGear(int32 Place, int32 Pick, ATWPawn& Pawn);
 	void ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn);
 	void SaveSettings();
 	void Layout(const ATWPawn& Pawn, const ATWGameMode* Mode);

@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_Glow",
+ "file": "SM_H5_Glow.fbx",
+ "tris": 188,
+ "verts": 112,
+ "slots": [
+  "MI_Arc_Glow"
+ ],
+ "size_cm": [
+  21.97,
+  3.43,
+  2.62
+ ],
+ "min_cm": [
+  -6.32,
+  -1.72,
+  3.72
+ ],
+ "max_cm": [
+  15.64,
+  1.72,
+  6.34
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

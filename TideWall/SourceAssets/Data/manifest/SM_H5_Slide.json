@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_Slide",
+ "file": "SM_H5_Slide.fbx",
+ "tris": 2043,
+ "verts": 1067,
+ "slots": [
+  "MI_H5"
+ ],
+ "size_cm": [
+  19.38,
+  2.92,
+  3.27
+ ],
+ "min_cm": [
+  -6.29,
+  -1.46,
+  -1.42
+ ],
+ "max_cm": [
+  13.1,
+  1.46,
+  1.85
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

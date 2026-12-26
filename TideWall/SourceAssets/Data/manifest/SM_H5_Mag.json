@@ -1,0 +1,28 @@
+{
+ "name": "SM_H5_Mag",
+ "file": "SM_H5_Mag.fbx",
+ "tris": 1514,
+ "verts": 800,
+ "slots": [
+  "MI_H5Mag",
+  "MI_Arc_Glow"
+ ],
+ "size_cm": [
+  9.81,
+  3.08,
+  17.78
+ ],
+ "min_cm": [
+  -6.38,
+  -1.54,
+  -12.06
+ ],
+ "max_cm": [
+  3.43,
+  1.54,
+  5.72
+ ],
+ "collisions": 2,
+ "vcol": false,
+ "uv": 1
+}

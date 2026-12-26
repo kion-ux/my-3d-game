@@ -20,7 +20,9 @@ REG = {}
 GOAL = [(k, float(v)) for k, v in (q.split() for q in """S_P9_Fire -14.5;S_C57_Fire -14.5;S_S12_Fire -12.5;S_R44_Fire -13;S_Tail_City -20;S_Casing -25;S_Hull -27;S_Dry -27;S_Selector -30;S_Hammer -27;S_Knife_Swing -25;S_Knife -23;S_Grab -26;S_Draw -25
 S_Holster -26;S_Grenade_Pin -25;S_Explosion -11;S_Mag -23;S_Slide -23;S_Bolt_ -18;S_Bolt -22.5;S_Pump -21.5;S_Shell -25;S_Cyl -24;S_Round -27;S_Eject -24;S_Hook_Miss -23;S_Hook_Release -25;S_Hook -19;S_Rope -26;S_Yank -23
 S_Step_Metal -25;S_Step_Water -24;S_Step -26;S_Land_Hard -20;S_Land -24;S_Jump -26;S_WallRun -24;S_Mantle -24;S_Imp_Plaster -23;S_Imp -21.5;S_Whiz -23;S_Drone_Alert -17;S_Charge -20;S_Sentinel_Step -20;S_Crawler_Leap -20;S_Enemy_Hit -21
-S_Enemy_Weak -18.5;S_Enemy_Death -15;S_Boss_Step -14.5;S_Boss_Steam -16;S_Lift_Stop -19;S_Lever -22;S_Target -20;S_UI_Hover -34;S_UI_Click -27;S_UI_Fail -24;S_Hurt -20;S_Low -23""".replace("\n", ";").split(";"))]
+S_Enemy_Weak -18.5;S_Enemy_Death -15;S_Boss_Step -14.5;S_Boss_Steam -16;S_Lift_Stop -19;S_Lever -22;S_Target -20;S_UI_Hover -34;S_UI_Click -27;S_UI_Fail -24;S_Hurt -20;S_Low -23
+S_Dash -21;S_AirJump -23;S_Focus_In -19;S_Focus_Out -21;S_Dodge -20;S_Deflect -17;S_Kick -14.5;S_Trick -20;S_Rank_SS -13;S_Rank_S -14.5;S_H5_Fire -16;S_H5_Lock -28;S_L8_Charge -19;S_L8_Fire -10.5;S_CellIn -21.5;S_CellOut -22.5
+S_T1_Draw -21;S_T1_Swing -22.5;S_T1_Hit -17.5;S_T1_Wave -16;S_V4_Arm -22;S_V4_Implode -11""".replace("\n", ";").split(";"))]
 
 
 def snd(name, cls, peak=-7.0, var=1, loop=False, stereo=False, tail=.12):
@@ -718,12 +720,210 @@ def _(r, i):
     return room(o, "hall", -9, 1.0)
 
 
+# ===================================================================== STYLE (dash, focus, deflect, kick, H5, L8, T1, V4)
+D2F = 73.416 * .94                                               # D2 as it sounds while the focus slows the music to 0.94
+def tear(r, n, env, f=(1600, 9500), dens=8000, rate=160):
+    """silk or air being torn: very dense fibre snaps, the density flutters"""
+    a = env * np.clip(.6 + .8 * lfo(n, r, rate), 0, 3)
+    return unit(unit(resonate(dust(n, r, dens * env + 1, 2.2), modes(r, f[0], f[1], 16, .0016, .2, .1)) * a) + .4 * unit(bp(wn(n, r), *f) * a * env))
+def arcs(r, n, env, hum=100.0, f=(2000, 12000), dens=3200):
+    """electric discharge: random snaps gated by a supply frequency"""
+    gate = np.clip(np.sin(phase(hum * (1 + .05 * lfo(n, r, 9)), n)), 0, 1) ** 5; e = dust(n, r, dens * env * (.06 + gate) + .01, 3.2) * env ** .5
+    return unit(resonate(e, modes(r, f[0], f[1], 16, .0015, .2, .15)) + 1.2 * hp(e, 3500))
+def drop(n, f0, f1, tau, gl, drive=1.2, att=.0012):
+    """falling sub tone; the drive adds overtones that small speakers can show"""
+    t = T(n); return clip(np.sin(PI2 * (f1 * t + (f0 - f1) * gl * (1 - np.exp(-t / gl)))), drive) * (1 - np.exp(-t / att)) * np.exp(-t / tau)
+def wire(r, n, f, env, K=11, tilt=.6, B=.0011):
+    """singing wire: stiff string partials on a pitch curve, every partial a beating pair"""
+    f = np.broadcast_to(f, (n,)); p = phase(f); y = np.zeros(n)
+    for k in range(1, K + 1):
+        q = k * np.sqrt(1 + B * k * k)
+        if np.max(f) * q < 19000: y += k ** -tilt * r.uniform(.5, 1) * (np.sin(q * p + r.uniform(0, 6)) + .6 * np.sin(q * 1.0027 * p + r.uniform(0, 6)))
+    return y * env
+def saw(r, ph, b):
+    """soft saw, b = brightness 0..1"""
+    k = np.arange(1, 41); return look(table(np.array([k ** -1.0 / (1 + (k / (1.2 + 30 * q ** 1.5)) ** 4) for q in np.linspace(0, 1, 10)]), r), ph / PI2, b)
+
+
+@snd("S_Dash", "foley", -6, 2, tail=.25)
+def _(r, i):
+    n = N(.44); t = T(n); c = [.046, .040][i]; air = whoosh(r, n, c, [.026, .022][i], [420, 520][i], [3300, 4000][i], .75, .7); rip = tear(r, n, np.where(t < c, bump(n, c, .013), np.exp(-(t - c) / .045)), (1500, 10500), 9000, 210)
+    trail = unit(tvn(n, r, lambda f, q: peakf(f, 2600 * np.exp(-q / .16) + 420, .7) * np.clip((q - .03) / .03, 0, 1) * np.exp(-q / .085), nfft=512, hop=128))
+    return room(clip(seq(n, (0, 1, air), (0, .62, rip), (0, .4, trail), (.006, .30, drop(N(.3), [190, 215][i], 62, .055, .022, 1.6, .004)), (.012, .22, cloth(r, N(.25), bump(N(.25), .06, .035), 500, 5000))), 1.2), "street", -14, .22)
+@snd("S_AirJump", "foley", -6, tail=.25)
+def _(r, i):
+    n = N(.46); t = T(n); up = whoosh(r, n, .055, .034, 480, 2300, .55, .35); f = 300 + 330 * np.clip(t / .12, 0, 1) ** .7                     # puff, then the vortex ring sings upwards
+    ring = tvn(n, r, lambda f, q: (peakf(f, 420 + 520 * np.clip(q / .14, 0, 1), .09, 3) + .5 * peakf(f, 1260 + 1500 * np.clip(q / .14, 0, 1), .07, 3)) * np.clip(q / .02, 0, 1) * np.exp(-q / .08), nfft=1024, hop=128)
+    return room(seq(n, (0, .6, drop(N(.25), 165, 78, .04, .015, 1.4, .002)), (0, .5, unit(bp(wn(N(.08), r), 500, 6000) * dec(N(.08), .012, .001))), (.004, 1, up), (.012, .55, unit(ring)), (.012, .12, harm(phase(f), [1, .3, .1]) * dec(n, .06, .012))), "street", -15, .22)
+@snd("S_Focus_In", "ui", -7, stereo=True, tail=.2)
+def _(r, i):
+    n = N(1.0); t = T(n); c = .235; e = np.where(t < c, np.clip(t / c, 0, 1) ** 2.6, np.exp(-(t - c) / .006)); out = []                    # the air is pulled away: swell, closing pitch, cut
+    for k in range(2):
+        q = rng("focusin", k); w = np.clip(1 - t / c, 0, 1) ** .7                                                                      # wide at first, mono at the cut
+        a = lambda z: tvn(n, z, lambda f, u: peakf(f, 6200 * (520 / 6200) ** np.clip(u / c, 0, 1), .75) + .4 * peakf(f, 9000 * (1900 / 9000) ** np.clip(u / c, 0, 1), .25), nfft=512, hop=128)
+        out.append(w * a(q) + (1 - w) * a(rng("focusin", "m")))
+    x = np.array(out); x = x / np.max(np.abs(x * e)) * e; f = np.interp(t, [0, c, c + .12, 1], [73.4 * 2, 73.4 * 2, D2F * 2, D2F * 2])
+    low = drop(n - N(c), 150, D2F, .16, .035, 1.8, .003); hum = harm(phase(f), [.8, .5, .28, .1]) * np.interp(t, [0, c, c + .05, 1], [0, 0, 1, 0]) ** 1.3; y = np.zeros(n); add(y, low, c, .42); y += .13 * hum; y += .05 * modal(n, [2205, 2212], [.2, .18], [1, .7]) * np.clip(1 - t / .3, 0, 1)
+    return room(1.0 * x + y, "airy", -17, .3)
+@snd("S_Focus_Out", "ui", -7, stereo=True, tail=.25)
+def _(r, i):
+    n = N(.8); t = T(n); out = []                                                                                                   # the air rushes back and opens to both sides
+    for k in range(2):
+        z = tvn(n, rng("focusout", k), lambda f, u: (peakf(f, 480 * (5200 / 480) ** np.clip(u / .2, 0, 1), .9) + .3 * peakf(f, 8000, .5) * np.clip(u / .12, 0, 1)) * np.clip(u / .05, 0, 1) ** 1.5 * np.exp(-np.maximum(u - .07, 0) / .1), nfft=512, hop=128); out.append(unit(z))
+    f = np.interp(t, [0, .14, .8], [D2F * 2, 73.4 * 2, 73.4 * 2]); y = .5 * drop(n, 62, 92, .085, .05, 1.8, .003) + .2 * harm(phase(f), [.8, .6, .4, .25, .12]) * np.interp(t, [0, .06, .4, .8], [0, 1, .2, 0]); return room(.6 * np.array(out) + y, "airy", -14, .4)
+@snd("S_Focus_Loop", "ui", -9, loop=True, stereo=True)
+def _(r, i):
+    n = LN(3.2); t = T(n); L = n / SR; p = np.zeros(n)
+    for k in range(3):
+        for d, g, w in ((.06, 1, .075), (.33, .6, .06)): u = (t - (k * L / 3 + d) + L / 2) % L - L / 2; p += g * np.exp(-.5 * (u / np.where(u < 0, w * .55, w * 1.5)) ** 2)     # soft double swell, 56 per minute
+    out = []; w = 1 + .12 * lfo(n, r, .8); f = [cyc(D2F * k, n) for k in (1, 2, 3, 4, 6)]
+    for c in range(2):
+        q = rng("focusloop", c); x = sum(g * (np.sin(PI2 * fk * t + q.uniform(0, .7)) + .45 * np.sin(PI2 * (fk + SR / n) * t + q.uniform(0, 6))) * (.3 + s * p) for fk, g, s in zip(f, (.62, .85, .62, .46, .16), (.8, 1, 1, 1, .8)))
+        out.append(x * w + .06 * shaped(n, q, [(90, -30), (260, 0), (480, -3), (1200, -18), (6000, -50)]) * (.4 + .6 * p) + .010 * shaped(n, q, [(1500, -30), (5200, 0), (7000, -8), (14000, -30)]))
+    return croom(np.array(out), "airy", -18)
+@snd("S_Dodge", "ui", -7, stereo=True, tail=.3)
+def _(r, i):
+    n = N(.75); t = T(n); c = .085; u = (t - c) * 26; A = 1 / np.sqrt(1 + u * u); dop = 1 / (1 + .32 * u / np.sqrt(1 + u * u))                       # the bolt passes from left to right, a glass edge rings
+    x = unit(tvn(n, r, lambda f, q: peakf(f, 3600 * np.interp(q.ravel(), t, dop).reshape(q.shape), .5) * np.interp(q.ravel(), t, A).reshape(q.shape), nfft=256, hop=64)); x += .3 * harm(phase(1500 * dop), [1, .6, .5, .3, .2]) * A ** 1.3 * (1 + .5 * lfo(n, r, 180))
+    pan = np.clip(.5 + .5 * np.tanh(u * .55), .04, .96); edge = modal(n, [1174.7, 1178.5, 1760, 2349.3, 3520, 5274], [.17, .16, .13, .1, .07, .04], [.7, .5, 1, .8, .45, .3]); y = np.zeros(n); add(y, unit(edge), c, .34); add(y, tear(r, N(.12), dec(N(.12), .02), (3500, 12000)), c - .004, .3); add(y, drop(N(.3), 170, 66, .05, .02, 1.5), c, .45)
+    return room(np.array([x * np.cos(pan * np.pi / 2), x * np.sin(pan * np.pi / 2)]) * 1.2 + y, "airy", -13, .4)
+@snd("S_Deflect", "gun", -5, 2, tail=.25)
+def _(r, i):
+    n = N(.85); t = T(n); f0 = [2349.3, 2093.0][i]; g = f0 * 2 ** (np.clip((t - .012) / [.20, .17][i], 0, 1) ** .8 * [.583, .75][i])                 # ping, then the energy runs away upwards
+    ping = hit(r, N(.6), (f0 * np.array([.5, 1, 1.0035, 1.51, 2.02, 2.74, 3.63, 4.9]), np.array([.10, .15, .14, .1, .08, .055, .035, .02]), np.array([.35, 1, .7, .55, .65, .5, .4, .3])), .09, 3, 1.2, .35, .5)
+    up = harm(phase(g), [1, .3, .16, .07]) * dec(n, .13, .01) + .5 * harm(phase(g * 1.498), [1, .2]) * dec(n, .1, .02); zip_ = unit(tvn(n, r, lambda f, q: peakf(f, 2600 * 2 ** (np.clip(q / .2, 0, 1) * 1.7), .3) * np.exp(-q / .07) * np.clip(q / .004, 0, 1), nfft=256, hop=64))
+    return room(clip(seq(n, (0, 1, ping), (0, .5, clack(r, N(.16), [1500, 1300][i], 13000, 18, .018, (260, .016, .9), .12, 3, 1.5)), (.004, .34, unit(up)), (.002, .4, zip_), (0, .4, arcs(r, N(.2), dec(N(.2), .035), 180)), (0, .45, drop(N(.2), 230, 95, .03, .012, 1.5, .0005))), 1.3), "street", -11, .45)
+@snd("S_Kick", "foley", -2, tail=.25)
+def _(r, i):
+    n = N(1.0); plate = hit(r, N(.8), modes(r, 215, 11000, 32, .13, .5, -.12), .28, 5, 7, .45, .5)
+    x = seq(n, (0, .80, drop(N(.5), 190, 50, .075, .018, 2.6, .0008)), (0, .7, sole(r, N(.25), 96)), (0, 1.0, unit(bp(wn(N(.12), r), 260, 7500) * dec(N(.12), .014, .0002))), (.0015, 1.35, plate), (.004, .9, clack(r, N(.3), 620, 9500, 20, .03, (150, .03, 1.2), .3, 6, 9)), (.03, .16, spring(r, N(.4), 420, .08)), (.07, .2, unit(resonate(dust(N(.5), r, 260 * dec(N(.5), .1)), modes(r, 700, 7000, 14, .014)))), (.02, .22, whoosh(r, N(.4), .07, .05, 260, 1200, .7)))
+    return room(clip(x, 1.8), "street", -10, .5)
+
+
+def bright_note(r, n, f, tau=.22):
+    """struck glass and steel, the voice of the trick and rank signals"""
+    return unit(modal(n, [f, f * 1.0018, f * 2.003, f * 3.01, f * 5.43, f * 8.2], [tau, tau * .9, tau * .6, tau * .35, tau * .14, tau * .06], [1, .6, .5, .22, .25, .16])) + .3 * unit(tongue(r, n, f, tau, .8))
+def stab(r, n, fs, su=.5, re=.2, b=.8):
+    """short synthetic brass chord: detuned soft saws, filter snap"""
+    t = T(n); L = n / SR; a = (1 - np.exp(-t / .004)) * (su + (1 - su) * np.exp(-t / .07)) * np.clip((L - t) / re, 0, 1) ** 1.3; q = np.clip(b * (.3 + .7 * np.exp(-t / .13)), 0, 1); y = 0
+    for f in fs:
+        for d in (.9957, .9985, 1.0015, 1.0046): y = y + saw(r, phase(f * d, n) + r.uniform(0, 6), q)
+    return unit(clip(unit(y) * a, 1.6))
+@snd("S_Trick", "ui", -7, stereo=True, tail=.25)
+def _(r, i):                                                                                                                       # A - D, the leap of the combat motif, no third: fits every chord step of D minor
+    n = N(.75); return room(notes(r, n, [(0, bright_note(r, N(.4), 880, .10), -.25, .55), (.062, bright_note(r, N(.65), 1174.7, .17), .2, 1), (.062, bright_note(r, N(.5), 1760, .11), .35, .4), (.062, bright_note(r, N(.4), 587.3, .12), -.1, .4),
+        (0, tear(r, N(.09), bump(N(.09), .05, .014), (3500, 12000)), 0, .2), (.060, clack(r, N(.1), 2200, 11000, 12, .009, (420, .012, .9), .14, 2, .8), 0, .4)]), "airy", -14, .4)
+def shine(r, n, c, w): return tvn(n, r, lambda f, q: peakf(f, 2500 * 2 ** (np.clip(q / c, 0, 1) * 1.6), .45) * np.where(q < c, np.exp(-.5 * ((q - c) / w) ** 2), np.exp(-(q - c) / (w * 1.4))), nfft=512, hop=128)
+@snd("S_Rank_S", "ui", -5, stereo=True, tail=.25)
+def _(r, i):
+    h = .216; L = [(k * h / 3, bright_note(r, N(1.0), f, .16 + .03 * k), -.45 + .3 * k, .32 + .06 * k) for k, f in enumerate((587.3, 698.5, 880, 1174.7))]                              # D F A D on the sixteenth triplets of the combat tempo, landing on a D minor stab
+    L += [(h, stab(r, N(.95), (146.8, 220, 293.7, 349.2, 440), .45, .55, .85), p, .5) for p in (-.55, .55)] + [(h, drop(N(.7), 180, 73.4, .17, .03, 2.0), 0, .95), (h, membrane(N(.9), r, 74, .2, .8), 0, .5), (h, unit(bp(wn(N(.3), r), 900, 11000) * dec(N(.3), .035, .0005)), 0, .3), (h, bright_note(r, N(1.3), 1174.7, .32), .1, .3)]
+    for p in (-.7, .7): L.append((0, unit(shine(r, N(.6), h, .07)), p, .28))
+    return room(notes(r, N(1.6), L), "hall", -11, .9)
+@snd("S_Rank_SS", "ui", -5, stereo=True, tail=.25)
+def _(r, i):
+    h = .324; L = []                                                                                                               # B flat - C - D over three dotted steps: the heroic cadence of the minor key, open fifth on top
+    for t0, d, fs, g in ((0, .26, (116.5, 174.6, 233.1, 293.7, 349.2), .42), (h / 2 * 1, .20, (130.8, 196, 261.6, 329.6, 392), .46), (h, 1.7, (146.8, 220, 293.7, 440, 587.3, 659.3), .58)):
+        L += [(t0, stab(r, N(d), fs, .6, .06 if d < 1 else 1.1, .9), p, g) for p in (-.6, .6)] + [(t0, drop(N(.25 if d < 1 else 1.1), fs[0] * 2, fs[0] / 2 if d > 1 else fs[0], .06 if d < 1 else .30, .03, 2.0), 0, .55 if d < 1 else 1.1), (t0, membrane(N(.9), r, 70, .2, .8), 0, .3 if d < 1 else .7)]
+    L += [(h + .054 * k, bright_note(r, N(1.6), f, .30), (-.5, .5)[k % 2] * (1 - k * .08), .34) for k, f in enumerate((587.3, 698.5, 880, 1046.5, 1174.7, 1396.9, 1760, 2349.3))]
+    L += [(h, unit(bp(wn(N(1.3), r), 3500, 15000) * dec(N(1.3), .28, .001)), p, .20) for p in (-.8, .8)] + [(h, unit(horn(r, N(1.9), f, sw(N(1.9), .05, .8, 1.0))), p, .26) for f, p in ((146.8, -.4), (220, .4), (293.7, 0))]
+    for p in (-.8, .8): L.append((0, unit(shine(r, N(.9), h, .11)), p, .3))
+    return room(notes(r, N(2.6), L), "hall", -9, 1.3)
+
+
+@snd("S_H5_Fire", "gun", -1, 3, tail=.3)
+def _(r, i):                                                                                                                       # 18 shots a second: dry, high, over quickly; a coil snap instead of a brass clatter
+    n = N(.42); t = T(n); f = [1.0, 1.035, .967][i]; x = blast(r, n, .25 * r.uniform(.95, 1.06), (.55, .0055), (.42, .0105), (.20, .018), .62, 158 * f, .023, .35); z = harm(phase((700 + 5200 * np.exp(-t / .0065)) * f), [1, .45, .25, .12]) * dec(n, .013, .0003)
+    x = clip(unit(x) * 1.25, 2.0) + .20 * z; y = x + dB(-14) * sg.fftconvolve(lp(x, 7000, 1), IR("street"))[:n] / .4; add(y, clack(r, N(.07), 2300 * f, 11500, 12, .007, (620, .008, .6), .12, 2, .8), .017, .09); add(y, arcs(r, N(.08), dec(N(.08), .012), 240, (3500, 13000)), .002, .10); return y * np.exp(-np.maximum(t - .10, 0) / .09)
+@snd("S_H5_Lock", "gun", -12)
+def _(r, i):
+    n = N(.17); y = np.zeros(n)
+    for t0, f, g in ((0, 1760, .7), (.042, 2349.3, 1)): m = N(.09); add(y, harm(phase(f, m), [1, .12, .16, .05]) * dec(m, .014, .0012), t0, g)
+    add(y, clack(r, N(.05), 3200, 11000, 8, .005, (900, .006, .5), .1, 1, .4), .041, .25); return room(y, "close", -14, .06)
+@snd("S_L8_Charge", "gun", -6, tail=.008)
+def _(r, i):                                                                                                                       # exactly 0.38 s = ChargeTime; starts from nothing (the game plays it as a loop) and is cut off by the shot
+    n = N(.38); t = T(n); u = t / .38; f = 146.8 * 2 ** (3.5 * u ** 1.25); k = np.cumsum(9 + 24 * u ** 1.4) / SR; pulse_ = .72 + .28 * np.cos(PI2 * k) ** 3                              # seven coils take over one after the other
+    coil = saw(r, phase(f), np.clip(.25 + .7 * u, 0, 1)) + .7 * saw(r, phase(f * 1.506), np.clip(.15 + .7 * u, 0, 1)) + .5 * saw(r, phase(f * .5), .5 * u); wh = harm(phase(2349 * 2 ** (1.75 * u ** 1.1)), [1, .3, .1]) * u ** 1.4 * (1 + .35 * np.sin(phase(100 + 260 * u)))
+    hiss = unit(tvn(n, r, lambda q, z: peakf(q, 900 * 2 ** (3.3 * np.clip(z / .38, 0, 1)), .5) * np.clip(z / .38, 0, 1) ** 1.8, nfft=512, hop=128)); hum = harm(phase(55 * 2 ** (1.0 * u)), [.5, 1, .7, .5, .3, .2]) * (.35 + .65 * u)
+    return clip((.62 * unit(coil) * pulse_ + .20 * unit(wh) + .34 * hiss + .15 * unit(hum)) * (.03 + .97 * u ** 1.5) + .26 * arcs(r, n, u ** 2.2, 200, (2500, 12000), 2600) * u, 1.5)
+@snd("S_L8_Fire", "gun", -1, 2, tail=.3)
+def _(r, i):
+    n = N(2.7); t = T(n); x = blast(r, n, 1.15, (.62, .017), (.66, .036), (.34, .075), .55, 70, .07, 1.2, .0001); tz = .0012                              # thunder: one sharp shock, then a torn cluster of later arrivals
+    for k in range(26):
+        tz += .0011 * 1.17 ** k * r.uniform(.5, 1.5); m = N(.0003 + .00022 * k * r.uniform(.6, 1.3)) + 4
+        if tz < .14: add(x, lp(np.r_[np.linspace(1, -1, m), np.zeros(120)], 12500 * .93 ** k, 1), tz, 1.5 * .90 ** k * r.choice([-1, 1]) * r.uniform(.5, 1))
+    x = clip(unit(x) * 1.35, 2.8); sub = drop(n, [158, 146][i], [31, 29][i], .36, .105, 2.4, .0025); roll = lp(wn(n, r), 210, 2) * np.clip(t / .09, 0, 1) * np.exp(-t / .55) * np.clip(1 + .9 * lfo(n, r, 7), .1, 3)
+    env = np.clip((t - .02) / .05, 0, 1) * np.clip(1 + .9 * lfo(n, r, 13), 0, 3); el = unit(clip(arcs(r, n, env * np.exp(-t / .9), [100, 120][i], (1800, 11000), 5200), 5.0) * np.clip((t - .02) / .05, 0, 1) * np.exp(-t / .26)); rail = modal(n, np.array([587.3, 592, 1187, 1760, 2673, 4130, 6200]) * [1, 1.06][i], [.42, .4, .3, .24, .16, .1, .05], [.6, .5, 1, .7, .6, .4, .3], [0, 1, 2, 3, 4, 5, 6])
+    fall = harm(phase((160 + 3300 * np.exp(-t / .10)) * [1, 1.05][i]), [1, .5, .35, .2, .12]) * dec(n, .15, .004) * (1 + .5 * np.sin(phase(100, n)))
+    y = x + .46 * sub + .15 * unit(roll) + .50 * el + .085 * unit(rail) * np.clip(t / .01, 0, 1) + .19 * unit(fall); return y + dB(-6) * sg.fftconvolve(lp(x + .30 * el, 6500, 1), IR("basin"))[:n] / .4 + dB(-9) * sg.fftconvolve(hp(x, 170), IR("street"))[:n] / .4
+@snd("S_CellIn", "gun", -6)
+def _(r, i):
+    n = N(.62); t = T(N(.42)); f = np.interp(t, [0, .05, .051, .11, .111, .2, .42], [220, 220, 330, 330, 440, 587, 587]); pw = saw(r, phase(f), .5 * np.ones(len(t))) * np.interp(t, [0, .01, .22, .42], [0, 1, .7, 0]) * (1 + .3 * np.sin(phase(100, len(t))))
+    return mech(r, seq(n, (0, .4, slide(r, N(.07), 0, .045, 1, (900, 6000), .8)), (.040, 1, clack(r, N(.24), 640, 10500, 22, .020, (185, .026, 1.5), .35, 5, 4)), (.050, .5, clack(r, N(.12), 2000, 11500, 12, .010, (0, 0, 0))), (.048, .30, arcs(r, N(.1), dec(N(.1), .018), 200)), (.115, .55, clack(r, N(.16), 1250, 10000, 16, .014, (330, .016, 1))), (.12, .20, unit(pw)), (.05, .3, drop(N(.2), 140, 72, .04, .02))))
+@snd("S_CellOut", "gun", -7)
+def _(r, i):
+    n = N(.6); t = T(N(.34)); f = 660 * np.exp(-t / .13) + 90; pw = saw(r, phase(f), np.clip(.7 - 1.6 * t, .05, 1)) * np.interp(t, [0, .006, .34], [0, 1, 0]) ** 1.4 * (1 + .3 * np.sin(phase(100, len(t))))
+    return mech(r, seq(n, (0, .85, clack(r, N(.14), 1500, 10500, 16, .012, (420, .014, 1), .2, 3, 2)), (.004, .30, unit(pw)), (.008, .35, unit(tvn(N(.2), r, lambda f, q: peakf(f, 3800, 1) * np.exp(-q / .04), nfft=512, hop=128))), (.03, .7, slide(r, N(.24), .005, .19, 1, (800, 5600), .35)), (.20, .6, clack(r, N(.18), 580, 8000, 18, .02, (240, .022, 1.1), .5))))
+
+
+@snd("S_T1_Draw", "gun", -8, tail=.3)
+def _(r, i):
+    n = N(1.15); t = T(n); v = np.interp(t, [0, .02, .16, .235, .25], [0, .5, 1, .8, 0]); md = modes(r, 1300, 12500, 20, .012, .3, 0); sc = unit(scrape(n, r, v, md, 3600, (2200, 11000)) * (.35 + .65 * np.clip(t / .2, 0, 1)))
+    f = 587.3 * (1 + .012 * np.exp(-np.maximum(t - .24, 0) / .05)); sing = wire(r, n, f, np.clip((t - .10) / .13, 0, 1) ** 2 * np.exp(-np.maximum(t - .24, 0) / .24), 10, .15); ring = modal(n - N(.24), [2349.3, 2357, 3987, 5710, 8350], [.30, .28, .18, .12, .07], [1, .8, .6, .45, .3])
+    return room(seq(n, (0, .45, clack(r, N(.12), 1500, 10000, 14, .012, (420, .014, .8))), (0, .8, sc), (0, .32, unit(sing)), (.24, .42, unit(ring)), (.238, .35, clack(r, N(.1), 2600, 12000, 12, .012, (0, 0, 0))), (.10, .35, whoosh(r, N(.5), .15, .05, 500, 2600, .6, .4))), "close", -9, .2)
+@snd("S_T1_Swing", "gun", -6, 3, tail=.25)
+def _(r, i):
+    n = N(.46); t = T(n); c = [.115, .13, .10][i]; w = [.036, .042, .030][i]; v = np.where(t < c, np.exp(-.5 * ((t - c) / w) ** 2), np.exp(-.5 * ((t - c) / (w * .85)) ** 2)); f = [587.3, 523.3, 698.5][i] * (.80 + .30 * v - .10 * np.clip((t - c) / .1, 0, 1))
+    y = .75 * whoosh(r, n, c, w, [480, 400, 560][i], [3000, 2500, 3500][i], .5, .5) + .55 * tear(r, n, v ** 2.2, (2300, 11500), 9500, 240) + .38 * unit(wire(r, n, f, (v ** 1.3 + .12 * np.clip((t - c) / .02, 0, 1) * np.exp(-np.maximum(t - c, 0) / .09)) * (1 + .4 * np.sin(phase(93, n))), 12, .25)) + .2 * whoosh(r, n, c, w * 1.3, 140, 420, .6)
+    return room(y, "close", -14, .12)
+@snd("S_T1_Hit", "gun", -3, 2, tail=.25)
+def _(r, i):
+    n = N(.62); t = T(n); cut = tear(r, N(.16), dec(N(.16), .028, .0004), (2600, 12500), 11000, 300); f = [1174.7, 1046.5][i] * (1 - .22 * np.clip(t / .12, 0, 1))
+    return room(clip(seq(n, (0, 1, clack(r, N(.3), [820, 700][i], 12500, 22, .032, (170, .026, .7), .14, 4, 3)), (0, 1.3, cut), (0, .42, drop(N(.3), 190, 62, .05, .018, 1.8, .0006)), (.002, .5, unit(wire(r, n, f, dec(n, .09, .001) * (1 + .5 * np.sin(phase(120, n))), 9, .2))), (.008, .35, slide(r, N(.14), 0, .1, 1, (3000, 12000), .2)), (.01, .30, arcs(r, N(.4), dec(N(.4), .07), 120))), 1.4), "street", -12, .4)
+@snd("S_T1_Wave", "gun", -5, tail=.3)
+def _(r, i):
+    n = N(1.25); t = T(n); c = .05; e = np.where(t < c, np.exp(-.5 * ((t - c) / .018) ** 2), np.exp(-(t - c) / .20)); g = 420 * 2 ** (1.4 * np.exp(-t / .22)); air = tvn(n, r, lambda f, q: peakf(f, 700 + 4300 * np.exp(-q / .16), .8) + .35 * peakf(f, 7200 * np.exp(-q / .5), .4), nfft=512, hop=128) * e
+    d = np.clip(.0004 + .0042 * t / .9, 0, .0046) * SR; k = np.arange(n) - d; fl = air + .75 * np.interp(k, np.arange(n), air)                             # moving comb: the crescent flies off
+    wv = wire(r, n, g, e * (1 + .45 * np.sin(phase(74 * np.exp(-t / .8) + 20))), 10, .3); return room(clip(seq(n, (0, 1, unit(fl)), (0, .45, unit(wv)), (0, .6, tear(r, n, e ** 1.6, (1900, 10500), 8500, 140)), (.03, .62, drop(N(.8), 210, 54, .15, .05, 2.0, .004)), (.044, .35, unit(bp(wn(N(.06), r), 1500, 12000) * dec(N(.06), .008, .0003)))), 1.5), "street", -9, .6)
+@snd("S_T1_Hum_Loop", "gun", -12, loop=True)
+def _(r, i):
+    n = LN(2.4); t = T(n); f = cyc(146.8, n); a = 1 + .16 * lfo(n, r, 2.2); x = np.zeros(n)
+    for k, g in ((1, .55), (2, 1), (3, .55), (4, .62), (6, .22), (8, .26), (12, .13), (16, .10), (24, .05)):
+        q = cyc(f * k * np.sqrt(1 + .0011 * k * k * .25), n); x += g * (np.sin(PI2 * q * t + r.uniform(0, 6)) + .7 * np.sin(PI2 * (q + (1 + k % 3) * SR / n) * t + r.uniform(0, 6))) * (1 + .2 * lfo(n, r, 3))
+    am = 1 + .16 * np.sin(PI2 * cyc(73.4, n) * t); hiss = shaped(n, r, [(1500, -34), (4000, -6), (7200, 0), (11000, -8), (16000, -24)]) * (1 + .4 * lfo(n, r, 9)); return x * a * am / 3 + .05 * hiss
+
+
+@snd("S_V4_Arm", "gun", -7, tail=.12)
+def _(r, i):
+    n = N(1.0); t = T(n); u = np.clip(t / .8, 0, 1); f = 90 * 2 ** (2.6 * u ** .8); spin = saw(r, phase(f), .25 + .4 * u) * (1 + .35 * np.sin(phase(f / 6))) * u ** .6 * np.clip((1.0 - t) / .16, 0, 1); air = tvn(n, r, lambda q, z: peakf(q, 500 * 2 ** (2.4 * np.clip(z / .8, 0, 1)), .35) * np.clip(z / .8, 0, 1) * np.clip((1.0 - z) / .16, 0, 1), nfft=512, hop=128)
+    y = seq(n, (0, .7, clack(r, N(.16), 1300, 10000, 16, .016, (360, .016, 1))), (.0, .30, unit(spin)), (0, .22, unit(air)), (.05, .4, clack(r, N(.1), 2400, 11000, 12, .009, (0, 0, 0))))
+    for k, (t0, q) in enumerate(((.10, 587.3), (.26, 880), (.42, 1174.7))): m = N(.2); add(y, harm(phase(q, m), [1, .3, .3, .1, .08]) * dec(m, .035, .002), t0, .34 + .05 * k)
+    return room(y, "close", -11, .12)
+@snd("S_V4_Pull_Loop", "gun", -7, loop=True)
+def _(r, i):                                                                                                                       # endless climb (Shepard tones, one octave per loop) over a churning low: it keeps pulling
+    n = LN(1.6); t = T(n); L = n / SR; u = t / L; x = np.zeros(n); lo = 36.708
+    for k in range(8):
+        z = k + u; f = lo * 2 ** z; ph = PI2 * lo * 2 ** k * L * (2 ** u - 1) / np.log(2); a = np.exp(-.5 * ((z - 3.2) / 1.75) ** 2)
+        off = PI2 * sum(lo * 2 ** j * L / np.log(2) for j in range(k)); x += a * (np.sin(ph + off) + .35 * np.sin(2 * (ph + off)) + .5 * np.sin(1.4983 * (ph + off)) * np.sin(np.pi * u) ** .5)
+    su = tvn(n, r, lambda f, q: sum(np.exp(-.5 * ((k + q / L - 2.6) / 1.1) ** 2) * peakf(f, 160 * 2.0 ** (k + q / L), .22, 2.6) for k in range(6)), wrap=True); ch = 1 + .5 * np.sin(PI2 * cyc(11.25, n) * t) + .25 * lfo(n, r, 16); low = shaped(n, r, [(26, -14), (48, 0), (95, -2), (220, -10), (700, -30)]) * (1 + .45 * np.sin(PI2 * cyc(5.6, n) * t + 1))
+    cr = resw(dust(n, r, 260 * np.clip(ch, 0, 3), 3), modes(r, 2200, 11000, 14, .002, .2, .1)); return clip(croom(.30 * x / rms(x) * (.75 + .25 * ch) + .30 * su / rms(su) * ch + .30 * low + .06 * cr / rms(cr), "close", -8) * .55, 1.1)
+@snd("S_V4_Implode", "gun", -1, tail=.3)
+def _(r, i):
+    n = N(2.9); t = T(n); c = .042; pre = tvn(N(.05), r, lambda f, q: peakf(f, 900 * 2 ** (2.6 * np.clip(q / c, 0, 1)), .5) * np.clip(q / c, 0, 1) ** 2, nfft=256, hop=64) * np.clip((c - T(N(.05))) / .0015, 0, 1)                    # last gulp of air, then the collapse
+    x = np.zeros(n); add(x, unit(blast(r, N(1.2), 2.2, (.42, .014), (.62, .040), (.55, .11), .9, 58, .12)), c, 1.2); x = clip(x, 2.2); sub = np.zeros(n); add(sub, drop(n - N(c), 118, 27, .42, .13, 2.4, .003), c)
+    def fire(f, q): fc = 200 + 4200 * np.exp(-q / .08) + 500 * np.exp(-q / .5); return (1 / (1 + (f / fc) ** 2.4)) * np.minimum(1, (f / 40) ** 1.2) * (np.exp(-q / .13) + .22 * np.exp(-q / .6))
+    add(x, unit(tvn(n - N(c), r, fire, nfft=512, hop=128)), c, .75); gl = np.zeros(n)
+    for _ in range(46): add(gl, hit(r, N(.22), modes(r, r.uniform(1500, 5600), 14000, 6, .035, .4, -.2), .1, 1, .5, .2, .3), c + .015 + .7 * r.beta(1, 3.2), r.random() ** 2.2)
+    bend = harm(phase(73.4 * 2 ** (3.2 * np.exp(-np.maximum(t - c, 0) / .09))), [1, .6, .4, .25, .15]) * np.clip((t - c) / .004, 0, 1) * np.exp(-np.maximum(t - c, 0) / .20)
+    y = x + .46 * sub + .34 * unit(gl) + .22 * unit(bend) + .26 * arcs(r, n, np.clip((t - c) / .02, 0, 1) * np.exp(-t / .22), 110); y = y + dB(-6) * sg.fftconvolve(lp(x, 4200, 1), IR("basin"))[:n] / .36; add(y, unit(pre), 0, .45); return y
+
+
 # ===================================================================== MUSIC
 def _music(key):
     def f(r, i): import tw_music; return tw_music.render(key)
     return f
-for _n, _l in (("M_Hub_Loop", True), ("M_Combat_Loop", True), ("M_Boss_Loop", True), ("M_Victory", False)):
-    snd(_n, "music", -6 if _n != "M_Hub_Loop" else -8, loop=_l, stereo=True, tail=.05)(_music(_n))
+for _n, _l in (("M_Hub_Loop", True), ("M_Combat_Loop", True), ("M_Boss_Loop", True), ("M_Victory", False), ("M_Style_Loop", True)):
+    snd(_n, "music", -8 if _n in ("M_Hub_Loop", "M_Style_Loop") else -6, loop=_l, stereo=True, tail=.05)(_music(_n))
 
 
 def _job(a):

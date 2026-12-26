@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_Lens",
+ "file": "SM_H5_Lens.fbx",
+ "tris": 188,
+ "verts": 96,
+ "slots": [
+  "MI_ReflexGlass"
+ ],
+ "size_cm": [
+  0.43,
+  2.8,
+  2.2
+ ],
+ "min_cm": [
+  -0.29,
+  -1.4,
+  -1.11
+ ],
+ "max_cm": [
+  0.14,
+  1.4,
+  1.09
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

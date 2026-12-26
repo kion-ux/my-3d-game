@@ -11,6 +11,7 @@
 #include "Player/TWPawn.h"
 #include "Player/TWRig.h"
 #include "Systems/TWGameMode.h"
+#include "Systems/TWModelDef.h"
 #include "Systems/TWRegistry.h"
 #include "Systems/TWSave.h"
 #include "Systems/TWSfx.h"
@@ -26,6 +27,10 @@ namespace
 	constexpr double TWPanel_MenuDistance = 170.0;
 	constexpr double TWPanel_MenuWidth = 120.0;
 	constexpr double TWPanel_PopTime = 2.0;             // 加点を出しておく秒数
+	constexpr double TWPanel_TrickTime = 0.8;
+	constexpr double TWPanel_TrickClose = 0.1;          // 終わりに縦へ潰れて消える時間
+	constexpr double TWPanel_TrickHalf = 7.0;           // 見かけの幅の半分(度)
+	constexpr double TWPanel_TrickLift = 8.0;           // 視線の中央から板の中心まで、最小の上への開き(度)
 
 	/** 表面 (+X) を Eye へ向け、上端を水平に保つ姿勢 */
 	FRotator TWPanel_Face(const FVector& At, const FVector& Eye)
@@ -42,29 +47,52 @@ namespace
 		}
 	}
 
-	/** 字幕を置ける距離の割合。中央と左右の端まで見通し、遮る物があればその手前 */
-	double TWPanel_CaptionReach(const UWorld* World, const AActor* Self, const FVector& Eye, const FVector& Way)
+	/** 幅 Width の板を Way の向きへ置ける距離。中央と左右の端まで見通し、遮る物があればその手前 */
+	double TWPanel_ClearTo(const UWorld* World, const AActor* Self, const FVector& Eye, const FVector& Way, double Distance, double Width)
 	{
 		if (World == nullptr)
 		{
-			return 1.0;
+			return Distance;
 		}
 		FCollisionObjectQueryParams Solid;
 		Solid.AddObjectTypesToQuery(TWChannel::Static);
 		Solid.AddObjectTypesToQuery(TWChannel::Moving);
 		FCollisionQueryParams Params;
 		Params.AddIgnoredActor(Self);
-		const FVector Side = FVector(-Way.Y, Way.X, 0.0).GetSafeNormal() * (0.45 * TWPanel_CaptionWidth);
-		double Clear = 1.0;
+		const FVector Side = FVector(-Way.Y, Way.X, 0.0).GetSafeNormal() * (0.45 * Width);
+		double Clear = Distance;
 		for (int32 I = -1; I <= 1; ++I)
 		{
 			FHitResult Hit;
-			if (World->LineTraceSingleByObjectType(Hit, Eye, Eye + Way * TWPanel_CaptionDistance + Side * static_cast<double>(I), Solid, Params) && !Hit.bStartPenetrating)
+			if (World->LineTraceSingleByObjectType(Hit, Eye, Eye + Way * Distance + Side * static_cast<double>(I), Solid, Params) && !Hit.bStartPenetrating)
 			{
-				Clear = FMath::Min(Clear, static_cast<double>(Hit.Time) - 0.05);
+				Clear = FMath::Min(Clear, static_cast<double>(Hit.Time) * Distance - 8.0);
 			}
 		}
-		return FMath::Max(Clear, 0.22);             // 35 cm より近いと両目で合わせられない
+		return FMath::Max(Clear, 35.0);             // 35 cm より近いと両目で合わせられない
+	}
+
+	/** 装備の頁に出す一言 */
+	FText TWPanel_GearNote(const FName& Id)
+	{
+		struct FNote
+		{
+			const TCHAR* Id;
+			const TCHAR* Text;
+		};
+		static const FNote Notes[] = {
+			{ TEXT("H5"), TEXT("拳銃。弾が敵を追って曲がる") }, { TEXT("P9"), TEXT("拳銃。癖がなく扱いやすい") }, { TEXT("R44"), TEXT("回転式。6 発、弱点に強い") },
+			{ TEXT("L8"), TEXT("コイル銃。溜めて撃てば貫く") }, { TEXT("C57"), TEXT("小銃。引き続ければ連射") },
+			{ TEXT("T1"), TEXT("刀。弾を弾き返し、大振りで波") }, { TEXT("S12"), TEXT("散弾銃。近いほど強い") },
+			{ TEXT("V4"), TEXT("渦。敵を吸い寄せて潰す") }, { TEXT("G3"), TEXT("破裂。広く吹き飛ばす") } };
+		for (const FNote& One : Notes)
+		{
+			if (Id == FName(One.Id))
+			{
+				return FText::FromString(One.Text);
+			}
+		}
+		return FText();
 	}
 
 	/** 今見せるべき銃: 利き手側に持っている物を優先する */
@@ -173,6 +201,11 @@ void UTWWristPanel::Refresh(double Dt, const ATWPawn& Pawn, const ATWGameMode* M
 
 	TWPanel_FillGun(Gun, Pawn, Shown);
 	Shown.Health = FMath::Clamp(FMath::CeilToInt32(Pawn.Health()), 0, 100);
+	Shown.Focus = FMath::FloorToInt32(50.0 * Pawn.Focus().Meter01());
+	Shown.bFocusOn = Pawn.IsFocused();
+	Shown.bFocusReady = Pawn.Focus().CanStart();
+	Shown.Dashes = Pawn.Mover().DashLeft;
+	Shown.DashMax = FMath::Clamp(Pawn.Mover().Cfg.AirDashes, 0, 4);
 	Shown.bGoal = false;
 	Shown.Wave = 0;
 	Shown.Valves = -1;
@@ -270,13 +303,79 @@ void UTWCaptionPanel::Refresh(double Dt, const ATWPawn& Pawn, const ATWGameMode*
 		Smooth = FMath::Lerp(Smooth, Goal, TWExpAlpha(Apart > 14.0 ? 7.0 : 3.0, Dt)).GetSafeNormal(UE_SMALL_NUMBER, Goal);
 	}
 	// 板は壁に隠れる。壁が近ければ手前へ寄せ、同じ大きさに見えるよう縮める。戻るときはゆっくり
-	const double Clear = TWPanel_CaptionReach(GetWorld(), GetOwner(), Eye, Smooth);
+	const double Clear = TWPanel_ClearTo(GetWorld(), GetOwner(), Eye, Smooth, TWPanel_CaptionDistance, TWPanel_CaptionWidth) / TWPanel_CaptionDistance;
 	Reach = Apart > 60.0 || Clear < Reach ? Clear : FMath::Lerp(Reach, Clear, TWExpAlpha(4.0, Dt));
 	const FVector At = Eye + Smooth * (TWPanel_CaptionDistance * Reach);
 	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye), false, nullptr, ETeleportType::None);
 	SetWorldScale3D(FVector(TWPanel_CaptionWidth * Reach / Px.X));
 	SetTranslucentSortPriority(1050);           // 視野の縁を暗くする球 (1000) より手前に描く
 	if (!bWas)
+	{
+		SetVisibility(true);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 技名
+
+void UTWTrickPanel::Refresh(double Dt, const ATWPawn& Pawn, const ATWGameMode* Mode)
+{
+	if (!Canvas.IsValid())
+	{
+		return;
+	}
+	const FVector Eye = Pawn.HeadLocation();
+	const FQuat View = Pawn.HeadRotation().Quaternion();
+	Age += Dt;
+	const int32 Kills = Mode != nullptr ? Mode->Director().Kills : 0;
+	bool bFresh = false;
+	if (Kills != SeenKills)
+	{
+		SeenKills = Kills;
+		// 作戦のやり直しで数が戻ったときは、古い撃破なので出さない
+		if (Mode != nullptr && Mode->LastScoreAge() < 0.25 && (Mode->LastScore().Trick != ETWTrick::None || Mode->LastScore().bRankUp))
+		{
+			const FTWScoreEvent& Score = Mode->LastScore();
+			FTWTrickView Now;
+			Now.Name = FText::FromString(TWTrickName(Score.Trick));
+			Now.Rank = Score.Rank;
+			Now.Gauge = FMath::RoundToInt32(20.0 * Mode->Director().RankAlpha());
+			Now.bRankUp = Score.bRankUp;
+			TWPages::Trick(Now, *Canvas);
+			Redraw();
+			Anchor = Mode->LastScoreAt() + FVector(0.0, 0.0, 70.0);
+			Age = 0.0;
+			bFresh = true;
+		}
+	}
+	const bool bMenu = Pawn.MenuPanel() != nullptr && Pawn.MenuPanel()->IsShown();
+	if (Age >= TWPanel_TrickTime || bMenu || Pawn.IsDead())
+	{
+		Age = 1.0e9;
+		if (IsVisible())
+		{
+			SetVisibility(false);
+		}
+		return;
+	}
+
+	// 敵の向きに置くが、見ている点から上へ TWPanel_TrickLift 度は必ず空ける。視野の外で倒したら、その側の端へ
+	const FVector To = Anchor - Eye;
+	const FVector Local = View.UnrotateVector(To);
+	const double Turn = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X)), -22.0, 22.0);
+	const double Up = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Local.Z / FMath::Max(Local.Size(), 1.0), -1.0, 1.0))), TWPanel_TrickLift, 16.0);
+	const FVector Way = View.RotateVector(FRotator(Up, Turn, 0.0).Vector());
+	const double Slope = 2.0 * FMath::Tan(FMath::DegreesToRadians(TWPanel_TrickHalf));
+	const double Want = FMath::Clamp(To.Size(), 160.0, 1200.0);
+	const double Clear = TWPanel_ClearTo(GetWorld(), GetOwner(), Eye, Way, Want, Slope * Want);
+	Depth = bFresh || Clear < Depth ? Clear : FMath::Lerp(Depth, Clear, TWExpAlpha(4.0, Dt));
+	const FVector At = Eye + Way * Depth;
+	const double Pop = 1.0 + 0.3 * FMath::Square(1.0 - FMath::Clamp(Age / 0.12, 0.0, 1.0));
+	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye), false, nullptr, ETeleportType::None);
+	const double Size = Slope * Depth * Pop / Px.X;
+	SetWorldScale3D(FVector(Size, Size, Size * FMath::Clamp((TWPanel_TrickTime - Age) / TWPanel_TrickClose, 0.02, 1.0)));
+	SetTranslucentSortPriority(1040);           // 字幕 (1050) の下、視野の縁を暗くする球 (1000) の上
+	if (!IsVisible())
 	{
 		SetVisibility(true);
 	}
@@ -506,7 +605,18 @@ void UTWMenuPanel::Layout(const ATWPawn& Pawn, const ATWGameMode* Mode)
 		TWPages::Result(Shown, *Canvas, Buttons);
 		break;
 	case EPage::Help:
+		if (Save != nullptr)
+		{
+			FillGear(*Save);
+		}
 		TWPages::Help(Shown, *Canvas, Buttons);
+		break;
+	case EPage::Loadout:
+		if (Save != nullptr)
+		{
+			FillGear(*Save);
+		}
+		TWPages::Loadout(Shown, *Canvas, Buttons);
 		break;
 	}
 }
@@ -526,6 +636,16 @@ void UTWMenuPanel::Press(int32 Id, ATWPawn& Pawn, ATWGameMode* Mode)
 	bDirty = true;
 	TWPanel_Sound(this, TEXT("S_UI_Click"));
 
+	if (Id >= ETWMenuId::GearSet)
+	{
+		ChangeGear(INDEX_NONE, Id - ETWMenuId::GearSet, Pawn);
+		return;
+	}
+	if (Id >= ETWMenuId::Gear)
+	{
+		ChangeGear((Id - ETWMenuId::Gear) / TWLoadout::Presets, (Id - ETWMenuId::Gear) % TWLoadout::Presets, Pawn);
+		return;
+	}
 	if (Id >= ETWMenuId::More)
 	{
 		ChangeSetting(Id - ETWMenuId::More, 1, Pawn);
@@ -567,6 +687,9 @@ void UTWMenuPanel::Press(int32 Id, ATWPawn& Pawn, ATWGameMode* Mode)
 		break;
 	case ETWMenuId::Help:
 		Go(EPage::Help);
+		break;
+	case ETWMenuId::Loadout:
+		Go(EPage::Loadout);
 		break;
 	case ETWMenuId::Back:
 		Go(Back);
@@ -645,6 +768,7 @@ void UTWMenuPanel::FillRows(const UTWSave& Save, bool bFlat)
 		Add(INVTEXT("移動の向き"), Save.bHandOriented ? INVTEXT("手の向き") : INVTEXT("顔の向き"), -1.0, !bFlat);
 		Add(INVTEXT("移動スティック"), Save.bLeftHanded ? INVTEXT("右手") : INVTEXT("左手"), -1.0, !bFlat);
 		Add(INVTEXT("銃の角度"), FText::FromString(FString::Printf(TEXT("%+d°"), FMath::RoundToInt32(Save.GunPitch))), -1.0, !bFlat);
+		Add(INVTEXT("集中の自動発動"), Yes(Save.bAutoFocus), -1.0, true);
 	}
 	else
 	{
@@ -653,6 +777,67 @@ void UTWMenuPanel::FillRows(const UTWSave& Save, bool bFlat)
 		Add(INVTEXT("振動の強さ"), Percent(Save.Haptics), static_cast<double>(Save.Haptics), !bFlat);
 		Add(INVTEXT("画質"), Save.bHighQuality ? INVTEXT("高い") : INVTEXT("軽い"), -1.0, true);
 	}
+}
+
+void UTWMenuPanel::FillGear(const UTWSave& Save)
+{
+	TArray<FName> Now = Save.Loadout;
+	TWLoadout::Fix(Now);
+	Shown.Gear.Reset();
+	for (int32 Place = 0; Place < TWLoadout::Num; ++Place)
+	{
+		for (int32 Pick = 0; Pick < TWLoadout::Presets; ++Pick)
+		{
+			const FName Id = TWLoadout::Choice(Place, Pick);
+			const FTWWeaponDef* const Def = TWFindWeapon(Id);
+			FTWMenuGear& One = Shown.Gear.AddDefaulted_GetRef();
+			One.Name = FText::FromString(Def != nullptr ? FString(Def->Model.DisplayJa) : Id.ToString());
+			One.Note = TWPanel_GearNote(Id);
+			One.bChosen = Now[Place] == Id;
+		}
+	}
+	Shown.GearSet = INDEX_NONE;
+	for (int32 Set = 0; Set < TWLoadout::Presets; ++Set)
+	{
+		bool bSame = true;
+		for (int32 Place = 0; Place < TWLoadout::Num; ++Place)
+		{
+			bSame = bSame && Now[Place] == TWLoadout::Preset(Set, Place);
+		}
+		Shown.GearSet = bSame ? Set : Shown.GearSet;
+	}
+	Shown.Places = FText::FromString(FString::Printf(TEXT("右腰=%s  左腰=%s  右肩=%s  左肩=%s  胸=ナイフ"), *Now[0].ToString(), *Now[1].ToString(), *Now[2].ToString(), *Now[3].ToString()));
+	Shown.Digits = FText::FromString(FString::Printf(TEXT("%s、%s、%s、%s、ナイフ、手榴弾 %s"), *Now[0].ToString(), *Now[2].ToString(), *Now[3].ToString(), *Now[1].ToString(), *Now[4].ToString()));
+}
+
+/** Place が負なら Pick 番の組にまとめて替える */
+void UTWMenuPanel::ChangeGear(int32 Place, int32 Pick, ATWPawn& Pawn)
+{
+	UTWSave* const Save = Pawn.Settings();
+	if (Save == nullptr || Pick < 0 || Pick >= TWLoadout::Presets || Place >= TWLoadout::Num)
+	{
+		return;
+	}
+	const TArray<FName> Was = Save->Loadout;
+	TWLoadout::Fix(Save->Loadout);
+	for (int32 I = 0; I < TWLoadout::Num; ++I)
+	{
+		if (Place < 0 || Place == I)
+		{
+			TWLoadout::Put(Save->Loadout, I, Place < 0 ? TWLoadout::Preset(Pick, I) : TWLoadout::Choice(I, Pick));
+		}
+	}
+	if (Save->Loadout == Was)
+	{
+		return;
+	}
+	bUnsaved = true;
+	SaveIn = 1.0;
+	if (UTWRig* const Rig = Pawn.Rig())
+	{
+		Rig->ApplyLoadout(*Save);
+	}
+	TWPanel_Sound(this, TEXT("S_Holster"), 0.6f);
 }
 
 void UTWMenuPanel::ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn)
@@ -706,6 +891,9 @@ void UTWMenuPanel::ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn)
 		break;
 	case 14:
 		Slide(Save->GunPitch, 1.0f, -30.0f, 30.0f);
+		break;
+	case 15:
+		Save->bAutoFocus = !Save->bAutoFocus;
 		break;
 	case 20:
 		Slide(Save->Volume, 0.1f, 0.0f, 1.0f);

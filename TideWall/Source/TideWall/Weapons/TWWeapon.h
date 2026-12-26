@@ -8,6 +8,8 @@
 #include "TWWeapon.generated.h"
 
 class ATWAmmo;
+class UAudioComponent;
+class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class USceneComponent;
 class UTWModel;
@@ -36,7 +38,9 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void FollowHand() override;
 
-	/** 生成直後に 1 度だけ呼ぶ。Id は "P9" "C57" "S12" "R44" */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** 生成直後に 1 度だけ呼ぶ。Id は "H5" "P9" "R44" "L8" "C57" "S12" */
 	void Setup(FName InId, bool bLoaded);
 	const FTWWeaponDef* Definition() const { return Def; }
 	FTWGun& Gun() { return Mech; }
@@ -126,6 +130,32 @@ private:
 	double ShownPull = 0.0;
 	bool bCycled = false;                       // 一度でも遊底が動いた(防塵蓋)
 
+	// --- 近未来の銃 (H5 / L8)
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Glow;      // 本体の光る線
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Gauge;     // 装着中の弾倉の残量
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Whine;              // 溜めの唸り
+	bool bArc = false;                          // 光る線と青緑の弾道を持つ
+	bool bRackOver = false;                     // ハンドルが銃の上面にある。上からかぶせて掴む
+	double GlowKick = 0.0;                      // 撃った直後の明るさの残り
+	float GlowFill = -1.0f;                     // 今の材質の値。変わったときだけ送る
+	float GlowPower = -1.0f;
+	float GaugeFill = -1.0f;
+	UPROPERTY(Transient) TObjectPtr<UStaticMesh> EmptyMag;                // 目盛りの消えた弾倉 (SM_<ID>_MagEmpty)。無い銃もある
+	TArray<FTWSmartTarget> Marks;               // 使い回して毎回の確保を避ける
+	int32 LockId = 0;
+	double LockClock = 0.0;
+	double LockQuiet = 0.0;                     // 捕捉音の間隔
+
+	/** 曲がる弾の的を探す。OutDir は撃つ向き。戻り値は的の印、無ければ 0 */
+	int32 PickSmart(const FVector& From, const FVector& Bore, FVector& OutDir);
+	/** 撃てる状態。連射で遊底が往復している間も含む */
+	bool IsHot() const;
+	void TickLock(double Dt);
+	void TickCharge(double Dt);
+	void TickGlow(double Dt);
+	/** 弾を 1 本通す。抜けた相手すべてに当てる */
+	void Trace(const FVector& From, const FVector& Bore, const FVector& Dir, uint32 Style, bool bShow, bool bBent);
+
 	/** 反動を含まない銃の姿勢 */
 	FTransform AimFrame() const;
 	FVector InGun(const FVector& World) const;
@@ -134,6 +164,8 @@ private:
 	void HandleLower(double Dt);
 	/** bPocket: 残弾は床へ落とさず弾帯へ戻す(自動リロード) */
 	void DropMagazine(bool bPocket);
+	/** 弾倉が抜けた。蓄電器を抜いた銃は、溜めも一緒に失う */
+	void MagLeft();
 	ATWAmmo* SpawnMagazine(int32 InRounds, const FTransform& At);
 	bool AssistOn() const;
 	void StartRack();

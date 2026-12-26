@@ -1,4 +1,4 @@
-"""TIDEWALL score: four original pieces built on one five-note 'tide' motif (dotted step up, then a leap).
+"""TIDEWALL score: four original pieces (and one layer) built on one five-note 'tide' motif (dotted step up, then a leap).
 Instruments: bowed string sections, solo cello, horns, trombones, wooden whistle, hammered dulcimer (Karplus), frame drums,
 clockwork ticks, anvil, bell; one shared hall. Loops are rendered on a ring buffer, so every tail and reverb wraps exactly."""
 import re
@@ -179,8 +179,9 @@ def hub():
 
 
 # ================================================================ combat: 4/4, 139 bpm, 3+3+2 drive, 55.3 s
+COMBAT = "Dm Dm Eb/D Dm F C Bb A  Dm C Bb F Gm Dm/F Eb A  Gm Gm/F Eb Eb Cm Cm/Bb A A7  Dm Bb F C/E Dm Bb Gm A".split()      # shared with style()
 def combat():
-    b = 20736; M = Mix(128 * b, b, "combat"); A = "Dm Dm Eb/D Dm F C Bb A".split(); B = "Dm C Bb F Gm Dm/F Eb A".split(); C = "Gm Gm/F Eb Eb Cm Cm/Bb A A7".split(); D = "Dm Bb F C/E Dm Bb Gm A".split(); H = A + B + C + D
+    b = 20736; M = Mix(128 * b, b, "combat"); A, B, C, D = (COMBAT[k:k + 8] for k in (0, 8, 16, 24)); H = COMBAT
     dy = [(0, .72), (24, .78), (32, .85), (60, .92), (64, .42), (80, .5), (92, .8), (96, 1), (124, 1), (128, .72)]
     def ost(i, c):
         ba, ro, pcs = chord(c); lo = near(ba, 38); f = near(pcs[2] if len(pcs) > 2 else ro, lo + 1); t3 = near(pcs[1], lo + 1); up = lo + 12; soft = 16 <= i < 22
@@ -220,6 +221,108 @@ def combat():
         if s == 3: M.anvil(4 * i + 2, .8, .05, -.35, 1240)
         if s in (1, 3) or i >= 22: [M.shaker(4 * i + k / 4, (1, .4, .55, .75, .4, .5, 1, .4, .55, .4, .6, .4, 1, .4, .6, .45)[k], .075 if s != 1 else .055) for k in range(16)]
     [M.drum("mid", 88 + k / 4, .25 + .7 * k / 32, .30, .2 * (-1) ** k) for k in range(32)]; M.riser(88, 8, .06); M.bell(96, 62, 1, .09); M.drum("big", 96, 1, .55); M.drum("big", 32, 1, .4); return M.out(-8)
+
+
+# ================================================================ style layer: lies sample-exact over combat() (same grid, chords and ring length): machine drums, driven bass, arpeggio
+SAWK = np.arange(1, 97)
+SAWT = table(np.array([SAWK ** -1.0 / (1 + (SAWK / (1.0 + 95 * q ** 2.2)) ** 4) for q in np.linspace(0, 1, 16)]))
+def osc(f, n, b, det, r):
+    """detuned soft saws; b = brightness curve. Harmonics are limited by the pitch, so nothing folds back"""
+    b = np.minimum(b, np.clip((17000 / f - 1) / 95, 0, 1) ** (1 / 2.2)); t = np.arange(n) / SR; return sum(look(SAWT, f * d * t + r.random(), b) for d in det) / len(det)
+
+
+def style():
+    b = 20736; M = Mix(128 * b, b, "style"); H = COMBAT; n0 = M.n; bus = {k: Mix(M.n, b, "style") for k in ("bass", "arp", "stab")}; one = {}
+    def shot(key, fn):
+        if key not in one: one[key] = fn(rng("style", *key))
+        return one[key]
+    def lev(t): return float(np.interp(t, [0, 28, 32, 60, 64, 80, 95, 96, 128], [.86, .90, .96, 1, .74, .82, 1, 1, 1]))      # follows the shape of the combat piece
+    # ---- drums
+    kicks = []
+    def kick(t, v=1.0):
+        def f(r): n = N(.34); q = T(n); y = np.sin(PI2 * (49 * q + 155 * .016 * (1 - np.exp(-q / .016)))) * np.exp(-q / .095) * (1 - np.exp(-q / .0006)); return unit(clip(y + .35 * hp(wn(n, r), 2500) * dec(n, .0022, .0001) + .2 * bp(wn(n, r), 300, 2500) * dec(n, .006), 2.4)) * np.clip((n / SR - q) / .04, 0, 1)
+        M.put(shot(("kick",), f), t, .52 * v * lev(t), 0, .03); kicks.append((t, v))
+    def snare(t, v=1.0, i=0):
+        def f(r):
+            n = N(.42); y = modal(n, [186, 331, 402, 590], [.075, .05, .045, .03], [1, .7, .4, .3], drop=.5) + .9 * unit(bp(wn(n, r), 1100, 11000) * (dec(n, .055, .0004) + .25 * dec(n, .14, .001)))
+            for k, d in enumerate((.0, .009, .019)): add(y, unit(bp(wn(N(.06), r), 900, 6000) * dec(N(.06), .012 + .012 * (k == 2), .0003)), d, .30)       # clap on top
+            return unit(clip(unit(y), 1.8))
+        x = shot(("snare", i % 3), f); M.put(x if v > .6 else lp(x, 1500 + 7000 * v, 1), t, .50 * v * lev(t), .04, .34)
+    def hat(t, v, op=False):
+        def f(r): n = N(.26 if op else .07); q = T(n); m = sum(np.sign(np.sin(PI2 * fq * q + r.uniform(0, 6))) for fq in (3170, 4310, 5630, 6890, 7930)); return unit(hp(unit(m) + .8 * unit(wn(n, r)), 6800) * dec(n, .070 if op else .014, .0004) * np.clip((n / SR - q) / .02, 0, 1))
+        M.put(shot(("hat", op, int(round(t * 4)) % 5), f), t, .165 * v * lev(t), .45 if op else (-.6 if int(round(t * 4)) % 4 == 2 else -.2), .12)
+    def tom(t, f0, v, p):
+        M.put(shot(("tom", f0), lambda r: unit(clip(membrane(N(.34), r, f0, .11, .7, drop=.3), 1.8))), t, .34 * v, p, .22)
+    def metal(t, v, p=-.4, i=0):
+        M.put(shot(("metal", i % 3), lambda r: unit(hit(r, N(.55), modes(r, (410, 530, 690)[i % 3], 11000, 24, .085, .5, -.3), .22, 4, 4, .4, .4))), t, .24 * v, p * 1.4, .4)
+    def crash(t, v): 
+        for p in (-.7, .7): M.put(shot(("crash", p), lambda r: unit(hp(wn(N(2.4), r), 3200) * (dec(N(2.4), .5, .001) + .4 * dec(N(2.4), .05)) * np.linspace(1, 0, N(2.4)) + .35 * modal(N(2.4), np.exp(r.uniform(np.log(2500), np.log(12000), 40)), np.full(40, .4), r.uniform(-1, 1, 40)))), t, .13 * v, p, .5)
+    def sweep(t, beats, v):
+        n = N(beats * b / SR); L = n / SR
+        for p in (-.6, .6): r = rng("style", "sweep", t, p); M.put(unit(tvn(n, r, lambda f, q: peakf(f, 350 * 24 ** np.clip(q / L, 0, 1), .7) * np.clip(q / L, 0, 1) ** 2.4)) * np.clip((L - T(n)) / .012, 0, 1), t, .15 * v, p, .4)
+    for i in range(32):
+        s = i // 8; o = 4 * i; last = i % 4 == 3
+        if s == 0: K = [0, 1.5, 2.5] if i % 2 == 0 else [0, .75, 1.5, 2.5, 3.5]; S = [1, 3]; G = [1.75, 2.25] if i % 2 else [2.25]
+        elif s == 1: K = [0, 1, 2, 3] + ([3.75] if i % 2 else []); S = [1, 3]; G = [1.75, 3.25]
+        elif s == 2 and i < 22: K = [0, 1.5] if i % 2 == 0 else [0, .75, 1.5]; S = [2]; G = [3.25, 3.75] if i % 2 else [3.75]; 
+        elif s == 2: K = [0, 1, 2, 3] if i == 22 else [0, .5, 1, 1.5, 2, 2.5]; S = []; G = []
+        else: K = [0, .75, 1.5, 2.5] if i % 2 == 0 else [0, .75, 1.5, 2.25, 2.5, 3.5]; S = [1, 3]; G = [1.75, 2.25, 3.75]
+        if last and s != 2: K = [k for k in K if k < 2.75]; S = [1]
+        for k in K: kick(o + k, 1 if k in (0, 1.5) else .86)
+        for k, q in enumerate(S): snare(o + q, 1, i + k)
+        for q in G:
+            if not (last and q >= 2): snare(o + q, .30, i)
+        if last and s != 2:                                      # fill over the last five quarters of a beat pair
+            for k in range(6): (tom(o + 2.5 + k / 4, (190, 150, 118, 92)[min(k, 3)], .7 + .06 * k, .5 - .2 * k) if (i // 4) % 2 == 0 else snare(o + 2.5 + k / 4, .45 + .1 * k, k))
+            metal(o + 3.75, 1, .3, i // 4)
+        if s == 2 and i >= 22: [snare(88 + 4 * (i - 22) + k / 4, .22 + .7 * ((i - 22) * 16 + k) / 32, k) for k in range(16) if i == 23 or k % 2 == 0]
+        for k in range(16):
+            if s == 2 and i < 22 and k % 2: continue
+            hat(o + k / 4, (.75, .38, .95, .45)[k % 4])
+        if s in (1, 3): [hat(o + k + .5, .95, True) for k in range(4)]
+        elif i % 2: hat(o + 3.5, .9, True)
+        if s == 3 or (s == 1 and i % 2): metal(o + 2, .55, -.45, i)
+        if s == 0 and i % 4 == 1: metal(o + 2.75, .5, .45, i)
+    for t, v in ((0, 1), (32, 1), (64, .7), (96, 1), (112, .7), (16, .5), (48, .6)): crash(t, v)
+    for t, d, v in ((28, 4, .8), (60, 4, .6), (88, 8, 1.1), (124, 4, .9)): sweep(t, d, v)
+    # ---- driven bass: gated sixteenths on the bass note of the chord and its octave (never clashes with a slash chord)
+    def bassnote(m, beats, br, c=0):
+        def f(r):
+            f0 = float(hz(m)); n = int(beats * b * .94); q = T(n); e = (1 - np.exp(-q / .0015)) * (.72 + .28 * np.exp(-q / .05)) * np.clip((n / SR - q) / .012, 0, 1); br_ = br * (.38 + .62 * np.exp(-q / .085))
+            y = osc(f0, n, br_, (.9945, 1, 1.0055), r) + .55 * np.sign(1e-9 + np.sin(PI2 * f0 * q)) * .5; y = unit(lp(y, 5200, 1)) * e; y2 = sg.resample_poly(np.r_[y, np.zeros(64)], 2, 1); y2 = np.tanh(3.6 * y2 + .35) - np.tanh(.35)      # asymmetric drive at twice the rate
+            y = sg.resample_poly(y2, 1, 2)[:n]; y = unit(eq(y - np.mean(y), [(30, -16), (55, -3), (110, 0), (260, 0), (700, 5), (1600, 7), (3200, 4), (7000, -8), (14000, -28)])); return (hp(y, 280, 1) if c else .75 * y + .26 * np.sin(PI2 * f0 * q) * e) * np.clip((n / SR - q) / .006, 0, 1)
+        return shot(("bass", m, beats, br, c), f)
+    P = {0: [(0, .7, 0, 1), (.75, .25, 0, .7), (1.5, .7, 0, 1), (2.25, .25, 0, .65), (2.5, .5, 12, .8), (3, .5, 0, .95), (3.5, .25, 0, .7), (3.75, .25, 12, .75)],
+         1: [(q + k, .25, 12 if (q, k) in ((1, .75), (3, .5)) else 0, (.8, .95, .8)[j]) for q in range(4) for j, k in enumerate((.25, .5, .75))],
+         2: [(0, 1.4, 0, .9), (1.5, 1.0, 0, .75), (3, .25, 0, .6), (3.5, .25, 12, .55)],
+         3: [(0, .25, 0, 1), (.25, .25, 0, .7), (.75, .25, 12, .85), (1, .25, 0, .75), (1.5, .5, 0, 1), (2, .25, 0, .7), (2.25, .25, 12, .8), (2.5, .5, 0, .9), (3, .25, 0, 1), (3.25, .25, 0, .7), (3.5, .25, 12, .85), (3.75, .25, 0, .75)]}
+    for i, c in enumerate(H):
+        s = i // 8; lo = near(chord(c)[0], 33); pat = P[s] if i < 22 or i > 23 else [(k / 4, .25, 0, .55 + .4 * ((i - 22) * 16 + k) / 32) for k in range(16)]
+        for t, d, q, v in pat: br = round((.54, .62, .44, .70)[s] + (.05 if t in (0, 1.5, 3) else 0), 2); [bus["bass"].put(bassnote(lo + q, d, br, c), 4 * i + t, g * v * lev(4 * i + t), p, .05) for c, g, p in ((0, .36, 0), (1, .20, -.85), (2, .20, .85))]
+    # ---- arpeggio: chord tones over two octaves, accents on 3+3+2, answered by a dotted echo on the other side
+    vv = voices(H, (62, 66, 69)); A16 = (0, 2, 4, 1, 3, 5, 2, 4, 3, 1, 2, 0, 3, 1, 4, 2)
+    def pl(m, br):
+        def f(r): n = N(.34); q = T(n); f0 = float(hz(m)); y = osc(f0, n, br * (.22 + .78 * np.exp(-q / .055)), (.9965, 1.0035), r) + .25 * np.sin(PI2 * f0 * 2 * q + 1.6 * np.exp(-q / .04) * np.sin(PI2 * f0 * 3 * q)); return unit(clip(unit(y), 1.3) * np.exp(-q / .095) * (1 - np.exp(-q / .0012)) * np.clip((n / SR - q) / .03, 0, 1))
+        return shot(("pl", m, br), f)
+    for i, v in enumerate(vv):
+        L = list(v) + [m + 12 for m in v]; s = i // 8
+        for k in range(16):
+            t = 4 * i + k / 4; ac = k in (0, 6, 12); br = round(float(np.interp(t, [0, 31, 32, 63, 64, 95, 96, 128], [.36, .50, .48, .60, .34, .74, .62, .70])) + .08 * ac, 1 if s != 2 else 2); m = L[A16[(k + 3 * (i % 2)) % 16]] + (12 if s == 3 and k % 8 == 5 else 0)
+            g = (1.0 if ac else .62) * (.40, .37, .50, .39)[s]; p = -.80 if k % 2 else .62; x = pl(int(m), br); bus["arp"].put(x, t, g, p, .22); bus["arp"].put(x, t + .75, g * .36, -p, .3); bus["arp"].put(x, t + 1.5, g * .15, p, .35)
+    # ---- chord stabs on the accents
+    def chd(v, beats, br):
+        def f(r): n = int(beats * b); q = T(n); y = sum(osc(float(hz(m)), n, br * (.35 + .65 * np.exp(-q / .11)), (.991, .9965, 1.003, 1.0085), r) for m in v); return unit(clip(unit(y), 1.7) * (1 - np.exp(-q / .002)) * (.55 + .45 * np.exp(-q / .09)) * np.clip((n / SR - q) / .03, 0, 1))
+        return [shot(("chd", v, beats, br, c), f) for c in (0, 1)]
+    for i, v in enumerate(vv):
+        s = i // 8; w = tuple(int(m) for m in v) + (int(v[0]) + 12,)
+        for t, d, g in ([(0, .6, 1), (1.5, .6, .9), (3, .45, .95)] if s == 3 else [(0, .5, .8), (1.5, .5, .7)] if s == 1 and i % 2 == 0 else [(2.5, .4, .55)] if s == 0 and i % 2 else []):
+            for x, p in zip(chd(w, d, .5 if s == 3 else .4), (-.75, .75)): bus["stab"].put(x, 4 * i + t, .27 * g, p, .3)
+    # ---- the kick opens a gap for itself
+    gap = np.zeros(n0); m = N(.24); q = T(m); sh = np.clip(q / .002, 0, 1) * np.where(q < .05, 1, np.exp(-(q - .05) / .055))
+    for t, v in kicks: z = np.zeros(n0); s0 = int(round(t * b)); idx = (s0 + np.arange(m)) % n0; gap[idx] = np.maximum(gap[idx], sh * v)
+    for k, d in (("bass", .85), ("arp", .42), ("stab", .60)): M.dry += bus[k].dry * (1 - d * gap); M.wet += bus[k].wet * (1 - .5 * d * gap)
+    x = M.dry + croom(M.wet, "hall", -9, 0.0); x = ceq(x, [(28, -20), (42, -6), (62, -2), (100, 0), (210, -1.5), (450, 0), (1200, 1), (3500, 2.5), (8000, 4), (13000, 3), (19000, -3)]); x = x / np.percentile(np.abs(x), 99.9) * .95
+    lv = np.sqrt(smooth(np.mean(x ** 2, 0), SR * .2, "wrap") + 1e-9); x = x * (lv / np.percentile(lv, 90) + .08) ** -.12; return clip(limit(x, .80, 3.0), .8)
 
 
 # ================================================================ boss: 5/4 (3+2), 120 bpm, phrygian steam hammer, 60 s
@@ -274,4 +377,4 @@ def victory():
     M.riser(28, 4, .05); M.riser(58, 2, .04); x = M.out(-6); f = N(1.6); x[:, -f:] *= .5 + .5 * np.cos(np.pi * np.arange(f) / f); return x
 
 
-def render(k): return {"M_Hub_Loop": hub, "M_Combat_Loop": combat, "M_Boss_Loop": boss, "M_Victory": victory}[k]()
+def render(k): return {"M_Hub_Loop": hub, "M_Combat_Loop": combat, "M_Boss_Loop": boss, "M_Victory": victory, "M_Style_Loop": style}[k]()

@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_Selector",
+ "file": "SM_H5_Selector.fbx",
+ "tris": 344,
+ "verts": 176,
+ "slots": [
+  "MI_H5"
+ ],
+ "size_cm": [
+  0.92,
+  4.06,
+  0.27
+ ],
+ "min_cm": [
+  -0.46,
+  -2.03,
+  -0.14
+ ],
+ "max_cm": [
+  0.46,
+  2.03,
+  0.14
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

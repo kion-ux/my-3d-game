@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_MagRelease",
+ "file": "SM_H5_MagRelease.fbx",
+ "tris": 152,
+ "verts": 78,
+ "slots": [
+  "MI_H5"
+ ],
+ "size_cm": [
+  0.88,
+  2.71,
+  0.65
+ ],
+ "min_cm": [
+  -0.43,
+  -1.44,
+  -0.32
+ ],
+ "max_cm": [
+  0.45,
+  1.27,
+  0.32
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

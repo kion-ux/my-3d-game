@@ -238,7 +238,7 @@ void UTWGauntlet::UpdateCable(double /*Dt*/, const FTWHook& Hook)
 	}
 }
 
-void UTWGauntlet::ShowTarget(bool bValid, const FVector& At, const FVector& Eye, bool bAssisted, bool bInRange)
+void UTWGauntlet::ShowTarget(bool bValid, const FVector& At, const FVector& Eye, bool bAssisted, bool bInRange, bool bEnemy)
 {
 	if (Marker == nullptr)
 	{
@@ -258,11 +258,11 @@ void UTWGauntlet::ShowTarget(bool bValid, const FVector& At, const FVector& Eye,
 	const double Size = 2.0 * FMath::Tan(FMath::DegreesToRadians(TWGauntlet_MarkerDeg * 0.5)) * (Distance - Lift);
 	Marker->SetWorldLocationAndRotation(At + Face * Lift, TWTracking::Facing(Face, FVector::UpVector), false, nullptr, ETeleportType::None);
 	Marker->SetWorldScale3D(FVector(Size));
-	const int32 Look = bAssisted ? 1 : 0;
+	const int32 Look = bEnemy ? 2 : (bAssisted ? 1 : 0);
 	if (Look != MarkerLook && MarkerMaterial != nullptr)
 	{
 		MarkerLook = Look;
-		MarkerMaterial->SetVectorParameterValue(TEXT("Color"), bAssisted ? TWGauntlet_Color(0xD9, 0xA4, 0x41) : TWGauntlet_Color(0x3F, 0xB6, 0xA8));
-		MarkerMaterial->SetScalarParameterValue(TEXT("Alpha"), bAssisted ? 1.0f : 0.8f);
+		MarkerMaterial->SetVectorParameterValue(TEXT("Color"), bEnemy ? TWGauntlet_Color(0xFF, 0x6A, 0x1E) : (bAssisted ? TWGauntlet_Color(0xD9, 0xA4, 0x41) : TWGauntlet_Color(0x3F, 0xB6, 0xA8)));
+		MarkerMaterial->SetScalarParameterValue(TEXT("Alpha"), Look != 0 ? 1.0f : 0.8f);
 	}
 }

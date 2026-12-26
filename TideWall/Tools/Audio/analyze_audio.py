@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """TIDEWALL audio QA: numbers + contact sheets (Pillow only).
   python analyze_audio.py table [prefix..]        per file metrics and pass/fail against class targets
-  python analyze_audio.py sheet out.png prefix..  waveform + log spectrogram tiles"""
-import json, os, sys
+  python analyze_audio.py sheet out.png prefix..  waveform + log spectrogram tiles
+  python analyze_audio.py layer                   M_Style_Loop over M_Combat_Loop: length, grid, harmony, summed level
+  python analyze_audio.py names                   every S_ / M_ name of the C++ code has a file, every file a user"""
+import glob, json, os, re, sys
 import numpy as np
 from scipy import signal as sg
 from scipy.io import wavfile
@@ -62,7 +64,38 @@ def sheet(out, names, cols=5, W=272, H=150):
     im.save(out)
 
 
+def layer(a="M_Combat_Loop", b="M_Style_Loop", beat=20736):
+    """the style layer is faded in over the combat loop: it must be the same ring, on the same grid, and never clip"""
+    x, y = load(a), load(b); ok = x.shape == y.shape and x.shape[1] == 128 * beat; print(f"length {x.shape[1]} / {y.shape[1]} samples, 128 beats of {beat}: {'ok' if ok else 'BAD'}")
+    if not ok: return False
+    pk = lambda z: 20 * np.log10(np.max(np.abs(z)) + 1e-12); s = x + y; print(f"peak {pk(x):.2f} + {pk(y):.2f} -> sum {pk(s):.2f} dBFS (worst case of any alignment {20*np.log10(np.max(np.abs(x))+np.max(np.abs(y))):.2f}); twice through: {pk(np.tile(s, 2)):.2f}")
+    print("LUFS %.1f + %.1f -> %.1f" % (lufs(x)[0], lufs(y)[0], lufs(s)[0])); r = np.corrcoef(y)[0, 1]; m = lufs(np.array([y.mean(0)] * 2))[0]; print(f"style stereo correlation {r:.2f}, mono fold {m:.1f} LUFS")
+    def onset(z):                                                        # rises of the upper band (3 ms steps); returns times in samples
+        h = sg.sosfilt(sg.butter(4, 1500, "high", fs=SR, output="sos"), z, axis=1); e = np.log(np.add.reduceat((h ** 2).sum(0), np.arange(0, z.shape[1], 144)) + 1e-4); d = np.diff(e, prepend=e[-1]); return np.nonzero(d > np.percentile(d, 98))[0] * 144
+    for nm, z in ((a, x), (b, y)): t = onset(z); g = beat / 4; u = (t + g / 2) % g - g / 2; print(f"onsets of {nm}: {len(t)}, on a sixteenth (+-8 ms): {100*np.mean(np.abs(u) < 384):.0f} % (chance 15 %), median offset {np.median(u[np.abs(u) < 900])/48:+.1f} ms")
+    def chroma(z):                                                       # per bar
+        z = z.mean(0).reshape(32, -1); f = np.fft.rfftfreq(z.shape[1], 1 / SR); w = (f > 110) & (f < 1800); p = np.round(12 * np.log2(f[w] / 440)).astype(int) % 12; P = np.abs(np.fft.rfft(z * np.hanning(z.shape[1])))[:, w]
+        C = np.array([np.bincount(p, k, 12) for k in P]); return C / np.linalg.norm(C, axis=1, keepdims=True)
+    cx, cy = chroma(x), chroma(y); d = np.array([np.mean(np.sum((cx - .28) * (np.roll(cy, k, 0) - .28), 1)) for k in range(32)]); print(f"harmony match per bar {np.mean(np.sum(cx*cy,1)):.2f}; best bar shift {int(np.argmax(d))} (0 = aligned)")
+    for i, k in enumerate("ABCD"): u = slice(i * 32 * beat, (i + 1) * 32 * beat); print(f"  {k}: combat {lufs(x[:, u])[0]:.1f}  style {lufs(y[:, u])[0]:.1f}  sum {lufs(s[:, u])[0]:.1f} LUFS, sum peak {pk(s[:, u]):.2f}")
+    B = [(30, 60), (60, 120), (120, 300), (300, 1000), (1000, 4000), (4000, 16000)]; f = np.fft.rfftfreq(x.shape[1], 1 / SR); E = [np.sum(np.abs(np.fft.rfft(z)) ** 2, 0) for z in (x, y, s)]
+    print("  band share dB  " + "  ".join(f"{u}-{v}: " + "/".join(f"{10*np.log10(e[(f>=u)&(f<v)].sum()/e.sum()):.0f}" for e in E) for u, v in B)); return pk(s) < -.3
+
+
+def names():
+    """names in the C++ code and generated tables against the files (a base name may stand for variants _1.._n)"""
+    R = os.path.normpath(os.path.join(OUT, "../..")); J = json.load(open(os.path.join(OUT, "audio.json"))); have = {os.path.basename(p)[:-4] for p in glob.glob(os.path.join(OUT, "*.wav"))}; use = {}
+    for p in glob.glob(os.path.join(R, "Source", "**", "*.*"), recursive=True):
+        if p.endswith((".cpp", ".h")):
+            for k, l in enumerate(open(p, encoding="utf-8-sig"), 1):
+                for m in re.findall(r'"((?:S_|M_)[A-Za-z0-9_]+)"', l): use.setdefault(m, []).append(f"{os.path.basename(p)}:{k}")
+    snd = {k: v for k, v in use.items() if k.startswith("S_") or k in J or k.endswith("_Loop")}; bad = {k: v for k, v in snd.items() if k not in have and k + "_1" not in have}
+    print(f"{len(snd)} sound names in the code, {len(J)} in audio.json, {len(have)} files"); print("used but no file:", bad or "none"); print("never named outside the preload list:", sorted(k for k in J if not [q for q in use.get(k, []) if not q.startswith("TWSfx.cpp")]) or "none")
+    print("listed but missing:", sorted(f for v in J.values() for f in v["files"] if f not in have) or "none", "| not listed:", sorted(have - {f for v in J.values() for f in v["files"]}) or "none"); return not bad
+
+
 if __name__ == "__main__":
+    if sys.argv[1] in ("layer", "names"): sys.exit(0 if {"layer": layer, "names": names}[sys.argv[1]]() else 1)
     J = json.load(open(os.path.join(OUT, "audio.json"))); mode = sys.argv[1]; pre = sys.argv[3:] if mode == "sheet" else sys.argv[2:]
     names = [(f, v) for k, v in J.items() for f in v["files"] if not pre or any(f.startswith(p) for p in pre)]
     if mode == "sheet": sheet(sys.argv[2], [f for f, _ in names])

@@ -7,6 +7,7 @@
 #include "Engine/HitResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Player/TWHand.h"
 #include "Player/TWPawn.h"
@@ -86,6 +87,18 @@ UTWRig* ATWItem::FindRig() const
 	const UTWRegistry* Registry = UTWRegistry::Get(this);
 	const ATWPawn* Player = Registry ? Registry->Player.Get() : nullptr;
 	return Player ? Player->Rig() : nullptr;
+}
+
+void ATWItem::Sign(FTWDamage& Damage) const
+{
+	Damage.Weapon = GetTypeHash(ItemId);
+	Damage.SinceDraw = DrawClock;
+}
+
+UMaterialInstanceDynamic* ATWItem::GlowOf(UStaticMeshComponent* Mesh)
+{
+	const int32 Slot = Mesh && Mesh->GetStaticMesh() ? Mesh->GetMaterialIndex(TEXT("MI_Arc_Glow")) : INDEX_NONE;
+	return Slot != INDEX_NONE ? Mesh->CreateDynamicMaterialInstance(Slot, nullptr, NAME_None) : nullptr;
 }
 
 FQuat ATWItem::AlignAxes(const FVector& A, const FVector& F, const FVector& ToA, const FVector& ToF)
@@ -240,26 +253,7 @@ void ATWItem::TickLoose(double Dt)
 
 bool ATWItem::Fits(ETWSlot Slot) const
 {
-	static const FName P9(TEXT("P9"));
-	static const FName R44(TEXT("R44"));
-	static const FName C57(TEXT("C57"));
-	static const FName S12(TEXT("S12"));
-	static const FName K1(TEXT("K1"));
-	static const FName K2(TEXT("K2"));
-	switch (Slot)
-	{
-	case ETWSlot::HipRight:
-	case ETWSlot::HipLeft:
-		return ItemId == P9 || ItemId == R44;
-	case ETWSlot::BackRight:
-	case ETWSlot::BackLeft:
-		return ItemId == C57 || ItemId == S12;
-	case ETWSlot::Chest:
-	case ETWSlot::Belt:
-		return ItemId == K1 || ItemId == K2;
-	default:
-		return false;
-	}
+	return UTWRig::Allows(ItemId, Slot);
 }
 
 bool ATWItem::FindFreeSlot(UTWRig& Rig, ETWSlot& Out) const
@@ -403,6 +397,7 @@ void ATWItem::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const double Dt = DeltaSeconds;
+	DrawClock += Dt;
 	switch (State)
 	{
 	case ETWItemState::Held:
@@ -500,6 +495,7 @@ bool ATWItem::BeginGrab(UTWHand& Hand, int32 Point)
 		Before->Forget();
 	}
 	const bool bDrawn = State == ETWItemState::Holstered;
+	DrawClock = bDrawn ? 0.0 : (Before ? DrawClock : 1.0e9);
 	if (UTWRig* Rig = bDrawn ? Home.Get() : nullptr)
 	{
 		for (int32 Index = 0; Index < static_cast<int32>(ETWSlot::Count); ++Index)

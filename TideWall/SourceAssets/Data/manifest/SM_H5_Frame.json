@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_Frame",
+ "file": "SM_H5_Frame.fbx",
+ "tris": 7289,
+ "verts": 4072,
+ "slots": [
+  "MI_H5"
+ ],
+ "size_cm": [
+  29.07,
+  3.78,
+  13.82
+ ],
+ "min_cm": [
+  -6.48,
+  -1.89,
+  -5.58
+ ],
+ "max_cm": [
+  22.59,
+  1.89,
+  8.24
+ ],
+ "collisions": 6,
+ "vcol": false,
+ "uv": 1
+}

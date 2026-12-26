@@ -31,6 +31,57 @@ namespace
 		Save.BestTime = TWSave_Range(Save.BestTime, 0.0f, 360000.0f, 0.0f);
 		Save.Clears = FMath::Max(Save.Clears, 0);
 		Save.Lessons &= ETWLesson::All;
+		TWLoadout::Fix(Save.Loadout);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 装備の組み合わせ
+
+FName TWLoadout::Choice(int32 Place, int32 Pick)
+{
+	static const FName Table[Num][2] = {
+		{ FName(TEXT("H5")), FName(TEXT("P9")) },
+		{ FName(TEXT("P9")), FName(TEXT("R44")) },
+		{ FName(TEXT("L8")), FName(TEXT("C57")) },
+		{ FName(TEXT("T1")), FName(TEXT("S12")) },
+		{ FName(TEXT("V4")), FName(TEXT("G3")) },
+	};
+	return Table[FMath::Clamp(Place, 0, Num - 1)][Pick != 0 ? 1 : 0];
+}
+
+FName TWLoadout::Preset(int32 Set, int32 Place)
+{
+	return Choice(Place, Set != 0 ? 1 : 0);     // 表の左の列が近未来、右の列が正統派
+}
+
+void TWLoadout::Fix(TArray<FName>& Loadout)
+{
+	const bool bFresh = Loadout.Num() != Num;
+	Loadout.SetNum(Num);
+	for (int32 Place = 0; Place < Num; ++Place)
+	{
+		if (bFresh || (Loadout[Place] != Choice(Place, 0) && Loadout[Place] != Choice(Place, 1)))
+		{
+			Loadout[Place] = Preset(0, Place);
+		}
+	}
+	Put(Loadout, 0, Loadout[0]);
+}
+
+void TWLoadout::Put(TArray<FName>& Loadout, int32 Place, FName Id)
+{
+	if (Loadout.Num() != Num || Place < 0 || Place >= Num || (Id != Choice(Place, 0) && Id != Choice(Place, 1)))
+	{
+		return;
+	}
+	Loadout[Place] = Id;
+	for (int32 Other = 0; Other < Num; ++Other)
+	{
+		if (Other != Place && Loadout[Other] == Id)
+		{
+			Loadout[Other] = Choice(Other, 0) == Id ? Choice(Other, 1) : Choice(Other, 0);
+		}
 	}
 }
 

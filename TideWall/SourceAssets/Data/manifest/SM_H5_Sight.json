@@ -1,0 +1,27 @@
+{
+ "name": "SM_H5_Sight",
+ "file": "SM_H5_Sight.fbx",
+ "tris": 1363,
+ "verts": 752,
+ "slots": [
+  "MI_H5"
+ ],
+ "size_cm": [
+  5.74,
+  4.24,
+  6.34
+ ],
+ "min_cm": [
+  -2.39,
+  -2.12,
+  -1.94
+ ],
+ "max_cm": [
+  3.35,
+  2.12,
+  4.4
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

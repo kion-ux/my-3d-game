@@ -1,0 +1,27 @@
+{
+ "name": "SM_V4_Glow",
+ "file": "SM_V4_Glow.fbx",
+ "tris": 108,
+ "verts": 128,
+ "slots": [
+  "MI_Arc_Glow"
+ ],
+ "size_cm": [
+  4.42,
+  3.84,
+  5.98
+ ],
+ "min_cm": [
+  -1.95,
+  -1.92,
+  -2.12
+ ],
+ "max_cm": [
+  2.47,
+  1.92,
+  3.86
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

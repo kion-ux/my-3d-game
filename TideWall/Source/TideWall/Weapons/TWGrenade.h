@@ -1,10 +1,12 @@
-﻿// 圧力手榴弾 G3。ピンを逆の手で抜き、レバーを離すと数え始める
+﻿// 手榴弾 G3 と渦手榴弾 V4。ピンを逆の手で抜き、レバーを離すと数え始める。V4 は浮いて敵と弾を引き寄せ、潰れる
 #pragma once
 
 #include "Systems/TWModelDef.h"
 #include "Weapons/TWItem.h"
 #include "TWGrenade.generated.h"
 
+class UAudioComponent;
+class UMaterialInstanceDynamic;
 class UTWModel;
 
 UCLASS()
@@ -14,10 +16,13 @@ class TIDEWALL_API ATWGrenade : public ATWItem
 
 public:
 	ATWGrenade();
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
-	void Setup();
+	/** Id は "G3" か "V4" */
+	void Setup(FName InId);
 	/** 確認用モードで使う */
 	void PullPin();
+	bool HasPin() const { return bPin; }
 
 	// 点 1 = ピン
 	virtual bool QueryGrab(const UTWHand& Hand, FTWGrabQuery& Out) const override;
@@ -42,6 +47,23 @@ private:
 	FVector PinStart = FVector::ZeroVector;
 	double PinPull = 0.0;
 	double Hiss = 0.0;
+
+	// --- 渦 (V4)
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Glow;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Roar;
+	double PullLeft = -1.0;                     // 引き寄せの残り。負なら渦ではない
+	FVector PullFrom = FVector::ZeroVector;     // 浮き始めた所と、浮いて止まる所
+	FVector PullAt = FVector::ZeroVector;
+	FVector Was = FVector::ZeroVector;          // 何かに当たって向きが変わったのを、動きから知る
+	FVector WasV = FVector::ZeroVector;
+	bool bWas = false;
+	double Pulse = 0.0;
+
+	bool IsVortex() const { return Def && Def->PullTime > 0.0; }
+	void WatchImpact(double Dt);
+	void StartPull();
+	void TickPull(double Dt);
+	void Implode();
 
 	/** 今フレームの姿勢。手は自分の Tick より先に動くので、持たれている間のアクターの姿勢は 1 フレーム古い */
 	FTransform PoseNow() const;

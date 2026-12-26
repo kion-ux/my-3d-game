@@ -1021,6 +1021,264 @@
    "S_Heal"
   ]
  },
+ "S_Dash": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.66,
+  "class": "foley",
+  "variants": 2,
+  "files": [
+   "S_Dash_1",
+   "S_Dash_2"
+  ]
+ },
+ "S_AirJump": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.68,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_AirJump"
+  ]
+ },
+ "S_Focus_In": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 1.2,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Focus_In"
+  ]
+ },
+ "S_Focus_Out": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 1.144,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Focus_Out"
+  ]
+ },
+ "S_Focus_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 3.2,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Focus_Loop"
+  ]
+ },
+ "S_Dodge": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 1.144,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Dodge"
+  ]
+ },
+ "S_Deflect": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.958,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_Deflect_1",
+   "S_Deflect_2"
+  ]
+ },
+ "S_Kick": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.984,
+  "class": "foley",
+  "variants": 1,
+  "files": [
+   "S_Kick"
+  ]
+ },
+ "S_Trick": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 1.15,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Trick"
+  ]
+ },
+ "S_Rank_S": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 2.5,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Rank_S"
+  ]
+ },
+ "S_Rank_SS": {
+  "loop": false,
+  "stereo": true,
+  "seconds": 3.432,
+  "class": "ui",
+  "variants": 1,
+  "files": [
+   "S_Rank_SS"
+  ]
+ },
+ "S_H5_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.377,
+  "class": "gun",
+  "variants": 3,
+  "files": [
+   "S_H5_Fire_1",
+   "S_H5_Fire_2",
+   "S_H5_Fire_3"
+  ]
+ },
+ "S_H5_Lock": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.183,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_H5_Lock"
+  ]
+ },
+ "S_L8_Charge": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.38,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_L8_Charge"
+  ]
+ },
+ "S_L8_Fire": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.68,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_L8_Fire_1",
+   "S_L8_Fire_2"
+  ]
+ },
+ "S_CellIn": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.567,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_CellIn"
+  ]
+ },
+ "S_CellOut": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.366,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_CellOut"
+  ]
+ },
+ "S_T1_Draw": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.177,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_T1_Draw"
+  ]
+ },
+ "S_T1_Swing": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.477,
+  "class": "gun",
+  "variants": 3,
+  "files": [
+   "S_T1_Swing_1",
+   "S_T1_Swing_2",
+   "S_T1_Swing_3"
+  ]
+ },
+ "S_T1_Hit": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 0.833,
+  "class": "gun",
+  "variants": 2,
+  "files": [
+   "S_T1_Hit_1",
+   "S_T1_Hit_2"
+  ]
+ },
+ "S_T1_Wave": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.274,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_T1_Wave"
+  ]
+ },
+ "S_T1_Hum_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 2.4,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_T1_Hum_Loop"
+  ]
+ },
+ "S_V4_Arm": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 1.045,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_V4_Arm"
+  ]
+ },
+ "S_V4_Pull_Loop": {
+  "loop": true,
+  "stereo": false,
+  "seconds": 1.6,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_V4_Pull_Loop"
+  ]
+ },
+ "S_V4_Implode": {
+  "loop": false,
+  "stereo": false,
+  "seconds": 2.591,
+  "class": "gun",
+  "variants": 1,
+  "files": [
+   "S_V4_Implode"
+  ]
+ },
  "M_Hub_Loop": {
   "loop": true,
   "stereo": true,
@@ -1059,6 +1317,16 @@
   "variants": 1,
   "files": [
    "M_Victory"
+  ]
+ },
+ "M_Style_Loop": {
+  "loop": true,
+  "stereo": true,
+  "seconds": 55.296,
+  "class": "music",
+  "variants": 1,
+  "files": [
+   "M_Style_Loop"
   ]
  }
 }

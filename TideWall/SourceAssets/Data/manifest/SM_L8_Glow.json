@@ -1,0 +1,27 @@
+{
+ "name": "SM_L8_Glow",
+ "file": "SM_L8_Glow.fbx",
+ "tris": 552,
+ "verts": 320,
+ "slots": [
+  "MI_Arc_Glow"
+ ],
+ "size_cm": [
+  63.3,
+  3.94,
+  5.03
+ ],
+ "min_cm": [
+  -3.35,
+  -1.97,
+  7.89
+ ],
+ "max_cm": [
+  59.95,
+  1.97,
+  12.92
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

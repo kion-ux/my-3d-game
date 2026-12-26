@@ -848,6 +848,10 @@ void ATWLockmaster::TickAttacks(double Dt)
 				const FVector Side = FVector::CrossProduct(FVector::UpVector, Out) * Way;
 				Shove(Side * 1050.0 + Out * 260.0 + FVector(0.0, 0.0, 420.0), 22.0, Pivot);
 			}
+			else if (Target->SegmentHitsBody(Pivot, Tip, TWBoss_ArmRadius + 90.0))
+			{
+				Target->Graze(Tip);             // 速く動いてかわしたときだけ「間一髪」になる
+			}
 		}
 		if (SwingT >= 1.0)
 		{
@@ -969,7 +973,7 @@ void ATWLockmaster::TickAlive(double Dt)
 	{
 		const double Pace = FMath::Clamp(Velocity.Size() / 260.0, 0.0, 1.0);
 		Loop->SetVolumeMultiplier(static_cast<float>(0.35 + 0.5 * Pace));
-		Loop->SetPitchMultiplier(static_cast<float>(0.55 + 0.15 * Pace));
+		Loop->SetPitchMultiplier(static_cast<float>(0.55 + 0.15 * Pace) * Tempo());
 	}
 }
 

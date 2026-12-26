@@ -1,0 +1,27 @@
+{
+ "name": "SM_L8_ChargingHandle",
+ "file": "SM_L8_ChargingHandle.fbx",
+ "tris": 574,
+ "verts": 292,
+ "slots": [
+  "MI_L8"
+ ],
+ "size_cm": [
+  8.8,
+  6.48,
+  1.33
+ ],
+ "min_cm": [
+  -7.85,
+  -3.24,
+  -0.95
+ ],
+ "max_cm": [
+  0.95,
+  3.24,
+  0.38
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

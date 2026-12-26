@@ -1,0 +1,27 @@
+{
+ "name": "SM_L8_SlugSpent",
+ "file": "SM_L8_SlugSpent.fbx",
+ "tris": 664,
+ "verts": 342,
+ "slots": [
+  "MI_L8Mag"
+ ],
+ "size_cm": [
+  3.18,
+  2.04,
+  2.04
+ ],
+ "min_cm": [
+  -2.2,
+  -1.02,
+  -1.02
+ ],
+ "max_cm": [
+  0.98,
+  1.02,
+  1.02
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

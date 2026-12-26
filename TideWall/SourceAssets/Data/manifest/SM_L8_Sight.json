@@ -1,0 +1,27 @@
+{
+ "name": "SM_L8_Sight",
+ "file": "SM_L8_Sight.fbx",
+ "tris": 1208,
+ "verts": 677,
+ "slots": [
+  "MI_L8"
+ ],
+ "size_cm": [
+  7.77,
+  4.04,
+  5.47
+ ],
+ "min_cm": [
+  -3.77,
+  -2.02,
+  -0.02
+ ],
+ "max_cm": [
+  3.99,
+  2.02,
+  5.45
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

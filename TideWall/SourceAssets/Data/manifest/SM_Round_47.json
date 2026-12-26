@@ -1,0 +1,27 @@
+{
+ "name": "SM_Round_47",
+ "file": "SM_Round_47.fbx",
+ "tris": 428,
+ "verts": 220,
+ "slots": [
+  "MI_H5Mag"
+ ],
+ "size_cm": [
+  3.05,
+  0.8,
+  0.76
+ ],
+ "min_cm": [
+  -1.52,
+  -0.4,
+  -0.38
+ ],
+ "max_cm": [
+  1.52,
+  0.4,
+  0.38
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

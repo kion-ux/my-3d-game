@@ -882,9 +882,9 @@ namespace
 		M.DisplayJa = TEXT("大水門");
 		TWDefs_Part(M, TEXT("Frame"), TEXT("SM_Gate_Frame"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
 		TWDefs_Part(M, TEXT("Leaf"), TEXT("SM_Gate_Leaf"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::Translate, FVector(0.0, 0.0, 1.0), 0.0, 1400.0);
-		TWDefs_Point(M, TEXT("fall"), FVector(160.0, 0.0, -10.0));
-		TWDefs_Point(M, TEXT("foam"), FVector(380.0, 0.0, -2400.0));
-		TWDefs_Point(M, TEXT("sound"), FVector(100.0, 0.0, 100.0));
+		TWDefs_Point(M, TEXT("fall"), FVector(580.0, 0.0, -50.0));
+		TWDefs_Point(M, TEXT("foam"), FVector(830.0, 0.0, -2408.0));
+		TWDefs_Point(M, TEXT("sound"), FVector(500.0, 0.0, 100.0));
 		TWDefs_Point(M, TEXT("opening"), FVector(0.0, 0.0, 1000.0));
 		return D;
 	}

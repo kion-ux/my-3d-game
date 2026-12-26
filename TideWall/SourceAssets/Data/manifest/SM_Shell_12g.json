@@ -1,0 +1,27 @@
+{
+ "name": "SM_Shell_12g",
+ "file": "SM_Shell_12g.fbx",
+ "tris": 874,
+ "verts": 443,
+ "slots": [
+  "MI_Ammo12"
+ ],
+ "size_cm": [
+  5.69,
+  2.25,
+  2.25
+ ],
+ "min_cm": [
+  -2.85,
+  -1.12,
+  -1.12
+ ],
+ "max_cm": [
+  2.84,
+  1.12,
+  1.12
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

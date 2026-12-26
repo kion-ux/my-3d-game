@@ -1,0 +1,27 @@
+{
+ "name": "SM_S12_Pump",
+ "file": "SM_S12_Pump.fbx",
+ "tris": 4192,
+ "verts": 2106,
+ "slots": [
+  "MI_S12"
+ ],
+ "size_cm": [
+  33.86,
+  4.97,
+  4.42
+ ],
+ "min_cm": [
+  -25.9,
+  -2.49,
+  -2.3
+ ],
+ "max_cm": [
+  7.96,
+  2.49,
+  2.12
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

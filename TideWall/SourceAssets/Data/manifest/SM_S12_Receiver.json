@@ -1,0 +1,27 @@
+{
+ "name": "SM_S12_Receiver",
+ "file": "SM_S12_Receiver.fbx",
+ "tris": 19194,
+ "verts": 9605,
+ "slots": [
+  "MI_S12"
+ ],
+ "size_cm": [
+  91.97,
+  5.97,
+  20.73
+ ],
+ "min_cm": [
+  -27.37,
+  -3.75,
+  -7.23
+ ],
+ "max_cm": [
+  64.6,
+  2.22,
+  13.5
+ ],
+ "collisions": 5,
+ "vcol": false,
+ "uv": 1
+}

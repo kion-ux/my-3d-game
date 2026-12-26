@@ -1,0 +1,27 @@
+{
+ "name": "SM_S12_Safety",
+ "file": "SM_S12_Safety.fbx",
+ "tris": 288,
+ "verts": 146,
+ "slots": [
+  "MI_S12"
+ ],
+ "size_cm": [
+  0.71,
+  2.18,
+  0.7
+ ],
+ "min_cm": [
+  -0.35,
+  -1.29,
+  -0.35
+ ],
+ "max_cm": [
+  0.35,
+  0.89,
+  0.35
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

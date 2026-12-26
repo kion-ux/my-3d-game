@@ -1,0 +1,27 @@
+{
+ "name": "SM_S12_Trigger",
+ "file": "SM_S12_Trigger.fbx",
+ "tris": 324,
+ "verts": 166,
+ "slots": [
+  "MI_S12"
+ ],
+ "size_cm": [
+  1.11,
+  0.72,
+  4.54
+ ],
+ "min_cm": [
+  -0.55,
+  -0.36,
+  -3.99
+ ],
+ "max_cm": [
+  0.56,
+  0.36,
+  0.55
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

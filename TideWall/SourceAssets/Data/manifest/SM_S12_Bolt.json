@@ -1,0 +1,27 @@
+{
+ "name": "SM_S12_Bolt",
+ "file": "SM_S12_Bolt.fbx",
+ "tris": 1054,
+ "verts": 535,
+ "slots": [
+  "MI_S12"
+ ],
+ "size_cm": [
+  7.33,
+  2.45,
+  2.62
+ ],
+ "min_cm": [
+  -7.15,
+  -1.18,
+  -1.48
+ ],
+ "max_cm": [
+  0.18,
+  1.27,
+  1.14
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

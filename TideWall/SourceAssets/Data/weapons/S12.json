@@ -1,0 +1,285 @@
+{
+ "id": "S12",
+ "display_ja": "S12 ストームゲート",
+ "display_en": "S12 STORMGATE",
+ "action": "pump",
+ "caliber": "12/70",
+ "parts": [
+  {
+   "name": "Receiver",
+   "mesh": "SM_S12_Receiver",
+   "parent": null,
+   "attach": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "motion": null
+  },
+  {
+   "name": "Pump",
+   "mesh": "SM_S12_Pump",
+   "parent": null,
+   "attach": [
+    37.5,
+    0.0,
+    6.5
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 8.6
+   }
+  },
+  {
+   "name": "Bolt",
+   "mesh": "SM_S12_Bolt",
+   "parent": null,
+   "attach": [
+    17.6,
+    0.0,
+    9.9
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 8.6,
+    "driver": "Pump"
+   }
+  },
+  {
+   "name": "Lifter",
+   "mesh": "SM_S12_Lifter",
+   "parent": null,
+   "attach": [
+    10.75,
+    0.0,
+    6.35
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 18.0,
+    "driver": "Pump",
+    "driver_range": [
+     0.6,
+     0.95
+    ]
+   }
+  },
+  {
+   "name": "Trigger",
+   "mesh": "SM_S12_Trigger",
+   "parent": null,
+   "attach": [
+    5.5,
+    0.0,
+    6.3
+   ],
+   "motion": {
+    "type": "rotate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 12.0,
+    "break_at": 0.75
+   }
+  },
+  {
+   "name": "Safety",
+   "mesh": "SM_S12_Safety",
+   "parent": null,
+   "attach": [
+    10.15,
+    0.0,
+    4.66
+   ],
+   "motion": {
+    "type": "translate",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "min": 0,
+    "max": 0.45,
+    "rest": "fire"
+   }
+  },
+  {
+   "name": "Saddle1",
+   "mesh": "SM_Shell_12g",
+   "parent": null,
+   "attach": [
+    17.75,
+    -3.2,
+    9.36
+   ],
+   "motion": null
+  },
+  {
+   "name": "Saddle2",
+   "mesh": "SM_Shell_12g",
+   "parent": null,
+   "attach": [
+    11.55,
+    -3.2,
+    9.36
+   ],
+   "motion": null
+  },
+  {
+   "name": "Saddle3",
+   "mesh": "SM_Shell_12g",
+   "parent": null,
+   "attach": [
+    17.75,
+    -3.2,
+    6.86
+   ],
+   "motion": null
+  },
+  {
+   "name": "Saddle4",
+   "mesh": "SM_Shell_12g",
+   "parent": null,
+   "attach": [
+    11.55,
+    -3.2,
+    6.86
+   ],
+   "motion": null
+  }
+ ],
+ "points": {
+  "muzzle": [
+   64.6,
+   0.0,
+   9.9
+  ],
+  "muzzle_dir": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "eject": [
+   15.0,
+   1.75,
+   9.95
+  ],
+  "eject_dir": [
+   -0.16035,
+   0.8619,
+   0.48106
+  ],
+  "sight_rear": [
+   4.65,
+   0.0,
+   12.9
+  ],
+  "sight_front": [
+   62.62,
+   0.0,
+   12.9
+  ],
+  "support": [
+   37.5,
+   0.0,
+   6.5
+  ],
+  "rack": [
+   37.5,
+   0.0,
+   6.5
+  ],
+  "magwell": [
+   16.6,
+   0.0,
+   5.6
+  ],
+  "magwell_dir": [
+   0.41906,
+   0.0,
+   0.90796
+  ],
+  "loadport": [
+   16.6,
+   0.0,
+   5.6
+  ],
+  "loadport_dir": [
+   0.41906,
+   0.0,
+   0.90796
+  ],
+  "chamber": [
+   20.45,
+   0.0,
+   9.9
+  ],
+  "trigger": [
+   5.6,
+   0.0,
+   3.6
+  ],
+  "grip": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "butt": [
+   -27.4,
+   0.0,
+   3.0
+  ],
+  "sling_front": [
+   56.3,
+   -2.2,
+   4.8
+  ],
+  "sling_rear": [
+   -19.05,
+   0.0,
+   -3.0
+  ]
+ },
+ "mag": {
+  "mesh": null,
+  "capacity": 6,
+  "seat": [
+   16.6,
+   0.0,
+   5.6
+  ],
+  "round_mesh": "SM_Shell_12g",
+  "case_mesh": "SM_Shell_12g_Spent"
+ },
+ "round": {
+  "mesh": "SM_Shell_12g",
+  "case_mesh": "SM_Shell_12g_Spent",
+  "length": 5.7,
+  "length_spent": 6.9
+ },
+ "materials": {
+  "MI_S12": "T_S12",
+  "MI_Ammo12": "T_Ammo12"
+ }
+}

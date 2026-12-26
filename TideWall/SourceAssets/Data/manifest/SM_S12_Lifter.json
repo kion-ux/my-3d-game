@@ -1,0 +1,27 @@
+{
+ "name": "SM_S12_Lifter",
+ "file": "SM_S12_Lifter.fbx",
+ "tris": 892,
+ "verts": 450,
+ "slots": [
+  "MI_S12"
+ ],
+ "size_cm": [
+  8.6,
+  2.56,
+  1.33
+ ],
+ "min_cm": [
+  -0.4,
+  -1.28,
+  -0.93
+ ],
+ "max_cm": [
+  8.2,
+  1.28,
+  0.4
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

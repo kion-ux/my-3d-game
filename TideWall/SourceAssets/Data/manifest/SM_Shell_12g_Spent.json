@@ -1,0 +1,27 @@
+{
+ "name": "SM_Shell_12g_Spent",
+ "file": "SM_Shell_12g_Spent.fbx",
+ "tris": 886,
+ "verts": 449,
+ "slots": [
+  "MI_Ammo12"
+ ],
+ "size_cm": [
+  6.9,
+  2.25,
+  2.25
+ ],
+ "min_cm": [
+  -2.85,
+  -1.12,
+  -1.12
+ ],
+ "max_cm": [
+  4.05,
+  1.12,
+  1.12
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

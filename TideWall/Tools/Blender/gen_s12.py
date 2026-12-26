@@ -11,6 +11,8 @@
 twlib に渡す直前に m へ直す。
 """
 import argparse
+import contextlib
+import hashlib
 import json
 import math
 import os
@@ -399,10 +401,10 @@ def build_receiver():
     cut(b,
         Box((17.6, 3.0, 3.3), (1.5 + 8.8, 0, 7.35), name="c1"),
         Lathe([(2.7, 1.21), (17.7, 1.21)], 28, "X", (0, 0, BORE), name="c2"),
-        Lathe([(1.7, 0.92), (1.95, 1.08), (2.75, 1.21)], 28, "X", (0, 0, BORE), name="c3"),
+        Lathe([(1.7, 0.92), (1.95, 1.08), (2.75, 1.21)], 14, "X", (0, 0, BORE), name="c3"),
         Box((12.4, 0.36, 0.64), (11.6, -1.19, BORE), name="c3b"),                    # 抽筒子の逃げ溝
         Lathe([(17.0, 1.29), (21.5, 1.29)], 28, "X", (0, 0, BORE), name="c4"),
-        Lathe([(18.5, 1.25), (21.5, 1.25)], 28, "X", (0, 0, MAG), name="c5"),
+        Lathe([(18.5, 1.25), (21.5, 1.25)], 22, "X", (0, 0, MAG), name="c5"),
         *[Box((3.0, 0.33, 1.12), (20.2, s * 1.35, 8.2), name="c6") for s in (1, -1)])
     # 装填口 (下面) と用心鉄座の開口。前縁は親指で押し込めるよう斜めに逃がす
     cut(b, Plate(rounded([(2.2, -hw), (x1, -hw), (x1, hw), (2.2, hw)], 0.42, 4), 2.0, 5.2, plane="XY", name="c7"),
@@ -453,7 +455,7 @@ def build_receiver():
     # --- 横貫きピン (用心鉄座の固定 2 本 + 昇弾板の軸)
     for x, z, r in ((4.1, 6.15, 0.24), (10.75, 6.35, 0.24)):
         for s in ((-1, 1) if x < 8 else (-1,)):
-            pn = Lathe([(-0.3, r), (0.05, r), (0.085, r - 0.035), (0.085, r * 0.45), (0.06, r * 0.3), (0.06, 0)], 14,
+            pn = Lathe([(-0.3, r), (0.05, r), (0.085, r - 0.035), (0.085, r * 0.45), (0.06, r * 0.3), (0.06, 0)], 12,
                        "Y" if s > 0 else "-Y", (x, s * HW, z), name="pin", mat=M["screw"])
             add(P, smooth(pn, 35))
     # 作動解除レバー (左前)
@@ -543,10 +545,10 @@ def build_barrel():
     bs = Plate([(1.0, 10.35), (0.62, 11.15), (0.3, 11.42), (-0.3, 11.42), (-0.62, 11.15), (-1.0, 10.35)], 3.75, 61.55, plane="YZ",
                name="fbase", mat=M["blue"])
     union(fs, bs)
-    cut(fs, Lathe([(59, 1.0), (64, 1.0)], 24, "X", (0, 0, BORE), name="c"))
+    cut(fs, Lathe([(59, 1.0), (64, 1.0)], 16, "X", (0, 0, BORE), name="c"))
     bevel_sel(fs, lambda m, e: m.z > 10.6, 0.035, 1, 40)
     add(P, fs, 1.3)
-    bd = Lathe([(-0.16, 0.0), (-0.135, 0.085), (-0.05, 0.152), (0.05, 0.152), (0.135, 0.085), (0.16, 0.0)], 12, "X",
+    bd = Lathe([(-0.21, 0.0), (-0.175, 0.115), (-0.07, 0.205), (0.07, 0.205), (0.175, 0.115), (0.21, 0.0)], 12, "X",
                (62.62, 0, SIGHT), name="bead", mat=M["bead"])
     add(P, smooth(bd, 60), 1.6)
 
@@ -741,15 +743,14 @@ FOREND_UV = {}
 
 def forend_uv(me, uv, mi):
     """先台の外面を 1 枚に開く (輪ごとに島が割れるのを防ぐ)。周長 × 溝に沿った長さ"""
-    sec = resample(FOREND_UV["sec"], 0.02, False)[0]
+    sec = resample(FOREND_UV["sec"], 0.02)[0]
     cz = 6.6
-    th = np.unwrap(np.arctan2(sec[:, 0], cz - sec[:, 1]))
+    # 断面は 下 → 左上 → (開口) → 右上 → 下 と回る。右側は終点から測った負の長さにして 1 本につなぐ
+    th = np.arctan2(sec[:, 0], cz - sec[:, 1])
     ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(sec, axis=0), axis=1))]
+    ln = np.where(np.arange(len(sec)) <= len(sec) // 2, ln, ln - ln[-1])
     o = np.argsort(th)
     th, ln = th[o], ln[o]
-    ln = ln - np.interp(0.0, th, ln)
-    if ln[-1] < ln[0]:
-        ln = -ln
     x, d = np.array(FOREND_UV["x"]), np.array(FOREND_UV["top"])
     sx = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(d)))]
     for p in me.polygons:
@@ -1046,8 +1047,8 @@ def engrave_right():
     sh.line([(2.2, 8.36), (9.25, 8.36)], 0.04)
     sh.mark((2.85, 7.30), 1.28)
     sh.text("HOHENWEHR ARSENAL", (6.50, 7.83), 0.29, spacing=0.05)
-    sh.text("12 GAUGE  2\u00be IN  70 MM", (6.50, 7.27), 0.23, tw.mats.FONT_COND, 0.03)
-    sh.text("S12  No. " + SERIAL, (6.50, 6.76), 0.23, tw.mats.FONT_COND, 0.03)
+    sh.text("12 GAUGE  2\u00be IN  70 MM", (6.50, 7.27), 0.255, tw.mats.FONT_COND, 0.03)
+    sh.text("S12  No. " + SERIAL, (6.50, 6.74), 0.255, tw.mats.FONT_COND, 0.03)
     surge(sh, 12.15, 20.05, 6.96, 0.62, 5)
     return sh.save("right")
 
@@ -1058,8 +1059,8 @@ def engrave_left():
     sh.disc((4.1, 6.15), 0.42, 0)
     sh.line(arc(4.1, 6.15, 0.40, 0, 360, 48), 0.045)
     sh.mark((5.05, 8.72), 1.85)
-    sh.text("HOHENWEHR", (4.72, 7.42), 0.42, spacing=0.07)
-    sh.text("ARSENAL", (4.72, 6.86), 0.26, spacing=0.12)
+    sh.text("HOHENWEHR", (4.72, 7.46), 0.42, spacing=0.07)
+    sh.text("ARSENAL", (4.72, 6.82), 0.32, spacing=0.10)
     return sh.save("left")
 
 
@@ -1217,7 +1218,7 @@ def metal(name, col, rough, bare=(0.46, 0.45, 0.43), wear=0.40, scr=0.30, grain=
             ro = g.add(ro, g.mul(g.sub(ln, 0.5), 0.16))
         if marks is not None:
             st = marks(g)
-            cut_ = g.mul(st, g.ramp(g.noise(g.pos(330, (7, seed, 0)), 1.0, 4.0), 0.25, 0.60, 0.45, 1.0))
+            cut_ = g.mul(st, g.ramp(g.noise(g.pos(330, (7, seed, 0)), 1.0, 4.0), 0.25, 0.60, 0.68, 1.0))
             base = g.mix(base, mark_col, g.mul(cut_, 0.9))
             ro = g.lerp(ro, 0.42, g.mul(st, 0.8))
             h = g.sub(h, g.mul(st, deep))
@@ -1604,6 +1605,20 @@ def atlas(objs, seen, low=0.42, floor=None, margin=0.0016):
     return objs
 
 
+@contextlib.contextmanager
+def batch(label):
+    """短い撮影やベイクの連続を 1 回の順番待ちでまとめて済ませる (枠は 1 つしか使わない)"""
+    import twlib.bake as tb
+    import twlib.shot as ts
+    keep = tb.heavy, ts.heavy
+    with tw.paths.heavy(label):
+        tb.heavy = ts.heavy = lambda *_: contextlib.nullcontext()
+        try:
+            yield
+        finally:
+            tb.heavy, ts.heavy = keep
+
+
 def bake_set(objs, tex, size, samples, out_dir):
     """可動部どうしの影が焼き付かないよう離して並べて焼き、JPEG 4:4:4 にする"""
     from PIL import Image
@@ -1709,12 +1724,12 @@ def export_all(sets):
 # ================================================================ 確認シート
 VW = {  # 注視点 cm, 方向, 半幅 cm, レンズ
     "side": ((18.6, 0, 3.6), (0, -1, 0.05), 48, 85), "side2": ((18.6, 0, 3.6), (0, 1, 0.05), 48, 85),
-    "hero": ((20, 0, 4.5), (0.75, -1, 0.38), 38, 70), "hero2": ((16, 0, 4.0), (-0.75, 1, 0.42), 40, 70),
+    "hero": ((23, 0, 4.0), (0.75, -1, 0.38), 41, 70), "hero2": ((13, 0, 3.5), (-0.75, 1, 0.42), 43, 70),
     "recR": ((10.6, -1.8, 8.2), (0.10, -1, 0.10), 11.2, 70), "recL": ((9.5, 1.8, 8.2), (-0.12, 1, 0.15), 12.5, 70),
     "port": ((14.2, -1.8, 9.9), (-0.35, -1, 0.45), 5.5, 70), "load": ((14.5, 0, 5.3), (-0.45, -0.35, -1), 7.5, 60),
     "grip": ((0.0, 0, 0.3), (-0.25, -1, 0.1), 10.5, 70), "guard": ((7.5, 0, 3.8), (0.35, 1, -0.1), 6.0, 70),
     "ghost": ((5.6, 0, 12.3), (-0.8, -0.75, 0.5), 4.4, 70), "muzzle": ((61, 0, 9.0), (1.0, -0.75, 0.25), 7.0, 70),
-    "rack": ((14.6, 3.2, 8.1), (-0.30, 1, 0.30), 8.0, 70), "fore": ((37.0, 0, 8), (-0.2, -1, 0.35), 11, 70),
+    "rack": ((14.6, 3.2, 8.1), (-0.30, 1, 0.30), 8.0, 70), "fore": ((37.0, 0, 8), (-0.2, -1, 0.35), 11, 70), "back": ((28.0, 0, 7.5), (-0.25, -1, 0.25), 13, 70),
     "butt": ((-24, 0, 2.2), (-1, -0.8, 0.2), 9.5, 70), "stockR": ((-13, 0, 3.5), (0.05, -1, 0.15), 16, 70),
     "top": ((12, 0, 11.7), (-0.35, -0.25, 1), 12, 70), "aim": ((62, 0, SIGHT), (-1, 0, 0), None, 60),
     "eye": ((12, 0, 8.0), (-1, 0.42, 0.62), 21, 45), "shells": ((0.2, 0.6, 0.6), (-0.60, 1, 0.50), 5.4, 70), "shells2": ((0.6, 0.6, 0.2), (0.9, 0.8, 0.45), 5.4, 70),
@@ -1800,7 +1815,7 @@ def sheets(which="ABCD", samples=24):
     if "C" in which:
         g = from_json({"Pump": 1.0, "Bolt": 1.0, "Lifter": 1.0, "Trigger": 1.0, "Safety": 1.0}, skip=("Saddle2",))
         light(g)
-        r = [snap(g, "C1", v, samples=samples) for v in ("recR", "load", "fore", "guard")]
+        r = [snap(g, "C1", v, samples=samples) for v in ("recR", "load", "back", "guard")]
         g = from_json()
         light(g)
         r += [snap(g, "C2", v, samples=samples) for v in ("load", "guard", "aim", "eye")]
@@ -1862,16 +1877,31 @@ def main():
     for o in sad:
         bpy.data.objects.remove(o)
     seen.update({o.name: np.ones(len(o.data.polygons)) for o in sets["shell"]})
+    pend = {}
     for k, objs in sets.items():
         tex, slot, size = CFG[k]
         size = size // 2 if a.preview else size
         atlas(objs, seen, floor={"Pump": 0.6, "Bolt": 0.6, "Lifter": 0.6, "Trigger": 0.6, "Safety": 0.6})
         log(f"{tex}: {texel_density(objs, size):.1f} px/cm (平均)")
+        h = hashlib.md5()                                                             # 焼いた時と UV が同じかを覚えておく (--no-bake の取り違え防止)
+        for o in objs:
+            u = np.empty(len(o.data.loops) * 2)
+            o.data.uv_layers.active.uv.foreach_get("vector", u)
+            h.update(np.round(u, 5).tobytes())
+        f = PREVIEW / f"uv_{tex}{'_pv' if a.preview else ''}.txt"
+        if a.no_bake or a.only not in ("", k):
+            if f.exists() and f.read_text() != h.hexdigest():
+                raise SystemExit(f"{tex}: 焼いた時と UV が違う。--no-bake を外して焼き直すこと")
+        else:
+            f.unlink(missing_ok=True)
+            pend[k] = (f, h.hexdigest())
     for k, objs in sets.items():
         tex, slot, size = CFG[k]
         size = size // 2 if a.preview else size
         if not a.no_bake and a.only in ("", k):
-            bake_set(objs, tex, size, 3 if a.preview else a.samples, out)
+            with batch(tex) if size <= 1024 else contextlib.nullcontext():
+                bake_set(objs, tex, size, 3 if a.preview else a.samples, out)
+            pend[k][0].write_text(pend[k][1])
             log(f"{tex}: ベイク完了 {size}")
         use_baked(objs, tex, slot)
     if a.preview:
@@ -1882,8 +1912,9 @@ def main():
         export_all(sets)
         log("FBX / JSON")
     if not a.no_shots:
-        for p in sheets(a.sheets, 14 if a.preview else 28):
-            log(str(p))
+        for w in a.sheets:
+            with batch("sheet " + w):
+                log(str(sheets(w, 14 if a.preview else 28)[0]))
 
 
 if __name__ == "__main__":

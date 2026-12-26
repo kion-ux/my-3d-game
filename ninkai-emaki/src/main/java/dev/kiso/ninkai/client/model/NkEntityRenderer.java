@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.model;
 
+import dev.kiso.ninkai.client.fx.FxConfig;
 import dev.kiso.ninkai.client.combat.SumiLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -196,8 +197,11 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
             NkDraw.Visibility vis = !entity.isInvisible() ? NkDraw.Visibility.NORMAL
                 : mc.player != null && !entity.isInvisibleTo(mc.player) ? NkDraw.Visibility.GHOST
                 : mc.shouldEntityAppearGlowing(entity) ? NkDraw.Visibility.OUTLINE : NkDraw.Visibility.HIDDEN;
-            int overlay = entity instanceof LivingEntity l ? LivingEntityRenderer.getOverlayCoords(l, whiteOverlay(entity, partial)) : OverlayTexture.NO_OVERLAY;
+            int overlay = entity instanceof LivingEntity l ? hurtOverlay(l, partial, whiteOverlay(entity, partial)) : OverlayTexture.NO_OVERLAY;
+            int color = m.color;
+            if (entity instanceof LivingEntity l) m.color = hurtTint(l, partial, color);
             NkDraw.model(m, pose.last().pose(), root, buffers, light, overlay, vis);
+            m.color = color;
             if (entity instanceof LivingEntity l) {
                 int soak = vis == NkDraw.Visibility.NORMAL ? SumiLayer.stage(l) : 0;
                 if (soak > 0) NkDraw.coat(m, pose.last().pose(), root, SumiLayer.coat(buffers, l, partial, soak), light);
@@ -208,6 +212,21 @@ public class NkEntityRenderer<T extends Entity> extends EntityRenderer<T> {
             if (entityRenderDispatcher.shouldRenderHitBoxes() && !entity.isInvisible()) NkModelDebug.bones(m, pose, root, buffers);
         }
         super.render(entity, yaw, partial, pose, buffers, light);
+    }
+
+    /** 当たった瞬間だけ白く光る。赤い塗りつぶしをやめ、連続技の一発ずつが見えるようにする */
+    private static int hurtOverlay(LivingEntity l, float partial, float white) {
+        float flash = l.hurtTime > 0 && l.deathTime == 0 ? Mth.clamp((l.hurtTime - partial - 6.5F) / 2.5F, 0F, 1F) : 0F;
+        if (FxConfig.photosensitive()) flash *= 0.3F;
+        return OverlayTexture.pack(OverlayTexture.u(Math.max(white, flash)), OverlayTexture.v(false));
+    }
+
+    /** 白い光のあとに残り、すっと引いていく薄い朱 */
+    private static int hurtTint(LivingEntity l, float partial, int color) {
+        float k = l.deathTime > 0 ? 0.7F : Mth.clamp((l.hurtTime - partial) / 8F, 0F, 1F);
+        if (k <= 0F) return color;
+        int g = (int) ((color >> 8 & 255) * (1F - 0.42F * k)), b = (int) ((color & 255) * (1F - 0.48F * k));
+        return color & 0xFFFF0000 | g << 8 | b;
     }
 
     /** 1 に近いほど白く光る（自爆の予兆など） */

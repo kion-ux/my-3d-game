@@ -31,7 +31,7 @@ public final class FxConfig {
         return SPEC.isLoaded();
     }
 
-    static boolean photosensitive() {
+    public static boolean photosensitive() {
         return loaded() && PHOTOSENSITIVE.get();
     }
 

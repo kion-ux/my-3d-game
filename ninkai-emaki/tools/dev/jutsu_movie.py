@@ -12,6 +12,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -36,7 +37,7 @@ def script(o, jobs):
         L += [x.strip() for x in open(o.setup) if x.strip()]
     for j in jobs:
         for v in o.views:
-            L += ['cam off', D + 'restore', 'cmd kill @e[type=!player]', D + 'select ' + j['id'], f'cmd tp @s 0.5 {g} 0.5 -90 3', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s', 'cmd effect give @s minecraft:resistance 1000000 4 true']
+            L += ['cam off', D + 'restore', 'cmd kill @e[type=!player]', D + 'select ' + j['id'], f'cmd tp @s 0.5 {g} 0.5 -90 3', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s', f'cmd item replace entity @s weapon.mainhand with {j["item"] or "air"}', 'cmd effect give @s minecraft:resistance 1000000 4 true']
             for i in range(o.mobs):
                 L.append(f'cmd summon husk {o.dist + (i > 0) * 2 + .5} {g} {(0, 2.5, -2.5, 5, -5)[i % 5] + .5} {{Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}')
             L += ['view first' if v == 'fp' else 'view back', 'hud on', 'look -90 2', 'fast 40', f'film start {j["file"]}.{v} {20 if o.draft else 60}', 'wait 6', D + 'press ' + j['id']]
@@ -98,7 +99,11 @@ def main():
     o.views = o.views.split(',')
     o.size = o.size or ('640x360' if o.draft else '1280x720')
     master = {x['id']: x for f in ('jutsu_master.json', 'hiden_master.json') if os.path.exists(f'{ROOT}/tools/data/{f}') for x in json.load(open(f'{ROOT}/tools/data/{f}', encoding='utf-8'))}
-    jobs = [dict(id='ninkai:' + i, file=i.replace('/', '_'), type=master[i]['type'], lead=round(len(master[i]['signs']) * 4.6) + 1) for i in o.ids]
+    # 秘伝は台帳に無いので、登録の行から印の数と流派を読む
+    kind = dict(HIRYUU='ninkai:hiryuusou', SUMIZOME='ninkai:oofude')
+    for n, r, p, st in re.findall(r'register\(S, "(\w+)",\s*\(\) -> new \w+\(Jutsu\.props\(S, JutsuRank\.(\w)((?:, \w+)*)\).*?style\(HidenStyle\.(\w+)\)', open(ROOT + '/src/main/java/dev/kiso/ninkai/jutsu/pack/HidenPack.java', encoding='utf-8').read(), re.S):
+        master['hiden/' + n] = dict(type='INSTANT', signs=p.split(', ')[1:], item=kind.get(st))
+    jobs = [dict(item=master[i].get('item'), id='ninkai:' + i, file=i.replace('/', '_'), type=master[i]['type'], lead=round(len(master[i]['signs']) * 4.6) + 1) for i in o.ids]
     os.makedirs(o.out, exist_ok=True)
     s = os.path.join(o.out, 'movie.txt')
     open(s, 'w').write(script(o, jobs))

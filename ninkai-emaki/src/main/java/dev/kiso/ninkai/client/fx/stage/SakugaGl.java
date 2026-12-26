@@ -126,7 +126,7 @@ public final class SakugaGl {
         float drift = a / n;
         // 頭の骨の正面。やや下・やや横から、目の高さを狙う
         Vec3 feet = e.getPosition(partial), eyes = BoneSources.pos(e, "head", partial, 0, 3.5F, -4.2F).subtract(feet), f = BoneSources.dir(e, "head", partial, 0, 0, -1), u = BoneSources.dir(e, "head", partial, 0, 1, 0);
-        double side = big ? Mth.lerp(ease(drift), 0.34, 0.10) : Mth.lerp(ease(drift), -0.52, -0.38), dist = big ? Mth.lerp(ease(drift), 1.5, 1.24) : Mth.lerp(ease(drift), 1.75, 1.6);
+        double side = big ? Mth.lerp(ease(drift), 0.34, 0.10) : Mth.lerp(ease(drift), -0.36, -0.22), dist = big ? Mth.lerp(ease(drift), 1.5, 1.24) : Mth.lerp(ease(drift), 1.75, 1.6);
         Vec3 r = f.cross(u).normalize(), cam = eyes.add(f.scale(dist)).add(r.scale(side * dist)).add(u.scale(-0.10 * dist));
         double jolt = big && !FxShared.photosensitive() ? Math.exp(-Math.pow((a - 9.2) / 1.6, 2)) * 0.012 * Math.sin(a * 9) : 0;
         Vec3 at = eyes.add(u.scale((big ? 0.022 : 0.012) + jolt));

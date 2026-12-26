@@ -1,0 +1,112 @@
+{
+  "name": "旅の行商人",
+  "variants": [
+    {
+      "w": 3,
+      "include": [
+        "_man"
+      ],
+      "build": [
+        "normal"
+      ],
+      "under": true
+    },
+    {
+      "w": 2,
+      "include": [
+        "_woman"
+      ],
+      "under": true
+    }
+  ],
+  "colors": {
+    "cloth": [
+      "5C6A62",
+      "6E5A3E",
+      "4A5A6E"
+    ],
+    "haori": [
+      "8A6A3A",
+      "5A4A3A"
+    ],
+    "accent": [
+      "C23A2C",
+      "C8902C"
+    ],
+    "trim": [
+      "D8CCB0"
+    ],
+    "inner": [
+      "E4D8BE"
+    ],
+    "obi": [
+      "34363E"
+    ],
+    "cord": [
+      "C23A2C"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "shima",
+      "komakoushi",
+      "none"
+    ],
+    "haori": [
+      "none",
+      "shima"
+    ]
+  },
+  "parts": [
+    [
+      "top/kosode"
+    ],
+    [
+      "bottom/kukuri"
+    ],
+    [
+      "obi/kaku"
+    ],
+    [
+      "neck/scarf",
+      "neck/tenugui"
+    ],
+    [
+      "head/sando*2",
+      "head/kasa"
+    ],
+    [
+      "gear/oi"
+    ],
+    [
+      "arm/tekkou"
+    ],
+    [
+      "te/tsue"
+    ],
+    [
+      "leg/kyahan"
+    ],
+    [
+      "feet/waraji"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "smile*2",
+      "keen",
+      "narrow"
+    ],
+    "mouth": [
+      "smirk",
+      "grin",
+      "cat"
+    ],
+    "marks": [
+      [
+        "none*2",
+        "stubble"
+      ]
+    ]
+  }
+}

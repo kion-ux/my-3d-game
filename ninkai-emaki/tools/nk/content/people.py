@@ -241,7 +241,7 @@ def part(name, covers=(), seed=1, **info):
     return deco
 
 
-CONTENT = ('people_face', 'people_hair', 'people_top', 'people_armor', 'people_gear')
+CONTENT = ('people_face', 'people_hair', 'people_top', 'people_armor', 'people_gear', 'people_mise')
 
 
 def load_content():

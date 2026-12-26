@@ -1,0 +1,112 @@
+{
+  "name": "薬屋",
+  "variants": [
+    {
+      "w": 2,
+      "include": [
+        "_woman"
+      ],
+      "under": true
+    },
+    {
+      "w": 2,
+      "include": [
+        "_oldwoman"
+      ],
+      "stoop": [
+        5,
+        12
+      ],
+      "under": true
+    },
+    {
+      "w": 1,
+      "include": [
+        "_man"
+      ],
+      "build": [
+        "slim"
+      ],
+      "under": true
+    }
+  ],
+  "colors": {
+    "cloth": [
+      "4F7048",
+      "5E6E52"
+    ],
+    "haori": [
+      "34503E",
+      "2F4A4A"
+    ],
+    "accent": [
+      "3E6A5A"
+    ],
+    "trim": [
+      "EDE6D6"
+    ],
+    "inner": [
+      "EDE6D6"
+    ],
+    "obi": [
+      "6E4527"
+    ],
+    "cord": [
+      "C8902C"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "asanoha",
+      "none"
+    ],
+    "haori": [
+      "none"
+    ]
+  },
+  "parts": [
+    [
+      "hair/lowtail",
+      "hair/braid",
+      "hair/bun"
+    ],
+    [
+      "top/kosode"
+    ],
+    [
+      "bottom/hakama"
+    ],
+    [
+      "obi/cloth"
+    ],
+    [
+      "outer/maekake_kusuri+outer/tasuki"
+    ],
+    [
+      "mask/cloth*1.3",
+      "none"
+    ],
+    [
+      "gear/gourd",
+      "gear/pouch"
+    ],
+    [
+      "te/nyuubachi"
+    ],
+    [
+      "feet/tabi"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "cool",
+      "soft",
+      "narrow",
+      "tired"
+    ],
+    "mouth": [
+      "line",
+      "small"
+    ]
+  }
+}

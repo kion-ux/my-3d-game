@@ -4,7 +4,9 @@ import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.HitEvent;
+import dev.kiso.ninkai.combat.HitStop;
 import dev.kiso.ninkai.combat.Targets;
+import dev.kiso.ninkai.combat.clash.Midare;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuContext;
@@ -53,6 +55,9 @@ public final class Shunpo extends Jutsu {
         Vec3 at = Targets.center(e.target).add(0, e.target.getBbHeight() * 0.22, 0);
         Fx.on(e.target, "taijutsu/shunpo/crit").pos(at).dir(Karada.flat(e.target.position().subtract(who.position()), who.getLookAngle())).scale(Mth.clamp(e.target.getBbHeight() / 1.9F, 0.7F, 2.5F)).send();
         NkSounds.play(level, at, "taijutsu.shunpo.crit", 1F, 1F, 0.03F);
+        // 死角からの一撃は構えを大きく崩す。二人とも一拍止まる
+        Midare.add(e.target, 26F, who);
+        HitStop.apply(level, 4, who, e.target);
     }
 
     @Override

@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 体術・昇竜脚の見た目。
  * 題: 水墨の昇り龍。蹴りの軌跡に墨の龍が巻き昇り、頂で吼えて墨に還る。
- * 流れ: 足元に墨の渦(0〜4) → 蹴りと同時に龍が螺旋で昇る(4〜20) → 空中の追撃、筆の弧(〜50) → かかと落としの朱の縦一線 → 地割れと土の輪。
+ * 流れ: 足元に墨の渦(0〜4) → 蹴りと同時に龍が螺旋で昇る(4〜20) → 空中の追撃、筆の弧(〜50) → かかと落としの朱の縦一線、昇った龍が返って相手ごと地へ潜る → 地割れと土の輪。
  * 見せ場: 蹴り上げた脚と相手を軸に、墨の龍が天へ巻き付いて昇る1枚。一人称では龍が視界の両端を回って昇る。
  */
 final class ShouryuukyakuFx {
@@ -158,19 +158,38 @@ final class ShouryuukyakuFx {
         if (e == null) return;
         int n = (int) c.param(0, 1);
         boolean own = FxAnchor.firstPerson(e);
-        float yaw = yaw(c.dir), tilt = n == 1 ? 40 : n == 2 ? -20 : -48, s = n == 2 ? -1 : 1;
+        float yaw = yaw(c.dir);
+        // 当たりは 5tick 目。その 2tick 前から筆が走る
+        if (n == 2) {
+            // 突き込む踵: 弧ではなく、脚の後ろへ流れる束
+            FxStyle line = FxStyle.sprite("ink_trail").ramp(INK).glow(0).bloom(0).soft(0).lit(0.2F), red = line.copy().ramp(SHU).heat(3);
+            Vec3 side = new Vec3(-c.dir.z, 0, c.dir.x);
+            float turn = c.rand(0, 6), off = own ? 0.75F : 0.14F;
+            c.draw(3, 9, (d, t, age) -> {
+                Vec3 heel = e.getPosition(d.partial()).add(0, 1.0, 0).add(c.dir.scale(1.35));
+                for (int i = 0; i < 8; i++) {
+                    float a = turn + i * 0.8F, r = off + 0.10F * (i % 3);
+                    Vec3 p = heel.add(side.scale(Mth.cos(a) * r)).add(0, Mth.sin(a) * r, 0);
+                    d.beam((i % 3 == 0 ? red : line).erode(CoreCurve.in((age - 2) / 7)), p, p.subtract(c.dir.scale((1.2 + 0.4 * (i % 3)) * CoreCurve.out(age / 2))), 0.05F);
+                }
+            });
+            return;
+        }
         FxStyle ink = brush(SHUZUMI);
-        c.draw(9, (d, t, age) -> {
-            float h = CoreCurve.out((age - 0.6F) / 1.8F), gone = CoreCurve.smooth((age - 3) / 6F);
+        boolean knee = n > 2;
+        c.draw(14, (d, t, age) -> {
+            float h = CoreCurve.out((age - 3F) / 2F), gone = CoreCurve.smooth((age - 6) / 7F);
             if (h <= 0) return;
-            d.at(e.getPosition(d.partial()).add(0, own ? 1.15 : 1.3, 0)).rotY(yaw).rotZ(tilt);
-            crescent(d, ink, 1.55F, own ? 0.22F : 0.46F, 125 * s, -35 * s, h, gone);
+            d.at(e.getPosition(d.partial()).add(0, own ? 1.15 : knee ? 1.0 : 1.3, 0)).rotY(yaw).rotZ(knee ? own ? 66 : 90 : 52);
+            crescent(d, ink, knee ? 1.35F : 1.65F, own ? 0.24F : 0.52F, knee ? 70 : 130, knee ? -80 : -30, h, gone);
         });
     }
 
     private static void airHit(FxContext c) {
-        flash(c, c.pos, c.dir, 0.7F, c.param(0, 1) > 2.5F);
-        ring(c, 0, c.pos, c.dir, 0.12F, 0.95F, 0.5F, 7, 0.95F);
+        boolean knee = c.param(0, 1) > 2.5F;
+        Vec3 way = knee ? UP : c.dir;
+        flash(c, c.pos, way, knee ? 0.95F : 0.7F, knee);
+        ring(c, 0, c.pos, way, 0.12F, knee ? 1.25F : 0.95F, 0.5F, 7, 0.95F);
         FxScreen.shake(0.12F, 4, c.pos, 12);
     }
 
@@ -208,6 +227,27 @@ final class ShouryuukyakuFx {
             }
         });
         FxScreen.shake(0.35F, 7, c.pos, 14);
+        if (c.param(0, 1) > 0.5F && c.targetEntity() != null) plunge(c, c.targetEntity());
+    }
+
+    /** 昇った龍が返ってくる。落ちる相手に巻きついて、頭から地へ潜る */
+    private static void plunge(FxContext c, Entity foe) {
+        FxModel head = new FxModel("jutsu/suiryuu").play("roar");
+        Vec3 side = new Vec3(-c.dir.z, 0, c.dir.x), top = c.pos.add(c.dir.scale(1.5)).add(0, 2.4, 0);
+        FxSerpent ryuu = ryuu(head, 6.4F, 0.27F).start(top, new Vec3(side.x, -0.6, side.z)).swim(0.08F, 3F, 0.3F);
+        Vec3[] last = {foe.position()};
+        float[] down = {-1};
+        c.draw(30, (d, t, age) -> {
+            if (!foe.isRemoved()) last[0] = foe.getPosition(d.partial());
+            if (down[0] < 0 && age > 4 && (foe.onGround() || foe.isInWater() || age > 16)) down[0] = age;
+            float k = CoreCurve.smooth(age / 3.2F), a = 1.1F + age * 0.62F, r = 1.7F - 0.75F * k, sink = down[0] < 0 ? 0 : (age - down[0]) * 0.55F;
+            Vec3 p = last[0].add(c.dir.scale(Mth.cos(a) * r)).add(side.scale(Mth.sin(a) * r)).add(0, Mth.lerp(k, top.y - last[0].y, 0.5) - sink, 0);
+            ryuu.follow(p, d.time()).dying(CoreCurve.smooth((age - 13) / 15F)).draw(d);
+        });
+        c.every(22, i -> {
+            if (i < 3) return;
+            c.with(ryuu.at(ryuu.shown() * c.rand(0.4F, 1F)), c.dir, 1).emit("ink_drip").ramp(INK).matte().lit(0.3F).sphere(0.2F).speed(0.01F, 0.08F).gravity(0.015F).drag(0.94F).life(12, 24).size(0.05F, 0.14F).sizeCurve(Curve.SHRINK).rotation(0, 360).pickFrame().burst(2);
+        });
     }
 
     /** 着地。地が円く割れる */

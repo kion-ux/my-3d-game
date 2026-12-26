@@ -18,7 +18,9 @@ KIND = {"BC": SAMPLER.SAMPLERTYPE_COLOR, "N": SAMPLER.SAMPLERTYPE_NORMAL, "ORM":
         "DATA": SAMPLER.SAMPLERTYPE_LINEAR_COLOR}
 NEAR_SHADOW = 3500.0           # cm。これより手前の影は実時間の CSM、奥は T_SunDepth。tw_level の太陽と必ず同じ値にする
 SHADOW_FADE = 0.10             # CSM が消えていく区間の割合。街の影はその手前で出し切る (両方が半端だと日かげに光の輪が出る)
-SKY_POWER = 0.9                # 天空光の強さ。遠くの日かげの明るさ (SkyUp など) もここから決まる
+# Quest は LDR で露出も階調も掛からず、材質の色 x (太陽 / π + 天空光) がそのまま画面に出る。Blender の見本と明るさの分布が合う値
+SUN_POWER, SUN_COLOR = 6.0, (255, 230, 198)
+SKY_POWER = 1.6                # 天空光の強さ (照り返しの分を含む)。遠くの日かげの明るさ (SkyUp など) もここから決まる
 GROUND_GLOW = 0.22             # 地平線より下から来る光 (地平線の色に対する割合)
 
 # ---------------------------------------------------------------- HLSL
@@ -74,7 +76,7 @@ float3 C = BC * lerp(float3(1.0, 1.0, 1.0), Tint, TintAmount) * lerp(0.90, 1.10,
 float Rg = ORM.g + RoughAdd;
 float Mt = ORM.b;
 float Sp = 0.5;
-float Ao = ORM.r * VC.r;
+float Ao = lerp(0.15, 1.0, ORM.r * VC.r);
 float3 E = float3(0.0, 0.0, 0.0);
 float Grain = 0.5;
 if (UseMacro > 0.5)
@@ -160,16 +162,21 @@ float Ao = ORM.r;
 float3 E = Glow * GlowAmount;
 """
 
+# 天空光の映り込みは建物を知らず、谷底の水路が真っ白になる。エンジンの反射は切り、低い向きは街並み、高い向きは空を自分で映す。
+# 水面はどれも水平なので、接空間の波をそのまま世界の向きとして使う。海 (高さ 86 m) だけは空が開けている
 WATER = """
-float NV = saturate(dot(VN, Eye));
-float Fr = pow(1.0 - NV, 5.0);
+float3 Wave = normalize(float3(Ripple.xy, max(Ripple.z, 0.2)));
+float NV = dot(Wave, Eye);
+float Fr = 0.02 + 0.98 * pow(1.0 - saturate(NV), 5.0);
+float High = abs(2.0 * NV * Wave.z - Eye.z);
+float Open = max(smoothstep(0.30, 0.65, High), step(5000.0, WP.z));
 float Foam = saturate(VC.b * 1.35 - 0.55 + FoamA * 0.7) * FoamAmount * step(0.05, VC.b);
 float3 C = lerp(Deep, FoamRgb, Foam);
-float Rg = lerp(0.06, 0.55, Foam);
+float Rg = 0.55;
 float Mt = 0.0;
-float Sp = 0.4;
+float Sp = 0.0;
 float Ao = 1.0;
-float3 E = SkySide.rgb * Fr * 0.35 * (1.0 - Foam);
+float3 E = lerp(SkySide.rgb * 0.2, lerp(SkyTop.rgb, SkyLine.rgb, exp2(-6.0 * max(High - 0.17, 0.0))), Open) * Fr * (1.0 - Foam);
 """
 
 IVY = """
@@ -644,7 +651,7 @@ def m_water():
     foam = g.texture("Foam", "T_FX_Foam", "BC", g.custom("return WP.xy / 320.0 + T * float2(0.05, 0.012);", {"WP": g.world(), "T": g.time()}, 2, None, "FoamUV"))
     normal = g.custom("return normalize(float3((A.xy + B.xy) * Strength, A.z * B.z));",
                       {"A": flow(4, (0.045, 0.010)), "B": flow(11, (0.012, -0.007)), "Strength": g.scalar("NormalStrength", 0.55)}, 3, None, "Waves")
-    g.lit(WATER, {"Eye": g.view(), "VC": g.vertex(), "FoamRgb": (foam, "RGB"), "FoamA": (foam, "A"),
+    g.lit(WATER, {"Ripple": normal, "VC": g.vertex(), "FoamRgb": (foam, "RGB"), "FoamA": (foam, "A"),
                  "Deep": g.vector("Deep", (0.0044, 0.0232, 0.0232)), "FoamAmount": g.scalar("FoamAmount", 1)}, normal, "Water")
     return g.finish()
 

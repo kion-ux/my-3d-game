@@ -369,7 +369,8 @@ def place_sky(stage, scene):
         light = actor.get_component_by_class(unreal.DirectionalLightComponent)
         light.set_mobility(movable)
         near = tw_materials.NEAR_SHADOW
-        tw.props(light, intensity=3.4, light_color=unreal.Color(r=255, g=217, b=168, a=255), light_source_angle=0.6, cast_shadows=True,
+        red, green, blue = tw_materials.SUN_COLOR
+        tw.props(light, intensity=tw_materials.SUN_POWER, light_color=unreal.Color(r=red, g=green, b=blue, a=255), light_source_angle=0.6, cast_shadows=True,
                  cast_dynamic_shadows=True, dynamic_shadow_distance_movable_light=near, dynamic_shadow_distance_stationary_light=near,
                  dynamic_shadow_cascades=3, cascade_distribution_exponent=2.2, cascade_transition_fraction=0.1,
                  shadow_distance_fadeout_fraction=tw_materials.SHADOW_FADE, shadow_bias=0.5, shadow_slope_bias=0.5, enable_light_shaft_bloom=False,
@@ -421,7 +422,7 @@ def place_sky(stage, scene):
             lamp = actor.get_component_by_class(unreal.PointLightComponent)
             lamp.set_mobility(movable)
             shade = [int(255 * min(1.0, max(0.0, c))) for c in item.get("color", (1.0, 0.72, 0.42))]
-            tw.props(lamp, intensity_units=unreal.LightUnits.CANDELAS, intensity=float(item.get("intensity", 6.0)),
+            tw.props(lamp, intensity_units=unreal.LightUnits.CANDELAS, intensity=1.5 * float(item.get("intensity", 6.0)),
                      light_color=unreal.Color(r=shade[0], g=shade[1], b=shade[2], a=255), attenuation_radius=min(600.0, float(item.get("radius", 550.0))),
                      cast_shadows=False, max_draw_distance=tw_materials.NEAR_SHADOW, max_distance_fade_range=0.35 * tw_materials.NEAR_SHADOW)
             r.count("lights")

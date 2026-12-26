@@ -3,6 +3,6 @@
   "package": "dev.kiso.ninkai.mixin.fx",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": ["ClientLevelMixin", "GameRendererMixin", "LevelRendererMixin", "LightTextureMixin"],
+  "client": ["ClientLevelMixin", "EntityFlameMixin", "GameRendererMixin", "LevelRendererMixin", "LightTextureMixin"],
   "injectors": { "defaultRequire": 1 }
 }

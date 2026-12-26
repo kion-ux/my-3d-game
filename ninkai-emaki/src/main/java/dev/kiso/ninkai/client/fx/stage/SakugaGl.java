@@ -179,9 +179,9 @@ public final class SakugaGl {
         StageGl.bind(3, offscreen.getColorTextureId());
         size(face).set("Face", 3).set("Band", cx, cy, half, tilt).set("Move", reveal, exit, big ? 0.02F * drift : -0.06F + 0.05F * drift, dim)
             .set("Eyes", uv).set("Lid", big ? ease((a - 8.2F) / 1.6F) : 1, motif(Sakuga.school)).set("Glint", big ? Math.max(glint, 0.42F * ease((a - 9) / 2)) : glint, (float) (clock % 600), big ? 1.0F : 0.86F, full);
-        rgb(face, "Main", Sakuga.school.main, 1);
-        rgb(face, "Bright", Sakuga.school.bright, white);
-        rgb(face, "Dark", Sakuga.school.dark, big ? 1 : 0);
+        rgb(face, "Main", Sakuga.iro.main(), 1);
+        rgb(face, "Bright", Sakuga.iro.bright(), white);
+        rgb(face, "Dark", Sakuga.iro.dark(), big ? 1 : 0);
         StageGl.triangle();
     }
 
@@ -228,10 +228,10 @@ public final class SakugaGl {
         StageGl.bind(3, offscreen.getColorTextureId());
         float pop = 1 + 0.10F * (float) Math.exp(-a * 0.9F), slide = 1 - ease(in), flash = Sakuga.komaIndex >= 0 && a < 3 ? (1 - a / 3) * (FxShared.photosensitive() ? 0.15F : 0.8F) : 0;
         size(koma).set("Face", 3).set("Band", 1 - Sakuga.KOMA_X / aspect + slide * 0.35F, Sakuga.KOMA_Y, 0.135F * pop, 0.265F * pop).set("Move", 0.16F, 1, (float) (clock % 600), 0.80F * pop);
-        School s = Sakuga.komaSchool;
-        rgb(koma, "Main", s.main, 1);
-        rgb(koma, "Bright", s.bright, flash);
-        rgb(koma, "Dark", s.dark, Mth.frac(Sakuga.komaIndex * 0.37F));
+        Sakuga.Iro s = Sakuga.komaIro;
+        rgb(koma, "Main", s.main(), 1);
+        rgb(koma, "Bright", s.bright(), flash);
+        rgb(koma, "Dark", s.dark(), Mth.frac(Sakuga.komaIndex * 0.37F));
         StageGl.triangle();
     }
 

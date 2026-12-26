@@ -57,6 +57,7 @@ public final class FxClient {
         CoreFx.register();
         CastHooks.init();
         CastSounds.init();
+        BodyFire.init();
     }
 
     private static void stage(RenderLevelStageEvent e) {

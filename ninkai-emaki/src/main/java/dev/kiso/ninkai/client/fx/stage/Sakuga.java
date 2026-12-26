@@ -76,11 +76,24 @@ public final class Sakuga {
     static float koma;
     static int komaIndex = -1, komaAge, komaSerial;
     static boolean komaOut;
-    static School komaSchool = School.NINPO;
+    static Iro komaIro = Iro.of(School.NINPO);
     @Nullable private static dev.kiso.ninkai.jutsu.HandSign komaSign;
     @Nullable static LivingEntity who;
     static Men men = Men.OBI;
     static School school = School.NINPO;
+    static Iro iro = Iro.of(School.NINPO);
+
+    /** 画面を染める三色。秘伝は流派の色を使う */
+    public record Iro(int main, int bright, int dark) {
+        public static Iro of(School s) {
+            return new Iro(s.main, s.bright, s.dark);
+        }
+
+        public static Iro of(dev.kiso.ninkai.jutsu.Jutsu j) {
+            var s = j.style();
+            return s == null ? of(j.school()) : new Iro(s.main, s.bright, s.dark);
+        }
+    }
     static int menAge;
     private static int armed;
 
@@ -94,6 +107,7 @@ public final class Sakuga {
         who = e;
         men = kind;
         school = s;
+        iro = Iro.of(s);
         menAge = 0;
         Stage.quiet(kind.ticks);
         sound(kind == Men.KAIGAN ? "sakuga.kaigan" : "sakuga.obi", 1);
@@ -173,6 +187,7 @@ public final class Sakuga {
             if (s && !st.manual && !opened && MoveClientConfig.CUTIN.get() && st.signTicksTotal() - st.ticks <= Men.KAIGAN.ticks) {
                 opened = true;
                 cutin(p, Men.KAIGAN, st.jutsu.school());
+                iro = Iro.of(st.jutsu);
             }
             if (s && opened && !titled && who == p && menAge >= 9) {
                 titled = true;
@@ -180,7 +195,10 @@ public final class Sakuga {
             }
         } else if (!named && (st.phase == CastState.Phase.RELEASE || st.phase == CastState.Phase.CHANNEL)) {
             named = true;
-            if (!opened && MoveClientConfig.CUTIN.get()) cutin(p, Men.OBI, st.jutsu.school());
+            if (!opened && MoveClientConfig.CUTIN.get()) {
+                cutin(p, Men.OBI, st.jutsu.school());
+                iro = Iro.of(st.jutsu);
+            }
             if (s && !titled) Daiji.show(st.jutsu);
         }
     }
@@ -195,7 +213,7 @@ public final class Sakuga {
         koma = Math.max(0, Math.min(1, koma + (on ? 0.34F : -0.34F)));
         komaAge++;
         if (!on) return;
-        komaSchool = st.jutsu.school();
+        komaIro = Iro.of(st.jutsu);
         int i = st.signIndex();
         if (i != komaIndex || st.serial != komaSerial) {
             komaIndex = i;

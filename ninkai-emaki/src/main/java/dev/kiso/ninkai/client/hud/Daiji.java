@@ -10,7 +10,6 @@ import dev.kiso.ninkai.client.gui.kit.KitDraw;
 import dev.kiso.ninkai.client.gui.kit.Motion;
 import dev.kiso.ninkai.client.input.MoveClientConfig;
 import dev.kiso.ninkai.jutsu.Jutsu;
-import dev.kiso.ninkai.jutsu.School;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 
@@ -82,9 +81,9 @@ public final class Daiji {
         g.pose().translate(0F, 0F, 450F);
         Ink ink = Hud.on(g);
         boolean calm = HudConfig.calm();
-        School s = jutsu.school();
+        Sakuga.Iro s = Sakuga.Iro.of(jutsu);
         float out = Motion.span(age, end, end + OUT), size = Math.min(Hud.h * 0.25F, Hud.w * 0.84F / units), cx = Hud.w / 2F, cy = Hud.h * 0.765F;
-        int main = Kit.rgb(s.main), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark), 0.5F);
+        int main = Kit.rgb(s.main()), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark()), 0.5F);
         float w = units * size, left = -w / 2F, in = Motion.outCubic(age / Math.max(0.1F, done));
         // 後ろに、題字を追いかけて走る太い墨と、系統の色の細い一筆
         ink.alpha(HudConfig.opacity() * (1F - out));
@@ -122,7 +121,7 @@ public final class Daiji {
                 q.dx = push;
                 q.dy = lift;
             };
-            ink.outline(Kit.alpha(Kit.rgb(s.main), 0.95F), Math.max(1.4F, size * 0.075F));
+            ink.outline(Kit.alpha(Kit.rgb(s.main()), 0.95F), Math.max(1.4F, size * 0.075F));
             ink.glyphs(InkFont.FUDE, chars[i], x - cw / 2F, cy, size, Kit.alpha(0xFF0C0A10, 0.9F), m);
             ink.outline(Kit.alpha(0xFF0C0A10, 0.96F), Math.max(0.9F, size * 0.032F));
             ink.glyphs(InkFont.FUDE, chars[i], x - cw / 2F, cy, size, Kit.WASHI, m);

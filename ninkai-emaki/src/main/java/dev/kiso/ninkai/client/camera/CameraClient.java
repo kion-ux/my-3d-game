@@ -37,6 +37,7 @@ public final class CameraClient {
     public static void init(IEventBus modBus, ModContainer container) {
         Reticle.register(modBus);
         CameraCinematic.init();
+        ClearView.init();
         FxScreen.shakeSink(CameraShake::timed);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> tick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {

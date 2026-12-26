@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.saton.KuroganeOotachi;
+import dev.kiso.ninkai.jutsu.pack.saton.Sarekidan;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaKyojin;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaTsunami;
 import net.neoforged.fml.ModLoadingContext;
@@ -15,6 +16,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 /** 砂遁の10術を登録する。1術1行。 */
 public final class SatonPack {
     private static final School S = School.SATON;
+
+    public static final DeferredHolder<Jutsu, Sarekidan> SAREKIDAN = NkJutsu.register(S, "sarekidan",
+        () -> new Sarekidan(Jutsu.props(S, JutsuRank.D, NE, HITSUJI).chakra(14).cooldown(34).pose("cast_palm").ai(3, 18)));
 
     public static final DeferredHolder<Jutsu, SunaTsunami> SUNATSUNAMI = NkJutsu.register(S, "sunatsunami",
         () -> new SunaTsunami(Jutsu.props(S, JutsuRank.S, GASSHO, U, MI, USHI, SARU, NE, HITSUJI).chakra(94).cooldown(1100).charge(40).pose("cast_clap").ai(6, 40)));

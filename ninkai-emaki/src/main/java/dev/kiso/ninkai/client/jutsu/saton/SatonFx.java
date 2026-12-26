@@ -7,6 +7,7 @@ public final class SatonFx {
     private SatonFx() {}
 
     public static void init() {
+        SarekidanFx.register();
         SunaTsunamiFx.register();
         KuroganeFx.register();
         SunaKyojinFx.register(ModLoadingContext.get().getActiveContainer().getEventBus());

@@ -21,5 +21,15 @@
   "jutsu.ninkai.saton.sunatsunami.yomi": "Dry Garden: Sand Tsunami",
   "jutsu.ninkai.saton.sunatsunami.follow": "Turn the hourglass",
   "jutsu.ninkai.saton.suna_kyojin.semai": "There is no room for the haniwa to stand here",
-  "entity.ninkai.haniwa": "Keeper of the Sands"
+  "entity.ninkai.haniwa": "Keeper of the Sands",
+  "jutsu.ninkai.saton.sunakashiwade.follow": "Clap once more",
+  "jutsu.ninkai.saton.ryuusa.nashi": "There is no ground here to swirl",
+  "jutsu.ninkai.saton.sunabyoubu.follow": "Topple the screen",
+  "jutsu.ninkai.saton.sunaho.noru": "You cannot raise the sail while riding",
+  "jutsu.ninkai.saton.sunaho.mizu": "The sand dissolves in water",
+  "mode.ninkai.sunaho": "Sand Sail",
+  "mode.ninkai.sunaho.slot1": "Sand Anchor",
+  "mode.ninkai.sunaho.slot1.primary": "Throw the anchor and swing around it",
+  "mode.ninkai.sunaho.slot2": "Tailwind",
+  "mode.ninkai.sunaho.slot2.primary": "Fill the sail for one big push"
 }

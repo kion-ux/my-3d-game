@@ -6,6 +6,7 @@ sunanami … 砂の大波の面に刻まれた筋と渦（濃淡だけの絵。F
 sunazume … 波頭の渦の爪の面
 """
 import json
+import math
 import os
 import sys
 
@@ -170,7 +171,275 @@ def sunazume():
     grey('sunazume', np.round(np.clip(lum, .05, .95) * 22) / 22, blur=True)
 
 
-ALL = dict(karesansui=karesansui, sunanami=sunanami, sunazume=sunazume)
+def tegata():
+    """体に残る砂の手形。右手。ramp 形式（B は上から崩れる順）"""
+    n = 96
+    X, Y = np.meshgrid((np.arange(n) + .5) / n * 2 - 1, 1 - (np.arange(n) + .5) / n * 2)
+    d = np.full((n, n), 9.0)
+
+    def cap(ax, ay, bx, by, ra, rb):
+        nonlocal d
+        vx, vy = bx - ax, by - ay
+        t = np.clip(((X - ax) * vx + (Y - ay) * vy) / (vx * vx + vy * vy), 0, 1)
+        d = np.minimum(d, np.hypot(X - ax - vx * t, Y - ay - vy * t) - (ra + (rb - ra) * t))
+    cap(-.02, -.62, .0, -.12, .30, .40)
+    for (x0, x1, y1, r) in ((-.32, -.46, .52, .105), (-.10, -.14, .76, .115), (.13, .17, .80, .115), (.34, .46, .60, .10)):
+        cap(x0, .02, (x0 + x1) / 2, y1 * .52, r * 1.05, r)
+        cap((x0 + x1) / 2, y1 * .52 + .05, x1, y1, r, r * .92)
+    cap(.28, -.42, .74, .04, .15, .11)
+    w = fbm(X * 5 + 9, Y * 5 + 9, 3, 3)
+    e = d + (w - .5) * .10
+    a = np.where(e < 0, 1, 0) * (fbm(X * 11 + 30, Y * 11 + 30, 8, 2) > .24)
+    lum = .56 + .20 * np.clip(-e / .10, 0, 1) - .10 + (fbm(X * 16 + 40, Y * 16 + 40, 5, 2) - .5) * .30
+    # 掌の皺
+    for cx, cy, r, lo in ((.44, -.62, .44, -.2), (-.10, .46, .60, -.6), (.10, .56, .62, -.4)):
+        q = np.abs(np.hypot(X - cx, Y - cy) - r)
+        lum = np.where((q < .022) & (Y < .04), .22, lum)
+    b = np.clip(.15 + .55 * (1 - (Y + 1) / 2) * 0 + .55 * (Y + 1) / 2 + .35 * w, .05, .95)
+    sprite('suna_tegata', np.clip(lum, .05, .95), np.zeros((n, n)), b, a)
+
+
+def hane():
+    """薄羽蜉蝣の羽。根もとが左。網の目の脈と、うすい膜。ramp 形式"""
+    w, h = 192, 48
+    U, V = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h * 2 - 1)
+    half = .10 + .86 * np.sin(np.clip(U, 0, 1) ** .72 * math.pi * .93) ** .75
+    half = np.where(U > .97, half * np.sqrt(np.clip((1 - U) / .03, 0, 1)), half)
+    e = np.abs(V + .06) / np.maximum(half, 1e-3)
+    ins = e < 1
+    vein = np.abs(V + .06) < .035
+    # 縦に通る脈と、斜めの細かい枝
+    for k in (-.62, -.32, .30, .60):
+        vein |= np.abs(V + .06 - k * half) < .030
+    q = (U * 30 + np.abs(V + .06) * 6) % 1
+    vein |= q < .13
+    vein |= e > .90
+    lum = np.where(vein, .80, .52) + .16 * (U > .80) * (e > .55) - .3 * ((U > .84) & (U < .89) & (V < -.35 * half))
+    a = np.where(ins, np.where(vein, .95, .30), 0)
+    sprite('kagerou_hane', np.clip(lum, .05, 1), np.zeros((h, w)), np.clip(U * .7 + .2, .05, .95), a)
+
+
+def byoubu():
+    """六曲屏風の絵: 老松と、寄せる波。風紋で描く。横 6 枚 × 縦 4 こま（波だけが動く）。frame = 枚 + 6 * こま"""
+    pw, h, K = 48, 144, 4
+    w = pw * 6
+    X, Y = np.meshgrid(np.arange(w) + .5, h - (np.arange(h) + .5))          # Y は下が 0
+    n = fbm(X * .05, Y * .05, 11, 4)
+    base = .66 + .05 * np.sin(Y * .62 + 3 * fbm(X * .02, Y * .03, 5, 2) * 6) + (fbm(X * .5, Y * .5, 9, 2) - .5) * .10
+    # 霞の帯
+    kasumi = smooth(np.sin(Y * .058 + 1.2 + .5 * np.sin(X * .021)) + .35 * np.sin(X * .045 + Y * .02), .55, .95)
+    base = base + .14 * kasumi
+    # 日輪
+    d = np.hypot(X - 236, Y - 112)
+    base = np.where(d < 17, .93, np.where(d < 19, .42, base))
+    dark = np.zeros((h, w))
+
+    def stroke(pts, r0, r1, v):
+        """太さの変わる曲がった幹・枝。v=濃さ"""
+        nonlocal base, dark
+        P = np.array(pts, float)
+        t = np.linspace(0, 1, 90)
+        cx = np.interp(t, np.linspace(0, 1, len(P)), P[:, 0])
+        cy = np.interp(t, np.linspace(0, 1, len(P)), P[:, 1])
+        for _ in range(6):
+            cx[1:-1] = (cx[:-2] + 2 * cx[1:-1] + cx[2:]) / 4
+            cy[1:-1] = (cy[:-2] + 2 * cy[1:-1] + cy[2:]) / 4
+        for x, y, q in zip(cx, cy, t):
+            r = r0 + (r1 - r0) * q
+            e = np.hypot(X - x, Y - y)
+            m = e < r
+            bark = v + .14 * np.sin((X - x) * 1.1 + Y * .55) * (r > 3) + .20 * ((X - x) / max(r, 1) < -.45)
+            base = np.where(m, bark, base)
+            dark = np.maximum(dark, m)
+
+    def ha(cx, cy, rx, ry, seed):
+        """松葉のかたまり。平たい雲形に、扇に開く針"""
+        nonlocal base, dark
+        r = np.random.default_rng(seed)
+        e = ((X - cx) / rx) ** 2 + ((Y - cy) / (ry * np.where(Y > cy, 1, .55))) ** 2
+        e = e + .22 * np.sin(X * .55 + seed) + .10 * np.sin(X * 1.3 + seed * 2)
+        a = np.arctan2(Y - cy + ry * .5, (X - cx))
+        hari = np.sin(a * 34 + seed) * .11
+        m = e < 1
+        base = np.where(m, np.where(e > .82, .20, .34 + hari + .16 * np.clip((Y - cy) / ry, -.6, 1)), base)
+        dark = np.maximum(dark, m)
+    stroke([(40, 0), (52, 20), (38, 44), (62, 66), (96, 78), (128, 74)], 9.5, 3.2, .22)
+    stroke([(58, 60), (42, 82), (54, 104)], 5, 2, .22)
+    stroke([(96, 78), (118, 96), (150, 100)], 3.6, 1.6, .22)
+    stroke([(46, 34), (20, 48), (8, 46)], 4, 1.6, .22)
+    stroke([(128, 74), (160, 66), (184, 70)], 3, 1.4, .22)
+    for i, q in enumerate(((54, 114, 26, 11), (28, 100, 17, 8), (12, 56, 16, 8), (90, 94, 24, 10), (150, 108, 25, 10), (122, 84, 18, 7), (182, 77, 22, 9), (152, 73, 14, 6))):
+        ha(*q, 21 + i)
+    out = []
+    for f in range(K):
+        L = base.copy()
+        ph = f / K * 2 * np.pi
+        # 波: 右から左へ寄せる三段。頭が巻いて、下に筋が流れる
+        for k, (y0, A, q) in enumerate(((34, 7, .052), (22, 6, .067), (10, 5, .088))):
+            u = X * q + ph + k * 1.9
+            tb = u + .55 * np.sin(u)                                         # 前のめりの波形
+            top = y0 + A * np.sin(tb) + 1.2 * np.sin(X * .31 + ph * 2)
+            m = Y < top
+            dd = top - Y
+            suji = np.sin(dd * 1.25 + 2.2 * np.sin(tb) + k)
+            body = .50 + .15 * suji - .05 * k + .10 * np.sin(tb)
+            L = np.where(m & (X > 74 + 26 * k * 0 + 10 * np.sin(Y * .2)), np.where(dd < 1.8, .95, np.where(dd < 3.4, .26, body)), L)
+            # 渦の頭
+            for c0 in np.arange(-1, 6):
+                xc = ((np.pi / 2 + 2 * np.pi * c0) - ph - k * 1.9 - .55) / q
+                if not 88 < xc < w + 8:
+                    continue
+                yc = y0 + A - 2.5
+                rr, aa = np.hypot(X - xc, Y - yc), np.arctan2(Y - yc, X - xc)
+                uzu = np.sin(rr * 1.9 - aa)
+                L = np.where((rr < 5.4) & (Y > yc - 5), np.where(uzu > .15, .92, .30), L)
+        out.append(L)
+    lum = np.concatenate(out, 0)
+    lum = np.round(np.clip(lum, .06, .97) * 26) / 26
+    b = np.tile(np.clip(.12 + .80 * fbm(X * .07 + 40, Y * .05, 31, 4) + .12 * (1 - Y / h) - .10 * dark, .04, .98), (K, 1))
+    sprite('byoubu_e', lum, np.zeros(lum.shape), b, np.ones(lum.shape), cols=6, rows=K, frames=6 * K, fps=1)
+
+
+def ho():
+    """砂帆の帆: 縦に五枚はぎ合わせた布、はぎ目の紐かがり、布目の風紋、真ん中に青海波を抜いた丸紋。裾から崩れる"""
+    w, h = 120, 92
+    X, Y = np.meshgrid(np.arange(w) + .5, np.arange(h) + .5)
+    p = X / 24
+    i, x = np.floor(p), (p % 1) * 24                                        # 何枚目か・その中の位置
+    n = fbm(X * .06, Y * .03, 71, 4)
+    L = .60 + .05 * np.sin(Y * .52 + 2.4 * np.sin(X * .07 + i) + 5 * n) + (fbm(X * .7, Y * .25, 73, 2) - .5) * .16 + .035 * ((i % 2) * 2 - 1)
+    # 横桟のように走る畳み皺
+    for y0 in (22, 45, 68):
+        d = Y - y0 - 1.3 * np.sin(X * .11 + y0)
+        L = np.where(np.abs(d) < .8, L - .16, np.where((d > .8) & (d < 2.2), L + .10, L))
+    # 丸紋
+    r = np.hypot(X - 60, Y - 44)
+    inside = r < 27
+    best = np.full(L.shape, -1.0)
+    for row in range(-1, 14):                                              # 青海波: 下の段が上に重なる
+        cy = row * 8.4 + 14
+        off = 9 * (row % 2)
+        cx = np.round((X - 60 - off) / 18) * 18 + 60 + off
+        q = np.hypot(X - cx, Y - cy)
+        m = (q < 10.4) & (Y < cy)
+        best = np.where(m, np.where((q > 8.0) & (q < 10.0) | (q > 4.0) & (q < 5.8), .93, .20), best)
+    L = np.where(inside, np.where(best >= 0, best, .20), L)
+    L = np.where((r >= 25.2) & (r < 27), .14, np.where((r >= 27) & (r < 28.6), .82, L))
+    # はぎ目: 細い隙間を、斜めの紐でかがる
+    e = np.minimum(x, 24 - x)
+    seam = (e < 1.4) & (X > 3) & (X < w - 3)
+    kagari = ((Y + (x if False else X)) % 6) < 2.2
+    L = np.where(seam, np.where(kagari, .92, .10), L)
+    # 縁取りと、上下の太い縁
+    fuchi = (X < 2.6) | (X > w - 2.6) | (Y < 3) | (Y > h - 4)
+    L = np.where(fuchi, .84 - .3 * ((X + Y) % 5 < 1.2), L)
+    L = np.round(np.clip(L, .06, .97) * 26) / 26
+    b = np.clip(.08 + .70 * fbm(X * .09 + 9, Y * .09, 75, 4) + .28 * (1 - Y / h), .04, .98)
+    a = np.where((Y > h - 1.5 - 1.5 * np.abs(np.sin(X * .13))) , 0, 1)
+    sprite('sunaho_ho', L, np.zeros(L.shape), b, a)
+
+
+def mode_icons():
+    """術装のスロット絵: 食いこむ砂の錨 / 突風をはらむ帆"""
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'icons'))
+    import nkicon as K
+    P, C = K.P, '#120b0a'
+    d = os.path.join(ASSETS, 'textures/jutsu/mode')
+    os.makedirs(d, exist_ok=True)
+    # 錨: 右下へ食いこむ四つ爪と、弧を描く縄
+    ic = K.Icon(K.ink('saton', 281, (40, 40), 'slash', 40, power=1.1))
+    for r, w in ((27, 5), (20, 3.4)):
+        K.swoosh(ic, K.arc((30, 34), r, 160, 330), [.4, w, w * .7], P.SAND, r, .55, .42)
+    l = K.Layer()
+    l.fill(K.brush(K.curve([(5, 12), (14, 9), (24, 14), (31, 24)]), 3.0, 3, dry=0), P.SAND, .80, line=.9, ink=C)
+    l.fill(K.line_(K.curve([(30, 22), (38, 34), (45, 45)]), [3.4, 4.2, 5.0]), P.SAND, .58, line=1.1, ink=C)
+    for a, b, c0 in (((45, 45), (33, 53), (25, 45)), ((45, 45), (54, 36), (49, 25)), ((45, 45), (44, 57), (36, 60)), ((45, 45), (57, 46), (60, 38))):
+        l.fill(K.line_(K.curve([a, b, c0]), [5.0, 4.2, .6]), P.SAND, .66, line=1.1, ink=C)
+    l.fill(K.cut(K.disc((29, 21), 5.6), K.disc((29, 21), 2.6)), P.SAND, .86, line=1., ink=C)
+    l.rim('#fff2d0', .55)
+    l.outline(C, 1.3)
+    ic.put(l, shadow=.35)
+    ic.image().save(d + '/sunaho_1.png')
+    # 追い風: 大きくはらんだ帆を横から。後ろから風の筋
+    ic = K.Icon(K.ink('saton', 282, (30, 32), 'slash', 4, power=1.1))
+    for y, w in ((14, 3), (30, 6), (46, 3.4)):
+        K.swoosh(ic, [(4, y + 3), (18, y), (34, y + 1)], [.4, w, w * .6], P.SAND, y, .60, .42)
+    l = K.Layer()
+    l.fill(K.line_(K.curve([(22, 58), (25, 32), (27, 5)]), [3.4, 3.0, 2.0]), P.SAND, .42, line=1., ink=C)
+    sail = K.poly(np.concatenate([K.curve([(25, 9), (44, 13), (55, 27), (52, 43), (27, 50)]), K.curve([(27, 50), (34, 38), (35, 24), (25, 9)])]))
+    l.fill(sail, P.SAND, np.clip(K.inflate(sail, 8, .5) * .75 + .22, .05, .95), line=1.2, ink=C)
+    for k in (.25, .5, .75):
+        l.fill(K.both(sail, K.line_(K.curve([(26 + 2 * k, 10 + 38 * k), (42 + 9 * k, 12 + 33 * k), (54, 22 + 24 * k)]), 1.0)), P.SAND, .22)
+    l.fill(K.line_([(17, 59), (48, 57)], [2.2, 3.4]), P.SAND, .60, line=1., ink=C)
+    l.rim('#fff2d0', .55)
+    l.outline(C, 1.3)
+    ic.put(l, shadow=.35)
+    ic.image().save(d + '/sunaho_2.png')
+
+
+def satetsu():
+    """tile/satetsu … 紙の上で磁石に並ぶ砂鉄。短い毛が v の向きへ揃い、ところどころで房になる。satetsu_u は u の向き。継ぎ目なし"""
+    N = 128
+    r = np.random.default_rng(83)
+    Y, X = np.mgrid[0:N, 0:N].astype(float)
+    L, A, O = np.zeros((N, N)), np.zeros((N, N)), np.ones((N, N)) * .5
+    for i in range(620):
+        cx, cy, ln, w, a = r.uniform(0, N), r.uniform(0, N), r.uniform(4, 13), r.uniform(.8, 1.9), r.normal(0, .26)
+        dx, dy = (X - cx + N / 2) % N - N / 2, (Y - cy + N / 2) % N - N / 2
+        s, q = dx * math.sin(a) + dy * math.cos(a), dx * math.cos(a) - dy * math.sin(a)
+        k = np.abs(q) - w * np.clip(1 - np.abs(s) / ln, 0, 1) ** .6
+        m = (np.abs(s) < ln) & (k < 0)
+        tone = r.uniform(.14, .50)
+        L = np.where(m, tone + .40 * (q < -.15 * w) * r.uniform(.5, 1.2), L)
+        O = np.where(m, r.uniform(.15, .95), O)
+        A = np.maximum(A, m)
+    d = os.path.join(FX, 'tile')
+    for n, f in (('satetsu', lambda a: a), ('satetsu_u', np.transpose)):
+        Image.fromarray(np.dstack([q8(f(v)) for v in (L, L * 0, O, A)]), 'RGBA').save(os.path.join(d, n + '.png'), optimize=True)
+        json.dump({'tile': True, 'mode': 'ramp', 'filter': 'nearest'}, open(os.path.join(d, n + '.json'), 'w'), separators=(',', ':'))
+
+
+def jikai_ban():
+    """方位盤の面: 外の輪に十二支（子が上=北）、内に二十四の目盛りと、磁力の輪"""
+    from PIL import ImageDraw, ImageFont
+    n, K = 208, 4
+    im = Image.new('L', (n * K, n * K), 0)
+    font = ImageFont.truetype(os.path.join(ASSETS, 'font/fude.ttf'), 27 * K)
+    c = n * K / 2
+    for i, ch in enumerate('子丑寅卯辰巳午未申酉戌亥'):
+        t = Image.new('L', (40 * K, 40 * K), 0)
+        ImageDraw.Draw(t).text((20 * K, 20 * K), ch, font=font, fill=255, anchor='mm')
+        t = t.rotate(-30 * i, Image.BICUBIC)
+        a = math.radians(30 * i)
+        im.paste(255, (int(c + math.sin(a) * 82 * K - 20 * K), int(c - math.cos(a) * 82 * K - 20 * K)), t)
+    ji = np.asarray(im.resize((n, n), Image.LANCZOS)) / 255
+    X, Y = np.meshgrid(np.arange(n) + .5 - n / 2, np.arange(n) + .5 - n / 2)
+    r, a = np.hypot(X, Y), np.arctan2(X, -Y)
+    g = fbm(X * .05 + 20, Y * .05 + 20, 87, 4)
+    L = .20 + .10 * g + .03 * np.sin(r * 1.7) + (fbm(X * .6 + 90, Y * .6 + 90, 89, 2) - .5) * .08
+    ring = lambda q, w: np.abs(r - q) < w
+    deg = np.degrees(a) % 360
+    # 十二の間の仕切り、二十四の目盛り、七十二の細目
+    sep = np.abs(((deg + 15) % 30) - 15) > 14.45
+    L = np.where((r > 66) & (r < 99) & (np.abs((deg % 30) - 15) * math.pi / 180 * r < .8), .62, L)
+    L = np.where((r > 52) & (r < 62), .12, L)
+    L = np.where((r > 53) & (r < 61) & (np.abs(((deg + 7.5) % 15) - 7.5) * math.pi / 180 * r < 1.1), .80, L)
+    L = np.where((r > 57) & (r < 61) & (np.abs(((deg + 2.5) % 5) - 2.5) * math.pi / 180 * r < .6), .60, L)
+    # 内: 双極の筋（両極から出て閉じる輪）
+    th = np.abs(a)
+    f = r / np.maximum(np.sin(th) ** 2, 1e-3)
+    inn = r < 50
+    L = np.where(inn & (np.abs(((np.log(np.maximum(f, 1)) * 5.2) % 1) - .5) > .37) & (np.sin(th) > .12), .46, L)
+    for q, w in ((101, 1.6), (65, .9), (51, 1.0), (15, 1.4)):
+        L = np.where(ring(q, w), .72, L)
+    L = np.where(ji > .5, .96, np.where(ji > .12, np.minimum(L, .10), L))
+    L = np.where((ji > .5) & (np.abs(X) < 16) & (Y < 0), 1, L)
+    L = np.round(np.clip(L, .05, 1) * 26) / 26
+    b = np.clip(.08 + .84 * fbm(X * .07 + 40, Y * .07 + 40, 91, 4) + .1 * (1 - r / 104), .04, .98)
+    sprite('jikai_ban', L, np.zeros(L.shape), b, (r < 103.5) * 1.0)
+
+
+ALL = dict(satetsu=satetsu, jikai_ban=jikai_ban, ho=ho, mode_icons=mode_icons, byoubu=byoubu, hane=hane, tegata=tegata, karesansui=karesansui, sunanami=sunanami, sunazume=sunazume)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL:
         ALL[n]()

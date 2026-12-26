@@ -13,7 +13,7 @@ if __name__ == '__main__':
 
 from nk.content import fx_beasts as B
 from nk.content.fx_beasts import Moves
-from nk.fxkit import GREY, base, strokes
+from nk.fxkit import GREY, base, loft, strokes
 from nk.model import Model, V
 from nk.paint import cloth, dirt, gold, grad, lacquer, layer, rope, steel, stone, wood
 
@@ -494,11 +494,315 @@ def haniwa_clips():
     return out
 
 
+# ================================================================ 砂柏手の両手
+TE = (0x4A3626, 0xB79468, 0xF3DFB4)
+
+
+@layer
+def tenohira(c, seed=0, palm=False, joints=()):
+    """押し固めた砂の肌: 横に重なる地層、流れ落ちる縦の筋、掌の三本の皺、指の節の溝"""
+    c.base(TE, .60)
+    P = c.P
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    c.tone += .035 * np.sin(y * .8 + 1.6 * np.sin(z * .22 + seed) + .7 * np.sin(x * .5))
+    c.tone += (c.n3((.45, .05, .45), seed + 3, 2) - .5) * .20 + (c.n3((.9, .9, .9), seed + 5, 1) - .5) * .10
+    if palm:
+        f = x < 0
+        for cy, cz, r in ((8.0, 12.4, 13.0), (36.5, 7.0, 15.6), (40.0, -5.5, 14.4)):
+            d = np.abs(np.hypot(y - cy, z - cz) - r)
+            c.tone = np.where(f & (d < .75), .10, np.where(f & (d < 1.6), c.tone + .14, c.tone))
+    for j in joints:
+        d = y - j
+        c.tone = np.where((x < 1.0) & (np.abs(d) < .5), .22, np.where((x < 1.0) & (np.abs(d) < 1.3), c.tone + .10, c.tone))
+
+
+YUBI = ((-8.0, 17.0, 2.35), (-2.7, 21.5, 2.7), (2.8, 23.0, 2.8), (8.2, 20.0, 2.65))
+
+
+def suna_te():
+    """地面から生える大きな両手。高さ三ブロック余り。掌は内向き(右手の掌=-X)、親指は奥(+Z)。clip が左右へ開いて打つ"""
+    m = Model('jutsu/suna_te', density=1, seed=83, max_size=512)
+    m.bone('root', None, (0, 0, 0))
+    b = m.bone('te_r', 'root', (0, 0, 0))
+    # 腕から手首、掌。平たい管を重ねて、親指と小指の付け根のふくらみを掌の側へ出す
+    b.tube([(1.4, -30, .5), (1.2, -12, .4), (.8, 1, 0), (.6, 8, 0)], [9.2, 8.0, 6.6, 7.4], tenohira(3), segs=12, squash=.78, up=(1, 0, 0), density=1)
+    b.tube([(.6, 5, 0), (.6, 12, 0), (.6, 21, 0), (.5, 29.5, .1)], [6.8, 9.8, 11.0, 10.4], tenohira(5, palm=True), segs=14, squash=.40, up=(1, 0, 0), density=1)
+    b.tube([(-1.6, 6.5, 4.2), (-3.0, 12, 6.6), (-2.4, 19.5, 8.2)], [3.0, 4.6, 2.8], tenohira(7, palm=True), segs=9)
+    b.tube([(-1.6, 7, -4.6), (-2.6, 14, -6.6), (-1.6, 22, -8.0)], [2.6, 3.8, 2.2], tenohira(9, palm=True), segs=9)
+    b.tube([(-1.8, 27.4, -8.6), (-2.2, 28.4, 0), (-1.8, 27.4, 8.6)], [2.0, 2.5, 2.2], tenohira(11, palm=True), segs=8)
+    # 指: 二節ずつ。根もとと先で別の骨
+    for i, (z, n, r) in enumerate(YUBI):
+        y0, y1 = 28.5, 28.5 + n * .48
+        q = b if False else m.bone(f'yubi{i}_r', 'te_r', (.4, y0, z * .96))
+        q.tube([(.4, y0 - 2.5, z * .95), (.2, y0 + n * .22, z * 1.0), (.0, y1 + 1.0, z * 1.05)], [r * 1.02, r * .94, r * 1.06], tenohira(13 + i, joints=(y0 + 1.6, y1)), segs=9, squash=.92, up=(1, 0, 0))
+        w = m.bone(f'saki{i}_r', f'yubi{i}_r', (.0, y1, z * 1.05))
+        w.tube([(.0, y1 - .6, z * 1.05), (-.2, y1 + n * .24, z * 1.07), (-.7, y0 + n - .9, z * 1.08)], [r * 1.05, r * .92, r * .62], tenohira(23 + i, joints=(y1 + n * .26,)), segs=9, squash=.92, up=(1, 0, 0))
+        w.taper((1.6, y0 + n - 5.6, z * 1.08 - r * .55), (2.7, y0 + n - 1.0, z * 1.08 + r * .55), tenohira(33), top=(.7, .8), shift=(-.5, 0))
+    o = m.bone('oya_r', 'te_r', (-1.4, 12, 8.4))
+    o.tube([(-1.6, 11, 7.8), (-2.2, 18, 12.6), (-2.2, 24.5, 14.6), (-2.6, 30.5, 14.8)], [3.8, 3.3, 3.2, 1.9], tenohira(41, joints=(23.5,)), segs=9)
+    m.mirror()
+    return m
+
+
+def suna_te_clips():
+    out = []
+    F = lambda a, sp=0: {**{f'yubi{i}': (sp * (i - 1.5), 0, a) for i in range(4)}, **{f'saki{i}': (0, 0, a * 1.2) for i in range(4)}}
+    # 生える(0〜8)、開いて(14)、ひと呼吸、打つ(16)
+    c = Moves('suna_te/utsu', 60, 'hold', (0, 0))
+    out.append(c)
+    c.s(0, te_pos=(36, -66, 0), te=(0, 30, -4), oya=(0, 0, 0), **F(26))
+    c.s(6, 'out_cubic', te_pos=(37, 3, 0), te=(0, 34, -5), **F(20, 5)).s(8.5, 'inout_sine', te_pos=(38, 0, 0), te=(0, 38, -7), oya=(-8, 0, 0), **F(-5, 8))
+    c.s(13, 'inout_sine', te_pos=(46, 0, 0), te=(0, 44, -17), oya=(-14, 0, 0), **F(-9, 9)).s(14.2, te_pos=(46.6, 0, 0), te=(0, 45, -18), oya=(-14, 0, 0), **F(-9, 9))
+    c.s(16, 'in_cubic', te_pos=(7.6, 0, 0), te=(0, 0, 1), oya=(4, 0, 0), **F(0, 0)).s(16.8, te_pos=(6.8, -1.5, 0), te=(0, 0, 1.5), **F(1, 1)).s(20, 'out_cubic', te_pos=(11.5, 0, 0), te=(0, 14, -4), oya=(-4, 0, 0), **F(-4, 4))
+    c.s(30, 'inout_sine', te_pos=(12, 0, 0), te=(0, 16, -5), **F(-3, 3)).s(60, 'inout_sine', te_pos=(12, -1, 0), te=(0, 16, -5), **F(-2, 3))
+    # もう一度(当たり 9)。二度目は大きく開く
+    c = Moves('suna_te/nido', 50, 'hold', (1, 0))
+    out.append(c)
+    c.s(0, te_pos=(12, 0, 0), te=(0, 16, -5), oya=(-4, 0, 0), **F(-3, 3)).s(5, 'out_cubic', te_pos=(50, 0, 0), te=(0, 48, -21), oya=(-16, 0, 0), **F(-11, 10)).s(7, te_pos=(51, 0, 0), te=(0, 49, -22), oya=(-16, 0, 0), **F(-11, 10))
+    c.s(9, 'in_cubic', te_pos=(7.6, 0, 0), te=(0, 0, 1), oya=(4, 0, 0), **F(0, 0)).s(9.8, te_pos=(6.6, -2, 0), te=(0, 0, 2), **F(1, 1)).s(13, 'out_cubic', te_pos=(8.6, 0, 0), te=(0, 0, 0), oya=(0, 0, 0), **F(-1, 1)).s(50, te_pos=(8.2, 0, 0), te=(0, 0, 0), **F(0, 0))
+    return out
+
+
+# ================================================================ 流砂の底の大顎
+AGO = (0x241309, 0x8A5426, 0xF0C078)
+
+
+@layer
+def karada(c, tone=.5, seed=0, saki=None):
+    """砂をかぶった硬い殻: 節の帯、点々とした毛穴、先は黒く艶が出る"""
+    c.base(AGO, tone)
+    P = c.P
+    c.tone += (c.n3((.35, .35, .35), seed, 2) - .5) * .34
+    c.tone = np.where(c.n3((1.4, 1.4, 1.4), seed + 2, 1) > .83, c.tone - .26, c.tone)
+    if saki:
+        k = np.clip((P[..., 1] - saki[0]) / (saki[1] - saki[0]), 0, 1)
+        c.tone = c.tone * (1 - .62 * k) + .05
+        c.tone = np.where((k > .15) & (c.n3((.2, 1.1, .2), seed + 4, 1) > .66), c.tone + .30, c.tone)
+    else:
+        c.fill((0x6E5743, 0xCDB180, 0xF6E9C6), (c.N[..., 1] > .55) & (c.n3((.5, .5, .5), seed + 6, 2) > .47))
+
+
+def arijigoku():
+    """蟻地獄の頭と大顎。体は砂の中。顎は上へ開いて立つ。高さ三ブロック"""
+    m = Model('jutsu/arijigoku', density=1, seed=91, max_size=256)
+    m.bone('root', None, (0, 0, 0))
+    h = m.bone('atama', 'root', (0, 0, 0))
+    h.lathe([(3.0, 9.4), (8.0, 8.4), (11.6, 5.2), (12.4, .5), (11.0, -8), (8, -14)], karada(.55, 3), segs=12, square=.35)
+    h.taper((-6.5, 5.5, -13.5), (6.5, 10.4, -3), karada(.62, 5), top=(.72, .5), shift=(0, 2))
+    for s in (1, -1):
+        h.lathe([(0, 12.6), (1.8, 12.0), (2.4, 10.2), (1.9, 7.6)], karada(.12, 9), center=(9.2 * s, 0, -5.4), segs=8)
+        for i in range(3):
+            h.tube([(11 * s, 3 - 2 * i, -4 + 5 * i), (16 * s, 6 - 2 * i, -5 + 6 * i), (19 * s, 10 - 2 * i, -5 + 7 * i)], [.8, .4, .1], karada(.7, 11), segs=4)
+    a = m.bone('ago_r', 'atama', (6.4, 6.5, -6))
+    a.tube([(5.6, 4, -5), (11.5, 14, -7), (14.8, 26, -8.5), (11.8, 38, -9.5), (3.6, 46.5, -10)], [4.0, 4.3, 3.5, 2.4, .35], karada(.50, 13, saki=(18, 46)), segs=9, n=16, squash=.8)
+    for y, x, l, r in ((17, 11.4, 6.5, 1.7), (25, 13.0, 8.5, 1.9), (33.5, 11.8, 6.0, 1.4)):
+        a.tube([(x, y, -8), (x - l * .6, y + 1.6, -8.6), (x - l, y + 4.6, -9)], [r, r * .7, .15], karada(.34, 17, saki=(12, 40)), segs=6)
+    a.torus((6.6, 7.6, -5.8), 3.8, 1.5, karada(.6, 19), segs=9, axis='y')
+    m.mirror()
+    return m
+
+
+def arijigoku_clips():
+    out = []
+    # 顎を開いてせり上がり(0〜4)、噛む(6)、引きずりこむ
+    for name, big in (('kamu', 1.0), ('nomu', 1.3)):
+        c = Moves('arijigoku/' + name, 16 if big == 1 else 30, 'hold', (1, 2))
+        out.append(c)
+        c.k(0, root_pos=(0, -20, 0), atama=(0, 0, 0)).s(0, ago=(0, 0, -20))
+        c.k(3.6, 'out_cubic', root_pos=(0, 7 * big, 0), atama=(5, 0, 0)).s(3.6, 'out_cubic', ago=(0, 0, -44 * big))
+        c.k(4.6, root_pos=(0, 8 * big, 0), atama=(6, 0, 0)).s(4.6, ago=(0, 0, -46 * big))
+        c.k(6, 'in_cubic', root_pos=(0, 10 * big, 0), atama=(-9, 0, 0)).s(6, 'in_cubic', ago=(0, 0, 11))
+        c.k(7, root_pos=(0, 9 * big, 0), atama=(-9, 9, 0)).s(7, ago=(0, 0, 8)).k(8.5, 'inout_sine', root_pos=(0, 5, 0), atama=(-7, -9, 0)).s(8.5, ago=(0, 0, 10))
+        if big == 1:
+            c.k(12, 'inout_sine', root_pos=(0, -15, 0), atama=(0, 0, 0)).s(12, 'inout_sine', ago=(0, 0, -12)).k(16, 'inout_sine', root_pos=(0, -18, 0)).s(16, ago=(0, 0, -16))
+        else:
+            c.k(11, 'inout_sine', atama=(-7, 10, 0)).s(12, ago=(0, 0, 10)).k(28, 'in_quad', root_pos=(0, -66, 0), atama=(0, 0, 0)).s(28, ago=(0, 0, 6)).k(30, root_pos=(0, -68, 0))
+    return out
+
+
+# ================================================================ 砂屏風の一枚
+@layer
+def waku(c, tone=.42, axis=1):
+    """固めた砂の縁: 目の詰んだ層と、角の面取りの明るい線"""
+    c.base(TE, tone)
+    P = c.P
+    c.tone += .07 * np.sin(P[..., axis] * 2.6 + 1.2 * np.sin(P[..., 0] * .8)) + (c.n3((.8, .8, .8), 5, 2) - .5) * .20
+    c.tone = np.where(c.n3((1.6, 1.6, 1.6), 9, 1) > .86, c.tone - .18, c.tone)
+
+
+def byoubu():
+    """六曲屏風の一枚ぶんの縁。絵の面は空けておく（絵は FX が描く）。幅 10.6 高さ 35"""
+    m = Model('jutsu/byoubu', density=2, seed=101, max_size=256)
+    b = m.bone('root', None, (0, 0, 0))
+    for s in (1, -1):
+        b.box((4.1 if s > 0 else -5.3, 0, -.8), (5.3 if s > 0 else -4.1, 35, .8), waku(.40))
+        for y in (0, 31.4):
+            b.box((3.0 if s > 0 else -5.6, y, -1.05), (5.6 if s > 0 else -3.0, y + 3.6, 1.05), waku(.66, 0))
+            b.box((3.9 * s - .5, y + 1.3, -1.35), (3.9 * s + .5, y + 2.3, 1.35), waku(.20, 0))
+        for y in (9, 17.5, 26):
+            b.box((5.0 if s > 0 else -5.75, y - .8, -.5), (5.75 if s > 0 else -5.0, y + .8, .5), waku(.24))
+    b.box((-4.1, 33.6, -.7), (4.1, 35, .7), waku(.44, 0))
+    b.box((-4.1, 0, -.7), (4.1, 3.0, .7), waku(.38, 0))
+    b.box((-3.0, .8, -.95), (3.0, 1.9, .95), waku(.58, 0))
+    return m
+
+
+# ================================================================ 砂帆の小舟
+@layer
+def funaita(c, tone=.5, seed=0, axis=1, pitch=3.4):
+    """固めた砂の外板: 板の合わせ目の影、舟なりに流れる風紋、縁のこすれ"""
+    c.base(TE, tone)
+    P = c.P
+    q = P[..., axis]
+    c.tone += .06 * np.sin(P[..., 2] * .55 + 1.4 * np.sin(q * .5 + seed)) + (c.n3((.5, .5, .12), seed + 3, 2) - .5) * .24 + (c.n3((.9, .9, .9), seed + 7, 1) - .5) * .10
+    f = np.abs(((q / pitch) % 1) - .5) * pitch
+    c.tone = np.where(f < .45, .10, np.where(f < 1.1, c.tone + .12, c.tone))
+    c.tone = np.where(c.n3((1.4, 1.4, 1.4), seed + 11, 1) > .87, c.tone - .16, c.tone)
+
+
+@layer
+def nawame(c, tone=.62, seed=0, pitch=1.5):
+    """砂の縄: 撚りの斜め縞"""
+    c.base(TE, tone)
+    P = c.P
+    c.tone += .26 * np.sin((P[..., 1] + P[..., 0] + P[..., 2] * .8) * 2 * np.pi / pitch / 2)
+
+
+def sunaho():
+    """陸を走る砂の小舟。前=-z。反って巻いた船首、二股の帆柱（真ん中が開く）、帆桁、艫の舵。長さ 60 高さ 78"""
+    m = Model('jutsu/sunaho', density=1, seed=117, max_size=512)
+    m.bone('root', None, (0, 0, 0))
+    b = m.bone('fune', 'root', (0, 6, 0))
+    # 船体: 底が丸く、舳先と艫が細く反り上がる  (z, 中心y, 半幅, 上, 下, 角張り)
+    secs = [(-36, 15.5, .8, 1.5, 2.2, .1), (-32, 12.6, 2.9, 1.6, 5.0, .15), (-26, 10.6, 5.6, 1.6, 7.0, .2), (-17, 9.4, 8.2, 1.6, 8.0, .25), (-6, 8.9, 9.6, 1.6, 8.3, .3), (6, 8.9, 9.7, 1.6, 8.3, .3), (15, 9.6, 8.6, 1.6, 7.6, .25), (22, 11.4, 6.4, 1.6, 6.0, .2), (27, 13.8, 3.6, 1.6, 3.4, .1)]
+    loft(b, secs, funaita(.46, 3), segs=14, arc=(-98, 98))
+    # 甲板。船べりより少し低い
+    loft(b, [(z, cy - .9, hw * .93, .3, .5, .85) for z, cy, hw, *_ in secs[1:]], funaita(.60, 9, axis=0, pitch=3.0), segs=8)
+    for s in (1, -1):
+        b.tube([(s * hw * 1.0, cy + .9, z) for z, cy, hw, *_ in secs], [.9, 1.2, 1.4, 1.5, 1.5, 1.5, 1.4, 1.2, .9], funaita(.74, 13, axis=2, pitch=9), segs=6, n=20)
+        # 船べりの、縄がらみ
+        for z, x, y in ((-20, 7.7, 10.3), (-9, 9.5, 9.8), (12, 9.2, 10.2)):
+            b.torus((s * x, y + .2, z), 1.75, .55, nawame(.80, 5), segs=8, axis='z')
+        # 舳先の飾り波。左右に一筋ずつ
+        b.tube([(s * 6.2, 6.4, -22), (s * 5.0, 9.0, -29), (s * 2.2, 13.6, -35), (s * 1.0, 20, -39)], [.3, .9, .9, .3], funaita(.78, 15), segs=5)
+    # 反って巻く船首
+    b.tube([(0, 9.5, -31), (0, 14, -37.5), (0, 22, -42), (0, 31, -42.5), (0, 36.5, -37.5), (0, 34.5, -32.6), (0, 30.8, -34), (0, 31.6, -36.6)], [2.9, 2.9, 2.6, 2.2, 1.8, 1.4, 1.0, .4], funaita(.54, 17, axis=2, pitch=30), segs=8, n=26, squash=.8)
+    for y, z, r in ((17.5, -40, 3.3), (20.2, -41.3, 3.1)):
+        b.torus((0, y, z), r, .7, nawame(.82, 7), segs=9, axis='y')
+    # 艫の反りと舵
+    b.tube([(0, 11, 24), (0, 16, 29), (0, 23, 31.5), (0, 27, 29)], [2.4, 2.1, 1.6, .6], funaita(.54, 19, axis=2, pitch=30), segs=7, n=12)
+    k = m.bone('kaji', 'fune', (0, 12, 28))
+    k.taper((-.8, -1, 27.5), (.8, 11, 35), funaita(.50, 21, axis=2), top=(.8, .5), shift=(0, -1.5))
+    k.tube([(0, 11.5, 30), (1.6, 17, 25), (3.4, 18.6, 19)], [.9, .8, .6], funaita(.66, 23), segs=6)
+    # 二股の帆柱
+    h = m.bone('hobashira', 'fune', (0, 10, -4))
+    for s in (1, -1):
+        h.tube([(s * 8.6, 9.6, -3), (s * 6.6, 34, -4.0), (s * 2.6, 60, -5.0), (-s * 1.6, 74, -5.6)], [1.35, 1.25, 1.05, .6], funaita(.50, 25, axis=2, pitch=30), segs=7, n=14)
+        h.torus((s * 8.4, 12, -3), 2.1, .7, nawame(.82, 9), segs=8, axis='y')
+        h.torus((s * 5.4, 42, -4.4), 1.9, .55, nawame(.82, 11), segs=8, axis='y')
+    h.tube([(-3.4, 65.0, -5.0), (0, 66.4, -7.2), (3.4, 65.0, -5.0)], .8, nawame(.86, 13), segs=6)
+    h.tube([(-3.2, 67.4, -5.0), (0, 65.8, -7.0), (3.2, 67.4, -5.0)], .8, nawame(.86, 13), segs=6)
+    y = m.bone('hogeta', 'hobashira', (0, 65, -7))
+    y.tube([(-23, 63.0, -7.4), (-10, 65.4, -7.4), (10, 65.4, -7.4), (23, 63.0, -7.4)], [.6, 1.15, 1.15, .6], funaita(.56, 27, axis=0, pitch=30), segs=7, n=12)
+    for x in (-21.5, 21.5):
+        y.tube([(x, 62.8, -7.4), (x * 1.01, 60.2, -7.4), (x, 58.0, -7.0)], [.7, .5, .1], nawame(.84, 15), segs=5)
+    m.locator('ho_r', 'hogeta', (-20, 64, -7.6)) if hasattr(m, 'locator') else None
+    return m
+
+
+def ikari():
+    """四つ爪の錨。軸の頭に環。前=-z、上が環"""
+    m = Model('jutsu/suna_ikari', density=2, seed=119, max_size=128)
+    b = m.bone('root', None, (0, 0, 0))
+    b.tube([(0, 11, 0), (0, 2, 0), (0, -5, 0)], [.8, 1.0, 1.3], funaita(.50, 31, axis=1, pitch=5), segs=7)
+    b.torus((0, 12.6, 0), 2.0, .55, funaita(.72, 33, axis=0, pitch=30), segs=9, axis='z')
+    for y in (4.5, 6.2):
+        b.torus((0, y, 0), 1.35, .5, nawame(.84, 35), segs=8, axis='y')
+    for i in range(4):
+        a = math.pi / 4 + math.pi / 2 * i
+        x, z = math.cos(a), math.sin(a)
+        b.tube([(0, -5, 0), (4.4 * x, -6.2, 4.4 * z), (7.4 * x, -2.6, 7.4 * z), (7.6 * x, 1.8, 7.6 * z)], [1.2, 1.15, .95, .1], funaita(.56, 37 + i, axis=1, pitch=30), segs=6, n=9)
+        b.box((7.2 * x - .9, -1.6, 7.2 * z - .9), (7.2 * x + .9, -.4, 7.2 * z + .9), funaita(.40, 41))
+    return m
+
+
+def sunaho_clips():
+    """立ち上がり(0-12): 帆柱が後ろから起きる。走っている間は FX が傾ける"""
+    c = Moves('sunaho/tatsu', 16, 'hold', (1, 2))
+    c.k(0, hobashira=(-86, 0, 0), hogeta=(0, 78, 0)).k(3, hobashira=(-86, 0, 0), hogeta=(0, 78, 0))
+    c.k(9, 'out_cubic', hobashira=(7, 0, 0), hogeta=(0, 40, 0)).k(12, 'inout_sine', hobashira=(-3, 0, 0), hogeta=(0, -9, 0)).k(16, 'inout_sine', hobashira=(0, 0, 0), hogeta=(0, 0, 0))
+    return [c]
+
+
+# ================================================================ 磁界の和磁石
+def jikai_ban():
+    """方位盤の縁と台。面の文字は FX の絵。半径 53、上の面が y=0"""
+    m = Model('jutsu/jikai_ban', density=1, seed=131, max_size=512)
+    b = m.bone('root', None, (0, 0, 0))
+    b.lathe([(49.6, .5), (50.4, 2.2), (52.6, 2.6), (54.6, 1.4), (55.2, -1.4), (53.6, -4.2), (47, -7)], steel(tone=.30), segs=40, smooth=True)
+    b.lathe([(50.2, 2.35), (52.4, 2.8)], gold(tone=.62), segs=40)
+    b.lathe([(8.0, .4), (7.2, 1.7), (5.0, 2.4), (0, 2.6)], gold(tone=.50), segs=16)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        x, z = math.sin(a) * 53.6, -math.cos(a) * 53.6
+        b.lathe([(0, 4.1), (1.5, 3.7), (2.2, 2.4), (2.4, 1.2)], gold(tone=.66 if i % 3 else .85), center=(x, 0, z), segs=8)
+    for i in range(4):                                                     # 獣脚。四隅で盤を支える
+        a = math.pi / 4 + math.pi / 2 * i
+        x, z = math.sin(a), -math.cos(a)
+        b.tube([(49 * x, -3, 49 * z), (56 * x, -3.6, 56 * z), (57.4 * x, -8, 57.4 * z), (59.6 * x, -12, 59.6 * z)], [3.4, 3.2, 2.4, 2.9], steel(tone=.36), segs=8, n=9)
+    return m
+
+
+def jikai_hari():
+    """磁針。北(-z)は朱の鏃、南は透かしの三日月。長さ 84"""
+    m = Model('jutsu/jikai_hari', density=1, seed=133, max_size=256)
+    b = m.bone('root', None, (0, 0, 0))
+    b.lathe([(0, 4.6), (2.0, 3.8), (4.4, 1.6), (5.0, -1.0), (3.4, -2.4)], gold(tone=.66), segs=12)
+    for s in (1, -1):
+        b.surface(np.array([[(0, 1.6, -4), (0, 1.5, -20), (0, 1.0, -34)], [(s * 3.8, .1, -4), (s * 2.8, .1, -20), (s * 2.2, .1, -34)]], float), steel(tone=.62 if s > 0 else .40), two_sided=True)
+        b.surface(np.array([[(0, -1.2, -4), (0, -1.1, -20), (0, -.8, -34)], [(s * 3.8, .1, -4), (s * 2.8, .1, -20), (s * 2.2, .1, -34)]], float), steel(tone=.24), two_sided=True)
+        b.surface(np.array([[(0, 1.9, -29), (0, 1.6, -40), (0, .2, -50)], [(s * 7.8, 0, -29.5), (s * 4.8, 0, -39), (0, .2, -50)]], float), lacquer('shu', .62 if s > 0 else .42), two_sided=True)
+        b.surface(np.array([[(0, 1.6, 4), (0, 1.4, 18), (0, .9, 31)], [(s * 3.8, .1, 4), (s * 2.6, .1, 18), (s * 1.9, .1, 31)]], float), steel(tone=.46 if s > 0 else .30), two_sided=True)
+        b.tube([(0, .4, 30), (s * 6.4, .4, 32.5), (s * 8.4, .4, 39), (s * 4.0, .4, 45)], [1.7, 1.6, 1.2, .15], steel(tone=.50), segs=6, n=12, squash=.6)
+    return m
+
+
+# ================================================================ 黒鉄の大撒菱
+def _makibishi(path, R, seed, segs, density):
+    """四つの棘。どう落ちても一本が上を向く。中心から R"""
+    m = Model(path, density=density, seed=seed, max_size=256)
+    b = m.bone('root', None, (0, 0, 0))
+    dirs = [(0, 1, 0)] + [(math.sin(a) * .943, -.333, -math.cos(a) * .943) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]
+    for i, d in enumerate(dirs):
+        d = np.array(d, float)
+        b.tube([tuple(d * R * .02), tuple(d * R * .28), tuple(d * R * .62), tuple(d * R)], [R * .19, R * .175, R * .105, .02], steel(tone=.30 + .03 * i), segs=segs, n=8, smooth=False)
+    return m
+
+
+def oomakibishi():
+    m = _makibishi('jutsu/oomakibishi', 27, 135, 4, 1)
+    b = m.bones['root']
+    for i in range(4):                                                     # 鋳型の湯口と、胴をめぐる鋳出しの帯
+        a = math.pi / 2 * i + .4
+        b.box((math.cos(a) * 5 - 1.1, -1.1, math.sin(a) * 5 - 1.1), (math.cos(a) * 5 + 1.1, 1.1, math.sin(a) * 5 + 1.1), steel(tone=.50))
+    return m
+
+
+def komakibishi():
+    return _makibishi('jutsu/komakibishi', 4.6, 137, 4, 1)
+
+
 SOU = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
 KURO = [0, 0x07070C, .25, 0x1C1E28, .5, 0x4A5060, .75, 0xB8C2D0, 1, 0xFFFFFF]
 BEASTS = {'shishi': (shishi, shishi_clips, None, SOU), 'sunadokei': (sunadokei, lambda: [], None, SOU),
           'kurogane': (kurogane, kurogane_clips, None, KURO), 'kurogane_tsuka': (kurogane_tsuka, lambda: [], None, SOU),
-          'haniwa': (haniwa, lambda: haniwa_clips()[:-1], None, SOU), 'haniwa_odori': (odori, lambda: haniwa_clips()[-1:], None, SOU)}
+          'haniwa': (haniwa, lambda: haniwa_clips()[:-1], None, SOU), 'haniwa_odori': (odori, lambda: haniwa_clips()[-1:], None, SOU),
+          'suna_te': (suna_te, suna_te_clips, None, SOU), 'arijigoku': (arijigoku, arijigoku_clips, None, SOU),
+          'byoubu': (byoubu, lambda: [], None, SOU),
+          'sunaho': (sunaho, sunaho_clips, None, SOU),
+          'suna_ikari': (ikari, lambda: [], None, SOU),
+          'jikai_ban': (jikai_ban, lambda: [], None, SOU), 'jikai_hari': (jikai_hari, lambda: [], None, SOU),
+          'oomakibishi': (oomakibishi, lambda: [], None, SOU), 'komakibishi': (komakibishi, lambda: [], None, SOU)}
 if __name__ == '__main__':
     B.BEASTS = BEASTS
     B.main(sys.argv[1:])

@@ -31,5 +31,15 @@
   "jutsu.ninkai.saton.sunatsunami.desc": "合掌ひとつで大地を石庭に変え、引かれた砂紋を大波に起こす。",
   "jutsu.ninkai.saton.sunatsunami.follow": "天地を返す",
   "jutsu.ninkai.saton.suna_kyojin.semai": "ここには、埴輪の立てる広さがない",
-  "entity.ninkai.haniwa": "砂の守人"
+  "entity.ninkai.haniwa": "砂の守人",
+  "jutsu.ninkai.saton.sunakashiwade.follow": "もう一度、柏手",
+  "jutsu.ninkai.saton.ryuusa.nashi": "渦を巻かせる地面がない",
+  "jutsu.ninkai.saton.sunabyoubu.follow": "屏風を倒す",
+  "jutsu.ninkai.saton.sunaho.noru": "乗り物の上では帆を張れない",
+  "jutsu.ninkai.saton.sunaho.mizu": "水の中では砂がほどける",
+  "mode.ninkai.sunaho": "砂帆",
+  "mode.ninkai.sunaho.slot1": "砂の錨",
+  "mode.ninkai.sunaho.slot1.primary": "錨を投げ、引っかけて回りこむ",
+  "mode.ninkai.sunaho.slot2": "追い風",
+  "mode.ninkai.sunaho.slot2.primary": "帆をはらませて一押し"
 }

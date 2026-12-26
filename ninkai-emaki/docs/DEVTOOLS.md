@@ -33,7 +33,7 @@ cmd tick rate 5                 # 世界を遅くする。1tick に何枚も描�
 view back                       # first | back | front
 cam orbit 4 30 10 1.0           # 距離 方位(0=正面,90=右手側,180=背後) 俯角 [注視点の高さ] [world]
 cam at x y z yaw pitch | cam look x y z tx ty tz（~可） | cam off
-hud off                         # HUDを消す（on で戻す）
+hud off                         # HUDを消す（on で戻す）。一人称の手と武器も消えるので、一人称は hud hand
 key tap key.ninkai.mode         # tap | down | up | hold <tick>  … KeyMapping の名前
 raw 71                          # 画面(Screen)へ GLFW キーコード / type 文字列 / click x y [btn] / scroll x y d
 look <yaw> <pitch>

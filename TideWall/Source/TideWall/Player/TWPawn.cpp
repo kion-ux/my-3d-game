@@ -4,6 +4,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/TWDirector.h"
+#include "Enemies/TWEnemy.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -43,6 +45,17 @@ namespace
 	constexpr double TWPawn_FadeTime = 0.15;
 	constexpr double TWPawn_HookPointRange = 6000.0;
 	const FVector TWPawn_FlatHand[2] = { FVector(40.0, -22.0, -24.0), FVector(44.0, 18.0, -20.0) };
+	constexpr double TWPawn_DodgeSpeed = 700.0;         // これより速いか、ダッシュ中なら「避けた」とみなす
+	constexpr double TWPawn_PreyAngle = 4.5;            // 度。壁を狙った射出を横取りしないよう、輪金具の補助より狭い
+	constexpr double TWPawn_PullTime = 0.45;
+	constexpr double TWPawn_HangTime = 0.8;
+	constexpr double TWPawn_HangReach = 110.0;
+	constexpr double TWPawn_FlingHand = 260.0;          // 体に対する手の速さ。これより速く振って放すと投げる
+	constexpr double TWPawn_TowSpeed = 2200.0;
+	constexpr double TWPawn_KickSpeed = 650.0;
+	constexpr double TWPawn_KickMargin = 45.0;
+	constexpr double TWPawn_KickDamage = 90.0;
+	const FLinearColor TWPawn_Wind(0.55f, 0.95f, 0.92f, 0.5f);
 	/** 数字キー 1..5 に対応する差し込み口 */
 	constexpr ETWSlot TWPawn_FlatSlots[5] = { ETWSlot::HipRight, ETWSlot::BackRight, ETWSlot::BackLeft, ETWSlot::HipLeft, ETWSlot::Chest };
 }
@@ -106,8 +119,9 @@ ATWPawn::ATWPawn()
 
 	Wrist = CreateDefaultSubobject<UTWWristPanel>(TEXT("Wrist"));
 	Caption = CreateDefaultSubobject<UTWCaptionPanel>(TEXT("Caption"));
+	Trick = CreateDefaultSubobject<UTWTrickPanel>(TEXT("Trick"));
 	Menu = CreateDefaultSubobject<UTWMenuPanel>(TEXT("Menu"));
-	USceneComponent* const Floating[] = { Wrist, Caption, Menu, Laser };
+	USceneComponent* const Floating[] = { Wrist, Caption, Trick, Menu, Laser };
 	for (USceneComponent* Part : Floating)
 	{
 		// 位置はワールドで決める。体が回っても一緒に振り回されない
@@ -179,6 +193,7 @@ void ATWPawn::BeginPlay()
 	}
 	Wrist->Open(FIntPoint(512, 256), 7.0f);
 	Caption->Open(FIntPoint(1024, 256), 60.0f);
+	Trick->Open(FIntPoint(640, 224), 40.0f);
 	Menu->Open(FIntPoint(1280, 800), 120.0f);
 
 	if (UTWSfx* Sfx = Registry != nullptr ? Registry->Sfx() : nullptr)
@@ -186,12 +201,14 @@ void ATWPawn::BeginPlay()
 		WindLoop = Sfx->Loop(TEXT("S_Wind_Loop"), Camera, 0.0f, 1000.0f);
 		SlideLoop = Sfx->Loop(TEXT("S_Slide_Loop"), Origin, 0.0f, 1500.0f);
 		HeartLoop = Sfx->Loop(TEXT("S_Heart_Loop"), Camera, 0.0f, 1000.0f);
+		FocusLoop = Sfx->Loop(TEXT("S_Focus_Loop"), Camera, 0.0f, 1000.0f);
 	}
 
 	HeadsetOff = FCoreDelegates::VRHeadsetRemovedFromHead.AddUObject(this, &ATWPawn::OnHeadsetOff);
 	HeadsetBackground = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(this, &ATWPawn::OnHeadsetOff);
 	HeadsetRecenter = FCoreDelegates::VRHeadsetRecenter.AddUObject(this, &ATWPawn::OnHeadsetRecenter);
 
+	Zone.Init(Save != nullptr && Save->Difficulty <= 0);
 	ApplySettings();
 	BodyRig->Update(0.0, HeadLocation(), HeadRotation(), Move.Feet, FVector::ZeroVector);
 	BodyRig->GiveLoadout();
@@ -218,6 +235,7 @@ void ATWPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	UTWRegistry* Registry = UTWRegistry::Get(this);
 	if (Registry != nullptr && Registry->Player.Get() == this)
 	{
+		Registry->SetWorldScale(1.0);
 		Registry->Player.Reset();
 	}
 	Super::EndPlay(EndPlayReason);
@@ -332,6 +350,8 @@ void ATWPawn::Tick(float DeltaSeconds)
 	}
 
 	Query.BeginFrame(Dt);
+	ChestWas = Chest();
+	HeadWas = HeadLocation();
 	ReadHead();
 	TickTurn(Dt);
 	GatherHands();
@@ -341,7 +361,7 @@ void ATWPawn::Tick(float DeltaSeconds)
 	TickAim();
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		Gauntlet(Side)->Update(Dt, Move.Hooks[Side], Move.Events, HookReel[Side], Hand(Side));
+		Gauntlet(Side)->Update(Dt, ShownHook(Side), Move.Events, HookReel[Side], Hand(Side));
 	}
 	BodyRig->Update(Dt, HeadLocation(), HeadRotation(), Move.Feet, Move.Velocity);
 	TickFeedback(Dt);
@@ -750,6 +770,9 @@ void ATWPawn::TickMove(double Dt)
 		HookReel[1] = 0.0;
 	}
 
+	TickZone(Dt, bControl);
+	TakeHooks(In, bControl);
+
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
 		const UTWHand* H = Hand(Side);
@@ -787,6 +810,8 @@ void ATWPawn::TickMove(double Dt)
 	EyeLower += FMath::Clamp((WantLower - EyeLower) * TWExpAlpha(16.0, Dt), -MaxStep, MaxStep);
 	PlaceOrigin();
 	PoseHands(Dt);
+	TickCatch(Dt);
+	TickKick(Dt);
 
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
@@ -820,6 +845,468 @@ void ATWPawn::TickMove(double Dt)
 	}
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// 集中と間一髪
+
+void ATWPawn::TickZone(double Dt, bool bControl)
+{
+	UTWRegistry* const Registry = UTWRegistry::Get(this);
+	UTWSfx* const Sfx = Registry != nullptr ? Registry->Sfx() : nullptr;
+	ATWGameMode* const Mode = Registry != nullptr ? Registry->GameMode() : nullptr;
+	GrazeLock = FMath::Max(0.0, GrazeLock - Dt);
+	if (!bControl)
+	{
+		if (Zone.bOn)
+		{
+			Zone.Cancel();
+		}
+	}
+	else if (bFlat ? Input.Flat.Focus.bPressed : Input.Hand[1 - MoveSide()].StickClick.bPressed)
+	{
+		Zone.Toggle();
+	}
+	if (Mode != nullptr && Mode->Director().Phase == ETWPhase::Hub && !Zone.bOn && Zone.Meter < 50.0)
+	{
+		Zone.Gain(FMath::Min(12.0 * Dt, 50.0 - Zone.Meter));    // 出撃前は何度でも試せる
+	}
+	Zone.Tick(Dt);
+	Move.FocusGravity = Zone.Gravity();
+	if (Registry != nullptr)
+	{
+		Registry->SetWorldScale(Zone.Scale);
+	}
+	if (Sfx != nullptr)
+	{
+		Sfx->Duck(Zone.Alpha());
+		if (Zone.Events.bStarted)
+		{
+			Sfx->Play2D(TEXT("S_Focus_In"), 0.8f);
+		}
+		if (Zone.Events.bEnded)
+		{
+			Sfx->Play2D(TEXT("S_Focus_Out"), 0.7f);
+		}
+		if (Zone.Events.bDenied)
+		{
+			Sfx->Play2D(TEXT("S_UI_Fail"), 0.5f);
+		}
+	}
+	if (FocusLoop != nullptr)
+	{
+		FocusLoop->SetVolumeMultiplier(static_cast<float>(0.55 * Zone.Alpha()));
+	}
+	if (Zone.Events.bStarted)
+	{
+		Done |= Zone.Events.bDodge ? 0 : ETWLesson::Focus;      // 自動で始まったぶんは、覚えたことにしない
+		Thump(0.5f, 0.09f);
+	}
+	if (Zone.Events.bDenied)
+	{
+		Hand(1 - MoveSide())->Haptic(0.25f, 0.05f);
+	}
+	if (Mode != nullptr && (Zone.Events.bStarted || Zone.Events.bEnded))
+	{
+		Mode->NotifyFocus();
+	}
+}
+
+void ATWPawn::Graze(const FVector& At)
+{
+	const bool bQuick = Move.IsDashing() || Move.Velocity.SizeSquared() > TWPawn_DodgeSpeed * TWPawn_DodgeSpeed;
+	if (!bQuick || bDead || bPaused || RescueLeft >= 0.0 || GrazeLock > 0.0)
+	{
+		return;
+	}
+	GrazeLock = 0.5;
+	Zone.Gain(8.0);
+	if (Save == nullptr || Save->bAutoFocus)
+	{
+		Zone.TriggerDodge();
+	}
+	const UTWRegistry* const Registry = UTWRegistry::Get(this);
+	if (UTWSfx* const Sfx = Registry != nullptr ? Registry->Sfx() : nullptr)
+	{
+		Sfx->Play2D(TEXT("S_Dodge"), 0.8f);
+	}
+	if (ATWGameMode* const Mode = Registry != nullptr ? Registry->GameMode() : nullptr)
+	{
+		Mode->AddFlow(0.12);
+	}
+	// かすめた側の手だけに伝える
+	const FVector Right = TWTracking::YawQuat(HeadRotation().Yaw).RotateVector(FVector::RightVector);
+	Hand(FVector::DotProduct(At - Chest(), Right) > 0.0 ? 1 : 0)->Haptic(0.8f, 0.08f, 0.8f);
+}
+
+void ATWPawn::NotifyDeflect(const FVector& /*At*/, int32 Count)
+{
+	Zone.Gain(6.0 * FMath::Clamp(Count, 1, 3));
+	Move.RefundDash();
+	Thump(0.6f, 0.05f);
+	const UTWRegistry* const Registry = UTWRegistry::Get(this);
+	if (ATWGameMode* const Mode = Registry != nullptr ? Registry->GameMode() : nullptr)
+	{
+		Mode->AddFlow(0.1);
+	}
+}
+
+void ATWPawn::Reward(const FTWScoreEvent& Score)
+{
+	if (bDead)
+	{
+		return;
+	}
+	Heal(Score.Heal);
+	Zone.Gain(Score.Focus);
+	Move.RefundDash();
+}
+
+void ATWPawn::Thump(float Strength, float Seconds)
+{
+	const float Amount = FMath::Clamp(Strength, 0.0f, 1.0f);
+	LeftHand->Haptic(Amount, Seconds, 0.3f);
+	RightHand->Haptic(Amount, Seconds, 0.3f);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 敵へのフックと蹴り
+
+ATWEnemy* ATWPawn::FindPrey(const FVector& From, const FVector& Dir) const
+{
+	const UTWRegistry* const Registry = UTWRegistry::Get(this);
+	if (Registry == nullptr)
+	{
+		return nullptr;
+	}
+	ATWEnemy* Best = nullptr;
+	double BestTurn = FMath::DegreesToRadians(TWPawn_PreyAngle);
+	for (const TWeakObjectPtr<ATWEnemy>& One : Registry->Enemies())
+	{
+		ATWEnemy* const Enemy = One.Get();
+		if (Enemy == nullptr || !Enemy->IsAlive() || Enemy->Kind() == ETWEnemy::Lockmaster || Enemy->IsCarried())
+		{
+			continue;                           // 閘門の主は、体を足場として普通に射抜ける
+		}
+		const FVector To = Enemy->Center() - From;
+		const double Along = FVector::DotProduct(To, Dir);
+		if (Along < 160.0 || Along > Move.Cfg.HookRange)
+		{
+			continue;
+		}
+		// 近い敵は体の太さぶん、広く狙える
+		const double Miss = FMath::Max(0.0, FVector::Dist(To, Dir * Along) - 40.0);
+		const double Turn = FMath::Atan2(Miss, Along);
+		if (Turn < BestTurn)
+		{
+			BestTurn = Turn;
+			Best = Enemy;
+		}
+	}
+	if (Best != nullptr)
+	{
+		FTWHit Wall;
+		const FVector At = Best->Center();
+		if (Query.LineTrace(From, At, Wall) && FVector::DistSquared(Wall.Location, At) > 45.0 * 45.0)
+		{
+			return nullptr;
+		}
+	}
+	return Best;
+}
+
+void ATWPawn::TakeHooks(FTWMoveInput& In, bool bControl)
+{
+	const UTWRegistry* const Registry = UTWRegistry::Get(this);
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		FCatch& C = Catch[Side];
+		FTWHandInput& Out = In.Hands[Side];
+		const bool bBusy = C.State != ECatch::None && C.State != ECatch::Back;
+		if (!bControl)
+		{
+			if (bBusy)
+			{
+				DropCatch(Side, true);
+			}
+			continue;
+		}
+		if (bBusy)
+		{
+			const bool bJump = C.State == ECatch::Tow && In.bJumpPressed;
+			In.bJumpPressed = In.bJumpPressed && !bJump;        // 壁のフックと同じ。跳ぶ操作の 1 回目は放すだけ
+			if (Out.bHookHeld && !bJump)
+			{
+				Out.bHookPressed = false;
+				Out.bHookHeld = false;
+				continue;
+			}
+			ATWEnemy* const Enemy = C.Enemy.Get();
+			if (Enemy != nullptr && (C.State == ECatch::Hang || C.State == ECatch::Pull))
+			{
+				// 腕を振って放せば投げ付ける。机の上では見ている方へ
+				const FVector Swing = Hand(Side)->HandVelocity() - Move.Velocity;
+				const double Speed = Swing.Size();
+				if (bFlat && C.State == ECatch::Hang)
+				{
+					Enemy->Fling(HeadRotation().Vector() * 1500.0, StyleNow());
+				}
+				else if (!bFlat && !bSnapped && Speed > TWPawn_FlingHand)
+				{
+					const FVector Way = Swing / Speed;
+					Enemy->Fling(Way * FMath::Clamp(Speed * 3.2, 900.0, 2200.0) + Move.Velocity * 0.5, StyleNow());
+				}
+				if (Enemy->IsCarried() && Registry != nullptr && Registry->Sfx() != nullptr)
+				{
+					Registry->Sfx()->Play(TEXT("S_Yank"), Enemy->Center(), 0.9f, 1.15f, 3000.0f);
+				}
+			}
+			DropCatch(Side, true);
+			continue;
+		}
+		if (Out.bHookPressed)
+		{
+			C.State = ECatch::None;
+			ATWEnemy* const Enemy = Prey[Side].Get();
+			if (Enemy != nullptr && Enemy->IsAlive() && !Enemy->IsCarried() && Move.Hooks[Side].State == ETWHookState::Idle)
+			{
+				C.Enemy = Enemy;
+				C.State = ECatch::Fly;
+				C.T = 0.0;
+				C.Tip = Gauntlet(Side)->MuzzleLocation();
+				C.Dir = (Enemy->Center() - C.Tip).GetSafeNormal(1e-4, Gauntlet(Side)->MuzzleDirection());
+				C.bFired = true;
+				Out.bHookPressed = false;
+				Out.bHookHeld = false;
+			}
+		}
+	}
+}
+
+void ATWPawn::DropCatch(int32 Side, bool bBack)
+{
+	FCatch& C = Catch[Side];
+	C.bLetGo = bBack && C.State != ECatch::None && C.State != ECatch::Back;
+	C.State = bBack ? ECatch::Back : ECatch::None;
+	C.Enemy.Reset();
+	C.T = 0.0;
+}
+
+FTWHook ATWPawn::ShownHook(int32 Side) const
+{
+	const FCatch& C = Catch[Side];
+	if (C.State == ECatch::None || Move.Hooks[Side].State != ETWHookState::Idle)
+	{
+		return Move.Hooks[Side];
+	}
+	FTWHook Hook;
+	Hook.State = C.State == ECatch::Fly ? ETWHookState::Flying : (C.State == ECatch::Back ? ETWHookState::Returning : ETWHookState::Attached);
+	Hook.Tip = C.Tip;
+	Hook.Dir = C.Dir;
+	Hook.Normal = -C.Dir;
+	Hook.Surface = ETWSurface::Metal;
+	Hook.Tension = C.State == ECatch::Pull || C.State == ECatch::Tow ? 0.8 : 0.0;
+	return Hook;
+}
+
+void ATWPawn::TickCatch(double Dt)
+{
+	UTWRegistry* const Registry = UTWRegistry::Get(this);
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		FCatch& C = Catch[Side];
+		C.bBit = false;
+		const FVector Muzzle = Gauntlet(Side)->MuzzleLocation();
+		if (C.State == ECatch::Back)
+		{
+			const FVector Left = Muzzle - C.Tip;
+			const double Step = 14000.0 * Dt;
+			C.Tip = Left.SizeSquared() <= Step * Step ? Muzzle : C.Tip + Left.GetSafeNormal() * Step;
+			C.State = C.Tip.Equals(Muzzle, 1.0) ? ECatch::None : ECatch::Back;
+		}
+		else if (C.State != ECatch::None)
+		{
+			ATWEnemy* const Enemy = C.Enemy.Get();
+			if (Enemy == nullptr || !Enemy->IsAlive() || !Hand(Side)->IsTracked())
+			{
+				DropCatch(Side, true);
+			}
+			else
+			{
+				const FVector At = Enemy->Center();
+				const FVector To = At - (C.State == ECatch::Fly ? C.Tip : Muzzle);
+				const double Dist = To.Size();
+				C.Dir = To.GetSafeNormal(1e-4, C.Dir);
+				C.T += Dt;
+				if (C.State == ECatch::Fly)
+				{
+					const double Step = Move.Cfg.HookSpeed * Dt;
+					C.Tip = Dist <= Step + 25.0 ? At : C.Tip + C.Dir * Step;
+					if (Dist <= Step + 25.0)
+					{
+						C.bBit = true;
+						C.T = 0.0;
+						const double Far = FVector::Dist(At, Muzzle);
+						C.State = Enemy->IsLight() ? ECatch::Pull : ECatch::Tow;
+						C.Speed = FMath::Max(Far / TWPawn_PullTime, 800.0);
+						Enemy->Stun(Enemy->IsLight() ? 0.6 : 0.8);
+						if (Registry != nullptr)
+						{
+							Registry->HitStop(Enemy, 0.04);
+						}
+						if (C.State == ECatch::Tow)
+						{
+							Move.Launch(C.Dir * 500.0 + FVector(0.0, 0.0, Move.IsGrounded() ? 260.0 : 0.0), false);
+						}
+					}
+				}
+				else if (C.State == ECatch::Tow)
+				{
+					// 相手へ真っ直ぐ引かれる。横へ流れる勢いは殺し、着いたところで蹴りになる
+					const FVector Way = (At - Chest()).GetSafeNormal(1e-4, C.Dir);
+					const double Along = FVector::DotProduct(Move.Velocity, Way);
+					const double Gain = FMath::Clamp(TWPawn_TowSpeed - Along, 0.0, Move.Cfg.ReelAccel * Dt);
+					const FVector Side0 = Move.Velocity - Way * Along;
+					const double Lift = Move.Cfg.Gravity * (1.0 - Move.Cfg.ReelGravity) * Zone.Gravity() * Dt;
+					Move.Launch(Way * Gain - Side0 * TWExpAlpha(5.0, Dt) + FVector(0.0, 0.0, Lift), false);
+					C.Tip = At;
+					if (C.T > 3.0 || (C.T > 0.6 && Along < 120.0))
+					{
+						DropCatch(Side, true);              // 角に掛かって進めない
+					}
+				}
+				else
+				{
+					const FVector Want = Muzzle + Gauntlet(Side)->MuzzleDirection() * TWPawn_HangReach;
+					// 手元に来てからは体の動きに遅れず付いてくる
+					Enemy->PullTo(Want, C.State == ECatch::Pull ? C.Speed + FMath::Max(0.0, Move.Velocity.Size()) : 2600.0, Dt);
+					C.Tip = Enemy->Center();
+					if (C.State == ECatch::Pull && (FVector::DistSquared(C.Tip, Want) < 35.0 * 35.0 || C.T > 1.2))
+					{
+						C.State = ECatch::Hang;
+						C.T = 0.0;
+						Hand(Side)->Haptic(0.5f, 0.05f);
+					}
+					else if (C.State == ECatch::Hang && C.T > TWPawn_HangTime)
+					{
+						DropCatch(Side, true);
+					}
+				}
+			}
+		}
+		// 音・手応え・鋼索は壁のフックと同じ合図で動かす
+		Move.Events.bHookFired[Side] |= C.bFired;
+		Move.Events.bHookAttached[Side] |= C.bBit;
+		Move.Events.bHookReleased[Side] |= C.bLetGo;
+		C.bFired = false;
+		C.bLetGo = false;
+	}
+}
+
+void ATWPawn::TickKick(double Dt)
+{
+	KickGrace = FMath::Max(0.0, KickGrace - Dt);
+	const bool bLoose = Move.IsAirborne() || Move.Mode == ETWMove::Slide;
+	if (bDead || RescueLeft >= 0.0 || KickGrace > 0.0 || !bLoose || Move.Mode == ETWMove::Zip || Move.Velocity.SizeSquared() < TWPawn_KickSpeed * TWPawn_KickSpeed)
+	{
+		return;
+	}
+	UTWRegistry* const Registry = UTWRegistry::Get(this);
+	if (Registry == nullptr)
+	{
+		return;
+	}
+	const double R = Move.Cfg.CapsuleRadius;
+	const FVector Low = Move.Feet + FVector(0.0, 0.0, R);
+	const FVector High = Move.Feet + FVector(0.0, 0.0, FMath::Max(R + 1.0, 2.0 * Move.HalfHeight() - R));
+	for (const TWeakObjectPtr<ATWEnemy>& One : Registry->Enemies())
+	{
+		ATWEnemy* const Enemy = One.Get();
+		// 捕まえて手元に吊った敵は、引き寄せた勢いで蹴らない
+		if (Enemy == nullptr || !Enemy->IsAlive() || Enemy->Kind() == ETWEnemy::Lockmaster || Enemy->IsCarried())
+		{
+			continue;
+		}
+		FVector A;
+		FVector B;
+		double Thick = 0.0;
+		Enemy->BodyLine(A, B, Thick);
+		FVector OnMe;
+		FVector OnFoe;
+		FMath::SegmentDistToSegmentSafe(Low, High, A, B, OnMe, OnFoe);
+		const FVector Gap = OnFoe - OnMe;
+		if (Gap.SizeSquared() > FMath::Square(R + Thick + TWPawn_KickMargin))
+		{
+			continue;
+		}
+		const FVector Way = Gap.GetSafeNormal(1.0, (Enemy->Center() - Move.Center()).GetSafeNormal(1e-4, HeadRotation().Vector()));
+		const FVector Closing = Move.Velocity - Enemy->RealVelocity();
+		if (FVector::DotProduct(Closing, Way) < TWPawn_KickSpeed)
+		{
+			continue;
+		}
+
+		FTWDamage Damage;
+		Damage.Amount = TWPawn_KickDamage;
+		Damage.Impulse = 900.0;
+		Damage.WeakMul = 1.0;
+		Damage.Dir = Closing.GetSafeNormal(1e-4, Way);
+		Damage.Normal = -Damage.Dir;
+		Damage.Point = OnFoe - Way * FMath::Min(Thick, Gap.Size());
+		Damage.Kind = ETWDamageKind::Kick;
+		Damage.Style = StyleNow() | static_cast<uint32>(ETWStyle::Kick);     // 引き寄せられていた勢いも数えるので、放す前に見る
+		KickGrace = 0.35;
+		Done |= ETWLesson::Kick;
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			if (Catch[Side].State == ECatch::Tow)
+			{
+				DropCatch(Side, true);
+			}
+		}
+		Move.KickOff();
+		Enemy->TakeShot(Damage, nullptr);
+		Enemy->Stun(0.9);
+		Registry->HitStop(Enemy, 0.07);
+		Thump(1.0f, 0.1f);
+		if (UTWSfx* const Sfx = Registry->Sfx())
+		{
+			Sfx->Play(TEXT("S_Kick"), Damage.Point, 1.0f, 1.0f, 6000.0f);
+		}
+		if (ATWVfx* const Vfx = Registry->Vfx())
+		{
+			Vfx->Ring(Damage.Point, Damage.Dir, 95.0f, 0.24f, FLinearColor(0.6f, 0.95f, 0.9f, 0.9f));
+			Vfx->Sparks(Damage.Point, Damage.Dir, 14, 1300.0f, FLinearColor(1.0f, 0.72f, 0.4f, 1.0f));
+		}
+		if (ATWGameMode* const Mode = Registry->GameMode())
+		{
+			Mode->AddFlow(0.1);
+		}
+		break;
+	}
+}
+
+void ATWPawn::Streaks(int32 Count, const FVector& Dir)
+{
+	UTWRegistry* const Registry = UTWRegistry::Get(this);
+	ATWVfx* const Vfx = Registry != nullptr ? Registry->Vfx() : nullptr;
+	const FVector Way = Dir.GetSafeNormal(1e-4, FVector::ForwardVector);
+	FVector Side;
+	FVector Up;
+	Way.FindBestAxisVectors(Up, Side);
+	const FVector From = HeadLocation() - FVector(0.0, 0.0, 22.0);
+	for (int32 I = 0; Vfx != nullptr && I < Count; ++I)
+	{
+		// 手の外側を流れる。視線の中央から 15 度より内へは入れない
+		StreakTurn = (StreakTurn + 1) % 1024;
+		const double Turn = 2.399963 * StreakTurn;
+		const double Out = 72.0 + 13.0 * (StreakTurn % 4);
+		const FVector At = From + (Side * FMath::Cos(Turn) + Up * FMath::Sin(Turn)) * Out + Way * (20.0 + 17.0 * (StreakTurn % 5));
+		Vfx->Beam(At, At + Way * 150.0, TWPawn_Wind, 1.1f, 0.16f + 0.02f * static_cast<float>(StreakTurn % 4));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 照準の印
+
 void ATWPawn::TickAim()
 {
 	const UTWRegistry* Registry = UTWRegistry::Get(this);
@@ -829,13 +1316,22 @@ void ATWPawn::TickAim()
 	{
 		FAim& A = Aim[Side];
 		const bool bIdle = Move.Hooks[Side].State == ETWHookState::Idle && !bDead && Hand(Side)->IsTracked() && Registry != nullptr;
-		if (!bIdle)
+		if (!bIdle || (Catch[Side].State != ECatch::None && Catch[Side].State != ECatch::Back))
 		{
 			A.bValid = false;
+			Prey[Side].Reset();
 		}
 		else if (Side == AimTurn)
 		{
-			A.bValid = Move.FindHookTarget(Gauntlet(Side)->MuzzleLocation(), Gauntlet(Side)->MuzzleDirection(), Query, A.At, A.bAssisted);
+			Prey[Side] = FindPrey(Gauntlet(Side)->MuzzleLocation(), Gauntlet(Side)->MuzzleDirection());
+			A.bValid = !Prey[Side].IsValid() && Move.FindHookTarget(Gauntlet(Side)->MuzzleLocation(), Gauntlet(Side)->MuzzleDirection(), Query, A.At, A.bAssisted);
+		}
+		if (const ATWEnemy* const Enemy = Prey[Side].Get())
+		{
+			// 体の中心ではなく、こちらを向いた表面に出す
+			const FVector At = Enemy->Center();
+			Gauntlet(Side)->ShowTarget(true, At + (Eye - At).GetSafeNormal() * 45.0, Eye, true, true, true);
+			continue;
 		}
 		Gauntlet(Side)->ShowTarget(A.bValid, A.At, Eye, A.bAssisted, FVector::Dist(A.At, Eye) < Move.Cfg.HookRange + 200.0);
 	}
@@ -856,6 +1352,8 @@ void ATWPawn::TickSafety(double Dt)
 			EyeLower = 0.0;
 			PlaceOrigin();
 			PoseHands(0.0);
+			ChestWas = Chest();
+			HeadWas = HeadLocation();
 			Hp = FMath::Max(1.0, Hp - 10.0);
 			SinceHurt = 0.0;
 			RescueLeft = -1.0;
@@ -892,13 +1390,13 @@ void ATWPawn::TickSafety(double Dt)
 	{
 		for (const TWeakObjectPtr<ATWZone>& Entry : Registry->Zones())
 		{
-			const ATWZone* Zone = Entry.Get();
-			if (Zone == nullptr || (Zone->ZoneKind != ETWZoneKind::Water && Zone->ZoneKind != ETWZoneKind::OutOfWorld) || !Zone->Contains(Move.Feet + FVector(0.0, 0.0, 40.0)))
+			const ATWZone* Area = Entry.Get();
+			if (Area == nullptr || (Area->ZoneKind != ETWZoneKind::Water && Area->ZoneKind != ETWZoneKind::OutOfWorld) || !Area->Contains(Move.Feet + FVector(0.0, 0.0, 40.0)))
 			{
 				continue;
 			}
 			bLost = true;
-			if (Zone->ZoneKind == ETWZoneKind::Water)
+			if (Area->ZoneKind == ETWZoneKind::Water)
 			{
 				if (ATWVfx* Vfx = Registry->Vfx())
 				{
@@ -949,6 +1447,14 @@ void ATWPawn::Respawn(const FVector& Feet, float InYaw)
 	LastHeadLocal = HeadLocal;
 	PlaceOrigin();
 	PoseHands(0.0);
+	ChestWas = Chest();
+	HeadWas = HeadLocation();
+	Zone.Cancel();
+	KickGrace = 0.0;
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		DropCatch(Side, false);
+	}
 }
 
 void ATWPawn::Recenter()
@@ -1038,7 +1544,7 @@ uint32 ATWPawn::StyleNow() const
 	{
 		Style |= ETWStyle::WallRun;
 	}
-	if (Move.IsHooked())
+	if (Move.IsHooked() || IsTowed())
 	{
 		Style |= ETWStyle::Hooked;
 	}
@@ -1053,6 +1559,14 @@ uint32 ATWPawn::StyleNow() const
 	if (Move.Velocity.SizeSquared() > 1000.0 * 1000.0)
 	{
 		Style |= ETWStyle::Fast;
+	}
+	if (Move.DashAge <= 0.6)
+	{
+		Style |= ETWStyle::Dash;
+	}
+	if (Zone.bOn)
+	{
+		Style |= ETWStyle::Focus;
 	}
 	return Style;
 }
@@ -1102,7 +1616,7 @@ void ATWPawn::StopFeel()
 {
 	LeftHand->StopHaptics();
 	RightHand->StopHaptics();
-	UAudioComponent* const Loops[] = { WindLoop, SlideLoop, HeartLoop };
+	UAudioComponent* const Loops[] = { WindLoop, SlideLoop, HeartLoop, FocusLoop };
 	for (UAudioComponent* Loop : Loops)
 	{
 		if (Loop != nullptr)
@@ -1186,6 +1700,47 @@ void ATWPawn::TickFeedback(double Dt)
 			Sfx->Play(TEXT("S_Mantle"), Chest(), 0.7f, 1.0f, 2000.0f);
 		}
 	}
+	if (E.bAirDash)
+	{
+		Done |= ETWLesson::Dash;
+		Thump(0.65f, 0.08f);
+		PulseShade = FMath::Max(PulseShade, 0.7);
+		Streaks(8, E.DashDir);
+		if (Sfx != nullptr)
+		{
+			Sfx->Play2D(TEXT("S_Dash"), 0.75f);
+		}
+	}
+	else if (Move.IsDashing())
+	{
+		Streaks(2, E.DashDir);
+	}
+	if (E.bAirJump)
+	{
+		Done |= ETWLesson::Dash;
+		Thump(0.45f, 0.06f);
+		if (Sfx != nullptr)
+		{
+			Sfx->Play(TEXT("S_AirJump"), Move.Feet, 0.75f, 1.0f, 3000.0f);
+		}
+		if (Vfx != nullptr)
+		{
+			Vfx->Ring(Move.Feet, FVector::UpVector, 75.0f, 0.28f, FLinearColor(0.55f, 0.95f, 0.92f, 0.7f));
+		}
+	}
+	if (E.bSlideJump)
+	{
+		Thump(0.4f, 0.05f);
+		Streaks(4, Move.Velocity);
+		if (Sfx != nullptr)
+		{
+			Sfx->Play2D(TEXT("S_Dash"), 0.4f, 1.25f);
+		}
+	}
+	if (E.bDashRefill)
+	{
+		Hand(1 - MoveSide())->Haptic(0.2f, 0.03f, 0.9f);
+	}
 	if (E.bLanded && E.LandSpeed > 500.0)
 	{
 		const float Thud = static_cast<float>(FMath::Clamp(E.LandSpeed / 1600.0, 0.2, 0.9));
@@ -1213,7 +1768,7 @@ void ATWPawn::TickFeedback(double Dt)
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
 		UTWHand* H = Hand(Side);
-		const FTWHook& Hook = Move.Hooks[Side];
+		const FTWHook Hook = ShownHook(Side);
 		const FVector Muzzle = Gauntlet(Side)->MuzzleLocation();
 		if (E.bGrabbed[Side])
 		{
@@ -1290,9 +1845,14 @@ void ATWPawn::TickFeedback(double Dt)
 		SlideLoop->SetVolumeMultiplier(Move.Mode == ETWMove::Slide ? static_cast<float>(FMath::Clamp(Flat / 900.0, 0.0, 0.9)) : 0.0f);
 	}
 
+	if (Mode != nullptr)
+	{
+		Mode->NotifyMotion(Speed, E.bLanded);
+	}
 	if (Mode != nullptr && !bDead)
 	{
 		double Flow = 0.0;
+		Flow += E.bAirDash || E.bSlideJump ? 0.05 : 0.0;
 		Flow += E.bWallJump ? 0.08 : 0.0;
 		Flow += Move.IsHooked() && Speed > 1200.0 ? 0.05 * Dt : 0.0;
 		Flow += Move.Mode == ETWMove::WallRun ? 0.06 * Dt : 0.0;
@@ -1343,7 +1903,8 @@ void ATWPawn::TickComfort(double Dt)
 	}
 	const double LowHp = !bDead && Hp < 30.0 ? 0.35 * (1.0 - Hp / 30.0) : 0.0;
 	const double Red = bDead ? 0.6 : FMath::Max(HurtGlow, LowHp);
-	const bool bShow = Amount > 0.01 || Red > 0.01;
+	const double Calm = bPaused ? 0.0 : Zone.Alpha();
+	const bool bShow = Amount > 0.01 || Red > 0.01 || Calm > 0.01;
 	Shade->SetVisibility(bShow);
 	if (bShow && ShadeMaterial != nullptr)
 	{
@@ -1351,6 +1912,7 @@ void ATWPawn::TickComfort(double Dt)
 		const FVector Local = (TWTracking::YawQuat(Yaw) * HeadLocalRot).UnrotateVector(HurtDir);
 		ShadeMaterial->SetScalarParameterValue(TEXT("Amount"), static_cast<float>(Amount));
 		ShadeMaterial->SetScalarParameterValue(TEXT("HurtAmount"), static_cast<float>(Red));
+		ShadeMaterial->SetScalarParameterValue(TEXT("Focus"), static_cast<float>(Calm));   // 縁だけを青緑に
 		ShadeMaterial->SetVectorParameterValue(TEXT("HurtDir"), FLinearColor(static_cast<float>(Local.X), static_cast<float>(Local.Y), static_cast<float>(Local.Z), 0.0f));
 	}
 }
@@ -1392,6 +1954,7 @@ void ATWPawn::TickPanels(double Dt)
 		Wrist->Refresh(Dt, *this, Mode);
 	}
 	Caption->Refresh(Dt, *this, Mode);
+	Trick->Refresh(Dt, *this, Mode);
 	Menu->Refresh(Dt, *this, Mode);
 
 	bLaserOnMenu = false;

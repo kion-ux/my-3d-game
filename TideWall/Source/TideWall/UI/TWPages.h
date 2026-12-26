@@ -60,10 +60,12 @@ namespace ETWMenuId
 {
 	enum Type : int32
 	{
-		Resume = 1, Start, Practice, Settings, Help, Recenter, Retry, Hub, Again, Quit, Back,
+		Resume = 1, Start, Practice, Settings, Help, Recenter, Retry, Hub, Again, Quit, Back, Loadout,
 		Tab = 20,                               // + 見出し
 		Less = 40,                              // + 行
-		More = 60
+		More = 60,
+		Gear = 80,                              // + 場所 x 2 + 候補
+		GearSet = 100                           // + 組
 	};
 }
 
@@ -83,6 +85,14 @@ struct FTWMenuRow
 	FText Value;
 	double Fill = -1.0;                         // 0..1 なら目盛りも出す
 	bool bEnabled = true;
+};
+
+/** 装備の候補 1 つ */
+struct FTWMenuGear
+{
+	FText Name;
+	FText Note;
+	bool bChosen = false;
 };
 
 struct FTWMenuView
@@ -105,6 +115,11 @@ struct FTWMenuView
 	double BestSeconds = 0.0;
 	int32 Tab = 0;
 	TArray<FTWMenuRow> Rows;
+	// --- 装備
+	TArray<FTWMenuGear> Gear;                   // 右腰・左腰・右肩・左肩・手榴弾の順に 2 つずつ
+	int32 GearSet = INDEX_NONE;                 // 今の組み合わせが、どの組と同じか
+	FText Places;                               // 操作説明に出す「武器の場所」
+	FText Digits;                               // 確認用モードの数字キー
 };
 
 namespace TWPages
@@ -115,6 +130,7 @@ namespace TWPages
 	// メニューの各頁。Buttons の矩形はそのまま当たり判定になる
 	void Title(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons);
 	void Settings(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons);
+	void Loadout(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons);
 	void Pause(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons);
 	void Failed(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons);
 	void Result(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons);

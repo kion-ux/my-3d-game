@@ -3,6 +3,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Player/TWHand.h"
 #include "Player/TWPawn.h"
 #include "Player/TWRig.h"
@@ -63,6 +64,12 @@ void ATWAmmo::Setup(FName WeaponId, ETWAmmoKind InKind, int32 InRounds)
 	const bool bRound = AmmoKind == ETWAmmoKind::Round;
 	const TCHAR* Main0 = bRound ? Def->RoundMesh : Def->MagMesh;
 	SetBody(*Main0 ? TWAssets::Mesh(Main0) : nullptr, true, bRound ? 0.05f : 0.35f);
+
+	if (UMaterialInstanceDynamic* Gauge = bRound ? nullptr : GlowOf(Body))
+	{
+		// 残量を目盛りで見せる弾倉。手に持っている間は減らない
+		Gauge->SetScalarParameterValue(TEXT("Fill"), static_cast<float>(Count) / static_cast<float>(FMath::Max(Def->Gun.Capacity, 1)));
+	}
 
 	const UStaticMesh* RoundShape = *Def->RoundMesh ? TWAssets::Mesh(Def->RoundMesh) : nullptr;
 	if (RoundShape)

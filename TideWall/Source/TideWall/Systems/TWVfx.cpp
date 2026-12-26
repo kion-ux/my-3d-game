@@ -31,14 +31,14 @@ namespace
 	/** ETWFx の順 */
 	const FTWVfx_Kind TWVfx_Table[TWVfx_Kinds] =
 	{
-		{ TEXT("M_FxSpark"), 160 },
+		{ TEXT("M_FxSpark"), 224 },
 		{ TEXT("M_FxSmoke"), 48 },
 		{ TEXT("M_FxDust"), 64 },
 		{ TEXT("M_FxMuzzle"), 12 },
 		{ TEXT("M_FxGlow"), 24 },
 		{ TEXT("M_FxRing"), 12 },
 		{ TEXT("M_FxSplash"), 24 },
-		{ TEXT("M_FxTracer"), 32 },
+		{ TEXT("M_FxTracer"), 48 },
 		{ TEXT("M_FxDebris"), 64 }
 	};
 
@@ -298,6 +298,25 @@ void ATWVfx::DrawPool(int32 Kind, const FVector& View)
 			// 帯は板の +Y を進行方向に合わせ、その軸の周りで目の方へ向ける
 			FVector Along = P.Axis;
 			double Length = 0.0;
+			if (P.Length > 0.0f)
+			{
+				// その場に残る帯。細りながら消える
+				const double Thin = Size * (1.0 - 0.6 * T);
+				Fade = FMath::Square(1.0 - T);
+				if (P.Side.IsZero())
+				{
+					Turn = TWVfx_Strip(Along, ToEye);
+				}
+				else
+				{
+					// 刃の面に寝かせる。板の表が目を向く側を選ぶ
+					FVector Fx = FVector::CrossProduct(Along, P.Side).GetSafeNormal(1e-8, FVector::UpVector);
+					Fx = FVector::DotProduct(Fx, ToEye) < 0.0 ? -Fx : Fx;
+					Turn = FQuat(FMatrix(Fx, Along, FVector::CrossProduct(Fx, Along), FVector::ZeroVector));
+				}
+				Scale = FVector(1.0, static_cast<double>(P.Length), Thin);
+				break;
+			}
 			if (Type == ETWFx::Spark)
 			{
 				const double Speed = P.V.Size();
@@ -502,6 +521,72 @@ void ATWVfx::Sparks(const FVector& At, const FVector& Dir, int32 Count, float Sp
 			P->Color = Color;
 		}
 	}
+}
+
+void ATWVfx::Trail(const FVector& A0, const FVector& B0, const FVector& A1, const FVector& B1, const FLinearColor& Color, float Life)
+{
+	// 切先側ほど太く明るい 2 本の帯で、刃が掃いた面を埋める。絵の端は薄れるので、進む向きに少し伸ばして隣とつなぐ
+	const FVector Blade = (B1 + B0 - A1 - A0) * 0.5;
+	const double Reach = Blade.Size();
+	if (!(Reach > 1.0) || A0.ContainsNaN() || B0.ContainsNaN() || A1.ContainsNaN() || B1.ContainsNaN())
+	{
+		return;
+	}
+	const double Place[2] = { 0.80, 0.45 };
+	const double Width[2] = { 0.62, 0.50 };
+	const float Bright[2] = { 1.0f, 0.45f };
+	for (int32 I = 0; I < 2; ++I)
+	{
+		const FVector From = FMath::Lerp(A0, B0, Place[I]);
+		const FVector Move = FMath::Lerp(A1, B1, Place[I]) - From;
+		const double Dist = Move.Size();
+		if (Dist < 2.0 || Dist > 400.0)
+		{
+			continue;                           // 止まっているか、持ち替えで跳んだ
+		}
+		if (FParticle* const P = Emit(ETWFx::Spark))
+		{
+			P->P = From + Move * 0.5;
+			P->Axis = Move / Dist;
+			P->Side = Blade;
+			P->Length = static_cast<float>(Dist * 1.5);
+			P->Size = static_cast<float>(Reach * Width[I]);
+			P->Life = FMath::Max(Life, 0.03f);
+			P->Color = Color;
+			P->Color.A = Color.A * Bright[I];
+		}
+	}
+}
+
+void ATWVfx::Beam(const FVector& From, const FVector& To, const FLinearColor& Color, float Width, float Life)
+{
+	const FVector Path = To - From;
+	const double Dist = Path.Size();
+	if (!(Dist > 5.0) || From.ContainsNaN() || To.ContainsNaN())
+	{
+		return;
+	}
+	if (FParticle* const P = Emit(ETWFx::Tracer))
+	{
+		P->P = From + Path * 0.5;
+		P->Axis = Path / Dist;
+		P->Length = static_cast<float>(Dist * 1.1);
+		P->Size = Width;
+		P->Life = FMath::Max(Life, 0.03f);
+		P->Color = Color;
+	}
+}
+
+void ATWVfx::KillBurst(const FVector& At, const FVector& Dir, float Size, float Power, const FLinearColor& Color)
+{
+	const FVector Way = Dir.GetSafeNormal(1e-8, FVector::UpVector);
+	const FLinearColor Metal(0.16f, 0.2f, 0.2f, 1.0f);
+	const int32 Extra = FMath::RoundToInt32(6.0f * FMath::Clamp(Power - 1.0f, 0.0f, 2.0f));
+	Sparks(At, Way, 14 + Extra, 1500.0f * Power, TWVfx_SparkColor);
+	Debris(At, Way, 7 + Extra / 2, Metal);
+	Glow(At, Size * 1.6f, 0.1f, FLinearColor(1.0f, 0.75f, 0.45f, 0.9f));
+	// 輪は当たった向きに垂直。抜けた先で開くように見せる
+	Ring(At + Way * (0.35 * static_cast<double>(Size)), Way, Size * 1.1f * Power, 0.32f, Color);
 }
 
 void ATWVfx::Smoke(const FVector& At, const FVector& Velocity, float Size, float Life, float Opacity, const FLinearColor& Color)

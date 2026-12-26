@@ -29,6 +29,10 @@ public:
 	/** 音楽の切り替え(1 秒で入れ替わる)。空文字で止める */
 	void Music(const TCHAR* Name, float Volume = 0.5f);
 	void SetVolumes(float InMaster, float InMusic);
+	/** 段位の音楽の濃さ 0..1。M_Combat_Loop と同時に流してある M_Style_Loop の音量だけを動かす */
+	void Style(double Level);
+	/** 集中の効き 0..1。音楽を遠く低くする */
+	void Duck(double Alpha);
 
 	static const TCHAR* StepName(ETWSurface Surface);
 	static const TCHAR* ImpactName(ETWSurface Surface);
@@ -39,6 +43,9 @@ private:
 	TMap<FName, TObjectPtr<USoundBase>> Cache;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> MusicPlayer;
+	/** MusicPlayer と同じ瞬間に始め、同じ高さで流し続ける重ね。長さも同じなのでずれない */
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> StylePlayer;
 	UPROPERTY(Transient)
 	TMap<int32, TObjectPtr<USoundAttenuation>> Falloff;
 
@@ -49,10 +56,14 @@ private:
 	float MusicVolume = 0.6f;
 	float MusicBase = 0.5f;                     // Music() で頼まれた音量(設定を掛ける前)
 	TArray<TWeakObjectPtr<UAudioComponent>> Loops;
+	double StyleLevel = 0.0;
+	double DuckLevel = 0.0;
 	double BurstStart = -1.0;                   // 一度に鳴らしすぎないための窓
 	int32 BurstCount = 0;
 
 	bool MayPlay();
+	void MixMusic();
+	UAudioComponent* StartMusic(const TCHAR* Name, float Level);
 	USoundBase* Pick(const TCHAR* Name);
 	USoundAttenuation* FalloffFor(float Radius);
 };

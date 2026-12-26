@@ -1,0 +1,27 @@
+{
+ "name": "SM_V4_Pin",
+ "file": "SM_V4_Pin.fbx",
+ "tris": 584,
+ "verts": 296,
+ "slots": [
+  "MI_V4"
+ ],
+ "size_cm": [
+  2.67,
+  3.66,
+  2.73
+ ],
+ "min_cm": [
+  -1.76,
+  -2.56,
+  -2.47
+ ],
+ "max_cm": [
+  0.92,
+  1.1,
+  0.26
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

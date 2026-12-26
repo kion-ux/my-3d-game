@@ -1,0 +1,27 @@
+{
+ "name": "SM_L8_Slug",
+ "file": "SM_L8_Slug.fbx",
+ "tris": 608,
+ "verts": 308,
+ "slots": [
+  "MI_L8Mag"
+ ],
+ "size_cm": [
+  4.4,
+  1.15,
+  1.15
+ ],
+ "min_cm": [
+  -2.2,
+  -0.57,
+  -0.57
+ ],
+ "max_cm": [
+  2.2,
+  0.57,
+  0.57
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

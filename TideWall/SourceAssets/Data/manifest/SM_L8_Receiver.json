@@ -1,0 +1,27 @@
+{
+ "name": "SM_L8_Receiver",
+ "file": "SM_L8_Receiver.fbx",
+ "tris": 16478,
+ "verts": 9440,
+ "slots": [
+  "MI_L8"
+ ],
+ "size_cm": [
+  87.73,
+  4.96,
+  21.2
+ ],
+ "min_cm": [
+  -26.73,
+  -2.48,
+  -7.7
+ ],
+ "max_cm": [
+  61.0,
+  2.48,
+  13.5
+ ],
+ "collisions": 8,
+ "vcol": false,
+ "uv": 1
+}

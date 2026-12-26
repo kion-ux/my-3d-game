@@ -71,9 +71,10 @@ void ATWCrawler::Bite(const FVector& From, const FVector& To)
 	{
 		return;
 	}
-	const FVector Drift = (Target->Mover().Velocity * 0.014).GetClampedToMaxSize(60.0);
-	if (!Target->SegmentHitsBody(From + Drift, To, 30.0))
+	const FVector Drift = (Target->Mover().Velocity * RealStep()).GetClampedToMaxSize(60.0);
+	if (Target->IsKicking() || !Target->SegmentHitsBody(From + Drift, To, 30.0))
 	{
+		CheckDodge(From, To, 95.0);
 		return;
 	}
 	bBit = true;
@@ -379,7 +380,7 @@ void ATWCrawler::TickAlive(double Dt)
 	{
 		const double Pace = FMath::Clamp(Velocity.Size() / 650.0, 0.0, 1.3);
 		Loop->SetVolumeMultiplier(static_cast<float>(0.2 + 0.7 * Pace));
-		Loop->SetPitchMultiplier(static_cast<float>((bWind ? 1.35 : 0.8) + 0.35 * Pace));
+		Loop->SetPitchMultiplier(static_cast<float>((bWind ? 1.35 : 0.8) + 0.35 * Pace) * Tempo());
 	}
 	const bool bCooling = Brain.State == ETWBrain::Recover || Brain.State == ETWBrain::Stagger;
 	PuffT -= Dt;
@@ -397,6 +398,12 @@ void ATWCrawler::TickAlive(double Dt)
 		Sound(TEXT("S_Steam"), Center(), 0.5f, 1.5f, 3000.0f);
 	}
 	bRest = bCooling;
+}
+
+void ATWCrawler::OnSetDown()
+{
+	// 壁を伝う途中で掴まれても、放されたら必ず落ちるところから始める
+	BeginLeap(Velocity, false);
 }
 
 void ATWCrawler::PoseBody(double Dt)

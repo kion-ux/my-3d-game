@@ -40,6 +40,25 @@ public:
 	bool bHasToken = false;
 	bool WantsToken() const { return Intent.bWantToken; }
 
+	// --- 集中・引き寄せ・減速
+	/** フックや渦で引き寄せられる軽い敵(見張り番と這い番) */
+	bool IsLight() const { return EnemyKind == ETWEnemy::Drone || EnemyKind == ETWEnemy::Crawler; }
+	/** 中心を At へ、毎秒 Speed で引く。壁は抜けない。毎フレーム実時間の Dt で呼び、呼ぶのを止めれば放れる。重い敵には効かない */
+	void PullTo(const FVector& At, double Speed, double Dt);
+	/** 実時間で Seconds 秒、動きを Scale 倍に落とす */
+	void Slow(double Scale, double Seconds);
+	/** 引き寄せた敵を投げる。壁か他の敵にぶつかると、互いに 40 の傷 */
+	void Fling(const FVector& V, uint32 Style);
+	bool IsCarried() const { return HeldLeft > 0.0 || FlungLeft > 0.0; }
+	/** 命中の手応え。この敵だけを止めたように見せる。UTWRegistry::HitStop から */
+	void HoldStill(double Seconds);
+	/** 集中・減速・止めを CustomTimeDilation にまとめる */
+	void ApplyPace();
+	/** 実時間で見た速度 */
+	FVector RealVelocity() const { return Velocity * static_cast<double>(CustomTimeDilation); }
+	/** 体の芯の線分と太さ。蹴りと、投げた敵の当たりに使う */
+	void BodyLine(FVector& OutLow, FVector& OutHigh, double& OutRadius) const;
+
 	virtual double TakeShot(FTWDamage& Damage, UPrimitiveComponent* Component) override;
 	virtual void DescribeSurface(const UPrimitiveComponent* Component, const FVector& Normal, ETWSurface& OutSurface, uint8& OutFlags) const override;
 
@@ -77,6 +96,8 @@ protected:
 	virtual void TickAlive(double Dt) {}
 	virtual void TickDead(double Dt);
 	virtual void OnKilled(const FTWDamage& Damage);
+	/** 引かれる・投げられるのが終わった。Velocity は最後の速さ */
+	virtual void OnSetDown() {}
 	/** 弱点か。既定では Def->Model.Weak の球に当たったか */
 	virtual bool IsWeakHit(const FTWDamage& Damage, UPrimitiveComponent* Component) const;
 	ATWPawn* Player() const;
@@ -108,6 +129,14 @@ protected:
 	void ResetPath();
 	/** 難易度による威力の倍率 */
 	double DamageScale() const;
+	/** 遅くなっていない、このフレームの秒数。Dt と違い、プレイヤーの動きと比べるときに使う */
+	double RealStep() const;
+	/** 音の高さの倍率。集中の間は低く聞こえる */
+	float Tempo() const;
+	/** 倒れた瞬間に飛び散った部品か。残骸の動きがその部品に触らないようにする */
+	bool IsLoose(int32 Part) const;
+	/** 体当たりが空振りした。相手がかすめて避けていたら「間一髪」 */
+	void CheckDodge(const FVector& Was, const FVector& Now, double Radius) const;
 
 	/** 模型空間の点のワールド位置 */
 	FVector PointAt(const TCHAR* Name, const FVector& Fallback) const;
@@ -135,6 +164,27 @@ private:
 	double ChargeT = 0.0;
 	double SinceCharge = 1.0;
 	double SincePath = 1.0;
+	// --- 時間と引き寄せ。どれも実時間の残り秒
+	double StopLeft = 0.0;
+	double SlowLeft = 0.0;
+	double SlowScale = 1.0;
+	double HeldLeft = 0.0;
+	double FlungLeft = 0.0;
+	double Shiver = 0.0;
+	uint32 FlungStyle = 0;
+	bool bWasCarried = false;
+
+	/** 飛び散る部品 */
+	struct FChunk
+	{
+		int32 Part = INDEX_NONE;
+		FTransform At;
+		FVector V = FVector::ZeroVector;
+		FVector Spin = FVector::ZeroVector;     // rad/s
+	};
+	TArray<FChunk> Chunks;
+	double ChunkAge = 0.0;
+
 	bool bSeen = false;
 	bool bPathDue = false;
 	bool bWasAlert = false;
@@ -143,4 +193,7 @@ private:
 	void ShowLooks();
 	void BuildPath(const FVector& Goal, uint32 Kinds, uint32 Links);
 	bool IsLostInWorld() const;
+	void TickCarried(double Dt);
+	void Scatter(const FTWDamage& Damage);
+	void TickChunks(double Dt);
 };

@@ -542,7 +542,7 @@ final class ShopScreen extends NkScreen {
                 continue;
             }
             float k = taken ? Motion.smooth(out) : 0F;
-            float x = Mth.lerp(k, s.x, stage.clothX), z = Mth.lerp(k, s.z, Stage.CLOTH_Z + 0.02F), y = Mth.lerp(k, s.y + 0.03F * s.lift, Stage.TOP - s.size * 0.24F) + 0.35F * Mth.sin(k * Mth.PI);
+            float x = Mth.lerp(k, s.x, stage.clothX), z = Mth.lerp(k, s.z, Stage.CLOTH_Z + 0.15F), y = Mth.lerp(k, s.y + 0.03F * s.lift, Stage.TOP - s.size * 0.24F) + 0.35F * Mth.sin(k * Mth.PI);
             float size = s.size * in * (1F + 0.07F * s.lift) * Mth.lerp(k, 1F, 0.94F);
             int heap = Math.min(3, s.stack.getMaxStackSize() > 1 && s.offer.stack().getCount() > 1 ? 3 : 1);
             for (int h = heap - 1; h >= 0; h--) {
@@ -797,7 +797,7 @@ final class ShopScreen extends NkScreen {
         float tx = x + ic + 5F;
         ink.text(InkFont.MIDASHI, I18n.get("school.ninkai." + s.getSerializedName()), tx, y + 5F, 7.2F, DIM);
         String name = j.displayName().getString();
-        ink.text(InkFont.FUDE, name, tx, y + 17.5F, ink.fit(InkFont.FUDE, name, 13.5F, w - ic - 5F), INK);
+        ink.text(InkFont.FUDE, name, tx, y + 17.5F, ink.fit(InkFont.FUDE, name, 13.5F, w - ic - 20F), INK);
         y += ic + 4F;
         String mark = known ? I18n.get("mise.scroll.known") : d.level >= j.rank().level ? I18n.get("mise.scroll.ready") : I18n.get("mise.scroll.level", j.rank().level);
         ink.text(InkFont.MIDASHI, mark, x, y + 4F, ink.fit(InkFont.MIDASHI, mark, 7.6F, w), known ? 0xFF3E6A5A : d.level >= j.rank().level ? DIM : RED);

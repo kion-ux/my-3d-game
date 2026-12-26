@@ -389,6 +389,7 @@ public final class MoveEngine {
             return true;
         }
         // ---- 瞬身
+        v = Dash.spacing(p, v);
         if (Dash.active() || Dash.tryStart(p, ground, inFluid(p) && popOut == 0)) {
             if (Dash.step(p)) return true;
             v = p.getDeltaMovement();

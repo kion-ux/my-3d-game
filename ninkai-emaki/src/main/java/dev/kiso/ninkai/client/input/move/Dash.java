@@ -46,6 +46,9 @@ final class Dash {
     /** 狙いを定めた相手。横へは、この相手との間合いを保って回り込む */
     @Nullable private static LivingEntity foe;
     private static double toward, around;
+    /** 走りながら打った相手と、その後しばらくの見張り */
+    @Nullable private static LivingEntity struck;
+    private static int near;
 
     // ---- 稲妻走り
     private static int count, window;
@@ -81,7 +84,8 @@ final class Dash {
 
     static void reset() {
         stop();
-        buffer = cooldown = count = window = 0;
+        buffer = cooldown = count = window = near = 0;
+        struck = null;
         held = false;
     }
 
@@ -146,6 +150,8 @@ final class Dash {
 
     private static void begin(LocalPlayer p, Vec3 d, boolean ground, boolean linked) {
         count = linked ? count + 1 : 1;
+        near = 0;
+        struck = null;
         rel = MoveCues.side(p.getYRot(), d);
         dir = d;
         float a = Math.abs(rel);
@@ -199,6 +205,28 @@ final class Dash {
         }
         toward = 1;
         around = 0;
+        struck = foe;
+        near = 14;
+    }
+
+    /** 相手の前で止まる位置（体の中心どうし） */
+    private static double gap(LivingEntity e) { return 1.35 + e.getBbWidth() * 0.5; }
+
+    /** 打撃の踏み込みはサーバーが少し前の位置から決めるので、もう詰めてあれば行き過ぎる。残りの間合いの分だけ進ませる */
+    static Vec3 spacing(LocalPlayer p, Vec3 v) {
+        if (near == 0 || struck == null) return v;
+        if (--near == 0 || !struck.isAlive()) {
+            struck = null;
+            return v;
+        }
+        if (curve != null && Math.hypot(v.x - left.x, v.z - left.z) <= 0.06) return v; // 瞬身そのものの速さ
+        double x = struck.getX() - p.getX(), z = struck.getZ() - p.getZ(), r = Math.sqrt(x * x + z * z);
+        if (r < 0.05) return v;
+        double go = (v.x * x + v.z * z) / r, most = Math.max(0, r - gap(struck)) / 2.8;
+        if (go <= most) return v;
+        Vec3 out = v.add(x / r * (most - go), 0, z / r * (most - go));
+        p.setDeltaMovement(out);
+        return out;
     }
 
     // ------------------------------------------------------------ 走っている間
@@ -239,7 +267,7 @@ final class Dash {
     private static Vec3 path(LocalPlayer p, double s) {
         if (foe == null || !foe.isAlive()) return dir.scale(s);
         Vec3 to = foe.position().subtract(p.position());
-        double r = to.horizontalDistance(), near = 1.35 + foe.getBbWidth() * 0.5;
+        double r = to.horizontalDistance(), near = gap(foe);
         if (r < 0.4) return dir.scale(s);
         double nx = to.x / r, nz = to.z / r, out = Math.max(Math.min(r, near), r - toward * s);
         double turn = Mth.clamp(around * s / Math.max(0.8, (r + out) / 2), -1.3, 1.3), c = Math.cos(turn), n = Math.sin(turn);

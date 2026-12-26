@@ -264,7 +264,7 @@ final class SoraFx {
         int life = (int) c.param(0, 60);
         long born = c.level.getGameTime();
         boolean fp = FxAnchor.firstPerson(e);
-        FxStyle white = FxStyle.tile("fude", "noise").uvA(0.35F, 0.5F).uvB(2, 1).warp(0.08F).ramp(FxRamp.stops(0F, 0xE9E2D2, 0.3F, 0xF6F2E8, 1F, 0xFFFFFF)).heat(1.6F).glow(0.35F).lit(0.05F).edge(0F, 0.03F).edgeSoft(0.06F).soft(0);
+        FxStyle white = FxStyle.tile("fude", "noise").uvA(0.35F, 0.5F).uvB(2, 1).warp(0.08F).ramp(FxRamp.stops(0F, 0xE9E2D2, 0.3F, 0xF6F2E8, 1F, 0xFFFFFF)).heat(2.3F).glow(0.45F).lit(0.05F).edge(0F, 0.03F).edgeSoft(0.06F).soft(0);
         Vec3 fore = Vec3.directionFromRotation(0, e.getYRot()), side = new Vec3(-fore.z, 0, fore.x);
         float[] gone = {0};
         // 刷毛の動き(16tで片道)に合わせ、白い帯が一段ずつ目の前へ塗られていく

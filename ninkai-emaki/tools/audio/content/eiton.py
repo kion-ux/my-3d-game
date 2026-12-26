@@ -394,3 +394,80 @@ def _(k):
 def _(k):
     s = .7
     return reverb(mix(s, (smack(.08, 3670, 500, 2800, .012), 0, 1.6), (metal(.6, 2050, 3671) * .7, .004, 1.0), (wood(.12, 720, 3672, .015), 0, .7), (suzu(2) * .3, .06, .5)), .7, .15)
+
+
+@sound('eiton.kagenui.nuu', ja='影の糸が地を縫う', en='Shadow thread stitches the ground', dist=32)
+def _(k):
+    s = .8
+    y = np.zeros(n(s))
+    for i in range(7):
+        y += mix(s, (smack(.06, 3700 + i, 700, 3400, .008), .02 + .075 * i, .8), (bp(noise(.07, 3710 + i, .3), 900, 3000) * swell(.07, .6), .045 + .075 * i, .9), (wood(.07, 420 + 30 * i, 3720 + i, .012), .02 + .075 * i, .6))
+    return y
+
+
+@sound('eiton.kagenui.ochiru', ja='大針が降る', en='A great needle falls', dist=48)
+def _(k):
+    s = .5
+    return mix(s, (whoosh(.42, 3730, 3400, 480, .8, .5, .3), 0, 1.8), (metal(.4, 1760, 3731) * .3, .02, .6))
+
+
+@sound('eiton.kagenui.tomeru', ja='影が縫い止められる', en='A shadow is pinned fast', dist=56)
+def _(k):
+    s = 1.3
+    return reverb(mix(s, (thump(.4, 230, 82, .03, .10), 0, 1.6), (smack(.16, 3740, 320, 2800, .02), 0, 1.8), (metal(1.2, 1180, 3741) * .8, .01, 1.0), (metal(.9, 1770, 3742) * .4, .015, .7), (suzu(1) * .4, .08, .5)), 1.2, .2)
+
+
+@sound('eiton.kagenui.hiku', ja='影の糸を引き絞る', en='The shadow thread pulls taut', dist=40)
+def _(k):
+    s = .7
+    t = T(s)
+    kishimu = np.sin(2 * np.pi * np.cumsum(260 + 420 * np.clip(t / .3, 0, 1)) / len(t) * s) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 46 * t))) * swell(s, .4) * .35
+    return kishimu + mix(s, (whoosh(.3, 3750, 400, 2600, .5, .5, .4), 0, 1.0)) + sum(mix(s, (smack(.07, 3755 + i, 600, 3200, .009), .16 + .045 * i, .9)) for i in range(6))
+
+
+@sound('eiton.kagenui.taoreru', ja='自らの影に引き倒される', en='Dragged down by their own shadow', dist=40)
+def _(k):
+    s = .8
+    return reverb(mix(s, (thump(.3, 260, 110, .03, .08), 0, .9), (smack(.24, 3760, 380, 2600, .03), 0, 2.2), (numari(.4, 3761, 260, 90), .03, .6)), .7, .15)
+
+
+@sound('eiton.kageboushi.nobiru', ja='影が三方へ伸びる', en='A shadow stretches three ways', dist=36)
+def _(k):
+    s = 1.0
+    return tvf(noise(s, 3800, .5), 240, 500 + 1700 * np.clip(T(s) / .5, 0, 1)) * swell(s, .45) * .9 + sum(mix(s, (whoosh(.4, 3801 + i, 260, 1500, .4, .5, .5), .05 + .11 * i, .9), (wood(.1, 520 - 60 * i, 3805 + i, .014), .05 + .11 * i, .5)) for i in range(3))
+
+
+@sound('eiton.kageboushi.okiru', ja='影法師が身を起こす', en='Shadow figures stand up', dist=36)
+def _(k):
+    s = 1.6
+    return reverb(sum(mix(s, (numari(.6, 3810 + i, 130, 330, .6), .16 * i, .7), (whoosh(.5, 3814 + i, 220, 1700, .6, .5, .5), .16 * i, .8), (rim(i) * .5, .42 + .16 * i, .9)) for i in range(3)) + mix(s, (suzu(1) * .35, .8, .6)), 1.2, .2)
+
+
+@sound('eiton.kageboushi.naguru', ja='影法師が拳を写す', en='A shadow echoes the blow', dist=28, var=3)
+def _(k):
+    s = .35
+    return mix(s, (whoosh(.16, 3820 + k, 420, 2400, .4, .5, .35), 0, 1.1), (smack(.12, 3824 + k, 380, 2700, .016), .03, 2.2), (thump(.14, 300, 160, .02, .04), .03, .35))
+
+
+@sound('eiton.kageboushi.kagee', ja='影法師が影絵を放つ', en='A shadow casts a silhouette', dist=40)
+def _(k):
+    s = .8
+    return reverb(mix(s, (whoosh(.4, 3830, 260, 2600, .35, .6, .4), 0, 1.7), (voice(.3, glide(.3, 190, 330, .2), ((450, 1.0), (820, .7), (2300, .25)), 3831, .3, .4) * .3, 0, .7), (rim(1), .02, .8)), .8, .18)
+
+
+@sound('eiton.kageboushi.hajikeru', ja='影絵が弾ける', en='The silhouette bursts', dist=44)
+def _(k):
+    s = .8
+    return reverb(mix(s, (smack(.24, 3840, 260, 2900, .03), 0, 1.8), (thump(.4, 220, 78, .03, .10), 0, 1.4), (numari(.35, 3841, 420, 110), .04, .6)), .8, .16)
+
+
+@sound('eiton.kageboushi.kabau', ja='影法師が身代わりになる', en='A shadow takes the blow', dist=36)
+def _(k):
+    s = .9
+    return reverb(mix(s, (smack(.16, 3850, 340, 2600, .02), 0, 1.6), (numari(.6, 3851, 380, 70), .03, .9), (wood(.2, 380, 3852, .03), 0, .8)), .7, .16)
+
+
+@sound('eiton.kageboushi.kaeru', ja='影法師が足もとへ帰る', en='The shadows return to your feet', dist=24, vol=.8)
+def _(k):
+    s = 1.1
+    return tvf(noise(s, 3860, .5), 240, 2000 - 1500 * np.clip(T(s) / .6, 0, 1)) * swell(s, .4) * .8 + mix(s, (numari(.5, 3861, 340, 120), .2, .6), (suzu(1) * .5, .55, .7))

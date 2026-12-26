@@ -12,6 +12,8 @@ import dev.kiso.ninkai.jutsu.pack.eiton.Kageba;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagemogumi;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kageshuriken;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagewatari;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kageboushi;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kagenui;
 import dev.kiso.ninkai.jutsu.pack.eiton.Tokoyami;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -39,6 +41,12 @@ public final class EitonPack {
 
     public static final DeferredHolder<Jutsu, Kageshuriken> KAGESHURIKEN = NkJutsu.register(S, "kageshuriken",
         () -> new Kageshuriken(Jutsu.props(S, JutsuRank.C, TORI, MI, NE).chakra(28).cooldown(110).pose("cast_throw_side").ai(5, 26)));
+
+    public static final DeferredHolder<Jutsu, Kagenui> KAGENUI = NkJutsu.register(S, "kagenui",
+        () -> new Kagenui(Jutsu.props(S, JutsuRank.B, TORI, TORA, TATSU, NE).chakra(36).cooldown(200).pose("cast_seal_hold").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, Kageboushi> KAGEBOUSHI = NkJutsu.register(S, "kageboushi",
+        () -> new Kageboushi(Jutsu.props(S, JutsuRank.B, INU, SARU, UMA, NE).chakra(42).cooldown(300).pose("cast_seal_cross").ai(3, 20)));
 
     private EitonPack() {}
 

@@ -154,7 +154,7 @@ final class Mai {
 
     /** 澪: 右の袖に番傘、左の袖に水の玉。流れるように続き、止まる所がない。伏せれば泣き、仰げば笑う */
     private static Mai mio() {
-        Mai m = new Mai("y 0.40 rx -1.7 ry 6.0 rz 1.6 ra -20 rb 8 rc 24 ro 1  lx 2.4 ly 5.6 lz 1.7 la 0 lb 0 lc 0 lo 1  mp 8 mr -8 fi 1");
+        Mai m = new Mai("y 0.40 rx -2.5 ry 6.6 rz 1.7 ra -20 rb 10 rc 20 ro 1  lx 2.4 ly 5.6 lz 1.7 la 0 lb 0 lc 0 lo 1  mp 8 mr -8 fi 1");
         // 傘を窄めて、水ごと薙ぐ。抜けた所で開く
         m.furi.put(Furi.NAGI, new Kata(20)
             .k(4.4F, "twist -60 lean -8 cr 0.3  rx -2.6 ry 6.2 rz -1.2 ra -120 rb 60 rc 0 ro 0.08  lx 1.7 ly 5.4 lz 2.3 my 30 mr -16 z -0.6")
@@ -184,7 +184,7 @@ final class Mai {
             .k(9F, "rx -2.3 ry 7.2 rz 1.1 rc 30 ro 1 lx 2.7 ly 6.2 lz 1.6 mp -4"));
         m.furi.put(Furi.HAJIKI, new Kata(12).k(1, "z -1.0 lean -6 ro 0.86 mp -8").k(3, "z 0.5 lean 22 ro 1.04 rd 90 mp 6"));
         // 盾: 傘を前へ倒して広げ、くるくると回す
-        m.guard = new Kata(6).k(3, "x -2.3 z 0.8 lean 14 cr 0.9  rx -0.4 ry 4.4 rz 1.9 ra 0 rb 82 rc 0 ro 1  lx 2.6 ly 5.4 lz 1.0  mp 12 mr -10 fl 0.1").keep();
+        m.guard = new Kata(6).k(3, "x -2.3 z 0.8 lean 14 cr 0.9  rx 0.0 ry 4.4 rz 1.9 ra 0 rb 82 rc 0 ro 1  lx 3.0 ly 5.4 lz 1.0  mp 12 mr -10 fl 0.1").keep();
         m.mie = new Kata(60)
             .k(0, "rx -0.6 ry 7.0 rz 1.8 rb 14 rc 6 ro 0.05 lx 1.0 ly 6.2 lz 2.2 mp 30 mr -10 cr 0.5")
             .k(12, "rx -0.6 ry 7.0 rz 1.9 ro 0.05 lx 0.9 ly 6.4 lz 2.3 mp 28 mr -12")

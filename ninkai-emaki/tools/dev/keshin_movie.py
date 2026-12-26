@@ -105,6 +105,7 @@ def main():
     a.add_argument('--from', dest='first', type=int, default=0)
     a.add_argument('--draft', action='store_true')
     a.add_argument('--size')
+    a.add_argument('--server', action='store_true', help='専用サーバーへつないで撮る（同期の確かめ）')
     o = a.parse_args()
     if not os.environ.get('NK_CHILD'):
         w = ROOT + '/tools/dev/patient.sh'
@@ -114,7 +115,7 @@ def main():
     s = os.path.join(o.out, 'movie.txt')
     open(s, 'w').write(script(o))
     n = sum(LEN[p] for p in o.parts) + 150
-    r = subprocess.run([ROOT + '/tools/dev/run.sh', s, o.out, '--size', o.size or ('640x360' if o.draft else '1280x720'), '--fps', '60', '--rd', '7', '--timeout', str(min(560, 110 + len(o.kinds) * len(o.views) * n * (1 if o.draft else 3) // 8))], capture_output=True, text=True)
+    r = subprocess.run([ROOT + '/tools/dev/run.sh', s, o.out, '--size', o.size or ('640x360' if o.draft else '1280x720'), '--fps', '60', '--rd', '7', '--timeout', str(min(560, 110 + len(o.kinds) * len(o.views) * n * (1 if o.draft else 3) // 8)), *(['--server'] if o.server else [])], capture_output=True, text=True)
     print('\n'.join(l for l in r.stdout.splitlines() if 'fml.toml' not in l and 'mcassetsroot' not in l)[-2500:])
     for o.kind in o.kinds:
         for v in o.views:

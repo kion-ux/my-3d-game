@@ -41,7 +41,7 @@ final class Enrai extends Hashira {
     private static final SkyTone SKY = SkyTone.of(0x05060F, 0x181C3E, 0x4C5C98).glow(0xE8EEFF, 0.55F).streak(0x8FB4FF, 0.25F).cloud(0.95F, 0x080A16, 0x5A6AA4).land(0x8C9CE0, 0.42F, 0.34F);
     private static final Kage KAGE = Kage.of(0xF4EFD0, 0x07081A, 0x3C68FF, 2).flip(1);
     /** 五つの皮の、中心からの並び（右へ・高さ・前へ・大きさ・傾き） */
-    private static final float[][] ROW = {{-2.30F, 3.75F, 1.85F, 0.46F}, {-1.22F, 3.45F, 2.35F, 0.58F}, {0, 3.30F, 2.55F, 0.72F}, {1.22F, 3.45F, 2.35F, 0.58F}, {2.30F, 3.75F, 1.85F, 0.46F}};
+    private static final float[][] ROW = {{-3.15F, 4.05F, 1.70F, 0.66F}, {-1.72F, 3.55F, 2.45F, 0.84F}, {0, 3.30F, 2.75F, 1.02F}, {1.72F, 3.55F, 2.45F, 0.84F}, {3.15F, 4.05F, 1.70F, 0.66F}};
     private static final float[] RIM = {1.00F, 0.05F, 1.09F, 0.03F, 1.10F, -0.10F, 1.04F, -0.16F, 0.94F, -0.13F};
     private static final float[] STICK = {0, 2.95F, 0.10F, 2.91F, 0.145F, 2.80F, 0.14F, 2.60F, 0.095F, 2.44F, 0.10F, 1.6F, 0.12F, 0.0F, 0.125F, -0.62F, 0.10F, -0.70F, 0, -0.73F};
     private static final float[] HOLD = {0.135F, 0.34F, 0.15F, 0.30F, 0.15F, 0.10F, 0.135F, 0.06F};
@@ -78,7 +78,7 @@ final class Enrai extends Hashira {
         float on = now.open[0], hum = ring[i], drift = 0.07F * Mth.sin(time * 0.07F + i * 1.3F), yaw = o.yaw() * Mth.DEG_TO_RAD;
         q.identity().rotateY(-yaw).translate(-a[0] * (0.6F + 0.4F * on), a[1] + drift - 0.30F * hum, a[2] - 0.10F * hum);
         // 皮は舞い手の方へ、少し起きて向く
-        return q.rotateY(a[0] * -0.20F).rotateX(-0.62F).scale(a[3] * (0.25F + 0.75F * on));
+        return q.rotateY(a[0] * -0.20F).rotateX(-0.88F).scale(a[3] * (0.25F + 0.75F * on));
     }
 
     static void head(Nui.Fude f, Matrix4f q, float dent, boolean far) {
@@ -131,7 +131,7 @@ final class Enrai extends Hashira {
         c.draw(7, (d, t, age) -> d.at(p).face(n).quad(wave.alpha(1 - t), big * (2.0F + 2.6F * CoreCurve.out(t)), big * (2.0F + 2.6F * CoreCurve.out(t))));
         mote(c).at(p).dir(n, 55).speed(0.2F, 0.5F).drag(0.9F).life(5, 10).burst(7);
         c.light(5, lamp, 2.0F * loud, 6);
-        NkSounds.play(o.who.level(), p, "keshin.toonari.kawa", loud, 1.32F - 0.55F * big);
+        NkSounds.play(o.who.level(), p, "keshin.toonari.kawa", loud, 1.42F - 0.42F * big);
     }
 
     // ------------------------------------------------------------ 立っている間

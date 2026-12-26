@@ -103,7 +103,7 @@ final class Nui extends RenderType {
     /** 塗りの筆。what は {@link #CLOTH} {@link #MASK} {@link #FAN} {@link #SCREEN} */
     static Fude fude(MultiBufferSource buffers, Keshin k, int what, int light) {
         boolean plain = plain();
-        return new Fude(buffers.getBuffer(plain ? RenderType.entityCutoutNoCull(tex(k, what, false)) : type(k, what)), what, light, plain);
+        return new Fude(buffers.getBuffer(plain ? RenderType.entityCutoutNoCull(tex(k, what, false)) : type(k, what)), what == FAN && k != Keshin.HIOUGI ? SCREEN : what, light, plain);
     }
 
     /** 頂点を1つずつ送る。位置はカメラからの相対 */

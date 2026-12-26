@@ -414,7 +414,7 @@ final class Koromo {
             float a = i / 6F * Mth.TWO_PI;
             for (int k = 0; k < 3; k++) {
                 v.set((k - 1) * 0.24F, 0.08F + Mth.cos(a) * 0.40F, -1.02F * waist - Mth.sin(a) * (k == 1 ? 0.36F : 0.27F)).rotate(q).add(h.waist);
-                int o = (i * 3 + k) * 3;
+                int o = (i * 3 + 2 - k) * 3;
                 wing[o] = v.x;
                 wing[o + 1] = v.y;
                 wing[o + 2] = v.z;

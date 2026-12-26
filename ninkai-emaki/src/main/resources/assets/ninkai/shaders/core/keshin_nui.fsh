@@ -61,7 +61,7 @@ void main() {
     }
     if (veil < 0.999 && mesh(gl_FragCoord.xy) > veil) discard;
     vec2 t = uv;
-    bool back = !gl_FrontFacing;
+    bool back = kind != 3 && !gl_FrontFacing;   // 3=閉じた立体（屏風・鈴・傘・太鼓・門）。表裏は法線だけで決まる
     vec3 N = normalize(normal);
     if (back) N = -N;
     vec3 V = normalize(-at);

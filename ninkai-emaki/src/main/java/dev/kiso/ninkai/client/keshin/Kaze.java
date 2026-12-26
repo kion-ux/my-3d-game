@@ -53,7 +53,7 @@ final class Kaze extends Hashira {
         lamp = 0xC8FFE6;
         ink = 0x06262C;
         paper = 0xD8F4E4;
-        for (int s = 0; s < 2; s++) for (int i = 0; i < 5; i++) o5[s][i] = new Himo(15, 5.6F + 0.5F * ((i * 2 + s) % 3), 0.115F, i * 64 + 1, 62, i * 1.3F + s * 2.1F);
+        for (int s = 0; s < 2; s++) for (int i = 0; i < 5; i++) o5[s][i] = new Himo(15, 5.6F + 0.5F * ((i * 2 + s) % 3), 0.19F, i * 64 + 1, 62, i * 1.3F + s * 2.1F);
         blade = paint(false, 3, 1, -0.10F).edge(0.02F, 0.30F).glow(0.25F).bloom(0.5F).heat(1.15F);
         bladeDeep = paint(true, 2, 1, -0.07F).edge(0.02F, 0.24F);
         wind = paint(false, 4, 2, 0.045F).uvA(3, 3).uvB(5, 4).edge(0.25F, 0.40F).glow(0.10F).alpha(0.85F);

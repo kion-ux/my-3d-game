@@ -33,8 +33,8 @@ final class Kasa {
             float t = i / (float) rows, b = a * (0.86F + 0.14F * t), r = 0.05F + RIB * t * Mth.sin(b), y = TOP - RIB * t * Mth.cos(b) - 0.10F * t * t * open;
             top[i * 2] = r;
             top[i * 2 + 1] = y;
-            under[i * 2] = r * 0.985F;
-            under[i * 2 + 1] = y - 0.035F;
+            under[i * 2] = i == rows ? r : r * 0.985F;
+            under[i * 2 + 1] = i == rows ? y : y - 0.035F;
         }
         Katachi.lathe(f, m, top, RIBS * 2, 0, 1, 1024, 253, 1, fold);
         Katachi.lathe(f, m, under, RIBS * 2, 0, 257, 1024, 190, -1, fold);

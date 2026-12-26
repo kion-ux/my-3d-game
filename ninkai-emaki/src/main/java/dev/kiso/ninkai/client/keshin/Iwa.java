@@ -283,9 +283,9 @@ final class Iwa extends Hashira {
                 // 蝶番は、開いた口の外の縁。合わせ目は中央で出会う
                 Vec3 h = rel(at, dir, e * W, 0, 0).subtract(cam);
                 m.translation((float) h.x, (float) (h.y - T * (1 - rise) * 1.4F + jolt - low - sink * 3.2F), (float) h.z).rotateY(yaw + Mth.PI)
-                    // 局所: +X は舞い手から見て右。蝶番から、外へ伏せた板を内へ回す
-                    .rotateZ(e * a).translate(e * W / 2, 0, 0).rotateX(-Mth.HALF_PI);
-                Iwa.gate(f, m, s == 0, W / 2, D, T / 2);
+                    // 局所: +X は舞い手から見て右。蝶番から、外へ伏せた板を内へ回す。日輪の面は、閉じた時に上を向く
+                    .rotateZ(e * a).translate(e * W / 2, 0, 0).rotateX(Mth.HALF_PI);
+                Iwa.gate(f, m, s == 1, W / 2, D, T / 2);
             }
         }
 

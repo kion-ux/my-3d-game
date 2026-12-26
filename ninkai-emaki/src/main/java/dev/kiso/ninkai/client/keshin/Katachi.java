@@ -24,10 +24,11 @@ final class Katachi {
      */
     static void lathe(Nui.Fude f, Matrix4f m, float[] ry, int segs, float px, float py, float pw, float ph, float dir, float wave) {
         int n = ry.length / 2;
+        boolean rising = ry[n * 2 - 1] > ry[1];
         for (int i = 0; i + 1 < n; i++) {
             float r0 = ry[i * 2], y0 = ry[i * 2 + 1], r1 = ry[i * 2 + 2], y1 = ry[i * 2 + 3], dr = r1 - r0, dy = y1 - y0, l = Math.max(1.0E-4F, Mth.sqrt(dr * dr + dy * dy));
             float nr = -dy / l * dir, ny = dr / l * dir;
-            if (y1 > y0) {
+            if (rising) {
                 nr = -nr;
                 ny = -ny;
             }

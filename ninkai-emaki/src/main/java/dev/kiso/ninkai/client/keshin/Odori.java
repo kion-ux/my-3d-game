@@ -188,14 +188,18 @@ final class Odori extends FxNode {
 
     private final float[] shown = new float[Kata.N];
 
+    /** 盾の道具は、離れて立つ踊り手の前ではなく、術者の前へ寄せる */
+    private void cover(float[] c) {
+        if (guard <= 0 || eyes()) return;
+        float k = guard * (SIDE + c[Ch.X.ordinal()]);
+        c[Ch.RX.ordinal()] -= k;
+        c[Ch.LX.ordinal()] -= k;
+    }
+
     /** この tick の終わりの姿 */
     private float[] after() {
         System.arraycopy(spring.b, 0, shown, 0, Kata.N);
-        if (!eyes() && guard > 0) {   // 盾の道具は、離れて立つ踊り手ではなく術者の前へ
-            float k = guard * (SIDE + shown[Ch.X.ordinal()]);
-            shown[Ch.RX.ordinal()] -= k;
-            shown[Ch.LX.ordinal()] -= k;
-        }
+        cover(shown);
         return shown;
     }
 
@@ -352,6 +356,7 @@ final class Odori extends FxNode {
 
     private void ready(float f) {
         spring.pose(f, pose);
+        cover(pose);
         now.set(pose, Mth.rotLerp(f, yawO, yaw));
     }
 

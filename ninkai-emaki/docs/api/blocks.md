@@ -85,7 +85,7 @@ KKKKKKK
 `docs/api/build.md` を見る。`ishidourou`・`oochouchin` は灯りの一族と並べて使える。
 
 ## 新しい一族を作る人へ
-- `kind`（`BlockKinds.java`）: `lamp` `hang_lamp` `tall_lamp`（灯り）、`tall`（丈2..3の1つの物。`height` `hang` `boxes_1/2`）、`span`（横へつながる物。`body` が同じ相手とつながり、`string` は宙に渡す物）、`torii_post`、`strike`（鳴り物。`strike` 音、`rim` 縁の音、`reach` 音量、`moving` = `bell`/`rope` で `block/yashiro/<id>/body` が揺れる）、`offering`。
+- `kind`（`BlockKinds.java`）: `lamp` `hang_lamp` `tall_lamp`（灯り）、`tall`（丈2..3の1つの物。`height` `hang` `boxes_1/2`）、`span`（横へつながる物。`body` が同じ相手とつながり、`string` は宙に渡す物）、`torii_post`、`strike`（鳴り物。`strike` 音、`rim` 縁の音、`reach` 音量、`moving` = `bell`/`rope` で `block/yashiro/<id>/body` が揺れる）、`offering`、`crest`（7×7枚で1つの絵になる敷石。`u` `v` = 左から・上から、隣へ続けて置くと絵がつながる）。
 - 立体は `tools/art/form.py`（`lathe` ろくろ、`tube` 管と縄、`blob` 塊、`beam` 反る梁、`kasa` 笠、`curl` 巻き、`sheet` 紙と布、`obox` 傾けた箱、`tall` 丈のある物を1ブロックずつに切る、`place` 写して置く）。
 - 動く絵は `Tex` を並べて `film()`（`tools/art/tex.py`）。
 - **通し点検**: 台本に `call dev.kiso.ninkai.dev.blocks.BlockCheck#run <一族> …`（平らな世界の広い所で）。1種ずつ、床・天井・壁へ置く、消す・点ける、支えを外す、道具・素手・クリエイティブで全部のマスを壊す、作業台と石切台で作る、を本物の手で試し、`[NKDEV] BLOCK` の行に出す。食い違いは `BLOCK NG`。家具を足したら、コミットの前に1回。

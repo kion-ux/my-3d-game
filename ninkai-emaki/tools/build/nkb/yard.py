@@ -1,4 +1,5 @@
 """外まわり。塀・石垣・門・庭・縁側・犬矢来・石灯籠・井戸・階段。"""
+from . import nbt
 from .canvas import hash01, vnoise
 from .face import Face
 from .roof import gable
@@ -276,7 +277,7 @@ def ki(c, x, y, z, kind="sakura", h=5, r=4, seed=0, big=False):
 
 # ---- 広場の物 ------------------------------------------------------------------------------
 def kousatsu(c, x, y, z, P, side="south"):
-    """高札場: 石の台に柵、瓦の小屋根の下に札を3枚。幅5・奥行3(屋根は前へ2マス出る)。(x,z)=左奥"""
+    """高札場: 石の台に柵、瓦の小屋根の下に札を5枚。幅5・奥行3(屋根は前へ2マス出る)。(x,z)=左奥"""
     c.fill(x, y - 1, z, x + 4, y - 1, z + 2, P["stone"])
     c.fill(x, y, z, x + 4, y, z + 1, P["stone_slab"] + "[type=double]")
     for i in (0, 4):
@@ -284,10 +285,11 @@ def kousatsu(c, x, y, z, P, side="south"):
     c.fill(x + 1, y + 1, z, x + 3, y + 3, z, P["board"])
     c.fill(x, y + 4, z, x + 4, y + 4, z, P.s("post", axis="x"))
     gable((x - 1, z - 1, x + 5, z + 1), y + 4, "L", "x").place(c, P["roof"])
-    for i, (dy, text) in enumerate(((2, ("", "掟", "", "")), (2, ("", "尋ね人", "", "")), (2, ("", "里の触れ", "", "")))):
-        c.set(x + 1 + i, y + dy, z + 1, "spruce_wall_sign[facing=south]")
-        c.be[x + 1 + i, y + dy, z + 1] = {"id": "minecraft:sign", "is_waxed": 1, "front_text": {"messages": ['{"text":"%s"}' % t for t in text], "color": "black", "has_glowing_text": 0},
-                                          "back_text": {"messages": ['{"text":""}'] * 4, "color": "black", "has_glowing_text": 0}}
+    for k, (i, dy, wood) in enumerate(((1, 3, "birch"), (2, 3, "oak"), (3, 3, "birch"), (1, 2, "oak"), (3, 2, "birch"))):      # 札。文は言語ファイル sign.ninkai.fuda.<番号>.<行>
+        msg = ['{"translate":"sign.ninkai.fuda.%d.%d"}' % (k, n) for n in range(4)]
+        c.set(x + i, y + dy, z + 1, wood + "_wall_sign[facing=south]")
+        c.be[x + i, y + dy, z + 1] = {"id": "minecraft:sign", "is_waxed": nbt.Byte(1), "front_text": {"messages": msg, "color": "black", "has_glowing_text": nbt.Byte(0)},
+                                      "back_text": {"messages": ['{"text":""}'] * 4, "color": "black", "has_glowing_text": nbt.Byte(0)}}
     c.set(x + 2, y + 1, z + 1, P.furn("rousoku")[0])
     c.set(x, y + 1, z + 1, P.furn("tsubo")[0])
 

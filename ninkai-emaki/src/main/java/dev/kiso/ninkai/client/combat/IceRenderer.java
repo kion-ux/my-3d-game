@@ -33,7 +33,7 @@ public final class IceRenderer {
         boolean first = mc.options.getCameraType().isFirstPerson();
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof LivingEntity who) || !CombatState.has(e, NkEffects.FROZEN)) continue;
-            if (first && e == mc.getCameraEntity() || e.isInvisible()) continue;
+            if (first && e == mc.getCameraEntity() || e.isInvisible() || FrostLayer.isClear(e)) continue;
             Vec3 p = e.getPosition(partial);
             if (p.distanceToSqr(cam) > 80 * 80) continue;
             CombatState s = CombatState.get(e);

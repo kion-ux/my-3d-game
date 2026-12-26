@@ -1,0 +1,250 @@
+{
+  "yoton.daifunka.meidou": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.meidou",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/meidou",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yoton.daifunka.yobu": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.yobu",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/yobu",
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "yoton.daifunka.uneri": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.uneri",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/uneri",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "yoton.daifunka.funka": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.funka",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/funka",
+        "attenuation_distance": 260
+      }
+    ]
+  },
+  "yoton.daifunka.hasira": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.hasira",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/hasira",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "yoton.daifunka.dan": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.dan",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/dan_1",
+        "attenuation_distance": 140
+      },
+      {
+        "name": "ninkai:yoton/daifunka/dan_2",
+        "attenuation_distance": 140
+      },
+      {
+        "name": "ninkai:yoton/daifunka/dan_3",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "yoton.daifunka.chakudan": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.chakudan",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/chakudan_1",
+        "attenuation_distance": 90
+      },
+      {
+        "name": "ninkai:yoton/daifunka/chakudan_2",
+        "attenuation_distance": 90
+      },
+      {
+        "name": "ninkai:yoton/daifunka/chakudan_3",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "yoton.daifunka.kaminari": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.kaminari",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/kaminari",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "yoton.daifunka.hieru": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.hieru",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/hieru",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "yoton.daifunka.kuzureru": {
+    "subtitle": "subtitles.ninkai.yoton.daifunka.kuzureru",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/daifunka/kuzureru",
+        "attenuation_distance": 180
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.numa": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.numa",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/numa",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.waku": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.waku",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/waku",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.okiru": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.okiru",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/okiru",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.akubi": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.akubi",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/akubi",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.furu": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.furu",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/furu_1",
+        "attenuation_distance": 70
+      },
+      {
+        "name": "ninkai:yoton/yougan_kyojin/furu_2",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.kobushi": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.kobushi",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/kobushi_1",
+        "attenuation_distance": 90
+      },
+      {
+        "name": "ninkai:yoton/yougan_kyojin/kobushi_2",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.haku": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.haku",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/haku",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.chakudan": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.chakudan",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/chakudan_1",
+        "attenuation_distance": 60
+      },
+      {
+        "name": "ninkai:yoton/yougan_kyojin/chakudan_2",
+        "attenuation_distance": 60
+      },
+      {
+        "name": "ninkai:yoton/yougan_kyojin/chakudan_3",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.ikari": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.ikari",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/ikari",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.jidanda": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.jidanda",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/jidanda",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.funka": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.funka",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/funka",
+        "attenuation_distance": 130
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.ibiki": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.ibiki",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/ibiki",
+        "attenuation_distance": 50
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.chouchin": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.chouchin",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/chouchin",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "yoton.yougan_kyojin.nemuru": {
+    "subtitle": "subtitles.ninkai.yoton.yougan_kyojin.nemuru",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougan_kyojin/nemuru",
+        "attenuation_distance": 80
+      }
+    ]
+  }
+}

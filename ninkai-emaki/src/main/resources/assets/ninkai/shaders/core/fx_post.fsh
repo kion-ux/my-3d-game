@@ -11,6 +11,7 @@ uniform vec4 Vignette;   // rgb, 量
 uniform vec4 GradeLow;   // 影の色, 彩度を残す割合
 uniform vec4 GradeHigh;  // 光の色, 染める割合
 uniform vec4 Grade;      // 明るさ, コントラスト, 反転, 和紙(墨絵)
+uniform vec4 GradeRed;   // 赤を残す割合
 uniform vec4 Impact;     // 量, 白黒反転, 種, 線
 uniform vec4 Speed;      // 量, 中心xy, 密度
 uniform vec4 SpeedColor;
@@ -80,7 +81,9 @@ void main() {
     if (GradeLow.a < 0.999 || GradeHigh.a > 0.001) {
         vec3 g = mix(vec3(l), c, GradeLow.a);
         vec3 duo = mix(GradeLow.rgb, GradeHigh.rgb, smoothstep(0.0, 0.85, l));
-        c = mix(g, duo * (0.55 + 0.45 * l) + g * 0.12, GradeHigh.a);
+        vec3 dyed = mix(g, duo * (0.55 + 0.45 * l) + g * 0.12, GradeHigh.a);
+        float red = GradeRed.x * smoothstep(0.42, 0.66, (c.r - max(c.g, c.b)) / max(c.r, 0.08));
+        c = mix(dyed, c, red);
     }
     c = (c - 0.5) * (1.0 + Grade.y) + 0.5 + Grade.x;
     c = mix(c, 1.0 - c, Grade.z);

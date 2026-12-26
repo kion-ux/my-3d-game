@@ -18,5 +18,8 @@
   "jutsu.ninkai.saton.suna_kyojin": "Haniwa, Keeper of the Sands",
   "jutsu.ninkai.saton.suna_kyojin.yomi": "Haniwa, Keeper of the Sands",
   "jutsu.ninkai.saton.sunatsunami": "Dry Garden: Sand Tsunami",
-  "jutsu.ninkai.saton.sunatsunami.yomi": "Dry Garden: Sand Tsunami"
+  "jutsu.ninkai.saton.sunatsunami.yomi": "Dry Garden: Sand Tsunami",
+  "jutsu.ninkai.saton.sunatsunami.follow": "Turn the hourglass",
+  "jutsu.ninkai.saton.suna_kyojin.semai": "There is no room for the haniwa to stand here",
+  "entity.ninkai.haniwa": "Keeper of the Sands"
 }

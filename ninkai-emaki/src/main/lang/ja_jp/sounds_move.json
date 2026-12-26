@@ -1,5 +1,4 @@
 {
-  "subtitles.ninkai.move.dash": "地を蹴る音",
   "subtitles.ninkai.move.air_jump": "宙を蹴る音",
   "subtitles.ninkai.move.wall_jump": "壁を蹴る音",
   "subtitles.ninkai.move.charge_jump": "大きく跳ぶ音",
@@ -11,6 +10,10 @@
   "subtitles.ninkai.move.wall_step": "壁を駆ける音",
   "subtitles.ninkai.move.water_step": "水面を駆ける音",
   "subtitles.ninkai.move.slide": "滑り込む音",
+  "subtitles.ninkai.move.dash": "地を裂いて駆け出す音",
+  "subtitles.ninkai.move.dash_side": "横へ滑り抜ける音",
+  "subtitles.ninkai.move.dash_air": "宙で身をひねる音",
+  "subtitles.ninkai.move.dash_brake": "踏ん張って滑る音",
   "subtitles.ninkai.move.slide_run": "地を滑る音",
   "subtitles.ninkai.move.slide_water": "水面を滑る音",
   "subtitles.ninkai.move.leap_charge": "深くしゃがみ込む音",

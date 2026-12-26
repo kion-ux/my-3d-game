@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "KCK",
+  "AYA",
+  "A A"
+ ],
+ "key": {
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "C": {
+   "item": "minecraft:blaze_powder"
+  },
+  "A": {
+   "item": "ninkai:aizome"
+  },
+  "Y": {
+   "item": "ninkai:youkai_no_akashi"
+  }
+ },
+ "result": {
+  "id": "ninkai:haori_homura",
+  "count": 1
+ }
+}

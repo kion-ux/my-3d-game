@@ -1,0 +1,7 @@
+{
+ "parent": "item/generated",
+ "textures": {
+  "layer0": "ninkai:item/shinobi_hakama",
+  "layer1": "ninkai:item/shinobi_hakama_ue"
+ }
+}

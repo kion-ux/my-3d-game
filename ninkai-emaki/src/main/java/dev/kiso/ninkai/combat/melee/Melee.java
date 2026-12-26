@@ -257,12 +257,12 @@ public final class Melee {
         } else if (sneak && set.launcher != null) {
             next = set.launcher;
             n = step = airStep = 0;
-        } else if (step == 0 && set.opener != null && MeleeWatch.sheathed(who, set) && !who.isSprinting() && ms != MoveState.NINJA_RUN) {
+        } else if (step == 0 && set.opener != null && MeleeWatch.sheathed(who, set) && !who.isSprinting() && !ms.runs()) {
             next = set.opener;
             n = 0;
             step = 1;
             airStep = 0;
-        } else if (step == 0 && set.sprint != null && (who.isSprinting() || ms == MoveState.NINJA_RUN || ms == MoveState.WATER_RUN)) {
+        } else if (step == 0 && set.sprint != null && (who.isSprinting() || ms.runs() || ms == MoveState.WATER_RUN)) {
             next = set.sprint;
             n = 0;
             step = 1;

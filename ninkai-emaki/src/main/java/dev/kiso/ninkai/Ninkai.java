@@ -22,6 +22,7 @@ public final class Ninkai {
         dev.kiso.ninkai.mobility.MobilityInit.init(modBus, container);
         dev.kiso.ninkai.sound.SoundInit.init(modBus, container);
         dev.kiso.ninkai.block.BlockInit.init(modBus, container);
+        dev.kiso.ninkai.keshin.KeshinInit.init(modBus, container);
         dev.kiso.ninkai.item.ItemInit.init(modBus, container);
         dev.kiso.ninkai.net.AffinityNet.init(modBus);
         dev.kiso.ninkai.entity.EntityInit.init(modBus, container);

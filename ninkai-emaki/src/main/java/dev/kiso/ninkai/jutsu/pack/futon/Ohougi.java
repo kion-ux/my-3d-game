@@ -353,7 +353,7 @@ public final class Ohougi extends Jutsu {
         ctx.later(OROSHI_AT - TELEGRAPH, () -> {
             Vec3 aim = ctx.aimGround(16);
             Vec3 at = aim != null ? aim : ctx.groundOr(ctx.caster.position().add(ctx.forward().scale(6)), 3, 12);
-            ctx.fx("oroshi", at).dir(ctx.forward()).scale(1).send();
+            ctx.fxOn("oroshi").pos(at).dir(ctx.forward()).send();
             ctx.soundAt(at, "futon.ohougi.sky", 1.4F, 1F);
             Vec3 f = ctx.forward();
             ctx.later(TELEGRAPH, () -> fall(ctx, at, f));

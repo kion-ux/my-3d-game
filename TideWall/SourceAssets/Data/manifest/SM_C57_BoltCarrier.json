@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_BoltCarrier",
+ "file": "SM_C57_BoltCarrier.fbx",
+ "tris": 2374,
+ "verts": 1272,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  18.32,
+  2.52,
+  3.32
+ ],
+ "min_cm": [
+  -17.9,
+  -1.26,
+  -1.26
+ ],
+ "max_cm": [
+  0.42,
+  1.26,
+  2.06
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

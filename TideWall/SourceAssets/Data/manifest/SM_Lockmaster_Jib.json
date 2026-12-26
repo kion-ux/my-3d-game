@@ -1,0 +1,30 @@
+{
+ "name": "SM_Lockmaster_Jib",
+ "file": "SM_Lockmaster_Jib.fbx",
+ "tris": 3686,
+ "verts": 2964,
+ "slots": [
+  "MI_SteelPaint_Ochre",
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  2054.25,
+  140.0,
+  174.35
+ ],
+ "min_cm": [
+  -225.0,
+  -70.0,
+  -97.57
+ ],
+ "max_cm": [
+  1829.25,
+  70.0,
+  76.77
+ ],
+ "collisions": 4,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_ChargingHandle",
+ "file": "SM_C57_ChargingHandle.fbx",
+ "tris": 1499,
+ "verts": 805,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  16.86,
+  6.39,
+  1.03
+ ],
+ "min_cm": [
+  -0.96,
+  -3.19,
+  -0.49
+ ],
+ "max_cm": [
+  15.9,
+  3.19,
+  0.54
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

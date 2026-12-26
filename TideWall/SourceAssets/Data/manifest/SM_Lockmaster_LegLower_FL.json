@@ -1,0 +1,30 @@
+{
+ "name": "SM_Lockmaster_LegLower_FL",
+ "file": "SM_Lockmaster_LegLower_FL.fbx",
+ "tris": 2400,
+ "verts": 1881,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged",
+  "MI_SteelPaint_Teal",
+  "MI_SteelPaint_Ochre"
+ ],
+ "size_cm": [
+  220.04,
+  220.04,
+  1324.97
+ ],
+ "min_cm": [
+  -91.22,
+  -128.83,
+  -1226.08
+ ],
+ "max_cm": [
+  128.83,
+  91.22,
+  98.89
+ ],
+ "collisions": 5,
+ "vcol": true,
+ "uv": 1
+}

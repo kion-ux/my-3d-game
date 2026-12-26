@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_Lens",
+ "file": "SM_C57_Lens.fbx",
+ "tris": 284,
+ "verts": 144,
+ "slots": [
+  "MI_ReflexGlass"
+ ],
+ "size_cm": [
+  0.52,
+  3.14,
+  2.4
+ ],
+ "min_cm": [
+  -0.36,
+  -1.57,
+  -1.21
+ ],
+ "max_cm": [
+  0.16,
+  1.57,
+  1.19
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

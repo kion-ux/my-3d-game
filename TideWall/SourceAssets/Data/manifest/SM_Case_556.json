@@ -1,0 +1,27 @@
+{
+ "name": "SM_Case_556",
+ "file": "SM_Case_556.fbx",
+ "tris": 648,
+ "verts": 326,
+ "slots": [
+  "MI_Ammo556"
+ ],
+ "size_cm": [
+  4.47,
+  0.96,
+  0.94
+ ],
+ "min_cm": [
+  -2.87,
+  -0.48,
+  -0.47
+ ],
+ "max_cm": [
+  1.6,
+  0.48,
+  0.47
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

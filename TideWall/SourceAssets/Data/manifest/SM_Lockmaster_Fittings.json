@@ -1,0 +1,30 @@
+{
+ "name": "SM_Lockmaster_Fittings",
+ "file": "SM_Lockmaster_Fittings.fbx",
+ "tris": 2120,
+ "verts": 1264,
+ "slots": [
+  "MI_SteelPaint_Oxide",
+  "MI_SteelPaint_Ochre",
+  "MI_WoodPaint_Ivory",
+  "MI_Lantern"
+ ],
+ "size_cm": [
+  1209.11,
+  743.6,
+  1245.85
+ ],
+ "min_cm": [
+  -604.55,
+  -364.55,
+  -333.27
+ ],
+ "max_cm": [
+  604.55,
+  379.05,
+  912.57
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

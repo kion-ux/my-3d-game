@@ -1,0 +1,30 @@
+{
+ "name": "SM_Lockmaster_CabGlow",
+ "file": "SM_Lockmaster_CabGlow.fbx",
+ "tris": 300,
+ "verts": 170,
+ "slots": [
+  "MI_WoodPaint_Ivory",
+  "MI_GlassLit",
+  "MI_Eye_Glow",
+  "MI_SteelPaint_Ochre"
+ ],
+ "size_cm": [
+  414.55,
+  265.4,
+  515.38
+ ],
+ "min_cm": [
+  -222.55,
+  -165.4,
+  95.12
+ ],
+ "max_cm": [
+  192.0,
+  100.0,
+  610.5
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

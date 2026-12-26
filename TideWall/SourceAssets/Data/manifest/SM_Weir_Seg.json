@@ -1,8 +1,8 @@
 {
  "name": "SM_Weir_Seg",
  "file": "Env/SM_Weir_Seg.fbx",
- "tris": 22886,
- "verts": 20040,
+ "tris": 22716,
+ "verts": 19794,
  "slots": [
   "MI_StoneTrim",
   "MI_StoneAshlar",

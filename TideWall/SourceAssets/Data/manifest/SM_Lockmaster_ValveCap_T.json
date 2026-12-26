@@ -1,0 +1,28 @@
+{
+ "name": "SM_Lockmaster_ValveCap_T",
+ "file": "SM_Lockmaster_ValveCap_T.fbx",
+ "tris": 929,
+ "verts": 626,
+ "slots": [
+  "MI_SteelPaint_Ochre",
+  "MI_SteelPaint_Graphite"
+ ],
+ "size_cm": [
+  237.93,
+  265.76,
+  200.49
+ ],
+ "min_cm": [
+  -233.58,
+  -132.88,
+  -176.78
+ ],
+ "max_cm": [
+  4.35,
+  132.88,
+  23.71
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

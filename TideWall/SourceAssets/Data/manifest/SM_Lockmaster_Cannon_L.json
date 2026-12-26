@@ -1,0 +1,28 @@
+{
+ "name": "SM_Lockmaster_Cannon_L",
+ "file": "SM_Lockmaster_Cannon_L.fbx",
+ "tris": 1488,
+ "verts": 954,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  311.2,
+  70.03,
+  101.77
+ ],
+ "min_cm": [
+  -100.2,
+  -31.69,
+  -59.76
+ ],
+ "max_cm": [
+  211.0,
+  38.34,
+  42.01
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_Trigger",
+ "file": "SM_C57_Trigger.fbx",
+ "tris": 424,
+ "verts": 216,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  1.45,
+  0.76,
+  4.0
+ ],
+ "min_cm": [
+  -0.6,
+  -0.38,
+  -3.65
+ ],
+ "max_cm": [
+  0.85,
+  0.38,
+  0.35
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

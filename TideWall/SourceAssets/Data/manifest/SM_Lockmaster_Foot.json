@@ -1,0 +1,28 @@
+{
+ "name": "SM_Lockmaster_Foot",
+ "file": "SM_Lockmaster_Foot.fbx",
+ "tris": 604,
+ "verts": 376,
+ "slots": [
+  "MI_SteelPaint_Teal",
+  "MI_SteelPaint_Graphite"
+ ],
+ "size_cm": [
+  293.34,
+  289.78,
+  171.0
+ ],
+ "min_cm": [
+  -146.67,
+  -144.89,
+  -141.0
+ ],
+ "max_cm": [
+  146.67,
+  144.89,
+  30.0
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

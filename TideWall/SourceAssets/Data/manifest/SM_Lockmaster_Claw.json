@@ -1,0 +1,28 @@
+{
+ "name": "SM_Lockmaster_Claw",
+ "file": "SM_Lockmaster_Claw.fbx",
+ "tris": 1188,
+ "verts": 690,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Ochre"
+ ],
+ "size_cm": [
+  191.28,
+  191.28,
+  391.84
+ ],
+ "min_cm": [
+  -95.64,
+  -95.64,
+  -373.96
+ ],
+ "max_cm": [
+  95.64,
+  95.64,
+  17.87
+ ],
+ "collisions": 9,
+ "vcol": true,
+ "uv": 1
+}

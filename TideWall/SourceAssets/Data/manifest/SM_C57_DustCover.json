@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_DustCover",
+ "file": "SM_C57_DustCover.fbx",
+ "tris": 396,
+ "verts": 200,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  6.5,
+  0.41,
+  2.21
+ ],
+ "min_cm": [
+  -3.25,
+  -0.2,
+  -0.2
+ ],
+ "max_cm": [
+  3.25,
+  0.2,
+  2.0
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

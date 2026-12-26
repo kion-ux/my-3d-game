@@ -1,0 +1,27 @@
+{
+ "name": "SM_Round_556",
+ "file": "SM_Round_556.fbx",
+ "tris": 720,
+ "verts": 362,
+ "slots": [
+  "MI_Ammo556"
+ ],
+ "size_cm": [
+  5.74,
+  0.96,
+  0.94
+ ],
+ "min_cm": [
+  -2.87,
+  -0.48,
+  -0.47
+ ],
+ "max_cm": [
+  2.87,
+  0.48,
+  0.47
+ ],
+ "collisions": 1,
+ "vcol": false,
+ "uv": 1
+}

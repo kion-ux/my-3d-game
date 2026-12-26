@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_Receiver",
+ "file": "SM_C57_Receiver.fbx",
+ "tris": 22174,
+ "verts": 11748,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  84.0,
+  5.71,
+  21.27
+ ],
+ "min_cm": [
+  -26.6,
+  -3.17,
+  -7.7
+ ],
+ "max_cm": [
+  57.4,
+  2.54,
+  13.57
+ ],
+ "collisions": 7,
+ "vcol": false,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_MagEmpty",
+ "file": "SM_C57_MagEmpty.fbx",
+ "tris": 2092,
+ "verts": 1040,
+ "slots": [
+  "MI_C57Mag"
+ ],
+ "size_cm": [
+  8.22,
+  2.84,
+  18.84
+ ],
+ "min_cm": [
+  -3.52,
+  -1.42,
+  -7.06
+ ],
+ "max_cm": [
+  4.7,
+  1.42,
+  11.78
+ ],
+ "collisions": 3,
+ "vcol": false,
+ "uv": 1
+}

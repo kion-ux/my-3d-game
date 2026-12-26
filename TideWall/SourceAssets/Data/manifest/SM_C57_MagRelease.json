@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_MagRelease",
+ "file": "SM_C57_MagRelease.fbx",
+ "tris": 402,
+ "verts": 211,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  3.53,
+  3.11,
+  1.0
+ ],
+ "min_cm": [
+  -0.5,
+  -1.39,
+  -0.5
+ ],
+ "max_cm": [
+  3.02,
+  1.72,
+  0.5
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

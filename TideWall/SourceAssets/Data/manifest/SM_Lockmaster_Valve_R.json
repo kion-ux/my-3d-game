@@ -1,0 +1,29 @@
+{
+ "name": "SM_Lockmaster_Valve_R",
+ "file": "SM_Lockmaster_Valve_R.fbx",
+ "tris": 1012,
+ "verts": 634,
+ "slots": [
+  "MI_SteelPaint_Oxide",
+  "MI_BrassAged",
+  "MI_Core_Glow"
+ ],
+ "size_cm": [
+  219.7,
+  50.5,
+  218.49
+ ],
+ "min_cm": [
+  -109.85,
+  -26.0,
+  -109.25
+ ],
+ "max_cm": [
+  109.85,
+  24.5,
+  109.25
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,29 @@
+{
+ "name": "SM_Lockmaster_LegUpper_RR",
+ "file": "SM_Lockmaster_LegUpper_RR.fbx",
+ "tris": 2952,
+ "verts": 2166,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_BrassAged",
+  "MI_SteelPaint_Teal"
+ ],
+ "size_cm": [
+  229.38,
+  229.38,
+  1292.0
+ ],
+ "min_cm": [
+  -114.69,
+  -114.69,
+  -1186.0
+ ],
+ "max_cm": [
+  114.69,
+  114.69,
+  106.0
+ ],
+ "collisions": 4,
+ "vcol": true,
+ "uv": 1
+}

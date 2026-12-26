@@ -1,0 +1,29 @@
+{
+ "name": "SM_Lockmaster_Turret",
+ "file": "SM_Lockmaster_Turret.fbx",
+ "tris": 4363,
+ "verts": 3134,
+ "slots": [
+  "MI_SteelPaint_Graphite",
+  "MI_SteelPaint_Teal",
+  "MI_BrassAged"
+ ],
+ "size_cm": [
+  385.4,
+  353.22,
+  682.5
+ ],
+ "min_cm": [
+  -189.0,
+  -176.75,
+  24.5
+ ],
+ "max_cm": [
+  196.4,
+  176.48,
+  707.0
+ ],
+ "collisions": 7,
+ "vcol": true,
+ "uv": 1
+}

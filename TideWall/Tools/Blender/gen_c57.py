@@ -447,7 +447,7 @@ def handguard_hw():
     out = []
     for ang in (0, 180):
         f = facet(math.radians(ang), 46.35)
-        c = rings_prism(disc(0, 0, 0.53, 16), [(2.12, 0), (2.47, 0), (2.47, -0.09), (2.0, -0.09)], f, "qd")
+        c = rings_prism(disc(0, 0, 0.53, 16), [(1.92, 0), (2.47, 0), (2.47, -0.09), (2.02, -0.09)], f, "qd")
         out.append(c)
         for x in (18.45, 19.75):
             q = facet(math.radians(ang), x)
@@ -673,7 +673,7 @@ def stock():
             def fm(u, v, d, x=-17.4 - i * 2.35, sg=sg):
                 q = m + n * d + t * v
                 return (x + u, -q.x if sg else q.x, BZ + q.y)
-            cs.append(rings_prism(wave_slot(2.0, 0.62, 0.13, 6, 3), [(-0.75, 0), (-0.06, 0), (0.12, 0.18)], fm, "v"))
+            cs.append(rings_prism(wave_slot(2.0, 0.62, 0.13, 8, 4), [(-0.75, 0), (-0.06, 0), (0.12, 0.18)], fm, "v"))
     sub(f, *cs)
     sub(f, thru(rounded([(-24.0, 3.4), (-23.35, 3.4), (-23.35, 6.4), (-24.0, 6.4)], 0.3, 3), -0.95, 0.95, "XZ", 0.08))
     return f
@@ -684,7 +684,7 @@ def stock_hw():
     pin = cyl(0.17, 2.02, (-14.0, 0, 6.55), "Y", 12, chamfer=0.03)
     q = []
     for s in (1, -1):
-        c = rings_prism(disc(-24.0, 8.4, 0.52, 16), [(0.7, 0), (0.98, 0), (0.98, -0.09), (0.5, -0.09)], lambda u, v, d, s=s: (u, s * d, v), "qd")
+        c = rings_prism(disc(-24.0, 8.4, 0.52, 16), [(0.42, 0), (0.98, 0), (0.98, -0.09), (0.52, -0.09)], lambda u, v, d, s=s: (u, s * d, v), "qd")
         q.append(c)
     return lev, pin, q
 
@@ -1045,7 +1045,7 @@ def mring(s, hl, hw, r=0.0, front=0.72, seg=2):
     return [mpt(s, u, y) for u, y in o]
 
 
-WINS = (2.0, 4.75, 7.5)                 # 残弾窓の中心 (軸に沿った位置)
+WINS = (1.6, 4.1, 6.6)                 # 残弾窓の中心 (軸に沿った位置)
 WIN_U = -0.95
 
 
@@ -1063,11 +1063,8 @@ def mag_body():
     # 残弾窓 (三連の波) と止め板の切り欠き
     cs = []
     for s in (1, -1):
-        def f(u, v, d, s=s):
-            x, y, z = mpt(v0 + u, WIN_U + v, s * d)
-            return x, y, z
         for v0 in WINS:
-            cs.append(outward(rings_prism(wave_slot(2.35, 0.66, 0.15, 6, 3), [(0.8, 0), (1.17, 0), (1.29, 0.12)], lambda u, v, d, f=f, v0=v0, s=s: mpt(v0 + u, WIN_U + v, s * d), "w")))
+            cs.append(outward(rings_prism(wave_slot(2.2, 0.66, 0.13, 8, 5), [(0.8, 0), (1.17, 0), (1.29, 0.12)], lambda u, v, d, v0=v0, s=s: mpt(v0 + u, WIN_U + v, s * d), "w")))
         cs.append(pocket(rect(10.62, MR[1], 0.86, 0.56, 0.08, 1), s * 0.98, s * 1.10, "XZ", 0.03))
     sub(b, *cs)
     return b
@@ -1088,7 +1085,7 @@ def mag_stack():
             continue
         s = 1 if y > 0 else -1
         pr = [(-2.87, 0.30), (-2.87, 0.455), (-2.75, 0.4785), (0.78, 0.452), (1.06, 0.33)]
-        R = [[bm.verts.new((x + a, y + s * r * sin(pi * (k / 7 * 1.1 - 0.05)), z + r * cos(pi * (k / 7 * 1.1 - 0.05)))) for k in range(8)] for a, r in pr]
+        R = [[bm.verts.new((x + a, y + s * r * sin(pi * (k / 7 * 1.1 - 0.05)), z + r * 1.06 * cos(pi * (k / 7 * 1.1 - 0.05)))) for k in range(8)] for a, r in pr]
         for A, B in zip(R, R[1:]):
             for i in range(7):
                 q = (A[i], B[i], B[i + 1], A[i + 1])
@@ -1206,7 +1203,7 @@ def mx(g, ms):
     return m
 
 
-def metal(name, col, rough, bare=(0.60, 0.60, 0.61), wear=0.36, scr=0.28, grain=0.12, direction=(1, 0, 0), dirt=0.55, rad=0.00042, seed=0.0, marks=None, rub=None,
+def metal(name, col, rough, bare=(0.60, 0.60, 0.61), wear=0.36, scr=0.21, grain=0.12, direction=(1, 0, 0), dirt=0.55, rad=0.00042, seed=0.0, marks=None, rub=None,
           lines=0.0, soot=None, heat=None):
     """皮膜つき金属: 色むら → 稜線の手擦れ → 地金の露出と擦り傷 → 隅の汚れ → 煤 → 刻印。
     marks(g) = [(マスク, 色, 深さ), ...]"""
@@ -1350,8 +1347,8 @@ def materials():
         w, o = [], []
         for s, d, n in ((1, LEFT, NL), (-1, RIGHT, NR)):
             for k, a, tgt in (("safe", 180, w), ("semi", 135, w), ("auto", 90, o)):
-                c = (SEL[0] + 1.14 * cos(math.radians(a)), s * 1.22, SEL[2] + 1.14 * sin(math.radians(a)))
-                tgt.append(g.stamp(ic[k], [v * 0.01 for v in c], d[0], d[1], (0.0046, 0.0046), (0, s, -0.4)))
+                c = (SEL[0] + 1.22 * cos(math.radians(a)), s * 1.22, SEL[2] + 1.22 * sin(math.radians(a)))
+                tgt.append(g.stamp(ic[k], [v * 0.01 for v in c], d[0], d[1], (0.0058, 0.0058), (0, s, -0.4)))
         return [(txt, ETCH, 2.4), (mx(g, w), WHITE, 1.6), (mx(g, o), ORANGE, 1.6)]
 
     def hg_marks(g):
@@ -1365,11 +1362,11 @@ def materials():
         return [(rn, ETCH, 0.8), (mx(g, ms), ETCH, 2.4)]
 
     top_rub = lambda g: g.ramp(xyz(g)[2], RT - 0.10, RT - 0.02, 0.0, 0.9)
-    GR = ((0.072, 0.076, 0.084), (0.098, 0.103, 0.112))
+    GR = ((0.074, 0.0765, 0.0815), (0.100, 0.103, 0.109))
     M["al_up"] = metal("al_up", GR, (0.42, 0.51), wear=0.37, seed=1.0, marks=up_marks, rub=top_rub)
-    M["al_low"] = metal("al_low", ((0.066, 0.069, 0.076), (0.090, 0.094, 0.102)), (0.43, 0.52), wear=0.385, seed=3.0, marks=low_marks,
+    M["al_low"] = metal("al_low", ((0.068, 0.070, 0.0745), (0.091, 0.094, 0.0995)), (0.43, 0.52), wear=0.385, seed=3.0, marks=low_marks,
                         rub=lambda g: g.mul(g.ramp(xyz(g)[2], 3.4, 2.3), 0.8))
-    M["al_hg"] = metal("al_hg", GR, (0.42, 0.51), wear=0.38, scr=0.33, seed=5.0, marks=hg_marks,
+    M["al_hg"] = metal("al_hg", GR, (0.42, 0.51), wear=0.38, scr=0.24, seed=5.0, marks=hg_marks,
                        rub=lambda g: g.max(top_rub(g), g.ramp(xyz(g)[0], 44.5, 47.4, 0.0, 0.7)))
     M["al_tube"] = metal("al_tube", ((0.060, 0.061, 0.065), (0.080, 0.082, 0.087)), (0.34, 0.44), wear=0.36, scr=0.4, seed=7.0, lines=0.18,
                          rub=lambda g: g.mul(g.ramp(xyz(g)[0], -5.6, -8.0), 0.55),
@@ -1389,7 +1386,7 @@ def materials():
         r = g.math("SQRT", g.add(g.pow(Y, 2.0), g.pow(g.sub(Z, BZ), 2.0)))
         return g.max(g.mul(g.ramp(X, 56.6, 57.45), 0.75), g.mul(g.ramp(X, 52.5, 53.3), g.ramp(r, 1.10, 0.86)))
     M["nitride"] = metal("nitride", ((0.050, 0.051, 0.055), (0.066, 0.067, 0.072)), (0.36, 0.45), bare=(0.46, 0.45, 0.43), wear=0.36, seed=13.0, lines=0.14, soot=soot_mz,
-                         heat=lambda g: g.mul(g.max(band(g, xyz(g)[0], 42.3, 45.6, 2.2), g.ramp(xyz(g)[0], 50.0, 53.0)), 0.40),
+                         heat=lambda g: g.mul(g.max(band(g, xyz(g)[0], 42.3, 45.6, 2.2), g.mul(g.ramp(xyz(g)[0], 55.5, 57.4), 0.45)), 0.40),
                          marks=lambda g: [(T(g, "brl", "5.56x45  1:178", (49.6, -0.84, BZ + 0.02), RIGHT, 0.32, NR), ETCH, 1.6)])
     PK = ((0.090, 0.091, 0.092), (0.128, 0.128, 0.127))
     M["steel"] = metal("steel", PK, (0.50, 0.62), bare=(0.46, 0.45, 0.43), wear=0.40, grain=0.28, seed=15.0)
@@ -1455,11 +1452,10 @@ def materials():
     def mag_marks(g):
         ms = []
         for s, d, n in ((1, LEFT, NL), (-1, RIGHT, NR)):
-            for v0, t in ((3.375, "20"), (6.125, "10")):
-                x, _, z = mpt(v0, WIN_U, 0)
+            for v0 in WINS:                                                    # その窓に薬莢が見えるなら少なくとも何発か
+                x, _, z = mpt(v0, -2.1, 0)
+                t = str(int((RZ0 - mpos(v0)[1]) / RPITCH) + 1)
                 ms.append(T(g, "m" + t, t, (x, s * 1.23, z), d, 0.36, n))
-            x, _, z = mpt(0.40, WIN_U, 0)
-            ms.append(T(g, "m30", "30", (x, s * 1.23, z), d, 0.36, n))
             x, _, z = mpt(0.40, 1.15, 0)
             ms.append(T(g, "mcal", "5.56x45", (x, s * 1.23, z), d, 0.30, n))
         return [(mx(g, ms), (0.40, 0.395, 0.38), 0.8)]
@@ -1480,6 +1476,64 @@ def materials():
     M["copper"] = shell("copper", (0.80, 0.46, 0.31), 0.20, 0.30, (0.45, 0.22, 0.13), seed=8.0)
     M["primer"] = shell("primer", (0.66, 0.63, 0.57), 0.22, 0.32, (0.42, 0.38, 0.30), seed=9.0)
     return M
+
+
+# ================================================================ 多角形の三角形割り
+def safe_tri(ob):
+    """ブーリアン後の穴つき多角形は、普通の耳切りだと裏返った三角形が混ざることがある。
+    裏返りの出た多角形だけ制約つき Delaunay で割り直す。返り値は直した面の数"""
+    from mathutils.geometry import delaunay_2d_cdt
+    me = ob.data
+    me.calc_loop_triangles()
+    flip = {}
+    for t in me.loop_triangles:
+        n = me.polygons[t.polygon_index].normal
+        P = [me.vertices[i].co for i in t.vertices]
+        flip[t.polygon_index] = flip.get(t.polygon_index, 0.0) + max(0.0, -(P[1] - P[0]).cross(P[2] - P[0]).dot(n) / 2)
+    bad = [i for i, a in flip.items() if a > 1e-6]
+    if not bad:
+        return 0
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    done = 0
+    for f in [bm.faces[i] for i in bad]:
+        n, vs = f.normal.copy(), list(f.verts)
+        ax = n.orthogonal().normalized()
+        ay = n.cross(ax)
+        p2 = [Vector((v.co.dot(ax), v.co.dot(ay))) for v in vs]
+        m = len(vs)
+        # 輪郭が角で小さく交差していると新しい点が増える。増えた点は一番近い元の点へ寄せる
+        ov, _e, of, orig, _x, _y = delaunay_2d_cdt(p2, [(i, (i + 1) % m) for i in range(m)], [], 0, 1e-6)
+        near = [o[0] if o else min(range(m), key=lambda i: (p2[i] - ov[k]).length) for k, o in enumerate(orig)]
+
+        def wind(c):
+            w = 0
+            for i in range(m):
+                a, b = p2[i], p2[(i + 1) % m]
+                if (a.y > c.y) != (b.y > c.y) and c.x < (b.x - a.x) * (c.y - a.y) / (b.y - a.y) + a.x:
+                    w += 1 if b.y > a.y else -1
+            return w
+        T = [q for q in of if wind(sum((ov[i] for i in q), Vector((0, 0))) / len(q)) > 0]
+        T = [t for t in ([near[i] for i in q] for q in T) if len(set(t)) == 3]
+        ar = sum(abs((p2[q[1]] - p2[q[0]]).cross(p2[q[2]] - p2[q[0]])) / 2 for q in T)
+        if not T or abs(ar - f.calc_area()) > 0.04 * f.calc_area() + 3e-3:
+            continue
+        bm.faces.remove(f)
+        for q in T:
+            v = [vs[i] for i in q]
+            if (v[1].co - v[0].co).cross(v[2].co - v[0].co).dot(n) < 0:
+                v.reverse()
+            try:
+                bm.faces.new(v)
+            except ValueError:
+                pass
+        done += 1
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return f"{done}/{len(bad)}"
 
 
 # ================================================================ 見えない面の間引き
@@ -1593,11 +1647,29 @@ def hulls(k):
 SM_ANGLE = 50
 
 
-def finish(ob, name):
-    """m へ縮め、三角形化して部品名を付ける"""
+def finish(ob, name, flat=True):
+    """m へ縮め、三角形化して部品名を付ける。flat=False は回転体だけの物 (円錐の法線を戻すとギザギザになる)"""
     ob.name = ob.data.name = name
     P9.to_m(ob)
-    return P9.triangulate(ob)
+    P9.triangulate(ob)
+    # 広い平面の三角形なのに隅の法線が大きく倒れている所 (細片の多い角で起きる) は面法線へ戻す
+    me = ob.data
+    N = np.empty(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", N)
+    N, fixed = N.reshape(-1, 3), 0
+    for p in me.polygons if flat else ():
+        P = [me.vertices[i].co for i in p.vertices]
+        long = max((P[i] - P[i - 1]).length for i in range(3))
+        if 2 * p.area / max(long, 1e-9) < 0.0013:                              # 面取りの帯は対象外
+            continue
+        for li in p.loop_indices:
+            if Vector(N[li]).dot(p.normal) < 0.93:
+                N[li] = p.normal
+                fixed += 1
+    me.normals_split_custom_set([tuple(n) for n in N])
+    if fixed:
+        log(f"  {name}: 法線を直した隅 {fixed}")
+    return ob
 
 
 def build_all():
@@ -1609,6 +1681,9 @@ def build_all():
         for o in obs:
             if check_solid(o)[1]:
                 clean(o, 1e-4)
+            k = safe_tri(o)
+            if k:
+                log(f"  {part}/{o.name}: 割り直した面 {k}")
         n = cull(obs) if part != "Lens" else 0
         for (o, mk, _) in ps:
             sm(o, SM_ANGLE if part != "Lens" else 60)
@@ -1628,15 +1703,20 @@ def build_all():
     mb = mag_body()
     log("弾倉", {k: (tris(o), check_solid(o)) for k, o in (("body", mb), ("floor", fl), ("follower", fo), ("spring", sp))})
     for o, m, a in ((mb, "mag", 40), (fl, "floor", 40), (bolt, "steel", 40), (fo, "orange", 40), (sp, "spring", 60)):
+        safe_tri(o)
         sm(o, a)
         assign(o, M[m])
     st = mag_stack()
     sm(st, 60)
     assign(st, M["brass_w"])
+    lo = bx(mag_x(-6.7) - 2.65, mag_x(-6.7) + 2.55, -0.90, 0.90, -7.35, -6.12)                      # 満装填の一番下に見える送り板
+    sm(lo, 40)
+    assign(lo, M["orange"])
+    st = J([st, lo], "stack")
     mag = [finish(J([mb, fl, bolt]), "MagEmpty"), finish(st, "Stack"), finish(J([fo, sp]), "Follower")]
     ammo = []
     for k, fired in (("Round", False), ("Case", True)):
-        ammo.append(finish(sm(cartridge(fired), 38), k))
+        ammo.append(finish(sm(cartridge(fired), 38), k, flat=False))
     sets = {"body": body, "mag": mag, "ammo": ammo}
     log("三角形", {k: sum(tris(o) for o in v) for k, v in sets.items()}, {o.name: (tris(o), check_solid(o)) for v in sets.values() for o in v})
     return sets, lens_ob
@@ -1665,6 +1745,47 @@ def unwrap(objs, seen, floor):
     for o, ms in zip(objs, keep):
         for i, m in enumerate(ms):
             o.data.materials[i] = m
+
+
+def uv_mask(objs, size):
+    """UV が覆う画素 (画素の中心が三角形の内側)。上下は画像の並び (上が v=1)"""
+    m = np.zeros((size, size), bool)
+    for o in objs:
+        me = o.data
+        uv = np.empty(len(me.loops) * 2, np.float64)
+        me.uv_layers.active.uv.foreach_get("vector", uv)
+        me.calc_loop_triangles()
+        tl = np.empty(len(me.loop_triangles) * 3, np.int32)
+        me.loop_triangles.foreach_get("loops", tl)
+        for q in uv.reshape(-1, 2)[tl].reshape(-1, 3, 2) * size - 0.5:
+            x0, y0 = np.maximum(np.ceil(q.min(0)), 0).astype(int)
+            x1, y1 = np.minimum(np.floor(q.max(0)), size - 1).astype(int)
+            if x1 < x0 or y1 < y0:
+                continue
+            X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+            e = [(q[i][0] - q[i - 1][0]) * (Y - q[i - 1][1]) - (q[i][1] - q[i - 1][1]) * (X - q[i - 1][0]) for i in range(3)]
+            k = np.minimum.reduce(e) >= 1e-3
+            m[y0:y1 + 1, x0:x1 + 1] |= k | (np.maximum.reduce(e) <= -1e-3)
+    return m[::-1]
+
+
+def bake_set(objs, tex, size, samples, out_dir):
+    """P9.bake_set と同じ並べ方で焼くが、余白は最後に自分で塗る。
+    部品ごとの焼き込みに余白を任せると、後から焼いた部品の余白が先の部品の島へはみ出して色が付く"""
+    from PIL import Image
+    from scipy.ndimage import distance_transform_edt
+    for i, o in enumerate(objs):
+        o.location = (0, i * 1.0, 0)
+    bpy.context.view_layer.update()
+    fs = bake_atlas(objs, tex, size, samples, ao_dist=0.012, out_dir=out_dir, margin=0)
+    for o in objs:
+        o.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    ix = distance_transform_edt(~uv_mask(objs, size), return_distances=False, return_indices=True)
+    for f in fs.values():
+        a = np.asarray(Image.open(f).convert("RGB"))
+        Image.fromarray(a[ix[0], ix[1]]).save(f.with_suffix(".jpg"), quality=95, subsampling=0)
+        f.unlink()
 
 
 def export_all(sets, lens_ob):
@@ -1814,7 +1935,7 @@ def main():
         unwrap(objs, seen, {"Selector": 0.9, "Sight": 0.6, "Follower": 0.6})
         log(f"{tex}: {texel_density(objs, size):.1f} px/cm (平均)")
         if not a.no_bake and a.only in (None, k):
-            P9.bake_set(objs, tex, size, 3 if a.preview else a.samples, out)
+            bake_set(objs, tex, size, 3 if a.preview else a.samples, out)
             log(f"{tex}: ベイク完了 {size}")
         if find_tex(f"T_{tex}_BC") or a.preview:
             P9.dress(objs, tex, slot)

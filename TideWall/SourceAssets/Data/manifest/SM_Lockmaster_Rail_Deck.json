@@ -1,0 +1,27 @@
+{
+ "name": "SM_Lockmaster_Rail_Deck",
+ "file": "SM_Lockmaster_Rail_Deck.fbx",
+ "tris": 2102,
+ "verts": 1500,
+ "slots": [
+  "MI_SteelPaint_Graphite"
+ ],
+ "size_cm": [
+  1219.0,
+  1077.0,
+  1088.31
+ ],
+ "min_cm": [
+  -609.5,
+  -538.5,
+  -215.04
+ ],
+ "max_cm": [
+  609.5,
+  538.5,
+  873.27
+ ],
+ "collisions": 27,
+ "vcol": true,
+ "uv": 1
+}

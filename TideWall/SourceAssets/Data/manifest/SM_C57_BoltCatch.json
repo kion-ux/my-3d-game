@@ -1,0 +1,27 @@
+{
+ "name": "SM_C57_BoltCatch",
+ "file": "SM_C57_BoltCatch.fbx",
+ "tris": 416,
+ "verts": 210,
+ "slots": [
+  "MI_C57"
+ ],
+ "size_cm": [
+  2.27,
+  0.89,
+  2.13
+ ],
+ "min_cm": [
+  -0.99,
+  -0.53,
+  -0.61
+ ],
+ "max_cm": [
+  1.28,
+  0.36,
+  1.52
+ ],
+ "collisions": 0,
+ "vcol": false,
+ "uv": 1
+}

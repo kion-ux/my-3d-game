@@ -2,10 +2,12 @@
 import hashlib
 import math
 import os
+import re
 
 import unreal
 
 import tw_common as tw
+import tw_merge
 import tw_textures
 
 MEL = tw.MEL
@@ -15,41 +17,55 @@ WIDTH = {1: OUT.CMOT_FLOAT1, 2: OUT.CMOT_FLOAT2, 3: OUT.CMOT_FLOAT3, 4: OUT.CMOT
 KIND = {"BC": SAMPLER.SAMPLERTYPE_COLOR, "N": SAMPLER.SAMPLERTYPE_NORMAL, "ORM": SAMPLER.SAMPLERTYPE_MASKS,
         "DATA": SAMPLER.SAMPLERTYPE_LINEAR_COLOR}
 NEAR_SHADOW = 3500.0           # cm。これより手前の影は実時間の CSM、奥は T_SunDepth。tw_level の太陽と必ず同じ値にする
+SHADOW_FADE = 0.10             # CSM が消えていく区間の割合。街の影はその手前で出し切る (両方が半端だと日かげに光の輪が出る)
+SKY_POWER = 0.9                # 天空光の強さ。遠くの日かげの明るさ (SkyUp など) もここから決まる
+GROUND_GLOW = 0.22             # 地平線より下から来る光 (地平線の色に対する割合)
 
 # ---------------------------------------------------------------- HLSL
-# Vis = 日なた 1 / 日かげ 0。太陽から見た街の深さと比べる (2x2 補間)。近くは CSM に任せる
+# Vis = 日なた 1 / 日かげ 0。太陽から見た街の深さと比べる (2x2 補間)。
+# 近くでは CSM が受け持つので、CSM に入らない「10 m より太陽側にある物」の影だけを足す。10 m 先の影の縁は実物でも 9 cm ぼけるので粗さは見えない
 SUN_VIS = """
 float Vis = 1.0;
 {
-	float Far = saturate((distance(WP, Cam) - 0.75 * NearShadow) / max(0.25 * NearShadow, 1.0));
+	float Far = saturate((distance(WP, Cam) - 0.65 * NearShadow) / max(0.25 * NearShadow, 1.0));
 	float3 P = WP + VN * SunRange.z - SunOrigin.xyz;
 	float2 Q = float2(dot(P, SunRight.xyz), -dot(P, SunUp.xyz)) / (2.0 * SunExtent.xy) + 0.5;
-	if (Far > 0.0 && all(abs(Q - 0.5) < 0.499))
+	if (all(abs(Q - 0.5) < 0.499))
 	{
-		float Z = (dot(P, SunAxis.xyz) - SunRange.x - SunRange.w) / (SunRange.y - SunRange.x);
+		// 深さの範囲より奥 (外輪・海) は頭打ちにする。何も無い所の値 1 を超えると、ずっと日かげになる
+		float Z = min((dot(P, SunAxis.xyz) - SunRange.x - SunRange.w) / (SunRange.y - SunRange.x), 0.9999);
 		float2 T = Q * SunExtent.zw - 0.5;
 		float2 F = T - floor(T);
 		int3 I = int3(int2(floor(T)), 0);
 		float2 K = float2(65280.0, 255.0) / 65535.0;
 		float4 D = float4(dot(SunTex.Load(I).rg, K), dot(SunTex.Load(I + int3(1, 0, 0)).rg, K),
 			dot(SunTex.Load(I + int3(0, 1, 0)).rg, K), dot(SunTex.Load(I + int3(1, 1, 0)).rg, K));
-		float4 S = step(Z.xxxx, D);
-		Vis = lerp(1.0, lerp(lerp(S.x, S.y, F.x), lerp(S.z, S.w, F.x), F.y), Far);
+		float4 S = min(step(Z.xxxx - 1000.0 / (SunRange.y - SunRange.x), D), lerp(1.0, step(Z.xxxx, D), Far));
+		Vis = lerp(lerp(S.x, S.y, F.x), lerp(S.z, S.w, F.x), F.y);
 	}
 }
 """
 NO_SUN = "\nfloat Vis = 1.0;\n"
 
-# 日かげでは直射を消し、消えた分の天空光を発光として足し戻す
+# 日かげでは色と反射率を 0 にして、直射も照り返しも消し、天空光の拡散と映り込みを発光として足し戻す。
+# これで CSM の日かげ (エンジンの天空光) と明るさがそろい、歩いても境目の輪が見えない
 LIT_TAIL = """
-float NM = 1.0 - Mt;
-float3 Sky = VN.z >= 0.0 ? lerp(SkySide.rgb, SkyUp.rgb, VN.z) : lerp(SkySide.rgb, SkyDown.rgb, -VN.z);
 Rough = saturate(Rg);
 Metal = Mt;
-Spec = Sp * lerp(0.35, 1.0, Vis);
+Spec = Sp * Vis;
 Occ = Ao;
-Emis = E + C * Sky * Ao * (1.0 - Vis) * NM;
-return C * lerp(lerp(0.6, 1.0, Vis), Vis, NM);
+float3 F0 = lerp(float3(0.08, 0.08, 0.08) * Sp, C, Mt);
+float NoE = dot(VN, Eye);
+float3 R = 2.0 * NoE * VN - Eye;
+float3 SkyN = lerp(SkySide.rgb, VN.z >= 0.0 ? SkyUp.rgb : SkyDown.rgb, abs(VN.z));
+float3 SkyR = lerp(SkySide.rgb, R.z >= 0.0 ? SkyUp.rgb : SkyDown.rgb, abs(R.z));
+float3 Clear = lerp(SkyTop.rgb, SkyLine.rgb, exp2(-6.0 * max(R.z - 0.17, 0.0)));
+SkyR = lerp(lerp(SkyDown.rgb * 0.67, Clear, saturate(R.z * 5.0 + 0.5)), SkyR, Rough);
+float4 Fit = Rough * float4(-1.0, -0.0275, -0.572, 0.022) + float4(1.0, 0.0425, 1.04, -0.04);
+float Bend = min(Fit.x * Fit.x, exp2(-9.28 * saturate(NoE))) * Fit.x + Fit.y;
+float3 Gloss = F0 * (Fit.z - 1.04 * Bend) + saturate(50.0 * F0.g) * (Fit.w + 1.04 * Bend);
+Emis = E + (C * (1.0 - Mt) * SkyN + SkyR * Gloss) * Ao * (1.0 - Vis);
+return C * Vis;
 """
 FLASH = "E += Flash * (C * 2.0 + 0.35) * float3(1.0, 0.72, 0.42);\n"
 
@@ -87,6 +103,44 @@ if (UseWet > 0.5)
 	Rg = lerp(Rg, 0.12, W);
 }
 """ + FLASH
+
+# 街のまとめ描き。Slot = (段 + 64 x 種類, 汚れ, 苔, 光), Tone = (色, 濡れ)。計算は WORLD / GLASS / EMISSIVE と同じ
+CITY = """
+float Kind = floor((Slot.x + 0.5) / 64.0);
+float3 Tint = Tone.rgb;
+float TintAmount = 1.0;
+float GrimeAmount = Slot.y;
+float MossAmount = Slot.z;
+float RoughAdd = 0.0;
+float UseMacro = 1.0;
+float UseMoss = step(0.01, Slot.z);
+float UseWet = Tone.a;
+""" + WORLD + """
+if (Kind > 0.5)
+{
+	C = BC;
+	Rg = ORM.g * 0.5 + 0.04;
+	Mt = 0.0;
+	Sp = 0.6;
+	Ao = ORM.r;
+	E += BC * Tone.rgb * ORM.b * Slot.w;
+}
+if (Kind > 1.5)
+{
+	E += Tone.rgb * Slot.w * (1.0 + 0.04 * sin(T * 5.0)) * lerp(0.65, 1.0, saturate(dot(VN, Eye))) - BC * Tone.rgb * ORM.b * Slot.w;
+	C = float3(0.0, 0.0, 0.0);
+	Rg = 1.0;
+	Sp = 0.0;
+}
+"""
+CITY_UV = """
+float Id = floor(Slot.x + 0.5);
+float Kind = floor(Id / 64.0);
+float2 Q = UV - Eye.xy / max(Eye.z, 0.3) * 0.03 * Deep * step(0.5, Kind);
+return float3(Q, Id - 64.0 * Kind);
+"""
+CITY_LIGHT = 2.5               # Tools/Textures/gen_city_layers.py の LIGHT と同じ値
+CITY_LIT_TONE = (1.739, 1.336, 0.469)      # 同じスクリプトが求めた、灯りの色と BC の比
 
 HERO = """
 float3 C = BC * WearTint;
@@ -326,8 +380,8 @@ class Graph:
 
     def lit(self, code, inputs, normal=None, name="Surface"):
         """光を受ける面。code は C Rg Mt Sp Ao E を決める。日かげの計算と出力の接続をここで足す"""
-        shared = {"WP": self.world(), "VN": self.normal(), "Cam": self.camera()}
-        for key in ("SkyUp", "SkySide", "SkyDown"):
+        shared = {"WP": self.world(), "VN": self.normal(), "Cam": self.camera(), "Eye": self.view()}
+        for key in ("SkyUp", "SkySide", "SkyDown", "SkyLine", "SkyTop"):
             shared[key] = self.mpc(key)
         depth = tw_textures.get("T_SunDepth")
         if depth is not None:
@@ -362,13 +416,68 @@ def pick(name, kind):
 
 
 # ---------------------------------------------------------------- 全体の値
+SKY_FILE = os.path.join(tw.SOURCE, "Textures", "T_Sky_IBL.hdr")
+
+
+def hdr_rows(path, step):
+    """Radiance HDR を step 行ごとに読む。[(行の位置 0..1, [(r, g, b), ...])]。構築用の Python に numpy は無い"""
+    with open(path, "rb") as f:
+        raw = f.read()
+    head = re.search(rb"-Y (\d+) \+X (\d+)\n", raw)
+    high, wide, at = int(head[1]), int(head[2]), head.end()
+    rows = []
+    for y in range(high):
+        if raw[at:at + 2] != b"\2\2":
+            raise ValueError("not run-length coded")
+        at += 4
+        parts = []
+        for _ in range(4):
+            line = bytearray()
+            while len(line) < wide:
+                n = raw[at]
+                if n > 128:
+                    line += raw[at + 1:at + 2] * (n - 128)
+                    at += 2
+                else:
+                    line += raw[at + 1:at + 1 + n]
+                    at += 1 + n
+            parts.append(line)
+        if y % step == step // 2:
+            r, g, b, e = (p[step // 2::step] for p in parts)
+            rows.append(((y + 0.5) / high, [(i * 2.0 ** (k - 136), j * 2.0 ** (k - 136), m * 2.0 ** (k - 136)) for i, j, m, k in zip(r, g, b, e)]))
+    return rows
+
+
+def sky_light():
+    """強さ 1 の天空光。SkyUp / SkySide / SkyDown = その向きの面が受ける明るさ、SkyLine / SkyTop = 映り込む地平線と天頂の色。
+    モバイルの天空光は T_Sky_IBL を球面調和 1 次までで近似したものなので、同じ式で求める"""
+    sky = tw.sun()
+    top, line = sky["zenith"], sky["horizon"]
+    low = [GROUND_GLOW * c for c in line]
+    try:
+        rows = hdr_rows(SKY_FILE, 8)
+    except (OSError, ValueError, TypeError, IndexError) as e:
+        tw.report().warn(f"T_Sky_IBL.hdr could not be measured ({e}): the shade beyond {NEAR_SHADOW / 100:.0f} m may not match the near one")
+        return {"SkyUp": [0.6 * a + 0.27 * b for a, b in zip(top, line)], "SkySide": [0.3 * a + 0.3 * b for a, b in zip(top, line)],
+                "SkyDown": [0.33 * c for c in line], "SkyLine": [0.75 * c for c in line], "SkyTop": top}
+    flat, tilt, bulge, edge = [0.0] * 3, [0.0] * 3, [0.0] * 3, [[], [], []]
+    for v, row in rows:
+        z, area = math.cos(math.pi * v), 2.0 * math.pi * math.pi * math.sin(math.pi * v) / len(rows)
+        for k in range(3):
+            mean = sum(c[k] for c in row) / len(row) if z > 0.0 else low[k]
+            flat[k] += mean * area / (4.0 * math.pi)
+            tilt[k] += mean * area * z / (2.0 * math.pi)
+            bulge[k] += mean * area * (3.0 * z * z - 1.0) * 5.0 / (64.0 * math.pi)
+            if 0.0 < z < 0.17:
+                edge[k].append(mean)
+    side = [f - b for f, b in zip(flat, bulge)]
+    return {"SkyUp": [s + t for s, t in zip(side, tilt)], "SkySide": side, "SkyDown": [max(0.0, s - t) for s, t in zip(side, tilt)],
+            "SkyLine": [sum(c) / len(c) for c in edge], "SkyTop": top}
+
+
 def collection():
     """MPC_TideWall。既にある項目は識別子を保ったまま値だけ変える (作り直すと既存の参照が切れる)"""
-    sky = tw.sun()
-    up = [0.65 * z + 0.35 * h for z, h in zip(sky["zenith"], sky["horizon"])]
-    side = [0.40 * z + 0.45 * h for z, h in zip(sky["zenith"], sky["horizon"])]
-    down = [0.22 * h * k for h, k in zip(sky["horizon"], (1.0, 0.92, 0.80))]
-    vectors = {"SkyUp": up, "SkySide": side, "SkyDown": down, "FogTint": sky["horizon"]}
+    vectors = {key: [SKY_POWER * c for c in rgb] for key, rgb in sky_light().items()}
     scalars = {"NearShadowDist": NEAR_SHADOW, "Wetness": 0.35}
     shadow = tw.read_json("Data", "sun_shadow.json")
     if shadow is None:
@@ -419,6 +528,76 @@ def m_world():
         "UseMacro": g.flag("UseMacro", True), "UseMoss": g.flag("UseMoss", False), "UseWet": g.flag("UseWet", False),
     }, scaled_normal(g, (g.texture("N", "T_StoneAshlar_N", "N", uv), "RGB")))
     return g.finish()
+
+
+def city_rows():
+    """番号ごとの (Slot, Tone)。値は 1 スロットずつのマテリアル (recipe) と同じものを使う"""
+    tints = {k: v for k, v in (tw.read_json("Data", "tints.json") or {}).items() if k.startswith("MI_")}
+    rows = []
+    for name, layer, kind in tw_merge.table():
+        _, numbers, colors, _, switches, _ = recipe(name, tints)
+        if kind == 1:
+            lit = name == "MI_GlassLit"
+            rows.append(((layer + 64, 0, 0, 2.2 * CITY_LIGHT if lit else 0), (*CITY_LIT_TONE, 0)))
+        elif kind == 2:
+            rows.append(((layer + 128, 0, 0, numbers["Intensity"]), (*colors["Color"], 0)))
+        else:
+            rows.append(((layer, numbers.get("GrimeAmount", 0.8), numbers.get("MossAmount", 1.0) if switches.get("UseMoss") else 0, 0),
+                         (*colors.get("Tint", (1, 1, 1)), 1 if switches.get("UseWet") else 0)))
+    return rows
+
+
+def m_city():
+    """街の全部を 1 つのマテリアルで。UV1.x = スロットの番号 (tw_merge)。番号の表は頂点で引き、画素へは値だけ渡す"""
+    g = Graph("M_City")
+    rows = city_rows()
+
+    def looked_up(name, column):
+        table = ",\n\t".join("float4({:.4g}, {:.4g}, {:.4g}, {:.4g})".format(*map(float, row[column])) for row in rows)
+        code = f"static const float4 Table[{len(rows)}] = {{\n\t{table}\n}};\nreturn Table[clamp(int(Id.x + 0.5), 0, {len(rows) - 1})];"
+        node = g.node(unreal.MaterialExpressionVertexInterpolator)
+        g.wire(g.custom(code, {"Id": g.uv(1)}, 4, None, name), node, "VS")
+        return (node, "PS")
+
+    slot, tone = looked_up("Slot", 0), looked_up("Tone", 1)
+    eye = g.view_in(unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+
+    def layer(name, deep):
+        uv = g.custom(CITY_UV.replace("Deep", str(deep)), {"UV": g.uv(), "Slot": slot, "Eye": eye}, 3, None, "Layer" + name)
+        node = g.node(unreal.MaterialExpressionTextureSampleParameter2DArray, parameter_name=name, sampler_type=KIND[name],
+                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS, texture=tw_textures.get("T_City_" + name))
+        g.wire(uv, node, "UVs")
+        return (node, "RGB")
+
+    g.lit(CITY, {
+        "BC": layer("BC", 1.0), "ORM": layer("ORM", 0.0), "NoiseA": (g.texture("NoiseA", "T_FX_Noise", "DATA", macro_uv(g, 12)), "RGB"),
+        "NoiseB": (g.texture("NoiseB", "T_FX_Noise", "DATA", macro_uv(g, 47)), "RGB"),
+        "Moss": (g.texture("Moss", "T_MossGround_BC", "BC", macro_uv(g, 2)), "RGB"),
+        "VC": g.vertex(), "VA": g.vertex("A"), "Slot": slot, "Tone": tone, "T": g.time(), "Eye": g.view(),
+        "Wetness": g.mpc("Wetness"), "Flash": g.scalar("Flash", 0),
+    }, scaled_normal(g, layer("N", 0.0)))
+    return g.finish()
+
+
+def city():
+    """まとめ描きの材質。配列かシェーダーに問題があれば作らず、メッシュは元のスロットのまま取り込む (重いが見た目は同じ)"""
+    r = tw.report()
+    before = len(r.errors)
+    if not tw_merge.ENABLED:
+        r.info("slot merging is switched off in tw_merge.py")
+    elif tw_textures.city_ready():
+        with r.guard("M_City"):
+            m_city()
+            mi = tw.make(tw_merge.SLOT, tw.MATERIALS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(mi, tw.load(tw.MATERIALS + "/M_City"))
+            MEL.update_material_instance(mi)
+            tw.save(mi)
+            r.count("material instances")
+        if len(r.errors) == before:
+            return
+    r.warn("MI_City could not be made: every mesh keeps its own slots and the city needs 4 times more draw calls")
+    if tw.EAL.does_asset_exist(f"{tw.MATERIALS}/{tw_merge.SLOT}"):
+        tw.EAL.delete_asset(f"{tw.MATERIALS}/{tw_merge.SLOT}")
 
 
 def m_hero():
@@ -579,7 +758,7 @@ def m_reflex():
     return g.finish()
 
 
-GLOWING = "Opac = Info.x;\nreturn S.rgb * Tone * Info.x;"
+GLOWING = "Opac = Info.x;\nreturn S.rgb * Tone;"               # 加算でも不透明度はエンジンが掛ける。ここでも掛けると 2 乗になる
 HAZY = "Opac = S.a * Info.x;\nreturn S.rgb * Tone;"
 MASTERS = {
     "M_World": m_world, "M_Hero": m_hero, "M_Glass": lambda: m_glass("M_Glass", False), "M_GlassLit": lambda: m_glass("M_GlassLit", True),
@@ -588,7 +767,7 @@ MASTERS = {
     "M_FxTracer": lambda: m_fx("M_FxTracer", "T_FX_Spark", PLAIN, GLOWING, True),
     "M_FxMuzzle": lambda: m_fx("M_FxMuzzle", "T_FX_Muzzle", MUZZLE, GLOWING, True),
     "M_FxGlow": lambda: m_fx("M_FxGlow", "T_FX_Glow", PLAIN, GLOWING, True),
-    "M_FxRing": lambda: m_fx("M_FxRing", "T_FX_Ring", PLAIN, "Opac = Info.x;\nreturn S.rgb * S.a * Tone * Info.x;", True),
+    "M_FxRing": lambda: m_fx("M_FxRing", "T_FX_Ring", PLAIN, "Opac = S.a * Info.x;\nreturn S.rgb * Tone;", True),
     "M_FxSmoke": lambda: m_fx("M_FxSmoke", "T_FX_Smoke", FLIPBOOK.replace("GRID", "8.0"), HAZY, False),
     "M_FxDust": lambda: m_fx("M_FxDust", "T_FX_Dust", PLAIN, HAZY, False),
     "M_FxSplash": lambda: m_fx("M_FxSplash", "T_FX_Splash", FLIPBOOK.replace("GRID", "4.0"), HAZY, False),
@@ -688,7 +867,9 @@ def mark(names):
     h = hashlib.sha1()
     with open(os.path.abspath(__file__).replace(".pyc", ".py"), "rb") as f:
         h.update(f.read())
-    h.update(repr((names, sorted(tw_textures.sources()))).encode())
+    h.update(repr((names, sorted(tw_textures.sources()), tw_merge.mark(), tw_textures.city_ready())).encode())
+    if os.path.isfile(SKY_FILE):
+        h.update(tw.signature(SKY_FILE).encode())
     for data in ("sun.json", "sun_shadow.json", "tints.json"):
         h.update(repr(tw.read_json("Data", data)).encode())
     return h.hexdigest()
@@ -699,7 +880,7 @@ def build(state, force=False):
     names = slots()
     now = mark(names)
     first = tw.MATERIALS + "/M_World"
-    if not force and state.fresh(first, now) and all(tw.EAL.does_asset_exist(f"{tw.MATERIALS}/{n}") for n in (*names, *MASTERS)):
+    if not force and state.fresh(first, now) and all(tw.EAL.does_asset_exist(f"{tw.MATERIALS}/{n}") for n in (*names, *MASTERS, *([tw_merge.SLOT] if tw_merge.ENABLED else []))):
         r.count("materials kept", len(names) + len(MASTERS))
         return
     before = len(r.errors)
@@ -715,6 +896,7 @@ def build(state, force=False):
             step(name)
             with r.guard(name):
                 instance(name, tints)
+        city()
     if len(r.errors) == before:
         state.done(first, now)
         state.save()

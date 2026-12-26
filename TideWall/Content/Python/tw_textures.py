@@ -1,4 +1,5 @@
 """テクスチャの取り込みと設定 (SourceAssets/Textures -> /Game/TideWall/Textures)"""
+import hashlib
 import os
 import re
 import struct
@@ -7,6 +8,7 @@ import zlib
 import unreal
 
 import tw_common as tw
+import tw_merge
 
 RULES = 3                      # 設定を変えたら上げる。全テクスチャを取り込み直す
 TC, TG, MIP = unreal.TextureCompressionSettings, unreal.TextureGroup, unreal.TextureMipGenSettings
@@ -15,7 +17,8 @@ TC, TG, MIP = unreal.TextureCompressionSettings, unreal.TextureGroup, unreal.Tex
 TILING = {
     "StoneAshlar", "StoneRubble", "StoneTrim", "Cobble", "Flagstone", "PlasterLime", "PlasterWorn", "BrickOld", "TimberOak",
     "WoodPlank", "WoodPaint", "RoofClay", "RoofSlate", "CopperPatina", "IronForged", "IronRust", "SteelPaint", "BrassAged",
-    "MossGround", "GravelWet", "CanvasCloth", "RopeHemp", "LeatherWorn", "WaterFlow", "GlassOld", "GlassWindow", "GlassLit",
+    "MossGround", "GravelWet", "CanvasCloth", "RopeHemp", "LeatherWorn", "WaterFlow", "GlassOld", "GlassWindow", "GlassLit", "City",
+    *tw_merge.LAYERS,
 }
 
 
@@ -185,7 +188,46 @@ def build(state, force=False):
                     state.done(f"{tw.TEXTURES}/{name}", mark)
                     r.count("textures imported")
             state.save()
+    city(state, force)
     unreal.SystemLibrary.collect_garbage()
+
+
+def city(state, force=False):
+    """街を 1 つのマテリアルで描くための配列 T_City_BC / N / ORM。段の順番は tw_merge.LAYERS"""
+    r = tw.report()
+    files = sources()
+    for kind in ("BC", "N", "ORM"):
+        name = "T_City_" + kind
+        with r.guard(name):
+            parts = [f"T_{layer}_{kind}" for layer in tw_merge.LAYERS]
+            gone = [p for p in parts if p not in files]
+            if gone:
+                raise RuntimeError("missing " + ", ".join(gone))
+            mark = "|".join([str(RULES), *(tw.signature(files[p], p) for p in parts)])
+            mark = hashlib.sha1(mark.encode()).hexdigest()
+            if not force and state.fresh(f"{tw.TEXTURES}/{name}", mark) and city_ready():
+                r.count("texture arrays kept")
+                continue
+            layers = [get(p) for p in parts]
+            if not all(isinstance(t, unreal.Texture2D) for t in layers):
+                raise RuntimeError("some layers were not imported")
+            array = tw.make(name, tw.TEXTURES, unreal.Texture2DArray, unreal.Texture2DArrayFactory())
+            tw.sp(array, layers[:1], "source_textures")          # 1 段目で大きさと形式が決まり、残りはそれに合わせて足される
+            tw.sp(array, layers, "source_textures")
+            values = {k: v for k, v in settings(name, kind).items() if k != "flip_green_channel"}
+            tw.props(array, **values)
+            if array.get_editor_property("srgb") != values["srgb"]:
+                tw.sp(array, values["srgb"], "srgb")
+            tw.save(array)
+            if len(array.get_editor_property("source_textures")) != len(layers):
+                raise RuntimeError("the array did not take all layers")
+            state.done(f"{tw.TEXTURES}/{name}", mark)
+            r.count("texture arrays built")
+    state.save()
+
+
+def city_ready():
+    return all(isinstance(get("T_City_" + kind), unreal.Texture2DArray) for kind in ("BC", "N", "ORM"))
 
 
 def get(name):

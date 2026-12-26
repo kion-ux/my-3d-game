@@ -20,7 +20,12 @@ import tw_materials
 import tw_meshes
 import tw_textures
 
-CELL = 12000.0                 # 1 つの入れ物が受け持つ広さ (cm)。遠い区画をまとめて描かずに済む
+# 1 つの入れ物が受け持つ広さ (cm)。細かいほど遮蔽で消える入れ物が増え、粗いほど見えている入れ物 (= 描画回数) が減る。
+# Tools/perf_estimate.py で比べると、260 m 四方のこの街では「メッシュごとに 1 つ」が最も軽い (最悪の地点で 460 -> 388 回)。
+# HISM は中の 1 体ずつを視錐台・距離・LOD で選ぶので、まとめても画面の外の物は描かれない。FAR = 遊べる範囲の外の遠景
+CELLS = {"building": 0.0, "prop": 0.0, "gimmick": 0.0, "ground": 0.0, "helper": 0.0}         # 0 = 分けない
+FAR = ("SM_FarHouse", "SM_Weir_Far")
+CASTERS = (4500.0, 3200.0)     # 近くの影 (CSM) を落とす静物の距離: 建物と背の高い物 / 低い小物。それより遠い影は T_SunDepth が受け持つ
 TAG = "TWBuild"                # この印の付いたアクターだけを作り直す。手で足したものは残る
 MAX_LIGHTS = 24
 FLAGS = {"NoHook": 1, "NoWallRun": 2, "Climb": 4, "Enemy": 8, "Hurt": 16}          # ETWSurfaceFlags
@@ -94,7 +99,7 @@ def look_of(name, extra):
     data = tw_meshes.kit().get(name, {})
     info = tw_meshes.manifest(name) or {"size_cm": [0, 0, 0], "collisions": 0, "tris": 0}
     kind, size = tw_meshes.kind_of(name), max(info["size_cm"])
-    far = name.startswith(("SM_FarHouse", "SM_Weir_Far"))
+    far = name.startswith(FAR)
     floor = extra.get("floor", data.get("floor", "Stone"))
     house = name.startswith(("SM_House", "SM_Warehouse", "SM_Cathedral", "SM_GuildHall", "SM_MarketHall", "SM_GateHouse", "SM_FarHouse"))
     cull = 0.0
@@ -107,8 +112,11 @@ def look_of(name, extra):
         "flags": sum(FLAGS[f] for f in extra.get("flags", data.get("flags", []))),
         # 地面だけは UCX が無くても当たる (形そのものを使う)
         "collision": bool(extra.get("collision", (info["collisions"] > 0 or kind == "ground") and not wet)),
-        "shadow": bool(extra.get("shadow", not (far or wet or kind in ("helper", "ground") or size < 80))),
+        # 巻いた縄・平らな地面・壁に張り付く蔦は近くの影を落とさない。地面は擁壁や岸壁のある区画だけが落とす
+        "shadow": bool(extra.get("shadow", not (far or wet or kind == "helper" or size < 80 or (size < 300 and info["size_cm"][2] < 25)
+                                                or (kind == "ground" and info["size_cm"][2] < 500) or name.startswith("SM_Ivy")))),
         "cull": float(extra.get("cull", cull)), "kind": kind, "tris": info["tris"],
+        "cell": 0.0 if far else CELLS.get(kind, 12000.0), "caster": CASTERS[0 if info["size_cm"][2] > 200 else 1],
     }
 
 
@@ -116,7 +124,7 @@ def plan(layout):
     """置くものをすべて決める。ここまではエンジンに触らないので手元で検査できる"""
     r = tw.report()
     known = tw_meshes.sources()
-    cells, hooks, lamps, tris = [], [], [], 0
+    cells, casters, hooks, lamps, tris = [], [], [], [], 0
     reach = 0.0
     for name, entry in sorted(layout.get("instances", {}).items()):
         extra = entry if isinstance(entry, dict) else {}
@@ -136,9 +144,12 @@ def plan(layout):
                 look[key] = "Stone"
         groups = {}
         for place in places:
-            groups.setdefault((math.floor(place[0][0] / CELL), math.floor(place[0][1] / CELL)), []).append(place)
+            wide = look["cell"]                              # 0 = 分けない
+            groups.setdefault((math.floor(place[0][0] / wide), math.floor(place[0][1] / wide)) if wide else (0, 0), []).append(place)
             reach = max(reach, math.hypot(place[0][0], place[0][1]))
         cells += [{"mesh": name, "cell": c, "places": g, "look": look} for c, g in sorted(groups.items())]
+        if look["shadow"]:
+            casters.append({"mesh": name, "places": places, "look": look})
         tris += look["tris"] * len(places)
         data = tw_meshes.kit().get(name, {})
         for place in places:
@@ -180,7 +191,7 @@ def plan(layout):
     if len(lights) > MAX_LIGHTS:
         r.warn(f"{len(lights)} lights, only the first {MAX_LIGHTS} are used")
         lights = lights[:MAX_LIGHTS]
-    return {"cells": cells, "gimmicks": gimmicks, "zones": [z for z in layout.get("zones", []) if z.get("kind") in ZONES],
+    return {"cells": cells, "casters": casters, "gimmicks": gimmicks, "zones": [z for z in layout.get("zones", []) if z.get("kind") in ZONES],
             "nav": plan_nav(layout.get("nav", {}), hooks), "lights": lights, "reach": reach, "start": layout.get("player_start")}
 
 
@@ -267,6 +278,30 @@ def own_class(name):
     return cls
 
 
+def transforms(places):
+    return [unreal.Transform(location=tw.vec(at), rotation=unreal.Rotator(roll=t[0], pitch=t[1], yaw=t[2]), scale=tw.vec(size))
+            for at, t, size in places]
+
+
+def place_casters(stage, casters):
+    """影だけを落とす入れ物。姿は描かず、目の近くの物だけが CSM に入る。
+
+    見える入れ物に影も任せると、太陽側に 100 m 並ぶ小物まで毎フレーム影の深度に描かれ、描画回数の半分を占めてしまう。
+    """
+    cls = own_class("InstanceSet")
+    for item in casters:
+        name = item["mesh"]
+        mesh = tw_meshes.shadow_twin(name)
+        if mesh is None:
+            continue
+        with tw.report().guard("shadow of " + name):
+            actor = stage.spawn(cls, expand((0.0, 0.0, 0.0)), "影_" + name[3:], "街/影")
+            actor.set_instances(mesh, transforms(item["places"]), False, True, item["look"]["caster"])
+            shape = actor.get_component_by_class(unreal.HierarchicalInstancedStaticMeshComponent)
+            tw.props(shape, hidden_in_game=True, cast_hidden_shadow=True)
+            tw.report().count("shadow sets")
+
+
 def place_cells(stage, cells, step):
     cls = own_class("InstanceSet")
     folders = {"building": "街/建物", "prop": "街/小物", "ground": "街/地面", "gimmick": "街/据え付け", "helper": "街/水面"}
@@ -279,14 +314,13 @@ def place_cells(stage, cells, step):
             tw.report().error(f"{name} is not imported, {len(cell['places'])} instances skipped")
             continue
         with tw.report().guard(f"{name} {cell['cell']}"):
-            centre = [(c + 0.5) * CELL for c in cell["cell"]] + [0.0]
+            centre = [(c + 0.5) * look["cell"] for c in cell["cell"]] + [0.0]
             folder = "堰" if name.startswith("SM_Weir") else folders.get(look["kind"], "街/その他")
             actor = stage.spawn(cls, expand(centre), f"{name[3:]}_{cell['cell'][0]}_{cell['cell'][1]}", folder)
             tw.props(actor, wall_surface=surface[look["wall"]], floor_surface=surface[look["floor"]], slope_surface=surface[look["slope"]],
                      surface_flags=look["flags"])
-            moves = [unreal.Transform(location=tw.vec(at), rotation=unreal.Rotator(roll=t[0], pitch=t[1], yaw=t[2]), scale=tw.vec(size))
-                     for at, t, size in cell["places"]]
-            actor.set_instances(mesh, moves, look["collision"], look["shadow"], look["cull"])
+            moves = transforms(cell["places"])
+            actor.set_instances(mesh, moves, look["collision"], False, look["cull"])      # 影は place_casters の入れ物が落とす
             if actor.num_instances() != len(moves):
                 tw.report().error(f"{name}: {actor.num_instances()} of {len(moves)} instances were placed")
             tw.report().count("instance sets")
@@ -338,15 +372,15 @@ def place_sky(stage, scene):
         tw.props(light, intensity=3.4, light_color=unreal.Color(r=255, g=217, b=168, a=255), light_source_angle=0.6, cast_shadows=True,
                  cast_dynamic_shadows=True, dynamic_shadow_distance_movable_light=near, dynamic_shadow_distance_stationary_light=near,
                  dynamic_shadow_cascades=3, cascade_distribution_exponent=2.2, cascade_transition_fraction=0.1,
-                 shadow_distance_fadeout_fraction=0.25, shadow_bias=0.5, shadow_slope_bias=0.5, enable_light_shaft_bloom=False,
+                 shadow_distance_fadeout_fraction=tw_materials.SHADOW_FADE, shadow_bias=0.5, shadow_slope_bias=0.5, enable_light_shaft_bloom=False,
                  enable_light_shaft_occlusion=False, atmosphere_sun_light=False)
     with r.guard("sky light"):
         actor = stage.spawn(unreal.SkyLight, (high, (0.0, 0.0, 0.0), ones), "天空光", "光")
         light = actor.get_component_by_class(unreal.SkyLightComponent)
         light.set_mobility(movable)
         cube = tw_textures.get("T_Sky_IBL")
-        low = [0.22 * c for c in sky["horizon"]]
-        tw.props(light, intensity=0.9, cubemap_resolution=128, real_time_capture=False, lower_hemisphere_is_black=True,
+        low = [tw_materials.GROUND_GLOW * c for c in sky["horizon"]]
+        tw.props(light, intensity=tw_materials.SKY_POWER, cubemap_resolution=128, real_time_capture=False, lower_hemisphere_is_black=True,
                  lower_hemisphere_color=tw.color(low))
         if isinstance(cube, unreal.TextureCube):
             tw.props(light, source_type=unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP, cubemap=cube)
@@ -380,6 +414,7 @@ def place_sky(stage, scene):
                       lens_flare_intensity=0.0, ambient_occlusion_intensity=0.0)
         tw.props(look, **{f"override_{k}": True for k in values}, **values)
         tw.props(actor, settings=look, unbound=True)
+    # NEAR_SHADOW より奥の日かげは色が 0 (tw_materials の LIT_TAIL) で灯りを受けない。描いても重いだけなので、そこまでで消す
     for number, item in enumerate(scene["lights"]):
         with r.guard(f"light {number}"):
             actor = stage.spawn(unreal.PointLight, expand(item["at"][:3]), f"灯り{number:02d}", "光/灯り")
@@ -388,7 +423,7 @@ def place_sky(stage, scene):
             shade = [int(255 * min(1.0, max(0.0, c))) for c in item.get("color", (1.0, 0.72, 0.42))]
             tw.props(lamp, intensity_units=unreal.LightUnits.CANDELAS, intensity=float(item.get("intensity", 6.0)),
                      light_color=unreal.Color(r=shade[0], g=shade[1], b=shade[2], a=255), attenuation_radius=min(600.0, float(item.get("radius", 550.0))),
-                     cast_shadows=False, max_draw_distance=6000.0, max_distance_fade_range=1200.0)
+                     cast_shadows=False, max_draw_distance=tw_materials.NEAR_SHADOW, max_distance_fade_range=0.35 * tw_materials.NEAR_SHADOW)
             r.count("lights")
 
 
@@ -419,6 +454,7 @@ def build():
     stage.clear()
     with tw.progress(len(scene["cells"]) + 2, "レベル") as step:
         place_cells(stage, scene["cells"], step)
+        place_casters(stage, scene["casters"])
         step("仕掛け")
         place_play(stage, scene)
         step("光")

@@ -5,14 +5,16 @@ import unreal
 
 import tw_common as tw
 import tw_materials
+import tw_merge
 
-RULES = 2                      # 設定を変えたら上げる。全メッシュを取り込み直す
+RULES = 3                      # 設定を変えたら上げる。全メッシュを取り込み直す
 TOLERANCE = 0.8                # cm
 
 # (三角形の割合, 画面に占める大きさ)。先頭が最も細かい
 LODS = {
-    "building": ((1.0, 1.0), (0.45, 0.45), (0.18, 0.20), (0.06, 0.08)),
+    "building": ((1.0, 1.0), (0.45, 0.52), (0.18, 0.22), (0.06, 0.08)),    # 家なら 18 / 44 / 120 m で切り替わる。消えることは無い
     "prop": ((1.0, 1.0), (0.45, 0.30), (0.15, 0.10)),
+    "small": ((1.0, 1.0), (0.40, 0.14)),                  # 500〜1200 三角形の小物
     "gimmick": ((1.0, 1.0), (0.50, 0.35), (0.20, 0.12)),
     "enemy": ((1.0, 1.0), (0.50, 0.35), (0.20, 0.12)),
     "boss": ((1.0, 1.0), (0.60, 0.25), (0.30, 0.10)),      # 手すりやトラスが細いので控えめに減らす
@@ -20,6 +22,9 @@ LODS = {
     "ground": ((1.0, 1.0), (0.50, 0.40)),
     "helper": (),
 }
+# 影だけに使う写し (SH_*) の三角形の割合。影の深度は 2〜7 cm の粗さなので、姿ほど細かくなくてよい
+SHADOW_SHARE = {"building": 0.20, "prop": 0.35, "gimmick": 0.35, "ground": 0.35}
+SHADOW_MIN = 500               # これより粗いメッシュは写しを作らず、そのまま影に使う
 # 水路と井戸の水は静か。頂点色 B を泡に使わせない
 SWAP = {("SM_Aqueduct_Bay", "MI_Water"): "MI_Water_Still", ("SM_Aqueduct_End", "MI_Water"): "MI_Water_Still", ("SM_Well", "MI_Water"): "MI_Water_Still"}
 
@@ -103,7 +108,7 @@ def calibrate(table):
         raise RuntimeError("the FBX test import produced no static mesh")
     if best[0] > TOLERANCE:
         r.error(f"no FBX setting reproduces the size of {name} (best {best[0]:.1f} cm off): meshes will have a wrong size or direction")
-    return best[1]
+    return best[1], name
 
 
 def sources():
@@ -119,6 +124,46 @@ def sources():
         else:
             table[name] = (path, info)
     return table
+
+
+def lod_steps(name, info):
+    """[(三角形の割合, 画面に占める大きさ)]。遠景は元から粗いのでそのまま"""
+    if info["tris"] <= 500 or name.startswith("SM_Weir_Far"):
+        return ()
+    return LODS["small" if info["tris"] <= 1200 and kind_of(name) in ("prop", "gimmick") else kind_of(name)]
+
+
+def shadow_twin(name):
+    """影の入れ物が使う粗い写し。LOD は 1 段だけ (段が増えると影の描画回数も増える)。粗くできないメッシュは元のまま使う"""
+    mesh, info = get(name), manifest(name)
+    share = SHADOW_SHARE.get(kind_of(name))
+    if mesh is None or share is None or info["tris"] <= SHADOW_MIN:
+        return mesh
+    path = f"{tw.MESHES}/Shadow/SH_{name[3:]}"
+    twin = tw.load(path)
+    if isinstance(twin, unreal.StaticMesh):
+        return twin
+    twin = tw.EAL.duplicate_asset(f"{tw.MESHES}/{name}", path)
+    if not isinstance(twin, unreal.StaticMesh):
+        tw.report().warn(f"{name}: no shadow copy could be made, the full mesh casts the shadow")
+        return mesh
+    sm = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    sm.remove_collisions(twin)
+    reduce(sm, twin, ((share, 1.0),))
+    tw.save(twin)
+    tw.report().count("shadow meshes")
+    return twin
+
+
+def reduce(sm, mesh, steps):
+    plan = unreal.StaticMeshReductionOptions()
+    rows = []
+    for share, screen in steps:
+        row = unreal.StaticMeshReductionSettings()
+        tw.props(row, percent_triangles=share, screen_size=screen)
+        rows.append(row)
+    tw.props(plan, auto_compute_lod_screen_size=False, reduction_settings=rows)
+    return sm.set_lods(mesh, plan)
 
 
 def finish(mesh, name, info):
@@ -142,16 +187,9 @@ def finish(mesh, name, info):
         tw.sp(nanite, False, "enabled")
         sm.set_nanite_settings(mesh, nanite)
 
-    steps = LODS[kind] if info["tris"] > 1200 else ()
+    steps = lod_steps(name, info)
     if steps:
-        plan = unreal.StaticMeshReductionOptions()
-        rows = []
-        for share, screen in steps:
-            row = unreal.StaticMeshReductionSettings()
-            tw.props(row, percent_triangles=share, screen_size=screen)
-            rows.append(row)
-        tw.props(plan, auto_compute_lod_screen_size=False, reduction_settings=rows)
-        if sm.set_lods(mesh, plan) < len(steps):
+        if reduce(sm, mesh, steps) < len(steps):
             r.warn(f"{name}: only {mesh.get_num_lods()} of {len(steps)} LODs were made")
 
     hulls = sm.get_convex_collision_count(mesh) + sm.get_simple_collision_count(mesh)
@@ -183,9 +221,12 @@ def assign(mesh, name):
 def build(state, force=False):
     r = tw.report()
     table = sources()
-    todo = {}
+    todo, marks = {}, {}
+    # MI_City があるときだけスロットをまとめる。無いときは元のスロットのまま
+    merge = tw_merge.ENABLED and tw_materials.get(tw_merge.SLOT) is not None
+    r.info(f"slots are merged: {merge}")
     for name, (path, info) in table.items():
-        mark = tw.signature(path, RULES, kind_of(name), info["slots"])
+        mark = marks[name] = tw.signature(path, RULES, kind_of(name), lod_steps(name, info), tw_merge.mark() if merge and tw_merge.plan(info) else info["slots"])
         if force or not state.fresh(f"{tw.MESHES}/{name}", mark):
             todo[name] = mark
         else:
@@ -193,7 +234,9 @@ def build(state, force=False):
     if not todo:
         return
     tw.cvar("Interchange.FeatureFlags.Import.FBX 0")
-    variant = calibrate(table)
+    variant, probe = calibrate(table)
+    # 試したメッシュは設定が初期値に戻っているので、更新が無くても必ず仕上げ直す
+    todo[probe] = marks[probe]
     names = list(todo)
     with tw.progress(len(names), "メッシュ") as step:
         for first in range(0, len(names), 12):
@@ -204,12 +247,17 @@ def build(state, force=False):
                 for name in part:
                     # 頂点色の有無で設定が変わるので 1 件ずつ渡す
                     path, info = table[name]
+                    if merge:
+                        path = tw_merge.merged(path, name, info)
                     got.update(tw.import_files([(path, tw.MESHES, name)], lambda i=info: options(i, variant)))
                 for name, mesh in got.items():
                     with r.guard(name):
                         if not isinstance(mesh, unreal.StaticMesh):
                             raise RuntimeError(f"imported as {type(mesh).__name__}")
                         finish(mesh, name, table[name][1])
+                        twin = f"{tw.MESHES}/Shadow/SH_{name[3:]}"      # 影の写しは tw_level が作り直す
+                        if tw.EAL.does_asset_exist(twin):
+                            tw.EAL.delete_asset(twin)
                         state.done(f"{tw.MESHES}/{name}", todo[name])
             state.save()
             unreal.SystemLibrary.collect_garbage()

@@ -1,5 +1,7 @@
 package dev.kiso.ninkai.client.jutsu.saton;
 
+import net.neoforged.fml.ModLoadingContext;
+
 /** 砂遁の演出レシピ登録（クライアント専用） */
 public final class SatonFx {
     private SatonFx() {}
@@ -7,5 +9,6 @@ public final class SatonFx {
     public static void init() {
         SunaTsunamiFx.register();
         KuroganeFx.register();
+        SunaKyojinFx.register(ModLoadingContext.get().getActiveContainer().getEventBus());
     }
 }

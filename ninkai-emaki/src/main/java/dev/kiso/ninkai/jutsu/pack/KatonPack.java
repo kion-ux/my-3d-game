@@ -13,12 +13,13 @@ import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
 import dev.kiso.ninkai.jutsu.pack.katon.InseiOtoshi;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
+import dev.kiso.ninkai.jutsu.pack.katon.Sanjakudama;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
 import dev.kiso.ninkai.jutsu.pack.katon.Suzaku;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 火遁の10術を登録する。 */
+/** 火遁の術を登録する。 */
 public final class KatonPack {
     private static final School S = School.KATON;
 
@@ -46,6 +47,11 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, InseiOtoshi> INSEI_OTOSHI = NkJutsu.register(S, "insei_otoshi",
         () -> new InseiOtoshi(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, UMA, HITSUJI, TATSU, I, TORA).chakra(90).cooldown(900).pose("cast_sky").ai(10, 40)));
+
+    // ---- 追加の術（設計は tools/data/plus_katon.py）
+
+    public static final DeferredHolder<Jutsu, Sanjakudama> SANJAKUDAMA = NkJutsu.register(S, "sanjakudama",
+        () -> new Sanjakudama(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, NE, INU, I, UMA, TORA).chakra(95).cooldown(1200).pose("jutsu_sanjakudama").ai(6, 32)));
 
     private KatonPack() {}
 

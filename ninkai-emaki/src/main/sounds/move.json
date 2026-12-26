@@ -1,25 +1,4 @@
 {
-  "move.dash": {
-    "subtitle": "subtitles.ninkai.move.dash",
-    "sounds": [
-      {
-        "name": "ninkai:move/dash_1",
-        "volume": 0.8
-      },
-      {
-        "name": "ninkai:move/dash_2",
-        "volume": 0.8
-      },
-      {
-        "name": "ninkai:move/dash_3",
-        "volume": 0.8
-      },
-      {
-        "name": "ninkai:move/dash_4",
-        "volume": 0.8
-      }
-    ]
-  },
   "move.air_jump": {
     "subtitle": "subtitles.ninkai.move.air_jump",
     "sounds": [
@@ -188,6 +167,86 @@
       {
         "name": "ninkai:move/slide_3",
         "volume": 0.85
+      }
+    ]
+  },
+  "move.dash": {
+    "subtitle": "subtitles.ninkai.move.dash",
+    "sounds": [
+      {
+        "name": "ninkai:move/dash_1",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:move/dash_2",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:move/dash_3",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:move/dash_4",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "move.dash_side": {
+    "subtitle": "subtitles.ninkai.move.dash_side",
+    "sounds": [
+      {
+        "name": "ninkai:move/dash_side_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/dash_side_2",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/dash_side_3",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/dash_side_4",
+        "volume": 0.8
+      }
+    ]
+  },
+  "move.dash_air": {
+    "subtitle": "subtitles.ninkai.move.dash_air",
+    "sounds": [
+      {
+        "name": "ninkai:move/dash_air_1",
+        "volume": 0.75
+      },
+      {
+        "name": "ninkai:move/dash_air_2",
+        "volume": 0.75
+      },
+      {
+        "name": "ninkai:move/dash_air_3",
+        "volume": 0.75
+      }
+    ]
+  },
+  "move.dash_brake": {
+    "subtitle": "subtitles.ninkai.move.dash_brake",
+    "sounds": [
+      {
+        "name": "ninkai:move/dash_brake_1",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/dash_brake_2",
+        "volume": 0.8
+      },
+      {
+        "name": "ninkai:move/dash_brake_3",
+        "volume": 0.8
       }
     ]
   },

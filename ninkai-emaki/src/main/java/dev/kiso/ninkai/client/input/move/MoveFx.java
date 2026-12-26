@@ -36,12 +36,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * 見えている全プレイヤーの {@link NinjaStatus#move} から各クライアントが自分で出す（通信しない）。
  */
 public final class MoveFx {
-    private static final FxRamp GHOST = FxRamp.stops(0F, 0x0B0A10, 0.55F, 0x23202B, 0.85F, 0x5A5668, 1F, 0xD9D4E2);
-
     private MoveFx() {}
 
     public static void register() {
-        FxRegistry.register("move/dash", MoveFx::dash);
+        FxRegistry.register("move/dash", DashFx::dash);
+        FxRegistry.register("move/brake", DashFx::brake);
         FxRegistry.register("move/air_jump", MoveFx::airJump);
         FxRegistry.register("move/wall_jump", MoveFx::wallJump);
         FxRegistry.register("move/charge_jump", MoveFx::chargeJump);
@@ -84,8 +83,11 @@ public final class MoveFx {
             double sx = p.getX() - p.xo, sz = p.getZ() - p.zo, speed = Math.sqrt(sx * sx + sz * sz);
             Vec3 v = new Vec3(sx, p.getY() - p.yo, sz);
             switch (s.move) {
-                case NINJA_RUN -> {
-                    if (p.onGround() && speed > 0.3 && p.tickCount % 4 == 0) {
+                case NINJA_RUN, SHIKKU -> {
+                    DashFx.running(p, v, speed, first);
+                    if (WaterSurface.standing(p, 0.6)) {
+                        if (p.tickCount % 3 == 0) waterStep(p, v, speed);
+                    } else if (p.onGround() && speed > 0.3 && p.tickCount % 4 == 0) {
                         FxContext c = context(p, p.position().subtract(v.scale(0.8)), v);
                         kick(c, foot(p, c.pos, v), v.normalize().scale(-1), 0.26F);
                     }
@@ -156,43 +158,6 @@ public final class MoveFx {
 
     // ------------------------------------------------------------ 一瞬の動き
 
-    /** 瞬身: 蹴った場所に土煙、体の軌跡に墨の残像、進む向きに細い風の線 */
-    private static void dash(FxContext c) {
-        Entity e = c.entity();
-        boolean first = c.mine() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
-        Vec3 feet = c.pos.add(0, -(e == null ? 0.9 : e.getBbHeight() * 0.5), 0);
-        if (e == null || e.onGround()) {
-            kick(c, feet, c.dir.scale(-1), 0.75F);
-            c.after(3, () -> kick(c, e == null ? feet : e.position(), c.dir.scale(-1), 0.5F));
-        }
-        windRing(c, c.pos, c.dir, 1.15F, 8);
-        if (e != null && !first) {
-            FxStyle ink = FxContext.ghostStyle(GHOST, 0F).lit(0.35F).alpha(0.72F).fresnel(0.15F, 0.35F);
-            for (int i = 0; i < 4; i++) {
-                int k = i;
-                c.after(1 + i, () -> c.ghost(e, ink.alpha(0.5F + k * 0.09F), 6 + k));
-            }
-        }
-        FxStyle line = FxStyle.strip().ramp(FxRamp.WHITE).glow(0.35F).bloom(0.15F).edgeSoft(0.5F);
-        float[] a = new float[7 * 3];
-        for (int i = 0; i < a.length; i++) a[i] = c.random.nextFloat();
-        Vec3 side = new Vec3(-c.dir.z, 0, c.dir.x);
-        c.draw(9, (d, t, age) -> {
-            for (int i = 0; i < 7; i++) {
-                double y = -0.75 + 1.6 * a[i * 3], x = (a[i * 3 + 1] - 0.5) * 1.3, delay = a[i * 3 + 2] * 3;
-                double u = (age - delay) / 6;
-                if (u <= 0 || u >= 1) continue;
-                double head = 5.2 * (1 - (1 - u) * (1 - u)), len = 1.9 * Math.sin(Math.PI * u);
-                Vec3 o = c.pos.add(side.scale(x)).add(0, y, 0);
-                d.beam(line.alpha((float) (0.55 * Math.sin(Math.PI * u))), o.add(c.dir.scale(Math.max(0, head - len))), o.add(c.dir.scale(head)), 0.018F);
-            }
-        });
-        if (c.mine()) {
-            FxScreen.speedLines(first ? 0.4F : 0.16F, 7, 0xF4F1EA);
-            if (first) FxScreen.radialBlur(0.22F, 6);
-        }
-    }
-
     /** 空中跳躍: 足の下に風の足場が開いて散る */
     private static void airJump(FxContext c) {
         Vec3 at = c.pos.add(0, -0.05, 0);
@@ -232,7 +197,7 @@ public final class MoveFx {
     }
 
     /** 縁の破れた輪。白い舌が不揃いに立ち、外へ走りながら千切れる */
-    private static void tornRing(FxContext c, Vec3 at, float k, int life) {
+    static void tornRing(FxContext c, Vec3 at, float k, int life) {
         FxStyle torn = FxStyle.tile("slash", "noise").uvA(5, 1).scrollA(0.01F, 0.03F).uvB(7, 1.4F).scrollB(-0.01F, 0.02F).calm(0.45F).ramp(FxRamp.WHITE).glow(0.25F).lit(0.35F).edge(0, 0.35F);
         float ph = c.rand(0, 6.28F);
         c.draw(life, (d, t, age) -> {
@@ -536,7 +501,7 @@ public final class MoveFx {
     // ------------------------------------------------------------ 部品
 
     /** 向き n を向いた、薄い風の輪 */
-    private static void windRing(FxContext c, Vec3 at, Vec3 n, float size, int life) {
+    static void windRing(FxContext c, Vec3 at, Vec3 n, float size, int life) {
         FxStyle s = FxStyle.sprite("wind_ring").ramp(FxRamp.WHITE).glow(0.25F).lit(0.4F).bloom(0.1F).alpha(0.85F);
         float turn = c.rand(0, 360);
         c.draw(life, (d, t, age) -> d.at(at).face(n).rotZ(turn).quad(s.frameAt(t), size, size));
@@ -554,7 +519,7 @@ public final class MoveFx {
     }
 
     /** 足が地面を蹴った土煙。dir=煙の流れる向き */
-    private static void kick(FxContext c, Vec3 at, Vec3 dir, float size) {
+    static void kick(FxContext c, Vec3 at, Vec3 dir, float size) {
         FxStyle s = FxStyle.sprite("dust_kick").ramp(c.dustRamp(at)).matte().alpha(0.9F);
         Vec3 flow = new Vec3(dir.x, 0, dir.z);
         c.draw(13, (d, t, age) -> d.billboard(s.frameAt(t), at.add(flow.scale(0.5 * size * t)).add(0, size * 0.42, 0), size, 0));
@@ -573,7 +538,7 @@ public final class MoveFx {
         return FxRamp.from(FxRamp.mix(col == 0 ? 0xB8A98A : col, 0xD9D2C4, 0.45F));
     }
 
-    private static FxContext context(Entity e, Vec3 pos, Vec3 dir) {
+    static FxContext context(Entity e, Vec3 pos, Vec3 dir) {
         return new FxContext(new FxPayload(NkId.of("move/step"), pos, dir, Vec3.ZERO, 1F, -1, e.getId(), -1, e.getRandom().nextInt(), new float[0]));
     }
 }

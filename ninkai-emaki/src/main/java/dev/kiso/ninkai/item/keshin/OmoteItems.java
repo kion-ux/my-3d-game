@@ -1,0 +1,26 @@
+package dev.kiso.ninkai.item.keshin;
+
+import dev.kiso.ninkai.item.NkItems;
+import dev.kiso.ninkai.item.NkTabs;
+import dev.kiso.ninkai.keshin.Keshin;
+import java.util.EnumMap;
+import java.util.Map;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+/** 化身の面。系統ごとに1つ */
+public final class OmoteItems {
+    public static final Map<Keshin, DeferredItem<OmoteItem>> ALL = new EnumMap<>(Keshin.class);
+
+    static {
+        for (Keshin k : Keshin.values()) if (k.ready()) ALL.put(k, NkItems.ITEMS.registerItem("omote_" + k.id, p -> new OmoteItem(k, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    }
+
+    private OmoteItems() {}
+
+    public static void init(IEventBus modBus) {
+        for (DeferredItem<OmoteItem> i : ALL.values()) NkTabs.WEAR.add(i::toStack);
+    }
+}

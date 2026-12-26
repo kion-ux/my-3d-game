@@ -38,12 +38,16 @@ public final class ClothBody {
     /** px → ブロックの大きさ */
     float unit = 1F / 16F;
 
+    /** 腰の位置(x, z)と、背の向き(水平)、その確かさ 0..1（宙返りの途中では 0） */
+    private float hipX, hipZ, backX, backZ, sure;
+
     private final Matrix4f m = new Matrix4f();
     private final Vector3f v = new Vector3f();
 
     /** 今のこまの骨から当たりを作る */
     void shapes(Bones bones, Matrix4f root, float squeeze) {
         boxes = 0;
+        sure = 0F;
         for (Box b : BOXES) {
             if (!bones.bone(Rig.NAMES[b.bone], m)) continue;
             root.mul(m, m);
@@ -71,6 +75,16 @@ public final class ClothBody {
             box[i + 17] = b.front * s;                    // 前へ（背へは 0）
             box[i + 18] = (float) Math.sqrt(box[i + 12] * box[i + 12] + box[i + 13] * box[i + 13] + box[i + 14] * box[i + 14]);
             unit = s;
+            if (b.bone == Rig.TORSO) {
+                float hx = box[i + 6], hz = box[i + 8], l = (float) Math.sqrt(hx * hx + hz * hz);
+                sure = Mth.clamp((l - 0.35F) / 0.35F, 0F, 1F) * Mth.clamp(box[i + 4] * 4F + 1F, 0F, 1F);
+                if (l > 1e-3F) {
+                    backX = hx / l;
+                    backZ = hz / l;
+                }
+                hipX = box[i + 9] - box[i + 3] * box[i + 13];
+                hipZ = box[i + 11] - box[i + 5] * box[i + 13];
+            }
             boxes++;
         }
     }
@@ -112,6 +126,17 @@ public final class ClothBody {
             o[i] += (p[i] - o[i]) * 0.30F;
             o[i + 2] += (p[i + 2] - o[i + 2]) * 0.30F;
         }
+    }
+
+    /** 背に掛けた布が、股の間や脇を抜けて体の前へ回らないようにする。@param least 腰からどれだけ後ろに居るか(px) @param k 強さ 0..1 */
+    void behind(float[] p, float[] o, int i, float least, float k) {
+        float d = (p[i] - hipX) * backX + (p[i + 2] - hipZ) * backZ - least * unit;
+        if (d >= 0F || sure <= 0F) return;
+        float x = -d * backX * k * sure, z = -d * backZ * k * sure;
+        p[i] += x;
+        p[i + 2] += z;
+        o[i] += x * 0.75F; // 押し返した勢いで跳ねないように
+        o[i + 2] += z * 0.75F;
     }
 
     /**

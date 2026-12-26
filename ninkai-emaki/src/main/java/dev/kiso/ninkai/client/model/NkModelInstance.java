@@ -59,6 +59,8 @@ public final class NkModelInstance {
     /** 差し替えの絵（色違い）。null ならモデルの既定 */
     @Nullable public ResourceLocation texture;
     @Nullable public ResourceLocation glowTexture;
+    /** 付呪の光を重ねる */
+    public boolean foil;
     private final Map<String, Integer> tintBySlot = new HashMap<>();
     int[] tints = {};
     private final Set<String> hiddenNames = new HashSet<>();

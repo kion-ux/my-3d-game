@@ -167,7 +167,7 @@ public final class Midare {
         long now = level.getGameTime();
         if (m.brokenUntil > now) return false;
         m.calmFrom = now + CALM_AFTER;
-        m.value = Math.min(FULL, m.value + amount * gain(who));
+        m.value = Math.min(FULL, m.value + amount * gain(who) * dev.kiso.ninkai.core.BodyTraits.midareGain(who));
         m.dirty = true;
         watch(level, who);
         if (m.value >= FULL) {

@@ -28,7 +28,7 @@ public final class Defend {
         long now = who.level().getGameTime();
         m.waste = now - m.wasteAt < 9 ? m.waste + 1 : 0;
         m.wasteAt = now;
-        return Math.max(0, WINDOW - Math.max(0, m.waste - 1));
+        return Math.max(0, WINDOW + dev.kiso.ninkai.core.BodyTraits.parryWindow(who) - Math.max(0, m.waste - 1));
     }
 
     /**
@@ -56,6 +56,7 @@ public final class Defend {
             boolean strong = a == ExchangeBrain.Answer.STRONG || brain == null && foe != null && (other != null && other.closing() || (series(who) + 1) % Clash.STEPS == 0);
             Clash.deflect(level, who, foe, toFoe, strong);
             if (who instanceof Player p) NinjaLogic.addStamina(p, 6F);
+            dev.kiso.ninkai.core.BodyTraits.deflected(who, spot);
             if (thrown) {
                 Guard.reflect(direct, who);
             } else if (foe != null) {

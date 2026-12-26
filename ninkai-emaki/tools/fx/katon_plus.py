@@ -1,0 +1,138 @@
+"""火遁の追加の術だけが使う絵。R=熱 G=加算 B=侵食順 A=濃さ
+
+    python3 tools/fx/katon_plus.py [一覧.png]
+
+hanabi_o     … 花火の尾。粒の火が先(右)ほど密で明るい。6コマで瞬く
+hanabi_sen   … 先割れ。星の終わりに乾いた火花が四方へ弾ける。8コマ
+susuki_kage  … 丘の芒の影。3株
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src/main/resources/assets/ninkai/textures/fx')
+
+
+def save(name, frames, cols, fps=20, loop=False, filt='nearest'):
+    h, w = frames[0].shape[:2]
+    rows = -(-len(frames) // cols)
+    im = np.zeros((h * rows, w * cols, 4))
+    for i, f in enumerate(frames):
+        im[i // cols * h:(i // cols + 1) * h, i % cols * w:(i % cols + 1) * w] = f
+    Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'))
+    json.dump({'cols': cols, 'rows': rows, 'frames': len(frames), 'fps': fps, 'loop': loop, 'mode': 'ramp', 'filter': filt}, open(os.path.join(OUT, name + '.json'), 'w'), separators=(',', ':'))
+    return frames
+
+
+def hanabi_o():
+    """芯の細い線に、散って瞬く粒を添える。粒は先ほど密、尾は疎らに千切れる"""
+    W, H, F = 160, 20, 6
+    y, x = np.mgrid[0:H, 0:W] + .5
+    out = []
+    for f in range(F):
+        r = np.random.default_rng(900 + f)
+        u, v = x / W, (y / H) * 2 - 1
+        # 芯: ところどころ途切れる
+        gap = np.interp(np.arange(W), np.linspace(0, W, 40), r.random(40))
+        core = np.exp(-(v / (.10 + .20 * u)) ** 2) * np.clip(u * 1.9 - .55 + (gap - .45) * 1.5, 0, 1)
+        heat, al = core * (.30 + .70 * u ** 1.4), np.clip(core * 1.5, 0, 1)
+        for _ in range(170):
+            cx = W * (1 - r.random() ** 1.5 * .97)
+            q = cx / W
+            cy = H / 2 + r.normal(0, .10 + .24 * (1 - q)) * H / 2 * 1.4
+            s = r.uniform(.45, 1.1) * (.7 + .5 * q)
+            b = r.uniform(.35, 1) * (.45 + .55 * q)
+            g = np.exp(-((x - cx) ** 2 / (1.7 * s) ** 2 + (y - cy) ** 2 / s ** 2))
+            heat = np.maximum(heat, g * b)
+            al = np.maximum(al, np.clip(g * 1.5 * (.4 + .6 * b), 0, 1))
+        order = np.clip(.05 + .80 * u + (r.random((H, W)) - .5) * .30, .02, 1)
+        out.append(np.stack([np.clip(heat, 0, 1), np.ones_like(u), order, np.where(al > .06, al, 0)], -1))
+    return save('hanabi_o', out, 1, 16, True, 'linear')
+
+
+def hanabi_sen():
+    N, S, F = 64, 4, 8
+    r = np.random.default_rng(77)
+    rays = []
+    for i in range(15):
+        an, L, t0 = r.uniform(0, 2 * np.pi), r.uniform(.35, .95), r.uniform(0, .45)
+        rays.append((i * 2 * np.pi / 15 + r.uniform(-.22, .22), L, t0 * .7, r.uniform(-.5, .5)))
+    out = []
+    for f in range(F):
+        t = (f + .5) / F
+        im = Image.new('L', (N * S, N * S), 0)
+        ht = Image.new('L', (N * S, N * S), 0)
+        d, dh = ImageDraw.Draw(im), ImageDraw.Draw(ht)
+        c = N * S / 2
+        for an, L, t0, bend in rays:
+            q = (t - t0) / .55
+            if q < 0 or q > 1:
+                continue
+            a0, a1 = L * max(0, q * 1.5 - .5), L * min(1, q * 1.6)
+            pts = [(c + np.cos(an + bend * s * .4) * c * s, c + np.sin(an + bend * s * .4) * c * s) for s in np.linspace(a0, a1, 5)]
+            w = max(1, int(S * 2.0 * (1 - q * .7)))
+            d.line(pts, fill=255, width=w)
+            dh.line(pts, fill=int(255 * (1 - .45 * q)), width=w)
+            e = pts[-1]
+            k = S * 1.9 * (1 - q)
+            d.ellipse((e[0] - k, e[1] - k, e[0] + k, e[1] + k), fill=255)
+            dh.ellipse((e[0] - k, e[1] - k, e[0] + k, e[1] + k), fill=255)
+        if t < .35:
+            k = c * .20 * (1 - t / .4)
+            for q in (d, dh):
+                q.ellipse((c - k, c - k, c + k, c + k), fill=255)
+        box = lambda v: (np.asarray(v, float) / 255).reshape(N, S, N, S).mean((1, 3))
+        m, h = box(im), box(ht)
+        out.append(np.stack([np.clip(h * 1.2, 0, 1), np.ones_like(m), np.full_like(m, .8), np.where(m > .16, np.clip(m * 1.6, 0, 1), 0)], -1))
+    return save('hanabi_sen', out, 4, 20)
+
+
+def susuki():
+    """穂のうなだれた芒。根元から細い葉が弧を描く"""
+    N, S = 128, 4
+    out = []
+    for k in range(3):
+        r = np.random.default_rng(40 + k)
+        im = Image.new('L', (N * S, N * S), 0)
+        d = ImageDraw.Draw(im)
+        G = N * S
+        for i in range(26):                                      # 葉
+            x0, h, lean = G * (.5 + r.normal(0, .13)), G * r.uniform(.30, .72), r.normal(0, .55)
+            p = [(x0 + lean * h * s ** 2.1, G - h * (s - .32 * abs(lean) * s ** 3)) for s in np.linspace(0, 1, 16)]
+            for a, b, s in zip(p, p[1:], np.linspace(1, 0, 15)):
+                d.line((a, b), fill=255, width=max(1, int(S * 1.9 * s + 1)))
+        for i in range(6 + k):                                   # 茎と穂
+            x0, h, lean = G * (.5 + r.normal(0, .12)), G * r.uniform(.66, .93), r.uniform(-.22, .30)
+            p = [(x0 + lean * h * s ** 1.8, G - h * s) for s in np.linspace(0, 1, 18)]
+            for a, b in zip(p, p[1:]):
+                d.line((a, b), fill=255, width=S)
+            tx, ty = p[-1]
+            side = 1 if lean > -.02 else -1
+            for j in range(9):                                   # 穂の房は片側へなびく
+                L, q = G * r.uniform(.11, .19), j / 9
+                bx, by = p[-1 - int(q * 4)]
+                c = [(bx + side * L * s * (.65 + .3 * q), by - L * .22 * s * (1 - q) + L * .75 * s * s * (.5 + q)) for s in np.linspace(0, 1, 9)]
+                for a, b, s in zip(c, c[1:], np.linspace(1, .3, 8)):
+                    d.line((a, b), fill=255, width=max(1, int(S * 1.5 * s)))
+        m = (np.asarray(im, float) / 255).reshape(N, S, N, S).mean((1, 3))
+        y = (np.mgrid[0:N, 0:N][0] + .5) / N
+        out.append(np.stack([.12 + .5 * (1 - y) ** 2, np.zeros_like(m), np.ones_like(m), np.where(m > .28, 1.0, 0)], -1))
+    return save('susuki_kage', out, 3, 1, False, 'nearest')
+
+
+ALL = [hanabi_o, hanabi_sen, susuki]
+
+if __name__ == '__main__':
+    r = [f() for f in ALL]
+    if len(sys.argv) > 1:
+        W = 1200
+        rows = []
+        for fr in r:
+            a = np.concatenate([f[..., :1] * f[..., 3:] if f[..., 1].max() > 0 else f[..., 3:] for f in fr[:8]], 1 if fr[0].shape[1] < 150 else 0)[..., 0]
+            k = max(1, W // a.shape[1])
+            a = a.repeat(k, 0).repeat(k, 1)[:, :W]
+            rows.append(np.pad(a, ((0, 8), (0, W - a.shape[1]))))
+        Image.fromarray((np.concatenate(rows) * 255).clip(0, 255).astype(np.uint8)).save(sys.argv[1])

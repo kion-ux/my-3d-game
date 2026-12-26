@@ -1,9 +1,34 @@
 package dev.kiso.ninkai.jutsu.pack;
 
-/** 砂遁の10術を登録する。 */
+import static dev.kiso.ninkai.jutsu.HandSign.*;
+
+import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.JutsuRank;
+import dev.kiso.ninkai.jutsu.NkJutsu;
+import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.saton.KuroganeOotachi;
+import dev.kiso.ninkai.jutsu.pack.saton.SunaKyojin;
+import dev.kiso.ninkai.jutsu.pack.saton.SunaTsunami;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
+/** 砂遁の10術を登録する。1術1行。 */
 public final class SatonPack {
+    private static final School S = School.SATON;
+
+    public static final DeferredHolder<Jutsu, SunaTsunami> SUNATSUNAMI = NkJutsu.register(S, "sunatsunami",
+        () -> new SunaTsunami(Jutsu.props(S, JutsuRank.S, GASSHO, U, MI, USHI, SARU, NE, HITSUJI).chakra(94).cooldown(1100).charge(40).pose("cast_clap").ai(6, 40)));
+
+    public static final DeferredHolder<Jutsu, KuroganeOotachi> KUROGANE_OOTACHI = NkJutsu.register(S, "kurogane_ootachi",
+        () -> new KuroganeOotachi(Jutsu.props(S, JutsuRank.A, TATSU, TORA, NE, TORI, HITSUJI).chakra(54).cooldown(340).charge(30).pose("cast_slash_big").ai(3, 16)));
+
+    public static final DeferredHolder<Jutsu, SunaKyojin> SUNA_KYOJIN = NkJutsu.register(S, "suna_kyojin",
+        () -> new SunaKyojin(Jutsu.props(S, JutsuRank.A, UMA, TORA, INU, SARU, HITSUJI).chakra(58).cooldown(700).pose("cast_ground").ai(3, 20)));
+
     private SatonPack() {}
 
     /** クラスを読み込ませて static フィールドの登録を走らせる */
-    public static void init() {}
+    public static void init() {
+        SunaKyojin.register(ModLoadingContext.get().getActiveContainer().getEventBus());
+    }
 }

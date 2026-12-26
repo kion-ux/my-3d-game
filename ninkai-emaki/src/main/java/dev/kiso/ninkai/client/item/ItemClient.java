@@ -49,6 +49,7 @@ public final class ItemClient {
         ItemFx.register();
         dev.kiso.ninkai.client.item.souzou.SouzouClient.init(modBus);
         dev.kiso.ninkai.client.item.gaitou.GaitouClient.init(modBus);
+        dev.kiso.ninkai.client.item.soubi.SoubiClient.init(modBus);
     }
 
     /** 利き手に持っている間は、術より先に使う方が自然なふつうの道具。刀や積む物を持っている時は術が出る */

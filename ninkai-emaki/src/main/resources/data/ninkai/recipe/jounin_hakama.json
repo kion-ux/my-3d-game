@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "ninkai:youkai_no_akashi"
+ },
+ "base": {
+  "item": "ninkai:kurogane_haidate"
+ },
+ "addition": {
+  "item": "ninkai:kikou"
+ },
+ "result": {
+  "id": "ninkai:jounin_hakama"
+ }
+}

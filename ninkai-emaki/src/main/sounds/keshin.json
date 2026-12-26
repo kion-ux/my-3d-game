@@ -1,0 +1,230 @@
+{
+  "keshin.mada": {
+    "subtitle": "subtitles.ninkai.keshin.mada",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/mada",
+        "volume": 0.7,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "keshin.kon": {
+    "subtitle": "subtitles.ninkai.keshin.kon",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/kon",
+        "volume": 0.95,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "keshin.men_ochiru": {
+    "subtitle": "subtitles.ninkai.keshin.men_ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/men_ochiru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "keshin.men_tsuku": {
+    "subtitle": "subtitles.ninkai.keshin.men_tsuku",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/men_tsuku",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "keshin.uchi": {
+    "subtitle": "subtitles.ninkai.keshin.uchi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/uchi",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "keshin.men_hiraku": {
+    "subtitle": "subtitles.ninkai.keshin.men_hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/men_hiraku",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.koromo": {
+    "subtitle": "subtitles.ninkai.keshin.koromo",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/koromo",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "keshin.ashibyoushi": {
+    "subtitle": "subtitles.ninkai.keshin.ashibyoushi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/ashibyoushi",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "keshin.nanori": {
+    "subtitle": "subtitles.ninkai.keshin.nanori",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/nanori",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "keshin.mai_loop": {
+    "subtitle": "subtitles.ninkai.keshin.mai_loop",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/mai_loop",
+        "volume": 0.55,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "keshin.suso": {
+    "subtitle": "subtitles.ninkai.keshin.suso",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/suso_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:keshin/suso_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:keshin/suso_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.sode": {
+    "subtitle": "subtitles.ninkai.keshin.sode",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/sode_1",
+        "volume": 0.95,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:keshin/sode_2",
+        "volume": 0.95,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:keshin/sode_3",
+        "volume": 0.95,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "keshin.ochiru": {
+    "subtitle": "subtitles.ninkai.keshin.ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/ochiru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.men_ware": {
+    "subtitle": "subtitles.ninkai.keshin.men_ware",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/men_ware",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.iki": {
+    "subtitle": "subtitles.ninkai.keshin.iki",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/iki",
+        "volume": 0.6,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "keshin.hiougi.furi": {
+    "subtitle": "subtitles.ninkai.keshin.hiougi.furi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hiougi/furi_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:keshin/hiougi/furi_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:keshin/hiougi/furi_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "keshin.hiougi.tame": {
+    "subtitle": "subtitles.ninkai.keshin.hiougi.tame",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hiougi/tame",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.hiougi.otoshi": {
+    "subtitle": "subtitles.ninkai.keshin.hiougi.otoshi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hiougi/otoshi",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "keshin.hiougi.uke": {
+    "subtitle": "subtitles.ninkai.keshin.hiougi.uke",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hiougi/uke_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:keshin/hiougi/uke_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:keshin/hiougi/uke_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.hiougi.osame": {
+    "subtitle": "subtitles.ninkai.keshin.hiougi.osame",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hiougi/osame",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "keshin.hiougi.byoubu": {
+    "subtitle": "subtitles.ninkai.keshin.hiougi.byoubu",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hiougi/byoubu",
+        "attenuation_distance": 128
+      }
+    ]
+  }
+}

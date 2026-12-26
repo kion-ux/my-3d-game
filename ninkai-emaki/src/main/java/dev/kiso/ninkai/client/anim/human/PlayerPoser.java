@@ -401,6 +401,7 @@ public final class PlayerPoser {
         viewArmor(p, net.minecraft.world.entity.EquipmentSlot.LEGS, h, pose, buffers, light);
         viewArmor(p, net.minecraft.world.entity.EquipmentSlot.FEET, h, pose, buffers, light);
         pose.popPose();
+        dev.kiso.ninkai.client.model.NkViewLimbs.leg(p, h, pose, buffers, light, knee, foot);
     }
 
     @Nullable private static net.minecraft.client.model.HumanoidArmorModel<AbstractClientPlayer> innerArmor, outerArmor;

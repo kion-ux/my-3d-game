@@ -281,6 +281,7 @@ final class Dash {
         }
         double run = MoveEngine.runSpeed(p);
         if (!ground) {
+            if (keep && front && MoveEngine.forward > 0) MoveEngine.running = true; // 着いた足は、そのまま走りへ続く
             out(p, Math.max(keep ? Math.max(run, 0.62) : 0.34, keep ? Math.min(1.2, before * 0.95) : 0));
             return;
         }

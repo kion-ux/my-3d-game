@@ -165,7 +165,7 @@
 "te/soroban":{"covers":[],"size":[24,48],"faces":306},
 "te/tanmono":{"covers":[],"size":[24,44],"faces":41},
 "te/tsuchi":{"covers":[],"size":[32,24],"faces":16},
-"te/tsue":{"covers":[],"size":[64,60],"faces":22},
+"te/tsue":{"covers":[],"size":[48,44],"faces":22},
 "top/hadanugi":{"covers":[],"size":[64,64],"faces":42},
 "top/happi":{"covers":[],"size":[64,64],"faces":39},
 "top/jinbei":{"covers":["torso"],"size":[64,60],"faces":62},

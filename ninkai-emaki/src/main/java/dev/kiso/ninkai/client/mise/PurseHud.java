@@ -30,7 +30,7 @@ final class PurseHud {
     static void render(GuiGraphics g, DeltaTracker tracker) {
         Minecraft mc = Minecraft.getInstance();
         long t = net.minecraft.Util.getNanos();
-        float dt = Math.min(0.1F, (t - last) / 1.0E9F);
+        float gap = (t - last) / 1.0E9F, dt = Math.min(0.1F, gap);
         last = t;
         if (mc.player == null) return;
         int now = NinjaData.of(mc.player).mon;
@@ -41,7 +41,7 @@ final class PurseHud {
             mon = now;
         }
         // 店の画面や手帳を開いている間に動いた分は、そちらで見えている
-        if (mc.screen != null) {
+        if (mc.screen != null || gap > 0.5F && age > 0F) {
             shown = mon;
             age = 99F;
         }
@@ -50,7 +50,7 @@ final class PurseHud {
             return;
         }
         age += dt;
-        shown = Math.abs(mon - shown) < 0.6F ? mon : Motion.approach(shown, mon, dt, 5F);
+        shown = Math.abs(mon - shown) < 0.6F ? mon : Motion.approach(shown, mon, dt, 8F);
         if (NinjaStatus.of(mc.player).ninjaMode || mc.options.hideGui || Stage.isQuiet()) return;
         float a = Motion.clamp(age / 0.16F) * Motion.clamp((STAY - age) / 0.4F);
         Ink ink = Ink.on(g).alpha(a);

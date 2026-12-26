@@ -227,9 +227,9 @@ def t_tanmono(k):
 def t_tsue(k):
     """旅の杖。鈴と短冊を結ぶ"""
     b = hand(k, 1)
-    b.box((5.6, 12.2, -13.5), (6.4, 13.0, 15.5), wood(WO, axis='z', tone=.45), name='tsue')
-    b.cbox((6, 12.6, -13.9), (1.4, 1.4, 1.3), wood(WO, tone=.36), rot=(0, 0, 20), name='kashira')
-    b.cbox((6, 12.6, -10.6), (1.25, 1.25, 1.1), rope(A, along='z', pitch=.8), name='himo')
+    b.box((5.6, 12.2, -5.6), (6.4, 13.0, 15.5), wood(WO, axis='z', tone=.45), name='tsue')
+    b.cbox((6, 12.6, -6.0), (1.4, 1.4, 1.3), wood(WO, tone=.36), rot=(0, 0, 20), name='kashira')
+    b.cbox((6, 12.6, -3.6), (1.25, 1.25, 1.1), rope(A, along='z', pitch=.8), name='himo')
     b.cbox((6, 12.6, 15.2), (1.1, 1.1, 1.4), steel('c.fitting', period=3), name='ishizuki')
 
 

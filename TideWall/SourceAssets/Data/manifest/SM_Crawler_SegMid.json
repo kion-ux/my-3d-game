@@ -1,12 +1,10 @@
 {
  "name": "SM_Crawler_SegMid",
  "file": "SM_Crawler_SegMid.fbx",
- "tris": 1670,
- "verts": 994,
+ "tris": 1402,
+ "verts": 926,
  "slots": [
-  "MI_SteelPaint_Ochre",
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged",
+  "MI_Crawler",
   "MI_Core_Glow"
  ],
  "size_cm": [

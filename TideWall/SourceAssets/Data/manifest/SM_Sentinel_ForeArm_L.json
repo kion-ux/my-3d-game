@@ -1,11 +1,10 @@
 {
  "name": "SM_Sentinel_ForeArm_L",
  "file": "SM_Sentinel_ForeArm_L.fbx",
- "tris": 697,
- "verts": 430,
+ "tris": 622,
+ "verts": 415,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged"
+  "MI_Sentinel"
  ],
  "size_cm": [
   51.27,

@@ -1,20 +1,18 @@
 {
  "name": "SM_Sentinel_Shin_R",
  "file": "SM_Sentinel_Shin_R.fbx",
- "tris": 1450,
- "verts": 878,
+ "tris": 1366,
+ "verts": 866,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_SteelPaint_Teal",
-  "MI_BrassAged"
+  "MI_Sentinel"
  ],
  "size_cm": [
-  28.6,
+  28.44,
   24.6,
   82.36
  ],
  "min_cm": [
-  -12.5,
+  -12.33,
   -12.3,
   -72.75
  ],

@@ -1,18 +1,23 @@
 #!/usr/bin/env python
 """敵 3 種の部品メッシュ: DRONE 見張り番 / SENTINEL 歩哨番 / CRAWLER 這い番
 
-  python gen_enemies.py                  全部品を書き出し、JSON を更新
-  python gen_enemies.py --only DRONE     敵 ID またはメッシュ名で絞る
-  python gen_enemies.py --preview        書き出さずに撮影だけ (立ち・移動・攻撃)
+  python gen_enemies.py                  全部品を組み、敵ごとに 1 枚のアトラスへ焼いて書き出す
+  python gen_enemies.py --only DRONE     敵 ID またはメッシュ名で絞る (焼きは敵 1 体が単位)
+  python gen_enemies.py --no-bake        焼き済みの T_<敵>_* を使い、メッシュと JSON だけを書き出す
+  python gen_enemies.py --preview        書き出さずに撮影だけ (立ち・移動・攻撃)。--source で焼く前の材質のまま撮る
   python gen_enemies.py --check          書き出した FBX を読み直して寸法・材質を確かめる
 
 部品の原点 = 上側の関節。脚は静止姿勢で -Z へ伸び、次の関節までの長さは JSON の upper / lower と一致する。
 脚メッシュの +X は常に胴体の前方。姿勢は Z = -(膝 - 股), X ≒ 胴体前方 で決まる。
 腕の前腕と砲身は静止姿勢で +X (そのまま照準方向)。
+
+材質は 1 体 1 枚: MI_Drone / MI_Sentinel / MI_Crawler。発光する MI_Core_Glow と MI_Eye_Glow だけを別スロットに残す。
+左右で対になる部品は左を組んで鏡写しにし、アトラスも共有する。どの方向からも見えない面は書き出す前に落とす。
 """
 import argparse
 import json
 import math
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -24,6 +29,7 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 IRON, RUST, BRASS, COPPER = "MI_IronForged", "MI_IronRust", "MI_BrassAged", "MI_CopperPatina"
 TEAL, OXIDE, OCHRE, GRAPH = ("MI_SteelPaint_" + c for c in ("Teal", "Oxide", "Ochre", "Graphite"))
@@ -84,14 +90,15 @@ class Kit:
     def __init__(self, name, ao=0.8, moss=None, grime=None, ground=True):
         self.name, self.ao = name, ao
         self.rng = np.random.default_rng(zlib.crc32(name.encode()))
-        self.v, self.f, self.m, self.uv = [], [], [], []
+        self.v, self.f, self.m, self.uv, self.raw, self.lid = [], [], [], [], [], 0
         self.g, self.b, self.a = [], [], []
         self.nv = 0
         self.mats, self.ends, self.col = [], [], []
         self.moss_fn, self.grime_fn, self.ground = moss, grime, ground
 
-    def loft(self, rings, mat, closed=False, caps=(True, True), grime=0.0, moss=0.0, tint=None):
-        """断面の列を面でつなぐ。closed=True で輪にする。U=進行方向, V=断面の周方向"""
+    def loft(self, rings, mat, closed=False, caps=(True, True), grime=0.0, moss=0.0, tint=None, was=0):
+        """断面の列を面でつなぐ。closed=True で輪にする。U=進行方向, V=断面の周方向。
+        was = 角数を減らす前の頂点数。乱数の消費量をそろえ、ほかの部材の色むらと模様の位置を変えない"""
         P = np.asarray(rings, float)
         m, n = P.shape[:2]
         if mat not in self.mats:
@@ -106,9 +113,12 @@ class Kit:
         v = np.r_[0, np.cumsum(per[np.argmax(per.sum(1))])]
         off = self.rng.random(2)
 
-        def uvp(a, b):
-            q = (a / tile + off[0], b / tile + off[1])
-            return q
+        self.lid += 1
+        lid = self.lid
+
+        def uvp(a, b, cap=0):
+            self.raw.append((a + cap * 50.0, b + lid * 20.0))         # アトラス用: 実寸のまま、島ごとに離しておく
+            return (a / tile + off[0], b / tile + off[1])
 
         b0 = self.nv
         self.v.append(P.reshape(-1, 3))
@@ -129,7 +139,7 @@ class Kit:
                 e2 = np.cross(nn, e1)
                 idx = range(n) if side else range(n - 1, -1, -1)
                 self.f.append(tuple(b0 + i * n + j for j in idx))
-                self.uv += [uvp((R[j] - R[0]) @ e1, (R[j] - R[0]) @ e2) for j in idx]
+                self.uv += [uvp((R[j] - R[0]) @ e1, (R[j] - R[0]) @ e2, 1 + side) for j in idx]
                 self.m.append(mi)
             self.ends.append((b0 + np.arange(n), b0 + n + np.arange(n)))
             self.ends.append((b0 + (m - 1) * n + np.arange(n), b0 + (m - 2) * n + np.arange(n)))
@@ -137,8 +147,9 @@ class Kit:
         W = self.v[-1]
         gg = np.full(k, float(grime)) + (self.grime_fn(W) if self.grime_fn else 0)
         bb = np.full(k, float(moss)) + (self.moss_fn(W) if self.moss_fn else 0)
-        self.g.append(np.clip(gg * self.rng.uniform(0.75, 1.25, k), 0, 1))
-        self.b.append(np.clip(bb * self.rng.uniform(0.6, 1.3, k), 0, 1))
+        draw = lambda a, b: np.resize(self.rng.uniform(a, b, was or k), k)
+        self.g.append(np.clip(gg * draw(0.75, 1.25), 0, 1))
+        self.b.append(np.clip(bb * draw(0.6, 1.3), 0, 1))
         self.a.append(np.full(k, self.rng.uniform(0.3, 1.0) if tint is None else tint))
         self.nv += k
         return self
@@ -232,13 +243,15 @@ class Kit:
 
 
     def rivet(self, p, N, r=0.012, mat=IRON, **k):
+        """丸頭の鋲。6 枚の三角を丸く陰影づけする"""
         F = frame(N)
         p = np.asarray(p, float) - F[:, 0] * r * 0.1
-        C = circ(1, 5, self.rng.random())
-        rg = [p + F[:, 0] * h + np.outer(C[:, 0] * q, F[:, 1]) + np.outer(C[:, 1] * q, F[:, 2]) for h, q in ((0, r), (r * 0.75, r * 0.72))]
-        self.loft(rg, mat, caps=(False, True), **k)
-        self.ends = self.ends[:-2]
+        C = circ(r, 6, self.rng.random())
+        self.fan(p + np.outer(C[:, 0], F[:, 1]) + np.outer(C[:, 1], F[:, 2]), p + F[:, 0] * r * 0.72, mat, **k)
         return self
+
+    def fan(self, ring, tip, mat, grime=0.0, moss=0.0):
+        raise NotImplementedError
 
     def rivets(self, p0, p1, n, N, r=0.012, mat=IRON, **k):
         for t in ((np.arange(n) + 0.5) / n if n > 1 else [0.5]):
@@ -295,6 +308,46 @@ class Part(Kit):
         self.hard += [28 if hard is True else hard or 50] * (len(self.f) - a)
         return self
 
+    def fan(self, ring, tip, mat, **k):
+        """縁の輪と頂点 1 つの低い円錐。loft と同じだけ乱数を使う"""
+        R, c = np.asarray(ring, float), np.asarray(tip, float)
+        n = len(R)
+        a, b = len(self.f), len(self.uv)
+        self.loft([R, R], mat, caps=(False, False), was=10, **k)
+        e1 = unit(R[0] - R.mean(0))
+        e2 = np.cross(unit(c - R.mean(0)), e1)
+        q = [((p - R.mean(0)) @ e1, (p - R.mean(0)) @ e2) for p in (*R, c)]
+        T = TILE.get(self.mats[self.m[-1]][3:].split("_")[0], 1.0)
+        o = np.array(self.uv[b]) if self.uv[b:] else np.zeros(2)
+        b0, lid = self.nv - 2 * n, self.lid
+        del self.f[a:], self.m[a + n:], self.uv[b:], self.raw[b:], self.hard[a + n:]
+        self.v[-1] = np.vstack([self.tf(R), self.tf(c[None])])
+        for g in (self.g, self.b, self.a):
+            g[-1] = g[-1][:n + 1]
+        self.nv = b0 + n + 1
+        self.ends = self.ends[:-2]
+        for i in range(n):
+            j = (i + 1) % n
+            self.f.append((b0 + i, b0 + j, b0 + n))
+            for s in (i, j, n):
+                self.uv.append((q[s][0] / T + o[0], q[s][1] / T + o[1]))
+                self.raw.append((q[s][0], q[s][1] + lid * 20.0))
+        self.hard[a:] = [80] * n
+        return self
+
+    def twist(self, m, flip):
+        """直前の loft (m 段) の四角を三角に割る。flip = 逆の対角線を使う辺。ねじれた薄板の表裏が突き抜けないようにする"""
+        n = len(flip)
+        a, b = len(self.f) - 2 - m * n, len(self.uv) - 2 * n - 4 * m * n
+        F, U, R, H = self.f[a:a + m * n], self.uv[b:b + 4 * m * n], self.raw[b:b + 4 * m * n], self.hard[a:a + m * n]
+        cut_ = [((1, 2, 3), (1, 3, 0)) if flip[i % n] else ((0, 1, 2), (0, 2, 3)) for i in range(m * n)]
+        self.f[a:a + m * n] = [tuple(f[c] for c in q) for f, qs in zip(F, cut_) for q in qs]
+        for L, S in ((self.uv, U), (self.raw, R)):
+            L[b:b + 4 * m * n] = [S[4 * i + c] for i, qs in enumerate(cut_) for q in qs for c in q]
+        self.m[a:a + m * n] = np.repeat(self.m[a:a + m * n], 2).tolist()
+        self.hard[a:a + m * n] = np.repeat(H, 2).tolist()
+        return self
+
     def beam(self, p0, p1, w, h, mat, ch=0.0, **k):
         return super().beam(p0, p1, w, h, mat, ch if min(w, h) > 0.024 else 0, **k)       # 細い材は面取りを省く
 
@@ -345,19 +398,21 @@ class Part(Kit):
         N = unit(N)
         self.lathe(np.asarray(p, float) - N * h * 0.4, N, [(0, r), (h * 1.4, r * 0.84)], mat, n, caps=(False, True), hard=30)
         self.ends = self.ends[:-2]
-        return self.nut(np.asarray(p, float) + N * h, N, r * 0.36)
+        q = np.asarray(p, float) + N * h
+        return self.nut(q, N, r * 0.36) if r > 0.03 else self.rivet(q, N, r * 0.42, IRON)
 
     def ram(self, p0, p1, r, L, mat=GRAPH, rod=BRASS, n=10):
         """油圧筒 p0 から p1 へ。L=筒の長さ。残りは磨いた棒"""
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
         d = unit(p1 - p0)
         T = np.linalg.norm(p1 - p0)
-        self.lathe(p0, d, [(0, r * 0.8), (r * 0.3, r), (L - r * 0.9, r), (L - r * 0.88, r * 1.18), (L, r * 1.18)], mat, n)
+        head = [(0, r * 0.8), (r * 0.3, r)] if r > 0.022 else [(0, r)]
+        self.lathe(p0, d, head + [(L - r * 0.9, r), (L - r * 0.88, r * 1.18), (L, r * 1.18)], mat, n, was=5 * n)
         self.cyl(p0 + d * (L - r * 0.2), p0 + d * T, r * 0.52, rod, 8, caps=(False, True), grime=0.25)
         self.rivet(p0 + d * r * 0.9 + frame(d)[:, 2] * r, frame(d)[:, 2], r * 0.3, BRASS)
         return self
 
-    def hose(self, pts, r=0.011, mat=LEATHER, end=BRASS, m=3, n=5):
+    def hose(self, pts, r=0.011, mat=LEATHER, end=BRASS, m=3, n=5, was=0):
         """両端に口金のついた油圧ホース (Catmull-Rom)"""
         P = [np.asarray(p, float) for p in pts]
         Q = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]
@@ -367,7 +422,7 @@ class Part(Kit):
             for t in np.arange(m) / m:
                 path.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
         path.append(P[-1])
-        self.pipe(path, r, mat, n, grime=0.3)
+        self.pipe(path, r, mat, n, grime=0.3, was=was)
         for a, b in ((path[0], path[1]), (path[-1], path[-2])):
             self.cyl(a, a + unit(b - a) * r * 2.6, r * 1.45, end, 5, caps=(False, True))
         return self
@@ -375,11 +430,13 @@ class Part(Kit):
     def hulls(self):
         return [[self.tf(p) for p in q] for q in self.col]
 
-    def build(self, rays=24):
+    def build(self, rays=24, others=()):
+        """メッシュを組む。UVMap = 材質のタイル, Atlas = 実寸の展開 (後で詰める), open = 面ごとの見え具合"""
         V = np.vstack(self.v)
         me = bpy.data.meshes.new(self.name)
         me.from_pydata(V.tolist(), [], self.f)
-        me.uv_layers.new(name="UVMap").uv.foreach_set("vector", np.asarray(self.uv, np.float32).ravel())
+        for n, uv in (("UVMap", self.uv), ("Atlas", self.raw)):
+            me.uv_layers.new(name=n).uv.foreach_set("vector", np.asarray(uv, np.float32).ravel())
         for m in self.mats:
             me.materials.append(kit_mat(m))
         me.polygons.foreach_set("material_index", self.m)
@@ -391,6 +448,7 @@ class Part(Kit):
         bm.from_mesh(me)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.faces.ensure_lookup_table()
+        orient(bm)
         for f in bm.faces:
             f.smooth = True
         for e in bm.edges:
@@ -399,14 +457,119 @@ class Part(Kit):
                 e.smooth = e.calc_face_angle(0.0) < math.radians(h)
         bm.to_mesh(me)
         bm.free()
-        w = ob.modifiers.new("wn", "WEIGHTED_NORMAL")
-        w.keep_sharp, w.weight = True, 50
-        apply_all(ob)
         ao = vertex_ao(ob, dist=self.ao, rays=rays, ground=False, floor=0.22, tint=a)
         for e, nb in self.ends:             # 他の部材に埋まった端が部材全体を暗くしないようにする
             ao[e] = np.maximum(ao[e], np.maximum(0.72 * ao[nb], 0.5))
         ob.data.color_attributes["Col"].data.foreach_set("color", np.column_stack([ao, g, b, a]).ravel())
+        self.full = tris(ob)
+        cull(ob, openness(ob, others))
+        weigh(ob)
         return ob
+
+
+def orient(bm):
+    """つながった殻ごとに体積の符号を見て、内向きの殻を裏返す (薄いねじれ翼や鋲で自動判定が外れるため)"""
+    left = set(bm.faces)
+    while left:
+        shell, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            shell.append(f)
+            for e in f.edges:
+                for q in e.link_faces:
+                    if q in left:
+                        left.remove(q)
+                        todo.append(q)
+        vs = {v for f in shell for v in f.verts}
+        c = sum((v.co for v in vs), Vector()) / len(vs)
+        if sum((f.calc_center_median() - c).dot(f.normal) * f.calc_area() for f in shell) < 0:
+            bmesh.ops.reverse_faces(bm, faces=shell)
+
+
+def weigh(ob):
+    """面積で重みづけした法線を焼き込む"""
+    w = ob.modifiers.new("wn", "WEIGHTED_NORMAL")
+    w.keep_sharp, w.weight = True, 50
+    apply_all(ob)
+
+
+# ---------------------------------------------------------------- 見えない面を落とす
+_BALL = None
+
+
+def openness(ob, others=()):
+    """面ごとに、外まで抜ける視線の割合 0..1。others = [[(頂点, 面, 行列), ...], ...] は可動域の代表姿勢ごとの隣の部品"""
+    global _BALL
+    if _BALL is None:
+        i = np.arange(160) + 0.5
+        z, a = 1 - 2 * i / 160, i * math.pi * (3 - math.sqrt(5))
+        q = np.sqrt(1 - z * z)
+        _BALL = np.column_stack([q * np.cos(a), q * np.sin(a), z])
+        np.random.default_rng(3).shuffle(_BALL)
+    me = ob.data
+    own = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    near = []
+    for pose_ in others:
+        V, F = [], []
+        for v, f, M in pose_:
+            k = len(V)
+            V += [M @ Vector(p) for p in v]
+            F += [tuple(i + k for i in q) for q in f]
+        near.append(BVHTree.FromPolygons(V, F))
+    out = np.zeros(len(me.polygons))
+    for p in me.polygons:
+        n, c = np.array(p.normal), np.array(p.center)
+        P = [np.array(me.vertices[i].co) for i in p.vertices]
+        S = [c] + [q * 0.86 + c * 0.14 for q in P] + [(a + b) * 0.43 + c * 0.14 for a, b in zip(P, P[1:] + P[:1])]
+        D = [Vector(d) for d in _BALL if d @ n > 0.05]
+        hit = tot = 0
+        for j, s in enumerate(S):
+            o = Vector(s + n * 0.0004)
+            for d in D[j % 3::3]:
+                tot += 1
+                if own.ray_cast(o, d, 4.0)[0] is None and (not near or any(t.ray_cast(o, d, 4.0)[0] is None for t in near)):
+                    hit += 1
+        if hit == 0:                            # 見えない判定は、縁まで細かく探し直してから下す
+            E = P + [(a + b) / 2 for a, b in zip(P, P[1:] + P[:1])]
+            for j, s in enumerate(q * k + c * (1 - k) for k in (0.98, 0.93, 0.7, 0.45, 0.2) for q in E):
+                o = Vector(s + n * 0.0004)
+                if any(own.ray_cast(o, d, 4.0)[0] is None and (not near or any(t.ray_cast(o, d, 4.0)[0] is None for t in near)) for d in D[j % 2::2]):
+                    hit = 1
+                    break
+        out[p.index] = hit / max(tot, 1)
+    return out
+
+
+def cull(ob, seen, limit=1e-6):
+    """どこからも見えない面を捨て、見え具合を面の属性に残す"""
+    me = ob.data
+    me.attributes.new("open", "FLOAT", "FACE").data.foreach_set("value", seen.astype(np.float32))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    lay = bm.faces.layers.float["open"]
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] < limit], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(me)
+    bm.free()
+
+
+def mirrored(src, name):
+    """Y で鏡写しにした右側。アトラスの位置は左と同じ (接線の向きは MikkTSpace が裏返す)"""
+    ob = src.copy()
+    ob.data = src.data.copy()
+    ob.name = ob.data.name = name
+    link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for v in bm.verts:
+        v.co.y = -v.co.y
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    if "custom_normal" in ob.data.attributes:
+        ob.data.attributes.remove(ob.data.attributes["custom_normal"])
+    weigh(ob)
+    return ob
 
 
 # ---------------------------------------------------------------- プレビュー材質
@@ -428,6 +591,7 @@ def kit_mat(name):
     if find_tex(f"T_{tex}_BC") is None:
         t = tuple(a * b for a, b in zip(t, _FLAT.get(tex, (0.4, 0.4, 0.4))))
     m = tex_mat(name, tex, tint=t)
+    next(n for n in m.node_tree.nodes if n.type == "UVMAP").uv_map = "UVMap"
     g = G.__new__(G)
     g.mat, g.t = m, m.node_tree
     p = next(n for n in g.t.nodes if n.type == "BSDF_PRINCIPLED")
@@ -443,27 +607,131 @@ def kit_mat(name):
     return m
 
 
+def bake_mat(name):
+    """kit_mat と同じ見えを、焼き込み用の色・粗さ・金属・AO・法線に分けたもの"""
+    tex = name[3:].split("_")[0]
+    if name in (CORE, EYE):
+        return proc_mat("SRC_" + name, lambda g: dict(base=(0.5, 0.2, 0.05), rough=0.4, metal=0.0, ao=1.0))
+
+    def build(g):
+        uv = g.node("ShaderNodeUVMap", uv_map="UVMap").outputs[0]
+
+        def tx(k):
+            n = g.node("ShaderNodeTexImage", image=load(find_tex(f"T_{tex}_{k}"), k == "BC"))
+            g.put(n.inputs[0], uv)
+            return n.outputs[0]
+
+        def rgb(s):
+            n = g.node("ShaderNodeSeparateColor")
+            g.put(n.inputs[0], s)
+            return n.outputs
+        vc = g.node("ShaderNodeVertexColor", layer_name="Col")
+        ao, grime, moss = rgb(vc.outputs[0])
+        orm = rgb(tx("ORM"))
+        n = g.noise(g.pos(9.0), 1.0, 5.0, 0.6)
+        x = g.mix(tx("BC"), _TINT.get(name, (1, 1, 1)), 1.0, "MULTIPLY")
+        x = g.mix(x, g.mix((0, 0, 0), (1, 1, 1), g.lerp(0.75, 1.10, vc.outputs[1])), 1.0, "MULTIPLY")
+        dirt = g.mul(grime, g.ramp(n, 0.25, 0.65))
+        x = g.mix(x, g.mix(x, (0.26, 0.21, 0.16), 1.0, "MULTIPLY"), dirt)
+        wet = g.ramp(g.mul(moss, n), 0.20, 0.42, 0, 0.8)
+        x = g.mix(x, (0.045, 0.060, 0.018), wet)
+        rough = g.lerp(orm[1], g.max(orm[1], 0.80), g.mul(dirt, 0.5))        # 汚れは艶を消す (M_World と同じ考え)
+        rough = g.lerp(rough, 0.9, wet)
+        metal = g.mul(orm[2], g.inv(wet))
+        near = g.ramp(g.ao(0.025, 4), 0.0, 1.0, 0.55, 1.0, smooth=False)      # 鋲や帯金の際に細かい影を足す
+        s = rgb(tx("N"))
+        c = g.node("ShaderNodeCombineColor")
+        g.put(c.inputs[0], s[0])
+        g.put(c.inputs[1], g.inv(s[1]))
+        g.put(c.inputs[2], s[2])
+        nm = g.node("ShaderNodeNormalMap", uv_map="UVMap")
+        g.put(nm.inputs["Color"], c.outputs[0])
+        # 角の丸み: 面取りを省いた稜線と、部材の合わせ目に細い丸みを焼く
+        geo = g.node("ShaderNodeNewGeometry").outputs["Normal"]
+
+        def vec(op, a, b=None):
+            q = g.node("ShaderNodeVectorMath", operation=op)
+            g.put(q.inputs[0], a)
+            g.put(q.inputs[1], b)
+            return q.outputs[0]
+        soft = vec("SUBTRACT", g.round_edges(ROUND, 6), geo)
+        return dict(base=x, rough=rough, metal=metal, ao=g.mul(g.mul(orm[0], ao), near), normal=vec("NORMALIZE", vec("ADD", nm.outputs[0], soft)))
+    return proc_mat("SRC_" + name, build)
+
+
+def load(path, color):
+    im = bpy.data.images.load(str(path), check_existing=True)
+    im.colorspace_settings.name = "sRGB" if color else "Non-Color"
+    return im
+
+
 BUILD = {}
+
+
+PARTS = {}
 
 
 def mesh(name, *args, ao=0.22, **k):
     def deco(fn):
-        def run(rays=24):
+        def part():
             p = Part(name, ao, **k)
             fn(p, *args)
-            return p, p.build(rays)
+            return p
+        PARTS[name] = part
+
+        def run(rays=24):
+            p = part()
+            return p, p.build(rays, neighbours(name))
         BUILD[name] = run
         return fn
     return deco
 
 
 def sides(base, **k):
-    """左右別メッシュ。s=+1 左, -1 右"""
+    """左右別メッシュ。s=+1 左, -1 右。右の見た目は左の鏡写し、衝突形状は右の値で作る"""
     def deco(fn):
         mesh(base + "_L", 1, **k)(fn)
         mesh(base + "_R", -1, **k)(fn)
+
+        def run(rays=24, left=None):
+            p = PARTS[base + "_R"]()
+            return p, mirrored(left or BUILD[base + "_L"](rays)[1], base + "_R")
+        BUILD[base + "_R"] = run
         return fn
     return deco
+
+
+# 決して外れない隣どうし: (部品, 覆う部品, 覆う側の原点, 回転軸, 角度または送り量の代表値)
+def covers():
+    A = {"SM_Drone_Eye": [("SM_Drone_Body", (-0.158, 0, 0.03), None, Z, (35, 0, -35))],
+         "SM_Drone_Body": [("SM_Drone_Eye", (0.158, 0, -0.03), Z, None, (-35, 0, 35))],
+         "SM_Sentinel_Barrel": [("SM_Sentinel_ForeArm_R", (-0.420 * GUN, 0, 0), None, -X, (0.0, -0.07, -0.14))],
+         "SM_Crawler_Brush": [("SM_Crawler_SegFront", (-0.420, 0, 0.030), None, X, (0, 40, 80))]}
+    turn = tuple(range(-100, 101, 25))
+    dz = SLEW - HIP[2]
+    A["SM_Sentinel_Torso"] = [("SM_Sentinel_Pelvis", (0, 0, -dz), None, Z, turn)]
+    A["SM_Sentinel_Pelvis"] = [("SM_Sentinel_Torso", (0, 0, dz), Z, None, turn)]
+    neck = (-22, -11, 0, 11, 22)
+    A["SM_Crawler_SegFront"] = [("SM_Crawler_SegMid", (-0.262, 0, 0), None, Z, neck)]
+    A["SM_Crawler_SegRear"] = [("SM_Crawler_SegMid", (0.262, 0, 0), None, Z, neck)]
+    return A
+
+
+def neighbours(name):
+    out = []
+    for other, at_, own, back, vals in covers().get(name, ()):
+        q = PARTS[other]()
+        V, F = np.vstack(q.v), q.f
+        for v in vals:
+            T = Matrix.Translation(at_)
+            if other == "SM_Sentinel_ForeArm_R":            # 砲身の後座: 覆う筒が相対的に前へ出る
+                M = Matrix.Translation(Vector(at_) + Vector((-v, 0, 0)))
+            elif own is not None:                           # 子が親の上で回る。親から見た子の位置
+                M = T @ Matrix.Rotation(math.radians(v), 4, Vector(own))
+            else:                                           # 子から見た親の位置
+                M = Matrix.Rotation(math.radians(-v), 4, Vector(back)) @ T
+            out.append([(V, F, M)])
+    return out
 
 
 def low(z0, z1, a=1.0):
@@ -501,58 +769,58 @@ def _(k):
         n = unit(a + b)
         k.rivets(a * 0.173 + Z * 0.068, b * 0.173 + Z * 0.068, 2, n, 0.0060)
     # 緑青の笠と煙突、吊り環
-    k.lathe(Z * 0.083, Z, [(0, 0.17), (0.004, 0.192), (0.014, 0.194), (0.030, 0.165), (0.080, 0.086)], COPPER, 18, moss=0.25)
-    k.lathe(Z * 0.165, Z, [(0, 0.070), (0.040, 0.070), (0.044, 0.100), (0.054, 0.100), (0.082, 0.048), (0.100, 0.012)], BRASS, 14)
+    k.lathe(Z * 0.083, Z, [(0, 0.17), (0.004, 0.192), (0.014, 0.194), (0.030, 0.165), (0.080, 0.086)], COPPER, 15, moss=0.25, was=90)
+    k.lathe(Z * 0.165, Z, [(0, 0.070), (0.040, 0.070), (0.044, 0.100), (0.054, 0.100), (0.082, 0.048), (0.100, 0.012)], BRASS, 10, was=84)
     for i in range(8):
         a = TAU * i / 8
         d = V3(math.cos(a), math.sin(a), 0)
         k.box(d * 0.069 + Z * 0.186, (0.012, 0.016, 0.026), LEATHER, 0, frame(d), tint=0.3)
-    k.torus((0, 0, 0.283), Y, 0.024, 0.006, IRON, 12, 5)
+    k.torus((0, 0, 0.283), Y, 0.024, 0.006, IRON, 10, 3, was=60)
     # 目のくぼみと庇
-    k.lathe((0.095, 0, -0.03), X, [(0, 0.088), (0, 0.104), (0.075, 0.106), (0.082, 0.100), (0.082, 0.089)], BRASS, 24, closed=True, hard=40)
-    k.arc((0.200, 0, -0.03), X, Z, 0.107, 0.118, 0.115, TEAL, -78, 78, 12)
+    k.lathe((0.095, 0, -0.03), X, [(0, 0.088), (0, 0.104), (0.075, 0.106), (0.082, 0.100), (0.082, 0.089)], BRASS, 16, closed=True, hard=40, was=120)
+    k.arc((0.200, 0, -0.03), X, Z, 0.107, 0.118, 0.115, TEAL, -78, 78, 10, was=52)
     for a in (-55, 0, 55):
         d = Z * math.cos(math.radians(a)) + Y * math.sin(math.radians(a))
         k.rivet(V3(0.160, 0, -0.03) + d * 0.118, d, 0.006, BRASS)
         k.rivet(V3(0.240, 0, -0.03) + d * 0.118, d, 0.006, BRASS)
     # 顎下の矢撃ち筒
     k.box((0.085, 0, -0.205), (0.16, 0.074, 0.058), GRAPH, 0.012, grime=0.4)
-    k.gun((0.15, 0, -0.205), X, [(0, 0.026), (0.07, 0.024), (0.07, 0.017), (0.17, 0.0155), (0.172, 0.023), (0.205, 0.024), (0.208, 0.020), (0.208, 0.011), (0.12, 0.010)], IRON, 14)
+    k.gun((0.15, 0, -0.205), X, [(0, 0.026), (0.07, 0.024), (0.07, 0.017), (0.17, 0.0155), (0.172, 0.023), (0.207, 0.0235), (0.208, 0.011), (0.12, 0.010)], IRON, 12, was=126, hard=40)
     for i in range(3):
-        k.torus((0.232 + i * 0.022, 0, -0.205), X, 0.0185, 0.0045, COPPER, 10, 4)
-    k.hose([(0.04, 0.037, -0.20), (0.03, 0.085, -0.19), (0.02, 0.112, -0.13)], 0.009)
+        k.lathe((0.232 + i * 0.022, 0, -0.205), X, [(-0.0055, 0.0155), (0, 0.0232), (0.0055, 0.0155)], COPPER, 10, caps=(False, False), hard=80, was=40)
+    k.hose([(0.04, 0.037, -0.20), (0.03, 0.085, -0.19), (0.02, 0.112, -0.13)], 0.009, m=2, was=35)
     k.beam((0.10, 0, -0.175), (0.13, 0, -0.12), 0.05, 0.016, BRASS, 0.004)
     # 背の核。真鍮の籠に入ったマントル
     c = V3(-0.218, 0, -0.02)
-    k.lathe(c - Z * 0.118, Z, [(0, 0.034), (0.010, 0.060), (0.034, 0.072), (0.046, 0.072), (0.048, 0.046)], BRASS, 16)
-    k.lathe(c - Z * 0.074, Z, [(0, 0.042), (0.02, 0.055), (0.12, 0.055), (0.146, 0.042)], CORE, 16)
-    k.lathe(c + Z * 0.066, Z, [(0, 0.046), (0.002, 0.072), (0.016, 0.072), (0.040, 0.034), (0.050, 0.012)], BRASS, 16)
+    k.lathe(c - Z * 0.118, Z, [(0, 0.034), (0.010, 0.060), (0.034, 0.072), (0.046, 0.072), (0.048, 0.046)], BRASS, 12, was=80)
+    k.lathe(c - Z * 0.074, Z, [(0, 0.042), (0.02, 0.055), (0.12, 0.055), (0.146, 0.042)], CORE, 12, was=64)
+    k.lathe(c + Z * 0.066, Z, [(0, 0.046), (0.002, 0.072), (0.016, 0.072), (0.040, 0.034), (0.050, 0.012)], BRASS, 12, was=80)
     for i in range(6):
         a = TAU * (i + 0.5) / 6
         d = V3(math.cos(a), math.sin(a), 0)
-        k.pipe([c + d * 0.066 - Z * 0.078, c + d * 0.071 - Z * 0.01, c + d * 0.065 + Z * 0.07], 0.0048, IRON, 4)
+        k.pipe([c + d * 0.066 - Z * 0.078, c + d * 0.071 - Z * 0.01, c + d * 0.065 + Z * 0.07], 0.0048, IRON, 3, was=12)
     for z in (-0.105, 0.055):
         k.box((-0.135, 0, z), (0.10, 0.055, 0.018), GRAPH, 0.004)
-    k.hose([(-0.218, 0.0, 0.092), (-0.20, 0.03, 0.128), (-0.14, 0.05, 0.110)], 0.008, COPPER)
+    k.hose([(-0.218, 0.0, 0.092), (-0.20, 0.03, 0.128), (-0.14, 0.05, 0.110)], 0.008, COPPER, m=2, was=35)
     # 腕・送風筒・電動機受け
     for D, (sx, sy) in zip(DUCT, ((1, 1), (1, -1), (-1, 1), (-1, -1))):
         D = V3(*D)
         d = unit(V3(sx, sy, 0))
         q = V3(-d[1], d[0], 0)
         a, b = d * 0.150 + Z * 0.068, D - d * 0.195
-        k.beam(a, b, 0.046, 0.030, GRAPH, 0.006, taper=0.8, grime=0.2)
-        k.pipe([a + q * 0.030 - Z * 0.008, (a + b) / 2 + q * 0.034 - Z * 0.014, b + q * 0.028 - Z * 0.004], 0.0075, COPPER, 5)
+        k.beam(a, b, 0.046, 0.030, GRAPH, 0, taper=0.8, grime=0.2, was=16)
+        k.pipe([a + q * 0.030 - Z * 0.008, (a + b) / 2 + q * 0.034 - Z * 0.014, b + q * 0.028 - Z * 0.004], 0.0075, COPPER, 4, was=15)
         k.box(b + d * 0.002, (0.024, 0.075, 0.058), GRAPH, 0.0, frame(d))
         for t in (-1, 1):
-            k.nut(b - d * 0.010 + q * t * 0.026, -d, 0.0075)
-        k.lathe(D, Z, [(-0.052, 0.180), (-0.055, 0.192), (0.012, 0.207), (0.056, 0.196), (0.026, 0.176)], TEAL, 24, closed=True, grime=0.15, hard=60)
+            k.rivet(b - d * 0.010 + q * t * 0.026, -d, 0.0085)
+        k.lathe(D, Z, [(-0.052, 0.180), (-0.055, 0.192), (0.012, 0.207), (0.056, 0.196), (0.026, 0.176)], TEAL, 20 if sx > 0 else 18, closed=True, grime=0.15, hard=60, was=120)
         if sx > 0:
-            k.lathe(D + Z * 0.018, Z, [(-0.014, 0.200), (-0.012, 0.2095), (0.012, 0.2115), (0.014, 0.200)], OCHRE, 20, caps=(False, False), hard=True)
-        k.lathe(D - Z * 0.052, Z, [(0, 0.020), (0.010, 0.032), (0.048, 0.032)], GRAPH, 10)
+            k.lathe(D + Z * 0.018, Z, [(-0.015, 0.2035), (0.0, 0.2115), (0.015, 0.2005)], OCHRE, 20, caps=(False, False), hard=60, was=80)
+        k.lathe(D - Z * 0.052, Z, [(0, 0.028), (0.048, 0.033)], GRAPH, 9, was=30)
         for i in range(4):
             e = d * math.cos(math.pi / 2 * i) + q * math.sin(math.pi / 2 * i)
             k.beam(D + e * 0.028 - Z * 0.032, D + e * 0.180 - Z * 0.036, 0.007, 0.026, IRON, 0)
-        k.torus(D + Z * 0.052, Z, 0.092, 0.0035, IRON, 12, 3)       # 指よけの網
+        k.torus(D + Z * 0.052, Z, 0.092, 0.0035, IRON, 9, 3, was=36)       # 指よけの網
         for i in range(3):
             e = d * math.cos(TAU * i / 3) + q * math.sin(TAU * i / 3)
             k.pipe([D + e * 0.090 + Z * 0.052, D + e * 0.188 + Z * 0.053], 0.0035, IRON, 3)
@@ -560,13 +828,13 @@ def _(k):
     for s in (1, -1):
         for z in (-0.125, -0.025):
             k.beam((0.02, s * 0.085, z), (0.043, s * 0.252, z), 0.034, 0.012, GRAPH, 0.003)
-        k.cyl((0.043, s * 0.246, -0.145), (0.043, s * 0.246, -0.005), 0.0085, BRASS, 8)
+        k.cyl((0.043, s * 0.246, -0.145), (0.043, s * 0.246, -0.005), 0.0085, BRASS, 6, was=16)
     # 非対称の装備: 左にボンベ、右に警笛
-    k.lathe((-0.10, 0.135, -0.155), X, [(0, 0.012), (0.012, 0.030), (0.12, 0.030), (0.140, 0.014), (0.160, 0.012)], COPPER, 12)
+    k.lathe((-0.10, 0.135, -0.155), X, [(0, 0.012), (0.012, 0.030), (0.12, 0.030), (0.140, 0.014), (0.160, 0.012)], COPPER, 9, was=72)
     for x in (-0.075, 0.0):
-        k.torus((x, 0.135, -0.155), X, 0.032, 0.004, IRON, 12, 4)
+        k.lathe((x, 0.135, -0.155), X, [(-0.005, 0.0285), (0, 0.0355), (0.005, 0.0285)], IRON, 10, caps=(False, False), hard=80, was=48)
         k.beam((x, 0.135, -0.13), (x, 0.09, -0.09), 0.012, 0.008, IRON, 0.002)
-    k.gun((-0.10, -0.150, -0.125), unit(V3(1, -0.25, -0.1)), [(0, 0.012), (0.05, 0.014), (0.12, 0.024), (0.16, 0.044), (0.172, 0.056), (0.172, 0.050), (0.13, 0.020)], BRASS, 12)
+    k.gun((-0.10, -0.150, -0.125), unit(V3(1, -0.25, -0.1)), [(0, 0.011), (0.12, 0.024), (0.16, 0.044), (0.172, 0.056), (0.172, 0.050), (0.13, 0.020)], BRASS, 9, was=84)
     k.beam((-0.07, -0.155, -0.125), (-0.05, -0.08, -0.09), 0.02, 0.012, IRON, 0.003)
     # 着地爪 (点検用の挟み具を兼ねる)
     for s in (1, -1):
@@ -575,10 +843,10 @@ def _(k):
             a, b = V3(*pts[i]) * V3(1, s, 1), V3(*pts[i + 1]) * V3(1, s, 1)
             w = (0.024, 0.021, 0.017, 0.012, 0.004)
             k.beam(a, b, w[i], w[i] * 1.35, GRAPH if i < 2 else IRON, 0.003 if i < 2 else 0, taper=w[i + 1] / w[i], up=X)
-        k.cap((0.052, s * 0.115, -0.215), X, 0.017, BRASS, n=8)
-        k.cap((0.050, s * 0.150, -0.285), X, 0.014, BRASS, n=8)
-        k.ram((0.01, s * 0.045, -0.20), (0.02, s * 0.136, -0.292), 0.010, 0.062, n=8)
-    k.lathe(-Z * 0.255, Z, [(0, 0.010), (0.012, 0.026), (0.030, 0.034), (0.045, 0.030), (0.065, 0.075), (0.072, 0.080)], BRASS, 16, grime=0.4)
+        k.cap((0.050, s * 0.115, -0.215), X, 0.017, BRASS, n=8)
+        k.cap((0.0475, s * 0.150, -0.285), X, 0.014, BRASS, n=8)
+        k.ram((0.01, s * 0.045, -0.20), (0.02, s * 0.136, -0.292), 0.010, 0.062, n=6)
+    k.lathe(-Z * 0.255, Z, [(0, 0.010), (0.012, 0.026), (0.030, 0.034), (0.045, 0.030), (0.065, 0.075), (0.072, 0.080)], BRASS, 12, grime=0.4, was=96)
     k.cbox((0, 0, -0.04), (0.33, 0.33, 0.44))
     for D in DUCT:
         k.cbox(D, (0.40, 0.40, 0.12))
@@ -587,26 +855,27 @@ def _(k):
 
 @mesh("SM_Drone_Rotor", remap=DARK2, ao=0.10)
 def _(k):
-    k.lathe(-Z * 0.006, Z, [(0, 0.030), (0.022, 0.032), (0.034, 0.026), (0.046, 0.012), (0.048, 0.004)], BRASS, 12)
-    S = np.array([(-0.5, -0.02), (-0.25, -0.09), (0.25, -0.07), (0.5, 0.0), (0.2, 0.10), (-0.3, 0.09)])
+    k.lathe(-Z * 0.006, Z, [(0, 0.030), (0.022, 0.032), (0.034, 0.026), (0.047, 0.010)], BRASS, 8, hard=60, was=60)
+    S = np.array([(-0.5, -0.02), (0.05, -0.09), (0.5, 0.0), (-0.05, 0.11)])
     for i in range(5):
         a = TAU * i / 5
         d, q = V3(math.cos(a), math.sin(a), 0), V3(-math.sin(a), math.cos(a), 0)
         rg = []
-        for r, c, tw in ((0.024, 0.034, 42), (0.060, 0.056, 34), (0.115, 0.058, 22), (0.155, 0.046, 15), (0.169, 0.026, 13)):
+        for r, c, tw in ((0.024, 0.034, 42), (0.065, 0.057, 33), (0.135, 0.055, 18), (0.169, 0.026, 13)):
             w = math.radians(tw + k.rng.uniform(-0.8, 0.8))
             u, v = q * math.cos(w) - Z * math.sin(w), q * math.sin(w) + Z * math.cos(w)
             rg.append(d * r + Z * 0.008 + np.outer(S[:, 0] * c, -u) + np.outer(S[:, 1] * c * 0.55, v))
-        k.loft(rg, BRASS if i else COPPER, grime=0.2)
+        k.rng.uniform()
+        k.loft(rg, BRASS if i else COPPER, grime=0.2, was=30).twist(3, (0, 0, 1, 1))
     k.cbox((0, 0, 0.008), (0.24, 0.24, 0.03))
 
 
 @mesh("SM_Drone_Eye", remap=DARK, ao=0.08)
 def _(k):
-    k.lathe((0, 0, 0), X, [(-0.066, 0.040), (-0.045, 0.066), (-0.015, 0.080), (0.012, 0.081), (0.034, 0.074), (0.044, 0.066)], GRAPH, 20)
-    k.lathe((0, 0, 0), X, [(0.034, 0.054), (0.036, 0.071), (0.070, 0.066), (0.078, 0.058)], BRASS, 22, closed=True)
-    k.lathe((0, 0, 0), X, [(0.040, 0.0545), (0.056, 0.0535), (0.072, 0.040), (0.083, 0.003)], EYE, 20)
-    k.torus((0.0815, 0, 0), X, 0.026, 0.0028, IRON, 14, 4)
+    k.lathe((0, 0, 0), X, [(-0.066, 0.040), (-0.045, 0.066), (-0.015, 0.080), (0.012, 0.081), (0.034, 0.074), (0.044, 0.066)], GRAPH, 14, was=120)
+    k.lathe((0, 0, 0), X, [(0.034, 0.054), (0.036, 0.071), (0.070, 0.066), (0.078, 0.058)], BRASS, 20, closed=True, was=88)
+    k.lathe((0, 0, 0), X, [(0.050, 0.0540), (0.072, 0.040), (0.083, 0.003)], EYE, 18, caps=(False, True), was=80)
+    k.torus((0.0815, 0, 0), X, 0.026, 0.0028, IRON, 14, 3, was=56)
     for a in (90, 210, 330):
         d = V3(0, math.cos(math.radians(a)), math.sin(math.radians(a)))
         k.beam(d * 0.026 + X * 0.0815, d * 0.060 + X * 0.071, 0.006, 0.005, IRON, 0.001)
@@ -620,18 +889,18 @@ def _(k):
 @sides("SM_Drone_Shield", remap=DARK2, ao=0.12)
 def _(k, s):
     H = V3(0.043, 0.246 * s, -0.08)
-    A = np.radians(np.linspace(80, 21, 10))
+    A = np.radians(np.linspace(80, 21, 8))
     top = np.interp(np.degrees(A), [21, 34, 70, 80], [-0.035, 0.022, 0.030, 0.018])
     bot = np.interp(np.degrees(A), [21, 40, 72, 80], [-0.125, -0.205, -0.195, -0.150])
     P = lambda a, r, z: V3(math.cos(a) * r, s * math.sin(a) * r, z) - H
-    k.loft([[P(a, 0.243, b), P(a, 0.256, b), P(a, 0.256, t), P(a, 0.243, t)] for a, t, b in zip(A, top, bot)], TEAL, grime=0.2)
+    k.loft([[P(a, 0.243, b), P(a, 0.256, b), P(a, 0.256, t), P(a, 0.243, t)] for a, t, b in zip(A, top, bot)], TEAL, grime=0.2, was=40)
     for w in (0.18, 0.82):                         # 帯金は板の輪郭に沿わせる
         z = bot + (top - bot) * w
-        k.loft([[P(a, 0.2545, q - 0.008), P(a, 0.2625, q - 0.008), P(a, 0.2625, q + 0.008), P(a, 0.2545, q + 0.008)] for a, q in zip(A, z)], BRASS)
-        for i in (1, 4, 7):
+        k.loft([[P(a, 0.2545, q - 0.008), P(a, 0.2625, q - 0.008), P(a, 0.2625, q + 0.008), P(a, 0.2545, q + 0.008)] for a, q in zip(A, z)], BRASS, was=40)
+        for i in (1, 3, 5):
             k.rivet(P(A[i], 0.2625, z[i]), P(A[i], 1, 0) + H * V3(1, 1, 0), 0.0065)
     a = A[-1]
-    k.pipe([P(a, 0.2495, z) for z in np.linspace(bot[-1] - 0.004, top[-1] + 0.004, 3)], 0.010, IRON, 6)
+    k.pipe([P(a, 0.2495, z) for z in (bot[-1] - 0.004, top[-1] + 0.004)], 0.010, IRON, 5, was=18)
     for z in (-0.105, -0.045):
         k.cyl(P(A[0], 0.246, z - 0.014) + V3(0, 0, 0), P(A[0], 0.246, z + 0.014), 0.015, GRAPH, 8)
         k.beam(P(A[0], 0.246, z), P(A[2], 0.264, z), 0.026, 0.007, GRAPH, 0.002)
@@ -639,7 +908,7 @@ def _(k, s):
     n = V3(math.cos(m), s * math.sin(m), 0)
     for z in (-0.115, -0.095, -0.075, -0.055):          # 放熱のよろい板
         k.beam(P(m + 0.15, 0.257, z), P(m - 0.15, 0.257, z), 0.013, 0.006, GRAPH, up=unit(n + Z * 0.7), grime=0.4)
-    k.chull([P(a, r, z) for a in (A[0], A[4], A[-1]) for r in (0.236, 0.264) for z in (-0.19, 0.02)])
+    k.chull([P(a, r, z) for a in np.radians((80, 80 - 59 * 4 / 9, 21)) for r in (0.236, 0.264) for z in (-0.19, 0.02)])
 
 
 # ================================================================ SENTINEL  原点 = 地面。膝は後ろへ曲がる
@@ -1528,6 +1797,128 @@ def lineup(i, J, obs):
     return out
 
 
+# ================================================================ アトラス
+ROUND = 0.0022                                   # 焼き込む角の丸み (m)
+ATLAS = {"DRONE": ("Drone", 2048), "SENTINEL": ("Sentinel", 4096), "CRAWLER": ("Crawler", 2048)}
+TWIN = re.compile(r"_R$")
+
+
+def lead(D, i):
+    """アトラスに場所を取る部品 (鏡写しの右側は左と共有)"""
+    out = []
+    for p in D[i]["parts"]:
+        n = p["mesh"]
+        n = TWIN.sub("_L", n) if TWIN.sub("_L", n) in BUILD and "ForeArm" not in n else n
+        if n not in out:
+            out.append(n)
+    return out
+
+
+def pack(obs, size, gap=5):
+    """実寸の展開を 1 枚へ詰める。奥まった島は小さく、発光面は点にする"""
+    for ob in obs:
+        me = ob.data
+        lay = me.uv_layers["Atlas"].uv
+        uv = np.empty(len(me.loops) * 2)
+        lay.foreach_get("vector", uv)
+        uv = uv.reshape(-1, 2)
+        op, ar = np.empty(len(me.polygons)), np.empty(len(me.polygons))
+        me.attributes["open"].data.foreach_get("value", op)
+        me.polygons.foreach_get("area", ar)
+        first = np.array([p.loop_start for p in me.polygons])
+        poly = np.repeat(np.arange(len(me.polygons)), [p.loop_total for p in me.polygons])
+        key = np.round(uv[first, 1] / 20.0).astype(int) * 4 + np.round(uv[first, 0] / 50.0).astype(int)
+        glow = [i for i, m in enumerate(me.materials) if m.name in (CORE, EYE)]
+        w = np.empty(len(key))
+        for k in np.unique(key):
+            s = key == k
+            w[s] = np.clip(0.55 + 3.0 * (op[s] * ar[s]).sum() / max(ar[s].sum(), 1e-9), 0.55, 1.0)
+        w[np.isin([p.material_index for p in me.polygons], glow)] = 0.02
+        lay.foreach_set("vector", (uv * w[poly][:, None]).ravel().astype(np.float32))
+        me.uv_layers.active = me.uv_layers["Atlas"]
+    select_only(obs)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", scale=True, margin_method="FRACTION", margin=gap / size, shape_method="AABB")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def density(obs, size):
+    """px/cm の面積平均と、面積の 95% が超える値"""
+    d, a = [], []
+    for ob in obs:
+        me = ob.data
+        uv = me.uv_layers["Atlas"].uv
+        glow = {i for i, m in enumerate(me.materials) if m.name in (CORE, EYE)}
+        me.calc_loop_triangles()
+        for q in me.loop_triangles:
+            if q.material_index in glow or q.area < 1e-7:
+                continue
+            x, y, z = (np.array(uv[i].vector) for i in q.loops)
+            u, v = y - x, z - x
+            d.append(math.sqrt(abs(u[0] * v[1] - u[1] * v[0]) / 2 / q.area) * size / 100)
+            a.append(q.area)
+    d, a = np.array(d), np.array(a)
+    o = np.argsort(d)
+    return (d * a).sum() / a.sum(), d[o][np.searchsorted(np.cumsum(a[o]), 0.05 * a.sum())], (d * d * a).sum() * 1e4 / size ** 2
+
+
+def bake(name, obs, size, spp):
+    """各部品を離して置き、BC / ORM / N を焼いて隙間を隣の色で埋める"""
+    from PIL import Image
+    from scipy import ndimage
+    keep = {}
+    for i, ob in enumerate(obs):
+        keep[ob] = list(ob.data.materials)
+        for j, m in enumerate(keep[ob]):
+            s = "SRC_" + m.name
+            ob.data.materials[j] = bpy.data.materials.get(s) or bake_mat(m.name)
+        ob.location = (i * 6.0, 40, 0)
+    bpy.context.view_layer.update()
+    fs = bake_atlas(obs, name, size, spp, margin=0, out_dir=PREVIEW)
+    fill = None
+    for tag in ("BC", "ORM", "N"):
+        im = np.array(Image.open(fs[tag]).convert("RGB"))
+        if fill is None:                                    # 焼かれなかった画素 = 初期色のまま
+            void = np.all(im == np.array(VOID), axis=2)
+            fill = ndimage.distance_transform_edt(void, return_distances=False, return_indices=True)
+            print(f"T_{name}: filled {100 * (1 - void.mean()):.1f} %", flush=True)
+        out = Image.fromarray(im[tuple(fill)])
+        f = TEX / f"T_{name}_{tag}.jpg"
+        out.save(f, quality=92, subsampling=0)
+        fs[tag].unlink()
+        print(f"  {f.name} {size}px {f.stat().st_size // 1024} KB", flush=True)
+    for ob, ms in keep.items():
+        for j, m in enumerate(ms):
+            ob.data.materials[j] = m
+        ob.location = (0, 0, 0)
+
+
+VOID = (51, 51, 51)                                     # bake_atlas の BC の初期色 0.2
+
+
+def dress(ob, name, source=False):
+    """アトラスの UV だけを残し、スロットを MI_<敵> と発光材質にまとめる"""
+    me = ob.data
+    if source:
+        return
+    me.uv_layers.remove(me.uv_layers["UVMap"])
+    me.uv_layers["Atlas"].name = "UVMap"
+    me.uv_layers.active = me.uv_layers[0]
+    me.uv_layers[0].active_render = True
+    old = [m.name for m in me.materials]
+    new = [tex_mat("MI_" + name, name, vcol=False)] + [kit_mat(m) for m in (CORE, EYE) if m in old]
+    to = [next((j for j, m in enumerate(new) if m.name == o), 0) for o in old]
+    idx = [to[p.material_index] for p in me.polygons]
+    me.materials.clear()
+    for m in new:
+        me.materials.append(m)
+    me.polygons.foreach_set("material_index", idx)
+    me.attributes.remove(me.attributes["open"])
+    me.update()
+
+
 # ================================================================ 撮影
 def scene_context():
     k = Part("CTX_ground", 0.3)
@@ -1571,6 +1962,8 @@ def shots(ids, obs, res=(1280, 640), spp=20, views=("line", "front", "back")):
         else:
             V = dict(line=((5.6, 1.0, 1.65), (0.1, 0.72, 0.36), 34), front=(c[1] + Vector((1.75, -0.65, 0.42)), c[1] + Vector((0.2, 0, 0.0)), 36), back=(c[0] + Vector((1.55, -0.55, 0.85)), c[0] + Vector((0.05, 0, 0.02)), 36),
                      far=((40, 6, 3.2), (0, 0, 0.4), 160))
+        near, aim = dict(SENTINEL=((0.95, -0.45, 0.25), (0.25, -0.05, 0.38)), DRONE=((0.62, -0.42, 0.02), (0.08, -0.03, -0.06)), CRAWLER=((0.95, -0.42, 0.40), (0.32, -0.08, 0.06)))[i]
+        V["near"] = (c[1] + Vector(near), c[1] + Vector(aim), 32)
         r = 1.0 if i == "SENTINEL" else 0.45                # 屋根の上から見下ろす
         V["roof"] = (c[-1] + Vector((3.6, 1.6, 4.2)) * r, c[-1] + Vector((0, 0.35 * r, -0.15 * r)), 34)
         bpy.context.scene.view_settings.exposure = -0.1
@@ -1590,10 +1983,15 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--no-bake", action="store_true", help="焼き済みの T_<敵>_* をそのまま使う")
+    ap.add_argument("--source", action="store_true", help="焼く前のタイル材質のまま撮る (--preview と併用)")
+    ap.add_argument("--size", type=int, default=0, help="アトラスの一辺。0 は ATLAS の値")
+    ap.add_argument("--bake-spp", type=int, default=6)
     ap.add_argument("--views", default="line,front,back")
     ap.add_argument("--res", default="1280x640")
     ap.add_argument("--spp", type=int, default=20)
     a = ap.parse_args()
+    a.preview |= a.source
     reset(5)
     D = devices()
     only = [s for s in a.only.split(",") if s]
@@ -1607,25 +2005,42 @@ def main():
             m = r[0]
             print(n, m["size_m"], "uv", m["uv"], "col", m["vcol"], "ucx", len(r) - 1, m["slots"])
         return
-    obs, info, total = {}, {}, {}
+    obs, info, hulls = {}, {}, {}
+    for i in ids:                               # 焼きは敵 1 体が単位なので、書き出さない部品も組む
+        for n in lead(D, i):
+            obs[n] = BUILD[n]()[1]
+        q = [obs[n] for n in lead(D, i)]
+        name, size = ATLAS[i]
+        size = a.size or size
+        if not a.source:
+            pack(q, size)
+            print("%s atlas %d: %.1f px/cm mean, 95%% of the area over %.1f, uv use %.0f %%" % (i, size, *density(q, size)[:2], 100 * density(q, size)[2]), flush=True)
+            if not (a.no_bake or a.preview) or find_tex(f"T_{name}_BC") is None:
+                bake(name, q, size, a.bake_spp)
+        for p in D[i]["parts"]:                 # 右側は展開が決まってから鏡写しにする
+            n = p["mesh"]
+            if n not in obs:
+                obs[n] = BUILD[n](left=obs[TWIN.sub("_L", n)])[1]
+        for n in {p["mesh"] for p in D[i]["parts"]}:
+            dress(obs[n], name, a.source)
     for n in need:
-        k, ob = BUILD[n]()
-        obs[n] = ob
+        ob = obs[n]
         nm, dg = check_solid(ob)
         lo, hi = bounds(ob)
-        print(f"{n:28s} tris {tris(ob):5d} nonmanifold {nm} degenerate {dg} size {[round(hi[i] - lo[i], 3) for i in range(3)]}", flush=True)
+        print(f"{n:28s} tris {tris(ob):5d} open edges {nm} degenerate {dg} size {[round(hi[i] - lo[i], 3) for i in range(3)]}", flush=True)
         if not a.preview:
-            cs = [ucx_hull(n, q, j) for j, q in enumerate(k.hulls())]
+            cs = [ucx_hull(n, q, j) for j, q in enumerate(PARTS[n]().hulls())]
             info[n] = export_fbx(ob, n, cs)
             for c in cs:
                 bpy.data.objects.remove(c)
     for i in ids:
-        q = [obs[p["mesh"]] for p in D[i]["parts"] if p["mesh"] in obs]
+        q = [obs[p["mesh"]] for p in D[i]["parts"]]
         print(i, "total tris", sum(map(tris, q)), "parts", len(q), "slots", sum(len(o.data.materials) for o in q), flush=True)
-    write_devices({i: D[i] for i in ids}, info)
     if a.preview:
         w, h = map(int, a.res.split("x"))
         shots(ids, obs, (w, h), a.spp, a.views.split(","))
+        return
+    write_devices({i: D[i] for i in ids}, info)
 
 
 if __name__ == "__main__":

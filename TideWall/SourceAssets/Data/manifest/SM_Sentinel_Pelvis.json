@@ -1,12 +1,10 @@
 {
  "name": "SM_Sentinel_Pelvis",
  "file": "SM_Sentinel_Pelvis.fbx",
- "tris": 1904,
- "verts": 1022,
+ "tris": 1664,
+ "verts": 946,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged",
-  "MI_CopperPatina"
+  "MI_Sentinel"
  ],
  "size_cm": [
   60.57,

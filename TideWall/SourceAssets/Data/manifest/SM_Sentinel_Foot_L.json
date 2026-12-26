@@ -1,11 +1,10 @@
 {
  "name": "SM_Sentinel_Foot_L",
  "file": "SM_Sentinel_Foot_L.fbx",
- "tris": 780,
- "verts": 456,
+ "tris": 656,
+ "verts": 434,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_TimberOak"
+  "MI_Sentinel"
  ],
  "size_cm": [
   61.12,

@@ -1,12 +1,10 @@
 {
  "name": "SM_Sentinel_Thigh_R",
  "file": "SM_Sentinel_Thigh_R.fbx",
- "tris": 1528,
- "verts": 933,
+ "tris": 1334,
+ "verts": 871,
  "slots": [
-  "MI_SteelPaint_Teal",
-  "MI_BrassAged",
-  "MI_SteelPaint_Graphite"
+  "MI_Sentinel"
  ],
  "size_cm": [
   30.98,

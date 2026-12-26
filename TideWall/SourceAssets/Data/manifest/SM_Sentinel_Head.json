@@ -1,14 +1,11 @@
 {
  "name": "SM_Sentinel_Head",
  "file": "SM_Sentinel_Head.fbx",
- "tris": 1090,
- "verts": 606,
+ "tris": 937,
+ "verts": 586,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged",
-  "MI_SteelPaint_Teal",
-  "MI_Eye_Glow",
-  "MI_CopperPatina"
+  "MI_Sentinel",
+  "MI_Eye_Glow"
  ],
  "size_cm": [
   32.66,

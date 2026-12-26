@@ -1,11 +1,10 @@
 {
  "name": "SM_Sentinel_Hip_R",
  "file": "SM_Sentinel_Hip_R.fbx",
- "tris": 728,
+ "tris": 686,
  "verts": 424,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_BrassAged"
+  "MI_Sentinel"
  ],
  "size_cm": [
   29.13,

@@ -1,25 +1,25 @@
 {
  "name": "SM_Drone_Rotor",
  "file": "SM_Drone_Rotor.fbx",
- "tris": 396,
- "verts": 210,
+ "tris": 190,
+ "verts": 112,
  "slots": [
-  "MI_BrassAged"
+  "MI_Drone"
  ],
  "size_cm": [
   31.32,
   32.93,
-  5.03
+  4.92
  ],
  "min_cm": [
   -14.42,
   -16.46,
-  -0.83
+  -0.82
  ],
  "max_cm": [
   16.9,
   16.46,
-  4.2
+  4.1
  ],
  "collisions": 1,
  "vcol": true,

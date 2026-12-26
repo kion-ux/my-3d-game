@@ -1,21 +1,19 @@
 {
  "name": "SM_Crawler_LegLower_L",
  "file": "SM_Crawler_LegLower_L.fbx",
- "tris": 318,
- "verts": 188,
+ "tris": 294,
+ "verts": 182,
  "slots": [
-  "MI_SteelPaint_Graphite",
-  "MI_SteelPaint_Ochre",
-  "MI_BrassAged"
+  "MI_Crawler"
  ],
  "size_cm": [
   6.0,
-  10.42,
+  10.4,
   55.87
  ],
  "min_cm": [
   -3.0,
-  -6.75,
+  -6.73,
   -52.2
  ],
  "max_cm": [

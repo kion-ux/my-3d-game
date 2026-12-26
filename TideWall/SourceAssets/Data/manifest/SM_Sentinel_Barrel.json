@@ -1,11 +1,10 @@
 {
  "name": "SM_Sentinel_Barrel",
  "file": "SM_Sentinel_Barrel.fbx",
- "tris": 1352,
+ "tris": 1228,
  "verts": 730,
  "slots": [
-  "MI_IronForged",
-  "MI_BrassAged",
+  "MI_Sentinel",
   "MI_Eye_Glow"
  ],
  "size_cm": [

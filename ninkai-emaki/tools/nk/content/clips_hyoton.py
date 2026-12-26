@@ -87,10 +87,10 @@ def hyoubaku_uneri():
     c.key(56, stop, hips=(0, -10, 0), hips_pos=(0, -2.0, .2), torso=(2, -6, 0), chest=(4, -8, 0), look=(18, 10, 0), aim_r=(.40, .98, -.10), forearm_r=(30, 0, 0), aim_l=(-.34, .30, -.95), forearm_l=(34, 0, 0), arm_l_pos=(0, 0, 0), ease='inout_sine')
     c.key(59.5, stop, hips=(6, -16, 0), hips_pos=(0, -.6, .6), torso=(8, -10, 0), chest=(12, -14, 0), look=(10, 6, 0), aim_r=(.44, .98, .22), forearm_r=(40, 0, 0), aim_l=(-.40, .55, -.90), forearm_l=(30, 0, 0), arm_l_pos=(0, 0, 0), ease='inout_sine')
     # 引き落とす
-    drop = dict(BASE, hips=(-22, 20, 0), hips_pos=(0, -8.4, -1.4), torso=(-20, 10, 0), chest=(-20, 16, 0), look=(6, 0, 0), foot_r=(3.8, 0, 5.6, -34, 26), foot_l=(-3.4, 0, -5.0, 0, 2), knee_r=30, knee_l=18, arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0))
+    drop = dict(BASE, hips=(-22, 20, 0), hips_pos=(0, -6.0, -1.4), torso=(-22, 10, 0), chest=(-20, 16, 0), look=(6, 0, 0), foot_r=(3.8, 0, 5.6, -34, 26), foot_l=(-3.4, 0, -5.0, 0, 2), knee_r=30, knee_l=18, arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0))
     c.key(62.4, drop, aim_r=(.18, -.95, -.56), forearm_r=(12, 0, 0), aim_l=(-.80, -.60, .50), forearm_l=(20, 0, 0), ease='in_cubic')
-    c.key(65, drop, hips_pos=(0, -7.6, -1.2), aim_r=(.20, -.98, -.42), forearm_r=(16, 0, 0), aim_l=(-.84, -.56, .44), forearm_l=(24, 0, 0), ease='out_back')
-    c.key(78, drop, hips_pos=(0, -7.0, -1.0), look=(10, 0, 0), aim_r=(.20, -.98, -.38), forearm_r=(18, 0, 0), aim_l=(-.74, -.72, .34), forearm_l=(22, 0, 0), ease='inout_sine')
+    c.key(65, drop, hips_pos=(0, -5.6, -1.2), aim_r=(.20, -.98, -.42), forearm_r=(16, 0, 0), aim_l=(-.84, -.56, .44), forearm_l=(24, 0, 0), ease='out_back')
+    c.key(78, drop, hips_pos=(0, -5.2, -1.0), look=(10, 0, 0), aim_r=(.20, -.98, -.38), forearm_r=(18, 0, 0), aim_l=(-.74, -.72, .34), forearm_l=(22, 0, 0), ease='inout_sine')
     c.key(92, END, foot_r=(3.0, 0, 3.6, 0, 30), foot_l=(-2.6, 0, -4.4, 0, 4), arm_r_pos=(0, 0, 0), arm_l_pos=(0, 0, 0), ease='inout_sine')
     c.tremble(.5, 22, 30, bones=('arm_r', 'arm_l'))
     c.tremble(.25, 31, 49, bones=('arm_r', 'arm_l'))

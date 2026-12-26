@@ -258,7 +258,12 @@ public final class FxDraw {
         if (mc.level == null) return 0xFF;
         BlockPos pos = BlockPos.containing(x, y, z);
         int l = LevelRenderer.getLightColor(mc.level, pos);
-        if (l == 0 && mc.level.getBlockState(pos).canOcclude()) l = LevelRenderer.getLightColor(mc.level, pos.above());
+        // 術が積んだ岩などに原点が埋まっていたら、上へ抜けた所の明るさを借りる（埋まったまま読むと真っ黒になる）
+        BlockPos.MutableBlockPos up = null;
+        for (int i = 0; i < 14 && l == 0 && mc.level.getBlockState(up == null ? pos : up).canOcclude(); i++) {
+            if (up == null) up = pos.mutable();
+            l = LevelRenderer.getLightColor(mc.level, up.move(0, 1, 0));
+        }
         return (l >> 4 & 15) << 4 | l >> 20 & 15;
     }
 

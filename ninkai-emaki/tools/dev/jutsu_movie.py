@@ -41,7 +41,7 @@ def script(o, jobs):
                 L.append(f'cmd summon husk {o.dist + (i > 0) * 2 + .5} {g} {(0, 2.5, -2.5, 5, -5)[i % 5] + .5} {{Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}')
             L += ['view first' if v == 'fp' else 'view back', 'hud on', 'look -90 2', 'fast 40', f'film start {j["file"]}.{v} {20 if o.draft else 60}', 'wait 6', D + 'press ' + j['id']]
             if j['type'] in ('CHARGE', 'CHANNEL'):
-                L += [f'wait {j["lead"] + o.hold}', D + 'release']
+                L += [f'wait {j["lead"] + (max(o.hold, 60) if j["type"] == "CHANNEL" else o.hold)}', D + 'release']
             else:
                 L += ['wait 2', D + 'release', f'wait {max(1, j["lead"] - 2)}']
             L += [f'wait {o.len // 3}', 'key down key.sneak', 'wait 4', 'key up key.sneak', f'wait {o.len - o.len // 3 - 4}'] if o.hurt else [f'wait {o.len}']

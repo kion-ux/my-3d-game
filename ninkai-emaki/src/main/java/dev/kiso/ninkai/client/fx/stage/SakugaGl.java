@@ -199,7 +199,7 @@ public final class SakugaGl {
     // ------------------------------------------------------------ 印の小窓
 
     /** 手元を狙う向き。右への角度, 上への角度, 距離, 手から胸への寄せ, 画角 */
-    private static final float[][] KOMA = {{18, -16, 1.15F, 0.10F, 44}, {-62, 4, 1.25F, 0.22F, 46}, {34, 40, 1.35F, 0.25F, 44}, {-24, -30, 1.45F, 0.45F, 48}, {70, 10, 1.2F, 0.2F, 44}};
+    private static final float[][] KOMA = {{20, -14, 1.75F, 0.22F, 46}, {-56, 4, 1.80F, 0.30F, 46}, {34, 36, 1.85F, 0.30F, 46}, {-24, -26, 1.95F, 0.50F, 48}, {64, 10, 1.75F, 0.28F, 46}};
 
     private static void koma(float partial) {
         LivingEntity e = Minecraft.getInstance().player;

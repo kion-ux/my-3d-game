@@ -118,9 +118,18 @@ final class Hirogari {
         l.cut(HOVER - 1).from(() -> men(-1.4).add(r.scale(0.75)).add(0, 0.85, 0)).to(() -> men(-1.15).add(r.scale(-0.55)).add(0, 0.55, 0)).look(() -> face(o.openAge + part()).lerp(home.add(0, 1, 0), 0.05)).roll(-7, 3).fov(-0.02F, -0.10F).free();
         l.cut(SHUT - 1 - HOVER + 1).from(l.me(2.3, 1.75, 0.75)).to(l.me(1.75, 1.68, 0.55)).look(l.me(0, 1.62, 0.52)).fov(-0.16F, -0.24F).ease(CutList::linear);
         l.cut(ROBES + 4 - SHUT).from(this::pov).to(this::pov).look(() -> pov().add(f.scale(10)).add(0, o.openAge < SHUT + 4 ? 0 : -2.4, 0)).fov(0.05F, 0.12F).free();
-        l.cut(76 - ROBES - 4).from(l.me(-6.5, 3.2, 12.5)).to(l.me(4.5, 1.5, 13.5)).look(l.me(-1.4, 4.6, -1.5)).lookTo(l.me(-1.6, 5.2, -1.5)).roll(4, -2).fov(0.02F, 0.06F).wipe(Sakuga.Wipe.YABURE, 6, o.nari.paper);
-        l.cut(ticks - 76).from(l.me(3.4, 0.5, 10.2)).to(l.me(2.5, 0.35, 11.4)).look(l.me(-1.6, 5.9, -1.4)).lookTo(l.me(-1.6, 5.2, -1.4)).roll(-5, -2).fov(0.12F, 0.20F).wipe(Sakuga.Wipe.KIRI, 6, o.nari.paper);
+        // 敵の間を抜けて、結ばれていく衣へ寄る
+        l.cut(73 - ROBES - 4).from(l.me(-6.9, 2.0, 12.8)).to(l.me(-5.8, 0.9, 6.9)).look(l.me(-3.5, 3.4, -0.4)).lookTo(l.me(-3.8, 5.0, -0.4)).roll(5, -3).fov(0.04F, 0.10F).wipe(Sakuga.Wipe.YABURE, 6, o.nari.paper);
+        // 面の高さで向き合う。覆いが割れて、面が現れる
+        l.cut(stamp - 2 - 73).from(l.me(-2.9, 6.6, 6.0)).to(l.me(-4.3, 7.4, 5.2)).look(this::menOfDancer).roll(6, -4).fov(-0.06F, 0.02F).free().wipe(Sakuga.Wipe.SUMI, 5, o.nari.ink);
+        // 足元から仰ぐ。踏み込みと名乗り
+        l.cut(ticks - stamp + 2).from(l.me(-0.9, 0.5, 7.0)).to(l.me(-1.4, 0.35, 8.8)).look(l.me(-3.6, 4.7, -0.4)).roll(-6, -2).fov(0.14F, 0.22F).wipe(Sakuga.Wipe.KIRI, 5, o.nari.paper);
         l.out(10).play();
+    }
+
+    /** 踊り手の面のある所 */
+    private Vec3 menOfDancer() {
+        return o.world(o.now.mask, part()).add(0, -0.3, 0);
     }
 
     /** 面の少し手前（術者から見て）の点 */
@@ -213,7 +222,7 @@ final class Hirogari {
 
     /** 布きれごと: 来始める tick・着く tick・来る方向（左 上 前）・回り */
     private static final float[][] KURU = {
-        {50, 66, 9, 5, -13, 5.2F}, {60, 73, -4, 9, -15, -6}, {55, 70, -15, 1, 5, 7}, {57, 72, 15, 4, 4, -7}, {63, 76, 7, 13, -6, 9}, {65, 77, -8, 13, -5, -9}, {58, 70, -4, 8, 6, 5}, {58, 70, 4, 8, 6, -5}};
+        {50, 66, 5, 3, 14, 5.2F}, {60, 73, -4, 9, -15, -6}, {55, 70, -11, 1, 11, 7}, {57, 72, 12, 6, 10, -7}, {63, 76, 7, 13, -6, 9}, {65, 77, -8, 13, -5, -9}, {58, 70, -4, 8, 6, 5}, {58, 70, 4, 8, 6, -5}};
 
     void tick() {
         int t = o.openAge;

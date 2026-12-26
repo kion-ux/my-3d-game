@@ -241,19 +241,20 @@ final class Odori extends FxNode {
 
     private void act(KeshinState s, long time, Vec3 speed) {
         System.arraycopy(mai.stand, 0, goal, 0, Kata.N);
+        if (eyes()) mai.look(goal);
         float t = time % 24000 + seed * 7;
         // ---- 生きて待つ: 息・重さの移し替え・面のうなずき
-        add(Ch.Y, 0.14F * Mth.sin(t * 0.052F));
-        add(Ch.SWAY, 3.6F * Mth.sin(t * 0.034F));
-        add(Ch.TWIST, 5.0F * Mth.sin(t * 0.027F + 1));
-        add(Ch.CR, 0.10F * Mth.sin(t * 0.052F + 2.2F));
-        add(Ch.RY, 0.22F * Mth.sin(t * 0.048F + 0.6F));
-        add(Ch.LY, 0.20F * Mth.sin(t * 0.044F + 2.4F));
+        add(Ch.Y, 0.20F * Mth.sin(t * 0.075F));
+        add(Ch.SWAY, 5.0F * Mth.sin(t * 0.047F));
+        add(Ch.TWIST, 9.0F * Mth.sin(t * 0.038F + 1));
+        add(Ch.CR, 0.14F * Mth.sin(t * 0.075F + 2.2F));
+        add(Ch.RY, 0.42F * Mth.sin(t * 0.066F + 0.6F));
+        add(Ch.LY, 0.38F * Mth.sin(t * 0.060F + 2.4F));
         add(Ch.RX, 0.12F * Mth.sin(t * 0.037F));
-        add(Ch.RC, 6 * Mth.sin(t * 0.041F));
-        add(Ch.LC, 6 * Mth.sin(t * 0.038F + 1.4F));
+        add(Ch.RC, 11 * Mth.sin(t * 0.058F));
+        add(Ch.LC, 11 * Mth.sin(t * 0.053F + 1.4F));
         add(Ch.RB, 5 * Mth.sin(t * 0.045F + 0.8F));
-        add(Ch.MR, 5 * Mth.sin(t * 0.031F + 0.5F));
+        add(Ch.MR, 9 * Mth.sin(t * 0.043F + 0.5F));
         add(Ch.MP, 3 * Mth.sin(t * 0.043F + 1.9F));
         // ---- 進む勢い
         float y = yaw * Mth.DEG_TO_RAD;
@@ -384,6 +385,7 @@ final class Odori extends FxNode {
         Nui.Fude c = Nui.fude(buffers, kind, Nui.CLOTH, light);
         c.own = own;
         c.inner = 0.35F + 0.65F * Math.min(1, power * now.fire);
+        koromo.blind = eyes();
         koromo.draw(c, now, partial, fine, ox, oy, oz, burn, fromHem);
         props(buffers, light, partial, ox, oy, oz);
         mask(buffers, light, ox, oy, oz, dist, partial);

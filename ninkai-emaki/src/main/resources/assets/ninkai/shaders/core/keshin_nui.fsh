@@ -50,7 +50,7 @@ float mesh(vec2 p) {
 
 void main() {
     // 目の前をふさがない: 近い所と、まとう者・狙う先に重なる手前を、網目に透かす
-    float dist = length(at), veil = smoothstep(0.5, 1.5, dist);
+    float dist = length(at), veil = kind == 1 ? smoothstep(0.06, 0.14, dist) : smoothstep(0.5, 1.5, dist);
     if (own == 1 && Veil.w > 0.0) {
         float len = max(length(Veil.xyz), 0.1);
         vec3 ax = Veil.xyz / len;

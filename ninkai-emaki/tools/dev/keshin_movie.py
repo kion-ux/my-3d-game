@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""化身の全編（顕現 → 三段の舞 → 裾払い → 盾 → 術 → 舞納め）を、三人称と一人称で音つきに撮る。
+"""化身の全編（顕現 → 三段の舞 → 術 → 裾払い → 盾 → 舞納め）を、三人称と一人称で音つきに撮る。
 
-    python3 tools/dev/keshin_movie.py 出力先 hiougi[,mio,…] [--views tp,fp] [--parts open,combo,dash,guard,cast,mai] [--time 6000] [--draft]
+    python3 tools/dev/keshin_movie.py 出力先 hiougi[,mio,…] [--views tp,fp] [--parts open,combo,cast,dash,guard,mai] [--time 6000] [--draft]
 
 <化身>.<tp|fp>.mp4（音つき）と .jpg（コマの一覧）を出す。--draft は小さめ・音なし。--each 4 は一覧の間隔（tick）。--from 0 --to 100 で一覧の範囲を絞る。
 """
@@ -20,7 +20,7 @@ import jutsu_movie  # noqa: E402
 D = jutsu_movie.D
 G = -60
 SCHOOL = dict(hiougi=('katon', 'katon/guren_ohdama'), mio=('suiton', 'suiton/suidan'), chihaya=('futon', 'futon/kuudan'), toonari=('raiton', 'raiton/raikyuu'), iwato=('doton', 'doton/ganken'))
-LEN = dict(open=112, combo=74, dash=58, guard=56, cast=54, mai=126)
+LEN = dict(open=112, combo=58, dash=52, guard=46, cast=48, mai=126)
 
 
 def husks(dist, n=5, side=2.6, y=G, mid=0):
@@ -99,7 +99,7 @@ def main():
     a.add_argument('out')
     a.add_argument('kind')
     a.add_argument('--views', default='tp,fp')
-    a.add_argument('--parts', default='open,combo,dash,guard,cast,mai')
+    a.add_argument('--parts', default='open,combo,cast,dash,guard,mai')
     for k, v in dict(time=6000, each=4, to=9999).items():
         a.add_argument('--' + k, type=int, default=v)
     a.add_argument('--from', dest='first', type=int, default=0)

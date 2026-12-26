@@ -20,6 +20,8 @@ final class Koromo {
     static final float CUFF = 0.86F;
     final Nuno body = new Nuno(BC, BR, true), mo = new Nuno(MC, MR, false);
     final Nuno[] sleeve = {new Nuno(SC, SR, true), new Nuno(SC, SR, true)}, tare = {new Nuno(TC, TR, false), new Nuno(TC, TR, false)}, cord = {new Nuno(2, CR, false), new Nuno(2, CR, false)};
+    /** 自分がその面の内にいる。目の前で揺れる緒は描かない */
+    boolean blind;
     private final Nuno[] all = {body, mo, sleeve[0], sleeve[1], tare[0], tare[1], cord[0], cord[1]};
     /** 裾が遅れて回るための、少し前までの体の向き */
     private final float[] yaws = new float[12];
@@ -298,7 +300,7 @@ final class Koromo {
                 c.burn = 0;
                 Nui.sheet(c, Kire.TARE, tareP, TC, TR, false, fineness, ox, oy, oz, b <= 0 ? null : (u, v) -> Mth.clamp(b * 1.9F - (1 - v) * 0.9F, 0, 1));
             }
-            if (burn[6 + s] < 1) {
+            if (burn[6 + s] < 1 && !blind) {
                 cord[s].pose(f, cordP);
                 c.burn = burn[6 + s];
                 Nui.sheet(c, Kire.CORD, cordP, 2, CR, false, fineness, ox, oy, oz, null);

@@ -12,10 +12,19 @@ final class Mai {
     /** 盾を構えている間の姿、足を踏んで見得を切るまで（終わり = 踏んだ瞬間 18 tick 前から）、舞納め、立っている間の気まぐれな所作 */
     Kata guard, mie, osame;
     Kata[] shigusa = {};
+    /** 面の内から見ている時だけの、腕の置き所。視野の下の隅に持ち物の頭が覗く */
+    String eyes = "";
     private static final Map<Keshin, Mai> ALL = new EnumMap<>(Keshin.class);
 
     private Mai(String stand) {
         this.stand = Kata.stand(stand);
+    }
+
+    /** 目の内からの置き所を、立ち姿に重ねる */
+    void look(float[] goal) {
+        if (eyes.isEmpty()) return;
+        String[] w = eyes.trim().split("\\s+");
+        for (int i = 0; i + 1 < w.length; i += 2) goal[Kata.Ch.valueOf(w[i].toUpperCase(java.util.Locale.ROOT)).ordinal()] = Float.parseFloat(w[i + 1]);
     }
 
     static Mai of(Keshin k) {
@@ -31,6 +40,7 @@ final class Mai {
     /** 緋扇: 二枚の舞扇。笑う面が、客を見渡すように回る */
     private static Mai hiougi() {
         Mai m = new Mai("y 0.45 rx -2.75 ry 5.55 rz 0.9 ra -12 rb 14 rc 62 ro 1  lx 2.1 ly 6.75 lz 1.35 la 16 lb 8 lc -28 lo 1  mp 4 fi 1");
+        m.eyes = "rx -3.0 ry 3.7 rz 2.5 ra 0 rb 52 rc 34  lx 3.0 ly 3.9 lz 2.6 la 0 lb 50 lc -30";
         // 右から左へ、低く薙ぐ。扇は面を立てて風を押す
         Kata nagi = new Kata(20)
             .k(4.6F, "twist -62 lean -8 sway -10 cr 0.2  rx -2.6 ry 6.5 rz -1.5 ra -128 rb 74 rc 0 rd -78 ro 0.55  lx 1.5 ly 5.7 lz 2.3 la 40 lb 20 lc -20 lo 0.25  my 34 mr -14 mp 4 z -0.7 fl 0.05")

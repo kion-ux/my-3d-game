@@ -98,8 +98,9 @@ void ATWBlade::Tick(float DeltaSeconds)
 	}
 }
 
-void ATWBlade::OnGrabbed(UTWHand& /*Hand*/)
+void ATWBlade::OnGrabbed(UTWHand& Hand)
 {
+	Hand.SetPose(ETWHandPose::Fist);
 	PrevEdge.Reset();
 	Tip.Reset();
 	bThrown = false;

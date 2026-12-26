@@ -14,7 +14,7 @@ class UStaticMeshComponent;
 
 /** 手の形。SM_Hand_<R|L>_<名前> に対応する */
 UENUM()
-enum class ETWHandPose : uint8 { Free, Grip, Fore, Mag, Pinch, Climb };
+enum class ETWHandPose : uint8 { Free, Grip, Fore, Mag, Pinch, Climb, Fist };
 
 /**
  * このコンポーネントの姿勢 = 掌の中心。+X が銃口の向き、+Z が親指側(ASSETS.md の握り基準)。

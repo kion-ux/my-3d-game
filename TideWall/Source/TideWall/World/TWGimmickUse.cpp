@@ -383,7 +383,7 @@ void ATWConsole::TickGrab(UTWHand& Hand, int32 Point, float Dt)
 	const FTransform& Frame = Model->GetComponentTransform();
 	const FVector Stick = (Grip - Frame.TransformPosition(Model->Point(TEXT("lever_hinge"), FVector(11.5, -46.0, 102.0)))).GetSafeNormal(1.0e-6, FVector::UpVector);
 	const FVector Ahead = TWPlanar(-Frame.GetUnitAxis(EAxis::X), Stick, -Frame.GetUnitAxis(EAxis::Z));
-	Hand.SetPose(ETWHandPose::Grip);
+	Hand.SetPose(ETWHandPose::Fist);
 	Hand.PinVisual(FTransform(Basis(Ahead, Stick), Grip));
 
 	if (!bThrown && bPower && bArmed && Lever >= TWGus_LeverDone)

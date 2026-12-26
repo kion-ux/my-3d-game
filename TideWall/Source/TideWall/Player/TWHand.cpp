@@ -378,6 +378,9 @@ void UTWHand::UpdateVisual(double Dt)
 			Shape = TWHs_Grip + (Btn.Trigger > Half ? 2 : (Btn.Trigger > Touch ? 1 : 0));
 			break;
 		}
+		case ETWHandPose::Fist:		// 刃物の柄やレバー。引き金に関係なく人差し指まで巻き付ける
+			Shape = TWHs_Grip + 2;
+			break;
 		case ETWHandPose::Fore:
 			Shape = TWHs_Fore;
 			break;

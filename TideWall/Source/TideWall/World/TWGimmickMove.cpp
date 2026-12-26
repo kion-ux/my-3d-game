@@ -904,7 +904,7 @@ void ATWZipline::TickGrab(UTWHand& Hand, int32 Point, float Dt)
 	const FQuat Turn = Along(HandleDist);
 	const FVector Up = Turn.GetUpVector();
 	const FVector Inward = Turn.GetRightVector() * (Hand.Side() == 0 ? 1.0 : -1.0);
-	Hand.SetPose(ETWHandPose::Grip);
+	Hand.SetPose(ETWHandPose::Fist);
 	Hand.PinVisual(FTransform(Basis(Up, Inward), GripAt(Hand.Side())));
 }
 

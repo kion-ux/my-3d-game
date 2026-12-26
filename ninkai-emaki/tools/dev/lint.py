@@ -220,7 +220,11 @@ def slots(s):
     return max([int(x) for x in re.findall(r'%(\d)\$', s)] + [len(re.findall(r'%[sd]', s))])
 
 
+# まだ登録していない術の言葉は、下書きとして片方だけでもよい
+draft = tuple(f'jutsu.ninkai.{i.replace("/", ".")}.' for i in master if i not in regs)
 for k in sorted(ja.keys() ^ en.keys()):
+    if (k + '.').startswith(draft):
+        continue
     say('言語', k, '英語が無い' if k in ja else '日本語が無い')
 for k in ja.keys() & en.keys():
     if slots(ja[k]) != slots(en[k]):

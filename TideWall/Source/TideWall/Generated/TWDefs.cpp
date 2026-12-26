@@ -1,4 +1,4 @@
-// 自動生成: Tools/gen_defs.py が SourceAssets/Data の JSON と調整表から書き出す。手で直さず、スクリプトを直して作り直す
+﻿// 自動生成: Tools/gen_defs.py が SourceAssets/Data の JSON と調整表から書き出す。手で直さず、スクリプトを直して作り直す
 #include "Systems/TWModelDef.h"
 
 namespace

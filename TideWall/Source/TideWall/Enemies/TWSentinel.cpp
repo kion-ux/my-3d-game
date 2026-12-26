@@ -1,4 +1,4 @@
-// 歩哨番: 二本脚で歩く砲兵。腰から上だけを相手へ向け、構えてから撃つ。左の盾は壊せる
+﻿// 歩哨番: 二本脚で歩く砲兵。腰から上だけを相手へ向け、構えてから撃つ。左の盾は壊せる
 #include "Enemies/TWEnemyKinds.h"
 
 #include "Components/StaticMeshComponent.h"

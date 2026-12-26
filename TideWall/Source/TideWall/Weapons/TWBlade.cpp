@@ -1,4 +1,4 @@
-// ナイフの斬り・突き・投げ。刃の通り道を掃引して、速い振りでもすり抜けさせない
+﻿// ナイフの斬り・突き・投げ。刃の通り道を掃引して、速い振りでもすり抜けさせない
 #include "Weapons/TWBlade.h"
 
 #include "CollisionQueryParams.h"

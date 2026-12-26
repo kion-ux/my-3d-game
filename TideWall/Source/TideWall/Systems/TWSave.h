@@ -1,4 +1,4 @@
-// 設定と記録の保存
+﻿// 設定と記録の保存
 #pragma once
 
 #include "GameFramework/SaveGame.h"

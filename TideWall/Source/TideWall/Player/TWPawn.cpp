@@ -1,4 +1,4 @@
-// プレイヤー本体の実装。1 フレームの流れは Tick に、座標変換は Player/TWTracking.h にまとめてある
+﻿// プレイヤー本体の実装。1 フレームの流れは Tick に、座標変換は Player/TWTracking.h にまとめてある
 #include "Player/TWPawn.h"
 
 #include "Camera/CameraComponent.h"

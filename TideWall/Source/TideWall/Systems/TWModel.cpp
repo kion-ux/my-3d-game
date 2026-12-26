@@ -1,4 +1,4 @@
-// FTWModelDef から部品メッシュを組み立て、可動部を動かすコンポーネント
+﻿// FTWModelDef から部品メッシュを組み立て、可動部を動かすコンポーネント
 #include "Systems/TWModel.h"
 
 #include "Components/StaticMeshComponent.h"

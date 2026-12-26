@@ -1,4 +1,4 @@
-// VR 空間に浮かぶ表示板: 手首の計器、字幕、メニュー盤
+﻿// VR 空間に浮かぶ表示板: 手首の計器、字幕、メニュー盤
 #include "UI/TWPanel.h"
 
 #include "CollisionQueryParams.h"

@@ -1,4 +1,4 @@
-// 片手の実装: 握る相手の選択と受け渡し、手の形、触覚
+﻿// 片手の実装: 握る相手の選択と受け渡し、手の形、触覚
 #include "Player/TWHand.h"
 
 #include "Components/StaticMeshComponent.h"

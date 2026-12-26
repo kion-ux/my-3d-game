@@ -1,4 +1,4 @@
-// TIDEWALL モジュール共通の宣言
+﻿// TIDEWALL モジュール共通の宣言
 #pragma once
 
 #include "CoreMinimal.h"

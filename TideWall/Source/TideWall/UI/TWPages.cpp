@@ -1,4 +1,4 @@
-// 表示板の割り付け: 手首の計器、字幕、メニューの各頁
+﻿// 表示板の割り付け: 手首の計器、字幕、メニューの各頁
 #include "UI/TWPages.h"
 
 #include "Core/TWDirector.h"

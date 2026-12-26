@@ -1,4 +1,4 @@
-// 索発射機 LG-2 の動き。計算はすべて FTWHook の状態から作り、移動には影響しない
+﻿// 索発射機 LG-2 の動き。計算はすべて FTWHook の状態から作り、移動には影響しない
 #include "Player/TWGauntlet.h"
 
 #include "Components/AudioComponent.h"

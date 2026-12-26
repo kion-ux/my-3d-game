@@ -1,4 +1,4 @@
-// 乗り物になる仕掛け: 昇降機、水車、水門、起重機、索道
+﻿// 乗り物になる仕掛け: 昇降機、水車、水門、起重機、索道
 #include "World/TWGimmick.h"
 
 #include "CollisionQueryParams.h"

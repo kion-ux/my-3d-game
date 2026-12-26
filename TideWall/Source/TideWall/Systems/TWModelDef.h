@@ -1,4 +1,4 @@
-// 部品で組み立てる模型の定義。中身は Tools/gen_defs.py が SourceAssets/Data の JSON から Generated/ に書き出す
+﻿// 部品で組み立てる模型の定義。中身は Tools/gen_defs.py が SourceAssets/Data の JSON から Generated/ に書き出す
 #pragma once
 
 #include "CoreMinimal.h"

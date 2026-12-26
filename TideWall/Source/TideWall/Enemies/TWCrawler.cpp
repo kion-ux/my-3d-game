@@ -1,4 +1,4 @@
-// 這い番: 六本脚で床も壁も這い、間合いに入ると飛びかかる。着地の後だけ背中の蓋を開けて熱を逃がす
+﻿// 這い番: 六本脚で床も壁も這い、間合いに入ると飛びかかる。着地の後だけ背中の蓋を開けて熱を逃がす
 #include "Enemies/TWEnemyKinds.h"
 
 #include "Components/AudioComponent.h"

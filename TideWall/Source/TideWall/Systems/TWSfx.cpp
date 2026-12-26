@@ -1,4 +1,4 @@
-// 効果音。名前だけで鳴らし、変種と音程の揺らぎを自動で選ぶ
+﻿// 効果音。名前だけで鳴らし、変種と音程の揺らぎを自動で選ぶ
 #include "Systems/TWSfx.h"
 
 #include "Camera/PlayerCameraManager.h"

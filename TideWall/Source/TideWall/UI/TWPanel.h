@@ -1,4 +1,4 @@
-// VR 空間に浮かぶ表示板。手首の計器と、レーザーで押すメニュー盤の 2 種類
+﻿// VR 空間に浮かぶ表示板。手首の計器と、レーザーで押すメニュー盤の 2 種類
 #pragma once
 
 #include "Components/WidgetComponent.h"

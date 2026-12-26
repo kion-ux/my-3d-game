@@ -1,4 +1,4 @@
-// 模型定義の名前引き(表の中身は Generated/TWDefs.cpp)
+﻿// 模型定義の名前引き(表の中身は Generated/TWDefs.cpp)
 #include "Systems/TWModelDef.h"
 
 int32 FTWModelDef::FindPart(const TCHAR* InName) const

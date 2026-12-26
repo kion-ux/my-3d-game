@@ -1,4 +1,4 @@
-// 敵の判断: 状態遷移、偏差射撃、飛びかかりの計算
+﻿// 敵の判断: 状態遷移、偏差射撃、飛びかかりの計算
 #include "Core/TWBrain.h"
 
 namespace TWBrainPrivate

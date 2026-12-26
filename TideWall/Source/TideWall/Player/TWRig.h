@@ -1,4 +1,4 @@
-// 腰と胸の装備。ホルスター、弾倉入れ、弾帯、手榴弾、ナイフの鞘
+﻿// 腰と胸の装備。ホルスター、弾倉入れ、弾帯、手榴弾、ナイフの鞘
 #pragma once
 
 #include "Components/SceneComponent.h"

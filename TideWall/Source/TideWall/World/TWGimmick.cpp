@@ -1,4 +1,4 @@
-// 仕掛けの土台: 模型の組み立て、材質の答え方、フック金具、挟み込みの検査
+﻿// 仕掛けの土台: 模型の組み立て、材質の答え方、フック金具、挟み込みの検査
 #include "World/TWGimmick.h"
 
 #include "CollisionQueryParams.h"

@@ -1,4 +1,4 @@
-// レベルに保存した経路・フック金具・出現位置を、開始時に使える形へ組み立てる
+﻿// レベルに保存した経路・フック金具・出現位置を、開始時に使える形へ組み立てる
 #include "World/TWNavData.h"
 
 #include "CollisionQueryParams.h"

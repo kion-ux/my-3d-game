@@ -1,4 +1,4 @@
-// プレイヤー本体。HMD と両手の姿勢を集め、FTWMover で体を動かし、武器・フック・快適機能を束ねる
+﻿// プレイヤー本体。HMD と両手の姿勢を集め、FTWMover で体を動かし、武器・フック・快適機能を束ねる
 #pragma once
 
 #include "GameFramework/Pawn.h"

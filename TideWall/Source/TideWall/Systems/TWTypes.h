@@ -1,4 +1,4 @@
-// UE 層で共有する小さな型とインターフェース
+﻿// UE 層で共有する小さな型とインターフェース
 #pragma once
 
 #include "CoreMinimal.h"

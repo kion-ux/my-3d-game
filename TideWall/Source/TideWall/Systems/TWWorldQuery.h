@@ -1,4 +1,4 @@
-// FTWMover などのコアから UE の衝突世界を引くための橋渡し
+﻿// FTWMover などのコアから UE の衝突世界を引くための橋渡し
 #pragma once
 
 #include "CoreMinimal.h"

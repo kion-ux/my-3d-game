@@ -1,4 +1,4 @@
-// TIDEWALL モジュール本体
+﻿// TIDEWALL モジュール本体
 #include "TideWall.h"
 
 #include "Modules/ModuleManager.h"

@@ -1,4 +1,4 @@
-// TIDEWALL コア: エンジンの世界に触れない純粋ロジックの共通型。
+﻿// TIDEWALL コア: エンジンの世界に触れない純粋ロジックの共通型。
 // Core/ 以下は CoreMinimal.h だけに依存し、Tools/Tests の軽量シムでそのまま単体テストできる。
 #pragma once
 

@@ -540,8 +540,9 @@ TW_TEST(Mind_Director_DeathsAndRetries)
 	}
 	TW_CHECK(M.D.Deaths == 10);
 	M.D.PlayerDied();
+	TW_CHECK(!M.D.IsBossDown());
 	M.D.BossDefeated();                                // 相討ち
-	TW_CHECK(M.D.Phase == ETWPhase::Failed);
+	TW_CHECK(M.D.Phase == ETWPhase::Failed && M.D.IsBossDown() && M.D.Level() == 1);
 	M.D.Retry();
 	TW_CHECK(M.D.Phase == ETWPhase::Victory);
 	M.D.PlayerDied();

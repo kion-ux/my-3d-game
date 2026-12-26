@@ -1,4 +1,4 @@
-// 同じメッシュをまとめて描く入れ物。エディターの Python が中身を流し込み、レベルに保存する
+﻿// 同じメッシュをまとめて描く入れ物。エディターの Python が中身を流し込み、レベルに保存する
 #include "World/TWInstanceSet.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"

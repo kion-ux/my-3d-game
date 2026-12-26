@@ -1,4 +1,4 @@
-// 経路グラフ: 格子による近傍検索と A*
+﻿// 経路グラフ: 格子による近傍検索と A*
 #include "Core/TWNav.h"
 
 namespace TWNavPrivate

@@ -1,4 +1,4 @@
-// 弾倉・実包・早込め器。挿入口へ近づくと姿勢がそろい、押し込んだ分だけ銃へ入っていく
+﻿// 弾倉・実包・早込め器。挿入口へ近づくと姿勢がそろい、押し込んだ分だけ銃へ入っていく
 #include "Weapons/TWAmmo.h"
 
 #include "Components/StaticMeshComponent.h"

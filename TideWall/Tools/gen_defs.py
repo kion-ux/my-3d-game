@@ -507,7 +507,7 @@ def main():
         print("変更なし:", OUT.relative_to(ROOT))
         return 0
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text, encoding="utf-8", newline="\n")
+    OUT.write_text(text, encoding="utf-8-sig", newline="\n")
     print("書き出し:", OUT.relative_to(ROOT), f"{len(text.splitlines())} 行")
     return 0
 

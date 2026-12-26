@@ -1,4 +1,4 @@
-// 手榴弾 G3: ピン → レバー → 導火の順に進む。ピンを抜かずに放した物は腰へ戻る
+﻿// 手榴弾 G3: ピン → レバー → 導火の順に進む。ピンを抜かずに放した物は腰へ戻る
 #include "Weapons/TWGrenade.h"
 
 #include "Components/StaticMeshComponent.h"

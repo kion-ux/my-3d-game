@@ -1,4 +1,4 @@
-// 腰と胸の装備の実装: 体の向きの推定、差し込み口の位置、武器の支給、予備弾
+﻿// 腰と胸の装備の実装: 体の向きの推定、差し込み口の位置、武器の支給、予備弾
 #include "Player/TWRig.h"
 
 #include "Components/StaticMeshComponent.h"

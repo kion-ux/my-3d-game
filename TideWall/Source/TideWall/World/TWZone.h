@@ -1,4 +1,4 @@
-// 区域。箱の内外だけを調べ、物理のトリガーは使わない
+﻿// 区域。箱の内外だけを調べ、物理のトリガーは使わない
 #pragma once
 
 #include "GameFramework/Actor.h"

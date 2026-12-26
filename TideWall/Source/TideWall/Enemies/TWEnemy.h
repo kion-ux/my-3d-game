@@ -1,4 +1,4 @@
-// 敵の土台。判断は FTWBrain、体は UTWModel の部品、移動は経路グラフと自前の物理
+﻿// 敵の土台。判断は FTWBrain、体は UTWModel の部品、移動は経路グラフと自前の物理
 #pragma once
 
 #include "Core/TWBrain.h"

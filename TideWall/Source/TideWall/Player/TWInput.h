@@ -1,4 +1,4 @@
-// コントローラー入力の読み取り。OpenXR (Touch) とキーボード+マウスの確認用モードを同じ形にそろえる
+﻿// コントローラー入力の読み取り。OpenXR (Touch) とキーボード+マウスの確認用モードを同じ形にそろえる
 #pragma once
 
 #include "CoreMinimal.h"

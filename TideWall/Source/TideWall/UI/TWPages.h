@@ -1,4 +1,4 @@
-// 表示板の割り付け。ゲームの世界に触れず、渡された値だけから FTWCanvasModel を組み立てる
+﻿// 表示板の割り付け。ゲームの世界に触れず、渡された値だけから FTWCanvasModel を組み立てる
 #pragma once
 
 #include "UI/TWCanvas.h"

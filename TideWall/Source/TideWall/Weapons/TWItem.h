@@ -1,4 +1,4 @@
-// 手に持てる物の土台。握る・離す・投げる・腰へ戻る
+﻿// 手に持てる物の土台。握る・離す・投げる・腰へ戻る
 #pragma once
 
 #include "GameFramework/Actor.h"

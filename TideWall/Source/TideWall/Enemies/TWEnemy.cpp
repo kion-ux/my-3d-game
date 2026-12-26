@@ -1,4 +1,4 @@
-// 敵の土台。知覚・経路・被弾・死亡を受け持ち、体の動かし方は各種の敵に任せる
+﻿// 敵の土台。知覚・経路・被弾・死亡を受け持ち、体の動かし方は各種の敵に任せる
 #include "Enemies/TWEnemy.h"
 
 #include "Components/AudioComponent.h"

@@ -1,4 +1,4 @@
-// 手の演算の実装: 両手構え、投擲の最小二乗、斬り・突きの判定、弾倉の吸い付き
+﻿// 手の演算の実装: 両手構え、投擲の最小二乗、斬り・突きの判定、弾倉の吸い付き
 #include "Core/TWHandMath.h"
 
 namespace TWHandDetail

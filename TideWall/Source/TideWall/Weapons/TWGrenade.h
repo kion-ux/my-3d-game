@@ -1,4 +1,4 @@
-// 圧力手榴弾 G3。ピンを逆の手で抜き、レバーを離すと数え始める
+﻿// 圧力手榴弾 G3。ピンを逆の手で抜き、レバーを離すと数え始める
 #pragma once
 
 #include "Systems/TWModelDef.h"

@@ -1,4 +1,4 @@
-// 使う・撃つ仕掛け: 蒸気口、圧力タンク、制御盤、鐘、的、弾薬箱
+﻿// 使う・撃つ仕掛け: 蒸気口、圧力タンク、制御盤、鐘、的、弾薬箱
 #include "World/TWGimmick.h"
 
 #include "Components/PointLightComponent.h"

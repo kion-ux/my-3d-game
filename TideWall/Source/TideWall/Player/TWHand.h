@@ -1,4 +1,4 @@
-// 片手: 追跡姿勢、手の見た目、握る相手の管理、触覚
+﻿// 片手: 追跡姿勢、手の見た目、握る相手の管理、触覚
 #pragma once
 
 #include "Components/SceneComponent.h"

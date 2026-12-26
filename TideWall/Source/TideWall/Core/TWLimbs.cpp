@@ -1,4 +1,4 @@
-// 脚の逆運動学(2 円の交点)と、組ごとに交互に踏み出す歩容
+﻿// 脚の逆運動学(2 円の交点)と、組ごとに交互に踏み出す歩容
 #include "Core/TWLimbs.h"
 
 namespace TWLimbsPrivate

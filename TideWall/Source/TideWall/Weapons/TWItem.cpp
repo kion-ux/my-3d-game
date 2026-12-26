@@ -1,4 +1,4 @@
-// 手に取る・落とす・腰へ戻る、すべての持ち物に共通の動き
+﻿// 手に取る・落とす・腰へ戻る、すべての持ち物に共通の動き
 #include "Weapons/TWItem.h"
 
 #include "CollisionQueryParams.h"

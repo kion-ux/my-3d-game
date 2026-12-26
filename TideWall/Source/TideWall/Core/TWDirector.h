@@ -1,4 +1,4 @@
-// ミッション進行・敵の波・スタイル得点
+﻿// ミッション進行・敵の波・スタイル得点
 #pragma once
 
 #include "Core/TWBrain.h"

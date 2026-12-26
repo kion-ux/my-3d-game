@@ -1,4 +1,4 @@
-// 敵弾。1 発につき光る芯と短い尾の 2 インスタンスを使い、当たりは線分だけで調べる
+﻿// 敵弾。1 発につき光る芯と短い尾の 2 インスタンスを使い、当たりは線分だけで調べる
 #include "Enemies/TWBolts.h"
 
 #include "CollisionQueryParams.h"

@@ -1,4 +1,4 @@
-// 索発射機 LG-2 の見た目: 筒の後退、糸巻きの回転、圧力計、爪と鋼索、照準の印
+﻿// 索発射機 LG-2 の見た目: 筒の後退、糸巻きの回転、圧力計、爪と鋼索、照準の印
 #pragma once
 
 #include "Components/SceneComponent.h"

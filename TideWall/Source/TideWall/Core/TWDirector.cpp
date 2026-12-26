@@ -1,4 +1,4 @@
-// ミッション進行: 塔 3 つ×波 3 つ、敵の出現間隔、スタイル得点、最終評価
+﻿// ミッション進行: 塔 3 つ×波 3 つ、敵の出現間隔、スタイル得点、最終評価
 #include "Core/TWDirector.h"
 
 namespace TWDirectorPrivate

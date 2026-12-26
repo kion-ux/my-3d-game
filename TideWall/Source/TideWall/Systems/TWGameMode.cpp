@@ -1,4 +1,4 @@
-// 進行役: 波と敵の出現、攻撃許可、無線と目標、勝敗から保存まで
+﻿// 進行役: 波と敵の出現、攻撃許可、無線と目標、勝敗から保存まで
 #include "Systems/TWGameMode.h"
 
 #include "Components/AudioComponent.h"

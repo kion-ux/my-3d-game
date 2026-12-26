@@ -1,4 +1,4 @@
-// 経路グラフとフック金具・出現位置の一覧。Python が layout.json から流し込み、レベルに保存される
+﻿// 経路グラフとフック金具・出現位置の一覧。Python が layout.json から流し込み、レベルに保存される
 #pragma once
 
 #include "Core/TWNav.h"

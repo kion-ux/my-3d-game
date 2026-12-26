@@ -840,6 +840,60 @@ TW_TEST(Mover_Zip)
 	R.CheckPen();
 }
 
+// 街の索道はどれも終点の真下に柱が立つ。勢いのまま柱へ当てない
+TW_TEST(Mover_ZipEndPost)
+{
+	const TArray<FVector> Lines[] = {
+		{ FVector(-3670, 6770, 1882), FVector(-2040, 1460, 282) },
+		{ FVector(2922, -3800, 3400 + 282), FVector(13845, -1420, 1200 + 282) } };
+	for (const TArray<FVector>& Line : Lines)
+	{
+		for (const bool bPost : { false, true })
+		{
+			FRig R;
+			const FVector End = Line.Last();
+			const FVector Flat = TWHorizontal(End - Line[0]).GetSafeNormal();
+			const FVector At = End + Flat * 3.0;
+			R.World.AddGround(End.Z - 282.0);
+			R.World.AddBoxMinMax(At + FVector(-18, -18, -282), At + FVector(18, 18, 4));
+			R.In.Hands[1].bCanClimb = false;
+			R.M.Teleport(Line[0] - FVector(0, 0, 195));
+			R.In.Hands[1].bGrip = true;
+			R.M.StartZip(Line, 60.0, 1, bPost);
+			double Top = 0.0, Jolt = 0.0, Exit = 0.0;
+			FVector Was = R.M.Velocity;
+			R.Tick();
+			Was = R.M.Velocity;
+			const bool bDone = R.RunUntil(20.0, [&]()
+			{
+				Top = FMath::Max(Top, R.M.Velocity.Size());
+				Jolt = FMath::Max(Jolt, Was.Size() - R.M.Velocity.Size());
+				Was = R.M.Velocity;
+				Exit = Was.Size();
+				return R.ZipEnds > 0;
+			});
+			TW_CHECK(bDone);
+			const double Gap = FVector::DotProduct(At - R.M.Feet, Flat);
+			// 放した後、柱に触れて止まるまでの一番大きな速度の落ち
+			double After = 0.0;
+			R.RunUntil(1.5, [&]()
+			{
+				After = FMath::Max(After, TWHorizontal(Was).Size() - TWHorizontal(R.M.Velocity).Size());
+				Was = R.M.Velocity;
+				return false;
+			});
+			std::printf("  柱 %s: 最高 %.0f, 1 フレームの減速 %.0f, 離脱 %.0f cm/s で柱まで %.0f cm, その後 %.0f\n", bPost ? "手前で緩める" : "そのまま", Top, Jolt, Exit, Gap, After);
+			TW_CHECK(Top > 1200.0);
+			if (bPost)
+			{
+				TW_CHECK(Jolt < 100.0 && After < 320.0 && Exit < 400.0 && Gap > 100.0);
+				TW_CHECK(R.M.IsGrounded());
+			}
+			R.CheckPen();
+		}
+	}
+}
+
 TW_TEST(Mover_LadderClimb)
 {
 	FRig R;

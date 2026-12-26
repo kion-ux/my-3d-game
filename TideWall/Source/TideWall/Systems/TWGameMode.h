@@ -1,4 +1,4 @@
-// 進行役: FTWDirector を UE の世界につなぎ、敵を出し、攻撃許可を配り、メッセージと目標を管理する
+﻿// 進行役: FTWDirector を UE の世界につなぎ、敵を出し、攻撃許可を配り、メッセージと目標を管理する
 #pragma once
 
 #include "Core/TWDirector.h"

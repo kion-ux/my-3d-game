@@ -1,4 +1,4 @@
-// 手・発射機・腰回りの見た目を実行時に足すための小さな道具
+﻿// 手・発射機・腰回りの見た目を実行時に足すための小さな道具
 #pragma once
 
 #include "Components/SceneComponent.h"

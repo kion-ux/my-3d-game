@@ -1,4 +1,4 @@
-// 銃の実体。FTWGun の状態を部品へ映し、両手の操作を機構の入力に変える
+﻿// 銃の実体。FTWGun の状態を部品へ映し、両手の操作を機構の入力に変える
 #include "Weapons/TWWeapon.h"
 
 #include "CollisionQueryParams.h"

@@ -1,4 +1,4 @@
-// 見張り番: 加速で傾く四枚羽根の飛行体。相手より高い所を回り、撃つか体当たりで急降下する
+﻿// 見張り番: 加速で傾く四枚羽根の飛行体。相手より高い所を回り、撃つか体当たりで急降下する
 #include "Enemies/TWEnemyKinds.h"
 
 #include "Components/AudioComponent.h"

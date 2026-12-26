@@ -1,4 +1,4 @@
-// レベル内の登場物の名簿と、命中・爆発・物音を配るまとめ役
+﻿// レベル内の登場物の名簿と、命中・爆発・物音を配るまとめ役
 #include "Systems/TWRegistry.h"
 
 #include "CollisionQueryParams.h"

@@ -1,4 +1,4 @@
-// 表示板の描画リストを Slate の要素に変える
+﻿// 表示板の描画リストを Slate の要素に変える
 #include "UI/TWCanvas.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"

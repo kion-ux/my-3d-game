@@ -969,7 +969,7 @@ void ATWLockmaster::TickAlive(double Dt)
 	{
 		const double Pace = FMath::Clamp(Velocity.Size() / 260.0, 0.0, 1.0);
 		Loop->SetVolumeMultiplier(static_cast<float>(0.35 + 0.5 * Pace));
-		Loop->SetPitchMultiplier(static_cast<float>(0.55 + 0.15 * Pace) * Tempo());
+		Loop->SetPitchMultiplier(static_cast<float>(0.55 + 0.15 * Pace));
 	}
 }
 

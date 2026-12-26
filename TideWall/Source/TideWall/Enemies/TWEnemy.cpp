@@ -5,7 +5,6 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/TWDirector.h"
-#include "Core/TWFocus.h"
 #include "Enemies/TWBolts.h"
 #include "Enemies/TWEnemyLegs.h"
 #include "Engine/World.h"
@@ -30,12 +29,6 @@ namespace
 	constexpr double TWEnemy_StaggerTime = 0.55;
 	constexpr double TWEnemy_StaggerGuard = 1.6;
 	constexpr double TWEnemy_BoltRadius = 9.0;
-	constexpr double TWEnemy_StopPace = 0.03;           // 手応えで止めている間の速さ
-	constexpr double TWEnemy_HoldTime = 0.1;            // PullTo が途切れてから放れるまで
-	constexpr double TWEnemy_FlungDamage = 40.0;
-	constexpr double TWEnemy_FlungGravity = 620.0;
-	constexpr double TWEnemy_ChunkLife = 1.1;
-	constexpr int32 TWEnemy_MaxChunks = 6;
 	const FLinearColor TWEnemy_Hot(1.0f, 0.42f, 0.12f, 1.0f);
 
 	const TCHAR* TWEnemy_LoopName(ETWEnemy Kind)
@@ -135,7 +128,7 @@ void ATWEnemy::Sound(const TCHAR* Name, const FVector& At, float Volume, float P
 	const UTWRegistry* const Book = Registry();
 	if (UTWSfx* const Audio = Book != nullptr ? Book->Sfx() : nullptr)
 	{
-		Audio->Play(Name, At, Volume, Pitch * Tempo(), Radius);
+		Audio->Play(Name, At, Volume, Pitch, Radius);
 	}
 }
 
@@ -211,10 +204,7 @@ void ATWEnemy::ShowLooks()
 		}
 	}
 	// 死ぬと火が落ちる
-	// 集中している間は、暗がりの敵もひと目で分かるように明るくする
-	const UTWRegistry* const Book = Registry();
-	const double Calm = Book != nullptr ? 1.0 - Book->WorldScale() : 0.0;
-	const double Level = IsAlive() ? 1.0 + GlowBoost * 2.0 + Flash + 1.6 * Calm : 0.0;
+	const double Level = IsAlive() ? 1.0 + GlowBoost * 2.0 + Flash : 0.0;
 	if (FMath::Abs(Level - ShownGlow) > 0.03)
 	{
 		ShownGlow = Level;
@@ -350,11 +340,6 @@ void ATWEnemy::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	const double Real = RealStep();
-	StopLeft = FMath::Max(0.0, StopLeft - Real);
-	SlowLeft = FMath::Max(0.0, SlowLeft - Real);
-	HeldLeft = FMath::Max(0.0, HeldLeft - Real);
-	ApplyPace();                                // 効くのは次のフレームから。このフレームの Dt はもう決まっている
 	Flash = FMath::Max(0.0, Flash - Dt * 6.0);
 	StaggerLock = FMath::Max(0.0, StaggerLock - Dt);
 	Query.BeginFrame(Dt);
@@ -373,203 +358,8 @@ void ATWEnemy::Tick(float DeltaSeconds)
 	const bool bAlert = Brain.State == ETWBrain::Alert;
 	bNewAlert = bAlert && !bWasAlert;
 	bWasAlert = bAlert;
-	const bool bCarried = IsCarried();
-	if (bCarried)
-	{
-		TickCarried(Dt);
-	}
-	else
-	{
-		if (bWasCarried)
-		{
-			Model->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity, false, nullptr, ETeleportType::None);
-			ResetPath();
-			OnSetDown();
-		}
-		TickAlive(Dt);
-	}
-	bWasCarried = bCarried;
+	TickAlive(Dt);
 	ShowLooks();
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// 時間の速さ・引き寄せ・投げ
-// ---------------------------------------------------------------------------------------------------------------------
-
-double ATWEnemy::RealStep() const
-{
-	const UWorld* const World = GetWorld();
-	return World != nullptr ? FMath::Clamp(static_cast<double>(World->GetDeltaSeconds()), 0.0, 0.1) : 0.0;
-}
-
-float ATWEnemy::Tempo() const
-{
-	const UTWRegistry* const Book = Registry();
-	return Book != nullptr ? static_cast<float>(FMath::Lerp(0.55, 1.0, Book->WorldScale())) : 1.0f;
-}
-
-void ATWEnemy::ApplyPace()
-{
-	const UTWRegistry* const Book = Registry();
-	const double World = Book != nullptr ? Book->WorldScale() : 1.0;
-	CustomTimeDilation = static_cast<float>(StopLeft > 0.0 ? TWEnemy_StopPace : World * (SlowLeft > 0.0 ? SlowScale : 1.0));
-}
-
-void ATWEnemy::HoldStill(double Seconds)
-{
-	StopLeft = FMath::Max(StopLeft, FMath::Clamp(Seconds, 0.0, 0.5));
-	ApplyPace();
-}
-
-void ATWEnemy::Slow(double Scale, double Seconds)
-{
-	SlowScale = SlowLeft > 0.0 ? FMath::Min(SlowScale, FMath::Clamp(Scale, 0.05, 1.0)) : FMath::Clamp(Scale, 0.05, 1.0);
-	SlowLeft = FMath::Max(SlowLeft, FMath::Clamp(Seconds, 0.0, 30.0));
-	ApplyPace();
-}
-
-void ATWEnemy::PullTo(const FVector& At, double Speed, double Dt)
-{
-	if (!IsAlive() || !IsLight() || !(Dt > 0.0) || !(Speed > 0.0) || At.ContainsNaN())
-	{
-		return;
-	}
-	const FVector Now = Center();
-	FVector Left = (At - Now).GetClampedToMaxSize(Speed * Dt);
-	FVector Moved = FVector::ZeroVector;
-	for (int32 Try = 0; Try < 2 && Left.SizeSquared() > 1e-4; ++Try)
-	{
-		FTWHit Hit;
-		if (!Query.SweepSphere(Now + Moved, Now + Moved + Left, 22.0, Hit))
-		{
-			Moved += Left;
-			break;
-		}
-		const FVector N = Hit.Normal.GetSafeNormal(1e-4, FVector::UpVector);
-		if (Hit.bStartPenetrating)
-		{
-			Moved += N * (FMath::Min(Hit.Depth, 40.0) + 0.5);
-		}
-		else
-		{
-			Moved = Hit.Location + N * 0.5 - Now;
-			Left *= 1.0 - Hit.Time;
-		}
-		Left -= N * FMath::Min(FVector::DotProduct(Left, N), 0.0);  // 角に掛かっても、壁に沿って滑ってくる
-	}
-	SetActorLocation(GetActorLocation() + Moved, false, nullptr, ETeleportType::None);
-	Velocity = (Moved / Dt).GetClampedToMaxSize(1200.0);
-	HeldLeft = TWEnemy_HoldTime;
-	FlungLeft = 0.0;
-	Brain.Stagger(0.35);
-}
-
-void ATWEnemy::Fling(const FVector& V, uint32 Style)
-{
-	if (!IsAlive() || !IsLight() || V.ContainsNaN())
-	{
-		return;
-	}
-	HeldLeft = 0.0;
-	FlungLeft = 1.3;
-	FlungStyle = Style | static_cast<uint32>(ETWStyle::Thrown);
-	Velocity = V.GetClampedToMaxSize(3000.0);
-	Brain.Stagger(0.8);
-}
-
-void ATWEnemy::BodyLine(FVector& OutLow, FVector& OutHigh, double& OutRadius) const
-{
-	const FVector Mid = Center();
-	OutLow = Mid;
-	OutHigh = Mid;
-	OutRadius = 34.0;
-	if (!IsLight())
-	{
-		const FVector Foot = GetActorLocation();
-		OutLow = FVector(Mid.X, Mid.Y, Foot.Z + 40.0);
-		OutHigh = FVector(Mid.X, Mid.Y, FMath::Max(Foot.Z + 41.0, 2.0 * Mid.Z - Foot.Z - 20.0));
-		OutRadius = 38.0;
-	}
-}
-
-void ATWEnemy::TickCarried(double Dt)
-{
-	// 暴れて震える。向きの変化だけなので、当たり判定の位置は変わらない
-	const double Real = RealStep();
-	Shiver += 34.0 * Real;
-	Model->SetRelativeRotation(FRotator(7.0 * FMath::Sin(Shiver), 0.0, 9.0 * FMath::Sin(Shiver * 1.37)));
-	GlowBoost = TWEnemyMath::Approach(GlowBoost, 0.35 + 0.35 * FMath::Sin(Shiver * 0.6), Dt * 8.0);
-	if (IsValid(Loop))
-	{
-		Loop->SetPitchMultiplier(1.45f * Tempo());
-	}
-	if (FlungLeft <= 0.0)
-	{
-		return;
-	}
-	FlungLeft -= Dt;
-	Velocity.Z -= TWEnemy_FlungGravity * Dt;
-	const FVector A = Center();
-	FVector B = A + Velocity * Dt;
-	FTWHit Wall;
-	const bool bWall = Query.SweepSphere(A, B, 24.0, Wall);
-	B = bWall && !Wall.bStartPenetrating ? Wall.Location : B;
-
-	ATWEnemy* Struck = nullptr;
-	const UTWRegistry* const Book = Registry();
-	for (int32 I = 0; Book != nullptr && I < Book->Enemies().Num() && Struck == nullptr; ++I)
-	{
-		ATWEnemy* const Other = Book->Enemies()[I].Get();
-		if (Other == nullptr || Other == this || !Other->IsAlive() || Other->EnemyKind == ETWEnemy::Lockmaster)
-		{
-			continue;
-		}
-		FVector Low;
-		FVector High;
-		double Radius = 0.0;
-		Other->BodyLine(Low, High, Radius);
-		FVector OnPath;
-		FVector OnBody;
-		FMath::SegmentDistToSegmentSafe(A, B, Low, High, OnPath, OnBody);
-		if (FVector::DistSquared(OnPath, OnBody) < FMath::Square(Radius + 42.0))
-		{
-			Struck = Other;
-			B = OnPath;
-		}
-	}
-	SetActorLocation(GetActorLocation() + (B - A), false, nullptr, ETeleportType::None);
-	if (!bWall && Struck == nullptr)
-	{
-		return;
-	}
-	FlungLeft = 0.0;
-	FTWDamage Crash;
-	Crash.Amount = TWEnemy_FlungDamage;
-	Crash.Impulse = 500.0;
-	Crash.WeakMul = 1.0;
-	Crash.Point = B;
-	Crash.Dir = Velocity.GetSafeNormal(1e-4, FVector::ForwardVector);
-	Crash.Normal = -Crash.Dir;
-	Crash.Kind = ETWDamageKind::Thrown;
-	Crash.Style = FlungStyle;
-	Sound(TEXT("S_Imp_Metal"), B, 1.0f, 0.7f, 6000.0f);
-	Velocity = Crash.Dir * -160.0 + FVector(0.0, 0.0, 140.0);
-	if (Struck != nullptr)
-	{
-		FTWDamage Same = Crash;
-		Struck->TakeShot(Same, nullptr);
-		Struck->Stun(0.7);
-	}
-	TakeShot(Crash, nullptr);
-}
-
-void ATWEnemy::CheckDodge(const FVector& Was, const FVector& Now, double Radius) const
-{
-	ATWPawn* const Target = Player();
-	if (Target != nullptr && !Target->IsDead() && TWBoltGrazed(Was, Now, Target->ChestBefore(), Target->HeadBefore(), Target->Chest(), Target->HeadLocation(), Radius))
-	{
-		Target->Graze(Now);
-	}
 }
 
 void ATWEnemy::UpdateSense(double Dt)
@@ -933,8 +723,6 @@ void ATWEnemy::OnKilled(const FTWDamage& Damage)
 		Loop->Stop();
 	}
 	const FVector At = Center();
-	HeldLeft = 0.0;
-	FlungLeft = 0.0;
 	if (EnemyKind != ETWEnemy::Lockmaster)
 	{
 		// 残骸に弾が吸われないようにする
@@ -952,115 +740,17 @@ void ATWEnemy::OnKilled(const FTWDamage& Damage)
 		if (ATWVfx* const Fx = Book->Vfx())
 		{
 			Fx->Explosion(At, EnemyKind == ETWEnemy::Lockmaster ? 500.0f : 120.0f);
-			if (EnemyKind != ETWEnemy::Lockmaster)
-			{
-				// 段位が高いほど派手に散る
-				const ATWGameMode* const Mode = Book->GameMode();
-				const int32 Rank = Mode != nullptr ? Mode->Director().Rank() : 0;
-				const FLinearColor Rim = Rank >= 3 ? FLinearColor(0.12f, 0.95f, 0.85f, 0.9f) : FLinearColor(1.0f, 0.62f, 0.28f, 0.8f);
-				Fx->KillBurst(At, Damage.Dir, EnemyKind == ETWEnemy::Sentinel ? 150.0f : 105.0f, 1.0f + 0.14f * static_cast<float>(Rank), Rim);
-			}
-		}
-		if (EnemyKind != ETWEnemy::Lockmaster)
-		{
-			Scatter(Damage);
-		}
-		if (Damage.Kind == ETWDamageKind::Blade && EnemyKind != ETWEnemy::Lockmaster)
-		{
-			// 斬り伏せた一瞬だけ、相手を止めて手応えを伝える
-			Book->HitStop(this, 0.07);
-			if (ATWPawn* const Target = Player())
-			{
-				Target->Thump(1.0f);
-			}
+			Fx->Debris(At, FVector::UpVector, 6, FLinearColor(0.16f, 0.2f, 0.2f, 1.0f));
 		}
 		if (ATWGameMode* const Mode = Book->GameMode())
 		{
-			FTWDamage Told = Damage;
-			Told.Style |= Damage.bWeak ? static_cast<uint32>(ETWStyle::Weak) : 0u;
-			Told.Style |= Damage.Kind == ETWDamageKind::Kick ? static_cast<uint32>(ETWStyle::Kick) : 0u;
-			Mode->NotifyKill(this, Told, At);
+			Mode->NotifyKill(this, Damage.Style | (Damage.bWeak ? static_cast<uint32>(ETWStyle::Weak) : 0u), At);
 		}
-	}
-}
-
-bool ATWEnemy::IsLoose(int32 Part) const
-{
-	for (const FChunk& One : Chunks)
-	{
-		if (One.Part == Part)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-void ATWEnemy::Scatter(const FTWDamage& Damage)
-{
-	Chunks.Reset();
-	ChunkAge = 0.0;
-	if (Def == nullptr)
-	{
-		return;
-	}
-	// 子を持たない末端の部品だけを外す。今ある部品を動かすので、描画の回数は増えない
-	const TArray<FTWPartDef>& Parts = Def->Model.Parts;
-	const FVector Way = Damage.Dir.GetSafeNormal(1e-4, FVector::UpVector);
-	const FVector Mid = Center();
-	const int32 First = Parts.Num() > 0 ? Rng.Index(Parts.Num()) : 0;
-	for (int32 N = 0; N < Parts.Num() && Chunks.Num() < TWEnemy_MaxChunks; ++N)
-	{
-		const int32 I = (First + N) % Parts.Num();
-		bool bLeaf = Parts[I].Parent != INDEX_NONE;
-		for (int32 J = 0; J < Parts.Num() && bLeaf; ++J)
-		{
-			bLeaf = Parts[J].Parent != I;
-		}
-		const UStaticMeshComponent* const Mesh = Model->PartMesh(I);
-		if (!bLeaf || Mesh == nullptr || !Mesh->GetVisibleFlag())
-		{
-			continue;
-		}
-		FChunk& One = Chunks.AddDefaulted_GetRef();
-		One.Part = I;
-		One.At = Model->PartWorld(I);
-		const FVector Out = (Mesh->Bounds.Origin - Mid).GetSafeNormal(1e-4, FVector::UpVector);
-		One.V = Velocity * 0.4 + Way * Rng.Range(420.0, 900.0) + Out * Rng.Range(160.0, 380.0) + FVector(0.0, 0.0, Rng.Range(80.0, 300.0));
-		One.Spin = FVector(Rng.Range(-14.0, 14.0), Rng.Range(-14.0, 14.0), Rng.Range(-14.0, 14.0));
-	}
-}
-
-void ATWEnemy::TickChunks(double Dt)
-{
-	if (Chunks.Num() == 0)
-	{
-		return;
-	}
-	ChunkAge += Dt;
-	const bool bOver = ChunkAge > TWEnemy_ChunkLife;
-	for (FChunk& One : Chunks)
-	{
-		if (bOver)
-		{
-			Model->SetPartVisible(One.Part, false);
-			continue;
-		}
-		One.V.Z -= 980.0 * Dt;
-		const double Turn = One.Spin.Size();
-		One.At.SetLocation(One.At.GetLocation() + One.V * Dt);
-		One.At.SetRotation((FQuat(One.Spin.GetSafeNormal(1e-4, FVector::UpVector), Turn * Dt) * One.At.GetRotation()).GetNormalized());
-		Model->SetPartWorld(One.Part, One.At);
-	}
-	if (bOver)
-	{
-		Chunks.Reset();
 	}
 }
 
 void ATWEnemy::TickDead(double Dt)
 {
-	TickChunks(Dt);
 	DeadTime += Dt;
 	if (DeadTime > TWEnemy_WreckTime || GetActorLocation().Z < -6000.0)
 	{

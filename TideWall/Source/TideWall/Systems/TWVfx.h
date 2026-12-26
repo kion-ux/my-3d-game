@@ -30,12 +30,6 @@ public:
 	void Splash(const FVector& At, float Size);
 	void Debris(const FVector& At, const FVector& Normal, int32 Count, const FLinearColor& Color);
 	void Explosion(const FVector& At, float Radius);
-	/** 刃の軌跡。前のフレームの根元と切先 (A0, B0) から今 (A1, B1) まで。振っている間、毎フレーム呼ぶ */
-	void Trail(const FVector& A0, const FVector& B0, const FVector& A1, const FVector& B1, const FLinearColor& Color, float Life);
-	/** その場に残って消える光の線。コイル銃の弾道、風の筋 */
-	void Beam(const FVector& From, const FVector& To, const FLinearColor& Color, float Width, float Life);
-	/** 撃破。破片と火花を Dir の向きへ噴き出し、輪を広げる。Power は 1 で並、段位が高いほど大きく */
-	void KillBurst(const FVector& At, const FVector& Dir, float Size, float Power, const FLinearColor& Color);
 	/** 薬莢を飛ばす。Mesh は SM_Case_9mm など */
 	void Casing(const TCHAR* Mesh, const FTransform& From, const FVector& Velocity);
 	void Decal(const TCHAR* Material, const FVector& At, const FVector& Normal, float Size, UPrimitiveComponent* On);
@@ -56,8 +50,6 @@ private:
 		float Gravity = 0.0f;
 		float Drag = 0.0f;
 		float Seed = 0.0f;
-		float Length = 0.0f;                    // 0 でなければ、動かずにその場で消える帯。向きは Axis
-		FVector Side = FVector::ZeroVector;     // その帯の幅の向き。零なら目の方へ回す
 	};
 	struct FPool
 	{

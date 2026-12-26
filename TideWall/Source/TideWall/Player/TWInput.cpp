@@ -266,7 +266,6 @@ void UTWInput::ReadDesk(double Dt, FTWInputFrame& InOut) const
 	Flat.HookRight.Update(Down(EKeys::E) || Down(EKeys::RightMouseButton), Dt);
 	Flat.Reload.Update(Down(EKeys::R), Dt);
 	Flat.Use.Update(Down(EKeys::F), Dt);
-	Flat.Focus.Update(Down(EKeys::V), Dt);
 	Flat.Next.Update(Pc->WasInputKeyJustPressed(EKeys::MouseScrollUp) || Pc->WasInputKeyJustPressed(EKeys::MouseScrollDown), Dt);
 
 	Flat.Slot = INDEX_NONE;

@@ -73,8 +73,6 @@ struct FTWWeaponDef
 	double BlastDamage = 0.0;
 	double BlastRadius = 0.0;
 	double Fuse = 0.0;
-	double PullRadius = 0.0;                    // 0 より大きければ、弾ける前に浮いて引き寄せる (V4)
-	double PullTime = 0.0;
 };
 
 struct FTWEnemyDef
@@ -86,7 +84,7 @@ struct FTWEnemyDef
 	double Scale = 1.0;
 };
 
-/** Id は "H5" "P9" "R44" "L8" "C57" "S12" / "T1" "K1" "K2" / "V4" "G3"。素材がまだ無い物は nullptr */
+/** Id は "P9" "C57" "S12" "R44" "K1" "K2" "G3" */
 const FTWWeaponDef* TWFindWeapon(const FName& Id);
 const FTWEnemyDef* TWFindEnemy(ETWEnemy Kind);
 /** ギミックや装備 (LG2_R, LG2_L, RIG, LIFT, WHEEL, CRANE, CONSOLE ...)。無ければ nullptr */

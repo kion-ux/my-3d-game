@@ -2,17 +2,14 @@
 #include "Weapons/TWWeapon.h"
 
 #include "CollisionQueryParams.h"
-#include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Core/TWDirector.h"
 #include "Core/TWMover.h"
 #include "Enemies/TWEnemy.h"
 #include "Engine/HitResult.h"
 #include "Engine/Scene.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Player/TWHand.h"
 #include "Player/TWPawn.h"
 #include "Player/TWRig.h"
@@ -42,11 +39,6 @@ namespace TWWeaponTune
 	constexpr double FlashTime = 0.045;
 	constexpr double Magnet = 0.6;               // 度
 	constexpr double MagnetRange = 4000.0;
-	constexpr int32 MaxPierce = 6;
-	constexpr double LockStep = 0.07;            // 曲がる弾の的を探し直す間隔 (s)
-	constexpr double HitHold = 0.07;             // コイル銃が当たった敵を止めて見せる秒
-	constexpr double HandleOver = 5.0;           // ハンドルがこれより前なら、銃の上から掴む形 (cm)
-	const FLinearColor ArcColor(0.12f, 1.0f, 0.90f, 1.0f);
 
 	const FLinearColor TracerColor(1.0f, 0.72f, 0.36f, 1.0f);
 	const FLinearColor SmokeColor(0.62f, 0.62f, 0.60f, 1.0f);
@@ -152,14 +144,6 @@ void ATWWeapon::Setup(FName InId, bool bLoaded)
 
 	const bool bPump = Def->Gun.Action == ETWAction::Pump;
 	bLong = Def->Gun.Action == ETWAction::Gas || bPump;
-	bArc = Def->Gun.SmartAngle > 0.0 || Def->Gun.ChargeTime > 0.0;
-	bRackOver = Id.Handle == INDEX_NONE || PartPoint(TEXT("rack"), FVector::ZeroVector).X > TWWeaponTune::HandleOver;
-	const int32 GlowPart = PartIndex(TEXT("Glow"));
-	Glow = GlowPart != INDEX_NONE ? GlowOf(Model->PartMesh(GlowPart)) : nullptr;
-	if (bArc)
-	{
-		Flash->SetLightColor(FLinearColor(0.30f, 0.95f, 1.0f), true);
-	}
 
 	// 物理の当たりは一番大きな固定部品のメッシュを借りる
 	const TCHAR* Biggest = TEXT("");
@@ -183,7 +167,6 @@ void ATWWeapon::Setup(FName InId, bool bLoaded)
 	if (*Def->MagMesh && !bPump && Def->Gun.Action != ETWAction::Revolver)
 	{
 		SeatedMag = MakeShown(Body, Def->MagMesh);
-		Gauge = GlowOf(SeatedMag);
 		for (int32 Index = 0; Index < FMath::Min(Def->MagRounds.Num(), 2); ++Index)
 		{
 			UStaticMeshComponent* Round = MakeShown(SeatedMag, Def->RoundMesh);
@@ -330,8 +313,6 @@ void ATWWeapon::Tick(float DeltaSeconds)
 	}
 	TickAuto(Dt);
 	TickRack(Dt);
-	TickLock(Dt);
-	TickCharge(Dt);
 	if (Mech.Events.Shots > 0)
 	{
 		Fire(Mech.Events.Shots);
@@ -350,7 +331,6 @@ void ATWWeapon::Tick(float DeltaSeconds)
 	{
 		Animate(Dt);
 		ShowRounds();
-		TickGlow(Dt);
 	}
 	PinOff();
 
@@ -807,7 +787,7 @@ bool ATWWeapon::BeginGrab(UTWHand& Hand, int32 Point)
 		RackT = -1.0;
 		Mech.GrabAction(true);
 	}
-	Hand.SetPose(Point == ETWGunPoint::Mag ? ETWHandPose::Mag : (Point == ETWGunPoint::Action && !bRackOver ? ETWHandPose::Pinch : ETWHandPose::Fore));
+	Hand.SetPose(Point == ETWGunPoint::Mag ? ETWHandPose::Mag : (Point == ETWGunPoint::Action && Id.Handle != INDEX_NONE ? ETWHandPose::Pinch : ETWHandPose::Fore));
 	Hand.Haptic(0.3f, 0.025f);
 	if (UTWSfx* Sound = Sfx())
 	{
@@ -1229,277 +1209,6 @@ FVector ATWWeapon::Magnetise(const FVector& From, const FVector& Dir) const
 	return Out;
 }
 
-int32 ATWWeapon::PickSmart(const FVector& From, const FVector& Bore, FVector& OutDir)
-{
-	OutDir = Bore;
-	const UTWRegistry* Registry = UTWRegistry::Get(this);
-	const UWorld* World = GetWorld();
-	const FTWGunConfig& Cfg = Def->Gun;
-	if (!Registry || !World || Cfg.SmartAngle <= 0.0)
-	{
-		return 0;
-	}
-	Marks.Reset();
-	const double RangeSq = FMath::Square(Cfg.SmartRange + 300.0);
-	for (const TWeakObjectPtr<ATWEnemy>& Entry : Registry->Enemies())
-	{
-		const ATWEnemy* Enemy = Entry.Get();
-		const FVector To = Enemy ? Enemy->Center() - From : FVector::ZeroVector;
-		if (!Enemy || !Enemy->IsAlive() || To.SizeSquared() > RangeSq)
-		{
-			continue;
-		}
-		if (Enemy->Kind() != ETWEnemy::Lockmaster)
-		{
-			if (FVector::DotProduct(To, Bore) > 0.0)
-			{
-				FTWSmartTarget& Mark = Marks.AddDefaulted_GetRef();
-				Mark.Pos = Enemy->Center();
-				Mark.Radius = Enemy->IsLight() ? 26.0 : 34.0;
-				Mark.Id = static_cast<int32>(Enemy->GetUniqueID());
-			}
-			continue;
-		}
-		// 水門番は胴に曲げても意味が無い。弁だけを追う
-		const UTWModel* Shape = Enemy->FindComponentByClass<UTWModel>();
-		const FTWModelDef* Parts = Shape ? Shape->Definition() : nullptr;
-		for (int32 Index = 0; Parts && Index < Parts->Weak.Num(); ++Index)
-		{
-			const FTWWeakDef& Weak = Parts->Weak[Index];
-			if (Weak.Part != INDEX_NONE)
-			{
-				FTWSmartTarget& Mark = Marks.AddDefaulted_GetRef();
-				Mark.Pos = Shape->PartWorld(Weak.Part).TransformPosition(Weak.Center);
-				Mark.Radius = Weak.Radius;
-				Mark.Id = -1 - Index;
-			}
-		}
-	}
-	if (Marks.Num() == 0)
-	{
-		return 0;
-	}
-	FCollisionObjectQueryParams Solid;
-	Solid.AddObjectTypesToQuery(TWChannel::Static);
-	Solid.AddObjectTypesToQuery(TWChannel::Moving);
-	FCollisionQueryParams Params(FName(TEXT("TWSmart")), false, this);
-	Params.AddIgnoredActor(Registry->Player.Get());
-	const int32 Best = TWSmartAim(From, Bore, Marks, Cfg.SmartAngle, Cfg.SmartRange, LockId, [&](int32 Index)
-	{
-		return !World->LineTraceTestByObjectType(From, Marks[Index].Pos, Solid, Params);
-	}, OutDir);
-	return Marks.IsValidIndex(Best) ? Marks[Best].Id : 0;
-}
-
-/** 曲がる弾の捕捉。捕まえた瞬間を音と手応えと光で知らせる */
-void ATWWeapon::TickLock(double Dt)
-{
-	if (Def->Gun.SmartAngle <= 0.0)
-	{
-		return;
-	}
-	LockQuiet = FMath::Max(LockQuiet - Dt, 0.0);
-	if (State != ETWItemState::Held || Mech.Chamber() != ETWRound::Live)
-	{
-		LockId = 0;
-		return;
-	}
-	LockClock -= Dt;
-	if (LockClock > 0.0)
-	{
-		return;
-	}
-	LockClock = TWWeaponTune::LockStep;
-	const FTransform Muzzle = MuzzleWorld();
-	FVector Dir;
-	const int32 Found = PickSmart(Muzzle.GetLocation(), Muzzle.GetRotation().RotateVector(FVector::ForwardVector), Dir);
-	if (Found != 0 && Found != LockId && LockQuiet <= 0.0)
-	{
-		LockQuiet = 0.3;
-		Buzz(0.18f, 0.015f, false);
-		if (UTWSfx* Sound = Sfx())
-		{
-			Sound->Play(TEXT("S_H5_Lock"), Muzzle.GetLocation(), 0.4f, 1.0f, 1200.0f);
-		}
-	}
-	LockId = Found;
-}
-
-/** コイルの溜め。唸りと手の震えが満ちていき、満ちた瞬間に撃つ */
-void ATWWeapon::TickCharge(double Dt)
-{
-	if (Def->Gun.ChargeTime <= 0.0)
-	{
-		return;
-	}
-	UTWSfx* Sound = Sfx();
-	if (Mech.Events.bChargeStart)
-	{
-		if (!Whine && Sound)
-		{
-			Whine = Sound->Loop(TEXT("S_L8_Charge"), Body, 0.85f, 3000.0f);
-		}
-		else if (Whine && Sound)
-		{
-			Sound->Replay(*Whine);
-		}
-	}
-	const double Full = Mech.Charge01();
-	if (Full > 0.0)
-	{
-		Buzz(static_cast<float>(0.12 + 0.55 * Full * Full), 0.03f, true);
-	}
-	else if (Whine && Whine->IsPlaying())
-	{
-		Whine->Stop();
-		if (Mech.Events.bChargeCancel && Sound)
-		{
-			Sound->Play(TEXT("S_Dry"), GetActorLocation(), 0.35f, 0.7f, 1200.0f);
-		}
-	}
-	GlowKick = FMath::Max(GlowKick - Dt / 0.35, 0.0);
-}
-
-/** 光る線: L8 は溜めた所まで灯り、H5 は捕捉で明るくなる。弾が無ければ消えかける */
-void ATWWeapon::TickGlow(double /*Dt*/)
-{
-	const auto Send = [](UMaterialInstanceDynamic* Mid, const TCHAR* Name, float& Last, double Want)
-	{
-		const float Value = static_cast<float>(Want);
-		if (Mid && FMath::Abs(Value - Last) > 0.008f)
-		{
-			Last = Value;
-			Mid->SetScalarParameterValue(Name, Value);
-		}
-	};
-	const bool bReady = Mech.Chamber() == ETWRound::Live;
-	if (Glow)
-	{
-		double Fill = 1.0;
-		double Power = bReady ? 1.5 : 0.35;
-		if (Def->Gun.ChargeTime > 0.0)
-		{
-			const double Full = Mech.Charge01();
-			Fill = GlowKick > 0.0 ? 1.0 : FMath::Max(Full, bReady ? 0.16 : 0.0);
-			Power = 1.4 + 2.2 * Full + 3.0 * GlowKick;
-		}
-		else if (LockId != 0)
-		{
-			Power = 3.0;
-		}
-		Send(Glow, TEXT("Fill"), GlowFill, Fill);
-		Send(Glow, TEXT("Intensity"), GlowPower, Power);
-	}
-	Send(Gauge, TEXT("Fill"), GaugeFill, static_cast<double>(Mech.MagRounds()) / FMath::Max(Def->Gun.Capacity, 1));
-}
-
-void ATWWeapon::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	if (IsValid(Whine))
-	{
-		Whine->Stop();
-	}
-	Super::EndPlay(EndPlayReason);
-}
-
-void ATWWeapon::Trace(const FVector& From, const FVector& Bore, const FVector& Dir, uint32 Style, bool bShow, bool bBent)
-{
-	UWorld* World = GetWorld();
-	UTWRegistry* Registry = UTWRegistry::Get(this);
-	const FTWGunConfig& Cfg = Def->Gun;
-	FCollisionObjectQueryParams Objects;
-	Objects.AddObjectTypesToQuery(TWChannel::Static);
-	Objects.AddObjectTypesToQuery(TWChannel::Moving);
-	Objects.AddObjectTypesToQuery(TWChannel::Enemy);
-	Objects.AddObjectTypesToQuery(TWChannel::Loose);
-	FCollisionQueryParams Params(FName(TEXT("TWShot")), false, this);
-	if (Main.IsValid())
-	{
-		Params.AddIgnoredActor(Main->Pawn());
-	}
-
-	const FVector Start = From - Bore * 5.0;             // 銃口が敵に触れていても当たる
-	const FVector Far = Start + Dir * Cfg.Range;
-	FVector End = Far;
-	const int32 Limit = FMath::Clamp(Cfg.Pierce, 1, TWWeaponTune::MaxPierce);
-	FHitResult Hits[TWWeaponTune::MaxPierce];
-	int32 Num = 0;
-	int32 Bodies = 0;
-	while (Num < Limit && World->LineTraceSingleByObjectType(Hits[Num], Start, Far, Objects, Params))
-	{
-		const FHitResult& Hit = Hits[Num++];
-		AActor* Struck = Hit.GetActor();
-		const ATWEnemy* Enemy = Cast<ATWEnemy>(Struck);
-		const bool bSoft = Struck && (Cast<ITWShootable>(Struck) != nullptr || Cast<ITWShootable>(Hit.GetComponent()) != nullptr);
-		Bodies += Enemy && Enemy->IsAlive() ? 1 : 0;
-		if (Num >= Limit || !bSoft || (Enemy && Enemy->Kind() == ETWEnemy::Lockmaster))
-		{
-			End = Hit.ImpactPoint;                       // 壁と水門番の胴は抜けない
-			break;
-		}
-		Params.AddIgnoredActor(Struck);
-	}
-
-	// 何体抜いたかは全部当ててみないと分からない。数えた後で、全員に「貫き」を付ける
-	const uint32 Flow = Style | (Bodies > 1 ? static_cast<uint32>(ETWStyle::Pierce) : 0u);
-	ATWVfx* Vfx = Registry->Vfx();
-	double Share = 1.0;
-	for (int32 Index = 0; Index < Num; ++Index)
-	{
-		const FHitResult& Hit = Hits[Index];
-		FTWDamage Damage;
-		Damage.Amount = TWDamageAt(Cfg, FVector::Dist(Start, Hit.ImpactPoint)) * Share;
-		Damage.Impulse = Cfg.Impulse;
-		Damage.WeakMul = Cfg.WeakMul;
-		Damage.Point = Hit.ImpactPoint;
-		Damage.Dir = Dir;
-		Damage.Normal = Hit.ImpactNormal;
-		Damage.Kind = ETWDamageKind::Bullet;
-		Damage.Style = Flow;
-		Sign(Damage);
-		Share *= Cfg.PierceMul;
-		Registry->DealShot(Hit, Damage);
-		UPrimitiveComponent* Struck = Hit.GetComponent();
-		if (Struck && Struck->IsSimulatingPhysics(NAME_None))
-		{
-			Struck->AddImpulseAtLocation(Dir * Cfg.Impulse, Hit.ImpactPoint, NAME_None);
-		}
-		if (Limit > 1)
-		{
-			if (ATWEnemy* Enemy = Cast<ATWEnemy>(Hit.GetActor()))
-			{
-				Registry->HitStop(Enemy, TWWeaponTune::HitHold);
-			}
-			if (Vfx)
-			{
-				Vfx->Ring(Hit.ImpactPoint - Dir * 4.0, Dir, 46.0f, 0.3f, TWWeaponTune::ArcColor);
-			}
-		}
-	}
-	if (!Vfx || !bShow)
-	{
-		return;
-	}
-	if (Limit > 1)
-	{
-		// コイル銃: 残る太い光の筋と、芯の細い筋
-		Vfx->Beam(From, End, TWWeaponTune::ArcColor, 9.0f, 0.30f);
-		Vfx->Beam(From, End, FLinearColor(0.75f, 1.0f, 1.0f, 1.0f), 2.6f, 0.12f);
-		Vfx->Ring(From + Bore * 10.0, Bore, 34.0f, 0.22f, TWWeaponTune::ArcColor);
-	}
-	else if (bBent)
-	{
-		// 曲がる弾: 銃身の向きに出てから折れる 2 本で曲線に見せる
-		const FVector Turn = From + Bore * FMath::Min(FVector::Dist(From, End) * 0.35, 700.0);
-		Vfx->Tracer(From + Bore * 30.0, Turn, TWWeaponTune::ArcColor, 0.8f);
-		Vfx->Tracer(Turn, End, TWWeaponTune::ArcColor, 0.8f);
-	}
-	else
-	{
-		Vfx->Tracer(From + Dir * 40.0, End, bArc ? TWWeaponTune::ArcColor : TWWeaponTune::TracerColor, Cfg.Pellets > 1 ? 0.6f : 0.9f);
-	}
-}
-
 void ATWWeapon::Fire(int32 Count)
 {
 	UWorld* World = GetWorld();
@@ -1517,15 +1226,49 @@ void ATWWeapon::Fire(int32 Count)
 	const FVector Carry = Pawn ? Pawn->Mover().Velocity : FVector::ZeroVector;
 	ATWVfx* Vfx = Registry->Vfx();
 
+	FCollisionObjectQueryParams Objects;
+	Objects.AddObjectTypesToQuery(TWChannel::Static);
+	Objects.AddObjectTypesToQuery(TWChannel::Moving);
+	Objects.AddObjectTypesToQuery(TWChannel::Enemy);
+	Objects.AddObjectTypesToQuery(TWChannel::Loose);
+	FCollisionQueryParams Params(FName(TEXT("TWShot")), false, this);
+	if (Pawn)
+	{
+		Params.AddIgnoredActor(Pawn);
+	}
+
 	for (int32 Shot = 0; Shot < Count; ++Shot)
 	{
-		FVector Aim = Bore;
-		const bool bLocked = Cfg.SmartAngle > 0.0 && PickSmart(From, Bore, Aim) != 0;
-		const bool bBent = bLocked && FVector::DotProduct(Aim, Bore) < 0.99995;
-		Aim = Magnetise(From, Aim);
+		const FVector Aim = Magnetise(From, Bore);
 		for (int32 Pellet = 0; Pellet < Cfg.Pellets; ++Pellet)
 		{
-			Trace(From, Bore, TWSpreadDir(Aim, bBent ? 0.4 * Cfg.Spread : Cfg.Spread, Rng), Style, (Pellet % 3) == 0, bBent);
+			const FVector Dir = TWSpreadDir(Aim, Cfg.Spread, Rng);
+			const FVector Start = From - Bore * 5.0;     // 銃口が敵に触れていても当たる
+			FVector End = Start + Dir * Cfg.Range;
+			FHitResult Hit;
+			if (World->LineTraceSingleByObjectType(Hit, Start, End, Objects, Params))
+			{
+				End = Hit.ImpactPoint;
+				FTWDamage Damage;
+				Damage.Amount = TWDamageAt(Cfg, FVector::Dist(Start, End));
+				Damage.Impulse = Cfg.Impulse;
+				Damage.WeakMul = Cfg.WeakMul;
+				Damage.Point = End;
+				Damage.Dir = Dir;
+				Damage.Normal = Hit.ImpactNormal;
+				Damage.Kind = ETWDamageKind::Bullet;
+				Damage.Style = Style;
+				Registry->DealShot(Hit, Damage);
+				UPrimitiveComponent* Struck = Hit.GetComponent();
+				if (Struck && Struck->IsSimulatingPhysics(NAME_None))
+				{
+					Struck->AddImpulseAtLocation(Dir * Cfg.Impulse, End, NAME_None);
+				}
+			}
+			if (Vfx && (Pellet % 3) == 0)
+			{
+				Vfx->Tracer(From + Dir * 40.0, End, TWWeaponTune::TracerColor, Cfg.Pellets > 1 ? 0.6f : 0.9f);
+			}
 		}
 		Recoil.Kick(Cfg, Off.IsValid() && OffPoint == ETWGunPoint::Support, Rng);
 	}
@@ -1538,7 +1281,6 @@ void ATWWeapon::Fire(int32 Count)
 	Flash->SetIntensity(5200.0f * Def->MuzzleScale);
 	Flash->SetVisibility(true, false);
 	FlashLeft = TWWeaponTune::FlashTime;
-	GlowKick = 1.0;
 
 	if (UTWSfx* Sound = Sfx())
 	{
@@ -1551,10 +1293,10 @@ void ATWWeapon::Fire(int32 Count)
 	switch (Cfg.Action)
 	{
 	case ETWAction::Striker:
-		Buzz(Cfg.bHasAuto ? 0.42f : 0.6f, Cfg.bHasAuto ? 0.035f : 0.06f, true);
+		Buzz(0.6f, 0.06f, true);
 		break;
 	case ETWAction::Gas:
-		Buzz(Cfg.ChargeTime > 0.0 ? 1.0f : 0.5f, Cfg.ChargeTime > 0.0 ? 0.14f : 0.04f, true);
+		Buzz(0.5f, 0.04f, true);
 		break;
 	case ETWAction::Pump:
 		Buzz(1.0f, 0.11f, true);
@@ -1599,7 +1341,6 @@ void ATWWeapon::PushEvents()
 	const FTWGunEvents Ev = Mech.Events;
 	Mech.Events.Clear();
 	const bool bRevolver = Def->Gun.Action == ETWAction::Revolver;
-	const bool bCell = Def->Gun.ChargeTime > 0.0;        // L8 の弾倉は蓄電器を兼ねる
 	for (int32 Index = 0; Index < Ev.EjectSpent; ++Index)
 	{
 		EjectCase(false, Index);
@@ -1628,11 +1369,11 @@ void ATWWeapon::PushEvents()
 	}
 	if (Ev.bMagOut)
 	{
-		Click(bCell ? TEXT("S_CellOut") : TEXT("S_MagOut"), 0.7f, 0.3f, 0.03f, false);
+		Click(TEXT("S_MagOut"), 0.7f, 0.3f, 0.03f, false);
 	}
 	if (Ev.bMagIn)
 	{
-		Click(bCell ? TEXT("S_CellIn") : TEXT("S_MagIn"), 0.85f, 0.0f, 0.0f, false);
+		Click(TEXT("S_MagIn"), 0.85f, 0.0f, 0.0f, false);
 	}
 	if (Ev.bShellIn)
 	{
@@ -1829,7 +1570,7 @@ void ATWWeapon::PinOff()
 		break;
 
 	case ETWGunPoint::Action:
-		if (!bRackOver)
+		if (Id.Handle != INDEX_NONE)
 		{
 			const FVector Rack = PartPoint(TEXT("rack"), FVector::ZeroVector);
 			Local.SetLocation(Rack - FVector(HandlePull + 5.0, -2.06 * Side, 0.97));
@@ -1838,7 +1579,7 @@ void ATWWeapon::PinOff()
 		{
 			// 上からかぶせて掴む
 			const FVector Rack = PartPoint(TEXT("rack"), FVector::ZeroVector);
-			Local = FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(100.0) * Side), Rack - FVector(Id.Handle != INDEX_NONE ? HandlePull : Mech.ActionPos(), 0.0, 0.0));
+			Local = FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(100.0) * Side), Rack - FVector(Mech.ActionPos(), 0.0, 0.0));
 		}
 		break;
 

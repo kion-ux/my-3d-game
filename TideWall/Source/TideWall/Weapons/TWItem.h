@@ -10,7 +10,6 @@ class UStaticMeshComponent;
 class UTWHand;
 class UTWRig;
 class UTWSfx;
-class UMaterialInstanceDynamic;
 enum class ETWSlot : uint8;
 
 UENUM()
@@ -39,15 +38,6 @@ public:
 	ETWItemState ItemState() const { return State; }
 	/** 主の握りをしている手 */
 	UTWHand* MainHand() const { return Main.Get(); }
-
-	/** 腰や背から抜いてからの秒。拾った物・渡された物は抜いたことにしない */
-	double SinceDraw() const { return DrawClock; }
-	/** 命中に「どの武器で、抜いて何秒か」を書き込む */
-	void Sign(FTWDamage& Damage) const;
-	/** 光る線 (スロット MI_Arc_Glow) を 1 つだけの材質にする。無ければ nullptr */
-	static UMaterialInstanceDynamic* GlowOf(UStaticMeshComponent* Mesh);
-	/** (A, F) の組を (ToA, ToF) へ重ねる回転。F は A とほぼ直角であること */
-	static FQuat AlignAxes(const FVector& A, const FVector& F, const FVector& ToA, const FVector& ToF);
 
 	/** 手を離したら腰へ戻る紐が付いている(銃とナイフ) */
 	bool bLanyard = false;
@@ -100,6 +90,8 @@ protected:
 	void Freeze();
 	UTWRig* FindRig() const;
 	UTWSfx* Sfx() const;
+	/** (A, F) の組を (ToA, ToF) へ重ねる回転。F は A とほぼ直角であること */
+	static FQuat AlignAxes(const FVector& A, const FVector& F, const FVector& ToA, const FVector& ToF);
 
 private:
 	bool bOwnFall = false;                      // 当たりを持たないメッシュは自前の弾道で落とす
@@ -107,7 +99,6 @@ private:
 	FVector FallVelocity = FVector::ZeroVector;
 	FVector FallSpin = FVector::ZeroVector;
 	int32 Thuds = 0;
-	double DrawClock = 1.0e9;
 	double ReturnT = -1.0;
 	ETWSlot ReturnSlot;
 	FTransform ReturnFrom;

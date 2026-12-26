@@ -66,7 +66,7 @@ class TIDEWALL_API UTWMenuPanel : public UTWPanel
 	GENERATED_BODY()
 
 public:
-	enum class EPage : uint8 { Title, Settings, Pause, Failed, Result, Help, Loadout };
+	enum class EPage : uint8 { Title, Settings, Pause, Failed, Result, Help };
 
 	void Show(EPage InPage, const FVector& Eye, const FRotator& View);
 	void Hide();
@@ -95,8 +95,6 @@ private:
 	void Place(const FVector& Eye, const FRotator& View);
 	void Go(EPage InPage);
 	void FillRows(const UTWSave& Save, bool bFlat);
-	void FillGear(const UTWSave& Save);
-	void ChangeGear(int32 Place, int32 Pick, ATWPawn& Pawn);
 	void ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn);
 	void SaveSettings();
 	void Layout(const ATWPawn& Pawn, const ATWGameMode* Mode);

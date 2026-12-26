@@ -10,7 +10,7 @@ class AActor;
 class UPrimitiveComponent;
 class UTWHand;
 
-enum class ETWDamageKind : uint8 { Bullet, Blade, Thrown, Blast, Kick };
+enum class ETWDamageKind : uint8 { Bullet, Blade, Thrown, Blast };
 
 /** 1 回の命中 */
 struct FTWDamage
@@ -23,9 +23,6 @@ struct FTWDamage
 	FVector Normal = FVector::UpVector;
 	ETWDamageKind Kind = ETWDamageKind::Bullet;
 	uint32 Style = 0;                           // ETWStyle のビット和(撃った瞬間のプレイヤーの動き)
-	uint32 Weapon = 0;                          // GetTypeHash(ItemId)。同じ倒し方の繰り返しと持ち替えを数える。0 は武器なし
-	double SinceDraw = 1e9;                     // その武器を手にしてからの秒(居合)
-	bool bVortex = false;                       // 渦手榴弾の吸引か爆縮
 	bool bWeak = false;                         // 受けた側が書き込む
 	bool bKilled = false;                       // 受けた側が書き込む
 };

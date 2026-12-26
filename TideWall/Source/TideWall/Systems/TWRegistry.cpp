@@ -4,7 +4,6 @@
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
-#include "Enemies/TWBolts.h"
 #include "Enemies/TWEnemy.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -82,10 +81,6 @@ void UTWRegistry::RemoveGrabbable(AActor* Actor)
 void UTWRegistry::AddEnemy(ATWEnemy* Enemy)
 {
 	TWReg_Add(EnemyList, Enemy);
-	if (Enemy != nullptr)
-	{
-		Enemy->ApplyPace();                     // 集中の最中に現れても、初めから遅い
-	}
 }
 
 void UTWRegistry::RemoveEnemy(ATWEnemy* Enemy)
@@ -192,10 +187,6 @@ ATWVfx* UTWRegistry::Vfx()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	VfxActor = W->SpawnActor<ATWVfx>(ATWVfx::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
-	if (IsValid(VfxActor))
-	{
-		VfxActor->CustomTimeDilation = static_cast<float>(Pace);
-	}
 	return VfxActor.Get();
 }
 
@@ -273,7 +264,7 @@ double UTWRegistry::DealShot(const FHitResult& Hit, FTWDamage& Damage)
 	return Dealt;
 }
 
-void UTWRegistry::Blast(const FVector& At, double Radius, double Amount, uint32 Style, AActor* Source, double PlayerScale, uint32 Weapon, bool bVortex)
+void UTWRegistry::Blast(const FVector& At, double Radius, double Amount, uint32 Style, AActor* Source, double PlayerScale)
 {
 	const UWorld* const W = GetWorld();
 	if (W == nullptr || !(Radius > 1.0) || At.ContainsNaN())
@@ -305,8 +296,6 @@ void UTWRegistry::Blast(const FVector& At, double Radius, double Amount, uint32 
 		Damage.Normal = -Damage.Dir;
 		Damage.Kind = ETWDamageKind::Blast;
 		Damage.Style = Style;
-		Damage.Weapon = Weapon;
-		Damage.bVortex = bVortex;
 		return Damage;
 	};
 
@@ -370,39 +359,6 @@ void UTWRegistry::Blast(const FVector& At, double Radius, double Amount, uint32 
 		}
 	}
 	Noise(At, 6000.0);
-}
-
-void UTWRegistry::SetWorldScale(double Scale)
-{
-	const double Next = FMath::IsFinite(Scale) ? FMath::Clamp(Scale, 0.05, 1.0) : 1.0;
-	if (FMath::Abs(Next - Pace) < 1e-4)
-	{
-		return;
-	}
-	Pace = Next;
-	for (const TWeakObjectPtr<ATWEnemy>& One : EnemyList)
-	{
-		if (ATWEnemy* const Enemy = One.Get())
-		{
-			Enemy->ApplyPace();
-		}
-	}
-	if (ATWBolts* const Bolts = ATWBolts::Get(this))
-	{
-		Bolts->CustomTimeDilation = static_cast<float>(Pace);
-	}
-	if (IsValid(VfxActor))
-	{
-		VfxActor->CustomTimeDilation = static_cast<float>(Pace);
-	}
-}
-
-void UTWRegistry::HitStop(ATWEnemy* Enemy, double Seconds)
-{
-	if (IsValid(Enemy))
-	{
-		Enemy->HoldStill(Seconds);
-	}
 }
 
 void UTWRegistry::Noise(const FVector& At, double Radius)

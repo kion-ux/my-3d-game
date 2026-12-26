@@ -363,87 +363,6 @@ namespace
 		return D;
 	}
 
-	FTWWeaponDef TWDefs_Weapon_L8()
-	{
-		FTWWeaponDef D;
-		D.Kind = ETWItemKind::Gun;
-		FTWModelDef& M = D.Model;
-		M.Id = TEXT("L8");
-		M.DisplayJa = TEXT("L8 サンダーヘッド");
-		TWDefs_Part(M, TEXT("Receiver"), TEXT("SM_L8_Receiver"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Part(M, TEXT("BoltCarrier"), TEXT("SM_L8_BoltCarrier"), INDEX_NONE, FVector(15.0, 0.0, 9.8), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 7.0);
-		TWDefs_Part(M, TEXT("ChargingHandle"), TEXT("SM_L8_ChargingHandle"), INDEX_NONE, FVector(17.6, 0.0, 13.9), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 7.0);
-		TWDefs_Part(M, TEXT("Trigger"), TEXT("SM_L8_Trigger"), INDEX_NONE, FVector(5.15, 0.0, 6.15), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 11.0);
-		TWDefs_Part(M, TEXT("BoltCatch"), TEXT("SM_L8_BoltCatch"), INDEX_NONE, FVector(7.35, -1.52, 7.55), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), 0.0, 9.0);
-		TWDefs_Part(M, TEXT("MagRelease"), TEXT("SM_L8_MagRelease"), INDEX_NONE, FVector(7.45, 0.0, 5.72), ETWMotion::Translate, FVector(0.0, -1.0, 0.0), 0.0, 0.22);
-		TWDefs_Part(M, TEXT("Sight"), TEXT("SM_L8_Sight"), INDEX_NONE, FVector(5.1, 0.0, 13.5), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Part(M, TEXT("Glow"), TEXT("SM_L8_Glow"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Part(M, TEXT("Lens"), TEXT("SM_L8_Lens"), 6, FVector(1.2, 0.0, 3.85), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Point(M, TEXT("muzzle"), FVector(61.0, 0.0, 9.8));
-		TWDefs_Point(M, TEXT("muzzle_dir"), FVector(1.0, 0.0, 0.0));
-		TWDefs_Point(M, TEXT("eject"), FVector(12.3, 2.2, 9.9));
-		TWDefs_Point(M, TEXT("eject_dir"), FVector(-0.20007, 0.88031, 0.43015));
-		TWDefs_Point(M, TEXT("sight_rear"), FVector(2.0, 0.0, 17.35));
-		TWDefs_Point(M, TEXT("sight_front"), FVector(54.0, 0.0, 17.35));
-		TWDefs_Point(M, TEXT("reflex_center"), FVector(6.3, 0.0, 17.35));
-		TWDefs_Point(M, TEXT("reflex_normal"), FVector(-1.0, 0.0, 0.0));
-		TWDefs_Point(M, TEXT("reflex_half_size"), FVector(1.66, 1.24, 0.0));
-		TWDefs_Point(M, TEXT("support"), FVector(29.0, 0.0, 6.35));
-		TWDefs_Point(M, TEXT("foregrip"), FVector(35.3, 0.0, 5.0));
-		TWDefs_Point(M, TEXT("rack"), FVector(17.0, 0.0, 13.9));
-		TWDefs_Point(M, TEXT("magwell"), FVector(12.74, 0.0, 2.2));
-		TWDefs_Point(M, TEXT("magwell_dir"), FVector(0.0, 0.0, 1.0));
-		TWDefs_Point(M, TEXT("chamber"), FVector(17.2, 0.0, 9.8));
-		TWDefs_Point(M, TEXT("trigger"), FVector(5.6, 0.0, 3.6));
-		TWDefs_Point(M, TEXT("grip"), FVector(0.0, 0.0, 0.0));
-		TWDefs_Point(M, TEXT("stock"), FVector(-27.0, 0.0, 7.6));
-		TWDefs_Point(M, TEXT("sling"), FVector(-4.3, -2.35, 9.0));
-		TWDefs_Point(M, TEXT("coil_first"), FVector(24.0, 0.0, 9.8));
-		TWDefs_Point(M, TEXT("coil_last"), FVector(52.2, 0.0, 9.8));
-		TWDefs_Point(M, TEXT("mag_top"), FVector(0.0, 0.0, 10.62));
-		TWDefs_Point(M, TEXT("mag_bottom"), FVector(0.0, 0.0, -5.0));
-		D.Gun.Action = ETWAction::Gas;
-		D.Gun.Capacity = 6;
-		D.Gun.Rpm = 110.0;
-		D.Gun.CycleTime = 0.2;
-		D.Gun.ActionTravel = 7.0;
-		D.Gun.LockPos = 6.6;
-		D.Gun.Damage = 210.0;
-		D.Gun.WeakMul = 2.0;
-		D.Gun.Pellets = 1;
-		D.Gun.Spread = 0.02;
-		D.Gun.FalloffStart = 20000.0;
-		D.Gun.FalloffEnd = 20001.0;
-		D.Gun.FalloffMin = 1.0;
-		D.Gun.Impulse = 900.0;
-		D.Gun.ChargeTime = 0.38;
-		D.Gun.Pierce = 4;
-		D.Gun.PierceMul = 0.75;
-		D.Gun.KickBack = 5.2;
-		D.Gun.KickPitch = 12.5;
-		D.Gun.KickYaw = 1.4;
-		D.Gun.KickRoll = 2.2;
-		D.Gun.TwoHandMul = 0.62;
-		D.Gun.Recover = 8.0;
-		D.SpareRounds = 36;
-		D.FireSound = TEXT("S_L8_Fire");
-		D.BackSound = TEXT("S_BoltBack");
-		D.ForwardSound = TEXT("S_BoltFwd");
-		D.FireVolume = 1.0f;
-		D.MuzzleScale = 1.5f;
-		D.MagMesh = TEXT("SM_L8_Mag");
-		D.RoundMesh = TEXT("SM_L8_Slug");
-		D.CaseMesh = TEXT("SM_L8_SlugSpent");
-		D.MagSeat = FVector(12.74, 0.0, -2.6);
-		D.MagRounds.Add(FVector(-0.35, 0.0, 10.22));
-		D.MagRounds.Add(FVector(-0.35, 0.0, 8.96));
-		D.MagRounds.Add(FVector(-0.35, 0.0, 7.7));
-		D.MagRounds.Add(FVector(-0.35, 0.0, 6.44));
-		D.MagRounds.Add(FVector(-0.35, 0.0, 5.18));
-		D.MagRounds.Add(FVector(-0.35, 0.0, 3.92));
-		return D;
-	}
-
 	FTWWeaponDef TWDefs_Weapon_K1()
 	{
 		FTWWeaponDef D;
@@ -459,7 +378,6 @@ namespace
 		TWDefs_Point(M, TEXT("grip_axis"), FVector(0.309, 0.0, 0.951));
 		TWDefs_Point(M, TEXT("lanyard"), FVector(-2.333, 0.0, -7.18));
 		TWDefs_Point(M, TEXT("spine_notch"), FVector(1.326, 0.0, 8.611));
-		TWDefs_Point(M, TEXT("belt"), FVector(1.545, 0.95, 4.755));
 		D.BladeDamage = 95.0;
 		D.Edge.Add(FVector(3.406, 0.0, 5.307));
 		D.Edge.Add(FVector(3.994, 0.0, 7.114));
@@ -510,47 +428,6 @@ namespace
 		return D;
 	}
 
-	FTWWeaponDef TWDefs_Weapon_T1()
-	{
-		FTWWeaponDef D;
-		D.Kind = ETWItemKind::Knife;
-		FTWModelDef& M = D.Model;
-		M.Id = TEXT("T1");
-		M.DisplayJa = TEXT("T1 ツバメ");
-		TWDefs_Part(M, TEXT("Body"), TEXT("SM_T1"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Part(M, TEXT("Glow"), TEXT("SM_T1_Glow"), 0, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Point(M, TEXT("tip"), FVector(16.226, 0.0, 61.912));
-		TWDefs_Point(M, TEXT("blade_dir"), FVector(0.254, 0.0, 0.967));
-		TWDefs_Point(M, TEXT("edge_dir"), FVector(0.967, 0.0, -0.254));
-		TWDefs_Point(M, TEXT("support"), FVector(-3.77, 0.0, -11.602));
-		TWDefs_Point(M, TEXT("grip_axis"), FVector(0.309, 0.0, 0.951));
-		TWDefs_Point(M, TEXT("guard"), FVector(1.514, 0.0, 4.66));
-		TWDefs_Point(M, TEXT("pommel"), FVector(-5.995, 0.0, -18.449));
-		TWDefs_Point(M, TEXT("blade_root"), FVector(3.493, 0.0, 10.851));
-		TWDefs_Point(M, TEXT("edge_mid"), FVector(12.08, 0.0, 36.028));
-		TWDefs_Point(M, TEXT("belt"), FVector(5.666, 0.0, 29.701));
-		TWDefs_Point(M, TEXT("belt_dir"), FVector(-0.951, 0.0, 0.309));
-		D.BladeDamage = 120.0;
-		D.Edge.Add(FVector(4.909, 0.0, 10.391));
-		D.Edge.Add(FVector(6.254, 0.0, 14.79));
-		D.Edge.Add(FVector(7.67, 0.0, 19.587));
-		D.Edge.Add(FVector(9.035, 0.0, 24.401));
-		D.Edge.Add(FVector(10.348, 0.0, 29.231));
-		D.Edge.Add(FVector(11.613, 0.0, 34.077));
-		D.Edge.Add(FVector(12.828, 0.0, 38.939));
-		D.Edge.Add(FVector(13.987, 0.0, 43.82));
-		D.Edge.Add(FVector(15.098, 0.0, 48.716));
-		D.Edge.Add(FVector(16.058, 0.0, 53.135));
-		D.Edge.Add(FVector(16.295, 0.0, 54.846));
-		D.Edge.Add(FVector(16.369, 0.0, 56.293));
-		D.Edge.Add(FVector(16.392, 0.0, 57.758));
-		D.Edge.Add(FVector(16.373, 0.0, 59.236));
-		D.Edge.Add(FVector(16.329, 0.0, 60.512));
-		D.Edge.Add(FVector(16.279, 0.0, 61.369));
-		D.Edge.Add(FVector(16.236, 0.0, 61.909));
-		return D;
-	}
-
 	FTWWeaponDef TWDefs_Weapon_G3()
 	{
 		FTWWeaponDef D;
@@ -570,32 +447,6 @@ namespace
 		D.BlastDamage = 180.0;
 		D.BlastRadius = 620.0;
 		D.Fuse = 2.6;
-		return D;
-	}
-
-	FTWWeaponDef TWDefs_Weapon_V4()
-	{
-		FTWWeaponDef D;
-		D.Kind = ETWItemKind::Grenade;
-		FTWModelDef& M = D.Model;
-		M.Id = TEXT("V4");
-		M.DisplayJa = TEXT("V4 ボルテックス");
-		TWDefs_Part(M, TEXT("Body"), TEXT("SM_V4_Body"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Part(M, TEXT("Lever"), TEXT("SM_V4_Lever"), 0, FVector(2.545, 0.0, 4.661), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 95.0);
-		TWDefs_Part(M, TEXT("Pin"), TEXT("SM_V4_Pin"), 0, FVector(1.252, 0.0, 4.24), ETWMotion::Translate, FVector(0.0, -1.0, 0.0), 0.0, 2.6);
-		TWDefs_Part(M, TEXT("Glow"), TEXT("SM_V4_Glow"), 0, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
-		TWDefs_Point(M, TEXT("center"), FVector(-0.077, 0.0, -0.238));
-		TWDefs_Point(M, TEXT("up"), FVector(0.309, 0.0, 0.951));
-		TWDefs_Point(M, TEXT("pin_ring"), FVector(0.828, -2.0, 2.938));
-		TWDefs_Point(M, TEXT("pin_dir"), FVector(0.0, -1.0, 0.0));
-		TWDefs_Point(M, TEXT("vent"), FVector(1.545, 0.0, 4.755));
-		TWDefs_Point(M, TEXT("support"), FVector(0.0, 0.0, 0.0));
-		TWDefs_Point(M, TEXT("spin_axis"), FVector(0.0, 1.0, 0.0));
-		D.BlastDamage = 85.0;
-		D.BlastRadius = 350.0;
-		D.Fuse = 1.1;
-		D.PullRadius = 700.0;
-		D.PullTime = 1.6;
 		return D;
 	}
 
@@ -1172,6 +1023,45 @@ namespace
 		TWDefs_Point(M, TEXT("grab_r"), FVector(45.0, 13.0, 246.2));
 		return D;
 	}
+
+	FTWModelDef TWDefs_Model_L8()
+	{
+		FTWModelDef D;
+		FTWModelDef& M = D;
+		M.Id = TEXT("L8");
+		M.DisplayJa = TEXT("L8 サンダーヘッド");
+		TWDefs_Part(M, TEXT("Receiver"), TEXT("SM_L8_Receiver"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("BoltCarrier"), TEXT("SM_L8_BoltCarrier"), INDEX_NONE, FVector(15.0, 0.0, 9.8), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 7.0);
+		TWDefs_Part(M, TEXT("ChargingHandle"), TEXT("SM_L8_ChargingHandle"), INDEX_NONE, FVector(17.6, 0.0, 13.9), ETWMotion::Translate, FVector(-1.0, 0.0, 0.0), 0.0, 7.0);
+		TWDefs_Part(M, TEXT("Trigger"), TEXT("SM_L8_Trigger"), INDEX_NONE, FVector(5.15, 0.0, 6.15), ETWMotion::Rotate, FVector(0.0, 1.0, 0.0), 0.0, 11.0);
+		TWDefs_Part(M, TEXT("BoltCatch"), TEXT("SM_L8_BoltCatch"), INDEX_NONE, FVector(7.35, -1.52, 7.55), ETWMotion::Rotate, FVector(-1.0, 0.0, 0.0), 0.0, 9.0);
+		TWDefs_Part(M, TEXT("MagRelease"), TEXT("SM_L8_MagRelease"), INDEX_NONE, FVector(7.45, 0.0, 5.72), ETWMotion::Translate, FVector(0.0, -1.0, 0.0), 0.0, 0.22);
+		TWDefs_Part(M, TEXT("Sight"), TEXT("SM_L8_Sight"), INDEX_NONE, FVector(5.1, 0.0, 13.5), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Glow"), TEXT("SM_L8_Glow"), INDEX_NONE, FVector(0.0, 0.0, 0.0), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Part(M, TEXT("Lens"), TEXT("SM_L8_Lens"), 6, FVector(1.2, 0.0, 3.85), ETWMotion::None, FVector(1.0, 0.0, 0.0), 0.0, 0.0);
+		TWDefs_Point(M, TEXT("muzzle"), FVector(61.0, 0.0, 9.8));
+		TWDefs_Point(M, TEXT("muzzle_dir"), FVector(1.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("eject"), FVector(12.3, 2.2, 9.9));
+		TWDefs_Point(M, TEXT("eject_dir"), FVector(-0.20007, 0.88031, 0.43015));
+		TWDefs_Point(M, TEXT("sight_rear"), FVector(2.0, 0.0, 17.35));
+		TWDefs_Point(M, TEXT("sight_front"), FVector(54.0, 0.0, 17.35));
+		TWDefs_Point(M, TEXT("reflex_center"), FVector(6.3, 0.0, 17.35));
+		TWDefs_Point(M, TEXT("reflex_normal"), FVector(-1.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("reflex_half_size"), FVector(1.66, 1.24, 0.0));
+		TWDefs_Point(M, TEXT("support"), FVector(29.0, 0.0, 6.35));
+		TWDefs_Point(M, TEXT("foregrip"), FVector(35.3, 0.0, 5.0));
+		TWDefs_Point(M, TEXT("rack"), FVector(17.0, 0.0, 13.9));
+		TWDefs_Point(M, TEXT("magwell"), FVector(12.74, 0.0, 2.2));
+		TWDefs_Point(M, TEXT("magwell_dir"), FVector(0.0, 0.0, 1.0));
+		TWDefs_Point(M, TEXT("chamber"), FVector(17.2, 0.0, 9.8));
+		TWDefs_Point(M, TEXT("trigger"), FVector(5.6, 0.0, 3.6));
+		TWDefs_Point(M, TEXT("grip"), FVector(0.0, 0.0, 0.0));
+		TWDefs_Point(M, TEXT("stock"), FVector(-27.0, 0.0, 7.6));
+		TWDefs_Point(M, TEXT("sling"), FVector(-4.3, -2.35, 9.0));
+		TWDefs_Point(M, TEXT("coil_first"), FVector(24.0, 0.0, 9.8));
+		TWDefs_Point(M, TEXT("coil_last"), FVector(52.2, 0.0, 9.8));
+		return D;
+	}
 }
 
 const FTWWeaponDef* TWFindWeapon(const FName& Id)
@@ -1200,12 +1090,6 @@ const FTWWeaponDef* TWFindWeapon(const FName& Id)
 		static const FTWWeaponDef Def_R44 = TWDefs_Weapon_R44();
 		return &Def_R44;
 	}
-	static const FName Name_L8(TEXT("L8"));
-	if (Id == Name_L8)
-	{
-		static const FTWWeaponDef Def_L8 = TWDefs_Weapon_L8();
-		return &Def_L8;
-	}
 	static const FName Name_K1(TEXT("K1"));
 	if (Id == Name_K1)
 	{
@@ -1218,23 +1102,11 @@ const FTWWeaponDef* TWFindWeapon(const FName& Id)
 		static const FTWWeaponDef Def_K2 = TWDefs_Weapon_K2();
 		return &Def_K2;
 	}
-	static const FName Name_T1(TEXT("T1"));
-	if (Id == Name_T1)
-	{
-		static const FTWWeaponDef Def_T1 = TWDefs_Weapon_T1();
-		return &Def_T1;
-	}
 	static const FName Name_G3(TEXT("G3"));
 	if (Id == Name_G3)
 	{
 		static const FTWWeaponDef Def_G3 = TWDefs_Weapon_G3();
 		return &Def_G3;
-	}
-	static const FName Name_V4(TEXT("V4"));
-	if (Id == Name_V4)
-	{
-		static const FTWWeaponDef Def_V4 = TWDefs_Weapon_V4();
-		return &Def_V4;
 	}
 	return nullptr;
 }
@@ -1352,6 +1224,12 @@ const FTWModelDef* TWFindModel(const FName& Id)
 	{
 		static const FTWModelDef Def_ZIP = TWDefs_Model_ZIP();
 		return &Def_ZIP;
+	}
+	static const FName Name_L8(TEXT("L8"));
+	if (Id == Name_L8)
+	{
+		static const FTWModelDef Def_L8 = TWDefs_Model_L8();
+		return &Def_L8;
 	}
 	return nullptr;
 }

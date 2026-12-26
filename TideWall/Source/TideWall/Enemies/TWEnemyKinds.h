@@ -18,7 +18,6 @@ protected:
 	virtual void TickAlive(double Dt) override;
 	virtual void TickDead(double Dt) override;
 	virtual void OnKilled(const FTWDamage& Damage) override;
-	virtual void OnSetDown() override;
 
 private:
 	double RotorAngle = 0.0;
@@ -114,7 +113,6 @@ public:
 protected:
 	virtual void TickAlive(double Dt) override;
 	virtual void TickDead(double Dt) override;
-	virtual void OnSetDown() override;
 
 private:
 	FTWGait Gait;

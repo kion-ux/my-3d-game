@@ -751,7 +751,16 @@ bool ATWAmmoCrate::Needs(const ATWPawn& Who) const
 	{
 		return false;
 	}
-	return Rig->NeedsSupply();
+	static const FName Guns[] = { FName(TEXT("P9")), FName(TEXT("C57")), FName(TEXT("S12")), FName(TEXT("R44")) };
+	for (const FName& Id : Guns)
+	{
+		const FTWWeaponDef* const Def = TWFindWeapon(Id);
+		if (Def != nullptr && Rig->Reserve(Id) < Def->SpareRounds)
+		{
+			return true;
+		}
+	}
+	return Rig->ItemIn(ETWSlot::Grenade) == nullptr;
 }
 
 void ATWAmmoCrate::Tick(float DeltaSeconds)

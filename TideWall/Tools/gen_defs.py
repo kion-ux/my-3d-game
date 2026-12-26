@@ -33,23 +33,12 @@ GUNS = {
     "R44": dict(Action="Revolver", Capacity=6, Rpm=300,
                 Damage=110, WeakMul=2.5, Pellets=1, Spread=0.1, FalloffStart=3500, FalloffEnd=9000, FalloffMin=0.55, Impulse=520,
                 KickBack=2.4, KickPitch=11.0, KickYaw=1.8, KickRoll=1.8, TwoHandMul=0.5, Recover=11),
-    # 近未来の 2 丁。H5 は曲がる弾 + 無薬莢、L8 は溜めて撃ち 4 体まで抜ける (距離で弱らない)
-    "H5": dict(Action="Striker", Capacity=40, bHasAuto=True, Rpm=1080, CycleTime=0.044, ActionTravel=3.2, LockPos=3.0,
-               Damage=13, WeakMul=1.8, Pellets=1, Spread=0.55, FalloffStart=3000, FalloffEnd=8000, FalloffMin=0.5, Impulse=90,
-               SmartAngle=5.0, SmartRange=4500, bCaseless=True,
-               KickBack=0.55, KickPitch=1.05, KickYaw=0.65, KickRoll=0.5, TwoHandMul=0.4, Recover=24),
-    "L8": dict(Action="Gas", Capacity=6, Rpm=110, CycleTime=0.20, ActionTravel=7.0, LockPos=6.6,
-               Damage=210, WeakMul=2.0, Pellets=1, Spread=0.02, FalloffStart=20000, FalloffEnd=20001, FalloffMin=1.0, Impulse=900,
-               ChargeTime=0.38, Pierce=4, PierceMul=0.75,
-               KickBack=5.2, KickPitch=12.5, KickYaw=1.4, KickRoll=2.2, TwoHandMul=0.62, Recover=8),
 }
 GUN_EXTRA = {
     "P9": dict(SpareRounds=119, FireSound="S_P9_Fire", BackSound="S_SlideBack", ForwardSound="S_SlideFwd", FireVolume=0.9, MuzzleScale=0.8),
     "C57": dict(SpareRounds=180, FireSound="S_C57_Fire", BackSound="S_BoltBack", ForwardSound="S_BoltFwd", FireVolume=0.95, MuzzleScale=1.0),
     "S12": dict(SpareRounds=36, FireSound="S_S12_Fire", BackSound="S_PumpBack", ForwardSound="S_PumpFwd", FireVolume=1.0, MuzzleScale=1.6),
     "R44": dict(SpareRounds=36, FireSound="S_R44_Fire", BackSound="", ForwardSound="", FireVolume=1.0, MuzzleScale=1.35),
-    "H5": dict(SpareRounds=240, FireSound="S_H5_Fire", BackSound="S_SlideBack", ForwardSound="S_SlideFwd", FireVolume=0.75, MuzzleScale=0.55),
-    "L8": dict(SpareRounds=36, FireSound="S_L8_Fire", BackSound="S_BoltBack", ForwardSound="S_BoltFwd", FireVolume=1.0, MuzzleScale=1.5),
 }
 # JSON に書かれていないときの弾・薬莢・弾倉 (MagMesh, RoundMesh, CaseMesh)
 AMMO = {
@@ -57,12 +46,9 @@ AMMO = {
     "C57": ("SM_C57_Mag", "SM_Round_556", "SM_Case_556"),
     "S12": ("", "SM_Shell_12g", "SM_Shell_12g_Spent"),
     "R44": ("SM_R44_Loader", "SM_Round_44", "SM_Case_44"),
-    "H5": ("SM_H5_Mag", "SM_Round_47", ""),                       # 薬莢は無い
-    "L8": ("SM_L8_Mag", "SM_L8_Slug", "SM_L8_SlugSpent"),
 }
-BLADES = {"K1": dict(BladeDamage=95), "K2": dict(BladeDamage=70), "T1": dict(BladeDamage=120)}
-# V4 は Fuse 秒で浮き、PullTime 秒のあいだ PullRadius 内を引き寄せてから潰れる
-GRENADES = {"G3": dict(BlastDamage=180, BlastRadius=620, Fuse=2.6), "V4": dict(BlastDamage=85, BlastRadius=350, Fuse=1.1, PullRadius=700, PullTime=1.6)}
+BLADES = {"K1": dict(BladeDamage=95), "K2": dict(BladeDamage=70)}
+GRENADES = {"G3": dict(BlastDamage=180, BlastRadius=620, Fuse=2.6)}
 
 # C++ 側が名前で探す部品。作り手の付けた別名はここで寄せる
 PART_ALIAS = {
@@ -87,8 +73,7 @@ NEEDED_POINTS = {
     "Grenade": ("pin_ring", "pin_dir", "up", "vent"),
 }
 NEEDED_PARTS = {"P9": ("Slide", "Trigger", "SlideStop"), "C57": ("BoltCarrier", "ChargingHandle", "Trigger", "Selector", "BoltCatch"), "S12": ("Pump", "Trigger"),
-                "R44": ("Crane", "Cylinder", "Ejector", "Hammer", "Trigger"), "G3": ("Pin", "Lever"), "V4": ("Pin", "Lever", "Glow"), "T1": ("Glow",),
-                "H5": ("Slide", "Trigger", "SlideStop", "Glow"), "L8": ("BoltCarrier", "ChargingHandle", "Trigger", "BoltCatch", "Glow")}
+                "R44": ("Crane", "Cylinder", "Ejector", "Hammer", "Trigger"), "G3": ("Pin", "Lever")}
 
 # ================================================================ 敵の調整値 (FTWBrainConfig のメンバー名のまま)
 ENEMIES = {
@@ -351,12 +336,6 @@ def emit_weapon(wid, js):
         for i in range(len(edge)):
             pts.pop(f"edge{i}", None)
         tail += [f"\t\tD.Edge.Add({vec(e)});" for e in edge if is_vec(e)]
-        sheath = js.get("sheath") or {}
-        for k, n in (("belt", "belt"), ("belt_dir", "belt_dir")):   # 鞘の金具と、背中に当たる向き
-            if is_vec(sheath.get(k)):
-                pts[n] = sheath[k]
-        if sheath.get("mesh"):
-            MESHES.setdefault(sheath["mesh"], []).append(wid)
         if len(edge) < 2:
             warn(wid, "刃の折れ線 points.edge が無い")
     else:

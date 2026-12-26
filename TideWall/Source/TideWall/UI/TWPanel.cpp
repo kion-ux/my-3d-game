@@ -11,7 +11,6 @@
 #include "Player/TWPawn.h"
 #include "Player/TWRig.h"
 #include "Systems/TWGameMode.h"
-#include "Systems/TWModelDef.h"
 #include "Systems/TWRegistry.h"
 #include "Systems/TWSave.h"
 #include "Systems/TWSfx.h"
@@ -66,29 +65,6 @@ namespace
 			}
 		}
 		return FMath::Max(Clear, 0.22);             // 35 cm より近いと両目で合わせられない
-	}
-
-	/** 装備の頁に出す一言 */
-	FText TWPanel_GearNote(const FName& Id)
-	{
-		struct FNote
-		{
-			const TCHAR* Id;
-			const TCHAR* Text;
-		};
-		static const FNote Notes[] = {
-			{ TEXT("H5"), TEXT("拳銃。弾が敵を追って曲がる") }, { TEXT("P9"), TEXT("拳銃。癖がなく扱いやすい") }, { TEXT("R44"), TEXT("回転式。6 発、弱点に強い") },
-			{ TEXT("L8"), TEXT("コイル銃。溜めて撃ち、まとめて貫く") }, { TEXT("C57"), TEXT("小銃。引き続ければ連射") },
-			{ TEXT("T1"), TEXT("刀。弾を弾き返し、大振りで波") }, { TEXT("S12"), TEXT("散弾銃。近いほど強い") },
-			{ TEXT("V4"), TEXT("渦。敵を吸い寄せて潰す") }, { TEXT("G3"), TEXT("破裂。広く吹き飛ばす") } };
-		for (const FNote& One : Notes)
-		{
-			if (Id == FName(One.Id))
-			{
-				return FText::FromString(One.Text);
-			}
-		}
-		return FText();
 	}
 
 	/** 今見せるべき銃: 利き手側に持っている物を優先する */
@@ -530,18 +506,7 @@ void UTWMenuPanel::Layout(const ATWPawn& Pawn, const ATWGameMode* Mode)
 		TWPages::Result(Shown, *Canvas, Buttons);
 		break;
 	case EPage::Help:
-		if (Save != nullptr)
-		{
-			FillGear(*Save);
-		}
 		TWPages::Help(Shown, *Canvas, Buttons);
-		break;
-	case EPage::Loadout:
-		if (Save != nullptr)
-		{
-			FillGear(*Save);
-		}
-		TWPages::Loadout(Shown, *Canvas, Buttons);
 		break;
 	}
 }
@@ -561,16 +526,6 @@ void UTWMenuPanel::Press(int32 Id, ATWPawn& Pawn, ATWGameMode* Mode)
 	bDirty = true;
 	TWPanel_Sound(this, TEXT("S_UI_Click"));
 
-	if (Id >= ETWMenuId::GearSet)
-	{
-		ChangeGear(INDEX_NONE, Id - ETWMenuId::GearSet, Pawn);
-		return;
-	}
-	if (Id >= ETWMenuId::Gear)
-	{
-		ChangeGear((Id - ETWMenuId::Gear) / TWLoadout::Presets, (Id - ETWMenuId::Gear) % TWLoadout::Presets, Pawn);
-		return;
-	}
 	if (Id >= ETWMenuId::More)
 	{
 		ChangeSetting(Id - ETWMenuId::More, 1, Pawn);
@@ -612,9 +567,6 @@ void UTWMenuPanel::Press(int32 Id, ATWPawn& Pawn, ATWGameMode* Mode)
 		break;
 	case ETWMenuId::Help:
 		Go(EPage::Help);
-		break;
-	case ETWMenuId::Loadout:
-		Go(EPage::Loadout);
 		break;
 	case ETWMenuId::Back:
 		Go(Back);
@@ -701,67 +653,6 @@ void UTWMenuPanel::FillRows(const UTWSave& Save, bool bFlat)
 		Add(INVTEXT("振動の強さ"), Percent(Save.Haptics), static_cast<double>(Save.Haptics), !bFlat);
 		Add(INVTEXT("画質"), Save.bHighQuality ? INVTEXT("高い") : INVTEXT("軽い"), -1.0, true);
 	}
-}
-
-void UTWMenuPanel::FillGear(const UTWSave& Save)
-{
-	TArray<FName> Now = Save.Loadout;
-	TWLoadout::Fix(Now);
-	Shown.Gear.Reset();
-	for (int32 Place = 0; Place < TWLoadout::Num; ++Place)
-	{
-		for (int32 Pick = 0; Pick < TWLoadout::Presets; ++Pick)
-		{
-			const FName Id = TWLoadout::Choice(Place, Pick);
-			const FTWWeaponDef* const Def = TWFindWeapon(Id);
-			FTWMenuGear& One = Shown.Gear.AddDefaulted_GetRef();
-			One.Name = FText::FromString(Def != nullptr ? FString(Def->Model.DisplayJa) : Id.ToString());
-			One.Note = TWPanel_GearNote(Id);
-			One.bChosen = Now[Place] == Id;
-		}
-	}
-	Shown.GearSet = INDEX_NONE;
-	for (int32 Set = 0; Set < TWLoadout::Presets; ++Set)
-	{
-		bool bSame = true;
-		for (int32 Place = 0; Place < TWLoadout::Num; ++Place)
-		{
-			bSame = bSame && Now[Place] == TWLoadout::Preset(Set, Place);
-		}
-		Shown.GearSet = bSame ? Set : Shown.GearSet;
-	}
-	Shown.Places = FText::FromString(FString::Printf(TEXT("右腰=%s  左腰=%s  右肩=%s  左肩=%s  胸=ナイフ"), *Now[0].ToString(), *Now[1].ToString(), *Now[2].ToString(), *Now[3].ToString()));
-	Shown.Digits = FText::FromString(FString::Printf(TEXT("%s、%s、%s、%s、ナイフ、手榴弾 %s"), *Now[0].ToString(), *Now[2].ToString(), *Now[3].ToString(), *Now[1].ToString(), *Now[4].ToString()));
-}
-
-/** Place が負なら Pick 番の組にまとめて替える */
-void UTWMenuPanel::ChangeGear(int32 Place, int32 Pick, ATWPawn& Pawn)
-{
-	UTWSave* const Save = Pawn.Settings();
-	if (Save == nullptr || Pick < 0 || Pick >= TWLoadout::Presets || Place >= TWLoadout::Num)
-	{
-		return;
-	}
-	const TArray<FName> Was = Save->Loadout;
-	TWLoadout::Fix(Save->Loadout);
-	for (int32 I = 0; I < TWLoadout::Num; ++I)
-	{
-		if (Place < 0 || Place == I)
-		{
-			TWLoadout::Put(Save->Loadout, I, Place < 0 ? TWLoadout::Preset(Pick, I) : TWLoadout::Choice(I, Pick));
-		}
-	}
-	if (Save->Loadout == Was)
-	{
-		return;
-	}
-	bUnsaved = true;
-	SaveIn = 1.0;
-	if (UTWRig* const Rig = Pawn.Rig())
-	{
-		Rig->ApplyLoadout(*Save);
-	}
-	TWPanel_Sound(this, TEXT("S_Holster"), 0.6f);
 }
 
 void UTWMenuPanel::ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn)

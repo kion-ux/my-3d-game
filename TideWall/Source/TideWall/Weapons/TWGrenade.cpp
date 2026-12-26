@@ -1,16 +1,7 @@
-﻿// 手榴弾 G3 / V4: ピン → レバー → 導火の順に進む。ピンを抜かずに放した物は腰へ戻る
+﻿// 手榴弾 G3: ピン → レバー → 導火の順に進む。ピンを抜かずに放した物は腰へ戻る
 #include "Weapons/TWGrenade.h"
 
-#include "CollisionQueryParams.h"
-#include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Core/TWDirector.h"
-#include "Core/TWMover.h"
-#include "Enemies/TWBolts.h"
-#include "Enemies/TWEnemy.h"
-#include "Engine/HitResult.h"
-#include "Engine/World.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Player/TWHand.h"
 #include "Player/TWPawn.h"
 #include "Systems/TWAssets.h"
@@ -19,7 +10,6 @@
 #include "Systems/TWSfx.h"
 #include "Systems/TWVfx.h"
 #include "TideWall.h"
-#include "World/TWGimmick.h"
 
 namespace TWGrenadeTune
 {
@@ -28,13 +18,6 @@ namespace TWGrenadeTune
 	constexpr double ThrowGain = 1.55;
 	constexpr double LeverSpeed = 700.0;         // 度/s
 	const FLinearColor HissColor(0.80f, 0.86f, 0.88f, 1.0f);
-
-	constexpr double ImpactFuse = 0.25;          // 何かに当たったら、これだけで渦になる
-	constexpr double Hover = 120.0;
-	constexpr double RiseTime = 0.22;
-	constexpr double PullSpeed = 950.0;
-	constexpr double HeavySlow = 0.4;
-	const FLinearColor VortexColor(0.12f, 0.95f, 0.85f, 1.0f);
 }
 
 ATWGrenade::ATWGrenade()
@@ -44,23 +27,17 @@ ATWGrenade::ATWGrenade()
 	bLanyard = true;                             // ピンが付いている間だけ
 }
 
-void ATWGrenade::Setup(FName InId)
+void ATWGrenade::Setup()
 {
-	ItemId = InId;
+	ItemId = FName(TEXT("G3"));
 	Def = TWFindWeapon(ItemId);
 	if (!Def)
 	{
-		UE_LOG(LogTideWall, Warning, TEXT("手榴弾 %s の定義がありません"), *InId.ToString());
+		UE_LOG(LogTideWall, Warning, TEXT("手榴弾 G3 の定義がありません"));
 		return;
 	}
 	Fuse = Def->Fuse;
 	Model->Build(&Def->Model, ETWModelCollision::None);
-	const int32 Core = Model->FindPart(TEXT("Glow"));
-	Glow = Core != INDEX_NONE ? GlowOf(Model->PartMesh(Core)) : nullptr;
-	if (Glow)
-	{
-		Glow->SetScalarParameterValue(TEXT("Intensity"), 0.7f);
-	}
 	const bool bMesh = Def->Model.Parts.Num() > 0 && *Def->Model.Parts[0].Mesh;
 	SetBody(bMesh ? TWAssets::Mesh(Def->Model.Parts[0].Mesh) : nullptr, false, 0.45f);
 }
@@ -91,14 +68,6 @@ void ATWGrenade::PullPin()
 	if (UTWSfx* Sound = Sfx())
 	{
 		Sound->Play(TEXT("S_Grenade_Pin"), GetActorLocation(), 0.9f, 1.0f, 2000.0f);
-		if (IsVortex())
-		{
-			Sound->Play(TEXT("S_V4_Arm"), GetActorLocation(), 0.8f, 1.0f, 2500.0f);
-		}
-	}
-	if (Glow)
-	{
-		Glow->SetScalarParameterValue(TEXT("Intensity"), 2.2f);
 	}
 	if (UTWHand* Hand = Main.Get())
 	{
@@ -139,11 +108,6 @@ void ATWGrenade::Tick(float DeltaSeconds)
 			Model->SetPartWorld(Pin, FTransform(GetActorQuat(), At));
 		}
 	}
-	if (PullLeft >= 0.0)
-	{
-		TickPull(Dt);
-		return;
-	}
 	if (bPin || (State == ETWItemState::Held && bLever))
 	{
 		return;                                  // 握っている間はレバーが押さえられ、導火しない。飛んだ後に拾っても止まらない
@@ -170,15 +134,6 @@ void ATWGrenade::Tick(float DeltaSeconds)
 		}
 	}
 	Fuse -= Dt;
-	if (IsVortex())
-	{
-		WatchImpact(Dt);
-		if (Fuse <= 0.0)
-		{
-			StartPull();
-		}
-		return;
-	}
 	Hiss -= Dt;
 	if (Hiss <= 0.0)
 	{
@@ -202,204 +157,8 @@ void ATWGrenade::Explode()
 	Vanish();                                    // 自分の当たりで爆風を遮らないよう先に消す
 	if (Registry)
 	{
-		Registry->Blast(At, Def->BlastRadius, Def->BlastDamage, ThrowStyle | static_cast<uint32>(ETWStyle::Blast), this, 0.25, GetTypeHash(ItemId));
+		Registry->Blast(At, Def->BlastRadius, Def->BlastDamage, ThrowStyle, this, 0.25);
 	}
-}
-
-// --- 渦
-
-void ATWGrenade::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	if (IsValid(Roar))
-	{
-		Roar->Stop();
-	}
-	Super::EndPlay(EndPlayReason);
-}
-
-/** 重力では説明できない速度の変化 = 何かに当たった */
-void ATWGrenade::WatchImpact(double Dt)
-{
-	const FVector Here = GetActorLocation();
-	const FVector V = Dt > 1.0e-4 ? (Here - Was) / Dt : WasV;
-	if (State != ETWItemState::Loose)
-	{
-		bWas = false;
-		return;
-	}
-	if (bWas && LooseTime > 0.05 && !WasV.IsZero() && (V - WasV).Size() > 260.0 + 2.0 * 980.0 * Dt)
-	{
-		Fuse = FMath::Min(Fuse, TWGrenadeTune::ImpactFuse);
-	}
-	WasV = bWas ? V : FVector::ZeroVector;       // 最初の 1 フレームは速度がまだ分からない
-	Was = Here;
-	bWas = true;
-}
-
-void ATWGrenade::StartPull()
-{
-	if (UTWHand* Hand = Main.Get())
-	{
-		Hand->Release();                         // 握ったままでは渦にならない
-	}
-	Freeze();
-	PullLeft = Def->PullTime;
-	PullFrom = GetActorLocation();
-	PullAt = PullFrom;
-	if (const UWorld* World = GetWorld())
-	{
-		// 床から 1.2 m。天井が低ければその手前まで
-		FCollisionObjectQueryParams Solid;
-		Solid.AddObjectTypesToQuery(TWChannel::Static);
-		Solid.AddObjectTypesToQuery(TWChannel::Moving);
-		const FCollisionQueryParams Params(FName(TEXT("TWVortex")), false, this);
-		FHitResult Hit;
-		if (World->LineTraceSingleByObjectType(Hit, PullFrom + FVector(0.0, 0.0, 4.0), PullFrom - FVector(0.0, 0.0, TWGrenadeTune::Hover), Solid, Params))
-		{
-			PullAt.Z = Hit.ImpactPoint.Z + TWGrenadeTune::Hover;
-		}
-		if (World->LineTraceSingleByObjectType(Hit, PullFrom + FVector(0.0, 0.0, 2.0), PullAt + FVector(0.0, 0.0, 14.0), Solid, Params))
-		{
-			PullAt.Z = FMath::Max(Hit.ImpactPoint.Z - 14.0, PullFrom.Z);
-		}
-	}
-	if (UTWSfx* Sound = Sfx())
-	{
-		Roar = Sound->Loop(TEXT("S_V4_Pull_Loop"), Body, 1.0f, 6000.0f);
-	}
-}
-
-void ATWGrenade::TickPull(double Dt)
-{
-	UTWRegistry* Registry = UTWRegistry::Get(this);
-	PullLeft -= Dt;
-	const double Age = Def->PullTime - PullLeft;
-	const double S = FMath::Clamp(Age / TWGrenadeTune::RiseTime, 0.0, 1.0);
-	const double Spin = FMath::DegreesToRadians(1080.0 * Age * (0.4 + 0.6 * Age / Def->PullTime));
-	SetActorLocationAndRotation(FMath::Lerp(PullFrom, PullAt, S * (2.0 - S)), FQuat(FVector::UpVector, FMath::Fmod(Spin, 2.0 * UE_DOUBLE_PI)), false, nullptr, ETeleportType::None);
-	if (Glow)
-	{
-		Glow->SetScalarParameterValue(TEXT("Intensity"), static_cast<float>(2.5 + 4.0 * Age / Def->PullTime));
-	}
-	const FVector At = GetActorLocation();
-	if (Registry)
-	{
-		for (const TWeakObjectPtr<ATWEnemy>& Entry : Registry->Enemies())
-		{
-			ATWEnemy* Enemy = Entry.Get();
-			if (!Enemy || !Enemy->IsAlive() || Enemy->Kind() == ETWEnemy::Lockmaster || FVector::DistSquared(Enemy->Center(), At) > FMath::Square(Def->PullRadius))
-			{
-				continue;
-			}
-			if (Enemy->IsLight())
-			{
-				Enemy->PullTo(At, TWGrenadeTune::PullSpeed, Dt);
-			}
-			else
-			{
-				Enemy->Slow(TWGrenadeTune::HeavySlow, 0.2);
-			}
-		}
-	}
-	if (ATWBolts* Bolts = ATWBolts::Get(this))
-	{
-		Bolts->Pull(At, Def->PullRadius, Dt);
-	}
-
-	Pulse -= Dt;
-	ATWVfx* Vfx = Registry && Pulse <= 0.0 ? Registry->Vfx() : nullptr;
-	if (Vfx)
-	{
-		// 外の粒が中心へ走り、傾いた輪が脈打つ
-		Pulse = 0.07;
-		const double Turn = 7.3 * Age;
-		const FVector Tilt = FVector(0.45 * FMath::Cos(2.1 * Turn), 0.45 * FMath::Sin(2.1 * Turn), 1.0).GetSafeNormal(1.0e-8, FVector::UpVector);
-		Vfx->Ring(At, Tilt, static_cast<float>(60.0 + 90.0 * Age / Def->PullTime), 0.2f, TWGrenadeTune::VortexColor);
-		Vfx->Glow(At, 46.0f, 0.1f, TWGrenadeTune::VortexColor);
-		for (int32 I = 0; I < 3; ++I)
-		{
-			const double A = Turn + 2.0 * UE_DOUBLE_PI * I / 3.0;
-			const FVector Out(FMath::Cos(A), FMath::Sin(A), 0.35 * FMath::Sin(1.7 * A));
-			Vfx->Sparks(At + Out * 260.0, -Out + FVector(-Out.Y, Out.X, 0.0) * 0.35, 1, 1100.0f, TWGrenadeTune::VortexColor);
-		}
-	}
-	if (PullLeft <= 0.0)
-	{
-		Implode();
-	}
-}
-
-/** 潰れる。投げた本人は傷つかない。倒した相手には渦の印を付ける */
-void ATWGrenade::Implode()
-{
-	PullLeft = 0.0;
-	UTWRegistry* Registry = UTWRegistry::Get(this);
-	const FVector At = GetActorLocation();
-	if (IsValid(Roar))
-	{
-		Roar->Stop();
-	}
-	Vanish();
-	if (!Registry)
-	{
-		return;
-	}
-	const auto Crush = [&](const FVector& Point)
-	{
-		FTWDamage Damage;
-		Damage.Amount = Def->BlastDamage;
-		Damage.Impulse = 300.0;
-		Damage.WeakMul = 1.0;
-		Damage.Point = Point;
-		Damage.Dir = (Point - At).GetSafeNormal(1.0e-4, FVector::UpVector);
-		Damage.Normal = -Damage.Dir;
-		Damage.Kind = ETWDamageKind::Blast;
-		Damage.Style = ThrowStyle | static_cast<uint32>(ETWStyle::Blast);
-		Sign(Damage);
-		Damage.bVortex = true;
-		return Damage;
-	};
-	const double RadiusSq = FMath::Square(Def->BlastRadius);
-	const TArray<TWeakObjectPtr<ATWEnemy>> Enemies = Registry->Enemies();      // 倒れた敵が名簿を書き換えるので写しを回す
-	for (const TWeakObjectPtr<ATWEnemy>& Entry : Enemies)
-	{
-		ATWEnemy* Enemy = Entry.Get();
-		if (!Enemy || !Enemy->IsAlive())
-		{
-			continue;
-		}
-		const FBox Box = Enemy->Kind() == ETWEnemy::Lockmaster ? Enemy->GetComponentsBoundingBox(false, false) : FBox(ForceInit);
-		const FVector Point = Box.IsValid != 0 ? Box.GetClosestPointTo(At) : Enemy->Center();
-		if (FVector::DistSquared(Point, At) < RadiusSq)
-		{
-			FTWDamage Damage = Crush(Point);
-			Enemy->TakeShot(Damage, nullptr);
-		}
-	}
-	const TArray<TWeakObjectPtr<ATWGimmick>> Gimmicks = Registry->Gimmicks();  // タンクや的も潰す
-	for (const TWeakObjectPtr<ATWGimmick>& Entry : Gimmicks)
-	{
-		ATWGimmick* Gimmick = Entry.Get();
-		ITWShootable* Target = Gimmick ? Cast<ITWShootable>(Gimmick) : nullptr;
-		const FBox Box = Target ? Gimmick->GetComponentsBoundingBox(false, false) : FBox(ForceInit);
-		if (Target && Box.IsValid != 0 && FVector::DistSquared(Box.GetClosestPointTo(At), At) < RadiusSq)
-		{
-			FTWDamage Damage = Crush(Box.GetClosestPointTo(At));
-			Target->TakeShot(Damage, nullptr);
-		}
-	}
-	if (ATWVfx* Vfx = Registry->Vfx())
-	{
-		Vfx->Glow(At, 240.0f, 0.16f, TWGrenadeTune::VortexColor);
-		Vfx->Ring(At, FVector::UpVector, static_cast<float>(Def->BlastRadius), 0.4f, TWGrenadeTune::VortexColor);
-		Vfx->Ring(At, FVector::ForwardVector, 170.0f, 0.28f, TWGrenadeTune::VortexColor);
-		Vfx->Sparks(At, FVector::UpVector, 26, 1500.0f, TWGrenadeTune::VortexColor);
-	}
-	if (UTWSfx* Sound = Sfx())
-	{
-		Sound->Play(TEXT("S_V4_Implode"), At, 1.0f, 1.0f, 16000.0f);
-	}
-	Registry->Noise(At, 3000.0);
 }
 
 void ATWGrenade::OnReleased(UTWHand& Hand)
@@ -418,22 +177,11 @@ void ATWGrenade::OnReleased(UTWHand& Hand)
 	const ATWPawn* Pawn = Hand.Pawn();
 	ThrowStyle = Pawn ? Pawn->StyleNow() : 0u;
 	const FVector Carry = Pawn ? Pawn->Mover().Velocity : FVector::ZeroVector;
-	bWas = false;
-	if (Pawn && Pawn->IsFlat())
-	{
-		Drop(Hand.GetComponentQuat().RotateVector(FVector(1500.0, 0.0, 330.0)) + Carry, FVector(0.0, 6.0, 0.0));     // 確認用モード: 見ている方へ山なりに
-		return;
-	}
 	Drop((Hand.HandVelocity() - Carry) * TWGrenadeTune::ThrowGain + Carry, Hand.Tracker().AngularVelocity());
 }
 
 void ATWGrenade::OnExpired()
 {
-	if (!bPin && IsVortex())
-	{
-		Vanish();
-		return;
-	}
 	if (!bPin)
 	{
 		Explode();                               // 世界の外へ落ちても数え終わったことにする
@@ -446,10 +194,6 @@ void ATWGrenade::OnExpired()
 
 bool ATWGrenade::QueryGrab(const UTWHand& Hand, FTWGrabQuery& Out) const
 {
-	if (PullLeft >= 0.0)
-	{
-		return false;                            // 渦はもう掴めない
-	}
 	if (State == ETWItemState::Held && Main.Get() != &Hand && Def)
 	{
 		if (!bPin || PinHand.IsValid())

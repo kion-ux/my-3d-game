@@ -3,7 +3,6 @@
 
 #include "Core/TWDirector.h"
 #include "GameFramework/GameModeBase.h"
-#include "Systems/TWTypes.h"
 #include "TWGameMode.generated.h"
 
 class ATWEnemy;
@@ -38,12 +37,7 @@ public:
 	const FTWDirector& Director() const { return Dir; }
 
 	// --- 他から知らせる
-	/** Damage.Style は弱点や蹴りまで足し終えたもの */
-	void NotifyKill(ATWEnemy* Enemy, const FTWDamage& Damage, const FVector& At);
-	/** 毎フレームの体の速さと着地。段位の冷めにくさと空中三連に使う */
-	void NotifyMotion(double Speed, bool bLanded);
-	/** 集中が始まった・終わった */
-	void NotifyFocus();
+	void NotifyKill(ATWEnemy* Enemy, uint32 Style, const FVector& At);
 	void NotifyHurt();
 	void NotifyPlayerDead();
 	void NotifyLever(int32 Stage);              // ATWConsole が引き切られた
@@ -65,15 +59,12 @@ public:
 	bool IsNewBest() const { return bNewBest; } // 直前の勝利で最高得点を更新した
 	const FTWScoreEvent& LastScore() const { return Last; }
 	double LastScoreAge() const { return LastAge; }
-	const FVector& LastScoreAt() const { return LastAt; }
 
 private:
 	FTWDirector Dir;
 	TArray<FTWMessage> Queue;
 	FTWScoreEvent Last;
 	double LastAge = 100.0;
-	FVector LastAt = FVector::ZeroVector;       // 倒した場所。技名をその近くに出す
-	double StyleMix = 0.0;                      // 段位の音楽の、今の濃さ
 	double TokenT = 0.0;
 	ETWPhase ShownPhase = ETWPhase::Hub;
 	int32 ShownWave = INDEX_NONE;

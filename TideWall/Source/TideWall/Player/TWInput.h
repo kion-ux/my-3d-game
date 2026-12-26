@@ -43,7 +43,6 @@ struct FTWFlatInput
 	FTWButton Reload;                           // R
 	FTWButton Next;                             // 数字・ホイールで持ち替え
 	FTWButton Use;                              // F
-	FTWButton Focus;                            // V。コントローラーでは回転用スティックの押し込み
 	int32 Slot = INDEX_NONE;                    // 1..5 を押したら 0..4
 };
 

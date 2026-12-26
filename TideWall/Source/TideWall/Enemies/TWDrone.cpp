@@ -156,8 +156,8 @@ void ATWDrone::TickAlive(double Dt)
 	const bool bTouched = Slide(Now, Dt, TWDrone_Radius, 0.35);
 	if (DiveLeft > 0.0 && Target != nullptr)
 	{
-		const FVector Drift = (Target->Mover().Velocity * RealStep()).GetClampedToMaxSize(120.0);
-		if (!Target->IsDead() && !Target->IsKicking() && Target->SegmentHitsBody(Before + Drift, Now, TWDrone_Radius + 6.0))
+		const FVector Drift = (Target->Mover().Velocity * Dt).GetClampedToMaxSize(120.0);
+		if (!Target->IsDead() && Target->SegmentHitsBody(Before + Drift, Now, TWDrone_Radius + 6.0))
 		{
 			const FVector Dir = Velocity.GetSafeNormal(1e-4, FVector::ForwardVector);
 			Target->Hurt(TWDrone_RamDamage * DamageScale(), Before);
@@ -172,10 +172,6 @@ void ATWDrone::TickAlive(double Dt)
 			DiveLeft = 0.0;
 			Sound(TEXT("S_Imp_Metal"), Now, 1.0f, 0.7f, 5000.0f);
 			Stun(1.1);
-		}
-		else
-		{
-			CheckDodge(Before, Now, 70.0 + TWDrone_Radius);
 		}
 	}
 
@@ -228,16 +224,8 @@ void ATWDrone::TickAlive(double Dt)
 	{
 		const double Effort = FMath::Clamp(Velocity.Size() / 900.0, 0.0, 1.6);
 		Loop->SetVolumeMultiplier(static_cast<float>(0.45 + 0.35 * Effort));
-		Loop->SetPitchMultiplier(static_cast<float>(0.9 + 0.3 * Effort + (bStunned ? -0.25 : 0.0)) * Tempo());
+		Loop->SetPitchMultiplier(static_cast<float>(0.9 + 0.3 * Effort + (bStunned ? -0.25 : 0.0)));
 	}
-}
-
-void ATWDrone::OnSetDown()
-{
-	DiveLeft = 0.0;
-	Avoid = FVector::ZeroVector;
-	Thrust = FVector::ZeroVector;
-	Velocity *= 0.4;
 }
 
 void ATWDrone::OnKilled(const FTWDamage& Damage)
@@ -262,10 +250,7 @@ void ATWDrone::TickDead(double Dt)
 		RotorAngle += Dt * 500.0;
 		for (const int32 Rotor : Rotors)
 		{
-			if (!IsLoose(Rotor))
-			{
-				Model->SetMotion(Rotor, RotorAngle);
-			}
+			Model->SetMotion(Rotor, RotorAngle);
 		}
 		UTWRegistry* const Book = Registry();
 		ATWVfx* const Fx = Book != nullptr ? Book->Vfx() : nullptr;

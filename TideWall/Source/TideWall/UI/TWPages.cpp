@@ -183,11 +183,8 @@ namespace
 			const bool bHover = Button.bEnabled && Button.Id == View.Hover;
 			const bool bArmed = Button.Id == View.Armed;
 			const bool bTab = Button.Id >= ETWMenuId::Tab && Button.Id < ETWMenuId::Less;
-			const bool bStep = Button.Id >= ETWMenuId::Less && Button.Id < ETWMenuId::Gear;
-			const bool bSet = Button.Id >= ETWMenuId::GearSet;
-			const bool bGear = Button.Id >= ETWMenuId::Gear && !bSet && View.Gear.IsValidIndex(Button.Id - ETWMenuId::Gear);
-			const bool bChosen = (bTab && Button.Id - ETWMenuId::Tab == View.Tab) || (bSet && Button.Id - ETWMenuId::GearSet == View.GearSet)
-				|| (bGear && View.Gear[Button.Id - ETWMenuId::Gear].bChosen);
+			const bool bStep = Button.Id >= ETWMenuId::Less;
+			const bool bChosen = bTab && Button.Id - ETWMenuId::Tab == View.Tab;
 			FLinearColor Fill = TWInk::Raised();
 			FLinearColor Letter = Button.bEnabled ? TWInk::Paper() : TWInk::Dim().CopyWithNewOpacity(0.45f);
 			if (bArmed)
@@ -213,14 +210,6 @@ namespace
 			if (!bStep && !bHover && !bArmed && !Button.bMain && !bChosen)
 			{
 				Out.Box(Button.Pos + FVector2D(16.0, 0.28 * Button.Size.Y), FVector2D(5.0, 0.44 * Button.Size.Y), TWPages_Rule(), 0.0f);
-			}
-			if (bGear)
-			{
-				// 名前の下に、どんな武器かを一言
-				const FVector2D Wide(Button.Size.X - 52.0, 0.0);
-				Out.Text(Button.Pos + FVector2D(36.0, 3.0), FVector2D(Wide.X, 46.0), Button.Label, 36, Letter, ETWAlign::Left, true);
-				Out.Text(Button.Pos + FVector2D(36.0, 45.0), FVector2D(Wide.X, 36.0), View.Gear[Button.Id - ETWMenuId::Gear].Note, 28, bHover || bChosen ? Letter : TWInk::Dim(), ETWAlign::Left);
-				continue;
 			}
 			const FText Label = bArmed ? INVTEXT("もう一度押して決定") : Button.Label;
 			Out.Text(Button.Pos + FVector2D(bStep ? 0.0 : 24.0, 0.0), Button.Size - FVector2D(bStep ? 0.0 : 48.0, 0.0), Label, bStep ? 56 : (bTab ? 38 : 42), Letter, ETWAlign::Center, true);
@@ -429,7 +418,7 @@ void TWPages::Title(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenu
 	}
 	Out.Text(FVector2D(TWPages_Margin, 676.0), FVector2D(620.0, 44.0), View.bFlat ? INVTEXT("画面の中央を合わせて、左クリックで決定") : INVTEXT("光線を合わせて、引き金で決定"), 30, TWInk::Dim());
 
-	FTWPages_Stack Stack{ Buttons, FVector2D(780.0, 104.0), FVector2D(428.0, 88.0), 14.0 };
+	FTWPages_Stack Stack{ Buttons, FVector2D(780.0, 104.0), FVector2D(428.0, 104.0), 18.0 };
 	if (View.bNovice)
 	{
 		// 初めての人がいきなり出撃しないよう、訓練を先に勧める
@@ -441,7 +430,6 @@ void TWPages::Title(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenu
 		Stack.Add(ETWMenuId::Start, INVTEXT("任務開始"), true);
 		Stack.Add(ETWMenuId::Practice, INVTEXT("訓練する"));
 	}
-	Stack.Add(ETWMenuId::Loadout, INVTEXT("装備"));
 	Stack.Add(ETWMenuId::Settings, INVTEXT("設定"));
 	Stack.Add(ETWMenuId::Help, INVTEXT("操作説明"));
 	Stack.Add(ETWMenuId::Quit, INVTEXT("終了"));
@@ -483,32 +471,6 @@ void TWPages::Settings(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWM
 	TWPages_Draw(View, Out, Buttons);
 }
 
-void TWPages::Loadout(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons)
-{
-	Out.Clear();
-	Buttons.Reset();
-	TWPages_Frame(Out, INVTEXT("装備"), TWInk::Teal());
-	const FText Places[] = { INVTEXT("右腰"), INVTEXT("左腰"), INVTEXT("右肩"), INVTEXT("左肩"), INVTEXT("手榴弾") };
-	for (int32 Row = 0; Row < 5; ++Row)
-	{
-		const double Y = 152.0 + 95.0 * Row;
-		Out.Text(FVector2D(TWPages_Margin, Y), FVector2D(150.0, 84.0), Places[Row], 40, TWInk::Brass(), ETWAlign::Left, true);
-		for (int32 Pick = 0; Pick < 2; ++Pick)
-		{
-			const int32 Index = 2 * Row + Pick;
-			if (View.Gear.IsValidIndex(Index))
-			{
-				TWPages_Add(Buttons, ETWMenuId::Gear + Index, FVector2D(232.0 + 494.0 * Pick, Y), FVector2D(482.0, 84.0), View.Gear[Index].Name);
-			}
-		}
-	}
-	Out.Text(FVector2D(TWPages_Margin, 648.0), FVector2D(150.0, 84.0), INVTEXT("まとめて"), 34, TWInk::Dim(), ETWAlign::Left, true);
-	TWPages_Add(Buttons, ETWMenuId::GearSet, FVector2D(232.0, 648.0), FVector2D(300.0, 84.0), INVTEXT("近未来"));
-	TWPages_Add(Buttons, ETWMenuId::GearSet + 1, FVector2D(548.0, 648.0), FVector2D(300.0, 84.0), INVTEXT("正統派"));
-	TWPages_Add(Buttons, ETWMenuId::Back, FVector2D(904.0, 648.0), FVector2D(304.0, 84.0), INVTEXT("戻る"));
-	TWPages_Draw(View, Out, Buttons);
-}
-
 void TWPages::Pause(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuButton>& Buttons)
 {
 	Out.Clear();
@@ -524,9 +486,8 @@ void TWPages::Pause(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenu
 		TWPages_Fact(Out, FVector2D(330.0, 588.0), 150.0, INVTEXT("撃破"), TWPages_Number(View.Kills), 60, TWInk::Paper());
 		TWPages_Fact(Out, FVector2D(500.0, 588.0), 180.0, INVTEXT("倒れた回数"), TWPages_Number(View.Deaths), 60, TWInk::Paper());
 	}
-	FTWPages_Stack Stack{ Buttons, FVector2D(780.0, 160.0), FVector2D(428.0, 74.0), 11.0 };
+	FTWPages_Stack Stack{ Buttons, FVector2D(780.0, 164.0), FVector2D(428.0, 86.0), 14.0 };
 	Stack.Add(ETWMenuId::Resume, INVTEXT("再開"), true);
-	Stack.Add(ETWMenuId::Loadout, INVTEXT("装備"));
 	Stack.Add(ETWMenuId::Settings, INVTEXT("設定"));
 	Stack.Add(ETWMenuId::Help, INVTEXT("操作説明"));
 	Stack.Add(ETWMenuId::Recenter, INVTEXT("位置を合わせ直す"));
@@ -598,7 +559,7 @@ void TWPages::Help(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuB
 		const TCHAR* Text;
 	};
 	static const FTWPages_Line Touch[] = {
-		{ TEXT("武器の場所"), nullptr },          // 今の装備から作る
+		{ TEXT("武器の場所"), TEXT("右腰=拳銃  左腰=回転式  右肩=小銃  左肩=散弾銃") },
 		{ TEXT("グリップ"), TEXT("銃やレバーをつかむ、縁やはしごを登る") },
 		{ TEXT("引き金"), TEXT("撃つ。素手ならフックを射出") },
 		{ TEXT("フック中"), TEXT("深く引くと巻き取り、緩めると振り子") },
@@ -615,7 +576,7 @@ void TWPages::Help(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuB
 		{ TEXT("左クリック"), TEXT("撃つ") },
 		{ TEXT("Q / E"), TEXT("左右のフック(右クリックは右)") },
 		{ TEXT("R"), TEXT("自動で装填") },
-		{ TEXT("1 - 6"), nullptr },
+		{ TEXT("1 - 5"), TEXT("拳銃、小銃、散弾銃、回転式、ナイフ") },
 		{ TEXT("F"), TEXT("つかむ、使う") } };
 
 	Out.Clear();
@@ -628,7 +589,7 @@ void TWPages::Help(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuB
 		const FTWPages_Line& Line = View.bFlat ? Desk[I] : Touch[I];
 		const double Y = 142.0 + 56.0 * I;
 		Out.Text(FVector2D(TWPages_Margin, Y), FVector2D(250.0, 52.0), FText::FromString(Line.Key), 36, TWInk::Brass(), ETWAlign::Left, true);
-		Out.Text(FVector2D(340.0, Y), FVector2D(868.0, 52.0), Line.Text != nullptr ? FText::FromString(Line.Text) : (View.bFlat ? View.Digits : View.Places), 38, TWInk::Paper(), ETWAlign::Left, true);
+		Out.Text(FVector2D(340.0, Y), FVector2D(868.0, 52.0), FText::FromString(Line.Text), 38, TWInk::Paper(), ETWAlign::Left, true);
 		if (I + 1 < Count)
 		{
 			Out.Box(FVector2D(TWPages_Margin, Y + 53.0), FVector2D(1136.0, 2.0), TWInk::Raised(), 0.0f);

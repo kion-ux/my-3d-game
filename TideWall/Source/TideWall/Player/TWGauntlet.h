@@ -28,8 +28,8 @@ public:
 	FTransform DisplayTransform() const;
 
 	void Update(double Dt, const FTWHook& Hook, const FTWMoveEvents& Events, double Reel, UTWHand* Hand);
-	/** 照準の印。bValid=false で隠す。bEnemy なら橙(撃てば敵を捕まえる) */
-	void ShowTarget(bool bValid, const FVector& At, const FVector& Eye, bool bAssisted, bool bInRange, bool bEnemy = false);
+	/** 照準の印。bValid=false で隠す */
+	void ShowTarget(bool bValid, const FVector& At, const FVector& Eye, bool bAssisted, bool bInRange);
 
 private:
 	UPROPERTY(Transient) TObjectPtr<UTWModel> Model;

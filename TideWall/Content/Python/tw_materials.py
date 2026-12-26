@@ -208,9 +208,6 @@ E *= lerp(0.65, 1.0, saturate(dot(VN, Eye)));
 return E + Flash * float3(1.0, 0.72, 0.42);
 """
 
-# 光る線。UV0.x が Fill までの所だけ灯る(溜め、弾の残り、刃の段)
-ARC = EMISSIVE.replace("\nfloat M = max", "\nE *= lerp(0.10, 1.0, saturate((Fill * 1.02 - UV.x) * 60.0));\nfloat M = max")
-
 # 連番コマ。境目で細切れのミップを読まないよう、勾配は元の UV から作る
 FLIPBOOK = """
 float Frame = min(floor(saturate(Info.y) * GRID * GRID), GRID * GRID - 1.0);
@@ -648,15 +645,6 @@ def m_emissive():
     return g.finish()
 
 
-def m_arc():
-    g = Graph("M_Arc", shading_model=MODEL.MSM_UNLIT)
-    node = g.custom(ARC, {"Color": g.vector("Color", (0.10, 0.85, 0.80)), "Intensity": g.scalar("Intensity", 1.8), "Fill": g.scalar("Fill", 1),
-                          "Pulse": g.scalar("Pulse", 0), "PulseSpeed": g.scalar("PulseSpeed", 3), "Flash": g.scalar("Flash", 0),
-                          "UV": g.uv(), "T": g.time(), "VN": g.normal(), "Eye": g.view()}, 3, None, "Arc")
-    g.to(node, PROP.MP_EMISSIVE_COLOR)
-    return g.finish()
-
-
 def m_water():
     """不透明の水。流れの法線を 4 m と 11 m で 2 枚重ねる"""
     g = Graph("M_Water")
@@ -786,7 +774,7 @@ GLOWING = "Opac = Info.x;\nreturn S.rgb * Tone;"               # 加算でも不
 HAZY = "Opac = S.a * Info.x;\nreturn S.rgb * Tone;"
 MASTERS = {
     "M_World": m_world, "M_Hero": m_hero, "M_Glass": lambda: m_glass("M_Glass", False), "M_GlassLit": lambda: m_glass("M_GlassLit", True),
-    "M_Emissive": m_emissive, "M_Arc": m_arc, "M_Water": m_water, "M_WaterFall": m_waterfall, "M_Ivy": m_ivy, "M_Decal": m_decal, "M_Sky": m_sky,
+    "M_Emissive": m_emissive, "M_Water": m_water, "M_WaterFall": m_waterfall, "M_Ivy": m_ivy, "M_Decal": m_decal, "M_Sky": m_sky,
     "M_FxSpark": lambda: m_fx("M_FxSpark", "T_FX_Spark", PLAIN, GLOWING, True),
     "M_FxTracer": lambda: m_fx("M_FxTracer", "T_FX_Spark", PLAIN, GLOWING, True),
     "M_FxMuzzle": lambda: m_fx("M_FxMuzzle", "T_FX_Muzzle", MUZZLE, GLOWING, True),
@@ -814,7 +802,6 @@ GLOWS = {   # 色, 強さ, 脈, 速さ
     "MI_Core_Glow": ((1.0, 0.34, 0.10), 1.6, 0.5, 4.0), "MI_Eye_Glow": ((1.0, 0.60, 0.16), 1.5, 0.15, 6.0),
 }
 FIXED = {   # 組の名前からは決まらないもの: 親, 数値, 色, テクスチャ, スイッチ
-    "MI_Arc_Glow": ("M_Arc", {}, {}, {}, {}),      # H5 / L8 / T1 / V4 の光る線。明るさと Fill は C++ が動かす
     "MI_Water": ("M_Water", {}, {}, {}, {}),
     "MI_Water_Still": ("M_Water", {"FoamAmount": 0.0, "NormalStrength": 0.25}, {}, {}, {}),
     "MI_WaterFall": ("M_WaterFall", {}, {}, {}, {}), "MI_Ivy": ("M_Ivy", {}, {}, {}, {}), "MI_Sky": ("M_Sky", {}, {}, {}, {}),

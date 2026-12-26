@@ -32,6 +32,10 @@ public final class ClothGrid {
     /** 空気の利き方。1=ふつうの布、小さいほど重い */
     float light = 1F;
     float time;
+    /** 波の速さの倍率。長く伸ばした布ほど小さくすると、大きくゆったりうねる */
+    public float tempo = 1F;
+    /** 波の進み。風の強さが変わっても、波の位置が飛ばない */
+    private float beats;
     /** 直近の一番速い点(ブロック/秒)。眠ってよいかの判断と、布の音に使う */
     float busy;
 
@@ -107,6 +111,7 @@ public final class ClothGrid {
         }
         float wind = (float) Math.sqrt(b.airX * b.airX + b.airY * b.airY + b.airZ * b.airZ);
         float speed = Math.min(30F, 5F + wind * 1.55F), amp = Math.min(62F, 0.9F * wind + 0.42F * wind * wind) * light;
+        beats += speed * tempo * h;
         float top = 0F;
         for (int row = 1; row < rows; row++) {
             float s = row / (float) (rows - 1), open = 0.45F + 0.55F * s; // 背に近い所は体の陰で風が弱い
@@ -119,7 +124,7 @@ public final class ClothGrid {
                 // 面に当たる風は強く押し、面に沿う風は少しだけ引きずる
                 float face = Mth.clamp(un * (2.1F + 0.16F * Math.abs(un)), -150F, 150F) * light, side = 0.42F * light;
                 // 裾へ走る波
-                float beat = Mth.sin(time * speed - row * 1.15F + c * 0.85F + phase) + 0.55F * Mth.sin(time * speed * 0.61F - row * 0.7F - c * 1.5F + phase * 2.3F);
+                float beat = Mth.sin(beats - row * 1.15F + c * 0.85F + phase) + 0.55F * Mth.sin(beats * 0.61F - row * 0.7F - c * 1.5F + phase * 2.3F);
                 float wave = amp * s * beat;
                 float ax = nx * (face + wave) + ux * side + b.pushX, ay = ny * (face + wave) + uy * side + b.pushY - 15F, az = nz * (face + wave) + uz * side + b.pushZ;
                 float keep = 0.988F;

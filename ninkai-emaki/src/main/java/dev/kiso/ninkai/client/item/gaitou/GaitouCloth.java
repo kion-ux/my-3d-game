@@ -31,8 +31,8 @@ public final class GaitouCloth {
         for (var c : dev.kiso.ninkai.item.gaitou.GaitouColor.values()) TEXTURES.put(c, NkId.of("textures/nk/wear/gaitou_" + c.id + ".png"));
     }
 
-    /** {@link ClothState#mem} の使い道: 開き具合・その速さ・曲がりの傾き・引き起こし・前の向き */
-    static final int OPEN = 0, OPEN_V = 1, BANK = 2, FLARE = 3, YAW = 4, SEEN = 5, GROW = 6;
+    /** {@link ClothState#mem} の使い道: 開き具合・その速さ・曲がりの傾き・引き起こし・前の向き・大きさ・加速の勢い */
+    static final int OPEN = 0, OPEN_V = 1, BANK = 2, FLARE = 3, YAW = 4, SEEN = 5, GROW = 6, RUSH = 7;
 
     public static final ClothOutfit OUTFIT = new ClothOutfit("gaitou", TEXTURES.get(dev.kiso.ninkai.item.gaitou.GaitouColor.YOIYAMI), new Look(), GaitouCloth::shape,
         half(1), half(-1)).seam(2);
@@ -48,8 +48,8 @@ public final class GaitouCloth {
     }
 
     private static ClothSheet half(int side) {
-        float[][] pins = {{0.1F * side, 6.0F, 2.5F}, {1.75F * side, 6.3F, 2.95F}, {3.45F * side, 6.4F, 2.95F}, {5.1F * side, 6.3F, 2.2F}};
-        return ClothSheet.of("chest", pins, ROWS, 24F).lengths(23F, 24.2F, 23.6F, 21F).flare(11.8F, 3.5F, 1.12F, 2.6F).fine(13)
+        float[][] pins = {{0.1F * side, 6.0F, 2.5F}, {2.1F * side, 6.35F, 2.95F}, {4.2F * side, 6.4F, 2.95F}, {6.3F * side, 6.1F, 2.3F}};
+        return ClothSheet.of("chest", pins, ROWS, 24F).lengths(23F, 24.2F, 23.6F, 21F).flare(11.8F, 4.1F, 1.12F, 2.1F).fine(13)
             .uv(0.5F, 0F, 0.5F + 0.5F * side, 0.5F, 0.5F, 0.5F, 0.5F + 0.5F * side, 1F).thick(0.22F, 0.42F).phase(side > 0 ? 0F : 2.1F);
     }
 
@@ -67,7 +67,8 @@ public final class GaitouCloth {
 
         @Override
         public float glowing(LivingEntity e, ClothState s) {
-            return 0.62F + 0.38F * Mth.clamp(Math.max(s.mem[OPEN], s.speed() / 16F), 0F, 1F);
+            // 縁の光は、翼を開いた時と忍びの加速の時だけ。ふだんは布の色で見せる
+            return Mth.clamp(Math.max(s.mem[OPEN], s.mem[RUSH]), 0F, 1F);
         }
 
         @Override
@@ -108,12 +109,15 @@ public final class GaitouCloth {
     private static void shape(LivingEntity e, ClothState s, float dt) {
         feel(e, s.mem, dt);
         float open = s.mem[OPEN];
-        // 動きが大きいほど布は大きく見える（絵の嘘）。立っていれば地に触れる丈、走れば二割、翼では三割半ひろがる
-        float fast = Mth.clamp((s.speed() - 3.5F) / 9F, 0F, 1F), want = 1F + Math.max(0.24F * fast, 0.36F * Mth.clamp(open, 0F, 1F));
-        s.mem[GROW] = s.mem[GROW] == 0F ? want : s.mem[GROW] + (want - s.mem[GROW]) * (1F - (float) Math.exp(-dt * 6F));
+        // 動きが大きいほど布は大きく見える（絵の嘘）。立っていれば地に触れる丈、走れば三割、瞬身と疾駆では体の後ろに背丈ほど流れ、翼では五割ひろがる
+        float flat = (float) Math.sqrt(s.vx() * s.vx() + s.vz() * s.vz()), rush = Mth.clamp((flat - 11.5F) / 4.5F, 0F, 1F) * (1F - Mth.clamp(open, 0F, 1F));
+        s.mem[RUSH] += (rush - s.mem[RUSH]) * (1F - (float) Math.exp(-dt * (rush > s.mem[RUSH] ? 16F : 3.2F)));
+        float fast = Mth.clamp((s.speed() - 3.5F) / 9F, 0F, 1F), want = 1F + Math.max(0.34F * fast + 0.56F * s.mem[RUSH], 0.50F * Mth.clamp(open, 0F, 1F));
+        s.mem[GROW] = s.mem[GROW] == 0F ? want : s.mem[GROW] + (want - s.mem[GROW]) * (1F - (float) Math.exp(-dt * (want > s.mem[GROW] ? 12F : 4F)));
         for (int i = 0; i < 2; i++) {
             ClothGrid g = s.grids[i];
-            grow(g, s.mem[GROW]);
+            grow(g, s.mem[GROW], 1F + (s.mem[GROW] - 1F) * (0.5F + 0.5F * Mth.clamp(open, 0F, 1F)));
+            g.tempo = 1F - 0.42F * s.mem[RUSH];
             if (open <= 0.01F) {
                 java.util.Arrays.fill(g.pull, 0F);
                 continue;
@@ -124,10 +128,11 @@ public final class GaitouCloth {
         }
     }
 
-    static void grow(ClothGrid g, float k) {
+    /** @param k 丈の倍率 @param kw 幅の倍率 */
+    static void grow(ClothGrid g, float k, float kw) {
         for (int c = 0; c < g.cols; c++) g.len[c] *= k;
         for (int r = 1; r < g.rows; r++) {
-            float w = 1F + (k - 1F) * Math.min(1F, r / 2F);
+            float w = 1F + (kw - 1F) * Math.min(1F, r / 2F);
             g.wide[r] *= w;
             g.hang[r] *= w;
         }
@@ -155,7 +160,7 @@ public final class GaitouCloth {
         }
     }
 
-    private static final float[] GLEN = {22.6F, 23.6F, 23.2F}, PX = {0.1F, 1.75F, 3.45F};
+    private static final float[] GLEN = {22.6F, 23.6F, 23.2F}, PX = {0.1F, 2.1F, 4.2F};
 
     /** 外の縁は腕の背に沿い、手の先から後ろへ反って流れる */
     private static void arm(int r, float reach, float in, float flare, float grow) {

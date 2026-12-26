@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * 瞬身の検証用（開発時のみ）。
  * {@code #play 0:w+ 10:q! 12:w- …} 本物のキーを tick どおりに押す（+ 押す、- 離す、! 1tick だけ、!5 で5tick）。
- * {@code #steps x z} +X へ向かう階段（上り8・平ら4・下り8）と、1段の段差を並べる。
+ * {@code #field x z} 開けた野原（半径40）。{@code #steps x z} +X へ向かう階段（上り8・平ら4・下り8）と、1段の段差を並べる。
  */
 public final class DashStage {
     private record Press(int at, String key, String how) {}
@@ -51,6 +51,21 @@ public final class DashStage {
                 QUEUE.add(new Press(at + (bang + 1 < r.length() ? Integer.parseInt(r.substring(bang + 1)) : 1), key, "up"));
             }
         }
+    }
+
+    public static void field(String[] a) {
+        int x0 = Integer.parseInt(a[0]), z0 = Integer.parseInt(a[1]);
+        ServerLevel l = Minecraft.getInstance().getSingleplayerServer().overworld();
+        l.getServer().execute(() -> {
+            java.util.Random r = new java.util.Random(77);
+            for (int x = -44; x <= 60; x++) for (int z = -40; z <= 40; z++) {
+                double n = Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2) + Math.sin(z * 0.26 - x * 0.09) + r.nextDouble() * 0.9 - 0.4;
+                BlockState g = Math.abs(z) > 24 || n > 0.7 ? Blocks.GRASS_BLOCK.defaultBlockState() : n > 0.1 ? Blocks.COARSE_DIRT.defaultBlockState() : n > -0.7 ? Blocks.PACKED_MUD.defaultBlockState() : Blocks.DIRT_PATH.defaultBlockState();
+                WireStage.set(l, x0 + x, -61, z0 + z, g == Blocks.DIRT_PATH.defaultBlockState() ? Blocks.ROOTED_DIRT.defaultBlockState() : g);
+                if (Math.abs(z) > 12 && g.is(Blocks.GRASS_BLOCK) && r.nextInt(3) == 0) WireStage.set(l, x0 + x, -60, z0 + z, Blocks.SHORT_GRASS.defaultBlockState());
+            }
+            for (int x = -36; x <= 56; x += 23) WireStage.torii(l, x0 + x, 12);
+        });
     }
 
     public static void steps(String[] a) {

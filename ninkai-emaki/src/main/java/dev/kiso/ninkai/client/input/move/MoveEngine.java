@@ -814,6 +814,7 @@ public final class MoveEngine {
         double s = h.length();
         boolean water = onWater;
         if (!running && !water && s < 0.24) {
+            if (momentum) p.setDeltaMovement(v.x * 0.546, v.y, v.z * 0.546); // バニラの歩みへ渡す。地面の摩擦を掛けた後の速度を渡さないと、一瞬だけ速くなる
             momentum = false;
             boolean crouch = sneakTicks >= 3 && (wish == Vec3.ZERO || state == MoveState.LEAP_CHARGE && ++chargeStray < 5) && !p.isUsingItem() && !CastState.of(p).active();
             if (wish == Vec3.ZERO) chargeStray = 0;
@@ -847,7 +848,7 @@ public final class MoveEngine {
                 return airStep(p, h.add(0, hop, 0));
             }
         }
-        move(p, new Vec3(h.x, water ? -0.02 : Math.min(v.y, -0.0784), h.z), gravity(p));
+        stride(p, new Vec3(h.x, water ? -0.02 : Math.min(v.y, -0.0784), h.z), water ? 1 : (int) Math.ceil(h.length() / Dash.GRAIN));
         if (p.horizontalCollision && running && wish != Vec3.ZERO) fenceVault(p, h);
         return true;
     }
@@ -946,6 +947,21 @@ public final class MoveEngine {
     }
 
     // ------------------------------------------------------------ 物理の部品
+
+    /** 速い足を何歩かに刻んで動かす。1tick に1段しか上り下りできないと、階段で勢いが切れるため */
+    private static void stride(LocalPlayer p, Vec3 v, int n) {
+        boolean hit = false;
+        for (int i = 1; i < n; i++) {
+            move(p, new Vec3(v.x / n, p.onGround() ? -0.0784 : 0, v.z / n), 0);
+            hit |= p.horizontalCollision;
+        }
+        move(p, new Vec3(v.x / Math.max(1, n), p.onGround() ? v.y : 0, v.z / Math.max(1, n)), gravity(p));
+        p.horizontalCollision |= hit;
+        if (n > 1) {
+            Vec3 a = p.getDeltaMovement();
+            p.setDeltaMovement(a.x * n, a.y, a.z * n);
+        }
+    }
 
     /** 1tick動かし、重力を掛けた次の速度を残す。水面と下り段差もここで扱う */
     static void move(LocalPlayer p, Vec3 v, double gravity) {

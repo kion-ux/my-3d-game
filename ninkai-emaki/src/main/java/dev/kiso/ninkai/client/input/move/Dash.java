@@ -26,7 +26,7 @@ final class Dash {
     /** 進む距離の配分。最後の値が、次の動きへ渡る速さになる */
     private static final double[] FRONT = {0.76, 1.0, 1.0, 0.86, 0.73, 0.62}, SIDE = {0.86, 1.0, 0.88, 0.64, 0.46}, BACK = {0.92, 1.0, 0.86, 0.66, 0.48, 0.34, 0.22};
     /** 1回の当たり判定で動く最大の量。速くても階段を1段ずつ拾う */
-    private static final double GRAIN = 0.45;
+    static final double GRAIN = 0.45;
 
     // ---- 押した事を覚える
     private static int buffer, cooldown;

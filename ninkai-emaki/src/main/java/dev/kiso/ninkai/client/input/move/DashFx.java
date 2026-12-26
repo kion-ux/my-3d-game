@@ -44,8 +44,7 @@ final class DashFx {
         if (air) {
             // 出だしの宙に、風の輪だけが残る
             MoveFx.windRing(c, chest, dir, 1.75F * k, 13);
-            c.after(1, () -> MoveFx.windRing(c, chest.add(dir.scale(0.7)), dir, 1.15F * k, 11));
-            c.after(2, () -> MoveFx.windRing(c, chest.add(dir.scale(1.6)), dir, 0.72F * k, 9));
+            c.after(1, () -> MoveFx.windRing(c, chest.add(dir.scale(0.8)), dir, 1.0F * k, 10));
             c.draw(9, (d, t, age) -> d.warpRing(chest, 2.0F, t, 0.20F, 0.6F * (1 - t)));
             c.emit("smoke_poof_small").ramp(FxRamp.SMOKE).matte().alpha(0.5F, Curve.HOLD_FADE).at(chest).sphere(0.3F).dir(dir.scale(-1), 34).speed(0.10F, 0.24F).drag(0.82F).life(8, 13).size(0.12F, 0.24F).burst(first ? 4 : 9);
         } else if (wet) {
@@ -72,6 +71,13 @@ final class DashFx {
                 c.after(6, () -> step(c, e, dir, 0.7F * k));
             } else {
                 skid(c, e, back ? 4 : 2, back ? 11 : 9, side, k);
+                // 着いた足が押し出す土煙。跳び退きは着地の一打、横は滑り出し
+                c.after(back ? 6 : 3, () -> {
+                    if (!e.onGround()) return;
+                    Vec3 at = e.position().add(dir.scale(0.35)).add(0, 0.04, 0);
+                    BodyFx.sand(c, at, dir, 1.1F * k);
+                    c.emit("smoke_poof_small").ramp(c.dustRamp(at)).matte().alpha(0.62F, Curve.HOLD_FADE).at(at).dir(dir.add(0, 0.18, 0), 38).speed(0.08F, 0.34F * k).drag(0.80F).life(11, 20).size(0.13F, 0.34F * k).burst((int) (8 * k));
+                });
             }
         }
         if (c.mine()) {
@@ -101,19 +107,22 @@ final class DashFx {
         float ph = c.rand(0, 6.28F);
         c.draw(12, (d, t, age) -> d.at(foot).face(back).cloth(fan.erode(0.16F + 0.80F * t), 14, 5, (u, v, q) -> {
             float out = 1 - (1 - t) * (1 - t) * (1 - t), w = (u - 0.5F) * 2, jag = 0.5F + 0.5F * (float) (Math.sin(u * 17 + ph) * 0.6 + Math.sin(u * 31 - ph) * 0.4);
-            float reach = (0.25F + 1.9F * out * (0.55F + 0.45F * jag)) * k * power * v;
-            q.set(w * (0.12F + 0.52F * reach), (0.10F + 0.62F * k * (float) Math.sin(Math.PI * Math.min(1, t + 0.18F)) * (1 - w * w * 0.7F)) * v * v, reach);
+            float reach = (0.35F + 2.5F * out * (0.55F + 0.45F * jag)) * k * power * v;
+            q.set(w * (0.12F + 0.52F * reach), (0.12F + 0.85F * k * (float) Math.sin(Math.PI * Math.min(1, t + 0.18F)) * (1 - w * w * 0.7F)) * v * v, reach);
             q.alpha = 0.9F * (1 - 0.5F * v * t);
             q.heat = 1.1F - 0.4F * v;
         }));
-        MoveFx.kick(c, foot, back, 0.62F * k * power);
+        MoveFx.kick(c, foot, back, 1.15F * k * power);
+        // 地を這って後ろへ残る土煙
+        c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.72F, Curve.HOLD_FADE).at(foot).dir(back.add(0, 0.16, 0), 24).speed(0.12F * k, 0.52F * k).drag(0.80F).gravity(-0.0008F).life(13, 24).size(0.16F, 0.42F * k).burst((int) (12 * k * power));
     }
 
     private static void step(FxContext c, Entity e, Vec3 dir, float k) {
         if (!e.onGround() || WaterSurface.standing(e, 0.6)) return;
         Vec3 at = e.position().add(0, 0.03, 0);
         BodyFx.sand(c, at, dir.scale(-1), k);
-        MoveFx.kick(c, at, dir.scale(-1), 0.42F * k);
+        MoveFx.kick(c, at, dir.scale(-1), 0.52F * k);
+        c.emit("smoke_poof_small").ramp(c.dustRamp(at)).matte().alpha(0.5F, Curve.HOLD_FADE).at(at).dir(dir.scale(-1).add(0, 0.22, 0), 26).speed(0.05F, 0.22F * k).drag(0.82F).life(10, 18).size(0.10F, 0.28F * k).burst(3);
         BlockState g = FxDebris.below(c.level, at);
         if (g != null && !g.isAir()) FxDebris.burst(c.level, g, at, dir.scale(-1).add(0, 1, 0).normalize(), 0.4F, 0.2F * k, 3, 0.06F, c.random);
     }
@@ -142,7 +151,7 @@ final class DashFx {
     /** 先の尖った、後ろへ開く風の皮。show=濃さ、gone=千切れ具合 0..1 */
     private static void cone(dev.kiso.ninkai.client.fx.FxDraw d, FxStyle s, Vec3 at, Vec3 dir, float turn, float k, float show, float gone) {
         if (show <= 0.02F) return;
-        d.at(at.add(dir.scale(1.02 * k))).face(dir.scale(-1)).rotZ(turn).rotX(90).lathe(s.alpha(0.62F * show).erode(0.36F + 0.56F * gone), 30, 7, (u, v, o) -> {
+        d.at(at.add(dir.scale(1.02 * k))).face(dir.scale(-1)).rotZ(turn).rotX(90).lathe(s.alpha(0.80F * show).erode(0.20F + 0.70F * gone), 30, 7, (u, v, o) -> {
             float a = u * 6.2832F, jag = (float) (Math.sin(a * 5) * 0.5 + Math.sin(a * 9 + 1.3) * 0.5);
             o.set((0.06F + 0.80F * (float) Math.pow(v, 0.62)) * k, v * (1.75F + 0.30F * jag) * k, (1 - v * v) * Math.min(1, v * 5), 1.2F - 0.4F * v);
         });

@@ -8,6 +8,7 @@ public final class HyotonFx {
         HyougarouFx.register();
         HyouzoushinFx.register();
         FubukiFx.register();
+        HyoujintouFx.register();
         HyoubakuFx.register();
         HakuginSekaiFx.register();
     }

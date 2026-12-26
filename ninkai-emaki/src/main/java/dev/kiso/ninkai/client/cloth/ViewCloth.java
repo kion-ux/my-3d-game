@@ -95,6 +95,7 @@ public final class ViewCloth {
     }
 
     private void put(Matrix4f m, VertexConsumer out, float[] rim, int color, int light, float beat) {
+        ClothMesh.eye(null);
         mesh.draw(m, out, color, light, OverlayTexture.NO_OVERLAY, beat, 0F);
         mesh.rim(m, out, rim, color, light, OverlayTexture.NO_OVERLAY, beat);
     }

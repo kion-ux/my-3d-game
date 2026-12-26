@@ -86,18 +86,21 @@ public final class Cloths {
             } else {
                 PLACE.rotationY((180F - Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)) * Mth.DEG_TO_RAD).scale(0.9375F * e.getScale() / 16F);
             }
+            long begin = System.nanoTime();
             s.update(e, feet, NkClock.now(), NkClock.frame(), PLACE, bones, far, real);
-            draw(e, s, new Matrix4f(DRAW).mul(s.drawn()), buffers, light, overlay, vis, far);
+            solved += System.nanoTime() - begin;
+            draw(e, s, new Matrix4f(DRAW).mul(s.drawn()), buffers, light, overlay, vis, far, real);
         }
         spent += System.nanoTime() - from;
         drawn++;
     }
 
     /** 重さを測るための、積み上げた時間(ナノ秒)と人数 */
-    public static long spent, drawn;
+    public static long spent, solved, drawn;
 
-    static void draw(LivingEntity e, ClothState s, Matrix4f m, MultiBufferSource buffers, int light, int overlay, NkDraw.Visibility vis, float far) {
-        int lod = far < 14F ? 0 : far < 34F ? 1 : 2;
+    static void draw(LivingEntity e, ClothState s, Matrix4f m, MultiBufferSource buffers, int light, int overlay, NkDraw.Visibility vis, float far, boolean real) {
+        int lod = far < 11F ? 0 : far < 30F ? 1 : 2;
+        ClothMesh.eye(real ? m : null);
         ResourceLocation tex = s.outfit.look.texture(e), glow = s.outfit.look.glow(e);
         boolean ghost = vis != NkDraw.Visibility.NORMAL;
         VertexConsumer out = buffers.getBuffer(ghost ? RenderType.entityTranslucentCull(tex) : RenderType.entityCutout(tex));

@@ -76,12 +76,12 @@ public final class WingStage {
             }
             case 2 -> {
                 boolean land = p.getX() > end;
-                double t = land ? 0 : 12 + 6 * Mth.smoothstep(Mth.clamp((p.getX() - 128) / 24, 0, 1));
+                double t = land ? 0 : 19 - 13 * Mth.clamp((p.getX() - 25) / 115, 0, 1);
                 double vy = Mth.clamp((t - h) * 0.07, land ? -0.42 : -0.55, 0.40);
                 look = -Math.toDegrees(Math.asin(Mth.clamp((vy + 0.072) / (0.92 * s) - 0.05, -0.75, 0.55)));
-                double w = Mth.TWO_PI / 62, x = p.getX() - 119 + s * 5, amp = Mth.clamp((p.getX() + 6) / 22, 0, 1) * (land ? 0 : 5.4);
-                double z = amp * Math.sin(w * x), slope = amp * w * Math.cos(w * x);
-                want = -90 + Math.toDegrees(Math.atan(slope)) + Mth.clamp((z - p.getZ()) * 5, -22, 22);
+                double w = Mth.TWO_PI / 66, x = p.getX() - 119 + s * 11, amp = Mth.clamp((p.getX() + 6) / 22, 0, 1) * (land ? 0 : 6.5);
+                double slope = amp * w * Math.cos(w * x);
+                want = -90 + Math.toDegrees(Math.atan(slope)) + Mth.clamp((amp * Math.sin(w * (p.getX() - 119)) - p.getZ()) * 2.5, -22, 22);
                 if (p.onGround()) {
                     MoveDebug.k(new String[] {"space", "up"});
                     next();

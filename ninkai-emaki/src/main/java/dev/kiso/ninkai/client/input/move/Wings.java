@@ -41,6 +41,14 @@ final class Wings {
         if (p.onGround()) fresh = false;
     }
 
+    /** 速く落ちている時に押せば、空中跳躍を挟まずその場で開く。落ちた勢いがそのまま前への速さになる */
+    static boolean snap(LocalPlayer p, Vec3 v) {
+        if (open || p.onGround() || v.y > -0.7 || !Gaitou.worn(p) || WallProbe.groundBelow(p, p.getBoundingBox(), 7) < 2.2) return false;
+        held = HOLD;
+        fresh = true;
+        return true;
+    }
+
     /** この tick、翼で飛ぶか */
     static boolean wants(LocalPlayer p, Vec3 v) {
         if (held < HOLD || MoveEngine.sneakHeld || !Gaitou.worn(p)) return false;
@@ -93,8 +101,8 @@ final class Wings {
         // ---- 高さと速さのやりとり
         double up = Mth.clamp(look.y + 0.05, -0.85, 0.62);
         double stall = Math.max(0, 0.40 - s);
-        s += -up * 0.030 - 0.0042 * (s / 0.7) * (s / 0.7) - Math.abs(yawRate) * 0.0009;
-        if (s < CRUISE && up <= 0.08) s += (CRUISE - s) * 0.03;
+        s += -up * 0.030 - 0.0026 * (s / 0.7) * (s / 0.7) - Math.abs(yawRate) * 0.0009;
+        if (s < CRUISE && up <= 0.16) s += (CRUISE - s) * 0.03;
         s = Mth.clamp(s, 0.18, TOP);
         double y = up * s * 0.92 - 0.072 - stall * 0.55 - Math.abs(yawRate) * 0.006;
         double rate = v.y < y ? 0.20 : 0.12; // 落ちてきた勢いは、翼がすばやく受け止める

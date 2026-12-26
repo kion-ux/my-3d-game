@@ -236,9 +236,19 @@ public final class ClothState {
     private float breeze(LivingEntity e) {
         if (still > 200 || (e.tickCount + e.getId()) % 20 == 0 || breeze < 0F) {
             boolean open = e.level().canSeeSky(e.blockPosition().above());
-            breeze = !open ? 0.25F : 0.9F + 1.6F * e.level().getRainLevel(1F) + 1.6F * e.level().getThunderLevel(1F);
+            breeze = !open ? 0.25F : (0.9F + perch(e)) + 1.6F * e.level().getRainLevel(1F) + 1.6F * e.level().getThunderLevel(1F);
         }
         return breeze;
+    }
+
+    /** 屋根や鳥居や崖の縁など、まわりより高い所では風が強い */
+    private static float perch(LivingEntity e) {
+        int y = e.getBlockY(), low = 0;
+        for (int i = 0; i < 4; i++) {
+            int x = e.getBlockX() + (i < 2 ? i * 16 - 8 : 0), z = e.getBlockZ() + (i < 2 ? 0 : i * 16 - 40);
+            if (e.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) < y - 9) low++;
+        }
+        return low < 2 ? 0F : 1.1F * (low - 1);
     }
 
     private float breeze = -1F;

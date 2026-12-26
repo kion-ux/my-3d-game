@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "III",
+  "WKW"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "W": {
+   "tag": "minecraft:wool"
+  },
+  "K": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "id": "ninkai:hachigane",
+  "count": 1
+ }
+}

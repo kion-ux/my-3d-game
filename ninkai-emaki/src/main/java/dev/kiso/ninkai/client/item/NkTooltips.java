@@ -102,7 +102,7 @@ public final class NkTooltips {
     }
 
     /** 長い文は折り返す（日本語は空白が無くても折れる） */
-    private static void wrap(Component text, List<Component> out) {
+    public static void wrap(Component text, List<Component> out) {
         Font font = Minecraft.getInstance().font;
         if (font == null || font.width(text) <= WIDTH + 14) {
             out.add(text);

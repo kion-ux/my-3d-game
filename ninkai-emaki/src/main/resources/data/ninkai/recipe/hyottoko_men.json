@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "SMS",
+  "PPP",
+  " K "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:pink_dye"
+  },
+  "M": {
+   "item": "ninkai:aizome"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:hyottoko_men",
+  "count": 1
+ }
+}

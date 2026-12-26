@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "SMS",
+  "PPP",
+  " K "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:white_wool"
+  },
+  "M": {
+   "item": "minecraft:honeycomb"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:okina_men",
+  "count": 1
+ }
+}

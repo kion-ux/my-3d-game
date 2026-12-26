@@ -110,13 +110,13 @@ final class GaitouSlot {
         if (!over(s, mx, my)) {
             // Shift+クリックで、持ち物から直に羽織る
             Slot slot = c.getSlotUnderMouse();
-            if (!(s instanceof InventoryScreen) || !Screen.hasShiftDown() || slot == null || !held.isEmpty() || !in.isEmpty() || !slot.getItem().is(Gaitou.ITEM.get()) || mc.gameMode == null) return false;
+            if (!(s instanceof InventoryScreen) || !Screen.hasShiftDown() || slot == null || !held.isEmpty() || !in.isEmpty() || !Gaitou.fits(slot.getItem()) || mc.gameMode == null) return false;
             mc.gameMode.handleInventoryMouseClick(c.getMenu().containerId, slot.index, 0, ClickType.PICKUP, p);
             swap(p, c, c.getMenu().getCarried(), in);
             return true;
         }
         if (creative(s)) {
-            if (!held.isEmpty() && !held.is(Gaitou.ITEM.get()) || held.isEmpty() && in.isEmpty()) return true;
+            if (!held.isEmpty() && !Gaitou.fits(held) || held.isEmpty() && in.isEmpty()) return true;
             ItemStack put = held.copyWithCount(1);
             PacketDistributor.sendToServer(new GaitouNet.Click(GaitouNet.CREATIVE, put));
             c.getMenu().setCarried(Screen.hasShiftDown() ? ItemStack.EMPTY : in.copy());
@@ -127,7 +127,7 @@ final class GaitouSlot {
             if (!in.isEmpty()) PacketDistributor.sendToServer(new GaitouNet.Click(GaitouNet.STOW, ItemStack.EMPTY));
             return true;
         }
-        if (!held.isEmpty() && !held.is(Gaitou.ITEM.get()) || held.isEmpty() && in.isEmpty()) return true;
+        if (!held.isEmpty() && !Gaitou.fits(held) || held.isEmpty() && in.isEmpty()) return true;
         swap(p, c, held, in);
         return true;
     }

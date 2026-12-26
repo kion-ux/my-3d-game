@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "AWA",
+  "W W",
+  "A A"
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:aizome"
+  },
+  "W": {
+   "tag": "minecraft:wool"
+  }
+ },
+ "result": {
+  "id": "ninkai:shinobi_hakama",
+  "count": 1
+ }
+}

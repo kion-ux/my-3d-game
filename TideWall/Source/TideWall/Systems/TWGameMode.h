@@ -10,6 +10,7 @@ class ATWLockmaster;
 class ATWPawn;
 class ATWGimmick;
 class ATWNavData;
+class ATWWeapon;
 class UAudioComponent;
 class UStaticMesh;
 class UTWSfx;
@@ -88,6 +89,14 @@ private:
 	double WaterLevel = 0.0;                    // 運河の水音の今の大きさ
 	double AlarmTime = 0.0;
 	double ShownRepair = -1.0;
+
+	// --- 手ほどき。どこまで済んだかは UTWSave::Lessons が覚えている
+	TWeakObjectPtr<ATWWeapon> CoachGun;
+	int32 CoachRounds = 0;                      // その銃の、前のフレームの残弾
+	bool bCoachFed = false;                     // その銃に弾を込めた
+	bool bCoachSent = false;                    // 開始レバーを勧めた
+	int32 CoachTold = 0;                        // 同じ項目を言った回数。しつこくならないよう間を延ばす
+	double CoachClock = 2.0;
 	int32 BossTries = 0;
 	FVector StartFeet = FVector::ZeroVector;    // 復帰地点のデータが無いときの戻り先
 	float StartYaw = 0.0f;
@@ -116,6 +125,8 @@ private:
 	void WatchBoss(double Dt);
 	void WatchEnemies(double Dt);
 	void TickMessages(double Dt);
+	/** 初めての人にだけ、次の動作を字幕で教える。できるまで間を置いて繰り返す */
+	void TickCoach(double Dt, const ATWPawn& Pawn);
 	void TickAlarm(double Dt);
 	void TickWater(double Dt);
 	void SetAlarm(bool bOn);

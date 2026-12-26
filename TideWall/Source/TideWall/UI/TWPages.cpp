@@ -419,8 +419,17 @@ void TWPages::Title(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenu
 	Out.Text(FVector2D(TWPages_Margin, 676.0), FVector2D(620.0, 44.0), View.bFlat ? INVTEXT("画面の中央を合わせて、左クリックで決定") : INVTEXT("光線を合わせて、引き金で決定"), 30, TWInk::Dim());
 
 	FTWPages_Stack Stack{ Buttons, FVector2D(780.0, 104.0), FVector2D(428.0, 104.0), 18.0 };
-	Stack.Add(ETWMenuId::Start, INVTEXT("任務開始"), true);
-	Stack.Add(ETWMenuId::Practice, INVTEXT("訓練を続ける"));
+	if (View.bNovice)
+	{
+		// 初めての人がいきなり出撃しないよう、訓練を先に勧める
+		Stack.Add(ETWMenuId::Practice, INVTEXT("訓練から始める"), true);
+		Stack.Add(ETWMenuId::Start, INVTEXT("任務開始"));
+	}
+	else
+	{
+		Stack.Add(ETWMenuId::Start, INVTEXT("任務開始"), true);
+		Stack.Add(ETWMenuId::Practice, INVTEXT("訓練する"));
+	}
 	Stack.Add(ETWMenuId::Settings, INVTEXT("設定"));
 	Stack.Add(ETWMenuId::Help, INVTEXT("操作説明"));
 	Stack.Add(ETWMenuId::Quit, INVTEXT("終了"));
@@ -550,6 +559,7 @@ void TWPages::Help(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuB
 		const TCHAR* Text;
 	};
 	static const FTWPages_Line Touch[] = {
+		{ TEXT("武器の場所"), TEXT("右腰=拳銃  左腰=回転式  右肩=小銃  左肩=散弾銃") },
 		{ TEXT("グリップ"), TEXT("銃やレバーをつかむ、縁やはしごを登る") },
 		{ TEXT("引き金"), TEXT("撃つ。素手ならフックを射出") },
 		{ TEXT("フック中"), TEXT("深く引くと巻き取り、緩めると振り子") },
@@ -557,32 +567,35 @@ void TWPages::Help(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMenuB
 		{ TEXT("A / X"), TEXT("弾倉を外す。長押しで連射切り替え、撃鉄") },
 		{ TEXT("左スティック"), TEXT("移動。押し込みで走る。壁へ跳ぶと壁走り") },
 		{ TEXT("右スティック"), TEXT("左右で向き、上で跳ぶ、下で滑り込み") },
-		{ TEXT("装填"), TEXT("左腰の弾倉を差し込み、遊底を引いて放す") } };
+		{ TEXT("装填"), TEXT("左前の腰の弾倉を差し込み、遊底を引いて放す") } };
 	static const FTWPages_Line Desk[] = {
 		{ TEXT("W A S D"), TEXT("移動") },
 		{ TEXT("Shift / Ctrl"), TEXT("走る / しゃがむ、滑り込み") },
 		{ TEXT("Space"), TEXT("跳ぶ") },
+		{ TEXT("壁へ跳ぶ"), TEXT("斜めなら壁走り、正面なら駆け上がる") },
 		{ TEXT("左クリック"), TEXT("撃つ") },
 		{ TEXT("Q / E"), TEXT("左右のフック(右クリックは右)") },
 		{ TEXT("R"), TEXT("自動で装填") },
-		{ TEXT("1 - 5"), TEXT("武器を持ち替える") },
+		{ TEXT("1 - 5"), TEXT("拳銃、小銃、散弾銃、回転式、ナイフ") },
 		{ TEXT("F"), TEXT("つかむ、使う") } };
 
 	Out.Clear();
 	Buttons.Reset();
 	TWPages_Frame(Out, INVTEXT("操作説明"), TWInk::Teal());
-	for (int32 I = 0; I < 8; ++I)
+	constexpr int32 Count = UE_ARRAY_COUNT(Touch);
+	static_assert(UE_ARRAY_COUNT(Desk) == Count);
+	for (int32 I = 0; I < Count; ++I)
 	{
 		const FTWPages_Line& Line = View.bFlat ? Desk[I] : Touch[I];
-		const double Y = 146.0 + 62.0 * I;
-		Out.Text(FVector2D(TWPages_Margin, Y), FVector2D(250.0, 58.0), FText::FromString(Line.Key), 36, TWInk::Brass(), ETWAlign::Left, true);
-		Out.Text(FVector2D(340.0, Y), FVector2D(868.0, 58.0), FText::FromString(Line.Text), 38, TWInk::Paper(), ETWAlign::Left, true);
-		if (I < 7)
+		const double Y = 142.0 + 56.0 * I;
+		Out.Text(FVector2D(TWPages_Margin, Y), FVector2D(250.0, 52.0), FText::FromString(Line.Key), 36, TWInk::Brass(), ETWAlign::Left, true);
+		Out.Text(FVector2D(340.0, Y), FVector2D(868.0, 52.0), FText::FromString(Line.Text), 38, TWInk::Paper(), ETWAlign::Left, true);
+		if (I + 1 < Count)
 		{
-			Out.Box(FVector2D(TWPages_Margin, Y + 59.0), FVector2D(1136.0, 2.0), TWInk::Raised(), 0.0f);
+			Out.Box(FVector2D(TWPages_Margin, Y + 53.0), FVector2D(1136.0, 2.0), TWInk::Raised(), 0.0f);
 		}
 	}
-	Out.Text(FVector2D(TWPages_Margin, 660.0), FVector2D(780.0, 68.0), View.bFlat ? INVTEXT("Esc で一時停止") : INVTEXT("左手のメニューボタンで一時停止。左手首に計器"), 32, TWInk::Teal(), ETWAlign::Left, true);
+	Out.Text(FVector2D(TWPages_Margin, 660.0), FVector2D(780.0, 68.0), View.bFlat ? INVTEXT("Tab か Esc で一時停止(エディターでは Tab)") : INVTEXT("左手のメニューボタンで一時停止。左手首に計器"), 32, TWInk::Teal(), ETWAlign::Left, true);
 	TWPages_Add(Buttons, ETWMenuId::Back, FVector2D(904.0, 656.0), FVector2D(304.0, 84.0), INVTEXT("戻る"), true);
 	TWPages_Draw(View, Out, Buttons);
 }

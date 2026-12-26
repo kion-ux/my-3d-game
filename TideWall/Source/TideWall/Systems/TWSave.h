@@ -4,6 +4,12 @@
 #include "GameFramework/SaveGame.h"
 #include "TWSave.generated.h"
 
+/** 手ほどきの項目。実際にできたら UTWSave::Lessons に立てる */
+namespace ETWLesson
+{
+	enum Type : int32 { Draw = 1, Shoot = 2, Reload = 4, Hook = 8, Basic = 15, Wall = 16, All = 31 };
+}
+
 UCLASS()
 class TIDEWALL_API UTWSave : public USaveGame
 {
@@ -36,6 +42,8 @@ public:
 	UPROPERTY() int32 BestRank = -1;
 	UPROPERTY() float BestTime = 0.0f;
 	UPROPERTY() int32 Clears = 0;
+	/** 身に付けた動作 (ETWLesson)。済んだものは二度と教えない */
+	UPROPERTY() int32 Lessons = 0;
 
 	static UTWSave* Load();
 	void Store();

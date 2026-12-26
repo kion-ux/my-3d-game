@@ -469,6 +469,7 @@ void UTWMenuPanel::Layout(const ATWPawn& Pawn, const ATWGameMode* Mode)
 		Shown.BestScore = Save->BestScore;
 		Shown.BestRank = Save->BestRank;
 		Shown.BestSeconds = static_cast<double>(Save->BestTime);
+		Shown.bNovice = Save->Clears == 0 && (Save->Lessons & ETWLesson::Basic) != ETWLesson::Basic;
 	}
 	if (Mode != nullptr)
 	{

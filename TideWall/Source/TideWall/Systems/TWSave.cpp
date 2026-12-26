@@ -30,6 +30,7 @@ namespace
 		Save.BestRank = FMath::Clamp(Save.BestRank, -1, 4);
 		Save.BestTime = TWSave_Range(Save.BestTime, 0.0f, 360000.0f, 0.0f);
 		Save.Clears = FMath::Max(Save.Clears, 0);
+		Save.Lessons &= ETWLesson::All;
 	}
 }
 

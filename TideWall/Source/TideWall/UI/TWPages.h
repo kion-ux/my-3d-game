@@ -99,6 +99,7 @@ struct FTWMenuView
 	int32 Deaths = 0;
 	double Seconds = 0.0;
 	bool bNewBest = false;
+	bool bNovice = false;                       // まだ基本の手ほどきを終えていない
 	int32 BestScore = 0;
 	int32 BestRank = -1;
 	double BestSeconds = 0.0;

@@ -6,6 +6,7 @@
 #include "Enemies/TWEnemyKinds.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Player/TWHand.h"
 #include "Player/TWPawn.h"
 #include "Player/TWRig.h"
 #include "Systems/TWAssets.h"
@@ -15,6 +16,7 @@
 #include "Systems/TWSfx.h"
 #include "TideWall.h"
 #include "UI/TWPanel.h"
+#include "Weapons/TWWeapon.h"
 #include "World/TWGimmick.h"
 #include "World/TWNavData.h"
 #include "World/TWZone.h"
@@ -234,6 +236,7 @@ void ATWGameMode::Tick(float DeltaSeconds)
 		HandOutTokens();
 	}
 	TickMessages(Dt);
+	TickCoach(Dt, *Pawn);
 	TickAlarm(Dt);
 	TickWater(Dt);
 
@@ -296,6 +299,137 @@ void ATWGameMode::TickMessages(double Dt)
 	if (Queue[0].Left <= 0.0)
 	{
 		Queue.RemoveAt(0, 1, EAllowShrinking::No);
+	}
+}
+
+void ATWGameMode::TickCoach(double Dt, const ATWPawn& Pawn)
+{
+	UTWSave* const Save = Pawn.Settings();
+	if (Save == nullptr || Save->Clears > 0 || Pawn.IsDead() || Pawn.MenuPanel()->IsShown())
+	{
+		return;
+	}
+	ATWWeapon* Gun = nullptr;
+	for (int32 Side = 1; Side >= 0 && Gun == nullptr; --Side)
+	{
+		const UTWHand* const Hand = Pawn.Hand(Side);
+		Gun = Hand != nullptr ? Cast<ATWWeapon>(Hand->HeldItem()) : nullptr;
+	}
+
+	// 字幕を読んだかではなく、実際にできたかで数える
+	const ETWMove Mode = Pawn.Mover().Mode;
+	int32 Did = Pawn.Mover().IsHooked() ? ETWLesson::Hook : 0;
+	Did |= Mode == ETWMove::WallRun || Mode == ETWMove::WallClimb ? ETWLesson::Wall : 0;
+	ETWAction Action = ETWAction::Striker;
+	int32 Rounds = 0;
+	bool bReady = false;
+	if (Gun != nullptr)
+	{
+		const FTWGun& Mech = Gun->Gun();
+		Action = Mech.Config().Action;
+		Rounds = Mech.TotalRounds();
+		bReady = Action == ETWAction::Revolver ? !Mech.IsCylinderOpen() : Mech.Chamber() == ETWRound::Live;
+		Did |= ETWLesson::Draw;
+		if (CoachGun.Get() != Gun)
+		{
+			bCoachFed = false;
+		}
+		else if (Rounds > CoachRounds)
+		{
+			bCoachFed = true;
+			CoachClock = FMath::Min(CoachClock, 1.5);
+		}
+		else if (Rounds == CoachRounds - 1 && !Mech.IsCylinderOpen())
+		{
+			Did |= ETWLesson::Shoot;
+			CoachClock = Rounds == 0 ? 0.0 : CoachClock;
+		}
+		Did |= bCoachFed && bReady ? ETWLesson::Reload : 0;
+	}
+	CoachGun = Gun;
+	CoachRounds = Rounds;
+
+	UTWSfx* const Sound = Sfx();
+	const FLinearColor Tint = TWInk::Teal();        // 無線と見分けられる色。この色の字幕は手ほどきだけ
+	const bool bFlat = Pawn.IsFlat();
+	const int32 Fresh = Did & ~Save->Lessons;
+	if (Fresh != 0)
+	{
+		Save->Lessons |= Fresh;
+		Save->Store();
+		CoachClock = 1.0;
+		CoachTold = 0;
+		if (Queue.Num() > 0 && Queue[0].Color == Tint)
+		{
+			Queue[0].Left = FMath::Min(Queue[0].Left, 0.3);     // 済んだ説明は引っ込める
+		}
+		if (Sound != nullptr)
+		{
+			Sound->Play2D(TEXT("S_UI_Confirm"), 0.4f);
+		}
+		if ((Fresh & ETWLesson::Hook) != 0)
+		{
+			Say(bFlat ? INVTEXT("押している間は巻き取る。S を押すと止まって振り子になる。") : INVTEXT("深く引くと巻き取り、緩めると振り子。腕を強く手前へ引けば加速する。"), Tint, 5.0);
+		}
+	}
+
+	CoachClock -= Dt;
+	if (CoachClock > 0.0 || Queue.Num() > 0)
+	{
+		return;
+	}
+	const bool bHub = Dir.Phase == ETWPhase::Hub && !Dir.IsStarted();
+	const bool bCalm = Dir.Phase == ETWPhase::Hub || Dir.Phase == ETWPhase::Travel;
+	const int32 Todo = ETWLesson::All & ~Save->Lessons;
+	FText Line;
+	if (bCalm && (Todo & ETWLesson::Draw) != 0)
+	{
+		Line = bFlat ? INVTEXT("数字の 1 で拳銃を抜け。2 から 5 で持ち替える。") : INVTEXT("右の腰へ手を伸ばし、グリップを握って拳銃を抜け。");
+	}
+	else if (bHub && (Todo & ETWLesson::Shoot) != 0)
+	{
+		Line = bFlat ? INVTEXT("的を狙い、左クリックで撃て。") : INVTEXT("的を狙い、引き金で撃て。残弾は左の手首に出る。");
+	}
+	else if (Gun != nullptr && (Todo & ETWLesson::Reload) != 0 && (bHub || Rounds == 0 || (bCoachFed && !bReady)))
+	{
+		if (bFlat)
+		{
+			Line = INVTEXT("R で弾を込めろ。");
+		}
+		else if (bCoachFed && !bReady)
+		{
+			Line = Action == ETWAction::Pump ? INVTEXT("先台を手前へ引き、前へ戻せ。")
+				: (Action == ETWAction::Revolver ? INVTEXT("手首を振って弾倉を閉じろ。A か X でもよい。") : INVTEXT("遊底を引いて放せ。後ろで止まっていれば A か X でもよい。"));
+		}
+		else
+		{
+			Line = Action == ETWAction::Pump ? INVTEXT("左前の腰から弾を取り、銃の下から込めろ。")
+				: (Action == ETWAction::Revolver ? INVTEXT("A か X で弾倉を開け、銃口を上げて薬莢を捨てろ。弾は左前の腰だ。") : INVTEXT("A か X で弾倉を落とし、左前の腰の弾倉を差し込め。"));
+		}
+	}
+	else if (bCalm && (Todo & ETWLesson::Hook) != 0)
+	{
+		Line = bFlat ? INVTEXT("壁か屋根を見て、Q か E を押し続けろ。フックが飛ぶ。") : INVTEXT("空の手を壁か屋根へ向け、引き金でフックを撃て。");
+	}
+	else if (bCalm && !bHub && (Todo & ETWLesson::Wall) != 0)
+	{
+		Line = INVTEXT("壁へ斜めに走り、当たる手前で跳べ。そのまま壁を走れる。");
+	}
+	else if (bHub && !bCoachSent)
+	{
+		bCoachSent = true;
+		Line = bFlat ? INVTEXT("準備ができたら開始レバーだ。F で握ったまま下を向け。") : INVTEXT("準備ができたら開始レバーを握り、手前へ引け。手首の矢印が指す先だ。");
+	}
+	if (Line.IsEmpty())
+	{
+		return;
+	}
+	CoachClock = 14.0 + 10.0 * FMath::Min(CoachTold, 5);
+	++CoachTold;
+	Say(Line, Tint, 6.0);
+	if (Sound != nullptr)
+	{
+		Sound->Play2D(TEXT("S_UI_Click"), 0.3f, 1.2f);
 	}
 }
 
@@ -988,7 +1122,8 @@ void ATWGameMode::Begin()
 	}
 	Queue.Reset();
 	Radio(INVTEXT("こちら管制。三つの制御塔が番機に奪われた。"));
-	Radio(INVTEXT("第一制御塔へ向かえ。屋根伝いが早い。"));
+	Radio(INVTEXT("第一制御塔へ向かえ。方角は左の手首に出る。"));
+	Radio(INVTEXT("的の横の滑車に跳びついてつかめ。塔まで一息だ。"));
 }
 
 void ATWGameMode::StartMission()

@@ -60,6 +60,9 @@ def script(o):
             elif p == 'mai':
                 L += ['key tap key.ninkai.keshin', f'wait {LEN[p]}']
         L += ['film stop', D + 'cancel', 'fast 60']
+    if o.server:
+        L[:1] = ['world server', 'console op Shinobi8', 'wait 20', 'cmd gamemode creative', 'cmd difficulty normal', 'wait 10']
+        L = [x for x in L if not x.endswith('#restore')]
     return '\n'.join(L + ['quit']) + '\n'
 
 

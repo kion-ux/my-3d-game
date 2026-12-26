@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "T T",
+  "KTK",
+  "TTT"
+ ],
+ "key": {
+  "T": {
+   "item": "ninkai:tamahagane"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:kurogane_doumaru",
+  "count": 1
+ }
+}

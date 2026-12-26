@@ -13,6 +13,7 @@ import dev.kiso.ninkai.client.model.NkClock;
 import dev.kiso.ninkai.core.NkAttachments;
 import dev.kiso.ninkai.jutsu.CastState;
 import dev.kiso.ninkai.jutsu.HandSign;
+import dev.kiso.ninkai.mobility.MoveCues;
 import dev.kiso.ninkai.ninja.MoveState;
 import dev.kiso.ninkai.ninja.NinjaStatus;
 import dev.kiso.ninkai.util.NkId;
@@ -112,6 +113,7 @@ public final class HumanAnimator {
         }
         a.tick(e);
         if (a.facesAim()) e.yBodyRot = Mth.approachDegrees(e.yBodyRot, e.yHeadRot, 25F);
+        else if (a.facesFoe()) e.yBodyRot = Mth.approachDegrees(e.yBodyRot, e.yHeadRot, 60F); // 瞬身の姿は、見ている向きを基準に8方向ぶん書いてある
     }
 
     /** 忍モードへの切り替わり 0..1（滑らか） */
@@ -281,7 +283,11 @@ public final class HumanAnimator {
         String want = "";
         boolean mirror = false;
         switch (m) {
-            case NINJA_RUN -> want = wield != null && has(wield.running(e)) ? wield.running(e) : "ninja_run";
+            case NINJA_RUN, SHIKKU -> {
+                // 疾駆の姿は速さだけで決める。押し続けている間も、離して勢いが落ちていく間も、他人の画面でも同じに見える
+                fast = dist > (fast ? 0.57F : 0.64F) && (dx * -Mth.sin(e.yBodyRot * Mth.DEG_TO_RAD) + dz * Mth.cos(e.yBodyRot * Mth.DEG_TO_RAD)) > dist * 0.6;
+                want = wield != null && has(wield.running(e)) ? wield.running(e) : fast && has("shikku") ? "shikku" : "ninja_run";
+            }
             case WATER_RUN -> want = has("water_run") ? "water_run" : "ninja_run";
             case WALL_RUN_LEFT -> want = "wall_run_left";
             case WALL_RUN_RIGHT -> {
@@ -292,9 +298,7 @@ public final class HumanAnimator {
             case WALL_CLIMB -> want = "wall_climb";
             case WALL_CLING -> want = "wall_cling";
             case DASH -> {
-                float yaw = e.yBodyRot * Mth.DEG_TO_RAD, fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
-                double f = dx * fx + dz * fz, r = -dx * fz + dz * fx;
-                want = moveName.startsWith("dash") ? moveName : Math.abs(f) >= Math.abs(r) ? f >= 0 ? "dash_f" : "dash_b" : r > 0 ? "dash_r" : "dash_l";
+                want = moveName.startsWith("dash") ? moveName : dist < 0.05F ? "dash_f" : MoveCues.groundClip(MoveCues.side(e.yBodyRot, new net.minecraft.world.phys.Vec3(dx, 0, dz)));
             }
             case AIR_JUMP -> want = "air_jump";
             case GLIDE -> want = dev.kiso.ninkai.item.gaitou.Gaitou.worn(e) && has("glide_gaitou") ? "glide_gaitou" : "glide";
@@ -320,9 +324,11 @@ public final class HumanAnimator {
             moveName = key;
             if (want.equals("dive") || want.startsWith("slide")) for (Playing pl : actions) if (BODY_MOVE.matcher(pl.clip.id.getPath()).matches()) pl.stop(now);
             if (!want.isEmpty()) {
+                Playing was = loco.isEmpty() ? null : loco.getLast();
                 move = new Playing(ClipLibrary.get("player/" + want), mirror, 1F, now);
-                boolean run = want.endsWith("run") || want.startsWith("wall_run") || want.equals("wall_climb");
-                if (run) move.phase = move.phaseO = 0F;
+                boolean run = strides(want) || want.startsWith("wall_run") || want.equals("wall_climb");
+                // 走りから走りへ移る時は、足の運びを引き継ぐ
+                if (run) move.phase = move.phaseO = was != null && !Float.isNaN(was.phase) && strides(want) && strides(was.clip.id.getPath()) ? Mth.frac(was.phase / was.clip.length) * move.clip.length : 0F;
                 if (want.equals("wire_swing")) move.phase = move.phaseO = WirePose.phase(e) * move.clip.length;
                 if (want.equals("flow_air")) {
                     swap = !swap; // 跳ぶたびに前へ出る膝を替える
@@ -349,7 +355,7 @@ public final class HumanAnimator {
                 continue;
             }
             float d = p.clip.id.getPath().endsWith("wall_climb") ? (float) Math.abs(e.getY() - e.yo) : dist;
-            p.phase += Math.max(d, 0.02F) / STRIDE * p.clip.length;
+            p.phase += Math.max(d, 0.02F) / (p.clip.id.getPath().endsWith("shikku") ? 5.2F : STRIDE) * p.clip.length;
         }
         // 忍モードの立ち姿
         String kamae = wield != null && has(wield.standing(e)) ? wield.standing(e) : "idle_ninja";
@@ -376,9 +382,11 @@ public final class HumanAnimator {
     }
 
     /** 体の動きそのものを表すクリップ。急降下や滑り込みに入ったら、すぐ譲る */
-    private static final java.util.regex.Pattern BODY_MOVE = java.util.regex.Pattern.compile("player/(leap|air_jump|land_.*|tri_.|vault_.*|dash_.|wire_.*)");
+    private static final java.util.regex.Pattern BODY_MOVE = java.util.regex.Pattern.compile("player/(leap|air_jump|land_.*|tri_.|vault_.*|dash_.*|wire_.*)");
 
     private int quiet, crouch;
+    /** 疾駆の姿で走っているか */
+    private boolean fast;
     private boolean swap;
     /** 直前と今の tick に動いた量。急降下で体を落ちる向きへ沿わせる */
     private net.minecraft.world.phys.Vec3 went = net.minecraft.world.phys.Vec3.ZERO, wentO = net.minecraft.world.phys.Vec3.ZERO;
@@ -397,6 +405,10 @@ public final class HumanAnimator {
     /** 敵対する生き物がそばにいるか */
     private static boolean threatened(LivingEntity e) {
         return !e.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(12), o -> o != e && o.isAlive() && o instanceof net.minecraft.world.entity.monster.Enemy).isEmpty();
+    }
+
+    private static boolean strides(String clip) {
+        return clip.endsWith("run") && !clip.contains("wall") || clip.endsWith("shikku");
     }
 
     private static boolean has(String name) {
@@ -468,6 +480,12 @@ public final class HumanAnimator {
     /** 詠唱中は体を狙いの方向へ向ける */
     boolean facesAim() {
         return phase != CastState.Phase.NONE || forcedSign != null;
+    }
+
+    /** 瞬身の間は、体を見ている向きへ保つ（バニラは進む向きへ体を回すので、横や後ろの姿が崩れる） */
+    private boolean facesFoe() {
+        for (Playing p : actions) if (!p.stopping() && p.clip.id.getPath().startsWith("player/dash_") && NkClock.now() - p.start < p.clip.length - 2) return true;
+        return false;
     }
 
     public CastState.Phase phase() {

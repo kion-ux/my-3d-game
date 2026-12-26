@@ -1,5 +1,4 @@
 {
-  "subtitles.ninkai.move.dash": "Quick dash",
   "subtitles.ninkai.move.air_jump": "Air step",
   "subtitles.ninkai.move.wall_jump": "Wall kick",
   "subtitles.ninkai.move.charge_jump": "Mighty leap",
@@ -11,6 +10,10 @@
   "subtitles.ninkai.move.wall_step": "Runs along the wall",
   "subtitles.ninkai.move.water_step": "Runs on water",
   "subtitles.ninkai.move.slide": "Slides in",
+  "subtitles.ninkai.move.dash": "Bursts into a sprint",
+  "subtitles.ninkai.move.dash_side": "Darts sideways",
+  "subtitles.ninkai.move.dash_air": "Twists through the air",
+  "subtitles.ninkai.move.dash_brake": "Skids to a stop",
   "subtitles.ninkai.move.slide_run": "Slides along",
   "subtitles.ninkai.move.slide_water": "Skims the water",
   "subtitles.ninkai.move.leap_charge": "Coils to leap",

@@ -1,0 +1,7 @@
+{
+ "parent": "item/generated",
+ "textures": {
+  "layer0": "ninkai:item/kurogane_haidate",
+  "layer1": "ninkai:item/kurogane_haidate_ue"
+ }
+}

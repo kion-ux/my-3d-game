@@ -61,7 +61,9 @@ public final class NkDraw {
             pass(m, model, buffers.getBuffer(NkRenderTypes.depth(texture)), light, overlay, 0xFFFFFFFF, lod, cull, Kind.SOLID);
             pass(m, model, buffers.getBuffer(RenderType.entityTranslucentCull(texture)), light, overlay, color, lod, cull, Kind.ALL);
         } else {
-            pass(m, model, buffers.getBuffer(RenderType.entityCutout(texture)), light, overlay, color, lod, cull, Kind.SOLID);
+            RenderType solid = RenderType.entityCutout(texture);
+            VertexConsumer out = m.foil ? com.mojang.blaze3d.vertex.VertexMultiConsumer.create(new Glint(buffers.getBuffer(RenderType.entityGlintDirect())), buffers.getBuffer(solid)) : buffers.getBuffer(solid);
+            pass(m, model, out, light, overlay, color, lod, cull, Kind.SOLID);
             if (model.hasTranslucent) pass(m, model, buffers.getBuffer(RenderType.entityTranslucentCull(texture)), light, overlay, color, lod, cull, Kind.TRANSLUCENT);
         }
         ResourceLocation glow = m.glowTexture != null ? m.glowTexture : model.glow;
@@ -69,6 +71,41 @@ public final class NkDraw {
         if (glow != null && strength > 0.02F) {
             int c = model.glowAdditive ? 0xFF000000 | gray(strength) : (int) (strength * 255F) << 24 | 0xFFFFFF;
             pass(m, model, buffers.getBuffer(NkRenderTypes.glow(glow, model.glowAdditive)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, c, lod, cull, Kind.GLOW);
+        }
+    }
+
+    /** 付与の光。模型の絵は1面が小さいので、そのままの UV では光の筋が1面に収まらず、ほとんど見えない */
+    private record Glint(VertexConsumer out) implements VertexConsumer {
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            out.addVertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int r, int g, int b, int a) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            out.setUv(u * 7F, v * 7F);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
         }
     }
 

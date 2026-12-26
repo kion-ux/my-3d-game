@@ -41,7 +41,7 @@ blocks = {}
 for f in load(RES / 'ninkai_blocks/index.json').get('files', []):
     blocks |= load(RES / f'ninkai_blocks/{f}.json').get('blocks', {})
 no_item = set(re.findall(r'BLOCKS\.registerBlock\(\s*"(\w+)"', src)) | set(re.findall(r'BLOCKS\.register\(\s*"(\w+)"', src))
-items = set(re.findall(r'(?:ITEMS\.register(?:Item|SimpleItem|SimpleBlockItem)?|\b(?:tool|scroll|weapon|armor|wear|food|egg))\(\s*"(\w+)"', src)) | set(blocks)
+items = set(re.findall(r'(?:ITEMS\.register(?:Item|SimpleItem|SimpleBlockItem)?|\b(?:tool|scroll|weapon|armor|wear|food|egg|cloak))\(\s*"(\w+)"', src)) | set(blocks)
 
 # ------------------------------------------------------------ 言葉
 lang = {}

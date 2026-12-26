@@ -94,58 +94,6 @@ def wall_cling():
     return c
 
 
-def dash_f():
-    """瞬身・前。1tickで伸び切り、矢のように保ってから足を回収する。"""
-    c = Clip('player/dash_f', 9, mask='full', fade=(.5, 3), air=True)
-    c.key(0, hips=(-18, 10, 0), hips_pos=(0, -4.6, 0), torso=(-18, 0, 0), chest=(-16, 0, 0), head=(38, -6, 0), arm_r=(20, 0, 10), forearm_r=(80, 0, 0), arm_l=(20, 0, -10), forearm_l=(80, 0, 0),
-          hand_r=(0, 0, 0), hand_l=(0, 0, 0), foot_r=(2, 0, 4, -30), foot_l=(-2, 0, -3, 0), knee_r=0, knee_l=0)
-    ext = dict(hips=(-34, 10, 0), hips_pos=(0, -4.2, -2.4), torso=(-20, -4, 0), chest=(-20, -6, 0), head=(62, 0, 0), arm_r=(-74, -12, 16), forearm_r=(0, 0, 0), arm_l=(-74, 12, -16), forearm_l=(0, 0, 0),
-               hand_r=(-14, 0, 6), hand_l=(-14, 0, -6), foot_r=(1.8, 3.2, 12.2, -78), foot_l=(-2, 2.6, -6.4, 10), knee_r=0, knee_l=0)
-    c.key(1.4, ext, ease='out_expo')
-    c.hold(1.4, 5.2, dict(hips=(-3, 0, 0), foot_r=(0, 1, .4, 0, 0), foot_l=(0, -.6, -1, 0, 0), arm_r=(-5, 0, 2), arm_l=(-5, 0, -2), hips_pos=(0, .5, -.4)))
-    c.key(7, RUNISH, ease='inout_sine')
-    c.key(9, STANCE, ease='inout_sine')
-    c.lag(arm_r=.4, arm_l=.4, hand_r=.8, hand_l=.8)
-    c.ev([0, 'sound:taijutsu.whoosh_light'], [1, 'fx:core/step_dust@root'])
-    c.cam(rot=[[0, 0, 0, 0], [1.2, -1.6, 0, 0, 'out_expo'], [9, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.2, 0, -.6, -.8, 'out_expo'], [9, 0, 0, 0, 'inout_sine']])
-    return c
-
-
-RUNISH = dict(hips=(-14, 4, 0), hips_pos=(0, -2.6, -.6), torso=(-13, 0, 0), chest=(-14, 0, 0), head=(36, 4, 0), arm_r=(-40, 0, 14), forearm_r=(28, 0, 0), arm_l=(-20, 0, -14), forearm_l=(36, 0, 0),
-              foot_r=(2, 1.6, 4, -30), foot_l=(-2, 0, -4.4, 6), knee_r=4, knee_l=4)
-
-
-def dash_b():
-    """瞬身・後ろ。両足で地を蹴り、体を丸めて低く跳び退く。"""
-    c = Clip('player/dash_b', 9, mask='full', fade=(.5, 3), air=True)
-    c.key(0, STANCE, hips_pos=(0, -4, -1), torso=(-20, 0, 0), chest=(-16, 0, 0), head=(26, 10, 0))
-    c.key(1.3, hips=(20, -8, 0), hips_pos=(0, .2, 1.6), torso=(-24, 0, 0), chest=(-26, 0, 0), head=(24, 8, 0), arm_r=(72, 0, 12), forearm_r=(34, 0, 0), arm_l=(80, 0, -14), forearm_l=(26, 0, 0),
-          foot_r=(2.4, 4.2, -8.2, 24), foot_l=(-2.4, 2.6, -9.6, 20), knee_r=10, knee_l=10, ease='out_expo')
-    c.hold(1.3, 4.8, dict(hips=(4, 0, 0), foot_r=(0, -.8, 1.0, 0, 0), foot_l=(0, -.6, 1.2, 0, 0), hips_pos=(0, .4, .2), arm_r=(6, 0, 2), arm_l=(6, 0, -2)))
-    c.key(6.4, hips=(-10, -14, 0), hips_pos=(0, -4.6, .6), torso=(-18, -4, 0), chest=(-16, -6, 0), head=(36, 26, 0), arm_r=(-34, 0, 26), forearm_r=(40, 0, 0), arm_l=(44, 0, -16), forearm_l=(48, 0, 0),
-          foot_r=(3.2, 0, 5.2, -8, 26), foot_l=(-2.8, 0, -4.8, 0, 4), knee_r=14, knee_l=10, ease='out_quad')
-    c.key(9, STANCE, ease='inout_sine')
-    c.lag(arm_r=.5, arm_l=.7, head=.3)
-    c.ev([0, 'sound:taijutsu.whoosh_light'], [.5, 'fx:core/step_dust@root'], [6, 'fx:core/step_dust@root'])
-    c.cam(rot=[[0, 0, 0, 0], [1.2, 1.4, 0, 0, 'out_expo'], [9, 0, 0, 0, 'inout_sine']])
-    return c
-
-
-def dash_l():
-    """瞬身・左。体を進む側へ倒し、残した脚が一直線に尾を引く。"""
-    c = Clip('player/dash_l', 9, mask='full', fade=(.5, 3), air=True)
-    c.key(0, STANCE, hips_pos=(1, -4.4, 0), hips=(-6, 6, -6), torso=(-12, 0, -8), chest=(-10, 0, -8), head=(20, 0, 10), foot_r=(3.4, 0, 1, 0, 10), foot_l=(-1.6, 0, -1, 0, 10))
-    c.key(1.3, hips=(-10, 12, 30), hips_pos=(-3.4, -4.6, -.6), torso=(-14, 4, 12), chest=(-12, 6, 10), head=(28, -14, -34), arm_r=(-10, 0, 62), forearm_r=(12, 0, 0), arm_l=(38, 0, -24), forearm_l=(30, 0, 0),
-          foot_r=(11.6, 1.2, 2.4, -20, 30), foot_l=(-5.6, 1.6, -2.4, 0, 26), knee_r=20, knee_l=26, ease='out_expo')
-    c.hold(1.3, 5.0, dict(hips=(0, 2, 3), foot_r=(.4, .8, .4, -10, 0), arm_r=(-6, 0, 6), hips_pos=(-.5, .3, 0), foot_l=(-.6, -.6, 0, 0, 0)))
-    c.key(6.6, STANCE, hips_pos=(-.8, -3.8, 0), hips=(-6, -8, 8), torso=(-12, 0, 6), chest=(-10, -4, 4), head=(24, 16, -12), foot_l=(-3.6, 0, -2.6, 0, 14), foot_r=(4.0, 0, 3.4, -6, 26), arm_r=(-30, 0, 40), ease='out_quad')
-    c.key(9, STANCE, ease='inout_sine')
-    c.lag(arm_r=.6, arm_l=.4, head=.3, foot_r=.2)
-    c.ev([0, 'sound:taijutsu.whoosh_light'], [.5, 'fx:core/step_dust@root'])
-    c.cam(rot=[[0, 0, 0, 0], [1.2, 0, 0, 2.2, 'out_expo'], [9, 0, 0, 0, 'inout_sine']])
-    return c
-
-
 def air_jump():
     """空中跳躍。膝を抱えて前方へ1回転し、体を開いて抜ける。"""
     c = Clip('player/air_jump', 13, mask='full', fade=(1, 4), air=True)
@@ -247,7 +195,7 @@ def substitute():
     return c
 
 
-ALL = [water_run, wall_run_left, wall_climb, wall_cling, dash_f, dash_b, dash_l, air_jump, glide, glide_gaitou, chakra_charge, fall, parry, substitute]
+ALL = [water_run, wall_run_left, wall_climb, wall_cling, air_jump, glide, glide_gaitou, chakra_charge, fall, parry, substitute]
 
 
 def clips():
@@ -255,6 +203,5 @@ def clips():
     for f in ALL:
         c = f()
         out[c.path] = c
-    for a, b in (('player/wall_run_left', 'player/wall_run_right'), ('player/dash_l', 'player/dash_r')):
-        out[b] = out[a].mirrored(b)
+    out['player/wall_run_right'] = out['player/wall_run_left'].mirrored('player/wall_run_right')
     return out

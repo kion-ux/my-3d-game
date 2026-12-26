@@ -1,0 +1,15 @@
+{
+ "parent": "item/generated",
+ "textures": {
+  "layer0": "ninkai:item/hyottoko_men"
+ },
+ "display": {
+  "head": {
+   "scale": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

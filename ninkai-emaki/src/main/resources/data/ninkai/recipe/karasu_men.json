@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "SMS",
+  "PPP",
+  " K "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:feather"
+  },
+  "M": {
+   "item": "ninkai:sumi"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:karasu_men",
+  "count": 1
+ }
+}

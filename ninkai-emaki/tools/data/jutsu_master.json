@@ -4212,7 +4212,7 @@
   "type": "INSTANT",
   "chakra": 95,
   "cooldown": 1200,
-  "pose": "cast_raise",
+  "pose": "jutsu_sanjakudama",
   "ai": [
    6,
    32

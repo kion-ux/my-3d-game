@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "SMS",
+  "PPP",
+  " K "
+ ],
+ "key": {
+  "S": {
+   "item": "ninkai:shuniku"
+  },
+  "M": {
+   "item": "minecraft:bone"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  }
+ },
+ "result": {
+  "id": "ninkai:oni_men",
+  "count": 1
+ }
+}

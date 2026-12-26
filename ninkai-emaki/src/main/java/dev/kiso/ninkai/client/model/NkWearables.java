@@ -66,6 +66,82 @@ public final class NkWearables {
 
     private NkWearables() {}
 
+    /** 一人称の腕と脚にも描く物。模型の名の頭で選ぶ */
+    private static final List<String> IN_VIEW = new CopyOnWriteArrayList<>();
+    private static final Map<Object, Worn> VIEW = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    private static final Map<NkModel, boolean[][]> LIMBS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * 名の頭が prefix の模型を、一人称で見える腕と脚にも描く（素手・地図・忍モードの両腕、滑り込みの脚）。
+     * 映るのは arm_ forearm_ hand_（脚は leg_ shin_ foot_）の骨とその子だけ。名の頭が {@code sode} の骨は、視界をふさぐ肩の物として外す。
+     * 細腕の人では、腕の骨を太腕の寸法から締める。
+     */
+    public static void inView(String prefix) {
+        IN_VIEW.add(prefix);
+    }
+
+    private static boolean inView(ResourceLocation model) {
+        for (String s : IN_VIEW) if (model.getPath().startsWith(s)) return true;
+        return false;
+    }
+
+    private static final String[][] LIMB = {{"arm_r", "forearm_r", "hand_r"}, {"arm_l", "forearm_l", "hand_l"}, {"leg_r", "shin_r", "foot_r"}, {"leg_l", "shin_l", "foot_l"}};
+
+    /** 骨ごとに、その手足に付いているか */
+    private static boolean[] limb(NkModel model, int which) {
+        return LIMBS.computeIfAbsent(model, m -> {
+            boolean[][] all = new boolean[LIMB.length][m.bones.length];
+            for (int i = 0; i < LIMB.length; i++) {
+                List<String> names = List.of(LIMB[i]);
+                for (NkModel.Bone b : m.bones) all[i][b.index] = !b.name.startsWith("sode") && (names.contains(b.name) || b.parent >= 0 && all[i][b.parent]);
+            }
+            return all;
+        })[which];
+    }
+
+    /** 太腕(4px)で作った腕の物を、細腕(3px)に合わせて締める。胴の側の面(X=±4)を動かさない。骨の支点は体の側が細腕の値で答える */
+    private static void slim(NkModel.Bone b, Matrix4f out) {
+        boolean arm = b.name.startsWith("arm_");
+        if (!arm && !b.name.startsWith("forearm_") && !b.name.startsWith("hand_")) return;
+        float side = b.name.endsWith("_l") ? -1F : 1F, in = side * (arm ? -1F : -1.5F);
+        out.translate(in, arm ? 0.5F : 0F, 0F).scale(0.82F, 1F, 1F).translate(b.px - side * 4F, 0F, 0F);
+    }
+
+    /**
+     * 一人称の手足1本に、着ている物を重ねる。
+     *
+     * @param which 0=右腕 1=左腕 2=右脚 3=左脚 @param body 骨の局所(px) → 束縛姿勢のモデル座標(px) @param root モデル座標(px) → pose の空間
+     */
+    public static void view(LivingEntity e, int which, java.util.function.BiPredicate<String, Matrix4f> body, boolean slim, Matrix4f pose, Matrix4f root, MultiBufferSource buffers, int light) {
+        MODELS.clear();
+        STYLES.clear();
+        for (Provider p : PROVIDERS) p.collect(e, COLLECTOR);
+        if (MODELS.isEmpty()) return;
+        Worn worn = VIEW.computeIfAbsent(e, k -> new Worn());
+        Matrix4f full = pose.mul(root, new Matrix4f()), bone = new Matrix4f();
+        double now = NkClock.now();
+        for (int i = 0; i < MODELS.size(); i++) {
+            if (!inView(MODELS.get(i))) continue;
+            NkModelInstance m = worn.parts.computeIfAbsent(new Key(MODELS.get(i), which), k -> new NkModelInstance(k.model()));
+            NkModel model = m.model();
+            if (model == null) continue;
+            if (m.entity() == null) m.entity(e);
+            STYLES.get(i).accept(m);
+            boolean[] show = limb(model, which);
+            for (NkModel.Bone b : model.bones) {
+                boolean on = show[b.index] && !(b.name.endsWith("_slim") && !slim) && !(b.name.endsWith("_wide") && slim);
+                m.hidden[b.index] = !on; // 親(胴)を隠しても、腕と脚は残す
+                boolean mine = on && body.test(b.name, bone);
+                if (mine && slim) slim(b, bone);
+                m.external(b.index, mine ? bone : null);
+            }
+            m.dissolve = 0F;
+            m.springsEnabled = false;
+            m.updateFrom(now, full, 0F);
+            NkDraw.model(m, pose, root, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, NkDraw.Visibility.NORMAL);
+        }
+    }
+
     public static void provide(Provider provider) {
         PROVIDERS.add(provider);
     }
@@ -84,6 +160,7 @@ public final class NkWearables {
 
     static void clear() {
         WORN.clear();
+        VIEW.clear();
         dev.kiso.ninkai.client.cloth.Cloths.clear();
     }
 
@@ -139,8 +216,11 @@ public final class NkWearables {
             if (model == null) continue;
             if (m.entity() == null) m.entity(e);
             STYLES.get(i).accept(m);
+            boolean fit = slim && inView(MODELS.get(i));
             for (NkModel.Bone b : model.bones) {
-                m.external(b.index, body.bone(b, bone) ? bone : null);
+                boolean on = body.bone(b, bone);
+                if (on && fit) slim(b, bone);
+                m.external(b.index, on ? bone : null);
                 if (b.name.endsWith("_slim")) m.visible(b.name, slim);
                 else if (b.name.endsWith("_wide")) m.visible(b.name, !slim);
             }

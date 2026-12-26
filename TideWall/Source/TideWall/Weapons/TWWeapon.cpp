@@ -925,6 +925,7 @@ void ATWWeapon::TickRack(double Dt)
 	{
 		return;
 	}
+	const bool bTurn = RackT < 0.5;
 	RackT += Dt / TWWeaponTune::RackTime;
 	const double Travel = Def->Gun.ActionTravel;
 	Mech.GrabAction(true);
@@ -935,7 +936,10 @@ void ATWWeapon::TickRack(double Dt)
 		HandlePull = Id.Handle != INDEX_NONE ? Pull / Travel * PartMax(Id.Handle) : 0.0;
 		return;
 	}
-	Mech.PullAction(Travel);                     // フレームが飛んでも引き切る
+	if (bTurn)
+	{
+		Mech.PullAction(Travel);                 // フレームが飛んでも引き切る。折り返しの 1 回だけ。閉じた後にも引くと、込めた弾を捨ててしまう
+	}
 	if (Def->Gun.Action != ETWAction::Pump)
 	{
 		RackT = -1.0;
@@ -963,6 +967,15 @@ void ATWWeapon::AutoReload()
 		: Mech.TotalRounds() >= Def->Gun.Capacity;
 	if (Rig->Reserve(ItemId) <= 0 || bFull)
 	{
+		// 途中で持ち替えると、弾はあるのに薬室が空か、弾倉が開いたままになる。足りない一手だけを済ませる
+		if (Def->Gun.Action == ETWAction::Revolver)
+		{
+			Mech.CloseCylinder();
+		}
+		else if (Mech.Chamber() != ETWRound::Live && Mech.MagRounds() > 0 && !Mech.ReleaseLock())
+		{
+			StartRack();
+		}
 		return;
 	}
 	AutoT = 0.0;
@@ -972,9 +985,10 @@ void ATWWeapon::AutoReload()
 void ATWWeapon::TickAuto(double Dt)
 {
 	const ATWPawn* Pawn = Main.IsValid() ? Main->Pawn() : nullptr;
-	if (Def->Gun.Action == ETWAction::Pump && AutoT < 0.0 && RackT < 0.0 && Pawn && Pawn->IsFlat() && Mech.Chamber() == ETWRound::Spent)
+	const bool bPumpDue = Mech.Chamber() == ETWRound::Spent || (Mech.Chamber() == ETWRound::None && (Mech.MagRounds() > 0 || Mech.ActionPos() > 0.0));
+	if (Def->Gun.Action == ETWAction::Pump && AutoT < 0.0 && RackT < 0.0 && Pawn && Pawn->IsFlat() && bPumpDue)
 	{
-		StartRack();                             // 確認用モードには先台を引く手が無い
+		StartRack();                             // 確認用モードには先台を引く手が無い。持ち替えで止まった続きもここで済む
 	}
 	if (AutoT < 0.0)
 	{

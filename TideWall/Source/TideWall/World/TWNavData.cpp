@@ -112,14 +112,14 @@ bool ATWNavData::PickSpawn(int32 Stage, int32 Kind, const FVector& Player, const
 		const bool bInView = Dist > 1.0 && FVector::DotProduct(To / Dist, Look) > 0.55;
 		if (bInView)
 		{
-			bool bHidden = false;
+			bool bCovered = false;
 			if (W != nullptr)
 			{
 				FHitResult Hit;
 				const FCollisionQueryParams Params(SCENE_QUERY_STAT(TWSpawnSight), false);
-				bHidden = W->LineTraceSingleByObjectType(Hit, Eye, Eye + To, FCollisionObjectQueryParams(TWChannel::Static), Params);
+				bCovered = W->LineTraceSingleByObjectType(Hit, Eye, Eye + To, FCollisionObjectQueryParams(TWChannel::Static), Params);
 			}
-			Score -= bHidden ? 0.0 : 2.0;
+			Score -= bCovered ? 0.0 : 2.0;
 		}
 		// 同じ所に続けて重ねない
 		if (Registry != nullptr)

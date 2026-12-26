@@ -381,6 +381,15 @@ void UTWMenuPanel::Refresh(double Dt, ATWPawn& Pawn, ATWGameMode* Mode)
 		return;
 	}
 	Age += Dt;
+	if (bUnsaved)
+	{
+		// 頁を開いたままアプリを終えられても、変えた設定を失わない
+		SaveIn -= Dt;
+		if (SaveIn <= 0.0)
+		{
+			SaveSettings();
+		}
+	}
 	if (Armed != INDEX_NONE)
 	{
 		ArmedLeft -= Dt;
@@ -685,5 +694,6 @@ void UTWMenuPanel::ChangeSetting(int32 Row, int32 Step, ATWPawn& Pawn)
 		return;
 	}
 	bUnsaved = true;
+	SaveIn = 1.0;
 	Pawn.ApplySettings();
 }

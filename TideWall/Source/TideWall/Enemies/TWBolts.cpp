@@ -61,45 +61,48 @@ ATWBolts* ATWBolts::Get(const UObject* Context)
 	return Found;
 }
 
+void ATWBolts::BeginPlay()
+{
+	Super::BeginPlay();
+	// 最初の一発で読み込みと部品作りが重ならないよう、戦いの前に作っておく
+	UStaticMesh* const Orb = TWAssets::MeshOrNull(TEXT("SM_Orb"));
+	UMaterialInterface* const Look = TWAssets::Material(TEXT("M_FxBolt"));
+	if (Orb != nullptr)
+	{
+		Cores = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+		Cores->SetMobility(EComponentMobility::Movable);
+		Cores->SetupAttachment(GetRootComponent());
+		Cores->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Cores->SetCanEverAffectNavigation(false);
+		Cores->SetCastShadow(false);
+		Cores->SetStaticMesh(Orb);
+		if (Look != nullptr)
+		{
+			Cores->SetMaterial(0, Look);
+		}
+		Cores->SetNumCustomDataFloats(3);
+		Cores->RegisterComponent();
+		// 数は最初に確保し、以後は足し引きしない
+		TArray<FTransform> Start;
+		Start.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), TWBolts_Max * 2);
+		Start.Emplace(FQuat::Identity, FVector(-TWBolts_Corner), FVector(0.001));
+		Start.Emplace(FQuat::Identity, FVector(TWBolts_Corner), FVector(0.001));
+		Cores->AddInstances(Start, false, true, false);
+		for (int32 I = 0; I < TWBolts_Max * 2; ++I)
+		{
+			// 尾は芯より暗く
+			const float Level = I % 2 == 0 ? 1.0f : 0.35f;
+			const float Data[3] = { TWBolts_Color.R * Level, TWBolts_Color.G * Level, TWBolts_Color.B * Level };
+			Cores->SetCustomData(I, TArrayView<const float>(Data, 3), I + 1 == TWBolts_Max * 2);
+		}
+	}
+}
+
 void ATWBolts::Launch(const FVector& From, const FVector& Velocity, double Damage, double Radius, AActor* Source)
 {
 	if (From.ContainsNaN() || Velocity.ContainsNaN() || Velocity.SizeSquared() < 1.0)
 	{
 		return;
-	}
-	if (Cores == nullptr)
-	{
-		UStaticMesh* const Orb = TWAssets::MeshOrNull(TEXT("SM_Orb"));
-		UMaterialInterface* const Look = TWAssets::Material(TEXT("M_FxBolt"));
-		if (Orb != nullptr)
-		{
-			Cores = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
-			Cores->SetMobility(EComponentMobility::Movable);
-			Cores->SetupAttachment(GetRootComponent());
-			Cores->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Cores->SetCanEverAffectNavigation(false);
-			Cores->SetCastShadow(false);
-			Cores->SetStaticMesh(Orb);
-			if (Look != nullptr)
-			{
-				Cores->SetMaterial(0, Look);
-			}
-			Cores->SetNumCustomDataFloats(3);
-			Cores->RegisterComponent();
-			// 数は最初に確保し、以後は足し引きしない
-			TArray<FTransform> Start;
-			Start.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), TWBolts_Max * 2);
-			Start.Emplace(FQuat::Identity, FVector(-TWBolts_Corner), FVector(0.001));
-			Start.Emplace(FQuat::Identity, FVector(TWBolts_Corner), FVector(0.001));
-			Cores->AddInstances(Start, false, true, false);
-			for (int32 I = 0; I < TWBolts_Max * 2; ++I)
-			{
-				// 尾は芯より暗く
-				const float Level = I % 2 == 0 ? 1.0f : 0.35f;
-				const float Data[3] = { TWBolts_Color.R * Level, TWBolts_Color.G * Level, TWBolts_Color.B * Level };
-				Cores->SetCustomData(I, TArrayView<const float>(Data, 3), I + 1 == TWBolts_Max * 2);
-			}
-		}
 	}
 	if (Bolts.Num() >= TWBolts_Max)
 	{

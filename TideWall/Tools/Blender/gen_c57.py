@@ -343,6 +343,7 @@ def upper():
     sub(u, cyl(1.275, 3.4, (16.5, 0, BZ), "X", 32))
     sub(u, bx(-1.0, 15.2, -1.12, 1.12, PART - 0.5, BZ - 0.4))
     sub(u, bx(-2.2, 14.2, -0.68, 0.68, BZ + 0.9, BZ + 2.30))
+    sub(u, bx(15.1, 15.8, -0.95, 0.95, PART - 0.5, BZ - 0.95))                # 弾頭と送り板の先が通る給弾の逃げ
     sub(u, cyl(0.27, 3.0, (16.4, 0, BZ + 1.62), "X", 10))
     # 排莢口と、蓋が収まる浅い座
     sub(u, pocket(rect(11.85, BZ - 0.13, 6.75, 2.06, 0.14, 2), -1.65, -1.74, "XZ", 0.02))
@@ -769,6 +770,7 @@ def bolt_head():
 def charging_handle():
     b = prism([(-0.64, BZ + 1.74), (0.64, BZ + 1.74), (0.64, BZ + 2.26), (-0.64, BZ + 2.26)], -2.4, 13.0, "YZ", c=0.05)
     sub(b, bx(-1.0, 14, -0.46, 0.46, BZ + 1.5, BZ + 2.10))
+    key = bx(-4.2, -0.9, -0.46, 0.46, BZ + 1.5, BZ + 2.10)                   # 後退した遊底の鍵が通る
     h = [(-1.68, 0.70), (-1.74, 1.30), (-2.02, 2.55), (-2.40, 2.98), (-3.05, 3.02), (-3.40, 2.70), (-3.62, 1.70), (-3.86, 0.80)]
     o = rounded([(x, -y) for x, y in h] + h[::-1], [.05, .4, .4, .3, .3, .4, .4, .3] + [.3, .4, .4, .3, .3, .4, .4, .05], 3)
     t = prism(o, BZ + 1.82, BZ + 2.64, "XY", c=0.10, seg=2)
@@ -780,6 +782,7 @@ def charging_handle():
             cs.append(cyl(0.075, 1.2, (-1.80 - i * 0.085, y, BZ + 2.2), "Z", 6))
     sub(t, *cs)
     add(b, t)
+    sub(b, key)
     out = []
     for s in (1, -1):
         o = rounded([(-2.62, 0.95), (-2.62, 2.35), (-2.95, 3.22), (-3.52, 3.10), (-3.62, 2.2), (-3.50, 0.95)], [.1, .5, .15, .2, .4, .1], 3)
@@ -818,7 +821,7 @@ def trigger():
 
 
 def bolt_catch():
-    p = curve([(1.30, 6.62), (1.50, 7.1), (1.74, 7.55), (1.93, 7.95), (1.93, 8.5)], 0.3, 2)
+    p = curve([(1.30, 6.70), (1.50, 7.1), (1.74, 7.55), (1.93, 7.95), (1.93, 8.5)], 0.3, 2)
     b = prism(strip(p, [0.24] * len(p)), 7.60, 8.50, "YZ", c=0.03)
     q = prism(rounded([(7.15, 7.78), (9.15, 7.78), (9.35, 8.15), (9.15, 8.78), (7.35, 8.78), (7.05, 8.4)], 0.22, 3), 1.82, 2.08, "XZ", c=0.05)
     add(b, q)
@@ -837,7 +840,7 @@ def mag_release():
 
 def selector():
     out = []
-    for s, L in ((1, 2.15), (-1, 1.55)):
+    for s, L in ((1, 2.0), (-1, 1.5)):
         o = [(-0.86, -0.13), (-0.62, -0.42), (0.0, -0.50), (0.45, -0.40), (L - 0.12, -0.26), (L, -0.12), (L, 0.16), (L - 0.12, 0.28), (0.45, 0.40), (0.0, 0.50),
              (-0.62, 0.42), (-0.86, 0.13)]
         o = rounded([(SEL[0] + a, SEL[2] + b) for a, b in o], 0.1, 2)
@@ -1642,13 +1645,23 @@ def build_all():
 CFG = {"body": ("C57", "MI_C57", 4096), "mag": ("C57Mag", "MI_C57Mag", 2048), "ammo": ("Ammo556", "MI_Ammo556", 1024)}
 
 
+ANG, MARGIN = 66.0, 0.0008
+
+
 def unwrap(objs, seen, floor):
     """smart_project は材質の画像の縦横比で歪むことがあるので、展開の間だけ無地の材質にする"""
     keep = [list(o.data.materials) for o in objs]
     for o in objs:
         for i in range(len(o.data.materials)):
             o.data.materials[i] = flat_mat("TW_UV_DUMMY", (0.5, 0.5, 0.5))
-    P9.atlas(objs, seen, low=0.42, floor=floor, margin=0.0018)
+    P9.atlas(objs, seen, low=0.28, floor=floor, margin=0.0018, angle=ANG)
+    # 余白を仕上がりの比率で決め直して詰める (既定の SCALED は細片が多いと余白だけで面を使い切る)
+    select_only(objs)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=MARGIN, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
     for o, ms in zip(objs, keep):
         for i, m in enumerate(ms):
             o.data.materials[i] = m
@@ -1797,7 +1810,7 @@ def main():
         tex, slot, size = CFG[k]
         size = size // 2 if a.preview else size
         # 動く部品の外側は、動いた時に見えるので単独の見え方と平均する
-        seen = {n: np.maximum(still[n], alone[n] * 0.7) for n in alone} if k == "body" else solo if k == "mag" else {o.name: np.ones(len(o.data.polygons)) for o in objs}
+        seen = {n: np.maximum(still[n], alone[n] * {"BoltCarrier": 0.22, "ChargingHandle": 0.45}.get(n, 0.7)) for n in alone} if k == "body" else solo if k == "mag" else {o.name: np.ones(len(o.data.polygons)) for o in objs}
         unwrap(objs, seen, {"Selector": 0.9, "Sight": 0.6, "Follower": 0.6})
         log(f"{tex}: {texel_density(objs, size):.1f} px/cm (平均)")
         if not a.no_bake and a.only in (None, k):

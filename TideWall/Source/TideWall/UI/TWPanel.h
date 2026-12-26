@@ -83,6 +83,7 @@ private:
 	bool bShown = false;
 	bool bDirty = true;
 	bool bUnsaved = false;                      // 設定を変えた。頁を離れるときに保存する
+	double SaveIn = 0.0;                        // 変えた設定を書き込むまでの秒数
 	int32 Armed = INDEX_NONE;                   // 進行を捨てるボタンは 2 度押し
 	double ArmedLeft = 0.0;
 	int32 Tab = 0;

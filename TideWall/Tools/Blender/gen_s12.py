@@ -399,7 +399,8 @@ def build_receiver():
     cut(b,
         Box((17.6, 3.0, 3.3), (1.5 + 8.8, 0, 7.35), name="c1"),
         Lathe([(2.7, 1.21), (17.7, 1.21)], 28, "X", (0, 0, BORE), name="c2"),
-        Box((1.4, 2.0, 2.0), (2.15, 0, 9.5), name="c3"),
+        Lathe([(1.7, 0.92), (1.95, 1.08), (2.75, 1.21)], 28, "X", (0, 0, BORE), name="c3"),
+        Box((12.4, 0.36, 0.64), (11.6, -1.19, BORE), name="c3b"),                    # 抽筒子の逃げ溝
         Lathe([(17.0, 1.29), (21.5, 1.29)], 28, "X", (0, 0, BORE), name="c4"),
         Lathe([(18.5, 1.25), (21.5, 1.25)], 28, "X", (0, 0, MAG), name="c5"),
         *[Box((3.0, 0.33, 1.12), (20.2, s * 1.35, 8.2), name="c6") for s in (1, -1)])
@@ -735,6 +736,33 @@ def build_rack():
 
 
 # ================================================================ 可動部
+FOREND_UV = {}
+
+
+def forend_uv(me, uv, mi):
+    """先台の外面を 1 枚に開く (輪ごとに島が割れるのを防ぐ)。周長 × 溝に沿った長さ"""
+    sec = resample(FOREND_UV["sec"], 0.02, False)[0]
+    cz = 6.6
+    th = np.unwrap(np.arctan2(sec[:, 0], cz - sec[:, 1]))
+    ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(sec, axis=0), axis=1))]
+    o = np.argsort(th)
+    th, ln = th[o], ln[o]
+    ln = ln - np.interp(0.0, th, ln)
+    if ln[-1] < ln[0]:
+        ln = -ln
+    x, d = np.array(FOREND_UV["x"]), np.array(FOREND_UV["top"])
+    sx = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(d)))]
+    for p in me.polygons:
+        if p.material_index not in mi:
+            continue
+        c, n = p.center / C, p.normal
+        if abs(n.x) > 0.97 or math.hypot(c.y, c.z - MAG) < 1.5 or (c.z > 7.4 and abs(c.y) < 1.6) or n.z > 0.9:
+            continue
+        for li in p.loop_indices:
+            q = me.vertices[me.loops[li].vertex_index].co / C
+            uv[li] = np.interp(math.atan2(q.y, cz - q.z), th, ln) * 0.01, np.interp(q.x, x, sx) * 0.01
+
+
 def build_pump():
     P = "Pump"
     x0, x1 = FORE
@@ -753,6 +781,9 @@ def build_pump():
         u = a + i * pit
         rings += [ring(u + pit * 0.00, 0.015), ring(u + pit * 0.13, 0.17), ring(u + pit * 0.35, 0.17), ring(u + pit * 0.49, 0.015)]
     rings += [ring(x1 - 1.05, 0.0), ring(x1 - 0.55, 0.0), ring(x1 - 0.25, 0.05), ring(x1 - 0.08, 0.17), ring(x1, 0.34)]
+    FOREND_UV["sec"] = loop
+    FOREND_UV["x"] = [q[0][0] for q in rings]
+    FOREND_UV["top"] = [min(z for _, y, z in q) for q in rings]                      # 下端の高さ = 溝の深さ
     fe = loft(rings, "forend", M["forend"])
     ch = [(-1.56, 9.5), (-1.56, 7.45)] + [p for p in arc(0, MAG, 1.42, 153, 387, 14)] + [(1.56, 7.45), (1.56, 9.5)]
     cut(fe, Plate(ch, 20, (x0 + x1) / 2, plane="YZ", name="c"))
@@ -781,7 +812,7 @@ def build_bolt():
     b = Lathe([(10.45, 0.0), (10.45, 0.78), (10.6, 0.88), (10.62, 1.02), (11.2, 1.15), (16.55, 1.15), (16.6, 1.10), (16.72, 1.10), (16.77, 1.15),
                (17.5, 1.15), (BREECH, 1.06), (BREECH, 0.42), (17.55, 0.36), (17.55, 0.13), (17.35, 0.13), (17.35, 0)], 30, "X", (0, 0, BORE),
               name="bolt", mat=M["steel"])
-    cut(b, Box((3.6, 0.5, 0.56), (16.2, -1.12, BORE), name="c"), Box((3, 0.5, 0.4), (17.1, 1.12, BORE - 0.15), name="c"))
+    cut(b, Box((3.6, 0.5, 0.56), (16.2, -1.12, BORE), name="c"), Box((9, 0.5, 0.80), (14.2, 1.15, 9.80), name="c"))
     add(P, smooth(b, 30), 1.2)
     ex = Plate(rounded([(14.5, 1.0), (17.78, 1.0), (17.78, 1.06), (17.62, 1.10), (17.62, 1.22), (17.45, 1.27), (14.9, 1.27), (14.5, 1.2)],
                        [0, 0, 0, 0, 0.05, 0.05, 0.1, 0.05], 2), 0.5, BORE, plane="XY", name="extr", mat=M["bars"])
@@ -789,7 +820,7 @@ def build_bolt():
     ex.data.flip_normals()
     add(P, smooth(ex, 30), 1.3)
     add(P, screw((15.1, -1.24, BORE), "-Y", 0.13, 0.03, 0, M["screw"], 10, 0, kind="none", sink=0.1), 1.2)
-    sl = Plate(rounded([(11.5, 8.42), (15.75, 8.42), (15.75, 9.3), (11.5, 9.3)], 0.15, 2), 2.36, name="slide", mat=M["bars"])
+    sl = Plate(rounded([(11.5, 8.42), (15.75, 8.42), (15.75, 8.96), (11.5, 8.96)], 0.12, 2), 2.36, name="slide", mat=M["bars"])
     bevel_sel(sl, lambda m, e: m.z < 8.8, 0.06, 1, 50)
     add(P, sl, 0.8)
 
@@ -963,7 +994,7 @@ def resample(pts, step, closed=True):
     return np.stack([np.interp(u, t, p[:, 0]), np.interp(u, t, p[:, 1])], 1), t[-1]
 
 
-def wave_border(sh, path, rad, width=0.30, amp=0.062, period=0.52):
+def wave_border(sh, path, rad, width=0.30, amp=0.066, period=0.56):
     """二重線の間を走る波の縁飾り。path は反時計回り"""
     o = rounded(path, rad, 6)
     i = inset(o, width)
@@ -973,7 +1004,7 @@ def wave_border(sh, path, rad, width=0.30, amp=0.062, period=0.52):
     nr /= np.linalg.norm(nr, axis=1, keepdims=True) + 1e-12
     ph = np.linspace(0, math.tau * round(ln / period), len(m))
     # 前のめりの波: 位相をずらして波頭を傾ける
-    w = m + nr * (amp * np.sin(ph + 0.55 * np.sin(ph)))[:, None]
+    w = m + nr * (amp * np.sin(ph + 0.20 * np.sin(ph)))[:, None]
     for q, k in ((o, 0.055), (i, 0.035)):
         sh.line(list(q) + [q[0], q[1]], k)
     sh.line([tuple(v) for v in w], 0.045)
@@ -1011,13 +1042,13 @@ def engrave_right():
     for c in ((4.1, 6.15), (10.75, 6.35)):                                            # ピンのまわりは飾りを切って輪で受ける
         sh.disc(c, 0.42, 0)
         sh.line(arc(*c, 0.40, 0, 360, 48), 0.045)
-    sh.text("STORMGATE", (5.72, 9.02), 0.74, spacing=0.10)
+    sh.text("STORMGATE", (5.85, 9.02), 0.64, spacing=0.07)
     sh.line([(2.2, 8.36), (9.25, 8.36)], 0.04)
     sh.mark((2.85, 7.30), 1.28)
     sh.text("HOHENWEHR ARSENAL", (6.50, 7.83), 0.29, spacing=0.05)
     sh.text("12 GAUGE  2\u00be IN  70 MM", (6.50, 7.27), 0.23, tw.mats.FONT_COND, 0.03)
     sh.text("S12  No. " + SERIAL, (6.50, 6.76), 0.23, tw.mats.FONT_COND, 0.03)
-    surge(sh, 11.5, 20.0, 7.02, 0.66, 5)
+    surge(sh, 12.15, 20.05, 6.96, 0.62, 5)
     return sh.save("right")
 
 
@@ -1068,8 +1099,8 @@ def cartouche():
 def shell_print():
     sh = Sheet(-1.75, 1.75, -0.7, 0.7, 260)
     sh.mark((-1.36, 0.02), 0.66)
-    sh.text("HOHENWEHR", (0.34, 0.25), 0.27, tw.mats.FONT_COND, 0.03)
-    sh.text("12/70  9 PELLET", (0.34, -0.20), 0.21, tw.mats.FONT_COND, 0.02)
+    sh.text("HOHENWEHR", (0.36, 0.25), 0.235, tw.mats.FONT_COND, 0.02)
+    sh.text("12/70  9 PELLET", (0.36, -0.20), 0.195, tw.mats.FONT_COND, 0.015)
     return sh.save("print")
 
 
@@ -1296,7 +1327,8 @@ def materials():
         return g.stamp(img, c, (-side, 0, 0), (0, 0, 1), ((r[1] - r[0]) * C, (r[3] - r[2]) * C), (0, side, 0))
 
     def rec_marks(g):
-        return g.max(stamp_rect(g, ri, REC_R, -1), stamp_rect(g, le, REC_L, 1))
+        out = g.ramp(K(g).abs(K(g).y), 1.70, 1.76)                 # 外側の面だけ。内壁には彫らない
+        return g.mul(g.max(stamp_rect(g, ri, REC_R, -1), stamp_rect(g, le, REC_L, 1)), out)
 
     def carry(g, k):                                                                 # 片手で提げる所 = 機関部前端の下角と上の稜線
         lowc = g.mul(g.ramp(k.z, 6.9, 5.5), g.ramp(k.x, 11.0, 18.0, 0.25, 1.0))
@@ -1434,6 +1466,10 @@ def finalize(obs, name):
         if o.modifiers:
             tw.geo.apply_all(o)
         me = o.data
+        main_mat = next(m for m in me.materials if m)
+        for i, m in enumerate(me.materials):                                          # 抜き型の側面は材質なしで残るので埋める (空だと焼かれない)
+            if m is None:
+                me.materials[i] = main_mat
         while me.uv_layers:
             me.uv_layers.remove(me.uv_layers[0])
         a = me.attributes.new("tw_w", "FLOAT", "FACE")
@@ -1484,9 +1520,20 @@ def atlas(objs, seen, low=0.42, floor=None, margin=0.0016):
 
     def unwrap():
         bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=0.0, correct_aspect=False, scale_to_bounds=False)
+    edit(unwrap)
+    for o in objs:
+        if o.name == "Pump":
+            lay = o.data.uv_layers.active
+            uv = np.empty(len(o.data.loops) * 2)
+            lay.uv.foreach_get("vector", uv)
+            uv = uv.reshape(-1, 2)
+            forend_uv(o.data, uv, [i for i, m in enumerate(keep[objs.index(o)]) if m.name.endswith("forend")])
+            lay.uv.foreach_set("vector", uv.ravel())
+
+    def even():
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.average_islands_scale()
-    edit(unwrap)
+    edit(even)
     for o in objs:
         me = o.data
         lay = me.uv_layers.active

@@ -67,6 +67,8 @@ public:
 	void Haptic(float Amplitude, float Seconds, float Frequency = 0.5f);
 	/** 一時停止や場面の切り替えで、鳴りっぱなしにしない */
 	void StopHaptics();
+	/** 溜めた振動を送る。UpdateGrab が呼ぶ。停止中は UpdateGrab が回らないので ATWPawn が直接呼ぶ */
+	void TickHaptics(double Dt);
 	/** 前腕の付け根。見えている手(武器や縁に貼り付いた姿勢)に付いて動く。発射機と手首の表示板を付ける */
 	USceneComponent* Forearm() const { return ForearmRoot; }
 
@@ -105,6 +107,5 @@ private:
 	bool FindBest(TWeakObjectPtr<UObject>& OutTarget, FTWGrabQuery& OutQuery) const;
 	void ShowShape(int32 Shape);
 	void UpdateVisual(double Dt);
-	void TickHaptics(double Dt);
 	void SendHaptics(float Amplitude, float Frequency);
 };

@@ -42,7 +42,7 @@ public:
 	void SetPartWorld(int32 Part, const FTransform& World);
 	FTransform PartWorld(int32 Part) const;
 	/** その部品だけを隠す(子には及ばない)。隠した部品は当たり判定も消える */
-	void SetPartVisible(int32 Part, bool bVisible);
+	void SetPartVisible(int32 Part, bool bShow);
 
 	/** 模型空間の点。無ければ Fallback */
 	FVector Point(const TCHAR* Name, const FVector& Fallback = FVector::ZeroVector) const;

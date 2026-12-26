@@ -214,14 +214,14 @@ FTransform UTWModel::PartWorld(int32 Part) const
 	return Mesh != nullptr ? Mesh->GetComponentTransform() : GetComponentTransform();
 }
 
-void UTWModel::SetPartVisible(int32 Part, bool bVisible)
+void UTWModel::SetPartVisible(int32 Part, bool bShow)
 {
 	UStaticMeshComponent* const Mesh = PartMesh(Part);
-	if (Mesh != nullptr && Mesh->GetVisibleFlag() != bVisible)
+	if (Mesh != nullptr && Mesh->GetVisibleFlag() != bShow)
 	{
-		Mesh->SetVisibility(bVisible, false);
+		Mesh->SetVisibility(bShow, false);
 		// 見えない盾や外れた装甲に弾が当たらないようにする
-		TWModel_SetCollision(*Mesh, Collision, bVisible);
+		TWModel_SetCollision(*Mesh, Collision, bShow);
 	}
 }
 

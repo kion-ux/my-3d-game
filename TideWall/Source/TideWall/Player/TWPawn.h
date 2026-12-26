@@ -144,6 +144,7 @@ private:
 	bool bRecenterDone = false;
 	int32 LaserHand = 1;
 	bool bLaserOnMenu = false;
+	bool bMenuTrigger[2] = { false, false };    // 頁を押した引き金。離すまで手の物へ渡さない
 	bool bFlatReach = false;
 	FVector FlatReach = FVector::ZeroVector;
 	bool bInputReady = false;

@@ -13,6 +13,7 @@ class TIDEWALL_API ATWBolts : public AActor
 
 public:
 	ATWBolts();
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	static ATWBolts* Get(const UObject* Context);

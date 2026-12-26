@@ -14,6 +14,7 @@
 #include "Systems/TWAssets.h"
 #include "Systems/TWModel.h"
 #include "Systems/TWRegistry.h"
+#include "Systems/TWSfx.h"
 #include "Systems/TWVfx.h"
 #include "TideWall.h"
 
@@ -41,10 +42,28 @@ namespace
 
 	void TWGmv_Volume(UAudioComponent* Loop, double Volume, double Pitch)
 	{
-		if (IsValid(Loop))
+		if (!IsValid(Loop))
 		{
-			Loop->SetVolumeMultiplier(static_cast<float>(FMath::Clamp(Volume, 0.0, 2.0)));
-			Loop->SetPitchMultiplier(static_cast<float>(FMath::Clamp(Pitch, 0.3, 2.5)));
+			return;
+		}
+		if (Volume <= 0.0)
+		{
+			// 続きの音は聞こえなくても同時発音数を 1 つ使う。黙っている仕掛けの分は返しておく
+			if (Loop->IsPlaying())
+			{
+				Loop->Stop();
+			}
+			return;
+		}
+		Loop->SetVolumeMultiplier(static_cast<float>(FMath::Min(Volume, 2.0)));
+		Loop->SetPitchMultiplier(static_cast<float>(FMath::Clamp(Pitch, 0.3, 2.5)));
+		if (!Loop->IsPlaying())
+		{
+			const UTWRegistry* const Registry = UTWRegistry::Get(Loop);
+			if (const UTWSfx* const Sfx = Registry != nullptr ? Registry->Sfx() : nullptr)
+			{
+				Sfx->Replay(*Loop);
+			}
 		}
 	}
 
@@ -432,6 +451,7 @@ void ATWGate::BeginPlay()
 	}
 	FallLoop = StartLoop(TEXT("S_Fall_Loop"), Foam, bGreat ? 11000.0f : 3500.0f);
 	MoveLoop = StartLoop(TEXT("S_Gate_Loop"), Model->PartMesh(LeafPart), bGreat ? 9000.0f : 3500.0f);
+	TWGmv_Volume(MoveLoop, 0.0, 1.0);
 	Open = Goal = FMath::Clamp(static_cast<double>(StartOpen), 0.0, 1.0);
 	Place();
 }

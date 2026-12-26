@@ -24,6 +24,8 @@ public:
 	void Play2D(const TCHAR* Name, float Volume = 1.0f, float Pitch = 1.0f);
 	/** 付けて鳴らし続ける。音量 0 で作り、呼び出し側が SetVolumeMultiplier / SetPitchMultiplier で動かす */
 	UAudioComponent* Loop(const TCHAR* Name, USceneComponent* Attach, float Volume = 0.0f, float Radius = 4000.0f);
+	/** Stop() しておいた Loop をまた鳴らす。全体の音量は鳴っている間しか効かないので、掛け直す */
+	void Replay(UAudioComponent& Player) const;
 	/** 音楽の切り替え(1 秒で入れ替わる)。空文字で止める */
 	void Music(const TCHAR* Name, float Volume = 0.5f);
 	void SetVolumes(float InMaster, float InMusic);

@@ -5,8 +5,8 @@ public class TideWallTarget : TargetRules
 	public TideWallTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Game;
-		DefaultBuildSettings = BuildSettingsVersion.V8;
-		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
+		DefaultBuildSettings = BuildSettingsVersion.Latest;
+		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
 		ExtraModuleNames.Add("TideWall");
 	}
 }

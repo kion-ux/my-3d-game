@@ -23,7 +23,7 @@ namespace
 	/** 0 にすると止まってしまう実装があるので、聞こえない小ささで残す */
 	constexpr float TWSfx_Silence = 0.0001f;
 
-	/** 初めて鳴らす瞬間に読み込みで引っ掛からないよう、開始時に読んでおく単発音 */
+	/** 初めて鳴らす瞬間に読み込みで引っ掛からないよう、開始時に読んでおく音 */
 	const TCHAR* const TWSfx_Preload[] =
 	{
 		TEXT("S_P9_Fire"), TEXT("S_C57_Fire"), TEXT("S_S12_Fire"), TEXT("S_R44_Fire"), TEXT("S_Tail_City"), TEXT("S_Dry"), TEXT("S_MagOut"), TEXT("S_MagIn"),
@@ -35,7 +35,10 @@ namespace
 		TEXT("S_WallRun"), TEXT("S_Mantle"), TEXT("S_Imp_Stone"), TEXT("S_Imp_Wood"), TEXT("S_Imp_Metal"), TEXT("S_Imp_Plaster"), TEXT("S_Imp_Water"), TEXT("S_Whiz"),
 		TEXT("S_Drone_Alert"), TEXT("S_Charge"), TEXT("S_Bolt_Fire"), TEXT("S_Bolt_Hit"), TEXT("S_Sentinel_Step"), TEXT("S_Sentinel_Alert"), TEXT("S_Crawler_Leap"),
 		TEXT("S_Enemy_Hit"), TEXT("S_Enemy_Weak"), TEXT("S_Enemy_Death"), TEXT("S_Steam"), TEXT("S_Lever"), TEXT("S_Target"), TEXT("S_UI_Hover"), TEXT("S_UI_Click"),
-		TEXT("S_UI_Confirm"), TEXT("S_UI_Fail"), TEXT("S_Rank_Up"), TEXT("S_Wave"), TEXT("S_Hurt"), TEXT("S_Low"), TEXT("S_Heal")
+		TEXT("S_UI_Confirm"), TEXT("S_UI_Fail"), TEXT("S_Rank_Up"), TEXT("S_Wave"), TEXT("S_Hurt"), TEXT("S_Low"), TEXT("S_Heal"),
+		TEXT("S_Bell"), TEXT("S_Gulls"), TEXT("S_Lift_Stop"), TEXT("S_Boss_Horn"), TEXT("S_Boss_Step"), TEXT("S_Boss_Steam"), TEXT("S_Boss_Death"),
+		// 途中から流れる続きの音と音楽
+		TEXT("S_Alarm_Loop"), TEXT("S_Drone_Loop"), TEXT("S_Crawler_Loop"), TEXT("M_Combat_Loop"), TEXT("M_Boss_Loop"), TEXT("M_Victory")
 	};
 
 	/** 続けて鳴らす音は、音量 0 や遠くにいる間も止めずに進める(後から音量を上げるため) */
@@ -215,6 +218,15 @@ UAudioComponent* UTWSfx::Loop(const TCHAR* Name, USceneComponent* Attach, float 
 		Loops.Add(Made);
 	}
 	return Made;
+}
+
+void UTWSfx::Replay(UAudioComponent& Player) const
+{
+	Player.Play(0.0f);
+	if (Master < 0.999f)
+	{
+		Player.AdjustVolume(0.0f, FMath::Max(Master, TWSfx_Silence));
+	}
 }
 
 void UTWSfx::Music(const TCHAR* Name, float Volume)

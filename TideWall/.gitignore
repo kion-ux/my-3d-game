@@ -15,3 +15,4 @@ Saved/
 __pycache__/
 *.pyc
 Tools/Tests/build/
+Packaged/

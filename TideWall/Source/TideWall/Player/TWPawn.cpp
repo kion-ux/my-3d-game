@@ -203,6 +203,17 @@ void ATWPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	FCoreDelegates::VRHeadsetRecenter.Remove(HeadsetRecenter);
 	LeftHand->StopHaptics();
 	RightHand->StopHaptics();
+	// 描画の変数はゲームではなくプロセスのもの。戻さないと、次のプレイが下げた値を基準にしてさらに下げる
+	IConsoleVariable* const Scale = IConsoleManager::Get().FindConsoleVariable(TEXT("xr.SecondaryScreenPercentage.HMDRenderTarget"));
+	if (Scale != nullptr && ScreenBase > 1.0f)
+	{
+		Scale->Set(ScreenBase, ECVF_SetByCode, NAME_None);
+	}
+	IConsoleVariable* const Foveation = IConsoleManager::Get().FindConsoleVariable(TEXT("xr.OpenXRFBFoveationLevel"));
+	if (Foveation != nullptr && FoveationBase >= 0)
+	{
+		Foveation->Set(FoveationBase, ECVF_SetByCode, NAME_None);
+	}
 	UTWRegistry* Registry = UTWRegistry::Get(this);
 	if (Registry != nullptr && Registry->Player.Get() == this)
 	{
@@ -297,6 +308,12 @@ void ATWPawn::Tick(float DeltaSeconds)
 	{
 		// 止まっている間も頭と手は動く。歩いたぶんは溜めておき、再開したときにまとめて体へ渡す
 		ReadHead();
+		if (bFlat)
+		{
+			// 頁は画面の中央で指す。見回せないとボタンに届かない
+			TickTurn(Dt);
+			PlaceOrigin();
+		}
 		GatherHands();
 		PoseHands(0.0);
 		for (int32 Side = 0; Side < 2; ++Side)
@@ -308,6 +325,8 @@ void ATWPawn::Tick(float DeltaSeconds)
 		}
 		TickComfort(Dt);
 		TickPanels(Dt);
+		LeftHand->TickHaptics(Dt);              // 停止画面のボタンの手応え。いつもは UpdateGrab が送る
+		RightHand->TickHaptics(Dt);
 		return;
 	}
 
@@ -757,7 +776,9 @@ void ATWPawn::TickMove(double Dt)
 		UTWHand* H = Hand(Side);
 		H->SetClimbing(Move.bHandHold[Side]);
 		FTWHandButtons Buttons = Input.Hand[Side];
-		if (bDead || (bLaserOnMenu && Side == LaserHand))
+		// 頁を閉じた引き金が、そのまま銃の発射にならないよう、離すまで伏せる
+		bMenuTrigger[Side] = (bLaserOnMenu && Side == LaserHand) || (bMenuTrigger[Side] && Buttons.TriggerButton.bDown);
+		if (bDead || bMenuTrigger[Side])
 		{
 			Buttons.Trigger = 0.0f;             // メニューを押す引き金で発砲しない
 			Buttons.TriggerButton = FTWButton();
@@ -844,6 +865,10 @@ void ATWPawn::TickSafety(double Dt)
 		}
 	}
 
+	if (bDead)
+	{
+		return;                                 // 倒れたまま水に浸かっても、しぶきを上げ続けない
+	}
 	bool bLost = Move.Velocity.Z < -2400.0 && Move.AirTime > 9.0;
 	if (UTWRegistry* Registry = UTWRegistry::Get(this))
 	{
@@ -869,7 +894,7 @@ void ATWPawn::TickSafety(double Dt)
 			break;
 		}
 	}
-	if (bLost && !bDead)
+	if (bLost)
 	{
 		Rescue();
 	}
@@ -1032,13 +1057,13 @@ void ATWPawn::ApplySettings()
 		ScreenBase = ScreenBase < 0.0f ? Scale->GetFloat() : ScreenBase;
 		if (ScreenBase > 1.0f)
 		{
-			Scale->Set(Save->bHighQuality ? ScreenBase : 0.82f * ScreenBase, ECVF_SetByCode);
+			Scale->Set(Save->bHighQuality ? ScreenBase : 0.82f * ScreenBase, ECVF_SetByCode, NAME_None);
 		}
 	}
 	if (IConsoleVariable* Foveation = IConsoleManager::Get().FindConsoleVariable(TEXT("xr.OpenXRFBFoveationLevel")))
 	{
 		FoveationBase = FoveationBase < 0 ? Foveation->GetInt() : FoveationBase;
-		Foveation->Set(Save->bHighQuality ? FoveationBase : 3, ECVF_SetByCode);
+		Foveation->Set(Save->bHighQuality ? FoveationBase : 3, ECVF_SetByCode, NAME_None);
 	}
 	if (!bPaused)
 	{

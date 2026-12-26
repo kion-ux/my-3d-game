@@ -11,6 +11,7 @@ class ATWPawn;
 class ATWGimmick;
 class ATWNavData;
 class UAudioComponent;
+class UStaticMesh;
 class UTWSfx;
 
 /** 画面(手首の表示板・浮かぶ字幕)に出す情報 */
@@ -95,6 +96,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Alarm;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Ambience;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> WaterBed;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Preloaded;   // 途中で消されて読み直しにならないよう握る
 
 	ATWPawn* Player() const;
 	ATWNavData* NavData() const;

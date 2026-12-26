@@ -4,9 +4,12 @@
 #include "Components/AudioComponent.h"
 #include "Enemies/TWBolts.h"
 #include "Enemies/TWEnemyKinds.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Player/TWPawn.h"
 #include "Player/TWRig.h"
+#include "Systems/TWAssets.h"
+#include "Systems/TWModelDef.h"
 #include "Systems/TWRegistry.h"
 #include "Systems/TWSave.h"
 #include "Systems/TWSfx.h"
@@ -69,6 +72,35 @@ void ATWGameMode::BeginPlay()
 	SpawnSeed = static_cast<uint32>(FMath::Rand()) + 1u;
 	Rng = FTWRandom(SpawnSeed);
 	Dir.Init(SpawnSeed, 1);
+
+	// 敵や薬莢の形は途中で初めて出てくる。その瞬間に読むと引っ掛かるので、始めに読んで握っておく
+	const auto Hold = [this](const TCHAR* Name)
+	{
+		if (UStaticMesh* const Shape = TWAssets::MeshOrNull(Name))
+		{
+			Preloaded.AddUnique(Shape);
+		}
+	};
+	for (const ETWEnemy Kind : { ETWEnemy::Drone, ETWEnemy::Sentinel, ETWEnemy::Crawler, ETWEnemy::Lockmaster })
+	{
+		if (const FTWEnemyDef* const Def = TWFindEnemy(Kind))
+		{
+			for (const FTWPartDef& Part : Def->Model.Parts)
+			{
+				Hold(Part.Mesh);
+			}
+		}
+	}
+	for (const TCHAR* const Id : { TEXT("P9"), TEXT("C57"), TEXT("S12"), TEXT("R44") })
+	{
+		if (const FTWWeaponDef* const Def = TWFindWeapon(FName(Id)))
+		{
+			Hold(Def->MagMesh);
+			Hold(Def->RoundMesh);
+			Hold(Def->CaseMesh);
+		}
+	}
+	Hold(TEXT("SM_Tank_Broken"));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -315,6 +347,7 @@ void ATWGameMode::SetAlarm(bool bOn)
 {
 	if (IsValid(Alarm))
 	{
+		Alarm->bAutoDestroy = true;             // 消え終わったら部品ごと片付ける。塔をやり直すたびに溜まっていく
 		Alarm->FadeOut(0.6f, 0.0f);
 	}
 	Alarm = nullptr;

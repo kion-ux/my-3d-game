@@ -40,6 +40,7 @@ ATWItem::ATWItem()
 	Body->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Body->SetCollisionResponseToChannel(TWChannel::Static, ECR_Block);
 	Body->SetCollisionResponseToChannel(TWChannel::Moving, ECR_Block);
+	Body->SetGenerateOverlapEvents(false);
 	Body->SetCanEverAffectNavigation(false);
 }
 

@@ -19,7 +19,7 @@ import jutsu_movie  # noqa: E402
 
 D = jutsu_movie.D
 G = -60
-SCHOOL = dict(hiougi=('katon', 'katon/guren_ohdama'), mio=('suiton', 'suiton/suidan'), chihaya=('futon', 'futon/kuudan'), toonari=('raiton', 'raiton/raikyuu'), iwato=('doton', 'doton/ganken'))
+SCHOOL = dict(hiougi=('katon', 'katon/guren_ohdama'), mio=('suiton', 'suiton/suidan'), chihaya=('futon', 'futon/kuudan'), toonari=('raiton', 'raiton/raiyari'), iwato=('doton', 'doton/ganken'))
 LEN = dict(open=112, combo=58, dash=52, guard=46, cast=48, mai=126)
 
 
@@ -52,7 +52,7 @@ def script(o):
             elif p == 'dash':
                 L += ['key down key.forward', 'wait 8', 'key tap key.ninkai.dash', 'wait 16', 'key up key.forward', 'key down key.right', 'wait 3', 'key tap key.ninkai.dash', 'wait 12', 'key up key.right', f'wait {LEN[p] - 39}']
             elif p == 'guard':
-                L += [f'cmd execute at @s run summon skeleton ~15 {G} ~2 {{Rotation:[90f,0f],PersistenceRequired:1b,HandItems:[{{id:"minecraft:bow",count:1}},{{}}],attributes:[{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}', 'key down key.ninkai.guard', 'wait 8',
+                L += ['key down key.ninkai.guard', 'wait 8',
                       f'cmd execute at @s run summon arrow ~9 ~2.2 ~ {{Motion:[-2.2d,0.05d,0.0d]}}', 'wait 10', f'cmd execute at @s run summon arrow ~9 ~2.6 ~1 {{Motion:[-2.2d,0.05d,-0.2d]}}', 'wait 8', f'cmd execute at @s run summon small_fireball ~8 ~1.6 ~ {{Motion:[-1.0d,0.0d,0.0d],acceleration_power:0.1d}}', f'wait {LEN[p] - 34}',
                       'key up key.ninkai.guard', 'wait 8']
             elif p == 'cast' and SCHOOL[o.kind][1]:

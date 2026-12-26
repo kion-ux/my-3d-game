@@ -102,6 +102,7 @@ void main() {
     vec3 base = tex.rgb * tint.rgb;
     vec3 tone = mix(Shade.rgb, vec3(0.90), t1);
     tone = mix(tone, vec3(1.16, 1.12, 1.04), t2);
+    if (kind == 1) tone = max(tone, vec3(0.70));   // 面は影の中でも白く読める
     vec3 lm = max(lightMap, vec3(Shade.a));
     vec3 c = base * tone * lm;
 

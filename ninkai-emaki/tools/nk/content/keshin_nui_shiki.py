@@ -406,9 +406,9 @@ def mio():
     def mo(m):
         sea(m, 244, 110, 36, 77, (0x1b5f92, 0x3a96bd, 0xa6dfe6), (7, 9, 11))
     dots = lambda c: seigaiha(c, 32, .5)
-    return robe(([(0, 0x081426), (.18, 0x0d2342), (.40, 0x143a63), (.62, 0x1d5f8d), (.82, 0x3f9fbf), (1, 0xb5e8ea)], body),
-                ([(0, 0x0b1d38), (.3, 0x143a63), (.6, 0x1f6b98), (.85, 0x55b3cb), (1, 0xb9ebec)], sleeve),
-                ([(0, 0xeef8fa), (.3, 0xbfe3ec), (.65, 0x4fa6c6), (1, 0x123a66)], mo),
+    return robe(([(0, 0x081426), (.18, 0x0d2342), (.40, 0x143a63), (.62, 0x1d5f8d), (.82, 0x23749f), (1, 0x123a66)], body),
+                ([(0, 0x0b1d38), (.3, 0x143a63), (.6, 0x1b5f8c), (.85, 0x23749f), (1, 0x143a63)], sleeve),
+                ([(0, 0x0d2342), (.35, 0x143a63), (.7, 0x1d5f8d), (1, 0x0d2342)], mo),
                 glowing([(0, 0x2f9fc4), (.5, 0x6fd0e0), (1, 0xd0fbf6)], dots, .45),
                 plain(0xe9f2f4, ((0, .1, 0x143a63, 0), (.9, 1, 0x143a63, 0), (.45, .55, 0x24407a, 0)), dots),
                 plain(0xf4fafb, ((.28, .62, 0x6fb7d2, 0), (.66, 1, 0x0c1c36, 0))), (0x24407a, 0xe6f2f6),
@@ -462,7 +462,7 @@ def toonari():
     zig = lambda c: c.put(K.smooth(.16, .10, np.abs((c.Y / c.h - .5) * 2.2 - (np.abs((c.X / 32 % 1) - .5) * 4 - 1) * .6)), K.rgb(0xffe08a), gold=.9, glow=.2)
     return robe(([(0, 0x07050f), (.22, 0x0f0a22), (.48, 0x1c1240), (.72, 0x3a2480), (.90, 0x7a55d8), (1, 0xd8c4ff)], body),
                 ([(0, 0x0a0716), (.4, 0x1c1240), (.75, 0x452c96), (1, 0x9a78ee)], sleeve),
-                ([(0, 0xf0e4b8), (.25, 0xc9a24a), (.55, 0x3a2480), (1, 0x0d0820)], mo),
+                ([(0, 0x1c1240), (.35, 0x3a2480), (.7, 0x26165a), (1, 0x0d0820)], mo),
                 glowing([(0, 0x6a45d8), (.5, 0xa98af6), (1, 0xfff0b0)], zig, .55),
                 plain(0xe2b84e, ((0, .1, 0x0d0820, 0), (.9, 1, 0x0d0820, 0)), lambda c: c.put(K.smooth(.16, .10, np.abs((c.Y / c.h - .5) * 2.2 - (np.abs((c.X / 32 % 1) - .5) * 4 - 1) * .6)), K.rgb(0x140d2c), gold=.2)),
                 plain(0xf4eecb, ((.28, .62, 0x6a45d8, 0), (.66, 1, 0x0d0820, 0))), (0xe2b84e, 0x140d2c),
@@ -525,7 +525,7 @@ def iwato():
     rope = lambda c: c.shade((((c.X + c.Y * 1.1) % 22) / 22 - .45) * 1.0)
     return robe(([(0, 0x2a1c12), (.2, 0x4a3220), (.45, 0x7a5330), (.65, 0x9a6f3e), (.85, 0x6a6a34), (1, 0x2f3d1e)], body),
                 ([(0, 0x38261a), (.35, 0x634226), (.7, 0x94693a), (1, 0x5c6630)], sleeve),
-                ([(0, 0xe6d6ae), (.35, 0xb9945a), (.7, 0x6a5a34), (1, 0x2f3d1e)], mo),
+                ([(0, 0x5a4528), (.4, 0x84673a), (.75, 0x504c2a), (1, 0x2a361a)], mo),
                 glowing([(0, 0xb9702a), (.5, 0xdc9a44), (1, 0xf6d88a)], lambda u: kikkou(u, 11, .4), .30),
                 plain(0xd9c08a, (), rope), plain(0xefe4c8, ((.28, .62, 0x8d6a34, 0), (.66, 1, 0x2a1c12, 0))), (0xa02a1e, 0xe2c27a),
                 plain(0xd9c08a, (), rope), 0x231811, 0xe0b95e, (.80, .10))

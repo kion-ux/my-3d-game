@@ -121,7 +121,7 @@ final class Hirogari {
         // 敵の間を抜けて、結ばれていく衣へ寄る
         l.cut(73 - ROBES - 4).from(l.me(-6.9, 2.0, 12.8)).to(l.me(-5.8, 0.9, 6.9)).look(l.me(-3.5, 3.4, -0.4)).lookTo(l.me(-3.8, 5.0, -0.4)).roll(5, -3).fov(0.04F, 0.10F).wipe(Sakuga.Wipe.YABURE, 6, o.nari.paper);
         // 面の高さで向き合う。覆いが割れて、面が現れる
-        l.cut(stamp - 2 - 73).from(l.me(-2.9, 6.6, 6.0)).to(l.me(-4.3, 7.4, 5.2)).look(this::menOfDancer).roll(6, -4).fov(-0.06F, 0.02F).free().wipe(Sakuga.Wipe.SUMI, 5, o.nari.ink);
+        l.cut(stamp - 2 - 73).from(l.me(-2.9, 6.6, 6.0)).to(l.me(-4.3, 7.4, 5.2)).look(this::menOfDancer).roll(6, -4).fov(-0.06F, 0.02F).free().wipe(Sakuga.Wipe.HARAI, 5, o.nari.paper);
         // 足元から仰ぐ。踏み込みと名乗り
         l.cut(ticks - stamp + 2).from(l.me(-0.9, 0.5, 7.0)).to(l.me(-1.4, 0.35, 8.8)).look(l.me(-3.6, 4.7, -0.4)).roll(-6, -2).fov(0.14F, 0.22F).wipe(Sakuga.Wipe.KIRI, 5, o.nari.paper);
         l.out(10).play();
@@ -201,7 +201,7 @@ final class Hirogari {
         float t = o.openAge + partial;
         if (!staged || t < DON + 2.6F || t > WAKE + 8) return null;
         // 三人称は、面の内のカットの間だけ
-        if (!eyes && (!CameraCinematic.cutting() || t < SHUT - 1)) return null;
+        if (!eyes && !within()) return null;
         float in = CoreCurve.clamp((t - DON - 2.6F) / (SHUT - DON - 2.6F)), size = eyes ? Mth.lerp(in * in * in, 0.42F, 1.20F) : 1.20F;
         float bump = t > SHUT ? 0.05F * (float) Math.exp(-(t - SHUT) * 0.9F) * Mth.sin((t - SHUT) * 2.6F) : 0;
         // 鼓動に合わせて、わずかに寄る
@@ -215,7 +215,12 @@ final class Hirogari {
 
     /** 術者の体を隠す: 面の内から見ている間 */
     boolean hidesBody() {
-        return staged && !eyes && CameraCinematic.cutting() && o.openAge >= SHUT - 1 && o.openAge < ROBES + 4;
+        return staged && !eyes && o.openAge < ROBES + 6 && within();
+    }
+
+    /** 三人称のカメラが、いま面の内（目の位置）に置かれているか */
+    private boolean within() {
+        return CameraCinematic.cutting() && o.openAge >= SHUT - 4 && net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pov()) < 0.36;
     }
 
     // ------------------------------------------------------------ 衣

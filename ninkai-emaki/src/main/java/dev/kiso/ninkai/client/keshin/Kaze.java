@@ -177,7 +177,7 @@ final class Kaze extends Hashira {
             c.draw(late, 13, (d, t, age) -> {
                 float grow = CoreCurve.out(age / 3.5F), r = start + 7.5F * CoreCurve.out(age / 11F), gone = CoreCurve.smooth((t - 0.30F) / 0.70F);
                 for (int q = 0; q < 2; q++) {
-                    float thick = (q == 0 ? 1.05F : 0.55F) * (1 - 0.35F * t);
+                    float thick = (q == 0 ? 2.1F : 1.15F) * (1 - 0.35F * t);
                     d.at(me).cloth((q == 0 ? bladeDeep : blade).erode(0.05F + 0.95F * gone), 40, 4, (u, v, n) -> {
                         float a = (yaw + side * (span - 2 * span * u)) * Mth.DEG_TO_RAD, cut = Mth.clamp((grow * 1.25F - u) / 0.2F, 0, 1), belly = Mth.sin(u * Mth.PI), rr = r + (v - 1) * thick * 1.5F * belly;
                         double x = -Mth.sin(a) * rr, z = Mth.cos(a) * rr;

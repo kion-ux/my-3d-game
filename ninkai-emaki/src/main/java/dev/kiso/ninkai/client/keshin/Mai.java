@@ -143,8 +143,8 @@ final class Mai {
         m.mie = new Kata(60)
             .k(0, "yaw 0 rx -0.4 ry 6.6 rz 2.0 rb 6 rc 4 lx 0.4 ly 6.6 lz 2.0 lb 6 lc -4 mp 24 mr 0 y 1.0")
             .k(8, "yaw 0 rx -0.4 ry 6.8 rz 2.1 lx 0.4 ly 6.8 lz 2.1 mp 22")
-            .k(17, "yaw 300 rx -3.0 ry 7.6 rz 0.3 rc 82 lx 3.0 ly 7.6 lz 0.3 lc -82 mp 4 y 2.2 fl 1.0")
-            .k(22, "yaw 360 rx -2.0 ry 9.0 rz 0.8 rc 20 lx 2.0 ly 9.0 lz 0.8 lc -20 mp -14 y 2.4 fl 0.7 lean -8")
+            .k(13, "yaw 290 rx -3.0 ry 7.6 rz 0.3 rc 82 lx 3.0 ly 7.6 lz 0.3 lc -82 mp 4 y 2.2 fl 1.0")
+            .k(18, "yaw 360 rx -2.0 ry 9.0 rz 0.8 rc 20 lx 2.0 ly 9.0 lz 0.8 lc -20 mp -14 y 2.4 fl 0.7 lean -8")
             .k(26, "yaw 360 rx -2.9 ry 7.6 rz 1.0 ra -10 rb 20 rc 60 lx 1.6 ly 5.0 lz 2.6 la 20 lb 60 lc -30 mp 6 mr 0 my 0 cr 1.2 y 0.3 lean 12 fl 0.5")
             .k(34, "yaw 360 mp 4 my 0 cr 1.0 fl 0.1").k(50, "yaw 360 mp 3 my 0 cr 0.7 y 0.6");
         // 舞納め「鈴の緒断ち」: 鈴を放ち、回りながら緒を渡し、止まって、断つ

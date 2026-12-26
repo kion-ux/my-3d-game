@@ -11,6 +11,9 @@ sakura      正面を向いた一重の桜（4段階に散る）
 hanabira    桜の花びら1枚を大きく（4種。絵の下が根元、上に切れ込み）。FxDraw#mesh で折って使う
 kaishi      風に飛ぶ懐紙（4種。白紙・走り書き・絵・破れ）
 tsuki       満ちてゆく月（8コマ。三日月→満月）
+kaza_kage   大風車が野に落とす影（二重八枚羽根）
+
+    python3 tools/fx/futon.py washi       風車の千代紙だけ（textures/jutsu/washi/ko.png 16枚×256、oo.png 4枚×512。色そのままの絵）
 """
 import json
 import math
@@ -338,11 +341,243 @@ def mode_icons():
     return out
 
 
+# ---- 風車の千代紙。色階段は使わず、色そのままで描く。偶数=表、奇数=裏。羽根の s+t=1 が紙の切り口
+
+def _hex(h):
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
+
+
+def _line(d, w, aa):
+    return np.clip((w - np.abs(d)) / aa + .5, 0, 1)
+
+
+def _asanoha(x, y, w, aa):
+    """麻の葉。x,y は1で一単位。線の濃さを返す"""
+    out = np.zeros_like(x)
+    q3 = math.sqrt(3)
+    for a in (0, 60, 120):                       # 三方向の平行線（正三角形の格子）
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        d = (-s * x + c * y) / (q3 / 2)
+        out = np.maximum(out, _line((d - np.round(d)) * q3 / 2, w, aa))
+    # 三角の中心から頂点へ: 格子座標に直し、上向き・下向きの三角ごとに重心への線を引く
+    v = y / (q3 / 2)
+    u = x - v / 2
+    fu, fv = u - np.floor(u), v - np.floor(v)
+    up = fu + fv < 1
+    px, py = fu + fv / 2, fv * q3 / 2
+    for tri, sel in ((((0, 0), (1, 0), (.5, q3 / 2)), up), (((1, 0), (1.5, q3 / 2), (.5, q3 / 2)), ~up)):
+        gx, gy = sum(p[0] for p in tri) / 3, sum(p[1] for p in tri) / 3
+        for ax, ay in tri:
+            dx, dy = gx - ax, gy - ay
+            L2 = dx * dx + dy * dy
+            t = np.clip(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1)
+            out = np.where(sel, np.maximum(out, _line(np.hypot(px - ax - t * dx, py - ay - t * dy), w, aa)), out)
+    return out
+
+
+def _seigaiha(x, y, rings=4, w=.055, aa=.02):
+    """青海波。(線の濃さ, 鱗の中の外側からの割合)"""
+    line, inner = np.zeros_like(x), np.zeros_like(x)
+    done = np.zeros(x.shape, bool)
+    row0 = np.floor(y * 2)
+    for k in range(0, 4):                          # 手前(下)の段から塗る
+        row = row0 - 1 + k
+        cy = row / 2
+        ox = .5 * (row % 2)
+        cx = np.round(x - ox) + ox
+        r = np.hypot(x - cx, (y - cy)) / .5
+        hit = (r <= 1) & ~done & (y >= cy)
+        ln = np.zeros_like(x)
+        for j in range(rings):
+            ln = np.maximum(ln, _line(r - (1 - w) + j / rings, w, aa * 2))
+        line = np.where(hit, ln, line)
+        inner = np.where(hit, r, inner)
+        done |= hit
+    return line, inner
+
+
+def _flower(x, y, n=5, r=.36):
+    """格子に置いた小花。(花, 芯)"""
+    row = np.round(y)
+    ox = .5 * (row % 2)
+    cx = np.round(x - ox) + ox
+    dx, dy = x - cx, y - row
+    a, d = np.arctan2(dy, dx) + row * .4 + cx, np.hypot(dx, dy)
+    edge = r * (.62 + .38 * np.abs(np.cos(a * n / 2)))
+    return np.clip((edge - d) * 40, 0, 1), np.clip((r * .22 - d) * 60, 0, 1), np.clip((np.abs(np.sin(a * n / 2)) - .93) * 14, 0, 1) * (d < edge)
+
+
+def _fibre(n, seed):
+    """和紙の繊維。長い毛が不揃いに走る。-1..1"""
+    rng = np.random.default_rng(seed)
+    acc = np.zeros((n, n))
+    for _ in range(int(n * n / 260)):
+        x, y, a, L = rng.random() * n, rng.random() * n, rng.random() * 6.28, rng.uniform(.02, .10) * n
+        k = np.arange(0, L)
+        b = a + rng.normal(0, .9) * k / L
+        px, py = (x + np.cumsum(np.cos(b))).astype(int) % n, (y + np.cumsum(np.sin(b))).astype(int) % n
+        acc[py, px] += rng.choice((-1, 1)) * rng.uniform(.3, 1)
+    im = Image.fromarray(((np.clip(acc, -1, 1) * .5 + .5) * 255).astype(np.uint8)).resize((n, n))
+    from PIL import ImageFilter
+    f = np.asarray(im.filter(ImageFilter.GaussianBlur(.6)), float) / 127.5 - 1
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    return f * .7 + .5 * fbm(np.random.default_rng(seed + 1), 4, 4, 5, x=xx, y=yy)
+
+
+def washi():
+    d = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai/textures/jutsu/washi')
+    os.makedirs(d, exist_ok=True)
+
+    def sheet(n, seed, ground, *inks, rough=.05, border=None, big=False):
+        yy, xx = (np.mgrid[0:n, 0:n] + .5) / n
+        c = np.broadcast_to(_hex(ground), (n, n, 3)).copy()
+        for col, m in inks:
+            m = np.clip(m, 0, 1)[..., None]
+            c = c * (1 - m) + _hex(col) * m
+        f = _fibre(n, seed)[..., None]
+        c = c * (1 + rough * f)
+        if border:                                  # 切り口の細い白と、内側の線
+            e = 1 - xx - yy
+            m = np.clip(1.5 - np.abs(np.abs(e) - 0) * n * (.055 if not big else .035), 0, 1)[..., None]
+            c = c * (1 - m) + _hex(border) * m
+        return np.clip(c, 0, 1)
+
+    def grid(n):
+        yy, xx = (np.mgrid[0:n, 0:n] + .5) / n
+        return xx, yy
+    n = 256
+    x, y = grid(n)
+    aa = 5 / n
+    ru = lambda k: (x * k, y * k)
+    P = []
+    # 0,1 朱に麻の葉
+    P.append(sheet(n, 1, 'C4301F', ('A3221A', .5 + .5 * np.sin((x + y) * 9)), ('F6E3BE', _asanoha(*ru(3.4), .030, aa * 1.1)), border='F8EAD0'))
+    P.append(sheet(n, 2, 'F1DDB8', ('E7C79A', .35 * _asanoha(*ru(3.4), .03, aa)), border='D9482F'))
+    # 2,3 生成りに朱の水玉
+    fl, co, _ = _flower(x * 4.2, y * 4.2, 5, .34)
+    dots = np.clip((.27 - np.hypot(x * 4.2 - np.round(x * 4.2 - .5 * (np.round(y * 4.2) % 2)) - .5 * (np.round(y * 4.2) % 2), y * 4.2 - np.round(y * 4.2))) * 22, 0, 1)
+    P.append(sheet(n, 3, 'F7ECD4', ('CF3B28', dots), border='FFF8E6'))
+    P.append(sheet(n, 4, 'D2432E', ('B92F22', .4 * (np.sin((x - y) * 40) > .6)), border='F6D9B0'))
+    # 4,5 藍に青海波
+    ln, inn = _seigaiha(x * 4, y * 4)
+    P.append(sheet(n, 5, '1F3B78', ('16295A', np.clip(1 - inn, 0, 1) * .8), ('E8EEF0', ln), border='F2EEDC'))
+    P.append(sheet(n, 6, '8FB6C6', ('A9CBD4', .5 + .5 * np.sin(y * 60)), border='1F3B78'))
+    # 6,7 山吹の市松
+    ch = ((np.floor(x * 6) + np.floor(y * 6)) % 2)
+    fl, co, _ = _flower(x * 6 - .5, y * 6 - .5, 4, .30)
+    P.append(sheet(n, 7, 'E9A72E', ('F7E7BC', ch), ('C8541F', fl * (1 - ch)), border='FFF3D2'))
+    P.append(sheet(n, 8, 'E27A2C', ('EE9A45', .5 + .5 * np.sin((x + y) * 26)), border='FBE3B4'))
+    # 8,9 江戸紫に桜
+    fl, co, sl = _flower(x * 3.4, y * 3.4, 5, .42)
+    P.append(sheet(n, 9, '5B2E6E', ('F3C9D2', fl), ('C46A8E', sl), ('E9A72E', co), border='F5E2EA'))
+    P.append(sheet(n, 10, 'C3A3CF', ('B48FC4', .6 * dots), border='5B2E6E'))
+    # 10,11 萌黄の矢絣
+    u, v = x * 5, y * 3
+    ya = (v + np.abs(u - np.floor(u) - .5) * .9 + .5 * (np.floor(u) % 2)) % 1
+    P.append(sheet(n, 11, '5E8A3A', ('F3ECCB', np.clip((ya - .5) * 18, 0, 1)), ('3C6428', _line(u - np.floor(u) - .5, .03, .05)), border='F6F0D8'))
+    P.append(sheet(n, 12, 'EFE6C6', ('BFCF92', .5 * np.clip((ya - .5) * 18, 0, 1)), border='5E8A3A'))
+    # 12 竹（u=まわり v=長さ）
+    b = np.sin(x * math.pi)
+    node = np.abs(((y * 2) % 1) - .5)
+    P.append(sheet(n, 13, '9C8A48', ('D9C77E', np.clip(b * 1.3 - .3, 0, 1) * .9), ('6E5A2C', _line(node, .012, .01)), ('EFE3AC', _line(node - .035, .016, .01) * .8), ('7A6A34', .35 * (fbm(np.random.default_rng(5), 24, 2, 3, x=x, y=y) > .25)), rough=.03))
+    # 13 芯の飾り（金の八重梅）
+    a, r = np.arctan2(y - .5, x - .5), np.hypot(x - .5, y - .5) * 2
+    e1 = .92 * (.80 + .20 * np.abs(np.cos(a * 4)))
+    e2 = .58 * (.78 + .22 * np.abs(np.cos(a * 4 + math.pi / 2)))
+    P.append(sheet(n, 14, '7A2A16', ('C8871E', np.clip((e1 - r) * 30, 0, 1)), ('F2CE66', np.clip((e1 - .07 - r) * 14, 0, 1) * np.clip(r * 1.4, 0, 1)), ('A8661A', _line(np.sin(a * 4), .10, .1) * (r > .5)), ('B5331F', np.clip((e2 - r) * 30, 0, 1)),
+                   ('E8674A', np.clip((e2 - .10 - r) * 9, 0, 1) * .8), ('FFF0B0', np.clip((.20 - r) * 30, 0, 1)), rough=.03))
+    # 14 白い懐紙  15 朱白の縄
+    P.append(sheet(n, 15, 'F7F0DF', ('E6D6B6', .4 * (fbm(np.random.default_rng(8), 3, 3, 4, x=x, y=y) > .2)), rough=.09))
+    P.append(sheet(n, 16, 'EADFC0', ('C23A2C', (np.sin((x * 1.0 + y * 6) * 2 * math.pi) > .1)), rough=.12))
+    W = np.concatenate([np.concatenate(P[i:i + 4], 1) for i in range(0, 16, 4)], 0)
+    Image.fromarray((W * 255 + .5).astype(np.uint8)).save(d + '/ko.png', optimize=True)
+    small = Image.fromarray((W * 255 + .5).astype(np.uint8))
+
+    # 大風車の紙。何十枚もの和紙を貼り継ぎ、金箔を散らす
+    n = 512
+    x, y = grid(n)
+    aa = 5 / n
+    rng = np.random.default_rng(77)
+    joint = np.maximum(_line(x * 5 - np.round(x * 5), .016, .012), _line(y * 4 + .5 * (np.floor(x * 5) % 2) - np.round(y * 4 + .5 * (np.floor(x * 5) % 2)), .014, .010))
+    tone = rng.random((8, 8))[(np.floor(y * 4 + .5 * (np.floor(x * 5) % 2))).astype(int) % 8, np.floor(x * 5).astype(int)]
+    haku = np.zeros((n, n))
+    for _ in range(150):                           # 金の切箔
+        cx, cy, w, h, a = rng.random(), rng.random() ** 1.5, rng.uniform(.004, .016), rng.uniform(.004, .016), rng.random() * 3
+        X1, Y1 = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), -(x - cx) * math.sin(a) + (y - cy) * math.cos(a)
+        haku = np.maximum(haku, np.clip((w - np.abs(X1)) * n * .8, 0, 1) * np.clip((h - np.abs(Y1)) * n * .8, 0, 1))
+    edge = 1 - x - y
+    nami, inn = _seigaiha((x - y) * 7, edge * 7 / .72, 4)
+    band = np.clip((.17 - np.abs(edge)) * 60, 0, 1)
+    rule = np.maximum(_line(np.abs(edge) - .185, .006, .004), _line(np.abs(edge) - .20, .002, .003))
+    Q = []
+    Q.append(sheet(n, 31, 'BE2C1D', ('9C1D17', .55 * tone), ('F3D9A6', _asanoha(x * 4.2, y * 4.2, .030, aa) * (1 - band)), ('F2E3C2', band), ('C23A2C', band * nami), ('F0C24E', rule), ('EDBE4A', haku * (1 - band)), ('7C1612', joint * .5), border='FFF4DA', big=True))
+    kumo = np.clip((fbm(np.random.default_rng(12), 3, 3, 3, x=x, y=y) + .1) * 6, 0, 1)
+    Q.append(sheet(n, 32, 'F0DDB6', ('E4C48E', .5 * tone), ('E9B4A0', .55 * kumo), ('F0C24E', haku), ('B98E58', joint * .5), ('C23A2C', rule), border='C23A2C', big=True))
+    ln, inn = _seigaiha(x * 5, y * 5)
+    Q.append(sheet(n, 33, '1C356E', ('14254F', np.clip(1 - inn, 0, 1) * .7 + .3 * tone), ('DCE8EE', ln * (1 - band)), ('EFE8D2', band), ('24468A', band * nami), ('F0C24E', rule), ('EDBE4A', haku * .8), ('0C1838', joint * .5), border='FFF8E6', big=True))
+    Q.append(sheet(n, 34, 'C9DCDC', ('A8C4CC', .5 * tone), ('7FA6BC', .5 * kumo), ('F0C24E', haku), ('6E8C9C', joint * .5), ('24468A', rule), border='24468A', big=True))
+    W = np.concatenate([np.concatenate(Q[:2], 1), np.concatenate(Q[2:], 1)], 0)
+    big = Image.fromarray((W * 255 + .5).astype(np.uint8))
+    big.save(d + '/oo.png', optimize=True)
+    return small, big
+
+
+def _blade(u, v, L=1.0):
+    """正面から見た風車の羽根1枚（根元の折り返しまで含む輪郭）"""
+    return (u > 0) & (v > 0) & (v < L) & (u < .42 * L * np.sin(np.pi * np.clip(1 - v / L, 0, 1) ** .62) + .02)
+
+
+def kaza_kage():
+    n = 256
+    yy, xx = (np.mgrid[0:n * 2, 0:n * 2] + .5) / n - 1
+    m = np.zeros((n * 2, n * 2), bool)
+    for k in range(8):
+        a = math.radians(k * 45)
+        L = .92 if k % 2 == 0 else .80
+        v, u = xx * math.cos(a) + yy * math.sin(a), -xx * math.sin(a) + yy * math.cos(a)
+        m |= _blade(u, v, L) if k % 2 == 0 else _blade(u, v, L) & (v > .2)
+    from PIL import ImageFilter
+    im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)).resize((n, n))
+    a = np.asarray(im, float) / 255
+    o = np.ones((n, n))
+    return save('kaza_kage', o * .25, o * 0, .3 + .7 * a, a, {'mode': 'ramp', 'filter': 'linear'})
+
+
+def suzu():
+    """紐の鈴の色。横=明るさ(暗→照り) 縦の4段= 金 / 赤い紐 / 鳴り口の闇 / 帯の古い金。段をくっきり分けた塗り"""
+    d = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai/textures/jutsu/washi')
+    rows = [[(0, '4A2A12'), (.30, '8A5420'), (.42, 'C88A2E'), (.60, 'EDBE52'), (.78, 'FBE39A'), (.88, 'FFFBEA')],
+            [(0, '4E0F14'), (.34, '8E1A1E'), (.52, 'C92E2A'), (.74, 'EE6248'), (.9, 'FFB49A')],
+            [(0, '0B0706'), (.6, '1C100B'), (.9, '3A2314')],
+            [(0, '3A200E'), (.32, '74441A'), (.46, 'A8701F'), (.64, 'D9A440'), (.82, 'FFE9AE')]]
+    im = Image.new('RGBA', (128, 16))
+    for j, st in enumerate(rows):
+        for i in range(128):
+            u, col = (i + .5) / 128, st[0][1]
+            for k, (a, h) in enumerate(st):
+                if u >= a:
+                    col = h
+            rgb = tuple(int(col[q:q + 2], 16) for q in (0, 2, 4))
+            for y in range(4):
+                im.putpixel((i, j * 4 + y), rgb + (255,))
+    im.save(os.path.join(d, 'suzu.png'))
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['mode']:
         mode_icons()
         sys.exit()
-    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki()]
+    if sys.argv[1:2] == ['washi']:
+        ims = washi()
+        suzu()
+        kaza_kage()
+        if len(sys.argv) > 2:
+            W = Image.new('RGB', (2064, 1024))
+            W.paste(ims[0], (0, 0))
+            W.paste(ims[1], (1040, 0))
+            W.save(sys.argv[2])
+        sys.exit()
+    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki(), kaza_kage()]
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1300, 800), (70, 100, 70))
         x = y = 0

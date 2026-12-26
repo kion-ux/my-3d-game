@@ -34,6 +34,8 @@ public final class ClothGrid {
     float time;
     /** 波の速さの倍率。長く伸ばした布ほど小さくすると、大きくゆったりうねる */
     public float tempo = 1F;
+    /** 背に掛けた布を体の後ろへ保つ強さ 0..1（急に止まっても、裾が股の間を抜けて前へ回らない） */
+    public float behind;
     /** 波の進み。風の強さが変わっても、波の位置が飛ばない */
     private float beats;
     /** 直近の一番速い点(ブロック/秒)。眠ってよいかの判断と、布の音に使う */
@@ -156,6 +158,7 @@ public final class ClothGrid {
         for (int k = 0; k < ITERATIONS; k++) {
             links();
             for (int i = cols * 3; i < p.length; i += 3) b.collide(p, o, i);
+            if (behind > 0F) for (int row = 2; row < rows; row++) for (int c = 0; c < cols; c++) b.behind(p, o, at(c, row), (row == 2 ? -3F : 1.5F) - (c == cols - 1 ? 2.5F : 0F), 0.5F * behind);
         }
     }
 

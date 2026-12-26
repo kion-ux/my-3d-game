@@ -120,6 +120,7 @@ public final class GaitouCloth {
             ClothGrid g = s.grids[i];
             grow(g, s.mem[GROW], 1F + (s.mem[GROW] - 1F) * (0.5F + 0.5F * Mth.clamp(open, 0F, 1F)));
             g.tempo = 1F - 0.42F * stream;
+            g.behind = 1F - Mth.clamp(open * 2F, 0F, 1F);
             if (open <= 0.01F) {
                 java.util.Arrays.fill(g.pull, 0F);
                 continue;

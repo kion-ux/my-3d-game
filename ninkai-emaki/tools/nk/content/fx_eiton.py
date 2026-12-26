@@ -1586,16 +1586,16 @@ def ago_clips():
     c.k(6, mae=(92, 0, 0), ushiro=(-92, 0, 0)).k(12, 'out_back', mae=(80, 0, 0), ushiro=(-80, 0, 0), shita_1_scl=(1, 1, 1))
     c.k(20, 'inout_sine', mae=(98, 0, 0), ushiro=(-98, 0, 0)).k(24, mae=(99, 0, 0), ushiro=(-99, 0, 0))
     # 噛む: 二刻みで閉じる → 歯を食いしばる → 味わう → 呑む
-    d = Ago('kage_ago/kamu', 44, 'hold', (0, 0))
+    d = Ago('kage_ago/kamu', 33, 'hold', (0, 0))
     d.k(0, mae=(99, 0, 0), ushiro=(-99, 0, 0), shita_1_scl=(1, 1, 1), body_scl=(1, 1, 1), body_pos=(0, 0, 0))
     d.k(1, 'in_cubic', mae=(46, 0, 0), ushiro=(-46, 0, 0)).k(2, 'linear', mae=(-3, 0, 0), ushiro=(3, 0, 0), body_scl=(.93, 1.14, .93))
-    d.k(4, 'out_cubic', body_scl=(1.10, .88, 1.10)).k(7, body_scl=(1, 1, 1), mae=(0, 0, 0), ushiro=(0, 0, 0))
-    for i, (t, o) in enumerate(((11, 9), (13.5, -1), (17, 12), (19.5, -1))):       # もぐもぐ
-        d.k(t, mae=(o, 0, 0), ushiro=(-o, 0, 0), body_scl=(1 + .04 * (o < 0), 1 - .07 * (o < 0) + .03 * (o > 0), 1), body=(0, 0, 4 * (-1) ** i))
-    d.k(23, mae=(0, 0, 0), ushiro=(0, 0, 0), body=(0, 0, 0), body_scl=(1, 1, 1))
-    d.k(26, 'out_cubic', body_scl=(.90, 1.16, .90)).k(29, 'in_cubic', body_scl=(1.22, .74, 1.22)).k(32, body_scl=(1, 1, 1)).k(36, 'inout_sine', body_pos=(0, -4, 0)).k(44, 'in_cubic', body_pos=(0, -34, 0), body_scl=(1.1, .8, 1.1))
+    d.k(4, 'out_cubic', body_scl=(1.10, .88, 1.10)).k(6, body_scl=(1, 1, 1), mae=(0, 0, 0), ushiro=(0, 0, 0))
+    for i, (t, o) in enumerate(((9, 9), (11, -1), (14, 12), (16, -1))):       # もぐもぐ
+        d.k(t, mae=(o, 0, 0), ushiro=(-o, 0, 0), body_scl=(1 + .04 * (o < 0), 1 - .07 * (o < 0) + .03 * (o > 0), 1), body=(0, 0, 4 * (-1) ** (i // 2)))
+    d.k(18, mae=(0, 0, 0), ushiro=(0, 0, 0), body=(0, 0, 0), body_scl=(1, 1, 1))
+    d.k(20, 'out_cubic', body_scl=(.88, 1.20, .88)).k(22.5, 'in_cubic', body_scl=(1.24, .72, 1.24)).k(25, body_scl=(1, 1, 1)).k(27, 'inout_sine', body_pos=(0, -4, 0)).k(33, 'in_cubic', body_pos=(0, -34, 0), body_scl=(1.1, .8, 1.1))
     for s, g in (('r', 1), ('l', -1)):
-        d.k(0, **{f'me_{s}_scl': (1, .2, 1), f'mayu_{s}_pos': (0, 0, 0)}).k(4, **{f'me_{s}_scl': (1.15, 1.35, 1)}).k(9, **{f'me_{s}_scl': (1, .75, 1), f'mayu_{s}_pos': (0, -1, 0)}).k(24, **{f'me_{s}_scl': (1.1, 1.3, 1)}).k(28, **{f'me_{s}_scl': (1.1, .15, 1), f'mayu_{s}_pos': (0, 1.4, 0)}).k(33, **{f'me_{s}_scl': (1.15, 1.2, 1)})
+        d.k(0, **{f'me_{s}_scl': (1, .2, 1), f'mayu_{s}_pos': (0, 0, 0)}).k(4, **{f'me_{s}_scl': (1.15, 1.35, 1)}).k(8, **{f'me_{s}_scl': (1, .75, 1), f'mayu_{s}_pos': (0, -1, 0)}).k(18, **{f'me_{s}_scl': (1.1, 1.3, 1)}).k(21.5, **{f'me_{s}_scl': (1.1, .15, 1), f'mayu_{s}_pos': (0, 1.4, 0)}).k(25, **{f'me_{s}_scl': (1.15, 1.2, 1)})
     # 泳ぐ: 頬を膨らませ、地面をうねって戻る
     e = Ago('kage_ago/oyogu', 12, 'loop', (0, 3))
     for i in range(9):
@@ -1732,7 +1732,27 @@ def view(name, out, quick):
     R.grid(cl, 8, f'{out}/{name}_ugoki.png')
 
 
-E = {'kami': kami_e, 'tsuki': tsuki_e}
+def obi_e():
+    """影喰いの舌の道: 長い刷毛目の墨。縁は刷毛が割れて途切れ、芯に藍がにじむ"""
+    from PIL import Image
+    H, W = 256, 64
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    u = x / (W - 1) * 2 - 1
+    ph = y / H * 2 * np.pi
+    P = np.stack([np.cos(ph) * 3, np.sin(ph) * 3, x * .55], -1)          # 縦に継ぎ目なく流れる
+    n1, n2 = noise(P * V(1, 1, 1.0), 1, 61), noise(P * V(2.2, 2.2, .5) + 9, 1, 62)
+    a = np.abs(u) < .80 + .20 * (n1 - .3) * 1.2
+    a &= ~((np.abs(u) > .62) & (n1 > .62))
+    rgb = np.zeros((H, W, 3))
+    rgb[:] = (9, 8, 14)
+    rgb[n1 > .58] = (20, 19, 32)
+    rgb[(n1 < .30) & (n2 > .5)] = (26, 32, 66)
+    rgb[np.abs(u) > .74] = (4, 3, 8)
+    out = np.dstack([rgb, np.where(a, 255, 0)]).astype('uint8')
+    Image.fromarray(out, 'RGBA').save('src/main/resources/assets/ninkai/textures/jutsu/kagegui_obi.png')
+
+
+E = {'kami': kami_e, 'tsuki': tsuki_e, 'obi': obi_e}
 
 
 def main(a):

@@ -21,6 +21,7 @@ import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.util.NkId;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +39,8 @@ final class HyakkiyakouFx {
     private static final double SORA = 32, HATE = 116;
     /** 牛鬼が跳ぶ時刻と、宙にいる長さ */
     private static final int TOBU = 111, TOBI = 15;
+    /** 巻き終えた紙が手へ縮み始める時刻 */
+    private static final int OSAMU = 201;
     private static final int TSUKI_RGB = 0xFF7048, HI_RGB = 0xFFA850;
 
     private HyakkiyakouFx() {}
@@ -99,13 +102,13 @@ final class HyakkiyakouFx {
 
     /** 紙の先端の位置（術者から前へ）と、後ろの端 */
     private static double saki(double t) {
-        if (t < TORI + 8) return 1.2 + (HATE - 1.2) * Math.pow(CoreCurve.clamp((float) ((t - 2) / 26)), 1.7);
-        double k = CoreCurve.clamp((float) ((t - TORI - 8) / 20));
+        if (t < TORI + 6) return 1.2 + (HATE - 1.2) * Math.pow(CoreCurve.clamp((float) ((t - 2) / 26)), 1.7);
+        double k = CoreCurve.clamp((float) ((t - TORI - 6) / 14));
         return Mth.lerp(1 - Math.pow(1 - k, 1.6), HATE, 1.0);
     }
 
     private static double ato(double t) {
-        double k = CoreCurve.smooth((float) ((t - 6) / 14)), q = CoreCurve.smooth((float) ((t - TORI - 8) / 14));
+        double k = CoreCurve.smooth((float) ((t - 6) / 14)), q = CoreCurve.smooth((float) ((t - TORI - 6) / 10));
         return -19 * k * (1 - q);
     }
 
@@ -113,12 +116,16 @@ final class HyakkiyakouFx {
         FxStyle washi = FxStyle.texture(KAMI).lit(0).soft(0).solid(true).tint(0xD6C4BE);
         c.draw(0, OWARI - 2, (d, t, age) -> {
             double a = ato(age), b = saki(age);
+            if (age > OSAMU) {
+                osameru(c, d, m, age, washi);
+                return;
+            }
             if (b - a < 0.5) return;
             int rows = Mth.clamp((int) ((b - a) / 1.3), 2, 104);
             d.at(m.base).cloth(washi.copy().window(0, (float) (a / 40), 1, (float) (b / 40)), 5, rows, (u, v, n) -> {
                 double s = a + (b - a) * v, lat = (u - 0.5) * 10;
                 // 走る先ほど大きく波打ち、空では風をはらむ
-                double head = Math.exp(-(b - s) * 0.16) * (age < 30 || age > TORI + 8 ? 1 : 0), sky = CoreCurve.clamp((float) ((s - SORA) / 30));
+                double head = Math.exp(-(b - s) * 0.16) * (age < 30 || age > TORI + 6 ? 1 : 0), sky = CoreCurve.clamp((float) ((s - SORA) / 30));
                 double wave = Math.sin(s * 0.42 - age * 0.55) * 0.55 * head + Math.sin(s * 0.13 + age * 0.09 + u * 1.4) * 1.5 * sky;
                 double curl = Math.pow(Math.abs(u - 0.5) * 2, 6) * (0.10 + 0.05 * Math.sin(s * 1.3 + age * 0.12));
                 n.set((float) (m.f.x * s + m.r.x * lat), (float) (m.up(s) + Math.max(0, wave) + curl), (float) (m.f.z * s + m.r.z * lat));
@@ -133,6 +140,41 @@ final class HyakkiyakouFx {
                 double s = 3 + i * 4;
                 c.emit("dust_kick").ramp(c.dustRamp(m.at(s, 0))).matte().at(m.at(s, i % 2 == 0 ? 5.4 : -5.4)).dir(m.r.scale(i % 2 == 0 ? 1 : -1).add(0, 0.4, 0), 24).speed(0.08F, 0.22F).drag(0.88F).life(12, 22).size(0.6F, 1.3F).alpha(Curve.HOLD_FADE).playSpeed().after((int) (saki0(s))).burst(4);
             }
+        });
+    }
+
+    /** 巻き終わった太い一巻きが、縮みながら術者の両手へ収まり、朱の紐が結ばれ、袖へ消える */
+    private static void osameru(FxContext c, FxDraw d, Michi m, float t, FxStyle washi) {
+        float k = CoreCurve.smooth((t - OSAMU) / 6), out = CoreCurve.clamp((t - OWARI + 5) / 3);
+        if (c.entity() == null || out >= 1) return;
+        Vec3 who = c.entity().getPosition(d.partial()), te = who.add(m.f.scale(0.50)).add(0, 1.10, 0);
+        Vec3 p = m.at(1.2, 0).add(0, 1.05, 0).lerp(te, k).add(0, Math.sin(k * Math.PI) * 0.7, 0);
+        double rad = Mth.lerp(k, 1.05, 0.085) * (1 - out), half = Mth.lerp(k, 5, 0.34) * (1 - out);
+        FxStyle roll = washi.copy().window(0, 0, 1, 0.16F), jiku = washi.copy().window(0.01F, 0, 0.05F, 0.02F).tint(0xB04030), himo = jiku.copy().tint(0xE03A22);
+        double spin = -t * 0.9 * (1 - k);
+        tsutsu(d, m, p, rad, half, 0, spin, roll);
+        tsutsu(d, m, p, rad * 0.45, half * 1.16, 0, spin, jiku);
+        float tie = CoreCurve.clamp((t - MUSUBU + 9) / 6), bow = CoreCurve.back((t - MUSUBU) / 3);
+        if (tie > 0) tsutsu(d, m, p, rad * 1.16 + 0.05 * (1 - tie), 0.022, 0, 0, himo);
+        if (bow <= 0 || out > 0) return;
+        for (int g = -1; g <= 1; g += 2) {
+            int side = g;
+            // 輪と垂れ
+            d.at(p).cloth(himo, 1, 8, (u, v, n) -> {
+                double a = v * Math.PI * 2, w = (u - 0.5) * 0.030, lx = side * (0.075 - 0.075 * Math.cos(a)) * bow, ly = 0.05 * Math.sin(a) * bow + 0.03 + 0.012 * Math.sin(t * 0.8 + side);
+                n.set((float) (m.r.x * lx + m.f.x * (rad + 0.02 + w)), (float) (ly + rad * 0.4), (float) (m.r.z * lx + m.f.z * (rad + 0.02 + w)));
+            });
+            d.at(p).cloth(himo, 1, 5, (u, v, n) -> {
+                double lx = side * (0.02 + 0.10 * v) * bow + (u - 0.5) * 0.03, ly = 0.03 - 0.20 * v * v * bow + 0.02 * Math.sin(t * 0.7 + v * 3);
+                n.set((float) (m.r.x * lx + m.f.x * (rad + 0.02)), (float) ly, (float) (m.r.z * lx + m.f.z * (rad + 0.02)));
+            });
+        }
+    }
+
+    private static void tsutsu(FxDraw d, Michi m, Vec3 p, double rad, double half, double lat0, double spin, FxStyle s) {
+        d.at(p).cloth(s, 1, 10, (u, v, n) -> {
+            double g = v * Math.PI * 2 + spin, lat = lat0 + (u - 0.5) * 2 * half, fx = Math.cos(g) * rad;
+            n.set((float) (m.f.x * fx + m.r.x * lat), (float) (Math.sin(g) * rad), (float) (m.f.z * fx + m.r.z * lat));
         });
     }
 
@@ -206,7 +248,7 @@ final class HyakkiyakouFx {
             hop += 46 * tobi * (1 - tobi);
             // 大入道の手が来る前に、列が左右へ分かれて真ん中を空ける
             double yoke = CoreCurve.smooth((t - 128) / 14) * (1 - CoreCurve.smooth((float) ((t - fall + 14) / 10)));
-            double x = lat + (lat == 0 ? 0 : Math.signum(lat)) * (tobu ? 0 : 3.6 * yoke);
+            double x = lat + (lat == 0 ? 0 : Math.signum(lat)) * (tobu ? 0 : 5.2 * yoke);
             Vec3 p = m.at(s, x).add(0, uku * stand + hop + 0.03, 0);
             if (!Ayakashi.mieru(p.add(0, size, 0), size * 3)) return;
             Vec3 dir = m.muki(s);
@@ -236,7 +278,7 @@ final class HyakkiyakouFx {
         l.add(new Youkai("ushioni", 2.4F, -8.4, 0, 0, 43));
         l.add(new Youkai("zouri", 1.5F, 10.4, 0.4, 0, 38));
         l.add(new Youkai("zouri", 1.3F, 7.6, -3.8, 0, 40));
-        l.add(new Youkai("tokkuri", 1.4F, 1.6, 0.9, 0, 42));
+        l.add(new Youkai("tokkuri", 1.4F, 3.0, -4.6, 0, 42));
         l.add(new Youkai("zouri", 1.4F, 14.6, 3.2, 0, 36));
         l.add(new Youkai("tokkuri", 1.5F, 14.0, -3.2, 0, 37));
         return l;
@@ -374,7 +416,7 @@ final class HyakkiyakouFx {
             c.after(OTOSU - 5, () -> Stage.hush(5));
             c.after(OTOSU, () -> {
                 Sakuga.hold(3, 0.06F);
-                Sakuga.look(Sakuga.Look.HANGA, 1, 9, 6, 0x12060E, 0xF06A3C);
+                Sakuga.look(Sakuga.Look.HANGA, 1, 5, 5, 0x12060E, 0xF06A3C);
             });
         }
         oto(c, m, te);
@@ -421,7 +463,7 @@ final class HyakkiyakouFx {
         // 一: 道の先から。投げ開いた紙が足元へ走って来て、くぐり抜ける
         k.cut(13).from(spot(m, 8.5, 1.8, 0.7)).to(spot(m, 6.2, 1.5, 0.9)).look(k.me(0, 1.4, 0)).roll(7, 2).fov(-0.02F, -0.10F);
         // 二: 背から。紙の道が月へ届く
-        k.cut(21).from(k.me(1.6, 1.5, -5.5)).to(k.me(-2.4, 6.4, -10)).look(k.me(0, 3, 14)).lookTo(k.me(0, 14, 40)).fov(0.06F, 0.04F).free().wipe(Sakuga.Wipe.HARAI, 7, 0xE8D8B0);
+        k.cut(21).from(k.me(1.5, 0.8, -3.4)).to(k.me(-3.6, 9.4, -11)).look(k.me(0, 3, 14)).lookTo(k.me(0, 14, 40)).fov(0.06F, 0.04F).free().wipe(Sakuga.Wipe.HARAI, 7, 0xE8D8B0);
         // 三: 紙の上すれすれ。絵が起きて厚みを持つ
         k.cut(15).from(spot(m, 10.6, 5.6, 1.0)).to(spot(m, 9.4, 5.0, 1.8)).look(spot(m, 4.2, 0, 1.0)).lookTo(spot(m, 3.4, 0.4, 3.6)).roll(-6, -2).fov(0.06F, 0.0F).free();
         // 四: 骸骨武者のあいだから、提灯の笑い
@@ -430,7 +472,7 @@ final class HyakkiyakouFx {
         // 五: 真横からの絵巻。行列の尻から頭へ、巻物を繰るように流す。版画の刷りから色が起きる
         int lr = k.side(m.at(9, 0), -15, 4, 0, m.at(0, 0), m.at(18, 0)) > 0 ? -1 : 1;
         k.cut(33).from(spot(m, -4, lr * 14.5, 3.4)).to(spot(m, 23, lr * 14.0, 3.8)).look(spot(m, -3, 0, 3.6)).lookTo(spot(m, 24, 0, 3.7)).fov(-0.04F, -0.04F).ease(CutList::linear).free().wipe(Sakuga.Wipe.YABURE, 8, 0xE8D8B0);
-        if (c.mine()) c.after(63, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 9, 9, 0x14163A, 0xF2DDAE));
+        if (c.mine() && !Minecraft.getInstance().options.getCameraType().isFirstPerson()) c.after(63, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 9, 9, 0x14163A, 0xF2DDAE));
         // 六: 牛鬼の足のあいだから見上げる。そのまま頭上へ跳ぶ
         double us = ushi.s(104);
         k.cut(22).from(spot(m, us + 7.6, 0.6, 0.5)).to(spot(m, us + 5.6, 0.2, 0.45)).look(spot(m, us + 1.4, 0, 2.6)).lookTo(spot(m, us + 3.0, 0, 5.4)).roll(-10, -5).fov(0.14F, 0.12F).free();
@@ -442,16 +484,17 @@ final class HyakkiyakouFx {
         k.cut(16).from(CutList.at(kao.add(f.scale(size * 0.98)).add(m.r.scale(-size * 0.26)).add(0, -size * 1.12, 0))).to(CutList.at(kao.add(f.scale(size * 0.74)).add(m.r.scale(-size * 0.10)).add(0, -size * 0.98, 0))).look(() -> n.at("kao") == null ? kao : n.at("kao")).roll(-8, 4).fov(0.02F, -0.04F).free();
         // 九: 地に伏せて、落ちて来る掌を見上げる。打つと土煙の中を引く
         k.cut(12).from(CutList.at(te.add(f.scale(8.6)).add(m.r.scale(1.6)).add(0, 1.0, 0))).to(CutList.at(te.add(f.scale(9.6)).add(m.r.scale(2.0)).add(0, 1.2, 0))).look(CutList.at(te.add(f.scale(-size * 0.5)).add(0, size * 1.9, 0))).lookTo(CutList.at(te.add(0, 3.6, 0))).roll(5, -2).fov(0.16F, 0.12F).ease(CutList::in).free().wipe(Sakuga.Wipe.HARAI, 5, 0x8A1E18);
-        k.cut(17).from(CutList.at(te.add(f.scale(9.6)).add(m.r.scale(2.0)).add(0, 1.2, 0))).to(CutList.at(te.add(f.scale(17)).add(m.r.scale(6.0)).add(0, 4.2, 0))).look(CutList.at(te.add(0, 3.6, 0))).lookTo(CutList.at(te.add(f.scale(-size * 0.4)).add(0, size * 0.75, 0))).fov(0.12F, 0.14F).free();
-        // 十: 鶏の声。皆が絵に戻り、紙が手元へ巻き戻る
-        k.cut(20).from(k.me(2.2, 2.4, -5.8)).to(k.me(1.3, 1.9, -4.2)).look(k.me(0, 3.4, 20)).lookTo(k.me(0, 1.6, 12)).roll(3, 0).fov(0.06F, 0.0F).wipe(Sakuga.Wipe.SUMI, 9, 0xF0A860);
+        // 横から。掌が地を打ち、土の輪が広がり、大入道の全身が見える
+        k.cut(17).from(CutList.at(te.add(m.r.scale(lr * 13)).add(f.scale(1.5)).add(0, 1.0, 0))).to(CutList.at(te.add(m.r.scale(lr * 17.5)).add(f.scale(5)).add(0, 2.6, 0))).look(CutList.at(te.add(f.scale(-2)).add(0, 2.2, 0))).lookTo(CutList.at(te.add(f.scale(-size * 1.3)).add(0, size * 1.05, 0))).roll(-6, 0).fov(0.08F, 0.14F).free();
+        // 十: 鶏の声。大入道も妖も平らな絵に戻って崩れ、紙がカメラの下をくぐって手元へ巻き戻る
+        k.cut(24).from(spot(m, 12, lr * 7.4, 2.4)).to(spot(m, 7.6, lr * 5.6, 1.7)).look(CutList.at(foot.add(f.scale(size * 1.5)).add(0, size * 1.7, 0))).lookTo(k.me(0, 1.3, 0)).roll(4, 0).fov(0.12F, 0.0F).wipe(Sakuga.Wipe.HIKARI, 8, 0xFFC070).free();
         // 十一: 紐を結ぶ
-        k.cut(15).from(k.me(1.3, 1.3, 3.4)).to(k.me(0.9, 1.35, 2.7)).look(k.me(0, 1.35, 0)).roll(-3, 0).fov(-0.04F, -0.10F);
+        k.cut(OWARI - 206).from(k.me(1.25, 1.25, 2.5)).to(k.me(0.75, 1.35, 1.75)).look(k.me(0, 1.2, 0.35)).roll(-3, 0).fov(-0.02F, -0.10F);
         k.out(8);
         // 一人称: 月 → 右を跳ねる唐傘 → 左からのぞく小僧 → 頭上をまたぎ、跳び越えていく牛鬼 → 真上から逆さにのぞく顔 → 落ちる掌
         k.gaze(6, 16, k.me(0, 9, 30), 0.85F).gaze(36, 8, k.me(1.6, 1.8, 6), 0.7F, 3, 0).gaze(52, 8, () -> l.get(7).a.at("eye"), 0.6F, -3, 0).gaze(64, 7, () -> kozou.a.at("eye"), 0.95F, -4, -0.2F)
             .gaze(90, 10, k.me(0, 3.6, 6), 0.8F, 3, 0).gaze(TOBU + 1, 7, () -> ushi.a.at("hara"), 0.75F, 0, 0.3F).gaze(125, 9, k.me(0, 16, 7), 0.95F, 0, -0.2F).gaze(136, 6, () -> n.at("kao"), 0.95F, 0, -0.3F)
-            .gaze(150, 7, () -> n.at("tanagokoro"), 0.40F, 4, 0).gaze(OTOSU - 2, 3, CutList.at(te.add(0, 1.5, 0)), 0.9F, 0, 0)
+            .gaze(150, 6, k.me(1.5, 12, 9), 0.75F, 4, 0).gaze(OTOSU - 2, 3, CutList.at(te.add(0, 1.5, 0)), 0.9F, 0, 0)
             .gaze(OTOSU + 1, 4, CutList.at(te.add(0, 3, 0)), 0.7F, -4, 1.2F).gaze(TORI + 4, 12, k.me(0, 3, 14), 0.6F).gaze(OWARI - 8, 10, null, 0);
         k.play();
     }

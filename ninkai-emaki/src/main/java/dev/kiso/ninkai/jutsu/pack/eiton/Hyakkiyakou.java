@@ -16,8 +16,8 @@ import net.minecraft.world.phys.Vec3;
  * 見せ場: のぞき込む大入道の顔と、落ちてくる掌。
  */
 public final class Hyakkiyakou extends Jutsu {
-    /** 絵が起き始める / 行列が踏み出す（以後 HAKU ごとに一拍） / 大入道の頭が出る / 掌が落ちる / 鶏が鳴く / 巻き取り終わる */
-    public static final int TATSU = 34, ARUKI = 50, HAKU = 10, NYUUDOU = 102, OTOSU = 160, TORI = 186, OWARI = 218;
+    /** 絵が起き始める / 行列が踏み出す（以後 HAKU ごとに一拍） / 大入道の頭が出る / 掌が落ちる / 鶏が鳴く / 紐が締まる / 終わり */
+    public static final int TATSU = 34, ARUKI = 50, HAKU = 10, NYUUDOU = 102, OTOSU = 160, TORI = 186, MUSUBU = 216, OWARI = 224;
     /** 一拍で進む長さと、行列の先頭・幅（ブロック） */
     public static final double STEP = 1.30, SENTOU = 21.5, HABA = 5.2;
 
@@ -61,7 +61,8 @@ public final class Hyakkiyakou extends Jutsu {
         }
         // 大入道はもう立っている。術者が倒れても掌は落ちる
         ctx.detached(OTOSU, 1, 1, i -> otosu(ctx, te));
-        ctx.later(TORI + 24, () -> ctx.sound("eiton.hyakkiyakou.musubu", 1.2F, 1F));
+        ctx.later(MUSUBU - 13, () -> ctx.anim("emaki_musubu"));
+        ctx.later(MUSUBU - 9, () -> ctx.sound("eiton.hyakkiyakou.musubu", 1.2F, 1F));
     }
 
     private static java.util.List<LivingEntity> lane(JutsuContext ctx, Vec3 from, Vec3 f, double back, double front) {

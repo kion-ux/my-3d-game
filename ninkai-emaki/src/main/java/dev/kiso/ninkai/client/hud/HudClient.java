@@ -36,6 +36,7 @@ public final class HudClient {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(RenderLevelStageEvent.class, HudWorld::capture);
         bus.addListener(EventPriority.HIGHEST, RenderGuiEvent.Pre.class, e -> Hud.begin(e.getPartialTick()));
+        bus.addListener(EventPriority.LOWEST, RenderGuiEvent.Pre.class, e -> Daiji.render(e.getGuiGraphics()));
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(EventPriority.HIGH, RenderGuiLayerEvent.Pre.class, HudClient::hideOthers);
         bus.addListener(EventPriority.HIGH, CustomizeGuiOverlayEvent.BossEventProgress.class, BossPart::bar);
@@ -95,6 +96,10 @@ public final class HudClient {
     /** 見せ場の間と、専用の照準を出す間は、バニラと肩越し用の照準を止める */
     private static void hideOthers(RenderGuiLayerEvent.Pre e) {
         ResourceLocation n = e.getName();
+        if (Stage.isQuiet() && (n.equals(VanillaGuiLayers.HOTBAR) || n.equals(VanillaGuiLayers.EXPERIENCE_BAR) || n.equals(VanillaGuiLayers.EXPERIENCE_LEVEL) || n.equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) {
+            e.setCanceled(true);
+            return;
+        }
         if (!n.equals(VanillaGuiLayers.CROSSHAIR) && !n.equals(AIM_RETICLE) && !n.equals(AIM_LOCK)) return;
         if (Stage.isQuiet() || CenterPart.ownCrosshair() && !(n.equals(VanillaGuiLayers.CROSSHAIR) && Hud.debugOpen())) e.setCanceled(true);
     }

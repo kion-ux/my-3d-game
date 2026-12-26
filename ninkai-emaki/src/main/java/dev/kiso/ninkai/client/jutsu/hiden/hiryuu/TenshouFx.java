@@ -13,6 +13,7 @@ import dev.kiso.ninkai.client.fx.stage.Bakuen;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.Sky;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.jutsu.JutsuRank;
@@ -117,6 +118,8 @@ final class TenshouFx {
             Stage.quiet(END - 10);
             c.after(14, () -> Stage.kage(HAJIME, () -> e.position().add(0, 2.2, 0)));
             c.after(HANATSU - 4, () -> Stage.hush(4));
+            c.after(HANATSU - 3, () -> Sakuga.hold(3, 0.06F));
+            c.after(BAKU, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 8, 8, 0x18060A, 0xF2A050));
             c.after(HANATSU, () -> Stage.kage(HANATE, () -> b.jaw));
         }
         // 空は三つ: 緋の夕空 → 雲が割れて白金の天（龍は光を背にする） → 珠が育つほど深い紅へ沈む
@@ -440,20 +443,20 @@ final class TenshouFx {
         // 合図: 正面の低い所。頭上の槍と空
         l.cut(17).from(l.me(1.9, 0.35, 4.3)).to(l.me(0.9, 0.25, 3.5)).look(l.me(0, 2.0, 0)).lookTo(l.me(0, 1.75, 0)).roll(-5, 1).fov(0.04F, -0.06F);
         // 開く: 真後ろ。横一文字の槍と、流れる炎の筋
-        l.cut(9).from(l.me(0, 1.45, -4.6)).to(l.me(0, 1.35, -3.9)).look(l.me(0, 1.5, 4)).fov(-0.04F, -0.10F).ease(CutList::linear);
+        l.cut(9).from(l.me(0, 1.45, -4.6)).to(l.me(0, 1.35, -3.9)).look(l.me(0, 1.5, 4)).fov(-0.04F, -0.10F).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 6, 0xD8351E);
         // 投げる: 斜め後ろの足もとから。反った体と、天へ抜ける槍
         l.cut(5).from(l.me(2.5, 0.35, -3.3)).to(l.me(2.2, 0.25, -3.6)).look(l.me(0.1, 1.7, 0.3)).lookTo(l.me(0.2, 3.3, 0.9)).roll(5, -3).fov(0.06F, 0.24F);
         // 天: 三重の輪
-        l.cut(RYUU - WA - 1).from(CutList.at(b.p(1.6, 14.5, 1.5))).to(CutList.at(b.p(-2, 8.5, -1.5))).look(CutList.at(b.sky.add(0, -1 * k, 0))).lookTo(CutList.at(b.sky)).roll(-10, 8).fov(0.0F, 0.06F).ease(CutList::linear).free();
+        l.cut(RYUU - WA - 1).from(CutList.at(b.p(1.6, 14.5, 1.5))).to(CutList.at(b.p(-2, 8.5, -1.5))).look(CutList.at(b.sky.add(0, -1 * k, 0))).lookTo(CutList.at(b.sky)).roll(-10, 8).fov(0.0F, 0.06F).ease(CutList::linear).free().wipe(Sakuga.Wipe.HIKARI, 7, 0xFFE0A0);
         // 主役: 術者の後ろから見上げる。胴と後ろ脚が頭上を渡り、頭は右から
         l.cut(TAMA - RYUU).from(l.me(-1.0, 0.45, -3.4)).to(l.me(-1.5, 0.40, -4.4)).look(CutList.at(b.p(-1, 19, 1))).lookTo(CutList.at(b.p(8, 10, 12))).roll(-3, 3).fov(0.26F, 0.22F).ease(CutList::inOut);
         // 溜め: 横顔
         Vec3 side = b.side, jaw = b.jaw;
-        l.cut(HANATSU + 2 - TAMA).from(CutList.at(jaw.add(side.scale(19 * k)).add(b.aim.scale(5 * k)).add(0, -2.5 * k, 0))).to(CutList.at(jaw.add(side.scale(13.5 * k)).add(b.aim.scale(7 * k)).add(0, -3.4 * k, 0))).look(CutList.at(jaw.add(0, 1.2 * k, 0))).lookTo(CutList.at(jaw.add(b.aim.scale(1.5 * k)).add(0, 0.4 * k, 0))).roll(5, -3).fov(0.02F, -0.10F).ease(CutList::linear).free();
+        l.cut(HANATSU + 2 - TAMA).from(CutList.at(jaw.add(side.scale(19 * k)).add(b.aim.scale(5 * k)).add(0, -2.5 * k, 0))).to(CutList.at(jaw.add(side.scale(13.5 * k)).add(b.aim.scale(7 * k)).add(0, -3.4 * k, 0))).look(CutList.at(jaw.add(0, 1.2 * k, 0))).lookTo(CutList.at(jaw.add(b.aim.scale(1.5 * k)).add(0, 0.4 * k, 0))).roll(5, -3).fov(0.02F, -0.10F).ease(CutList::linear).free().wipe(Sakuga.Wipe.SUMI, 8, 0xC2200F);
         // 放つ: 的の背中ごしに、射て来る龍を仰ぐ
         l.cut(BAKU - HANATSU - 2).from(l.aim(b.at, -4.5 * b.s, 0.8, -6.5 * b.s)).to(l.aim(b.at, -5 * b.s, 0.7, -7.2 * b.s)).look(CutList.at(b.at.add(0, 2, 0).lerp(b.head, 0.42))).fov(0.20F, 0.26F).roll(-6, -4).free();
         // 爆発: 背を向けた術者の正面。爆炎を背に、腕を組む
-        l.cut(YOIN - BAKU).from(l.me(0.9, 0.55, -3.0)).to(l.me(-0.5, 0.75, -4.5)).look(l.me(0, 1.75, 0.6)).lookTo(l.me(0, 2.2, 2)).roll(-4, 1).fov(0.18F, 0.06F).ease(CutList::linear);
+        l.cut(YOIN - BAKU).from(l.me(0.9, 0.55, -3.0)).to(l.me(-0.5, 0.75, -4.5)).look(l.me(0, 1.75, 0.6)).lookTo(l.me(0, 2.2, 2)).roll(-4, 1).fov(0.18F, 0.06F).ease(CutList::linear).wipe(Sakuga.Wipe.KIRI, 6, 0xFFE9B0);
         l.out(18);
         // 一人称: 槍の輪を仰ぐ → 天の輪 → 頭上を渡る龍を追う → 顎の前の珠 → 的 → 爆風 → 傍らの槍
         l.gaze(2, 8, () -> b.p(0, 9, 10), 0.55F).gaze(15, 3, () -> b.p(0, 3, 14), 0.5F).gaze(27, 6, () -> b.sky, 0.90F, -3, 0).gaze(RYUU, 5, () -> b.p(-0.5, 21, 2), 0.88F, 3, 0).gaze(RYUU + 9, 18, () -> b.head, 0.92F, -4, 0)

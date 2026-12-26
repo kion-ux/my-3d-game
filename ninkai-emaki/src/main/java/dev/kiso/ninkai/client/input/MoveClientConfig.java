@@ -38,6 +38,7 @@ public final class MoveClientConfig {
     public static final ModConfigSpec.DoubleValue WIND;
     public static final ModConfigSpec.BooleanValue STEP_SMOOTH;
     public static final ModConfigSpec.BooleanValue CINEMATIC;
+    public static final ModConfigSpec.BooleanValue CUTIN;
     public static final ModConfigSpec.EnumValue<dev.kiso.ninkai.client.camera.CutMode> CUTS;
 
     // ---- ロックオン
@@ -84,6 +85,7 @@ public final class MoveClientConfig {
         WIND = b.comment("速さで変わる風の音の大きさ（0=なし）").translation(T + "wind").defineInRange("wind", 1.0, 0.0, 1.0);
         STEP_SMOOTH = b.comment("段差を上り下りする時の視点の跳ねをならす").translation(T + "stepSmooth").define("stepSmooth", true);
         CINEMATIC = b.comment("大技の短いカメラ演出").translation(T + "cinematic").define("cinematic", true);
+        CUTIN = b.comment("A級・S級の目元のカットイン").translation(T + "cutin").define("cutin", true);
         CUTS = b.comment("奥義のカット割り: ALL=すべて S_ONLY=S級だけ OFF=切。X かスニークでいつでも抜けられる").translation(T + "cuts").defineEnum("cuts", dev.kiso.ninkai.client.camera.CutMode.ALL);
         b.pop().translation(T + "lock").push("lock");
         LOCK_RANGE = b.translation(T + "range").defineInRange("range", 32.0, 8.0, 64.0);

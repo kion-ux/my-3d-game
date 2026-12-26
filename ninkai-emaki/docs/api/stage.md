@@ -46,6 +46,24 @@ static void call(FxContext c) {
 }
 ```
 
+## 作画 `Sakuga`（カットイン・場面転換・止め絵・版画と原画・大題字）
+
+アニメの編集にあたる見せ方。術者本人の画面だけに掛かる。手本: `client/jutsu/raiton/RaijinFx`。どこまで使うかは `docs/MOTION.md` 4-5 の表。
+
+| 道具 | 一行で |
+|---|---|
+| 自動 | **何も書かなくても出る**: S級は印の最後の26tickに開眼（術者本人の顔・装束・構えをその場で描く）と大題字、A級と手で結んだS級は放つ瞬間に帯。印のないS級は帯と大題字 |
+| `Sakuga.cutin(e, Men.OBI か KAIGAN, School)` | もう一度見せたい時（二段目の技など）だけ自分で呼ぶ |
+| `cuts.cut(n)….wipe(Wipe.KIRI, 6, 0xBFE0FF)` | そのカットへの入り方。`KIRI` 斬り割れ `SUMI` 墨 `YABURE` 紙を破る `HARAI` 太い刷毛（色が主役）`HIKARI` 焼き付き。5〜9 tick。1枚目には掛からない |
+| `cuts.cut(n)….paint(Look.HANGA, 墨の色, 光の色)` | カットの間ずっと版画（`HANGA`）か原画（`GENGA`、ごく短く） |
+| `Sakuga.hold(3, 0.07F)` | 止め絵。当たる直前の一枚を止めて寄る。世界は進むので、明けると爆発が開いている。2〜5 tick |
+| `Sakuga.look(Look.HANGA, 入り, 保ち, 戻り, 墨, 光)` | カットと関係なく、数こまだけ画面を版画・原画にする。`if (c.mine())` の中で |
+| `Sakuga.wipe(Wipe.SUMI, 9, 色)` | カットの切り替わり以外で転換を掛ける（一人称で瞬時に場所が変わる術など） |
+
+- `hold` `wipe` は `CutList` が流れている間（一人称では `gaze` の間）だけ効く。外で使う時は、4 tick 以上前に `Sakuga.arm(tick)`。
+- しゃがむ・傷を受けると、カットインはすぐ消える。設定は「目元のカットイン」「奥義のカット割り」。光過敏では閃きを弱め、`GENGA` と `HIKARI` を出さない。
+- 撮影: `python3 tools/dev/jutsu_movie.py 出力先 系統/術 --draft`（印から余韻まで、実際のカットで撮る。`--draft` を外すと 720p60・音つき）。部品だけは `StageDebug#sakuga men kaigan raiton` / `wipe kiri 6` / `hold 4 0.06` / `look hanga 1A1030 F2B050 40` / `daiji 系統/術`（`arm` を先に）。
+
 ## 決まり
 
 - **場所** `me(右, 高さ, 前)` は始めた瞬間の向きで固定、位置は術者に付く。`aim(的, 右, 高さ, 手前)`、`CutList.at(点)`、`() -> 動く物` も渡せる。術者から離して空中に置くカットには `.free()`（屋外では木を避けて開けた所を探す）。引きの構図は `side(的, 右, 高さ, 手前)` で、遮られにくい左右を選べる。

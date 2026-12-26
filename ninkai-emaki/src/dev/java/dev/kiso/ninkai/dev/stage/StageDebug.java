@@ -83,6 +83,19 @@ public final class StageDebug {
         l.play();
     }
 
+    /** 作画の部品: men obi|kaigan 系統 / wipe kiri 6 / hold 4 0.06 / look hanga 1A1030 F2B050 40 / daiji katon/insei_otoshi */
+    public static void sakuga(String[] a) {
+        dev.kiso.ninkai.client.fx.stage.Sakuga.arm(400);
+        switch (a[0]) {
+            case "men" -> dev.kiso.ninkai.client.fx.stage.Sakuga.cutin(net.minecraft.client.Minecraft.getInstance().player, dev.kiso.ninkai.client.fx.stage.Sakuga.Men.valueOf(a[1].toUpperCase()), dev.kiso.ninkai.jutsu.School.valueOf(a[2].toUpperCase()));
+            case "wipe" -> dev.kiso.ninkai.client.fx.stage.Sakuga.wipe(dev.kiso.ninkai.client.fx.stage.Sakuga.Wipe.valueOf(a[1].toUpperCase()), Integer.parseInt(a[2]), a.length > 3 ? Integer.parseInt(a[3], 16) : 0xFFFFFF);
+            case "hold" -> dev.kiso.ninkai.client.fx.stage.Sakuga.hold(Integer.parseInt(a[1]), Float.parseFloat(a[2]));
+            case "look" -> dev.kiso.ninkai.client.fx.stage.Sakuga.look(dev.kiso.ninkai.client.fx.stage.Sakuga.Look.valueOf(a[1].toUpperCase()), 3, Integer.parseInt(a[4]), 6, Integer.parseInt(a[2], 16), Integer.parseInt(a[3], 16));
+            case "daiji" -> dev.kiso.ninkai.client.hud.Daiji.show(dev.kiso.ninkai.jutsu.NkJutsu.REGISTRY.get(dev.kiso.ninkai.util.NkId.of(a[1])));
+            default -> { }
+        }
+    }
+
     public static void skip(String[] a) {
         CameraCinematic.skip();
     }

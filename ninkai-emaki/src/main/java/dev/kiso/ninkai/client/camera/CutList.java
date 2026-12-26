@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.camera;
 
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +38,9 @@ public final class CutList {
         Supplier<Vec3> from, to, look, lookTo;
         float fov, fovTo, roll, rollTo;
         boolean free;
+        @Nullable Sakuga.Wipe wipe;
+        int wipeTicks, wipeRgb, ink, light;
+        @Nullable Sakuga.Look paint;
         DoubleUnaryOperator ease = CutList::out;
 
         private Cut(int ticks) {
@@ -85,6 +89,26 @@ public final class CutList {
         /** 進み方。0..1 → 0..1。既定は「速く入って、ゆっくり流れ続ける」 */
         public Cut ease(DoubleUnaryOperator f) {
             ease = f;
+            return this;
+        }
+
+        /** このカットへの入り方。前のカットの最後の絵を、斬る・にじませる・破る・刷く・焼く で片づける。5〜8 tick。1枚目には掛からない */
+        public Cut wipe(Sakuga.Wipe w, int ticks, int rgb) {
+            wipe = w;
+            wipeTicks = ticks;
+            wipeRgb = rgb;
+            return this;
+        }
+
+        public Cut wipe(Sakuga.Wipe w, int ticks) {
+            return wipe(w, ticks, 0xFFFFFF);
+        }
+
+        /** このカットの間、画面の描き方を変える（版画・原画）。ink=墨と影の色 light=光の色 */
+        public Cut paint(Sakuga.Look l, int ink, int light) {
+            paint = l;
+            this.ink = ink;
+            this.light = light;
             return this;
         }
 

@@ -55,6 +55,7 @@ public final class StageGl {
         up = FxShader.load(rm, "fx_screen", "fx_bloom_up");
         kage = FxShader.load(rm, "fx_screen", "stage_kage");
         broken = false;
+        SakugaGl.reload(rm);
         FxShared.restore();
     }
 
@@ -84,6 +85,7 @@ public final class StageGl {
                     if (masked) copy(GL11C.GL_DEPTH_BUFFER_BIT);
                     return;
                 }
+                SakugaGl.afterLevel();
                 if (masked) {
                     mask(1);
                     if (!Stage.SHINES.isEmpty() && shine != null && FxShared.lights()) shine(e, partial);
@@ -218,6 +220,11 @@ public final class StageGl {
 
     /** 手を描いた後、画面演出の前（FxEngine から） */
     public static void afterHand(float partial) {
+        kage(partial);
+        SakugaGl.afterHand(partial);
+    }
+
+    private static void kage(float partial) {
         if (broken || kage == null || !FxShared.ready()) return;
         Kage.Koma k = Stage.koma();
         boolean pack = FxShared.shaderPack();
@@ -264,7 +271,7 @@ public final class StageGl {
 
     // ------------------------------------------------------------ 共通
 
-    private static void flat() {
+    static void flat() {
         if (vao == 0) vao = GlStateManager._glGenVertexArrays();
         GlStateManager._disableDepthTest();
         GlStateManager._depthMask(false);
@@ -274,18 +281,18 @@ public final class StageGl {
         height = main.height;
     }
 
-    private static void triangle() {
+    static void triangle() {
         GlStateManager._glBindVertexArray(vao);
         GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
     }
 
-    private static void tiles(FxShader s) {
+    static void tiles(FxShader s) {
         GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 1);
         GL11C.glBindTexture(GL30C.GL_TEXTURE_2D_ARRAY, FxShared.tiles());
         s.set("Tiles", 1).set("Layers", FxShared.tileLayer("noise"), FxShared.tileLayer("flow"), FxShared.tileLayer("fude"), FxShared.tileLayer("smoke"));
     }
 
-    private static void bind(int unit, int t) {
+    static void bind(int unit, int t) {
         GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + unit);
         GlStateManager._bindTexture(t);
     }

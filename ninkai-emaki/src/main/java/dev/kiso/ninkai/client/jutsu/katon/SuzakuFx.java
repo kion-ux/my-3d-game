@@ -15,6 +15,7 @@ import dev.kiso.ninkai.client.fx.stage.BrushTrail;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.Sky;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.sound.LoopSound;
@@ -111,7 +112,7 @@ final class SuzakuFx {
             if (!(e.owner() instanceof LivingEntity who)) return;
             CutList cuts = CutList.of(who, JutsuRank.A);
             cuts.cut(12).from(cuts.me(1.5, 0.45, 7.6)).to(cuts.me(0.7, 0.35, 6.2)).look(cuts.me(0, 2.3, 0)).roll(5, 0).fov(0.05F, 0.02F);
-            cuts.cut(16).from(cuts.me(12.5, 0.8, -2.5)).to(cuts.me(13.5, 1.2, 2.5)).look(() -> at.lerp(o.add(0, 1.4, 0), 0.38)).fov(0.22F, 0.30F).roll(-3, 3);
+            cuts.cut(16).from(cuts.me(12.5, 0.8, -2.5)).to(cuts.me(13.5, 1.2, 2.5)).look(() -> at.lerp(o.add(0, 1.4, 0), 0.38)).fov(0.22F, 0.30F).roll(-3, 3).wipe(Sakuga.Wipe.HARAI, 6, 0xF2701E);
             cuts.cut(Suzaku.HIT - 28).from(cuts.me(2.6, 0.5, -4.2)).to(cuts.me(1.5, 0.5, -3.2)).look(() -> at.lerp(e.position().add(0, 2, 0), 0.22)).fov(0.26F, 0.04F).roll(3, 0);
             cuts.out(6);
             // 一人称: 前へ躍り出た鳥を目で追う → 影が足元をすべり、頭上を抜けるのを見上げる → 日輪の前で翼を張る姿 → 獲物へ
@@ -182,6 +183,7 @@ final class SuzakuFx {
                 Stage.bloom(c, () -> at, 50, 0xFFD890, 0.45F, 4, 3, 4);
             }
             if (age == Suzaku.HIT - 4 && c.mine()) Stage.hush(4);
+            if (age == Suzaku.HIT - 2 && c.mine()) Sakuga.hold(2, 0.05F);
             boolean gather = age >= Suzaku.DIVE - 5;
             // 翼と尾から羽がこぼれ、落ちながら燃え尽きる
             Vec3 a = bird.at(age % 2 == 0 ? "tip_r" : "tip_l"), b = bird.at("chest");

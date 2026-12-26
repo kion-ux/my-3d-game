@@ -10,7 +10,6 @@ import dev.kiso.ninkai.client.gui.kit.KitDraw;
 import dev.kiso.ninkai.client.gui.kit.Motion;
 import dev.kiso.ninkai.client.input.MoveClientConfig;
 import dev.kiso.ninkai.jutsu.Jutsu;
-import dev.kiso.ninkai.jutsu.School;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 
@@ -21,7 +20,8 @@ import net.minecraft.util.Mth;
 public final class Daiji {
     /** 1文字ごとの間と、全部そろってからの保ち（秒） */
     private static final float STEP = 0.085F, HOLD = 0.55F, OUT = 0.24F;
-    @Nullable private static Jutsu jutsu;
+    @Nullable private static Jutsu jutsu, last;
+    private static long lastAt;
     private static String[] chars = {};
     private static String yomi = "";
     private static float age;
@@ -31,7 +31,8 @@ public final class Daiji {
 
     public static void show(Jutsu j) {
         if (!HudConfig.CALLOUT.get() || MoveClientConfig.CUTS.get() == CutMode.OFF) return;
-        jutsu = j;
+        jutsu = last = j;
+        lastAt = net.minecraft.Util.getMillis();
         HudText.View v = HudText.view(j);
         chars = v.name.codePoints().mapToObj(Character::toString).toArray(String[]::new);
         yomi = v.yomi == null ? "" : v.yomi;
@@ -42,7 +43,7 @@ public final class Daiji {
 
     /** 大題字が出ている術か（右端の術名は出さない） */
     static boolean covers(@Nullable Jutsu j) {
-        return jutsu != null && jutsu == j;
+        return j != null && last == j && net.minecraft.Util.getMillis() - lastAt < 12_000;
     }
 
     /** 中黒は細く詰める */
@@ -50,7 +51,21 @@ public final class Daiji {
         return "・".equals(c) ? 0.46F : 1.02F;
     }
 
+    /** 印の小窓の角に、いま結んだ印の字を大きく捺す */
+    private static void sign(net.minecraft.client.gui.GuiGraphics g) {
+        String k = Sakuga.komaKanji();
+        if (k == null || !Hud.ready()) return;
+        Ink ink = Hud.on(g);
+        float t = Sakuga.komaAge(Hud.partial) / 20F, s = HudConfig.calm() ? 1F : Motion.stamp(t / 0.14F), size = Hud.h * 0.17F, x = Hud.w - Hud.h * (Sakuga.komaX() + 0.115F), y = Hud.h * (Sakuga.komaY() + 0.205F), a = Math.min(1F, t / 0.04F);
+        ink.center(Hud.art.blot, x, y, size * 1.25F * s, size * 1.25F * s, Kit.alpha(Kit.SHU, 0.94F * a));
+        ink.outline(Kit.alpha(0xFF0C0A10, 0.9F), size * 0.035F);
+        ink.textCenter(InkFont.FUDE, k, x, y, size * 0.92F * s, Kit.alpha(Kit.WASHI, a));
+        ink.flush();
+        ink.plain();
+    }
+
     static void render(net.minecraft.client.gui.GuiGraphics g) {
+        sign(g);
         if (jutsu == null || !Hud.ready()) return;
         age += Hud.dt;
         int n = Math.max(1, chars.length);
@@ -66,9 +81,9 @@ public final class Daiji {
         g.pose().translate(0F, 0F, 450F);
         Ink ink = Hud.on(g);
         boolean calm = HudConfig.calm();
-        School s = jutsu.school();
+        Sakuga.Iro s = Sakuga.Iro.of(jutsu);
         float out = Motion.span(age, end, end + OUT), size = Math.min(Hud.h * 0.25F, Hud.w * 0.84F / units), cx = Hud.w / 2F, cy = Hud.h * 0.765F;
-        int main = Kit.rgb(s.main), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark), 0.5F);
+        int main = Kit.rgb(s.main()), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark()), 0.5F);
         float w = units * size, left = -w / 2F, in = Motion.outCubic(age / Math.max(0.1F, done));
         // 後ろに、題字を追いかけて走る太い墨と、系統の色の細い一筆
         ink.alpha(HudConfig.opacity() * (1F - out));
@@ -106,7 +121,7 @@ public final class Daiji {
                 q.dx = push;
                 q.dy = lift;
             };
-            ink.outline(Kit.alpha(Kit.rgb(s.main), 0.95F), Math.max(1.4F, size * 0.075F));
+            ink.outline(Kit.alpha(Kit.rgb(s.main()), 0.95F), Math.max(1.4F, size * 0.075F));
             ink.glyphs(InkFont.FUDE, chars[i], x - cw / 2F, cy, size, Kit.alpha(0xFF0C0A10, 0.9F), m);
             ink.outline(Kit.alpha(0xFF0C0A10, 0.96F), Math.max(0.9F, size * 0.032F));
             ink.glyphs(InkFont.FUDE, chars[i], x - cw / 2F, cy, size, Kit.WASHI, m);

@@ -64,12 +64,10 @@ final class RaijinFx {
             Stage.quiet(100);
             Stage.kage(AO, () -> chest);
             c.after(UCHI - 4, () -> Stage.hush(4));
-            c.after(UCHI, () -> {
-                Stage.kage(SHIRO, () -> at);
-                // 当たった一枚を止め、明けると画面ごと版画になっている
-                Sakuga.hold(3, 0.07F);
-                Sakuga.look(Sakuga.Look.HANGA, 1, 11, 7, 0x080720, 0x7C9CFF);
-            });
+            // 当たる直前の一枚を止め、影絵のあと、明けると画面ごと版画になっている
+            c.after(UCHI - 3, () -> Sakuga.hold(3, 0.07F));
+            c.after(UCHI + 2, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 11, 8, 0x080720, 0x7C9CFF));
+            c.after(UCHI, () -> Stage.kage(SHIRO, () -> at));
         }
         Stage.sky(at, 150, ARASHI, 4, 74, 60).glowAt(chest);
         // 逆光: 雷神の後ろの稲光。体と太鼓の縁が青白く光る

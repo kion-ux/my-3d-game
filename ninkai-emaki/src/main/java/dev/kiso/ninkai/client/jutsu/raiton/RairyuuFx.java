@@ -18,6 +18,7 @@ import dev.kiso.ninkai.client.fx.stage.Bakuen;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.Sky;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
@@ -596,14 +597,17 @@ final class RairyuuFx {
                 RaiBolt.line(d, ink, l, 0.03F, 0.05F + 0.09F * k, Math.max(0, run - 0.45F), run);
             }
         });
-        if (c.mine()) c.after(Rairyuu.COIL, () -> Stage.hush(Rairyuu.HUSH));
+        if (c.mine()) c.after(Rairyuu.COIL, () -> {
+            Stage.hush(Rairyuu.HUSH);
+            Sakuga.hold(2, 0.05F);
+        });
         c.after(Rairyuu.COIL - 9, () -> Bakuen.suu(c, () -> knot.add(0, 1.3, 0), 5, 11, Bakuen.RAI));
         Stage.shine(() -> knot.add(0, 1.6, 0), 24, 0xAEBCFF, 1.5F, Rairyuu.COIL, 5, 8);
         if (!(c.entity() instanceof LivingEntity who)) return;
         CutList cuts = CutList.of(who, JutsuRank.A);
         int side = cuts.side(knot, 4.6, 1.7, 9.5);
         cuts.cut(Rairyuu.BURST + 2).from(cuts.aim(knot, side * 6.4, 2.6, 10.0)).to(cuts.aim(knot, side * 4.0, 1.4, 8.6)).look(CutList.at(knot.add(0, 2.5, 0))).roll(-5, 3).fov(0.02F, -0.05F);
-        cuts.cut(16).from(cuts.aim(knot, side * 3.4, 3.4, 12.5)).to(cuts.aim(knot, side * 2.8, 4.6, 14.5)).look(CutList.at(knot.add(0, 1.6, 0))).fov(0.12F, 0.05F).roll(4, 0);
+        cuts.cut(16).from(cuts.aim(knot, side * 3.4, 3.4, 12.5)).to(cuts.aim(knot, side * 2.8, 4.6, 14.5)).look(CutList.at(knot.add(0, 1.6, 0))).fov(0.12F, 0.05F).roll(4, 0).wipe(Sakuga.Wipe.KIRI, 5, 0xBFC8FF);
         cuts.out(9);
         cuts.gaze(0, 7, () -> knot.add(0, 2.2, 0), 0.6F).gaze(Rairyuu.BURST, 3, () -> knot.add(0, 1.6, 0), 0.6F, 0, 0.7F).gaze(Rairyuu.BURST + 12, 10, null, 0);
         cuts.play();

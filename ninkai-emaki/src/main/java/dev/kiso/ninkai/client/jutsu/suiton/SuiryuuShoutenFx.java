@@ -5,6 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.Minecraft;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.client.fx.FxAnchor;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
 import dev.kiso.ninkai.client.fx.stage.Kage;
@@ -86,7 +87,9 @@ final class SuiryuuShoutenFx {
         });
         if (k > 0.3F) rain(c, home.add(fwd.scale(Math.min(far * 0.5, 9))), 12, 58);
         c.after(BURST + STRIKE - 4, () -> {
-            if (c.mine() && c.entity() != null && c.entity().isAlive()) Stage.hush(4);
+            if (!c.mine() || c.entity() == null || !c.entity().isAlive()) return;
+            Stage.hush(4);
+            c.after(2, () -> Sakuga.hold(2, 0.05F));
         });
         if (!open || !(c.entity() instanceof LivingEntity e)) return;
         CutList cuts = CutList.of(e, JutsuRank.A);
@@ -110,7 +113,7 @@ final class SuiryuuShoutenFx {
             if (t < drop) return 0.10 * t / drop;
             double q = Math.min(1, (t - drop) / (land - drop));
             return 0.10 + 0.86 * q * q * (3 - 2 * q) + 0.04 * Math.max(0, (t - land) / (1 - land));
-        }).fov(0.16F, 0.20F).free();
+        }).fov(0.16F, 0.20F).free().wipe(Sakuga.Wipe.SUMI, 7, 0x2F8FA8);
         // 一人称: 頭上を見上げ、天の龍を追い、的へ戻る。着弾で押される
         cuts.gaze(BURST + 2, 6, () -> over, 0.66F, 4, 0).gaze(BURST + 11, 8, face, 0.70F, 0, 0).gaze(BURST + STRIKE, 4, () -> goal.add(0, 2, 0), 0.5F, 0, 0.7F).gaze(BURST + STRIKE + 12, 14, null, 0);
         cuts.play();

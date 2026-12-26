@@ -126,7 +126,10 @@ final class KaburiClient {
     }
 
     private static boolean dark(Entity e) {
-        return e != null && e.level().getMaxLocalRawBrightness(BlockPos.containing(e.getEyePosition()), e.level().getSkyDarken()) <= 7;
+        if (e == null) return false;
+        // クライアントの Level.getSkyDarken() は昼のまま動かないので、日の高さから出す
+        float day = Mth.clamp(Mth.cos(e.level().getTimeOfDay(1F) * Mth.TWO_PI) * 2F + 0.5F, 0F, 1F);
+        return e.level().getMaxLocalRawBrightness(BlockPos.containing(e.getEyePosition()), (int) ((1F - day) * 11F)) <= 7;
     }
 
     private static void play(String id, Entity e, Vec3 at, Vec3 dir) {

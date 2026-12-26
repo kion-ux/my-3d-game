@@ -16,6 +16,7 @@ from nk.content import soubi_kit as kit  # noqa: E402
 from nk.paint import flat  # noqa: E402
 from nk.render import Cam, Mesh, render  # noqa: E402
 
+kit.ICON = True
 N = 30
 DYED = {'shinobi': 'cloth', 'kurogane': 'ito'}
 # 名の終わり: (向き, 見下ろし, 外す骨の頭, 寄せ)

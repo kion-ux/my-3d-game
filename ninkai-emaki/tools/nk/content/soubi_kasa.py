@@ -5,6 +5,7 @@ import numpy as np
 
 from ..model import V
 from ..paint import *
+from . import soubi_kit as K
 from .soubi_kit import P, layer, wear, worn
 
 P.PALETTE['suge'] = (0x5E4526, 0xB08E50, 0xF0DCA0)        # 菅の葉
@@ -63,27 +64,9 @@ def amigasa(k):
     k.tassel('fusa_b', 'head', (-.3, 22.7, -4.6), 1.6, .32, 'shu', cord=1.1)
 
 
-@wear('sandogasa', density=4, max_size=1024, kind='kasa')
-def sandogasa(k):
-    """三度笠。日に焼けた広い菅笠。縁に縫い付けた布は、長い旅で裂けて垂れる"""
-    h, m = k.m['head'], k.m
-    pro = [(.4, 36.6), (3.4, 35.75), (6.6, 34.3), (9.8, 32.5), (12.6, 30.7)]
-    h.lathe(pro, suge(seed=4) + dirt('kuri', 0, .0) if False else suge(seed=4), segs=20, smooth=False, two_sided=False, name='kasa')
-    h.lathe([(r - .12, y - .42) for r, y in pro[::-1]], suge('suge_furu', tone=.27, seed=8), segs=20, smooth=False, two_sided=False, density=3, name='kasa_ura')
-    h.lathe([(12.5, 31.0), (12.85, 30.65), (12.5, 30.25)], rope('kogecha', pitch=.9, along='x'), segs=20, smooth=False, two_sided=True, name='fuchi')
-    for a in range(0, 360, 45):                      # 裏の竹の骨
-        t = math.radians(a + 22.5)
-        d = V(math.sin(t), 0, -math.cos(t))
-        h.tube([V(0, 35.6, 0) + d * 1.5, V(0, 32.9, 0) + d * 7.6, V(0, 30.25, 0) + d * 12.2], .14, wood('take' if 'take' in P.PALETTE else 'ki', tone=.45), segs=4, n=3, smooth=False, name='hone')
-    h.lathe([(.05, 37.35), (.85, 37.05), (1.15, 36.5), (.8, 36.1)], leather('kogecha'), segs=8, smooth=False, name='itadaki')
-    # 継ぎ当て。破れを紺の布で塞いだ跡
-    for a, r0, r1, w, col in ((118, 5.2, 8.6, 2.4, 'yatsure'), (250, 7.8, 10.6, 2.0, 'kogecha')):
-        t = math.radians(a)
-        d, sd = V(math.sin(t), 0, -math.cos(t)), V(math.cos(t), 0, math.sin(t))
-        y = lambda r: float(np.interp(r, [p[0] for p in pro], [p[1] for p in pro])) + .14
-        g = [[d * r + sd * w / 2 + V(0, y(r), 0), d * r - sd * w / 2 + V(0, y(r), 0)] for r in (r0, r1)]
-        h.surface(g, cloth(col, fold=.3) + stitch('washi', .3, every=3), smooth=False, name='tsugi')
-    # 裂けた布の垂れ。前だけ開いて顔が見える
+def tare(k):
+    """品の絵のための、裂けた布の垂れ。前だけ開いて顔が見える"""
+    m = k.m
     rnd = np.random.default_rng(7)
     n = 15
     for i in range(n):
@@ -109,6 +92,30 @@ def sandogasa(k):
             e = w * (.82 if last else 1.04)
             b.surface([[pts[j] + sd * w, pts[j] - sd * w], [pts[j + 1] + sd * e, pts[j + 1] - sd * e]], mt, smooth=False, name='tare')
             w = e
+
+
+@wear('sandogasa', density=4, max_size=1024, kind='kasa')
+def sandogasa(k):
+    """三度笠。日に焼けた広い菅笠。縁に縫い付けた布は、長い旅で裂けて垂れる"""
+    h, m = k.m['head'], k.m
+    pro = [(.4, 36.6), (3.4, 35.75), (6.6, 34.3), (9.8, 32.5), (12.6, 30.7)]
+    h.lathe(pro, suge(seed=4) + dirt('kuri', 0, .0) if False else suge(seed=4), segs=20, smooth=False, two_sided=False, name='kasa')
+    h.lathe([(r - .12, y - .42) for r, y in pro[::-1]], suge('suge_furu', tone=.27, seed=8), segs=20, smooth=False, two_sided=False, density=3, name='kasa_ura')
+    h.lathe([(12.5, 31.0), (12.85, 30.65), (12.5, 30.25)], rope('kogecha', pitch=.9, along='x'), segs=20, smooth=False, two_sided=True, name='fuchi')
+    for a in range(0, 360, 45):                      # 裏の竹の骨
+        t = math.radians(a + 22.5)
+        d = V(math.sin(t), 0, -math.cos(t))
+        h.tube([V(0, 35.6, 0) + d * 1.5, V(0, 32.9, 0) + d * 7.6, V(0, 30.25, 0) + d * 12.2], .14, wood('take' if 'take' in P.PALETTE else 'ki', tone=.45), segs=4, n=3, smooth=False, name='hone')
+    h.lathe([(.05, 37.35), (.85, 37.05), (1.15, 36.5), (.8, 36.1)], leather('kogecha'), segs=8, smooth=False, name='itadaki')
+    # 継ぎ当て。破れを紺の布で塞いだ跡
+    for a, r0, r1, w, col in ((118, 5.2, 8.6, 2.4, 'yatsure'), (250, 7.8, 10.6, 2.0, 'kogecha')):
+        t = math.radians(a)
+        d, sd = V(math.sin(t), 0, -math.cos(t)), V(math.cos(t), 0, math.sin(t))
+        y = lambda r: float(np.interp(r, [p[0] for p in pro], [p[1] for p in pro])) + .14
+        g = [[d * r + sd * w / 2 + V(0, y(r), 0), d * r - sd * w / 2 + V(0, y(r), 0)] for r in (r0, r1)]
+        h.surface(g, cloth(col, fold=.3) + stitch('washi', .3, every=3), smooth=False, name='tsugi')
+    if K.ICON:                                        # 着た時の垂れ布は、布の物理(client/item/soubi/KasaTare.java)が描く
+        tare(k)
     for s in (1, -1):
         h.tube([(s * 5.4, 31.2, -.6), (s * 4.75, 27.0, -1.4), (s * 2.7, 23.6, -3.6), (s * .3, 23.0, -4.5)], .20, rope('yatsure', pitch=.7), segs=4, n=6, smooth=False, name='himo')
     h.cbox((0, 23.0, -4.55), (.8, .8, .6), rope('yatsure', pitch=.6), rot=(0, 0, 45), name='musubi')

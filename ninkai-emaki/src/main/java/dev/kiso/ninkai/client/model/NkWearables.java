@@ -130,7 +130,7 @@ public final class NkWearables {
             boolean[] show = limb(model, which);
             for (NkModel.Bone b : model.bones) {
                 boolean on = show[b.index] && !(b.name.endsWith("_slim") && !slim) && !(b.name.endsWith("_wide") && slim);
-                m.visible(b.name, on);
+                m.hidden[b.index] = !on; // 親(胴)を隠しても、腕と脚は残す
                 boolean mine = on && body.test(b.name, bone);
                 if (mine && slim) slim(b, bone);
                 m.external(b.index, mine ? bone : null);

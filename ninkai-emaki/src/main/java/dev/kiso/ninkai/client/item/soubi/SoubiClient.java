@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.item.soubi;
 import dev.kiso.ninkai.client.cloth.Cloths;
 import dev.kiso.ninkai.client.model.NkModelInstance;
 import dev.kiso.ninkai.client.model.NkWearables;
+import dev.kiso.ninkai.item.soubi.Kaburi;
 import dev.kiso.ninkai.item.soubi.SoubiItem;
 import dev.kiso.ninkai.item.soubi.SoubiItems;
 import dev.kiso.ninkai.item.soubi.SoubiSet;
@@ -41,6 +42,7 @@ public final class SoubiClient {
         }
         Cloths.provide((e, out) -> {
             if (e.getItemBySlot(EquipmentSlot.CHEST).is(SoubiItems.JOUNIN_JINBAORI.get())) out.accept(JinbaoriSuso.OUTFIT);
+            if (Kaburi.worn(e).is(SoubiItems.SANDOGASA.get())) out.accept(KasaTare.OUTFIT);
         });
         SoubiFx.register();
         KaburiClient.init();

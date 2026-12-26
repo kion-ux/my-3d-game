@@ -14,6 +14,7 @@ from art.wagara import wagara  # noqa: E402
 from nk.content import soubi_kit  # noqa: E402,F401  染料の色を PALETTE へ足す
 from nk.paint import noise, ramp, rgb  # noqa: E402
 
+soubi_kit.load()
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai/textures/nk/wear/soubi')
 D = 4
 
@@ -88,6 +89,48 @@ def suso():
     return {'jinbaori_suso': out, 'jinbaori_suso_glow': gl}
 
 
+def put(out, side, w, h, row, rgba):
+    """左右の片側へ置く。左は鏡写し"""
+    if side > 0:
+        out[row:row + h, w:w * 2] = rgba
+    else:
+        out[row:row + h, :w] = rgba[:, ::-1]
+
+
+def tare():
+    """三度笠の垂れ。色のあせた藍の布が、裾から幾つも裂けて、所々に穴"""
+    w, h = 24 * D, 10 * D
+    out = np.zeros((h * 2, w * 2, 4))
+    for side in (1, -1):
+        x, y, u, v, t = half(w, h, side, 'yatsure', 5, folds=5.5, fold=.13)
+        r = np.random.default_rng(70 + side)
+        fade = (n2(w, h, .5, .7, 21 + side) - .5) * .22
+        im = ramp('yatsure')(np.clip(t + fade + .06 * v, 0, 1))
+        a = np.ones((h, w))
+        # 裾は布ごとに長さが違い、ほつれる
+        cut = (np.arange(1, 8) * w / 8 + r.integers(-4, 5, 7)).astype(int)
+        band_i = np.searchsorted(cut, x[0], side='right')
+        ln = r.uniform(.70, 1.0, 8)[band_i]
+        thread = r.random(w)
+        hem = (ln * h - 2.5 * (thread > .72) + 2.2 * (thread < .12)).clip(4, h)
+        a[y >= hem[None, :]] = 0
+        for c in cut:
+            top = h * r.uniform(.28, .62)
+            k = np.clip((y - top) / (h - top), 0, 1)
+            a[(y > top) & (np.abs(x - c - 1.4 * np.sin(y * .3 + c)) < .35 + 1.7 * k)] = 0
+        for _ in range(5):
+            cx, cy = r.integers(6, w - 6), r.integers(int(h * .3), int(h * .75))
+            d = np.hypot((x - cx) / r.uniform(1.0, 2.2), (y - cy) / r.uniform(1.6, 3.2))
+            a[d < 1] = 0
+            im[(d >= 1) & (d < 1.7)] = ramp('yatsure')(.26)
+        im[(y == 3) & (x % 5 < 3)] = ramp('washi')(.42)      # 笠へ縫い付けた白糸
+        im[y < 2] = ramp('yatsure')(.22)
+        put(out, side, w, h, 0, np.concatenate([im, a[..., None]], -1))
+        inn = ramp('yatsure')(np.clip(t * .7 + fade, 0, 1))
+        put(out, side, w, h, h, np.concatenate([inn, a[..., None]], -1))
+    return {'kasa_tare': out}
+
+
 def save(d):
     os.makedirs(OUT, exist_ok=True)
     for n, a in d.items():
@@ -95,7 +138,7 @@ def save(d):
 
 
 if __name__ == '__main__':
-    ims = suso()
+    ims = suso() | tare()
     save(ims)
     if len(sys.argv) > 1:
         pics = [Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((a.shape[1] * 5, a.shape[0] * 5), 0) for a in ims.values()]

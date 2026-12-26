@@ -2,5 +2,14 @@
  "parent": "item/generated",
  "textures": {
   "layer0": "ninkai:item/sandogasa"
+ },
+ "display": {
+  "head": {
+   "scale": [
+    0,
+    0,
+    0
+   ]
+  }
  }
 }

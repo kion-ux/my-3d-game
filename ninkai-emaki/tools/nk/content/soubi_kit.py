@@ -39,6 +39,7 @@ P.PALETTE['kinran'] = (0x5E3A16, 0xA9792F, 0xE8C46E)       # 金襴
 DYES = {'cloth': 0x5A6E9E, 'ito': 0x3E8463}     # 下見の色（ゲームでは染めた色）
 
 ITEMS = {}
+ICON = False      # 品の絵(tools/items/soubi_art.py)を撮る時だけ True。布の物理が描く所も立体で作る
 
 
 def wear(name, **info):
@@ -54,7 +55,7 @@ class SoubiKit(Kit):
         self.build, self.ax = 'npc', 6
         self.d = dict(cw=4.0, cd=2.0, ww=3.9, arm=4.0, leg=3.9)
         self.m.tints.update(DYES)
-        self.nomirror = False
+        self.nomirror, self.uchi_done = False, {}
 
     def finish(self, **k):
         if not self._done:
@@ -73,17 +74,39 @@ class SoubiKit(Kit):
             self.m.bone('foot_r', 'shin_r', (1.9, 2, 0))
         return self.m['foot_r']
 
+    def tabi(self, r='sumi', *a, tint=None, **k):
+        super().tabi(r, *a, tint=tint, **k)
+        self.uchi('foot_r', .05, 1.9, cloth(r, fold=.4), tint)
+
     # ---- よく使う形 -----------------------------------------------------
     def wrap(self, bone, y0, y1, mat, infl=.4, **k):
         """腕・脚・胴・頭をひと巻きする帯。infl は太さの足し前(x,z)だけで、丈は変えない。脚は内側を左右で触れない所で止める"""
         x0, x1, z = SPAN[bone]
         lo = x0 - infl if not bone.startswith(('leg', 'shin', 'foot')) else .03 + .012 * (round(infl * 50) % 5)
+        self.uchi(bone, y0, y1, mat, k.get('tint'))
         return self.m[bone].box((lo, y0, -z - infl), (x1 + infl, y1, z + infl), mat, **k)
+
+    def uchi(self, bone, y0, y1, mat, tint=None):
+        """内もも。スキンの脚とその重ね着(0.25)は左右の境を越えて出るので、脚を開いた時に肌が見えないよう薄い一枚で覆う。閉じている間は反対の脚の中に隠れる"""
+        if not bone.startswith(('leg', 'shin', 'foot')) or y1 - y0 < .9:
+            return
+        done = self.uchi_done.setdefault(bone, [])
+        for a, b in done:
+            if a <= y0 < b:
+                y0 = b
+            if a < y1 <= b:
+                y1 = a
+        if y1 - y0 < .3:
+            return
+        done.append((y0, y1))
+        self.m[bone].box((-.31, y0, -2.27), (.2, y1, 2.27), mat, faces='nsw', occlude=False, tint=tint, name='uchi')
 
     def puff(self, bone, y0, y1, mat, infl=.4, top=(1, 1), bottom=(1, 1), faces='nsewud', **k):
         """上下で太さの違う筒（袖・袴）。infl は太さの足し前(x,z)だけで、丈は変えない"""
         x0, x1, z = SPAN[bone]
         leg = bone.startswith(('leg', 'shin', 'foot'))
+        if faces == 'nsewud':
+            self.uchi(bone, y0, y1, mat, k.get('tint'))
         return self.m[bone].taper((x0 - infl, y0, -z - infl), (x1 + infl, y1, z + infl), mat, top=top, bottom=bottom, faces=faces, minx=.03 + .012 * (round(infl * 50 + y0) % 5) if leg else None, **k)
 
     def oval(self, bone, rows, mat, segs=16, square=.4, center=(0, 0), arc=(0, 360), wave=0.0, waves=5, two_sided=True, **k):

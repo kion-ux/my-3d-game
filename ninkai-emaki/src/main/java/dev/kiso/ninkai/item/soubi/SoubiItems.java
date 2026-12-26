@@ -63,20 +63,20 @@ public final class SoubiItems {
     /** 面と笠。名は模型の名と同じ */
     public static final List<DeferredItem<KaburiItem>> KABURI = new ArrayList<>();
 
-    public static final DeferredItem<KaburiItem> KITSUNE_MEN = kaburi("kitsune_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
-        ONI_MEN = kaburi("oni_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
-        TENGU_MEN = kaburi("tengu_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
-        OKINA_MEN = kaburi("okina_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
-        HYOTTOKO_MEN = kaburi("hyottoko_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
-        KARASU_MEN = kaburi("karasu_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
-        AMIGASA = kaburi("amigasa", KaburiItem.Style.KASA, Rarity.COMMON),
-        SANDOGASA = kaburi("sandogasa", KaburiItem.Style.KASA, Rarity.COMMON),
-        YAMAOKA_ZUKIN = kaburi("yamaoka_zukin", KaburiItem.Style.KASA, Rarity.COMMON),
-        HACHIGANE = kaburi("hachigane", KaburiItem.Style.HACHI, Rarity.COMMON);
+    public static final DeferredItem<KaburiItem> KITSUNE_MEN = wear("kitsune_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
+        ONI_MEN = wear("oni_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
+        TENGU_MEN = wear("tengu_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
+        OKINA_MEN = wear("okina_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
+        HYOTTOKO_MEN = wear("hyottoko_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
+        KARASU_MEN = wear("karasu_men", KaburiItem.Style.MEN, Rarity.UNCOMMON),
+        AMIGASA = wear("amigasa", KaburiItem.Style.KASA, Rarity.COMMON),
+        SANDOGASA = wear("sandogasa", KaburiItem.Style.KASA, Rarity.COMMON),
+        YAMAOKA_ZUKIN = wear("yamaoka_zukin", KaburiItem.Style.KASA, Rarity.COMMON),
+        HACHIGANE = wear("hachigane", KaburiItem.Style.HACHI, Rarity.COMMON);
 
     private SoubiItems() {}
 
-    private static DeferredItem<KaburiItem> kaburi(String id, KaburiItem.Style style, Rarity rarity) {
+    private static DeferredItem<KaburiItem> wear(String id, KaburiItem.Style style, Rarity rarity) {
         DeferredItem<KaburiItem> i = NkItems.ITEMS.registerItem(id, p -> new KaburiItem(style, p), new Item.Properties().stacksTo(1).rarity(rarity));
         KABURI.add(i);
         NkTabs.WEAR.add(i::toStack);

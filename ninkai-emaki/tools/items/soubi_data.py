@@ -19,14 +19,17 @@ def models():
     for n in sum(SETS.values(), ()):
         flat(n, n in DYED)
     for n in MEN + KASA:
-        flat(n)
+        flat(n, head=False)
 
 
-def flat(n, dyed=False):
+def flat(n, dyed=False, head=True):
     layers = {'layer0': f'ninkai:item/{n}'}
     if dyed:
         layers['layer1'] = f'ninkai:item/{n}_ue'
-    write(f'{D.ASSETS}/models/item/{n}.json', {'parent': 'item/generated', 'textures': layers})
+    m = {'parent': 'item/generated', 'textures': layers}
+    if not head:      # 頭の枠に入れると、バニラが品の絵を頭の上へ立てて描く。立体を着せているので消す
+        m['display'] = {'head': {'scale': [0, 0, 0]}}
+    write(f'{D.ASSETS}/models/item/{n}.json', m)
 
 
 def smith(out, base, add, template, unlock):

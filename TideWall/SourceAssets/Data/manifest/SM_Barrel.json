@@ -1,8 +1,8 @@
 {
  "name": "SM_Barrel",
  "file": "SM_Barrel.fbx",
- "tris": 1556,
- "verts": 900,
+ "tris": 1748,
+ "verts": 1028,
  "slots": [
   "MI_TimberOak",
   "MI_IronForged"

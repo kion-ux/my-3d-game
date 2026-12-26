@@ -1,8 +1,8 @@
 {
  "name": "SM_Rig_Belt",
  "file": "SM_Rig_Belt.fbx",
- "tris": 5752,
- "verts": 3054,
+ "tris": 5728,
+ "verts": 3042,
  "slots": [
   "MI_Rig"
  ],

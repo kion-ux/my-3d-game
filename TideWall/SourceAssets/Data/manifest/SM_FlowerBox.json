@@ -1,8 +1,8 @@
 {
  "name": "SM_FlowerBox",
  "file": "SM_FlowerBox.fbx",
- "tris": 1124,
- "verts": 782,
+ "tris": 1112,
+ "verts": 770,
  "slots": [
   "MI_WoodPaint_Bottle",
   "MI_TimberOak",
@@ -11,7 +11,7 @@
   "MI_CanvasCloth_Madder"
  ],
  "size_cm": [
-  36.02,
+  36.58,
   122.69,
   58.18
  ],
@@ -21,7 +21,7 @@
   -36.0
  ],
  "max_cm": [
-  33.28,
+  33.84,
   60.48,
   22.18
  ],

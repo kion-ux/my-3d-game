@@ -180,6 +180,14 @@ def hexnut(m, r, h, mat, hole=0):
     return put(cyl(r, h, axis="Z", segments=6, name="hex", mat=mat, chamfer=min(r, h) * .14), m)
 
 
+def fuse(P, name):
+    """丸い部品をなめらかな法線にそろえてから結合する (旋盤形状は平面陰影のまま出てくる)"""
+    ang = dict(coil=80, buckle=70, pipe=65, pipe2=70, cage=80, eye=70, jhook=60, stud=60, rv=75, sc=60, bracer=40, bracer_in=60, claw=32, hex=40, prong=50)
+    for o in P:
+        smooth(o, ang.get(o.name.split(".")[0], 50))
+    return join(P, name)
+
+
 def cm(ob):
     ob.data.transform(Matrix.Scale(.01, 4))
     ob.data.update()
@@ -187,6 +195,7 @@ def cm(ob):
 
 
 T = Matrix.Translation
+PASSES = tuple(sys.argv[sys.argv.index("--passes") + 1].split(",")) if "--passes" in sys.argv else ("BC", "ORM", "N")
 
 
 # ================================================================ 刻印
@@ -582,7 +591,7 @@ def build_base(M):
         for o in P:
             c[o.name.split(".")[0]] += tris(o)
         print(c.most_common())
-    return join(P, "SM_LG2_Base_R")
+    return fuse(P, "SM_LG2_Base_R")
 
 
 def build_drum(M):
@@ -598,7 +607,7 @@ def build_drum(M):
     sp = plate([(2.74 * math.cos(t), 2.74 * math.sin(t)) for t in np.arange(24) * math.tau / 24], .11, 1.34, "spokes", M["steel"],
                holes=[arcslot(.92, 2.40, 72 * k, 28.5, 4, .15) for k in range(5)], plane="XY")
     P.append(smooth(sp, 35))
-    return put(join(P, "SM_LG2_Drum_R"), F_DR)
+    return put(fuse(P, "SM_LG2_Drum_R"), F_DR)
 
 
 def build_slide(M):
@@ -611,14 +620,14 @@ def build_slide(M):
         P.append(cyl(.14, -8.6 - xe, ((xe - 8.6) / 2, s * 1.32, .22), "X", 8, "rod", M["satin"], .03))
         P.append(hexnut(T((-8.78, s * 1.32, .22)) @ Matrix.Rotation(math.pi / 2, 4, "Y"), .25, .20, M["brass"]))
         P.append(hexnut(T((xe + .3, s * 1.32, .22)) @ Matrix.Rotation(math.pi / 2, 4, "Y"), .23, .30, M["brass"]))
-    return put(join(P, "SM_LG2_TubeSlide_R"), F_TB)
+    return put(fuse(P, "SM_LG2_TubeSlide_R"), F_TB)
 
 
 def build_needle(M):
     """0 の目盛り (上から見て左下 -135 度) を指した姿勢で返す。枠は (右, 上, 外)"""
     n = plate([(-.055, -.26), (.055, -.26), (.045, 0), (.012, .86), (-.012, .86), (-.045, 0)], .035, 0, "needle", M["needle"], plane="XY")
     c = lathe([(-.02, .13), (.06, .13), (.09, .09), (.09, 0)], 12, "Z", name="ncap", mat=M["brass"])
-    return put(join([n, c], "SM_LG2_Needle_R"), Matrix.Rotation(math.radians(135), 4, "Z"))
+    return put(fuse([n, c], "SM_LG2_Needle_R"), Matrix.Rotation(math.radians(135), 4, "Z"))
 
 
 def build_lamp():
@@ -649,7 +658,7 @@ def build_hook(M, opened):
         h = T((11.0, 0, .84))
         P.append(put(cl, roll @ h @ Matrix.Rotation(math.radians(ang), 4, "Y")))
         P.append(put(cyl(.13, .62, (11.0, 0, .84), "Y", 8, "hpin", M["brass"], .02), roll))
-    return join(P, "SM_Hook_" + ("Open" if opened else "Closed"))
+    return fuse(P, "SM_Hook_" + ("Open" if opened else "Closed"))
 
 
 # ================================================================ UV / ベイク
@@ -690,6 +699,8 @@ def to_jpg(name, down=None):
     r = []
     for k in ("BC", "N", "ORM"):
         p = TEX / f"T_{name}_{k}.png"
+        if not p.exists():
+            continue
         im = Image.open(p).convert("RGB")
         if down and im.width > down:
             im = im.resize((down, down), Image.LANCZOS)
@@ -851,7 +862,7 @@ def make_lg2(size, samples, bake, export, preview):
     atlas(todo, sc)
     print("texel", round(texel_density(todo, size), 1), "px/cm", flush=True)
     if bake:
-        bake_atlas(todo, "LG2", size, samples, .012)
+        bake_atlas(todo, "LG2", size, samples, .012, passes=PASSES)
         to_jpg("LG2")
         print("baked", round(time.time() - t0, 1), flush=True)
     if (TEX / "T_LG2_BC.jpg").exists():
@@ -1267,7 +1278,7 @@ def build_rig(M):
         for o in P:
             c[o.name.split(".")[0]] += tris(o)
         print(c.most_common())
-    return join(P, "SM_Rig_Belt"), J
+    return fuse(P, "SM_Rig_Belt"), J
 
 
 def make_rig(a, size, bake, pv):
@@ -1285,7 +1296,7 @@ def make_rig(a, size, bake, pv):
     atlas([ob], {"L_inside": .3, "L_brass": 1.1})
     print("texel", round(texel_density([ob], size), 1), flush=True)
     if bake:
-        bake_atlas([ob], "Rig", size, 4 if pv else 8, .02)
+        bake_atlas([ob], "Rig", size, 4 if pv else 8, .02, passes=PASSES)
         to_jpg("Rig")
         print("baked", round(time.time() - t0, 1), flush=True)
     one_slot(ob, "Rig")

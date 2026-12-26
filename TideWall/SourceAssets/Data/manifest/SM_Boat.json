@@ -1,8 +1,8 @@
 {
  "name": "SM_Boat",
  "file": "SM_Boat.fbx",
- "tris": 5214,
- "verts": 2785,
+ "tris": 5286,
+ "verts": 2833,
  "slots": [
   "MI_TimberOak",
   "MI_WoodPaint_Teal",
@@ -11,12 +11,12 @@
   "MI_RopeHemp"
  ],
  "size_cm": [
-  548.16,
+  549.76,
   165.69,
   96.42
  ],
  "min_cm": [
-  -263.8,
+  -265.4,
   -82.84,
   -1.0
  ],

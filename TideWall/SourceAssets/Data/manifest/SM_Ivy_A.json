@@ -1,8 +1,8 @@
 {
  "name": "SM_Ivy_A",
  "file": "SM_Ivy_A.fbx",
- "tris": 1282,
- "verts": 1033,
+ "tris": 1244,
+ "verts": 995,
  "slots": [
   "MI_TimberOak",
   "MI_Ivy"

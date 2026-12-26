@@ -1,8 +1,8 @@
 {
  "name": "SM_Well",
  "file": "SM_Well.fbx",
- "tris": 4584,
- "verts": 2544,
+ "tris": 4656,
+ "verts": 2592,
  "slots": [
   "MI_StoneTrim",
   "MI_Water",

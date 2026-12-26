@@ -1,0 +1,200 @@
+{
+ "goods": [
+  {
+   "item": "ninkai:dango",
+   "n": 3,
+   "price": 12,
+   "stock": 8,
+   "shelf": "dango"
+  },
+  {
+   "item": "ninkai:sakuramochi",
+   "n": 3,
+   "price": 14,
+   "stock": 6,
+   "shelf": "dango"
+  },
+  {
+   "item": "ninkai:manjuu",
+   "n": 3,
+   "price": 12,
+   "stock": 8,
+   "shelf": "dango"
+  },
+  {
+   "item": "ninkai:senbei",
+   "n": 6,
+   "price": 14,
+   "stock": 8,
+   "shelf": "dango"
+  },
+  {
+   "item": "ninkai:matcha",
+   "price": 8,
+   "stock": 8,
+   "shelf": "nomi"
+  },
+  {
+   "item": "ninkai:amazake",
+   "price": 10,
+   "stock": 6,
+   "shelf": "nomi"
+  },
+  {
+   "item": "ninkai:onigiri",
+   "n": 4,
+   "price": 16,
+   "stock": 8,
+   "shelf": "zen"
+  },
+  {
+   "item": "ninkai:soba",
+   "price": 14,
+   "stock": 6,
+   "shelf": "zen"
+  },
+  {
+   "item": "ninkai:oden",
+   "price": 18,
+   "stock": 6,
+   "shelf": "zen"
+  },
+  {
+   "item": "minecraft:cooked_cod",
+   "n": 3,
+   "price": 14,
+   "stock": 5,
+   "shelf": "zen"
+  },
+  {
+   "item": "minecraft:baked_potato",
+   "n": 4,
+   "price": 10,
+   "stock": 5,
+   "shelf": "zen"
+  }
+ ],
+ "daily": [
+  {
+   "pick": 1,
+   "rare": true,
+   "chance": 0.5,
+   "from": [
+    {
+     "item": "minecraft:cake",
+     "price": 36,
+     "stock": 1,
+     "shelf": "dango"
+    },
+    {
+     "item": "minecraft:golden_carrot",
+     "n": 4,
+     "price": 44,
+     "stock": 1,
+     "shelf": "zen"
+    },
+    {
+     "item": "ninkai:nodate_gasa",
+     "price": 110,
+     "stock": 1,
+     "shelf": "dango"
+    },
+    {
+     "item": "minecraft:enchanted_golden_apple",
+     "price": 3200,
+     "stock": 1,
+     "shelf": "dango"
+    }
+   ]
+  },
+  {
+   "pick": 2,
+   "from": [
+    {
+     "item": "minecraft:cookie",
+     "n": 6,
+     "price": 8,
+     "stock": 4,
+     "shelf": "dango"
+    },
+    {
+     "item": "minecraft:sweet_berries",
+     "n": 6,
+     "price": 6,
+     "stock": 4,
+     "shelf": "dango"
+    },
+    {
+     "item": "minecraft:melon_slice",
+     "n": 6,
+     "price": 8,
+     "stock": 4,
+     "shelf": "dango"
+    },
+    {
+     "item": "minecraft:cooked_salmon",
+     "n": 3,
+     "price": 18,
+     "stock": 3,
+     "shelf": "zen"
+    },
+    {
+     "item": "minecraft:mushroom_stew",
+     "price": 10,
+     "stock": 3,
+     "shelf": "zen"
+    },
+    {
+     "item": "minecraft:honey_bottle",
+     "n": 2,
+     "price": 16,
+     "stock": 3,
+     "shelf": "nomi"
+    },
+    {
+     "item": "minecraft:pumpkin_pie",
+     "n": 2,
+     "price": 14,
+     "stock": 3,
+     "shelf": "dango"
+    }
+   ]
+  }
+ ],
+ "buys": [
+  {
+   "item": "ninkai:youkai_no_akashi",
+   "price": 25
+  },
+  {
+   "item": "minecraft:wheat",
+   "price": 1
+  },
+  {
+   "item": "minecraft:egg",
+   "price": 1
+  },
+  {
+   "item": "minecraft:sugar",
+   "price": 1
+  },
+  {
+   "item": "minecraft:honey_bottle",
+   "price": 2
+  },
+  {
+   "item": "minecraft:cocoa_beans",
+   "price": 1
+  },
+  {
+   "item": "minecraft:sweet_berries",
+   "price": 1
+  },
+  {
+   "tag": "minecraft:fishes",
+   "price": 2
+  }
+ ],
+ "used": 0.2,
+ "cash": 400
+}

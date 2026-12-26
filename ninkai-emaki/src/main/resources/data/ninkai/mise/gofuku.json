@@ -1,0 +1,359 @@
+{
+ "goods": [
+  {
+   "item": "ninkai:shinobi_hood",
+   "price": 90,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:shinobi_top",
+   "price": 150,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:shinobi_hakama",
+   "price": 130,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:shinobi_tabi",
+   "price": 70,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:kusari_hood",
+   "price": 190,
+   "stock": 1,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:kusari_top",
+   "price": 320,
+   "stock": 1,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:kusari_hakama",
+   "price": 280,
+   "stock": 1,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:kusari_tabi",
+   "price": 160,
+   "stock": 1,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "ninkai:kitsune_men",
+   "price": 140,
+   "stock": 2,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:hyottoko_men",
+   "price": 90,
+   "stock": 2,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:okina_men",
+   "price": 120,
+   "stock": 1,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:amigasa",
+   "price": 60,
+   "stock": 3,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:sandogasa",
+   "price": 60,
+   "stock": 3,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:yamaoka_zukin",
+   "price": 50,
+   "stock": 3,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:hachigane",
+   "price": 110,
+   "stock": 2,
+   "shelf": "men"
+  },
+  {
+   "item": "ninkai:aizome",
+   "n": 2,
+   "price": 14,
+   "stock": 8,
+   "shelf": "nuno"
+  },
+  {
+   "item": "ninkai:kinuito",
+   "n": 8,
+   "price": 18,
+   "stock": 6,
+   "shelf": "nuno"
+  },
+  {
+   "item": "ninkai:noren_shu",
+   "n": 2,
+   "price": 18,
+   "stock": 3,
+   "shelf": "nuno"
+  },
+  {
+   "item": "ninkai:noren_ai",
+   "n": 2,
+   "price": 18,
+   "stock": 3,
+   "shelf": "nuno"
+  },
+  {
+   "item": "ninkai:tanmono_dana",
+   "price": 46,
+   "stock": 2,
+   "shelf": "nuno"
+  },
+  {
+   "item": "minecraft:leather_helmet",
+   "price": 26,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "minecraft:leather_chestplate",
+   "price": 42,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "minecraft:leather_leggings",
+   "price": 36,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "minecraft:leather_boots",
+   "price": 22,
+   "stock": 2,
+   "shelf": "shouzoku"
+  },
+  {
+   "item": "minecraft:white_wool",
+   "n": 8,
+   "price": 14,
+   "stock": 6,
+   "shelf": "nuno"
+  },
+  {
+   "item": "minecraft:leather",
+   "n": 4,
+   "price": 18,
+   "stock": 5,
+   "shelf": "nuno"
+  },
+  {
+   "item": "minecraft:red_dye",
+   "n": 4,
+   "price": 6,
+   "stock": 5,
+   "shelf": "nuno"
+  },
+  {
+   "item": "minecraft:blue_dye",
+   "n": 4,
+   "price": 6,
+   "stock": 5,
+   "shelf": "nuno"
+  }
+ ],
+ "daily": [
+  {
+   "pick": 1,
+   "rare": true,
+   "chance": 0.6,
+   "from": [
+    {
+     "item": "ninkai:yoiyami_no_gaitou",
+     "price": 1600,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:sumi_no_kubimaki",
+     "price": 900,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:jounin_hachigane",
+     "price": 780,
+     "stock": 1,
+     "shelf": "men"
+    },
+    {
+     "item": "ninkai:jounin_jinbaori",
+     "price": 1300,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:oni_men",
+     "price": 420,
+     "stock": 1,
+     "shelf": "men"
+    },
+    {
+     "item": "ninkai:tengu_men",
+     "price": 420,
+     "stock": 1,
+     "shelf": "men"
+    }
+   ]
+  },
+  {
+   "pick": 1,
+   "chance": 0.7,
+   "from": [
+    {
+     "item": "ninkai:haori_homura",
+     "price": 520,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:haori_mio",
+     "price": 520,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:haori_hayate",
+     "price": 520,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:haori_ikazuchi",
+     "price": 520,
+     "stock": 1,
+     "shelf": "shouzoku"
+    },
+    {
+     "item": "ninkai:haori_iwao",
+     "price": 520,
+     "stock": 1,
+     "shelf": "shouzoku"
+    }
+   ]
+  },
+  {
+   "pick": 3,
+   "from": [
+    {
+     "item": "minecraft:string",
+     "n": 8,
+     "price": 10,
+     "stock": 4,
+     "shelf": "nuno"
+    },
+    {
+     "item": "minecraft:purple_dye",
+     "n": 4,
+     "price": 8,
+     "stock": 3,
+     "shelf": "nuno"
+    },
+    {
+     "item": "minecraft:green_dye",
+     "n": 4,
+     "price": 6,
+     "stock": 3,
+     "shelf": "nuno"
+    },
+    {
+     "item": "minecraft:orange_carpet",
+     "n": 6,
+     "price": 10,
+     "stock": 3,
+     "shelf": "nuno"
+    },
+    {
+     "item": "minecraft:white_banner",
+     "price": 20,
+     "stock": 2,
+     "shelf": "nuno"
+    },
+    {
+     "item": "ninkai:karasu_men",
+     "price": 160,
+     "stock": 1,
+     "shelf": "men"
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "n": 2,
+     "price": 60,
+     "stock": 2,
+     "shelf": "nuno"
+    },
+    {
+     "item": "minecraft:turtle_helmet",
+     "price": 240,
+     "stock": 1,
+     "shelf": "men"
+    }
+   ]
+  }
+ ],
+ "buys": [
+  {
+   "item": "ninkai:youkai_no_akashi",
+   "price": 28
+  },
+  {
+   "item": "ninkai:aizome",
+   "price": 3
+  },
+  {
+   "item": "ninkai:kinuito",
+   "price": 1
+  },
+  {
+   "item": "minecraft:string",
+   "price": 1
+  },
+  {
+   "item": "minecraft:leather",
+   "price": 2
+  },
+  {
+   "item": "minecraft:rabbit_hide",
+   "price": 1
+  },
+  {
+   "tag": "minecraft:wool",
+   "price": 1
+  },
+  {
+   "item": "minecraft:gold_ingot",
+   "price": 12
+  },
+  {
+   "item": "minecraft:turtle_scute",
+   "price": 12
+  }
+ ],
+ "used": 0.25,
+ "cash": 900
+}

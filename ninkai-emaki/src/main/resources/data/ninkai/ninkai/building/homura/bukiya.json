@@ -1,0 +1,21 @@
+{
+ "template": "ninkai:homura/bukiya",
+ "size": [
+  13,
+  11,
+  13
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  1,
+  11,
+  11
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "buki"
+ ]
+}

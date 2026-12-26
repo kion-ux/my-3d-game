@@ -118,11 +118,13 @@ final class ShopScreen extends NkScreen {
         this.state = shop.state();
         Minecraft mc = Minecraft.getInstance();
         stage = new Stage(shop.trade(), mc.level != null && mc.level.getEntity(shop.entity()) instanceof Shounin s ? s : null);
-        for (int i = 0; i < shop.offers().size(); i++) {
-            Offer o = shop.offers().get(i);
-            if (o.daily()) shelves.computeIfAbsent(DAILY, k -> new ArrayList<>()).add(i);
+        List<Offer> of = shop.offers();
+        for (Offer o : of) if (o.daily()) shelves.computeIfAbsent(DAILY, k -> new ArrayList<>());
+        for (int i = 0; i < of.size(); i++) if (!of.get(i).daily()) shelves.computeIfAbsent(of.get(i).shelf(), k -> new ArrayList<>()).add(i);
+        for (int i = of.size() - 1; i >= 0; i--) if (of.get(i).daily()) {
+            shelves.get(DAILY).addFirst(i);
+            shelves.computeIfAbsent(of.get(i).shelf(), k -> new ArrayList<>()).addFirst(i);
         }
-        for (int i = 0; i < shop.offers().size(); i++) shelves.computeIfAbsent(shop.offers().get(i).shelf(), k -> new ArrayList<>()).add(i);
         tabs.addAll(shelves.keySet());
         tabs.add(BAG);
         // 掘り出し物の札は目を引くが、最初に見せるのは品の多い棚
@@ -160,6 +162,8 @@ final class ShopScreen extends NkScreen {
         return tab.equals(BAG);
     }
 
+    private static final float[] BOARDS2 = {0.80F, 1.60F}, BOARDS3 = {0.74F, 1.28F, 1.82F};
+
     private void arrange() {
         stage.frame(vw, vh);
         String keep = picked == null ? null : picked.bag != null ? "b" + picked.bag.slot() : picked.offer.key();
@@ -169,13 +173,13 @@ final class ShopScreen extends NkScreen {
         float left = Math.max(70F, vw * 0.27F), right = paperX() - 8F, room = right - left;
         Stage.Eye e = Stage.SHELVES;
         stage.keeperX = stage.across(e, left * 0.50F / vw, 1.4F, Stage.KEEPER_Z);
-        stage.abacusX = stage.across(e, (left * 0.92F) / vw, Stage.TOP + 0.2F, 0.12F);
-        stage.trayX = stage.across(e, (right - room * 0.13F) / vw, Stage.TOP, 0.16F);
-        stage.clothX = (stage.abacusX + stage.trayX) / 2F + 0.07F;
+        stage.abacusX = stage.across(e, (left * 0.94F) / vw, Stage.TOP + 0.1F, Stage.ABACUS_Z);
+        stage.trayX = stage.across(e, (right - room * 0.17F) / vw, Stage.TOP, Stage.TRAY_Z);
+        stage.clothX = stage.across(e, (left + room * 0.50F) / vw, Stage.TOP, Stage.CLOTH_Z);
         shelfFrom = stage.across(e, left / vw, 1.4F, Stage.SHELF_Z);
         shelfTo = stage.across(e, right / vw, 1.4F, Stage.SHELF_Z);
         if (bag()) {
-            boards = new float[] {0.62F, 1.18F, 1.74F};
+            boards = BOARDS3;
             cols = Mth.clamp((int) (vw * 0.66F / 44F), 5, 9);
             rows = 3;
             int per = cols * rows;
@@ -190,19 +194,19 @@ final class ShopScreen extends NkScreen {
                 if (s.isEmpty()) continue;
                 Slot q = new Slot(null, i, b, s);
                 int n = i - page * per;
-                q.z = -0.30F + n / cols * 0.36F;
+                q.z = Stage.NUNO_Z + (n / cols - 1) * 0.27F;
                 float a = 8F + 40F * 0.5F, z = paperX() - 10F - 20F;
                 q.x = stage.across(c, (a + (z - a) * (n % cols + 0.5F) / cols) / vw, Stage.TOP, q.z);
                 q.y = Stage.TOP + 0.02F;
-                q.size = 0.25F;
+                q.size = 0.30F;
                 slots.add(q);
             }
         } else {
             List<Integer> of = shelves.getOrDefault(tab, List.of());
             // 並びの少ない棚は、二段に広く置く
             rows = of.size() <= 8 && vh < 400F ? 2 : 3;
-            boards = rows == 2 ? new float[] {0.70F, 1.42F} : new float[] {0.62F, 1.18F, 1.74F};
-            float want = rows == 2 ? 52F : vh < 260F ? 40F : vh * 0.165F;
+            boards = rows == 2 ? BOARDS2 : BOARDS3;
+            float want = rows == 2 ? 58F : Math.max(38F, vh * 0.15F);
             cols = Math.max(3, (int) (room / want));
             if (rows == 2) cols = Math.max(3, Math.min(cols, Math.max(3, (of.size() + 1) / 2)));
             int per = cols * rows;
@@ -217,7 +221,7 @@ final class ShopScreen extends NkScreen {
                 int inRow = Math.min(cols, Math.min(of.size(), (page + 1) * per) - page * per - r * cols);
                 float at = left + room * (n % cols + 0.5F + (cols - inRow) * 0.5F * (of.size() <= per ? 1F : 0F)) / cols;
                 q.x = stage.across(e, at / vw, q.y, q.z);
-                q.size = Math.min(rows == 2 ? 0.50F : 0.385F, (stage.across(e, (left + room / cols) / vw, q.y, q.z) - stage.across(e, left / vw, q.y, q.z)) * 0.80F);
+                q.size = Math.min(rows == 2 ? 0.50F : 0.36F, (stage.across(e, (left + room / cols) / vw, q.y, q.z) - stage.across(e, left / vw, q.y, q.z)) * 0.80F);
                 slots.add(q);
             }
         }
@@ -450,7 +454,7 @@ final class ShopScreen extends NkScreen {
 
         // ---- 目
         Stage.Eye to = Stage.SHELVES.mix(Stage.CLOTH, Motion.smooth(cloth));
-        Stage.Eye close = new Stage.Eye(stage.abacusX - 0.10F, 1.52F, 1.62F, 4F, -20F, 33F);
+        Stage.Eye close = new Stage.Eye(stage.abacusX - 0.16F, 1.74F, 2.42F, 3F, -13F, 35F);
         to = to.mix(close, Motion.smooth(near));
         float px = (mx / vw - 0.5F) * (1F - near), py = (my / vh - 0.5F) * (1F - near);
         stage.eye = new Stage.Eye(to.x() + px * 0.10F, to.y() - py * 0.05F + (1F - lean) * 0.10F, to.z() + (1F - lean) * 0.85F, to.yaw() + px * 1.3F, to.pitch() - py * 0.8F, to.fov());
@@ -505,12 +509,12 @@ final class ShopScreen extends NkScreen {
     private void goods(Stage.Pen pen) {
         if (clothK > 0.02F) {
             pen.pose.pushPose();
-            pen.pose.translate((8F / vw - 0.5F) * 0F + stage.across(Stage.CLOTH, (8F + (paperX() - 18F) / 2F) / vw, Stage.TOP, 0.05F), Stage.TOP + 0.004F, 0.06F);
-            float w = (stage.across(Stage.CLOTH, (paperX() - 12F) / vw, Stage.TOP, 0.05F) - stage.across(Stage.CLOTH, 8F / vw, Stage.TOP, 0.05F)) / (52F / 16F);
-            pen.pose.scale(w * Motion.outCubic(clothK), 1F, 1.12F * Motion.outCubic(clothK));
+            pen.pose.translate(stage.across(Stage.CLOTH, (8F + (paperX() - 18F) / 2F) / vw, Stage.TOP, Stage.NUNO_Z), Stage.TOP + 0.004F, Stage.NUNO_Z);
+            float w = (stage.across(Stage.CLOTH, (paperX() - 12F) / vw, Stage.TOP, Stage.NUNO_Z) - stage.across(Stage.CLOTH, 8F / vw, Stage.TOP, Stage.NUNO_Z)) / (52F / 16F);
+            pen.pose.scale(w * Motion.outCubic(clothK), 1F, 0.94F * Motion.outCubic(clothK));
             pen.model(stage.part("furoshiki"), 14);
             pen.pose.popPose();
-        } else pen.part("shikimono", stage.clothX, Stage.TOP + 0.002F, 0.10F, 2F, 15);
+        } else pen.part("shikimono", stage.clothX, Stage.TOP + 0.002F, Stage.CLOTH_Z, 2F, 15);
         int n = 0;
         for (Slot s : slots) {
             boolean on = s == hover, taken = s == picked;
@@ -524,23 +528,23 @@ final class ShopScreen extends NkScreen {
                 continue;
             }
             float k = taken ? Motion.smooth(out) : 0F;
-            float x = Mth.lerp(k, s.x, stage.clothX), z = Mth.lerp(k, s.z, 0.14F), y = Mth.lerp(k, s.y + 0.03F * s.lift, Stage.TOP + 0.05F) + 0.35F * Mth.sin(k * Mth.PI);
+            float x = Mth.lerp(k, s.x, stage.clothX), z = Mth.lerp(k, s.z, Stage.CLOTH_Z + 0.03F), y = Mth.lerp(k, s.y + 0.03F * s.lift, Stage.TOP + 0.05F) + 0.35F * Mth.sin(k * Mth.PI);
             float size = s.size * in * (1F + 0.07F * s.lift) * Mth.lerp(k, 1F, 0.86F);
             int heap = Math.min(3, s.stack.getMaxStackSize() > 1 && s.offer.stack().getCount() > 1 ? 3 : 1);
             for (int h = heap - 1; h >= 0; h--) {
                 float o = h == 0 ? 0F : (h == 1 ? -1F : 1F) * size * 0.26F;
-                pen.item(s.stack, x + o, y, z - 0.07F * h, size * (h == 0 ? 1F : 0.82F), yaw + h * 14F + (k > 0.9F ? time * 34F % 360F : 0F) * (h == 0 && heap == 1 ? 1F : 0F), 0F, on || taken ? 15 : 13);
+                pen.item(s.stack, x + o, y, z - 0.07F * h, size * (h == 0 ? 1F : 0.82F), yaw + h * 14F + (k > 0.9F ? time * 34F % 360F : 0F) * (h == 0 && heap == 1 ? 1F : 0F), 0F, on || taken ? 15 : 14);
             }
         }
         if (flight < 0.6F && !flying.isEmpty()) {
             float u = flight / 0.6F, e = u * u;
-            pen.item(flying, Mth.lerp(e, stage.clothX, 0.1F), Stage.TOP + 0.05F + 0.55F * Mth.sin(u * 2.2F), Mth.lerp(e, 0.14F, 2.3F), 0.34F, 200F * u, 0F, 15);
+            pen.item(flying, Mth.lerp(e, stage.clothX, 0.1F), Stage.TOP + 0.05F + 0.55F * Mth.sin(u * 2.2F), Mth.lerp(e, 0.14F, 2.9F), 0.34F, 200F * u, 0F, 15);
         }
     }
 
     /** 行灯の明かりと、四隅の暗がり */
     private void light(Ink ink) {
-        Vector3f l = stage.project(stage.keeperX - 0.72F, Stage.TOP + 0.36F, -0.22F);
+        Vector3f l = stage.project(stage.keeperX - 0.66F, Stage.TOP + 0.36F, -0.10F);
         KitSprites k = KitSprites.get();
         float f = 1F + 0.03F * Mth.sin(time * 9F) * Mth.sin(time * 3.1F);
         ink.center(k.glow, l.x, l.y, vh * 1.25F * f, vh * 1.25F * f, 0x30FFB45A);
@@ -657,7 +661,7 @@ final class ShopScreen extends NkScreen {
         ink.text(InkFont.MIDASHI, trade, 10F, 8F + ns * 1.25F, 7.5F, 0xFFD8C39A);
         ink.plain();
 
-        boolean icons = shop.trade() == dev.kiso.ninkai.mise.Trade.MAKIMONO;
+        boolean icons = icons();
         float left = Math.max(70F, vw * 0.27F) + 2F, right = vw - 6F, x = left;
         int n = tabs.size();
         float d = icons ? Mth.clamp((right - left - 46F) / Math.max(1, n - 1), 12F, 23F) : 0F, total = 0F, size = 8.6F;
@@ -690,11 +694,17 @@ final class ShopScreen extends NkScreen {
         }
         if (shop.rumour() > 0 && !state.heard() && !bag()) { // 店主の脇の「うわさ」
             String t = I18n.get("mise.rumour.ask", Zeni.mon(shop.rumour()));
-            float w = ink.width(InkFont.MIDASHI, t, 8F) + 14F, bx = 8F, by = stage.project(0F, Stage.TOP, -0.45F).y + 4F;
+            float w = ink.width(InkFont.MIDASHI, t, 8F) + 14F, bx = 8F, by = vh - 21F;
             float hv = zone("rumour", bx, by, w, 14F, () -> ask(Act.RUMOUR, "", 0, 0, 0));
             ink.slice(k.slip, bx, by, w, 14F, Kit.mix(0xFFE6DCC6, 0xFFFFFFFF, hv), 0.4F);
             ink.textCenter(InkFont.MIDASHI, t, bx + w / 2F, by + 7F, 8F, Kit.mix(INK, RED, hv));
         }
+    }
+
+    /** 系統ごとに分けた棚を持つ店か */
+    private boolean icons() {
+        for (String t : tabs) if (school(t) != null) return true;
+        return false;
     }
 
     private static String name(String t) {
@@ -704,7 +714,7 @@ final class ShopScreen extends NkScreen {
     // ------------------------------------------------------------ 品書きの紙
 
     private void paper(Ink ink) {
-        float w = paperW(), x = paperX(), y = shop.trade() == dev.kiso.ninkai.mise.Trade.MAKIMONO ? 38F : 27F, h = vh - y - 27F;
+        float w = paperW(), x = paperX(), y = icons() ? 38F : 27F, h = vh - y - 27F;
         KitDraw.washi(ink, x, y, w, h);
         Slot s = hover != null && hover != picked ? hover : picked;
         float ix = x + 9F, iw = w - 18F;
@@ -787,10 +797,18 @@ final class ShopScreen extends NkScreen {
         ink.text(InkFont.FUDE, name, x, y + 8F, ink.fit(InkFont.FUDE, name, 14.5F, w), INK);
         y = rule(ink, x, y + 17F, w);
         List<Component> tip = s.stack.getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, TooltipFlag.NORMAL);
+        List<String> texts = new ArrayList<>();
         for (int i = 1; i < tip.size(); i++) {
             String t = ChatFormatting.stripFormatting(tip.get(i).getString());
-            if (t == null || t.isBlank()) continue;
-            y = body(ink, t.strip(), x, y, w, limit, i == 1 ? INK : DIM);
+            if (t != null && !t.isBlank()) texts.add(t.strip());
+        }
+        // 折り返した行と通しの一文が両方あれば、通しの方だけ
+        for (int i = 0; i < texts.size(); i++) for (int k = 0; k < texts.size(); k++) if (i != k && texts.get(k).contains(texts.get(i)) && (texts.get(k).length() > texts.get(i).length() || k < i)) {
+            texts.remove(i--);
+            break;
+        }
+        for (int i = 0; i < texts.size(); i++) {
+            y = body(ink, texts.get(i), x, y, w, limit, i == 0 ? INK : DIM);
             if (y >= limit) return y;
         }
         return y;
@@ -982,7 +1000,7 @@ final class ShopScreen extends NkScreen {
         w += 16F;
         float h = all.size() * Flow.LINE + 9F;
         Vector3f head = stage.project(stage.keeperX + 0.30F, 1.74F, Stage.KEEPER_Z);
-        float x = Mth.clamp(head.x + 6F, 4F, vw - w - 4F), y = Mth.clamp(head.y - h * 0.62F, 24F, vh - h - 4F);
+        float x = Mth.clamp(head.x + 6F, 12F, vw - w - 4F), y = Mth.clamp(head.y - h * 0.62F, near > 0.5F ? 28F : 44F, vh - h - 4F);
         KitSprites k = KitSprites.get();
         ink.alpha(a);
         ink.slice(k.slip, x, y, w, h, 0xFFFFFFFF, 0.5F);
@@ -1100,7 +1118,7 @@ final class ShopScreen extends NkScreen {
         if (auto && game != null && !pressed) {
             // 次の2コマのうちに朱の真ん中へ来る所を待つ
             float ms = gameAge * 1000F;
-            if (ms > 1500F && Math.abs(Haggle.at(game.seed(), ms, game.hard()) - Haggle.mid(game.seed())) < Haggle.half(game.hard()) * 0.6F) {
+            if (ms > 900F && Math.abs(Haggle.at(game.seed(), ms, game.hard()) - Haggle.mid(game.seed())) < Haggle.half(game.hard()) * 0.6F) {
                 press();
                 auto = false;
             }

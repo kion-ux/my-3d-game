@@ -1,0 +1,21 @@
+{
+ "template": "ninkai:homura/yatai",
+ "size": [
+  20,
+  6,
+  6
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  1,
+  19,
+  5
+ ],
+ "door": 9,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "yatai"
+ ]
+}

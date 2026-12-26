@@ -51,7 +51,7 @@ final class Stage {
         }
     }
 
-    static final Eye SHELVES = new Eye(0F, 1.62F, 2.9F, 0F, -8F, 34F), CLOTH = new Eye(0F, 2.12F, 1.95F, 0F, -40F, 34F);
+    static final Eye SHELVES = new Eye(0F, 1.90F, 3.10F, 0F, -12F, 42F), CLOTH = new Eye(0F, 2.45F, 2.20F, 0F, -40F, 42F);
 
     @Nullable private static Shounin puppet;
 
@@ -64,6 +64,8 @@ final class Stage {
     /** 仮想の画面の大きさ */
     private float vw, vh;
     float keeperX = -1.4F, abacusX = -0.35F, trayX = 0.62F, clothX = 0.15F;
+    /** 算盤と銭受けは手前、品を載せる裂は奥 */
+    static final float ABACUS_Z = 0.74F, TRAY_Z = 0.78F, CLOTH_Z = 0.12F, NUNO_Z = -0.03F, ABACUS = 0.66F, TRAY = 0.74F;
 
     // ---- 算盤
     private static final int KETA = 11;
@@ -159,26 +161,36 @@ final class Stage {
         Pen pen = new Pen(pose, buffers);
         float flick = 0.5F + 0.3F * Mth.sin(time * 7.3F) * Mth.sin(time * 2.9F);
 
-        pen.part("kabe", 0F, 0F, WALL_Z, 0F, 11);
+        pen.part("kabe", 0F, 0F, WALL_Z, 0F, 13);
         for (float y : boards) pen.part("tanaita", (shelfFrom + shelfTo) / 2F, y, WALL_Z, 0F, 14);
         if (boards.length > 0) {
             pen.part("hashira", shelfFrom, 0F, WALL_Z, 0F, 13);
             pen.part("hashira", shelfTo, 0F, WALL_Z, 0F, 13);
         }
-        pen.part("mado", keeperX, 1.92F, WALL_Z + 0.02F, 0F, 14);
-        pen.part("kazari_" + trade.id, keeperX, 0F, KEEPER_Z, 0F, 13);
+        pen.part("mado", keeperX, 1.62F, WALL_Z + 0.02F, 0F, 14);
+        pose.pushPose(); // 棚の一列目に掛からないよう、横だけ詰める
+        pose.translate(keeperX, 0F, KEEPER_Z);
+        pose.scale(0.76F, 1F, 1F);
+        pen.model(part("kazari_" + trade.id), 13);
+        pose.popPose();
         pen.part("dai", 0F, TOP, 0.05F, 0F, 14);
-        pen.part("andon", keeperX - 0.72F, TOP, -0.22F, 12F, 15).glow = 0.85F + 0.15F * flick;
+        pen.part("andon", keeperX - 0.66F, TOP, -0.10F, 12F, 15).glow = 0.85F + 0.15F * flick;
         buffers.endBatch();
         keeper(pen, partial, time, mouseX, mouseY);
         abacus(dt);
         pose.pushPose();
-        pose.translate(abacusX, TOP + 0.20F, 0.12F);
-        pose.mulPose(Axis.YP.rotationDegrees(6F));
-        pose.mulPose(Axis.XP.rotationDegrees(34F));
+        pose.translate(abacusX, TOP + 0.11F, ABACUS_Z);
+        pose.mulPose(Axis.YP.rotationDegrees(5F));
+        pose.mulPose(Axis.XP.rotationDegrees(TILT));
+        pose.scale(ABACUS, ABACUS, ABACUS);
         pen.model(part("soroban"), 15);
         pose.popPose();
-        pen.part("bon", trayX, TOP, 0.16F, -5F, 15);
+        pose.pushPose();
+        pose.translate(trayX, TOP, TRAY_Z);
+        pose.mulPose(Axis.YP.rotationDegrees(-5F));
+        pose.scale(TRAY, TRAY, TRAY);
+        pen.model(part("bon"), 15);
+        pose.popPose();
         body.accept(pen);
         coins(pen, dt);
         buffers.endBatch();
@@ -254,14 +266,18 @@ final class Stage {
         m.offset(koma, on ? (slide - 0.5F) * 16.6F : -8.4F, 0F, 0F);
     }
 
+    private static final float TILT = 26F;
+
     /** 珠の弾ける所。火花の絵を置くため */
     Vector3f komaAt() {
-        float c = Mth.cos((float) Math.toRadians(34)), s = Mth.sin((float) Math.toRadians(34));
-        float ly = 1.35F / 16F, lz = -4.3F / 16F;
-        return project(abacusX + ((slide < 0 ? 0F : slide) - 0.5F) * 16.6F / 16F, TOP + 0.20F + ly * c - lz * s, 0.12F + ly * s + lz * c);
+        float c = Mth.cos((float) Math.toRadians(TILT)), s = Mth.sin((float) Math.toRadians(TILT));
+        float ly = 1.35F / 16F * ABACUS, lz = -4.3F / 16F * ABACUS;
+        return project(abacusX + ((slide < 0 ? 0F : slide) - 0.5F) * 16.6F / 16F * ABACUS, TOP + 0.11F + ly * c - lz * s, ABACUS_Z + ly * s + lz * c);
     }
 
     // ------------------------------------------------------------ 銭
+
+    private static final float COIN = 0.80F, RIM = COIN / 16F;
 
     private final class Coin {
         final boolean string, toKeeper;
@@ -275,12 +291,12 @@ final class Stage {
             this.string = string;
             this.toKeeper = toKeeper;
             this.delay = delay;
-            float rx = trayX + (random.nextFloat() - 0.5F) * (string ? 0.20F : 0.54F), rz = 0.16F + (random.nextFloat() - 0.5F) * (string ? 0.26F : 0.34F);
-            rest = new Vector3f(rx, TOP + 0.035F + (string ? 0.055F + 0.05F * (n / 3) : 0.006F * (n % 7)), rz);
-            from = toKeeper ? new Vector3f(trayX + 0.1F + random.nextFloat() * 0.2F, 1.30F, 1.7F) : new Vector3f(keeperX + 0.42F, 1.12F, -0.5F);
+            float rx = trayX + (random.nextFloat() - 0.5F) * (string ? 0.10F : 0.42F), rz = TRAY_Z + (random.nextFloat() - 0.5F) * (string ? 0.24F : 0.26F);
+            rest = new Vector3f(rx, TOP + 0.028F + (string ? 0.04F + 0.075F * (n / 3) : 0.005F * (n % 7)), rz);
+            from = toKeeper ? new Vector3f(trayX + 0.1F + random.nextFloat() * 0.2F, 1.36F, 2.3F) : new Vector3f(keeperX + 0.42F, 1.12F, -0.5F);
             rolls = !string && random.nextFloat() < 0.36F;
             float a = random.nextFloat() * Mth.TWO_PI;
-            land = rolls ? new Vector3f(rx + Mth.cos(a) * 0.42F, TOP + 0.0625F, Mth.clamp(rz + Mth.sin(a) * 0.40F, -0.35F, 0.52F)) : new Vector3f(rest);
+            land = rolls ? new Vector3f(rx + Mth.cos(a) * 0.42F, TOP + RIM, Mth.clamp(rz + Mth.sin(a) * 0.40F, 0.20F, 1.35F)) : new Vector3f(rest);
             fly = 0.30F + random.nextFloat() * 0.10F;
             roll = rolls ? 0.55F + random.nextFloat() * 0.35F : 0F;
             spin = 300F + random.nextFloat() * 500F;
@@ -307,9 +323,9 @@ final class Stage {
                 float dx = rest.x - land.x, dz = rest.z - land.z, len = Math.max(0.01F, Mth.sqrt(dx * dx + dz * dz));
                 p.x += -dz / len * side;
                 p.z += dx / len * side;
-                p.y = TOP + 0.0625F * 0.98F + 0.03F * Mth.clamp((u - 0.55F) * 6F, 0F, 1F);
+                p.y = TOP + RIM * 0.98F + 0.03F * Mth.clamp((u - 0.55F) * 6F, 0F, 1F);
                 turn = (float) Math.toDegrees(Math.atan2(-dz, dx)) + 34F * Mth.cos(u * Mth.PI);
-                wheel = -e * len / 0.0625F * 57.3F;
+                wheel = -e * len / RIM * 57.3F;
                 tilt = 90F - 14F * Mth.sin(u * 9F) * u;
             } else {
                 ring(1F);
@@ -319,19 +335,20 @@ final class Stage {
                 float lean = string ? 0F : (1F - u) * (1F - u) * (rolls ? 74F : 34F);
                 tilt = lean;
                 turn += u * (rolls ? 900F : 420F) * (2F - u);
-                p.y += Mth.sin((float) Math.toRadians(lean)) * 0.0625F;
+                p.y += Mth.sin((float) Math.toRadians(lean)) * RIM;
                 if (string) p.y += Math.abs(Mth.sin(u * Mth.PI * 2F)) * 0.05F * (1F - u);
                 settled = u >= 1F;
             }
             if (swept > 0F) {
                 float e = Motion.smooth(Motion.clamp(swept / 0.42F));
-                p.z = Mth.lerp(e, p.z, toKeeper ? -0.62F : 1.7F);
+                p.z = Mth.lerp(e, p.z, toKeeper ? -0.62F : 2.5F);
                 p.x = Mth.lerp(e, p.x, toKeeper ? keeperX + 0.5F : p.x);
                 p.y += 0.02F + (toKeeper ? 0F : 0.25F * e);
             }
             pose.pushPose();
             pose.translate(p.x, p.y, p.z);
             pose.mulPose(Axis.YP.rotationDegrees(turn));
+            pose.scale(COIN, COIN, COIN);
             if (string) {
                 if (t < fly) pose.mulPose(Axis.ZP.rotationDegrees(spin * 0.4F * (fly - t)));
                 pen.model(part("sashi"), 15);

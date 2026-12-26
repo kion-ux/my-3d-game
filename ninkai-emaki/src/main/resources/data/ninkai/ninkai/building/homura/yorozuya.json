@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:homura/yorozuya",
+ "size": [
+  13,
+  12,
+  12
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  11,
+  10
+ ],
+ "door": 6,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "yorozu"
+ ],
+ "points": {
+  "cat": [
+   {
+    "at": [
+     5,
+     1,
+     7
+    ]
+   }
+  ]
+ }
+}

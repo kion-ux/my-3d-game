@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mise/kanban_dougu"},"facing=east":{"model":"ninkai:block/mise/kanban_dougu","y":90},"facing=south":{"model":"ninkai:block/mise/kanban_dougu","y":180},"facing=west":{"model":"ninkai:block/mise/kanban_dougu","y":270}}}

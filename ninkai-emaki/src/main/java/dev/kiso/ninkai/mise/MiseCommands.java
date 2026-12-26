@@ -5,7 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.kiso.ninkai.util.NkId;
-import dev.kiso.ninkai.world.gen.Building;
+import dev.kiso.ninkai.world.data.Building;
 import dev.kiso.ninkai.world.gen.Placement;
 import dev.kiso.ninkai.world.gen.piece.BuildingPiece;
 import java.util.Map;

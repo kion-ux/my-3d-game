@@ -60,11 +60,30 @@ public final class Bubbles {
             return;
         }
         Style style = Style.EMPTY.withFont(InkFont.MIDASHI.id);
-        List<FormattedCharSequence> lines = new ArrayList<>(mc.font.split(FormattedText.of(text, style), 116));
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        for (String l : wrap(mc.font, text, style, 116)) lines.add(FormattedCharSequence.forward(l, style));
         int w = 0;
         for (FormattedCharSequence l : lines) w = Math.max(w, mc.font.width(l));
         ALL.put(t.entity(), new Bubble(lines, w, text.length(), System.nanoTime()));
         if (mc.player != null && mc.player.distanceToSqr(who) < 12 * 12) Zeni.play("mise.koe", 0.25F, 0.9F + (who.getId() * 37 % 30) / 100F);
+    }
+
+    /** 句読点が行の頭へ来ないように折る。英文は語の切れ目で */
+    private static List<String> wrap(Font font, String text, Style style, int max) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            line.append(c);
+            if (font.width(FormattedText.of(line.toString(), style)) <= max || "、。，．！？…」』）,.!?;:'".indexOf(c) >= 0) continue;
+            int cut = line.length() - 1, space = line.lastIndexOf(" ");
+            if (c < 0x2E80 && space > 0) cut = space;
+            else while (cut > 1 && "、。，．！？…」』）".indexOf(line.charAt(cut)) >= 0) cut--;
+            out.add(line.substring(0, cut).strip());
+            line.delete(0, cut);
+        }
+        if (!line.toString().isBlank()) out.add(line.toString().strip());
+        return out;
     }
 
     static void clear() {

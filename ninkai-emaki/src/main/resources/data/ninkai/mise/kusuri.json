@@ -1,0 +1,318 @@
+{
+ "goods": [
+  {
+   "item": "ninkai:houtai",
+   "n": 4,
+   "price": 22,
+   "stock": 8,
+   "shelf": "teate"
+  },
+  {
+   "item": "ninkai:nurigusuri",
+   "n": 2,
+   "price": 38,
+   "stock": 6,
+   "shelf": "teate"
+  },
+  {
+   "item": "ninkai:kitsukegusuri",
+   "n": 2,
+   "price": 60,
+   "stock": 3,
+   "shelf": "teate"
+  },
+  {
+   "item": "ninkai:hyourougan",
+   "n": 4,
+   "price": 36,
+   "stock": 6,
+   "shelf": "teate"
+  },
+  {
+   "item": "minecraft:potion",
+   "price": 55,
+   "stock": 3,
+   "shelf": "kusuri",
+   "components": {
+    "minecraft:potion_contents": {
+     "potion": "minecraft:healing"
+    }
+   }
+  },
+  {
+   "item": "minecraft:potion",
+   "price": 80,
+   "stock": 2,
+   "shelf": "kusuri",
+   "components": {
+    "minecraft:potion_contents": {
+     "potion": "minecraft:regeneration"
+    }
+   }
+  },
+  {
+   "item": "minecraft:potion",
+   "price": 60,
+   "stock": 2,
+   "shelf": "kusuri",
+   "components": {
+    "minecraft:potion_contents": {
+     "potion": "minecraft:swiftness"
+    }
+   }
+  },
+  {
+   "item": "minecraft:potion",
+   "price": 60,
+   "stock": 2,
+   "shelf": "kusuri",
+   "components": {
+    "minecraft:potion_contents": {
+     "potion": "minecraft:fire_resistance"
+    }
+   }
+  },
+  {
+   "item": "minecraft:potion",
+   "price": 50,
+   "stock": 2,
+   "shelf": "kusuri",
+   "components": {
+    "minecraft:potion_contents": {
+     "potion": "minecraft:night_vision"
+    }
+   }
+  },
+  {
+   "item": "minecraft:potion",
+   "price": 70,
+   "stock": 2,
+   "shelf": "kusuri",
+   "components": {
+    "minecraft:potion_contents": {
+     "potion": "minecraft:water_breathing"
+    }
+   }
+  },
+  {
+   "item": "minecraft:milk_bucket",
+   "price": 30,
+   "stock": 2,
+   "shelf": "kusuri"
+  },
+  {
+   "item": "minecraft:honey_bottle",
+   "n": 2,
+   "price": 14,
+   "stock": 4,
+   "shelf": "kusuri"
+  },
+  {
+   "item": "minecraft:red_mushroom",
+   "n": 4,
+   "price": 6,
+   "stock": 4,
+   "shelf": "kusa"
+  },
+  {
+   "item": "minecraft:brown_mushroom",
+   "n": 4,
+   "price": 6,
+   "stock": 4,
+   "shelf": "kusa"
+  },
+  {
+   "item": "minecraft:sugar_cane",
+   "n": 4,
+   "price": 6,
+   "stock": 6,
+   "shelf": "kusa"
+  },
+  {
+   "item": "minecraft:nether_wart",
+   "n": 4,
+   "price": 24,
+   "stock": 3,
+   "shelf": "kusa"
+  },
+  {
+   "item": "minecraft:fern",
+   "n": 4,
+   "price": 4,
+   "stock": 4,
+   "shelf": "kusa"
+  },
+  {
+   "item": "minecraft:glow_berries",
+   "n": 4,
+   "price": 8,
+   "stock": 4,
+   "shelf": "kusa"
+  },
+  {
+   "item": "minecraft:glass_bottle",
+   "n": 4,
+   "price": 6,
+   "stock": 8,
+   "shelf": "kusa"
+  }
+ ],
+ "daily": [
+  {
+   "pick": 1,
+   "rare": true,
+   "chance": 0.5,
+   "from": [
+    {
+     "item": "minecraft:golden_apple",
+     "price": 160,
+     "stock": 1,
+     "shelf": "kusuri"
+    },
+    {
+     "item": "minecraft:totem_of_undying",
+     "price": 2400,
+     "stock": 1,
+     "shelf": "kusuri"
+    },
+    {
+     "item": "minecraft:splash_potion",
+     "price": 120,
+     "stock": 1,
+     "shelf": "kusuri",
+     "components": {
+      "minecraft:potion_contents": {
+       "potion": "minecraft:strong_healing"
+      }
+     }
+    },
+    {
+     "item": "minecraft:potion",
+     "price": 220,
+     "stock": 1,
+     "shelf": "kusuri",
+     "components": {
+      "minecraft:potion_contents": {
+       "potion": "minecraft:long_invisibility"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pick": 3,
+   "from": [
+    {
+     "item": "minecraft:ghast_tear",
+     "price": 90,
+     "stock": 1,
+     "shelf": "kusa"
+    },
+    {
+     "item": "minecraft:blaze_powder",
+     "n": 2,
+     "price": 48,
+     "stock": 2,
+     "shelf": "kusa"
+    },
+    {
+     "item": "minecraft:glistering_melon_slice",
+     "n": 2,
+     "price": 28,
+     "stock": 2,
+     "shelf": "kusa"
+    },
+    {
+     "item": "minecraft:spider_eye",
+     "n": 2,
+     "price": 8,
+     "stock": 3,
+     "shelf": "kusa"
+    },
+    {
+     "item": "minecraft:golden_carrot",
+     "n": 2,
+     "price": 26,
+     "stock": 3,
+     "shelf": "kusa"
+    },
+    {
+     "item": "minecraft:potion",
+     "price": 70,
+     "stock": 1,
+     "shelf": "kusuri",
+     "components": {
+      "minecraft:potion_contents": {
+       "potion": "minecraft:slow_falling"
+      }
+     }
+    },
+    {
+     "item": "minecraft:potion",
+     "price": 50,
+     "stock": 2,
+     "shelf": "kusuri",
+     "components": {
+      "minecraft:potion_contents": {
+       "potion": "minecraft:leaping"
+      }
+     }
+    },
+    {
+     "item": "minecraft:phantom_membrane",
+     "price": 40,
+     "stock": 2,
+     "shelf": "kusa"
+    }
+   ]
+  }
+ ],
+ "buys": [
+  {
+   "item": "ninkai:youkai_no_akashi",
+   "price": 28
+  },
+  {
+   "item": "minecraft:spider_eye",
+   "price": 2
+  },
+  {
+   "item": "minecraft:blaze_rod",
+   "price": 12
+  },
+  {
+   "item": "minecraft:ghast_tear",
+   "price": 30
+  },
+  {
+   "item": "minecraft:nether_wart",
+   "price": 2
+  },
+  {
+   "item": "minecraft:rabbit_foot",
+   "price": 10
+  },
+  {
+   "item": "minecraft:phantom_membrane",
+   "price": 12
+  },
+  {
+   "item": "minecraft:glow_berries",
+   "price": 1
+  },
+  {
+   "item": "minecraft:honey_bottle",
+   "price": 2
+  },
+  {
+   "item": "minecraft:gunpowder",
+   "price": 1
+  },
+  {
+   "tag": "minecraft:small_flowers",
+   "price": 1
+  }
+ ],
+ "used": 0.2,
+ "cash": 600
+}

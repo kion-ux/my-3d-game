@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CPC",
+  "PKP",
+  "CPC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "K": {
+   "item": "ninkai:noren_makimono"
+  }
+ },
+ "result": {
+  "id": "ninkai:oo_kanban_makimono",
+  "count": 1
+ }
+}

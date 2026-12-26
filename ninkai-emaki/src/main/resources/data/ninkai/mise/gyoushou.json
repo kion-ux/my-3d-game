@@ -1,0 +1,232 @@
+{
+ "scroll_price": {
+  "e": 33,
+  "d": 66,
+  "c": 132,
+  "b": 418,
+  "a": 1320
+ },
+ "torn_price": {
+  "e": 5,
+  "d": 9,
+  "c": 18,
+  "b": 50,
+  "a": 150,
+  "s": 450
+ },
+ "goods": [
+  {
+   "item": "ninkai:kuji_makimono",
+   "price": 60,
+   "stock": 3,
+   "shelf": "ni"
+  },
+  {
+   "item": "ninkai:hyourougan",
+   "n": 4,
+   "price": 40,
+   "stock": 3,
+   "shelf": "ni"
+  },
+  {
+   "item": "ninkai:kemuridama",
+   "n": 4,
+   "price": 44,
+   "stock": 3,
+   "shelf": "ni"
+  },
+  {
+   "item": "ninkai:houtai",
+   "n": 4,
+   "price": 26,
+   "stock": 4,
+   "shelf": "ni"
+  },
+  {
+   "item": "minecraft:torch",
+   "n": 16,
+   "price": 12,
+   "stock": 4,
+   "shelf": "ni"
+  },
+  {
+   "item": "ninkai:onigiri",
+   "n": 4,
+   "price": 18,
+   "stock": 4,
+   "shelf": "ni"
+  }
+ ],
+ "daily": [
+  {
+   "pick": 1,
+   "rare": true,
+   "chance": 0.8,
+   "from": [
+    {
+     "scrolls": {
+      "min": "b",
+      "max": "b"
+     },
+     "stock": 1,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:heart_of_the_sea",
+     "price": 900,
+     "stock": 1,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:elytra",
+     "price": 5200,
+     "stock": 1,
+     "shelf": "ni"
+    },
+    {
+     "item": "ninkai:kohaku",
+     "price": 160,
+     "stock": 1,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:recovery_compass",
+     "price": 420,
+     "stock": 1,
+     "shelf": "ni"
+    }
+   ]
+  },
+  {
+   "pick": 3,
+   "from": [
+    {
+     "scrolls": {
+      "min": "e",
+      "max": "c"
+     },
+     "stock": 1,
+     "shelf": "ni"
+    }
+   ]
+  },
+  {
+   "pick": 4,
+   "from": [
+    {
+     "item": "minecraft:ender_pearl",
+     "n": 2,
+     "price": 90,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:slime_ball",
+     "n": 4,
+     "price": 22,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:sea_pickle",
+     "n": 4,
+     "price": 10,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:blue_ice",
+     "n": 4,
+     "price": 30,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:cherry_sapling",
+     "n": 2,
+     "price": 14,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:nautilus_shell",
+     "price": 70,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:firework_rocket",
+     "n": 6,
+     "price": 18,
+     "stock": 3,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:gunpowder",
+     "n": 4,
+     "price": 20,
+     "stock": 3,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:quartz",
+     "n": 8,
+     "price": 30,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:experience_bottle",
+     "n": 2,
+     "price": 44,
+     "stock": 2,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:globe_banner_pattern",
+     "price": 60,
+     "stock": 1,
+     "shelf": "ni"
+    },
+    {
+     "item": "minecraft:axolotl_bucket",
+     "price": 180,
+     "stock": 1,
+     "shelf": "ni"
+    }
+   ]
+  }
+ ],
+ "buys": [
+  {
+   "item": "ninkai:youkai_no_akashi",
+   "price": 38
+  },
+  {
+   "item": "minecraft:emerald",
+   "price": 7
+  },
+  {
+   "item": "minecraft:ender_pearl",
+   "price": 14
+  },
+  {
+   "item": "minecraft:diamond",
+   "price": 60
+  },
+  {
+   "item": "minecraft:echo_shard",
+   "price": 50
+  },
+  {
+   "item": "minecraft:nautilus_shell",
+   "price": 22
+  },
+  {
+   "item": "minecraft:music_disc_5",
+   "price": 30
+  }
+ ],
+ "used": 0.28,
+ "cash": 500
+}

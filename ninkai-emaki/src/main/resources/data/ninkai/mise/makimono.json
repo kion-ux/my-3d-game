@@ -1,0 +1,32 @@
+{
+ "scroll_price": {"e": 30, "d": 60, "c": 120, "b": 380, "a": 1200},
+ "torn_price": {"e": 5, "d": 9, "c": 18, "b": 50, "a": 150, "s": 450},
+ "goods": [
+  {"scrolls": {"min": "e", "max": "c"}, "stock": 2},
+  {"item": "ninkai:kuji_makimono", "price": 55, "stock": 6, "shelf": "kami"},
+  {"item": "ninkai:hakushi_makimono", "price": 14, "stock": 8, "shelf": "kami"},
+  {"item": "ninkai:washi", "n": 8, "price": 10, "stock": 8, "shelf": "kami"},
+  {"item": "ninkai:sumi", "n": 4, "price": 12, "stock": 8, "shelf": "kami"},
+  {"item": "ninkai:fude", "price": 26, "stock": 3, "shelf": "kami"},
+  {"item": "ninkai:kannoushi", "price": 60, "stock": 2, "shelf": "kami"}
+ ],
+ "daily": [
+  {"pick": 1, "rare": true, "chance": 0.3, "from": [{"scrolls": {"min": "a", "max": "a"}, "stock": 1}]},
+  {"pick": 1, "chance": 0.75, "from": [{"scrolls": {"min": "b", "max": "b"}, "stock": 1}]},
+  {"pick": 1, "chance": 0.35, "from": [{"scrolls": {"min": "b", "max": "b"}, "stock": 1}]},
+  {"pick": 2, "from": [
+   {"item": "ninkai:kinzumi", "n": 2, "price": 70, "stock": 2, "shelf": "kami"},
+   {"item": "ninkai:shuniku", "n": 4, "price": 18, "stock": 4, "shelf": "kami"},
+   {"item": "ninkai:migawari_fuda", "n": 2, "price": 48, "stock": 3, "shelf": "kami"},
+   {"item": "minecraft:book", "n": 2, "price": 16, "stock": 4, "shelf": "kami"},
+   {"item": "minecraft:lapis_lazuli", "n": 8, "price": 24, "stock": 3, "shelf": "kami"}
+  ]}
+ ],
+ "buys": [
+  {"item": "ninkai:youkai_no_akashi", "price": 35},
+  {"item": "minecraft:enchanted_book", "price": 40},
+  {"item": "minecraft:ink_sac", "price": 2},
+  {"item": "minecraft:echo_shard", "price": 60}
+ ],
+ "used": 0.25, "cash": 900, "rumour": 25
+}

@@ -171,7 +171,10 @@ public final class Shounin extends PathfinderMob implements Dressed {
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return pose == Pose.STANDING ? npcLook().dimensions() : super.getDefaultDimensions(pose);
+        if (pose != Pose.STANDING) return super.getDefaultDimensions(pose);
+        // 勘定台ごしに頭を狙っても話せるよう、髪や笠の分だけ上へ広げる
+        EntityDimensions d = npcLook().dimensions();
+        return EntityDimensions.scalable(d.width() + 0.1F, Math.min(1.98F, d.height() + 0.2F)).withEyeHeight(d.eyeHeight());
     }
 
     @Nullable

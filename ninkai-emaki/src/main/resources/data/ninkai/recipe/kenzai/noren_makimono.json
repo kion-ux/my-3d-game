@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:noren_muji"
+  },
+  {
+   "item": "ninkai:washi"
+  }
+ ],
+ "result": {
+  "id": "ninkai:noren_makimono",
+  "count": 1
+ }
+}

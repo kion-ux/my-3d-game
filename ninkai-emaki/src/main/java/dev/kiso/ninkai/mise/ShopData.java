@@ -48,7 +48,12 @@ import net.minecraft.world.item.Items;
  */
 public final class ShopData {
     /** 品書きの1行。item か scrolls のどちらか */
-    private record Good(ItemStack stack, JutsuRank min, JutsuRank max, int price, int stock, String shelf, float weight) {
+    private record Good(String key, ItemStack stack, JutsuRank min, JutsuRank max, int price, int stock, String shelf, float weight) {
+        /** 客の持ってきた s と同じ品か。薬のように中身で別物になる品は、中身まで比べる */
+        boolean same(ItemStack s) {
+            return !scrolls() && stack.is(s.getItem()) && (stack.isComponentsPatchEmpty() || stack.isDamageableItem() || ItemStack.isSameItemSameComponents(stack, s));
+        }
+
         boolean scrolls() {
             return min != null;
         }
@@ -121,14 +126,13 @@ public final class ShopData {
     }
 
     private List<Offer> expand(Good x, int mark) {
-        if (!x.scrolls()) return List.of(new Offer("i/" + BuiltInRegistries.ITEM.getKey(x.stack.getItem()) + "x" + x.stack.getCount() + (x.stack.isComponentsPatchEmpty() ? "" : "#" + Integer.toHexString(x.stack.getComponentsPatch().hashCode())),
-            x.stack, x.price, x.stock, x.shelf, mark));
+        if (!x.scrolls()) return List.of(new Offer(x.key, x.stack, x.price, x.stock, x.shelf, mark));
         List<Offer> out = new ArrayList<>();
         List<Jutsu> of = new ArrayList<>(JutsuScrolls.pool(null, x.min, x.max));
         of.sort(java.util.Comparator.<Jutsu>comparingInt(j -> j.school().ordinal()).thenComparing(Jutsu::rank));
         for (Jutsu j : of) {
             int p = scrollPrice.getOrDefault(j.rank(), 0);
-            if (p > 0 && real(j)) out.add(new Offer("s/" + j.id(), JutsuScrolls.of(j), p, x.stock, j.school().getSerializedName(), mark));
+            if (p > 0 && real(j)) out.add(new Offer("s/" + j.id(), JutsuScrolls.of(j), p, x.stock, x.shelf.isEmpty() ? j.school().getSerializedName() : x.shelf, mark));
         }
         return out;
     }
@@ -153,8 +157,8 @@ public final class ShopData {
             int p = j.rank() == JutsuRank.S ? scrollPrice.getOrDefault(JutsuRank.A, 0) * 3 : scrollPrice.getOrDefault(j.rank(), 0);
             return Math.round(p * used);
         }
-        for (Good g : goods) if (!g.scrolls() && g.stack.is(s.getItem())) return worn(g.price * used / g.stack.getCount(), s);
-        for (Group d : daily) for (Good g : d.from) if (!g.scrolls() && g.stack.is(s.getItem())) return worn(g.price * used / g.stack.getCount(), s);
+        for (Good g : goods) if (g.same(s)) return worn(g.price * used / g.stack.getCount(), s);
+        for (Group d : daily) for (Good g : d.from) if (g.same(s)) return worn(g.price * used / g.stack.getCount(), s);
         return 0;
     }
 
@@ -246,7 +250,7 @@ public final class ShopData {
             String shelf = GsonHelper.getAsString(g, "shelf", "");
             if (g.has("scrolls")) {
                 JsonObject s = g.getAsJsonObject("scrolls");
-                to.add(new Good(ItemStack.EMPTY, rank(s, "min", JutsuRank.E), rank(s, "max", JutsuRank.C), 0, stock, shelf, w));
+                to.add(new Good("", ItemStack.EMPTY, rank(s, "min", JutsuRank.E), rank(s, "max", JutsuRank.C), 0, stock, shelf, w));
                 continue;
             }
             Item i = item(GsonHelper.getAsString(g, "item"));
@@ -261,7 +265,9 @@ public final class ShopData {
                 if (parsed.isEmpty()) continue;
                 s = parsed.get();
             }
-            if (price > 0) to.add(new Good(s, null, null, price, stock, shelf, w));
+            // 読み直しても変わらない名。売れた数はこの名で覚える
+            String key = "i/" + BuiltInRegistries.ITEM.getKey(i) + "x" + s.getCount() + (g.has("components") ? "#" + Integer.toHexString(g.get("components").toString().hashCode()) : "");
+            if (price > 0) to.add(new Good(key, s, null, null, price, stock, shelf, w));
         }
     }
 }

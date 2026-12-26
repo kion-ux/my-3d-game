@@ -372,7 +372,7 @@ public final class Counter {
         c.heard = true;
         v.bought = true;
         MiseNet.send(p, new Done(What.RUMOUR, Why.OK, "", 1, price, told));
-        p.sendSystemMessage(Component.translatable("mise.rumour.chat", k.getDisplayName(), told));
+        p.sendSystemMessage(Component.translatable("mise.rumour.chat", told));
         k.say(Say.RUMOUR);
         k.gesture("mise_mimiuchi");
         show(k);

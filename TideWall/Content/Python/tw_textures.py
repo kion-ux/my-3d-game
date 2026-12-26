@@ -1,4 +1,5 @@
 """テクスチャの取り込みと設定 (SourceAssets/Textures -> /Game/TideWall/Textures)"""
+import contextlib
 import hashlib
 import os
 import re
@@ -192,13 +193,26 @@ def build(state, force=False):
     unreal.SystemLibrary.collect_garbage()
 
 
+@contextlib.contextmanager
+def _dropped_on_error(path):
+    try:
+        yield
+    except Exception:
+        if tw.EAL.does_asset_exist(path):
+            tw.EAL.delete_asset(path)
+        raise
+
+
 def city(state, force=False):
-    """街を 1 つのマテリアルで描くための配列 T_City_BC / N / ORM。段の順番は tw_merge.LAYERS"""
+    """街を 1 つのマテリアルで描くための配列 T_City_BC / N / ORM。段の順番は tw_merge.LAYERS。
+
+    作れなかった配列は消す。古い並びや空の配列が残ると、M_City が違う絵を読んでしまう (消えていれば元のスロットのまま描く)。
+    """
     r = tw.report()
     files = sources()
     for kind in ("BC", "N", "ORM"):
         name = "T_City_" + kind
-        with r.guard(name):
+        with r.guard(name), _dropped_on_error(f"{tw.TEXTURES}/{name}"):
             parts = [f"T_{layer}_{kind}" for layer in tw_merge.LAYERS]
             gone = [p for p in parts if p not in files]
             if gone:
@@ -221,6 +235,10 @@ def city(state, force=False):
             tw.save(array)
             if len(array.get_editor_property("source_textures")) != len(layers):
                 raise RuntimeError("the array did not take all layers")
+            _, size = array.blueprint_get_texture_source_disk_and_memory_size()
+            if size <= 0:
+                raise RuntimeError("the array has no pixels")
+            r.info(f"{name}: {len(layers)} layers, {size / 1048576:.0f} MB of source pixels")
             state.done(f"{tw.TEXTURES}/{name}", mark)
             r.count("texture arrays built")
     state.save()

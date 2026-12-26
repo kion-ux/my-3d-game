@@ -9,6 +9,8 @@ import tw_merge
 
 RULES = 3                      # 設定を変えたら上げる。全メッシュを取り込み直す
 TOLERANCE = 0.8                # cm
+FELL_BACK = "meshes imported without slot merging"
+NUMBERS = "merged slot numbers"        # build_state に残す、今のメッシュの UV1 が従っている番号の表 (tw_merge.mark)
 
 # (三角形の割合, 画面に占める大きさ)。先頭が最も細かい
 LODS = {
@@ -88,11 +90,12 @@ def skew(info):
     return min(abs(lo[0] + hi[0]), abs(lo[1] + hi[1])) + 0.2 * abs(size[0] - size[1])
 
 
-def calibrate(table):
+def calibrate(table, merge):
     """左右も前後も非対称なメッシュを 1 つ試し、寸法が目録と一致する設定を選ぶ"""
     r = tw.report()
     name = max((n for n in table if max(table[n][1]["size_cm"]) < 6000), key=lambda n: skew(table[n][1]))
     path, info = table[name]
+    path = merged(path, name, info) if merge else path       # 後で入れる物と同じファイルで試す。スロットの並びが途中で変わらない
     best = None
     for variant in ((False, False), (True, False), (False, True), (True, True)):
         mesh = tw.import_files([(path, tw.MESHES, name)], lambda v=variant: options(info, v)).get(name)
@@ -109,6 +112,47 @@ def calibrate(table):
     if best[0] > TOLERANCE:
         r.error(f"no FBX setting reproduces the size of {name} (best {best[0]:.1f} cm off): meshes will have a wrong size or direction")
     return best[1], name
+
+
+def merged(path, name, info):
+    """スロットをまとめた写し。作れなければ元のファイル"""
+    try:
+        return tw_merge.merged(path, name, info)
+    except Exception as e:  # noqa: BLE001  1 つの失敗で同じ組の 12 個を巻き添えにしない
+        tw.report().warn(f"{name}: slots could not be merged ({e}), it keeps its own slots")
+        return path
+
+
+def slot_names(mesh):
+    """スロット名の並び。Blender が重複名に付ける番号は外す"""
+    names = []
+    for slot in mesh.get_editor_property("static_materials"):
+        want = str(slot.get_editor_property("material_slot_name"))
+        head, _, tail = want.replace(".", "_").rpartition("_")
+        names.append(head if len(tail) == 3 and tail.isdigit() else want)
+    return names
+
+
+def bring(name, path, info, variant, merge):
+    """1 件を取り込む。まとめた写しのスロットか番号 (UV1) が届いていなければ、元の FBX で入れ直す。
+
+    番号の無い MI_City は全部の面が同じ布に見えてしまう。元の FBX なら描画回数が増えるだけで見た目は同じ。
+    """
+    first = merged(path, name, info) if merge else path
+    sm = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    for file, clean in ((first, False), (first, True), (path, True)):
+        if clean and file == path:
+            tw.report().count(FELL_BACK)
+        if clean and tw.EAL.does_asset_exist(f"{tw.MESHES}/{name}"):
+            tw.EAL.delete_asset(f"{tw.MESHES}/{name}")       # 前の取り込みのスロットが残っていることがある
+        got = tw.import_files([(file, tw.MESHES, name)], lambda: options(info, variant))
+        mesh = got.get(name)
+        if file == path or not isinstance(mesh, unreal.StaticMesh):
+            return got
+        if sorted(slot_names(mesh)) == sorted(tw_merge.slots_after(info)) and sm.get_num_uv_channels(mesh, 0) >= 2:
+            tw.report().count("meshes with merged slots")
+            return got
+    return got
 
 
 def sources():
@@ -205,12 +249,7 @@ def finish(mesh, name, info):
 
 def assign(mesh, name):
     """スロット名と同じ名前のインスタンスを割り当てる"""
-    for index, slot in enumerate(mesh.get_editor_property("static_materials")):
-        want = str(slot.get_editor_property("material_slot_name"))
-        # Blender が重複名に付ける番号を外す
-        head, _, tail = want.replace(".", "_").rpartition("_")
-        if len(tail) == 3 and tail.isdigit():
-            want = head
+    for index, want in enumerate(slot_names(mesh)):
         look = tw_materials.get(SWAP.get((name, want), want))
         if look is None:
             tw.report().warn(f"{name}: no material for slot {want}")
@@ -231,10 +270,12 @@ def build(state, force=False):
             todo[name] = mark
         else:
             r.count("meshes kept")
+    before = len(r.errors)
     if not todo:
+        state.done(NUMBERS, tw_merge.mark())
         return
     tw.cvar("Interchange.FeatureFlags.Import.FBX 0")
-    variant, probe = calibrate(table)
+    variant, probe = calibrate(table, merge)
     # 試したメッシュは設定が初期値に戻っているので、更新が無くても必ず仕上げ直す
     todo[probe] = marks[probe]
     names = list(todo)
@@ -246,10 +287,7 @@ def build(state, force=False):
                 got = {}
                 for name in part:
                     # 頂点色の有無で設定が変わるので 1 件ずつ渡す
-                    path, info = table[name]
-                    if merge:
-                        path = tw_merge.merged(path, name, info)
-                    got.update(tw.import_files([(path, tw.MESHES, name)], lambda i=info: options(i, variant)))
+                    got.update(bring(name, *table[name], variant, merge))
                 for name, mesh in got.items():
                     with r.guard(name):
                         if not isinstance(mesh, unreal.StaticMesh):
@@ -261,6 +299,10 @@ def build(state, force=False):
                         state.done(f"{tw.MESHES}/{name}", todo[name])
             state.save()
             unreal.SystemLibrary.collect_garbage()
+    if r.counts.get(FELL_BACK):
+        r.warn(f"{r.counts[FELL_BACK]} meshes lost their slot numbers in the import and keep their own slots: more draw calls, same look")
+    if len(r.errors) == before:
+        state.done(NUMBERS, tw_merge.mark())
 
 
 def refresh_materials():

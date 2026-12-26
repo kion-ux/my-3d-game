@@ -15,6 +15,7 @@ import tw_common as tw
 
 ENABLED = True         # 実機で街が灰色になる・起動直後に落ちるときは False にして「すべて作り直す」。見た目は同じで描画回数だけ約 4 倍に増える
 SLOT = "MI_City"
+RULES = 2              # 写しの作り方を変えたら上げる。まとめたメッシュを取り込み直す
 # 配列の段の順番 = 番号。足すときは末尾へ (T_City_* も作り直される)。1024 の組は Textures/City に 2048 の写しがある
 LAYERS = ("StoneAshlar", "StoneRubble", "StoneTrim", "Cobble", "Flagstone", "PlasterLime", "PlasterWorn", "BrickOld", "TimberOak", "WoodPlank",
           "WoodPaint", "RoofClay", "RoofSlate", "CopperPatina", "IronForged", "IronRust", "SteelPaint", "BrassAged", "MossGround", "GravelWet",
@@ -57,7 +58,7 @@ def ids():
 
 def mark():
     """番号の割り当てが変わったら、メッシュも取り込み直す"""
-    return hashlib.sha1(repr((ENABLED, LAYERS, table())).encode()).hexdigest()[:10]
+    return hashlib.sha1(repr((RULES, ENABLED, LAYERS, table())).encode()).hexdigest()[:10]
 
 
 def plan(info):
@@ -227,7 +228,13 @@ def merge(source, target, info):
             node = materials[material]
             node.values[1] = text(SLOT.encode() + node.values[1][1][4 + len(info["slots"][index]):])
     users = {child for child, parent in ends if parent != model}
+    before = len(objects.kids)
     objects.kids = [n for n in objects.kids if not (n.name == "Material" and ident(n) in gone - users)]
+    # 目次の個数も実際の数に合わせる
+    head = next(n for n in nodes if n.name == "Definitions")
+    for entry in (head, *(k for k in head.kids if k.name == "ObjectType" and k.values[0][1][4:] == b"Material")):
+        size = entry.kid("Count")
+        size.values = [number(struct.unpack("<i", size.values[0][1])[0] - before + len(objects.kids))]
     links.kids = [c for c, (child, parent) in zip(links.kids, ends) if not (parent == model and child in gone)]
 
     # 面ごとの番号と、元のスロットを覚える UV1

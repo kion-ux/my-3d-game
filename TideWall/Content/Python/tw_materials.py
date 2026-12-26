@@ -129,7 +129,10 @@ if (Kind > 0.5)
 }
 if (Kind > 1.5)
 {
-	E += Tone.rgb * Slot.w * (1.0 + 0.04 * sin(T * 5.0)) * lerp(0.65, 1.0, saturate(dot(VN, Eye))) - BC * Tone.rgb * ORM.b * Slot.w;
+	float3 Lamp = Tone.rgb * Slot.w * Intensity * (1.0 + 0.042 * sin(T * 5.0));
+	float Top = max(Lamp.r, max(Lamp.g, Lamp.b));
+	Lamp *= min(1.0, (1.5 + 0.15 * max(Top - 1.5, 0.0)) / max(Top, 0.001));
+	E += Lamp * lerp(0.65, 1.0, saturate(dot(VN, Eye))) - BC * Tone.rgb * ORM.b * Slot.w;
 	C = float3(0.0, 0.0, 0.0);
 	Rg = 1.0;
 	Sp = 0.0;
@@ -577,11 +580,13 @@ def m_city():
         return (node, "RGB")
 
     g.lit(CITY, {
-        "BC": layer("BC", 1.0), "ORM": layer("ORM", 0.0), "NoiseA": (g.texture("NoiseA", "T_FX_Noise", "DATA", macro_uv(g, 12)), "RGB"),
+        # 灯りの強さ (ORM の B) は、光る窓でだけ絵と同じ分ずらす。ずれたままだと桟が二重に見え、明るさも元の窓と合わない
+        "BC": layer("BC", 1.0), "ORM": layer("ORM", "step(0.01, Slot.w)"), "NoiseA": (g.texture("NoiseA", "T_FX_Noise", "DATA", macro_uv(g, 12)), "RGB"),
         "NoiseB": (g.texture("NoiseB", "T_FX_Noise", "DATA", macro_uv(g, 47)), "RGB"),
         "Moss": (g.texture("Moss", "T_MossGround_BC", "BC", macro_uv(g, 2)), "RGB"),
         "VC": g.vertex(), "VA": g.vertex("A"), "Slot": slot, "Tone": tone, "T": g.time(), "Eye": g.view(),
         "Wetness": g.mpc("Wetness"), "Flash": g.scalar("Flash", 0),
+        "Intensity": g.scalar("Intensity", 1),               # 灯りの倍率。ボスが倒れると ATWEnemy が 0 にして火を落とす
     }, scaled_normal(g, layer("N", 0.0)))
     return g.finish()
 

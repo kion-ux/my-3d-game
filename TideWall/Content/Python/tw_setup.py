@@ -11,6 +11,7 @@ import tw_common as tw
 import tw_input
 import tw_level
 import tw_materials
+import tw_merge
 import tw_meshes
 import tw_textures
 
@@ -41,11 +42,13 @@ def run(mode="all", force=False):
     if _busy:
         return "BUSY"
     _busy = True
+    state = tw.State()
+    if mode == "materials" and state.data.get(tw_meshes.NUMBERS) != tw_merge.mark():
+        mode = "all"                                             # 色や組が増えて番号の表が変わった。メッシュの UV1 も書き直さないと色が入れ替わる
     if mode == "all":
         with contextlib.suppress(OSError):                      # 途中で落ちたら「未完了」と分かるように、先に消す
             os.remove(STAMP)
     r = tw.begin()
-    state = tw.State()
     cancelled = False
     steps = {
         "all": [("textures", lambda: tw_textures.build(state, force)), ("materials", lambda: tw_materials.build(state, force)),

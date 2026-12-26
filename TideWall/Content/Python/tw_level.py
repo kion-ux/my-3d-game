@@ -149,7 +149,11 @@ def plan(layout):
             reach = max(reach, math.hypot(place[0][0], place[0][1]))
         cells += [{"mesh": name, "cell": c, "places": g, "look": look} for c, g in sorted(groups.items())]
         if look["shadow"]:
-            casters.append({"mesh": name, "places": places, "look": look})
+            # 「カメラからの距離」が支点までか形までかは公式の説明では決まらない。支点から最も遠い角の分を足せば、どちらでも近くの影は消えない
+            info = known[name][1]
+            arm = math.sqrt(sum(max(abs(a), abs(b)) ** 2 for a, b in zip(info["min_cm"], info["max_cm"])))
+            arm *= max(abs(s) for place in places for s in place[2])
+            casters.append({"mesh": name, "places": places, "look": {**look, "caster": look["caster"] + arm}})
         tris += look["tris"] * len(places)
         data = tw_meshes.kit().get(name, {})
         for place in places:

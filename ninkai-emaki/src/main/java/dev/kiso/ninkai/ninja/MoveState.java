@@ -33,5 +33,12 @@ public enum MoveState {
     /** 急降下（頭から） */
     DIVE,
     /** 滑り込み（体の高さ 0.6） */
-    SLIDE
+    SLIDE,
+    /** 疾駆: 瞬身のまま走り続ける。忍走りより速く、気力を使う */
+    SHIKKU;
+
+    /** 忍の足で走っているか */
+    public boolean runs() {
+        return this == NINJA_RUN || this == SHIKKU;
+    }
 }

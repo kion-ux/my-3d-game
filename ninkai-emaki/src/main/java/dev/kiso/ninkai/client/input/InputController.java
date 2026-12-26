@@ -114,6 +114,7 @@ public final class InputController {
         while (NinjaKeys.VIEW.takePress()) ShoulderCamera.cycle();
         while (NinjaKeys.LOCK.takePress()) LockOn.toggle();
         while (NinjaKeys.LIST.takePress()) InputHooks.openList();
+        while (NinjaKeys.KESHIN.takePress()) dev.kiso.ninkai.client.keshin.KeshinControl.key(p);
 
         // ---- 受け（術装モード中は特殊）
         boolean guard = hold(NinjaKeys.GUARD, MoveClientConfig.TOGGLE_GUARD.get(), guarding || specialHeld);
@@ -214,7 +215,7 @@ public final class InputController {
             modePrimaryHeld = true;
             return true;
         }
-        return CombatControl.attack();
+        return dev.kiso.ninkai.client.keshin.KeshinControl.attack(p) || CombatControl.attack();
     }
 
     // ------------------------------------------------------------ ホイール

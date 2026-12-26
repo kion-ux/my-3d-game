@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  " B ",
+  "WWW",
+  "ASA"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:wheat"
+  },
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "A": {
+   "item": "ninkai:aizome"
+  }
+ },
+ "result": {
+  "id": "ninkai:sandogasa",
+  "count": 1
+ }
+}

@@ -16,6 +16,10 @@ final class MobilityRuntime {
 
     // ---- 瞬身・跳躍
     long dashReadyAt;
+    /** 稲妻走り: 続けて出した数と、最後の瞬身の時刻・向き */
+    int dashCount;
+    long dashAt = Long.MIN_VALUE / 2;
+    Vec3 dashDir = Vec3.ZERO;
     long invulnerableUntil;
     int airJumpsUsed;
     boolean airDashUsed;

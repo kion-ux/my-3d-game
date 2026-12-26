@@ -1,7 +1,41 @@
 package dev.kiso.ninkai.jutsu.pack;
 
+import static dev.kiso.ninkai.jutsu.HandSign.*;
+
+import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.JutsuRank;
+import dev.kiso.ninkai.jutsu.NkJutsu;
+import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.hyoton.HakuginSekai;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Fubuki;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoubaku;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Hyougarou;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoujintou;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Hyouzoushin;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
 /** 氷遁の10術を登録する。 */
 public final class HyotonPack {
+    private static final School S = School.HYOTON;
+
+    public static final DeferredHolder<Jutsu, Hyoujintou> HYOUJINTOU = NkJutsu.register(S, "hyoujintou",
+        () -> new Hyoujintou(Jutsu.props(S, JutsuRank.C, HITSUJI, TORA, U).chakra(24).cooldown(120).mode(4).pose("cast_draw").ai(0, 6)));
+
+    public static final DeferredHolder<Jutsu, Hyouzoushin> HYOUZOUSHIN = NkJutsu.register(S, "hyouzoushin",
+        () -> new Hyouzoushin(Jutsu.props(S, JutsuRank.B, MI, TATSU, I, U).chakra(36).cooldown(240).pose("cast_seal_hold").ai(0, 14)));
+
+    public static final DeferredHolder<Jutsu, Fubuki> FUBUKI = NkJutsu.register(S, "fubuki",
+        () -> new Fubuki(Jutsu.props(S, JutsuRank.B, MI, USHI, INU, U).chakra(24).cooldown(240).channel(90, 18).pose("cast_double_palm").ai(0, 14)));
+
+    public static final DeferredHolder<Jutsu, Hyougarou> HYOUGAROU = NkJutsu.register(S, "hyougarou",
+        () -> new Hyougarou(Jutsu.props(S, JutsuRank.B, TATSU, NE, HITSUJI, U).chakra(40).cooldown(260).pose("cast_ground").ai(5, 26)));
+
+    public static final DeferredHolder<Jutsu, Hyoubaku> HYOUBAKU = NkJutsu.register(S, "hyoubaku",
+        () -> new Hyoubaku(Jutsu.props(S, JutsuRank.A, NE, MI, SARU, TORA, U).chakra(54).cooldown(360).pose("cast_raise").ai(4, 24)));
+
+    public static final DeferredHolder<Jutsu, HakuginSekai> HAKUGIN_SEKAI = NkJutsu.register(S, "hakugin_sekai",
+        () -> new HakuginSekai(Jutsu.props(S, JutsuRank.S, GASSHO, I, USHI, I, HITSUJI, USHI, U).chakra(92).cooldown(1100).pose("cast_clap").ai(0, 24)));
+
     private HyotonPack() {}
 
     /** クラスを読み込ませて static フィールドの登録を走らせる */

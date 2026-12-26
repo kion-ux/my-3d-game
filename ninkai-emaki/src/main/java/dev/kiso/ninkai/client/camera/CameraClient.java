@@ -137,6 +137,11 @@ public final class CameraClient {
         Vec3 pos = mirrored ? current : ShoulderCamera.position(p, eye, current, p.getViewYRot(partial), p.getViewXRot(partial), partial, frameDt);
         double frame = frameDt;
         frameDt = 0; // 同じフレームで二度進めない
+        Vec3 giant = mirrored ? null : dev.kiso.ninkai.client.keshin.KeshinCamera.place(p, eye, pos, partial, frame);
+        if (giant != null) {
+            pos = giant;
+            detached = true;
+        }
         if (!mirrored) ClientAim.measure(p, pos, eye, p.getViewYRot(partial), p.getViewXRot(partial), detached);
         double sx = CameraShake.shiftX(), sy = CameraShake.shiftY();
         if (sx != 0 || sy != 0) {

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.combat;
 
+import dev.kiso.ninkai.client.input.move.MoveEngine;
 import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.Targets;
@@ -43,6 +44,7 @@ public final class CombatControl {
         int code = (p.input.shiftKeyDown ? CombatInputPayload.ATTACK_SNEAK : CombatInputPayload.ATTACK) | dir.ordinal() << CombatInputPayload.DIR_SHIFT;
         PacketDistributor.sendToServer(new CombatInputPayload((byte) code));
         if (held == 0) held = 1;
+        MoveEngine.striking(p);
         return true;
     }
 

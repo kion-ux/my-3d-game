@@ -218,8 +218,34 @@ public final class StageGl {
         FxShared.restore();
     }
 
+    /** 手を描いた後・影絵の前に、画面へ絵を重ねる者（化身の面の内側など）。中から {@link #overlay} を呼ぶ */
+    public static final java.util.List<java.util.function.Consumer<Float>> OVERLAYS = new java.util.ArrayList<>();
+
+    /** 今の画面の写し（SceneColor）を渡して、画面いっぱいの絵を1枚描く */
+    public static void overlay(FxShader s, Runnable uniforms) {
+        if (broken || !FxShared.ready()) return;
+        try {
+            ensure();
+            copy(GL11C.GL_COLOR_BUFFER_BIT);
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+            flat();
+            GlStateManager._disableBlend();
+            GlStateManager._colorMask(true, true, true, false);
+            s.use();
+            tiles(s);
+            bind(4, copy.getColorTextureId());
+            s.set("SceneColor", 4).set("ScreenSize", width, height);
+            uniforms.run();
+            triangle();
+            FxShared.restore();
+        } catch (RuntimeException ex) {
+            fail("重ね絵", ex);
+        }
+    }
+
     /** 手を描いた後、画面演出の前（FxEngine から） */
     public static void afterHand(float partial) {
+        for (java.util.function.Consumer<Float> o : OVERLAYS) o.accept(partial);
         kage(partial);
         SakugaGl.afterHand(partial);
     }

@@ -36,6 +36,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class MobilityServer {
     /** 通信の揺れを見込んだ、再使用時間の許容差 */
     private static final int SLACK = 3;
+    /** いちばん長い瞬身（飛び退き）の長さ（tick） */
+    private static final int DASH_LONGEST = 7;
 
     private MobilityServer() {}
 
@@ -90,16 +92,23 @@ final class MobilityServer {
         switch (msg.action()) {
             case DASH -> {
                 boolean air = !p.onGround() && !WaterSurface.standing(p, 0.6);
-                if (now + SLACK < rt.dashReadyAt || air && rt.airDashUsed || !Mobility.canAct(p) || !NinjaLogic.spendStamina(p, MobilityConfig.dashStamina())) {
+                // 稲妻走り: 前の瞬身が終わってすぐ、別の向きへなら、待たずに続けられる
+                boolean linked = !air && rt.dashCount > 0 && rt.dashCount < MobilityConfig.dashChain() && now - rt.dashAt >= 3
+                    && now - rt.dashAt <= DASH_LONGEST + MobilityConfig.dashWindow() + SLACK && (rt.lockedId >= 0 || dir.dot(rt.dashDir) < MoveCues.CHAIN_TURN + 0.05); // 相手を回り込む間は、向きそのものが変わっていく
+                if (!linked && now + SLACK < rt.dashReadyAt || air && rt.airDashUsed || !Mobility.canAct(p) || !NinjaLogic.spendStamina(p, MobilityConfig.dashStamina())) {
                     reject(p, rt);
                     return;
                 }
                 rt.airDashUsed = air;
+                rt.dashCount = linked ? rt.dashCount + 1 : 1;
+                rt.dashAt = now;
+                rt.dashDir = dir;
                 rt.dashReadyAt = now + MobilityConfig.dashCooldown();
                 Mobility.iframes(p, MobilityConfig.dashIframes());
                 p.fallDistance = 0F;
-                broadcast(p, msg.action(), dir, power);
+                broadcast(p, msg.action(), dir, rt.dashCount - 1 + (air ? MoveCues.AIR : 0));
             }
+            case BRAKE -> broadcast(p, msg.action(), dir, clamp01(power));
             case AIR_JUMP -> {
                 if (rt.airJumpsUsed >= Mobility.maxAirJumps(p) || !Mobility.canAct(p)) {
                     reject(p, rt);
@@ -204,6 +213,13 @@ final class MobilityServer {
                     return;
                 }
             }
+            case SHIKKU -> {
+                rt.owedStamina += MobilityConfig.boostStamina() / 20F;
+                if (WaterSurface.standing(p, 1.0)) {
+                    rt.owedChakra += MobilityConfig.waterChakra() / 20F;
+                    p.fallDistance = 0F;
+                }
+            }
             case GLIDE, SWING -> p.fallDistance = 0F;
             case DASH -> {
                 p.fallDistance = 0F;
@@ -228,6 +244,7 @@ final class MobilityServer {
         boolean proven = switch (s) {
             case WALL_RUN_LEFT, WALL_RUN_RIGHT, WALL_CLIMB, WALL_CLING, WATER_RUN, GLIDE, SWING, WIRE_AIR -> true;
             case DASH -> p.level().getGameTime() <= rt.rushUntil;
+            case SHIKKU -> WaterSurface.standing(p, 1.0);
             default -> false;
         };
         if (proven) ((dev.kiso.ninkai.mixin.input.ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0);

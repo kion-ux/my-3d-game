@@ -7,5 +7,6 @@ public final class EitonFx {
     public static void init() {
         HyakkiyakouFx.register();
         KageguiFx.register();
+        TokoyamiFx.register();
     }
 }

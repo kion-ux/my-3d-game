@@ -44,7 +44,7 @@ final class KageguiFx {
     /** 口の中にいる者。姿も影も描かない */
     private static final Map<Integer, Long> NAKA = new HashMap<>();
     /** 吐く時の頭の大きさ */
-    private static final float HAKU_OOKISA = 1.35F;
+    private static final float HAKU_OOKISA = 1.05F;
 
     private KageguiFx() {}
 
@@ -196,7 +196,7 @@ final class KageguiFx {
             ko.tsuki = null;
             ko.draw(d.at(p.add(0, 0.03, 0)).face(f), s * Math.min(1, o));
         }));
-        nodes.add(c.emit("shadow_wisp").ramp(SUMI).glow(0).follow(FxContext.follow(e, 0.1F)).ring(1.2F, 0.4F).upward(16).speed(0.02F, 0.07F).drag(0.96F).life(14, 26).size(0.25F, 0.6F).erode(Curve.of(0, 0.1F, 0.6F, 0.3F, 1, 1)).playSpeed().rate(0.7F, -1));
+        nodes.add(c.emit("shadow_wisp").ramp(SUMI).glow(0).at(c.bone("root")).ring(1.2F, 0.4F).upward(16).speed(0.02F, 0.07F).drag(0.96F).life(14, 26).size(0.25F, 0.6F).erode(Curve.of(0, 0.1F, 0.6F, 0.3F, 1, 1)).playSpeed().rate(0.7F, -1));
         LoopSound.follow(e, "eiton.kagegui.tame", 0.9F, () -> level.at(1) > 0 && e.isAlive()).fade(4, 4);
     }
 
@@ -210,7 +210,7 @@ final class KageguiFx {
         Ayakashi n = new Ayakashi("jutsu/kage_ago").play("kage_ago/hiraku", 0.0001F), ko = new Ayakashi("jutsu/kage_ago").play("kage_ago/oyogu");
         c.after(HIRAKU, () -> n.play("kage_ago/hiraku", 1.6F));
         c.after(KAMU - 2, () -> n.play("kage_ago/kamu"));
-        c.after(DERU, () -> ko.play("kage_ago/haku"));
+        c.after(HAKU - 7, () -> ko.play("kage_ago/haku"));
         double fuchi = o.len - b * 0.7;
         // 帯
         c.draw(0, OWARI + 6, (d, t, age) -> {
@@ -236,7 +236,8 @@ final class KageguiFx {
             if (now > DERU && c.entity() != null) g = Vec3.directionFromRotation(0, c.entity().getViewYRot(d.partial()));
             Vec3 mae = who.add(g.scale(MAE)).add(0, o.up(MAE) + 0.03, 0);
             p = p.lerp(mae, big);
-            float turn = CoreCurve.smooth((now - DERU + 3) / 6);
+            // 頭はいったん術者と目を合わせてから、くるりと前を向く
+            float turn = CoreCurve.smooth((now - DERU - 3) / 4);
             if (now > DERU - 2) d.decal(iki.alpha(0.95F), mae, 5.2F * big * (1 - CoreCurve.smooth((now - HAKU - 12) / 8)), now * 0.01F, 1.2F);
             ko.draw(d.at(p).face(o.f.scale(-1)).rotY(180 * turn), Mth.lerp(big, 0.95F, HAKU_OOKISA) * in);
         });
@@ -247,7 +248,7 @@ final class KageguiFx {
             Stage.quiet(MODORU);
             c.after(KAMU - 4, () -> Stage.hush(3));
             c.after(KAMU - 1, () -> Sakuga.hold(3, 0.06F));
-            c.after(KAMU, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 3, 4, 0x08040C, 0xE8564C));
+            c.after(KAMU + 3, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 4, 4, 0x08040C, 0xE8564C));
         }
         if (c.entity() instanceof LivingEntity e) cuts(e, o, at, size, fuchi, ko);
     }
@@ -336,11 +337,15 @@ final class KageguiFx {
         CutList k = CutList.of(e, JutsuRank.A);
         Vec3 f = o.f, r = o.r;
         // 一: 足元すれすれ。影が術者の足から抜けて、敵へ走る
-        k.cut(12).from(CutList.at(o.at(-1.9, 1.15).add(0, 0.42, 0))).to(CutList.at(o.at(o.len * 0.30, 1.5).add(0, 0.62, 0))).look(CutList.at(o.at(2.6, 0).add(0, 0.2, 0))).lookTo(CutList.at(at.add(0, 0.9, 0))).roll(9, 3).fov(0.10F, 0.04F);
-        // 二: 口の中。立った歯の輪から天へ仰ぐと、歯の列が空を閉じる
-        k.cut(11).from(CutList.at(at.add(r.scale(1.3)).subtract(f.scale(1.6)).add(0, 0.55, 0))).to(CutList.at(at.add(r.scale(0.5)).subtract(f.scale(0.5)).add(0, 0.35, 0))).look(CutList.at(at.add(f.scale(3.4)).add(0, 1.6, 0))).lookTo(CutList.at(at.add(0, size * 2.2, 0).add(f.scale(0.4)))).roll(-6, 10).fov(0.14F, 0.22F).ease(CutList::out).free().wipe(Sakuga.Wipe.SUMI, 6, 0x9C1A2C);
-        // 三: 逆さの顔が、もぐもぐ、ごくり
-        k.cut(20).from(CutList.at(at.subtract(f.scale(size * 3.5)).add(r.scale(size * 0.9)).add(0, 0.8, 0))).to(CutList.at(at.subtract(f.scale(size * 2.9)).add(r.scale(-size * 0.25)).add(0, 1.1, 0))).look(CutList.at(at.add(0, size * 0.95, 0))).roll(7, -4).fov(0.0F, -0.08F).free();
+        k.cut(13).from(CutList.at(o.at(-1.9, 1.15).add(0, 0.42, 0))).to(CutList.at(o.at(o.len * 0.30, 1.5).add(0, 0.62, 0))).look(CutList.at(o.at(2.6, 0).add(0, 0.2, 0))).lookTo(CutList.at(at.add(0, 0.9, 0))).roll(9, 3).fov(0.10F, 0.04F);
+        // 二: 高みから。敵の足元に円い口が開き、縁から歯が立つ
+        k.cut(9).from(CutList.at(at.subtract(f.scale(size * 2.7)).add(r.scale(size * 1.5)).add(0, size * 2.3, 0))).to(CutList.at(at.subtract(f.scale(size * 2.3)).add(r.scale(size * 1.0)).add(0, size * 1.9, 0))).look(CutList.at(at.add(0, 0.6, 0))).roll(-8, -3).fov(0.04F, 0.0F).free().wipe(Sakuga.Wipe.SUMI, 5, 0x9C1A2C);
+        // 三: 口の底から天を仰ぐ。歯の列が左右から空を閉じ、細い空を残して止まる
+        k.cut(7).from(CutList.at(at.subtract(f.scale(0.9)).add(0, 0.25, 0))).to(CutList.at(at.subtract(f.scale(0.5)).add(0, 0.45, 0))).look(CutList.at(at.add(f.scale(0.35)).add(0, size * 3, 0))).roll(-10, 4).fov(0.26F, 0.32F).ease(CutList::out).free();
+        // 四: 逆さの顔が正面で閉じる
+        k.cut(9).from(CutList.at(at.subtract(f.scale(size * 2.7)).subtract(r.scale(size * 0.35)).add(0, 0.7, 0))).to(CutList.at(at.subtract(f.scale(size * 3.3)).subtract(r.scale(size * 0.15)).add(0, 0.9, 0))).look(CutList.at(at.add(0, size * 1.0, 0))).roll(-5, 0).fov(0.06F, 0.02F).free();
+        // 五: 横へ回り込みながら、もぐもぐ、ごくり
+        k.cut(15).from(CutList.at(at.subtract(f.scale(size * 2.3)).add(r.scale(size * 2.3)).add(0, 1.0, 0))).to(CutList.at(at.subtract(f.scale(size * 2.4)).add(r.scale(size * 0.7)).add(0, 1.9, 0))).look(CutList.at(at.add(0, size * 1.05, 0))).lookTo(CutList.at(at.add(0, size * 0.75, 0))).roll(8, -3).fov(0.02F, -0.10F).free();
         k.out(7);
         // 一人称: 走る影 → 立つ歯 → 噛んだ顔 → 戻って来る瘤 → 吐かれた先
         k.gaze(1, 6, CutList.at(at.add(0, 0.8, 0)), 0.85F).gaze(KAMU + 1, 6, CutList.at(at.add(0, size * 0.95, 0)), 0.85F, 3, 0.3F).gaze(NOMU, 5, CutList.at(at.add(0, size * 0.8, 0)), 0.8F, -2, 0).gaze(MODORU + 1, 7, () -> ko.at("body"), 0.75F, 3, 0).gaze(HAKU - 3, 5, k.me(0, 1.2, 4), 0.8F, 0, 0.4F).gaze(OWARI - 6, 8, null, 0);

@@ -815,9 +815,16 @@ def taiko():
         d, a = np.hypot(y, z), np.arctan2(y, z)
         c.base(KAMI, .66)
         c.tone -= .16 * smoothstep(6, 11, d)
-        on = (np.hypot(z, y) < 7.4) & (np.hypot(z - 2.2, y - 2.6) > 5.6)          # 墨の三日月
-        on |= np.hypot(z - 2.4, y - 2.8) < 1.5
-        c.fill(SUMI, on & (d < 8.8), .26)
+        # 鬼火: 五つに裂けて燃え上がる一つの炎
+        def honoo(g, k=1.0):
+            on = np.hypot(z / 1.12, y + 3.0) < 4.3 * k + g
+            for c0, w, h, lean in ((-4.4, 1.7, 7.2, -.8), (-2.0, 2.0, 10.6, .7), (.7, 2.3, 13.6, -.9), (3.0, 1.9, 9.6, .8), (4.9, 1.4, 5.8, 1.0)):
+                q = (y + 4.4) / (h * k + g)
+                on |= (q > 0) & (q < 1) & (np.abs(z - c0 * k - lean * np.sin(q * 3.6)) < (w * k + g) * (1 - q) ** .7)
+            return on
+        c.fill(SUMI, honoo(.75) & (d < 9.8), .24)
+        c.fill(SHU, honoo(0), .56)
+        c.fill(KIN, honoo(0, .56), .74)
         c.fill(SUMI, d > 10.4, .36)
         c.edge = c.ao = 0
     for s in (-1, 1):

@@ -26,11 +26,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Kagegui extends Jutsu {
     /** 円が開き始める / 顎が閉じる / 呑み下す / 瘤が戻り始める / 術者の前に頭が出る / 吐く / 終わり */
-    public static final int HIRAKU = 4, KAMU = 18, NOMU = 36, MODORU = 43, DERU = 52, HAKU = 59, OWARI = 80;
+    public static final int HIRAKU = 10, KAMU = 27, NOMU = 45, MODORU = 52, DERU = 61, HAKU = 71, OWARI = 92;
     /** 模型の口の半径（px）。横と、顔の向く方 */
     public static final float YOKO = 24, TATE = 30;
     /** 吐く頭が出る、術者からの距離 */
-    public static final double MAE = 2.7;
+    public static final double MAE = 3.5;
 
     public Kagegui(Properties p) {
         super(p);
@@ -53,7 +53,7 @@ public final class Kagegui extends Jutsu {
         double near = TATE / 16 * size * 1.02 + 0.7;
         Vec3 mouth = flat.length() < near ? ctx.groundOr(from.add(f.scale(near)).add(0, at.y - from.y + 1, 0), 2, 12) : at;
         Kuchi k = new Kuchi();
-        CutGuard.offer(ctx, 44);
+        CutGuard.offer(ctx, MODORU + 1);
         ctx.fxOn("kuchi").dir(f).target(mouth).scale(size).range(96).send();
         ctx.sound("eiton.kagegui.hashiru", 1.3F, 1F);
         // 放っても腕は開いたまま。顎と同じ刻に、体ごと噛み合わせる

@@ -284,6 +284,34 @@ final class HyakkiyakouFx {
         return l;
     }
 
+    /** 月から紙の道を下りて来る、影絵の先触れ。道の両脇には鬼火が月の方から順に灯る */
+    private static void mukae(FxContext c, Michi m, Vec3 tsuki) {
+        String[] name = {"chouchin", "kasa", "musha", "wa", "biwa", "ushioni", "musha", "taiko"};
+        Ayakashi[] kage = new Ayakashi[name.length];
+        for (int i = 0; i < name.length; i++) {
+            kage[i] = new Ayakashi("jutsu/hyakki_" + name[i]).play("hyakki_" + name[i] + "/ayumu", 1.5F);
+            kage[i].sumi = 1;
+            kage[i].tsuki = tsuki;
+        }
+        FxStyle bi = FxStyle.sprite("shadow_flame").ramp(FxRamp.stops(0F, 0x3A0A28, 0.35F, 0xC03A20, 0.7F, 0xFF9A40, 1F, 0xFFF0B8)).glow(0.35F).bloom(0.5F).lit(0);
+        c.draw(14, 30, (d, t, age) -> {
+            float now = age + 14, out = CoreCurve.smooth((age - 23) / 6);
+            for (int i = 0; i < kage.length; i++) {
+                double s = HATE - 6 - i * 7.5 - age * 1.7 + 14 * (1 - CoreCurve.smooth(age / 10));
+                if (s > saki(now) - 1 || s < 24) continue;
+                Vec3 p = m.at(s, i % 2 == 0 ? -1.5 : 1.5).add(0, 0.25 * Math.abs(Mth.sin(now * 0.5F + i)), 0);
+                d.at(p).face(m.muki(s).scale(-1)).scale(1, 1 - out, 1);
+                kage[i].draw(d, 3.6F + 0.4F * (i % 3));
+            }
+            for (int i = 0; i < 24; i++) {
+                double s = HATE - 8 - (i / 2) * 7.0;
+                float on = CoreCurve.back(CoreCurve.clamp((age - 2 - (i / 2) * 1.35F) / 4)) * (1 - out);
+                if (on <= 0.02F || s > saki(now) - 1) continue;
+                d.billboard(bi.frameAt(Mth.frac(age * 0.055F + i * 0.37F)), m.at(s, i % 2 == 0 ? -5.6 : 5.6).add(0, 1.3 * on, 0), 1.7F * on, 0);
+            }
+        });
+    }
+
     private static void gyouretsu(FxContext c, Michi m, List<Youkai> l, Vec3 tsuki) {
         Youkai kozou = l.get(6), cho = l.get(3);
         kozou.tomaru = 64;
@@ -405,6 +433,7 @@ final class HyakkiyakouFx {
         Ayakashi n = new Ayakashi("jutsu/oonyuudou");
         kami(c, m);
         tsuki(c, tsuki);
+        mukae(c, m, hi);
         gyouretsu(c, m, l, hi);
         nyuudou(c, te, f, sz, hi, n);
         tenohira(c, m, te, sz);
@@ -416,8 +445,8 @@ final class HyakkiyakouFx {
             c.after(OTOSU - 5, () -> Stage.hush(5));
             c.after(OTOSU, () -> {
                 Sakuga.hold(3, 0.06F);
-                Sakuga.look(Sakuga.Look.HANGA, 1, 5, 5, 0x12060E, 0xF06A3C);
             });
+            c.after(OTOSU + 2, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 5, 5, 0x12060E, 0xF06A3C));
         }
         oto(c, m, te);
         if (c.entity() instanceof LivingEntity e) cuts(e, c, m, l, te, f, sz, tsuki, n);
@@ -462,8 +491,8 @@ final class HyakkiyakouFx {
         Youkai cho = l.get(3), kozou = l.get(6), ushi = l.get(8);
         // 一: 道の先から。投げ開いた紙が足元へ走って来て、くぐり抜ける
         k.cut(13).from(spot(m, 8.5, 1.8, 0.7)).to(spot(m, 6.2, 1.5, 0.9)).look(k.me(0, 1.4, 0)).roll(7, 2).fov(-0.02F, -0.10F);
-        // 二: 背から。紙の道が月へ届く
-        k.cut(21).from(k.me(1.5, 0.8, -3.4)).to(k.me(-3.6, 9.4, -11)).look(k.me(0, 3, 14)).lookTo(k.me(0, 14, 40)).fov(0.06F, 0.04F).free().wipe(Sakuga.Wipe.HARAI, 7, 0xE8D8B0);
+        // 二: 背から術者の頭を越え、紙の先を追って絵の上を飛ぶ。着く先に月
+        k.cut(21).from(k.me(1.5, 0.8, -3.4)).to(spot(m, 25, -1.6, 5.2)).look(k.me(0, 2.2, 14)).lookTo(CutList.at(tsuki.add(0, -8, 0))).roll(-7, 5).fov(0.02F, 0.16F).ease(CutList::inOut).free().wipe(Sakuga.Wipe.HARAI, 7, 0xE8D8B0);
         // 三: 紙の上すれすれ。絵が起きて厚みを持つ
         k.cut(15).from(spot(m, 10.6, 5.6, 1.0)).to(spot(m, 9.4, 5.0, 1.8)).look(spot(m, 4.2, 0, 1.0)).lookTo(spot(m, 3.4, 0.4, 3.6)).roll(-6, -2).fov(0.06F, 0.0F).free();
         // 四: 骸骨武者のあいだから、提灯の笑い
@@ -483,13 +512,14 @@ final class HyakkiyakouFx {
         Vec3 kao = foot.add(f.scale(size * 45 / 16)).add(0, size * 26 / 16, 0);
         k.cut(16).from(CutList.at(kao.add(f.scale(size * 0.98)).add(m.r.scale(-size * 0.26)).add(0, -size * 1.12, 0))).to(CutList.at(kao.add(f.scale(size * 0.74)).add(m.r.scale(-size * 0.10)).add(0, -size * 0.98, 0))).look(() -> n.at("kao") == null ? kao : n.at("kao")).roll(-8, 4).fov(0.02F, -0.04F).free();
         // 九: 地に伏せて、落ちて来る掌を見上げる。打つと土煙の中を引く
-        k.cut(12).from(CutList.at(te.add(f.scale(8.6)).add(m.r.scale(1.6)).add(0, 1.0, 0))).to(CutList.at(te.add(f.scale(9.6)).add(m.r.scale(2.0)).add(0, 1.2, 0))).look(CutList.at(te.add(f.scale(-size * 0.5)).add(0, size * 1.9, 0))).lookTo(CutList.at(te.add(0, 3.6, 0))).roll(5, -2).fov(0.16F, 0.12F).ease(CutList::in).free().wipe(Sakuga.Wipe.HARAI, 5, 0x8A1E18);
+        k.cut(12).from(CutList.at(te.add(f.scale(7.4)).add(m.r.scale(0.8)).add(0, 0.9, 0))).to(CutList.at(te.add(f.scale(6.4)).add(m.r.scale(0.4)).add(0, 0.6, 0))).look(CutList.at(te.add(f.scale(-size * 0.5)).add(0, size * 1.9, 0))).lookTo(CutList.at(te.add(0, 3.6, 0))).roll(5, -2).fov(0.16F, 0.12F).ease(CutList::in).free().wipe(Sakuga.Wipe.HARAI, 5, 0x8A1E18);
         // 横から。掌が地を打ち、土の輪が広がり、大入道の全身が見える
         k.cut(17).from(CutList.at(te.add(m.r.scale(lr * 13)).add(f.scale(1.5)).add(0, 1.0, 0))).to(CutList.at(te.add(m.r.scale(lr * 17.5)).add(f.scale(5)).add(0, 2.6, 0))).look(CutList.at(te.add(f.scale(-2)).add(0, 2.2, 0))).lookTo(CutList.at(te.add(f.scale(-size * 1.3)).add(0, size * 1.05, 0))).roll(-6, 0).fov(0.08F, 0.14F).free();
         // 十: 鶏の声。大入道も妖も平らな絵に戻って崩れ、紙がカメラの下をくぐって手元へ巻き戻る
-        k.cut(24).from(spot(m, 12, lr * 7.4, 2.4)).to(spot(m, 7.6, lr * 5.6, 1.7)).look(CutList.at(foot.add(f.scale(size * 1.5)).add(0, size * 1.7, 0))).lookTo(k.me(0, 1.3, 0)).roll(4, 0).fov(0.12F, 0.0F).wipe(Sakuga.Wipe.HIKARI, 8, 0xFFC070).free();
+        k.cut(11).from(spot(m, 27, lr * 13, 1.6)).to(spot(m, 24, lr * 11.5, 1.8)).look(CutList.at(foot.add(f.scale(size * 0.5)).add(0, size * 2.4, 0))).lookTo(CutList.at(foot.add(f.scale(size * 0.7)).add(0, size * 1.5, 0))).roll(4, 1).fov(0.10F, 0.06F).wipe(Sakuga.Wipe.HIKARI, 6, 0xFFC070).free();
+        k.cut(13).from(spot(m, 11, lr * 6.6, 2.2)).to(spot(m, 7.2, lr * 5.2, 1.6)).look(k.me(0, 2.2, 0)).lookTo(k.me(0, 1.2, 0)).roll(-3, 0).fov(0.06F, 0.0F).free();
         // 十一: 紐を結ぶ
-        k.cut(OWARI - 206).from(k.me(1.25, 1.25, 2.5)).to(k.me(0.75, 1.35, 1.75)).look(k.me(0, 1.2, 0.35)).roll(-3, 0).fov(-0.02F, -0.10F);
+        k.cut(OWARI - 206).from(k.me(1.25, 1.25, 2.5)).to(k.me(1.35, 1.40, 1.25)).look(k.me(0, 1.2, 0.35)).roll(-3, 0).fov(-0.02F, -0.10F);
         k.out(8);
         // 一人称: 月 → 右を跳ねる唐傘 → 左からのぞく小僧 → 頭上をまたぎ、跳び越えていく牛鬼 → 真上から逆さにのぞく顔 → 落ちる掌
         k.gaze(6, 16, k.me(0, 9, 30), 0.85F).gaze(36, 8, k.me(1.6, 1.8, 6), 0.7F, 3, 0).gaze(52, 8, () -> l.get(7).a.at("eye"), 0.6F, -3, 0).gaze(64, 7, () -> kozou.a.at("eye"), 0.95F, -4, -0.2F)

@@ -86,13 +86,17 @@ final class HyoubakuFx {
         });
         // 氷の中の者を、うしろからの光で縁取る
         FxStyle[] suke = new FxStyle[1];
+        FxStyle hikari = FxStyle.glow().ramp(Koori.USUI).heat(1.5F).glow(0.55F).bloom(0.35F).lit(0).bias(3);
         c.draw(KOORU - 4, KUZURE - KOORU + 4, (d, t, age) -> {
             int n = 0;
             for (LivingEntity w : c.level.getEntitiesOfClass(LivingEntity.class, new AABB(mid, mid).inflate(high * 0.8), w -> w != e && CombatState.has(w, NkEffects.FROZEN))) {
                 if (++n > 5) break;
+                // 背のうしろに淡い光。黒い影ではなく、明るい氷を背にした姿で見せる
+                Vec3 se = w.getPosition(d.partial()).add(0, w.getBbHeight() * 0.55, 0).add(f.scale(0.9));
+                d.billboard(hikari.alpha(0.42F * CoreCurve.clamp(age / 6)), se, w.getBbHeight() * 1.25F, 0);
                 dev.kiso.ninkai.client.fx.FxCapture cap = dev.kiso.ninkai.client.fx.FxCapture.entity(w, d.partial());
                 if (cap.isEmpty()) continue;
-                suke[0] = FxStyle.ghost(cap.texture).ramp(Koori.USUI).heat(1.7F).glow(0.30F).bloom(0.25F).alpha(0.55F * CoreCurve.clamp(age / 6)).fresnel(0.6F, 0.3F).bias(0.03F);
+                suke[0] = FxStyle.ghost(cap.texture).ramp(Koori.USUI).heat(1.7F).glow(0.30F).bloom(0.25F).alpha(0.80F * CoreCurve.clamp(age / 6)).fresnel(0.45F, 0.45F).bias(6);
                 d.at(w.getPosition(d.partial())).captured(suke[0], cap, null);
             }
         });

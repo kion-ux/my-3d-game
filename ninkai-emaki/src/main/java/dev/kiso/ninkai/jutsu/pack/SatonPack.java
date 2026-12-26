@@ -6,10 +6,13 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.saton.Jikai;
+import dev.kiso.ninkai.jutsu.pack.saton.KuroganeMakibishi;
 import dev.kiso.ninkai.jutsu.pack.saton.KuroganeOotachi;
 import dev.kiso.ninkai.jutsu.pack.saton.Ryuusa;
 import dev.kiso.ninkai.jutsu.pack.saton.Sarekidan;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaByoubu;
+import dev.kiso.ninkai.jutsu.pack.saton.SunaKashiwade;
 import dev.kiso.ninkai.jutsu.pack.saton.Sunaho;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaKyojin;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaTsunami;
@@ -23,6 +26,9 @@ public final class SatonPack {
     public static final DeferredHolder<Jutsu, Sarekidan> SAREKIDAN = NkJutsu.register(S, "sarekidan",
         () -> new Sarekidan(Jutsu.props(S, JutsuRank.D, NE, HITSUJI).chakra(14).cooldown(34).pose("cast_palm").ai(3, 18)));
 
+    public static final DeferredHolder<Jutsu, SunaKashiwade> SUNAKASHIWADE = NkJutsu.register(S, "sunakashiwade",
+        () -> new SunaKashiwade(Jutsu.props(S, JutsuRank.C, TATSU, MI, HITSUJI).chakra(28).cooldown(140).pose("cast_clap").ai(3, 18)));
+
     public static final DeferredHolder<Jutsu, Ryuusa> RYUUSA = NkJutsu.register(S, "ryuusa",
         () -> new Ryuusa(Jutsu.props(S, JutsuRank.C, NE, SARU, HITSUJI).chakra(27).cooldown(160).pose("cast_ground_one").ai(4, 20)));
 
@@ -31,6 +37,12 @@ public final class SatonPack {
 
     public static final DeferredHolder<Jutsu, Sunaho> SUNAHO = NkJutsu.register(S, "sunaho",
         () -> new Sunaho(Jutsu.props(S, JutsuRank.C, USHI, NE, HITSUJI).chakra(24).mode(5).cooldown(100).pose("cast_raise").noAi()));
+
+    public static final DeferredHolder<Jutsu, Jikai> JIKAI = NkJutsu.register(S, "jikai",
+        () -> new Jikai(Jutsu.props(S, JutsuRank.B, INU, U, TORA, HITSUJI).chakra(26).cooldown(200).channel(80, 16).pose("cast_double_palm").ai(2, 14)));
+
+    public static final DeferredHolder<Jutsu, KuroganeMakibishi> KUROGANE_MAKIBISHI = NkJutsu.register(S, "kurogane_makibishi",
+        () -> new KuroganeMakibishi(Jutsu.props(S, JutsuRank.B, USHI, NE, UMA, HITSUJI).chakra(42).cooldown(240).pose("cast_sweep_down").ai(5, 26)));
 
     public static final DeferredHolder<Jutsu, SunaTsunami> SUNATSUNAMI = NkJutsu.register(S, "sunatsunami",
         () -> new SunaTsunami(Jutsu.props(S, JutsuRank.S, GASSHO, U, MI, USHI, SARU, NE, HITSUJI).chakra(94).cooldown(1100).charge(40).pose("cast_clap").ai(6, 40)));

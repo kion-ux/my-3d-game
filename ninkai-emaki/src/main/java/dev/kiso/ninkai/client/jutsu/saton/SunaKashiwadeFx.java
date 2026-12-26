@@ -41,6 +41,7 @@ final class SunaKashiwadeFx {
         final FxStyle hada = m.plain().lit(1).glow(0).bloom(0);
         /** 二度目を打ち始めた時刻（te の age）。まだなら -1 */
         float nido = -1;
+        boolean hajimeta;
     }
 
     // ------------------------------------------------------------ 両手
@@ -50,15 +51,17 @@ final class SunaKashiwadeFx {
         FxGround g = FxGround.around(c.level, at, 6);
         Ryoute q = new Ryoute();
         if (c.entity() != null) IMA.put(c.entity(), q);
-        int[] now = {0};
         // 打った手は、砂に戻りながら沈む。二度目を打てば、そのぶん長く残る
         c.draw(HAERU, NOKORU + 60, (d, t, age) -> {
-            now[0] = (int) age;
+            if (!q.hajimeta) {
+                // 描き始めが遅れても、打つ瞬間は音と当たりに合わせる
+                q.hajimeta = true;
+                q.m.play("suna_te/utsu", (UTSU - HAERU) / Math.max(2, UTSU - HAERU - age));
+            }
             float end = q.nido >= 0 ? q.nido + NIDO + 26 : NOKORU, gone = CoreCurve.in((age - end) / 20F);
             if (gone >= 1) return;
             q.m.draw(d.at(at.add(0, -3.4 * gone, 0)).face(f), OOKISA, q.hada);
         });
-        c.after(HAERU, () -> q.m.play("suna_te/utsu"));
         NkSounds.play(c.level, at, "saton.kashiwade.haeru", 2.4F, 1);
         // 生える所: 砂が輪になって盛り上がり、腕を伝って流れ落ちる
         FxStyle mori = FxStyle.tile("noise", "flow").uvA(5, 1).calm(0.6F).ramp(SUNA).glow(0).bloom(0).lit(0.8F).soft(0).solid(true).edgeSoft(0.3F);
@@ -117,7 +120,7 @@ final class SunaKashiwadeFx {
                 float run = CoreCurve.out((age + 0.8F) / 6F);
                 d.at(te).standOn(r).lathe(maku, 44, 8, (u, v, o) -> {
                     float a = u * Mth.TWO_PI, hi = 0.80F + 0.16F * Mth.sin(a * 5 + muki) + 0.12F * Mth.sin(a * 11 + 2 * muki), q = k * (0.6F + (0.7F + 2.3F * v) * run * hi);
-                    o.set(q, muki * (0.10F + (0.25F + 1.15F * run) * v * v * k) + 0.07F * Mth.sin(a * 9 + v * 6) * v, 1, 1.02F - 0.22F * v + 0.16F * Mth.sin(v * 17 - age * 0.9F + 0.8F * Mth.sin(a * 3)));
+                    o.set(q, muki * (0.10F + (0.25F + 1.15F * run) * v * v * k) + 0.07F * Mth.sin(a * 9 + v * 6) * v, 1, 0.90F - 0.20F * v + 0.14F * Mth.sin(v * 17 - age * 0.9F + 0.8F * Mth.sin(a * 3)));
                     o.erode = Mth.clamp(CoreCurve.smooth((age - 2.5F - 2 * (1 - v)) / 9F) + 0.50F * CoreCurve.smooth((v - 0.6F) / 0.4F) + 0.12F, 0, 1);
                 });
             });
@@ -132,16 +135,8 @@ final class SunaKashiwadeFx {
             });
         }
         c.draw(9, (d, t, age) -> d.warpRing(te, (1 + 5.5F * CoreCurve.out(t)) * k, 0.6F, 0.14F, 0.8F * (1 - t)));
-        // 音の形: 前後へ抜ける、尖った砂の舌
-        FxStyle shita = FxStyle.tile("noise", "flow").uvA(1, 2.4F).calm(0.65F).ramp(SUNA).glow(0).bloom(0).lit(0.9F).soft(0).solid(true);
-        c.draw(9, (d, t, age) -> {
-            float open = CoreCurve.out((age + 0.7F) / 2.4F), er = CoreCurve.smooth((age - 2) / 6.5F);
-            d.at(te).standOn(r);
-            for (int i = 0; i < 10; i++) {
-                float l = k * (1.9F + 1.1F * SunaNami.hash(i + 3)) * open;
-                d.push().rotY(36 * i + 14 * SunaNami.hash(i)).move(0, 0, 0.5F).petal(shita.heat(1.15F - 0.3F * t), l, l * 0.11F, 4, -6, 0.2F, 0.3F, er).pop();
-            }
-        });
+        // 掌からはじけた砂。粒のまま、合わせ目に沿って飛ぶ
+        c.emit("sand_grain").ramp(SUNA).matte().heat(1.2F).at(te).sphere(0.5F).outward().speed(0.30F, 0.75F).drag(0.90F).gravity(0.030F).life(10, 22).size(0.05F, 0.14F).streak(1.8F).pickFrame().burst(Math.round(70 * k));
         for (int s = -1; s <= 1; s += 2) c.emit("sand_grain").ramp(SUNA).matte().heat(1.5F).at(te).sphere(0.7F).dir(f.scale(s).add(0, 0.35, 0), 46).speed(0.16F, 0.46F).drag(0.95F).gravity(0.026F).life(14, 28).size(0.04F, 0.11F).streak(1.4F).pickFrame().burst(Math.round(32 * k));
         c.emit("smoke_sand").ramp(SUNA).matte().at(at.add(0, 0.3, 0)).ring(1.0F, 0.4F).outward().speed(0.10F, 0.26F).drag(0.88F).life(16, 30).size(0.7F, 1.35F).sizeCurve(Curve.POP).alpha(0.7F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.35F, 0.12F, 1, 1)).burst(14);
     }

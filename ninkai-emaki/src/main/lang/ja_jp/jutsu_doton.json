@@ -31,5 +31,16 @@
   "jutsu.ninkai.doton.yamakuzushi.desc": "山を持ち上げ、叩き落とす。",
   "jutsu.ninkai.doton.moguri.mounted": "乗り物の上では潜れない",
   "jutsu.ninkai.doton.moguri.noground": "足元に潜れる土がない",
-  "jutsu.ninkai.doton.doronuma.noground": "泥に変えられる地面がない"
+  "jutsu.ninkai.doton.doronuma.noground": "泥に変えられる地面がない",
+  "jutsu.ninkai.doton.jiware.follow": "大地を閉じる",
+  "jutsu.ninkai.doton.jiware.noground": "裂ける地面が前にない",
+  "mode.ninkai.fugangun": "浮岩群",
+  "mode.ninkai.fugangun.slot1": "飛岩",
+  "mode.ninkai.fugangun.slot1.primary": "岩を撃つ（押し続けて連射）",
+  "mode.ninkai.fugangun.slot1.secondary": "石垣で受ける",
+  "mode.ninkai.fugangun.slot1.special": "残りをすべて放つ",
+  "mode.ninkai.fugangun.slot2": "落岩",
+  "mode.ninkai.fugangun.slot2.primary": "山なりに落とす",
+  "mode.ninkai.fugangun.slot2.secondary": "石垣で受ける",
+  "mode.ninkai.fugangun.slot2.special": "残りをすべて放つ"
 }

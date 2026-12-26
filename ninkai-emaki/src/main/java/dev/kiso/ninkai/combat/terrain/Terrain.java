@@ -300,6 +300,32 @@ public final class Terrain {
         destroy(ops, from.add(flat.scale(0.5)), Vec3.ZERO);
     }
 
+    /** 決まった道筋に沿う裂け目。path は地表の点の並び（1 ブロックほどの間隔）。両端は細る。{@link #spreadSpeed} で道筋に沿って開く速さを決める */
+    public void rift(List<Vec3> path, double width, double depth) {
+        List<Op> ops = new ArrayList<>();
+        LongSet seen = new LongOpenHashSet();
+        double run = 0;
+        int n = path.size() - 1;
+        for (int i = 0; i < n; i++) {
+            Vec3 a = path.get(i), b = path.get(i + 1), way = b.subtract(a).multiply(1, 0, 1);
+            double len = Math.max(0.01, way.length());
+            Vec3 s = new Vec3(-way.z / len, 0, way.x / len);
+            for (double k = 0; k < len; k += 0.4) {
+                Vec3 mid = a.lerp(b, k / len);
+                double t = (i + k / len) / n, w = width * 0.5 * Math.min(1, Math.min(t, 1 - t) * 5 + 0.3);
+                for (double u = -w; u <= w; u += 0.4) {
+                    double deep = depth * (1 - 0.65 * Math.pow(Math.abs(u) / Math.max(0.5, w), 2)) * Math.min(1, Math.min(t, 1 - t) * 6 + 0.35);
+                    for (int y = -2; y < deep; y++) {
+                        BlockPos p = BlockPos.containing(mid.x + s.x * u, mid.y - 0.5 - y, mid.z + s.z * u);
+                        if (seen.add(p.asLong())) ops.add(new Op(p, null, run + k + Math.max(0, y) * 0.2, false));
+                    }
+                }
+            }
+            run += len;
+        }
+        destroy(ops, path.get(n / 2), Vec3.ZERO);
+    }
+
     /** 草花や雪など、踏めない軽い物だけを消す */
     public void clearPlants(Vec3 center, double radius) {
         List<Op> ops = new ArrayList<>();

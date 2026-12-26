@@ -21,5 +21,16 @@
   "jutsu.ninkai.doton.yamakuzushi.yomi": "Mountain Breaker",
   "jutsu.ninkai.doton.moguri.mounted": "You cannot burrow while riding",
   "jutsu.ninkai.doton.moguri.noground": "There is no ground to dive into",
-  "jutsu.ninkai.doton.doronuma.noground": "There is no ground to turn into mire"
+  "jutsu.ninkai.doton.doronuma.noground": "There is no ground to turn into mire",
+  "jutsu.ninkai.doton.jiware.follow": "Shut the earth",
+  "jutsu.ninkai.doton.jiware.noground": "No ground ahead to split",
+  "mode.ninkai.fugangun": "Floating Boulders",
+  "mode.ninkai.fugangun.slot1": "Hurl",
+  "mode.ninkai.fugangun.slot1.primary": "Hurl a boulder (hold to repeat)",
+  "mode.ninkai.fugangun.slot1.secondary": "Stone wall",
+  "mode.ninkai.fugangun.slot1.special": "Loose them all",
+  "mode.ninkai.fugangun.slot2": "Drop",
+  "mode.ninkai.fugangun.slot2.primary": "Lob from above",
+  "mode.ninkai.fugangun.slot2.secondary": "Stone wall",
+  "mode.ninkai.fugangun.slot2.special": "Loose them all"
 }

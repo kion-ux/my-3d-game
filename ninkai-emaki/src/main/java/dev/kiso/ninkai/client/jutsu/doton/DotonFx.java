@@ -12,5 +12,8 @@ public final class DotonFx {
         MoguriFx.register();
         DoronumaFx.register();
         IwayoroiFx.register();
+        JiwareFx.register();
+        FugangunFx.register();
+        YamakuzushiFx.register();
     }
 }

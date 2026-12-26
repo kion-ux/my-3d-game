@@ -61,6 +61,7 @@ public final class NinjaLogic {
 
     public static boolean spendStamina(LivingEntity who, float amount) {
         if (!(who instanceof Player p) || p.isCreative() || amount <= 0F) return true;
+        amount *= dev.kiso.ninkai.core.BodyTraits.staminaCost(who);
         NinjaData d = NinjaData.of(p);
         if (d.stamina < amount) return false;
         d.stamina -= amount;

@@ -1,0 +1,81 @@
+"""装備のデータ: models/item・レシピ・戦利品・タグ。data.py から呼ばれる（単独では動かさない）"""
+import data as D
+from data import IN, LEA, STR, inject, it, pool, shaped, write
+
+IRON, CHAIN, GOLD, WOOL = 'minecraft:iron_ingot', 'minecraft:chain', 'minecraft:gold_ingot', '#minecraft:wool'
+PARTS = ('head', 'chest', 'leg', 'foot')
+SETS = {
+    'shinobi': ('shinobi_hood', 'shinobi_top', 'shinobi_hakama', 'shinobi_tabi'),
+    'kusari': ('kusari_hood', 'kusari_top', 'kusari_hakama', 'kusari_tabi'),
+    'kurogane': ('kurogane_kabuto', 'kurogane_doumaru', 'kurogane_haidate', 'kurogane_suneate'),
+    'jounin': ('jounin_hachigane', 'jounin_jinbaori', 'jounin_hakama', 'jounin_tabi'),
+}
+DYED = SETS['shinobi'] + SETS['kurogane']
+
+
+def models():
+    for n in sum(SETS.values(), ()):
+        flat(n, n in DYED)
+
+
+def flat(n, dyed=False):
+    layers = {'layer0': f'ninkai:item/{n}'}
+    if dyed:
+        layers['layer1'] = f'ninkai:item/{n}_ue'
+    write(f'{D.ASSETS}/models/item/{n}.json', {'parent': 'item/generated', 'textures': layers})
+
+
+def smith(out, base, add, template, unlock):
+    """鍛冶台: 元の品の付与と名を引き継いで打ち直す"""
+    D._save(out, {'type': 'minecraft:smithing_transform', 'template': D._ing(template), 'base': D._ing(base), 'addition': D._ing(add), 'result': {'id': D.rid(out)}}, unlock)
+
+
+def recipes():
+    E = dict(cat='equipment')
+    # 忍装束: 藍染めの布と羊毛。始めの一着
+    shaped('shinobi_hood', 1, ['AAA', 'W W'], 'aizome', A='aizome', W=WOOL, **E)
+    shaped('shinobi_top', 1, ['A A', 'WLW', 'AWA'], 'aizome', A='aizome', W=WOOL, L=LEA, **E)
+    shaped('shinobi_hakama', 1, ['AWA', 'W W', 'A A'], 'aizome', A='aizome', W=WOOL, **E)
+    shaped('shinobi_tabi', 1, ['A A', 'L L'], 'aizome', A='aizome', L=LEA, **E)
+    # 鎖帷子装束: 鎖と革
+    shaped('kusari_hood', 1, ['CIC', 'L L'], CHAIN, C=CHAIN, I=IRON, L=LEA, **E)
+    shaped('kusari_top', 1, ['L L', 'CIC', 'CLC'], CHAIN, C=CHAIN, I=IRON, L=LEA, **E)
+    shaped('kusari_hakama', 1, ['LCL', 'C C', 'L L'], CHAIN, C=CHAIN, L=LEA, **E)
+    shaped('kusari_tabi', 1, ['C C', 'L L'], CHAIN, C=CHAIN, L=LEA, **E)
+    # 黒鉄の胴丸: 玉鋼の札を絹の緒で威す
+    shaped('kurogane_kabuto', 1, ['TGT', 'TKT'], 'tamahagane', T='tamahagane', G=GOLD, K='kinuito', **E)
+    shaped('kurogane_doumaru', 1, ['T T', 'KTK', 'TTT'], 'tamahagane', T='tamahagane', K='kinuito', **E)
+    shaped('kurogane_haidate', 1, ['TKT', 'T T', 'K K'], 'tamahagane', T='tamahagane', K='kinuito', **E)
+    shaped('kurogane_suneate', 1, ['K K', 'T T'], 'tamahagane', T='tamahagane', K='kinuito', **E)
+    # 上忍の陣羽織: 胴丸を気鋼で打ち直す。型の代わりに妖の証を置く
+    for b, o in zip(SETS['kurogane'], SETS['jounin']):
+        smith(o, b, 'kikou', 'youkai_no_akashi', 'kikou')
+
+
+def worn(name, w=1, enchant=0.0):
+    """使い古しの一着"""
+    e = it(name, w=w)
+    e['functions'] = [{'function': 'minecraft:set_damage', 'damage': {'type': 'minecraft:uniform', 'min': .35, 'max': .9}}]
+    if enchant:
+        e['functions'].append({'function': 'minecraft:enchant_randomly', 'options': '#minecraft:on_random_loot', 'conditions': [{'condition': 'minecraft:random_chance', 'chance': enchant}]})
+    return e
+
+
+def loot():
+    S, K, G = SETS['shinobi'], SETS['kusari'], SETS['kurogane']
+    inject('soubi_banya', ['ninkai:chests/banya'], [pool(.45, *[worn(n, 3) for n in S], *[worn(n, 4, .2) for n in K])])
+    inject('soubi_mise', ['ninkai:chests/mise'], [pool(.30, *[worn(n, 3) for n in S])])
+    inject('soubi_kura', ['ninkai:chests/kura'], [pool(.30, *[worn(n, 3, .35) for n in K], *[worn(n, 2, .5) for n in G])])
+    C = 'minecraft:chests/'
+    inject('soubi_vanilla', [C + n for n in ('village/village_armorer', 'pillager_outpost', 'simple_dungeon')], [pool(.25, *[worn(n, 3) for n in S], *[worn(n, 3, .3) for n in K])])
+    inject('soubi_deep', [C + n for n in ('stronghold_corridor', 'ancient_city', 'woodland_mansion', 'bastion_treasure')], [pool(.30, *[worn(n, 3, .8) for n in G])])
+
+
+def tags():
+    def tag(path, vals):
+        write(f'{D.DATA}/{path}.json', {'values': [D.rid(v) for v in vals]})
+    for i, p in enumerate(PARTS):
+        tag(f'minecraft/tags/item/{p}_armor', [s[i] for s in SETS.values()])
+    tag('minecraft/tags/item/dyeable', DYED)
+    for n, s in SETS.items():
+        tag(f'ninkai/tags/item/soubi/{n}', s)

@@ -61,7 +61,9 @@ public final class NkDraw {
             pass(m, model, buffers.getBuffer(NkRenderTypes.depth(texture)), light, overlay, 0xFFFFFFFF, lod, cull, Kind.SOLID);
             pass(m, model, buffers.getBuffer(RenderType.entityTranslucentCull(texture)), light, overlay, color, lod, cull, Kind.ALL);
         } else {
-            pass(m, model, buffers.getBuffer(RenderType.entityCutout(texture)), light, overlay, color, lod, cull, Kind.SOLID);
+            RenderType solid = RenderType.entityCutout(texture);
+            VertexConsumer out = m.foil ? com.mojang.blaze3d.vertex.VertexMultiConsumer.create(buffers.getBuffer(RenderType.entityGlintDirect()), buffers.getBuffer(solid)) : buffers.getBuffer(solid);
+            pass(m, model, out, light, overlay, color, lod, cull, Kind.SOLID);
             if (model.hasTranslucent) pass(m, model, buffers.getBuffer(RenderType.entityTranslucentCull(texture)), light, overlay, color, lod, cull, Kind.TRANSLUCENT);
         }
         ResourceLocation glow = m.glowTexture != null ? m.glowTexture : model.glow;

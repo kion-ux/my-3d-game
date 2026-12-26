@@ -23,6 +23,11 @@
   "ninkai:chest_common",
   "ninkai:mob_common",
   "ninkai:mob_elite",
-  "ninkai:mob_boss"
+  "ninkai:mob_boss",
+  "ninkai:soubi_banya",
+  "ninkai:soubi_mise",
+  "ninkai:soubi_kura",
+  "ninkai:soubi_vanilla",
+  "ninkai:soubi_deep"
  ]
 }

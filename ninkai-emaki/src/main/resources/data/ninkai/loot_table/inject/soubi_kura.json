@@ -1,0 +1,216 @@
+{
+ "type": "minecraft:generic",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kusari_hood",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.35
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kusari_top",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.35
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kusari_hakama",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.35
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kusari_tabi",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.35
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kurogane_kabuto",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kurogane_doumaru",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kurogane_haidate",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kurogane_suneate",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.5
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.3
+    }
+   ]
+  }
+ ]
+}

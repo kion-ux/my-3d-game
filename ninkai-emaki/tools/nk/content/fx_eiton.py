@@ -1533,7 +1533,7 @@ def ago():
                     g_.append(ring)
                 g_.append([o + V(0, 0, z1 - g * .1)] * 9)
                 G = np.array(g_)
-                b.surface(G if g > 0 else G[:, ::-1], HA, two_sided=False, density=3, name='ha')
+                b.surface(G if g < 0 else G[:, ::-1], HA, two_sided=False, density=3, name='ha')
     # 目: 切り紙の三日月。まぶたの骨で笑いと驚きを作る
     for s in (-1, 1):
         r = 'r' if s < 0 else 'l'

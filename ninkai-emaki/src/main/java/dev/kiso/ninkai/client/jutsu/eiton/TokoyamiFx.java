@@ -82,7 +82,9 @@ final class TokoyamiFx {
             to(d, n, d0, f, hi, 1 - 0.985F * kuro, now < TOJIRU + 0.5F ? 1 : 0);
             // 地に落ちる光の道。戸の隙間の幅だけ残り、最後は術者の顔に一筋
             double w = Math.max(Math.min(1.5, sukima(n) * 0.022), 0.055) * (1 - CoreCurve.smooth((now - TOJIRU - 13) / 6));
-            float in = CoreCurve.smooth(age / 8);
+            float in = CoreCurve.smooth(age / 8), hoso = now < TOJIRU ? 0 : 1 - CoreCurve.smooth((now - TOJIRU - 1) / 13);
+            // 閉じきった合わせ目から、なお漏れる最後の一筋。糸になって切れる
+            if (hoso > 0.02F) d.beam(FxStyle.strip().ramp(ASAHI).heat(1.15F).soft(0).glow(1).bloom(1).bias(8), d0.subtract(f.scale(6)).add(0, 2, 0), d0.subtract(f.scale(6)).add(0, 64, 0), 1.1F * hoso);
             if (w > 0.01) {
                 suji(d, obi.alpha(0.55F * in + 0.45F * CoreCurve.smooth((now - 28) / 12)), at.add(f.scale(16)).add(0, 1, 0), w, 34, yaw);
                 d.light(at.add(f.scale(1.6)).add(0, 1.7, 0), 4.5F, KIN, (0.7F + 0.8F * CoreCurve.smooth((now - 28) / 14)) * (1 - CoreCurve.smooth((now - TOJIRU - 13) / 6)) * in);
@@ -102,10 +104,6 @@ final class TokoyamiFx {
             c.after(t0, () -> c.emit("dust_kick").ramp(c.dustRamp(at)).matte().at(at).ring(7F, 0.9F).upward(20).speed(0.05F, 0.16F).drag(0.9F).life(10, 20).size(0.5F, 1.3F).alpha(Curve.HOLD_FADE).playSpeed().burst(t0 == TOJIRU ? 26 : 9));
         }
         for (int t0 = UGOKU; t0 < TOJIRU; t0 += 5) c.after(t0, () -> FxScreen.shake(0.16F, 6, at, 60));
-        // 闇の間も、閉じた岩戸は天に居る。日の輪郭だけが、蝕のように金の線で残る
-        c.draw(TOJIRU + 20, AKERU - 6 - TOJIRU - 20, (d, t, age) -> {
-            if (ikiteru(c)) to(d, n, d0, f, hi, 0.015F + 0.010F * Mth.sin(age * 0.06F), 0);
-        });
         yami(c, mato, g);
         ake(c, n, d0, hi, at, mato, f, r, yaw);
         Stage.sky(at.add(f.scale(20)), 200, HI, 7, 26, 12).glowAt(hi);
@@ -283,8 +281,8 @@ final class TokoyamiFx {
         k.cut(17).from(k.me(-1.6, 0.55, -3.0)).to(k.me(-0.9, 0.85, -4.6)).look(k.me(0, 3.2, 8)).lookTo(CutList.at(d0.add(0, 25, 0))).roll(5, 0).fov(0.10F, 0.18F).wipe(Sakuga.Wipe.HARAI, 6, 0xC8BFA8);
         // 三: 空の上で、割れていた日輪の顔が合わさる
         k.cut(19).from(CutList.at(hi.subtract(f.scale(54)).add(r.scale(7)).add(0, -9, 0))).to(CutList.at(hi.subtract(f.scale(40)).add(r.scale(1)).add(0, -3, 0))).look(CutList.at(hi.add(0, 1, 0))).roll(-4, 1).fov(0.04F, -0.08F).free().wipe(Sakuga.Wipe.KIRI, 5, KIN);
-        // 四: 術者の目を渡る、最後の一筋
-        k.cut(11).from(k.me(0.55, 1.70, 1.55)).to(k.me(0.28, 1.66, 1.15)).look(k.me(0, 1.60, 0)).roll(3, 0).fov(-0.10F, -0.16F);
+        // 四: 術者の背から。地を渡る最後の一筋が糸になり、裾から這い上がる墨に呑まれる
+        k.cut(14).from(k.me(1.5, 0.55, -3.4)).to(k.me(0.8, 0.45, -5.0)).look(CutList.at(d0.add(0, 30, 0))).lookTo(CutList.at(d0.add(0, 24, 0))).roll(-3, 0).fov(0.16F, 0.10F).ease(CutList::out).free();
         k.out(6);
         k.gaze(2, 6, CutList.at(d0.add(0, 16, 0)), 0.9F).gaze(UGOKU + 14, 10, CutList.at(hi), 0.9F, 3, 0).gaze(TOJIRU, 5, CutList.at(hi), 1F, -2, 0.4F).gaze(YAMI, 8, null, 0);
         k.play();

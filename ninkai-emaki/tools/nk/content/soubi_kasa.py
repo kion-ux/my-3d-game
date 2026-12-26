@@ -152,7 +152,7 @@ def hachigane(k):
     shiro = cloth('gofun' if 'gofun' in P.PALETTE else 'washi', fold=.7, slant=.04, tone=.55)
     k.wrap('head', 28.6, 31.0, shiro + hem(None, .3, sides='tb', delta=.14), .66, name='hachimaki')
     h.box((-4, 29.2, -4), (4, 30.2, 4), cloth('washi', fold=.6, seed=3, slant=.05, tone=.60), inflate=.80, rot=(-2, 0, 2.5), name='hachimaki')
-    st = steel('hagane', angle=80, period=8, bands=1.1, seed=4)
+    st = steel('hagane', angle=80, period=8, bands=1.1, seed=4, tone=.62)
     xs, zs = (3.55, 2.1, .72, -.72, -2.1, -3.55), (4.86, 5.38, 5.62, 5.62, 5.38, 4.86)
     top = [(x * .96, 31.25 - abs(x) * .05, -z + .14) for x, z in zip(xs, zs)]
     mid = [(x, 29.9, -z - .10) for x, z in zip(xs, zs)]

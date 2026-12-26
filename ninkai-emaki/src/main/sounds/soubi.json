@@ -128,5 +128,105 @@
         "attenuation_distance": 22
       }
     ]
+  },
+  "soubi.kiru.men": {
+    "subtitle": "subtitles.ninkai.soubi.kiru.men",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/kiru/men_1",
+        "volume": 0.8,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:soubi/kiru/men_2",
+        "volume": 0.8,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "soubi.kiru.kasa": {
+    "subtitle": "subtitles.ninkai.soubi.kiru.kasa",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/kiru/kasa_1",
+        "volume": 0.7,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ninkai:soubi/kiru/kasa_2",
+        "volume": 0.7,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "soubi.men_ageru": {
+    "subtitle": "subtitles.ninkai.soubi.men_ageru",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/men_ageru_1",
+        "volume": 0.8,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "ninkai:soubi/men_ageru_2",
+        "volume": 0.8,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "ninkai:soubi/men_ageru_3",
+        "volume": 0.8,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "soubi.hachigane_hajiku": {
+    "subtitle": "subtitles.ninkai.soubi.hachigane_hajiku",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/hachigane_hajiku_1",
+        "volume": 0.95,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:soubi/hachigane_hajiku_2",
+        "volume": 0.95,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "ninkai:soubi/hachigane_hajiku_3",
+        "volume": 0.95,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "soubi.hyottoko_fuku": {
+    "subtitle": "subtitles.ninkai.soubi.hyottoko_fuku",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/hyottoko_fuku_1",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:soubi/hyottoko_fuku_2",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "soubi.karasu_naku": {
+    "subtitle": "subtitles.ninkai.soubi.karasu_naku",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/karasu_naku_1",
+        "volume": 0.95,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:soubi/karasu_naku_2",
+        "volume": 0.95,
+        "attenuation_distance": 20
+      }
+    ]
   }
 }

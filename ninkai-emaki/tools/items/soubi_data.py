@@ -10,12 +10,16 @@ SETS = {
     'kurogane': ('kurogane_kabuto', 'kurogane_doumaru', 'kurogane_haidate', 'kurogane_suneate'),
     'jounin': ('jounin_hachigane', 'jounin_jinbaori', 'jounin_hakama', 'jounin_tabi'),
 }
+MEN = ('kitsune_men', 'oni_men', 'tengu_men', 'okina_men', 'hyottoko_men', 'karasu_men')
+KASA = ('amigasa', 'sandogasa', 'yamaoka_zukin', 'hachigane')
 DYED = SETS['shinobi'] + SETS['kurogane']
 
 
 def models():
     for n in sum(SETS.values(), ()):
         flat(n, n in DYED)
+    for n in MEN + KASA:
+        flat(n)
 
 
 def flat(n, dyed=False):
@@ -50,6 +54,15 @@ def recipes():
     # 上忍の陣羽織: 胴丸を気鋼で打ち直す。型の代わりに妖の証を置く
     for b, o in zip(SETS['kurogane'], SETS['jounin']):
         smith(o, b, 'kikou', 'youkai_no_akashi', 'kikou')
+    # 面: 板を彫り、顔料を塗り、絹の紐を付ける。左右の材と真ん中の材で顔が決まる
+    for n, side, mid, un in (('kitsune_men', 'minecraft:white_dye', 'shuniku', 'shuniku'), ('oni_men', 'shuniku', 'minecraft:bone', 'shuniku'), ('tengu_men', 'shuniku', 'minecraft:feather', 'shuniku'),
+                             ('okina_men', 'minecraft:white_wool', 'minecraft:honeycomb', 'kinuito'), ('hyottoko_men', 'minecraft:pink_dye', 'aizome', 'aizome'), ('karasu_men', 'minecraft:feather', 'sumi', 'sumi')):
+        shaped(n, 1, ['SMS', 'PPP', ' K '], un, S=side, M=mid, P='#minecraft:planks', K='kinuito', **E)
+    W, B = 'minecraft:wheat', 'minecraft:bamboo'
+    shaped('amigasa', 1, [' W ', 'WSW', 'W W'], W, W=W, S=STR, **E)
+    shaped('sandogasa', 1, [' B ', 'WWW', 'ASA'], W, W=W, B=B, S=STR, A='aizome', **E)
+    shaped('yamaoka_zukin', 1, ['WWW', 'WKW', ' W '], 'kinuito', W='minecraft:black_wool', K='kinuito', **E)
+    shaped('hachigane', 1, ['III', 'WKW'], IRON, I=IRON, W=WOOL, K=STR, **E)
 
 
 def worn(name, w=1, enchant=0.0):
@@ -69,6 +82,8 @@ def loot():
     C = 'minecraft:chests/'
     inject('soubi_vanilla', [C + n for n in ('village/village_armorer', 'pillager_outpost', 'simple_dungeon')], [pool(.25, *[worn(n, 3) for n in S], *[worn(n, 3, .3) for n in K])])
     inject('soubi_deep', [C + n for n in ('stronghold_corridor', 'ancient_city', 'woodland_mansion', 'bastion_treasure')], [pool(.30, *[worn(n, 3, .8) for n in G])])
+    inject('soubi_men', ['ninkai:chests/mise', 'minecraft:chests/village/village_temple'], [pool(.30, *[it(n) for n in MEN])])
+    inject('soubi_kasa', ['ninkai:chests/machiya', 'minecraft:chests/village/village_shepherd'], [pool(.16, *[it(n) for n in KASA])])
 
 
 def tags():
@@ -79,3 +94,5 @@ def tags():
     tag('minecraft/tags/item/dyeable', DYED)
     for n, s in SETS.items():
         tag(f'ninkai/tags/item/soubi/{n}', s)
+    tag('ninkai/tags/item/men', MEN)
+    write(f'{D.DATA}/ninkai/tags/item/kaburimono.json', {'values': ['#ninkai:men'] + [D.rid(v) for v in KASA]})

@@ -28,6 +28,8 @@
   "ninkai:soubi_mise",
   "ninkai:soubi_kura",
   "ninkai:soubi_vanilla",
-  "ninkai:soubi_deep"
+  "ninkai:soubi_deep",
+  "ninkai:soubi_men",
+  "ninkai:soubi_kasa"
  ]
 }

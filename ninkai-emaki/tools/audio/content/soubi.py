@@ -81,3 +81,50 @@ def _(k):
 def _(k):
     s = .7
     return reverb(drive(mix(s, (thump(.4, 260, 85, .035, .09), 0, 1.0)) + tvf(noise(s, 9620 + k, .6), 180, 1100) * hit(s, .002, .06) * 1.1 + plates(s, (90, 34, 8, 2), 9623 + k, 980, .032) * .6, 1.8), .4, .12, hi=4200)
+
+
+# ---- 面と笠 -----------------------------------------------------------------
+@sound('soubi.kiru.men', ja='面を着ける', en='Mask is tied on', var=2, vol=.8, dist=12)
+def _(k):
+    s = .6
+    tok = wood(.2, 520 + 60 * k, 9640 + k, .045) + mix(.2, (thump(.15, 260, 150, .02, .03), 0, .4))
+    return reverb(drive(mix(s, (tok, .02, 1.1), (rustle(.24, 9643 + k, .6, 1200, 3400, .8), .20, .9), (smack(.1, 9646 + k, 700, 2800, .008), .40, .45)), 1.4), .3, .10, hi=4600)
+
+
+@sound('soubi.kiru.kasa', ja='笠を被る', en='Straw hat is put on', var=2, vol=.7, dist=12)
+def _(k):
+    s = .6
+    dry = grains(s, 620 * swell(s, .35, 1.2, 1.6), 9660 + k, 900, 3800, (.001, .007), (.15, .9))
+    return reverb(drive(dry * 1.1 + rustle(s, 9663 + k, .35, 600, 2600, .7) * 1.3 + mix(s, (thump(.14, 230, 130, .03, .03), .26, .5)), 1.4), .25, .08, hi=4600)
+
+
+@sound('soubi.men_ageru', ja='面をずらす', en='Mask slides aside', var=3, vol=.8, dist=10)
+def _(k):
+    s = .4
+    return reverb(drive(rustle(s, 9680 + k, .3, 900, 2800, .8) * 1.1 + mix(s, (wood(.16, 640 + 70 * k, 9683 + k, .035), .17, .9), (wood(.12, 820 + 60 * k, 9686 + k, .02), .23, .4)), 1.3), .25, .08, hi=4600)
+
+
+@sound('soubi.hachigane_hajiku', ja='鉢金が矢を弾く', en='Brow plate turns a shot', var=3, vol=.95, dist=22)
+def _(k):
+    s = .6
+    return reverb(drive(metal(s, 1180 + 90 * k, 9700 + k, .16, 1.1) * .7 + tvf(noise(s, 9703 + k), 1400, 4200) * hit(s, .0006, .014) * 1.0 + mix(s, (thump(.18, 460, 210, .015, .03), 0, .7)), 1.6), .4, .12, hi=6500)
+
+
+@sound('soubi.hyottoko_fuku', ja='火を吹き消す', en='Flames are blown out', var=2, vol=.9, dist=16)
+def _(k):
+    s = .6
+    e = env(s, (0, 0), (.03, 1), (.22, .8), (.42, .1), (s, 0))
+    return reverb(drive(tvf(noise(s, 9720 + k, .3), 480, 1500 + 900 * e) * e * 1.7 + sine(glide(s, 420, 300, .2)) * e * .12 + grains(s, 260 * e, 9723 + k, 900, 3000, (.001, .006), (.1, .6)) * .5, 1.4), .3, .10, hi=4200)
+
+
+@sound('soubi.karasu_naku', ja='烏が背後を告げる', en='Crow warns of your back', var=2, vol=.95, dist=20)
+def _(k):
+    s = .95
+
+    def caw(m, f, seed):
+        x = T(m)
+        fr = f * (1 + .10 * np.sin(np.pi * np.clip(x / m, 0, 1))) * (1 - .16 * x / m) * (1 + .02 * wobble(m, 60, 1, seed))
+        raw = saw(fr, m, seed) * (.62 + .38 * np.sign(np.sin(2 * np.pi * 74 * x))) + noise(m, seed + 1, .2) * .35
+        v = bp(raw, 750, 1250) * 1.2 + bp(raw, 1500, 2300) * 1.0 + bp(raw, 2700, 3600) * .35
+        return v * env(m, (0, 0), (.02, 1), (m * .6, .85), (m, 0))
+    return reverb(drive(mix(s, (caw(.30, 470 - 20 * k, 9740 + k), 0, 1.0), (caw(.38, 440 - 20 * k, 9745 + k), .40, .85)), 1.6), .5, .16, hi=5200)

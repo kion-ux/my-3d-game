@@ -25,6 +25,8 @@ public final class NinjaKeys {
     public static final NinjaKey VIEW = key("view", GLFW.GLFW_KEY_V, false);
     public static final NinjaKey CHAKRA = key("chakra", GLFW.GLFW_KEY_LEFT_ALT, false);
     public static final NinjaKey LIST = key("list", GLFW.GLFW_KEY_TAB, false);
+    /** 化身の面を着ける */
+    public static final NinjaKey KESHIN = key("keshin", GLFW.GLFW_KEY_COMMA, false);
     public static final NinjaKey LOCK = add(new NinjaKey("lock", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, false));
 
     private NinjaKeys() {}

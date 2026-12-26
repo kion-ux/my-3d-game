@@ -5,5 +5,7 @@ public final class SatonFx {
     private SatonFx() {}
 
     public static void init() {
+        SunaTsunamiFx.register();
+        KuroganeFx.register();
     }
 }

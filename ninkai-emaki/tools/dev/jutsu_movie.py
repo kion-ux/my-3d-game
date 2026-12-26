@@ -7,6 +7,7 @@
   --draft     20fps・小さめ・音なし。構図と間の確認用（数倍速い）
   --each 4    一覧に並べるコマの間隔（tick）   --from -26 --to 150  一覧にする範囲
   --hurt      途中で的が反撃する代わりに、しゃがんで抜ける操作を1回入れる（抜けた後の画面の確認）
+  --follow 150  放ってから150tick後に追撃を出す
   --setup f   台本の命令を足す（地形・的）。1行1命令
 """
 import argparse
@@ -44,7 +45,9 @@ def script(o, jobs):
                 L += [f'wait {j["lead"] + o.hold}', D + 'release']
             else:
                 L += ['wait 2', D + 'release', f'wait {max(1, j["lead"] - 2)}']
-            L += [f'wait {o.len // 3}', 'key down key.sneak', 'wait 4', 'key up key.sneak', f'wait {o.len - o.len // 3 - 4}'] if o.hurt else [f'wait {o.len}']
+            if o.follow:
+                L += [f'wait {o.follow}', D + 'follow']
+            L += [f'wait {o.len // 3}', 'key down key.sneak', 'wait 4', 'key up key.sneak', f'wait {o.len - o.len // 3 - 4}'] if o.hurt else [f'wait {o.len - o.follow}']
             L += ['film stop', D + 'cancel', 'fast 40']
     return '\n'.join(L + ['quit']) + '\n'
 
@@ -84,7 +87,7 @@ def main():
     a.add_argument('out')
     a.add_argument('ids', nargs='+')
     a.add_argument('--views', default='tp,fp')
-    for k, v in dict(len=190, hold=20, dist=14, time=6000, mobs=4, each=4, to=170).items():
+    for k, v in dict(len=190, hold=20, dist=14, time=6000, mobs=4, each=4, to=170, follow=0).items():
         a.add_argument('--' + k, type=int, default=v)
     a.add_argument('--from', dest='first', type=int, default=-26)
     for k in ('draft', 'hurt'):

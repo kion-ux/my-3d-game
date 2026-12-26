@@ -83,6 +83,8 @@ final class FudeMoji {
     /** 走り抜ける体に付いて進む画。置き去りにすると、後ろのカメラを塞ぐ */
     private boolean along;
     private int keep = KEEP, dryLen = DRY;
+    /** 一人称で相手が目の前に居る時、字を手前へ小さく寄せる。見かけの大きさは変わらず、相手の体に埋まらない */
+    private float near = 1, nearWas = 1;
 
     private FudeMoji(MeleeCut cut, boolean glyph, float size, double depth) {
         fx = cut.fx;
@@ -93,6 +95,8 @@ final class FudeMoji {
         yaw = who.getViewYRot(1);
         pos = was = home();
         dir = Vec3.directionFromRotation(0, yaw);
+        near = nearWas = room();
+        pos = was = home();
         node = fx.draw(-1, (d, t, age) -> render(d));
         fx.every(400, i -> tick());
     }
@@ -176,13 +180,28 @@ final class FudeMoji {
     private Vec3 home() {
         Vec3 at = who.position().add(0, who.getBbHeight() * (glyph ? size < 1 ? 0.92 : 0.98 : 0.66), 0), f = Vec3.directionFromRotation(0, yaw);
         if (depth < 1) return at.add(f.scale(depth));
-        BlockHitResult h = who.level().clip(new ClipContext(at, at.add(f.scale(depth + 0.3)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who));
-        return at.add(f.scale(h.getType() == HitResult.Type.MISS ? depth : Math.max(0.8, h.getLocation().distanceTo(at) - 0.3)));
+        BlockHitResult h = who.level().clip(new ClipContext(at, at.add(f.scale(depth * near + 0.3)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who));
+        return at.add(f.scale(h.getType() == HitResult.Type.MISS ? depth * near : Math.max(0.8 * near, h.getLocation().distanceTo(at) - 0.3)));
+    }
+
+    /** 字の立つ所まで、何割の奥行きが空いているか */
+    private float room() {
+        if (!glyph || size >= 1) return 1;
+        Vec3 eye = who.getEyePosition(), f = Vec3.directionFromRotation(0, yaw);
+        double free = depth;
+        for (LivingEntity t : who.level().getEntitiesOfClass(LivingEntity.class, who.getBoundingBox().inflate(3), t -> t != who && t.isAlive())) {
+            Vec3 to = t.position().subtract(eye).multiply(1, 0, 1);
+            double go = to.dot(f), half = t.getBbWidth() * 0.5;
+            if (go > 0 && to.subtract(f.scale(go)).length() < half + 0.9) free = Math.min(free, go - half - 0.35);
+        }
+        return (float) Mth.clamp(free / depth, 0.42, 1);
     }
 
     private void tick() {
         if (!node.alive()) return;
         was = pos;
+        nearWas = near;
+        near = Mth.lerp(0.6F, near, stamped >= HOLD ? 1 : room());
         if (stamped >= 0 && stamped++ >= HOLD) {
             if (flown < 0) flown = 0;
             double step = speed * Math.min(1, 0.35 + flown * 0.35);
@@ -239,7 +258,7 @@ final class FudeMoji {
     private Vec3 world(Stroke s, float t) {
         s.shape.at(t, o);
         Vec3 f = Vec3.directionFromRotation(0, yaw), r = f.cross(SumiInk.UP);
-        return pos.add(r.scale(o[0] * size)).add(0, o[1] * size, 0).add(f.scale(o[2] * size));
+        return pos.add(r.scale(o[0] * size * near)).add(0, o[1] * size * near, 0).add(f.scale(o[2] * size * near));
     }
 
     private void render(FxDraw d) {
@@ -249,7 +268,7 @@ final class FudeMoji {
         Vec3 at = was.lerp(pos, partial), f = Vec3.directionFromRotation(0, yaw), r = f.cross(SumiInk.UP);
         // 印を捺す一瞬、字が締まってから弾ける
         float snap = stamped < 0 ? 0 : Mth.sin(Mth.clamp((stamped + partial) / (HOLD + 1F), 0, 1) * Mth.PI) * 0.10F;
-        float k = size * grow * (1 - snap);
+        float k = size * grow * (1 - snap) * Mth.lerp(partial, nearWas, near);
         for (Stroke s : strokes) {
             float p = s.progress(partial);
             if (p <= 0) continue;

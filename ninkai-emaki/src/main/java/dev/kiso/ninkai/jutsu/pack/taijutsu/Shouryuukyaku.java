@@ -90,7 +90,7 @@ public final class Shouryuukyaku extends Jutsu {
         }
         if (a.dropping) {
             if (a.sink > 0) a.sink--;
-            else if (a.next == 0 && !w.onGround() && !w.isInWater()) HitStop.set(w, new Vec3(a.dir.x * 0.05, -1.7, a.dir.z * 0.05));
+            else if (a.next == 0 && !w.onGround() && !w.isInWater()) HitStop.set(w, new Vec3(a.dir.x * -0.24, -1.7, a.dir.z * -0.24)); // 割れ目の縁へ、相手から少し退いて降りる
             else if (a.next == 0) {
                 heel(ctx, w.position(), a);
                 finish(a, w);

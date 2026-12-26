@@ -233,14 +233,14 @@ final class ShouryuukyakuFx {
     /** 昇った龍が返ってくる。落ちる相手に巻きついて、頭から地へ潜る */
     private static void plunge(FxContext c, Entity foe) {
         FxModel head = new FxModel("jutsu/suiryuu").play("roar");
-        Vec3 side = new Vec3(-c.dir.z, 0, c.dir.x), top = c.pos.add(c.dir.scale(1.6)).add(0, 3.6, 0);
+        Vec3 side = new Vec3(-c.dir.z, 0, c.dir.x), top = c.pos.add(c.dir.scale(1.5)).add(0, 2.4, 0);
         FxSerpent ryuu = ryuu(head, 6.4F, 0.27F).start(top, new Vec3(side.x, -0.6, side.z)).swim(0.08F, 3F, 0.3F);
         Vec3[] last = {foe.position()};
         float[] down = {-1};
         c.draw(30, (d, t, age) -> {
             if (!foe.isRemoved()) last[0] = foe.getPosition(d.partial());
-            if (down[0] < 0 && age > 6 && (foe.onGround() || foe.isInWater() || age > 16)) down[0] = age;
-            float k = CoreCurve.smooth(age / 6F), a = 1.1F + age * 0.62F, r = 1.7F - 0.75F * k, sink = down[0] < 0 ? 0 : (age - down[0]) * 0.55F;
+            if (down[0] < 0 && age > 4 && (foe.onGround() || foe.isInWater() || age > 16)) down[0] = age;
+            float k = CoreCurve.smooth(age / 3.2F), a = 1.1F + age * 0.62F, r = 1.7F - 0.75F * k, sink = down[0] < 0 ? 0 : (age - down[0]) * 0.55F;
             Vec3 p = last[0].add(c.dir.scale(Mth.cos(a) * r)).add(side.scale(Mth.sin(a) * r)).add(0, Mth.lerp(k, top.y - last[0].y, 0.5) - sink, 0);
             ryuu.follow(p, d.time()).dying(CoreCurve.smooth((age - 13) / 15F)).draw(d);
         });

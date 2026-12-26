@@ -110,7 +110,8 @@ final class Sumi {
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
             Vec3 left = new Vec3(cam.getLeftVector()), up = new Vec3(cam.getUpVector());
             // 1コマ目から開ききり、根元から痩せて先だけが飛ぶ
-            float open = 0.8F + 0.35F * CoreCurve.out(age / 1.2F), tail = 0.75F * CoreCurve.smooth((age - 0.8F) / (life - 0.8F));
+            // 目の前で開く時は小さく。相手の姿を隠さない
+            float open = (0.8F + 0.35F * CoreCurve.out(age / 1.2F)) * Math.min(1, 0.30F * (float) cam.getPosition().distanceTo(at) / size), tail = 0.75F * CoreCurve.smooth((age - 0.8F) / (life - 0.8F));
             ivory.erode(CoreCurve.in(k) * 0.7F);
             for (int i = 0; i < n; i++) {
                 Vec3 dir = left.scale(Mth.cos(turn[i])).add(up.scale(Mth.sin(turn[i])));

@@ -30,7 +30,7 @@ def script(o, jobs):
     # 大きさの物差し: 参道・石垣と板塀・木立・岩・池
     L += [f'cmd fill -6 {g - 1} -1 34 {g - 1} 1 minecraft:dirt_path', f'cmd fill 4 {g} -13 26 {g} -13 ninkai:ishigaki_kirikomi', f'cmd fill 4 {g + 1} -13 26 {g + 2} -13 minecraft:spruce_planks', f'cmd fill 4 {g + 3} -13 26 {g + 3} -13 minecraft:deepslate_tile_slab',
           f'cmd fill 20 {g - 1} 10 26 {g - 1} 15 minecraft:water', f'cmd fill 30 {g} -8 33 {g + 3} -5 minecraft:mossy_cobblestone', f'cmd fill 31 {g + 4} -7 32 {g + 5} -6 minecraft:mossy_cobblestone']
-    L += [f'cmd place feature minecraft:{k} {x} {g} {z}' for k, x, z in (('cherry_bees_005', 28, 7), ('oak', 6, 21), ('spruce', -8, -9), ('spruce', 38, 2), ('cherry_bees_005', 15, -19), ('spruce', 24, -20), ('oak', -9, 10), ('spruce', 40, -12), ('spruce', 34, 18))]
+    L += [f'cmd place feature minecraft:{k} {x} {g} {z}' for k, x, z in (('cherry_bees_005', 24, -24), ('oak', 6, 21), ('spruce', -8, -9), ('spruce', 38, 2), ('cherry_bees_005', 15, -19), ('spruce', 33, -22), ('oak', -9, 10), ('spruce', 40, -12), ('spruce', 34, 18))]
     L += ['cmd kill @e[type=item]', 'ready 260', 'key tap key.ninkai.mode', 'wait 25']
     if o.setup:
         L += [x.strip() for x in open(o.setup) if x.strip()]

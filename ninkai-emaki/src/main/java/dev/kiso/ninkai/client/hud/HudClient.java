@@ -96,6 +96,10 @@ public final class HudClient {
     /** 見せ場の間と、専用の照準を出す間は、バニラと肩越し用の照準を止める */
     private static void hideOthers(RenderGuiLayerEvent.Pre e) {
         ResourceLocation n = e.getName();
+        if (Stage.isQuiet() && (n.equals(VanillaGuiLayers.HOTBAR) || n.equals(VanillaGuiLayers.EXPERIENCE_BAR) || n.equals(VanillaGuiLayers.EXPERIENCE_LEVEL) || n.equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) {
+            e.setCanceled(true);
+            return;
+        }
         if (!n.equals(VanillaGuiLayers.CROSSHAIR) && !n.equals(AIM_RETICLE) && !n.equals(AIM_LOCK)) return;
         if (Stage.isQuiet() || CenterPart.ownCrosshair() && !(n.equals(VanillaGuiLayers.CROSSHAIR) && Hud.debugOpen())) e.setCanceled(true);
     }

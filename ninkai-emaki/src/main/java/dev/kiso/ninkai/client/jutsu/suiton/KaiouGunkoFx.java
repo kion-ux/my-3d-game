@@ -125,7 +125,9 @@ final class KaiouGunkoFx {
         // 三枚目: 決めの一枚。水柱に立つ背中の向こう、皇が月を横切る
         cuts.cut(29).from(cuts.me(-2.4, -0.4, -9.0)).to(cuts.me(-1.6, -0.9, -11.5)).look(cuts.me(0.8, 3.2, 6)).lookTo(cuts.me(-0.4, 3.6, 6)).fov(0.10F, 0.16F).roll(2, -2).ease(CutList::linear).free().wipe(Sakuga.Wipe.SUMI, 9, 0xE6E0C4);
         // 四枚目: 引き。太鼓の連打とともに、六頭が一列の弧になって術者の頭上を渡る
-        cuts.cut(57).from(cuts.me(1.5, -1.2, -17)).to(cuts.me(-1.0, -3.4, -23)).look(cuts.me(-1, 3.4, 4)).lookTo(cuts.me(0.5, 4.6, 4)).fov(0.14F, 0.20F).roll(-2, 2).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 8, 0x1D5F84);
+        cuts.cut(33).from(cuts.me(1.5, -1.2, -17)).to(cuts.me(0.1, -2.6, -20.5)).look(cuts.me(-1, 3.4, 4)).lookTo(cuts.me(0.5, 4.6, 4)).fov(0.14F, 0.20F).roll(-2, 2).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 8, 0x1D5F84);
+        // 五枚目: 術者のすぐ後ろから真上を仰ぐ。腹を見せた群れが頭上を越える
+        cuts.cut(24).from(cuts.me(1.3, 0.5, -3.0)).to(cuts.me(0.9, 0.3, -3.9)).look(cuts.me(0, 8.5, 5)).lookTo(cuts.me(0.3, 7.5, 6)).fov(0.18F, 0.26F).roll(6, -3).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 6, 0xDDF6FF);
         int b = KaiouGunko.RISE + KaiouGunko.BREACH, w = KaiouGunko.RISE + KaiouGunko.ROW1;
         cuts.gaze(3, 4, () -> home.add(f.scale(4)), 0.35F, 0, -0.1F).gaze(KaiouGunko.RISE + 4, 8, () -> moon, 0.45F, -2, 0.3F).gaze(b + 4, 8, king, 0.80F, 3, 0).gaze(b + 20, 9, king, 0.65F, 0, 0).gaze(w + 4, 10, () -> home.add(f.scale(7)).add(0, 17.5, 0), 0.80F, -3, 0.2F).gaze(w + 50, 12, null, 0);
         cuts.out(10).play();

@@ -31,7 +31,7 @@ import org.slf4j.Logger;
 /** {@link Sakuga} の描画。手の後・画面演出の前に、描き方 → カットイン → 場面転換と止め絵 の順で重ねる。失敗したら作画だけを止める */
 public final class SakugaGl {
     private static final Logger LOG = LogUtils.getLogger();
-    @Nullable private static FxShader face, wipe, look;
+    @Nullable private static FxShader face, wipe, look, koma;
     private static TextureTarget last, kept, offscreen, world;
     private static boolean broken, worldReady, drawing;
     private static double clock;
@@ -39,10 +39,11 @@ public final class SakugaGl {
     private SakugaGl() {}
 
     static void reload(ResourceManager rm) {
-        for (FxShader s : new FxShader[] {face, wipe, look}) if (s != null) s.delete();
+        for (FxShader s : new FxShader[] {face, wipe, look, koma}) if (s != null) s.delete();
         face = FxShader.load(rm, "fx_screen", "sakuga_men");
         wipe = FxShader.load(rm, "fx_screen", "sakuga_wipe");
         look = FxShader.load(rm, "fx_screen", "sakuga_look");
+        koma = FxShader.load(rm, "fx_screen", "sakuga_koma");
         broken = false;
     }
 
@@ -75,6 +76,7 @@ public final class SakugaGl {
                 }
             }
             if (Sakuga.look != null && look != null && worldReady && !FxShared.shaderPack()) look(partial);
+            if (Sakuga.koma > 0 && koma != null) koma(partial);
             if (Sakuga.who != null && face != null) face(Sakuga.who, partial);
             if (wipe != null && kept != null && (Sakuga.wipe != null || Sakuga.holdTicks > 0)) wipe(partial);
             if (Sakuga.armed()) {
@@ -192,6 +194,45 @@ public final class SakugaGl {
             case DOTON, EITON, SATON, MOKUTON, KUCHIYOSE, HIDEN -> 4;
             default -> 0;
         };
+    }
+
+    // ------------------------------------------------------------ 印の小窓
+
+    /** 手元を狙う向き。右への角度, 上への角度, 距離, 手から胸への寄せ, 画角 */
+    private static final float[][] KOMA = {{18, -16, 1.15F, 0.10F, 44}, {-62, 4, 1.25F, 0.22F, 46}, {34, 40, 1.35F, 0.25F, 44}, {-24, -30, 1.45F, 0.45F, 48}, {70, 10, 1.2F, 0.2F, 44}};
+
+    private static void koma(float partial) {
+        LivingEntity e = Minecraft.getInstance().player;
+        if (e == null) return;
+        float[] k = KOMA[Math.floorMod(Sakuga.komaIndex * 2 + Sakuga.komaSerial, KOMA.length)];
+        float a = Sakuga.komaAge + partial, in = Sakuga.koma >= 1 ? 1 : Mth.clamp((Sakuga.koma + (Sakuga.komaOut ? -partial : partial) * 0.34F), 0, 1);
+        Vec3 feet = e.getPosition(partial), hands = BoneSources.pos(e, "hand_r", partial, 0, 0, 0).lerp(BoneSources.pos(e, "hand_l", partial, 0, 0, 0), 0.5).subtract(feet), head = BoneSources.pos(e, "head", partial, 0, 2, 0).subtract(feet);
+        Vec3 at = hands.lerp(head, k[3]);
+        float yaw = (Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot) + 180 + k[0]) * Mth.DEG_TO_RAD, up = k[1] * Mth.DEG_TO_RAD, far = k[2] * (1.06F - 0.10F * Math.min(1, a / 5));
+        // 体の正面に回り込んだ点から見る
+        Vec3 dir = new Vec3(Mth.sin(yaw) * Mth.cos(up), Mth.sin(up), -Mth.cos(yaw) * Mth.cos(up)), cam = at.add(dir.scale(far));
+        RenderTarget m = main();
+        float aspect = m.width / (float) m.height;
+        offscreen = fit(offscreen, true);
+        offscreen.setClearColor(0, 0, 0, 0);
+        offscreen.clear(Minecraft.ON_OSX);
+        offscreen.bindWrite(true);
+        Vec3 r = dir.cross(new Vec3(0, 1, 0)).normalize();
+        draw(e, partial, new Matrix4f().setPerspective(k[4] * Mth.DEG_TO_RAD, aspect, 0.05F, 48F), new Matrix4f().lookAt(v(cam), v(at), new Vector3f(0, 1, 0)), v(dir.scale(0.6).add(0, 0.6, 0).add(r.scale(0.6)).normalize()));
+        m.bindWrite(true);
+        StageGl.flat();
+        GlStateManager._enableBlend();
+        GlStateManager._blendFuncSeparate(GL11C.GL_SRC_ALPHA, GL11C.GL_ONE_MINUS_SRC_ALPHA, 0, 1);
+        koma.use();
+        StageGl.tiles(koma);
+        StageGl.bind(3, offscreen.getColorTextureId());
+        float pop = 1 + 0.10F * (float) Math.exp(-a * 0.9F), slide = 1 - ease(in), flash = Sakuga.komaIndex >= 0 && a < 3 ? (1 - a / 3) * (FxShared.photosensitive() ? 0.15F : 0.8F) : 0;
+        size(koma).set("Face", 3).set("Band", 1 - Sakuga.KOMA_X / aspect + slide * 0.35F, Sakuga.KOMA_Y, 0.135F * pop, 0.265F * pop).set("Move", 0.16F, 1, (float) (clock % 600), 0.80F * pop);
+        School s = Sakuga.komaSchool;
+        rgb(koma, "Main", s.main, 1);
+        rgb(koma, "Bright", s.bright, flash);
+        rgb(koma, "Dark", s.dark, Mth.frac(Sakuga.komaIndex * 0.37F));
+        StageGl.triangle();
     }
 
     /** 斜め上からの強い光。セル画のように、光と影をはっきり分ける */

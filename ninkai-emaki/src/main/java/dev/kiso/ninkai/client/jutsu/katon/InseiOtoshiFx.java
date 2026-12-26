@@ -199,10 +199,10 @@ final class InseiOtoshiFx {
                 // 二: 背中越しに見上げる。割れて欠け落ちる空と、覗く岩
                 l.cut(27).from(l.me(-1.1, 0.45, -3.0)).to(l.me(-1.6, 0.35, -4.6)).look(l.me(0, 8.6, 8)).lookTo(l.me(0, 8.8, 9)).fov(0.14F, 0.24F).roll(3, 0).wipe(Sakuga.Wipe.YABURE, 8, 0xFF8A3A);
                 // 三: 岩の肩のすぐ脇から、ほぼ真下を見下ろす。豆粒の術者と、広がる影。空は入れない
-                l.cut(22).from(() -> pos.add(s.scale(R * 1.22)).add(0, R * 0.08, 0).subtract(f.scale(R * 0.45))).look(() -> at.lerp(o, 0.48).add(s.scale(R * 0.55))).fov(-0.34F, -0.30F).roll(-5, 0).ease(CutList::linear).free();
+                l.cut(14).from(() -> pos.add(s.scale(R * 1.22)).add(0, R * 0.08, 0).subtract(f.scale(R * 0.45))).look(() -> at.lerp(o, 0.48).add(s.scale(R * 0.55))).fov(-0.34F, -0.30F).roll(-5, 0).ease(CutList::linear).free();
                 // 四: 影の縁の地面すれすれから、覆いかぶさる岩の腹。落ちた瞬間に五の引きへ切り替わる（描画が遅れても、割れ目が先に来ない）
                 CutList.Spot low = l.aim(at, lr * 4.5, 0.6, 12.5), low2 = l.aim(at, lr * 5.5, 0.5, 14.5), wide = l.aim(at, lr * 40, 2.0, 10), high = l.aim(at, lr * 27, 12.5, 9);
-                l.cut(DROP - 1 - (OPEN - 7) - 49).from(() -> struck() ? wide.get() : low.get()).to(() -> struck() ? wide.get() : low2.get()).look(() -> struck() ? at.add(0, 13, 0) : at.lerp(pos, 0.46)).lookTo(() -> struck() ? at.add(0, 13, 0) : at.lerp(pos, 0.56)).fov(0.10F, 0.18F).roll(4, 0).free().wipe(Sakuga.Wipe.SUMI, 8, 0x8C1E10);
+                l.cut(DROP - 1 - (OPEN - 7) - 41).from(() -> struck() ? wide.get() : low.get()).to(() -> struck() ? wide.get() : low2.get()).look(() -> struck() ? at.add(0, 13, 0) : at.lerp(pos, 0.46)).lookTo(() -> struck() ? at.add(0, 13, 0) : at.lerp(pos, 0.56)).fov(0.10F, 0.18F).roll(4, 0).free().wipe(Sakuga.Wipe.SUMI, 8, 0x8C1E10);
                 // 五: 真横からの引き。一気に落ちて、爆ぜる。そのまま昇って、窪地を覗き込む
                 l.cut(38).from(wide).to(high).look(CutList.at(at.add(0, 14, 0))).lookTo(CutList.at(at.add(0, 1.5, 0))).fov(0.18F, 0.06F).ease(CutList::inOut).free();
             }

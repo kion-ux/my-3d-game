@@ -172,8 +172,8 @@ final class YamakuzushiFx {
             Vec3 src = way.src();
             // 一: 術者の前の地面すれすれから。背後で山が生える
             l.cut(23).from(l.me(2.0, 0.35, 5.2)).to(l.me(1.5, 0.3, 4.2)).look(l.me(-0.2, 1.7, 0)).lookTo(() -> src.add(0, 9 * S, 0).lerp(who.position().add(0, 2, 0), 0.45)).fov(0.10F, 0.26F).roll(-5, -1);
-            // 二: 術者の背中越しに見上げる。根と土の腹が頭上を渡る
-            l.cut(OVER - 5 - 23).from(l.me(-1.1, 0.4, -3.2)).to(l.me(-1.4, 0.5, -4.0)).look(l.me(0, 7.5, 1.5)).lookTo(() -> centre(0).add(0, 2 * S, 0).lerp(who.position().add(0, 6, 9), 0.4)).fov(0.22F, 0.24F).roll(4, 0).wipe(Sakuga.Wipe.SUMI, 8, 0xD8B068);
+            // 二: 術者の斜め前の地面から見上げる。根と土の腹が頭上を渡る
+            l.cut(OVER - 5 - 23).from(l.me(9.5, 0.5, 7.5)).to(l.me(11.0, 0.6, 5.0)).look(() -> centre(0).add(0, 1.5 * S, 0).lerp(who.position().add(0, 1.6, 0), 0.42)).fov(0.20F, 0.26F).roll(5, -2).wipe(Sakuga.Wipe.SUMI, 8, 0xD8B068);
             if (low) {
                 l.cut(HIT + 16 - (OVER - 5)).from(l.me(1.4, 0.6, -3.4)).to(l.me(1.6, 0.5, -4.4)).look(() -> at.add(0, 4, 0)).fov(0.10F, 0.16F);
                 l.cut(40).from(l.me(1.8, 1.0, -4.4)).to(l.me(2.0, 1.6, -5.4)).look(() -> at.add(0, 2.5, 0)).fov(0.10F, 0.06F);

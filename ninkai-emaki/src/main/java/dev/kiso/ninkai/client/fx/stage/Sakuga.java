@@ -71,6 +71,13 @@ public final class Sakuga {
     static boolean grab;
     @Nullable static Look look;
     static int lookAge, lookIn, lookHold, lookOut, lookInk, lookLight;
+    /** 印の小窓。中心は右端から KOMA_X、下から KOMA_Y（画面の高さ=1） */
+    static final float KOMA_X = 0.27F, KOMA_Y = 0.60F;
+    static float koma;
+    static int komaIndex = -1, komaAge, komaSerial;
+    static boolean komaOut;
+    static School komaSchool = School.NINPO;
+    @Nullable private static dev.kiso.ninkai.jutsu.HandSign komaSign;
     @Nullable static LivingEntity who;
     static Men men = Men.OBI;
     static School school = School.NINPO;
@@ -143,6 +150,7 @@ public final class Sakuga {
         wipe = null;
         look = null;
         who = null;
+        koma = 0;
         holdTicks = armed = 0;
         grab = false;
     }
@@ -177,6 +185,45 @@ public final class Sakuga {
         }
     }
 
+    /** 印を結ぶ間、手元を写す小窓。印が進むたびに向きが変わる */
+    private static void weave() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        CastState st = p == null ? null : CastState.of(p);
+        boolean on = st != null && st.phase == CastState.Phase.SIGNS && !st.manual && st.jutsu != null && !st.signs.isEmpty() && who == null && st.jutsu.rank().ordinal() >= JutsuRank.A.ordinal()
+            && MoveClientConfig.CUTIN.get() && MoveClientConfig.CUTS.get().allows(st.jutsu.rank()) && p.hurtTime == 0;
+        komaOut = !on;
+        koma = Math.max(0, Math.min(1, koma + (on ? 0.34F : -0.34F)));
+        komaAge++;
+        if (!on) return;
+        komaSchool = st.jutsu.school();
+        int i = st.signIndex();
+        if (i != komaIndex || st.serial != komaSerial) {
+            komaIndex = i;
+            komaSerial = st.serial;
+            komaAge = 0;
+            komaSign = st.signs.get(i);
+        }
+    }
+
+    /** 小窓に添える印の字。出ていなければ null */
+    @Nullable
+    public static String komaKanji() {
+        return koma > 0.3F && !komaOut && komaSign != null ? komaSign.kanji : null;
+    }
+
+    /** 字が捺されてからの tick と、小窓の中心（右端から・上から。画面の高さ=1） */
+    public static float komaAge(float partial) {
+        return komaAge + partial;
+    }
+
+    public static float komaX() {
+        return KOMA_X;
+    }
+
+    public static float komaY() {
+        return 1 - KOMA_Y;
+    }
+
     private static int serial = -1;
     private static boolean opened, named, titled;
 
@@ -187,6 +234,7 @@ public final class Sakuga {
 
     static void tick() {
         cast();
+        weave();
         LocalPlayer me = Minecraft.getInstance().player;
         // 襲われている時と、しゃがんだ時は、すぐ視界を返す
         if (who != null && who == me && (me.hurtTime > 0 && me.hurtTime == me.hurtDuration || Minecraft.getInstance().options.keyShift.isDown())) {
@@ -205,7 +253,7 @@ public final class Sakuga {
     }
 
     static boolean active() {
-        return armed > 0 || wipe != null || holdTicks > 0 || look != null || who != null;
+        return armed > 0 || wipe != null || holdTicks > 0 || look != null || who != null || koma > 0;
     }
 
     static float lookWeight(float partial) {

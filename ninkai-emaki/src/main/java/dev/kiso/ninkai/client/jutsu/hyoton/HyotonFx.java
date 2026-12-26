@@ -5,5 +5,11 @@ public final class HyotonFx {
     private HyotonFx() {}
 
     public static void init() {
+        HyougarouFx.register();
+        HyouzoushinFx.register();
+        FubukiFx.register();
+        HyoujintouFx.register();
+        HyoubakuFx.register();
+        HakuginSekaiFx.register();
     }
 }

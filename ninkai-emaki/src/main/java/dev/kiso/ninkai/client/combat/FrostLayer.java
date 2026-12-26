@@ -19,13 +19,26 @@ public final class FrostLayer<T extends LivingEntity, M extends EntityModel<T>> 
     private static final ResourceLocation[] TEXTURES = {
         NkId.of("textures/combat/frost_0.png"), NkId.of("textures/combat/frost_1.png"), NkId.of("textures/combat/frost_2.png")};
 
+    /** 透明な氷に閉じ込められた者（id → 終わる gameTime）。霜で塗りつぶさず、術の側が描く氷を通して姿を見せる */
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap CLEAR = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+
+    /** 術の演出が自前の氷を描く時に呼ぶ。ticks の間、凍結の殻（{@link IceRenderer}）と濃い霜を出さない。0 で解除 */
+    public static void clear(net.minecraft.world.entity.Entity e, int ticks) {
+        if (ticks <= 0) CLEAR.remove(e.getId());
+        else CLEAR.put(e.getId(), e.level().getGameTime() + ticks);
+    }
+
+    static boolean isClear(net.minecraft.world.entity.Entity e) {
+        return !CLEAR.isEmpty() && CLEAR.get(e.getId()) > e.level().getGameTime();
+    }
+
     public FrostLayer(RenderLayerParent<T, M> parent) {
         super(parent);
     }
 
     /** 0=霜なし 1..4=凍えの段階 5=凍結。自作モデルのレンダラもこれと {@link #texture} で霜を重ねられる */
     public static int level(LivingEntity e) {
-        return CombatState.has(e, NkEffects.FROZEN) ? 5 : CombatState.chill(e);
+        return CombatState.has(e, NkEffects.FROZEN) ? isClear(e) ? 2 : 5 : CombatState.chill(e);
     }
 
     public static ResourceLocation texture(int level) {

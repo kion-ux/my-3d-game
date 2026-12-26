@@ -12,6 +12,7 @@ import dev.kiso.ninkai.jutsu.pack.futon.Kamaitachi;
 import dev.kiso.ninkai.jutsu.pack.futon.Kazenori;
 import dev.kiso.ninkai.jutsu.pack.futon.Kuudan;
 import dev.kiso.ninkai.jutsu.pack.futon.Ohougi;
+import dev.kiso.ninkai.jutsu.pack.futon.RasenKazaguruma;
 import dev.kiso.ninkai.jutsu.pack.futon.Senpuujin;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -36,6 +37,9 @@ public final class FutonPack {
 
     public static final DeferredHolder<Jutsu, Ohougi> OHOUGI = NkJutsu.register(S, "ohougi",
         () -> new Ohougi(Jutsu.props(S, JutsuRank.B, HITSUJI, MI, USHI, TORI).chakra(35).cooldown(200).mode(3).pose("cast_scroll").ai(2, 14)));
+
+    public static final DeferredHolder<Jutsu, RasenKazaguruma> RASEN_KAZAGURUMA = NkJutsu.register(S, "rasen_kazaguruma",
+        () -> new RasenKazaguruma(Jutsu.props(S, JutsuRank.S, GASSHO, TATSU, NE, TORA, UMA, TORA, TORI).chakra(85).cooldown(700).charge(50).pose("cast_orb_raise").ai(10, 36)));
 
     private FutonPack() {}
 

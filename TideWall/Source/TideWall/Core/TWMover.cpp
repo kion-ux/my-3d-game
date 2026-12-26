@@ -13,6 +13,9 @@ static constexpr double TWMvWallSlope = 0.28;            // |n.z| がこれ未�
 static constexpr double TWMvWallGap = 6.0;
 static constexpr double TWMvClimbCos = 0.788;            // cos 38°
 static constexpr double TWMvZipDrop = 195.0;
+static constexpr double TWMvZipPostGap = 200.0;     // 柱の手前で放す距離。降り立ってから柱に着くくらい
+static constexpr double TWMvZipBrake = 2500.0;      // 終点前の減速 (cm/s^2)
+static constexpr double TWMvZipArrive = 300.0;      // 放すときの速さ
 
 static FVector TWMvUnit(const FVector& V, const FVector& Fallback)
 {
@@ -154,7 +157,7 @@ void FTWMover::Launch(const FVector& V, bool bReplaceZ)
 	}
 }
 
-void FTWMover::StartZip(const TArray<FVector>& Points, double StartDistance, int32 Hand)
+void FTWMover::StartZip(const TArray<FVector>& Points, double StartDistance, int32 Hand, bool bPostAtEnd)
 {
 	ZipPoints.Reset();
 	for (const FVector& P : Points)
@@ -176,6 +179,7 @@ void FTWMover::StartZip(const TArray<FVector>& Points, double StartDistance, int
 		Total += FVector::Dist(ZipPoints[I - 1], ZipPoints[I]);
 	}
 	ZipDist = FMath::Clamp(TWMvNumber(StartDistance, 0.0), 0.0, Total);
+	ZipStop = bPostAtEnd ? FMath::Max(Total - TWMvZipPostGap, 1.0) : 0.0;
 	double Left = ZipDist;
 	FVector Dir = TWMvUnit(ZipPoints[1] - ZipPoints[0], FVector::ForwardVector);
 	for (int32 I = 1; I < ZipPoints.Num(); ++I)
@@ -2330,8 +2334,14 @@ void FTWMover::TickZip(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 	}
 
 	ZipSpeed = FMath::Clamp(ZipSpeed - Cfg.ZipAccel * Dir.Z * Dt, FMath::Min(500.0, Cfg.ZipMaxSpeed), Cfg.ZipMaxSpeed);
+	if (ZipStop > 0.0)
+	{
+		const double Room = FMath::Max(ZipStop - ZipDist, 0.0);
+		ZipSpeed = FMath::Min(ZipSpeed, FMath::Sqrt(TWMvZipArrive * TWMvZipArrive + 2.0 * TWMvZipBrake * Room));
+	}
 	ZipDist += ZipSpeed * Dt;
 	const FVector Line = At(ZipDist, Dir, bEnd);
+	bEnd = bEnd || (ZipStop > 0.0 && ZipDist >= ZipStop);
 	// 掴まった直後は線の真下へ滑らかに寄せる
 	const FVector Hang = Line - Up * TWMvZipDrop;
 	const FVector Carry = Dir * (ZipSpeed * Dt);
@@ -2349,7 +2359,7 @@ void FTWMover::TickZip(double Dt, const FTWMoveInput& In, const ITWWorldQuery& W
 	}
 	if (bEnd)
 	{
-		Velocity = Dir * (ZipSpeed * 0.8);
+		Velocity = Dir * (ZipStop > 0.0 ? ZipSpeed : ZipSpeed * 0.8);
 		StopZip(true);
 	}
 }

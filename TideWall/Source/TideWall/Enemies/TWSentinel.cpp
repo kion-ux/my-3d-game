@@ -132,13 +132,17 @@ void ATWSentinel::Walk(double Dt)
 	{
 		ETWNavLink Via = ETWNavLink::Walk;
 		const FVector To = Steer(Via);
-		if (Via != ETWNavLink::Walk && Squat < 0.25)
+		if (Via == ETWNavLink::Walk)
+		{
+			const FVector Flat = TWHorizontal(To - Before);
+			Wish = Flat.GetSafeNormal() * FMath::Min(Brain.Cfg.Speed, Flat.Size() * 3.0 + 60.0);
+		}
+		else if (Squat < 0.25)
 		{
 			StartHop(To);
 			return;
 		}
-		const FVector Flat = TWHorizontal(To - Before);
-		Wish = Flat.GetSafeNormal() * FMath::Min(Brain.Cfg.Speed, Flat.Size() * 3.0 + 60.0);
+		// 着地の沈み込みが戻るまでは縁で待つ。跳ぶ先へ歩くと、跳ぶ前に落ちる
 	}
 	if (bFloor && !bStunned)
 	{
@@ -164,9 +168,9 @@ void ATWSentinel::Walk(double Dt)
 			}
 			bFloor = true;
 		}
-		else
+		else if (!bFloor || !Hit.bStartPenetrating)
 		{
-			bFloor = false;
+			bFloor = false;                     // 物の中から調べたときは床が分からない。今の高さを保つ
 		}
 		if (bFloor && !bTrust && Velocity.SizeSquared() > 100.0)
 		{
@@ -268,7 +272,7 @@ void ATWSentinel::TickAlive(double Dt)
 		FireBolt(Muzzle, Dir, Brain.Cfg.BoltSpeed, Def->BoltDamage);
 		ArmKick = 1.0;
 	}
-	if (Brain.State == ETWBrain::Alert && Brain.StateTime <= Dt * 1.5)
+	if (bNewAlert)
 	{
 		Sound(TEXT("S_Sentinel_Alert"), EyeAt(), 1.0f, 1.0f, 8000.0f);
 	}

@@ -1128,7 +1128,9 @@ void ATWWeapon::TickRevolver(double Dt)
 	if (bUp && bAny)
 	{
 		// 銃口を上げて振る。空薬莢だけなら傾けて待つだけでも滑り落ちる
-		const bool bShake = Hand->HandVelocity().Size() > 70.0 && TipClock > 0.1;
+		const ATWPawn* const Runner = Hand->Pawn();
+		const FVector Shake = Hand->HandVelocity() - (Runner != nullptr ? Runner->Mover().Velocity : FVector::ZeroVector);
+		const bool bShake = Shake.Size() > 70.0 && TipClock > 0.1;       // 走っているだけでは振ったことにしない
 		if ((bShake && bSpent) || (bSpent && TipClock > 0.45))
 		{
 			EjectPush = 1.0;

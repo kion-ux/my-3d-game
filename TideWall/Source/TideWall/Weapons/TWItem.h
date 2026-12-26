@@ -85,7 +85,7 @@ protected:
 	void SetBody(UStaticMesh* InMesh, bool bShow, float MassKg);
 	void StartReturn();
 	bool IsReturning() const { return ReturnT >= 0.0; }
-	bool TryHolster(const FVector& Palm);
+	bool TryHolster(const FVector& Palm, const FVector& Spot);
 	/** 物理を使わずその場に留める(刺さった刃) */
 	void Freeze();
 	UTWRig* FindRig() const;

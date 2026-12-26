@@ -320,7 +320,9 @@ void ATWVfx::DrawPool(int32 Kind, const FVector& View)
 			break;
 		}
 		case ETWFx::Ring:
+			// 踏みつけの輪は外側でも当たる。広がり切る手前まで見えるようにする
 			Turn = TWVfx_Basis(P.Axis, FVector::UpVector);
+			Fade = 1.0 - T * T;
 			break;
 		case ETWFx::Splash:
 			// 水柱は立てたまま、左右だけ目を追う

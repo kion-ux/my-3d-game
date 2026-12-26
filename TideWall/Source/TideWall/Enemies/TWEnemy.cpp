@@ -15,7 +15,6 @@
 #include "Systems/TWGameMode.h"
 #include "Systems/TWModel.h"
 #include "Systems/TWRegistry.h"
-#include "Systems/TWSave.h"
 #include "Systems/TWSfx.h"
 #include "Systems/TWVfx.h"
 #include "TideWall.h"
@@ -356,6 +355,9 @@ void ATWEnemy::Tick(float DeltaSeconds)
 		return;                                 // 水に落ちて壊れた
 	}
 	Brain.Tick(Dt, Sense, Intent);
+	const bool bAlert = Brain.State == ETWBrain::Alert;
+	bNewAlert = bAlert && !bWasAlert;
+	bWasAlert = bAlert;
 	TickAlive(Dt);
 	ShowLooks();
 }
@@ -603,9 +605,10 @@ FVector ATWEnemy::Steer(ETWNavLink& OutVia) const
 
 double ATWEnemy::DamageScale() const
 {
-	const ATWPawn* const Target = Player();
-	const UTWSave* const Save = Target != nullptr ? Target->Settings() : nullptr;
-	const int32 Level = Save != nullptr ? Save->Difficulty : 1;
+	// 波の数や攻撃許可と同じく、任務の始めに決まった難易度を使う。設定の途中変更で弾だけ変わらない
+	const UTWRegistry* const Book = Registry();
+	const ATWGameMode* const Mode = Book != nullptr ? Book->GameMode() : nullptr;
+	const int32 Level = Mode != nullptr ? Mode->Director().Level() : 1;
 	return Level <= 0 ? 0.6 : (Level == 1 ? 1.0 : 1.4);
 }
 

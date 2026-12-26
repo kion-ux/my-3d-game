@@ -283,7 +283,7 @@ bool ATWItem::FindFreeSlot(UTWRig& Rig, ETWSlot& Out) const
 	return false;
 }
 
-bool ATWItem::TryHolster(const FVector& Palm)
+bool ATWItem::TryHolster(const FVector& Palm, const FVector& Spot)
 {
 	UTWRig* Rig = FindRig();
 	if (!Rig)
@@ -302,7 +302,7 @@ bool ATWItem::TryHolster(const FVector& Palm)
 		}
 		const FVector At = Rig->SlotWorld(Slot).GetLocation();
 		// 長物は掌でも銃の握りでも届けばよい
-		const double D = FMath::Min(FVector::Dist(At, Palm), FVector::Dist(At, GetActorLocation()));
+		const double D = FMath::Min(FVector::Dist(At, Palm), FVector::Dist(At, Spot));
 		const double Score = Slot == Own ? D - 8.0 : D;
 		if (D < (Slot == Own ? TWItemTune::HomeReach : TWItemTune::OtherReach) && Score < BestScore)
 		{
@@ -538,6 +538,7 @@ void ATWItem::EndGrab(UTWHand& Hand, int32 /*Point*/)
 	{
 		return;
 	}
+	const FVector Spot = HeldTransform(Hand).GetLocation();     // アクターの位置は 1 フレーム前。速く動くと腰から 30 cm ずれる
 	Main.Reset();
 	Hand.SetPose(ETWHandPose::Free);
 	OnReleased(Hand);
@@ -545,7 +546,7 @@ void ATWItem::EndGrab(UTWHand& Hand, int32 /*Point*/)
 	{
 		return;                                  // 派生側が投げた・装填した・消した
 	}
-	if (TryHolster(Hand.Palm()))
+	if (TryHolster(Hand.Palm(), Spot))
 	{
 		Hand.Haptic(0.4f, 0.03f);
 		return;

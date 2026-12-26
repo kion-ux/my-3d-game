@@ -85,7 +85,7 @@ ENEMIES = {
         BoltSpeed=3400, AimError=1.9, Speed=330)),
     "CRAWLER": dict(kind="Crawler", ja="這い番", Health=90, BoltDamage=0, brain=dict(
         Sight=4800, AlertTime=0.5, KeepNear=0, KeepFar=500, AimTime=0.4, Cooldown=1.2, LungeRange=750, LungeTime=0.55, Speed=650)),
-    "LOCKMASTER": dict(kind="Lockmaster", ja="水門番", Health=1260, BoltDamage=12, brain=dict(
+    "LOCKMASTER": dict(kind="Lockmaster", ja="水門番", Health=4800, BoltDamage=12, brain=dict(
         Sight=20000, AlertTime=1.6, KeepNear=1200, KeepFar=6000, AimTime=1.2, BurstCount=6, BurstGap=0.2, Cooldown=2.4,
         BoltSpeed=3000, AimError=2.0, Speed=260)),
 }

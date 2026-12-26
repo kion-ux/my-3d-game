@@ -1,9 +1,11 @@
 // 水門番: 運河に立つ四本脚の歩行起重機。船体は足場、脚は手で登れる。順に開く三つの弁を壊すと膝をつき、最後は沈む
 #include "Enemies/TWEnemyKinds.h"
 
+#include "CollisionQueryParams.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/TWDirector.h"
+#include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "Player/TWPawn.h"
 #include "Systems/TWGameMode.h"
@@ -24,6 +26,7 @@ namespace
 	constexpr double TWBoss_SteamTime = 2.2;
 	constexpr double TWBoss_StompRadius = 2600.0;
 	constexpr double TWBoss_StompTime = 1.35;
+	constexpr double TWBoss_RingFront = 0.905;           // T_FX_Ring の輪の先端。板の半分を 1 とした半径
 	constexpr double TWBoss_SinkTime = 8.0;
 	constexpr double TWBoss_WaterZ = -500.0;
 	constexpr double TWBoss_SteamReach = 750.0;
@@ -63,6 +66,10 @@ void ATWLockmaster::BeginPlay()
 	Super::BeginPlay();
 	const FVector Home = GetActorLocation();
 	GroundZ = Home.Z;
+	for (double& One : ValveHp)
+	{
+		One = MaxHp / 3.0;
+	}
 
 	if (Def != nullptr && Def->Model.Parts.Num() > 0)
 	{
@@ -227,7 +234,16 @@ bool ATWLockmaster::CannonFaces(int32 Index, const FVector& Dir) const
 {
 	const int32 Mount = Cannons.IsValidIndex(Index) && Def != nullptr ? Def->Model.Parts[Cannons[Index]].Parent : Hull;
 	const FVector Ahead = Mount != INDEX_NONE ? Model->PartWorld(Mount).GetRotation().GetForwardVector() : FRotator(0.0, Yaw, 0.0).Vector();
-	return FVector::DotProduct(TWHorizontal(Ahead).GetSafeNormal(1e-4, FVector::ForwardVector), Dir) > (IsPlayerAboard() ? 0.35 : -0.35);
+	if (FVector::DotProduct(TWHorizontal(Ahead).GetSafeNormal(1e-4, FVector::ForwardVector), Dir) <= (IsPlayerAboard() ? 0.35 : -0.35))
+	{
+		return false;
+	}
+	// 弾は撃った本人の体を素通りする。舷側の足場や船体の真下にいる人へは、船体が遮るなら撃たない
+	UPrimitiveComponent* const Body = Model->PartMesh(Hull);
+	const FVector Muzzle = CannonMuzzle(Index);
+	const double Span = FVector::Dist(Muzzle, Sense.Target) - 60.0;
+	FHitResult Hit;
+	return Body == nullptr || Span <= 1.0 || !Body->LineTraceComponent(Hit, Muzzle, Muzzle + Dir * Span, FCollisionQueryParams(FName(TEXT("TWCannon")), false));
 }
 
 bool ATWLockmaster::IsPlayerAboard() const
@@ -580,6 +596,7 @@ bool ATWLockmaster::JibReaches(const FVector& Feet) const
 void ATWLockmaster::SetJibSolid(bool bSolid)
 {
 	// 振り回す間は足場でなくす。速すぎる物体は人を壁へ押し込む
+	bJibSolid = bSolid;
 	for (const int32 Part : { Jib, Claw })
 	{
 		if (UStaticMeshComponent* const Arm = Model->PartMesh(Part))
@@ -591,7 +608,7 @@ void ATWLockmaster::SetJibSolid(bool bSolid)
 
 void ATWLockmaster::StopAttacks()
 {
-	if (SwingT >= 0.0)
+	if (!bJibSolid)
 	{
 		SetJibSolid(true);
 	}
@@ -716,7 +733,7 @@ void ATWLockmaster::StartAttack()
 		UTWRegistry* const Book = Registry();
 		if (ATWVfx* const Fx = Book != nullptr ? Book->Vfx() : nullptr)
 		{
-			Fx->Ring(StompAt + FVector(0.0, 0.0, 12.0), FVector::UpVector, static_cast<float>(TWBoss_StompRadius), static_cast<float>(TWBoss_StompTime), FLinearColor(1.0f, 0.62f, 0.3f, 0.9f));
+			Fx->Ring(StompAt + FVector(0.0, 0.0, 12.0), FVector::UpVector, static_cast<float>(TWBoss_StompRadius / TWBoss_RingFront), static_cast<float>(TWBoss_StompTime), FLinearColor(1.0f, 0.62f, 0.3f, 0.9f));
 			for (int32 I = 0; I < 8; ++I)
 			{
 				const FVector Dir = FVector(FMath::Cos(I * UE_DOUBLE_PI / 4.0), FMath::Sin(I * UE_DOUBLE_PI / 4.0), 0.0);
@@ -754,6 +771,12 @@ void ATWLockmaster::TickAttacks(double Dt)
 		LastState = Now;
 	}
 	const bool bTell = Now == ETWBrain::Aim;
+	// 予告の引きは毎秒 110 度で、振りの平均より速い。引く間も当たりを消す
+	const bool bWhip = SwingT >= 0.0 || (bTell && Attack == TWBoss_Sweep);
+	if (bWhip == bJibSolid)
+	{
+		SetJibSolid(!bWhip);
+	}
 	ATWPawn* const Target = Player();
 	const bool bPrey = Target != nullptr && !Target->IsDead();
 	UTWRegistry* const Book = Registry();

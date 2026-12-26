@@ -91,6 +91,7 @@ struct FTWMenuView
 	int32 Armed = INDEX_NONE;                   // もう一度押すと実行するボタン
 	bool bFlat = false;
 	bool bInHub = true;                         // まだ出撃していない
+	bool bBossDown = false;                     // 倒れたが、ボスも沈んだ
 	FText Objective;
 	int32 Score = 0;
 	int32 Rank = 0;

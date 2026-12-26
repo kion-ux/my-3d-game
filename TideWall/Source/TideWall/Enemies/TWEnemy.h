@@ -85,6 +85,7 @@ protected:
 	double Reach = 60.0;                        // 経路の点に着いたとみなす距離
 	double Push = 0.0;                          // 被弾の Impulse を速度に変える割合
 	double GlowBoost = 0.0;                     // 目と炉心の明るさの上乗せ 0..1
+	bool bNewAlert = false;                     // このフレームで相手に気付いた
 	UTWRegistry* Registry() const;
 	void Sound(const TCHAR* Name, const FVector& At, float Volume, float Pitch, float Radius) const;
 	/** 視線を調べる起点 */
@@ -136,6 +137,7 @@ private:
 	double SincePath = 1.0;
 	bool bSeen = false;
 	bool bPathDue = false;
+	bool bWasAlert = false;
 
 	void MakeLooks();
 	void ShowLooks();

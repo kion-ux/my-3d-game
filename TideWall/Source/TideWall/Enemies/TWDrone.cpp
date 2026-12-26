@@ -216,7 +216,7 @@ void ATWDrone::TickAlive(double Dt)
 		FireBolt(Muzzle, AimFrom(Muzzle), Brain.Cfg.BoltSpeed, Def->BoltDamage);
 		Velocity -= Intent.FireDir * 70.0;
 	}
-	if (Brain.State == ETWBrain::Alert && Brain.StateTime <= Dt * 1.5)
+	if (bNewAlert)
 	{
 		Sound(TEXT("S_Drone_Alert"), Now, 0.9f, 1.0f, 7000.0f);
 	}
@@ -277,6 +277,19 @@ void ATWDrone::TickDead(double Dt)
 			Model->SetPartVisible(Plates[0], false);
 			Model->SetPartVisible(Plates[1], false);
 			Velocity = FVector::ZeroVector;
+		}
+	}
+	else if (!bWreckDown)
+	{
+		// 壁や軒に当たって砕けた胴体が宙に貼り付かないよう、下に床が来るまで落とす
+		FVector Now = GetActorLocation();
+		FTWHit Floor;
+		bWreckDown = FindFloor(Now, 0.0, 45.0, Floor);
+		if (!bWreckDown)
+		{
+			Velocity.Z = FMath::Max(Velocity.Z - 980.0 * Dt, -2500.0);
+			Slide(Now, Dt, 26.0, 0.0);
+			SetActorLocation(Now, false, nullptr, ETeleportType::None);
 		}
 	}
 	Super::TickDead(Dt);

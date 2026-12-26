@@ -498,17 +498,20 @@ void TWPages::Failed(const FTWMenuView& View, FTWCanvasModel& Out, TArray<FTWMen
 {
 	Out.Clear();
 	Buttons.Reset();
-	TWPages_Frame(Out, INVTEXT("作戦中断"), TWInk::Warning());
-	TWPages_Paragraph(Out, FVector2D(TWPages_Margin, 160.0), FVector2D(620.0, 160.0), INVTEXT("まだ終わりではない。直前の戦いからやり直せる。"), 44, TWInk::Paper(), ETWAlign::Left, true);
+	TWPages_Frame(Out, View.bBossDown ? INVTEXT("相討ち") : INVTEXT("作戦中断"), View.bBossDown ? TWInk::Brass() : TWInk::Warning());
+	TWPages_Paragraph(Out, FVector2D(TWPages_Margin, 160.0), FVector2D(620.0, 160.0), View.bBossDown ? INVTEXT("水門番も沈んだ。作戦成功。") : INVTEXT("まだ終わりではない。直前の戦いからやり直せる。"), 44, TWInk::Paper(), ETWAlign::Left, true);
 	Out.Box(FVector2D(TWPages_Margin, 348.0), FVector2D(600.0, 2.0), TWInk::Raised(), 0.0f);
 	TWPages_Fact(Out, FVector2D(TWPages_Margin, 372.0), 600.0, INVTEXT("得点"), TWPages_Number(View.Score), 112, TWInk::Brass());
 	TWPages_Fact(Out, FVector2D(TWPages_Margin, 588.0), 230.0, INVTEXT("経過時間"), TWPages_Time(View.Seconds), 60, TWInk::Paper());
 	TWPages_Fact(Out, FVector2D(330.0, 588.0), 150.0, INVTEXT("撃破"), TWPages_Number(View.Kills), 60, TWInk::Paper());
 	TWPages_Fact(Out, FVector2D(500.0, 588.0), 180.0, INVTEXT("倒れた回数"), TWPages_Number(View.Deaths), 60, TWInk::Paper());
 	FTWPages_Stack Stack{ Buttons, FVector2D(780.0, 164.0), FVector2D(428.0, 120.0), 22.0 };
-	Stack.Add(ETWMenuId::Retry, INVTEXT("再挑戦"), true);
+	Stack.Add(ETWMenuId::Retry, View.bBossDown ? INVTEXT("結果へ進む") : INVTEXT("再挑戦"), true);
 	Stack.Add(ETWMenuId::Settings, INVTEXT("設定"));
-	Stack.Add(ETWMenuId::Hub, INVTEXT("工房へ戻る"));
+	if (!View.bBossDown)
+	{
+		Stack.Add(ETWMenuId::Hub, INVTEXT("工房へ戻る"));
+	}
 	TWPages_Draw(View, Out, Buttons);
 }
 

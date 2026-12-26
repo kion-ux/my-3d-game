@@ -1089,6 +1089,13 @@ void ATWPawn::ApplySettings()
 	{
 		PlaceOrigin();                          // 座りの高さが変わったかもしれない
 	}
+	else
+	{
+		// 停止中は歩いたぶんを溜めているので、足元へは引き戻さず高さだけ合わせる
+		const double Seat = Save->bSeated && !bFlat ? static_cast<double>(Save->SeatedOffset) : 0.0;
+		OriginAt.Z = TWTracking::OriginFor(Move.Feet, Yaw, HeadLocal, Seat - EyeLower).Z;
+		SetActorLocation(OriginAt, false, nullptr, ETeleportType::None);
+	}
 }
 
 void ATWPawn::StopFeel()

@@ -189,7 +189,8 @@ public:
 	void Tick(double Dt, const FTWMoveInput& In, const ITWWorldQuery& World);
 
 	/** ジップラインに掴まる。Points は始点→終点の折れ線 */
-	void StartZip(const TArray<FVector>& Points, double StartDistance, int32 Hand);
+	/** bPostAtEnd: 終点の真下に柱がある。手前で緩めて、当たる前に放す */
+	void StartZip(const TArray<FVector>& Points, double StartDistance, int32 Hand, bool bPostAtEnd = false);
 	void StopZip(bool bKeepVelocity);
 	/** 蒸気口・爆風など。速度を足す。bReplaceZ なら上下速度は置き換える */
 	void Launch(const FVector& V, bool bReplaceZ);
@@ -287,6 +288,7 @@ private:
 	TArray<FVector> ZipPoints;
 	double ZipDist = 0.0;
 	double ZipSpeed = 0.0;
+	double ZipStop = 0.0;                       // ここまで来たら放す。0 なら線の端まで
 	int32 ZipHand = 0;
 	bool bZipEnded = false;                     // Tick の外で終わったことを次の Events に載せる
 

@@ -32,6 +32,7 @@ private:
 	double PlatesOpen = 0.0;
 	int32 ProbeTurn = 0;
 	bool bCrashed = false;
+	bool bWreckDown = false;                    // 残骸が床に着いた
 	int32 Rotors[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
 	int32 EyePart = INDEX_NONE;
 	int32 Plates[2] = { INDEX_NONE, INDEX_NONE };
@@ -181,7 +182,7 @@ protected:
 
 private:
 	FTWGait Gait;
-	double ValveHp[3] = { 420.0, 420.0, 420.0 };
+	double ValveHp[3] = { 1600.0, 1600.0, 1600.0 };     // BeginPlay で Def->Health を三等分する
 	double CapOpen[3] = { 0.0, 0.0, 0.0 };
 	double SwingT = -1.0;
 	double SteamT = 0.0;
@@ -219,6 +220,7 @@ private:
 	double SwingTo = 0.0;
 	double SwingSign = 1.0;
 	bool bSwingHit = false;
+	bool bJibSolid = true;
 	bool bStompHit = false;
 	FVector StompAt = FVector::ZeroVector;
 	double SteamTick = 0.0;

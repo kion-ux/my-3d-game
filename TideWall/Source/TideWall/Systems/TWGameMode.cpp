@@ -1021,6 +1021,11 @@ void ATWGameMode::Retry()
 
 void ATWGameMode::ReturnToHub()
 {
+	if (Dir.Phase == ETWPhase::Failed && Dir.IsBossDown())
+	{
+		Retry();                                // 相討ち。ここで工房へ戻すと、勝ちと記録が消える
+		return;
+	}
 	CloseMenu();
 	GoHub();
 	// 暗転が明けるころに題字を出す

@@ -140,7 +140,8 @@ private:
 	FQuat Along(double Distance) const;
 	FVector GripAt(int32 Side) const;
 	void PlaceHandle();
-	void PlacePost(const FVector& End, const FVector& Toward);
+	bool bPostAtEnd = false;                    // 終点に柱が立った。滑走はその手前で緩める
+	bool PlacePost(const FVector& End, const FVector& Toward);
 };
 
 /** 水車。羽根に乗れる・フックできる */

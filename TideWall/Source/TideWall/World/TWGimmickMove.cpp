@@ -679,7 +679,7 @@ void ATWZipline::BeginPlay()
 		return;
 	}
 	PlacePost(Points[0], Points[1]);
-	PlacePost(Points.Last(), Points[Points.Num() - 2]);
+	bPostAtEnd = PlacePost(Points.Last(), Points[Points.Num() - 2]);
 	Handle = AddMesh(TEXT("SM_Zip_Handle"), RootScene, FTransform::Identity, false);
 	HandleDist = FMath::Min(60.0, Length * 0.5);
 	PlaceHandle();
@@ -699,7 +699,7 @@ void ATWZipline::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void ATWZipline::PlacePost(const FVector& End, const FVector& Toward)
+bool ATWZipline::PlacePost(const FVector& End, const FVector& Toward)
 {
 	// 地面が支柱の高さだけ下にあるときだけ立てる。壁や屋根に留めた端には要らない
 	FVector Cable(3.0, 0.0, 282.2);
@@ -716,13 +716,15 @@ void ATWZipline::PlacePost(const FVector& End, const FVector& Toward)
 	if (W == nullptr || !W->LineTraceSingleByObjectType(Hit, Foot + FVector(0.0, 0.0, Cable.Z), Foot - FVector(0.0, 0.0, 60.0), FCollisionObjectQueryParams(TWChannel::Static), Params)
 		|| Hit.bStartPenetrating || FMath::Abs(Hit.ImpactPoint.Z - Foot.Z) > 50.0)
 	{
-		return;
+		return false;
 	}
-	if (UStaticMeshComponent* const Post = AddMesh(TEXT("SM_Zip_Post"), RootScene, FTransform::Identity, true))
+	UStaticMeshComponent* const Post = AddMesh(TEXT("SM_Zip_Post"), RootScene, FTransform::Identity, true);
+	if (Post != nullptr)
 	{
 		Post->SetWorldLocationAndRotation(Foot, Turn, false, nullptr, ETeleportType::None);
 		AddHook(Post, FVector(0.0, 0.0, 260.0));
 	}
+	return Post != nullptr;
 }
 
 FVector ATWZipline::At(double Distance) const
@@ -860,7 +862,7 @@ bool ATWZipline::BeginGrab(UTWHand& Hand, int32 Point)
 	}
 	FVector OnLine = FVector::ZeroVector;
 	const double Dist = Closest(Hand.Palm(), OnLine);
-	Who->Mover().StartZip(Points, Dist, Hand.Side());
+	Who->Mover().StartZip(Points, Dist, Hand.Side(), bPostAtEnd);
 	if (Who->Mover().Mode != ETWMove::Zip)
 	{
 		return false;
@@ -923,7 +925,7 @@ void ATWZipline::EndGrab(UTWHand& Hand, int32 Point)
 	if (Second != nullptr && Second->HeldObject() == this && HandleDist < Length - TWGmv_ZipTail)
 	{
 		// 添えていた手へ持ち替えて滑り続ける。勢いは Velocity から引き継がれる
-		Who->Mover().StartZip(Points, HandleDist, Second->Side());
+		Who->Mover().StartZip(Points, HandleDist, Second->Side(), bPostAtEnd);
 		if (Who->Mover().Mode == ETWMove::Zip)
 		{
 			Rider = Second;

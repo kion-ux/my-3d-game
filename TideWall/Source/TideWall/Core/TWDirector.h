@@ -97,6 +97,10 @@ public:
 	bool CanThrowLever() const;
 	/** StartMission 済みか。塔に入るまで Phase は Hub のまま */
 	bool IsStarted() const { return bStarted; }
+	/** 倒れている間にボスも沈んだ。次は Retry() で勝利へ進む */
+	bool IsBossDown() const { return bBossDown; }
+	/** この任務の難易度。Init で決まり、途中では変わらない */
+	int32 Level() const { return Difficulty; }
 
 private:
 	FTWRandom Rng;

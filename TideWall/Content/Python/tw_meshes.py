@@ -15,6 +15,7 @@ LODS = {
     "prop": ((1.0, 1.0), (0.45, 0.30), (0.15, 0.10)),
     "gimmick": ((1.0, 1.0), (0.50, 0.35), (0.20, 0.12)),
     "enemy": ((1.0, 1.0), (0.50, 0.35), (0.20, 0.12)),
+    "boss": ((1.0, 1.0), (0.60, 0.25), (0.30, 0.10)),      # 手すりやトラスが細いので控えめに減らす
     "hero": ((1.0, 1.0), (0.40, 0.15)),
     "ground": ((1.0, 1.0), (0.50, 0.40)),
     "helper": (),
@@ -31,7 +32,7 @@ def kit():
     if _kit is None:
         _kit = {}
         kinds = {"gen_houses": "building", "gen_landmarks": "building", "gen_weir": "building", "gen_props": "prop",
-                 "gen_gimmicks": "gimmick", "gen_enemies": "enemy"}
+                 "gen_gimmicks": "gimmick", "gen_enemies": "enemy", "gen_boss": "boss"}
         for path in tw.files("Data/kit", ".json"):
             kind = kinds.get(tw.stem(path), "building")
             for name, data in tw.read_json("Data", "kit", os.path.basename(path)).items():

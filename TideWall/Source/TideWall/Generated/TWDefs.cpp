@@ -786,7 +786,7 @@ namespace
 		D.Brain.BoltSpeed = 3000.0;
 		D.Brain.AimError = 2.0;
 		D.Brain.Speed = 260.0;
-		D.Health = 1260.0;
+		D.Health = 4800.0;
 		D.BoltDamage = 12.0;
 		return D;
 	}

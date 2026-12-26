@@ -371,7 +371,7 @@ void ATWCrawler::TickAlive(double Dt)
 
 	const bool bWind = Intent.bCharge;
 	TickCharge(PartPoint(SegFront, TEXT("eye")), Dt, 20.0f);
-	if (Brain.State == ETWBrain::Alert && Brain.StateTime <= Dt * 1.5)
+	if (bNewAlert)
 	{
 		Sound(TEXT("S_Crawler_Leap"), GetActorLocation(), 0.7f, 1.5f, 5000.0f);
 	}

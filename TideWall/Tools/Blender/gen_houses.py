@@ -1478,9 +1478,29 @@ def rail(h, A, B, z, hh=1.0, step=.19, mat=None, post=True):
         m.obox(A + d * (L * i / n) + UPZ * (z + hh / 2 + .06), (d, UPZ, s), (.018, hh / 2 - .10, .018), mat, 1, "1- 1+", a=m.rnd(.3, 1), g=.2)
 
 
+def settle(h, ob):
+    """立ち位置と鉤の点を実際の面へ合わせる。半寄棟では棟が短く、roof() の点が宙に浮くため"""
+    t = BVHTree.FromPolygons([v.co for v in ob.data.vertices], [tuple(p.vertices) for p in ob.data.polygons])
+    out = []
+    for p in h.perch:
+        for k in (1, .9, .8, .7, .6, .5):                      # 中央へ寄せながら足場を探す
+            q = t.ray_cast(Vector((p[0] * k, p[1] * k, p[2] + .4)), Vector((0, 0, -1)), .9)
+            if q[0] is not None and q[1].z > .3:
+                out.append((q[0].x, q[0].y, q[0].z + .02))
+                break
+        else:
+            print("  perch dropped", h.name, p)
+    h.perch = out
+    for i, p in enumerate(h.hooks):
+        q = t.find_nearest(Vector(p))
+        if q[3] > .35:
+            h.hooks[i] = tuple(q[0] + q[1] * .05)
+
+
 def finish(h):
     """結合・AO・衝突・データ"""
     ob = h.m.build(h.name)
+    settle(h, ob)
     cols = [ucx_hull(h.name, [tuple(map(float, p)) for p in c], i) for i, c in enumerate(h.col)]
     lo, hi = bounds(ob)
     wall = {"rubble": "Stone", "ashlar": "Stone", "brick": "Stone", "plank": "Wood"}.get(h.wall, "Plaster")
@@ -2212,12 +2232,13 @@ def main():
         print(f"{h.name} tris={info['tris']} slots={len(sl)} ucx={len(cols)} size={info['size']} {time.time() - t0:.1f}s", "" if len(sl) <= 6 and len(cols) <= 14 else "!!!! OVER", sl if len(sl) > 6 else "", flush=True)
         obs[k] = ob
         if not (prev or street or close):
-            export_fbx(ob, h.name, cols)
+            if "--json" not in a:                            # 点の位置だけ直すときは形を書き出さない
+                export_fbx(ob, h.name, cols)
             kit[h.name] = info
         for c in cols:
             bpy.data.objects.remove(c)
     if not (prev or street or close):
-        write_json("kit/gen_houses.json", dict(sorted(kit.items())))
+        write_json("kit/gen_houses.new.json" if "--dry" in a else "kit/gen_houses.json", dict(sorted(kit.items())))
         return
     ground()
     if prev:

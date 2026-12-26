@@ -138,6 +138,7 @@ void UTWPanel::Open(FIntPoint Pixels, float WidthCm)
 		SetSlateWidget(View);
 	}
 	SetManuallyRedraw(true);
+	SetTickWhenOffscreen(true);                 // 既定では一度映るまで描き直さず、開いた瞬間に前の頁が見える。隠れている間は描かない
 	Redraw();
 }
 
@@ -473,6 +474,7 @@ void UTWMenuPanel::Layout(const ATWPawn& Pawn, const ATWGameMode* Mode)
 	{
 		const FTWDirector& Dir = Mode->Director();
 		Shown.bInHub = Dir.Phase == ETWPhase::Hub && !Dir.IsStarted();
+		Shown.bBossDown = Dir.IsBossDown();
 		Shown.Objective = Mode->ObjectiveText();
 		Shown.Score = Dir.Score;
 		Shown.Rank = Dir.FinalRank();
@@ -637,7 +639,7 @@ void UTWMenuPanel::FillRows(const UTWSave& Save, bool bFlat)
 	else if (Tab == 1)
 	{
 		const FText Levels[] = { INVTEXT("やさしい"), INVTEXT("ふつう"), INVTEXT("むずかしい") };
-		Add(INVTEXT("難易度"), Levels[FMath::Clamp(Save.Difficulty, 0, 2)], -1.0, true);
+		Add(Shown.bInHub ? INVTEXT("難易度") : INVTEXT("難易度 (次回から)"), Levels[FMath::Clamp(Save.Difficulty, 0, 2)], -1.0, true);
 		Add(INVTEXT("装填の補助"), Yes(Save.ReloadAssist != 0), -1.0, true);
 		Add(INVTEXT("移動の向き"), Save.bHandOriented ? INVTEXT("手の向き") : INVTEXT("顔の向き"), -1.0, !bFlat);
 		Add(INVTEXT("移動スティック"), Save.bLeftHanded ? INVTEXT("右手") : INVTEXT("左手"), -1.0, !bFlat);

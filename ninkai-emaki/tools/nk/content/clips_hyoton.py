@@ -104,7 +104,28 @@ def hyoubaku_uneri():
     return c
 
 
-ALL = [hakugin_inori, hakugin_ayumi, hyoubaku_uneri]
+def hyougarou_hanatsu():
+    """両手で氷の縁を掴み、地の底から群れを引きずり出し、立ち上がりざまに右腕を振って放つ"""
+    c = cast('hyougarou_hanatsu', 38, fade=(1, 6))
+    low = dict(BASE, hips=(-26, 6, 0), hips_pos=(0, -7.6, -1.2), torso=(-24, 4, 0), chest=(-20, 4, 0), look=(8, 0, 0), foot_r=(3.8, 0, 5.4, -30, 24), foot_l=(-3.6, 0, -4.8, 0, -4), knee_r=24, knee_l=20)
+    c.key(0, low, hips_pos=(0, -5.4, -.6), aim_r=(.34, -.80, -.66), forearm_r=(26, 0, 0), aim_l=(-.34, -.80, -.66), forearm_l=(26, 0, 0))
+    c.key(2.4, low, aim_r=(.24, -.98, -.60), forearm_r=(8, 0, 0), aim_l=(-.24, -.98, -.60), forearm_l=(8, 0, 0), ease='in_cubic')
+    # 引きずり出す: 肩で引く。手は低いまま、肘が背へ抜ける
+    c.key(6.6, low, hips=(-14, -8, 0), hips_pos=(0, -6.0, 1.0), torso=(-14, -8, 0), chest=(-10, -14, 0), look=(4, 0, 0), aim_r=(.52, -.70, .60), forearm_r=(76, 0, 0), elbow_r=8, aim_l=(-.44, -.74, .30), forearm_l=(64, 0, 0), elbow_l=8, ease='inout_quad')
+    go = dict(BASE, hips=(-12, 34, 0), hips_pos=(.2, -3.8, -3.0), torso=(-10, 14, 0), chest=(-8, 18, 4), look=(2, 0, 0), foot_r=(3.0, 0, 7.4, -30, 34), foot_l=(-3.2, 0, -6.4, 0, 2), knee_r=8, knee_l=22)
+    c.key(10, go, aim_r=(.06, .16, -1), forearm_r=(4, 0, 0), elbow_r=0, aim_l=(-.70, -.62, .52), forearm_l=(40, 0, 0), elbow_l=0, ease='out_back')
+    c.key(24, go, hips_pos=(.2, -3.3, -2.7), look=(4, 0, 0), aim_r=(.08, .20, -1), forearm_r=(8, 0, 0), aim_l=(-.66, -.70, .42), forearm_l=(36, 0, 0), ease='inout_sine')
+    c.key(38, END, foot_r=(3.0, 0, 3.6, 0, 30), foot_l=(-2.6, 0, -4.4, 0, 4), ease='inout_sine')
+    c.tremble(.5, 2.6, 6.4, bones=('arm_r', 'arm_l'))
+    finish(c, settle=0)
+    fp(c, 'r', (0, (4.6, -8.4, -10.8), (9.2, -14, -3.6), -20), (2.4, (4.4, -10.6, -11.6), (9.2, -15, -4), -10, 'in_cubic'), (6.6, (8.4, -10.8, -8.6), (12, -15.6, -2.4), -40, 'inout_quad'), (10, (5.6, -4.8, -14), (10.2, -12.4, -5.6), -6, 'out_back'), (22, (5.8, -5.2, -13.6), (10.4, -12.6, -5.4), -8, 'inout_sine'), off(36))
+    fp(c, 'l', (0, (4.6, -8.4, -10.8), (9.2, -14, -3.6), -20), (2.4, (4.4, -10.6, -11.6), (9.2, -15, -4), -10, 'in_cubic'), (6.6, (8.4, -11.6, -8.4), (12, -16, -2.4), -40, 'inout_quad'), off(11, 'out_quad'), off(36))
+    c.cam(rot=[[0, -.8, 0, 0], [2.4, -2.6, 0, 0, 'in_cubic'], [6.6, .4, 0, .6, 'inout_quad'], [10, 1.4, 0, -1.0, 'out_cubic'], [16, 0, 0, 0, 'inout_sine'], [38, 0, 0, 0]])
+    c.ev([2.4, 'fx:core/step_dust@root'], [8, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+ALL = [hakugin_inori, hakugin_ayumi, hyoubaku_uneri, hyougarou_hanatsu]
 
 
 def clips():

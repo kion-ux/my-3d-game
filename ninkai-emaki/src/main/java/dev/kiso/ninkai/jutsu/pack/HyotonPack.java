@@ -11,6 +11,7 @@ import dev.kiso.ninkai.jutsu.pack.hyoton.Fubuki;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoubaku;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyougarou;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoujintou;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoukajun;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoushin;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Shimobashiri;
 import dev.kiso.ninkai.jutsu.pack.hyoton.TsuraraOtoshi;
@@ -29,6 +30,9 @@ public final class HyotonPack {
 
     public static final DeferredHolder<Jutsu, TsuraraOtoshi> TSURARA_OTOSHI = NkJutsu.register(S, "tsurara_otoshi",
         () -> new TsuraraOtoshi(Jutsu.props(S, JutsuRank.C, INU, TORA, U).chakra(27).cooldown(100).pose("cast_sweep_down").ai(5, 24)));
+
+    public static final DeferredHolder<Jutsu, Hyoukajun> HYOUKAJUN = NkJutsu.register(S, "hyoukajun",
+        () -> new Hyoukajun(Jutsu.props(S, JutsuRank.C, INU, MI, U).chakra(26).cooldown(160).pose("cast_double_palm").ai(1, 12)));
 
     public static final DeferredHolder<Jutsu, Hyoujintou> HYOUJINTOU = NkJutsu.register(S, "hyoujintou",
         () -> new Hyoujintou(Jutsu.props(S, JutsuRank.C, HITSUJI, TORA, U).chakra(24).cooldown(120).mode(4).pose("cast_draw").ai(0, 6)));

@@ -59,6 +59,7 @@ public final class Hyoubaku extends Jutsu {
         HitResult roof = ctx.level.clip(new ClipContext(a, a.add(0, HEIGHT + 3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));
         float size = roof.getType() == HitResult.Type.MISS ? 1 : (float) Mth.clamp((roof.getLocation().y - big.y - 0.6) / HEIGHT, 0.3, 1);
         CutGuard.offer(ctx, KUZURE + 26);
+        ctx.later(1, () -> ctx.anim("hyoubaku_uneri"));
         ctx.fxOn("call").dir(dir).target(big).params(size).range(160).send();
         // 小波は当たりも軽い。足を取られて凍りつく
         for (int i = 0; i < 3; i++) {

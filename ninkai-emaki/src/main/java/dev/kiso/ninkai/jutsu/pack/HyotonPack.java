@@ -11,12 +11,16 @@ import dev.kiso.ninkai.jutsu.pack.hyoton.Fubuki;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoubaku;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyougarou;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoujintou;
+import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoushin;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyouzoushin;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 氷遁の10術を登録する。 */
 public final class HyotonPack {
     private static final School S = School.HYOTON;
+
+    public static final DeferredHolder<Jutsu, Hyoushin> HYOUSHIN = NkJutsu.register(S, "hyoushin",
+        () -> new Hyoushin(Jutsu.props(S, JutsuRank.D, TORA, U).chakra(15).cooldown(36).pose("cast_throw_side").ai(4, 20)));
 
     public static final DeferredHolder<Jutsu, Hyoujintou> HYOUJINTOU = NkJutsu.register(S, "hyoujintou",
         () -> new Hyoujintou(Jutsu.props(S, JutsuRank.C, HITSUJI, TORA, U).chakra(24).cooldown(120).mode(4).pose("cast_draw").ai(0, 6)));

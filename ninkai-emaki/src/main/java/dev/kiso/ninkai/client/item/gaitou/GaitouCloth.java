@@ -112,12 +112,14 @@ public final class GaitouCloth {
         // 動きが大きいほど布は大きく見える（絵の嘘）。立っていれば地に触れる丈、走れば三割、瞬身と疾駆では体の後ろに背丈ほど流れ、翼では五割ひろがる
         float flat = (float) Math.sqrt(s.vx() * s.vx() + s.vz() * s.vz()), rush = Mth.clamp((flat - 11.5F) / 4.5F, 0F, 1F) * (1F - Mth.clamp(open, 0F, 1F));
         s.mem[RUSH] += (rush - s.mem[RUSH]) * (1F - (float) Math.exp(-dt * (rush > s.mem[RUSH] ? 16F : 3.2F)));
-        float fast = Mth.clamp((s.speed() - 3.5F) / 9F, 0F, 1F), want = 1F + Math.max(0.34F * fast + 0.56F * s.mem[RUSH], 0.50F * Mth.clamp(open, 0F, 1F));
+        // 頭から落ちる時も、真上へ長く引かれる
+        float stream = Math.max(s.mem[RUSH], Mth.clamp((Math.abs(s.vy()) - 13F) / 8F, 0F, 1F) * (1F - Mth.clamp(open, 0F, 1F)));
+        float fast = Mth.clamp((s.speed() - 3.5F) / 9F, 0F, 1F), want = 1F + Math.max(0.34F * fast + 0.80F * stream, 0.50F * Mth.clamp(open, 0F, 1F));
         s.mem[GROW] = s.mem[GROW] == 0F ? want : s.mem[GROW] + (want - s.mem[GROW]) * (1F - (float) Math.exp(-dt * (want > s.mem[GROW] ? 12F : 4F)));
         for (int i = 0; i < 2; i++) {
             ClothGrid g = s.grids[i];
             grow(g, s.mem[GROW], 1F + (s.mem[GROW] - 1F) * (0.5F + 0.5F * Mth.clamp(open, 0F, 1F)));
-            g.tempo = 1F - 0.42F * s.mem[RUSH];
+            g.tempo = 1F - 0.42F * stream;
             if (open <= 0.01F) {
                 java.util.Arrays.fill(g.pull, 0F);
                 continue;

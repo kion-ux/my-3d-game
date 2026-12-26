@@ -54,7 +54,7 @@ final class DashFx {
             if (link == 2) MoveFx.tornRing(c, feet.add(0, 0.04, 0), 0.42F, 11);
         }
         if (!back || air) bow(c, e, dir, front ? 1F * k : 0.72F * k, front ? 9 : 7, first);
-        lines(c, chest, dir, front ? 7.2 : 5.2, 7 + link * 3);
+        if (!first) lines(c, chest, dir, front ? 7.2 : 5.2, 7 + link * 3); // 一人称では照準の前を横切るので、視界の縁の線だけにする
         if (e == null) return;
 
         if (!first) {
@@ -81,7 +81,7 @@ final class DashFx {
             }
         }
         if (c.mine()) {
-            if (first && front) FxScreen.speedLines(0.24F, 6, 0xF4F1EA);
+            if (first && front) FxScreen.speedLines(0.32F, 7, 0xF4F1EA);
             if (first && front && !FxConfig.photosensitive()) FxScreen.radialBlur(0.13F, 6);
         }
     }

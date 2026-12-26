@@ -192,6 +192,7 @@ final class Dash {
             }
             if (MoveEngine.jumpBuffer > 0 && fromGround) { // 勢いを乗せた大跳躍
                 end(p);
+                if (MoveEngine.forward > 0) MoveEngine.running = true; // 着いた足は、そのまま走りへ続く
                 MoveEngine.leapOut(p, dir.scale(Math.max(0.92, before)));
                 return true;
             }

@@ -503,7 +503,7 @@ public final class MoveEngine {
 
     /** 壁に向かっては飛べないので、離れる側へ */
     static Vec3 awayFromWall(Vec3 dir) {
-        return wall != null && dir.dot(normal(wall)) < 0 ? normal(wall) : dir;
+        return onWall() && wall != null && dir.dot(normal(wall)) < 0 ? normal(wall) : dir;
     }
 
     /** 瞬身に入る: ほかの動きをすべて手放す */

@@ -656,8 +656,8 @@ def funaita(c, tone=.5, seed=0, axis=1, pitch=3.4):
     q = P[..., axis]
     c.tone += .06 * np.sin(P[..., 2] * .55 + 1.4 * np.sin(q * .5 + seed)) + (c.n3((.5, .5, .12), seed + 3, 2) - .5) * .24 + (c.n3((.9, .9, .9), seed + 7, 1) - .5) * .10
     f = np.abs(((q / pitch) % 1) - .5) * pitch
-    c.tone = np.where(f < .45, .10, np.where(f < 1.1, c.tone + .12, c.tone))
-    c.tone = np.where(c.n3((1.4, 1.4, 1.4), seed + 11, 1) > .87, c.tone - .16, c.tone)
+    c.tone = np.where(f < .45, c.tone - .20, np.where(f < 1.1, c.tone + .06, c.tone))
+    c.tone = np.where(c.n3((1.4, 1.4, 1.4), seed + 11, 1) > .87, c.tone - .08, c.tone)
 
 
 @layer
@@ -679,7 +679,7 @@ def sunaho():
     # 甲板。船べりより少し低い
     loft(b, [(z, cy - .9, hw * .93, .3, .5, .85) for z, cy, hw, *_ in secs[1:]], funaita(.60, 9, axis=0, pitch=3.0), segs=8)
     for s in (1, -1):
-        b.tube([(s * hw * 1.0, cy + .9, z) for z, cy, hw, *_ in secs], [.9, 1.2, 1.4, 1.5, 1.5, 1.5, 1.4, 1.2, .9], funaita(.74, 13, axis=2, pitch=9), segs=6, n=20)
+        b.tube([(s * hw * 1.0, cy + .9, z) for z, cy, hw, *_ in secs], [.9, 1.2, 1.4, 1.5, 1.5, 1.5, 1.4, 1.2, .9], funaita(.62, 13, axis=2, pitch=15), segs=6, n=20)
         # 船べりの、縄がらみ
         for z, x, y in ((-20, 7.7, 10.3), (-9, 9.5, 9.8), (12, 9.2, 10.2)):
             b.torus((s * x, y + .2, z), 1.75, .55, nawame(.80, 5), segs=8, axis='z')
@@ -757,7 +757,7 @@ def jikai_hari():
     """磁針。北(-z)は朱の鏃、南は透かしの三日月。長さ 84"""
     m = Model('jutsu/jikai_hari', density=1, seed=133, max_size=256)
     b = m.bone('root', None, (0, 0, 0))
-    b.lathe([(0, 4.6), (2.0, 3.8), (4.4, 1.6), (5.0, -1.0), (3.4, -2.4)], gold(tone=.66), segs=12)
+    b.lathe([(0, 2.2), (2.6, 1.9), (4.4, .9), (5.0, -1.0), (3.4, -2.4)], gold(tone=.66), segs=12)
     for s in (1, -1):
         b.surface(np.array([[(0, 1.6, -4), (0, 1.5, -20), (0, 1.0, -34)], [(s * 3.8, .1, -4), (s * 2.8, .1, -20), (s * 2.2, .1, -34)]], float), steel(tone=.62 if s > 0 else .40), two_sided=True)
         b.surface(np.array([[(0, -1.2, -4), (0, -1.1, -20), (0, -.8, -34)], [(s * 3.8, .1, -4), (s * 2.8, .1, -20), (s * 2.2, .1, -34)]], float), steel(tone=.24), two_sided=True)

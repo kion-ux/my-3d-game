@@ -1,4 +1,5 @@
 """全体の構築。初回起動の確認ダイアログ、[ツール] メニュー、バッチのすべてがここを通る"""
+import contextlib
 import hashlib
 import os
 
@@ -40,6 +41,9 @@ def run(mode="all", force=False):
     if _busy:
         return "BUSY"
     _busy = True
+    if mode == "all":
+        with contextlib.suppress(OSError):                      # 途中で落ちたら「未完了」と分かるように、先に消す
+            os.remove(STAMP)
     r = tw.begin()
     state = tw.State()
     cancelled = False
@@ -101,11 +105,18 @@ def run_if_needed():
         open_level()
         return
     first = not tw.EAL.does_asset_exist(tw.MAP)
-    text = ("ゲームの素材とマップをまだ作っていません。今から作りますか?" if first else "素材が更新されています。変わった分を作り直しますか?")
+    if first:
+        text = "ゲームの素材とマップをまだ作っていません。今から作りますか?"
+    elif not os.path.isfile(STAMP):
+        text = "前回の構築が途中で終わったか、問題が残っています。続きから作りますか?"
+    else:
+        text = "素材が更新されています。変わった分を作り直しますか?"
     text += "\n\n初回は 20〜60 分ほどかかります。途中で止めても、次は続きから始まります。"
     answer = unreal.EditorDialog.show_message("TIDEWALL", text, unreal.AppMsgType.YES_NO, unreal.AppReturnType.YES)
     if answer == unreal.AppReturnType.YES:
         run("all")
+    elif not first:
+        open_level()
 
 
 def menu(mode, force=False):

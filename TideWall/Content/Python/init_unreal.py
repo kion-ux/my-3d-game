@@ -22,7 +22,7 @@ def _boot():
     state["handle"] = unreal.register_slate_post_tick_callback(tick)
 
 
-_line = unreal.SystemLibrary.get_command_line().lower()
-# クック・バッチ・無人実行では何もしない
-if not any(word in _line for word in ("-run=", "-executepythonscript", "-unattended", "-game")) and not unreal.SystemLibrary.is_unattended():
+# クック・バッチ・無人実行では何もしない。空白で区切った語ごとに見る (my-3d-game-main のようなフォルダー名を引数と取り違えない)
+_words = unreal.SystemLibrary.get_command_line().lower().split()
+if not any(w in ("-game", "-unattended") or w.startswith(("-run=", "-executepythonscript=")) for w in _words) and not unreal.SystemLibrary.is_unattended():
     _boot()

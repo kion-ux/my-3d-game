@@ -28,6 +28,8 @@ class Report:
         self.errors, self.warnings, self.counts = [], [], {}
         self.started = time.time()
         os.makedirs(SAVED, exist_ok=True)
+        with contextlib.suppress(OSError):                     # 結果のファイルが無い = 途中で止まった、とバッチが判断する
+            os.remove(os.path.join(SAVED, "build_result.txt"))
         self.path = os.path.join(SAVED, "build.log")
         self._out = open(self.path, "w", encoding="utf-8")
         self._line("INFO", f"TIDEWALL build, engine {unreal.SystemLibrary.get_engine_version()}")
@@ -240,8 +242,9 @@ class State:
 
     def save(self):
         os.makedirs(SAVED, exist_ok=True)
-        with open(self.path, "w", encoding="utf-8") as f:
+        with open(self.path + ".new", "w", encoding="utf-8") as f:
             json.dump(self.data, f, indent=0, sort_keys=True)
+        os.replace(self.path + ".new", self.path)              # 書いている途中で落ちても、前の記録が残る
 
 
 # ---------------------------------------------------------------- 幾何

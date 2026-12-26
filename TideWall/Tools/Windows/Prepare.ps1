@@ -2,13 +2,15 @@
 param([switch]$NoEditor)
 . (Join-Path $PSScriptRoot 'Common.ps1')
 
+Assert-ProjectPlace
 $Engine = Find-Engine
 Say "Unreal Engine: $Engine"
 Assert-EditorClosed
 Build-Editor $Engine
 
 Step '素材とレベルを作っています (初回は 20〜60 分)'
-Say '文字が流れ続けていれば正常です。途中で閉じても、次は続きから始まります。'
+Say 'Unreal Editor の画面が自動で開き、終わると閉じます。触らずにお待ちください。'
+Say 'シェーダーの準備中は、文字が数分止まって見えることがあります。途中で閉じても、次は続きから始まります。'
 $Head = Build-Content $Engine 'all'
 $Record = Join-Path $Project 'Saved/TideWall/build.log'
 if (-not (Test-LevelExists)) { Stop-WithHelp 'レベルを作れませんでした。' @("上の赤い行と $Record を確かめてください。") }

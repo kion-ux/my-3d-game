@@ -4,8 +4,8 @@
 function Find-Adb
 {
 	$Places = @()
-	if ($env:ANDROID_HOME) { $Places += Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe' }
-	if ($env:LOCALAPPDATA) { $Places += Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe' }
+	if ($env:ANDROID_HOME) { $Places += "$env:ANDROID_HOME\platform-tools\adb.exe" }
+	if ($env:LOCALAPPDATA) { $Places += "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
 	foreach ($Place in $Places) { if (Test-Path -LiteralPath $Place) { return $Place } }
 	$Command = Get-Command 'adb' -ErrorAction SilentlyContinue
 	if ($Command) { return $Command.Source }
@@ -16,29 +16,36 @@ function Find-Adb
 function Invoke-Adb([string[]]$Arguments)
 {
 	$ErrorActionPreference = 'Continue'
+	if ($Serial) { $Arguments = @('-s', $Serial) + $Arguments }
 	return @(& $Adb @Arguments 2>&1 | ForEach-Object { "$_" })
 }
 
 $Adb = Find-Adb
-$Apk = $null
-$Folder = Join-Path $PackageFolder 'Quest3'
-if (Test-Path -LiteralPath $Folder) { $Apk = Get-ChildItem -LiteralPath $Folder -Recurse -Filter '*.apk' | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
+$Serial = $null
+$Apk = Find-Apk
 if (-not $Apk) { Stop-WithHelp 'APK がまだありません。' @('先に [2_Quest3用APKを作る.bat] を実行してください。') }
 
 Step 'Quest 3 を探しています'
 $Devices = @(Invoke-Adb @('devices') | Where-Object { $_ -match '^\S+\s+(device|unauthorized|offline)\s*$' })
-if ($Devices -match '\sunauthorized')
+$Ready = @($Devices | Where-Object { $_ -match '\sdevice\s*$' } | ForEach-Object { ($_ -split '\s+')[0] })
+# スマートフォンやエミュレーターも一緒につながっていることがある。機種名で Quest を選び、以後はその 1 台だけに送る
+foreach ($One in $Ready)
+{
+	$Serial = $One
+	if ("$(Invoke-Adb @('shell', 'getprop', 'ro.product.model'))" -match 'Quest') { break }
+	$Serial = $null
+}
+if (-not $Serial -and $Devices.Count -eq 1 -and $Ready.Count -eq 1) { $Serial = $Ready[0] }
+if (-not $Serial -and ($Devices -match '\sunauthorized'))
 {
 	Stop-WithHelp 'Quest 3 がこの PC を許可していません。' @('ヘッドセットをかぶり、[USB デバッグを許可しますか?] で [常に許可] を選んでから、もう一度実行してください。')
 }
-$Ready = @($Devices | Where-Object { $_ -match '\sdevice\s*$' })
-if ($Ready.Count -eq 0)
+if (-not $Serial)
 {
 	Stop-WithHelp 'Quest 3 が見つかりません。' @(
 		'データ通信ができる USB ケーブルでつないでください。',
 		'スマートフォンの Meta Horizon アプリで、ヘッドセットの [開発者モード] をオンにしてください。')
 }
-if ($Ready.Count -gt 1) { Stop-WithHelp 'Android の端末が 2 台以上つながっています。' @('Quest 3 だけを残して外してください。') }
 
 Step "インストールしています: $($Apk.Name)"
 $Text = Invoke-Adb @('install', '-r', $Apk.FullName)

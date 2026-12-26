@@ -19,25 +19,41 @@ function Stop-WithHelp([string]$Text, [string[]]$Hints = @())
 	exit 1
 }
 
+# 置き場所の確認。Android の組み立て (Gradle) は、全角文字を含む場所では必ず失敗する
+function Assert-ProjectPlace
+{
+	$Move = 'TideWall フォルダーごと、C:\Dev\TideWall のような半角英数字だけの短い場所へ移してから、もう一度実行してください。'
+	if ($Project -match '[^\x20-\x7E]')
+	{
+		Stop-WithHelp "フォルダーの場所に、日本語などの全角文字が入っています: $Project" @($Move, 'デスクトップやドキュメントも、日本語名のフォルダーになっていることがあります。')
+	}
+	if ($Project -match '\\OneDrive' -or $Project.Length -gt 90) { Say "[注意] OneDrive の中や深いフォルダーでは、途中で失敗することがあります: $Project" 'Yellow'; Say "  $Move" 'Yellow' }
+}
+
 # Unreal Engine 5.9 のフォルダー。環境変数 TW_ENGINE があればそれを優先する
 function Find-Engine
 {
 	$Places = @()
-	if ($env:TW_ENGINE) { $Places += $env:TW_ENGINE }
+	if ($env:TW_ENGINE) { $Places += $env:TW_ENGINE.Trim('" ') }
 	try { $Places += (Get-ItemProperty -Path 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9' -ErrorAction Stop).InstalledDirectory } catch { }
 	if ($env:ProgramData)
 	{
 		$List = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
 		if (Test-Path -LiteralPath $List)
 		{
-			$Installed = Get-Content -LiteralPath $List -Raw -Encoding UTF8 | ConvertFrom-Json
-			foreach ($Item in $Installed.InstallationList) { if ($Item.AppName -eq 'UE_5.9') { $Places += $Item.InstallLocation } }
+			try
+			{
+				$Installed = Get-Content -LiteralPath $List -Raw -Encoding UTF8 | ConvertFrom-Json
+				foreach ($Item in $Installed.InstallationList) { if ($Item.AppName -eq 'UE_5.9') { $Places += $Item.InstallLocation } }
+			}
+			catch { }
 		}
 	}
 	$Places += 'C:\Program Files\Epic Games\UE_5.9', 'D:\Program Files\Epic Games\UE_5.9', 'D:\Epic Games\UE_5.9', 'E:\Epic Games\UE_5.9'
 	foreach ($Place in $Places)
 	{
-		if ($Place -and (Test-Path -LiteralPath (Join-Path $Place 'Engine\Build\BatchFiles\Build.bat'))) { return $Place }
+		# Join-Path は、無いドライブ (D: など) を渡すとエラーで止まる。文字列のままつなぐ
+		if ($Place -and (Test-Path -LiteralPath "$Place\Engine\Build\BatchFiles\Build.bat")) { return $Place }
 	}
 	Stop-WithHelp 'Unreal Engine 5.9 が見つかりません。' @(
 		'Epic Games Launcher の [Unreal Engine] > [ライブラリ] で 5.9 をインストールしてください。',
@@ -108,6 +124,14 @@ function Build-Content([string]$Engine, [string]$Mode)
 	}
 	if ($Problems.Count -gt 20) { Say "ほか $($Problems.Count - 20) 件: $Result" 'Yellow' }
 	return $Lines[0].Trim()
+}
+
+# いちばん新しい APK。AFS_ で始まるものは転送用の補助アプリで、ゲームではない
+function Find-Apk
+{
+	$Folder = Join-Path $PackageFolder 'Quest3'
+	if (-not (Test-Path -LiteralPath $Folder)) { return $null }
+	return Get-ChildItem -LiteralPath $Folder -Recurse -Filter '*.apk' | Where-Object { $_.Name -notlike 'AFS_*' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
 
 function Test-LevelExists { return (Test-Path -LiteralPath (Join-Path $Project 'Content/TideWall/Maps/L_Hohenwehr.umap')) }

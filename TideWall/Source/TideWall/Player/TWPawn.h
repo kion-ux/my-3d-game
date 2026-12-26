@@ -115,6 +115,7 @@ private:
 	bool bFacePending = true;                   // 最初に頭が見えたとき、FaceYaw を向かせる
 	double FaceYaw = 0.0;
 	bool bSnapped = false;                      // このフレームに 1 段回った
+	bool bPoseCut = false;                      // 瞬間移動・停止の直後。次に手を動かすとき、飛びを速さに数えない
 	double EyeLower = 0.0;                      // しゃがみ・滑り込みで目を下げている量
 
 	bool bFlat = false;

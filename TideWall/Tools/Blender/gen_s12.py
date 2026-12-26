@@ -1170,7 +1170,7 @@ def cavity(g, dist=0.002, lo=0.28, hi=0.85):
 
 
 def metal(name, col, rough, bare=(0.46, 0.45, 0.43), wear=0.40, scr=0.30, grain=0.10, crystal=0.0, direction=(1, 0, 0), dirt=0.6, rad=0.00045, seed=0.0,
-          marks=None, mark_col=(0.36, 0.35, 0.33), deep=2.8, rub=None, relief=None, tint=None, lines=0.0):
+          marks=None, mark_col=(0.36, 0.35, 0.33), deep=2.8, rub=None, relief=None, tint=None, lines=0.0, cross=0.22):
     """皮膜つきの鋼。むら → 稜線の艶 → 手擦れ → 角の地金 → 擦り傷 → 隅の汚れ → 刻印 の順に重ねる。
     relief(g,k) = (高さ, 山の擦れ, 谷の汚れ), tint(g,k,base) = 焼けや煤"""
     def build(g):
@@ -1183,7 +1183,7 @@ def metal(name, col, rough, bare=(0.46, 0.45, 0.43), wear=0.40, scr=0.30, grain=
         sheen = g.ramp(g.edge(rad * 3.5, 4.0, 2), 0.05, 0.8)
         s = g.scratches(95, direction, 0.03, seed)
         s2 = g.scratches(140, tuple(1 if d == 0 else 0 for d in direction), 0.02, seed + 5)
-        s = g.max(s, g.mul(s2, 0.25))
+        s = g.max(s, g.mul(s2, cross))
         cav = cavity(g)
         base = g.mix(col[0], col[1], t)
         ro = g.add(g.lerp(rough[0], rough[1], t), g.mul(g.sub(n2, 0.5), 0.14))
@@ -1372,7 +1372,7 @@ def materials():
         sh.text("H.A. 648", (0, -0.17), 0.15, tw.mats.FONT_COND, 0.02)
         im = sh.save("barrel")
         return g.stamp(im, V(58.42, -1.07, 9.86), (1, 0, 0), (0, 0, 1), (0.02, 0.008), (0, -1, 0))
-    M["blue"] = metal("blue", BL, (0.36, 0.46), wear=0.40, scr=0.34, grain=0.06, seed=6.0, rub=tube_rub, tint=muzzle, marks=barrel_marks)
+    M["blue"] = metal("blue", BL, (0.36, 0.46), wear=0.40, scr=0.34, grain=0.06, cross=0.07, seed=6.0, rub=tube_rub, tint=muzzle, marks=barrel_marks)
     M["screw"] = metal("screw", ((0.046, 0.050, 0.066), (0.076, 0.074, 0.082)), (0.32, 0.44), wear=0.46, scr=0.3, rad=0.00035, seed=8.0)
     M["steel"] = metal("steel", ((0.47, 0.46, 0.44), (0.58, 0.57, 0.55)), (0.26, 0.38), bare=(0.66, 0.65, 0.63), wear=0.36, scr=0.4, lines=0.30, seed=10.0, dirt=0.8)
     M["bars"] = metal("bars", ((0.27, 0.27, 0.265), (0.37, 0.365, 0.355)), (0.34, 0.46), bare=(0.60, 0.59, 0.57), wear=0.40, scr=0.55, lines=0.25, seed=12.0, dirt=0.75)
@@ -1479,6 +1479,24 @@ def finalize(obs, name):
     m.keep_custom_normals = True
     m.quad_method = "BEAUTY"
     tw.geo.apply_all(ob)
+    return fix_normals(ob)
+
+
+def fix_normals(ob, lim=0.68):
+    """抜き型の細長い面で加重法線が暴れた所を、面の法線へ戻す"""
+    me = ob.data
+    nr = np.empty(len(me.loops) * 3)
+    me.corner_normals.foreach_get("vector", nr)
+    nr = nr.reshape(-1, 3)
+    n = 0
+    for p in me.polygons:
+        li, f = list(p.loop_indices), np.array(p.normal)
+        if (nr[li] @ f).min() < lim:
+            nr[li] = f
+            n += 1
+    if n:
+        me.normals_split_custom_set([tuple(v) for v in nr])
+        me.update()
     return ob
 
 

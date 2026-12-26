@@ -1,0 +1,8 @@
+# 改行コードを書き換えさせない(バッチと PowerShell は CRLF、それ以外は LF のまま使う)
+*.bat -text
+*.ps1 -text
+*.sh text eol=lf
+*.fbx binary
+*.hdr binary
+*.wav binary
+*.ttf binary

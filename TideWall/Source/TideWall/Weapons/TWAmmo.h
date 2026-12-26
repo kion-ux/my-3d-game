@@ -48,6 +48,7 @@ private:
 	double LoadT = -1.0;                        // 実包が装填口へ滑り込む進み。負なら手の中
 	double Blend = 0.0;                         // 手の姿勢 → 挿入口に沿った姿勢
 	FTransform Guided = FTransform::Identity;   // 挿入口に沿った姿勢(ワールド)
+	FTransform GuidedInHand = FTransform::Identity;     // 最後に沿っていたときの、手の中の姿勢から見た Guided
 
 	ATWWeapon* FindGun() const;
 	void ShowRounds();

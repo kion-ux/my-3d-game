@@ -69,6 +69,38 @@ def clip(P, Q):
     return np.array(P)
 
 
+class _Ops:
+    """法線の自動計算は、口の開いた部材 (鋲、輪、穂) をときどき裏返す。UE は裏面を描かないので、島ごとに外向きへ直す"""
+
+    def __getattr__(self, n):
+        return getattr(bmesh.ops, n)
+
+    @staticmethod
+    def recalc_face_normals(bm, faces):
+        bmesh.ops.recalc_face_normals(bm, faces=faces)
+        seen = set()
+        for s in bm.faces:
+            if s in seen:
+                continue
+            q, isl = [s], []
+            seen.add(s)
+            while q:
+                x = q.pop()
+                isl.append(x)
+                for e in x.edges:
+                    for y in e.link_faces:
+                        if y not in seen:
+                            seen.add(y)
+                            q.append(y)
+            c = sum((v.co for x in isl for v in x.verts), Vector()) / sum(len(x.verts) for x in isl)
+            if sum(x.normal.dot(x.calc_center_median() - c) * x.calc_area() for x in isl) < 0:
+                for x in isl:
+                    x.normal_flip()
+
+
+E.bmesh = type("bmesh_", (), dict(new=staticmethod(bmesh.new), ops=_Ops()))
+
+
 class Big(Part):
     """大型機械用の追加部品"""
 
@@ -252,8 +284,8 @@ def hip_bracket(k, sx, sy):
     P = [(-1.35, -1.75), (-0.85, -1.70)] + arc + [(-0.6, 1.36), (-1.35, 1.36)]
     for s in (-1, 1):
         k.prism(P, 0.16, GRAPH, H + t * s * 1.24, n, Z, ch=0.02, hard=True)
-        k.lathe(H + t * s * 1.30, t * s, [(0, 0.60), (0.12, 0.60), (0.12, 0.40), (0.26, 0.38)], GRAPH, 12, hard=35, caps=(False, True))
-        k.cap(H + t * s * 1.55, t * s, 0.26, BRASS, n=8)
+        k.lathe(H + t * s * 1.30, t * s, [(0, 0.60), (0.12, 0.60), (0.12, 0.40), (0.26, 0.38)], GRAPH, 18, hard=35, caps=(False, True))
+        k.cap(H + t * s * 1.55, t * s, 0.26, BRASS, n=10)
         k.ringstuds(H + t * s * 1.42, t * s, 0.50, 8, 0.035)
         k.lathe(H + t * s * 1.17, -t * s, [(0, 0.90), (0.20, 0.86)], GRAPH, 12, hard=35)
         for a in np.radians(np.linspace(-60, 60, 6)):       # 縁の鋲
@@ -269,7 +301,7 @@ def valve_seat(k, O, N, U):
     """弁の座: 胴から張り出す円筒と、締め金の並ぶ鍔"""
     k.lathe(O - N * 0.62, N, [(0, 1.30), (0.50, 1.30), (0.50, 1.40), (0.60, 1.40), (0.62, 1.38), (0.62, 1.20)], TEAL, 28, hard=35, caps=(False, False))
     k.lathe(O - N * 0.10, N, [(0, 1.24), (0.02, 1.22)], GRAPH, 24, hard=35)
-    k.ringstuds(O, N, 1.32, 16, 0.03)
+    k.ringstuds(O, N, 1.352, 16, 0.03)
     k.lathe(O - N * 0.10, N, [(0, 0.34), (0.10, 0.32), (0.10, 0.20), (0.24, 0.18)], BRASS, 10, hard=35, caps=(False, True))
 
 
@@ -463,7 +495,7 @@ def stern_valve(k):
     k.chull([(x, y, z) for x, z in P for y in (-1.35, 1.35)])
     k.lathe(O - TN * 0.34, TN, [(0, 1.30), (0.22, 1.30), (0.22, 1.40), (0.32, 1.40), (0.34, 1.38), (0.34, 1.20)], TEAL, 28, hard=35, caps=(False, False))
     k.lathe(O - TN * 0.10, TN, [(0, 1.24), (0.02, 1.22)], GRAPH, 24, hard=35)
-    k.ringstuds(O, TN, 1.32, 20, 0.03)
+    k.ringstuds(O, TN, 1.352, 16, 0.03)
     k.lathe(O - TN * 0.10, TN, [(0, 0.34), (0.10, 0.32), (0.10, 0.20), (0.24, 0.18)], BRASS, 10, hard=35, caps=(False, True))
     k.chull([O + (TU * math.cos(q) + Y * math.sin(q)) * 1.38 + TN * h for q in np.arange(10) * TAU / 10 for h in (-0.3, 0.0)])
     for q in (-0.83, 0.83):
@@ -618,7 +650,7 @@ def valve(k, N, U):
     k.lathe(-N * 0.02, N, [(0, 0.20), (0.10, 0.20), (0.13, 0.15), (0.18, 0.14)], BRASS, 12, hard=35)
     k.nut(N * 0.16, N, 0.085, GRAPH)
     k.cyl(-N * 0.26, N * 0.02, 0.085, GRAPH, 8, caps=(False, False))
-    k.lathe(-N * 0.235, N, [(0, 0.42), (0.05, 0.42), (0.05, 0.86), (0, 0.86)], CORE, 18, closed=True, hard=35)
+    k.lathe(-N * 0.235, N, [(0.045, 0.86), (0.075, 0.42)], CORE, 18, caps=(False, False), hard=35)
     for i in range(8):
         a = i * TAU / 8 + 0.1
         d = U * math.cos(a) + W * math.sin(a)
@@ -633,7 +665,7 @@ def cap(k, N, U, seed=0):
     N, U = unit(N), unit(U)
     W = np.cross(N, U)
     c = -U * 1.42 + N * 0.02
-    k.lathe(c, N, [(0.0, 1.22), (0.0, 1.31), (0.38, 1.31), (0.47, 1.22), (0.53, 0.80), (0.56, 0.05), (0.50, 0.04), (0.44, 1.05), (0.36, 1.23)], OCHRE, 20, closed=True, hard=35, grime=0.25)
+    k.lathe(c, N, [(-0.05, 1.22), (-0.05, 1.31), (0.38, 1.31), (0.47, 1.22), (0.53, 0.80), (0.56, 0.05), (0.50, 0.04), (0.44, 1.05), (0.36, 1.23)], OCHRE, 20, closed=True, hard=35, grime=0.25)
     k.lathe(c + N * 0.52, N, [(0, 0.24), (0.07, 0.22), (0.09, 0.10)], GRAPH, 12, hard=35, caps=(False, True))
     k.lathe(c + N * 0.03, N, [(0, 1.30), (0, 1.335), (0.09, 1.335), (0.09, 1.30)], GRAPH, 24, hard=35, caps=(False, False))
     for i in range(5):                                           # 放射状の押さえ帯

@@ -40,8 +40,12 @@ public:
 	const FTWHandButtons& Buttons() const { return Btn; }
 
 	FVector Palm() const { return GetComponentLocation(); }
-	FVector HandVelocity() const { return Track.Velocity(); }
+	/** ワールドの速度。軌跡がまだ無いときは体の速度 */
+	FVector HandVelocity() const;
 	const FTWThrowTracker& Tracker() const { return Track; }
+	/** 1 段回った・瞬間移動した・停止が解けたフレーム。姿勢の飛びを振りや投げに数えない。UpdatePose の前に毎フレーム呼ぶ */
+	void SetMotionCut(bool bInCut);
+	bool IsMotionCut() const { return bMotionCut; }
 
 	// --- 握っている相手
 	UObject* HeldObject() const { return Held.Get(); }  // ITWGrabbable を実装したアクターまたはコンポーネント
@@ -88,6 +92,7 @@ private:
 	int32 Index = 1;
 	bool bTracked = false;
 	bool bClimbing = false;
+	bool bMotionCut = false;
 	bool bBeginning = false;                    // 相手の BeginGrab を呼んでいる最中
 	bool bWantGrab = false;                     // 握り込んだ直後で、まだ何も掴んでいない
 	FTWHandButtons Btn;

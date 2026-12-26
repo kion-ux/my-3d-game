@@ -77,7 +77,11 @@ uint32 ATWBlade::PlayerStyle() const
 void ATWBlade::Tick(float DeltaSeconds)
 {
 	const double Dt = DeltaSeconds;
-	HitCooldown = FMath::Max(HitCooldown - Dt, 0.0);
+	for (FCut& Cut : Cuts)
+	{
+		Cut.Left -= Dt;
+	}
+	Cuts.RemoveAll([](const FCut& Cut) { return Cut.Left <= 0.0; });
 	WallCooldown = FMath::Max(WallCooldown - Dt, 0.0);
 	Super::Tick(DeltaSeconds);
 	if (!Def)
@@ -113,6 +117,11 @@ void ATWBlade::Sweep(double Dt)
 	{
 		return;
 	}
+	if (Hand->IsMotionCut())
+	{
+		PrevEdge.Reset();                        // 1 段回った・瞬間移動した分は振りに数えない
+		Tip.Reset();
+	}
 	const FTransform Now = GetActorTransform();
 	const FVector TipLocal = DefPoint(TEXT("tip"), FVector(4.0, 0.0, 14.0));
 	const FVector BladeDir = Now.TransformVectorNoScale(DefPoint(TEXT("blade_dir"), FVector::UpVector));
@@ -128,7 +137,7 @@ void ATWBlade::Sweep(double Dt)
 	const ATWPawn* Pawn = Hand->Pawn();
 	const FVector Carry = Pawn ? Pawn->Mover().Velocity : FVector::ZeroVector;
 	const FVector Velocity = Tip.Velocity(0.06);
-	const FVector Swing = Velocity - Carry;
+	const FVector Swing = Tip.Count >= 2 ? Velocity - Carry : FVector::ZeroVector;     // 走りながら抜いた瞬間を振りと間違えない
 	const double Speed = Swing.Size();
 	if (Speed > 460.0 && !bSwinging)
 	{
@@ -176,7 +185,7 @@ void ATWBlade::Sweep(double Dt)
 			}
 			continue;
 		}
-		if (Struck == LastHit.Get() && HitCooldown > 0.0)
+		if (Cuts.ContainsByPredicate([Struck](const FCut& Cut) { return Cut.Who.Get() == Struck; }))
 		{
 			continue;
 		}
@@ -197,8 +206,10 @@ void ATWBlade::Sweep(double Dt)
 		Damage.Kind = ETWDamageKind::Blade;
 		Damage.Style = Pawn->StyleNow();
 		Registry->DealShot(Hit, Damage);
-		LastHit = Struck;
-		HitCooldown = TWBladeTune::SameTarget;
+		FCut Fresh;
+		Fresh.Who = Struck;
+		Fresh.Left = TWBladeTune::SameTarget;
+		Cuts.Add(Fresh);
 		bDone = true;
 		Hand->Haptic(Damage.bKilled ? 1.0f : 0.85f, Kind == ETWBladeHit::Stab ? 0.09f : 0.06f);
 		if (UTWSfx* Sound = Sfx())

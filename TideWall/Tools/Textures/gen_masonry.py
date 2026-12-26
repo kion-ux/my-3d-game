@@ -503,7 +503,7 @@ def stone_trim(T):
     gr = T.scars((12.2, H), 3, 0.32, wx=wx, wy=(q * H - T.Y).astype(F), curv=1.0, tilt=0.12, amp=0.15)
     gid = T.cells(2.6, 11, 1.0, want=("id",))
     grit = T.band("grit", 3.4, 0.8)
-    top = T.blur(gr, 0.7) * 5.2 * lerp(1.0, 0.22, ss(0.30, 0.85, wear)) * st_band(rng, r, rows, 0.75, 1.15)
+    top = T.blur(gr, 0.9) * 2.5 * lerp(1.0, 0.10, ss(0.18, 0.72, wear)) * st_band(rng, r, rows, 0.55, 1.15)     # 深いと遠目に木目に見える
     top += st_band(rng, r, rows, -0.35, 0.35) + T.fbm("und", 340, 1.0, 30) * 1.3 + (gid - 0.5) * 0.22 + grit * 0.10
     # 風化で砂粒が抜けた凹み・打ち傷
     clus = T.u(T.fbm("pit", 210, 0.5) + 0.5 * T.band("pit2", 50))

@@ -181,6 +181,97 @@ TW_TEST(Tracking_EyeDropAndBody)
 	TW_NEAR(TWTracking::Wrap(-190.0), 170.0, 1e-9);
 }
 
+/** 段差を越えるときの目の高さ。ATWPawn::TickMove と同じ順に回し、1 フレームの跳びと、平地・坂・昇降機での余計な動きを測る */
+namespace
+{
+	struct FEyeRun
+	{
+		double Raw = 0.0;       // 足元の 1 フレームの最大の跳び(足場の動きは除く)
+		double Seen = 0.0;      // 目の 1 フレームの最大の動き(同上)
+		double Off = 0.0;       // 目の、本来の高さからの最大のずれ
+		FVector End = FVector::ZeroVector;
+	};
+
+	FEyeRun RunEye(FTestWorld& World, const FVector& Start, double Yaw, double Seconds, bool bSprint)
+	{
+		FTWMover Move;
+		Move.Teleport(Start);
+		const double Dt = 1.0 / 72.0;
+		double Lower = 0.0;
+		FEyeRun Out;
+		const int32 Settle = 30;
+		for (int32 I = 0; I < Settle + static_cast<int32>(Seconds / Dt); ++I)
+		{
+			FTWMoveInput In;
+			In.ViewYaw = Yaw;
+			In.Stick = FVector2D(0.0, I < Settle ? 0.0 : 1.0);
+			In.bSprint = bSprint;
+			World.Advance(Dt);
+			const bool bStood = Move.IsGrounded();
+			const FVector Was = Move.Feet;
+			const FVector Normal = Move.GroundNormal;
+			const double Before = Lower;
+			const FVector Ride = bStood && Move.GroundBody != INDEX_NONE ? World.BodyVelocityAt(Move.GroundBody, Was) * Dt : FVector::ZeroVector;
+			Move.Tick(Dt, In, World);
+			const double Want = TWTracking::EyeDrop(In.EyeHeight, Move.HalfHeight());
+			if (bStood && Move.IsGrounded())
+			{
+				const double Jump = TWTracking::StepJump(Move.Feet - Was - Ride, Normal, Move.GroundNormal);
+				Lower = FMath::Clamp(Lower + Jump, FMath::Min(Lower, Want - 12.0), FMath::Max(Lower, Want + 30.0));
+			}
+			Lower += FMath::Clamp((Want - Lower) * TWExpAlpha(16.0, Dt), -480.0 * Dt, 480.0 * Dt);
+			if (I >= Settle && bStood && Move.IsGrounded())
+			{
+				const double Rise = (Move.Feet - Was - Ride).Z;
+				Out.Raw = FMath::Max(Out.Raw, FMath::Abs(Rise));
+				Out.Seen = FMath::Max(Out.Seen, FMath::Abs(Rise - (Lower - Before)));
+				Out.Off = FMath::Max(Out.Off, FMath::Abs(Lower - Want));
+			}
+		}
+		Out.End = Move.Feet;
+		return Out;
+	}
+}
+
+TW_TEST(Tracking_EyeRidesOverSteps)
+{
+	{
+		// 膝の高さの段。足元は 1 フレームで跳ぶが、目はゆっくり上がる
+		FTestWorld World;
+		World.AddGround();
+		World.AddBoxMinMax(FVector(200.0, -300.0, 0.0), FVector(2000.0, 300.0, 40.0));
+		const FEyeRun R = RunEye(World, FVector(0.0, 0.0, 0.5), 0.0, 1.5, false);
+		TW_CHECKF(R.End.Z > 39.0 && R.Raw > 15.0 && R.Seen < 0.5 * R.Raw, "Z=%f raw=%f seen=%f", R.End.Z, R.Raw, R.Seen);
+	}
+	{
+		// 階段を駆け上がる・駆け下りる
+		FTestWorld World;
+		World.AddGround();
+		for (int32 I = 0; I < 14; ++I) { World.AddBoxMinMax(FVector(200.0 + I * 30.0, -300.0, 0.0), FVector(2600.0, 300.0, 17.0 * (I + 1))); }
+		const FEyeRun Up = RunEye(World, FVector(0.0, 0.0, 0.5), 0.0, 1.4, true);
+		TW_CHECKF(Up.End.Z > 230.0 && Up.Seen < 0.75 * Up.Raw && Up.Off <= 30.1, "Z=%f raw=%f seen=%f off=%f", Up.End.Z, Up.Raw, Up.Seen, Up.Off);
+		const FEyeRun Down = RunEye(World, FVector(900.0, 0.0, 239.0), 180.0, 1.6, false);
+		TW_CHECKF(Down.End.Z < 5.0 && Down.Seen <= Down.Raw + 0.01, "Z=%f raw=%f seen=%f off=%f", Down.End.Z, Down.Raw, Down.Seen, Down.Off);
+	}
+	{
+		// 屋根の棟を越えても目は余計に動かない
+		FTestWorld World;
+		World.AddGround();
+		World.AddRamp(FVector(200.0, 0.0, 0.0), 0.0, 400.0, 280.0, 800.0, ETWSurface::Roof);
+		World.AddRamp(FVector(1000.0, 0.0, 0.0), 180.0, 400.0, 280.0, 800.0, ETWSurface::Roof);
+		const FEyeRun R = RunEye(World, FVector(0.0, 0.0, 0.5), 0.0, 1.6, false);
+		TW_CHECKF(R.End.X > 500.0 && R.Off < 4.0, "X=%f off=%f", R.End.X, R.Off);
+	}
+	{
+		// 昇降機。足場と一緒に上がる分は段差に数えない
+		FTestWorld World;
+		const int32 Car = World.AddBody(FVector(800.0, 800.0, 10.0), FVector(0.0, 0.0, -10.0));
+		World.SetBodyVelocity(Car, FVector(0.0, 0.0, 520.0));
+		const FEyeRun R = RunEye(World, FVector(0.0, 0.0, 0.5), 0.0, 1.0, false);
+		TW_CHECKF(R.End.Z > 500.0 && R.Off < 1.0, "Z=%f off=%f", R.End.Z, R.Off);
+	}
+}
+
 /** 腰の差し込み口の向き (TWRig.cpp の表) が、意図した方を向いているか */
 TW_TEST(Tracking_HolsterDirections)
 {

@@ -43,6 +43,8 @@ private:
 	double PinPull = 0.0;
 	double Hiss = 0.0;
 
+	/** 今フレームの姿勢。手は自分の Tick より先に動くので、持たれている間のアクターの姿勢は 1 フレーム古い */
+	FTransform PoseNow() const;
 	FVector PinPoint() const;
 	void Explode();
 };

@@ -2,6 +2,7 @@
 #include "Player/TWHand.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Core/TWMover.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/TWPawn.h"
@@ -115,6 +116,26 @@ void UTWHand::UpdatePose(const FTransform& PalmWorld, bool bInTracked, double Dt
 			Track.Reset();
 		}
 	}
+}
+
+void UTWHand::SetMotionCut(bool bInCut)
+{
+	bMotionCut = bInCut;
+	if (bInCut)
+	{
+		Track.Reset();
+	}
+}
+
+FVector UTWHand::HandVelocity() const
+{
+	if (Track.Count >= 2)
+	{
+		return Track.Velocity();
+	}
+	// 見失った直後など。0 を返すと、走りながら放した物が体から見て後ろへ飛ぶ
+	const ATWPawn* Body = Pawn();
+	return Body != nullptr ? Body->Mover().Velocity : FVector::ZeroVector;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

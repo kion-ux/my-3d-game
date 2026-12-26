@@ -101,6 +101,7 @@ ATWPawn::ATWPawn()
 	Laser->SetupAttachment(Origin);
 	Laser->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Laser->SetCastShadow(false);
+	Laser->SetTranslucentSortPriority(1150);    // 半透明なので、暗幕 (1000) とメニュー盤 (1100) より後に描かないと塗り潰される
 	Laser->SetVisibility(false);
 
 	Wrist = CreateDefaultSubobject<UTWWristPanel>(TEXT("Wrist"));
@@ -622,6 +623,12 @@ void ATWPawn::TakeSlot(int32 Slot)
 
 void ATWPawn::PoseHands(double Dt)
 {
+	if (Dt > 0.0)
+	{
+		LeftHand->SetMotionCut(bSnapped || bPoseCut);
+		RightHand->SetMotionCut(bSnapped || bPoseCut);
+		bPoseCut = false;
+	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
 		Hand(Side)->UpdatePose(TWTracking::ToWorld(OriginAt, Yaw, PalmLocal[Side]), bPalmTracked[Side], Dt);
@@ -762,11 +769,21 @@ void ATWPawn::TickMove(double Dt)
 	{
 		Registry->GatherHookPoints(HeadLocation(), TWPawn_HookPointRange, Move.HookPoints);
 	}
+	const bool bStood = Move.IsGrounded();
+	const FVector FeetWas = Move.Feet;
+	const FVector NormalWas = Move.GroundNormal;
+	const FVector Ride = bStood && Move.GroundBody != INDEX_NONE ? Query.BodyVelocityAt(Move.GroundBody, FeetWas) * Dt : FVector::ZeroVector;
 	Move.Tick(Dt, In, Query);
 
 	// 目を下げる速さ。フックで引かれている間は、腕を引いたと誤判定されない速さに抑える
 	const double WantLower = TWTracking::EyeDrop(In.EyeHeight, Move.HalfHeight());
 	const double MaxStep = (Move.IsHooked() ? 150.0 : 480.0) * Dt;
+	if (bStood && Move.IsGrounded() && !Move.IsHooked())
+	{
+		// 段差では足元が 1 フレームで跳ぶ。頭はその場に残し、下の追従で滑らかに追い付かせる。目はカプセルの上端 (+12 cm) を越えない
+		const double Jump = TWTracking::StepJump(Move.Feet - FeetWas - Ride, NormalWas, Move.GroundNormal);
+		EyeLower = FMath::Clamp(EyeLower + Jump, FMath::Min(EyeLower, WantLower - 12.0), FMath::Max(EyeLower, WantLower + 30.0));
+	}
 	EyeLower += FMath::Clamp((WantLower - EyeLower) * TWExpAlpha(16.0, Dt), -MaxStep, MaxStep);
 	PlaceOrigin();
 	PoseHands(Dt);
@@ -835,6 +852,7 @@ void ATWPawn::TickSafety(double Dt)
 		if (RescueLeft < 0.0)
 		{
 			Move.Teleport(SafeFeet);
+			bPoseCut = true;
 			EyeLower = 0.0;
 			PlaceOrigin();
 			PoseHands(0.0);
@@ -913,6 +931,7 @@ void ATWPawn::Rescue()
 void ATWPawn::Respawn(const FVector& Feet, float InYaw)
 {
 	Move.Teleport(Feet);
+	bPoseCut = true;
 	SafeFeet = Feet;
 	SafeNext = Feet;
 	SafeT = 0.0;
@@ -940,6 +959,7 @@ void ATWPawn::Recenter()
 		Save->SeatedOffset = static_cast<float>(FMath::Clamp(165.0 - HeadLocal.Z, 0.0, 90.0));
 		Save->Store();
 	}
+	LastHeadLocal = HeadLocal;                  // 停止中に歩いたぶんは今ここで捨てる。残すと再開した瞬間に視界が飛ぶ
 	PlaceOrigin();
 	PoseHands(0.0);
 	LeftHand->Haptic(0.4f, 0.08f);
@@ -1090,6 +1110,7 @@ void ATWPawn::SetPaused(bool bInPaused)
 	if (bPaused != bInPaused)
 	{
 		bPaused = bInPaused;
+		bPoseCut = true;                        // 止まっている間に動かした手を、再開した瞬間の振りにしない
 		StopFeel();
 	}
 	UGameplayStatics::SetGamePaused(this, bInPaused);

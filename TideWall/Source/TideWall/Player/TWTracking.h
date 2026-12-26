@@ -83,6 +83,18 @@ namespace TWTracking
 		return FMath::Max(0.0, 2.0 * (Full - HalfHeight));
 	}
 
+	/**
+	 * 足元の高さの変化のうち、坂では説明できない段差のぶん。Went は足場に対する移動、法線は動く前と後。
+	 * 2 つの勾配の間に収まる変化は坂や棟を越えただけなので 0 になる
+	 */
+	inline double StepJump(const FVector& Went, const FVector& NormalBefore, const FVector& NormalAfter)
+	{
+		const auto Slope = [&Went](const FVector& N) { return N.Z > 0.2 ? -(Went.X * N.X + Went.Y * N.Y) / N.Z : 0.0; };
+		const double A = Slope(NormalBefore);
+		const double B = Slope(NormalAfter);
+		return Went.Z - FMath::Clamp(Went.Z, FMath::Min(A, B), FMath::Max(A, B));
+	}
+
 	/** 円形の遊び。Inner 以下は 0、Outer 以上は 1 */
 	inline FVector2D DeadZone(const FVector2D& V, double Inner, double Outer)
 	{

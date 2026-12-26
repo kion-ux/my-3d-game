@@ -28,8 +28,13 @@ private:
 	const FTWWeaponDef* Def = nullptr;
 	TArray<FVector> PrevEdge;                   // 前フレームの刃の位置(ワールド)
 	FTWThrowTracker Tip;
-	TWeakObjectPtr<AActor> LastHit;
-	double HitCooldown = 0.0;
+	/** 斬ったばかりの相手と、次に入るまでの残り時間。2 体に触れていても交互に入らない */
+	struct FCut
+	{
+		TWeakObjectPtr<AActor> Who;
+		double Left = 0.0;
+	};
+	TArray<FCut> Cuts;
 	FVector Flight = FVector::ZeroVector;
 	FVector FlightAxis = FVector::RightVector;
 	double FlightTime = 0.0;

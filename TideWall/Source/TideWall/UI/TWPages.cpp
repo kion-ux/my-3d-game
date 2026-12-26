@@ -237,7 +237,7 @@ const TCHAR* TWPages::RankLetter(int32 Rank)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 手首 (512 x 256, 幅 7 cm)
+// 手首 (512 x 256, 幅 7 cm)。60 cm 先で 1 画素 = 0.78 分角なので、読ませる文字は 32 画素 (25 分角) を下回らせない
 
 uint32 FTWWristView::Hash() const
 {
@@ -260,7 +260,7 @@ void TWPages::Wrist(const FTWWristView& View, FTWCanvasModel& Out)
 	const FLinearColor Life = bHurt ? TWInk::Warning() : TWInk::Teal();
 	Out.Arc(FVector2D(92.0, 94.0), 74.0, 15.0f, View.Health / 100.0, Life, TWInk::Raised());
 	Out.Text(FVector2D(41.0, 54.0), FVector2D(102.0, 76.0), FText::AsNumber(View.Health), 60, bHurt ? TWInk::Warning() : TWInk::Paper(), ETWAlign::Center, true);
-	Out.Text(FVector2D(42.0, 126.0), FVector2D(100.0, 36.0), INVTEXT("体力"), 28, TWInk::Dim(), ETWAlign::Center);
+	Out.Text(FVector2D(42.0, 126.0), FVector2D(100.0, 36.0), INVTEXT("体力"), 32, TWInk::Dim(), ETWAlign::Center);
 
 	if (View.bGun)
 	{
@@ -288,11 +288,11 @@ void TWPages::Wrist(const FTWWristView& View, FTWCanvasModel& Out)
 		}
 		Out.Text(FVector2D(340.0, 16.0), FVector2D(150.0, 50.0), FText::FromString(Note != nullptr ? FString(Note) : View.Gun), Note != nullptr ? 34 : 40, Note != nullptr ? TWInk::Warning() : TWInk::Brass(), ETWAlign::Right, true);
 		Out.Text(FVector2D(418.0, 74.0), FVector2D(72.0, 52.0), FText::AsNumber(View.Reserve), 40, View.Reserve > 0 ? TWInk::Paper() : TWInk::Warning(), ETWAlign::Right, true);
-		Out.Text(FVector2D(418.0, 124.0), FVector2D(72.0, 36.0), INVTEXT("予備"), 28, TWInk::Dim(), ETWAlign::Right);
+		Out.Text(FVector2D(418.0, 124.0), FVector2D(72.0, 36.0), INVTEXT("予備"), 32, TWInk::Dim(), ETWAlign::Right);
 	}
 	else
 	{
-		Out.Text(FVector2D(196.0, 16.0), FVector2D(200.0, 36.0), INVTEXT("目標"), 28, TWInk::Brass(), ETWAlign::Left, true);
+		Out.Text(FVector2D(196.0, 16.0), FVector2D(200.0, 36.0), INVTEXT("目標"), 32, TWInk::Brass(), ETWAlign::Left, true);
 		TWPages_Paragraph(Out, FVector2D(196.0, 52.0), FVector2D(296.0, 104.0), View.Objective, 38, TWInk::Paper(), ETWAlign::Left, true);
 	}
 
@@ -306,17 +306,17 @@ void TWPages::Wrist(const FTWWristView& View, FTWCanvasModel& Out)
 		const TCHAR* const Level = View.GoalLevel > 0 ? TEXT("上") : (View.GoalLevel < 0 ? TEXT("下") : TEXT(""));
 		const FString Distance = bFar ? FString::Printf(TEXT("%d.%d km"), View.GoalMetres / 1000, View.GoalMetres % 1000 / 100) : FString::Printf(TEXT("%d m"), View.GoalMetres);
 		Out.Text(FVector2D(90.0, 184.0), FVector2D(116.0, 60.0), FText::FromString(Distance), 40, TWInk::Paper(), ETWAlign::Left, true);
-		Out.Text(FVector2D(214.0, 184.0), FVector2D(32.0, 60.0), FText::FromString(Level), 30, TWInk::Teal(), ETWAlign::Left, true);
+		Out.Text(FVector2D(212.0, 184.0), FVector2D(36.0, 60.0), FText::FromString(Level), 32, TWInk::Teal(), ETWAlign::Left, true);
 	}
 	// 波とスタイル評価、得点
 	const bool bFight = View.Valves >= 0 || View.Wave > 0;
 	if (bFight)
 	{
 		const FString Text = View.Valves >= 0 ? FString::Printf(TEXT("弁 %d"), View.Valves) : FString::Printf(TEXT("第%d波"), View.Wave);
-		Out.Text(FVector2D(254.0, 180.0), FVector2D(94.0, 34.0), FText::FromString(Text), 30, TWInk::Brass(), ETWAlign::Left, true);
+		Out.Text(FVector2D(254.0, 180.0), FVector2D(94.0, 34.0), FText::FromString(Text), 32, TWInk::Brass(), ETWAlign::Left, true);
 	}
 	const FString Style = FString::Printf(TEXT("評価 %s"), RankLetter(View.Rank));
-	Out.Text(FVector2D(254.0, bFight ? 214.0 : 184.0), FVector2D(94.0, bFight ? 34.0 : 60.0), FText::FromString(Style), 30, View.Rank >= 3 ? TWInk::Teal() : TWInk::Dim(), ETWAlign::Left, true);
+	Out.Text(FVector2D(254.0, bFight ? 214.0 : 184.0), FVector2D(96.0, bFight ? 34.0 : 60.0), FText::FromString(Style), 32, View.Rank >= 3 ? TWInk::Teal() : TWInk::Dim(), ETWAlign::Left, true);
 	Out.Text(FVector2D(352.0, 184.0), FVector2D(138.0, 60.0), TWPages_Number(View.Score), 42, TWInk::Paper(), ETWAlign::Right, true);
 }
 

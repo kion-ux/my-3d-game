@@ -128,7 +128,16 @@ void ATWLift::BeginPlay()
 
 	// 柱は停止階の高さに合わせて継ぎ足す。1 本 1 部品にすると描画が重いので、まとめて置く
 	const int32 Count = FMath::Clamp(FMath::CeilToInt32((Floors.Last() + TWGmv_CarTop) / TWGmv_Mast), 1, 40);
-	Tower = (Count - 1) * TWGmv_Mast;
+	// 定義表の滑車とおもりは柱 20 本の塔の高さで書かれている。実際に立てた高さへ合わせる
+	const int32 HeadPart = Model->FindPart(TEXT("Head"));
+	const bool bHead = Def != nullptr && Def->Parts.IsValidIndex(HeadPart);
+	Tower = bHead ? Count * TWGmv_Mast - Def->Parts[HeadPart].Attach.Z : 0.0;
+	if (Def != nullptr && Def->Parts.IsValidIndex(CounterPart))
+	{
+		// 最上階で、おもりが定義表どおりの一番低い所(地面のすぐ上)に来る
+		const FTWPartDef& Counter = Def->Parts[CounterPart];
+		CounterHigh = Counter.Attach.Z - Counter.Max + (Floors.Last() - Rest);
+	}
 	TArray<FTransform> Rows;
 	for (int32 I = 0; I < Count; ++I)
 	{
@@ -139,21 +148,30 @@ void ATWLift::BeginPlay()
 	{
 		Model->SetPartVisible(Model->FindPart(TEXT("Mast")), false);
 	}
-	// 壁つなぎ。乗り降りする階の高さには置かない
+	// 壁つなぎ。乗り降りする階の高さと、腕の先に壁が無い所(壁が遠い、配置データが別に留めている)には置かない
+	const UWorld* const W = GetWorld();
+	const FTransform Frame = GetActorTransform();
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(TWLiftTie), false, this);
+	const auto HoldsWall = [&](double Z)
+	{
+		FHitResult Hit;
+		return W != nullptr
+			&& W->LineTraceSingleByObjectType(Hit, Frame.TransformPosition(FVector(-60.0, 186.0, Z - 5.0)), Frame.TransformPosition(FVector(-400.0, 186.0, Z - 5.0)), FCollisionObjectQueryParams(TWChannel::Static), Params)
+			&& !Hit.bStartPenetrating && Frame.InverseTransformPosition(Hit.ImpactPoint).X < -300.0;
+	};
 	Rows.Reset();
 	for (int32 I = 2; I < Count; I += 2)
 	{
 		const double Z = I * TWGmv_Mast;
 		const bool bClear = !Floors.ContainsByPredicate([Z](double Floor) { return Z > Floor - 150.0 && Z < Floor + 330.0; });
-		if (bClear)
+		if (bClear && HoldsWall(Z))
 		{
 			Rows.Add(FTransform(FVector(0.0, 0.0, Z)));
 		}
 	}
 	AddRow(TEXT("SM_Lift_Tie"), Rows);
 
-	const int32 HeadPart = Model->FindPart(TEXT("Head"));
-	if (Def != nullptr && Def->Parts.IsValidIndex(HeadPart))
+	if (bHead)
 	{
 		Model->SetPartRelative(HeadPart, FTransform(Def->Parts[HeadPart].Attach + FVector(0.0, 0.0, Tower)));
 		AddHook(Model->PartMesh(HeadPart), FVector(0.0, 0.0, 50.0));
@@ -179,13 +197,15 @@ void ATWLift::Place()
 	const FTWModelDef* const Def = Model->Definition();
 	if (Def != nullptr && Def->Parts.IsValidIndex(CounterPart))
 	{
-		Model->SetPartRelative(CounterPart, FTransform(Def->Parts[CounterPart].Attach + FVector(0.0, 0.0, Tower - V)));
+		const FVector& Attach = Def->Parts[CounterPart].Attach;
+		Model->SetPartRelative(CounterPart, FTransform(FVector(Attach.X, Attach.Y, CounterHigh - V)));
 	}
 	if (Ropes.Num() == 2)
 	{
 		const double Top = Model->Point(TEXT("sheave")).Z + Tower;
 		const FVector A = Model->Point(TEXT("cable_car")) + FVector(0.0, 0.0, V);
-		const FVector B = Model->Point(TEXT("cable_counter")) + FVector(0.0, 0.0, Tower - V);
+		const double Eye = Def != nullptr && Def->Parts.IsValidIndex(CounterPart) ? CounterHigh - Def->Parts[CounterPart].Attach.Z : 0.0;
+		const FVector B = Model->Point(TEXT("cable_counter")) + FVector(0.0, 0.0, Eye - V);
 		TWGmv_Stretch(Ropes[0], A, FVector(A.X, A.Y, Top), 2.0);
 		TWGmv_Stretch(Ropes[1], B, FVector(B.X, B.Y, Top), 2.0);
 	}

@@ -457,12 +457,13 @@ void ATWGameMode::EnterPhase(ETWPhase From)
 		{
 			Sound->Music(TEXT("M_Hub_Loop"), 0.4f);
 		}
+		// レバーを引いたのと同じフレームで倒れると、この段階は再挑戦で初めて見える。門はどちらの道でも閉める
+		SignalAll(TEXT("Close"), 1.0, TWGameMode_Gate(Dir.Stage - 1));
 		if (bAgain)
 		{
 			Radio(INVTEXT("慌てるな。息を整えて次の塔へ。"));
 			break;
 		}
-		SignalAll(TEXT("Close"), 1.0, TWGameMode_Gate(Dir.Stage - 1));
 		if (Sound != nullptr)
 		{
 			Sound->Play2D(TEXT("S_Heal"), 0.6f);

@@ -472,7 +472,9 @@ bool ATWItem::QueryGrab(const UTWHand& Hand, FTWGrabQuery& Out) const
 	{
 		return false;                            // 腰にある間は UTWRig が差し込み口として答える
 	}
-	const FVector At = GetActorLocation();
+	// 手は自分の Tick より先に動く。持たれている物のアクターの位置は 1 フレーム前なので、持ち手から求める
+	const UTWHand* Holder = bInHand ? Main.Get() : nullptr;
+	const FVector At = Holder ? HeldTransform(*Holder).GetLocation() : GetActorLocation();
 	const double D = FVector::Dist(Hand.Palm(), At);
 	if (D > GrabRadius + (bInHand ? 0.0 : TWItemTune::GroundReach))
 	{

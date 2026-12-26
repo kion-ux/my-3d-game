@@ -181,6 +181,7 @@ void ATWAmmo::PulledFrom(const ATWWeapon& Gun, const UTWHand& Hand, double Out)
 	LeaveOut = Out;
 	LeaveFrom = Gun.InGun(Hand.Palm());
 	Guided = GetActorTransform();
+	GuidedInHand = Guided * Super::HeldTransform(Hand).Inverse();
 	Blend = 1.0;
 }
 
@@ -407,11 +408,16 @@ void ATWAmmo::Approach(double Dt)
 		SeatAlpha = 0.0;
 		LoadT = -1.0;
 	}
+	if (!Gun)
+	{
+		bLeaving = false;                        // 抜きかけのまま銃が手を離れた。弾倉を宙に残さない
+		bClearing = false;
+	}
 	const UTWHand* Hand = Main.Get();
+	const FTransform Free = Hand ? Super::HeldTransform(*Hand) : GetActorTransform();
 	const bool bWas = Seat.bCaptured;
 	if (Gun && Hand && Def)
 	{
-		const FTransform Free = Super::HeldTransform(*Hand);
 		switch (AmmoKind)
 		{
 		case ETWAmmoKind::Magazine:
@@ -433,6 +439,14 @@ void ATWAmmo::Approach(double Dt)
 		}
 	}
 	const bool bGuided = Seat.bCaptured || bLeaving || LoadT >= 0.0;
+	if (bGuided)
+	{
+		GuidedInHand = Guided * Free.Inverse();
+	}
+	else
+	{
+		Guided = GuidedInHand * Free;            // 口から外れた後は手と一緒に動かす。走っていても後ろに取り残さない
+	}
 	Blend = FMath::Clamp(Blend + (bGuided ? Dt : -Dt) / TWAmmoTune::BlendTime, 0.0, 1.0);
 }
 

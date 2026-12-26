@@ -95,7 +95,8 @@ private:
 	TArray<double> Floors;                      // 床の高さに直した停止階(昇順)
 	double Thrust = 0.0;                        // 動き出しの加速。急に立ち上げない
 	double Rest = 0.0;                          // かごの床の静止高さ
-	double Tower = 0.0;                         // 1 本目より上に継いだ柱の長さ
+	double Tower = 0.0;                         // 定義表の塔の高さと、実際に立てた柱の高さの差
+	double CounterHigh = 0.0;                   // かごが最下階のときの釣合おもりの高さ
 	bool bRunning = false;
 	int32 CarPart = INDEX_NONE;
 	int32 CounterPart = INDEX_NONE;

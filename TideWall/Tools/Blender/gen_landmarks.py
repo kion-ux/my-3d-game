@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_houses as gh  # noqa: E402
 from gen_houses import *  # noqa: E402,F401,F403
 import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 import numpy as np  # noqa: E402
 
 SLOT.update({
@@ -594,10 +596,30 @@ def fix_uv(ob):
     return n
 
 
+def settle(h, ob):
+    """立ち位置と鉤の点を実際の面へ合わせる。半寄棟では棟が短く、roof() の点が宙に浮くため"""
+    t = BVHTree.FromPolygons([v.co for v in ob.data.vertices], [tuple(p.vertices) for p in ob.data.polygons])
+    out = []
+    for p in h.perch:
+        for k in (1, .9, .8, .7, .6, .5):                      # 中央へ寄せながら足場を探す
+            q = t.ray_cast(Vector((p[0] * k, p[1] * k, p[2] + .4)), Vector((0, 0, -1)), .9)
+            if q[0] is not None and q[1].z > .3:
+                out.append((q[0].x, q[0].y, q[0].z + .02))
+                break
+        else:
+            print("  perch dropped", h.name, p)
+    h.perch = out
+    for i, p in enumerate(h.hooks):
+        q = t.find_nearest(Vector(p))
+        if q[3] > .35:
+            h.hooks[i] = tuple(q[0] + q[1] * .05)
+
+
 def done(h, ao=True, floor="Stone", wall="Stone", flags=()):
     weather(h)
     ob = h.m.build(h.name, ao=ao)
     fix_uv(ob)
+    settle(h, ob)
     cols = [ucx_hull(h.name, [tuple(map(float, p)) for p in c], i) for i, c in enumerate(h.col)]
     lo, hi = bounds(ob)
     kit = {"wall": wall, "floor": floor, "flags": list(flags), "hooks": [ue_loc(p) for p in h.hooks], "perch": [ue_loc(p) for p in h.perch],
@@ -1304,7 +1326,7 @@ def front(h):
     h.pinnacle(24.73, 0, zg + .02, .5, 2.4)
     h.hooks += [(25.1, 0, zg + 1.0), (25.3, 0, 21.8)]
     h.cb(17.6, 25.0, -3.7, 3.7, -1, 22.0)
-    h.cb(24.9, 25.55, -3.7, 3.7, 5.9, 9.8)
+    h.cb(24.9, 25.55, -3.7, 3.7, 5.9, 10.05)
     for s in (-1, 1):
         h.cb(24.0, 25.55, *sorted((s * 2.7, s * 3.7)), -1, 6)
         h.cb(23.9, 24.6, *sorted((s * 1.6, s * 2.8)), -1, 6)
@@ -1577,7 +1599,7 @@ def guild_hall():
     h.cb(-1.1, 1.1, 7.8, 10.2, 13.72, 14.02)
     h.cb(cx - hx, cx + hx, cy - hy, cy + hy, -1, 16.7)
     h.col.append([(x, y, 16.75) for x, y in sq(cx, cy, hx + .5, hy + .5)] + [(x, y, 18.4) for x, y in sq(cx, cy, .15, .06)])
-    h.perch += [(0, 0, 14.05), (4, 5, 14.05), (4, -6, 14.05), (10, -4, 14.07), (cx, cy, 18.5)]
+    h.perch += [(0, 0, 14.05), (4, 5, 14.05), (4, -6, 14.05), (10, -4, 14.07)]
     loopledge(h, D + .45, W + .45, 11.25)
     loopledge(h, 6.28, 8.28, 15.03)
     h.pts = {"player_start": [(-3.5, 0, 14.0)], "armoury": [(0, 7.2, 14.0)], "rack": [(-3.0, 7.4, 14.0), (3.0, 7.4, 14.0)], "targets": [(5.0, -7.2, 14.0), (2.0, -7.2, 14.0), (-1.0, -7.2, 14.0)],
@@ -1678,7 +1700,7 @@ def market_hall():
                 h.bar((x, s * 3.0, zcol - 1.1), (x, s * 1.7, zcol - .1), .14, .16, "oak")
             h.cb(x - .1, x + .1, -3.15, 3.15, zcol - .12, zcol + .12)
             h.hooks.append((x, 0, zcol - .12))
-            h.perch.append((x, 0, zcol + .15))
+            h.perch.append((x, 2.0, zcol + .15))            # 棟の真下は束と合掌で頭がつかえる
     for s in (-1, 1):                                    # 母屋
         for y in (3.0, 5.0):
             a = 12.5

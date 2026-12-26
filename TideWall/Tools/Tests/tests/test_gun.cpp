@@ -457,8 +457,9 @@ TW_TEST(Gun_PumpLoading)
 	FRig Q(PumpCfg(), false);
 	Q.G.LoadTube();
 	Q.Hand(0.0, 0.8);
-	TW_CHECK(!Q.G.LoadChamber());                   // まだ引き切っていない
+	TW_CHECK(!Q.G.CanLoadChamber() && !Q.G.LoadChamber());               // まだ引き切っていない
 	Q.Hand(0.8, 1.0);
+	TW_CHECK(Q.G.CanLoadChamber());
 	TW_CHECK(Q.G.LoadTube());                       // 開いていても管には入る
 	TW_CHECK(Q.G.LoadChamber() && !Q.G.LoadChamber());
 	FTWGunEvents E = Q.Hand(1.0, 0.75);             // 奥で手が揺れても、入れた弾は落ちない

@@ -268,7 +268,9 @@ bool ATWGimmick::WouldCrush(UPrimitiveComponent* Moving, const FVector& Delta) c
 	FCollisionObjectQueryParams Objects;
 	Objects.AddObjectTypesToQuery(TWChannel::Static);
 	Objects.AddObjectTypesToQuery(TWChannel::Moving);
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(TWCrush), false, this);
+	// 除くのは動く部品だけ。水門の枠や昇降機の柱頭など、同じ仕掛けの動かない部品との間にも人は挟まる
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(TWCrush), false);
+	Params.AddIgnoredComponent(Moving);
 	FHitResult Stop;
 	return W->SweepSingleByObjectType(Stop, Center, Center + Dir * (Size + 5.0), FQuat::Identity, Objects, FCollisionShape::MakeCapsule(Radius - 3.0f, Half - 3.0f), Params)
 		&& (Stop.bStartPenetrating || FVector::DotProduct(Stop.Normal, Dir) < -0.3);

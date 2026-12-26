@@ -42,9 +42,15 @@ void ATWGrenade::Setup()
 	SetBody(bMesh ? TWAssets::Mesh(Def->Model.Parts[0].Mesh) : nullptr, false, 0.45f);
 }
 
+FTransform ATWGrenade::PoseNow() const
+{
+	const UTWHand* Hand = State == ETWItemState::Held ? Main.Get() : nullptr;
+	return Hand ? HeldTransform(*Hand) : GetActorTransform();
+}
+
 FVector ATWGrenade::PinPoint() const
 {
-	return GetActorTransform().TransformPosition(Model->Point(TEXT("pin_ring"), FVector(-0.9, 2.0, 2.9)));
+	return PoseNow().TransformPosition(Model->Point(TEXT("pin_ring"), FVector(-0.9, 2.0, 2.9)));
 }
 
 void ATWGrenade::PullPin()
@@ -102,9 +108,9 @@ void ATWGrenade::Tick(float DeltaSeconds)
 			Model->SetPartWorld(Pin, FTransform(GetActorQuat(), At));
 		}
 	}
-	if (bPin || State == ETWItemState::Held)
+	if (bPin || (State == ETWItemState::Held && bLever))
 	{
-		return;                                  // 握っている間はレバーが押さえられ、導火しない
+		return;                                  // 握っている間はレバーが押さえられ、導火しない。飛んだ後に拾っても止まらない
 	}
 
 	if (bLever)
@@ -219,7 +225,7 @@ bool ATWGrenade::BeginGrab(UTWHand& Hand, int32 Point)
 		return false;
 	}
 	PinHand = &Hand;
-	PinStart = GetActorTransform().InverseTransformPosition(Hand.Palm());
+	PinStart = PoseNow().InverseTransformPosition(Hand.Palm());
 	PinPull = 0.0;
 	Hand.SetPose(ETWHandPose::Pinch);
 	Hand.Haptic(0.25f, 0.02f);
@@ -235,7 +241,7 @@ void ATWGrenade::TickGrab(UTWHand& Hand, int32 Point, float Dt)
 	}
 	if (PinHand.Get() == &Hand && bPin)
 	{
-		PinPull = FVector::Dist(GetActorTransform().InverseTransformPosition(Hand.Palm()), PinStart);
+		PinPull = FVector::Dist(PoseNow().InverseTransformPosition(Hand.Palm()), PinStart);
 		if (PinPull >= TWGrenadeTune::PinFree)
 		{
 			PullPin();

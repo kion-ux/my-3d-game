@@ -408,10 +408,15 @@ bool FTWGun::LoadTube()
 	return true;
 }
 
+bool FTWGun::CanLoadChamber() const
+{
+	return Cfg.Action != ETWAction::Revolver && CycleT < 0.0 && bStroke && ChamberRound == ETWRound::None
+		&& Pos >= Cfg.ActionTravel * TWGunDetail::PortAt;
+}
+
 bool FTWGun::LoadChamber()
 {
-	if (Cfg.Action == ETWAction::Revolver || CycleT >= 0.0 || !bStroke || ChamberRound != ETWRound::None
-		|| Pos < Cfg.ActionTravel * TWGunDetail::PortAt)
+	if (!CanLoadChamber())
 	{
 		return false;
 	}

@@ -21,6 +21,7 @@
 namespace
 {
 	constexpr double TWPanel_CaptionDistance = 160.0;
+	constexpr double TWPanel_CaptionWidth = 60.0;
 	constexpr double TWPanel_CaptionDrop = 12.0;        // 視線からの下げ角(度)
 	constexpr double TWPanel_MenuDistance = 170.0;
 	constexpr double TWPanel_MenuWidth = 120.0;
@@ -39,6 +40,31 @@ namespace
 		{
 			Sfx->Play2D(Name, Volume);
 		}
+	}
+
+	/** 字幕を置ける距離の割合。中央と左右の端まで見通し、遮る物があればその手前 */
+	double TWPanel_CaptionReach(const UWorld* World, const AActor* Self, const FVector& Eye, const FVector& Way)
+	{
+		if (World == nullptr)
+		{
+			return 1.0;
+		}
+		FCollisionObjectQueryParams Solid;
+		Solid.AddObjectTypesToQuery(TWChannel::Static);
+		Solid.AddObjectTypesToQuery(TWChannel::Moving);
+		FCollisionQueryParams Params;
+		Params.AddIgnoredActor(Self);
+		const FVector Side = FVector(-Way.Y, Way.X, 0.0).GetSafeNormal() * (0.45 * TWPanel_CaptionWidth);
+		double Clear = 1.0;
+		for (int32 I = -1; I <= 1; ++I)
+		{
+			FHitResult Hit;
+			if (World->LineTraceSingleByObjectType(Hit, Eye, Eye + Way * TWPanel_CaptionDistance + Side * static_cast<double>(I), Solid, Params) && !Hit.bStartPenetrating)
+			{
+				Clear = FMath::Min(Clear, static_cast<double>(Hit.Time) - 0.05);
+			}
+		}
+		return FMath::Max(Clear, 0.22);             // 35 cm より近いと両目で合わせられない
 	}
 
 	/** 今見せるべき銃: 利き手側に持っている物を優先する */
@@ -242,8 +268,12 @@ void UTWCaptionPanel::Refresh(double Dt, const ATWPawn& Pawn, const ATWGameMode*
 	{
 		Smooth = FMath::Lerp(Smooth, Goal, TWExpAlpha(Apart > 14.0 ? 7.0 : 3.0, Dt)).GetSafeNormal(UE_SMALL_NUMBER, Goal);
 	}
-	const FVector At = Eye + Smooth * TWPanel_CaptionDistance;
+	// 板は壁に隠れる。壁が近ければ手前へ寄せ、同じ大きさに見えるよう縮める。戻るときはゆっくり
+	const double Clear = TWPanel_CaptionReach(GetWorld(), GetOwner(), Eye, Smooth);
+	Reach = Apart > 60.0 || Clear < Reach ? Clear : FMath::Lerp(Reach, Clear, TWExpAlpha(4.0, Dt));
+	const FVector At = Eye + Smooth * (TWPanel_CaptionDistance * Reach);
 	SetWorldLocationAndRotation(At, TWPanel_Face(At, Eye), false, nullptr, ETeleportType::None);
+	SetWorldScale3D(FVector(TWPanel_CaptionWidth * Reach / Px.X));
 	SetTranslucentSortPriority(1050);           // 視野の縁を暗くする球 (1000) より手前に描く
 	if (!bWas)
 	{

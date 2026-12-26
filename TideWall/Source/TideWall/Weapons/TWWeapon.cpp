@@ -532,7 +532,8 @@ bool ATWWeapon::Mouth(FVector& OutAt, FVector& OutDir) const
 
 bool ATWWeapon::PortOpen() const
 {
-	return Def && Def->Gun.Action == ETWAction::Pump && Mech.Chamber() == ETWRound::None && Mech.ActionAlpha() >= 0.62;
+	// 機構が受け付けるときだけ吸い寄せる。引き切っていない口へ誘うと、弾が入っては弾かれるのを繰り返す
+	return Def && Def->Gun.Action == ETWAction::Pump && Mech.CanLoadChamber();
 }
 
 bool ATWWeapon::PortMouth(FVector& OutAt, FVector& OutDir) const

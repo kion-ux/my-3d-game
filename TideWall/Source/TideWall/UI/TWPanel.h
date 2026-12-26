@@ -55,6 +55,7 @@ public:
 private:
 	uint32 LastHash = 0;
 	FVector Smooth = FVector::ZeroVector;       // 目から見た向き。位置で遅らせると走っただけで置いていかれる
+	double Reach = 1.0;                         // 本来の距離に対する割合。壁の手前へ寄せる
 	bool bPlaced = false;
 };
 

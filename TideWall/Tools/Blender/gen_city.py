@@ -1786,14 +1786,14 @@ def build_nav(c, q):
     for a in gnd:
         d = P[gnd] - P[a]
         hz = np.hypot(d[:, 0], d[:, 1])
-        near = sorted((hz[j], b) for j, b in enumerate(gnd) if b != a and hz[j] < 19 and abs(d[j, 2]) < 17)
+        near = sorted((hz[j], b) for j, b in enumerate(gnd) if b != a and hz[j] < (22 if K[a] == K[b] == 'Gallery' else 19) and abs(d[j, 2]) < 17)
         nw = 0
         for l, b in near:
             dz = P[b][2] - P[a][2]
             if (a, b) in N.L:
                 continue
             flat = abs(dz) < max(.7, l * .85)
-            if flat and nw < 6 and l < 18.5:
+            if flat and nw < 6 and (l < 18.5 or K[a] == K[b] == 'Gallery'):
                 # 途中の点を経由して行けるなら省く
                 if any((a, m) in N.L and (m, b) in N.L and N.L[(a, m)] == N.L[(m, b)] == "Walk" and np.hypot(*(P[m] - P[a])[:2]) + np.hypot(*(P[m] - P[b])[:2]) < 1.12 * l for _, m in near[:14]):
                     continue
@@ -1969,8 +1969,12 @@ def routes(c, q, N, H):
     H = np.array(H)
     E = {}
 
-    def e(a, b, t, how):
+    c.via = {}
+
+    def e(a, b, t, how, k=None):
         E.setdefault(a, []).append((b, t, how))
+        if how == "hook" and t < c.via.get((a, b), (1e9,))[0]:
+            c.via[(a, b)] = (t, [float(v) for v in H[k]])
     for (a, b), v in N.L.items():
         if a in G and b in G:
             l = np.linalg.norm(P[a] - P[b])
@@ -2008,7 +2012,7 @@ def routes(c, q, N, H):
             if land[k] and q.clear(o, H[k], .55) and q.clear(o, m) and q.clear(m, H[k], 1.2):
                 for b in land[k]:
                     if b != a:
-                        e(a, b, d[k] / 18 + .8, "hook")
+                        e(a, b, d[k] / 18 + .8, "hook", k)
     near = lambda p: min(G, key=lambda i: np.linalg.norm(P[i] - p) + 6 * abs(P[i][2] - p[2]))
     for g in c.gim:
         if g["class"] == "Zipline":
@@ -2302,7 +2306,7 @@ def scene(c, gd):
             o = bpy.data.objects.new("fall", bpy.data.meshes["SM_Fall_A"])
             o.matrix_world = Matrix.Translation((136.1, g["_p"][1], 23.55)) @ Matrix.Rotation(math.pi, 4, "Z")
             bpy.context.scene.collection.objects.link(o)
-    world_sky(18, 0, .22, 1.0)
+    world_sky(18, 0, .34, 1.15)
     d = Vector(json.loads((DATA / "sun.json").read_text())["dir_to_sun_blender"])
     sun = bpy.data.objects["TW_Sun"]
     sun.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
@@ -2322,6 +2326,7 @@ def shots(c, gd, names, res, samples, q=None, prefix="s_"):
         except (AttributeError, TypeError):
             pass
     out = []
+    s.view_settings.exposure = .35
     for n in names:
         kind, a, b, lens = SHOTS[n]
         if kind == "eye":
@@ -2336,6 +2341,7 @@ def shots(c, gd, names, res, samples, q=None, prefix="s_"):
             ca.rotation_euler = (0, 0, 0)
         else:
             ca.data.type = "PERSP"
+        s.view_settings.exposure = {"street": 1.1, "towerA": .7, "quay": .6, "back": .9}.get(n, .35)
         t = time.time()
         out.append(render(PREVIEW / f"{prefix}{n}.png", samples, res))
         print("shot", n, round(time.time() - t), "s", flush=True)

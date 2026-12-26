@@ -43,9 +43,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class MoveEngine {
     private static final int BUFFER = 6;
     private static final int COYOTE = 5;
-    private static final int DASH_TICKS = 5;
-    /** 瞬身の速度配分。立ち上がりが最速で、最後は走りの速さへ溶ける */
-    private static final double[] DASH_CURVE = {1.35, 1.25, 1.0, 0.8, 0.6};
     private static final int CHARGE_MIN = 5;
     private static final int CHARGE_FULL = 20;
 
@@ -54,7 +51,6 @@ public final class MoveEngine {
     static float forward;
     static boolean jumpHeld, sneakHeld;
     static int jumpBuffer;
-    private static int dashBuffer;
     private static boolean wantCharge;
 
     // ---- 状態
@@ -76,10 +72,6 @@ public final class MoveEngine {
     /** 溜めの姿勢のまま方向を入れた tick（跳ぶ向きを決める余裕） */
     private static int chargeStray;
 
-    private static Vec3 dashDir = Vec3.ZERO;
-    private static int dashTick, dashCooldown;
-    private static boolean dashFromGround;
-    private static double dashSpeed;
     private static Vec3 rushVel = Vec3.ZERO;
     private static int rushTicks;
     private static float rushKeep;
@@ -120,7 +112,9 @@ public final class MoveEngine {
     /** 溜め跳躍の溜まり具合 0..1（溜めていなければ 0） */
     public static float jumpCharge() { return Mth.clamp((sneakTicks - CHARGE_MIN) / (float) (CHARGE_FULL - CHARGE_MIN), 0F, 1F); }
     /** 瞬身が使えるまで 1→0 */
-    public static float dashCooldown() { return dashCooldown / (float) Math.max(1, MobilityConfig.dashCooldown()); }
+    public static float dashCooldown() { return Dash.cooling() / (float) Math.max(1, MobilityConfig.dashCooldown()); }
+    /** 瞬身で横へ走っている割合 -1..1（+=右）。視点の傾きに使う */
+    public static double dashSway(LocalPlayer p) { return Dash.sway(p); }
     public static int airJumpsLeft(Player p) { return Math.max(0, Mobility.maxAirJumps(p) - airJumps); }
     /** 変わり身の受付の残りtick。0 なら受付外（HUDの「Q 変わり身」表示用） */
     public static int substituteWindow() { return substitute; }
@@ -141,7 +135,7 @@ public final class MoveEngine {
             PacketDistributor.sendToServer(new ActionPayload(MoveAction.SUBSTITUTE, Vec3.ZERO, 0F));
             return;
         }
-        dashBuffer = BUFFER;
+        Dash.ask();
     }
 
     /** @return 練る姿勢に入れる状態なら true */
@@ -157,7 +151,8 @@ public final class MoveEngine {
             case LAUNCH -> {
                 WireEngine.drop(p);
                 endWall(0);
-                dashTick = rushTicks = 0;
+                Dash.stop();
+                rushTicks = 0;
                 momentum = true;
                 handled = true;
                 p.setDeltaMovement(c.v());
@@ -169,7 +164,7 @@ public final class MoveEngine {
             case RUSH -> {
                 WireEngine.drop(p);
                 endWall(0);
-                dashTick = 0;
+                Dash.stop();
                 rushVel = c.v();
                 rushTicks = Math.max(1, c.ticks());
                 rushKeep = c.a();
@@ -184,10 +179,7 @@ public final class MoveEngine {
                     wallBan = 25;
                 }
                 if (state == MoveState.WATER_RUN) waterBan = 40;
-                if (dashTick > 0) {
-                    dashTick = 0;
-                    p.setDeltaMovement(p.getDeltaMovement().multiply(0.3, 1, 0.3));
-                }
+                Dash.refused(p);
                 state = MoveState.NONE;
                 sent = MoveState.NONE;
                 NinjaStatus.of(p).move = MoveState.NONE;
@@ -196,7 +188,9 @@ public final class MoveEngine {
             case BLINKED -> {
                 WireEngine.drop(p);
                 endWall(0);
-                dashTick = rushTicks = dashBuffer = jumpBuffer = 0;
+                Dash.stop();
+                Dash.forget();
+                rushTicks = jumpBuffer = 0;
                 hover = c.ticks();
                 momentum = false;
                 airJumps = 0;
@@ -219,11 +213,12 @@ public final class MoveEngine {
         state = sent = MoveState.NONE;
         running = momentum = handled = onWater = glide = wantCharge = airDash = false;
         wall = null;
-        jumpBuffer = dashBuffer = dashTick = rushTicks = root = hover = substitute = vaultTicks = popOut = sneakTicks = 0;
+        jumpBuffer = rushTicks = root = hover = substitute = vaultTicks = popOut = sneakTicks = 0;
         shaft = 0;
+        Dash.reset();
         Flow.reset();
         Wings.reset();
-        airJumps = climbs = wallBan = waterBan = dashCooldown = 0;
+        airJumps = climbs = wallBan = waterBan = 0;
         wasGrounded = true;
         motion = motionO = Vec3.ZERO;
         WireEngine.reset();
@@ -309,6 +304,7 @@ public final class MoveEngine {
         motion = moved.lengthSqr() > 100 ? Vec3.ZERO : moved;
         lastPos = p.position();
         timers();
+        Dash.timers();
         Flow.timers(p);
         if (!eligible(p)) {
             if (WireEngine.any()) WireEngine.drop(p);
@@ -340,8 +336,6 @@ public final class MoveEngine {
         sinceLand++;
         if (shaft > 0) shaft--;
         if (jumpBuffer > 0) jumpBuffer--;
-        if (dashBuffer > 0) dashBuffer--;
-        if (dashCooldown > 0) dashCooldown--;
         if (coyote > 0) coyote--;
         if (wallBan > 0) wallBan--;
         if (waterBan > 0) waterBan--;
@@ -375,7 +369,7 @@ public final class MoveEngine {
     private static boolean step(LocalPlayer p, Vec3 v, boolean ground) {
         if (hover > 0) {
             hover--;
-            if (jumpBuffer > 0 || dashBuffer > 0) hover = 0;
+            if (jumpBuffer > 0 || Dash.asked()) hover = 0;
             if (hover == 0) momentum = true;
             setState(MoveState.NONE);
             move(p, Vec3.ZERO, 0);
@@ -393,8 +387,12 @@ public final class MoveEngine {
             return true;
         }
         // ---- 瞬身
-        if (dashBuffer > 0 && tryDash(p, ground)) return dashStep(p);
-        if (dashTick > 0) return dashStep(p);
+        if (Dash.active() || Dash.tryStart(p, ground, inFluid(p) && popOut == 0)) {
+            if (Dash.step(p)) return true;
+            v = p.getDeltaMovement();
+        }
+        if (Dash.wantsBrake(p, v, ground)) Dash.startBrake(p, v, false);
+        if (Dash.brakeStep(p, v, ground)) return true;
 
         // ---- 鉤糸
         if (WireEngine.any() && !Mobility.canAct(p)) WireEngine.drop(p);
@@ -494,63 +492,52 @@ public final class MoveEngine {
 
     // ------------------------------------------------------------ 瞬身
 
-    private static boolean tryDash(LocalPlayer p, boolean ground) {
-        if (dashCooldown > 0 || root > 0 || !Mobility.canAct(p) || inFluid(p) && popOut == 0) return false;
-        if (!ground && airDash) {
-            dashBuffer = 0;
-            return false;
-        }
-        if (!p.isCreative() && NinjaData.of(p).stamina < MobilityConfig.dashStamina()) {
-            dashBuffer = 0;
-            fail(p, "msg.ninkai.stamina");
-            return false;
-        }
-        dashBuffer = 0;
-        Vec3 dir = wish;
-        if (dir == Vec3.ZERO) {
-            dir = Vec3.directionFromRotation(0, p.getYRot()).scale(MoveClientConfig.NEUTRAL_DASH_BACK.get() ? -1 : 1);
-        }
-        if (wall != null && dir.dot(normal(wall)) < 0) dir = normal(wall); // 壁に向かっては飛べないので、離れる側へ
-        endWall(6);
-        WireEngine.drop(p);
-        dashDir = dir;
-        dashTick = DASH_TICKS;
-        dashFromGround = ground;
-        dashSpeed = p.getDeltaMovement().horizontalDistance();
-        Flow.stopDive();
-        Flow.stopVault();
-        dashCooldown = MobilityConfig.dashCooldown();
-        airDash = !ground;
-        setState(MoveState.DASH);
-        MoveFx.act(p, MoveAction.DASH, dir, 0F);
-        CameraKick.add(0F, 0F, (float) (dir.dot(right(p)) * 3.5));
-        return true;
+    /** いま自分の意思で動けるか */
+    static boolean free(LocalPlayer p) {
+        return root == 0 && Mobility.canAct(p);
     }
 
-    private static boolean dashStep(LocalPlayer p) {
-        if (jumpBuffer > 0 && dashFromGround && dashTick < DASH_TICKS) { // 瞬身から跳ぶと、勢いを乗せた大跳躍になる
-            jumpBuffer = 0;
-            dashTick = 0;
-            momentum = true;
-            setState(MoveState.NONE);
-            jumped(p);
-            p.jumpFromGround();
-            return airStep(p, dashDir.scale(Math.max(0.82, dashSpeed)).add(0, 0.5, 0));
-        }
-        double sum = 0;
-        for (double w : DASH_CURVE) sum += w;
-        double s = DASH_CURVE[DASH_TICKS - dashTick] / sum * MobilityConfig.dashDistance();
-        boolean ground = p.onGround();
-        move(p, new Vec3(dashDir.x * s, ground ? -0.0784 : 0, dashDir.z * s), 0);
-        if (--dashTick == 0) {
-            momentum = true;
-            boolean carry = wish != Vec3.ZERO && !sneakHeld;
-            if (carry && wish.dot(dashDir) > 0.3 && forward > 0) running = true; // 前へ出た瞬身はそのまま走りへ
-            Vec3 out = dashDir.scale(carry ? Math.max(runSpeed(p), Math.min(1.2, dashSpeed * 0.95)) : 0.2);
-            p.setDeltaMovement(out.x, ground ? -0.0784 : 0, out.z);
-            setState(MoveState.NONE);
-        }
-        return true;
+    static boolean airDashLeft() {
+        return !airDash;
+    }
+
+    /** 壁に向かっては飛べないので、離れる側へ */
+    static Vec3 awayFromWall(Vec3 dir) {
+        return wall != null && dir.dot(normal(wall)) < 0 ? normal(wall) : dir;
+    }
+
+    /** 瞬身に入る: ほかの動きをすべて手放す */
+    static void dashing(LocalPlayer p, boolean ground) {
+        endWall(6);
+        WireEngine.drop(p);
+        Flow.stopDive();
+        Flow.stopVault();
+        vaultTicks = 0;
+        airDash = !ground;
+        setState(MoveState.DASH);
+    }
+
+    /** 瞬身から跳ぶ。勢いを乗せた大跳躍になる */
+    static void leapOut(LocalPlayer p, Vec3 h) {
+        jumpBuffer = 0;
+        jumped(p);
+        p.jumpFromGround();
+        airStep(p, h.add(0, 0.5, 0));
+    }
+
+    /** 瞬身で物に当たった。壁なら駆け上がり・壁走りへ、低い塀なら跳び越える。@return 引き受けたか */
+    static boolean meetWall(LocalPlayer p, Vec3 v) {
+        boolean ran = running;
+        MoveState was = state;
+        running = true;
+        momentum = true;
+        if (tryWall(p, v, p.onGround())) return wallStep(p, v);
+        int before = vaultTicks;
+        if (p.onGround() && wish != Vec3.ZERO) fenceVault(p, v);
+        if (vaultTicks > before) return true;
+        running = ran;
+        setState(was);
+        return false;
     }
 
     // ------------------------------------------------------------ 跳躍
@@ -840,9 +827,11 @@ public final class MoveEngine {
         BlockPos below = p.getBlockPosBelowThatAffectsMyMovement();
         float friction = water ? 0.6F : p.level().getBlockState(below).getFriction(p.level(), below, p);
         double slip = Mth.clamp((friction - 0.6) / 0.38, 0, 1);
-        double target = running ? runSpeed(p) * (forward < 0 ? 0.8 : 1) : wish != Vec3.ZERO ? 0.21 * speedRatio(p) * (sneakHeld ? 0.3 : 1) : 0;
-        h = steer(h, wish, target, Mth.lerp(slip, 0.065, 0.02), Mth.lerp(slip, 50, 10), Mth.lerp(slip, 0.70, 0.96));
-        setState(water ? MoveState.WATER_RUN : running ? MoveState.NINJA_RUN : MoveState.NONE);
+        boolean boost = Dash.boosting(p);
+        double target = boost ? Dash.boost(p) : running ? runSpeed(p) * (forward < 0 ? 0.8 : 1) : wish != Vec3.ZERO ? 0.21 * speedRatio(p) * (sneakHeld ? 0.3 : 1) : 0;
+        h = steer(h, wish, target, Mth.lerp(slip, boost ? 0.09 : 0.065, 0.02), Mth.lerp(slip, boost ? 18 : 50, 10), Mth.lerp(slip, 0.70, 0.96));
+        if (!running) h = Dash.settle(h, target);
+        setState(boost ? MoveState.SHIKKU : water ? MoveState.WATER_RUN : running ? MoveState.NINJA_RUN : MoveState.NONE);
 
         if (running && !water && MoveClientConfig.AUTO_VAULT.get()) {
             Flow.Vault over = Flow.look(p, h);
@@ -948,7 +937,7 @@ public final class MoveEngine {
             if (WireEngine.flying()) setState(MoveState.WIRE_AIR);
             else if (onWater && airTicks < 3 && v.y <= 0) setState(MoveState.WATER_RUN);
             else if (momentum && (airTicks > 1 || v.y > 0.25 || vaultTicks > 0)) setState(MoveState.FLOW_AIR);
-            else setState(running && !onWater ? MoveState.NINJA_RUN : MoveState.NONE);
+            else setState(running && !onWater ? state == MoveState.SHIKKU ? MoveState.SHIKKU : MoveState.NINJA_RUN : MoveState.NONE);
         }
         // 頂点でふわりと浮く時間を作る。跳んだ高さが読め、次の手を選ぶ余裕になる
         if ((jumpHeld || WireEngine.flying()) && Math.abs(v.y) < 0.11 && momentum) g *= 0.55;
@@ -980,7 +969,7 @@ public final class MoveEngine {
         }
         onWater = water;
         // 階段や坂を下る時に宙へ浮かないよう、足場へ吸い付ける
-        if (ground && !p.onGround() && v.y <= 0 && v.y > -0.3 && (running || momentum) && vaultTicks == 0 && dashTick == 0) {
+        if (ground && !p.onGround() && v.y <= 0 && v.y > -0.3 && (running || momentum) && vaultTicks == 0) {
             double step = state == MoveState.SLIDE ? 1.55 : 1.05; // 滑っている時は、速くても坂を離さない
             double drop = WallProbe.groundBelow(p, p.getBoundingBox(), step);
             if (drop < step && !(canStandOnWater(p) && waterAt(p, p.getBoundingBox(), drop))) {
@@ -1024,7 +1013,7 @@ public final class MoveEngine {
     }
 
     /** 走りの速さ。移動速度の属性（ポーション・装備・術の補正）も反映する */
-    private static double runSpeed(LocalPlayer p) {
+    static double runSpeed(LocalPlayer p) {
         return MobilityConfig.runSpeed() * Mobility.agility(p) * speedRatio(p);
     }
 
@@ -1153,7 +1142,8 @@ public final class MoveEngine {
     private static void softReset(LocalPlayer p) {
         endWall(0);
         running = momentum = handled = onWater = false;
-        dashTick = rushTicks = vaultTicks = popOut = sneakTicks = 0;
+        Dash.stop();
+        rushTicks = vaultTicks = popOut = sneakTicks = 0;
         Flow.reset();
         setState(MoveState.NONE);
         publish(p);
@@ -1175,7 +1165,7 @@ public final class MoveEngine {
         MoveFx.tick(mc.player);
     }
 
-    private static void fail(LocalPlayer p, String key) {
+    static void fail(LocalPlayer p, String key) {
         p.displayClientMessage(Component.translatable(key), true);
     }
 }

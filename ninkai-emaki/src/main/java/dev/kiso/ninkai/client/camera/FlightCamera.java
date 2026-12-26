@@ -20,6 +20,8 @@ public final class FlightCamera {
     static final double FIRST = 14, THIRD = 32;
 
     private static double roll, rollV, rush, fly, coil;
+    /** 横への瞬身の傾き。硬めのばねで一気に倒れ、戻りに一度だけ行き過ぎる */
+    private static double side, sideV;
     /** 壁を蹴って折り返した時の傾き。次に蹴るまで、ゆっくり戻る */
     private static double kick;
     private static int kickTick;
@@ -27,7 +29,7 @@ public final class FlightCamera {
     private FlightCamera() {}
 
     static void clear() {
-        roll = rollV = rush = fly = coil = kick = 0;
+        roll = rollV = rush = fly = coil = kick = side = sideV = 0;
     }
 
     static void advance(double dt, @Nullable LocalPlayer p, float partial) {
@@ -40,7 +42,8 @@ public final class FlightCamera {
         Vec3 v = MoveEngine.motionO().lerp(MoveEngine.motion(), partial);
         double speed = v.length();
         boolean carried = !NinjaStatus.of(p).ninjaMode || p.getAbilities().flying || p.isFallFlying() || p.isPassenger() || p.isSpectator();
-        double go = carried ? 0 : (swing || air || open || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20;
+        double go = carried ? 0 : (swing || air || open || m == MoveState.DASH ? speed : v.horizontalDistance()) * 20, sway = carried ? 0 : MoveEngine.dashSway(p);
+        go *= 1 - 0.55 * Math.min(1, Math.abs(sway)); // 横へ走る間は、奥へ吸い込まれる広がりを抑える
         rush += (go - rush) * CameraClock.approach(go > rush ? 10 : 7, dt);
         coil += ((m == MoveState.LEAP_CHARGE ? MoveEngine.jumpCharge() : 0) - coil) * CameraClock.approach(m == MoveState.LEAP_CHARGE ? 8 : 16, dt);
         double far = swing || air ? 0.45 + 0.55 * Mth.clamp((speed - 0.4) / 1.0, 0, 1) : m == MoveState.DIVE || m == MoveState.GLIDE ? 0.6 : open ? 0.5 * Mth.clamp((speed - 0.7) / 0.6, 0, 1) : 0;
@@ -74,19 +77,25 @@ public final class FlightCamera {
             }
         }
         want += kick;
-        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) want *= 0.44;
+        double lean = 10.5;
+        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            want *= 0.44;
+            lean = 7.5;
+        }
         want = Mth.clamp(want, -THIRD, THIRD);
         int n = Math.max(1, (int) Math.ceil(dt / 0.008));
         double h = dt / n, w0 = swing ? 8.2 : 9.5, z = swing ? 0.72 : 0.86;
         for (int i = 0; i < n; i++) {
             rollV += (w0 * w0 * (want - roll) - 2 * z * w0 * rollV) * h;
             roll += rollV * h;
+            sideV += (15 * 15 * (sway * lean - side) - 2 * 0.52 * 15 * sideV) * h;
+            side += sideV * h;
         }
     }
 
     /** 傾き（度） */
     static double roll() {
-        return roll;
+        return roll + side;
     }
 
     /** 三人称で引く割合 0..1 */

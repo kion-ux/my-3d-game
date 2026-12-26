@@ -128,8 +128,9 @@ public final class ShoulderCamera {
         if (p != null) {
             double dy = p.getY() - p.yo;
             boolean ground = p.onGround();
-            if (MoveClientConfig.STEP_SMOOTH.get() && NinjaStatus.of(p).ninjaMode && ground && stepGround && Math.abs(dy) > 0.2 && Math.abs(dy) < 1.3) {
-                step = Mth.clamp(step - dy * 0.75, -1.2, 1.2);
+            double most = MoveEngine.state() == MoveState.DASH || MoveEngine.state() == MoveState.SHIKKU || MoveEngine.speed() > 0.7 ? 2.6 : 1.3; // 速いほど、1tick に何段も上る
+            if (MoveClientConfig.STEP_SMOOTH.get() && NinjaStatus.of(p).ninjaMode && ground && stepGround && Math.abs(dy) > 0.2 && Math.abs(dy) < most) {
+                step = Mth.clamp(step - dy * 0.75, -most + 0.1, most - 0.1);
             }
             stepGround = ground;
         }

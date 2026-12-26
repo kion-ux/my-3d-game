@@ -130,11 +130,12 @@ public final class Bakuen {
                 float b = Mth.clamp((age - la[i]) / 8, 0, 1), big = r * ls[i] * (0.35F + 0.65F * out(b)) * (1 + 0.012F * age);
                 if (b <= 0) continue;
                 float far = rr * (0.46F + 0.52F * out(b)) * Mth.cos(le[i]) + age * r * 0.010F, up = h * (0.06F + 0.80F * Mth.sin(le[i])) * (0.75F + 0.25F * out(b)) - big * 0.8F;
-                d.at(at.add(Math.cos(lz[i]) * far, up, Math.sin(lz[i]) * far)).rotY(age * 1.4F + i * 71);
-                float hot = cool * (1.08F - 0.14F * Mth.sin(le[i]));
-                d.lathe(shell.heat(hot).erode(Math.min(1, er * (0.85F + 0.3F * ls[i]))), 18, 9, (u, v, o) -> {
-                    float a = u * Mth.TWO_PI, q = Mth.PI * v, lump = 1 + 0.08F * Mth.sin(a * 4 + seed + v * 6) + 0.05F * Mth.sin(a * 7 + v * 9 + seed);
-                    o.set(big * lump * Mth.sin(q), big * (1 - Mth.cos(q)), 1, 1.30F - 0.62F * v);
+                // 丸い玉ではなく、外へ倒れて先のすぼむ炎のつぼみ。並んでも鞠の山に見えない
+                float hot = cool * (1.08F - 0.14F * Mth.sin(le[i])), lean = 58 - 46 * le[i], tall = 1.9F + 1.1F * (i * 0.618F % 1);
+                d.at(at.add(Math.cos(lz[i]) * far * 0.80, up + big * 0.10, Math.sin(lz[i]) * far * 0.80)).rotY(-lz[i] * Mth.RAD_TO_DEG).rotZ(-lean);
+                d.lathe(shell.heat(hot).erode(Math.min(1, er * (0.85F + 0.3F * ls[i]))), 20, 12, (u, v, o) -> {
+                    float a = u * Mth.TWO_PI + v * 1.3F + age * 0.02F, lump = 1 + 0.15F * Mth.sin(a * 3 + seed + v * 5) + 0.10F * Mth.sin(a * 5 - seed + v * 9 - age * 0.15F) + 0.05F * Mth.sin(a * 11 + v * 14);
+                    o.set(big * 1.12F * lump * Mth.sin(Mth.PI * (float) Math.pow(v, 0.62)) * (1 - 0.30F * v), big * tall * v, 1, 1.30F - 0.62F * v);
                 });
             }
         });

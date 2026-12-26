@@ -136,7 +136,7 @@ public final class Stage {
             if (e.usedConfiguredFov()) StageGl.fov(e.getFOV());
         });
         NeoForge.EVENT_BUS.addListener(RenderNameTagEvent.class, e -> {
-            if (quiet > 0) e.setCanRender(TriState.FALSE);
+            if (quiet > 0 || SakugaGl.drawing()) e.setCanRender(TriState.FALSE);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ViewportEvent.RenderFog.class, e -> {
             float h = TONE[31] * skyWeight;
@@ -156,11 +156,13 @@ public final class Stage {
             BLOOMS.clear();
             kage = null;
             hush = quiet = 0;
+            Sakuga.clear();
         }
         sound(mc);
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) return;
         time++;
         if (quiet > 0) quiet--;
+        Sakuga.tick();
         SKIES.removeIf(Env::tick);
         SHINES.removeIf(Env::tick);
         BLOOMS.removeIf(Env::tick);

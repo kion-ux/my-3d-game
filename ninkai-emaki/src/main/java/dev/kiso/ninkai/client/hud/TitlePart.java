@@ -77,7 +77,7 @@ final class TitlePart {
         sinceShown += dt;
         if (c != null && c.at() != seen) {
             seen = c.at();
-            if (c.age() < 1000 && HudConfig.CALLOUT.get()) call(c.jutsu(), c.title().getString(), null);
+            if (c.age() < 1000 && HudConfig.CALLOUT.get() && !Daiji.covers(c.jutsu())) call(c.jutsu(), c.title().getString(), null);
         }
         Hud.on(g);
         if (jutsu != null) {

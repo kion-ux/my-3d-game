@@ -12,6 +12,7 @@ import dev.kiso.ninkai.client.fx.stage.Bakuen;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.Ribbon;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.jutsu.JutsuRank;
@@ -63,7 +64,12 @@ final class RaijinFx {
             Stage.quiet(100);
             Stage.kage(AO, () -> chest);
             c.after(UCHI - 4, () -> Stage.hush(4));
-            c.after(UCHI, () -> Stage.kage(SHIRO, () -> at));
+            c.after(UCHI, () -> {
+                Stage.kage(SHIRO, () -> at);
+                // 当たった一枚を止め、明けると画面ごと版画になっている
+                Sakuga.hold(3, 0.07F);
+                Sakuga.look(Sakuga.Look.HANGA, 1, 11, 7, 0x080720, 0x7C9CFF);
+            });
         }
         Stage.sky(at, 150, ARASHI, 4, 74, 60).glowAt(chest);
         // 逆光: 雷神の後ろの稲光。体と太鼓の縁が青白く光る
@@ -220,16 +226,16 @@ final class RaijinFx {
         l.cut(9).from(l.me(1.5, 0.5, 3.4)).to(l.me(1.1, 0.4, 2.7)).look(l.me(0, 1.5, 0)).roll(-6, -2).fov(-0.05F, -0.12F);
         // 二: 背中越しに見上げる。小さな術者と、雲を割る雷神
         boolean roof = size < 5; // 屋根の下では空中へカメラを出さず、肩越しのまま振り下ろしまで見せる
-        l.cut(roof ? UCHI - 4 - 9 : 24).from(l.me(-1.2, 0.6, -3.4)).to(l.me(-1.7, 0.45, -4.4)).look(() -> e.position().add(0, 1.6, 0).lerp(chest, far > 24 ? 0.55 : 0.42)).lookTo(CutList.at(chest.add(0, -size * 0.15, 0))).fov(-0.06F, -0.24F);
+        l.cut(roof ? UCHI - 4 - 9 : 24).from(l.me(-1.2, 0.6, -3.4)).to(l.me(-1.7, 0.45, -4.4)).look(() -> e.position().add(0, 1.6, 0).lerp(chest, far > 24 ? 0.55 : 0.42)).lookTo(CutList.at(chest.add(0, -size * 0.15, 0))).fov(-0.06F, -0.24F).wipe(Sakuga.Wipe.HIKARI, 6, 0x8FC4FF);
         // 三: 桴を掲げる顔へ寄る
         Vec3 f = new Vec3(right.z, 0, -right.x);
         if (!roof) l.cut(UCHI - 4 - 33).from(CutList.at(face.subtract(f.scale(size * 3.9)).add(right.scale(size * 1.3)).add(0, -size * 1.5, 0))).to(CutList.at(face.subtract(f.scale(size * 2.7)).add(right.scale(size * 0.9)).add(0, -size * 1.2, 0)))
-            .look(CutList.at(face.add(0, size * 0.45, 0))).roll(7, 2).fov(-0.02F, -0.10F).ease(CutList::linear).free();
+            .look(CutList.at(face.add(0, size * 0.45, 0))).roll(7, 2).fov(-0.02F, -0.10F).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 6, 0xBFE0FF);
         int lr = l.side(at, size * 3, size * 0.4, size * 2, chest);
         // 四: 横からの引き。打ち下ろしと爆発を一枚で
         l.cut(27).from(l.aim(at, lr * size * 2.6, size * 0.26, size * 1.6)).to(l.aim(at, lr * size * 3.1, size * 0.40, size * 2.1)).look(CutList.at(at.add(f.scale(size * 1.1)).add(0, size * 1.75, 0))).lookTo(CutList.at(at.add(f.scale(size * 0.6)).add(0, size * 1.5, 0))).fov(0.18F, 0.22F).free();
         // 五: 見得を切る術者の肩越しに、立ちのぼる雲と、薄れていく雷神
-        l.cut(24).from(l.me(1.8, 0.4, -3.0)).to(l.me(2.4, 0.55, -3.9)).look(() -> e.position().add(0, 1.9, 0).lerp(chest, 0.22)).roll(-4, 0).fov(0.02F, 0.10F);
+        l.cut(24).from(l.me(1.8, 0.4, -3.0)).to(l.me(2.4, 0.55, -3.9)).look(() -> e.position().add(0, 1.9, 0).lerp(chest, 0.22)).roll(-4, 0).fov(0.02F, 0.10F).wipe(Sakuga.Wipe.SUMI, 9, 0x4A5CF0);
         // 逆光で術者の縁を立てる。金と青の粒が降る
         c.after(UCHI + 20, () -> {
             Stage.shine(() -> e.position().add(f.scale(5)).add(0, 3.5, 0), 12, BLUE, 0.7F, 5, 26, 24);

@@ -102,6 +102,8 @@
   "ninkai.configuration.move_server.window": "受付時間",
   "ninkai.configuration.move_server.chakra": "チャクラ消費",
   "ninkai.configuration.move_server.refund": "帳消しの割合",
+  "ninkai.configuration.move_client.cutin": "目元のカットイン",
+  "ninkai.configuration.move_client.cutin.tooltip": "A級・S級の術を放つ時、術者の目元を大写しにします。姿は今のスキンと装束のままです。「奥義のカット割り」で出さない級には出ません。",
   "ninkai.configuration.move_client.cuts": "奥義のカット割り",
   "ninkai.configuration.move_client.cuts.tooltip": "三人称で奥義を放った時の、映画のような構図の切り替え。X かスニークでいつでも抜けられます。",
   "ninkai.configuration.move_client.cuts.all": "すべて",

@@ -1,0 +1,95 @@
+{
+  "sakuga.obi": {
+    "subtitle": "subtitles.ninkai.sakuga.obi",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/obi",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.kaigan": {
+    "subtitle": "subtitles.ninkai.sakuga.kaigan",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/kaigan",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.daiji": {
+    "subtitle": "subtitles.ninkai.sakuga.daiji",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/daiji_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:sakuga/daiji_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:sakuga/daiji_3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.kiri": {
+    "subtitle": "subtitles.ninkai.sakuga.kiri",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/kiri_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:sakuga/kiri_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.sumi": {
+    "subtitle": "subtitles.ninkai.sakuga.sumi",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/sumi",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.yabure": {
+    "subtitle": "subtitles.ninkai.sakuga.yabure",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/yabure",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.harai": {
+    "subtitle": "subtitles.ninkai.sakuga.harai",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/harai",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.hikari": {
+    "subtitle": "subtitles.ninkai.sakuga.hikari",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/hikari",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sakuga.tome": {
+    "subtitle": "subtitles.ninkai.sakuga.tome",
+    "sounds": [
+      {
+        "name": "ninkai:sakuga/tome",
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

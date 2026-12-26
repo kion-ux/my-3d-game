@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.camera;
 
 import dev.kiso.ninkai.client.input.MoveClientConfig;
 import dev.kiso.ninkai.client.input.NinjaKeys;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.fx.CutGuard;
 import dev.kiso.ninkai.jutsu.JutsuRank;
@@ -94,7 +95,7 @@ public final class CameraCinematic {
         });
         NeoForge.EVENT_BUS.addListener(RenderGuiLayerEvent.Pre.class, e -> {
             var n = e.getName();
-            if (cutting() && !n.equals(VanillaGuiLayers.CHAT) && !n.equals(VanillaGuiLayers.TITLE) && !n.equals(VanillaGuiLayers.DEBUG_OVERLAY) && !n.equals(VanillaGuiLayers.SUBTITLE_OVERLAY)) e.setCanceled(true);
+            if ((cutting() || Sakuga.closeUp()) && !n.equals(VanillaGuiLayers.CHAT) && !n.equals(VanillaGuiLayers.TITLE) && !n.equals(VanillaGuiLayers.DEBUG_OVERLAY) && !n.equals(VanillaGuiLayers.SUBTITLE_OVERLAY)) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class, e -> bars(e.getGuiGraphics(), e.getPartialTick()));
     }
@@ -114,6 +115,7 @@ public final class CameraCinematic {
         now = null;
         wasShift = mc.options.keyShift.isDown();
         if (l.rank.ordinal() >= JutsuRank.A.ordinal()) Stage.quiet(eyes ? l.eyesLength() : l.length() + l.out);
+        Sakuga.arm(eyes ? l.eyesLength() + 10 : l.length() + l.out + 10);
         if (!eyes) PacketDistributor.sendToServer(new CutGuard.CutPayload(true));
     }
 
@@ -129,6 +131,7 @@ public final class CameraCinematic {
             PacketDistributor.sendToServer(new CutGuard.CutPayload(false));
             leave = clock;
             Stage.loud();
+            Sakuga.clear();
         } else if (eyes) {
             end();
         }
@@ -180,6 +183,8 @@ public final class CameraCinematic {
             t -= q.ticks;
         }
         if (c != set) {
+            if (set != null && c.wipe != null) Sakuga.wipe(c.wipe, c.wipeTicks, c.wipeRgb);
+            if (c.paint != null) Sakuga.look(c.paint, set == null ? 1 : 2, Math.max(1, c.ticks - 4), 3, c.ink, c.light);
             set = c;
             stand = stand(p, c);
             clear = 1;

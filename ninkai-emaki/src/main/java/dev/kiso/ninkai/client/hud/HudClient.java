@@ -36,6 +36,7 @@ public final class HudClient {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(RenderLevelStageEvent.class, HudWorld::capture);
         bus.addListener(EventPriority.HIGHEST, RenderGuiEvent.Pre.class, e -> Hud.begin(e.getPartialTick()));
+        bus.addListener(EventPriority.LOWEST, RenderGuiEvent.Pre.class, e -> Daiji.render(e.getGuiGraphics()));
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(EventPriority.HIGH, RenderGuiLayerEvent.Pre.class, HudClient::hideOthers);
         bus.addListener(EventPriority.HIGH, CustomizeGuiOverlayEvent.BossEventProgress.class, BossPart::bar);

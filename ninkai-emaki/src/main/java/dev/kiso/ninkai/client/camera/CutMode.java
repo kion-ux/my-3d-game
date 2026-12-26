@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.TranslatableEnum;
 public enum CutMode implements TranslatableEnum {
     ALL, S_ONLY, OFF;
 
-    boolean allows(JutsuRank rank) {
+    public boolean allows(JutsuRank rank) {
         return this == ALL || this == S_ONLY && rank == JutsuRank.S;
     }
 

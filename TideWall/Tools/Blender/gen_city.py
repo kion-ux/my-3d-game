@@ -39,6 +39,12 @@ SKIP = ("SM_Hand_", "SM_P9", "SM_R44", "SM_C57", "SM_S12", "SM_LG2", "SM_Sentine
         "SM_K2", "SM_Case", "SM_Round", "SM_Rig", "SM_Hook", "SM_Ground", "SM_Fx", "SM_Orb", "SM_Shade", "SM_Sky", "SM_Water_")
 
 
+HOOKFIX = Path(__file__).with_name("gen_city_hooks.json")        # 吸着点の直し (Tools/Tests/level/tune_hooks.py が実際の移動コードで決める)
+
+
+GRAV = 10.8                                                      # FTWMover::Gravity
+
+
 def kit_geo():
     """部品 FBX の形状をまとめて読む。FBX が新しければ作り直す(取り込みは遅いため)"""
     files = [f for f in sorted(MESH.rglob("SM_*.fbx")) if not f.stem.startswith(SKIP)]
@@ -447,16 +453,19 @@ def gimmicks(c):
     q = clock.pt((-150, 0, 4400))                 # 東の開口は索道が使うので, 西寄りから大堰を見渡して操作する
     g("Console", "ConsoleB", *q, clock.yaw + 180, stage=1)
     g("Console", "ConsoleC", 140.35, 10, 45, 180, stage=2)
-    s = guild.pt((430, 200, 1400))
-    g("Console", "ConsoleHub", *s, 180, stage=3)
+    s, sy = guild.pt((40, -340, 1400)), guild.yaw + 221
+    g("Console", "ConsoleHub", *s, sy, stage=3)
     c.cons = [p, q, np.array((140.35, 10, 45.0)), s]
-    for x, y, z, a in ((*p, tA.yaw), (*q, clock.yaw + 180), (140.35, 10, 45, 180), (*s, 180)):
+    for x, y, z, a in ((*p, tA.yaw), (*q, clock.yaw + 180), (140.35, 10, 45, 180), (*s, sy)):
         d("SM_Console", x, y, z, a)
     # 蒸気口: 屋根や水道橋へ打ち上げる
-    for name, x, y, z, v in (("VentMarket", -15.8, 1.6, 0, (-140, -260, 1900)), ("VentYard", -49.5, -76.0, 0, (330, 170, 1980)), ("VentClock", 17.6, 38.4, 0, (0, 0, 2050)),
-                             ("VentWehr", 131.5, 3.0, 0, (230, 0, 2420)), ("VentAqueduct", 100.4, -4.0, 0, (-185, 0, 2720)), ("VentBasinN", 18.2, -11.0, 0, (330, 150, 1850)),
-                             ("VentBasinS", 63.6, -49.6, 0, (-260, 120, 1850)), ("VentTerrace", -14.6, 48.4, 6, (170, 330, 1900)), ("VentWorks", 64.7, 24.5, 0, (330, 0, 1850))):
-        g("Vent", name, x, y, z, 0, launch_velocity=[v[0], -v[1], v[2]])
+    for name, x, y, z, to, over in (("VentMarket", -15.8, 1.6, 0, (-10.0, -2.4, 15.0), 2.5), ("VentYard", -49.5, -77.5, 0, (-35.8, -75.2, 16.0), 4), ("VentClock", 17.6, 41.4, 0, (30.4, 53.7, 15.0), 2.5),
+                                    ("VentWehr", 131.5, 3.0, 0, (138.6, 5.6, 22.0), 2.5), ("VentAqueduct", 100.4, -4.0, 0, (96.4, -4.5, 30.0), 2.5), ("VentBasinN", 18.2, -11.0, 0, (32.3, -7.4, 14.1), 4),
+                                    ("VentBasinS", 63.6, -49.6, 0, (58.2, -62.4, 13.5), 2.5), ("VentTerrace", -14.6, 48.4, 6, (-7.6, 61.5, 21.2), 4), ("VentWorks", 64.7, 24.5, 0, (73.7, 10.3, 19.4), 2.5)):
+        vz = math.sqrt(2 * GRAV * (to[2] + over - z))                    # 行き先より over m 高く上がってから降りる
+        t = vz / GRAV + math.sqrt(2 * over / GRAV)
+        g("Vent", name, x, y, z, 0, launch_velocity=[round((to[0] - x) / t * 100), -round((to[1] - y) / t * 100), round(vz * 100)])
+        c.gim[-1]["_to"] = to
         d("SM_Vent_Base", x, y, z)
     # 圧力タンク
     for x, y, z, a in ((-47.5, -63.0, 0, 20), (-29.5, -67.0, 0, 80), (-35.2, -80.5, 0, 10), (-55.0, -80.0, 0, 95), (29.0, -51.2, 0, 8), (52.5, -10.4, 0, 90), (38.5, -49.5, 0, 170),
@@ -1267,6 +1276,14 @@ class Query:
             return True
         return self.t.ray_cast(a, d / L, L - pad)[0] is None
 
+    def fat(self, x, y, f, r=.6):
+        """床 f の上に、敵 (太さ 60 cm, 高さ 2.5 m, 段差 45 cm まで跨ぐ) の体が収まるか"""
+        return all(self.t.find_nearest(Vector((x, y, f + .47 + r + k)), r)[0] is None for k in (0, .43, .86))
+
+    def hall(self, x, y):
+        """建物の壁の内側 (中は空洞で、閉じている)"""
+        return any(abs(b.x - x) < 32 and abs(b.y - y) < 32 and b.mesh != "SM_GateHouse" and overlap(obb(x, y, 0, (-.1, .1, -.1, .1)), b.body) > 0 for b in self.bld)
+
     def inside(self, p):
         """閉じた当たりの中か。どの向きでも裏面に当たる"""
         k = 0
@@ -1390,6 +1407,44 @@ def props(c, S):
     for ux, uy, m, a in ((-520, 300, "SM_CrateStack", 0), (-540, 470, "SM_Barrel", 0), (-470, 480, "SM_Barrel", 0), (250, -745, "SM_Bench", -90), (-540, 620, "SM_Crate_A", 90)):
         x, y, z = guild.pt((ux, uy, 1400))
         put(m, x, y, a, z)
+    # 索道の台。胸壁を越える高さから出る
+    r = rot2(math.radians(-75.5))
+    for u in (-1.12, .15):
+        for v in (-.33, .56):
+            x, y, z = guild.pt((330, 640, 1400))
+            x, y = np.array((x, y)) + r @ np.array((u, v))
+            put("SM_Crate_B", x, y, -75.5, z, (1, 1, .78), tag="armoury", snap=False, wall=True)
+    # 修理の足場: 発進台から軒、足場、地面へと 4 m ずつ降りられる
+    c.decks, c.ladders = [], []
+    for x, y, z, a, deck in ((-45.0, 32.5, 0, 90, 0), (-45.0, 32.5, 4, 90, 1), (-41.7, 32.5, 0, 90, 1), (-34.5, 16.0, 0, 0, 0), (-34.5, 16.0, 4, 0, 1), (-34.5, 12.65, 0, 0, 1)):
+        i = put("SM_Scaffold", x, y, a, z, tag="wall", snap=False, wall=True)
+        if deck:
+            c.decks.append((x, y, z + 4.0, i))
+    # 東の足場は、はしご 3 本で通りから発進台まで登り返せる
+    for x, y, z0, z1, a, own in ((-33.37, 12.4, 0, 4.0, 0, c.decks[3][3]), (-34.0, 14.33, 4, 8.0, -90, c.decks[2][3]), (-34.83, 16.0, 8, 14.0, 0, guild)):
+        q.ladder(x, y, z0, z1, a)
+        c.ladders.append((x + math.cos(math.radians(a)), y + math.sin(math.radians(a)), z0, z1, a, own))
+    # 屋根の道: 東の台から向かいの家の棟へ跳び、長い渡り板で市場の屋根へ
+    top = lambda x, y: np.array((x, y, q.q.floor(x, y, 12.5, 5)))
+    e0, e1 = top(-20.8, 12.3), top(-11.85, 13.2)
+    l = math.hypot(*(e1 - e0)[:2])
+    m = (e0 + e1) / 2
+    put("SM_Plank_7m", m[0], m[1], math.degrees(math.atan2(e1[1] - e0[1], e1[0] - e0[0])), m[2] + .05, ((l + .7) / 7.0, 1, 1), "plank", snap=False, wall=True, pitch=math.degrees(math.atan2(e1[2] - e0[2], l)))
+    c.paths = [[top(-27.8, 12.3), top(-21.6, 12.3), e0, e1, top(-10.6, 14.2)]]
+    # 大堰のはしご: 壁の傾きに沿わせ、上の回廊の抜け穴の奥の辺を通す
+    c.rungs = []
+    for i in [i for i in c.items if i.mesh in ("SM_Weir_Seg", "SM_Weir_Seg_B") and abs(i.y) < 100]:
+        for lo_, hi_ in c.kit[i.mesh].get("climb", []):
+            (x0, y0, z0), (x1, y1, z1) = i.pt(lo_), i.pt(hi_)
+            m, y, zs = min(x0, x1), (y0 + y1) / 2, np.arange(z0 + .6, z1 - .8, .5)
+            hit = [q.q.t.ray_cast(Vector((m - .6, y, z)), Vector((1, 0, 0)), 4) for z in zs]
+            pts = [(z, h[0].x) for z, h in zip(zs, hit) if h[0] is not None]
+            k = np.polyfit(*np.array([p for p in pts if p[1] < m + .9]).T, 1)      # 窪みを除いた壁の傾き
+            n = round((z1 - z0) / 3.0)
+            for j in range(n):
+                z = z0 + (z1 - z0) * j / n
+                put("SM_Ladder_3m", min(np.polyval(k, z), np.polyval(k, z + 3)) - .02, y, 180, z, (1, 1, (z1 - z0) / (3.0 * n)), "ladder", snap=False, wall=True, loose=.5)
+            c.rungs.append((z0, z1 - 1, np.polyval(k, z0) - .2, y))
     # ---- 市場: 店は広場の縁に沿って列を作り、荷はその裏に溜まる
     for k, (x, y, a, m) in enumerate(((-9.5, 3.8, 88, "SM_Stall_A"), (-4.6, 3.4, 92, "SM_Stall_B"), (.6, 3.9, 86, "SM_Stall_A"), (5.6, 3.5, 95, "SM_Stall_B"), (10.8, 4.0, 90, "SM_Stall_A"),
                                       (-10.2, 26.3, -88, "SM_Stall_B"), (-4.8, 26.8, -93, "SM_Stall_A"), (1.4, 26.4, -90, "SM_Stall_A"), (7.6, 26.6, -85, "SM_Stall_B"),
@@ -1529,14 +1584,13 @@ def props(c, S):
         if R.random() < .16 and not back and h in "ABJF":
             p = b.pt((420, 0, c.kit[b.mesh]["perch"][-1][2] if c.kit[b.mesh]["perch"] else 1300))
     # 屋根へ上がるはしご。軒が低く、足元が開けた壁だけ
-    c.ladders = []
     hs = [b for b in c.bld if b.tag and b.tag[0] == "house" and core(b.x, b.y)]
     R.shuffle(hs)
     hs.sort(key=lambda b: b.tag[1] != "M")
     for b in hs:
         h = b.tag[1]
         w, d, e = HOUSE[h]
-        if len(c.ladders) >= 15 or any(math.hypot(b.x - l[0], b.y - l[1]) < 21 for l in c.ladders) or e > 9.5 or h in "GKN" or h[0] == "W":
+        if len(c.ladders) >= 18 or any(math.hypot(b.x - l[0], b.y - l[1]) < 21 for l in c.ladders) or e > 9.5 or h in "GKN" or h[0] == "W":
             continue
         top = 9.6 if h == "M" else e - .25
         sides = "BLRF" if h == "M" else "BF" if h in "DHL" else "LR"
@@ -1548,24 +1602,10 @@ def props(c, S):
             g = lambda k, z: (r.x + f[0] * k, r.y + f[1] * k, b.z + z)
             c.items.remove(r)
             q.box.pop()
-            if q.q.clear(g(.3, 1), g(.3, top)) and q.q.clear(g(.3, 1), g(2, 1)):
+            if q.q.clear(g(.3, 1), g(.3, top)) and q.q.clear(g(.3, 1), g(2, 1)) and all(q.q.t.find_nearest(Vector(g(.55, z)), .27)[0] is None for z in np.arange(1, top + .5, .4)):
                 q.ladder(r.x, r.y, b.z, b.z + top, r.yaw)
-                c.ladders.append((r.x + f[0], r.y + f[1], b.z, b.z + top))
+                c.ladders.append((r.x + f[0], r.y + f[1], b.z, b.z + top, r.yaw, b))
                 break
-    for sd in "LRB":
-        for _ in range(40):
-            r = q.on_wall("SM_Ladder_3m", guild, sd, R.uniform(-8.5, 8.5), .1, w=.6, h=.1, tol=.04, tag="ladder")
-            if r:
-                f = rot2(math.radians(r.yaw)) @ np.array([1, 0])
-                c.items.remove(r)
-                q.box.pop()
-                if q.q.clear((r.x + f[0] * .32, r.y + f[1] * .32, .5), (r.x + f[0] * .32, r.y + f[1] * .32, 14.6)):
-                    q.ladder(r.x, r.y, 0, 14.9, r.yaw)
-                    c.ladders.append((r.x - f[0], r.y - f[1], 0, 14.0))
-                    break
-        else:
-            continue
-        break
     c.log.append(f"ladders {[(round(l[0]), round(l[1]), l[3]) for l in c.ladders]}")
     # 吊り輪
     for x, y, z, down in ((95, -45, 21.3, 1), (95, -15, 21.3, 1), (95, 5, 21.3, 1), (95, 15, 21.3, 1), (95, 35, 21.3, 1), (95, -65, 21.3, 1), (95, 55, 21.3, 1)):
@@ -1634,9 +1674,9 @@ def ziplines(c, q):
 
     def top(b, x, y):
         return b.pt((x, y, 902))
-    J = [("ZipYard", guild.pt((330, 700, 1400)), top(flat["WY"], -260, 150)), ("ZipGreat", clock.pt((372, 0, 4400)), (138.45, 14.2, 22.0)), ("ZipHome", cath.pt((2160, 1115, 3502)), guild.pt((420, -560, 1400))),
-         ("ZipPump", tA.pt((330, -330, 1600)), (-20.4, -14.6, 0)), ("ZipBasin", (138.45, -14.4, 22.0), (58.8, -12.8, 0))]
-    J.append(("ZipCrown", (141.2, 52, 92), (64.6, 77.5, 12)))
+    J = [("ZipYard", guild.pt((330, 640, 1445)), top(flat["WY"], 60, 150)), ("ZipGreat", clock.pt((372, 0, 4400)), (138.45, 14.2, 22.0)), ("ZipHome", cath.pt((2160, 1000, 3640)), guild.pt((420, -560, 1400))),
+         ("ZipPump", tA.pt((-60, -335, 1600)), (-14.0, -14.6, 0)), ("ZipBasin", (138.45, -14.4, 22.0), (58.8, -12.8, 0))]
+    J.append(("ZipCrown", (140.4, 52, 93.06), (64.6, 77.5, 12)))
     for n, a, b in J:
         a, b = np.array(a, float), np.array(b, float)
         d = b - a
@@ -1660,7 +1700,7 @@ def ziplines(c, q):
 # ---------------------------------------------------------------- 敵の道と検査
 class Nav:
     def __init__(self, c, q):
-        self.c, self.q, self.n, self.k, self.src, self.L = c, q, [], [], [], {}
+        self.c, self.q, self.n, self.k, self.src, self.L, self.rungs, self.foot = c, q, [], [], [], {}, {}, []
 
     def node(self, p, kind, dmin=0.0, src=None):
         p = np.array(p, float)
@@ -1679,19 +1719,31 @@ class Nav:
         if two:
             self.L.setdefault((b, a), {"Climb": "Drop", "Drop": "Climb"}.get(via, via))
 
-    def walk(self, a, b, step=.62):
-        """足元を辿って段差なしで行けるか"""
+    def room(self, x, y, z):
+        """敵が立てる最寄りの所 (1.6 m 以内)。無ければ None"""
+        for r in (0, .3, .6, .9, 1.2, 1.6):
+            for a in np.arange(0, 6.28, .524 if r else 7):
+                u, v = x + r * math.cos(a), y + r * math.sin(a)
+                f = self.q.floor(u, v, z + 1.1, 2.0)
+                if f is not None and abs(f - z) < .3 and self.q.fat(u, v, f, .66) and not self.q.inside((u, v, f + .9)):
+                    return u, v, f
+        return None
+
+    def walk(self, a, b, step=.47):
+        """足元を辿って段差なしで行けるか。敵の太さが通れることも見る"""
         d = b - a
         L = np.hypot(*d[:2])
-        n = max(2, int(L / .5))
+        n = max(2, math.ceil(L / .3))
         t = np.array([-d[1], d[0]]) / max(L, 1e-6)
         z, prev = a[2], None
         for i in range(n + 1):
             x, y = a[:2] + d[:2] * i / n
-            f = self.q.floor(x, y, z + 1.1, 2.4)
-            if f is None or abs(f - z) > step:
+            f = [e for e in (self.q.floor(x + u, y + v, z + step, .8 + step) for u, v in ((0, 0), (.2, 0), (-.2, 0), (0, .2), (0, -.2))) if e is not None]
+            if not f:
                 return False
-            z = f
+            z = max(f)
+            if not self.q.fat(x, y, z, .63):
+                return False
             pts = [np.array([x + t[0] * o, y + t[1] * o, z + .95]) for o in (-.4, 0, .4)]
             if prev is not None and not all(self.q.clear(u, v) for u, v in zip(prev, pts)):
                 return False
@@ -1722,6 +1774,7 @@ class Nav:
 
 def build_nav(c, q):
     N = Nav(c, q)
+    q.bld = c.bld
     fl = lambda x, y, z: q.floor(x, y, z + 1.5, 3.5)
     must = []
     for x, dx, yw, z0, z1, w in STAIRS:
@@ -1737,7 +1790,9 @@ def build_nav(c, q):
     for p in must:
         z = fl(*p)
         if z is not None and abs(z - p[2]) < .6 and core(p[0], p[1]):
-            N.node((p[0], p[1], z), "Street", 3.0)
+            w = N.room(p[0], p[1], z)
+            if w:
+                N.node(w, "Street", 3.0)
     rr = random.Random(3)
     cand = [(x + rr.uniform(-2, 2), y + rr.uniform(-2, 2)) for x in np.arange(-100, 136, 5.0) for y in np.arange(-90, 134, 5.0)]
     rr.shuffle(cand)
@@ -1748,7 +1803,7 @@ def build_nav(c, q):
         if not core(x, y):
             continue
         z = fl(x, y, z0)
-        if z is None or abs(z - z0) > .3 or q.inside((x, y, z + .9)):
+        if z is None or abs(z - z0) > .3 or q.inside((x, y, z + .9)) or not q.fat(x, y, z, .7) or q.hall(x, y):
             continue
         if all(q.clear((x, y, z + .9), (x + math.cos(a) * 1.0, y + math.sin(a) * 1.0, z + .9)) for a in np.arange(0, 6.28, .785)) and q.clear((x, y, z + .5), (x, y, z + 3)):
             N.node((x, y, z), "Street", 14.0)
@@ -1765,12 +1820,22 @@ def build_nav(c, q):
         ps.sort(key=lambda p: -p[2] if not key else 0)
         for p in ps[:12 if b.mesh in ("SM_GuildHall", "SM_Cathedral") else 6]:
             z = q.floor(p[0], p[1], p[2] + .8, 1.6)
-            if z is None:
-                continue
+            if z is None or b.mesh.startswith("SM_House") and not q.clear((p[0], p[1], z + .4), (p[0], p[1], z + 4)):
+                continue                                         # 屋上の小屋の中には置かない
             same = [i for i, s in enumerate(N.src) if s is b]
             if len(same) >= (6 if b.mesh in ("SM_GuildHall", "SM_Cathedral") else 4 if key or b.tag == "landmark" else 1 + (HOUSE[b.tag[1]][1] >= 11 or b.tag[1] in "LH")):
                 break
             N.node((p[0], p[1], z), "Perch" if key and b.mesh != "SM_House_M" else "Roof", 4.2 if key else 6.2, b)
+    for x, y, z, i in c.decks:                                   # 足場の上と索道の両端
+        N.node((x, y, z), "Perch", 0, i)
+    for z_ in [z_ for z_ in c.gim if z_["class"] == "Zipline"]:
+        for p in z_["_ab"]:
+            f = q.floor(p[0], p[1], p[2] + .8, 1.6)
+            if f is not None and p[2] > 3 and q.clear((p[0], p[1], f + .3), (p[0], p[1], f + 2.2)):
+                N.node((p[0], p[1], f), "Perch" if p[2] < 40 else "Gallery", 2.5)
+    for w in c.paths:                                            # 人だけの細い道
+        k = [N.node((p[0], p[1], q.floor(p[0], p[1], p[2] + .8, 1.8)), "Perch", 0, "path") for p in w]
+        N.foot += [ab for u, v in zip(k, k[1:]) for ab in ((u, v), (v, u))]
     # 棟から棟へ 6 m を超える所は谷に中継点
     roofs = [i for i in range(ns, len(N.n))]
     mids = 0
@@ -1816,9 +1881,14 @@ def build_nav(c, q):
         if f is not None and N.k[i] != "Air":
             P[i][2] = f
     N.n = list(P)
-    for a, b in zip(chain, chain[1:]):
-        N.link(a, b, "Walk")
-    N.link(lad0, min((i for i, s_ in enumerate(N.src) if s_ is ck), key=lambda i: abs(P[i][2] - 44) + np.hypot(*(P[i] - P[lad0])[:2]) * .1), "Climb")
+    for a, b in zip(chain, chain[1:]):                          # 天井の低い段は人だけが通れる
+        if N.walk(P[a], P[b]):
+            N.link(a, b, "Walk")
+        else:
+            N.foot += [(a, b), (b, a)]
+    top = min((i for i, s_ in enumerate(N.src) if s_ is ck), key=lambda i: abs(P[i][2] - 44) + np.hypot(*(P[i] - P[lad0])[:2]) * .1)
+    N.link(lad0, top, "Climb")
+    N.rungs[(lad0, top)] = (*ck.pt((-436, 170, 0))[:2], ck.yaw + 180)
     K = N.k
     air = [i for i, k in enumerate(K) if k == "Air"]
     gnd = [i for i, k in enumerate(K) if k != "Air"]
@@ -1843,7 +1913,7 @@ def build_nav(c, q):
                 if any((a, m) in N.L and (m, b) in N.L and N.L[(a, m)] == N.L[(m, b)] == "Walk" and np.hypot(*(P[m] - P[a])[:2]) + np.hypot(*(P[m] - P[b])[:2]) < 1.12 * l for _, m in near[:14]):
                     continue
                 steep = abs(dz) > .75 * l
-                if N.walk(P[a], P[b], .62 if K[a] == "Street" and K[b] == "Street" else .8):
+                if N.walk(P[a], P[b], .8 if steep else .47):
                     N.link(a, b, ("Climb" if dz > 0 else "Drop") if steep else "Walk")
                     nw += 1
                     continue
@@ -1856,15 +1926,17 @@ def build_nav(c, q):
                 lad[b] = lad.get(b, 0) + 1
                 if l > 6:
                     N.link(b, a, "Drop", two=False)
+    for (a, b), v in list(N.L.items()):                         # 決め打ちの道も含め、敵の体が通れない道は人だけのものにする
+        if v == "Walk" and K[a] != "Air" and not (N.walk(P[a], P[b]) and N.walk(P[b], P[a])):
+            N.foot.append((a, b))
+            del N.L[(a, b)]
     # 大堰のはしご
-    for i in [i for i in c.items if i.mesh in ("SM_Weir_Seg", "SM_Weir_Seg_B") and abs(i.y) < 100]:
-        for lo_, hi_ in c.kit[i.mesh].get("climb", []):
-            z0, z1 = i.pt(lo_)[2], i.pt(hi_)[2] - 1
-            y = i.pt(lo_)[1]
-            pick = lambda z: min((np.linalg.norm(P[j] - (138, y, z)), j) for j in gnd if abs(P[j][2] - z) < 1.6)
-            (d0, j0), (d1, j1) = pick(round(z0)), pick(z1)
-            if d0 < 16 and d1 < 14:
-                N.link(j0, j1, "Climb")
+    for z0, z1, x, y in c.rungs:
+        pick = lambda z: min((np.linalg.norm(P[j] - (138, y, z)), j) for j in gnd if abs(P[j][2] - z) < 1.6)
+        (d0, j0), (d1, j1) = pick(round(z0)), pick(z1)
+        if d0 < 16 and d1 < 14:
+            N.link(j0, j1, "Climb")
+            N.rungs[(j0, j1)] = (x, y, 180)
     return N
 
 
@@ -1889,7 +1961,7 @@ def fill_streets(N, q, cap=218):
         for j, y in enumerate(Y):
             z0 = level_at(x, y)
             f = q.floor(x, y, z0 + 1.6, 2.2) if core(x, y) else None
-            if f is not None and abs(f - z0) < .35 and not q.inside((x, y, f + .9)) and all(q.clear((x, y, f + .8), (x + a, y + b, f + .8)) for a, b in ((.6, 0), (-.6, 0), (0, .6), (0, -.6))):
+            if f is not None and abs(f - z0) < .35 and not q.inside((x, y, f + .9)) and q.fat(x, y, f, .62) and not q.hall(x, y):
                 F[i, j] = f
     for it in range(5):
         own, par, dq = np.full(F.shape, -1), {}, deque()
@@ -1979,14 +2051,23 @@ def components(n, L, vias):
     return sorted(out.values(), key=len, reverse=True)
 
 
-def hooks(c, q):
+def hook_key(p):
+    return "%.1f,%.1f,%.1f" % tuple(np.round(np.array(p, float), 1) + 0.0)
+
+
+def hooks(c, q, raw=False):
     """フックの吸着点。壁の中や地面すれすれのものは捨てる"""
     out = []
+    fix = json.loads(HOOKFIX.read_text(encoding="utf-8")) if HOOKFIX.exists() and not raw else {"move": {}, "add": []}
     for i in c.items + c.dyn:
         if i.tag in ("far", "farhouse", "water", "fall", "ground") or i.mesh.startswith("SM_Crane_Jib"):
             continue
         for h in c.kit.get(i.mesh, {}).get("hooks", []):
             p = i.pt(h)
+            m = fix["move"].get(hook_key(p), p)                     # [] = 使わない
+            if len(m) < 3:
+                continue
+            p = np.array(m, float)
             if p[2] < level_at(p[0], p[1]) + 2.4 and not (p[1] > -46 and p[1] < -14 and p[2] > -2):
                 continue
             if i.mesh.startswith("SM_Stall") or i.mesh in ("SM_Bollard", "SM_Boat", "SM_Bench"):
@@ -1995,6 +2076,7 @@ def hooks(c, q):
             free = sum(q.clear(p + np.array(d) * .45, p + np.array(d) * 3.4) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (.7, 0, -.7), (-.7, 0, -.7), (0, .7, -.7), (0, -.7, -.7)))
             if free >= 1:
                 out.append(p)
+    out = [np.array(p, float) for p in fix["add"]] + out
     keep = []
     cell = {}
     for p in out:
@@ -2017,40 +2099,49 @@ def seen_hooks(q, N, H, reach=50.0):
     return out
 
 
-def routes(c, q, N, H, proven=None):
-    """プレイヤーの能力で工房から各塔へ行けるか。使う技を絞って別々の道を数える。
-    proven = 実際の移動コードで成功した (技, 始点, 終点)。渡すと、それ以外の跳躍と縄は使わない"""
-    import heapq
+def moves(c, q, N, H):
+    """プレイヤーに提示している移動をすべて挙げる {始点: [(終点, 秒, 技)]}。c.cand = 縄の候補, c.how = 技ごとの詳細 (ボット用)"""
     P = np.array(N.n)
     G = [i for i, k in enumerate(N.k) if k != "Air"]
     H = np.array(H)
     E = {}
 
-    c.via = {}
+    c.cand, c.how = {}, {}
 
     def e(a, b, t, how, k=None):
         E.setdefault(a, []).append((b, t, how))
-        if how == "hook" and t < c.via.get((a, b), (1e9,))[0]:
-            c.via[(a, b)] = (t, [float(v) for v in H[k]])
+        if how == "hook":
+            c.cand.setdefault((a, b), []).append((t, int(k)))
+        elif k is not None:
+            c.how[(how, a, b)] = k
     for (a, b), v in N.L.items():
         if a in G and b in G:
             l = np.linalg.norm(P[a] - P[b])
-            how = {"Walk": "run", "Jump": "jump", "Drop": "jump", "Climb": "climb"}[v]
-            if v == "Climb" and P[b][2] - P[a][2] > 4.0 and N.k[b] != "Gallery" and N.src[a] != "ladder":
-                continue                                         # 高い壁は素手では登れない
-            e(a, b, l / 7.0 + (P[b][2] - P[a][2]) / 2.5 * (how == "climb"), how)
+            how = {"Walk": "run", "Jump": "jump", "Drop": "jump", "Climb": "scale"}[v]
+            if v == "Climb" and P[b][2] - P[a][2] > 4.0:
+                continue                                         # 高い壁は素手では登れない。はしごは下で足す
+            e(a, b, l / 7.0 + (P[b][2] - P[a][2]) / 2.5 * (how == "scale"), how)
+    for a, b in N.foot:
+        e(a, b, np.linalg.norm(P[a] - P[b]) / 7.0, "run")
+    for (a, b), (x, y, yaw) in N.rungs.items():                     # 時計塔と大堰の作り付けのはしご
+        e(a, b, abs(P[b][2] - P[a][2]) / 2.4 + 2, "climb", (x, y, yaw))
     for a in G:
         for b in G:
             l = np.hypot(*(P[a] - P[b])[:2])
             dz = P[b][2] - P[a][2]
             if a != b and l < 7.9 + max(0, -dz) * .35 and l < 11 and -14.6 < dz < 3.4 and (dz < 1.3 or l < 5.5) and (a, b) not in N.L and N.hop(P[a], P[b]):
-                e(a, b, l / 7 + .3, "jump")
-    for x, y, z0, z1 in c.ladders:                                  # 壁のはしご
-        a = min((i for i in G if abs(P[i][2] - z0) < 1.5), key=lambda i: np.hypot(P[i][0] - x, P[i][1] - y))
+                e(a, b, l / 7 + .3 + max(0, -dz - 6.5) * 1.5, "jump")     # 高い飛び降りは、段々に降りる道があればそちらを勧める
+    for a in G:                                                     # 壁走り。脇に続いた壁があるかはボットが見る
         for b in G:
-            if z1 - 1 < P[b][2] < z1 + 7 and np.hypot(P[b][0] - x, P[b][1] - y) < 9:
-                e(a, b, np.hypot(P[a][0] - x, P[a][1] - y) / 6 + (z1 - z0) / 2.4 + 2, "climb")
-                e(b, a, np.hypot(P[a][0] - x, P[a][1] - y) / 6 + (z1 - z0) / 3.5 + 2, "climb")
+            l, dz = np.hypot(*(P[a] - P[b])[:2]), P[b][2] - P[a][2]
+            if 7.5 < l < 22 and -9 < dz < 2.2 and P[a][2] < 60:
+                e(a, b, l / 8 + .4, "wall", 0)
+    for x, y, z0, z1, yaw, own in c.ladders:                             # 壁のはしご
+        a = min((i for i in G if abs(P[i][2] - z0) < 1.5), key=lambda i: np.hypot(P[i][0] - x, P[i][1] - y) + 30 * (not q.clear(P[i] + (0, 0, .9), (x, y, z0 + .9), .3)))
+        for b in G:
+            if N.src[b] is own and z1 - 1 < P[b][2] < z1 + 7 and np.hypot(P[b][0] - x, P[b][1] - y) < 16:
+                e(a, b, np.hypot(P[a][0] - x, P[a][1] - y) / 6 + (z1 - z0) / 2.4 + 2, "climb", (x - .83 * math.cos(math.radians(yaw)), y - .83 * math.sin(math.radians(yaw)), yaw))
+                e(b, a, np.hypot(P[a][0] - x, P[a][1] - y) / 6 + (z1 - z0) / 3.5 + 2, "down")
     land = {}
     for k, h in enumerate(H):
         def over(b):
@@ -2075,7 +2166,7 @@ def routes(c, q, N, H, proven=None):
     for g in c.gim:
         if g["class"] == "Zipline":
             a, b = g["_ab"]
-            e(near(a), near(b), np.linalg.norm(b - a) / 15, "zip")
+            e(near(a), near(b), np.linalg.norm(b - a) / 15, "zip", g["props"]["points"])
         elif g["class"] == "Lift":
             x, y, z, _ = g["_p"]
             st = [near(np.array((x + (2.6 if s and x > 100 else 0), y + (3.4 if s and x < 100 else -3.0 if x < 100 else 0), z + s / 100))) for s in g["props"]["stops"]]
@@ -2088,51 +2179,97 @@ def routes(c, q, N, H, proven=None):
             v = np.array(g["props"]["launch_velocity"]) * (1, -1, 1) / 100
             for b in G:
                 dz = P[b][2] - z
-                disc = v[2] ** 2 - 2 * 10.8 * dz
+                disc = v[2] ** 2 - 2 * GRAV * dz
                 if dz > 3 and disc > 0:
-                    t = (v[2] + math.sqrt(disc)) / 10.8
+                    t = (v[2] + math.sqrt(disc)) / GRAV
                     if np.hypot(*(np.array((x, y)) + v[:2] * t - P[b][:2])) < 5.5:
-                        e(near(np.array((x, y, z))), b, t, "vent")
+                        e(near(np.array((x, y, z))), b, t, "vent", (x, y, z, *g["props"]["launch_velocity"]))
+    for v in c.cand.values():
+        v.sort()
+    c.edges = E
+    return E
+
+
+def routes(c, q, N, H, proven=None):
+    """工房から各塔へ行けるか。技を絞って別々の道を数える。
+    proven = 実際の移動コードで成功した (技, 始点, 終点)。渡すと、それ以外は使わない (昇降機とはしご下りだけは試していない)"""
+    import heapq
+    P = np.array(N.n)
+    G = [i for i, k in enumerate(N.k) if k != "Air"]
+    E = moves(c, q, N, H)
+    near = lambda p: min(G, key=lambda i: np.linalg.norm(P[i] - p) + 6 * abs(P[i][2] - p[2]))
     if proven is not None:
-        for a in E:
-            E[a] = [e_ for e_ in E[a] if e_[2] not in ("jump", "hook") or (e_[2], a, e_[0]) in proven]
+        E = {a: [e_ for e_ in v if e_[2] in ("lift", "down") or (e_[2], a, e_[0]) in proven] for a, v in E.items()}
     goals = {"A": c.cons[0], "B": c.cons[1], "C": c.cons[2]}
     st = near(c.lm["guild"].pt((-350, 0, 1400)))
     rep = []
-    modes = {"屋根と縄": ("run", "jump", "hook", "climb"), "索道入り": ("run", "jump", "zip", "climb", "hook"), "地上と昇降機": ("run", "climb", "lift", "jump"), "蒸気口": ("run", "jump", "climb", "vent", "hook")}
+    base = ("run", "jump", "scale", "climb", "down")
+    #        使う技, 通りを避ける重み, 必ず 1 回は使う技, 使った場合の割引
+    modes = {"通り": (base + ("lift",), 0, None), "屋根": (base + ("zip", "vent", "hook"), 25, None), "縄": (base + ("hook",), 6, "hook"), "壁走り": (base + ("lift", "wall", "zip"), 0, "wall"), "索道": (base + ("zip", "hook"), 0, "zip"), "蒸気口": (base + ("vent", "hook"), 0, "vent")}
+
+    def search(E, s0, ok, cost, must=None):
+        """(点, 必須の技を使ったか) を状態にした最短路。D と、来た道 prev を返す"""
+        D, prev, pq = {(s0, must is None): 0}, {}, [(0, (s0, must is None))]
+        while pq:
+            d, sa = heapq.heappop(pq)
+            if d > D[sa]:
+                continue
+            for b, w, how in E.get(sa[0], ()):
+                if how in ok:
+                    sb, w = (b, sa[1] or how == must), cost(sa[0], b, w, how)
+                    if d + w < D.get(sb, 1e9):
+                        D[sb], prev[sb] = d + w, (sa, how)
+                        heapq.heappush(pq, (d + w, sb))
+        return D, prev
+
+    def trace(prev, at):
+        out = []
+        while at in prev:
+            pa, how = prev[at]
+            out.append((how, at[0], pa[0]))
+            at = pa
+        return out[::-1]
+    back = {}
+    for a, v in E.items():
+        for b, w, how in v:
+            back.setdefault(b, []).append((a, w, how))
     for g, p in goals.items():
         t = near(np.array(p))
-        for mn, ok in modes.items():
-            roof = mn == "屋根と縄"
-            D, prev, pq = {st: 0}, {}, [(0, st)]
-            while pq:
-                d, a = heapq.heappop(pq)
-                if a == t:
-                    break
-                if d > D[a]:
-                    continue
-                for b, w, how in E.get(a, ()):
-                    if how not in ok or roof and N.k[b] == "Street":
-                        continue
-                    w = w + (6 if how == "hook" and not roof else 0)          # 縄を主役にしない道を探す
-                    if d + w < D.get(b, 1e9):
-                        D[b] = d + w
-                        prev[b] = (a, how, np.linalg.norm(P[a] - P[b]))
-                        heapq.heappush(pq, (d + w, b))
-            if t not in D:
+        used = {}
+        for mn, (ok, shy, must) in modes.items():
+            def cost(a, b, w, how):
+                if mn == "通り" and N.k[a] == "Roof" and N.k[b] == "Roof":
+                    return 1e9
+                if mn == "屋根":                                 # 通りに降りず、縄にもできるだけ頼らない
+                    return w + shy * (N.k[b] == "Street") + 40 * (how == "hook") + 12 * (how == "climb")
+                return w + shy * (N.k[b] == "Street") + 6 * (how == "hook" and must != "hook") + (3 * (b in used.get("通り", ())) if must == "wall" else 0)
+            path = None
+            if must == "wall":                                   # 目当ての塔へ近づく壁走りを選び、前後の道が重ならないものを採る
+                D0, p0 = search(E, st, ok, cost)
+                D1, p1 = search(back, t, ok, lambda a, b, w, how: cost(b, a, w, how))
+                tries = sorted((D0[(a, True)] + w + D1[(b, True)] - .3 * np.linalg.norm(P[a] - P[b]), a, b) for a in E for b, w, how in E[a]
+                               if how == "wall" and (a, True) in D0 and (b, True) in D1 and np.linalg.norm(P[b] - P[t]) < np.linalg.norm(P[a] - P[t]) - 4)
+                for d, a, b in tries:
+                    one, two = trace(p0, (a, True)), [(how, y, x) for how, x, y in trace(p1, (b, True))[::-1]]
+                    if not ({st, a} | {n for _, n, _ in one}) & ({b} | {n for _, n, _ in two}):
+                        path, D = one + [("wall", b, a)] + two, d
+                        break
+            else:
+                D, prev = search(E, st, ok, cost, must)
+                if D.get((t, True), 1e9) < 1e8:
+                    path, D = trace(prev, (t, True)), D[(t, True)]
+            if path is None:
                 rep.append((g, mn, None))
                 continue
-            path, a = [], t
-            while a != st:
-                pa, how, l = prev[a]
-                path.append((how, round(l, 1), a))
-                a = pa
-            path.reverse()
+            used[mn] = {n for _, n, _ in path}
             cnt = {}
-            for h, l, _ in path:
+            for h, _, _ in path:
                 cnt[h] = cnt.get(h, 0) + 1
-            rep.append((g, mn, round(D[t], 1), cnt, [p_[2] for p_ in path], max([p_[1] for p_ in path if p_[0] == "jump"] or [0])))
-    c.edges = E
+            rep.append((g, mn, round(float(sum(min(w for y, w, h in E[a] if y == b and h == how) for how, b, a in path)), 1), cnt, [(h, n) for h, n, _ in path]))
+        # 道どうしがどれだけ同じ所を通るか (両端 8 m は除く)
+        way = {r[1]: {n for _, n in r[4] if min(np.linalg.norm(P[n] - P[st]), np.linalg.norm(P[n] - P[t])) > 8} for r in rep if r[0] == g and r[2]}
+        main_ = [m for m in ("通り", "屋根", "縄", "壁走り") if m in way]
+        c.log.append(f"route overlap {g}: " + ", ".join(f"{u}/{v} {len(way[u] & way[v]) / max(1, min(len(way[u]), len(way[v]))):.2f}" for i, u in enumerate(main_) for v in main_[i + 1:]))
     return rep
 
 
@@ -2228,7 +2365,22 @@ def write_layout(c, q, N, H, gd):
     cp = components(len(N.n), N.L, ("Walk", "Jump", "Climb", "Drop"))
     size = {i: len(x) for x in cp for i in x}
     order = sorted((i for i, k in enumerate(N.k) if k == "Roof" and size[i] < 8), key=lambda i: size[i])
-    gone = set(order[:max(0, len(N.n) - 396)])
+    tied = {i for ab in N.L for i in ab}
+    gone = {i for i in range(len(N.n)) if i not in tied}
+    gone |= set([i for i in order if i not in gone][:max(0, len(N.n) - len(gone) - 396)])
+    out_ = {}
+    for (a, b), v in N.L.items():
+        if a not in gone and b not in gone:
+            out_.setdefault(a, []).append((b, v))
+
+    def reach(i, vias):
+        seen, todo = {i}, [i]
+        while todo:
+            for b, v in out_.get(todo.pop(), ()):
+                if v in vias and b not in seen:
+                    seen.add(b)
+                    todo.append(b)
+        return seen
     new = {i: j for j, i in enumerate(i for i in range(len(N.n)) if i not in gone)}
     for stage, ctr in enumerate([*cons[:3], (40, -30, 0)]):
         ctr = np.array(ctr, float)
@@ -2236,6 +2388,12 @@ def write_layout(c, q, N, H, gd):
             cand = [i for i, k in enumerate(N.k) if k in kinds and lo < np.hypot(*(P[i] - ctr)[:2]) < hi and i not in gone and (kind == "Drone" or size[i] >= 8 or N.k[i] == "Perch") and N.src[i] != "valley" and not q.inside(P[i] + (0, 0, 1.2))]
             if kind == "Sentinel":                                # 背が 2.6 m あるので頭上も見る
                 cand = [i for i in cand if q.clear(P[i] + (0, 0, .4), P[i] + (0, 0, 3.0)) and all(q.clear(P[i] + (0, 0, 1.4), P[i] + (math.cos(a) * .9, math.sin(a) * .9, 1.4)) for a in (0, 1.57, 3.14, 4.71))]
+            if kind != "Drone":
+                near_ = {i for i, k in enumerate(N.k) if i not in gone and k in ("Street", "Gallery") and abs(P[i][2]) < 1 and np.hypot(*(P[i] - ctr)[:2]) < 34}
+                hop = ("Walk", "Jump", "Drop") + (("Climb",) if kind == "Crawler" else ())
+                cover = {i: len(near_ & reach(i, hop)) / max(1, len(near_)) for i in cand}
+                cand = [i for i in cand if cover[i] > .8]
+                c.log.append(f"spawn cand {stage} {kind}: {len(cand)} of {len(cover)} reach >80% of {len(near_)} street nodes")
             if stage == 2 and kind != "Drone":
                 g = [i for i in cand if N.k[i] == "Gallery" and abs(P[i][2] - ctr[2]) < 26]
                 cand = g + [i for i in cand if N.k[i] == "Street" and P[i][0] > 100][:6]
@@ -2336,7 +2494,7 @@ def draw_map(c, N, S, path, rep=None, sc=5.0):
 
 # ---------------------------------------------------------------- 撮影
 SHOTS = {
-    "start": ("eye", (-48.5, 20.0, 14), (138, 4, 40), 24), "lane": ("abs", (26.5, 4.6, 1.65), (75, 7.2, 5.5), 26), "street": ("abs", (-24, 47.4, 7.65), (30, 50.5, 9), 24), "roof": ("abs", (-29.1, 27.3, 16.3), (100, 12, 15), 24), "canal": ("abs", (-3, -24.0, -3.5 + 1.65), (74, -24, 3), 24),
+    "start": ("eye", (-48.5, 20.0, 14), (138, 4, 40), 24), "lane": ("abs", (26.5, 4.6, 1.65), (75, 7.2, 5.5), 26), "street": ("abs", (-24, 47.4, 7.65), (30, 50.5, 9), 24), "roof": ("abs", (-29.1, 27.3, 16.3), (100, 12, 15), 24), "roofway": ("abs", (-35.4, 15.6, 15.7), (0, 11.5, 11), 24), "roofk": ("abs", (-24.0, 30.0, 18.5), (-7.5, 36.5, 12), 30), "canal": ("abs", (-3, -24.0, -3.5 + 1.65), (74, -24, 3), 24),
     "weir": ("abs", (137.75, 6.9, 46.8), (8, 12, 4), 22), "top": ("top", None, None, 0), "market": ("abs", (-16.8, 1.8, 1.65), (22, 34, 13), 21), "towerA": ("abs", (-23.5, -57.0, 1.65), (-43, -72, 7), 22),
     "quay": ("abs", (-34, -17.5, 1.65), (20, -24, 1.5), 24), "terrace": ("abs", (-14, 47.6, 7.65), (138, 20, 24), 24), "wehr": ("abs", (103, 5.5, 1.65), (140, 14, 22), 20), "cathedral": ("abs", (52, 109.5, 21.65), (18, 122, 34), 20),
     "foot": ("abs", (42, -47.2, 1.65), (76, -20, 2.2), 24), "back": ("abs", (64.6, 20, 1.65), (64, 50, 7), 22)}

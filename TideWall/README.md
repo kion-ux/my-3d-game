@@ -160,7 +160,7 @@ VR 機器がなくても、エディターの普通の[再生]で確認できま
 | `SourceAssets` | 3D モデル(FBX)、PBR テクスチャ、音、配置データ |
 | `Content/Python` | 取り込み・マテリアル・街の自動構築 |
 | `Tools/Blender` `Tools/Textures` `Tools/Audio` | 素材を生成するスクリプト(作り直すときだけ使う) |
-| `Tools/Tests` | 中核の単体テスト(`run_core_tests.sh`) |
+| `Tools/Tests` | 中核の単体テスト(`run_core_tests.sh`)と、街の道をボットで走って確かめる試験(`level/prove.sh`) |
 
 ## ライセンスについて
 

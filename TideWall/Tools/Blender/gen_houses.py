@@ -1933,14 +1933,20 @@ def house_k():
             row = []
             for j in range(n + 1):
                 r = r0 + (r1 - r0) * j / n + .10 * math.sin(i * 1.3) * (1 if j in (0, n) else 0)
-                sunk = -.16 * math.sin(math.pi * i / k) * math.sin(math.pi * j / n) if hole(r, sg * c) else 0
-                row.append(rf.w(r, sg * c, rf.z(r, sg * c) + rf.th + .045 + .03 * math.sin(j * 2.1 + i) + sunk))
+                # 桟で張った布なので、欠け口の上でも垂らさない (沈めると残った瓦が布を突き抜ける)
+                row.append(rf.w(r, sg * c, rf.z(r, sg * c) + rf.th + .08 + .012 * math.sin(j * 2.1 + i)))
             rows.append(row)
             uv.append([(r0 + (r1 - r0) * j / n, i * .8) for j in range(n + 1)])
-        m.grid(rows, uv, "raw", g=.35, a=.7, b=.15, out=UPZ)
+        m.grid(rows, uv, "raw", g=.62, a=.45, b=.3, out=UPZ)
         m.grid([[p - UPZ * .015 for p in r] for r in rows], uv, "raw", g=.5, a=.4, out=-UPZ)
+        for i in (1, 3, 5):                              # 布を押さえる横桟
+            c = c0 + (c1 - c0) * i / k
+            up = np.cross(rf.w(r0, sg * (c + .1), rf.z(r0, sg * (c + .1))) - rf.w(r0, sg * c, rf.z(r0, sg * c)), (1, 0, 0))
+            up = unit(up if up[2] > 0 else -up)
+            m.obox((rf.w(r0 + .02, sg * c, rf.z(r0, sg * c)) + rf.w(r1 - .02, sg * c, rf.z(r1, sg * c))) / 2 + UPZ * (rf.th + .11), ((1, 0, 0), np.cross(up, (1, 0, 0)), up),
+                   ((r1 - r0) / 2 + .06, .045, .02), "oak", 0, "", a=m.rnd(.3, .9), g=.3)
         for r in (r0 - .02, r1 + .02):                   # 押さえの桟
-            a, b = rf.w(r, sg * c0, rf.z(r, c0) + rf.th + .08), rf.w(r, sg * c1, rf.z(r, sg * c1) + rf.th + .08)
+            a, b = rf.w(r, sg * c0, rf.z(r, c0) + rf.th + .1), rf.w(r, sg * c1, rf.z(r, sg * c1) + rf.th + .1)
             d = unit(b - a)
             m.obox((a + b) / 2, (d, (1, 0, 0), np.cross(d, (1, 0, 0))), (math.dist(a, b) / 2, .05, .025), "oak", 0, "", a=m.rnd(.3, .9), g=.3)
     chimney(h, -3.6, -1.9, .65, .65, 11.0, 13.6, pots=0, band=False)

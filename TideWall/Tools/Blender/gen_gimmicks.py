@@ -1931,7 +1931,7 @@ def devices():
         "WHEEL": dict(display_ja="大水車", parts=[part("Frame", "SM_Wheel_Frame"), part("Rim", "SM_Wheel_Rim", None, (0, 0, 0), ("rotate", Y, 0, 360))],
                       points=P(axle=(0, 0, 0), splash=(-1.5, 0, -5.4), top=(0, 0, 6.0))),
         "GATE": dict(display_ja="大水門", parts=[part("Frame", "SM_Gate_Frame"), part("Leaf", "SM_Gate_Leaf", None, (0, 0, 0), ("translate", Z, 0, 1400))],
-                     points=P(fall=(1.6, 0, -0.1), foam=(3.8, 0, -24.0), sound=(1.0, 0, 1.0), opening=(0, 0, 10.0))),
+                     points=P(fall=(5.8, 0, -0.5), foam=(8.3, 0, -24.08), sound=(5.0, 0, 1.0), opening=(0, 0, 10.0))),
         "SLUICE": dict(display_ja="運河の水門", parts=[part("Frame", "SM_Sluice_Frame"), part("Leaf", "SM_Sluice_Leaf", None, (0, 0, 0), ("translate", Z, 0, 380))],
                        points=P(fall=(0.6, 0, 2.0), foam=(2.2, 0, 2.05), sound=(0.6, 0, 1.6), wheel=(0.78, -0.10, 7.77), walkway=(1.06, 0, 7.0))),
         "VENT": dict(display_ja="蒸気口", parts=[part("Base", "SM_Vent_Base")], points=P(nozzle=(0, 0, 0.17), launch=(0, 0, 0.16))),

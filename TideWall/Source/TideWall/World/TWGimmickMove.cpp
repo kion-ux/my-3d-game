@@ -456,9 +456,9 @@ void ATWGate::BeginPlay()
 	LeafPart = Model->FindPart(TEXT("Leaf"));
 
 	Fall->SetStaticMesh(TWAssets::MeshOrNull(bGreat ? TEXT("SM_Fall_A") : TEXT("SM_Fall_B")));
-	Fall->SetRelativeLocation(Model->Point(TEXT("fall"), FVector(160.0, 0.0, 0.0)));
+	Fall->SetRelativeLocation(Model->Point(TEXT("fall"), bGreat ? FVector(580.0, 0.0, -50.0) : FVector(60.0, 0.0, 200.0)));
 	Foam->SetStaticMesh(TWAssets::MeshOrNull(TEXT("SM_Splash_Ring")));
-	Foam->SetRelativeLocation(Model->Point(TEXT("foam"), FVector(380.0, 0.0, bGreat ? -2400.0 : 205.0)));
+	Foam->SetRelativeLocation(Model->Point(TEXT("foam"), bGreat ? FVector(830.0, 0.0, -2408.0) : FVector(220.0, 0.0, 205.0)));
 
 	UStaticMeshComponent* const Frame = Model->PartMesh(Model->FindPart(TEXT("Frame")));
 	if (Frame != nullptr)

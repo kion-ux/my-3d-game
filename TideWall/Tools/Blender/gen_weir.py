@@ -461,7 +461,11 @@ def arch(m, yc, r, zbot, zspr, xf, w, rd, n, rect, proj=.085, back=ASH, jamb=1.0
 
 
 # ------------------------------------------------------------------ 金物
-def ladder(m, x, y, z0, z1, xwall, w=.42, pitch=.34):
+def ladder(m, x, y, z0, z1, xwall, w=.42, pitch=.34, ghost=False):
+    """ghost: 形は作らず、場所だけを climb に残す。掴めるはしごは gen_city.py が SM_Ladder_3m で壁に沿わせて置く"""
+    if ghost:
+        m.climb.append((m.T @ Vector((x - .06, y - w / 2, z0)), m.T @ Vector((x + .06, y + w / 2, z1))))
+        return
     for sg in (-1, 1):
         m.box((x - .03, y + sg * w / 2 - .008, z0), (x + .03, y + sg * w / 2 + .008, z1), IRN, skip="z")
     n = int((z1 - z0) / pitch)
@@ -939,11 +943,11 @@ def seg(name, seed, var):
     L0, L1, L2 = var["ladders"]
     var = dict(var, lad0=False)
     if L0:
-        ladder(m, xw(0) - .30, 7.27, .05, 23.0, lambda z: xw(z))
+        ladder(m, xw(0) - .30, 7.27, .05, 23.0, lambda z: xw(z), ghost=True)
     if L1:
-        ladder(m, xw(22) - .30, 7.27, 22.0, 46.0, lambda z: xw(z))
+        ladder(m, xw(22) - .30, 7.27, 22.0, 46.0, lambda z: xw(z), ghost=True)
     if L2:
-        ladder(m, xw(45) - .30, 7.27, 45.0, 71.0, lambda z: xw(z))
+        ladder(m, xw(45) - .30, 7.27, 45.0, 71.0, lambda z: xw(z), ghost=True)
     hy = 7.27
     # 筋の源を先に決めておく(面の割り付けがこの位置に頂点を入れる)
     m.streaks += [(0, 33.4, .30, 13, .9, .85), (0.1, 57.4, .75, 18, 1.0, .95), (var["s3"], 77.2, .28, 9, .8, .8), (var["s1"], 41, .3, 12, .45, .9), (var["s2"], 66, .35, 15, .5, .95)]

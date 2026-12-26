@@ -93,3 +93,33 @@ def texel_density(objs, size):
             p = [lay[i].vector for i in t.loops]
             a2 += abs((p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[2].x - p[0].x) * (p[1].y - p[0].y)) / 2
     return math.sqrt(a2 / max(a3, 1e-12)) * size / 100.0
+
+
+def fix_dead_uv(ob, tile, skip=("Glass", "MI_Lantern", "Glow", "Water")):
+    """UV が線や点に潰れた面 (棟瓦の小口・梁の木口) を箱投影で張り直す。形も頂点の並びも変えない。
+    潰れたままだと UE が接線を作れず、法線マップが黒い筋になる。tile(材質名) = 模様 1 枚の実寸 (m)"""
+    from mathutils import Vector
+    me = ob.data
+    uv = me.uv_layers[0].uv
+    names = [m.name for m in me.materials]
+    n, area = 0, 0.0
+    for p in me.polygons:
+        nm = names[p.material_index]
+        if p.area < 1e-7 or any(k in nm for k in skip):
+            continue
+        li = list(p.loop_indices)
+        q = [uv[i].vector.copy() for i in li]
+        a = sum(abs((q[i] - q[0]).cross(q[i + 1] - q[0])) / 2 for i in range(1, len(q) - 1))
+        t = tile(nm)
+        if a * t * t * 400 > p.area:
+            continue
+        ax = max(range(3), key=lambda k: abs(p.normal[k]))
+        u, v = ((1, 2), (0, 2), (0, 1))[ax]
+        k = .12 / t if "Roof" in nm else 1 / t                  # 瓦は 1 枚の模様の内側に収める
+        o = sum(q, Vector((0, 0))) / len(q)
+        for i in li:
+            c = me.vertices[me.loops[i].vertex_index].co - p.center
+            uv[i].vector = (o.x + c[u] * k, o.y + c[v] * k)
+        n += 1
+        area += p.area
+    return n, round(area, 2)

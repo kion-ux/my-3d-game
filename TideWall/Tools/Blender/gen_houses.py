@@ -1500,6 +1500,7 @@ def settle(h, ob):
 def finish(h):
     """結合・AO・衝突・データ"""
     ob = h.m.build(h.name)
+    print("  dead uv", h.name, fix_dead_uv(ob, lambda n: next((v[2] for v in SLOT.values() if v[0] == n), 2.0)))
     settle(h, ob)
     cols = [ucx_hull(h.name, [tuple(map(float, p)) for p in c], i) for i, c in enumerate(h.col)]
     lo, hi = bounds(ob)

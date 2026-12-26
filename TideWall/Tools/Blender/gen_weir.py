@@ -1894,6 +1894,8 @@ def build(name, rays=None):
     if rays:
         kw = dict(kw, rays=rays)
     ob = finalize(m, name, **kw)
+    if name.startswith("SM_FarHouse"):
+        print("  dead uv", name, fix_dead_uv(ob, lambda n: next((v for k, v in TILE.items() if n.startswith("MI_" + k)), 2.0)))
     return ob, m, info
 
 

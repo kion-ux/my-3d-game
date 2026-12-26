@@ -2346,6 +2346,8 @@ def main():
         if k.name != n:
             raise ValueError(n)
         ob = k.build(a.rays)
+        if n == "SM_Gate_Leaf":
+            print("  dead uv", n, fix_dead_uv(ob, lambda s: next((v for q, v in TILE.items() if s.startswith("MI_" + q)), 2.0)))
         obs[n] = ob
         lo, hi = bounds(ob)
         bm = bmesh.new()

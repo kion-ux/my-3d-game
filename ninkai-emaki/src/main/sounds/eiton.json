@@ -545,5 +545,87 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "eiton.kagenekomata.me": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.me",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/me",
+        "volume": 0.8,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "eiton.kagenekomata.okiru": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.okiru",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/okiru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "eiton.kagenekomata.tobu": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.tobu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/tobu",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "eiton.kagenekomata.kaku": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.kaku",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/kaku_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:eiton/kagenekomata/kaku_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:eiton/kagenekomata/kaku_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "eiton.kagenekomata.ubau": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.ubau",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/ubau",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "eiton.kagenekomata.otosu": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.otosu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/otosu",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "eiton.kagenekomata.goro": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.goro",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/goro",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "eiton.kagenekomata.nodo": {
+    "subtitle": "subtitles.ninkai.eiton.kagenekomata.nodo",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/kagenekomata/nodo",
+        "volume": 0.7,
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

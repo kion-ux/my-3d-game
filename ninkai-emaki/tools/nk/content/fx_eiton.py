@@ -1618,6 +1618,284 @@ def ago_clips():
     return [c, d, e, f]
 
 
+# ================================================================ 影猫又
+KAGEI = (0x06050D, 0x18142C, 0x5444A0)      # 影の毛。明るい所だけ藤色がのぞく
+
+
+@layer
+def neko_me(c):
+    """金の目。縁へ濃く、縦の瞳、光がひと粒"""
+    x, y = c.U * 2 - 1, c.V * 2 - 1
+    c.base(KIN, .82)
+    c.tone -= .42 * smoothstep(.45, 1, np.hypot(x, y)) + .10 * y
+    c.put(0x07060C, np.abs(x) < .24 * np.sqrt(np.clip(1 - (y / .86) ** 2, 0, 1)))
+    c.put(0xFFFDF2, np.hypot(x + .34, y + .40) < .17)
+    c.edge = c.ao = 0
+
+
+def neko():
+    """二股の尾の黒猫。毛先が墨のようにほどけ、首に朱の紐と鈴"""
+    from nk.fxkit import loft
+    m = Model('jutsu/kage_nekomata', density=3, seed=31, max_size=1024)
+    body = m.bone('body', None, (0, 12, 1))
+    koshi = m.bone('koshi', 'body', (0, 12.6, 3))
+    mune = m.bone('mune', 'body', (0, 12.6, -1))
+
+    @layer
+    def ke(c, tone=.36, d=.13):
+        """影の毛並み: 後ろへ流れる筆の筋"""
+        c.base(KAGEI, tone)
+        q = noise(np.stack([c.P[..., 0] * 1.5, c.P[..., 1] * 1.1, c.P[..., 2] * .30], -1), 1, 5)
+        c.tone += (q - .5) * 2 * d + .16 * c.WN[..., 1]
+        c.edge, c.ao = .3, .8
+    fude = P.hair(KAGEI, .34, tip=.42, tipc=KAGEI)
+    loft(mune, [(-8.8, 14.0, 2.3, 2.4, 2.8, 0), (-6.8, 13.4, 3.4, 3.2, 4.4, 0), (-4.0, 12.9, 3.6, 3.1, 4.3, 0), (-.6, 12.6, 3.3, 2.9, 3.5, 0), (2.4, 12.6, 3.0, 2.8, 2.9, 0)], ke(), segs=14, density=3, name='mune')
+    loft(koshi, [(.2, 12.6, 2.9, 2.7, 2.7, 0), (3.4, 12.9, 3.2, 3.1, 2.9, 0), (6.6, 12.8, 3.7, 3.6, 3.5, 0), (9.4, 12.4, 3.0, 3.1, 3.2, 0), (11.0, 12.2, 1.2, 1.5, 1.5, 0)], ke(), segs=14, density=3, name='koshi')
+    # 背と尻で、毛先が墨のほどけるように逆立つ
+    for i, (z, y, h, b) in enumerate(((-6.6, 16.4, 2.6, mune), (-3.6, 15.8, 2.2, mune), (-.6, 15.3, 2.4, mune), (3.0, 15.8, 2.0, koshi), (6.2, 16.2, 2.6, koshi), (8.8, 15.4, 3.0, koshi))):
+        for s in (-1, 1):
+            tuft(b, (s * .9, y - .6, z), (s * (1.5 + .3 * (i % 2)), y + h * .55, z + 3.4), 1.9, fude, normal=(s, .4, 0), sway=.4 * s, curl=.5, n=3, density=3, name='sakage')
+    for s in (-1, 1):
+        for x, y, z, l in ((3.3, 11.0, -6.6, 2.6), (3.2, 10.4, -3.2, 2.2), (3.0, 10.6, .4, 2.0)):
+            tuft(mune, (s * x * .9, y, z), (s * (x + .5), y - l, z + 1.8), 2.0, fude, normal=(s, 0, 0), curl=.4, n=3, density=3, name='haramoto')
+        tuft(koshi, (s * 3.2, 11.4, 9.0), (s * 3.4, 9.0, 12.4), 2.4, fude, normal=(s, 0, 0), curl=.5, n=3, density=3, name='shiri')
+    # 首と、朱の紐・鈴・蝶結び
+    neck = m.bone('neck', 'mune', (0, 14.4, -7))
+    neck.tube([(0, 13.4, -5.4), (0, 15.9, -8.1), (0, 18.6, -11.0)], [3.2, 3.0, 2.8], ke(), segs=12, n=5, density=3, name='kubi')
+    ax = norm(V(0, 2.0, -2.2))
+    e1, e2, c0 = V(1, 0, 0), norm(np.cross(ax, V(1, 0, 0))), V(0, 15.4, -8.0)
+    neck.tube([c0 + (e1 * math.cos(a) + e2 * math.sin(a)) * 3.25 for a in np.linspace(0, 2 * math.pi, 17)], [.62], nuri(SHU, .56) + P.L(lambda c: c.tone.__iadd__(.16 * (((c.V * 22 + c.U * 2) % 1) > .5))), segs=6, n=24, density=3, name='himo')
+    front = c0 + (e2 if e2[2] < 0 else -e2) * 3.2
+    suzu = m.chain('suzu', 'neck', [front, front + V(0, -2.4, -.5)], dyn='tail')[0]
+    egg(suzu, front + V(0, -1.3, -.6), 1.35, 1.3, 1.35, nuri(KIN, .62, .3) + P.L(lambda c: c.fill(SUMI, (np.abs(c.P[..., 1] - (front[1] - 1.9)) < .22), .2)), 10, 6, density=4, name='suzu')
+    back = c0 - (e2 if e2[2] < 0 else -e2) * 3.0
+    for s in (-1, 1):
+        neck.petal(back + V(0, .1, 0), back + V(s * 3.6, 1.5, 1.2), 2.2, nuri(SHU, .60), normal=(0, .6, 1), cup=.5, density=3, name='chou')
+        ch = m.chain('tare_r' if s < 0 else 'tare_l', 'neck', [back, back + V(s * 1.0, -.4, 2.4), back + V(s * 1.7, -1.2, 5.0)], dyn='tail')
+        for i, b in enumerate(ch):
+            p, q = [back, back + V(s * 1.0, -.4, 2.4), back + V(s * 1.7, -1.2, 5.0)][i:i + 2]
+            b.surface([[p + V(-.55, 0, 0), p + V(.55, 0, 0)], [q + V(-.6, 0, 0), q + V(.6, 0, 0)]], nuri(SHU, .52), two_sided=True, density=3, name='tare')
+    # 頭: 丸い額、小さな鼻面、張った頬の毛
+    head = m.bone('head', 'neck', (0, 17.8, -10.4))
+    kao = ke(.40, .08) + fude_sen(SHU, [(3.9, 19.9, -15.2), (4.6, 20.9, -13.4), (4.9, 21.8, -10.8)], .55, .62) + fude_sen(SHU, [(.9, 21.6, -15.4), (1.0, 22.4, -13.6), (.5, 22.8, -12)], .34, .62)
+    loft(head, [(-8.2, 18.4, 2.6, 2.6, 2.3, 0), (-10.0, 19.0, 4.1, 3.6, 3.2, 0), (-12.4, 19.0, 4.7, 3.8, 3.5, .1), (-14.6, 18.7, 4.5, 3.2, 3.1, .15), (-15.8, 18.3, 3.7, 2.4, 2.3, .15), (-16.6, 17.4, 2.2, 1.2, 1.2, .1), (-17.4, 17.2, 1.7, .9, .8, .1), (-17.8, 17.2, 1.0, .6, .5, 0)], kao, segs=16, density=4, name='kao')
+    dome(head, (0, 17.7, -17.9), (0, .35, -1), .62, .42, nuri(NIKU, .62), bulge=.3, seg=3, density=6, name='hana')
+    jaw = m.bone('jaw', 'head', (0, 16.4, -13.2))
+    loft(jaw, [(-12.6, 16.0, 2.3, .4, 1.0, .1), (-15.2, 15.9, 2.1, .4, .9, .1), (-17.0, 16.1, 1.2, .3, .6, .1)], ke(.34) + P.L(lambda c: c.fill(NIKU, c.WN[..., 1] > .6, .45)), segs=10, density=4, name='ago')
+    ha = nuri(KAMI, .8)
+    for s in (-1, 1):
+        head.horn([(s * 1.1, 16.6, -16.8), (s * 1.1, 15.8, -16.9), (s * 1.05, 14.9, -16.7)], .34, ha, segs=4, n=2, density=4, name='kiba')
+        jaw.horn([(s * .9, 16.1, -16.6), (s * .9, 16.7, -16.7), (s * .85, 17.1, -16.6)], .26, ha, segs=4, n=2, density=4, name='kiba')
+        # 目は骨ごと瞬きする
+        en = norm(V(s * .42, .30, -.86))
+        c1 = V(s * 2.25, 19.2, -15.75)
+        b = m.bone('me_r' if s < 0 else 'me_l', 'head', c1)
+        dome(b, c1 - en * .10, en, 2.05, 1.75, nuri(SUMI, .1), bulge=.35, roll=s * -14, seg=4, density=5, name='kuma')
+        dome(b, c1 + en * .14, en, 1.70, 1.40, neko_me(), bulge=.6, roll=s * -14, seg=5, density=8, name='me')
+        # 耳は骨ごと動く
+        root, tip = V(s * 2.9, 21.6, -11.4), V(s * 4.9, 26.4, -11.0)
+        b = m.bone('mimi_r' if s < 0 else 'mimi_l', 'head', root)
+        b.petal(root, tip, 4.4, ke(.32), normal=(0, 0, -1), cup=-.7, n=4, shape=[(0, 1), (.35, .92), (.7, .5), (1, .04)], two_sided=True, density=3, name='mimi')
+        b.petal(root + V(0, .3, -.35), tip + V(-s * .2, -1.0, -.2), 2.8, nuri(SHU, .42), normal=(0, 0, -1), cup=-.5, n=4, shape=[(0, 1), (.35, .9), (.7, .45), (1, .04)], density=4, name='mimiura')
+        for y, l in ((17.8, 3.4), (16.7, 2.8)):
+            tuft(head, (s * 3.7, y, -12.2), (s * (3.9 + l * .7), y - l * .75, -10.6), 2.2, fude, normal=(0, 0, -1), sway=.3 * s, curl=.4, n=3, density=3, name='hoo')
+        for k in (-1, 0, 1):
+            head.tube([(s * 1.7, 17.0 + .25 * k, -17.0), (s * 4.6, 17.4 + .9 * k, -17.0), (s * 7.4, 16.8 + 1.6 * k, -15.8)], [.13, .11, .05], nuri(KAMI, .7), segs=3, n=5, density=2, name='hige')
+    # 前脚
+    A = m.bone('fa_r', 'mune', (-2.3, 12.4, -6.0))
+    A.tube([(-2.2, 13.2, -5.8), (-2.7, 10.2, -5.0), (-2.6, 6.8, -5.0)], [2.4, 1.8, 1.25], ke(), segs=9, n=5, density=3, name='kata')
+    tuft(A, (-2.8, 8.2, -4.4), (-3.0, 5.8, -2.2), 1.8, fude, normal=(-1, 0, 0), curl=.4, n=3, density=3, name='hiji')
+    B = m.bone('fb_r', 'fa_r', (-2.6, 6.8, -5.0))
+    B.tube([(-2.6, 7.0, -5.0), (-2.5, 4.2, -5.4), (-2.5, 1.5, -5.6)], [1.25, 1.05, .95], ke(), segs=8, n=4, density=3, name='ude')
+    C = m.bone('fc_r', 'fb_r', (-2.5, 1.7, -5.6))
+    egg(C, (-2.5, 1.0, -6.5), 1.35, 1.0, 1.9, ke(.44), 10, 6, density=3, name='te')
+    for k in (-1, 0, 1):
+        C.horn([(-2.5 + .8 * k, 1.0, -8.0), (-2.5 + .9 * k, 1.0, -8.8), (-2.5 + .9 * k, .4, -9.3)], .26, nuri(KAMI, .8), segs=4, n=2, density=3, name='tsume')
+    # 後脚
+    A = m.bone('ha_r', 'koshi', (-2.4, 12.6, 7.0))
+    A.tube([(-2.4, 13.0, 7.2), (-3.2, 10.0, 6.0), (-3.1, 6.8, 4.6)], [3.2, 2.8, 1.6], ke(), segs=10, n=5, density=3, name='momo')
+    B = m.bone('hb_r', 'ha_r', (-3.1, 6.8, 4.6))
+    B.tube([(-3.1, 7.0, 4.5), (-3.0, 5.6, 7.0), (-2.9, 4.2, 9.0)], [1.7, 1.2, .95], ke(), segs=8, n=4, density=3, name='sune')
+    tuft(B, (-3.0, 5.0, 8.4), (-3.1, 4.8, 11.0), 1.6, fude, normal=(-1, 0, 0), curl=.4, n=3, density=3, name='kakato')
+    C = m.bone('hc_r', 'hb_r', (-2.9, 4.2, 9.0))
+    C.tube([(-2.9, 4.4, 9.0), (-2.9, 2.6, 8.4), (-2.9, 1.2, 7.8)], [1.0, .9, .9], ke(), segs=8, n=3, density=3, name='ashi')
+    egg(C, (-2.9, 1.0, 6.8), 1.35, 1.0, 2.1, ke(.44), 10, 6, density=3, name='ashi')
+    # 二股の尾。先は筆の穂のように割れる
+    for s in (-1, 1):
+        nm = 'o_r' if s < 0 else 'o_l'
+        pts = [V(s * .5, 13.0, 10.2), V(s * 1.6, 14.0, 14.2), V(s * 3.4, 17.0, 17.4), V(s * 4.6, 21.2, 18.4), V(s * 4.4, 25.4, 17.2), V(s * 3.2, 29.0, 16.4)]
+        rad = [1.35, 1.25, 1.2, 1.25, 1.55, 1.2]
+        for i, b in enumerate(m.chain(nm, 'koshi', pts, dyn=dict(stiff=.30, damp=.80, grav=.05, drag=.45, limit=[30, 30, 20]))):
+            p, q = pts[i], pts[i + 1]
+            b.tube([p, (p + q) / 2, q], [rad[i], rad[i + 1]], ke(.38), segs=8, n=3, density=3, name='o')
+            if i > 1:
+                tuft(b, q - (q - p) * .4, q + V(s * 1.6, .6, 1.4), 1.6, fude, normal=(0, 0, 1), curl=.6, n=3, density=3, name='oke')
+            if i == 4:
+                for k in range(6):
+                    a = 2 * math.pi * k / 6
+                    r = V(math.cos(a), 0, math.sin(a))
+                    tuft(b, q - V(0, .8, 0) + r * .5, q + V(-s * .9, 4.2 + (k % 3), -.6) + r * (1.1 + .3 * (k % 2)), 2.2, fude, normal=r, sway=.5 * (-1) ** k, curl=.5, n=4, density=3, name='ho')
+    both(m)
+    return m
+
+
+O_PTS = [V(.5, 13.0, 10.2), V(1.6, 14.0, 14.2), V(3.4, 17.0, 17.4), V(4.6, 21.2, 18.4), V(4.4, 25.4, 17.2), V(3.2, 29.0, 16.4)]
+
+
+def o_michi(s, dirs, *oya):
+    """尾の各節が世界で向く方向（s=-1 が右の尾）→ 節ごとの回転（Ugoki の書き方）。oya=親の回転を根元から"""
+    R0 = np.eye(3)
+    for a in oya:
+        R0 = R0 @ euler((-a[0], a[1], a[2]))
+    out = []
+    for i, d in enumerate(dirs):
+        a = norm((O_PTS[i + 1] - O_PTS[i]) * V(s, 1, 1))
+        t = R0.T @ norm(V(d) * V(s, 1, 1))
+        v, c = np.cross(a, t), float(a @ t)
+        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+        Q = np.eye(3) + K + K @ K / max(.05, 1 + c)
+        x, y, z = to_euler(Q)
+        out.append((-x, y, z))
+        R0 = R0 @ Q
+    return out
+
+
+def neko_clips():
+    out = []
+    L = dict(fa=(0, 0, 0), fb=(0, 0, 0), fc=(0, 0, 0), ha=(0, 0, 0), hb=(0, 0, 0), hc=(0, 0, 0))
+
+    def ashi(c, t, ease='smooth', **k):
+        for s in 'rl':
+            for n, v in {**L, **k}.items():
+                c.k(t, ease, **{f'{n}_{s}': (v[0], v[1] * (1 if s == 'r' else -1), v[2] * (1 if s == 'r' else -1))})
+        return c
+
+    def o(c, t, a, b=0, side=0, ease='smooth', n=5):
+        """二本の尾を同じ形に。a=根元 b=先へ行くほどの曲がり"""
+        for s, g in (('r', 1), ('l', -1)):
+            for i in range(1, n + 1):
+                c.k(t + .8 * (i - 1), ease, **{f'o_{s}_{i}': (a if i == 1 else b, g * side * (1 if i > 1 else .6), 0)})
+        return c
+    # 影から出て、伸びをする: 前へ伸び、あくび → 後ろへ伸び → ぶるっと振る
+    c = Ugoki('kage_nekomata/okiru', 30, 'hold', (0, 4))
+    c.k(0, body=(0, 0, 0), body_pos=(0, -5, 0), mune=(0, 0, 0), koshi=(0, 0, 0), neck=(20, 0, 0), head=(10, 0, 0), jaw=(0, 0, 0))
+    ashi(c, 0, fa=(-40, 0, 0), fb=(30, 0, 0), ha=(-30, 0, 0), hb=(40, 0, 0), hc=(-20, 0, 0))
+    c.k(8, 'inout_sine', body=(20, 0, 0), body_pos=(0, -4.6, 2), mune=(9, 0, 0), koshi=(-8, 0, 0), neck=(-36, 0, 0), head=(-14, 0, 0), jaw=(46, 0, 0))
+    ashi(c, 8, 'inout_sine', fa=(-88, 0, -5), fb=(-12, 0, 0), fc=(24, 0, 0), ha=(-14, 0, 0), hb=(4, 0, 0), hc=(-4, 0, 0))
+    c.k(13, 'inout_sine', body=(22, 0, 0), body_pos=(0, -5.0, 2.6), mune=(11, 0, 0), koshi=(-9, 0, 0), neck=(-42, 0, 0), head=(-18, 0, 0), jaw=(50, 0, 0))
+    ashi(c, 13, 'inout_sine', fa=(-92, 0, -5), fb=(-14, 0, 0), fc=(28, 0, 0), ha=(-14, 0, 0), hb=(2, 0, 0), hc=(-4, 0, 0))
+    c.k(20, 'inout_sine', body=(-10, 0, 0), body_pos=(0, -1.2, -4), mune=(-8, 0, 0), koshi=(14, 0, 0), neck=(-6, 0, 0), head=(2, 0, 0), jaw=(0, 0, 0))
+    ashi(c, 20, 'inout_sine', fa=(26, 0, 0), fb=(-6, 0, 0), ha=(48, 0, 0), hb=(-22, 0, 0), hc=(20, 0, 0))
+    c.k(24, 'inout_sine', body=(0, 0, 0), body_pos=(0, 0, 0), mune=(0, 0, 0), koshi=(0, 0, 0), neck=(0, 0, 0), head=(4, 0, 24))
+    ashi(c, 24)
+    c.k(25.2, head=(4, 0, -26)).k(26.4, head=(4, 0, 22)).k(27.6, head=(4, 0, -14)).k(30, head=(0, 0, 0), neck=(0, 0, 0))
+    c.k(0, me_r_scl=(1, .1, 1), me_l_scl=(1, .1, 1)).k(5, me_r_scl=(1, .1, 1), me_l_scl=(1, .1, 1)).k(20, me_r_scl=(1, .15, 1), me_l_scl=(1, .15, 1)).k(24, me_r_scl=(1, 1, 1), me_l_scl=(1, 1, 1))
+    for e, g in (('r', 1), ('l', -1)):
+        c.k(0, **{f'mimi_{e}': (-30, 0, g * 20)}).k(13, **{f'mimi_{e}': (-34, 0, g * 24)}).k(22, **{f'mimi_{e}': (0, 0, 0)})
+    o(c, 0, 40, 20), o(c, 9, -34, -10, 6), o(c, 20, 20, -8), o(c, 26, 0, 0)
+    out.append(c)
+    # 駆ける: 背を丸めて溜め、伸びきって跳ぶ
+    c = Ugoki('kage_nekomata/hashiru', 9, 'loop', (2, 3))
+    for s, d in (('r', 0.0), ('l', .09)):
+        c.cyc(f'fa_{s}', [(0, 44, 0, 0), (.22, 20, 0, 0), (.5, -72, 0, 0), (.66, -58, 0, 0), (.84, 6, 0, 0)], d)
+        c.cyc(f'fb_{s}', [(0, 10, 0, 0), (.22, -84, 0, 0), (.42, -16, 0, 0), (.66, 0, 0, 0), (.84, 0, 0, 0)], d)
+        c.cyc(f'fc_{s}', [(0, 30, 0, 0), (.22, 60, 0, 0), (.5, -10, 0, 0), (.70, -20, 0, 0)], d)
+        c.cyc(f'ha_{s}', [(0, -64, 0, 0), (.18, -36, 0, 0), (.45, 52, 0, 0), (.60, 44, 0, 0), (.82, -30, 0, 0)], d * .7)
+        c.cyc(f'hb_{s}', [(0, 18, 0, 0), (.18, 4, 0, 0), (.45, -30, 0, 0), (.66, 44, 0, 0), (.86, 40, 0, 0)], d * .7)
+        c.cyc(f'hc_{s}', [(0, -26, 0, 0), (.2, -4, 0, 0), (.45, 44, 0, 0), (.7, 10, 0, 0), (.86, -20, 0, 0)], d * .7)
+    c.cyc('mune', [(0, 20, 0, 0), (.25, 2, 0, 0), (.5, -16, 0, 0), (.75, 2, 0, 0)])
+    c.cyc('koshi', [(0, -24, 0, 0), (.25, -4, 0, 0), (.5, 16, 0, 0), (.75, 0, 0, 0)])
+    c.cyc('body', [(0, 4, 0, 0), (.25, -8, 0, 0), (.5, 2, 0, 0), (.75, 9, 0, 0)])
+    c.cyc('body_pos', [(0, 0, -1.6, 0), (.3, 0, 2.2, 0), (.5, 0, 2.4, 0), (.75, 0, -.8, 0)])
+    c.cyc('neck', [(0, -6, 0, 0), (.25, 14, 0, 0), (.5, 22, 0, 0), (.75, 4, 0, 0)])
+    c.cyc('head', [(0, -16, 0, 0), (.5, -8, 0, 0)])
+    for s, g in (('r', 1), ('l', -1)):
+        c.k(0, **{f'mimi_{s}': (-26, 0, g * 10)}).k(9, **{f'mimi_{s}': (-26, 0, g * 10)})
+        for i in range(1, 6):
+            c.wave(f'o_{s}_{i}', (13, 0, 0), 1, .12 * i + (.06 if g > 0 else 0), mid=(46 if i == 1 else 9, 0, 0))
+    out.append(c)
+    # 跳びかかる: 尻を振って狙い、伸びて、前足を開く
+    c = Ugoki('kage_nekomata/tobu', 14, 'hold', (2, 2))
+    c.k(0, body=(6, 0, 0), body_pos=(0, -5.4, 1), mune=(4, 0, 0), koshi=(-10, 6, 0), neck=(-8, 0, 0), head=(-2, 0, 0), jaw=(0, 0, 0)).k(1.6, koshi=(-10, -9, 0)).k(3.0, koshi=(-14, 9, 0), body=(6, 0, 0), body_pos=(0, -6.4, 2))
+    for t in (0, 3.0):
+        ashi(c, t, fa=(-34, 0, 0), fb=(-34, 0, 0), fc=(66, 0, 0), ha=(-54, 0, 0), hb=(56, 0, 0), hc=(-30, 0, 0))
+    c.k(5.4, 'out_cubic', body=(-34, 0, 0), body_pos=(0, 0, 0), mune=(-14, 0, 0), koshi=(18, 0, 0), neck=(18, 0, 0), head=(4, 0, 0), jaw=(20, 0, 0))
+    ashi(c, 5.4, 'out_cubic', fa=(-78, 0, 12), fb=(-12, 0, 0), fc=(-20, 0, 0), ha=(62, 0, 0), hb=(-36, 0, 0), hc=(44, 0, 0))
+    c.k(10, body=(-18, 0, 0), mune=(-4, 0, 0), koshi=(-10, 0, 0), neck=(6, 0, 0), jaw=(34, 0, 0)).k(14, body=(-30, 0, 0), mune=(6, 0, 0), koshi=(-24, 0, 0), neck=(4, 0, 0), jaw=(30, 0, 0))
+    ashi(c, 10, fa=(-104, 0, 22), fb=(-14, 0, 0), fc=(-34, 0, 0), ha=(-20, 0, 0), hb=(20, 0, 0), hc=(0, 0, 0))
+    ashi(c, 14, fa=(-84, 0, 8), fb=(-30, 0, 0), fc=(0, 0, 0), ha=(-60, 0, 8), hb=(36, 0, 0), hc=(-20, 0, 0))
+    o(c, 0, 50, 6, ease='smooth'), o(c, 5, 60, -4), o(c, 11, 10, -14)
+    out.append(c)
+    # 引っ掻く: 肩にしがみつき、左右の前足で交互に
+    c = Ugoki('kage_nekomata/kaku', 10, 'loop', (2, 2))
+    c.k(0, body=(-34, 0, 0), body_pos=(0, -3, 0), koshi=(-22, 0, 0), jaw=(30, 0, 0)).k(10, body=(-34, 0, 0), body_pos=(0, -3, 0), koshi=(-22, 0, 0), jaw=(30, 0, 0))
+    for s, g, d in (('r', 1, 0.0), ('l', -1, .5)):
+        c.cyc(f'fa_{s}', [(0, -146, 0, g * 26), (.14, -128, 0, g * 18), (.26, -52, 0, -g * 12), (.40, -46, 0, -g * 8), (.72, -96, 0, g * 14), (.9, -148, 0, g * 26)], d)
+        c.cyc(f'fb_{s}', [(0, -36, 0, 0), (.14, -10, 0, 0), (.26, -20, 0, 0), (.6, -60, 0, 0)], d)
+        c.cyc(f'fc_{s}', [(0, -40, 0, 0), (.18, 10, 0, 0), (.3, 50, 0, 0), (.7, 10, 0, 0)], d)
+        for t in (0, 10):
+            c.k(t, **{f'ha_{s}': (-58, 0, g * 14), f'hb_{s}': (34, 0, 0), f'hc_{s}': (-24, 0, 0), f'mimi_{s}': (-52, 0, g * 34)})
+        for i in range(1, 6):
+            c.wave(f'o_{s}_{i}', (16, 14 * g, 0), 2, .13 * i, mid=(8 if i == 1 else -8, 0, 0), n=6)
+    c.cyc('mune', [(.2, 10, 16, 6), (.7, 10, -16, -6)])
+    c.cyc('head', [(.2, 10, -12, -8), (.7, 10, 12, 8)])
+    out.append(c)
+    # 咥えて運ぶ: 頭を高く、尾を立てて、得意げな速足
+    c = Ugoki('kage_nekomata/hakobu', 12, 'loop', (3, 3))
+    for s, d in (('r', 0.0), ('l', .5)):
+        c.cyc(f'fa_{s}', [(0, -34, 0, 0), (.5, 30, 0, 0), (.75, -14, 0, 0)], d)
+        c.cyc(f'fb_{s}', [(0, 0, 0, 0), (.5, 4, 0, 0), (.74, -62, 0, 0)], d)
+        c.cyc(f'fc_{s}', [(0, -4, 0, 0), (.5, -20, 0, 0), (.74, 50, 0, 0)], d)
+        c.cyc(f'ha_{s}', [(0, -34, 0, 0), (.5, 28, 0, 0), (.75, -8, 0, 0)], d + .5)
+        c.cyc(f'hb_{s}', [(0, 10, 0, 0), (.5, -14, 0, 0), (.74, 38, 0, 0)], d + .5)
+        c.cyc(f'hc_{s}', [(0, 8, 0, 0), (.5, 16, 0, 0), (.74, -14, 0, 0)], d + .5)
+        for i in range(1, 6):
+            c.wave(f'o_{s}_{i}', (3, 8, 0), 1, .10 * i, mid=(-26 if i == 1 else -5 if i < 4 else 14, 0, 0))
+    c.wave('body_pos', (0, .7, 0), 2, .1, n=6).wave('koshi', (0, 0, 5), 1, .0).wave('mune', (0, 0, -4), 1, .0)
+    for t in (0, 12):
+        c.k(t, neck=(-20, 0, 0), head=(12, 0, 0), jaw=(17, 0, 0))
+    out.append(c)
+    # 香箱を組む: 前足を畳み、喉を鳴らし、ゆっくり瞬く
+    c = Ugoki('kage_nekomata/kutsurogu', 80, 'loop', (6, 4))
+    for t in (0, 80):
+        c.k(t, body=(0, 0, 0), body_pos=(0, -8.4, 0), koshi=(4, 0, 0))
+        ashi(c, t, fa=(58, 0, 0), fb=(-146, 0, 0), fc=(8, 0, 0), ha=(-72, 0, -6), hb=(66, 0, 0), hc=(-84, 0, 0))
+    for i in range(9):
+        k = i % 2
+        c.k(10 * i, 'inout_sine', mune_scl=(1 + .035 * k, 1 + .03 * k, 1), koshi_scl=(1 + .02 * k, 1 + .02 * k, 1))
+    c.k(0, neck=(14, 0, 0), head=(4, 0, 0), jaw=(0, 0, 0)).k(30, 'inout_sine', neck=(20, 6, 0), head=(6, 0, 5)).k(44, neck=(20, 6, 0), head=(6, 0, 5)).k(52, 'out_cubic', neck=(6, -16, 0), head=(0, -14, -6)).k(66, neck=(8, -16, 0), head=(0, -12, -6)).k(80, 'inout_sine', neck=(14, 0, 0), head=(4, 0, 0))
+    for s, g in (('r', 1), ('l', -1)):
+        n = f'me_{s}_scl'
+        c.k(0, **{n: (1, .7, 1)}).k(12, **{n: (1, .1, 1)}).k(46, **{n: (1, .1, 1)}).k(51, 'out_cubic', **{n: (1, 1.05, 1)}).k(70, **{n: (1, 1, 1)}).k(80, **{n: (1, .7, 1)})
+        c.k(0, **{f'mimi_{s}': (0, 0, 0)}).k(48, **{f'mimi_{s}': (0, 0, 0)}).k(50, **{f'mimi_{s}': (-8, g * 22, g * 12 * (s == 'l'))}).k(53, **{f'mimi_{s}': (0, 0, 0)}).k(55, **{f'mimi_{s}': (-6, g * 18, 0)}).k(58, **{f'mimi_{s}': (0, 0, 0)}).k(80, **{f'mimi_{s}': (0, 0, 0)})
+        # 尾は体に沿って前へ巻き、先だけがぱたりと動く
+        for t, y, z in ((0, 0, 0), (20, 0, 0), (25, .5, .7), (29, 0, -.3), (40, 0, 0), (54, .5, .6), (58, 0, -.3), (68, 0, 0), (80, 0, 0)):
+            q = o_michi(-g, [(.6, -.75, .5), (1, -.32, -.1), (.35, 0, -1), (-.12, .02 + y * .3, -1), (-.5 + z, .05 + y, -.8)], (0, 0, 0), (4, 0, 0))
+            for i, a in enumerate(q, 1):
+                c.k(t + (3 if g > 0 and 0 < t < 80 else 0), **{f'o_{s}_{i}': a})
+    out.append(c)
+    # 座って顔を洗う
+    c = Ugoki('kage_nekomata/arau', 44, 'loop', (6, 4))
+    for t in (0, 44):
+        c.k(t, body=(-44, 0, 0), body_pos=(0, -4.4, 1), koshi=(-16, 0, 0), mune=(6, 0, 0), jaw=(0, 0, 0))
+        ashi(c, t, fa=(38, 0, 0), fb=(0, 0, 0), fc=(6, 0, 0), ha=(-24, 0, -8), hb=(76, 0, 0), hc=(-10, 0, 0))
+    for i, u in enumerate((3, 8, 13, 18)):        # 前足を舐める
+        c.k(u, neck=(44, 0, 0), head=(16, -8, 0), jaw=(16 * (i % 2), 0, 0), fa_r=(-52, 0, -10), fb_r=(-82 - 14 * (i % 2), 0, 0), fc_r=(40, 0, 0))
+    for i, u in enumerate((23, 26.5, 30, 33.5, 37)):   # 耳の後ろから顔を撫でる
+        q = i % 2
+        c.k(u, neck=(34, 0, 14), head=(20 - 12 * q, 10, 16 - 8 * q), jaw=(0, 0, 0), fa_r=(-86 + 34 * q, 0, -14), fb_r=(-86 + 10 * q, 0, 0), fc_r=(60, 0, 0), mimi_r=(-34 * (1 - q), 0, 20 * (1 - q)))
+    c.k(0, neck=(38, 0, 0), head=(6, 0, 0)).k(44, neck=(38, 0, 0), head=(6, 0, 0))
+    for s, g in (('r', 1), ('l', -1)):
+        n = f'me_{s}_scl'
+        c.k(0, **{n: (1, .6, 1)}).k(5, **{n: (1, .15, 1)}).k(38, **{n: (1, .1, 1)}).k(44, **{n: (1, .6, 1)})
+        for t, y, z in ((0, 0, 0), (12, 0, 0), (17, .5, .6), (21, 0, -.3), (30, 0, 0), (44, 0, 0)):
+            q = o_michi(-g, [(.7, -.35, .5), (1, -.10, .1), (.45, 0, -1), (0, .02 + y * .3, -1), (-.6 + z, .05 + y, -.7)], (-44, 0, 0), (-16, 0, 0))
+            for i, a in enumerate(q, 1):
+                c.k(t + (3 if g > 0 and 0 < t < 44 else 0), **{f'o_{s}_{i}': a})
+    out.append(c)
+    return out
+
+
 # ================================================================ 絵巻の紙と、版画の月
 def rgbs(h):
     return np.array([h >> 16 & 255, h >> 8 & 255, h & 255], float)
@@ -1712,7 +1990,7 @@ def e_save(name, im, a=None):
 # ================================================================ 書き出し
 YOUKAI = {'kozou': (kozou, kozou_clips), 'kasa': (kasa, kasa_clips), 'chouchin': (chouchin, chouchin_clips), 'musha': (musha, musha_clips), 'ushioni': (ushioni, ushioni_clips),
           'biwa': (biwa, biwa_clips), 'taiko': (taiko, taiko_clips), 'wa': (wa, wa_clips), 'zouri': (zouri, lambda: ko_clips('zouri')), 'tokkuri': (tokkuri, lambda: ko_clips('tokkuri')),
-          'nyuudou': (nyuudou, nyuudou_clips), 'iwato': (iwato, iwato_clips), 'ago': (ago, ago_clips)}
+          'nyuudou': (nyuudou, nyuudou_clips), 'iwato': (iwato, iwato_clips), 'ago': (ago, ago_clips), 'neko': (neko, neko_clips)}
 
 
 def view(name, out, quick):

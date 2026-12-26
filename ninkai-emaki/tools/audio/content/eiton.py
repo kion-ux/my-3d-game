@@ -471,3 +471,70 @@ def _(k):
 def _(k):
     s = 1.1
     return tvf(noise(s, 3860, .5), 240, 2000 - 1500 * np.clip(T(s) / .6, 0, 1)) * swell(s, .4) * .8 + mix(s, (numari(.5, 3861, 340, 120), .2, .6), (suzu(1) * .5, .55, .7))
+
+
+def nyaa(s, f0, f1, f2, seed, tojiru=.7):
+    """猫の声: 口を開いて（ニ→ャ→オ）閉じる"""
+    t = T(s) / s
+    f = np.interp(t, (0, .25, .6, 1), (f0, f1, f1 * .96, f2))
+    ph = 2 * np.pi * np.cumsum(f) / len(t) * s
+    src = sum(np.sin(ph * k + .3 * k) / k ** .9 for k in range(1, 9)) * (1 + .10 * np.sin(2 * np.pi * 27 * T(s))) + noise(s, seed, .4) * .10
+    a = np.interp(t, (0, .3, tojiru, 1), (0, 1, .8, 0))
+    return (bp(src, 380, 900) * (1 - a) + bp(src, 800, 2400) * a * 1.2) * np.sin(np.pi * np.clip(t, 0, 1)) ** .6
+
+
+@sound('eiton.kagenekomata.me', ja='影の中で目が開く', en='Eyes open in the shadow', dist=28, vol=.8)
+def _(k):
+    s = 1.2
+    y = mix(s, (numari(.6, 3900, 170, 90, .6), 0, .7))
+    for i in range(3):
+        y += mix(s, (wood(.10, 640 + 120 * i, 3902 + i, .012), .08 + .08 * i, .7), (sine(glide(.14, 900 + 160 * i, 1400 + 200 * i, .05)) * hit(.14, .004, .05), .08 + .08 * i, .35))
+    return reverb(y + mix(s, (suzu(1) * .3, .42, .6)), .8, .18)
+
+
+@sound('eiton.kagenekomata.okiru', ja='影猫又が伸びをする', en='Shadow cats yawn and stretch', dist=32)
+def _(k):
+    s = 1.7
+    return reverb(mix(s, (numari(.4, 3910, 160, 380, .5), 0, .7), (nyaa(.9, 330, 520, 300, 3911, .8) * .8, .35, 1.0), (suzu(1) * .5, 1.18, .8), (suzu(2) * .4, 1.27, .6)), .7, .14)
+
+
+@sound('eiton.kagenekomata.tobu', ja='影猫又が跳びかかる', en='A shadow cat pounces', dist=32)
+def _(k):
+    s = .7
+    return mix(s, (whoosh(.3, 3920, 380, 2200, .4, .5, .4), .2, 1.2), (nyaa(.36, 420, 780, 560, 3921, .6) * .7, .18, .9), (suzu(1) * .4, .22, .6))
+
+
+@sound('eiton.kagenekomata.kaku', ja='影猫又が引っ掻く', en='A shadow cat scratches', dist=32, var=3)
+def _(k):
+    s = .35
+    y = mix(s, (whoosh(.13, 3930 + k, 900, 4000, .4, .5, .3), 0, .9))
+    for i in range(3):
+        y += mix(s, (bp(noise(.09, 3934 + 4 * k + i, .1), 1500, 4200) * hit(.09, .002, .03), .03 + .012 * i, 1.0))
+    return y + mix(s, (smack(.08, 3950 + k, 420, 2600, .012), .03, .9))
+
+
+@sound('eiton.kagenekomata.ubau', ja='影猫又が得物を奪う', en='A shadow cat snatches a weapon', dist=32)
+def _(k):
+    s = .8
+    return reverb(mix(s, (smack(.10, 3960, 500, 3000, .012), 0, 1.3), (metal(.5, 1320, 3961) * .5, .01, .7), (nyaa(.3, 520, 640, 600, 3962, .5) * .6, .12, .8), (suzu(2) * .4, .10, .6)), .6, .14)
+
+
+@sound('eiton.kagenekomata.otosu', ja='影猫又が得物を置く', en='A shadow cat drops its prize', dist=24)
+def _(k):
+    s = 1.0
+    return reverb(mix(s, (metal(.5, 980, 3970) * .5, 0, .8), (wood(.16, 430, 3971, .02), 0, 1.0), (nyaa(.45, 480, 700, 520, 3972, .6) * .6, .22, .8)), .5, .12)
+
+
+@sound('eiton.kagenekomata.goro', ja='影猫又がくつろぐ', en='A shadow cat settles down', dist=20)
+def _(k):
+    s = .9
+    return mix(s, (nyaa(.4, 460, 560, 400, 3980, .5) * .5, 0, .7), (suzu(1) * .5, .30, .7), (smack(.14, 3981, 260, 1400, .03), .28, .5))
+
+
+@sound('eiton.kagenekomata.nodo', ja='影猫又が喉を鳴らす', en='A shadow cat purrs', loop=True, dist=12, vol=.7)
+def _(k):
+    L = 3.0
+    t = T(L)
+    pul = np.maximum(0, np.sin(2 * np.pi * 25 * t)) ** 3                       # 毎秒25回の喉の震え
+    iki = .62 + .38 * np.sin(2 * np.pi * t / 1.5) ** 2                          # 吸って、吐いて
+    return wrap(L, (bp(noise(L, 3990, .5), 180, 620) * 1.4 + bp(noise(L, 3991, .3), 700, 1900) * .5) * pul * iki)

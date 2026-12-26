@@ -134,7 +134,32 @@ def shuriken():
     return np.stack([np.select([rim & (r > .36), rim, r < .32], [.95, .55, .30], .10 + .12 * (r > .6)), np.where(rim & (r > .36), .6, 0), np.clip(1.1 - r, 0, 1), a.astype(float)], -1)
 
 
+def neko_me():
+    """影の中で開く猫の目。縦の瞳"""
+    N = 64
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1
+    d = np.abs(y) - .80 * (1 - np.abs(x) ** 1.8)               # 目尻の尖った形
+    pu = (x / .17) ** 2 + (y / .74) ** 2 < 1
+    hi = np.hypot(x + .32, y + .30) < .13
+    a = d < 0
+    return np.stack([np.select([hi, pu, d > -.10], [1.0, .02, .30], .86 - .40 * np.abs(x)), np.where(a & ~pu, .7, 0), np.clip(1 - np.hypot(x, y), 0, 1), a.astype(float)], -1)
+
+
+def neko_ashi():
+    """墨の足跡: 掌球ひとつと指が四つ"""
+    N = 64
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1
+    def maru(cx, cy, rx, ry, rot=0.0):
+        c, s = np.cos(rot), np.sin(rot)
+        u, v = (x - cx) * c + (y - cy) * s, (y - cy) * c - (x - cx) * s
+        return (u / rx) ** 2 + (v / ry) ** 2
+    k = np.minimum.reduce([maru(0, .36, .46, .34), maru(-.24, .50, .26, .26), maru(.24, .50, .26, .26), maru(-.62, -.08, .17, .25, -.4), maru(-.23, -.44, .18, .28, -.12), maru(.23, -.44, .18, .28, .12), maru(.62, -.08, .17, .25, .4)])
+    return np.stack([.10 + .25 * (k > .72), np.zeros_like(k), np.clip(1.2 - k, 0, 1), (k < 1).astype(float)], -1)
+
+
 if __name__ == '__main__':
+    save('neko_me', [neko_me()])
+    save('neko_ashi', [neko_ashi()])
     save('kage_ha', [ha()])
     save('kage_shuriken', [shuriken()])
     save('asahi_obi', [obi()], filt='linear')

@@ -25,15 +25,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 砂遁・黒鉄の大太刀。
  * 題: 四秒の鍛冶場。砂鉄を呼び、姿の見えない鍛冶が三つ打って、十四ブロックの黒い刃にする。
- * 流れ: 地が裂けてたたらの火がのぞく → 光る砂鉄が柄の先へ集まる → カーン・カーン・カーン（打つたびに伸びて冷める）→ 焼き入れの湯気 → 刃文を光が走る → 横一文字 → 真っ向 → 錆びて砂に還る。
+ * 流れ: 地が裂けてたたらの火がのぞく → 光る砂鉄が柄の先へ集まる → カーン・カーン・カーン（打つたびに伸びて冷める）→ 焼き入れの湯気 → 刃文を光が走る → 音が消えて、横一文字 → 画がずれ、斬られた物が滑り落ちる → 錆びて砂に還る。
  * 見せ場: 三人称は、画面ごと二つにずれる一文字と、遅れて滑り落ちる木立や家。一人称は、目の前で火花の花が三つ咲き、黒い刃が視界を端から端まで渡る。
  *
  * 時刻は放ってからの tick。見た目（KuroganeFx）、動き（player/kurogane_ootachi）、模型（kurogane/tanren）も同じ数。
  */
 public final class KuroganeOotachi extends Jutsu {
-    /** 三つの槌 / 焼き入れ / 横一文字 / 真っ向 / 錆び始める / 砂に還りきる */
+    /** 三つの槌 / 焼き入れ / 横一文字 / 錆び始める / 砂に還りきる */
     public static final int[] TSUCHI = {15, 23, 31};
-    public static final int MIZU = 39, NAGI = 55, KARATAKE = 69, SABI = 80, KAERU = 102;
+    public static final int MIZU = 39, NAGI = 55, SABI = 76, KAERU = 98;
     /** 切っ先の届く距離。刃の全長は 14 */
     public static final double TODOKU = 14;
     /** 横一文字の傾き。右が低く左が高い（度） */
@@ -48,7 +48,7 @@ public final class KuroganeOotachi extends Jutsu {
     @Override
     public void execute(JutsuContext ctx) {
         float s = ctx.byCharge(0.86F, 1F);
-        CutGuard.offer(ctx, 112);
+        CutGuard.offer(ctx, 108);
         ctx.anim("kurogane_ootachi");
         ctx.fxOn("tanren").dir(ctx.forward()).scale(s).range(128).send();
         for (int i = 0; i < TSUCHI.length; i++) {
@@ -60,7 +60,6 @@ public final class KuroganeOotachi extends Jutsu {
             });
         }
         ctx.later(NAGI, () -> nagi(ctx, s));
-        ctx.later(KARATAKE, () -> karatake(ctx, s));
     }
 
     /** 横一文字。体の右後ろから左後ろまでを薙ぐ */
@@ -80,21 +79,7 @@ public final class KuroganeOotachi extends Jutsu {
             if (flat > r || flat > 1.5 && Targets.angleTo(at, f, e.getBoundingBox()) > 112) continue;
             // 刃の高さに体が無ければ、空を切る（しゃがんだ者・小さな者・跳んだ者）
             if (e.getY() > y + 1.1 || e.getBoundingBox().maxY < y - 1.1 || !Targets.lineOfSight(ctx.level, ctx.caster.getEyePosition(), e)) continue;
-            Hit.of(ctx).share(0.52F).from(at).dir(new Vec3(f.z, 0, -f.x)).knockback(0.9).launch(0.25).heavy().hitstop(4).effect(NkEffects.STAGGER, 30).apply(e);
-        }
-    }
-
-    /** 真っ向から、前の一筋へ */
-    private static void karatake(JutsuContext ctx, float s) {
-        Vec3 at = ctx.caster.position(), f = ctx.forward().multiply(1, 0, 1).normalize();
-        double r = TODOKU * s;
-        ctx.fxOn("karatake").pos(at).dir(f).scale(s).range(128).send();
-        Terrain.by(ctx).lasting(220).debris(26, 0.6F).spreadSpeed(9).trench(at.add(f.scale(2.4)), at.add(f.scale(r)), 1.6, 1.4);
-        for (LivingEntity e : ctx.enemies(at.add(f.scale(r / 2)), r / 2 + 3)) {
-            Vec3 d = e.position().subtract(at);
-            double z = d.dot(f), x = Math.abs(d.dot(new Vec3(-f.z, 0, f.x))) - e.getBbWidth() / 2;
-            if (z < 0 || z > r + 0.5 || x > 1.6 || e.getY() > at.y + 7 || e.getBoundingBox().maxY < at.y - 3) continue;
-            Hit.of(ctx).share(0.42F).from(at).dir(f).knockback(0.6).launch(0.5).heavy().hitstop(5).effect(NkEffects.STAGGER, 40).apply(e);
+            Hit.of(ctx).share(0.92F).from(at).dir(new Vec3(f.z, 0, -f.x)).knockback(1.2).launch(0.30).heavy().hitstop(4).effect(NkEffects.STAGGER, 40).apply(e);
         }
     }
 

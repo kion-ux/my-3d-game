@@ -35,7 +35,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
  * 本物のブロックは同じ計算でサーバーが 1 tick 後に消し、あとで元へ戻す。
  */
 final class Zureru extends FxNode {
-    private static final int MATSU = 5, LIFE = 58;
+    private static final int MATSU = 3, LIFE = 58;
 
     private record Mass(BlockPos pos, BlockState state) {}
 
@@ -101,13 +101,13 @@ final class Zureru extends FxNode {
     }
 
     private Vec3 off(float a) {
-        double s = Math.min(1.5, 0.006 * a * a + 0.02 * a), y = Math.max(0, a - 13);
-        return slide.scale(s).add(0, -Math.min(drop, 0.032 * y * y), 0);
+        double s = Math.min(1.5, 0.011 * a * a + 0.03 * a), y = Math.max(0, a - 9);
+        return slide.scale(s).add(0, -Math.min(drop, 0.042 * y * y), 0);
     }
 
     private float turn(float a) {
-        float k = Math.max(0, a - 9);
-        return Math.min(96, 0.0028F * lean * k * k);
+        float k = Math.max(0, a - 5);
+        return Math.min(96, 0.0034F * lean * k * k);
     }
 
     /** 砕けて減っていく割合 */
@@ -117,7 +117,7 @@ final class Zureru extends FxNode {
 
     /** 地面に着く時 */
     private float ochiru() {
-        return 13 + (float) Math.sqrt(Math.max(0.5, drop) / 0.032) + 2;
+        return 9 + (float) Math.sqrt(Math.max(0.5, drop) / 0.042) + 2;
     }
 
     @Override

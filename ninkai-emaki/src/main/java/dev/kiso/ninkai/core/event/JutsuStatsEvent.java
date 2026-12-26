@@ -20,6 +20,8 @@ public final class JutsuStatsEvent extends Event {
     public float cooldown;
     /** 1印あたりのtick */
     public float ticksPerSign;
+    /** 印を一つも結ばずに放つ（化身と同じ系統の術） */
+    public boolean signless;
     /** 毎秒の維持消費 */
     public float upkeep;
 

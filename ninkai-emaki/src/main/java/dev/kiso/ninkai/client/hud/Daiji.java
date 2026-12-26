@@ -20,7 +20,10 @@ import net.minecraft.util.Mth;
 public final class Daiji {
     /** 1文字ごとの間と、全部そろってからの保ち（秒） */
     private static final float STEP = 0.085F, HOLD = 0.55F, OUT = 0.24F;
-    @Nullable private static Jutsu jutsu, last;
+    @Nullable private static Jutsu last;
+    /** 出ている題字の色。null なら何も出ていない */
+    @Nullable private static Sakuga.Iro iro;
+    @Nullable private static dev.kiso.ninkai.jutsu.JutsuRank rank;
     private static long lastAt;
     private static String[] chars = {};
     private static String yomi = "";
@@ -31,11 +34,19 @@ public final class Daiji {
 
     public static void show(Jutsu j) {
         if (!HudConfig.CALLOUT.get() || MoveClientConfig.CUTS.get() == CutMode.OFF) return;
-        jutsu = last = j;
+        last = j;
         lastAt = net.minecraft.Util.getMillis();
         HudText.View v = HudText.view(j);
-        chars = v.name.codePoints().mapToObj(Character::toString).toArray(String[]::new);
-        yomi = v.yomi == null ? "" : v.yomi;
+        show(v.name, v.yomi == null ? "" : v.yomi, Sakuga.Iro.of(j), j.rank());
+    }
+
+    /** 術でない物（化身など）の名乗り。rank は無ければ null */
+    public static void show(String name, String reading, Sakuga.Iro color, @Nullable dev.kiso.ninkai.jutsu.JutsuRank seal) {
+        if (!HudConfig.CALLOUT.get() || MoveClientConfig.CUTS.get() == CutMode.OFF) return;
+        iro = color;
+        rank = seal;
+        chars = name.codePoints().mapToObj(Character::toString).toArray(String[]::new);
+        yomi = reading;
         age = -0.05F;
         landed = 0;
         dev.kiso.ninkai.client.fx.stage.Stage.quiet(26);
@@ -66,14 +77,14 @@ public final class Daiji {
 
     static void render(net.minecraft.client.gui.GuiGraphics g) {
         sign(g);
-        if (jutsu == null || !Hud.ready()) return;
+        if (iro == null || !Hud.ready()) return;
         age += Hud.dt;
         int n = Math.max(1, chars.length);
         float units = 0;
         for (String c : chars) units += adv(c);
         float step = Math.min(STEP, 0.52F / n), done = n * step, end = done + HOLD;
         if (age > end + OUT) {
-            jutsu = null;
+            iro = null;
             return;
         }
         if (age < 0) return;
@@ -81,7 +92,7 @@ public final class Daiji {
         g.pose().translate(0F, 0F, 450F);
         Ink ink = Hud.on(g);
         boolean calm = HudConfig.calm();
-        Sakuga.Iro s = Sakuga.Iro.of(jutsu);
+        Sakuga.Iro s = iro;
         float out = Motion.span(age, end, end + OUT), size = Math.min(Hud.h * 0.25F, Hud.w * 0.84F / units), cx = Hud.w / 2F, cy = Hud.h * 0.765F;
         int main = Kit.rgb(s.main()), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark()), 0.5F);
         float w = units * size, left = -w / 2F, in = Motion.outCubic(age / Math.max(0.1F, done));
@@ -132,7 +143,7 @@ public final class Daiji {
             ink.outline(Kit.alpha(0xFF0C0A10, 0.9F), 0.8F);
             ink.textCenter(InkFont.MIDASHI, yomi, cx, cy + size * 0.90F, sub, Kit.alpha(Kit.WASHI, sa));
             ink.flush();
-            KitDraw.rank(ink, jutsu.rank(), cx + w / 2F + size * 0.20F, cy - size * 0.52F, size * 0.34F * (calm ? 1F : Motion.stamp((age - done) / 0.18F)), sa);
+            if (rank != null) KitDraw.rank(ink, rank, cx + w / 2F + size * 0.20F, cy - size * 0.52F, size * 0.34F * (calm ? 1F : Motion.stamp((age - done) / 0.18F)), sa);
         }
         ink.flush();
         ink.plain();

@@ -95,7 +95,7 @@ final class Odori extends FxNode {
             power = 1;
             openAge = 9999;
         }
-        LoopSound.follow(who, "keshin.mai_loop", 0.55F, () -> alive() && fallAge < 0).fade(30, 24).swell(() -> power * (0.6 + 0.4 * Math.min(1, rootV.length() * 3)));
+        LoopSound.follow(who, kind == Keshin.HIOUGI ? "keshin.mai_loop" : "keshin." + kind.id + ".mai_loop", 0.55F, () -> alive() && fallAge < 0).fade(30, 24).swell(() -> power * (0.6 + 0.4 * Math.min(1, rootV.length() * 3)));
     }
 
     boolean mine() {
@@ -113,8 +113,11 @@ final class Odori extends FxNode {
 
     // ------------------------------------------------------------ 立つ所
 
+    /** 術者の左へ離れて立つ。後ろから見ても、術者と敵をふさがない */
+    private static final float SIDE = 3.9F;
+
     private Vec3 target(boolean inside) {
-        float x = inside ? 0 : 3.3F, z = inside ? -0.35F : -1.7F;
+        float x = inside ? 0 : SIDE, z = inside ? -0.35F : -0.4F;
         float y = yaw * Mth.DEG_TO_RAD;
         return who.position().add(Mth.cos(y) * x - Mth.sin(y) * z, 0, Mth.sin(y) * x + Mth.cos(y) * z);
     }
@@ -188,6 +191,11 @@ final class Odori extends FxNode {
     /** この tick の終わりの姿 */
     private float[] after() {
         System.arraycopy(spring.b, 0, shown, 0, Kata.N);
+        if (!eyes() && guard > 0) {   // 盾の道具は、離れて立つ踊り手ではなく術者の前へ
+            float k = guard * (SIDE + shown[Ch.X.ordinal()]);
+            shown[Ch.RX.ordinal()] -= k;
+            shown[Ch.LX.ordinal()] -= k;
+        }
         return shown;
     }
 
@@ -439,6 +447,11 @@ final class Odori extends FxNode {
 
     boolean hidesBody() {
         return show != null && show.hidesBody();
+    }
+
+    /** 盾を構えている割合 */
+    float guard() {
+        return guard;
     }
 
     float floor() {

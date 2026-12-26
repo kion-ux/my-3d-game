@@ -16,6 +16,10 @@ public final class OmoteItems {
 
     static {
         wear("omote_hiougi", Keshin.HIOUGI);
+        wear("omote_mio", Keshin.MIO);
+        wear("omote_chihaya", Keshin.CHIHAYA);
+        wear("omote_toonari", Keshin.TOONARI);
+        wear("omote_iwato", Keshin.IWATO);
     }
 
     private static void wear(String id, Keshin k) {

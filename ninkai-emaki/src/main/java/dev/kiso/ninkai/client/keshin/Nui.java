@@ -145,7 +145,7 @@ final class Nui extends RenderType {
     record Iro(int inner, float innerPower, int rim, float rimPower, int shade, float floor) {
         static Iro of(Keshin k) {
             return switch (k) {
-                case HIOUGI -> new Iro(0xFF7A1E, 0.85F, 0xFFC46A, 0.45F, 0x6A2436, 0.50F);
+                case HIOUGI -> new Iro(0xFF6A1A, 0.55F, 0xFFC46A, 0.45F, 0x561A2E, 0.50F);
                 case MIO -> new Iro(0x3FB4E0, 0.70F, 0xBFF0FF, 0.50F, 0x4A5C92, 0.62F);
                 case CHIHAYA -> new Iro(0xBFE8D2, 0.50F, 0xF2FFF4, 0.45F, 0x7C8CA4, 0.66F);
                 case TOONARI -> new Iro(0x8C6CFF, 0.85F, 0xF6E27A, 0.60F, 0x3C3464, 0.58F);

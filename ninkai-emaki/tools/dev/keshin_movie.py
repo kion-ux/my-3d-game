@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """化身の全編（顕現 → 三段の舞 → 裾払い → 盾 → 術 → 舞納め）を、三人称と一人称で音つきに撮る。
 
-    python3 tools/dev/keshin_movie.py 出力先 hiougi [--views tp,fp] [--parts open,combo,dash,guard,cast,mai] [--time 6000] [--draft]
+    python3 tools/dev/keshin_movie.py 出力先 hiougi[,mio,…] [--views tp,fp] [--parts open,combo,dash,guard,cast,mai] [--time 6000] [--draft]
 
 <化身>.<tp|fp>.mp4（音つき）と .jpg（コマの一覧）を出す。--draft は小さめ・音なし。--each 4 は一覧の間隔（tick）。--from 0 --to 100 で一覧の範囲を絞る。
 """
@@ -23,11 +23,11 @@ SCHOOL = dict(hiougi=('katon', 'katon/guren_ohdama'), mio=('suiton', 'suiton/sui
 LEN = dict(open=112, combo=74, dash=58, guard=56, cast=54, mai=126)
 
 
-def husks(dist, n=5, side=2.6, y=G):
+def husks(dist, n=5, side=2.6, y=G, mid=0):
     out = []
     for i in range(n):
         z = (0, 1, -1, 2, -2)[i % 5] * side
-        out.append(f'cmd summon husk {dist + abs(z) * .35 + .5} {y} {z + .5} {{Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}')
+        out.append(f'cmd summon husk {dist + abs(z) * .35 + .5} {y} {z + mid + .5} {{Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.follow_range",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}')
     return out
 
 
@@ -36,13 +36,14 @@ def script(o):
         pass
     j = J()
     j.time, j.setup, j.views = o.time, None, []
-    L = jutsu_movie.script(j, []).splitlines()[:-1]
-    for v in o.views:
+    # 舞納めの広場を空ける（木は脇へ）
+    L = [x.replace('spruce 34 -60 18', 'spruce 56 -60 30').replace('spruce 38 -60 2', 'spruce 58 -60 0') for x in jutsu_movie.script(j, []).splitlines()[:-1]]
+    for o.kind, v in [(k, v) for k in o.kinds for v in o.views]:
         L += ['cam off', D + 'restore', 'cmd kill @e[type=!player]', f'cmd tp @s 0.5 {G} 0.5 -90 3', 'cmd ninkai keshin end', 'cmd ninkai keshin learn', 'cmd ninkai keshin full', 'cmd ninkai chakra 9999', 'cmd ninkai cooldown reset', 'cmd effect clear @s',
               'cmd effect give @s minecraft:resistance 1000000 4 true', 'cmd item replace entity @s weapon.mainhand with air']
         if SCHOOL[o.kind][1]:
             L += [D + 'select ninkai:' + SCHOOL[o.kind][1]]
-        L += [*husks(9), 'view first' if v == 'fp' else 'view back', 'hud on', 'look -90 2', 'fast 60', f'film start {o.kind}.{v} {20 if o.draft else 60}', 'wait 10']
+        L += [*husks(9), *husks(31, 4, 2.2, mid=12), 'view first' if v == 'fp' else 'view back', 'hud on', 'look -90 2', 'fast 60', f'film start {o.kind}.{v} {20 if o.draft else 60}', 'wait 10']
         for p in o.parts:
             if p == 'open':
                 L += ['key tap key.ninkai.keshin', f'wait {LEN[p]}'] if 'open' in o.parts else []
@@ -108,15 +109,16 @@ def main():
     if not os.environ.get('NK_CHILD'):
         w = ROOT + '/tools/dev/patient.sh'
         os.execv(w, [w, o.out, sys.executable, os.path.abspath(__file__), *sys.argv[1:]])
-    o.views, o.parts = o.views.split(','), o.parts.split(',')
+    o.views, o.parts, o.kinds = o.views.split(','), o.parts.split(','), o.kind.split(',')
     os.makedirs(o.out, exist_ok=True)
     s = os.path.join(o.out, 'movie.txt')
     open(s, 'w').write(script(o))
     n = sum(LEN[p] for p in o.parts) + 150
-    r = subprocess.run([ROOT + '/tools/dev/run.sh', s, o.out, '--size', o.size or ('640x360' if o.draft else '1280x720'), '--fps', '60', '--rd', '7', '--timeout', str(min(560, 110 + len(o.views) * n * (1 if o.draft else 3) // 8))], capture_output=True, text=True)
+    r = subprocess.run([ROOT + '/tools/dev/run.sh', s, o.out, '--size', o.size or ('640x360' if o.draft else '1280x720'), '--fps', '60', '--rd', '7', '--timeout', str(min(560, 110 + len(o.kinds) * len(o.views) * n * (1 if o.draft else 3) // 8))], capture_output=True, text=True)
     print('\n'.join(l for l in r.stdout.splitlines() if 'fml.toml' not in l and 'mcassetsroot' not in l)[-2500:])
-    for v in o.views:
-        finish(o, v)
+    for o.kind in o.kinds:
+        for v in o.views:
+            finish(o, v)
     return r.returncode
 
 

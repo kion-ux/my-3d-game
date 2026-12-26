@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "BAB",
+  "SWS",
+  "GKG"
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:youkai_no_akashi"
+  },
+  "B": {
+   "item": "minecraft:prismarine_crystals"
+  },
+  "G": {
+   "item": "minecraft:nautilus_shell"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "S": {
+   "item": "ninkai:washi"
+  },
+  "W": {
+   "tag": "minecraft:logs"
+  }
+ },
+ "result": {
+  "id": "ninkai:omote_mio",
+  "count": 1
+ }
+}

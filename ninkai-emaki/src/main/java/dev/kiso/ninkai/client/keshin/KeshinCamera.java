@@ -38,7 +38,7 @@ public final class KeshinCamera {
         }
         float e = pull * pull * (3 - 2 * pull), yaw = p.getViewYRot(partial), pitch = p.getViewXRot(partial);
         Vec3 look = Vec3.directionFromRotation(pitch, yaw), flat = Vec3.directionFromRotation(0, yaw), right = new Vec3(-flat.z, 0, flat.x);
-        Vec3 focus = eye.add(0, 1.3, 0), want = eye.add(right.scale(1.9)).add(0, 2.5, 0).add(look.scale(-9.6));
+        Vec3 focus = eye.add(0, 1.3, 0), want = eye.add(right.scale(0.8)).add(0, 2.9, 0).add(look.scale(-12.4));
         Vec3 far = focus.add(want.subtract(focus).scale(clear(p, focus, want)));
         return usual.lerp(far, e);
     }

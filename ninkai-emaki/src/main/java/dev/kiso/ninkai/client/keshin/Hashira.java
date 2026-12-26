@@ -6,9 +6,14 @@ import dev.kiso.ninkai.client.fx.FxEmitter;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.camera.CutList;
+import dev.kiso.ninkai.client.fx.stage.Kage;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.keshin.Furi;
+import dev.kiso.ninkai.keshin.KeshinLogic;
 import dev.kiso.ninkai.sound.NkSounds;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,6 +46,10 @@ abstract class Hashira {
 
     static Hashira of(Odori o) {
         return switch (o.kind) {
+            case CHIHAYA -> new Kaze(o);
+            case MIO -> new Shigure(o);
+            case TOONARI -> new Enrai(o);
+            case IWATO -> new Iwa(o);
             default -> new Hi(o);
         };
     }
@@ -155,6 +164,37 @@ abstract class Hashira {
 
     /** 舞納め */
     abstract void osame(FxContext c);
+
+    // ---- 舞納めの舞台
+
+    static final int HIT = KeshinLogic.MAI_HIT;
+
+    /** 空の色・静けさ・止め・影絵・版画。当たりは {@link #HIT}。本人の画面なら true（カットを組んでよい） */
+    final boolean stage(FxContext c, SkyTone sky, Kage kage, String hit) {
+        Vec3 at = c.target, dir = c.dir;
+        FxContext a = at(at, dir);
+        sound("osame", 1.5F, 1F);
+        a.after(HIT, () -> sound(at.add(0, 3, 0), hit, 2.0F, 1F));
+        Stage.sky(at, 120, sky, 12, HIT + 8, 30).glowAt(() -> at.add(dir.scale(50)).add(0, 20, 0));
+        if (!c.mine()) return false;
+        Stage.quiet(KeshinLogic.MAI_TICKS);
+        a.after(HIT - 4, () -> Stage.hush(4));
+        a.after(HIT - 1, () -> Sakuga.hold(2, 0.03F));
+        a.after(HIT + 1, () -> Stage.kage(kage, () -> at.add(0, 4, 0)));
+        a.after(HIT + 5, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 7, 6, ink, paper));
+        return true;
+    }
+
+    /** 落ちる衣を見上げる、最後のカット */
+    final CutList farewell(CutList l, Sakuga.Wipe wipe) {
+        l.cut(20).from(l.me(3.4, 1.0, 8.6)).to(l.me(2.6, 0.8, 9.8)).look(l.me(-2.8, 5.6, -1.2)).lookTo(l.me(-2.8, 3.6, -1.2)).fov(0.06F, 0.10F).roll(-3, 0).wipe(wipe, 7, paper);
+        return l.out(12);
+    }
+
+    /** 舞い手から見た的のまわりの点。right は右、back は手前 */
+    static Vec3 rel(Vec3 at, Vec3 dir, double right, double up, double fwd) {
+        return at.add(-dir.z * right + dir.x * fwd, up, dir.x * right + dir.z * fwd);
+    }
 
     // ---- 小道具
 

@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "BAB",
+  "SWS",
+  "GKG"
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:youkai_no_akashi"
+  },
+  "B": {
+   "item": "minecraft:moss_block"
+  },
+  "G": {
+   "item": "minecraft:deepslate"
+  },
+  "K": {
+   "item": "ninkai:kinuito"
+  },
+  "S": {
+   "item": "minecraft:stone"
+  },
+  "W": {
+   "tag": "minecraft:logs"
+  }
+ },
+ "result": {
+  "id": "ninkai:omote_iwato",
+  "count": 1
+ }
+}

@@ -235,11 +235,11 @@ def hiougi():
     # ---- 胴
     b = Cloth(1024, 512, .62, True)
     t = b.Y / b.h + .05 * vnoise(b.w, b.h, 90, 60, 3, True) + .03 * np.sin(b.X / b.w * math.tau * 3)
-    b.put(np.ones((b.h, b.w)), b.ramp(t, [(0, 0x24060d), (.16, 0x430a15), (.38, 0x6d0f1a), (.58, 0x9a171b), (.76, 0xcc331b), (.90, 0xe8641f), (1, 0xf7a832)]), glow=0)
+    b.put(np.ones((b.h, b.w)), b.ramp(t, [(0, 0x24060d), (.16, 0x430a15), (.38, 0x640e19), (.60, 0x7c121b), (.78, 0x92181b), (.92, 0xb52c1a), (1, 0xd8601f)]), glow=0)
     b.mat[..., 1] = .22 * smooth(.70, 1, t)
-    b.mat[..., 2] *= .10 + .90 * smooth(.50, .96, t)
+    b.mat[..., 2] *= .06 + .70 * smooth(.62, .98, t)
     scales(b, 32, .07)
-    fire_layers(b, 498, 250, 40, 5)
+    fire_layers(b, 498, 215, 36, 5, tones=((0x3f0a12, 0xa8762a), (0x5c0c15, 0xd99c3a), (0xd0401b, 0xffc45e), (0xffa632, 0xfff0b4)))
     clouds(b, 150, 8, 9, spread=40)
     clouds(b, 262, 21, 5, spread=20, thick=8)
     # 背の大きな扇と、散らした小さな扇
@@ -258,8 +258,8 @@ def hiougi():
     s = Cloth(512, 384, .62)
     low = 1 - np.abs(s.Y - 192) / 192                      # 0=上の折り目 1=底
     t = .55 * low + .45 * s.X / s.w + .06 * vnoise(s.w, s.h, 70, 60, 9)
-    s.put(np.ones((s.h, s.w)), s.ramp(t, [(0, 0x33070f), (.3, 0x5c0d18), (.55, 0x92161b), (.8, 0xcc3a1b), (1, 0xee8428)]))
-    s.mat[..., 2] *= .10 + .80 * smooth(.45, .95, t)
+    s.put(np.ones((s.h, s.w)), s.ramp(t, [(0, 0x33070f), (.3, 0x560c17), (.55, 0x7e131b), (.8, 0xa3211b), (1, 0xd25a1f)]))
+    s.mat[..., 2] *= .06 + .60 * smooth(.55, .95, t)
     scales(s, 32, .07)
     half = Cloth(512, 192, .62)
     half.col, half.mat = s.col[:192].copy(), s.mat[:192].copy()
@@ -275,12 +275,12 @@ def hiougi():
     s.put(smooth(1.2, .3, np.abs(s.X - 500)), rgb(0xe2ad45), gold=1)
     s.put(((s.X > 484) & (s.X < 498) & (np.abs(((s.X - 491) / 7) + ((s.Y / 7) % 2 - 1) * np.sign(((s.Y / 14) % 2) - 1)) < .30)) * 1.0, rgb(0xb8862f), gold=.8)
     weave(s, 60)
-    # ---- 裳: 扇のように畳まれた白金の布
+    # ---- 裳: 扇のように畳まれた深い臙脂の布。折り目だけが金
     m = Cloth(512, 256, .75)
     t = m.Y / m.h
-    m.put(np.ones((m.h, m.w)), m.ramp(t, [(0, 0xf3e6c8), (.35, 0xf0cf8c), (.65, 0xe7913a), (.88, 0xc9331c), (1, 0x8c1318)]))
+    m.put(np.ones((m.h, m.w)), m.ramp(t, [(0, 0x1a070d), (.35, 0x340a15), (.65, 0x5a0f1a), (.88, 0x8a171c), (1, 0xb52c1c)]))
     m.mat[..., 1] = .20 * smooth(.4, .9, t)
-    fire_layers(m, 240, 120, 30, 77, tones=((0xd6521f, 0xf3cf7a), (0xb3201b, 0xf3cf7a), (0x7a0f16, 0xe7b552)), counts=(6, 8, 10))
+    fire_layers(m, 240, 120, 30, 77, tones=((0x8c161b, 0xd99c3a), (0xdc4c1c, 0xf3cf7a), (0xffac38, 0xfff0b4)), counts=(6, 8, 10))
     p = (m.X / 32) % 1
     m.shade((np.abs(p - .5) - .25) * .5)
     m.put(smooth(1.0, .2, np.abs(p - .5) * 32) * .8, rgb(0xc98f34), gold=.8)
@@ -428,6 +428,12 @@ def hiougi_byoubu():
     b.put(np.ones((320, 1024)), rgb(0x3a0a16))
     scales(b, 32, .12)
     uroko(b, 64, rgb(0x5a121d), .6)
+    clouds(b, 70, 44, 8, thick=9, spread=30)
+    clouds(b, 262, 51, 8, thick=9, spread=30)
+    for x in (256, 768):   # 閉じた屏風の外を飾る、ひと翼に一本の大扇
+        fan(b, x, 268, 190, 0, 150, 13, art=fan_fire)
+    for i in range(7):
+        b.put(smooth(1.6, .5, np.abs(np.abs(b.X - i * 1024 / 6) - 9.5)), rgb(0xf2c65e), gold=1)
     k = Cloth(1024, 192, .05)
     k.put(np.ones((192, 1024)), rgb(0x120a0e), gold=.10)
     k.put((k.Y > 128) * 1.0, k.ramp(np.clip(.5 + .3 * vnoise(1024, 192, 24, 12, 2), 0, 1), [(0, 0x7a4a12), (.5, 0xdcae3e), (1, 0xfdf0b0)]), gold=1)

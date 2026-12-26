@@ -81,7 +81,7 @@ final class Byoubu extends FxNode {
         l.cut(OPEN - 1).from(l.me(1.6, 0.7, 8.2)).to(l.me(0.4, 0.5, 9.4)).look(l.me(-2.8, 6.0, -1.0)).lookTo(l.me(-3.0, 6.8, -1.0)).roll(-6, -2).fov(0.02F, -0.04F).wipe(Sakuga.Wipe.SUMI, 5, 0xFFB45A);
         l.cut(18).from(CutList.at(at.add(dir.scale(-15)).add(r.scale(11)).add(0, 7.2, 0))).to(CutList.at(at.add(dir.scale(-17)).add(r.scale(8)).add(0, 5.2, 0))).look(CutList.at(at.add(dir.scale(1)).add(0, 3.6, 0))).lookTo(CutList.at(at.add(dir.scale(1)).add(0, 4.8, 0))).roll(4, -1).fov(0.16F, 0.08F).free()
             .wipe(Sakuga.Wipe.YABURE, 6, 0xFFD27A);
-        l.cut(HIT - 35).from(CutList.at(at.add(dir.scale(4.1)).add(0, 0.7, 0))).to(CutList.at(at.add(dir.scale(4.4)).add(0, 1.0, 0))).look(CutList.at(at.add(dir.scale(-8)).add(0, 4.4, 0))).lookTo(CutList.at(at.add(dir.scale(-8)).add(0, 4.9, 0))).fov(0.24F, 0.30F).ease(CutList::linear).free();
+        l.cut(HIT - 35).from(CutList.at(at.add(dir.scale(-14)).add(r.scale(4.2)).add(0, 0.9, 0))).to(CutList.at(at.add(dir.scale(-10.4)).add(r.scale(1.8)).add(0, 0.8, 0))).look(CutList.at(at.add(dir.scale(2)).add(0, 4.6, 0))).lookTo(CutList.at(at.add(dir.scale(2)).add(0, 5.6, 0))).roll(-5, 0).fov(0.06F, 0.22F).ease(CutList::linear).free();
         l.cut(BURN + 8 - HIT).from(CutList.at(at.add(dir.scale(-9)).add(r.scale(12.5)).add(0, 1.6, 0))).to(CutList.at(at.add(dir.scale(-11.5)).add(r.scale(14.5)).add(0, 1.2, 0))).look(CutList.at(at.add(0, 5.2, 0))).lookTo(CutList.at(at.add(0, 7.0, 0))).fov(0.10F, 0.20F).roll(-3, 0).free();
         l.cut(20).from(l.me(3.4, 1.0, 8.6)).to(l.me(2.6, 0.8, 9.8)).look(l.me(-2.8, 5.6, -1.2)).lookTo(l.me(-2.8, 3.6, -1.2)).fov(0.06F, 0.10F).roll(3, 0).wipe(Sakuga.Wipe.HARAI, 7, 0xE8501E);
         l.out(12);

@@ -67,7 +67,7 @@ public final class Kagegui extends Jutsu {
             }
         });
         ctx.detached(KAMU, 1, 1, i -> kamu(ctx, k, mouth, f, size));
-        ctx.detached(KAMU + 1, 1, HAKU - KAMU - 1, i -> fukumu(ctx, k, KAMU + 1 + i)).onEnd(() -> haku(ctx, k));
+        ctx.detached(KAMU + 1, 1, HAKU - KAMU, i -> fukumu(ctx, k, KAMU + 1 + i)).onEnd(() -> haku(ctx, k));
     }
 
     private static List<LivingEntity> naka(JutsuContext ctx, Vec3 at, Vec3 f, float size) {
@@ -126,9 +126,6 @@ public final class Kagegui extends Jutsu {
                 Vec3 to = ctx.groundOr(ctx.caster.position().add(f.scale(MAE + 0.4)).add(r.scale((i - (n - 1) / 2.0) * 0.7)).add(0, 0.6, 0), 0.6, 4);
                 Mobility.blink(e, to.add(0, 0.05, 0), e.getYRot(), 0, 0);
             }
-        }
-        if (t == HAKU - 1) {
-            haku(ctx, k);
         }
     }
 

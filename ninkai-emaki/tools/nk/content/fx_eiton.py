@@ -1752,7 +1752,19 @@ def obi_e():
     Image.fromarray(out, 'RGBA').save('src/main/resources/assets/ninkai/textures/jutsu/kagegui_obi.png')
 
 
-E = {'kami': kami_e, 'tsuki': tsuki_e, 'obi': obi_e}
+def iro_e():
+    """喉の色見本。左から: 影 墨 歯茎 緋 緋の陰 深い緋 奥 闇"""
+    from PIL import Image
+    c = [(5, 4, 9), (16, 14, 26), (226, 84, 76), (150, 26, 42), (104, 14, 32), (66, 8, 24), (34, 5, 16), (8, 2, 8)]
+    im = Image.new('RGBA', (32, 4))
+    for i, q in enumerate(c):
+        for x in range(4):
+            for y in range(4):
+                im.putpixel((i * 4 + x, y), (*q, 255))
+    im.save('src/main/resources/assets/ninkai/textures/jutsu/kagegui_iro.png')
+
+
+E = {'iro': iro_e, 'kami': kami_e, 'tsuki': tsuki_e, 'obi': obi_e}
 
 
 def main(a):

@@ -13,6 +13,7 @@ import dev.kiso.ninkai.jutsu.pack.hyoton.Hyougarou;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoujintou;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoushin;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Shimobashiri;
+import dev.kiso.ninkai.jutsu.pack.hyoton.TsuraraOtoshi;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyouzoushin;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -25,6 +26,9 @@ public final class HyotonPack {
 
     public static final DeferredHolder<Jutsu, Shimobashiri> SHIMOBASHIRI = NkJutsu.register(S, "shimobashiri",
         () -> new Shimobashiri(Jutsu.props(S, JutsuRank.C, SARU, I, U).chakra(24).cooldown(80).pose("cast_ground_one").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, TsuraraOtoshi> TSURARA_OTOSHI = NkJutsu.register(S, "tsurara_otoshi",
+        () -> new TsuraraOtoshi(Jutsu.props(S, JutsuRank.C, INU, TORA, U).chakra(27).cooldown(100).pose("cast_sweep_down").ai(5, 24)));
 
     public static final DeferredHolder<Jutsu, Hyoujintou> HYOUJINTOU = NkJutsu.register(S, "hyoujintou",
         () -> new Hyoujintou(Jutsu.props(S, JutsuRank.C, HITSUJI, TORA, U).chakra(24).cooldown(120).mode(4).pose("cast_draw").ai(0, 6)));

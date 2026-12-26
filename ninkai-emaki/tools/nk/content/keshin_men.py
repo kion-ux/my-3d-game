@@ -150,7 +150,7 @@ class Men:
         small(self.shot(col, mat, a, 384, 464, k, eye=rgb(0x120508)), 96, 116, ink, 8).save(f'{gui}/{name}.png', optimize=True)
         # 白木: 彫りだけが見える、まだ塗られていない面
         lum = (col @ np.array([.3, .59, .11]))[..., None]
-        white = np.clip(rgb(0xe9dfc8) * (.80 + .42 * lum) - np.clip(self.ao, 0, 1)[..., None] * .30, 0, 1)
+        white = np.clip(rgb(0xf2ead8) * (.92 + .34 * lum) - np.clip(self.ao, 0, 1)[..., None] * .30, 0, 1)
         small(self.shot(white, mat * 0, a, 384, 464, k, eye=rgb(0x2a241f)), 96, 116, ink, 8).save(f'{gui}/{name}_shiro.png', optimize=True)
         eyes = self.shot(np.zeros_like(col), mat * 0 - .35, a, 384, 464, k, eye=(1, 1, 1))
         glow = np.zeros_like(eyes)
@@ -160,7 +160,7 @@ class Men:
         small(glow, 96, 116).save(f'{gui}/{name}_me.png', optimize=True)
         icon = os.path.join(OUT, '..', 'item', 'keshin')
         os.makedirs(icon, exist_ok=True)
-        small(self.shot(col, mat, a, 512, 512, 172, yaw=-24, pitch=6, roll=-9, eye=rgb(0x120508)), 64, 64, ink, 9).save(f'{icon}/omote_{name}.png', optimize=True)
+        small(self.shot(col, mat, a, 512, 512, 186, yaw=-24, pitch=6, roll=-9, eye=rgb(0x120508)), 64, 64, ink, 9).save(f'{icon}/omote_{name}.png', optimize=True)
 
     def preview(self, col, mat, a, path):
         """正面・上向き・下向き・横顔を、本番の陰影に近い塗り分けで"""

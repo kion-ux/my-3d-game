@@ -28,6 +28,7 @@ public final class KeshinClient {
     private KeshinClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, KeshinConfig.SPEC, "ninkai/keshin-client.toml");
         modBus.addListener(RegisterShadersEvent.class, Nui::register);
         modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener((ResourceManagerReloadListener) r -> {
             Omote.reload();

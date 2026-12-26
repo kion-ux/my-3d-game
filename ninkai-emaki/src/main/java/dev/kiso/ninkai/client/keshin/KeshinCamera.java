@@ -19,6 +19,7 @@ public final class KeshinCamera {
     /** @return 化身のためのカメラの場所。まとっていなければ null（CameraClient から毎フレーム1度） */
     @Nullable
     public static Vec3 place(LocalPlayer p, Vec3 eye, Vec3 usual, float partial, double dt) {
+        if (!KeshinConfig.HIGH.get()) return null;
         Odori o = KeshinClient.of(p);
         boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson(), live = o != null && o.alive() && o.fallAge < 0;
         float ticks = (float) Math.min(dt * 20, 4);

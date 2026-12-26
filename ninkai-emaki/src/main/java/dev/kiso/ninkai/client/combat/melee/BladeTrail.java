@@ -47,6 +47,10 @@ public final class BladeTrail {
     /** 紙の白。暗い側は鋼の青みを少し */
     private static final FxRamp SHIRO = FxRamp.stops(0F, 0x8FA3B8, 0.35F, 0xCBD8E4, 0.7F, 0xF4F8FB, 1F, 0xFFFFFF), SUMI = FxRamp.stops(0F, 0x0E1428, 0.6F, 0x18223E, 1F, 0x2A3A60);
 
+    /** 一人称の筆のかすれ: 刃先側の白い毛と、内側の淡い藍の毛 */
+    private static final FxRamp USUAI = FxRamp.stops(0F, 0x2C3C66, 0.45F, 0x6C82AC, 1F, 0xBFD0E6);
+    private static final float KEEP = 2.8F, PEAK = 0.64F;
+
     private static final FxStyle SOLID = FxStyle.tile("noise", "noise").uvA(0.3F, 0.2F).uvB(1.6F, 0.8F).calm(0.92F).ramp(SHIRO).glow(0.35F).bloom(0.35F).lit(0.15F).edge(0.01F, 0.16F).edgeSoft(0.30F).soft(0.05F);
 
     private BladeTrail() {}
@@ -158,6 +162,9 @@ public final class BladeTrail {
         Matrix4f rootO;
         Vec3 feetO, slipA = Vec3.ZERO, slipB = Vec3.ZERO;
         int dust;
+        /** 一太刀ごとの、当たった時の世界の時刻。止めの間も消えていくように、手の時刻では数えない */
+        final double[] struck;
+        final int seed;
 
         Sweep(MeleeCut cut, Line line) {
             this.cut = cut;
@@ -177,6 +184,9 @@ public final class BladeTrail {
             }
             if (cut.style == dev.kiso.ninkai.combat.melee.MeleeStyles.HEAVY) b *= 1.2F; // 見かけの膨らみ(Emono)に合わせる
             again = cut.move.again();
+            struck = new double[again.length + 1];
+            java.util.Arrays.fill(struck, Double.NaN);
+            seed = cut.who.getRandom().nextInt(4096);
             end = line.hit + AFTER + (again.length == 0 ? 0 : again[again.length - 1]);
             if (edge.startsWith("item_l")) { // 石突きの側
                 a = -a;
@@ -201,7 +211,7 @@ public final class BladeTrail {
                 float t = time(age);
                 if (own && !line.thrust) {
                     marks.clear();
-                    glance(d, rim, body, core, path, t);
+                    glance(d, path, t);
                     return;
                 }
                 gather(d.partial(), t, own);
@@ -323,7 +333,7 @@ public final class BladeTrail {
         private static boolean bent(Mark[] p, int i) {
             Vec3 u = p[i].a.subtract(p[i - 1].a), v = p[i + 1].a.subtract(p[i].a);
             double q = u.length() * v.length();
-            return q > 1.0E-7 && u.dot(v) / q < 0.62;
+            return q > 1.0E-7 && u.dot(v) / q < 0.75;
         }
 
         /** 弧の長さで k(0..1) の所の点 */
@@ -346,10 +356,17 @@ public final class BladeTrail {
          * 一人称の三日月。振りの面はほとんど目を通るので、刃の通り道をそのまま張ると糸になる。
          * 当たりの前後で刃先が画面のどこを走るかだけをクリップから読み、相手の手前に1枚の弧として張る。
          */
-        void glance(FxDraw d, FxStyle rim, FxStyle body, FxStyle core, FxPath path, float t) {
+        void glance(FxDraw d, FxPath path, float t) {
+            double now = cut.who.level().getGameTime() + (double) d.partial();
             for (int g = -1; g < again.length; g++) {
                 float hit = line.hit + (g < 0 ? 0 : again[g]), past = t - hit;
-                float gone = Mth.clamp((past - 1.4F) / last, 0, 1), head = Mth.clamp((past + 1.5F) / 2.2F, 0, 1);
+                if (past < -1.4F) continue;
+                if (Double.isNaN(struck[g + 1])) {
+                    if (past > 4F) continue; // 途中から一人称へ替えた時、終わった太刀は描かない
+                    if (past >= -0.1F) struck[g + 1] = now;
+                }
+                float since = Double.isNaN(struck[g + 1]) ? 0 : (float) (now - struck[g + 1]);
+                float gone = Mth.clamp((since - 0.5F) / KEEP, 0, 1), head = Mth.clamp(Math.max((past + 1.4F) / 2.1F, since == 0 ? 0 : 0.66F + since * 0.45F), 0, 1);
                 if (head <= 0.05F || gone >= 1) continue;
                 double[] a = onScreen(hit - 1.3F), h = onScreen(hit), b = onScreen(hit + 1.1F);
                 double x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y);
@@ -369,17 +386,56 @@ public final class BladeTrail {
                     ox = -ox;
                     oy = -oy;
                 }
-                double bow = half * 0.34, fat = kunai ? 0.13 : heavy ? 0.27 : 0.20, far = 1.3;
-                int n = 34;
-                float tail = 0.42F * gone * gone;
-                Mark[] m = new Mark[n + 1];
-                for (int i = 0; i <= n; i++) {
-                    double u = Mth.lerp(i / (float) n, tail, Math.max(head, tail + 0.05F)), w = u * 2 - 1, up = bow * (0.6 - w * w);
-                    double px = cx + x * half * w + ox * up, py = cy + y * half * w + oy * up;
-                    m[i] = new Mark(new Vec3(px * far, py * far, -far), new Vec3((px - ox * fat) * far, (py - oy * fat) * far, -far), hit, true);
-                }
-                sheet(d, rim, body, core, path, m, gone, true);
+                brush(d, path, cx, cy, x, y, ox, oy, half, head, gone, g + 1);
             }
+        }
+
+        /**
+         * 筆で払った弧を、毛の一本ずつの筋で描く。始まりは細く、当たる所でいちばん太く、抜けて急に細る。
+         * 刃先側の三分の一だけが白く、内側は淡い藍で空が透ける。後ろは毛が割れて、かすれて消える。
+         */
+        void brush(FxDraw d, FxPath path, double cx, double cy, double x, double y, double ox, double oy, double half, float head, float gone, int stroke) {
+            double bow = half * 0.34, far = 1.3, fat = kunai ? 0.10 : 0.09 + 0.42 * share;
+            int hairs = kunai ? 9 : heavy ? 17 : 12, n = 30;
+            Vec3 o = new Vec3(cx * far, cy * far, -far);
+            FxPose pose = new FxPose().set(true, o.x, o.y, o.z);
+            pose.rot.identity();
+            FxDraw to = d.anchor(pose);
+            FxStyle ink = FxStyle.strip().ramp(SUMI).heat(1F).glow(0).bloom(0).soft(0).bias(-0.02F).alpha(0.55F * (1 - gone));
+            FxStyle pale = FxStyle.strip().ramp(USUAI).heat(1.1F).glow(0.10F).bloom(0).soft(0).alpha(0.62F);
+            FxStyle white = FxStyle.strip().ramp(SHIRO).heat(1.4F).glow(0.45F).bloom(0.35F).soft(0).bias(0.08F);
+            for (int s = -1; s < hairs; s++) {
+                float v = s < 0 ? -0.045F : (s + 0.5F) / hairs, r1 = hash(s, stroke, 1), r2 = hash(s, stroke, 2), r3 = hash(s, stroke, 3);
+                // 毛ごとに、後ろから先へ吸い込まれる早さが違う
+                float lo = Mth.clamp(0.05F * r1 + 0.22F * v * r2 + (0.62F + 0.34F * r1) * (float) Math.pow(gone, 0.75), 0, 0.97F) * head, hi = head * (1 - 0.07F * v * r3);
+                if (hi - lo < 0.04F) continue;
+                boolean edge = v < 0.34F;
+                path.clear();
+                for (int i = 0; i <= n; i++) {
+                    float u = Mth.lerp(i / (float) n, lo, hi), q = u / head, shape = blade(q);
+                    double w = u * 2 - 1, up = bow * (0.6 - w * w) - fat * shape * v;
+                    float full = Mth.clamp((q - 0.30F) / 0.36F, 0, 1);
+                    full = full * full * (3 - 2 * full);
+                    // かすれ: 後ろほど、時がたつほど、毛の途中が切れる
+                    float dry = 0.5F + 0.5F * Mth.sin(q * (17 + 13 * r2) + r3 * 40) * Mth.sin(q * (7 + 5 * r1) + r2 * 21), cut = (1 - full) * 0.42F + gone * 0.40F;
+                    float inked = Mth.clamp((dry - cut) / 0.22F + (s < 0 ? 0.6F : 0), 0, 1), ends = Mth.clamp(Math.min(i, n - i) / 5F, 0, 1);
+                    double wide = fat * far * shape / hairs * Mth.lerp(full, 0.34, 0.80) * (0.75 + 0.5 * r1) * (1 - 0.5 * gone);
+                    path.add((cx + x * half * w + ox * up) * far, (cy + y * half * w + oy * up) * far, -far, (float) Math.max(wide, 0.0012) * inked * ends, Mth.lerp(full, 0.45F, 1F) * inked);
+                }
+                to.at(o).ribbon(s < 0 ? ink : edge ? white : pale, path);
+            }
+        }
+
+        private float hash(int s, int stroke, int k) {
+            double q = Math.sin((s + 3) * 127.1 + stroke * 311.7 + k * 74.7 + seed * 0.37) * 43758.5453;
+            return (float) (q - Math.floor(q));
+        }
+
+        /** 払いの太さ。当たる所(PEAK)まで育ち、抜けて急に細る */
+        private static float blade(float u) {
+            if (u <= PEAK) return (float) Math.pow(Mth.clamp(u / PEAK, 0, 1), 1.35);
+            float q = Mth.clamp((u - PEAK) / (1 - PEAK), 0, 1);
+            return (float) Math.pow(1 - q * q, 0.8);
         }
 
         /** 時刻 u の刃先が見える所（画面の中央からの傾き。上下 0.7 で画面の端） */

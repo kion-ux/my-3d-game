@@ -42,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * 台本インタプリタ。1行1命令、# はコメント。命令一覧は docs/DEVTOOLS.md。
  */
 final class DevDirector {
+    private static boolean handOnly, guiHook;
     private enum Phase { BOOT, LOADING, RUNNING, DONE }
 
     private final Path out;
@@ -303,7 +304,16 @@ final class DevDirector {
                 default -> CameraType.THIRD_PERSON_FRONT;
             });
             case "cam" -> camera(mc, a);
-            case "hud" -> mc.options.hideGui = a[1].equals("off");
+            case "hud" -> { // off=手も消える  hand=表示だけ消して、一人称の手と武器は残す
+                mc.options.hideGui = a[1].equals("off");
+                handOnly = a[1].equals("hand");
+                if (handOnly && !guiHook) {
+                    guiHook = true;
+                    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, e -> {
+                        if (handOnly) e.setCanceled(true);
+                    });
+                }
+            }
             case "fov" -> mc.options.fov().set(Integer.parseInt(a[1]));
             case "look" -> {
                 float yaw = Float.parseFloat(a[1]), pitch = Float.parseFloat(a[2]);

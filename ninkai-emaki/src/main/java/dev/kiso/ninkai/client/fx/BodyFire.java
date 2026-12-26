@@ -53,6 +53,8 @@ public final class BodyFire {
 
     private static void burn(FxContext c, Entity e, Minecraft mc) {
         boolean me = e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+        // 三人称でカメラと術者の間に入った者の炎は、画面を塞ぐので立てない
+        if (e != mc.getCameraEntity() && !mc.options.getCameraType().isFirstPerson() && e.position().add(0, e.getBbHeight() / 2, 0).distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) < 3.4 * 3.4) return;
         if (me && e.tickCount % 6 == 0) FxScreen.vignette(0xE2400F, 0.32F, 4, 8);
         float w = Mth.clamp(e.getBbWidth(), 0.4F, 4), h = Mth.clamp(e.getBbHeight(), 0.4F, 6), s = Mth.clamp((w + h) * 0.42F, 0.4F, 2.2F);
         Vec3 v = e.getDeltaMovement(), at = e.position();

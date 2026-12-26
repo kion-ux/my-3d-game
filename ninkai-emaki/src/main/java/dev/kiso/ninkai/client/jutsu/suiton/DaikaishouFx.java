@@ -14,6 +14,7 @@ import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
@@ -77,7 +78,7 @@ final class DaikaishouFx {
         int lr = cuts.side(home.add(f.scale(17)), 8, 1.2, -4, home.add(f.scale(6)).add(0, 4, 0));
         Vec3 r = new Vec3(-f.z, 0, f.x).scale(lr);
         cuts.cut(27).from(CutList.at(home.add(f.scale(19)).add(r.scale(5.5)).add(0, 1.0, 0))).to(CutList.at(home.add(f.scale(27)).add(r.scale(12.5)).add(0, 2.0, 0)))
-            .look(CutList.at(home.add(f.scale(7)).add(0, high * 0.62, 0))).lookTo(CutList.at(home.add(f.scale(17)).add(0, high * 0.45, 0))).roll(4, -2).fov(0.22F, 0.14F).ease(CutList::linear).free();
+            .look(CutList.at(home.add(f.scale(7)).add(0, high * 0.62, 0))).lookTo(CutList.at(home.add(f.scale(17)).add(0, high * 0.45, 0))).roll(4, -2).fov(0.22F, 0.14F).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 6, 0x2F6FA0);
         // 一人称: 吸って反り、波が立つと顎が上がり、走り去る背を見送る
         cuts.gaze(1, 4, () -> home.add(f.scale(5)), 0.35F, 0, -0.1F).gaze(Daikaishou.RISE, 5, () -> mid, 0.55F, -2, 0.5F).gaze(Daikaishou.RISE + 14, 16, null, 0);
         cuts.out(8).play();

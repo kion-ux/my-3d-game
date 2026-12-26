@@ -13,6 +13,7 @@ import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.combat.melee.Bosom;
@@ -172,21 +173,21 @@ final class YamakuzushiFx {
             // 一: 術者の前の地面すれすれから。背後で山が生える
             l.cut(23).from(l.me(2.0, 0.35, 5.2)).to(l.me(1.5, 0.3, 4.2)).look(l.me(-0.2, 1.7, 0)).lookTo(() -> src.add(0, 9 * S, 0).lerp(who.position().add(0, 2, 0), 0.45)).fov(0.10F, 0.26F).roll(-5, -1);
             // 二: 術者の背中越しに見上げる。根と土の腹が頭上を渡る
-            l.cut(OVER - 5 - 23).from(l.me(-1.1, 0.4, -3.2)).to(l.me(-1.4, 0.5, -4.0)).look(l.me(0, 7.5, 1.5)).lookTo(() -> centre(0).add(0, 2 * S, 0).lerp(who.position().add(0, 6, 9), 0.4)).fov(0.22F, 0.24F).roll(4, 0);
+            l.cut(OVER - 5 - 23).from(l.me(-1.1, 0.4, -3.2)).to(l.me(-1.4, 0.5, -4.0)).look(l.me(0, 7.5, 1.5)).lookTo(() -> centre(0).add(0, 2 * S, 0).lerp(who.position().add(0, 6, 9), 0.4)).fov(0.22F, 0.24F).roll(4, 0).wipe(Sakuga.Wipe.SUMI, 8, 0xD8B068);
             if (low) {
                 l.cut(HIT + 16 - (OVER - 5)).from(l.me(1.4, 0.6, -3.4)).to(l.me(1.6, 0.5, -4.4)).look(() -> at.add(0, 4, 0)).fov(0.10F, 0.16F);
                 l.cut(40).from(l.me(1.8, 1.0, -4.4)).to(l.me(2.0, 1.6, -5.4)).look(() -> at.add(0, 2.5, 0)).fov(0.10F, 0.06F);
             } else {
                 int lr = l.side(at, 27, 4, 8, at.add(0, 16, 0));
                 // 三: 横からの引き。靄をまとって浮く山と、豆粒の術者、広がる影
-                l.cut(DROP + 1 - (OVER - 5)).from(l.aim(at, lr * 31, 5.0, 15)).to(l.aim(at, lr * 29, 4.2, 14)).look(() -> at.add(0, 13, 0).add(fwd.scale(-3))).fov(0.14F, 0.10F).ease(CutList::linear).free();
+                l.cut(DROP + 1 - (OVER - 5)).from(l.aim(at, lr * 31, 5.0, 15)).to(l.aim(at, lr * 29, 4.2, 14)).look(() -> at.add(0, 13, 0).add(fwd.scale(-3))).fov(0.14F, 0.10F).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 7, 0xB8863C);
                 // 四: 真下に近い地面すれすれ。落ちてくる腹、そして着地
                 l.cut(21).from(l.aim(at, lr * 15, 0.7, 11)).to(l.aim(at, lr * 17.5, 1.5, 13)).look(() -> at.add(0, e.age() < HIT ? 9 : 7.5, 0)).fov(0.24F, 0.16F).roll(4, -2).free();
                 // 五: 山崩れの行く手から。土の波が迫る
-                l.cut(34).from(l.aim(at, lr * 9, 2.6, -21)).to(l.aim(at, lr * 11, 3.6, -26)).look(() -> at.add(0, 7.5, 0)).lookTo(() -> at.add(0, 3.5, 0)).fov(0.16F, 0.12F).roll(-3, 1).free();
+                l.cut(34).from(l.aim(at, lr * 9, 2.6, -21)).to(l.aim(at, lr * 11, 3.6, -26)).look(() -> at.add(0, 7.5, 0)).lookTo(() -> at.add(0, 3.5, 0)).fov(0.16F, 0.12F).roll(-3, 1).free().wipe(Sakuga.Wipe.KIRI, 6, 0xFFE9B8);
             }
             // 六: 残心。土煙の中の術者の背と、瓦礫の山
-            l.cut(26).from(l.me(-1.5, 2.9, -4.4)).to(l.me(-2.1, 3.8, -5.6)).look(() -> who.position().add(0, 1.4, 0).lerp(at.add(0, 2.4, 0), 0.55)).roll(3, 0).fov(0.04F, 0.10F);
+            l.cut(26).from(l.me(-1.5, 2.9, -4.4)).to(l.me(-2.1, 3.8, -5.6)).look(() -> who.position().add(0, 1.4, 0).lerp(at.add(0, 2.4, 0), 0.55)).roll(3, 0).fov(0.04F, 0.10F).wipe(Sakuga.Wipe.YABURE, 9);
             l.out(12);
             // 一人称: 頭上を渡る腹を仰ぐ → 的の上に据わった山 → 落ちるのを追う → 聳える山 → 崩れる
             l.gaze(FREE + 4, 9, () -> centre(0).add(0, -5 * S, 0), 0.62F, -2, 0).gaze(OVER - 2, 9, () -> at.add(0, 9 * S, 0), 0.62F).gaze(DROP, 6, () -> at.add(0, 6 * S, 0), 0.75F).gaze(HIT, 3, () -> at.add(0, 9 * S, 0), 0.6F, -4, 1.2F).gaze(SLIDE - 6, 12, () -> at.add(0, 6 * S, 0), 0.6F).gaze(REST - 10, 18, null, 0);
@@ -225,6 +226,7 @@ final class YamakuzushiFx {
                 FxScreen.shake(0.16F, 4, o, 34);
             }
             if (age == OVER + 2 && c.mine()) Stage.hush(5);
+            if (age == HIT - 3 && c.mine()) Sakuga.hold(3, 0.05F);
             if (age == HIT) hit();
             if (age > HIT + 4 && age < SLIDE + 6 && age % 2 == 0) crumbs(age > HIT + 10 ? 5 : 2);
             if (age == SLIDE - 4) {
@@ -254,7 +256,10 @@ final class YamakuzushiFx {
         }
 
         private void hit() {
-            if (c.mine()) Stage.kage(UTU, () -> at.add(0, 5 * S, 0));
+            if (c.mine()) {
+                Stage.kage(UTU, () -> at.add(0, 5 * S, 0));
+                c.after(3, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 10, 8, 0x1C0F08, 0xE8BE72));
+            }
             Stage.sky(at, 170, TUTI, 3, GONE - HIT - 80, 70);
             Vec3 g = at.add(0, 0.1, 0);
             crown(at, 9.5F * S, 4.6F * S, 34, dustAt);

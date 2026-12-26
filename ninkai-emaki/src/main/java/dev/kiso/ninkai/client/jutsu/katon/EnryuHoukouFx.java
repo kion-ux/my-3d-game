@@ -16,6 +16,7 @@ import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.Sky;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
@@ -249,6 +250,7 @@ final class EnryuHoukouFx {
                 fires.add(Stage.shine(() -> low, 26, 0xFF7A2C, 0.85F, 5, 70, 14));
             }
             if (gatherAt >= 0 && age == gatherAt + EnryuHoukou.GATHER - 4 && c.mine()) Stage.hush(4);
+            if (gatherAt >= 0 && age == gatherAt + EnryuHoukou.GATHER - 2 && c.mine()) Sakuga.hold(2, 0.05F);
             if (e.owner() != null) {
                 // 行く手の壁に頭が埋まらないだけ前へ出す
                 Vec3 a = e.owner().getEyePosition().add(0, 1, 0), b = a.add(f.scale(8));
@@ -284,7 +286,7 @@ final class EnryuHoukouFx {
             if (!(e.owner() instanceof LivingEntity who)) return;
             CutList cuts = CutList.of(who, JutsuRank.A);
             cuts.cut(EnryuHoukou.GATHER).from(cuts.me(3.6, 0.45, 8.4)).to(cuts.me(2.5, 0.35, 6.9)).look(cuts.me(-0.8, 4.0, 0.6)).roll(-4, 1).fov(0.06F, -0.06F);
-            cuts.cut(27).from(cuts.me(10.5, 0.9, 3.0)).to(cuts.me(11.5, 1.5, 0.8)).look(() -> ryuu.seen == null ? ryuu.base : ryuu.seen).fov(0.18F, 0.26F).roll(4, 0);
+            cuts.cut(27).from(cuts.me(10.5, 0.9, 3.0)).to(cuts.me(11.5, 1.5, 0.8)).look(() -> ryuu.seen == null ? ryuu.base : ryuu.seen).fov(0.18F, 0.26F).roll(4, 0).wipe(Sakuga.Wipe.HIKARI, 5, 0xFFC070);
             cuts.out(7);
             cuts.gaze(0, 8, this::mouth, 0.32F).gaze(EnryuHoukou.GATHER, 3, () -> ryuu.base, 0.35F, 0, 0.8F).gaze(EnryuHoukou.GATHER + 12, 10, null, 0);
             cuts.play();

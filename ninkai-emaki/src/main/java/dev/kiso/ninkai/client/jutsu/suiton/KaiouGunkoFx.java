@@ -13,6 +13,7 @@ import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.Kage;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.BodyFx;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
@@ -120,11 +121,11 @@ final class KaiouGunkoFx {
         // 二枚目: 沖から見下ろす。大波が足元を抜けて、見渡すかぎりが海になる
         int s = cuts.side(home.add(0, 3, 0), 30, 9, -14);
         Vec3 r = right.scale(s);
-        cuts.cut(13).from(CutList.at(home.add(r.scale(27)).add(f.scale(-18)).add(0, 7, 0))).to(CutList.at(home.add(r.scale(36)).add(f.scale(-26)).add(0, 15, 0))).look(CutList.at(home.add(0, 3, 0))).lookTo(CutList.at(home.add(0, 4, 0))).fov(0.22F, 0.12F).roll(-3, 0).free();
+        cuts.cut(13).from(CutList.at(home.add(r.scale(27)).add(f.scale(-18)).add(0, 7, 0))).to(CutList.at(home.add(r.scale(36)).add(f.scale(-26)).add(0, 15, 0))).look(CutList.at(home.add(0, 3, 0))).lookTo(CutList.at(home.add(0, 4, 0))).fov(0.22F, 0.12F).roll(-3, 0).free().wipe(Sakuga.Wipe.HIKARI, 6, 0xBFE8F0);
         // 三枚目: 決めの一枚。水柱に立つ背中の向こう、皇が月を横切る
-        cuts.cut(29).from(cuts.me(-2.4, -0.4, -9.0)).to(cuts.me(-1.6, -0.9, -11.5)).look(cuts.me(0.8, 3.2, 6)).lookTo(cuts.me(-0.4, 3.6, 6)).fov(0.10F, 0.16F).roll(2, -2).ease(CutList::linear).free();
+        cuts.cut(29).from(cuts.me(-2.4, -0.4, -9.0)).to(cuts.me(-1.6, -0.9, -11.5)).look(cuts.me(0.8, 3.2, 6)).lookTo(cuts.me(-0.4, 3.6, 6)).fov(0.10F, 0.16F).roll(2, -2).ease(CutList::linear).free().wipe(Sakuga.Wipe.SUMI, 9, 0xE6E0C4);
         // 四枚目: 引き。太鼓の連打とともに、六頭が一列の弧になって術者の頭上を渡る
-        cuts.cut(57).from(cuts.me(1.5, -1.2, -17)).to(cuts.me(-1.0, -3.4, -23)).look(cuts.me(-1, 3.4, 4)).lookTo(cuts.me(0.5, 4.6, 4)).fov(0.14F, 0.20F).roll(-2, 2).ease(CutList::linear).free();
+        cuts.cut(57).from(cuts.me(1.5, -1.2, -17)).to(cuts.me(-1.0, -3.4, -23)).look(cuts.me(-1, 3.4, 4)).lookTo(cuts.me(0.5, 4.6, 4)).fov(0.14F, 0.20F).roll(-2, 2).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 8, 0x1D5F84);
         int b = KaiouGunko.RISE + KaiouGunko.BREACH, w = KaiouGunko.RISE + KaiouGunko.ROW1;
         cuts.gaze(3, 4, () -> home.add(f.scale(4)), 0.35F, 0, -0.1F).gaze(KaiouGunko.RISE + 4, 8, () -> moon, 0.45F, -2, 0.3F).gaze(b + 4, 8, king, 0.80F, 3, 0).gaze(b + 20, 9, king, 0.65F, 0, 0).gaze(w + 4, 10, () -> home.add(f.scale(7)).add(0, 17.5, 0), 0.80F, -3, 0.2F).gaze(w + 50, 12, null, 0);
         cuts.out(10).play();
@@ -309,7 +310,9 @@ final class KaiouGunkoFx {
         /** 海が引き始める。終わりのカットもここで組む */
         private void finale() {
             c.after(KaiouGunko.DRAW - 1, () -> {
-                if (c.mine() && !e.ending()) Stage.hush(4);
+                if (!c.mine() || e.ending()) return;
+                Stage.hush(4);
+                Sakuga.hold(3, 0.06F);
             });
             if (k <= 0.7F || !(e.getOwner() instanceof LivingEntity w) || !w.isAlive()) return;
             Vec3 f = Vec3.directionFromRotation(0, w.getYHeadRot()), r = new Vec3(-f.z, 0, f.x);
@@ -318,7 +321,7 @@ final class KaiouGunkoFx {
             r = r.scale(s);
             cuts.cut(20).from(CutList.at(at.add(r.scale(9)).add(f.scale(-11)).add(0, 13, 0))).to(CutList.at(at.add(r.scale(7)).add(f.scale(-9)).add(0, 11, 0))).look(CutList.at(at.add(0, 3, 0))).fov(0.10F, 0.28F).roll(-4, 5).free();
             // 天を突く柱の天辺まで入る引き
-            cuts.cut(30).from(CutList.at(at.add(r.scale(15)).add(f.scale(-26)).add(0, 3.0, 0))).to(CutList.at(at.add(r.scale(22)).add(f.scale(-38)).add(0, 5.0, 0))).look(CutList.at(at.add(0, 11, 0))).lookTo(CutList.at(at.add(0, 15.5, 0))).fov(0.24F, 0.12F).roll(2, 0).free();
+            cuts.cut(30).from(CutList.at(at.add(r.scale(15)).add(f.scale(-26)).add(0, 3.0, 0))).to(CutList.at(at.add(r.scale(22)).add(f.scale(-38)).add(0, 5.0, 0))).look(CutList.at(at.add(0, 11, 0))).lookTo(CutList.at(at.add(0, 15.5, 0))).fov(0.24F, 0.12F).roll(2, 0).free().wipe(Sakuga.Wipe.KIRI, 6, 0xDDF6FF);
             cuts.gaze(2, 8, () -> at.add(f.scale(5)).add(0, 1, 0), 0.6F, 0, -0.2F).gaze(KaiouGunko.DRAW + 4, 6, () -> at.add(f.scale(6)).add(0, 24, 0), 0.75F, 3, 0.8F).gaze(KaiouGunko.DRAW + 24, 14, null, 0);
             cuts.out(10).play();
         }
@@ -627,7 +630,10 @@ final class KaiouGunkoFx {
         float k = c.param(0, 1), high = 30 * k;
         Vec3 at = c.pos;
         FxGround g = FxGround.around(c.level, at, 20);
-        if (c.mine() && k > 0.7F) Stage.kage(GEKKOU, () -> at.add(0, 9, 0));
+        if (c.mine() && k > 0.7F) {
+            Stage.kage(GEKKOU, () -> at.add(0, 9, 0));
+            c.after(3, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 10, 8, 0x07142E, 0x9FD6E2));
+        }
         int n = 13;
         float[] seed = new float[n * 3];
         for (int i = 0; i < seed.length; i++) seed[i] = c.random.nextFloat();

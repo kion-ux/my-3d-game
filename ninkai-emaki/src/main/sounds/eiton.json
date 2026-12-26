@@ -1,0 +1,103 @@
+{
+  "eiton.hyakkiyakou.hiraku": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/hiraku",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.okiru": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.okiru",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/okiru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.warau": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.warau",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/warau",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.taiko": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.taiko",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/taiko",
+        "volume": 0.95,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.fue": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.fue",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/fue",
+        "volume": 0.8,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.nyuudou": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.nyuudou",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/nyuudou",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.furiageru": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.furiageru",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/furiageru",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.tenohira": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.tenohira",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/tenohira",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.tori": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.tori",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/tori",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.maku": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.maku",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/maku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "eiton.hyakkiyakou.musubu": {
+    "subtitle": "subtitles.ninkai.eiton.hyakkiyakou.musubu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakkiyakou/musubu",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

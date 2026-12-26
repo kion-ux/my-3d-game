@@ -101,12 +101,12 @@ final class Omote {
         f.v(a.x, a.y, a.z, c / (cols - 1F), r / (rows - 1F) * FRONT, b.x, b.y, b.z);
     }
 
-    /** 裏は彫りをなぞらず、なだらかにえぐってある */
+    /** 裏は彫りをなぞらず、なだらかにえぐってある。縁の厚みは指二本ほど */
     private void inside(int c, int r, Vector3f a) {
         int o = (r * cols + c) * 3;
         float x = p[o], y = p[o + 1], s = c / (cols - 1F) * 2 - 1, v = r / (rows - 1F) * 2 - 1;
-        float deep = 0.60F * Mth.sqrt(Math.max(0, 1 - s * s)) * (1 - 0.55F * v * v * v * v);
-        a.set(x * 0.95F, y * 0.96F, Math.min(p[o + 2] - 0.03F, deep));
+        float deep = 0.36F * Mth.cos(s * 1.466F) * (1 - 0.50F * v * v * v * v) - 0.07F;
+        a.set(x * 0.965F, y * 0.97F, Math.min(p[o + 2] - 0.06F, deep));
     }
 
     private void back(Nui.Fude f, Matrix4f m, Vector3f a, Vector3f b, int c, int r) {

@@ -58,7 +58,7 @@ public final class KeshinCamera {
     /** 自分の手と武器を隠すか */
     static boolean hidesHands(LocalPlayer p) {
         Odori o = KeshinClient.of(p);
-        return rise > 0.05F || o != null && o.fallAge < 0 && (o.phase() != Phase.OPEN || o.openAge > 30);
+        return rise > 0.05F || o != null && o.fallAge < 0 && (o.phase() != Phase.OPEN || o.openAge > 40 || o.openTicks < 60);
     }
 
     static float rise() {

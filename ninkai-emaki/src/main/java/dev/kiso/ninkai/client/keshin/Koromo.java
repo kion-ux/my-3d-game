@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.keshin;
 
 import dev.kiso.ninkai.client.keshin.Nui.Fude;
 import dev.kiso.ninkai.client.keshin.Nui.Kire;
+import dev.kiso.ninkai.keshin.Keshin;
 import java.util.Arrays;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -12,9 +13,11 @@ final class Koromo {
     static final int BC = 36, BR = 18, SC = 14, SR = 10, MC = 17, MR = 11, TC = 4, TR = 12, CR = 12;
     /** 胴の段: 腰からの高さ・横の半径・前後の半径・形を守る強さ */
     private static final float[][] BODY = {
-        {2.62F, 0.50F, 0.44F, 1}, {2.46F, 0.70F, 0.58F, 1}, {2.18F, 1.12F, 0.68F, 1}, {1.84F, 1.33F, 0.76F, 0.92F}, {1.32F, 1.22F, 0.80F, 0.85F}, {0.80F, 1.06F, 0.77F, 0.9F}, {0.32F, 0.95F, 0.72F, 1}, {-0.16F, 0.95F, 0.74F, 1},
+        {2.66F, 0.62F, 0.54F, 1}, {2.48F, 0.78F, 0.63F, 1}, {2.18F, 1.12F, 0.68F, 1}, {1.84F, 1.33F, 0.76F, 0.92F}, {1.32F, 1.22F, 0.80F, 0.85F}, {0.80F, 1.06F, 0.77F, 0.9F}, {0.32F, 0.95F, 0.72F, 1}, {-0.16F, 0.95F, 0.74F, 1},
         {-0.66F, 1.10F, 0.92F, 0.62F}, {-1.20F, 1.27F, 1.10F, 0.45F}, {-1.75F, 1.42F, 1.26F, 0.33F}, {-2.30F, 1.56F, 1.42F, 0.26F}, {-2.82F, 1.70F, 1.57F, 0.21F}, {-3.30F, 1.85F, 1.74F, 0.18F},
         {-3.74F, 2.01F, 1.92F, 0.155F}, {-4.14F, 2.19F, 2.12F, 0.135F}, {-4.50F, 2.40F, 2.34F, 0.12F}, {-4.82F, 2.64F, 2.58F, 0.11F}};
+    /** 袖は腕の線の途中で終わる。持ち物は、その先の宙に浮く */
+    static final float CUFF = 0.86F;
     final Nuno body = new Nuno(BC, BR, true), mo = new Nuno(MC, MR, false);
     final Nuno[] sleeve = {new Nuno(SC, SR, true), new Nuno(SC, SR, true)}, tare = {new Nuno(TC, TR, false), new Nuno(TC, TR, false)}, cord = {new Nuno(2, CR, false), new Nuno(2, CR, false)};
     private final Nuno[] all = {body, mo, sleeve[0], sleeve[1], tare[0], tare[1], cord[0], cord[1]};
@@ -31,7 +34,20 @@ final class Koromo {
 
     final Fly[] fly = new Fly[all.length];
 
-    Koromo() {
+    private final Hashira.Shitate cut;
+
+    static Hashira.Shitate cut(Keshin k) {
+        return switch (k) {
+            case HIOUGI -> Hashira.PLAIN;
+            case MIO -> new Hashira.Shitate(0.94F, 0.95F, 1.0F, 1.30F, 0.85F, 1.05F, 0.8F);
+            case CHIHAYA -> new Hashira.Shitate(0.88F, 1.08F, 0.9F, 0.82F, 0.45F, 1.12F, 0);
+            case TOONARI -> new Hashira.Shitate(0.80F, 0.62F, 0.9F, 0.75F, 0.9F, 0.86F, 0);
+            case IWATO -> new Hashira.Shitate(1.26F, 0.90F, 1.5F, 0.80F, 1.5F, 1.06F, 1.25F);
+        };
+    }
+
+    Koromo(Keshin kind) {
+        cut = cut(kind);
         for (int i = 0; i < fly.length; i++) fly[i] = new Fly();
         body.gravity = 11;
         for (Nuno s : sleeve) {
@@ -44,6 +60,7 @@ final class Koromo {
             t.drag = 1.2F;
         }
         for (Nuno c : cord) c.gravity = 16;
+        for (Nuno n : all) n.gravity *= cut.heavy();
     }
 
     // ------------------------------------------------------------ なりたい形
@@ -68,7 +85,7 @@ final class Koromo {
     private void body(Hone h, float time) {
         for (int r = 0; r < BR; r++) {
             float[] b = BODY[r];
-            float k = Math.max(0, (r - 8) / (BR - 9F)), rx = b[1], rz = b[2], drop = b[0];
+            float k = Math.max(0, (r - 8) / (BR - 9F)), w = r < 3 ? Mth.lerp(r / 3F, 1, cut.wide()) : cut.wide() * Mth.lerp(k, 1, cut.hem()), rx = b[1] * w, rz = b[2] * w, drop = b[0];
             if (r <= 5) q.set(h.chest);
             else if (r <= 7) q.set(h.hips);
             else q.rotationY(-yawAt((r - 7) * 0.42F) * Mth.DEG_TO_RAD);
@@ -99,17 +116,16 @@ final class Koromo {
         Nuno n = sleeve[s];
         Vector3f a = new Vector3f(), b = new Vector3f(), dir = new Vector3f(), down = new Vector3f(), front = new Vector3f(), back = h.dir(0, 0, -1, new Vector3f());
         for (int r = 0; r < SR; r++) {
-            float t = r / (SR - 1F), u = Math.min(1, t * 1.10F);
+            float t = r / (SR - 1F), u = t * CUFF;
             h.arm(s, u, a);
             h.arm(s, Math.min(1, u + 0.05F), b);
             h.arm(s, Math.max(0, u - 0.05F), dir);
             dir.sub(b).negate().normalize();
-            if (t * 1.10F > 1) a.fma((t * 1.10F - 1) * 3.4F, dir);
             down.set(0, -1, 0).fma(0.30F, back);
             down.fma(-down.dot(dir) * 0.85F, dir).normalize();
             front.set(dir).cross(down).normalize();
             if (s == 0) front.negate();
-            float e = t * t * (3 - 2 * t), drop = Mth.lerp(e, 1.35F, 3.75F), thick = Mth.lerp(e, 0.46F, 0.40F);
+            float e = t * t * (3 - 2 * t), drop = Mth.lerp(e, 1.35F, 3.75F * cut.drop()), thick = Mth.lerp(e, 0.46F, 0.40F * cut.cuff());
             for (int c = 0; c < SC; c++) {
                 float p = c * Mth.TWO_PI / SC, low = (1 - Mth.cos(p)) / 2, side = Mth.sin(p);
                 // 袖の底は角を丸く落とす
@@ -124,11 +140,11 @@ final class Koromo {
     /** 裳: 腰の後ろから、扇のように畳まれて長く引く */
     private void train(Hone h, float time) {
         for (int r = 0; r < MR; r++) {
-            float t = r / (MR - 1F), len = t * 7.0F;
+            float t = r / (MR - 1F), len = t * 7.0F * cut.train();
             q.rotationY(-yawAt(0.4F + t * 7) * Mth.DEG_TO_RAD);
             for (int c = 0; c < MC; c++) {
                 float s = c / (MC - 1F) * 2 - 1, a = Mth.PI + s * 1.25F, pleat = (c % 2 == 0 ? 1 : -1) * (0.045F + 0.10F * t);
-                float fall = Math.min(len, 4.55F), rest = Math.max(0, len - 4.2F), k = fall / 4.55F, rad = Mth.lerp(k, 0.98F, 2.55F) * (1 + Math.max(0, h.flare) * k * 0.8F) + pleat;
+                float fall = Math.min(len, 4.55F), rest = Math.max(0, len - 4.2F), k = fall / 4.55F, rad = Mth.lerp(k, 0.98F, 2.55F) * cut.wide() * (1 + Math.max(0, h.flare) * k * 0.8F) + pleat;
                 v.set(Mth.sin(a) * rad * 1.02F, 0, Mth.cos(a) * rad * (0.92F + 0.12F * k) - k * k * 1.2F - rest * (0.75F + 0.25F * Mth.cos(s * 1.4F)));
                 v.x *= 1 + rest * 0.16F;
                 v.rotate(q).add(h.waist.x, h.waist.y - 0.42F - fall + Math.max(0, h.flare) * k * 1.0F, h.waist.z);
@@ -146,7 +162,7 @@ final class Koromo {
                 float t = r / (TR - 1F);
                 for (int c = 0; c < TC; c++) {
                     float x = (c / (TC - 1F) - 0.5F) * (0.62F + 0.36F * t);
-                    v.set(e * (0.34F + 1.05F * t) + x, -0.05F - 4.4F * t, -1.02F - 1.25F * t);
+                    v.set(e * (0.34F + 1.05F * t) + x, -0.05F - 4.4F * t, -1.02F * cut.wide() - 1.25F * t);
                     v.rotate(h.hips).add(h.waist);
                     if (v.y < floor + 0.12F) v.y = floor + 0.12F;
                     tare[s].goal(c, r, v.x, v.y, v.z, r == 0 ? 1 : r == 1 ? 0.7F : 0.12F * (1 - t) + 0.03F);
@@ -376,14 +392,15 @@ final class Koromo {
     private void bow(Fude c, Hone h, float ox, float oy, float oz, float burn) {
         c.burn = Mth.clamp(burn * 1.6F - 0.3F, 0, 1);
         if (c.gone()) return;
+        float big = cut.bow(), waist = cut.wide();
         q.set(h.hips);
-        for (int s = 0; s < 2; s++) {
+        if (big > 0) for (int s = 0; s < 2; s++) {
             float e = s == 0 ? -1 : 1;
             for (int i = 0; i < 13; i++) {
                 float t = i / 12F, out = Mth.sin(t * Mth.PI), loop = Mth.sin(t * Mth.TWO_PI);
                 for (int k = 0; k < 3; k++) {
                     float y = (k - 1) * (0.26F + 0.34F * out);
-                    v.set(e * (0.10F + 1.75F * out), 0.10F + 0.42F * out + y + (k - 1) * 0.1F * out - 0.28F * out * out, -0.98F - 0.34F * loop - 0.26F * out - Math.abs(k - 1) * -0.06F);
+                    v.set(e * (0.10F + 1.75F * out * big), 0.10F + 0.42F * out + y * (0.4F + 0.6F * big) + (k - 1) * 0.1F * out - 0.28F * out * out, -0.98F * waist - 0.34F * loop - 0.26F * out - Math.abs(k - 1) * -0.06F);
                     v.rotate(q).add(h.waist);
                     int o = (i * 3 + (s == 0 ? k : 2 - k)) * 3;
                     wing[o] = v.x;
@@ -396,7 +413,7 @@ final class Koromo {
         for (int i = 0; i < 7; i++) {
             float a = i / 6F * Mth.TWO_PI;
             for (int k = 0; k < 3; k++) {
-                v.set((k - 1) * 0.24F, 0.08F + Mth.cos(a) * 0.40F, -1.02F - Mth.sin(a) * (k == 1 ? 0.36F : 0.27F)).rotate(q).add(h.waist);
+                v.set((k - 1) * 0.24F, 0.08F + Mth.cos(a) * 0.40F, -1.02F * waist - Mth.sin(a) * (k == 1 ? 0.36F : 0.27F)).rotate(q).add(h.waist);
                 int o = (i * 3 + k) * 3;
                 wing[o] = v.x;
                 wing[o + 1] = v.y;

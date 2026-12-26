@@ -11,6 +11,8 @@ final class Hone {
     /** 腕の節の長さ */
     private static final float UPPER = 1.62F, FORE = 1.62F;
     float yaw;
+    /** 肩幅の割合 */
+    float girth = 1;
     final Quaternionf base = new Quaternionf(), hips = new Quaternionf(), chest = new Quaternionf(), head = new Quaternionf();
     final Vector3f pelvis = new Vector3f(), waist = new Vector3f(), ribs = new Vector3f(), neck = new Vector3f(), mask = new Vector3f();
     /** 0=右 1=左 */
@@ -32,10 +34,11 @@ final class Hone {
         ribs.set(0, 1.30F, 0).rotate(chest).add(waist);
         neck.set(0, 2.55F, 0).rotate(chest).add(waist);
         head.set(base).rotateX(lean * 0.45F).rotateZ(-sway * 0.6F).rotateY(twist * 0.35F).rotateY(g(c, Ch.MY) * Mth.DEG_TO_RAD).rotateX(g(c, Ch.MP) * Mth.DEG_TO_RAD).rotateZ(g(c, Ch.MR) * Mth.DEG_TO_RAD);
-        mask.set(0, 0.62F + g(c, Ch.MH), 0.30F + g(c, Ch.MZ)).rotate(chest).add(neck).add(new Vector3f(0, 0.42F, 0.12F).rotate(head));
+        // 面は、空の襟の前の宙に浮く。間には何もない
+        mask.set(0, 0.98F + g(c, Ch.MH), 0.62F + g(c, Ch.MZ)).rotate(chest).add(neck).add(new Vector3f(0, 0.42F, 0.12F).rotate(head));
         for (int s = 0; s < 2; s++) {
             int o = (s == 0 ? Ch.RX : Ch.LX).ordinal();
-            shoulder[s].set(s == 0 ? -1.18F : 1.18F, 2.02F, -0.02F).rotate(chest).add(waist);
+            shoulder[s].set((s == 0 ? -1.18F : 1.18F) * (0.4F + 0.6F * girth), 2.02F, -0.02F).rotate(chest).add(waist);
             hand[s].set(c[o], c[o + 1], c[o + 2]).rotate(base);
             reach(s);
             prop[s].set(base).rotateY(c[o + 3] * Mth.DEG_TO_RAD).rotateX(c[o + 4] * Mth.DEG_TO_RAD).rotateZ(c[o + 5] * Mth.DEG_TO_RAD).rotateY(c[o + 6] * Mth.DEG_TO_RAD);

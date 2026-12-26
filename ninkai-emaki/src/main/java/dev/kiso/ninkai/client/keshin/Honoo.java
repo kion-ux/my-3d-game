@@ -1,12 +1,8 @@
 package dev.kiso.ninkai.client.keshin;
 
-import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxDraw;
-import dev.kiso.ninkai.client.fx.FxEngine;
-import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxStyle;
-import dev.kiso.ninkai.keshin.Keshin;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,116 +14,9 @@ final class Honoo {
 
     private Honoo() {}
 
-    static FxRamp ramp(Keshin k) {
-        return switch (k) {
-            case HIOUGI -> FIRE;
-            case MIO -> FxRamp.WATER;
-            case CHIHAYA -> FxRamp.WIND;
-            default -> FxRamp.school(k.school);
-        };
-    }
-
-    static FxRamp deep(Keshin k) {
-        return switch (k) {
-            case HIOUGI -> FIRE_DEEP;
-            default -> ramp(k);
-        };
-    }
-
     /** 塗りの炎。模様は根元から先へ流れる */
     static FxStyle paint(FxRamp r, float u, float v, float speed) {
         return FxStyle.tile("flame", "noise").uvA(u, v).scrollA(speed, 0.003F).uvB(u * 1.4F, v + 1).scrollB(speed * 1.5F, -0.005F).warp(0.45F).calm(0.45F).ramp(r).glow(0.12F).bloom(0.35F).edgeSoft(0.08F);
-    }
-
-    /** 襟から面の後ろへ昇る、たてがみのような炎の束。根元は襟の中、先は風に流れて千切れる */
-    static final class Mane {
-        private static final int N = 9, J = 12;
-        private final Curl[] curls = new Curl[N];
-        private final FxStyle back, front;
-
-        Mane(Keshin k) {
-            back = paint(deep(k), 1.1F, 1, 0.055F).edge(0.10F, 0.34F);
-            front = paint(ramp(k), 1.3F, 1, 0.070F).edge(0.10F, 0.40F).bias(0.05F);
-            for (int i = 0; i < N; i++) curls[i] = new Curl(J, i);
-        }
-
-        void draw(FxDraw d, Vec3 neck, Vec3 up, Vec3 backward, Vec3 left, float size, float power, float dt) {
-            if (power <= 0.02F) return;
-            for (int i = 0; i < N; i++) {
-                float s = (i - (N - 1) / 2F) / ((N - 1) / 2F), in = 1 - s * s;
-                Vec3 root = neck.add(left.scale(s * 0.42 * size)).add(backward.scale((0.10 + 0.22 * in) * size)), dir = up.scale(1.0).add(left.scale(s * 0.95)).add(backward.scale(0.55 + 0.25 * in)).normalize();
-                float len = size * (1.9F + 1.0F * in + 0.25F * ((i * 37) % 5 - 2)) * (0.55F + 0.45F * power);
-                curls[i].advance(root, dir, len, dt);
-                float w = size * (0.40F + 0.16F * in) * (0.7F + 0.3F * power);
-                float gone = Mth.clamp(1 - power, 0, 1);
-                curls[i].draw(d, back.erode(0.10F + 0.9F * gone), w * 1.35F, i);
-                curls[i].draw(d, front.erode(0.20F + 0.8F * gone), w * 0.80F, i + 3);
-            }
-        }
-    }
-
-    /** 昇りながらうねる舌の1本。根元の動きに遅れて付いてくる */
-    static final class Curl {
-        private final int n, seed;
-        private final double[] x, y, z, vx, vy, vz;
-        private boolean fresh = true;
-        private double time;
-        private final FxPath path = new FxPath();
-
-        Curl(int n, int seed) {
-            this.n = n;
-            this.seed = seed;
-            x = new double[n];
-            y = new double[n];
-            z = new double[n];
-            vx = new double[n];
-            vy = new double[n];
-            vz = new double[n];
-        }
-
-        /** @param dt 進める tick（小数） */
-        void advance(Vec3 root, Vec3 dir, float len, float dt) {
-            double seg = len / (n - 1);
-            if (fresh || Mth.square(x[0] - root.x) + Mth.square(y[0] - root.y) + Mth.square(z[0] - root.z) > 400) {
-                for (int i = 0; i < n; i++) {
-                    x[i] = root.x + dir.x * seg * i;
-                    y[i] = root.y + dir.y * seg * i;
-                    z[i] = root.z + dir.z * seg * i;
-                }
-                fresh = false;
-            }
-            dt = Math.min(dt, 3);
-            time += dt;
-            int steps = Math.max(1, Mth.ceil(dt * 2));
-            double h = dt / steps;
-            for (int s = 0; s < steps && h > 0; s++) {
-                x[0] = root.x;
-                y[0] = root.y;
-                z[0] = root.z;
-                for (int i = 1; i < n; i++) {
-                    double k = i / (n - 1.0), a = Math.sin(time * 0.34 - k * 5.4 + seed * 1.9), b = Math.cos(time * 0.27 - k * 4.6 + seed * 2.7);
-                    // 根元の向きから、だんだん真上へ
-                    double dx = dir.x * (1 - 0.6 * k) + a * 0.42 * k, dy = dir.y * (1 - k) + k * 1.0, dz = dir.z * (1 - 0.6 * k) + b * 0.42 * k, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    double tx = x[i - 1] + dx / l * seg, ty = y[i - 1] + dy / l * seg, tz = z[i - 1] + dz / l * seg, f = 0.55 - 0.34 * k;
-                    x[i] += (tx - x[i]) * (1 - Math.pow(1 - f, h));
-                    y[i] += (ty - y[i]) * (1 - Math.pow(1 - f, h));
-                    z[i] += (tz - z[i]) * (1 - Math.pow(1 - f, h));
-                }
-            }
-        }
-
-        void draw(FxDraw d, FxStyle s, float width, int no) {
-            path.clear();
-            for (int i = 0; i < n; i++) {
-                float k = i / (n - 1F), w = width * (k < 0.3F ? 0.55F + 0.45F * Mth.sin(k / 0.3F * Mth.HALF_PI) : (float) Math.pow(1 - (k - 0.3F) / 0.7F, 0.9)) * (1 + 0.18F * Mth.sin((float) time * 0.5F - k * 8 + no * 2.1F));
-                path.add(x[i], y[i], z[i], Math.max(0.01F, w), 1);
-            }
-            d.ribbon(s, path);
-        }
-
-        Vec3 tip() {
-            return new Vec3(x[n - 1], y[n - 1], z[n - 1]);
-        }
     }
 
     /** 裾の下で回る炎の輪。地面に着かず、衣を下から照らす */

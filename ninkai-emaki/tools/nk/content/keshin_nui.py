@@ -235,8 +235,9 @@ def hiougi():
     # ---- 胴
     b = Cloth(1024, 512, .62, True)
     t = b.Y / b.h + .05 * vnoise(b.w, b.h, 90, 60, 3, True) + .03 * np.sin(b.X / b.w * math.tau * 3)
-    b.put(np.ones((b.h, b.w)), b.ramp(t, [(0, 0x3d070f), (.16, 0x6d0d17), (.38, 0xa5161c), (.60, 0xcf2c1d), (.80, 0xe8641f), (1, 0xf7a832)]), glow=0)
-    b.mat[..., 1] = .22 * smooth(.62, 1, t)
+    b.put(np.ones((b.h, b.w)), b.ramp(t, [(0, 0x24060d), (.16, 0x430a15), (.38, 0x6d0f1a), (.58, 0x9a171b), (.76, 0xcc331b), (.90, 0xe8641f), (1, 0xf7a832)]), glow=0)
+    b.mat[..., 1] = .22 * smooth(.70, 1, t)
+    b.mat[..., 2] *= .10 + .90 * smooth(.50, .96, t)
     scales(b, 32, .07)
     fire_layers(b, 498, 250, 40, 5)
     clouds(b, 150, 8, 9, spread=40)
@@ -257,7 +258,8 @@ def hiougi():
     s = Cloth(512, 384, .62)
     low = 1 - np.abs(s.Y - 192) / 192                      # 0=上の折り目 1=底
     t = .55 * low + .45 * s.X / s.w + .06 * vnoise(s.w, s.h, 70, 60, 9)
-    s.put(np.ones((s.h, s.w)), s.ramp(t, [(0, 0x5a0b15), (.3, 0x97141b), (.55, 0xc9271c), (.8, 0xe4561d), (1, 0xf59a2e)]))
+    s.put(np.ones((s.h, s.w)), s.ramp(t, [(0, 0x33070f), (.3, 0x5c0d18), (.55, 0x92161b), (.8, 0xcc3a1b), (1, 0xee8428)]))
+    s.mat[..., 2] *= .10 + .80 * smooth(.45, .95, t)
     scales(s, 32, .07)
     half = Cloth(512, 192, .62)
     half.col, half.mat = s.col[:192].copy(), s.mat[:192].copy()
@@ -393,7 +395,47 @@ def hiougi_ougi():
     return a, b, k
 
 
+def hiougi_byoubu():
+    """焔屏風: 六曲。金箔の地に、六枚を通して燃え上がる炎。上 512 段が表、次の 320 段が裏の唐紙、残りが漆の枠"""
+    c = Cloth(1024, 512, .45)
+    n = vnoise(1024, 512, 120, 90, 3) * .5 + vnoise(1024, 512, 30, 30, 4) * .3
+    leaf = 42.67
+    cell = (np.floor(c.X / leaf) * 7.3 + np.floor(c.Y / leaf) * 3.1) % 1.0
+    t = np.clip(.55 + .16 * n + .16 * (cell - .5) - .25 * c.Y / 512, 0, 1)
+    c.put(np.ones((512, 1024)), c.ramp(t, [(0, 0x7a4a12), (.35, 0xb8801f), (.6, 0xdcae3e), (.85, 0xf2d470), (1, 0xfdf0b0)]), gold=.75)
+    seam = np.minimum(np.abs((c.X % leaf) - leaf / 2), np.abs((c.Y % leaf) - leaf / 2))
+    c.shade((np.maximum(np.abs(c.X % leaf - leaf / 2), np.abs(c.Y % leaf - leaf / 2)) > leaf / 2 - 1.2) * -.12)
+    # 朱の日輪を扇で隠すように。左右へ墨の雲
+    d = np.hypot(c.X - 512, c.Y - 176)
+    c.put(smooth(104, 102.5, d), rgb(0xb8161a), gold=.05, silk=.6)
+    c.put(smooth(2.4, 1.0, np.abs(d - 108)), rgb(0x7a1015), gold=0)
+    clouds(c, 92, 5, 7, color=0x4a0d18, thick=12, spread=40)
+    clouds(c, 210, 12, 6, color=0x6e1220, thick=9, spread=30)
+    fan(c, 512, 236, 118, 0, 148, 13, art=fan_fire)
+    for x, y, r, q in ((150, 190, 58, -22), (874, 190, 58, 22), (316, 250, 44, 16), (708, 250, 44, -16)):
+        fan(c, x, y, r, q, 126, 9, art=fan_fire)
+    fire_layers(c, 512, 330, 58, 91, tones=((0x4c0a14, 0xb8802c), (0x8a121a, 0xd99c3a), (0xc92a1a, 0xf0c25a), (0xf0691f, 0xffdc88), (0xffb843, 0xfff4c4)), counts=(8, 10, 12, 14, 17))
+    c.mat[..., 1] = np.maximum(c.mat[..., 1], .35 * smooth(300, 512, c.Y))
+    for i in range(7):     # 一枚ごとの縁の錦
+        e = np.abs(c.X - i * 1024 / 6)
+        c.put(smooth(9, 8, e), rgb(0x2a0a14), gold=0, silk=.05)
+        c.put(smooth(1.6, .5, np.abs(e - 9.5)), rgb(0xf2c65e), gold=1)
+    for y0 in (0, 512):
+        e = np.abs(c.Y - y0)
+        c.put(smooth(11, 10, e), rgb(0x2a0a14), gold=0, silk=.05)
+        c.put(smooth(1.6, .5, np.abs(e - 11.5)), rgb(0xf2c65e), gold=1)
+    b = Cloth(1024, 320, .5)
+    b.put(np.ones((320, 1024)), rgb(0x3a0a16))
+    scales(b, 32, .12)
+    uroko(b, 64, rgb(0x5a121d), .6)
+    k = Cloth(1024, 192, .05)
+    k.put(np.ones((192, 1024)), rgb(0x120a0e), gold=.10)
+    k.put((k.Y > 128) * 1.0, k.ramp(np.clip(.5 + .3 * vnoise(1024, 192, 24, 12, 2), 0, 1), [(0, 0x7a4a12), (.5, 0xdcae3e), (1, 0xfdf0b0)]), gold=1)
+    return c, b, k
+
+
 KE = {'hiougi': hiougi}
+BYOUBU = {'hiougi': hiougi_byoubu}
 OUGI = {'hiougi': hiougi_ougi}
 
 
@@ -407,13 +449,24 @@ def write(name, parts):
     lum = col @ np.array([.3, .59, .11])
     q = np.round(lum * 26) / 26
     col = np.clip(col * ((q + .04) / (lum + .04))[..., None], 0, 1)
-    a = Image.fromarray((col * 255 + .5).astype(np.uint8))
+    # 襟の合わせ目の内は布が無い。覗くと、誰もいない
+    Y, X = np.mgrid[0:1024, 0:1024]
+    eri = np.array([(.5, 0), (.42, .05), (.34, .35), (.26, .95), (.185, 1.75), (.125, 2.6), (.08, 3.5), (.04, 4.4), (0, 5.3)])
+    row = np.clip(Y / 512 * 17, 0, 5.3)
+    u = np.interp(row, eri[:, 1], eri[:, 0])
+    f = X / 1024
+    hole = (Y < 512) & (Y / 512 * 17 < 5.2) & (np.minimum(f, 1 - f) < u - .004)
+    a = Image.fromarray(np.dstack([(col * 255 + .5).astype(np.uint8), np.where(hole, 0, 255).astype(np.uint8)]), 'RGBA')
     a.save(f'{OUT}/{name}_nui.png', optimize=True)
     Image.fromarray((np.round(mat * 15) / 15 * 255).astype(np.uint8)).save(f'{OUT}/{name}_nui_m.png', optimize=True)
     return a
 
 
 if __name__ == '__main__':
+    import keshin_nui_shiki as shiki
+    shiki.K = sys.modules['__main__']
+    KE.update(shiki.ROBES)
+    OUGI.update(shiki.PROPS)
     args = sys.argv[1:]
     view = None
     if '--view' in args:
@@ -425,11 +478,18 @@ if __name__ == '__main__':
         if view:
             im.save(f'{view}/{n}_nui.png')
         if n in OUGI:
-            a, b, k = OUGI[n]()
+            q = OUGI[n]()
             for what, tail in ((0, ''), (1, '_m')):
-                t = np.concatenate([(c.col, c.mat)[what] for c in (a, b, k)], 0)
+                t = np.concatenate([(c.col, c.mat)[what] for c in q], 0)
                 im = Image.fromarray((np.clip(t, 0, 1) * 255 + .5).astype(np.uint8))
                 im.save(f'{OUT}/{n}_ougi{tail}.png', optimize=True)
                 if view and not what:
                     im.save(f'{view}/{n}_ougi.png')
+        if n in BYOUBU:
+            q = BYOUBU[n]()
+            for what, tail in ((0, ''), (1, '_m')):
+                im = Image.fromarray((np.clip(np.concatenate([(c.col, c.mat)[what] for c in q], 0), 0, 1) * 255 + .5).astype(np.uint8))
+                im.save(f'{OUT}/{n}_byoubu{tail}.png', optimize=True)
+                if view and not what:
+                    im.save(f'{view}/{n}_byoubu.png')
         print(n, os.path.getsize(f'{OUT}/{n}_nui.png') // 1024, 'KB +', os.path.getsize(f'{OUT}/{n}_nui_m.png') // 1024, 'KB')

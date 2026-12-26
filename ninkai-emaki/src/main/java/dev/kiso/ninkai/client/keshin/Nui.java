@@ -46,10 +46,12 @@ final class Nui extends RenderType {
         }
     }
 
-    static final int CLOTH = 0, MASK = 1, FAN = 2;
+    static final int CLOTH = 0, MASK = 1, FAN = 2, SCREEN = 3;
     @Nullable private static ShaderInstance shader;
+    /** まとう者の場所（カメラからの相対）と、手前を透かす強さ */
+    static float veilX, veilY, veilZ, veil;
     private static final Map<Keshin, RenderType[]> TYPES = new EnumMap<>(Keshin.class);
-    private static final String[] TAILS = {"_nui", "_men", "_ougi"};
+    private static final String[] TAILS = {"_nui", "_men", "_ougi", "_byoubu"};
 
     private Nui(String n, VertexFormat f, VertexFormat.Mode m, int b, boolean c, boolean s, Runnable on, Runnable off) {
         super(n, f, m, b, c, s, on, off);
@@ -72,7 +74,7 @@ final class Nui extends RenderType {
     }
 
     private static RenderType type(Keshin k, int what) {
-        RenderType[] t = TYPES.computeIfAbsent(k, x -> new RenderType[3]);
+        RenderType[] t = TYPES.computeIfAbsent(k, x -> new RenderType[4]);
         if (t[what] == null) {
             ResourceLocation a = tex(k, what, false), b = tex(k, what, true);
             Minecraft.getInstance().getTextureManager().register(a, new Fine(a));
@@ -87,6 +89,7 @@ final class Nui extends RenderType {
                     set("Inner", iro.inner, iro.innerPower);
                     set("Rim", iro.rim, iro.rimPower);
                     set("Shade", iro.shade, iro.floor);
+                    shader.safeGetUniform("Veil").set(veilX, veilY, veilZ, veil);
                     shader.safeGetUniform("Time").set((float) (FxEngine.ticks() % 24000) + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
                 }, () -> { })).createCompositeState(false));
         }
@@ -97,7 +100,7 @@ final class Nui extends RenderType {
         shader.safeGetUniform(n).set((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F, a);
     }
 
-    /** 塗りの筆。what は {@link #CLOTH} {@link #MASK} {@link #FAN} */
+    /** 塗りの筆。what は {@link #CLOTH} {@link #MASK} {@link #FAN} {@link #SCREEN} */
     static Fude fude(MultiBufferSource buffers, Keshin k, int what, int light) {
         boolean plain = plain();
         return new Fude(buffers.getBuffer(plain ? RenderType.entityCutoutNoCull(tex(k, what, false)) : type(k, what)), what, light, plain);
@@ -110,6 +113,8 @@ final class Nui extends RenderType {
         private final boolean plain;
         /** 焼け落ち 0..1、中の灯り 0..1、染め */
         float burn, inner = 1;
+        /** 見ている本人の化身か（目の前に来た所を透かす） */
+        boolean own;
         int tint = 0xFFFFFF;
 
         private Fude(VertexConsumer out, int kind, int light, boolean plain) {
@@ -132,7 +137,7 @@ final class Nui extends RenderType {
                 out.addVertex(x, y, z, 0xFF000000 | tint, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
                 return;
             }
-            out.addVertex(x, y, z, Mth.clamp((int) (burn * 255), 0, 255) << 24 | tint, u, v, kind | Mth.clamp((int) (inner * 255), 0, 255) << 16, light, nx, ny, nz);
+            out.addVertex(x, y, z, Mth.clamp((int) (burn * 255), 0, 255) << 24 | tint, u, v, kind | (own ? 4 : 0) | Mth.clamp((int) (inner * 255), 0, 255) << 16, light, nx, ny, nz);
         }
     }
 
@@ -140,7 +145,7 @@ final class Nui extends RenderType {
     record Iro(int inner, float innerPower, int rim, float rimPower, int shade, float floor) {
         static Iro of(Keshin k) {
             return switch (k) {
-                case HIOUGI -> new Iro(0xFF7A1E, 0.85F, 0xFFC46A, 0.55F, 0x7A3A52, 0.62F);
+                case HIOUGI -> new Iro(0xFF7A1E, 0.85F, 0xFFC46A, 0.45F, 0x6A2436, 0.50F);
                 case MIO -> new Iro(0x3FB4E0, 0.70F, 0xBFF0FF, 0.50F, 0x4A5C92, 0.62F);
                 case CHIHAYA -> new Iro(0xBFE8D2, 0.50F, 0xF2FFF4, 0.45F, 0x7C8CA4, 0.66F);
                 case TOONARI -> new Iro(0x8C6CFF, 0.85F, 0xF6E27A, 0.60F, 0x3C3464, 0.58F);

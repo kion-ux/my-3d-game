@@ -87,7 +87,7 @@ class Men:
         q = np.round(lum * 30) / 30
         col = np.clip(col * ((q + .04) / (lum + .04))[..., None], 0, 1)
         tex[:H, :, :3], tex[:H, :, 3], m2[:H] = np.clip(col, 0, 1) * 255, a * 255, np.clip(mat, 0, 1) * 255
-        tex[H:, :, :3], tex[H:, :, 3], m2[H:] = np.clip(back, 0, 1) * 255, 255, np.clip(bmat, 0, 1) * 255
+        tex[H:, :, :3], tex[H:, :, 3], m2[H:] = np.clip(back, 0, 1) * 255, a[(np.arange(1280 - H) + .5).astype(float).__mul__(H / (1280 - H)).astype(int)] * 255, np.clip(bmat, 0, 1) * 255
         os.makedirs(OUT, exist_ok=True)
         os.makedirs(MESH, exist_ok=True)
         Image.fromarray(tex, 'RGBA').save(f'{OUT}/{name}_men.png', optimize=True)
@@ -219,7 +219,8 @@ def kintsugi(self, col, mat, pts, w=.012, seed=1):
 
 
 class Hiougi(Men):
-    """緋扇: 朱漆の笑い面。眉は炎、歯は金。三日月に笑う目"""
+    """緋扇: 胡粉の白に朱の隈、歯は金の笑い面。頬の隈は、目尻へ向けて開く扇の骨。薄い一枚の板として宙に浮く"""
+    depth = .40
 
     def sculpt(self, x, y):
         X = np.abs(x)
@@ -311,11 +312,10 @@ class Hiougi(Men):
     def paint(self, x, y):
         M, X = self.masks, np.abs(x)
         n1 = vnoise(W, H, 70, 70, 5) * .6 + vnoise(W, H, 22, 40, 6) * .4
-        t = np.clip(.56 - self.ao * .55 + .10 * self.n[..., 1] + .07 * n1, 0, 1)
-        col = np.stack([np.interp(t, [0, .25, .5, .75, 1], [rgb(k)[i] for k in (0x2a050a, 0x73101a, 0xb81d1d, 0xd8361f, 0xf06a35)]) for i in range(3)], -1)
+        t = np.clip(.66 - self.ao * .62 + .12 * self.n[..., 1] + .06 * n1, 0, 1)
+        col = np.stack([np.interp(t, [0, .25, .5, .75, 1], [rgb(k)[i] for k in (0x5a3a34, 0xb0907c, 0xe4d2ba, 0xf7eedc, 0xfffcf4)]) for i in range(3)], -1)
         mat = np.zeros((H, W, 3))
-        mat[..., 0] = .30           # 漆の艶
-        mat[..., 2] = .0
+        mat[..., 0] = .06           # 胡粉は照らない
 
         def put(m, c, gold=None, glow=0.0):
             m = np.clip(m, 0, 1)
@@ -326,12 +326,26 @@ class Hiougi(Men):
             mat[..., 1] = mat[..., 1] * (1 - m) + glow * m
         sh = np.clip(.62 - self.ao * .6 + .22 * self.n[..., 1], 0, 1)
         goldc = np.stack([np.interp(sh, [0, .3, .6, .85, 1], [rgb(k)[i] for k in (0x4a2508, 0x9c6218, 0xdba23a, 0xf7d67a, 0xfff4c8)]) for i in range(3)], -1)
-        # 根来: 出た所の朱がすれて、下の黒が覗く
-        wear = smooth(.35, .75, self.ridge + .30 * vnoise(W, H, 13, 13, 8) + .15 * vnoise(W, H, 5, 5, 9) - .12)
-        put(wear * .72 * (1 - M['mouth']), 0x2b0a0c, .25)
-        # 頬の紅と、彫りの底の墨
-        put(.38 * g(np.hypot(X - .60, y + .02), .24), 0xf4602c)
-        put(smooth(.26, .62, self.ao) * .75 * (1 - M['mouth']), 0x22060a, .1)
+        # 胡粉がすれて、下の朱が覗く。細かい貫入
+        wear = smooth(.45, .85, self.ridge + .30 * vnoise(W, H, 13, 13, 8) + .15 * vnoise(W, H, 5, 5, 9) - .16)
+        put(wear * .50 * (1 - M['mouth']), 0xa8402a)
+        crack = np.abs(vnoise(W, H, 46, 46, 17)) + .5 * np.abs(vnoise(W, H, 17, 17, 18))
+        put(smooth(.030, .010, crack) * .30 * (1 - M['mouth']), 0x8a6a58)
+        # 隈: 鼻の脇を要に、頬からこめかみへ扇の骨のように開く四筋の炎。片側は鋭く、片側はぼかす
+        kuma, soft = np.zeros((H, W)), np.zeros((H, W))
+        rays = [((.50, .13), (.66, .02), (.82, .02), (.95, .20)), ((.42, .09), (.62, -.10), (.84, -.12), (.97, .02)), ((.33, .07), (.54, -.20), (.80, -.28), (.95, -.20)), ((.24, .06), (.40, -.22), (.66, -.40), (.84, -.46)),
+                ((.15, .30), (.12, .46), (.16, .62), (.33, .62)), ((.62, .56), (.76, .54), (.88, .62), (.93, .80)), ((.10, .62), (.14, .84), (.34, 1.00), (.46, 1.16)), ((.0, -1.30), (.10, -1.20), (.12, -1.10), (.03, -1.00))]
+        for i, r in enumerate(rays):
+            d, al = seg(X, y, bez(r, 24))
+            w = (.046, .046, .044, .038, .044, .040, .046, .040)[i] * (np.sin(np.clip(al * .97 + .06, 0, 1) * math.pi) ** .5 * (1.15 - .55 * al))
+            kuma = np.maximum(kuma, smooth(w, w * .82, d))
+            soft = np.maximum(soft, g(d, w * 1.5 + .004) * .42)
+        keep = (1 - M['mouth']) * (1 - M['fan'])
+        put(soft * keep, 0xe2583a)
+        put(kuma * keep, 0xc01a1a, .22)
+        put(kuma * keep * smooth(.25, .7, self.ao), 0x6a0c14)
+        # 彫りの底の墨
+        put(smooth(.34, .72, self.ao) * .55 * (1 - M['mouth']), 0x4a2420, .05)
         put(M['lick'], goldc, .95)
         put(M['brow'], 0x120709, .4)
         d = ndimage.gaussian_filter(M['brow'], 1.2)
@@ -340,8 +354,8 @@ class Hiougi(Men):
         put(smooth(.075, .055, M['lid']) * .92, 0x160609, .3)
         put(smooth(.034, .024, M['lid']), goldc, 1)
         # 口
-        put(smooth(.080, .065, M['lip']) * (1 - M['mouth']), 0x7e0f16, .45)
-        put(smooth(.020, .010, M['lip']), goldc, 1)
+        put(smooth(.060, .045, M['lip']) * (1 - M['mouth']), 0x1a0a0c, .5)
+        put(smooth(.030, .020, M['lip']), goldc, 1)
         put(M['mouth'], 0x140305, .05)
         put(M['mouth'] * smooth(-.70, -.84, y) * (1 - M['teeth']), 0x8f1a1a, .3)
         put(M['teeth'], goldc, 1)
@@ -354,13 +368,15 @@ class Hiougi(Men):
         kintsugi(self, col, mat, [(-.99, .16), (-.80, .10), (-.70, -.04), (-.60, -.10), (-.56, -.24)], .013, 3)
         kintsugi(self, col, mat, [(-.70, -.04), (-.74, -.20), (-.70, -.33)], .010, 4)
         e = np.minimum(1, (1 - np.abs(self.s)) * 12)
-        put((1 - e) * .8, 0x1c0709, .2)
+        put((1 - e) * .9, goldc, 1)
         # 目の穴と、歯の間の暗がりの奥
         hole = M['eye'] * 1.0
         return col, mat, hole
 
 
-MEN = {'hiougi': Hiougi}
+import keshin_men_shiki  # noqa: E402
+
+MEN = {'hiougi': Hiougi, **keshin_men_shiki.make(Men, seg, g, kintsugi, W, H)}
 
 if __name__ == '__main__':
     args = sys.argv[1:]

@@ -13,6 +13,7 @@ uniform vec4 Inner;   // 中の力の色と強さ
 uniform vec4 Rim;     // 縁の光
 uniform vec4 Shade;   // 影の色と、暗い所でも見える底
 uniform float Time;
+uniform vec4 Veil;    // まとう者の場所（カメラからの相対）と、見る者の目の前を透かす強さ
 
 in float vertexDistance;
 in vec4 tint;
@@ -22,6 +23,7 @@ in vec3 at;
 in vec3 normal;
 in float inner;
 flat in int kind;
+flat in int own;
 
 out vec4 fragColor;
 
@@ -39,7 +41,25 @@ float value(vec2 p) {
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
+// 4x4 の網目
+float mesh(vec2 p) {
+    ivec2 i = ivec2(p) & 3;
+    int a = i.x ^ i.y, b = i.y;
+    return (float((a & 1) << 3 | (b & 1) << 2 | (a & 2) | (b & 2) >> 1) + 0.5) / 16.0;
+}
+
 void main() {
+    // 目の前をふさがない: 近い所と、まとう者・狙う先に重なる手前を、網目に透かす
+    float dist = length(at), veil = smoothstep(0.5, 1.5, dist);
+    if (own == 1 && Veil.w > 0.0) {
+        float len = max(length(Veil.xyz), 0.1);
+        vec3 ax = Veil.xyz / len;
+        float along = dot(at, ax), off = length(at - ax * along);
+        float body = mix(1.0, smoothstep(1.0, 2.4, off), smoothstep(len + 1.0, len - 0.8, along));
+        veil = min(veil, mix(0.10, 1.0, min(smoothstep(4.2, 7.6, dist), body)));
+        veil = mix(1.0, veil, Veil.w);
+    }
+    if (veil < 0.999 && mesh(gl_FragCoord.xy) > veil) discard;
     vec2 t = uv;
     bool back = !gl_FrontFacing;
     vec3 N = normalize(normal);
@@ -54,7 +74,15 @@ void main() {
         t.y += 0.4;
     }
     vec4 tex = lining > 0.5 ? textureLod(Sampler0, t, 0.0) : texture(Sampler0, t);
-    if (tex.a < 0.5) discard;
+    if (kind == 1 && tex.a < 0.5 && inner > 0.04 && t.y < 0.75) {
+        // 目の穴の奥: 誰もいない暗がりに、熾火だけがある
+        float em = value(uv * vec2(70.0, 90.0) + vec2(Time * 0.05, Time * 0.22)) * 0.6 + value(uv * vec2(24.0, 30.0) - vec2(0.0, Time * 0.10)) * 0.6;
+        vec3 hollow = vec3(0.030, 0.008, 0.012) + Inner.rgb * smoothstep(0.42, 0.95, em) * 1.15 * inner + vec3(1.0, 0.85, 0.55) * smoothstep(0.80, 1.05, em) * inner;
+        fragColor = vec4(back ? hollow * 0.4 : hollow, 1.0);
+        return;
+    }
+    if (tex.a < 0.5 && !(kind == 0 && back)) discard;
+    if (kind == 0 && back && texture(Sampler0, uv).a < 0.5) discard;
     vec3 mat = (lining > 0.5 ? textureLod(Sampler3, t, 0.0) : texture(Sampler3, t)).rgb;
 
     // 焼け落ち
@@ -89,7 +117,20 @@ void main() {
     float flick = 0.82 + 0.18 * value(vec2(Time * 0.11 + uv.x * 9.0, uv.y * 7.0 - Time * 0.16));
     float thin = mat.b * inner * Inner.a * flick;
     c += Inner.rgb * (base * 0.95 + 0.10) * thin * (0.25 + 0.75 * ndv * ndv) * (lining > 0.5 ? 1.5 : 1.0);
-    c = mix(c, base * (1.05 + 0.30 * flick) + Inner.rgb * 0.10, clamp(mat.g * (0.35 + 0.65 * inner), 0.0, 1.0));
+    // 襞の谷は、深い臙脂へ沈む（面の曲がり具合を画素の隣どうしで測る）
+    if (kind == 0) {
+        vec3 px = dFdx(at), py = dFdy(at), nx = dFdx(N), ny = dFdy(N);
+        float bend = dot(nx, px) / max(dot(px, px), 1e-6) + dot(ny, py) / max(dot(py, py), 1e-6);
+        float valley = clamp(-bend * 0.34, 0.0, 1.0), crest = clamp(bend * 0.22, 0.0, 1.0);
+        c = mix(c, base * Shade.rgb * 0.62 * lm, valley * 0.80 * (1.0 - lining));
+        c += base * crest * 0.22 * lm * (1.0 - lining);
+    }
+    // 衣の内は空洞。口（裾・袖口）に近い所だけ、熾火の色が残る
+    if (lining > 0.5) {
+        float mouth = uv.y < 0.5 ? smoothstep(0.30, 0.50, uv.y) : uv.x < 0.5 && uv.y < 0.875 ? smoothstep(0.32, 0.47, uv.x) : uv.y < 0.75 ? 0.55 : 0.8;
+        c = mix(vec3(0.045, 0.010, 0.016) * (0.6 + 0.8 * lm), c * 0.85, mouth * mouth);
+    }
+    c = mix(c, base * (1.05 + 0.30 * flick) + Inner.rgb * 0.10, clamp(mat.g * (0.35 + 0.65 * inner), 0.0, 1.0) * (1.0 - 0.8 * lining));
 
     // 輪郭の墨と、その内の縁光
     float w = kind == 0 ? 0.25 : 0.20;

@@ -241,7 +241,7 @@ public final class BodyState {
         lowR.to = holdS;
         armP.to = holdP * -0.9F;
         armR.to = holdR * 0.8F;
-        tired.to = hp > 0F && hp < e.getMaxHealth() * 0.25F ? 1F : 0F;
+        tired.to = hp > 0F && (hp < e.getMaxHealth() * 0.25F || dev.kiso.ninkai.keshin.KeshinState.breathless(e)) ? 1F : 0F;
 
         // 向きの遅れ
         hipYaw.to += Mth.wrapDegrees(e.yBodyRot - hipYaw.to);

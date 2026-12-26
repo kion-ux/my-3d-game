@@ -15,7 +15,11 @@ public final class OmoteItems {
     public static final Map<Keshin, DeferredItem<OmoteItem>> ALL = new EnumMap<>(Keshin.class);
 
     static {
-        for (Keshin k : Keshin.values()) if (k.ready()) ALL.put(k, NkItems.ITEMS.registerItem("omote_" + k.id, p -> new OmoteItem(k, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+        wear("omote_hiougi", Keshin.HIOUGI);
+    }
+
+    private static void wear(String id, Keshin k) {
+        ALL.put(k, NkItems.ITEMS.registerItem(id, p -> new OmoteItem(k, p), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     }
 
     private OmoteItems() {}

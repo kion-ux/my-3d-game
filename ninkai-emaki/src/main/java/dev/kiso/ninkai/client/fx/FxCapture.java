@@ -66,6 +66,11 @@ public final class FxCapture implements MultiBufferSource, VertexConsumer {
         return this;
     }
 
+    /** 採った面の写し。1面=4頂点×8個（x y z u v nx ny nz）。砕く・盛る・測るなど、点そのものが要る術のために */
+    public float[] faces() {
+        return Arrays.copyOf(data, size);
+    }
+
     public boolean isEmpty() {
         return size < 32;
     }

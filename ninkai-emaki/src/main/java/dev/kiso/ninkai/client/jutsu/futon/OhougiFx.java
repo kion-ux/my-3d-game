@@ -45,7 +45,7 @@ final class OhougiFx {
     private static final FxRamp KEMURI = FxRamp.stops(0F, 0x6A7084, 0.35F, 0xA9B0BC, 0.65F, 0xDEE0DE, 1F, 0xFFFFFF);
 
     /** 巻雲が渦を巻く、月の出の空。朱の扇が映える藍と、地平の淡い金 */
-    private static final SkyTone MAKIGUMO = SkyTone.of(0x131C44, 0x3E5A94, 0xEBCF9C).cloud(0.34F, 0x33426E, 0xFFF0CC).swirl(0.95F).streak(0xF6ECD4, 0.85F).glow(0xFFEFC4, 0.40F).land(0xC2CCEC, 0.34F, 0.22F).dim(0.16F);
+    private static final SkyTone MAKIGUMO = SkyTone.of(0x0E1638, 0x2A4484, 0xE0B070).cloud(0.42F, 0x232E5A, 0xDDB886).swirl(0.95F).streak(0xC2CCE6, 0.42F).glow(0xFFE2A8, 0.30F).land(0xB6C4EC, 0.38F, 0.22F).dim(0.24F);
     /** 影絵。扇の地紙と同じ朱の一色に、黒い扇と人 */
     private static final Kage SHU = Kage.of(0xC4301F, 0x140A12, 0xFFF1CE, 2).flip(1);
 
@@ -447,16 +447,15 @@ final class OhougiFx {
 
     private static void land(FxContext c, Vec3 at, Vec3 f, Vec3 r, FxGround g, float R) {
         FxRamp soil = c.dustRamp(at);
-        FxStyle roll = Kaze.ring(soil, 9, -0.12F).lit(0.6F).glow(0).bloom(0), cold = Kaze.ring(KEMURI, 9, -0.10F);
+        FxStyle cold = Kaze.ring(KEMURI, 9, -0.10F);
         hashiri(c, at, f, g);
-        // 巻き上がる土煙の輪と、その内側を転がる冷気
-        c.draw(24, (d, t, age) -> {
+        // 地を這う冷気の輪。煙は立ち昇らせず、低く外へ崩す
+        c.draw(18, (d, t, age) -> {
             float k = CoreCurve.out(t);
-            Kaze.torus(d.at(at.add(0, 0.5 + 0.7 * k, 0)), roll.erode(0.20F + 0.80F * CoreCurve.smooth((t - 0.20F) / 0.65F)), R * (0.65F + 0.45F * k), 0.35F + 0.40F * k, 48, 0.20F, age);
-            Kaze.torus(d.at(at.add(0, 0.35 + 0.3 * k, 0)), cold.erode(0.30F + 0.70F * CoreCurve.smooth(t)), R * (0.40F + 0.45F * k), 0.30F + 0.35F * k, 40, 0.18F, age + 20);
+            Kaze.torus(d.at(at.add(0, 0.25, 0)), cold.erode(0.30F + 0.70F * CoreCurve.smooth(t)), R * (0.40F + 0.55F * k), 0.32F + 0.20F * k, 40, 0.18F, age);
         });
         Kaze.dust(c, soil, 1.3F).at(at.add(0, 0.4, 0)).ring(R * 0.6F, 0.6F).outward().speed(0.18F, 0.36F).burst(14);
-        c.emit("smoke_billow").ramp(KEMURI).matte().soft(0.6F).at(at.add(0, 0.3, 0)).ring(R * 0.5F, 0.8F).outward().speed(0.08F, 0.18F).upward(8).drag(0.90F).life(30, 54).size(0.7F, 1.3F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.4F)).erode(Curve.of(0, 0.15F, 0.4F, 0.35F, 1, 1)).alpha(0.7F, Curve.HOLD_FADE).rotation(-60, 60).burst(16);
+        c.emit("smoke_billow").ramp(KEMURI).matte().soft(0.6F).at(at.add(0, 0.3, 0)).ring(R * 0.5F, 0.8F).outward().speed(0.16F, 0.34F).drag(0.90F).life(18, 34).size(0.5F, 0.9F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.4F)).erode(Curve.of(0, 0.15F, 0.4F, 0.35F, 1, 1)).alpha(0.7F, Curve.HOLD_FADE).rotation(-60, 60).burst(9);
         c.debris(at.add(0, 0.3, 0), Kaze.UP, 60, 0.62F, 26, 0.24F);
         haku(c, at.add(0, 1.2, 0), Kaze.UP, 85, 0.85F, 40);
         for (int i = 0; i < 24; i++) {

@@ -157,6 +157,7 @@ final class DaitoppuuFx {
             if (!fp) kasumi(d, at, a, te, front, tail);
             strokes(d, at, a, te, fp, front, tail, reach, wall);
             walls(d, at, a, te, fp, reach);
+            if (!fp) lead(d, at, a, te, reach);
             papers(d, at, a, te, fp, reach, wall);
             if (!fp) hat(d, at, a);
             grass(d, at, a, te, front, tail);
@@ -180,7 +181,6 @@ final class DaitoppuuFx {
                     float gap = CoreCurve.smooth((0.02F - 0.55F * Mth.sin(u * 3 * Mth.TWO_PI + ph * 2.3F) - 0.35F * Mth.sin(u * Mth.TWO_PI + ph)) / 0.7F);
                     o.erode = Mth.clamp((fp ? 1.45F : 1.05F) * (1 - v) + (v > 0.92F ? 0.25F : 0) + 0.72F * gap + 0.6F * (1 - CoreCurve.clamp(t / 4F)) * (first ? 0 : 1), 0, 1);
                 });
-                if (!fp || s > 5) kao(d, at.add(f.scale(Math.min(s, reach - 0.6F))), 0.50F + Math.min(2.1F, s * TAN * 0.60F), t, over, fp);
                 d.warpRing(p, big * 1.25F, 0.72F, 0.16F, (first ? 0.55F : 0.22F) * (1 - over));
             }
         }
@@ -190,21 +190,30 @@ final class DaitoppuuFx {
             float end = te < 0 ? 0 : CoreCurve.smooth(te / 14F), z0 = Math.max(0.9F, tail), z1 = front + 0.8F;
             if (z1 - z0 < 1) return;
             for (int k = 0; k < 2; k++) {
-                float wide = k == 0 ? 1.22F : 0.80F, ph = k * 2.4F;
+                float wide = k == 0 ? 1.12F : 0.74F, ph = k * 2.4F;
                 d.at(at).standOn(f).rotY(a * (k == 0 ? 1.6F : -2.3F)).lathe(haze.erode(0.16F + 0.10F * k + 0.74F * end), 32, 9, (u, v, o) -> {
                     float s = Mth.lerp(v, z0, z1), lump = 1 + 0.10F * Mth.sin(u * 3 * Mth.TWO_PI + s * 0.8F - a * 0.5F + ph);
                     o.set((0.12F + s * TAN * wide) * lump, s, 1, 0.62F + 0.32F * v);
-                    o.erode = Mth.clamp(0.34F + 0.40F * Mth.sin(u * 2 * Mth.TWO_PI + s * 0.35F - a * 0.22F + ph) + 0.35F * v * v * v, 0, 1);
+                    o.erode = Mth.clamp(0.34F + 0.40F * Mth.sin(u * 2 * Mth.TWO_PI + s * 0.35F - a * 0.22F + ph) + 0.62F * v * v * v, 0, 1);
                 });
             }
         }
 
+        /** 顔は暴風の先頭に居続け、息の一押しごとに前へ突き出す。払いはすべて、この顔の鬣になる */
+        private void lead(FxDraw d, Vec3 at, float a, float te, float reach) {
+            float far = Math.max(1.2F, reach - 2.6F), beat = Mth.positiveModulo(a, 9.5F), kick = (float) Math.exp(-beat * 0.42F) * CoreCurve.clamp(beat / 1.2F), s = Math.min(far, 0.4F + a * (float) Daitoppuu.FRONT * 0.95F);
+            boolean there = s >= far;
+            float run = te < 0 ? 0 : te * 0.75F, size = (0.45F + 1.45F * CoreCurve.smooth(s / 9F)) * (1 + 0.10F * kick * (there ? 1 : 0));
+            Vec3 p = at.add(f.scale(s + (there ? 0.9F * kick + 0.25F * Mth.sin(a * 0.33F) : 0) + run)).add(u.scale(0.25F * size + 0.14F * Mth.sin(a * 0.21F)));
+            kao(d, p, size, a, te < 0 ? 0 : CoreCurve.clamp(te / 13F));
+        }
+
         /** 風の先頭の顔。天狗のように反り上がった長い鼻、せり出す眉、落ち窪んだ眼。鬣は後ろへ千切れていく */
-        private void kao(FxDraw d, Vec3 p, float size, float t, float over, boolean fp) {
+        private void kao(FxDraw d, Vec3 p, float size, float t, float over) {
             float grow = size * CoreCurve.out((t + 1) / 4F), gone = CoreCurve.smooth(over * 1.25F);
             if (gone >= 1) return;
             d.at(p).cloth(face.erode(0.02F + 0.98F * gone), 44, 26, (u, v, o) -> {
-                float th = (u * 2 - 1) * Mth.PI, sx = Mth.sin(th), cy = Mth.cos(th), at = Math.abs(th), rad, z, up, heat, er = fp ? 0.72F : 0;
+                float th = (u * 2 - 1) * Mth.PI, sx = Mth.sin(th), cy = Mth.cos(th), at = Math.abs(th), rad, z, up, heat, er = 0;
                 if (v < 0.36F) {
                     float n = v / 0.36F, tip = 1 - n;
                     rad = 0.03F + 0.19F * (float) Math.pow(n, 0.6);
@@ -219,9 +228,9 @@ final class DaitoppuuFx {
                     heat = 0.66F + 0.16F * cy + 0.34F * brow - 0.72F * eye - 0.60F * mouth + 0.18F * cheek;
                 } else {
                     float n = (v - 0.74F) / 0.26F, lock = 0.5F + 0.5F * Mth.sin(th * 9 + 1.3F * Mth.sin(th * 2));
-                    rad = 0.92F + (0.42F + 0.34F * lock) * n + 0.06F * Mth.sin(n * 7 - t * 1.4F + th * 3);
-                    z = -0.14F - (1.7F + 1.6F * lock) * n;
-                    up = 0.34F * n * n;
+                    rad = 0.92F + (0.06F + 0.20F * lock) * n + 0.05F * Mth.sin(n * 7 - t * 1.4F + th * 3);
+                    z = -0.14F - (0.7F + 1.25F * lock) * n;
+                    up = 0.20F * n * n;
                     heat = 0.58F + 0.42F * lock - 0.15F * n;
                     er = Mth.clamp(n * n * (1.05F - 0.55F * lock) + 0.45F * n * (1 - lock), 0, 1);
                 }
@@ -254,7 +263,7 @@ final class DaitoppuuFx {
                 int fat = i / 5 * 2 + i % 5;
                 float ang = (thin ? Mth.frac(i * 0.381966F + turn * 0.27F) : (fat + 0.35F * Mth.frac(seed * 0.44F) + turn * 0.37F) / 7F) * Mth.TWO_PI, rho = thin ? 0.35F + 0.65F * Mth.frac(seed * 0.618F) : 0.74F + 0.26F * Mth.frac(seed * 0.618F), wid = (thin ? 0.10F : 0.62F + 0.42F * Mth.frac(seed * 0.347F)) * (fp ? 0.6F : 1), bend = (Mth.frac(seed * 0.71F) - 0.5F) * 0.7F, curl = 0.46F + 0.34F * Mth.frac(seed * 0.29F);
                 if (fp) rho = 0.95F + 0.35F * Mth.frac(seed * 0.618F);
-                float s0 = (fp ? 1.6F : 0.02F) + (thin ? 2.6F : 0.4F) * Mth.frac(seed * 0.53F), s1 = Math.min(reach + 1.2F, (thin ? 7F : 8.5F) + 4.5F * Mth.frac(seed * 0.83F)), head = 1.05F * CoreCurve.out(q * 2.1F), end = CoreCurve.smooth((q - 0.42F) / 0.58F), rr = rho, aa = ang, ph = i;
+                float s0 = (fp ? 1.6F : 0.02F) + (thin ? 2.6F : 0.4F) * Mth.frac(seed * 0.53F), s1 = Math.min(reach + 1.2F, (thin ? 7F : fp ? 8.5F : 7.2F) + (thin || fp ? 4.5F : 3.2F) * Mth.frac(seed * 0.83F)), head = 1.05F * CoreCurve.out(q * 2.1F), end = CoreCurve.smooth((q - 0.42F) / 0.58F), rr = rho, aa = ang, ph = i;
                 boolean roll = !thin && !wall;
                 d.at(at).cloth((thin ? hair : stroke).erode(0.03F + 0.72F * end), 40, thin ? 2 : 5, (w, v, o) -> {
                     float k = Math.min(1, w / 0.66F), s = s0 + (s1 - s0) * k + 2.2F * q, side = (v - 0.5F) * wid * (0.30F + 1.0F * Mth.sin(Mth.PI * Mth.clamp(0.16F + w * 0.80F, 0, 1))) * (1 + s * 0.05F) * (w > 0.62F ? 1 - 0.90F * CoreCurve.smooth((w - 0.62F) / 0.38F) : 1);
@@ -353,7 +362,7 @@ final class DaitoppuuFx {
                 FxRamp ramp = soil.computeIfAbsent(key, k -> Optional.ofNullable(Kaze.grass(c, new Vec3(x, y, z)))).orElse(null);
                 if (ramp == null) continue;
                 float edge = CoreCurve.clamp((float) (0.3 + s * TAN * 0.92 - w) * 1.6F), born = CoreCurve.back((float) (front - s) / 2.5F), wave = 0.5F + 0.5F * Mth.sin((float) s * 1.1F - a * 0.85F + (h & 7) * 0.2F), up = te < 0 ? 0 : CoreCurve.clamp((float) (tail * 1.4F - s) / 9F);
-                float lie = Mth.clamp((0.62F + 0.45F * wave) * born * (0.5F + 0.5F * edge) - 0.7F * up, 0, 1.1F), size = (0.32F + 0.24F * ((h >> 16 & 15) / 15F)) * edge * Math.min(1, born * 1.4F);
+                float lie = Mth.clamp((0.62F + 0.45F * wave) * born * (0.5F + 0.5F * edge) - 0.7F * up, 0, 1.1F), size = (0.42F + 0.26F * ((h >> 16 & 15) / 15F)) * edge * Math.min(1, born * 1.4F);
                 if (size < 0.05F) continue;
                 int k = h & 3;
                 if (kusa[k] == null) kusa[k] = Kaze.kusa(ramp, k);

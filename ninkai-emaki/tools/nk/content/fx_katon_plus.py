@@ -156,7 +156,7 @@ def sanjaku_zutsu():
 def zutsu_moves():
     """chiru: 撃ち終えた筒。口の箍が弾け、残りの箍が順に滑り落ち、板が花のように開いて倒れる"""
     m = Moves('sanjaku_zutsu/chiru', 46)
-        for j, y in enumerate(YS):
+    for j, y in enumerate(YS):
         t0 = 2 + (5 - j) * 2.4
         m.k(0, **{f'taga{j}_pos': (0, 0, 0)}, **{f'taga{j}': (0, 0, 0)})
         m.k(t0, 'linear', **{f'taga{j}_pos': (0, 0, 0)}, **{f'taga{j}': (0, 0, 0)})

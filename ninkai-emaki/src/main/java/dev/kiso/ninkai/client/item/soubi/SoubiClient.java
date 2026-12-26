@@ -35,6 +35,8 @@ public final class SoubiClient {
 
     public static void init(IEventBus modBus) {
         NkWearables.inView("wear/soubi/");
+        NkWearables.snugInView("wear/soubi/haori_", 0.74F);
+        MeiFx.register();
         for (SoubiItems.Piece p : SoubiItems.ARMOR) {
             EquipmentSlot slot = p.type().getSlot();
             NkWearables.provide((e, out) -> {

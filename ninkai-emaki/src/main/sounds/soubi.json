@@ -303,5 +303,80 @@
         "attenuation_distance": 18
       }
     ]
+  },
+  "soubi.mei_okibi": {
+    "subtitle": "subtitles.ninkai.soubi.mei_okibi",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/mei_okibi_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:soubi/mei_okibi_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "soubi.mei_wasurejio": {
+    "subtitle": "subtitles.ninkai.soubi.mei_wasurejio",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/mei_wasurejio_1",
+        "volume": 0.95,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:soubi/mei_wasurejio_2",
+        "volume": 0.95,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "soubi.mei_nowaki": {
+    "subtitle": "subtitles.ninkai.soubi.mei_nowaki",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/mei_nowaki_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:soubi/mei_nowaki_2",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "soubi.mei_yukiokoshi": {
+    "subtitle": "subtitles.ninkai.soubi.mei_yukiokoshi",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/mei_yukiokoshi_1",
+        "attenuation_distance": 44
+      },
+      {
+        "name": "ninkai:soubi/mei_yukiokoshi_2",
+        "attenuation_distance": 44
+      },
+      {
+        "name": "ninkai:soubi/mei_yukiokoshi_3",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "soubi.mei_yamanemuri": {
+    "subtitle": "subtitles.ninkai.soubi.mei_yamanemuri",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/mei_yamanemuri_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:soubi/mei_yamanemuri_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:soubi/mei_yamanemuri_3",
+        "attenuation_distance": 36
+      }
+    ]
   }
 }

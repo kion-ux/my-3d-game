@@ -80,6 +80,25 @@ public final class NkWearables {
         IN_VIEW.add(prefix);
     }
 
+    private static final Map<String, Float> SNUG = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 袖の大きな羽織り物を、一人称の腕でだけ細く短くする（視界をふさがないように）。k=腕の芯からの太さの倍率 */
+    public static void snugInView(String prefix, float k) {
+        SNUG.put(prefix, k);
+    }
+
+    private static void snug(ResourceLocation model, NkModel.Bone b, Matrix4f out) {
+        if (SNUG.isEmpty()) return;
+        for (Map.Entry<String, Float> s : SNUG.entrySet()) {
+            if (!model.getPath().startsWith(s.getKey())) continue;
+            boolean arm = b.name.startsWith("arm_");
+            if (!arm && !b.name.startsWith("forearm_")) return;
+            float k = s.getValue(), core = arm ? b.name.endsWith("_l") ? -1F : 1F : 0F;
+            out.translate(core, 0F, 0F).scale(k, arm ? 1F : 0.5F + 0.5F * k, k).translate(-core, 0F, 0F);
+            return;
+        }
+    }
+
     private static boolean inView(ResourceLocation model) {
         for (String s : IN_VIEW) if (model.getPath().startsWith(s)) return true;
         return false;
@@ -133,6 +152,7 @@ public final class NkWearables {
                 m.hidden[b.index] = !on; // 親(胴)を隠しても、腕と脚は残す
                 boolean mine = on && body.test(b.name, bone);
                 if (mine && slim) slim(b, bone);
+                if (mine) snug(MODELS.get(i), b, bone);
                 m.external(b.index, mine ? bone : null);
             }
             m.dissolve = 0F;

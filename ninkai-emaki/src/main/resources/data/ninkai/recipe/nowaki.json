@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "ninkai:youkai_no_akashi"
+ },
+ "base": {
+  "item": "ninkai:naginata"
+ },
+ "addition": {
+  "item": "minecraft:breeze_rod"
+ },
+ "result": {
+  "id": "ninkai:nowaki"
+ }
+}

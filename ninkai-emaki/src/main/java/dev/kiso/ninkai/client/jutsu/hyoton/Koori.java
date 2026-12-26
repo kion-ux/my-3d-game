@@ -21,7 +21,14 @@ final class Koori {
     /** 雪煙 */
     static final FxRamp KEMURI = FxRamp.stops(0F, 0x5B7894, 0.30F, 0x92AEC6, 0.60F, 0xCBDCE9, 1F, 0xF9FCFF);
 
+    /** 氷の縁に出る淡い虹 */
+    static final FxRamp NIJI = FxRamp.stops(0F, 0xFF7F9E, 0.18F, 0xFFC27A, 0.34F, 0xF4FF9A, 0.50F, 0x86FFC8, 0.66F, 0x7CD0FF, 0.82F, 0xB09AFF, 1F, 0xFFB4F0);
+
     private Koori() {}
+
+    static FxStyle niji() {
+        return FxStyle.glow().ramp(NIJI).heat(1).glow(0.8F).bloom(0.5F).lit(0).soft(0).bias(0.01F);
+    }
 
     static float hash(int i) {
         int h = i * 374761393;
@@ -50,7 +57,7 @@ final class Koori {
     /** 地を割るように育つ霜の羽。grow tick で開き、life tick で縁から欠けて消える */
     static void hana(FxContext c, Vec3 at, float size, int delay, int grow, int life) {
         FxStyle s = shimo(c.random.nextInt(3));
-        float yaw = c.rand(0, 360), h = c.rand(0.85F, 1.15F);
+        float yaw = c.rand(0, 360), h = c.rand(0.64F, 0.86F);
         c.draw(delay, grow + life, (d, t, age) -> d.decal(s.heat(h).erode(1 - smoothOut(age / grow)).alpha(1 - Mth.clamp((age - grow - life + 14) / 14, 0, 1)), at, size, yaw, 1.4F));
     }
 

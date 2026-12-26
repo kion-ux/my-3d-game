@@ -16,6 +16,39 @@ final class Kudake {
         void at(float x, float y, float z, int i, float[] out);
     }
 
+    /** 欠片を大きな塊へまとめる。負なら、どの塊にも入れず初めから粉々 */
+    interface Kumi {
+        int of(float x, float y, float z);
+    }
+
+    /** 塊ひとつの動き。c=塊の真ん中。out: 0..2 初速、3 遅れ、4 倒れる速さ(ラジアン/tick)、5..7 倒れる軸、8 宙で割れるまでの tick */
+    interface Oshi {
+        void at(int g, float cx, float cy, float cz, float[] out);
+    }
+
+    /** 塊の動き。割れるまでは元の形のまま落ち、地に着くか時が来ると欠片へほどける */
+    static final class Katamari {
+        final float[][] mid, move;
+        /** 割れる時刻と、その時の真ん中 */
+        final float[] when;
+        final float[][] at;
+        /** 地に当たって割れた塊か */
+        final boolean[] hit;
+
+        private Katamari(int n) {
+            mid = new float[n][];
+            move = new float[n][];
+            when = new float[n];
+            at = new float[n][];
+            hit = new boolean[n];
+        }
+    }
+
+    private int[] kumi;
+    private Katamari katamari;
+    private float[] niji = new float[0];
+    private int drawn;
+
     private final float[] src;
     private final float[] mid, vel;
     private final Vector3f[] axis;
@@ -31,7 +64,8 @@ final class Kudake {
     Kudake(Kata k, float size, int max, int seed, Push push) {
         float s = size;
         int c;
-        while ((c = tally(k, s)) > max) s *= 1.18F;
+        // 面の数より少なくは割れない。面ひとつが欠片ひとつになったら、そこで止める
+        while ((c = tally(k, s)) > max && c > k.faces()) s *= 1.18F;
         count = c;
         src = new float[c * 36];
         mid = new float[c * 3];
@@ -81,6 +115,72 @@ final class Kudake {
         buf = new float[count * 36];
     }
 
+    /** 塊にまとめる。same を渡すと、別の型の塊と同じ動きをさせる（氷と、その上の雪など） */
+    Katamari matomeru(int groups, Kumi of, Oshi push, @javax.annotation.Nullable Katamari same) {
+        kumi = new int[count];
+        float[][] sum = new float[groups][5];
+        for (float[] f : sum) f[4] = 1e6F;
+        for (int i = 0; i < count; i++) {
+            int g = kumi[i] = of.of(mid[i * 3], mid[i * 3 + 1], mid[i * 3 + 2]);
+            if (g < 0) continue;
+            for (int e = 0; e < 3; e++) sum[g][e] += mid[i * 3 + e];
+            sum[g][3]++;
+            sum[g][4] = Math.min(sum[g][4], mid[i * 3 + 1]);
+        }
+        if (same != null) return katamari = same;
+        Katamari k = new Katamari(groups);
+        for (int g = 0; g < groups; g++) {
+            float n = Math.max(1, sum[g][3]);
+            float[] c = k.mid[g] = new float[]{sum[g][0] / n, sum[g][1] / n, sum[g][2] / n}, out = k.move[g] = new float[9];
+            out[6] = 1;
+            out[8] = 999;
+            push.at(g, c[0], c[1], c[2], out);
+            float high = Math.max(0.2F, c[1] - Math.max(0, c[1] - sum[g][4]) * 0.55F - floor), fall = (out[1] + Mth.sqrt(out[1] * out[1] + 2 * gravity * high)) / gravity;
+            k.hit[g] = fall < out[8];
+            float t = Math.min(fall, out[8]);
+            k.when[g] = out[3] + t;
+            k.at[g] = new float[]{c[0] + out[0] * t, c[1] + out[1] * t - gravity * t * t * 0.5F, c[2] + out[2] * t};
+        }
+        return katamari = k;
+    }
+
+    private static float tilt(float w, float t) {
+        return w * t * t / (t + 5);
+    }
+
+    /** 塊のまま動いている欠片の場所と向き。ほどけていれば、その後の tick を返し p q に始まりを入れる。まだなら負 */
+    private float katamari(int i, float age) {
+        int g = kumi[i];
+        float[] c = katamari.mid[g], m = katamari.move[g];
+        float brk = katamari.when[g], t = Math.max(0, Math.min(age, brk) - m[3]);
+        q.setAngleAxis(tilt(m[4], t), m[5], m[6], m[7]);
+        q.transform(p.set(mid[i * 3] - c[0], mid[i * 3 + 1] - c[1], mid[i * 3 + 2] - c[2]));
+        p.add(c[0] + m[0] * t, c[1] + m[1] * t - gravity * t * t * 0.5F, c[2] + m[2] * t);
+        return age - brk;
+    }
+
+    /** 割れ口の細い縁に、氷の虹を差す。{@link #draw} の直後に、同じ場所で呼ぶ */
+    void niji(FxDraw d, FxStyle s, int step, float width) {
+        if (niji.length < drawn) niji = new float[drawn];
+        int n = 0;
+        for (int o = 0; o + 36 <= drawn; o += 36 * step) {
+            float hue = (Koori.hash(o) * 0.75F + 0.35F * Math.abs(buf[o + 1] - buf[o + 10])) % 0.92F;
+            for (int e = 0; e < 4; e++) {
+                int a = o + (e == 0 || e == 3 ? 0 : 9), b = o + (e == 0 || e == 3 ? 27 : 18);
+                float k = e < 2 ? -0.01F : width;
+                for (int j = 0; j < 3; j++) niji[n + j] = Mth.lerp(k, buf[a + j], buf[b + j]);
+                niji[n + 3] = 0.5F;
+                niji[n + 4] = 0.5F;
+                niji[n + 5] = 1;
+                niji[n + 6] = hue + (e % 2) * 0.12F;
+                niji[n + 7] = 1;
+                niji[n + 8] = buf[a + 8];
+                n += 9;
+            }
+        }
+        if (n > 0) d.facets(s, niji, n, 0, 1, 0, 0);
+    }
+
     private static int cells(float[] v, int f, int a, int b, int c, int d, float s) {
         float l = Math.max(len(v, f + a, f + b), len(v, f + c, f + d));
         return Mth.clamp(Mth.ceil(l / s), 1, 12);
@@ -101,25 +201,35 @@ final class Kudake {
     void draw(FxDraw d, FxStyle s, float age, float hot, float sx, float sy, float sz, float gain) {
         int n = 0;
         for (int i = 0; i < count; i++) {
-            float t = age - vel[i * 5 + 3];
-            float x = mid[i * 3], y = mid[i * 3 + 1], z = mid[i * 3 + 2], er = 0, h = 0;
+            boolean g = kumi != null && kumi[i] >= 0;
+            float t = g ? katamari(i, age) : age - vel[i * 5 + 3];
+            float x = g ? p.x : mid[i * 3], y = g ? p.y : mid[i * 3 + 1], z = g ? p.z : mid[i * 3 + 2], er = 0, h = 0, top = y, vx = vel[i * 5], vy = vel[i * 5 + 1], vz = vel[i * 5 + 2];
+            if (g && t > 0) {
+                float[] m = katamari.move[kumi[i]];
+                boolean hit = katamari.hit[kumi[i]];
+                float f = katamari.when[kumi[i]] - m[3];
+                vx += m[0] * 0.8F;
+                vz += m[2] * 0.8F;
+                vy = hit ? Math.abs(vy) * 1.6F : vy + m[1] - gravity * f * 0.55F;
+            }
             if (t > 0) {
                 // 空気に押されて、速さは少しずつ落ちる
                 float k = t / (1 + (1 - drag) * t);
-                x += vel[i * 5] * k;
-                z += vel[i * 5 + 2] * k;
-                y += vel[i * 5 + 1] * k - gravity * t * t * 0.5F / (1 + 0.006F * t);
+                x += vx * k;
+                z += vz * k;
+                y += vy * k - gravity * t * t * 0.5F / (1 + 0.006F * t);
                 h = hot * Math.max(0, 1 - t / 7);
                 if (y < floor + 0.05F) {
                     // 地に着いた時刻からの長さをおおよそで求め、伏せて欠けていく
-                    float fall = Mth.sqrt(Math.max(0, 2 * (mid[i * 3 + 1] - floor) / gravity)) + Math.max(0, vel[i * 5 + 1] / gravity) * 1.4F, down = t - fall;
+                    float fall = Mth.sqrt(Math.max(0, 2 * (top - floor) / gravity)) + Math.max(0, vy / gravity) * 1.4F, down = t - fall;
                     y = floor + 0.04F + 0.05F * Koori.hash(i);
                     er = Mth.clamp(down / rest, 0.0F, 1);
                     t = Math.min(t, fall);
                     if (er >= 1) continue;
                 }
-                q.setAngleAxis(vel[i * 5 + 4] * t, axis[i].x, axis[i].y, axis[i].z);
-            } else q.identity();
+                if (g) q.rotateAxis(vel[i * 5 + 4] * t, axis[i]);
+                else q.setAngleAxis(vel[i * 5 + 4] * t, axis[i].x, axis[i].y, axis[i].z);
+            } else if (!g) q.identity();
             for (int e = i * 36; e < i * 36 + 36; e += 9) {
                 q.transform(p.set(src[e], src[e + 1], src[e + 2]));
                 buf[n] = p.x + x;
@@ -134,6 +244,7 @@ final class Kudake {
                 n += 9;
             }
         }
+        drawn = n;
         d.facets(s, buf, n, sx, sy, sz, gain);
     }
 }

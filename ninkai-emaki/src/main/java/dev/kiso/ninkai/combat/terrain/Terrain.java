@@ -374,6 +374,17 @@ public final class Terrain {
         if (!ops.isEmpty()) submit(ops, center, Vec3.ZERO);
     }
 
+    /** 水面を凍らせて、上を歩けるようにする。時間が来れば水へ戻る */
+    public void freeze(Vec3 center, double radius, BlockState ice) {
+        if (!canDestroy()) return;
+        List<Op> ops = new ArrayList<>();
+        forGround(center, radius, (top, d) -> {
+            BlockState now = level.getBlockState(top);
+            if (now.getBlock() instanceof LiquidBlock && now.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && now.getFluidState().isSource()) ops.add(new Op(top, ice, d, false));
+        });
+        if (!ops.isEmpty()) submit(ops, center, Vec3.ZERO);
+    }
+
     /** 地面の上に薄い物（雪の層・絨毯など）を敷く */
     public void cover(Vec3 center, double radius, Palette palette) {
         if (!canDestroy()) return;

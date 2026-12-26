@@ -1,0 +1,30 @@
+{
+ "name": "SM_Ground_21",
+ "file": "Env/SM_Ground_21.fbx",
+ "tris": 3886,
+ "verts": 4838,
+ "slots": [
+  "MI_Cobble",
+  "MI_Flagstone",
+  "MI_GravelWet",
+  "MI_StoneTrim"
+ ],
+ "size_cm": [
+  4052.56,
+  4024.4,
+  715.13
+ ],
+ "min_cm": [
+  -2004.75,
+  -2000.0,
+  -700.0
+ ],
+ "max_cm": [
+  2047.81,
+  2024.4,
+  15.13
+ ],
+ "collisions": 5,
+ "vcol": true,
+ "uv": 1
+}

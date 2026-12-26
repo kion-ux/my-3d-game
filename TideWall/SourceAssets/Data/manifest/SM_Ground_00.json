@@ -1,0 +1,28 @@
+{
+ "name": "SM_Ground_00",
+ "file": "Env/SM_Ground_00.fbx",
+ "tris": 1342,
+ "verts": 807,
+ "slots": [
+  "MI_Cobble",
+  "MI_MossGround"
+ ],
+ "size_cm": [
+  4000.0,
+  4000.0,
+  4.25
+ ],
+ "min_cm": [
+  -2000.0,
+  -2000.0,
+  -2.61
+ ],
+ "max_cm": [
+  2000.0,
+  2000.0,
+  1.65
+ ],
+ "collisions": 2,
+ "vcol": true,
+ "uv": 1
+}

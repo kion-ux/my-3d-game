@@ -1,0 +1,30 @@
+{
+ "name": "SM_Ground_40",
+ "file": "Env/SM_Ground_40.fbx",
+ "tris": 2016,
+ "verts": 1830,
+ "slots": [
+  "MI_Cobble",
+  "MI_MossGround",
+  "MI_StoneTrim",
+  "MI_StoneRubble"
+ ],
+ "size_cm": [
+  4000.0,
+  4000.0,
+  203.63
+ ],
+ "min_cm": [
+  -2000.0,
+  -2000.0,
+  -2.27
+ ],
+ "max_cm": [
+  2000.0,
+  2000.0,
+  201.35
+ ],
+ "collisions": 3,
+ "vcol": true,
+ "uv": 1
+}

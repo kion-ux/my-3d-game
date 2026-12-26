@@ -1,0 +1,27 @@
+{
+ "name": "SM_Ground_Far",
+ "file": "Env/SM_Ground_Far.fbx",
+ "tris": 23036,
+ "verts": 18463,
+ "slots": [
+  "MI_MossGround"
+ ],
+ "size_cm": [
+  210100.0,
+  210000.0,
+  3039.95
+ ],
+ "min_cm": [
+  -196000.0,
+  -105000.0,
+  -372.49
+ ],
+ "max_cm": [
+  14100.0,
+  105000.0,
+  2667.47
+ ],
+ "collisions": 0,
+ "vcol": true,
+ "uv": 1
+}

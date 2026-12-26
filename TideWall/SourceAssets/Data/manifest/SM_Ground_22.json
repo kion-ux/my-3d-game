@@ -1,0 +1,33 @@
+{
+ "name": "SM_Ground_22",
+ "file": "Env/SM_Ground_22.fbx",
+ "tris": 5874,
+ "verts": 8470,
+ "slots": [
+  "MI_Cobble",
+  "MI_Flagstone",
+  "MI_GravelWet",
+  "MI_MossGround",
+  "MI_StoneTrim",
+  "MI_StoneRubble",
+  "MI_StoneAshlar"
+ ],
+ "size_cm": [
+  4090.96,
+  4181.67,
+  714.01
+ ],
+ "min_cm": [
+  -2046.84,
+  -2015.0,
+  -700.0
+ ],
+ "max_cm": [
+  2044.12,
+  2166.67,
+  14.01
+ ],
+ "collisions": 10,
+ "vcol": true,
+ "uv": 1
+}

@@ -1,0 +1,27 @@
+{
+ "name": "SM_Ground_16",
+ "file": "Env/SM_Ground_16.fbx",
+ "tris": 710,
+ "verts": 409,
+ "slots": [
+  "MI_MossGround"
+ ],
+ "size_cm": [
+  4000.0,
+  2000.0,
+  4.36
+ ],
+ "min_cm": [
+  -2000.0,
+  -0.0,
+  1997.0
+ ],
+ "max_cm": [
+  2000.0,
+  2000.0,
+  2001.36
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

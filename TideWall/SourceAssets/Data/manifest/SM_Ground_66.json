@@ -1,0 +1,27 @@
+{
+ "name": "SM_Ground_66",
+ "file": "Env/SM_Ground_66.fbx",
+ "tris": 540,
+ "verts": 304,
+ "slots": [
+  "MI_GravelWet"
+ ],
+ "size_cm": [
+  2100.0,
+  2000.0,
+  2.71
+ ],
+ "min_cm": [
+  -2000.0,
+  -0.0,
+  1999.03
+ ],
+ "max_cm": [
+  100.0,
+  2000.0,
+  2001.74
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

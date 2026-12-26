@@ -1,0 +1,29 @@
+{
+ "name": "SM_Ground_46",
+ "file": "Env/SM_Ground_46.fbx",
+ "tris": 1318,
+ "verts": 1467,
+ "slots": [
+  "MI_Flagstone",
+  "MI_MossGround",
+  "MI_StoneTrim"
+ ],
+ "size_cm": [
+  4000.0,
+  2000.0,
+  11.93
+ ],
+ "min_cm": [
+  -2000.0,
+  -0.0,
+  1991.38
+ ],
+ "max_cm": [
+  2000.0,
+  2000.0,
+  2003.3
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

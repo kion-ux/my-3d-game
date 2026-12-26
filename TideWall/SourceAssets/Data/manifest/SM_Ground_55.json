@@ -1,0 +1,33 @@
+{
+ "name": "SM_Ground_55",
+ "file": "Env/SM_Ground_55.fbx",
+ "tris": 3824,
+ "verts": 3954,
+ "slots": [
+  "MI_Cobble",
+  "MI_Flagstone",
+  "MI_GravelWet",
+  "MI_MossGround",
+  "MI_StoneTrim",
+  "MI_StoneRubble",
+  "MI_StoneAshlar"
+ ],
+ "size_cm": [
+  4050.0,
+  4000.0,
+  915.76
+ ],
+ "min_cm": [
+  -2050.0,
+  -2000.0,
+  1179.77
+ ],
+ "max_cm": [
+  2000.0,
+  2000.0,
+  2095.53
+ ],
+ "collisions": 5,
+ "vcol": true,
+ "uv": 1
+}

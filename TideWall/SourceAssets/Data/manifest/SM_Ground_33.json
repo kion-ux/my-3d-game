@@ -1,0 +1,31 @@
+{
+ "name": "SM_Ground_33",
+ "file": "Env/SM_Ground_33.fbx",
+ "tris": 4360,
+ "verts": 5499,
+ "slots": [
+  "MI_Cobble",
+  "MI_Flagstone",
+  "MI_GravelWet",
+  "MI_StoneTrim",
+  "MI_StoneRubble"
+ ],
+ "size_cm": [
+  4066.0,
+  4020.1,
+  210.99
+ ],
+ "min_cm": [
+  -2034.1,
+  -2005.14,
+  -19.93
+ ],
+ "max_cm": [
+  2031.9,
+  2014.97,
+  191.06
+ ],
+ "collisions": 4,
+ "vcol": true,
+ "uv": 1
+}

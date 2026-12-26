@@ -321,11 +321,11 @@ def build_city(c):
     c.row("BR", (68, -68.0), (88, -67.8), deck=ALLH, maxd=8.7, rear=.7)
     # --- 段丘
     c.row("T1a", (-72, 52.6), (-17, 51.8), 6, deck=ALLH, maxd=10.5, alleys=1)
-    c.row("T1b", (-13, 52.0), (57.5, 52.3), 6, deck=ALLH + "M", maxd=14.5, pin=(("M", 41),), alleys=1)
+    c.row("T1b", (-13, 52.0), (57.5, 52.3), 6, deck=ALLH.replace("C", "").replace("K", ""), maxd=14.5, pin=(("M", 41),), alleys=1)
     c.row("T1c", (66, 52.0), (88, 52.4), 6, deck=ALLH, maxd=10.5)
     c.row("T1d", (102, 52.0), (122, 52.2), 6, deck=ALLH, maxd=12)
     c.row("T1e", (-72.5, 65.1), (-47.8, 65.2), 6, fixed="CDI", tries=60, pave=0, set_=(0, .08))
-    c.row("T1f", (.5, 64.8), (23, 64.9), 6, fixed="ICC", tries=60, pave=0, set_=(0, .08))
+    c.row("T1f", (.5, 65.0), (23, 65.1), 6, fixed="ICC", tries=60, pave=0, set_=(0, .08))
     c.row("T2a", (-66, 82.4), (-10, 81.8), 12, deck=ALLH, maxd=12, alleys=1)
     c.row("T2b", (-4, 81.8), (56, 82.2), 12, deck=ALLH, maxd=12, pin=(("K", 30),), alleys=1)
     c.row("T2c", (64, 82.0), (88, 82.4), 12, deck=ALLH, maxd=12)
@@ -369,7 +369,7 @@ def build_city(c):
         far.append((x + R.uniform(-1, 1), 152 + R.uniform(-2, 2), 20, -90))
     for y in (-84, -43, -2, 38.8):
         far.append((-114 - (3 if y == -42 else 0), y, 0, 0))
-    far += [(-98, 66, 6, 90), (-97, 92, 12, 90), (-99, 119, 20, 90), (-46, 138.5, 20, -90), (104, 124, 20, 180)]
+    far += [(-98, 66, 6, 90), (-97, 92, 12, 90), (-99, 119, 20, 90), (-46, 137.4, 20, -90), (104, 124, 20, 180)]
     rf = random.Random(5)
     for k in range(190):
         a = rf.uniform(0.18, 2 * math.pi - 0.18)
@@ -817,7 +817,7 @@ def stair_faces(m, x, dx, y0, y1, z0, z1, n, run, sleeve=True):
     m.coping((xo + dx * .2, ya), (xo + dx * .2, y1), z1 + .95, .5, .16, centre=True)
     g = np.linspace(lo, hi, 4), np.linspace(y0, y1 + .05, 4)
     XX, YY = np.meshgrid(*g, indexing="ij")
-    m.grid("Flagstone", np.dstack([XX, YY, np.full_like(XX, z1 - .004)]), np.dstack([XX / 3, YY / 3]), (1, .3, .2, .9))
+    m.grid("Flagstone", np.dstack([XX, YY, np.full_like(XX, z1 - .014)]), np.dstack([XX / 3, YY / 3]), (1, .3, .2, .9))
 
 
 def pavement(c, m, p, q, n, z, w, h):
@@ -1069,10 +1069,14 @@ def build_ground(c, tree):
                 bpy.data.objects.remove(q)
             bpy.data.objects.remove(ob)
             old.discard(name)
+    FARH[:] = [i for i in c.items if i.tag == "farhouse"]
     out.update(build_far())
     for n in old - set(out):
         print("古い区画が残っている:", n)
     return out
+
+
+FARH = []
 
 
 def build_far():
@@ -1082,13 +1086,15 @@ def build_far():
         while k[-1] < b - 1:
             v = k[-1]
             d = max(0, box[0] - v, v - box[1])
-            k.append(min(b, v + max(10, min(90, .45 * d + 10))))
+            k.append(min(b, v + max(10, min(90, .1 * d + 11))))
         for e in box:
             i = int(np.argmin(np.abs(np.array(k) - e)))
             k[i] = e
         return np.array(k)
     out = {}
     X, Y = lines(-1960, 142, BOX[:2]), lines(-1050, 1050, BOX[2:])
+    from scipy.interpolate import RegularGridInterpolator
+    from scipy.spatial import Voronoi, cKDTree
     XX, YY = np.meshgrid(X, Y, indexing="ij")
     Z = np.array([[far_z(x, y) for y in Y] for x in X])
     step = np.array([[level_at(0, min(y, 139)) for y in Y] for x in X])
@@ -1100,7 +1106,44 @@ def build_far():
     keep = ~((cx > BOX[0]) & (cx < BOX[1]) & (cy > BOX[2]) & (cy < BOX[3])) & (np.hypot(cx + 900, cy) < 1085) & ((np.abs(cy) > 140) | (cx < 140))
     m = MB()
     n = fbm(XX, YY, .03, 2)
-    m.grid("MossGround", np.dstack([XX, YY, Z]), np.dstack([XX, YY]) / 2, np.dstack([np.ones_like(n), np.clip(.2 + n * .6, 0, 1), .3 + .4 * n, .7 + .3 * n]), keep=keep)
+    # 畑の区画。土・草・刈り跡を色で分け、境に生け垣と木立を置く (遠景専用の粗い形)
+    rf = random.Random(77)
+    seed = np.array([(rf.uniform(-760, 150), rf.uniform(-560, 560)) for _ in range(150)])
+    seed = seed[~((np.abs(seed[:, 1]) < 105) & (seed[:, 0] > -95))]
+    kind = np.array([rf.choice(((.95, .05, .8), (.15, 1.0, .82), (.45, .35, 1), (.1, .7, 1), (.7, .15, 1))) for _ in seed])
+    k = cKDTree(seed).query(np.dstack([XX, YY]).reshape(-1, 2))[1].reshape(XX.shape)
+    fade = np.clip((np.hypot(XX + 20, YY) - 150) / 60, 0, 1)
+    m.grid("MossGround", np.dstack([XX, YY, Z]), np.dstack([XX, YY]) / 2, np.dstack([1 - (1 - kind[k, 2]) * fade, np.clip(.2 + n * .6, 0, 1) * (1 - fade) + kind[k, 0] * (.7 + .3 * n) * fade, (.3 + .4 * n) * (1 - fade) + kind[k, 1] * fade, .7 + .3 * n]), keep=keep)
+    zi = RegularGridInterpolator((X, Y), Z)
+    zf = lambda p: zi(p)[0]
+    hs = np.array([(i.x, i.y) for i in FARH]) if FARH else np.zeros((1, 2)) + 1e6
+    okp = lambda p, r=17: not (BOX[0] - 8 < p[0] < BOX[1] + 30 and BOX[2] - 8 < p[1] < BOX[3] + 25) and p[0] < 122 and math.hypot(p[0] + 900, p[1]) < 1000 and np.hypot(*(hs - p).T).min() > r
+    vo = Voronoi(seed)
+    for a, b in vo.ridge_vertices:
+        if a < 0 or b < 0:
+            continue
+        A, B = vo.vertices[a], vo.vertices[b]
+        l = np.hypot(*(B - A))
+        if l < 14 or l > 260 or max(np.hypot(*(A + (60, 0))), np.hypot(*(B + (60, 0)))) > 720:
+            continue
+        k = max(2, int(l / 24) + 1)
+        T = [A + (B - A) * (.02 + .96 * j / k) for j in range(k + 1)]
+        nn = np.array([-(B - A)[1], (B - A)[0]]) / l
+        for u, v in zip(T[:-1], T[1:]):
+            if rf.random() < .14 or not okp(u) or not okp(v) or not okp((u + v) / 2):
+                continue
+            w, h = rf.uniform(1.0, 1.9), rf.uniform(1.5, 2.7)
+            pr = np.array([[(*(e_ + nn * o), float(zf(e_)) + z) for o, z in ((-w, -.3), (-w * .7, h), (w * .7, h * .93), (w, -.3))] for e_ in (u, v)])
+            m.grid("MossGround", pr, np.dstack([pr[..., 0] + pr[..., 2], pr[..., 1] + pr[..., 2]]) / 2, np.array([[(.3, .2, 1, 1), (.62, .1, 1, 1), (.62, .1, 1, 1), (.3, .2, 1, 1)]] * 2), flip=True)
+            if rf.random() < .5:
+                c_ = u + (v - u) * rf.random()
+                for _ in range(rf.choice((1, 1, 2))):
+                    r, h = rf.uniform(2.2, 4.2), rf.uniform(5, 10)
+                    o = np.array((*c_, float(zf(c_))))
+                    an = np.linspace(0, 2 * math.pi, 7) + rf.random()
+                    pr = np.array([[o + (math.cos(t) * r * f, math.sin(t) * r * f, h * z) for t in an] for f, z in ((.45, .1), (1.0, .42), (.72, .82), (.0, 1.0))])
+                    m.grid("MossGround", pr, np.dstack([pr[..., 0] + pr[..., 2], pr[..., 1] + pr[..., 2]]) / 2, np.array([[(.25 + .16 * j, .15, 1, 1)] * 7 for j in range(4)]))
+                    c_ = c_ + (rf.uniform(-6, 6), rf.uniform(-6, 6))
     a = np.linspace(-math.pi, math.pi, 121)
     rr = np.array([1041, 1120, 1400, 2200, 4200.0])
     A, Q = np.meshgrid(a, rr, indexing="ij")
@@ -1423,7 +1466,7 @@ def props(c, S):
     grp(134.0, 12.6 + 2.2, 0, [("SM_Barrel", 0, 0), ("SM_Barrel", .9, .2), ("SM_Crate_A", 0, 1.1)])
     for y0, y1 in ((-42, -18), (18, 42), (-102, -78)):
         for y in np.arange(y0 + 2, y1, 4.4):
-            if y0 == -42 and -36 < y < -24:
+            if y0 == -42 and (y < -39 or -36 < y < -24):
                 continue
             put("SM_Railing_2m", 124.2 if y0 != -42 else 123.1, y, 0, .95, snap=False, wall=True)
     # ---- 工作場 (N3/N4 の裏庭)
@@ -1631,6 +1674,7 @@ class Nav:
         return len(self.n) - 1
 
     def link(self, a, b, via, two=True):
+        a, b = int(a), int(b)
         self.L.setdefault((a, b), via)
         if two:
             self.L.setdefault((b, a), {"Climb": "Drop", "Drop": "Climb"}.get(via, via))
@@ -1732,7 +1776,7 @@ def build_nav(c, q):
     mids = 0
     for i in roofs:
         for j in roofs:
-            if j <= i or N.src[i] is N.src[j] or mids > 44:
+            if j <= i or N.src[i] is N.src[j] or mids > 22:
                 continue
             a, b = N.n[i], N.n[j]
             l = np.hypot(*(b - a)[:2])
@@ -1747,7 +1791,8 @@ def build_nav(c, q):
             for yo in ((-3.4,) if "Gate" not in i.mesh else (7.0,)):
                 f = fl(138.6, i.y + yo, z)
                 if f is not None and abs(f - z) < .5:
-                    N.node((138.6, i.y + yo, f), "Gallery", 3, i)
+                    if not q.inside(np.array((138.6, i.y + yo, f + 1.0))):
+                        N.node((138.6, i.y + yo, f), "Gallery", 3, i)
     for y in (-75, -50, -20, -5, 10, 30, 55, 85):
         f = q.floor(96.4, y, 32, 4)
         if f is not None:
@@ -1961,8 +2006,20 @@ def hooks(c, q):
     return keep
 
 
-def routes(c, q, N, H):
-    """プレイヤーの能力で工房から各塔へ行けるか。使う技を絞って別々の道を数える"""
+def seen_hooks(q, N, H, reach=50.0):
+    """どの移動点からも見えない吸着点は捨てる"""
+    P = np.array([p for p, k in zip(N.n, N.k) if k != "Air"]) + (0, 0, 1.45)
+    out = []
+    for h in H:
+        d = np.linalg.norm(P - h, axis=1)
+        if any(4 < d[i] < reach and q.clear(P[i], h, .6) for i in np.argsort(d)[:60]):
+            out.append(h)
+    return out
+
+
+def routes(c, q, N, H, proven=None):
+    """プレイヤーの能力で工房から各塔へ行けるか。使う技を絞って別々の道を数える。
+    proven = 実際の移動コードで成功した (技, 始点, 終点)。渡すと、それ以外の跳躍と縄は使わない"""
     import heapq
     P = np.array(N.n)
     G = [i for i, k in enumerate(N.k) if k != "Air"]
@@ -1993,6 +2050,7 @@ def routes(c, q, N, H):
         for b in G:
             if z1 - 1 < P[b][2] < z1 + 7 and np.hypot(P[b][0] - x, P[b][1] - y) < 9:
                 e(a, b, np.hypot(P[a][0] - x, P[a][1] - y) / 6 + (z1 - z0) / 2.4 + 2, "climb")
+                e(b, a, np.hypot(P[a][0] - x, P[a][1] - y) / 6 + (z1 - z0) / 3.5 + 2, "climb")
     land = {}
     for k, h in enumerate(H):
         def over(b):
@@ -2035,6 +2093,9 @@ def routes(c, q, N, H):
                     t = (v[2] + math.sqrt(disc)) / 10.8
                     if np.hypot(*(np.array((x, y)) + v[:2] * t - P[b][:2])) < 5.5:
                         e(near(np.array((x, y, z))), b, t, "vent")
+    if proven is not None:
+        for a in E:
+            E[a] = [e_ for e_ in E[a] if e_[2] not in ("jump", "hook") or (e_[2], a, e_[0]) in proven]
     goals = {"A": c.cons[0], "B": c.cons[1], "C": c.cons[2]}
     st = near(c.lm["guild"].pt((-350, 0, 1400)))
     rep = []
@@ -2163,10 +2224,16 @@ def write_layout(c, q, N, H, gd):
         table.append([stage, kind, near[k]])
     rs = random.Random(21)
     sp = []
+    # 小さく孤立した屋根の点は敵の役に立たない。書き出しからも出現点からも外す
+    cp = components(len(N.n), N.L, ("Walk", "Jump", "Climb", "Drop"))
+    size = {i: len(x) for x in cp for i in x}
+    order = sorted((i for i, k in enumerate(N.k) if k == "Roof" and size[i] < 8), key=lambda i: size[i])
+    gone = set(order[:max(0, len(N.n) - 396)])
+    new = {i: j for j, i in enumerate(i for i in range(len(N.n)) if i not in gone)}
     for stage, ctr in enumerate([*cons[:3], (40, -30, 0)]):
         ctr = np.array(ctr, float)
         for kind, kinds, lo, hi, num, zr in (("Drone", ("Air",), 8, 62, 7, 60), ("Sentinel", ("Street", "Roof", "Perch", "Gallery"), 11, 42, 9, 60), ("Crawler", ("Street", "Roof", "Gallery"), 9, 40, 9, 60)):
-            cand = [i for i, k in enumerate(N.k) if k in kinds and lo < np.hypot(*(P[i] - ctr)[:2]) < hi and N.src[i] != "valley" and not q.inside(P[i] + (0, 0, 1.2))]
+            cand = [i for i, k in enumerate(N.k) if k in kinds and lo < np.hypot(*(P[i] - ctr)[:2]) < hi and i not in gone and (kind == "Drone" or size[i] >= 8 or N.k[i] == "Perch") and N.src[i] != "valley" and not q.inside(P[i] + (0, 0, 1.2))]
             if kind == "Sentinel":                                # 背が 2.6 m あるので頭上も見る
                 cand = [i for i in cand if q.clear(P[i] + (0, 0, .4), P[i] + (0, 0, 3.0)) and all(q.clear(P[i] + (0, 0, 1.4), P[i] + (math.cos(a) * .9, math.sin(a) * .9, 1.4)) for a in (0, 1.57, 3.14, 4.71))]
             if stage == 2 and kind != "Drone":
@@ -2218,7 +2285,7 @@ def write_layout(c, q, N, H, gd):
     out = {n: ({"at": r, "cull": small[n]} if n in small else r) for n, r in sorted(inst.items())}
     d = {"instances": out, "gimmicks": [{k: v for k, v in g.items() if k[0] != "_"} for g in c.gim],
          "zones": [{"kind": k, "at": ue((x, y, z)) + [0.0], "half": [round(h * 100, 1) for h in half]} for k, x, y, z, half in zones],
-         "nav": {"nodes": [ue(p) + [k] for p, k in zip(N.n, N.k)], "links": [[a, b, v] for (a, b), v in sorted(N.L.items())], "hooks": [ue(p) for p in H], "spawns": spawns, "spawn_table": table, "respawns": resp,
+         "nav": {"nodes": [ue(N.n[i]) + [N.k[i]] for i in new], "links": [[new[a], new[b], v] for (a, b), v in sorted(N.L.items()) if a in new and b in new], "hooks": [ue(p) for p in H], "spawns": spawns, "spawn_table": table, "respawns": resp,
                  "objectives": [ue(p) for p in (*cons[:3], (40, -30, 2))]},
          "player_start": ue(ps) + [0.0], "lights": lights}
     (DATA / "layout.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace('],"SM_', '],\n"SM_').replace('},"SM_', '},\n"SM_').replace(',"gimmicks"', ',\n"gimmicks"').replace(',"nav"', ',\n"nav"'), encoding="utf-8")
@@ -2269,10 +2336,10 @@ def draw_map(c, N, S, path, rep=None, sc=5.0):
 
 # ---------------------------------------------------------------- 撮影
 SHOTS = {
-    "start": ("eye", (-48.5, 20.0, 14), (138, 4, 40), 24), "street": ("abs", (26.5, 4.6, 1.65), (75, 7.2, 5.5), 26), "roof": ("roof", None, None, 24), "canal": ("abs", (42, -47.2, 1.65), (76, -20, 2.2), 24),
-    "weir": ("abs", (138.2, 4.0, 46.65), (10, 14, 6), 22), "top": ("top", None, None, 0), "market": ("abs", (-16.8, 1.8, 1.65), (22, 34, 13), 21), "towerA": ("abs", (-23.5, -57.0, 1.65), (-43, -72, 7), 22),
+    "start": ("eye", (-48.5, 20.0, 14), (138, 4, 40), 24), "lane": ("abs", (26.5, 4.6, 1.65), (75, 7.2, 5.5), 26), "street": ("abs", (-24, 47.4, 7.65), (30, 50.5, 9), 24), "roof": ("abs", (-29.1, 27.3, 16.3), (100, 12, 15), 24), "canal": ("abs", (-3, -24.0, -3.5 + 1.65), (74, -24, 3), 24),
+    "weir": ("abs", (137.75, 6.9, 46.8), (8, 12, 4), 22), "top": ("top", None, None, 0), "market": ("abs", (-16.8, 1.8, 1.65), (22, 34, 13), 21), "towerA": ("abs", (-23.5, -57.0, 1.65), (-43, -72, 7), 22),
     "quay": ("abs", (-34, -17.5, 1.65), (20, -24, 1.5), 24), "terrace": ("abs", (-14, 47.6, 7.65), (138, 20, 24), 24), "wehr": ("abs", (103, 5.5, 1.65), (140, 14, 22), 20), "cathedral": ("abs", (52, 109.5, 21.65), (18, 122, 34), 20),
-    "canal2": ("abs", (-3, -24.0, -3.5 + 1.65), (74, -24, 3), 24), "upper": ("abs", (-24, 47.4, 7.65), (30, 50.5, 9), 24), "back": ("abs", (64.6, 20, 1.65), (64, 50, 7), 22)}
+    "foot": ("abs", (42, -47.2, 1.65), (76, -20, 2.2), 24), "back": ("abs", (64.6, 20, 1.65), (64, 50, 7), 22)}
 
 
 def scene(c, gd):
@@ -2331,17 +2398,13 @@ def shots(c, gd, names, res, samples, q=None, prefix="s_"):
         kind, a, b, lens = SHOTS[n]
         if kind == "eye":
             a = (a[0], a[1], a[2] + 1.65)
-        if kind == "roof":
-            b0 = min((i for i in c.bld if i.tag and i.tag[0] == "house"), key=lambda i: math.hypot(i.x - 2, i.y + 7))
-            p = max((b0.pt(p) for p in c.kit[b0.mesh]["perch"]), key=lambda p: p[2] - .2 * abs(p[0]))
-            a, b = (p[0], p[1], p[2] + 1.65), (100, 4, 13)
         ca = camera(a or (10, 10, 400), b or (10, 10, 0), lens or 35, clip=(.05, 4000))
         if kind == "top":
-            ca.data.type, ca.data.ortho_scale = "ORTHO", 285
+            ca.data.type, ca.data.ortho_scale = "ORTHO", 485
             ca.rotation_euler = (0, 0, 0)
         else:
             ca.data.type = "PERSP"
-        s.view_settings.exposure = {"street": 1.1, "towerA": .7, "quay": .6, "back": .9}.get(n, .35)
+        s.view_settings.exposure = {"lane": 1.1, "towerA": .7, "quay": .6, "back": .9, "top": 1.0, "street": .5}.get(n, .35)
         t = time.time()
         out.append(render(PREVIEW / f"{prefix}{n}.png", samples, res))
         print("shot", n, round(time.time() - t), "s", flush=True)
@@ -2370,6 +2433,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--final", action="store_true")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--proven", help="移動コードで試した結果 (OK 技 始点 終点 の行)")
     a = ap.parse_args()
     t = time.time()
     tick = lambda s: print(f"[{time.time() - t:6.1f}] {s}", flush=True)
@@ -2396,8 +2460,11 @@ def main():
     for nm, vv in (("crawler", ("Walk", "Jump", "Climb", "Drop")), ("sentinel", ("Walk", "Jump", "Drop"))):
         cp = [x for x in components(len(N.n), N.L, vv) if x[0] in set(gn)]
         tick(f"  components {nm}: {[len(x) for x in cp][:12]}")
-    H = hooks(c, q)
-    for r in routes(c, q, N, H):
+    H = seen_hooks(q, N, hooks(c, q))
+    proven = None
+    if a.proven:
+        proven = {(w[1], int(w[2]), int(w[3])) for w in (l.split() for l in open(a.proven)) if len(w) > 3 and w[0] == "OK"}
+    for r in routes(c, q, N, H, proven):
         print("  route", r)
     if not a.dry:
         write_layout(c, q, N, H, gd)

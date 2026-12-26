@@ -1,0 +1,27 @@
+{
+ "name": "SM_Ground_36",
+ "file": "Env/SM_Ground_36.fbx",
+ "tris": 642,
+ "verts": 368,
+ "slots": [
+  "MI_Flagstone"
+ ],
+ "size_cm": [
+  4000.0,
+  2000.0,
+  4.16
+ ],
+ "min_cm": [
+  -2000.0,
+  -0.0,
+  1997.8
+ ],
+ "max_cm": [
+  2000.0,
+  2000.0,
+  2001.96
+ ],
+ "collisions": 1,
+ "vcol": true,
+ "uv": 1
+}

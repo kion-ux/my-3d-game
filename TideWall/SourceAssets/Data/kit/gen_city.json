@@ -1,0 +1,977 @@
+{
+ "SM_Ground_00": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1342,
+  "size": [
+   4000.0,
+   4000.0,
+   4.25
+  ],
+  "ucx": 2,
+  "origin": [
+   -100.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_01": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2208,
+  "size": [
+   4014.29,
+   4000.0,
+   714.07
+  ],
+  "ucx": 6,
+  "origin": [
+   -100.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_02": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4698,
+  "size": [
+   4050.0,
+   4166.67,
+   712.79
+  ],
+  "ucx": 12,
+  "origin": [
+   -100.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_03": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1592,
+  "size": [
+   4000.0,
+   4000.0,
+   12.41
+  ],
+  "ucx": 2,
+  "origin": [
+   -100.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_04": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 3340,
+  "size": [
+   4056.95,
+   4040.48,
+   1297.96
+  ],
+  "ucx": 6,
+  "origin": [
+   -100.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_05": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2446,
+  "size": [
+   4068.18,
+   4000.0,
+   898.15
+  ],
+  "ucx": 3,
+  "origin": [
+   -100.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_06": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 822,
+  "size": [
+   4000.0,
+   2000.0,
+   3.36
+  ],
+  "ucx": 1,
+  "origin": [
+   -100.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_10": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2234,
+  "size": [
+   4000.0,
+   4013.02,
+   33.18
+  ],
+  "ucx": 3,
+  "origin": [
+   -60.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_11": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4096,
+  "size": [
+   4213.56,
+   4008.22,
+   715.27
+  ],
+  "ucx": 7,
+  "origin": [
+   -60.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_12": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5968,
+  "size": [
+   4213.56,
+   4166.67,
+   715.12
+  ],
+  "ucx": 12,
+  "origin": [
+   -60.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_13": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 3888,
+  "size": [
+   4092.4,
+   4029.14,
+   221.58
+  ],
+  "ucx": 5,
+  "origin": [
+   -60.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_14": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5366,
+  "size": [
+   4153.18,
+   4040.0,
+   1315.35
+  ],
+  "ucx": 9,
+  "origin": [
+   -60.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_15": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5416,
+  "size": [
+   4070.66,
+   4000.0,
+   913.35
+  ],
+  "ucx": 5,
+  "origin": [
+   -60.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_16": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 710,
+  "size": [
+   4000.0,
+   2000.0,
+   4.36
+  ],
+  "ucx": 1,
+  "origin": [
+   -60.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_20": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2396,
+  "size": [
+   4071.87,
+   4000.0,
+   230.31
+  ],
+  "ucx": 2,
+  "origin": [
+   -20.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_21": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 3886,
+  "size": [
+   4052.56,
+   4024.4,
+   715.13
+  ],
+  "ucx": 5,
+  "origin": [
+   -20.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_22": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5874,
+  "size": [
+   4090.96,
+   4181.67,
+   714.01
+  ],
+  "ucx": 10,
+  "origin": [
+   -20.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_23": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4110,
+  "size": [
+   4077.55,
+   4015.0,
+   211.3
+  ],
+  "ucx": 5,
+  "origin": [
+   -20.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_24": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 7302,
+  "size": [
+   4116.76,
+   4000.0,
+   1298.71
+  ],
+  "ucx": 24,
+  "origin": [
+   -20.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_25": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5850,
+  "size": [
+   4117.46,
+   4007.21,
+   914.05
+  ],
+  "ucx": 12,
+  "origin": [
+   -20.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_26": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1028,
+  "size": [
+   4000.0,
+   2000.0,
+   11.86
+  ],
+  "ucx": 1,
+  "origin": [
+   -20.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_30": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2296,
+  "size": [
+   4144.75,
+   4000.0,
+   213.63
+  ],
+  "ucx": 3,
+  "origin": [
+   20.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_31": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4942,
+  "size": [
+   4213.56,
+   4000.0,
+   715.23
+  ],
+  "ucx": 8,
+  "origin": [
+   20.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_32": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5220,
+  "size": [
+   4213.56,
+   4181.62,
+   715.25
+  ],
+  "ucx": 9,
+  "origin": [
+   20.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_33": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4360,
+  "size": [
+   4066.0,
+   4020.1,
+   210.99
+  ],
+  "ucx": 4,
+  "origin": [
+   20.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_34": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4444,
+  "size": [
+   4091.2,
+   4004.86,
+   1297.82
+  ],
+  "ucx": 9,
+  "origin": [
+   20.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_35": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5048,
+  "size": [
+   4059.13,
+   4000.0,
+   912.53
+  ],
+  "ucx": 10,
+  "origin": [
+   20.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_36": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 642,
+  "size": [
+   4000.0,
+   2000.0,
+   4.16
+  ],
+  "ucx": 1,
+  "origin": [
+   20.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_40": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2016,
+  "size": [
+   4000.0,
+   4000.0,
+   203.63
+  ],
+  "ucx": 3,
+  "origin": [
+   60.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_41": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5008,
+  "size": [
+   4116.29,
+   4000.0,
+   715.25
+  ],
+  "ucx": 10,
+  "origin": [
+   60.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_42": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4516,
+  "size": [
+   4083.32,
+   4166.67,
+   715.09
+  ],
+  "ucx": 11,
+  "origin": [
+   60.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_43": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4304,
+  "size": [
+   4078.47,
+   4006.21,
+   231.57
+  ],
+  "ucx": 9,
+  "origin": [
+   60.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_44": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 7054,
+  "size": [
+   4112.63,
+   4006.09,
+   1315.55
+  ],
+  "ucx": 20,
+  "origin": [
+   60.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_45": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 5996,
+  "size": [
+   4078.12,
+   4009.02,
+   971.46
+  ],
+  "ucx": 8,
+  "origin": [
+   60.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_46": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1318,
+  "size": [
+   4000.0,
+   2000.0,
+   11.93
+  ],
+  "ucx": 1,
+  "origin": [
+   60.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_50": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1470,
+  "size": [
+   4000.0,
+   4000.0,
+   4.26
+  ],
+  "ucx": 2,
+  "origin": [
+   100.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_51": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 3645,
+  "size": [
+   4053.08,
+   4015.0,
+   715.01
+  ],
+  "ucx": 8,
+  "origin": [
+   100.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_52": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 6555,
+  "size": [
+   4109.51,
+   4166.67,
+   901.33
+  ],
+  "ucx": 13,
+  "origin": [
+   100.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_53": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 3130,
+  "size": [
+   4002.3,
+   4005.32,
+   35.41
+  ],
+  "ucx": 3,
+  "origin": [
+   100.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_54": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 4402,
+  "size": [
+   4077.35,
+   4006.68,
+   1296.97
+  ],
+  "ucx": 10,
+  "origin": [
+   100.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_55": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 3824,
+  "size": [
+   4050.0,
+   4000.0,
+   915.76
+  ],
+  "ucx": 5,
+  "origin": [
+   100.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_56": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 670,
+  "size": [
+   4000.0,
+   2000.0,
+   3.38
+  ],
+  "ucx": 1,
+  "origin": [
+   100.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_60": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1406,
+  "size": [
+   2100.0,
+   4050.0,
+   357.57
+  ],
+  "ucx": 5,
+  "origin": [
+   140.0,
+   -100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_61": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1892,
+  "size": [
+   2283.05,
+   4133.33,
+   797.67
+  ],
+  "ucx": 11,
+  "origin": [
+   140.0,
+   -60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_62": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1806,
+  "size": [
+   2283.05,
+   4166.67,
+   901.16
+  ],
+  "ucx": 15,
+  "origin": [
+   140.0,
+   -20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_63": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1596,
+  "size": [
+   2100.0,
+   4050.0,
+   357.64
+  ],
+  "ucx": 5,
+  "origin": [
+   140.0,
+   20.0,
+   0.0
+  ]
+ },
+ "SM_Ground_64": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 2542,
+  "size": [
+   2142.96,
+   4066.67,
+   1555.48
+  ],
+  "ucx": 9,
+  "origin": [
+   140.0,
+   60.0,
+   0.0
+  ]
+ },
+ "SM_Ground_65": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 1842,
+  "size": [
+   2145.46,
+   4000.0,
+   913.91
+  ],
+  "ucx": 3,
+  "origin": [
+   140.0,
+   100.0,
+   0.0
+  ]
+ },
+ "SM_Ground_66": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [],
+  "hooks": [],
+  "perch": [],
+  "tris": 540,
+  "size": [
+   2100.0,
+   2000.0,
+   2.71
+  ],
+  "ucx": 1,
+  "origin": [
+   140.0,
+   140.0,
+   0.0
+  ]
+ },
+ "SM_Ground_Far": {
+  "wall": "Stone",
+  "floor": "Stone",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 23036,
+  "size": [
+   210100.0,
+   210000.0,
+   3039.95
+  ],
+  "collision": false,
+  "origin": [
+   0,
+   0,
+   0
+  ]
+ },
+ "SM_Water_Sea": {
+  "wall": "Metal",
+  "floor": "Metal",
+  "flags": [
+   "NoHook",
+   "NoWallRun"
+  ],
+  "hooks": [],
+  "perch": [],
+  "tris": 960,
+  "size": [
+   840000.0,
+   840000.0,
+   0.0
+  ],
+  "collision": false,
+  "origin": [
+   0,
+   0,
+   0
+  ]
+ }
+}

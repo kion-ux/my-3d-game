@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.mise;
 
 import dev.kiso.ninkai.client.model.NkItemRenderer;
+import dev.kiso.ninkai.util.NkId;
 import dev.kiso.ninkai.mise.MiseInit;
 import dev.kiso.ninkai.mise.MiseNet;
 import net.minecraft.ChatFormatting;
@@ -10,7 +11,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -22,7 +25,11 @@ public final class MiseClient {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(MiseInit.SHOUNIN.get(), KeeperRenderer::new));
         NkItemRenderer.register(MiseInit.KUJI_MAKIMONO, "item/kuji_makimono");
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, Bubbles::render);
-        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> Bubbles.clear());
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            Bubbles.clear();
+            PurseHud.clear();
+        });
+        modBus.addListener(RegisterGuiLayersEvent.class, e -> e.registerAbove(VanillaGuiLayers.HOTBAR, NkId.of("mise_purse"), PurseHud::render));
         NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, e -> {
             int left = e.getItemStack().getOrDefault(MiseInit.TOGI.get(), 0);
             if (left > 0) e.getToolTip().add(Component.translatable("mise.tooltip.togi", left).withStyle(ChatFormatting.AQUA));

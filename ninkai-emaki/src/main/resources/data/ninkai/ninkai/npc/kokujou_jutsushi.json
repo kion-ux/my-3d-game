@@ -194,6 +194,31 @@
     "id": "ninkai:suiton/suiroushu",
     "level": 22,
     "weight": 1
+   },
+   {
+    "id": "ninkai:katon/enja_baku",
+    "level": 16,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:katon/shiranui",
+    "level": 28,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:futon/hanafubuki",
+    "level": 12,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:futon/ohougi",
+    "level": 26,
+    "weight": 2
+   },
+   {
+    "id": "ninkai:suiton/uzushio",
+    "level": 26,
+    "weight": 2
    }
   ],
   "sign": [

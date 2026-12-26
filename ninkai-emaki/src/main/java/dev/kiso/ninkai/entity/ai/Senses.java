@@ -136,7 +136,7 @@ public final class Senses {
         double d = e.distanceTo(me);
         if (d < 2.2) return true;
         if (e.hasEffect(MobEffects.INVISIBILITY) && d > 5 || NkEffects.has(me, MobEffects.BLINDNESS) && d > 4) return false;
-        return me.hasLineOfSight(e) && !Balls.inSmoke(me.level(), e.position().add(0, 1, 0));
+        return me.hasLineOfSight(e) && !Balls.inSmoke(me.level(), e.position().add(0, 1, 0), me);
     }
 
     /** 1tick あたり、どれだけ気づくか */

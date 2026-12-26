@@ -628,6 +628,8 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
         if (level().isClientSide || !isAlive() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !(level() instanceof ServerLevel server)) return super.hurt(source, amount);
         // 味方の矢や術には当たらない
         if (source.getEntity() instanceof Shinobi s && s != this && s.faction().equals(faction())) return false;
+        // 焚き火の縁を踏んだくらいでは騒がない
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.CAMPFIRE)) return false;
         LivingEntity foe = source.getEntity() instanceof LivingEntity l && l != this && Allies.canHarm(l, this) ? l : null;
         boolean surprise = foe != null && !Kimete.inside(this) && unaware(foe);
         if (surprise && behind(foe, this)) {

@@ -287,7 +287,7 @@ final class Odori extends FxNode {
         // ---- 盾
         guard = Mth.approach(guard, phase == Phase.OUT && CombatState.guarding(who) ? 1 : 0, 0.34F);
         guardAge = guard > 0 ? guardAge + 1 : 0;
-        if (guard > 0) mai.guard.apply(guardAge + 1, goal, guard);
+        if (guard > 0) (eyes() && mai.eyesGuard != null ? mai.eyesGuard : mai.guard).apply(guardAge + 1, goal, guard);
         // ---- 舞
         Kata k = phase == Phase.OUT ? mai.furi.get(act) : null;
         if (k != null && actAge <= k.end) k.apply(actAge + 1, goal, 1);

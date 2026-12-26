@@ -76,7 +76,9 @@ final class Enrai extends Hashira {
     private Matrix4f drum(int i, float time, Hone now, Matrix4f q) {
         float[] a = ROW[i];
         float on = now.open[0], hum = ring[i], drift = 0.07F * Mth.sin(time * 0.07F + i * 1.3F), yaw = o.yaw() * Mth.DEG_TO_RAD;
-        q.identity().rotateY(-yaw).translate(-a[0] * (0.6F + 0.4F * on), a[1] + drift - 0.30F * hum, a[2] - 0.10F * hum);
+        // 目の内から見る時は、視野の下に五つの皮が並ぶ所まで、前へ出しておく
+        boolean in = o.eyes();
+        q.identity().rotateY(-yaw).translate(-a[0] * (0.6F + 0.4F * on) * (in ? 1.25F : 1), a[1] + drift - 0.30F * hum + (in ? 0.9F : 0), a[2] - 0.10F * hum + (in ? 3.0F : 0));
         // 皮は舞い手の方へ、少し起きて向く
         return q.rotateY(a[0] * -0.20F).rotateX(-0.88F).scale(a[3] * (0.25F + 0.75F * on));
     }

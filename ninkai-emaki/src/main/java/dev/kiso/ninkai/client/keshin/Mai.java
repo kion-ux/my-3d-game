@@ -14,6 +14,8 @@ final class Mai {
     Kata[] shigusa = {};
     /** 面の内から見ている時だけの、腕の置き所。視野の下の隅に持ち物の頭が覗く */
     String eyes = "";
+    /** 目の内から見た盾の構え。無ければ三人称と同じ */
+    Kata eyesGuard;
     private static final Map<Keshin, Mai> ALL = new EnumMap<>(Keshin.class);
 
     private Mai(String stand) {
@@ -40,7 +42,7 @@ final class Mai {
     /** 緋扇: 二枚の舞扇。笑う面が、客を見渡すように回る */
     private static Mai hiougi() {
         Mai m = new Mai("y 0.45 rx -2.75 ry 5.55 rz 0.9 ra -12 rb 14 rc 62 ro 1  lx 2.1 ly 6.75 lz 1.35 la 16 lb 8 lc -28 lo 1  mp 4 fi 1");
-        m.eyes = "rx -3.0 ry 3.7 rz 2.5 ra 0 rb 52 rc 34  lx 3.0 ly 3.9 lz 2.6 la 0 lb 50 lc -30";
+        m.eyes = "rx -3.8 ry 3.3 rz 2.6 ra 0 rb 50 rc 30  lx 3.8 ly 3.6 lz 2.7 la 0 lb 48 lc -26";
         // 右から左へ、低く薙ぐ。扇は面を立てて風を押す
         Kata nagi = new Kata(20)
             .k(4.6F, "twist -62 lean -8 sway -10 cr 0.2  rx -2.6 ry 6.5 rz -1.5 ra -128 rb 74 rc 0 rd -78 ro 0.55  lx 1.5 ly 5.7 lz 2.3 la 40 lb 20 lc -20 lo 0.25  my 34 mr -14 mp 4 z -0.7 fl 0.05")
@@ -135,6 +137,8 @@ final class Mai {
             .k(9F, "rx -2.8 ry 7.1 rz 1.0 rc 74 lx 2.8 ly 7.1 lz 1.0 lc -74 mp -2"));
         m.furi.put(Furi.HAJIKI, new Kata(12).k(1, "z -0.9 lean -6 mp -6").k(3, "z 0.5 lean 20 rd 60 ld -60 mp 3"));
         // 盾: 二本の鈴を交え、緒を縦の幕にする
+        m.eyes = "rx -2.5 ry 5.5 rz 3.2 ra -6 rb 22 rc 8  lx 2.5 ly 5.0 lz 3.2 la 6 lb 26 lc -10";
+        m.eyesGuard = new Kata(6).k(3, "z 1.0 lean 10 cr 0.3 y 0.6  rx 1.3 ry 5.5 rz 3.4 ra 0 rb 8 rc 78  lx -1.3 ly 4.9 lz 3.6 la 0 lb 8 lc -78  mp 6 fl 0.2").keep();
         m.guard = new Kata(6).k(3, "x -2.3 z 1.0 lean 10 cr 0.3 y 0.9  rx 0.9 ry 7.6 rz 2.9 ra 0 rb 8 rc 78  lx -0.9 ly 7.0 lz 3.1 la 0 lb 8 lc -78  mp 6 fl 0.2").keep();
         m.mie = new Kata(60)
             .k(0, "yaw 0 rx -0.4 ry 6.6 rz 2.0 rb 6 rc 4 lx 0.4 ly 6.6 lz 2.0 lb 6 lc -4 mp 24 mr 0 y 1.0")
@@ -248,6 +252,7 @@ final class Mai {
             .k(9F, "rx -1.8 ry 6.8 rz 2.0 ra 20 rb 40 lx 1.8 ly 6.8 lz 2.0 la -20 lb 40 lean 2 mp -4"));
         m.furi.put(Furi.HAJIKI, new Kata(12).k(1, "z -0.9 lean -8 mp -8").k(3, "z 0.4 lean 20 rb 70 lb 70 mp 4"));
         // 盾: 桴を胸の前で交え、太鼓の皮を横一列に立てる
+        m.eyes = "rx -2.3 ry 5.6 rz 2.2 ra 20 rb 44 rc 14  lx 2.3 ly 5.2 lz 2.2 la -24 lb 60 lc -10";
         m.guard = new Kata(6).k(3, "x -2.3 z 0.4 lean 6 cr 0.9  rx 0.5 ry 6.4 rz 2.6 ra 0 rb 20 rc -46  lx -0.5 ly 6.4 lz 2.8 la 0 lb 20 lc 46  mp 8 mr 0 fl 0.1").keep();
         m.mie = new Kata(60)
             .k(0, "rx -1.8 ry 5.0 rz 1.6 rb 70 lx 1.8 ly 5.0 lz 1.6 lb 70 mp 26 mr 20 my -20 cr 0.4")
@@ -307,6 +312,8 @@ final class Mai {
             .k(10F, "rx -3.0 ry 5.5 rz 1.1 ra 34 lx 3.0 ly 5.5 lz 1.1 la -34 mp -2"));
         m.furi.put(Furi.HAJIKI, new Kata(12).k(1, "z -0.5 lean -4 mr 8").k(3, "z 0.4 lean 20 mr -10 mp -8"));
         // 盾: 門を閉める
+        m.eyes = "rx -3.5 ry 4.9 rz 4.5 ra 38 rb 0 rc 0  lx 3.5 ly 4.9 lz 4.5 la -38 lb 0 lc 0";
+        m.eyesGuard = new Kata(6).k(3, "z 1.6 lean 12 cr 0.8  rx -1.13 ry 4.3 rz 3.6 ra 0 rb 0 rc 0  lx 1.13 ly 4.3 lz 3.6 la 0 lb 0 lc 0  mp 6 mr 0 fl 0").keep();
         m.guard = new Kata(6).k(3, "x -2.3 z 1.6 lean 12 cr 1.0  rx -1.13 ry 3.4 rz 2.6 ra 0 rb 0 rc 0  lx 1.13 ly 3.4 lz 2.6 la 0 lb 0 lc 0  mp 6 mr 0 fl 0").keep();
         m.mie = new Kata(60)
             .k(0, "rx -1.13 ry 6.4 rz 2.2 ra 0 lx 1.13 ly 6.4 lz 2.2 la 0 mp 10 cr 0.4")

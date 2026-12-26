@@ -139,16 +139,16 @@ public final class RasenKazaguruma extends Jutsu {
                 Hit.of(ctx).share((float) Mth.clamp(0.80 - 0.018 * r, 0.4, 0.8)).heavy().from(at).knockback(1.9).launch(0.62).apply(e);
             }
         });
-        // 野に残る風車の形の傷。四本の弧が、逆回りに走る
-        for (int k = 0; k < 4; k++) {
+        // 野に残る風の傷。七本の弧が、逆回りに走る
+        for (int k = 0; k < 7; k++) {
             List<Vec3> path = new ArrayList<>();
             for (int i = 0; i < 13; i++) {
-                double r = 2.5 + i * 0.95 * s, a = k * Math.PI / 2 - i * 0.115;
+                double r = 2.5 + i * 0.95 * s, a = k * Math.PI * 2 / 7 - i * 0.16;
                 Vec3 g = ctx.ground(at.add(Math.cos(a) * r, 0, Math.sin(a) * r), 4, 6);
                 if (g == null) break;
                 path.add(g);
             }
-            if (path.size() > 3) Terrain.by(ctx).strength(3F).debris(7, 0.8F).spreadSpeed(2.4).noRim().rift(path, 1.5, 1.2);
+            if (path.size() > 3) Terrain.by(ctx).strength(3F).debris(7, 0.8F).spreadSpeed(2.4).noRim().rift(path, 1.1, 1.0);
         }
         Terrain.by(ctx).clearPlants(at, 11);
     }

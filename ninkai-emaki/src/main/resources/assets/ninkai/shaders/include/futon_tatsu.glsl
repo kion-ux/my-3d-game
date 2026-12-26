@@ -1,4 +1,4 @@
-// 天昇大竜巻の形。柱の芯のうねりは、雲の幕・巻かれる瓦礫・稲妻が同じ式を使う（Java 側は TatsumakiBody.sway）
+// 天昇大竜巻の形。柱の芯のうねりは、雲の幕・巻かれる瓦礫・稲妻が同じ式を使う（Java 側は TenshouTatsumakiFx.sway）
 uniform float T;        // 回りの時計（tick）。止め絵では進まない
 uniform vec4 Katachi;   // 高さ, 垂れ下がった先の高さ, 根元の半径, 天井での半径
 uniform vec4 Kumo;      // 雲の天井の半径, 太さ 0..1, 下から崩れる 0..1.4, うねり

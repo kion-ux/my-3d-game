@@ -11,6 +11,7 @@ SETS = {
     'jounin': ('jounin_hachigane', 'jounin_jinbaori', 'jounin_hakama', 'jounin_tabi'),
 }
 MEN = ('kitsune_men', 'oni_men', 'tengu_men', 'okina_men', 'hyottoko_men', 'karasu_men')
+HAORI = ('haori_homura', 'haori_mio', 'haori_hayate', 'haori_ikazuchi', 'haori_iwao')
 KASA = ('amigasa', 'sandogasa', 'yamaoka_zukin', 'hachigane')
 DYED = SETS['shinobi'] + SETS['kurogane']
 
@@ -20,6 +21,8 @@ def models():
         flat(n, n in DYED)
     for n in MEN + KASA:
         flat(n, head=False)
+    for n in HAORI:
+        flat(n)
 
 
 def flat(n, dyed=False, head=True):
@@ -61,6 +64,9 @@ def recipes():
     for n, side, mid, un in (('kitsune_men', 'minecraft:white_dye', 'shuniku', 'shuniku'), ('oni_men', 'shuniku', 'minecraft:bone', 'shuniku'), ('tengu_men', 'shuniku', 'minecraft:feather', 'shuniku'),
                              ('okina_men', 'minecraft:white_wool', 'minecraft:honeycomb', 'kinuito'), ('hyottoko_men', 'minecraft:pink_dye', 'aizome', 'aizome'), ('karasu_men', 'minecraft:feather', 'sumi', 'sumi')):
         shaped(n, 1, ['SMS', 'PPP', ' K '], un, S=side, M=mid, P='#minecraft:planks', K='kinuito', **E)
+    # 属性の羽織: 絹と藍染めの布に、その系統の力を宿す物を織り込む
+    for n, core in zip(HAORI, ('minecraft:blaze_powder', 'minecraft:prismarine_crystals', 'minecraft:phantom_membrane', 'minecraft:lightning_rod', 'minecraft:amethyst_shard')):
+        shaped(n, 1, ['KCK', 'AYA', 'A A'], 'youkai_no_akashi', K='kinuito', C=core, A='aizome', Y='youkai_no_akashi', **E)
     W, B = 'minecraft:wheat', 'minecraft:bamboo'
     shaped('amigasa', 1, [' W ', 'WSW', 'W W'], W, W=W, S=STR, **E)
     shaped('sandogasa', 1, [' B ', 'WWW', 'ASA'], W, W=W, B=B, S=STR, A='aizome', **E)
@@ -88,6 +94,8 @@ def loot():
     inject('soubi_men', ['ninkai:chests/mise', 'minecraft:chests/village/village_temple'], [pool(.30, *[it(n) for n in MEN])])
     inject('soubi_kasa', ['ninkai:chests/machiya', 'minecraft:chests/village/village_shepherd'], [pool(.16, *[it(n) for n in KASA])])
 
+    inject('soubi_haori', ['ninkai:chests/kura'] + [C + n for n in ('ancient_city', 'end_city_treasure', 'bastion_treasure', 'stronghold_library')], [pool(.12, *[it(n) for n in HAORI])])
+
 
 def tags():
     def tag(path, vals):
@@ -98,4 +106,5 @@ def tags():
     for n, s in SETS.items():
         tag(f'ninkai/tags/item/soubi/{n}', s)
     tag('ninkai/tags/item/men', MEN)
+    tag('ninkai/tags/item/haori', HAORI)
     write(f'{D.DATA}/ninkai/tags/item/kaburimono.json', {'values': ['#ninkai:men'] + [D.rid(v) for v in KASA]})

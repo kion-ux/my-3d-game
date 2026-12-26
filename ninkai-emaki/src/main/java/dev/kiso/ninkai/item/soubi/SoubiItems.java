@@ -74,7 +74,30 @@ public final class SoubiItems {
         YAMAOKA_ZUKIN = wear("yamaoka_zukin", KaburiItem.Style.KASA, Rarity.COMMON),
         HACHIGANE = wear("hachigane", KaburiItem.Style.HACHI, Rarity.COMMON);
 
+    /** 属性の羽織。並びは配る番号なので変えない */
+    private static final List<DeferredItem<HaoriItem>> HAORI = new ArrayList<>();
+    private static List<HaoriItem> haori = List.of();
+
+    static {
+        cloak("haori_homura", "homura");
+        cloak("haori_mio", "mio");
+        cloak("haori_hayate", "hayate");
+        cloak("haori_ikazuchi", "ikazuchi");
+        cloak("haori_iwao", "iwao");
+    }
+
     private SoubiItems() {}
+
+    public static List<HaoriItem> haori() {
+        if (haori.isEmpty()) haori = HAORI.stream().map(DeferredItem::get).toList();
+        return haori;
+    }
+
+    private static void cloak(String id, String element) {
+        DeferredItem<HaoriItem> i = NkItems.ITEMS.registerItem(id, p -> new HaoriItem(element, p), new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
+        HAORI.add(i);
+        NkTabs.WEAR.add(i::toStack);
+    }
 
     private static DeferredItem<KaburiItem> wear(String id, KaburiItem.Style style, Rarity rarity) {
         DeferredItem<KaburiItem> i = NkItems.ITEMS.registerItem(id, p -> new KaburiItem(style, p), new Item.Properties().stacksTo(1).rarity(rarity));
@@ -109,5 +132,6 @@ public final class SoubiItems {
         SoubiEffects.init();
         Kaburi.init(modBus);
         KaburiEffects.init();
+        Haori.init(modBus);
     }
 }

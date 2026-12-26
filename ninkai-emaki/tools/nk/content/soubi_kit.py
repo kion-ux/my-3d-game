@@ -291,6 +291,8 @@ def export(names):
         o.pop('tints', None)
         with open(js, 'w', encoding='utf-8') as f:
             f.write(json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('{"name"', '\n{"name"'))
+        if 'after' in ITEMS[n]:
+            ITEMS[n]['after'](m)
 
 
 def picture(sets, path, yaws=(25, 90, 180, 330), size=(330, 460), pose=None, close=None, dolls=True, cols=None, tints=None, dark=1.0):

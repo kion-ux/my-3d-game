@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from art.wagara import wagara  # noqa: E402
 from nk.content import soubi_kit  # noqa: E402,F401  染料の色を PALETTE へ足す
 from nk.paint import noise, ramp, rgb  # noqa: E402
+from nk.content import soubi_monyou as M  # noqa: E402
 
 soubi_kit.load()
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai/textures/nk/wear/soubi')
@@ -131,6 +132,41 @@ def tare():
     return {'kasa_tare': out}
 
 
+def haori(el):
+    """属性の羽織の裾。体の模型と同じ式の柄が、腰から下へ続く"""
+    w, h = 16 * D, 12 * D
+    out, gl = np.zeros((h * 2, w * 2, 4)), np.zeros((h * 2, w * 2, 4))
+    g, g2, th = 'ha_' + el, 'ha_' + el + '2', 'ito_' + el
+    for side in (1, -1):
+        x, y, u, v, t = half(w, h, side, g, 3, folds=2.2, fold=.13)
+        s, yy = side * (x + .5) / D, 12.2 - (y + .5) / D
+        reg, dt = M.region(el, s, yy)
+        k = reg | (el == 'iwao')
+        im = np.where(reg[..., None], ramp(g2)(np.clip(t + np.where(k, dt, 0), 0, 1)), ramp(g)(np.clip(t + np.where(k, dt, 0), 0, 1)))
+        m, ph, d = M.weave(el, s, yy)
+        dark = (m < .5) & (d < .55)
+        im[dark] *= .84
+        on = m >= .5
+        im[on] = ramp(th)(np.clip(t + ((x + y) % 2) * .14, 0, 1))[on]
+        raw = np.zeros((h, w, 4))
+        raw[on, 0], raw[on, 3] = ph[on], .9
+        b, e = h - 1 - y, w - 1 - x
+        edge = (b < 2) | (e < 2)
+        im[(b == 2) | ((e == 2) & (b > 2))] = ramp('kuro')(.35)
+        im[edge] = ramp(th)(np.clip(.42 + ((x + y) % 3 == 0) * .2, 0, 1))[edge]
+        im[x == 0] = ramp(g)(.2)                                      # 背縫い。ここから下は割れている
+        raw[(b <= 2) | (e <= 2) | (x == 0)] = 0
+        put(out, side, w, h, 0, np.concatenate([im, np.ones((h, w, 1))], -1))
+        put(gl, side, w, h, 0, raw)
+        inn = ramp(g)(np.clip(t * .7, 0, 1))
+        inn[(b < 2) | (e < 2)] = ramp(th)(.3)
+        put(out, side, w, h, h, np.concatenate([inn, np.ones((h, w, 1))], -1))
+    d = {f'haori_{el}_suso': out}
+    for i, o in enumerate(M.frames(gl, el)):
+        d[f'haori_{el}_suso_glow_{i}'] = o
+    return d
+
+
 def save(d):
     os.makedirs(OUT, exist_ok=True)
     for n, a in d.items():
@@ -139,9 +175,11 @@ def save(d):
 
 if __name__ == '__main__':
     ims = suso() | tare()
+    for el in M.ELS:
+        ims |= haori(el)
     save(ims)
     if len(sys.argv) > 1:
-        pics = [Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((a.shape[1] * 5, a.shape[0] * 5), 0) for a in ims.values()]
+        pics = [Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((a.shape[1] * 3, a.shape[0] * 3), 0) for n, a in ims.items() if 'glow' not in n or n.endswith('_3')]
         o = Image.new('RGB', (max(p.width for p in pics), sum(p.height for p in pics)), (90, 100, 90))
         yy = 0
         for p in pics:

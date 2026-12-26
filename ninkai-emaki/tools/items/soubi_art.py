@@ -20,7 +20,7 @@ kit.ICON = True
 N = 30
 DYED = {'shinobi': 'cloth', 'kurogane': 'ito'}
 # 名の終わり: (向き, 見下ろし, 外す骨の頭, 寄せ)
-VIEW = {'tengu_men': (42, 4), 'karasu_men': (38, 6), '_men': (24, 5), 'amigasa': (20, 4), 'sandogasa': (20, 6), 'zukin': (28, 8), 'hood': (32, 12), 'kabuto': (30, 8), 'jounin_hachigane': (28, 12), 'hachigane': (10, 5), 'top': (24, 8), 'doumaru': (26, 8), 'jinbaori': (24, 8), 'hakama': (28, 8), 'haidate': (28, 8), 'tabi': (38, 18), 'suneate': (38, 16)}
+VIEW = {'tengu_men': (42, 4), 'karasu_men': (38, 6), '_men': (24, 5), 'amigasa': (20, 4), 'sandogasa': (20, 6), 'zukin': (28, 8), 'hood': (32, 12), 'kabuto': (30, 8), 'jounin_hachigane': (28, 12), 'hachigane': (10, 5), 'top': (24, 8), 'doumaru': (26, 8), 'jinbaori': (24, 8), 'haori': (204, 8), 'hakama': (28, 8), 'haidate': (28, 8), 'tabi': (38, 18), 'suneate': (38, 16)}
 DROP = {'jounin_hachigane': ('tail_',), 'shinobi_hood': ('tail_',), 'okina_men': ('hige',)}
 
 
@@ -30,7 +30,7 @@ def both(bone, rot, pos=(0, 0, 0)):
 
 
 ARMS, LEGS, FEET = both('arm', (0, 0, 13)), both('leg', (0, 0, 6), (.7, 0, 0)), both('leg', (0, -12, 0), (1.9, 0, 0))
-POSE = {'jounin_hachigane': None, 'hachigane': {'hashi_a_1': dict(rot=(0, 0, 34)), 'hashi_b_1': dict(rot=(0, 0, -30))}, 'top': ARMS, 'doumaru': ARMS, 'jinbaori': ARMS, 'hakama': LEGS, 'haidate': LEGS, 'tabi': FEET, 'suneate': FEET}
+POSE = {'jounin_hachigane': None, 'hachigane': {'hashi_a_1': dict(rot=(0, 0, 34)), 'hashi_b_1': dict(rot=(0, 0, -30))}, 'top': ARMS, 'doumaru': ARMS, 'jinbaori': ARMS, 'haori': ARMS, 'hakama': LEGS, 'haidate': LEGS, 'tabi': FEET, 'suneate': FEET}
 # かぶり物の中は暗く落とす
 FACE = ('shinobi_hood', 'kusari_hood', 'kurogane_kabuto', 'yamaoka_zukin')
 
@@ -88,8 +88,8 @@ def icon(name, view=None, pose=None):
                 for q in e.patches:
                     q.hidden = True
     me = Mesh(m)
-    pose = pose or next((v for k, v in POSE.items() if name.endswith(k)), None)
-    yaw, pitch = view or next((v for k, v in VIEW.items() if name.endswith(k)), (28, 10))
+    pose = pose or next((v for k, v in POSE.items() if name.endswith(k) or name.startswith(k + '_')), None)
+    yaw, pitch = view or next((v for k, v in VIEW.items() if name.endswith(k) or name.startswith(k + '_')), (28, 10))
     P = me.posed(pose)[0].reshape(-1, 3)
     cam = Cam(yaw, pitch, 400, (0, 0, 0), 8)
     eye, r, u, f = cam.basis()

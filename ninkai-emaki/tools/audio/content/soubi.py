@@ -128,3 +128,65 @@ def _(k):
         v = bp(raw, 750, 1250) * 1.2 + bp(raw, 1500, 2300) * 1.0 + bp(raw, 2700, 3600) * .35
         return v * env(m, (0, 0), (.02, 1), (m * .6, .85), (m, 0))
     return reverb(drive(mix(s, (caw(.30, 470 - 20 * k, 9740 + k), 0, 1.0), (caw(.38, 440 - 20 * k, 9745 + k), .40, .85)), 1.6), .5, .16, hi=5200)
+
+
+# ---------------------------------------------------------------- 属性の羽織。布がひと煽りし、系統の声が短く重なる
+def aori(s, seed):
+    return flap(s, seed, .012, 240, 2100, .060) * 1.3 + rustle(s, seed + 2, .22, 600, 3000) * .55
+
+
+@sound('soubi.haori_homura', ja='羽織の柄が燃え立つ', en='Haori weave flares', var=2, vol=.9, dist=18)
+def _(k):
+    s = .9
+    fire = tvf(noise(s, 9800 + k, .4), 180, 300 + 1300 * swell(s, .22, 1.2, 2.2)) * swell(s, .20, 1.1, 2.0) * (1 - .35 * wobble(s, 17, 1, 9803 + k))
+    return reverb(drive(aori(s, 9805 + k) + fire * 2.4 + grains(s, 34, 9808 + k, 1500, 4200) * .7, 1.5), .4, .12, hi=5200)
+
+
+@sound('soubi.haori_mio', ja='羽織の柄に水が走る', en='Water runs through the haori', var=2, vol=.8, dist=18)
+def _(k):
+    s = .95
+    r = np.random.default_rng(9820 + k)
+    out = aori(s, 9822 + k)
+    for i in range(7):
+        m, f = .22, r.uniform(360, 880)
+        t = T(m)
+        drop = np.sin(2 * np.pi * np.cumsum(f * (1 + .55 * np.clip(t / .06, 0, 1))) / SR) * np.exp(-t / .045) * np.clip(t / .003, 0, 1)
+        out = out + mix(s, (drop, .05 + i * .085 + r.uniform(0, .03), .62 - .05 * i))
+    run = tvf(noise(s, 9826 + k, .2), 900, 1500 + 2200 * swell(s, .3, 1.2, 1.8)) * swell(s, .3, 1.2, 1.8) * (.6 + .4 * wobble(s, 24, 1, 9829))
+    return reverb(drive(out + run * .9, 1.3), .5, .18, hi=5600)
+
+
+@sound('soubi.haori_hayate', ja='羽織が風をはらむ', en='Wind fills the haori', var=2, vol=.95, dist=18)
+def _(k):
+    s = 1.0
+    e = swell(s, .34, 1.4, 1.9)
+    gust = tvf(noise(s, 9840 + k, .5), 220 + 200 * e, 420 + 1500 * e) * e
+    thin = tvf(noise(s, 9843 + k, .1), 1700 + 900 * e, 2300 + 2000 * e) * swell(s, .42, 1.8, 1.6)
+    return reverb(drive(aori(s, 9846 + k) * 1.1 + gust * 2.3 + thin * .8, 1.3), .45, .14, hi=5600)
+
+
+@sound('soubi.haori_ikazuchi', ja='羽織の柄に稲妻が走る', en='Lightning crackles along the haori', var=2, vol=.8, dist=20)
+def _(k):
+    s = .8
+    r = np.random.default_rng(9860 + k)
+    out = aori(s, 9862 + k)
+    for i, at in enumerate((.0, .07, .12, .22, .30, .41)):
+        m = .12
+        zap = tvf(noise(m, 9870 + i + 9 * k, .1), 900, 4200) * hit(m, .0006, r.uniform(.008, .022)) + tvf(noise(m, 9880 + i + 9 * k, .5), 240, 900) * hit(m, .0008, .016)
+        out = out + mix(s, (zap, at, 1.5 * (1 - .11 * i)))
+    t = T(s)
+    hum = np.sign(np.sin(2 * np.pi * 232 * t)) * swell(s, .15, 1, 2.4) * (wobble(s, 60, 1, 9890) > .45)
+    return reverb(drive(out + tvf(hum, 200, 1300) * .35, 1.5), .35, .10, hi=6000)
+
+
+@sound('soubi.haori_iwao', ja='羽織の柄が地を鳴らす', en='Haori weave rumbles like stone', var=2, vol=.95, dist=18)
+def _(k):
+    s = .95
+    r = np.random.default_rng(9900 + k)
+    out = aori(s, 9902 + k) + mix(s, (thump(.4, 260, 118, .05, .10), .01, .9))
+    for i, at in enumerate((.10, .19, .25, .36, .47)):
+        m, f = .16, r.uniform(430, 900)
+        clack = modes(m, [f, f * 1.71, f * 2.63], [.022, .014, .008], [1, .7, .45], seed=9910 + i + 7 * k) + tvf(noise(m, 9920 + i + 7 * k, .3), 700, 3200) * hit(m, .0006, .006)
+        out = out + mix(s, (clack, at, .9 - .12 * i))
+    grit = tvf(noise(s, 9930 + k, .4), 300, 2300) * swell(s, .3, 1.2, 2) * wobble(s, 38, 1, 9933)
+    return reverb(drive(out + grit * .9, 1.4), .4, .12, hi=4600)

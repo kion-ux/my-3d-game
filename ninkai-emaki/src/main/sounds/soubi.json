@@ -228,5 +228,80 @@
         "attenuation_distance": 20
       }
     ]
+  },
+  "soubi.haori_homura": {
+    "subtitle": "subtitles.ninkai.soubi.haori_homura",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/haori_homura_1",
+        "volume": 0.9,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:soubi/haori_homura_2",
+        "volume": 0.9,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "soubi.haori_mio": {
+    "subtitle": "subtitles.ninkai.soubi.haori_mio",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/haori_mio_1",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:soubi/haori_mio_2",
+        "volume": 0.8,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "soubi.haori_hayate": {
+    "subtitle": "subtitles.ninkai.soubi.haori_hayate",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/haori_hayate_1",
+        "volume": 0.95,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:soubi/haori_hayate_2",
+        "volume": 0.95,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "soubi.haori_ikazuchi": {
+    "subtitle": "subtitles.ninkai.soubi.haori_ikazuchi",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/haori_ikazuchi_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:soubi/haori_ikazuchi_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "soubi.haori_iwao": {
+    "subtitle": "subtitles.ninkai.soubi.haori_iwao",
+    "sounds": [
+      {
+        "name": "ninkai:soubi/haori_iwao_1",
+        "volume": 0.95,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "ninkai:soubi/haori_iwao_2",
+        "volume": 0.95,
+        "attenuation_distance": 18
+      }
+    ]
   }
 }

@@ -42,7 +42,15 @@ public final class Gaitou {
     public static final DeferredItem<GaitouItem> ITEM = NkItems.ITEMS.registerItem("yoiyami_no_gaitou", GaitouItem::new,
         new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
+    /** 外套のほかに、背の枠へ入る物の印（属性の羽織など）。見た目と働きはその物の側が持つ */
+    public interface BackWear {}
+
     private Gaitou() {}
+
+    /** 背の枠へ入れられるか */
+    public static boolean fits(ItemStack s) {
+        return s.is(ITEM.get()) || s.getItem() instanceof BackWear;
+    }
 
     public static void init(IEventBus modBus) {
         TYPES.register(modBus);

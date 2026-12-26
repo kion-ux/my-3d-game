@@ -62,7 +62,7 @@ public final class GaitouNet {
             case SWAP -> {
                 if (p.containerMenu != p.inventoryMenu) return;
                 ItemStack held = p.containerMenu.getCarried();
-                if (!held.isEmpty() && (!held.is(Gaitou.ITEM.get()) || held.getCount() != 1) || held.isEmpty() && in.isEmpty()) {
+                if (!held.isEmpty() && (!Gaitou.fits(held) || held.getCount() != 1) || held.isEmpty() && in.isEmpty()) {
                     own(p, in);
                     return;
                 }
@@ -81,7 +81,7 @@ public final class GaitouNet {
                 p.containerMenu.broadcastChanges();
             }
             case CREATIVE -> {
-                if (!p.hasInfiniteMaterials() || !m.stack().isEmpty() && !m.stack().is(Gaitou.ITEM.get())) {
+                if (!p.hasInfiniteMaterials() || !m.stack().isEmpty() && !Gaitou.fits(m.stack())) {
                     own(p, in);
                     return;
                 }

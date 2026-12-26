@@ -99,9 +99,8 @@ def jounin_hachigane(k):
     k.tails('tail_b', 'head', kn + V(-.45, -.5, .25), (-1.05, -2.35, 1.0), 5, .60, HB + hem(KIN, .22, sides='lr', line=False), end=hem(KIN, .5), grow=.05)
 
 
-@wear('jounin_jinbaori', density=4)
-def jounin_jinbaori(k):
-    """猩々緋の陣羽織。張った肩、折り返した金襴の襟、背に月と雁。下は黒漆の仏胴と籠手"""
+def gusoku(k):
+    """陣羽織の下の、黒漆の仏胴と籠手"""
     m = k.m
     ch, to, a, f = m['chest'], m['torso'], m['arm_r'], m['forearm_r']
     kuro = cloth('nuregarasu', fold=.9)
@@ -125,8 +124,20 @@ def jounin_jinbaori(k):
         k.wrap('forearm_r', y, y + .42, cloth(HI, fold=.2), .70, name='himo')
     k.puff('hand_r', 12.7, 14.8, lacquer(U, tone=.5) + hem(KIN, .25, sides='b', line=False), .46, faces='nse', name='tekkou')
 
+
+@wear('jounin_dou', density=4)
+def jounin_dou(k):
+    """属性の羽織を重ねた時に、陣羽織を脱いだ姿"""
+    gusoku(k)
+
+
+@wear('jounin_jinbaori', density=4)
+def jounin_jinbaori(k):
+    """猩々緋の陣羽織。張った肩、折り返した金襴の襟、背に月と雁。下は黒漆の仏胴と籠手"""
+    gusoku(k)
+    m = k.m
+    ch, to = m['chest'], m['torso']
     # ---- 羽織。前は開き、襟が外へ返る
-    ow = .98
 
     def front(c):
         if c.face == 'n':

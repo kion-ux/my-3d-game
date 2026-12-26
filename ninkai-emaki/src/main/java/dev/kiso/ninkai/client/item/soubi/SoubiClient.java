@@ -3,6 +3,8 @@ package dev.kiso.ninkai.client.item.soubi;
 import dev.kiso.ninkai.client.cloth.Cloths;
 import dev.kiso.ninkai.client.model.NkModelInstance;
 import dev.kiso.ninkai.client.model.NkWearables;
+import dev.kiso.ninkai.item.soubi.Haori;
+import dev.kiso.ninkai.item.soubi.HaoriItem;
 import dev.kiso.ninkai.item.soubi.Kaburi;
 import dev.kiso.ninkai.item.soubi.SoubiItem;
 import dev.kiso.ninkai.item.soubi.SoubiItems;
@@ -37,11 +39,23 @@ public final class SoubiClient {
             EquipmentSlot slot = p.type().getSlot();
             NkWearables.provide((e, out) -> {
                 ItemStack s = e.getItemBySlot(slot);
-                if (s.is(p.item().get()) && !(slot == EquipmentSlot.HEAD && KaburiClient.covers(e))) out.add("wear/soubi/" + p.id(), m -> style(p.set(), s, m));
+                if (!s.is(p.item().get()) || slot == EquipmentSlot.HEAD && KaburiClient.covers(e)) return;
+                boolean under = slot == EquipmentSlot.CHEST && Haori.worn(e) != null;
+                // 羽織の下では、陣羽織は脱いで具足だけになり、大きな袖の板は外す
+                out.add("wear/soubi/" + (under && p.set() == SoubiSet.JOUNIN ? "jounin_dou" : p.id()), m -> {
+                    style(p.set(), s, m);
+                    if (p.set() == SoubiSet.KUROGANE) m.visible("sode_r", !under).visible("sode_l", !under);
+                });
             });
         }
+        NkWearables.provide((e, out) -> {
+            HaoriItem h = Haori.worn(e);
+            if (h != null) out.add("wear/soubi/haori_" + h.element, HaoriSuso.of(h)::style);
+        });
         Cloths.provide((e, out) -> {
-            if (e.getItemBySlot(EquipmentSlot.CHEST).is(SoubiItems.JOUNIN_JINBAORI.get())) out.accept(JinbaoriSuso.OUTFIT);
+            HaoriItem h = Haori.worn(e);
+            if (h != null) out.accept(HaoriSuso.of(h).outfit);
+            else if (e.getItemBySlot(EquipmentSlot.CHEST).is(SoubiItems.JOUNIN_JINBAORI.get())) out.accept(JinbaoriSuso.OUTFIT);
             if (Kaburi.worn(e).is(SoubiItems.SANDOGASA.get())) out.accept(KasaTare.OUTFIT);
         });
         SoubiFx.register();

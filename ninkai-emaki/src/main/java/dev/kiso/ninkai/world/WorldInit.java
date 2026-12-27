@@ -87,5 +87,6 @@ public final class WorldInit {
             if (e.getTabKey().location().equals(dev.kiso.ninkai.util.NkId.of("kenzai"))) e.accept(ROPE_HOOK_ITEM);
         });
         WorldEvents.init();
+        dev.kiso.ninkai.world.chikei.ChikeiInit.init(modBus);
     }
 }

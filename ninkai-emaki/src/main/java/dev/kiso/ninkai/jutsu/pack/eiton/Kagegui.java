@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.eiton;
 
+import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Boss;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.Hit;
@@ -58,7 +59,10 @@ public final class Kagegui extends Jutsu {
         ctx.sound("eiton.kagegui.hashiru", 1.3F, 1F);
         // 放っても腕は開いたまま。顎と同じ刻に、体ごと噛み合わせる
         ctx.anim("cast_embrace_hold");
-        ctx.later(KAMU - 3, () -> ctx.anim("cast_embrace"));
+        ctx.later(KAMU - 3, () -> {
+            NkAnim.stop(ctx.caster, "cast_embrace_hold");
+            ctx.anim("cast_embrace");
+        });
         // 歯が立つと、影が足に粘りつく
         ctx.later(HIRAKU + 3, () -> {
             for (LivingEntity t : naka(ctx, mouth, f, size)) {

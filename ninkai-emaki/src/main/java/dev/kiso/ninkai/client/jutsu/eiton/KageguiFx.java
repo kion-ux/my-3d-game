@@ -149,6 +149,12 @@ final class KageguiFx {
                     x = pcx + ex * lim / el;
                     z = pcz + ez * lim / el;
                 }
+                // 口の縁の外へは、喉の壁を見せない
+                double fr = Math.sqrt(x * x + z * z), fl = open * (k == 0 ? 1.06 : 0.985);
+                if (fr > fl) {
+                    x *= fl / fr;
+                    z *= fl / fr;
+                }
                 px[j] = x;
                 pz[j] = z;
                 if (j < seg) {
@@ -285,8 +291,8 @@ final class KageguiFx {
         c.after(NOMU, () -> FxScreen.shake(0.45F, 10, at, 50));
         // 沈んだ所から輪が広がり、瘤が帯の墨をはねて進む
         c.after(MODORU + 3, () -> c.emit("dust_ring_side").ramp(dust).matte().at(at.add(0, 0.2, 0)).ring(m * 0.7F, 0.4F).outward().speed(0.10F, 0.22F).drag(0.9F).life(12, 22).size(0.9F, 1.8F).alpha(Curve.HOLD_FADE).playSpeed().burst(12));
-        c.every(1, i -> {
-            if (i < MODORU + 1 || i > DERU) return;
+        c.every(DERU + 1, i -> {
+            if (i < MODORU + 1) return;
             Vec3 p = o.at(kobu(i, fuchi), 0);
             c.emit("ink_splash_3").ramp(SUMI).glow(0).at(p).ring(0.8F, 0.3F).outward().lift(0.10F).speed(0.08F, 0.20F).gravity(0.03F).life(8, 14).size(0.35F, 0.9F).playSpeed().burst(2);
             c.emit("dust_kick").ramp(dust).matte().at(p).ring(1.0F, 0.3F).outward().speed(0.05F, 0.12F).drag(0.88F).life(8, 14).size(0.3F, 0.7F).alpha(Curve.HOLD_FADE).playSpeed().burst(2);
@@ -316,7 +322,7 @@ final class KageguiFx {
             for (int i = 0; i < n; i++) {
                 float k = CoreCurve.clamp((age - i * 0.7F) / 11);
                 if (k <= 0 || k >= 1) continue;
-                double w = Mth.sin(k * Mth.PI), side = ((i * 7 + seed) % 5 - 2) * 0.55;
+                double w = Mth.sin(k * Mth.PI), side = (Math.floorMod(i * 7 + seed, 5) - 2) * 0.55;
                 Vec3 p = q.lerp(who, k * k * (3 - 2 * k)).add(r.scale(side * w)).add(0, w * (0.5 + 0.12 * (i % 4)), 0);
                 d.billboard(s.frameAt(k), p, 0.34F + 0.20F * (float) w, 40 * side > 0 ? 30 : -30);
             }
@@ -340,8 +346,8 @@ final class KageguiFx {
         k.cut(13).from(CutList.at(o.at(-1.9, 1.15).add(0, 0.42, 0))).to(CutList.at(o.at(o.len * 0.30, 1.5).add(0, 0.62, 0))).look(CutList.at(o.at(2.6, 0).add(0, 0.2, 0))).lookTo(CutList.at(at.add(0, 0.9, 0))).roll(9, 3).fov(0.10F, 0.04F);
         // 二: 高みから。敵の足元に円い口が開き、縁から歯が立つ
         k.cut(9).from(CutList.at(at.subtract(f.scale(size * 2.7)).add(r.scale(size * 1.5)).add(0, size * 2.3, 0))).to(CutList.at(at.subtract(f.scale(size * 2.3)).add(r.scale(size * 1.0)).add(0, size * 1.9, 0))).look(CutList.at(at.add(0, 0.6, 0))).roll(-8, -3).fov(0.04F, 0.0F).free().wipe(Sakuga.Wipe.SUMI, 5, 0x9C1A2C);
-        // 三: 口の底から天を仰ぐ。歯の列が左右から空を閉じ、細い空を残して止まる
-        k.cut(7).from(CutList.at(at.subtract(f.scale(0.9)).add(0, 0.25, 0))).to(CutList.at(at.subtract(f.scale(0.5)).add(0, 0.45, 0))).look(CutList.at(at.add(f.scale(0.35)).add(0, size * 3, 0))).roll(-10, 4).fov(0.26F, 0.32F).ease(CutList::out).free();
+        // 三: 口の中から。舌の上の敵の向こうで、歯の壁が起き上がって空を閉じ、細い空を残して止まる
+        k.cut(7).from(CutList.at(at.subtract(f.scale(size * 1.25)).add(r.scale(0.5)).add(0, 0.55, 0))).to(CutList.at(at.subtract(f.scale(size * 1.05)).add(r.scale(0.2)).add(0, 0.65, 0))).look(CutList.at(at.add(f.scale(size * 1.2)).add(0, size * 1.05, 0))).roll(-7, 3).fov(0.24F, 0.30F).ease(CutList::out).free();
         // 四: 逆さの顔が正面で閉じる
         k.cut(9).from(CutList.at(at.subtract(f.scale(size * 2.7)).subtract(r.scale(size * 0.35)).add(0, 0.7, 0))).to(CutList.at(at.subtract(f.scale(size * 3.3)).subtract(r.scale(size * 0.15)).add(0, 0.9, 0))).look(CutList.at(at.add(0, size * 1.0, 0))).roll(-5, 0).fov(0.06F, 0.02F).free();
         // 五: 横へ回り込みながら、もぐもぐ、ごくり

@@ -284,3 +284,257 @@ def _(k):
     s = 1.0
     siz = bp(noise(s, 3480 + k, .1), 1600, 5200) * hit(s, .002, .16) * .8
     return reverb(mix(s, (smack(.25, 3484 + k, 420, 3600, .03), 0, 1.8), (thump(.35, 210, 70, .03, .11), 0, 1.2), (metal(.7, 880 + 70 * k, 3488 + k) * .5, 0, .6)) + siz, 1.0, .2)
+
+
+# ================================================================ 影刃・影渡り・影潜み・影手裏剣
+def numari(s, seed, f0=300, f1=90, amp=1.0):
+    """影の水面: とぷん、と沈む粘った水音"""
+    f = np.interp(T(s), [0, .05, .11, s], [f0, f0 * .62, f0 * 1.25, f1])
+    y = drive(sine(f) * env(s, (0, 0), (.015, 1), (.10, .55), (.14, .9), (min(.40, s * .8), .1), (s, 0)) * 1.6, 2.0)
+    return (y + bp(noise(s, seed, .3), 480, 2200) * env(s, (0, 0), (.02, .9), (.09, .15), (.15, .7), (min(.36, s * .7), 0), (s, 0)) * 1.3) * amp
+
+
+@sound('eiton.kageba.hashiru', ja='影が足元を走る', en='A shadow slides forward', dist=32, vol=.6)
+def _(k):
+    s = .55
+    return tvf(noise(s, 3500, .4), 260, 600 + 2300 * swell(s, .5)) * env(s, (0, 0), (.03, 1), (.3, .7), (s, 0)) * 1.4 + mix(s, (numari(.4, 3501, 260, 110), 0, .6))
+
+
+@sound('eiton.kageba.nuku', ja='影から刃が抜ける', en='A blade is drawn from the shadow', dist=36, var=3)
+def _(k):
+    s = .7
+    saya = tvf(noise(s, 3510 + k, .1), 900, 2200 + 4200 * np.clip(T(s) / .1, 0, 1)) * env(s, (0, 0), (.01, .9), (.09, 1), (.16, .1), (s, 0)) * 1.2
+    return reverb(saya + mix(s, (metal(.6, 1240 + 110 * k, 3514 + k) * .7, .05, .8), (whoosh(.22, 3518 + k, 500, 3000, .4, .5, .3), 0, 1.0), (smack(.12, 3522 + k, 300, 2600, .015), .02, .8)), .7, .16)
+
+
+@sound('eiton.kageba.oodachi', ja='影の大太刀が斬り上がる', en='A great shadow blade rises', dist=48)
+def _(k):
+    s = 1.2
+    saya = tvf(noise(s, 3530, .15), 500, 1500 + 4200 * np.clip(T(s) / .14, 0, 1)) * env(s, (0, 0), (.01, .9), (.13, 1), (.24, .12), (s, 0)) * 1.3
+    return reverb(saya + mix(s, (metal(1.1, 760, 3531) * .8, .06, 1.0), (metal(.9, 1142, 3532) * .5, .06, .7), (whoosh(.4, 3533, 220, 1900, .35, .6, .4), 0, 1.3), (thump(.35, 190, 74, .04, .10), .03, 1.0), (rim(1), .03, .6)), 1.3, .22)
+
+
+@sound('eiton.kagewatari.shizumu', ja='影に沈む', en='Someone sinks into a shadow', dist=32, vol=.6)
+def _(k):
+    s = .9
+    return mix(s, (numari(.6, 3540, 320, 80), 0, 1.2), (numari(.4, 3541, 210, 90, .6), .18, .8)) + tvf(noise(s, 3542, .6), 200, 1400 - 1000 * np.clip(T(s) / .4, 0, 1)) * swell(s, .3) * .5
+
+
+@sound('eiton.kagewatari.namidatsu', ja='影が波立つ', en='A shadow ripples', dist=32, vol=.6)
+def _(k):
+    s = .6
+    return sum(mix(s, (sine(glide(.10, 330 + 70 * i, 620 + 90 * i, .04)) * hit(.10, .003, .03), .02 + .085 * i, .8)) for i in range(5)) + bp(noise(s, 3550, .4), 400, 1700) * swell(s, .4) * .5
+
+
+@sound('eiton.kagewatari.ukabu', ja='影から人が現れる', en='Someone rises from a shadow', dist=36, vol=.6)
+def _(k):
+    s = .9
+    y = mix(s, (numari(.5, 3560, 180, 420), 0, 1.2), (smack(.16, 3561, 280, 2100, .025), .14, 1.1))
+    return y + sum(mix(s, (sine(glide(.06, 700 + 130 * (i % 4), 1200 + 160 * (i % 3), .02)) * hit(.06, .001, .016), .22 + .05 * i, .4)) for i in range(9))
+
+
+@sound('eiton.kagewatari.kiru', ja='影から斬りつける', en='A strike out of the shadow', dist=32)
+def _(k):
+    s = .6
+    return reverb(mix(s, (whoosh(.24, 3570, 600, 3600, .4, .5, .35), 0, 1.6), (metal(.45, 1480, 3571) * .5, .05, .7), (smack(.1, 3572, 400, 3000, .014), .03, .8)), .6, .15)
+
+
+@sound('eiton.kagemogumi.shizumu', ja='影に溶ける', en='Someone melts into their shadow', dist=20, vol=.6)
+def _(k):
+    s = .9
+    return mix(s, (numari(.7, 3580, 240, 70), 0, 1.0)) + tvf(noise(s, 3581, .7), 160, 1100 - 850 * np.clip(T(s) / .5, 0, 1)) * swell(s, .35) * .6
+
+
+@sound('eiton.kagemogumi.suberu', ja='影が滑る', en='A shadow glides', loop=True, dist=10, vol=.55)
+def _(k):
+    L = 3.0
+    t = T(L)
+    dro = sum(np.sin(2 * np.pi * np.round(f * L) / L * t + p) * g for f, p, g in ((132, 0, .4), (198, 1.3, .3), (265, .4, .16)))
+    return dro * (.6 + .4 * np.sin(2 * np.pi * t / 1.5)) * .5 + wrap(L, sum(mix(4, (bp(noise(.5, 3590 + i, .4), 380, 1500) * swell(.5, .5), .1 + .75 * i, .5)) for i in range(4)))
+
+
+@sound('eiton.kagemogumi.ukabu', ja='影から立ち上がる', en='Someone stands up out of a shadow', dist=28, vol=.6)
+def _(k):
+    s = .8
+    return mix(s, (numari(.5, 3600, 170, 460), 0, 1.3), (whoosh(.3, 3601, 300, 1800, .4, .6, .5), .02, .8)) + sum(mix(s, (sine(glide(.06, 760 + 120 * (i % 3), 1240, .02)) * hit(.06, .001, .016), .2 + .055 * i, .35)) for i in range(8))
+
+
+@sound('eiton.kagemogumi.fuiuchi', ja='影からの不意打ち', en='A blow from the shadow', dist=32)
+def _(k):
+    s = .8
+    return reverb(mix(s, (whoosh(.2, 3610, 800, 4000, .4, .5, .3), 0, 1.3), (smack(.22, 3611, 420, 3400, .025), .05, 1.8), (metal(.6, 990, 3612) * .7, .05, .9), (thump(.3, 200, 80, .03, .08), .05, 1.1)), .9, .2)
+
+
+@sound('eiton.kageshuriken.nageru', ja='手裏剣が一枚飛ぶ', en='A single shuriken flies', dist=36)
+def _(k):
+    s = .9
+    t = T(s)
+    spin = bp(noise(s, 3620, .1), 1500, 4600) * (.35 + .65 * np.maximum(0, np.sin(2 * np.pi * 27 * t)) ** 2) * env(s, (0, 0), (.03, 1), (.4, .7), (s, 0))
+    return mix(s, (whoosh(.25, 3621, 500, 2800, .3, .6, .4), 0, 1.4), (metal(.5, 2050, 3622) * .4, .01, .6)) + spin * 1.1
+
+
+@sound('eiton.kageshuriken.fueru', ja='地の影が枝分かれする', en='Its shadow splits along the ground', dist=36)
+def _(k):
+    s = .7
+    y = np.zeros(n(s))
+    for i, at in enumerate((0, .10, .115, .24, .25, .262, .276, .29, .30)):
+        y += mix(s, (tvf(noise(.22, 3630 + i, .3), 320, 900 + 260 * i) * swell(.22, .3), at, .7), (wood(.08, 700 + 60 * i, 3642 + i, .010), at, .5))
+    return y
+
+
+@sound('eiton.kageshuriken.kiru', ja='影の手裏剣が斬り上げる', en='Shadow shuriken slice upward', dist=36, var=3)
+def _(k):
+    s = .45
+    t = T(s)
+    spin = bp(noise(s, 3650 + k, .1), 1200, 4200) * (.3 + .7 * np.maximum(0, np.sin(2 * np.pi * 31 * t)) ** 2) * env(s, (0, 0), (.02, 1), (.16, .6), (.34, 0), (s, 0))
+    return spin * 1.2 + mix(s, (smack(.1, 3654 + k, 380, 3000, .012), 0, 1.2), (metal(.35, 1500 + 160 * k, 3658 + k) * .45, 0, .8), (thump(.14, 260, 130, .02, .04), 0, .6))
+
+
+@sound('eiton.kageshuriken.ukeru', ja='手裏剣を受け止める', en='The shuriken is caught', dist=20)
+def _(k):
+    s = .7
+    return reverb(mix(s, (smack(.08, 3670, 500, 2800, .012), 0, 1.6), (metal(.6, 2050, 3671) * .7, .004, 1.0), (wood(.12, 720, 3672, .015), 0, .7), (suzu(2) * .3, .06, .5)), .7, .15)
+
+
+@sound('eiton.kagenui.nuu', ja='影の糸が地を縫う', en='Shadow thread stitches the ground', dist=32)
+def _(k):
+    s = .8
+    y = np.zeros(n(s))
+    for i in range(7):
+        y += mix(s, (smack(.06, 3700 + i, 700, 3400, .008), .02 + .075 * i, .8), (bp(noise(.07, 3710 + i, .3), 900, 3000) * swell(.07, .6), .045 + .075 * i, .9), (wood(.07, 420 + 30 * i, 3720 + i, .012), .02 + .075 * i, .6))
+    return y
+
+
+@sound('eiton.kagenui.ochiru', ja='大針が降る', en='A great needle falls', dist=48)
+def _(k):
+    s = .5
+    return mix(s, (whoosh(.42, 3730, 3400, 480, .8, .5, .3), 0, 1.8), (metal(.4, 1760, 3731) * .3, .02, .6))
+
+
+@sound('eiton.kagenui.tomeru', ja='影が縫い止められる', en='A shadow is pinned fast', dist=56)
+def _(k):
+    s = 1.3
+    return reverb(mix(s, (thump(.4, 230, 82, .03, .10), 0, 1.6), (smack(.16, 3740, 320, 2800, .02), 0, 1.8), (metal(1.2, 1180, 3741) * .8, .01, 1.0), (metal(.9, 1770, 3742) * .4, .015, .7), (suzu(1) * .4, .08, .5)), 1.2, .2)
+
+
+@sound('eiton.kagenui.hiku', ja='影の糸を引き絞る', en='The shadow thread pulls taut', dist=40)
+def _(k):
+    s = .7
+    t = T(s)
+    kishimu = np.sin(2 * np.pi * np.cumsum(260 + 420 * np.clip(t / .3, 0, 1)) / len(t) * s) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 46 * t))) * swell(s, .4) * .35
+    return kishimu + mix(s, (whoosh(.3, 3750, 400, 2600, .5, .5, .4), 0, 1.0)) + sum(mix(s, (smack(.07, 3755 + i, 600, 3200, .009), .16 + .045 * i, .9)) for i in range(6))
+
+
+@sound('eiton.kagenui.taoreru', ja='自らの影に引き倒される', en='Dragged down by their own shadow', dist=40)
+def _(k):
+    s = .8
+    return reverb(mix(s, (thump(.3, 260, 110, .03, .08), 0, .9), (smack(.24, 3760, 380, 2600, .03), 0, 2.2), (numari(.4, 3761, 260, 90), .03, .6)), .7, .15)
+
+
+@sound('eiton.kageboushi.nobiru', ja='影が三方へ伸びる', en='A shadow stretches three ways', dist=36)
+def _(k):
+    s = 1.0
+    return tvf(noise(s, 3800, .5), 240, 500 + 1700 * np.clip(T(s) / .5, 0, 1)) * swell(s, .45) * .9 + sum(mix(s, (whoosh(.4, 3801 + i, 260, 1500, .4, .5, .5), .05 + .11 * i, .9), (wood(.1, 520 - 60 * i, 3805 + i, .014), .05 + .11 * i, .5)) for i in range(3))
+
+
+@sound('eiton.kageboushi.okiru', ja='影法師が身を起こす', en='Shadow figures stand up', dist=36)
+def _(k):
+    s = 1.6
+    return reverb(sum(mix(s, (numari(.6, 3810 + i, 130, 330, .6), .16 * i, .7), (whoosh(.5, 3814 + i, 220, 1700, .6, .5, .5), .16 * i, .8), (rim(i) * .5, .42 + .16 * i, .9)) for i in range(3)) + mix(s, (suzu(1) * .35, .8, .6)), 1.2, .2)
+
+
+@sound('eiton.kageboushi.naguru', ja='影法師が拳を写す', en='A shadow echoes the blow', dist=28, var=3)
+def _(k):
+    s = .35
+    return mix(s, (whoosh(.16, 3820 + k, 420, 2400, .4, .5, .35), 0, 1.1), (smack(.12, 3824 + k, 380, 2700, .016), .03, 2.2), (thump(.14, 300, 160, .02, .04), .03, .35))
+
+
+@sound('eiton.kageboushi.kagee', ja='影法師が影絵を放つ', en='A shadow casts a silhouette', dist=40)
+def _(k):
+    s = .8
+    return reverb(mix(s, (whoosh(.4, 3830, 260, 2600, .35, .6, .4), 0, 1.7), (voice(.3, glide(.3, 190, 330, .2), ((450, 1.0), (820, .7), (2300, .25)), 3831, .3, .4) * .3, 0, .7), (rim(1), .02, .8)), .8, .18)
+
+
+@sound('eiton.kageboushi.hajikeru', ja='影絵が弾ける', en='The silhouette bursts', dist=44)
+def _(k):
+    s = .8
+    return reverb(mix(s, (smack(.24, 3840, 260, 2900, .03), 0, 1.8), (thump(.4, 220, 78, .03, .10), 0, 1.4), (numari(.35, 3841, 420, 110), .04, .6)), .8, .16)
+
+
+@sound('eiton.kageboushi.kabau', ja='影法師が身代わりになる', en='A shadow takes the blow', dist=36)
+def _(k):
+    s = .9
+    return reverb(mix(s, (smack(.16, 3850, 340, 2600, .02), 0, 1.6), (numari(.6, 3851, 380, 70), .03, .9), (wood(.2, 380, 3852, .03), 0, .8)), .7, .16)
+
+
+@sound('eiton.kageboushi.kaeru', ja='影法師が足もとへ帰る', en='The shadows return to your feet', dist=24, vol=.8)
+def _(k):
+    s = 1.1
+    return tvf(noise(s, 3860, .5), 240, 2000 - 1500 * np.clip(T(s) / .6, 0, 1)) * swell(s, .4) * .8 + mix(s, (numari(.5, 3861, 340, 120), .2, .6), (suzu(1) * .5, .55, .7))
+
+
+def nyaa(s, f0, f1, f2, seed, tojiru=.7):
+    """猫の声: 口を開いて（ニ→ャ→オ）閉じる"""
+    t = T(s) / s
+    f = np.interp(t, (0, .25, .6, 1), (f0, f1, f1 * .96, f2))
+    ph = 2 * np.pi * np.cumsum(f) / len(t) * s
+    src = sum(np.sin(ph * k + .3 * k) / k ** .9 for k in range(1, 9)) * (1 + .10 * np.sin(2 * np.pi * 27 * T(s))) + noise(s, seed, .4) * .10
+    a = np.interp(t, (0, .3, tojiru, 1), (0, 1, .8, 0))
+    return (bp(src, 380, 900) * (1 - a) + bp(src, 800, 2400) * a * 1.2) * np.sin(np.pi * np.clip(t, 0, 1)) ** .6
+
+
+@sound('eiton.kagenekomata.me', ja='影の中で目が開く', en='Eyes open in the shadow', dist=28, vol=.8)
+def _(k):
+    s = 1.2
+    y = mix(s, (numari(.6, 3900, 170, 90, .6), 0, .7))
+    for i in range(3):
+        y += mix(s, (wood(.10, 640 + 120 * i, 3902 + i, .012), .08 + .08 * i, .7), (sine(glide(.14, 900 + 160 * i, 1400 + 200 * i, .05)) * hit(.14, .004, .05), .08 + .08 * i, .35))
+    return reverb(y + mix(s, (suzu(1) * .3, .42, .6)), .8, .18)
+
+
+@sound('eiton.kagenekomata.okiru', ja='影猫又が伸びをする', en='Shadow cats yawn and stretch', dist=32)
+def _(k):
+    s = 1.7
+    return reverb(mix(s, (numari(.4, 3910, 160, 380, .5), 0, .7), (nyaa(.9, 330, 520, 300, 3911, .8) * .8, .35, 1.0), (suzu(1) * .5, 1.18, .8), (suzu(2) * .4, 1.27, .6)), .7, .14)
+
+
+@sound('eiton.kagenekomata.tobu', ja='影猫又が跳びかかる', en='A shadow cat pounces', dist=32)
+def _(k):
+    s = .7
+    return mix(s, (whoosh(.3, 3920, 380, 2200, .4, .5, .4), .2, 1.2), (nyaa(.36, 420, 780, 560, 3921, .6) * .7, .18, .9), (suzu(1) * .4, .22, .6))
+
+
+@sound('eiton.kagenekomata.kaku', ja='影猫又が引っ掻く', en='A shadow cat scratches', dist=32, var=3)
+def _(k):
+    s = .35
+    y = mix(s, (whoosh(.13, 3930 + k, 900, 4000, .4, .5, .3), 0, .9))
+    for i in range(3):
+        y += mix(s, (bp(noise(.09, 3934 + 4 * k + i, .1), 1500, 4200) * hit(.09, .002, .03), .03 + .012 * i, 1.0))
+    return y + mix(s, (smack(.08, 3950 + k, 420, 2600, .012), .03, .9))
+
+
+@sound('eiton.kagenekomata.ubau', ja='影猫又が得物を奪う', en='A shadow cat snatches a weapon', dist=32)
+def _(k):
+    s = .8
+    return reverb(mix(s, (smack(.10, 3960, 500, 3000, .012), 0, 1.3), (metal(.5, 1320, 3961) * .5, .01, .7), (nyaa(.3, 520, 640, 600, 3962, .5) * .6, .12, .8), (suzu(2) * .4, .10, .6)), .6, .14)
+
+
+@sound('eiton.kagenekomata.otosu', ja='影猫又が得物を置く', en='A shadow cat drops its prize', dist=24)
+def _(k):
+    s = 1.0
+    return reverb(mix(s, (metal(.5, 980, 3970) * .5, 0, .8), (wood(.16, 430, 3971, .02), 0, 1.0), (nyaa(.45, 480, 700, 520, 3972, .6) * .6, .22, .8)), .5, .12)
+
+
+@sound('eiton.kagenekomata.goro', ja='影猫又がくつろぐ', en='A shadow cat settles down', dist=20)
+def _(k):
+    s = .9
+    return mix(s, (nyaa(.4, 460, 560, 400, 3980, .5) * .5, 0, .7), (suzu(1) * .5, .30, .7), (smack(.14, 3981, 260, 1400, .03), .28, .5))
+
+
+@sound('eiton.kagenekomata.nodo', ja='影猫又が喉を鳴らす', en='A shadow cat purrs', loop=True, dist=12, vol=.7)
+def _(k):
+    L = 3.0
+    t = T(L)
+    pul = np.maximum(0, np.sin(2 * np.pi * 25 * t)) ** 3                       # 毎秒25回の喉の震え
+    iki = .62 + .38 * np.sin(2 * np.pi * t / 1.5) ** 2                          # 吸って、吐いて
+    return wrap(L, (bp(noise(L, 3990, .5), 180, 620) * 1.4 + bp(noise(L, 3991, .3), 700, 1900) * .5) * pul * iki)

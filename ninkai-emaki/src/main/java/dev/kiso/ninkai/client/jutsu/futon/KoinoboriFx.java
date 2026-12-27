@@ -5,6 +5,7 @@ import static dev.kiso.ninkai.jutsu.pack.futon.Koinobori.*;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
+import dev.kiso.ninkai.client.fx.FxEngine;
 import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
@@ -18,11 +19,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * 風遁・鯉のぼりの見た目。
@@ -32,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
  */
 final class KoinoboriFx {
     private static final Map<Integer, Koi> IMA = new HashMap<>();
+    /** 腹の中にいる者と、隠し始めと終わりの tick。布の外へ手足がはみ出さないように、その間は姿を描かない */
+    private static final Map<Entity, long[]> HARA = new WeakHashMap<>();
     private static final int[] IRO = {0x2A3048, 0xCF2F1E, 0x1F56A0};
     private static final FxRamp MOMEN = FxRamp.stops(0F, 0x8A7E68, 0.35F, 0xC9BC9E, 0.7F, 0xF1E8D2, 1F, 0xFFFDF4);
     private static final KazeGl.Mesh NUNO = new KazeGl.Mesh(false);
@@ -39,6 +46,7 @@ final class KoinoboriFx {
     private KoinoboriFx() {}
 
     static void register() {
+        NeoForge.EVENT_BUS.addListener(RenderLivingEvent.Pre.class, KoinoboriFx::kakusu);
         FxRegistry.register("futon/koinobori/ageru", KoinoboriFx::ageru);
         FxRegistry.registerEntity("futon/koinobori/koi", (JutsuProjectile e) -> new Koi(e));
         FxRegistry.register("futon/koinobori/nomu", KoinoboriFx::nomu);
@@ -69,10 +77,19 @@ final class KoinoboriFx {
         Koi k = c.entity() == null ? null : IMA.get(c.entity().getId());
         if (k == null) return;
         k.nonda(c.param(0, 0));
+        if (c.param(0, 0) > 0 && c.targetEntity() != null) HARA.put(c.targetEntity(), new long[]{FxEngine.ticks() + 3, FxEngine.ticks() + NOMU + 2});
+    }
+
+    private static void kakusu(RenderLivingEvent.Pre<?, ?> e) {
+        long[] t = HARA.isEmpty() ? null : HARA.get(e.getEntity());
+        if (t == null) return;
+        if (FxEngine.ticks() > t[1]) HARA.remove(e.getEntity());
+        else if (FxEngine.ticks() >= t[0]) e.setCanceled(true);
     }
 
     /** 尾から吐き出す。綿の弾けるような、丸い空気の玉 */
     private static void pon(FxContext c) {
+        if (c.targetEntity() != null) HARA.remove(c.targetEntity());
         float s = c.param(0, 1);
         int no = Math.round(c.param(1, 0));
         c.draw(9, (d, t, age) -> d.warpRing(c.pos, 3.4F * s, (0.3F + 1.5F * CoreCurve.out(t)) * s, 0.45F, 0.9F * (1 - t)));

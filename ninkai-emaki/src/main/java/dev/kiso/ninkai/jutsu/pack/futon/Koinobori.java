@@ -56,7 +56,7 @@ public final class Koinobori extends Jutsu {
         ctx.sound("futon.koinobori.ageru", 1.4F, 1F);
         Mure all = ctx.data(Mure.class, Mure::new);
         LivingEntity first = ctx.target(20, 28);
-        Vec3[] side = {r.scale(-0.4).add(0, 3.3, 0), r.scale(2.5).add(0, 2.5, 0), r.scale(-2.4).add(0, 2.1, 0)};
+        Vec3[] side = {r.scale(-1.3).add(0, 4.0, 0), r.scale(2.5).add(0, 2.5, 0), r.scale(-2.4).add(0, 2.1, 0)};
         for (int i = 0; i < 3; i++) {
             int no = i;
             ctx.later(DERU[i], () -> {
@@ -143,7 +143,7 @@ public final class Koinobori extends Jutsu {
         }
         k.prey = e;
         k.held = 0;
-        Fx.on(p, "futon/koinobori/nomu").params(e.getBbHeight()).send();
+        Fx.on(p, "futon/koinobori/nomu").target(e).params(e.getBbHeight()).send();
     }
 
     /** 腹の中を、口から尾へ送る */
@@ -168,7 +168,7 @@ public final class Koinobori extends Jutsu {
         }
         Vec3 out = f.scale(-1);
         ctx.soundAt(in, "futon.koinobori.pon", 2.4F, 1.14F - 0.16F * s);
-        ctx.fx("pon", in).dir(out).params(s, k.no).range(90).send();
+        ctx.fx("pon", in).dir(out).target(e).params(s, k.no).range(90).send();
         Hit.of(ctx).share(0.52F).from(in.add(f)).dir(out).knockback(0).launch(0).hitstop(2).hitstun(16).stagger(14).effect(NkEffects.CONFUSION, 80).plain().unblockable().apply(e);
         e.setDeltaMovement(out.multiply(0.34, 0, 0.34).add(0, 0.62, 0));
         e.hurtMarked = true;

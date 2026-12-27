@@ -124,8 +124,8 @@ final class FuurinFx {
             double l = Math.max(0.1, d.length());
             pushX = (float) (d.x / l);
             pushZ = (float) (d.z / l);
-            // 音の輪。水平に二つ、間をおいて広がる
-            for (int i = 0; i < 2; i++) c.draw(i * 4, 15, (g, u, a) -> Kaze.torus(g.at(e.position().add(0, -0.45, 0)), oto.erode(0.12F + 0.88F * CoreCurve.smooth((u - 0.15F) / 0.85F)), 0.42F + 2.6F * CoreCurve.out(u), 0.085F * (1 - 0.6F * u), 44, 0.10F, a));
+            // 音の輪。糸のように細く、水平に三つ、間をおいて広がる
+            for (int i = 0; i < 3; i++) c.draw(i * 3, 13, (g, u, a) -> Kaze.torus(g.at(e.position().add(0, -0.45, 0)), oto.erode(0.22F + 0.78F * CoreCurve.smooth((u - 0.10F) / 0.90F)), 0.42F + 2.3F * CoreCurve.out(u), 0.030F * (1 - 0.6F * u), 44, 0.10F, a));
         }
 
         @Override

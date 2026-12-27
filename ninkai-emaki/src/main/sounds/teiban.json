@@ -578,5 +578,43 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "fuuin.ajisai.nigiru": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.nigiru",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/nigiru",
+        "volume": 0.8
+      }
+    ]
+  },
+  "fuuin.ajisai.huku": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.huku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/huku",
+        "volume": 0.9,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "fuuin.ajisai.saku": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.saku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/saku",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "fuuin.ajisai.sizuku": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.sizuku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/sizuku",
+        "volume": 0.8,
+        "attenuation_distance": 28
+      }
+    ]
   }
 }

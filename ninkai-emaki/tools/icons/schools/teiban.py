@@ -386,3 +386,43 @@ def shouryouuma():
     l.outline(INK, 1.3)
     ic.put(l, shadow=.45)
     return ic
+
+
+@icon('fuuin/ajisai')
+def ajisai():
+    """掌の薬包から立つ煙が、青と赤紫の花の玉になって咲く"""
+    ic = Icon(ink('fuuin', 47, (32, 26), 'wash', -80, power=1.1))
+    ao, aka = ramp('#141c40 #2c4682 #5a86c4 #9cc4ea #eaf6fa'), ramp('#3c0e2a #862c56 #cc6088 #f2a4b8 #ffeae6')
+    ha_ = ramp('#0c1c16 #24483a #4e7e48 #96b862 #d8e49c')
+    k = Layer()
+    smoke(k, [(20, 58, 5), (26, 53, 5.6), (33, 51, 6.4), (41, 53, 5)], ramp('#5e6a6c #98a6a4 #ccd4cc #f6f4e8'), line=.8, ink=INK)
+    ic.put(k, shadow=.3)
+    b = Layer()
+    for a, x, y, L in ((205, 14, 45, 17), (-25, 50, 47, 17), (160, 12, 30, 13), (15, 54, 31, 12)):
+        leaf(b, (x, y), a, L, 9, ha_, line=1, ink=INK)
+    ic.put(b, shadow=.35)
+    def tama(l, cx, cy, r, m, seed):
+        g = np.random.default_rng(seed)
+        l.fill(disc((cx, cy), r), m, .22, line=1.2, ink=INK)
+        P = [(cx, cy)] + [(cx + r * .52 * np.cos(q), cy + r * .52 * np.sin(q)) for q in np.arange(5) * 1.2566 + g.uniform(0, 1)] + [(cx + r * .92 * np.cos(q), cy + r * .92 * np.sin(q)) for q in np.arange(9) * .698 + g.uniform(0, 1)]
+        for x, y in reversed(P):
+            a0, z = g.uniform(0, 1.57), 2.5
+            t = np.clip(.72 - .030 * ((x - cx) + (y - cy)), .3, .95)
+            for q in range(4):
+                a = a0 + q * 1.5708
+                l.fill(disc((x + np.cos(a) * z * .80, y + np.sin(a) * z * .80), z * .80), m, t + .05 * (q % 2), line=.6, ink=INK)
+            l.fill(disc((x, y), .9), m, .99)
+    l = Layer()
+    tama(l, 21, 33, 9.4, ao, 3)
+    tama(l, 45, 35, 8.8, aka, 5)
+    l.outline(INK, 1.1)
+    ic.put(l, shadow=.45)
+    f = Layer()
+    tama(f, 33, 18, 11, ao, 8)
+    f.outline(INK, 1.1)
+    ic.put(f, shadow=.45)
+    h = Layer()
+    for x, y in ((11, 54), (52, 57), (47, 50)):
+        h.fill(disc((x, y), 1.7), ao, .8, line=.8, ink=INK)
+    ic.put(h)
+    return ic

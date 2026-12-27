@@ -566,3 +566,42 @@ def _(k):
     iki = tvf(noise(s, 12103, 1.0), 40, np.interp(np.sin(2 * np.pi * t / 3.5), (-1, 1), (120, 520))) * (.5 + .5 * np.sin(2 * np.pi * t / 3.5)) * .9
     x = mix(s, (kaze, 0, 1), (iki, 0, 1), *[(sine(np.interp(T(.22), (0, .08, .22), (2100, 2700, 1900)) * (1 + .02 * i), .22) * swell(.22, .4), 1.3 + .3 * i + (3.1 if i > 1 else 0), .05) for i in range(4)])
     return loop(reverb(drive(x, 1.2), 1.0, .2, tail=False), .8)
+
+
+# ================================================================ 封癒・紫陽花の煙
+@sound('fuuin.ajisai.nigiru', ja='薬包を握りつぶす', en='A packet of powder is crushed', vol=.8)
+def _(k):
+    s = .5
+    x = mix(s, (paper(.30, 13001, 260, 5200), 0, .9), (crunch(.18, 13002), .02, .7), (smack(.12, 13003, 500, 2600, .010), .035, .6))
+    return reverb(drive(x, 1.4), .3, .10)
+
+
+def crunch(s, seed):
+    """乾いた粉と紙がつぶれる「くしゃ」"""
+    return grains(s, 700, seed, 900, 5200, (.001, .006)) * hit(s, .002, .05)
+
+
+@sound('fuuin.ajisai.huku', ja='掌の煙を吹く', en='Smoke is blown from an open hand', vol=.9, dist=28)
+def _(k):
+    s = 1.3
+    t = T(s)
+    x = tvf(noise(s, 13011, .1), np.interp(t, (0, .1, .6, s), (500, 900, 700, 400)), np.interp(t, (0, .08, .6, s), (1400, 4200, 3000, 1200))) * env(s, (0, 0), (.06, 1), (.50, .8), (.75, .12), (s, 0))
+    return reverb(x + bp(noise(s, 13012), 280, 620) * env(s, (0, 0), (.08, .5), (.55, .3), (.8, 0), (s, 0)), .6, .16)
+
+
+@sound('fuuin.ajisai.saku', ja='煙が紫陽花に咲く', en='The smoke blooms into hydrangeas', dist=36)
+def _(k):
+    s = 1.7
+    g = rng(13021)
+    # 小花がひとつずつ開く「ぽ、ぽ、ぽぽぽ」。五音をのぼる
+    parts = [(drop(.14, f0, f0 * 1.9, .012, .030), float(t0), float(v)) for f0, t0, v in ((392 * 2 ** (np.array((0, 2, 4, 7, 9))[i % 5] / 12 + (i // 15)) * g.uniform(.99, 1.01), .02 + .60 * (i / 30) ** .8 + g.uniform(0, .02), g.uniform(.25, .7)) for i in range(30))]
+    x = mix(s, (moku(.8, 13030, .18), 0, .9), *parts, (suzu(0), .30, .10))
+    return reverb(drive(x, 1.2), 1.0, .22)
+
+
+@sound('fuuin.ajisai.sizuku', ja='花が滴になって落ちる', en='The blossoms fall as raindrops', vol=.8, dist=28)
+def _(k):
+    s = 2.2
+    g = rng(13041)
+    x = mix(s, *[(drop(.16, f0, f0 * g.uniform(1.6, 2.4), .008, g.uniform(.012, .04)), float(np.clip(g.normal(.85, .42), .02, 1.9)), float(g.uniform(.15, .65))) for f0 in g.uniform(620, 1700, 46)])
+    return reverb(x, 1.0, .24)

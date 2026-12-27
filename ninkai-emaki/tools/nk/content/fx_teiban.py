@@ -905,6 +905,22 @@ def tori_ugoki():
     return [a]
 
 
+def yakuhou():
+    """薬包: 粉薬を五角に折りこんだ半紙。朱の印と、墨の「薬」の代わりの三本線。原点は真ん中、差し渡し 7px"""
+    m = Model('jutsu/yakuhou', density=5, seed=81, max_size=128)
+    r = m.bone('root', None, (0, 0, 0))
+    k = paper((0x8C7A5C, 0xE0D4B4, 0xFFFBEE), tone=.60, seed=3)
+    P = [(-3.3, 1.2), (-2.0, -2.6), (2.0, -2.6), (3.3, 1.2), (0, 3.4)]
+    q = [(x * .55, .9, z * .55) for x, z in P]
+    for s in (1, -1):                                     # ふくらんだ表と裏
+        r.surface([[(x, 0, z) for x, z in P + P[:1]], [(x, s * y, z) for x, y, z in q + q[:1]], [(0, s * 1.1, .1)] * 6], k, two_sided=True, smooth=False, name='kami')
+    r.surface([[(-3.3, .12, 1.2), (0, .12, 3.4), (3.3, .12, 1.2)], [(-1.2, 1.06, .1), (0, 1.12, -.5), (1.2, 1.06, .1)]], paper((0x7C6A4C, 0xCDBE9A, 0xF6EED8), tone=.52, seed=5), two_sided=True, smooth=False, name='ori')
+    r.box((-.75, 1.06, -1.7), (.75, 1.22, -.5), base(.6, (0x6A1410, 0xB8341E, 0xE86A44)), name='in')
+    for i in range(3):
+        r.box((-1.5 + i * .34, 1.0, .5), (-1.32 + i * .34, 1.2, 1.5), base(.2, (0x120E0C, 0x2A2420, 0x4A423C)), name='sumi')
+    return m
+
+
 SENZO = [0, 0x10182C, .3, 0x2E4A70, .55, 0x6E98B8, .8, 0xC4E0E4, 1, 0xF6FFF8]
 
 IRO = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
@@ -913,6 +929,7 @@ BEASTS = {
     'tatami': (tatami, lambda: [], None, IRO), 'soroban_tama': (soroban_tama, lambda: [], None, IRO), 'soroban_waku': (soroban_waku, lambda: [], None, IRO), 'soroban_ore': (soroban_ore, lambda: [], None, IRO),
     'nemurineko': (nemurineko, nemurineko_ugoki, None, IRO),
     'kyuuri_uma': (kyuuri_uma, uma_ugoki, None, IRO), 'nasu_ushi': (nasu_ushi, ushi_ugoki, None, IRO), 'senzo': (senzo, senzo_ugoki, None, SENZO),
+    'yakuhou': (yakuhou, lambda: [], None, IRO),
     'daidara_yosooi': (daidara_yosooi, lambda: [], None, IRO), 'daidara_ki': (daidara_ki, lambda: [], None, IRO), 'daidara_iwa': (daidara_iwa, lambda: [], None, IRO), 'daidara_tori': (daidara_tori, tori_ugoki, None, IRO),
     'kudagitsune': (kudagitsune, lambda: [], fuda_skins, KUDA), 'kudagitsune_o': (kudagitsune_o, lambda: [], None, KUDA),
 }

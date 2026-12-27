@@ -379,6 +379,29 @@ def shouryouuma_rei():
     return c
 
 
+# ================================================================ 封癒・紫陽花の煙
+def ajisai():
+    """袖から薬包を出し(2)、目の高さで握りつぶす(5)。胸を反らせて息を吸い(8)、開いた掌の上から長く吹く(10〜19)。粉を払って戻る。"""
+    c = cast('jutsu_ajisai', 34, mask='full', fade=(1, 6))
+    A = dict(BASE, hips=(-3, 14, 0), hips_pos=(0, -1.8, 0), torso=(-3, 5, 0), chest=(-3, 8, 0), foot_r=(3.0, 0, -2.8, 0, 8), foot_l=(-2.8, 0, 3.4, 0, 28), knee_r=10, knee_l=12, **JI)
+    c.key(0, A, look=(-6, 0, 0), aim_r=(.12, -.70, -.60), forearm_r=(70, 0, 0), aim_l=(-.10, -.55, -.80), forearm_l=(80, 0, 0))
+    c.key(2.4, A, look=(-4, 0, 0), aim_r=(.30, -.20, -.94), forearm_r=(84, 0, 0), aim_l=(-.18, -.60, -.70), forearm_l=(76, 0, 0), ease='inout_sine')
+    c.key(4.2, A, look=(0, 0, 0), aim_r=(.30, .16, -.96), forearm_r=(80, 0, 0), aim_l=(-.30, -.80, -.30), forearm_l=(60, 0, 0), ease='out_quad')
+    c.key(5.2, A, hips_pos=(0, -2.2, 0), look=(0, 0, 0), aim_r=(.26, .06, -.96), forearm_r=(92, 0, 0), aim_l=(-.44, -.84, -.10), forearm_l=(50, 0, 0), chest=(-6, 4, 0), ease='in_quad')
+    c.key(8.6, A, hips=(5, 18, 0), hips_pos=(0, -1.3, .8), torso=(8, 6, 0), chest=(12, 10, 0), look=(12, 0, 0), aim_r=(.30, -.26, -.92), forearm_r=(74, 0, 0), aim_l=(-.62, -.72, .30), forearm_l=(44, 0, 0), ease='inout_sine')
+    H = dict(A, hips=(-12, 8, 0), hips_pos=(0, -3.0, -1.4), torso=(-9, 2, 0), chest=(-11, 2, 0), look=(-2, 0, 0), aim_r=(.16, -.10, -1), forearm_r=(26, 0, 0), aim_l=(-.70, -.50, .50), forearm_l=(40, 0, 0))
+    c.key(10.4, H, ease='out_quad')
+    c.key(15, H, hips=(-14, 2, 0), hips_pos=(0, -3.4, -1.7), look=(-2, -6, 0), aim_r=(.08, -.12, -1), ease='inout_sine')
+    c.key(19.5, H, hips=(-15, -4, 0), chest=(-14, -4, 0), look=(-4, 4, 0), aim_r=(.02, -.16, -1), forearm_r=(20, 0, 0), ease='inout_sine')
+    c.key(24, A, look=(0, 0, 0), aim_r=(.62, -.62, -.40), forearm_r=(24, 0, 0), aim_l=(-.40, -.86, .06), forearm_l=(26, 0, 0), ease='inout_sine')
+    c.key(34, END, foot_r=(3.0, 0, -2.6, 0, 10), foot_l=(-2.8, 0, 3.2, 0, 28), ease='inout_sine')
+    fp(c, 'r', (0, *FP_OFF_R), (2.6, (5.6, -4.4, -11.0), (10.6, -11, -4), -30, 'out_quad'), (4.2, (4.4, -3.2, -11.6), (10, -10.4, -4.6), -40, 'inout_sine'), (5.2, (4.4, -3.8, -11.2), (10, -11, -4.4), -40, 'in_quad'), (8.6, (4.8, -4.8, -10.4), (10.4, -11.6, -4), -60, 'inout_sine'),
+       (10.4, (3.6, -5.0, -14.0), (9.4, -11.6, -6), -84, 'out_quad'), (19.5, (2.8, -5.2, -14.6), (8.8, -11.8, -6.4), -84, 'inout_sine'), (23, (9.0, -7.0, -11), (13, -14, -4), -30, 'inout_sine'), off(29))
+    fp(c, 'l', (0, (-3.0, -8.6, -11), (-9.6, -14.6, -4), 30), (2.4, (-1.6, -7.6, -11), (-8.8, -13.6, -4), 30, 'inout_sine'), (6, *FP_OFF_L, 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [5.2, -1.2, 0, 0, 'in_quad'], [8.6, 3.4, 0, 0, 'inout_sine'], [10.6, -2.4, 0, 0, 'out_quad'], [19, -1.2, 0, 0, 'inout_sine'], [26, 0, 0, 0, 'inout_sine']])
+    return c
+
+
 # ================================================================ 体術・だいだら法師
 OFF_ASI = dict(leg_r=(0, 0, 0), shin_r=(0, 0, 0), leg_l=(0, 0, 0), shin_l=(0, 0, 0))
 TARE = dict(aim_r=(.52, -.86, -.10), forearm_r=(22, 0, 0), aim_l=(-.52, -.86, -.10), forearm_l=(22, 0, 0))  # 重い腕が、体の脇で垂れる
@@ -589,7 +612,7 @@ def suwaru():
 
 
 ALL = [shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
-       daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru]
+       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru]
 
 
 def clips():

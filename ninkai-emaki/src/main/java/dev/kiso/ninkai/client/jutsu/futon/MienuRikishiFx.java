@@ -490,7 +490,7 @@ final class MienuRikishiFx {
             return new float[]{s[0] + ux * q + px / pl * h, s[1] + uy * q + py / pl * h, s[2] + uz * q + pz / pl * h};
         }
 
-        private void hone(float t, float wind) {
+        private void hone(float t) {
             float blend = dan == 0 ? 1 : CoreCurve.smooth(t / (dan == 3 ? 3F : dan == 4 ? 1.2F : 3.5F));
             kamae(t);
             now.mix(old, want, blend);
@@ -526,8 +526,8 @@ final class MienuRikishiFx {
                 float drop = v[6 + s * 3] > 1.4F ? 0.25F : 0;
                 bone(15 + s, ima, r, null, w, ft[0], ft[1] - 0.08F, ft[2] - 0.28F, 0.26F, ft[0] + sg * 0.12F, ft[1] - 0.12F - drop, ft[2] + 0.72F, 0.22F);
             }
-            // 廻しの前垂れ
-            bone(17, ima, r, null, w, hx, hy + 0.05F, hz + 1.12F, 0.30F, hx, hy - 0.75F, hz + 0.95F + 0.12F * wind, 0.16F);
+            // 廻しの前みつ。腹の下に、横へ渡した布の厚み
+            bone(17, ima, r, null, w, hx - 0.42F, hy - 0.22F, hz + 0.62F, 0.44F, hx + 0.42F, hy - 0.22F, hz + 0.62F, 0.44F);
         }
 
         @Override
@@ -541,7 +541,7 @@ final class MienuRikishiFx {
                 IMA.remove(who.getId(), this);
                 return false;
             }
-            if (off <= 0) hone(t, Mth.sin((fr.tick % 1000 + fr.partial) * 0.5F));
+            if (off <= 0) hone(t);
             yose[0] = dan == 0 ? CoreCurve.clamp(t / 13) : 1;
             yose[1] = Math.max(0, off);
             yose[2] = hitPower * Mth.clamp(1 - (fr.tick - hit + fr.partial) / 6, 0, 1);

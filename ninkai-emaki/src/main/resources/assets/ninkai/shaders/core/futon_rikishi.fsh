@@ -36,6 +36,22 @@ float hone(vec3 p, int i) {
     return length(pa - ba * h) - mix(A[i].w, B[i].w, h);
 }
 
+float koshi(vec3 p) {
+    return min(min(hone(p, 0), hone(p, 2)), min(min(hone(p, 11), hone(p, 12)), hone(p, 17)));
+}
+
+/** 廻しの色と、そこに布があるか */
+vec4 mawashi(vec3 p, float iro, vec2 r, vec2 w) {
+    vec3 q = (p - 0.5 * (A[2].xyz + B[2].xyz)) / Mae.z;
+    float x = dot(q.xz, r), obi = q.y + 0.16 * clamp(dot(q.xz, w), -0.6, 1.4);
+    float mawa = smoothstep(-0.44, -0.40, obi) * (1.0 - smoothstep(0.30, 0.34, obi));
+    float mata = (1.0 - smoothstep(0.34, 0.38, abs(x))) * (1.0 - smoothstep(-0.36, -0.30, obi)) * smoothstep(-1.25, -1.05, q.y);
+    float ori = mawa > 0.5 ? abs(fract(obi * 5.4) - 0.5) : abs(fract(x * 5.0) - 0.5), fuchi = mawa > 0.5 ? max(smoothstep(-0.34, -0.42, obi), smoothstep(0.24, 0.32, obi)) : smoothstep(0.26, 0.35, abs(x));
+    vec3 c = mix(vec3(0.07, 0.20, 0.13), vec3(0.24, 0.46, 0.20), smoothstep(0.25, 0.75, iro)) * (0.70 + 0.40 * smoothstep(0.02, 0.12, ori));
+    c = mix(c, vec3(0.78, 0.52, 0.16), mawa * smoothstep(0.10, 0.07, abs(obi + 0.05)) * 0.85);
+    return vec4(mix(c, vec3(0.04, 0.09, 0.09), fuchi * 0.75), max(mawa, mata));
+}
+
 void main() {
     vec3 dir = normalize(vPos), cam = -Off;
     vec3 t0 = (Lo - cam) / dir, t1 = (Hi - cam) / dir, mn = min(t0, t1), mx = max(t0, t1);
@@ -67,18 +83,50 @@ void main() {
     float dark = smoothstep(0.62, 0.98, rim) * k;
     c *= 1.0 - 0.34 * dark * (0.55 - 0.45 * n.y);
     c = mix(c, Suna * world, clamp(0.62 * suji + 0.20 * dark * max(n.y, 0.0) + 0.34 * Yose.z * f.a * k * smoothstep(0.15, 0.7, rim), 0.0, 0.8));
-    // 筆で引いた輪郭。太さが息をし、ところどころ掠れる
+    float z = Mae.z;
     vec4 g = texture(Tiles, vec3(an * 5.0 - Time * 0.010, p.y * 0.8, Layers.x));
-    float fude = smoothstep(0.80 - 0.10 * g.r, 0.90 - 0.06 * g.r, rim) * (0.45 + 0.55 * smoothstep(0.20, 0.45, g.r + 0.3 * f.r)) * k;
-    c = mix(c, vec3(0.10, 0.17, 0.17) * world, 0.86 * fude);
-    // 廻しと髷だけは、葉を織った色で見える
-    float z = Mae.z, mawa = 1.0 - smoothstep(0.02, 0.07, hone(p, 2) / z), maeda = 1.0 - smoothstep(0.03, 0.09, hone(p, 17) / z), mage = 1.0 - smoothstep(0.05, 0.12, hone(p, 4) / z);
-    float obi = (p.y - 0.5 * (A[2].y + B[2].y)) / z;
-    mawa *= smoothstep(-0.46, -0.40, obi) * (1.0 - smoothstep(0.34, 0.40, obi));
-    float ori = abs(fract(obi * 5.0) - 0.5), kage = 0.62 + 0.38 * n.y + 0.22 * ndv;
-    vec3 ha = mix(vec3(0.10, 0.26, 0.13), vec3(0.42, 0.62, 0.22), smoothstep(0.25, 0.75, g.r * 0.6 + f.r * 0.5)) * (0.75 + 0.35 * smoothstep(0.02, 0.10, ori));
-    ha = mix(ha, vec3(0.80, 0.36, 0.12), maeda * smoothstep(0.42, 0.40, abs(fract(an * 9.0) - 0.5)) * 0.55);
-    float nuno = max(max(mawa, maeda) * (0.72 + 0.28 * smoothstep(0.25, 0.5, g.r)), mage) * k;
-    c = mix(c, mix(ha, vec3(0.12, 0.14, 0.13), mage) * kage * 1.25 * world, 0.92 * nuno * (1.0 - 0.6 * fude));
+    // どの骨の上か。胴・腕・頭で、塗る物も線の太さも違う
+    float dou = koshi(p), ude = min(min(min(hone(p, 5), hone(p, 6)), min(hone(p, 7), hone(p, 8))), min(hone(p, 9), hone(p, 10)));
+    float men = hone(p, 3), futo = 1.0 - smoothstep(0.0, 0.25 * z, min(hone(p, 0), min(hone(p, 1), hone(p, 2))));
+    // 筆で引いた輪郭。太さが息をし、ところどころ掠れる
+    float hoso = mix(0.52, 0.64, futo);
+    float fude = smoothstep(hoso + 0.10 - 0.12 * g.r, hoso + 0.17 - 0.08 * g.r, rim) * (0.55 + 0.45 * smoothstep(0.18, 0.42, g.r + 0.3 * f.r)) * k;
+    // 体の丸みだけ、うすい胡粉でわかる
+    c = mix(c, Suna * world * (0.70 + 0.34 * n.y), (0.07 + 0.10 * smoothstep(0.2, 0.6, rim)) * k);
+    c = mix(c, vec3(0.09, 0.15, 0.16) * world, 0.90 * fude);
+    // 廻し。葉を織った色の帯が腰を巻き、股の下をくぐる。腕や足が前にあれば、その硝子ごしに見える
+    vec2 w = Mae.xy, r = vec2(-w.y, w.x);
+    vec4 ha = mawashi(p, g.r * 0.6 + f.r * 0.5, r, w);
+    ha.a *= (1.0 - smoothstep(0.06, 0.12, dou / z)) * smoothstep(-0.02, 0.05, (ude - dou) / z);
+    if (ha.a < 0.5 && dou > 0.06 * z && men > 0.1 * z) {
+        float u = t, e2 = 9.0;
+        for (int i = 0; i < 18 && u < far; i++) {
+            e2 = koshi(cam + dir * u);
+            if (e2 < 0.02) break;
+            u += e2 * 0.95;
+        }
+        if (e2 < 0.06) {
+            vec3 p2 = cam + dir * u;
+            vec4 oku = mawashi(p2, g.r * 0.6 + f.r * 0.5, r, w);
+            c = mix(c, oku.rgb * 0.98 * world, 0.72 * oku.a * k * (1.0 - fude));
+        }
+    }
+    float nuno = ha.a;
+    // 髪と大銀杏。額の生え際から後ろを墨でべたに
+    vec3 h = (p - B[3].xyz) / z;
+    float hx = dot(h.xz, r), hz = dot(h.xz, w), hay = h.y - 0.34 * hz;
+    float kami = max(1.0 - smoothstep(0.05, 0.12, hone(p, 4) / z), (1.0 - smoothstep(0.08, 0.14, men / z)) * smoothstep(0.03, 0.09, hay + 0.05 * (g.r - 0.5)) * smoothstep(-0.52, -0.42, h.y));
+    vec3 sumi = vec3(0.07, 0.09, 0.10) * (0.8 + 1.6 * smoothstep(0.5, 0.9, f.r) * smoothstep(0.3, 0.8, n.y));
+    // 顔は眉・目・口の五筆
+    float ax = abs(hx), kao = 0.0;
+    if (hz > 0.05 && men < 0.08 * z) {
+        kao = 1.0 - smoothstep(0.030, 0.052, max(abs(h.y - 0.055 - 0.42 * (ax - 0.20) + 1.2 * (ax - 0.20) * (ax - 0.20)), (abs(ax - 0.20) - 0.13) * 1.0));
+        kao = max(kao, 1.0 - smoothstep(0.014, 0.032, max(abs(h.y + 0.075 - 0.25 * (ax - 0.19)), abs(ax - 0.19) - 0.09)));
+        kao = max(kao, 1.0 - smoothstep(0.016, 0.034, max(abs(h.y + 0.31 + 0.45 * ax), ax - 0.13)));
+        kao = max(kao, (1.0 - smoothstep(0.012, 0.028, abs(length(vec2(hx, h.y + 0.17)) - 0.07))) * smoothstep(0.17, 0.19, -h.y));
+    }
+    float kage = 0.66 + 0.30 * n.y + 0.26 * ndv;
+    c = mix(c, ha.rgb * kage * 1.25 * world, 0.95 * nuno * (0.80 + 0.20 * smoothstep(0.25, 0.5, g.r)) * k);
+    c = mix(c, sumi * kage * 1.3 * world, 0.94 * max(kami, kao) * k);
     o = vec4(c, 1.0);
 }

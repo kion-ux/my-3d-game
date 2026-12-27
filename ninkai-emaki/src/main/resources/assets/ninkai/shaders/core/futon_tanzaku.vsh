@@ -25,7 +25,11 @@ void main() {
     if (Uv.z < 0.5) {
         vec4 s = spine(Pos.y);
         vec3 t = normalize(spine(min(Pos.y + 0.03, 1.0)).xyz - spine(max(Pos.y - 0.03, 0.0)).xyz);
-        vec3 a = normalize(cross(abs(t.y) > 0.97 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), t)), b = cross(t, a);
+        // 横の向きは一枚で一つに決める（節ごとに決めると、真下を向いた所で紙が裏返って折れる）
+        vec3 w0 = vec3(0.90, 0.0, 0.43), w1 = vec3(Se[0].z - Se[15].z, 0.0, Se[15].x - Se[0].x);
+        w1 *= (dot(w0, w1) < 0.0 ? -1.0 : 1.0) / max(length(w1), 0.05);
+        vec3 a = mix(w0, w1, smoothstep(0.0, 0.3, Haba.z)), b;
+        a = normalize(a - t * dot(a, t)); b = cross(t, a);
         vec3 side = a * cos(s.w) + b * sin(s.w);
         float w = Haba.x * mix(1.0, sqrt(max(1.0 - Pos.y, 0.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.12, Pos.y)), Haba.y);
         p = s.xyz + side * Pos.x * w;

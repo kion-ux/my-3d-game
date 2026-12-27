@@ -23,10 +23,10 @@ void main() {
     float z = texture(Tiles, vec3(an * 2.0 - Kaze.x * 0.013, h * 1.3, Kaze.w)).g;
     float suji = s * 0.75 + z * 0.35 + 0.34 * rim * rim;
     float seam = max(koshi, max(nui, toji));
-    if (seam < 0.5 && suji < 0.50 + 0.10 * back) discard;
-    float toke = Kaze.y * 1.25 - 0.25 * (1.0 - abs(h));
+    if (seam < 0.5 && suji < 0.405 + 0.14 * back) discard;
+    float toke = Kaze.y * 0.88 - 0.20 * (1.0 - abs(h)) * (1.0 - Kaze.y);
     if (toke > 0.0 && z * 0.8 + 0.30 * seam < toke) discard;
-    vec3 c = mix(vec3(0.47, 0.55, 0.59), vec3(0.97, 0.94, 0.86), smoothstep(0.48, 0.80, suji));
+    vec3 c = mix(vec3(0.47, 0.55, 0.59), vec3(0.97, 0.94, 0.86), smoothstep(0.42, 0.74, suji));
     c = mix(c, vec3(1.0, 0.975, 0.90), max(nui, toji));
     c = mix(c, mix(vec3(0.70, 0.55, 0.36), vec3(1.0, 0.965, 0.87), himo), koshi);
     // 墨の縁

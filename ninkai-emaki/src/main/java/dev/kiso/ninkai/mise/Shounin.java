@@ -313,7 +313,7 @@ public final class Shounin extends PathfinderMob implements Dressed {
         entityData.set(MIND, WORK);
         away = AWAY_FOR;
         getNavigation().stop();
-        if (home != null) moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, homeYaw, 0F);
+        if (home != null) moveTo(home.getX() + 0.5, home.getY() + (level.getBlockState(home).isAir() ? 0 : 0.5), home.getZ() + 0.5, homeYaw, 0F);
     }
 
     private void comeBack(ServerLevel level) {

@@ -18,6 +18,14 @@ def dai(c, xs, z, cloth="brown"):
             c.set(x, 1, z, S(cloth + "_carpet"))
 
 
+def chouba(c, xs, at):
+    """帳場: 半段上げた板の間。背の低い主も、勘定台の向こうに胸から上が見える。主の立つ at の床は、置く時に dan の印が塞ぐ"""
+    for x in xs:
+        for z in (2, 3):
+            if (x, z) != (at, 3):
+                c.set(x, 0, z, "spruce_slab[type=bottom]")
+
+
 def mise(seed, noren, W, D, P, upper=True, floor="stone"):
     """店の箱。間口 0..W、奥行 0..D。表は柱だけで開け、軒から上は低い二階(物置)"""
     c = Canvas(seed=seed)
@@ -58,12 +66,12 @@ def makimonoya():
     c.set(4, 6, D + 1, "ninkai:oo_kanban_makimono[facing=south]")
     # 中
     c.fill(1, -1, 1, W - 1, -1, 3, P["itanoma"], axis="x")
-    dai(c, range(2, W), 4, "purple")
+    chouba(c, range(1, W), 4); dai(c, range(2, W), 4, "purple")
     c.set(6, 1, 4, "ninkai:andon_maru")
     tana(c, "makimono_dana", [(x, y, 1) for x in range(1, W) for y in range(0, 4) if not (x == 4 and y > 1)], "south")
     tana(c, "makimono_dana", [(7, y, z) for y in range(0, 3) for z in (6, 7)], "west")
     tana(c, "makimono_dana", [(1, y, 3) for y in (0, 1, 2)], "east")
-    c.npc(4, 0, 3, "shopkeeper", "south", shop="makimono")
+    c.npc(4, 0, 3, "shopkeeper", "south", shop="makimono", dan="spruce_slab")
     c.set(4, 3, 6, P.furn("chouchin")[0]); c.set(4, 3, 3, P.furn("chouchin")[0])
     c.set(8, 0, D + 1, "barrel[facing=up]"); c.set(8, 1, D + 1, P.furn("bonsai")[0])
     yard.maki(c, "north", 2, 5, -1, P)
@@ -109,13 +117,13 @@ def bukiya():
     c.fill(4, 0, 1, 4, 5, 3, P["wall"]); c.set(4, 0, 3, P.s("pillar", axis="y")); c.fill(4, 1, 3, 4, 5, 3, P.s("pillar", axis="y"))
     # 勘定台と刀架(右)
     c.fill(5, -1, 1, W - 1, -1, 3, P["itanoma"], axis="x")
-    dai(c, range(5, W), 4, "red")
+    chouba(c, range(5, W), 7); dai(c, range(5, W), 4, "red")
     c.set(9, 1, 4, "ninkai:andon")
     tana(c, "buki_dana", [(x, y, 1) for x in range(5, W) for y in range(0, 4) if not (x == 7 and y > 1)], "south")
     tana(c, "buki_dana", [(9, y, z) for y in range(0, 3) for z in (6, 7)], "west")
     c.fill(5, 4, 1, W - 1, 5, 1, P["plain"])
     c.set(4, 0, 5, "ninkai:buki_dana[facing=south]"); c.set(4, 1, 5, S("red_carpet"))
-    c.npc(7, 0, 3, "shopkeeper", "south", shop="buki")
+    c.npc(7, 0, 3, "shopkeeper", "south", shop="buki", dan="spruce_slab")
     c.set(7, 3, 7, P.furn("chouchin")[0]); c.fill(1, 4, 7, W - 1, 4, 7, P.s("beam", axis="x"))
     yard.kemuridashi(c, r, 2, 2, P)
     c.set(5, 5, D + 1, "ninkai:oo_kanban_buki[facing=south]")
@@ -138,13 +146,13 @@ def douguya():
     c.set(5, 1, D, "ninkai:andon"); c.set(4, 1, D, S("blue_carpet"))
     c.set(3, 6, D + 1, "ninkai:oo_kanban_dougu[facing=south]")
     c.fill(1, -1, 1, W - 1, -1, 3, P["itanoma"], axis="x")
-    dai(c, range(2, W), 4, "blue")
+    chouba(c, range(1, W), 3); dai(c, range(2, W), 4, "blue")
     c.set(5, 1, 4, "ninkai:andon_maru")
     tana(c, "dougu_dana", [(x, y, 1) for x in range(1, W) for y in range(0, 4) if not (x == 3 and y > 1)], "south")
     tana(c, "dougu_dana", [(1, y, 3) for y in (0, 1, 2)], "east")
     tana(c, "dougu_dana", [(5, y, z) for y in range(0, 3) for z in (6, 7)], "west")
     c.set(1, 0, 6, "barrel[facing=up]"); c.set(1, 1, 6, "ninkai:teshoku[lit=true]"); c.set(1, 0, 7, P.furn("tawara")[0])
-    c.npc(3, 0, 3, "shopkeeper", "south", shop="dougu")
+    c.npc(3, 0, 3, "shopkeeper", "south", shop="dougu", dan="spruce_slab")
     c.set(3, 3, 7, P.furn("chouchin")[0]); c.set(3, 3, 3, P.furn("chouchin")[0])
     c.set(0, 0, D + 1, "barrel[facing=up]"); c.set(0, 1, D + 1, P.furn("take_hachi")[0])
     yard.maki(c, "north", 1, 3, -1, P)
@@ -164,12 +172,12 @@ def yorozuya():
     f.kanban(10, 3, "yorozu", d=2)
     c.set(5, 6, D + 1, "ninkai:oo_kanban_yorozu[facing=south]")
     c.fill(1, -1, 1, W - 1, -1, 3, P["itanoma"], axis="x")
-    dai(c, range(4, 9), 4, "yellow"); c.set(2, 0, 4, "ninkai:yorozu_dana[facing=south]"); c.set(3, 0, 4, "ninkai:yorozu_dana[facing=south]")
+    chouba(c, range(1, W), 6); dai(c, range(4, 9), 4, "yellow"); c.set(2, 0, 4, "ninkai:yorozu_dana[facing=south]"); c.set(3, 0, 4, "ninkai:yorozu_dana[facing=south]")
     c.set(2, 1, 4, P.furn("tsubo")[0]); c.set(3, 1, 4, "ninkai:andon")
     tana(c, "yorozu_dana", [(x, y, 1) for x in range(1, W) for y in range(0, 4) if not (x == 6 and y > 1)], "south")
     tana(c, "yorozu_dana", [(9, y, z) for y in range(0, 3) for z in (3, 5, 6)], "west")
     tana(c, "yorozu_dana", [(1, y, z) for y in range(0, 3) for z in (5, 6)], "east")
-    c.npc(6, 0, 3, "shopkeeper", "south", shop="yorozu")
+    c.npc(6, 0, 3, "shopkeeper", "south", shop="yorozu", dan="spruce_slab")
     # 往来の見世棚
     for x, s, t in ((1, "barrel[facing=up]", P.furn("take_hachi")[0]), (2, "ninkai:yorozu_dana[facing=south]", "yellow_carpet"), (8, "hay_block[axis=x]", "ninkai:teshoku[lit=true]"), (9, "ninkai:yorozu_dana[facing=south]", "orange_carpet")):
         c.set(x, 0, D, s); c.set(x, 1, D, t)
@@ -197,14 +205,14 @@ def kusuriya():
     f.kanban(8, 3, "kusuri", d=2)
     c.set(4, 6, D + 1, "ninkai:oo_kanban_kusuri[facing=south]")
     c.fill(1, -1, 1, W - 1, -1, 3, P["itanoma"], axis="x")
-    dai(c, range(2, W), 4, "green")
+    chouba(c, range(1, W), 4); dai(c, range(2, W), 4, "green")
     c.set(6, 1, 4, "ninkai:andon")
     tana(c, "kusuri_dana", [(x, y, 1) for x in range(1, W) for y in range(0, 4) if not (x == 4 and y > 1)], "south")
     tana(c, "kusuri_dana", [(1, y, 3) for y in (0, 1, 2)], "east")
     tana(c, "kusuri_dana", [(7, y, 6) for y in range(0, 3)], "west")
     c.set(7, 0, 7, "water_cauldron[level=2]")
     c.set(6, 0, 7, "barrel[facing=up]"); c.set(6, 1, 7, P.furn("ikebana")[0])
-    c.npc(4, 0, 3, "shopkeeper", "south", shop="kusuri")
+    c.npc(4, 0, 3, "shopkeeper", "south", shop="kusuri", dan="spruce_slab")
     c.set(4, 3, 6, P.furn("chouchin")[0]); c.set(4, 3, 3, P.furn("chouchin")[0])
     for x, p in ((5, "potted_fern"), (6, "potted_azalea_bush"), (7, "potted_red_mushroom")):
         c.set(x, 0, D + 1, "barrel[facing=south]"); c.set(x, 1, D + 1, p)

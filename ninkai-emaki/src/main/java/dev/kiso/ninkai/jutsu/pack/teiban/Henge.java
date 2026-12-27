@@ -1,19 +1,21 @@
 package dev.kiso.ninkai.jutsu.pack.teiban;
 
 import dev.kiso.ninkai.combat.Boss;
+import dev.kiso.ninkai.combat.WorldLeftovers;
 import dev.kiso.ninkai.core.event.JutsuCastEvent;
 import dev.kiso.ninkai.entity.Shinobi;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuContext;
+import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.util.NkId;
-import dev.kiso.ninkai.util.WorldLeftovers;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -84,7 +86,7 @@ public final class Henge extends Jutsu {
             if (b != null && b.tatta >= 0) b.toku = true;
         });
         NeoForge.EVENT_BUS.addListener(JutsuCastEvent.Pre.class, e -> {
-            Bake b = BAKE.get(e.getEntity());
+            Bake b = BAKE.get(e.caster());
             if (b != null && !(e.jutsu() instanceof Henge)) b.toku = true;
         });
     }
@@ -98,6 +100,7 @@ public final class Henge extends Jutsu {
         if (e.getEntity() instanceof Mob m && m.getTarget() == who || e.getEntity() instanceof Player) return;
         e.setAmount(e.getAmount() * 2);
         Fx.on(e.getEntity(), "ninpo/henge/fuiuchi").pos(e.getEntity().getBoundingBox().getCenter()).dir(e.getEntity().position().subtract(who.position())).send();
+        if (who.level() instanceof ServerLevel l) NkSounds.play(l, e.getEntity().position(), "ninpo.henge.fuiuchi", 1.2F, 1F);
     }
 
     // ------------------------------------------------------------ 何に化けるか

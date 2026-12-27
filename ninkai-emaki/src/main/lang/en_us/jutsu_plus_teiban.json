@@ -1,5 +1,10 @@
 {
   "jutsu.ninkai.ninpo.henge": "Tanuki Leaf Disguise",
+  "jutsu.ninkai.ninpo.henge.desc": "Set a persimmon leaf on your brow, turn a somersault, and become the creature or object you were looking at.",
+  "jutsu.ninkai.ninpo.henge.norimono": "You can't transform while riding",
+  "jutsu.ninkai.ninpo.henge.hito": "Another person's shape can't be borrowed",
+  "jutsu.ninkai.ninpo.henge.ookii": "Too big to turn into",
+  "jutsu.ninkai.ninpo.henge.semai": "Not enough room for that shape here",
   "jutsu.ninkai.ninpo.nezumizan": "Doubling Selves",
   "jutsu.ninkai.ninpo.tatamigaeshi": "Tatami Flip",
   "jutsu.ninkai.ninpo.mijingakure": "Vanish in Smithereens",

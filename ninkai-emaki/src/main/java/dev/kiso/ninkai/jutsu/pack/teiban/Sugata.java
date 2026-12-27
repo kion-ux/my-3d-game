@@ -117,7 +117,7 @@ public final class Sugata {
     private Sugata() {}
 
     static void init(IEventBus bus) {
-        bus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToClient(Shirase.TYPE, Shirase.CODEC, (p, c) -> dev.kiso.ninkai.client.jutsu.teiban.HengeFx.shirase(p)));
+        bus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToClient(Shirase.TYPE, Shirase.CODEC, (p, c) -> c.enqueueWork(() -> dev.kiso.ninkai.client.jutsu.teiban.HengeFx.shirase(p))));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, EntityEvent.Size.class, e -> {
             Katachi k = of(e.getEntity());
             if (k != null) e.setNewSize(EntityDimensions.scalable(k.w, k.h).withEyeHeight(k.eye));

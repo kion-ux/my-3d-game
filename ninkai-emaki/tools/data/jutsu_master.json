@@ -8758,7 +8758,7 @@
   "upkeep": 2,
   "chakra": 18,
   "cooldown": 40,
-  "pose": "cast_raise",
+  "pose": "jutsu_henge",
   "ai": [
    0,
    10

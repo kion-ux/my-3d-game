@@ -1,0 +1,72 @@
+{
+  "ninpo.henge.happa": {
+    "subtitle": "subtitles.ninkai.ninpo.henge.happa",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/henge/happa",
+        "volume": 0.7
+      }
+    ]
+  },
+  "ninpo.henge.petari": {
+    "subtitle": "subtitles.ninkai.ninpo.henge.petari",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/henge/petari",
+        "volume": 0.8
+      }
+    ]
+  },
+  "ninpo.henge.pon": {
+    "subtitle": "subtitles.ninkai.ninpo.henge.pon",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/henge/pon_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:ninpo/henge/pon_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:ninpo/henge/pon_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ninpo.henge.toku": {
+    "subtitle": "subtitles.ninkai.ninpo.henge.toku",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/henge/toku_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:ninpo/henge/toku_2",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "ninpo.henge.bareta": {
+    "subtitle": "subtitles.ninkai.ninpo.henge.bareta",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/henge/bareta",
+        "volume": 0.85
+      }
+    ]
+  },
+  "ninpo.henge.fuiuchi": {
+    "subtitle": "subtitles.ninkai.ninpo.henge.fuiuchi",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/henge/fuiuchi_1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "ninkai:ninpo/henge/fuiuchi_2",
+        "attenuation_distance": 30
+      }
+    ]
+  }
+}

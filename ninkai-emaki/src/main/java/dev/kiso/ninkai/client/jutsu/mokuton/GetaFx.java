@@ -137,7 +137,7 @@ final class GetaFx {
         public void render(FxDraw d, float partial) {
             Entity h = who();
             if (h == null || age == 0) return;
-            float kieru = e.ending() ? CoreCurve.clamp((e.endAge(partial) - 5) / 4F) : 0;
+            float kieru = e.ending() ? CoreCurve.clamp(1.8F - 3 * e.fade(partial)) : 0;
             if (kieru >= 1) return;
             float yaw = yawOf(h, partial);
             for (int i = 0; i < 2; i++) {

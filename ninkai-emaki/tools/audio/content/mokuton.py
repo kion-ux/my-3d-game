@@ -782,3 +782,51 @@ def _(k):
     s = 3.2
     t = T(s)
     return mix(s, (hazure(s, 15800, np.interp(t, [0, .03, .5, 1.6, s], [.2, 1, .8, .3, 0]), 1300, 6400), 0, 1.0), (bp(noise(s, 15810, .3), 500, 3000) * env(s, (0, .2), (.2, 1), (1.0, .4), (s, 0)), 0, .35), *[(koto(q, 2.2, 15820 + i), .12 + .20 * i, .24) for i, q in enumerate((880.0, 659.3, 587.3, 440.0))])
+
+
+# ---------------------------------------------------------------- 高下駄
+
+def geta(s, base, seed, amp=1.0):
+    """下駄の歯が地を打つ: 乾いた桐の、角のある一打。先に歯、わずかに遅れて台が鳴る"""
+    return mix(s, (kon(s, base, seed, .045), 0, amp), (kon(s * .8, base * 1.52, seed + 1, .026), .012, .55 * amp), (bp(noise(.03, seed + 2, .1), 1600, 7000) * env(.03, (0, 1), (.03, 0)), 0, .4 * amp), (thump(.10, 230, 130, .015, .02), 0, .4 * amp))
+
+
+@sound('mokuton.takageta.karan', ja='下駄がカランと鳴る', en='A geta clacks', var=2, dist=32)
+def _(k):
+    s = .42
+    return drive(mix(s, (geta(s, (742, 768)[k], 16000 + 10 * k), 0, 1.0), (geta(.3, (1010, 1046)[k], 16100 + 10 * k), .055, .30)), 1.1)
+
+
+@sound('mokuton.takageta.koron', ja='下駄がコロンと鳴る', en='A geta clops', var=2, dist=32)
+def _(k):
+    s = .42
+    return drive(mix(s, (geta(s, (548, 562)[k], 16200 + 10 * k), 0, 1.0), (geta(.3, (660, 690)[k], 16300 + 10 * k), .070, .26)), 1.1)
+
+
+@sound('mokuton.takageta.nobiru', ja='下駄の歯が入れ子に伸びる', en='Geta teeth telescope upward', dist=48)
+def _(k):
+    s = .95
+    tt = [(.10 + .115 * i, .55 + .12 * i, .72 + .17 * i) for i in range(4)]
+    return drive(mix(s, (geta(.3, 520, 16400), 0, .9), (daiku(s, 16420, tt, 700), .10, .8), (shinari(s, 16440, np.interp(T(s), [0, .1, .6, s], [30, 70, 130, 40]), .30) * env(s, (0, 0), (.10, 1), (.6, .6), (.8, 0), (s, 0)), 0, .5), (kon(.4, 1180, 16450, .07), .60, .8)), 1.15)
+
+
+@sound('mokuton.takageta.chijimu', ja='下駄の歯がぱちんと縮む', en='The geta snap back to size', dist=40)
+def _(k):
+    s = .62
+    tt = [(.02 + .062 * i, .45 + .1 * i, 1.25 - .15 * i) for i in range(4)]
+    return drive(mix(s, (daiku(s, 16500, tt, 760), 0, .8), (geta(.35, 860, 16520), .275, 1.1), (bp(noise(.02, 16530, .1), 2500, 9000) * env(.02, (0, 1), (.02, 0)), .275, .8)), 1.15)
+
+
+@sound('mokuton.takageta.tobu', ja='しなった歯が体を弾き上げる', en='The springy teeth fling the wearer up', dist=48)
+def _(k):
+    s = .8
+    kaze = bp(noise(s, 16600, .25), 500, 3600) * env(s, (0, .1), (.07, 1), (.30, .3), (s, 0))
+    return drive(mix(s, (geta(.35, 470, 16610), 0, 1.0), (shinari(.35, 16620, np.interp(T(.35), [0, .35], [190, 60]), .28) * env(.35, (0, 1), (.35, 0)), .01, .6), (kaze, .02, .6), (kon(.4, 940, 16630, .05), .05, .4)), 1.15)
+
+
+@sound('mokuton.takageta.fumu', ja='歯の輪が起き上がり、足をすくう', en='A ring of geta teeth clatters up', dist=72)
+def _(k):
+    s = 1.35
+    r = np.random.default_rng(16700)
+    tt = [(.05 + .30 * q ** .8 + float(r.uniform(-.006, .006)), .26 + .30 * (1 - q), .85 + .75 * q) for q in np.linspace(0, 1, 15)]
+    return drive(mix(s, (thump(.5, 170, 62, .03, .10), 0, 1.0), (geta(.5, 430, 16710), 0, 1.0), (geta(.4, 640, 16720), .018, .7), (daiku(s, 16740, tt, 720), 0, .8), (tsuchi(.8, 16790, np.interp(T(.8), [0, .8], [420, 20])), .02, .35)), 1.35)

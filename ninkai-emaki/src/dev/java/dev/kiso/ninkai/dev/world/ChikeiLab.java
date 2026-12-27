@@ -46,6 +46,13 @@ public final class ChikeiLab {
                 for (var v : dev.kiso.ninkai.world.chikei.Meisho.list(land, cx, cz, size * step / 2)) System.out.println(v);
                 continue;
             }
+            if (a[0].equals("trees")) { // 大杉を1本ずつ（根もとの高さ、山の度合い、川筋まで）
+                for (var v : dev.kiso.ninkai.world.chikei.Meisho.trees(land, cx, cz, size * step / 2)) {
+                    Land.View w = land.view(v.x(), v.z());
+                    System.out.printf("%d %d %d m%.1f 川%.0f%n", v.x(), v.y(), v.z(), w.m(), w.g());
+                }
+                continue;
+            }
             if (a[0].equals("walk")) { // 歩きの下調べ（式の高さだけ）
                 System.out.println(a[i] + ChikeiProbe.walk(new ChikeiProbe.Copy(land, cx, cz, size * step / 2), 200));
                 continue;

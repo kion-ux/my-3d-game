@@ -15,10 +15,11 @@ import dev.kiso.ninkai.jutsu.pack.raiton.Raisou;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raiyari;
 import dev.kiso.ninkai.jutsu.pack.raiton.Rensarai;
 import dev.kiso.ninkai.jutsu.pack.raiton.Seiden;
+import dev.kiso.ninkai.jutsu.pack.raiton.Tengen;
 import dev.kiso.ninkai.jutsu.pack.raiton.TenraiKannari;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 雷遁の10術を登録する。 */
+/** 雷遁の術を登録する。前の10術のあとに、追加の術が続く。 */
 public final class RaitonPack {
     private static final School S = School.RAITON;
 
@@ -51,6 +52,9 @@ public final class RaitonPack {
 
     public static final DeferredHolder<Jutsu, TenraiKannari> TENRAI_KANNARI = NkJutsu.register(S, "tenrai_kannari",
         () -> new TenraiKannari(Jutsu.props(S, JutsuRank.S, GASSHO, INU, U, INU, HITSUJI, NE, USHI).chakra(95).cooldown(1000).charge(60).pose("cast_sky_receive").ai(8, 40)));
+
+    public static final DeferredHolder<Jutsu, Tengen> TENGEN = NkJutsu.register(S, "tengen",
+        () -> new Tengen(Jutsu.props(S, JutsuRank.S, GASSHO, TATSU, MI, NE, TORI, U, USHI).chakra(95).cooldown(1300).pose("jutsu_tengen").ai(4, 26)));
 
     private RaitonPack() {}
 

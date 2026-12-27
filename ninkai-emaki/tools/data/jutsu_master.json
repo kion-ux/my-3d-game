@@ -5221,7 +5221,7 @@
   "type": "INSTANT",
   "chakra": 95,
   "cooldown": 1300,
-  "pose": "cast_word",
+  "pose": "jutsu_tengen",
   "ai": [
    4,
    26

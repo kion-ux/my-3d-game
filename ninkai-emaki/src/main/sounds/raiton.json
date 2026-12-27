@@ -614,5 +614,76 @@
         "attenuation_distance": 160
       }
     ]
+  },
+  "raiton.tengen.hiraku": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/hiraku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.tengen.sensu": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.sensu",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/sensu",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.tengen.te": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.te",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/te_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:raiton/tengen/te_2",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:raiton/tengen/te_3",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "raiton.tengen.kakomi": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.kakomi",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/kakomi",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "raiton.tengen.ama": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.ama",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/ama",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "raiton.tengen.uchi": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.uchi",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/uchi",
+        "attenuation_distance": 192
+      }
+    ]
+  },
+  "raiton.tengen.goke": {
+    "subtitle": "subtitles.ninkai.raiton.tengen.goke",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/tengen/goke",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@
 
 ten_no_te   天元: 雲から降りる天の碁打ちの手。白磁の手、雷文の狩衣の袖、朱の袖括り。原点は手首、正面(-Z)が指先。
 goke        天元: 碁笥（黒と白の石の器）。
+ikazuchi_torii  千里矢: 稲妻で描いた鳥居。注連縄と紙垂、金の額。
 """
 import math
 import os
@@ -93,6 +94,46 @@ _R = euler((TILT, 0, 0))
 OROSHI = V(0, -1, 0) @ _R      # 世界の真下を、腕の座標で書いた向き
 
 
+@layer
+def kuroishi(c):
+    """那智黒: 藍を含んだ墨色。磨いた肌に、天の光が丸く一つ、縁に細く映る"""
+    c.base(P.Ramp(0x0A0C1A, 0x2A3052, 0xE4EEFF, steps=18), .30)
+    up, a = c.WN[..., 1], np.arctan2(c.WN[..., 0], c.WN[..., 2])
+    side = np.hypot(c.WN[..., 0], c.WN[..., 2])
+    c.tone[:] = .22 + .12 * np.abs(up) + (c.n3((.25, .25, .25), 3, 2) - .5) * .04
+    # 映り込み: 肩に弓なりの白い光、その内に淡い空、反対の肩に細い返し
+    for a0, wd, r0, rw, k in ((-2.3, .62, .40, .10, .66), (-2.0, 1.1, .30, .22, .12), (.8, .9, .58, .07, .26)):
+        d = np.abs((a - a0 + np.pi) % (2 * np.pi) - np.pi)
+        c.tone += k * smoothstep(wd, wd * .72, d) * smoothstep(rw, rw * .6, np.abs(side - r0))
+    c.tone += .13 * smoothstep(.80, .97, side)
+    c.edge, c.ao = 0, .4
+
+
+@layer
+def shiroishi(c):
+    """蛤の白: 乳白の肌に、貝の縞が弓なりに細く走る"""
+    c.base(P.Ramp(0x6C6F96, 0xDDD9D2, 0xFFFFFF, steps=16), .6)
+    up = np.clip(c.WN[..., 1], -1, 1)
+    u = np.hypot(c.WN[..., 0] + .34, c.WN[..., 2] + .30)
+    c.tone[:] = .52 + .20 * up - .10 * np.hypot(c.WN[..., 0], c.WN[..., 2]) ** 2
+    q = (c.P[..., 0] * .30 + .010 * c.P[..., 2] ** 2 + c.n3(.05, 9) * .7) % 1
+    c.tone += (np.where(q < .22, -.075, 0) + np.where((q > .5) & (q < .62), -.03, 0)) * smoothstep(.25, .55, np.abs(up))
+    c.tone += .3 * smoothstep(.26, .12, u) * (up > .3)
+    c.edge, c.ao = 0, .4
+
+
+def lens(b, r, h, mat, center=(0, 0, 0), segs=32, density=2, n=7):
+    """碁石: 両面が丸く張り、縁は細く丸い"""
+    a = np.linspace(-90, 90, 2 * n + 1)
+    b.lathe([(max(.05, r * math.cos(math.radians(t)) ** .62), h * math.copysign(abs(math.sin(math.radians(t))) ** 1.15, t)) for t in a[::-1]], mat, center=center, segs=segs, density=density, name='ishi')
+
+
+def ishi(name, mat):
+    m = Model('jutsu/' + name, density=2, seed=44, max_size=512)
+    lens(m.bone('ishi', None, (0, 0, 0)), 24, 9.2, mat, segs=36, density=2)
+    return m
+
+
 def ten_no_te():
     m = Model('jutsu/ten_no_te', density=2, seed=361, max_size=1024)
     root = m.bone('root', None, (0, 0, 0))
@@ -170,7 +211,10 @@ def ten_no_te():
         for w in range(9):
             a = 2 * math.pi * w / 9
             b.tube([pts[4] - OROSHI * .6, pts[4] + OROSHI * 3 + V(math.cos(a) * 1.4, 0, math.sin(a) * 1.4), pts[4] + OROSHI * 9 + V(math.cos(a) * 1.9, 0, math.sin(a) * 1.9)], [.7, .8, .5], P.hair('shu', tone=.55), segs=4, n=3, density=2, smooth=False, name='fusa')
-    m.locator('ishi', 'te', (-5.6, -2.0, -53.5))
+    # 指に挟んだ最後の一手。那智黒の大石（打った後は別に描くので、この骨は隠す）
+    k = m.bone('ishi', 'te', (-5.6, -2.2, -54.5), rot=(0, 0, 0))
+    lens(k, 8.6, 3.3, kuroishi(), center=(-5.6, -2.2, -54.5), segs=28, density=3)
+    m.locator('ishi_o', 'te', (-5.6, -2.2, -54.5))
     m.locator('ishi_hira', 'te', (-5.6, 8.0, -53.5))
     m.locator('yubi', 'naka_3', (-2.8, .7, -56))
     return m
@@ -192,20 +236,20 @@ HIRAKU = dict(hito=((6, 5, 0), 12, 8), naka=((4, 1, 0), 14, 10), kusuri=((0, -4,
 
 
 def ten_no_te_clips():
-    """0 雲の上 → 16 降りて止まる → 40 まで静止（息だけ） → 47 振りかぶり → 50 打つ → 余韻、雲へ帰る。原点の移動は px"""
+    """0 雲の上 → 16 降りて止まる → 34 まで静止（息だけ） → 41.6 振りかぶり → 45 打つ → 余韻、雲へ帰る。原点の移動は px"""
     c = Moves('ten_no_te/utsu', 110, 'hold', (0, 4))
-    pose(c, 0, root_pos=(0, 92, 96), root=(-10, 6, 0), te=(26, 0, -10), **MOTSU)
-    pose(c, 15, 'out_cubic', root_pos=(0, -3, -2), root=(3, 0, 0), te=(-10, 0, 3), **MOTSU)
-    pose(c, 23, 'inout_sine', root_pos=(0, 0, 0), root=(0, 0, 0), te=(0, 0, 0), **MOTSU)
-    pose(c, 34, 'inout_sine', root_pos=(0, 1.0, .4), root=(-.6, 0, 0), te=(1.5, 0, 0), **MOTSU)
-    # 振りかぶって、打つ
-    pose(c, 42, 'inout_sine', root_pos=(0, 9, 5), root=(-5, 0, 0), te=(24, 0, 0), **MOTSU)
-    pose(c, 45, 'in_cubic', root_pos=(0, -15, -7), root=(6, 0, 0), te=(-30, 0, 0), **UTSU)
-    pose(c, 48, 'out_cubic', root_pos=(0, -18, -8), root=(7, 0, 0), te=(-34, 0, 0), **UTSU)
-    pose(c, 62, 'inout_sine', root_pos=(0, -16, -7), root=(6, 0, 0), te=(-28, 0, 0), **UTSU)
+    pose(c, 0, root_pos=(0, 150, 120), root=(-10, 6, 0), te=(26, 0, -10), **MOTSU)
+    pose(c, 15, 'out_cubic', root_pos=(0, 38, -2), root=(3, 0, 0), te=(-10, 0, 3), **MOTSU)
+    pose(c, 23, 'inout_sine', root_pos=(0, 42, 0), root=(0, 0, 0), te=(0, 0, 0), **MOTSU)
+    pose(c, 34, 'inout_sine', root_pos=(0, 43.4, .4), root=(-.6, 0, 0), te=(1.5, 0, 0), **MOTSU)
+    # 手首から振りかぶって、打つ。当たる時、石は盤と平ら（手首を反らし、中指で押さえる）
+    pose(c, 41.6, 'inout_sine', root_pos=(0, 64, 8), root=(-6, 0, 0), te=(64, 0, 0), **MOTSU)
+    pose(c, 45, 'in_cubic', root_pos=(0, -20, -6), root=(6, 0, 0), te=(34, 0, 0), **UTSU)
+    pose(c, 47, 'out_cubic', root_pos=(0, -21.5, -6), root=(7, 0, 0), te=(31, 0, 0), **UTSU)
+    pose(c, 60, 'inout_sine', root_pos=(0, -20, -5.5), root=(6, 0, 0), te=(33, 0, 0), **UTSU)
     # 指をほどいて、袖を引くように帰る
-    pose(c, 76, 'inout_sine', root_pos=(0, 2, 6), root=(0, -3, 0), te=(8, 0, 6), **HIRAKU)
-    pose(c, 110, 'in_quad', root_pos=(0, 96, 110), root=(-12, -10, 0), te=(34, 0, 14), **HIRAKU)
+    pose(c, 76, 'inout_sine', root_pos=(0, 24, 10), root=(0, -3, 0), te=(16, 0, 6), **HIRAKU)
+    pose(c, 110, 'in_quad', root_pos=(0, 150, 130), root=(-12, -10, 0), te=(40, 0, 14), **HIRAKU)
     return [c]
 
 
@@ -214,7 +258,7 @@ def goke(name, stones):
     """丸く張った木の器。蓋は横に置く。中には石が山になっている"""
     m = Model('jutsu/' + name, density=4, seed=19, max_size=512)
     b = m.bone('utsuwa', None, (0, 0, 0))
-    ki = P.wood('kuri', axis='x', tone=.52, grain=1.1) + add(lambda c: .16 * c.WN[..., 1] + .18 * np.exp(-((c.V - .30) / .10) ** 2))
+    ki = P.wood('kuri', axis='x', tone=.34, grain=1.2) + add(lambda c: .16 * c.WN[..., 1] + .18 * np.exp(-((c.V - .30) / .10) ** 2))
     b.lathe([(4.6, 9.6), (5.6, 9.2), (7.4, 7.2), (8.0, 4.6), (7.2, 2.0), (5.2, .3), (4.6, 0)], ki, segs=20, density=4, caps=(False, True), name='dou')
     b.lathe([(4.6, 9.6), (4.3, 9.0), (4.6, 7.4), (5.8, 5.6)], P.lacquer('kuro', .30), segs=20, two_sided=True, density=2, name='uchi')
     f = m.bone('futa', None, (13, 0, 4))
@@ -229,7 +273,158 @@ def goke(name, stones):
     return m
 
 
-BEASTS = {'ten_no_te': (ten_no_te, ten_no_te_clips, None, 'raiton'), 'goke_kuro': (lambda: goke('goke_kuro', 'kuro'), lambda: [], None, 'raiton'), 'goke_shiro': (lambda: goke('goke_shiro', 'shiro'), lambda: [], None, 'raiton')}
+# ================================================================ 千里矢: 雷の鳥居
+RAI = P.Ramp(0x141C6E, 0x5E86FF, 0xFFFFFF, steps=14)
+KAMI = P.Ramp(0x6C74B0, 0xDCE4FA, 0xFFFFFF, steps=8)
+
+
+@layer
+def inazuma(c, seed=0, core=1.0):
+    """稲妻の胴: 正面は白く飛び、横へ回るほど青、縁は藍。折れ目ごとに、筆の割れのような細い筋"""
+    c.base(RAI, .6)
+    n = np.abs(c.WN[..., 2])
+    c.tone[:] = .16 + .80 * core * n ** 1.6 + .10 * np.abs(c.WN[..., 1])
+    q = c.n3((.22, .05, .22), seed, 2)
+    c.tone -= .26 * smoothstep(.60, .74, q) * (1 - .6 * n ** 4)
+    c.edge, c.ao = -.35, .3
+
+
+@layer
+def kasuri(c):
+    """和紙の紙垂: 白。折り目の陰だけ藍"""
+    c.base(KAMI, .7)
+    c.tone[:] = .66 + .24 * np.abs(c.WN[..., 2]) - .22 * np.exp(-((c.V - .04) / .10) ** 2)
+    c.edge, c.ao = .2, .5
+
+
+def ore(b, pts, rad, mat, segs=6, squash=1.0, up=(0, 0, 1), name='ore', density=2):
+    """折れ線に沿った角ばった管。折れ目は留め継ぎで、太さを保ったまま尖る。rad=点ごとの半径 か (横, 奥)"""
+    p = np.asarray(pts, float)
+    n = len(p)
+    rows = []
+    for i in range(n):
+        a = norm(p[i] - p[max(0, i - 1)]) if i else norm(p[1] - p[0])
+        e = norm(p[min(n - 1, i + 1)] - p[i]) if i < n - 1 else a
+        t = norm(a + e)
+        k = 1 / max(.5, float(np.dot(t, e)))
+        q = norm(np.cross(V(up), t))
+        w = norm(np.cross(t, q))
+        rx, rz = rad[i] if isinstance(rad[i], (tuple, list)) else (rad[i], rad[i] * squash)
+        rows.append([p[i] + q * (math.cos(2 * math.pi * j / segs + math.pi / segs) * rx * k) + w * (math.sin(2 * math.pi * j / segs + math.pi / segs) * rz) for j in range(segs + 1)])
+    G = np.array(rows)
+    if np.dot(np.cross(G[1, 0] - G[0, 0], G[0, 1] - G[0, 0]), G[0, 0] - p[0]) < 0:
+        G = G[:, ::-1]
+    G = np.concatenate([np.repeat(p[None, :1], G.shape[1], 1), G, np.repeat(p[None, -1:], G.shape[1], 1)])
+    return b.surface(G, mat, two_sided=False, smooth=False, density=density, name=name)
+
+
+def torii():
+    """稲妻で描いた明神鳥居。高さ 64px・幅 78px。柱は地へ刺さる二本の雷、笠木は両端が天へ跳ねる雷。原点は柱の間の地面"""
+    m = Model('jutsu/ikazuchi_torii', density=2, seed=77, max_size=512)
+    rng = np.random.default_rng(12)
+    ne = m.bone('ne', None, (0, 0, 0))
+    mat = inazuma(1)
+
+    def hashira(sx, name):
+        b = m.bone(name, 'ne', (sx * 24, 0, 0))
+        # 転び: 上へ行くほど内へ寄る。五つに折れて落ちる
+        q = [(sx * 24.4, -3, 0), (sx * 25.4, 7, .6), (sx * 21.8, 10.5, -.5), (sx * 23.6, 24, .4), (sx * 19.8, 27.5, -.6), (sx * 22.0, 41, .5), (sx * 18.6, 44, -.3), (sx * 19.8, 56, 0)]
+        ore(b, q, [(.5, .5), (3.0, 2.8), (3.3, 2.9), (3.2, 2.9), (3.5, 3.0), (3.3, 3.0), (3.5, 3.1), (3.0, 3.0)], mat, name='hashira')
+        # 柱から外へ割れる枝
+        for y, dx, dy in ((26, 7.5, 5.5), (43, 6.0, 6.5)):
+            ore(b, [(sx * 21.5, y, 0), (sx * (21.5 + dx * .55), y - 1.4, .4), (sx * (21.5 + dx * .62), y - dy * .8, .2), (sx * (21.5 + dx), y - dy * 1.5, 0)], [(1.5, 1.4), (1.2, 1.1), (.9, .8), (.1, .1)], mat, name='eda', segs=4)
+        # 根元で地を割る短い雷
+        for a, l in ((.4, 8), (2.2, 6.5), (4.1, 7.5), (5.4, 6)):
+            x0, z0 = math.cos(a), math.sin(a)
+            ore(b, [(sx * 24.4 + x0 * 1.5, 1.2, z0 * 1.5), (sx * 24.4 + x0 * l * .5 + z0 * 1.2, 1.6, z0 * l * .5 - x0 * 1.2), (sx * 24.4 + x0 * l, .2, z0 * l)], [(1.2, 1.0), (.9, .7), (.08, .08)], mat, name='ne', segs=4, up=(0, 1, .01))
+        return b
+
+    hashira(1, 'hashira_r')
+    hashira(-1, 'hashira_l')
+    # 貫: 柱を突き抜ける横の雷
+    b = m.bone('nuki', 'ne', (0, 45, 0))
+    ore(b, [(-29, 45.6, 0), (-20, 44.2, .3), (-15, 46.4, -.3), (-3, 44.6, .3), (2, 46.6, -.2), (14, 44.6, .3), (19, 46.2, -.2), (29, 45.0, 0)], [(.3, .3)] + [(2.3, 2.3)] * 6 + [(.3, .3)], mat, name='nuki', up=(0, 0, 1))
+    # 額束と、金の雷文の額
+    ore(b, [(0, 46, 0), (.8, 50, .3), (-.6, 52.5, -.2), (0, 57, 0)], [(1.9, 1.9)] * 4, mat, name='tsuka', segs=4)
+    b.cbox((0, 51.2, -2.6), (7.2, 9.6, 1.3), P.lacquer('kuro', .30), name='gaku')
+    b.cbox((0, 51.2, 2.6), (7.2, 9.6, 1.3), P.lacquer('kuro', .30), name='gaku')
+    for z in (-3.5, 3.5):
+        ore(b, [(1.6, 54.8, z), (-1.3, 51.8, z), (1.2, 50.8, z), (-1.4, 47.4, z)], [(.75, .3), (.95, .3), (.95, .3), (.1, .1)], gaku_kin(), name='monji', segs=4, density=4)
+    # 島木と笠木: 反りを、折れながら登る雷で描く
+    b = m.bone('kasagi', 'ne', (0, 57, 0))
+    sm = [(-31, 60.4, 0), (-21, 56.8, .2), (-16, 58.4, -.2), (-4, 56.0, .2), (3, 57.6, -.2), (15, 56.6, .2), (20, 58.6, -.2), (31, 60.0, 0)]
+    ore(b, sm, [(.6, .6)] + [(2.0, 2.7)] * 6 + [(.6, .6)], mat, name='shimaki')
+    ks = [(-43, 73.0, 0), (-37, 65.8, .2), (-34, 67.4, -.1), (-22, 61.4, .3), (-18, 63.2, -.3), (-3, 60.4, .3), (4, 62.2, -.3), (17, 61.0, .3), (22, 64.0, -.3), (33, 65.6, .2), (36, 68.6, -.1), (43, 74.2, 0)]
+    ore(b, ks, [(.12, .12), (1.8, 2.6), (2.6, 3.4), (2.9, 3.9), (3.0, 4.0), (2.9, 4.0), (3.0, 4.0), (2.9, 4.0), (3.0, 3.9), (2.6, 3.4), (1.8, 2.6), (.12, .12)], mat, name='kasagi')
+    for x, dx in ((-28, -4.5), (10, 3.8), (27, 4.8)):
+        ore(b, [(x, 65, 0), (x + dx * .4, 69.4, .3), (x - dx * .1, 70.4, .2), (x + dx, 77.5, 0)], [(1.3, 1.2), (1.1, 1.0), (.9, .8), (.06, .06)], mat, name='toge', segs=4)
+    # 注連縄: 二本の稲妻をよった縄。紙垂は揺れ骨
+    n = m.bone('nawa', 'ne', (0, 43, 0))
+    N = 40
+    for ph in (0, math.pi):
+        path = []
+        for i in range(N + 1):
+            t = i / N
+            x = -20.5 + 41 * t
+            r = .9 + 1.5 * math.sin(math.pi * t)
+            a = t * 2 * math.pi * 5 + ph
+            path.append((x, 42.6 - 6.4 * math.sin(math.pi * t) + r * .72 * math.cos(a), -.2 + r * .72 * math.sin(a)))
+        ore(n, path, [.55 + 1.15 * math.sin(math.pi * i / N) for i in range(N + 1)], nawa(), segs=5, name='nawa', density=2, up=(0, .01, 1))
+    for i, x in enumerate((-13, -4.6, 4.6, 13)):
+        t = (x + 20.5) / 41
+        y = 42.6 - 6.4 * math.sin(math.pi * t) - 1.2
+        sd = m.bone(f'shide_{i + 1}', 'nawa', (x, y, 0), dyn=dict(stiff=.22, damp=.84, grav=.08, drag=.7, limit=[60, 20, 30]))
+        s0 = 1
+        w, h = 3.4, 4.2
+        for j in range(4):
+            x0 = x + s0 * (j * 1.7 - 1.7) - w / 2
+            y0 = y + .8 - j * (h - .5)
+            z0 = -.35 * j if j % 2 else .35 * j
+            sd.surface([[(x0 + w, y0, z0), (x0, y0, z0)], [(x0 + w + s0 * .7, y0 - h, z0 + .3), (x0 + s0 * .7, y0 - h, z0 + .3)]], kasuri(), two_sided=True, smooth=False, density=3, name='shide')
+    m.locator('ana', 'ne', (0, 22, 0))
+    return m
+
+
+@layer
+def nawa(c):
+    c.base(P.Ramp(0x2A3270, 0xAEBCEC, 0xFFFFFF, steps=8), .6)
+    c.tone[:] = .52 + .30 * c.WN[..., 1] + .14 * np.abs(c.WN[..., 2]) + (c.n3((.5, .5, .5), 5, 2) - .5) * .3
+
+
+@layer
+def gaku_kin(c):
+    c.base(P.Ramp(0x6A3E12, 0xE0A63A, 0xFFF3B8, steps=8), .7)
+    c.tone[:] = .45 + .5 * np.abs(c.WN[..., 2])
+
+
+def torii_clips():
+    """tatsu 0-10: 地から雷が二本立ち、貫が走り、笠木が真ん中から両端へ跳ねる / nukeru 0-14: 苦無が抜けて、縄が跳ね、柱がしなる / hajikeru 0-18: 来た順に爆ぜる"""
+    a = Moves('ikazuchi_torii/tatsu', 30, 'hold', (0, 0))
+    a.k(0, hashira_r_scl=(1.9, .02, 1.9), hashira_l_scl=(1.9, .02, 1.9), nuki_scl=(.01, .01, .01), kasagi_scl=(.01, .01, .01), nawa_scl=(.01, .01, .01), kasagi_pos=(0, 0, 0))
+    a.k(1.2, hashira_l_scl=(1.9, .02, 1.9))
+    a.k(2.4, 'out_expo', hashira_r_scl=(1.15, 1.10, 1.15))
+    a.k(3.4, 'out_expo', hashira_l_scl=(1.15, 1.10, 1.15))
+    a.k(5.2, 'inout_sine', hashira_r_scl=(1, 1, 1), hashira_l_scl=(1, 1, 1))
+    a.k(2.5, nuki_scl=(.01, .01, .01)).k(2.6, nuki_scl=(.02, 1, 1)).k(4.4, 'out_expo', nuki_scl=(1.12, 1, 1)).k(6, 'inout_sine', nuki_scl=(1, 1, 1))
+    a.k(3.5, kasagi_scl=(.01, .01, .01)).k(3.6, kasagi_scl=(.02, .6, 1), kasagi_pos=(0, 3, 0)).k(5.8, 'out_expo', kasagi_scl=(1.10, 1.14, 1), kasagi_pos=(0, 1, 0)).k(7.6, 'inout_sine', kasagi_scl=(1, 1, 1), kasagi_pos=(0, 0, 0))
+    a.k(5.9, nawa_scl=(.01, .01, .01)).k(6, nawa_scl=(1, .02, 1)).k(8.6, 'out_back', nawa_scl=(1, 1, 1))
+    b = Moves('ikazuchi_torii/nukeru', 30, 'hold', (0, 0))
+    b.k(0, nawa=(0, 0, 0), kasagi_pos=(0, 0, 0), hashira_r=(0, 0, 0), hashira_l=(0, 0, 0), nuki_pos=(0, 0, 0))
+    b.k(1.2, 'out_expo', nawa=(-74, 0, 0), kasagi_pos=(0, 5.5, -2.5), hashira_r=(-5, 0, -7), hashira_l=(-5, 0, 7), nuki_pos=(0, 2, -3))
+    b.k(4, 'inout_sine', nawa=(-96, 0, 0), kasagi_pos=(0, -.8, 0), hashira_r=(1.5, 0, 2), hashira_l=(1.5, 0, -2), nuki_pos=(0, -.4, 0))
+    b.k(8, 'inout_sine', nawa=(-40, 0, 0), kasagi_pos=(0, .3, 0), hashira_r=(-.5, 0, -.6), hashira_l=(-.5, 0, .6), nuki_pos=(0, .2, 0))
+    b.k(14, 'inout_sine', nawa=(-8, 0, 0), kasagi_pos=(0, 0, 0), hashira_r=(0, 0, 0), hashira_l=(0, 0, 0), nuki_pos=(0, 0, 0))
+    d = Moves('ikazuchi_torii/hajikeru', 20, 'hold', (0, 0))
+    o = (0, 0, 0)
+    d.k(0, hashira_r=o, hashira_l=o, hashira_r_pos=o, hashira_l_pos=o, kasagi=o, kasagi_pos=o, nuki=o, nuki_pos=o, nawa=o, nawa_pos=o, ne_scl=(1, 1, 1))
+    d.k(1.4, 'out_quad', ne_scl=(1.10, 1.08, 1.4))
+    d.k(5, 'out_expo', hashira_r=(-10, 20, -34), hashira_l=(-10, -20, 34), hashira_r_pos=(17, 6, -4), hashira_l_pos=(-17, 6, -4), kasagi=(38, 0, 9), kasagi_pos=(0, 25, -10), nuki=(-60, 0, -13), nuki_pos=(0, 8, -18), nawa=(-120, 0, 10), nawa_pos=(0, 6, -14))
+    d.k(18, 'out_sine', hashira_r=(-24, 34, -62), hashira_l=(-24, -34, 62), hashira_r_pos=(28, 4, -8), hashira_l_pos=(-28, 4, -8), kasagi=(80, 0, 24), kasagi_pos=(4, 32, -16), nuki=(-130, 0, -30), nuki_pos=(-3, 4, -28), nawa=(-170, 0, 24), nawa_pos=(0, 0, -22))
+    return [a, b, d]
+
+
+BEASTS = {'ishi_kuro': (lambda: ishi('ishi_kuro', kuroishi()), lambda: [], None, 'raiton'), 'ishi_shiro': (lambda: ishi('ishi_shiro', shiroishi()), lambda: [], None, 'raiton'), 'ten_no_te': (ten_no_te, ten_no_te_clips, None, 'raiton'), 'goke_kuro': (lambda: goke('goke_kuro', 'kuro'), lambda: [], None, 'raiton'), 'goke_shiro': (lambda: goke('goke_shiro', 'shiro'), lambda: [], None, 'raiton'),
+          'ikazuchi_torii': (torii, torii_clips, None, 'raiton')}
 
 
 def view(name, out, cams=((35, 12), (150, 14), (0, -38)), poses=(None,), zoom=1.0, size=(640, 520)):
@@ -247,7 +442,7 @@ def view(name, out, cams=((35, 12), (150, 14), (0, -38)), poses=(None,), zoom=1.
     R.grid(ims, len(cams), f'{out}/{name}_turn.png')
     for k in clips():
         js = k.clip()
-        ts = [0, 8, 16, 30, 42, 45, 62, 90]
+        ts = [0, 8, 16, 30, 42, 45, 62, 90] if name == 'ten_no_te' else [k.length * q for q in (0, .06, .10, .15, .2, .3, .5, .9)]
         me2, ps, _ = R._frames(me, js, ts)
         ims = [R.label(R.render([(me2, q)], R.Cam(18, -12, d * .9, c, 34), (480, 400), ground=False, bg=bg), f't={t:.1f}', fill=(230, 220, 200)) for t, q in zip(ts, ps)]
         R.grid(ims, 4, f'{out}/{name}_{k.path.split("/")[-1]}.png')

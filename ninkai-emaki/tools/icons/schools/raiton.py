@@ -376,3 +376,42 @@ def tenrai_kannari():
     ic.put(h)
     ic.sparks([(8, 36, 1), (56, 36, 1), (20, 30, 0), (46, 32, 0), (32, 60, 1)], '#ffffff', '#6f7cff')
     return ic
+
+
+# ================================================================ 追加の術
+KAYA = ramp('#2a1608 #5c3618 #9a6428 #c98f3e #e8c06c #f8e4a4')
+KURO = ramp('#06070f #12162a #262c4c #55649a #c4d4ff')
+SHIRO = ramp('#5a5c86 #9a9cc0 #d8d6dc #f4f0ea #ffffff')
+
+
+@icon('raiton/tengen')
+def tengen():
+    # 斜めに見下ろす榧の碁盤。真ん中の黒石から、線の上を直角に折れて走る稲妻
+    ic = Icon(ink(SC, 57, (32, 10), 'burst', power=1.1))
+    A = lambda u, v: (32 + 13.0 * u - 10.6 * v, 36 + 5.4 * u + 8.0 * v)
+    b = Layer()
+    g = [A(-2.35, -2.35), A(2.35, -2.35), A(2.35, 2.35), A(-2.35, 2.35)]
+    b.fill(poly([(x, y + 5) for x, y in g]), KAYA, .16, line=1.2, ink=INKC)
+    b.fill(poly(g), KAYA, .60 + .24 * radial((26, 26), 30) + .10 * (noise(4, 3) - .5), line=1.0, ink=INKC)
+    for i in range(-2, 3):
+        for p, q in ((A(i, -2), A(i, 2)), (A(-2, i), A(2, i))):
+            b.fill(line([p, q], .95), KAYA, .12)
+    ic.put(b, shadow=.4)
+    m = [([A(0, 0), A(1, 0), A(1, -1), A(2, -1), A(2, -2.1)], [3.2, 2.6, 2.0, 1.2]), ([A(0, 0), A(0, 1), A(1, 1), A(1, 2), A(2.1, 2)], [3.2, 2.6, 2.0, 1.2]), ([A(0, 0), A(-1, 0), A(-1, 1), A(-2.1, 1)], [3.2, 2.4, 1.2]), ([A(0, 0), A(0, -1), A(-1, -1), A(-1, -2.1)], [3.2, 2.4, 1.2])]
+    bolt(ic, m, gr=7, gs=.8, halo=1.2)
+    s = Layer()
+    for u, v in ((-1.0, 2.0), (2.0, .35)):
+        x, y = A(u, v)
+        w = oval((x, y - 2.4), 6.0, 4.4)
+        s.fill(oval((x, y - .8), 6.0, 4.2), SHIRO, .12, line=1.0, ink=INKC)
+        s.fill(w, SHIRO, .45 + .5 * inflate(w, 4), line=.8, ink=INKC)
+    x, y = 31.4, 31
+    k = oval((x, y), 14.2, 10.2)
+    s.fill(oval((x, y + 3.4), 14.2, 9.8), KURO, .10, line=1.2, ink='#04050c')
+    s.fill(k, KURO, .16 + .34 * inflate(k, 7), line=.8, ink='#04050c')
+    s.fill(blob([(20.6, 28.4), (25, 23.8), (32, 22.6), (28, 25.2), (23.6, 29.2)]), KURO, 1.0, thr=.4)
+    s.rim('#cfe0ff', .7)
+    ic.glow(s.hi, '#7a80ff', 8, .8)
+    ic.put(s, shadow=.4)
+    ic.sparks([(48, 13, 2), (14, 18, 1), (55, 26, 1), (9, 44, 1), (44, 57, 1)], '#ffffff', '#ffe2a0')
+    return ic

@@ -1,7 +1,7 @@
 """雷遁"""
 from dsp import *
 from nksound import sound
-from parts import bell, drop, metal, smack, thump, whoosh
+from parts import bell, drop, koto, metal, paper, smack, thump, whoosh
 
 
 def tear(s, seed, dens=900, tau=.05, hi=11000):
@@ -618,3 +618,102 @@ def _(k):
     stones = grains(s, np.interp(x, [0, .15, .5, 2.2, s], [0, 160, 110, 6, 0]), 4230, 280, 3200, (.002, .024), (.2, 1)) * .9
     rest = sum(mix(s, (tear(.4, 4240 + 9 * i, 600, .04), at, .34 - .05 * i)) for i, at in enumerate((1.35, 1.75, 2.3, 2.9)))
     return carry(drive(squash(first + run + stones + mix(s, (thunder(3.6, 4250, 1.4), .02, .85)), .6), 1.4) + rest + mix(s, (naki(2.2, 4260, 21, 980, .7, .10), .55, .42)), .35, 230)
+
+
+# ================================================================ 天元・雷の一局
+# 碁の音で組む: 盤の線は箏の駆け上がり、石は榧の盤を打つ「パチン」、片づけは碁笥の中の石
+def patin(s, seed, size=1.0):
+    """榧の盤に石を打つ: 石の硬い当たり、盤の厚い胴、裏のへその響き"""
+    f = 1.0 / size
+    click = modes(s, np.array([2150, 3420, 4980, 6900]) * f ** .6, [.016, .011, .008, .005], [1, .7, .5, .3], seed) + smack(s, seed + 1, 1200, 6800, .006, 2.4)
+    ita = modes(s, np.array([238, 402, 655, 910, 1310]) * f, np.array([.15, .10, .07, .05, .035]) * size ** .5, [1, .85, .7, .5, .35], seed + 2, bend=.12, bend_tau=.02)
+    heso = sine(glide(s, 150 * f, 74 * f, .06)) * hit(s, .001, .16 * size)
+    return click * 1.25 + ita * 1.5 + heso * 1.2
+
+
+@sound('raiton.tengen.hiraku', ja='足元から十九の路が走る', en='Nineteen lines race out from the feet', dist=64)
+def _(k):
+    s = 2.4
+    clap = bp(noise(.3, 2000, .3), 500, 4200) * hit(.3, .0006, .022) * 1.6 + thump(.3, 260, 150, .03, .05)
+    parts = [(clap, 0, .9)]
+    # 十九本の線: 平調子を駆け上がる箏。だんだん速く
+    sc = [0, 1, 5, 7, 8]
+    for i in range(19):
+        f = 146.8 * 2 ** ((sc[i % 5] + 12 * (i // 5)) / 12)
+        at = .10 + .62 * (i / 18) ** .85
+        parts.append((koto(f, 1.3, 2010 + i, .6) * hit(1.3, .0005, .55), at, .34 + .016 * i))
+        parts.append((tear(.16, 2040 + i, 420, .02), at, .16))
+    run = tvf(noise(1.0, 2070, .5), 260, np.interp(T(1.0), [0, .7, 1], [700, 5200, 1500]), res=3) * swell(1.0, .68, 1.6, 2.2) * 1.3
+    parts += [(run, .04, .8), (bell(880, 1.4, 2080, .7), .82, .20), (bell(1318, 1.4, 2081, .6), .86, .14)]
+    return reverb(drive(mix(s, *parts), 1.3), 1.5, .20)
+
+
+@sound('raiton.tengen.sensu', ja='扇がぱっと開く', en='A folding fan snaps open', dist=32)
+def _(k):
+    s = .5
+    pat = mix(s, (smack(.05, 2119, 800, 5000, .006, 2), 0, .5), *[(bp(noise(.05, 2100 + i, .2), 900, 6200) * hit(.05, .0004, .006) + modes(.05, [980 + 60 * i, 2300], [.010, .006], [1, .5], i), .02 + .055 * (i / 13) ** .8, .35 + .05 * i) for i in range(14)])
+    snap = smack(.3, 2120, 700, 5200, .012, 3) + thump(.3, 330, 200, .02, .03)
+    return mix(s, (pat, 0, 1), (snap, .078, 1.5), (paper(.3, 2125, 120) * hit(.3, .002, .07), .08, .5), (whoosh(.3, 2130, 400, 2600, .3), .03, .5))
+
+
+@sound('raiton.tengen.te', ja='雲の上から碁石が打たれる', en='A stone is played from above the clouds', var=3, dist=96, dens=3.0)
+def _(k):
+    s = 2.6
+    body = patin(1.2, 2210 + 20 * k, 1.5 + .12 * k)
+    low = drive(sine(glide(1.2, 176, 52, .09)) * hit(1.2, .001, .22) * 1.6 + bp(noise(1.2, 2230 + k, .8), 160, 1400) * hit(1.2, .001, .09) * 1.5, 2.0)
+    ring = koto([146.8, 164.8, 196.0][k], 1.8, 2240 + k, .4) * .5
+    return reverb(mix(s, (hp(body, 120), 0, 3.2), (hp(low, 60), 0, .30), (hp(thunder(1.9, 2250 + 30 * k, .55), 170), .012, .62), (ring, .05, .8), (tear(.8, 2260 + 9 * k, 160, .28), .06, .7)), 1.3, .16)
+
+
+@sound('raiton.tengen.kakomi', ja='囲んだ目が雷で満ちる', en='Lightning floods the captured points', dist=80, dens=3.0)
+def _(k):
+    s = 2.4
+    t = T(s)
+    up = np.interp(t, [0, .12, .5, s], [0, 1, .5, 0])
+    hum = drive(sum(saw(f, s, 2300 + i) for i, f in enumerate((73.4, 110.4, 146.6))) * wobble(s, 44, .7, 2310), 3) * up * .55
+    fire = tvf(noise(s, 2320, .5), 240, 900 + 5200 * up, res=3) * up * 1.3
+    pops = mix(s, *[(tear(.4, 2330 + i, 900, .035), .02 + .022 * i, .55) for i in range(9)])
+    gong = modes(s, 98 * np.array([1, 1.48, 2.1, 2.9, 3.7]), [.9, .6, .4, .28, .2], [1, .7, .5, .35, .2], 2350)
+    return reverb(drive(mix(s, (hum, 0, 1), (fire, 0, 1), (pops, 0, 1), (gong, 0, .55)), 1.6), 1.4, .18)
+
+
+@sound('raiton.tengen.ama', ja='雲が割れ、天の手が降りてくる', en='The clouds part and a hand descends from heaven', dist=128)
+def _(k):
+    s = 2.1                                                     # 打つ直前の無音へ渡すので、尾は切る
+    t = T(s)
+    # 絹の袖が空をなでる長い風、低い笙のような和音、遠い鈴
+    kinu = tvf(noise(s, 2400, .6), 180, np.interp(t, [0, .5, 1.2, s], [500, 1900, 900, 2600]), res=2.5) * np.interp(t, [0, .45, 1.1, 1.9, s], [0, 1, .5, .9, 0]) * 1.5
+    sho = sum(np.tanh(1.6 * sine(np.full(len(t), f)) + .7 * sine(np.full(len(t), f * 2.003))) * a for f, a in ((293.7, .5), (440, .42), (587.3, .34), (659.3, .3), (880, .18))) * np.interp(t, [0, .5, 1.6, s - .06, s], [0, .35, .8, 1, 0]) * wobble(s, 5, .18, 2410)
+    low = sine(glide(s, 62, 44, 1.0)) * np.interp(t, [0, .6, 1.9, s], [0, .9, .7, 0])
+    rin = mix(s, (bell(1174.7, 1.4, 2420, .9), .12, .35), (bell(1568, 1.2, 2421, .8), .80, .28))
+    ticks = grains(s, 10 + 130 * (t / s) ** 2.4, 2430, 1500, 6500, (.0006, .005)) * .7
+    return drive(mix(s, (kinu, 0, 1), (sho, 0, .60), (low, 0, .28), (rin, 0, 1), (ticks, 0, 1)), 1.3)
+
+
+@sound('raiton.tengen.uchi', ja='天元に最後の石が打たれる', en='The last stone strikes the center of heaven', dist=192, dens=3.4)
+def _(k):
+    s = 6.0
+    big = patin(2.0, 2500, 2.6)
+    low = drive(sine(glide(2.4, 170, 36, .15)) * hit(2.4, .001, .60, .04) * 2.4 + bp(noise(2.4, 2510, .8), 130, 1300) * hit(2.4, .001, .22) * 2.0, 2.4)
+    # 盤の端まで順に立つ三百六十一の柱: 駆け上がる弦と放電
+    run = []
+    for i in range(10):
+        f = 110 * 2 ** ([0, 7, 12, 17, 19, 24, 29, 31, 36, 41][i] / 12)
+        run += [(koto(f, 1.6, 2520 + i, .7) * hit(1.6, .0005, .7), .10 + .052 * i, .9), (tear(.5, 2540 + i, 700, .06), .10 + .052 * i, .5)]
+    deb = grains(3.4, np.interp(T(3.4), [0, .3, .9, 3.4], [0, 70, 100, 0]), 2560, 900, 5200, (.002, .03)) * .55   # 金箔と小石が降る
+    gong = modes(4.5, 58.3 * np.array([1, 1.52, 2.03, 2.71, 3.4, 4.2, 5.6]), [2.2, 1.6, 1.2, .8, .6, .4, .3], [1, .7, .6, .45, .3, .22, .15], 2570)
+    return mix(s, (hp(big, 90), 0, 4.2), (low, .004, .42), (hp(thunder(s, 2580, 1.7), 110), .012, .9), (mix(2.6, *run), 0, .85), (hp(gong, 80), .01, .7), (deb, .5, 1.1), (hp(thunder(2.6, 2590, 1.0), 120), .70, .45))
+
+
+@sound('raiton.tengen.goke', ja='碁石が碁笥へ戻る', en='The stones return to their bowls', dist=32)
+def _(k):
+    s = 2.8
+    r = rng(2600)
+    parts = [(paper(.4, 2601, 120) * hit(.4, .003, .12), 0, .35)]
+    for i in range(8):
+        at = .52 + .15 * i
+        for j in range(3):   # 落ちて、ふたつ転がる
+            f = r.uniform(.86, 1.18)
+            parts.append((modes(.22, np.array([1720, 2840, 4300, 5900]) * f, [.018, .012, .008, .005], [1, .7, .45, .3], 2610 + i * 3 + j) + modes(.22, np.array([410, 690]) * f, [.030, .02], [1, .6], i) * .8, at + [0, .055, .095][j] + r.uniform(0, .012), [1, .45, .25][j]))
+    futa = modes(.4, [320, 560, 980, 1540], [.05, .035, .02, .012], [1, .7, .5, .3], 2650) * 1.4
+    return reverb(mix(s, *parts, (futa, 2.05, 1.2), (whoosh(.5, 2660, 300, 1500, .4), .1, .25)), .7, .14)

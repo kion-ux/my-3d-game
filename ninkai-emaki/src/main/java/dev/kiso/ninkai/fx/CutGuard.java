@@ -88,7 +88,10 @@ public final class CutGuard {
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToServer(CutPayload.TYPE, CutPayload.CODEC, (p, c) -> {
             Guard g = GUARDS.get(c.player().getUUID());
             if (g == null) return;
-            if (!p.on) GUARDS.remove(c.player().getUUID());
+            // まだ始まっていない守りは残す（続きのカットへ掛け替える時、前のカットの「終わった」が後から届く）
+            if (!p.on) {
+                if (g.on) GUARDS.remove(c.player().getUUID());
+            }
             else if (!g.on) {
                 g.on = true;
                 g.from = c.player().position();

@@ -5695,7 +5695,7 @@
   "upkeep": 14,
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_grip",
+  "pose": "jutsu_kunibiki",
   "ai": [
    10,
    44

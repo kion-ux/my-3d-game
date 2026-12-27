@@ -13,6 +13,7 @@ import dev.kiso.ninkai.jutsu.pack.doton.Iwayari;
 import dev.kiso.ninkai.jutsu.pack.doton.Iwayoroi;
 import dev.kiso.ninkai.jutsu.pack.doton.Fugangun;
 import dev.kiso.ninkai.jutsu.pack.doton.Jiware;
+import dev.kiso.ninkai.jutsu.pack.doton.Kunibiki;
 import dev.kiso.ninkai.jutsu.pack.doton.Moguri;
 import dev.kiso.ninkai.jutsu.pack.doton.Yamakuzushi;
 import dev.kiso.ninkai.jutsu.pack.doton.Tsuchikabe;
@@ -50,6 +51,10 @@ public final class DotonPack {
 
     public static final DeferredHolder<Jutsu, Yamakuzushi> YAMAKUZUSHI = NkJutsu.register(S, "yamakuzushi",
         () -> new Yamakuzushi(Jutsu.props(S, JutsuRank.S, GASSHO, HITSUJI, INU, U, HITSUJI, TORI, I).charge(50).chakra(88).cooldown(900).pose("cast_lift").ai(8, 36)));
+
+    // ---- 追加の術
+    public static final DeferredHolder<Jutsu, Kunibiki> KUNIBIKI = NkJutsu.register(S, "kunibiki",
+        () -> new Kunibiki(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, INU, NE, MI, U, I).chakra(96).channel(100, 14).cooldown(1300).pose("jutsu_kunibiki").ai(10, 44)));
 
     private DotonPack() {}
 

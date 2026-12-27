@@ -392,6 +392,49 @@ def jujishi_aoarashi():
     return ic
 
 
+@icon('mokuton/gojuunotou')
+def gojuunotou():
+    # 逢魔が時の五重塔。真ん中を金の心柱が貫いて落ち、足もとから木の蓮がひらく
+    ic = Icon(ink(SC, 58, (32, 22), 'sky', 4, rmp='#120e2c #2a2252 #5a3a6a #a8584e #ec9048 #ffd890', power=1.2))
+    ic.glow(oval((32, 30), 22, 26), '#ffb050', 16, .5)
+    TI = '#160810'
+    YANE = ramp('#120e1e #241c34 #3c3250 #5c5072 #8c80a0 #c8c0d4')
+    SHU = ramp('#35091c #7a1420 #b82c22 #e85a34 #ff9a64 #ffd8a0')
+    t = Layer()
+    for k in range(5):
+        y, w = 49.5 - 9.2 * k, (15.5, 13.6, 11.8, 10.2, 8.8)[k]
+        # 白壁と朱の柱
+        t.fill(poly([(32 - w * .60, y), (32 + w * .60, y), (32 + w * .56, y - 5.4), (32 - w * .56, y - 5.4)]), P.WASHI, np.clip(.52 - .016 * (XX - 32), 0, .95), line=.8, ink=TI)
+        for x in (-.54, -.27, .27, .54):
+            t.fill(poly([(32 + w * x - .8, y), (32 + w * x + .8, y), (32 + w * x * .95 + .8, y - 5.4), (32 + w * x * .95 - .8, y - 5.4)]), SHU, .56 - .1 * (x > 0))
+        # 反った屋根
+        r = w * 1.36
+        rf = blob([(32 - r, y - 5.6, 1), (32 - r * .56, y - 7.0), (32 - w * .46, y - 9.6, 1), (32 + w * .46, y - 9.6, 1), (32 + r * .56, y - 7.0), (32 + r, y - 5.6, 1), (32 + r * .5, y - 4.0), (32 - r * .5, y - 4.0)])
+        t.fill(rf, YANE, np.clip(.56 - .020 * (XX - 32) - .05 * (YY - y + 7), 0, .95), line=.9, ink=TI)
+        t.fill(poly([(32 - r * .84, y - 4.9), (32 + r * .84, y - 4.9), (32 + r * .74, y - 4.1), (32 - r * .74, y - 4.1)]), SHU, .74 - .012 * (XX - 32))
+    t.rim('#ffd8a0', .5)
+    t.outline(TI, 1.2)
+    ic.put(t, shadow=.35)
+    # 蓮の花びら
+    HA = ramp('#4a0e18 #96241e #d8502c #ffa05c #ffdca8 #fff8e0')
+    h = Layer()
+    for cx, cy, a, L, wd, _ in ((32, 60, -168, 27, 11, -.10), (32, 60, -12, 27, 11, -.16), (32, 61, -146, 24, 11, 0), (32, 61, -34, 24, 11, -.06), (32, 62, -120, 18, 10, .08), (32, 62, -60, 18, 10, .02)):
+        leaf(h, (cx, cy), a, L, wd, HA, line=1., ink='#2a0610')
+    h.rim('#fff4d0', .5)
+    h.outline('#2a0610', 1.2)
+    ic.put(h, shadow=.3)
+    # 心柱と相輪
+    g = Layer()
+    g.fill(Ribbon([(32, 56), (32, 5)], [4.6, 4.0]).mask, P.GOLDEN, np.clip(.72 - .10 * (XX - 32), 0, 1), line=.9, ink=TI)
+    for i in range(5):
+        g.fill(oval((32, 8.4 - 1.9 * i + 2), 3.6 - .4 * i, .8), P.GOLDEN, .82, line=.6, ink=TI)
+    g.rim('#ffffff', .5)
+    ic.put(g)
+    ic.glow(oval((32, 55), 9, 5), '#fff0a0', 9, .8)
+    ic.sparks([(18, 47, 1), (47, 46, 1), (25, 40, 0), (40, 41, 0), (9, 30, 1), (55, 27, 1), (32, 57, 2)], '#fffbe0', '#ffb040')
+    return ic
+
+
 @icon('mokuton/daijukai')
 def daijukai():
     # 森が津波となって右から巻き上がり、里を呑む

@@ -459,7 +459,79 @@ def ouka_kekkai():
     return c
 
 
-ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki, horidashi, kodama_yobi, chikurinsou, nemu_tobari, ouka_kekkai]
+# ---------------------------------------------------------------- 五重塔・心柱
+def gojuunotou():
+    """宮大工。左の掌を木に見立てて、右の拳の槌で三度打つ(3・8・13)。掌を重ねながら腕で一層ずつ積み上げ(24・33・40・46)、つま先立ちで相輪を載せ(53)、
+    そのまま息を止める。右の手刀をまっすぐ落として心柱を抜き(61〜65)、沈んだ姿から両腕を花のように開く(68〜80)。クリップは放った 2 tick 後から"""
+    O = 2
+    c = cast('gojuunotou', 108 - O, fade=(2, 10))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    TSUCHI = dict(BASE, hips=(-14, -16, 0), hips_pos=(0, -5.6, -.4), torso=(-10, -6, 0), chest=(-12, -12, 0), look=(12, 16, 0), foot_r=(4.8, 0, 3.6, 0, 34), foot_l=(-4.6, 0, -4.0, 0, 10), knee_r=26, knee_l=22,
+                  aim_l=(.24, -.42, -1), forearm_l=(52, 0, 0), elbow_l=14, aim_r=(-.02, .02, -1), forearm_r=(52, 0, 0), elbow_r=-24)
+    FURU = dict(TSUCHI, hips=(-8, 10, 0), hips_pos=(0, -4.2, .6), torso=(-2, 8, 0), chest=(4, 22, 4), look=(6, -26, 0), aim_r=(.62, .92, .10), forearm_r=(86, 0, 0), elbow_r=-30)
+    c.key(0, FURU)
+    for i, t in enumerate((3, 8, 13)):
+        if i:
+            k(t - 2.2, FURU, 'out_quad', chest=(4 + 3 * i, 22 + 3 * i, 4), hips_pos=(0, -4.2 + .5 * i, .6))
+        k(t, TSUCHI, 'in_cubic')
+        k(t + 1.2, TSUCHI, 'out_quad', aim_r=(.06, .24, -1), forearm_r=(62, 0, 0), chest=(-10, -10, 0))
+    # 積む: 左右の掌を交互に重ねて、だんだん高く
+    def tsumu(h, s, up=0.0, heel=0.0):
+        a, b = (h + .30, h - .04) if s > 0 else (h - .04, h + .30)
+        return dict(BASE, hips=(2, 6 * s, 0), hips_pos=(.5 * s, -4.6 + 4.0 * up, .2), torso=(2 + 3 * up, 4 * s, 0), chest=(4 + 8 * up, 8 * s, 0), look=(4 + 26 * up, -14 * s, 0), foot_r=(4.4, 0, 2.8, 14 * heel, 30), foot_l=(-4.2, 0, -3.2, 14 * heel, 12), knee_r=18 - 10 * up, knee_l=16 - 8 * up,
+                    aim_r=(-.20, a, -1), forearm_r=(44 - 14 * up, 0, 0), elbow_r=-10, aim_l=(.20, b, -1), forearm_l=(44 - 14 * up, 0, 0), elbow_l=10)
+    for i, (t, h) in enumerate(((24, .06), (33, .44), (40, .92), (46, 1.55))):
+        s, up = (1, -1)[i % 2], i / 3 * .8
+        q = tsumu(h, s, up)
+        a = 'aim_r' if s > 0 else 'aim_l'
+        o = q[a]
+        k(t - 4, q, 'inout_sine', **{a: (o[0] * -3.2, o[1] + .55, -.75)}, hips_pos=(.5 * s, q['hips_pos'][1] + 1.0, .4), chest=(q['chest'][0] + 5, -10 * s, 0))
+        k(t, q, 'in_quad')
+        k(t + 1.4, q, 'out_quad', **{a: (o[0], o[1] - .10, -1)}, hips_pos=(.5 * s, q['hips_pos'][1] - .7, .2))
+    # 相輪をそっと載せる
+    NOSE = dict(BASE, hips=(4, 0, 0), hips_pos=(0, .4, -.2), torso=(6, 0, 0), chest=(14, 0, 0), look=(34, 0, 0), foot_r=(4.0, 1.6, 1.8, 26, 24), foot_l=(-3.8, 1.6, -2.2, 26, 10), knee_r=6, knee_l=6,
+                aim_r=(-.16, 1.30, -.42), forearm_r=(16, 0, 0), elbow_r=-8, aim_l=(.16, 1.30, -.42), forearm_l=(16, 0, 0), elbow_l=8)
+    k(51, NOSE, 'inout_cubic', hips_pos=(0, .9, -.2))
+    k(53, NOSE, 'in_quad')
+    k(55, NOSE, 'out_quad', hips_pos=(0, .1, -.2), aim_l=(.30, 1.0, -.62), forearm_l=(34, 0, 0))
+    k(60, NOSE, hips_pos=(0, .7, -.1), chest=(18, 6, 0), look=(38, -4, 0), aim_l=(-.10, .30, -1), forearm_l=(70, 0, 0), aim_r=(.02, 1.5, .06), forearm_r=(6, 0, 0))
+    # 心柱を落とす手刀
+    OTOSU = dict(BASE, hips=(-20, 0, 0), hips_pos=(0, -9.0, -1.0), torso=(-18, 0, 0), chest=(-20, -8, 0), look=(26, 4, 0), foot_r=(5.4, 0, 4.4, 0, 38), foot_l=(-5.2, 0, -4.4, 0, 16), knee_r=34, knee_l=30,
+                 aim_r=(-.04, -1, -.62), forearm_r=(4, 0, 0), aim_l=(-.90, .10, .60), forearm_l=(30, 0, 0), elbow_l=-20)
+    k(65, OTOSU, 'in_cubic')
+    k(67, OTOSU, 'out_quad', hips_pos=(0, -9.8, -1.0), chest=(-24, -8, 0))
+    # 花のように開く
+    TSUBOMI = dict(GASSHOU, hips=(-6, 0, 0), hips_pos=(0, -7.0, -.4), torso=(-6, 0, 0), chest=(-6, 0, 0), look=(-10, 0, 0), foot_r=(5.0, 0, 3.4, 0, 36), foot_l=(-4.8, 0, -3.6, 0, 14), knee_r=26, knee_l=24)
+    k(71, TSUBOMI, 'inout_cubic')
+    HANA = dict(BASE, hips=(2, 0, 0), hips_pos=(0, -2.4, 0), torso=(4, 0, 0), chest=(14, 0, 0), look=(14, 0, 0), foot_r=(4.4, 0, 2.6, 0, 32), foot_l=(-4.2, 0, -3.0, 0, 14), knee_r=14, knee_l=12,
+                aim_r=(1, .62, -.40), forearm_r=(20, 0, 0), elbow_r=-20, aim_l=(-1, .62, -.40), forearm_l=(20, 0, 0), elbow_l=20)
+    k(76, HANA, 'inout_sine', aim_r=(.30, 1.1, -.72), aim_l=(-.30, 1.1, -.72), forearm_r=(30, 0, 0), forearm_l=(30, 0, 0), hips_pos=(0, -3.4, 0))
+    k(82, HANA, 'out_quad')
+    k(92, HANA, hips_pos=(0, -2.0, 0), aim_r=(1, .46, -.36), aim_l=(-1, .46, -.36), look=(18, 0, 0))
+    k(108, END, foot_r=(3.4, 0, 2.6, 0, 28), foot_l=(-3.2, 0, -3.0, 0, 12))
+    c.lag(look=-.2, forearm_r=.5, forearm_l=.5)
+    for s in 'rl':
+        r = s == 'r'
+        K = [(2, (8.4, 2.0, -9.2) if r else (3.4, -9.6, -12.6), (13.4, -7.4, -3.6) if r else (11.4, -14.4, -5), -20 if r else 84)]
+        for t in (3, 8, 13):
+            if t > 3:
+                K.append((t - 2.2, (8.6, 1.2, -9.6) if r else (3.4, -9.0, -12.6), (13.4, -8.0, -3.8) if r else (11.4, -14.0, -5), -20 if r else 84, 'out_quad'))
+            K += [(t, (3.4, -7.4, -13.2) if r else (3.4, -10.6, -12.6), (11.4, -12.6, -5) if r else (11.4, -15.2, -5), 10 if r else 84, 'in_cubic'), (t + 1.2, (3.8, -5.8, -13.0) if r else (3.4, -9.8, -12.6), (11.6, -11.8, -5) if r else (11.4, -14.6, -5), 10 if r else 84, 'out_quad')]
+        for i, t in enumerate((24, 33, 40, 46)):
+            me = (i % 2 == 0) == r
+            y = -9.4 + 2.5 * i + (1.6 if me else -.6)
+            K += [(t - 4, (8.8, y + 3.0, -11.4) if me else (3.6, y, -12.8), (13.8, y - 7, -4.4) if me else (11.4, y - 6, -5), 60, 'inout_sine'), (t, (3.6, y, -12.9), (11.4, y - 6, -5), 84, 'in_quad'), (t + 1.4, (3.6, y - .5, -12.9), (11.4, y - 6.4, -5), 84, 'out_quad')]
+        K += [(51, (4.2, 3.0, -12.4), (11.6, -5, -4.8), 60, 'inout_cubic'), (53, (4.2, 1.8, -12.6), (11.6, -5.8, -4.8), 60, 'in_quad'), (60, (8.0, 4.6, -9.4) if r else (5.0, -8.6, -12.4), (13, -5, -3.4) if r else (11.8, -14, -5), 88 if r else 70, 'inout_sine'),
+              (65, (5.6, -13.4, -12.8) if r else (13.4, -7.0, -8.4), (11.6, -16, -4.6) if r else (17, -14, -2.6), 88 if r else 20, 'in_cubic'), (67, (5.6, -14.2, -12.4) if r else (13.4, -7.6, -8.4), (11.6, -16.6, -4.6) if r else (17, -14.4, -2.6), 88 if r else 20, 'out_quad'),
+              (71, (3.0, -8.4, -11.6), (9.6, -14, -4.8), 0, 'inout_cubic'), (76, (6.6, -3.4, -12.2), (12.2, -10.8, -4.8), -20, 'inout_sine'), (82, (12.0, -4.4, -10.6), (15.4, -12, -4.0), -50, 'out_quad'), (92, (12.4, -5.6, -10.4), (15.6, -13, -4.0), -50, 'inout_sine')]
+        fp(c, s, *[(q[0] - O, *q[1:]) for q in K], off(104 - O))
+    c.cam(rot=[[0, .8, 0, .6, 'smooth'], [1, -1.4, 0, -.4, 'in_cubic'], [4, .6, 0, .4, 'out_quad'], [6, -1.6, 0, -.4, 'in_cubic'], [9, .8, 0, .5, 'out_quad'], [11, -2.0, 0, -.5, 'in_cubic'], [18, .4, 0, 0, 'out_quad'], [31, .8, -.6, 0, 'inout_sine'], [44, 1.6, .6, 0, 'inout_sine'], [58, 2.2, 0, 0, 'inout_sine'], [63, -3.4, 0, 0, 'in_cubic'], [66, -1.2, 0, 0, 'out_quad'], [80, 1.4, 0, 0, 'inout_sine'], [98, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [11, 0, -.6, 0, 'inout_sine'], [44, 0, .4, 0, 'inout_sine'], [58, 0, 1.0, .3, 'inout_sine'], [63, 0, -2.2, -.4, 'in_cubic'], [80, 0, 0, 0, 'inout_sine']])
+    c.ev([64.6 - O, 'fx:core/step_dust@root'], [62 - O, 'sound:taijutsu.whoosh_heavy'], [74 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki, horidashi, kodama_yobi, chikurinsou, nemu_tobari, ouka_kekkai, gojuunotou]
 
 
 def clips():

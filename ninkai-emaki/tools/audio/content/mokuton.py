@@ -705,3 +705,80 @@ def _(k):
     t = T(s)
     fubuki = (bp(noise(s, 14520, .2), 900, 6800) * .7 + hazure(s, 14521, 1.0, 1700, 7400) * .7) * np.interp(t, [0, .015, .35, 1.2, 2.6, s], [0, 1, .7, .42, .16, 0]) * (.8 + .2 * wobble(s, 5, .8, 14522))
     return drive(mix(s, (thump(.5, 210, 96, .02, .09), 0, .9), (fubuki, 0, 1.0), *ne, (koto(146.8, 2.8, 14530), .02, .55), (koto(587.3, 2.4, 14531), 1.05, .30), (bell(1174.7, 2.6, 14540, .3), .02, .16)), 1.15)
+
+
+# ---------------------------------------------------------------- 五重塔・心柱
+
+def daiku(s, seed, times, base=520, amp=1.0):
+    """木と木が嵌まる音の並び: times=[(時刻, 強さ, 高さの倍率)]"""
+    return mix(s, *[(kon(.30, base * m, seed + i, .055), t, a * amp) for i, (t, a, m) in enumerate(times)])
+
+
+@sound('mokuton.gojuunotou.tsuchi', ja='宮大工の槌音', en='A temple carpenter\'s mallet', var=2, dist=88)
+def _(k):
+    s = 1.1
+    return drive(mix(s, (thump(.30, 260, 118, .02, .06), 0, .8), (kon(.7, (610, 655)[k], 15000 + k, .12), 0, 1.0), (kon(.5, (1220, 1290)[k], 15010 + k, .05), .002, .5), (bp(noise(.06, 15020 + k, .1), 1800, 6000) * env(.06, (0, 1), (.06, 0)), 0, .5), (kon(.4, (590, 640)[k], 15030 + k, .08), .19, .16), (kon(.4, (580, 630)[k], 15040 + k, .08), .34, .07)), 1.25)
+
+
+@sound('mokuton.gojuunotou.kumu', ja='木組みが飛んできて、次々に嵌まる', en='Timbers fly in and lock together', var=2, dist=80)
+def _(k):
+    s = 1.0
+    r = np.random.default_rng(15100 + k)
+    tt = [(.02 + .034 * i + r.uniform(-.008, .008), .28 + .035 * i, r.uniform(.8, 1.9)) for i in range(11)]
+    fu = bp(noise(s, 15110 + k, .2), 500, 3800) * env(s, (0, .5), (.10, .8), (.40, .5), (.52, 0), (s, 0))
+    return drive(mix(s, (fu, 0, .55), (daiku(s, 15120 + k * 40, tt, 640), 0, .8), (kon(.4, 470, 15190 + k, .10), .455, 1.0), (thump(.35, 190, 84, .025, .07), .455, .85), (kon(.3, 980, 15195 + k, .05), .46, .5)), 1.25)
+
+
+@sound('mokuton.gojuunotou.fuutaku', ja='四隅の風鐸が鳴る', en='The four wind bells ring', dist=88)
+def _(k):
+    s = 2.6
+    return mix(s, *[(bell(f, 2.3, 15200 + i, .5), .0 + d, a) for i, (f, d, a) in enumerate(((1046.5, 0, .5), (1108.7, .045, .42), (1568.0, .11, .34), (1661.2, .19, .28), (1046.5, .46, .16), (1568.0, .60, .12)))], (kon(.12, 2400, 15220, .02), 0, .5))
+
+
+@sound('mokuton.gojuunotou.kishimu', ja='吊られた心柱が軋みながら下りる', en='The heart pillar creaks as it is lowered', dist=88)
+def _(k):
+    s = 2.4
+    t = T(s)
+    a = shinari(s, 15300, np.interp(t, [0, .3, 1.0, 1.7, s], [38, 62, 30, 46, 14]), .55) * np.interp(t, [0, .06, .9, 1.7, s], [.3, 1, .5, .8, 0])
+    b = lp(noise(s, 15310, .6), 420) * .5 * np.interp(t, [0, .2, 1.2, s], [0, 1, .5, 0])
+    return drive(mix(s, (a, 0, 1.0), (b, 0, .4), (kon(.5, 230, 15320, .16), 0, .5), (kon(.5, 205, 15321, .16), 1.12, .35)), 1.35)
+
+
+@sound('mokuton.gojuunotou.sourin', ja='金の相輪が載る', en='The golden finial is set on top', dist=112)
+def _(k):
+    s = 3.2
+    return drive(mix(s, (kon(.4, 520, 15400, .10), 0, .9), (thump(.35, 240, 120, .02, .06), 0, .5), *[(bell(f, 2.9 - .15 * i, 15410 + i, .45), .012 * i, a) for i, (f, a) in enumerate(((523.3, .55), (784.0, .42), (1108.7, .32), (1396.9, .24), (2093.0, .16)))], *[(bell(1700 + 130 * i, .8, 15430 + i, .3), .10 + .045 * i, .12) for i in range(9)]), 1.1)
+
+
+@sound('mokuton.gojuunotou.nuku', ja='心柱が抜ける', en='The heart pillar slips free', dist=96)
+def _(k):
+    s = .7
+    t = T(s)
+    kaze = bp(noise(s, 15500, .3), 260, 2600) * np.interp(t, [0, .06, .20, s], [0, .3, 1, 0])
+    return drive(mix(s, (kon(.4, 330, 15510, .10), 0, 1.0), (thump(.3, 170, 90, .02, .07), 0, .7), (kaze, 0, .9), (daiku(s, 15520, [(.09, .3, 1.2), (.125, .35, 1.1), (.155, .4, 1.0), (.18, .45, .9)], 700), 0, .7)), 1.3)
+
+
+@sound('mokuton.gojuunotou.otosu', ja='心柱が大地を打つ', en='The heart pillar strikes the earth', dist=144)
+def _(k):
+    s = 3.0
+    t = T(s)
+    hibiki = lp(noise(s, 15600, .7), 260) * env(s, (0, 1), (.35, .5), (1.4, .16), (s, 0))
+    kuzu = kishi(s, 15610, np.interp(t, [0, .1, .6, s], [90, 60, 18, 1]), 420, .02) * np.interp(t, [0, .05, .8, 1.8, s], [1, .9, .4, .1, 0])
+    return drive(mix(s, (thump(1.2, 150, 42, .05, .22), 0, 1.15), (kon(.9, 196, 15620, .22), 0, 1.0), (kon(.6, 392, 15621, .10), .004, .6), (bp(noise(.16, 15630, .1), 700, 5200) * env(.16, (0, 1), (.03, .6), (.16, 0)), 0, .9), (tsuchi(1.6, 15640, 900), 0, .6), (hibiki, 0, .5), (kuzu, .02, .6), *[(bell(f, 2.4, 15650 + i, .5), .02 + .03 * i, .15) for i, f in enumerate((523.3, 1046.5, 1108.7, 1568.0))]), 1.6)
+
+
+@sound('mokuton.gojuunotou.hiraku', ja='塔がほどけ、木の蓮が咲く', en='The pagoda unfolds into a wooden lotus', dist=128)
+def _(k):
+    s = 3.6
+    r = np.random.default_rng(15700)
+    tt = sorted((float(q) ** 1.4 * .85, float(r.uniform(.2, .5)), float(r.uniform(.5, 1.7))) for q in r.uniform(0, 1, 26))
+    f = (293.7, 440.0, 587.3, 659.3, 880.0, 987.8, 1174.7, 1318.5, 1760.0)
+    kaze = bp(noise(s, 15710, .25), 420, 4600) * env(s, (0, .4), (.14, 1), (.7, .45), (1.8, .12), (s, 0))
+    return drive(mix(s, (thump(.4, 200, 96, .02, .09), 0, .7), (daiku(s, 15720, tt, 560), 0, .8), (kaze, 0, .7), (hazure(1.8, 15730, swell(1.8, .3, 1, 1.4)), .05, .6), *[(koto(q, 2.4, 15740 + i), .10 + .062 * i, .42) for i, q in enumerate(f)], (bell(1174.7, 2.6, 15760, .3), .66, .16)), 1.15)
+
+
+@sound('mokuton.gojuunotou.chiru', ja='木の蓮が葉になって散る', en='The wooden lotus scatters into leaves', dist=96)
+def _(k):
+    s = 3.2
+    t = T(s)
+    return mix(s, (hazure(s, 15800, np.interp(t, [0, .03, .5, 1.6, s], [.2, 1, .8, .3, 0]), 1300, 6400), 0, 1.0), (bp(noise(s, 15810, .3), 500, 3000) * env(s, (0, .2), (.2, 1), (1.0, .4), (s, 0)), 0, .35), *[(koto(q, 2.2, 15820 + i), .12 + .20 * i, .24) for i, q in enumerate((880.0, 659.3, 587.3, 440.0))])

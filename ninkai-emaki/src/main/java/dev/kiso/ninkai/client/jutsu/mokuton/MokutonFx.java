@@ -15,6 +15,7 @@ public final class MokutonFx {
         ChikurinFx.register();
         NemuFx.register();
         OukaFx.register();
+        TouFx.register();
         KodamaFx.register();
         MokujinFx.register(ModLoadingContext.get().getActiveContainer().getEventBus());
     }

@@ -8,6 +8,7 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Chikurinsou;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Daijukai;
+import dev.kiso.ninkai.jutsu.pack.mokuton.Gojuunotou;
 import dev.kiso.ninkai.jutsu.pack.mokuton.JujishiAoarashi;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Jusou;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Kodama;
@@ -54,6 +55,9 @@ public final class MokutonPack {
 
     public static final DeferredHolder<Jutsu, JujishiAoarashi> JUJISHI_AOARASHI = NkJutsu.register(S, "jujishi_aoarashi",
         () -> new JujishiAoarashi(Jutsu.props(S, JutsuRank.A, U, INU, U, TORI, MI).chakra(56).cooldown(360).pose("cast_ground").ai(5, 26)));
+
+    public static final DeferredHolder<Jutsu, Gojuunotou> GOJUUNOTOU = NkJutsu.register(S, "gojuunotou",
+        () -> new Gojuunotou(Jutsu.props(S, JutsuRank.A, UMA, USHI, UMA, TATSU, MI).chakra(58).cooldown(480).pose("cast_seal_hold").ai(5, 26)));
 
     private MokutonPack() {}
 

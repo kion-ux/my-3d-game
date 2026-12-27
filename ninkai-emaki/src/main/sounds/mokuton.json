@@ -711,5 +711,94 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "mokuton.gojuunotou.tsuchi": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.tsuchi",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/tsuchi_1",
+        "attenuation_distance": 88
+      },
+      {
+        "name": "ninkai:mokuton/gojuunotou/tsuchi_2",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "mokuton.gojuunotou.kumu": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.kumu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/kumu_1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "ninkai:mokuton/gojuunotou/kumu_2",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "mokuton.gojuunotou.fuutaku": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.fuutaku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/fuutaku",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "mokuton.gojuunotou.kishimu": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.kishimu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/kishimu",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "mokuton.gojuunotou.sourin": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.sourin",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/sourin",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "mokuton.gojuunotou.nuku": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.nuku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/nuku",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "mokuton.gojuunotou.otosu": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.otosu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/otosu",
+        "attenuation_distance": 144
+      }
+    ]
+  },
+  "mokuton.gojuunotou.hiraku": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/hiraku",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "mokuton.gojuunotou.chiru": {
+    "subtitle": "subtitles.ninkai.mokuton.gojuunotou.chiru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/gojuunotou/chiru",
+        "attenuation_distance": 96
+      }
+    ]
   }
 }

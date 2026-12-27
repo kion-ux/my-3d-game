@@ -69,8 +69,8 @@ import org.lwjgl.opengl.GL13C;
  */
 final class NagiFx {
     private static final SkyTone SORA = SkyTone.of(0x5F7482, 0xA9B9BE, 0xEFE9D8).glow(0xFFF6DE, 0.34F).land(0xDCE4E2, 0.42F, 0.30F).dim(0.05F).haze(0.10F);
-    /** 影絵: 生成りの地に墨の人。逆にして一こま */
-    private static final Kage SUMI = Kage.of(0xEFE8D6, 0x0E1216, 0xFFFFFF, 2).flip(1);
+    /** 影絵: 墨の地に生成りの人と、白い一線。逆にして一こま */
+    private static final Kage SUMI = Kage.of(0x0E1216, 0xEFE8D6, 0xFFFFFF, 2).flip(1);
     private static final FxRamp HA = FxRamp.stops(0F, 0x6F7F88, 0.35F, 0xC3CFD0, 0.7F, 0xF6F7F2, 1F, 0xFFFFFF);
     private static final FxRamp MOMIJI = FxRamp.stops(0F, 0x3A0610, 0.35F, 0x8E1418, 0.65F, 0xD2381E, 0.88F, 0xF08A3C, 1F, 0xFFD890);
     private static final Map<Integer, Butai> LIVE = new HashMap<>();
@@ -439,14 +439,14 @@ final class NagiFx {
             if (b.t0 < 0 && b.loose >= 0) in *= 1 - CoreCurve.smooth((FxEngine.ticks() + fr.partial - b.loose - 8) / 30F);
             if (in <= 0.01F) return true;
             // ためらうように動き出し、だんだん重く滑る
-            float a = Math.max(0, t - ZURE), slip = 17 * CoreCurve.smooth((a - 3) / 30) + 8 * CoreCurve.smooth((a - 28) / 40), gap = 1.1F * CoreCurve.out(a / 3) + 3.4F * CoreCurve.smooth((a - 3) / 24) + (t > HIRAKU ? 3.5F * CoreCurve.out((t - HIRAKU) / 34) : 0);
-            float gone = t > OWARI ? CoreCurve.smooth((t - OWARI - 6) / 74) * 1.7F : 0, an = KATAMUKI * Mth.DEG_TO_RAD;
+            float a = Math.max(0, t - ZURE), slip = 17 * CoreCurve.smooth((a - 3) / 30) + 8 * CoreCurve.smooth((a - 28) / 40), gap = 0.8F * CoreCurve.out(a / 3) + 2.6F * CoreCurve.smooth((a - 3) / 24) + (t > HIRAKU ? 3.5F * CoreCurve.out((t - HIRAKU) / 34) : 0);
+            float gone = t > OWARI - 8 ? CoreCurve.smooth((t - OWARI + 8) / 62) * 1.7F : 0, an = KATAMUKI * Mth.DEG_TO_RAD, slope = (KIRIME + 5 - 2) / TOOI, lean = Mth.sqrt(1 + Mth.cos(an) * Mth.cos(an) * slope * slope);
             Vec3 half = new Vec3(92, 50, 31), at = b.from.add(b.f.scale(TOOI)).add(0, half.y + 5, 0);
             fr.use(g, at);
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
             float w = Math.max(0.25F, Stage.skyWeight());
             g.set("Migi", (float) b.right.x, 0, (float) b.right.z).set("Oku", (float) b.f.x, 0, (float) b.f.z).set("Hako", (float) half.x, (float) half.y, (float) half.z).setArray4("Lobe", lobe)
-                .set("Men", -Mth.sin(an), Mth.cos(an), KIRIME, t >= ZURE ? 1 : 0).set("Zure", -slip, gap, gone, in).set("Sun", 0.62F, 0.66F, 0.10F)
+                .set("Men", -Mth.sin(an) / lean, Mth.cos(an) / lean, -Mth.cos(an) * slope / lean, t >= ZURE ? 1 : 0).set("Taka", KIRIME).set("Zure", -slip, gap, gone, in).set("Sun", 0.62F, 0.66F, 0.10F)
                 .set("Layers", (float) FxShared.tileLayer("noise"), (float) FxShared.tileLayer("smoke"), (float) FxShared.tileLayer("fude"), 0F);
             iro(g, "Iro0", 0x51626F, w);
             iro(g, "Iro1", 0x8B9FAA, w);
@@ -596,7 +596,7 @@ final class NagiFx {
             // 刃の届いた面。紙より薄い、円い一枚
             float reach = HABA * CoreCurve.out(age / 2.4F), out = CoreCurve.smooth((age - 2.5F) / 4.5F);
             d.at(mid).discFlat(sheet.alpha(0.20F * (1 - out)), reach);
-            for (int i = -1; i <= 1; i += 2) d.beam(line.alpha(1 - out), mid, mid.add(right.scale(i * (6 + reach * 1.5))), 0.055F * (1 - 0.8F * out));
+            for (int i = -1; i <= 1; i += 2) d.beam(line.alpha(1 - out), mid, mid.add(right.scale(i * (6 + reach * 1.5))), 0.10F * (1 - 0.85F * out));
         });
         // 体の脇を抜けた、薄い三日月
         c.draw(9, (d, t, age) -> Kaze.crescent(d.at(at.subtract(f.scale(1.1))).rotY(yaw).rotZ(-4), ha.erode(0.10F + 0.9F * CoreCurve.smooth(t * 1.1F)).alpha(0.9F), 3.3F + 0.5F * t, 0.24F, -118, 96));
@@ -691,11 +691,11 @@ final class NagiFx {
             if (Math.abs(s) > 0.8) crowd += Math.signum(s);
         }
         if (crowd > 0.5 && lr == 1 && l.side(mid, -6.4, 1.5, 0, mid.add(0, 1, 0)) == 1) lr = -1;
-        l.cut(HITOTACHI + 8 - MAAI).from(l.aim(mid, lr * 5.9, 1.42, 0.5)).to(l.aim(mid, lr * 5.3, 1.36, 0)).look(CutList.at(mid.add(0, 1.12, 0))).fov(-0.08F, -0.14F).ease(CutList::linear).free();
+        l.cut(HITOTACHI + 8 - MAAI).from(l.aim(mid, lr * 5.9, 1.42, 0.5)).to(l.aim(mid, lr * 5.3, 1.36, 0)).look(CutList.at(mid.add(0, 1.12, 0))).fov(-0.20F, -0.28F).ease(CutList::linear).free();
         // 四: 納める術者。後ろに、まだ立っている相手
         l.cut(ZURE + 2 - HITOTACHI - 8).from(l.me(-0.9, 1.02, 2.85)).to(l.me(-0.62, 1.08, 2.45)).look(l.me(0.22, 1.12, -1.6)).fov(-0.14F, -0.18F);
         // 五: 引き。遠くの雲が、ゆっくり二つにずれていく
-        l.cut(KUSA - ZURE - 2).from(l.me(-2.6, 2.3, -6.6)).to(l.me(-3.0, 2.7, -8.0)).look(CutList.at(cloud.add(0, -11, 0))).lookTo(CutList.at(cloud.add(0, -9, 0))).fov(0.02F, -0.05F).ease(CutList::linear).wipe(Sakuga.Wipe.KIRI, 7, 0xFFFFFF);
+        l.cut(KUSA - ZURE - 2).from(l.me(-2.6, 2.3, -6.6)).to(l.me(-3.0, 2.7, -8.0)).look(CutList.at(cloud.add(0, -17, 0))).lookTo(CutList.at(cloud.add(0, -14, 0))).fov(0.10F, 0.03F).ease(CutList::linear).wipe(Sakuga.Wipe.KIRI, 7, 0xFFFFFF);
         // 六: 草の目の高さ。同じ高さで、いっせいに落ちる
         l.cut(HIRAKU - KUSA).from(l.me(4.4, 1.36, 3.4)).to(l.me(4.2, 1.26, 3.0)).look(l.me(-1.6, 1.02, -1.4)).fov(-0.06F, -0.10F);
         // 七: 風が帰る。術者は振り向かない

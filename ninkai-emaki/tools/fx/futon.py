@@ -13,7 +13,12 @@ kaishi      風に飛ぶ懐紙（4種。白紙・走り書き・絵・破れ）
 tsuki       満ちてゆく月（8コマ。三日月→満月）
 kaza_kage   大風車が野に落とす影（二重八枚羽根）
 nagi_momiji 紅葉（4種。最後の1枚は斬られた半分）
+sagi_hane   白鷺の羽（4種）
+rikishi_ato 巨きな裸足の跡（上が爪先）
+rikishi_te  巨きな手形（右・左。上が指先）
+rikishi_ha  見えない体に貼りつく葉と砂（8種）
 
+    python3 tools/fx/futon.py koi         鯉のぼりの染め布（textures/jutsu/koi/koi.png。色そのままの絵）
     python3 tools/fx/futon.py washi       風車の千代紙だけ（textures/jutsu/washi/ko.png 16枚×256、oo.png 4枚×512。色そのままの絵）
 """
 import json
@@ -203,6 +208,150 @@ def momiji():
         for o, v in zip(out, (box(tone * al) / np.maximum(A, 1e-3), np.zeros((F, F)), np.full((F, F), .9), (A > .42).astype(float))):
             o[:, k * F:(k + 1) * F] = v
     return save('nagi_momiji', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def sagi_hane():
+    """白鷺の羽（4種。風切・雨覆い・綿羽・飾り羽）。絵の下が軸の根元"""
+    F, S = 32, 6
+    M = F * S
+    out = [np.zeros((F, F * 4)) for _ in range(4)]
+    y0, x0 = (np.mgrid[0:M, 0:M] + .5) / M * 2 - 1
+    for k in range(4):
+        bend = (.16, -.22, .10, .34)[k]
+        v = (1 - y0) / 2        # 0=根元 1=先
+        x = x0 - bend * (v - .35) ** 2 * 1.6 + bend * .2
+        w = (.30, .42, .50, .15)[k] * np.sin(np.pi * np.clip((v - .12) / .88, 0, 1) ** (.62, .55, .60, .80)[k]) ** .8
+        side = np.where(x < 0, .72, 1.0)
+        e = np.abs(x) / np.maximum(w * side, 1e-3)
+        barb = np.abs(((v * (15, 13, 9, 17)[k] - np.abs(x) * 5.5 + k) % 1) - .5) * 2
+        gap = (np.sin(v * 21 + k * 3) > .90) & (e > .45) | (e > (.86, .80, .55, .5)[k]) & (barb > (.72, .66, .45, .35)[k])
+        vane = (e < 1) & (v > .13) & ~gap
+        shaft = (np.abs(x) < .030 - .018 * v) & (v > .02) & (v < .97)
+        tone = np.clip(.80 - .24 * e + .10 * (x > 0) - .14 * (barb > .7) - .12 * (1 - v), 0, 1)
+        tone = np.where(shaft, .96, tone)
+        al = (vane | shaft).astype(float)
+        box = lambda q: q.reshape(F, S, F, S).mean((1, 3))
+        A = box(al)
+        for o, q in zip(out, (box(tone * al) / np.maximum(A, 1e-3), np.zeros((F, F)), np.full((F, F), .9), (A > .40).astype(float))):
+            o[:, k * F:(k + 1) * F] = q
+    return save('sagi_hane', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def _kubomi(d, M, S, rng, deep=1.0):
+    """距離 d（内側が負、単位は絵の半分）から、踏み込まれた窪みの明暗を作る。光は左奥から"""
+    gy, gx = np.gradient(d * M / 2)
+    slope = np.exp(-(d / .055) ** 2)
+    light = (gx * .6 + gy * .8) * slope
+    tone = np.where(d < 0, .30 - .10 * np.clip(-d / .2, 0, 1) - .24 * light, .66 + .30 * light - 1.2 * np.clip(d - .03, 0, 1))
+    al = np.where(d < 0, 1.0, np.clip(1 - d / .10, 0, 1))
+    return tone, al
+
+
+def _capsule(x, y, x0, y0, x1, y1, r0, r1):
+    dx, dy = x1 - x0, y1 - y0
+    h = np.clip(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1)
+    return np.hypot(x - x0 - dx * h, y - y0 - dy * h) - (r0 + (r1 - r0) * h)
+
+
+def _dot(v, F, S):
+    return v.reshape(F, S, F, S).mean((1, 3))
+
+
+def rikishi_ato():
+    """力士の裸足の跡。絵の上が爪先。五つの指が別々に沈む"""
+    F, S = 96, 4
+    M = F * S
+    y, x = (np.mgrid[0:M, 0:M] + .5) / M * 2 - 1
+    y = -y
+    rng = np.random.default_rng(4)
+    w = sum(np.sin(x * a + p) * np.sin(y * b + q) for a, b, p, q in rng.random((6, 4)) * [22, 22, 6, 6]) * .010
+    foot = np.minimum(_capsule(x, y, -.03, -.62, .02, -.10, .25, .24), _capsule(x, y, -.10, .22, .16, .26, .28, .24))
+    foot = np.minimum(foot, _capsule(x, y, -.02, -.5, .03, .2, .23, .27))
+    toes = np.full_like(x, 9)
+    for tx, ty, tr in ((-.30, .70, .125), (-.09, .76, .088), (.075, .735, .080), (.215, .675, .074), (.335, .585, .068)):
+        toes = np.minimum(toes, np.hypot(x - tx, (y - ty) * .82) - tr)
+    d = np.minimum(foot, toes) + w
+    tone, al = _kubomi(d, M, S, rng)
+    # 重みで走ったひび
+    for k in range(9):
+        a = rng.random() * 6.283
+        r = np.hypot(x, y * .8)
+        an = np.arctan2(y, x)
+        line = np.abs(np.angle(np.exp(1j * (an - a - .35 * np.sin(r * 9 + k))))) * r
+        crack = (line < .016 * np.clip(1.05 - r, 0, 1)) & (d > .02) & (r < .70 + .28 * rng.random())
+        al = np.where(crack, 1, al)
+        tone = np.where(crack, .10, tone)
+    A = _dot(al, F, S)
+    T = _dot(tone * al, F, S) / np.maximum(A, 1e-3)
+    n = rng.random((F, F))
+    return save('rikishi_ato', T + (n - .5) * .07, np.zeros((F, F)), .25 + .6 * n, (A > .35 + .5 * n * (A < .9)).astype(float), {'cols': 1, 'rows': 1, 'frames': 1, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def rikishi_te():
+    """力士の手形（右・左）。絵の上が指先"""
+    F, S = 96, 4
+    M = F * S
+    out = [np.zeros((F, F * 2)) for _ in range(4)]
+    rng = np.random.default_rng(6)
+    for k in range(2):
+        y, x = (np.mgrid[0:M, 0:M] + .5) / M * 2 - 1
+        y, x = -y * 1.2, x * 1.2
+        oya = -1 if k == 0 else 1      # 親指の側
+        q = np.hypot(np.maximum(np.abs(x) - .20, 0), np.maximum(np.abs(y + .03) - .20, 0) * .94) - .275
+        d = q
+        for i, tip in enumerate((.80, 1.0, 1.06, .94)):
+            fx = (-.36 + .24 * i) * oya
+            d = np.minimum(d, _capsule(x, y, fx, .34, fx + (-.14 + .093 * i) * oya, tip, .100, .088))
+        d = np.minimum(d, _capsule(x, y, .40 * oya, -.14, .88 * oya, .30, .125, .095))
+        d = d + sum(np.sin(x * a + p) * np.sin(y * b + r) for a, b, p, r in rng.random((6, 4)) * [22, 22, 6, 6]) * .008
+        tone, al = _kubomi(d, M, S, rng)
+        A = _dot(al, F, S)
+        T = _dot(tone * al, F, S) / np.maximum(A, 1e-3)
+        n = rng.random((F, F))
+        for o, v in zip(out, (T + (n - .5) * .07, np.zeros((F, F)), .25 + .6 * n, (A > .35 + .5 * n * (A < .9)).astype(float))):
+            o[:, k * F:(k + 1) * F] = v
+    return save('rikishi_te', *out, {'cols': 2, 'rows': 1, 'frames': 2, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def rikishi_ha():
+    """体に貼りつく葉（樫・柿・笹・枯れて巻いた葉・細い草・楓の欠片・砂の塊・砂粒）。R=明るさ"""
+    F, S = 32, 6
+    M = F * S
+    out = [np.zeros((F * 2, F * 4)) for _ in range(4)]
+    y, x = (np.mgrid[0:M, 0:M] + .5) / M * 2 - 1
+    v = (1 - y) / 2
+    for k in range(8):
+        if k < 6:
+            w = ((.40, .72), (.60, .62), (.17, .55), (.46, .9), (.085, .7), (.66, .8))[k]
+            half = w[0] * np.sin(np.pi * np.clip((v - .10) / .88, 0, 1) ** w[1]) ** .85
+            if k == 0:
+                half *= 1 + .16 * np.sin(v * 34)
+            if k == 3:
+                x_ = x - .22 * np.sin(v * 3)
+            else:
+                x_ = x - (.10, -.08, .05, 0, .22, .1)[k] * (v - .3) ** 2
+            if k == 5:
+                half *= .55 + .45 * np.abs(np.sin(v * 8.5))
+            e = np.abs(x_) / np.maximum(half, 1e-3)
+            ins = (e < 1) & (v > .09)
+            vein = np.abs(((v * 7 - np.abs(x_) * 2.6) % 1) - .5) > .40
+            stem = (np.abs(x_) < .035) & (v > .0) & (v < .96)
+            tone = .58 + .16 * (x_ > 0) - .20 * e ** 3 - .13 * vein * (k not in (2, 4))
+            if k == 3:
+                tone = np.where(x_ > half * .35, .28, tone + .1)      # 巻いた縁の影
+            tone = np.where(stem, .84, tone)
+            al = (ins | stem).astype(float)
+            if k == 1:
+                al *= np.hypot(x - .22, y + .1) > .11                 # 虫食い
+        else:
+            r = np.hypot(x, y) + .06 * np.sin(np.arctan2(y, x) * (3 + k) + k)
+            al = (r < (.72 if k == 6 else .52)).astype(float)
+            tone = .72 - .30 * (x + y) * .5 - .12 * (r > .4)
+        A = _dot(al, F, S)
+        r0, c0 = k // 4 * F, k % 4 * F
+        for o, q in zip(out, (_dot(tone * al, F, S) / np.maximum(A, 1e-3), np.zeros((F, F)), np.full((F, F), .9), (A > .42).astype(float))):
+            o[r0:r0 + F, c0:c0 + F] = q
+    return save('rikishi_ha', *out, {'cols': 4, 'rows': 2, 'frames': 8, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
 
 
 def hanabira():
@@ -598,7 +747,242 @@ def suzu():
     im.save(os.path.join(d, 'suzu.png'))
 
 
+def koi():
+    """鯉のぼりの染め布（textures/jutsu/koi/koi.png、256 の升を横に3つ。真鯉・緋鯉・藍）。横=頭→尾 縦=背→腹（左右は折り返し）"""
+    N_, S = 256, 2
+    M = N_ * S
+    d = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai/textures/jutsu/koi')
+    os.makedirs(d, exist_ok=True)
+    v, u = (np.mgrid[0:M, 0:M] + .5) / M
+    # 布の上の実寸（真鯉: 長さ 6.6、背から腹まで 3.3）
+    X_, Y_ = u * 6.6, v * 3.3
+    sheet = np.zeros((N_, N_ * 3, 4))
+    gofun = _hex('f4ecd8')
+    for k, (ko, naka, usu, kin) in enumerate((('0d0f18', '23283a', '5a6480', 'd9a63a'), ('8c1512', 'cf2f1e', 'f08a54', 'f6c860'), ('10265c', '1f56a0', '6fa8d0', 'e8c46a'))):
+        ko, naka, usu, kin = map(_hex, (ko, naka, usu, kin))
+        mix = lambda a, b, m: a * (1 - np.clip(m, 0, 1)[..., None]) + b * np.clip(m, 0, 1)[..., None]
+        c = mix(np.broadcast_to(ko, (M, M, 3)), naka, (v - .02) / .42)
+        c = mix(c, usu, (v - .46) / .34)
+        c = mix(c, gofun, (v - .74) / .16)
+        ln = lambda q, w: np.clip(1.4 - np.abs(q) / w * 1.4, 0, 1)
+        # 鱗: 重なる円弧。糊で伏せた白い縁と、内のぼかし
+        lx, ly = .46, .44
+        body = np.clip((u - .235) / .02, 0, 1) * np.clip((.80 - u) / .03, 0, 1) * np.clip((.80 - v) / .06, 0, 1)
+        best = np.full((M, M), 9.)
+        shade = np.zeros((M, M))
+        rim = np.zeros((M, M))
+        for i in range(-1, 14):
+            for j in range(-1, 9):
+                cx, cy = 1.35 + i * lx, (j + .5 * (i % 2)) * ly
+                r = np.hypot((X_ - cx) / .50, (Y_ - cy) / .27)
+                ins = (r < 1) & (X_ > cx - .04)
+                # 頭側の鱗が上に重なる
+                take = ins & (i < best)
+                best = np.where(take, i, best)
+                shade = np.where(take, r, shade)
+                rim = np.where(take, r, rim)
+        sc = (best < 9) * body
+        c = mix(c, usu if k else _hex('46506c'), sc * .62 * np.clip(shade * 1.3 - .45, 0, 1))
+        c = mix(c, ko, sc * .50 * np.clip(.55 - shade, 0, 1) * 1.6)
+        c = mix(c, gofun, sc * np.clip((rim - .86) / .05, 0, 1))
+        c = mix(c, kin, sc * np.clip(1 - np.abs(rim - .72) / .05, 0, 1) * .85)
+        # 頭: えら蓋・頬・口の白
+        era = .200 + .035 * np.cos((v - .42) * 5.2) - .02
+        head = np.clip((era - u) / .006, 0, 1)
+        c = mix(c, naka * .92, head * .9 * np.clip((.70 - v) / .1, 0, 1))
+        c = mix(c, usu, head * np.clip((v - .50) / .2, 0, 1) * .8)
+        c = mix(c, gofun, head * np.clip((v - .66) / .1, 0, 1))
+        c = mix(c, gofun, ln(u - era, .007) * np.clip((.86 - v) / .05, 0, 1))
+        c = mix(c, kin, ln(u - era - .016, .005) * np.clip((.80 - v) / .05, 0, 1))
+        c = mix(c, gofun, ln(u - (.150 + .02 * np.cos((v - .5) * 8)), .0035) * np.clip((v - .44) / .03, 0, 1) * np.clip((.72 - v) / .03, 0, 1))
+        c = mix(c, gofun, np.clip((.026 - u) / .004, 0, 1))
+        c = mix(c, _hex('b8281c'), np.clip((.012 - u) / .003, 0, 1))
+        # 目: 大きな白、金の輪、黒い瞳、光
+        e = np.hypot((X_ - .72) , (Y_ - 1.12))
+        c = mix(c, ko, np.clip((.365 - e) / .02, 0, 1))
+        c = mix(c, _hex('fffaf0'), np.clip((.325 - e) / .02, 0, 1))
+        c = mix(c, kin, np.clip((.215 - e) / .02, 0, 1))
+        c = mix(c, _hex('0a0a10'), np.clip((.160 - e) / .02, 0, 1))
+        c = mix(c, _hex('ffffff'), np.clip((.055 - np.hypot(X_ - .66, Y_ - 1.04)) / .02, 0, 1))
+        # ひげと、口もとの皺
+        for a in (.0, .5):
+            c = mix(c, gofun, ln(Y_ - 1.62 - a * .4 - .22 * np.sin((X_ - .2) * 3.2), .024) * (X_ > .20) * (X_ < .95 - a * .3))
+        # 染めの胸びれ・腹びれ
+        for cx, cy, L, w, an in ((1.62, 1.92, 1.05, .34, .30), (3.70, 2.25, .75, .26, .25)):
+            dx, dy = X_ - cx, Y_ - cy
+            q, t = dx * math.cos(an) + dy * math.sin(an), -dx * math.sin(an) + dy * math.cos(an)
+            h = w * np.sqrt(np.clip(q / L, 0, 1)) * np.sqrt(np.clip(1.15 - q / L, 0, 1)) * 1.4
+            m = (q > 0) & (np.abs(t) < h)
+            c = mix(c, gofun, m * 1.)
+            c = mix(c, naka, (m & (np.abs(t) < h - .035) & (q < L * 1.05)) * 1.)
+            c = mix(c, usu, (m & (np.abs(t) < h - .035)) * np.clip(q / L - .25, 0, 1) * .9)
+            c = mix(c, gofun, (m & (np.abs(((np.arctan2(t, q + .12) * 7) % 1) - .5) > .43)) * .85)
+        # 尾: 筋
+        tail = np.clip((u - .815) / .02, 0, 1)
+        c = mix(c, naka, tail * np.clip(1 - abs(v - .5) * .4, 0, 1))
+        c = mix(c, usu, tail * np.clip((u - .86) / .14, 0, 1) * .75)
+        ray = np.abs((((v - .5) / (1 + 1.2 * (u - .8)) * 13) % 1) - .5) > .42
+        c = mix(c, gofun, tail * ray * .85)
+        c = mix(c, gofun, ln(u - .815, .006))
+        c = mix(c, kin, ln(u - .800, .004))
+        # 尾の切れ込み。先は V に割れる
+        end = .895 + .105 * np.clip(np.abs(v - .5) * 2.2, 0, 1) ** .8
+        a = np.clip((end - u) / .003, 0, 1)
+        c = mix(c, gofun, np.clip((u - end + .012) / .004, 0, 1))
+        # 木綿の織り目と、染めむら
+        f = _fibre(M, 71 + k)
+        c = c * (1 + .05 * f[..., None]) * (1 - .05 * (np.sin(v * M * .8) * np.sin(u * M * .8))[..., None])
+        P = np.concatenate([np.clip(c, 0, 1), a[..., None]], -1)
+        sheet[:, k * N_:(k + 1) * N_] = P.reshape(N_, S, N_, S, 4).mean((1, 3))
+    im = Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
+    im.save(os.path.join(d, 'koi.png'))
+    return im
+
+
+def fuurin_e():
+    """風鈴の絵（textures/jutsu/fuurin/fuurin.png、256 の升を横3・縦2）。上段=硝子の絵付け（横=ひと回り 縦=てっぺん→口、金魚・朝顔・花火） 下段=短冊（縦=上→下）"""
+    from PIL import ImageDraw, ImageFont
+    N_, S = 256, 4
+    d = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src/main/resources/assets/ninkai')
+    os.makedirs(d + '/textures/jutsu/fuurin', exist_ok=True)
+    out = Image.new('RGBA', (N_ * 3, N_ * 2))
+    # 硝子の上の実寸に合わせる: 横は縦の 2.35 倍に伸びて貼られるので、絵の側で横を縮める
+    KX, KY = N_ * S / 2.35, N_ * S * 1.0
+
+    def cell(paint):
+        im = Image.new('RGBA', (N_ * S, N_ * S), (0, 0, 0, 0))
+        g = ImageDraw.Draw(im)
+        paint(g)
+        return im.resize((N_, N_), Image.LANCZOS)
+
+    class Pen:
+        """絵の座標（中心 cx、縦 0..1、横も同じ長さの単位）で描く。ひと回りの継ぎ目もまたぐ"""
+        def __init__(self, g, cx, cy, an=0., k=1.):
+            self.g, self.cx, self.cy, self.c, self.s, self.k = g, cx, cy, math.cos(an), math.sin(an), k
+
+        def at(self, x, y):
+            x, y = x * self.k, y * self.k
+            return self.cx * N_ * S + (x * self.c - y * self.s) * KX, self.cy * KY + (x * self.s + y * self.c) * KY
+
+        def poly(self, pts, fill):
+            q = [self.at(*p) for p in pts]
+            for o in (-N_ * S, 0, N_ * S):
+                self.g.polygon([(a + o, b) for a, b in q], fill=fill)
+
+        def oval(self, x, y, rx, ry, fill):
+            self.poly([(x + rx * math.cos(a), y + ry * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)], fill)
+
+        def line(self, pts, w0, w1, fill):
+            pts = [np.array(p, float) for p in pts]
+            n_, a, b = len(pts), [], []
+            for i, p in enumerate(pts):
+                t = pts[min(i + 1, n_ - 1)] - pts[max(i - 1, 0)]
+                t = np.array([-t[1], t[0]]) / (np.hypot(*t) + 1e-9)
+                w = w0 + (w1 - w0) * i / (n_ - 1)
+                a.append(p + t * w)
+                b.append(p - t * w)
+            self.poly(a + b[::-1], fill)
+
+    AKA, DAI, KIN_, SHIRO, AI, MIZU, MIDORI, WAKA, SUMI = (214, 44, 28, 255), (244, 112, 52, 255), (250, 196, 84, 255), (255, 252, 240, 255), (30, 64, 156, 255), (84, 160, 214, 255), (34, 112, 62, 255), (122, 178, 74, 255), (26, 28, 40, 255)
+
+    def kingyo(g):
+        # 波の筋
+        for k, y in enumerate((.80, .87, .94)):
+            for i in range(6):
+                q = Pen(g, (i + .5 * (k % 2)) / 6, y)
+                q.line([(x, .018 * math.sin(x * 26)) for x in np.linspace(-.16, .16, 16)], .006, .012, MIZU if k % 2 else AI)
+        for cx, cy, an, k in ((.18, .52, -.35, 1.), (.62, .60, .42, .86), (.90, .40, 2.7, .62)):
+            q = Pen(g, cx, cy, an, k)
+            # 尾: 三つに割れて透ける
+            for a, L in ((-.55, .25), (0, .29), (.55, .25)):
+                tip = [(.10 + L * math.cos(a + e), L * math.sin(a + e) * 1.1) for e in np.linspace(-.30, .30, 8)]
+                q.poly([(.08, 0)] + tip, (250, 142, 92, 230))
+                q.line([(.09, 0), (.10 + L * .9 * math.cos(a), L * .99 * math.sin(a))], .008, .003, AKA)
+            q.poly([(-.05, -.09), (.02, -.19), (.09, -.13), (.08, -.05)], DAI)
+            q.poly([(-.04, .07), (.02, .17), (.05, .08)], DAI)
+            q.poly([(-.19 * math.cos(a) - .03, (.115 if math.cos(a) > -.2 else .10) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)], AKA)
+            q.oval(-.06, .045, .09, .035, (250, 170, 120, 255))
+            q.oval(-.145, -.03, .030, .030, SHIRO)
+            q.oval(-.150, -.03, .017, .017, SUMI)
+        for cx, h in ((.40, .34), (.44, .26), (.78, .30)):
+            Pen(g, cx, 1.0).line([(.03 * math.sin(t * 7), -h * t) for t in np.linspace(0, 1, 16)], .016, .002, MIDORI)
+
+    def asagao(g):
+        # つる
+        for x0 in (0., .5):
+            q = Pen(g, x0 + .25, .56)
+            q.line([(x, .13 * math.sin(x * 6.0)) for x in np.linspace(-.60, .60, 40)], .009, .009, MIDORI)
+            for x, a in ((-.44, -.8), (-.10, 2.3), (.40, .7)):
+                p = Pen(g, x0 + .25 + x / 2.35, .56 + .13 * math.sin(x * 6.0), a)
+                p.poly([(0, 0), (.05, -.10), (.14, -.12), (.15, -.04), (.25, 0), (.15, .04), (.14, .12), (.05, .10)], MIDORI)
+                p.line([(.02, 0), (.21, 0)], .007, .002, WAKA)
+            t = Pen(g, x0 + .32, .30)
+            t.line([(.05 * (1 - k) * math.cos(k * 15), .05 * (1 - k) * math.sin(k * 15) - .10 * k) for k in np.linspace(0, 1, 40)], .007, .003, WAKA)
+        for cx, cy, r, c, c2 in ((.14, .46, .175, AI, MIZU), (.42, .68, .150, (150, 44, 132, 255), (226, 138, 200, 255)), (.66, .42, .165, AI, MIZU), (.90, .66, .140, AKA, (250, 160, 140, 255))):
+            q = Pen(g, cx, cy)
+            ring = lambda k: [(r * k * (1 + .045 * math.cos(5 * a)) * math.cos(a), r * k * (1 + .045 * math.cos(5 * a)) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 60)]
+            q.poly(ring(1.0), SHIRO)
+            q.poly(ring(.90), c)
+            q.poly(ring(.55), c2)
+            star = []
+            for i in range(10):
+                a, k = i * math.pi / 5 - math.pi / 2, (.80 if i % 2 == 0 else .17)
+                star.append((r * k * math.cos(a), r * k * math.sin(a)))
+            q.poly(star, SHIRO)
+            q.oval(0, 0, r * .12, r * .12, KIN_)
+
+    def hanabi(g):
+        for cx, cy, r, cs in ((.17, .46, .27, (AKA, KIN_)), (.52, .60, .21, (AI, MIZU)), (.80, .42, .24, (DAI, KIN_)), (.36, .84, .10, (MIDORI, WAKA)), (.98, .82, .11, (AKA, DAI))):
+            q = Pen(g, cx, cy)
+            m = 14 if r > .15 else 9
+            for i in range(m):
+                a = i * 2 * math.pi / m
+                q.line([(k * r * math.cos(a), k * r * math.sin(a) + .10 * r * k * k) for k in np.linspace(.22, .86, 8)], .005, .011, cs[0])
+                q.oval(r * 1.0 * math.cos(a), r * math.sin(a) + .10 * r, .017, .017, cs[1])
+                if r > .15:
+                    b = a + math.pi / m
+                    q.line([(k * r * math.cos(b), k * r * math.sin(b)) for k in np.linspace(.16, .50, 6)], .004, .009, cs[1])
+            q.oval(0, 0, .020, .020, SHIRO)
+
+    for i, f in enumerate((kingyo, asagao, hanabi)):
+        out.paste(cell(f), (i * N_, 0))
+    # 短冊: 生漉きの紙。上下の色帯と、筆の一字
+    for i, (ch, col) in enumerate((('涼', (196, 40, 30)), ('風', (28, 62, 150)), ('音', (32, 104, 66)))):
+        n_ = N_ * 2
+        im = Image.new('RGB', (n_, n_), (246, 238, 218))
+        g = ImageDraw.Draw(im)
+        g.rectangle((0, 0, n_, n_ * .16), fill=col)
+        g.rectangle((0, n_ * .185, n_, n_ * .20), fill=(214, 170, 78))
+        g.rectangle((0, n_ * .80, n_, n_ * .815), fill=(214, 170, 78))
+        g.rectangle((0, n_ * .84, n_, n_), fill=col)
+        # 短冊は細長いので、字は縦に潰して書いておく
+        f = ImageFont.truetype(d + '/font/fude.ttf', 420)
+        t = Image.new('L', (560, 620), 0)
+        ImageDraw.Draw(t).text((280, 310), ch, font=f, fill=255, anchor='mm')
+        t = t.crop(t.getbbox()).resize((int(n_ * .80), int(n_ * .80 * .27)), Image.LANCZOS)
+        im.paste((24, 22, 28), (int(n_ * .10), int(n_ * .50 - t.height / 2)), t)
+        a = np.asarray(im.resize((N_, N_), Image.LANCZOS)).astype(float) / 255
+        a = a * (1 + .06 * _fibre(N_, 91 + i)[..., None])
+        out.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), (i * N_, N_))
+    out.save(d + '/textures/jutsu/fuurin/fuurin.png')
+    return out
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['fuurin']:
+        im = fuurin_e()
+        if len(sys.argv) > 2:
+            W = Image.new('RGB', im.size, (120, 170, 190))
+            W.paste(im, (0, 0), im)
+            W.save(sys.argv[2])
+        sys.exit()
+    if sys.argv[1:2] == ['koi']:
+        im = koi()
+        if len(sys.argv) > 2:
+            W = Image.new('RGB', im.size, (90, 140, 190))
+            W.paste(im, (0, 0), im)
+            W.save(sys.argv[2])
+        sys.exit()
     if sys.argv[1:] == ['mode']:
         mode_icons()
         sys.exit()
@@ -612,7 +996,7 @@ if __name__ == '__main__':
             W.paste(ims[1], (1040, 0))
             W.save(sys.argv[2])
         sys.exit()
-    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki(), kaza_kage(), momiji()]
+    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki(), kaza_kage(), momiji(), sagi_hane(), rikishi_ato(), rikishi_te(), rikishi_ha()]
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1300, 800), (70, 100, 70))
         x = y = 0

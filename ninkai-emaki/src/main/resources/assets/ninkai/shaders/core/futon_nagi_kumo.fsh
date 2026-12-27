@@ -8,7 +8,8 @@ uniform vec3 Migi;
 uniform vec3 Oku;
 uniform vec3 Hako;
 uniform vec4 Lobe[18];  // 塊（中心, 半径）
-uniform vec4 Men;       // 斬り口の面: 法線xy, 芯からの高さ, 斬られたか
+uniform vec4 Men;       // 斬り口の面: 法線, 斬られたか（面は術者の目を通る。だから隙間に向こうの空が見える）
+uniform float Taka;     // 芯の上で面の通る高さ
 uniform vec4 Zure;      // 滑った長さ, 隙間, 崩れ, 現れ
 uniform vec3 Sun;       // 雲の座標での光の向き
 uniform sampler2DArray Tiles;
@@ -71,10 +72,10 @@ float cloud(vec3 p, bool fine) {
 // x=距離 y=1なら上の半分 z=1なら斬り口の面
 vec3 scene(vec3 p, bool fine) {
     if (Men.w < 0.5) return vec3(cloud(p, fine), 0.0, 0.0);
-    vec3 n = vec3(Men.xy, 0.0), t = vec3(Men.y, -Men.x, 0.0);
-    float h = dot(p, n) - Men.z;
+    vec3 n = Men.xyz, t = normalize(vec3(Men.y, -Men.x, 0.0));
+    float cut = Taka * n.y, h = dot(p, n) - cut;
     vec3 q = p - t * Zure.x - n * Zure.y;
-    float hu = dot(q, n) - Men.z;
+    float hu = dot(q, n) - cut;
     float cu = cloud(q, fine), cl = cloud(p, fine);
     float up = max(cu, -hu), lo = max(cl, h);
     return up < lo ? vec3(up, 1.0, step(cu, -hu)) : vec3(lo, 0.0, step(cl, h));
@@ -111,8 +112,8 @@ void main() {
     if (alpha < 0.01) discard;
     vec2 e = vec2(0.9, -0.9);
     vec3 n = normalize(e.xyy * scene(p + e.xyy, true).x + e.yyx * scene(p + e.yyx, true).x + e.yxy * scene(p + e.yxy, true).x + e.xxx * scene(p + e.xxx, true).x);
-    float ao = clamp(0.5 + 0.5 * cloud(p + vec3(0.0, 5.0, 0.0) - (s.y > 0.5 ? vec3(Men.y, -Men.x, 0.0) * Zure.x : vec3(0.0)), false) / 5.0, 0.0, 1.0);
-    float shade = clamp(cloud(p + Sun * 9.0 - (s.y > 0.5 ? vec3(Men.y, -Men.x, 0.0) * Zure.x : vec3(0.0)), false) / 9.0, 0.0, 1.0);
+    float ao = clamp(0.5 + 0.5 * cloud(p + vec3(0.0, 5.0, 0.0) - (s.y > 0.5 ? (Men.xyz * Zure.y + normalize(vec3(Men.y, -Men.x, 0.0)) * Zure.x) : vec3(0.0)), false) / 5.0, 0.0, 1.0);
+    float shade = clamp(cloud(p + Sun * 9.0 - (s.y > 0.5 ? (Men.xyz * Zure.y + normalize(vec3(Men.y, -Men.x, 0.0)) * Zure.x) : vec3(0.0)), false) / 9.0, 0.0, 1.0);
     float nl = dot(n, Sun), high = smoothstep(4.0, 74.0, p.y);
     // 塗りは四段。段の境は雑音で揺らす（筆の置き跡）
     float k = 0.02 + 0.46 * smoothstep(-0.55, 0.95, nl) + 0.22 * shade + 0.14 * ao + 0.14 * high + 0.07 * fray;
@@ -120,7 +121,7 @@ void main() {
     k += 0.25 * rim;
     if (s.z > 0.5 && Men.w > 0.5) {
         // 斬り口: 刃の走った向きの細い筋と、雲の中の淡い年輪
-        float in_ = -cloud(p - (s.y > 0.5 ? vec3(Men.y, -Men.x, 0.0) * Zure.x : vec3(0.0)), false);
+        float in_ = -cloud(p - (s.y > 0.5 ? (Men.xyz * Zure.y + normalize(vec3(Men.y, -Men.x, 0.0)) * Zure.x) : vec3(0.0)), false);
         float ring = 0.5 + 0.5 * sin(in_ * 1.25 + 2.0 * fray), suji = tex(vec2(p.x * 0.012, p.z * 0.09), Layers.z);
         k = s.y > 0.5 ? 0.10 + 0.12 * ring : 0.74 + 0.16 * ring + 0.12 * (suji - 0.5);
         k = mix(1.0, k, smoothstep(0.0, 1.1, in_));

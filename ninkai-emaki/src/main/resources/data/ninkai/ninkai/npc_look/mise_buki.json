@@ -1,0 +1,135 @@
+{
+  "name": "武器屋",
+  "variants": [
+    {
+      "w": 3,
+      "include": [
+        "_man"
+      ],
+      "build": [
+        "burly*3",
+        "normal"
+      ],
+      "height": [
+        1.0,
+        1.06
+      ],
+      "under": true
+    },
+    {
+      "w": 1,
+      "include": [
+        "_woman"
+      ],
+      "build": [
+        "normal"
+      ],
+      "height": [
+        0.98,
+        1.02
+      ],
+      "under": true
+    }
+  ],
+  "colors": {
+    "cloth": [
+      "4A2A24",
+      "34363E",
+      "5A3A28"
+    ],
+    "cloth2": [
+      "2C2B35",
+      "3A322E"
+    ],
+    "haori": [
+      "6E4527",
+      "5A3826"
+    ],
+    "trim": [
+      "C8B48C"
+    ],
+    "accent": [
+      "B23A28",
+      "2F4A6E"
+    ],
+    "inner": [
+      "E4D8BE"
+    ],
+    "obi": [
+      "2C2B35"
+    ],
+    "cord": [
+      "C8B48C"
+    ],
+    "plate": [
+      "6A7280"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "none*2",
+      "sashiko"
+    ]
+  },
+  "parts": [
+    [
+      "top/hadanugi+under/sarashi"
+    ],
+    [
+      "bottom/momohiki*2",
+      "bottom/kukuri"
+    ],
+    [
+      "obi/kaku"
+    ],
+    [
+      "outer/maekake_buki"
+    ],
+    [
+      "head/tenugui_kaji"
+    ],
+    [
+      "arm/wrap*2",
+      "arm/gloves"
+    ],
+    [
+      "gear/tools"
+    ],
+    [
+      "te/tsuchi"
+    ],
+    [
+      "leg/kyahan"
+    ],
+    [
+      "feet/waraji"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "stern*2",
+      "brave",
+      "narrow",
+      "keen"
+    ],
+    "brow": [
+      "thick*3",
+      "wild"
+    ],
+    "mouth": [
+      "firm*2",
+      "grin",
+      "smirk"
+    ],
+    "marks": [
+      [
+        "soot*4",
+        "none"
+      ],
+      [
+        "stubble*2",
+        "none*2"
+      ]
+    ]
+  }
+}

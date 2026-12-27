@@ -1,0 +1,28 @@
+{
+ "template": "ninkai:homura/makimonoya",
+ "size": [
+  11,
+  12,
+  13
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  9,
+  11
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "makimono"
+ ],
+ "ropes": [
+  [
+   2,
+   7,
+   11
+  ]
+ ]
+}

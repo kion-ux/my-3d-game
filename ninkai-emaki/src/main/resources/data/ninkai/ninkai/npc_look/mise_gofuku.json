@@ -1,0 +1,114 @@
+{
+  "name": "呉服屋",
+  "variants": [
+    {
+      "w": 4,
+      "include": [
+        "_woman"
+      ],
+      "height": [
+        0.98,
+        1.03
+      ],
+      "under": true
+    },
+    {
+      "w": 1.2,
+      "include": [
+        "_man"
+      ],
+      "build": [
+        "slim"
+      ],
+      "under": true
+    }
+  ],
+  "colors": {
+    "cloth": [
+      "7A2A44",
+      "2F3A5E",
+      "3E2F4E"
+    ],
+    "haori": [
+      "B23A52",
+      "2F6A6E",
+      "C8902C"
+    ],
+    "accent": [
+      "D8A04A",
+      "E8B8A8"
+    ],
+    "trim": [
+      "EDE6D6"
+    ],
+    "inner": [
+      "E8B8A8"
+    ],
+    "obi": [
+      "C8902C",
+      "26242C"
+    ],
+    "cord": [
+      "C8902C"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "shippo",
+      "seigaiha",
+      "hishi"
+    ],
+    "haori": [
+      "uroko",
+      "kumo",
+      "asanoha"
+    ],
+    "obi": [
+      "kikko:EDE6D6",
+      "ichimatsu:B23A28"
+    ]
+  },
+  "parts": [
+    [
+      "hair/shimada*3",
+      "hair/lowbun"
+    ],
+    [
+      "top/kimono"
+    ],
+    [
+      "obi/wide"
+    ],
+    [
+      "outer/haori"
+    ],
+    [
+      "te/tanmono"
+    ],
+    [
+      "feet/shiro"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "glam*2",
+      "narrow",
+      "cool"
+    ],
+    "brow": [
+      "arch*2",
+      "thin"
+    ],
+    "mouth": [
+      "lips*2",
+      "smirk",
+      "lips2"
+    ],
+    "marks": [
+      [
+        "paint_lid*2",
+        "mole_mouth"
+      ]
+    ]
+  }
+}

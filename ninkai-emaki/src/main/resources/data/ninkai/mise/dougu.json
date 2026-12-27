@@ -1,0 +1,40 @@
+{
+ "goods": [
+  {"item": "ninkai:kunai", "n": 8, "price": 32, "stock": 6, "shelf": "tool"},
+  {"item": "ninkai:shuriken", "n": 16, "price": 32, "stock": 6, "shelf": "tool"},
+  {"item": "ninkai:kemuridama", "n": 4, "price": 40, "stock": 6, "shelf": "shikomi"},
+  {"item": "ninkai:hikaridama", "n": 4, "price": 48, "stock": 5, "shelf": "shikomi"},
+  {"item": "ninkai:makibishi", "n": 8, "price": 28, "stock": 6, "shelf": "shikomi"},
+  {"item": "ninkai:bakufu", "n": 4, "price": 60, "stock": 5, "shelf": "shikomi"},
+  {"item": "ninkai:migawari_fuda", "n": 2, "price": 55, "stock": 3, "shelf": "shikomi"},
+  {"item": "ninkai:kaginawa", "price": 110, "stock": 2, "shelf": "nawa"},
+  {"item": "ninkai:kousen", "n": 4, "price": 34, "stock": 5, "shelf": "nawa"},
+  {"item": "ninkai:aranawa", "n": 8, "price": 12, "stock": 8, "shelf": "nawa"},
+  {"item": "ninkai:kinuito", "n": 8, "price": 18, "stock": 6, "shelf": "nawa"},
+  {"item": "ninkai:hikizuna", "n": 2, "price": 40, "stock": 3, "shelf": "nawa"},
+  {"item": "ninkai:houtai", "n": 4, "price": 24, "stock": 8, "shelf": "teate"},
+  {"item": "ninkai:nurigusuri", "n": 2, "price": 40, "stock": 4, "shelf": "teate"},
+  {"item": "ninkai:hyourougan", "n": 4, "price": 36, "stock": 6, "shelf": "teate"},
+  {"item": "ninkai:onigiri", "n": 4, "price": 16, "stock": 8, "shelf": "teate"}
+ ],
+ "daily": [
+  {"pick": 1, "rare": true, "chance": 0.5, "from": [
+   {"item": "ninkai:tekiyose_no_fue", "price": 380, "stock": 1, "shelf": "shikomi"},
+   {"item": "ninkai:uchikomi_mokujin", "price": 260, "stock": 1, "shelf": "shikomi"},
+   {"item": "minecraft:ender_pearl", "n": 4, "price": 150, "stock": 1, "shelf": "shikomi"},
+   {"item": "minecraft:spyglass", "price": 90, "stock": 1, "shelf": "nawa"}
+  ]},
+  {"pick": 2, "from": [
+   {"item": "ninkai:bakufu_kunai", "n": 4, "price": 75, "stock": 2, "shelf": "shikomi"},
+   {"item": "ninkai:kitsukegusuri", "n": 2, "price": 44, "stock": 2, "shelf": "teate"},
+   {"item": "ninkai:sato_no_chizu", "price": 60, "stock": 1, "shelf": "nawa"},
+   {"item": "minecraft:lead", "n": 2, "price": 20, "stock": 2, "shelf": "nawa"},
+   {"item": "minecraft:gunpowder", "n": 8, "price": 34, "stock": 3, "shelf": "shikomi"}
+  ]}
+ ],
+ "buys": [
+  {"item": "minecraft:gunpowder", "price": 1}, {"item": "minecraft:string", "price": 1}, {"item": "minecraft:ender_pearl", "price": 12}, {"item": "minecraft:spider_eye", "price": 1},
+  {"item": "minecraft:phantom_membrane", "price": 6}, {"item": "minecraft:slime_ball", "price": 2}, {"item": "ninkai:youkai_no_akashi", "price": 28}
+ ],
+ "used": 0.25, "cash": 800
+}

@@ -91,6 +91,22 @@
   "ninkai:emakake",
   "ninkai:saisenbako",
   "ninkai:taiko",
-  "ninkai:oodaiko"
+  "ninkai:oodaiko",
+  "ninkai:kanban_makimono",
+  "ninkai:kanban_buki",
+  "ninkai:kanban_dougu",
+  "ninkai:kanban_dango",
+  "ninkai:oo_kanban_makimono",
+  "ninkai:oo_kanban_buki",
+  "ninkai:oo_kanban_dougu",
+  "ninkai:oo_kanban_yorozu",
+  "ninkai:oo_kanban_kusuri",
+  "ninkai:oo_kanban_chaya",
+  "ninkai:oo_kanban_gofuku",
+  "ninkai:makimono_dana",
+  "ninkai:buki_dana",
+  "ninkai:dougu_dana",
+  "ninkai:yorozu_dana",
+  "ninkai:kusuri_dana"
  ]
 }

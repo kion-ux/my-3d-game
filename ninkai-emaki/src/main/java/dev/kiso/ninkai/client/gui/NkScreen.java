@@ -29,7 +29,7 @@ import org.lwjgl.glfw.GLFW;
  * <li>開いたキーをもう一度押すと閉じる</li>
  * </ul>
  */
-abstract class NkScreen extends Screen {
+public abstract class NkScreen extends Screen {
     /** 押せる場所 */
     record Zone(String id, float x, float y, float w, float h, @Nullable Runnable left, @Nullable Runnable right) {
         boolean has(double mx, double my) {
@@ -58,7 +58,7 @@ abstract class NkScreen extends Screen {
     private final ArrayDeque<float[]> clips = new ArrayDeque<>();
     private float clipTop = Float.NEGATIVE_INFINITY, clipBottom = Float.POSITIVE_INFINITY;
 
-    NkScreen(Component title, @Nullable KeyMapping toggle) {
+    protected NkScreen(Component title, @Nullable KeyMapping toggle) {
         super(title);
         this.toggle = toggle;
     }

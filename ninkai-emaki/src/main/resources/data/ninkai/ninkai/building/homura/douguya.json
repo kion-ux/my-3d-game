@@ -1,0 +1,21 @@
+{
+ "template": "ninkai:homura/douguya",
+ "size": [
+  9,
+  12,
+  14
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  7,
+  12
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "dougu"
+ ]
+}

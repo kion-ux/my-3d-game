@@ -1,0 +1,104 @@
+{
+  "name": "茶屋",
+  "variants": [
+    {
+      "w": 4,
+      "include": [
+        "_woman"
+      ],
+      "height": [
+        0.9,
+        0.96
+      ],
+      "under": true
+    },
+    {
+      "w": 1,
+      "include": [
+        "_oldwoman"
+      ],
+      "stoop": [
+        5,
+        12
+      ],
+      "under": true
+    }
+  ],
+  "colors": {
+    "cloth": [
+      "C86A4A",
+      "D8A04A",
+      "B8485A"
+    ],
+    "haori": [
+      "A85A2C",
+      "7A3A2A"
+    ],
+    "accent": [
+      "C23A2C"
+    ],
+    "trim": [
+      "EDE6D6"
+    ],
+    "inner": [
+      "EDE6D6"
+    ],
+    "obi": [
+      "4F7048",
+      "34506E"
+    ],
+    "cord": [
+      "C23A2C"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "ichimatsu",
+      "koushi",
+      "yagasuri"
+    ]
+  },
+  "parts": [
+    [
+      "hair/shimada",
+      "hair/bun*2",
+      "hair/twintail"
+    ],
+    [
+      "top/kimono"
+    ],
+    [
+      "obi/bunko"
+    ],
+    [
+      "outer/maekake_chaya+outer/tasuki"
+    ],
+    [
+      "none*2",
+      "head/anesan"
+    ],
+    [
+      "te/obon"
+    ],
+    [
+      "feet/geta"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "round*2",
+      "doe",
+      "smile"
+    ],
+    "mouth": [
+      "smile*3",
+      "open"
+    ],
+    "marks": [
+      [
+        "blush*3",
+        "none"
+      ]
+    ]
+  }
+}

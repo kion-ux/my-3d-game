@@ -275,6 +275,45 @@
   },
   "ninkai:saisenbako": {
    "burn_time": 200
+  },
+  "ninkai:noren_makimono": {
+   "burn_time": 100
+  },
+  "ninkai:noren_buki": {
+   "burn_time": 100
+  },
+  "ninkai:noren_dougu": {
+   "burn_time": 100
+  },
+  "ninkai:noren_yorozu": {
+   "burn_time": 100
+  },
+  "ninkai:noren_kusuri": {
+   "burn_time": 100
+  },
+  "ninkai:noren_chaya": {
+   "burn_time": 100
+  },
+  "ninkai:noren_gofuku": {
+   "burn_time": 100
+  },
+  "ninkai:noren_gyoushou": {
+   "burn_time": 100
+  },
+  "ninkai:makimono_dana": {
+   "burn_time": 300
+  },
+  "ninkai:buki_dana": {
+   "burn_time": 300
+  },
+  "ninkai:dougu_dana": {
+   "burn_time": 300
+  },
+  "ninkai:yorozu_dana": {
+   "burn_time": 300
+  },
+  "ninkai:kusuri_dana": {
+   "burn_time": 300
   }
  }
 }

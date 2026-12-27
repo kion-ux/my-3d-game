@@ -1,0 +1,53 @@
+{
+ "goods": [
+  {"item": "minecraft:torch", "n": 16, "price": 10, "stock": 10, "shelf": "akari"},
+  {"item": "ninkai:chouchin_aka", "n": 2, "price": 26, "stock": 4, "shelf": "akari"},
+  {"item": "ninkai:chouchin_shiro", "n": 2, "price": 26, "stock": 4, "shelf": "akari"},
+  {"item": "ninkai:andon", "price": 20, "stock": 4, "shelf": "akari"},
+  {"item": "ninkai:shokudai", "price": 16, "stock": 4, "shelf": "akari"},
+  {"item": "ninkai:tatami", "n": 8, "price": 24, "stock": 6, "shelf": "kurashi"},
+  {"item": "ninkai:shouji", "n": 3, "price": 24, "stock": 5, "shelf": "kurashi"},
+  {"item": "ninkai:noren_muji", "n": 2, "price": 16, "stock": 4, "shelf": "kurashi"},
+  {"item": "minecraft:cauldron", "price": 40, "stock": 2, "shelf": "kurashi"},
+  {"item": "minecraft:barrel", "n": 2, "price": 14, "stock": 5, "shelf": "kurashi"},
+  {"item": "minecraft:flower_pot", "n": 2, "price": 6, "stock": 5, "shelf": "kurashi"},
+  {"item": "ninkai:onigiri", "n": 4, "price": 16, "stock": 8, "shelf": "kuu"},
+  {"item": "ninkai:senbei", "n": 6, "price": 14, "stock": 8, "shelf": "kuu"},
+  {"item": "minecraft:bread", "n": 4, "price": 14, "stock": 8, "shelf": "kuu"},
+  {"item": "minecraft:egg", "n": 6, "price": 8, "stock": 6, "shelf": "kuu"},
+  {"item": "minecraft:white_bed", "price": 30, "stock": 2, "shelf": "tabi"},
+  {"item": "minecraft:bucket", "price": 26, "stock": 3, "shelf": "tabi"},
+  {"item": "minecraft:flint_and_steel", "price": 16, "stock": 3, "shelf": "tabi"},
+  {"item": "minecraft:compass", "price": 38, "stock": 2, "shelf": "tabi"},
+  {"item": "minecraft:shears", "price": 20, "stock": 2, "shelf": "tabi"},
+  {"item": "minecraft:fishing_rod", "price": 14, "stock": 2, "shelf": "tabi"},
+  {"item": "minecraft:oak_boat", "price": 14, "stock": 2, "shelf": "tabi"}
+ ],
+ "daily": [
+  {"pick": 1, "rare": true, "chance": 0.5, "from": [
+   {"item": "ninkai:oochouchin", "price": 160, "stock": 1, "shelf": "akari"},
+   {"item": "ninkai:kitsune_zou_tama", "price": 180, "stock": 1, "shelf": "kurashi"},
+   {"item": "ninkai:nodate_gasa", "price": 120, "stock": 1, "shelf": "kurashi"},
+   {"item": "minecraft:saddle", "price": 120, "stock": 1, "shelf": "tabi"},
+   {"item": "minecraft:name_tag", "price": 90, "stock": 1, "shelf": "tabi"},
+   {"item": "minecraft:bell", "price": 140, "stock": 1, "shelf": "kurashi"}
+  ]},
+  {"pick": 3, "from": [
+   {"item": "minecraft:cherry_sapling", "n": 2, "price": 24, "stock": 2, "shelf": "kurashi"},
+   {"item": "minecraft:bamboo", "n": 8, "price": 10, "stock": 4, "shelf": "kurashi"},
+   {"item": "minecraft:glass", "n": 8, "price": 20, "stock": 4, "shelf": "kurashi"},
+   {"item": "minecraft:pumpkin_pie", "n": 2, "price": 14, "stock": 3, "shelf": "kuu"},
+   {"item": "minecraft:cooked_salmon", "n": 3, "price": 18, "stock": 3, "shelf": "kuu"},
+   {"item": "minecraft:clock", "price": 48, "stock": 1, "shelf": "tabi"},
+   {"item": "ninkai:taiko", "price": 80, "stock": 1, "shelf": "kurashi"},
+   {"item": "minecraft:map", "n": 2, "price": 24, "stock": 2, "shelf": "tabi"}
+  ]}
+ ],
+ "buys": [
+  {"item": "ninkai:youkai_no_akashi", "price": 30},
+  {"item": "minecraft:rotten_flesh", "price": 1}, {"item": "minecraft:bone", "price": 1}, {"item": "minecraft:leather", "price": 2}, {"item": "minecraft:feather", "price": 1}, {"item": "minecraft:rabbit_foot", "price": 8},
+  {"item": "minecraft:emerald", "price": 6}, {"item": "minecraft:amethyst_shard", "price": 2}, {"item": "minecraft:honeycomb", "price": 2}, {"item": "minecraft:nautilus_shell", "price": 25},
+  {"tag": "minecraft:fishes", "price": 1}, {"tag": "minecraft:music_discs", "price": 40}
+ ],
+ "used": 0.2, "cash": 700
+}

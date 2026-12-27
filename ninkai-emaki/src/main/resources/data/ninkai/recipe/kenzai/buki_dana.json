@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PPP",
+  "WWW",
+  "PPP"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "W": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "ninkai:buki_dana",
+  "count": 2
+ }
+}

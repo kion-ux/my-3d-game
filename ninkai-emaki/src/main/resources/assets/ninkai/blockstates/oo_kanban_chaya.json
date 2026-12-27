@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mise/oo_kanban_chaya"},"facing=east":{"model":"ninkai:block/mise/oo_kanban_chaya","y":90},"facing=south":{"model":"ninkai:block/mise/oo_kanban_chaya","y":180},"facing=west":{"model":"ninkai:block/mise/oo_kanban_chaya","y":270}}}

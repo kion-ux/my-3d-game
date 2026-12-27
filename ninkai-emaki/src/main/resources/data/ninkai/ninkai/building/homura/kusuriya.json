@@ -1,0 +1,21 @@
+{
+ "template": "ninkai:homura/kusuriya",
+ "size": [
+  11,
+  12,
+  12
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  9,
+  10
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "kusuri"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "ninkai:noren_muji"
+  },
+  {
+   "item": "minecraft:tripwire_hook"
+  }
+ ],
+ "result": {
+  "id": "ninkai:noren_dougu",
+  "count": 1
+ }
+}

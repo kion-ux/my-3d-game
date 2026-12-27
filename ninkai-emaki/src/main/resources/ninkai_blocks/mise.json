@@ -1,0 +1,483 @@
+{
+ "blocks": {
+  "noren_makimono": {
+   "kind": "noren",
+   "map": "purple",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_buki": {
+   "kind": "noren",
+   "map": "red",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_dougu": {
+   "kind": "noren",
+   "map": "blue",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_yorozu": {
+   "kind": "noren",
+   "map": "orange",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_kusuri": {
+   "kind": "noren",
+   "map": "green",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_chaya": {
+   "kind": "noren",
+   "map": "orange",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_gofuku": {
+   "kind": "noren",
+   "map": "pink",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "noren_gyoushou": {
+   "kind": "noren",
+   "map": "gray",
+   "boxes": [
+    [
+     0,
+     3,
+     7,
+     16,
+     15.5,
+     9
+    ]
+   ],
+   "sound": "cloth",
+   "hardness": 0.3,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "kanban_makimono": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_buki": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_dougu": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "kanban_dango": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     6.5,
+     0,
+     0,
+     9.5,
+     15,
+     16
+    ]
+   ]
+  },
+  "oo_kanban_makimono": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "oo_kanban_buki": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "oo_kanban_dougu": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "oo_kanban_yorozu": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "oo_kanban_kusuri": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "oo_kanban_chaya": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "oo_kanban_gofuku": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "wood",
+   "open": true,
+   "no_collision": true,
+   "boxes": [
+    [
+     0,
+     2,
+     2,
+     16,
+     16,
+     14
+    ]
+   ]
+  },
+  "makimono_dana": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     3.4,
+     16,
+     16,
+     16
+    ]
+   ],
+   "fire": [
+    20,
+    30
+   ]
+  },
+  "buki_dana": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     3.4,
+     16,
+     16,
+     16
+    ]
+   ],
+   "fire": [
+    20,
+    30
+   ]
+  },
+  "dougu_dana": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     3.4,
+     16,
+     16,
+     16
+    ]
+   ],
+   "fire": [
+    20,
+    30
+   ]
+  },
+  "yorozu_dana": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     3.4,
+     16,
+     16,
+     16
+    ]
+   ],
+   "fire": [
+    20,
+    30
+   ]
+  },
+  "kusuri_dana": {
+   "kind": "facing",
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "brown",
+   "open": true,
+   "boxes": [
+    [
+     0,
+     0,
+     3.4,
+     16,
+     16,
+     16
+    ]
+   ],
+   "fire": [
+    20,
+    30
+   ]
+  }
+ }
+}

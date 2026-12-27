@@ -1,0 +1,173 @@
+{
+  "name": "巻物屋",
+  "variants": [
+    {
+      "w": 3,
+      "include": [
+        "_oldman"
+      ],
+      "height": [
+        0.94,
+        0.99
+      ],
+      "stoop": [
+        6,
+        12
+      ],
+      "colors": {
+        "cloth": [
+          "3E3350",
+          "4A3A2E",
+          "2F3A4C"
+        ],
+        "haori": [
+          "5B3A6E",
+          "6A4A2C",
+          "3F4A44"
+        ],
+        "accent": [
+          "B08A3A"
+        ],
+        "trim": [
+          "E4D8BE"
+        ],
+        "inner": [
+          "EDE6D6"
+        ],
+        "cord": [
+          "C23A2C"
+        ]
+      },
+      "patterns": {
+        "cloth": [
+          "none*2",
+          "kasuri"
+        ],
+        "haori": [
+          "kumo",
+          "shippo",
+          "kikko"
+        ]
+      },
+      "parts": [
+        [
+          "hair/elder*3",
+          "hair/sougami"
+        ],
+        [
+          "beard/long*4",
+          "beard/goatee"
+        ],
+        [
+          "top/robe*2",
+          "top/kinagashi"
+        ],
+        [
+          "obi/kaku"
+        ],
+        [
+          "outer/haori"
+        ],
+        [
+          "mask/megane_hana"
+        ],
+        [
+          "gear/scroll_belt*2",
+          "gear/beads"
+        ],
+        [
+          "te/makimono"
+        ],
+        [
+          "feet/shiro"
+        ]
+      ],
+      "face": {
+        "eye": [
+          "old*2",
+          "narrow",
+          "smile"
+        ],
+        "brow": [
+          "old*3",
+          "wild"
+        ],
+        "mouth": [
+          "old",
+          "small",
+          "smile"
+        ]
+      }
+    },
+    {
+      "w": 2,
+      "include": [
+        "_woman"
+      ],
+      "height": [
+        0.96,
+        1.02
+      ],
+      "colors": {
+        "cloth": [
+          "2B2734",
+          "33303E"
+        ],
+        "haori": [
+          "4A3560",
+          "2F3552"
+        ],
+        "accent": [
+          "B23A28"
+        ],
+        "trim": [
+          "E4D8BE"
+        ],
+        "inner": [
+          "D8CCB0"
+        ],
+        "cord": [
+          "B23A28"
+        ]
+      },
+      "patterns": {
+        "cloth": [
+          "none"
+        ],
+        "haori": [
+          "kumo:7A5E94",
+          "seigaiha"
+        ]
+      },
+      "parts": [
+        [
+          "hair/hime*2",
+          "hair/tied_long",
+          "hair/long"
+        ],
+        [
+          "top/robe"
+        ],
+        [
+          "obi/wide"
+        ],
+        [
+          "outer/haori"
+        ],
+        [
+          "mask/menpu"
+        ],
+        [
+          "gear/scroll*2",
+          "gear/scroll_belt"
+        ],
+        [
+          "te/makimono"
+        ],
+        [
+          "feet/shiro"
+        ]
+      ]
+    }
+  ]
+}

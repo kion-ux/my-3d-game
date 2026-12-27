@@ -1,0 +1,43 @@
+{
+ "goods": [
+  {"item": "ninkai:kodachi", "price": 120, "stock": 2, "shelf": "katana"},
+  {"item": "ninkai:ninjatou", "price": 160, "stock": 2, "shelf": "katana"},
+  {"item": "ninkai:katana", "price": 260, "stock": 2, "shelf": "katana"},
+  {"item": "ninkai:tekkoukagi", "price": 180, "stock": 1, "shelf": "katana"},
+  {"item": "ninkai:tessen", "price": 200, "stock": 1, "shelf": "katana"},
+  {"item": "ninkai:rokushaku", "price": 70, "stock": 3, "shelf": "nagamono"},
+  {"item": "ninkai:naginata", "price": 280, "stock": 1, "shelf": "nagamono"},
+  {"item": "ninkai:kusarigama", "price": 220, "stock": 1, "shelf": "nagamono"},
+  {"item": "ninkai:oodachi", "price": 380, "stock": 1, "shelf": "nagamono"},
+  {"item": "ninkai:kanasaibou", "price": 340, "stock": 1, "shelf": "nagamono"},
+  {"item": "ninkai:kunai", "n": 8, "price": 32, "stock": 8, "shelf": "tool"},
+  {"item": "ninkai:shuriken", "n": 16, "price": 32, "stock": 8, "shelf": "tool"},
+  {"item": "ninkai:senbon", "n": 16, "price": 20, "stock": 8, "shelf": "tool"},
+  {"item": "ninkai:oofuusha", "price": 190, "stock": 1, "shelf": "tool"},
+  {"item": "ninkai:tamahagane", "n": 2, "price": 56, "stock": 4, "shelf": "tane"},
+  {"item": "ninkai:satetsu", "n": 8, "price": 24, "stock": 6, "shelf": "tane"},
+  {"item": "minecraft:iron_ingot", "n": 4, "price": 28, "stock": 6, "shelf": "tane"},
+  {"item": "minecraft:coal", "n": 16, "price": 20, "stock": 4, "shelf": "tane"}
+ ],
+ "daily": [
+  {"pick": 1, "rare": true, "chance": 0.55, "from": [
+   {"item": "ninkai:katana", "price": 420, "stock": 1, "shelf": "katana", "components": {"minecraft:enchantments": {"levels": {"minecraft:sharpness": 3, "minecraft:unbreaking": 2}}, "minecraft:lore": ["{\"translate\":\"mise.meihin.tsuyu\",\"color\":\"gold\",\"italic\":false}"]}},
+   {"item": "ninkai:naginata", "price": 460, "stock": 1, "shelf": "nagamono", "components": {"minecraft:enchantments": {"levels": {"minecraft:sharpness": 3, "minecraft:unbreaking": 2}}, "minecraft:lore": ["{\"translate\":\"mise.meihin.susuki\",\"color\":\"gold\",\"italic\":false}"]}},
+   {"item": "ninkai:oodachi", "price": 620, "stock": 1, "shelf": "nagamono", "components": {"minecraft:enchantments": {"levels": {"minecraft:sharpness": 4, "minecraft:unbreaking": 3}}, "minecraft:lore": ["{\"translate\":\"mise.meihin.tsuki\",\"color\":\"gold\",\"italic\":false}"]}},
+   {"item": "ninkai:kodachi", "price": 300, "stock": 1, "shelf": "katana", "components": {"minecraft:enchantments": {"levels": {"minecraft:sharpness": 2, "minecraft:looting": 2}}, "minecraft:lore": ["{\"translate\":\"mise.meihin.kawasemi\",\"color\":\"gold\",\"italic\":false}"]}}
+  ]},
+  {"pick": 2, "from": [
+   {"item": "ninkai:bakufu_kunai", "n": 4, "price": 72, "stock": 2, "shelf": "tool"},
+   {"item": "ninkai:kikou", "price": 110, "stock": 1, "shelf": "tane"},
+   {"item": "ninkai:kunai", "n": 16, "price": 52, "stock": 2, "shelf": "tool"},
+   {"item": "minecraft:shield", "price": 45, "stock": 1, "shelf": "nagamono"},
+   {"item": "minecraft:arrow", "n": 32, "price": 36, "stock": 3, "shelf": "tool"}
+  ]}
+ ],
+ "buys": [
+  {"item": "minecraft:iron_ingot", "price": 2}, {"item": "minecraft:gold_ingot", "price": 4}, {"item": "minecraft:diamond", "price": 40},
+  {"item": "minecraft:iron_sword", "price": 5}, {"item": "minecraft:iron_axe", "price": 6}, {"item": "minecraft:bow", "price": 4}, {"item": "minecraft:crossbow", "price": 5},
+  {"item": "minecraft:golden_sword", "price": 6}, {"item": "minecraft:trident", "price": 120}, {"item": "ninkai:youkai_no_akashi", "price": 25}
+ ],
+ "used": 0.3, "cash": 1200, "services": ["togi", "naoshi"]
+}

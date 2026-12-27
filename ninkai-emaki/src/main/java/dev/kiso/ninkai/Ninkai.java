@@ -27,6 +27,7 @@ public final class Ninkai {
         dev.kiso.ninkai.net.AffinityNet.init(modBus);
         dev.kiso.ninkai.entity.EntityInit.init(modBus, container);
         dev.kiso.ninkai.world.WorldInit.init(modBus, container);
+        dev.kiso.ninkai.mise.MiseInit.init(modBus, container);
         NkJutsu.init(modBus);
     }
 }

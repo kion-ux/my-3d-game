@@ -1,0 +1,108 @@
+{
+  "name": "よろず屋",
+  "variants": [
+    {
+      "w": 3,
+      "include": [
+        "_woman"
+      ],
+      "build": [
+        "normal"
+      ],
+      "under": true
+    },
+    {
+      "w": 1.4,
+      "include": [
+        "_oldwoman"
+      ],
+      "under": true
+    }
+  ],
+  "colors": {
+    "cloth": [
+      "9A6A2A",
+      "A8552F",
+      "6A7A3A"
+    ],
+    "haori": [
+      "C8902C",
+      "8A3A2E"
+    ],
+    "accent": [
+      "C23A2C",
+      "2F6A6E"
+    ],
+    "trim": [
+      "EDE6D6"
+    ],
+    "inner": [
+      "EDE6D6"
+    ],
+    "obi": [
+      "34363E"
+    ],
+    "cord": [
+      "C23A2C"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "yagasuri",
+      "koushi",
+      "mameshibori"
+    ],
+    "accent": [
+      "mameshibori:EDE6D6"
+    ]
+  },
+  "parts": [
+    [
+      "hair/lowbun",
+      "hair/bun"
+    ],
+    [
+      "top/kosode"
+    ],
+    [
+      "bottom/momohiki",
+      "bottom/skirt"
+    ],
+    [
+      "obi/kaku"
+    ],
+    [
+      "outer/maekake_yorozu"
+    ],
+    [
+      "head/anesan"
+    ],
+    [
+      "gear/pouch"
+    ],
+    [
+      "te/hataki"
+    ],
+    [
+      "feet/geta"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "smile*2",
+      "round",
+      "old"
+    ],
+    "mouth": [
+      "smile*2",
+      "grin",
+      "cat"
+    ],
+    "marks": [
+      [
+        "blush*2",
+        "none"
+      ]
+    ]
+  }
+}

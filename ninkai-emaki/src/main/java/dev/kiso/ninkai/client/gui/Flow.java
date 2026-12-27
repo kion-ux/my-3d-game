@@ -16,9 +16,9 @@ import java.util.List;
  * </pre>
  * 日本語はどこでも、英語は語の切れ目で折る。句読点と閉じ括弧は行頭に置かない。
  */
-final class Flow {
+public final class Flow {
     /** 字・行・札の高さ。1単位が3画素以上ある画面では少し詰めても十分に読める */
-    static float SIZE = 8.8F, LINE = 12F, KEY = 10F;
+    public static float SIZE = 8.8F, LINE = 12F, KEY = 10F;
 
     static void tune(double pixels) {
         boolean fine = pixels >= 2.9D;
@@ -31,10 +31,10 @@ final class Flow {
     private static final String NO_TAIL = "（「『【〈《(";
 
     /** 行の中の一片。mapping があればキー、無ければ文字 */
-    record Piece(float x, String text, boolean key, boolean strong) {}
+    public record Piece(float x, String text, boolean key, boolean strong) {}
 
-    record Line(List<Piece> pieces, float width) {
-        void draw(Ink ink, float x, float y, int argb, float alpha) {
+    public record Line(List<Piece> pieces, float width) {
+        public void draw(Ink ink, float x, float y, int argb, float alpha) {
             for (Piece p : pieces) {
                 if (p.key) KitDraw.binding(ink, p.text, "?", x + p.x, y, KEY, false, alpha);
                 else ink.text(InkFont.MIDASHI, p.text, x + p.x, y, SIZE, Kit.alpha(p.strong ? 0xFFA32A20 : argb, alpha));
@@ -51,7 +51,7 @@ final class Flow {
         return m >= 0 && m <= 2 ? h * 1.18F * 0.78F : KitDraw.keyWidth(ink, KeyLabels.of(mapping, "?"), h);
     }
 
-    static List<Line> wrap(Ink ink, String text, float max) {
+    public static List<Line> wrap(Ink ink, String text, float max) {
         List<Line> out = new ArrayList<>();
         for (String para : text.split("\n", -1)) {
             List<Line> best = new ArrayList<>();

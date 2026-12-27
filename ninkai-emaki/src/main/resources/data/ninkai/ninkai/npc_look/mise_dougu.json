@@ -1,0 +1,110 @@
+{
+  "name": "道具屋",
+  "include": [
+    "_man"
+  ],
+  "build": [
+    "slim*3",
+    "normal"
+  ],
+  "height": [
+    0.95,
+    1.0
+  ],
+  "colors": {
+    "cloth": [
+      "2F4A6E",
+      "3E5A4E"
+    ],
+    "haori": [
+      "24304A",
+      "2F4038"
+    ],
+    "accent": [
+      "C8902C"
+    ],
+    "trim": [
+      "E4D8BE"
+    ],
+    "inner": [
+      "EDE6D6"
+    ],
+    "obi": [
+      "6E4527"
+    ],
+    "cord": [
+      "C8902C"
+    ],
+    "cloth2": [
+      "34363E"
+    ]
+  },
+  "patterns": {
+    "cloth": [
+      "shima*2",
+      "komakoushi"
+    ],
+    "haori": [
+      "none"
+    ]
+  },
+  "parts": [
+    [
+      "hair/topknot",
+      "hair/swept",
+      "hair/lowtail",
+      "hair/chonmage"
+    ],
+    [
+      "top/kosode*2",
+      "top/kinagashi"
+    ],
+    [
+      "bottom/momohiki"
+    ],
+    [
+      "obi/kaku"
+    ],
+    [
+      "outer/maekake_dougu"
+    ],
+    [
+      "mask/megane"
+    ],
+    [
+      "gear/pouch"
+    ],
+    [
+      "te/soroban"
+    ],
+    [
+      "feet/geta",
+      "feet/shiro"
+    ]
+  ],
+  "face": {
+    "eye": [
+      "bean",
+      "round",
+      "soft",
+      "narrow"
+    ],
+    "brow": [
+      "worry",
+      "flat",
+      "thin"
+    ],
+    "mouth": [
+      "small",
+      "smile",
+      "line"
+    ],
+    "marks": [
+      [
+        "none*3",
+        "freckles",
+        "mole_mouth"
+      ]
+    ]
+  }
+}

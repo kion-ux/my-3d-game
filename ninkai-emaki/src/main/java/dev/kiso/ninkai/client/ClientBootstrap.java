@@ -22,7 +22,8 @@ enum ClientBootstrap {
     GUI((bus, c) -> dev.kiso.ninkai.client.gui.GuiClient.init(bus, c)),
     JUTSU((bus, c) -> dev.kiso.ninkai.client.jutsu.JutsuFxClient.init(bus, c)),
     KESHIN((bus, c) -> dev.kiso.ninkai.client.keshin.KeshinClient.init(bus, c)),
-    WORLD((bus, c) -> dev.kiso.ninkai.client.world.WorldClient.init(bus, c));
+    WORLD((bus, c) -> dev.kiso.ninkai.client.world.WorldClient.init(bus, c)),
+    MISE((bus, c) -> dev.kiso.ninkai.client.mise.MiseClient.init(bus, c));
 
     final BiConsumer<IEventBus, ModContainer> init;
 

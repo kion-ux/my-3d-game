@@ -21,9 +21,14 @@ G = -60
 
 def stage(time):
     """挑む者は原点に立ち、東（+X）を向く。夜叉は 13 ブロック東に来る"""
-    return ['world flat difficulty=normal', 'cmd gamerule sendCommandFeedback false', 'cmd gamerule doDaylightCycle false', 'cmd gamerule doMobSpawning false', 'cmd gamerule doWeatherCycle false', 'cmd weather clear',
+    return ['world flat gamemode=survival difficulty=normal', 'cmd gamerule sendCommandFeedback false', 'cmd gamerule doDaylightCycle false', 'cmd gamerule doMobSpawning false', 'cmd gamerule doWeatherCycle false', 'cmd weather clear',
             f'cmd time set {time}', 'cmd kill @e[type=!player]', f'cmd tp @s 0.5 {G} 0.5 -90 2', 'cmd item replace entity @s weapon.mainhand with ninkai:katana', 'cmd effect give @s minecraft:resistance 1000000 3 true',
             'cmd effect give @s minecraft:saturation 1000000 1 true', 'key tap key.ninkai.mode', 'view back', 'hud off', 'fast 60']
+
+
+def face(x, gap, z=0.5):
+    """夜叉を x に、挑む者をその gap ブロック西に。どちらも相手を向く"""
+    return [f'cmd tp @e[type=ninkai:yasha,limit=1] {x} {G} {z} 90 0', f'cmd tp @p {x - gap} {G} {z} -90 2']
 
 
 # 夜叉の目の前 n ブロックに、向き合って立つ
@@ -32,19 +37,19 @@ FACE = 'cmd execute as @e[type=ninkai:yasha,limit=1] at @s run tp @p ^ ^ ^{} fac
 
 def shinotsuki():
     # 果たし状が燃える
-    L = ['cmd ninkai yasha come donrou', 'cam look 3.1 -58.45 2.5 1.0 -58.65 0.35', 'fast 2', 'FILM', 'wait 46', 'CUT', 'cam off', 'fast 33', 'wait 6']  # 早送りのまま登場に入ると、カット割りの時計が飛ぶ
+    L = ['cam look 3.1 -58.45 2.5 1.0 -58.65 0.35', 'fast 2', 'FILM', 'cmd ninkai yasha come donrou', 'wait 46', 'cam look -2.6 -58.9 1.9 8 -58.2 -1.5', 'wait 33', 'cam off']
     # 登場（168）はカット割りが自分で進む
-    L += ['FILM', 'wait 158', 'CUT', 'fast 9', 'cam look 10.0 -58.75 2.9 13.6 -58.8 1.25', 'fast 6', 'FILM', 'wait 62', 'CUT', 'cam off', 'cmd ninkai yasha phase 1', 'fast 50']
+    L += ['wait 162', 'CUT', 'fast 9', 'cam look 10.0 -58.75 2.9 13.6 -58.8 1.25', 'fast 6', 'FILM', 'wait 62', 'CUT', 'cam off', 'cmd ninkai yasha phase 1', FACE.format(14), 'cmd ninkai yasha cue 0', 'fast 26']
     # 一人称の居合。音で弾き、三太刀返す
-    L += [FACE.format(4.3), 'view first', 'hud hand', 'fast 4', 'cmd ninkai yasha cue 1', 'fast 3', 'FILM', 'wait 49', 'key down key.ninkai.guard', 'wait 9', 'key up key.ninkai.guard', 'wait 8',
+    L += [*face(20.5, 4.3), 'view first', 'hud hand', 'fast 4', 'cmd ninkai yasha cue 1', 'fast 3', 'FILM', 'wait 52', 'key down key.ninkai.guard', 'wait 8', 'key up key.ninkai.guard', 'wait 6',
           'key tap key.attack', 'wait 11', 'key tap key.attack', 'wait 11', 'key tap key.attack', 'wait 22', 'CUT']
     # 打ち合い: 横から
     L += ['view back', 'hud off', 'cmd ninkai yasha cue 0', FACE.format(2.3), 'fast 30', 'cam orbit 3.7 66 6 1.15', CLASH + 'auto deflect', 'cmd ninkai yasha cue 11', 'FILM', 'wait 72', 'cam orbit 3.5 118 4 1.1', CLASH + 'auto on', 'wait 46', 'CUT', CLASH + 'auto off', 'cam off']
     # 雨を止める
-    L += ['cmd ninkai yasha phase 2', 'fast 82', 'cmd ninkai yasha cue 0', FACE.format(4.4), 'fast 12', 'cmd ninkai yasha cue 2', 'fast 4', 'cam look ~2.0 ~1.25 ~2.3 ~4.4 ~1.35 ~0.2', 'FILM', 'wait 34', 'view first', 'cam off', 'hud hand', 'key down key.right', 'wait 12', 'key up key.right', 'wait 26',
-          'view back', 'hud off', 'cam look ~1.7 ~1.5 ~4.6 ~2.3 ~1.1 ~-1', 'wait 40', 'CUT']
+    L += ['cmd ninkai yasha phase 2', 'fast 82', 'cmd ninkai yasha cue 0', *face(20.5, 4.4), 'fast 12', *face(20.5, 4.4), 'cmd ninkai yasha cue 2', 'fast 4', 'cam look 18.1 -58.75 2.8 20.5 -58.65 0.7', 'FILM', 'wait 34', 'view first', 'cam off', 'hud hand', 'key down key.right', 'wait 12', 'key up key.right', 'wait 26',
+          'view back', 'hud off', 'cam look 18.6 -58.55 6.9 18.5 -58.9 0.6', 'wait 40', 'CUT']
     # 別れ
-    L += ['cmd ninkai yasha cue 0', FACE.format(3.4), 'fast 4', 'cmd ninkai yasha phase 4', 'fast 86', 'cam look ~0.5 ~1.45 ~2.1 ~3.65 ~1.25 ~1.6', 'FILM', 'wait 70', 'cam look ~-0.9 ~0.7 ~3.4 ~0.4 ~4.3 ~-6', 'wait 54', 'CUT']
+    L += ['cmd ninkai yasha cue 0', *face(20.5, 3.4), 'fast 4', 'cmd ninkai yasha phase 4', 'fast 40', *face(20.5, 3.4), 'fast 46', 'cam look 17.6 -58.55 2.6 20.75 -58.75 2.1', 'FILM', 'wait 70', 'cam look 18.0 -59.3 5.6 18.9 -55.9 -4', 'wait 54', 'CUT']
     return L
 
 
@@ -74,6 +79,10 @@ def finish(o, b, n):
         if o.draft:
             continue
         sec = float(run('ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', m).stdout or 0)
+        # ゲームの曲は映像に入れない
+        t = f'{b}.{i}.sounds.tsv'
+        rows = [l for l in open(t, encoding='utf-8') if '\tminecraft:music' not in l]
+        open(t, 'w', encoding='utf-8').writelines(rows)
         r = run(sys.executable, ROOT + '/tools/dev/film_audio.py', o.out, f'{os.path.basename(b)}.{i}', f'{sec:.3f}', f'{b}.{i}.wav')
         if r.returncode:
             print('音を付けられなかった:', r.stderr[-400:])

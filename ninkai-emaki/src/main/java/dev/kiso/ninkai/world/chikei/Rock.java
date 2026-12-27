@@ -50,7 +50,7 @@ public final class Rock {
     double inside(Land land, int px, int y, int pz, double o) {
         double dx = px - x, dz = pz - z;
         if (y < low || y > top + 3 || dx * dx + dz * dz > reach * reach) return -9;
-        double n = at(land.seed + 90, px + land.ox + y * 0.31, pz + land.oz - y * 0.23, 8.5);
+        double n = at(land.seed + 90, px + y * 0.31, pz - y * 0.23, 8.5);
         if (gate) {
             double d = dx * lx + dz * lz, a = dx * -lz + dz * lx, q = Math.min(1, Math.abs(d) / r);
             double over = top + 2.2 * q * q + n * 0.9 - y, under = y - (top - 6 - 20 * q * q * q + n * 1.2);

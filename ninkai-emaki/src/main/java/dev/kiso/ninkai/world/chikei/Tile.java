@@ -92,7 +92,7 @@ public final class Tile {
         bot = new short[256];
         int s = land.seed;
         for (int i = 0; i < 256; i++) {
-            double x = x0 + (i & 15) + land.ox, z = z0 + (i >> 4) + land.oz;
+            double x = x0 + (i & 15), z = z0 + (i >> 4);
             double sl = slope[i], mm = m[i], up = high[i] - Land.SEA - lift[i];
             dip[i] = (float) (10 * at(s + 60, x, z, 330) + 3 * at(s + 61, x, z, 62));
             double rough = clamp(sl * 1.3, 0.12, 1) * mm;
@@ -118,7 +118,7 @@ public final class Tile {
                 if (gg < half[i] + 34) bot[i] = (short) Math.min(bot[i], 50 + lift[i]);
             }
             for (Rock r : rocks) {
-                double d = Math.hypot(x - land.ox - r.x, z - land.oz - r.z);
+                double d = Math.hypot(x - r.x, z - r.z);
                 if (d > r.reach) continue;
                 top[i] = (short) Math.max(top[i], Math.ceil(r.top) + 3);
                 bot[i] = (short) Math.min(bot[i], r.low - 1);
@@ -192,25 +192,32 @@ public final class Tile {
         return t.plain ? t.high[i] - y : t.inside(i, y);
     }
 
-    /** 崖の面なら地層の岩、土の付く所と地の底なら null */
+    /** 崖の面なら地層の岩、土の付く所と地の底なら null。急な斜面では、草の下は土でなく岩にする */
     @Nullable
     BlockState bare(int x, int y, int z, boolean sandy) {
         if (plain) return null;
         int i = (z & 15) << 4 | x & 15;
         if (y < bot[i] || y > top[i] || m[i] < 0.4F && rocks.length == 0) return null;
         double t = inside(i, y);
-        if (t <= 0 || t > 3.2) return null;
-        boolean up = inside(i, y + 1) <= 0;
-        boolean side = false, drop = false, wall = false;
-        for (int d = 0; d < 4; d++) {
-            int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 3 ? -1 : 0);
-            if (insideAt(nx, y, nz) <= 0) {
-                side = true;
-                if (up && insideAt(nx, y - 3, nz) <= 0) drop = true;
-            } else if (up && insideAt(nx, y + 3, nz) > 0) wall = true;
+        if (t <= 0 || t > 6) return null;
+        double steep = slope[i] * m[i] + 0.22 * at(land.seed + 94, x, z, 17);
+        if (inside(i, y + 1) > 0) {
+            if (steep < 0.72 && (t > 3.2 || !open(x, y, z))) return null;
+        } else if (steep < 1.22) {
+            boolean drop = false, wall = false;
+            for (int d = 0; d < 4; d++) {
+                int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                if (insideAt(nx, y, nz) <= 0) drop |= insideAt(nx, y - 3, nz) <= 0;
+                else wall |= insideAt(nx, y + 3, nz) > 0;
+            }
+            if (!(drop && wall && Nami.unit(land.seed + 95, x, z) < 0.7)) return null;
         }
-        if (up ? !(drop && wall && Nami.unit(land.seed + 95, x, z) < 0.7) : !side && t > 1.6) return null;
         return land.strata.rock(y + dip[i], Nami.hash(land.seed + 96, x * 31 + y, z), sandy);
+    }
+
+    /** 横のどこかが空いているか */
+    private boolean open(int x, int y, int z) {
+        return insideAt(x + 1, y, z) <= 0 || insideAt(x - 1, y, z) <= 0 || insideAt(x, y, z + 1) <= 0 || insideAt(x, y, z - 1) <= 0;
     }
 
     /** 一番上の固い面の高さ（洞窟は数えない） */

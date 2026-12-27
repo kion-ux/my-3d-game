@@ -5,6 +5,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import dev.kiso.ninkai.world.chikei.Land;
+import dev.kiso.ninkai.world.chikei.LandSculpt;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Locale;
@@ -31,7 +33,8 @@ import org.slf4j.Logger;
 
 /**
  * 専用サーバーで本物のチャンクを作り、地形を数字にする（tools/dev/chikei_probe.sh）。台本(-Dninkai.chikei) 1行1命令:
- * {@code time x z 半径} 作る速さ / {@code land x z 半径 [絵の名前]} なだらかさ・起伏・歩き / {@code near} 始まりの地 / {@code towns 半径} 構造物の数
+ * {@code time x z 半径} 作る速さ / {@code land x z 半径 [絵の名前]} なだらかさ・起伏・歩き / {@code share 半径 分け数 一辺} 広い範囲から抜き出したなだらかさ
+ * / {@code ito x z 半径} 糸の掛かり / {@code near} 始まりの地 / {@code sights x z 半径} 名所 / {@code towns 半径} 構造物の数
  */
 @Mod(value = "ninkai_dev", dist = Dist.DEDICATED_SERVER)
 public final class ChikeiProbe {
@@ -63,7 +66,10 @@ public final class ChikeiProbe {
         switch (a[0]) {
             case "time" -> time(l, n(a[1]), n(a[2]), n(a[3]));
             case "land" -> land(l, n(a[1]), n(a[2]), n(a[3]), a.length > 4 ? a[4] : null);
+            case "share" -> share(l, n(a[1]), n(a[2]), n(a[3]));
+            case "ito" -> ito(l, n(a[1]), n(a[2]), n(a[3]));
             case "near" -> say("始まりの地 %s", l.getSharedSpawnPos().toShortString());
+            case "sights" -> dev.kiso.ninkai.world.chikei.Meisho.list(LandSculpt.of(l.getChunkSource().randomState()), n(a[1]), n(a[2]), n(a[3])).forEach(s -> say("%s", s));
             case "towns" -> towns(l, n(a[1]));
             default -> say("不明な命令 %s", a[0]);
         }
@@ -181,6 +187,101 @@ public final class ChikeiProbe {
             for (int i = 0; i < f.length; i++) f[i] = c.wet[i] ? 58 : c.h[i] + 1;
             ImageIO.write(ChikeiLab.shade(f, n, 1), "png", new File(System.getProperty("ninkai.out", "."), name + ".png"));
         }
+    }
+
+    /** ±半径 を 分け数×分け数 に割り、それぞれの中の1か所（一辺 size）を本当に作って、全体の割合を見積もる */
+    private static void share(ServerLevel l, int r, int k, int size) {
+        long t = System.nanoTime();
+        int dry = 0, gentle = 0, all = 0, chunks = 0;
+        StringBuilder each = new StringBuilder();
+        Random rnd = new Random(11);
+        for (int j = 0; j < k; j++) {
+            for (int i = 0; i < k; i++) {
+                int cell = 2 * r / k, x = -r + i * cell + size / 2 + rnd.nextInt(cell - size), z = -r + j * cell + size / 2 + rnd.nextInt(cell - size), d = 0, g = 0;
+                Copy c = new Copy(l, x, z, size / 2);
+                chunks += c.n * c.n / 256;
+                for (int b = 8; b < c.n - 8; b++) {
+                    for (int a = 8; a < c.n - 8; a++) {
+                        int q = b * c.n + a;
+                        all++;
+                        if (c.wet[q]) continue;
+                        d++;
+                        if (c.slope(q) < 0.364) g++;
+                    }
+                }
+                dry += d;
+                gentle += g;
+                each.append(d < 500 ? "- " : 100 * g / d + " ");
+            }
+        }
+        say("share ±%d %d か所（%d チャンク %.0f s）: 陸 %.0f%%  なだらか %.1f%%  | %s", r, k * k, chunks, (System.nanoTime() - t) / 1e9, 100.0 * dry / all, 100.0 * gentle / Math.max(1, dry), each);
+    }
+
+    /** 谷すじと山腹を12ブロックずつ進み、48ブロック以内・上10〜60度・左右50度に糸の掛かる所があるかを数える */
+    private static void ito(ServerLevel l, int x0, int z0, int r) {
+        Copy c = new Copy(l, x0, z0, r);
+        Land land = LandSculpt.of(l.getChunkSource().randomState());
+        for (int kind = 0; kind < 3; kind++) {
+            int n = 0, ok = 0, run = 0, worst = 0, roads = 0;
+            double sum = 0;
+            for (int j = 24; j < c.n - 24; j += 48) {
+                for (int i = 24; i < c.n - 24; i += 48) {
+                    double x = i, z = j, px = 0, pz = 0;
+                    run = 0;
+                    boolean any = false;
+                    for (int s = 0; s < 20; s++) {
+                        if (x < 8 || z < 8 || x >= c.n - 8 || z >= c.n - 8) break;
+                        int bx = c.bx + (int) x, bz = c.bz + (int) z, q = (int) z * c.n + (int) x;
+                        Land.View v = land.view(bx, bz);
+                        boolean fit = switch (kind) {
+                            case 0 -> v.m() > 0.9 && Math.abs(v.g()) < 9;
+                            case 1 -> v.m() > 0.9 && Math.abs(v.g()) > 50;
+                            default -> v.m() <= 0 && !c.wet[q];
+                        };
+                        if (!fit) break;
+                        // 進む向き: 谷は流れ、山は等高線、平地はまっすぐ
+                        double gx = 1, gz = 0;
+                        if (kind == 0) {
+                            gx = land.view(bx + 8, bz).g() - land.view(bx - 8, bz).g();
+                            gz = land.view(bx, bz + 8).g() - land.view(bx, bz - 8).g();
+                        } else if (kind == 1) {
+                            gx = c.h[q + 8] - c.h[q - 8];
+                            gz = c.h[q + 8 * c.n] - c.h[q - 8 * c.n];
+                        }
+                        double gl = Math.max(0.01, Math.hypot(gx, gz)), tx = -gz / gl, tz = gx / gl;
+                        if (tx * px + tz * pz < 0) {
+                            tx = -tx;
+                            tz = -tz;
+                        }
+                        px = tx;
+                        pz = tz;
+                        double y = c.h[q] + 12, best = 99;
+                        for (int a = -5; a <= 5; a++) {
+                            for (int b = 1; b <= 6; b++) best = Math.min(best, ray(c, x, y, z, Math.atan2(tz, tx) + a * 0.1745, b * 0.1745));
+                        }
+                        any = true;
+                        n++;
+                        if (best <= 48) {
+                            ok++;
+                            sum += best;
+                            run = 0;
+                        } else worst = Math.max(worst, run += 12);
+                        x += tx * 12;
+                        z += tz * 12;
+                    }
+                    if (any) roads++;
+                }
+            }
+            say("  糸 %s: %d 本 %d 点のうち %.1f%%、掛かり先まで平均 %.0f、最長の途切れ %d", kind == 0 ? "谷" : kind == 1 ? "山腹" : "平地", roads, n, 100.0 * ok / Math.max(1, n), sum / Math.max(1, ok), worst);
+        }
+    }
+
+    private static double ray(Copy c, double x, double y, double z, double yaw, double pitch) {
+        double dx = Math.cos(yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = Math.sin(yaw) * Math.cos(pitch);
+        for (double d = 5; d <= 48; d += 0.7) {
+            if (c.solid((int) Math.floor(x + dx * d), (int) Math.floor(y + dy * d), (int) Math.floor(z + dz * d))) return d;
+        }
+        return 99;
     }
 
     /** なだらかな地点どうしを、歩いて（1段上る・3段下りる・泳ぐ）行けるか */

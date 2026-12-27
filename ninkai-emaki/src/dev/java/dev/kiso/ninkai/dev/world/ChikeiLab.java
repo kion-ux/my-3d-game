@@ -42,6 +42,10 @@ public final class ChikeiLab {
             int cx = s.length > 1 ? Integer.parseInt(s[1]) : 0, cz = s.length > 2 ? Integer.parseInt(s[2]) : 0;
             RandomState rs = RandomState.create(reg.asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, seed);
             Land land = land(rs);
+            if (a[0].equals("sights")) { // 眺めの良い所を並べる
+                for (var v : dev.kiso.ninkai.world.chikei.Meisho.list(land, cx, cz, size * step / 2)) System.out.println(v);
+                continue;
+            }
             long t = System.nanoTime();
             float[] h = new float[size * size], mm = new float[size * size];
             boolean vanilla = a[0].equals("vanilla");

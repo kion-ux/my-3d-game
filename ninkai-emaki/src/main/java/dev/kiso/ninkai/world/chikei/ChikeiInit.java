@@ -11,6 +11,8 @@ import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** 忍びの国の地形: 密度関数・表土・飾りの登録 */
@@ -36,5 +38,6 @@ public final class ChikeiInit {
         DENSITY.register(modBus);
         RULES.register(modBus);
         FEATURES.register(modBus);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.CreateSpawnPosition.class, Meisho::start);
     }
 }

@@ -55,8 +55,6 @@ public final class Land {
 
     private final NormalNoise shift, cont, ero, river;
     final int seed;
-    /** 世界の原点を、良い始まりの地へずらす量（4の倍数） */
-    final int ox, oz;
     private final CubicSpline<float[], Axis> offset, factor;
     private final ThreadLocal<Desk> desk = ThreadLocal.withInitial(Desk::new);
     final Strata strata;
@@ -130,8 +128,6 @@ public final class Land {
         this.offset = TerrainProvider.overworldOffset(c, e, pv, false);
         this.factor = TerrainProvider.overworldFactor(c, e, w, pv, false);
         this.strata = new Strata(seed);
-        this.ox = 0;
-        this.oz = 0;
     }
 
     // ------------------------------------------------------------ バニラの波
@@ -146,7 +142,7 @@ public final class Land {
         long key = (long) qx << 32 | qz & 0xFFFFFFFFL;
         int i = (qx * 31 + qz * 0x9E37) & 4095;
         if (d.wk[i] == key) return d.wv[i];
-        double x = qx * 4 + ox, z = qz * 4 + oz;
+        double x = qx * 4, z = qz * 4;
         double a = 15 * at(seed + 1, x, z, 92), b = 15 * at(seed + 2, x, z, 92);
         double v = river.getValue((x + a) * 0.25, 0, (z + b) * 0.25);
         d.wk[i] = key;
@@ -184,7 +180,7 @@ public final class Land {
 
     private Knot make(Desk d, int qx, int qz) {
         Knot k = new Knot();
-        int bx = qx * 4 + ox, bz = qz * 4 + oz;
+        int bx = qx * 4, bz = qz * 4;
         double x = bx, z = bz;
         double sx = shift.getValue(x * 0.25, 0, z * 0.25) * 4, sz = shift.getValue(z * 0.25, x * 0.25, 0) * 4;
         double c = cont.getValue(x * 0.25 + sx, 0, z * 0.25 + sz), e = ero.getValue(x * 0.25 + sx, 0, z * 0.25 + sz);
@@ -286,21 +282,21 @@ public final class Land {
     }
 
     private double alt(Knot k, int x, int z) {
-        return ground(k) - SEA + 7 * at(seed + 51, x + ox, z + oz, 48);
+        return ground(k) - SEA + 7 * at(seed + 51, x, z, 48);
     }
 
     private double erosion(Knot k, int x, int y, int z) {
         if (k.m > 0.3 && k.high - y > 78) return Math.min(k.e, -0.85); // 山の芯は深い闇のすみか
         if (k.m < 0.5) return k.e;
         double a = alt(k, x, z);
-        return a < 48 ? 0.0 : a < 92 ? -0.30 : a < 113 ? at(seed + 52, x + ox, z + oz, 210) > 0.05 ? 0.50 : -0.30 : -0.55;
+        return a < 48 ? 0.0 : a < 92 ? -0.30 : a < 113 ? at(seed + 52, x, z, 210) > 0.05 ? 0.50 : -0.30 : -0.55;
     }
 
     private double ridges(Knot k, int x, int z) {
         if (k.m < 0.5) return k.w;
         if (Math.abs(k.g) < 13 && k.lift < 1) return clamp(k.w, -0.04, 0.04);
         double a = alt(k, x, z), w = a < 48 ? 0.20 : a < 119 ? 0.48 : 0.66;
-        return at(seed + 50, x + ox, z + oz, 820) > 0 ? w : -w;
+        return at(seed + 50, x, z, 820) > 0 ? w : -w;
     }
 
     // ------------------------------------------------------------ 覗き窓（開発用の絵と数字）

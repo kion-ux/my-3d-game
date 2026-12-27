@@ -524,7 +524,7 @@ final class HariNoHaraFx {
         // 五: 育つ木々の間を、後ろへ引きながら昇る
         l.cut(YUUHI - ATSUME - 33).from(CutList.at(b.yuka(-3.6, -5.2, 0.7))).to(CutList.at(b.yuka(-1.5, -12.5, 4.4 * h))).look(CutList.at(b.yuka(-8.6, 3, 3.0))).lookTo(CutList.at(b.on(-3.0, 4, 4.4))).roll(-4, 2).fov(0.12F, 0.20F).free();
         // 六: 大鏡が日になって地平に座る。版画の一枚
-        l.cut(ORU - YUUHI).from(l.me(-1.5, 1.1, -5.6)).to(l.me(-0.9, 1.0, -7.6)).look(CutList.at(b.on(0.5, 14, 6.2))).lookTo(CutList.at(b.on(0, 14, 4.6))).fov(0.16F, 0.10F).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 8, 0xFFC27A);
+        l.cut(ORU - YUUHI).from(l.me(-1.4, 1.1, -4.0)).to(l.me(-0.9, 1.0, -5.6)).look(CutList.at(b.on(0.5, 14, 6.2))).lookTo(CutList.at(b.on(0, 14, 4.6))).fov(0.16F, 0.10F).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 8, 0xFFC27A);
         // 七: 一輪を折る。花の高さで
         l.cut(18).from(l.me(1.9, 0.62, 2.5)).to(l.me(1.55, 0.75, 2.1)).look(l.me(0.15, 0.75, 0.5)).lookTo(l.me(0.1, 1.15, 0.4)).roll(3, 0).fov(-0.04F, -0.12F);
         // 八: 正面から。沈む日に照らされた顔と、弾く前の一輪。ここで止まる
@@ -533,7 +533,7 @@ final class HariNoHaraFx {
         int s = l.side(b.at, 7, 3, 0, b.on(0, 6, 1));
         l.cut(18).from(CutList.at(b.yuka(s * 6.2, -8, 2.3))).to(CutList.at(b.yuka(s * 5.8, 6.5, 2.9))).look(CutList.at(b.yuka(-s, 0, 1.4))).lookTo(CutList.at(b.yuka(-s * 3, 17, 3.0))).ease(CutList::linear).roll(3 * s, -3 * s).fov(0.16F, 0.20F).free().wipe(Sakuga.Wipe.YABURE, 6, 0xFFF1DC);
         // 十: 割れた日を背に、光の雨
-        l.cut(OWARI - 18 - HAJIKU - 22).from(l.me(-2.2, 0.35, -3.6)).to(l.me(-1.6, 0.30, -4.6)).look(CutList.at(b.on(1, 6, 6.5))).lookTo(CutList.at(b.on(0, 4, 5.0))).fov(0.20F, 0.24F).ease(CutList::linear).wipe(Sakuga.Wipe.HIKARI, 6, 0xFFE6C0);
+        l.cut(OWARI - 18 - HAJIKU - 22).from(l.me(-2.1, 0.40, -3.2)).to(l.me(-1.6, 0.42, -4.1)).look(CutList.at(b.on(1, 6, 6.5))).lookTo(CutList.at(b.on(0, 4, 5.0))).fov(0.20F, 0.24F).ease(CutList::linear).wipe(Sakuga.Wipe.HIKARI, 6, 0xFFE6C0);
         // 十一: 残心。足もとに、一輪だけ
         l.cut(18).from(l.me(0.9, 0.22, 2.7)).to(l.me(0.7, 0.20, 2.35)).look(l.me(0.1, 0.75, 0)).lookTo(l.me(0.1, 0.62, 0)).ease(CutList::linear).fov(-0.02F, -0.06F).roll(-2, 0);
         l.out(10);

@@ -137,11 +137,11 @@ def h_dai(k):
     m = k.m
     h = lambda i: hair('c.beard', .46 + .04 * (i % 3), seed=40 + i, flow=.3)
     b = m['head']
-    b.taper((-4.5, 22.6, -5.6), (4.5, 26.0, -2.4), h(1), top=(.94, .82), bottom=(.80, .70), name='beard')
+    b.taper((-4.5, 21.6, -5.5), (4.5, 24.5, -2.4), h(1), top=(.96, .86), bottom=(.78, .70), name='beard')
     for s in (1, -1):
         b.box((s * 3.5, 24.0, -4.5), (s * 4.55, 29.0, -.9), h(3), name='whisker') if s > 0 else b.box((-4.55, 24.0, -4.5), (-3.5, 29.0, -.9), h(4), name='whisker')
-        b.tube([(s * .2, 26.4, -4.6), (s * 2.2, 26.5, -5.5), (s * 4.2, 25.2, -5.3), (s * 5.3, 25.9, -4.4)], [.62, .95, .60, .06], h(5), segs=5, n=5, smooth=False, name='mustache')
-        t = m.bone('hige_r1' if s > 0 else 'hige_l1', 'head', (s * 1.9, 23.0, -4.6), dyn=dict(stiff=.22, damp=.76, grav=.6, drag=.5, limit=[50, 20, 34]))
+        b.tube([(s * .3, 25.9, -4.3), (s * 2.0, 25.8, -4.7), (s * 3.9, 24.6, -4.9), (s * 5.4, 25.8, -4.3)], [.26, .46, .44, .05], h(5), segs=5, n=5, smooth=False, name='mustache')
+        t = m.bone('hige_r1' if s > 0 else 'hige_l1', 'head', (s * 1.9, 22.4, -4.6), dyn=dict(stiff=.22, damp=.76, grav=.6, drag=.5, limit=[50, 20, 34]))
         t.tube([(s * 1.9, 23.8, -4.4), (s * 2.3, 20.8, -5.4), (s * 2.0, 18.2, -5.2)], [1.75, 1.35, .82], h(6 + (s > 0)), segs=6, n=4, smooth=False, name='beard')
         t.cbox((s * 2.05, 18.6, -5.2), (2.0, 1.0, 2.0), rope('c.cord', along='x'), rot=(6, 0, 0), name='himo')
         u = m.bone('hige_r2' if s > 0 else 'hige_l2', t.name, (s * 2.0, 18.0, -5.2), dyn=dict(stiff=.14, damp=.8, grav=.7, drag=.5, limit=[60, 30, 44]))

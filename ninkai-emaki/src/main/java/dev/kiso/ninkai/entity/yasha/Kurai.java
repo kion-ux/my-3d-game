@@ -43,7 +43,7 @@ public final class Kurai {
     public final Yakusha role;
     private final Set<UUID> members = new HashSet<>(), skips = new HashSet<>(), lost = new HashSet<>();
     private final Map<UUID, int[]> crouch = new HashMap<>();
-    private int away, shiftTo, eff;
+    private int away, shiftTo, eff, clock;
     private boolean over;
 
     private Kurai(ServerLevel level, Yakusha role, Vec3 center) {
@@ -165,7 +165,7 @@ public final class Kurai {
 
     void tick() {
         if (over) return;
-        int t = (int) who.sceneAge();
+        int t = clock++;
         Shibai s = who.shibai();
         List<ServerPlayer> here = present();
         ServerPlayer foe = pick(here);
@@ -210,7 +210,9 @@ public final class Kurai {
         if (who.getY() < center.y - 14) who.teleportTo(center.x, center.y, center.z);
     }
 
+    /** 次の tick が、その場面の 0 */
     private void to(Yasha.Scene s) {
+        clock = 0;
         who.scene(s);
         who.shibai().age = 0;
     }

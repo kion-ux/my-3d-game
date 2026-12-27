@@ -34,7 +34,7 @@ public final class ShinoButai extends Butai {
     static final FxRamp MIZU = FxRamp.stops(0F, 0x0B1420, 0.30F, 0x1E3850, 0.55F, 0x4C7F98, 0.80F, 0xA8D4E2, 1F, 0xF4FCFF), HAI = FxRamp.stops(0F, 0x0A0A0C, 0.4F, 0x2A2A2E, 0.75F, 0x6A6460, 1F, 0xB8B0A4);
     private static final FxStyle SEN = FxStyle.strip().ramp(MIZU).glow(0.75F).bloom(0.6F).soft(0), HADA = FxStyle.tile("slash", "water").ramp(MIZU).glow(0.12F).bloom(0.2F).uvA(2.4F, 1).uvB(3, 1).scrollB(0.02F, 0).soft(0),
         WA = FxStyle.tile("fude", "noise").ramp(MIZU).glow(0.25F).bloom(0.3F).uvA(5, 1).uvB(7, 1).edge(0, 0.3F).soft(0), NAMI = FxStyle.tile("nami", "noise").ramp(MIZU).glow(0.2F).bloom(0.2F).uvA(6, 1).uvB(5, 1).edge(0, 0.4F).soft(0);
-    private static final SkyTone YORU = SkyTone.of(0x05080F, 0x0E1826, 0x2A3E52).cloud(0.95F, 0x070B14, 0x4A6478).streak(0x3A5266, 0.10F).glow(0x86A6BC, 0.30F).land(0x8FB2CC, 0.42F, 0.34F).haze(0.35F);
+    private static final SkyTone YORU = SkyTone.of(0x0A1220, 0x1B2C42, 0x4C6A82).cloud(0.9F, 0x0D1522, 0x6C8CA2).streak(0x4A6A80, 0.08F).glow(0xA8C8DC, 0.42F).land(0xA6C8E0, 0.40F, 0.66F).haze(0.40F);
     @Nullable private Sky sky;
     @Nullable private Glow rim;
     private int age;
@@ -62,7 +62,7 @@ public final class ShinoButai extends Butai {
         if (sky == null && s != Scene.FAREWELL && s != Scene.LEAVE) {
             Vec3 c = who.home().add(0, 8, 0);
             sky = Stage.sky(c, 120, YORU, 50, -1, 60).glowAt(() -> who.home().add(-30, 46, -52));
-            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.4, 5.2, 0), 14, 0x9CC6DC, 0.55F, 20, -1, 30);
+            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.4, 5.2, 0), 14, 0xB4DCF0, 0.85F, 20, -1, 30);
         }
         switch (s) {
             case BURN -> burn(late);
@@ -98,6 +98,7 @@ public final class ShinoButai extends Butai {
     @Override
     protected void tick() {
         age++;
+        if (move == 0 && scene == Scene.FIGHT && age % 10 == 0) Ame.rate(phase >= 3 ? -0.85F : 1, 8);
         // 蓑と笠の縁から、しずくが落ちる
         if (scene != Scene.BURN && age % 3 == 0 && Ame.rate() > 0.4F) {
             FxContext c = fx(at(who.getRandom().nextGaussian() * 0.45, 1.0 + who.getRandom().nextDouble() * 1.0, who.getRandom().nextGaussian() * 0.4), UP);
@@ -141,7 +142,7 @@ public final class ShinoButai extends Butai {
             Ame.rate(0, 2);
             Ame.flash(0.8F);
             sound("yasha.shino.tomaru", 1, 1);
-            if (mine()) Daiji.show(who.role().title().getString(), I18n.get("yasha.ninkai.shinotsuki.yomi"), new Sakuga.Iro(0x4C7F98, 0xD8F2FA, 0x0C1826), null);
+            if (mine()) Daiji.show(who.role().title().getString(), I18n.get("yasha.ninkai." + who.role().id + ".yomi"), new Sakuga.Iro(0x4C7F98, 0xD8F2FA, 0x0C1826), null);
         });
         c.after(name + 27, () -> {
             Ame.rate(1.5F, 3);
@@ -162,7 +163,7 @@ public final class ShinoButai extends Butai {
             // 笠の縁と、柄の上の手
             l.cut(38).from(() -> at(1.15, 1.45, 1.75)).to(() -> at(0.75, 1.62, 1.45)).look(() -> at(-0.05, 1.42, 0.1)).fov(-0.22F, -0.28F).roll(4, 1).ease(CutList::linear).free();
             // 足元から仰ぐ。鯉口が鳴り、雨が止まる
-            l.cut(52).from(() -> at(-1.15, 0.42, 2.9)).to(() -> at(-0.80, 0.55, 3.7)).look(() -> at(0, 1.30, 0)).fov(0.02F, 0.06F).roll(-4, -1).free();
+            l.cut(52).from(() -> at(-1.15, 0.42, 2.9)).to(() -> at(-0.80, 0.55, 3.7)).look(() -> at(0, 0.95, 0)).fov(0.02F, 0.06F).roll(-4, -1).free();
         } else l.cut(56).from(() -> at(-1.15, 0.6, 3.6)).to(() -> at(-0.8, 0.75, 4.2)).look(() -> at(0, 1.25, 0)).fov(0F, 0.05F).free();
         l.out(12).play();
     }
@@ -209,11 +210,11 @@ public final class ShinoButai extends Butai {
                     if (mine()) Sakuga.arm(8);
                 });
                 c.after(Math.max(1, ShinoShibai.CLICK - late), this::ittou);
-                c.after(Math.max(1, ShinoShibai.CLICK + 17 - late), () -> {
+                c.after(Math.max(1, ShinoShibai.CLICK + 25 - late), () -> {
                     Ame.rate(normal * 1.5F, 3);
                     sound("yasha.shino.modoru", 1, 1);
                 });
-                c.after(Math.max(1, ShinoShibai.CLICK + 28 - late), () -> Ame.rate(normal, 6));
+                c.after(Math.max(1, ShinoShibai.CLICK + 36 - late), () -> Ame.rate(normal, 6));
             }
             case ShinoShibai.HIRAKU -> { }
             case ShinoShibai.AMAASHI -> amaashi(late);
@@ -271,11 +272,11 @@ public final class ShinoButai extends Butai {
         Vec3 at = who.position().add(0, 1.18, 0), f = forward();
         FxContext c = fx(at, f);
         float far = (float) ShinoShibai.RING;
-        c.draw(16, (d, t, a) -> {
-            float run = CoreCurve.clamp((a + 0.6F) / 1.8F), gone = CoreCurve.smooth((a - 5) / 11F);
+        c.draw(24, (d, t, a) -> {
+            float run = CoreCurve.clamp((a + 0.6F) / 1.8F), gone = CoreCurve.smooth((a - 10) / 14F);
             float from = -96, to = -96 + 192 * run;
             d.at(at).face(f).rotZ(-3);
-            d.slash(HADA.erode(0.30F + 0.70F * gone).alpha(0.75F * (1 - gone)), 1.1F, far - 0.05F, from, to);
+            d.slash(HADA.erode(0.45F + 0.55F * gone).alpha(0.40F * (1 - gone)), 1.1F, far - 0.05F, from, to);
             d.slash(SEN.alpha(1 - gone).erode(gone * 0.8F), far - 0.16F, far + 0.05F, from, to);
             if (a < 6) d.slash(SEN.alpha(0.8F * (1 - a / 6)).erode(0), far * 0.62F, far * 0.62F + 0.07F, from, to);
         });
@@ -283,9 +284,9 @@ public final class ShinoButai extends Butai {
         c.emit(FxStyle.spark().ramp(MIZU)).glow(0.8F).bloom(0.5F).at(at.add(f.scale(3.4))).box(3.2F, 0.06F, 3.2F).dir(new Vec3(-f.z, 0.12, f.x), 26).speed(0.01F, 0.09F).drag(0.88F).gravity(0.004F).life(14, 26).size(0.02F, 0.045F).streak(1.2F).burst(90);
         c.light(9, 0xBFE4F2, 1.7F, 8);
         if (mine()) {
-            Sakuga.hold(3, 0.03F);
+            Sakuga.hold(2, 0.03F);
             FxScreen.shake(0.30F, 5, at, 24);
-            c.after(3, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 4, 4, 0x0A1420, 0xCDE8F2));
+            c.after(2, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 2, 3, 0x0A1420, 0xCDE8F2));
         }
     }
 

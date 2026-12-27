@@ -196,7 +196,7 @@ public final class Yasha extends PathfinderMob implements Dressed, Boss.Marker, 
     }
 
     void scene(Scene s) {
-        entityData.set(SCENE_AT, level().getGameTime());
+        entityData.set(SCENE_AT, level().getGameTime() + 1);
         entityData.set(SCENE, (byte) s.ordinal());
     }
 

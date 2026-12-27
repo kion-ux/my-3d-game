@@ -34,7 +34,7 @@ import org.joml.Matrix4f;
  */
 public final class Ame {
     private static final ResourceLocation DROP = NkId.of("textures/yasha/shizuku.png"), VEIL = NkId.of("textures/yasha/tobari.png");
-    private static final int NEAR = 1500, FAR = 1900, N = NEAR + FAR;
+    private static final int NEAR = 3600, FAR = 2600, N = NEAR + FAR;
     private static final float W0 = 15, H0 = 10, W1 = 40, H1 = 18, SPEED = 0.92F;
     private static final float[] HX = new float[N], HY = new float[N], HZ = new float[N], HS = new float[N];
     private static final int GRID = 64;
@@ -152,7 +152,7 @@ public final class Ame {
             s[3] += go;
             if (s[3] > 7) it.remove();
         }
-        if (rate > 0.15F) for (int i = 0; i < 26 * amount * rate; i++) {
+        if (rate > 0.15F) for (int i = 0; i < 48 * amount * rate; i++) {
             double x = c.x + (r.nextGaussian()) * 6.5, z = c.z + (r.nextGaussian()) * 6.5;
             int y = top(l, Mth.floor(x), Mth.floor(z));
             if (Math.abs(y - c.y) < 12) SPLASH.add(new float[] {(float) (x - Math.floor(c.x)), y + 0.02F, (float) (z - Math.floor(c.z)), 0, r.nextFloat(), (float) Math.floor(c.x), (float) Math.floor(c.z)});
@@ -208,9 +208,9 @@ public final class Ame {
             if (d < 0.45 || !near && d < W0 / 2 - 1.5) continue;
             if (y < top(mc.level, Mth.floor(x + c.x), Mth.floor(z + c.z))) continue;
             float edge = (float) Mth.clamp((w / 2 - Math.max(Math.abs(x), Math.abs(z))) / (w * 0.15), 0, 1) * (float) Mth.clamp((d - 0.45) / 0.8, 0, 1);
-            float a = edge * Mth.lerp(still, near ? 0.62F : 0.42F, 0.95F);
-            int g = shade(Mth.lerp(still, 0.62F, 0.86F) + 0.5F * lit + 0.12F * HS[i]);
-            float size = (0.020F + 0.018F * HS[i] * HS[i]) * (near ? 1 : 1.5F);
+            float a = edge * Mth.lerp(still, near ? 0.46F : 0.36F, 1F);
+            int g = shade(Mth.lerp(still, 0.72F, 1.02F) + 0.5F * lit + 0.12F * HS[i]);
+            float size = (0.020F + 0.018F * HS[i] * HS[i]) * (near ? 1 : 1.5F) * (1 + 0.55F * still);
             drop(b, x, yy, z, rx, rz, up, size, speed * (near ? 0.85F : 1.3F), still, lean, a, g);
         }
         for (Suji s : LINES) line(b, s, s.age + pt, c, rx, rz, up);
@@ -301,10 +301,10 @@ public final class Ame {
         for (float[] s : SPLASH) {
             float t = (s[3] + pt * Math.abs(v)) / 7F;
             if (t >= 1) continue;
-            float x = (float) (s[0] + s[5] - c.x), y = (float) (s[1] - c.y), z = (float) (s[2] + s[6] - c.z), r = 0.03F + (0.10F + 0.10F * s[4]) * Mth.sqrt(t), w = 0.012F + 0.014F * (1 - t);
-            int col = (int) ((1 - t) * 0.55F * 255) << 24 | 0xBCD4E0;
-            for (int i = 0; i < 8; i++) {
-                float p = i * Mth.PI / 4, q = p + Mth.PI / 4, cp = Mth.cos(p), sp = Mth.sin(p), cq = Mth.cos(q), sq = Mth.sin(q);
+            float x = (float) (s[0] + s[5] - c.x), y = (float) (s[1] - c.y), z = (float) (s[2] + s[6] - c.z), r = 0.02F + (0.05F + 0.07F * s[4]) * Mth.sqrt(t), w = 0.006F + 0.010F * (1 - t);
+            int col = (int) ((1 - t) * 0.50F * 255) << 24 | 0xBCD4E0;
+            for (int i = 0; i < 10; i++) {
+                float p = i * Mth.PI / 5, q = p + Mth.PI / 5, cp = Mth.cos(p), sp = Mth.sin(p), cq = Mth.cos(q), sq = Mth.sin(q);
                 b.addVertex(x + cp * r, y, z + sp * r).setColor(col);
                 b.addVertex(x + cq * r, y, z + sq * r).setColor(col);
                 b.addVertex(x + cq * (r + w), y, z + sq * (r + w)).setColor(col);

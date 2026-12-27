@@ -9,14 +9,18 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.eiton.Hoshinomi;
 import dev.kiso.ninkai.jutsu.pack.eiton.Hyakkiyakou;
 import dev.kiso.ninkai.jutsu.pack.eiton.Hyakume;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kagedokei;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagegui;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kageba;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kagekiri;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagemogumi;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kageshuriken;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagewatari;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kageboushi;
+import dev.kiso.ninkai.jutsu.pack.eiton.Kagemusubi;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagenekomata;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagenui;
+import dev.kiso.ninkai.jutsu.pack.eiton.Shoujikage;
 import dev.kiso.ninkai.jutsu.pack.eiton.Tokoyami;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -59,6 +63,18 @@ public final class EitonPack {
 
     public static final DeferredHolder<Jutsu, Hyakume> HYAKUME = NkJutsu.register(S, "hyakume",
         () -> new Hyakume(Jutsu.props(S, JutsuRank.A, USHI, HITSUJI, USHI, SARU, NE).chakra(56).cooldown(460).pose("jutsu_hyakume").ai(3, 22)));
+
+    public static final DeferredHolder<Jutsu, Shoujikage> SHOUJIKAGE = NkJutsu.register(S, "shoujikage",
+        () -> new Shoujikage(Jutsu.props(S, JutsuRank.B, TORI, TATSU, I, NE).chakra(40).cooldown(260).pose("jutsu_shoujikage").ai(3, 16)));
+
+    public static final DeferredHolder<Jutsu, Kagekiri> KAGEKIRI = NkJutsu.register(S, "kagekiri",
+        () -> new Kagekiri(Jutsu.props(S, JutsuRank.C, INU, TORA, NE).chakra(28).cooldown(160).pose("jutsu_kagekiri").ai(1, 12)));
+
+    public static final DeferredHolder<Jutsu, Kagedokei> KAGEDOKEI = NkJutsu.register(S, "kagedokei",
+        () -> new Kagedokei(Jutsu.props(S, JutsuRank.C, UMA, SARU, NE).chakra(28).cooldown(130).pose("jutsu_kagedokei").ai(0, 9)));
+
+    public static final DeferredHolder<Jutsu, Kagemusubi> KAGEMUSUBI = NkJutsu.register(S, "kagemusubi",
+        () -> new Kagemusubi(Jutsu.props(S, JutsuRank.D, INU, NE).chakra(15).cooldown(70).pose("jutsu_kagemusubi").ai(3, 18)));
 
     private EitonPack() {}
 

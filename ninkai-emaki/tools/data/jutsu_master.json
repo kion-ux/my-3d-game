@@ -6801,7 +6801,7 @@
   "type": "INSTANT",
   "chakra": 15,
   "cooldown": 70,
-  "pose": "cast_grip",
+  "pose": "jutsu_kagemusubi",
   "ai": [
    3,
    18
@@ -6895,7 +6895,7 @@
   "type": "INSTANT",
   "chakra": 28,
   "cooldown": 160,
-  "pose": "cast_sweep",
+  "pose": "jutsu_kagekiri",
   "ai": [
    1,
    12
@@ -6919,7 +6919,7 @@
   "type": "INSTANT",
   "chakra": 28,
   "cooldown": 130,
-  "pose": "cast_spin",
+  "pose": "jutsu_kagedokei",
   "ai": [
    0,
    9
@@ -7043,7 +7043,7 @@
   "type": "INSTANT",
   "chakra": 40,
   "cooldown": 260,
-  "pose": "cast_sweep_down",
+  "pose": "jutsu_shoujikage",
   "ai": [
    3,
    16

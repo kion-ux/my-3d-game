@@ -3,6 +3,8 @@
 hyakume_shiro  … 白目（1枚。血の筋と、上まぶたの落とす影）
 hyakume_hitomi … 瞳 6種: 猫(縦) 山羊(横) 烏賊(波) 守宮(四つの孔) 梟(丸) 蟇(ひし形)
 hyakume_futa   … 墨のまぶた 8こま。0=閉じた一本の線 7=見ひらく。白目と瞳の上に重ね、穴から覗かせる
+tokei_hari / tokei_kizami … 日時計の影の針と、地の刻み
+shouji_washi / shouji_kire … 障子の紙と、紙を裂いた太刀筋 3種
 hyakume_ookii_* … 最後に開くひとつだけの大目（同じ描き方で細かく）
 """
 import math
@@ -135,6 +137,64 @@ def futa(N, o, seed=5, fine=1.0):
     return np.stack([np.clip(heat, 0, 1), np.where(heat > .45, .3, 0), np.clip(d * .8 + .2 * dry, 0, 1), al], -1)
 
 
+# ================================================================ 障子影
+def washi(N=256):
+    """漉いた紙。長い繊維が絡み、ところどころ濃い"""
+    r = np.random.default_rng(71)
+    y, x = (np.mgrid[0:N, 0:N] + .5)
+    h = .52 + .20 * (vnoise(x / 34, y / 34, 72, 3) - .5) + .08 * (vnoise(x / 5, y / 5, 73, 2) - .5)
+    for _ in range(150):
+        px, py, a, L = r.random() * N, r.random() * N, r.random() * math.pi, 14 + 40 * r.random()
+        b, g = (r.random() - .5) * .05, .07 + .10 * r.random()
+        for i in range(int(L * 1.4)):
+            px, py, a = px + .7 * math.cos(a), py + .7 * math.sin(a), a + b
+            h[int(py) % N, int(px) % N] += g
+    return np.stack([np.clip(h, 0, 1), np.full((N, N), .2), vnoise(x / 20, y / 20, 74, 3), np.ones((N, N))], -1)
+
+
+def kire(W=384, H=64, k=0):
+    """紙を裂いた太刀筋。灯の漏れる細い口と、めくれた紙の縁"""
+    x, y = np.meshgrid((np.arange(W) + .5) / W, (np.arange(H) + .5) / H * 2 - 1)
+    t = np.clip(np.sin(np.pi * x) ** .55 * (1 - .35 * x), 0, 1)
+    j = .10 * (vnoise(x * 26, y * 0 + 3, 80 + k, 2) - .5)
+    c = .10 * np.sin(x * 3.0 + k)
+    d = np.abs(y - c)
+    kuchi = .34 * t + j * t
+    mekure = kuchi + (.20 + .40 * vnoise(x * 18, y * 0 + 9 + (y > c) * 7, 84 + k, 2)) * t
+    heat = np.where(d < kuchi, 1.0 - .25 * d / np.maximum(kuchi, 1e-3), .34 + .28 * np.clip((d - kuchi) / np.maximum(mekure - kuchi, 1e-3), 0, 1))
+    al = (d < mekure) & (t > .02)
+    return np.stack([heat, np.where(d < kuchi, .8, 0), np.clip(d / np.maximum(mekure, 1e-3), 0, 1), al.astype(float)], -1)
+
+
+# ================================================================ 影時計
+def hari(W=72, H=576):
+    """影の針。足もとは人の影、さし上げた両腕が細く長く伸び、先は柳の葉。v=0 が足もと、1 が先"""
+    x, v = np.meshgrid((np.arange(W) + .5) / W * 2 - 1, (np.arange(H) + .5) / H)
+    y = v * 9.0                                                                       # ブロック
+    j = .035 * (vnoise(np.sign(x) * 3 + 6, y * 5.5, 91, 2) - .5)
+    ue = np.interp(y, [0, .05, .5, .95, 1.10, 1.45, 1.62, 1.70, 2.3, 4.5, 6.6, 7.2, 7.75, 8.3, 9.0], [.22, .26, .22, .20, .34, .42, .30, .17, .12, .082, .060, .080, .25, .17, .0])
+    atama = np.sqrt(np.clip(.23 ** 2 - (y - 1.92) ** 2, 0, None))
+    w = np.maximum(ue, atama) / .5 + j * (ue > .03)                                    # 半幅 .5 ブロックを 1 とする
+    d = np.abs(x) / np.maximum(w, 1e-3)
+    mata = (y < .92) & (np.abs(x) < .10)                                               # 股の隙間
+    al = (np.abs(x) < w) & ~mata
+    kasure = vnoise(x * 5 + 4, y * 2.2, 93, 3)
+    heat = np.where((w - np.abs(x)) < .055, .56, .10 + .10 * kasure)
+    shin = (np.abs(x) < .030 + .055 * smooth(7.1, 7.7, y) * (1 - smooth(8.2, 8.9, y))) & (y > 2.3)
+    heat = np.where(shin, .90, heat)
+    return np.stack([heat, np.where(shin, .5, 0), np.clip(d, 0, 1), al.astype(float)], -1)
+
+
+def kizami(W=48, H=128, k=0):
+    """地に彫られた刻み。打ち込みが太く、払いが細い"""
+    x, y = np.meshgrid((np.arange(W) + .5) / W * 2 - 1, (np.arange(H) + .5) / H)
+    w = (.62 * (1 - y) ** .55 + .10) * smooth(0, .05, y) * smooth(1.0, .92, y) + .16 * (vnoise(x * 0 + 2 + k * 5, y * 14, 96 + k, 2) - .5)
+    d = np.abs(x + .10 * np.sin(y * 3 + k)) / np.maximum(w, 1e-3)
+    al = (d < 1) & (vnoise(x * 7 + 3, y * 3 + k * 9, 98, 2) > .20 * y)
+    heat = np.where(d > .72, .52, .16 + .16 * vnoise(x * 4, y * 9, 99 + k, 2))
+    return np.stack([heat, np.zeros_like(heat), np.clip(d, 0, 1), al.astype(float)], -1)
+
+
 HIRAKI = (0, .14, .32, .52, .70, .86, 1.0, 1.14)
 
 if __name__ == '__main__':
@@ -144,6 +204,10 @@ if __name__ == '__main__':
     save('hyakume_ookii_shiro', [shiro(256)])
     save('hyakume_ookii_hitomi', [hitomi(224, 0)])
     save('hyakume_ookii_futa', [futa(320, o, 9, 2.0) for o in HIRAKI], 4)
+    save('shouji_washi', [washi()])
+    save('shouji_kire', [kire(k=k) for k in range(3)], 1)
+    save('tokei_hari', [hari()])
+    save('tokei_kizami', [kizami(k=k) for k in range(3)], 3)
     if len(sys.argv) > 1:                                      # 確かめ: 組み合わせた姿
         from PIL import Image
         N = 224

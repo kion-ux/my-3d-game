@@ -2,6 +2,8 @@
 
     tools/dev/heavy.sh python3 tools/nk/content/fx_eiton_plus.py [名前…] [--view 出力先 [--quick]]
 
+shouji / shouji_waku   障子 1枚と、敷居・鴨居・柱の枠
+kagekiri_hasami        黒い和鋏。二枚の刃は ha_r ha_l の骨で開く
 yoru_kyojin   夜の巨人。輪郭だけの人（中身の夜空は client の YoruGl が描く）。首巻の尾が長くなびく。原点は足元の中央、正面 -Z、背丈 127px。
 """
 import math
@@ -281,8 +283,108 @@ def kage_e():
     Image.fromarray((out * 255).astype(np.uint8), 'L').convert('RGB').save(path)
 
 
+# ================================================================ 障子影
+KUROKI = (0x1A0E0C, 0x3E241C, 0x8A5A3C)      # 煤けた建具の木
+KANE = (0x2A1C0C, 0x7A5420, 0xE0B050)        # 引手の金具
+
+
+def _ki(tone=.5, axis='y', seed=0):
+    return P.wood(KUROKI, axis, tone, seed, .8)
+
+
+def shouji():
+    """障子 1枚。幅 43 高さ 50。紙は張らない（光る紙と影は client が描く）。組子は紙の両側へ少し出る"""
+    m = Model('jutsu/shouji', density=2, seed=211, max_size=256)
+    b = m.bone('root', None, (0, 0, 0))
+    w, h = 21.5, 50
+    for s in (1, -1):
+        b.box((s * w, 0, -1.1), (s * (w - 2.3), h, 1.1), _ki(.46, 'y', s + 2))
+    b.box((-w, h - 2.4, -1.0), (w, h, 1.0), _ki(.52, 'x', 3))
+    b.box((-w, 0, -1.0), (w, 2.6, 1.0), _ki(.42, 'x', 4))
+    b.box((-w + 2.2, 2.4, -.45), (w - 2.2, 7.8, .45), _ki(.34, 'x', 5))        # 腰板
+    b.box((-w + 2.2, 7.6, -.9), (w - 2.2, 9.2, .9), _ki(.56, 'x', 6))
+    for x in (-9.6, 0, 9.6):
+        b.box((x - .45, 9.0, -.80), (x + .45, h - 2.2, .80), _ki(.40, 'y', 7))
+    for i in range(5):
+        y = 9.2 + (h - 11.6) * (i + 1) / 6
+        b.box((-w + 2.2, y - .45, -.70), (w - 2.2, y + .45, .70), _ki(.44, 'x', 8 + i))
+    # 引手: 合わせ目の側の縦框に、小さな楕円の金具
+    b.box((w - 2.0, 21.5, -1.35), (w - .4, 26.5, 1.35), P.flat(KANE, .62, edge=.4))
+    b.box((w - 1.6, 22.3, -1.45), (w - .8, 25.7, 1.45), P.flat(KANE, .16, edge=.2))
+    return m
+
+
+def shouji_waku():
+    """障子を受ける枠 1辺ぶん。敷居・鴨居・右の柱。幅 88。床から建つ"""
+    m = Model('jutsu/shouji_waku', density=2, seed=212, max_size=256)
+    b = m.bone('root', None, (0, 0, 0))
+    b.box((-45, 0, -2.4), (45, 1.2, 2.4), _ki(.40, 'x', 1))
+    for z in (-1.3, 1.3):
+        b.box((-44, 1.1, z - .35), (44, 1.35, z + .35), _ki(.12, 'x', 2))      # 溝
+    b.box((-46, 50.2, -2.6), (46, 53.6, 2.6), _ki(.50, 'x', 3))
+    b.box((-47.5, 53.4, -3.2), (47.5, 54.8, 3.2), _ki(.66, 'x', 4))
+    b.box((42.4, 0, -2.6), (47.6, 53.4, 2.6), _ki(.46, 'y', 5))
+    return m
+
+
+# ================================================================ 影切り鋏
+KUROGANE = (0x07070C, 0x1C1C28, 0x565A74)
+HAGANE = (0x3A4058, 0xA8B4CC, 0xFFFFFF)
+SHU = (0x4A0A10, 0xB0241E, 0xF26A48)
+
+
+@P.layer
+def hagane(c, inner):
+    """黒い打ち肌に、刃先だけ研いだ鋼の帯と、波打つ刃文"""
+    c.base(KUROGANE, .42)
+    q = c.P
+    c.tone += (c.n3((.45, .30, .45), 5) - .5) * .34
+    d = q[..., 0] * inner
+    y = q[..., 1]
+    k = np.clip((y - 28) / 36, 0, 1)
+    w = 1.9 - .9 * k + .35 * np.sin(y * .9) + .2 * np.sin(y * 2.3)
+    c.fill(HAGANE, d < w, .56)
+    c.fill(HAGANE, d < w * .42, .96)
+    c.edge = 1.2
+
+
+def hasami():
+    """和鋏。一枚の鉄を曲げたばねと、向かい合う二枚の刃。原点はばねの底、刃先は +Y。長さ 66。左右の半分が別の骨"""
+    m = Model('jutsu/kagekiri_hasami', density=2, seed=213, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    g = P.lacquer(KUROGANE, .46, 1)
+    r.tube([(-7.4, 5.4, 0), (-5.4, 1.2, 0), (0, -.8, 0), (5.4, 1.2, 0), (7.4, 5.4, 0)], [1.5, 1.7, 1.8, 1.7, 1.5], g, segs=8, n=12, squash=1.7, up=(0, 0, 1))
+    for s, nm in ((1, 'ha_r'), (-1, 'ha_l')):
+        b = m.bone(nm, 'root', (s * 5.6, 2.4, 0))
+        z = .85 * s
+        b.tube([(s * 7.2, 4.6, 0), (s * 8.6, 11, 0), (s * 7.8, 19, z * .5), (s * 5.4, 26, z), (s * 5.0, 30, z)], [1.55, 1.7, 1.6, 1.6, 1.8], g, segs=8, n=12, squash=1.7, up=(0, 0, 1))
+        # 朱の糸巻き
+        for i in range(6):
+            t = 9.5 + i * 1.75
+            x = np.interp(t, (4.6, 11, 19, 26), (7.2, 8.6, 7.8, 5.4)) * s
+            b.box((x - 2.05, t - .72, -3.15), (x + 2.05, t + .72, 3.15), P.rope(SHU, pitch=1.2, tone=.52, along='y', seed=i), rot=(0, 0, -s * np.interp(t, (9, 11, 20), (6, 0, -8))))
+        # 刃: 背は外、刃は内。背から切っ先へ反って落ちる
+        so, uchi = [], []
+        for i in range(13):
+            k = i / 12
+            y = 27.5 + 38.5 * k
+            so.append((s * (6.9 + 1.0 * math.sin(k * 2.2) - 6.9 * k ** 3.2), y))
+            uchi.append((s * (.2 - .15 * k), y + 0))
+        for side in (1, -1):
+            gr = []
+            for (xo, y), (xi, _) in zip(so, uchi):
+                xm = xo * .52 + xi * .48
+                gr.append([(xo, y, z + side * .55), (xm, y, z + side * .95), (xi, y, z + side * .10)])
+            if side * s < 0:
+                gr = [r_[::-1] for r_ in gr]
+            b.surface(gr, hagane(s), two_sided=True, density=3)
+        b.surface([[(xo, y, z - .55), (xo, y, z + .55)] for xo, y in so], P.flat(KUROGANE, .72, edge=.2), two_sided=True)
+        m.locator('saki_' + nm[-1], nm, (0, 66, z))
+    return m
+
+
 E = {'kyojin_kage': kage_e}
-MONO = {'yoru_kyojin': (kyojin, kyojin_clips)}
+MONO = {'yoru_kyojin': (kyojin, kyojin_clips), 'shouji': (shouji, None), 'shouji_waku': (shouji_waku, None), 'kagekiri_hasami': (hasami, None)}
 
 
 def view(name, out, quick):

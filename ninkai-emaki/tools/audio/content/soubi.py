@@ -215,7 +215,9 @@ def _(k):
     wash = tvf(noise(s, 10100 + k, .35), 260, 420 + 2700 * e) * e
     foam = tvf(noise(s, 10103 + k, .05), 1500, 4300) * swell(s, .55, 1.6, 1.8) * (.55 + .45 * wobble(s, 46, 1, 10105 + k))
     r = np.random.default_rng(10110 + k)
-    out = wash * 2.6 + foam * .9 + mix(s, (thump(.35, 300, 150, .06, .10), .06, .55))
+    # 刃が水を割るひと打ち → 潮が寄せる → 泡を残して引く
+    slap = tvf(noise(.30, 10107 + k, .1), 520, 900 + 3000 * np.exp(-T(.30) / .05)) * hit(.30, .0015, .055)
+    out = wash * 2.6 + foam * .9 + mix(s, (slap, 0, 3.4), (thump(.35, 300, 150, .06, .10), .01, .75))
     for i in range(8):
         m, f = .16, r.uniform(420, 1050)
         t = T(m)

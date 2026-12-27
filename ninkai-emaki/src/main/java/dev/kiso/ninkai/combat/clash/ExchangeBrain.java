@@ -227,14 +227,15 @@ public final class ExchangeBrain {
 
     private void load(int quicker) {
         Beat b = pattern.beats().get(beat);
+        // 体の都合（拍に合わせる、腕の高さなど）は、間を数える前に聞く
+        if (self instanceof Body body) b = body.adjust(b);
+        now = b;
         int gap = Math.max(3, Math.round(b.gap() * rank.pace())) - quicker;
         float natural = AnimTiming.hit(b.anim(), 4F);
         // 続く打ちは、前の当たりから 1tick 置いて振り始める。最初と溜めは、動きを引き延ばして見せる
         lead = Mth.clamp(beat == 0 ? gap : gap - 1, 2, Math.max(3, Math.round(natural * 1.6F)));
         untilHit = Math.max(2, gap);
         swinging = false;
-        if (self instanceof Body body) now = body.adjust(b);
-        else now = b;
     }
 
     private void attack(ServerLevel level, LivingEntity foe) {

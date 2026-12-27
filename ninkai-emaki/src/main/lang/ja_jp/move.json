@@ -98,6 +98,7 @@
   "ninkai.configuration.move_server.wirePegChakra": "空杭・糸引きのチャクラ",
   "ninkai.configuration.move_server.wirePegs": "空杭の数",
   "ninkai.configuration.move_server.wallMoves": "壁の動き",
+  "ninkai.configuration.move_server.leafPass": "葉くぐり",
   "ninkai.configuration.move_server.waterChakra": "水面のチャクラ消費",
   "ninkai.configuration.move_server.wallStamina": "壁のスタミナ消費",
   "ninkai.configuration.move_server.fall": "落下",

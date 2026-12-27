@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
 public final class ItoStage {
     private static final List<Vec3> WAY = new ArrayList<>();
     private static boolean init, on, down, reel, climb, log;
-    private static int wait, held, at, tick, air;
+    private static int wait, held, at, tick, air, blocked;
     private static double yaw, pitch, yawV;
     // 記録
     private static int shots, pegs, slow, ticks, touch, swingTicks, bumps, longestSlow, slowRun;
@@ -237,6 +237,8 @@ public final class ItoStage {
         } else slowRun = 0;
         if (wait > 0) wait--;
         air = p.onGround() ? 0 : air + 1;
+        blocked = p.horizontalCollision && !down ? blocked + 1 : 0;
+        if (!down) reel(p.onGround() && blocked > 3 || reel && !p.onGround() && blocked > 0); // 行き当たったら、人なら跳ぶ
         if (!down) {
             boolean ready = p.onGround() ? wait == 0 && v.horizontalDistance() > 0.33 || climb && wait == 0 : v.y < (height > 13 ? -0.45 : 0.12) && height < 34 || v.y < 0 && height < 8 || climb && v.y < 0.15;
             if (wait == 0 && ready) {

@@ -8,6 +8,7 @@ import dev.kiso.ninkai.client.fx.wind.WireFx;
 import dev.kiso.ninkai.client.fx.wind.Wires;
 import dev.kiso.ninkai.client.input.ManualWeave;
 import dev.kiso.ninkai.client.input.MoveClientConfig;
+import dev.kiso.ninkai.mobility.LeafPass;
 import dev.kiso.ninkai.mobility.Mobility;
 import dev.kiso.ninkai.mobility.MobilityConfig;
 import dev.kiso.ninkai.mobility.WallProbe;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -374,7 +376,7 @@ public final class WireEngine {
         double floor = -1.0E9;
         for (int i = 0; i <= 4; i++) {
             Vec3 q = p.position().add(dir.scale(i * 0.4)).add(0, 1, 0);
-            BlockHitResult r = p.level().clip(new ClipContext(q, q.add(0, -60, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
+            BlockHitResult r = p.level().clip(new ClipContext(q, q.add(0, -60, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));
             if (r.getType() != HitResult.Type.MISS && r.getLocation().y < q.y - 0.01) floor = Math.max(floor, r.getLocation().y);
         }
         l.goal = Mth.clamp(l.at.y - floor - WireRules.GRIP - 2.3, 3.5, l.len);
@@ -414,7 +416,7 @@ public final class WireEngine {
     private static void corner(LocalPlayer p, Line l, int h) {
         Vec3 grip = WireRules.grip(p);
         if (WireSearch.clear(p, grip, l.at)) return;
-        BlockHitResult r = p.level().clip(new ClipContext(grip, l.at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        BlockHitResult r = p.level().clip(new ClipContext(grip, l.at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, LeafPass.PIERCE));
         Vec3 at = r.getLocation().add(Vec3.atLowerCornerOf(r.getDirection().getNormal()).scale(0.08));
         double cut = at.distanceTo(l.at);
         if (cut < 0.5) return;

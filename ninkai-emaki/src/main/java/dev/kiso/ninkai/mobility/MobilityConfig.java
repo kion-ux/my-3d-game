@@ -21,6 +21,7 @@ public final class MobilityConfig {
     private static final ModConfigSpec.DoubleValue CHARGED_JUMP;
     private static final ModConfigSpec.BooleanValue WATER;
     private static final ModConfigSpec.BooleanValue WALL;
+    private static final ModConfigSpec.BooleanValue LEAVES;
     private static final ModConfigSpec.DoubleValue WATER_CHAKRA;
     private static final ModConfigSpec.DoubleValue WALL_STAMINA;
     private static final ModConfigSpec.DoubleValue SAFE_FALL;
@@ -63,6 +64,7 @@ public final class MobilityConfig {
         b.pop().translation(T + "surface").push("surface");
         WATER = b.comment("水上走りを許可").translation(T + "waterRun").define("waterRun", true);
         WALL = b.comment("壁走り・駆け上がり・張り付きを許可").translation(T + "wallMoves").define("wallMoves", true);
+        LEAVES = b.comment("葉くぐり: 走る・跳ぶ・糸で渡る間は、木の葉が体を止めない").translation(T + "leafPass").define("leafPass", true);
         WATER_CHAKRA = b.comment("水面に立つ間のチャクラ消費（毎秒）").translation(T + "waterChakra").defineInRange("waterChakra", 1.2, 0.0, 50.0);
         WALL_STAMINA = b.comment("壁にいる間のスタミナ消費（毎秒）").translation(T + "wallStamina").defineInRange("wallStamina", 9.0, 0.0, 100.0);
         b.pop().translation(T + "fall").push("fall");
@@ -107,6 +109,7 @@ public final class MobilityConfig {
     public static double chargedJump() { return get(CHARGED_JUMP); }
     public static boolean waterRun() { return get(WATER); }
     public static boolean wallMoves() { return get(WALL); }
+    public static boolean leafPass() { return get(LEAVES); }
     public static float waterChakra() { return get(WATER_CHAKRA).floatValue(); }
     public static float wallStamina() { return get(WALL_STAMINA).floatValue(); }
     public static float safeFall() { return get(SAFE_FALL).floatValue(); }

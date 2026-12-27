@@ -5,6 +5,8 @@ import static dev.kiso.ninkai.world.chikei.Nami.clamp;
 import static dev.kiso.ninkai.world.chikei.Nami.step;
 
 import javax.annotation.Nullable;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** 1チャンク分の、1ブロックごとの地面。山と谷と岩はここで、段や庇のある立体になる。 */
@@ -213,6 +215,24 @@ public final class Tile {
             if (!(drop && wall && Nami.unit(land.seed + 95, x, z) < 0.7)) return null;
         }
         return land.strata.rock(y + dip[i], Nami.hash(land.seed + 96, x * 31 + y, z), sandy);
+    }
+
+    /**
+     * 中くらいの坂の、段の縁になる表土。草の土は横腹が茶色く見えるので、急になるほど苔や岩に替わる。
+     * 草の生えない所（雪の積もる寒さ・高い岩場）は岩だけにする
+     */
+    @Nullable
+    BlockState edge(int x, int y, int z, Biome b) {
+        int i = (z & 15) << 4 | x & 15;
+        if (y < bot[i] || y > top[i] || m[i] < 0.25F) return null;
+        if (slope[i] * m[i] < 0.12) return null;
+        double steep = slope[i] * m[i] + 0.16 * at(land.seed + 97, x, z, 11);
+        if (steep < 0.26 || inside(i, y) <= 0 || inside(i, y + 1) > 0 || !open(x, y, z)) return null;
+        double u = Nami.unit(land.seed + 99, x * 7 + y, z);
+        if (u > (steep - 0.22) / 0.26) return null;
+        boolean bleak = y > 150 || b.getBaseTemperature() < 0.15F;
+        if (bleak || u < (steep - 0.62) * 0.9) return land.strata.rock(y + dip[i], Nami.hash(land.seed + 96, x * 31 + y, z), false);
+        return Blocks.MOSS_BLOCK.defaultBlockState();
     }
 
     /** 横のどこかが空いているか */

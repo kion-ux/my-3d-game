@@ -46,12 +46,12 @@ public final class Sunanoshiro extends Jutsu {
 
     @Override
     public void execute(JutsuContext ctx) {
-        Vec3 f = ctx.forward(), at = ctx.groundOr(ctx.caster.position().add(f.scale(2.6)).add(0, 0.6, 0), 1, 3);
+        Vec3 f = ctx.forward(), at = ctx.groundOr(ctx.caster.position().add(f.scale(3.0)).add(0, 0.6, 0), 1, 3);
         float yaw = (float) (Mth.atan2(f.z, f.x) * Mth.RAD_TO_DEG) - 90F;
         ctx.fxOn("oke").pos(at).dir(f).range(48).send();
         ctx.later(NUKU, () -> {
             S s = new S();
-            JutsuZone.make(ctx, "saton/sunanoshiro/shiro").cylinder(1.2F, 2.5F).param(param(yaw, HEI)).life(NAGASA).fade(KUZURE).every(0).filter(t -> false)
+            JutsuZone.make(ctx, "saton/sunanoshiro/shiro").cylinder(1.0F, 2.0F).param(param(yaw, HEI)).life(NAGASA).fade(KUZURE).every(0).filter(t -> false)
                 .onTick(z -> shiro(z, s, yaw)).place(at);
         });
     }
@@ -128,7 +128,7 @@ public final class Sunanoshiro extends Jutsu {
             }
             double gap = Math.hypot(e.getX() - at.x, e.getZ() - at.z) - e.getBbWidth() * 0.5;
             boolean furu = e instanceof Player && e.swinging && e.getLookAngle().dot(at.add(0, 1.2, 0).subtract(e.getEyePosition()).normalize()) > 0.75;
-            if (gap > 2.1 || !yoru && !furu || e.hasEffect(NkEffects.BOUND) || e.hasEffect(NkEffects.STAGGER) || z.level().getGameTime() - s.tataita < 16) continue;
+            if (gap > 1.9 || !yoru && !furu || e.hasEffect(NkEffects.BOUND) || e.hasEffect(NkEffects.STAGGER) || z.level().getGameTime() - s.tataita < 16) continue;
             s.tataita = z.level().getGameTime();
             if (yoru) e.swing(InteractionHand.MAIN_HAND, true);
             s.hei = Math.max(0, s.hei - 3);

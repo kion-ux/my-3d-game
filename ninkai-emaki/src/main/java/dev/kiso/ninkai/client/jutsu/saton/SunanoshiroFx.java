@@ -27,7 +27,8 @@ final class SunanoshiroFx {
     private static final FxRamp SUNA = FxRamp.stops(0F, 0x4A3520, 0.35F, 0xA88450, 0.7F, 0xE4C890, 1F, 0xFFF6DE), AWA = FxRamp.stops(0F, 0xCDB283, 0.5F, 0xF4E4BE, 1F, 0xFFFFFF);
     private static final FxRamp NAWA = FxRamp.stops(0F, 0x3A2412, 0.5F, 0x8A6236, 1F, 0xD8B47A);
     /** 兵の背丈（ブロック）を模型の 16px あたりに直した大きさ */
-    private static final float SEI = 0.30F;
+    /** 城の大きさ。術者の目の前で、向こうの敵を隠さない高さ */
+    private static final float SEI = 0.30F, OOKISA = 0.80F;
     private static final List<Shiro> IMA = new ArrayList<>();
 
     private SunanoshiroFx() {}
@@ -64,7 +65,7 @@ final class SunanoshiroFx {
         FxStyle hada = FxStyle.tile("noise", "flow").uvA(4, 2).uvB(3, 1).ramp(SUNA).glow(0).bloom(0).lit(0.9F).soft(0).solid(true).edgeSoft(0.1F);
         c.draw(NUKU + 1, (d, t, age) -> {
             float k = CoreCurve.out(age / 9F), pon = age > NUKU - 3 ? 1 - 0.16F * Mth.sin((age - NUKU + 3) / 3F * Mth.PI) : 1;
-            d.at(at).lathe(hada.erode(1 - k), 20, 6, (u, v, m) -> m.set(v > 0.86F ? 1.05F * (1 - v) / 0.14F : 1.35F - 0.30F * v, Math.min(v, 0.86F) * 0.9F * k * pon, 1, 0.5F + 0.2F * v + 0.05F * Mth.sin(u * 40)));
+            d.at(at).lathe(hada.erode(1 - k), 20, 6, (u, v, m) -> m.set(OOKISA * (v > 0.86F ? 1.05F * (1 - v) / 0.14F : 1.35F - 0.30F * v), OOKISA * Math.min(v, 0.86F) * 0.9F * k * pon, 1, 0.5F + 0.2F * v + 0.05F * Mth.sin(u * 40)));
         });
         c.emit("sand_grain").ramp(SUNA).lit(0.8F).at(at.add(0, 0.05, 0)).ring(2.6F, 0.7F).outward().speed(-0.26F, -0.12F).lift(0.03F).gravity(0.012F).life(8, 13).size(0.03F, 0.07F).pickFrame().rate(8, 9);
     }
@@ -91,7 +92,7 @@ final class SunanoshiroFx {
             f = Vec3.directionFromRotation(0, Math.round(z.fxParam()) % 360);
             r = new Vec3(-f.z, 0, f.x);
             IMA.add(this);
-            Vec3 m = at.add(f.scale(0.95));
+            Vec3 m = at.add(f.scale(0.95 * OOKISA));
             for (int i = 0; i < HEI; i++) {
                 p[i] = new double[] {m.x, 0, m.z};
                 o[i] = p[i].clone();
@@ -113,7 +114,7 @@ final class SunanoshiroFx {
 
         /** 列の中の持ち場 */
         private Vec3 mochiba(int i) {
-            return at.add(f.scale(1.95 + 0.52 * (i / 6))).add(r.scale((i % 6 - 2.5) * 0.46 + (i / 6 % 2 == 0 ? 0 : 0.1)));
+            return at.add(f.scale(1.65 + 0.52 * (i / 6))).add(r.scale((i % 6 - 2.5) * 0.46 + (i / 6 % 2 == 0 ? 0 : 0.1)));
         }
 
         // -------------------------------------------------- 命令
@@ -171,7 +172,7 @@ final class SunanoshiroFx {
 
         void tataku(FxContext c) {
             yureru = age;
-            Vec3 q = at.add(c.dir.scale(0.8)).add(0, 1.1, 0);
+            Vec3 q = at.add(c.dir.scale(0.65)).add(0, 0.9, 0);
             NkSounds.play(c.level, q, "saton.shiro.tataku", 1.6F, 0.95F + 0.1F * c.random.nextFloat());
             c.emit("sand_grain").ramp(SUNA).lit(0.8F).at(q).sphere(0.35F).dir(c.dir.add(0, 0.3, 0), 60).speed(0.05F, 0.18F).gravity(0.035F).bounce(0.3F).life(10, 18).size(0.03F, 0.08F).pickFrame().burst(26);
         }
@@ -306,7 +307,7 @@ final class SunanoshiroFx {
             float y = t - yureru, yure = y < 9 ? 4.5F * Mth.sin(y * 1.9F) * (1 - y / 9F) : 0;
             if (t < 17) shiro.play("sunanoshiro/nuku");
             else shiro.play("sunanoshiro/hatameku");
-            d.at(at.x, yuka - 0.02 - 0.5 * k, at.z).face(f).rotZ(yure + 9 * k).scale(1 + 0.30F * k, 1 - 0.72F * k, 1 + 0.30F * k);
+            d.at(at.x, yuka - 0.02 - 0.5 * k, at.z).face(f).rotZ(yure + 9 * k).scale(OOKISA * (1 + 0.30F * k), OOKISA * (1 - 0.72F * k), OOKISA * (1 + 0.30F * k));
             shiro.draw(d, 1, shiro.plain().lit(1).glow(0).bloom(0).edgeSoft(0.12F).erode(Math.max(0, k * 1.2F - 0.25F)));
         }
 

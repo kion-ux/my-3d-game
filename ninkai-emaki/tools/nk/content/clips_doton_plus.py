@@ -163,5 +163,47 @@ def jutsu_shougidaoshi():
     return c
 
 
+# ================================================================ 土俵・四股踏み
+def jutsu_dohyou():
+    """両掌を地に打つ(1.6) → 立ちながら塩を大きくまく(10) → 腰を割って右足を高く上げ(20)、踏む(24) → 左(36→40) → 右(52→56) → 腰を割ったまま両手を膝に(58〜) → 構えへ"""
+    c = cast('jutsu_dohyou', 74, fade=(1, 7))
+    b = dict(STAND, reachw_r=1, reachw_l=1, elbow_r=0, elbow_l=0)
+    c.key(0, b, SEAL, hips_pos=(0, -1.0, 0), head=(6, 0, 0))
+    c.key(1.8, b, hips=(-34, 0, 0), hips_pos=(0, -7.6, 1.4), torso=(-22, 0, 0), chest=(-16, 0, 0), head=(46, 0, 0), foot_r=(4.4, 0, 1.4, 0, 34), foot_l=(-4.4, 0, 1.0, 0, 34), reach_r=(3.4, .8, -10.0), reach_l=(-3.4, .8, -10.0), elbow_r=30, elbow_l=30, ease='out_expo')
+    c.hold(1.8, 4.4, dict(hips_pos=(0, .4, 0)))
+    # 塩: 右手を後ろの下から、前の上へ
+    c.key(7.6, b, hips=(0, -26, 0), hips_pos=(0, -2.2, 1.4), torso=(2, -10, 0), chest=(4, -24, 0), head=(-2, 52, 0), foot_r=(4.0, 0, 3.0, 0, 44), foot_l=(-3.2, 0, -2.6, 0, 8), reach_r=(9.0, 9.0, 7.0), reach_l=(-5.0, 15.0, -7.0), elbow_r=20, elbow_l=20, ease='inout_quad')
+    c.key(10.6, b, hips=(4, 22, 0), hips_pos=(0, -.6, -1.8), torso=(6, 10, 0), chest=(12, 22, 0), head=(4, -48, 0), foot_r=(3.8, 1.0, 3.6, -16, 40), foot_l=(-3.2, 0, -4.2, 0, 8), reach_r=(6.4, 33.4, -8.0), reach_l=(-7.4, 12.0, 1.6), elbow_r=10, elbow_l=24, ease='out_expo')
+    # 腰を割る形。両手は膝の上
+    W = dict(STAND, hips=(-12, 0, 0), hips_pos=(0, -6.4, 1.2), torso=(-8, 0, 0), chest=(-4, 0, 0), head=(20, 0, 0), foot_r=(7.6, 0, .4, 0, 46), foot_l=(-7.6, 0, .4, 0, 46), reach_r=(8.4, 7.6, -5.0), reach_l=(-8.4, 7.6, -5.0), reachw_r=1, reachw_l=1, elbow_r=34, elbow_l=34)
+    c.key(14.6, W, ease='inout_sine')
+    def step(t0, t1, side):
+        """片足に乗って、もう片足を横へ高く。上げきった所で一瞬とまり、落とす"""
+        m = side
+        up = dict(W, hips=(-2, 0, 27 * m), hips_pos=(-6.2 * m, -1.2, .4), torso=(-2, 0, -4 * m), chest=(0, 0, -8 * m), head=(8, 0, -12 * m))
+        q, z = ('r', 'l') if m > 0 else ('l', 'r')
+        up['foot_' + z] = (-6.6 * m, 0, .4, 0, 40)
+        up['foot_' + q] = (12.6 * m, 13.6, -1.0, -8, 40)
+        up['reach_' + z] = (-9.0 * m, 8.6, -4.0)
+        up['reach_' + q] = (12.2 * m, 17.4, -4.6)
+        c.key(t0, up, ease='inout_sine')
+        c.key(t0 + 1.8, up, hips=(-2, 0, 29 * m), hips_pos=(-6.4 * m, -1.0, .4), ease='out_sine')
+        c.key(t1, W, hips_pos=(1.0 * m, -7.0, .8), head=(22, 0, 0), ease='in_cubic')
+        c.key(t1 + 1.4, W, hips_pos=(.6 * m, -8.2, 1.0), hips=(-16, 0, 0), torso=(-12, 0, 0), chest=(-8, 0, 0), head=(32, 0, 0), ease='out_expo')
+        c.key(t1 + 5, W, ease='inout_sine')
+    step(20, 24, 1)
+    step(36, 40, -1)
+    step(52, 56, 1)
+    c.hold(61, 66, dict(hips_pos=(0, .3, 0)))
+    c.key(74, STAND, reachw_r=0, reachw_l=0, reach_r=(5, 12, -1), reach_l=(-5, 12, -1), elbow_r=0, elbow_l=0, ease='inout_sine')
+    KR, KL = ((8.4, -11.0, -10.0), (12.4, -16, -2), 60), ((-8.4, -11.0, -10.0), (-12.4, -16, -2), 60)
+    c.view('r', [(0, (1.6, -3.6, -10.8), (8, -10, -4.4), 10), (1.8, (4.4, -9.2, -12.0), (8.6, -13.0, -4.4), 80, 'out_expo'), (7.6, (11, -9, -6), (14, -14, 0), 60, 'inout_sine'), (10.6, (6.4, 2.0, -12.4), (11, -6, -5), 40, 'out_expo'), (15, *KR, 'inout_sine'),
+                 (21, (10.6, -6.6, -10.4), (14.6, -11, -3), 60, 'inout_sine'), (24, (8.2, -12.2, -9.6), (12.4, -17, -2), 60, 'in_cubic'), (29, *KR, 'out_sine'), (53, (10.6, -6.6, -10.4), (14.6, -11, -3), 60, 'inout_sine'), (56, (8.2, -12.2, -9.6), (12.4, -17, -2), 60, 'in_cubic'), (61, *KR, 'out_sine'), (72, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, (-1.6, -3.6, -10.8), (-8, -10, -4.4), 10), (1.8, (-4.4, -9.2, -12.0), (-8.6, -13.0, -4.4), 80, 'out_expo'), (7.6, (-9, -11, -8), (-13, -16, -2), 60, 'inout_sine'), (15, *KL, 'inout_sine'),
+                 (37, (-10.6, -6.6, -10.4), (-14.6, -11, -3), 60, 'inout_sine'), (40, (-8.2, -12.2, -9.6), (-12.4, -17, -2), 60, 'in_cubic'), (45, *KL, 'out_sine'), (72, *FP_OFF_L, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [1.8, 2.4, 0, 0, 'out_expo'], [7, 0, 0, 0, 'inout_sine'], [10.6, -.8, .8, 0, 'out_expo'], [15, 0, 0, 0, 'inout_sine'], [21, 0, 0, -2.6, 'inout_sine'], [24, 1.6, 0, .4, 'in_cubic'], [29, 0, 0, 0, 'out_sine'], [37, 0, 0, 2.6, 'inout_sine'], [40, 1.6, 0, -.4, 'in_cubic'], [45, 0, 0, 0, 'out_sine'], [53, 0, 0, -3.0, 'inout_sine'], [56, 2.2, 0, .5, 'in_cubic'], [61, 0, 0, 0, 'out_sine']])
+    return c
+
+
 def clips():
-    return {f.__name__: f() for f in (jutsu_kunibiki_nage, jutsu_kunibiki_hold, jutsu_kunibiki_hiku, jutsu_kunibiki_seou, jutsu_kunibiki_musubu, jutsu_shougidaoshi)}
+    return {f.__name__: f() for f in (jutsu_kunibiki_nage, jutsu_kunibiki_hold, jutsu_kunibiki_hiku, jutsu_kunibiki_seou, jutsu_kunibiki_musubu, jutsu_shougidaoshi, jutsu_dohyou)}

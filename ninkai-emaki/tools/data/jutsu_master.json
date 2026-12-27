@@ -5462,7 +5462,7 @@
   "type": "INSTANT",
   "chakra": 38,
   "cooldown": 240,
-  "pose": "cast_fist",
+  "pose": "jutsu_dohyou",
   "ai": [
    0,
    8

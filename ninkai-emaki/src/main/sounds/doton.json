@@ -848,5 +848,62 @@
         "attenuation_distance": 120
       }
     ]
+  },
+  "doton.dohyou.agaru": {
+    "subtitle": "subtitles.ninkai.doton.dohyou.agaru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/dohyou/agaru",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "doton.dohyou.shio": {
+    "subtitle": "subtitles.ninkai.doton.dohyou.shio",
+    "sounds": [
+      {
+        "name": "ninkai:doton/dohyou/shio",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "doton.dohyou.shiko": {
+    "subtitle": "subtitles.ninkai.doton.dohyou.shiko",
+    "sounds": [
+      {
+        "name": "ninkai:doton/dohyou/shiko_1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:doton/dohyou/shiko_2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:doton/dohyou/shiko_3",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "doton.dohyou.nokoru": {
+    "subtitle": "subtitles.ninkai.doton.dohyou.nokoru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/dohyou/nokoru_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doton/dohyou/nokoru_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "doton.dohyou.nanori": {
+    "subtitle": "subtitles.ninkai.doton.dohyou.nanori",
+    "sounds": [
+      {
+        "name": "ninkai:doton/dohyou/nanori",
+        "attenuation_distance": 80
+      }
+    ]
   }
 }

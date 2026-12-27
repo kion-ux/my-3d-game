@@ -80,7 +80,52 @@ def koma_moji(n=64, z=6):
     save('koma_moji', H, np.zeros_like(H), O, A, 4, 2)
 
 
-NAMES = {'tsuna': tsuna, 'koma_moji': koma_moji}
+def gunbai(n=128, z=5):
+    """軍配。黒漆に金の日月、朱の組紐。色の段: 0=黒漆 .45=朱 .62〜1=金"""
+    from PIL import ImageDraw, ImageFilter
+    N = n * z
+    P = lambda *p: [(x * N, y * N) for x, y in p]
+    def lay(f):
+        im = Image.new('L', (N, N))
+        f(ImageDraw.Draw(im))
+        return np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
+    def leaf(k):
+        # 瓢の形: 上の大きなふくらみ、くびれ、下のふくらみ
+        q = []
+        for i in range(121):
+            t = i / 120
+            w = (.30 * np.sin(np.pi * min(1, t / .60)) ** .62 if t < .52 else 0)
+            w = max(w, .235 * np.sin(np.pi * np.clip((t - .44) / .56, 0, 1)) ** .70)
+            q.append((t, max(0, w) * k))
+        y = lambda t: .05 + .60 * (.5 + (t - .5) * (1 - (1 - k) * .9))
+        return P(*[(.5 - w, y(t)) for t, w in q], *[(.5 + w, y(t)) for t, w in reversed(q)])
+    body = lay(lambda d: d.polygon(leaf(1), fill=255))
+    inner = lay(lambda d: d.polygon(leaf(.88), fill=255))
+    spine = lay(lambda d: d.rectangle([.487 * N, .04 * N, .513 * N, .97 * N], fill=255))
+    grip = lay(lambda d: d.rounded_rectangle([.474 * N, .66 * N, .526 * N, .97 * N], .02 * N, fill=255))
+    sun = lay(lambda d: d.ellipse([.40 * N, .145 * N, .60 * N, .345 * N], fill=255))
+    moon = lay(lambda d: d.ellipse([.42 * N, .435 * N, .58 * N, .595 * N], fill=255)) - lay(lambda d: d.ellipse([.455 * N, .42 * N, .60 * N, .565 * N], fill=255))
+    def cords(d):
+        for sx, x in ((-1, .30), (1, .66)):
+            d.line(P((.5, .70), (.5 + sx * .07, .76), (x + .02, .80), (x + .02, .86)), fill=255, width=int(.022 * N), joint='curve')
+            d.polygon(P((x - .008, .85), (x + .048, .85), (x + .072, .98), (x - .032, .98)), fill=255)
+    cord = lay(cords)
+    g = fbm(n, 8, 7)
+    H = np.full((n, n), .02)
+    A = np.clip(np.maximum.reduce([body, spine, grip, cord]), 0, 1)
+    H = np.where(cord > .5, .40 + .16 * g, H)
+    H = np.where(body > .5, .70 + .22 * g, H)
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    sheen = np.clip(1 - abs((xx + yy * .5) - .62) / .10, 0, 1)
+    H = np.where(inner > .5, .05 + .15 * sheen + .06 * g, H)
+    H = np.where(np.clip(moon, 0, 1) > .5, .84 + .12 * g, H)
+    H = np.where(sun > .5, .74 + .26 * np.clip(1.3 - 2.6 * np.hypot(xx - .47, yy - .21) / .2, 0, 1), H)
+    H = np.where(spine > .5, .66 + .2 * g, H)
+    H = np.where(grip > .5, np.where((yy * n).astype(int) % 6 < 2, .30, .50), H)
+    save('gunbai', H, np.zeros_like(H), fbm(n, 8, 17), (A > .5).astype(float), 1, 1)
+
+
+NAMES = {'tsuna': tsuna, 'koma_moji': koma_moji, 'gunbai': gunbai}
 
 if __name__ == '__main__':
     for k in sys.argv[1:] or NAMES:

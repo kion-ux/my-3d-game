@@ -17,5 +17,6 @@ public final class DotonFx {
         YamakuzushiFx.register();
         KunibikiFx.register();
         ShougidaoshiFx.register();
+        DohyouFx.register();
     }
 }

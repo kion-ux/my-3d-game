@@ -123,3 +123,47 @@ def shougidaoshi():
     for p, w in (([(6, 17), (14, 18), (21, 25)], 2.0), ([(1, 29), (7, 30), (12, 36)], 1.6)):
         ic.fill(Ribbon(p, [.4, w, .4]).mask, P.SAND, .95)
     return ic
+
+
+TUTIY = ramp('#3a2416 #6e4a2c #a87c4e #d2ab78 #f0d8a8')
+
+
+@icon('doton/dohyou')
+def dohyou():
+    # 俵の輪の真ん中に、振り下ろされた大きな足。上に紫の幕と、赤と白の房
+    ic = Icon(ink(SC, 311, (32, 30), 'splash', power=1.15))
+    r = Layer()
+    r.fill(oval((32, 50), 31, 13.5), TUTIY, .20, line=1.2, ink=INKC)
+    r.fill(oval((32, 46.5), 30, 12.5), TUTIY, np.clip(.72 - .018 * (YY - 36), .3, .95), line=1.0, ink=INKC)
+    for i in range(18):
+        a = math.radians(i * 20 + 6)
+        x, y = 32 + 27 * math.cos(a), 46.5 + 10.4 * math.sin(a)
+        dx, dy = -math.sin(a) * 4.0, math.cos(a) * 1.7
+        r.fill(line([(x - dx, y - dy), (x + dx, y + dy)], 4.6), WARA, np.clip(.62 - .05 * (YY - y), .2, .95), line=1.0, ink=INKC)
+    r.outline(INKC, 1.2)
+    ic.put(r, shadow=.3)
+    # 踏んだ衝撃: 床の割れ目
+    c = Layer()
+    for p in ([(32, 47), (22, 45), (15, 47)], [(33, 48), (44, 50), (50, 48)], [(31, 48), (27, 53), (20, 54)], [(34, 47), (41, 43), (48, 43)]):
+        c.fill(line(p, 1.5), '#1c0e08 #3a2010', .2)
+    ic.put(c)
+    f = Layer()
+    f.fill(poly([(25, -3), (41, -3), (40.4, 18), (39.6, 36), (26, 36), (24.6, 18)]), '#141a2c #26304c #46567c #7888ac', np.clip(.55 - .035 * abs(XX - 30) + .10 * np.sin(YY * .7 + XX * .3), .05, .95), line=1.2, ink=INKC)
+    for y in (24, 28.6, 33.2):
+        f.fill(line([(25.4, y), (40, y - 2.2)], 2.6), '#8c8468 #cfc6a8 #f4eed8', np.clip(.8 - .05 * (XX - 25), .2, 1), line=.7, ink=INKC)
+    f.fill(poly([(24.4, 36), (41, 36), (45.6, 42), (47.4, 46.6), (45.6, 48.4), (22.6, 48.4), (21.6, 44)]), '#141a2c #26304c #46567c #7888ac', np.clip(.75 - .06 * (YY - 36), .1, .95), line=1.2, ink=INKC)
+    f.rim('#c6d4f0', .5)
+    f.outline(INKC, 1.4)
+    ic.put(f, shadow=.4)
+    m = Layer()
+    m.fill(blob([(-2, -2, 1), (66, -2, 1), (66, 13, 1), (56, 8.6), (45, 6.4, 1), (45, 6.4, 1), (32, 12.6), (19, 6.4, 1), (19, 6.4, 1), (8, 8.6), (-2, 13, 1)]), '#24103c #4a2474 #7e4ca8 #b890d4', np.clip(.55 + .25 * np.sin(XX * .85), .05, .95), line=1.2, ink=INKC)
+    ic.put(m, shadow=.3)
+    t = Layer()
+    for x, col in ((8, '#5c0e0c #b02418 #e86038 #ffc098'), (56, '#8c8676 #cfc8b6 #f2eede #ffffff')):
+        t.fill(poly([(x - 1.6, 4), (x + 1.6, 4), (x + 4.6, 30), (x - 4.6, 30)]), col, np.clip(.6 - .10 * (XX - x) + .12 * np.sin(XX * 2.4), .05, .97), line=1.0, ink=INKC)
+        t.fill(oval((x, 6), 2.8, 2.6), col, .8, line=.9, ink=INKC)
+    t.outline(INKC, 1.2)
+    ic.put(t, shadow=.3)
+    for p, w in (([(20, 40), (13, 34), (11, 36)], 2.0), ([(48, 40), (54, 35), (56, 37)], 2.0)):
+        ic.fill(Ribbon(p, [.4, w, .4]).mask, P.SAND, .95)
+    return ic

@@ -97,6 +97,7 @@ final class KagerouGiriFx {
         c.emit("smoke_poof_b").ramp(c.dustRamp(to)).matte().at(to.add(0, 0.08, 0)).dir(f.add(0, 0.25, 0), 40).speed(0.05F, 0.20F).drag(0.86F).life(10, 20).size(0.14F, 0.34F).alpha(0.7F, Curve.HOLD_FADE).rotation(0, 360).burst(9);
         c.debris(to.add(0, 0.1, 0), f.add(0, 0.6, 0), 30, 0.22F, 5, 0.16F);
         if (c.mine()) c.after(2, () -> Stage.hush(YAKE - NUKE - 4));
+        if (c.mine()) saki(c, who);
         // 指の火: 立てた指に残り火がともり、振り払って消える
         FxAnchor hand = c.bone("hand_r");
         FxPose p = new FxPose();
@@ -131,6 +132,29 @@ final class KagerouGiriFx {
             if (!hand.resolve(1, p)) return;
             Vec3 at = p.view ? c.entity().getEyePosition().add(who.getLookAngle().scale(0.8)).add(0, -0.3, 0) : p.pos();
             c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(1).at(at).dir(new Vec3(-f.z, -0.35, f.x), 28).speed(0.10F, 0.30F).gravity(0.02F).drag(0.92F).bounce(0.3F).life(8, 20).size(0.015F, 0.04F).streak(1.4F).burst(14);
+        });
+    }
+
+    /** 一人称: 斬り口は背の敵だけで終わらず、向いている先の景色まで続いている。灼けた線が目の前を渡り、景色が一瞬ずれる */
+    private static void saki(FxContext c, LivingEntity who) {
+        Vec3 f = c.dir, r = new Vec3(-f.z, 0, f.x);
+        float th = 21 * Mth.DEG_TO_RAD, half = 4.6F, burst = MOE - NUKE;
+        Vec3 L = r.scale(Mth.cos(th)).add(0, Mth.sin(th), 0);
+        FxStyle hot = FxStyle.strip().ramp(HI).glow(0.8F).bloom(0.8F).soft(0), star = FxStyle.flare().ramp(HI).heat(1.5F).glow(1).bloom(1).soft(0);
+        FxPath path = new FxPath();
+        c.draw(MOE - NUKE + 6, (d, t, a) -> {
+            float yaku = CoreCurve.clamp((a - (YAKE - NUKE) - 1.2F) / 2.6F), slide = a - (ZURE - NUKE), after = a - burst;
+            if (yaku <= 0 || !who.isAlive() || !FxAnchor.firstPerson(who)) return;
+            Vec3 o = who.getEyePosition(d.partial()).add(f.scale(6)).add(0, -0.45, 0), A = o.subtract(L.scale(half)), B = o.add(L.scale(half));
+            float cool = CoreCurve.smooth((after + 1) / 5);
+            path.clear();
+            for (int i = 0; i <= 16; i++) {
+                float v = i / 16F * yaku;
+                path.add(A.lerp(B, v), 0.022F * Mth.sin(Mth.PI * (0.02F + 0.96F * v)));
+            }
+            d.ribbon(hot.heat(1.4F - 0.8F * cool).erode(cool), path);
+            if (yaku < 1) d.billboard(star, A.lerp(B, yaku), 0.55F, a * 30);
+            if (slide > 0 && after < 3) Zure.cut(A, B, 0.30F * CoreCurve.back(slide / 1.6F) * (after > 0 ? 1 - CoreCurve.in(after / 3) : 1), 3.0F, after > 0 ? 0 : 0.7F);
         });
     }
 

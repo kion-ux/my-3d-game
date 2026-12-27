@@ -160,7 +160,7 @@ public final class Ame {
             s[3] += go;
             if (s[3] > 7) it.remove();
         }
-        if (rate > 0.15F) for (int i = 0; i < 48 * amount * rate; i++) {
+        if (go > 0.15F) for (int i = 0; i < 48 * amount * go; i++) {
             double x = c.x + (r.nextGaussian()) * 6.5, z = c.z + (r.nextGaussian()) * 6.5;
             int y = top(l, Mth.floor(x), Mth.floor(z));
             if (Math.abs(y - c.y) < 12) SPLASH.add(new float[] {(float) (x - Math.floor(c.x)), y + 0.02F, (float) (z - Math.floor(c.z)), 0, r.nextFloat(), (float) Math.floor(c.x), (float) Math.floor(c.z)});
@@ -203,7 +203,8 @@ public final class Ame {
         veil(k, v, (float) wrap(down, 1024), c);
         RenderSystem.setShaderTexture(0, DROP);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        float speed = Math.abs(v), still = Mth.clamp(1 - speed * 2.2F, 0, 1), lean = 0.05F * v;
+        float speed = Math.abs(v), still = Mth.clamp(1 - speed * 2.2F, 0, 1), lean = 0.05F * speed;
+        boolean rising = v < 0;
         for (int i = 0; i < N * k; i++) {
             boolean near = i < NEAR;
             float w = near ? W0 : W1, h = near ? H0 : H1, own = 0.85F + 0.3F * HS[i];
@@ -211,12 +212,15 @@ public final class Ame {
             double x = wrap(HX[i] * w - c.x + w / 2, w) - w / 2, z = wrap(HZ[i] * w - c.z + w / 2, w) - w / 2, yy = y - c.y;
             double d = Math.sqrt(x * x + yy * yy + z * z);
             if (d < 0.45 || !near && d < W0 / 2 - 1.5) continue;
-            if (y < top(mc.level, Mth.floor(x + c.x), Mth.floor(z + c.z))) continue;
+            double over = y - top(mc.level, Mth.floor(x + c.x), Mth.floor(z + c.z));
+            if (over < 0) continue;
+            // 昇る雨は、水から離れるまでは丸い粒。高くなるほど筋に伸びる
+            float round = rising ? Math.max(still, Mth.clamp(1.15F - (float) over / (1.2F + 1.6F * HS[i]), 0, 1)) : still;
             float edge = (float) Mth.clamp((w / 2 - Math.max(Math.abs(x), Math.abs(z))) / (w * 0.15), 0, 1) * (float) Mth.clamp((d - 0.45) / 0.8, 0, 1);
-            float a = edge * Mth.lerp(still, near ? 0.46F : 0.36F, 1F);
-            int g = shade(Mth.lerp(still, 0.72F, 1.02F) + 0.5F * lit + 0.12F * HS[i]);
-            float size = (0.020F + 0.018F * HS[i] * HS[i]) * (near ? 1 : 1.5F) * (1 + 0.55F * still);
-            drop(b, x, yy, z, rx, rz, up, size, speed * (near ? 0.85F : 1.3F), still, lean, a, g);
+            float a = edge * Mth.lerp(round, near ? 0.46F : 0.36F, 1F);
+            int g = shade(Mth.lerp(round, 0.72F, 1.02F) + 0.5F * lit + 0.12F * HS[i]);
+            float size = (0.020F + 0.018F * HS[i] * HS[i]) * (near ? 1 : 1.5F) * (1 + 0.55F * round);
+            drop(b, x, yy, z, rx, rz, up, size, speed * (near ? 0.85F : 1.3F), round, lean, a, g, rising);
         }
         for (Suji s : LINES) line(b, s, s.age + pt, c, rx, rz, up);
         flush(b);
@@ -232,11 +236,13 @@ public final class Ame {
     }
 
     /** 一粒。降っていれば筋、止まれば雫。途中では、筋が縮みながら丸くなる */
-    private static void drop(BufferBuilder b, double x, double y, double z, float rx, float rz, org.joml.Vector3f up, float size, float len, float still, float lean, float a, int rgb) {
+    private static void drop(BufferBuilder b, double x, double y, double z, float rx, float rz, org.joml.Vector3f up, float size, float len, float still, float lean, float a, int rgb, boolean rising) {
         int al = (int) (Mth.clamp(a, 0, 1) * 255) << 24;
         if (still < 0.55F) {
             float w = size * 0.62F, h = Math.max(size * 1.4F, len * 0.5F), k = 1 - still * 0.6F;
-            quad(b, x, y, z, rx * w, 0, rz * w, lean * h * 2, h, lean * h, 0.5F, 1, al & 0xFF000000 | rgb, k);
+            // 明るい先は、いつも進む方にある
+            float t = rising ? -1 : 1;
+            quad(b, x, y, z, rx * w, 0, rz * w, lean * h * 2 * t, h * t, lean * h * t, 0.5F, 1, al & 0xFF000000 | rgb, k);
         }
         if (still > 0.25F) {
             float s = size * (1.05F + 0.25F * (1 - still)), k = Mth.clamp((still - 0.25F) / 0.4F, 0, 1);
@@ -304,6 +310,8 @@ public final class Ame {
         for (float[] s : SPLASH) {
             float t = (s[3] + pt * Math.abs(v)) / 7F;
             if (t >= 1) continue;
+            // 逆さなら、輪がすぼんで粒が飛び立つ
+            if (v < 0) t = 1 - t;
             float x = (float) (s[0] + s[5] - c.x), y = (float) (s[1] - c.y), z = (float) (s[2] + s[6] - c.z), r = 0.02F + (0.05F + 0.07F * s[4]) * Mth.sqrt(t), w = 0.006F + 0.010F * (1 - t);
             float close = Mth.clamp(Mth.sqrt(x * x + y * y + z * z) - 0.6F, 0, 1);
             int col = (int) ((1 - t) * 0.50F * close * 255) << 24 | 0xBCD4E0;

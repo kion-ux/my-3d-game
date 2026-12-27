@@ -56,7 +56,9 @@ public final class Mizukagami {
     @Nullable private static FxShader shader;
     @Nullable private static TextureTarget mirror;
     @Nullable private static Vec3 home;
-    private static float live, liveO, to, tone, toneO, toneTo;
+    private static float live, liveO, to, tone, toneO, toneTo, calm, calmO, calmTo;
+    /** 映す空の色: 水平線・天頂・星 */
+    private static final float[] SKY = {0.47F, 0.60F, 0.70F, 0.085F, 0.135F, 0.20F, 0}, SKY_TO = SKY.clone(), YORU = SKY.clone();
     private static Vec3 wave = Vec3.ZERO;
     private static int waveAge = 1000, age;
     private static float wavePower;
@@ -96,6 +98,20 @@ public final class Mizukagami {
         toneTo = 0;
     }
 
+    /** 波ひとつない鏡にする */
+    public static void still(boolean on) {
+        calmTo = on ? 1 : 0;
+    }
+
+    /** 空の色が変わったら、水も変える。stars=映る星の数 0..1 */
+    public static void sky(int horizon, int zenith, float stars) {
+        for (int i = 0; i < 3; i++) {
+            SKY_TO[i] = (horizon >> 16 - 8 * i & 255) / 255F;
+            SKY_TO[3 + i] = (zenith >> 16 - 8 * i & 255) / 255F;
+        }
+        SKY_TO[6] = stars;
+    }
+
     public static void shut() {
         to = 0;
     }
@@ -109,7 +125,9 @@ public final class Mizukagami {
 
     static void clear() {
         home = null;
-        live = liveO = to = tone = toneO = toneTo = 0;
+        System.arraycopy(YORU, 0, SKY, 0, 7);
+        System.arraycopy(YORU, 0, SKY_TO, 0, 7);
+        live = liveO = to = tone = toneO = toneTo = calm = calmO = calmTo = 0;
         GRASS.clear();
     }
 
@@ -117,9 +135,12 @@ public final class Mizukagami {
         if (home == null) return;
         liveO = live;
         toneO = tone;
+        calmO = calm;
+        calm += Mth.clamp(calmTo - calm, -0.12F, 0.03F);
         live += Mth.clamp(to - live, -0.035F, 0.032F);
         tone += Mth.clamp(toneTo - tone, -0.02F, 0.05F);
         waveAge++;
+        for (int i = 0; i < 7; i++) SKY[i] += (SKY_TO[i] - SKY[i]) * 0.045F;
         if (++age % 40 == 0) survey(false);
         if (to <= 0 && live <= 0.001F) clear();
     }
@@ -194,7 +215,7 @@ public final class Mizukagami {
         float day = Mth.lerp(pt, toneO, tone), wv = (waveAge + pt) * 0.75F;
         shader.set("Mirror", 0).set("ViewProj", new Matrix4f(e.getProjectionMatrix()).mul(e.getModelViewMatrix())).set("ScreenSize", (float) main.width, (float) main.height)
             .set("Flow", (float) (Ame.flow(pt) % 4096), Mth.clamp(Ame.weight(), 0, 1), (age + pt) / 20F, reflect ? 1F : 0F)
-            .set("Horizon", Mth.lerp(day, 0.030F, 0.47F), Mth.lerp(day, 0.036F, 0.60F), Mth.lerp(day, 0.070F, 0.70F)).set("Zenith", Mth.lerp(day, 0.012F, 0.085F), Mth.lerp(day, 0.014F, 0.135F), Mth.lerp(day, 0.034F, 0.20F))
+            .set("Calm", 1 - Mth.lerp(pt, calmO, calm)).set("Horizon", Mth.lerp(day, 0.030F, SKY[0]), Mth.lerp(day, 0.036F, SKY[1]), Mth.lerp(day, 0.070F, SKY[2])).set("Zenith", Mth.lerp(day, 0.012F, SKY[3]), Mth.lerp(day, 0.014F, SKY[4]), Mth.lerp(day, 0.034F, SKY[5])).set("Stars", Mth.lerp(day, 0.8F, SKY[6]))
             .set("Wave", (float) (wave.x - hx), (float) (wave.z - hz), wv, wavePower * Mth.clamp(1 - wv / 17F, 0, 1));
         BufferUploader.draw(d);
         FxShared.restore();
@@ -299,12 +320,12 @@ public final class Mizukagami {
                 bz += (float) (vz / vd) * push;
             }
             float tall = g.tall * up * (1 - 0.25F * Mth.clamp(bx * bx + bz * bz, 0, 1)), lit = g.shade * Mth.lerp(day, 0.24F, 0.92F);
-            int root = rgb(0.20F * lit, 0.27F * lit, 0.27F * lit), tip = rgb(0.66F * lit, 0.76F * lit, 0.82F * lit);
+            int root = rgb(0.20F * lit, 0.27F * lit, 0.27F * lit), tip = rgb(0.92F * lit, 1.02F * lit, 1.08F * lit);
             for (int q = 0; q < 2; q++) {
                 float a = g.yaw + q * 1.45F, sx = Mth.cos(a) * g.wide / 2, sz = Mth.sin(a) * g.wide / 2, u0 = g.kind * 0.5F, u1 = u0 + 0.5F;
                 // 二節。根はまっすぐ、先だけがしなう
                 float mx = bx * 0.32F, mz = bz * 0.32F, mid = tall * 0.55F;
-                int half = rgb(0.36F * lit, 0.45F * lit, 0.47F * lit);
+                int half = rgb(0.50F * lit, 0.58F * lit, 0.58F * lit);
                 strip(b, px, py, pz, sx, sz, 0, 0, 0, mx, mz, mid, u0, u1, 1, 0.45F, root, half);
                 strip(b, px, py, pz, sx, sz, mx, mz, mid, bx, bz, tall, u0, u1, 0.45F, 0, half, tip);
             }

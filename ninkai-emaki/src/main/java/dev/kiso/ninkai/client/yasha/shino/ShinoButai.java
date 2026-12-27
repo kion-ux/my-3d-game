@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.yasha.shino;
 
+import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxGround;
@@ -16,7 +17,9 @@ import dev.kiso.ninkai.client.hud.Daiji;
 import dev.kiso.ninkai.client.yasha.Ame;
 import dev.kiso.ninkai.client.yasha.Butai;
 import dev.kiso.ninkai.client.yasha.Hokuto;
+import dev.kiso.ninkai.client.yasha.Kyoku;
 import dev.kiso.ninkai.client.yasha.Mizukagami;
+import dev.kiso.ninkai.client.yasha.YashaClient;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.Yasha.Scene;
@@ -38,9 +41,15 @@ public final class ShinoButai extends Butai {
         WA = FxStyle.tile("fude", "noise").ramp(MIZU).glow(0.25F).bloom(0.3F).uvA(5, 1).uvB(7, 1).edge(0, 0.3F).soft(0), NAMI = FxStyle.tile("nami", "noise").ramp(MIZU).glow(0.2F).bloom(0.2F).uvA(6, 1).uvB(5, 1).edge(0, 0.4F).soft(0);
     private static final FxStyle MAKU = FxStyle.tile("flow", "noise").ramp(MIZU).glow(0.55F).bloom(0.25F).uvA(6, 0.5F).uvB(5, 1).scrollA(0.004F, 0).edge(0.10F, 0.34F).soft(0);
     private static final SkyTone YORU = SkyTone.of(0x0A1220, 0x1B2C42, 0x4C6A82).cloud(0.9F, 0x0D1522, 0x6C8CA2).streak(0x4A6A80, 0.08F).glow(0xA8C8DC, 0.42F).land(0xA6C8E0, 0.46F, 0.86F).haze(0.40F);
+    /** 三の段の空。雲が天の一点へ巻き上げられ、その奥に星が覗く */
+    private static final SkyTone AGARI = SkyTone.of(0x0A0B22, 0x222A52, 0x7FA3B8).cloud(0.50F, 0x0B1024, 0x9FB6D8).stars(0.75F).swirl(0.75F).streak(0x8FB0D0, 0.10F).glow(0xE6F0FA, 0.70F).land(0xA8C6EC, 0.46F, 0.94F).haze(0.30F);
+    /** 最後の一太刀の空。雲がひとつ残らず消え、星だけになる */
+    private static final SkyTone SEIJAKU = SkyTone.of(0x03050F, 0x0A1430, 0x2C4A6A).cloud(0.06F, 0x080D1A, 0x4A6A88).stars(1F).glow(0xCFE4F4, 0.50F).land(0x9CBCE8, 0.50F, 0.84F).haze(0.20F);
+    private static final FxStyle KASA = FxStyle.tile("nuno", "noise").ramp(FxRamp.stops(0F, 0x0E1210, 0.35F, 0x343B36, 0.7F, 0x67706A, 1F, 0x98A29A)).glow(0).bloom(0).lit(0.75F).uvA(9, 2).uvB(3, 1).soft(0);
+    private static final FxStyle TACHI = FxStyle.tile("flow", "water").ramp(MIZU).glow(0.16F).bloom(0.18F).uvA(1.2F, 1.6F).uvB(1, 2).scrollA(0, -0.10F).scrollB(0, -0.06F).edge(0.10F, 0).edgeSoft(0.10F).soft(0);
     @Nullable private Sky sky;
     @Nullable private Glow rim, face;
-    private int age;
+    private int age, duel = -1000;
     private boolean fallen;
 
     ShinoButai(Yasha who) {
@@ -54,6 +63,16 @@ public final class ShinoButai extends Butai {
                 Ame.line(i, life, 380);
                 suji(c, i, life);
             }
+        });
+        FxRegistry.register("yasha/shino/nobori", c -> nobori(c, Math.round(c.param(0, 20)), c.param(1, 1.2F)));
+        FxRegistry.register("yasha/shino/hamon", c -> c.after(Math.max(1, Math.round(c.param(0, 6))), () -> {
+            float k = c.param(1, 1);
+            Mizukagami.ripple(c.pos, 0.22F + 0.22F * k);
+            Ame.flash(0.28F * k);
+            fumi(c, c.pos, 0.45F * k);
+        }));
+        FxRegistry.register("yasha/shino/owari", c -> {
+            if (YashaClient.butai(c.entity()) instanceof ShinoButai b) b.owari(Math.round(c.param(0, 13)));
         });
         FxRegistry.register("yasha/shino/fumi", c -> fumi(c, c.pos, 1));
     }
@@ -80,10 +99,19 @@ public final class ShinoButai extends Butai {
                 Mizukagami.open(who.home());
                 Ame.rain(1);
                 if (phase < 3) Ame.rate(1, 6);
+                kyoku(phase >= 3 ? 1 : 40);
             }
-            case SHIFT -> shift(who.phase(), late);
+            case SHIFT -> {
+                Kyoku.stop(16);
+                shift(who.phase(), late);
+            }
             case FAREWELL -> {
-                Ame.rate(1, 20);
+                // 最後の一太刀の後なら、雨は斬られたまま、まだ宙にある
+                if (age - duel > 40) Ame.rate(1, 20);
+                Kyoku.stop(20);
+                fx(who.position(), UP).after(Math.max(1, 62 - late), () -> {
+                    if (mine()) Kyoku.once("yasha.shino.kyoku.wakare", 0.7F);
+                });
                 fx(who.position(), UP).after(Math.max(1, 92 - late), () -> {
                     Ame.rain(0);
                     Mizukagami.calm();
@@ -101,6 +129,7 @@ public final class ShinoButai extends Butai {
 
     @Override
     protected void close() {
+        Kyoku.breath(() -> 1);
         Mizukagami.shut();
         Ame.rain(0);
         Ame.rate(1, 6);
@@ -191,18 +220,162 @@ public final class ShinoButai extends Butai {
             c.after(Math.max(1, 20 - late), () -> Ame.rate(0, 8));
             c.after(Math.max(1, 58 - late), () -> Ame.rate(1.3F, 4));
         } else {
-            c.after(Math.max(1, 16 - late), () -> Ame.rate(0, 10));
+            c.after(Math.max(1, 14 - late), () -> Ame.rate(0, 12));
+            c.after(Math.max(1, 42 - late), () -> kasa(c));
             c.after(Math.max(1, 46 - late), () -> {
                 Ame.rate(-0.85F, 14);
                 sound("yasha.shino.noboru", 1.3F, 1);
+                kyoku(30);
+                Mizukagami.ripple(who.position(), 0.7F);
+                agari();
+            });
+            c.after(Math.max(1, 70 - late), () -> {
+                Ame.flash(0.7F);
+                sound("yasha.shino.hitoshizuku", 1, 1);
+                hitomi();
             });
         }
         LocalPlayer p = Minecraft.getInstance().player;
         if (!mine() || p == null || late > 4) return;
         CutList l = CutList.of(p, JutsuRank.A);
-        l.gaze(2, 10, () -> at(0, 1.7, 0), 0.8F).gaze(56, 10, null, 0);
-        l.cut(to == 2 ? 60 : 78).from(() -> at(-1.3, 1.25, 2.1)).to(() -> at(-0.9, 1.45, 1.8)).look(() -> at(0, 1.65, 0)).fov(-0.10F, -0.16F).free();
-        l.out(12).play();
+        if (to == 2) {
+            l.gaze(2, 10, () -> at(0, 1.7, 0), 0.8F).gaze(56, 10, null, 0);
+            l.cut(60).from(() -> at(-1.3, 1.25, 2.1)).to(() -> at(-0.9, 1.45, 1.8)).look(() -> at(0, 1.65, 0)).fov(-0.10F, -0.16F).free();
+        } else {
+            Vec3 h = who.position(), f = forward(), r = new Vec3(-f.z, 0, f.x);
+            l.gaze(2, 10, () -> at(0, 1.7, 0), 0.8F).gaze(96, 12, null, 0);
+            // 笠の下から仰ぐ。雨が止まる
+            l.cut(38).from(() -> at(-0.95, 1.05, 1.75)).to(() -> at(-0.70, 1.20, 1.55)).look(() -> at(0, 1.86, 0)).fov(-0.10F, -0.18F).roll(-4, -1).free();
+            // 引いて、笠が雨ごと空へ吸われていく
+            l.cut(30).from(CutList.at(h.add(r.scale(-4.2)).add(f.scale(4.6)).add(0, 0.35, 0))).to(CutList.at(h.add(r.scale(-4.6)).add(f.scale(5.2)).add(0, 0.55, 0))).look(CutList.at(h.add(0, 1.6, 0))).lookTo(CutList.at(h.add(0, 3.1, 0))).fov(0.04F, 0.10F).free();
+            // 目を開く
+            l.cut(34).from(() -> at(-0.42, 1.72, 1.25)).to(() -> at(-0.34, 1.74, 1.02)).look(() -> at(0, 1.78, 0)).fov(-0.34F, -0.42F).roll(2, 0).free();
+        }
+        l.out(to == 2 ? 12 : 1).play();
+    }
+
+    /** 段ごとの曲。雨が止まれば曲も息を止め、居合の間は、鯉口を聴けるように遠のく */
+    private void kyoku(int in) {
+        if (!mine()) return;
+        Kyoku.breath(() -> move == ShinoShibai.IAI ? 0.34 : move == ShinoShibai.KIRU || move == ShinoShibai.AMADOME ? Mth.clamp(0.16 + 1.1 * Math.abs(Ame.rate()), 0, 1) : 1);
+        Kyoku.play("yasha.shino.kyoku." + (phase >= 3 ? "san" : phase == 2 ? "ni" : "ichi"), phase >= 3 ? 0.62F : 0.55F, in, 40, () -> alive() && mine() && scene != Scene.FAREWELL && scene != Scene.LEAVE);
+    }
+
+    private void agari() {
+        sora(AGARI, 40);
+        Mizukagami.sky(0x86A8BC, 0x232B55, 0.35F);
+    }
+
+    private void sora(SkyTone t, int in) {
+        if (sky != null) sky.end();
+        sky = Stage.sky(who.home().add(0, 8, 0), 120, t, in, -1, 60).glowAt(() -> who.home().add(-8, 70, -10));
+    }
+
+    /** 笠が、昇る雨にさらわれる */
+    private void kasa(FxContext c) {
+        Vec3 from = at(0, 2.18, 0.02), f = forward();
+        c.draw(70, (d, t, a) -> {
+            float up = 0.012F * a * a * (1 - 0.35F * t), gone = CoreCurve.clamp((a - 46) / 24F);
+            d.at(from.add(-f.x * 0.022 * a + f.z * 0.4 * Mth.sin(a * 0.07F), Math.min(up, 26), -f.z * 0.022 * a - f.x * 0.4 * Mth.sin(a * 0.07F))).rotX(7 * Mth.sin(a * 0.21F) + a * 0.7F).rotY(a * 11).cloth(KASA.alpha(1 - gone), 24, 4, (u, v, q) -> {
+                float p = u * Mth.TWO_PI, r = 0.94F * v;
+                q.set(Mth.cos(p) * r, 0.36F * (1 - v) * (1 - 0.25F * v), Mth.sin(p) * r);
+                q.heat = 0.55F + 0.45F * (1 - v);
+            });
+        });
+    }
+
+    /** 開いた目に、昇る雨の光が映る */
+    private void hitomi() {
+        FxContext c = fx(who.position(), UP);
+        Stage.shine(() -> at(-0.7, 2.25, 1.5), 3.4F, 0xD4EAF6, 0.85F, 5, 34, 10).shade(0);
+        FxStyle s = FxStyle.flare().ramp(MIZU).glow(0.9F).bloom(0.7F);
+        c.draw(26, (d, t, a) -> {
+            float k = Mth.sin(Mth.PI * Math.min(1, t * 1.15F));
+            for (int i = -1; i <= 1; i += 2) d.billboard(s.alpha(0.75F * k), at(i * 0.125, 1.86, 0.37), 0.055F + 0.05F * k, 45);
+        });
+    }
+
+    /** 逆さ雨の一太刀。輪がすぼみ、集まった水が一枚の刃になって昇る */
+    private static void nobori(FxContext c, int wait, float r) {
+        Vec3 at = c.pos;
+        FxGround g = c.ground(5);
+        float yaw = c.random.nextFloat() * 360, lean = c.random.nextFloat() * 0.5F - 0.25F, tall = 4.6F + 1.2F * c.random.nextFloat();
+        NkSounds.play(c.level, at, "yasha.shino.waku", 0.7F, 1);
+        c.draw(wait, (d, t, a) -> {
+            // 縁は動かず、内へ内へと輪が寄る。縮み切った時に斬れる
+            d.groundRing(WA.erode(0.10F + 0.5F * (1 - CoreCurve.out(a / 5F))).alpha(0.9F), at, r - 0.05F, r + 0.09F, 0.02F, g);
+            for (int i = 0; i < 2; i++) {
+                float q = CoreCurve.clamp(t * 1.5F - i * 0.5F), w = r * (1 - q * q);
+                if (q > 0 && q < 1) d.groundRing(NAMI.erode(0.10F).alpha(0.5F + 0.5F * q), at, w, w + 0.22F * (1 - 0.6F * q), 0.05F + 0.08F * q, g);
+            }
+        });
+        c.emit(FxStyle.spark().ramp(MIZU)).glow(0.5F).bloom(0.3F).at(at.add(0, 0.05, 0)).ring(r, 0.3F).upward(4).speed(0.03F, 0.08F).gravity(-0.002F).life(10, 18).size(0.018F, 0.034F).playSpeed().rate(1.5F, wait - 3);
+        c.after(wait, () -> {
+            NkSounds.play(c.level, at, "yasha.shino.nobori", 0.9F, 1);
+            c.draw(20, (d, t, a) -> {
+                float grow = CoreCurve.out(CoreCurve.clamp((a + 0.7F) / 2.6F)), gone = CoreCurve.clamp((a - 4) / 15F);
+                d.at(at).rotY(yaw).cloth(TACHI.alpha(0.96F), 7, 18, (u, v, q) -> {
+                    float w = 0.62F * (float) Math.pow(1 - v, 0.55) * (0.75F + 0.25F * Mth.sin(v * 3)), h = v * tall * grow;
+                    q.set((u - 0.5F) * w * 1.5F + lean * v * v * 3 + 0.5F * v * v, h, 0.10F * Mth.sin(v * 6 + a * 0.4F) * (1 - v) + 0.22F * (0.25F - (u - 0.5F) * (u - 0.5F)));
+                    // 根から裂けて、切っ先が最後まで残る
+                    q.erode = Mth.clamp(gone * 1.9F - v * 0.95F, 0, 1);
+                    q.heat = 0.42F + 0.5F * v + (u > 0.8F ? 0.4F : 0);
+                });
+                d.at(at).rotY(yaw).cloth(SEN.alpha(1 - gone), 2, 16, (u, v, q) -> {
+                    float w = 0.62F * (float) Math.pow(1 - v, 0.55) * (0.75F + 0.25F * Mth.sin(v * 3)), h = v * tall * grow;
+                    q.set(0.5F * w * 1.5F + (u - 0.5F) * 0.045F + lean * v * v * 3 + 0.5F * v * v, h, 0.10F * Mth.sin(v * 6 + a * 0.4F) * (1 - v));
+                    q.erode = Mth.clamp(gone * 1.9F - v * 0.95F, 0, 1);
+                });
+                d.at(at).groundRing(NAMI.erode(0.15F + 0.85F * t).alpha(1), at, 2.1F * CoreCurve.out(t), 2.1F * CoreCurve.out(t) + 0.4F, 0.22F * (1 - t), g);
+            });
+            c.emit(FxStyle.spark().ramp(MIZU)).glow(0.35F).bloom(0.2F).at(at.add(0, 0.1, 0)).ring(0.3F, 0.3F).upward(16).speed(0.14F, 0.46F).gravity(-0.004F).drag(0.93F).life(14, 28).size(0.02F, 0.05F).streak(1.6F).burst(34);
+            FxScreen.shake(0.22F, 4, at, 9);
+        });
+    }
+
+    // ---- 最後の一太刀
+
+    /** 雨も風も止む。波ひとつない水に、二人が逆さに立っている */
+    private void shizuka(int late) {
+        FxContext c = fx(who.position(), UP);
+        Ame.rate(0, 26);
+        Mizukagami.still(true);
+        Mizukagami.sky(0x33506E, 0x070C1E, 1);
+        sora(SEIJAKU, 36);
+        Kyoku.stop(22);
+        sound("yasha.shino.shizuka", 1.2F, 1);
+        if (mine()) FxScreen.vignette(0x02060E, 0.62F, 150, 40);
+        c.after(Math.max(1, 5 - late), () -> fumi(fx(who.position(), UP), who.position(), 0.8F));
+        // 水鏡に、ひと雫ずつ
+        for (int k : new int[] {30, 64}) c.after(Math.max(1, k - late), () -> {
+            if (move != ShinoShibai.OWARI) return;
+            Mizukagami.ripple(at(0.6, 0, 2.6), 0.16F);
+            sound("yasha.shino.hitoshizuku", 0.8F, 1);
+        });
+    }
+
+    /** 鯉口が鳴った。wait 後に、場をまるごと割る一本が走る */
+    void owari(int wait) {
+        duel = age;
+        glint();
+        FxContext c = fx(who.position(), UP);
+        c.after(wait - 3, () -> {
+            Ame.flash(0.9F);
+            if (mine()) Sakuga.arm(8);
+        });
+        c.after(wait, () -> {
+            slash(13, 1.4F, 5);
+            Mizukagami.still(false);
+            Mizukagami.ripple(who.position(), 1.5F);
+        });
+        c.after(wait + 22, () -> {
+            Ame.rate(scene == Scene.FAREWELL ? 1.7F : -1.3F, 2);
+            if (scene != Scene.FAREWELL) {
+                agari();
+                kyoku(20);
+            }
+            sound("yasha.shino.modoru", 1.3F, 0.94F);
+        });
     }
 
     // ------------------------------------------------------------ 芸
@@ -233,6 +406,11 @@ public final class ShinoButai extends Butai {
             }
             case ShinoShibai.HIRAKU -> { }
             case ShinoShibai.AMAASHI -> amaashi(late);
+            case ShinoShibai.SAKASA -> {
+                Ame.rate(normal * 1.35F, 20);
+                c.after(Math.max(1, 24 - late), () -> Mizukagami.ripple(who.position(), 0.8F));
+            }
+            case ShinoShibai.OWARI -> shizuka(late);
             case ShinoShibai.AMADOME -> {
                 c.after(Math.max(1, ShinoShibai.STOP - 2 - late), () -> {
                     Ame.rate(0, 3);
@@ -252,19 +430,22 @@ public final class ShinoButai extends Butai {
                 });
                 c.after(Math.max(1, ShinoShibai.CUT + 18 - late), () -> Ame.rate(normal, 8));
             }
-            default -> Ame.rate(normal, 10);
+            default -> {
+                if (scene == Scene.FIGHT) Mizukagami.still(false);
+                if (scene != Scene.FAREWELL && scene != Scene.SHIFT) Ame.rate(normal, 10);
+            }
         }
     }
 
     /** 間合いの輪。水面に細い筆の輪が張り、息のたびに波紋がひとつ、足元から縁まで届く */
     private void maai(int late) {
         FxContext c = fx(who.position(), UP);
-        FxGround g = c.ground(9);
-        Vec3 at = who.position();
+        FxGround g = c.ground(phase >= 3 ? 14 : 9);
         float r = (float) ShinoShibai.RING;
         c.draw(-1, (d, t, a) -> {
             float in = CoreCurve.out((a + late) / 14F), gone = move == ShinoShibai.IAI ? 0 : 1;
             if (gone > 0) return;
+            Vec3 at = feet();
             d.groundRing(WA.erode(0.05F + 0.95F * (1 - in)).alpha(0.9F), at, r - 0.13F, r + 0.10F, 0.03F, g);
             float b = (a % 26) / 26F;
             if (a > 8) d.groundRing(NAMI.erode(0.25F + 0.75F * b * b).alpha(0.7F * (1 - b)), at, r * b, r * b + 0.35F, 0.02F, g);
@@ -284,9 +465,13 @@ public final class ShinoButai extends Butai {
     /** 一刀。止まった雨の中を、一本の線だけが走る */
     private void ittou() {
         if (move != ShinoShibai.KIRU && move != ShinoShibai.HIRAKU) return;
+        slash((float) ShinoShibai.RING, 1, 2);
+        Mizukagami.ripple(who.position(), 0.75F);
+    }
+
+    private void slash(float far, float k, int print) {
         Vec3 at = who.position().add(0, 1.18, 0), f = forward();
         FxContext c = fx(at, f);
-        float far = (float) ShinoShibai.RING;
         c.draw(24, (d, t, a) -> {
             float run = CoreCurve.clamp((a + 0.6F) / 1.8F), gone = CoreCurve.smooth((a - 10) / 14F);
             float from = -96, to = -96 + 192 * run;
@@ -299,9 +484,9 @@ public final class ShinoButai extends Butai {
         c.emit(FxStyle.spark().ramp(MIZU)).glow(0.8F).bloom(0.5F).at(at.add(f.scale(3.4))).box(3.2F, 0.06F, 3.2F).dir(new Vec3(-f.z, 0.12, f.x), 26).speed(0.01F, 0.09F).drag(0.88F).gravity(0.004F).life(14, 26).size(0.02F, 0.045F).streak(1.2F).burst(90);
         c.light(9, 0xBFE4F2, 1.7F, 8);
         if (mine()) {
-            Sakuga.hold(2, 0.03F);
-            FxScreen.shake(0.30F, 5, at, 24);
-            c.after(2, () -> Sakuga.look(Sakuga.Look.HANGA, 0, 2, 3, 0x0A1420, 0xCDE8F2));
+            Sakuga.hold(2, 0.03F * k);
+            FxScreen.shake(0.30F * k, 5, at, 24);
+            c.after(2, () -> Sakuga.look(Sakuga.Look.HANGA, 0, print, 3, 0x0A1420, 0xCDE8F2));
         }
     }
 

@@ -30,6 +30,12 @@ public final class YashaClient {
     private static final Map<Hoshi, Kao> FACES = new EnumMap<>(Hoshi.class);
     private static final Map<Integer, Butai> STAGES = new HashMap<>();
 
+    /** その夜叉の舞台。見えていなければ null */
+    @javax.annotation.Nullable
+    public static Butai butai(@javax.annotation.Nullable net.minecraft.world.entity.Entity who) {
+        return who == null ? null : STAGES.get(who.getId());
+    }
+
     private YashaClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
@@ -49,6 +55,7 @@ public final class YashaClient {
         Ame.init(modBus);
         Hokuto.init();
         Mizukagami.init(modBus);
+        Kyoku.init();
         Serifu.init();
         bus.addListener(ClientTickEvent.Post.class, e -> tick(Minecraft.getInstance()));
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
@@ -111,6 +118,7 @@ public final class YashaClient {
         Ame.clear();
         Hokuto.clear();
         Mizukagami.clear();
+        Kyoku.clear();
         Serifu.clear();
     }
 }

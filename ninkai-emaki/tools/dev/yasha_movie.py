@@ -14,6 +14,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 CLASH = 'call dev.kiso.ninkai.dev.clash.ClashDebug#'
 G = -60
@@ -48,8 +49,14 @@ def shinotsuki():
     # 雨を止める
     L += ['cmd ninkai yasha phase 2', 'fast 82', 'cmd ninkai yasha cue 0', *face(9, 4.4), 'fast 12', *face(9, 4.4), 'cmd ninkai yasha cue 2', 'fast 4', 'cam look 6.6 -58.75 2.8 9 -58.65 0.7', 'FILM', 'wait 34', 'view first', 'cam off', 'hud hand', 'key down key.right', 'wait 12', 'key up key.right', 'wait 26',
           'view back', 'hud off', 'cam look 7.1 -58.55 6.9 7 -58.9 0.6', 'wait 40', 'CUT']
+    # 笠が雨にさらわれ、目が開く。雨が昇りはじめる
+    L += ['cmd ninkai yasha cue 0', *face(9, 4.4), 'fast 30', 'cmd ninkai yasha phase 3', 'cam off', 'fast 6', 'FILM', 'wait 97', 'CUT']
+    # 逆さ雨: 水を斬り上げ、輪のすぼむ所から水の太刀が昇る。右へ歩いて抜ける
+    L += ['fast 8', 'cmd ninkai yasha cue 0', *face(9, 6), 'fast 3', 'cmd ninkai yasha cue 4', 'fast 6', 'cam look 6.6 -59.2 2.9 9 -58.4 0.6', 'FILM', 'wait 26', 'view first', 'cam off', 'hud hand', 'wait 8', 'key down key.right', 'wait 50', 'key up key.right', 'key down key.left', 'wait 24', 'key up key.left', 'CUT', 'view back', 'hud off']
+    # 最後の一太刀。雲が消え、水が鏡になる。鯉口の音だけで弾く
+    L += ['fast 20', 'cmd ninkai yasha cue 0', *face(9, 5), 'fast 4', 'cmd ninkai yasha cue 6', 'fast 22', 'cam look 5.9 -59.6 5.4 6.2 -58.9 -2', 'FILM', 'wait 48', 'view first', 'cam off', 'hud hand', 'wait 50', 'key down key.ninkai.guard', 'wait 9', 'key up key.ninkai.guard', 'wait 22', 'CUT', 'view back', 'hud off']
     # 別れ
-    L += ['cmd ninkai yasha cue 0', *face(9, 3.4), 'fast 4', 'cmd ninkai yasha phase 4', 'fast 40', *face(9, 3.4), 'fast 46', 'cam look 6.1 -58.55 2.6 9.25 -58.75 2.1', 'FILM', 'wait 70', 'cam look 6.5 -59.3 5.6 7.4 -55.9 -4', 'wait 54', 'CUT']
+    L += [*face(9, 3.4), 'fast 52', 'cam look 6.1 -58.55 2.6 9.25 -58.75 2.1', 'FILM', 'wait 70', 'cam look 6.5 -59.3 5.6 7.4 -55.9 -4', 'wait 54', 'CUT']
     return L
 
 
@@ -60,10 +67,49 @@ def run(*a):
     return subprocess.run(a, capture_output=True, text=True)
 
 
+def kyoku(o, b, i, at, bed):
+    """区切り i で鳴っていた曲の音量だけを写し取り、記録からは外す。曲はカットをまたいで一本で流す"""
+    t = f'{b}.{i}.sounds.tsv'
+    keep, mine = [], {}
+    for l in open(t, encoding='utf-8'):
+        r = l.rstrip('\n').split('\t')
+        if '\tminecraft:music' in l:
+            continue
+        if '.kyoku.' in r[1] and r[-1].startswith('loop'):
+            mine[r[-1][4:].strip(':')] = r[2]
+            continue
+        keep.append(l)
+    open(t, 'w', encoding='utf-8').writelines(keep)
+    for l in open(f'{b}.{i}.loops.tsv', encoding='utf-8'):
+        r = l.split('\t')
+        if r[1] in mine:
+            bed.setdefault(mine[r[1]], []).append((at + float(r[0]), float(r[2])))
+
+
+def lay(o, bed, sec):
+    """曲の床。同じ曲は、間が空いても続きから"""
+    import film_audio as F
+    out = np.zeros((int(sec * F.SR), 2))
+    for path, g in bed.items():
+        x, g = F.ogg(f'{o.out}/sounds/{path}'), np.array(sorted(g))
+        t = np.arange(len(out)) / F.SR
+        v = np.interp(t, g[:, 0], g[:, 1], left=0, right=0)
+        # 次に鳴るまで 1.5 秒より空く所は黙る
+        for p, q in zip(g[:-1, 0], g[1:, 0]):
+            if q - p > 1.5:
+                v[(t > p) & (t < q)] = 0
+        w = int(.12 * F.SR)
+        v = np.convolve(v, np.ones(w) / w, 'same')
+        on = v > 1e-4
+        ph = np.cumsum(on) % len(x)
+        out += x[ph] * (v * on)[:, None]
+    return out
+
+
 def finish(o, b, n):
     """区切りごとに音を付け、一本につなぐ"""
     w, h = 480, 270
-    pics, at, clips = [], 0, []
+    pics, at, clips, bed, clock = [], 0, [], {}, 0.0
     for i in range(n):
         m = f'{b}.{i}.mkv'
         if not os.path.exists(m):
@@ -79,10 +125,8 @@ def finish(o, b, n):
         if o.draft:
             continue
         sec = float(run('ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', m).stdout or 0)
-        # ゲームの曲は映像に入れない
-        t = f'{b}.{i}.sounds.tsv'
-        rows = [l for l in open(t, encoding='utf-8') if '\tminecraft:music' not in l]
-        open(t, 'w', encoding='utf-8').writelines(rows)
+        kyoku(o, b, i, clock, bed)
+        clock += sec
         r = run(sys.executable, ROOT + '/tools/dev/film_audio.py', o.out, f'{os.path.basename(b)}.{i}', f'{sec:.3f}', f'{b}.{i}.wav')
         if r.returncode:
             print('音を付けられなかった:', r.stderr[-400:])
@@ -99,7 +143,10 @@ def finish(o, b, n):
     for i, (m, s, sec) in enumerate(clips):
         a += ['-i', m, '-i', s]
         g += f'[{2 * i}:v]setpts=PTS-STARTPTS[v{i}];[{2 * i + 1}:a]asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={sec - .04:.3f}:d=0.04[a{i}];'
-    g += ''.join(f'[v{i}][a{i}]' for i in range(len(clips))) + f'concat=n={len(clips)}:v=1:a=1[v][q];[q]afade=t=out:st={at / 20 - 1.0:.2f}:d=1.0,alimiter=limit=0.95[a]'
+    g += ''.join(f'[v{i}][a{i}]' for i in range(len(clips))) + f'concat=n={len(clips)}:v=1:a=1[v][z];[z][{2 * len(clips)}:a]amix=inputs=2:duration=first:normalize=0[q];[q]afade=t=out:st={at / 20 - 1.0:.2f}:d=1.0,alimiter=limit=0.95[a]'
+    import film_audio as F
+    F.save(b + '.kyoku.wav', lay(o, bed, clock))
+    a += ['-i', b + '.kyoku.wav']
     r = run('ffmpeg', '-v', 'error', '-y', *a, '-filter_complex', g, '-map', '[v]', '-map', '[a]', '-r', '60', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', b + '.mp4')
     print('動画:' if not r.returncode else r.stderr[-600:], b + '.mp4')
 

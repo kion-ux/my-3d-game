@@ -124,6 +124,53 @@ def _(k):
     return reverb(back + rise * .8 + mix(s, (odaiko(1), 1.9, 1.0)), 2.0, .32, lo=90)
 
 
+@sound('yasha.shino.mizukiri', ja='切っ先が水を斬り上げる', en='A blade cleaves up through water', vol=1, dist=64)
+def _(k):
+    # 差す（ひと雫）→ 溜め → 水ごと裂けて昇る
+    s = 2.4
+    dip = water(.5, 7300, 700, 300, 3, .08) * .7
+    pull = bp(noise(s, 7301, .7), 90, 500) * env(s, (0, 0), (.15, .2), (.62, 1), (.70, 0), (s, 0)) * .7
+    tear = bp(noise(s, 7302, .3), 500, 6500) * env(s, (0, 0), (.62, 0), (.68, 1.3), (1.0, .45), (1.9, 0), (s, 0))
+    edge = scrape(.8, 7303, 520, 1900) * env(.8, (0, 0), (.05, 1), (.3, .4), (.8, 0)) * .5
+    return reverb(pull + tear + mix(s, (dip, 0, 1), (edge, .60, 1), (thump(.7, 130, 52, .05, .22, 2), .62, 1.0)), 1.3, .24)
+
+
+@sound('yasha.shino.waku', ja='水の輪が、すぼむ', en='A ring on the water draws inward', vol=.85, dist=32, var=3)
+def _(k):
+    # 水音を裏返したもの。すぼみ切った所で途切れ、次の刃を待たせる
+    s = 1.0
+    f = (587.3, 659.3, 784.0)[k]
+    back = (water(s, 7310 + k * 5, 1200, 520, 7, .6))[::-1] * env(s, (0, .1), (.92, 1), (.97, 0), (s, 0))
+    tone = sine(glide(s, f * .5, f, .5)) * env(s, (0, 0), (.9, .30), (.96, 0), (s, 0))
+    return reverb(back * 1.1 + tone, .6, .16)
+
+
+@sound('yasha.shino.nobori', ja='水の太刀が昇る', en='A blade of water rises', vol=1, dist=48, var=3)
+def _(k):
+    s = 1.4
+    up = tvf(noise(s, 7320 + k, .3), lo=glide(s, 200, 1400, .12), hi=glide(s, 1800, 9000, .10)) * env(s, (0, 0), (.02, 1.3), (.16, .7), (.7, .12), (s, 0))
+    ring = modes(s, [1244.5 * (1 + .06 * k), 1865, 2793], [.22, .16, .10], [.5, .4, .2], 7323 + k) * .35
+    return reverb(up + ring + mix(s, (thump(.5, 170, 70, .03, .12, 2), 0, 1.0), (water(.8, 7326 + k, 1300, 560, 8, .5), .10, .7)), .9, .2)
+
+
+@sound('yasha.shino.shizuka', ja='音という音が、水に沈む', en='Every sound sinks beneath the water', vol=1, dist=64)
+def _(k):
+    # 雨が吸い込まれ、低い脈が三つ打って、消える。その後には何も無い
+    s = 4.6
+    suck = rain(1.2, 7330) * env(1.2, (0, .7), (.5, .9), (1.1, 0), (1.2, 0)) * .8
+    low = sine(glide(s, 98, 49, .5)) * env(s, (0, 0), (.4, .8), (2.4, .25), (s, 0)) * .6
+    beat = thump(.7, 84, 40, .03, .20, 1) * 1.1
+    return reverb(low + mix(s, (suck, 0, 1), (beat, 1.0, 1.0), (beat, 2.1, .7), (beat, 3.3, .42)), 2.2, .30, lo=50)
+
+
+@sound('yasha.shino.hitoshizuku', ja='最後の一滴が、水に落ちる', en='One last drop meets the water', vol=1, dist=64)
+def _(k):
+    s = 2.6
+    d = drop(.4, 1240, 620, 0, .06, 7340)
+    halo = sum(sine(np.full(n(s), f)) * a for f, a in ((587.3, .20), (880, .12), (1174.7, .08))) * env(s, (0, 0), (.02, 1), (.5, .4), (s, 0))
+    return reverb(mix(s, (d, .01, 1.2), (drop(.3, 1560, 900, 0, .04, 7341), .09, .4), (halo, 0, .8)), 3.0, .42, lo=200)
+
+
 @sound('yasha.shino.shaku', ja='尺八がひと声', en='A lone shakuhachi', vol=.9, dist=64)
 def _(k):
     # むら息から入り、四度を揺れながら昇って、息だけを残す

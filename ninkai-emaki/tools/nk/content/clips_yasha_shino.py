@@ -83,6 +83,31 @@ def shino_iai():
     return c
 
 
+def shino_iai_ayumi():
+    """間合いごと歩く。沈んだ腰の高さは変わらず、摺り足の爪先だけが水を分ける"""
+    c = shino_iai_()
+    n = 13
+    for i in range(n + 1):
+        t = 26 * i / n
+        for s, ph, x in (('r', 0, 2.6), ('l', .5, -2.8)):
+            u = (i / n + ph) % 1
+            if u < .62:
+                z, y, r = -8.0 + 12.0 * u / .62, 0, 0
+            else:
+                w = (u - .62) / .38
+                z, y, r = 4.0 - 12.0 * (w * w * (3 - 2 * w)), .5 * math.sin(math.pi * w), -9 * math.sin(math.pi * w) * (1 - w)
+            c.set(t, 'linear', **{'foot_' + s: (x, y, z, r, 5)})
+    c.ev([0, 'sound:yasha.shino.ashi@foot_r'], [13, 'sound:yasha.shino.ashi@foot_l'])
+    return c
+
+
+def shino_iai_():
+    s = saya(IAI)
+    c = pose_loop('shino_iai_ayumi', 26, ((s[0] + A(1.0, 1.5, -.4), s[1], *s[2:]), IAI), feet='R2', off=0, free=KOI, look=(-9, 0, 0), fade=(8, 3), sway=.2)
+    c.item = 'amayami'
+    return c
+
+
 def shino_koiguchi():
     """鯉口を切る。親指が鍔を押し、手が柄を掴む。このあと tick 11 で必ず斬る"""
     c = Ken('shino_koiguchi', 14, fade=(1, 1))
@@ -221,6 +246,28 @@ def shino_chin():
     return c.wire()
 
 
+def shino_mizukiri():
+    """逆さ雨: 抜いた切っ先を足元の水へ静かに差し、溜めてから、水ごと天へ斬り上げる"""
+    c = Ken('shino_mizukiri', 34, fade=(5, 4))
+    b0, b1, b2, b3 = B(26, -8, 0, 2.4, .4), B(30, -30, 0, 6.4, 1.6), B(34, -34, 0, 7.4, 1.8), B(-30, 12, -6, .6, .4)
+    dip = st(((6.0, 11.4, -8.4), (-.16, -.80, -.58), *SEI_S[2:]))
+    arc = st(((7.2, 17.0, -10.6), (.10, .10, -.99), *SEI_S[2:]))
+    top = st(((5.6, 28.6, -3.4), (.14, .97, -.18), *SEI_S[2:]))
+    c.blade = [(0, saya(b0), 'linear'), (5, saya(b0, 20, (1.2, 1.0, 0)), 'inout_sine'), (12, dip, 'inout_sine'), (20, (dip[0] + A(0, -.6, .4), *dip[1:]), 'inout_sine'), (23, arc, 'in_quad'), (25.5, top, 'out_expo'), (34, (top[0] + A(0, .4, 0), *top[1:]), 'linear')]
+    for t, b in ((0, b0), (5, B(10, -4, 0, 1.8, .4)), (12, b1), (20, b2), (23, B(6, -10, 0, 3.0, 2.0)), (26, b3), (34, b3)):
+        c.set(t, 'inout_sine', **b)
+    c.set(0, **FEET['R'], **KNEES, look=(-5, 0, 0), off=(0,), arm_l=(-6, 0, -16), forearm_l=(28, 0, 0))
+    c.set(12, 'inout_sine', look=(-24, 0, 0))
+    c.set(26, 'out_expo', look=(8, 0, 0), arm_l=(-34, 0, -40), forearm_l=(22, 0, 0))
+    c.ev([3, 'shino:nuku'], [3.4, 'sound:yasha.shino.nuku@item_r'], [24, 'fx:yasha/shino/fumi@root'])
+    return c.wire()
+
+
+def shino_sakasa_ma():
+    top = ((5.6, 29.0, -3.4), (.14, .97, -.18), *SEI_S[2:])
+    return pose_loop('shino_sakasa_ma', 60, (top, B(-30, 12, -6, .6, .4)), feet='R', off=0, free=dict(arm_l=(-34, 0, -40), forearm_l=(22, 0, 0)), look=(8, 0, 0), sway=.25, fade=(3, 4))
+
+
 # ---------------------------------------------------------------- 崩れ・別れ
 def shino_hiraku():
     """弾かれて体が開く。刀を鞘ごと抱え、二歩よろめいて片膝"""
@@ -256,7 +303,7 @@ def shino_wakare():
     return c
 
 
-ALL = [shino_tatsu, shino_aruku, shino_rei, shino_iai, shino_koiguchi, shino_ittou, shino_noutou, shino_sei, shino_nuki, shino_kesa, shino_gyaku, shino_nagi, shino_ura, shino_tame, shino_tsuki, shino_ashi,
+ALL = [shino_tatsu, shino_aruku, shino_rei, shino_iai, shino_iai_ayumi, shino_mizukiri, shino_sakasa_ma, shino_koiguchi, shino_ittou, shino_noutou, shino_sei, shino_nuki, shino_kesa, shino_gyaku, shino_nagi, shino_ura, shino_tame, shino_tsuki, shino_ashi,
        shino_amadome, shino_amadome_ma, shino_chin, shino_hiraku, shino_miageru, shino_wakare]
 
 

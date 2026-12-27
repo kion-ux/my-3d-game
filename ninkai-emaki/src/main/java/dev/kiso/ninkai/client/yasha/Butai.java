@@ -63,7 +63,7 @@ public abstract class Butai {
         tick();
     }
 
-    final boolean alive() {
+    protected final boolean alive() {
         return !who.isRemoved();
     }
 

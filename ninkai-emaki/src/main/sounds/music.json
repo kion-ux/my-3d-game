@@ -8,6 +8,89 @@
       }
     ]
   },
+  "yasha.dai.taiko": {
+    "subtitle": "subtitles.ninkai.yasha.dai.taiko",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/taiko_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/taiko_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/taiko_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.taiko_ko": {
+    "subtitle": "subtitles.ninkai.yasha.dai.taiko_ko",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/taiko_ko_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/taiko_ko_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/taiko_ko_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.fuchi": {
+    "subtitle": "subtitles.ninkai.yasha.dai.fuchi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/fuchi_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/fuchi_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.kyoku.yuu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kyoku.yuu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kyoku/yuu",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.dai.kyoku.yoi": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kyoku.yoi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kyoku/yoi",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.dai.kyoku.joya": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kyoku.joya",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kyoku/joya",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.dai.kyoku.wakare": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kyoku.wakare",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kyoku/wakare",
+        "stream": true
+      }
+    ]
+  },
   "yasha.shino.kyoku.ichi": {
     "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ichi",
     "sounds": [

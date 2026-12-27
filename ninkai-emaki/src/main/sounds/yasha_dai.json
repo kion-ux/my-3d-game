@@ -1,0 +1,294 @@
+{
+  "yasha.dai.ashi": {
+    "subtitle": "subtitles.ninkai.yasha.dai.ashi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/ashi_1",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:yasha/dai/ashi_2",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:yasha/dai/ashi_3",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "yasha.dai.shiko": {
+    "subtitle": "subtitles.ninkai.yasha.dai.shiko",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/shiko_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/shiko_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.katsugu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.katsugu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/katsugu_1",
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:yasha/dai/katsugu_2",
+        "volume": 0.7,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "yasha.dai.kusari": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kusari",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kusari_1",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:yasha/dai/kusari_2",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:yasha/dai/kusari_3",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "yasha.dai.kashiwa": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kashiwa",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kashiwa",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "yasha.dai.warau": {
+    "subtitle": "subtitles.ninkai.yasha.dai.warau",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/warau_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/warau_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.suwaru": {
+    "subtitle": "subtitles.ninkai.yasha.dai.suwaru",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/suwaru_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/suwaru_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.tsuku": {
+    "subtitle": "subtitles.ninkai.yasha.dai.tsuku",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/tsuku_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:yasha/dai/tsuku_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.tsuku_ue": {
+    "subtitle": "subtitles.ninkai.yasha.dai.tsuku_ue",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/tsuku_ue_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:yasha/dai/tsuku_ue_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.tsuku_ware": {
+    "subtitle": "subtitles.ninkai.yasha.dai.tsuku_ware",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/tsuku_ware_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:yasha/dai/tsuku_ware_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.tsuku_ware_ue": {
+    "subtitle": "subtitles.ninkai.yasha.dai.tsuku_ware_ue",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/tsuku_ware_ue_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:yasha/dai/tsuku_ware_ue_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.nibui": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nibui",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nibui_1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:yasha/dai/nibui_2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "yasha.dai.kaesu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kaesu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kaesu",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.furu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.furu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/furu_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/furu_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/dai/furu_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.nageru": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nageru",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nageru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.ochiru": {
+    "subtitle": "subtitles.ninkai.yasha.dai.ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/ochiru_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:yasha/dai/ochiru_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.uchi": {
+    "subtitle": "subtitles.ninkai.yasha.dai.uchi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/uchi_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:yasha/dai/uchi_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "yasha.dai.hajikeru": {
+    "subtitle": "subtitles.ninkai.yasha.dai.hajikeru",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/hajikeru",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.wari": {
+    "subtitle": "subtitles.ninkai.yasha.dai.wari",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/wari",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.saigo": {
+    "subtitle": "subtitles.ninkai.yasha.dai.saigo",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/saigo",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "yasha.dai.wareru": {
+    "subtitle": "subtitles.ninkai.yasha.dai.wareru",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/wareru",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.kodou": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kodou",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kodou",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "yasha.dai.kane_ma": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kane_ma",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kane_ma_1",
+        "volume": 0.7,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:yasha/dai/kane_ma_2",
+        "volume": 0.7,
+        "attenuation_distance": 96
+      }
+    ]
+  }
+}

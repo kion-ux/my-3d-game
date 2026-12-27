@@ -63,7 +63,30 @@ def shinotsuki():
     return L
 
 
-STORY = dict(shinotsuki=(shinotsuki, 15700))
+def daishoubou():
+    PLAY = 'call dev.kiso.ninkai.dev.yasha.DaiDebug#play '
+    # 影が落ち、鐘が落ち、静まり、持ち上がる（158）。カット割りが自分で進む
+    L = ['fast 2', 'cmd ninkai yasha come komon', 'fast 34', 'FILM', 'wait 178', 'CUT', 'cam off', 'cmd ninkai yasha phase 1', 'cmd ninkai yasha cue 0', 'fast 30']
+    # 撞く。低い輪を跳び、高い輪をしゃがみ、拍で撞き返す
+    L += [*face(9, 6.5), 'fast 4', PLAY + 'on', 'cmd ninkai yasha cue 1', 'fast 14', 'cam look 3.6 -59.45 6.4 6.6 -58.7 0.2', 'FILM', 'wait 70', 'view first', 'cam off', 'hud hand', 'wait 60', 'view back', 'hud off', 'cam look 3.0 -58.0 5.0 7.6 -58.6 0.4', 'wait 50', 'CUT', PLAY + 'off', 'cam off']
+    # 振り回す。頭の上を過ぎる
+    L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 40', *face(9, 6), PLAY + 'on', 'cmd ninkai yasha cue 2', 'fast 24', 'cam look 9.6 -59.4 9.6 8.4 -57.7 0.5', 'FILM', 'wait 44', 'view first', 'cam off', 'hud hand', 'wait 62', 'view back', 'hud off', 'cam look 1.6 -59.3 5.2 7.0 -58.2 0.4', 'wait 34', 'CUT', PLAY + 'off', 'cam off']
+    # 灯がともる
+    L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 30', 'FILM', 'cmd ninkai yasha phase 2', 'wait 82', 'CUT']
+    # 伏せ鐘。中で三度打って、弾け飛ぶ
+    L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 20', PLAY + 'caught', 'cmd ninkai yasha cue 3', 'fast 6', 'cam look 5.8 -59.5 5.6 7.0 -57.0 0.5', 'FILM', 'wait 56', 'view first', 'cam off', 'hud hand', 'wait 104', 'view back', 'hud off', 'cam look 2.0 -59.2 6.0 5.6 -57.8 0.4', 'wait 30', 'CUT', PLAY + 'off', 'cam off']
+    # 額で割る。雪
+    L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 40', 'FILM', 'cmd ninkai yasha phase 3', 'wait 106', 'CUT']
+    # 百八
+    L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 6', PLAY + 'on', 'cmd ninkai yasha cue 5', 'fast 36', 'view first', 'hud hand', 'FILM', 'wait 56', 'view back', 'hud off', 'cam look 4.4 -56.4 7.4 7.4 -59.2 0.4', 'wait 50', 'CUT', PLAY + 'off', 'cam off']
+    # 太鼓は四つで消える。八つ目を、共に打つ
+    L += ['cmd ninkai yasha cue 0', *face(9, 5), 'fast 30', *face(9, 5), PLAY + 'on', 'cmd ninkai yasha cue 6', 'fast 50', 'cam look 4.6 -59.5 5.8 7.4 -57.9 -0.6', 'FILM', 'wait 96', 'view first', 'cam off', 'hud hand', 'wait 86', 'view back', 'hud off', 'cam look 3.0 -58.8 5.2 7.2 -58.4 0.2', 'wait 30', 'CUT', PLAY + 'off']
+    # 初日の出
+    L += ['fast 24', 'cam look 5.4 -59.2 4.2 8.8 -58.7 0.2', 'FILM', 'wait 76', 'cam look 4.0 -59.0 5.6 9.4 -57.6 -1.4', 'wait 50', 'CUT', 'cam off']
+    return L
+
+
+STORY = dict(shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
 
 
 def run(*a):

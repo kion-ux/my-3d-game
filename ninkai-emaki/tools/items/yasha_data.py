@@ -19,6 +19,6 @@ def recipes():
 def loot():
     inject('hatashijou_deep', [C + t for t in DEEP], [pool(.10, it('hatashijou'))])
     # 二度目からの勝ち。人ごとに引く
-    for y, schools in (('shinotsuki', 'suiton'),):
+    for y, schools in (('shinotsuki', 'suiton'), ('daishoubou', 'doton')):
         write(f'{DATA}/ninkai/loot_table/entities/yasha_{y}.json', {'type': 'minecraft:entity', 'pools': [
             pool(1, it('youkai_no_akashi', 2, 4)), pool(1, scroll(schools, 'b', 's', 3), scroll('', 'a', 's', 1)), pool(1, it('zenisashi', 1, 2)), pool(.35, it('kikou', 1, 2))]})

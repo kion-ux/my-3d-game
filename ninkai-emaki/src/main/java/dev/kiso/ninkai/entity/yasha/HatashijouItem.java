@@ -90,7 +90,7 @@ public final class HatashijouItem extends Item {
     /** 開けない訳。開けるなら null */
     @Nullable
     private static String refuse(ServerPlayer p, Hoshi h) {
-        if (Yakushas.of(h) == null) return "mada";
+        if (!Yakushas.ready(h)) return "mada";
         if (!Yakushas.open(h, YashaRecord.of(p).lit())) return "muttsu";
         if (Kurai.of(p) != null || Kurai.at(p.level(), p.position(), Kurai.RADIUS * 2) != null) return "tatakai";
         if (!p.level().dimensionType().natural() || !p.level().canSeeSky(p.blockPosition())) return "sora";

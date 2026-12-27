@@ -42,12 +42,14 @@ public final class YashaClient {
     public static void init(IEventBus modBus, ModContainer container) {
         // 一人につき一行
         FACES.put(Hoshi.DONROU, new ShinoKao());
+        FACES.put(Hoshi.KOMON, new dev.kiso.ninkai.client.yasha.daishou.DaiKao(modBus));
 
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(YashaInit.YASHA.get(), YashaRenderer::new));
         NkWearables.provide((e, out) -> {
             if (e instanceof Yasha y && face(y) != null) face(y).wear(y, out);
         });
         NkClipEvents.register("shino", ShinoKao::event);
+        NkClipEvents.register("dai", dev.kiso.ninkai.client.yasha.daishou.DaiKao::event);
         YashaNet.heard = m -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && mc.level.getEntity(m.who()) instanceof Yasha y) Serifu.say(y, m.key());
@@ -77,7 +79,7 @@ public final class YashaClient {
         });
         // 登場の間は動けない。X か左シフトで飛ばせる
         bus.addListener(MovementInputUpdateEvent.class, e -> {
-            if (!watching()) return;
+            if (!watching() && !bound()) return;
             e.getInput().forwardImpulse = e.getInput().leftImpulse = 0;
             e.getInput().jumping = e.getInput().shiftKeyDown = false;
         });
@@ -92,6 +94,12 @@ public final class YashaClient {
     @Nullable
     static Kao face(Yasha y) {
         return FACES.get(y.star());
+    }
+
+    /** 自分の足が、舞台に止められているか */
+    private static boolean bound() {
+        for (Butai b : STAGES.values()) if (b.binds()) return true;
+        return false;
     }
 
     /** 自分がいま登場を見ているか */

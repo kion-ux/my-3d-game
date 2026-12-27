@@ -256,7 +256,7 @@ def tags():
     tag('ninkai/tags/item/sweets', ['dango', 'manjuu', 'senbei', 'sakuramochi'])
     tag('c/tags/item/foods', ['onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake', 'hyourougan'])
     # 刃物は剣として、打つ物と着ける物は、付与の種類ごとに
-    blunt = ['kanasaibou', 'rokushaku', 'tekkoukagi', 'tessen']
+    blunt = ['kanasaibou', 'rokushaku', 'tekkoukagi', 'tessen', 'hyakuhachi']
     tag('minecraft/tags/item/swords', ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'kusarigama', 'okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri', 'amayami'])
     for t in ('weapon', 'sharp_weapon', 'fire_aspect', 'durability', 'vanishing'):
         tag(f'minecraft/tags/item/enchantable/{t}', blunt)

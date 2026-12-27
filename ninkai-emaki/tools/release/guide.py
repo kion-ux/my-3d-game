@@ -336,7 +336,7 @@ def page(b, by, info, extra, fill, out, shots):
     get = f'<a class="get" href="{esc(info["url"])}">ベータ版をダウンロード<small>jar・約{extra["size"]}</small></a>' if info['url'] else ''
     w(f'<header>{hero}<div class="in"><h1><img src="logo.png" width="960" height="300" alt="忍界絵巻"></h1><p>{esc(extra["lead"])}</p>{get}</div></header>')
     w(f'<p class="facts"><span><b>1.21.1</b>Minecraft Java版</span><span><b>21.1.x</b>NeoForge</span><span><b>{info["n"]}</b>使える忍術</span><span><b>{len(TOOLS)}</b>忍具</span><span><b>{info["blocks"]}</b>和の建材</span></p>')
-    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a>' + ('<a href="#souzou">創造の秘具</a>' if here(b, SOUZOU) else '') + '<a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#tools">武器と忍具</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a>' + ('<a href="#souzou">創造の秘具</a>' if here(b, SOUZOU) else '') + '<a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#keshin">化身</a><a href="#mise">店</a><a href="#tools">武器と忍具</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
     nw = news(extra, info)
     if nw:
         w('<section id="new">' + ''.join((f'<h2>{esc(t[3:])}</h2>' if t.startswith('## ') else f'<h3>{esc(t[4:])}</h3>') + ('<ul>' + ''.join(f'<li>{esc(fill(i))}</li>' for i in x) + '</ul>' if x else '') for t, x in nw) + '</section>')

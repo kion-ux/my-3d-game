@@ -44,7 +44,7 @@ def shinotsuki():
     L += [*face(20.5, 4.3), 'view first', 'hud hand', 'fast 4', 'cmd ninkai yasha cue 1', 'fast 3', 'FILM', 'wait 52', 'key down key.ninkai.guard', 'wait 8', 'key up key.ninkai.guard', 'wait 6',
           'key tap key.attack', 'wait 11', 'key tap key.attack', 'wait 11', 'key tap key.attack', 'wait 22', 'CUT']
     # 打ち合い: 横から
-    L += ['view back', 'hud off', 'cmd ninkai yasha cue 0', FACE.format(2.3), 'fast 30', 'cam orbit 3.7 66 6 1.15', CLASH + 'auto deflect', 'cmd ninkai yasha cue 11', 'FILM', 'wait 72', 'cam orbit 3.5 118 4 1.1', CLASH + 'auto on', 'wait 46', 'CUT', CLASH + 'auto off', 'cam off']
+    L += ['view back', 'hud off', 'cmd ninkai yasha cue 0', FACE.format(2.3), 'fast 30', 'cam orbit 4.3 62 6 1.15', CLASH + 'auto deflect', 'cmd ninkai yasha cue 11', 'FILM', 'wait 72', 'cam orbit 3.5 118 4 1.1', CLASH + 'auto on', 'wait 46', 'CUT', CLASH + 'auto off', 'cam off']
     # 雨を止める
     L += ['cmd ninkai yasha phase 2', 'fast 82', 'cmd ninkai yasha cue 0', *face(20.5, 4.4), 'fast 12', *face(20.5, 4.4), 'cmd ninkai yasha cue 2', 'fast 4', 'cam look 18.1 -58.75 2.8 20.5 -58.65 0.7', 'FILM', 'wait 34', 'view first', 'cam off', 'hud hand', 'key down key.right', 'wait 12', 'key up key.right', 'wait 26',
           'view back', 'hud off', 'cam look 18.6 -58.55 6.9 18.5 -58.9 0.6', 'wait 40', 'CUT']

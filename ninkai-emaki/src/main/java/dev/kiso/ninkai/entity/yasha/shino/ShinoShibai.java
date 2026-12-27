@@ -157,7 +157,7 @@ public final class ShinoShibai extends Shibai {
         boolean busy = brain().awake() && brain().hitIn() >= 0;
         if (!busy && rest <= 0) {
             if (d > 8.5) veil();
-            else if (self.phase() >= 2 && order++ % 2 == 0) stopRain(foe);
+            else if (self.phase() >= 2 && order++ % 2 == 0) stopRain(foe, random.nextInt(9000));
             else listen();
             return;
         }
@@ -256,9 +256,9 @@ public final class ShinoShibai extends Shibai {
 
     // ---- 雨を止める
 
-    private void stopRain(ServerPlayer foe) {
+    private void stopRain(ServerPlayer foe, int layout) {
         self.getNavigation().stop();
-        seed = random.nextInt(9000);
+        seed = layout;
         center = foe.position();
         act(AMADOME, seed);
         clip("shino_amadome");
@@ -387,7 +387,7 @@ public final class ShinoShibai extends Shibai {
             listen();
             click = 46;
             feint = 24;
-        } else if (n == 2 && foe instanceof ServerPlayer p) stopRain(p);
+        } else if (n == 2 && foe instanceof ServerPlayer p) stopRain(p, 5348); // 撮影用: 右へ一歩で抜けられる筋
         else if (n == 3) veil();
         else {
             act(0);

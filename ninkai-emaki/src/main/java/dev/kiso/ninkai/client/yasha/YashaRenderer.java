@@ -1,0 +1,59 @@
+package dev.kiso.ninkai.client.yasha;
+
+import dev.kiso.ninkai.client.entity.NpcRenderer;
+import dev.kiso.ninkai.client.model.NkLocomotion;
+import dev.kiso.ninkai.client.model.NkModelInstance;
+import dev.kiso.ninkai.entity.yasha.Yasha;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+
+/** 夜叉の体。人ごとの違いは {@link Kao} に尋ねる */
+final class YashaRenderer extends NpcRenderer<Yasha> {
+    YashaRenderer(EntityRendererProvider.Context context) {
+        super(context);
+    }
+
+    @Override
+    public boolean shouldRender(Yasha y, Frustum frustum, double x, double yy, double z) {
+        return y.scene() != Yasha.Scene.BURN && YashaClient.face(y) != null && super.shouldRender(y, frustum, x, yy, z);
+    }
+
+    @Override
+    protected Mood mood(Yasha y, float partial) {
+        Kao f = YashaClient.face(y);
+        Mood m = f == null ? null : f.mood(y);
+        return m == null ? super.mood(y, partial) : m;
+    }
+
+    @Override
+    protected String runClip(Yasha y) {
+        Kao f = YashaClient.face(y);
+        return f == null ? super.runClip(y) : f.walk(y);
+    }
+
+    @Override
+    protected void idle(Yasha y, NkLocomotion loco) {
+        Kao f = YashaClient.face(y);
+        if (f == null) return;
+        loco.whenMoving(f.walk(y), f.stride(), s -> s.speed > 0.012F);
+        loco.idle(f.guard(y), 0, s -> f.guards(y));
+        loco.idle(f.idle(y), 0, null);
+    }
+
+    @Override
+    protected void animate(Yasha y, NkModelInstance m, float partial) {
+        super.animate(y, m, partial);
+        Kao f = YashaClient.face(y);
+        if (f != null) f.animate(y, m, partial);
+    }
+
+    @Override
+    protected boolean shouldShowName(Yasha y) {
+        return false;
+    }
+
+    @Override
+    protected double springRange(Yasha y) {
+        return 48;
+    }
+}

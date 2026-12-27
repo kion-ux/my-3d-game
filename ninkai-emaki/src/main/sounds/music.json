@@ -7,5 +7,41 @@
         "stream": true
       }
     ]
+  },
+  "yasha.shino.kyoku.ichi": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ichi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/ichi",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.ni": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ni",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/ni",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.san": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.san",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/san",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.wakare": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.wakare",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/wakare",
+        "stream": true
+      }
+    ]
   }
 }

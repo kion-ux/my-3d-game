@@ -240,6 +240,8 @@ def loot():
     inject('mob_boss', [E + e for e in ('elder_guardian', 'warden', 'wither')], [pool(1, scroll('', 'a', 'a', 3), scroll('', 's', 's', 2)), pool(1, it('zenisashi', 1, 3))], True)
     import soubi_data
     soubi_data.loot()
+    import yasha_data
+    yasha_data.loot()
     write(f'{DATA}/neoforge/loot_modifiers/global_loot_modifiers.json', {'replace': False, 'entries': GLM})
 
 
@@ -255,7 +257,7 @@ def tags():
     tag('c/tags/item/foods', ['onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake', 'hyourougan'])
     # 刃物は剣として、打つ物と着ける物は、付与の種類ごとに
     blunt = ['kanasaibou', 'rokushaku', 'tekkoukagi', 'tessen']
-    tag('minecraft/tags/item/swords', ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'kusarigama', 'okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri'])
+    tag('minecraft/tags/item/swords', ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'kusarigama', 'okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri', 'amayami'])
     for t in ('weapon', 'sharp_weapon', 'fire_aspect', 'durability', 'vanishing'):
         tag(f'minecraft/tags/item/enchantable/{t}', blunt)
     tag('c/tags/item/ingots', ['tamahagane', 'kikou'])
@@ -274,5 +276,8 @@ def main(names):
     import soubi_data
     soubi_data.models()
     soubi_data.recipes()
+    import yasha_data
+    yasha_data.models()
+    yasha_data.recipes()
     soubi_data.tags()
     print(f'[items] レシピ {len(MADE)} 戦利品 {len(GLM)}')

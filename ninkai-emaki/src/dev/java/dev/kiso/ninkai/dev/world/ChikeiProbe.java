@@ -70,6 +70,7 @@ public final class ChikeiProbe {
             case "land" -> land(l, n(a[1]), n(a[2]), n(a[3]), a.length > 4 ? a[4] : null);
             case "share" -> share(l, n(a[1]), n(a[2]), n(a[3]));
             case "ito" -> ito(l, n(a[1]), n(a[2]), n(a[3]));
+            case "marks" -> dev.kiso.ninkai.world.chikei.Hitori.list(l, n(a[1])).forEach(s -> say("%s", s));
             case "hash" -> hash(l, n(a[1]), n(a[2]), n(a[3]));
             case "gen" -> gen(l, n(a[1]), n(a[2]), n(a[3]), n(a[4]));
             case "near" -> say("始まりの地 %s", l.getSharedSpawnPos().toShortString());

@@ -7,7 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import dev.kiso.ninkai.core.NkId;
+import dev.kiso.ninkai.util.NkId;
 import dev.kiso.ninkai.entity.yasha.daishou.DaiShibai;
 import java.util.ArrayList;
 import java.util.List;

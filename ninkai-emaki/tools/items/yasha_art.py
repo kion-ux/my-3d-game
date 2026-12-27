@@ -1,7 +1,7 @@
 """七忍夜叉の得物の絵"""
 import numpy as np
 from soubi_mei_art import ken
-from sprite import K, R, XX, YY, Sprite, ramp
+from sprite import K, R, XX, YY, Axis, Sprite, cyl, ramp
 
 ITEMS = {}
 
@@ -18,6 +18,25 @@ def amayami():
     # 刃を伝う雨粒と、水浅葱の下げ緒
     s.dots([tuple(int(q) for q in a.p(u, .6)) for u in (17, 24.5, 32)], '#e8fbff')
     s.dots([tuple(int(q) for q in a.p(8.6, v)) for v in (-1.9, 1.9)], '#7fc4d8')
+    return s.edge()
+
+
+@item
+def hyakuhachi():
+    # 丸太の頭を横に負った大槌。木口は年輪、胴は注連ではなくただの荒縄で巻く
+    s = Sprite()
+    a = Axis((2.6, 29.4), 45)
+    r = a.rib(1.0, 27.0, 2.3)
+    s.fill(r.mask, R.WOOD, cyl(-r.v, .5) * .9, line=.5)
+    g = a.rib(4.0, 13.0, 2.9)
+    s.fill(g.mask, R.HEMP, cyl(-g.v, .5) * .7 + .24 * (np.floor(a.U * .9 - a.V * .5) % 2), line=.5)
+    m = a.poly((22.6, -11.6), (33.4, -11.6), (33.4, 11.6), (22.6, 11.6))
+    f = (a.U - 28) / 5.4
+    s.fill(m, R.WOOD, .62 + .30 * f - .10 * f * f + .06 * np.sin(a.V * 1.7 + a.U), line=.6, grain=.10)
+    for v in (-9.0, 8.2):
+        s.fill(K.both(m, np.abs(a.V - v) < 1.5), R.DARKSTEEL, .46 + .34 * f, line=.4, inside=True)
+    for v in (-3.2, -1.0, 1.2, 3.4):
+        s.fill(K.both(m, np.abs(a.V - v) < 1.0), R.HEMP, .56 + .34 * f + .14 * (np.floor(a.U * .8 + a.V) % 2), inside=True)
     return s.edge()
 
 

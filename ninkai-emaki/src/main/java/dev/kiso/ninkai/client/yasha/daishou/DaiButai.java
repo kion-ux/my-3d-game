@@ -20,7 +20,7 @@ import dev.kiso.ninkai.client.yasha.Butai;
 import dev.kiso.ninkai.client.yasha.Hokuto;
 import dev.kiso.ninkai.client.yasha.Kyoku;
 import dev.kiso.ninkai.client.yasha.YashaClient;
-import dev.kiso.ninkai.core.NkId;
+import dev.kiso.ninkai.util.NkId;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.Yasha.Scene;
 import dev.kiso.ninkai.entity.yasha.daishou.DaiShibai;

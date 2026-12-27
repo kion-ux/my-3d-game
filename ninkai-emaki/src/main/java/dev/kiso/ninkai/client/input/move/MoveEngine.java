@@ -265,12 +265,18 @@ public final class MoveEngine {
     /** 跳躍を自分で扱うか。false ならバニラの跳躍（歩き・水中・クリエイティブ飛行・エリトラ）に任せる */
     private static boolean ownsJump(LocalPlayer p) {
         if (inFluid(p) && popOut == 0) return false;
-        if (p.onClimbable() && !onWall()) return false;
+        if (caught(p, p.getDeltaMovement())) return false;
         if (onWall() || state == MoveState.DASH || state == MoveState.SWING || state == MoveState.SLIDE || glide || Wings.open()) return true;
         if (p.onGround()) return running || momentum || sneakTicks >= CHARGE_MIN || vaultTicks > 0;
         if (elytraReady(p)) return false;
         // 空中跳躍を使い切ったら、2度押しをバニラへ返す（クリエイティブの飛行を始められるように）
         return airJumps < Mobility.maxAirJumps(p) || momentum && !p.getAbilities().mayfly;
+    }
+
+    /** 蔦や梯子につかまるか。勢いよく渡っている間は、垂れた蔦に絡まれずに抜ける（しゃがめばつかまれる） */
+    private static boolean caught(LocalPlayer p, Vec3 v) {
+        if (!p.onClimbable() || onWall()) return false;
+        return !momentum || sneakHeld || p.onGround() || state != MoveState.SWING && v.lengthSqr() < 0.09;
     }
 
     private static boolean elytraReady(LocalPlayer p) {
@@ -443,7 +449,7 @@ public final class MoveEngine {
             setState(MoveState.NONE);
             return false;
         }
-        if (p.onClimbable() && !onWall()) {
+        if (caught(p, v)) {
             momentum = false;
             setState(MoveState.NONE);
             return false;

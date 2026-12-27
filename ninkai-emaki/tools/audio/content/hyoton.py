@@ -472,3 +472,119 @@ def _(k):
     gust = whoosh(.9, 2000, 700, 6800, .20, .7, .5)
     fly = mix(s, *[(whoosh(.3, 2010 + i, 1800, 8800, .3, .5, .3), .05 + .028 * i, .30) for i in range(11)])
     return reverb(drive(mix(s, (wari(1.2, 2030, .85), 0, 1), (gust, 0, .9), (fly, 0, 1), (hahen(1.3, 22, 2050, .7, 1300, 5600), .05, .7)), 1.5), .9, .14, hi=8500)
+
+
+# ---------------------------------------------------------------- 六花・天蓋
+
+def suzu(s, f, seed, tau=1.0):
+    """澄んだ鈴。二つの近い音がゆっくりうなる"""
+    return modes(s, f * np.array([1, 1.0035, 2.0, 2.76, 4.12, 5.4]), tau * np.array([1, .94, .55, .42, .2, .1]), [1, .7, .30, .34, .14, .08], seed)
+
+
+@sound('hyoton.rikka.tomaru', ja='指先に雪がとまる', en='A snowflake settles on a fingertip', dist=16)
+def _(k):
+    s = 1.4
+    ten = suzu(1.2, 1760, 700, .30) * .8 + suzu(1.2, 880, 701, .16) * .6
+    shimo = kishimi(s, 260 * np.exp(-((T(s) - .16) / .12) ** 2), 702) * 1.1
+    return reverb(mix(s, (ten, .02, 1), (shimo, 0, .8), (bp(noise(.3, 703, .3), 500, 2600) * swell(.3, .3, 1, 2), 0, .25)), 1.2, .3, hi=10000)
+
+
+@sound('hyoton.rikka.hanasu', ja='雪が空へ放られる', en='The snowflake is tossed to the sky', dist=32)
+def _(k):
+    s = 1.8
+    nobi = tvf(noise(s, 710, .4), 380, 700 + 3400 * (T(s) / s) ** .7, res=3) * env(s, (0, 0), (.07, 1), (.5, .5), (s, 0)) * 1.2
+    chiri = grains(s, 90 * env(s, (0, .2), (.25, 1), (s, 0)), 711, 2200, 9000, (.002, .02), (.2, 1), q=14) * .8
+    slide = sine(glide(s, 440, 1500, .7)) * env(s, (0, 0), (.1, 1), (.9, .3), (s, 0)) * .13
+    return reverb(nobi + chiri + slide, 1.8, .3, hi=9000)
+
+
+@sound('hyoton.rikka.noboru', ja='空で結晶の枝が伸びる', en='Crystal branches spread across the sky', dist=128)
+def _(k):
+    s = 3.0
+    t = T(s)
+    # 枝が継ぎ足される軋みの波の上に、六つの鈴が駆けのぼる
+    waku = kishimi(s, 60 + 700 * np.exp(-((t - .30) / .24) ** 2), 720) * 1.3 + bp(noise(s, 725, .8), 240, 1100) * env(s, (0, 0), (.25, 1), (.9, .4), (s, 0)) * .55
+    rin = sum(mix(s, (suzu(2.2, f, 730 + i, .75), .05 + .055 * i, .34 + .06 * i)) for i, f in enumerate((587, 698, 880, 1047, 1175, 1397)))
+    sita = modes(s, 147 * np.array([1, 1.5, 2.0, 3.0]), [.9, .7, .5, .3], [1, .7, .5, .3], 740) * swell(s, .12, 1, 1.2) * .7
+    return reverb(waku + rin + sita, 2.6, .34, hi=9500)
+
+
+@sound('hyoton.rikka.sora', ja='六花が空を覆い尽くす', en='The six-petaled crystal closes over the sky', dist=128)
+def _(k):
+    s = 4.4
+    t = T(s)
+    haru = drive(modes(s, 73 * np.array([1, 1.5, 2.02, 3.0, 4.1]), [1.3, 1.0, .8, .5, .3], [1, .8, .6, .4, .25], 750, bend=.10, bend_tau=.05) * 1.6 + bp(noise(s, 751, .6), 180, 3200) * hit(s, .004, .10) * 1.3, 1.6)
+    # 膜が張る: 薄い板がいっせいに鳴り出し、長い和音になって残る
+    maku = sum(ita(1.6, f, 760 + i, .30) * .6 for i, f in enumerate((622, 933)))
+    wa = sum(np.sin(2 * np.pi * f * t + i) * wobble(s, 5, .5, 770 + i) for i, f in enumerate((293.7, 440, 587.3, 880, 1174.7))) * env(s, (0, 0), (.35, 1), (1.6, .6), (s, 0)) * .16
+    kira = grains(s, 170 * env(s, (0, 1), (.8, .5), (s, 0)), 780, 2400, 9500, (.003, .03), (.1, 1), q=16) * .7
+    return reverb(mix(s, (haru, 0, .9), (maku, .02, .7), (wa, 0, 1), (kira, 0, 1), (hibiki(.8, 781, 7000, 420, .04, .2), .01, .5)), 3.0, .34, hi=9000)
+
+
+@sound('hyoton.rikka.oriru', ja='空が音もなく下りてくる', en='The sky descends without a sound', dist=128)
+def _(k):
+    s = 3.4
+    t = T(s)
+    # 押される空気の低いうなりが、近づくほど細く明るくなって、ぴたりと止む
+    e = env(s, (0, 0), (.5, .5), (2.2, 1), (2.55, .10), (s, 0))
+    osu = tvf(noise(s, 790, .9), 110 + 90 * t, 420 + 520 * (t / s) ** 2, res=3) * e * 2.2
+    sasa = bp(noise(s, 791, 0), 2200, 7000) * e * .10 * wobble(s, 11, .7, 792)
+    nari = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .10 * (t / s) ** 2)) / SR + i) * a for i, (f, a) in enumerate(((220, 1), (330.6, .7), (441.5, .5)))) * e * .20
+    mishi = grains(s, 9 * e, 793, 500, 2200, (.006, .04), (.2, 1), q=9) * .8
+    return reverb(osu + sasa + nari + mishi, 1.6, .24, hi=7000)
+
+
+@sound('hyoton.rikka.fureru', ja='触れた所から時が止まる', en='Time stops at its touch', var=3, dist=48)
+def _(k):
+    s = 1.5
+    t = T(s)
+    f = (784, 880, 988)[k]
+    hau = kishimi(s, 620 * np.exp(-((t - .10) / .08) ** 2) + 50 * np.exp(-t / .3), 800 + 12 * k) * 1.3
+    tomaru = drive(modes(.6, 190 * np.array([1, 1.9, 2.9]), [.07, .05, .03], [1, .8, .5], 810 + k, bend=.2) + bp(noise(.6, 812 + k, .3), 500, 5200) * hit(.6, .0005, .012) * 1.3, 1.8)
+    return reverb(mix(s, (hau, 0, 1), (tomaru, .13, .7), (suzu(1.3, f, 815 + k, .45), .135, .7), (ita(.6, f * 1.5, 818 + k, .08), .135, .35)), 1.4, .28, hi=9500)
+
+
+@sound('hyoton.rikka.shizuka', ja='すべてが止まる', en='Everything comes to rest', dist=96)
+def _(k):
+    s = 3.0
+    # 重い物が、触れずに止まる。押された空気だけが地を撫でて去る
+    tome = drive(sine(glide(1.2, 92, 52, .10)) * hit(1.2, .012, .26) * 1.5 + lp(noise(1.2, 820, 1), 420) * hit(1.2, .01, .09), 1.5)
+    kaze = tvf(noise(s, 821, .5), 260, 2200 * np.exp(-T(s) / .9) + 400, res=2) * env(s, (0, 0), (.10, 1), (1.0, .35), (s, 0)) * .9
+    shimo = kishimi(s, 420 * np.exp(-((T(s) - .35) / .28) ** 2) + 26, 822) * .9
+    return reverb(mix(s, (tome, 0, 1), (kaze, .02, 1), (shimo, .05, 1), (suzu(2.4, 440, 823, .9), .03, .16)), 2.2, .26, hi=8000)
+
+
+@sound('hyoton.rikka.iki', ja='そっと息を吹きかける', en='A soft breath', dist=24)
+def _(k):
+    s = 1.5
+    t = T(s)
+    # 唇の隙間の細い息。声は混ぜない
+    e = env(s, (0, 0), (.05, .9), (.30, 1), (.62, .35), (s, 0))
+    fuu = tvf(noise(s, 830, .15), 620, 2600 + 1500 * e, res=2) * e + peak(noise(s, 831, .2), 1150, 5, 9) * e * .20
+    return reverb(fuu * 1.1 + grains(s, 70 * env(s, (0, 0), (.4, 1), (s, 0)), 832, 3000, 9500, (.002, .015), (.1, .8), q=14) * .5, .9, .16, hi=9500)
+
+
+@sound('hyoton.rikka.hibi', ja='六方へひびが走る', en='Cracks race out in six directions', dist=96)
+def _(k):
+    s = 1.3
+    t = T(s)
+    # 遅い一本目から、六本が追い抜きながら加速する。最後は息をのむ間で切れる
+    y = np.zeros(n(s))
+    for i, at in enumerate((.0, .13, .23, .31, .37, .42, .46, .49, .515)):
+        y += mix(s, (hibiki(.5, 840 + 3 * i, 6200 + 260 * i, 300 + 70 * i, .02, .07), at, .45 + .06 * i), (ita(.3, 1250 + 190 * i, 870 + i, .03), at, .25))
+    pishi = grains(s, 30 + 520 * np.clip(t / .5, 0, 1) ** 2 * (t < .56), 880, 900, 8000, (.0005, .006), (.2, 1), q=8) * 1.4
+    return reverb(drive(y, 1.4) + pishi * env(s, (0, 1), (.56, 1), (.60, 0), (s, 0)), .9, .16, hi=9500)
+
+
+@sound('hyoton.rikka.rin', ja='鈴の音ひとつ、空が光の粉になる', en='One clear bell, and the sky turns to shining dust', dist=192)
+def _(k):
+    s = 5.2
+    t = T(s)
+    # 主役は一つの「リン」。下を支える低い鳴りと、そのあと降りつもる粉の音
+    rin = suzu(s, 1318.5, 890, 1.7) * 1.0 + suzu(s, 659.3, 891, 1.1) * .55
+    ata = bp(noise(.3, 893, .1), 1500, 9000) * hit(.3, .0004, .006) * .9 + modes(.3, [3950, 5270, 7100], [.05, .04, .03], [.5, .4, .3], 894)
+    soko = drive(modes(1.6, 110 * np.array([1, 1.5, 2.0, 3.0]), [.40, .30, .2, .14], [1, .7, .5, .35], 895, bend=.2) * 1.2 + lp(noise(1.6, 896, .7), 900) * hit(1.6, .003, .10) * 1.2, 1.5)
+    hodoke = hahen(2.2, 46, 900, 1.3, 900, 6200, .12)
+    kona = grains(s, 620 * np.exp(-t / .7) + 60 * np.exp(-t / 2.2), 950, 2000, 10000, (.002, .025), (.05, 1), q=15) * .9
+    mau = tvf(noise(s, 951, .4), 500, 900 + 3600 * np.exp(-t / .9), res=2) * env(s, (0, 0), (.06, 1), (1.4, .35), (s, 0)) * .55
+    return reverb(mix(s, (rin, 0, 1), (ata, 0, .8), (soko, 0, .75), (hodoke, .05, .62), (kona, .02, .8), (mau, .01, .8)), 3.4, .34, hi=10000)

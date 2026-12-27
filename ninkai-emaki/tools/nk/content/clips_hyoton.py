@@ -125,7 +125,126 @@ def hyougarou_hanatsu():
     return c
 
 
-ALL = [hakugin_inori, hakugin_ayumi, hyoubaku_uneri, hyougarou_hanatsu]
+# ------------------------------------------------------------ 六花
+_NAGERU = dict(CALM, hips=(4, -8, 0), hips_pos=(0, .3, 0), torso=(4, -6, 0), chest=(8, -8, 2), look=(46, 0, 0), foot_r=(2.4, 0, 1.4, -16, 14), foot_l=(-2.3, 0, -1.2, 0, 4), aim_r=(.16, 1, -.20), forearm_r=(8, 0, 0), aim_l=(-.42, -.90, -.12), forearm_l=(22, 0, 0))
+_UKERU = dict(CALM, hips=(2, -6, 0), hips_pos=(0, -.5, 0), torso=(3, -4, 0), chest=(6, -4, 0), look=(44, 0, 0), foot_r=(2.6, 0, 1.4, 0, 14), foot_l=(-2.5, 0, -1.2, 0, 4), aim_r=(.30, 1, -.26), forearm_r=(14, 0, 0), aim_l=(-.62, .10, -.55), forearm_l=(24, 0, 0))
+
+
+def jutsu_rikka_hold():
+    """溜め。指先を目の高さへ差し出すと雪がとまる(8)。見つめ、わずかに沈んで(13)、空へ放り上げる(17)。育つほどに両腕が天を支える形へ開く"""
+    c = cast('jutsu_rikka_hold', 72, 'hold', fade=(4, 5))
+    yubi = dict(CALM, hips=(0, -10, 0), hips_pos=(0, -.6, 0), torso=(0, -6, 0), chest=(-2, -8, 0), look=(4, -4, 0), foot_r=(2.4, 0, 1.2, 0, 14), foot_l=(-2.2, 0, -1.0, 0, 4), aim_r=(.02, -.18, -1), forearm_r=(62, 0, 0), aim_l=(-.16, -1, -.12), forearm_l=(20, 0, 0))
+    c.key(0, yubi, aim_r=(-.10, -.50, -1), forearm_r=(84, 0, 0), aim_l=(-.05, -.60, -.8), forearm_l=(80, 0, 0), look=(-4, 0, 0))
+    c.key(7, yubi, ease='inout_sine')
+    # 雪の重さだけ、指が沈む
+    c.key(9.5, yubi, aim_r=(.02, -.24, -1), look=(1, -4, 4), ease='out_sine')
+    c.key(12, yubi, hips_pos=(0, -.4, 0), look=(3, -4, 5), ease='inout_sine')
+    c.key(15, yubi, hips=(-6, -12, 0), hips_pos=(0, -2.6, 0), torso=(-6, -8, 0), chest=(-8, -8, 0), look=(8, -2, 0), knee_r=14, knee_l=14, aim_r=(.06, -.72, -1), forearm_r=(66, 0, 0), aim_l=(-.24, -1, .22), forearm_l=(18, 0, 0), ease='inout_sine')
+    c.key(18.5, _NAGERU, ease='out_cubic')
+    c.key(23, _NAGERU, chest=(6, -6, 2), look=(50, 0, 0), ease='inout_sine')
+    c.key(36, _UKERU, ease='inout_sine')
+    c.key(48, _UKERU, chest=(8, 0, 0), aim_r=(.40, 1, -.16), aim_l=(-.56, .62, -.30), look=(47, 0, 0), hips_pos=(0, -.2, 0), ease='inout_sine')
+    c.key(60, _UKERU, hips=(3, 0, 0), chest=(10, 0, 0), aim_r=(.46, 1, -.10), forearm_r=(10, 0, 0), aim_l=(-.46, 1, -.10), forearm_l=(10, 0, 0), look=(48, 0, 0), hips_pos=(0, .1, 0), ease='inout_sine')
+    c.key(72, _UKERU, hips=(3, 0, 0), chest=(8, 0, 0), aim_r=(.48, 1, -.10), forearm_r=(12, 0, 0), aim_l=(-.48, 1, -.10), forearm_l=(12, 0, 0), look=(47, 0, 0), hips_pos=(0, -.2, 0), ease='inout_sine')
+    # 一人称: 右下から差し出した指先 → 放り上げて画面の上へ
+    c.view('r', [(0, *FP_OFF_R), (7, (4.6, -4.2, -11.6), (10.6, -12.4, -5.0), -60, 'out_cubic'), (9.5, (4.6, -4.6, -11.6), (10.6, -12.8, -5.0), -60, 'out_sine'), (15, (5.0, -7.4, -11.0), (10.8, -14.4, -4.4), -60, 'inout_sine'),
+                 (18.5, (4.2, 2.6, -12.6), (9.8, -6.6, -6.4), -50, 'out_cubic'), (26, (5.6, 5.4, -11.6), (10.6, -3.8, -6.0), -50, 'inout_sine'), (40, *FP_OFF_R, 'inout_sine'), (72, *FP_OFF_R)])
+    c.view('l', [(0, *FP_OFF_L), (72, *FP_OFF_L)])
+    return finish(c, 0)
+
+
+def jutsu_rikka():
+    """放つ。もうひと伸び(5)、それから天に蓋をするように両の掌をゆっくり下ろす(〜54)。56 で空も手も止まる。掌を口元へ返し、吸って(70)、吹く(73)。
+    鈴(87)に目を伏せ、最後の一ひらを指先で受ける(135)"""
+    c = cast('jutsu_rikka', 164, fade=(3, 8))
+    c.key(0, _UKERU, hips=(3, 0, 0), chest=(8, 0, 0), aim_r=(.48, 1, -.10), forearm_r=(12, 0, 0), aim_l=(-.48, 1, -.10), forearm_l=(12, 0, 0))
+    c.key(5, _UKERU, hips=(5, 0, 0), hips_pos=(0, .5, 0), chest=(12, 0, 0), look=(50, 0, 0), foot_r=(2.5, 0, 1.2, -14, 14), foot_l=(-2.4, 0, -1.0, -10, 4), aim_r=(.30, 1, -.04), forearm_r=(2, 0, 0), aim_l=(-.30, 1, -.04), forearm_l=(2, 0, 0), ease='out_cubic')
+    futa = dict(CALM, foot_r=(3.0, 0, 1.6, 0, 18), foot_l=(-2.8, 0, -1.6, 0, 0))
+    c.key(20, futa, hips=(2, 0, 0), hips_pos=(0, -.5, 0), chest=(5, 0, 0), look=(34, 0, 0), aim_r=(.62, .62, -.62), forearm_r=(12, 0, 0), aim_l=(-.62, .62, -.62), forearm_l=(12, 0, 0), ease='inout_sine')
+    c.key(38, futa, hips=(-3, 0, 0), hips_pos=(0, -2.0, 0), chest=(-2, 0, 0), look=(14, 0, 0), aim_r=(.62, -.02, -.86), forearm_r=(10, 0, 0), aim_l=(-.62, -.02, -.86), forearm_l=(10, 0, 0), knee_r=8, knee_l=8, ease='inout_sine')
+    c.key(55, futa, hips=(-7, 0, 0), hips_pos=(0, -3.6, 0), torso=(-4, 0, 0), chest=(-8, 0, 0), look=(4, 0, 0), aim_r=(.56, -.56, -.84), forearm_r=(12, 0, 0), aim_l=(-.56, -.56, -.84), forearm_l=(12, 0, 0), knee_r=14, knee_l=14, ease='inout_sine')
+    c.key(58, futa, hips=(-6, 0, 0), hips_pos=(0, -3.2, 0), torso=(-3, 0, 0), chest=(-6, 0, 0), look=(4, 0, 0), aim_r=(.56, -.50, -.86), forearm_r=(12, 0, 0), aim_l=(-.56, -.50, -.86), forearm_l=(12, 0, 0), knee_r=12, knee_l=12, ease='out_sine')
+    # 掌を口元へ
+    iki = dict(futa, hips=(0, -8, 0), hips_pos=(0, -1.0, 0), torso=(1, -4, 0), chest=(3, -6, 0), look=(2, 2, 0), aim_r=(-.02, -.30, -1), forearm_r=(96, 0, 0), aim_l=(-.18, -1, -.10), forearm_l=(18, 0, 0))
+    c.key(65, iki, ease='inout_sine')
+    c.key(71, iki, hips=(3, -8, 0), hips_pos=(0, -.4, .4), torso=(5, -4, 0), chest=(10, -6, 0), look=(8, 2, 0), ease='inout_sine')
+    c.key(74, iki, hips=(-5, -6, 0), hips_pos=(0, -1.6, -.6), torso=(-6, -4, 0), chest=(-10, -4, 0), look=(-4, 2, 0), aim_r=(.06, -.24, -1), forearm_r=(72, 0, 0), ease='out_cubic')
+    c.key(84, iki, hips=(-4, -6, 0), hips_pos=(0, -1.6, -.5), torso=(-5, -4, 0), chest=(-8, -4, 0), look=(0, 2, 0), aim_r=(.08, -.22, -1), forearm_r=(64, 0, 0), ease='inout_sine')
+    # 鈴。目を伏せ、手がほどける
+    c.key(88, iki, hips=(0, -4, 0), hips_pos=(0, -.6, 0), torso=(0, -2, 0), chest=(2, -2, 0), look=(-16, 0, 0), aim_r=(.12, -.42, -1), forearm_r=(54, 0, 0), ease='out_cubic')
+    c.key(104, CALM, foot_r=(3.0, 0, 1.6, 0, 18), foot_l=(-2.8, 0, -1.6, 0, 0), chest=(3, 0, 0), look=(22, -6, 0), aim_r=(.20, -1, -.24), ease='inout_sine')
+    # 帰ってきた一ひら
+    uke = dict(CALM, foot_r=(3.0, 0, 1.6, 0, 18), foot_l=(-2.8, 0, -1.6, 0, 0), hips=(0, -8, 0), torso=(0, -4, 0), chest=(0, -6, 0), aim_r=(.02, -.18, -1), forearm_r=(60, 0, 0), aim_l=(-.16, -1, -.12), forearm_l=(16, 0, 0))
+    c.key(120, uke, look=(20, -6, 0), ease='inout_sine')
+    c.key(134, uke, look=(6, -4, 3), ease='inout_sine')
+    c.key(137, uke, aim_r=(.02, -.24, -1), look=(1, -4, 4), ease='out_sine')
+    c.key(150, uke, chest=(2, -6, 0), look=(3, -4, 5), ease='inout_sine')
+    c.key(164, CALM, look=(0, 0, 0), ease='inout_sine')
+    # 一人称: 掌がゆっくり下りてきて止まる → 返して口元へ → 息 → 一ひらを受ける
+    c.view('r', [(0, *FP_OFF_R), (22, (9.0, 7.4, -11.0), (13.0, -1.0, -6.0), 90, 'inout_sine'), (54, (7.8, -5.6, -12.4), (12.6, -11.4, -5.0), 90, 'inout_sine'), (58, (7.8, -5.3, -12.4), (12.6, -11.2, -5.0), 90, 'out_sine'),
+                 (66, (3.0, -5.4, -9.6), (10.2, -12.6, -5.0), -90, 'inout_sine'), (71, (2.8, -5.0, -9.0), (10.0, -12.4, -4.6), -90, 'inout_sine'), (74, (3.6, -5.6, -11.4), (10.4, -12.6, -5.4), -90, 'out_cubic'), (85, (4.0, -6.0, -11.6), (10.6, -12.8, -5.4), -90, 'inout_sine'),
+                 (96, *FP_OFF_R, 'inout_sine'), (114, *FP_OFF_R), (126, (4.6, -4.2, -11.6), (10.6, -12.4, -5.0), -60, 'inout_sine'), (135, (4.6, -4.2, -11.6), (10.6, -12.4, -5.0), -60), (137, (4.6, -4.6, -11.6), (10.6, -12.8, -5.0), -60, 'out_sine'),
+                 (150, (4.6, -4.4, -11.6), (10.6, -12.6, -5.0), -60, 'inout_sine'), (162, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, *FP_OFF_L), (22, (-9.0, 7.4, -11.0), (-13.0, -1.0, -6.0), 90, 'inout_sine'), (54, (-7.8, -5.6, -12.4), (-12.6, -11.4, -5.0), 90, 'inout_sine'), (58, (-7.8, -5.3, -12.4), (-12.6, -11.2, -5.0), 90, 'out_sine'), (68, *FP_OFF_L, 'inout_sine'), (164, *FP_OFF_L)])
+    return finish(c, 0)
+
+
+# ------------------------------------------------------------ 雪月花
+def jutsu_setsugetsuka():
+    """居合の三太刀。鯉口を切って沈み(〜6)、一息に踏み込んで横一文字(9)。跳んで前へ一回り、天から円く斬り下ろし(32)、低い脇構えから斬り上げる(47)。
+    刃を返して背を鞘に滑らせ、納めきった音(64)で花が咲く。あとは柄に手を置いたまま、散るのを待つ"""
+    from ..ken import A, AIRLEG, B, FEET, KNEES, Ken, lift, st
+    c = Ken('jutsu_setsugetsuka', 108, fade=(3, 7))
+    saya = ((-1.6, 14.0, -8.0), (-.30, -.20, .93), (-3.4, -10.4, -13.6), (-.62, -.24, .60), (7, -19, -5))
+    fukai = ((-2.4, 13.4, -7.0), (-.34, -.16, .93), (-4.2, -10.8, -13.0), (-.66, -.20, .56), (6, -20, -5))
+    nuki = ((4.8, 18.2, -11.6), (.06, .03, -1), (4.6, -4.4, -15.8), (.08, .08, -.99), (13, -16, -4))
+    ichi = ((10.8, 18.6, .8), (.78, .05, .62), (13.0, -2.0, -9.8), (.90, .16, .28), (18, -13, -2))
+    kaeshi = ((-1.4, 17.6, -11.4), (-.52, .30, .80), (-1.6, -5.8, -15.0), (-.90, .30, .32), (9, -17, -5))
+    koi = ((.6, 15.8, -13.4), (-.32, -.06, .95), (-.6, -8.4, -16.4), (-.70, -.06, .62), (9, -18, -6))
+    kata = ((2.6, 17.4, -10.6), (-.10, .90, -.42), (2.6, -5.8, -15.4), (-.20, .94, -.28), (12, -17, -4))
+    S = st(saya)
+    c.blade = [(0, S, 'linear'), (3, st(fukai), 'out_sine'), (6.4, st(fukai), 'linear'), (8.8, st(nuki), 'in_quad'), (10.6, st(ichi), 'out_cubic'), (19, st(ichi), 'linear'),
+               (24, st('RD'), 'inout_sine'), (28, st('UP'), 'inout_sine'), (30, st('UP'), 'linear'), (32, st('CD'), 'in_quad'), (33.6, st('DN'), 'out_cubic'), (39, st('DN'), 'linear'),
+               (43.5, st('RD'), 'inout_sine'), (45.4, st('RD'), 'linear'), (47, st('CU'), 'in_quad'), (48.8, st('RISE'), 'out_cubic'), (53, st('RISE'), 'linear'),
+               (56, st(kata), 'inout_sine'), (58.4, st(kaeshi), 'inout_sine'), (60.6, st(koi), 'inout_sine'), (63, (S[0] + A(.5, .3, -1.3), S[1], S[2] + A(.4, .3, -.8), S[3], S[4]), 'inout_sine'), (64, S, 'in_quad'), (108, S, 'linear')]
+    for t, b, e in ((0, B(40, -16, 4, 3.6, .4), 'smooth'), (3, B(60, -34, 8, 7.0, .4), 'out_sine'), (6.6, B(66, -38, 9, 7.8, -.4), 'inout_sine'), (8.6, B(-10, -24, 0, 7.4, 6.0), 'in_quad'), (10.6, B(-80, -20, -10, 6.6, 6.8), 'out_cubic'),
+                    (19, B(-74, -15, -8, 5.8, 6.2), 'inout_sine'), (23.4, B(-50, -34, -6, 8.6, 2.0), 'inout_sine'), (26, B(-20, 8, 0, 0, 0), 'out_cubic'), (30, B(-6, 26, 0, -2.0, 0), 'inout_sine'), (32, B(4, -34, 0, 1.0, 1.4), 'in_quad'),
+                    (35, B(2, -52, 0, 7.8, 3.0), 'out_quad'), (39, B(0, -46, 0, 7.2, 2.8), 'inout_sine'), (44.4, B(-76, -34, -8, 7.8, 0), 'inout_sine'), (47, B(10, 0, 0, 1.4, 3.6), 'in_quad'), (49, B(36, 22, 5, -1.4, 3.4), 'out_cubic'),
+                    (53, B(32, 18, 4, -.8, 3.0), 'inout_sine'), (57, B(10, -4, 0, 2.0, .6), 'inout_sine'), (60.6, B(24, -8, 0, 2.4, .6), 'inout_sine'), (63, B(28, -14, 0, 3.4, .8), 'inout_sine'), (64.4, B(30, -24, 0, 4.6, .9), 'out_quad'),
+                    (72, B(30, -20, 0, 4.0, .8), 'inout_sine'), (90, B(22, -8, 0, 2.6, .5), 'inout_sine'), (108, B(8, -4, 0, 1.6, .2), 'inout_sine')):
+        c.set(t, e, **b)
+    kari = dict(foot_r=(2.8, 0, -9.4, 0, 6), foot_l=(-3.6, 0, 6.2, -44, 26))
+    for t, f, e in ((0, FEET['R'], 'smooth'), (3, FEET['R2'], 'inout_sine'), (6.4, FEET['R2'], 'linear'), (8.8, kari, 'inout_sine'), (19, kari, 'linear'), (23, FEET['R'], 'inout_sine'), (24.2, FEET['R'], 'linear'), (35, FEET['R3'], 'linear'), (39.5, FEET['R3'], 'linear'),
+                    (44, FEET['R'], 'inout_sine'), (45.6, FEET['R'], 'linear'), (47, FEET['R2'], 'inout_sine'), (54, FEET['R2'], 'linear'), (59, FEET['R'], 'inout_sine'), (108, FEET['R'], 'linear')):
+        c.set(t, e, **{k: v for k, v in f.items() if k.startswith('foot')})
+    # 空にいる間だけ、足は地から離れる
+    for t, w in ((0, 1), (24.2, 1), (25.2, 0), (33.6, 0), (34.8, 1), (108, 1)):
+        c.set(t, 'inout_sine', footw_r=(w,), footw_l=(w,))
+    c.set(0, **{k: v for k, v in AIRLEG.items()})
+    c.set(25, **AIRLEG)
+    c.set(29, 'inout_sine', leg_r=(84, 0, 6), shin_r=(-112, 0, 0), leg_l=(92, 0, -6), shin_l=(-118, 0, 0))
+    c.set(33, 'inout_sine', leg_r=(6, 0, 8), shin_r=(-44, 0, 0), leg_l=(58, 0, -8), shin_l=(-62, 0, 0))
+    c.turns = dict(flip=[(0, A(0), 'smooth'), (26, A(0), 'smooth'), (32.2, A(360), 'inout_sine'), (108, A(360), 'smooth')])
+    c.set(0, **KNEES)
+    # 納刀を見届けず、相手を見たまま。音のあとで目を伏せ、散る花を見上げる
+    for t, l in ((0, (-2, 0, 0)), (52, (0, 0, 0)), (60, (-2, 4, 0)), (64.6, (-18, 8, 0)), (74, (-16, 8, 0)), (86, (12, 4, 0)), (108, (0, 0, 0))):
+        c.set(t, 'inout_sine', look=l)
+    # 左手: 鞘 → 抜いたら鞘を引く → 両手 → 鯉口
+    SA, HIKI = dict(aim_l=(-.02, -.78, -.42), forearm_l=(58, 0, 0), elbow_l=(30,)), dict(aim_l=(-.42, -.62, .40), forearm_l=(70, 0, 0), elbow_l=(20,))
+    for t, d, o in ((0, SA, 0), (6.6, SA, 0), (9.4, HIKI, 0), (19, HIKI, 0), (24, HIKI, 0), (28, HIKI, 1), (49, HIKI, 1), (53, HIKI, 1), (56, SA, 0), (108, SA, 0)):
+        c.set(t, 'inout_sine', off=(o,), **d)
+    lift(c)
+    c.osc = (47, .5)
+    c.dense = (6.4, 49)
+    c.ev([2.6, 'sound:sword.koiguchi'], [8.6, 'fx:core/step_dust@root'], [24.4, 'fx:core/step_dust@root'], [35, 'fx:core/land_dust@root'])
+    c.cam(rot=[[0, 0, 0, 0], [3, -.8, 1.2, -1, 'out_sine'], [6.4, -1, 1.4, -1.2], [9, .4, -4.2, 3.4, 'in_quad'], [12, .2, -2, 1.4, 'out_sine'], [20, 0, 0, 0, 'inout_sine'], [26, 2.4, 0, 0, 'out_quad'], [30, 3.4, 0, 0, 'inout_sine'], [32.4, -5.4, 0, 0, 'in_quad'], [37, -2, 0, 0, 'out_sine'],
+               [44, -.6, -2, 1.4, 'inout_sine'], [47.4, 4.0, 1.4, -1.6, 'in_quad'], [54, 0, 0, 0, 'inout_sine'], [64, -.4, 0, 0, 'inout_sine'], [65, -1.4, 0, 0, 'out_quad'], [72, 0, 0, 0, 'inout_sine'], [108, 0, 0, 0]],
+          pos=[[0, 0, 0, 0], [4, 0, -1.2, .8, 'inout_sine'], [9, 0, -1.6, -2.8, 'in_quad'], [20, 0, -.6, -.6, 'inout_sine'], [24, 0, -2.4, 0, 'inout_sine'], [27, 0, 0, 0, 'out_quad'], [35, 0, -3, 0, 'in_quad'], [44, 0, -1.6, 0, 'inout_sine'], [48, 0, .8, -.8, 'out_quad'], [60, 0, 0, 0, 'inout_sine'], [108, 0, 0, 0]])
+    c.wire([(0, (-9, -13, -7), (-12, -20, -1), 40), (56, (-9, -13, -7), (-12, -20, -1), 40), (59, (-6.2, -9.6, -13.5), (-11, -18, -4), 40, 'inout_sine'), (65, (-6.8, -11.2, -12.5), (-12, -19, -4), 40, 'inout_sine'), (72, (-9, -13, -7), (-12, -20, -1), 40, 'inout_sine'), (108, (-9, -13, -7), (-12, -20, -1), 40)])
+    return c
+
+
+ALL = [hakugin_inori, hakugin_ayumi, hyoubaku_uneri, hyougarou_hanatsu, jutsu_rikka_hold, jutsu_rikka, jutsu_setsugetsuka]
 
 
 def clips():

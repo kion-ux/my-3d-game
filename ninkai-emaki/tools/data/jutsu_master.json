@@ -7728,7 +7728,7 @@
   "charge": 60,
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_sky",
+  "pose": "jutsu_rikka",
   "ai": [
    6,
    38

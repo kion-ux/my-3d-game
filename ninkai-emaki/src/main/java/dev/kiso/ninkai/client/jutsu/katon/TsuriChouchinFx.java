@@ -32,6 +32,7 @@ final class TsuriChouchinFx {
     private static final FxRamp KAMI = FxRamp.stops(0F, 0x2A0A08, 0.35F, 0x9C1A14, 0.65F, 0xE84A28, 0.9F, 0xFFB868, 1F, 0xFFF0C8);
     private static final FxRamp ITO = FxRamp.stops(0F, 0x5A2A18, 0.5F, 0xD8A060, 1F, 0xFFF4D4);
     /** 提灯の大きさ（ブロック/16px）と、釣り手から見えない軒までの糸 */
+    private static final String[] JI = {"jutsu/chouchin_0", "jutsu/chouchin_1", "jutsu/chouchin_2", "jutsu/chouchin_3", "jutsu/chouchin_4", "jutsu/chouchin_2"};
     private static final float SZ = 1.0F, TSURI = 12.6F / 16, NAGA = 1.5F;
 
     private TsuriChouchinFx() {}
@@ -78,21 +79,22 @@ final class TsuriChouchinFx {
 
     private static final class Akari extends BodyFx<JutsuZone> {
         private final int no = (int) e.fxParam() % 10;
-        private final FxModel body = new FxModel("jutsu/chouchin_" + (no == 5 ? 2 : no));
+        private final FxModel body = new FxModel(JI[no]);
         private final FxStyle skin = body.plain().lit(0.22F), dark = body.plain().lit(0.75F);
         private final FxStyle halo = FxStyle.glow().ramp(HI).heat(0.70F).glow(1).bloom(0.5F).soft(0.2F), core = FxStyle.glow().ramp(HI).heat(1.15F).glow(1).bloom(0.7F).soft(0), line = FxStyle.strip().ramp(ITO).heat(0.75F).glow(0.25F).bloom(0.15F).lit(0.2F).soft(0), gold = line.copy().heat(1F).glow(0.8F).bloom(0.7F);
         private final FxStyle flame = Homura.fire(HI, 2.2F, 1.0F, 0.10F).glow(0.25F).bloom(0.8F);
         private final FxPath path = new FxPath();
-        private final float seed = (e.seed() & 1023) * 0.37F, yaw;
-        private final Vec3 home;
+        private final float seed = (e.seed() & 1023) * 0.37F;
+        /** 吊った所と、字の向き（術者の方） */
+        private final Vec3 home, front;
         /** 揺れ（度）と速さ。x と z */
         private float sx, sz, vx, vz, sxO, szO, fallAt = -1, wobAt = -1;
 
         Akari(JutsuZone e) {
             super(e);
             home = e.position();
-            LivingFace f = LivingFace.of(e);
-            yaw = f.yaw + 18 * Mth.sin(seed);
+            Vec3 v = e.owner() == null ? new Vec3(0, 0, 1) : e.owner().position().subtract(home).multiply(1, 0, 1);
+            front = (v.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : v.normalize()).yRot(0.3F * Mth.sin(seed));
             LoopSound.follow(e, "katon.tsuri_chouchin.akari", 0.35F, () -> e.isAlive() && fallAt < 0).fade(10, 3);
         }
 
@@ -155,7 +157,7 @@ final class TsuriChouchinFx {
             float x = Mth.lerp(partial, sxO, sx), z = Mth.lerp(partial, szO, sz), k = fall ? 1.15F : 1;
             // 糸と、見えない軒
             if (!fall) {
-                d.at(roof).rotX(x).rotZ(z);
+                d.at(roof).face(front).rotX(x).rotZ(z);
                 Vec3 low = d.toWorld(0, -NAGA, 0);
                 path.clear();
                 for (int j = 0; j <= 8; j++) path.add(roof.x + (low.x - roof.x) * j / 8, roof.y + (low.y - roof.y) * j / 8, roof.z + (low.z - roof.z) * j / 8, 0.014F, CoreCurve.smooth(j / 6F) * CoreCurve.clamp(t / 1.5F) * (1 - gone));
@@ -163,7 +165,7 @@ final class TsuriChouchinFx {
                 if (t < 16) {
                     // 掛けた一瞬だけ、軒の線が金に浮く
                     float w = 1.5F * CoreCurve.out(t / 6), al = CoreCurve.clamp(t / 2) * (1 - CoreCurve.smooth((t - 6) / 10));
-                    Vec3 r = new Vec3(Mth.cos(yaw * Mth.DEG_TO_RAD), 0, Mth.sin(yaw * Mth.DEG_TO_RAD));
+                    Vec3 r = new Vec3(-front.z, 0, front.x);
                     for (int s = 0; s < 2; s++) {
                         path.clear();
                         for (int j = -6; j <= 6; j++) path.add(roof.x + r.x * w * j / 6, roof.y + s * 0.13 + 0.10 * (j * j / 36F) + 0.02, roof.z + r.z * w * j / 6, 0.030F - 0.012F * s, al * (1 - Math.abs(j) / 6.2F));
@@ -172,9 +174,10 @@ final class TsuriChouchinFx {
                 }
                 hook = low;
             }
-            if (fall) d.at(hook).rotX(x + (t - fallAt) * 2.4F).rotZ(z + (t - fallAt) * 1.6F);
-            else d.at(hook).rotX(x * k).rotZ(z * k);
-            d.rotY(-yaw).move(0, -TSURI * SZ * (0.15F + 0.85F * open), 0).push().scale(1 + 0.10F * (1 - open), open, 1 + 0.10F * (1 - open));
+            d.at(hook).face(front);
+            if (fall) d.rotX(x + (t - fallAt) * 2.4F).rotZ(z + (t - fallAt) * 1.6F);
+            else d.rotX(x * k).rotZ(z * k);
+            d.move(0, -TSURI * SZ * (0.15F + 0.85F * open), 0).push().scale(1 + 0.10F * (1 - open), open, 1 + 0.10F * (1 - open));
             body.draw(d, SZ, (lit > 0.4F ? skin : dark).heat(0.62F + 0.46F * lit * fl).erode(gone));
             d.pop();
             Vec3 mid = d.toWorld(0, -0.08F, 0), mouth = d.toWorld(0, 0.62F * SZ, 0);
@@ -192,14 +195,6 @@ final class TsuriChouchinFx {
                     o.erode = 0.7F * CoreCurve.smooth((v - 0.35F) / 0.65F);
                 });
             }
-        }
-    }
-
-    /** 置いた時の術者の方へ、字を向ける */
-    private record LivingFace(float yaw) {
-        static LivingFace of(JutsuZone e) {
-            Vec3 v = e.owner() == null ? new Vec3(0, 0, 1) : e.owner().position().subtract(e.position());
-            return new LivingFace((float) Math.atan2(v.x, -v.z) * Mth.RAD_TO_DEG * -1 + 0);
         }
     }
 

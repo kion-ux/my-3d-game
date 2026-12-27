@@ -679,3 +679,49 @@ def tsuri_chouchin():
     ic.put(l, shadow=.5)
     embers(ic, (53, 36), 13, 8, 260, 70, 12, rmin=.6)
     return ic
+
+
+@icon('katon/hinawa')
+def hinawa():
+    # 腕を広げて回す人影の左右に、火の輪が二つ。前で重なり、火種が白く灼ける
+    ic = Icon(ink(SC, 181, (32, 34), 'wash', power=.7, rmp='#0c0812 #1e1020 #3a182c #5e2430 #8a3a34 #b86444'))
+    KG = ramp('#06040a #120c18 #241626 #3e2230')
+    NW = ramp('#2a1608 #5e3a1a #a4743a #dcb468')
+
+    def wa(c, R, a0, a1, w):
+        """火の輪: 尾から頭へ太り、色が灼けていく"""
+        t = np.linspace(0, 1, 40)
+        a = np.radians(a0 + (a1 - a0) * t)
+        p = [(c[0] + R[0] * math.cos(v), c[1] + R[1] * math.sin(v)) for v in a]
+        return Ribbon(p, [w * (.10 + .90 * x ** .8) for x in t]), p[-1], a[-1]
+    rings = (((20.5, 33), (16.0, 22), 22, 240, 8.2), ((43.5, 35), (16.0, 22), 158, -54, 8.2))
+    back = []
+    for c, R, a0, a1, w in rings:
+        r, head, an = wa(c, R, a0, a1, w)
+        back.append((c, R, r, head, an))
+        ic.glow(r.mask, '#ff5a1c', 9, .45)
+    # 人影
+    k = Layer()
+    m = union(oval((32, 24), 4.6, 5.0, 0), poly([(26.4, 30), (37.6, 30), (38.6, 44), (41, 64), (23, 64), (25.4, 44)]))
+    m = union(m, Ribbon([(28, 32), (22, 33), (18, 29)], [4.4, 4.0, 3.2]).mask, Ribbon([(36, 32), (42, 34), (46, 31)], [4.4, 4.0, 3.2]).mask)
+    m = union(m, Ribbon([(33, 29), (40, 25), (45, 27), (50, 23)], [3.0, 3.6, 2.8, .6]).mask)
+    k.fill(m, KG, np.clip(.10 + .5 * (np.abs(XX - 32) > 4.4) * (YY > 29), 0, .9), line=.6, ink='#06040a', thr=.4)
+    k.rim('#ff8a3c', .35)
+    ic.put(k)
+    for (c, R, r, head, an), hand in zip(back, ((18, 29), (46, 31))):
+        l = Layer()
+        n = Ribbon([hand, ((hand[0] + head[0]) / 2 + 1.5, (hand[1] + head[1]) / 2 + 2.5), head], [2.2, 2.4, 2.6])
+        l.fill(n.mask, NW, np.clip(.66 - .4 * n.v - .3 * (np.mod(n.s, 3) < 1), .05, .95), line=.8, ink='#120808')
+        l.fill(r.mask, P.FIRE, np.clip(.12 + .86 * r.u ** .9 - .34 * np.abs(r.v) ** 1.5 + .10 * np.sin(r.s * .9 + r.v * 2), .05, .99), line=.9, ink='#5a0c16', thr=.42)
+        core = Ribbon([(c[0] + R[0] * math.cos(x), c[1] + R[1] * math.sin(x)) for x in np.linspace(an - (1.9 if c[0] < 32 else -1.9), an, 16)], list(np.linspace(.2, 2.6, 16)))
+        l.fill(core.mask, P.FIRE, .995, thr=.42)
+        ic.put(l, shadow=.35)
+        s = Layer()
+        for a, L in ((0, 7), (90, 6), (180, 7), (270, 6), (45, 3.4), (135, 3.4), (225, 3.4), (315, 3.4)):
+            v = np.array((math.cos(math.radians(a)), math.sin(math.radians(a))))
+            s.fill(Ribbon([head, (head[0] + v[0] * L, head[1] + v[1] * L)], [2.8, .3]).mask, P.FIRE, .995, thr=.36)
+        s.fill(disc(head, 2.4), P.FIRE, .999)
+        ic.put(s)
+        ic.glow(disc(head, 4), '#ffb050', 8, .6)
+    embers(ic, (32, 12), 26, 12, 270, 120, 9, rmin=.5)
+    return ic

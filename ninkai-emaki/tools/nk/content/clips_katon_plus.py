@@ -326,7 +326,88 @@ def jutsu_tsuri_chouchin_kiru():
     return c
 
 
-ALL = [jutsu_sanjakudama, jutsu_sanjakudama_hi, jutsu_sanjakudama_uchi, jutsu_sanjakudama_mie, jutsu_mandoue_hold, jutsu_mandoue, jutsu_kiseru, jutsu_kagerou_giri, jutsu_tsuri_chouchin, jutsu_tsuri_chouchin_kiru]
+# ================================================================ 火縄回し
+# 肩と腰で回す。手首の小さな円が、縄の先で大きな輪になる。数式は HinawaFx.Mawashi と同じ
+def _phase(a):
+    u = max(0, a - 3)
+    return .34 * u + .040 * u * u if u < 6 else .34 * 6 + 1.44 + .82 * (u - 6)
+
+
+def _ss(x):
+    x = min(1, max(0, x))
+    return x * x * (3 - 2 * x)
+
+
+def _mix(a, b, k):
+    return tuple(p + (q - p) * k for p, q in zip(a, b))
+
+
+def _te(side, a):
+    """縄を握る手。輪(3-17) → 八の字(17-33) → 前で交差(33-)"""
+    from math import cos, pi, sin
+    q = _phase(a) + (0 if side > 0 else pi)
+    v = (side * (10.6 + .5 * sin(q)), 19.6 + 1.9 * sin(q), -3.4 - 1.9 * cos(q))
+    v = _mix(v, (7.6 * sin(q / 2) + side * 1.6, 19.8 + 2.2 * sin(q), -7.4 - 1.6 * cos(q)), _ss((a - 17) / 4))
+    w = _phase(a) + .4
+    return _mix(v, (side * (4.8 + 2.4 * cos(w)), 21.2 + 2.2 * sin(w), -8.6), _ss((a - 33) / 4))
+
+
+def jutsu_hinawa_hold():
+    """袖を振って縄を落とす(3) → 左右で回す → 腰ごと振って八の字 → 踏み出して前で交差"""
+    from math import cos, sin
+    c = cast('jutsu_hinawa_hold', 56, loop='hold', fade=(2, 4))
+    b = dict(STAND, reachw_r=1, reachw_l=1)
+    T0 = dict(foot_r=(3.0, 0, -.6, 0, 14), foot_l=(-3.0, 0, 1.0, 0, 12), knee_r=8, knee_l=6)
+    T1 = dict(foot_r=(3.6, 0, -2.2, 0, 16), foot_l=(-3.4, 0, 2.8, 0, 18), knee_r=8, knee_l=6)
+    c.key(0, b, **T0, hips=(-2, 0, 0), hips_pos=(0, -1.2, 0), chest=(-6, 0, 0), head=(8, 0, 0), reach_r=(5.4, 19.0, -5.4), elbow_r=30, reach_l=(-5.4, 19.0, -5.4), elbow_l=30)
+    c.key(1.4, b, **T0, hips=(-4, 0, 0), hips_pos=(0, -2.4, 0), chest=(-10, 0, 0), head=(12, 0, 0), reach_r=(9.4, 11.4, -2.6), elbow_r=20, reach_l=(-9.4, 11.4, -2.6), elbow_l=20, ease='out_cubic')
+    c.key(3, b, **T0, hips=(-2, 0, 0), hips_pos=(0, -1.8, 0), chest=(-4, 0, 0), head=(4, 0, 0), reach_r=(10.4, 15.6, -4.2), elbow_r=26, reach_l=(-10.4, 15.6, -4.2), elbow_l=26, ease='inout_sine')
+    t = 4.0
+    while t <= 56:
+        q, k8, kx = _phase(t), _ss((t - 17) / 4), _ss((t - 33) / 4)
+        sway = sin(q / 2) * k8 * (1 - .75 * kx)
+        up = sin(q)
+        foot = {k: _mix(T0[k], T1[k], kx) if isinstance(T0[k], tuple) else T0[k] for k in T0}
+        c.key(t, b, **foot, hips=(-2 - 5 * kx, -13 * sway, 3 * sway), hips_pos=(1.0 * sway, -1.7 + .35 * up - .8 * kx, -.9 * kx), torso=(0, -5 * sway, 0),
+              chest=(-3 - 4 * kx + 2 * cos(q) * (1 - k8), -15 * sway, 0), head=(5 + 5 * kx, 24 * sway, -3 * sway), reach_r=_te(1, t), elbow_r=24, reach_l=_te(-1, t), elbow_l=24, ease='linear')
+        t += 1.0
+    # 一人称: 手は画面の下の両端。輪に合わせて小さく上下する
+    fr, fl = [(0, *FP_OFF_R)], [(0, *FP_OFF_L)]
+    t = 2.0
+    while t <= 56:
+        q, k8, kx = _phase(t), _ss((t - 17) / 4), _ss((t - 33) / 4)
+        k = _ss((t - 1) / 3)
+        for lst, sd in ((fr, 1), (fl, -1)):
+            p = q if sd > 0 else q + 3.1416
+            x = sd * (10.4 - 1.0 * kx) + 1.6 * sin(p / 2) * k8
+            y = -7.4 + 1.1 * sin(p) - 5 * (1 - k)
+            lst.append((t, (x, y, -10.4 - .8 * cos(p)), (x + sd * 4.4, y - 7.4, -3.2), sd * 40, 'linear'))
+        t += 1.0
+    c.view('r', fr)
+    c.view('l', fl)
+    c.cam(rot=[[0, 0, 0, 0], [1.4, .8, 0, 0, 'out_cubic'], [5, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def jutsu_hinawa():
+    """右、左と続けて前へ振り抜き(1, 4)、手繰るように胸へ戻して収める"""
+    c = cast('jutsu_hinawa', 26, fade=(1, 7))
+    b = dict(STAND, reachw_r=1, reachw_l=1)
+    T = dict(foot_r=(3.4, 0, -4.4, 0, 10), foot_l=(-3.2, 0, 4.4, -12, 20), knee_r=6, knee_l=4)
+    c.key(0, b, **T, hips=(-4, 16, 0), hips_pos=(0, -2.4, .4), chest=(-6, 20, 0), head=(6, -30, 0), reach_r=(7.4, 25.4, 2.2), elbow_r=30, reach_l=(-4.6, 20.4, -8.6), elbow_l=24)
+    c.key(1.6, b, **T, hips=(-9, -14, 0), hips_pos=(0, -3.2, -2.0), torso=(-4, -6, 0), chest=(-10, -20, 0), head=(16, 34, 0), reach_r=(3.0, 20.2, -13.6), elbow_r=6, reach_l=(-9.4, 25.0, 2.4), elbow_l=30, ease='out_expo')
+    c.key(3.2, b, **T, hips=(-9, -13, 0), hips_pos=(0, -3.2, -2.1), torso=(-4, -6, 0), chest=(-10, -19, 0), head=(16, 33, 0), reach_r=(3.4, 19.4, -13.0), elbow_r=8, reach_l=(-9.6, 25.6, 3.2), elbow_l=30)
+    c.key(4.8, b, **T, hips=(-11, 12, 0), hips_pos=(0, -3.6, -2.8), torso=(-5, 5, 0), chest=(-12, 18, 0), head=(20, -30, 0), reach_r=(9.0, 15.0, -5.0), elbow_r=26, reach_l=(-2.6, 19.8, -13.8), elbow_l=6, ease='out_expo')
+    c.key(10, b, **T, hips=(-10, 11, 0), hips_pos=(0, -3.4, -2.6), torso=(-4, 4, 0), chest=(-11, 16, 0), head=(18, -27, 0), reach_r=(8.8, 14.4, -4.6), elbow_r=28, reach_l=(-3.0, 18.8, -13.2), elbow_l=8, ease='out_sine')
+    c.key(26, STAND, foot_r=(2.1, 0, .4, 0, 8), foot_l=(-2.1, 0, -.4, 0, 6), hips_pos=(0, -.3, 0), reach_r=(5.6, 13, -1.2), reach_l=(-5.6, 13, -1.2), reachw_r=1, reachw_l=1, ease='inout_sine')
+    c.lag(chest=.2, arm_r=.2, arm_l=.2)
+    c.view('r', [(0, (10.4, -3.0, -8.4), (14.6, -9.4, -1.8), 40), (1.6, (4.6, -3.6, -14.2), (10.4, -9.6, -6.2), 20, 'out_expo'), (3.4, (5.2, -4.4, -13.6), (10.8, -10.4, -5.8), 22), (9, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, (-9.4, -6.6, -11.0), (-14.0, -13.0, -4.0), -40), (3.0, (-10.4, -3.0, -8.4), (-14.6, -9.4, -1.8), -40, 'inout_quad'), (4.8, (-4.6, -3.6, -14.2), (-10.4, -9.6, -6.2), -20, 'out_expo'), (9, (-5.4, -4.8, -13.4), (-11.0, -10.8, -5.6), -22, 'out_sine'), (15, *FP_OFF_L, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [1.6, .6, -1.0, 1.2, 'out_expo'], [3.2, .4, -.6, .8], [4.8, .8, 1.0, -1.2, 'out_expo'], [13, 0, 0, 0, 'inout_sine'], [26, 0, 0, 0]])
+    return c
+
+
+ALL = [jutsu_sanjakudama, jutsu_sanjakudama_hi, jutsu_sanjakudama_uchi, jutsu_sanjakudama_mie, jutsu_mandoue_hold, jutsu_mandoue, jutsu_kiseru, jutsu_kagerou_giri, jutsu_tsuri_chouchin, jutsu_tsuri_chouchin_kiru, jutsu_hinawa_hold, jutsu_hinawa]
 
 
 def clips():

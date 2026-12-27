@@ -1148,3 +1148,62 @@ def _(k):
     t = T(s)
     y = tvf(noise(s, 4320, .9), 150, 1300 + 350 * np.sin(2 * np.pi * 2 * t / s), res=2) * wobble(s, 10, .5, 4321)
     return loop(drive(y * 1.1 + crackle(s, 4322, np.full(len(t), 18.0), body=1.2) * .5, 1.4), .4)
+
+
+# ---------------------------------------------------------------- 火縄回し
+
+@sound('katon.hinawa.otosu', ja='袖から火縄が落ちる', en='Burning ropes slip from the sleeves', dist=24)
+def _(k):
+    s = .8
+    t = T(s)
+    slip = tvf(noise(s, 4401, .4), 500, np.interp(t, [0, .10, .2, s], [3400, 2000, 1100, 700]), res=3) * env(s, (0, 0), (.003, .8), (.10, 1), (.16, 0), (s, 0)) * .9
+    hiss = tvf(noise(s, 4402, .8), 350, np.interp(t, [0, .14, .3, s], [900, 3000, 1500, 600]), res=4) * env(s, (0, 0), (.12, 0), (.17, 1), (.4, .3), (s, 0)) * .8
+    knots = [(wood(.2, f, 4403 + i, .025), .04 + .045 * i, .8 - .1 * i) for i, f in enumerate((360, 300, 250))]
+    return drive(slip + hiss + mix(s, *knots, (sine(glide(.3, 240, 150, .03)) * hit(.3, .001, .06), .14, .8)) + crackle(s, 4408, np.interp(t, [0, .14, .4, s], [0, 60, 20, 0])) * .4, 1.5)
+
+
+@sound('katon.hinawa.mawasu', ja='火縄が風を切って回る', en='Fire ropes whirl', loop=True, dist=24)
+def _(k):
+    """二本が半周ずれて回る。近づく時に高く、行く時に低い"""
+    P = 2 * np.pi / .82 / 20                  # 一周の秒
+    s = P * 8
+    t = T(s)
+    y = np.zeros(len(t))
+    for j, (ph, g) in enumerate(((0, 1), (.5, .85))):
+        q = (t / P + ph) % 1
+        near = np.exp(-(np.minimum(q, 1 - q) / .17) ** 2)
+        dop = np.where(q < .5, -q * 2, (1 - q) * 2)          # 近づく(+) → 遠ざかる(-)
+        y += tvf(noise(s, 4410 + j, .7), 240, 700 + 1500 * near + 500 * dop * near, res=5) * (.10 + near) * g
+        y += sine(190 + 60 * near + 30 * dop) * near * .16 * g
+    y += tvf(noise(s, 4414, .9), 200, np.full(len(t), 900.0), res=2) * wobble(s, 14, .5, 4415) * .30
+    return loop(drive(y + crackle(s, 4416, np.full(len(t), 9.0)) * .3, 1.4), P * .5)
+
+
+@sound('katon.hinawa.haji', ja='光の輪が飛び道具を払う', en='The ring of fire swats a shot aside', dist=32)
+def _(k):
+    s = .7
+    y = smack(s, 4420, 600, 3600, .010) * 1.1 + wood(s, 540, 4421, .03) * .8 + sine(glide(s, 520, 260, .025)) * hit(s, .0008, .06) * .9
+    y += tvf(noise(s, 4422, .6), 400, np.interp(T(s), [0, .04, .16, s], [2800, 3400, 1400, 600]), res=4) * hit(s, .001, .07) * .9
+    return reverb(drive(y + crackle(s, 4423, np.interp(T(s), [0, .05, .3, s], [0, 110, 30, 0])) * .4, 1.6), .6, .10)
+
+
+@sound('katon.hinawa.utsu', ja='火縄を打ち出す', en='A fire rope lashes out', dist=32)
+def _(k):
+    s = .9
+    t = T(s)
+    w = tvf(noise(s, 4430, .6), 300, np.interp(t, [0, .05, .15, s], [900, 3800, 1700, 600]), res=6) * env(s, (0, 0), (.004, .6), (.05, 1), (.2, .25), (s, 0)) * 1.3
+    crack = mix(s, (smack(.3, 4431, 700, 3800, .007) * 1.2 + sine(glide(.3, 700, 300, .015)) * hit(.3, .0008, .04), .055, .9))
+    return drive(w + crack + sine(glide(s, 260, 140, .05)) * hit(s, .002, .08) * .8 + crackle(s, 4432, np.interp(t, [0, .06, .3, s], [0, 70, 25, 0])) * .35, 1.6)
+
+
+@sound('katon.hinawa.maku', ja='火縄が巻きついて燃え上がる', en='A fire rope coils tight and flares', var=2, dist=32)
+def _(k):
+    """しゅるるっ → ぎゅ → ぼっ"""
+    s = 1.4
+    q = 4440 + 20 * k
+    t = T(s)
+    coil = tvf(noise(s, q, .5), 450, np.interp(t, [0, .16, s], [1400, 3600, 900]), res=5) * env(s, (0, 0), (.004, .7), (.15, 1), (.2, 0), (s, 0)) * (.45 + .55 * (np.sin(2 * np.pi * np.interp(t, [0, .18, s], [0, 3.2, 14])) > -.2)) * 1.0
+    squeeze = bp(saw(np.interp(t, [0, .16, .24, s], [150, 170, 250, 240]) * (1 + .04 * np.sin(2 * np.pi * 37 * t))), 260, 1700) * env(s, (0, 0), (.15, 0), (.17, 1), (.24, .5), (.28, 0), (s, 0)) * .6
+    fire = tvf(noise(s, q + 1, .9), 170, np.interp(t, [0, .22, .27, .5, s], [300, 400, 4000, 1600, 300])) * env(s, (0, 0), (.21, 0), (.235, 1), (.5, .5), (s, 0), curve=1.3) * wobble(s, 20, .5, q + 2) * 1.5
+    body = mix(s, (sine(glide(.6, 230, 105, .05)) * hit(.6, .0012, .11), .22, 1.2), (smack(.2, q + 3, 600, 3000, .008), 0, .9))
+    return reverb(drive(coil + squeeze + fire + body, 1.7) + crackle(s, q + 4, np.interp(t, [0, .22, .4, s], [0, 80, 60, 0])) * .4, .8, .12, hi=3600)

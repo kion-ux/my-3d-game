@@ -72,7 +72,7 @@ final class Zure {
         for (Kiri k : CUTS) {
             Vector4f a = clip(m, k.a.subtract(cam)), b = clip(m, k.b.subtract(cam));
             if (a.w < 0.1F || b.w < 0.1F) continue;
-            float unit = m.m11() == 0 ? 1 : Math.abs(e.getProjectionMatrix().m11()) * 0.5F / ((a.w + b.w) * 0.5F);
+            float unit = Math.abs(e.getProjectionMatrix().m11()) * 0.5F / ((a.w + b.w) * 0.5F);
             GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, main.frameBufferId);
             GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
             GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);

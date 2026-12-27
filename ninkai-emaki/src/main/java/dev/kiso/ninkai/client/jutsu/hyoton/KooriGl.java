@@ -153,6 +153,13 @@ final class KooriGl {
             listening = true;
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RenderLevelStageEvent.class, KooriGl::stage);
         }
+        ClientLevel now = Minecraft.getInstance().level;
+        if (now != level) {
+            // 前の世界の残りだけを片付ける。いま足した物まで消さないよう、ここで世界を覚える
+            LIVE.forEach(Scene::close);
+            LIVE.clear();
+            level = now;
+        }
         LIVE.add(s);
     }
 

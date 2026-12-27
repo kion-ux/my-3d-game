@@ -12,5 +12,6 @@ public final class NinpoFx {
         HengeFx.register();
         NezumizanFx.register();
         TatamigaeshiFx.register();
+        net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus().addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(dev.kiso.ninkai.jutsu.pack.teiban.Ashiba.TYPE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new));
     }
 }

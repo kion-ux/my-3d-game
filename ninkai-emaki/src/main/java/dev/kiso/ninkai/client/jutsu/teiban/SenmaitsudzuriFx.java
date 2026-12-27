@@ -47,7 +47,6 @@ public final class SenmaitsudzuriFx {
     private SenmaitsudzuriFx() {}
 
     public static void register() {
-        Tuti.oku();
         FxRegistry.register("fuuin/senmaitsudzuri/nageru", c -> {
             if (!(c.entity() instanceof LivingEntity me)) return;
             Obi old = IMA.get(me.getId());
@@ -191,7 +190,7 @@ public final class SenmaitsudzuriFx {
             if (t > NAGERU && t < MAKIOE) { // 先頭が風を切り、紙がこすれる
                 Vec3 h = basho(kasira(t));
                 c.emit("wind_streak").ramp(KAMI).glow(0.1F).lit(0.6F).at(h).sphere(0.2F).dir(h.subtract(basho(kasira(t) - 1)), 12).speed(0.10F, 0.2F).drag(0.85F).life(5, 8).size(0.16F, 0.3F).burst(1);
-                if (t > MAKU) c.emit("dust_kick").ramp(Tuti.iro(c, sin)).matte().soft(0.4F).at(sin.add(0, 0.1, 0)).ring(2.1F, 0.4F).outward().speed(0.03F, 0.08F).drag(0.88F).life(8, 14).size(0.14F, 0.28F).burst(1);
+                if (t > MAKU) c.emit("dust_kick").ramp(c.dustRamp(sin)).matte().soft(0.4F).at(sin.add(0, 0.1, 0)).ring(2.1F, 0.4F).outward().speed(0.03F, 0.08F).drag(0.88F).life(8, 14).size(0.14F, 0.28F).burst(1);
             }
             if (t == MAKIOE + 3) { // きゅっと締まる
                 FxStyle w = FxStyle.brushRing(0.86F, 0.07F).ramp(KAMI).glow(0.1F).lit(0.6F);
@@ -213,7 +212,7 @@ public final class SenmaitsudzuriFx {
             int a = t - hazeta;
             if (a == 1) {
                 FxScreen.shake(0.35F, 20, sin, 26);
-                c.emit("dust_ring").ramp(Tuti.iro(c, sin)).matte().soft(0.5F).at(sin.add(0, 0.2, 0)).life(16, 18).size(3.0F, 3.2F).burst(1);
+                c.emit("dust_ring").ramp(c.dustRamp(sin)).matte().soft(0.5F).at(sin.add(0, 0.2, 0)).life(16, 18).size(3.0F, 3.2F).burst(1);
             }
             for (int i = MAISU - 1; i >= 1; i--) {
                 if (kieta[i] || toki(i) > a) continue;

@@ -32,18 +32,30 @@ public final class TatamigaeshiFx {
     private static final FxRamp IGUSA = FxRamp.stops(0F, 0x4A4A1E, 0.3F, 0x7E8240, 0.6F, 0xB4B468, 0.82F, 0xD8D494, 1F, 0xF4EFC8);
     private static final FxRamp HOKORI = FxRamp.stops(0F, 0x6A5C44, 0.35F, 0x9C8C6C, 0.7F, 0xCDBF9C, 1F, 0xF0E6CC);
     private static final Map<Integer, Zashiki> IMA = new HashMap<>();
+    private static final Map<Integer, Kaidan> KAIDAN = new HashMap<>();
     /** 模型の幅 16px を 1.5 ブロックに、長さ 32px を 3 ブロックに */
     private static final float OO = (float) HABA;
 
     private TatamigaeshiFx() {}
 
     public static void register() {
-        Tuti.oku();
         FxRegistry.register("ninpo/tatamigaeshi/tatsu", c -> {
             if (c.entity() == null) return;
             Zashiki old = IMA.get(c.entity().getId());
             if (old != null && old.osu < 0) old.nokosazu();
+            yuzuru(c.entity().getId());
             IMA.put(c.entity().getId(), FxEngine.add(new Zashiki(c)));
+        });
+        FxRegistry.register("ninpo/tatamigaeshi/kaidan", c -> {
+            if (c.entity() == null) return;
+            Zashiki old = IMA.get(c.entity().getId());
+            if (old != null && old.osu < 0) old.nokosazu();
+            yuzuru(c.entity().getId());
+            KAIDAN.put(c.entity().getId(), FxEngine.add(new Kaidan(c)));
+        });
+        FxRegistry.register("ninpo/tatamigaeshi/otosu", c -> {
+            Kaidan k = c.entity() == null ? null : KAIDAN.get(c.entity().getId());
+            if (k != null && k.osu < 0) k.otosu(c);
         });
         FxRegistry.register("ninpo/tatamigaeshi/taosu", c -> {
             Zashiki z = ima(c);
@@ -53,6 +65,11 @@ public final class TatamigaeshiFx {
             Zashiki z = ima(c);
             if (z != null && c.targetEntity() != null) z.sasaru(c);
         });
+    }
+
+    private static void yuzuru(int id) {
+        Kaidan k = KAIDAN.get(id);
+        if (k != null && k.osu < 0) k.kie = Math.min(k.kie, k.t + 2);
     }
 
     @Nullable
@@ -193,7 +210,7 @@ public final class TatamigaeshiFx {
                 Vec3 p = o.add(f.scale(0.4 + 1.6 * CoreCurve.out(tt))).add(0, 0.05, 0);
                 d.at(p).face(f).move(0, 0.55, 0).rotX(-16).quad(kaze.erode(0.15F + 0.85F * tt).alpha(0.8F), (float) HABA * (1 + 0.2F * tt), 0.75F * (1 + 0.5F * tt));
             });
-            c.emit("dust_kick").ramp(Tuti.iro(c, o)).matte().soft(0.4F).at(o.add(0, 0.06, 0)).box((float) HABA, 0.03F, 0.2F).dir(f.add(0, 0.2, 0), 40).speed(0.08F, 0.20F).drag(0.86F).life(10, 17).size(0.2F, 0.4F).burst(7);
+            c.emit("dust_kick").ramp(c.dustRamp(o)).matte().soft(0.4F).at(o.add(0, 0.06, 0)).box((float) HABA, 0.03F, 0.2F).dir(f.add(0, 0.2, 0), 40).speed(0.08F, 0.20F).drag(0.86F).life(10, 17).size(0.2F, 0.4F).burst(7);
             kuzu(o.add(0, NAGA * 0.9, 0), f.add(0, 0.5, 0), 8, 0.14F);
             FxScreen.shake(0.28F - 0.04F * k, 5, o, 14);
             furue[k] = Math.max(furue[k], 0.3F);
@@ -232,6 +249,116 @@ public final class TatamigaeshiFx {
             if (cap.isEmpty() || cap.texture == null) return;
             FxStyle s = FxStyle.texture(cap.texture).lit(1);
             ya.add(new Ya(cap, s, k, d.dot(side), Mth.clamp(d.y, 0.1, NAGA - 0.1), new Vec3(0, -e.getBbHeight() * 0.5, 0), t));
+        }
+    }
+
+    // ------------------------------------------------------------ 壁の階段
+
+    /** い草の切れ端 */
+    private static void kuzu(FxContext c, Vec3 at, Vec3 dir, int n, float v) {
+        c.emit("matsuba").ramp(IGUSA).matte().at(at).box((float) HABA * 0.45F, 0.1F, (float) HABA * 0.45F).dir(dir, 40).speed(v * 0.5F, v).drag(0.92F).gravity(0.014F).turbulence(0.012F, 0.7F).life(22, 42).size(0.05F, 0.11F).tumble().pickFrame().erode(Curve.of(0, 0, 0.75F, 0, 1, 1)).burst(n);
+    }
+
+    /** 壁に貼りついて敷かれた畳が、下の辺から跳ね上がって棚になる。落とす時は上から順に外れる */
+    private static final class Kaidan extends FxNode {
+        final FxContext c;
+        final Vec3 w;
+        final Vec3[] ne;
+        final float[] taka, furue;
+        final FxModel ita = new FxModel("jutsu/tatami");
+        final FxStyle s = ita.plain().lit(1);
+        int t, osu = -1, kie = NOKORU;
+
+        Kaidan(FxContext c) {
+            super(-1);
+            this.c = c;
+            w = c.dir.multiply(1, 0, 1).normalize();
+            ne = new Vec3[Mth.clamp(Math.round(c.param(0, 0)), 0, KAI)];
+            taka = new float[ne.length];
+            furue = new float[ne.length];
+            for (int i = 0; i < ne.length; i++) ne[i] = c.pos.add(c.param(1 + i * 3, 0), c.param(2 + i * 3, 0), c.param(3 + i * 3, 0));
+        }
+
+        void otosu(FxContext x) {
+            osu = t;
+            for (int i = 0; i < ne.length; i++) taka[i] = x.param(i, 1);
+        }
+
+        private int deru(int i) {
+            return TATSU + i * KAI_AIDA;
+        }
+
+        private int hazure(int i) {
+            return osu + OSU + (ne.length - 1 - i) * KAI_AIDA;
+        }
+
+        private Vec3 naka(int i) {
+            return ne[i].add(w.scale(NAGA / 2));
+        }
+
+        @Override
+        protected void tick() {
+            t++;
+            for (int i = 0; i < ne.length; i++) furue[i] *= 0.82F;
+            if (t == TATAKU) {
+                Vec3 te = c.pos.add(0, 1.25, 0).add(w.scale(-1)).add(w.scale(ne[0].subtract(c.pos).dot(w) + 1));
+                FxStyle ring = FxStyle.brushRing(0.84F, 0.09F).ramp(IGUSA).glow(0.05F).lit(0.7F);
+                c.draw(9, (d, tt, age) -> d.at(te.add(w.scale(0.06))).face(w).quad(ring.brush(1, 0.2F).erode(0.1F + 0.9F * tt), 0.5F + 1.3F * CoreCurve.out(tt), 0.5F + 1.3F * CoreCurve.out(tt)));
+                c.emit("dust_kick").ramp(HOKORI).matte().soft(0.4F).at(te).sphere(0.2F).dir(w, 60).speed(0.08F, 0.18F).drag(0.86F).life(9, 16).size(0.2F, 0.4F).burst(7);
+                // 壁の上を、い草の筋が階段の形に走る
+                for (int i = 0; i < ne.length; i++) c.emit("suyari").ramp(IGUSA).glow(0.1F).lit(0.7F).at(ne[i].add(w.scale(0.08)).add(0, -0.7, 0)).sphere(0.3F).dir(new Vec3(0, 1, 0), 8).speed(0.12F, 0.26F).drag(0.88F).life(6, 11).size(0.10F, 0.2F).streak(1.2F).burst(3);
+                FxScreen.shake(0.35F, 6, te, 14);
+            }
+            for (int i = 0; i < ne.length; i++) {
+                if (osu < 0) {
+                    if (t == deru(i)) kuzu(c, ne[i].add(w.scale(0.3)).add(0, -1.4, 0), w.add(0, 0.6, 0), 5, 0.22F);
+                    if (t == deru(i) + OKIRU) {
+                        Vec3 m = naka(i);
+                        furue[i] = 1;
+                        c.emit("dust_kick").ramp(HOKORI).matte().soft(0.4F).at(ne[i].add(w.scale(0.2))).box((float) HABA * 0.45F, 0.05F, 0.1F).dir(new Vec3(0, -1, 0).add(w), 40).speed(0.05F, 0.14F).drag(0.88F).life(10, 17).size(0.16F, 0.32F).burst(5);
+                        kuzu(c, m.add(w.scale(1.2)), w.add(0, 0.3, 0), 4, 0.14F);
+                        FxScreen.shake(0.16F, 4, m, 10);
+                    }
+                } else {
+                    if (t == hazure(i)) c.emit("dust_kick").ramp(HOKORI).matte().soft(0.4F).at(ne[i].add(w.scale(0.15))).box((float) HABA * 0.45F, 0.05F, 0.1F).dir(w, 50).speed(0.04F, 0.12F).drag(0.88F).life(9, 15).size(0.16F, 0.3F).burst(5);
+                    if (t == hazure(i) + otiru(taka[i])) {
+                        Vec3 g = naka(i).add(0, 0.08 - taka[i], 0);
+                        c.emit("smoke_billow").ramp(HOKORI).matte().soft(0.7F).at(g).box((float) HABA * 0.7F, 0.05F, (float) HABA * 0.7F).outward().lift(0.03F).speed(0.12F, 0.26F).drag(0.85F).life(14, 24).size(0.35F, 0.7F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.3F)).erode(Curve.of(0, 0.05F, 0.4F, 0.3F, 1, 1)).rotation(-50, 50).burst(6);
+                        kuzu(c, g, new Vec3(0, 1, 0), 8, 0.26F);
+                        FxScreen.shake(0.35F, 6, g, 16);
+                    }
+                }
+            }
+            if (osu >= 0 && t == osu + OSU + 40) kie = Math.min(kie, t);
+            if (t == kie) for (int i = 0; i < ne.length; i++) kuzu(c, naka(i).add(0, osu >= 0 ? -taka[i] : 0, 0), new Vec3(0, 1, 0), 7, 0.12F);
+            if (t > kie + 16 || ne.length == 0) {
+                kill();
+                if (c.entity() != null) KAIDAN.remove(c.entity().getId(), this);
+            }
+        }
+
+        @Override
+        protected void render(FxDraw d, float age) {
+            float a = t + d.partial(), er = CoreCurve.smooth((a - kie) / 14F);
+            if (a < TATAKU || er >= 1) return;
+            for (int i = 0; i < ne.length; i++) {
+                float shiku = CoreCurve.smooth((a - TATAKU - i * 0.7F) / 2.4F);
+                if (shiku <= 0) continue;
+                float x = (a - deru(i)) / OKIRU, b = a - deru(i) - OKIRU;
+                // -90=壁に貼りついて垂れている 0=棚
+                float an = x <= 0 ? -90 : x < 1 ? Mth.lerp(CoreCurve.out(x) * 0.5F + x * x * 0.5F, -90, 0) : 9 * Mth.sin(b * 0.95F) * (float) Math.exp(-b * 0.30F) + 1.5F * furue[i] * Mth.sin(a * 2.4F);
+                double y = 0, tilt = 0;
+                if (osu >= 0 && a > hazure(i)) {
+                    float o = a - hazure(i), T = otiru(taka[i]), k = Math.min(1, o / T);
+                    y = -taka[i] * k * k;
+                    // 付け根が先に外れて、少しおじぎをしながら落ち、床で跳ねて収まる
+                    an = k < 1 ? -16 * Mth.sin(k * Mth.PI) : 0;
+                    float h = o - T;
+                    if (h > 0) y += 0.16 * Math.abs(Mth.sin(h * 0.7F)) * Math.exp(-h * 0.35F);
+                }
+                d.at(ne[i].add(0, y - ATUSA + 0.01, 0)).face(w).rotX(-an);
+                ita.draw(d, OO, s.erode(Math.max(er, 1 - shiku)));
+            }
         }
     }
 }

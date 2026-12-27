@@ -431,3 +431,138 @@ def _(k):
     for i in range(6):
         x = mix(s, (x, 0, 1), (hizume(10220 + i * 3, 120), 1.0 + i * .56, .30), (bell((640, 720)[i % 2], .9, 10230 + i, .14), 1.05 + i * .56, .20))
     return reverb(x, 1.6, .28)
+
+
+# ================================================================ 体術・だいだら法師
+def yamanari(s, seed, lo=34, hi=420):
+    """腹に響く地鳴り: 低い唸りの粒立ちが、ゆっくり波打つ"""
+    x = tvf(noise(s, seed, 1.0), lo, hi, slope=18) * (.55 + .45 * wobble(s, 7, .9, seed + 1))
+    return x + sine(47 + 5 * np.sin(T(s) * 5.1), s) * .35 * (.6 + .4 * wobble(s, 5, .9, seed + 2))
+
+
+def kishimi(s, seed, f0=70, f1=130):
+    """荒縄と筋がぎりぎりと張る音"""
+    t = T(s)
+    f = np.interp(t, (0, s), (f0, f1)) * (1 + .10 * wobble(s, 9, 1, seed))
+    p = np.cumsum(f) / SR
+    g = (np.sin(2 * np.pi * p) > .72).astype(float) * (.5 + .5 * wobble(s, 14, 1, seed + 3))
+    return bp(np.diff(g, prepend=0) * 3 + g * noise(s, seed + 5) * .5, 260, 2300) * env(s, (0, 0), (s * .2, .7), (s * .8, 1), (s, 0))
+
+
+def tatara(seed, f=62, v=1.0, s=2.2):
+    """巨人の足: 大太鼓より重い一打と、遅れて返る地の皮の震え"""
+    x = thump(s, 190, f * .62, .07, .42) * 1.8 + modes(s, np.array([f * 1.5, f * 2.4, f * 3.7, f * 5.6]), [.36, .26, .16, .09], [1, .8, .5, .3], seed, bend=.35, bend_tau=.05)
+    return (x + bp(noise(s, seed + 1, .5), 160, 2600) * hit(s, .001, .07) * 1.1 + grains(s, np.interp(T(s), (0, .15, .8, s), (30, 220, 60, 0)), seed + 2, 240, 2600, (.003, .018)) * .55) * v
+
+
+@sound('taijutsu.daidara.jinari', ja='足もとから地鳴りがする', en='The ground groans underfoot', dist=64)
+def _(k):
+    s = 3.4
+    x = yamanari(s, 11001) * env(s, (0, 0), (.25, .5), (1.6, .9), (2.6, 1), (s, 0)) * 1.3
+    x = mix(s, (x, 0, 1), (tatara(11010, 70, .8, 1.2), .22, 1.0), *[(grains(.3, 90, 11020 + i, 500, 3200, (.003, .02)) * hit(.3, .003, .09), .5 + .31 * i, .35) for i in range(8)])
+    return reverb(drive(x, 1.6), 1.0, .16, hi=2600)
+
+
+@sound('taijutsu.daidara.fukureru', ja='体がむくりと膨れ上がる', en='A body swells to giant size', dist=90)
+def _(k):
+    s = 2.6
+    t = T(s)
+    iki = tvf(noise(s, 11101, .6), np.interp(t, (0, .25, 1.0, s), (120, 380, 200, 100)), np.interp(t, (0, .22, 1.0, s), (500, 2600, 900, 300))) * env(s, (0, 0), (.16, 1), (.5, .5), (1.4, .15), (s, 0))
+    kara = saw(np.interp(t, (0, .3, s), (64, 41, 38)) * (1 + .02 * np.sin(t * 31)), None, 11103)
+    kara = tvf(kara, 40, np.interp(t, (0, .2, 1, s), (200, 900, 420, 160))) * env(s, (0, 0), (.10, 1), (.8, .6), (s, 0))
+    x = mix(s, (thump(1.4, 160, 36, .10, .34), .03, 1.5), (iki, 0, .9), (kara, 0, .8), (kishimi(1.1, 11110), 0, .8), (cloth_(.8, 11120), .08, .6), (chudo(1), .05, .5))
+    return reverb(drive(x, 1.6), 1.2, .18, hi=3000)
+
+
+def cloth_(s, seed):
+    """藁の大蓑がざわりと鳴る"""
+    return grains(s, 420, seed, 1200, 6500, (.002, .010)) * swell(s, .3) + bp(noise(s, seed + 1), 900, 5200) * swell(s, .25) * .4
+
+
+@sound('taijutsu.daidara.ageru', ja='巨人が身じろぎする', en='The giant shifts its weight', var=2, vol=.9, dist=64)
+def _(k):
+    s = 1.5
+    x = mix(s, (whoosh(1.1, 11201 + k, 90, 620, .5, .5, .5), 0, 1.6), (lp(cloth_(1.1, 11210 + k), 3000), .05, .35), (kishimi(.8, 11220 + k, 50, 84), .1, .35), (grains(1.0, 40, 11230 + k, 260, 1600, (.004, .02)) * swell(1.0, .3), .2, .6))
+    return reverb(drive(x, 1.4), .9, .16, hi=3600)
+
+
+@sound('taijutsu.daidara.ashi', ja='山のような足が下りる', en='A foot like a hill comes down', var=2, dist=120)
+def _(k):
+    s = 2.8
+    x = mix(s, (tatara(11301 + 10 * k, 58 + 4 * k, 1.1, 2.4), 0, 1), (chudo(0), .004, .5), (crackle(.9, 11330 + k), .02, .6), (yamanari(1.8, 11340 + k) * hit(1.8, .05, .6), .1, .7))
+    return reverb(lp(drive(x, 1.8), 2400), 1.2, .17, hi=2000)
+
+
+def crackle(s, seed):
+    """土と根がめりめりと割れる"""
+    g = rng(seed)
+    return mix(s, *[(wood(.18, g.uniform(180, 520), seed + i, g.uniform(.012, .035)), float(g.uniform(0, s * .6)), g.uniform(.3, .9)) for i in range(9)])
+
+
+@sound('taijutsu.daidara.waku', ja='足跡に水が湧く', en='Water wells up in the footprint', var=2, dist=36)
+def _(k):
+    s = 2.0
+    g = rng(11401 + k)
+    x = mix(s, *[(drop(.22, g.uniform(260, 420), g.uniform(560, 1100), .02, .045), float(g.uniform(.05, 1.5) ** 1.15), g.uniform(.25, .8)) for _ in range(17)])
+    x = x + tvf(noise(s, 11410 + k, .4), 260, np.interp(T(s), (0, .5, s), (500, 1700, 600))) * swell(s, .3) * .35
+    return reverb(drive(x, 1.2), .8, .20)
+
+
+@sound('taijutsu.daidara.tataku', ja='掌が大地を打つ', en='A palm slaps the earth', dist=120)
+def _(k):
+    s = 2.6
+    x = mix(s, (tatara(11501, 66, 1.1, 2.2), 0, 1), (smack(.5, 11505, 200, 3200, .030), 0, 1.3), (smack(.4, 11506, 400, 2600, .020), .022, .8), (crackle(.8, 11510), .03, .6), (whoosh(.7, 11512, 120, 900, .2, .1, .5), .03, .5))
+    return reverb(lp(drive(x, 1.9), 3400), 1.2, .17, hi=2600)
+
+
+@sound('taijutsu.daidara.hikinuku', ja='根こそぎ引き抜く', en='Torn up by the roots', dist=90)
+def _(k):
+    s = 2.2
+    x = mix(s, (kishimi(.6, 11601, 60, 150), 0, 1.0), (crackle(.7, 11610), .05, 1.0), (crackle(.8, 11620), .28, 1.1), (tatara(11630, 80, .8, 1.4), .30, .9), (grains(1.5, np.interp(T(1.5), (0, .2, 1.5), (60, 420, 0)), 11640, 300, 3000, (.003, .016)), .28, .8), (whoosh(.8, 11650, 120, 900, .4, .3, .4), .30, .7))
+    return reverb(lp(drive(x, 1.5), 4200), .9, .15, hi=3000)
+
+
+@sound('taijutsu.daidara.nageru', ja='空を裂いて投げる', en='Hurled across the sky', dist=90)
+def _(k):
+    s = 1.8
+    t = T(s)
+    fu = 1 + .8 * np.sin(2 * np.pi * np.cumsum(np.interp(t, (0, s), (9, 5))) / len(t) * s)
+    x = tvf(noise(s, 11701, .5), 90, np.interp(t, (0, .10, .6, s), (300, 2000, 900, 260))) * env(s, (0, 0), (.08, 1), (.5, .7), (s, 0)) * (.55 + .45 * fu / 1.8)
+    x = mix(s, (x, 0, 1.4), (whoosh(.5, 11710, 200, 2600, .3, .1, .6), 0, .9), (thump(.5, 140, 50, .05, .12), 0, .8), (cloth_(.6, 11720), .02, .4))
+    return reverb(drive(x, 1.5), 1.2, .18, hi=3600)
+
+
+@sound('taijutsu.daidara.ochiru', ja='落ちた木と岩が砕ける', en='Tree and boulder crash down', var=2, dist=140)
+def _(k):
+    s = 3.0
+    x = mix(s, (tatara(11801 + 7 * k, 54, 1.2, 2.4), 0, 1), (crackle(1.0, 11810 + 11 * k), 0, 1.1), (crackle(1.2, 11830 + 11 * k), .18, .8), (grains(2.0, np.interp(T(2.0), (0, .1, .8, 2), (60, 420, 140, 0)), 11850 + k, 260, 3200, (.003, .018)), .02, .9), (cloth_(1.0, 11860 + k), .05, .5), (tatara(11870 + k, 76, .5, 1.0), .34, .6))
+    return reverb(lp(drive(x, 1.6), 3800), 1.2, .17, hi=2600)
+
+
+@sound('taijutsu.daidara.dosun', ja='山が尻もちをつく', en='A mountain sits down', dist=160)
+def _(k):
+    s = 4.6
+    nami = yamanari(3.6, 11901, 34, 520) * env(3.6, (0, 0), (.2, 1), (1.4, .7), (3.6, 0))
+    x = mix(s, (tatara(11910, 44, 1.5, 3.0), 0, 1.2), (odaiko(0), .002, .9), (chudo(0), .006, .5), (nami, .06, 1.1), (crackle(1.4, 11920), .03, .9), (tatara(11930, 60, .6, 1.4), .30, .7), (tatara(11940, 66, .4, 1.2), .52, .6), (cloth_(1.6, 11950), .1, .4),
+            (grains(2.6, np.interp(T(2.6), (0, .3, 1.2, 2.6), (30, 320, 120, 0)), 11960, 240, 2800, (.003, .02)), .1, .7))
+    return reverb(lp(drive(x, 1.9), 2600), 1.5, .20, hi=2000)
+
+
+@sound('taijutsu.daidara.chijimu', ja='湯気を立てて縮む', en='Shrinking in a cloud of steam', dist=60)
+def _(k):
+    s = 3.0
+    t = T(s)
+    yu = tvf(noise(s, 12001, .2), np.interp(t, (0, 1.6, s), (300, 1100, 1800)), np.interp(t, (0, .2, 1.8, s), (1600, 5600, 7000, 4200))) * env(s, (0, 0), (.14, 1), (1.2, .7), (2.0, .25), (s, 0))
+    iki = tvf(saw(np.interp(t, (0, 1.6, s), (46, 120, 150)), None, 12003), 60, np.interp(t, (0, .3, 1.6, s), (260, 700, 900, 300))) * env(s, (0, 0), (.2, .8), (1.4, .4), (1.8, 0), (s, 0))
+    x = mix(s, (yu, 0, .8), (iki, 0, .5), (kishimi(1.4, 12010, 90, 40), .1, .3), (cloth_(1.4, 12020), .1, .35), (tsuzumi(0, 260), 1.62, .5))
+    return reverb(drive(x, 1.3), .9, .16)
+
+
+@sound('taijutsu.daidara.yama', ja='雲の高さの風と、山の寝息', en='High wind and the breath of a mountain', loop=True, vol=.7, dist=48)
+def _(k):
+    s = 7.0
+    t = T(s)
+    kaze = tvf(noise(s, 12101, .4), np.interp(np.sin(2 * np.pi * t / s), (-1, 1), (200, 420)), np.interp(np.sin(4 * np.pi * t / s + 1), (-1, 1), (700, 1700)), slope=14) * (.6 + .4 * wobble(s, 1.2, .8, 12102)) * .5
+    iki = tvf(noise(s, 12103, 1.0), 40, np.interp(np.sin(2 * np.pi * t / 3.5), (-1, 1), (120, 520))) * (.5 + .5 * np.sin(2 * np.pi * t / 3.5)) * .9
+    x = mix(s, (kaze, 0, 1), (iki, 0, 1), *[(sine(np.interp(T(.22), (0, .08, .22), (2100, 2700, 1900)) * (1 + .02 * i), .22) * swell(.22, .4), 1.3 + .3 * i + (3.1 if i > 1 else 0), .05) for i in range(4)])
+    return loop(reverb(drive(x, 1.2), 1.0, .2, tail=False), .8)

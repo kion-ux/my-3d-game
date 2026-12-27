@@ -16,7 +16,7 @@ from nk.content.fx_beasts import Moves
 from nk.fxkit import base, core, loft, planes, strokes
 from nk.mathx import smoothstep
 from nk.model import Model, V
-from nk.paint import (cloth, dirt, fur, gold, grad, hole, lacquer, layer, paper, rope, steel, straw, wagara, wood)
+from nk.paint import (cloth, dirt, fur, gold, grad, hole, lacquer, layer, paper, rope, sand, steel, stone, straw, wagara, wood)
 
 # ================================================================ 変化: 柿の葉・狸の尾・茶釜
 KAKI = (0x4A3A14, 0xB2561E, 0xF0B050)
@@ -662,6 +662,249 @@ def senzo_ugoki():
     return [a, b, c, d, e]
 
 
+# ================================================================ だいだら法師: 巨人の身なりと、手で引き抜く物
+WARA = (0x4E3A1C, 0xA98848, 0xE8D49A)
+KOKE = (0x1C2416, 0x4A5630, 0x8E9458)
+IWA = (0x24221F, 0x6E685C, 0xB8AE98)
+MATU_HA = (0x0E211C, 0x2A4C36, 0x72905A)
+MIKI = (0x2A1A14, 0x5E4030, 0xA67C5A)
+TUTI = (0x2A1C12, 0x6A4A2E, 0xA88058)
+
+
+@layer
+def kokeru(c, seed=0, amount=.55, r=KOKE):
+    """上を向いた面から苔がむす。縁は点になって途切れる"""
+    n = c.n3(.42, seed + 3, 3) + .22 * np.clip(c.WN[..., 1], -1, 1)
+    c.fill(r, n > 1 - amount, .42 + .5 * c.n3(1.3, seed + 7, 2))
+
+
+@layer
+def matuba(c, seed=0):
+    """松の葉叢: 細い針の束が、下の陰から上の日なたへ"""
+    c.base(MATU_HA, .40)
+    a = c.n3((1.6, .5, 1.6), seed, 2)
+    c.tone += .34 * (a - .5) + .26 * np.clip(c.WN[..., 1], -.6, 1) + np.where((c.X * 1.3 + c.Y * .8 + a * 5) % 1 < .22, .16, 0)
+
+
+def matu(b, base, h, lean=(0, 0), seed=0, pads=4, name='matu'):
+    """小さな黒松。幹がうねり、葉は雲のような段になる"""
+    r = np.random.default_rng(seed)
+    base, L = V(*base), V(lean[0], 0, lean[1])
+    P = [base - V(0, h * .08, 0), base + L * .3 + V(h * .05, h * .32, 0), base + L * .8 + V(-h * .05, h * .62, h * .03), base + L + V(0, h * .95, 0)]
+    b.tube(P, [h * .075, h * .06, h * .045, h * .015], wood(MIKI, tone=.46, seed=seed), segs=6, n=7, name=name + '_miki')
+    for i in range(pads):
+        t = .42 + .56 * i / max(1, pads - 1)
+        c = base + L * t + V(0, h * t, 0)
+        a = i * 2.4 + seed
+        w = h * (.34 - .17 * t) * r.uniform(.9, 1.15)
+        o = V(math.cos(a), 0, math.sin(a)) * w * .75 * (i < pads - 1)
+        c = c + o
+        if i < pads - 1:
+            b.tube([base + L * t * .9 + V(0, h * (t - .07), 0), c], [h * .03, h * .012], wood(MIKI, tone=.40, seed=seed + 1), segs=4, n=2, name=name + '_eda')
+        happa(b, c, w, seed * 7 + i, name)
+
+
+def happa(b, c, w, seed, name='matu'):
+    """松の葉の一叢。大小の房が寄り合い、縁は針の束でほつれる"""
+    r = np.random.default_rng(seed)
+    for k in range(3):
+        q = math.tau * k / 3 + r.uniform(0, 2)
+        z = w * (.78, .60, .50)[k]
+        o = c + V(math.cos(q) * w * .46, w * r.uniform(-.10, .16), math.sin(q) * w * .46) * (k > 0)
+        b.lathe([(0, z * .72), (z * .52, z * .56), (z * .94, z * .12), (z * .74, -z * .16), (0, -z * .10)], matuba(seed + k), center=tuple(o), segs=7, square=.18, smooth=False, name=name + '_ha')
+    for k in range(9):
+        q = math.tau * k / 9 + r.uniform(-.3, .3)
+        d = V(math.cos(q), r.uniform(.10, .55), math.sin(q))
+        l = w * r.uniform(1.15, 1.5)
+        b.petal(c + d * w * .45, c + d * l, w * r.uniform(.24, .38), matuba(seed + k), normal=(0, 1, 0), curl=.3, n=2, shape=[(0, .6), (.55, 1), (1, .06)], name=name + '_hari')
+
+
+def kusa(b, c, r, n, seed, l=1.6, ma=KOKE):
+    """面の上に生える草の葉"""
+    g = np.random.default_rng(seed)
+    for _ in range(n):
+        a, q = g.uniform(0, math.tau), g.uniform(.1, 1)
+        p = V(*c) + V(math.cos(a) * r * q, -.18 * r * q * q, math.sin(a) * r * q)
+        d = V(math.cos(a) * .5, 1, math.sin(a) * .5) * l * g.uniform(.6, 1.2)
+        b.petal(p, p + d, l * .26, base(g.uniform(.45, .8), ma), normal=(math.cos(a), 0, math.sin(a)), curl=.5, n=2, shape=[(0, .9), (.6, .6), (1, .05)], name='kusa')
+
+
+def iwa(b, c, r, seed, moss=.35, n=4):
+    """角張った岩の寄せ集め"""
+    g = np.random.default_rng(seed)
+    for k in range(n):
+        a = math.tau * k / max(1, n - 1) + g.uniform(-.4, .4)
+        z = r * (1 if k == 0 else g.uniform(.46, .70))
+        o = V(*c) + (V(math.cos(a) * r * .72, g.uniform(-.35, .15) * r, math.sin(a) * r * .72) if k else V(0, 0, 0))
+        b.lathe([(0, z * .78), (z * .70, z * .60), (z, z * .05), (z * .78, -z * .55), (0, -z * .7)], stone(IWA, tone=.46, seed=seed + k, crack=.8) + kokeru(seed + k, moss), center=tuple(o), segs=6, square=.45, smooth=False, name='iwa')
+
+
+def _wa(y, r, d=1.0, n=17, a0=0, a1=360, jit=0, seed=0):
+    """体を囲む輪の点。y=高さ r=半径 d=前後のつぶれ jit=下の縁のぎざぎざ"""
+    g = np.random.default_rng(seed)
+    out = []
+    for i in range(n):
+        a = math.radians(a0 + (a1 - a0) * i / (n - 1))
+        k = (g.uniform(.4, 1.5) * jit if 0 < i < n - 1 else .7 * jit)
+        out.append((math.sin(a) * r * 1.22, y - k, -math.cos(a) * r * d))
+    return out
+
+
+def hoture(b, P, l, seed, step=1):
+    """蓑の縁から垂れる藁の束。P=縁の点の列"""
+    g = np.random.default_rng(seed)
+    for i in range(0, len(P) - 1, step):
+        for t in (.2, .7):
+            a = V(*P[i]) * (1 - t) + V(*P[i + 1]) * t
+            o = V(a[0], 0, a[2])
+            o = o / max(1e-3, np.linalg.norm(o))
+            b.petal(a + V(0, .7, 0) + o * .12, a + o * g.uniform(.1, .7) - V(0, l * g.uniform(.5, 1.2), 0), 1.0 * g.uniform(.7, 1.2), straw(WARA, tone=g.uniform(.44, .72), seed=seed + i, bind=0), normal=tuple(o), n=2, shape=[(0, .8), (.6, .8), (1, .1)], name='hoture')
+
+
+def daidara_yosooi():
+    """だいだら法師の身なり（束縛姿勢の体へ重ねる）。苔むした大蓑、右肩に松の三本、左肩に茅葺きの小屋と岩、腰に荒縄の帯と藁の房、脛に藁巻き、足に草鞋"""
+    m = Model('jutsu/daidara_yosooi', density=5, seed=71, max_size=512).humanoid()
+    c = m['chest']
+    st = lambda i, t: straw(WARA, tone=t, seed=i, bind=0) + kokeru(i, .40)
+    # 蓑: 襟、二段目、裾。前は割れて胸が見える
+    c.surface([_wa(25.6, 3.5), _wa(24.9, 5.2), _wa(22.2, 7.0, .86, jit=1.0, seed=1)], st(1, .62), smooth=False, name='mino')
+    hoture(c, _wa(22.2, 7.0, .86, jit=1.0, seed=1), 1.8, 81)
+    c.surface([_wa(24.0, 5.6, .9, a0=22, a1=338), _wa(21.4, 6.9, .88, a0=22, a1=338), _wa(17.6, 7.7, .86, a0=26, a1=334, jit=1.4, seed=2)], st(2, .52), smooth=False, name='mino')
+    hoture(c, _wa(17.6, 7.7, .86, a0=26, a1=334, jit=1.4, seed=2), 2.4, 83)
+    h = m.bone('mino_se', 'chest', (0, 21, 3), dyn='cloth')
+    h.surface([_wa(20.4, 6.6, .86, n=11, a0=70, a1=290), _wa(16.0, 7.6, .88, n=11, a0=70, a1=290), _wa(9.6, 8.3, .92, n=11, a0=74, a1=286, jit=2.0, seed=3)], st(3, .46), smooth=False, name='mino')
+    hoture(h, _wa(9.6, 8.3, .92, n=11, a0=74, a1=286, jit=2.0, seed=3), 3.2, 85)
+    # 襟もとの太い縄と、胸の結び
+    for i in range(9):
+        a0, a1 = math.radians(18 + 36 * i), math.radians(18 + 36 * (i + 1) + 8)
+        q = lambda a, k: (math.sin(a) * (4.9 + k) * 1.2, 24.8 + .25 * math.cos(a * 2), -math.cos(a) * (4.6 + k))
+        c.tube([q(a0, 0), q((a0 + a1) / 2, .5), q(a1, 0)], [.42, .85, .42], rope(WARA, pitch=1.1, tone=.6, seed=i), segs=7, n=4, name='nawa')
+    for sx, l, k in ((-1, 6.4, 0), (1, 5.0, 1)):
+        t = m.bone(f'fusa_{k + 1}', 'chest', (sx * 1.0, 24.0, -5.4), dyn='tassel')
+        t.tube([(sx * .8, 24.2, -5.5), (sx * 1.5, 24.2 - l * .5, -6.0), (sx * 1.3, 24.2 - l, -6.1)], [.40, .44, .36], rope(WARA, pitch=1.0, tone=.58, seed=k), segs=6, n=3, name='himo')
+        for j in range(5):
+            a = math.tau * j / 5
+            t.petal((sx * 1.3, 24.5 - l, -6.1), (sx * 1.3 + math.cos(a) * .9, 21.8 - l, -6.1 + math.sin(a) * .9), .9, straw(WARA, tone=.66, seed=j, bind=0), normal=(math.cos(a), 0, math.sin(a)), n=2, name='fusa')
+    # 右肩: 苔の塚と松
+    kata = m.bone('kata_r', 'chest', (6.0, 24.6, 0))
+    iwa(kata, (6.3, 24.7, .2), 2.5, 3, .52, 5)
+    kusa(kata, (6.3, 26.5, .2), 2.4, 16, 12)
+    matu(kata, (5.8, 26.2, .6), 6.6, (.8, -.4), 21, 4)
+    matu(kata, (7.9, 25.6, -1.2), 4.4, (1.1, -.3), 22, 3)
+    matu(kata, (4.4, 26.0, -1.6), 3.4, (-.3, -.8), 23, 3)
+    # 左肩: 岩と、茅葺きの小屋。戸口に灯がともる
+    k2 = m.bone('kata_l', 'chest', (-6.0, 24.6, 0))
+    iwa(k2, (-6.2, 24.2, .2), 2.6, 8, .44, 5)
+    kusa(k2, (-6.4, 25.9, .4), 2.8, 12, 16)
+    k2.box((-7.6, 25.5, -1.0), (-4.9, 27.2, 1.3), wood((0x3A281A, 0x7A5A3C, 0xB8946A), tone=.46, seed=4), name='koya')
+    k2.box((-6.7, 25.6, -1.12), (-5.9, 26.8, -.9), base(.9, (0xB06018, 0xF0A840, 0xFFE8A8)), name='to')
+    kaya = straw((0x4A3A22, 0x8E7444, 0xD0B87C), tone=.52, seed=30, bind=0) + kokeru(31, .40)
+    k2.surface([[(x, 26.6 - .15 * abs(x + 6.25), -2.0) for x in (-8.5, -6.25, -4.0)], [(x, 28.3, -.5) for x in (-7.9, -6.25, -4.6)], [(x, 28.9, .15) for x in (-7.5, -6.25, -5.0)], [(x, 28.3, .8) for x in (-7.9, -6.25, -4.6)], [(x, 26.6 - .15 * abs(x + 6.25), 2.3) for x in (-8.5, -6.25, -4.0)]], kaya, two_sided=True, name='kaya')
+    k2.tube([(-7.8, 28.9, .15), (-4.7, 28.9, .15)], .34, wood((0x3A281A, 0x7A5A3C, 0xB8946A), axis='x', tone=.4), segs=5, n=2, name='munagi')
+    matu(k2, (-8.4, 25.0, 1.2), 3.6, (-.9, .4), 25, 3)
+    # 帯: 二巻きの荒縄と、藁の房
+    hp = m['hips']
+    for row, (y, r) in enumerate(((13.4, 4.9), (12.2, 5.1))):
+        for i in range(10):
+            a0, a1 = math.tau * i / 10, math.tau * (i + 1.25) / 10
+            q = lambda a, k: (math.sin(a) * (r + k) * 1.08, y + .2 * math.sin(a * 3 + row), -math.cos(a) * (r + k) * .74)
+            hp.tube([q(a0, -.1), q((a0 + a1) / 2, .4), q(a1, -.1)], [.40, .72, .40], rope(WARA, pitch=1.1, tone=.56, seed=i + row * 10), segs=6, n=4, name='obi')
+    for i, (a, l) in enumerate(((-34, 5.2), (-6, 6.4), (24, 5.0), (150, 6.0), (205, 5.6))):
+        a = math.radians(a)
+        o = V(math.sin(a) * 5.7, 0, -math.cos(a) * 4.0)
+        t = m.bone(f'obi_{i + 1}', 'hips', tuple(o + V(0, 12.4, 0)), dyn='tassel')
+        for j in range(5):
+            q = math.tau * j / 5
+            d = V(math.cos(q) * .9, 0, math.sin(q) * .5)
+            t.petal(o + V(0, 12.6, 0) + d * .3, o * 1.08 + V(0, 12.4 - l, 0) + d, 1.25, straw(WARA, tone=.60, seed=40 + j, bind=0), normal=tuple(d + o * .1), n=3, shape=[(0, .7), (.6, 1), (1, .2)], name='fusa')
+        t.torus(tuple(o * 1.02 + V(0, 11.5, 0)), .62, .24, rope(WARA, pitch=.8, tone=.4), segs=7, ring=4, axis='y', name='kukuri')
+    # 脛の藁巻きと草鞋
+    for n, s in (('r', 1), ('l', -1)):
+        b = m['shin_' + n]
+        x = s * 1.9
+        b.lathe([(2.55, 6.0), (2.75, 5.0), (2.95, 2.6), (2.75, 1.4)], straw(WARA, tone=.50, seed=50 + s, bind=0) + kokeru(52, .34), center=(x, 0, 0), segs=9, square=.5, name='maki')
+        for y in (5.3, 3.9, 2.5):
+            b.torus((x, y, 0), 2.85, .30, rope(WARA, pitch=.9, tone=.62, seed=int(y)), segs=12, ring=5, axis='y', name='himo')
+        f = b
+        out = [(math.sin(t) * 2.7 * (1 + .10 * math.cos(t)), -.25, -1.0 - math.cos(t) * 4.0) for t in np.linspace(0, math.tau, 13)[:-1]]
+        f.surface([[(x + px * k, y, -1.0 + (pz + 1.0) * k) for (px, _, pz) in out + out[:1]] for k, y in ((.02, .42), (.8, .42), (1.0, .10), (.92, -.12))], straw(WARA, tone=.58, seed=56, axis='x', bind=.9), two_sided=True, name='zouri')
+        for sx in (-1, 1):
+            f.tube([(x + sx * .35, .6, -4.2), (x + sx * 2.2, 2.3, -1.6), (x + sx * 2.3, 2.2, 1.6)], [.34, .36, .34], rope(WARA, pitch=.9, tone=.64, seed=sx), segs=6, n=5, name='hanao')
+        f.tube([(x - 2.3, 2.3, -1.3), (x, 2.75, -2.3), (x + 2.3, 2.3, -1.3)], .34, rope(WARA, pitch=.9, tone=.64), segs=6, n=4, name='hanao')
+    # 腕の縄
+    for n, s in (('r', 1), ('l', -1)):
+        b = m['forearm_' + n]
+        for i, y in enumerate((16.8, 15.8, 14.8)):
+            b.torus((s * 6.0, y, 0), 2.62 - .06 * i, .40, rope(WARA, pitch=.9, tone=.56, seed=60 + i), segs=12, ring=5, axis='y', name='udenawa')
+    return m
+
+
+def daidara_ki():
+    """根こそぎ引き抜いた黒松。原点は掴む所（幹の根もと寄り）、梢は +Y。高さ 60px、根と土が下へ 16px"""
+    m = Model('jutsu/daidara_ki', density=3, seed=73, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    kawa = wood(MIKI, tone=.44, seed=2)
+    P = [V(0, -7, 0), V(.6, 4, 0), V(-1.6, 18, .8), V(1.6, 34, -.6), V(-.6, 50, .4)]
+    r.tube(P, [4.0, 3.1, 2.5, 1.7, .6], kawa, segs=9, n=14, name='miki')
+    g = np.random.default_rng(5)
+    for i in range(11):
+        a = math.tau * i / 11 + g.uniform(-.2, .2)
+        d = V(math.cos(a), 0, math.sin(a))
+        l = g.uniform(7, 12)
+        r.tube([V(0, -5, 0) + d * 2.6, V(0, -8.5, 0) + d * l * .6, V(0, -11 - g.uniform(0, 5), 0) + d * l], [1.4, .9, .12], kawa, segs=5, n=5, name='ne')
+    r.lathe([(0, -4.6), (5.6, -5.0), (7.4, -7.4), (6.4, -11.0), (3.0, -13.4), (0, -14)], sand(TUTI, tone=.42, seed=4) + kokeru(6, .30), segs=10, square=.15, name='tuti')
+    e = m.bone('ha', 'root', (0, 18, 0), dyn='feather')
+    for i, (y, w) in enumerate(((17, 15), (24, 14.5), (31, 12.5), (38, 10.5), (45, 8), (51, 5.5))):
+        for k in range(3 if i < 4 else 2 if i < 5 else 1):
+            a = i * 1.3 + math.tau * k / 3
+            d = V(math.cos(a), 0, math.sin(a)) * (w * .62 if i < 5 else 0)
+            c = V(0, y + g.uniform(-1, 1), 0) + d
+            if i < 5:
+                e.tube([V(0, y - 3, 0), c - V(0, .6, 0)], [1.1, .3], kawa, segs=5, n=3, name='eda')
+            q = w * .58
+            happa(e, c, q * g.uniform(.95, 1.2), i * 5 + k, 'ki')
+    return m
+
+
+def daidara_iwa():
+    """地面から引き抜いた大岩。原点は芯。上に草地、下から根と土。差し渡し 32px"""
+    m = Model('jutsu/daidara_iwa', density=3, seed=75, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    r.lathe([(0, 9.5), (7.5, 9.0), (13.0, 6.0), (15.2, .5), (13.4, -6.0), (8.0, -11.0), (0, -12.6)], stone(IWA, tone=.46, seed=2, crack=1.0) + kokeru(3, .34), segs=9, square=.35, smooth=False, name='iwa')
+    for c, k, sd in (((9.5, 4.0, 5.5), 6.6, 5), ((-9.0, -2.0, -6.5), 7.6, 6), ((-6.5, 5.5, 6.5), 6.0, 7), ((5.5, -6.0, -8.0), 6.4, 8)):
+        r.lathe([(0, k), (k * .72, k * .7), (k, 0), (k * .66, -k * .74), (0, -k)], stone(IWA, tone=.44, seed=sd, crack=1.0) + kokeru(sd, .30), center=c, segs=7, square=.4, smooth=False, name='kado')
+    kusa(r, (0, 9.2, 0), 9.5, 46, 7, 4.2)
+    g = np.random.default_rng(7)
+    for i in range(8):
+        a = math.tau * i / 8 + g.uniform(-.3, .3)
+        d = V(math.cos(a), 0, math.sin(a))
+        r.tube([d * 7 + V(0, -9, 0), d * 9 + V(0, -14, 0), d * g.uniform(8, 12) + V(0, -17 - g.uniform(0, 5), 0)], [.9, .6, .08], wood(MIKI, tone=.42, seed=i), segs=5, n=4, name='ne')
+    return m
+
+
+def daidara_tori():
+    """肩のまわりを巡る鳥。原点は胴、頭は -Z。翼開長 26px"""
+    m = Model('jutsu/daidara_tori', density=2, seed=77, max_size=128)
+    r = m.bone('root', None, (0, 0, 0))
+    k = (0x14161C, 0x3A3E48, 0xB8B8B4)
+    r.tube([(0, .4, -5.6), (0, .5, -2.4), (0, 0, 2.6), (0, 0, 5)], [.25, .85, .9, .25], base(.36, k), segs=6, n=6, name='dou')
+    r.petal((0, .1, 3.4), (0, .2, 9.4), 3.6, base(.30, k), normal=(0, 1, 0), n=2, shape=[(0, .4), (1, 1)], name='o')
+    r.taper((-.35, .1, -7.0), (.35, .7, -5.4), base(.7, (0x8A5A18, 0xD8962A, 0xF4D27A)), name='kuti')
+    a = m.bone('hane_r', 'root', (.9, .5, -.6))
+    a.surface([[(.6, .6, -2.4), (6.6, 1.0, -3.0)], [(.6, .5, 1.8), (6.6, .9, 1.4)]], base(.40, k), two_sided=True, name='hane')
+    b = m.bone('saki_r', 'hane_r', (6.6, 1.0, -1.0))
+    b.surface([[(6.6, 1.0, -3.0), (10.4, .9, -2.4), (13.6, .6, -.4)], [(6.6, .9, 1.4), (10.4, .8, 1.3), (12.6, .6, 1.8)]], base(.26, k), two_sided=True, name='saki')
+    m.mirror()
+    return m
+
+
+def tori_ugoki():
+    a = Moves('daidara_tori/tobu', 34, 'loop')
+    for t, h, q in ((0, 26, 14), (4, -24, -10), (8, 24, 16), (12, -24, -10), (16, 10, 4), (26, 6, 2), (34, 26, 14)):
+        a.k(t, hane_r=(0, 0, h), hane_l=(0, 0, -h), saki_r=(0, 0, q), saki_l=(0, 0, -q), ease='inout_sine')
+    return [a]
+
+
 SENZO = [0, 0x10182C, .3, 0x2E4A70, .55, 0x6E98B8, .8, 0xC4E0E4, 1, 0xF6FFF8]
 
 IRO = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
@@ -670,6 +913,7 @@ BEASTS = {
     'tatami': (tatami, lambda: [], None, IRO), 'soroban_tama': (soroban_tama, lambda: [], None, IRO), 'soroban_waku': (soroban_waku, lambda: [], None, IRO), 'soroban_ore': (soroban_ore, lambda: [], None, IRO),
     'nemurineko': (nemurineko, nemurineko_ugoki, None, IRO),
     'kyuuri_uma': (kyuuri_uma, uma_ugoki, None, IRO), 'nasu_ushi': (nasu_ushi, ushi_ugoki, None, IRO), 'senzo': (senzo, senzo_ugoki, None, SENZO),
+    'daidara_yosooi': (daidara_yosooi, lambda: [], None, IRO), 'daidara_ki': (daidara_ki, lambda: [], None, IRO), 'daidara_iwa': (daidara_iwa, lambda: [], None, IRO), 'daidara_tori': (daidara_tori, tori_ugoki, None, IRO),
     'kudagitsune': (kudagitsune, lambda: [], fuda_skins, KUDA), 'kudagitsune_o': (kudagitsune_o, lambda: [], None, KUDA),
 }
 if __name__ == '__main__':

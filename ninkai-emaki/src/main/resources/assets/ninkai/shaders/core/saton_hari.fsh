@@ -72,7 +72,7 @@ void main() {
         float ami = 1.0 - abs(vnoise(p.xz * 1.7 + vec2(Age * 0.018, 0.0)) - vnoise(p.zx * 1.5 - vec2(0.0, Age * 0.015)));
         clear += SunCol * pow(ami, 14.0) * 0.20;
         clear = mix(clear, sky(R) * day, f);
-        clear += SunCol * (pow(max(dot(R, SunDir), 0.0), 60.0) * 1.3 + pow(max(dot(R, SunDir), 0.0), 9.0) * 0.22);
+        clear += SunCol * (pow(max(dot(R, SunDir), 0.0), 60.0) * 0.9 + pow(max(dot(R, SunDir), 0.0), 9.0) * 0.14);
         // 冷める時に入る細いひび
         float wa = abs(nf - 0.5);
         clear = mix(clear, vec3(1.0), smoothstep(0.012, 0.0, wa) * smoothstep(8.0, 30.0, t) * 0.30);
@@ -82,14 +82,14 @@ void main() {
         if (hit > 0.0) {
             // 砕けて光の粒になり、下の砂が戻る
             float gone = smoothstep(0.0, 3.0, hit - 3.0 * nf);
-            vec3 crack = clear * 0.75 + step(abs(fract(nf * 7.0) - 0.5), 0.10) * vec3(0.8);
+            vec3 crack = clear * 0.75 + step(abs(fract(nf * 7.0) - 0.5), 0.10) * vec3(0.45);
             col = mix(crack, base, gone);
         }
     }
     // 一音の輪そのもの
     float line = exp(-pow((hit - 0.4) * 1.6, 2.0));
     float tail = hit > 0.0 ? exp(-hit * 0.34) : 0.0;
-    col += (vec3(1.0) * line * 0.9 + rainbow(hit * 0.16) * tail * 0.30) * step(Oto.z, Age);
+    col += (vec3(1.0) * line * 0.55 + rainbow(hit * 0.16) * tail * 0.18) * step(Oto.z, Age);
     float edge = smoothstep(20.4, 17.5, r + 2.6 * nz);
     col = mix(base, col, edge * (1.0 - Shizumu));
     float fog = clamp((length(pos) - FogRange.x) / max(FogRange.y - FogRange.x, 0.01), 0.0, 1.0) * FogColor.a;
@@ -145,7 +145,7 @@ void main() {
     // 砕けた欠片は、回るたびに閃く
     if (vBroken > 0.5) {
         float g = pow(max(abs(dot(n, normalize(SunDir + V))), 0.0), 40.0);
-        col += (vec3(1.0, 0.96, 0.88) + niji * 0.6) * g * 1.1 + vFlash * vec3(0.95, 0.98, 1.0) * 0.35;
+        col += (vec3(1.0, 0.96, 0.88) + niji * 0.6) * g * 0.8 + vFlash * vec3(0.95, 0.98, 1.0) * 0.20;
     }
     // 熱
     float h = clamp(vHeat * (0.92 + 0.25 * vSeed.x), 0.0, 1.0);

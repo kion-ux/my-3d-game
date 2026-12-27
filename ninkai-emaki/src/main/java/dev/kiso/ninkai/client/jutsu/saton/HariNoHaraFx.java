@@ -323,7 +323,7 @@ final class HariNoHaraFx {
             c.draw(life, (d, t, age) -> {
                 float q = age * (float) OTO;
                 d.groundRing(hiku.alpha(0.55F * (1 - t * t)), at, q - 0.2F, q + 1.1F, 3.4F, g);
-                d.groundRing(kabe.alpha(0.75F * (1 - t * t)).erode(0.25F + 0.4F * t), at, q, q + 0.25F, 1.5F, g);
+                d.groundRing(kabe.alpha(0.55F * (1 - t * t)).erode(0.25F + 0.4F * t), at, q, q + 0.25F, 1.5F, g);
                 if (age < 12) d.warpRing(at.add(0, 1.4, 0), 11, 0.08F + 0.9F * age / 12F, 0.12F, 0.7F * (1 - age / 12F));
             });
             // 輪の通った所から欠片と光が跳ねる

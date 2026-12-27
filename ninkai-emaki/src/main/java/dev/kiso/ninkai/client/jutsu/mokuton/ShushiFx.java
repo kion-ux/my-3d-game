@@ -122,10 +122,10 @@ final class ShushiFx {
                 float k = CoreCurve.out((t - i * 0.3F) / 4), a = i * 60 + 24 * Te.hash(e.seed() + i);
                 d.push().rotY(a).rotX(92 - 14 * Te.hash(i + 3)).spike(root, 0.045F, 0.42F * k, 5, 0, 0).pop();
             }
-            float high = 0.62F * grow * (1 + 0.10F * gulp), lean = 0.10F * Mth.sin(t * 0.5F) * grow;
+            float gulps = gulp, high = 0.62F * grow * (1 + 0.10F * gulp), lean = 0.10F * Mth.sin(t * 0.5F) * grow;
             // 茎
             d.lathe(green, 6, 5, (u, v, r) -> {
-                r.set(0.042F * (1.25F - 0.45F * v) * (1 + 0.6F * gulp * (float) Math.exp(-Mth.square((v - Mth.frac(t * 0.2F)) * 6))), high * v, 1, 0.45F + 0.3F * v);
+                r.set(0.042F * (1.25F - 0.45F * v) * (1 + 0.6F * gulps * (float) Math.exp(-Mth.square((v - Mth.frac(t * 0.2F)) * 6))), high * v, 1, 0.45F + 0.3F * v);
                 r.dx = lean * v * v;
             });
             d.pop();

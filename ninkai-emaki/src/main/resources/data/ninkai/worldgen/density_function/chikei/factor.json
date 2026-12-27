@@ -1,0 +1,8 @@
+{
+ "type": "ninkai:chikei",
+ "part": "factor",
+ "shift": "minecraft:offset",
+ "continentalness": "minecraft:continentalness",
+ "erosion": "minecraft:erosion",
+ "ridge": "minecraft:ridge"
+}

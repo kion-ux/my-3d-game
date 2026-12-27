@@ -1,0 +1,50 @@
+{
+ "parent": "item/generated",
+ "textures": {
+  "layer0": "ninkai:item/hatashijou"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.1
+   },
+   "model": "ninkai:item/hatashijou_donrou"
+  },
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.2
+   },
+   "model": "ninkai:item/hatashijou_komon"
+  },
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.3
+   },
+   "model": "ninkai:item/hatashijou_rokuson"
+  },
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.4
+   },
+   "model": "ninkai:item/hatashijou_mongoku"
+  },
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.5
+   },
+   "model": "ninkai:item/hatashijou_rentei"
+  },
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.6
+   },
+   "model": "ninkai:item/hatashijou_mugoku"
+  },
+  {
+   "predicate": {
+    "ninkai:hoshi": 0.7
+   },
+   "model": "ninkai:item/hatashijou_hagun"
+  }
+ ]
+}

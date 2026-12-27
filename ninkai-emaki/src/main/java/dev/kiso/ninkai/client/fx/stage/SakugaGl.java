@@ -32,7 +32,7 @@ import org.slf4j.Logger;
 public final class SakugaGl {
     private static final Logger LOG = LogUtils.getLogger();
     @Nullable private static FxShader face, wipe, look, koma;
-    private static TextureTarget last, kept, offscreen, world;
+    private static TextureTarget last, kept, offscreen, world, hand;
     private static boolean broken, worldReady, drawing;
     private static double clock;
 
@@ -98,6 +98,12 @@ public final class SakugaGl {
     private static void look(float partial) {
         last = fit(last, false);
         blit(main(), last, GL11C.GL_COLOR_BUFFER_BIT);
+        // 一人称の手は世界の奥行きに居ない。手の上に、向こう側の輪郭が透けないようにする
+        boolean held = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        if (held) {
+            hand = fit(hand, true);
+            blit(main(), hand, GL11C.GL_DEPTH_BUFFER_BIT);
+        }
         main().bindWrite(true);
         StageGl.flat();
         GlStateManager._disableBlend();
@@ -106,7 +112,8 @@ public final class SakugaGl {
         StageGl.tiles(look);
         StageGl.bind(3, world.getDepthTextureId());
         StageGl.bind(4, last.getColorTextureId());
-        size(look).set("Depth", 3).set("SceneColor", 4).set("Mode", (float) Sakuga.look.ordinal()).set("NearFar", 0.05F, Minecraft.getInstance().gameRenderer.getDepthFar());
+        StageGl.bind(5, held ? hand.getDepthTextureId() : 0);
+        size(look).set("Hand", 5).set("Held", held ? 1F : 0F).set("Depth", 3).set("SceneColor", 4).set("Mode", (float) Sakuga.look.ordinal()).set("NearFar", 0.05F, Minecraft.getInstance().gameRenderer.getDepthFar());
         rgb(look, "Ink", Sakuga.lookInk, Sakuga.lookWeight(partial));
         rgb(look, "Light", Sakuga.lookLight, (float) Math.floor(clock * 12) * 0.137F % 1F);
         StageGl.triangle();

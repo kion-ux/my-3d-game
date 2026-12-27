@@ -9,6 +9,8 @@ uniform vec4 Layers;
 uniform vec4 Ink;    // 墨の色, 濃さ 0..1
 uniform vec4 Light;  // 光の色, こまごとの種
 uniform float Mode;
+uniform sampler2D Hand;   // 一人称の手だけの奥行き
+uniform float Held;
 layout(location = 0) out vec4 o;
 
 float fude(vec2 p) { return textureLod(Tiles, vec3(p, Layers.z), 0.0).r; }
@@ -52,6 +54,7 @@ void main() {
     vec2 q = uv * vec2(ScreenSize.x / ScreenSize.y, 1.0);
     // 線は、こまごとにわずかに揺れる
     vec2 wob = (vec2(vnoise(q * 9.0 + Light.a * 91.0), vnoise(q * 9.0 + 7.0 + Light.a * 53.0)) - 0.5) * 2.6 * k / ScreenSize;
+    float arm = Held > 0.5 && texelFetch(Hand, ivec2(uv * ScreenSize), 0).r < 0.99999 ? 1.0 : 0.0;
     float grain = vnoise(uv * ScreenSize * 0.55) * 0.6 + vnoise(uv * ScreenSize * 0.21 + 9.0) * 0.4;
     // 近い地面ほど模様が大きく写るので、広く均す
     float near = clamp(9.0 / dep(ivec2(uv * ScreenSize)), 0.0, 1.0);
@@ -59,7 +62,7 @@ void main() {
     float l = dot(c, vec3(0.30, 0.56, 0.14));
     vec3 res;
     if (Mode < 0.5) {
-        float ln = max(edge(uv + wob, 1.3 * k), edge(uv - wob * 1.4, 0.9 * k) * 0.7);
+        float ln = max(edge(uv + wob, 1.3 * k), edge(uv - wob * 1.4, 0.9 * k) * 0.7) * (1.0 - arm);
         vec3 paper = vec3(0.955, 0.935, 0.880) * (0.94 + 0.08 * grain);
         float h1 = fude(vec2(q.x * 1.1 + q.y * 1.1, (q.x - q.y) * 7.0)), h2 = fude(vec2(q.x * 1.0 - q.y * 1.3, (q.x + q.y) * 8.0) + 0.3);
         float tone = smoothstep(0.42, 0.20, l) * smoothstep(0.38, 0.62, h1) * 0.55 + smoothstep(0.20, 0.06, l) * smoothstep(0.35, 0.60, h2) * 0.6;
@@ -68,7 +71,7 @@ void main() {
         float hot = smoothstep(0.60, 0.90, max(c.r, max(c.g, c.b))) * smoothstep(0.10, 0.45, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) * smoothstep(0.86, 0.97, dot(normalize(c + 0.01), normalize(Light.rgb + 0.01)));
         res = mix(res, mix(Light.rgb, paper, 0.25 + 0.4 * h1), hot * 0.8);
     } else {
-        float ln = max(edge(uv + wob * 0.5, 2.0 * k), edge(uv, 1.1 * k));
+        float ln = max(edge(uv + wob * 0.5, 2.0 * k), edge(uv, 1.1 * k)) * (1.0 - arm);
         // 4段に刷り分ける。境は木目でわずかにかすれる
         float wood = fude(vec2(q.x * 0.35, q.y * 3.2)) - 0.5;
         float m = mix(l, l * 0.86, near) + wood * 0.07;

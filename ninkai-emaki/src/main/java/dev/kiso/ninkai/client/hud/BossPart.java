@@ -58,7 +58,7 @@ final class BossPart {
 
     static void after(GuiGraphics g) {
         g.pose().popPose();
-        Hud.bossBottom = bottomNow;
+        Hud.bossBottom = Math.max(bottomNow, NinkaiHud.reserved);
     }
 
     static void bar(CustomizeGuiOverlayEvent.BossEventProgress e) {

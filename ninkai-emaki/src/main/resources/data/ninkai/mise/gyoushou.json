@@ -94,6 +94,12 @@
      "price": 420,
      "stock": 1,
      "shelf": "ni"
+    },
+    {
+     "item": "ninkai:hatashijou",
+     "price": 680,
+     "stock": 1,
+     "shelf": "ni"
     }
    ]
   },

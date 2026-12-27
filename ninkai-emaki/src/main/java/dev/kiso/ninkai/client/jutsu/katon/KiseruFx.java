@@ -322,7 +322,7 @@ final class KiseruFx {
             }
             float gone = Math.max(1 - CoreCurve.clamp(a / 2), CoreCurve.smooth((a - 53) / 8)), hit = a - KAN;
             if (hit > 0 && hit < 5) dir = dir.add(UP.scale(0.06 * Mth.sin(hit * 5) * (1 - hit / 5))).normalize();
-            Vec3 z = dir.scale(-1);
+            Vec3 z = dir;                                   // 模型の -Z（火皿）が face の向きへ出る
             float yaw = (float) Math.atan2(z.x, z.z);
             Vec3 x0 = new Vec3(Mth.cos(yaw), 0, -Mth.sin(yaw)), y0 = z.cross(x0);
             float roll = (float) Math.atan2(-top.dot(x0), top.dot(y0)) * Mth.RAD_TO_DEG;

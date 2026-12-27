@@ -34,7 +34,7 @@ final class TsurushibariFx {
     private static final int HON = 5, FUSHI = 9;
 
     static {
-        int[] a = {0x16300F, 0x3C7A22, 0x74B23A, 0xBEE06E}, b = {0x24170C, 0x5E4220, 0x9A7438, 0xD8BC78};
+        int[] a = {0x12280E, 0x2C5E1E, 0x56902E, 0x9CC258}, b = {0x24170C, 0x5E4220, 0x9A7438, 0xD8BC78};
         for (int i = 0; i < KUKI.length; i++) {
             float t = i / (KUKI.length - 1F);
             KUKI[i] = FxRamp.stops(0F, FxRamp.mix(a[0], b[0], t), 0.35F, FxRamp.mix(a[1], b[1], t), 0.7F, FxRamp.mix(a[2], b[2], t), 1F, FxRamp.mix(a[3], b[3], t));
@@ -135,7 +135,7 @@ final class TsurushibariFx {
                 int upto = Math.max(2, Math.round(steps * grown));
                 for (int j = 0; j <= upto; j++) {
                     float s = Math.min(grown, j / (float) steps), node = s * FUSHI, bulge = 1 + 0.42F * (float) Math.exp(-Mth.square((node - Math.round(node)) * 9));
-                    float w = 0.062F * (1 - 0.55F * s) * bulge * Mth.clamp((grown - s) * 14 + 0.25F, 0, 1) * (1 + 0.25F * beat * Mth.sin(node * 2 - age));
+                    float w = 0.080F * (1 - 0.50F * s) * bulge * Mth.clamp((grown - s) * 14 + 0.25F, 0, 1) * (1 + 0.25F * beat * Mth.sin(node * 2 - age));
                     Vec3 p = way.apply(s);
                     path.add(p.x, p.y, p.z, w * (1 - 0.35F * dry), 1);
                 }

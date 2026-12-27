@@ -15,5 +15,7 @@ public final class HyotonFx {
         HyoujintouFx.register();
         HyoubakuFx.register();
         HakuginSekaiFx.register();
+        RikkaFx.register();
+        SetsugetsukaFx.register();
     }
 }

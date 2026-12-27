@@ -503,3 +503,55 @@ def needle(l, tip, ang, L, w, rmp=FROST):
     R = Ribbon([tuple(t - d * L), tuple(t - d * L * .5), tuple(t)], lambda u: w * (.16 + .84 * (u / .66) ** 1.2) if u < .66 else w * max((1 - u) / .34, .02), cap=False)
     l.fill(R.mask, rmp, np.where(R.v < -.12, .84 + .12 * R.u, np.where(R.v < .34, .56 + .2 * R.u, .24)), line=1.1, ink=INKC)
     l.fill(line([tuple(t - d * L * .72), tuple(t - d * 1.5)], .95), rmp, .99, thr=.42)
+
+
+# ---------------------------------------------------------------- 追加の術
+
+def fuse_rikka(c, R, sq, rot=0):
+    """下から見上げた大きな六花。返すのは（棒の形, 膜の形）"""
+    def at(a, r):
+        a = math.radians(rot + a)
+        return (c[0] + math.cos(a) * r * R, c[1] + math.sin(a) * r * R * sq)
+    bou, maku = [], []
+    for k in range(6):
+        a = k * 60
+        bou.append(zig([at(a, .06), at(a, .55), at(a, 1)], [2.7, 2.3, 1.5]))
+        maku.append(poly([at(a, 0), at(a - 21, .52), at(a, .70), at(a + 21, .52)]))
+        for r, L in ((.34, .30), (.56, .36), (.78, .20)):
+            for s in (-1, 1):
+                x, y = r + L * .5, s * L * .866
+                q = (math.degrees(math.atan2(y, x)), math.hypot(x, y))
+                bou.append(zig([at(a, r), at(a + q[0], q[1])], [1.7, .9]))
+    return union(*bou), union(*maku)
+
+
+@icon('hyoton/rikka')
+def rikka():
+    # 群青の空を覆って下りてくる一枚の六花。見上げる小さな影が、指を一本立てている
+    ic = Icon(ink(SC, 61, (24, 16), 'sky', 0, rmp='#071048 #0e2070 #1a3f9c #2f68c4 #6aa6e4 #cfe8fa', power=1.25))
+    ic.glow(disc((21, 14), 5), '#fff3d0', 20, .9)
+    bou, maku = fuse_rikka((33, 25), 33, .60, 12)
+    l = Layer()
+    l.fill(maku, '#2a62b8 #5a9ae0 #9ed0f6 #e0f4ff', np.clip(.62 - .016 * (XX - 20) - .012 * (YY - 14) + (noise(7, 3, 2) - .5) * .5, .1, .95), thr=.45, alpha=.62)
+    l.fill(bou, FROST, np.clip(1.04 - .010 * (XX - 18) - .006 * (YY - 8), .5, .99), line=.9, ink=INKC, thr=.4)
+    # 縁に割れた虹
+    for (x, y), h in (((54, 33), '#ff9ac0'), ((50, 38), '#ffe08a'), ((44, 42), '#8af0c0')):
+        ic.glow(disc((x, y), 2.4), h, 5, .55)
+    ic.glow(l.hi, '#7cc4ff', 9, .55)
+    ic.put(l, shadow=.35)
+    g = Layer()
+    yama = blob([(-3, 67, 1), (-3, 55, 1), (10, 53), (24, 56), (40, 55), (54, 52), (67, 55, 1), (67, 67, 1)])
+    g.fill(yama, SNOWR, np.clip(.62 + .010 * (32 - XX) - .03 * (YY - 54), .2, .9), line=.9, ink=INKC)
+    for x, h in ((7, 17), (57, 19), (48, 11)):
+        for j in range(3):
+            y = 56 - h * j * .27
+            w = (3 - j) * h * .11
+            m = poly([(x - w, y), (x + w, y), (x, y - h * .46)])
+            g.fill(m, NIGHT, .20 + .10 * j, line=.8, ink=INKC)
+            g.fill(m * (1 - shift(m, 1.2, 1.4)), SNOWR, .86, thr=.45)
+    hito = union(disc((28, 48.6), 2.3), blob([(25.2, 51.4), (30.8, 51.4), (31.6, 60), (24.4, 60)]), zig([(30.2, 52.4), (32.8, 48.6), (32.6, 44.2)], [2.1, 1.7, 1.2]))
+    g.fill(hito, '#0a1230 #1a2860 #3a5aa0', .34, line=.8, ink='#050a20')
+    g.fill(hito * (1 - shift(hito, 1.0, 1.0)), '#8cc4f0 #ffffff', .8, thr=.45)
+    ic.put(g)
+    ic.sparks([(32.6, 42.0, 2), (12, 38, 1), (45, 48, 1), (20, 44, 1)], '#ffffff', '#bfe4ff')
+    return ic

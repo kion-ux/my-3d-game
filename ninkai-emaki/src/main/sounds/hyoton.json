@@ -506,5 +506,183 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "hyoton.rikka.tomaru": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.tomaru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/tomaru",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "hyoton.rikka.hanasu": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.hanasu",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/hanasu",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "hyoton.rikka.noboru": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.noboru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/noboru",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "hyoton.rikka.sora": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.sora",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/sora",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "hyoton.rikka.oriru": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.oriru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/oriru",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "hyoton.rikka.fureru": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.fureru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/fureru_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:hyoton/rikka/fureru_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:hyoton/rikka/fureru_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hyoton.rikka.shizuka": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.shizuka",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/shizuka",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "hyoton.rikka.iki": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.iki",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/iki",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "hyoton.rikka.hibi": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.hibi",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/hibi",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "hyoton.rikka.rin": {
+    "subtitle": "subtitles.ninkai.hyoton.rikka.rin",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/rikka/rin",
+        "attenuation_distance": 192
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.kamae": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.kamae",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kamae",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.yuki": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.yuki",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/yuki",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.tsuki": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.tsuki",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/tsuki",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.hana": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.hana",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/hana",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.kiru": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.kiru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kiru_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kiru_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kiru_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.chin": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.chin",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/chin",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.saku": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.saku",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/saku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.chiru": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.chiru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/chiru",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

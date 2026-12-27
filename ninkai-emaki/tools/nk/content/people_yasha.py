@@ -5,9 +5,22 @@ import numpy as np
 
 from ..model import V
 from ..paint import *
+from . import people_face as F
 from .people import part
 from .people_armor import solo
 from .people_top import ragged
+
+# ---- 篠突の顔: 重く閉じた瞼、外へ流れる眉、片目を通る古傷、濡れた髪筋、こけた頬
+F.EYES['shino'] = (['sttq.', 'tooqt', 'KqoqK', 'xKKKx', '.stss'], 6)
+F.BLINK['shino'] = (['sttq.', 'tqqqs', 'sttts', 'KKKKx', 's.sts'], 6)
+F.EYES['shino_aku'] = (['sttqq', 'toqqs', 'KKKKK', 'KwHiw', '.tIis', '..tt.'], 6)
+F.BROWS['shino'] = ['..bBBb', 'BBb...']
+F.MOUTHS['shino'] = ['.MMMM.', 's....s']
+F.MARKS['shino_kizu'] = F._m((2, '......ux........'), (3, '......ux........'), (4, '.....Tux........'), (10, '...uTx..........'), (11, '...Tx...........'), (12, '..uTx...........'), (13, '..ux............'))
+F.MARKS['shino_kami'] = F._m((0, '...B........B...'), (1, '..bB........Bb..'), (2, '..B........bB...'), (3, '..b........B....'), (4, '.b.........Bb...'), (5, '............BB..'), (6, '.............bB.'),
+                             (7, '..............B.'), (8, '..............B.'), (9, '..............b.'), (10, '.............bb.'), (11, '.............b..'))
+F.MARKS['shino_hoho'] = F._m((3, '....qttttttq....'), (6, '.......oo.......'), (7, '.......o........'), (8, '......qo.q......'), (9, '......to.t......'), (10, '......to.t......'), (11, 'tq....tsst....qt'),
+                             (12, 'stq..t....t..qts'), (13, 'sstqt......tqtss'), (14, 'ssttq......qttss'), (15, 'sssttqqqqqqttsss'))
 
 F_ = lambda a: (abs(math.sin(a)) ** 4.2 + abs(math.cos(a)) ** 4.2) ** (-1 / 4.2)
 
@@ -45,7 +58,7 @@ def x_mino(k):
     m['chest'].cbox((0, 24.3, -4.3), (1.6, .8, .7), rope('c.cord', along='x'), name='minohimo')
 
 
-@solo('head/yasha_kasa', drop=['hair_top*', 'topknot*', 'hair_bangs'])
+@solo('head/yasha_kasa', drop=['hair_top*', 'topknot*'])
 def h_kasa(k):
     """雨笠。身の丈より広く見える薄い円盤。前が深く下がり、目元は影に沈む。縁から麻緒が垂れる"""
     h = k.m['head']

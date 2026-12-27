@@ -108,7 +108,7 @@
 "head/sohei":{"covers":[],"size":[96,40],"faces":59,"drop":["hair_*","ears","ponytail_1","twin_*","braid*","kanzashi*"]},
 "head/tengai":{"covers":[],"size":[96,48],"faces":98,"drop":["hair_*","ears","ponytail_1","twin_*","braid*","kanzashi*"]},
 "head/tenugui_kaji":{"covers":[],"size":[48,32],"faces":21,"drop":["hair_bangs"]},
-"head/yasha_kasa":{"covers":[],"size":[64,152],"faces":272,"drop":["hair_top*","topknot*","hair_bangs"]},
+"head/yasha_kasa":{"covers":[],"size":[64,152],"faces":272,"drop":["hair_top*","topknot*"]},
 "head/zukin":{"covers":[],"size":[96,44],"faces":78,"drop":["hair_*","ears","ponytail_1","twin_*","braid*","kanzashi*"]},
 "leg/bandage":{"covers":[],"size":[16,16],"faces":8},
 "leg/fur":{"covers":[],"size":[32,40],"faces":36},

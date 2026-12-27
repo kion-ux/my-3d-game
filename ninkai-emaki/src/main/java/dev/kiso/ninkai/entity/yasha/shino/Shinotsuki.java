@@ -24,7 +24,7 @@ public final class Shinotsuki extends Yakusha {
 
     /** kasa=笠をかぶり、目を閉じている */
     static NpcLook look(boolean kasa) {
-        NpcLook.Builder b = NpcLook.builder().build(Build.SLIM).who(Who.WOMAN).height(1.16F).eye(kasa ? "closed" : "keen").brow("thin").mouth("line")
+        NpcLook.Builder b = NpcLook.builder().build(Build.SLIM).who(Who.WOMAN).height(1.16F).eye(kasa ? "shino" : "shino_aku").brow("shino").mouth("shino").mark("shino_hoho", "shino_kizu", "shino_kami")
             .color(Slot.SKIN, 0xE4CDBB).color(Slot.HAIR, 0xC4CED6).color(Slot.EYE, 0x8FD8E8).color(Slot.CLOTH, 0x27303F).color(Slot.CLOTH2, 0x1B212C).color(Slot.TRIM, 0x7E99A8).color(Slot.OBI, 0x3B4C5C)
             .color(Slot.INNER, 0xCED8DC).color(Slot.CORD, 0x8FC3D0).color(Slot.ACCENT, 0x43606F).color(Slot.STRAW, 0x67706A).color(Slot.WRAP, 0x9AA6AA).color(Slot.LEATHER, 0x2A2E36).color(Slot.SOLE, 0x2A2622)
             .color(Slot.LACQUER, 0x14181F).color(Slot.FITTING, 0x8E9AA4).color(Slot.BEARD, 0xB4BEC6)

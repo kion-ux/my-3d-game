@@ -70,7 +70,7 @@ final class KagemusubiFx {
             Vec3 pa = yuka(c, saigo[0]), pb = yuka(c, saigo[1]), n = pb.subtract(pa).multiply(1, 0, 1);
             double nagasa = Math.max(0.3, n.length());
             n = n.normalize();
-            if (shurui == HASHIRA) pb = pb.subtract(n.scale(0.66 / Math.max(Math.abs(n.x), Math.abs(n.z))));
+            if (shurui == HASHIRA) pb = yuka(c, saigo[1].subtract(n.scale(0.66 / Math.max(Math.abs(n.x), Math.abs(n.z))))); // 柱の中ではなく、手前の地面
             if (age < MUSUBU) himo[0] = (float) Mth.clamp(nagasa * 0.8, 2.0, 5.0);
             // 0=たるみ 1=ぴんと張る
             float haru = age < MUSUBU ? 0.3F * CoreCurve.smooth((age - DEAU) / 4) : CoreCurve.smooth((float) (nagasa - himo[0] + 0.45) / 0.6F), nobi = CoreCurve.smooth((age - 0.5F) / (DEAU - 0.5F)) * (1 - CoreCurve.in(Math.min(1, modoru)));
@@ -82,7 +82,7 @@ final class KagemusubiFx {
             if (b != null) kage(d, c, b, pb, k, nobi, haru, age + 9, out, hada, p);
             else {
                 himo(d, c, pb, k, nobi, haru, age + 9, out, hada, 0);
-                if (shurui == HASHIRA) maki(d, yuka(c, saigo[1]), hada.erode(Math.max(1 - CoreCurve.clamp(age / 6), out)));
+                if (shurui == HASHIRA) maki(d, new Vec3(saigo[1].x, pb.y, saigo[1].z), hada.erode(Math.max(1 - CoreCurve.clamp(age / 6), out)));
                 else kui(d, pb, CoreCurve.back((age - 1) / 5F) * (1 - CoreCurve.in(out)));
             }
             // 蝶
@@ -158,8 +158,8 @@ final class KagemusubiFx {
     private static void kui(FxDraw d, Vec3 at, float in) {
         if (in <= 0.01F) return;
         FxStyle s = FxStyle.tile("noise").uvA(1, 3).calm(0.6F).ramp(Kage.SUMI).glow(0).bloom(0).lit(0).soft(0).solid(true).fresnel(0.45F, 0.3F);
-        d.at(at.add(0, -1.05 * (1 - in), 0)).rotX(7).rotZ(-6);
-        d.lathe(s, 6, 6, (u, v, o) -> o.set(v > 0.86F ? 0.13F * (1 - v) / 0.14F : 0.10F + 0.035F * v, v * 1.05F, 1, 1));
+        d.at(at.add(0, -1.5 * (1 - in), 0)).rotX(7).rotZ(-6);
+        d.lathe(s, 6, 6, (u, v, o) -> o.set(v > 0.86F ? 0.19F * (1 - v) / 0.14F : 0.14F + 0.05F * v, v * 1.5F, 1, 1));
     }
 
     /** 大きな蝶結び。x=術者から見た右、y=奥へ寝かせて起こした上。hira=輪の開き */

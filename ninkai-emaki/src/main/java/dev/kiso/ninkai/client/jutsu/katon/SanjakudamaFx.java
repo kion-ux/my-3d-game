@@ -134,6 +134,14 @@ final class SanjakudamaFx {
             int n = i;
             c.draw(HANA[i], i == SAN ? 60 : 24, (d, t, age) -> d.light(who.getPosition(d.partial()).add(f.scale(2.2)).add(0, 2.9, 0), 7, IRO[n], (n == SAN ? 2.4F : 2.0F) * (1 - t) * (1 - t)));
         }
+        // 八の画: 空から見下ろす顔に、蝶の紫と柳の金が代わる代わる差し、燃え残りの星が目の前を落ちていく
+        c.draw(HANA[CHO] + 9, 17, (d, t, age) -> {
+            float on = CoreCurve.smooth(age / 2) * (1 - CoreCurve.smooth((t - 0.75F) / 0.25F)), w = 0.5F + 0.5F * Mth.sin(age * 0.9F);
+            Vec3 o = who.getPosition(d.partial());
+            d.light(o.add(f.scale(1.3)).add(r.scale(-1.2)).add(0, 3.1, 0), 7, IRO[CHO], 3.4F * on * w);
+            d.light(o.add(f.scale(1.5)).add(r.scale(1.3)).add(0, 2.7, 0), 7, 0xFFB648, 3.2F * on * (1 - w));
+        });
+        for (FxRamp g : new FxRamp[] {Hanabi.FUJI, Hanabi.KIN}) c.emit(FxStyle.spark()).ramp(g).glow(1).bloom(1).at(who.position().add(0, 5.5, 0)).sphere(2.2F).dir(new Vec3(0, -1, 0), 12).speed(0.12F, 0.28F).drag(0.98F).life(14, 26).size(0.02F, 0.05F).streak(1.8F).after(HANA[CHO] + 6).rate(3, 12);
         cuts(c, who, at, f, r, s, tall, line);
     }
 
@@ -180,6 +188,8 @@ final class SanjakudamaFx {
                 FxScreen.shake(big ? 0.30F : 0.18F, 5, c.pos, 16);
             });
         }
+        // 見得を切る顔に、金の雨の照り返し
+        if (c.entity() instanceof LivingEntity w) c.draw(MIE + 2, 44, (d, t, age) -> d.light(w.getPosition(d.partial()).subtract(c.dir.scale(2.2)).add(0, 2.2, 0), 6, 0xFFC060, 1.9F * CoreCurve.smooth(age / 6) * (1 - CoreCurve.smooth((t - 0.7F) / 0.3F)) * (0.85F + 0.15F * Mth.sin(age * 2.1F))));
         // 木端
         c.emit("rock_chip_2").ramp(ASA).matte().at(hand[0]).sphere(0.2F).outward().speed(0.03F, 0.09F).lift(0.05F).gravity(0.02F).life(8, 16).size(0.03F, 0.07F).spin(-20, 20).playSpeed().randomStart().after(13).burst(6);
         // 筒を引き上げる右手に、火の粉がからむ
@@ -251,21 +261,21 @@ final class SanjakudamaFx {
             // 四: 筒の口を真上から覗く。底で火が膨らむ。玉はこちらへ飛んでくる
             l.cut(13).from(CutList.at(mouth.add(r.scale(lr * 4.6 * s)).add(0, 7.5 * s, 0).subtract(f.scale(3.4 * s)))).to(CutList.at(mouth.add(r.scale(lr * 4.0 * s)).add(0, 6.2 * s, 0).subtract(f.scale(3.0 * s)))).look(CutList.at(mouth.subtract(0, 4 * s, 0))).fov(0.04F, 0.16F).roll(lr * 8, lr * 3).free();
             // 五: 筒の根元から、火の尾を引いて夜へ昇る玉を見送る
-            l.cut(21).from(l.aim(at, lr * 21, 0.8, 17)).to(l.aim(at, lr * 23, 0.6, 19)).look(() -> at.add(0, 6 * s, 0).lerp(ball.get(), 0.52)).fov(0.16F, 0.30F).roll(5, -3).wipe(Sakuga.Wipe.HIKARI, 4, 0xFFD890);
+            l.cut(21).from(l.aim(at, lr * 17, 0.7, 13)).to(l.aim(at, lr * 19, 0.5, 15)).look(() -> at.add(0, 7 * s, 0).lerp(ball.get(), 0.60)).fov(0.14F, 0.26F).roll(5, -3).wipe(Sakuga.Wipe.HIKARI, 4, 0xFFD890);
             // 六: 術者の背中越しに、菊と牡丹
-            Vec3 naka = at.add(0, tall * 0.44, 0);
+            Vec3 naka = at.add(0, tall * 0.50, 0);
             l.cut(24).from(l.me(-1.5, 0.35, -3.6)).to(l.me(-2.1, 0.30, -4.6)).look(CutList.at(naka)).lookTo(CutList.at(naka.add(r.scale(5)).add(0, 1.5, 0))).fov(0.26F, 0.32F).roll(-2, 2);
             // 七: 空の高さで、垂れる柳と、羽ばたいてこちらへ来る蝶
             l.cut(28).from(l.aim(at, lr * 14, tall * 0.60, 42)).to(l.aim(at, lr * 2, tall * 0.56, 33)).look(CutList.at(at.add(r.scale(-6)).add(0, tall - 7, 0))).lookTo(CutList.at(cho.add(0, -1.5, 0))).fov(0.16F, 0.20F).roll(lr * 5, 0).ease(CutList::inOut).free().wipe(Sakuga.Wipe.HARAI, 8, 0xFFB648);
-            // 八: 花の色に照らされる顔。最後の一発を両手で担ぎ上げる
-            l.cut(10).from(l.me(-1.3, 0.35, 2.9)).to(l.me(-0.9, 0.25, 2.4)).look(l.me(0, 1.85, 0)).fov(0.06F, 0.02F).roll(-6, -2);
+            // 八: 空の側から見下ろす。花の色に染まった顔と、最後の一発を送り上げる両手
+            l.cut(10).from(l.me(-0.5, 4.3, 1.9)).to(l.me(-0.3, 3.7, 1.5)).look(l.me(0, 1.5, -0.1)).fov(0.04F, 0.00F).roll(-9, -3);
             // 九: 芒の丘から。豆粒の術者と、空いっぱいの花
             int hill = l.side(at, 66, 9, 8, san);
             l.cut(32).from(l.aim(at, hill * 62, 8, 8)).to(l.aim(at, hill * 66, 8.6, 10)).look(CutList.at(at.add(0, tall * 0.74, 0))).fov(0.12F, 0.20F).free().wipe(Sakuga.Wipe.YABURE, 8, 0x24407E);
             c.after(HANA[SAN] - 7, () -> susuki(c));
         }
         // 十: 金の雨を背に、見得
-        l.cut(36).from(l.me(-1.7, 0.30, -4.4)).to(l.me(-1.0, 0.22, -3.7)).look(l.me(-0.3, 2.45, 0)).fov(0.16F, 0.10F).roll(-7, 0).wipe(Sakuga.Wipe.SUMI, 7, 0x3A1C0A);
+        l.cut(36).from(l.me(-1.4, 0.40, -3.7)).to(l.me(-0.7, 0.34, -2.9)).look(l.me(-0.25, 1.95, 0)).fov(0.12F, 0.06F).roll(-7, 0).wipe(Sakuga.Wipe.SUMI, 7, 0x3A1C0A);
         l.out(10);
         // 一人称: せり上がる筒 → 手元の火 → 走る火を追う → 筒の口 → ドン、押されながら玉を見送る → 花を順に → 天井一面の三尺玉 → 落ちてくる敵
         l.gaze(SERI, 8, () -> at.add(0, Math.min(tall * 0.6, 7.5 * s), 0), 0.80F).gaze(HI_T - 6, 5, () -> line.at(0.04F), 0.82F).gaze(HI_T + 1, 12, () -> at.add(0, 2.0 * s, 0), 0.85F).gaze(IRU + 1, 7, () -> mouth.add(0, -1.5 * s, 0), 0.85F)
@@ -280,7 +290,7 @@ final class SanjakudamaFx {
         c.after(HANA[SAN] - 6, () -> Stage.hush(6));
         c.after(HANA[SAN] - 4, () -> Sakuga.hold(3, 0.04F));
         c.after(HANA[SAN], () -> Stage.kage(HIRAKU, () -> san));
-        c.after(HANA[SAN] + 5, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 6, 5, 0x0A1236, 0xFFC860));
+        c.after(HANA[SAN] + 5, () -> Sakuga.look(Sakuga.Look.HANGA, 1, 4, 5, 0x0A1236, 0xFFC860));
     }
 
     /** 引きの一枚の手前: 丘の稜線と、風に揺れる芒の影。カメラのすぐ前に置くので、カットの間だけ描く */
@@ -487,7 +497,7 @@ final class SanjakudamaFx {
                     if (h > 0.4F) d.beam(seam.heat(0.7F + 0.6F * in).alpha(cool * (0.65F + 0.35F * Mth.sin(t * 1.7F + i * 2))), base.add(o).add(0, 0.3, 0), base.add(o).add(0, h, 0), 0.10F * s);
                 }
                 // 筒の底で膨らむ火。真上から見える
-                for (int i = 0; i < 15; i++) d.at(base.add(0, 0.6 * s, 0)).rotY(i * 24 + t * 9).move(0, 0, (3.4F + 0.5F * (i % 2)) * s).petal(fire.heat(1.1F + 0.6F * in), (2.2F + 10.5F * in * in * (0.55F + 0.45F * hash(i))) * s, 2.1F * s, 89, 12 * Mth.sin(t * 0.8F + i), 0.4F, 0.5F, 0.1F);
+                for (int i = 0; i < 15; i++) d.at(base.add(0, 0.6 * s, 0)).rotY(i * 24 + t * 9).move(0, 0, (3.4F + 0.5F * (i % 2)) * s).petal(fire.heat(1.1F + 0.6F * in), (2.4F + 11.5F * in * (0.50F + 0.50F * hash(i))) * s, 2.1F * s, 89, 12 * Mth.sin(t * 0.8F + i), 0.4F, 0.5F, 0.1F);
                 d.billboard(halo.heat(0.95F).alpha(0.9F * in * cool), base.add(0, (5 + 5 * in) * s, 0), (4.6F + 1.5F * in) * s, 0);
                 d.light(at.add(0, 1.2, 0).subtract(f.scale(6 * s)), 13 * s, 0xFF8A34, 2.6F * in * cool);
                 d.light(at.add(0, TUTSU_H * s + 1, 0), 15 * s, 0xFF9A44, 2.4F * in * cool);
@@ -537,20 +547,21 @@ final class SanjakudamaFx {
             }
             if (up <= 0) return;
             // 尾: 太い金の幹と、巻きつく二筋の銀
-            float len = 15;
+            float len = 32;
             FxPath q = new FxPath();
             for (int i = 0; i <= 18; i++) {
                 float u = i / 18F;
-                q.add(Sanjakudama.tama(at, f, tall, s, Math.max(0, up - len * (1 - u))).add(0, -big * 0.7 * u, 0), (0.35F + 1.05F * u) * s);
+                Vec3 v = Sanjakudama.tama(at, f, tall, s, Math.max(0, up - len * (1 - u) * (1 - u)));
+                q.add(v.x, v.y - big * 0.7 * u, v.z, (0.45F + 1.35F * u) * s, 0.25F + 0.75F * u);
             }
             d.ribbon(trail.heat(1.35F).frame(t * 0.8F % 6).erode(0.04F), q);
             d.ribbon(trail.heat(0.95F).frame((t * 0.8F + 3) % 6).erode(0.10F), wider(q, 2.1F));
             for (int j = 0; j < 2; j++) {
                 FxPath z = new FxPath();
                 for (int i = 0; i <= 22; i++) {
-                    float u = i / 22F, b = Math.max(0, up - 12 * (1 - u)), a = b * 0.85F + j * Mth.PI;
+                    float u = i / 22F, b = Math.max(0, up - 20 * (1 - u)), a = b * 0.85F + j * Mth.PI;
                     double w = (1.1 + 1.5 * (1 - u)) * s;
-                    z.add(Sanjakudama.tama(at, f, tall, s, b).add(Mth.cos(a) * w, -big * 0.5, Mth.sin(a) * w), 0.24F * s * (0.3F + 0.7F * u));
+                    z.add(Sanjakudama.tama(at, f, tall, s, b).add(Mth.cos(a) * w, -big * 0.5, Mth.sin(a) * w), 0.34F * s * (0.3F + 0.7F * u));
                 }
                 d.ribbon(silver.heat(1.15F).frame((t + j * 2) % 6).erode(0.05F), z);
             }
@@ -753,7 +764,7 @@ final class SanjakudamaFx {
 
     /** 柳: 火が冷めずに、長い枝となって地の近くまで垂れる */
     private static void yanagi(FxContext c, Vec3 o, float k) {
-        Hanabi h = Hanabi.tama(o, 104, 16.5F * k, 0.35F, 3).air(0.12F, 0.52F * k);
+        Hanabi h = Hanabi.tama(o, 116, 20 * k, 0.35F, 3).air(0.12F, 0.56F * k);
         for (int i = 0; i < h.n; i++) h.y[i] = Math.abs(h.y[i]) * 0.75F + 1.5F * k * hash(i * 3);
         FxStyle o1 = Hanabi.o(Hanabi.KIN), glow = Hanabi.ten(Hanabi.KIN), ray = FxStyle.spokes(11, 0.05F, 0.8F).ramp(Hanabi.KIN).glow(1).bloom(0.8F).soft(0), sen = FxStyle.sprite("hanabi_sen").ramp(Hanabi.KIN).glow(1).bloom(1).soft(0);
         c.draw(74, (d, t, age) -> {

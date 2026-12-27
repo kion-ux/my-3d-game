@@ -6,7 +6,8 @@
     "ChunkGeneratorMixin",
     "ConfiguredFeatureMixin",
     "StructureTemplateAccessor",
-    "SurfaceContextAccessor"
+    "SurfaceContextAccessor",
+    "WorldDimensionsMixin"
   ],
   "client": [],
   "injectors": {

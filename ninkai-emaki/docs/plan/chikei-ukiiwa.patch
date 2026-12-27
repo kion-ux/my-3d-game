@@ -1,0 +1,270 @@
+diff --git a/ninkai-emaki/docs/CHIKEI.md b/ninkai-emaki/docs/CHIKEI.md
+index afc9bc0..9fc2fd6 100644
+--- a/ninkai-emaki/docs/CHIKEI.md
++++ b/ninkai-emaki/docs/CHIKEI.md
+@@ -55,6 +55,7 @@
+ | `world/chikei/Rock(s)` `Rows` `Falls` | 岩峰と岩門・大杉の並木・滝の置き場。種と升目から決まり、チャンクの順によらない |
+ | `world/chikei/LandPart` `LandSculpt` `Omote` | 密度関数 `ninkai:chikei` `ninkai:sculpt` と表土の決まり `ninkai:shinobi` |
+ | `world/chikei/Kazari` `Ki` | 飾り。忍びの国でない世界では `Hitori`（一本杉と立岩）だけ |
++| `world/chikei/Ukiiwa` | 宙に残った小さな岩を、樹が生える前に取り除く |
+ | `world/chikei/Meisho` | 始まりの地と名所探し |
+ | `tools/world/chikei_data.py` | noise_settings などの JSON を書き出す |
+ 
+diff --git a/ninkai-emaki/src/dev/java/dev/kiso/ninkai/dev/world/ChikeiProbe.java b/ninkai-emaki/src/dev/java/dev/kiso/ninkai/dev/world/ChikeiProbe.java
+index e38fc08..a369ef8 100644
+--- a/ninkai-emaki/src/dev/java/dev/kiso/ninkai/dev/world/ChikeiProbe.java
++++ b/ninkai-emaki/src/dev/java/dev/kiso/ninkai/dev/world/ChikeiProbe.java
+@@ -71,6 +71,7 @@ public final class ChikeiProbe {
+             case "share" -> share(l, n(a[1]), n(a[2]), n(a[3]));
+             case "ito" -> ito(l, n(a[1]), n(a[2]), n(a[3]));
+             case "marks" -> dev.kiso.ninkai.world.chikei.Hitori.list(l, n(a[1])).forEach(s -> say("%s", s));
++            case "uki" -> uki(l, n(a[1]), n(a[2]), n(a[3]));
+             case "hash" -> hash(l, n(a[1]), n(a[2]), n(a[3]));
+             case "gen" -> gen(l, n(a[1]), n(a[2]), n(a[3]), n(a[4]));
+             case "near" -> say("始まりの地 %s", l.getSharedSpawnPos().toShortString());
+@@ -121,6 +122,43 @@ public final class ChikeiProbe {
+         say("hash %d チャンク %x", (2 * r + 1) * (2 * r + 1), all);
+     }
+ 
++    /** 宙に浮いた岩の塊を数える（樹・葉・蔦は数えない） */
++    private static void uki(ServerLevel l, int x0, int z0, int r) {
++        int n = r * 2, lo = 50, hi = 230;
++        var rock = new java.util.BitSet(n * n * (hi - lo));
++        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
++        for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) for (int y = lo; y < hi; y++) {
++            BlockState b = l.getBlockState(p.set(x0 - r + x, y, z0 - r + z));
++            if (b.isSolidRender(l, p) && !b.is(BlockTags.LOGS) && !(b.getBlock() instanceof LeavesBlock)) rock.set(((y - lo) * n + z) * n + x);
++        }
++        int[] step = {1, -1, n, -n, n * n, -n * n};
++        int found = 0, blocks = 0;
++        StringBuilder where = new StringBuilder();
++        for (int i = rock.nextSetBit(0); i >= 0; i = rock.nextSetBit(i + 1)) {
++            var open = new it.unimi.dsi.fastutil.ints.IntArrayList();
++            open.add(i);
++            rock.clear(i);
++            int size = 0;
++            boolean held = false;
++            while (!open.isEmpty()) {
++                int q = open.popInt(), x = q % n, z = q / n % n, y = q / n / n;
++                size++;
++                held |= x == 0 || z == 0 || x == n - 1 || z == n - 1 || y == 0;
++                for (int d : step) {
++                    int o = q + d;
++                    if (o < 0 || o >= n * n * (hi - lo) || (d == 1 && x == n - 1) || (d == -1 && x == 0) || (d == n && z == n - 1) || (d == -n && z == 0) || !rock.get(o)) continue;
++                    rock.clear(o);
++                    open.add(o);
++                }
++            }
++            if (held) continue;
++            found++;
++            blocks += size;
++            if (found <= 14) where.append(String.format(" %d,%d,%d(%d)", x0 - r + i % n, lo + i / n / n, z0 - r + i / n % n, size));
++        }
++        say("浮いた岩 %d 個、計 %d ブロック:%s", found, blocks, where);
++    }
++
+     /** 四角い範囲を作っておくだけ。できた世界は run/chikei*&#47;world に残り、台本の {@code world load=…} で開ける */
+     private static void gen(ServerLevel l, int x0, int z0, int x1, int z1) {
+         long t = System.nanoTime();
+diff --git a/ninkai-emaki/src/main/java/dev/kiso/ninkai/client/world/Asagiri.java b/ninkai-emaki/src/main/java/dev/kiso/ninkai/client/world/Asagiri.java
+index 3791569..7ce8d82 100644
+--- a/ninkai-emaki/src/main/java/dev/kiso/ninkai/client/world/Asagiri.java
++++ b/ninkai-emaki/src/main/java/dev/kiso/ninkai/client/world/Asagiri.java
+@@ -35,6 +35,7 @@ final class Asagiri {
+         if (!l.dimensionType().hasSkyLight() || !l.dimensionType().natural()) return;
+         float thick = dawn(l);
+         if (thick <= 0) return;
++        int tone = (int) (255 * Mth.clamp(0.25F + 0.75F * l.getSkyDarken(1F), 0.35F, 1)); // 空の明るさに合わせ、谷の影より少し明るく
+         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+         RandomSource r = l.random;
+         for (int i = 0; i < TRIES; i++) {
+@@ -48,7 +49,7 @@ final class Asagiri {
+             if (wall < 3 || r.nextFloat() > thick * wall / 6F) continue;
+             Vec3 at = new Vec3(x + 0.5, y + 2 + r.nextDouble() * 6, z + 0.5);
+             new FxContext(new FxPayload(NkId.of("world/asagiri"), at, new Vec3(1, 0, 0), Vec3.ZERO, 1F, -1, -1, -1, r.nextInt(), new float[0]))
+-                .emit("mist_loop").ramp(MIST).matte().lit(0.6F).soft(3).core().alpha(0.20F + 0.10F * thick, FADE).at(at).dir(new Vec3(1, 0, 0.35), 30).speed(0.012F, 0.03F).drag(1F)
++                .emit("mist_loop").ramp(MIST).matte().lit(0).tint(tone * 0x010101).soft(3).core().alpha(0.30F + 0.15F * thick, FADE).at(at).dir(new Vec3(1, 0, 0.35), 30).speed(0.012F, 0.03F).drag(1F)
+                 .life(150, 220).size(8, 14).playSpeed().randomStart().rotation(-20, 20).spin(-0.05F, 0.05F).burst(1);
+         }
+     }
+diff --git a/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/ChikeiInit.java b/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/ChikeiInit.java
+index cdbfb55..a993145 100644
+--- a/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/ChikeiInit.java
++++ b/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/ChikeiInit.java
+@@ -27,6 +27,7 @@ public final class ChikeiInit {
+ 
+     static {
+         FEATURES.register("kazari", Kazari::new);
++        FEATURES.register("ukiiwa", Ukiiwa::new);
+         DENSITY.register("chikei", () -> LandPart.CODEC);
+         DENSITY.register("sculpt", () -> LandSculpt.CODEC);
+         RULES.register("shinobi", () -> Omote.Source.CODEC);
+diff --git a/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/Ukiiwa.java b/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/Ukiiwa.java
+new file mode 100644
+index 0000000..6c2133b
+--- /dev/null
++++ b/ninkai-emaki/src/main/java/dev/kiso/ninkai/world/chikei/Ukiiwa.java
+@@ -0,0 +1,89 @@
++package dev.kiso.ninkai.world.chikei;
++
++import it.unimi.dsi.fastutil.longs.LongArrayList;
++import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.Direction;
++import net.minecraft.world.level.WorldGenLevel;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.world.level.levelgen.feature.Feature;
++import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
++import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
++
++/** 浮き岩おとし。地層の段や洞窟で足を切られ、宙に残った小さな岩を、樹や草が生える前に取り除く。忍びの国でない世界では何もしない。 */
++public final class Ukiiwa extends Feature<NoneFeatureConfiguration> {
++    /** これより大きい塊は、浮いて見えても残す（せり出しの途中かもしれない） */
++    private static final int BIG = 500, THIN = 10;
++
++    public Ukiiwa() {
++        super(NoneFeatureConfiguration.CODEC);
++    }
++
++    @Override
++    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
++        WorldGenLevel l = c.level();
++        Land land = LandSculpt.of(l.getLevel().getChunkSource().randomState());
++        if (land == null) return false;
++        int cx = c.origin().getX() >> 4, cz = c.origin().getZ() >> 4;
++        Tile t = land.tile(cx, cz);
++        if (t.plain) return false;
++        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
++        LongOpenHashSet firm = new LongOpenHashSet();
++        boolean any = false;
++        for (int i = 0; i < 256; i++) {
++            int x = (cx << 4) + (i & 15), z = (cz << 4) + (i >> 4), low = Math.max(Land.SEA, t.floorOf(i));
++            int y = l.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
++            // 上から、薄い岩と、その下の隙間を順に見る
++            while (y > low) {
++                while (y > low && !solid(l, p.set(x, y, z))) y--;
++                int top = y;
++                while (y > low && solid(l, p.set(x, y, z))) y--;
++                if (y <= low || top - y > THIN) continue;
++                any |= drop(l, x, top, z, cx, cz, firm, p);
++            }
++        }
++        return any;
++    }
++
++    private static boolean solid(WorldGenLevel l, BlockPos p) {
++        var s = l.getBlockState(p);
++        return !s.isAir() && s.getFluidState().isEmpty();
++    }
++
++    /** つながりをたどり、小さく閉じていれば消す */
++    private static boolean drop(WorldGenLevel l, int x, int y, int z, int cx, int cz, LongOpenHashSet firm, BlockPos.MutableBlockPos p) {
++        long from = BlockPos.asLong(x, y, z);
++        if (firm.contains(from)) return false;
++        LongOpenHashSet seen = new LongOpenHashSet();
++        LongArrayList open = new LongArrayList();
++        seen.add(from);
++        open.add(from);
++        boolean held = false;
++        while (!open.isEmpty() && !held) {
++            long q = open.popLong();
++            for (Direction d : Direction.values()) {
++                long n = BlockPos.offset(q, d);
++                if (seen.contains(n)) continue;
++                int nx = BlockPos.getX(n), nz = BlockPos.getZ(n);
++                if (Math.abs((nx >> 4) - cx) > 1 || Math.abs((nz >> 4) - cz) > 1) {
++                    held = true; // 手の届く範囲の外へ続いている
++                    break;
++                }
++                if (!solid(l, p.set(n))) continue;
++                if (firm.contains(n) || seen.size() >= BIG) {
++                    held = true;
++                    break;
++                }
++                seen.add(n);
++                open.add(n);
++            }
++        }
++        if (held) {
++            firm.addAll(seen);
++            return false;
++        }
++        for (long q : seen) l.setBlock(p.set(q), Blocks.AIR.defaultBlockState(), 2);
++        return true;
++    }
++}
+diff --git a/ninkai-emaki/src/main/resources/data/ninkai/neoforge/biome_modifier/ukiiwa.json b/ninkai-emaki/src/main/resources/data/ninkai/neoforge/biome_modifier/ukiiwa.json
+new file mode 100644
+index 0000000..4bab135
+--- /dev/null
++++ b/ninkai-emaki/src/main/resources/data/ninkai/neoforge/biome_modifier/ukiiwa.json
+@@ -0,0 +1,6 @@
++{
++ "type": "neoforge:add_features",
++ "biomes": "#minecraft:is_overworld",
++ "features": "ninkai:ukiiwa",
++ "step": "raw_generation"
++}
+diff --git a/ninkai-emaki/src/main/resources/data/ninkai/worldgen/configured_feature/ukiiwa.json b/ninkai-emaki/src/main/resources/data/ninkai/worldgen/configured_feature/ukiiwa.json
+new file mode 100644
+index 0000000..c5a52af
+--- /dev/null
++++ b/ninkai-emaki/src/main/resources/data/ninkai/worldgen/configured_feature/ukiiwa.json
+@@ -0,0 +1,4 @@
++{
++ "type": "ninkai:ukiiwa",
++ "config": {}
++}
+diff --git a/ninkai-emaki/src/main/resources/data/ninkai/worldgen/placed_feature/ukiiwa.json b/ninkai-emaki/src/main/resources/data/ninkai/worldgen/placed_feature/ukiiwa.json
+new file mode 100644
+index 0000000..8764567
+--- /dev/null
++++ b/ninkai-emaki/src/main/resources/data/ninkai/worldgen/placed_feature/ukiiwa.json
+@@ -0,0 +1,4 @@
++{
++ "feature": "ninkai:ukiiwa",
++ "placement": []
++}
+diff --git a/ninkai-emaki/tools/dev/chikei_probe.sh b/ninkai-emaki/tools/dev/chikei_probe.sh
+index e6251b7..8668665 100755
+--- a/ninkai-emaki/tools/dev/chikei_probe.sh
++++ b/ninkai-emaki/tools/dev/chikei_probe.sh
+@@ -1,19 +1,20 @@
+ #!/bin/bash
+ # 専用サーバーで本物のチャンクを作り、地形を数字にする。
+-#   tools/dev/chikei_probe.sh 台本.txt 出力先 [--seed 数] [--type ninkai:shinobi_no_kuni|minecraft:normal] [--timeout 秒] [--keep 世界の写し先] [--load 前の世界] [--landmarks true|false] [--bare]
+-# --load は前に作った世界の続き、--landmarks はふつうの世界の一本杉と立岩、--bare は飾りの登録そのものを外す（元の土地と比べる用）。
++#   tools/dev/chikei_probe.sh 台本.txt 出力先 [--seed 数] [--type ninkai:shinobi_no_kuni|minecraft:normal] [--timeout 秒] [--keep 世界の写し先] [--load 前の世界] [--landmarks true|false] [--bare] [--notown]
++# --load は前に作った世界の続き、--landmarks はふつうの世界の一本杉と立岩、--bare は飾りの登録そのものを外す（元の土地と比べる用）、--notown は試験用の里を置かない（客に見せる映像用）。
+ # 台本: time x z 半径 / land x z 半径 [絵の名前] / near / towns 半径 （中身は src/dev の dev/world/ChikeiProbe.java）
+ source "$(dirname "$0")/env.sh"
+ SCRIPT="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
+-SEED=1; TYPE=ninkai:shinobi_no_kuni; TIMEOUT=900; KEEP=; LOAD=; MARKS=true; BARE=
+-while [ $# -gt 0 ]; do case "$1" in --seed) SEED=$2; shift 2;; --type) TYPE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --keep) KEEP=$2; shift 2;; --load) LOAD=$2; shift 2;; --landmarks) MARKS=$2; shift 2;; --bare) BARE=1; shift;; *) echo "unknown option $1"; exit 2;; esac; done
++SEED=1; TYPE=ninkai:shinobi_no_kuni; TIMEOUT=900; KEEP=; LOAD=; MARKS=true; BARE=; NOTOWN=
++while [ $# -gt 0 ]; do case "$1" in --seed) SEED=$2; shift 2;; --type) TYPE=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --keep) KEEP=$2; shift 2;; --load) LOAD=$2; shift 2;; --landmarks) MARKS=$2; shift 2;; --bare) BARE=1; shift;; --notown) NOTOWN=1; shift;; *) echo "unknown option $1"; exit 2;; esac; done
+ nk_slot chikei 2
+ GD="${NK_ROOT:?}/run/chikei${NK_SLOT:?}"; rm -rf "${GD:?}/world" "${GD:?}/snap" "${GD:?}/crash-reports"; mkdir -p "$GD/snap/main"; cd "$GD" || exit 2
+ cp -a "$NK_OUT/main/classes" "$NK_OUT/main/resources" snap/main/; cp -a "$NK_OUT/harness" snap/
+ echo "eula=true" > eula.txt
+ [ -n "$LOAD" ] && cp -a "$LOAD" world
+ mkdir -p config/ninkai; printf 'landmarks = %s\n' "$MARKS" > config/ninkai/world-common.toml
+-[ -n "$BARE" ] && rm -f "${GD:?}/snap/main/resources/data/ninkai/neoforge/biome_modifier/kazari.json"
++[ -n "$BARE" ] && rm -f "${GD:?}/snap/main/resources/data/ninkai/neoforge/biome_modifier/"{kazari,ukiiwa}.json
++[ -n "$NOTOWN" ] && rm -f "${GD:?}/snap/harness/data/ninkai/worldgen/structure_set/"dev*.json
+ cat > server.properties <<O
+ level-seed=$SEED
+ level-type=${TYPE//:/\\:}
+diff --git a/ninkai-emaki/tools/world/chikei_data.py b/ninkai-emaki/tools/world/chikei_data.py
+index dc477f1..69f1736 100644
+--- a/ninkai-emaki/tools/world/chikei_data.py
++++ b/ninkai-emaki/tools/world/chikei_data.py
+@@ -86,3 +86,7 @@ write('ninkai/tags/worldgen/biome/landmarks', {'values': ['#minecraft:is_taiga',
+ write('ninkai/worldgen/configured_feature/kazari', {'type': 'ninkai:kazari', 'config': {}})
+ write('ninkai/worldgen/placed_feature/kazari', {'feature': 'ninkai:kazari', 'placement': []})
+ write('ninkai/neoforge/biome_modifier/kazari', {'type': 'neoforge:add_features', 'biomes': '#minecraft:is_overworld', 'features': 'ninkai:kazari', 'step': 'vegetal_decoration'})
++# 浮き岩おとし: 樹や草より前（いちばん早い段）
++write('ninkai/worldgen/configured_feature/ukiiwa', {'type': 'ninkai:ukiiwa', 'config': {}})
++write('ninkai/worldgen/placed_feature/ukiiwa', {'feature': 'ninkai:ukiiwa', 'placement': []})
++write('ninkai/neoforge/biome_modifier/ukiiwa', {'type': 'neoforge:add_features', 'biomes': '#minecraft:is_overworld', 'features': 'ninkai:ukiiwa', 'step': 'raw_generation'})

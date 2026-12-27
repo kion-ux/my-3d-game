@@ -89,7 +89,7 @@ public final class ItoStage {
         go(a);
     }
 
-    /** 近くの大杉を順につないだ道。幹から3ブロック脇を通る。最初の1本の手前へ飛ばすだけなら row 半径 set */
+    /** 近くの大杉を順につないだ道。幹から決めた幅だけ脇を通る（row 半径 幅。負なら反対側）。最初の1本の手前へ飛ばすだけなら row 半径 幅 set */
     public static void row(String[] a) {
         LocalPlayer p = Minecraft.getInstance().player;
         Land land = LandSculpt.of(Minecraft.getInstance().getSingleplayerServer().overworld().getChunkSource().randomState());
@@ -111,17 +111,18 @@ public final class ItoStage {
         for (Vec3 t : line) say("大杉 %.0f %.0f %.0f", t.x, t.y, t.z);
         say("近くの大杉 %d 本、つながる並木 %d 本", all.size(), line.size());
         if (line.size() < 2) return;
+        double wide = a.length > 1 && a[1].matches("-?[0-9.]+") ? Double.parseDouble(a[1]) : 3;
         Vec3 first = line.get(0).subtract(line.get(1)).multiply(1, 0, 1).normalize(), last = line.get(line.size() - 1);
         Vec3 end = last.subtract(line.get(line.size() - 2)).multiply(1, 0, 1).normalize();
         if (a[a.length - 1].equals("set")) {
-            Vec3 from = line.get(0).add(first.scale(22));
+            Vec3 from = line.get(0).add(first.scale(22)).add(first.scale(-1).yRot(1.5708F).scale(wide));
             Minecraft.getInstance().player.connection.sendCommand(String.format(Locale.ROOT, "execute positioned %.1f 200 %.1f positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ facing %.1f %.1f %.1f", from.x, from.z, line.get(0).x, from.y + 14, line.get(0).z));
             return;
         }
         line.add(0, p.position());
         line.add(last.add(end.scale(26)));
         for (int i = 1; i < line.size(); i++) {
-            Vec3 b = line.get(i - 1), c = line.get(i), d = c.subtract(b).multiply(1, 0, 1), o = d.normalize().yRot(1.5708F).scale(3);
+            Vec3 b = line.get(i - 1), c = line.get(i), d = c.subtract(b).multiply(1, 0, 1), o = d.normalize().yRot(1.5708F).scale(wide);
             int n = Math.max(1, (int) (d.length() / 4));
             for (int k = 1; k <= n; k++) WAY.add(b.lerp(c, k / (double) n).add(o));
         }

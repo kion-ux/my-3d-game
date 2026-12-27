@@ -194,6 +194,11 @@ public final class Tile {
         return under;
     }
 
+    /** 谷の底（流れと川原、壁の足もとまで）か */
+    boolean valley(int i) {
+        return half != null && half[i] >= 0 && Math.abs(g[i]) < half[i] + 3;
+    }
+
     /** 隣のチャンクへはみ出してもよい {@link #inside}。山でない所は「空」扱いにはしない */
     double insideAt(int x, int y, int z) {
         Tile t = holds(x, z) ? this : land.tile(x >> 4, z >> 4);

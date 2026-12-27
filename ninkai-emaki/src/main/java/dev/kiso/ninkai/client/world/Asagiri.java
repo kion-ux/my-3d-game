@@ -48,8 +48,8 @@ final class Asagiri {
             if (wall < 3 || r.nextFloat() > thick * wall / 6F) continue;
             Vec3 at = new Vec3(x + 0.5, y + 2 + r.nextDouble() * 6, z + 0.5);
             new FxContext(new FxPayload(NkId.of("world/asagiri"), at, new Vec3(1, 0, 0), Vec3.ZERO, 1F, -1, -1, -1, r.nextInt(), new float[0]))
-                .emit("smoke_poof").ramp(MIST).matte().lit(0.6F).soft(6).alpha(0.20F + 0.10F * thick, FADE).at(at).dir(new Vec3(1, 0, 0.35), 30).speed(0.012F, 0.03F).drag(1F)
-                .life(150, 220).size(8, 14).rotation(-20, 20).spin(-0.05F, 0.05F).burst(1);
+                .emit("mist_loop").ramp(MIST).matte().lit(0.6F).soft(3).core().alpha(0.20F + 0.10F * thick, FADE).at(at).dir(new Vec3(1, 0, 0.35), 30).speed(0.012F, 0.03F).drag(1F)
+                .life(150, 220).size(8, 14).playSpeed().randomStart().rotation(-20, 20).spin(-0.05F, 0.05F).burst(1);
         }
     }
 

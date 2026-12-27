@@ -48,7 +48,7 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
 
     /** 山肌の杉林。濃い所と、開けた所を作る */
     private static void woods(WorldGenLevel l, Tile t, Ki ki, RandomSource r) {
-        double thick = Nami.at(t.land.seed + 98, t.x0 + 8, t.z0 + 8, 74) + 0.44;
+        double thick = Nami.at(t.land.seed + 98, t.x0 + 8, t.z0 + 8, 74) + 0.46;
         int n = (int) (Nami.clamp(thick, 0, 0.9) * 13);
         for (int k = 0; k < n; k++) {
             int i = r.nextInt(256), x = t.x0 + (i & 15), z = t.z0 + (i >> 4);

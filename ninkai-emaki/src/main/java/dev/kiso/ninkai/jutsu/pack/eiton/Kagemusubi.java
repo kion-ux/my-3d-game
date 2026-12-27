@@ -103,6 +103,7 @@ public final class Kagemusubi extends Jutsu {
     }
 
     private static void hippari(LivingEntity e, Vec3 n, double amari, double k) {
+        if (Boss.is(e)) return; // 強敵は引かれない。相手の方が引きずられる
         Vec3 v = e.getDeltaMovement();
         double soto = Math.min(0, v.dot(n));
         e.setDeltaMovement(v.subtract(n.scale(soto)).add(n.scale(Math.min(0.38, 0.10 + amari * 0.22) * k)));

@@ -20,5 +20,6 @@ public final class RaitonFx {
         RaigasaFx.register();
         DendendaikoFx.register();
         InazumaGurumaFx.register();
+        InabikariFx.register();
     }
 }

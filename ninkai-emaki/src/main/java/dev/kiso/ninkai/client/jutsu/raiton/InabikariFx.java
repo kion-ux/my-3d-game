@@ -85,7 +85,7 @@ final class InabikariFx {
         int life = Math.round(c.param(4, Inabikari.NOKORU));
         Vec3 f = c.dir, n = new Vec3(c.param(2, 0), 0, c.param(3, 0)), at = c.pos, w0 = at.add(f.scale(saki)).add(n.scale(0.035));
         FxStyle hada = FxStyle.ghost(sugata.texture).ramp(KOGE).glow(0).bloom(0).lit(0).soft(0).solid(true).bias(0.25F);
-        FxStyle fuchi = FxStyle.ghost(sugata.texture).ramp(KOGE).glow(0.25F).bloom(0.35F).lit(0).soft(0).solid(true).bias(0.16F);
+        FxStyle fuchi = FxStyle.ghost(sugata.texture).ramp(KOGE).glow(0.5F).bloom(0.4F).lit(0).soft(0).solid(true).bias(0.16F);
         Matrix4f yuka = new Matrix4f(1, 0, 0, 0, (float) f.x * nobi, 0.004F, (float) f.z * nobi, 0, 0, 0, 1, 0, 0, 0, 0, 1);
         // 壁: 奥行きをつぶし、床で折れた高さから立ち上げる
         Vec3 r = new Vec3(-n.z, 0, n.x);
@@ -95,10 +95,10 @@ final class InabikariFx {
             // 焼けたては白熱、すぐ紫に冷えて、墨になる。最後は端からはがれる
             float atsui = 1 - CoreCurve.out(Math.min(1, age / 13)), kake = CoreCurve.smooth((age - (life - 14)) / 14);
             hada.heat(0.30F + 0.75F * atsui).erode(kake);
-            fuchi.heat(0.66F + 0.40F * atsui).erode(Math.min(1, kake * 1.3F));
+            fuchi.heat(1.15F + 0.5F * atsui).erode(Math.min(1, kake * 1.3F));
             for (int k = 0; k < 2; k++) {
                 FxStyle s = k == 0 ? fuchi : hada;
-                float big = k == 0 ? 1.07F : 1;
+                float big = k == 0 ? 1.10F : 1;
                 d.at(at.add(0, k == 0 ? 0.022 : 0.034, 0)).push();
                 d.matrix().mul(yuka).scale(big, 1 + (big - 1) * 0.5F, big);
                 d.captured(s, sugata, kabe ? (x, y, z) -> CoreCurve.clamp((y - oru) * 6 + 0.35F) : null);

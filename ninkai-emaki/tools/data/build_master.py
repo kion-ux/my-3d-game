@@ -8,6 +8,7 @@ import jutsu_master_1, jutsu_master_2  # noqa: F401  (ENTRIES を積む)
 # 12/26 追加分: 属性ごとに 20 術。前の 150 術の印を変えないように、必ず後ろへ積む
 import plus_katon, plus_futon, plus_raiton, plus_doton, plus_suiton  # noqa: F401
 import plus_mokuton, plus_eiton, plus_hyoton, plus_saton, plus_yoton  # noqa: F401
+import plus_teiban  # noqa: F401  (12/27 忍者物の定番の型。属性以外の5系統へ4術ずつ)
 
 SIGNS = ['NE', 'USHI', 'TORA', 'U', 'TATSU', 'MI', 'UMA', 'HITSUJI', 'SARU', 'TORI', 'INU', 'I']
 KANJI = dict(zip(SIGNS + ['GASSHO'], '子丑寅卯辰巳午未申酉戌亥合'))
@@ -22,9 +23,9 @@ E = jutsu_dsl.ENTRIES
 errors = []
 count = collections.Counter(e['school'] for e in E)
 ELEMENTS = ('katon', 'futon', 'raiton', 'doton', 'suiton', 'mokuton', 'eiton', 'hyoton', 'saton', 'yoton')
-if len(E) != 350: errors.append(f'総数 {len(E)} != 350')
+if len(E) != 370: errors.append(f'総数 {len(E)} != 370')
 for s, n in count.items():
-    if n != (30 if s in ELEMENTS else 10): errors.append(f'{s}: {n} 術')
+    if n != (30 if s in ELEMENTS else 14): errors.append(f'{s}: {n} 術')
 for key in ('id', 'ja', 'en'):
     for v, n in collections.Counter(e[key] for e in E).items():
         if n > 1: errors.append(f'{key} 重複: {v}')
@@ -52,7 +53,7 @@ if errors:
     sys.exit('\n'.join(errors))
 json.dump(E, open(os.path.join(here, 'jutsu_master.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 KIND = dict(INSTANT='即時', CHARGE='溜め', CHANNEL='持続', TOGGLE='切替', MODE='術装')
-md = ['# 忍術一覧（属性10系統 × 30術 ＋ そのほか5系統 × 10術 = 350種）', '', '印は「子丑寅卯辰巳午未申酉戌亥」と「合（合掌）」。最後の印は系統ごとに決まっています。', '']
+md = ['# 忍術一覧（属性10系統 × 30術 ＋ そのほか5系統 × 14術 = 370種）', '', '印は「子丑寅卯辰巳午未申酉戌亥」と「合（合掌）」。最後の印は系統ごとに決まっています。', '']
 for s in SCHOOL_JA:
     md += [f'## {SCHOOL_JA[s]}', '', '| 術 | 等級 | 方式 | 印 | チャクラ | CT(秒) | 効果 |', '|---|---|---|---|---|---|---|']
     for e in (x for x in E if x['school'] == s):

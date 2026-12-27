@@ -267,6 +267,7 @@ public final class Land {
             case EROSION -> erosion(k, x, y, z);
             case RIDGES -> ridges(k, x, z);
             case MOIST -> 0.26 * k.m; // 山は霧が多く、森になりやすい
+            case DAMP -> k.m > 0.3 ? 0.27 : 2;
         };
     }
 

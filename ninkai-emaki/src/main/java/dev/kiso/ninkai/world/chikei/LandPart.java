@@ -35,7 +35,9 @@ public record LandPart(Part part, NoiseHolder shift, NoiseHolder cont, NoiseHold
         EROSION(-2, 2),
         RIDGES(-2, 2),
         /** 山でのしめり気の足し前 */
-        MOIST(0, 1);
+        MOIST(0, 1),
+        /** 山でのしめり気の上限（暗い森の大きなきのこを、崖に生やさない） */
+        DAMP(0, 2);
 
         static final Codec<Part> CODEC = StringRepresentable.fromEnum(Part::values);
         final double min, max;

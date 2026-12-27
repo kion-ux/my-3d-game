@@ -30,8 +30,9 @@ import static dev.kiso.ninkai.jutsu.pack.teiban.Nemurineko.*;
 public final class NemurinekoFx {
     /** 春の宵の眠気: 紫 → 桃 → 生成り */
     private static final FxRamp HOWA = FxRamp.stops(0F, 0x5A4A7A, 0.3F, 0xA078A8, 0.58F, 0xE0A6BC, 0.82F, 0xF8D8D8, 1F, 0xFFF8EE);
-    private static final FxRamp KUZU = FxRamp.stops(0F, 0x4A2E18, 0.4F, 0x96683C, 0.75F, 0xD2A66C, 1F, 0xF6DEB4);
-    private static final FxRamp AWA = FxRamp.stops(0F, 0x8AA8C0, 0.4F, 0xBCD8E4, 0.75F, 0xE8F4F6, 1F, 0xFFFFFF);
+    /** 木屑は柘植の色。NezumizanFx の TSUGE と同じ並びにして、色の表の段を分け合う */
+    private static final FxRamp KUZU = FxRamp.stops(0F, 0x4A2A10, 0.35F, 0x9A6630, 0.7F, 0xD8A860, 1F, 0xFFF0C8);
+    private static final FxRamp AWA = FxRamp.FROST;
     /** 大きさと、術者へ顔と牡丹が見えるように左の手前を向く角度 */
     private static final float OO = 1.15F, KATAMUKI = -122;
 

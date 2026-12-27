@@ -13,6 +13,7 @@ import dev.kiso.ninkai.jutsu.pack.suiton.Shiraito;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suijin;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suiroushu;
 import dev.kiso.ninkai.jutsu.pack.suiton.Kirigakushi;
+import dev.kiso.ninkai.jutsu.pack.suiton.Kurage;
 import dev.kiso.ninkai.jutsu.pack.suiton.Mizukagami;
 import dev.kiso.ninkai.jutsu.pack.suiton.Naminori;
 import dev.kiso.ninkai.jutsu.pack.suiton.SuiryuuShouten;
@@ -53,6 +54,9 @@ public final class SuitonPack {
 
     public static final DeferredHolder<Jutsu, Shiraito> SHIRAITO = NkJutsu.register(S, "shiraito",
         () -> new Shiraito(Jutsu.props(S, JutsuRank.A, INU, HITSUJI, INU, TORA, TATSU).chakra(56).cooldown(460).pose("jutsu_shiraito").ai(4, 24)));
+
+    public static final DeferredHolder<Jutsu, Kurage> KURAGE = NkJutsu.register(S, "kurage",
+        () -> new Kurage(Jutsu.props(S, JutsuRank.B, TORI, U, INU, TATSU).chakra(30).cooldown(160).toggle(12).pose("jutsu_kurage").ai(0, 6)));
 
     private SuitonPack() {}
 

@@ -22,5 +22,6 @@ public final class SuitonFx {
         KaiouGunkoFx.register();
         UmiwariFx.register();
         ShiraitoFx.register();
+        KurageFx.register();
     }
 }

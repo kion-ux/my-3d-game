@@ -7,6 +7,8 @@ tile/umi_ami    海割り: 水を通った日の光の網（継ぎ目なし）
 tile/umi_kabe   海割り: 立った海の面。上から下へ落ちる水の襞と、途中で切れる白い筋（v=高さ）
 umi_uo          海割り: 群れの魚。横向き、頭は左(u=0)
 umi_hizashi     海割り: 水を貫く日の筋の束
+tile/kurage_kasa  海月の衣: 傘の一片。真ん中の太い管から縁へ枝分かれする細い管と、散る斑（v=0 縁 → 1 頂）
+tile/kurage_fude  海月の衣: 口腕。芯の筋から両側へ、縮れたひだが広がる（u=長さ v=幅）
 """
 import json
 import os
@@ -116,7 +118,49 @@ def umi_hizashi(n=128, s=2):
     sprite('umi_hizashi', .45 + .55 * v, v, np.clip(.1 + .9 * v, 0, 1), v, filt='linear')
 
 
-FNS = dict(umi_ami=umi_ami, umi_kabe=umi_kabe, umi_uo=umi_uo, umi_hizashi=umi_hizashi)
+# ---------------------------------------------------------------- 海月の衣
+def kurage_kasa():
+    """傘の一片。横は一周でつながる。Y=0 が縁"""
+    r = np.random.default_rng(41)
+    v = Y
+    line = np.zeros_like(X)
+
+    def canal(x0, y0, x1, y1, w0, w1, bow):
+        t = np.clip((v - y0) / (y1 - y0), 0, 1)
+        c = x0 + (x1 - x0) * t ** 1.3 + bow * np.sin(np.pi * t)
+        d = np.abs((X - c + .5) % 1 - .5)
+        w = w0 + (w1 - w0) * t
+        return np.exp(-(d / w) ** 2.2) * smooth(v, y0 - .02, y0 + .02) * smooth(y1 - v, -.01, .03)
+    line = np.maximum(line, canal(.5, .0, .5, 1.0, .010, .034, .008))
+    line = np.maximum(line, .8 * canal(.0, .0, .0, 1.0, .008, .024, -.008))
+    for x, y0, y1, to in ((.32, .0, .62, .5), (.68, .0, .56, .5), (.18, .0, .50, .0), (.82, .0, .54, 1.0), (.41, .0, .34, .5), (.60, .0, .30, .5), (.25, .0, .30, .32), (.76, .0, .26, .68), (.09, .0, .30, .0), (.92, .0, .27, 1.0)):
+        line = np.maximum(line, .72 * canal(x, y0, to, y1, .007, .014, r.uniform(-.02, .02)))
+    f1 = worley(np.random.default_rng(5), 11, .9, X, Y)[0]
+    spot = np.exp(-(f1 / .020) ** 2) * smooth(v, .10, .30) * (norm(fbm(r, 5, 5, 2)) > .45)
+    soft = norm(fbm(r, 3, 3, 4))
+    body = .34 + .16 * soft + .26 * np.exp(-((v - .02) / .10) ** 2) + .10 * np.cos(2 * np.pi * X) ** 2 * (1 - v)
+    val = np.clip(body + .46 * line + .30 * spot, 0, 1)
+    al = np.clip(.42 + .16 * soft + .55 * line + .40 * spot + .55 * np.exp(-((v - .02) / .07) ** 2), 0, 1)
+    tile('kurage_kasa', val, np.clip(line * .8 + spot, 0, 1), np.clip(.08 + .55 * rank(soft + .4 * line) + .34 * line, 0, 1), al)
+
+
+def kurage_fude():
+    """縮れたひだの帯。端は波打ち、所々に穴があく"""
+    r = np.random.default_rng(23)
+    c = np.abs(Y - .5) * 2                                                 # 0 芯 → 1 端
+    wob = fbm(r, 6, 2, 3)
+    edge = .70 + .16 * np.sin(2 * np.pi * (5 * X + .18 * np.sign(Y - .5))) + .10 * np.sin(2 * np.pi * (13 * X + .3)) + .10 * wob
+    frill = .5 + .5 * np.sin(2 * np.pi * (9 * X + .85 * c * c + .25 * wob) + np.sign(Y - .5) * 1.1)
+    f1, f2 = worley(np.random.default_rng(9), 9, .95, X, Y)[:2]
+    lace = np.exp(-((f2 - f1) / .045) ** 1.4)
+    rib = np.exp(-(c / .13) ** 2)
+    al = np.clip(smooth(edge - c, -.02, .06) * (.45 + .40 * frill + .35 * lace) + rib, 0, 1)
+    rim = np.exp(-((edge - c - .03) / .035) ** 2)
+    val = np.clip(.26 + .34 * frill * (1 - rib) + .40 * rib + .30 * lace * c + .40 * rim, 0, 1)
+    tile('kurage_fude', val, np.clip(rim * .7 + .4 * rib, 0, 1), np.clip(.05 + .6 * rank(frill + lace) * (1 - .6 * c) + .35 * rib, 0, 1), al, 128)
+
+
+FNS = dict(kurage_kasa=kurage_kasa, kurage_fude=kurage_fude, umi_ami=umi_ami, umi_kabe=umi_kabe, umi_uo=umi_uo, umi_hizashi=umi_hizashi)
 if __name__ == '__main__':
     for k in sys.argv[1:] or FNS:
         FNS[k]()

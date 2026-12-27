@@ -5965,7 +5965,7 @@
   "upkeep": 12,
   "chakra": 30,
   "cooldown": 160,
-  "pose": "cast_aura",
+  "pose": "jutsu_kurage",
   "ai": [
    0,
    6

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.world.chikei;
 
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +46,7 @@ public final class Meisho {
             if (at == null || Math.abs(x - 8) + Math.abs(z - 8) < Math.abs((at.getX() & 15) - 8) + Math.abs((at.getZ() & 15) - 8)) at = p.above();
         }
         if (at == null) return;
+        LogUtils.getLogger().info("始まりの地: {} 山なみは {} の方", at.toShortString(), Math.round(s.yaw));
         e.getSettings().setSpawn(at, s.yaw);
         e.setCanceled(true);
     }
@@ -65,7 +67,7 @@ public final class Meisho {
                     Holder<Biome> b = biomes.at(x, (int) v[2], z);
                     float t = b.value().getBaseTemperature();
                     if (t < 0.2F || t > 0.95F || b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_RIVER) || b.is(BiomeTags.IS_BEACH) || b.is(Biomes.SWAMP) || b.is(Biomes.DARK_FOREST)) continue;
-                    double score = v[0] * (1 - ring / 50.0) * (b.is(Biomes.PLAINS) || b.is(Biomes.MEADOW) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) ? 1.25 : 1);
+                    double score = v[0] * (1 - ring / 50.0) * (b.is(Biomes.PLAINS) || b.is(Biomes.MEADOW) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) ? 1.25 : 0.55); // 森の中では山が見えない
                     if (score <= top) continue;
                     top = score;
                     best = new Sight("始まり", x, (int) v[2], z, (float) v[1]);

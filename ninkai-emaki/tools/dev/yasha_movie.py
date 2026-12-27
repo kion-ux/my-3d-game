@@ -3,6 +3,7 @@
 
     python3 tools/dev/yasha_movie.py 出力先 shinotsuki [--draft] [--name 名前] [--each 5]
 
+--part 4-8 とすると、その場面だけを撮り直し（ほかは早送りで通り過ぎる）、残っている前の回の場面とつなぐ。
 <名前>.mp4（音つき）と <名前>.N.jpg（コマの一覧）を出す。--draft は小さめ・20fps・音なし。台本は下の STORY に、夜叉ごとに書く。
 命令の返事は画面に出ない（sendCommandFeedback false）。カメラと二人の間に物が無い、平らな夜の野で撮る。
 """
@@ -56,7 +57,7 @@ def shinotsuki():
     # 十二打。昇る雨の中で、息もつかずに弾き合う
     L += ['cmd ninkai yasha cue 0', FACE.format(14), 'fast 54', *face(9, 2.4), 'fast 3', *face(9, 2.4), 'cam look 6.0 -59.5 3.9 8.1 -58.62 0.4', CLASH + 'auto deflect', 'cmd ninkai yasha cue 5', 'FILM', 'wait 34', 'cam glide 10 look 8.6 -58.5 5.2 7.9 -58.85 0.5', 'wait 48', 'CUT', CLASH + 'auto off', 'cam off']
     # 最後の一太刀。雲が消え、水が鏡になる。鯉口の音だけで弾く
-    L += ['fast 20', 'cmd ninkai yasha cue 0', *face(9, 5), 'fast 4', 'cmd ninkai yasha cue 6', 'fast 40', 'cam look 5.9 -59.6 5.4 6.2 -58.9 -2', 'FILM', 'wait 30', 'view first', 'cam off', 'hud hand', 'wait 50', 'key down key.ninkai.guard', 'wait 9', 'key up key.ninkai.guard', 'wait 22', 'CUT', 'view back', 'hud off']
+    L += ['fast 20', 'cmd ninkai yasha cue 0', *face(9, 5), 'fast 4', 'cmd ninkai yasha cue 6', 'fast 40', 'cam look 5.9 -59.6 5.4 8.0 -58.9 -2', 'FILM', 'wait 30', 'view first', 'cam off', 'hud hand', 'wait 50', 'key down key.ninkai.guard', 'wait 9', 'key up key.ninkai.guard', 'wait 22', 'CUT', 'view back', 'hud off']
     # 別れ
     L += [*face(9, 3.4), 'fast 52', 'cam look 6.1 -58.55 2.6 9.25 -58.75 2.1', 'FILM', 'wait 70', 'cam look 6.5 -59.3 5.6 7.4 -55.9 -4', 'wait 54', 'CUT']
     return L
@@ -71,8 +72,11 @@ def run(*a):
 
 def kyoku(o, b, i, at, bed):
     """区切り i で鳴っていた曲の音量だけを写し取り、記録からは外す。曲はカットをまたいで一本で流す"""
-    t = f'{b}.{i}.sounds.tsv'
+    t, memo = f'{b}.{i}.sounds.tsv', f'{b}.{i}.kyoku.tsv'
     keep, mine = [], {}
+    # 前の回につないだ時に外した曲の行は、控えから思い出す
+    if os.path.exists(memo) and os.path.getmtime(memo) >= os.path.getmtime(t):
+        mine = dict(l.rstrip('\n').split('\t') for l in open(memo, encoding='utf-8'))
     for l in open(t, encoding='utf-8'):
         r = l.rstrip('\n').split('\t')
         if '\tminecraft:music' in l:
@@ -82,6 +86,7 @@ def kyoku(o, b, i, at, bed):
             continue
         keep.append(l)
     open(t, 'w', encoding='utf-8').writelines(keep)
+    open(memo, 'w', encoding='utf-8').writelines(f'{k}\t{v}\n' for k, v in mine.items())
     for l in open(f'{b}.{i}.loops.tsv', encoding='utf-8'):
         r = l.split('\t')
         if r[1] in mine:
@@ -145,7 +150,7 @@ def finish(o, b, n):
     for i, (m, s, sec) in enumerate(clips):
         a += ['-i', m, '-i', s]
         g += f'[{2 * i}:v]setpts=PTS-STARTPTS[v{i}];[{2 * i + 1}:a]asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={sec - .04:.3f}:d=0.04[a{i}];'
-    g += ''.join(f'[v{i}][a{i}]' for i in range(len(clips))) + f'concat=n={len(clips)}:v=1:a=1[v][z];[z][{2 * len(clips)}:a]amix=inputs=2:duration=first:normalize=0[q];[q]afade=t=out:st={at / 20 - 1.0:.2f}:d=1.0,alimiter=limit=0.95[a]'
+    g += ''.join(f'[v{i}][a{i}]' for i in range(len(clips))) + f'concat=n={len(clips)}:v=1:a=1[v][z];[z][{2 * len(clips)}:a]amix=inputs=2:duration=first:normalize=0[q];[q]afade=t=out:st={at / 20 - 1.0:.2f}:d=1.0,alimiter=limit=0.8:level=disabled[a]'
     import film_audio as F
     F.save(b + '.kyoku.wav', lay(o, bed, clock))
     a += ['-i', b + '.kyoku.wav']
@@ -160,6 +165,7 @@ def main():
     a.add_argument('--name')
     a.add_argument('--each', type=int, default=5)
     a.add_argument('--draft', action='store_true')
+    a.add_argument('--part', help='撮る場面の番号（4-8 など）')
     o = a.parse_args()
     if not os.environ.get('NK_CHILD'):
         w = ROOT + '/tools/dev/patient.sh'
@@ -167,14 +173,30 @@ def main():
     os.makedirs(o.out, exist_ok=True)
     name = o.name or o.who
     fn, time = STORY[o.who]
-    body, n = [], 0
+    body, n, cut = [], 0, 0
+    p, q = map(int, o.part.split('-')) if o.part else (0, 99)
     for x in fn():
+        # 撮らない場面は、同じ手順のまま描かずに早送りする
+        on = p <= cut <= q
         if x == 'FILM':
             x, n = f'film start {name}.{n} {20 if o.draft else 60}', n + 1
-        body.append('film stop' if x == 'CUT' else x)
+            if not on:
+                continue
+        elif x == 'CUT':
+            x, cut = 'film stop', cut + 1
+            if not on:
+                continue
+        elif not on and x.startswith(('cam ', 'key ')):
+            # 早送りの中で押すと、構えが解けないまま残る
+            continue
+        elif not on and x.startswith('wait '):
+            x = 'fast' + x[4:]
+        body.append(x)
+        if cut > q:
+            break
     s = os.path.join(o.out, 'movie.txt')
     open(s, 'w').write('\n'.join([*stage(time), *body, 'quit']) + '\n')
-    r = subprocess.run([ROOT + '/tools/dev/run.sh', s, o.out, '--size', '640x360' if o.draft else '1280x720', '--fps', '60', '--rd', '7', '--timeout', '580'])
+    r = subprocess.run([ROOT + '/tools/dev/run.sh', s, o.out, '--size', '640x360' if o.draft else '1280x720', '--fps', '60', '--rd', '7', '--timeout', '900'])
     finish(o, os.path.join(o.out, name), n)
     sys.exit(r.returncode)
 

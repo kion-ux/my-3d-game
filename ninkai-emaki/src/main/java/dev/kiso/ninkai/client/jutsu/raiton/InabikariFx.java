@@ -91,6 +91,23 @@ final class InabikariFx {
         Vec3 r = new Vec3(-n.z, 0, n.x);
         float rx = (float) r.x, rz = (float) r.z;
         Matrix4f tate = new Matrix4f(rx * rx + 0.004F * Math.abs((float) n.x), 0, rx * rz, 0, 0, 1, 0, 0, rx * rz, 0, rz * rz + 0.004F * Math.abs((float) n.z), 0, 0, -oru, 0, 1);
+        // 光を浴びた側の地面と壁は、白く焼けてしばらく淡く光る。夜でも影の形が読める
+        FxStyle shiro = FxStyle.glow().ramp(INA).heat(0.95F).bloom(0.15F).soft(0);
+        float se = foe.getBbHeight(), nagasa = kabe ? saki : nobi * se, hiro = foe.getBbWidth() + 1.1F, ue = kabe ? Math.max(0.2F, se - oru) : 0;
+        Matrix4f jimen = new Matrix4f((float) -f.z, 0, (float) f.x, 0, (float) f.x, 0, (float) f.z, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+        Matrix4f hekimen = new Matrix4f(rx, 0, rz, 0, 0, 1, 0, 0, (float) n.x, 0, (float) n.z, 0, 0, 0, 0, 1);
+        c.draw(life, (d, t, age) -> {
+            float hi = (0.34F + 0.66F * (1 - CoreCurve.out(Math.min(1, age / 20)))) * (1 - CoreCurve.smooth((age - (life - 16)) / 16));
+            d.at(at.add(f.scale(nagasa * 0.5)).add(0, 0.016, 0)).push();
+            d.matrix().mul(jimen);
+            d.quad(shiro.alpha(0.62F * hi), hiro * 0.85F, nagasa * 0.8F + 0.4F);
+            d.pop();
+            if (!kabe) return;
+            d.at(w0.add(n.scale(-0.02)).add(0, ue * 0.5, 0)).push();
+            d.matrix().mul(hekimen);
+            d.quad(shiro.alpha(0.62F * hi), hiro * 0.85F, ue * 0.8F + 0.4F);
+            d.pop();
+        });
         c.draw(life, (d, t, age) -> {
             // 焼けたては白熱、すぐ紫に冷えて、墨になる。最後は端からはがれる
             float atsui = 1 - CoreCurve.out(Math.min(1, age / 13)), kake = CoreCurve.smooth((age - (life - 14)) / 14);

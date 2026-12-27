@@ -209,7 +209,8 @@ def main():
             x, cut = 'film stop', cut + 1
             if not on:
                 continue
-        elif not on and x.startswith('cam '):
+        elif not on and x.startswith(('cam ', 'key ')):
+            # 早送りの中で押すと、構えが解けないまま残る
             continue
         elif not on and x.startswith('wait '):
             x = 'fast' + x[4:]

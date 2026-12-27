@@ -8,9 +8,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
@@ -35,8 +36,15 @@ public final class Meisho {
         if (land == null) return;
         Sight s = start(land, (x, y, z) -> l.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, l.getChunkSource().randomState().sampler()));
         if (s == null) return;
-        ChunkPos c = new ChunkPos(new BlockPos(s.x, 0, s.z));
-        BlockPos at = c.getMiddleBlockPosition(l.getChunk(c.x, c.z).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 8, 8) + 1);
+        ChunkAccess c = l.getChunk(s.x >> 4, s.z >> 4);
+        BlockPos at = null;
+        for (int i = 0; i < 256; i++) { // 真ん中に近い、草の上
+            int q = (i * 37 + 136) & 255, x = q & 15, z = q >> 4, y = c.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            BlockPos p = c.getPos().getBlockAt(x, y, z);
+            if (!c.getBlockState(p).is(BlockTags.DIRT) && !c.getBlockState(p = p.below()).is(BlockTags.DIRT)) continue;
+            if (at == null || Math.abs(x - 8) + Math.abs(z - 8) < Math.abs((at.getX() & 15) - 8) + Math.abs((at.getZ() & 15) - 8)) at = p.above();
+        }
+        if (at == null) return;
         e.getSettings().setSpawn(at, s.yaw);
         e.setCanceled(true);
     }

@@ -196,7 +196,7 @@ final class DevDirector {
             }
             readyCalm = all ? readyCalm + 1 : 0;
             if (--readyLeft > 0 && readyCalm < 5) return;
-            NinkaiDev.log("t={} ready calm={} left={}", ticks, readyCalm, readyLeft);
+            NinkaiDev.log("t={} ready calm={} left={} chunks={}", ticks, readyCalm, readyLeft, mc.level.getChunkSource().getLoadedChunksCount());
             readyLeft = 0;
         }
         if (wait > 0) {

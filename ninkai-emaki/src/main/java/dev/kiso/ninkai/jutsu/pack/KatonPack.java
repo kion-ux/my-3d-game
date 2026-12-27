@@ -11,6 +11,7 @@ import dev.kiso.ninkai.jutsu.pack.katon.EnryuHoukou;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
+import dev.kiso.ninkai.jutsu.pack.katon.Hinawa;
 import dev.kiso.ninkai.jutsu.pack.katon.InseiOtoshi;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
 import dev.kiso.ninkai.jutsu.pack.katon.KagerouGiri;
@@ -68,6 +69,9 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, TsuriChouchin> TSURI_CHOUCHIN = NkJutsu.register(S, "tsuri_chouchin",
         () -> new TsuriChouchin(Jutsu.props(S, JutsuRank.C, I, U, TORA).chakra(22).cooldown(30).pose("jutsu_tsuri_chouchin").ai(4, 22)));
+
+    public static final DeferredHolder<Jutsu, Hinawa> HINAWA = NkJutsu.register(S, "hinawa",
+        () -> new Hinawa(Jutsu.props(S, JutsuRank.D, USHI, TORA).chakra(12).cooldown(40).channel(50, 10).pose("jutsu_hinawa").ai(0, 5)));
 
     private KatonPack() {}
 

@@ -271,14 +271,17 @@ final class MandoueFx {
                 if (k < 0) continue;
                 float turn = CoreCurve.smooth((k - 2.5F) / 6), glint = (float) Math.exp(-Math.pow((u - HARI + 3.2F - r[i] * 0.05F) / 0.9F, 2));
                 Vec3 p = hover(i, u), v = UP.lerp(to.add(0, 1.1, 0).subtract(p).normalize(), turn).normalize();
-                hari(d, p, v, (0.30F + 0.22F * hash(i * 19)) * CoreCurve.out(k / 5), eye, 0.72F + 0.12F * turn + 0.8F * glint, 1);
+                float len = (0.50F + 0.30F * hash(i * 19)) * CoreCurve.out(k / 5);
+                hari(d, p, v, len, eye, 1.0F + 0.12F * turn + 0.8F * glint, 1);
+                // 闇に浮く針の一本ずつが、小さな灯にも見える
+                d.billboard(halo.heat(0.85F).alpha(0.42F * CoreCurve.clamp(k / 3)), p.add(v.scale(len * 0.4)), 0.24F, 0);
                 if (glint > 0.3F && i % 9 == 1) d.billboard(star.alpha(glint), p.add(v.scale(0.2)), 0.34F * glint, 20);
             }
         }
 
         /** 針一本。元が細く、腹が太く、先が尖る */
         void hari(FxDraw d, Vec3 p, Vec3 v, float len, Vec3 eye, float heat, float alpha) {
-            float w = Mth.clamp((float) p.distanceTo(eye) * 0.0021F, 0.016F, 0.05F);
+            float w = Mth.clamp((float) p.distanceTo(eye) * 0.0034F, 0.024F, 0.085F);
             PATH.clear();
             PATH.add(p.x - v.x * len, p.y - v.y * len, p.z - v.z * len, w * 0.25F, alpha * 0.5F).add(p.x, p.y, p.z, w, alpha).add(p.x + v.x * len, p.y + v.y * len, p.z + v.z * len, w * 0.2F, alpha);
             d.ribbon(gold.heat(heat), PATH);
@@ -380,9 +383,9 @@ final class MandoueFx {
         CutList l = CutList.of(who, JutsuRank.A);
         int s = l.side(spot, 5.5, 8.5, 8, spot.add(0, 1, 0)), s2 = l.side(spot, 3.0, 0.6, -3.4);
         // 一: 灯の中から仰ぐ、息を吹く顔
-        l.cut(10).from(l.me(0.85, 0.30, 3.3)).to(l.me(0.45, 0.24, 2.7)).look(l.me(-0.05, 1.25, 0)).fov(0.05F, 0).roll(4, 0);
+        l.cut(13).from(l.me(0.85, 0.30, 3.3)).to(l.me(0.45, 0.24, 2.7)).look(l.me(-0.05, 1.25, 0)).fov(0.05F, 0).roll(4, 0);
         // 二: 闇の野を見下ろす。赤い芯の星空から針が起き、一点へ集まる
-        l.cut(18).from(l.aim(spot, s * 6.5, 9.5, 9.5)).to(l.aim(spot, s * 5.0, 7.0, 7.5)).look(CutList.at(spot.add(0, 0.8, 0))).fov(0.12F, 0.20F).roll(s * 7, 0);
+        l.cut(15).from(l.aim(spot, s * 5.4, 6.8, 8.6)).to(l.aim(spot, s * 4.2, 5.0, 6.6)).look(CutList.at(spot.add(0, 0.8, 0))).fov(0.12F, 0.20F).roll(s * 7, 0);
         // 三: 縫われた敵ごしに、糸の先の術者
         l.cut(24).from(l.aim(spot, s2 * 2.9, 0.75, -3.2)).to(l.aim(spot, s2 * 3.5, 0.95, -4.1)).look(CutList.at(spot.add(0, 1.25, 0))).fov(0.04F, 0.14F).roll(-5, 3).wipe(Sakuga.Wipe.HARAI, 6, 0xD8962C);
         l.out(8);

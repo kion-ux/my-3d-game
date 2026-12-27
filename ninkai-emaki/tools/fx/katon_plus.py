@@ -7,6 +7,7 @@ hanabi_sen   … 先割れ。星の終わりに乾いた火花が四方へ弾け
 susuki_kage  … 丘の芒の影。3株
 rousoku      … 地に立つ和蝋燭。上が開き、蝋が垂れる。背の違う4本
 rousoku_hi   … 蝋燭の炎。芯の暗い所と、揺れる先。8コマで回る
+hinawa_nawa  … 火縄一本。左=握り、右=火のついた先。二本撚りに節が三つ。撚り目の奥が燠火。4コマで息をする
 """
 import json
 import os
@@ -175,7 +176,34 @@ def rousoku_hi():
     return save('rousoku_hi', out, 8, 16, True, 'linear')
 
 
-ALL = [hanabi_o, hanabi_sen, susuki, rousoku, rousoku_hi]
+def hinawa_nawa():
+    W, H, F = 128, 20, 4
+    y, x = np.mgrid[0:H, 0:W] + .5
+    u, v = x / W, (y / H) * 2 - 1
+    r = np.random.default_rng(41)
+    grain = r.random((H, W)) * .10
+    R = np.full((H, W), .40)
+    for k, w in ((.30, 1.0), (.60, 1.0), (.88, 1.15)):      # 節
+        R = np.maximum(R, .86 * w * np.sqrt(np.clip(1 - ((u - k) / .034) ** 2, 0, 1)))
+    knot = R > .46
+    out = []
+    for f in range(F):
+        q = np.clip(v / R, -1, 1)
+        round_ = np.sqrt(np.clip(1 - q ** 2, 0, 1))
+        tw = (u * 26 + q * .42 * np.where(knot, -1, 1)) % 1        # 撚り目
+        seam = np.exp(-(np.minimum(tw, 1 - tw) / .13) ** 2)
+        body = .16 + .26 * round_ + grain - .18 * (v > 0) * np.abs(q) - .22 * seam
+        breathe = .5 + .5 * np.sin(2 * np.pi * (f / F + u * 3))
+        hot = np.clip((u - .10) / .85, 0, 1) ** 1.6
+        ember = seam * hot * (.62 + .35 * breathe)
+        tip = np.clip((u - .90) / .07, 0, 1)
+        heat = np.maximum(np.maximum(body * (1 - .5 * hot), ember), tip * (.75 + .25 * round_))
+        a = np.clip((R - np.abs(v)) * H * .5 + .5, 0, 1) * (u < .985)
+        out.append(np.stack([np.clip(heat, 0, 1), np.clip(np.maximum(ember * 1.2, tip), 0, 1), np.clip(1 - u * .8 + grain, .05, 1), a], -1))
+    return save('hinawa_nawa', out, 1, 6, True)
+
+
+ALL = [hanabi_o, hanabi_sen, susuki, rousoku, rousoku_hi, hinawa_nawa]
 
 if __name__ == '__main__':
     r = [f() for f in ALL]

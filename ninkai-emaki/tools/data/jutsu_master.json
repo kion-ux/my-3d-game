@@ -3737,7 +3737,7 @@
   "upkeep": 10,
   "chakra": 12,
   "cooldown": 40,
-  "pose": "cast_double_palm",
+  "pose": "jutsu_hinawa",
   "ai": [
    0,
    5

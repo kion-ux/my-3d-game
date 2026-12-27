@@ -20,5 +20,6 @@ public final class KatonFx {
         KiseruFx.register();
         KagerouGiriFx.register();
         TsuriChouchinFx.register();
+        HinawaFx.register();
     }
 }

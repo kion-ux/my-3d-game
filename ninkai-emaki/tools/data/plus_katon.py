@@ -2,7 +2,7 @@
 from jutsu_dsl import *
 
 S('katon')
-J('hinawa', '火縄回し', 'ひなわまわし', 'Whirling Fire Rope', 'D', H(50, 10), 12, 40, 'cast_double_palm', (0, 5),
+J('hinawa', '火縄回し', 'ひなわまわし', 'Whirling Fire Rope', 'D', H(50, 10), 12, 40, 'jutsu_hinawa', (0, 5),
   '火のついた縄を両手で回す。触れた敵を焼き、矢を払う。',
   '袖から火縄が二本落ち、体の左右で大きな光の輪を描く（縄は節のある物理の紐、先の火種の残像が輪・八の字・交差と変わる）。輪は飛び道具を払い、近い敵を焼く。放すと二本を前へ打ち出す。一人称では輪が視界の両脇を交互に横切る。')
 J('hibashiri', '火走り', 'ひばしり', 'Match-Strike Dash', 'D', I, 14, 50, 'cast_dash_claw', (3, 12),
